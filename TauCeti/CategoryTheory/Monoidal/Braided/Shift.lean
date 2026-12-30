@@ -103,20 +103,24 @@ theorem commShiftIso_tensorLeft_whiskerRight_associator (X Y Z : C) (a : A) :
         ((tensorRight Z).commShiftIso a).hom.app (X ⊗ Y) ≫ (α_ X Y Z).hom⟦a⟧' =
       (α_ X (Y⟦a⟧) Z).hom ≫ X ◁ ((tensorRight Z).commShiftIso a).hom.app Y ≫
         ((tensorLeft X).commShiftIso a).hom.app (Y ⊗ Z) := by
-  have hex := congrArg (shiftFunctor C a).map (hexagon_forward X Y Z)
-  have hβ := congrArg (· ▷ Z) (commShiftIso_tensorLeft_braiding X Y a)
-  have hn := braiding_naturality_right X (((tensorRight Z).commShiftIso a).hom.app Y)
-  have h₁ := (tensorRight Z).commShiftIso_hom_naturality (β_ X Y).hom a
-  have h₂ := commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft Y (β_ X Z).hom a
-  simp only [Functor.map_comp, comp_whiskerRight] at hex hβ
-  dsimp at hn h₁ hβ
+  have hex : (α_ X Y Z).hom⟦a⟧' ≫ (β_ X (Y ⊗ Z)).hom⟦a⟧' ≫ (α_ Y Z X).hom⟦a⟧' =
+      ((β_ X Y).hom ▷ Z)⟦a⟧' ≫ (α_ Y X Z).hom⟦a⟧' ≫ (Y ◁ (β_ X Z).hom)⟦a⟧' := by
+    simp only [← Functor.map_comp, hexagon_forward]
+  have hβ : ((tensorLeft X).commShiftIso a).hom.app Y ▷ Z ≫ (β_ X Y).hom⟦a⟧' ▷ Z =
+      (β_ X (Y⟦a⟧)).hom ▷ Z ≫ ((tensorRight X).commShiftIso a).hom.app Y ▷ Z := by
+    rw [← comp_whiskerRight, commShiftIso_tensorLeft_braiding, comp_whiskerRight]
+  have h₁ : (β_ X Y).hom⟦a⟧' ▷ Z ≫ ((tensorRight Z).commShiftIso a).hom.app (Y ⊗ X) =
+      ((tensorRight Z).commShiftIso a).hom.app (X ⊗ Y) ≫ ((β_ X Y).hom ▷ Z)⟦a⟧' :=
+    (tensorRight Z).commShiftIso_hom_naturality (β_ X Y).hom a
+  have h₂ : X ◁ ((tensorRight Z).commShiftIso a).hom.app Y ≫ (β_ X ((Y ⊗ Z)⟦a⟧)).hom =
+      (β_ X (Y⟦a⟧ ⊗ Z)).hom ≫ ((tensorRight Z).commShiftIso a).hom.app Y ▷ X :=
+    braiding_naturality_right _ _
   -- Move `X` past `Y ⊗ Z`, which reduces to a shift of the first factor.
   rw [← cancel_mono ((β_ X (Y ⊗ Z)).hom⟦a⟧' ≫ (α_ Y Z X).hom⟦a⟧')]
   simp only [Category.assoc]
   rw [hex, ← reassoc_of% h₁, reassoc_of% hβ, commShiftIso_tensorRight_associator_assoc,
-    commShiftIso_tensorLeft_braiding_assoc]
-  dsimp
-  rw [reassoc_of% hn, commShiftIso_tensorRight_associator, hexagon_forward_assoc, h₂]
+    commShiftIso_tensorLeft_braiding_assoc, reassoc_of% h₂, commShiftIso_tensorRight_associator,
+    hexagon_forward_assoc, commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft]
 
 /-- A shift of the last factor of a triple tensor product can be moved out before or after applying
 the associator. -/
@@ -125,29 +129,41 @@ theorem commShiftIso_tensorLeft_associator (X Y Z : C) (a : A) :
     ((tensorLeft (X ⊗ Y)).commShiftIso a).hom.app Z ≫ (α_ X Y Z).hom⟦a⟧' =
       (α_ X Y (Z⟦a⟧)).hom ≫ X ◁ ((tensorLeft Y).commShiftIso a).hom.app Z ≫
         ((tensorLeft X).commShiftIso a).hom.app (Y ⊗ Z) := by
-  have hβ := congrArg (X ◁ ·) (commShiftIso_tensorLeft_braiding Y Z a)
-  have hβ' := congrArg (· ▷ Y) (commShiftIso_tensorLeft_braiding X Z a)
-  have h₁ := (Iso.inv_comp_eq _).2
-    (commShiftIso_tensorRight_associator_assoc Z X Y a ((α_ Z X Y).inv⟦a⟧'))
-  have h₂ := (Iso.inv_comp_eq _).2
-    (commShiftIso_tensorLeft_whiskerRight_associator_assoc X Z Y a ((α_ X Z Y).inv⟦a⟧'))
-  have h₃ := (tensorLeft X).commShiftIso_hom_naturality (β_ Y Z).hom a
-  have h₄ := (tensorRight Y).commShiftIso_hom_naturality (β_ X Z).hom a
-  have h₅ := commShiftIso_tensorLeft_braiding_assoc (X ⊗ Y) Z a ((α_ Z X Y).inv⟦a⟧')
-  have h₆ := congrArg (shiftFunctor C a).map
-    ((Iso.eq_inv_comp _).1 (hexagon_reverse X Y Z).symm)
-  have h₇ := (Iso.eq_inv_comp _).1 (hexagon_reverse_assoc X Y (Z⟦a⟧)
-    (((tensorRight X).commShiftIso a).hom.app Z ▷ Y ≫
-      ((tensorRight Y).commShiftIso a).hom.app (Z ⊗ X))).symm
-  simp only [comp_whiskerRight, whiskerLeft_comp, Iso.hom_inv_id_map,
-    Category.comp_id, Functor.map_comp] at hβ hβ' h₁ h₂ h₆ h₇
-  dsimp at hβ hβ' h₁ h₂ h₃ h₄ h₅ h₆ h₇
+  have hβ : X ◁ ((tensorLeft Y).commShiftIso a).hom.app Z ≫ X ◁ (β_ Y Z).hom⟦a⟧' =
+      X ◁ (β_ Y (Z⟦a⟧)).hom ≫ X ◁ ((tensorRight Y).commShiftIso a).hom.app Z := by
+    rw [← whiskerLeft_comp, commShiftIso_tensorLeft_braiding, whiskerLeft_comp]
+  have hβ' : ((tensorLeft X).commShiftIso a).hom.app Z ▷ Y ≫ (β_ X Z).hom⟦a⟧' ▷ Y =
+      (β_ X (Z⟦a⟧)).hom ▷ Y ≫ ((tensorRight X).commShiftIso a).hom.app Z ▷ Y := by
+    rw [← comp_whiskerRight, commShiftIso_tensorLeft_braiding, comp_whiskerRight]
+  have hn : X ◁ (β_ Y Z).hom⟦a⟧' ≫ ((tensorLeft X).commShiftIso a).hom.app (Z ⊗ Y) =
+      ((tensorLeft X).commShiftIso a).hom.app (Y ⊗ Z) ≫ (X ◁ (β_ Y Z).hom)⟦a⟧' :=
+    (tensorLeft X).commShiftIso_hom_naturality (β_ Y Z).hom a
+  have hn' : (β_ X Z).hom⟦a⟧' ▷ Y ≫ ((tensorRight Y).commShiftIso a).hom.app (Z ⊗ X) =
+      ((tensorRight Y).commShiftIso a).hom.app (X ⊗ Z) ≫ ((β_ X Z).hom ▷ Y)⟦a⟧' :=
+    (tensorRight Y).commShiftIso_hom_naturality (β_ X Z).hom a
+  have h₁ : (α_ (Z⟦a⟧) X Y).inv ≫ ((tensorRight X).commShiftIso a).hom.app Z ▷ Y ≫
+      ((tensorRight Y).commShiftIso a).hom.app (Z ⊗ X) =
+        ((tensorRight (X ⊗ Y)).commShiftIso a).hom.app Z ≫ (α_ Z X Y).inv⟦a⟧' := by
+    rw [Iso.inv_comp_eq, ← commShiftIso_tensorRight_associator_assoc, Iso.hom_inv_id_map,
+      Category.comp_id]
+  have h₂ : X ◁ ((tensorRight Y).commShiftIso a).hom.app Z ≫
+      ((tensorLeft X).commShiftIso a).hom.app (Z ⊗ Y) ≫ (α_ X Z Y).inv⟦a⟧' =
+        (α_ X (Z⟦a⟧) Y).inv ≫ ((tensorLeft X).commShiftIso a).hom.app Z ▷ Y ≫
+          ((tensorRight Y).commShiftIso a).hom.app (X ⊗ Z) := by
+    rw [Iso.eq_inv_comp, ← commShiftIso_tensorLeft_whiskerRight_associator_assoc,
+      Iso.hom_inv_id_map, Category.comp_id]
+  have h₃ : ((tensorLeft (X ⊗ Y)).commShiftIso a).hom.app Z ≫ (α_ X Y Z).hom⟦a⟧' ≫
+      (X ◁ (β_ Y Z).hom)⟦a⟧' ≫ (α_ X Z Y).inv⟦a⟧' ≫ ((β_ X Z).hom ▷ Y)⟦a⟧' =
+        (β_ (X ⊗ Y) (Z⟦a⟧)).hom ≫ ((tensorRight (X ⊗ Y)).commShiftIso a).hom.app Z ≫
+          (α_ Z X Y).inv⟦a⟧' := by
+    rw [← commShiftIso_tensorLeft_braiding_assoc]
+    simp only [← Functor.map_comp, ← hexagon_reverse, Iso.hom_inv_id_assoc]
   -- Move `Z` past `X ⊗ Y`, which reduces to shifts of the first and second factors.
-  rw [← cancel_mono ((X ◁ (β_ Y Z).hom)⟦a⟧' ≫ (α_ X Z Y).inv⟦a⟧' ≫ ((β_ X Z).hom ▷ Y)⟦a⟧')]
-  simp only [Category.assoc]
-  rw [h₆, h₅, ← reassoc_of% h₃, reassoc_of% hβ, ← reassoc_of% h₂, ← h₄, reassoc_of% hβ', h₇]
-  dsimp
-  rw [h₁]
+  rw [← cancel_mono ((X ◁ (β_ Y Z).hom)⟦a⟧' ≫ (α_ X Z Y).inv⟦a⟧' ≫ ((β_ X Z).hom ▷ Y)⟦a⟧'),
+    ← cancel_epi (α_ X Y (Z⟦a⟧)).inv]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  rw [h₃, ← reassoc_of% hn, reassoc_of% hβ, reassoc_of% h₂, ← hn', reassoc_of% hβ',
+    ← hexagon_reverse_assoc, h₁]
 
 /-- The left unitor commutes with the shifts. -/
 @[reassoc]
@@ -207,20 +223,30 @@ variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [Symmetr
   [BraidedCategory.IsCompatibleWithShift C ℤ]
 
 /-- The self-braiding of `(𝟙_ C)⟦n⟧` is `(-1) ^ n`. This is the case `X = 𝟙_ C` of
-`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift`, whose proof reduces to it. -/
+`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift`. -/
 theorem selfBraidingScalar_shift_tensorUnit (n : ℤ) :
     selfBraidingScalar ((𝟙_ C)⟦n⟧) = n.negOnePow • 𝟙 _ := by
   symm
   rw [eq_selfBraidingScalar_iff, ← scalarRightHom_apply_asHom _ (.of (n.negOnePow • 𝟙 (𝟙_ C)))]
   -- The isomorphism `(𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦n⟧⟦n⟧` carries the self-braiding to the sign.
   let c : (𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦n⟧⟦n⟧ := shiftTensorUnitTensorIso n ((𝟙_ C)⟦n⟧)
+  have hc : ((tensorRight ((𝟙_ C)⟦n⟧)).commShiftIso n).hom.app (𝟙_ C) ≫
+      (((tensorLeft (𝟙_ C)).commShiftIso n).hom.app (𝟙_ C))⟦n⟧' ≫ (λ_ (𝟙_ C)).hom⟦n⟧'⟦n⟧' =
+        c.hom := by
+    rw [← Functor.map_comp, BraidedCategory.commShiftIso_tensorLeft_leftUnitor,
+      shiftTensorUnitTensorIso_hom]
+  have hs : (shiftComm (𝟙_ C ⊗ 𝟙_ C) n n).inv = 𝟙 _ := by
+    simp [shiftComm, shiftFunctorComm_eq_refl]
+  have hβ : (β_ (𝟙_ C) (𝟙_ C)).hom = 𝟙 _ := by
+    rw [braiding_tensorUnit_left, unitors_equal, Iso.hom_inv_id]
   have h : (β_ ((𝟙_ C)⟦n⟧) ((𝟙_ C)⟦n⟧)).hom ≫ c.hom = n.negOnePow • c.hom := by
-    have h := braiding_shift_shift (𝟙_ C) (𝟙_ C) n n =≫ (λ_ (𝟙_ C)).hom⟦n⟧'⟦n⟧'
-    have hβ : (β_ (𝟙_ C) (𝟙_ C)).hom = 𝟙 _ := by
-      rw [braiding_tensorUnit_left, unitors_equal, Iso.hom_inv_id]
-    rw [Int.negOnePow_mul_self, hβ] at h
-    simpa [c, shiftComm, shiftFunctorComm_eq_refl,
-      ← BraidedCategory.commShiftIso_tensorLeft_leftUnitor] using h
+    have h' : (β_ ((𝟙_ C)⟦n⟧) ((𝟙_ C)⟦n⟧)).hom ≫
+        ((tensorRight ((𝟙_ C)⟦n⟧)).commShiftIso n).hom.app (𝟙_ C) ≫
+          (((tensorLeft (𝟙_ C)).commShiftIso n).hom.app (𝟙_ C))⟦n⟧' =
+        n.negOnePow • (((tensorRight ((𝟙_ C)⟦n⟧)).commShiftIso n).hom.app (𝟙_ C) ≫
+          (((tensorLeft (𝟙_ C)).commShiftIso n).hom.app (𝟙_ C))⟦n⟧') := by
+      simpa [hs, hβ] using braiding_shift_shift (𝟙_ C) (𝟙_ C) n n
+    rw [← hc, reassoc_of% h', Linear.units_smul_comp, Category.assoc]
   rw [← cancel_mono c.hom, h, End.scalarRightHom_naturality, End.scalarRightHom_shift,
     End.scalarRightHom_shift]
   simp [scalarRightHom_tensorUnit]

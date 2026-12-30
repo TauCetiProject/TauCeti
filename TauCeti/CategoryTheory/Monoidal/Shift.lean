@@ -208,18 +208,17 @@ theorem commShiftIso_tensorRight_rightUnitor (X : C) (a : A) :
   -- For objects of the form `X ⊗ Y` this is the associator law with `𝟙_ C` as last factor.
   have key (Y : C) : ((tensorRight (𝟙_ C)).commShiftIso a).hom.app (X ⊗ Y) ≫
       (ρ_ (X ⊗ Y)).hom⟦a⟧' = (ρ_ ((X ⊗ Y)⟦a⟧)).hom := by
-    have h₁ := commShiftIso_tensorRight_associator_assoc X Y (𝟙_ C) a ((X ◁ (ρ_ Y).hom)⟦a⟧')
-    have h₂ := commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft X (ρ_ Y).hom a
-    have h₃ := rightUnitor_naturality (((tensorRight Y).commShiftIso a).hom.app X)
-    dsimp at h₁ h₃
-    rw [← cancel_epi (((tensorRight Y).commShiftIso a).hom.app X ▷ 𝟙_ C)]
-    dsimp
-    rw [h₃, rightUnitor_tensor_hom, Functor.map_comp, h₁, h₂, rightUnitor_tensor_hom_assoc]
-  have h := (tensorRight (𝟙_ C)).commShiftIso_hom_naturality (ρ_ X).hom a
-  have h' := rightUnitor_naturality ((ρ_ X).hom⟦a⟧')
-  dsimp at h h'
-  rw [← cancel_epi ((ρ_ X).hom⟦a⟧' ▷ 𝟙_ C), h', ← key (𝟙_ C), reassoc_of% h, Category.assoc,
-    ← Functor.map_comp, ← Functor.map_comp, rightUnitor_naturality]
+    have h : ((tensorRight Y).commShiftIso a).hom.app X ▷ 𝟙_ C ≫ (ρ_ ((X ⊗ Y)⟦a⟧)).hom =
+        (ρ_ (X⟦a⟧ ⊗ Y)).hom ≫ ((tensorRight Y).commShiftIso a).hom.app X :=
+      rightUnitor_naturality _
+    rw [← cancel_epi (((tensorRight Y).commShiftIso a).hom.app X ▷ 𝟙_ C), h, rightUnitor_tensor_hom,
+      Functor.map_comp, commShiftIso_tensorRight_associator_assoc,
+      commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft, rightUnitor_tensor_hom_assoc]
+  have h : (ρ_ X).hom⟦a⟧' ▷ 𝟙_ C ≫ ((tensorRight (𝟙_ C)).commShiftIso a).hom.app X =
+      ((tensorRight (𝟙_ C)).commShiftIso a).hom.app (X ⊗ 𝟙_ C) ≫ ((ρ_ X).hom ▷ 𝟙_ C)⟦a⟧' :=
+    (tensorRight (𝟙_ C)).commShiftIso_hom_naturality (ρ_ X).hom a
+  rw [← cancel_epi ((ρ_ X).hom⟦a⟧' ▷ 𝟙_ C), reassoc_of% h, ← Functor.map_comp,
+    rightUnitor_naturality, Functor.map_comp, reassoc_of% key (𝟙_ C), rightUnitor_naturality]
 
 end IsCompatibleWithShift
 

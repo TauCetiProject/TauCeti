@@ -20,9 +20,11 @@ family (`TauCeti.GradedCentralRing`) has the shifted morphisms `𝟙_ C ⟶ (�
 It is the graded endomorphism ring `End*(𝟙_ C)`: its product, which is defined by the tensor
 product, is the composition of shifted morphisms (`TauCeti.homMul_unitShifts`).
 
-For a symmetric monoidal category with shifts by `ℤ` and the signed interchange law, for example a
-tensor triangulated category, the self-braiding of `(𝟙_ C)⟦1⟧` is `-1`. So this ring is graded
-commutative: `f * g = (-1) ^ (m * n) • g * f` for `f` of degree `m` and `g` of degree `n`.
+For a symmetric monoidal category with shifts by `ℤ` which are compatible with the associator and
+the symmetry (`CategoryTheory.BraidedCategory.IsCompatibleWithShift`) and satisfy the signed
+interchange law, for example a tensor triangulated category, the self-braiding of `(𝟙_ C)⟦1⟧` is
+`-1`. So this ring is graded commutative: `f * g = (-1) ^ (m * n) • g * f` for `f` of degree `m` and
+`g` of degree `n`.
 
 ## Main declarations
 
@@ -120,26 +122,40 @@ private lemma unitShiftsμIso_assoc {m n p mn np k : A} (hmn : m + n = mn) (hnp 
     (h : mn + p = k) (h' : m + np = k) :
     (unitShiftsμIso C hmn).hom ▷ (𝟙_ C)⟦p⟧ ≫ (unitShiftsμIso C h).hom =
       (α_ _ _ _).hom ≫ (𝟙_ C)⟦m⟧ ◁ (unitShiftsμIso C hnp).hom ≫ (unitShiftsμIso C h').hom := by
-  have h₁ := commShiftIso_tensorRight_associator (𝟙_ C) ((𝟙_ C)⟦n⟧) ((𝟙_ C)⟦p⟧) m
-  have h₂ := shiftFunctorAdd'_assoc_inv_app p n m np mn k ((add_comm p n).trans hnp)
+  have h₁ : (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧)).hom ▷ (𝟙_ C)⟦p⟧ ≫
+      ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app ((𝟙_ C)⟦n⟧) =
+        (α_ _ _ _).hom ≫ (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦p⟧)).hom := by
+    have h : (λ_ ((𝟙_ C)⟦n⟧)).hom⟦m⟧' ▷ (𝟙_ C)⟦p⟧ ≫
+        ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app ((𝟙_ C)⟦n⟧) =
+          ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app (𝟙_ C ⊗ (𝟙_ C)⟦n⟧) ≫
+            ((λ_ ((𝟙_ C)⟦n⟧)).hom ▷ (𝟙_ C)⟦p⟧)⟦m⟧' :=
+      (tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso_hom_naturality (λ_ ((𝟙_ C)⟦n⟧)).hom m
+    rw [shiftTensorUnitTensorIso_hom, shiftTensorUnitTensorIso_hom, comp_whiskerRight,
+      Category.assoc, h, leftUnitor_whiskerRight, Functor.map_comp,
+      commShiftIso_tensorRight_associator_assoc]
+  have h₂ : (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.app (𝟙_ C) ▷ (𝟙_ C)⟦p⟧ ≫
+      (shiftTensorUnitTensorIso mn ((𝟙_ C)⟦p⟧)).hom =
+        ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app ((𝟙_ C)⟦n⟧) ≫
+          (shiftTensorUnitTensorIso n ((𝟙_ C)⟦p⟧)).hom⟦m⟧' ≫
+            (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.app ((𝟙_ C)⟦p⟧) := by
+    have h : (λ_ ((𝟙_ C)⟦p⟧)).hom⟦n⟧'⟦m⟧' ≫
+        (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.app ((𝟙_ C)⟦p⟧) =
+          (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.app (𝟙_ C ⊗ (𝟙_ C)⟦p⟧) ≫
+            (λ_ ((𝟙_ C)⟦p⟧)).hom⟦mn⟧' :=
+      (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.naturality _
+    rw [shiftTensorUnitTensorIso_hom, shiftTensorUnitTensorIso_hom,
+      (tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso_add' ((add_comm n m).trans hmn),
+      Functor.CommShift.isoAdd'_hom_app, Functor.map_comp]
+    simp only [Functor.flip_obj_map, curriedTensor_map_app, Category.assoc]
+    rw [← comp_whiskerRight_assoc, Iso.inv_hom_id_app, h]
+    simp
+  have h₃ := shiftFunctorAdd'_assoc_inv_app p n m np mn k ((add_comm p n).trans hnp)
     ((add_comm n m).trans hmn) (by rw [add_comm p n, hnp, add_comm, h']) (𝟙_ C)
-  have h₃ := (tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso_add' ((add_comm n m).trans hmn)
-  have h₄ := (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.naturality
-    (λ_ ((𝟙_ C)⟦p⟧)).hom
-  have h₅ := (tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso_hom_naturality (λ_ ((𝟙_ C)⟦n⟧)).hom m
   -- Move the shift by `m` out of the triple tensor product on both sides.
-  simp only [unitShiftsμIso_hom, whiskerLeft_comp, Category.assoc,
+  rw [unitShiftsμIso_hom, unitShiftsμIso_hom, unitShiftsμIso_hom, unitShiftsμIso_hom,
+    comp_whiskerRight, Category.assoc, reassoc_of% h₂, reassoc_of% h₁, ← h₃, whiskerLeft_comp,
+    Category.assoc, shiftTensorUnitTensorIso_hom_naturality_assoc,
     shiftTensorUnitTensorIso_hom_naturality_assoc]
-  simp only [shiftTensorUnitTensorIso_hom, h₃, Functor.CommShift.isoAdd'_hom_app, Category.assoc]
-  dsimp at h₁ h₄ h₅ ⊢
-  simp only [comp_whiskerRight, Functor.map_comp, Category.assoc]
-  have h₆ := congrArg (· ▷ (𝟙_ C)⟦p⟧) ((shiftFunctorAdd' C n m mn
-    ((add_comm n m).trans hmn)).inv_hom_id_app (𝟙_ C))
-  dsimp at h₆
-  rw [comp_whiskerRight, id_whiskerRight] at h₆
-  rw [reassoc_of% h₆]
-  simp only [h₂, ← reassoc_of% h₄, reassoc_of% h₅, ← reassoc_of% h₁,
-    leftUnitor_whiskerRight, Functor.map_comp, Category.assoc]
 
 variable (C A) in
 /-- The family of the shifts of the unit is monoidal, by the isomorphisms
