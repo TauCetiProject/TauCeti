@@ -1,0 +1,301 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Action
+public import TauCeti.GroupTheory.SemidirectProduct.Pi
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Topology
+import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.IteratedTensorProduct
+
+/-!
+# The L-group of a product
+
+Let `G i = Spec (H i)`, for `i` in a finite type, be affine groups over `k` on which a group `W`
+acts through `σ i`. The L-group of the product `∏ i, G i`, with the factorwise action of `W`, is the
+fibre product over `W` of the L-groups `G i (K) ⋊ W`. If `G i` is the dual group of a reductive
+group `G' i` with its Galois action, then `∏ i, G i` is the dual group of `∏ i, G' i`, and this is
+the usual description of the L-group of a product of reductive groups. For two groups take `ι` to be
+`Fin 2`.
+
+The fibre product has the usual consequences: a homomorphism to the L-group of the product is a
+family of homomorphisms to the L-groups of the factors over the same homomorphism to `W`, it is
+continuous exactly when the members of the family are, and an element is semisimple exactly when its
+images in the L-groups of the factors are.
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup.piProj`: the projection to the L-group of a factor.
+* `TauCeti.Langlands.LGroup.piIncl`: the inclusion of the L-group of a factor.
+* `TauCeti.Langlands.LGroup.piEquiv`: the isomorphism from the L-group of a product to the fibre
+  product of the L-groups of the factors.
+* `TauCeti.Langlands.LGroup.piContinuousMulEquiv`: the same isomorphism for topological groups.
+* `TauCeti.Langlands.LGroup.piLift`: the homomorphism to the L-group of a product given by
+  homomorphisms to the L-groups of the factors.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.pi_ext`: an element of the L-group of a product is determined by its
+  projections to the L-groups of the factors and to `W`.
+* `TauCeti.Langlands.LGroup.continuous_pi_iff`: continuity is tested on the projections.
+* `TauCeti.Langlands.LGroup.isSemisimple_iff_forall_piProj`: semisimplicity is tested on the
+  projections to the L-groups of the factors.
+
+The L-group of a product is a topological group if an open subgroup of `W` acts trivially on every
+factor, by `TauCeti.Langlands.LGroup.isTopologicalGroup` and `CommHopfAlgCat.isOpen_ker_piAction`.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat _root_.CommHopfAlgCat
+
+namespace TauCeti.Langlands.LGroup
+
+universe u v
+
+section CommRing
+
+variable {k : Type u} [CommRing k] {ι : Type*} [Finite ι] {H : ι → _root_.CommHopfAlgCat.{u} k}
+  {W : Type*} [Group W] (σ : ∀ i, W →* Aut (H i)) (K : Type v) [CommRing K] [Algebra k K]
+
+/-- **The projection of the L-group of a product to the L-group of a factor.** -/
+def piProj (i : ι) : LGroup (piAction.{u, u} σ) K →* LGroup (σ i) K :=
+  map (includeFactor.{u, u} k H i) (.id W) (fun w ↦ (includeFactor_piAction.{u, u} σ w i).symm) K
+
+theorem piProj_def (i : ι) : piProj σ K i = map (includeFactor.{u, u} k H i) (.id W)
+    (fun w ↦ (includeFactor_piAction.{u, u} σ w i).symm) K :=
+  (rfl)
+
+@[simp]
+theorem piProj_left (i : ι) (x : LGroup (piAction.{u, u} σ) K) :
+    (piProj σ K i x).left = BialgHom.mapDomain (includeFactor.{u, u} k H i).hom x.left :=
+  map_left ..
+
+@[simp]
+theorem piProj_right (i : ι) (x : LGroup (piAction.{u, u} σ) K) :
+    (piProj σ K i x).right = x.right :=
+  map_right ..
+
+/-- **The inclusion of the L-group of a factor in the L-group of the product.** -/
+def piIncl (i : ι) : LGroup (σ i) K →* LGroup (piAction.{u, u} σ) K :=
+  map (projectFactor.{u, u} k H i) (.id W) (fun w ↦ piAction_projectFactor.{u, u} σ w i) K
+
+theorem piIncl_def (i : ι) : piIncl σ K i = map (projectFactor.{u, u} k H i) (.id W)
+    (fun w ↦ piAction_projectFactor.{u, u} σ w i) K :=
+  (rfl)
+
+@[simp]
+theorem piIncl_left (i : ι) (x : LGroup (σ i) K) :
+    (piIncl σ K i x).left = BialgHom.mapDomain (projectFactor.{u, u} k H i).hom x.left :=
+  map_left ..
+
+@[simp]
+theorem piIncl_right (i : ι) (x : LGroup (σ i) K) : (piIncl σ K i x).right = x.right :=
+  map_right ..
+
+/-- The inclusion of the L-group of a factor followed by the projection to it is the identity. -/
+@[simp]
+theorem piProj_comp_piIncl (i : ι) : (piProj σ K i).comp (piIncl σ K i) = .id _ := by
+  rw [piProj_def, piIncl_def, map_comp_map]
+  simp
+
+/-- The inclusion of the L-group of a factor followed by the projection to the L-group of another
+factor is the projection to `W`, followed by the inclusion of `W`. -/
+theorem piProj_comp_piIncl_of_ne {i j : ι} (h : j ≠ i) :
+    (piProj σ K j).comp (piIncl σ K i) = inr.comp rightHom := by
+  classical
+  refine MonoidHom.ext fun x ↦ SemidirectProduct.ext ?_ (by simp)
+  have := congrFun (iteratedTensorProductPointsMulEquiv_mapDomain_projectFactor.{u, v, u} k H
+    (CommAlgCat.of k K) i x.left) j
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, Pi.mulSingle_eq_of_ne h] at this
+  simpa using this
+
+/-- **The L-group of a product is a fibre product**: `^L(∏ i, G i)` is the fibre product over `W` of
+the L-groups `^L(G i)`. -/
+def piEquiv : LGroup (piAction.{u, u} σ) K ≃* piFiberProduct fun i ↦ pointsAction (σ i) K :=
+  (SemidirectProduct.congr (φ₂ := MonoidHom.piMulAut fun i ↦ pointsAction (σ i) K)
+    (iteratedTensorProductPointsMulEquiv.{u, v, u} k (CommAlgCat.of k K) H) (.refl W) fun w ↦
+      MulEquiv.ext fun p ↦ funext fun i ↦ by
+        rw [MulEquiv.trans_apply, MulEquiv.trans_apply, MonoidHom.piMulAut_apply_apply]
+        exact pointsAction_piAction.{u, v, u} σ w p i).trans
+    (SemidirectProduct.piEquiv _)
+
+/-- The element of the fibre product given by `x` consists of the projections of `x` to the L-groups
+of the factors and to `W`. -/
+@[simp]
+theorem coe_piEquiv_apply (x : LGroup (piAction.{u, u} σ) K) :
+    (piEquiv σ K x : (∀ i, LGroup (σ i) K) × W) = (fun i ↦ piProj σ K i x, x.right) := by
+  rw [piEquiv, MulEquiv.trans_apply, SemidirectProduct.coe_piEquiv_apply]
+  refine Prod.ext (funext fun i ↦ SemidirectProduct.ext ?_ (by simp)) (by simp)
+  rw [SemidirectProduct.piProj_left, piProj_left, SemidirectProduct.congr_apply_left]
+  exact iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain.{u, v, u} k (CommAlgCat.of k K) H
+    x.left i
+
+/-- The projection to the L-group of a factor of the element given by a point `y` of the fibre
+product is the corresponding coordinate of `y`. -/
+@[simp]
+theorem piProj_piEquiv_symm (y : piFiberProduct fun i ↦ pointsAction (σ i) K) (i : ι) :
+    piProj σ K i ((piEquiv σ K).symm y) = y.val.1 i := by
+  have h := congr(($((piEquiv σ K).apply_symm_apply y)).val.1 i)
+  rwa [coe_piEquiv_apply] at h
+
+@[simp]
+theorem piEquiv_symm_right (y : piFiberProduct fun i ↦ pointsAction (σ i) K) :
+    ((piEquiv σ K).symm y).right = y.val.2 := by
+  have h := congr(($((piEquiv σ K).apply_symm_apply y)).val.2)
+  rwa [coe_piEquiv_apply] at h
+
+variable {σ K}
+
+/-- An element of the L-group of a product is determined by its projections to the L-groups of the
+factors and to `W`. For a nonempty product the projections to the L-groups of the factors
+suffice. -/
+theorem pi_ext {x y : LGroup (piAction.{u, u} σ) K} (h : ∀ i, piProj σ K i x = piProj σ K i y)
+    (hr : x.right = y.right) : x = y :=
+  (piEquiv σ K).injective <| Subtype.ext <| by simp [h, hr]
+
+section Lift
+
+variable {Γ : Type*} [MulOneClass Γ] (p : Γ →* W) (f : ∀ i, Γ →* LGroup (σ i) K)
+  (hf : ∀ i, rightHom.comp (f i) = p)
+
+/-- **The universal property of the L-group of a product.** Homomorphisms `f i` to the L-groups of
+the factors with the same projection `p` to `W` give a homomorphism to the L-group of the product.
+For instance, L-parameters of the factors give an L-parameter of the product. -/
+def piLift : Γ →* LGroup (piAction.{u, u} σ) K :=
+  (piEquiv σ K).symm.toMonoidHom.comp <| ((MonoidHom.pi f).prod p).codRestrict _
+    fun γ ↦ (mem_piFiberProduct _).2 fun i ↦ DFunLike.congr_fun (hf i) γ
+
+@[simp]
+theorem piProj_piLift (i : ι) (γ : Γ) : piProj σ K i (piLift p f hf γ) = f i γ :=
+  piProj_piEquiv_symm ..
+
+@[simp]
+theorem piLift_right (γ : Γ) : (piLift p f hf γ).right = p γ :=
+  piEquiv_symm_right ..
+
+/-- Every homomorphism to the L-group of a product is given by its projections. -/
+theorem piLift_piProj_comp (g : Γ →* LGroup (piAction.{u, u} σ) K) :
+    piLift (rightHom.comp g) (fun i ↦ (piProj σ K i).comp g)
+      (fun i ↦ MonoidHom.ext fun γ ↦ piProj_right σ K i (g γ)) = g :=
+  MonoidHom.ext fun γ ↦ pi_ext (fun i ↦ by simp) (by simp)
+
+end Lift
+
+/-- **Naturality of the projections.** A family of equivariant homomorphisms `G i ⟶ G' i` along
+`f : W →* W'` induces on the L-groups of the products the homomorphism that is the given one on
+every factor. -/
+theorem piProj_map {H' : ι → _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : ∀ i, W' →* Aut (H' i)} (φ : ∀ i, H' i ⟶ H i) (f : W →* W')
+    (h : ∀ i w, (σ' i (f w)).asIso.hom ≫ φ i = φ i ≫ (σ i w).asIso.hom) (i : ι)
+    (x : LGroup (piAction.{u, u} σ) K) :
+    piProj σ' K i (map (iteratedTensorProductMap.{u, u} k φ) f
+        (fun w ↦ piAction_iteratedTensorProductMap.{u, u} σ fun i ↦ h i w) K x) =
+      map (φ i) f (h i) K (piProj σ K i x) := by
+  refine SemidirectProduct.ext ?_ (by simp)
+  rw [piProj_left, map_left, map_left, piProj_left, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    ← _root_.CommHopfAlgCat.hom_comp,
+    includeFactor_iteratedTensorProductMap]
+
+section Topology
+
+variable [TopologicalSpace K] [TopologicalSpace W]
+
+/-- The projection from the L-group of a product to the L-group of a factor is continuous. -/
+@[fun_prop]
+theorem continuous_piProj (i : ι) : Continuous (piProj σ K i) :=
+  continuous_map _ _ _ K continuous_id
+
+/-- The inclusion of the L-group of a factor in the L-group of a product is continuous. -/
+@[fun_prop]
+theorem continuous_piIncl (i : ι) : Continuous (piIncl σ K i) :=
+  continuous_map _ _ _ K continuous_id
+
+variable [IsTopologicalSemiring K]
+
+/-- A map to the L-group of a product is continuous exactly when its projections to the L-groups of
+the factors and to `W` are. For a nonempty product the projections to the L-groups of the factors
+suffice. -/
+theorem continuous_pi_iff {X : Type*} [TopologicalSpace X]
+    {f : X → LGroup (piAction.{u, u} σ) K} :
+    Continuous f ↔ (∀ i, Continuous fun x ↦ piProj σ K i (f x)) ∧
+      Continuous fun x ↦ (f x).right := by
+  simp only [SemidirectProduct.continuous_iff, piProj_left, piProj_right,
+    continuous_points_iteratedTensorProduct_iff.{u, v, u}]
+  exact ⟨fun h ↦ ⟨fun i ↦ ⟨h.1 i, h.2⟩, h.2⟩, fun h ↦ ⟨fun i ↦ (h.1 i).1, h.2⟩⟩
+
+/-- The homomorphism to the L-group of a product given by continuous homomorphisms is continuous. -/
+theorem continuous_piLift {Γ : Type*} [MulOneClass Γ] [TopologicalSpace Γ] {p : Γ →* W}
+    {f : ∀ i, Γ →* LGroup (σ i) K} (hf : ∀ i, rightHom.comp (f i) = p) (hp : Continuous p)
+    (hc : ∀ i, Continuous (f i)) : Continuous (piLift p f hf) :=
+  continuous_pi_iff.2 ⟨by simpa using hc, by simpa using hp⟩
+
+variable (σ K) in
+/-- **The L-group of a product is a fibre product of topological groups.** -/
+def piContinuousMulEquiv :
+    LGroup (piAction.{u, u} σ) K ≃ₜ* piFiberProduct fun i ↦ pointsAction (σ i) K where
+  toMulEquiv := piEquiv σ K
+  continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
+    ((continuous_pi continuous_piProj).prodMk SemidirectProduct.continuous_right).congr
+      fun x ↦ (coe_piEquiv_apply σ K x).symm
+  continuous_invFun := continuous_pi_iff.2
+    ⟨fun i ↦ ((continuous_apply i).comp (continuous_fst.comp continuous_subtypeVal)).congr
+      fun y ↦ (piProj_piEquiv_symm σ K y i).symm,
+    (continuous_snd.comp continuous_subtypeVal).congr fun y ↦ (piEquiv_symm_right σ K y).symm⟩
+
+/-- The isomorphism of topological groups is `piEquiv` as a function. -/
+@[simp]
+theorem coe_piContinuousMulEquiv :
+    ⇑(piContinuousMulEquiv σ K) = piEquiv σ K :=
+  (rfl)
+
+@[simp]
+theorem coe_piContinuousMulEquiv_symm :
+    ⇑(piContinuousMulEquiv σ K).symm = (piEquiv σ K).symm :=
+  (rfl)
+
+end Topology
+
+end CommRing
+
+section Semisimple
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] [PerfectField K] {ι : Type*} [Finite ι]
+  {H : ι → _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W] {σ : ∀ i, W →* Aut (H i)}
+  [∀ i, Finite (σ i).range]
+
+/-- **Semisimplicity in the L-group of a product** is tested on the projections to the L-groups of
+the factors. The orders of the automorphisms by which `w` acts on the factors are assumed to be
+nonzero in `K`, which is automatic in characteristic zero. -/
+theorem isSemisimple_iff_forall_piProj {x : LGroup (piAction.{u, u} σ) K}
+    (hx : ∀ i, (orderOf (σ i x.right) : K) ≠ 0) :
+    IsSemisimple x ↔ ∀ i, IsSemisimple (piProj σ K i x) := by
+  cases nonempty_fintype ι
+  -- For the product `n` of the orders, `w ^ n` acts trivially on every factor.
+  have hn : ((∏ i, orderOf (σ i x.right) : ℕ) : K) ≠ 0 := by
+    rw [Nat.cast_prod]
+    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hx i
+  have hσ (i : ι) : σ i x.right ^ ∏ i, orderOf (σ i x.right) = 1 :=
+    orderOf_dvd_iff_pow_eq_one.1 (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
+  rw [isSemisimple_iff_twistedNorm hn (by
+      rw [← map_pow, piAction_apply_eq_one_iff]
+      exact fun i ↦ (map_pow ..).trans (hσ i)),
+    HopfAlgebra.isSemisimplePoint_iteratedTensorProduct_iff.{u, u, u}]
+  refine forall_congr' fun i ↦ ?_
+  rw [isSemisimple_iff_twistedNorm hn (by rw [piProj_right, hσ i]), piProj_left, piProj_right,
+    MonoidHom.map_twistedNorm _ fun g ↦ ?_]
+  exact mapDomain_includeFactor_pointsAction_piAction.{u, u, u} σ x.right g i
+
+end Semisimple
+
+end TauCeti.Langlands.LGroup

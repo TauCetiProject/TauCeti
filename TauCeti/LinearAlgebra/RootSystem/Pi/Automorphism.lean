@@ -1,0 +1,165 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.DualAction
+public import TauCeti.LinearAlgebra.RootSystem.Pi
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
+
+/-!
+# Automorphisms and duality of orthogonal sums of root pairings
+
+Equivalences `P k ≃ Q k` of the factors give an equivalence of the orthogonal sums of root pairings.
+In particular the product of the groups `Aut (P k)` acts on the orthogonal sum. If a group acts on
+every `P k`, for example a Galois group on the root data of several reductive groups, then it acts
+on the orthogonal sum, which is the root datum of the product of these groups.
+
+All this is compatible with duality. The flip of an orthogonal sum is the orthogonal sum of the
+flips (`RootPairing.flip_pi`), and the dual of the action on an orthogonal sum acts on the coweights
+of every factor by the dual action. This is the statement on root data behind the fact that the dual
+group of a product is the product of the dual groups, with the Galois group acting on every factor.
+
+## Main definitions
+
+* `RootPairing.Equiv.pi`: the equivalence of orthogonal sums given by equivalences of the factors.
+* `RootPairing.Equiv.piAut`: the homomorphism from the product of the automorphism groups of the
+  factors to the automorphism group of the orthogonal sum.
+
+## Main results
+
+* `RootPairing.Equiv.autFlip_piAut_smul`: `autFlip` acts factor by factor.
+* `RootPairing.Base.piAut_mem_basedAut_iff`: an automorphism given by automorphisms of the factors
+  preserves the base of the sum exactly when each of them preserves the base of its factor.
+* `RootPairing.dualGaloisAction_piAut_smul`: the dual of the action on an orthogonal sum.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+* M. Demazure, A. Grothendieck (eds.), *Schémas en groupes III* (SGA 3), Exposé XXI, §6.
+-/
+
+public section
+
+open Function
+
+namespace RootPairing
+
+variable {κ R : Type*} [Fintype κ] [DecidableEq κ] [CommRing R] [NeZero (2 : R)]
+  {ι M N : κ → Type*} [∀ k, AddCommGroup (M k)] [∀ k, Module R (M k)]
+  [∀ k, AddCommGroup (N k)] [∀ k, Module R (N k)] {P : ∀ k, RootPairing (ι k) R (M k) (N k)}
+
+namespace Equiv
+
+section
+
+variable {ι' M' N' : κ → Type*} [∀ k, AddCommGroup (M' k)] [∀ k, Module R (M' k)]
+  [∀ k, AddCommGroup (N' k)] [∀ k, Module R (N' k)]
+  {Q : ∀ k, RootPairing (ι' k) R (M' k) (N' k)} (e : ∀ k, (P k).Equiv (Q k))
+
+/-- **Equivalences of the factors** give an equivalence of orthogonal sums of root pairings. -/
+noncomputable def pi : (RootPairing.pi P).Equiv (RootPairing.pi Q) :=
+  ofWeightEquiv _ _ (LinearEquiv.piCongrRight fun k ↦ (e k).weightEquiv)
+    (_root_.Equiv.sigmaCongrRight fun k ↦ (e k).indexEquiv)
+    (fun ⟨k, i⟩ ↦ funext fun l ↦ by
+      rcases eq_or_ne l k with rfl | hl
+      · simpa using (e l).toHom.root_weightMap_apply _ _ i
+      · simp [hl])
+    (fun ⟨k, i⟩ x ↦ by simpa [coroot'] using (e k).toHom.coroot'_weightMap i (x k))
+
+@[simp]
+theorem weightEquiv_pi :
+    (pi e).weightEquiv = LinearEquiv.piCongrRight fun k ↦ (e k).weightEquiv :=
+  weightEquiv_ofWeightEquiv ..
+
+@[simp]
+theorem indexEquiv_pi :
+    (pi e).indexEquiv = _root_.Equiv.sigmaCongrRight fun k ↦ (e k).indexEquiv :=
+  indexEquiv_ofWeightEquiv ..
+
+/-- The equivalence of orthogonal sums acts on coweights factor by factor. -/
+@[simp]
+theorem coweightEquiv_pi :
+    (pi e).coweightEquiv = LinearEquiv.piCongrRight fun k ↦ (e k).coweightEquiv := by
+  -- Both sides have the same pairing with every weight of the first sum.
+  refine LinearEquiv.ext fun y ↦ (RootPairing.pi P).flip.toPerfPair.injective
+    (LinearMap.ext fun x ↦ ?_)
+  have h := (pi e).toLinearMap_weightEquiv x y
+  simp only [weightEquiv_pi, toLinearMap_pi_apply, LinearEquiv.piCongrRight_apply,
+    toLinearMap_weightEquiv] at h
+  simpa using h.symm
+
+end
+
+variable (P) in
+/-- **The automorphisms of the factors act on the orthogonal sum** of root pairings. -/
+noncomputable def piAut : (∀ k, (P k).Aut) →* (RootPairing.pi P).Aut :=
+  .mk' (fun f ↦ pi f) fun f g ↦ weightHom_injective _ <| LinearEquiv.ext fun x ↦ by
+    simp only [map_mul, mul_apply_eq_comp, weightHom_apply, weightEquiv_pi]
+    ext k
+    simp
+
+theorem piAut_apply (f : ∀ k, (P k).Aut) : piAut P f = pi f :=
+  (rfl)
+
+/-- An automorphism of the factors acts on the weights of the orthogonal sum factor by factor. -/
+@[simp]
+theorem piAut_smul (f : ∀ k, (P k).Aut) (x : ∀ k, M k) : piAut P f • x = fun k ↦ f k • x k := by
+  rw [← weightHom_apply_eq_smul, weightHom_apply, piAut_apply, weightEquiv_pi]
+  ext k
+  rw [LinearEquiv.piCongrRight_apply, ← weightHom_apply, weightHom_apply_eq_smul]
+
+@[simp]
+theorem indexEquiv_piAut (f : ∀ k, (P k).Aut) (i : Σ k, ι k) :
+    (piAut P f).indexEquiv i = ⟨i.1, (f i.1).indexEquiv i.2⟩ := by
+  simp [piAut_apply]
+
+variable (P) in
+/-- The product of the automorphism groups of the factors acts faithfully on the orthogonal sum. -/
+theorem piAut_injective : Injective (piAut P) := fun f g h ↦ funext fun k ↦
+  weightHom_injective _ <| LinearEquiv.ext fun x ↦ by
+    have hx := congr(($h • Pi.single k x) k)
+    simp only [piAut_smul, Pi.single_eq_same] at hx
+    rwa [← weightHom_apply_eq_smul, ← weightHom_apply_eq_smul] at hx
+
+/-- **Duality acts factor by factor.** On the coweights of an orthogonal sum, the dual of an
+automorphism that comes from automorphisms `f k` of the factors acts on the factor `k` by the dual
+of `f k`. -/
+theorem autFlip_piAut_smul (f : ∀ k, (P k).Aut) (y : ∀ k, N k) :
+    autFlip _ (piAut P f) • y = fun k ↦ autFlip (P k) (f k) • y k := by
+  ext k
+  simp only [autFlip_smul_coweight, piAut_apply, coweightEquiv_pi, LinearEquiv.piCongrRight_symm,
+    LinearEquiv.piCongrRight_apply]
+
+end Equiv
+
+/-- An automorphism that comes from automorphisms of the factors preserves the base of the
+orthogonal sum exactly when each of them preserves the base of its factor. -/
+theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Aut} :
+    Equiv.piAut P f ∈ (Base.pi b).basedAut ↔ ∀ k, f k ∈ (b k).basedAut := by
+  simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut]
+  exact ⟨fun h k i hi ↦ h ⟨k, i⟩ hi, fun h i hi ↦ h _ _ hi⟩
+
+section Action
+
+variable {Γ : Type*} [Group Γ] (μ : ∀ k, Γ →* (P k).Aut)
+
+/-- **The dual of an action on an orthogonal sum**, on coweights: if `Γ` acts on the factors through
+`μ k`, then the dual action is the dual of `μ k` on the factor `k`. -/
+theorem dualGaloisAction_piAut_smul (γ : Γ) (y : ∀ k, N k) :
+    dualGaloisAction ((Equiv.piAut P).comp (MonoidHom.pi μ)) γ • y =
+      fun k ↦ dualGaloisAction (μ k) γ • y k := by
+  simp only [dualGaloisAction_apply]
+  exact Equiv.autFlip_piAut_smul (fun k ↦ μ k γ) y
+
+/-- An element acts trivially on the orthogonal sum exactly when it acts trivially on every
+factor. -/
+theorem ker_piAut_comp_pi : ((Equiv.piAut P).comp (MonoidHom.pi μ)).ker = ⨅ k, (μ k).ker := by
+  rw [MonoidHom.ker_comp_of_injective _ _ (Equiv.piAut_injective P), MonoidHom.ker_pi]
+
+end Action
+
+end RootPairing

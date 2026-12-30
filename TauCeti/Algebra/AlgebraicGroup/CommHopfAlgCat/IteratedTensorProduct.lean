@@ -371,6 +371,16 @@ inclusion. -/
   exact (MulEquiv.piCongrLeft_apply_apply (fun i => HopfAlgebra.points (R := R) (H := H i) A)
     e q j).trans (FinTensor.finiteProductPointsMulEquiv_apply R A _ p j)
 
+/-- The coordinate `i` of a point of a finite product of affine groups is its image under the
+projection to the factor `i`. -/
+theorem iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain (A : CommAlgCat.{v} R)
+    (H : ι → CommHopfAlgCat.{max u w} R)
+    (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
+    iteratedTensorProductPointsMulEquiv R A H p i =
+      BialgHom.mapDomain (includeFactor R H i).hom p := by
+  rw [iteratedTensorProductPointsMulEquiv_apply,
+    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
+
 /-- Changing the coefficient algebra of a product point changes each of its coordinates
 by the same algebra map. -/
 theorem iteratedTensorProductPointsMulEquiv_mapValue
@@ -383,9 +393,8 @@ theorem iteratedTensorProductPointsMulEquiv_mapValue
         (AlgHom.mapValue (H := iteratedTensorProduct R H) φ p) i =
       AlgHom.mapValue (H := H i) φ
         (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H p i) := by
-  rw [iteratedTensorProductPointsMulEquiv_apply, iteratedTensorProductPointsMulEquiv_apply,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map, BialgHom.mapDomain_mapValue_apply]
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, BialgHom.mapDomain_mapValue_apply]
 
 /-- Restricting the product point built from a tuple recovers the chosen entry. -/
 @[simp↓] theorem includeFactor_iteratedTensorProductPointsMulEquiv_symm (A : CommAlgCat.{v} R)
