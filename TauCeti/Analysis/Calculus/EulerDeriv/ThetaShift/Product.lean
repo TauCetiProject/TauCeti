@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Calculus.EulerDeriv.Stirling
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -138,40 +139,25 @@ theorem AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv {f : ℂ → ℂ} {z : ℂ
       refine sum_congr rfl fun k _ => ?_
       rw [Function.iterate_succ_apply']
       exact congrFun (TauCeti.eulerDeriv_const_smul _ _) z
-    -- The recursion `e_{m+1}(c, s) = e_{m+1}(s) + c e_m(s)` splits every term but the last.
-    have hterm (k : ℕ) (hk : k ∈ range (l.length + 1)) :
-        (c ::ₘ (l : Multiset ℂ)).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z =
-          (l : Multiset ℂ).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z +
-            c * ((l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k] f z) := by
-      rw [Nat.succ_sub (Nat.lt_succ_iff.1 (mem_range.1 hk)), Multiset.esymm_cons]
-      ring
-    -- Shifting the index moves the extra factor `ϑ` into the summation range.
-    have hshift : ∑ k ∈ range (l.length + 1),
-        (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k + 1] f z =
-          ∑ k ∈ range (l.length + 1),
-            (l : Multiset ℂ).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z +
-          TauCeti.eulerDeriv^[l.length + 1] f z := by
-      have h₁ := sum_range_succ' (fun k => (l : Multiset ℂ).esymm (l.length + 1 - k) *
-        TauCeti.eulerDeriv^[k] f z) (l.length + 1)
-      have h₂ := sum_range_succ (fun k => (l : Multiset ℂ).esymm (l.length + 1 - k) *
-        TauCeti.eulerDeriv^[k] f z) (l.length + 1)
-      have htop : (l : Multiset ℂ).esymm (l.length + 1) = 0 :=
-        Multiset.esymm_of_card_lt (by simp)
-      simp only [Nat.add_sub_add_right, Nat.sub_zero, htop, zero_mul, add_zero] at h₁
-      rw [← h₁, h₂, Nat.sub_self, Multiset.esymm_zero, one_mul]
-    have hsplit : ∑ k ∈ range (l.length + 1 + 1),
-        (c ::ₘ (l : Multiset ℂ)).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z =
-          ∑ k ∈ range (l.length + 1),
-            (l : Multiset ℂ).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z +
-          c * ∑ k ∈ range (l.length + 1),
-            (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k] f z +
-          TauCeti.eulerDeriv^[l.length + 1] f z := by
-      rw [sum_range_succ, sum_congr rfl hterm, sum_add_distrib, ← mul_sum]
-      simp
     simp only [List.foldr_cons, thetaShift_eq_eulerDeriv_add, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul, List.length_cons, ← Multiset.cons_coe]
-    rw [hd, ih hf, hshift, hsplit]
-    ring
+    -- The recursion `e_{m+1}(c, s) = e_{m+1}(s) + c e_m(s)` splits every term but the last.
+    rw [hd, ih hf, sum_range_succ _ (l.length + 1), sum_range_succ_eq_sum_range_add
+      (f := fun k => (c ::ₘ (l : Multiset ℂ)).esymm (l.length + 1 - k) *
+        TauCeti.eulerDeriv^[k] f z)
+      (g := fun k => c * ((l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k] f z))
+      (h := fun k => (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k + 1] f z)]
+    · rw [sum_add_distrib, sum_range_succ _ l.length, sum_range_succ _ l.length, mul_add, mul_sum]
+      simp only [Nat.sub_self, Multiset.esymm_zero]
+      ring
+    · have htop : (l : Multiset ℂ).esymm (l.length + 1) = 0 :=
+        Multiset.esymm_of_card_lt (by simp)
+      rw [Nat.sub_zero, Nat.sub_zero, Multiset.esymm_cons, htop, zero_add, mul_assoc]
+    · intro k hk
+      obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_lt hk
+      rw [show l.length + 1 - (k + 1) = m + 1 by omega, show l.length - (k + 1) = m by omega,
+        show l.length - k = m + 1 by omega, Multiset.esymm_cons]
+      ring
 
 /-- **A product of shifted Euler operators in powers of `d/dz`**: for `f` analytic at `z`,
 `(ϑ + s₁) ⋯ (ϑ + s_n) f(z) = ∑_{j ≤ n} cⱼ zʲ f⁽ʲ⁾(z)` with `cⱼ` the number `Multiset.thetaCoeff`. -/

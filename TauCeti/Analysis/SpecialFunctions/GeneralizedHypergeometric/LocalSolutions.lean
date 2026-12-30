@@ -360,9 +360,7 @@ theorem derivWronskian_hypergeometricLocalSolution_ne_zero {a : Multiset ℂ} {b
     (isPreconnected_slitPlane_inter_hgDomain _ _)
     (fun i => (hE _).2 ⟨analyticOnNhd_hypergeometricLocalSolution h i, fun w hw =>
       hypergeometricLocalSolution_equation (by simpa using h) i hw⟩)
-    (linearIndependent_hypergeometricLocalSolution h hb hbb hz
-      (accPt_iff_frequently_nhdsNE.2
-        (eventually_nhdsWithin_of_eventually_nhds (ho.mem_nhds hz)).frequently)) hz
+    (linearIndependent_hypergeometricLocalSolution h hb hbb hz (ho.preperfect z hz)) hz
 
 /-- **The fundamental set of solutions at `0`** (DLMF 16.8.6). Let `p ≤ q + 1`, let no `bⱼ` be an
 integer and let no two `bⱼ` differ by an integer. On a connected open subset `V` of the domain of
@@ -388,8 +386,7 @@ theorem existsUnique_eqOn_sum_hypergeometricLocalSolution {a : List ℂ} {b : Fi
       (fun i => (hE _).2 ⟨(analyticOnNhd_hypergeometricLocalSolution (by simpa using h) i).mono hV,
         fun z hz => hypergeometricLocalSolution_equation h i (hV hz)⟩)
       (linearIndependent_hypergeometricLocalSolution (by simpa using h) hb hbb (hV hv)
-        (accPt_iff_frequently_nhdsNE.2
-          (eventually_nhdsWithin_of_eventually_nhds (hVo.mem_nhds hv)).frequently))
+        (hVo.preperfect v hv))
       ((hE w).2 ⟨hw.analyticOnNhd hVo, he⟩)
   simpa only [EqOn, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hs
 

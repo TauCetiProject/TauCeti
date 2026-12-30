@@ -204,14 +204,20 @@ theorem generalizedHypergeometric_equation_16_8_4 {a b : Multiset ℂ}
           (-thetaCoeff a j * z + thetaCoeff (0 ::ₘ b.map (· - 1)) j) *
             iteratedDeriv j (generalizedHypergeometric a b) z -
         a.prod * generalizedHypergeometric a b z = 0 := by
-  obtain ⟨a, rfl⟩ : ∃ l : List ℂ, (l : Multiset ℂ) = a := ⟨a.toList, a.coe_toList⟩
-  obtain ⟨b, rfl⟩ : ∃ l : List ℂ, (l : Multiset ℂ) = b := ⟨b.toList, b.coe_toList⟩
-  simp only [Multiset.coe_card, Multiset.prod_coe] at h ⊢
-  have hA := analyticOnNhd_generalizedHypergeometric (a := a) (b := b)
-    (by simpa using h) z hz
-  exact hA.hypergeometric_equation_16_8_4_of_eventually h
-    (eventually_of_mem (mem_nhdsWithin_of_mem_nhds ((isOpen_hgDomain _ _).mem_nhds hz)) fun _ hw =>
-      generalizedHypergeometric_equation a b h hw)
+  have hF := regularizedGeneralizedHypergeometric_equation_16_8_4 h hz
+  rw [funext (generalizedHypergeometric_def a b)]
+  simp only [iteratedDeriv_const_mul_field]
+  -- Every term carries the constant factor `Γ(b₁) ⋯ Γ(b_q)`.
+  have hsum : ∑ j ∈ Icc 1 b.card, z ^ (j - 1) *
+      (-thetaCoeff a j * z + thetaCoeff (0 ::ₘ b.map (· - 1)) j) *
+        ((b.map Gamma).prod * iteratedDeriv j (regularizedGeneralizedHypergeometric a b) z) =
+      (b.map Gamma).prod * ∑ j ∈ Icc 1 b.card, z ^ (j - 1) *
+        (-thetaCoeff a j * z + thetaCoeff (0 ::ₘ b.map (· - 1)) j) *
+          iteratedDeriv j (regularizedGeneralizedHypergeometric a b) z := by
+    rw [mul_sum]
+    exact sum_congr rfl fun j _ => mul_left_comm _ _ _
+  rw [hsum]
+  linear_combination (b.map Gamma).prod * hF
 
 /-! ### The monic equation -/
 
