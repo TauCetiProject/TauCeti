@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Arithmetic
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Quadratic pairing in models of `RCA₀`
@@ -34,6 +35,8 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add`:
   `i + j < i' + j' → (i, j) < (i', j')`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
+* `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded `Σ⁰₀` existential decoding of a pair
+  code `t = (a, b)`.
 
 ## References
 
@@ -43,7 +46,7 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 
 public section
 
-universe w
+universe u' u'' v' v'' w
 
 namespace TauCeti.SecondOrderArithmetic.L2
 
@@ -161,5 +164,82 @@ theorem pair_inj {i j i' j' : N} : pair i j = pair i' j' ↔ i = i' ∧ j = j' :
   · exact absurd h.symm (ne_of_lt hB hI (pair_lt_pair_of_add_lt_add hB hI hgt))
 
 end Properties
+
+/-! ### Bounded pair-decoding combinator -/
+
+/-- Existential decoding of a quadratic pair `t = pair a b` with coordinates bounded by `t + 1`.
+Inside `φ`, `a` is bound at `(Fin.last n).castSucc` and `b` is bound at `Fin.last (n + 1)`. -/
+def exPairFormula {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    SecondOrder.BoundedFormula L2 α β n s :=
+  exLtN (t + 1) (exLtN (t.liftAt 1 n + 1)
+    (.equal (t.liftAt 2 n) (pairTerm (&(Fin.last n).castSucc) (&(Fin.last (n + 1)))) ⊓ φ))
+
+theorem exPairFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    exPairFormula t φ =
+      exLtN (t + 1) (exLtN (t.liftAt 1 n + 1)
+        (.equal (t.liftAt 2 n) (pairTerm (&(Fin.last n).castSucc) (&(Fin.last (n + 1)))) ⊓ φ)) :=
+  (rfl)
+
+@[simp] theorem subst_exPairFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    (exPairFormula t φ).subst σ =
+      exPairFormula (t.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (φ.subst σ) := by
+  simp [exPairFormula_def, term_one_def, term_add_def, Term.subst_liftAt]
+
+@[simp] theorem substBoundN_exPairFormula {α : Type u'} {β : Type v'} {m' n s : ℕ}
+    (σ : Fin m' → L2.Term (α ⊕ Fin n)) (t : L2.Term (α ⊕ Fin m'))
+    (φ : SecondOrder.BoundedFormula L2 α β (m' + 2) s) :
+    (exPairFormula t φ).substBoundN σ =
+      exPairFormula (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (φ.substBoundN (Term.liftSubst (Term.liftSubst σ))) := by
+  simp [exPairFormula_def, term_one_def, term_add_def, Term.liftAt_add_one 1,
+    Term.subst_liftAt_one_self_liftSubst]
+
+@[simp] theorem relabel_exPairFormula {α : Type u'} {α' : Type u''} {β : Type v'}
+    {β' : Type v''} {n s : ℕ} (f : α → α') (g : β → β') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    (exPairFormula t φ).relabel f g =
+      exPairFormula (t.relabel (Sum.map f id)) (φ.relabel f g) := by
+  simp only [exPairFormula_def, relabel_exLtN, SecondOrder.BoundedFormula.relabel_inf,
+    SecondOrder.BoundedFormula.relabel_equal, term_one_def, term_add_def, Term.relabel_eq_subst,
+    Term.subst_functions_apply₂, Term.subst_constants, Function.comp_apply]
+  simp only [← Term.relabel_eq_subst, relabel_pairTerm]
+  rw [Term.relabel_liftAt 1 n f t, Term.relabel_liftAt 2 n f t]
+  simp only [Term.relabel, Sum.map_inr, id_eq]
+
+@[simp] theorem renameS_exPairFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    (exPairFormula t φ).renameS τ = exPairFormula t (φ.renameS τ) := by
+  simp [exPairFormula_def]
+
+@[simp] theorem isSigma00_exPairFormula_iff {α : Type u'} {β : Type v'} {n s : ℕ}
+    (t : L2.Term (α ⊕ Fin n)) (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    (exPairFormula t φ).IsSigma00 ↔ φ.IsSigma00 := by
+  simp [exPairFormula_def]
+
+@[simp] theorem realize_exPairFormula {α : Type u'} {β : Type v'} {N : Type w}
+    [L2.Structure N] {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (t : L2.Term (α ⊕ Fin n)) (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    (exPairFormula t φ).Realize M v xs V Xs ↔
+      ∃ a b : N, t.realize (Sum.elim v xs) = pair a b ∧
+        φ.Realize M v (Fin.snoc (Fin.snoc xs a) b) V Xs := by
+  simp only [exPairFormula_def, realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
+    SecondOrder.BoundedFormula.realize_equal, realize_pairTerm, realize_add, realize_one,
+    Function.comp_apply, FirstOrder.Language.Term.realize_var, Sum.elim_inr, Fin.snoc_last,
+    Fin.snoc_castSucc, Term.realize_liftAt_self (k := 1), Term.realize_liftAt_self (k := 2),
+    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0),
+    Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
+  constructor
+  · rintro ⟨a, -, b, -, ht, hφ⟩
+    exact ⟨a, b, ht, hφ⟩
+  · rintro ⟨a, b, ht, hφ⟩
+    exact ⟨a, (lt_add_one_iff hB).mpr (ht ▸ left_le_pair hB hI a b),
+      b, (lt_add_one_iff hB).mpr (ht ▸ right_le_pair hB hI a b), ht, hφ⟩
 
 end TauCeti.SecondOrderArithmetic.L2
