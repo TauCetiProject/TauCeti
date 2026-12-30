@@ -34,6 +34,8 @@ The joint holomorphy is the case `p = q = 1` of
   normed space.
 * `Complex.differentiable_regularizedHGFun_singleton_left` and
   `Complex.differentiable_regularizedHGFun_singleton_right` — `𝐌` is entire in `a` and in `b`.
+* `Complex.hasSum_deriv_regularizedHGFun_singleton` — the series of `𝐌(f w, g w, h w)` may be
+  differentiated term by term in `w`.
 
 The statements and the composition lemmas are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Confluent/Regularized.lean`.
@@ -118,5 +120,15 @@ theorem differentiable_regularizedHGFun_singleton_left (b z : ℂ) :
 theorem differentiable_regularizedHGFun_singleton_right (a z : ℂ) :
     Differentiable ℂ fun b => regularizedHGFun {a} {b} z :=
   (differentiable_const a).regularizedHGFun_singleton differentiable_id (differentiable_const z)
+
+/-- **Termwise differentiation in the parameters.** For `f`, `g` and `h` differentiable at
+`w₀`, the series of `𝐌(f w, g w, h w)` may be differentiated term by term at `w₀`. -/
+theorem hasSum_deriv_regularizedHGFun_singleton {f g h : ℂ → ℂ} {w₀ : ℂ}
+    (hf : DifferentiableAt ℂ f w₀) (hg : DifferentiableAt ℂ g w₀) (hh : DifferentiableAt ℂ h w₀) :
+    HasSum (fun n => deriv (fun w => regularizedHGFunCoeff {f w} {g w} n * h w ^ n) w₀)
+      (deriv (fun w => regularizedHGFun {f w} {g w} (h w)) w₀) := by
+  simpa using hasSum_deriv_regularizedHGFun_map_univ (p := 1) (q := 1) (f := fun w => ![f w])
+    (g := fun w => ![g w]) (by omega) (differentiableAt_pi.2 (Fin.forall_fin_one.2 hf))
+    (differentiableAt_pi.2 (Fin.forall_fin_one.2 hg)) hh (by simp)
 
 end Complex

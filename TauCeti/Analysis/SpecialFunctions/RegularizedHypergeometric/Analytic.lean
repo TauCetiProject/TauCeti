@@ -40,8 +40,10 @@ here; it makes `₀F₁` an entire function of its parameter, which is what make
 * `Complex.analyticOnNhd_uncurry_regularizedHGFun`: for `p ≤ q + 1`,
   `(α, β, z) ↦ regularizedHGFun (univ.val.map α) (univ.val.map β) z` is analytic on
   `(Fin p → ℂ) × (Fin q → ℂ) × ℂ` where `‖z‖ < 1`, and everywhere when `p ≤ q`.
-* `AnalyticAt.regularizedHGFun_map_univ`: the same for parameter vectors and argument given by
-  analytic maps.
+* `Complex.hasSum_deriv_regularizedHGFun_map_univ`: termwise differentiation of the series in the
+  parameters and the argument, along differentiable curves.
+* `AnalyticAt.regularizedHGFun_map_univ`: the same analyticity for parameter vectors and
+  argument given by analytic maps.
 * `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
   `AnalyticAt.regularizedHGFun_zero_singleton`,
   `DifferentiableWithinAt.regularizedHGFun_zero_singleton`,
@@ -127,15 +129,14 @@ private theorem norm_regularizedHGFunCoeff_map_univ_mul_pow_add_le {α : Fin p �
         rw [div_eq_mul_inv, pow_add]
         ring
 
-/-- **Joint holomorphy of the regularized hypergeometric series** (DLMF §16.2(v)). With `p` upper
-parameters `α : Fin p → ℂ` and `q` lower parameters `β : Fin q → ℂ`, where `p ≤ q + 1`, the sum
-`regularizedHGFun (univ.val.map α) (univ.val.map β) z` of the series is jointly analytic in
-`(α, β, z)` at every point with `‖z‖ < 1`, and at every point when `p ≤ q`. -/
-theorem analyticOnNhd_uncurry_regularizedHGFun (h : p ≤ q + 1) :
-    AnalyticOnNhd ℂ (fun x : (Fin p → ℂ) × (Fin q → ℂ) × ℂ =>
-        regularizedHGFun (univ.val.map x.1) (univ.val.map x.2.1) x.2.2)
-      {x | p = q + 1 → ‖x.2.2‖ < 1} := by
-  intro x₀ hx₀
+/-- **Local majorant.** Near every point with `‖z‖ < 1`, and near every point when `p ≤ q`, the
+terms of the regularized hypergeometric series are bounded from some index on by a summable
+sequence, uniformly in the parameters and the argument. -/
+private theorem exists_summable_norm_regularizedHGFunCoeff_map_univ_le (h : p ≤ q + 1)
+    {x₀ : (Fin p → ℂ) × (Fin q → ℂ) × ℂ} (hx₀ : p = q + 1 → ‖x₀.2.2‖ < 1) :
+    ∃ δ > 0, ∃ (M : ℕ) (u : ℕ → ℝ), Summable u ∧ ∀ k, ∀ y ∈ Metric.ball x₀ δ,
+      ‖regularizedHGFunCoeff (univ.val.map y.1) (univ.val.map y.2.1) (M + k) *
+        y.2.2 ^ (M + k)‖ ≤ u k := by
   -- A ball of radius `δ` about `x₀` on which `‖z‖ ≤ r`, with `r < 1` when `p = q + 1`.
   obtain ⟨δ, hδ, r, hr, hr₁⟩ : ∃ δ > 0, ∃ r, ‖x₀.2.2‖ + δ ≤ r ∧ (p = q + 1 → r < 1) := by
     by_cases hz : ‖x₀.2.2‖ < 1
@@ -164,9 +165,7 @@ theorem analyticOnNhd_uncurry_regularizedHGFun (h : p ≤ q + 1) :
       refine enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one (by simp [h]) ?_
       rw [Complex.norm_of_nonneg hr₀]
       exact hr₁ h
-  refine (TauCeti.analyticAt_tsum_of_norm_add_le
-    differentiable_regularizedHGFunCoeff_map_univ_mul_pow hδ (M := M) hu fun k y hy => ?_).congr
-      (Eventually.of_forall fun y => (regularizedHGFun_eq_tsum _ _ _).symm)
+  refine ⟨δ, hδ, M, _, hu, fun k y hy => ?_⟩
   have hyx : ‖y - x₀‖ < δ := mem_ball_iff_norm.1 hy
   have hy_norm : ‖y‖ + 1 ≤ M := by linarith [norm_le_insert' y x₀]
   have hy₁ (i : Fin p) : ‖y.1 i‖ ≤ ‖y‖ := (norm_le_pi_norm y.1 i).trans (norm_fst_le y)
@@ -179,6 +178,36 @@ theorem analyticOnNhd_uncurry_regularizedHGFun (h : p ≤ q + 1) :
     (fun i => by linarith [hy₁ i]) (fun j => by linarith [hy₂ j]) (fun j => hCΓ _ ?_) hz
   rw [mem_closedBall_zero_iff]
   linarith [hy₂ j]
+
+/-- **Joint holomorphy of the regularized hypergeometric series** (DLMF §16.2(v)). With `p` upper
+parameters `α : Fin p → ℂ` and `q` lower parameters `β : Fin q → ℂ`, where `p ≤ q + 1`, the sum
+`regularizedHGFun (univ.val.map α) (univ.val.map β) z` of the series is jointly analytic in
+`(α, β, z)` at every point with `‖z‖ < 1`, and at every point when `p ≤ q`. -/
+theorem analyticOnNhd_uncurry_regularizedHGFun (h : p ≤ q + 1) :
+    AnalyticOnNhd ℂ (fun x : (Fin p → ℂ) × (Fin q → ℂ) × ℂ =>
+        regularizedHGFun (univ.val.map x.1) (univ.val.map x.2.1) x.2.2)
+      {x | p = q + 1 → ‖x.2.2‖ < 1} := by
+  intro x₀ hx₀
+  obtain ⟨δ, hδ, M, u, hu, hle⟩ := exists_summable_norm_regularizedHGFunCoeff_map_univ_le h hx₀
+  exact (TauCeti.analyticAt_tsum_of_norm_add_le
+    differentiable_regularizedHGFunCoeff_map_univ_mul_pow hδ hu hle).congr
+      (Eventually.of_forall fun y => (regularizedHGFun_eq_tsum _ _ _).symm)
+
+/-- **Termwise differentiation in the parameters.** Along curves `f` and `g` of parameter
+vectors and `h` of arguments that are complex-differentiable at `w₀`, the regularized
+hypergeometric series may be differentiated term by term at `w₀`, if `‖h w₀‖ < 1` or `p ≤ q`. -/
+theorem hasSum_deriv_regularizedHGFun_map_univ (hpq : p ≤ q + 1) {f : ℂ → Fin p → ℂ}
+    {g : ℂ → Fin q → ℂ} {h : ℂ → ℂ} {w₀ : ℂ} (hf : DifferentiableAt ℂ f w₀)
+    (hg : DifferentiableAt ℂ g w₀) (hh : DifferentiableAt ℂ h w₀) (hw₀ : p = q + 1 → ‖h w₀‖ < 1) :
+    HasSum (fun n => deriv (fun w =>
+        regularizedHGFunCoeff (univ.val.map (f w)) (univ.val.map (g w)) n * h w ^ n) w₀)
+      (deriv (fun w => regularizedHGFun (univ.val.map (f w)) (univ.val.map (g w)) (h w)) w₀) := by
+  obtain ⟨δ, hδ, M, u, hu, hle⟩ :=
+    exists_summable_norm_regularizedHGFunCoeff_map_univ_le hpq (x₀ := (f w₀, g w₀, h w₀)) hw₀
+  simp only [regularizedHGFun_eq_tsum]
+  exact TauCeti.hasSum_deriv_comp_of_norm_add_le
+    (γ := fun w => (f w, g w, h w)) differentiable_regularizedHGFunCoeff_map_univ_mul_pow
+    (hf.prodMk (hg.prodMk hh)) hδ hu hle
 
 /-- The regularized hypergeometric series with parameter vectors `f w` and `g w` and argument
 `h w`, for maps `f`, `g` and `h` analytic at `x`, is analytic at `x` provided `p ≤ q + 1` and, when
