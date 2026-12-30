@@ -253,6 +253,18 @@ def gradedTorCompToModuleCatIso (n : ℕ) :
   Functor.leftDerivedCompIso _ toModuleCat _ (gradedTensorCompToModuleCatIso (𝒜 := 𝒜) K G) n ≪≫
     (Functor.leftDerivedPrecompIso toModuleCat (Iso.refl _) n).symm
 
+/-- The two factors of `gradedTorCompToModuleCatIso`: compare the derived functor of `K ⊗_A -` on
+graded modules with that of its composite with the forgetful functor, and the latter with
+`Tor_n^A(K, -)` on underlying modules. -/
+private theorem gradedTorCompToModuleCatIso_hom (n : ℕ) :
+    (gradedTorCompToModuleCatIso (𝒜 := 𝒜) K G n).hom =
+      (Functor.leftDerivedCompIso (gradedTensor K G) toModuleCat
+        (toModuleCat ⋙ (BalancedTensorProduct.functor.{max uA v} k A).obj K)
+        (gradedTensorCompToModuleCatIso K G) n).hom ≫
+      (Functor.leftDerivedPrecompIso (F := (BalancedTensorProduct.functor.{max uA v} k A).obj K)
+        toModuleCat (Iso.refl _) n).inv :=
+  rfl
+
 /-- **The comparison of bigraded and ungraded `Tor` on a projective resolution.** For a projective
 resolution `P` of a graded module `M`, compute `Tor_n^A(K, M)` of the graded modules by `P`, and of
 the underlying modules by the underlying resolution of `P`. Then `gradedTorCompToModuleCatIso` is
@@ -277,7 +289,13 @@ theorem gradedTorCompToModuleCatIso_hom_app_projectiveResolution (n : ℕ)
         ((BalancedTensorProduct.functor k A).obj K) n).hom := by
     refine (Functor.leftDerivedPrecompIso_hom_app_projectiveResolution (Iso.refl G') n P).trans ?_
     rw [Functor.mapHomologicalComplexCompIso_refl_hom_app, HomologicalComplex.homologyMap_id]
+    -- `rw` cannot remove the identity: its object is written with a composite of
+    -- `Functor.mapHomologicalComplex`, and the target of the isomorphism before it with the complex
+    -- of `Functor.mapProjectiveResolution`. The two agree by `Functor.comp_obj` and unfolding.
     exact Category.comp_id _
+  rw [gradedTorCompToModuleCatIso_hom, NatTrans.comp_app]
+  -- `rw` cannot reassociate here: the outer composite is typed by `gradedTor K G n` and
+  -- `(BalancedTor k A n).obj K`, which unfold to the left derived functors in the inner one.
   refine (Category.assoc _ _ _).trans
     ((congrArg (_ ≫ ·) ((Iso.inv_comp_eq (e.app M)).2 h.symm)).trans ?_)
   exact Functor.leftDerivedCompIso_hom_app_projectiveResolution _ _ _ _ n P
@@ -292,11 +310,14 @@ theorem gradedTorCompToModuleCatIso_zero_hom_comp_fromBalancedTorZero :
         (gradedTensorCompToModuleCatIso K G).hom := by
   let G' := toModuleCat (𝒜 := 𝒜) ⋙ (BalancedTensorProduct.functor.{max uA v} k A).obj K
   have h := Functor.leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero (Iso.refl G')
-  rw [gradedTorZeroIso_hom, fromBalancedTorZero_app]
+  rw [gradedTorCompToModuleCatIso_hom, gradedTorZeroIso_hom, fromBalancedTorZero_app]
+  -- As above, the outer composite is typed by `gradedTor K G 0` and `(BalancedTor k A 0).obj K`,
+  -- which unfold to the left derived functors in the inner one.
   refine (Category.assoc _ _ _).trans (Eq.trans (congrArg (_ ≫ ·) ?_)
     (Functor.leftDerivedCompIso_zero_hom_comp_fromLeftDerivedZero _ toModuleCat G'
       (gradedTensorCompToModuleCatIso K G)))
-  exact (Iso.inv_comp_eq _).2 (h.trans (Category.comp_id _)).symm
+  rw [Iso.refl_hom, Category.comp_id] at h
+  exact (Iso.inv_comp_eq _).2 h.symm
 
 /-- **Isomorphisms on bigraded `Tor`.** A graded map induces an isomorphism on the bigraded
 `Tor_n^A(K, -)` if and only if it induces an isomorphism on `Tor_n^A(K, -)` of the underlying

@@ -61,8 +61,8 @@ theorem mem_augmentationIdeal_iff {a : OddPrimeSteenrodAlgebra p} :
 instance : (augmentationIdeal p).IsTwoSided :=
   inferInstanceAs (RingHom.ker counit.toRingHom).IsTwoSided
 
-/-- A right module over the mod `p` Steenrod algebra killed by the augmentation ideal is
-concentrated in degree zero: the elements of nonzero degree act on it by zero. -/
+/-- On a right module over the mod `p` Steenrod algebra killed by the augmentation ideal, every
+element of nonzero degree acts by zero. -/
 theorem op_smul_eq_zero_of_mem_grading {K : Type*} [Zero K] [SMul (OddPrimeSteenrodAlgebra p)ᵐᵒᵖ K]
     (hK : ∀ a ∈ augmentationIdeal p, ∀ x : K, MulOpposite.op a • x = 0) :
     ∀ i ≠ 0, ∀ a ∈ grading p i, ∀ x : K, MulOpposite.op a • x = 0 :=

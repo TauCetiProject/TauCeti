@@ -63,6 +63,17 @@ variable {K : ModuleCat.{v} ModTwoSteenrodAlgebraᵐᵒᵖ}
 
 attribute [local instance] BalancedTensorProduct.moduleRight
 
+include hK in
+/-- The ungraded `Tor`-equivalence, stated for the underlying map of the graded augmentation. -/
+private theorem isIso_balancedTor_map_gradedAugmentation
+    (M : GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading) (s : ℕ) :
+    IsIso (((BalancedTor.{v} (ZMod 2) ModTwoSteenrodAlgebra s).obj K).map
+      (GradedModuleCat.toModuleCat.map (gradedAugmentation.app M))) := by
+  rw [GradedModuleCat.toModuleCat_map, hom_gradedAugmentation_app]
+  -- The objects `toModuleCat.obj (gradedFunctor.obj M)` and `toModuleCat.obj M` are by definition
+  -- `ModuleCat.of _ (SingerModule M)` and `ModuleCat.of _ M`.
+  exact isIso_balancedTor_map_augmentation (ZMod 2) hK M s
+
 variable (G : InternalGrading (ZMod 2) K ℤ)
   [SetLike.GradedSMul
     (InternalGrading.ofDecomposition ModTwoSteenrodAlgebra.grading).opposite.piece G.piece]
@@ -77,7 +88,7 @@ theorem isIso_gradedTor_map_gradedAugmentation
     (M : GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading) (s : ℕ) :
     IsIso ((GradedModuleCat.gradedTor K G s).map (gradedAugmentation.app M)) :=
   (GradedModuleCat.isIso_gradedTor_map_iff _ _ _ s).2
-    (isIso_balancedTor_map_augmentation (ZMod 2) hK M s)
+    (isIso_balancedTor_map_gradedAugmentation hK M s)
 
 /-- **The Singer augmentation is a `Tor_{s,t}`-equivalence.** Let `K` be a graded right module
 over the mod 2 Steenrod algebra `A` which is killed by the augmentation ideal, for example `𝔽₂`.
@@ -88,6 +99,6 @@ theorem isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation
     IsIso ((GradedModuleCat.toGradedObjectFunctor.map
       ((GradedModuleCat.gradedTor K G s).map (gradedAugmentation.app M))) t) :=
   (GradedModuleCat.forall_isIso_toGradedObjectFunctor_map_gradedTor_map_iff _ _ _ s).2
-    (isIso_balancedTor_map_augmentation (ZMod 2) hK M s) t
+    (isIso_balancedTor_map_gradedAugmentation hK M s) t
 
 end TauCeti.SingerModule.ModTwo

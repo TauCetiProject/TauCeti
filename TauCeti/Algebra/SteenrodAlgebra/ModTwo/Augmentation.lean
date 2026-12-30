@@ -58,8 +58,8 @@ theorem mem_augmentationIdeal_iff {a : ModTwoSteenrodAlgebra} :
 instance : augmentationIdeal.IsTwoSided :=
   inferInstanceAs (RingHom.ker counit.toRingHom).IsTwoSided
 
-/-- A right module over the mod 2 Steenrod algebra killed by the augmentation ideal is concentrated
-in degree zero: the elements of nonzero degree act on it by zero. -/
+/-- On a right module over the mod 2 Steenrod algebra killed by the augmentation ideal, every
+element of nonzero degree acts by zero. -/
 theorem op_smul_eq_zero_of_mem_grading {K : Type*} [Zero K] [SMul ModTwoSteenrodAlgebraᵐᵒᵖ K]
     (hK : ∀ a ∈ augmentationIdeal, ∀ x : K, MulOpposite.op a • x = 0) :
     ∀ i ≠ 0, ∀ a ∈ grading i, ∀ x : K, MulOpposite.op a • x = 0 :=
