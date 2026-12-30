@@ -20,8 +20,8 @@ inertia and decomposition groups of the primes of `K^alg`. By
 `IsDedekindDomain.HeightOneSpectrum.exists_isMaximal_range_decompositionMap_eq`, those above a
 finite place `v` are the images of the inertia group of `K_v` and of `G_{K_v}` along the embeddings
 `Kˢ →ₐ[K] K_vˢ`. This file restates membership in terms of these images, and compares with
-`TauCeti.RestrictedRamification.unramifiedOutsideH1`, the version for `Gal(Kˢ/K)` that computes
-`H¹(G_{K,T}, M)`.
+`TauCeti.RestrictedRamification.unramifiedOutsideH1`, the version for `Gal(Kˢ/K)`, which computes
+`H¹(G_{K,T}, M)` when `M` is a `T₁` module on which inertia outside `T` acts trivially.
 
 ## Main results
 
@@ -83,7 +83,8 @@ theorem mem_locallyTrivialH1_iff_forall_decompositionMap :
 /-- **The two groups of classes unramified outside `T` agree.** Along the restriction isomorphism
 `Gal(K^alg/K) ≃ Gal(Kˢ/K)`, the group `unramifiedOutsideH1 K k M T`, defined by the inertia groups
 of primes of `K^alg`, corresponds to `TauCeti.RestrictedRamification.unramifiedOutsideH1 K T M`,
-defined by the inertia groups of the completions. The latter is `H¹(G_{K,T}, M)`
+defined by the inertia groups of the completions. When `M` is `T₁` and inertia outside `T` acts
+trivially on it, the latter is `H¹(G_{K,T}, M)`
 (`TauCeti.RestrictedRamification.galoisGroupSH1AddEquivUnramifiedOutsideH1`). -/
 theorem explicitMap1_mem_unramifiedOutsideH1_iff [DistribMulAction (AbsoluteGaloisGroup K) M]
     [ContinuousSMul (AbsoluteGaloisGroup K) M]

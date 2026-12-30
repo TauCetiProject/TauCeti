@@ -36,6 +36,7 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
   `(1 + εQ) P` by `g`.
 * `TauCeti.charpoly_firstOrderMatrix_conj` and `TauCeti.charpoly_firstOrderMatrix_smul`: the
   characteristic polynomial of `(1 + εQ) P` after conjugating `P` and `Q`, and after scaling `Q`.
+* `TauCeti.charpoly_firstOrderMatrix_innerAut_sub`: for `Q = P Y P⁻¹ - Y` it is that of `P`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
 * `TauCeti.glDualNumberReduction_map_inlHom`: the inclusion `GL n A → GL n A[ε]` is a section of the
@@ -295,6 +296,19 @@ theorem charpoly_firstOrderMatrix_conj (P R : GL n A) (Q : Matrix n n A) :
       Matrix n n A[ε]).charpoly = (firstOrderMatrix R Q : Matrix n n A[ε]).charpoly := by
   rw [firstOrderMatrix_conj, MulAut.conj_apply, Units.val_mul, Units.val_mul, coe_units_inv,
     charpoly_units_conj]
+
+/-- For `Q = P Y P⁻¹ - Y`, the matrix `(1 + εQ) P` is the conjugate `(1 + εY)⁻¹ P (1 + εY)`, so its
+characteristic polynomial is that of `P`. -/
+theorem charpoly_firstOrderMatrix_innerAut_sub (P : GL n A) (Y : Matrix n n A) :
+    (firstOrderMatrix P (GeneralLinearGroup.innerAut P Y - Y) : Matrix n n A[ε]).charpoly =
+      (P : Matrix n n A).charpoly.map (inlHom A A) := by
+  have h : firstOrderMatrix P (GeneralLinearGroup.innerAut P Y - Y) =
+      (firstOrderMatrix 1 Y)⁻¹ * GeneralLinearGroup.map (inlHom A A) P * firstOrderMatrix 1 Y := by
+    rw [← firstOrderMatrix_zero_right, firstOrderMatrix_one_inv, firstOrderMatrix_mul,
+      firstOrderMatrix_mul]
+    simp [sub_eq_neg_add, GeneralLinearGroup.innerAut_apply]
+  rw [h, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj',
+    GeneralLinearGroup.val_map_apply, charpoly_map]
 
 /-- Multiplying `Q` by `a` changes the characteristic polynomial of `(1 + εQ) P` by `ε ↦ a ε`. -/
 theorem charpoly_firstOrderMatrix_smul (P : GL n A) (a : A) (Q : Matrix n n A) :

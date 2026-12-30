@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.GaloisRepresentation.TaylorWilesDatum.Existen
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
 import TauCeti.NumberTheory.GaloisRepresentation.Protected.Restriction
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
-import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Finiteness
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
 /-!
@@ -37,8 +36,8 @@ primes of `F^alg`. In particular `H_∅` is the group of the classes unramified 
 When `μ_p ⊂ F`, this is the dual Selmer group that imposes no condition at `T` and the dual
 condition `L_v^⊥` of the unipotent-inertia condition at a set `P`, disjoint from `T`, of protected
 places prime to `p` (`TauCeti.GaloisRep.unipotentInertiaDualSelmerH1`,
-`TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_inf`): at a protected place, `L_v^⊥` is vanishing
-on inertia.
+`TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_unramifiedOutsideH1_inf_locallyTrivialH1`): at a
+protected place, `L_v^⊥` is vanishing on inertia.
 
 If `H_∅` is finite-dimensional and some prime above a place outside `T` has protected inertia, then
 for every level `N`, all finite sets `S` and `B` of places and every `q ≥ dim H_∅` there is a
@@ -51,8 +50,8 @@ places.
 For a finite module `M`, `μ_p ⊂ F` and finite sets `T` and `P`,
 `TauCeti.GaloisRep.TaylorWilesDatum.exists_unipotentInertiaDualSelmerH1_eq_bot` states this for the
 dual Selmer group with the conditions `L_v^⊥` at `P`, when `ρbar` is protected at some place of `P`
-prime to `p`. There `H_∅` is finite (`TauCeti.GaloisRep.finite_unramifiedOutsideH1`), and the
-rational primes below the datum are also unramified in `F`. As its places have degree one, these
+prime to `p`. There `H_∅` is finite (`TauCeti.GaloisRep.finite_unipotentInertiaDualSelmerH1`), and
+the rational primes below the datum are also unramified in `F`. As its places have degree one, these
 rational primes split completely in every subfield of `F` that is Galois over `ℚ`
 (`NumberField.ncard_primesOver_under_eq_finrank`).
 
@@ -214,16 +213,12 @@ theorem TaylorWilesDatum.exists_unipotentInertiaDualSelmerH1_eq_bot {F k M : Typ
   have : CharP k p := charP_of_injective_algebraMap (algebraMap (ZMod p) k).injective p
   have h2 : (2 : k) ≠ 0 := by
     exact_mod_cast mt (CharP.cast_eq_zero_iff k p 2).1 (Nat.not_dvd_of_pos_of_lt two_pos (by lia))
-  -- `H_∅` is finite-dimensional, as its classes are unramified outside `T ∪ P`.
-  have := finite_unramifiedOutsideH1 (hT.union hP) k M
-  have hle : unipotentInertiaDualSelmerH1 hψ hζ T P ∅ ≤ unramifiedOutsideH1 F k M (T ∪ P) :=
-    fun x hx ↦ by simpa using (mem_unipotentInertiaDualSelmerH1_iff hψ hζ |>.1 hx).1
-  have := Submodule.finiteDimensional_of_le hle
+  have := finite_unipotentInertiaDualSelmerH1 hψ hζ (Q := ∅) hT hP
   -- Its classes satisfy the dual condition at `v`, so they vanish on inertia there.
   have hV (x) (hx : x ∈ unipotentInertiaDualSelmerH1 hψ hζ T P ∅) :=
-    (mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero v j hψ hζ hρo h2 hvp hprot).1
+    (v.mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero j hψ hζ hρo h2 hvp hprot).1
       ((mem_unipotentInertiaDualSelmerH1_iff hψ hζ |>.1 hx).2.1 v hvP j)
-  rw [isProtectedAt_localRestriction_iff_map] at hprot
+  rw [HeightOneSpectrum.isProtectedAt_localRestriction_iff_map] at hprot
   -- Avoid also the places above the rational primes ramified in `F`.
   have hram := finite_setOf_not_isUnramifiedIn_under_int F
   obtain ⟨D, hcard, hDB, hdeg, hD⟩ := TaylorWilesDatum.exists_inf_locallyTrivialH1_eq_bot hp f C hρ

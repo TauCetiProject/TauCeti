@@ -20,19 +20,19 @@ inertia groups in `G_F`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.isProtectedAt_localRestriction_iff_map`: protection of the restriction is
-  protection at the image of the inertia group of `F_v`.
-* `TauCeti.GaloisRep.isProtectedAt_localRestriction_iff`: protection at `v` may be tested on the
-  restriction to `G_{F_v}` or at the inertia group of a prime of `F^alg` above `v`.
-* `TauCeti.GaloisRep.isProtectedAt_localRestriction_iff_of_embedding`: protection of the restriction
-  does not depend on `j`.
+* `IsDedekindDomain.HeightOneSpectrum.isProtectedAt_localRestriction_iff_map`: protection of the
+  restriction is protection at the image of the inertia group of `F_v`.
+* `IsDedekindDomain.HeightOneSpectrum.isProtectedAt_localRestriction_iff`: protection at `v` may be
+  tested on the restriction to `G_{F_v}` or at the inertia group of a prime of `F^alg` above `v`.
+* `IsDedekindDomain.HeightOneSpectrum.isProtectedAt_localRestriction_iff_of_embedding`: protection
+  of the restriction does not depend on `j`.
 -/
 
 public section
 
-open IsDedekindDomain Matrix NumberField
+open Matrix NumberField TauCeti TauCeti.GaloisRep
 
-namespace TauCeti.GaloisRep
+namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {F : Type*} [Field F] [NumberField F] (v : HeightOneSpectrum (𝓞 F))
   (j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F))
@@ -45,10 +45,7 @@ theorem isProtectedAt_localRestriction_iff_map {n R : Type*} [Fintype n] [Decida
       ρ.IsProtectedAt ((separableClosureInertiaSubgroup (v.adicCompletion F)).map
         (v.decompositionMap j : AbsoluteGaloisGroup (v.adicCompletion F) →*
           Field.absoluteGaloisGroup F)) := by
-  have h : v.localRestriction j ρ = ρ.comp ((v.decompositionMap j :
-      AbsoluteGaloisGroup (v.adicCompletion F) →* Field.absoluteGaloisGroup F).comp
-        (absoluteGaloisGroupRestrictEquiv _).toMonoidHom) := by ext1; simp
-  rw [h, MonoidHom.isProtectedAt_comp_iff, ← Subgroup.map_map,
+  rw [localRestriction_def, MonoidHom.isProtectedAt_comp_iff, ← Subgroup.map_map,
     ← separableClosureInertiaSubgroup_def]
 
 /-- **Protection at a place.** For every embedding `j : Fˢ →ₐ[F] F_vˢ` and every prime `Q` of the
@@ -76,6 +73,6 @@ theorem isProtectedAt_localRestriction_iff_of_embedding {n R : Type*} [Fintype n
     (v.localRestriction j ρ).IsProtectedAt (inertiaSubgroup (v.adicCompletion F)) ↔
       (v.localRestriction j' ρ).IsProtectedAt (inertiaSubgroup (v.adicCompletion F)) := by
   obtain ⟨Q, _, hQ, -⟩ := v.exists_isMaximal_range_decompositionMap_eq j
-  rw [isProtectedAt_localRestriction_iff v j hQ, isProtectedAt_localRestriction_iff v j' hQ]
+  rw [v.isProtectedAt_localRestriction_iff j hQ, v.isProtectedAt_localRestriction_iff j' hQ]
 
-end TauCeti.GaloisRep
+end IsDedekindDomain.HeightOneSpectrum

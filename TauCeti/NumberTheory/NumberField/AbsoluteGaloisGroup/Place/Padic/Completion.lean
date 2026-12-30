@@ -42,6 +42,8 @@ decomposition map and moves `Q`.
   `G_K` to `G_{K_v}` along `τ`.
 * `IsDedekindDomain.HeightOneSpectrum.localAction`: the action of `G_{K_v}` on a `G_K`-module along
   `τ`.
+* `IsDedekindDomain.HeightOneSpectrum.smulLocalActionHom`: the action of `g ∈ G_K` as an equivariant
+  map between the local actions along two embeddings, for `g` conjugating the decomposition maps.
 
 ## Main results
 
@@ -120,6 +122,13 @@ def localRestriction (ρ : Field.absoluteGaloisGroup K →* H) :
   ρ.comp ((v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
     Field.absoluteGaloisGroup K).comp (absoluteGaloisGroupRestrictEquiv _).toMonoidHom)
 
+/-- The defining formula of `localRestriction`, as an equality of homomorphisms. -/
+theorem localRestriction_def (ρ : Field.absoluteGaloisGroup K →* H) :
+    v.localRestriction τ ρ = ρ.comp ((v.decompositionMap τ :
+      AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K).comp
+        (absoluteGaloisGroupRestrictEquiv _).toMonoidHom) :=
+  (rfl)
+
 @[simp]
 theorem localRestriction_apply (ρ : Field.absoluteGaloisGroup K →* H)
     (σ : Field.absoluteGaloisGroup (v.adicCompletion K)) :
@@ -169,6 +178,31 @@ theorem smulCommClass_localAction (k : Type*) [SMul k M]
   letI := v.localAction τ M
   ⟨fun a σ m ↦ by
     rw [localAction_smul_def, localAction_smul_def, smul_comm (v.decompositionMap τ σ)]⟩
+
+variable {τ} {τ' : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)}
+  (g : Field.absoluteGaloisGroup K)
+  (hg : ∀ σ, v.decompositionMap τ' σ = g⁻¹ * v.decompositionMap τ σ * g)
+
+/-- **Comparison of the local actions along two embeddings.** If the decomposition map along `τ'`
+is the conjugate by `g⁻¹` of the one along `τ`, then `m ↦ g • m` is equivariant from the action
+along `τ'` to the action along `τ`. -/
+def smulLocalActionHom :
+    @DistribMulActionHom _ _ _ _ (.id (AbsoluteGaloisGroup (v.adicCompletion K)))
+      M _ (v.localAction τ' M) M _ (v.localAction τ M) :=
+  -- The source and the target are the same type `M`, so their instances are given by hand.
+  letI src := v.localAction τ' M
+  letI tgt := v.localAction τ M
+  @DistribMulActionHom.mk _ _ _ _ _ M _ src M _ tgt
+    (@MulActionHom.mk _ _ _ M src.toSMul M tgt.toSMul (g • ·) fun σ m ↦
+      (congrArg (g • ·) (v.localAction_smul_def τ' σ m)).trans
+        (.trans (by simp [hg, mul_smul]) (v.localAction_smul_def τ σ (g • m)).symm))
+    (smul_zero g) (smul_add g)
+
+variable {M} in
+/-- The map `smulLocalActionHom` is multiplication by `g`. -/
+@[simp]
+theorem smulLocalActionHom_apply (m : M) : v.smulLocalActionHom M g hg m = g • m :=
+  (rfl)
 
 end LocalAction
 

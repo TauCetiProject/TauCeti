@@ -143,13 +143,9 @@ theorem unipotentInertiaDualH1_eq_unramifiedH1 (ℓ : ℕ) [Fact ℓ.Prime] [Fin
     [Finite M] : unipotentInertiaDualH1 p ρ ψ =
       unramifiedH1 K (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p)) := by
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  ext y
-  rw [mem_unipotentInertiaDualH1_iff,
-    h.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero hc hp h2 hψ ℓ hτ]
-  -- Both conditions on a cocycle say that its class is unramified.
-  refine forall_congr' fun c ↦ ?_
-  rw [← h.mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq hc hp h2 hψ,
-    h.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hc hp h2 hτ hψ]
+  obtain ⟨hρτ, hℓM⟩ := h.isConj_and_not_dvd_natCard hc hp (ψ := ψ) ℓ hτ
+  exact TauCeti.unipotentInertiaDualH1_eq_unramifiedH1 ℓ hψ (h.wildInertiaSubgroup_le_ker hc hp)
+    (Ne.isUnit h2) hτ hρτ (isProtectedAt_iff_charpoly.1 h).2 hℓM (nsmul_eq_zero ψ)
 
 /-- **The tangent line at a protected place is its own annihilator** when `μ_p ⊂ K`. Let `K` be a
 finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of

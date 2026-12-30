@@ -49,7 +49,7 @@ variable (G : Type uG) [Group G] [TopologicalSpace G]
   [DistribMulAction G M] [ContinuousSMul G M]
   (H : Type uH) [Monoid H] [TopologicalSpace H]
   (N : Type uN) [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
-  [DistribMulAction H N] [ContinuousSMul H N]
+  [actN : DistribMulAction H N] [ContinuousSMul H N]
 
 /-- Conjugating the group map of a compatible pair and composing its coefficient map with the
 same group element's action leaves the map on explicit `H¹` unchanged. This is the
@@ -86,7 +86,7 @@ variable {G M H N} in
 `g`, and `q` is `m ↦ B (f (g • m))` for an equivariant map `B : N → N'`, then the map on `H¹` of
 `(ψ, q)` is that of `(φ, f)` followed by the coefficient map of `B`. -/
 theorem explicitMap1_eq_explicitCoeff1_of_conj {N' : Type*} [AddCommGroup N'] [TopologicalSpace N']
-    [IsTopologicalAddGroup N'] [DistribMulAction H N'] [ContinuousSMul H N']
+    [IsTopologicalAddGroup N'] [actN' : DistribMulAction H N'] [ContinuousSMul H N']
     {φ ψ : H →ₜ* G} {f : M →+ N} {q : M →+ N'} {hf : Continuous f} {hq : Continuous q}
     {hφ : ∀ (h : H) (m : M), f (φ h • m) = h • f m}
     {hψ : ∀ (h : H) (m : M), q (ψ h • m) = h • q m}

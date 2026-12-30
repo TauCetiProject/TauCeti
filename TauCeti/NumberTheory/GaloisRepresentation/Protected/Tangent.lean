@@ -190,32 +190,15 @@ theorem mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq
       ∀ σ ∈ inertiaSubgroup K, (firstOrderMatrix (ρ σ) (ψ ((c : AbsoluteGaloisGroup K → M)
         (absoluteGaloisGroupRestrictEquiv K σ))) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly =
           (X - 1) ^ 2 := by
-  refine ⟨fun hur σ hσ ↦ ?_, fun hchar ↦ ?_⟩
-  · -- On inertia `c` is the coboundary of some `m`, so the lift is `ρ` conjugated by `1 + ε ψ m`.
-    rw [mem_unramifiedH1_iff, ContCohomology.explicitRes1_mk, ContCohomology.H1pi_eq_zero_iff,
-      ContCohomology.mem_B1_iff] at hur
-    obtain ⟨m, hm⟩ := hur
-    have hcm : ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ)) =
-        adZeroRepresentation ρ σ (ψ m) - ψ m := by
-      rw [← hψ, ← map_sub]
-      simpa [ContCohomology.cocyclesMap1_apply] using congrArg ψ (hm ⟨_,
-        absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.2 hσ⟩).symm
-    have hconj : firstOrderMatrix (ρ σ) (ψ ((c : AbsoluteGaloisGroup K → M)
-        (absoluteGaloisGroupRestrictEquiv K σ))) = (firstOrderMatrix 1 (ψ m))⁻¹ *
-          GeneralLinearGroup.map (TrivSqZeroExt.inlHom k k) (ρ σ) * firstOrderMatrix 1 (ψ m) := by
-      rw [← firstOrderMatrix_zero_right, firstOrderMatrix_one_inv, firstOrderMatrix_mul,
-        firstOrderMatrix_mul, hcm]
-      simp [sub_eq_neg_add]
-    rw [hconj, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj',
-      GeneralLinearGroup.val_map_apply, charpoly_map, (isProtectedAt_iff_charpoly.1 h).2 σ hσ]
-    simp
-  · -- At a tame generator, the characteristic polynomial gives `(ρ(τ) - 1) ^ 2 = 0`.
-    obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-    refine (h.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hc hp h2 hτ hψ c).2 ?_
-    simpa only [hchar τ τ.property, map_pow, map_sub, aeval_X, map_one] using
-      aeval_self_charpoly (firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
-        (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
-          Matrix (Fin 2) (Fin 2) k[ε])
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  exact TauCeti.mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq hψ
+    (h.wildInertiaSubgroup_le_ker hc hp)
+    (Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+      (f := ψ.toAddMonoidHom) ψ.injective)
+    (Ne.isUnit h2) hτ
+    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
+    (isProtectedAt_iff_charpoly.1 h).2 c
 
 omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
   [ContinuousSMul (AbsoluteGaloisGroup K) M] in

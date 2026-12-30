@@ -11,15 +11,17 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.C
 import TauCeti.NumberTheory.GaloisRepresentation.Protected.Restriction
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Cohomology
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
+import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Finiteness
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Basic
 
 /-!
 # The dual Selmer group with a protected place
 
-Let `F` be a number field containing a primitive `p`-th root of unity `ζ`, let `k` be a field of
-characteristic `p`, let `ρbar : G_F →* GL₂(k)` be a residual representation, and let `M` be a finite
-discrete `G_F`-module identified with `ad⁰ ρbar` by `ψ`. As `μ_p ⊂ F`, the trace form identifies `M`
-with its Tate dual `M(1) = Hom(M, μ_p)` (`TauCeti.adZeroKummerDual`).
+Let `F` be a number field containing a primitive `p`-th root of unity `ζ`, let `k` be a commutative
+`ℤ/p`-algebra, let `ρbar : G_F →* GL₂(k)` be a homomorphism, and let `M` be a finite discrete
+`G_F`-module identified with `ad⁰ ρbar` by `ψ`. As `μ_p ⊂ F`, the trace form gives an equivariant
+map from `M` to its Tate dual `M(1) = Hom(M, μ_p)` (`TauCeti.adZeroKummerDual`). In the results on
+protected places `k` is a field of characteristic `p ≠ 2`, and this map is an isomorphism.
 
 Let `v` be a finite place of `F` and `j : Fˢ →ₐ[F] F_vˢ` an embedding, giving a decomposition map
 `G_{F_v} → G_F` (`IsDedekindDomain.HeightOneSpectrum.decompositionMap`), along which homomorphisms
@@ -27,46 +29,48 @@ from `G_F` restrict (`IsDedekindDomain.HeightOneSpectrum.localRestriction`) and 
 `G_{F_v}`-modules (`IsDedekindDomain.HeightOneSpectrum.localAction`). A class of `H¹(G_F, M)`
 satisfies the dual unipotent-inertia condition `L_v^⊥` along `j` when its localization in
 `H¹(F_v, Hom(M, μ_p))` pairs to zero with the tangent space `L_v` of the unipotent-inertia
-condition; these classes form `TauCeti.GaloisRep.globalUnipotentInertiaDualH1`.
+condition; these classes form `IsDedekindDomain.HeightOneSpectrum.globalUnipotentInertiaDualH1`.
 
 For sets `T`, `P`, `Q` of finite places, `TauCeti.GaloisRep.unipotentInertiaDualSelmerH1` is the
-dual Selmer group
+`k`-subspace `H_Q` of `H¹(G_F, M)` of the classes that are unramified outside `T ∪ P ∪ Q`, satisfy
+`L_v^⊥` at the places of `P` and are locally trivial at `Q`. When `ad⁰ ρbar` is unramified outside
+`T ∪ P ∪ Q` and the trace form is perfect, this is the dual Selmer group
 
 ```text
 H_Q = ker (H¹(G_{F,T ∪ P ∪ Q}, M(1)) → ⊕_{v ∈ P} H¹(F_v, M(1)) / L_v^⊥ ⊕ ⊕_{w ∈ Q} H¹(F_w, M(1)))
 ```
 
-of the Taylor–Wiles method with framed places `T` and the unipotent-inertia condition at `P`,
-realized as a `k`-subspace of `H¹(G_F, M)`.
+of the Taylor–Wiles method with framed places `T` and the unipotent-inertia condition at `P`.
 
 At a place `v ∈ P` prime to `p` where `ρbar` is protected, the dual condition is vanishing on
 inertia above `v`. When this holds at every place of `P`, and `P` is disjoint from `T`, `H_Q` is the
 group of the classes unramified outside `T ∪ Q` and locally trivial at `Q`
-(`TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_inf`), and `H_∅` is the group of the classes
-unramified outside `T`.
+(`TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_unramifiedOutsideH1_inf_locallyTrivialH1`), and
+`H_∅` is the group of the classes unramified outside `T`.
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.kummerDualLocalization`: the localization `H¹(G_F, M) → H¹(F_v, Hom(M, μ_p))`
-  along `j`, through the trace-form duality.
-* `TauCeti.GaloisRep.globalUnipotentInertiaDualH1`: the subspace of the global classes that satisfy
-  `L_v^⊥` along `j`.
+* `IsDedekindDomain.HeightOneSpectrum.kummerDualLocalization`: the localization
+  `H¹(G_F, M) → H¹(F_v, Hom(M, μ_p))` along `j`, through the trace-form duality.
+* `IsDedekindDomain.HeightOneSpectrum.globalUnipotentInertiaDualH1`: the subspace of the global
+  classes that satisfy `L_v^⊥` along `j`.
 * `TauCeti.GaloisRep.unipotentInertiaDualSelmerH1`: the dual Selmer group `H_Q`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.kummerDualLocalization_smul`: localization in `H¹(F_v, Hom(M, μ_p))`
-  carries scalars of `k` to their transposes.
-* `TauCeti.GaloisRep.globalUnipotentInertiaDualH1_eq_of_embedding`: the dual condition does not
-  depend on `j`.
-* `TauCeti.GaloisRep.mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero`: at a protected
-  place prime to `p`, the dual condition is vanishing on the image of inertia.
+* `IsDedekindDomain.HeightOneSpectrum.kummerDualLocalization_smul`: localization in
+  `H¹(F_v, Hom(M, μ_p))` carries scalars of `k` to their transposes.
+* `IsDedekindDomain.HeightOneSpectrum.globalUnipotentInertiaDualH1_eq_of_embedding`: the dual
+  condition does not depend on `j`.
+* `IsDedekindDomain.HeightOneSpectrum.mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero`: at
+  a protected place prime to `p`, the dual condition is vanishing on the image of inertia.
 * `TauCeti.GaloisRep.mem_unipotentInertiaDualSelmerH1_iff_of_embedding`: membership in `H_Q`, with
   the dual condition tested along one embedding at each place of `P`.
+* `TauCeti.GaloisRep.finite_unipotentInertiaDualSelmerH1`: `H_Q` is finite for finite `T` and `P`.
 * `TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_empty_inf_locallyTrivialH1`: `H_Q` is the group
   of the classes of `H_∅` that are locally trivial at `Q`.
-* `TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_inf`: `H_Q` through inertia and decomposition
-  groups.
+* `TauCeti.GaloisRep.unipotentInertiaDualSelmerH1_eq_unramifiedOutsideH1_inf_locallyTrivialH1`:
+  `H_Q` through inertia and decomposition groups.
 
 ## References
 
@@ -76,24 +80,24 @@ unramified outside `T`.
 
 public section
 
-open IsDedekindDomain Matrix NumberField TauCeti.ContCohomology
+open IsDedekindDomain Matrix NumberField TauCeti TauCeti.ContCohomology TauCeti.GaloisRep
 open scoped ValuativeRel
 
-namespace TauCeti.GaloisRep
+variable {F : Type} [Field F] [NumberField F]
 
-variable {F : Type} [Field F] [NumberField F] {k : Type*} [Field k]
-  {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type} [AddCommGroup M] [Module k M]
-  [DistribMulAction (Field.absoluteGaloisGroup F) M]
-  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+namespace IsDedekindDomain.HeightOneSpectrum
 
 section Condition
 
-variable (v : HeightOneSpectrum (𝓞 F))
+variable {k : Type*} [CommRing k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type}
+  [AddCommGroup M] [Module k M] [DistribMulAction (Field.absoluteGaloisGroup F) M]
+  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  (v : HeightOneSpectrum (𝓞 F))
   (j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F))
 
 /-- An identification of `M` with `ad⁰ ρbar` is equivariant for the action `localAction` of
 `G_{F_v}` as well. -/
-theorem apply_localAction_smul
+theorem apply_localAction_smul_eq_adZeroRepresentation_localRestriction
     (hψ : ∀ (g : Field.absoluteGaloisGroup F) (m : M), ψ (g • m) =
       adZeroRepresentation ρbar g (ψ m))
     (σ : Field.absoluteGaloisGroup (v.adicCompletion F)) (m : M) :
@@ -113,7 +117,7 @@ variable [TopologicalSpace M] [ContinuousSMul (Field.absoluteGaloisGroup F) M]
 omit [SMulCommClass (Field.absoluteGaloisGroup F) k M] [ContinuousConstSMul k M] in
 /-- **Localization through the trace-form duality.** The localization
 `H¹(G_F, M) → H¹(F_v, Hom(M, μ_p))` along the decomposition map attached to `j` and the trace-form
-duality `M ≅ Hom(M, μ_p)`, for `M ≅ ad⁰ ρbar` and `μ_p ⊂ F`. -/
+duality `M → Hom(M, μ_p)`, for `M ≅ ad⁰ ρbar` and `μ_p ⊂ F`. -/
 noncomputable def kummerDualLocalization :
     letI := v.localAction j M
     haveI := v.continuousSMul_localAction j M
@@ -123,7 +127,8 @@ noncomputable def kummerDualLocalization :
   letI := v.localAction j M
   haveI := v.continuousSMul_localAction j M
   explicitMap1 _ _ _ _ (v.decompositionMap j)
-    (adZeroKummerDual (ψ := ψ.toAddEquiv) (apply_localAction_smul v j hψ)
+    (adZeroKummerDual (ψ := ψ.toAddEquiv)
+      (v.apply_localAction_smul_eq_adZeroRepresentation_localRestriction j hψ)
       (hζ.map_of_injective (algebraMap F (v.adicCompletion F)).injective))
     continuous_of_discreteTopology fun σ m ↦ by
       simp only [← v.localAction_smul_def, DistribMulActionHom.coe_fn_coe, map_smul]
@@ -134,9 +139,10 @@ and the trace-form duality `adZeroKummerDual`. -/
 theorem kummerDualLocalization_apply (x : H1 (Field.absoluteGaloisGroup F) M) :
     letI := v.localAction j M
     haveI := v.continuousSMul_localAction j M
-    kummerDualLocalization v j hψ hζ x =
+    v.kummerDualLocalization j hψ hζ x =
       explicitMap1 _ _ _ _ (v.decompositionMap j)
-        (adZeroKummerDual (ψ := ψ.toAddEquiv) (apply_localAction_smul v j hψ)
+        (adZeroKummerDual (ψ := ψ.toAddEquiv)
+          (v.apply_localAction_smul_eq_adZeroRepresentation_localRestriction j hψ)
           (hζ.map_of_injective (algebraMap F (v.adicCompletion F)).injective))
         continuous_of_discreteTopology (fun σ m ↦ by
           simp only [← v.localAction_smul_def, DistribMulActionHom.coe_fn_coe, map_smul]) x :=
@@ -149,11 +155,11 @@ theorem kummerDualLocalization_smul (a : k) (x : H1 (Field.absoluteGaloisGroup F
     letI := v.localAction j M
     haveI := v.continuousSMul_localAction j M
     haveI := v.smulCommClass_localAction j M k
-    kummerDualLocalization v j hψ hζ (a • x) =
+    v.kummerDualLocalization j hψ hζ (a • x) =
       explicitCoeff1 (AbsoluteGaloisGroup (v.adicCompletion F)) _
         (InternalHom.precomp _
           (SMulCommClass.toDistribMulActionHom (AbsoluteGaloisGroup (v.adicCompletion F)) M a))
-        continuous_of_discreteTopology (kummerDualLocalization v j hψ hζ x) := by
+        continuous_of_discreteTopology (v.kummerDualLocalization j hψ hζ x) := by
   let := v.localAction j M
   have := v.continuousSMul_localAction j M
   have := v.smulCommClass_localAction j M k
@@ -168,7 +174,7 @@ noncomputable def globalUnipotentInertiaDualH1 : Submodule k (H1 (Field.absolute
   letI := v.localAction j M
   haveI := v.continuousSMul_localAction j M
   { (unipotentInertiaDualH1 p (v.localRestriction j ρbar) ψ.toAddEquiv).comap
-      (kummerDualLocalization v j hψ hζ) with
+      (v.kummerDualLocalization j hψ hζ) with
     smul_mem' a x hx := by
       have := v.smulCommClass_localAction j M k
       refine AddSubgroup.mem_comap.2 ?_
@@ -189,8 +195,8 @@ variable {x : H1 (Field.absoluteGaloisGroup F) M}
 theorem mem_globalUnipotentInertiaDualH1_iff :
     letI := v.localAction j M
     haveI := v.continuousSMul_localAction j M
-    x ∈ globalUnipotentInertiaDualH1 v j hψ hζ ↔
-      kummerDualLocalization v j hψ hζ x ∈
+    x ∈ v.globalUnipotentInertiaDualH1 j hψ hζ ↔
+      v.kummerDualLocalization j hψ hζ x ∈
         unipotentInertiaDualH1 p (v.localRestriction j ρbar) ψ.toAddEquiv :=
   AddSubgroup.mem_comap
 
@@ -199,50 +205,59 @@ theorem mem_globalUnipotentInertiaDualH1_iff :
 conjugation by `g` acts trivially on `H¹(G_F, M)`. -/
 theorem globalUnipotentInertiaDualH1_eq_of_embedding
     (j' : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)) :
-    globalUnipotentInertiaDualH1 v j hψ hζ = globalUnipotentInertiaDualH1 v j' hψ hζ := by
+    v.globalUnipotentInertiaDualH1 j hψ hζ = v.globalUnipotentInertiaDualH1 j' hψ hζ := by
   suffices h : ∀ j j' : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
-      globalUnipotentInertiaDualH1 v j hψ hζ ≤ globalUnipotentInertiaDualH1 v j' hψ hζ from
+      v.globalUnipotentInertiaDualH1 j hψ hζ ≤ v.globalUnipotentInertiaDualH1 j' hψ hζ from
     (h j j').antisymm (h j' j)
   intro j j' x hx
   obtain ⟨g, hg⟩ := v.exists_decompositionMap_eq_conj j j'
   rw [mem_globalUnipotentInertiaDualH1_iff] at hx ⊢
-  -- The action of `g` is an equivariant map from `M` with the action along `j'` to `M` with the
-  -- action along `j`. As both are actions on `M`, the instances are given explicitly.
-  let A := @DistribMulActionHom.mk _ _ _ _ (.id (AbsoluteGaloisGroup (v.adicCompletion F)))
-    M _ (v.localAction j' M) M _ (v.localAction j M)
-    (@MulActionHom.mk _ _ _ M (_) M (_) (g • ·) fun σ m ↦
-      (congrArg (g • ·) (v.localAction_smul_def j' σ m)).trans
-        (.trans (by simp [hg, mul_smul]) (v.localAction_smul_def j σ (g • m)).symm))
-    (smul_zero g) (smul_add g)
-  have hA (m : M) : A m = g • m := rfl
-  have hmem := @explicitCoeff1_precomp_mem_unipotentInertiaDualH1 k _ _ _ _ _ _ p
-    (v.localRestriction j' ρbar) M _ _ _ (v.localAction j' M) (v.continuousSMul_localAction j' M) _
-    ψ.toAddEquiv (v.localRestriction j ρbar) M _ _ _ (v.localAction j M)
-    (v.continuousSMul_localAction j M) _ ψ.toAddEquiv A (fun σ _ m hm ↦ by
+  have := v.continuousSMul_localAction j M
+  have := v.continuousSMul_localAction j' M
+  -- `m ↦ g • m` maps `M` with the action along `j'` equivariantly to `M` with the action along `j`,
+  -- and preserves the condition on first-order lifts.
+  have hmem := explicitCoeff1_precomp_mem_unipotentInertiaDualH1 (actM := v.localAction j' M)
+    (actM' := v.localAction j M) (ρ := v.localRestriction j' ρbar) (ψ := ψ.toAddEquiv)
+    (v.smulLocalActionHom M g hg) (fun σ _ m hm ↦ by
       have hσ : v.localRestriction j ρbar σ =
           MulAut.conj (ρbar g) (v.localRestriction j' ρbar σ) := by simp [hg, mul_assoc]
       have hgm : (ψ.toAddEquiv (g • m) : Matrix (Fin 2) (Fin 2) k) =
           GeneralLinearGroup.innerAut (ρbar g) (ψ.toAddEquiv m) := by
         simp [hψ, adRepresentation_apply, GeneralLinearGroup.innerAut_apply]
-      rw [hA, hσ, hgm, charpoly_firstOrderMatrix_conj, hm]) _ hx
+      rw [smulLocalActionHom_apply, hσ, hgm, charpoly_firstOrderMatrix_conj, hm]) hx
   convert hmem using 1
   rw [kummerDualLocalization_apply, kummerDualLocalization_apply]
-  refine @explicitMap1_eq_explicitCoeff1_of_conj _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (_) (_) _ _ _ _
-    (_) (_) _ _ _ _ _ _ _ _ g hg (_) _ (fun m ↦ ?_) x
+  refine explicitMap1_eq_explicitCoeff1_of_conj (actN := _) (actN' := _) g hg _ _ (fun m ↦ ?_) x
   refine InternalHom.ext (AddMonoidHom.ext fun m' ↦ ?_)
   -- The trace form is invariant under `ad⁰ ρbar`.
-  simp [-adZeroTraceDual_apply, InternalHom.toAddMonoidHom_precomp, hA, hψ,
+  simp [-adZeroTraceDual_apply, InternalHom.toAddMonoidHom_precomp, hψ,
     adZeroTraceDual_adZeroRepresentation]
+
+end Condition
+
+section Protected
+
+variable {k : Type*} [Field k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type}
+  [AddCommGroup M] [Module k M] [DistribMulAction (Field.absoluteGaloisGroup F) M]
+  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  [TopologicalSpace M] [ContinuousSMul (Field.absoluteGaloisGroup F) M]
+  [SMulCommClass (Field.absoluteGaloisGroup F) k M] [DiscreteTopology M] [Finite M]
+  [ContinuousConstSMul k M] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) k]
+  (v : HeightOneSpectrum (𝓞 F))
+  (j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F))
+  (hψ : ∀ (g : Field.absoluteGaloisGroup F) (m : M), ψ (g • m) = adZeroRepresentation ρbar g (ψ m))
+  {ζ : F} (hζ : IsPrimitiveRoot ζ p)
+  {x : H1 (Field.absoluteGaloisGroup F) M}
 
 /-- **The dual condition at a protected place is vanishing on inertia.** Let `ρbar` have open kernel
 over a field `k` of characteristic `p` with `2 ≠ 0`. If `v` does not divide `p` and the
 restriction of `ρbar` to `G_{F_v}` along `j` is protected, then a class of `H¹(G_F, M)` satisfies
 `L_v^⊥` along `j` exactly when it vanishes on the image of the inertia group of `F_v`. -/
-theorem mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero [Fact p.Prime]
+theorem mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero
     (hρ : IsOpen (ρbar.ker : Set (Field.absoluteGaloisGroup F))) (h2 : (2 : k) ≠ 0)
     (hv : (p : 𝓞 F) ∉ v.asIdeal)
     (hprot : (v.localRestriction j ρbar).IsProtectedAt (inertiaSubgroup (v.adicCompletion F))) :
-    x ∈ globalUnipotentInertiaDualH1 v j hψ hζ ↔
+    x ∈ v.globalUnipotentInertiaDualH1 j hψ hζ ↔
       explicitRes1 (Field.absoluteGaloisGroup F) M
         ((separableClosureInertiaSubgroup (v.adicCompletion F)).map (v.decompositionMap j :
           AbsoluteGaloisGroup (v.adicCompletion F) →* Field.absoluteGaloisGroup F)) x = 0 := by
@@ -258,16 +273,24 @@ theorem mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero [Fact p.Prime]
       (mt v.ringChar_residueField_adicCompletion_dvd_iff.1 hv)).symm
   have hc := v.isLocallyConstant_localRestriction j (ρbar.isLocallyConstant_of_isOpen_ker hρ)
   rw [mem_globalUnipotentInertiaDualH1_iff, hprot.unipotentInertiaDualH1_eq_unramifiedH1 hc hp h2
-    (apply_localAction_smul v j hψ) (Rat.HeightOneSpectrum.primesEquiv (v.under (𝓞 ℚ)) : ℕ),
+    (v.apply_localAction_smul_eq_adZeroRepresentation_localRestriction j hψ)
+    (Rat.HeightOneSpectrum.primesEquiv (v.under (𝓞 ℚ)) : ℕ),
     kummerDualLocalization_apply]
   exact (v.decompositionMap j).explicitMap1_mem_unramifiedH1_iff
     (adZeroKummerDual_bijective _ _ (by simpa using h2)) _ _
 
-end Condition
+end Protected
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace TauCeti.GaloisRep
 
 section Selmer
 
-variable [TopologicalSpace M] [ContinuousSMul (Field.absoluteGaloisGroup F) M]
+variable {k : Type*} [CommRing k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type}
+  [AddCommGroup M] [Module k M] [DistribMulAction (Field.absoluteGaloisGroup F) M]
+  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  [TopologicalSpace M] [ContinuousSMul (Field.absoluteGaloisGroup F) M]
   [SMulCommClass (Field.absoluteGaloisGroup F) k M] [DiscreteTopology M] [Finite M]
   [ContinuousConstSMul k M] {p : ℕ} [NeZero p] [Algebra (ZMod p) k]
   (hψ : ∀ (g : Field.absoluteGaloisGroup F) (m : M), ψ (g • m) = adZeroRepresentation ρbar g (ψ m))
@@ -282,7 +305,7 @@ noncomputable def unipotentInertiaDualSelmerH1 :
     Submodule k (H1 (Field.absoluteGaloisGroup F) M) :=
   unramifiedOutsideH1 F k M (T ∪ P ∪ Q) ⊓
     (⨅ (v ∈ P) (j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)),
-      globalUnipotentInertiaDualH1 v j hψ hζ) ⊓ locallyTrivialH1 F k M Q
+      v.globalUnipotentInertiaDualH1 j hψ hζ) ⊓ locallyTrivialH1 F k M Q
 
 variable {T P Q}
 
@@ -292,8 +315,13 @@ theorem mem_unipotentInertiaDualSelmerH1_iff {x : H1 (Field.absoluteGaloisGroup 
     x ∈ unipotentInertiaDualSelmerH1 hψ hζ T P Q ↔
       x ∈ unramifiedOutsideH1 F k M (T ∪ P ∪ Q) ∧
         (∀ v ∈ P, ∀ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
-          x ∈ globalUnipotentInertiaDualH1 v j hψ hζ) ∧ x ∈ locallyTrivialH1 F k M Q := by
+          x ∈ v.globalUnipotentInertiaDualH1 j hψ hζ) ∧ x ∈ locallyTrivialH1 F k M Q := by
   simp only [unipotentInertiaDualSelmerH1, Submodule.mem_inf, Submodule.mem_iInf, and_assoc]
+
+/-- The classes of `H_Q` are unramified outside `T ∪ P ∪ Q`. -/
+theorem unipotentInertiaDualSelmerH1_le_unramifiedOutsideH1 :
+    unipotentInertiaDualSelmerH1 hψ hζ T P Q ≤ unramifiedOutsideH1 F k M (T ∪ P ∪ Q) :=
+  inf_le_left.trans inf_le_left
 
 /-- The dual condition at `v ∈ P` may be tested along one embedding `j v`. -/
 theorem mem_unipotentInertiaDualSelmerH1_iff_of_embedding {x : H1 (Field.absoluteGaloisGroup F) M}
@@ -301,12 +329,12 @@ theorem mem_unipotentInertiaDualSelmerH1_iff_of_embedding {x : H1 (Field.absolut
       SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)) :
     x ∈ unipotentInertiaDualSelmerH1 hψ hζ T P Q ↔
       x ∈ unramifiedOutsideH1 F k M (T ∪ P ∪ Q) ∧
-        (∀ v ∈ P, x ∈ globalUnipotentInertiaDualH1 v (j v) hψ hζ) ∧
+        (∀ v ∈ P, x ∈ v.globalUnipotentInertiaDualH1 (j v) hψ hζ) ∧
           x ∈ locallyTrivialH1 F k M Q := by
   rw [mem_unipotentInertiaDualSelmerH1_iff]
   refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ forall₂_congr fun v _ ↦
     ⟨fun h ↦ h (j v), fun h j' ↦ ?_⟩
-  rwa [globalUnipotentInertiaDualH1_eq_of_embedding v j' hψ hζ (j v)]
+  rwa [v.globalUnipotentInertiaDualH1_eq_of_embedding j' hψ hζ (j v)]
 
 /-- **Auxiliary places impose local triviality only**: `H_Q` is the group of the classes of `H_∅`
 that are locally trivial at `Q`, since locally trivial classes are unramified. -/
@@ -320,12 +348,33 @@ theorem unipotentInertiaDualSelmerH1_eq_empty_inf_locallyTrivialH1 :
     Submodule.mem_top⟩, hQ⟩,
     fun ⟨⟨hur, hL, _⟩, hQ⟩ ↦ ⟨unramifiedOutsideH1_mono Set.subset_union_left hur, hL, hQ⟩⟩
 
+/-- The dual Selmer group `H_Q` is finite when `T` and `P` are finite, for every `Q`. -/
+theorem finite_unipotentInertiaDualSelmerH1 (hT : T.Finite) (hP : P.Finite) :
+    Finite (unipotentInertiaDualSelmerH1 hψ hζ T P Q) := by
+  have := finite_unramifiedOutsideH1 ((hT.union hP).union Set.finite_empty) k M
+  rw [unipotentInertiaDualSelmerH1_eq_empty_inf_locallyTrivialH1]
+  exact Finite.Set.subset _
+    (inf_le_left.trans (unipotentInertiaDualSelmerH1_le_unramifiedOutsideH1 hψ hζ))
+
+end Selmer
+
+section Protected
+
+variable {k : Type*} [Field k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type}
+  [AddCommGroup M] [Module k M] [DistribMulAction (Field.absoluteGaloisGroup F) M]
+  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  [TopologicalSpace M] [ContinuousSMul (Field.absoluteGaloisGroup F) M]
+  [SMulCommClass (Field.absoluteGaloisGroup F) k M] [DiscreteTopology M] [Finite M]
+  [ContinuousConstSMul k M] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) k]
+  (hψ : ∀ (g : Field.absoluteGaloisGroup F) (m : M), ψ (g • m) = adZeroRepresentation ρbar g (ψ m))
+  {ζ : F} (hζ : IsPrimitiveRoot ζ p) {T P Q : Set (HeightOneSpectrum (𝓞 F))}
+
 /-- **The dual Selmer group through inertia and decomposition groups.** Let `ρbar` have open kernel
 over a field of characteristic `p` with `2 ≠ 0`, and let `P` consist of places prime to `p`
 at which `ρbar` is protected. Then `H_Q` is the group of the classes that are unramified outside
 `(T \ P) ∪ Q` and locally trivial at `Q`. In particular, when `T` and `P` are disjoint, `H_∅` is
 the group of the classes unramified outside `T`. -/
-theorem unipotentInertiaDualSelmerH1_eq_inf [Fact p.Prime]
+theorem unipotentInertiaDualSelmerH1_eq_unramifiedOutsideH1_inf_locallyTrivialH1
     (hρ : IsOpen (ρbar.ker : Set (Field.absoluteGaloisGroup F))) (h2 : (2 : k) ≠ 0)
     (hP : ∀ v ∈ P, (p : 𝓞 F) ∉ v.asIdeal)
     (hprot : ∀ v ∈ P, ∃ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
@@ -334,9 +383,9 @@ theorem unipotentInertiaDualSelmerH1_eq_inf [Fact p.Prime]
       unramifiedOutsideH1 F k M (T \ P ∪ Q) ⊓ locallyTrivialH1 F k M Q := by
   ext x
   have hdual (v) (hv : v ∈ P) (j) :=
-    mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero v j hψ hζ (x := x) hρ h2 (hP v hv)
+    v.mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero j hψ hζ (x := x) hρ h2 (hP v hv)
       ((hprot v hv).elim fun j' hj' ↦
-        (isProtectedAt_localRestriction_iff_of_embedding v j j').2 hj')
+        (v.isProtectedAt_localRestriction_iff_of_embedding j j').2 hj')
   rw [mem_unipotentInertiaDualSelmerH1_iff, Submodule.mem_inf, ← and_assoc]
   refine and_congr_left fun hQ ↦ ⟨fun ⟨hur, hL⟩ ↦ ?_, fun hur ↦ ⟨?_, fun v hv j ↦ ?_⟩⟩
   · rw [mem_unramifiedOutsideH1_iff_forall_decompositionMap] at hur ⊢
@@ -352,6 +401,6 @@ theorem unipotentInertiaDualSelmerH1_eq_inf [Fact p.Prime]
     exact (hdual v hv j).2 (mem_unramifiedOutsideH1_iff_forall_decompositionMap.1
       (unramifiedOutsideH1_union_inf_locallyTrivialH1_le (T \ P) Q ⟨hur, hQ⟩) v (by simp [hv]) j)
 
-end Selmer
+end Protected
 
 end TauCeti.GaloisRep
