@@ -20,9 +20,9 @@ quasi-periodic with period `τ` in `z`. This file gives the translations by a la
 `x ↦ θ(kx + w, τ)` is `1`-periodic, and its Fourier series is its theta series
 `∑_n e^{2πinw + πin²τ} e^{2πiknx}`. For `0 < τ.im` these coefficients decay faster than every
 geometric sequence in `n`, so the theta series in `z` can be differentiated termwise any number of
-times (`TauCeti.SuperGeometricDecay`). Finally, `θ(z, τ) → 1` as `im τ → ∞` for every `z`, by
-dominated convergence of the theta series, so finite combinations of theta values tend to the sum
-of their coefficients.
+times (`TauCeti.SuperGeometricDecay`). Finally, as `im τ → ∞`, `θ(z, τ) → 1` and
+`θ(z + τ/2, τ) → 1 + e^{-2πiz}`, locally uniformly in `z`, by dominated convergence of the theta
+series, so finite combinations of theta values tend to the sum of their coefficients.
 
 ## Main results
 
@@ -33,9 +33,16 @@ of their coefficients.
   `e^{2πinw + πin²τ}` decay super-geometrically in `n`.
 * `TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`: the Fourier coefficients of `x ↦ θ(kx + w, τ)`
   for a nonzero integer `k`, by termwise integration of the theta series.
-* `TauCeti.tendsto_jacobiTheta₂_comap_im_atTop`: for every `z`, `θ(z, τ) → 1` as `im τ → ∞`.
+* `TauCeti.tendsto_jacobiTheta₂_comap_im_atTop`: `θ(z, τ) → 1` as `im τ → ∞` and `z → z₀`.
+* `TauCeti.tendsto_jacobiTheta₂_add_div_two_comap_im_atTop`: `θ(z + τ/2, τ) → 1 + e^{-2πiz₀}` as
+  `im τ → ∞` and `z → z₀`.
 * `TauCeti.tendsto_sum_mul_jacobiTheta₂`: hence a finite combination `∑ c_i θ(z_i, τ)` tends to
   `∑ c_i` as `im τ → ∞`.
+
+## Attribution
+
+The limits as `z` varies with `τ` are adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/JacobiElliptic/SpecialValues/ModulusLimits.lean`.
 -/
 
 public section
@@ -148,31 +155,102 @@ theorem integral_cexp_mul_jacobiTheta₂_mul_add {k : ℤ} (hk : k ≠ 0) (j : �
 
 /-! ### The limit at `i∞` -/
 
+/-- For `|a| ≤ 1/2` the coefficient `n² + 2an` of `πiτ` in the terms of `θ(z + aτ, τ)` is at least
+`n² - |n|`, and so it is nonnegative. -/
+private theorem sq_sub_abs_le_sq_add_two_mul {a : ℝ} (ha : |a| ≤ 1 / 2) (n : ℤ) :
+    (n : ℝ) ^ 2 - |(n : ℝ)| ≤ (n : ℝ) ^ 2 + 2 * a * n ∧ 0 ≤ (n : ℝ) ^ 2 + 2 * a * n := by
+  have h : |a * n| ≤ 1 / 2 * |(n : ℝ)| := by rw [abs_mul]; gcongr
+  have h' : |(n : ℝ)| ≤ (n : ℝ) ^ 2 := by exact_mod_cast sq_abs n ▸ Int.le_self_sq |n|
+  constructor <;> linarith [neg_abs_le (a * n)]
+
+/-- The norm of the terms of `θ(z + aτ, τ)`. -/
+private theorem norm_jacobiTheta₂_term_add_mul (a : ℝ) (n : ℤ) (z τ : ℂ) :
+    ‖jacobiTheta₂_term n (z + a * τ) τ‖ =
+      rexp (-π * (n ^ 2 + 2 * a * n) * τ.im + -(2 * π * n * z.im)) := by
+  rw [norm_jacobiTheta₂_term, add_im, im_ofReal_mul]
+  ring_nf
+
+/-- The terms of `θ(z + aτ, τ)` with `|a| ≤ 1/2` are bounded uniformly for `|im z| ≤ S` and
+`1 ≤ im τ`. -/
+private theorem norm_jacobiTheta₂_term_add_mul_le {a : ℝ} (ha : |a| ≤ 1 / 2) {z τ : ℂ} {S : ℝ}
+    (hz : |z.im| ≤ S) (hτ : 1 ≤ τ.im) (n : ℤ) :
+    ‖jacobiTheta₂_term n (z + a * τ) τ‖ ≤ rexp (-π * (1 * n ^ 2 - 2 * (S + 1 / 2) * |n|)) := by
+  obtain ⟨h1, h0⟩ := sq_sub_abs_le_sq_add_two_mul ha n
+  rw [norm_jacobiTheta₂_term_add_mul, Real.exp_le_exp]
+  have h2 : |n * z.im| ≤ |(n : ℝ)| * S := by rw [abs_mul]; gcongr
+  have h3 := le_mul_of_one_le_right h0 hτ
+  have h4 : 0 ≤ ((n : ℝ) ^ 2 + 2 * a * n) * τ.im + 2 * (n * z.im) -
+      (1 * n ^ 2 - 2 * (S + 1 / 2) * |(n : ℝ)|) := by
+    linarith [neg_abs_le (n * z.im)]
+  push_cast
+  linarith [mul_nonneg Real.pi_pos.le h4]
+
 open Filter Topology in
-/-- For every `z`, the two-variable theta function `θ(z, τ)` tends to `1` as `im τ → ∞`, its
-constant term. -/
-theorem tendsto_jacobiTheta₂_comap_im_atTop (z : ℂ) :
-    Tendsto (jacobiTheta₂ z) (comap im atTop) (𝓝 1) := by
-  have hterm (n : ℤ) : Tendsto (fun τ ↦ jacobiTheta₂_term n z τ) (comap im atTop)
-      (𝓝 (if n = 0 then 1 else 0)) := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simpa [jacobiTheta₂_term] using tendsto_const_nhds
-    simp only [hn, ↓reduceIte]
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    simp_rw [norm_jacobiTheta₂_term, sub_eq_add_neg]
-    have hn' : -π * (n : ℝ) ^ 2 < 0 :=
-      mul_neg_of_neg_of_pos (neg_neg_of_pos Real.pi_pos) (by positivity)
-    exact Real.tendsto_exp_atBot.comp
-      (tendsto_atBot_add_const_right _ _ (tendsto_comap.const_mul_atTop_of_neg hn'))
-  have hbound : ∀ᶠ τ in comap im atTop, ∀ n : ℤ,
-      ‖jacobiTheta₂_term n z τ‖ ≤ |(n : ℝ)| ^ 0 * rexp (-π * (1 * n ^ 2 - 2 * |z.im| * |n|)) := by
-    filter_upwards [tendsto_comap.eventually_ge_atTop 1] with τ hτ n
+/-- For `z → z₀`, `im τ → ∞` and `|a| ≤ 1/2`, the `n`-th term `e^{2πinz + πi(n² + 2an)τ}` of
+`θ(z + aτ, τ)` tends to `e^{2πinz₀}` if `n² + 2an = 0`, and to `0` otherwise. -/
+private theorem tendsto_jacobiTheta₂_term_add_mul {α : Type*} {l : Filter α} {z τ : α → ℂ}
+    {z₀ : ℂ} (hz : Tendsto z l (𝓝 z₀)) (hτ : Tendsto τ l (comap im atTop)) {a : ℝ}
+    (ha : |a| ≤ 1 / 2) (n : ℤ) :
+    Tendsto (fun x ↦ jacobiTheta₂_term n (z x + a * τ x) (τ x)) l
+      (𝓝 (if (n : ℝ) ^ 2 + 2 * a * n = 0 then cexp (2 * π * I * n * z₀) else 0)) := by
+  split_ifs with hn
+  · have hn' : (n : ℂ) ^ 2 + 2 * a * n = 0 := by exact_mod_cast hn
+    refine ((continuous_exp.tendsto _).comp (hz.const_mul (2 * π * I * n))).congr fun x ↦ ?_
+    rw [Function.comp_apply, jacobiTheta₂_term]
+    congr 1
+    linear_combination -(π * I * τ x) * hn'
+  · rw [tendsto_zero_iff_norm_tendsto_zero]
+    simp_rw [norm_jacobiTheta₂_term_add_mul]
+    have hpos := (sq_sub_abs_le_sq_add_two_mul ha n).2.lt_of_ne' hn
+    exact Real.tendsto_exp_atBot.comp (((tendsto_comap_iff.1 hτ).const_mul_atTop_of_neg
+      (mul_neg_of_neg_of_pos (neg_neg_of_pos Real.pi_pos) hpos)).atBot_add
+        (((continuous_im.tendsto z₀).comp hz).const_mul (2 * π * n)).neg)
+
+open Filter Topology in
+/-- For `z → z₀`, `im τ → ∞` and `|a| ≤ 1/2`, the limit of `θ(z + aτ, τ)` is the sum of the limits
+of its terms. -/
+private theorem tendsto_jacobiTheta₂_add_mul {α : Type*} {l : Filter α} {z τ : α → ℂ} {z₀ : ℂ}
+    (hz : Tendsto z l (𝓝 z₀)) (hτ : Tendsto τ l (comap im atTop)) {a : ℝ} (ha : |a| ≤ 1 / 2) :
+    Tendsto (fun x ↦ jacobiTheta₂ (z x + a * τ x) (τ x)) l
+      (𝓝 (∑' n : ℤ, if (n : ℝ) ^ 2 + 2 * a * n = 0 then cexp (2 * π * I * n * z₀) else 0)) := by
+  have hz' := ((continuous_im.tendsto z₀).comp hz).abs.eventually_le_const (lt_add_one _)
+  have hbound : ∀ᶠ x in l, ∀ n : ℤ, ‖jacobiTheta₂_term n (z x + a * τ x) (τ x)‖ ≤
+      |(n : ℝ)| ^ 0 * rexp (-π * (1 * n ^ 2 - 2 * (|z₀.im| + 1 + 1 / 2) * |n|)) := by
+    filter_upwards [(tendsto_comap_iff.1 hτ).eventually_ge_atTop 1, hz'] with x hτx hzx n
     rw [pow_zero, one_mul]
-    exact norm_jacobiTheta₂_term_le one_pos le_rfl hτ n
-  have h := tendsto_tsum_of_dominated_convergence
-    (summable_pow_mul_jacobiTheta₂_term_bound |z.im| one_pos 0) hterm hbound
-  rw [tsum_ite_eq] at h
-  exact h.congr fun τ ↦ by rw [jacobiTheta₂]
+    exact norm_jacobiTheta₂_term_add_mul_le ha hzx hτx n
+  exact (tendsto_tsum_of_dominated_convergence
+    (summable_pow_mul_jacobiTheta₂_term_bound _ one_pos 0)
+      (tendsto_jacobiTheta₂_term_add_mul hz hτ ha) hbound).congr fun x ↦ by rw [jacobiTheta₂]
+
+open Filter Topology in
+/-- The two-variable theta function `θ(z, τ)` tends to `1`, its constant term, as `im τ → ∞`,
+locally uniformly in `z`: the limit holds along every filter along which `z` converges. -/
+theorem tendsto_jacobiTheta₂_comap_im_atTop {α : Type*} {l : Filter α} {z τ : α → ℂ} {z₀ : ℂ}
+    (hz : Tendsto z l (𝓝 z₀)) (hτ : Tendsto τ l (comap im atTop)) :
+    Tendsto (fun x ↦ jacobiTheta₂ (z x) (τ x)) l (𝓝 1) := by
+  have h := tendsto_jacobiTheta₂_add_mul hz hτ (a := 0) (by simp)
+  have hn (n : ℤ) : (n : ℝ) ^ 2 + 2 * 0 * n = 0 ↔ n = 0 := by simp
+  simpa [hn] using h
+
+open Filter Topology in
+/-- At the half period, `θ(z + τ/2, τ)` tends to `1 + e^{-2πiz₀}`, the sum of its terms of index
+`0` and `-1`, as `im τ → ∞` and `z → z₀`. -/
+theorem tendsto_jacobiTheta₂_add_div_two_comap_im_atTop {α : Type*} {l : Filter α} {z τ : α → ℂ}
+    {z₀ : ℂ} (hz : Tendsto z l (𝓝 z₀)) (hτ : Tendsto τ l (comap im atTop)) :
+    Tendsto (fun x ↦ jacobiTheta₂ (z x + τ x / 2) (τ x)) l
+      (𝓝 (1 + cexp (-(2 * π * I * z₀)))) := by
+  have h := tendsto_jacobiTheta₂_add_mul hz hτ (a := 1 / 2) (by norm_num [abs_le])
+  have hn (n : ℤ) : (n : ℝ) ^ 2 + 2 * (1 / 2 : ℝ) * n = 0 ↔ n ∈ ({0, -1} : Finset ℤ) := by
+    rw [show (n : ℝ) ^ 2 + 2 * (1 / 2 : ℝ) * n = n * (n + 1) by ring, mul_eq_zero,
+      Finset.mem_insert, Finset.mem_singleton, eq_neg_iff_add_eq_zero]
+    norm_cast
+  simp_rw [hn] at h
+  rw [tsum_eq_sum (s := {0, -1}) fun n hn ↦ ite_eq_right hn] at h
+  convert h using 2 with x
+  · push_cast
+    ring_nf
+  · simp
 
 open Filter Topology in
 /-- A finite combination `∑_{i ∈ s} c_i θ(z_i, τ)` of two-variable theta values tends to the sum
@@ -181,6 +259,6 @@ theorem tendsto_sum_mul_jacobiTheta₂ {ι α : Type*} {l : Filter α} {τ : α 
     (hτ : Tendsto τ l (comap im atTop)) (s : Finset ι) (c z : ι → ℂ) :
     Tendsto (fun x ↦ ∑ i ∈ s, c i * jacobiTheta₂ (z i) (τ x)) l (𝓝 (∑ i ∈ s, c i)) := by
   simpa using tendsto_finsetSum s fun i _ ↦
-    ((tendsto_jacobiTheta₂_comap_im_atTop (z i)).comp hτ).const_mul (c i)
+    (tendsto_jacobiTheta₂_comap_im_atTop (tendsto_const_nhds (x := z i)) hτ).const_mul (c i)
 
 end TauCeti
