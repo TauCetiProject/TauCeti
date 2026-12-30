@@ -34,11 +34,11 @@ translation. It is the subcomodule `GroupLike.leftWeightSubcomodule` of `H`.
   and `H` is flat over `R`.
 * In particular, over a field and for `G` smooth and connected, this holds for a character `χ` of
   the opposite dynamic parabolic `P(-l)`, since the big cell `P(-l) × U(l) → G` is dense
-  (`BialgHom.isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot`).
+  (`BialgHom.isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot`).
 * Over a field, let `G` be smooth and connected, let the scheme-theoretic image of `D(X)` contain
   the centralizer `Z(l)`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. A
   simple representation has the highest weight `x` exactly when it embeds into `Ind_{P(-l)}^G χ`
-  (`BialgHom.isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule`).
+  (`BialgHom.isHighestWeight_iff_exists_injective_hom_oppositeParabolicInduced`).
 
 For a split connected reductive group over a field with a split maximal torus `T = D(X)` and a
 cocharacter `ψ` that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and
@@ -173,7 +173,7 @@ noncomputable abbrev oppositeParabolicInduced : Subcomodule k H H :=
 over a field, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`, for the
 cocharacter `l` given by `ψ`. A nonzero subrepresentation of `Ind_{P(-l)}^G χ`, for instance
 `Ind_{P(-l)}^G χ` itself if it is nonzero, has the highest weight `x` and no other. -/
-theorem isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot
+theorem isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot
     [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
     (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
       χ.val = MonoidAlgebra.single x 1)
@@ -277,7 +277,7 @@ representation.** Let `G` be smooth and connected over a field, let the scheme-t
 `D(X)` contain the centralizer `Z(l)` of the cocharacter `l` given by `ψ`, and let `χ` be a
 character of `P(-l)` with restriction `x` to `D(X)`. A simple representation of `G` has the
 highest weight `x` exactly when there is an injective morphism from it to `Ind_{P(-l)}^G χ`. -/
-theorem isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule
+theorem isHighestWeight_iff_exists_injective_hom_oppositeParabolicInduced
     [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
     (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
@@ -306,7 +306,7 @@ theorem isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule
     obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hy
     have hφv := hv.map φ ((map_ne_zero_iff φ hφ).mpr hv.ne_zero)
     have hne := Submodule.nontrivial_iff_ne_bot.mp (nontrivial_of_ne _ _ hφv.ne_zero)
-    exact (isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot hχ le_rfl
+    exact (isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl
       (Subcomodule.toSubmodule_eq_bot.not.mp hne)).mp hφv.isHighestWeight ▸ hy
 
 end Parabolic

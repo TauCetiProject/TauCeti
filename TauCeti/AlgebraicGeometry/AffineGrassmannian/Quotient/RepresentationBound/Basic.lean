@@ -177,7 +177,7 @@ Grassmannian.** -/
 theorem isClosedSubfunctor_representationBound [Module.Projective k V] :
     IsClosedSubfunctor (representationBound k H V a b) := by
   refine isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat
-    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property)
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated
     (isSheaf_representationBound k H V a b) fun A z ↦ ?_
   -- Every point is the class of a loop over a faithfully flat algebra, and for the class of a loop
   -- the bounds are equations in the coefficients of the loop.

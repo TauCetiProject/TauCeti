@@ -19,9 +19,10 @@ closed subfunctor of `F` is local for the fpqc topology, since a faithfully flat
 injective. Hence a closed subfunctor of an fpqc sheaf is an fpqc sheaf, and the same holds for every
 coarser topology.
 
-Conversely, closedness of an fpqc subsheaf can be tested on faithfully flat covers. This is used for
-fpqc quotients such as the loop Grassmannian `LG/L⁺G`, whose points have explicit representatives
-only over a cover. The equations of the subfunctor in terms of such a representative descend.
+Conversely, closedness of an fpqc subsheaf of a separated presheaf can be tested on faithfully flat
+covers. This is used for fpqc quotients such as the loop Grassmannian `LG/L⁺G`, whose points have
+explicit representatives only over a cover. The equations of the subfunctor in terms of such a
+representative descend.
 
 ## Main results
 
@@ -65,11 +66,13 @@ theorem IsClosedSubfunctor.isSheaf_of_le {J : GrothendieckTopology (CommAlgCat.{
     (hF : Presieve.IsSheaf J F) : Presieve.IsSheaf J G.toFunctor :=
   (G.isSheaf_iff hF).2 fun _ _ hs ↦ hG.mem_of_sieveOfSection_mem_fpqcTopology (hJ _ hs)
 
-/-- **Closedness is local for the fpqc topology.** Let `G` be an fpqc subsheaf of an fpqc sheaf `F`.
-Suppose that every point `x ∈ F(A)` has a faithfully flat `A`-algebra `B` with an ideal `J` that
-cuts out where the image of `x` in `F(B)` lies in `G`. Then `G` is a closed subfunctor of `F`. -/
+/-- **Closedness is local for the fpqc topology.** Let `F` be a presheaf which is separated for
+the fpqc topology, and `G` a subfunctor of `F` which is an fpqc sheaf. Suppose that every point
+`x ∈ F(A)` has a faithfully flat `A`-algebra `B` with an ideal `J` that cuts out where the image of
+`x` in `F(B)` lies in `G`. Then `G` is a closed subfunctor of `F`. -/
 theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F}
-    (hF : Presieve.IsSheaf (fpqcTopology R) F) (hG : Presieve.IsSheaf (fpqcTopology R) G.toFunctor)
+    (hF : Presieve.IsSeparated (fpqcTopology R) F)
+    (hG : Presieve.IsSheaf (fpqcTopology R) G.toFunctor)
     (h : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
       φ.hom.toRingHom.FaithfullyFlat ∧ ∃ J : Ideal B, ∀ (C : CommAlgCat.{u} R) (ψ : B ⟶ C),
         F.map ψ.op.op (F.map φ.op.op x) ∈ G.obj (op (op C)) ↔ ∀ b ∈ J, ψ.hom b = 0) :
@@ -92,10 +95,9 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
     let ψ₁ : B ⟶ of R ((B ⊗[A] B) ⧸ K) := ofHom (q.comp Algebra.TensorProduct.includeLeft)
     let ψ₂ : B ⟶ of R ((B ⊗[A] B) ⧸ K) :=
       ofHom (q.comp (Algebra.TensorProduct.includeRight.restrictScalars R))
-    have hψ : φ ≫ ψ₁ = φ ≫ ψ₂ := by
-      ext a
-      -- The two sides are the classes of the images of `a` in `B ⊗[A] B` through the two factors.
-      exact congrArg q (Algebra.TensorProduct.algebraMap_apply' (R := A) (A := B) (B := B) a)
+    -- The two sides are the classes of the images of `a` in `B ⊗[A] B` through the two factors.
+    have hψ : φ ≫ ψ₁ = φ ≫ ψ₂ := CommAlgCat.hom_ext <| AlgHom.ext fun a ↦
+      congrArg q (Algebra.TensorProduct.algebraMap_apply' (R := A) (A := B) (B := B) a)
     -- The maps `ψ₁` and `ψ₂` send `b` to the classes of `b ⊗ 1` and of `1 ⊗ b` modulo `K`.
     have := (hJ _ ψ₁).mp (hψ ▸ (hJ _ ψ₂).mpr fun b hb ↦
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ hb)) b hb
@@ -104,30 +106,26 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
   -- By definition `χ` is the algebra map of `C` over `A`.
   let : Algebra A C := χ.hom.toRingHom.toAlgebra
   have : IsScalarTower R A C := .of_algebraMap_eq fun r ↦ (χ.hom.commutes r).symm
-  -- Test over the faithfully flat `C`-algebra `D = C ⊗[A] B`.
-  let D := of R (C ⊗[A] B)
-  let i : C ⟶ D := ofHom Algebra.TensorProduct.includeLeft
-  let j : B ⟶ D := ofHom (Algebra.TensorProduct.includeRight.restrictScalars R)
-  have hij : χ ≫ i = φ ≫ j := by
-    ext a
-    -- The two sides are the images of `a` in `C ⊗[A] B` through the two factors.
-    exact Algebra.TensorProduct.algebraMap_apply' (R := A) (A := C) (B := B) a
+  -- Test over the faithfully flat `C`-algebra `C ⊗[A] B`.
+  let i : C ⟶ of R (C ⊗[A] B) := ofHom Algebra.TensorProduct.includeLeft
+  let j : B ⟶ of R (C ⊗[A] B) := ofHom (Algebra.TensorProduct.includeRight.restrictScalars R)
+  -- The two sides are the images of `a` in `C ⊗[A] B` through the two factors.
+  have hij : χ ≫ i = φ ≫ j := CommAlgCat.hom_ext <| AlgHom.ext fun a ↦
+    Algebra.TensorProduct.algebraMap_apply' (R := A) (A := C) (B := B) a
   -- The ring homomorphism underlying `i` is by definition the algebra map of `C ⊗[A] B` over `C`.
   have hi : i.hom.toRingHom.FaithfullyFlat :=
     RingHom.faithfullyFlat_algebraMap_iff.mpr
       (inferInstance : Module.FaithfullyFlat C (C ⊗[A] B))
   have hmem : F.map χ.op.op x ∈ G.obj (op (op C)) ↔ ∀ b ∈ J, j.hom b = 0 := by
     rw [← hJ, ← hij, op_comp, op_comp, Functor.map_comp_apply]
-    exact Subfunctor.mem_obj_iff_of_covering_singleton G hF hG i.op
-      (generate_singleton_op_mem_fpqcTopology i hi) _
-  have hcomm (a : A) : j.hom (algebraMap A B a) = i.hom (χ.hom a) :=
-    congr($(hij.symm).hom a)
-  rw [hmem]
-  refine ⟨fun h a ha ↦ hi.injective ?_, fun h ↦ ?_⟩
+    exact ⟨fun h ↦ G.map i.op.op h, fun h ↦ mem_obj_of_sieveOfSection_mem hF hG <|
+      (fpqcTopology R).superset_covering ((Sieve.generate_le_iff _ _).2 (by rintro _ _ ⟨⟩; exact h))
+        (generate_singleton_op_mem_fpqcTopology i hi)⟩
+  have hcomm (a : A) : j.hom (algebraMap A B a) = i.hom (χ.hom a) := congr($(hij.symm).hom a)
+  refine hmem.trans ⟨fun h a ha ↦ hi.injective ?_, fun h ↦ ?_⟩
   · simpa using (hcomm a).symm.trans (h _ ha)
   · rw [← mem_closedSubfunctor_iff, mem_closedSubfunctor_iff_le_ker, ← hdesc,
       Ideal.map_le_iff_le_comap]
-    intro a ha
-    simpa [h a ha] using hcomm a
+    exact fun a ha ↦ by simpa [h a ha] using hcomm a
 
 end TauCeti.FunctorOfPoints

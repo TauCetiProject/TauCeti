@@ -226,7 +226,7 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
   refine forall₄_congr fun ν _ χ hχ ↦ ⟨fun h hne ↦ ?_, fun h y hy ↦ ?_⟩
   · -- Both `ν` and `w₀ ν` are weights of the induced representation.
     obtain ⟨v, hv⟩ := BialgHom.isHighestWeight_iff.mp
-      ((BialgHom.isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot hχ le_rfl
+      ((BialgHom.isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl
         hne).mpr rfl)
     have hν : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd ν) ≠ ⊥ :=
       (Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩

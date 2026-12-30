@@ -61,12 +61,6 @@ theorem IsOpenSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F} (hG : IsOp
   have := (hI A (𝟙 A)).2 (by rw [hItop, Ideal.map_top])
   simpa using this
 
-/-- Membership in a closed subfunctor is Zariski-local. -/
-theorem IsClosedSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F}
-    (hG : IsClosedSubfunctor G) {A : CommAlgCat.{u} R} {x : F.obj (op (op A))}
-    (hx : G.sieveOfSection x ∈ zariskiTopology R (op A)) : x ∈ G.obj (op (op A)) :=
-  hG.mem_of_sieveOfSection_mem_fpqcTopology (zariskiTopology_le_fpqcTopology R _ hx)
-
 /-- An open subfunctor of a Zariski sheaf is a Zariski sheaf. -/
 theorem IsOpenSubfunctor.isSheaf {G : Subfunctor F} (hG : IsOpenSubfunctor G)
     (hF : Presieve.IsSheaf (zariskiTopology R) F) :
