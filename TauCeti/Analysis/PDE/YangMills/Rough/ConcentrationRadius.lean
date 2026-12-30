@@ -391,11 +391,14 @@ theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : c ≠ 0)
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (by simp [div_div_cancel₀ (Nat.cast_ne_zero (R := ℝ).2 hd.ne')]) η Ω
 
-/-- **Dilation of the outer concentration radius.** For `c ≠ 0` the dilate `A_c(x) = c A(c x)` has
-outer concentration radius `|c|⁻¹ R_c^η[A]`. -/
-theorem outerConcentrationRadius_dilate {c : ℝ} (hc : c ≠ 0) :
+/-- **Dilation of the outer concentration radius.** The dilate `A_c(x) = c A(c x)` has outer
+concentration radius `|c|⁻¹ R_c^η[A]`. For `c = 0` both sides are `0`. -/
+theorem outerConcentrationRadius_dilate (c : ℝ) :
     S.outerConcentrationRadius (fun x ↦ c • A (c • x)) η μ =
       ENNReal.ofReal |c|⁻¹ * S.outerConcentrationRadius A η μ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · have h0 : (fun x ↦ (0 : ℝ) • A ((0 : ℝ) • x)) = 0 := funext fun _ ↦ zero_smul ℝ _
+    rw [h0, outerConcentrationRadius_zero, abs_zero, inv_zero, ENNReal.ofReal_zero, zero_mul]
   by_cases h : ∃ F, S.HasCurvatureOn ⊤ A F μ
   swap
   · rw [outerConcentrationRadius_eq_top h, outerConcentrationRadius_eq_top
