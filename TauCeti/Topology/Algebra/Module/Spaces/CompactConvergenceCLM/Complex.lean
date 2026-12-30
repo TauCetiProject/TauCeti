@@ -25,7 +25,8 @@ Mathlib's `StrongDual.extendRCLike`
 (`CompactConvergenceCLM.extendComplexCLM_apply_eq_extendRCLike`), here as a continuous linear map
 `T ↦ T_ℂ` for the topologies of uniform convergence on compact sets and with values in the
 real-linear maps `W →L_c[ℝ] ℂ`. It turns the multiples `w ↦ T (c w)` of `T` into complex multiples
-of `T_ℂ` (`CompactConvergenceCLM.extendComplexCLM_precompSMulCLM`).
+of `T_ℂ` (`CompactConvergenceCLM.extendComplexCLM_precompSMulCLM`). The functionals `T_ℂ` are those
+`S` with `S (i w) = i S w` (`CompactConvergenceCLM.mem_range_extendComplexCLM_iff`).
 -/
 
 public section
@@ -194,6 +195,18 @@ theorem extendComplexCLM_precompSMulCLM (c : ℂ) (T : W →L_c[ℝ] ℝ) :
   ext w
   rw [_root_.smul_apply, smul_eq_mul, ← extendComplexCLM_smul]
   simp only [extendComplexCLM_apply, precompSMulCLM_apply, smul_comm c Complex.I w]
+
+/-- **The complex-linear functionals are the `T_ℂ`.** A real-linear functional `S` with values in
+`ℂ` is the complex-linear extension of some real functional exactly when `w ↦ S (i w)` is `i S`. -/
+theorem mem_range_extendComplexCLM_iff {S : W →L_c[ℝ] ℂ} :
+    S ∈ Set.range (extendComplexCLM : (W →L_c[ℝ] ℝ) →L[ℝ] W →L_c[ℝ] ℂ) ↔
+      precompSMulCLM (RingHom.id ℝ) ℂ Complex.I S = Complex.I • S := by
+  refine ⟨?_, fun h ↦ ⟨_, (eq_extendComplexCLM fun w ↦ ?_).symm⟩⟩
+  · rintro ⟨T, rfl⟩
+    ext w
+    rw [precompSMulCLM_apply, extendComplexCLM_smul, _root_.smul_apply, smul_eq_mul]
+  · have hw := DFunLike.congr_fun h w
+    rwa [precompSMulCLM_apply, _root_.smul_apply, smul_eq_mul] at hw
 
 end ComplexModule
 
