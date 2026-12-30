@@ -10,12 +10,12 @@ public import Mathlib.ModelTheory.Complexity
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import TauCeti.ModelTheory.LanguageMap
+public import TauCeti.ModelTheory.Term.Constants
 import Mathlib.Algebra.Group.MinimalAxioms
 import Mathlib.Algebra.Group.Pi.Basic
 import Mathlib.GroupTheory.FreeGroup.Basic
 import Mathlib.Tactic.FinCases
 import TauCeti.ModelTheory.Complexity
-import TauCeti.ModelTheory.Term.Constants
 
 /-!
 # The first-order language of groups
@@ -423,6 +423,7 @@ theorem toSentence_mem_group (a : GroupAxiom) : a.toSentence ∈ Language.Theory
 attribute [local instance] Group.structureOfGroup
 
 /-- A group axiom holds in the canonical interpretation exactly when its group law holds. -/
+@[simp]
 theorem realize_toSentence_iff_toProp {G : Type*} [One G] [Inv G] [Mul G] (a : GroupAxiom) :
     (G ⊨ a.toSentence) ↔ a.toProp G := by
   cases a <;> simp [GroupAxiom.toSentence, Sentence.Realize, Formula.Realize, Fin.snoc]
@@ -457,7 +458,7 @@ canonical interpretation exactly when it satisfies the three left-hand group law
 theorem model_group_iff {G : Type*} [One G] [Inv G] [Mul G] :
     G ⊨ Language.Theory.group ↔ ∀ a : GroupAxiom, a.toProp G := by
   rw [Language.Theory.model_iff]
-  simp [Language.Theory.mem_group_iff, GroupAxiom.realize_toSentence_iff_toProp]
+  simp [Language.Theory.mem_group_iff]
 
 /-- Every group with its canonical language structure satisfies the group theory. -/
 instance model_group (G : Type*) [Group G] : G ⊨ Language.Theory.group :=

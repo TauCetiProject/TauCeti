@@ -9,7 +9,6 @@ public import TauCeti.ModelTheory.Algebra.Group.Sentences
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 import TauCeti.GroupTheory.FreeGroup.Vaught
 import TauCeti.ModelTheory.Semantics
-import TauCeti.ModelTheory.Term.Constants
 import Mathlib.GroupTheory.FreeGroup.Reduce
 
 /-!
