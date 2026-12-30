@@ -794,20 +794,15 @@ section ValueNaturality
 
 variable (P) {M} {N : C} (f : M ⟶ N)
 
-/-- Changing the values of relative singular cochains induces this map of complexes. -/
-def singularCochainComplexValueMap :
-    P.singularCochainComplex R k M ⟶ P.singularCochainComplex R k N :=
-  (P.singularChainComplex R).linearYonedaObjMap k f
-
 /-- Changing the values of relative singular cochains induces this map on cohomology. -/
 abbrev singularCohomologyValueMap (n : ℕ) :
     P.singularCohomology R k M n ⟶ P.singularCohomology R k N n :=
-  HomologicalComplex.homologyMap (P.singularCochainComplexValueMap R k f) n
+  HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k f) n
 
 /-- Changing cochain values gives a morphism of the short exact cochain sequences of a pair. -/
 def singularCochainComplexShortComplexValueMap :
     P.singularCochainComplexShortComplex R k M ⟶ P.singularCochainComplexShortComplex R k N where
-  τ₁ := P.singularCochainComplexValueMap R k f
+  τ₁ := (P.singularChainComplex R).linearYonedaObjMap k f
   τ₂ := ((TopCat.toSSet.obj P.fst).chainComplex R).linearYonedaObjMap k f
   τ₃ := ((TopCat.toSSet.obj P.snd).chainComplex R).linearYonedaObjMap k f
   comm₁₂ := by
@@ -821,8 +816,7 @@ def singularCochainComplexShortComplexValueMap :
 @[reassoc]
 lemma singularCohomologyδ_value_naturality (n m : ℕ) (h : n + 1 = m) :
     P.singularCohomologyδ R k M n m h ≫ P.singularCohomologyValueMap R k f m =
-      HomologicalComplex.homologyMap
-        (((TopCat.toSSet.obj P.snd).chainComplex R).linearYonedaObjMap k f) n ≫
+      P.snd.singularCohomologyValueMap (R := R) k f n ≫
         P.singularCohomologyδ R k N n m h :=
   HomologicalComplex.HomologySequence.δ_naturality
     (P.singularCochainComplexShortComplexValueMap R k f)
