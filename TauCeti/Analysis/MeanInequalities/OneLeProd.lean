@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
@@ -63,3 +64,24 @@ theorem sum_eq_card_iff_of_one_le_prod (hpos : ∀ x ∈ s, 0 < x) (hs : 1 ≤ s
   · rw [eq_replicate_card.2 h, sum_replicate, card_replicate, nsmul_one]
 
 end Multiset
+
+/-- Nonnegative numbers with sum at most their number have product at most `1`, with equality only
+if all are `1`. -/
+theorem Fintype.prod_le_one_of_sum_le_card
+    {ι : Type*} [Fintype ι] {r : ι → ℝ} (hr : ∀ i, 0 ≤ r i)
+    (h : ∑ i, r i ≤ Fintype.card ι) : ∏ i, r i ≤ 1 ∧ (∏ i, r i = 1 → ∀ i, r i = 1) := by
+  rcases lt_or_ge (∏ i, r i) 1 with hlt | hp
+  · exact ⟨hlt.le, fun heq ↦ (hlt.ne heq).elim⟩
+  let s := (Finset.univ : Finset ι).val.map r
+  have hpos : ∀ x ∈ s, 0 < x := by
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := Multiset.mem_map.1 hx
+    exact (hr i).lt_of_ne' fun h0 ↦ by
+      exact (zero_lt_one.trans_le hp).ne' (Finset.prod_eq_zero (Finset.mem_univ i) h0)
+  have hsum : s.sum ≤ (s.card : ℝ) := by
+    simpa only [s, Finset.sum_map_val, Multiset.card_map, Finset.card_val, Finset.card_univ] using h
+  have hprod : 1 ≤ s.prod := by simpa only [s, Finset.prod_map_val] using hp
+  have heq := (Multiset.sum_eq_card_iff_of_one_le_prod hpos hprod).1
+    (hsum.antisymm (Multiset.card_le_sum_of_one_le_prod hpos hprod))
+  have hone (i : ι) : r i = 1 := heq _ (Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
+  exact ⟨by simp [hone], fun _ ↦ hone⟩

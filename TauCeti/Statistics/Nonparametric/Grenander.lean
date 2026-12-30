@@ -8,15 +8,18 @@ module
 public import TauCeti.Analysis.Convex.LeastConcaveMajorant
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
+import TauCeti.Data.Finset.Jumps
 import TauCeti.Analysis.MeanInequalities.OneLeProd
 import TauCeti.Analysis.SumIntegralComparisons
 
 /-!
 # The Grenander estimator
 
-Let `x : Fin n → ℝ` be a sample of positive numbers. The *Grenander estimator*
-`TauCeti.grenander x` is the left derivative of the least concave majorant on `[0, ∞)` of the
-empirical distribution function. This file proves that it is the maximum likelihood estimator of a
+Let `x : Fin n → ℝ` be a nonempty sample of positive numbers. The *Grenander estimator*
+`TauCeti.grenander x` uses the least concave majorant of the empirical distribution function on
+`[0, ∞)`. It is the left derivative at positive arguments and the right derivative at zero.
+This file proves that it is the maximum likelihood estimator of a
 nonincreasing density: it is a nonincreasing probability density on `[0, ∞)`, constant between
 consecutive observations, and it maximizes the likelihood `∏ f (x i)` among all nonincreasing
 densities on `[0, ∞)`. The maximizer is unique at every `t > 0`; its value at `0` does not enter
@@ -25,8 +28,8 @@ the likelihood.
 The proof compares likelihood ratios. For an ordered sample with nodes `y₀ = 0 ≤ y₁ ≤ ⋯ ≤ yₙ`, the
 majorant is affine on every `[yₖ, yₖ₊₁]`, and its slope changes only at nodes where it touches the
 empirical distribution function. A summation by parts then shows that `f (x i) / grenander x (x i)`
-has sample mean at most `∫ f = 1` for a nonincreasing density `f`, and `r ≤ exp (r - 1)` gives the
-inequality of the products, with equality only if all the ratios are `1`.
+has sample mean at most `∫ f = 1` for a nonincreasing density `f`, and the arithmetic-geometric
+mean inequality gives the product bound, with equality only if all the ratios are `1`.
 
 ## Main definitions
 
@@ -38,10 +41,11 @@ inequality of the products, with equality only if all the ratios are `1`.
   nonincreasing probability density.
 * `TauCeti.grenander_eq_of_forall_notMem_Ico`: it is constant between observations.
 * `TauCeti.sum_div_grenander_le`: the bound for the likelihood ratios.
-* `TauCeti.eq_grenander_of_forall_eq`: a nonincreasing density is determined on `(0, ∞)` by having
-  the values of the estimator at the observations.
+* `TauCeti.eq_grenander_of_forall_le`: a nonincreasing density dominating the estimator at
+  the observations equals it on `(0, ∞)`.
 * `TauCeti.grenander_isMaxLikelihood`, `TauCeti.grenander_isMaxLogLikelihood`: the estimator
-  maximizes the likelihood, uniquely on `(0, ∞)`, and the log-likelihood.
+  maximizes the likelihood, uniquely on `(0, ∞)`, and maximizes the log-likelihood among
+  competitors positive at every observation.
 
 The file is written for Tau Ceti with AI assistance (Claude). The maximum likelihood property is
 `grenanderEstimator_isMaximumLikelihood` in `CKSD/Nonparametric/Density/Grenander.lean` of B.
@@ -71,6 +75,13 @@ noncomputable def grenander (x : Fin n → ℝ) (t : ℝ) : ℝ :=
   if 0 < t then derivWithin (leastConcaveMajorant (empiricalCdf x)) (Iio t) t
   else if t = 0 then derivWithin (leastConcaveMajorant (empiricalCdf x)) (Ici 0) 0 else 0
 
+/-- The defining equation of the Grenander estimator on the whole real line. -/
+theorem grenander_def (x : Fin n → ℝ) (t : ℝ) :
+    grenander x t =
+      if 0 < t then derivWithin (leastConcaveMajorant (empiricalCdf x)) (Iio t) t
+      else if t = 0 then derivWithin (leastConcaveMajorant (empiricalCdf x)) (Ici 0) 0 else 0 :=
+  (rfl)
+
 /-- At `t > 0` the Grenander estimator is a left derivative. -/
 theorem grenander_of_pos (x : Fin n → ℝ) (ht : 0 < t) :
     grenander x t = derivWithin (leastConcaveMajorant (empiricalCdf x)) (Iio t) t := by
@@ -82,12 +93,13 @@ theorem grenander_zero (x : Fin n → ℝ) :
   simp [grenander]
 
 /-- The Grenander estimator vanishes at negative arguments. -/
+@[simp]
 theorem grenander_of_neg (x : Fin n → ℝ) (ht : t < 0) : grenander x t = 0 := by
   simp [grenander, ht.not_gt, ht.ne]
 
 /-- The Grenander estimator does not depend on the order of the observations. -/
 @[simp]
-theorem grenander_comp_equiv {m : ℕ} (e : Fin m ≃ Fin n) (x : Fin n → ℝ) :
+theorem _root_.Equiv.grenander_comp_equiv {m : ℕ} (e : Fin m ≃ Fin n) (x : Fin n → ℝ) :
     grenander (x ∘ e) = grenander x := by
   ext t
   simp only [grenander, empiricalCdf_comp_equiv]
@@ -113,23 +125,12 @@ private theorem majorant_eq_one (hn : 0 < n) (ht : 0 ≤ t) (h : ∀ i, x i ≤ 
   rw [← empiricalCdf_eq_one_iff.2 h]
   exact le_leastConcaveMajorant (exists_affine_empiricalCdf_le x) ht
 
-/-- No observation lies between `0` and some `w ∈ (0, t]`. -/
-private theorem exists_first_gap (x : Fin n → ℝ) (ht : 0 < t) :
-    ∃ w, 0 < w ∧ w ≤ t ∧ ∀ i, x i < w → x i ≤ 0 := by
-  have h : ∀ᶠ w in 𝓝[>] (0 : ℝ), ∀ i, x i < w → x i ≤ 0 := by
-    refine Filter.eventually_all.2 fun i ↦ ?_
-    rcases le_or_gt (x i) 0 with h | h
-    · exact .of_forall fun _ _ ↦ h
-    · filter_upwards [Ioo_mem_nhdsGT h] with w hw hi
-      exact absurd hi hw.2.not_gt
-  obtain ⟨w, hw, hwt⟩ := (h.and (Ioo_mem_nhdsGT ht)).exists
-  exact ⟨w, hwt.1, hwt.2.le, hw⟩
-
 /-- The majorant vanishes at `0` for a positive sample. -/
-private theorem majorant_zero (hx : ∀ i, 0 < x i) :
+theorem leastConcaveMajorant_empiricalCdf_zero (hx : ∀ i, 0 < x i) :
     leastConcaveMajorant (empiricalCdf x) 0 = 0 := by
-  obtain ⟨m, hm, -, hgap⟩ := exists_first_gap x one_pos
-  have hxm (i : Fin n) : m ≤ x i := not_lt.1 fun h ↦ (hx i).not_ge (hgap i h)
+  obtain ⟨m, hm, -, hgap⟩ := (Finset.univ.image x).exists_right_gap (zero_lt_one : (0 : ℝ) < 1)
+  have hxm (i : Fin n) : m ≤ x i :=
+    (hgap _ (Finset.mem_image_of_mem x (Finset.mem_univ i)) (hx i)).le
   refine le_antisymm ?_ ((empiricalCdf_nonneg x 0).trans
     (le_leastConcaveMajorant (exists_affine_empiricalCdf_le x) le_rfl))
   refine (leastConcaveMajorant_le (a := 0) (b := m⁻¹) (fun s hs ↦ ?_) le_rfl).trans_eq (by simp)
@@ -166,28 +167,6 @@ private theorem majorant_lt_one (ht : 0 ≤ t) {j : Fin n} (hj : t < x j) :
   · have h1 : (x j)⁻¹ * t < 1 := by rwa [inv_mul_eq_div, div_lt_one hM]
     nlinarith [mul_lt_mul_of_pos_left h1 (inv_pos.2 hn)]
 
-/-- The empirical distribution function is constant between consecutive observations. -/
-private theorem empiricalCdf_eq_of_gap (h : ∀ i, x i < t → x i ≤ u) {r : ℝ} (hr : r ∈ Ico u t) :
-    empiricalCdf x r = empiricalCdf x u := by
-  simp only [empiricalCdf_eq_card_filter_div]
-  congr 3
-  ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  exact ⟨fun hi ↦ h i (hi.trans_lt hr.2), fun hi ↦ hi.trans hr.1⟩
-
-/-- Before every `t > 0` there is a gap in the sample, which starts at `0` or an observation. -/
-private theorem exists_gap (x : Fin n → ℝ) (ht : 0 < t) :
-    ∃ u, 0 ≤ u ∧ u < t ∧ (∀ i, x i < t → x i ≤ u) ∧ (u = 0 ∨ ∃ i, u = x i) := by
-  classical
-  set S : Finset ℝ := insert 0 (({i | x i < t} : Finset (Fin n)).image x) with hS
-  have hmem {s : ℝ} : s ∈ S ↔ s = 0 ∨ ∃ i, x i < t ∧ x i = s := by simp [hS]
-  have hne : S.Nonempty := ⟨0, hmem.2 (Or.inl rfl)⟩
-  refine ⟨S.max' hne, S.le_max' 0 (hmem.2 (Or.inl rfl)), (S.max'_lt_iff hne).2 fun s hs ↦ ?_,
-    fun i hi ↦ S.le_max' _ (hmem.2 (Or.inr ⟨i, hi, rfl⟩)),
-    (hmem.1 (S.max'_mem hne)).imp_right fun ⟨i, _, hi⟩ ↦ ⟨i, hi.symm⟩⟩
-  rcases hmem.1 hs with rfl | ⟨i, hi, rfl⟩
-  exacts [ht, hi]
-
 /-! ### The Grenander estimator as a step function -/
 
 /-- Where the majorant is affine, the Grenander estimator is its slope. -/
@@ -214,19 +193,22 @@ private theorem grenander_zero_eq_of_affine {a b w : ℝ} (hw : 0 < w)
   exact h s ⟨hs.1, hs.2.le⟩
 
 /-- The majorant is affine on a gap in the sample. -/
-private theorem exists_affine_majorant_of_gap (hu : 0 ≤ u) (hut : u ≤ t)
+theorem exists_affine_eqOn_leastConcaveMajorant_empiricalCdf_of_gap (hu : 0 ≤ u)
     (h : ∀ i, x i < t → x i ≤ u) :
-    ∃ a b : ℝ, ∀ s ∈ Icc u t, leastConcaveMajorant (empiricalCdf x) s = a + b * s :=
-  exists_affine_eqOn_leastConcaveMajorant_of_le hu
-    (fun _ hs ↦ (empiricalCdf_eq_of_gap h hs).le) (monotone_empiricalCdf x hut)
+    ∃ a b : ℝ, ∀ s ∈ Icc u t, leastConcaveMajorant (empiricalCdf x) s = a + b * s := by
+  rcases le_or_gt u t with hut | hut
+  · exact exists_affine_eqOn_leastConcaveMajorant_of_le hu
+      (fun _ hs ↦ (empiricalCdf_eq_of_gap h hs).le) (monotone_empiricalCdf x hut)
+  · exact ⟨0, 0, fun _ hs ↦ (hut.not_ge (hs.1.trans hs.2)).elim⟩
 
 /-- On a gap in the sample the majorant has the slope given by the Grenander estimator. -/
-private theorem majorant_sub_eq_of_gap (hu : 0 ≤ u) (hut : u ≤ t) (h : ∀ i, x i < t → x i ≤ u) :
+theorem leastConcaveMajorant_empiricalCdf_sub_eq_of_gap (hu : 0 ≤ u) (hut : u ≤ t)
+    (h : ∀ i, x i < t → x i ≤ u) :
     leastConcaveMajorant (empiricalCdf x) t - leastConcaveMajorant (empiricalCdf x) u =
       grenander x t * (t - u) := by
   rcases hut.eq_or_lt with rfl | hut
   · simp
-  obtain ⟨a, b, hab⟩ := exists_affine_majorant_of_gap hu hut.le h
+  obtain ⟨a, b, hab⟩ := exists_affine_eqOn_leastConcaveMajorant_empiricalCdf_of_gap hu h
   rw [grenander_eq_of_affine hu hab ⟨hut, le_rfl⟩, hab t ⟨hut.le, le_rfl⟩, hab u ⟨le_rfl, hut.le⟩]
   ring
 
@@ -237,26 +219,36 @@ theorem grenander_eq_of_forall_notMem_Ico (hs : 0 ≤ s) (hst : s ≤ t) (h : �
   rcases hst.eq_or_lt with rfl | hst
   · rfl
   rcases hs.eq_or_lt with rfl | hs
-  · obtain ⟨a, b, hab⟩ := exists_affine_majorant_of_gap (x := x) le_rfl hst.le fun i hi ↦
-      (not_le.1 fun hi0 ↦ h i ⟨hi0, hi⟩).le
+  · obtain ⟨a, b, hab⟩ :=
+      exists_affine_eqOn_leastConcaveMajorant_empiricalCdf_of_gap (x := x) (t := t) le_rfl
+        fun i hi ↦ (not_le.1 fun hi0 ↦ h i ⟨hi0, hi⟩).le
     rw [grenander_zero_eq_of_affine hst hab, grenander_eq_of_affine le_rfl hab ⟨hst, le_rfl⟩]
-  obtain ⟨u, hu, hut, hgap, hux⟩ := exists_gap x (hs.trans hst)
-  have hus : u < s := by
-    rcases hux with rfl | ⟨i, rfl⟩
-    · exact hs
-    · exact not_le.1 fun hsi ↦ h i ⟨hsi, hut⟩
-  obtain ⟨a, b, hab⟩ := exists_affine_majorant_of_gap hu hut.le hgap
-  rw [grenander_eq_of_affine hu hab ⟨hus, hst.le⟩, grenander_eq_of_affine hu hab ⟨hut, le_rfl⟩]
+  obtain ⟨u, hu, hus, hleft⟩ := (Finset.univ.image x).exists_left_gap hs
+  have hut := hus.trans hst
+  have hgap (i : Fin n) (hi : x i < t) : x i ≤ u :=
+    (hleft _ (Finset.mem_image_of_mem x (Finset.mem_univ i))
+      (not_le.1 fun hsi ↦ h i ⟨hsi, hi⟩)).le
+  obtain ⟨a, b, hab⟩ := exists_affine_eqOn_leastConcaveMajorant_empiricalCdf_of_gap hu.le hgap
+  rw [grenander_eq_of_affine hu.le hab ⟨hus, hst.le⟩,
+    grenander_eq_of_affine hu.le hab ⟨hut, le_rfl⟩]
 
 /-- The Grenander estimator takes the same value at `t` and at the end `w` of the gap after `t` if
 the majorant does not touch the empirical distribution function at `t`. -/
-private theorem grenander_eq_of_lt_majorant {w : ℝ} (ht : 0 < t) (htw : t ≤ w)
+theorem grenander_eq_of_empiricalCdf_lt_leastConcaveMajorant {w : ℝ} (htw : t ≤ w)
     (h : ∀ i, x i < w → x i ≤ t)
     (hlt : empiricalCdf x t < leastConcaveMajorant (empiricalCdf x) t) :
     grenander x t = grenander x w := by
   rcases htw.eq_or_lt with rfl | htw
   · rfl
-  obtain ⟨u, hu, hut, hgap, -⟩ := exists_gap x ht
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [leastConcaveMajorant_of_neg _ ht] at hlt
+    exact (hlt.not_ge (empiricalCdf_nonneg x t)).elim
+  · obtain ⟨a, b, hab⟩ := exists_affine_eqOn_leastConcaveMajorant_empiricalCdf_of_gap le_rfl h
+    rw [grenander_zero_eq_of_affine htw hab, grenander_eq_of_affine le_rfl hab ⟨htw, le_rfl⟩]
+  obtain ⟨u, hu0, hut, hleft⟩ := (Finset.univ.image x).exists_left_gap ht
+  have hu := hu0.le
+  have hgap (i : Fin n) (hi : x i < t) : x i ≤ u :=
+    (hleft _ (Finset.mem_image_of_mem x (Finset.mem_univ i)) hi).le
   obtain ⟨a, b, hab⟩ := exists_affine_eqOn_leastConcaveMajorant hu hut.le
     (fun _ hs ↦ (empiricalCdf_eq_of_gap hgap hs).le)
     (fun _ hs ↦ (empiricalCdf_eq_of_gap h hs).le.trans (le_max_right _ _))
@@ -277,10 +269,13 @@ theorem antitoneOn_grenander (x : Fin n → ℝ) : AntitoneOn (grenander x) (Ici
   rcases (mem_Ici.1 hs).eq_or_lt with rfl | hs
   · rcases hst.eq_or_lt with rfl | ht
     · rfl
-    obtain ⟨w, hw, hwt, hgap⟩ := exists_first_gap x ht
-    obtain ⟨a, b, hab⟩ := exists_affine_majorant_of_gap le_rfl hw.le hgap
+    obtain ⟨w, hw, hwt, hgap⟩ := (Finset.univ.image x).exists_right_gap ht
+    obtain ⟨a, b, hab⟩ :=
+      exists_affine_eqOn_leastConcaveMajorant_empiricalCdf_of_gap (x := x) (t := w) le_rfl
+        fun i hi ↦ not_lt.1 fun hpos ↦
+          hi.not_ge (hgap _ (Finset.mem_image_of_mem x (Finset.mem_univ i)) hpos).le
     rw [grenander_zero_eq_of_affine hw hab, ← grenander_eq_of_affine le_rfl hab ⟨hw, le_rfl⟩]
-    exact hpos hw hwt
+    exact hpos hw hwt.le
   · exact hpos hs hst
 
 /-- The Grenander estimator vanishes beyond the largest observation. -/
@@ -291,16 +286,19 @@ theorem grenander_eq_zero_of_forall_lt (h : ∀ i, x i < t) : grenander x t = 0 
   · obtain rfl := ht0.antisymm (not_lt.1 ht)
     rw [grenander_eq_of_forall_notMem_Ico le_rfl zero_le_one fun i hi ↦ (h i).not_ge hi.1]
     exact this (fun i ↦ (h i).trans one_pos) zero_le_one one_pos
-  obtain ⟨u, hu, hut, hgap, -⟩ := exists_gap x ht
+  obtain ⟨u, hu0, hut, hleft⟩ := (Finset.univ.image x).exists_left_gap ht
+  have hu := hu0.le
+  have hgap (i : Fin n) (hi : x i < t) : x i ≤ u :=
+    (hleft _ (Finset.mem_image_of_mem x (Finset.mem_univ i)) hi).le
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have h0 (s : ℝ) (hs : 0 ≤ s) : leastConcaveMajorant (empiricalCdf x) s = 0 := by
       refine le_antisymm ?_ ((empiricalCdf_nonneg x s).trans
         (le_leastConcaveMajorant (exists_affine_empiricalCdf_le x) hs))
       simpa using leastConcaveMajorant_le (F := empiricalCdf x) (a := 0) (b := 0) (by simp) hs
-    have h1 := majorant_sub_eq_of_gap hu hut.le hgap
+    have h1 := leastConcaveMajorant_empiricalCdf_sub_eq_of_gap hu hut.le hgap
     rw [h0 t ht.le, h0 u hu, sub_self, eq_comm, mul_eq_zero] at h1
     exact h1.resolve_right (sub_pos.2 hut).ne'
-  · have h1 := majorant_sub_eq_of_gap hu hut.le hgap
+  · have h1 := leastConcaveMajorant_empiricalCdf_sub_eq_of_gap hu hut.le hgap
     rw [majorant_eq_one hn ht.le fun i ↦ (h i).le, majorant_eq_one hn hu fun i ↦ hgap i (h i),
       sub_self, eq_comm, mul_eq_zero] at h1
     exact h1.resolve_right (sub_pos.2 hut).ne'
@@ -322,8 +320,11 @@ theorem grenander_pos (ht : 0 ≤ t) {j : Fin n} (hj : 0 < x j) (htj : t ≤ x j
   obtain ⟨k, hk⟩ := Finite.exists_max x
   have hxk := hj.trans_le (hk j)
   refine lt_of_lt_of_le ?_ (antitoneOn_grenander x ht hxk.le (htj.trans (hk j)))
-  obtain ⟨u, hu, hut, hgap, -⟩ := exists_gap x hxk
-  have h1 := majorant_sub_eq_of_gap hu hut.le hgap
+  obtain ⟨u, hu0, hut, hleft⟩ := (Finset.univ.image x).exists_left_gap hxk
+  have hu := hu0.le
+  have hgap (i : Fin n) (hi : x i < x k) : x i ≤ u :=
+    (hleft _ (Finset.mem_image_of_mem x (Finset.mem_univ i)) hi).le
+  have h1 := leastConcaveMajorant_empiricalCdf_sub_eq_of_gap hu hut.le hgap
   rw [majorant_eq_one j.pos hxk.le hk] at h1
   have h2 := majorant_lt_one hu hut
   exact pos_of_mul_pos_left (h1 ▸ sub_pos.2 h2) (sub_pos.2 hut).le
@@ -408,17 +409,6 @@ private theorem sum_mul_sub_node_le_integral (hx : ∀ i, 0 < x i) (hmono : Mono
     _ ≤ _ := intervalIntegral.integral_mono_on hle (by simp) (hint k) fun t ht ↦
       hf ((node_nonneg hx k).trans ht.1) (node_nonneg hx _) ht.2
 
-/-- **Summation by parts.** If `d ≥ 0`, `d 0 = 0` and `e` does not increase at an index where `d` is
-not `0`, then `∑ (d (k + 1) - d k) e k` is bounded below by its last boundary term. -/
-private theorem mul_le_sum_sub_mul {d e : ℕ → ℝ} (h0 : d 0 = 0) {K : ℕ}
-    (h : ∀ k < K, 0 ≤ d (k + 1) * (e k - e (k + 1))) :
-    d (K + 1) * e K ≤ ∑ k ∈ Finset.range (K + 1), (d (k + 1) - d k) * e k := by
-  induction K with
-  | zero => simp [h0]
-  | succ K ih =>
-    rw [Finset.sum_range_succ]
-    linarith [ih fun k hk ↦ h k (by omega), h K (by omega)]
-
 /-- The Grenander estimator takes the same value at two consecutive nodes if the majorant does not
 touch at the first one. -/
 private theorem grenander_node_eq_of_lt (hx : ∀ i, 0 < x i) (hmono : Monotone x) {k : ℕ}
@@ -428,10 +418,8 @@ private theorem grenander_node_eq_of_lt (hx : ∀ i, 0 < x i) (hmono : Monotone 
   have hle := node_le_node_succ hx hmono hk
   rcases hle.eq_or_lt with h' | h'
   · rw [← h']
-  · refine grenander_eq_of_lt_majorant ?_ hle (node_gap hmono hk)
+  · exact grenander_eq_of_empiricalCdf_lt_leastConcaveMajorant hle (node_gap hmono hk)
       ((empiricalCdf_node_le hmono hk h').trans_lt h)
-    rw [node_succ x (by omega)]
-    exact hx _
 
 /-- The likelihood ratio of a nonincreasing function against the Grenander estimator has sample mean
 at most the integral of the function: the ordered case. -/
@@ -446,7 +434,7 @@ private theorem sum_div_grenander_le_of_monotone (hn : 0 < n) (hx : ∀ i, 0 < x
   have hpos {k : ℕ} (hk : k < n) : 0 < grenander x (y (k + 1)) := by
     rw [hy, node_succ x hk]
     exact grenander_pos (hx _).le (hx _) le_rfl
-  have hd0 : d 0 = 0 := by simp [hd, hy, node_zero, G, majorant_zero hx]
+  have hd0 : d 0 = 0 := by simp [hd, hy, node_zero, G, leastConcaveMajorant_empiricalCdf_zero hx]
   have hdnonneg {k : ℕ} (hk : k ≤ n) : 0 ≤ d k := sub_nonneg.2
     ((div_le_empiricalCdf_node hmono hk).trans
       (le_leastConcaveMajorant (exists_affine_empiricalCdf_le x) (node_nonneg hx k)))
@@ -458,8 +446,7 @@ private theorem sum_div_grenander_le_of_monotone (hn : 0 < n) (hx : ∀ i, 0 < x
     simp only [he, hy, grenander_node_eq_of_lt hx hmono hk2 (sub_pos.1 h), ← sub_div]
     exact mul_nonneg h.le (div_nonneg (sub_nonneg.2 (hf (node_nonneg hx _) (node_nonneg hx _)
       (node_le_node_succ hx hmono hk2))) (hpos hk2).le)
-  have habel := mul_le_sum_sub_mul hd0 hstep
-  rw [Nat.sub_add_cancel hn] at habel
+  have habel := mul_le_sum_sub_mul (n := n) hd0 hstep
   have hdn : d n = 0 := by
     simp only [hd, G, hy, majorant_eq_one hn (node_nonneg hx n) (le_node_last hmono),
       div_self hn'.ne', sub_self]
@@ -468,7 +455,8 @@ private theorem sum_div_grenander_le_of_monotone (hn : 0 < n) (hx : ∀ i, 0 < x
     intro k hk
     have hk := Finset.mem_range.1 hk
     have hG : G (y (k + 1)) - G (y k) = grenander x (y (k + 1)) * (y (k + 1) - y k) :=
-      majorant_sub_eq_of_gap (node_nonneg hx k) (node_le_node_succ hx hmono hk) (node_gap hmono hk)
+      leastConcaveMajorant_empiricalCdf_sub_eq_of_gap (node_nonneg hx k)
+        (node_le_node_succ hx hmono hk) (node_gap hmono hk)
     have hce : grenander x (y (k + 1)) * e k = f (y (k + 1)) := mul_div_cancel₀ _ (hpos hk).ne'
     have hdk : d (k + 1) - d k = grenander x (y (k + 1)) * (y (k + 1) - y k) - (n : ℝ)⁻¹ := by
       rw [← hG]
@@ -503,11 +491,13 @@ private theorem integral_grenander_of_monotone (hn : 0 < n) (hx : ∀ i, 0 < x i
         leastConcaveMajorant (empiricalCdf x) (node x k) := by
     intro k hk
     have hk := Finset.mem_range.1 hk
-    rw [majorant_sub_eq_of_gap (node_nonneg hx k) (node_le_node_succ hx hmono hk)
-      (node_gap hmono hk), intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ hae hk ht)]
+    rw [leastConcaveMajorant_empiricalCdf_sub_eq_of_gap (node_nonneg hx k)
+        (node_le_node_succ hx hmono hk) (node_gap hmono hk),
+      intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ hae hk ht)]
     simp [mul_comm]
   rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub fun k ↦
-    leastConcaveMajorant (empiricalCdf x) (node x k), node_zero, majorant_zero hx, sub_zero]
+    leastConcaveMajorant (empiricalCdf x) (node x k), node_zero,
+    leastConcaveMajorant_empiricalCdf_zero hx, sub_zero]
   exact majorant_eq_one hn (node_nonneg hx n) (le_node_last hmono)
 
 /-! ### Maximum likelihood -/
@@ -517,12 +507,12 @@ theorem integral_grenander (hn : 0 < n) (hx : ∀ i, 0 < x i) :
     ∫ t in Ioi 0, grenander x t = 1 := by
   have hmono := Tuple.monotone_sort x
   have hx' (i : Fin n) : 0 < (x ∘ Tuple.sort x) i := hx _
-  rw [← integral_grenander_of_monotone hn hx' hmono, grenander_comp_equiv,
+  rw [← integral_grenander_of_monotone hn hx' hmono, Equiv.grenander_comp_equiv,
     intervalIntegral.integral_of_le (node_nonneg hx' n)]
   refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
     fun t ht ↦ ?_
   have hlt : node (x ∘ Tuple.sort x) n < t := not_le.1 fun h ↦ ht.2 ⟨ht.1, h⟩
-  rw [← grenander_comp_equiv (Tuple.sort x)]
+  rw [← Equiv.grenander_comp_equiv (Tuple.sort x)]
   exact grenander_eq_zero_of_forall_lt fun i ↦ (le_node_last hmono i).trans_lt hlt
 
 /-- The likelihood ratios of an integrable function that does not increase on `[0, ∞)` against the
@@ -534,38 +524,18 @@ theorem sum_div_grenander_le (hx : ∀ i, 0 < x i) {f : ℝ → ℝ} (hf : Antit
   · simp
   have hx' (i : Fin n) : 0 < (x ∘ Tuple.sort x) i := hx _
   have h := sum_div_grenander_le_of_monotone hn hx' (Tuple.monotone_sort x) hf
-  rw [grenander_comp_equiv, intervalIntegral.integral_of_le (node_nonneg hx' n)] at h
+  rw [Equiv.grenander_comp_equiv, intervalIntegral.integral_of_le (node_nonneg hx' n)] at h
   rw [← Equiv.sum_comp (Tuple.sort x)]
   refine h.trans (mul_le_mul_of_nonneg_left ?_ n.cast_nonneg)
   exact setIntegral_mono_set hfi ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun _ ht ↦
     hf.nonneg_of_integrableOn_Ioi hfi (le_of_lt ht)))
     (.of_forall fun _ ht ↦ Ioc_subset_Ioi_self ht)
 
-/-- Nonnegative numbers with sum at most their number have product at most `1`, with equality only
-if all are `1`. -/
-private theorem prod_le_one_of_sum_le_card {ι : Type*} [Fintype ι] {r : ι → ℝ} (hr : ∀ i, 0 ≤ r i)
-    (h : ∑ i, r i ≤ Fintype.card ι) : ∏ i, r i ≤ 1 ∧ (∏ i, r i = 1 → ∀ i, r i = 1) := by
-  rcases lt_or_ge (∏ i, r i) 1 with hlt | hp
-  · exact ⟨hlt.le, fun heq ↦ (hlt.ne heq).elim⟩
-  let s := (Finset.univ : Finset ι).val.map r
-  have hpos : ∀ x ∈ s, 0 < x := by
-    intro x hx
-    obtain ⟨i, _, rfl⟩ := Multiset.mem_map.1 hx
-    exact (hr i).lt_of_ne' fun h0 ↦ by
-      exact (zero_lt_one.trans_le hp).ne' (Finset.prod_eq_zero (Finset.mem_univ i) h0)
-  have hsum : s.sum ≤ (s.card : ℝ) := by
-    rw [show s.card = Fintype.card ι from Multiset.card_map r Finset.univ.val]
-    exact h
-  have heq := (Multiset.sum_eq_card_iff_of_one_le_prod hpos hp).1
-    (hsum.antisymm (Multiset.card_le_sum_of_one_le_prod hpos hp))
-  have hone (i : ι) : r i = 1 := heq _ (Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
-  exact ⟨by simp [hone], fun _ ↦ hone⟩
-
-/-- A density that does not increase on `[0, ∞)` and takes the values of the Grenander estimator at
-the observations is the Grenander estimator on `(0, ∞)`. -/
-theorem eq_grenander_of_forall_eq (hn : 0 < n) (hx : ∀ i, 0 < x i) {f : ℝ → ℝ}
+/-- A nonincreasing density on `[0, ∞)` dominating the Grenander estimator at the observations
+agrees with it on `(0, ∞)`. -/
+theorem eq_grenander_of_forall_le (hn : 0 < n) (hx : ∀ i, 0 < x i) {f : ℝ → ℝ}
     (hf : AntitoneOn f (Ici 0)) (hf1 : ∫ t in Ioi 0, f t = 1)
-    (h : ∀ i, f (x i) = grenander x (x i)) (ht : 0 < t) : f t = grenander x t := by
+    (h : ∀ i, grenander x (x i) ≤ f (x i)) (ht : 0 < t) : f t = grenander x t := by
   have hfi : IntegrableOn f (Ioi 0) := .of_integral_ne_zero (by rw [hf1]; exact one_ne_zero)
   -- `f` is at least the estimator, which is constant up to the next observation.
   have hle {t : ℝ} (ht : 0 < t) : grenander x t ≤ f t := by
@@ -577,15 +547,18 @@ theorem eq_grenander_of_forall_eq (hn : 0 < n) (hx : ∀ i, 0 < x i) {f : ℝ �
       (by simpa [Finset.Nonempty] using hlt)
     have hi : t ≤ x i := by simpa using hi
     rw [grenander_eq_of_forall_notMem_Ico ht.le hi fun j hj ↦
-      (hmin j (by simpa using hj.1)).not_gt hj.2, ← h i]
-    exact hf ht.le (hx i).le hi
+      (hmin j (by simpa using hj.1)).not_gt hj.2]
+    exact (h i).trans (hf ht.le (hx i).le hi)
   have hae : grenander x =ᵐ[volume.restrict (Ioi 0)] f :=
     (integral_eq_iff_of_ae_le
       (.of_integral_ne_zero (by rw [integral_grenander hn hx]; exact one_ne_zero))
       hfi ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun _ ↦ hle))).1
       ((integral_grenander hn hx).trans hf1.symm)
   -- They agree at some point `s < t` of the interval on which the estimator is constant.
-  obtain ⟨u, hu, hut, hgap, -⟩ := exists_gap x ht
+  obtain ⟨u, hu0, hut, hleft⟩ := (Finset.univ.image x).exists_left_gap ht
+  have hu := hu0.le
+  have hgap (i : Fin n) (hi : x i < t) : x i ≤ u :=
+    (hleft _ (Finset.mem_image_of_mem x (Finset.mem_univ i)) hi).le
   have : (ae (volume.restrict (Ioo u t))).NeBot := ae_restrict_neBot.2 (by simp [hut])
   have hsub : Ioo u t ⊆ Ioi 0 := Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi hu)
   obtain ⟨s, hs, hsu⟩ := ((ae_restrict_of_ae_restrict_of_subset hsub hae).and
@@ -615,12 +588,12 @@ theorem grenander_isMaxLikelihood (hn : 0 < n) (x : Fin n → ℝ) (hx : ∀ i, 
   have hprod : 0 < ∏ i, grenander x (x i) := Finset.prod_pos fun i _ ↦ hpos i
   have hsum := sum_div_grenander_le hx hf hfi
   rw [hf1, mul_one] at hsum
-  have h := prod_le_one_of_sum_le_card (fun i ↦ div_nonneg
+  have h := Fintype.prod_le_one_of_sum_le_card (fun i ↦ div_nonneg
     (hf.nonneg_of_integrableOn_Ioi hfi (hx i).le) (hpos i).le)
     (by simpa using hsum)
   rw [Finset.prod_div_distrib, div_le_one hprod, div_eq_one_iff_eq hprod.ne'] at h
-  exact ⟨h.1, fun heq t ht ↦ eq_grenander_of_forall_eq hn hx hf hf1
-    (fun i ↦ (div_eq_one_iff_eq (hpos i).ne').1 (h.2 heq i)) ht⟩
+  exact ⟨h.1, fun heq t ht ↦ eq_grenander_of_forall_le hn hx hf hf1
+    (fun i ↦ ((div_eq_one_iff_eq (hpos i).ne').1 (h.2 heq i)).ge) ht⟩
 
 /-- **Log-likelihood form.** The Grenander estimator is positive at every observation, and it
 maximizes `∑ log f (x i)` among the nonincreasing densities on `[0, ∞)` that are positive at every

@@ -159,6 +159,14 @@ end ConvexOn
 
 namespace ConcaveOn
 
+/-- A concave function has a supporting line at every interior point of its domain. -/
+theorem exists_slope_forall_le {g : ℝ → ℝ} {S : Set ℝ} (hg : ConcaveOn ℝ S g)
+    {t : ℝ} (ht : t ∈ interior S) : ∃ b : ℝ, ∀ s ∈ S, g s ≤ g t + b * (s - t) := by
+  refine ⟨-derivWithin (-g) (Ioi t) t, fun s hs ↦ ?_⟩
+  have h := hg.neg.add_rightDeriv_mul_sub_le ht hs
+  simp only [Pi.neg_apply] at h
+  linarith
+
 /-- At an interior point where `w - f` has a local minimum, a concave function `w` inherits
 the derivative of `f`. In particular this applies wherever a differentiable minorant touches
 `w`, without any differentiability assumption on `w`. -/
