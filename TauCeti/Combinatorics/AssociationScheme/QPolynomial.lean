@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Cometric
 
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import TauCeti.Algebra.Polynomial.MultiplicationRecurrence
+import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.Data.Fin.Basic
 
 /-!

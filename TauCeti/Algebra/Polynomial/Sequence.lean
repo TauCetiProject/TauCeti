@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Sequence
 
 /-!
-# Linear independence of polynomial sequences
+# Linear independence and degree detection for polynomial sequences
 
 This file generalizes Mathlib's `Polynomial.Sequence.linearIndependent` from domains to additive
 cancellation semirings where the sequence elements have right-regular leading coefficients, and
@@ -20,6 +20,8 @@ constructs a basis over rings when those coefficients are units.
   whose elements have right-regular leading coefficients is linearly independent over any additive
   cancellation semiring.
 * `Polynomial.Sequence.basisOfIsUnitLeadingCoeff`: the corresponding basis of `R[X]`.
+* `LinearMap.apply_eq_zero_iff_degree_lt`: a functional vanishing on the first `k` terms and
+  nonzero on the next detects degree `k` among polynomials of degree at most `k`.
 -/
 
 public section
@@ -88,3 +90,45 @@ theorem basisOfIsUnitLeadingCoeff_apply
 end Ring
 
 end Polynomial.Sequence
+
+open Polynomial
+
+/-- If `L` vanishes on polynomials of successive degrees below `k` and is nonzero on
+a polynomial of degree `k`, then among polynomials of degree at most `k` it kills exactly
+those of degree strictly less than `k`. -/
+theorem LinearMap.apply_eq_zero_iff_degree_lt {F : Type*} [Field F] {d : ℕ}
+    (L : F[X] →ₗ[F] F)
+    {q : Fin (d + 1) → F[X]} {k : Fin (d + 1)}
+    (hq : ∀ i ≤ k, (q i).degree = (i : ℕ))
+    (hlt : ∀ i < k, L (q i) = 0) (hk : L (q k) ≠ 0)
+    {p : F[X]} (hp : p.degree ≤ (k : ℕ)) :
+    L p = 0 ↔ p.degree < (k : ℕ) := by
+  let s : ℕ → F[X] := fun i => if hi : i ≤ k.val then q ⟨i, hi.trans_lt k.isLt⟩ else X ^ i
+  let S : Polynomial.Sequence F :=
+    ⟨s, by
+      intro i
+      unfold s
+      split
+      · rename_i hi
+        exact hq _ hi
+      · exact degree_X_pow i⟩
+  -- Mathlib has no coe_mk lemma for Polynomial.Sequence. Its coercion projects elems'.
+  have hS (i : ℕ) : S i = s i := rfl
+  let a := L (q k) / (q k).coeff k
+  have hc := coeff_ne_zero_of_eq_degree (hq k le_rfl)
+  have heq : L p = (a • lcoeff F k) p := by
+    refine LinearMap.eqOn_span (s := S '' Set.Iic k.val) ?_ ?_
+    · rintro _ ⟨i, hi, rfl⟩
+      rw [Set.mem_Iic] at hi
+      simp only [hS, s, dite_eq_left hi]
+      rw [LinearMap.smul_apply, smul_eq_mul, lcoeff_apply]
+      rcases hi.eq_or_lt with rfl | hi'
+      · exact (div_mul_cancel₀ _ hc).symm
+      · rw [hlt _ hi', coeff_eq_zero_of_degree_lt (by rw [hq _ hi]; exact Nat.cast_lt.mpr hi'),
+          mul_zero]
+    · rw [S.span_degreeLE (fun i _ => (leadingCoeff_ne_zero.mpr (S.ne_zero i)).isUnit)]
+      exact mem_degreeLE.mpr hp
+  rw [heq, LinearMap.smul_apply, smul_eq_mul, lcoeff_apply, mul_eq_zero,
+    or_iff_right (div_ne_zero hk hc)]
+  exact ⟨fun h => hp.lt_of_ne fun e => coeff_ne_zero_of_eq_degree e h,
+    coeff_eq_zero_of_degree_lt⟩

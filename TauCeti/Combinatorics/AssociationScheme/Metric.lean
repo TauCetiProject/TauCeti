@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 
 import TauCeti.Algebra.Polynomial.MultiplicationRecurrence
+import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.Data.Fin.Basic
 
 /-!

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.Sequence
 
 /-!
 # Polynomial witnesses from a multiplication recurrence
@@ -16,9 +15,6 @@ Suppose `v 0 = 1` and `x * v j = ∑ k, a j k • v k`, where `a j k = 0` for `k
 and `a j (j+1) ≠ 0` for `j < d`. Then `TauCeti.exists_aeval_of_mul_recurrence` expresses
 each `v k` as a polynomial of degree `k` in `x`. This gives the polynomials for the adjacency
 matrices of metric schemes and the columns of the dual eigenmatrix of cometric schemes.
-
-For the converse, `LinearMap.apply_eq_zero_iff_degree_lt` detects the degree of a polynomial
-using a functional that picks out one member of a family of successive degrees.
 -/
 
 public section
@@ -98,40 +94,5 @@ theorem exists_aeval_of_mul_recurrence (hzero : v 0 = 1)
     rw [hlt j k (by omega), zero_smul]
   obtain ⟨f, hf⟩ := exists_aeval_le_of_mul_recurrence hzero hstep hne d
   exact ⟨f, fun k => ⟨(hf k (by omega)).1, (hf k (by omega)).2.2⟩⟩
-
-/-- If `L` vanishes on polynomials of successive degrees below `k` and is nonzero on
-a polynomial of degree `k`, then among polynomials of degree at most `k` it kills exactly
-those of degree strictly less than `k`. -/
-theorem _root_.LinearMap.apply_eq_zero_iff_degree_lt (L : F[X] →ₗ[F] F)
-    {q : Fin (d + 1) → F[X]} {k : Fin (d + 1)}
-    (hq : ∀ i ≤ k, (q i).degree = (i : ℕ))
-    (hlt : ∀ i < k, L (q i) = 0) (hk : L (q k) ≠ 0)
-    {p : F[X]} (hp : p.degree ≤ (k : ℕ)) :
-    L p = 0 ↔ p.degree < (k : ℕ) := by
-  let S : Polynomial.Sequence F :=
-    ⟨fun i => if hi : i ≤ k.val then q ⟨i, hi.trans_lt k.isLt⟩ else X ^ i, by
-      intro i
-      split
-      · rename_i hi
-        exact hq _ hi
-      · exact degree_X_pow i⟩
-  let a := L (q k) / (q k).coeff k
-  have hc := coeff_ne_zero_of_eq_degree (hq k le_rfl)
-  have heq : L p = (a • lcoeff F k) p := by
-    refine LinearMap.eqOn_span (s := S '' Set.Iic k.val) ?_ ?_
-    · rintro _ ⟨i, hi, rfl⟩
-      rw [Set.mem_Iic] at hi
-      rw [show S i = q ⟨i, hi.trans_lt k.isLt⟩ from dite_eq_left hi,
-        LinearMap.smul_apply, smul_eq_mul, lcoeff_apply]
-      rcases hi.eq_or_lt with rfl | hi'
-      · exact (div_mul_cancel₀ _ hc).symm
-      · rw [hlt _ hi', coeff_eq_zero_of_degree_lt (by rw [hq _ hi]; exact Nat.cast_lt.mpr hi'),
-          mul_zero]
-    · rw [S.span_degreeLE (fun i _ => (leadingCoeff_ne_zero.mpr (S.ne_zero i)).isUnit)]
-      exact mem_degreeLE.mpr hp
-  rw [heq, LinearMap.smul_apply, smul_eq_mul, lcoeff_apply, mul_eq_zero,
-    or_iff_right (div_ne_zero hk hc)]
-  exact ⟨fun h => hp.lt_of_ne fun e => coeff_ne_zero_of_eq_degree e h,
-    coeff_eq_zero_of_degree_lt⟩
 
 end TauCeti
