@@ -29,8 +29,9 @@ homogeneous Sobolev seminorm `MeasureTheory.Lp.eHomogeneousSobolevNorm f 1`, the
 of the squared `L²` norms of the partial derivatives
 (`MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`). The last term is the **potential term**
 `∫ |f|^{p+1}` (`TauCeti.NLW.potentialEnergy`), the `(p + 1)`-th power of the `L^{p+1}` norm of `f`
-(`TauCeti.NLW.potentialEnergy_eq_lpNorm_rpow`). The sign `μ = 1` is defocusing and `μ = -1`
-focusing.
+(`TauCeti.NLW.potentialEnergy_eq_lpNorm_rpow`); the normalized dilation of `L²` by `r > 0`
+multiplies it by `r ^ (-d(p - 1)/2)` (`TauCeti.NLW.potentialEnergy_dilateLp`). The sign `μ = 1` is
+defocusing and `μ = -1` focusing.
 
 For `1 ≤ p` up to the energy-critical power, `(d - 2)(p + 1) ≤ 2d` (that is
 `p ≤ (d + 2)/(d - 2)` when `d ≥ 3`, and every `p` when `d ≤ 2`), Sobolev's embedding
@@ -105,6 +106,24 @@ theorem potentialEnergy_smul (p : ℝ) (c : ℂ) (f : Lp ℂ 2 (volume : Measure
   refine integral_congr_ae ?_
   filter_upwards [Lp.coeFn_smul c f] with x hx
   rw [hx, Pi.smul_apply, norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
+
+/-- **Dilation law of the potential term.** The normalized dilation
+`f ↦ r ^ (-d/2) • f (r⁻¹ • ·)` of `L²` by `r > 0` (`MeasureTheory.Measure.dilateLp`), where `d` is
+the dimension of `E`, multiplies `∫ |f|^{p+1}` by `r ^ (-d(p - 1)/2)`. -/
+theorem potentialEnergy_dilateLp (p : ℝ) {r : ℝ} (hr : 0 < r) (f : Lp ℂ 2 (volume : Measure E)) :
+    potentialEnergy p (Measure.dilateLp volume ℝ 2 r hr f) =
+      r ^ (-((finrank ℝ E : ℝ) * (p - 1) / 2)) * potentialEnergy p f := by
+  have hae : (fun x ↦ ‖(Measure.dilateLp volume ℝ 2 r hr f : E → ℂ) x‖ ^ (p + 1)) =ᵐ[volume]
+      fun x ↦ (r ^ (-((finrank ℝ E : ℝ) / 2))) ^ (p + 1) * ‖(f : E → ℂ) (r⁻¹ • x)‖ ^ (p + 1) := by
+    filter_upwards [Measure.coeFn_dilateLp (𝕜 := ℝ) hr f] with x hx
+    rw [hx, norm_smul, Real.norm_of_nonneg (by positivity), ENNReal.toReal_ofNat,
+      Real.mul_rpow (by positivity) (norm_nonneg _)]
+  rw [potentialEnergy_def, integral_congr_ae hae, integral_const_mul,
+    Measure.integral_comp_inv_smul_of_nonneg volume (fun x ↦ ‖(f : E → ℂ) x‖ ^ (p + 1)) hr.le,
+    smul_eq_mul, ← potentialEnergy_def, ← mul_assoc, ← Real.rpow_mul hr.le, ← Real.rpow_natCast,
+    ← Real.rpow_add hr]
+  congr 2
+  ring
 
 /-- The potential term of `0` is `0`, for `p ≠ -1`. -/
 @[simp]
