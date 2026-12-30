@@ -180,18 +180,16 @@ variable {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiring H''
 is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
 noncomputable def _root_.BialgHom.fixedCocharactersMap (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
     fixedCocharacters H' σ →* fixedCocharacters H σ :=
-  ((cocharacterMap L φ).toAddMonoidHom.toMultiplicative.comp
-    (fixedCocharacters H' σ).subtype).codRestrict _ <| by
-      rintro ⟨l, hl⟩
-      simp [← cocharacterMap_cocharacterAut, mem_fixedCocharacters_iff.mp hl]
+  (cocharacterMap L φ).toAddMonoidHom.toMultiplicative.fixedSubgroupMap <| MonoidHom.ext fun l ↦
+    congrArg Multiplicative.ofAdd (cocharacterMap_cocharacterAut φ σ l.toAdd)
 
 @[simp]
 theorem _root_.BialgHom.toAdd_coe_fixedCocharactersMap (φ : H →ₐc[k] H')
     (l : fixedCocharacters H' σ) :
     (φ.fixedCocharactersMap σ l : Multiplicative (CocharacterGroup k L H)).toAdd =
-      cocharacterMap L φ (l : Multiplicative (CocharacterGroup k L H')).toAdd := by
-  rw [BialgHom.fixedCocharactersMap, MonoidHom.codRestrict_apply]
-  simp
+      cocharacterMap L φ (l : Multiplicative (CocharacterGroup k L H')).toAdd :=
+  -- `fixedCocharacters` is by definition a `fixedSubgroup`.
+  (congrArg Multiplicative.toAdd (MonoidHom.coe_fixedSubgroupMap_apply _ _ l)).trans (by simp)
 
 variable (H σ) in
 /-- The identity of the coordinate ring induces the identity on fixed cocharacters. -/
