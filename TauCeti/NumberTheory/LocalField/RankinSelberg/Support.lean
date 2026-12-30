@@ -12,7 +12,9 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -65,9 +67,9 @@ variable (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : Ad
 
 /-- If the rows of `x` after the row `r` vanish, then the row `r` is bounded on the support of
 `(g, x) ↦ W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])`, uniformly in `g`. -/
-theorem exists_forall_valuation_le_of_forall_row_eq_zero (h : m + j < n + 1) (hψ : ψ ≠ 1) (v : V)
-    (r : Fin j) : ∃ γ : ValueGroupWithZero F, ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin m) F)
-      (x : Matrix (Fin j) (Fin m) F), (∀ i, r < i → x i = 0) →
+private theorem exists_forall_valuation_le_of_forall_row_eq_zero (h : m + j < n + 1) (hψ : ψ ≠ 1)
+    (v : V) (r : Fin j) : ∃ γ : ValueGroupWithZero F, ∀ (ℓ : ρ.whittakerFunctionals ψ)
+      (g : GL (Fin m) F) (x : Matrix (Fin j) (Fin m) F), (∀ i, r < i → x i = 0) →
         (whittakerMap ℓ v).val (blockEmbedding h.le g x) ≠ 0 → ∀ a, valuation F (x r a) ≤ γ := by
   have hac (a : Fin m) : (⟨a, by omega⟩ : Fin (n + 1)) ≠ (⟨m + r, by omega⟩ : Fin n).succ :=
     Fin.ne_of_val_ne (by simp only [Fin.val_succ]; omega)
@@ -156,24 +158,6 @@ section Estimates
 
 variable {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [IsSmooth ρ] {ψ : AddChar F Circle}
 
-/-- If an integer vector satisfies `c + bᵢ₊₁ ≤ bᵢ` for every `i`, with `c ≤ 0`, then
-`bᵢ ≥ b_l + n c` for `i ≤ l`. -/
-theorem mul_add_le_of_forall_add_succ_le {b : Fin (n + 1) → ℤ} {c : ℤ} (hc : c ≤ 0)
-    (h : ∀ i : Fin n, c + b i.succ ≤ b i.castSucc) {i l : Fin (n + 1)} (hil : i ≤ l) :
-    n * c + b l ≤ b i := by
-  -- The vector `bᵢ + i c` is antitone.
-  have hanti : Antitone fun i : Fin (n + 1) ↦ b i + (i : ℕ) * c :=
-    Fin.antitone_iff_succ_le.2 fun i ↦ by
-      have := h i
-      simp only [Fin.val_succ, Fin.val_castSucc]
-      push_cast
-      linarith
-  have h₁ : b l + (l : ℕ) * c ≤ b i + (i : ℕ) * c := hanti hil
-  have h₂ : ((i : ℕ) : ℤ) * c ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hc
-  have h₃ : (n : ℤ) * c ≤ (l : ℕ) * c :=
-    mul_le_mul_of_nonpos_right (by exact_mod_cast l.is_le) hc
-  linarith
-
 /-- **The Whittaker function on the block matrices.** Let `ℓ` be a Whittaker functional for a
 unitary character whose Whittaker functions satisfy a common bound on the torus. For
 `g = diag(t₁, …, t_m) k` with `k ∈ GL_m(𝒪[F])`, the value `W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])`
@@ -190,7 +174,7 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
           x ∈ D ∧ (∀ i, c ≤ (normalizedValuation F (t i)).toAdd) ∧
           ‖(whittakerMap ℓ v).val (blockEmbedding h.le (GeneralLinearGroup.diagonal t * k) x)‖ ≤
             A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by
-  replace hψ := toUnits_compAddChar_ne_one hψ
+  replace hψ := mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ
   obtain ⟨γ, hγ⟩ :=
     exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero ρ h hψ v
   have hD : IsCompact {x : Matrix (Fin j) (Fin m) F | ∀ i a, valuation F (x i a) ≤ γ} :=
@@ -215,7 +199,7 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
     simp [t', this]
   rw [ht'] at hW ⊢
   refine ⟨hx, fun i ↦ ?_, hsum ▸ hA t' _ ⟨(k, x), ⟨hk, hx⟩, rfl⟩⟩
-  have := mul_add_le_of_forall_add_succ_le (b := fun i ↦ (normalizedValuation F (t' i)).toAdd)
+  have := Fin.mul_add_le_of_forall_add_succ_le (b := fun i ↦ (normalizedValuation F (t' i)).toAdd)
     (min_le_right c 0) (fun i ↦ (add_le_add_left (min_le_left c 0) _).trans
       (hc ℓ t' _ ⟨(k, x), ⟨hk, hx⟩, rfl⟩ hW i))
     (i := i.castLE (by omega)) (l := ⟨m, by omega⟩) (Fin.le_def.2 i.isLt.le)

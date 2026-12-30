@@ -11,12 +11,15 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
+import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient
 import TauCeti.NumberTheory.LocalField.RankinSelberg.Support
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 /-!
@@ -66,14 +69,6 @@ variable {F V V' : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
 /-! ### The integrands on the quotient -/
 
 section Integrand
-
-/-- The function `g ↦ |det g| ^ s` is continuous on `GL_ι(F)`, for every complex `s`. -/
-theorem continuous_absDet_cpow {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ℂ) :
-    Continuous fun g : GL ι F ↦ ((absDet g : ℝ) : ℂ) ^ s := by
-  simp only [absDet_apply, distribHaarChar_eq_zpow]
-  exact (continuous_of_discreteTopology (f := fun k : Multiplicative ℤ ↦
-    (((Nat.card 𝓀[F] : ℝ≥0) ^ (-k.toAdd) : ℝ≥0) : ℂ) ^ s)).comp
-      ((continuous_normalizedValuation F).comp GeneralLinearGroup.continuous_det)
 
 /-- The integrand of the local integral for `m < n` takes the same value at `g` and at the
 representative of the coset `N g`. -/
@@ -133,17 +128,6 @@ private theorem enorm_mul_mul_cpow_le {A A' B B' x : ℝ≥0} (hx : 0 < x) {N : 
   rw [mul_pow, mul_mul_mul_comm]
   gcongr
 
-/-- The integral of a function that is supported in `D` and bounded by `C` there. -/
-private theorem lintegral_le_of_forall_ne_zero {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {D : Set X} (hD : μ D ≠ ∞) {f : X → ℝ≥0∞} {C : ℝ≥0} (h : ∀ x, f x ≠ 0 → x ∈ D ∧ f x ≤ C) :
-    ∫⁻ x, f x ∂μ ≤ ((C * (μ D).toNNReal : ℝ≥0) : ℝ≥0∞) := by
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hD]
-  refine (lintegral_mono fun x ↦ ?_).trans (lintegral_indicator_const_le D (C : ℝ≥0∞))
-  by_cases hx : f x = 0
-  · simp [hx]
-  · rw [Set.indicator_of_mem (h x hx).1]
-    exact (h x hx).2
-
 end Integrand
 
 /-! ### Convergence -/
@@ -194,7 +178,7 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     ⟨c, A * A' * (μ D).toNNReal, fun a k hk hne ↦ ?_⟩
   simp only [unequalRankIntegrand_out_mk h hWv hWv'] at hne ⊢
   simp only [unequalRankIntegrand_def, map_mul absDet,
-    UpperUnitriangularQuotient.absDet_eq_one_of_mem_integralGL hk, mul_one] at hne ⊢
+    absDet_eq_one_of_mem_integralGL hk, mul_one] at hne ⊢
   -- The integrand is supported in `D` and bounded there.
   have hW := hA (fun i ↦ π ^ a i) k hk
   have hW' := hA' (fun i ↦ π ^ a i) k hk
@@ -205,10 +189,17 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     by_contra! h0
     exact hne (by simp only [h0, zero_mul, eNorm_zero, lintegral_zero])
   refine ⟨(hW x₀ hx₀).2.1, ?_⟩
-  rw [mul_right_comm (A * A'), mul_right_comm (_ * _)]
-  refine lintegral_le_of_forall_ne_zero hD.measure_lt_top.ne fun x hx ↦ ?_
-  obtain ⟨hxD, -, hle⟩ := hW x (left_ne_zero_of_mul (left_ne_zero_of_mul (eNorm_ne_zero.1 hx)))
-  exact ⟨hxD, enorm_mul_mul_cpow_le (absDet_pos _) hle hW' (by simp)⟩
+  rw [mul_right_comm (A * A'), mul_right_comm (_ * _), ENNReal.coe_mul,
+    ENNReal.coe_toNNReal hD.measure_lt_top.ne, ← setLIntegral_const]
+  refine (setLIntegral_eq_lintegral_of_ae_compl_eq_zero (.of_forall fun x ↦ not_imp_comm.1 fun hx ↦
+    (hW x (left_ne_zero_of_mul (left_ne_zero_of_mul (eNorm_ne_zero.1 hx)))).1)).symm.trans_le
+      (setLIntegral_mono measurable_const fun x _ ↦ enorm_mul_mul_cpow_le (absDet_pos _) ?_ hW'
+        (by simp))
+  by_cases hx : (whittakerMap ℓ v).val
+      (blockEmbedding h.le (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k) x) = 0
+  · rw [hx, norm_zero]
+    positivity
+  · exact (hW x hx).2.2
 
 /-- **Holomorphy of the local Rankin–Selberg integrals for `m < n`** on a right half-plane that does
 not depend on the Whittaker functions or on `j`. -/
@@ -264,7 +255,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   obtain ⟨A, hA⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ hK v
   obtain ⟨A', hA'⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ' hK v'
   obtain ⟨c, hc⟩ := exists_forall_add_le_of_whittakerMap_diagonal_mul_ne_zero ρ
-    (toUnits_compAddChar_ne_one hψ) hK v
+    (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) hK v
   obtain ⟨c', hc'⟩ := exists_forall_le_of_row_last_mem hΦc
   obtain ⟨C, hC⟩ := hΦc.exists_bound_of_continuous hΦ
   lift C to ℝ≥0 using (norm_nonneg _).trans (hC 0)
@@ -272,7 +263,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
     ⟨n * min c 0 + c', A * (A' * C), fun a k hk hne ↦ ?_⟩⟩
   simp only [equalRankIntegrand_out_mk hWv hWv'] at hne ⊢
   simp only [equalRankIntegrand_def, map_mul absDet,
-    UpperUnitriangularQuotient.absDet_eq_one_of_mem_integralGL hk, mul_one] at hne ⊢
+    absDet_eq_one_of_mem_integralGL hk, mul_one] at hne ⊢
   have hne' := left_ne_zero_of_mul (eNorm_ne_zero.1 hne)
   have hlast := hc' _ k hk (subset_tsupport _ (right_ne_zero_of_mul hne'))
   have hstep := hc ℓ _ k hk (left_ne_zero_of_mul (left_ne_zero_of_mul hne'))
@@ -281,7 +272,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   simp only [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ),
     toAdd_ofAdd] at hlast hstep hW hW'
   refine ⟨fun i ↦ (by gcongr : _ ≤ n * min c 0 + a (Fin.last n)).trans
-    (mul_add_le_of_forall_add_succ_le (min_le_right c 0) (fun i ↦
+    (Fin.mul_add_le_of_forall_add_succ_le (min_le_right c 0) (fun i ↦
       (add_le_add_left (min_le_left c 0) _).trans (hstep i)) (Fin.le_last i)), ?_⟩
   rw [mul_assoc (_ : ℂ) _ (Φ _)]
   refine enorm_mul_mul_cpow_le (absDet_pos _) hW ?_ rfl

@@ -66,7 +66,9 @@ theorem exists_eq_mul_diagonal_mul_mem_integralGL {m F : Type*} [Fintype m] [Lin
   refine ⟨u, hu, t, permutationGL σ * _, mul_mem (⟨permutationGL σ, map_permutationGL _ σ⟩) ?_,
     by rw [h, mul_assoc _ (permutationGL σ)]⟩
   rw [integralGL, GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
-  exact ⟨fun i j ↦ ⟨⟨_, (k i j).property⟩, rfl⟩,
-    fun i j ↦ ⟨⟨_, ((k⁻¹ : GL m _) i j).property⟩, rfl⟩⟩
+  exact ⟨fun i j ↦ ⟨⟨_, (k i j).property⟩, by simp [Algebra.algebraMap_ofSubsemiring_apply]⟩,
+    fun i j ↦ ⟨⟨_, ((k⁻¹ : GL m _) i j).property⟩, by
+      rw [← map_inv, GeneralLinearGroup.map_apply]
+      simp [Algebra.algebraMap_ofSubsemiring_apply]⟩⟩
 
 end HeckeRing.GLn

@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.CongruenceSubgroup
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Whittaker.LocalField
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
 /-!
@@ -66,55 +67,6 @@ open HeckeRing.GLn Matrix Module TauCeti ValuativeRel
 open scoped NNReal Topology
 
 namespace Representation
-
-section Admissible
-
-variable {k G V : Type*} [NormedField k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommGroup V] [Module k V] (ρ : Representation k G V)
-
-/-- **Compressions to the invariants are bounded on compact sets.** Let `ρ` be admissible, `C` a
-compact open subgroup with averaging projector `e_C`, and `K` a compact subset of the group. There
-are vectors `x i` spanning `V^C` and a constant `B` such that, for every linear form `φ` and every
-`g ∈ K`, the sum of the `‖φ (e_C ρ(g) (x i))‖` is at most `B` times the sum of the `‖φ (x i)‖`. For
-every `v ∈ V^C`, `‖φ v‖` is at most a constant times this last sum. -/
-theorem exists_forall_sum_norm_smoothAverage_le [IsAdmissible ρ] (C : OpenSubgroup G)
-    [CompactSpace (C : Subgroup G)] (hC : HasUnitProOrder k (C : Subgroup G)) {K : Set G}
-    (hK : IsCompact K) :
-    ∃ (d : ℕ) (x : Fin d → V) (B : ℝ), 0 ≤ B ∧ (∀ i, ∀ c ∈ C, ρ c (x i) = x i) ∧
-      (∀ v, (∀ c ∈ C, ρ c v = v) → ∃ A : ℝ, 0 ≤ A ∧ ∀ φ : Dual k V, ‖φ v‖ ≤ A * ∑ i, ‖φ (x i)‖) ∧
-      ∀ φ : Dual k V, ∀ g ∈ K,
-        ∑ i, ‖φ (smoothAverage (ρ.comp (C : Subgroup G).subtype) hC (ρ g (x i)))‖ ≤
-          B * ∑ i, ‖φ (x i)‖ := by
-  set σ := ρ.comp (C : Subgroup G).subtype
-  have : Module.Finite k (invariants σ) :=
-    IsAdmissible.finite_invariants C (isCompact_iff_compactSpace.2 ‹_›)
-  -- The sum `N w` of the coordinates of `w ∈ V^C` in a basis bounds every linear form at `w`.
-  let e := finBasis k (invariants σ)
-  let N (w : invariants σ) : ℝ := ∑ j, ‖e.repr w j‖
-  have hN0 (w) : 0 ≤ N w := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hN (φ : Dual k V) (w : invariants σ) : ‖φ w‖ ≤ N w * ∑ j, ‖φ (e j)‖ := by
-    conv_lhs => rw [← e.sum_repr w]
-    rw [Submodule.coe_sum, map_sum, Finset.sum_mul]
-    refine norm_sum_le_of_le _ fun j _ ↦ ?_
-    rw [Submodule.coe_smul, map_smul, norm_smul]
-    exact mul_le_mul_of_nonneg_left (Finset.single_le_sum (f := fun j ↦ ‖φ (e j)‖)
-      (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ j)) (norm_nonneg _)
-  let P (g : G) (i) : invariants σ :=
-    ⟨smoothAverage σ hC (ρ g (e i)), smoothAverage_apply_mem_invariants _ _ _⟩
-  have hcont : Continuous fun g ↦ ∑ i, N (P g i) :=
-    continuous_finsetSum _ fun i _ ↦
-      ((ρ.isLocallyConstant_orbit (e i : V)).comp fun w ↦
-        N ⟨smoothAverage σ hC w, smoothAverage_apply_mem_invariants _ _ _⟩).continuous
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
-  refine ⟨_, fun i ↦ e i, max B 0, le_max_right _ _, fun i c hc ↦ (e i).property ⟨c, hc⟩,
-    fun v hv ↦ ⟨N ⟨v, fun c ↦ hv c c.property⟩, hN0 _, fun φ ↦ hN φ ⟨v, _⟩⟩, fun φ g hg ↦ ?_⟩
-  calc _ ≤ (∑ i, N (P g i)) * ∑ j, ‖φ (e j)‖ := by
-        rw [Finset.sum_mul]
-        exact Finset.sum_le_sum fun i _ ↦ hN φ (P g i)
-    _ ≤ _ := mul_le_mul_of_nonneg_right ((le_abs_self _).trans ((hB g hg).trans (le_max_left _ _)))
-        (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-
-end Admissible
 
 variable {F V : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [AddCommGroup V] [Module ℂ V] {n : ℕ}
@@ -174,7 +126,7 @@ theorem whittakerFunctionals_apply_smoothAverage_diagonal [IsSmooth ρ]
 `B` such that the sum `S(b) = ∑ᵢ ‖W_{x i}(b)‖` bounds `‖W_v(b)‖ / A`, and `S(b t) ≤ B * S(b)` for
 every dominant `t` with entries of order `-1`, `0` or `1`, if `ψ` is trivial on the superdiagonal
 entries of `b u b⁻¹` for `u` with entries in `U`. -/
-theorem exists_forall_sum_norm_diagonal_mul_le (ρ : Representation ℂ (GL (Fin (n + 1)) F) V)
+private theorem exists_forall_sum_norm_diagonal_mul_le (ρ : Representation ℂ (GL (Fin (n + 1)) F) V)
     [IsAdmissible ρ] (ψ : AddChar F ℂˣ) {U : Set F} (hU : U ∈ 𝓝 0)
     (v : V) : ∃ (d : ℕ) (x : Fin d → V) (A B : ℝ), 0 ≤ A ∧ 0 ≤ B ∧
       ∀ (ℓ : ρ.whittakerFunctionals ψ) (b : Fin (n + 1) → Fˣ),
@@ -216,7 +168,7 @@ theorem exists_forall_sum_norm_diagonal_mul_le (ρ : Representation ℂ (GL (Fin
 
 /-- If a smooth representation of `GLₙ₊₁(F)`, `n ≥ 1`, has a nonzero Whittaker functional for `ψ`,
 then `ψ` is trivial on a neighbourhood of `0`. -/
-theorem exists_mem_nhds_zero_forall_apply_eq_one [IsSmooth ρ]
+private theorem exists_mem_nhds_zero_forall_apply_eq_one [IsSmooth ρ]
     {ℓ : ρ.whittakerFunctionals ψ} (hℓ : ℓ ≠ 0) :
     ∃ U ∈ 𝓝 (0 : F), ∀ _ : Fin n, ∀ y ∈ U, ψ y = 1 := by
   obtain ⟨w, hw⟩ : ∃ w, (ℓ : Dual ℂ V) w ≠ 0 := by
@@ -248,9 +200,10 @@ theorem exists_forall_add_le_of_whittakerMap_diagonal_ne_zero
 vectors `x i` and constants `A`, `B` such that `S(b) = ∑ᵢ ‖W_{x i}(b)‖` bounds `‖W_v(b)‖ / A`, and
 `S(b s) ≤ B * S(b)` for `b = diag(π ^ (c (n - i) + kᵢ))ᵢ`, `k` decreasing, and `s` dominant with
 entries of order `-1`, `0` or `1`. -/
-theorem exists_forall_sum_norm_uniformizer_zpow_le (ρ : Representation ℂ (GL (Fin (n + 1)) F) V)
-    [IsAdmissible ρ] {π : Fˣ} (hπ : IsUniformizer F π) {U : Set F} (hU : U ∈ 𝓝 0)
-    (hψ : ∀ _ : Fin n, ∀ y ∈ U, ψ y = 1) (v : V) (c : ℤ) :
+private theorem exists_forall_sum_norm_uniformizer_zpow_le
+    (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) [IsAdmissible ρ] {π : Fˣ}
+    (hπ : IsUniformizer F π) {U : Set F} (hU : U ∈ 𝓝 0) (hψ : ∀ _ : Fin n, ∀ y ∈ U, ψ y = 1)
+    (v : V) (c : ℤ) :
     ∃ (d : ℕ) (x : Fin d → V) (A B : ℝ), 0 ≤ A ∧ 1 ≤ B ∧ ∀ ℓ : ρ.whittakerFunctionals ψ,
       (∀ b, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal b) v)‖ ≤
         A * ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal b) (x i))‖) ∧
@@ -295,7 +248,7 @@ theorem exists_forall_sum_norm_uniformizer_zpow_le (ρ : Representation ℂ (GL 
 /-- The estimate of `exists_forall_sum_norm_uniformizer_zpow_le`, iterated: for `k` decreasing with
 `|kᵢ| ≤ N` and `u` with entries of order `0`, `S(b u) ≤ B ^ (N + 1) * S(b₀)` for
 `b = diag(π ^ (c (n - i) + kᵢ))ᵢ` and `b₀ = diag(π ^ (c (n - i)))ᵢ`. -/
-theorem exists_forall_sum_norm_uniformizer_zpow_le_pow
+private theorem exists_forall_sum_norm_uniformizer_zpow_le_pow
     (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) [IsAdmissible ρ] {π : Fˣ}
     (hπ : IsUniformizer F π) {U : Set F} (hU : U ∈ 𝓝 0) (hψ : ∀ _ : Fin n, ∀ y ∈ U, ψ y = 1)
     (v : V) (c : ℤ) :
@@ -319,15 +272,15 @@ theorem exists_forall_sum_norm_uniformizer_zpow_le_pow
   convert Int.le_pow_mul_apply_zero_of_forall_sub_sign (p := Antitone)
     (G := fun k ↦ ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal
       fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)) + k i)) (x i))‖)
-    (fun _ hk ↦ Int.monotone_sub_sign.comp_antitone hk) hB0 (fun k hk ↦ ?_) hk hN using 6
+    (fun _ hk ↦ Int.sub_sign_monotone.comp_antitone hk) hB0 (fun k hk ↦ ?_) hk hN using 6
   · simp
   · have hπv (k : ℤ) : (normalizedValuation F (π ^ k)).toAdd = k := by
       rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
-    convert hstep (fun i ↦ k i - (k i).sign) (Int.monotone_sub_sign.comp_antitone hk)
+    convert hstep (fun i ↦ k i - (k i).sign) (Int.sub_sign_monotone.comp_antitone hk)
       (fun i ↦ π ^ (k i).sign) ?_ fun i ↦ ?_
     · simp [← _root_.zpow_add, add_assoc]
     · simp only [hπv]
-      exact Int.monotone_sign.comp_antitone hk
+      exact Int.sign_monotone.comp_antitone hk
     · rw [hπv]
       rcases Int.sign_trichotomy (k i) with h | h | h <;> simp [h]
 
@@ -386,12 +339,6 @@ section Uniform
 variable {ψ : AddChar F Circle}
 
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- A nontrivial unitary additive character is nontrivial as a character with values in `ℂˣ`. -/
-theorem toUnits_compAddChar_ne_one (hψ : ψ ≠ 1) : Circle.toUnits.compAddChar ψ ≠ 1 := by
-  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 hψ
-  exact AddChar.ne_one_iff.2 ⟨x, fun h ↦ hx (by ext; simpa using congr_arg Units.val h)⟩
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- For a unitary character `ψ`, the absolute value of a Whittaker function is invariant on the left
 under upper unitriangular matrices. -/
 theorem norm_whittakerMap_mul_left (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
@@ -427,7 +374,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
       ‖(whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t)‖ ≤
         A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by
   choose A B hA hB h using exists_forall_norm_whittakerMap_diagonal_le_pow
-    (toUnits_compAddChar_ne_one hψ) ℓ
+    (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) ℓ
   obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := MonoidAlgebra ℂ (GL (Fin (n + 1)) F))
     (M := ρ.asModule)
   -- The translates of the generators by the maximal compact subgroup form a finite set.

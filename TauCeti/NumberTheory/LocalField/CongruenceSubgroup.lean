@@ -94,12 +94,8 @@ theorem exists_eq_mul_of_mem_subringCongruenceSubgroup [LinearOrder m] {a : F} (
     have hent (y : GL m 𝒪[F]) (i j : m) :
         ((GeneralLinearGroup.map (algebraMap 𝒪[F] F) y : GL m F) : Matrix m m F) i j -
           (1 : Matrix m m F) i j = ((y i j - (1 : Matrix m m 𝒪[F]) i j : 𝒪[F]) : F) := by
-      have h1 : (1 : Matrix m m F) i j = ((1 : Matrix m m 𝒪[F]) i j : 𝒪[F]) := by
-        rw [Matrix.one_apply, Matrix.one_apply]
-        split_ifs <;> rfl
-      rw [h1, GeneralLinearGroup.map_apply]
-      -- The algebra map of a subring is the coercion, which commutes with subtraction.
-      rfl
+      rw [GeneralLinearGroup.map_apply, Algebra.algebraMap_ofSubsemiring_apply]
+      rcases eq_or_ne i j with rfl | hij <;> simp [*]
     rw [mem_subringCongruenceSubgroup_inv_iff ha ha1.le, ← map_inv]
     simp only [hent, ← hb]
     rw [← GeneralLinearGroup.mem_ker_map_quotientMk_iff,
@@ -107,7 +103,8 @@ theorem exists_eq_mul_of_mem_subringCongruenceSubgroup [LinearOrder m] {a : F} (
   obtain ⟨g', rfl⟩ : g ∈ (GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)).range := by
     rw [GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
     obtain ⟨h₁, h₂, -⟩ := mem_subringCongruenceSubgroup.1 hg
-    exact ⟨fun i j ↦ ⟨⟨_, h₁ i j⟩, rfl⟩, fun i j ↦ ⟨⟨_, h₂ i j⟩, rfl⟩⟩
+    exact ⟨fun i j ↦ ⟨⟨_, h₁ i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩,
+      fun i j ↦ ⟨⟨_, h₂ i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩⟩
   obtain ⟨u, hu, huI, hl⟩ :=
     exists_mem_ker_map_quotientMk_isLowerTriangular_inv_mul hI ((hmem g').1 hg)
   refine ⟨GeneralLinearGroup.map (algebraMap 𝒪[F] F) u, ?_, (hmem u).2 huI,

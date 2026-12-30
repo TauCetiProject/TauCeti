@@ -27,8 +27,9 @@ This file defines it for arbitrary functions `W` and `W'`, a measure `ρ` on `N 
 measure `μ` on the `j × m` matrices, and proves the identities that come from the shape of the
 integrand. In the applications `μ` is an additive Haar measure and `ρ` is the invariant measure,
 which exists by `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`. Absolute convergence
-on a half-plane is a hypothesis here: for the Whittaker functions of a representation it is a
-theorem about their growth, `TauCeti.RankinSelberg.exists_forall_integrable_unequalRankIntegrand`.
+on a half-plane is a hypothesis here. Over a nonarchimedean local field, for the Whittaker functions
+of finitely generated admissible representations and `ψ ≠ 1`, it is the theorem
+`TauCeti.RankinSelberg.exists_forall_integrable_unequalRankIntegrand`.
 Except for the change of variables under `GLₘ`, the results hold over any locally compact
 commutative ring `F`.
 

@@ -101,9 +101,10 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
       · rw [Valuation.mem_integer_iff, valuation_eq_uniformizer_zpow, hr, zpow_zero]
       · exact zero_mem _
     rw [integralGL, GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
-    refine ⟨fun i j ↦ ⟨⟨_, hmem s hv i j⟩, rfl⟩, fun i j ↦ ?_⟩
+    refine ⟨fun i j ↦ ⟨⟨_, hmem s hv i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩,
+      fun i j ↦ ?_⟩
     rw [← map_inv]
-    exact ⟨⟨_, hmem s⁻¹ (fun i ↦ by simp [hv]) i j⟩, rfl⟩
+    exact ⟨⟨_, hmem s⁻¹ (fun i ↦ by simp [hv]) i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩
   refine Set.mem_iUnion.2 ⟨a, _, mul_mem hs hk, Quotient.sound ⟨⟨u, hu⟩⁻¹, ?_⟩⟩
   have : (fun i ↦ π ^ a i) * s = t := funext fun i ↦ mul_div_cancel _ _
   rw [← this, map_mul]
@@ -197,14 +198,6 @@ theorem exists_forall_lintegral_lt_top {π : Fˣ} (hπ : IsUniformizer F π)
     _ < ∞ := ENNReal.mul_lt_top (ENNReal.mul_lt_top hA.lt_top
         (isCompact_iwasawaCell π 0).measure_lt_top)
           (ENNReal.prod_lt_top fun _ _ ↦ tsum_ite_pow_natAbs_mul_zpow_lt_top hw c)
-
-omit [MeasurableSpace (GL m F)] in
-/-- The determinant of a matrix in `GL_m(𝒪[F])` has absolute value `1`. -/
-theorem absDet_eq_one_of_mem_integralGL {k : GL m F} (hk : k ∈ integralGL 𝒪[F] F m) :
-    GeneralLinearGroup.absDet k = 1 := by
-  obtain ⟨k, rfl⟩ := hk
-  rw [GeneralLinearGroup.absDet_apply, distribHaarChar_eq_one_iff, GeneralLinearGroup.map_det]
-  exact (Valuation.integer.integers (valuation F)).valuation_unit _
 
 /-- **Convergence for large exponents.** For a `GL_m(F)`-invariant measure on `N \ GL_m(F)` that is
 finite on compact sets and every `M`, there is an `α` with the following property for `σ > α`. A
