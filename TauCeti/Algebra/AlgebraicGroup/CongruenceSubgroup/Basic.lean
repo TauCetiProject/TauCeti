@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 
 /-!

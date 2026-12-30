@@ -9,7 +9,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.RingTheory.FiniteType
 import Mathlib.Analysis.Asymptotics.Lemmas
-import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 
 /-!
 # Groups of points with no small subgroups

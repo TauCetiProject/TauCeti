@@ -22,10 +22,6 @@ ideal is nilpotent for convolution (`WithConv.isNilpotent_of_forall_mem`). If a 
 intersects in `0`, a linear map is determined by its reductions modulo the members of the family
 (`WithConv.eq_of_forall_convPostcomp_mkₐ_eq`); for the ideals `(t ^ M)` of a power series ring this
 is how identities in the convolution algebra are checked on the finite jet levels.
-
-For points `x` and `y` of a bialgebra, the product differs from `x + y - 1` by the convolution
-product `(x - 1) * (y - 1)` (`AlgHom.convMul_apply_sub_eq_sum`). So if `x` and `y` are congruent to
-the identity modulo `I`, then the product is `x + y - 1` modulo `I * I`.
 -/
 
 public section
@@ -121,20 +117,5 @@ theorem IsNilpotent.isNilpotent_toLinearMap_sub_one (hI : IsNilpotent I)
     (hg : ∀ x, g x - algebraMap R A (Coalgebra.counit x) ∈ I) :
     IsNilpotent (toConv g.ofConv.toLinearMap - 1) :=
   WithConv.isNilpotent_of_forall_mem hI (by simpa using hg)
-
-/-- **The product of two points to second order at the identity.** This is the identity
-`x * y - (x + y - 1) = (x - 1) * (y - 1)` in the convolution algebra, evaluated at `h` through a
-representation of the coproduct of `h`. -/
-theorem AlgHom.convMul_apply_sub_eq_sum {ι : Type*} (x y : WithConv (H →ₐ[R] A)) {h : H}
-    (𝓡 : Coalgebra.Repr R h ι) :
-    (x * y).ofConv h - (x.ofConv h + y.ofConv h - (1 : WithConv (H →ₐ[R] A)).ofConv h) =
-      ∑ i ∈ 𝓡.index,
-        (x.ofConv (𝓡.left i) - (1 : WithConv (H →ₐ[R] A)).ofConv (𝓡.left i)) *
-          (y.ofConv (𝓡.right i) - (1 : WithConv (H →ₐ[R] A)).ofConv (𝓡.right i)) := by
-  have hr (a b : WithConv (H →ₐ[R] A)) : (a * b).ofConv h =
-      ∑ i ∈ 𝓡.index, a.ofConv (𝓡.left i) * b.ofConv (𝓡.right i) := by
-    simp [AlgHom.convMul_apply, ← 𝓡.eq]
-  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, ← hr, one_mul, mul_one]
-  abel
 
 end
