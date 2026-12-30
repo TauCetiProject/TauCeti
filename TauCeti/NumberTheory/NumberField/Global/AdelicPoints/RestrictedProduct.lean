@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.RingTheory.TensorProduct.Generators
 
 /-!
 # Finite adelic points as a restricted product of local points
@@ -128,31 +130,14 @@ the restricting subgroup into the integers `𝒪_v` at almost all places `v`. -/
 theorem eventually_mapsTo_level (hS : S.Finite) (h : H) :
     ∀ᶠ v in cofinite, Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (M.level v)
       (v.adicCompletionIntegers K) := by
-  let P : H → Prop := fun h ↦ ∀ᶠ v in cofinite,
-    Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (M.level v) (v.adicCompletionIntegers K)
-  have hmul : ∀ h₁ h₂, P h₁ → P h₂ → P (h₁ * h₂) := fun h₁ h₂ e₁ e₂ ↦ by
-    filter_upwards [e₁, e₂] with v hv₁ hv₂ g hg
-    simpa using mul_mem (hv₁ hg) (hv₂ hg)
-  have hadd : ∀ h₁ h₂, P h₁ → P h₂ → P (h₁ + h₂) := fun h₁ h₂ e₁ e₂ ↦ by
-    filter_upwards [e₁, e₂] with v hv₁ hv₂ g hg
-    simpa using add_mem (hv₁ hg) (hv₂ hg)
-  have halg : ∀ c : K, P (algebraMap K H c) := fun c ↦ by
-    filter_upwards [(algebraMap K (FiniteAdeleRing R K) c).cofinite_mem_adicCompletionIntegers]
-      with v hv g _
-    simpa only [SetLike.mem_coe, AlgHom.commutes, ← FiniteAdeleRing.algebraMap_apply_eq_algebraMap]
-      using hv
-  have hgen : ∀ a : M.coord, P (M.genericFiberEquiv (1 ⊗ₜ a)) := fun a ↦ by
-    filter_upwards [hS.eventually_cofinite_notMem] with v hv g hg
-    rw [SetLike.mem_coe, M.level_of_notMem hv, M.mem_localPoints_iff] at hg
-    exact hg a
-  have key : ∀ t : K ⊗[S.integer K] M.coord, P (M.genericFiberEquiv t) := fun t ↦ by
-    induction t using TensorProduct.inductionOn with
-    | tmul c a =>
-      have : c ⊗ₜ[S.integer K] a = c • (1 ⊗ₜ a) := by rw [smul_tmul', smul_eq_mul, mul_one]
-      rw [this, map_smul, Algebra.smul_def]
-      exact hmul _ _ (halg c) (hgen a)
-    | add t₁ t₂ e₁ e₂ => simpa only [map_add] using hadd _ _ e₁ e₂
-  simpa only [BialgEquiv.apply_symm_apply] using key (M.genericFiberEquiv.symm h)
+  have hgen : Algebra.adjoin K (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) = ⊤ :=
+    Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top M.genericFiberEquiv
+      M.genericFiberEquiv.surjective (y := id) (by rw [Set.range_id, Algebra.adjoin_univ])
+  filter_upwards [hS.eventually_cofinite_notMem,
+    FiniteAdeleRing.eventually_forall_algHom_mem_adicCompletionIntegers (R := R) (a := h)
+      (hgen ▸ Algebra.mem_top)] with v hv hint g hg
+  rw [SetLike.mem_coe, M.level_of_notMem hv, M.mem_localPoints_iff] at hg
+  exact hint g.ofConv (Set.forall_mem_range.2 hg)
 
 /-- The finite adele `(g_v h)_v` of a family `(g_v)` of local points lying in the restricting
 subgroups at almost all places, for `h ∈ H`. -/
