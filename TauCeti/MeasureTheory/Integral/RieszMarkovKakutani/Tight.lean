@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Topology.ContinuousMap.CocompactMap
 import TauCeti.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Topology.TietzeExtension
 
@@ -193,25 +194,20 @@ private theorem compactFunctional_apply_of_nonneg [T35Space E] (L : (E →ᵇ �
     NNReal.coe_zero, sub_zero, compactUpperNNReal_apply,
     CompactlySupportedContinuousMap.toReal_nnrealPart_of_nonneg hg]
 
-/-- The inclusion `K₁ ↪ K₂` from a compact subset as a cocompact map. -/
-private def inclusionCocompactMap {K₁ K₂ : Set E} [CompactSpace K₁]
-    (h₁₂ : K₁ ⊆ K₂) : CocompactMap K₁ K₂ :=
-  ⟨⟨Set.inclusion h₁₂, continuous_inclusion h₁₂⟩, by rw [cocompact_eq_bot]; exact tendsto_bot⟩
-
-private theorem inclusionCocompactMap_apply {K₁ K₂ : Set E} [CompactSpace K₁]
-    (h₁₂ : K₁ ⊆ K₂) (x : K₁) : inclusionCocompactMap h₁₂ x = Set.inclusion h₁₂ x :=
-  rfl
-
 /-- Monotonicity of `compactFunctional` under inclusion of compact sets. -/
 private theorem compactFunctional_comp_inclusion_le [T35Space E]
     (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ) (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K₁ K₂ : Set E}
     [CompactSpace K₁] [CompactSpace K₂] (h₁₂ : K₁ ⊆ K₂) {g : C_c(K₂, ℝ)} (hg : 0 ≤ g) :
     compactFunctional L hpos (isCompact_iff_compactSpace.2 ‹CompactSpace K₁›)
-        (g.comp (inclusionCocompactMap h₁₂)) ≤
+        (g.comp (ContinuousMap.inclusion h₁₂).toCocompactMapOfCompactSpace) ≤
       compactFunctional L hpos (isCompact_iff_compactSpace.2 ‹CompactSpace K₂›) g := by
-  have hcomp (x : K₁) : g.comp (inclusionCocompactMap h₁₂) x = g (Set.inclusion h₁₂ x) := by
-    rw [congrFun (g.coe_comp_to_continuous_fun (inclusionCocompactMap h₁₂)) x,
-      Function.comp_apply, inclusionCocompactMap_apply]
+  have hcomp (x : K₁) :
+      g.comp (ContinuousMap.inclusion h₁₂).toCocompactMapOfCompactSpace x =
+        g (Set.inclusion h₁₂ x) := by
+    rw [congrFun (g.coe_comp_to_continuous_fun _) x, Function.comp_apply,
+      ContinuousMap.toCocompactMapOfCompactSpace_apply]
+    exact congrArg g (Subtype.ext ((ContinuousMap.inclusion_apply_coe h₁₂ x).trans
+      (Set.coe_inclusion h₁₂ x).symm))
   rw [compactFunctional_apply_of_nonneg L hpos _ (fun x ↦ by rw [hcomp]; exact hg _),
     compactFunctional_apply_of_nonneg L hpos _ hg]
   exact le_compactUpper L (isCompact_iff_compactSpace.2 ‹CompactSpace K₂›) fun f hf hgf ↦
@@ -279,9 +275,11 @@ private theorem exists_add_measure_of_subset (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
   let μ₁ := RealRMK.rieszMeasure B
   let μ₂ := RealRMK.rieszMeasure A
   let pull : C_c(K₂, ℝ) →ₗ[ℝ] C_c(K₁, ℝ) :=
-    CompactlySupportedContinuousMap.compLinearMap (inclusionCocompactMap h₁₂)
+    CompactlySupportedContinuousMap.compLinearMap
+      (ContinuousMap.inclusion h₁₂).toCocompactMapOfCompactSpace
   -- Unfolds `CompactlySupportedContinuousMap.compLinearMap` (no apply lemma in Mathlib).
-  have hpull_eq (g : C_c(K₂, ℝ)) : pull g = g.comp (inclusionCocompactMap h₁₂) := rfl
+  have hpull_eq (g : C_c(K₂, ℝ)) :
+      pull g = g.comp (ContinuousMap.inclusion h₁₂).toCocompactMapOfCompactSpace := rfl
   let Δ_lin : C_c(K₂, ℝ) →ₗ[ℝ] ℝ := A.toLinearMap - B.toLinearMap.comp pull
   have hΔ_lin (g : C_c(K₂, ℝ)) : Δ_lin g = A g - B (pull g) := by
     simp only [Δ_lin, LinearMap.sub_apply, LinearMap.comp_apply, PositiveLinearMap.coe_toLinearMap]
@@ -303,8 +301,10 @@ private theorem exists_add_measure_of_subset (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
     integral_map (f := fun x : K₂ ↦ f x) (continuous_inclusion h₁₂).aemeasurable
       f.continuous.aestronglyMeasurable]
   have hpull (x : K₁) : pull f x = f (Set.inclusion h₁₂ x) := by
-    rw [hpull_eq, congrFun (f.coe_comp_to_continuous_fun (inclusionCocompactMap h₁₂)) x,
-      Function.comp_apply, inclusionCocompactMap_apply]
+    rw [hpull_eq, congrFun (f.coe_comp_to_continuous_fun _) x, Function.comp_apply,
+      ContinuousMap.toCocompactMapOfCompactSpace_apply]
+    exact congrArg f (Subtype.ext ((ContinuousMap.inclusion_apply_coe h₁₂ x).trans
+      (Set.coe_inclusion h₁₂ x).symm))
   have h2 : ∫ x, f x ∂μ₂ = A f := RealRMK.integral_rieszMeasure A f
   have h1 : ∫ x, f (Set.inclusion h₁₂ x) ∂μ₁ = B (pull f) := by
     simp_rw [← hpull]

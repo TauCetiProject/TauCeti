@@ -9,15 +9,35 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.ContinuousMap.CocompactMap
 
 /-!
-# Cocompact maps from closed subgroups
+# Cocompact continuous maps
 
-For a closed subgroup `H` of a topological group `G` and `g : G`, right multiplication
-`u ↦ u g` from `H` to `G` is a closed embedding, hence a cocompact map
-(`Subgroup.mulRightCocompactMap`). Pulling back along it turns compactly supported functions on `G`
-into compactly supported functions on `H`.
+Constructions of `CocompactMap`s:
+
+* `ContinuousMap.toCocompactMapOfCompactSpace`: every continuous map out of a compact space is
+  cocompact.
+* `Subgroup.mulRightCocompactMap`: for a closed subgroup `H` of a topological group `G` and `g : G`,
+  right multiplication `u ↦ u g` from `H` to `G` is a closed embedding, hence a cocompact map.
+  Pulling back along it turns compactly supported functions on `G` into compactly supported
+  functions on `H`.
 -/
 
 public section
+
+namespace ContinuousMap
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- Every continuous map out of a compact space is cocompact. -/
+def toCocompactMapOfCompactSpace [CompactSpace X] (f : C(X, Y)) : CocompactMap X Y :=
+  ⟨f, Filter.cocompact_eq_bot (X := X) ▸ Filter.tendsto_bot⟩
+
+/-- `ContinuousMap.toCocompactMapOfCompactSpace` has the same underlying function as `f`. -/
+@[simp]
+theorem toCocompactMapOfCompactSpace_apply [CompactSpace X] (f : C(X, Y)) (x : X) :
+    f.toCocompactMapOfCompactSpace x = f x :=
+  (rfl)
+
+end ContinuousMap
 
 namespace Subgroup
 
