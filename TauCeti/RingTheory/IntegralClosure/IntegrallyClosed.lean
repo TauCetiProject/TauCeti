@@ -239,9 +239,9 @@ theorem isSquare_algebraMap_iff {x : R} :
   rw [← map_mul, (IsIntegralClosure.algebraMap_injective R R A).eq_iff] at hr
   exact ⟨y, hr⟩
 
+variable (R A) in
 /-- **A ring integrally closed in a perfect ring is perfect.** -/
-theorem perfectRing (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
-    [IsIntegrallyClosedIn R A] (p : ℕ) [PerfectRing A p] : PerfectRing R p := by
+theorem perfectRing (p : ℕ) [PerfectRing A p] : PerfectRing R p := by
   have hA := PerfectRing.bijective_frobenius (R := A) (p := p)
   have hinj := IsIntegralClosure.algebraMap_injective R R A
   refine ⟨⟨fun x y hxy ↦ hinj (hA.injective
@@ -447,7 +447,7 @@ theorem integralClosure_adjoin_toSubring_le_iff {S U : Subring A} {s : Set A}
 end Subring
 
 /-- **A multiplicative retract of an integrally closed ring along a nonzerodivisor-preserving
-section is integrally closed.** If `i : R →+* A` admits a multiplicative left inverse `π : A →* R`,
+section is integrally closed.** If `i : R →+* A` admits a multiplicative left inverse `π`,
 carries nonzerodivisors of `R` to nonzerodivisors of `A`, and `A` is integrally closed, then `R` is
 integrally closed. -/
 theorem Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le {R A F : Type*} [CommRing R]
