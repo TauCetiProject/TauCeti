@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.TemperedDistribution.BandLimited
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
@@ -195,6 +196,8 @@ blocks `Δⱼ u`.
   `Δⱼ` with a Lipschitz function is `O(2^{-j})` on `Lᵖ`.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_le`: Bernstein's inequality
   `‖Δⱼ u‖_r ≤ C 2^{j n (1/p - 1/r)} ‖Δⱼ u‖_p` for `p ≤ r`.
+* `exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq`: a bounded
+  block `Δⱼ u` has a smooth representative `G` with `‖D^m G‖ ≤ C_m 2^{jm} ‖Δⱼ u‖_∞` at every point.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le`: the blocks of an
   `L²` function are square summable in `L²`.
 * `TemperedDistribution.exists_inner_eq_zero_of_littlewoodPaleyBlock_eq`: `L²` blocks with indices
@@ -1093,6 +1096,29 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_le {p r : ℝ≥0∞} [Fac
   refine ⟨g, hf.trans hg, hgf.trans_eq ?_⟩
   rw [Real.mul_rpow (by positivity) φ.rOut_pos.le, ← Real.rpow_natCast,
     ← Real.rpow_mul zero_le_two, mul_comm (j : ℝ) a]
+  ring
+
+open scoped ContDiff in
+/-- **Smooth representatives of the Littlewood–Paley blocks.** There are constants `C m`, depending
+only on `E`, `m` and `φ`, with the following property. If the block `Δⱼ u` of a tempered
+distribution with values in any complex Banach space `F` is an `L^∞` function `g`, then `g` agrees
+almost everywhere with a smooth function `G` such that `‖D^m G‖_∞ ≤ C m 2^{jm} ‖g‖_∞` for every
+order `m`. The Fourier transform of the block is carried by the ball of radius `2^j φ.rOut`, so
+these are Bernstein's inequalities at that radius. -/
+theorem exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq :
+    ∃ C : ℕ → ℝ≥0, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {j : ℕ} {u : 𝓢'(E, F)} {g : Lp F ∞ (volume : Measure E)},
+      littlewoodPaleyBlock F φ j u = g → ∃ G : E → F, g =ᵐ[volume] G ∧ ContDiff ℝ ∞ G ∧
+        ∀ m x, ‖iteratedFDeriv ℝ m G x‖ ≤ C m * ((2 : ℝ) ^ j) ^ m * ‖g‖ := by
+  obtain ⟨C, hC, hB⟩ :=
+    TauCeti.exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_isVanishingOn_fourier (E := E) ∞
+  lift C to ℝ≥0 using hC
+  refine ⟨fun m ↦ C ^ (m + 1) * φ.rOut.toNNReal ^ m, fun {F} _ _ _ {j u g} hg ↦ ?_⟩
+  obtain ⟨G, hgG, hG, hGm⟩ := hB (mul_pos (pow_pos two_pos j) φ.rOut_pos) g
+    (hg ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j u)
+  refine ⟨G, hgG, hG, fun m x ↦ (hGm m x).trans_eq ?_⟩
+  rw [ENNReal.toReal_top, div_zero, add_zero, Real.rpow_natCast, mul_pow, NNReal.coe_mul,
+    NNReal.coe_pow, NNReal.coe_pow, Real.coe_toNNReal _ φ.rOut_pos.le]
   ring
 
 /-- **`S_{j+1}` averages against the dilates of `𝓕⁻ φ`.** If `f ∈ Lᵖ` and the truncation

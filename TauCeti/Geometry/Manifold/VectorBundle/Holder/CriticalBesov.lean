@@ -30,7 +30,7 @@ a bounded operator (`TauCeti.SquareChartPartition.besovToHolderSectionExponentZe
 read as `0`.
 
 This is the borderline case `α = 0` of the Hölder embeddings `B^s_{p,q}(V) ⊆ C^{k,α}(V)`,
-`k + α ≤ s - n / p`, which hold for `0 < α < 1` and every `q`
+`k + α ≤ s - n / p`, which hold for `0 < α < 1` and `1 ≤ q ≤ ∞`
 (`TauCeti.SquareChartPartition.besovToHolderSection`). In particular
 `B^{k + n / p}_{p,1}(V) ⊆ C^k(V)`.
 
@@ -92,11 +92,12 @@ variable {B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
 /-- **Distributional sections in `B^s_{p,1}(V)` are `C^k` sections.** For `k ≤ s - n / p`, where `n`
 is the dimension of the compact manifold `M`, a distributional section of `V` which lies in
 `B^s_{p,1}(V)` is the distributional section of a section of class `C^k`. -/
-theorem MemBesov.exists_contMDiff_ofSection_eq [CompactSpace M]
+theorem MemBesov.exists_contMDiff_ofSection_eq
     {T : BundleDistribution 𝓘(ℝ, E) M F V} (hT : B.MemBesov φ s p 1 T)
     (h : k ≤ s - finrank ℝ E / p.toReal) :
     ∃ v : ∀ x, V x, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k
       (fun x ↦ TotalSpace.mk' F x (v x)) ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F v = T := by
+  have := B.compactSpace
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
     A.isOpen_dom fun x _ ↦ A.iUnion_dom.symm ▸ mem_univ x
@@ -107,7 +108,7 @@ theorem MemBesov.exists_contMDiff_ofSection_eq [CompactSpace M]
     (g := fun i j ↦ (g i j).toBoundedContinuousFunction) (fun i j ↦ (hg i j).symm)
     fun i j ↦ by
       rw [CkHolderSpace.coe_toBoundedContinuousFunction]
-      exact (g i j).contDiff
+      exact (g i j).contDiff.contDiffOn
 
 end SquareChartPartition
 
@@ -134,7 +135,6 @@ variable (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
 private theorem exists_toBundleDistribution_eq (h : k ≤ s - finrank ℝ E / p.toReal)
     (u : B.besovSpace φ s p 1) : ∃ w : HolderSection A k 0,
       HolderSection.toBundleDistribution A k 0 w = B.besovToDistribution φ s p 1 u := by
-  have := A.compactSpace
   obtain ⟨v, hv, hvu⟩ := (B.memBesov_besovToDistribution φ u).exists_contMDiff_ofSection_eq h
   exact ⟨.ofSection v ((A.memHolderSection_exponent_zero_iff_contMDiff (n := ∞)
     (by exact_mod_cast le_top)).2 hv), by
@@ -182,13 +182,6 @@ theorem ofSection_toSection_besovToHolderSectionExponentZero (u : B.besovSpace �
       B.besovToDistribution φ s p 1 u := by
   rw [← HolderSection.toBundleDistribution_apply,
     toBundleDistribution_besovToHolderSectionExponentZero]
-
-/-- The section of an element of `B^s_{p,1}(V)` is of class `C^k`. -/
-theorem contMDiff_toSection_besovToHolderSectionExponentZero (u : B.besovSpace φ s p 1) :
-    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x
-      (HolderSection.toSection (B.besovToHolderSectionExponentZero φ A k h u) x) :=
-  (A.memHolderSection_exponent_zero_iff_contMDiff (n := ∞) (by exact_mod_cast le_top)).1
-    (FiniteBundleAtlas.memHolderSection_toSection _)
 
 /-- `besovToHolderSectionExponentZero` sends `u` to `w` exactly when `w` has the distributional
 section represented by `u`. -/
@@ -263,9 +256,9 @@ theorem toSection_besovToHolderSectionExponentZero_congr {A' : FiniteBundleAtlas
     (HolderSection.continuous_toSection _)
     (B.ofSection_toSection_besovToHolderSectionExponentZero φ A' u)
 
-/-- For `0 < α < 1` and `k + α ≤ s - n / p`, the Hölder embedding of `B^s_{p,q}(V)` into
-`C^{k,α}(V)`, on elements of `B^s_{p,1}(V)` and followed by the inclusion in `C^k(V)`, is the
-embedding of `B^s_{p,1}(V)` into `C^k(V)`. -/
+/-- For `0 < α < 1` and `k + α ≤ s - n / p`, the Hölder embedding of `B^s_{p,1}(V)` into
+`C^{k,α}(V)`, followed by the inclusion in `C^k(V)`, is the embedding of `B^s_{p,1}(V)` into
+`C^k(V)`. -/
 @[simp]
 theorem inclusionL_besovToHolderSection_exponent_zero {α : ℝ≥0} {hα0 : 0 < α} {hα1 : α < 1}
     {h' : k + α ≤ s - finrank ℝ E / p.toReal} (u : B.besovSpace φ s p 1) :

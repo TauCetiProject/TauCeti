@@ -8,12 +8,9 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.Analysis.Calculus.SmoothSeries
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
-import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -26,29 +23,32 @@ distribution of a `C^k` function `f` with bounded derivatives through order `k`,
 `∑_{m ≤ k} ‖D^m f‖_∞ ≤ C ‖u‖_{B^s_{p,1}}`.
 
 The critical case is `s = k + n / p`. There the fine index `1` is what makes the series of blocks
-converge in `C^k`; the Hölder embeddings of `B^s_{p,q}` for general `q`
-(`TauCeti.BesovSpace.toCkHolderSpace`) need `k + α ≤ s - n / p` for some `α > 0`.
+converge in `C^k`. For `0 < α < 1` and any fine index `q`, the embedding `B^s_{p,q} ⊆ C_b^{k,α}` is
+the composite of the Bernstein embedding `B^s_{p,q} ⊆ B^{s - n / p}_{∞,q}`
+(`TauCeti.BesovSpace.inclusionOfExponentLE`), the inclusion in `B^{k+α}_{∞,∞}`
+(`TauCeti.BesovSpace.inclusion`) and `TauCeti.BesovSpace.toCkHolderSpace`, whose domain is
+`B^{k+α}_{∞,∞}`. It needs `k + α ≤ s - n / p`, so it does not reach the critical order.
 
 ## The argument
 
 By the Bernstein embedding `B^s_{p,1} ⊆ B^{s - n / p}_{∞,1}` it is enough to treat `B^k_{∞,1}`. Each
-block `Δⱼ u` has spectrum in the ball of radius `2^j φ.rOut`, so it is reproduced by the low-pass
-multiplier `φ (2^{-(j + n₀)} ·)`, which equals one there once `φ.rOut ≤ 2^{n₀} φ.rIn`. That
-multiplier is convolution with the `L¹`-normalised dilate `Kⱼ = 2^{(j + n₀) n} K (2^{j + n₀} ·)` of
-the Schwartz kernel `K = 𝓕⁻ φ`, so `Gⱼ = Kⱼ ⋆ Δⱼ u` is a smooth, everywhere-defined representative
-of the block. Its derivatives are convolutions of `Δⱼ u` with the derivatives of `Kⱼ`, and
-`‖D^m Kⱼ‖₁ = 2^{(j + n₀) m} ‖D^m K‖₁`, so
+block `Δⱼ u` has spectrum in the ball of radius `2^j φ.rOut`, so it has a smooth, everywhere-defined
+representative `Gⱼ` satisfying Bernstein's inequalities at every point:
 
-`‖D^m Gⱼ‖_∞ ≤ 2^{(j + n₀) m} ‖D^m K‖₁ ‖Δⱼ u‖_∞`.
+`‖D^m Gⱼ‖_∞ ≤ C_m 2^{jm} ‖Δⱼ u‖_∞`
 
-For `m ≤ k` the right-hand sides have a sum of at most `C_m ∑ⱼ 2^{jk} ‖Δⱼ u‖_∞ = C_m ‖u‖`. So
-`f = ∑ⱼ Gⱼ` is `C^k` with `D^m f = ∑ⱼ D^m Gⱼ`. The partial sums of the blocks converge to `f` in
-`L^∞` and to `u` in `𝓢'`, so `f` represents `u`.
+(`exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq` in the namespace
+`TemperedDistribution`). For `m ≤ k` the right-hand sides have a sum of at most
+`C_m ∑ⱼ 2^{jk} ‖Δⱼ u‖_∞ = C_m ‖u‖`. So `f = ∑ⱼ Gⱼ` is `C^k` with `D^m f = ∑ⱼ D^m Gⱼ`. The blocks are
+absolutely summable in `L^∞`, with sum the class of `f`, and they sum to `u` in `𝓢'`, so `f`
+represents `u`.
 
 ## Main declarations
 
-* `TauCeti.exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq`: smooth
-  representatives of bounded Littlewood–Paley blocks, with bounds on their derivatives.
+* `TauCeti.BesovSpace.apply_eq_of_forall_toLpTop_eq`,
+  `TauCeti.BesovSpace.map_add_of_forall_toLpTop_eq` and
+  `TauCeti.BesovSpace.map_smul_of_forall_toLpTop_eq`: a choice of bounded continuous representatives
+  of the elements of `B^s_{p,q}` is unique and linear.
 * `TauCeti.BesovSpace.exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum`: a distribution is
   the sum of `C^k` representatives of its blocks if their derivatives have summable bounds.
 * `TauCeti.BesovSpace.exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le`:
@@ -72,150 +72,13 @@ public section
 
 noncomputable section
 
-open MeasureTheory FourierTransform TemperedDistribution ContinuousLinearMap Module Filter
-open scoped ENNReal NNReal SchwartzMap Convolution Topology ContDiff
+open MeasureTheory TemperedDistribution Module
+open scoped ENNReal NNReal SchwartzMap ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 namespace TauCeti
-
-section Kernel
-
-variable (φ : ContDiffBump (0 : E))
-
-/-- The Schwartz kernel `𝓕⁻ (φ (2^{-N} ·))` of the low-pass multiplier at scale `2^N`. -/
-private def kernel (N : ℕ) : 𝓢(E, ℂ) :=
-  𝓕⁻ (φ.lowPassSchwartz (pow_ne_zero N two_ne_zero))
-
-private theorem coe_kernel (N : ℕ) :
-    ⇑(kernel φ N) = 𝓕⁻ (⇑(φ.lowPassSchwartz (pow_ne_zero N two_ne_zero))) :=
-  SchwartzMap.fourierInv_coe _
-
-/-- The derivatives of the kernel at scale `2^N`:
-`‖D^m K_N y‖ = 2^{N n} 2^{N m} ‖D^m K₀ (2^N y)‖`. -/
-private theorem norm_iteratedFDeriv_kernel (N m : ℕ) (y : E) :
-    ‖iteratedFDeriv ℝ m (kernel φ N) y‖ = ((2 : ℝ) ^ N) ^ finrank ℝ E *
-      (((2 : ℝ) ^ N) ^ m * ‖iteratedFDeriv ℝ m (kernel φ 0) (((2 : ℝ) ^ N) • y)‖) := by
-  have hK : ContDiff ℝ m (kernel φ 0) := ((kernel φ 0).smooth ⊤).of_le (by exact_mod_cast le_top)
-  have hdil : ⇑(kernel φ N) =
-      fun y ↦ (((2 : ℝ) ^ N) ^ finrank ℝ E) • kernel φ 0 (((2 : ℝ) ^ N) • y) := by
-    funext y
-    rw [coe_kernel, φ.fourierInv_lowPassSchwartz_apply (pow_pos two_pos N), coe_kernel]
-    simp only [pow_zero]
-  rw [hdil, iteratedFDeriv_const_smul_apply' (f := fun y ↦ kernel φ 0 (((2 : ℝ) ^ N) • y))
-      (hK.comp (contDiff_const_smul _)).contDiffAt,
-    iteratedFDeriv_comp_const_smul _ hK, norm_smul, norm_smul, norm_pow, norm_pow,
-    Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-
-/-- `‖D^m K_N‖₁ = 2^{N m} ‖D^m K₀‖₁`. -/
-private theorem integral_norm_iteratedFDeriv_kernel (N m : ℕ) :
-    ∫ y, ‖iteratedFDeriv ℝ m (kernel φ N) y‖ =
-      ((2 : ℝ) ^ N) ^ m * ∫ y, ‖iteratedFDeriv ℝ m (kernel φ 0) y‖ := by
-  simp_rw [norm_iteratedFDeriv_kernel φ N m]
-  rw [integral_const_mul, integral_const_mul,
-    Measure.integral_comp_smul volume (fun z ↦ ‖iteratedFDeriv ℝ m (kernel φ 0) z‖), smul_eq_mul,
-    abs_of_pos (by positivity)]
-  field_simp
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- On the support of `ψⱼ` the low-pass symbol at scale `2^{j + n₀}` equals one, once
-`φ.rOut ≤ 2^{n₀} φ.rIn`. -/
-private theorem inhomogeneousLittlewoodPaley_mul_lowPass {n₀ : ℕ}
-    (hn₀ : φ.rOut ≤ 2 ^ n₀ * φ.rIn) (j : ℕ) :
-    (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) *
-        ⇑(φ.lowPassSchwartz (pow_ne_zero (j + n₀) two_ne_zero)) =
-      fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) := by
-  refine φ.mul_lowPassSchwartz_of_support_subset (by positivity) <| (subset_tsupport _).trans <|
-    (tsupport_comp_subset Complex.ofReal_zero _).trans <|
-      (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall j).trans <|
-        Metric.closedBall_subset_closedBall ?_
-  rw [pow_add, mul_assoc]
-  gcongr
-
-/-- The smoothing `Kⱼ ⋆ g` of an `L^∞` function by the kernel `Kⱼ = 𝓕⁻ (φ (2^{-(j + n₀)} ·))`,
-an everywhere-defined function. -/
-private def smoothBlock (n₀ j : ℕ) (g : Lp F ∞ (volume : Measure E)) : E → F :=
-  ⇑(kernel φ (j + n₀)) ⋆[lsmul ℝ ℂ] (g : E → F)
-
-omit [CompleteSpace F] in
-/-- The smoothing of an `L^∞` function is smooth. -/
-private theorem contDiff_smoothBlock (n₀ j : ℕ) (g : Lp F ∞ (volume : Measure E)) :
-    ContDiff ℝ (⊤ : ℕ∞) (smoothBlock φ n₀ j g) :=
-  contDiff_convolution_left_of_dominated _ ((kernel φ (j + n₀)).smooth ⊤)
-    (fun n _ ↦ (kernel φ (j + n₀)).exists_integrable_norm_iteratedFDeriv_add_le n)
-    (Lp.aestronglyMeasurable g) (Lp.ae_norm_le_norm_top g)
-
-omit [CompleteSpace F] in
-/-- The derivatives of the smoothing of `g` at scale `2^{j + n₀}`:
-`‖D^m (Kⱼ ⋆ g)‖ ≤ ‖D^m K₀‖₁ 2^{(j + n₀) m} ‖g‖_∞`. -/
-private theorem norm_iteratedFDeriv_smoothBlock_le (n₀ j m : ℕ)
-    (g : Lp F ∞ (volume : Measure E)) (x : E) :
-    ‖iteratedFDeriv ℝ m (smoothBlock φ n₀ j g) x‖ ≤
-      (∫ y, ‖iteratedFDeriv ℝ m (kernel φ 0) y‖) * ((2 : ℝ) ^ (j + n₀)) ^ m * ‖g‖ := by
-  -- The bilinear map of the differentiated convolution, `(A, b) ↦ (v ↦ A v • b)`, is bounded by
-  -- the product of the norms.
-  set L := ((compContinuousMultilinearMapL ℝ (fun _ : Fin m ↦ E) ℂ F).comp
-    (lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F).flip).flip
-  have hL : ∀ A b, ‖L A b‖ ≤ ‖A‖ * ‖b‖ := fun A b ↦ by
-    simp only [L, flip_apply, comp_apply, compContinuousMultilinearMapL_apply]
-    calc ‖((lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F).flip b).compContinuousMultilinearMap A‖
-        ≤ ‖(lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F).flip b‖ * ‖A‖ :=
-          norm_compContinuousMultilinearMap_le _ _
-      _ ≤ ‖b‖ * ‖A‖ := by
-          gcongr
-          exact opNorm_le_bound _ (norm_nonneg b) fun a ↦ by
-            rw [flip_apply, lsmul_apply, norm_smul, mul_comm]
-      _ = ‖A‖ * ‖b‖ := mul_comm _ _
-  have hK : Integrable (iteratedFDeriv ℝ m (kernel φ (j + n₀))) :=
-    (integrable_norm_iff (((kernel φ (j + n₀)).smooth ⊤).continuous_iteratedFDeriv
-      (by exact_mod_cast le_top)).aestronglyMeasurable).1
-      ((kernel φ (j + n₀)).integrable_norm_iteratedFDeriv m)
-  rw [smoothBlock, iteratedFDeriv_convolution_left_of_dominated _ ((kernel φ (j + n₀)).smooth ⊤)
-    (fun n _ ↦ (kernel φ (j + n₀)).exists_integrable_norm_iteratedFDeriv_add_le n)
-    (Lp.aestronglyMeasurable g) (Lp.ae_norm_le_norm_top g) (by exact_mod_cast le_top),
-    mul_comm (∫ y, _), ← integral_norm_iteratedFDeriv_kernel]
-  refine (norm_convolution_le_integral_norm_mul_norm L hK g x).trans ?_
-  rw [mul_assoc]
-  exact mul_le_of_le_one_left (by positivity)
-    (opNorm_le_bound₂ L zero_le_one fun A b ↦ by rw [one_mul]; exact hL A b)
-
-/-- **Reproducing a block.** An `L^∞` Littlewood–Paley block `g = Δⱼ v` is almost everywhere its
-own smoothing at scale `2^{j + n₀}`, once `φ.rOut ≤ 2^{n₀} φ.rIn`. -/
-private theorem ae_eq_smoothBlock {n₀ : ℕ} (hn₀ : φ.rOut ≤ 2 ^ n₀ * φ.rIn) {j : ℕ}
-    {v : 𝓢'(E, F)} {g : Lp F ∞ (volume : Measure E)} (hg : littlewoodPaleyBlock F φ j v = g) :
-    g =ᵐ[volume] smoothBlock φ n₀ j g := by
-  have hrep : fourierMultiplierCLM F (φ.lowPassSchwartz (pow_ne_zero (j + n₀) two_ne_zero))
-      (g : 𝓢'(E, F)) = g := by
-    rw [← hg, littlewoodPaleyBlock_apply, fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j)
-      (φ.lowPassSchwartz (pow_ne_zero (j + n₀) two_ne_zero)).hasTemperateGrowth,
-      inhomogeneousLittlewoodPaley_mul_lowPass φ hn₀]
-  have hconv : 𝓕⁻ (⇑(φ.lowPassSchwartz (pow_ne_zero (j + n₀) two_ne_zero))) ⋆[lsmul ℂ ℂ]
-      (g : E → F) = smoothBlock φ n₀ j g := by
-    ext x
-    simp only [smoothBlock, coe_kernel, convolution_def, lsmul_apply]
-  exact hconv ▸ ae_eq_fourierInv_convolution_of_fourierMultiplierCLM_eq hrep
-
-variable (F) in
-/-- **Smooth representatives of the Littlewood–Paley blocks.** There are constants `C m`, depending
-only on the bump function `φ`, such that every `L^∞` function `g` which is a block `Δⱼ v` of a
-tempered distribution is almost everywhere equal to a smooth function `G` with
-`‖D^m G‖_∞ ≤ C m 2^{jm} ‖g‖_∞` for every order `m`. -/
-theorem exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq :
-    ∃ C : ℕ → ℝ≥0, ∀ {j : ℕ} {v : 𝓢'(E, F)} {g : Lp F ∞ (volume : Measure E)},
-      littlewoodPaleyBlock F φ j v = g → ∃ G : E → F, g =ᵐ[volume] G ∧ ContDiff ℝ ∞ G ∧
-        ∀ m x, ‖iteratedFDeriv ℝ m G x‖ ≤ C m * ((2 : ℝ) ^ j) ^ m * ‖g‖ := by
-  obtain ⟨n₀, hn₀⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
-  refine ⟨fun m ↦ ((∫ y, ‖iteratedFDeriv ℝ m (kernel φ 0) y‖) * ((2 : ℝ) ^ n₀) ^ m).toNNReal,
-    fun {j v g} hg ↦ ⟨smoothBlock φ n₀ j g, ae_eq_smoothBlock φ hn₀.le hg,
-      contDiff_smoothBlock φ n₀ j g, fun m x ↦ ?_⟩⟩
-  refine (norm_iteratedFDeriv_smoothBlock_le φ n₀ j m g x).trans_eq ?_
-  rw [Real.coe_toNNReal _ (mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (by positivity)),
-    pow_add, mul_pow]
-  ring
-
-end Kernel
 
 namespace BesovSpace
 
@@ -223,69 +86,88 @@ open BoundedContinuousFunction
 
 variable (φ : ContDiffBump (0 : E))
 
-/-- **Representing a distribution by a uniform limit.** If the `L^∞` blocks of `u` have
-everywhere-defined representatives `Gⱼ` whose partial sums converge uniformly to a bounded
-continuous `f`, then `f` is the tempered distribution `u`: the partial sums of the blocks converge
-to `f` in `L^∞` and to `u` in `𝓢'`. -/
-private theorem toLpTop_eq_toDistr_of_tendsto {s : ℝ} {q : ℝ≥0∞} {u : BesovSpace F φ s ∞ q}
-    {G : ℕ → E → F} (hG : ∀ j, (u.block j : E → F) =ᵐ[volume] G j) {f : E →ᵇ F} {ε : ℕ → ℝ}
-    (hε : Tendsto ε atTop (𝓝 0))
-    (htail : ∀ N x, ‖∑ j ∈ Finset.range N, G j x - f x‖ ≤ ε N) :
-    (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr := by
-  have hL : Tendsto (fun N ↦ ∑ j ∈ Finset.range N, u.block j) atTop
-      (𝓝 (toLpTop volume ℂ f)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) hε
-    refine Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (htail N 0)) ?_
-    filter_upwards [Lp.coeFn_sub (∑ j ∈ Finset.range N, u.block j) (toLpTop volume ℂ f),
-      Lp.coeFn_finsetSum (Finset.range N) u.block, coeFn_toLpTop (𝕜 := ℂ) volume f,
-      ae_all_iff.2 hG] with x h₁ h₂ h₃ h₄
-    rw [h₁, Pi.sub_apply, h₂, h₃, Finset.sum_apply]
-    simp_rw [h₄]
-    exact htail N x
-  refine tendsto_nhds_unique (((Lp.toTemperedDistributionCLM F volume ∞).continuous.tendsto _).comp
-    hL) ?_
-  simpa [Function.comp_def, map_sum] using tendsto_sum_littlewoodPaleyBlock φ u.toDistr
+/-! ### Bounded continuous representatives -/
+
+section Representative
+
+variable {φ} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] {R : BesovSpace F φ s p q → E →ᵇ F}
+
+/-- If `R` sends every element of `B^s_{p,q}` to a bounded continuous function representing it, then
+every bounded continuous function representing `u` is `R u`. -/
+theorem apply_eq_of_forall_toLpTop_eq (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr)
+    {u : BesovSpace F φ s p q} {f : E →ᵇ F}
+    (hf : (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr) : R u = f :=
+  toTemperedDistribution_toLpTop_injective (μ := volume) ((hR u).trans hf.symm)
+
+/-- A map sending every element of `B^s_{p,q}` to a bounded continuous function representing it is
+additive. -/
+theorem map_add_of_forall_toLpTop_eq
+    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) (u v : BesovSpace F φ s p q) :
+    R (u + v) = R u + R v :=
+  apply_eq_of_forall_toLpTop_eq hR <| by
+    rw [map_add, Lp.toTemperedDistribution_add, hR, hR, toDistr_add]
+
+/-- A map sending every element of `B^s_{p,q}` to a bounded continuous function representing it is
+homogeneous. -/
+theorem map_smul_of_forall_toLpTop_eq
+    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) (c : ℝ)
+    (u : BesovSpace F φ s p q) : R (c • u) = c • R u :=
+  apply_eq_of_forall_toLpTop_eq hR <| by
+    rw [← Complex.coe_smul c (R u), map_smul, Lp.toTemperedDistribution_smul, hR,
+      ← Complex.coe_smul c u, toDistr_smul]
+
+end Representative
+
+/-! ### Summing the blocks -/
 
 variable {φ} in
 /-- **Summing smooth representatives of the blocks.** Let `u` be an element of `B^s_{∞,q}` whose
-blocks `Δⱼ u` have `C^k` representatives `Gⱼ`, and suppose that for every `m ≤ k` the derivatives
-`D^m Gⱼ` are bounded by the terms of a summable series. Then `u` is the tempered distribution of a
-bounded `C^k` function, whose derivatives through order `k` are the sums of those of the `Gⱼ`. -/
-theorem exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum {s : ℝ} {q : ℝ≥0∞} {k : ℕ}
+blocks `Δⱼ u` have `C^k` representatives `Gⱼ`, `k ≤ ∞`, and suppose that for every finite `m ≤ k`
+the derivatives `D^m Gⱼ` are bounded by the terms of a summable series. Then `u` is the tempered
+distribution of a bounded `C^k` function, whose derivatives of finite order `m ≤ k` are the sums of
+those of the `Gⱼ`. -/
+theorem exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum {s : ℝ} {q : ℝ≥0∞} {k : ℕ∞}
     {u : BesovSpace F φ s ∞ q} {G : ℕ → E → F}
     (hG : ∀ j, (u.block j : E → F) =ᵐ[volume] G j) (hGk : ∀ j, ContDiff ℝ k (G j))
-    {v : ℕ → ℕ → ℝ} (hv : ∀ m ≤ k, Summable (v m))
-    (hGv : ∀ m ≤ k, ∀ j x, ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j) :
+    {v : ℕ → ℕ → ℝ} (hv : ∀ m : ℕ, m ≤ k → Summable (v m))
+    (hGv : ∀ m : ℕ, m ≤ k → ∀ j x, ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j) :
     ∃ f : E →ᵇ F, (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr ∧ ContDiff ℝ k f ∧
-      ∀ m ≤ k, iteratedFDeriv ℝ m f = fun x ↦ ∑' j, iteratedFDeriv ℝ m (G j) x := by
-  have hv' (m : ℕ) (hm : (m : ℕ∞) ≤ k) : Summable (v m) := hv m (by exact_mod_cast hm)
-  have hGv' (m j : ℕ) (x : E) (hm : (m : ℕ∞) ≤ k) : ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j :=
-    hGv m (by exact_mod_cast hm) j x
+      ∀ m : ℕ, m ≤ k → iteratedFDeriv ℝ m f = fun x ↦ ∑' j, iteratedFDeriv ℝ m (G j) x := by
+  have hGv' (m j : ℕ) (x : E) (hm : m ≤ k) : ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j := hGv m hm j x
+  have hv0 : Summable (v 0) := hv 0 zero_le
   have h0 (j : ℕ) (x : E) : ‖G j x‖ ≤ v 0 j := by
-    simpa only [norm_iteratedFDeriv_zero] using hGv 0 k.zero_le j x
-  have hsum (x : E) : Summable fun j ↦ G j x := .of_norm_bounded (hv 0 k.zero_le) (h0 · x)
-  have hk : ContDiff ℝ k fun x ↦ ∑' j, G j x := contDiff_tsum hGk hv' hGv'
+    simpa only [norm_iteratedFDeriv_zero] using hGv 0 zero_le j x
+  have hk : ContDiff ℝ k fun x ↦ ∑' j, G j x := contDiff_tsum hGk hv hGv'
   refine ⟨ofNormedAddCommGroup _ hk.continuous (∑' j, v 0 j) fun x ↦
-    tsum_of_norm_bounded (hv 0 k.zero_le).hasSum (h0 · x), ?_, hk, fun m hm ↦
-      iteratedFDeriv_tsum hGk hv' hGv' (by exact_mod_cast hm)⟩
-  refine toLpTop_eq_toDistr_of_tendsto φ hG (tendsto_sum_nat_add (v 0)) fun N x ↦ ?_
-  rw [coe_ofNormedAddCommGroup, norm_sub_rev, ← (hsum x).sum_add_tsum_nat_add N,
-    add_sub_cancel_left]
-  exact tsum_of_norm_bounded ((summable_nat_add_iff N).2 (hv 0 k.zero_le)).hasSum
-    fun j ↦ h0 (j + N) x
+    tsum_of_norm_bounded hv0.hasSum (h0 · x), ?_, hk, fun m hm ↦ iteratedFDeriv_tsum hGk hv hGv' hm⟩
+  set f : E →ᵇ F := ofNormedAddCommGroup _ hk.continuous _ _
+  -- The blocks are absolutely summable in `L^∞`, and their sum is the class of `f`.
+  have hsum : Summable fun j ↦ ‖u.block j‖ := hv0.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦
+    Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (h0 j 0)) <| by
+      filter_upwards [hG j] with x hx
+      exact hx ▸ h0 j x
+  have hf : toLpTop volume ℂ f = ∑' j, u.block j := Lp.ext <| by
+    filter_upwards [coeFn_toLpTop (𝕜 := ℂ) volume f,
+      Lp.coeFn_tsum (tsum_eNorm_ne_top_iff_summable_norm.2 hsum), ae_all_iff.2 hG] with x h₁ h₂ h₃
+    rw [h₁, h₂, tsum_congr h₃, coe_ofNormedAddCommGroup]
+  -- In `𝓢'` the blocks sum to `u`.
+  have h := hsum.of_norm.hasSum.mapL (Lp.toTemperedDistributionCLM F volume ∞)
+  simp only [Lp.toTemperedDistributionCLM_apply, coe_block] at h
+  rw [hf]
+  exact h.unique (hasSum_littlewoodPaleyBlock φ u.toDistr)
 
-variable (F) in
 /-- **`B^k_{∞,1}` consists of bounded `C^k` functions.** There is a constant `C`, depending only on
-`k` and `φ`, such that every `u ∈ B^k_{∞,1}` is the tempered distribution of a bounded continuous
-`C^k` function whose derivatives through order `k` are bounded by `C ‖u‖`. -/
+`E`, `k` and `φ`, such that every `u ∈ B^k_{∞,1}`, with values in any complex Banach space `F`, is
+the tempered distribution of a bounded continuous `C^k` function whose derivatives through order `k`
+are bounded by `C ‖u‖`. -/
 theorem exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le (k : ℕ) :
-    ∃ C : ℝ≥0, ∀ u : BesovSpace F φ k ∞ 1, ∃ f : E →ᵇ F,
+    ∃ C : ℝ≥0, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (u : BesovSpace F φ k ∞ 1), ∃ f : E →ᵇ F,
       (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr ∧ ContDiff ℝ k f ∧
         ∀ m ≤ k, ∀ x, ‖iteratedFDeriv ℝ m f x‖ ≤ C * ‖u‖ := by
   obtain ⟨C, hC⟩ :=
-    exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq F φ
-  refine ⟨(Finset.range (k + 1)).sup C, fun u ↦ ?_⟩
+    exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq φ
+  refine ⟨(Finset.range (k + 1)).sup C, fun {F} _ _ _ u ↦ ?_⟩
   -- The norm of `u` is the sum of the weighted blocks `2^{jk} ‖Δⱼ u‖`, and these bound the
   -- derivatives through order `k` of the smooth representatives `Gⱼ` of the blocks.
   choose G hG hGs hGC using fun j ↦ hC (u.coe_block j).symm
@@ -297,11 +179,11 @@ theorem exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le (k : ℕ) :
     rw [mul_assoc]
     gcongr
     exact one_le_pow₀ one_le_two
-  obtain ⟨f, hf, hfk, hfD⟩ := exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum hG
+  obtain ⟨f, hf, hfk, hfD⟩ := exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum (k := k) hG
     (fun j ↦ (hGs j).of_le (by exact_mod_cast le_top))
-    (fun m _ ↦ hu.summable.mul_left (C m : ℝ)) hbound
+    (fun m _ ↦ hu.summable.mul_left (C m : ℝ)) fun m hm ↦ hbound m (by exact_mod_cast hm)
   refine ⟨f, hf, hfk, fun m hm x ↦ ?_⟩
-  rw [hfD m hm]
+  rw [hfD m (by exact_mod_cast hm)]
   refine (tsum_of_norm_bounded (hu.mul_left (C m : ℝ)) (hbound m hm · x)).trans ?_
   gcongr
   exact Finset.le_sup (Finset.mem_range_succ_iff.2 hm)
@@ -318,7 +200,7 @@ private theorem exists_ckHolderSpace_exponent_zero_eq (h : k ≤ s - finrank ℝ
     ∃ C : ℝ, ∀ u : BesovSpace F φ s p 1, ∃ f : CkHolderSpace k 0 E F,
       (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, F)) = u.toDistr ∧
         ‖f‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC⟩ := exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le F φ k
+  obtain ⟨C, hC⟩ := exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le φ k
   -- The Bernstein embedding `B^s_{p,1} ⊆ B^{s - n / p}_{∞,1}`, followed by the inclusion in
   -- `B^k_{∞,1}`.
   let S : BesovSpace F φ s p 1 →L[ℂ] BesovSpace F φ k ∞ 1 :=
@@ -327,7 +209,8 @@ private theorem exists_ckHolderSpace_exponent_zero_eq (h : k ≤ s - finrank ℝ
   refine ⟨(k + 3) * C * ‖S‖, fun u ↦ ?_⟩
   obtain ⟨f, hf, hfk, hfC⟩ := hC (S u)
   have hH : HolderWith (2 * (C * ‖S u‖₊)) 0 (iteratedFDeriv ℝ k f) :=
-    holderWith_zero_of_nnnorm_le fun x ↦ hfC k le_rfl x
+    holderWith_zero_of_nnnorm_le fun x ↦ NNReal.coe_le_coe.1 <| by
+      simpa only [NNReal.coe_mul, coe_nnNorm] using hfC k le_rfl x
   refine ⟨.ofContDiff f hfk (fun m hm ↦ ⟨_, hfC m hm⟩) hH.memHolder, ?_, ?_⟩
   · rw [show (CkHolderSpace.ofContDiff f hfk (fun m hm ↦ ⟨_, hfC m hm⟩)
       hH.memHolder).toBoundedContinuousFunction = f from BoundedContinuousFunction.ext fun x ↦ by
@@ -349,21 +232,17 @@ the `C^k` function with bounded derivatives through order `k` representing it
 through order `k`. -/
 def toCkHolderSpaceExponentZero (h : k ≤ s - finrank ℝ E / p.toReal) :
     BesovSpace F φ s p 1 →L[ℝ] CkHolderSpace k 0 E F :=
-  have hinj {f g : CkHolderSpace k 0 E F}
-      (hfg : (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, F)) =
-        toLpTop volume ℂ g.toBoundedContinuousFunction) : f = g :=
-    CkHolderSpace.toBoundedContinuousFunction_injective
-      (toTemperedDistribution_toLpTop_injective hfg)
   have hf := (exists_ckHolderSpace_exponent_zero_eq (F := F) φ h).choose_spec
+  -- The representative as a bounded continuous function is linear.
+  have hR (u : BesovSpace F φ s p 1) := (hf u).choose_spec.1
   LinearMap.mkContinuous
     { toFun u := (hf u).choose
-      map_add' u v := hinj <| by
-        rw [(hf _).choose_spec.1, CkHolderSpace.toBoundedContinuousFunction_add, map_add,
-          Lp.toTemperedDistribution_add, (hf u).choose_spec.1, (hf v).choose_spec.1, toDistr_add]
-      map_smul' c u := hinj <| by
-        rw [(hf _).choose_spec.1, RingHom.id_apply, CkHolderSpace.toBoundedContinuousFunction_smul,
-          ← Complex.coe_smul c, ← Complex.coe_smul c, map_smul, Lp.toTemperedDistribution_smul,
-          (hf u).choose_spec.1, toDistr_smul] }
+      map_add' u v := CkHolderSpace.toBoundedContinuousFunction_injective <|
+        (map_add_of_forall_toLpTop_eq hR u v).trans
+          (CkHolderSpace.toBoundedContinuousFunction_add _ _).symm
+      map_smul' c u := CkHolderSpace.toBoundedContinuousFunction_injective <|
+        (map_smul_of_forall_toLpTop_eq hR c u).trans
+          (CkHolderSpace.toBoundedContinuousFunction_smul _ _).symm }
     (exists_ckHolderSpace_exponent_zero_eq (F := F) φ h).choose fun u ↦ (hf u).choose_spec.2
 
 variable {φ} {h : k ≤ s - finrank ℝ E / p.toReal}
@@ -382,8 +261,8 @@ theorem coe_toCkHolderSpaceExponentZero_eq_of_toDistr_eq {u : BesovSpace F φ s 
     (hf : (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr) :
     ⇑(toCkHolderSpaceExponentZero F φ h u) = f := by
   rw [← CkHolderSpace.coe_toBoundedContinuousFunction]
-  exact congrArg DFunLike.coe <| toTemperedDistribution_toLpTop_injective (μ := volume) <|
-    (toLpTop_toCkHolderSpaceExponentZero u).trans hf.symm
+  exact congrArg DFunLike.coe
+    (apply_eq_of_forall_toLpTop_eq (toLpTop_toCkHolderSpaceExponentZero (h := h)) hf)
 
 /-- `toCkHolderSpaceExponentZero F φ h u` is the only element of `C^k_b` representing `u`. -/
 theorem toCkHolderSpaceExponentZero_eq_iff {u : BesovSpace F φ s p 1} {f : CkHolderSpace k 0 E F} :
