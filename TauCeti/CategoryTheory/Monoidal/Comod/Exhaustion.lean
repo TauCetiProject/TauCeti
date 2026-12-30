@@ -269,7 +269,7 @@ theorem ιGlueIso_inv_app_hom (j : J) (X : (E.P j).FullSubcategory) :
   E.glueObjIso_inv_hom c X.property
 
 /-- The glued functor is faithful if the functors on the pieces are. -/
-theorem faithful_glue [∀ j, (E.piece j).Faithful] : (E.glue c).Faithful where
+instance faithful_glue [∀ j, (E.piece j).Faithful] : (E.glue c).Faithful where
   map_injective {X Y f g} h := by
     obtain ⟨i, hX⟩ := E.exists_mem X
     obtain ⟨j, hY⟩ := E.exists_mem Y
@@ -353,7 +353,6 @@ colimit whose underlying object satisfies `Q`. -/
 theorem isEquivalence_lift_glue [∀ j, (E.piece j).Full] [∀ j, (E.piece j).Faithful] :
     ((Q.inverseImage (forget D c.pt.X)).lift (E.glue c) hG).IsEquivalence where
   faithful :=
-    have := E.faithful_glue c
     Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ (E.glue c) hG)
   full :=
     have (X : M) : IsFinitelyPresentable.{w} (G.obj X) := hQ _ (hG X)

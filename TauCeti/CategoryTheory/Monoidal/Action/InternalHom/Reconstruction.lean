@@ -23,13 +23,13 @@ such that the restriction of `F` to `P j` is represented by an object `m j` of `
 monoids, the internal endomorphisms of `m j`; by the Yoneda lemma there are transition morphisms
 `m k ⟶ m j` for `j ≤ k`, so that the duals of the `F.obj (m j)` form a directed system of comonoids.
 
-Let `ι : A ⥤ D` be a strong monoidal functor, such as the inclusion of `A` in its category of
+Let `ι : A ⥤ D` be an oplax monoidal functor, such as the inclusion of `A` in its category of
 ind-objects, and let `H` be the point of a cocone on the image of this system in `D`. This file
 constructs a functor from `M` to right `H`-comodules in `D` with underlying functor `F ⋙ ι`. It is
 an equivalence onto the right `H`-comodules whose underlying object comes from `A`, when
 
 * the family `P j` is indexed by a nonempty directed preorder `J`, and `H` is the colimit;
-* `ι` is fully faithful, and the objects `ι.obj X` are finitely presentable in `D`;
+* `ι` is strong monoidal and fully faithful, and the objects `ι.obj X` are finitely presentable in `D`;
 * `F` satisfies the monadicity hypotheses, on coequalizers of `F`-split pairs, on each `P j`;
 * the lineators of `F` at the objects `m j` are invertible, which is automatic when `A` is rigid;
 * the tensor product of `D` preserves colimits of shape `J` in each variable.
@@ -110,13 +110,13 @@ section Transition
 variable {i j : J} (h : i ≤ j)
 
 /-- The restriction of `F` to `E.P i` is that of the restriction of `F` to `E.P j`. -/
-private def restrictHom : (E.P i).ι ⋙ F ⟶ ObjectProperty.ιOfLE (E.monotone h) ⋙ (E.P j).ι ⋙ F where
-  app Y := 𝟙 (F.obj Y.obj)
-  naturality _ _ f := (Category.comp_id (F.map f.hom)).trans (Category.id_comp (F.map f.hom)).symm
+private def restrictHom : (E.P i).ι ⋙ F ⟶ ObjectProperty.ιOfLE (E.monotone h) ⋙ (E.P j).ι ⋙ F :=
+  Functor.whiskerRight (ObjectProperty.ιOfLECompιIso (E.monotone h)).inv F
 
 private theorem restrictHom_app (Y : (E.P i).FullSubcategory) :
     (E.restrictHom h).app Y = 𝟙 (F.obj Y.obj) :=
-  rfl
+  -- The components of `ObjectProperty.ιOfLECompιIso` are identities.
+  F.map_id Y.obj
 
 /-- The transition morphism `E.obj j ⟶ E.obj i` between the representing objects, for `i ≤ j`: it
 corresponds to the inclusion of `E.P i` in `E.P j`, by the Yoneda lemma for internal Homs. -/
@@ -262,8 +262,7 @@ noncomputable def comodExhaustion : Comod.Exhaustion (F ⋙ mopFunctor A) E.endD
       (E.pairing i) (E.pairing j)).hom.app ⟨X, hX⟩
     have he : e.hom = 𝟙 (mop (F.obj X)) := by
       rw [internalHomRightComodTransitionIso_hom_app_hom]
-      -- The comparison of internal Homs is `E.restrictHom h`, whose components are identities.
-      exact congrArg (fun f => (f.app ⟨X, hX⟩).mop) (E.internalHomMap_transition h)
+      exact congrArg (fun f => f.mop) (E.internalHomMap_transition_app h ⟨X, hX⟩)
     have h₁ := e.hom_coact
     rw [he] at h₁
     have key {Y Z : Aᴹᵒᵖ} {a b : Y ⟶ Z ⊙ₗ Y} (h : 𝟙 Y ≫ b = a ≫ Z ⊴ₗ 𝟙 Y) :
@@ -301,8 +300,8 @@ theorem comodExhaustion_coact {j : J} {X : M} (hX : E.comodExhaustion.P j X) :
   -- targets are values of composite functors, which prevents rewriting with these lemmas.
   exact key _
 
-variable {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D) [ι.Monoidal]
-  [IsDirectedOrder J] (c : Cocone (E.endDual ⋙ ι.opMop.mapComon))
+variable {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D)
+  [ι.OplaxMonoidal] [IsDirectedOrder J] (c : Cocone (E.endDual ⋙ ι.opMop.mapComon))
 
 /-- The functor from `M` to right comodules in `D` over the point of a cocone `c` on the system of
 comonoids `ι.obj (E.dual j)`, for instance over its colimit. Its underlying functor is `F ⋙ ι`. -/

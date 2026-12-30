@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
-public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
+public import TauCeti.CategoryTheory.Monoidal.Opposite.Transfer
 public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import Mathlib.CategoryTheory.Limits.Creates
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 /-!
 # Colimits of internal module objects
