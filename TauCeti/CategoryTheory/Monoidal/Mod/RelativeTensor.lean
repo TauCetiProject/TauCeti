@@ -454,7 +454,8 @@ variable (V : Bimod A B)
 /-- The left action `A ⊗ V ⟶ V` of a bimodule, as a morphism of right `B`-modules. -/
 def actLeftRightModHom : A.X ⊙ₗ (toRightMod A B).obj V ⟶ (toRightMod A B).obj V :=
   Mod.Hom.mk' V.actLeft.mop (Quiver.Hom.unmop_inj (by
-    rw [unmop_comp, Mod.rightModLeftAction_actionObj_smul, Category.assoc]
+    rw [unmop_comp, Mod.rightModLeftAction_actionObj_smul, Category.assoc, toRightMod_smul,
+      Quiver.Hom.unmop_mop]
     exact V.middle_assoc.symm))
 
 omit [HasCoequalizers C] [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
@@ -468,8 +469,8 @@ noncomputable def rightModTensorπHom (M : Mod Cᴹᵒᵖ (mop A.X)) :
     unmop M.X ⊙ₗ (toRightMod A B).obj V ⟶ (rightModTensor V).obj M :=
   haveI h : γ[mop B.X, (unmop M.X ⊙ₗ (toRightMod A B).obj V).X].unmop ≫ rightModTensorπ V M =
       rightModTensorπ V M ▷ B.X ≫ γ[mop B.X, ((rightModTensor V).obj M).X].unmop := by
-    rw [Mod.rightModLeftAction_actionObj_smul, rightModTensorπ_whiskerRight_smul, Category.assoc]
-    rfl
+    rw [Mod.rightModLeftAction_actionObj_smul, rightModTensorπ_whiskerRight_smul, Category.assoc,
+      toRightMod_smul, Quiver.Hom.unmop_mop]
   Mod.Hom.mk' (rightModTensorπ V M).mop (Quiver.Hom.unmop_inj h)
 
 /-- The underlying morphism of `rightModTensorπHom V M` is the quotient map. -/

@@ -377,27 +377,38 @@ noncomputable def isColimitRightModSmulHomCofork (M : Mod Cᴹᵒᵖ (mop A)) :
     Monad.Algebra.isoMk (Iso.refl (X ⊗ A)) (by
       simp only [Iso.refl_hom, Monad.free_obj_a, freeRightModAdjunction_toMonad_μ_app,
         freeRightModAdjunction_comparison_obj_a, rightModLeftAction_actionObj_smul]
-      exact ((Functor.map_id _ _ =≫ _).trans (Category.id_comp _)).trans (Category.comp_id _).symm)
+      -- The two carriers agree only by definition, so `Functor.map_id` cannot fire on the
+      -- identity. Restate the goal in `C`: the monad is `- ▷ A`
+      -- (`freeRightModAdjunction_toMonad_map`) and the regular module acts by multiplication.
+      change 𝟙 (X ⊗ A) ▷ A ≫ (α_ X A A).hom ≫ X ◁ μ[A] = ((α_ X A A).hom ≫ X ◁ μ[A]) ≫ 𝟙 (X ⊗ A)
+      rw [id_whiskerRight, Category.id_comp, Category.comp_id])
   have ha := freeRightModAdjunction_comparison_obj_a A M
-  -- The comparison is an equivalence, so it reflects the Beck coequalizer of `M`. The underlying
-  -- morphisms of `e` are identities, so the compatibilities hold on underlying morphisms of `C`,
-  -- up to the action of `M` (`ha`) and the multiplication of the monad.
+  -- The comparison is an equivalence, so it reflects the Beck coequalizer of `M`.
   apply isColimitOfIsColimitCoforkMap (Monad.comparison (freeRightModAdjunction A))
   refine Cofork.isColimitOfIsos _ (Monad.beckAlgebraCoequalizer
     ((Monad.comparison (freeRightModAdjunction A)).obj M)) _ (e _).symm (e _).symm (Iso.refl _)
     ?_ ?_ ?_
+  -- The underlying morphisms of `e` are identities, and the carriers on the two sides agree only by
+  -- definition, so `Monad.Algebra.comp_f` and `Monad.Algebra.isoMk_hom_f` cannot rewrite these
+  -- goals. Each one is restated in `C`: the top and bottom maps of the Beck cofork are the free
+  -- monad `- ▷ A` applied to the action of `M` and the multiplication of the monad, and its
+  -- projection is the action of `M`.
   all_goals ext
-  · exact ((Category.id_comp _).trans (congrArg (· ▷ A) ha.symm)).trans (Category.comp_id _).symm
-  · have h : ((Monad.comparison (freeRightModAdjunction A)).map
-        ((αₗ (unmop M.X) A (regular (mop A))).hom ≫ unmop M.X ⊴ₗ rightModMulHom A)).f =
-          (α_ (unmop M.X) A A).hom ≫ unmop M.X ◁ μ[A] := by
-      rw [freeRightModAdjunction_comparison_map_f, Mod.comp_hom', unmop_comp,
-        rightModLeftAction_actionAssocIso_hom_hom, rightModLeftAction_actionHomRight_hom,
-        rightModMulHom_hom_unmop]
-      rfl
-    exact ((Category.id_comp _).trans
-      (h.trans (freeRightModAdjunction_toMonad_μ_app A _).symm)).trans (Category.comp_id _).symm
-  · exact ((Category.id_comp _).trans (Category.comp_id _)).trans ha
+  · change 𝟙 _ ≫ γ[mop A, M.X].unmop ▷ A =
+      ((Monad.comparison (freeRightModAdjunction A)).obj M).a ▷ A ≫ 𝟙 _
+    rw [Category.id_comp, Category.comp_id]
+    exact congrArg (· ▷ A) ha.symm
+  · change 𝟙 _ ≫ ((αₗ (unmop M.X) A (regular (mop A))).hom ≫
+        unmop M.X ⊴ₗ rightModMulHom A).hom.unmop =
+      (freeRightModAdjunction A).toMonad.μ.app (unmop M.X) ≫ 𝟙 _
+    rw [Category.id_comp, Category.comp_id, freeRightModAdjunction_toMonad_μ_app, Mod.comp_hom',
+      unmop_comp, rightModLeftAction_actionAssocIso_hom_hom, rightModLeftAction_actionHomRight_hom,
+      rightModMulHom_hom_unmop]
+    -- The carrier `(regular (mop A)).X.unmop` is `A` by definition (`Mod.regular_X`).
+    rfl
+  · change 𝟙 _ ≫ ((Monad.comparison (freeRightModAdjunction A)).obj M).a ≫ 𝟙 _ =
+      (rightModSmulHom M).hom.unmop
+    rw [Category.id_comp, Category.comp_id, ha, rightModSmulHom_hom_unmop]
 
 end SmulHom
 
