@@ -14,7 +14,6 @@ import TauCeti.Geometry.Lie.Adjoint.WordMap
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.ProperAction.SubMulAction
 
 /-!
