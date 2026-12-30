@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.J
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 
 import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Functoriality
+import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.WeilPair
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
@@ -72,6 +73,7 @@ every such `P` and any prescribed jumps (`TauCeti.GaloisRep.isSphericalAbove_tri
   under `ℚ_ℓᵃˡᵍ`-linear equivalences of representations.
 * `TauCeti.GaloisRep.isGoodAt_trivial`, `TauCeti.GaloisRep.isFiniteTypeAt_trivial`,
   `TauCeti.GaloisRep.polyKillsAt_trivial_of_valuation_eq_one`,
+  `TauCeti.GaloisRep.polyKillsAt_trivial`,
   `TauCeti.GaloisRep.isSphericalAbove_trivial_of_notMem`: witnesses on the trivial representation.
 
 ## Provenance
@@ -382,6 +384,21 @@ theorem polyKillsAt_trivial_of_valuation_eq_one (hℓ : A.valuation (ℓ : Ω) =
   (polyKillsAt_iff_of_valuation_eq_one hℓ).2 <| by
     have h1 : Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V s = 1 := rfl
     rw [h1, Polynomial.aeval_def, Polynomial.eval₂_at_one, hP, map_zero]
+
+/-- For a number field `K`, every polynomial vanishing at `1` kills every `s ∈ Gal(Ω/K)` on the
+trivial representation at every place `A` (both away from `ℓ` and above `ℓ`). -/
+theorem polyKillsAt_trivial [NumberField K] (hP : P.eval 1 = 0) :
+    PolyKillsAt K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) A s P := by
+  refine ⟨fun hℓ ↦ (polyKillsAt_trivial_of_valuation_eq_one hℓ hP).aeval_eq_zero hℓ,
+    fun L hs k hk ↦ ?_⟩
+  rw [restrictScalars_decompRep_trivial]
+  let : Module ℚ_[ℓ] V := Module.compHom V (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ))
+  have : IsScalarTower ℚ_[ℓ] (PadicAlgCl ℓ) V := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V := IsScalarTower.of_algebraMap_smul fun r v ↦ by
+    rw [← algebraMap_smul (PadicAlgCl ℓ),
+      ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (PadicAlgCl ℓ), algebraMap_smul]
+  exact isKilledBy_trivial
+    ((L.isOpenEmbedding_toGal K).isOpen_range.mem_nhds ⟨1, map_one _⟩) hk hP
 
 /-- For a finite place `w` of `K` not dividing `ℓ`, the trivial representation is spherical above
 `w` for any polynomial vanishing at `1` and any prescribed jumps, since the condition on jumps is
