@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CentralTranslation
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
-import TauCeti.RepresentationTheory.GKModule.CommutingAction.CentralTranslation
-import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
+import TauCeti.RepresentationTheory.Admissible.Quotient
 
 /-!
 # Finite multiplicities from fixed-type finiteness
@@ -42,12 +42,17 @@ level. No assumption that the field is algebraically closed is used.
 
 * `TauCeti.GKModule.CommutingAction.IsAdmissible.hasFiniteFixedTypes`: an admissible action has
   finite fixed types.
+* `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.finiteDimensional_of_finiteDimensional`: the
+  definition asks for finiteness at the irreducible `σ`, and it follows for all finite-dimensional
+  ones.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.finiteDimensional_quotient_ker_centralAction`: the
   annihilator in `Z` of an irreducible admissible action has finite codimension, when `K` commutes
   with `Z` and `G` is nonarchimedean and locally compact.
 * `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top`: an irreducible
   admissible action has finite multiplicity in an action with finite fixed types, under the same
   assumptions on `K` and `G`.
+* `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite`:
+  the same without these conditions, when every vector of the ambient action is finite under `Z`.
 * `TauCeti.GKModule.CommutingAction.IsAdmissible.multiplicity_lt_top`: an irreducible action has
   finite multiplicity in an admissible one, when `G` is nonarchimedean and locally compact.
 
@@ -123,6 +128,16 @@ theorem mem_fixedTypeHom {σ : Representation k K S} {J : Subgroup G} {I : Ideal
       ∀ s, f s ∈ A.invariants J ∧ ∀ z ∈ I, centralAction k 𝔤 V z (f s) = 0 :=
   Iff.rfl
 
+/-- If `v` is fixed by `J` and its `K`-orbit is killed by `I`, the inclusion of the span of the
+orbit is a map of level `J` killed by `I`. -/
+theorem subtype_cyclicSubrepresentation_mem_fixedTypeHom {J : Subgroup G} {I : Ideal Z} {v : V}
+    (hv : v ∈ A.killedInvariants J I) :
+    (cyclicSubrepresentation M.ρ v).subtype ∈ A.fixedTypeHom _ J I := by
+  refine mem_fixedTypeHom.2 fun s ↦ ?_
+  have hs := mem_killedInvariants.1 (cyclicSubrepresentation_le_iff.2 hv s.property)
+  rw [Subrepresentation.coe_subtype]
+  exact ⟨hs.1, fun z hz ↦ by simpa using hs.2 z hz 1⟩
+
 /-- Shrinking the level and the central ideal enlarges the space of maps. -/
 theorem fixedTypeHom_anti {σ : Representation k K S} {J J' : Subgroup G} {I I' : Ideal Z}
     (hJ : J' ≤ J) (hI : I' ≤ I) : A.fixedTypeHom σ J I ≤ A.fixedTypeHom σ J' I' := fun _ hf s ↦
@@ -144,6 +159,19 @@ theorem comp_mem_fixedTypeHom {σ : Representation k K S} {J : Subgroup G} {I : 
   · have h := UniversalEnvelopingAlgebra.map_centralAction q.toLieModuleHom z (f s)
     rw [hI z hz, map_zero, Hom.coe_toLieModuleHom] at h
     exact h.symm
+
+/-- Composition with a `K`-endomorphism of `M` that commutes with `J` and with the centre keeps the
+level and the central ideal. The endomorphism need not commute with `𝔤` or with all of `G`. -/
+theorem comp_mem_fixedTypeHom_of_commute {σ : Representation k K S} {J : Subgroup G} {I : Ideal Z}
+    {e : IntertwiningMap M.ρ M.ρ} (hJ : ∀ g ∈ J, ∀ v, e (A.ρ g v) = A.ρ g (e v))
+    (hZ : ∀ z ∈ I, ∀ v, e (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (e v))
+    {f : IntertwiningMap σ M.ρ} (hf : f ∈ A.fixedTypeHom σ J I) :
+    e.comp f ∈ A.fixedTypeHom σ J I := by
+  refine mem_fixedTypeHom.2 fun s ↦ ?_
+  obtain ⟨hs, hs'⟩ := mem_fixedTypeHom.1 hf s
+  rw [IntertwiningMap.comp_apply]
+  exact ⟨A.mem_invariants.2 fun g ↦ by rw [← hJ g g.property, A.mem_invariants.1 hs g],
+    fun z hz ↦ by rw [← hZ z hz, hs' z hz, map_zero]⟩
 
 /-- Finiteness for a type passes to the types that receive a surjection from it. -/
 theorem finiteDimensional_fixedTypeHom_of_surjective {σ : Representation k K S}
@@ -174,6 +202,22 @@ theorem finiteDimensional_fixedTypeHom_of_injective {σ : Representation k K S} 
       (r f : IntertwiningMap σ M.ρ) s = q ((f : IntertwiningMap σ N.ρ) s) := by
     simp [r, ← IntertwiningMap.comp_def]
   refine Module.Finite.of_injective r fun f f' h ↦ Subtype.ext <| DFunLike.ext _ _ fun s ↦ hi ?_
+  rw [← hr, ← hr, h]
+
+/-- The space of maps from `σ` of a given level and central ideal is finite-dimensional if their
+values lie in a subrepresentation `P` of the action of `K` such that the `K`-maps from `σ` to `P`
+form a finite-dimensional space. -/
+theorem finiteDimensional_fixedTypeHom_of_forall_mem {σ : Representation k K S} {J : Subgroup G}
+    {I : Ideal Z} (P : Subrepresentation M.ρ) (hP : ∀ f ∈ A.fixedTypeHom σ J I, ∀ s, f s ∈ P)
+    [FiniteDimensional k (IntertwiningMap σ P.toRepresentation)] :
+    FiniteDimensional k (A.fixedTypeHom σ J I) := by
+  let r : A.fixedTypeHom σ J I →ₗ[k] IntertwiningMap σ P.toRepresentation :=
+    { toFun f := f.val.codRestrict P (hP f f.property)
+      map_add' f f' := by ext s; simp
+      map_smul' c f := by ext s; simp }
+  have hr (f : A.fixedTypeHom σ J I) (s : S) : (r f s : V) = (f : IntertwiningMap σ M.ρ) s :=
+    IntertwiningMap.codRestrict_apply_coe _ _ _ s
+  refine Module.Finite.of_injective r fun f f' h ↦ Subtype.ext <| DFunLike.ext _ _ fun s ↦ ?_
   rw [← hr, ← hr, h]
 
 /-- **Restriction to a fixed type.** A joint intertwiner out of an irreducible `B` is determined by
@@ -230,6 +274,41 @@ theorem HasFiniteFixedTypes.finiteDimensional (hA : A.HasFiniteFixedTypes)
   have := hA f.range (e.isIrreducible hσ) J hJ I hI
   exact finiteDimensional_fixedTypeHom_of_surjective e.symm.toIntertwiningMap e.symm.surjective
 
+/-- In an action with finite fixed types, the vectors of a compact open level that are killed by an
+ideal of finite codimension in the centre have finite multiplicities for `K`. -/
+theorem HasFiniteFixedTypes.hasFiniteMultiplicities_killedInvariants (hA : A.HasFiniteFixedTypes)
+    (J : OpenSubgroup G) (hJ : IsCompact (J : Set G)) (I : Ideal Z)
+    [FiniteDimensional k (Z ⧸ I)] :
+    (A.killedInvariants J.toSubgroup I).toRepresentation.HasFiniteMultiplicities := by
+  refine (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_
+  let P := A.killedInvariants J.toSubgroup I
+  have := hA.finiteDimensional U.toRepresentation J hJ I
+  let r : IntertwiningMap U.toRepresentation P.toRepresentation →ₗ[k]
+      A.fixedTypeHom U.toRepresentation J.toSubgroup I :=
+    (IntertwiningMap.llcomp U.toRepresentation P.toRepresentation M.ρ P.subtype).codRestrict _
+      fun f ↦ mem_fixedTypeHom.2 fun s ↦ by
+        have h := mem_killedInvariants.1 (f s).property
+        rw [← IntertwiningMap.comp_def, IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
+        exact ⟨h.1, fun z hz ↦ by simpa using h.2 z hz 1⟩
+  have hr (f : IntertwiningMap U.toRepresentation P.toRepresentation) (s : U.toSubmodule) :
+      (r f : IntertwiningMap U.toRepresentation M.ρ) s = (f s : V) := by
+    simp [r, ← IntertwiningMap.comp_def]
+  refine Module.Finite.of_injective r fun f f' h ↦ DFunLike.ext _ _ fun s ↦ Subtype.ext ?_
+  rw [← hr, ← hr, h]
+
+/-- In an action with finite fixed types, the maps of a fixed level and central ideal from any
+finite-dimensional representation of `K` form a finite-dimensional space. -/
+theorem HasFiniteFixedTypes.finiteDimensional_of_finiteDimensional (hA : A.HasFiniteFixedTypes)
+    [FiniteDimensional k S] (σ : Representation k K S) (J : OpenSubgroup G)
+    (hJ : IsCompact (J : Set G)) (I : Ideal Z) [FiniteDimensional k (Z ⧸ I)] :
+    FiniteDimensional k (A.fixedTypeHom σ J.toSubgroup I) := by
+  have h := hA.hasFiniteMultiplicities_killedInvariants J hJ I
+  have := h.finiteDimensional_of_finiteDimensional σ
+  refine finiteDimensional_fixedTypeHom_of_forall_mem (A.killedInvariants J.toSubgroup I)
+    fun f hf s ↦ mem_killedInvariants.2 ⟨(mem_fixedTypeHom.1 hf s).1, fun z hz a ↦ ?_⟩
+  rw [← IntertwiningMap.isIntertwining]
+  exact (mem_fixedTypeHom.1 hf _).2 z hz
+
 /-- A joint embedding into an action with finite fixed types gives finite fixed types. -/
 theorem HasFiniteFixedTypes.of_injective (hA : A.HasFiniteFixedTypes) (q : N.Hom M)
     (hq : B.ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap) (hi : Function.Injective q) :
@@ -248,20 +327,10 @@ theorem IsAdmissible.finiteDimensional_fixedTypeHom (hA : A.IsAdmissible)
     (σ : Representation k K S) [σ.IsIrreducible] (J : OpenSubgroup G)
     (hJ : IsCompact (J : Set G)) (I : Ideal Z) :
     FiniteDimensional k (A.fixedTypeHom σ J.toSubgroup I) := by
-  let P := A.invariants J.toSubgroup
-  have := ((M.hasFiniteMultiplicities_submodule_iff P).1
+  have := ((M.hasFiniteMultiplicities_submodule_iff (A.invariants J.toSubgroup)).1
     (hA.hasFiniteMultiplicities_invariants J hJ)).finiteDimensional σ
-  let r : A.fixedTypeHom σ J.toSubgroup I →ₗ[k]
-      IntertwiningMap σ P.toSubrepresentation.toRepresentation :=
-    { toFun f := f.val.codRestrict P.toSubrepresentation fun s ↦
-        GKSubmodule.mem_toSubrepresentation.2 (mem_fixedTypeHom.1 f.property s).1
-      map_add' f f' := by ext s; simp
-      map_smul' c f := by ext s; simp }
-  have hr (f : A.fixedTypeHom σ J.toSubgroup I) (s : S) :
-      (r f s : V) = (f : IntertwiningMap σ M.ρ) s :=
-    IntertwiningMap.codRestrict_apply_coe _ _ _ s
-  refine Module.Finite.of_injective r fun f f' h ↦ Subtype.ext <| DFunLike.ext _ _ fun s ↦ ?_
-  rw [← hr, ← hr, h]
+  exact finiteDimensional_fixedTypeHom_of_forall_mem (A.invariants J.toSubgroup).toSubrepresentation
+    fun f hf s ↦ GKSubmodule.mem_toSubrepresentation.2 (mem_fixedTypeHom.1 hf s).1
 
 /-- An admissible action has finite fixed types. -/
 theorem IsAdmissible.hasFiniteFixedTypes (hA : A.IsAdmissible) : A.HasFiniteFixedTypes :=
@@ -374,5 +443,35 @@ theorem IsAdmissible.multiplicity_lt_top [NonarchimedeanGroup G] [WeaklyLocallyC
     hB.finiteDimensional_jointHom hj hU0
 
 end Group
+
+/-- **An irreducible action has finite multiplicity in an action with finite fixed types all of
+whose vectors are finite under the centre** of the enveloping algebra, when that action is smooth
+and `G` is nonarchimedean and locally compact. Neither admissibility of the irreducible action nor a
+condition on `K` and the centre is needed. -/
+theorem HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite {K G : Type*} [Group K]
+    {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V} {N : GKModule Ad W} [Group G]
+    [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+    {A : CommutingAction M G} {B : CommutingAction N G} [A.ρ.IsSmooth]
+    (hA : A.HasFiniteFixedTypes) (hZ : ∀ v : V, IsCenterFinite k 𝔤 v) (hB : B.IsIrreducible) :
+    A.multiplicity B < ⊤ := by
+  by_cases h0 : A.multiplicity B = 0
+  · simp [h0]
+  obtain ⟨q, hq, hi⟩ := hB.multiplicity_ne_zero_iff.1 h0
+  have : B.ρ.IsSmooth := (isSubquotientOf_of_injective q hq hi).isSmooth
+  have := hB.nontrivial
+  obtain ⟨w, hw⟩ := exists_ne (0 : W)
+  have hwZ : IsCenterFinite k 𝔤 w :=
+    .of_injective (f := q.toLieModuleHom) (hZ _) (by rwa [Hom.coe_toLieModuleHom])
+  obtain ⟨J, hJ, I, hI, hwI⟩ := B.exists_isCompact_mem_killedInvariants hwZ
+  let C := cyclicSubrepresentation N.ρ w
+  have : FiniteDimensional k C.toSubmodule := by
+    rw [toSubmodule_cyclicSubrepresentation]
+    exact (N.ρ.isGFinite_iff w).1 (N.isGFinite w)
+  have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
+  refine multiplicity_lt_top_iff.2 <| hB.finiteDimensional_jointHom
+    (subtype_cyclicSubrepresentation_mem_fixedTypeHom hwI)
+    ((Subrepresentation.subtype_eq_zero_iff C).not.2 fun h ↦ hw ?_)
+  have hwC : w ∈ C := mem_cyclicSubrepresentation_self w
+  exact Subrepresentation.mem_bot.1 (h ▸ hwC)
 
 end TauCeti.GKModule.CommutingAction

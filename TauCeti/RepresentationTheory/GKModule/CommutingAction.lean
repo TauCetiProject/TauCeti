@@ -676,6 +676,38 @@ theorem isIrreducible_iff_operator : A.IsIrreducible ↔ Nontrivial V ∧
     refine GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective ?_)
     rw [this, GKSubmodule.toLieSubmodule_top, LieSubmodule.top_toSubmodule]
 
+/-- A stable submodule is irreducible exactly when it is minimal among the nonzero stable
+submodules. -/
+theorem isIrreducible_submodule_iff {U : GKSubmodule M} (hU : A.IsStable U) :
+    (A.submodule U hU).IsIrreducible ↔
+      U ≠ ⊥ ∧ ∀ T : GKSubmodule M, A.IsStable T → T ≤ U → T ≠ ⊥ → T = U := by
+  refine ⟨fun h ↦ ⟨?_, fun T hT hle hne ↦ le_antisymm hle fun v hv ↦ ?_⟩, fun ⟨hne, h⟩ ↦ ⟨?_, ?_⟩⟩
+  · have := h.nontrivial
+    obtain ⟨v, hv⟩ := exists_ne (0 : U.toLieSubmodule)
+    exact fun h0 ↦ hv (Subtype.ext (GKSubmodule.eq_bot_iff.1 h0 v v.property))
+  · have ht := h.eq_top _ ((A.isIntertwiningMap_incl U hU).isStable_comap hT) fun h0 ↦
+      hne <| GKSubmodule.eq_bot_iff.2 fun t ht ↦ by
+        have ht' : (⟨t, hle ht⟩ : U.toLieSubmodule) ∈ T.comap U.incl := by
+          rwa [GKSubmodule.mem_comap, GKSubmodule.coe_incl]
+        exact Subtype.ext_iff.1 (GKSubmodule.eq_bot_iff.1 h0 _ ht')
+    have hv' := GKSubmodule.mem_comap.1 (ht ▸ GKSubmodule.mem_top (⟨v, hv⟩ : U.toLieSubmodule))
+    rwa [GKSubmodule.coe_incl] at hv'
+  · obtain ⟨v, hv, hv0⟩ : ∃ v ∈ U, v ≠ 0 := by simpa [GKSubmodule.eq_bot_iff] using hne
+    exact ⟨⟨v, hv⟩, 0, fun h ↦ hv0 (Subtype.ext_iff.1 h)⟩
+  · intro S hS hS0
+    have hmem {u : U.toLieSubmodule} : (u : V) ∈ (U.incl.comp S.incl).range ↔ u ∈ S := by
+      rw [Hom.mem_range]
+      refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun hu ↦ ⟨⟨u, hu⟩, by simp⟩⟩
+      rw [Hom.comp_apply, GKSubmodule.coe_incl, GKSubmodule.coe_incl] at hs
+      exact Subtype.ext hs ▸ s.property
+    have hr := h (U.incl.comp S.incl).range ((A.isIntertwiningMap_incl U hU).comp_gkModuleHom
+      ((A.submodule U hU).isIntertwiningMap_incl S hS)).isStable_range
+      (fun v hv ↦ by obtain ⟨s, rfl⟩ := Hom.mem_range.1 hv; simp) fun h0 ↦ hS0 <|
+        GKSubmodule.ext fun s ↦ by
+          rw [← hmem, h0, GKSubmodule.mem_bot, GKSubmodule.mem_bot, ZeroMemClass.coe_eq_zero]
+    exact GKSubmodule.ext fun u ↦ iff_of_true
+      (hmem.1 (hr.symm ▸ u.property)) (GKSubmodule.mem_top u)
+
 /-- Occurrence as a joint subquotient in terms of the operators of the joint actions. -/
 theorem isSubquotientOf_iff_operator : B.IsSubquotientOf A ↔
     ∃ (U : Submodule k V) (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) (f : U →ₗ[k] W),

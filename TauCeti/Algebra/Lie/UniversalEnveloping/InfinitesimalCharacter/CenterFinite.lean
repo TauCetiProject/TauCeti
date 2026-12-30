@@ -16,8 +16,10 @@ import Mathlib.Algebra.Module.Torsion.Basic
 A vector of a Lie module is finite under the centre of the universal enveloping
 algebra if some ideal of the centre of finite codimension annihilates it.
 Equivalently, its orbit under the centre spans a finitely generated submodule
-over the base ring. Negation preserves this condition over every base ring.
-Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule, and
+over the base ring. More generally, the images of a finitely generated submodule of such vectors
+under the centre together span a finitely generated submodule. Negation preserves this condition
+over every base ring. Over a Noetherian ring it is also stable under sums and differences and
+defines a Lie submodule, and
 a single ideal kills finitely many such vectors.
 
 For automorphic forms this is a condition on one function at a time. The ideal
@@ -172,6 +174,21 @@ def centerFiniteSubmodule [IsNoetherianRing R] : LieSubmodule R L M where
 theorem mem_centerFiniteSubmodule [IsNoetherianRing R] :
     m ∈ centerFiniteSubmodule R L M ↔ IsCenterFinite R L m :=
   (Iff.rfl)
+
+/-- The images of a finitely generated submodule `W` of vectors finite under the centre, under all
+central operators, together span a finitely generated submodule. It is the least submodule that
+contains `W` and is stable under the centre. -/
+theorem fg_iSup_map_centralAction {W : Submodule R M} (hW : W.FG)
+    (h : ∀ m ∈ W, IsCenterFinite R L m) : (⨆ z, W.map (centralAction R L M z)).FG := by
+  obtain ⟨s, rfl⟩ := hW
+  have hs : ⨆ z, (Submodule.span R s).map (centralAction R L M z) =
+      ⨆ m ∈ s, LinearMap.range ((centralAction R L M).toLinearMap.flip m) := by
+    refine le_antisymm (iSup_le fun z ↦ (Submodule.map_span_le _ _ _).2 fun m hm ↦
+      Submodule.mem_iSup_of_mem m <| Submodule.mem_iSup_of_mem hm ⟨z, rfl⟩) (iSup₂_le fun m hm ↦ ?_)
+    rintro _ ⟨z, rfl⟩
+    exact Submodule.mem_iSup_of_mem z (Submodule.mem_map_of_mem (Submodule.subset_span hm))
+  exact hs ▸ Submodule.fg_biSup s _ fun m hm ↦
+    isCenterFinite_iff_fg_range.1 (h m (Submodule.subset_span hm))
 
 /-- Over a Noetherian ring, finitely many vectors that are finite under the centre are killed,
 together with their `R`-span, by a single ideal with quotient finite over `R`. -/

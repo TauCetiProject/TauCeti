@@ -37,6 +37,12 @@ sesquilinear form on a space without a chosen norm.
 * `LinearMap.PairingSpace.inner_def`: the inner product is `P`.
 * `LinearMap.PairingSpace.inner_starProjection`: the pairing of the projections to the line of `Θ`
   is the line pairing.
+* `LinearMap.IsPosDef.isCompl_orthogonalBilin`: a finite-dimensional subspace is complemented by its
+  orthogonal complement.
+* `LinearMap.IsPosDef.commute_projection_orthogonalBilin`: the orthogonal projection to such a
+  subspace commutes with an operator if the subspace is stable under it and under its adjoint.
+* `LinearMap.IsPosDef.mem_sup_orthogonalBilin`: a criterion for a vector to be the sum of a vector
+  of an infinite-dimensional subspace `U` and one orthogonal to `U`.
 
 ## Attribution
 
@@ -144,5 +150,68 @@ theorem linearIsometry_apply (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y)
     LinearEquiv.symm_apply_apply]
 
 end PairingSpace
+
+namespace IsPosDef
+
+variable {V : Type*} [AddCommGroup V] [Module 𝕜 V] {P : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜}
+
+/-- A subspace meets its orthogonal complement for a positive definite form trivially. -/
+theorem disjoint_orthogonalBilin (hP : P.IsPosDef) (U : Submodule 𝕜 V) :
+    Disjoint U (U.orthogonalBilin P) := by
+  refine Submodule.disjoint_def.2 fun x hx hx' ↦ by_contra fun h0 ↦ ?_
+  have h := hP.re_apply_self_pos x h0
+  rw [Submodule.mem_orthogonalBilin.1 hx' x hx, map_zero] at h
+  exact h.false
+
+/-- A finite-dimensional subspace is complemented by its orthogonal complement for a positive
+definite form. -/
+theorem isCompl_orthogonalBilin (hP : P.IsPosDef) (X : Submodule 𝕜 V) [FiniteDimensional 𝕜 X] :
+    IsCompl X (X.orthogonalBilin P) := by
+  refine ⟨hP.disjoint_orthogonalBilin X, codisjoint_iff.2 (eq_top_iff.2 fun v _ ↦ ?_)⟩
+  let e := PairingSpace.equiv P
+  obtain ⟨y, hy, z, hz, h⟩ :=
+    (X.map e.toLinearMap).exists_add_mem_mem_orthogonal (e v)
+  obtain ⟨x, hx, rfl⟩ := hy
+  refine Submodule.mem_sup.2 ⟨x, hx, e.symm z, Submodule.mem_orthogonalBilin.2 fun n hn ↦ ?_, ?_⟩
+  · rw [← PairingSpace.inner_def, e.apply_symm_apply]
+    exact (Submodule.mem_orthogonal _ _).1 hz _ (Submodule.mem_map_of_mem hn)
+  · rw [← e.symm_apply_apply v, h, map_add]
+    simp
+
+/-- Let `T'` be a formal adjoint of `T` for a positive definite form. If `T` and `T'` preserve the
+finite-dimensional subspace `X`, the orthogonal projection to `X` commutes with `T`. -/
+theorem commute_projection_orthogonalBilin (hP : P.IsPosDef) {X : Submodule 𝕜 V}
+    [FiniteDimensional 𝕜 X] {T T' : Module.End 𝕜 V} (h : ∀ v w, P (T' v) w = P v (T w))
+    (hT : ∀ x ∈ X, T x ∈ X) (hT' : ∀ x ∈ X, T' x ∈ X) :
+    Commute (X.projection _ (hP.isCompl_orthogonalBilin X)) T := by
+  rw [LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection _),
+    Submodule.range_projection, Submodule.ker_projection, Module.End.mem_invtSubmodule,
+    Module.End.mem_invtSubmodule]
+  exact ⟨hT, fun y hy ↦ Submodule.mem_orthogonalBilin.2 fun x hx ↦
+    (h x y).symm.trans (Submodule.mem_orthogonalBilin.1 hy _ (hT' x hx))⟩
+
+/-- Let `F` be a finite-dimensional subspace containing `v`. Suppose that each vector of `U` lies in
+a subspace `X ≤ U` such that every vector of `F` has an orthogonal projection to `X`, and this
+projection lies in `F`. Then `v` is the sum of a vector of `U` and a vector orthogonal to `U`. Here
+`U` may be infinite-dimensional and need not have a closed complement. -/
+theorem mem_sup_orthogonalBilin (hP : P.IsPosDef) {U F : Submodule 𝕜 V} [FiniteDimensional 𝕜 F]
+    {v : V} (hv : v ∈ F)
+    (h : ∀ u ∈ U, ∃ X ≤ U, u ∈ X ∧ ∀ f ∈ F, ∃ x ∈ X ⊓ F, f - x ∈ X.orthogonalBilin P) :
+    v ∈ U ⊔ U.orthogonalBilin P := by
+  obtain ⟨p, hp, w, hw, rfl⟩ := Submodule.mem_sup.1 <|
+    (hP.isCompl_orthogonalBilin (U ⊓ F)).sup_eq_top ▸ Submodule.mem_top (x := v)
+  have hwF : w ∈ F := (Submodule.add_mem_iff_right _ hp.2).1 hv
+  refine Submodule.add_mem_sup hp.1 (Submodule.mem_orthogonalBilin.2 fun u hu ↦ ?_)
+  obtain ⟨X, hXU, huX, hX⟩ := h u hu
+  obtain ⟨x, hx, hwx⟩ := hX w hwF
+  -- The projection `x` of `w` to `X` lies in `U ⊓ F`, so it is orthogonal to `w` and vanishes.
+  have h0 : x = 0 := Submodule.disjoint_def.1 (hP.disjoint_orthogonalBilin (X ⊓ F)) x hx <|
+    Submodule.mem_orthogonalBilin.2 fun n hn ↦ by
+      rw [← sub_sub_cancel w x, map_sub,
+        Submodule.mem_orthogonalBilin.1 hw n ⟨hXU hn.1, hn.2⟩,
+        Submodule.mem_orthogonalBilin.1 hwx n hn.1, sub_zero]
+  simpa [h0] using Submodule.mem_orthogonalBilin.1 hwx u huX
+
+end IsPosDef
 
 end LinearMap
