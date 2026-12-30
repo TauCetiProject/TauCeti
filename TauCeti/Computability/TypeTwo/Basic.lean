@@ -74,6 +74,15 @@ theorem join_apply (p x : ℕ → ℕ) (z : ℕ) :
   · have hdiv : (2 * k + 1) / 2 = k := by omega
     simp [hdiv]
 
+/-- A stream is the join of its even and odd subsequences. -/
+@[simp]
+theorem join_even_odd (x : ℕ → ℕ) :
+    join (fun k => x (2 * k)) (fun k => x (2 * k + 1)) = x := by
+  have he : (fun k => x (2 * k)) = Stream'.even x := funext fun k => (Stream'.get_even k x).symm
+  have ho : (fun k => x (2 * k + 1)) = Stream'.odd x := funext fun k => (Stream'.get_odd k x).symm
+  rw [join, he, ho]
+  exact Stream'.interleave_even_odd x
+
 /-- Streams agreeing below `m` have joins, with the same first stream, agreeing below `2 m`. -/
 theorem join_mem_cylinder {p x y : ℕ → ℕ} {m : ℕ} (h : y ∈ PiNat.cylinder x m) :
     join p y ∈ PiNat.cylinder (join p x) (2 * m) := by

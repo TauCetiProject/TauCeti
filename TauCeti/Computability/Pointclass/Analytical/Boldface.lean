@@ -8,9 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Computability.Pointclass.Analytical.Basic
 import TauCeti.Computability.SingleOracle.FiniteUse
-import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Composition
 import TauCeti.Computability.TypeTwo.Interpreter
 import TauCeti.Data.PFun.Basic
+import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
 # Boldface agreement between `Σ¹₁(z)` and analytic sets
@@ -20,8 +21,8 @@ lightface `Σ¹₁` relative to some oracle stream `z : ℕ → ℕ`
 (`TauCeti.AnalyticalPointset.analyticSet_iff_exists_isSigma11In`).
 
 * From `Σ¹₁(z)` to analytic: by finite use of oracle programs, the set of pairs `(y, x)` on which
-  `Code.eval (join (join z y) x) c 0` diverges is closed in `(ℕ → ℕ) × (ℕ → ℕ)`, hence Polish, and
-  `A` is its projection to the first coordinate.
+  `Code.eval (join (join z y) x) c 0` diverges is closed in `(ℕ → ℕ) × (ℕ → ℕ)`, hence analytic,
+  and `A` is its projection to the first coordinate.
 * From analytic to `Σ¹₁(z)`: a nonempty analytic subset of Baire space is the continuous image of
   `ℕ → ℕ` under some `f`, which is Type-2 computable relative to some advice `z`. Then `y ∈ A`
   holds iff some `x` satisfies `∀ n, f x n = y n`, expressed as the divergence of an unbounded
@@ -86,106 +87,61 @@ theorem IsSigma11In.analyticSet {z : ℕ → ℕ} {A : Set (ℕ → ℕ)}
   obtain ⟨c, hc⟩ := isSigma11In_iff.1 hA
   let S : Set ((ℕ → ℕ) × (ℕ → ℕ)) :=
     {p | ¬ (Code.eval (join (join z p.1) p.2 : ℕ →. ℕ) c 0).Dom}
-  have : PolishSpace S := (isClosed_not_dom_eval z c 0).polishSpace
-  have hrange : Set.range (fun p : S => p.val.1) = A := by
+  have himg : Prod.fst '' S = A := by
     ext y
-    simp only [Set.mem_range, Subtype.exists, S, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨⟨y', x⟩, hx, rfl⟩
-      exact (hc () y').2 ⟨x, by simpa using hx⟩
-    · intro hy
-      obtain ⟨x, hx⟩ := (hc () y).1 hy
-      exact ⟨(y, x), by simpa using hx, rfl⟩
-  rw [← hrange]
-  exact MeasureTheory.analyticSet_range_of_polishSpace (continuous_fst.comp continuous_subtypeVal)
-
-/-- Address map reading `join z x` inside `join (join z y) x`. -/
-private def skipMiddleAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then 2 * n else n
-
-private theorem join_comp_skipMiddleAddr (z y x : ℕ → ℕ) :
-    join (join z y) x ∘ skipMiddleAddr = join z x := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · simp [skipMiddleAddr]
-  · simp [skipMiddleAddr]
-
-private theorem computable_skipMiddleAddr : Computable skipMiddleAddr := by
-  open Primrec in
-  exact (ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0))
-    (nat_mul.comp (const 2) .id) .id).to_comp
-
-/-- An unbounded search over a `{0, 1}`-valued test halts iff the test returns `0` somewhere. -/
-private theorem dom_eval_rfind'_probe_iff {O : ℕ →. ℕ} {probe : Code} {p : ℕ → Prop}
-    [DecidablePred p]
-    (hprobe : ∀ n, Code.eval O probe (Nat.pair 0 n) =
-      Part.some (if p n then 1 else 0)) :
-    (Code.eval O (.comp (.rfind' probe) (.pair (.pair .left .right) .zero)) 0).Dom ↔
-      ∃ n, ¬ p n := by
-  rw [Code.eval_comp, Code.eval_pair_left_right_zero, PFun.some_bind, Code.eval_rfind',
-    Part.dom_iff_mem]
-  simp only [Part.mem_map_iff, Nat.add_zero]
-  constructor
-  · rintro ⟨_, n, hn, -⟩
-    have hspec := Nat.rfind_spec hn
-    simp only [hprobe] at hspec
-    exact ⟨n, fun hp => by simp [hp] at hspec⟩
-  · intro hex
-    classical
-    refine ⟨Nat.find hex, Nat.find hex, Nat.mem_rfind.2 ⟨?_, fun {k} hk => ?_⟩, rfl⟩
-    · simp [hprobe, Nat.find_spec hex]
-    · simp [hprobe, not_not.1 (Nat.find_min hex hk)]
+    simp only [Set.mem_image, Prod.exists, S, Set.mem_ofPred_eq]
+    simpa using (hc () y).symm
+  rw [← himg]
+  exact (isClosed_not_dom_eval z c 0).analyticSet.image_fst
 
 /-- From a Type-2 computation of `f` relative to `z`, build a program whose divergence on
 `join (join z y) x` characterizes `f x = y`. -/
 private theorem exists_code_eq_range_witness {eF : Code} {z : ℕ → ℕ} {f : (ℕ → ℕ) → ℕ → ℕ}
     (hf : ComputesIn z eF f) :
     ∃ c : Code, ∀ y x, ¬ (Code.eval (join (join z y) x : ℕ →. ℕ) c 0).Dom ↔ f x = y := by
-  obtain ⟨cfAddr, hcfAddr⟩ := Code.exists_code_of_computable computable_skipMiddleAddr
-  obtain ⟨cyAddr, hcyAddr⟩ := Code.exists_code_of_computable
-    (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 4) Primrec.id)
-      (Primrec.const 2)).to_comp
+  obtain ⟨comp, -, hcomp⟩ := TypeTwo.exists_compose
+  obtain ⟨eId, hid⟩ := TypeTwo.exists_forall_computesIn_id
+  obtain ⟨eConst, hconst⟩ := TypeTwo.exists_forall_computesIn_const
   obtain ⟨ceq, hceq⟩ := Code.exists_code_of_computable
     (Primrec.ite (Primrec.eq.comp (Primrec.fst.comp Primrec.unpair)
       (Primrec.snd.comp Primrec.unpair)) (Primrec.const 1) (Primrec.const 0)).to_comp
-  let fCode : Code := eF.subst (.comp .oracle cfAddr)
-  let yCode : Code := .comp .oracle cyAddr
+  let fCode : Code := comp eF eId
+  let yCode : Code := comp eId eConst
   let probe : Code := .comp ceq (.pair (.comp fCode .right) (.comp yCode .right))
   refine ⟨.comp (.rfind' probe) (.pair (.pair .left .right) .zero), fun y x => ?_⟩
   have hprobe : ∀ n, Code.eval (join (join z y) x : ℕ →. ℕ) probe (Nat.pair 0 n) =
       Part.some (if f x n = y n then 1 else 0) := fun n => by
-    have hfx : Code.eval (join (join z y) x : ℕ →. ℕ) fCode n = Part.some (f x n) := by
-      have hsrc : Code.eval (join (join z y) x : ℕ →. ℕ) (.comp .oracle cfAddr) =
-          (join z x : ℕ →. ℕ) := funext fun k => by
-        rw [Code.eval_comp_oracle (hcfAddr _ k), PFun.coe_val, PFun.coe_val]
-        exact congrArg Part.some (congrFun (join_comp_skipMiddleAddr z y x) k)
-      rw [Code.eval_subst, hsrc, computesIn_iff.1 hf x n]
-    have hyn : Code.eval (join (join z y) x : ℕ →. ℕ) yCode n = Part.some (y n) := by
-      rw [Code.eval_comp_oracle (hcyAddr _ n), PFun.coe_val]
-      have haddr : 4 * id n + 2 = 2 * (2 * n + 1) := by simp only [id_eq]; omega
-      rw [haddr, join_two_mul, join_two_mul_add_one]
+    have hfx : Code.eval (join (join z y) x : ℕ →. ℕ) fCode n = Part.some (f x n) :=
+      computesIn_iff.1 (hcomp z y eF eId f id hf (hid y)) x n
+    have hyn : Code.eval (join (join z y) x : ℕ →. ℕ) yCode n = Part.some (y n) :=
+      computesIn_iff.1 (hcomp z y eId eConst id (fun _ => y) (hid z) (hconst y)) x n
     rw [Code.eval_comp_pair
       (by rw [Code.eval_comp, Code.eval_right, Nat.unpair_pair, PFun.some_bind, hfx]
           exact Part.mem_some _)
       (by rw [Code.eval_comp, Code.eval_right, Nat.unpair_pair, PFun.some_bind, hyn]
           exact Part.mem_some _), hceq]
     simp
-  rw [dom_eval_rfind'_probe_iff hprobe, not_exists]
-  exact ⟨fun h => funext fun n => not_not.1 (h n), fun h n => by simp [h]⟩
+  rw [Code.eval_comp, Code.eval_pair_left_right_zero, PFun.some_bind, Code.eval_rfind']
+  have hdom : (Part.map (· + 0)
+      (Nat.rfind fun n => (fun m => decide (m = 0)) <$>
+        Code.eval (join (join z y) x : ℕ →. ℕ) probe (Nat.pair 0 (n + 0)))).Dom ↔
+      ∃ n, f x n ≠ y n := by
+    trans (Nat.rfind (p := fun n => (fun m => decide (m = 0)) <$>
+        Code.eval (join (join z y) x : ℕ →. ℕ) probe (Nat.pair 0 (n + 0)))).Dom
+    · simp [Part.dom_iff_mem]
+    · refine Nat.rfind_dom.trans ?_
+      simp only [Nat.add_zero, hprobe, Part.map_eq_map, Part.map_some, Part.mem_some_iff,
+        Part.some_dom, implies_true, and_true]
+      exact exists_congr fun n => by by_cases h : f x n = y n <;> simp [h]
+  exact (not_congr hdom).trans (by simp [funext_iff])
 
 /-- Every analytic subset of Baire space is `Σ¹₁(z)` for some oracle stream `z`. -/
 theorem exists_isSigma11In_of_analyticSet {A : Set (ℕ → ℕ)}
     (hA : MeasureTheory.AnalyticSet A) :
     ∃ z : ℕ → ℕ, IsSigma11In z fun q : Unit × (ℕ → ℕ) => q.2 ∈ A := by
   by_cases hne : A.Nonempty
-  · obtain ⟨Y, tY, pY, g, hg, hrg⟩ := MeasureTheory.analyticSet_iff_exists_polishSpace_range.1 hA
-    let _ : TopologicalSpace Y := tY
-    let _ : PolishSpace Y := pY
-    obtain ⟨y₀, hy₀⟩ := hne
-    have : Nonempty Y := ⟨(hrg ▸ hy₀).choose⟩
-    obtain ⟨h, hh, hsh⟩ := PolishSpace.exists_nat_nat_continuous_surjective Y
-    have hrange : Set.range (g ∘ h) = A := by rw [Set.range_comp, hsh.range_eq, Set.image_univ, hrg]
-    obtain ⟨z, hz⟩ := continuous_iff_exists_type2ComputableIn.1 (hg.comp hh)
+  · obtain ⟨f, hf, hrange⟩ := hA.exists_nat_nat_continuous_range_eq hne
+    obtain ⟨z, hz⟩ := continuous_iff_exists_type2ComputableIn.1 hf
     obtain ⟨eF, heF⟩ := type2ComputableIn_iff.1 hz
     obtain ⟨c, hc⟩ := exists_code_eq_range_witness heF
     refine ⟨z, isSigma11In_iff.2 ⟨c, fun () y => ?_⟩⟩
@@ -205,6 +161,6 @@ theorem analyticSet_iff_exists_isSigma11In (A : Set (ℕ → ℕ)) :
 it is `Π¹₁(z)` for some real `z : ℕ → ℕ`. -/
 theorem analyticSet_compl_iff_exists_isPi11In (A : Set (ℕ → ℕ)) :
     MeasureTheory.AnalyticSet Aᶜ ↔ ∃ z : ℕ → ℕ, IsPi11In z fun q : Unit × (ℕ → ℕ) => q.2 ∈ A := by
-  simpa only [isPi11In_iff, Set.mem_compl_iff] using analyticSet_iff_exists_isSigma11In Aᶜ
+  simpa only [← isSigma11In_not_iff, Set.mem_compl_iff] using analyticSet_iff_exists_isSigma11In Aᶜ
 
 end TauCeti.AnalyticalPointset

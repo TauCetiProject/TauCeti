@@ -7,16 +7,11 @@ module
 
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.SingleOracle.Code
-import Mathlib.Computability.Primrec.List
-import Mathlib.Topology.Compactness.Compact
-import Mathlib.Topology.Instances.Discrete
-import Mathlib.Topology.MetricSpace.PiNat
 import TauCeti.Computability.Hierarchy.One
-import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.SingleOracle.Evaln
-import TauCeti.Computability.SingleOracle.Primrec
+import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Cantor
 import TauCeti.Data.List.Sections
 
 /-!
@@ -73,16 +68,14 @@ theorem isSigma11Cantor_nat_iff {p : ℕ → Prop} :
 
 /-- Every binary word of length `m` makes `c` halt on `n` at fuel `m`. -/
 private def cantorCovered (c : Code) (n m : ℕ) : Bool :=
-  (List.allBoolLists m).all fun w =>
-    (Code.evaln (fun z => (w.map Bool.toNat)[z]?) m c n).isSome
+  (List.allBoolLists m).all fun w => (Code.evaln (Code.bitAnswers w) m c n).isSome
 
 private theorem primrec_cantorCovered (c : Code) :
     Primrec fun q : ℕ × ℕ => cantorCovered c q.1 q.2 :=
   Primrec.list_all (Primrec.list_allBoolLists.comp Primrec.snd)
-    (Primrec.option_isSome.comp (Code.primrec_evaln_list.comp
-      ((Primrec.list_map Primrec.snd (Primrec.bool_toNat.comp Primrec.snd).to₂).pair
-        ((Primrec.snd.comp Primrec.fst).pair
-          ((Primrec.const c).pair (Primrec.fst.comp Primrec.fst)))))).to₂
+    (Primrec.option_isSome.comp (Code.primrec_evaln_bitAnswers.comp
+      (Primrec.snd.pair ((Primrec.snd.comp Primrec.fst).pair
+        ((Primrec.const c).pair (Primrec.fst.comp Primrec.fst)))))).to₂
 
 /-- Soundness of the finite cover test: if every length-`m` word halts at fuel `m`, then `c`
 halts against every set oracle. -/
@@ -93,46 +86,27 @@ private theorem forall_dom_of_cantorCovered {c : Code} {n m : ℕ}
   let w : List Bool := (List.range m).map fun i => decide (i ∈ Z)
   have hw : w ∈ List.allBoolLists m := List.mem_allBoolLists.2 (by simp [w])
   obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 (List.all_eq_true.1 h w hw)
-  have hval : d.output ∈ Code.eval Z.oracle c n := by
-    refine Code.evaln_sound hd fun z hz v hv => ?_
-    have hzm : z < m := lt_of_lt_of_le hz (Code.evaln_use_le hd)
-    simp only [w, List.getElem?_map, List.getElem?_range hzm, Option.map_some,
-      Option.some_inj] at hv
-    rw [Set.oracle_apply, Part.mem_some_iff, ← hv]
-    by_cases hmem : z ∈ Z <;> simp [hmem]
-  exact Part.dom_iff_mem.2 ⟨d.output, hval⟩
+  exact Part.dom_iff_mem.2
+    ⟨d.output, Code.mem_eval_oracle_of_evaln_bitAnswers (Set.extendsBits_map_range Z m) hd⟩
 
 /-- Completeness of the finite cover test by compactness of Cantor space `ℕ → Bool`. -/
 private theorem exists_cantorCovered_of_forall_dom {c : Code} {n : ℕ}
     (h : ∀ Z : Set ℕ, (Code.eval Z.oracle c n).Dom) : ∃ m, cantorCovered c n m = true := by
-  have hrun (x : ℕ → Bool) :
-      ∃ k d, Code.evaln (fun z => some (x z).toNat) k c n = some d := by
-    let Z : Set ℕ := {i | x i = true}
-    obtain ⟨v, hv⟩ := Part.dom_iff_mem.1 (h Z)
-    obtain ⟨k, d, hd, -⟩ := Code.exists_evaln_eq_some_of_mem_eval
-      (σ := fun z => some (x z).toNat) (O := Z.oracle)
-      (fun z y hy => by
-        rw [Set.oracle_apply, Part.mem_some_iff] at hy
-        rw [hy]
-        cases hx : x z <;> simp [Z, hx]) hv
-    exact ⟨k, d, hd⟩
-  choose k d hd using hrun
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x => PiNat.cylinder x (k x))
-    (fun x => PiNat.isOpen_cylinder (fun _ => Bool) x (k x))
-    fun y _ => Set.mem_iUnion.2 ⟨y, PiNat.self_mem_cylinder y _⟩
-  refine ⟨t.sup k, List.all_eq_true.2 fun w hw => ?_⟩
-  have hlen : w.length = t.sup k := List.mem_allBoolLists.1 hw
-  obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ fun i => w.getD i false))
-  have hkM : k x ≤ t.sup k := Finset.le_sup hxt
-  have hrun' := Code.evaln_eq_some_of_eqOn (τ := fun z => (w.map Bool.toNat)[z]?)
-    (hd x) fun z hz => by
-    have hzk : z < k x := lt_of_lt_of_le hz (Code.evaln_use_le (hd x))
-    have hzm : z < w.length := hlen ▸ lt_of_lt_of_le hzk hkM
-    have hxy : w.getD z false = x z := PiNat.mem_cylinder_iff.1 hyx z hzk
-    simp only [List.getElem?_map, List.getElem?_eq_getElem hzm, Option.map_some, Option.some_inj]
-    have hget : w[z] = w.getD z false := by simp [List.getD_eq_getElem?_getD, hzm]
-    rw [hget, hxy]
-  exact Option.isSome_iff_exists.2 ⟨_, Code.evaln_mono hkM hrun'⟩
+  obtain ⟨m, hm⟩ := TypeTwo.exists_forall_mem_allBoolLists_isSome_evaln
+    (O := TypeTwo.toBaire)
+    (σ := fun _ w => Code.bitAnswers w)
+    (fun x => by
+      let Z : Set ℕ := {i | x i = true}
+      have hO : Z.oracle = (TypeTwo.toBaire x : ℕ →. ℕ) := funext fun z => by
+        rw [Set.oracle_apply, PFun.coe_val, TypeTwo.toBaire_apply]
+        cases hx : x z <;> simp [Z, hx]
+      rw [← hO]
+      exact h Z)
+    (fun {_ k w x} hlen hkm hx z hzk => by
+      have hzw : z < w.length := hlen ▸ lt_of_lt_of_le hzk hkm
+      rw [Code.bitAnswers_of_lt hzw, TypeTwo.toBaire_apply, ← hx z hzk]
+      simp [List.getD_eq_getElem?_getD, hzw])
+  exact ⟨m, List.all_eq_true.2 hm⟩
 
 /-- **The compactness collapse.** A predicate admits a Kleene normal form with witnesses in
 Cantor space `Set ℕ` if and only if it is lightface `Π⁰₁`. -/

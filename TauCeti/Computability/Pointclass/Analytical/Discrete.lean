@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Pointclass.Analytical.Basic
+import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Pointclass.Analytical.Closure
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Data.PFun.Basic
 
 /-!
 # Closure of discrete analytical predicates and arithmetical inclusion
@@ -60,7 +60,7 @@ theorem IsSigma11.preimage (hp : IsSigma11 p) {f : β → α} (hf : Computable f
 /-- `Π¹₁` predicates are closed under computable substitution. -/
 theorem IsPi11.preimage (hp : IsPi11 p) {f : β → α} (hf : Computable f) :
     IsPi11 fun b => p (f b) :=
-  isPi11_iff.2 (IsSigma11.preimage (isPi11_iff.1 hp) hf)
+  isSigma11_not_iff.1 (IsSigma11.preimage (isSigma11_not_iff.2 hp) hf)
 
 /-- `Δ¹₁` predicates are closed under computable substitution. -/
 theorem IsDelta11.preimage (hp : IsDelta11 p) {f : β → α} (hf : Computable f) :
@@ -76,7 +76,7 @@ theorem IsSigma11In.preimage (hp : IsSigma11In z p) {f : β → α} (hf : Comput
 /-- `Π¹₁(z)` predicates are closed under computable substitution. -/
 theorem IsPi11In.preimage (hp : IsPi11In z p) {f : β → α} (hf : Computable f) :
     IsPi11In z fun b => p (f b) :=
-  isPi11In_iff.2 (IsSigma11In.preimage (isPi11In_iff.1 hp) hf)
+  isSigma11In_not_iff.1 (IsSigma11In.preimage (isSigma11In_not_iff.2 hp) hf)
 
 /-- `Δ¹₁(z)` predicates are closed under computable substitution. -/
 theorem IsDelta11In.preimage (hp : IsDelta11In z p) {f : β → α} (hf : Computable f) :
@@ -97,11 +97,15 @@ theorem IsSigma11.or (hp : IsSigma11 p) (hq : IsSigma11 q) : IsSigma11 fun a => 
 
 /-- `Π¹₁` predicates are closed under finite conjunction. -/
 theorem IsPi11.and (hp : IsPi11 p) (hq : IsPi11 q) : IsPi11 fun a => p a ∧ q a :=
-  isPi11_iff.2 ((IsSigma11.or (isPi11_iff.1 hp) (isPi11_iff.1 hq)).of_eq fun _ => not_and_or.symm)
+  isSigma11_not_iff.1
+    ((IsSigma11.or (isSigma11_not_iff.2 hp) (isSigma11_not_iff.2 hq)).of_eq
+      fun _ => not_and_or.symm)
 
 /-- `Π¹₁` predicates are closed under finite disjunction. -/
 theorem IsPi11.or (hp : IsPi11 p) (hq : IsPi11 q) : IsPi11 fun a => p a ∨ q a :=
-  isPi11_iff.2 ((IsSigma11.and (isPi11_iff.1 hp) (isPi11_iff.1 hq)).of_eq fun _ => not_or.symm)
+  isSigma11_not_iff.1
+    ((IsSigma11.and (isSigma11_not_iff.2 hp) (isSigma11_not_iff.2 hq)).of_eq
+      fun _ => not_or.symm)
 
 /-- `Δ¹₁` predicates are closed under finite conjunction. -/
 theorem IsDelta11.and (hp : IsDelta11 p) (hq : IsDelta11 q) : IsDelta11 fun a => p a ∧ q a :=
@@ -129,13 +133,15 @@ theorem IsSigma11In.or (hp : IsSigma11In z p) (hq : IsSigma11In z q) :
 
 /-- `Π¹₁(z)` predicates are closed under finite conjunction. -/
 theorem IsPi11In.and (hp : IsPi11In z p) (hq : IsPi11In z q) : IsPi11In z fun a => p a ∧ q a :=
-  isPi11In_iff.2 ((IsSigma11In.or (isPi11In_iff.1 hp) (isPi11In_iff.1 hq)).of_eq
-    fun _ => not_and_or.symm)
+  isSigma11In_not_iff.1
+    ((IsSigma11In.or (isSigma11In_not_iff.2 hp) (isSigma11In_not_iff.2 hq)).of_eq
+      fun _ => not_and_or.symm)
 
 /-- `Π¹₁(z)` predicates are closed under finite disjunction. -/
 theorem IsPi11In.or (hp : IsPi11In z p) (hq : IsPi11In z q) : IsPi11In z fun a => p a ∨ q a :=
-  isPi11In_iff.2 ((IsSigma11In.and (isPi11In_iff.1 hp) (isPi11In_iff.1 hq)).of_eq
-    fun _ => not_or.symm)
+  isSigma11In_not_iff.1
+    ((IsSigma11In.and (isSigma11In_not_iff.2 hp) (isSigma11In_not_iff.2 hq)).of_eq
+      fun _ => not_or.symm)
 
 /-- `Δ¹₁(z)` predicates are closed under finite conjunction. -/
 theorem IsDelta11In.and (hp : IsDelta11In z p) (hq : IsDelta11In z q) :
@@ -164,12 +170,12 @@ theorem IsSigma11.forall_nat {r : α × ℕ → Prop} (hr : IsSigma11 r) :
 /-- `Π¹₁` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsPi11.exists_nat {r : α × ℕ → Prop} (hr : IsPi11 r) :
     IsPi11 fun a => ∃ k : ℕ, r (a, k) :=
-  isPi11_iff.2 ((IsSigma11.forall_nat (isPi11_iff.1 hr)).of_eq fun _ => by simp)
+  isSigma11_not_iff.1 ((IsSigma11.forall_nat (isSigma11_not_iff.2 hr)).of_eq fun _ => by simp)
 
 /-- `Π¹₁` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsPi11.forall_nat {r : α × ℕ → Prop} (hr : IsPi11 r) :
     IsPi11 fun a => ∀ k : ℕ, r (a, k) :=
-  isPi11_iff.2 ((IsSigma11.exists_nat (isPi11_iff.1 hr)).of_eq fun _ => by simp)
+  isSigma11_not_iff.1 ((IsSigma11.exists_nat (isSigma11_not_iff.2 hr)).of_eq fun _ => by simp)
 
 /-- `Δ¹₁` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsDelta11.exists_nat {r : α × ℕ → Prop} (hr : IsDelta11 r) :
@@ -196,12 +202,12 @@ theorem IsSigma11In.forall_nat {r : α × ℕ → Prop} (hr : IsSigma11In z r) :
 /-- `Π¹₁(z)` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsPi11In.exists_nat {r : α × ℕ → Prop} (hr : IsPi11In z r) :
     IsPi11In z fun a => ∃ k : ℕ, r (a, k) :=
-  isPi11In_iff.2 ((IsSigma11In.forall_nat (isPi11In_iff.1 hr)).of_eq fun _ => by simp)
+  isSigma11In_not_iff.1 ((IsSigma11In.forall_nat (isSigma11In_not_iff.2 hr)).of_eq fun _ => by simp)
 
 /-- `Π¹₁(z)` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsPi11In.forall_nat {r : α × ℕ → Prop} (hr : IsPi11In z r) :
     IsPi11In z fun a => ∀ k : ℕ, r (a, k) :=
-  isPi11In_iff.2 ((IsSigma11In.exists_nat (isPi11In_iff.1 hr)).of_eq fun _ => by simp)
+  isSigma11In_not_iff.1 ((IsSigma11In.exists_nat (isSigma11In_not_iff.2 hr)).of_eq fun _ => by simp)
 
 /-- `Δ¹₁(z)` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsDelta11In.exists_nat {r : α × ℕ → Prop} (hr : IsDelta11In z r) :
@@ -219,56 +225,18 @@ end DiscreteClosure
 
 section Arithmetical
 
-/-- A program halting on `0` and diverging on every positive input. -/
-private def haltOnZeroCode : Code :=
-  Code.comp (Code.rfind' Code.left) (Code.pair (Code.pair .left .right) .zero)
-
-private theorem not_dom_eval_haltOnZeroCode_iff (O : ℕ →. ℕ) (b : Bool) :
-    ¬ (Code.eval O haltOnZeroCode (encode b)).Dom ↔ b = true := by
-  cases b
-  · simp only [encode_false, Bool.false_eq_true, iff_false, not_not]
-    refine Part.dom_iff_mem.2 ⟨0, ?_⟩
-    rw [haltOnZeroCode, Code.eval_comp, Code.eval_pair_left_right_zero, PFun.some_bind,
-      Code.mem_eval_rfind']
-    exact ⟨0, by simp, Or.inl ⟨rfl, rfl⟩⟩
-  · simp only [encode_true, iff_true]
-    intro hdom
-    obtain ⟨y, hy⟩ := Part.dom_iff_mem.1 hdom
-    rw [haltOnZeroCode, Code.eval_comp, Code.eval_pair_left_right_zero, PFun.some_bind,
-      Code.eval_rfind', Part.mem_map_iff] at hy
-    obtain ⟨j, hj, -⟩ := hy
-    have hspec := Nat.rfind_spec hj
-    simp at hspec
-
 /-- Every `Σ⁰₀(Z)` predicate is `Σ¹₁` relative to the indicator of `Z`. -/
 private theorem isSigma11In_of_isSigma_zero {Z : Set ℕ} {α : Type*} [Primcodable α] {p : α → Prop}
     (hp : ArithmeticalHierarchy.IsSigma Z 0 p) : IsSigma11In (Z.indicator 1) p := by
-  obtain ⟨b, hb, hbp⟩ := ArithmeticalHierarchy.isSigma_zero_iff.1 hp
-  have hb' : ComputableIn {Z.oracle}
-      (fun n : ℕ => ((decode (α := α) n).map (fun a => encode (b a))).getD 0) :=
-    Primrec.option_getD.computableIn.comp
-      ((Primrec.decode.computableIn.option_map
-        (Primrec.encode.computableIn.comp (hb.comp ComputableIn.snd))).pair (ComputableIn.const 0))
-  obtain ⟨cb, hcb⟩ := Code.exists_code.1 hb'.recursiveIn
-  obtain ⟨ce, hce⟩ := Code.exists_code_of_computable Primrec.nat_double.to_comp
-  let evenQ : Code := .comp .oracle ce
-  refine isSigma11In_iff.2 ⟨Code.comp haltOnZeroCode (cb.subst evenQ), fun a => ?_⟩
+  obtain ⟨c, hc⟩ := ArithmeticalHierarchy.isSigma_one_iff_exists_code.1
+    (ArithmeticalHierarchy.isSigma_not_iff.2 (ArithmeticalHierarchy.isPi_zero_iff.2 hp)).one_of_zero
+  obtain ⟨evenQ, heven⟩ := AnalyticalInternal.exists_code_eval_join_left
+  refine isSigma11In_iff.2 ⟨c.subst evenQ, fun a => ?_⟩
   have heval : ∀ x : ℕ → ℕ,
-      Code.eval (join (Z.indicator 1) x : ℕ →. ℕ) (cb.subst evenQ) (encode a) =
-        Part.some (encode (b a)) := fun x => by
-    have heven : Code.eval (join (Z.indicator 1) x : ℕ →. ℕ) evenQ =
-        ((Z.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) := funext fun k => by
-      rw [Code.eval_comp_oracle (hce _ k), PFun.coe_val, PFun.coe_val, join_two_mul]
-    rw [Code.eval_subst, heven, ← Z.oracle_eq_indicator, hcb]
-    simp [encodek]
-  constructor
-  · intro ha
-    refine ⟨fun _ => 0, ?_⟩
-    rw [Code.eval_comp, heval, PFun.some_bind, not_dom_eval_haltOnZeroCode_iff]
-    exact (hbp a).2 ha
-  · rintro ⟨x, hx⟩
-    rw [Code.eval_comp, heval, PFun.some_bind, not_dom_eval_haltOnZeroCode_iff] at hx
-    exact (hbp a).1 hx
+      Code.eval (join (Z.indicator 1) x : ℕ →. ℕ) (c.subst evenQ) (encode a) =
+        Code.eval Z.oracle c (encode a) := fun x => by
+    rw [Code.eval_subst, heven, ← Z.oracle_eq_indicator]
+  simp only [heval, exists_const, ← hc a, not_not]
 
 /-- Every `Σ⁰ₙ(Z)` predicate is `Δ¹₁` relative to the indicator of `Z`. -/
 theorem ArithmeticalHierarchy.IsSigma.isDelta11In {Z : Set ℕ} {n : ℕ} {α : Type*} [Primcodable α]
@@ -277,7 +245,7 @@ theorem ArithmeticalHierarchy.IsSigma.isDelta11In {Z : Set ℕ} {n : ℕ} {α : 
   induction n generalizing α with
   | zero =>
     exact isDelta11In_iff.2 ⟨isSigma11In_of_isSigma_zero hp,
-      isPi11In_iff.2 (isSigma11In_of_isSigma_zero
+      isSigma11In_not_iff.1 (isSigma11In_of_isSigma_zero
         (ArithmeticalHierarchy.isSigma_not_iff.2 (ArithmeticalHierarchy.isPi_zero_iff.2 hp)))⟩
   | succ n ih =>
     obtain ⟨q, hq, hpq⟩ := ArithmeticalHierarchy.isSigma_succ_iff.1 hp
