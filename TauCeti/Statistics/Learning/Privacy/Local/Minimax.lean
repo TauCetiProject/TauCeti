@@ -137,8 +137,9 @@ private theorem klDiv_comp_bernoulliMeasure_le (Q : Kernel ℝ ℝ) [IsMarkovKer
       exact isLocallyPrivate_iff.2 fun b c _ hA ↦
         hQ.measureReal_le ⟨g b, hm b⟩ ⟨g c, hm c⟩ hA
     have heq (r : I) : Q ∘ₘ Ber((1 : ℝ), -1, r) = K ∘ₘ Ber(true, false, r) := by
-      rw [← show Ber(true, false, r).map g = Ber((1 : ℝ), -1, r) from
-        map_bernoulliMeasure true false g r]
+      have hmap : Ber(true, false, r).map g = Ber((1 : ℝ), -1, r) := by
+        simp [map_bernoulliMeasure, g]
+      rw [← hmap]
       exact Measure.bind_map hg.aemeasurable Q.aemeasurable
     rw [heq, heq]
     refine (K.klDiv_comp_le_of_isLocallyPrivate hK _ _).trans (ENNReal.ofReal_le_ofReal ?_)
@@ -289,10 +290,10 @@ theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (h�
   have hae : ∀ᵐ x ∂P, id x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
   have hmem := memLp_of_bounded hae measurable_id.aestronglyMeasurable 2
   have hL : ∀ x, L x = Probability.laplaceMeasure x (2 / ε) := fun _ ↦ rfl
-  have hid : MemLp (fun y : ℝ ↦ y) 2 ν := Probability.memLp_two_id_comp_laplace hmem hL
-  have hmean := Probability.integral_id_comp_laplace hb hL (hid.integrable one_le_two)
+  have hid : MemLp (fun y : ℝ ↦ y) 2 ν := Probability.memLp_two_id_comp_laplaceMeasure hmem hL
+  have hmean := Probability.integral_id_comp_laplaceMeasure hb hL (hid.integrable one_le_two)
   have hsq' : variance id ν ≤ 2 + 16 / ε ^ 2 := by
-    rw [Probability.variance_id_comp_laplace hmem hb hL]
+    rw [Probability.variance_id_comp_laplaceMeasure hmem hb hL]
     have hv := variance_le_sq_of_bounded hae measurable_id.aemeasurable
     rw [div_pow, div_eq_mul_inv, div_eq_mul_inv]
     linarith [show 0 ≤ (ε ^ 2)⁻¹ by positivity]

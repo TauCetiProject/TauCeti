@@ -27,7 +27,7 @@ variable {P : Measure ℝ} {b : ℝ} {L : Kernel ℝ ℝ}
 
 /-- Mixing Laplace laws of fixed scale over square-integrable locations gives a
 square-integrable law. For nonpositive scale the mixture is the zero measure. -/
-theorem memLp_two_id_comp_laplace [IsFiniteMeasure P] (hP : MemLp id 2 P)
+theorem memLp_two_id_comp_laplaceMeasure [IsFiniteMeasure P] (hP : MemLp id 2 P)
     (hL : ∀ x, L x = laplaceMeasure x b) : MemLp id 2 (L ∘ₘ P) := by
   refine (Measure.memLp_two_bind_iff L.aemeasurable measurable_id.aestronglyMeasurable).2 ?_
   rcases le_or_gt b 0 with hb | hb
@@ -46,19 +46,22 @@ theorem memLp_two_id_comp_laplace [IsFiniteMeasure P] (hP : MemLp id 2 P)
 
 /-- A Laplace mixture of positive fixed scale has the mean of its random location
 whenever the mixture is integrable. -/
-theorem integral_id_comp_laplace (hb : 0 < b) (hL : ∀ x, L x = laplaceMeasure x b)
+theorem integral_id_comp_laplaceMeasure (hb : 0 < b) (hL : ∀ x, L x = laplaceMeasure x b)
     (h : Integrable (fun y : ℝ ↦ y) (L ∘ₘ P)) : ∫ y, y ∂(L ∘ₘ P) = ∫ x, x ∂P := by
   rw [Measure.integral_bind L.aemeasurable h]
   simp only [hL, integral_id_laplaceMeasure hb]
 
 /-- If the location has a square-integrable probability law, adding Laplace noise of positive
 scale `b` increases its variance by exactly `2 b²`. -/
-theorem variance_id_comp_laplace [IsProbabilityMeasure P] (hP : MemLp id 2 P)
+theorem variance_id_comp_laplaceMeasure [IsProbabilityMeasure P] (hP : MemLp id 2 P)
     (hb : 0 < b) (hL : ∀ x, L x = laplaceMeasure x b) :
     variance id (L ∘ₘ P) = variance id P + 2 * b ^ 2 := by
   have : IsMarkovKernel L := ⟨fun x ↦ by rw [hL]; exact isProbabilityMeasure_laplaceMeasure hb x⟩
-  rw [Kernel.variance_comp L (memLp_two_id_comp_laplace hP hL)]
-  simp [hL, variance_id_laplaceMeasure hb, integral_id_laplaceMeasure hb, add_comm]
-  rfl
+  rw [Kernel.variance_comp L (memLp_two_id_comp_laplaceMeasure hP hL)]
+  have hmean : (fun x ↦ ∫ y, id y ∂L x) = id := by
+    funext x
+    simp only [hL, id_eq, integral_id_laplaceMeasure hb]
+  rw [hmean, add_comm]
+  simp [hL, variance_id_laplaceMeasure hb]
 
 end TauCeti.Probability
