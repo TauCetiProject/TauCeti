@@ -18,7 +18,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 A *scheme* for the equation `F(x, u, Du, D²u) = 0` on a set `K` is a family of functions
 `S i x r w` of a point `x ∈ K`, a value `r` at `x` and a function `w`, with approximate solutions
 `w i` given by `S i x (w i x) (w i) = 0` on `K`, or approximate subsolutions, with `≤`, and
-supersolutions, with `≥`. The index `i` runs along a filter `l`; for a scheme with step size `h`
+supersolutions, with `≥`. The index `i` runs along a nontrivial filter `l`. For step size `h`
 this is `𝓝[>] 0`. Barles and Souganidis showed that the half-relaxed limits of the `w i` are a
 viscosity subsolution and a viscosity supersolution of the equation if the scheme is
 
@@ -80,7 +80,7 @@ variable {ι : Type*} {l : Filter ι} {S : ι → E → ℝ → (E → ℝ) → 
 `w i` be subsolutions, uniformly bounded on a locally compact set `K`, of a monotone scheme `S i`
 that is equicontinuous in the value at `w i`. If the lower limit of the scheme on smooth
 functions is at least `F`, then the upper half-relaxed limit of the `w i` is a viscosity subsolution
-of `F(x, u, Du, D²u) = 0` on `K`. -/
+of `F(x, u, Du, D²u) = 0` on `K`. Here `l` is nontrivial. -/
 theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
     [WeaklyLocallyCompactSpace K] [l.NeBot]
     (hmono : ∀ᶠ i in l, ∀ x ∈ K, ∀ (r : ℝ) (v w : E → ℝ), (∀ y ∈ K, v y ≤ w y) →
@@ -94,7 +94,7 @@ theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
           c < S p.1 p.2.1 (φ p.2.1 + p.2.2) fun y ↦ φ y + p.2.2) :
     IsViscositySubsolutionOn F K (upperRelaxedLimit l w K) := by
   refine ⟨fun x₀ hx₀ φ hφ hmax ↦ ?_⟩
-  obtain ⟨ψ, hψc, hψx, hψ', hψ'', t, hts, htc, hψt, hψlt⟩ :=
+  obtain ⟨ψ, hψc, hψx, hψ', hψ'', t, _, htc, hψt, hψlt⟩ :=
     hmax.exists_contDiff_strictContact hx₀ hφ (C + 1)
   rw [← hψx, ← hψ', ← hψ'']
   by_contra! hpos
@@ -102,11 +102,11 @@ theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
   -- For `i` along `l`, `x` near `x₀` and small `ξ`, the scheme at `ψ + ξ` is at least `c > 0`.
   obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 (hcons x₀ hx₀ ψ hψc c hcF)
   obtain ⟨a, ha, b, hb, hab⟩ := eventually_prod_iff.1 hq
-  obtain ⟨O, hO, hx₀O, hOa⟩ := mem_nhdsWithin.1 ha
   obtain ⟨η, hη, hηb⟩ := Metric.eventually_nhds_iff.1 hb
   obtain ⟨i, ⟨ξ, hξ, hdom, happrox⟩, hpi, hmi, hei, hsi, hbi⟩ :=
-    ((hψc.continuous.frequently_exists_approx_max_of_upperRelaxedLimit hx₀ hbound hψx hts htc
-      hψt hψlt hO hx₀O hη).and_eventually (hp.and (hmono.and (hequi.and (hsub.and hbound))))).exists
+    ((hψc.continuous.continuousOn.frequently_exists_approx_max_of_upperRelaxedLimit
+      hx₀ hbound hψx htc hψt hψlt ha hη).and_eventually
+      (hp.and (hmono.and (hequi.and (hsub.and hbound))))).exists
   -- Both values lie in a fixed compact interval if the approximation error is below one.
   let I := Icc (-C - 1) (C + 1)
   have hu := CompactSpace.uniformEquicontinuous_of_equicontinuous
@@ -119,7 +119,7 @@ theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
   have hψI : ψ x + ξ ∈ I := by
     obtain ⟨hl, hr⟩ := abs_lt.mp h1
     exact ⟨by linarith, by linarith⟩
-  have h₁ := hpq hpi (hab (hOa ⟨hxO, hx⟩) (hηb (by simpa using hξ)))
+  have h₁ := hpq hpi (hab hxO (hηb (by simpa using hξ)))
   have h₂ := hmi x hx (ψ x + ξ) (w i) (fun y ↦ ψ y + ξ) hdom
   have h₃ : dist (S i x (ψ x + ξ) (w i)) (S i x (w i x) (w i)) < c :=
     hS ⟨_, hψI⟩ ⟨_, hwI⟩ (by simpa only [Subtype.dist_eq, Real.dist_eq] using hd) ⟨x, hx⟩
@@ -130,7 +130,7 @@ theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
 Let `w i` be supersolutions, uniformly bounded on a locally compact set `K`, of a monotone scheme
 `S i` that is equicontinuous in the value at `w i`. If the upper limit of the scheme on smooth
 functions is at most `F`, then the lower half-relaxed limit of the `w i` is a viscosity
-supersolution of `F(x, u, Du, D²u) = 0` on `K`. -/
+supersolution of `F(x, u, Du, D²u) = 0` on `K`. Here `l` is nontrivial. -/
 theorem isViscositySupersolutionOn_lowerRelaxedLimit [HasContDiffBump E]
     [WeaklyLocallyCompactSpace K] [l.NeBot]
     (hmono : ∀ᶠ i in l, ∀ x ∈ K, ∀ (r : ℝ) (v w : E → ℝ), (∀ y ∈ K, v y ≤ w y) →

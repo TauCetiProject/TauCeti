@@ -50,7 +50,8 @@ theorem TopologicalSpace.IsSeparable.exists_contDiff_pos_of_ne
     ext v w
     simp [fderiv_fderiv_fun_mul_apply hq₂ hq₂, hq0, hq']
 
-/-- If `v - φ` has a local maximum relative to `K` at `x₀`, then there is a smooth function `ψ` with
+/-- Assume `E` admits smooth bump functions, `K` is locally compact, `x₀ ∈ K` and `φ` is smooth.
+If `v - φ` has a local maximum relative to `K` at `x₀`, then there is a smooth function `ψ` with
 the value of `v` and the first two derivatives of `φ` at `x₀` that is greater than `v` on a compact
 subset `t` of `K`, except at `x₀`, and is at least a given number `C` on the rest of `K`. -/
 theorem IsLocalMaxOn.exists_contDiff_strictContact

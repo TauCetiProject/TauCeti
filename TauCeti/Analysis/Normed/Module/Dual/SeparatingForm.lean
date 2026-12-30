@@ -19,11 +19,8 @@ the sum `∑ₙ 2⁻ⁿ fₙ ⊗ fₙ` for a sequence of functionals `fₙ` in t
 separates the points of `s`. The function `x ↦ B (x - y) (x - y)` is then a smooth substitute, on
 `s`, for the square of the distance to `y`, although the norm of `E` need not be differentiable.
 
-## Main statements
-
-* `Summable.exists_hasSum_smul`: the sum of an absolutely convergent series of rank-one
-  operators.
-* `TopologicalSpace.IsSeparable.exists_bilinear_sub_pos`: the existence of `B`.
+The proof of `TopologicalSpace.IsSeparable.exists_bilinear_sub_pos` uses the imported
+`Summable.exists_hasSum_smul` to sum the series of rank-one operators.
 -/
 
 public section
