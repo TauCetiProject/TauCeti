@@ -28,8 +28,8 @@ properties along which covering families of the alteration topologies are pulled
 For a morphism `f : Y ⟶ X` of alt/S, the base change `(Y ×_S S')_red ⟶ (X ×_S S')_red` is the
 base change of `f` along `(X ×_S S')_red ⟶ X` up to nilpotents: the comparison morphism from
 `(Y ×_S S')_red` to the ordinary fibre product `Y ×_X (X ×_S S')_red` is a thickening. Hence base
-change preserves proper and surjective morphisms. It also preserves étale morphisms, because an
-étale scheme over the reduced scheme `(X ×_S S')_red` is reduced.
+change preserves proper and surjective morphisms. For smooth `f` the comparison is an isomorphism,
+so the square is cartesian in schemes. In particular, base change preserves étale morphisms.
 
 ## Main definitions and results
 
@@ -45,6 +45,8 @@ change preserves proper and surjective morphisms. It also preserves étale morph
 * `AlgebraicGeometry.Scheme.Alt.baseChangeMapToPullback`: the comparison morphism from the base
   change of `Y` to `Y ×_X (X ×_S S')_red`, a thickening
   (`AlgebraicGeometry.Scheme.Alt.isThickening_baseChangeMapToPullback`).
+* `AlgebraicGeometry.Scheme.Alt.isPullback_baseChangeFst_of_smooth`: for smooth morphisms the
+  square with the projections to the original schemes is a pullback in schemes.
 * `AlgebraicGeometry.Scheme.Alt.etale_baseChange_map`,
   `AlgebraicGeometry.Scheme.Alt.isProper_baseChange_map` and
   `AlgebraicGeometry.Scheme.Alt.surjective_baseChange_map`: base change preserves étale, proper and
@@ -53,7 +55,7 @@ change preserves proper and surjective morphisms. It also preserves étale morph
 ## References
 
 * F. Orgogozo, *Topologies adaptées à l'uniformisation locale*, Exposé II,
-  Proposition 1.2.3, in *Travaux de Gabber*, Astérisque **363–364** (2014).
+  Proposition 1.2.3 and §2.3.4, in *Travaux de Gabber*, Astérisque **363–364** (2014).
 -/
 
 public section
@@ -248,15 +250,26 @@ instance isThickening_baseChangeMapToPullback :
   rw [Scheme.Hom.comp_base, TopCat.coe_comp] at hs
   exact { surj := hs.of_comp_left k.isClosedEmbedding.injective }
 
-/-- The base change of an étale morphism of alt/S is étale: over the reduced scheme
-`(X ×_S S')_red` the ordinary fibre product `Y ×_X (X ×_S S')_red` is étale, hence reduced, so it
-is already `(Y ×_S S')_red`. -/
-instance etale_baseChange_map [Etale f.hom.left] : Etale ((baseChange g).map f).hom.left := by
+/-- For a smooth morphism, the ordinary pullback over the reduced target is already reduced,
+so the comparison from the reduced base change is an isomorphism. -/
+instance isIso_baseChangeMapToPullback_of_smooth [Smooth f.hom.left] :
+    IsIso (baseChangeMapToPullback g f) := by
   have : IsReduced (pullback f.hom.left (baseChangeFst g X)) :=
     (pullback.snd f.hom.left (baseChangeFst g X)).isReduced_of_smooth
-  have := isIso_of_isClosedImmersion_of_surjective (baseChangeMapToPullback g f)
-  rw [← baseChangeMapToPullback_snd]
-  infer_instance
+  exact isIso_of_isClosedImmersion_of_surjective _
+
+/-- For a smooth morphism of alterations the square with the projections to the original
+schemes is cartesian in schemes. -/
+theorem isPullback_baseChangeFst_of_smooth [Smooth f.hom.left] :
+    IsPullback (baseChangeFst g Y) ((baseChange g).map f).hom.left f.hom.left
+      (baseChangeFst g X) :=
+  .of_iso_pullback ⟨(baseChange_map_hom_left_baseChangeFst g f).symm⟩
+    (asIso (baseChangeMapToPullback g f)) (baseChangeMapToPullback_fst g f)
+    (baseChangeMapToPullback_snd g f)
+
+/-- The base change of an étale morphism of alt/S is étale. -/
+instance etale_baseChange_map [Etale f.hom.left] : Etale ((baseChange g).map f).hom.left :=
+  MorphismProperty.of_isPullback (isPullback_baseChangeFst_of_smooth g f) inferInstance
 
 /-- The base change of a proper morphism of alt/S is proper. -/
 instance isProper_baseChange_map [IsProper f.hom.left] :
