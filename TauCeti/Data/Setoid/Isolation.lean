@@ -49,7 +49,9 @@ intersection, equality, has continuum many classes.
   taken, without back-and-forth levels.
 * Divergences from that source: the target relation is the first argument, so that isolation is
   written `R.IsolatedBy E`, and the transfer theorems are stated on the isolation hypothesis; the
-  cardinal transfer uses Mathlib's bound on sums by suprema.
+  cardinal transfer is derived from a cardinal sum bound using Mathlib's bound on sums by suprema,
+  following `DirectLimit.mk_le_sum` and `DirectLimit.mk_le_of_aleph0_le` in
+  `Mathlib.SetTheory.Cardinal.DirectLimit`.
 -/
 
 public section
