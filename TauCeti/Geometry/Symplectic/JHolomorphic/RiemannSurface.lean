@@ -140,6 +140,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   `TauCeti.finite_criticalValuePreimage`: on a compact connected Riemann surface the fibres, the
   critical set and the preimage of the critical values of a nonconstant `C¹` pseudoholomorphic map
   are finite.
+* `TauCeti.finite_setOf_apply_eq_of_range_ne`: two immersed closed curves with distinct images
+  have finitely many coincidences.
 * `TauCeti.exists_isOpen_forall_mem_closure_apply_eq_imp_eq`: each point has arbitrarily small
   open neighbourhoods whose closures meet its fibre only at that point.
 * `TauCeti.eventually_ne_imp_notMem_criticalValuePreimage`,
@@ -826,6 +828,49 @@ theorem finite_preimage_singleton_of_isPseudoholomorphic [CompactSpace S] [Preco
   convert h using 1
   ext x
   simp
+
+/-- A `C¹` pseudoholomorphic map from a compact connected Riemann surface into an almost complex
+manifold has infinite image, unless every point is critical. -/
+theorem infinite_range_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    {x : S} (hx : mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0) : (range u).Infinite := fun hfin ↦ by
+  have : Nonempty S := ⟨x⟩
+  have : Infinite S := 𝓘(ℝ, ℂ).infinite_of_nontrivial
+  have hne : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
+    by_contra! h
+    exact hx (by rw [show u = fun _ ↦ u x from funext fun y ↦ h y x]; exact mfderiv_const)
+  -- The surface would be a finite union of finite fibres.
+  refine infinite_univ (α := S) ?_
+  rw [← preimage_range u]
+  exact hfin.preimage' fun y _ ↦ finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne y
+
+/-- **Immersed closed curves with distinct images have finitely many coincidences.** If two `C²`
+pseudoholomorphic immersions of compact connected Riemann surfaces into a Hausdorff almost complex
+manifold have distinct images, there are finitely many pairs of points with the same image. -/
+theorem finite_setOf_apply_eq_of_range_ne [CompactSpace S] [PreconnectedSpace S] {S' : Type*}
+    [TopologicalSpace S'] [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S'] [CompactSpace S']
+    [PreconnectedSpace S'] [T2Space N] {u₀ : S → N} {u₁ : S' → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+    (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hdu₀ : ∀ a, mfderiv 𝓘(ℝ, ℂ) I u₀ a ≠ 0) (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₁)
+    (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁)
+    (hdu₁ : ∀ b, mfderiv 𝓘(ℝ, ℂ) I u₁ b ≠ 0) (hne : range u₀ ≠ range u₁) :
+    {q : S × S' | u₀ q.1 = u₁ q.2}.Finite := by
+  rcases isEmpty_or_nonempty S with _ | ⟨⟨a⟩⟩
+  · exact toFinite _
+  rcases isEmpty_or_nonempty S' with _ | ⟨⟨b⟩⟩
+  · exact toFinite _
+  have hu₀' := hu₀.of_le one_le_two
+  have hu₁' := hu₁.of_le one_le_two
+  -- Neither image contains the other, since each is infinite.
+  have h₀ := (finite_preimage_range_or_range_subset_range hu₁ hJu₁ hdu₁ hu₀' hJu₀
+    ((isCompact_range hu₁.continuous).isClosed.preimage hu₀.continuous).isCompact).resolve_right
+      fun h ↦ hne <| range_eq_range_of_range_subset_range hu₀ hJu₀ hdu₀ hu₁' hJu₁ h
+        (infinite_range_of_isPseudoholomorphic hu₀' hJu₀ (hdu₀ a))
+  have h₁ := (finite_preimage_range_or_range_subset_range hu₀ hJu₀ hdu₀ hu₁' hJu₁
+    ((isCompact_range hu₀.continuous).isClosed.preimage hu₁.continuous).isCompact).resolve_right
+      fun h ↦ hne.symm <| range_eq_range_of_range_subset_range hu₁ hJu₁ hdu₁ hu₀' hJu₀ h
+        (infinite_range_of_isPseudoholomorphic hu₁' hJu₁ (hdu₁ b))
+  exact (h₀.prod h₁).subset fun q hq ↦ ⟨⟨q.2, hq.symm⟩, ⟨q.1, hq⟩⟩
 
 /-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Hausdorff Riemann
 surface, every neighbourhood of `ξ` contains an open neighbourhood `W'` of `ξ` whose closure meets

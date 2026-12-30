@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction
 import TauCeti.Data.Sym.Sym2.Card
 import TauCeti.Geometry.Manifold.MFDeriv.DoublePoints
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction.Inequality
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.Transverse
 
 /-!
@@ -34,7 +35,8 @@ where `δ` is the number of double points, the unordered pairs `{x, y}` with `x 
 contributes the intersection index of the two branches of `u`, which is `1` when they are transverse
 (`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). There are finitely many of them
 by `IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top`, and twice as many as unordered ones
-(`Sym2.two_mul_ncard_fromRel`).
+(`Sym2.two_mul_ncard_fromRel`). The case of equality holds for all immersed curves with finitely
+many double points (`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective`).
 
 ## Main results
 
@@ -161,15 +163,9 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_rang
     let f : C(S, N) := ⟨u, u.contMDiff.continuous⟩
     curveChernNumber G' J u = eulerChar S +
       oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
-        (oS.mapFundamentalClass Complex.finrank_real_complex f) ↔ Function.Injective u := by
-  intro oS oN f
-  have hfin := (Sym2.finite_fromRel_iff (r := fun x y ↦ x ≠ y ∧ u x = u y)
-    ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩).2 (finite_doublePoints_of_surface hE himm ht)
-  rw [curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard hJu G' hE himm ht,
-    sub_eq_self, mul_eq_zero_iff_left two_ne_zero, Nat.cast_eq_zero, ncard_eq_zero hfin]
-  refine ⟨fun h x y hxy ↦ by_contra fun hne ↦ ?_, fun h ↦ ?_⟩
-  · exact eq_empty_iff_forall_notMem.1 h s(x, y) (Sym2.fromRel_prop.2 ⟨hne, hxy⟩)
-  · exact eq_empty_of_forall_notMem (Sym2.ind fun x y hxy ↦ hxy.1 (h hxy.2))
+        (oS.mapFundamentalClass Complex.finrank_real_complex f) ↔ Function.Injective u :=
+  curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective hJu G' hE himm
+    (finite_doublePoints_of_surface hE himm ht)
 
 end Adjunction
 

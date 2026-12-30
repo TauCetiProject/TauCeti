@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -39,6 +40,8 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   fundamental class of `Σ` for its complex orientation (`TauCeti.complexFundamentalClass`). Read
   with integer coefficients it is the image `u_*[Σ]_ℤ` of the integral fundamental class
   (`TauCeti.EmbeddedPseudoholomorphicCurve.uliftIntHomologyIso_homologyClass`).
+  An injective `C¹` pseudoholomorphic map with injective differentials gives such a curve
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.ofInjective`).
 * **Immersed surfaces inside an embedded curve have invariant tangent planes.** Where a `C¹` map
   from a surface into the image of `u` is immersive, its tangent plane is that of `u`, so it is
   invariant under `J`
@@ -254,6 +257,38 @@ theorem range_toFun_compDiffeomorph {S : Type} [TopologicalSpace S] [ChartedSpac
     range (C.compDiffeomorph hn e).toFun = range C.toFun := by
   rw [toFun_compDiffeomorph]
   exact e.surjective.range_comp C.toFun
+
+section OfInjective
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] {S : Type} [TopologicalSpace S] [T2Space S]
+  [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S] (u : C(S, X))
+  (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+  (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) (hinj : Function.Injective u)
+
+/-- An injective `C¹` pseudoholomorphic map with injective differentials from a compact connected
+Riemann surface, as an embedded pseudoholomorphic curve. -/
+@[expose] def ofInjective : EmbeddedPseudoholomorphicCurve J where
+  carrier := S
+  toFun := u
+  isImmersion := by
+    have : IsManifold 𝓘(ℝ, ℂ) ∞ S := .restrictScalars ℝ ‹_›
+    have : IsManifold 𝓘(ℝ, ℂ) 1 S := .of_le (n := ∞) (by simp)
+    have : IsManifold I 1 X := .of_le (n := ∞) (by simp)
+    exact hu.isImmersion_of_injective_mfderiv le_rfl himm
+  injective := hinj
+  isPseudoholomorphic := hJu
+
+@[simp]
+theorem toFun_ofInjective : (ofInjective u hu hJu himm hinj).toFun = u := (rfl)
+
+/-- The class of the embedded curve given by an injective immersion `u : S → X` is `u_*[S]`. -/
+@[simp]
+theorem homologyClass_ofInjective : (ofInjective u hu hJu himm hinj).homologyClass =
+    (complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex u :=
+  (homologyClass_def _).trans <| congrArg _ <| ContinuousMap.ext <| congrFun <|
+    coe_toContinuousMap (ofInjective u hu hJu himm hinj)
+
+end OfInjective
 
 variable [T2Space X]
 
@@ -507,5 +542,17 @@ theorem embeddedCurveClass_range (C : EmbeddedPseudoholomorphicCurve J) :
   rw [embeddedCurveClass, dite_eq_left C.isEmbeddedPseudoholomorphicImage]
   exact C.isEmbeddedPseudoholomorphicImage.choose.homologyClass_eq_of_range_eq C
     C.isEmbeddedPseudoholomorphicImage.choose_spec
+
+/-- The class of the image of an injective immersed closed pseudoholomorphic curve `u : S → X` is
+`u_*[S]`. -/
+theorem embeddedCurveClass_range_of_injective [FiniteDimensional ℝ E] [I.Boundaryless]
+    {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+    [CompactSpace S] [ConnectedSpace S] {u : C(S, X)} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) (hinj : Function.Injective u) :
+    embeddedCurveClass J (range u) =
+      (complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex u :=
+  (embeddedCurveClass_range _).trans
+    (EmbeddedPseudoholomorphicCurve.homologyClass_ofInjective u hu hJu himm hinj)
 
 end TauCeti
