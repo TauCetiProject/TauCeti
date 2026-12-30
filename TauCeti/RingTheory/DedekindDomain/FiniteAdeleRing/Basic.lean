@@ -74,6 +74,8 @@ approximates `a`.
   `IsDedekindDomain.FiniteAdeleRing.iSup_sIntegralAdeles`: a finite adele is `S`-integral exactly
   when `S` contains its non-integral places, so the `S`-integral finite adeles over finite `S`
   exhaust the finite adele ring.
+* `IsDedekindDomain.FiniteAdeleRing.eventually_mem_sIntegralAdeles`: a finite adele is
+  `S`-integral for all sufficiently large finite `S`.
 * `IsDedekindDomain.FiniteAdeleRing.isEmbedding_coe_sIntegralAdeles`: for finite `S`, the
   `S`-integral finite adeles carry the product topology.
 * `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_sIntegralAdeles_iff` and
@@ -118,7 +120,10 @@ approximates `a`.
   `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`: the `IsReduced (FiniteAdeleRing R K)` instance
   is adapted from the step `h_reduced` of
   `New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow`, stated there for the finite adeles
-  of a number field.
+  of a number field. `eventually_mem_sIntegralAdeles` is adapted from
+  `New.Filling.eventually_mem_integralOff` in `src/New/Spanning/MainTerm/FillingLevel.lean` of the
+  same repository, stated there for a CM field and for finitely many adeles and an invertible
+  matrix at once.
 -/
 
 public section
@@ -350,6 +355,13 @@ theorem exists_finset_mem_sIntegralAdeles (a : FiniteAdeleRing R K) :
     ∃ S : Finset (HeightOneSpectrum R), a ∈ sIntegralAdeles R K S :=
   ⟨(finite_valued_one_lt a).toFinset,
     mem_sIntegralAdeles_iff_subset.mpr (finite_valued_one_lt a).coe_toFinset.ge⟩
+
+/-- Every finite adele is `S`-integral for all sufficiently large finite sets `S` of places. -/
+theorem eventually_mem_sIntegralAdeles (a : FiniteAdeleRing R K) :
+    ∀ᶠ S : Finset (HeightOneSpectrum R) in Filter.atTop, a ∈ sIntegralAdeles R K S := by
+  obtain ⟨S₀, hS₀⟩ := exists_finset_mem_sIntegralAdeles a
+  filter_upwards [Filter.eventually_ge_atTop S₀] with S hS
+  exact sIntegralAdeles_mono R K (Finset.coe_subset.2 hS) hS₀
 
 variable (R K) in
 /-- The finite adele ring is the union of its `S`-integral subalgebras over finite sets `S` of

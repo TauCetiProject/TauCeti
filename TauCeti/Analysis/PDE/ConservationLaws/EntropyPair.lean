@@ -42,6 +42,8 @@ symmetric, so an entropy with positive definite Hessian `D²η(u)` symmetrizes t
 * `TauCeti.IsEntropyPair.add`, `TauCeti.IsEntropyPair.const_smul`: the entropy pairs of a flux
   form a vector space, containing the linear entropies `(ℓ, ℓ ∘ fⱼ)`
   (`TauCeti.isEntropyPair_continuousLinearMap`).
+* `TauCeti.IsEntropyPair.contDiffOn_entropyFlux`: on an open set, the entropy fluxes are as
+  regular as the entropy and the flux.
 * `TauCeti.IsEntropyPair.exists_eqOn_entropyFlux_add`: on a connected open set the entropy fluxes
   of an entropy are unique up to additive constants.
 * `TauCeti.IsEntropyPair.fderiv_fderiv_entropyFlux_apply`: the second derivative of an entropy
@@ -130,6 +132,18 @@ theorem differentiableAt_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U)
 theorem fderiv_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) :
     fderiv ℝ (q j) u = (fderiv ℝ η u).comp (fderiv ℝ (f j) u) :=
   (h.hasFDerivAt hu j).fderiv
+
+/-- **Regularity of entropy fluxes.** On an open set on which the entropy and the flux component
+`fⱼ` are of class `C^(n+1)`, the entropy flux `qⱼ` is of class `C^(n+1)`, since its derivative
+`Dη ∘ Dfⱼ` is of class `Cⁿ`. -/
+theorem contDiffOn_entropyFlux (h : IsEntropyPair f U η q) (hU : IsOpen U) {n : ℕ∞} {j : ι}
+    (hη : ContDiffOn ℝ (n + 1) η U) (hf : ContDiffOn ℝ (n + 1) (f j) U) :
+    ContDiffOn ℝ (n + 1) (q j) U := by
+  rw [contDiffOn_succ_iff_fderiv_of_isOpen hU]
+  refine ⟨fun u hu ↦ (h.differentiableAt_entropyFlux hu j).differentiableWithinAt,
+    fun h ↦ by simp at h, ?_⟩
+  exact ((hη.fderiv_of_isOpen hU le_rfl).clm_comp (hf.fderiv_of_isOpen hU le_rfl)).congr
+    fun u hu ↦ h.fderiv_entropyFlux hu j
 
 /-- An entropy pair on `U` is an entropy pair on every subset of `U`. -/
 theorem mono (h : IsEntropyPair f U η q) (hVU : V ⊆ U) : IsEntropyPair f V η q :=

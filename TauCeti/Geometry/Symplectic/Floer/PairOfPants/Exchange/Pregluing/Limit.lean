@@ -751,10 +751,10 @@ theorem
       (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
       (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       hM hp.le hpt hQu hQv
-  -- The input-exchange datum is `C²` on `S`, so the derivatives of the data in the target point
-  -- are continuous there.
+  -- The input-exchange datum is `C²` on `S`, so the zeroth-order term and the derivatives of the
+  -- data in the target point are continuous there.
   have hK₂ (w : ℂ) := contDiffOn_uncurry_exchangePerturbation (n := 2) hHper hH₂ c w
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     isOpen_thricePuncturedSphereReal isWeight_cylindricalWeight.continuousOn
     isWeight_cylindricalWeight.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
   -- The end structures of the recentred output end are `J` far out, so they are `C¹` as `J` is.
@@ -765,11 +765,7 @@ theorem
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto
       ω hH hHper hc₀ hc₁ hW hJe hJinf.continuous hJeper hK hKW hJet hL hnd hJeq hJeqE hx hxper hxK
       hxp hxpper hxpK hy hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hp hpt
-      hJ₁.continuousOn
-      (ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
-        isWeight_cylindricalWeight.pos (ω.contDiffOn_uncurry_floerZerothOrder
-          isOpen_thricePuncturedSphereReal hJ₁ (hK₂ 1) (hK₂ Complex.I)).continuousOn)
-      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwK hwKE hAwxp hAwy hwu hdwu
-      hwv hdwv⟩
+      hJ₁.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwK hwKE
+      hAwxp hAwy hwu hdwu hwv hdwv⟩
 
 end TauCeti.SymplecticForm

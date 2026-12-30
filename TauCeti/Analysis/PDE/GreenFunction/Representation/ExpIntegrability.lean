@@ -1,0 +1,351 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
+import TauCeti.Analysis.PDE.Harnack.Planar
+import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Integral.Exp.Jensen
+import TauCeti.MeasureTheory.Integral.NormRpow
+
+/-!
+# Exponential integrability of subharmonic functions of one complex variable
+
+Let `r < R' < R` and let `v` be `C²` on a neighbourhood of the closed disc `closedBall c R`, with
+`Δv ≥ 0` on the disc, `v ≤ 0` on its boundary circle and `v(c) ≥ -A`. Then `e^{-αv}` is integrable
+on the inner disc `ball c r`, with a bound depending only on the three radii, for every `α` with
+`α A ≤ log (R / R')`:
+
+`∫_{ball c r} e^{-α v} ≤ 8π R'² (R / R') ^ ((R' + r) / (R' - r))`
+(`TauCeti.setLIntegral_exp_neg_mul_le_of_laplacian_nonneg`).
+
+Only the value of `v` at the centre enters, besides the radii: no bound on `v` from below is
+assumed elsewhere. This is the one-variable estimate behind the exponential integrability of
+plurisubharmonic functions in several variables, whose restrictions to complex lines are
+subharmonic.
+
+## The argument
+
+* **The Riesz mass.** Jensen's formula at the centre bounds the mass of `Δv` on the intermediate
+  disc: `log (R / R') ∫_{ball c R'} Δv ≤ 2π (m_R(v) - v(c))`, where `m_R(v)` is the circle average
+  of `v` (`TauCeti.log_div_mul_setIntegral_laplacian_le`). With `m_R(v) ≤ 0` and `v(c) ≥ -A` the
+  mass `M` satisfies `α M ≤ 2π`.
+* **The harmonic part.** On the intermediate disc `v = h - q`, where `h` is the harmonic function
+  with the boundary values of `v` and `q(t) = ∫ G(w, t) Δv(w) dw ≥ 0` is the Green potential of
+  `Δv` (`TauCeti.eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`). Since `h(c) ≥ v(c)`,
+  Harnack's inequality for the nonnegative harmonic function `-h` bounds `-α h ≤ C_H log (R / R')`
+  on the inner disc, with `C_H = (R' + r) / (R' - r)`.
+* **The Green potential.** Jensen's inequality for `exp` against the probability density
+  `Δv / M` (`MeasureTheory.ofReal_mul_exp_integral_mul_div_le_lintegral`) and the bound
+  `G(w, t) ≤ (2π)⁻¹ log (2R' / |t - w|)` (`TauCeti.planarGreenKernelDisk_le`) give
+  `M e^{α q(t)} ≤ ∫ (2R' / |t - w|) Δv(w) dw`, because `α M / 2π ≤ 1`. Integrating in `t` over the
+  inner disc and exchanging the integrals, each `∫ |t - w|⁻¹ dt` is at most `4π R'`
+  (`TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`), and the mass `M` cancels.
+
+## References
+
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, 2012, Chapter I, §4.B,
+  Proposition 4.22, for the Green representation and Harnack's inequality on discs.
+* L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, 3rd ed., 1990,
+  Chapter IV, for exponential integrability of plurisubharmonic functions, which reduces to this
+  one-variable estimate on complex lines.
+-/
+
+public section
+
+namespace TauCeti
+
+open InnerProductSpace Laplacian MeasureTheory Metric Set Filter
+open Real (circleAverage)
+open scoped Real
+
+variable {c : ℂ} {v : ℂ → ℝ}
+
+/-! ### The Riesz mass on a smaller disc -/
+
+/-- **The Riesz mass is small.** If moreover `v ≤ 0` on the circle `sphere c R`, `v(c) ≥ -A`,
+`0 < R' < R`, `0 ≤ α` and `α A ≤ log (R / R')`, then `α ∫_{ball c R'} Δv ≤ 2π`. -/
+private theorem mul_setIntegral_laplacian_le_two_mul_pi {R' R A α : ℝ} (hR' : 0 < R')
+    (hR'R : R' < R) (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x)
+    (hΔ : ∀ x ∈ ball c R, 0 ≤ Δ v x) (hv0 : ∀ x ∈ sphere c R, v x ≤ 0) (hA : -A ≤ v c)
+    (hα : 0 ≤ α) (hαA : α * A ≤ Real.log (R / R')) :
+    α * ∫ w in ball c R', Δ v w ≤ 2 * π := by
+  have hR : 0 ≤ R := by linarith
+  have havg : circleAverage v c R ≤ 0 :=
+    Real.circleAverage_mono_on_of_le_circle (ContinuousOn.circleIntegrable hR fun x hx ↦
+        (hv x (sphere_subset_closedBall hx)).continuousAt.continuousWithinAt)
+      fun x hx ↦ hv0 x (by rwa [abs_of_nonneg hR] at hx)
+  have h1 : Real.log (R / R') * ∫ w in ball c R', Δ v w ≤ 2 * π * A :=
+    (log_div_mul_setIntegral_laplacian_le hR'.le hR'R.le hv hΔ).trans
+      (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+  refine le_of_mul_le_mul_left ?_ (Real.log_pos ((one_lt_div hR').2 hR'R))
+  calc Real.log (R / R') * (α * ∫ w in ball c R', Δ v w)
+      = α * (Real.log (R / R') * ∫ w in ball c R', Δ v w) := by ring
+    _ ≤ α * (2 * π * A) := mul_le_mul_of_nonneg_left h1 hα
+    _ = 2 * π * (α * A) := by ring
+    _ ≤ 2 * π * Real.log (R / R') := mul_le_mul_of_nonneg_left hαA (by positivity)
+    _ = Real.log (R / R') * (2 * π) := by ring
+
+/-! ### The three estimates -/
+
+/-- The bound for a function at most `K` on the inner disc: its integral is at most `π r² K`, and
+`π r² ≤ 8π R'²`. -/
+private theorem setLIntegral_ofReal_le_of_forall_le {r R' K : ℝ} (hr : 0 ≤ r) (hrR' : r ≤ R')
+    (hK : 0 ≤ K) {F : ℂ → ℝ} (hF : ∀ t ∈ ball c r, F t ≤ K) :
+    ∫⁻ t in ball c r, ENNReal.ofReal (F t) ≤ ENNReal.ofReal (8 * π * R' ^ 2 * K) := by
+  refine (setLIntegral_mono' measurableSet_ball fun t ht ↦ ENNReal.ofReal_le_ofReal
+    (hF t ht)).trans ?_
+  rw [setLIntegral_const, ← ofReal_measureReal, Complex.volume_real_ball c hr,
+    ← ENNReal.ofReal_mul hK]
+  have hr2 : r ^ 2 ≤ R' ^ 2 := pow_le_pow_left₀ hr hrR' 2
+  exact ENNReal.ofReal_le_ofReal (by nlinarith [mul_nonneg hK Real.pi_pos.le, sq_nonneg R'])
+
+/-- **The harmonic part.** On the intermediate disc write `v = h - q`, with `h` harmonic and `q` the
+Green potential of `Δv`. If `v` is subharmonic on the disc, `v ≤ 0` on the circle `sphere c R'`
+and `v(c) ≥ -A`, Harnack's inequality for `-h ≥ 0` gives, at every point `t` of the inner disc
+`ball c r`, `-α v(t) ≤ C_H L + α q(t)` with `C_H = (R' + r) / (R' - r)`, whenever `0 ≤ α` and
+`α A ≤ L`. -/
+private theorem neg_mul_le_mul_add_mul_setIntegral {r R' A α L : ℝ} (hrR' : r < R')
+    (hv : ∀ x ∈ closedBall c R', ContDiffAt ℝ 2 v x) (hsub : SubharmonicOn v (ball c R'))
+    (hv0 : ∀ x ∈ sphere c R', v x ≤ 0) (hA : -A ≤ v c) (hα : 0 ≤ α) (hαA : α * A ≤ L)
+    {t : ℂ} (ht : t ∈ ball c r) :
+    -α * v t ≤ (R' + r) / (R' - r) * L +
+      α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * Δ v w := by
+  have hd : ‖t - c‖ < r := mem_ball_iff_norm.1 ht
+  have hR' : 0 < R' := (norm_nonneg _).trans_lt (hd.trans hrR')
+  have hCH : 0 ≤ (R' + r) / (R' - r) := div_nonneg (by linarith [norm_nonneg (t - c)])
+    (by linarith)
+  obtain ⟨h, hh, hhc, hhv⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
+    (c := c) (r := R') (g := v) fun y hy ↦
+      (hv y (sphere_subset_closedBall hy)).continuousAt.continuousWithinAt
+  -- By the comparison principle `v ≤ h`, so `-h(c) ≤ -v(c) ≤ A`.
+  have hvh : v c ≤ h c :=
+    hsub.le_of_le_sphere (fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt) hh hhc
+      (fun x hx ↦ (hhv hx).ge) c (mem_closedBall_self hR'.le)
+  have hhA : -h c ≤ A := by linarith
+  -- Harnack's inequality for the nonnegative harmonic function `-h`.
+  have hcl : HarmonicContOnCl (-h) (ball c R') :=
+    ⟨hh.neg, by rw [closure_ball c hR'.ne']; exact hhc.neg⟩
+  have hnn : ∀ z ∈ sphere c R', 0 ≤ (-h) z := fun z hz ↦ by
+    simpa [hhv hz] using hv0 z hz
+  have hht : t ∈ ball c R' := ball_subset_ball hrR'.le ht
+  have hH := (hcl.harnack_inequality_center_of_nonneg_on_sphere hnn hht).2
+  have hc0 : 0 ≤ (-h) c := hcl.nonneg_of_nonneg_on_sphere hnn (mem_ball_self hR')
+  have hfac : (R' + ‖t - c‖) / (R' - ‖t - c‖) ≤ (R' + r) / (R' - r) := by
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]
+    nlinarith [norm_nonneg (t - c)]
+  have h1 : -h t ≤ (R' + r) / (R' - r) * A := by
+    have h3 : -h t ≤ (R' + r) / (R' - r) * -h c := by
+      simpa using hH.trans (mul_le_mul_of_nonneg_right hfac hc0)
+    linarith [mul_le_mul_of_nonneg_left hhA hCH]
+  have h2 : α * -h t ≤ (R' + r) / (R' - r) * L :=
+    calc α * -h t ≤ α * ((R' + r) / (R' - r) * A) := mul_le_mul_of_nonneg_left h1 hα
+      _ = (R' + r) / (R' - r) * (α * A) := by ring
+      _ ≤ (R' + r) / (R' - r) * L := mul_le_mul_of_nonneg_left hαA hCH
+  rw [eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv
+    (ball_subset_closedBall hht)]
+  linarith
+
+/-- **The Green potential.** For a density `g ≥ 0` on `ball c R'`, continuous on the closed disc,
+with mass `M` and `α M ≤ 2π`, Jensen's inequality and the logarithmic bound on the Green kernel
+give `M e^{α q(t)} ≤ 2R' ∫ |t - w|⁻¹ g(w) dw` at every point `t` of the closed disc, where
+`q(t) = ∫ G(w, t) g(w) dw` is the Green potential of `g`. -/
+private theorem ofReal_mul_exp_mul_setIntegral_le {R' α : ℝ} {g : ℂ → ℝ}
+    (hgc : ContinuousOn g (closedBall c R')) (hg : ∀ w ∈ ball c R', 0 ≤ g w) (hα : 0 ≤ α)
+    (hαM : α * ∫ w in ball c R', g w ≤ 2 * π) {t : ℂ} (ht : t ∈ closedBall c R') :
+    ENNReal.ofReal ((∫ w in ball c R', g w) *
+        Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * g w)) ≤
+      ENNReal.ofReal (2 * R') *
+        ∫⁻ w in ball c R', ENNReal.ofReal ‖t - w‖⁻¹ * ENNReal.ofReal (g w) := by
+  set M := ∫ w in ball c R', g w
+  have hM0 : 0 ≤ M := setIntegral_nonneg measurableSet_ball hg
+  have hGg : IntegrableOn (fun w ↦ α * M * planarGreenKernelDisk c R' w t * g w) (ball c R') := by
+    simpa only [planarGreenKernelDisk_comm c R' t] using
+      IntegrableOn.mul_continuousOn_of_subset
+        ((integrableOn_planarGreenKernelDisk ht).const_mul (α * M)) hgc measurableSet_ball
+        (isCompact_closedBall c R') ball_subset_closedBall
+  have hJ := ofReal_mul_exp_integral_mul_div_le_lintegral (μ := volume.restrict (ball c R'))
+    (f := fun w ↦ α * M * planarGreenKernelDisk c R' w t)
+    (ae_restrict_of_forall_mem measurableSet_ball hg) hGg
+  have hleft : M * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * g w) =
+      M * Real.exp ((∫ w in ball c R', α * M * planarGreenKernelDisk c R' w t * g w) / M) := by
+    rcases eq_or_ne M 0 with hM | hM
+    · simp [hM]
+    · simp_rw [mul_assoc α, mul_assoc M, integral_const_mul]
+      field_simp
+  rw [hleft]
+  refine hJ.trans ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono_ae ?_
+  filter_upwards [ae_restrict_mem measurableSet_ball,
+    ae_restrict_of_ae (volume.ae_ne t)] with w hw hwt
+  have hw' : ‖w - c‖ ≤ R' := (mem_ball_iff_norm.1 hw).le
+  have ht' : ‖t - c‖ ≤ R' := mem_closedBall_iff_norm.1 ht
+  have hd : 0 < ‖t - w‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hwt))
+  have htw : ‖t - w‖ ≤ 2 * R' := by
+    have := norm_sub_le_norm_sub_add_norm_sub t c w
+    rw [norm_sub_rev c w] at this
+    linarith
+  have hL : 0 ≤ Real.log (2 * R' / ‖t - w‖) := Real.log_nonneg ((one_le_div hd).2 htw)
+  have hαM' : α * M * (2 * π)⁻¹ ≤ 1 := by
+    rw [mul_inv_le_iff₀ (by positivity)]
+    linarith
+  -- `α M G(w, t) ≤ (α M / 2π) log (2R' / |t - w|) ≤ log (2R' / |t - w|)`.
+  have hexp : α * M * planarGreenKernelDisk c R' w t ≤ Real.log (2 * R' / ‖t - w‖) :=
+    calc α * M * planarGreenKernelDisk c R' w t
+        ≤ α * M * ((2 * π)⁻¹ * Real.log (2 * R' / ‖t - w‖)) :=
+          mul_le_mul_of_nonneg_left (planarGreenKernelDisk_le hw' ht') (mul_nonneg hα hM0)
+      _ = α * M * (2 * π)⁻¹ * Real.log (2 * R' / ‖t - w‖) := by ring
+      _ ≤ Real.log (2 * R' / ‖t - w‖) := mul_le_of_le_one_left hL hαM'
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by linarith),
+    ← ENNReal.ofReal_mul (mul_nonneg (by linarith) (inv_nonneg.2 (norm_nonneg _)))]
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (hg w hw))
+  calc Real.exp (α * M * planarGreenKernelDisk c R' w t)
+      ≤ Real.exp (Real.log (2 * R' / ‖t - w‖)) := Real.exp_le_exp.2 hexp
+    _ = 2 * R' * ‖t - w‖⁻¹ := by
+        rw [Real.exp_log (div_pos (by linarith) hd), div_eq_mul_inv]
+
+/-- **Exchanging the integrals.** Against a density `g ≥ 0` on `ball c R'`, the potential of the
+kernel `|t - w|⁻¹` integrates over the smaller disc `ball c r` to at most `4π R'` times the mass of
+`g`: this is `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le` for the measure with density `g`,
+at the exponent `-1` and the distance bound `2R'`. -/
+private theorem lintegral_lintegral_ofReal_inv_norm_sub_mul_le {r R' : ℝ} (hrR' : r ≤ R')
+    {g : ℂ → ℝ} (hg : AEMeasurable g (volume.restrict (ball c R'))) :
+    ∫⁻ t in ball c r, ∫⁻ w in ball c R', ENNReal.ofReal ‖t - w‖⁻¹ * ENNReal.ofReal (g w) ≤
+      ENNReal.ofReal (4 * π * R') * ∫⁻ w in ball c R', ENNReal.ofReal (g w) := by
+  set ν := volume.withDensity fun w ↦ ENNReal.ofReal (g w)
+  -- The inner disc lies in the closed disc of radius `2R'` about every point of the outer one.
+  have hsub : ∀ w ∈ ball c R', ball c r ⊆ closedBall w (2 * R') := fun w hw t ht ↦ by
+    have := norm_sub_le_norm_sub_add_norm_sub t c w
+    rw [norm_sub_rev c w] at this
+    rw [mem_closedBall_iff_norm]
+    linarith [mem_ball_iff_norm.1 ht, mem_ball_iff_norm.1 hw]
+  have hbound := lintegral_setLIntegral_enorm_sub_rpow_le (mu := volume) (s := -1)
+    (by simp [Complex.finrank_real_complex]) ν hsub
+  rw [withDensity_apply _ measurableSet_ball, Complex.finrank_real_complex,
+    Complex.volume_real_ball 0 zero_le_one] at hbound
+  refine le_trans (setLIntegral_mono' measurableSet_ball fun t _ ↦ ?_) (hbound.trans_eq ?_)
+  · rw [setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hg.ennreal_ofReal _
+      measurableSet_ball (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+    refine lintegral_mono fun w ↦ ?_
+    rw [Pi.mul_apply, mul_comm, ENNReal.rpow_neg_one, eNorm_sub_rev, ← ofReal_norm]
+    gcongr
+    exact ENNReal.ofReal_inv_le
+  · -- The constant: `2 π (2R')^(2 - 1) / (2 - 1) = 4π R'`.
+    congr 2
+    rw [show ((2 : ℕ) : ℝ) + -1 = 1 by norm_num, Real.rpow_one, div_one]
+    ring
+
+/-- **Integrating the Green potential bound.** For a density `g ≥ 0` on `ball c R'`, continuous
+on the closed disc, with mass `M` and `α M ≤ 2π`, and its Green potential `q`, the function
+`K e^{α q}` has integral at most `8π R'² K` over every smaller disc `ball c r`. -/
+private theorem setLIntegral_ofReal_mul_exp_mul_setIntegral_le {r R' α K : ℝ} (hr : 0 ≤ r)
+    (hrR' : r ≤ R') (hK : 0 ≤ K) {g : ℂ → ℝ} (hgc : ContinuousOn g (closedBall c R'))
+    (hg : ∀ w ∈ ball c R', 0 ≤ g w) (hα : 0 ≤ α) (hαM : α * ∫ w in ball c R', g w ≤ 2 * π) :
+    ∫⁻ t in ball c r, ENNReal.ofReal
+        (K * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * g w)) ≤
+      ENNReal.ofReal (8 * π * R' ^ 2 * K) := by
+  set M := ∫ w in ball c R', g w
+  have hgi : IntegrableOn g (ball c R') :=
+    (hgc.integrableOn_compact (isCompact_closedBall c R')).mono_set ball_subset_closedBall
+  have hg' : 0 ≤ᵐ[volume.restrict (ball c R')] g := ae_restrict_of_forall_mem measurableSet_ball hg
+  have hM0 : 0 ≤ M := setIntegral_nonneg measurableSet_ball hg
+  rcases hM0.eq_or_lt with hM | hM
+  · -- A density of mass zero vanishes almost everywhere, and so does its Green potential.
+    have hae := (setIntegral_eq_zero_iff_of_nonneg_ae hg' hgi).1 hM.symm
+    refine setLIntegral_ofReal_le_of_forall_le hr hrR' hK fun t _ ↦ ?_
+    rw [integral_congr_ae (hae.mono fun w hw ↦ by simp [hw] :
+      (fun w ↦ planarGreenKernelDisk c R' w t * g w) =ᵐ[_] fun _ ↦ 0)]
+    simp
+  have hgm : AEMeasurable g (volume.restrict (ball c R')) :=
+    (hgc.mono ball_subset_closedBall).aemeasurable measurableSet_ball
+  calc ∫⁻ t in ball c r, ENNReal.ofReal
+        (K * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * g w))
+      ≤ ∫⁻ t in ball c r, ENNReal.ofReal (K * M⁻¹) * (ENNReal.ofReal (2 * R') *
+          ∫⁻ w in ball c R', ENNReal.ofReal ‖t - w‖⁻¹ * ENNReal.ofReal (g w)) := by
+        refine setLIntegral_mono' measurableSet_ball fun t ht ↦ ?_
+        rw [show K * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * g w) =
+            K * M⁻¹ * (M * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * g w))
+            by field_simp, ENNReal.ofReal_mul (by positivity)]
+        gcongr
+        exact ofReal_mul_exp_mul_setIntegral_le hgc hg hα hαM
+          (ball_subset_closedBall (ball_subset_ball hrR' ht))
+    _ = ENNReal.ofReal (K * M⁻¹) * ENNReal.ofReal (2 * R') * ∫⁻ t in ball c r,
+          ∫⁻ w in ball c R', ENNReal.ofReal ‖t - w‖⁻¹ * ENNReal.ofReal (g w) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, mul_assoc]
+    _ ≤ ENNReal.ofReal (K * M⁻¹) * ENNReal.ofReal (2 * R') *
+          (ENNReal.ofReal (4 * π * R') * ∫⁻ w in ball c R', ENNReal.ofReal (g w)) := by
+        gcongr
+        exact lintegral_lintegral_ofReal_inv_norm_sub_mul_le hrR' hgm
+    _ = ENNReal.ofReal (8 * π * R' ^ 2 * K) := by
+        have hR' : 0 ≤ R' := hr.trans hrR'
+        rw [← ofReal_integral_eq_lintegral_ofReal hgi hg', ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        field_simp
+        ring
+
+/-! ### The one-variable estimate -/
+
+/-- **Exponential integrability of subharmonic functions of one complex variable.** Let
+`r < R' < R` and let `v` be `C²` on a neighbourhood of the closed disc `closedBall c R`, with
+`Δv ≥ 0` on the open disc, `v ≤ 0` on the circle `sphere c R` and `v(c) ≥ -A`. Then for every `α`
+with `α A ≤ log (R / R')`,
+
+`∫_{ball c r} e^{-α v} ≤ 8π R'² (R / R') ^ ((R' + r) / (R' - r))`.
+
+The bound depends only on the radii. For `A > 0` the admissible exponents are
+`α ≤ log (R / R') / A`. -/
+theorem setLIntegral_exp_neg_mul_le_of_laplacian_nonneg {r R' R A α : ℝ} (hrR' : r < R')
+    (hR'R : R' < R) (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x)
+    (hΔ : ∀ x ∈ ball c R, 0 ≤ Δ v x) (hv0 : ∀ x ∈ sphere c R, v x ≤ 0) (hA : -A ≤ v c)
+    (hαA : α * A ≤ Real.log (R / R')) :
+    ∫⁻ t in ball c r, ENNReal.ofReal (Real.exp (-α * v t)) ≤
+      ENNReal.ofReal (8 * π * R' ^ 2 * (R / R') ^ ((R' + r) / (R' - r))) := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  have hR' : 0 < R' := hr.trans hrR'
+  set K := (R / R') ^ ((R' + r) / (R' - r)) with hK
+  have hRR' : 1 < R / R' := (one_lt_div hR').2 hR'R
+  have hK1 : 1 ≤ K := Real.one_le_rpow hRR'.le (div_nonneg (by linarith) (by linarith))
+  -- By the maximum principle `v ≤ 0` on the closed disc.
+  have hsub : SubharmonicOn v (ball c R) := ContDiffOn.subharmonicOn_of_laplacian_nonneg
+    (fun x hx ↦ (hv x (ball_subset_closedBall hx)).contDiffWithinAt) isOpen_ball hΔ
+  have hle : ∀ x ∈ closedBall c R, v x ≤ 0 :=
+    hsub.le_of_le_sphere (fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt)
+      (harmonicOnNhd_const 0) continuousOn_const hv0
+  rcases le_or_gt α 0 with hα | hα
+  · -- For `α ≤ 0` the integrand is at most `1`.
+    refine setLIntegral_ofReal_le_of_forall_le hr.le hrR'.le (by linarith) fun t ht ↦ ?_
+    refine (Real.exp_le_one_iff.2 (mul_nonpos_of_nonneg_of_nonpos (by linarith) (hle t ?_))).trans
+      hK1
+    exact ball_subset_closedBall (ball_subset_ball (hrR'.trans hR'R).le ht)
+  have hvR' : ∀ x ∈ closedBall c R', ContDiffAt ℝ 2 v x := fun x hx ↦
+    hv x (closedBall_subset_closedBall hR'R.le hx)
+  have hΔR' : ∀ x ∈ ball c R', 0 ≤ Δ v x := fun x hx ↦ hΔ x (ball_subset_ball hR'R.le hx)
+  have hΔc : ContinuousOn (Δ v) (closedBall c R') := fun x hx ↦
+    (hvR' x hx).continuousAt_laplacian.continuousWithinAt
+  set M := ∫ w in ball c R', Δ v w
+  have hαM : α * M ≤ 2 * π :=
+    mul_setIntegral_laplacian_le_two_mul_pi hR' hR'R hv hΔ hv0 hA hα.le hαA
+  -- Pointwise, `e^{-α v(t)} ≤ K e^{α q(t)}` with `q` the Green potential of `Δv`.
+  have hpt : ∀ t ∈ ball c r, Real.exp (-α * v t) ≤
+      K * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * Δ v w) := by
+    intro t ht
+    have := neg_mul_le_mul_add_mul_setIntegral hrR' hvR' (hsub.mono (ball_subset_ball hR'R.le))
+      (fun x hx ↦ hle x (closedBall_subset_closedBall hR'R.le (sphere_subset_closedBall hx)))
+      hA hα.le hαA ht
+    rw [hK, Real.rpow_def_of_pos (by linarith), ← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith [mul_comm (Real.log (R / R')) ((R' + r) / (R' - r))])
+  exact (setLIntegral_mono' measurableSet_ball fun t ht ↦ ENNReal.ofReal_le_ofReal
+    (hpt t ht)).trans (setLIntegral_ofReal_mul_exp_mul_setIntegral_le hr.le hrR'.le
+      (by linarith) hΔc hΔR' hα.le hαM)
+
+end TauCeti

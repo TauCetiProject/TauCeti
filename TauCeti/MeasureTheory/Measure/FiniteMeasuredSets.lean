@@ -66,8 +66,8 @@ The quotient is natural in the measure space:
   (`TauCeti.FiniteMeasuredSets.preimage`), preserving the distance, so it induces an isometry of
   the quotients (`TauCeti.FiniteMeasuredSets.isometry_map_preimage`). This pullback respects
   identities and composition and depends only on the almost everywhere class of `f`
-  (`TauCeti.FiniteMeasuredSets.map_preimage_congr_ae`). If `f` is also a measurable embedding,
-  the induced map of quotients is an isometric equivalence
+  (`TauCeti.FiniteMeasuredSets.map_preimage_congr_ae`). If every finite-measure measurable set is
+  almost everywhere a measurable preimage, the induced map of quotients is an isometric equivalence
   (`TauCeti.FiniteMeasuredSets.preimageIsometryEquiv`).
 * Restriction of the measure to a set `A` is a contraction
   (`TauCeti.FiniteMeasuredSets.restrict`, `TauCeti.FiniteMeasuredSets.lipschitzWith_restrict`),
@@ -408,6 +408,19 @@ theorem map_preimage_mk {f : α → β} (hf : MeasurePreserving f μ ν) (t : Fi
       mk (t.preimage hf) :=
   map_mk (isometry_preimage hf).uniformContinuous t
 
+/-- Pullback along a measure-preserving map preserves and reflects order on classes of
+finite-measure sets modulo null sets. -/
+@[simp]
+theorem map_preimage_le_iff {f : α → β} (hf : MeasurePreserving f μ ν)
+    (a b : SeparationQuotient (FiniteMeasuredSets ν)) :
+    SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) a ≤
+      SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) b ↔ a ≤ b := by
+  obtain ⟨a, rfl⟩ := surjective_mk a
+  obtain ⟨b, rfl⟩ := surjective_mk b
+  rw [map_preimage_mk, map_preimage_mk, mk_le_mk_iff, mk_le_mk_iff, ae_subset,
+    ae_subset, coe_preimage, coe_preimage, ← preimage_sdiff,
+    hf.measure_preimage (a.measurableSet.diff b.measurableSet).nullMeasurableSet]
+
 /-- Pulling back along the identity fixes every finite-measure set. -/
 @[simp]
 theorem preimage_id (t : FiniteMeasuredSets μ) : t.preimage (.id μ) = t :=
@@ -455,28 +468,43 @@ theorem preimage_surjective {f : α → β} (hf : MeasurePreserving f μ ν)
   rw [← hf.measure_preimage hm.nullMeasurableSet, hpre]
   exact s.measure_ne_top
 
-/-- If a measure-preserving map is a measurable embedding, every class of finite-measure sets
-modulo null sets is the image of a class under pullback. -/
+/-- The pullback on classes of finite-measure sets is surjective if every finite-measure
+measurable set is almost everywhere the preimage of a measurable set. -/
 theorem map_preimage_surjective {f : α → β} (hf : MeasurePreserving f μ ν)
-    (he : MeasurableEmbedding f) :
+    (hsurj : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ t, MeasurableSet t ∧ f ⁻¹' t =ᵐ[μ] s) :
     Function.Surjective (SeparationQuotient.map fun t : FiniteMeasuredSets ν ↦ t.preimage hf) :=
   surjective_mk.forall.2 fun s ↦ by
-    obtain ⟨t, rfl⟩ := preimage_surjective hf he s
-    exact ⟨mk t, map_preimage_mk hf t⟩
+    obtain ⟨t, ht, hts⟩ := hsurj s s.measurableSet s.measure_ne_top
+    have hνt : ν t ≠ ∞ := by
+      rw [← hf.measure_preimage ht.nullMeasurableSet, measure_congr hts]
+      exact s.measure_ne_top
+    refine ⟨mk (.ofMeasurableSet t ht hνt), ?_⟩
+    rw [map_preimage_mk, mk_eq_mk_iff_ae_eq, coe_preimage, coe_ofMeasurableSet]
+    exact hts
 
-/-- A measure-preserving measurable embedding induces, by pullback, an isometric equivalence of
-the metric spaces of finite-measure sets modulo null sets. -/
+/-- A measure-preserving map whose measurable preimages exhaust the finite-measure measurable
+sets modulo null sets induces an isometric equivalence of the corresponding quotients. -/
 noncomputable def preimageIsometryEquiv {f : α → β} (hf : MeasurePreserving f μ ν)
-    (he : MeasurableEmbedding f) :
+    (hsurj : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ t, MeasurableSet t ∧ f ⁻¹' t =ᵐ[μ] s) :
     SeparationQuotient (FiniteMeasuredSets ν) ≃ᵢ SeparationQuotient (FiniteMeasuredSets μ) where
-  toEquiv := .ofBijective _ ⟨(isometry_map_preimage hf).injective, map_preimage_surjective hf he⟩
+  toEquiv := .ofBijective _ ⟨(isometry_map_preimage hf).injective, map_preimage_surjective hf hsurj⟩
   isometry_toFun := isometry_map_preimage hf
 
 @[simp]
 theorem preimageIsometryEquiv_mk {f : α → β} (hf : MeasurePreserving f μ ν)
-    (he : MeasurableEmbedding f) (t : FiniteMeasuredSets ν) :
-    preimageIsometryEquiv hf he (mk t) = mk (t.preimage hf) :=
+    (hsurj : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ t, MeasurableSet t ∧ f ⁻¹' t =ᵐ[μ] s)
+    (t : FiniteMeasuredSets ν) :
+    preimageIsometryEquiv hf hsurj (mk t) = mk (t.preimage hf) :=
   map_preimage_mk hf t
+
+/-- The preimage equivalence preserves and reflects order, hence preserves all existing suprema
+and infima of classes, including countable unions and intersections for finite measures. -/
+@[simp]
+theorem preimageIsometryEquiv_le_iff {f : α → β} (hf : MeasurePreserving f μ ν)
+    (hsurj : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ t, MeasurableSet t ∧ f ⁻¹' t =ᵐ[μ] s)
+    (a b : SeparationQuotient (FiniteMeasuredSets ν)) :
+    preimageIsometryEquiv hf hsurj a ≤ preimageIsometryEquiv hf hsurj b ↔ a ≤ b :=
+  map_preimage_le_iff hf a b
 
 /-! ### Restriction of the measure -/
 

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Continuous endomorphisms of a finite-dimensional topological vector space
@@ -28,6 +30,8 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap_of_finiteDimensional` and
   `ContinuousLinearMap.spectrum_eq_of_finiteDimensional`: the corresponding equivalence and the
   equality of the spectra of `T` and of its underlying linear map.
+* `ContinuousLinearMap.rank_lt_finrank_iff_not_isUnit`: a continuous linear map has rank less than
+  the dimension exactly when it is not invertible.
 * `ContinuousLinearMap.finite_spectrum`: a continuous linear map has finite spectrum, also over
   subfields of the scalars such as `ℝ ⊆ ℂ`.
 * `ContinuousLinearMap.mem_spectrum_iff_mem_roots_charpoly`: the spectrum of a continuous linear
@@ -37,6 +41,9 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `LinearMap.toContinuousLinearMap_restrict_pow_apply`: over a complete field, the powers of the
   continuous linear map induced by the restriction of `T` to an invariant subspace act as the
   powers of `T`.
+* `ContinuousLinearMap.exists_rightInverse_mem_of_surjOn`: a continuous linear map that maps a
+  subspace onto a finite-dimensional target has a continuous right inverse with values in the
+  subspace.
 -/
 
 public section
@@ -62,6 +69,13 @@ only if it is invertible as a linear map. -/
 theorem isUnit_iff_isUnit_toLinearMap_of_finiteDimensional {u : V →L[𝕜] V} :
     IsUnit u ↔ IsUnit (u : Module.End 𝕜 V) :=
   ⟨IsUnit.map toLinearMapRingHom, isUnit_of_isUnit_toLinearMap_of_finiteDimensional⟩
+
+/-- On a finite-dimensional topological vector space, a continuous linear map has rank less than
+the dimension exactly when it is not invertible. -/
+theorem rank_lt_finrank_iff_not_isUnit {u : V →L[𝕜] V} :
+    u.rank < Module.finrank 𝕜 V ↔ ¬IsUnit u := by
+  rw [isUnit_iff_isUnit_toLinearMap_of_finiteDimensional]
+  exact LinearMap.rank_lt_finrank_iff_not_isUnit
 
 /-- On a finite-dimensional topological vector space, the spectrum of a continuous linear map is
 the spectrum of its underlying linear map. -/
@@ -94,6 +108,21 @@ theorem isUnit_smul_one_sub {T : V →L[𝕜] V} {c : 𝕜} (h : ∀ v, T v = c 
     ((LinearMap.isUnit_iff_ker_eq_bot _).2 (LinearMap.ker_eq_bot'.2 fun v hv ↦ h v ?_))
   have hv' : c • v - T v = 0 := by simpa using hv
   exact (sub_eq_zero.1 hv').symm
+
+/-- A continuous linear map that maps a subspace onto its finite-dimensional target has a continuous
+linear right inverse with values in the subspace. -/
+theorem exists_rightInverse_mem_of_surjOn {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
+    {D : E →L[𝕜] F} {T : Submodule 𝕜 E} (hD : Set.SurjOn D T Set.univ) :
+    ∃ P : F →L[𝕜] E, Function.RightInverse P D ∧ ∀ w, P w ∈ T := by
+  have hsurj : Function.Surjective (D.comp T.subtypeL) := fun w ↦ by
+    obtain ⟨v, hv, rfl⟩ := hD (Set.mem_univ w)
+    exact ⟨⟨v, hv⟩, rfl⟩
+  obtain ⟨g, hg⟩ :=
+    (D.comp T.subtypeL).exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hsurj)
+  exact ⟨T.subtypeL.comp g, fun w ↦ congr($hg w), fun w ↦ (g w).property⟩
 
 end ContinuousLinearMap
 

@@ -17,13 +17,35 @@ The stable Frobenius characteristic takes induction from the consecutive block s
 multiplication. Thus induction products can be computed using identities of symmetric functions,
 without choosing an alphabet large enough for each intermediate degree.
 
-The proof projects to `n + m` variables and uses the finite-variable multiplicativity theorem
+For an arbitrary subgroup `S` of `Sₙ`, the characteristic of a class function induced from `S` is
+the average over `S` of the power-sum products of the cycle types, weighted by the inducing class
+function. When `S` is the image of an injective homomorphism `φ : G → Sₙ`, the average can be taken
+over `G`; this is the form to use for a group embedded in `Sₙ`, such as a wreath product
+`Sₖ ≀ Sₘ` with `k ≥ 1`, acting on `m` blocks of `k` points.
+
+The proofs project to finitely many variables and use the finite-variable theorems
+`TauCeti.frobeniusCharacteristic_indClassFunction` and
 `TauCeti.frobeniusCharacteristic_inductionProduct`.
+
+## Main results
+
+* `TauCeti.stableFrobeniusCharacteristic_indClassFunction`:
+  `ch_n(Ind_S F) = (1 / |S|) ∑_{s ∈ S} F(s) p_{ρ(s)}`.
+* `TauCeti.stableFrobeniusCharacteristic_indClassFunction_range`: for `φ : G → Sₙ` injective,
+  the characteristic of `f` induced along `φ` is `(1 / |G|) ∑_{g ∈ G} f(g) p_{ρ(φ g)}`.
+* `TauCeti.stableFrobeniusCharacteristic_inductionProduct`: `ch(f ∘ g) = ch(f) · ch(g)`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 7, (7.3)–(7.4).
+* R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Chapter 7, Appendix 2,
+  pp. 448–449, for the characteristic of an induced class function as an average over the subgroup.
+* [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) at
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
+  `EnumerativeCombinatorics/SymmetricGroupCharacter/InducedCharacteristic.lean`, whose
+  `EnumerativeCombinatorics.charMap_indClassFun_eq_sum` states the formula for a function induced
+  along a homomorphism to `Sₙ`.
 -/
 
 public section
@@ -31,6 +53,44 @@ public section
 namespace TauCeti
 
 open Equiv
+
+/-- **The Frobenius characteristic of an induced class function** is the average over the subgroup
+of the power-sum products of the cycle types, weighted by the inducing class function: for a
+subgroup `S` of `Sₙ` and a class function `F` of `S`,
+`ch_n(Ind_S F) = (1 / |S|) ∑_{s ∈ S} F(s) p_{ρ(s)}`, where the partition `ρ(s)` of `n` is the
+cycle type of `s`, fixed points included. -/
+theorem stableFrobeniusCharacteristic_indClassFunction {n : ℕ} {S : Subgroup (Perm (Fin n))}
+    [Fintype S] (F : ClassFunction ℂ S) :
+    stableFrobeniusCharacteristic n (Subgroup.indClassFunction S F) =
+      (Nat.card S : ℂ)⁻¹ • ∑ s : S, F.val s •
+        stablePsumPart ℂ
+          ((partitionEquivConjClasses n).symm (ConjClasses.mk (s : Perm (Fin n)))) := by
+  apply stableSymmetricProj_injective (d := n) le_rfl
+  apply Subtype.ext
+  rw [stableSymmetricProj_stableFrobeniusCharacteristic le_rfl,
+    frobeniusCharacteristic_indClassFunction]
+  simp only [map_smul, map_sum, Submodule.coe_smul, Submodule.coe_sum,
+    coe_stableSymmetricProj_stablePsumPart,
+    psumPart_partitionEquivConjClasses_symm_mk]
+  -- The finite-variable theorem enumerates `S` classically.
+  congr!
+
+/-- **The Frobenius characteristic of a class function induced along an injective homomorphism**
+`φ : G → Sₙ`: transporting a class function `f` of `G` to the image of `φ` and inducing it to `Sₙ`
+gives a class function with characteristic `(1 / |G|) ∑_{g ∈ G} f(g) p_{ρ(φ g)}`, where the
+partition `ρ(φ g)` of `n` is the cycle type of `φ g`, fixed points included. -/
+theorem stableFrobeniusCharacteristic_indClassFunction_range {G : Type*} [Group G] [Fintype G]
+    {n : ℕ} {φ : G →* Perm (Fin n)} (hφ : Function.Injective φ) (f : ClassFunction ℂ G) :
+    stableFrobeniusCharacteristic n (Subgroup.indClassFunction φ.range
+        (ClassFunction.comap (MonoidHom.ofInjective hφ).symm.toMonoidHom f)) =
+      (Nat.card G : ℂ)⁻¹ • ∑ g : G, f.val g •
+        stablePsumPart ℂ ((partitionEquivConjClasses n).symm (ConjClasses.mk (φ g))) := by
+  have := Fintype.ofFinite φ.range
+  rw [stableFrobeniusCharacteristic_indClassFunction,
+    ← Nat.card_congr (MonoidHom.ofInjective hφ).toEquiv]
+  congr 1
+  refine (Fintype.sum_equiv (MonoidHom.ofInjective hφ).toEquiv _ _ fun g => ?_).symm
+  simp [-partitionEquivConjClasses_symm_mk, MonoidHom.ofInjective_apply]
 
 /-- The stable Frobenius characteristic takes the induction product of class functions to the
 product of their homogeneous symmetric functions. -/

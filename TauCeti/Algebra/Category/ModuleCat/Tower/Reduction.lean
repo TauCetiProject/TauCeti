@@ -53,8 +53,8 @@ formal scheme as compatible systems of coherent modules on its thickenings.
   its reduction.
 * `TauCeti.ModuleTower.reductionMap_bijective`: linear maps into an `I`-adically complete
   module are the morphisms of the reductions.
-* `TauCeti.ModuleTower.IsAdicSystem.reductionLimIso`: an `I`-adic system with finite `M₀` over an
-  `I`-adically precomplete ring is the reduction of its limit.
+* `TauCeti.ModuleTower.IsAdicSystem.reductionLimIso`: an `I`-adic system with `I`-adically
+  precomplete limit is the reduction of its limit.
 * `TauCeti.ModuleTower.finiteReduction_isEquivalence`: over a noetherian `I`-adically complete
   ring, reduction is an equivalence from finite modules to `I`-adic systems with finite `M₀`.
 * `TauCeti.ModuleTower.toLimReduction_injective_iff`, `toLimReduction_surjective_iff`: `M` maps
@@ -370,12 +370,10 @@ end Functor
 
 namespace IsAdicSystem
 
-variable {I} {F : ModuleTower.{v} A} (hF : F.IsAdicSystem I) [IsPrecomplete I A]
-  [Module.Finite A (F.obj (op 0))]
+variable {I} {F : ModuleTower.{v} A} (hF : F.IsAdicSystem I) [IsPrecomplete I F.lim]
 
-/-- The isomorphism `lim Mₙ ⧸ I^{n+1} lim Mₙ ≃ Mₙ` induced by the projection `lim Mₙ → Mₙ`, which is
-onto with kernel `I^{n+1} lim Mₙ` (`ModuleTower.IsAdicSystem.ker_limπ`), with source the `n`-th
-term of the reduction of `lim Mₙ`. -/
+/-- For an `I`-adically precomplete limit, the projection identifies the `n`-th term of its
+reduction `lim Mₙ ⧸ I^{n+1} lim Mₙ` with `Mₙ`. -/
 private noncomputable def reductionLimEquiv (n : ℕ) :
     (reduction I F.lim).obj (op n) ≃ₗ[A] F.obj (op n) :=
   quotientsLiftEquiv _ (I.pow_succ_smul_top_antitone F.lim) n (F.limπ n) (hF.ker_limπ n)
@@ -385,9 +383,9 @@ private theorem reductionLimEquiv_reductionπ (n : ℕ) (x : F.lim) :
     hF.reductionLimEquiv n (reductionπ I F.lim n x) = F.limπ n x :=
   quotientsLiftEquiv_quotientsπ _ _ n _ _ _ x
 
-/-- **An `I`-adic system is the reduction of its limit** (EGA I, Ch. 0, 7.2.9), over an
-`I`-adically precomplete ring with `M₀` finite: the isomorphisms `lim Mₙ ⧸ I^{n+1} ≃ Mₙ` are
-compatible with the transitions. -/
+/-- An `I`-adic system with `I`-adically precomplete limit is the reduction of its limit
+(compare EGA I, Ch. 0, 7.2.9). The isomorphisms `lim Mₙ ⧸ I^{n+1} lim Mₙ ≃ Mₙ` are compatible
+with the transitions. -/
 noncomputable def reductionLimIso : reduction I F.lim ≅ F :=
   NatIso.ofComponents (fun n ↦ (hF.reductionLimEquiv n.unop).toModuleIso) <| by
     rintro ⟨n⟩ ⟨k⟩ f
@@ -448,6 +446,7 @@ instance [IsPrecomplete I A] : (finiteReduction.{v} I).EssSurj where
   mem_essImage F := by
     obtain ⟨hF, _⟩ := (isFiniteAdicSystem_iff I _).1 F.property
     have := hF.finite_lim
+    have := IsPrecomplete.of_finite I F.obj.lim
     exact ⟨FGModuleCat.of A F.obj.lim, ⟨ObjectProperty.isoMk _ hF.reductionLimIso⟩⟩
 
 /-- **Finite modules are finite adic systems** (EGA I, Ch. 0, 7.2.9–7.2.10): over a noetherian
@@ -494,10 +493,14 @@ noncomputable def finiteReductionEquiv [IsNoetherianRing A] [IsAdicComplete I A]
     exact (limMap_reductionMap_toLimReduction I f.hom.hom x).symm)
   counitIso := NatIso.ofComponents (fun F ↦ by
     obtain ⟨hF, _⟩ := (isFiniteAdicSystem_iff I _).1 F.property
+    have := hF.finite_lim
+    have := IsPrecomplete.of_finite I F.obj.lim
     exact ObjectProperty.isoMk _ hF.reductionLimIso) (by
     intro F G f
-    have := ((isFiniteAdicSystem_iff I _).1 F.property).2
-    have := ((isFiniteAdicSystem_iff I _).1 G.property).2
+    have : Module.Finite A F.obj.lim := ((finiteLim I).obj F).property
+    have := IsPrecomplete.of_finite I F.obj.lim
+    have : Module.Finite A G.obj.lim := ((finiteLim I).obj G).property
+    have := IsPrecomplete.of_finite I G.obj.lim
     apply ObjectProperty.hom_ext
     ext ⟨n⟩ : 2
     ext z
@@ -515,8 +518,9 @@ noncomputable def finiteReductionEquiv [IsNoetherianRing A] [IsAdicComplete I A]
       IsAdicSystem.reductionLimIso_hom_app_reductionπ]
     exact LinearMap.congr_fun (limπ_comp_limMap f.hom n) x)
   functor_unitIso_comp M := by
-    have : Module.Finite A ((reduction I M).obj (op 0)) :=
-      ((isFiniteAdicSystem_iff I _).1 ((finiteReduction I).obj M).property).2
+    have : Module.Finite A (reduction I M).lim :=
+      ((finiteLim I).obj ((finiteReduction I).obj M)).property
+    have := IsPrecomplete.of_finite I (reduction I M).lim
     apply ObjectProperty.hom_ext
     ext ⟨n⟩ : 2
     ext z
@@ -550,7 +554,8 @@ theorem finiteReductionEquiv_counitIso_hom_app_reductionπ [IsNoetherianRing A]
     dsimp% only [CategoryTheory.Functor.comp_obj, CategoryTheory.Functor.id_obj]
     (((finiteReductionEquiv I).counitIso.hom.app F).hom.app (op n)).hom
       (reductionπ I F.obj.lim n x) = F.obj.limπ n x := by
-  have := ((isFiniteAdicSystem_iff I _).1 F.property).2
+  have : Module.Finite A F.obj.lim := ((finiteLim I).obj F).property
+  have := IsPrecomplete.of_finite I F.obj.lim
   exact ((isFiniteAdicSystem_iff I _).1 F.property).1.reductionLimIso_hom_app_reductionπ n x
 
 end Finite

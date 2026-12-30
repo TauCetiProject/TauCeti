@@ -26,6 +26,8 @@ weakly increasing wherever the first ones agree lists the pairs in lexicographic
 
 ## Main results
 
+* `Tuple.ofFn_comp_sort`: the increasing rearrangement, as a list, is the merge sort of the list of
+  entries.
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of an entry `b k` that occurs only once in the
@@ -41,6 +43,8 @@ weakly increasing wherever the first ones agree lists the pairs in lexicographic
   sort of `v` lists the pairs `(v k, u k)` in lexicographic order.
 * `Tuple.monotone_sortReading`: following the sorting permutation for a fixed number of steps
   gives lexicographically ordered lists as the starting rank increases.
+* `TauCeti.exists_equiv_antitone_apply_zero_eq`: a family indexed by a finite type can be listed in
+  decreasing order starting at any prescribed index of a largest member.
 -/
 
 public section
@@ -74,6 +78,21 @@ theorem strictMono_comp_perm_iff_sort_eq {b : Fin m → β} (hb : Function.Injec
 /-- Rearranging a tuple does not change its set of entries. -/
 theorem range_comp_sort (b : Fin m → β) : Set.range (b ∘ sort b) = Set.range b :=
   (sort b).surjective.range_comp b
+
+/-- The increasing rearrangement of a tuple, as a list, is the merge sort of its list of entries. -/
+theorem ofFn_comp_sort (b : Fin m → β) :
+    List.ofFn (b ∘ sort b) = (List.ofFn b).mergeSort (· ≤ ·) :=
+  (((sort b).ofFn_comp_perm b).trans (List.mergeSort_perm _ _).symm).eq_of_sortedLE
+    (monotone_sort b).sortedLE_ofFn List.sortedLE_mergeSort
+
+/-- The `k`-th entry of the merge sort of a list is read off at the position where the stable sort
+of its entries sends `k`. -/
+theorem _root_.List.getElem_mergeSort (l : List β) (k : ℕ)
+    (hk : k < (l.mergeSort (· ≤ ·)).length) :
+    (l.mergeSort (· ≤ ·))[k] = l.get (sort l.get ⟨k, by simpa using hk⟩) := by
+  have h := ofFn_comp_sort l.get
+  rw [List.ofFn_get] at h
+  simp [← h]
 
 /-- The increasing rearrangement of an injective tuple only depends on its set of entries. -/
 theorem comp_sort_eq_comp_sort_of_range_eq {b b' : Fin m → β} (hb : Function.Injective b)
@@ -257,3 +276,27 @@ theorem drop_sortReading (i : Fin m → β) (k l : ℕ) (x : Fin m) :
   simp only [Nat.add_comm k j.val, pow_add, Equiv.Perm.mul_apply]
 
 end Tuple
+
+namespace TauCeti
+
+/-- A family in a linear order indexed by a finite type with `n + 1` elements can be enumerated in
+decreasing order starting at any index `e` at which it has its largest value. -/
+theorem exists_equiv_antitone_apply_zero_eq {ι α : Type*} [Fintype ι] [LinearOrder α] {n : ℕ}
+    (hn : Fintype.card ι = n + 1) (f : ι → α) {e : ι} (he : ∀ i, f i ≤ f e) :
+    ∃ σ : Fin (n + 1) ≃ ι, Antitone (f ∘ σ) ∧ σ 0 = e := by
+  classical
+  let φ : Fin (n + 1) ≃ ι := (Fintype.equivFinOfCardEq hn).symm
+  let σ : Fin (n + 1) ≃ ι := (Tuple.sortDesc (f ∘ φ)).trans φ
+  have hσ : Antitone (f ∘ σ) := Tuple.antitone_sortDesc (f ∘ φ)
+  have h0 : f (σ 0) = f e := (he _).antisymm (by simpa using hσ (Fin.zero_le (σ.symm e)))
+  -- Exchanging the indices `σ 0` and `e`, at which `f` has the same value, does not change `f ∘ σ`.
+  refine ⟨σ.trans (Equiv.swap (σ 0) e), ?_, by simp⟩
+  convert hσ using 1
+  funext i
+  simp only [Function.comp_apply, Equiv.trans_apply, Equiv.swap_apply_def]
+  split_ifs with h1 h2
+  · rw [h1, h0]
+  · rw [h2, h0]
+  · rfl
+
+end TauCeti

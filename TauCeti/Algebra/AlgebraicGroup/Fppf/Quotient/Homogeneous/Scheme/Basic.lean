@@ -43,6 +43,8 @@ No smoothness, reducedness, finite-type, or normality hypothesis is imposed on `
 * `CommHopfAlgCat.representedQuotientProjection`,
   `CommHopfAlgCat.mapMulEquiv_comp_representedQuotientProjection_eq_iff`: the canonical projection
   `Spec H ⟶ X` and its left-coset point-fibre characterization.
+* `CommHopfAlgCat.generate_singleton_representedQuotientProjection_left_mem_fppfTopology`: the
+  canonical projection generates an fppf covering sieve of `X`.
 * `CommHopfAlgCat.representedQuotientHomEquiv`, `CommHopfAlgCat.representedQuotientDesc`: universal
   property and descent for `N`-invariant `R`-scheme morphisms out of `Spec H`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf`,
@@ -124,6 +126,13 @@ instance instSurjectiveRepresentedQuotientProjectionLeft :
     Surjective (representedQuotientProjection H I e).left :=
   CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map
     (representedQuotientProjection H I e)
+
+/-- **The quotient projection is an fppf covering.** If `X` represents the fppf quotient `G/N`,
+then `G ⟶ X` generates an fppf covering sieve of `X`. -/
+theorem generate_singleton_representedQuotientProjection_left_mem_fppfTopology :
+    Sieve.generate (Presieve.singleton (representedQuotientProjection H I e).left) ∈
+      Scheme.fppfTopology X.left :=
+  (CommAlgCat.isLocallySurjective_pointsSheafFunctor_map_iff _).1 inferInstance
 
 /-- The canonical projection `Spec H ⟶ X` is invariant under right multiplication by `N` on all
 algebra-valued points. -/

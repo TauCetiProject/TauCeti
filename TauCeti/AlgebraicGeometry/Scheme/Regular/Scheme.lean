@@ -43,8 +43,12 @@ rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.component_regular`: regular affine-open section rings.
 * `TauCeti.AlgebraicGeometry.isRegular_Spec_iff`: regularity of an affine scheme.
 * `TauCeti.AlgebraicGeometry.IsRegular.isNormal`: regular schemes are normal.
+* `TauCeti.AlgebraicGeometry.isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one`: the local
+  rings of a locally Noetherian normal scheme of dimension at most one are principal ideal rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one`: a locally
   Noetherian normal scheme of dimension at most one is regular.
+* `TauCeti.AlgebraicGeometry.Scheme.valuationRing_stalk_of_isRegular`: the local rings of a regular
+  scheme of dimension at most one are valuation rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isLocallyArtinian`: a reduced locally Artinian scheme is
   regular.
 
@@ -210,21 +214,35 @@ instance IsRegular.isNormal [IsRegular X] : IsNormalScheme X := by
   exact (isNormalScheme_Spec_iff_forall_localization Γ(X, U)).mpr fun _ _ ↦
     ⟨inferInstance, inferInstance⟩
 
-/-- A locally Noetherian normal scheme of dimension at most one is regular: each local ring is a
-Noetherian integrally closed local domain of dimension at most one, hence a field or a discrete
-valuation ring. Stacks, Lemma 10.119.7 (00PD). -/
+/-- The local rings of a locally Noetherian normal scheme of dimension at most one are principal
+ideal rings: each is a Noetherian integrally closed local domain of dimension at most one, hence a
+field or a discrete valuation ring. Stacks, Lemma 10.119.7 (00PD). -/
+@[stacks 00PD "dimension at most one"]
+theorem isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one [IsLocallyNoetherian X]
+    [IsNormalScheme X] (hX : topologicalKrullDim X ≤ 1) (x : X) :
+    IsPrincipalIdealRing (X.presheaf.stalk x) := by
+  have : Ring.KrullDimLE 1 (X.presheaf.stalk x) := by
+    rw [Ring.krullDimLE_iff, ringKrullDim_stalk_eq_coheight]
+    exact (coheight_le_topologicalKrullDim x).trans hX
+  by_cases hx : IsField (X.presheaf.stalk x)
+  · exact hx.isPrincipalIdealRing
+  · exact (IsDiscreteValuationRing.of_krullDimLE_one hx).toIsPrincipalIdealRing
+
+/-- A locally Noetherian normal scheme of dimension at most one is regular, since its local rings
+are principal ideal domains. -/
 @[stacks 00PD "dimension at most one"]
 theorem IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one [IsLocallyNoetherian X]
     [IsNormalScheme X] (hX : topologicalKrullDim X ≤ 1) : IsRegular X := by
   refine ⟨fun x ↦ ?_⟩
-  have : Ring.KrullDimLE 1 (X.presheaf.stalk x) := by
-    rw [Ring.krullDimLE_iff, ringKrullDim_stalk_eq_coheight]
-    exact (coheight_le_topologicalKrullDim x).trans hX
-  have : IsPrincipalIdealRing (X.presheaf.stalk x) := by
-    by_cases hx : IsField (X.presheaf.stalk x)
-    · exact hx.isPrincipalIdealRing
-    · exact (IsDiscreteValuationRing.of_krullDimLE_one hx).toIsPrincipalIdealRing
+  have := isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one hX x
   infer_instance
+
+/-- The local rings of a regular scheme of dimension at most one, irreducible or not, are valuation
+rings. -/
+theorem Scheme.valuationRing_stalk_of_isRegular [IsRegular X] (hX : topologicalKrullDim X ≤ 1)
+    (x : X) : ValuationRing (X.presheaf.stalk x) :=
+  have := isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one hX x
+  inferInstance
 
 /-- A reduced locally Artinian scheme is regular: its local rings are reduced of dimension zero,
 hence fields. For instance, the reduction of a scheme finite over a field is regular. -/

@@ -39,7 +39,8 @@ and is dominated by `2 ∫₀² g (u +ᵥ x) du`.
 ## Main results
 
 * `MeasureTheory.tendsto_measure_preimage_vadd_symmDiff`: the measure of `((t +ᵥ ·) ⁻¹' A) ∆ A`
-  tends to `0` as `t → 0`;
+  tends to `0` as `t → 0`; `MeasureTheory.tendsto_measure_vadd_ne`: for a finite measure, a finite
+  measurable label agrees with its time-`t` translate outside a set of measure tending to `0`;
 * `MeasureTheory.Lp.continuous_compMeasurePreserving_vadd`: the Koopman orbits are continuous
   from `ℝ` to `Lᵖ(μ)` for `p ≠ ∞`;
 * `TauCeti.koopmanGroup`: the Koopman operators as a strongly continuous group on `Lᵖ(μ)`;
@@ -357,6 +358,22 @@ theorem tendsto_measure_preimage_vadd_symmDiff {A : Set X} (hA : MeasurableSet A
       ≤ 2 * ∫ x, |orbitAverage g h x - g x| ∂μ + 2 * |t| / h * ∫ x, ‖g x‖ ∂μ :=
         integral_abs_vadd_sub_le hg hg1 hgi hh t
     _ < ε := by linarith
+
+omit [SFinite μ] in
+/-- A finite measurable label `a` of a jointly measurable action of `ℝ` preserving a finite
+measure agrees with its time-`r` translate outside a set of measure tending to `0` as `r → 0`. -/
+theorem tendsto_measure_vadd_ne [IsFiniteMeasure μ] {ι : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] {a : X → ι} (ha : Measurable a) :
+    Tendsto (fun r : ℝ ↦ μ {x | a (r +ᵥ x) ≠ a x}) (𝓝 0) (𝓝 0) := by
+  have := Fintype.ofFinite ι
+  have hsum : Tendsto (fun r : ℝ ↦
+      ∑ i, μ (((r +ᵥ ·) ⁻¹' (a ⁻¹' {i})) ∆ (a ⁻¹' {i}))) (𝓝 0) (𝓝 0) := by
+    simpa using tendsto_finsetSum Finset.univ fun i _ ↦
+      tendsto_measure_preimage_vadd_symmDiff (μ := μ) (ha (measurableSet_singleton i))
+        (measure_ne_top _ _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
+    fun r ↦ (measure_mono fun x hx ↦ ?_).trans (measure_iUnion_fintype_le _ _)
+  exact mem_iUnion.2 ⟨a x, Or.inr ⟨rfl, hx⟩⟩
 
 namespace Lp
 

@@ -22,6 +22,8 @@ Convexity is local, so a two-sided sequence is convex exactly when each of its o
 geometry of one-sided sequences: the affine line through a finite edge lies below the whole
 sequence, least upper bounds of convex sequences are convex, and so every sequence with a real
 affine lower bound on all of `ℤ` has a greatest convex minorant, its lower convex envelope.
+Raising a finite height keeps a sequence convex as long as the new height is at most the average
+of its two neighbours whenever both are finite (`IsIntConvexSeq.update_of_le`).
 Conversely, a sequence with a lower convex envelope is admissible, since a convex sequence is.
 The total function `intLowerConvexEnvelope a` takes the all-infinite fallback on inadmissible
 input; that fallback is not an envelope of the input.
@@ -144,6 +146,27 @@ theorem IsIntConvexSeq.supportingLine_le (hh : IsIntConvexSeq h) {p : ℤ} (hp :
   rw [unitSlope_def, hsucc, key hkp, key hkp', key hkn, cast hkp, cast hkn] at this
   convert this using 3
   ring
+
+/-- Raising a finite height of a convex two-sided sequence keeps it convex, provided the new
+height stays below the average of its two neighbours whenever both are finite. -/
+theorem IsIntConvexSeq.update_of_le (hh : IsIntConvexSeq h) {n : ℤ} {y : ℝ} (hn₁ : h (n + 1) ≠ ⊤)
+    (hy : (h (n + 1)).untop₀ ≤ y)
+    (hbound : h n ≠ ⊤ → h (n + 2) ≠ ⊤ → 2 * y ≤ (h n).untop₀ + (h (n + 2)).untop₀) :
+    IsIntConvexSeq (Function.update h (n + 1) (y : WithTop ℝ)) := by
+  refine isIntConvexSeq_iff_forall_isConvexSeq.mpr fun j => ?_
+  -- The tail starting at `j` is a tail of the one starting at `k = min j n`, which contains `n`.
+  obtain ⟨k, d, e, rfl, rfl⟩ : ∃ (k : ℤ) (d e : ℕ), n = k + d ∧ j = k + e :=
+    ⟨min j n, (n - min j n).toNat, (j - min j n).toNat, by omega, by omega⟩
+  have key := ((hh.isConvexSeq k).update_of_le (n := d) (y := y)
+    (by simpa [add_assoc] using hn₁) (by simpa [add_assoc] using hy)
+    (by simpa [add_assoc] using hbound)).comp_add_right e
+  have hu (m : ℕ) : Function.update h (k + d + 1) (y : WithTop ℝ) (k + e + m) =
+      Function.update (fun i : ℕ => h (k + i)) (d + 1) (y : WithTop ℝ) (m + e) := by
+    by_cases hm : m + e = d + 1
+    · rw [hm, show k + e + m = k + d + 1 by omega, Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne hm, Function.update_of_ne (by omega : k + e + m ≠ k + d + 1)]
+      exact congrArg h (by omega)
+  simpa only [hu] using key
 
 /-! ### Admissibility -/
 
@@ -429,6 +452,19 @@ theorem intLowerConvexEnvelope_extend (a : ℕ → WithTop ℝ) :
     · simp [Function.extend_natCast_of_neg _ _ hn]
     · lift n to ℕ using hn
       simp [Nat.cast_injective.extend_apply]
+
+/-- Extending a sequence and its candidate envelope by infinity at the negative indices preserves
+and reflects being the lower convex envelope. -/
+@[simp]
+theorem isIntLowerConvexEnvelope_extend_iff {a h : ℕ → WithTop ℝ} :
+    IsIntLowerConvexEnvelope (Function.extend ((↑) : ℕ → ℤ) a ⊤)
+      (Function.extend ((↑) : ℕ → ℤ) h ⊤) ↔ IsLowerConvexEnvelope a h := by
+  by_cases ha : IsAdmissible a
+  · rw [isIntLowerConvexEnvelope_iff_eq (isIntAdmissible_extend_iff.mpr ha),
+      intLowerConvexEnvelope_extend, isLowerConvexEnvelope_iff_eq ha]
+    exact (Function.extend_injective Nat.cast_injective ⊤).eq_iff
+  · exact iff_of_false (fun hh => ha (isIntAdmissible_extend_iff.mp hh.isIntAdmissible))
+      fun hh => ha hh.isAdmissible
 
 /-- A two-sided sequence whose finite domain is bounded below by `k` has the envelope of its
 one-sided tail from `k`, placed back at the indices from `k` and extended by infinity below. -/

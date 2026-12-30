@@ -41,8 +41,12 @@ the Fourier symbols of the wrapped kernel, this bounds the `ℓ²` norm of a zer
 
 * `TauCeti.embedKernel_natCast`: when the kernel fits in the torus, the wrapped kernel reads the
   taps of the kernel.
+* `TauCeti.map_embedKernel`: wrapping a kernel onto the torus commutes with applying an additive
+  map to its entries.
 * `TauCeti.sum_embedKernel_mul`: a sum against the wrapped kernel over the torus is the sum against
   the kernel over its taps.
+* `TauCeti.convSymbol_embedKernel`: the symbol of the wrapped kernel is the two-dimensional
+  Fourier transform of the kernel window.
 * `TauCeti.torusPad_intCast`: away from the wrap-around, the image placed on the torus reads the
   zero extension of the image; `TauCeti.torusPad_natCast`: when the image fits in the torus, it
   reads the entries of the image.
@@ -136,6 +140,14 @@ theorem embedKernel_add [AddCommMonoid R] (n n' : ℕ) (W V : Fin O → Fin C �
   ext o c r t
   simp only [embedKernel_apply, Pi.add_apply, ite_add_zero, sum_add_distrib]
 
+/-- Wrapping a kernel onto the torus commutes with applying an additive map to its entries. -/
+@[simp]
+theorem map_embedKernel {S F : Type*} [AddCommMonoid R] [AddCommMonoid S] [FunLike F R S]
+    [AddMonoidHomClass F R S] (f : F) (n n' : ℕ) (W : Fin O → Fin C → Fin kh → Fin kw → R)
+    (o : Fin O) (c : Fin C) (r : ZMod n) (t : ZMod n') :
+    f (embedKernel n n' W o c r t) = embedKernel n n' (fun o c a b ↦ f (W o c a b)) o c r t := by
+  simp only [embedKernel_apply, map_sum, apply_ite f, map_zero]
+
 /-- Placing the zero image on the torus gives zero. -/
 @[simp]
 theorem torusPad_zero [Zero R] (n n' : ℕ) :
@@ -158,6 +170,24 @@ theorem sum_embedKernel_mul [NonUnitalNonAssocSemiring R] {n n' : ℕ} [NeZero n
       ∑ a : Fin kh, ∑ b : Fin kw, W o c a b * f (a : ℕ) (b : ℕ) := by
   simpa only [embedKernel_apply] using (sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (W o c)
     (fun a _ => ((a : ℕ) : ZMod n)) (fun _ b => ((b : ℕ) : ZMod n')) f).symm
+
+/-- The symbol of the wrapped kernel is the two-dimensional Fourier transform of the kernel
+window: its entry `(o, c)` at the frequency `(u, v)` is the sum over the taps `(a, b)` of
+`W o c a b e(u a / n) e(v b / n')`. No size condition is needed, since taps with the same residues
+add up in both the wrapped kernel and the sum. The priority `high` makes `simp` use this formula
+before the general `TauCeti.convSymbol_apply`. -/
+@[simp high]
+theorem convSymbol_embedKernel {n n' : ℕ} [NeZero n] [NeZero n']
+    (W : Fin O → Fin C → Fin kh → Fin kw → ℝ) (u : ZMod n) (v : ZMod n') (o : Fin O) (c : Fin C) :
+    convSymbol (embedKernel n n' W) u v o c = ∑ a : Fin kh, ∑ b : Fin kw,
+      (W o c a b : ℂ) * ZMod.stdAddChar (u * ((a : ℕ) : ZMod n)) *
+        ZMod.stdAddChar (v * ((b : ℕ) : ZMod n')) := by
+  have h : ∀ p q, ((embedKernel n n' W o c p q : ℝ) : ℂ) =
+      embedKernel n n' (fun o c a b ↦ (W o c a b : ℂ)) o c p q :=
+    map_embedKernel Complex.ofRealHom n n' W o c
+  simp only [convSymbol_apply, h, mul_assoc]
+  exact sum_embedKernel_mul (fun o c a b ↦ (W o c a b : ℂ)) o c
+    fun p q ↦ ZMod.stdAddChar (u * p) * ZMod.stdAddChar (v * q)
 
 section Pad
 

@@ -39,6 +39,16 @@ this identification as a linear equivalence over a commutative semiring.
   property `isFG` contains zero; Mathlib's `ObjectProperty.ContainsZero` API then gives
   `HasZeroObject (FGComoduleCat R C)`.
 
+## Main results
+
+* `TauCeti.FGComoduleCat.isZero_of_subsingleton`: comodules with one element are zero objects.
+* `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
+* `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
+* `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
+  morphism to a split monomorphism exactly when the morphism has a linear retraction. Then the
+  morphism stays injective after the tensor product with every module
+  (`TauCeti.FGComoduleCat.rTensor_injective_of_isSplitMono_forget₂_map`).
+
 ## References
 
 The construction follows Mathlib's `FGModuleCat` pattern: finite objects are a full subcategory
@@ -280,6 +290,45 @@ equal. -/
 theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
     (h : f.hom.toLinearMap = g.hom.toLinearMap) : f = g :=
   ObjectProperty.hom_ext _ (Comodule.Hom.toLinearMap_injective h)
+
+/-- A finitely generated comodule whose underlying type is subsingleton is a zero object. -/
+theorem isZero_of_subsingleton (M : FGComoduleCat.{u, v, w} R C) [Subsingleton M] :
+    Limits.IsZero M :=
+  .of_full_of_faithful_of_isZero incl M (ComoduleCat.isZero_of_subsingleton R C M.obj)
+
+/-- Exactness of a sequence of finitely generated comodules, in terms of the underlying linear
+maps. -/
+theorem exact_toLinearMap_iff {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} :
+    Function.Exact f.hom.toLinearMap g.hom.toLinearMap ↔ Function.Exact f g := by
+  rw [funext (hom_toLinearMap_apply f), funext (hom_toLinearMap_apply g)]
+
+/-- Exactness at the middle term does not change if the second morphism is followed by an injective
+morphism. -/
+theorem exact_comp_iff_of_injective {X Y Z W : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
+    {g : Y ⟶ Z} {i : Z ⟶ W} (hi : Function.Injective i) :
+    Function.Exact f (g ≫ i) ↔ Function.Exact f g := by
+  rw [← exact_toLinearMap_iff, ← exact_toLinearMap_iff, toLinearMap_comp]
+  exact Function.Injective.comp_exact_iff_exact (i := i.hom.toLinearMap) hi
+
+/-- The forgetful functor to semimodules sends a morphism of finitely generated comodules to a split
+monomorphism exactly when the morphism has a linear retraction. The retraction need not be a
+morphism of comodules. -/
+theorem isSplitMono_forget₂_map_iff {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
+    IsSplitMono ((forget₂ (FGComoduleCat.{u, v, w} R C) (SemimoduleCat.{w} R)).map f) ↔
+      ∃ r : N →ₗ[R] M, r ∘ₗ f.hom.toLinearMap = LinearMap.id :=
+  -- The linear map underlying the image of `f` is `f.hom.toLinearMap` by definition of `forget₂`.
+  ⟨fun ⟨⟨s⟩⟩ ↦ ⟨s.retraction.hom, congrArg SemimoduleCat.Hom.hom s.id⟩,
+    fun ⟨r, hr⟩ ↦ .mk' ⟨SemimoduleCat.ofHom r, SemimoduleCat.hom_ext hr⟩⟩
+
+/-- A morphism of finitely generated comodules with a linear retraction stays injective after the
+tensor product with an arbitrary module. -/
+theorem rTensor_injective_of_isSplitMono_forget₂_map {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N)
+    [h : IsSplitMono ((forget₂ (FGComoduleCat.{u, v, w} R C) (SemimoduleCat.{w} R)).map f)]
+    (Q : Type*) [AddCommMonoid Q] [Module R Q] :
+    Function.Injective (f.hom.toLinearMap.rTensor Q) := by
+  obtain ⟨r, hr⟩ := (isSplitMono_forget₂_map_iff f).mp h
+  refine Function.LeftInverse.injective (g := r.rTensor Q) fun x ↦ ?_
+  rw [← LinearMap.rTensor_comp_apply, hr, LinearMap.rTensor_id_apply]
 
 /-- The zero morphism acts as the zero function. -/
 @[simp]

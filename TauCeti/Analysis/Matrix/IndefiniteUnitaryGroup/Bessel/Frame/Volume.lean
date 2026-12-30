@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 
 /-!
 # Determinant bounds for projections of Bessel frames
@@ -56,12 +57,8 @@ theorem norm_det_mul_le_of_besselFrame_pairing
   · simp only [hB, norm_zero, zero_mul]; positivity
   let T := B⁻¹ * L
   have hBT : B * T = L := mul_nonsing_inv_cancel_left _ _ (isUnit_iff_ne_zero.mpr hB)
-  have hdiff : (J * (V * T - U)).submatrix besselFrame id = 0 := by
-    have hsub := submatrix_mul (J * V) T besselFrame id id Function.bijective_id
-    rw [submatrix_id_id] at hsub
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc]
-    simp only [submatrix_sub, Pi.sub_apply, hsub, hVB, hUL]
-    rw [Matrix.mul_assoc, hBT, sub_self]
+  have hdiff : (J * (V * T - U)).submatrix besselFrame id = 0 :=
+    submatrix_mul_sub_eq_zero_of_submatrix_mul_eq hUL hVB (isUnit_iff_ne_zero.mpr hB)
   have hD : (V * T - U)ᴴ * J * (V * T - U) = Dᴴ * D :=
     conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal _ hdiff
   have hJT : (-((V * T)ᴴ * J * (V * T))).PosSemidef := by

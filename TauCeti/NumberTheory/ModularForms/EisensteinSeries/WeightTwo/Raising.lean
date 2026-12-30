@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Character
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Raised weight-two series as weighted series
@@ -115,6 +117,18 @@ theorem raisedWeight_intCast (x : Fin 2 → ℤ) :
     fin_cases i <;> rfl
   · rfl
 
+omit [NeZero M] [NeZero t] in
+/-- Evaluating a raised weight on an integer pair reduced from an ambient level
+divisible by `t M` divides the first coordinate by `t` on its support. -/
+lemma raisedWeight_castHom_pair {t N : ℕ} [NeZero N] (h : t * M ∣ N)
+    (W : (Fin 2 → ZMod M) → ℂ) (c d : ℤ) :
+    raisedWeight t W (ZMod.castHom h (ZMod (t * M)) ∘ ![(c : ZMod N), (d : ZMod N)]) =
+      if (t : ℤ) ∣ c then W ![((c / t : ℤ) : ZMod M), (d : ZMod M)] else 0 := by
+  have : NeZero M := NeZero.of_dvd (dvd_of_mul_left_dvd h)
+  have : NeZero t := NeZero.of_dvd (dvd_of_mul_right_dvd h)
+  simpa only [Matrix.comp_vec2, map_intCast, cons_val_zero, cons_val_one] using
+    raisedWeight_intCast t W ![c, d]
+
 /-- A residue pair modulo `t M` that is not of the form `(t e₀, e₁ + M j)`, with `e` a pair modulo
 `M` and `j` a residue modulo `t`, carries no weight in the raised weight. -/
 private theorem raisedWeight_eq_zero_of_notMem_range (a : Fin 2 → ZMod (t * M))
@@ -213,18 +227,13 @@ theorem weightedG2_raisedWeight (z : ℍ) :
   have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
   have hrows : ∑' c, weightedG2Row (raisedWeight t W) z c =
       ∑' q, weightedG2Row W (scaleGL t • z) q := by
-    have hinj : Function.Injective fun q : ℤ ↦ (t : ℤ) * q :=
-      mul_right_injective₀ (by exact_mod_cast NeZero.ne t)
-    rw [← hinj.tsum_eq]
-    · refine tsum_congr fun q ↦ ?_
-      rw [weightedG2Row_raisedWeight, ite_eq_left (dvd_mul_right _ _),
-        Int.mul_ediv_cancel_left _ (by exact_mod_cast NeZero.ne t)]
-    · intro c hc
-      rw [Function.mem_support, weightedG2Row_raisedWeight] at hc
-      split_ifs at hc with h
-      · obtain ⟨q, rfl⟩ := h
-        exact ⟨q, rfl⟩
-      · exact absurd rfl hc
+    simp_rw [weightedG2Row_raisedWeight]
+    have ht : (t : ℤ) ≠ 0 := by exact_mod_cast NeZero.ne t
+    apply tsum_eq_tsum_of_hasSum_iff_hasSum
+    intro s
+    simpa only [Int.mul_ediv_cancel_left _ ht] using
+      (TauCeti.hasSum_ite_dvd_iff ht
+        (fun c ↦ weightedG2Row W (scaleGL t • z) (c / t)) s).symm
   have h₁ := tsum_weightedG2Row (raisedWeight t W) z
   have h₂ := tsum_weightedG2Row W (scaleGL t • z)
   rw [hrows, h₂, sum_raisedWeight] at h₁

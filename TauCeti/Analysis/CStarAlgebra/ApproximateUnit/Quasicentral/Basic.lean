@@ -16,6 +16,7 @@ import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.StrictlyPositive
 import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
+import TauCeti.Analysis.CStarAlgebra.Representation.Factorization
 import TauCeti.Analysis.CStarAlgebra.Representation.Ideal
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Ring.Lipschitz
@@ -36,7 +37,7 @@ from `TauCeti.Analysis.Normed.Ring.ApproximateUnit.Quasicentral`, this module de
 C⋆-algebra specializations and Arveson's Hahn–Banach / Mazur construction of the canonical
 increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralApproximateUnit`:
 
-1. Along any eventually norm-bounded left approximate unit `l` of `I` (and in particular along any
+1. Along any left approximate unit `l` of `I` (and in particular along any
    increasing approximate unit of `I`), the commutators `e * a - a * e` converge weakly to `0` in
    `A` (`TwoSidedIdeal.tendsto_toWeakSpace_commutator` and
    `TwoSidedIdeal.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit`).
@@ -68,7 +69,7 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
   homomorphisms between star-ordered C⋆-algebras.
 * `TwoSidedIdeal.tendsto_toWeakSpace_commutator` and
   `TwoSidedIdeal.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit`: weak convergence of
-  commutators along any eventually norm-bounded left approximate unit of a closed two-sided ideal.
+  commutators along any left approximate unit of a closed two-sided ideal.
 * `TwoSidedIdeal.exists_ge_norm_lt_one_commutator_lt`: finite-set commutator approximation by a
   positive strict contraction above a given positive strict contraction in a closed two-sided ideal.
 * `TwoSidedIdeal.quasicentralApproximateUnit`: the canonical quasicentral approximate unit filter
@@ -178,10 +179,9 @@ section WeakConvergence
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] (I : TwoSidedIdeal A) [hI : IsClosed (I : Set A)]
 
-/-- Along any eventually norm-bounded left approximate unit of a closed two-sided ideal `I`, the
+/-- Along any left approximate unit of a closed two-sided ideal `I`, the
 commutators `e * a - a * e` converge weakly to `0` in `A` for every `a : A`. -/
-theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra} [l.NeBot] {C : ℝ}
-    (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
+theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra}
     (hl : ∀ x : I.toNonUnitalStarSubalgebra, Tendsto (· * x) l (𝓝 x)) (a : A) :
     Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
         toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
@@ -202,8 +202,19 @@ theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra} 
     (π.commute_nonUnitalMultiplierExtension_one I.mul_mem_toNonUnitalStarSubalgebra a).eq
   -- In the GNS representation `π`, `πS e → P` strongly along `l`.
   have hstrong : ∀ v : ω.GNS, Tendsto (fun e : S => πS e v) l (𝓝 (P v)) := fun v => by
-    simpa only [DoubleCentralizer.one_fst, one_apply_eq_self] using
-      πS.tendsto_nonUnitalMultiplierExtension_apply hC hl 1 v
+    -- By Cohen–Hewitt factorization, `P v = πS k w`, and `πS e v = πS e (P v)`.
+    have hPv : P v ∈ (πS.essentialSubspace : Set ω.GNS) :=
+      πS.nonUnitalMultiplierExtension_apply_mem_essentialSubspace 1 v
+    rw [πS.coe_essentialSubspace_eq_iUnion_range, Set.mem_iUnion] at hPv
+    obtain ⟨k, w, hkw⟩ := hPv
+    have he : ∀ e : S, πS e v = πS (e * k) w := fun e => by
+      rw [map_mul, mul_apply_eq_comp, hkw]
+      simp only [P, πS.nonUnitalMultiplierExtension_one,
+        πS.apply_starProjection_essentialSubspace]
+    rw [← hkw]
+    simp only [he]
+    exact (((ContinuousLinearMap.apply ℂ ω.GNS w).continuous.comp (map_continuous πS)).tendsto
+      k).comp (hl k)
   -- Evaluate `ω (e * a - a * e)` as a difference of inner products and pass to the limit.
   have hvec : ∀ b : A, ⟪ξ, π b ξ⟫_ℂ = ω b := fun b => by
     simp [π, ξ]
@@ -232,8 +243,7 @@ theorem tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit [PartialOr
     Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
         toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
       l (𝓝 (toWeakSpace ℂ A 0)) :=
-  have := hl.neBot
-  I.tendsto_toWeakSpace_commutator hl.eventually_norm hl.tendsto_mul_right a
+  I.tendsto_toWeakSpace_commutator hl.tendsto_mul_right a
 
 end WeakConvergence
 

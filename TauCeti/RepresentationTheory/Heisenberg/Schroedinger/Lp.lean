@@ -25,8 +25,8 @@ representation of the Heisenberg group on `Lᵖ(X, μ; V)` by isometries
 (`LinearMap.coeFn_schroedingerLp`), and on the class of an `Lᵖ` function the operator is the
 pointwise one (`LinearMap.schroedingerLp_toLp`): the inclusion of any space of `Lᵖ` functions
 stable under the pointwise operators, such as the Schwartz or Schwartz–Bruhat space, intertwines
-the two actions. For `p = 2` these are the operators of the Hilbert Schrödinger model `L²(X)` of
-Weil and Kudla, acting by isometries; strong continuity is
+the two actions. For `p = 2` and `V = ℂ` these are the operators of the Hilbert Schrödinger model
+`L²(X)` of Weil and Kudla, acting by isometries; strong continuity is
 `LinearMap.continuous_schroedingerLp_apply` in
 `TauCeti/RepresentationTheory/Heisenberg/Schroedinger/Continuous.lean`. The same holds in the
 polarized coordinates (`LinearMap.polarizedSchroedingerLp`).
@@ -297,8 +297,8 @@ variable (B ψ V μ p) in
 everywhere strongly measurable modulations `u ↦ ψ (B u y)` and a translation-invariant measure `μ`
 on `X`, the operators `ρψ(t, (x, y)) φ (u) = ψ (t + B u y + ½ B x y) φ (u + x)` act on
 `Lᵖ(X, μ; V)` (`LinearMap.coeFn_schroedingerLp`) by isometries
-(`LinearMap.norm_schroedingerLp_apply`). For `p = 2` these are the operators of the Hilbert
-Schrödinger model; strong continuity is `LinearMap.continuous_schroedingerLp_apply`. -/
+(`LinearMap.norm_schroedingerLp_apply`). For `p = 2` and `V = ℂ` these are the operators of the
+Hilbert Schrödinger model; strong continuity is `LinearMap.continuous_schroedingerLp_apply`. -/
 def schroedingerLp (hψ : ∀ c, ‖ψ c‖ = 1) (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) :
     Representation k
       (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension

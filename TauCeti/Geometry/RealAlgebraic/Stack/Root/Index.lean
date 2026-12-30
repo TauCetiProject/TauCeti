@@ -36,6 +36,8 @@ Conversely, every stack section arises in this way from some member and rank.
   `D.rootIndices k`.
 * `TauCeti.Delineation.roots_toFinset_eq_image`: `(P k x).roots.toFinset` is the image of
   `D.rootIndices k` under `fun i ↦ D.root i x`.
+* `TauCeti.Delineation.exists_root_mem_roots_toFinset`: every stack value is a root of some
+  member.
 * `TauCeti.Delineation.orderEmbOfFin_roots_toFinset`: the increasing enumeration of
   `(P k x).roots.toFinset` is `fun b ↦ D.root (D.rootOrderEmb k b) x`.
 * `TauCeti.Delineation.mem_roots_toFinset_and_card_filter_lt_iff`: the element of
@@ -45,6 +47,8 @@ Conversely, every stack section arises in this way from some member and rank.
   member.
 * `TauCeti.Delineation.mem_sectionSet_rootOrderEmb_iff`: member-indexed description of a stack
   section by membership and rank in `(P k x).roots.toFinset`.
+* `TauCeti.Delineation.sectionSet_rootOrderEmb`: the stack section at position
+  `D.rootOrderEmb k b` is the graph of the `b`-th root of `P k`.
 -/
 
 public section
@@ -109,6 +113,15 @@ theorem roots_toFinset_eq_image (k : ι) (x : X) :
   · rintro ⟨i, hi, rfl⟩
     exact (D.multiplicity_pos_iff x).1 hi
 
+/-- Every stack value is a root of some member: it belongs to `(P k x).roots.toFinset` for some
+`k`. -/
+theorem exists_root_mem_roots_toFinset (i : Fin D.count) (x : X) :
+    ∃ k, D.root i x ∈ (P k x).roots.toFinset := by
+  obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
+  refine ⟨k, ?_⟩
+  rw [D.roots_toFinset_eq_image]
+  exact mem_image_of_mem _ (D.mem_rootIndices.2 hk)
+
 /-- The cardinality `#(P k x).roots.toFinset` (the number of distinct real roots when `P k x ≠ 0`,
 and `0` when `P k x = 0` by `Polynomial.roots` convention) equals `#(D.rootIndices k)` at every
 point. -/
@@ -158,5 +171,13 @@ theorem mem_sectionSet_rootOrderEmb_iff {k : ι} {b : Fin #(D.rootIndices k)} {z
     z ∈ sectionSet D.root (D.rootOrderEmb k b) ↔
       z.2 ∈ (P k z.1).roots.toFinset ∧ #{s ∈ (P k z.1).roots.toFinset | s < z.2} = b.val := by
   rw [mem_sectionSet, ← D.orderEmbOfFin_roots_toFinset k z.1 b, orderEmbOfFin_eq_iff]
+
+/-- The stack section at position `D.rootOrderEmb k b` is the graph of the `b`-th distinct real
+root of the `k`-th member, in increasing order. -/
+theorem sectionSet_rootOrderEmb {k : ι} (b : Fin #(D.rootIndices k)) :
+    sectionSet D.root (D.rootOrderEmb k b) = {z : X × ℝ |
+      (P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b = z.2} := by
+  ext z
+  simp only [Set.mem_ofPred_eq, mem_sectionSet, D.orderEmbOfFin_roots_toFinset]
 
 end TauCeti.Delineation

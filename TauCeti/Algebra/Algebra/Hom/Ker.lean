@@ -18,8 +18,9 @@ algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f
 
 ## Main results
 
-* `AlgHom.ker_injective_of_surjective`: algebra homomorphisms to an algebra onto which the base ring
-  surjects are determined by their kernels.
+* `AlgHom.ker_le_ker_iff_of_surjective` and `AlgHom.ker_injective_of_surjective`: an inclusion
+  between kernels of algebra homomorphisms to an algebra onto which the base ring surjects
+  forces equality of the homomorphisms.
 * `AlgHom.isCoprime_ker`: distinct algebra homomorphisms to the base field have coprime kernels.
 -/
 
@@ -27,20 +28,28 @@ public section
 
 namespace AlgHom
 
-/-- Algebra homomorphisms to an algebra onto which the base ring surjects are determined by their
-kernels. -/
-theorem ker_injective_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
-    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B)) :
-    Function.Injective fun f : A →ₐ[R] B ↦ RingHom.ker (f : A →+* B) := by
-  intro f g (h : RingHom.ker (f : A →+* B) = RingHom.ker (g : A →+* B))
+/-- If the base ring surjects onto the target algebra, inclusion between the kernels of two
+algebra homomorphisms is equivalent to equality of the homomorphisms. -/
+theorem ker_le_ker_iff_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B))
+    {f g : A →ₐ[R] B} :
+    RingHom.ker (f : A →+* B) ≤ RingHom.ker (g : A →+* B) ↔ f = g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ le_rfl⟩
   ext a
   obtain ⟨r, hr⟩ := hB (f a)
   have hf : f (a - algebraMap R A r) = 0 := by
     rw [sub_eq_add_neg, map_add, ← hr, ← f.commutes, map_add_eq_zero f (add_neg_cancel _)]
-  have hg : g (a - algebraMap R A r) = 0 := RingHom.mem_ker.mp (h ▸ RingHom.mem_ker.mpr hf)
+  have hg : g (a - algebraMap R A r) = 0 := RingHom.mem_ker.mp (h (RingHom.mem_ker.mpr hf))
   calc f a
     _ = g (a - algebraMap R A r) + g (algebraMap R A r) := by rw [hg, zero_add, g.commutes, hr]
     _ = g a := by rw [← map_add, sub_add_cancel]
+
+/-- Algebra homomorphisms to an algebra onto which the base ring surjects are determined by their
+kernels. -/
+theorem ker_injective_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B)) :
+    Function.Injective fun f : A →ₐ[R] B ↦ RingHom.ker (f : A →+* B) :=
+  fun _ _ h ↦ (ker_le_ker_iff_of_surjective hB).mp h.le
 
 /-- Distinct algebra homomorphisms to the base field have coprime kernels. -/
 theorem isCoprime_ker {k A : Type*} [Field k] [CommRing A] [Algebra k A] {f g : A →ₐ[k] k}

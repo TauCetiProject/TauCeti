@@ -50,8 +50,11 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
 
 * `TauCeti.NilPreFoam.Glued`: two pieces are glued along a circle.
 * `TauCeti.NilPreFoam.glueGraph`: the gluing graph of a component of the glued surface.
-* `TauCeti.NilPreFoam.IsGluedOrientation`, `TauCeti.NilPreFoam.IsGluedOrientable`: orientations
-  of a component of the glued surface, recorded by parities of the glued boundary circles.
+* `TauCeti.NilPreFoam.IsGluedOrientation`: compatible parities of the boundary circles on the
+  pieces of a component of the glued surface, which come from an orientation of the component when
+  all its pieces are orientable.
+* `TauCeti.NilPreFoam.IsGluedOrientable`: orientability of a component of the glued surface, that
+  is, all its pieces are orientable and such parities exist.
 * `TauCeti.NilPreFoam.gluedTwist`: the relative attachment parity of two boundary circles of the
   glued surface.
 * `TauCeti.NilPreFoam.comp`: the composite of two nilvalent prefoams.
@@ -63,6 +66,8 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
   the composite.
 * `TauCeti.NilPreFoam.twist_comp_of_isGluedOrientation`: the relative attachment parities of the
   composite.
+* `TauCeti.NilPreFoam.twist_eq_twist_comp`: a prefoam whose components match those of the
+  composite has the same relative attachment parities, given one compatible system of parities.
 * `TauCeti.NilPreFoam.eulerChar_comp`: Euler characteristics add under gluing.
 * `TauCeti.NilPreFoam.surface_comp_annulus`: closing an annulus by an annulus gives a torus or
   a Klein bottle, according to the two attachment parities.
@@ -157,10 +162,13 @@ by the number of handles of its piece. -/
 
 /-! ### Orientations of the glued surface -/
 
-/-- An **orientation** of the component `K` of the glued surface, recorded by a parity `s x` for
-each boundary circle `x` of `F` and of `G`: on each piece in `K` the parities give the relative
-attachment parities of its boundary circles, and the two copies of a gluing circle in `K` have
-different parities, so that the orientations of the two sides agree across it. -/
+/-- **Compatible boundary parities** of the component `K` of the glued surface: a parity `s x` for
+each boundary circle `x` of `F` and of `G`, such that on each piece in `K` the parities give the
+relative attachment parities of its boundary circles, and the two copies of a gluing circle in `K`
+have different parities. When every piece in `K` is orientable, such parities come from an
+orientation of `K`: the orientations of the two sides agree across every gluing circle. The
+condition does not ask that the pieces are orientable, so it can also hold on a nonorientable
+component; `TauCeti.NilPreFoam.IsGluedOrientable` adds that requirement. -/
 def IsGluedOrientation (K : Quot (F.Glued G)) (s : (A ⊕ B) ⊕ (B ⊕ C) → Bool) : Prop :=
   (∀ x y, (F.sum G).component x = (F.sum G).component y →
       Quot.mk (F.Glued G) ((F.sum G).component x) = K → (F.sum G).twist x y = (s x ^^ s y)) ∧
@@ -168,7 +176,7 @@ def IsGluedOrientation (K : Quot (F.Glued G)) (s : (A ⊕ B) ⊕ (B ⊕ C) → B
       s (.inl (.inr b)) = !s (.inr (.inl b))
 
 /-- The component `K` of the glued surface is **orientable**: every piece in it is orientable,
-and it has an orientation. -/
+and it has compatible boundary parities (`TauCeti.NilPreFoam.IsGluedOrientation`). -/
 def IsGluedOrientable (K : Quot (F.Glued G)) : Prop :=
   (∀ p, Quot.mk (F.Glued G) p = K → ((F.sum G).surface p).IsOrientable) ∧
     ∃ s, F.IsGluedOrientation G K s
@@ -191,9 +199,10 @@ theorem isGluedOrientable_iff (K : Quot (F.Glued G)) :
 
 variable {F G}
 
-/-- Two orientations of a component of the glued surface give the same relative parities of
-its boundary circles: they differ by a parity which is constant on each piece and agrees on the
-two sides of every gluing circle, hence is constant on the component. -/
+/-- Two systems of compatible boundary parities of a component of the glued surface, for example
+those of two orientations, give the same relative parities of its boundary circles: they differ by a
+parity which is constant on each piece and agrees on the two sides of every gluing circle, hence is
+constant on the component. -/
 theorem IsGluedOrientation.xor_eq {K : Quot (F.Glued G)} {s s' : (A ⊕ B) ⊕ (B ⊕ C) → Bool}
     (hs : F.IsGluedOrientation G K s) (hs' : F.IsGluedOrientation G K s')
     {x y : (A ⊕ B) ⊕ (B ⊕ C)} (hx : Quot.mk (F.Glued G) ((F.sum G).component x) = K)
@@ -408,6 +417,30 @@ theorem twist_comp_of_isGluedOrientation {K : (F.comp G).Component}
   rw [twist_comp]
   exact gluedTwist_eq_xor hK hs ((component_comp c).symm.trans hc)
     ((component_comp d).symm.trans hd)
+
+/-- Let `e` identify the components of `F.comp G` with those of `H`, compatibly with boundary
+circles and orientability. If a single system `s` of boundary parities is compatible on every
+orientable component of the glued surface and restricts on the boundary of the composite to
+parities `σ` computing the relative attachment parities of `H`, then `H` and `F.comp G` have the
+same relative attachment parities. -/
+theorem twist_eq_twist_comp {H : NilPreFoam (A ⊕ C)} (e : (F.comp G).Component ≃ H.Component)
+    (he : ∀ c, H.component c = e ((F.comp G).component c))
+    (ho : ∀ K, (H.surface (e K)).IsOrientable ↔ ((F.comp G).surface K).IsOrientable)
+    {s : (A ⊕ B) ⊕ (B ⊕ C) → Bool}
+    (hs : ∀ K, F.IsGluedOrientable G K → F.IsGluedOrientation G K s) {σ : A ⊕ C → Bool}
+    (hσ : ∀ a b, H.component a = H.component b → H.twist a b = (σ a ^^ σ b))
+    (hsσ : ∀ c, s (Sum.map .inl .inr c) = σ c) (a b : A ⊕ C) :
+    H.twist a b = (F.comp G).twist a b := by
+  by_cases hab : H.component a = H.component b
+  · have hab' : (F.comp G).component b = (F.comp G).component a :=
+      e.injective (by rw [← he, ← he, hab])
+    by_cases hK : ((F.comp G).surface ((F.comp G).component a)).IsOrientable
+    · have hK' := isOrientable_surface_comp_iff.mp hK
+      rw [twist_comp_of_isGluedOrientation hK' (hs _ hK') rfl hab', hsσ, hsσ, hσ a b hab]
+    · rw [(F.comp G).twist_eq_false_of_not_isOrientable a b hK,
+        H.twist_eq_false_of_not_isOrientable a b (by rwa [he, ho])]
+  · rw [H.twist_eq_false_of_component_ne a b hab,
+      (F.comp G).twist_eq_false_of_component_ne a b fun h ↦ hab (by rw [he, he, h])]
 
 /-! ### Euler characteristic -/
 

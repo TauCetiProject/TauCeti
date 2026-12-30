@@ -258,6 +258,12 @@ def fIter (i : b.support) : ℕ → B → Option B := Option.iterate (c.f i)
 
 variable {i : b.support} {n : ℕ} {x y : B}
 
+/-- The `n`-fold raising operator is the iterate of the partial map `e i`. -/
+theorem eIter_eq_iterate (n : ℕ) (x : B) : c.eIter i n x = Option.iterate (c.e i) n x := (rfl)
+
+/-- The `n`-fold lowering operator is the iterate of the partial map `f i`. -/
+theorem fIter_eq_iterate (n : ℕ) (x : B) : c.fIter i n x = Option.iterate (c.f i) n x := (rfl)
+
 @[simp]
 theorem eIter_zero (x : B) : c.eIter i 0 x = some x :=
   Option.iterate_zero (c.e i) x
@@ -304,23 +310,19 @@ theorem dual_eIter : c.dual.eIter = c.fIter :=
 theorem dual_fIter : c.dual.fIter = c.eIter :=
   funext fun i => by simp only [eIter, fIter, dual_f]
 
+/-- The iterated root operators are partial inverses of each other. -/
+theorem fIter_eq_some_iff : c.fIter i n x = some y ↔ c.eIter i n y = some x :=
+  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.f_eq_some_iff
+
 /-- Raising `n` times adds `n` copies of the simple root to the weight. -/
-theorem wt_of_eIter_eq_some (h : c.eIter i n x = some y) : c.wt y = c.wt x + n • P.root i := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [eIter_succ, Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, h⟩ := h
-    rw [ih h, c.wt_of_e_eq_some hz, succ_nsmul', add_assoc]
+theorem wt_of_eIter_eq_some (h : c.eIter i n x = some y) : c.wt y = c.wt x + n • P.root i :=
+  Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.wt_of_e_eq_some) h
 
 /-- Raising `n` times shortens the raising string by `n`. -/
 theorem ε_of_eIter_eq_some (h : c.eIter i n x = some y) : c.ε i y + n = c.ε i x := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [eIter_succ, Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, h⟩ := h
-    rw [← c.ε_of_e_eq_some hz, ← ih h, add_assoc]
+  have := Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some)
+    (c.fIter_eq_some_iff.2 h)
+  rw [this, smul_eq_mul, mul_one]
 
 /-- **String identity for raising**: `e i ^ n x` is defined exactly when `n ≤ ε i x`. -/
 @[simp]
@@ -350,14 +352,6 @@ theorem isSome_fIter_iff : (c.fIter i n x).isSome ↔ n ≤ c.φ i x := by
 @[simp]
 theorem fIter_eq_none_iff : c.fIter i n x = none ↔ c.φ i x < n := by
   rw [← Option.not_isSome_iff_eq_none, c.isSome_fIter_iff, not_le]
-
-/-- The iterated root operators are partial inverses of each other. -/
-theorem fIter_eq_some_iff : c.fIter i n x = some y ↔ c.eIter i n y = some x := by
-  induction n generalizing x y with
-  | zero => simp [eq_comm]
-  | succ n ih =>
-    simp only [fIter_succ, eIter_succ', Option.bind_eq_some_iff, ih, c.f_eq_some_iff]
-    exact ⟨fun ⟨z, hz, hy⟩ => ⟨z, hy, hz⟩, fun ⟨z, hy, hz⟩ => ⟨z, hz, hy⟩⟩
 
 /-- Lowering `n` times subtracts `n` copies of the simple root from the weight. -/
 theorem wt_of_fIter_eq_some (h : c.fIter i n x = some y) : c.wt y = c.wt x - n • P.root i :=
@@ -434,20 +428,12 @@ theorem f_apply : d.f i (ψ x) = (c.f i x).map ψ :=
   c.f_apply_eq_of_e_map d x (ψ.wt_apply x) (ψ.e_apply i)
 
 @[simp]
-theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [eIter_succ, eIter_succ, e_apply]
-    cases c.e i x <;> simp [ih]
+theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.e_apply i) n x
 
 @[simp]
-theorem fIter_apply (n : ℕ) : d.fIter i n (ψ x) = (c.fIter i n x).map ψ := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [fIter_succ, fIter_succ, f_apply]
-    cases c.f i x <;> simp [ih]
+theorem fIter_apply (n : ℕ) : d.fIter i n (ψ x) = (c.fIter i n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.f_apply i) n x
 
 variable (c) in
 /-- The identity strict morphism. -/

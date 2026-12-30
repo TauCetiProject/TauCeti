@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # The fibre metric of an external tensor product
@@ -45,9 +45,11 @@ vectors, which vary continuously.
   the tensor product inner product on the fibres of `V ⊠ W`.
 * `TauCeti.ExternalTensor.inner_tmul`, `TauCeti.ExternalTensor.norm_tmul`: its values on pure
   tensors.
-* `TauCeti.ExternalTensor.mapL`, `TauCeti.ExternalTensor.mapIsometry`: the tensor product
-  `f ⊗ g` of continuous linear maps, resp. linear isometries, between fibres, a map between
-  fibres of external tensor products.
+* `TauCeti.ExternalTensor.inner_rTensor_adjoint_left`,
+  `TauCeti.ExternalTensor.inner_lTensor_adjoint_left`: `A† ⊗ 1` and `1 ⊗ B†` are the adjoints of
+  `A ⊗ 1` and `1 ⊗ B` for these inner products.
+* `TauCeti.ExternalTensor.mapIsometry`: the tensor product `f ⊗ g` of linear isometries between
+  fibres, a linear isometry between fibres of external tensor products.
 * `TauCeti.ExternalTensor.instContinuousFiberNorm`: continuity of the fibre norm of `V ⊠ W`.
 
 ## References
@@ -126,6 +128,28 @@ theorem norm_tmul {p : M × N} (v : V p.1) (w : W p.2) :
     ‖(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)‖ = ‖v‖ * ‖w‖ :=
   TensorProduct.norm_tmul ..
 
+/-- For a linear map `A : V x → V' x` between fibres, the map `A† ⊗ 1` (`LinearMap.rTensor`) is
+the adjoint of `A ⊗ 1` for the inner products of the fibres of `V' ⊠ W` and `V ⊠ W`:
+`⟪(A† ⊗ 1) w, v⟫ = ⟪w, (A ⊗ 1) v⟫`. -/
+theorem inner_rTensor_adjoint_left {V' : M → Type*} [∀ x, NormedAddCommGroup (V' x)]
+    [∀ x, InnerProductSpace 𝕜 (V' x)] [∀ x, FiniteDimensional 𝕜 (V' x)] {p : M × N}
+    (A : V p.1 →ₗ[𝕜] V' p.1) (w : ExternalTensor 𝕜 V' W p) (v : ExternalTensor 𝕜 V W p) :
+    ⟪((LinearMap.adjoint A).rTensor (W p.2) w : ExternalTensor 𝕜 V W p), v⟫_𝕜 =
+      ⟪w, (A.rTensor (W p.2) v : ExternalTensor 𝕜 V' W p)⟫_𝕜 := by
+  rw [← LinearMap.adjoint_rTensor]
+  exact LinearMap.adjoint_inner_left ..
+
+/-- For a linear map `B : W y → W' y` between fibres, the map `1 ⊗ B†` (`LinearMap.lTensor`) is
+the adjoint of `1 ⊗ B` for the inner products of the fibres of `V ⊠ W'` and `V ⊠ W`:
+`⟪(1 ⊗ B†) w, v⟫ = ⟪w, (1 ⊗ B) v⟫`. -/
+theorem inner_lTensor_adjoint_left {W' : N → Type*} [∀ y, NormedAddCommGroup (W' y)]
+    [∀ y, InnerProductSpace 𝕜 (W' y)] [∀ y, FiniteDimensional 𝕜 (W' y)] {p : M × N}
+    (B : W p.2 →ₗ[𝕜] W' p.2) (w : ExternalTensor 𝕜 V W' p) (v : ExternalTensor 𝕜 V W p) :
+    ⟪((LinearMap.adjoint B).lTensor (V p.1) w : ExternalTensor 𝕜 V W p), v⟫_𝕜 =
+      ⟪w, (B.lTensor (V p.1) v : ExternalTensor 𝕜 V W' p)⟫_𝕜 := by
+  rw [← LinearMap.adjoint_lTensor]
+  exact LinearMap.adjoint_inner_left ..
+
 variable {V₀ W₀ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [NormedAddCommGroup W₀]
   [InnerProductSpace 𝕜 W₀]
 
@@ -160,33 +184,6 @@ variable {M' N' : Type*} [TopologicalSpace M'] [TopologicalSpace N']
   {W' : N' → Type*} [∀ y, NormedAddCommGroup (W' y)] [∀ y, InnerProductSpace 𝕜 (W' y)]
   [∀ y, FiniteDimensional 𝕜 (W' y)]
 
-/-- The tensor product `f ⊗ g` of continuous linear maps `f : V x → V' x'` and `g : W y → W' y'`
-between fibres, a continuous linear map from the fibre of `V ⊠ W` over `(x, y)` to the fibre of
-`V' ⊠ W'` over `(x', y')`. It is continuous because the fibres of external tensor products carry
-their module topology. -/
-def mapL {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2) :
-    ExternalTensor 𝕜 V W p →L[𝕜] ExternalTensor 𝕜 V' W' q where
-  toLinearMap := TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1) (g : W p.2 →ₗ[𝕜] W' q.2)
-  cont := IsModuleTopology.continuous_of_linearMap _
-
-omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
-  [∀ x, FiniteDimensional 𝕜 (V' x)] [∀ y, FiniteDimensional 𝕜 (W' y)] in
-/-- As a linear map, `f ⊗ g` is `TensorProduct.map` of the underlying linear maps. -/
-theorem mapL_apply {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2)
-    (z : ExternalTensor 𝕜 V W p) :
-    mapL f g z = (TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1) (g : W p.2 →ₗ[𝕜] W' q.2) z :
-      ExternalTensor 𝕜 V' W' q) :=
-  (rfl)
-
-omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
-  [∀ x, FiniteDimensional 𝕜 (V' x)] [∀ y, FiniteDimensional 𝕜 (W' y)] in
-/-- `f ⊗ g` maps `v ⊗ w` to `f v ⊗ g w`. -/
-@[simp]
-theorem mapL_tmul {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2)
-    (v : V p.1) (w : W p.2) :
-    mapL f g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = (f v ⊗ₜ[𝕜] g w : ExternalTensor 𝕜 V' W' q) :=
-  TensorProduct.map_tmul ..
-
 /-- The tensor product `f ⊗ g` of linear isometries `f : V x → V' x'` and `g : W y → W' y'`
 between fibres, a linear isometry between the fibres of `V ⊠ W` and `V' ⊠ W'` for their tensor
 product metrics. -/
@@ -217,7 +214,7 @@ theorem toContinuousLinearMap_mapIsometry {p : M × N} {q : M' × N'} (f : V p.1
     (g : W p.2 →ₗᵢ[𝕜] W' q.2) :
     (mapIsometry f g).toContinuousLinearMap =
       mapL f.toContinuousLinearMap g.toContinuousLinearMap :=
-  ContinuousLinearMap.coe_injective (TensorProduct.ext' fun _ _ ↦ rfl)
+  ContinuousLinearMap.ext fun z ↦ (mapIsometry_apply f g z).trans (mapL_apply _ _ z).symm
 
 omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)] in
 /-- **Tensor products of maps between equal fibres.** For linear maps `f` and `f'` into `V x` from

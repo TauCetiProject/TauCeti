@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov
+public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Isometry
 
 /-!
 # Pietsch's lifting identity for Kolmogorov numbers
@@ -19,7 +22,12 @@ for finite-rank approximation: every bounded operator `S : lp (fun _ : ι ↦ �
 seminormed space has equal approximation and Kolmogorov numbers,
 `S.singularValue n = S.kolmogorovNumber n`
 (`ContinuousLinearMap.singularValue_lpOne_eq_kolmogorovNumber`). Neither completeness nor
-Hausdorffness of `F` is required, and `ι` and `F` may live in arbitrary universes.
+Hausdorffness of `F` is required, and `ι` and `F` may live in arbitrary universes. The equality
+carries over to operators out of any space linearly isometric to scalar `ℓ¹`
+(`ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne`), in
+particular to a matrix `A` acting from `PiLp 1` to `PiLp q`, `1 ≤ q`, through Mathlib's `lpPiLpₗᵢ`
+(`TauCeti.singularValue_matrixCLM_one_eq_kolmogorovNumber`; Pinkus 1985, Chapter VI,
+Proposition 1.1 (e), for square matrices).
 
 Combining this equality on scalar `ℓ¹` with quotient invariance of Kolmogorov numbers
 (`ContinuousLinearMap.kolmogorovNumber_comp_of_isQuotient`) expresses the Kolmogorov numbers
@@ -37,6 +45,10 @@ summation surjection (**Pietsch's lifting identity**):
 
 * `ContinuousLinearMap.singularValue_lpOne_eq_kolmogorovNumber`: `aₙ(S) = dₙ(S)` for operators
   out of `lp (fun _ : ι ↦ 𝕜) 1` over complete scalar fields.
+* `ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne`:
+  `aₙ(T) = dₙ(T)` for operators out of a space linearly isometric to scalar `ℓ¹`.
+* `TauCeti.singularValue_matrixCLM_one_eq_kolmogorovNumber`: `aₙ(A) = dₙ(A)` for a
+  matrix `A` acting from `PiLp 1` to `PiLp q`.
 * `ContinuousLinearMap.singularValue_comp_lpOne_of_isQuotient`: `aₙ(T ∘ Q) = dₙ(T)` for every
   normed quotient map `Q` from scalar `ℓ¹`.
 * `ContinuousLinearMap.singularValue_comp_unitBallSummation`: Pietsch's lifting identity.
@@ -46,6 +58,7 @@ summation surjection (**Pietsch's lifting identity**):
 * A. Pietsch, *s-Numbers of operators in Banach spaces*, Studia Math. 51 (1974), §4, Theorem 4.3.
 * A. Pietsch, *Operator Ideals*, North-Holland (1980), §11.5.
 * A. Pietsch, *Eigenvalues and s-Numbers*, Cambridge University Press (1987), §2.4.
+* A. Pinkus, *n-Widths in Approximation Theory*, Springer (1985), Chapter VI, Proposition 1.1.
 -/
 
 public section
@@ -110,11 +123,10 @@ theorem singularValue_lpOne_eq_kolmogorovNumber (S : lp (fun _ : ι ↦ 𝕜) 1 
   have : FiniteDimensional 𝕜 V :=
     Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
   have hex (i : ι) : ∃ v : V, ‖S (lp.single 1 i 1) - v.val‖ ≤ ‖V.mkQL ∘L S‖ + ε / 2 := by
-    obtain ⟨m, hm, hmlt⟩ :=
-      Submodule.Quotient.norm_mk_lt (V.mkQL (S (lp.single 1 i 1))) (half_pos hε)
-    refine ⟨⟨S (lp.single 1 i 1) - m, (Submodule.Quotient.eq V).mp hm.symm⟩, ?_⟩
-    rw [sub_sub_cancel]
-    exact hmlt.le.trans (add_le_add_left ((V.mkQL ∘L S).norm_apply_lp_single_le i) _)
+    obtain ⟨v, hv, hlt⟩ := Submodule.exists_mem_norm_sub_lt_of_norm_mkQL_comp_lt
+      (lt_add_of_pos_right ‖V.mkQL ∘L S‖ (half_pos hε)) (x := lp.single 1 i 1)
+      (by simp [lp.norm_single zero_lt_one])
+    exact ⟨⟨v, hv⟩, hlt.le⟩
   choose v hv using hex
   obtain ⟨L, hLrange, hnorm⟩ :=
     exists_range_le_norm_sub_le_of_lpOne S V (by positivity) hv
@@ -134,6 +146,22 @@ theorem singularValue_comp_lpOne_of_isQuotient {E : Type*}
     (T ∘L Q).singularValue n = T.kolmogorovNumber n :=
   ((T ∘L Q).singularValue_lpOne_eq_kolmogorovNumber n).trans
     (T.kolmogorovNumber_comp_of_isQuotient hQ n)
+
+/-- Over a complete nontrivially normed field, the approximation numbers and Kolmogorov numbers
+coincide for every bounded operator out of a space linearly isometric to `lp (fun _ : ι ↦ 𝕜) 1`. -/
+theorem singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (e : lp (fun _ : ι ↦ 𝕜) 1 ≃ₗᵢ[𝕜] E)
+    (T : E →L[𝕜] F) (n : ℕ) :
+    T.singularValue n = T.kolmogorovNumber n := by
+  let f := LinearIsometryEquiv.refl 𝕜 F
+  calc T.singularValue n
+      = (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+          e.toLinearIsometry.toContinuousLinearMap).singularValue n :=
+        (T.singularValue_comp_linearIsometryEquiv e f n).symm
+    _ = (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+          e.toLinearIsometry.toContinuousLinearMap).kolmogorovNumber n :=
+        singularValue_lpOne_eq_kolmogorovNumber _ n
+    _ = T.kolmogorovNumber n := T.kolmogorovNumber_comp_linearIsometryEquiv e f n
 
 end LpOneLifting
 
@@ -155,3 +183,19 @@ theorem singularValue_comp_unitBallSummation (T : E →L[𝕜] F) (n : ℕ) :
 end UnitBallLifting
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+variable {𝕜 m n : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [Fintype m] [Fintype n]
+
+/-- Over a complete nontrivially normed field, the approximation numbers (linear widths) and the
+Kolmogorov numbers of a matrix acting from `PiLp 1 (fun _ : n ↦ 𝕜)` to
+`PiLp q (fun _ : m ↦ 𝕜)` coincide, for every exponent `q ≥ 1`. -/
+theorem singularValue_matrixCLM_one_eq_kolmogorovNumber (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    (A : Matrix m n 𝕜) (k : ℕ) :
+    (TauCeti.matrixCLM 1 q A).singularValue k = (TauCeti.matrixCLM 1 q A).kolmogorovNumber k :=
+  ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne
+    (lpPiLpₗᵢ (fun _ : n ↦ 𝕜) 𝕜) _ k
+
+end TauCeti

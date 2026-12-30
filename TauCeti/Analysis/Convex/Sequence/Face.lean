@@ -360,30 +360,24 @@ theorem slope_eq_div (hf : IsFiniteFace h σ l u) (hlu : l < u) :
   exact (eq_div_iff (by exact_mod_cast (Nat.sub_pos_of_lt hlu).ne' :
     ((u - l : ℕ) : ℝ) ≠ 0)).mpr hf.mul_width_eq_sub
 
+/-- A finite height outside a finite face lies strictly above the line of the face slope through
+its left endpoint. No convexity is needed. -/
+theorem lt_untop₀_of_notMem (hf : IsFiniteFace h σ l u) {k : ℕ} (hk : h k ≠ ⊤)
+    (hkf : k ∉ Set.Icc l u) : (h l).untop₀ - σ * l + σ * k < (h k).untop₀ := by
+  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
+  have hl := mem_supportingFace.mp (hface.symm.subset ⟨le_rfl, hf.left_le_right⟩)
+  rw [hl, WithTop.untop₀_coe, add_sub_cancel_right, ← WithTop.coe_lt_coe,
+    WithTop.coe_untop₀_of_ne_top hk]
+  exact (hc k).lt_of_ne fun heq => hkf (hface ▸ mem_supportingFace.mpr heq.symm)
+
 /-- A finite unit edge strictly before a finite face has slope strictly less than the
 face slope. -/
 theorem unitSlope_lt (hf : IsFiniteFace h σ l u) (hh : IsConvexSeq h)
     {i : ℕ} (hi : i ∈ finiteEdges h) (hil : i < l) : unitSlope h i < σ := by
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
   have hif := mem_finiteEdges.mp hi
-  have hl : l ∈ supportingFace h σ c :=
-    hface.symm.subset ⟨le_rfl, hf.left_le_right⟩
-  have hl_real : (h l).untop₀ = c + σ * l := by
-    rw [mem_supportingFace] at hl
-    rw [hl, WithTop.untop₀_coe]
-  have hi_lower := hc i
-  rw [← WithTop.coe_untop₀_of_ne_top hif.1, WithTop.coe_le_coe] at hi_lower
-  have hi_ne : (h i).untop₀ ≠ c + σ * i := by
-    intro hi_eq
-    have hi_mem : i ∈ supportingFace h σ c := by
-      rw [mem_supportingFace, ← WithTop.coe_untop₀_of_ne_top hif.1,
-        WithTop.coe_eq_coe, hi_eq]
-    have := Set.mem_Icc.mp (hface ▸ hi_mem)
-    omega
-  have hi_strict : c + σ * i < (h i).untop₀ :=
-    lt_of_le_of_ne hi_lower hi_ne.symm
+  have hi_strict := hf.lt_untop₀_of_notMem hif.1 fun hi => by have := hi.1; omega
   have hs := hh.mul_slope_le_sub hf.left_ne_top hif.1 hil.le le_rfl
-  rw [hl_real, Nat.cast_sub hil.le] at hs
+  rw [Nat.cast_sub hil.le] at hs
   have hil_real : (i : ℝ) < l := Nat.cast_lt.mpr hil
   nlinarith
 
@@ -404,30 +398,14 @@ theorem unitSlope_eq (hf : IsFiniteFace h σ l u) {i : ℕ}
 greater than the face slope. -/
 theorem lt_unitSlope (hf : IsFiniteFace h σ l u) (hh : IsConvexSeq h)
     {i : ℕ} (hi : i ∈ finiteEdges h) (hui : u ≤ i) : σ < unitSlope h i := by
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
   have hif := mem_finiteEdges.mp hi
-  have hu : u ∈ supportingFace h σ c :=
-    hface.symm.subset ⟨hf.left_le_right, le_rfl⟩
-  have hu_real : (h u).untop₀ = c + σ * u := by
-    rw [mem_supportingFace] at hu
-    rw [hu, WithTop.untop₀_coe]
-  have hi_lower := hc (i + 1)
-  rw [← WithTop.coe_untop₀_of_ne_top hif.2, WithTop.coe_le_coe] at hi_lower
-  push_cast at hi_lower
-  have hi_ne : (h (i + 1)).untop₀ ≠ c + σ * (i + 1) := by
-    intro hi_eq
-    have hi_mem : i + 1 ∈ supportingFace h σ c := by
-      rw [mem_supportingFace, ← WithTop.coe_untop₀_of_ne_top hif.2,
-        WithTop.coe_eq_coe, hi_eq]
-      norm_num
-    have := Set.mem_Icc.mp (hface ▸ hi_mem)
-    omega
-  have hi_strict : c + σ * (i + 1) < (h (i + 1)).untop₀ :=
-    lt_of_le_of_ne hi_lower hi_ne.symm
+  have hi_strict := hf.lt_untop₀_of_notMem hif.2 fun hi => by have := hi.2; omega
+  have hu := hf.mul_width_eq_sub
   have hs := hh.sub_le_mul_slope hf.right_ne_top hif.2
     (hui.trans (Nat.le_succ i)) le_rfl
-  rw [hu_real, Nat.cast_sub (hui.trans (Nat.le_succ i))] at hs
-  push_cast at hs
+  rw [Nat.cast_sub (hui.trans (Nat.le_succ i))] at hs
+  rw [Nat.cast_sub hf.left_le_right] at hu
+  push_cast at hs hi_strict
   have hui_real : (u : ℝ) ≤ i := Nat.cast_le.mpr hui
   nlinarith
 

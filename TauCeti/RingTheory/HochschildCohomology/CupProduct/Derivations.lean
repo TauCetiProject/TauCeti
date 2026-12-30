@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Determinant
 import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.RingTheory.HochschildCohomology.CupProduct.GradedCommutative
 
 /-!
 # Cup products of derivations and determinant cocycles
@@ -18,8 +19,10 @@ Let `A` be a commutative `k`-algebra and `D₁, …, Dₙ` derivations of `A`. T
 the cup products `D_{σ(1)} ∪ ⋯ ∪ D_{σ(n)}`.
 
 Two derivations anticommute up to a coboundary: `D₁ ∪ D₂ + D₂ ∪ D₁` is the coboundary of
-`-D₁ ∘ D₂`. Permuting the factors of `D₁ ∪ ⋯ ∪ Dₙ` therefore multiplies its class by the sign of
-the permutation, and the determinant cocycle is cohomologous to `n! · (D₁ ∪ ⋯ ∪ Dₙ)`.
+`-D₁ ∘ D₂`, the case of degree one of Gerstenhaber's homotopy formula
+(`TauCeti.hochschildCupProduct_one_one_add`). Permuting the factors of `D₁ ∪ ⋯ ∪ Dₙ` therefore
+multiplies its class by the sign of the permutation, and the determinant cocycle is cohomologous to
+`n! · (D₁ ∪ ⋯ ∪ Dₙ)`.
 
 ## Main definitions
 
@@ -112,20 +115,6 @@ theorem detCochain_eq_sum_cupDerivations (derivs : Fin n → Derivation k A A) :
   rw [detCochain_apply, ← Matrix.det_transpose, Matrix.det_apply, sum_apply]
   simp [Units.smul_def]
 
-/-- Two derivations anticommute up to a coboundary: the coboundary of the composite `D₁ ∘ D₂` is
-`-(D₁ ∪ D₂ + D₂ ∪ D₁)`. -/
-lemma hochschildBimoduleCoboundary_derivation_comp (D₁ D₂ : Derivation k A A) :
-    hochschildBimoduleCoboundary k A A 1 (MultilinearMap.ofSubsingleton (RingHom.id k) A A 0
-        (D₁.toLinearMap ∘ₗ D₂.toLinearMap)) =
-      -(cupDerivations ![D₁, D₂] + cupDerivations ![D₂, D₁]) := by
-  ext a
-  rw [hochschildBimoduleCoboundary_ofSubsingleton]
-  simp only [LinearMap.comp_apply, Derivation.coeFn_coe,
-    Derivation.leibniz, map_add, smul_eq_mul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
-    neg_apply, add_apply, cupDerivations_apply, Fin.prod_univ_two, Matrix.cons_val_zero,
-    Matrix.cons_val_one]
-  ring
-
 end Cochain
 
 section Class
@@ -143,8 +132,13 @@ private lemma cupDerivations_append_append_add_mem {p q : ℕ} (l : Fin p → De
   refine hochschildCupProduct_mem_hochschildBimoduleCoboundaries_of_left _
     (hochschildCupProduct_mem_hochschildBimoduleCoboundaries_of_right _
       (cupDerivations_mem_cocycles l) ?_) (cupDerivations_mem_cocycles r)
-  rw [← neg_mem_iff, ← hochschildBimoduleCoboundary_derivation_comp]
-  exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨_, rfl⟩
+  have hpair (D D' : Derivation k A A) : cupDerivations ![D, D'] =
+      hochschildCupProduct k A 1 1 2 rfl (cupDerivations ![D]) (cupDerivations ![D']) := by
+    rw [← cupDerivations_append]
+    exact congrArg cupDerivations (funext fun i ↦ by fin_cases i <;> rfl)
+  rw [hpair, hpair, hochschildCupProduct_one_one_add (cupDerivations_mem_cocycles _)
+    (cupDerivations_mem_cocycles _)]
+  exact neg_mem (mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨_, rfl⟩)
 
 /-- Interchanging two neighbouring derivations changes the sign of the class of their cup
 product. -/

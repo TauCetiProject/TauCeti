@@ -18,9 +18,10 @@ the images `T eᵢ` are pairwise orthogonal. Then `‖T x‖² = ∑ᵢ ‖⟪e�
 the dimensions of `E` and `F` is needed, and the target need be neither complete nor
 finite-dimensional.
 
-Both directions are the finite cases of the bounds for a Hilbert basis,
-`HilbertBasis.singularValue_le_of_pairwise_inner_eq_zero` and
-`HilbertBasis.le_singularValue_of_pairwise_inner_eq_zero`, which come from the min–max bounds for
+These are the finite cases of the statements for a Hilbert basis,
+`HilbertBasis.singularValue_le_of_pairwise_inner_eq_zero`,
+`HilbertBasis.le_singularValue_of_pairwise_inner_eq_zero` and
+`HilbertBasis.singularValue_eq_of_pairwise_inner_eq_zero`, which come from the min–max bounds for
 approximation numbers. If every basis vector
 outside an `n`-element index set is sent to a vector of norm at most `c`, then `T` is bounded by `c`
 on the orthogonal complement of the span of that set, so `aₙ(T) ≤ c`. If more than `n` basis
@@ -96,16 +97,10 @@ theorem singularValue_eq_of_pairwise_inner_eq_zero
     (hT : Pairwise fun i j ↦ ⟪T (e i), T (e j)⟫_𝕜 = 0) {p : ℕ} (π : Fin p ↪ ι)
     (hπ : Antitone fun k ↦ ‖T (e (π k))‖) (h0 : ∀ i, i ∉ Set.range π → T (e i) = 0)
     (k : Fin p) : T.singularValue k = ‖T (e (π k))‖₊ := by
-  refine le_antisymm (singularValue_le_of_pairwise_inner_eq_zero hT
-    (s := (Finset.Iio k).map π) (by simp) fun i hi ↦ ?_) ?_
-  · by_cases hr : i ∈ Set.range π
-    · obtain ⟨j, rfl⟩ := hr
-      exact hπ (by simpa using hi)
-    · simp [h0 i hr]
-  · exact_mod_cast le_singularValue_of_pairwise_inner_eq_zero hT
-      (s := (Finset.Iic k).map π) (by simp) fun i hi ↦ by
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hi
-        exact hπ (Finset.mem_Iic.mp hj)
+  have : FiniteDimensional 𝕜 E := Module.Finite.of_basis e.toBasis
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  simpa using e.toHilbertBasis.singularValue_eq_of_pairwise_inner_eq_zero (by simpa using hT) π
+    (by simpa using hπ) (by simpa using h0) k
 
 end ContinuousLinearMap
 

@@ -50,6 +50,10 @@ commutes with every spectral projection, equivalently with every value of the Bo
 * `ContinuousLinearMap.borelCalculus_indicator`: indicators give the spectral projections.
 * `ContinuousLinearMap.eq_spectralPVM_iff`: uniqueness of the spectral measure.
 * `ContinuousLinearMap.spectralPVM_proj_eq_zero_iff`: the spectral measure has full support.
+* `ContinuousLinearMap.borelCalculus_apply_of_apply_eq_smul`: on eigenvectors the calculus acts
+  by the value of the symbol at the eigenvalue.
+* `IsStarNormal.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a normal operator `a`, then
+  `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
 * `ContinuousLinearMap.mul_spectralPVM_proj_preimage_singleton`,
   `ContinuousLinearMap.spectralPVM_proj_preimage_singleton_apply_eq_self_iff`,
   `ContinuousLinearMap.range_spectralPVM_proj_preimage_singleton`,
@@ -277,18 +281,9 @@ theorem mul_spectralPVM_proj_preimage_singleton (z : ℂ) :
         (measurableSet_preimage_val_singleton z) =
       z • a.spectralPVM.proj (Subtype.val ⁻¹' {z})
         (measurableSet_preimage_val_singleton z) := by
-  have hS := measurableSet_preimage_val_singleton (p := (· ∈ spectrum ℂ a)) z
-  -- On the preimage of `{z}` the coordinate function is the constant `z`.
-  have hmul : a.spectrumId * BoundedBorelFunction.indicator _ hS 1 =
-      z • BoundedBorelFunction.indicator _ hS 1 := by
-    ext w
-    by_cases hw : (w : ℂ) = z <;> simp [hw]
-  calc a * a.spectralPVM.proj _ hS
-      = a.borelCalculus a.spectrumId *
-        a.borelCalculus (BoundedBorelFunction.indicator _ hS 1) := by
-        rw [borelCalculus_spectrumId, borelCalculus_indicator]
-    _ = z • a.spectralPVM.proj _ hS := by
-        rw [← map_mul, hmul, map_smul, borelCalculus_indicator]
+  simpa only [integral_spectralPVM, borelCalculus_spectrumId] using
+    a.spectralPVM.integral_mul_proj_of_eqOn a.spectrumId (measurableSet_preimage_val_singleton z)
+      (c := z) (fun w hw => (a.spectrumId_apply w).trans hw)
 
 /-- **Point projections fix the eigenvectors.** The spectral projection of a point `z` fixes `ξ`
 exactly when `ξ` lies in the eigenspace of `a` for `z`. -/
@@ -310,6 +305,17 @@ theorem spectralPVM_proj_preimage_singleton_apply_eq_self_iff (z : ℂ) (ξ : H)
   rw [ProjValMeasure.proj_compl _ _ hS] at h0
   have h1 : ξ - a.spectralPVM.proj _ hS ξ = 0 := by simpa using h0
   exact (sub_eq_zero.mp h1).symm
+
+/-- On an eigenvector, a bounded Borel function acts by its value at the eigenvalue.
+The value is specified only on the spectral fiber, so the formula includes the zero vector. -/
+theorem borelCalculus_apply_of_apply_eq_smul {ξ : H} {z c : ℂ} (hξ : a ξ = z • ξ)
+    (f : BoundedBorelFunction (spectrum ℂ a)) (hf : ∀ w : spectrum ℂ a, (w : ℂ) = z → f w = c) :
+    a.borelCalculus f ξ = c • ξ := by
+  have he := (a.spectralPVM_proj_preimage_singleton_apply_eq_self_iff z ξ).mpr hξ
+  have h := a.spectralPVM.integral_mul_proj_of_eqOn f (measurableSet_preimage_val_singleton z)
+    (c := c) (fun w hw => hf w hw)
+  simpa only [integral_spectralPVM, mul_apply_eq_comp, comp_apply, smul_apply, he] using
+    DFunLike.congr_fun h ξ
 
 /-- **Points carry spectral mass exactly at eigenvalues.** The spectral projection of a point `z`
 vanishes exactly when `z` is not an eigenvalue of the normal operator `a`. -/
@@ -367,3 +373,14 @@ theorem mem_closure_span_spectralPVM_proj :
     (a.borelCalculus_mem_closure_span_spectralPVM_proj _)
 
 end ContinuousLinearMap
+
+/-- If `a x = μ x` for a normal operator `a` on a complex Hilbert space, then `cfc f a` multiplies
+`x` by `f μ`, for every `f` continuous on the spectrum of `a`. -/
+theorem IsStarNormal.cfc_apply_of_apply_eq_smul {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {a : H →L[ℂ] H} (ha : IsStarNormal a) {x : H}
+    {μ : ℂ} (f : ℂ → ℂ) (hx : a x = μ • x)
+    (hf : ContinuousOn f (spectrum ℂ a) := by cfc_cont_tac) :
+    cfc f a x = f μ • x := by
+  have := ha
+  rw [← a.borelCalculus_ofContinuousMap_domRestrict f hf]
+  exact a.borelCalculus_apply_of_apply_eq_smul hx _ (fun w hw ↦ by simp [← hw])

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.Ideal.Span
-public import TauCeti.RingTheory.WittVector.Big.TruncationSet
+public import Mathlib.RingTheory.WittVector.WittPolynomial
+public import TauCeti.RingTheory.WittVector.Big.TruncationSet.Basic
 
 import Mathlib.Algebra.Module.Torsion.Free
 import Mathlib.Algebra.Regular.SMul
@@ -51,6 +52,8 @@ is a unit, every sequence is the ghost sequence of a unique coordinate sequence 
   ghost map on a truncation set.
 * `TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq`: over every commutative ring,
   `w_{pn}(x) - w_n(x) ^ p` is `p` times the `n`-th ghost component of a sequence independent of `n`.
+* `TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial`: on the powers of a prime `p`,
+  the ghost polynomials are the `p`-typical Witt polynomials.
 * `TauCeti.BigWitt.eqOn_ghostPolynomial_iff`: injectivity of the ghost map on a truncation set
   whose primes are non-zero-divisors.
 * `TauCeti.BigWitt.eqOn_of_ghostPolynomial_eq_of_prime_nsmul_injective`: the same injectivity over
@@ -443,6 +446,15 @@ theorem exists_natCast_mul_ghostPolynomial_eq {p : ℕ} (hp : p.Prime) (x : ℕ 
   obtain ⟨y, hy⟩ := exists_natCast_mul_ghostPolynomial_X_eq hp
   refine ⟨MvPolynomial.aeval x ∘ y, fun n ↦ ?_⟩
   simpa [Function.comp_def] using congrArg (MvPolynomial.aeval x) (hy n)
+
+/-- On the powers of a prime `p`, the big Witt ghost polynomials are the `p`-typical Witt
+polynomials: `w_{p ^ n}(x)` is `wittPolynomial p ℤ n` evaluated at the coordinates `x_{p ^ i}`. -/
+theorem ghostPolynomial_pow_eq_aeval_wittPolynomial {p : ℕ} [hp : Fact p.Prime] (x : ℕ → R)
+    (n : ℕ) :
+    ghostPolynomial (p ^ n) x = MvPolynomial.aeval (fun i ↦ x (p ^ i)) (wittPolynomial p ℤ n) := by
+  rw [aeval_wittPolynomial, ghostPolynomial_eq_sum, Nat.divisors_prime_pow hp.out, sum_map]
+  refine sum_congr rfl fun i hi ↦ ?_
+  simp [Nat.pow_div (Nat.lt_succ_iff.1 (mem_range.1 hi)) hp.out.pos]
 
 /-- Over a ring in which every element of the truncation set `S` is a unit, every sequence is the
 sequence of ghost components on `S` of some Witt coordinates. These are unique on `S` by

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Full subcategories of quasicategories
@@ -24,12 +26,17 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 * `SSet.le_fullEnhancedSubcategory_iff`: it is the largest subcomplex whose vertices satisfy `P`;
   `SSet.range_le_fullEnhancedSubcategory_iff` is the corresponding factorization criterion for
   maps into `X`, and `SSet.range_eq_fullEnhancedSubcategory_of_lift` a criterion for such a map
-  to have it as image.
+  to have it as image. `SSet.range_cylinder_le_fullEnhancedSubcategory_iff` checks the
+  factorization of a homotopy on its two ends.
 * `SSet.fullEnhancedSubcategory.map`: a map sending the vertices satisfying `P` to vertices
   satisfying `Q` restricts to a map of full enhanced subcategories.
 * `SSet.exists_lift_of_forall_boundary`: a map whose lifting problems against boundary inclusions,
   with bottom map in a full enhanced subcategory of the target, all have solutions, restricts over
   that full subcategory to a trivial fibration.
+* `SSet.exists_lift_of_forall_boundary_succ`: a map whose lifting problems against boundary
+  inclusions of positive dimension, with top map in a full enhanced subcategory of the source, all
+  have solutions, restricts to a trivial fibration from that full subcategory onto the full
+  subcategory on its image.
 * `SSet.preimage_fullEnhancedSubcategory`: preimages pull back the vertex predicate.
 * `SSet.fullEnhancedSubcategory.verticesEquiv`: its vertices are the vertices of `X` satisfying
   `P`.
@@ -50,7 +57,7 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 
 public section
 
-open CategoryTheory Opposite Simplicial
+open CategoryTheory MonoidalCategory Opposite Simplicial
 
 universe u v
 
@@ -134,6 +141,23 @@ lemma range_le_fullEnhancedSubcategory_iff {Y : SSet.{u}} (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.fullEnhancedSubcategory P ↔ ∀ y : Y _⦋0⦌, P (f.app _ y) := by
   simp [le_fullEnhancedSubcategory_iff]
 
+/-- A map out of a cylinder `K ⊗ Δ[1]` factors through the full enhanced subcategory on `P` exactly
+when its restrictions to the two ends do: every vertex of the cylinder lies in one of its ends. -/
+lemma range_cylinder_le_fullEnhancedSubcategory_iff {K : SSet.{u}} (h : K ⊗ Δ[1] ⟶ X) :
+    Subcomplex.range h ≤ X.fullEnhancedSubcategory P ↔
+      Subcomplex.range (ι₀ ≫ h) ≤ X.fullEnhancedSubcategory P ∧
+        Subcomplex.range (ι₁ ≫ h) ≤ X.fullEnhancedSubcategory P := by
+  refine ⟨fun H ↦ ⟨(Subfunctor.range_comp_le _ _).trans H, (Subfunctor.range_comp_le _ _).trans H⟩,
+    fun ⟨h₀, h₁⟩ ↦ (range_le_fullEnhancedSubcategory_iff _ _).2 ?_⟩
+  rintro ⟨x, i⟩
+  obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
+  revert j
+  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+  · simpa only [NatTrans.comp_app_apply, ι₀, lift_id_const_app_zero] using
+      (range_le_fullEnhancedSubcategory_iff _ _).1 h₀ x
+  · simpa only [NatTrans.comp_app_apply, ι₁, lift_id_const_app_zero] using
+      (range_le_fullEnhancedSubcategory_iff _ _).1 h₁ x
+
 /-- A map of simplicial sets sending every vertex to a vertex satisfying `P` has image the full
 enhanced subcategory on `P` if the inclusion of that subcategory lifts through it. -/
 lemma range_eq_fullEnhancedSubcategory_of_lift {Y : SSet.{u}} (f : Y ⟶ X)
@@ -170,7 +194,8 @@ variable {P} in
 lemma fullEnhancedSubcategory.map_app_coe {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
     (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) {n : SimplexCategoryᵒᵖ}
     (x : (X.fullEnhancedSubcategory P : SSet).obj n) :
-    dsimp% ((fullEnhancedSubcategory.map f h).app _ x).val = f.app _ x.val :=
+    dsimp% only [Subfunctor.toFunctor_obj]
+      ((fullEnhancedSubcategory.map f h).app _ x).val = f.app _ x.val :=
   Subcomplex.lift_app_coe _ _ x
 
 /-- Taking the preimage of a full enhanced subcategory pulls back its vertex predicate. -/
@@ -194,41 +219,58 @@ theorem exists_lift_of_forall_boundary {A B : SSet.{u}} (ρ : A ⟶ B) (P : B _�
     {Y Z : SSet.{u}} (i : Y ⟶ Z) [Mono i] (t : Y ⟶ A) (b : Z ⟶ B) (w : t ≫ ρ = i ≫ b)
     (hb : ∀ z : Z _⦋0⦌, P (b.app _ z)) :
     ∃ l : Z ⟶ A, i ≫ l = t ∧ l ≫ ρ = b := by
-  let H := B.fullEnhancedSubcategory P
-  -- A map lands in the preimage of `H` when its composite with `ρ` lands in `H`.
-  have hpre {W : SSet.{u}} (f : W ⟶ A) (hf : Subcomplex.range (f ≫ ρ) ≤ H) :
-      Subcomplex.range f ≤ H.preimage ρ := by
-    rwa [← Subcomplex.image_le_iff, ← Subcomplex.range_comp]
-  -- Restriction of `ρ` over `H` is a trivial fibration: it suffices to lift against boundary
-  -- inclusions.
-  have hρ' : (MorphismProperty.monomorphisms SSet.{u}).rlp (H.fromPreimage ρ) := by
-    rw [rlp_monomorphisms]
-    rintro _ _ _ ⟨n⟩
-    refine ⟨fun {t b} sq ↦ ?_⟩
-    obtain ⟨l, hl₁, hl₂⟩ := hρ n (t ≫ (H.preimage ρ).ι) (b ≫ H.ι)
-      (by rw [Category.assoc, ← Subcomplex.fromPreimage_ι, ← Category.assoc, sq.w,
-        Category.assoc])
-      (fun z ↦ (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 (b.app _ z).property)
-    have hl : Subcomplex.range l ≤ H.preimage ρ := hpre l (by
-      rw [hl₂, Subcomplex.range_comp]
-      exact (Subcomplex.image_le_range _ _).trans (by simp))
-    exact ⟨⟨{ l := Subcomplex.lift l hl
-              fac_left := by rw [← cancel_mono (H.preimage ρ).ι, Category.assoc,
-                Subcomplex.lift_ι, hl₁]
-              fac_right := by rw [← cancel_mono H.ι, Category.assoc,
-                Subcomplex.fromPreimage_ι, ← Category.assoc, Subcomplex.lift_ι, hl₂] }⟩⟩
-  have hb' : Subcomplex.range b ≤ H := (range_le_fullEnhancedSubcategory_iff _ _).2 hb
-  have ht : Subcomplex.range t ≤ H.preimage ρ := hpre t (by
-    rw [w, Subcomplex.range_comp]
-    exact (Subcomplex.image_le_range _ _).trans hb')
-  have sq : CommSq (Subcomplex.lift t ht) i (H.fromPreimage ρ) (Subcomplex.lift b hb') :=
-    ⟨by rw [← cancel_mono H.ι, Category.assoc, Subcomplex.fromPreimage_ι, ← Category.assoc,
-      Subcomplex.lift_ι, Category.assoc, Subcomplex.lift_ι, w]⟩
-  have := hρ' i (MorphismProperty.monomorphisms.infer_property i)
-  refine ⟨sq.lift ≫ (H.preimage ρ).ι, ?_, ?_⟩
-  · rw [← Category.assoc, sq.fac_left, Subcomplex.lift_ι]
-  · rw [Category.assoc, ← Subcomplex.fromPreimage_ι, ← Category.assoc, sq.fac_right,
-      Subcomplex.lift_ι]
+  refine exists_lift_of_forall_cell i ρ t b w fun d _ g f hf ↦ hρ d f (g ≫ b) hf fun z ↦ ?_
+  rw [NatTrans.comp_app_apply]
+  exact hb _
+
+/-- **Lifting along monomorphisms into a full subcategory of the source.** Let `ρ : A ⟶ B` be a map
+of simplicial sets and `Q` a predicate on the vertices of `A`. Suppose that every lifting problem of
+`∂Δ[n + 1] ⟶ Δ[n + 1]` against `ρ` whose top map `∂Δ[n + 1] ⟶ A` sends all vertices into `Q` has a
+solution. Then so does every lifting problem of a monomorphism `i : Y ⟶ Z` against `ρ` whose top map
+sends all vertices into `Q` and whose bottom map sends every vertex to the image of a vertex
+satisfying `Q`, by a map `Z ⟶ A` sending all vertices into `Q`: the restriction of `ρ` to the full
+enhanced subcategory `A.fullEnhancedSubcategory Q` is a trivial fibration onto the full enhanced
+subcategory of `B` on the image of `Q`. -/
+theorem exists_lift_of_forall_boundary_succ {A B : SSet.{u}} (ρ : A ⟶ B) (Q : A _⦋0⦌ → Prop)
+    (hρ : ∀ (n : ℕ) (t : (∂Δ[n + 1] : SSet.{u}) ⟶ A) (b : Δ[n + 1] ⟶ B), t ≫ ρ = ∂Δ[n + 1].ι ≫ b →
+      (∀ z : (∂Δ[n + 1] : SSet.{u}) _⦋0⦌, Q (t.app _ z)) →
+        ∃ l : Δ[n + 1] ⟶ A, ∂Δ[n + 1].ι ≫ l = t ∧ l ≫ ρ = b)
+    {Y Z : SSet.{u}} (i : Y ⟶ Z) [Mono i] (t : Y ⟶ A) (b : Z ⟶ B) (w : t ≫ ρ = i ≫ b)
+    (ht : ∀ y : Y _⦋0⦌, Q (t.app _ y)) (hb : ∀ z : Z _⦋0⦌, ∃ a, Q a ∧ ρ.app _ a = b.app _ z) :
+    ∃ l : Z ⟶ A, i ≫ l = t ∧ l ≫ ρ = b ∧ ∀ z : Z _⦋0⦌, Q (l.app _ z) := by
+  let H := A.fullEnhancedSubcategory Q
+  have hH {W : SSet.{u}} (f : W ⟶ (H : SSet)) (z : W _⦋0⦌) : Q ((f ≫ H.ι).app _ z) :=
+    (range_le_fullEnhancedSubcategory_iff Q _).1
+      ((Subfunctor.range_comp_le f H.ι).trans (Subfunctor.range_ι H).le) z
+  -- Lift against the restriction of `ρ` to `H`, over the image of the vertices satisfying `Q`.
+  suffices h : ∀ (n : ℕ) (t : (∂Δ[n] : SSet.{u}) ⟶ H) (b : Δ[n] ⟶ B), t ≫ H.ι ≫ ρ = ∂Δ[n].ι ≫ b →
+      (∀ z : Δ[n] _⦋0⦌, ∃ a, Q a ∧ ρ.app _ a = b.app _ z) →
+        ∃ l : Δ[n] ⟶ H, ∂Δ[n].ι ≫ l = t ∧ l ≫ H.ι ≫ ρ = b by
+    obtain ⟨l, hl₁, hl₂⟩ := exists_lift_of_forall_boundary (H.ι ≫ ρ)
+      (fun z ↦ ∃ a, Q a ∧ ρ.app _ a = z) h i
+      (Subcomplex.lift t ((range_le_fullEnhancedSubcategory_iff Q t).2 ht)) b
+      (by rw [Subcomplex.lift_ι_assoc, w]) hb
+    exact ⟨l ≫ H.ι, by rw [reassoc_of% hl₁, Subcomplex.lift_ι], by rw [Category.assoc, hl₂], hH l⟩
+  intro n t b w hb
+  cases n with
+  | zero =>
+    -- A vertex of `B` lifts to `H` by hypothesis, and the boundary of `Δ[0]` is empty.
+    obtain ⟨a, ha, hab⟩ := hb (yonedaEquiv (𝟙 _))
+    refine ⟨yonedaEquiv.symm ⟨a, (mem_fullEnhancedSubcategory_obj_zero_iff _ _).2 ha⟩,
+      (isInitialOfNotNonempty (by simp [boundary_zero])).hom_ext _ _,
+      yonedaEquiv.injective ?_⟩
+    rw [yonedaEquiv_comp, Equiv.apply_symm_apply, ← Category.id_comp b, yonedaEquiv_comp, ← hab]
+    simp
+  | succ n =>
+    obtain ⟨l, hl₁, hl₂⟩ := hρ n (t ≫ H.ι) b (by rw [Category.assoc, w]) (hH t)
+    -- Every vertex of `Δ[n + 1]` lies in its boundary, so `l` lands in `H`.
+    have hl : Subcomplex.range l ≤ H := (range_le_fullEnhancedSubcategory_iff _ _).2 fun z ↦ by
+      obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective z
+      rw [← boundary.vertex_val n j]
+      have := hH t (boundary.vertex n j)
+      rwa [← hl₁] at this
+    exact ⟨Subcomplex.lift l hl, by rw [← cancel_mono H.ι, Category.assoc, Subcomplex.lift_ι, hl₁],
+      by rw [Subcomplex.lift_ι_assoc, hl₂]⟩
 
 @[gcongr]
 lemma fullEnhancedSubcategory_mono {P Q : X _⦋0⦌ → Prop} (h : P ≤ Q) :
@@ -340,5 +382,21 @@ the nerve of the inclusion of the full subcategory. -/
 lemma nerveFullSubcategoryIso_hom_ι :
     P.nerveFullSubcategoryIso.hom ≫ SSet.Subcomplex.ι _ = nerveMap P.ι :=
   (rfl)
+
+variable {P} {Q : ObjectProperty C}
+
+/-- Under `nerveFullSubcategoryIso`, the inclusion between the full enhanced subcategories of two
+object properties `P ≤ Q` corresponds to the nerve of the inclusion between the full
+subcategories. -/
+@[reassoc]
+lemma nerveFullSubcategoryIso_hom_homOfLE (h : P ≤ Q) :
+    P.nerveFullSubcategoryIso.hom ≫
+        SSet.Subcomplex.homOfLE (SSet.fullEnhancedSubcategory_mono fun x ↦ h (nerveEquiv x)) =
+      nerveMap (ιOfLE h) ≫ Q.nerveFullSubcategoryIso.hom := by
+  rw [← cancel_mono (SSet.Subcomplex.ι _), Category.assoc, Category.assoc,
+    SSet.Subcomplex.homOfLE_ι, nerveFullSubcategoryIso_hom_ι, nerveFullSubcategoryIso_hom_ι,
+    ← Functor.nerveMap_comp]
+  -- The functors `ιOfLE h ⋙ Q.ι` and `P.ι` are equal by definition, see `ιOfLECompιIso`.
+  rfl
 
 end CategoryTheory.ObjectProperty

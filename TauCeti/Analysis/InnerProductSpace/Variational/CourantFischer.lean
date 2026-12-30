@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Codimension
 
 /-!
 # Courant–Fischer on the form domain of a compact form pair
@@ -25,14 +26,24 @@ the junk value `0` (`TauCeti.CompactFormPair.rayleighMinMax_eq_zero`). The Rayle
 bounded below by `-ω` on the nonzero `u ∈ V`, and above on every finite-dimensional `M`, because
 `j` is bounded below there; so the infimum and the suprema are genuine.
 
+Only finitely many of the min–max values `rayleighMinMax ⊤ n`, for `n + 1` at most the
+dimension of `V`, lie below any given bound
+(`TauCeti.CompactFormPair.exists_forall_le_rayleighMinMax_top`). This needs no completeness: `j` is
+small on a subspace of finite codimension.
+
 The main theorem is the **Courant–Fischer min–max principle on the form domain**
 (`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax`): if `j u₀, j u₁, …` is a Hilbert basis of
 `H` formed by variational eigenvectors, `a(uₖ, v) = λₖ ⟪j uₖ, j v⟫` for every `v`, with
 `λ₀ ≤ λ₁ ≤ ⋯`, then `λₙ = rayleighMinMax ⊤ n`. In particular the eigenvalue sequence does not
 depend on the choice of the eigenbasis
-(`TauCeti.CompactFormPair.eigenvalue_eq_of_hilbertBasis`). The argument applies the estimates of
+(`TauCeti.CompactFormPair.eigenvalue_eq_of_hilbertBasis`). If the eigenbasis comes from vectors of a
+space `S` along an injective linear map `φ : S → V`, for example smooth functions in a Sobolev
+space, the same formula holds over the `(n + 1)`-dimensional subspaces of `S`, with the minimum and
+the maximum attained (`TauCeti.CompactFormPair.isLeast_isGreatest_rayleigh`). No topology on `S` is
+needed, and no density beyond the existence of the eigenbasis. The argument applies the estimates of
 `TauCeti.re_apply_self_le_mul_norm_sq_of_mem_span`,
-`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero` and
+`TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`,
+`TauCeti.mul_norm_sq_sub_sum_le_re_apply_self` and
 `TauCeti.exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self`, stated for a Hermitian form `B`
 with `re B v v ≥ 0` and a linear map `J`, to `J = j` and to `B = a + ω ⟪j ·, j ·⟫` for a shift
 `ω` that makes this form nonnegative; the eigenvalues of the shifted form are `λₖ + ω`:
@@ -43,7 +54,9 @@ with `re B v v ≥ 0` and a linear map `J`, to `J = j` and to `B = a + ω ⟪j �
 * **Bessel's inequality for the shifted energy**: for every finite set of indices,
   `∑ₖ (λₖ + α) |⟪j uₖ, j v⟫|² ≤ q(v) + α ‖j v‖²` whenever `q + α ‖j ·‖² ≥ 0`
   (`TauCeti.CompactFormPair.sum_mul_norm_inner_sq_le_energy_add`); with Parseval's identity this
-  gives `λₙ ‖j v‖² ≤ q(v)` whenever `j v` is orthogonal to `j u₀, …, j uₙ₋₁`
+  gives `λₙ ‖j v‖² - ∑_{k < n} (λₙ - λₖ) |⟪j uₖ, j v⟫|² ≤ q(v)`
+  (`TauCeti.CompactFormPair.mul_norm_sq_sub_sum_le_energy`), in particular `λₙ ‖j v‖² ≤ q(v)`
+  whenever `j v` is orthogonal to `j u₀, …, j uₙ₋₁`
   (`TauCeti.CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero`). Only the lower bound
   `λₖ ≥ λₙ` for `k ≥ n` is used;
 * every subspace of dimension at least `n + 1` contains a nonzero `v` with `j v` orthogonal to the
@@ -182,6 +195,39 @@ theorem le_rayleighMinMax {L : Submodule 𝕜 V} {n : ℕ} {C : ℝ}
   obtain ⟨u, huM, hu0, hCu⟩ := h M hML hM
   exact hCu.trans (rayleigh_le_iSup huM hu0)
 
+variable (P) in
+/-- **All but finitely many min–max values exceed a given bound.** For every real `c` there is `N`
+such that `c ≤ rayleighMinMax ⊤ n` for every `n ≥ N` for which `V` has an `(n + 1)`-dimensional
+submodule; for the other `n` the min–max value is the junk value `0`. Completeness of `V` and `H`
+is not needed. When both are complete these min–max values are the eigenvalues of the pair. -/
+theorem exists_forall_le_rayleighMinMax_top (c : ℝ) :
+    ∃ N, ∀ n ≥ N, (∃ M : Submodule 𝕜 V, Module.finrank 𝕜 M = n + 1) →
+      c ≤ P.rayleighMinMax ⊤ n := by
+  obtain ⟨c₀, hc₀, ω, h⟩ := P.exists_mul_norm_sq_le_energy_add
+  -- `j` is small on a subspace `W` of finite codimension, so `c ‖j u‖² ≤ q(u)` there. A submodule
+  -- of dimension greater than the codimension of `W` meets `W` outside `0`.
+  have hK : 0 < |c + ω| + 1 := by positivity
+  obtain ⟨W, -, hW, hjW⟩ :=
+    P.isCompactOperator.exists_finiteDimensional_quotient_norm_comp_subtype_le
+      (Real.sqrt_pos.2 (div_pos hc₀ hK))
+  refine ⟨Module.finrank 𝕜 (V ⧸ W), fun n hn ⟨M₀, hM₀⟩ ↦
+    le_rayleighMinMax ⟨M₀, le_top, hM₀⟩ fun M _ hM ↦ ?_⟩
+  have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (LinearMap.ker_ne_bot_of_finrank_lt (f := W.mkQ ∘ₗ M.subtype) (by omega))
+  have huW : (u : V) ∈ W := by simpa using hu
+  have hu0' : (u : V) ≠ 0 := fun h ↦ hu0 (Subtype.ext h)
+  refine ⟨u, u.property, hu0', (le_div_iff₀ (pow_pos (P.norm_inclusion_pos hu0') 2)).2 ?_⟩
+  have hju : ‖P.inclusion u‖ ≤ √(c₀ / (|c + ω| + 1)) * ‖(u : V)‖ :=
+    (P.inclusion.comp W.subtypeL).le_of_opNorm_le hjW ⟨u, huW⟩
+  have hsq : (|c + ω| + 1) * ‖P.inclusion u‖ ^ 2 ≤ c₀ * ‖(u : V)‖ ^ 2 := by
+    have h2 := pow_le_pow_left₀ (norm_nonneg _) hju 2
+    rw [mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div, le_div_iff₀' hK] at h2
+    exact h2
+  have hle : (c + ω) * ‖P.inclusion u‖ ^ 2 ≤ (|c + ω| + 1) * ‖P.inclusion u‖ ^ 2 :=
+    mul_le_mul_of_nonneg_right ((le_abs_self _).trans (lt_add_one _).le) (sq_nonneg _)
+  linarith [h u]
+
 /-- **The junk value.** If `L` has no `(n + 1)`-dimensional submodule, its min–max value is `0`. -/
 theorem rayleighMinMax_eq_zero {L : Submodule 𝕜 V} {n : ℕ}
     (h : ∀ M ≤ L, Module.finrank 𝕜 M ≠ n + 1) : P.rayleighMinMax L n = 0 := by
@@ -267,30 +313,41 @@ theorem energy_le_mul_norm_sq_of_mem_span {u : ℕ → V} {lam : ℕ → ℝ} {n
     energy_def] using re_apply_self_le_mul_norm_sq_of_mem_span (B := P.form.toLinearMap₁₂)
       (J := (P.inclusion : V →ₗ[𝕜] H)) hlam
       (by simpa only [ContinuousLinearMap.coe_coe] using hu)
-      (fun k hk v ↦ by
+      (fun k hk ↦ by
         simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
           ContinuousLinearMap.coe_coe] using mem_formEigenspace.1 (heq k hk) v) hv
 
+/-- **The lower half of Courant–Fischer, with defect.** Let `j u₀, j u₁, …` be a Hilbert basis of
+`H` formed by variational eigenvectors, with eigenvalues `λₖ ≥ λₙ` for `k ≥ n`. Every `v` satisfies
+`λₙ ‖j v‖² - ∑_{k < n} (λₙ - λₖ) |⟪j uₖ, j v⟫|² ≤ q(v)`. This is
+`TauCeti.mul_norm_sq_sub_sum_le_re_apply_self` for a shifted form. -/
+theorem mul_norm_sq_sub_sum_le_energy (P : CompactFormPair 𝕜 V H) (b : HilbertBasis ℕ 𝕜 H)
+    {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hlam : ∀ k, n ≤ k → lam n ≤ lam k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (v : V) :
+    lam n * ‖P.inclusion v‖ ^ 2 -
+      ∑ k ∈ Finset.range n, (lam n - lam k) * ‖⟪b k, P.inclusion v⟫_𝕜‖ ^ 2 ≤ P.energy v := by
+  -- The shifted form `a + ω ⟪j ·, j ·⟫` is nonnegative, with eigenvalues `λₖ + ω`.
+  obtain ⟨ω, hω⟩ := P.exists_re_shiftedForm_nonneg
+  have := mul_norm_sq_sub_sum_le_re_apply_self
+    (B := (ContinuousLinearMap.shiftedForm P.inclusion P.form ω).toLinearMap₁₂)
+    (J := (P.inclusion : V →ₗ[𝕜] H)) (shiftedForm_toLinearMap₁₂_eq_star ω) hω b
+    (c := lam n + ω) (by simpa only [ContinuousLinearMap.coe_coe] using hb)
+    (shiftedForm_apply_of_mem_formEigenspace ω heq) (v := v) (Finset.range n) fun k hk hkn ↦ by
+      linarith [hlam k (by simpa using hk)]
+  simp only [re_shiftedForm_toLinearMap₁₂_self, ContinuousLinearMap.coe_coe,
+    add_sub_add_right_eq_sub] at this
+  linarith
+
 /-- **The lower half of Courant–Fischer.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by
 variational eigenvectors, with eigenvalues `λₖ ≥ λₙ` for `k ≥ n`. If `j v` is orthogonal to
-`j u₀, …, j uₙ₋₁`, then `λₙ ‖j v‖² ≤ q(v)`. This is
-`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero` for a shifted form. -/
+`j u₀, …, j uₙ₋₁`, then `λₙ ‖j v‖² ≤ q(v)`. -/
 theorem mul_norm_sq_le_energy_of_forall_inner_eq_zero (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → V}
     {lam : ℕ → ℝ} {n : ℕ} (hb : ∀ k, P.inclusion (u k) = b k) (hlam : ∀ k, n ≤ k → lam n ≤ lam k)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {v : V}
     (hv : ∀ k < n, ⟪b k, P.inclusion v⟫_𝕜 = 0) :
     lam n * ‖P.inclusion v‖ ^ 2 ≤ P.energy v := by
-  -- The shifted form `a + ω ⟪j ·, j ·⟫` is nonnegative, with eigenvalues `λₖ + ω`.
-  obtain ⟨ω, hω⟩ := P.exists_re_shiftedForm_nonneg
-  have := mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero
-    (B := (ContinuousLinearMap.shiftedForm P.inclusion P.form ω).toLinearMap₁₂)
-    (J := (P.inclusion : V →ₗ[𝕜] H)) (shiftedForm_toLinearMap₁₂_eq_star ω) hω b
-    (c := lam n + ω) (by simpa only [ContinuousLinearMap.coe_coe] using hb)
-    (shiftedForm_apply_of_mem_formEigenspace ω heq) (fun k hk ↦ by
-      have hkn : k < n := lt_of_not_ge fun h ↦ by linarith [hlam k h]
-      simpa only [ContinuousLinearMap.coe_coe] using hv k hkn)
-  rw [re_shiftedForm_toLinearMap₁₂_self, ContinuousLinearMap.coe_coe] at this
-  linarith
+  have h := P.mul_norm_sq_sub_sum_le_energy b hb hlam heq v
+  rwa [Finset.sum_eq_zero fun k hk ↦ by simp [hv k (Finset.mem_range.1 hk)], sub_zero] at h
 
 /-- **The obstacle estimate.** In the setting of
 `TauCeti.CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero`, every submodule `M` of `V`
@@ -374,6 +431,41 @@ theorem eigenvalue_eq_rayleighMinMax (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → 
     exact ⟨v, hvM, hv0, (le_div_iff₀ (by positivity)).2 hv⟩
   · exact (rayleighMinMax_le_iSup le_top hspan).trans
       (iSup_rayleigh_span_eq (fun _ hi ↦ hlam hi) hu heq).le
+
+/-- **The min–max principle on a core.** Let `j (φ (s k))`, `k : ℕ`, be a Hilbert basis of `H`
+formed by variational eigenvectors with nondecreasing eigenvalues `λ k`, where `φ : S → V` is an
+injective linear map. Then `λ n` is the least of the maxima of the Rayleigh quotient
+`q(φ v) / ‖j (φ v)‖²` over the nonzero vectors `v` of an `(n + 1)`-dimensional submodule of `S`. -/
+theorem isLeast_isGreatest_rayleigh {S : Type*} [AddCommGroup S] [Module 𝕜 S] (φ : S →ₗ[𝕜] V)
+    (hφ : Function.Injective φ) (b : HilbertBasis ℕ 𝕜 H) {s : ℕ → S} {lam : ℕ → ℝ}
+    (hb : ∀ k, P.inclusion (φ (s k)) = b k) (hlam : Monotone lam)
+    (heq : ∀ k, φ (s k) ∈ P.formEigenspace (lam k)) (n : ℕ) :
+    IsLeast {C | ∃ W : Submodule 𝕜 S, Module.finrank 𝕜 W = n + 1 ∧
+      IsGreatest ((fun v ↦ P.energy (φ v) / ‖P.inclusion (φ v)‖ ^ 2) '' {v | v ∈ W ∧ v ≠ 0}) C}
+      (lam n) := by
+  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (φ (s k)) :=
+    orthonormal_inclusion_of_hilbertBasis b hb
+  have hne {v : S} (hv : v ≠ 0) : 0 < ‖P.inclusion (φ v)‖ ^ 2 :=
+    pow_pos (P.norm_inclusion_pos ((map_ne_zero_iff φ hφ).2 hv)) 2
+  constructor
+  · set W : Submodule 𝕜 S := Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ s i)
+    have hW : W.map φ = Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ φ (s i)) := by
+      rw [Submodule.map_span, ← Set.range_comp, Function.comp_def]
+    refine ⟨W, ?_, ⟨s n, ⟨Submodule.subset_span ⟨Fin.last n, rfl⟩,
+      fun h ↦ hu.ne_zero n (by simp [h])⟩, ?_⟩, ?_⟩
+    · rw [← finrank_span_eq_of_orthonormal hu n, ← hW]
+      exact (Submodule.equivMapOfInjective φ hφ W).finrank_eq
+    · dsimp only
+      rw [energy_eq_of_mem_formEigenspace (heq n), hu.1 n, one_pow, mul_one, div_one]
+    · rintro _ ⟨v, ⟨hvW, hv⟩, rfl⟩
+      exact (div_le_iff₀ (hne hv)).2 (energy_le_mul_norm_sq_of_mem_span (fun _ hi ↦ hlam hi)
+        (hu.comp _ Fin.val_injective) (fun k _ ↦ heq k) (hW ▸ Submodule.mem_map_of_mem hvW))
+  · rintro C ⟨W, hW, hC⟩
+    obtain ⟨_, ⟨v, hvW, rfl⟩, hv, hle⟩ := exists_mem_ne_zero_mul_norm_sq_le_energy b hb
+      (fun _ hk ↦ hlam hk) heq (M := W.map φ)
+      ((Submodule.equivMapOfInjective φ hφ W).finrank_eq.symm.trans hW).ge
+    have hv0 : v ≠ 0 := fun h ↦ hv (by rw [h, map_zero])
+    exact ((le_div_iff₀ (hne hv0)).2 hle).trans (hC.2 ⟨v, ⟨hvW, hv0⟩, rfl⟩)
 
 /-- **The eigenvalues do not depend on the eigenbasis.** Two Hilbert bases of `H` formed by
 variational eigenvectors with nondecreasing eigenvalues have the same eigenvalue sequence. -/

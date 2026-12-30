@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Data.Finite.Perm
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.Algebra.BigOperators.Pi
 public import TauCeti.Algebra.Group.Action.End
+public import TauCeti.GroupTheory.SemidirectProduct
 
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Data.Int.Order.Units
@@ -105,6 +106,17 @@ theorem inv_left (a : PermutationWreathProduct D Q X) (x : X) :
     a⁻¹.left x = (a.left (a.right • x))⁻¹ := by
   rw [SemidirectProduct.inv_left, mulAutArrow_apply_apply_eq_apply_inv_smul, Pi.inv_apply,
     inv_inv]
+
+/-- Powers in a permutation wreath product, written in base coordinates: for `a = (f, q)`, the
+coordinate of `a ^ n` at `x` is the ordered product
+`f x * f (q⁻¹ • x) * ⋯ * f (q⁻¹ ^ (n - 1) • x)`. -/
+theorem pow_left (a : PermutationWreathProduct D Q X) (n : ℕ) (x : X) :
+    (a ^ n).left x = (List.ofFn fun t : Fin n ↦ a.left (a.right⁻¹ ^ (t : ℕ) • x)).prod := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_left, ih, List.ofFn_succ, List.prod_cons]
+    simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_succ, pow_succ, mul_smul]
 
 /-- The natural cardinality of a permutation wreath product with finite index type. -/
 theorem card [Finite X] : Nat.card (PermutationWreathProduct D Q X) =
@@ -325,26 +337,25 @@ variable (C : Type*) [CommGroup C] (κ : Type*) [Fintype κ]
 /-- For a commutative base group `C`, the product of the base coordinates is a homomorphism
 `C ≀ Sym(κ) →* C`, since the top permutation only reorders the factors. For `C = ℤˣ` it sends a
 signed permutation to the product of its signs. -/
-def baseProd : WreathProduct C κ →* C where
-  toFun w := ∏ i, w.left i
-  map_one' := by simp
-  map_mul' a b := by
-    simp only [PermutationWreathProduct.mul_left, Finset.prod_mul_distrib, Equiv.Perm.smul_def]
-    rw [Equiv.prod_comp a.right⁻¹ b.left]
+def baseProd : WreathProduct C κ →* C :=
+  SemidirectProduct.liftOfInvariant Fintype.prodMonoidHom fun g x ↦ by
+    simp only [Fintype.prodMonoidHom_apply,
+      mulAutArrow_apply_apply_eq_apply_inv_smul, Equiv.Perm.smul_def]
+    exact Equiv.prod_comp g⁻¹ x
 
 variable {C κ}
 
 /-- The base product of a wreath-product element is the product of its base coordinates. -/
 @[simp]
-theorem baseProd_apply (w : WreathProduct C κ) : baseProd C κ w = ∏ i, w.left i :=
-  (rfl)
+theorem baseProd_apply (w : WreathProduct C κ) : baseProd C κ w = ∏ i, w.left i := by
+  simp [baseProd]
 
 /-- Over a nonempty index type the base product is surjective: an element supported on one
 coordinate maps to its value there. -/
 theorem baseProd_surjective [Nonempty κ] : Function.Surjective (baseProd C κ) := by
-  classical
-  obtain ⟨i⟩ := ‹Nonempty κ›
-  exact fun c ↦ ⟨SemidirectProduct.inl (Pi.mulSingle i c), by simp⟩
+  intro c
+  obtain ⟨x, hx⟩ := Fintype.prodMonoidHom_surjective (ι := κ) c
+  exact ⟨SemidirectProduct.inl x, by simpa using hx⟩
 
 /-- Over a nonempty index type the kernel of the base product has index `Nat.card C`. -/
 theorem card_ker_baseProd_mul_card [Nonempty κ] :
@@ -738,6 +749,16 @@ theorem productToPerm_injective [Nontrivial Λ] [FaithfulSMul D Λ] :
   MulAction.toPerm_injective
 
 end Product
+
+/-- The product action respects pointwise multiplication whenever the base action does. -/
+instance {M : Type*} [Monoid M] [MulDistribMulAction D M] :
+    MulDistribMulAction (WreathProduct D ι) (ι → M) where
+  smul_one w := by
+    funext i
+    simp
+  smul_mul w x y := by
+    funext i
+    simp [smul_mul']
 
 section DotProduct
 

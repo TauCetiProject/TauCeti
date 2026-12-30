@@ -32,8 +32,13 @@ Comparing the two extensions of `B` and `B'` by `A'` and `A` that make up the fi
 `0 → A → B → C → 0` and `0 → A' → B' → C → 0` of a common quotient by finite modules, with `B`
 and `B'` quadratically presented, `Fitt₀(A) Fitt₀(B') = Fitt₀(A') Fitt₀(B)`.
 
+One inclusion needs no hypothesis on `C` beyond finiteness, holds for all indices, and requires
+only right exactness: `Fitt_j(A) Fitt_k(C) ≤ Fitt_{j + k}(B)`.
+
 ## Main results
 
+* `TauCeti.fittingIdeal_mul_le_of_exact`: `Fitt_j(A) Fitt_k(C) ≤ Fitt_{j + k}(B)` for an exact
+  sequence `A → B → C → 0` of finite modules.
 * `TauCeti.fittingIdeal_zero_eq_mul_span_det_of_exact`: `Fitt₀(B) = Fitt₀(A) (det φ)` when `C` is
   the cokernel of `φ`.
 * `TauCeti.fittingIdeal_eq_mul_of_exact`: `Fitt₀(B) = Fitt₀(A) Fitt₀(C)` when `C` is
@@ -55,6 +60,45 @@ namespace TauCeti
 
 variable {R A B C : Type*} [CommRing R] [AddCommGroup A] [Module R A] [AddCommGroup B]
   [Module R B] [AddCommGroup C] [Module R C] {i : A →ₗ[R] B} {q : B →ₗ[R] C}
+
+/-- **Fitting ideals of a right exact sequence.** For an exact sequence `A → B → C → 0` of finite
+modules, `Fitt_j(A) Fitt_k(C) ≤ Fitt_{j + k}(B)`. -/
+theorem fittingIdeal_mul_le_of_exact [Module.Finite R A] [Module.Finite R B] [Module.Finite R C]
+    (hq : Function.Surjective q) (hiq : Function.Exact i q) (j k : ℕ) :
+    fittingIdeal R A j * fittingIdeal R C k ≤ fittingIdeal R B (j + k) := by
+  nontriviality R
+  obtain ⟨m, πA, hπA⟩ := Module.Finite.exists_fin' R A
+  obtain ⟨n, πC, hπC⟩ := Module.Finite.exists_fin' R C
+  obtain ⟨c, hc⟩ := Module.projective_lifting_property q πC hq
+  rw [fittingIdeal_eq_minorsIdeal_ker hπA, fittingIdeal_eq_minorsIdeal_ker hπC,
+    fittingIdeal_eq_minorsIdeal_ker (hiq.surjective_coprod hπA hπC hc), finrank_prod,
+    finrank_fin_fun, finrank_fin_fun]
+  refine le_trans ?_ (Submodule.minorsIdeal_antitone _
+    (show m + n - (j + k) ≤ (m - j) + (n - k) by omega))
+  refine Ideal.mul_le.2 fun r hr s hs ↦ ?_
+  refine Submodule.mem_colon_singleton.1 (Submodule.minorsIdeal_le_iff.2 (fun f v hv ↦ ?_) hr)
+  rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm]
+  refine Submodule.mem_colon_singleton.1 (Submodule.minorsIdeal_le_iff.2 (fun g w hw ↦ ?_) hs)
+  -- Extend each relation `w b` of `C` to a relation `(x b, w b)` of `B`.
+  have hx (b : Fin (n - k)) : ∃ x, i (πA x) = -c (w b) := by
+    obtain ⟨a, ha⟩ := (hiq (-c (w b))).1 <| by
+      rw [map_neg, ← comp_apply, hc, mem_ker.1 (hw b), neg_zero]
+    obtain ⟨x, rfl⟩ := hπA a
+    exact ⟨x, ha⟩
+  choose x hx using hx
+  -- The resulting minor of the relations of `B` is block triangular.
+  rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm]
+  convert Submodule.det_mem_minorsIdeal (N := ker ((i ∘ₗ πA).coprod c))
+    (Sum.elim (fun a ↦ f a ∘ₗ fst R _ _) (fun b ↦ g b ∘ₗ snd R _ _) ∘ finSumFinEquiv.symm)
+    (v := Sum.elim (fun a ↦ (v a, 0)) (fun b ↦ (x b, w b)) ∘ finSumFinEquiv.symm)
+    (fun l ↦ ?_) using 1
+  · rw [← Matrix.det_submatrix_equiv_self finSumFinEquiv, ← Matrix.det_fromBlocks_zero₁₂ _
+      (Matrix.of fun a b ↦ f b (x a))]
+    congr 1
+    ext (a | a) (b | b) <;> simp
+  · obtain ⟨l | l, rfl⟩ := finSumFinEquiv.surjective l
+    · simp [mem_ker.1 (hv l)]
+    · simp [hx]
 
 /-- **The Fitting ideal of an extension of the cokernel of an endomorphism.** Let
 `0 → A → B → C → 0` be a short exact sequence of finite modules, and let `C` be presented as the

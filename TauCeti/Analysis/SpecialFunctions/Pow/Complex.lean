@@ -128,12 +128,11 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   nontrivially normed field `𝕜` with `[NormedAlgebra 𝕜 ℂ]`.
 * `Complex.tendsto_ofReal_add_cpow_neg` -- for any complex `x` and real `s > 0`,
   `(t + x) ^ (-s)` tends to `0` as the real number `t` tends to `∞`.
-* `Complex.tendsto_natCast_cpow_neg_atTop` -- for `0 < re y`, `N ^ (-y)` tends to `0` along the
-  natural numbers.
+* `Complex.tendsto_natCast_cpow_neg_atTop` -- `N ^ (-y) → 0` as `N : ℕ` grows when `0 < re y`.
 * `Complex.tendsto_natCast_sub_div_natCast_cpow` -- for fixed `i` and any complex `s`,
   `((n - i) / n) ^ s` tends to `1` along the natural numbers.
-* `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
-  number `x` tends to `0`.
+* `Complex.tendsto_cpow_nhds_zero` and `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`,
+  `z ^ s` tends to `0` as the complex or real base `z` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
   `Complex.hasDerivAt_neg_two_cpow_half_mul_inv`,
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
@@ -745,6 +744,14 @@ end TauCeti
 
 namespace Complex
 
+/-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
+with principal powers, even on the branch cut. -/
+theorem ofReal_mul_cpow_mul_ofReal_cpow_neg_two_mul (z s : ℂ) {r : ℝ} (hr : 0 < r) :
+    (r * z) ^ s * (r : ℂ) ^ (-(2 * s)) = (z / r) ^ s := by
+  rw [ofReal_mul_cpow hr.le, TauCeti.div_ofReal_cpow hr.le, div_eq_mul_inv, ← cpow_neg,
+    mul_right_comm, ← cpow_add _ _ (ofReal_ne_zero.2 hr.ne')]
+  ring_nf
+
 /-- Taking a principal natural root divides the argument by the index, including on the
 negative real axis. For index zero both sides are zero. -/
 @[simp] theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
@@ -784,6 +791,26 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 `x * x ^ (s - 1) = x ^ s`. -/
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
+
+/-- The weight of the substitution `x = a y^{1/p}`: the Jacobian factor `a p⁻¹ y^{1/p − 1}` times
+the power `x^{α − 1}` is `(a^α / p) y^{α/p − 1}`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMF/Gamma/Multidimensional/Liouville.lean`. -/
+theorem ofReal_mul_cpow_mul_rpow_inv_sub_one {a p y : ℝ} (ha : a ≠ 0) (hy : 0 < y) (α : ℂ) :
+    ((a * p⁻¹ * y ^ (p⁻¹ - 1) : ℝ) : ℂ) * ((a * y ^ p⁻¹ : ℝ) : ℂ) ^ (α - 1) =
+      (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
+  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
+  have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
+  simp only [ofReal_mul, mul_ofReal_cpow _ (Real.rpow_nonneg hy.le _),
+    ← cpow_mul_ofReal_nonneg hy.le]
+  rw [ofReal_cpow hy.le]
+  push_cast
+  have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =
+      (y : ℂ) ^ (α / p - 1) := by
+    rw [← cpow_add _ _ hy₀]
+    ring_nf
+  rw [← mul_cpow_sub_one ha₀ α, ← hY]
+  ring
 
 /-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
 theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :
@@ -870,11 +897,16 @@ theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
     field_simp
   simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
 
+/-- A complex power with exponent of positive real part tends to zero at the origin. -/
+theorem tendsto_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
+    Tendsto (fun z : ℂ => z ^ s) (𝓝 0) (𝓝 0) := by
+  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
+    (continuousAt_cpow_const_of_re_pos (z := 0) (by simp) hs).tendsto
+
 /-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
 theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
-    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) := by
-  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
-    (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
+    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) :=
+  (tendsto_cpow_nhds_zero hs).comp (by simpa using (continuous_ofReal.tendsto 0))
 
 /-- The function `t ↦ -2 (t + x)^(1/2) (t + y)⁻¹` is continuous at `0`, even when
 `x = 0` (as `re (1/2) > 0`). -/

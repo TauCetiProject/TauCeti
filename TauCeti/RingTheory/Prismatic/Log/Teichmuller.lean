@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Prismatic.Log.PrelogPrism
 /-!
 # Teichmüller prelog prisms
 
-Let `k` be a perfect ring of characteristic `p`. In the `δ`-ring `W(k)` every Teichmüller
+Let `k` be a commutative ring. In the `δ`-ring `W(k)` every Teichmüller
 representative has `δ [x] = 0` (`TauCeti.delta_teichmuller_wittVector`), so the Teichmüller map
 `k → W(k)`, `x ↦ [x]`, a map of multiplicative monoids, carries the rank-one `δ_log`-structure
 `δ_log = 0`. Hence every prism `(W(k), I)` becomes a rank-one prelog prism `(W(k), I, k)` with the
@@ -50,10 +50,10 @@ namespace TauCeti
 
 namespace PrelogPrism
 
-variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k]
 
-/-- The **Teichmüller prelog prism** `(W(k), I, k)` of a prism `(W(k), I)`, for a perfect ring `k`
-of characteristic `p`: the prelog structure is the Teichmüller map `x ↦ [x]`, and `δ_log = 0`
+/-- The **Teichmüller prelog prism** `(W(k), I, k)` of a prism `(W(k), I)`, for a commutative ring
+`k`: the prelog structure is the Teichmüller map `x ↦ [x]`, and `δ_log = 0`
 since `δ [x] = 0` (Koshikawa, Example 3.4 (3)). -/
 def teichmuller (P : Prism p (WittVector p k)) :
     PrelogPrism p (WittVector.teichmuller p (R := k)) :=

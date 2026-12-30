@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Basic
 public import Mathlib.Data.Finset.Sym
 public import Mathlib.Data.Set.Card
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Data.Sym.Crosses
 public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
@@ -30,6 +31,10 @@ support graph. Diagonal pairs never contribute to a cut and are ignored by the s
 * `TauCeti.isSubmodular_pairCutCapacity`: a pair-capacity function nonnegative off the diagonal
   has a submodular cut function.
 * `TauCeti.isSymmSubmodular_pairCutCapacity`: the same cut function is symmetric submodular.
+* `SimpleGraph.edgeReachability_le_unitCutCapacity`: the local edge reachability of `s` and `t` is
+  at most the number of edges crossing a cut that separates `s` from `t`.
+* `SimpleGraph.edgeConnectivity_le_unitCutCapacity`: the edge connectivity is at most the number of
+  edges crossing a cut with two nonempty sides.
 -/
 
 public section
@@ -226,5 +231,28 @@ theorem unitCutCapacity_eq_zero_iff (G : SimpleGraph V) [Finite G.edgeSet] (S : 
       rcases heS with ⟨hx, hy⟩ | ⟨hy, hx⟩
       · exact h hx hy (G.mem_edgeSet.mp heG)
       · exact h hy hx (G.mem_edgeSet.mp heG).symm
+
+/-- The local edge reachability of `s` and `t` is at most the number of edges crossing a cut that
+separates `s` from `t`: deleting these edges leaves no walk from `s` to `t`. -/
+theorem edgeReachability_le_unitCutCapacity (G : SimpleGraph V) [Finite G.edgeSet]
+    {s t : V} {S : Finset V} (hs : s ∈ S) (ht : t ∉ S) :
+    G.edgeReachability s t ≤ G.unitCutCapacity S := by
+  refine G.edgeReachability_le_iff.2 fun n hn ↦ ?_
+  by_contra! hlt
+  rw [unitCutCapacity_eq_ncard, (Set.toFinite _).cast_ncard_eq] at hlt
+  obtain ⟨p⟩ := hn hlt
+  obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart (S : Set V) hs ht
+  obtain ⟨hadj, hnot⟩ := deleteEdges_adj.1 d.adj
+  exact hnot ⟨hadj, Sym2.crosses_mk_iff.2 (.inl ⟨hd, hd'⟩)⟩
+
+/-- The edge connectivity is at most the number of edges crossing a cut with two nonempty
+sides. -/
+theorem edgeConnectivity_le_unitCutCapacity (G : SimpleGraph V) [Finite G.edgeSet]
+    {S : Finset V} (hS : S.Nonempty) (hS' : (S : Set V) ≠ Set.univ) :
+    G.edgeConnectivity ≤ G.unitCutCapacity S := by
+  obtain ⟨s, hs⟩ := hS
+  obtain ⟨t, ht⟩ := (Set.ne_univ_iff_exists_notMem _).1 hS'
+  exact (G.edgeConnectivity_le_edgeReachability s t).trans
+    (G.edgeReachability_le_unitCutCapacity hs ht)
 
 end SimpleGraph

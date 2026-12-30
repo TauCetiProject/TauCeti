@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Uniqueness
 
 /-!
 # Naturality of polynomial exponentials
@@ -15,7 +16,7 @@ The exponential of a tangent vector with locally nilpotent invariant vector fiel
 with morphisms of affine monoids. The comparison holds for the polynomial coordinate maps,
 and hence for their one-parameter homomorphisms over every commutative value algebra.
 
-Local nilpotence is invariant under bialgebra isomorphisms, so automorphism equivariance
+The differential of a morphism preserves local nilpotence, so conjugation equivariance
 requires no additional nilpotence hypothesis on the transported tangent vector. In particular,
 conjugating a tangent vector and then exponentiating gives the conjugate exponential curve.
 These intrinsic comparisons allow exponential curves to be transported between coordinate
@@ -66,6 +67,17 @@ theorem expPoint_comp (f : H →ₐc[R] K)
   rw [← ht]
   exact CoalgHomClass.counit_comp_apply f _
 
+/-- A morphism of affine monoids sends the exponential of a tangent vector to the exponential of its
+image under the differential. -/
+theorem mapDomain_toConv_expPoint (f : H →ₐc[R] K)
+    (d : Derivation R K (CounitAlgebra R K R))
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0)
+    (hdf : ∀ x, ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0) :
+    mapDomain f (WithConv.toConv (expPoint d hd)) =
+      WithConv.toConv (expPoint (derivationComp f d) hdf) := by
+  rw [mapDomain_apply, WithConv.ofConv_toConv]
+  exact congrArg WithConv.toConv (f.expPoint_comp d hd hdf)
+
 /-- Naturality of the exponential curve at every parameter in every commutative value algebra. -/
 theorem mapDomain_expPointAt (f : H →ₐc[R] K)
     (d : Derivation R K (CounitAlgebra R K R))
@@ -101,15 +113,6 @@ open TauCeti.HopfAlgebra
 
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
-/-- Conjugation preserves local nilpotence of the invariant field of a tangent vector.
-The tangent vector is transported by the differential of the actual conjugation map. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_pointConjugation
-    (g : WithConv (H →ₐ[R] R)) (d : Derivation R H (CounitAlgebra R H R))
-    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
-    ∀ x, ∃ n, (leftInvariantDerivation
-      (derivationComp (pointConjugationBialgEquiv g).toBialgHom d))^[n] x = 0 :=
-  ((pointConjugationBialgEquiv g).exists_iterate_leftInvariantDerivation_eq_zero_iff d).mpr hd
-
 variable [Algebra ℚ H]
 
 /-- The polynomial exponential is equivariant for conjugation, over every commutative
@@ -119,10 +122,51 @@ theorem expPointAt_pointConjugation (g : WithConv (H →ₐ[R] R))
     (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0)
     {B : Type*} [CommRing B] [Algebra R B] (t : B) :
     expPointAt (derivationComp (pointConjugationBialgEquiv g).toBialgHom d)
-        (exists_iterate_leftInvariantDerivation_eq_zero_pointConjugation g d hd) t =
+        (BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ d hd) t =
       AlgHom.mapValue (Algebra.ofId R B) g * expPointAt d hd t *
         (AlgHom.mapValue (Algebra.ofId R B) g)⁻¹ := by
   rw [← BialgHom.mapDomain_expPointAt,
     mapDomain_pointConjugationBialgEquiv]
+
+/-- **The exponential is equivariant for conjugation**: `exp (Ad(g) d) = g * exp d * g⁻¹`, where
+`Ad(g)` is the differential of conjugation by `g`. -/
+theorem toConv_expPoint_pointConjugation (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (CounitAlgebra R H R))
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0)
+    (hgd : ∀ x, ∃ n, (leftInvariantDerivation
+      (derivationComp (pointConjugationBialgEquiv g).toBialgHom d))^[n] x = 0) :
+    toConv (expPoint (derivationComp (pointConjugationBialgEquiv g).toBialgHom d) hgd) =
+      g * toConv (expPoint d hd) * g⁻¹ := by
+  rw [← BialgHom.mapDomain_toConv_expPoint _ d hd, mapDomain_pointConjugationBialgEquiv_self]
+
+/-- **A point commutes with an exponential exactly when it fixes the tangent vector**: `g` commutes
+with `exp d` if and only if `Ad(g) d = d`. -/
+theorem commute_toConv_expPoint_iff {g : WithConv (H →ₐ[R] R)}
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
+    Commute g (toConv (expPoint d hd)) ↔
+      derivationComp (pointConjugationBialgEquiv g).toBialgHom d = d := by
+  have hgd := BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero
+    (pointConjugationBialgEquiv g).toBialgHom d hd
+  rw [commute_iff_eq, ← mul_inv_eq_iff_eq_mul, ← toConv_expPoint_pointConjugation g d hd hgd]
+  refine ⟨fun h ↦ Derivation.eq_of_expPoint_eq _ _ hgd hd (toConv_injective h), fun h ↦ ?_⟩
+  simp only [h]
+
+/-- **Twisted form of `WithConv.commute_toConv_expPoint_iff`.** For an endomorphism `θ` of the
+affine group and a point `F`, the relation `Ad(F) (dθ d) = q • d` holds if and only if
+`F * θ (exp d) = exp d ^ q * F`. -/
+theorem derivationComp_derivationComp_eq_nsmul_iff {θ : H →ₐc[R] H} {q : ℕ}
+    {F : WithConv (H →ₐ[R] R)} {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
+    derivationComp (pointConjugationBialgEquiv F).toBialgHom (derivationComp θ d) = q • d ↔
+      F * BialgHom.mapDomain θ (toConv (expPoint d hd)) = toConv (expPoint d hd) ^ q * F := by
+  have hθ := θ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d hd
+  have hF := BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero
+    (pointConjugationBialgEquiv F).toBialgHom _ hθ
+  have hq := exists_iterate_leftInvariantDerivation_nsmul_eq_zero hd q
+  rw [θ.mapDomain_toConv_expPoint d hd hθ, ← toConv_expPoint_nsmul d hd q hq,
+    ← mul_inv_eq_iff_eq_mul, ← toConv_expPoint_pointConjugation F _ hθ hF]
+  refine ⟨fun h ↦ by simp only [h], fun h ↦ ?_⟩
+  exact Derivation.eq_of_expPoint_eq _ _ hF hq (toConv_injective h)
 
 end WithConv

@@ -59,8 +59,10 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
 * `changeBandIdEquivalence`: the change of band along the identity.
 * `changeBandCompHom`, `changeBandCompEquivalence`, `isStack_changeBand_changeBand`: the change of
   band along a composite.
-* `isEquivalence_app_of_exists_small_covering_lift`: a criterion for a band-preserving
-  transformation out of the change of band to be an equivalence on fibres.
+* `isEquivalence_app_of_exists_small_covering_lift`,
+  `isEquivalence_changeBandDesc_app_of_exists_small_covering_lift`: criteria for a band-preserving
+  transformation out of the change of band, and for the extension of a compatible transformation, to
+  be an equivalence on fibres.
 * `changeBandOverEquivalence`, `isStack_changeBand_over`: the change of band commutes with
   restriction to a slice.
 
@@ -411,6 +413,23 @@ theorem isEquivalence_app_of_exists_small_covering_lift (θ : b.changeBand φ �
   have := StrongTrans.essSurj_app_of_exists_small_covering_lift θ hθ h
   exact { }
 
+omit [G.IsPrestack J] in
+/-- The extension to the change of band of a `φ`-compatible transformation `ψ : F ⟶ G` to a stack
+in groupoids is an equivalence on the fibres over `U` as soon as every object over `U` is locally in
+the image of `ψ` along a covering family indexed by a type in `Type t`. -/
+theorem isEquivalence_changeBandDesc_app_of_exists_small_covering_lift [G.IsStack J] (ψ : F ⟶ G)
+    [BandCompatible φ b bG ψ] {U : C}
+    (h : ∀ z : G.obj (.mk (op U)), ∃ (ι : Type t) (X : ι → C) (f : ∀ i, X i ⟶ U),
+      Sieve.ofArrows X f ∈ J U ∧ ∀ i, (ψ.app (.mk (op (X i)))).toFunctor.essImage
+        ((G.map (f i).op.toLoc).toFunctor.obj z)) :
+    ((b.changeBandDesc φ bG ψ).app (.mk (op U))).toFunctor.IsEquivalence := by
+  refine b.isEquivalence_app_of_exists_small_covering_lift φ bG _ fun z ↦ ?_
+  obtain ⟨ι, X, f, hf, h⟩ := h z
+  refine ⟨ι, X, f, hf, fun i ↦ ?_⟩
+  obtain ⟨x, ⟨e⟩⟩ := h i
+  exact ⟨_, ⟨(Cat.Hom.toNatIso (StrongTrans.isoApp
+    (b.toChangeBandCompChangeBandDescIso φ bG ψ) (.mk (op (X i))))).app x ≪≫ e⟩⟩
+
 end Descent
 
 section Comp
@@ -548,6 +567,20 @@ instance isStack_over_changeBand_changeBand (ψ : B ⟶ D) [(b.changeBand φ).Is
     ((Over.forget U).op.toPseudofunctor.whiskerLeft (b.changeBandCompHom φ ψ))
     fun X ↦ b.isEquivalence_changeBandCompHom_app φ ψ X.left).1 inferInstance
 
+/-- Every object of the restriction `(φ_* F)|U` of the change of band to a slice is locally in the
+image of the restriction of `F ⟶ φ_* F`, along a covering family indexed by a type in `Type t`. -/
+theorem exists_small_covering_lift_toChangeBand_over {X : Over U}
+    (z : ((b.changeBand φ).over U).obj (.mk (op X))) :
+    ∃ (ι : Type t) (Y : ι → Over U) (f : ∀ i, Y i ⟶ X), Sieve.ofArrows Y f ∈ (J.over U) X ∧
+      ∀ i, (((Over.forget U).op.toPseudofunctor.whiskerLeft (b.toChangeBand φ)).app
+        (.mk (op (Y i)))).toFunctor.essImage
+          ((((b.changeBand φ).over U).map (f i).op.toLoc).toFunctor.obj z) := by
+  -- The fibre of `(φ_* F)|U` over `X` is that of `φ_* F` over `X.left`, where `z` lifts locally.
+  obtain ⟨ι, Y, f, hf, h⟩ := b.exists_small_covering_lift_toChangeBand φ (U := X.left) z
+  refine ⟨ι, fun i ↦ Over.mk (f i ≫ X.hom), fun i ↦ Over.homMk (f i), ?_, h⟩
+  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
+  exact hf
+
 variable [((b.changeBand φ).over U).IsStack (J.over U)]
 
 /-- The components of the extension `(φ|U)_* (F|U) ⟶ (φ_* F)|U` of the restriction of
@@ -556,20 +589,9 @@ theorem isEquivalence_changeBandDesc_over_app (X : Over U) :
     (((b.over U).changeBandDesc ((J.overPullback AddCommGrpCat U).map φ)
       ((b.changeBandBanding φ).over U)
       ((Over.forget U).op.toPseudofunctor.whiskerLeft (b.toChangeBand φ))).app
-        (.mk (op X))).toFunctor.IsEquivalence := by
-  refine (b.over U).isEquivalence_app_of_exists_small_covering_lift _
-    ((b.changeBandBanding φ).over U) _ fun z ↦ ?_
-  -- The fibre of `(φ_* F)|U` over `X` is that of `φ_* F` over `X.left`, where `z` lifts locally.
-  obtain ⟨ι, Y, f, hf, h⟩ := b.exists_small_covering_lift_toChangeBand φ (U := X.left) z
-  refine ⟨ι, fun i ↦ Over.mk (f i ≫ X.hom), fun i ↦ Over.homMk (f i), ?_, fun i ↦ ?_⟩
-  · rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
-    exact hf
-  · obtain ⟨x, ⟨e⟩⟩ := h i
-    exact ⟨_, ⟨(Cat.Hom.toNatIso (StrongTrans.isoApp
-      ((b.over U).toChangeBandCompChangeBandDescIso ((J.overPullback AddCommGrpCat U).map φ)
-        ((b.changeBandBanding φ).over U)
-        ((Over.forget U).op.toPseudofunctor.whiskerLeft (b.toChangeBand φ)))
-      (.mk (op (Over.mk (f i ≫ X.hom)))))).app x ≪≫ e⟩⟩
+        (.mk (op X))).toFunctor.IsEquivalence :=
+  (b.over U).isEquivalence_changeBandDesc_app_of_exists_small_covering_lift _
+    ((b.changeBandBanding φ).over U) _ (b.exists_small_covering_lift_toChangeBand_over φ U)
 
 /-- The change of band `(φ|U)_* (F|U)` on a slice is a stack when the restriction `(φ_* F)|U` of
 the change of band is. -/

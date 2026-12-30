@@ -101,6 +101,19 @@ theorem IsOfType.holCurry {p q : ℕ} {φ : E [⋀^Fin (k + 1)]→L[ℝ] F}
   simpa only [_root_.smul_apply, ContinuousLinearMap.id_apply,
     ← curryLeft_eq_curryLeftTopological, ← holCurry_apply] using h
 
+/-- On an alternating map of type `(k + 1, 0)`, which is complex-linear in each argument, the
+holomorphic contraction by `v` is twice the ordinary contraction by `v`. -/
+theorem IsOfType.holCurry_eq_two_smul_curryLeft {φ : E [⋀^Fin (k + 1)]→L[ℝ] F}
+    (hφ : φ.IsOfType (I • ContinuousLinearMap.id ℝ E) (k + 1) 0) (v : E) :
+    ContinuousAlternatingMap.holCurry v φ = (2 : ℂ) • φ.curryLeft v := by
+  ext w
+  have hI := hφ.map_update_smul (Matrix.vecCons v w) 0 I
+  have hcons : Function.update (Matrix.vecCons v w) 0 (I • v) = Matrix.vecCons (I • v) w :=
+    Fin.update_cons_zero ..
+  rw [Matrix.cons_val_zero, hcons] at hI
+  rw [holCurry_apply_apply, hI, smul_smul, I_mul_I, smul_apply, curryLeft_apply_apply]
+  module
+
 /-- The coordinate wedges of the holomorphic contractions of a type `(p,q)` alternating map
 sum to `2 p` times that map. -/
 theorem IsOfType.sum_pairedWedge_holCurry_apply {ι : Type*} [DecidableEq ι] [Fintype ι]

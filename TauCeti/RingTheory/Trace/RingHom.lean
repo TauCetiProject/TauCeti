@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.RingTheory.Trace.Basic
 
 /-!
-# The trace as a sum over the extensions of a ring map
+# The trace and ring maps
 
 Mathlib's `trace_eq_sum_embeddings` writes the trace of a finite separable extension `L/K` as the
 sum of the `K`-algebra maps `L → Ω` into an algebraically closed `K`-algebra `Ω`. This file states
@@ -20,12 +20,29 @@ the sum of `φ x` over the ring maps `φ : L → Ω` extending `φ₀`. Summing 
 then sums over all ring maps `L → Ω` whose restriction to `K` lies in that set, which is how traces
 of induced data, such as induced CM types, are computed.
 
+The trace also commutes with compatible ring isomorphisms of the base rings and of the algebras. For
+automorphisms this is its equivariance.
+
 ## Main results
 
 * `RingHom.apply_trace_eq_finsum`: `φ₀ (Tr_{L/K} x) = ∑_{φ ∘ algebraMap K L = φ₀} φ x`.
+* `Algebra.trace_apply_of_equiv_equiv`: `Tr_{B₂/A₂} (e₂ x) = e₁ (Tr_{B₁/A₁} x)`.
 -/
 
 public section
+
+namespace Algebra
+
+/-- The trace commutes with ring isomorphisms `e₁` of the base rings and `e₂` of the algebras which
+are compatible with the algebra maps. This is `Algebra.trace_eq_of_equiv_equiv` without the inverse
+of `e₁`, as the equivariance of the trace when `e₁` and `e₂` are automorphisms. -/
+theorem trace_apply_of_equiv_equiv {A₁ B₁ A₂ B₂ : Type*} [CommRing A₁] [CommRing B₁]
+    [CommRing A₂] [CommRing B₂] [Algebra A₁ B₁] [Algebra A₂ B₂] (e₁ : A₁ ≃+* A₂) (e₂ : B₁ ≃+* B₂)
+    (he : (algebraMap A₂ B₂).comp (e₁ : A₁ →+* A₂) = (e₂ : B₁ →+* B₂).comp (algebraMap A₁ B₁))
+    (x : B₁) : trace A₂ B₂ (e₂ x) = e₁ (trace A₁ B₁ x) := by
+  rw [trace_eq_of_equiv_equiv e₁ e₂ he, RingEquiv.apply_symm_apply]
+
+end Algebra
 
 namespace RingHom
 

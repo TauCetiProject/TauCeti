@@ -9,6 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Log.ERealExp
 public import TauCeti.Probability.Moments.CompactDeterminacy
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.Probability.IdentDistrib
+import Mathlib.Data.EReal.BigOperators
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Finite-dimensional Laplace determinacy, including infinite coordinates
@@ -20,7 +22,8 @@ test recovers total mass, even when some coordinates are infinite.
 
 This is the finite-dimensional uniqueness input for identifying laws of random measures from
 Laplace functionals: apply it to finite families of evaluations. It also gives a criterion for
-equality in distribution of extended nonnegative random vectors on different sample spaces.
+equality in distribution of extended nonnegative random vectors on different sample spaces,
+and its specialisation to almost surely nonnegative real random vectors.
 
 The proof uses Mathlib's `EReal.exp` and the coordinate substitution `yᵢ = exp(-xᵢ)`.
 The transformed measures are carried by the compact cube `[0,1]^ι`, where the existing
@@ -139,5 +142,40 @@ theorem identDistrib_iff_forall_lintegral_exp_sum_eq
     refine ⟨hX, hY, Measure.ext_of_forall_lintegral_exp_sum_eq fun n ↦ ?_⟩
     rw [lintegral_map' (hm n).aemeasurable hX, lintegral_map' (hm n).aemeasurable hY]
     exact h n
+
+/-- **Laplace determinacy for nonnegative real random vectors.** Two a.e. measurable random
+vectors in `ℝ^ι` with almost surely nonnegative coordinates have the same distribution exactly
+when `E exp(-∑ᵢ nᵢ Xᵢ)` agrees at every nonnegative integer vector `n`. -/
+theorem identDistrib_iff_forall_lintegral_exp_neg_sum_eq_of_nonneg {X : Ω → ι → ℝ}
+    {Y : Ω' → ι → ℝ} (hX : AEMeasurable X P) (hY : AEMeasurable Y Q)
+    (hX0 : ∀ᵐ ω ∂P, ∀ i, 0 ≤ X ω i) (hY0 : ∀ᵐ ω ∂Q, ∀ i, 0 ≤ Y ω i) :
+    ProbabilityTheory.IdentDistrib X Y P Q ↔ ∀ n : ι → ℕ,
+      ∫⁻ ω, ENNReal.ofReal (Real.exp (-∑ i, (n i : ℝ) * X ω i)) ∂P =
+        ∫⁻ ω, ENNReal.ofReal (Real.exp (-∑ i, (n i : ℝ) * Y ω i)) ∂Q := by
+  refine ⟨fun h n ↦ (h.comp (by fun_prop :
+    Measurable fun v : ι → ℝ ↦ ENNReal.ofReal (Real.exp (-∑ i, (n i : ℝ) * v i)))).lintegral_eq,
+    fun h ↦ ?_⟩
+  -- Pass to the vectors `(ofReal Xᵢ)ᵢ` in `[0, ∞]^ι`.
+  have ho : Measurable fun (v : ι → ℝ) i ↦ ENNReal.ofReal (v i) := by fun_prop
+  -- On nonnegative coordinates, the integrand of Laplace determinacy is `exp(-∑ᵢ nᵢ zᵢ)`.
+  have hexp (n : ι → ℕ) {z : ι → ℝ} (hz : ∀ i, 0 ≤ z i) :
+      EReal.exp (∑ i, (n i : EReal) * -((ENNReal.ofReal (z i) : ℝ≥0∞) : EReal)) =
+        ENNReal.ofReal (Real.exp (-∑ i, (n i : ℝ) * z i)) := by
+    have hcoe (i : ι) : (n i : EReal) * -((ENNReal.ofReal (z i) : ℝ≥0∞) : EReal) =
+        ((-((n i : ℝ) * z i) : ℝ) : EReal) := by
+      rw [EReal.coe_ennreal_ofReal, max_eq_left (hz i), EReal.coe_neg, EReal.coe_mul,
+        EReal.coe_natCast, mul_neg]
+    simp only [hcoe, ← EReal.coe_finsetSum, EReal.exp_coe, Finset.sum_neg_distrib]
+  have hlaw := (identDistrib_iff_forall_lintegral_exp_sum_eq (ho.comp_aemeasurable hX)
+    (ho.comp_aemeasurable hY)).2 fun n ↦ by
+      simp only [Function.comp_apply]
+      rw [lintegral_congr_ae (hX0.mono fun ω hω ↦ hexp n hω),
+        lintegral_congr_ae (hY0.mono fun ω hω ↦ hexp n hω)]
+      exact h n
+  -- Applying `toReal` coordinatewise recovers the original vectors almost surely.
+  have hu : Measurable fun (v : ι → ℝ≥0∞) i ↦ (v i).toReal := by fun_prop
+  refine (hlaw.comp hu).congr ?_ ?_
+  · exact hX0.mono fun ω hω ↦ funext fun i ↦ ENNReal.toReal_ofReal (hω i)
+  · exact hY0.mono fun ω hω ↦ funext fun i ↦ ENNReal.toReal_ofReal (hω i)
 
 end TauCeti.Probability

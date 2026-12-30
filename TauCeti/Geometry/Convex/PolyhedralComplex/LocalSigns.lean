@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralComplex.AmbientSubdivision
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.Codimension
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -119,8 +120,8 @@ theorem mem_closure_signCell_iff_of_mem_intrinsicInterior_ofArrangement_wall
     refine ((hlim.eventually hnear).and self_mem_nhdsWithin).frequently.mono ?_
     intro t ⟨ht, htpos⟩
     have hfγ : f (γ t) = ((s : ℝ) * t) * f.toAffineMap.linear v := by
-      simpa [γ, hf x (intrinsicInterior_subset hx)] using
-        f.toAffineMap.map_vadd x (((s : ℝ) * t) • v)
+      simpa [γ, add_comm, hf x (intrinsicInterior_subset hx)] using
+        f.toAffineMap.map_add_smul x ((s : ℝ) * t) v
     have hsign : SignType.sign (f (γ t)) = s := by
       rw [hfγ, sign_mul, sign_pos hfv, mul_one, sign_mul, sign_pos htpos, mul_one]
       cases s <;> simp

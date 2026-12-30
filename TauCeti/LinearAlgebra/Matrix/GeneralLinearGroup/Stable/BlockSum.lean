@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Contiguous block sums of invertible matrices and their `K₁` classes
@@ -40,6 +41,9 @@ permutation matrix.
   `g ⊞ h`, those of `g` and `h` in the diagonal blocks and `0` off them.
 * `TauCeti.blockSumGL_mulVec_append`, `TauCeti.blockSumGL_vecMul_append`: `g ⊞ h` acts on
   concatenated column and row vectors blockwise.
+* `TauCeti.blockSumGL_mul_one_submatrix_castAdd`, `TauCeti.one_submatrix_castAdd_mul_blockSumGL` and
+  the same for `natAdd`: the inclusions and projections of the two blocks, which are columns and
+  rows of the identity matrix, intertwine `g ⊞ h` with `g` and with `h`.
 * `TauCeti.blockSumGL_injective`: block sum is injective.
 * `TauCeti.blockSumGL_one_right`, `TauCeti.blockSumGL_one_left`: `g ⊞ 1` is the stabilization
   of `g`, and `1 ⊞ h` is the stabilization of `h` with its blocks swapped.
@@ -150,6 +154,43 @@ theorem blockSumGL_vecMul_append (u : GL (Fin m) A × GL (Fin n) A) (v : Fin m �
   ext i
   induction i using Fin.addCases <;> simp [vecMul, dotProduct, Fin.sum_univ_add]
 
+/-! ### Block inclusions and projections
+
+The columns of the identity matrix of size `m + n` with indices in one of the two blocks form the
+inclusion of that block, and its rows with these indices the projection onto it. -/
+
+/-- The inclusion of the first block intertwines `g` and `g ⊞ h`. -/
+theorem blockSumGL_mul_one_submatrix_castAdd (u : GL (Fin m) A × GL (Fin n) A) :
+    (blockSumGL A u).val * (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix id (Fin.castAdd n) =
+      (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix id (Fin.castAdd n) * u.1.val := by
+  ext i j
+  induction i using Fin.addCases <;>
+    simp [Matrix.mul_apply, Matrix.one_apply, Fin.natAdd_ne_castAdd]
+
+/-- The inclusion of the second block intertwines `h` and `g ⊞ h`. -/
+theorem blockSumGL_mul_one_submatrix_natAdd (u : GL (Fin m) A × GL (Fin n) A) :
+    (blockSumGL A u).val * (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix id (Fin.natAdd m) =
+      (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix id (Fin.natAdd m) * u.2.val := by
+  ext i j
+  induction i using Fin.addCases <;>
+    simp [Matrix.mul_apply, Matrix.one_apply, Fin.castAdd_ne_natAdd]
+
+/-- The projection onto the first block intertwines `g ⊞ h` and `g`. -/
+theorem one_submatrix_castAdd_mul_blockSumGL (u : GL (Fin m) A × GL (Fin n) A) :
+    (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix (Fin.castAdd n) id * (blockSumGL A u).val =
+      u.1.val * (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix (Fin.castAdd n) id := by
+  ext i j
+  induction j using Fin.addCases <;>
+    simp [Matrix.mul_apply, Matrix.one_apply, Fin.castAdd_ne_natAdd]
+
+/-- The projection onto the second block intertwines `g ⊞ h` and `h`. -/
+theorem one_submatrix_natAdd_mul_blockSumGL (u : GL (Fin m) A × GL (Fin n) A) :
+    (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix (Fin.natAdd m) id * (blockSumGL A u).val =
+      u.2.val * (1 : Matrix (Fin (m + n)) (Fin (m + n)) A).submatrix (Fin.natAdd m) id := by
+  ext i j
+  induction j using Fin.addCases <;>
+    simp [Matrix.mul_apply, Matrix.one_apply, Fin.natAdd_ne_castAdd]
+
 /-- Block sum is injective: `g` and `h` are the diagonal blocks of `g ⊞ h`. -/
 theorem blockSumGL_injective :
     Function.Injective (blockSumGL A : GL (Fin m) A × GL (Fin n) A →* GL (Fin (m + n)) A) :=
@@ -243,9 +284,8 @@ last one to the first, conjugates the stabilization `diag(g, 1)` to the lower in
 theorem permutationGL_finRotate_mul_stabilizeGL (g : GL (Fin n) A) :
     permutationGL (finRotate (n + 1)) * stabilizeGL A (Nat.le_succ n) g =
       (Fin.succEmb n).extendGL A g * permutationGL (finRotate (n + 1)) := by
-  rw [← mul_inv_eq_iff_eq_mul, permutationGL_mul_mul_inv, ← Function.Embedding.extendGL_castLEEmb]
-  rw [← MulEquiv.coe_toMonoidHom, ← Function.Embedding.extendGL_toEmbedding,
-    Function.Embedding.extendGL_extendGL]
+  rw [← mul_inv_eq_iff_eq_mul, ← Function.Embedding.extendGL_castLEEmb,
+    Function.Embedding.permutationGL_mul_extendGL_mul_inv]
   congr 2
   ext i
   simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding]

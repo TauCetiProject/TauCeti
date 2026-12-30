@@ -32,6 +32,8 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 * `TauCeti.SmoothRep.isSmoothProperty A G`: the property "smooth" on `Rep A G`.
 * `TauCeti.SmoothRep A G`: the full subcategory of `Rep A G` on the smooth representations.
+* `TauCeti.FiniteSmoothRep A G`: the full subcategory of `SmoothRep A G` on the representations
+  whose underlying module is finite.
 * `TauCeti.SmoothRep.ι`: the fully faithful inclusion `SmoothRep A G ⥤ Rep A G`.
 * `TauCeti.SmoothRep.of ρ`: a smooth representation `ρ`, bundled as an object of `SmoothRep A G`.
 * `TauCeti.SmoothRep.mkIso e he`: the isomorphism of smooth representations given by an
@@ -44,6 +46,7 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 ## Main results
 
+* `TauCeti.SmoothRep.hom_ext_apply`: morphisms that agree on vectors are equal.
 * `TauCeti.SmoothRep.isIso_counit_app_iff`: the counit `ι (V^∞) ⟶ V` is an isomorphism exactly
   when `V` is smooth.
 * `TauCeti.SmoothRep.coreflectiveι`: over a ring, `SmoothRep A G` is a coreflective subcategory
@@ -80,6 +83,12 @@ Its morphisms are all intertwining maps. -/
 abbrev SmoothRep : Type _ :=
   (SmoothRep.isSmoothProperty.{w} A G).FullSubcategory
 
+/-- The category of finite smooth representations of `G` over `A`: the smooth representations whose
+underlying module is a finite set. These are the finite `A`-modules with a continuous linear
+action of `G`, for the discrete topology on the module. -/
+abbrev FiniteSmoothRep : Type _ :=
+  ObjectProperty.FullSubcategory fun V : SmoothRep.{w} A G ↦ Finite V.obj.V
+
 namespace SmoothRep
 
 variable {A G}
@@ -98,6 +107,11 @@ abbrev ι : SmoothRep.{w} A G ⥤ Rep.{w} A G :=
 abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ] :
     SmoothRep.{w} A G :=
   ⟨Rep.of ρ, ‹_›⟩
+
+/-- Two morphisms of smooth representations are equal if they agree on vectors. -/
+theorem hom_ext_apply {V W : SmoothRep.{w} A G} {f g : V ⟶ W}
+    (h : ∀ v, f.hom.hom v = g.hom.hom v) : f = g :=
+  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext h
 
 /-- The isomorphism of smooth representations given by a linear equivalence of the underlying
 modules that intertwines the actions. -/

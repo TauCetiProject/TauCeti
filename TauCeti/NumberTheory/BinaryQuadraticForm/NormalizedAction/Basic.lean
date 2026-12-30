@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.QuadraticMap
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
 # Normalized change of variables for binary quadratic forms
@@ -15,7 +16,9 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 invertible matrix and divides by its determinant. It uses `QuadraticMap.toBinaryQuadraticForm`
 to read the coefficients of the resulting quadratic map in the standard basis.
 The changes compose in matrix multiplication order and preserve the discriminant over any
-commutative ring, without a hypothesis on `2`.
+commutative ring, without a hypothesis on `2`. For a subgroup `Γ` of `SL(2, R)`,
+`TauCeti.BinaryQuadraticForm.normalizedOrbitRel Γ` is equivalence of forms under the normalized
+action of `Γ`, the equivalence by which coefficient functions on binary forms are made covariant.
 
 ## References
 
@@ -131,5 +134,86 @@ theorem normalizedAction_mapGL {S : Type*} [CommRing S] [Algebra R S]
   rw [det_fin_two] at hdet
   simp only [discrim_def, discrim, normalizedAction_a, normalizedAction_b, normalizedAction_c]
   linear_combination (Q.b ^ 2 - 4 * Q.a * Q.c) * congr($hdet ^ 2)
+
+/-- Mapping the coefficients along a ring homomorphism commutes with normalized change of
+variables, through the entrywise map of invertible matrices. -/
+@[simp] theorem map_normalizedAction {S : Type*} [CommRing S] (φ : R →+* S)
+    (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
+    (Q.normalizedAction M).map φ = (Q.map φ).normalizedAction (GeneralLinearGroup.map φ M) := by
+  have hdet : (↑((GeneralLinearGroup.map φ M).det⁻¹) : S) = φ ↑(M.det⁻¹) := by
+    simp [GeneralLinearGroup.map_det]
+  ext <;> simp [hdet, GeneralLinearGroup.map_apply, map_ofNat]
+
+/-- Extending scalars commutes with normalized change of variables by a determinant-one matrix
+`δ`: over `S`, the form `δ · P` is the change of variables of `P` by the image of `δ` in
+`GL(2, S)`. -/
+theorem map_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRing S] [Algebra R S]
+    (P : BinaryQuadraticForm R) (δ : SL(2, R)) :
+    (P.normalizedAction (δ : GL (Fin 2) R)).map (algebraMap R S) =
+      (P.map (algebraMap R S)).normalizedAction (SpecialLinearGroup.mapGL S δ) := by
+  rw [map_normalizedAction, ← SpecialLinearGroup.toGL_map, SpecialLinearGroup.mapGL,
+    MonoidHom.comp_apply]
+
+/-- Casting integer coefficients commutes with normalized change of variables by a
+determinant-one matrix `δ`: over `S`, the form `δ · P` is the change of variables of `P` by the
+image of `δ` in `GL(2, S)`. -/
+theorem map_intCast_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRing S]
+    (P : BinaryQuadraticForm ℤ) (δ : SL(2, ℤ)) :
+    (P.normalizedAction (δ : GL (Fin 2) ℤ)).map (Int.castRingHom S) =
+      (P.map (Int.castRingHom S)).normalizedAction (SpecialLinearGroup.mapGL S δ) := by
+  rw [← algebraMap_int_eq, map_normalizedAction_coe_specialLinearGroup]
+
+section OrbitRel
+
+/-- **Equivalence of forms under a subgroup `Γ` of `SL(2, R)`.** The form `P` is related to `P'`
+when a normalized change of variables by an element of `Γ` takes `P` to `P'`. On `SL(2, R)` the
+normalized action is the action by the inverse transpose
+(`TauCeti.BinaryQuadraticForm.normalizedAction_coe_specialLinearGroup`), so these classes are
+the orbits of the transposed group, not of `Γ` itself, under the action `γ • f = f ∘ γ⁻¹`. -/
+def normalizedOrbitRel (Γ : Subgroup SL(2, R)) : Setoid (BinaryQuadraticForm R) where
+  r P P' := ∃ γ ∈ Γ, P.normalizedAction (γ : GL (Fin 2) R) = P'
+  iseqv :=
+    { refl P := ⟨1, Γ.one_mem, by rw [map_one, normalizedAction_one]⟩
+      symm := fun ⟨γ, hγ, h⟩ ↦ ⟨γ⁻¹, Γ.inv_mem hγ, by
+        rw [← h, ← normalizedAction_mul, ← map_mul, inv_mul_cancel, map_one,
+          normalizedAction_one]⟩
+      trans := fun ⟨γ, hγ, h⟩ ⟨δ, hδ, h'⟩ ↦ ⟨δ * γ, Γ.mul_mem hδ hγ, by
+        rw [map_mul, normalizedAction_mul, h, h']⟩ }
+
+variable {Γ : Subgroup SL(2, R)} {P P' : BinaryQuadraticForm R}
+
+/-- `P` is `Γ`-equivalent to `P'` when `γ · P = P'` for some `γ ∈ Γ`. -/
+theorem normalizedOrbitRel_iff :
+    normalizedOrbitRel Γ P P' ↔ ∃ γ ∈ Γ, P.normalizedAction (γ : GL (Fin 2) R) = P' :=
+  Iff.rfl
+
+/-- A form is `Γ`-equivalent to its normalized change of variables by any element of `Γ`. -/
+theorem normalizedOrbitRel_normalizedAction {γ : SL(2, R)} (hγ : γ ∈ Γ) :
+    normalizedOrbitRel Γ P (P.normalizedAction (γ : GL (Fin 2) R)) :=
+  ⟨γ, hγ, rfl⟩
+
+/-- `Γ`-equivalent forms have the same discriminant. -/
+theorem discrim_eq_of_normalizedOrbitRel (h : normalizedOrbitRel Γ P P') :
+    P'.discrim = P.discrim := by
+  obtain ⟨γ, -, rfl⟩ := h
+  exact discrim_normalizedAction P γ
+
+/-- For the whole group `SL(2, R)`, `Γ`-equivalence under the normalized action is equivalence
+under the action `γ • f = f ∘ γ⁻¹`, since transposition is a bijection of `SL(2, R)`. -/
+theorem normalizedOrbitRel_top :
+    normalizedOrbitRel (⊤ : Subgroup SL(2, R)) =
+      MulAction.orbitRel SL(2, R) (BinaryQuadraticForm R) := by
+  ext P P'
+  rw [normalizedOrbitRel_iff, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨γ, -, rfl⟩
+    refine ⟨γ.transpose, ?_⟩
+    rw [normalizedAction_coe_specialLinearGroup, smul_inv_smul]
+  · rintro ⟨γ, rfl⟩
+    refine ⟨γ.transpose, trivial, ?_⟩
+    have hγ : γ.transpose.transpose = γ := Subtype.ext (transpose_transpose _)
+    rw [normalizedAction_coe_specialLinearGroup, hγ, inv_smul_smul]
+
+end OrbitRel
 
 end TauCeti.BinaryQuadraticForm

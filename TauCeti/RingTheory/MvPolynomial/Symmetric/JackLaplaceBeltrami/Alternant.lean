@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
@@ -35,6 +36,11 @@ denominators occur, and the coefficient ring may have zero divisors.
 * `TauCeti.Jack.alternant_mul_sum_sum_demazure`: for symmetric `f`, the product of `a_δ` and the
   first-order part of `D(α) f` is `∑ᵢ (xᵢ ∂ᵢ a_δ) (xᵢ ∂ᵢ f)`.
 * `TauCeti.Jack.alternant_mul_laplaceBeltrami_sum_monomial`: the alternant form of `D(α)`.
+* `TauCeti.Jack.alternant_mul_laplaceBeltrami_one_apply`: at `α = 1` the alternant form is diagonal,
+  `a_δ · D(1) f = H (a_δ f) - (∑ⱼ (j choose 2)) a_δ f` with `H = ∑ⱼ xⱼ² ∂ⱼ^(2)`, which multiplies
+  each alternant `a_β` by `∑ⱼ (βⱼ choose 2)`.
+* `TauCeti.Jack.alternant_rev_mul_laplaceBeltrami_one_apply`: the same identity for the alternant
+  of the descending staircase `(N - 1, …, 1, 0)`.
 
 ## References
 
@@ -134,5 +140,58 @@ theorem alternant_mul_laplaceBeltrami_sum_monomial (α : R) {ι : Type*} (s : Fi
     simp only [antisymmetrization_monomial, hδd, smul_eq_C_mul]
   rw [laplaceBeltrami_apply, mul_add, alternant_mul_sum_sum_demazure hf, hsecond, hfirst]
   simp only [← sum_add_distrib, ← add_smul, ← mul_add]
+
+/-- **The alternant form of the Laplace–Beltrami operator at `α = 1`**: for a symmetric polynomial
+`f`, `a_δ · D(1) f = H (a_δ f) - (∑ⱼ (j choose 2)) a_δ f`, where `H = ∑ⱼ xⱼ² ∂ⱼ^(2)` multiplies each
+alternant `a_β` by `∑ⱼ (βⱼ choose 2)` (`TauCeti.sum_X_pow_mul_hasseDeriv_single_alternant`)
+and `a_δ` is the Vandermonde alternant of the exponents `δ = (0, 1, …, N - 1)`. So multiplication by
+`a_δ` intertwines `D(1)` on symmetric polynomials with `H - ∑ⱼ (j choose 2)`, which acts diagonally
+on the alternants. -/
+theorem alternant_mul_laplaceBeltrami_one_apply {f : MvPolynomial (Fin N) R} (hf : f.IsSymmetric) :
+    TauCeti.alternant (Fin N) R (fun j ↦ j) * laplaceBeltrami 1 f =
+      ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2)
+          (TauCeti.alternant (Fin N) R (fun j ↦ j) * f) -
+        (∑ j : Fin N, (j : ℕ).choose 2) • (TauCeti.alternant (Fin N) R (fun j ↦ j) * f) := by
+  have hs := f.as_sum
+  have hf' : (∑ d ∈ f.support, monomial d (f.coeff d)).IsSymmetric := hs ▸ hf
+  have hmul : TauCeti.alternant (Fin N) R (fun j ↦ j) * f =
+      ∑ d ∈ f.support, f.coeff d • TauCeti.alternant (Fin N) R fun j ↦ j + d j := by
+    rw [mul_comm, ← sum_monomial_mul_alternant _ _ _ hf', ← hs]
+  -- `H` multiplies each alternant `a_{δ + d}` by `∑ⱼ (j + dⱼ choose 2)`.
+  have hH : ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2)
+        (∑ d ∈ f.support, f.coeff d • TauCeti.alternant (Fin N) R fun j ↦ j + d j) =
+      ∑ d ∈ f.support, (f.coeff d * ∑ j : Fin N, (((j : ℕ) + d j).choose 2 : R)) •
+        TauCeti.alternant (Fin N) R fun j ↦ j + d j := by
+    simp only [map_sum, LinearMap.map_smul, mul_sum, mul_smul_comm]
+    rw [sum_comm]
+    refine sum_congr rfl fun d _ ↦ ?_
+    rw [← smul_sum, sum_X_pow_mul_hasseDeriv_single_alternant, ← mul_sum, ← Nat.cast_sum, mul_smul,
+      Nat.cast_smul_eq_nsmul]
+  rw [hmul, hH, smul_sum, ← sum_sub_distrib]
+  conv_lhs => rw [hs]
+  rw [alternant_mul_laplaceBeltrami_sum_monomial 1 f.support (fun d ↦ d) (fun d ↦ f.coeff d) hf']
+  refine sum_congr rfl fun d _ ↦ ?_
+  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, ← sub_smul]
+  congr 1
+  push_cast [Nat.add_choose_two, sum_add_distrib]
+  ring
+
+/-- **The alternant form of the Laplace–Beltrami operator at `α = 1`, for the descending staircase**
+`δ' = (N - 1, …, 1, 0)`: for a symmetric polynomial `f`,
+`a_δ' · D(1) f = H (a_δ' f) - (∑ⱼ (δ'ⱼ choose 2)) a_δ' f`, where `H = ∑ⱼ xⱼ² ∂ⱼ^(2)`. This is
+`TauCeti.Jack.alternant_mul_laplaceBeltrami_one_apply` up to the sign relating `a_δ'` to `a_δ`. -/
+theorem alternant_rev_mul_laplaceBeltrami_one_apply {f : MvPolynomial (Fin N) R}
+    (hf : f.IsSymmetric) :
+    TauCeti.alternant (Fin N) R (fun j ↦ (Fin.rev j : ℕ)) * laplaceBeltrami 1 f =
+      ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2)
+          (TauCeti.alternant (Fin N) R (fun j ↦ (Fin.rev j : ℕ)) * f) -
+        (∑ j : Fin N, (Fin.rev j : ℕ).choose 2) •
+          (TauCeti.alternant (Fin N) R (fun j ↦ (Fin.rev j : ℕ)) * f) := by
+  have hδ : ∑ j : Fin N, (Fin.rev j : ℕ).choose 2 = ∑ j : Fin N, (j : ℕ).choose 2 :=
+    Equiv.sum_comp Fin.revPerm fun j ↦ (j : ℕ).choose 2
+  rw [hδ, TauCeti.alternant_rev_fin_val_eq_sign_smul, smul_mul_assoc, smul_mul_assoc,
+    alternant_mul_laplaceBeltrami_one_apply hf]
+  simp only [Units.smul_def, map_zsmul, mul_smul_comm, smul_sum, smul_sub,
+    smul_comm _ (∑ j : Fin N, (j : ℕ).choose 2)]
 
 end TauCeti.Jack

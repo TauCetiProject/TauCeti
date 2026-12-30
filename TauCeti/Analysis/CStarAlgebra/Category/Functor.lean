@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Hom
+public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Functor
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
+import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # Automatic contractivity and isometricity of linear dagger functors
@@ -28,8 +30,13 @@ arrows between different objects:
   bundling to `Functor.mapLinearIsometry` (and `Functor.mapLinearIsometryEquiv` when full), and
   preserves and reflects the spectral order on `End X`. Conversely, norm preservation on all
   arrows characterizes faithfulness (`Functor.faithful_iff_forall_norm_map_eq`).
+* An arrow `g : A ⟶ F.obj Z` compresses endomorphisms of `Z` to endomorphisms of `A` by the
+  positive linear map `Functor.compression`, `a ↦ g ≫ F.map a ≫ dagger g`, which is bounded by
+  `‖g‖ ^ 2`. When `g ≫ F.map k = 0` only for `k = 0`, it is faithful on positive endomorphisms
+  (`Functor.compression_eq_zero_iff`), hence strictly positive on nonzero ones
+  (`Functor.compression_pos`).
 
-As in `TauCeti.Analysis.CStarAlgebra.Category.HomSpace`, topological and continuous-linear-map
+As in `TauCeti.Analysis.CStarAlgebra.Category.Hom.Space`, topological and continuous-linear-map
 statements use the canonical norm-induced structures `CStarCategory.normedAddCommGroup` and
 `CStarCategory.normedSpace`, activated locally so no global instances leak to downstream modules.
 
@@ -209,5 +216,78 @@ def mapLinearIsometryEquiv [F.Full] [F.Faithful] (X Y : C) :
 /-- Forgetting the norm from `F.mapLinearIsometryEquiv` recovers `F.homLinearEquiv ℂ`. -/
 @[simp] theorem mapLinearIsometryEquiv_toLinearEquiv [F.Full] [F.Faithful] (X Y : C) :
     (F.mapLinearIsometryEquiv X Y).toLinearEquiv = F.homLinearEquiv ℂ X Y := (rfl)
+
+/-! ### Compression along a dagger functor -/
+
+section Compression
+
+variable {Z : C} {A : D}
+
+/-- For a linear dagger functor `F` between C*-categories and an arrow `g : A ⟶ F.obj Z`, the
+positive linear map `End Z → End A` sending `a` to `g ≫ F.map a ≫ dagger g`. -/
+def compression (g : A ⟶ F.obj Z) : End Z →ₚ[ℂ] End A :=
+  .mk₀
+    { toFun a := End.of (g ≫ F.map a.asHom ≫ dagger g)
+      map_add' a b := by ext; simp
+      map_smul' c a := by ext; simp }
+    fun a ha => by
+      obtain ⟨W, f, rfl⟩ := End.nonneg_iff.1 ha
+      simpa using End.self_comp_dagger_nonneg (g ≫ F.map f)
+
+variable (g : A ⟶ F.obj Z)
+
+/-- The defining formula of the compression. -/
+@[simp] theorem compression_asHom (a : End Z) :
+    (F.compression g a).asHom = g ≫ F.map a.asHom ≫ dagger g := (rfl)
+
+/-- The compression of the identity is `g ≫ dagger g`. -/
+@[simp] theorem compression_one : F.compression g 1 = End.of (g ≫ dagger g) := by
+  ext; simp
+
+/-- The compression of the identity has norm `‖g‖ ^ 2`. -/
+theorem norm_compression_one : ‖F.compression g 1‖ = ‖g‖ ^ 2 := by
+  rw [compression_one, End.norm_of, CStarCategory.norm_self_comp_dagger]
+
+/-- The compression along `g` is bounded by `‖g‖ ^ 2`. -/
+theorem norm_compression_apply_le (a : End Z) : ‖F.compression g a‖ ≤ ‖g‖ ^ 2 * ‖a‖ := by
+  rw [End.norm_def, End.norm_def, compression_asHom]
+  calc ‖g ≫ F.map a.asHom ≫ dagger g‖ ≤ ‖g‖ * (‖F.map a.asHom‖ * ‖dagger g‖) :=
+        (CStarCategory.norm_comp_le _ _).trans <|
+          mul_le_mul_of_nonneg_left (CStarCategory.norm_comp_le _ _) (CStarCategory.norm_nonneg _)
+    _ ≤ ‖g‖ * (‖a.asHom‖ * ‖g‖) := by
+        rw [CStarCategory.norm_dagger]
+        have := CStarCategory.norm_nonneg g
+        gcongr
+        exact F.norm_map_le _
+    _ = ‖g‖ ^ 2 * ‖a.asHom‖ := by ring
+
+variable {F g}
+
+/-- The compression along `g` is faithful on positive endomorphisms when `g ≫ F.map k = 0` only
+for `k = 0`. -/
+theorem compression_eq_zero_iff
+    (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k = 0) {a : End Z} (ha : 0 ≤ a) :
+    F.compression g a = 0 ↔ a = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, map_zero]⟩
+  obtain ⟨W, f, rfl⟩ := End.nonneg_iff.1 ha
+  have h0 : (g ≫ F.map f) ≫ dagger (g ≫ F.map f) = 0 := by
+    simpa using congrArg End.asHom h
+  rw [hg f (CStarCategory.self_comp_dagger_eq_zero.1 h0)]
+  ext; simp
+
+/-- The compression along `g` is strictly positive on nonzero positive endomorphisms when
+`g ≫ F.map k = 0` only for `k = 0`. -/
+theorem compression_pos (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k = 0) {a : End Z}
+    (ha : 0 < a) : 0 < F.compression g a :=
+  (map_nonneg _ ha.le).lt_of_ne' (mt (compression_eq_zero_iff hg ha.le).1 ha.ne')
+
+/-- The compression along `g` of the identity of a nonzero object is strictly positive when
+`g ≫ F.map k = 0` only for `k = 0`. -/
+theorem compression_one_pos (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k = 0)
+    (hZ : ¬Limits.IsZero Z) : 0 < F.compression g 1 :=
+  compression_pos hg <| zero_le_one.lt_of_ne' fun h =>
+    hZ <| (Limits.IsZero.iff_id_eq_zero Z).2 <| congrArg End.asHom h
+
+end Compression
 
 end CategoryTheory.Functor

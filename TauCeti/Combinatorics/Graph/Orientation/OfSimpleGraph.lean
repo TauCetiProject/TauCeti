@@ -19,7 +19,10 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
 Orienting the edges of `Graph.ofSimpleGraph H` is equivalent to choosing one dart from each
 reversed pair in `H`. The comparison retains the ordered endpoints of each edge and identifies
 the associated directed walks and strong connectivity. Edges correspond to selected darts, so the
-indegree and outdegree of a vertex count the selected darts ending and starting there. It lets
+indegree and outdegree of a vertex count the selected darts ending and starting there, so a
+condition on the indegrees is met by some dart orientation exactly when it is met by some
+multigraph orientation (`SimpleGraph.exists_orientation_indegree_iff_ofSimpleGraph`), and
+likewise for the outdegrees (`SimpleGraph.exists_orientation_outdegree_iff_ofSimpleGraph`). It lets
 results about multigraph orientations specialize to the existing `DoubledQuiver.Orientation`
 interface.
 
@@ -566,3 +569,33 @@ theorem outdegree_ofDartOrientation (o : DoubledQuiver.Orientation H)
 end Indegree
 
 end Graph.Orientation
+
+namespace SimpleGraph
+
+variable {V : Type u} {G : SimpleGraph V}
+
+/-- A condition on the indegrees holds for some dart orientation of `G`, where the indegree of `v`
+is the number of chosen darts with head `v`, exactly when it holds for some orientation of
+`Graph.ofSimpleGraph G`. -/
+theorem exists_orientation_indegree_iff_ofSimpleGraph
+    [Fintype (Graph.ofSimpleGraph G).edgeSet] (P : (V → ℕ) → Prop) :
+    (∃ o : DoubledQuiver.Orientation G, P fun v ↦ Nat.card {x : G.Dart // x ∈ o ∧ x.snd = v}) ↔
+      ∃ o : (Graph.ofSimpleGraph G).Orientation,
+        P fun v ↦ o.indegree (G.ofSimpleGraphVertexEquiv v) :=
+  G.graphOrientationEquiv.exists_congr_right.symm.trans <| exists_congr fun o ↦ by
+    simp only [graphOrientationEquiv_apply, Graph.Orientation.indegree_eq_natCard,
+      ofSimpleGraphVertexEquiv_apply_val]
+
+/-- A condition on the outdegrees holds for some dart orientation of `G`, where the outdegree of
+`v` is the number of chosen darts with tail `v`, exactly when it holds for some orientation of
+`Graph.ofSimpleGraph G`. -/
+theorem exists_orientation_outdegree_iff_ofSimpleGraph
+    [Fintype (Graph.ofSimpleGraph G).edgeSet] (P : (V → ℕ) → Prop) :
+    (∃ o : DoubledQuiver.Orientation G, P fun v ↦ Nat.card {x : G.Dart // x ∈ o ∧ x.fst = v}) ↔
+      ∃ o : (Graph.ofSimpleGraph G).Orientation,
+        P fun v ↦ o.outdegree (G.ofSimpleGraphVertexEquiv v) :=
+  G.graphOrientationEquiv.exists_congr_right.symm.trans <| exists_congr fun o ↦ by
+    simp only [graphOrientationEquiv_apply, Graph.Orientation.outdegree_eq_natCard,
+      ofSimpleGraphVertexEquiv_apply_val]
+
+end SimpleGraph

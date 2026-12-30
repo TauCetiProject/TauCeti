@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
+import Mathlib.Topology.Algebra.ClopenNhdofOne
+import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
@@ -47,6 +49,7 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
 * `IsProP.topologicalAbelianization_self`: the topological abelianization of a pro-`p` group is
   pro-`p`.
 * `IsProP.top`: the top subgroup of a pro-`p` group is pro-`p`.
+* `IsProP.tendsto_pow_pow`: in a pro-`p` profinite group `g ^ p ^ n` tends to `1`.
 * `IsProP.of_equiv`: the target of a topological group isomorphism from a pro-`p` group is
   pro-`p`.
 * `IsProP.isPGroup_range`: a homomorphism from a pro-`p` group with open kernel has a
@@ -152,6 +155,23 @@ theorem exists_forall_pow_pow_eq_one (hG : IsProP p G)
     (U : OpenNormalSubgroup G) [Finite (G ⧸ U.toSubgroup)] :
     ∃ n : ℕ, ∀ g : G ⧸ U.toSubgroup, g ^ p ^ n = 1 :=
   isPGroup_iff_exists_pow_pow_eq_one.mp (isProP_iff.mp hG U)
+
+open Filter Topology in
+/-- In a pro-`p` profinite group `g ^ p ^ n → 1` for every `g`. The converse is
+`TauCeti.isProP_of_tendsto_pow_pow`. -/
+theorem tendsto_pow_pow [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    (hG : IsProP p G) (g : G) :
+    Tendsto (fun n ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  refine tendsto_nhds.2 fun U hU h1 ↦ ?_
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1
+  obtain ⟨n, hn⟩ := isProP_iff.1 hG N g
+  filter_upwards [eventually_ge_atTop n] with m hm
+  refine hN ?_
+  have hmem : g ^ p ^ n ∈ N.toSubgroup := by
+    rwa [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hn
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  have := N.toSubgroup.pow_mem hmem (p ^ k)
+  rwa [← pow_mul, ← pow_add] at this
 
 /-- A profinite group that is pro-`p` and pro-`q` for coprime `p` and `q` is trivial: its finite
 quotients are simultaneously `p`-groups and `q`-groups. -/

@@ -43,14 +43,14 @@ In the basis-adapted coordinates `(Module.finBasis ℝ E).euclideanEquivL ∘ ex
 * Weak solutions `w ∈ H¹(M)` of `Δ⁺w + V w = f` with continuous `V` and `f ∈ L²(M)` solve the
   corresponding Euclidean divergence-form equation against all of `H¹₀(Ω)`
   (`TauCeti.Manifold.SobolevH1.IsChartPDEData.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq`).
-* When the metric is smooth, the coefficient matrix is smooth on the coordinate domain
+* When the metric is `Cᵏ`, the coefficient matrix is `Cᵏ` on the coordinate domain
   (`TauCeti.Manifold.SobolevH1.contDiffOn_chartMatrix`).
 
 The imported module `TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates` supplies
 `exists_testFunction_eq_chartInvMap`, which reads a smooth function with compact support in
 `chartSet p U` back as a test function on `U`.
 `TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates` supplies
-smoothness of the chart density and weighted readings through
+the regularity of the chart density and weighted readings through
 `TauCeti.contDiffOn_chartVolumeDensity_chartInvMap` and `TauCeti.contDiffOn_chartWeighted`.
 
 ## Main definitions
@@ -151,6 +151,22 @@ theorem posDef_chartMatrix (p : M) {y : EuclideanSpace ℝ (Fin (finrank ℝ E))
   rw [chartMatrix, chartInvGramMatrix_def]
   exact (posDef_chartGramMatrix p hyb).inv.smul (chartVolumeDensity_pos p hyb)
 
+omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- The coefficient field `a = chartMatrix p` is positive definite at every point of the chart
+target, as a statement about the quadratic form `∑ i, ∑ j, a i j ξ i ξ j`. -/
+theorem sum_chartMatrix_mul_inner_mul_inner_pos (p : M)
+    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
+    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target)
+    {ξ : EuclideanSpace ℝ (Fin (finrank ℝ E))} (hξ : ξ ≠ 0) :
+    0 < ∑ i, ∑ j, chartMatrix (I := I) p y i j *
+      (⟪EuclideanSpace.basisFun _ ℝ i, ξ⟫_ℝ * ⟪EuclideanSpace.basisFun _ ℝ j, ξ⟫_ℝ) := by
+  refine ((posDef_chartMatrix (I := I) p hy).dotProduct_mulVec_pos
+    (x := ξ.ofLp) (by simpa using hξ)).trans_eq ?_
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Pi.star_apply, star_trivial]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one, one_mul]
+  ring
+
 private theorem aestronglyMeasurable_chartMatrix_of_mapsTo (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) :
@@ -171,27 +187,28 @@ private theorem memLp_energyIntegrand_chartMatrix_of_uniformlyEllipticOn (p : M)
 
 end Coefficients
 
-section SmoothCoefficients
+section ContDiffCoefficients
 
-variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {k : ℕ∞ω} [IsManifold I (k + 1) M]
+  [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
-/-- Smoothness of the coordinate coefficient matrix `chartMatrix p` when the Riemannian metric is
-smooth. -/
+/-- The entries of the coordinate coefficient matrix `chartMatrix p` are `Cᵏ` when the Riemannian
+metric is `Cᵏ`. -/
 theorem contDiffOn_chartMatrix (p : M)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target)
     (i j : Fin (finrank ℝ E)) :
-    ContDiffOn ℝ ∞ (fun y ↦ chartMatrix (I := I) p y i j) s := by
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have hG : ContDiffOn ℝ ∞
+    ContDiffOn ℝ k (fun y ↦ chartMatrix (I := I) p y i j) s := by
+  have : IsManifold I k M := IsManifold.of_le (n := k + 1) le_self_add
+  have hG : ContDiffOn ℝ k
       (fun y ↦ chartInvGramMatrix (I := I) p (chartInvMap (I := I) p y) i j) s :=
-    ((contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p i j).comp
+    ((contMDiffOn_chartInvGramMatrix_entry (I := I) p i j).comp
       (contMDiffOn_chartInvMap p hs) (mapsTo_chartInvMap_baseSet p hs)).contDiffOn
   simpa only [chartMatrix, Matrix.smul_apply, smul_eq_mul] using
     (contDiffOn_chartVolumeDensity_chartInvMap p hs).mul hG
 
-end SmoothCoefficients
+end ContDiffCoefficients
 
 section ChartBridge
 
@@ -265,20 +282,11 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
           (W1p.ofTestFunctionₗ volume Ω 2 φ)) ∧
       ∀ f : M → ℝ, ∫ x, f x * Φ x ∂riemannianVolume I M =
         ∫ y in (Ω : Set _), chartWeighted (I := I) p f y * φ y := by
-  have hφΩ : tsupport (φ : _ → ℝ) ⊆ (Ω : Set _) := φ.tsupport_subset
-  obtain ⟨Φ₀, hΦ₀, -, hΦ₀supp, hΦ₀eq⟩ :=
-    exists_contMDiff_comp_extChartAt_symm_comp_symm_eq (I := I) (n := ∞) (c := p)
-      (finBasis ℝ E).euclideanEquivL
-      φ.contDiff φ.hasCompactSupport fun y hy ↦ hΩt (hφΩ hy)
+  obtain ⟨Φ₀, hΦ₀, -, hΦ₀supp, hΦ₀eq⟩ := exists_contMDiff_eq_testFunction_chartInvMap p hΩt φ
   let Φ : C^∞⟮I, M; ℝ⟯ := ⟨Φ₀, hΦ₀⟩
-  have hΦ_coe (x : M) : Φ x = Φ₀ x := congrFun (ContMDiffMap.coeFn_mk Φ₀ hΦ₀) x
-  have hΦ_ψ (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) (hy : y ∈ Ω) :
-      Φ (chartInvMap (I := I) p y) = φ y := by
-    rw [hΦ_coe, chartInvMap_apply, hΦ₀eq _ (hΩt hy)]
-  have hΦ_U : tsupport (Φ : M → ℝ) ⊆ chartSet (I := I) p Ω := by
-    refine hΦ₀supp.trans ?_
-    rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
-    simpa only [chartInvMap_apply] using chartInvMap_mem_chartSet hΩt (hφΩ hy)
+  have hΦ_coe : (Φ : M → ℝ) = Φ₀ := ContMDiffMap.coeFn_mk Φ₀ hΦ₀
+  have hΦ_ψ : ∀ y ∈ Ω, Φ (chartInvMap (I := I) p y) = φ y := by rwa [hΦ_coe]
+  have hΦ_U : tsupport (Φ : M → ℝ) ⊆ chartSet (I := I) p Ω := by rwa [hΦ_coe]
   refine ⟨Φ, dirichletForm_eq_energyFormH1_of_eq p hΩt hcoeff T hTg φ Φ hΦ_ψ hΦ_U, fun f ↦ ?_⟩
   have hf_supp : ∀ x, x ∉ chartSet (I := I) p Ω → f x * Φ x = 0 := fun x hxU ↦ by
     rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxU (hΦ_U h), mul_zero]
@@ -438,7 +446,7 @@ theorem IsChartPDEData.gradient_ofSmooth_restrictL_ae {p : M}
 /-- The coordinate reading `ρ (V ∘ ψ)` of a continuous function `V` is bounded on the coordinate
 domain of the chart data `d`, since the chart density is bounded there and `V` is bounded on the
 compact manifold. -/
-private theorem IsChartPDEData.exists_norm_chartWeighted_le {p : M}
+theorem IsChartPDEData.exists_norm_chartWeighted_le {p : M}
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
     {V : M → ℝ} (hV : Continuous V) :

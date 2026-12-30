@@ -21,6 +21,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -54,11 +56,17 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   `α ∈ {n - 1, n - 3, …}`.
 * `rieszConst_ofReal`, `rieszConst_pos`, `rieszConst_nonneg`: for real `α` the constant is real,
   and positive for `α > max 0 (n - 1)`.
+* `rieszConst_add_two_mul`:
+  `C(α + 2k, n) = 2^{1-α} π^{(1-n)/2} 4⁻ᵏ / (Γ(α/2 + k) Γ((α - n + 1)/2 + k))`.
+* `summable_pow_mul_norm_rieszConst_add_two_mul`: `∑ₖ cᵏ ‖C(α + 2k, n)‖` converges for every `c`.
+* `norm_rieszFunction_le_of_fst_le`: for `Re α ≥ n + 1` and `T ≥ 0`, `R(α)` is bounded on
+  `{t ≤ T}` by `‖C(α, n)‖ T^{Re α - n - 1}`.
 * `support_rieszFunction_subset`: `R(α)` is supported in the interior of the future cone.
 * `mul_rieszFunction`: `γ R(α) = α (α - n + 1) R(α + 2)` pointwise, for every `α`.
 * `rieszFunction_nonneg`: `R(α) ≥ 0` for real `α ≥ max 0 (n - 1)`.
 * `rieszFunction_map_of_mem_orthochronousSubgroup`: `R(α)` is invariant under the orthochronous
   isometries of the Minkowski form.
+* `rieszFunction_smul`: `R(α)` is homogeneous of degree `α - n - 1`.
 * `continuous_rieszFunction`: `R(α)` is continuous for `Re α > n + 1`.
 * `integrableOn_rieszFunction`, `locallyIntegrable_rieszFunction`: for `Re α > n - 1` and
   `n ≥ 1`, `R(α)` is integrable on every half-space `{t < T}`, and in particular locally
@@ -146,6 +154,15 @@ theorem rieszConst_eq_zero_iff (n : ℕ) (α : ℂ) :
 theorem rieszConst_natCast_sub_one (n : ℕ) : rieszConst n (n - 1) = 0 :=
   (rieszConst_eq_zero_iff n _).2 (Or.inr ⟨0, by simp⟩)
 
+/-- In odd space dimension at least three the Riesz constant vanishes at order two. -/
+theorem rieszConst_two {n : ℕ} (hodd : Odd n) (h3 : 3 ≤ n) : rieszConst n 2 = 0 := by
+  obtain ⟨_ | k, hk⟩ := hodd
+  · omega
+  refine (rieszConst_eq_zero_iff _ _).mpr (.inr ⟨k, ?_⟩)
+  rw [hk]
+  push_cast
+  ring
+
 /-- For real `α` the Riesz constant is the real number
 `2^{1-α} π^{(1-n)/2} / (Γ(α/2) Γ((α - n + 1)/2))`. -/
 theorem rieszConst_ofReal (n : ℕ) (x : ℝ) :
@@ -169,6 +186,31 @@ theorem rieszConst_nonneg {n : ℕ} {x : ℝ} (hx : 0 ≤ x) (hxn : (n : ℝ) - 
   rw [rieszConst_ofReal, zero_le_real]
   have h2 := Real.Gamma_nonneg_of_nonneg (show 0 ≤ (x - n + 1) / 2 by linarith)
   positivity
+
+/-- The Riesz constant along `α + 2ℕ`:
+`C(α + 2k, n) = 2^{1-α} π^{(1-n)/2} 4⁻ᵏ / (Γ(α/2 + k) Γ((α - n + 1)/2 + k))`. -/
+theorem rieszConst_add_two_mul (n : ℕ) (α : ℂ) (k : ℕ) :
+    rieszConst n (α + 2 * k) = (2 : ℂ) ^ (1 - α) * (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2) *
+      (1 / 4) ^ k * (Gamma (α / 2 + k))⁻¹ * (Gamma ((α - n + 1) / 2 + k))⁻¹ := by
+  have h2 : (2 : ℂ) ^ (1 - (α + 2 * k)) = 2 ^ (1 - α) * (1 / 4) ^ k := by
+    rw [show 1 - (α + 2 * k) = 1 - α - (2 * k : ℕ) by push_cast; ring, cpow_sub _ _ two_ne_zero,
+      cpow_natCast, pow_mul, one_div_pow, div_eq_mul_one_div]
+    norm_num
+  rw [rieszConst_def, h2, show (α + 2 * k) / 2 = α / 2 + k by ring,
+    show (α + 2 * k - n + 1) / 2 = (α - n + 1) / 2 + k by ring]
+  ring
+
+/-- **Superexponential decay of the Riesz constant** along `α + 2ℕ`: `∑ₖ cᵏ ‖C(α + 2k, n)‖`
+converges for every `c`, since `C(β, n) = β (β - n + 1) C(β + 2, n)`. -/
+theorem summable_pow_mul_norm_rieszConst_add_two_mul (n : ℕ) (α : ℂ) (c : ℝ) :
+    Summable fun k : ℕ ↦ c ^ k * ‖rieszConst n (α + 2 * k)‖ := by
+  have h := (summable_norm_regularizedHGFun (a := {1}) (b := (α / 2) ::ₘ {(α - n + 1) / 2})
+    (by simp) ((c : ℂ) / 4)).mul_left ‖(2 : ℂ) ^ (1 - α) * (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2)‖
+  refine .of_norm (h.congr fun k ↦ ?_)
+  rw [regularizedHGFunCoeff_one_pair, rieszConst_add_two_mul]
+  simp only [norm_mul, norm_div, norm_inv, norm_pow, norm_norm, norm_real, norm_one, div_pow,
+    one_pow]
+  ring
 
 /-! ### The Riesz function -/
 
@@ -253,19 +295,28 @@ the Minkowski form that preserves the time orientation, `R(α)(g p) = R(α)(p)`.
 theorem rieszFunction_map_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
     (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) (α : ℂ) (p : ℝ × E) :
     rieszFunction α ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p) = rieszFunction α p := by
-  have hcone : ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ < ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ↔
-      ‖p.2‖ < p.1 := by
-    have h := (g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)).injective.mem_set_image
-      (s := (minkowskiForm E).timeCone ((1 : ℝ), (0 : E))) (a := p)
-    rw [LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg,
-      timeCone_minkowskiForm_of_pos one_pos] at h
-    exact h
-  have hγ : ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ^ 2 - ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ ^ 2 =
-      p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-    have h := LinearMap.isometryGroup_map_app _ g p p
-    rw [minkowskiForm_apply_self, minkowskiForm_apply_self] at h
-    linarith
-  simp only [rieszFunction_def, hcone, hγ]
+  simp only [rieszFunction_def, norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup hg,
+    sq_sub_sq_norm_map_of_mem_isometryGroup]
+
+/-- **Homogeneity of the Riesz function**: `R(α)(c p) = c^{α - n - 1} R(α)(p)` for `c > 0`. -/
+theorem rieszFunction_smul {c : ℝ} (hc : 0 < c) (α : ℂ) (p : ℝ × E) :
+    rieszFunction α (c • p) = (c : ℂ) ^ (α - finrank ℝ E - 1) * rieszFunction α p := by
+  have hlt : ‖(c • p).2‖ < (c • p).1 ↔ ‖p.2‖ < p.1 := by
+    simp [norm_smul, abs_of_pos hc, mul_lt_mul_iff_right₀ hc]
+  by_cases hp : ‖p.2‖ < p.1
+  · rw [rieszFunction_of_norm_lt (hlt.2 hp), rieszFunction_of_norm_lt hp]
+    have hγ : (c • p).1 ^ 2 - ‖(c • p).2‖ ^ 2 = c ^ 2 * (p.1 ^ 2 - ‖p.2‖ ^ 2) := by
+      simp [norm_smul, abs_of_pos hc]
+      ring
+    have hc2 : ((c ^ 2 : ℝ) : ℂ) ^ ((α - finrank ℝ E - 1) / 2) =
+        (c : ℂ) ^ (α - finrank ℝ E - 1) := by
+      rw [← Real.rpow_two, ← cpow_mul_ofReal_nonneg hc.le]
+      congr 1
+      push_cast
+      ring
+    rw [hγ, ofReal_mul, ofReal_mul_cpow (by positivity), hc2]
+    ring
+  · rw [rieszFunction_of_le (not_lt.1 (mt hlt.1 hp)), rieszFunction_of_le (not_lt.1 hp), mul_zero]
 
 /-- The norm of the Riesz function on the cone: `‖R(α)(t, x)‖ = ‖C(α, n)‖ γ^{(Re α - n - 1)/2}`. -/
 theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ < p.1) :
@@ -274,6 +325,22 @@ theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ 
   rw [rieszFunction_of_norm_lt hp, norm_mul, norm_cpow_eq_rpow_re_of_pos (sq_sub_sq_norm_pos hp)]
   congr 2
   simp
+
+/-- For `Re α ≥ n + 1` the Riesz function is bounded on every half-space `{t ≤ T}` of Minkowski
+space: `‖R(α)(t, x)‖ ≤ ‖C(α, n)‖ T^{Re α - n - 1}` for `t ≤ T`, when `T ≥ 0`. -/
+theorem norm_rieszFunction_le_of_fst_le {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 ≤ α.re) {T : ℝ}
+    (hT : 0 ≤ T) {p : ℝ × E} (hp : p.1 ≤ T) :
+    ‖rieszFunction α p‖ ≤ ‖rieszConst (finrank ℝ E) α‖ * T ^ (α.re - finrank ℝ E - 1) := by
+  rcases lt_or_ge ‖p.2‖ p.1 with h | h
+  · have h0 : 0 < p.1 := (norm_nonneg _).trans_lt h
+    have hsq : p.1 ^ 2 - ‖p.2‖ ^ 2 ≤ T ^ 2 := by nlinarith [sq_nonneg ‖p.2‖]
+    have hpow : T ^ (α.re - finrank ℝ E - 1) = (T ^ 2) ^ ((α.re - finrank ℝ E - 1) / 2) := by
+      rw [← Real.rpow_two, ← Real.rpow_mul hT, mul_div_cancel₀ _ two_ne_zero]
+    rw [norm_rieszFunction_of_norm_lt h, hpow]
+    exact mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (sq_sub_sq_norm_pos h).le hsq (by linarith)) (norm_nonneg _)
+  · rw [rieszFunction_of_le h, norm_zero]
+    positivity
 
 /-- For `Re α > n + 1` the Riesz function is continuous on all of Minkowski space: the exponent
 `(α - n - 1)/2` has positive real part, so `R(α)` vanishes on the light cone. -/

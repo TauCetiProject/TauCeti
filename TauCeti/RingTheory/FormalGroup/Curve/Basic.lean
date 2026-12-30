@@ -307,11 +307,14 @@ theorem constantCoeff_symmSum (F : FormalGroup R) [F.IsComm] (σ : Type*) [Finty
 
 /-- Adding a curve `δ` whose coefficients vanish below degree `m` leaves degrees `< m` unchanged
 and adds `coeff m δ` in degree `m`. -/
-theorem coeff_add_of_forall_lt_coeff_eq_zero (γ δ : F.Curve) {m k : ℕ} (hm : m ≠ 0) (hk : k ≤ m)
+theorem coeff_add_of_forall_lt_coeff_eq_zero (γ δ : F.Curve) {m k : ℕ} (hk : k ≤ m)
     (hδ : ∀ i < m, PowerSeries.coeff i δ.toPowerSeries = 0) :
     PowerSeries.coeff k (γ + δ).toPowerSeries =
       PowerSeries.coeff k γ.toPowerSeries +
         if k = m then PowerSeries.coeff m δ.toPowerSeries else 0 := by
+  obtain rfl | hm := eq_or_ne m 0
+  · obtain rfl := Nat.le_zero.mp hk
+    simp only [coeff_zero_toPowerSeries, ite_self, _root_.add_zero]
   obtain ⟨r, hr⟩ := PowerSeries.X_pow_dvd_iff.mpr hδ
   have h := PowerSeries.coeff_subst_update_add_X_pow_mul F.toPowerSeries
     (PowerSeries.hasSubst_pair γ.constantCoeff_toPowerSeries (map_zero _))
@@ -332,7 +335,7 @@ theorem coeff_add_of_forall_lt_coeff_eq_zero (γ δ : F.Curve) {m k : ℕ} (hm :
 theorem coeff_add_eq_left_of_forall_lt_coeff_eq_zero (γ δ : F.Curve) {m k : ℕ} (hk : k < m)
     (hδ : ∀ i < m, PowerSeries.coeff i δ.toPowerSeries = 0) :
     PowerSeries.coeff k (γ + δ).toPowerSeries = PowerSeries.coeff k γ.toPowerSeries := by
-  rw [coeff_add_of_forall_lt_coeff_eq_zero γ δ (by omega) hk.le hδ, ite_eq_right hk.ne,
+  rw [coeff_add_of_forall_lt_coeff_eq_zero γ δ hk.le hδ, ite_eq_right hk.ne,
     _root_.add_zero]
 
 /-- Degree-`k` coefficients of formal-group sums depend only on coefficients up to degree `k`. -/
@@ -412,7 +415,7 @@ noncomputable def coeffOneHom (F : FormalGroup R) : F.Curve →+ R where
   toFun γ := PowerSeries.coeff 1 γ.toPowerSeries
   map_zero' := by rw [toPowerSeries_zero, map_zero]
   map_add' γ₁ γ₂ := by
-    have h := coeff_add_of_forall_lt_coeff_eq_zero γ₁ γ₂ one_ne_zero (le_refl 1) fun i hi ↦ by
+    have h := coeff_add_of_forall_lt_coeff_eq_zero γ₁ γ₂ (le_refl 1) fun i hi ↦ by
       obtain rfl : i = 0 := by omega
       exact γ₂.coeff_zero_toPowerSeries
     simpa only [ite_true] using h

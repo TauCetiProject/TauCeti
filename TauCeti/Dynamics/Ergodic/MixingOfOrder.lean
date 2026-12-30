@@ -37,6 +37,8 @@ orders form a decreasing chain of conditions (`TauCeti.IsMixingOfOrder.mono`).
 ## Main results
 
 * `TauCeti.isMixingOfOrder_zero_iff`: order `0` is measure preservation.
+* `TauCeti.IsMixingOfOrder.zero_measure`: every measurable map is mixing of every order for the zero
+  measure.
 * `TauCeti.isMixingOfOrder_one_iff`: order `1` is strong mixing.
 * `TauCeti.IsMixingOfOrder.of_succ`, `TauCeti.IsMixingOfOrder.mono`: for a probability measure,
   mixing of order `m` implies mixing of every order `k ≤ m`.
@@ -74,6 +76,13 @@ theorem isMixingOfOrder_zero_iff : IsMixingOfOrder T μ 0 ↔ MeasurePreserving 
     rw [this, Fin.prod_univ_one]
   simp only [hA]
   exact tendsto_const_nhds
+
+/-- Every measurable map is mixing of every order for the zero measure. -/
+theorem IsMixingOfOrder.zero_measure {T : X → X} (hT : Measurable T) (k : ℕ) :
+    IsMixingOfOrder T (0 : Measure X) k where
+  measurable := hT
+  map_eq := Measure.map_zero T
+  tendsto_measureReal_iInter A _ := by simp
 
 /-- **Order one is strong mixing.** `T` is mixing of order `1` exactly when it preserves `μ` and
 the action of its iterates is mixing along `atTop`, that is,

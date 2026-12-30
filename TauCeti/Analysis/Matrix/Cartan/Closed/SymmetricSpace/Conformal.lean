@@ -131,7 +131,7 @@ theorem similitudeSubgroup_eq_compactSubgroup
       Matrix (Fin M.N) (Fin M.N) ℝ) = NormedSpace.exp (Real.log c • 1) := by
     refine Eq.trans ?_ (NormedSpace.exp_real_smul_one _).symm
     simp [Matrix.star_eq_conjTranspose, hc, Real.exp_log hc0]
-  rw [Subgroup.mem_hermitianLieSubmodule_iff M.isClosed]
+  rw [Subgroup.mem_hermitianLieSubmodule_iff]
   refine ⟨isHermitian_one, fun t ↦ ?_⟩
   have hlog : Real.log c ≠ 0 := fun h ↦ hne (Real.eq_one_of_pos_of_log_eq_zero hc0 h)
   have := Subgroup.exists_mem_coe_eq_exp_smul_of_isClosed M.isClosed M.star_mem

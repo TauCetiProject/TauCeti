@@ -41,9 +41,12 @@ except `powOf_zero`.
   `PowerSeries.powOf_add`, `PowerSeries.powOf_neg_mul_powOf`, `PowerSeries.powOf_mul`: the laws
   of exponents `f ^ 0 = 1`, `f ^ 1 = f`, `f ^ (n : A) = f ^ n`, `f ^ (a + b) = f ^ a f ^ b`,
   `f ^ (-a) f ^ a = 1` and `f ^ (a b) = (f ^ a) ^ b`.
+* `PowerSeries.powOf_intCast`: for a unit `u` with constant coefficient `1`, `u ^ (n : A)` is the
+  power `u ^ n` in the group of units, for every integer `n`.
 * `PowerSeries.one_powOf`, `PowerSeries.mul_powOf`: `1 ^ a = 1` and `(f g) ^ a = f ^ a g ^ a`.
 * `PowerSeries.derivative_powOf`: `f D(f ^ a) = a f ^ a D f`.
 * `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for substitutable `g`.
+* `PowerSeries.rescale_powOf`: powers commute with rescaling the variable.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
   `(1 + X) ^ a` written with `descPochhammer`.
@@ -171,6 +174,12 @@ theorem subst_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g
   rw [powOf_def, powOf_def, subst_comp_subst_apply (hasSubst_smul_logOf hf a) hg,
     subst_smul hg, logOf_subst hf hg]
 
+/-- Powers of a series with constant coefficient `1` commute with rescaling the variable:
+`(f(b z)) ^ a = (f ^ a)(b z)`. -/
+theorem rescale_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a b : A) :
+    rescale b (powOf f a) = powOf (rescale b f) a := by
+  rw [rescale_eq_subst, rescale_eq_subst, subst_powOf hf (HasSubst.smul_X' b)]
+
 /-- Powers commute with ring homomorphisms between `ℚ`-algebras. -/
 theorem map_powOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f : A⟦X⟧}
     (hf : constantCoeff f = 1) (a : A) : map φ (powOf f a) = powOf (map φ f) (φ a) := by
@@ -216,6 +225,14 @@ theorem powOf_algebraMap_eq_subst_binomialSeries {f : A⟦X⟧} (hf : constantCo
   rw [powOf_algebraMap_eq_binomialPow hf, binomialPow_def]
 
 end BinomialRing
+
+/-- For a unit `u` with constant coefficient `1`, `u ^ (n : A)` is the power `u ^ n` in the group
+of units, also for negative `n`. -/
+@[simp]
+theorem powOf_intCast {u : A⟦X⟧ˣ} (hu : constantCoeff (u : A⟦X⟧) = 1) (n : ℤ) :
+    powOf (u : A⟦X⟧) (n : A) = ↑(u ^ n) := by
+  simpa using (powOf_algebraMap_eq_binomialPow (R := ℤ) hu n).trans (binomialPow_intCast hu n)
+
 
 /-- Over a binomial ring, `f ^ a` is the formal binomial power `f.binomialPow a`, so that the
 API of `PowerSeries.binomialPow` applies to it. -/

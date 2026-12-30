@@ -43,8 +43,9 @@ lines by characters gives the weight normal form
 The chart is the equivariant Darboux chart, whose source is connected
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_equivariant_darbouxChart`).
 Differentiating `chart (exp (t ξ) • x) = d(exp (t ξ))_p (chart x)` at `t = 0` shows that the chart
-sends `ξ_M` to `A_ξ` (`TauCeti.mfderiv_fundamentalVectorField_eq_isotropyLinearization`). Both
-`μ^ξ` and `μ_V^ξ ∘ chart` then have differential `σ_p(A_ξ (chart x), d chart_x ·)`
+sends `ξ_M` to `A_ξ`
+(`MDifferentiableAt.mfderiv_fundamentalVectorField_eq_isotropyLinearization`). Both `μ^ξ` and
+`μ_V^ξ ∘ chart` then have differential `σ_p(A_ξ (chart x), d chart_x ·)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_sub_comp_eq_zero`), so their difference is constant on
 the connected source, and it vanishes at `p`. Equivariance of `μ` is not used.
 
@@ -161,8 +162,8 @@ theorem exists_quadraticModelChart
       (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
       mfderiv I' 𝓘(ℝ, E') chart x (fundamentalVectorField I' (ξ : GroupLieAlgebra I G) x) =
         isotropyLinearization I' p ξ (chart x) :=
-    mfderiv_fundamentalVectorField_eq_isotropyLinearization (chart.mdifferentiableAt (by simp) hx)
-      (fun g ↦ (hequiv g x hx).2) ξ
+    (chart.mdifferentiableAt (by simp) hx).mfderiv_fundamentalVectorField_eq_isotropyLinearization
+      (fun g _ ↦ (hequiv g x hx).2) ξ
   refine ⟨chart, hpc, hcp, hsrc, hequiv, hform, fun x hx ↦ hgen hx, fun x hx ξ ↦ ?_⟩
   -- `μ^ξ` and `μ_V^ξ ∘ chart` differ by a constant on the source, and `μ_V^ξ` vanishes at
   -- `chart p = 0`.

@@ -8,7 +8,7 @@ module
 public import Mathlib.Tactic.TFAE
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.Kraus
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -40,6 +40,10 @@ maps onto the positive matrices in `M_n(B)`.
   Choi matrix.
 * `TauCeti.exists_krausMap_eq_iff`: Kraus decompositions with operators indexed by `ι` exist
   exactly when the Choi matrix is positive semidefinite of rank at most `Fintype.card ι`.
+* `TauCeti.rank_choiMatrix_krausMap`: the rank of the Choi matrix of a Kraus map is the dimension
+  of the span of its Kraus operators.
+* `TauCeti.rank_choiMatrix_krausMap_eq_card_iff`: a Kraus family uses exactly as many operators
+  as the rank of the Choi matrix when it is linearly independent.
 * `LinearMap.isNPositive_choiMatrix_tfae`: Choi's theorem.
 * `TauCeti.isNPositive_card_iff_map_matrixUnit_nonneg`: Choi's criterion for maps of `M_n(ℂ)` into
   any C⋆-algebra.
@@ -125,6 +129,27 @@ theorem exists_krausMap_eq_iff {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix
       choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self, hA]
     ext p q
     simp [Matrix.mul_apply]
+
+/-- The rank of the Choi matrix of the Kraus map of `V : ι → Matrix n m ℂ` is the dimension of
+the span of the Kraus operators `V k`. -/
+theorem rank_choiMatrix_krausMap (V : ι → Matrix n m ℂ) :
+    (choiMatrix (ofMatrix.symm ∘ Matrix.krausMap V ∘ ofMatrix)).rank =
+      Module.finrank ℂ (Submodule.span ℂ (Set.range V)) := by
+  rw [choiMatrix_krausMap, choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self,
+    Matrix.rank_conjTranspose_mul_self, ← Matrix.finrank_span_range_row, Matrix.row_of]
+  -- The rows of the Gram factor are the images of the Kraus operators under the linear
+  -- equivalence `X ↦ Xᵀ.vec`.
+  let e := (Matrix.transposeLinearEquiv n m ℂ ℂ).trans (Matrix.vecLinearEquiv (m := m) ℂ)
+  have hrow : (fun k => (V k)ᵀ.vec) = e ∘ V := funext fun k => by simp [e]
+  rw [hrow, Set.range_comp, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span,
+    LinearEquiv.finrank_map_eq]
+
+/-- The Choi matrix of the Kraus map of `V : ι → Matrix n m ℂ` has rank `Fintype.card ι`, the
+least possible number of Kraus operators, exactly when the family `V` is linearly independent. -/
+theorem rank_choiMatrix_krausMap_eq_card_iff (V : ι → Matrix n m ℂ) :
+    (choiMatrix (ofMatrix.symm ∘ Matrix.krausMap V ∘ ofMatrix)).rank = Fintype.card ι ↔
+      LinearIndependent ℂ V := by
+  rw [rank_choiMatrix_krausMap, linearIndependent_iff_card_eq_finrank_span, eq_comm, Set.finrank]
 
 /-- A linear map `φ : M_n(ℂ) → M_m(ℂ)` has a positive semidefinite Choi matrix exactly when it is
 a Kraus map with `Fintype.card (n × m)` Kraus operators. -/

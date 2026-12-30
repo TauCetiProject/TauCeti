@@ -54,8 +54,8 @@ action groupoids. -/
 abbrev semidirectHomActionEquivalence :
     ActionCategory H (CrossedCocycle (β.comp η)) ≌
       ActionCategory H {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} :=
-  mapEquivalence semidirectHomEquivariant semidirectHomEquiv.symm
-    (fun c ↦ by rw [semidirectHomEquivariant_apply, Equiv.symm_apply_apply])
-    (fun s ↦ by rw [semidirectHomEquivariant_apply, Equiv.apply_symm_apply])
+  mapEquivalence (.refl H) semidirectHomEquivariant semidirectHomEquiv.symm
+    (fun c ↦ (congrArg _ (semidirectHomEquivariant_apply c)).trans (Equiv.symm_apply_apply _ c))
+    (fun s ↦ (semidirectHomEquivariant_apply _).trans (Equiv.apply_symm_apply _ s))
 
 end TauCeti.CrossedCocycle

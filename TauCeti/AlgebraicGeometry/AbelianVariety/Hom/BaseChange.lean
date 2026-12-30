@@ -28,7 +28,9 @@ Base change also respects the pointwise group law on homomorphisms of
 `AbelianVariety.Hom.baseChangeMonoidHom` bundles it as a homomorphism
 `(A ⟶ B) →* (A.baseChange L ⟶ B.baseChange L)` of the homomorphism groups, with
 `AbelianVariety.Hom.baseChange_one`, `baseChange_mul`, `baseChange_inv`, `baseChange_div` and
-`baseChange_zpow` its unbundled forms.
+`baseChange_zpow` its unbundled forms. It is injective (`AbelianVariety.Hom.baseChange_injective`,
+`AbelianVariety.Hom.baseChange_inj`), since pullback along the faithfully flat `Spec L ⟶ Spec K` is
+faithful.
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
@@ -125,6 +127,13 @@ def baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
   eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
     pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L)))
 
+/-- The base-change projection is the first projection of the fibre product
+`A ×_{Spec K} Spec L`, through the identification `baseChange_toOver`. -/
+lemma baseChangeπ_def (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    A.baseChangeπ L = eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
+      pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
+  (rfl)
+
 /-- The base-change projection and the structure morphism to the extension field exhibit the
 underlying scheme of the base change as a pullback. -/
 lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
@@ -153,6 +162,24 @@ lemma isPullback_toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
       eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
   · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
   · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
+
+/-- **Extension of the ground field is injective on homomorphisms.** Base change is pullback
+along the flat, surjective and quasi-compact morphism `Spec L → Spec K`, which is faithful
+(fpqc descent). -/
+theorem Hom.baseChange_injective (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    Function.Injective fun f : A ⟶ B ↦ Hom.baseChange f L := by
+  intro f g h
+  have h' := congrArg Hom.toOverHom h
+  simp only [Hom.toOverHom_baseChange, cancel_epi, cancel_mono] at h'
+  exact Hom.toOverHom_injective
+    ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map_injective h')
+
+/-- Extension of the ground field cancels from an equation of homomorphisms
+(`AbelianVariety.Hom.baseChange_injective`). -/
+@[simp]
+theorem Hom.baseChange_inj {A B : AbelianVariety K} {f g : A ⟶ B} (L : Type u) [Field L]
+    [Algebra K L] : Hom.baseChange f L = Hom.baseChange g L ↔ f = g :=
+  (Hom.baseChange_injective A B L).eq_iff
 
 /-- A property invariant under isomorphisms holds for the underlying scheme morphism of a
 base-changed homomorphism exactly when it holds for the pullback morphism. -/
@@ -362,6 +389,15 @@ lemma baseChangePointMulEquiv_apply_left (A : AbelianVariety K)
   rw [baseChangePointMulEquiv_apply]
   -- The adjunction's public definition computes its inverse on underlying Over morphisms.
   rfl
+
+/-- On underlying morphisms of schemes, the point comparison is postcomposition with the
+projection from the base change to the original abelian variety. -/
+lemma baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ (A : AbelianVariety K)
+    (L : Type u) [Field L] [Algebra K L] (T : Over (Spec (.of L)))
+    (p : T ⟶ (A.baseChange L).toOver) :
+    (baseChangePointMulEquiv A L T p).left = p.left ≫ A.baseChangeπ L := by
+  rw [baseChangePointMulEquiv_apply_left, Over.comp_left, Over.eqToHom_left, baseChangeπ,
+    Category.assoc]
 
 /-- The point comparison commutes with restriction along maps of test schemes. -/
 lemma baseChangePointMulEquiv_naturality_left (A : AbelianVariety K)

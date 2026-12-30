@@ -17,7 +17,9 @@ Hecke algebra commutes with arbitrary extension of the coefficient ring. The com
 centralizers on finite free permutation modules commute with non-flat coefficient extensions.
 
 The integral orbit-indicator basis makes the comparison invertible without averaging over the
-group. The group and its permutation set may be infinite.
+group. The group and its permutation set may be infinite. In particular the algebra over `B` is
+spanned over `B` by the image of the algebra over `A`
+(`TauCeti.PermutationHecke.span_range_map_eq_top`).
 
 ## References
 
@@ -47,6 +49,16 @@ private theorem baseChangeLinearEquiv_tmul (b : B) (h : permutationHeckeModule G
   ext q
   induction q using Quotient.inductionOn with | h p => ?_
   simp [baseChangeLinearEquiv, Module.Basis.equiv, Algebra.smul_def, mul_comm]
+
+/-- **The coefficient change spans.** Every element of the permutation Hecke algebra over `B` is a
+`B`-linear combination of elements coming from `A`. -/
+theorem span_range_map_eq_top :
+    Submodule.span B (Set.range (map (algebraMap A B) :
+      permutationHeckeModule G S A → permutationHeckeModule G S B)) = ⊤ := by
+  refine top_le_iff.1 ((orbitBasis G S B).span_eq ▸ Submodule.span_mono ?_)
+  rintro _ ⟨q, rfl⟩
+  induction q using Quotient.inductionOn with | h p => ?_
+  exact ⟨orbitBasis G S A ⟦p⟧, by simp⟩
 
 variable [FiniteStabilizerOrbits G S] [Finite (orbitRel.Quotient G S)]
 

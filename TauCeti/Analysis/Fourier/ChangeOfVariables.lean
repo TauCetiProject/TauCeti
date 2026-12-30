@@ -47,9 +47,13 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 
 * `ContinuousLinearEquiv.fourier_comp`: change of variables for the Fourier transform.
 * `ContinuousLinearEquiv.fourierInv_comp`: the corresponding inverse-transform formula.
+* `Function.IsRadial.fourier`, `Function.IsRadial.fourierInv`: the Fourier and inverse Fourier
+  transforms preserve radiality.
 * `ContinuousLinearEquiv.eLpNorm_fourierInv_comp`: composing frequency data with `A`
   multiplies the inverse Fourier `Lᵖ` seminorm by `|det A| ^ (1 / p - 1)`.
 * `TauCeti.fourier_comp_smul`, `TauCeti.fourierInv_comp_smul`: the dilation formulas.
+* `TauCeti.fourier_const`, `TauCeti.fourierInv_const`: on a nonzero space the (inverse) Fourier
+  transform of a constant vanishes.
 * `TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul`,
   `TauCeti.fourierInv_inv_pow_finrank_smul_comp_inv_smul`: for `c > 0`, the `L¹`-normalized
   dilation `c⁻ⁿ f (c⁻¹ • ·)` has (inverse) Fourier transform `𝓕 f (c • ·)` (`𝓕⁻ f (c • ·)`).
@@ -68,6 +72,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   `TauCeti.support_fourier_comp_sub_const`: translating a function by `a` multiplies its Fourier
   transform by the character `𝐞 (-⟪a, ·⟫)`, and its inverse Fourier transform by `𝐞 ⟪a, ·⟫`, so
   the support of the Fourier transform does not change.
+* `MeasureTheory.Integrable.fourier_comp_add_right_sub`: the increment `x ↦ f (x + h) - f x` of an
+  integrable function has Fourier transform `(𝐞 ⟪h, ·⟫ - 1) • 𝓕 f`.
 * `TauCeti.integral_norm_fourierInv_comp_sub_const`: translation preserves the `L¹` norm of the
   inverse Fourier transform.
 * `TauCeti.fourier_comp_inv_smul_sub`,
@@ -133,6 +139,17 @@ theorem _root_.ContinuousLinearEquiv.fourierInv_comp (A : E ≃L[ℝ] E) (f : E 
       𝓕⁻ f (ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) y) := by
   simp only [Real.fourierInv_eq_fourier_neg, A.fourier_comp, map_neg]
 
+/-- The Fourier transform of a radial function is radial. -/
+theorem _root_.Function.IsRadial.fourier {f : E → F} (hf : f.IsRadial) : (𝓕 f).IsRadial :=
+  (Function.isRadial_iff_comp_linearIsometryEquiv _).mpr fun A ↦ funext fun x ↦ by
+    rw [Function.comp_apply, ← Real.fourier_comp_linearIsometry A f x,
+      (Function.isRadial_iff_comp_linearIsometryEquiv f).mp hf A]
+
+/-- The inverse Fourier transform of a radial function is radial. -/
+theorem _root_.Function.IsRadial.fourierInv {f : E → F} (hf : f.IsRadial) : (𝓕⁻ f).IsRadial := by
+  intro x y hxy
+  simpa only [Real.fourierInv_eq_fourier_neg] using hf.fourier (by simpa only [norm_neg] using hxy)
+
 /-- The inverse Fourier transform after a linear change of coordinates, as a function:
 precompose by the inverse adjoint and multiply by the inverse absolute determinant. -/
 theorem _root_.ContinuousLinearEquiv.fourierInv_comp_eq_smul_comp_adjointEquiv
@@ -189,6 +206,13 @@ theorem fourier_comp_smul (f : E → F) (c : ℝ) (y : E) :
     simp_rw [hinner]
     rw [Measure.integral_comp_smul volume (fun x ↦ 𝐞 (-⟪x, c⁻¹ • y⟫) • f x), abs_inv]
 
+/-- **Fourier transform of a constant**: on a nonzero space a constant function is not integrable
+unless it vanishes, so its Fourier transform vanishes. -/
+@[simp]
+theorem fourier_const [Nontrivial E] (c : F) : 𝓕 (fun _ : E ↦ c) = 0 := by
+  ext y
+  simpa [zero_pow finrank_pos.ne'] using fourier_comp_smul (fun _ : E ↦ c) 0 y
+
 /-- **Frequencies of a dilation**: for `c ≠ 0`, the Fourier transform of `f (c • ·)` is supported
 on the dilate `c • support (𝓕 f)` of the support of `𝓕 f`. -/
 theorem support_fourier_comp_smul (f : E → F) {c : ℝ} (hc : c ≠ 0) :
@@ -202,6 +226,13 @@ theorem support_fourier_comp_smul (f : E → F) {c : ℝ} (hc : c ≠ 0) :
 theorem fourierInv_comp_smul (f : E → F) (c : ℝ) (y : E) :
     𝓕⁻ (fun x ↦ f (c • x)) y = |c ^ finrank ℝ E|⁻¹ • 𝓕⁻ f (c⁻¹ • y) := by
   simp only [Real.fourierInv_eq_fourier_neg, fourier_comp_smul f, smul_neg]
+
+/-- **Inverse Fourier transform of a constant**: on a nonzero space the inverse Fourier transform
+of a constant vanishes. -/
+@[simp]
+theorem fourierInv_const [Nontrivial E] (c : F) : 𝓕⁻ (fun _ : E ↦ c) = 0 := by
+  ext y
+  simpa [zero_pow finrank_pos.ne'] using fourierInv_comp_smul (fun _ : E ↦ c) 0 y
 
 /-- Composing frequency data with a nonzero dilation rescales the inverse Fourier `Lᵖ`
 seminorm by `|c| ^ (dim E / p - dim E)`. This includes negative dilations and both extended
@@ -331,6 +362,17 @@ theorem fourier_comp_sub_const (f : E → F) (a ξ : E) :
   simp only [Function.comp_def, ← sub_eq_add_neg, map_neg, LinearMap.neg_apply,
     innerₗ_apply_apply] at h
   exact h
+
+/-- **Fourier transform of an increment**: for integrable `f`, the Fourier transform of
+`x ↦ f (x + h) - f x` at `ξ` is `(𝐞 ⟪h, ξ⟫ - 1) • 𝓕 f ξ`. -/
+theorem _root_.MeasureTheory.Integrable.fourier_comp_add_right_sub {f : E → F} (hf : Integrable f)
+    (h ξ : E) : 𝓕 (fun x ↦ f (x + h) - f x) ξ = ((𝐞 ⟪h, ξ⟫ : ℂ) - 1) • 𝓕 f ξ := by
+  have ht := fourier_comp_sub_const f (-h) ξ
+  simp only [sub_neg_eq_add, inner_neg_left, neg_neg] at ht
+  have hs := congrFun ((hf.comp_add_right h).fourier_sub hf) ξ
+  simp only [Pi.sub_apply, ht] at hs
+  rw [sub_smul, one_smul, ← Circle.smul_def]
+  exact hs
 
 /-- **Inverse Fourier transform of a translate**: translation becomes modulation,
 `𝓕⁻ (f (· - a)) x = 𝐞 ⟪a, x⟫ • 𝓕⁻ f x`. -/

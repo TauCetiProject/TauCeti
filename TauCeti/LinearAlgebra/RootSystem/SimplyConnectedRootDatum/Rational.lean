@@ -53,6 +53,11 @@ instead deduced over `ℚ` from connectedness of the pinned Dynkin diagram.
 * `TauCeti.DynkinType.instIsReducedRationalRootSystem` and
   `TauCeti.DynkinType.instIsIrreducibleRationalRootSystem`: the rational system is reduced and
   irreducible.
+* `TauCeti.DynkinType.coroot'_rationalRootSystem_apply` and
+  `TauCeti.DynkinType.coroot'_rationalRootSystem_simpleIndex`: the value of a coroot at a weight is
+  the dot product, and a simple coroot reads off a coordinate.
+* `TauCeti.DynkinType.forall_mem_support_exists_natCast_coroot'_iff`: the dominant integral weights
+  are the vectors of natural numbers.
 * `TauCeti.DynkinType.cartanMatrix_rationalBase`: read through the Bourbaki numbering, the Cartan
   matrix of the pinned base is the standard Cartan matrix of the Dynkin type.
 
@@ -130,11 +135,8 @@ theorem root_rationalRootSystem_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) 
         j • (t.rationalRootSystem ht).root a + k • (t.rationalRootSystem ht).root b ↔
       (t.simplyConnectedRootDatum ht).root d =
         j • (t.simplyConnectedRootDatum ht).root a +
-          k • (t.simplyConnectedRootDatum ht).root b := by
-  refine funext_iff.trans (Iff.trans (forall_congr' fun _ => ?_) funext_iff.symm)
-  simp only [Pi.add_apply, Pi.smul_apply, root_rationalRootSystem]
-  simp only [nsmul_eq_mul]
-  norm_cast
+          k • (t.simplyConnectedRootDatum ht).root b :=
+  root_rootPairingBaseChange_eq_nsmul_add_nsmul_iff ..
 
 @[simp] theorem coroot_rationalRootSystem (i : Fin t.numRoots) (k : Fin t.rank) :
     (t.rationalRootSystem ht).coroot i k = ((t.simplyConnectedRootDatum ht).coroot i k : ℚ) := by
@@ -168,14 +170,8 @@ theorem root_rationalRootSystem_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) 
 
 /-- Rational base change preserves the height of every root in the pinned base. -/
 @[simp] theorem height_rationalBase (i : Fin t.numRoots) :
-    (t.rationalBase ht).height i = (t.simplyConnectedBase ht).height i := by
-  obtain ⟨f, -, -, hf⟩ := (t.simplyConnectedBase ht).exists_root_eq_sum_int i
-  rw [RootPairing.Base.height_eq_sum hf, ← support_rationalBase t ht]
-  apply RootPairing.Base.height_eq_sum
-  rw [support_rationalBase]
-  ext k
-  have hk := congrFun hf k
-  simpa [root_rationalRootSystem, smul_eq_mul] using congrArg (fun z : ℤ => (z : ℚ)) hk
+    (t.rationalBase ht).height i = (t.simplyConnectedBase ht).height i :=
+  height_rootPairingBaseChangeBase ..
 
 /-- The rational and integral pinned bases define the same set of positive root indices. -/
 theorem posRoots_rationalRootSystem :
@@ -345,6 +341,33 @@ theorem exists_simpleIndex_eq_of_mem_support {k : Fin t.numRoots}
     (hk : k ∈ (t.rationalBase ht).support) : ∃ i, t.simpleIndex ht i = k := by
   obtain ⟨i, hi⟩ := (t.simpleSupportEquiv ht).surjective ⟨k, hk⟩
   exact ⟨i, by rw [← coe_simpleSupportEquiv, hi]⟩
+
+/-! ## Coroots in coordinates -/
+
+/-- A coroot of the pinned rational root system is evaluated by the dot product. -/
+theorem coroot'_rationalRootSystem_apply (i : Fin t.numRoots) (x : Fin t.rank → ℚ) :
+    (t.rationalRootSystem ht).coroot' i x =
+      ∑ k, x k * ((t.simplyConnectedRootDatum ht).coroot i k : ℚ) := by
+  rw [LinearMap.flip_apply, toLinearMap_rationalRootSystem, dotProduct]
+  simp only [coroot_rationalRootSystem]
+
+/-- A simple coroot of the pinned rational root system reads off a coordinate. -/
+theorem coroot'_rationalRootSystem_simpleIndex (k : Fin t.rank) (x : Fin t.rank → ℚ) :
+    (t.rationalRootSystem ht).coroot' (t.simpleIndex ht k) x = x k := by
+  rw [LinearMap.flip_apply, toLinearMap_rationalRootSystem, coroot_rationalRootSystem_simpleIndex,
+    dotProduct_single, mul_one]
+
+/-- For the pinned rational root system, a weight takes natural values on the simple coroots exactly
+when its coordinates are natural numbers. -/
+theorem forall_mem_support_exists_natCast_coroot'_iff {x : Fin t.rank → ℚ} :
+    (∀ i ∈ (t.rationalBase ht).support, ∃ n : ℕ, (t.rationalRootSystem ht).coroot' i x = n) ↔
+      ∀ k, ∃ n : ℕ, x k = n := by
+  refine ⟨fun h k ↦ ?_, fun h i hi ↦ ?_⟩
+  · simpa only [coroot'_rationalRootSystem_simpleIndex] using h _ (simpleIndex_mem_support k)
+  · obtain ⟨k, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
+    simpa only [coroot'_rationalRootSystem_simpleIndex] using h k
+
+/-! ## The Cartan matrix of the pinned base -/
 
 /-- **The Cartan matrix of the pinned base is the standard Cartan matrix of the Dynkin type**, read
 through the Bourbaki numbering. This is what lets a construction stated against

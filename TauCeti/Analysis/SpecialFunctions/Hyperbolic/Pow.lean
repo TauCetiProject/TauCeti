@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Complex powers of hyperbolic functions
+# Real and complex powers of hyperbolic functions
 
 For real `t`, `1 ± tanh t = exp (± t) / cosh t` is positive (`Real.one_add_tanh`,
 `Real.one_sub_tanh`), so its complex powers are computed through the real logarithm:
@@ -21,6 +22,12 @@ The file also gives the derivative of `(2 cosh s)^σ` and the first and second d
 `(2 cosh s)^σ K w(cosh⁻² s)`, assuming respectively complex differentiability and analyticity
 of `w` at `cosh⁻² s`. These formulas support changes of variable in hypergeometric equations.
 
+For real powers, it bounds the change of `cosh (dist x z) ^ σ` when the point `x` of a pseudometric
+space moves.
+
+For `0 ≤ x`, the principal power `((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is the principal
+power `tanh (x / 2) ^ s`, the prefactor of an associated Legendre function of `cosh x`.
+
 ## Main results
 
 * `Complex.one_add_ofReal_tanh_cpow`:
@@ -31,9 +38,55 @@ of `w` at `cosh⁻² s`. These formulas support changes of variable in hypergeom
 * `Complex.hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq` and
   `Complex.deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq`: the first and second derivatives of
   `(2 cosh s)^σ K w(cosh⁻² s)` under pointwise regularity assumptions on `w`.
+* `Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow`:
+  `cosh (dist x z) ^ σ ≤ exp (|σ| * dist x y) * cosh (dist y z) ^ σ` for every real `σ`.
+* `Real.cosh_add_one_div_cosh_sub_one_cpow`: for `0 ≤ x`,
+  `((cosh x + 1) / (cosh x - 1)) ^ (-s / 2) = (sinh (x / 2) / cosh (x / 2)) ^ s`.
 -/
 
 public section
+
+namespace Real
+
+/-- In a pseudometric space, moving one of two points from `y` to `x` multiplies a real power
+`cosh (dist · z) ^ σ` by at most `exp (|σ| * dist x y)`, whatever the sign of `σ`. -/
+theorem cosh_dist_rpow_le_exp_mul_cosh_dist_rpow {X : Type*} [PseudoMetricSpace X] (x y z : X)
+    (σ : ℝ) : cosh (dist x z) ^ σ ≤ exp (|σ| * dist x y) * cosh (dist y z) ^ σ := by
+  have key (a b : X) {τ : ℝ} (hτ : 0 ≤ τ) :
+      cosh (dist a z) ^ τ ≤ exp (τ * dist a b) * cosh (dist b z) ^ τ := by
+    rw [mul_comm τ, exp_mul, ← mul_rpow (exp_pos _).le (cosh_pos _).le]
+    exact rpow_le_rpow (cosh_pos _).le (cosh_dist_le_exp_dist_mul_cosh_dist a b z) hτ
+  rcases le_total 0 σ with hσ | hσ
+  · simpa only [abs_of_nonneg hσ] using key x y hσ
+  · have h := key y x (neg_nonneg.2 hσ)
+    rw [rpow_neg (cosh_pos _).le, rpow_neg (cosh_pos _).le, dist_comm y x, ← div_eq_mul_inv,
+      inv_le_comm₀ (rpow_pos_of_pos (cosh_pos _) _)
+        (div_pos (exp_pos _) (rpow_pos_of_pos (cosh_pos _) _)), inv_div,
+      div_le_iff₀' (exp_pos _)] at h
+    rwa [abs_of_nonpos hσ]
+
+/-- For `0 ≤ x` and a complex exponent `s`, the principal power
+`((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is `(sinh (x / 2) / cosh (x / 2)) ^ s`, the
+principal power of `tanh (x / 2) ≥ 0`. This is the prefactor of an associated Legendre function
+of `cosh x`. -/
+theorem cosh_add_one_div_cosh_sub_one_cpow {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
+    ((((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1)) ^ (-s / 2) =
+      (((sinh (x / 2) : ℝ) : ℂ) / ((cosh (x / 2) : ℝ) : ℂ)) ^ s := by
+  have hy : 0 ≤ sinh (x / 2) / cosh (x / 2) :=
+    div_nonneg (sinh_nonneg_iff.2 (by linarith)) (cosh_pos _).le
+  -- the base is the nonnegative real `(tanh² (x / 2))⁻¹`
+  have hbase : (((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1) =
+      ((((sinh (x / 2) / cosh (x / 2)) ^ 2 : ℝ) : ℂ))⁻¹ := by
+    exact_mod_cast congrArg ((↑) : ℝ → ℂ) (cosh_add_one_div_cosh_sub_one x)
+  -- `tanh (x / 2) ≥ 0` has argument `0`, so `(tanh² (x / 2)) ^ (s / 2) = tanh (x / 2) ^ s`
+  -- does not cross the principal branch cut
+  have hpow : (((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ 2) ^ (s / 2) =
+      ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ s := by
+    rw [TauCeti.ofReal_pow_cpow hy, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
+  rw [hbase, Complex.inv_cpow_ofReal_nonneg (sq_nonneg _), ← Complex.cpow_neg, neg_div, neg_neg,
+    Complex.ofReal_pow, hpow, Complex.ofReal_div]
+
+end Real
 
 namespace Complex
 

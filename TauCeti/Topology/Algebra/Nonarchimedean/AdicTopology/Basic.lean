@@ -32,6 +32,7 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
 
 ## Main results
 
+* `WithIdeal.isAdic` : the topology of a ring with a registered ideal is the adic one.
 * `IsAdic.comap` : an adic topology transports along an inducing ring equivalence, without
   separate assumptions that either ring has continuous operations.
 * `IsAdic.isOpen_pow` : in a ring whose topology is `I`-adic, every power of `I` is open.
@@ -92,6 +93,10 @@ no. 6.
 -/
 
 public section
+
+/-- The topology which `WithIdeal` puts on a ring is the adic topology of the registered ideal. -/
+theorem WithIdeal.isAdic (R : Type*) [CommRing R] [WithIdeal R] : IsAdic (WithIdeal.i : Ideal R) :=
+  rfl
 
 namespace IsAdic
 
@@ -225,6 +230,20 @@ theorem isAdic_iff_isOpen_and_exists_pow_le {J : Ideal R} (hI : IsAdic I) :
       rw [pow_mul]
       exact Ideal.pow_right_mono hk n
 
+/-- If the extension to the target ring of one ideal of definition defines the target topology,
+the extension to the target ring of every ideal of definition does. The two source ideals
+contain powers of each other. -/
+theorem map_of_isAdic_map {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal R}
+    (hI : IsAdic I) (hJ : IsAdic J) {g : R →+* S} (hg : IsAdic (J.map g)) :
+    IsAdic (I.map g) := by
+  have : IsTopologicalRing S := hg ▸ (J.map g).nonarchimedean.toIsTopologicalRing
+  obtain ⟨-, m, hm⟩ := hI.isAdic_iff_isOpen_and_exists_pow_le.mp hJ
+  obtain ⟨-, n, hn⟩ := hJ.isAdic_iff_isOpen_and_exists_pow_le.mp hI
+  refine hg.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨Ideal.isOpen_of_isOpen_subideal ?_ (hg.isOpen_pow m), n, ?_⟩
+  · exact (Ideal.map_pow _ _ m).symm.trans_le (Ideal.map_mono hm)
+  · exact (Ideal.map_pow _ _ n).symm.trans_le (Ideal.map_mono hn)
+
 /-- Some positive power of an ideal of definition lies in any open ideal. -/
 theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) :
     ∃ n : ℕ, I ^ (n + 1) ≤ J := by
@@ -331,6 +350,12 @@ theorem continuous_iff_forall_isTopologicallyNilpotent {S : Type*} [CommRing S]
   rw [hI.continuous_iff_map_le_radical hJ hK hKfg, Ideal.map_le_iff_le_comap]
   simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap,
       hJ.isTopologicallyNilpotent_iff_mem_radical]
+
+/-- A ring homomorphism is continuous if it sends an ideal of definition into an ideal
+of definition of the target. -/
+theorem continuous_of_map_le {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal S}
+    (hI : IsAdic I) (hJ : IsAdic J) {f : R →+* S} (hf : I.map f ≤ J) : Continuous f :=
+  (hI.continuous_iff_exists_pos_pow_map_le hJ).mpr ⟨1, one_pos, by rwa [pow_one]⟩
 
 /-- A ring whose topology is the `I`-adic one is also `J`-adic for every finitely generated ideal
 `J` with the same radical as the finitely generated ideal `I`: each power of either ideal contains

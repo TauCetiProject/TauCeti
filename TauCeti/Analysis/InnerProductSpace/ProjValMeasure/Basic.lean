@@ -41,7 +41,8 @@ from the structure's laws.
   `inner_proj` between them and `proj`, the normalization `proj_univ : P(X) = 1`, and the
   multiplicativity law `proj_inter`.
 * `proj_idem`, `isSelfAdjoint_proj`, `isPositive_proj`, `proj_mul_eq_left_of_subset`,
-  `range_proj_mono`, `proj_eq_zero_iff_range_eq_bot`, `proj_union`, `proj_compl`,
+  `range_proj_mono`, `proj_eq_zero_iff_range_eq_bot`, `proj_union`,
+  `range_proj_union`, `proj_compl`,
   `norm_proj_apply_le`:
   the classical PVM laws, recovered from the structure.
 * `instCompleteSpaceRangeProj`, `starProjection_range_proj`: the range of `P(B)` is complete, and
@@ -267,6 +268,21 @@ lemma proj_union (P : ProjValMeasure X H) {B₁ B₂ : Set X}
     ring
   exact ContinuousLinearMap.eq_of_diagonal _ _ hdiag
 
+/-- The range of the projection of a union is the sum of the ranges. The sets need not be
+disjoint. -/
+theorem range_proj_union (P : ProjValMeasure X H) {B C : Set X} (hB : MeasurableSet B)
+    (hC : MeasurableSet C) :
+    (P.proj (B ∪ C) (hB.union hC)).range = (P.proj B hB).range ⊔ (P.proj C hC).range := by
+  refine le_antisymm ?_ (sup_le (P.range_proj_mono Set.subset_union_left hB _)
+    (P.range_proj_mono Set.subset_union_right hC _))
+  rintro _ ⟨x, rfl⟩
+  have h : P.proj (B ∪ C) (hB.union hC) = P.proj B hB + P.proj (C \ B) (hC.diff hB) := by
+    rw [← P.proj_union hB (hC.diff hB) Set.disjoint_sdiff_right]
+    exact P.proj_congr Set.union_sdiff_self.symm _ _
+  rw [h]
+  exact Submodule.add_mem_sup ⟨x, rfl⟩
+    (P.range_proj_mono Set.sdiff_subset (hC.diff hB) hC ⟨x, rfl⟩)
+
 /-- **Complementation**: the projection of a complement is the complementary
 projection. -/
 @[simp]
@@ -401,6 +417,32 @@ lemma norm_proj_apply_le (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSe
     (ξ : H) :
     ‖P.proj B hB ξ‖ ≤ ‖ξ‖ := by
   simpa using (P.proj B hB).le_of_opNorm_le (P.isStarProjection_proj B hB).norm_le ξ
+
+/-- Nested spectral compression bound: for `s₀ ⊆ s` and `t₀ ⊆ t`, the compression of `C` to the
+ranges of `P(s₀)` and `Q(t₀)` has norm at most `‖P(s) ∘L C ∘L Q(t)‖`. -/
+theorem norm_orthogonalProjectionOnto_comp_comp_subtypeL_le_of_subset
+    {Y E F : Type*} [MeasurableSpace Y]
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+    (P : ProjValMeasure X E) (Q : ProjValMeasure Y F) (C : F →L[ℂ] E)
+    {s s₀ : Set X} {t t₀ : Set Y} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hs₀ : MeasurableSet s₀) (ht₀ : MeasurableSet t₀) (hss : s₀ ⊆ s) (htt : t₀ ⊆ t) :
+    ‖(P.proj s₀ hs₀).range.orthogonalProjectionOnto ∘L C ∘L (Q.proj t₀ ht₀).range.subtypeL‖ ≤
+      ‖P.proj s hs ∘L C ∘L Q.proj t ht‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  have hQv : Q.proj t ht v = (v : F) := by
+    obtain ⟨z, hz⟩ := v.property
+    rw [← hz]
+    simpa only [_root_.mul_apply_eq_comp, ContinuousLinearMap.coe_coe] using
+      congrArg (fun T : F →L[ℂ] F ↦ T z) (Q.proj_mul_eq_right_of_subset htt ht₀ ht)
+  have hPsub : P.proj s₀ hs₀ = P.proj s₀ hs₀ * P.proj s hs :=
+    (P.proj_mul_eq_left_of_subset hss hs₀ hs).symm
+  rw [← Submodule.norm_coe, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Submodule.coe_orthogonalProjectionOnto_apply, P.starProjection_range_proj,
+    hPsub, _root_.mul_apply_eq_comp]
+  exact (P.norm_proj_apply_le _ _ _).trans <| by
+    simpa [ContinuousLinearMap.comp_apply, hQv] using
+      (P.proj s hs ∘L C ∘L Q.proj t ht).le_opNorm (v : F)
 
 /-! ## Strong countable additivity
 

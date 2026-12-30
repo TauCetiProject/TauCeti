@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 
 /-!
 # Symmetric monoidal structure on invertible sheaves
@@ -50,6 +51,8 @@ isomorphism classes therefore identifies the monoidal `Skeleton` of `InvertibleS
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackToFiniteLocallyFreeTensorIso`: the pullback
   of the vector bundle underlying `M ⊗ N` is the pullback of the line bundle
   `InvertibleSheaf.tensorProduct M N`;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.actionLeftEquivalence`: whenever the monoidal category
+  of line bundles acts on a category, every line bundle acts by an equivalence;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorObj`,
   `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorUnit`, and
   `TauCeti.AlgebraicGeometry.LineBundleClass.skeletonMulEquiv`: compatibility of `LineBundleClass`
@@ -119,6 +122,32 @@ instance toFiniteLocallyFreeMonoidal (X : Scheme.{u}) : (toFiniteLocallyFree X).
 /-- The inclusion of invertible sheaves into finite locally free sheaves is braided monoidal. -/
 instance toFiniteLocallyFreeBraided (X : Scheme.{u}) : (toFiniteLocallyFree X).Braided where
 
+/-- The tensor comparisons of the inclusion of invertible sheaves into finite locally free sheaves
+are identities: both tensor products are that of the underlying modules. -/
+@[simp]
+theorem toFiniteLocallyFree_μ (L M : InvertibleSheaf X) :
+    Functor.LaxMonoidal.μ (toFiniteLocallyFree X) L M = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse tensor comparisons of the inclusion of invertible sheaves into finite locally free
+sheaves are identities. -/
+@[simp]
+theorem toFiniteLocallyFree_δ (L M : InvertibleSheaf X) :
+    Functor.OplaxMonoidal.δ (toFiniteLocallyFree X) L M = 𝟙 _ :=
+  (rfl)
+
+/-- The unit comparison of the inclusion of invertible sheaves into finite locally free sheaves is
+an identity. -/
+@[simp]
+theorem toFiniteLocallyFree_ε : Functor.LaxMonoidal.ε (toFiniteLocallyFree X) = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse unit comparison of the inclusion of invertible sheaves into finite locally free
+sheaves is an identity. -/
+@[simp]
+theorem toFiniteLocallyFree_η : Functor.OplaxMonoidal.η (toFiniteLocallyFree X) = 𝟙 _ :=
+  (rfl)
+
 /-- Invertible sheaves are quasicoherent. -/
 lemma isInvertible_le_isQuasicoherent (X : Scheme.{u}) :
     SheafOfModules.isInvertible X ≤ _root_.SheafOfModules.isQuasicoherent X.ringCatSheaf :=
@@ -127,6 +156,11 @@ lemma isInvertible_le_isQuasicoherent (X : Scheme.{u}) :
 /-- The fully faithful inclusion of line bundles into quasicoherent sheaves. -/
 abbrev toQuasicoherent (X : Scheme.{u}) : InvertibleSheaf X ⥤ QuasicoherentSheaf X :=
   ObjectProperty.ιOfLE (isInvertible_le_isQuasicoherent X)
+
+/-- The inclusion into quasicoherent sheaves does not change underlying morphisms of sheaves. -/
+theorem toQuasicoherent_map_hom {L M : InvertibleSheaf X} (φ : L ⟶ M) :
+    ((toQuasicoherent X).map φ).hom = φ.hom :=
+  rfl
 
 -- Quasi-coherence is a monoidal property for the category structure of `X.Modules`, which
 -- instance search does not find through `QuasicoherentSheaf X`, so it is passed explicitly.
@@ -185,6 +219,79 @@ theorem trivialIsoTensorUnit_hom_hom (X : Scheme.{u}) :
 theorem trivialIsoTensorUnit_inv_hom (X : Scheme.{u}) :
     (trivialIsoTensorUnit X).inv.hom = (trivialObjIsoUnit X).inv :=
   (rfl)
+
+/-- Evaluation of a line bundle against its dual, as an isomorphism to the monoidal unit
+in the category of line bundles. -/
+def tensorDualUnitIso (L : InvertibleSheaf X) : L ⊗ L.dual ≅ 𝟙_ (InvertibleSheaf X) :=
+  (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫ trivialIsoTensorUnit X
+
+/-- Monoidal evaluation is the explicit tensor evaluation transported through the tensor
+and unit comparisons. -/
+theorem tensorDualUnitIso_def (L : InvertibleSheaf X) :
+    tensorDualUnitIso L =
+      (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫ trivialIsoTensorUnit X :=
+  (rfl)
+
+/-- The forward map of the monoidal evaluation is evaluation of the underlying modules. -/
+@[simp]
+theorem tensorDualUnitIso_hom_hom (L : InvertibleSheaf X) :
+    (tensorDualUnitIso L).hom.hom = (evaluationDualIso L).hom := by
+  simp only [tensorDualUnitIso, Iso.trans_hom, Iso.symm_hom,
+    ObjectProperty.FullSubcategory.comp_hom, tensorProductIsoTensor_inv_hom,
+    tensorDualIso_hom_hom, trivialIsoTensorUnit_hom_hom, tensorDualIsoSheaf_eq,
+    Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- Left evaluation of a line bundle and its dual as an isomorphism to the monoidal unit. -/
+def dualTensorUnitIso (L : InvertibleSheaf X) : L.dual ⊗ L ≅ 𝟙_ (InvertibleSheaf X) :=
+  β_ L.dual L ≪≫ tensorDualUnitIso L
+
+/-- Left evaluation interchanges the factors before applying the tensor evaluation. -/
+theorem dualTensorUnitIso_def (L : InvertibleSheaf X) :
+    dualTensorUnitIso L = β_ L.dual L ≪≫ tensorDualUnitIso L := (rfl)
+
+/-- The forward map of left evaluation swaps the factors and evaluates the underlying modules. -/
+@[simp]
+theorem dualTensorUnitIso_hom_hom (L : InvertibleSheaf X) :
+    (dualTensorUnitIso L).hom.hom =
+      (β_ L.dual L).hom.hom ≫ (evaluationDualIso L).hom := by
+  simp only [dualTensorUnitIso_def, Iso.trans_hom, ObjectProperty.FullSubcategory.comp_hom,
+    tensorDualUnitIso_hom_hom]
+
+section Action
+
+open MonoidalLeftAction
+
+variable (D : Type*) [Category* D] [MonoidalLeftAction (InvertibleSheaf X) D]
+
+/-- Whenever line bundles act on a category, every line bundle `L` acts by an equivalence, whose
+inverse is the action of the dual of `L`. -/
+def actionLeftEquivalence (L : InvertibleSheaf X) : D ≌ D :=
+  actionLeftEquivOfIso D (dualTensorUnitIso L) (tensorDualUnitIso L)
+
+/-- The functor of `actionLeftEquivalence D L` is the action of `L`. -/
+@[simp]
+theorem actionLeftEquivalence_functor (L : InvertibleSheaf X) :
+    (actionLeftEquivalence D L).functor = actionLeft D L :=
+  actionLeftEquivOfIso_functor D _ _
+
+/-- The inverse of `actionLeftEquivalence D L` is the action of the dual of `L`. -/
+@[simp]
+theorem actionLeftEquivalence_inverse (L : InvertibleSheaf X) :
+    (actionLeftEquivalence D L).inverse = actionLeft D L.dual :=
+  actionLeftEquivOfIso_inverse D _ _
+
+instance isEquivalence_actionLeft (L : InvertibleSheaf X) : (actionLeft D L).IsEquivalence :=
+  actionLeftEquivalence_functor D L ▸ (actionLeftEquivalence D L).isEquivalence_functor
+
+end Action
+
+/-- The monoidal evaluation commutes with a line bundle isomorphism and its dual. -/
+@[reassoc]
+theorem tensorDualUnitIso_naturality {L K : InvertibleSheaf X} (e : L ≅ K) :
+    (e.hom ⊗ₘ (dualCongr e).hom) ≫ (tensorDualUnitIso K).hom = (tensorDualUnitIso L).hom := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, tensorDualUnitIso_hom_hom]
+  exact evaluationDualIso_naturality e
 
 /-- Pulling back the vector bundle `M ⊗ N` underlying a tensor product of line bundles along
 `f : Y ⟶ X` gives the sheaf underlying the pullback of the line bundle `M.tensorProduct N`. -/

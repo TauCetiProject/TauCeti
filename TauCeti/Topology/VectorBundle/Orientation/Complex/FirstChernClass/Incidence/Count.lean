@@ -50,9 +50,8 @@ For loops `γ : ℝ / aℤ → X` and `δ : ℝ / bℤ → Y` with the classes `
 `δ_*[ℝ / bℤ]` is the sum of the local indices of `(s, t) ↦ α (γ s, δ t)` on the torus with the
 product of the positive orientations of the circles
 (`TauCeti.singularKronecker_singularSlant_addCircleFundamentalClass_firstChernClass_eq_sum_sectionIndex`):
-the circuit classes are the fundamental classes of the reversed orientations
-(`AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation`), and reversing both
-factors does not change the product orientation.
+the circuit classes are the fundamental classes of these orientations
+(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`).
 
 So the point and loop classes take, on cycles carried by closed oriented manifolds, the values of
 the weighted incidence counts; the classes themselves are supported on the incidence loci
@@ -196,16 +195,12 @@ theorem
             ((AddCircle.orientation a).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
             ((AddCircle.orientation b).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)))
           (Pullback.continuous_section_comp hα (γ.prodMap δ).continuous) z := by
-  -- The circuit classes are the fundamental classes of the reversed orientations, and reversing
-  -- both factors does not change the product orientation.
+  -- The circuit classes are the fundamental classes of the positive orientations.
   have h := singularKronecker_singularSlant_firstChernClass_eq_sum_sectionIndex hF (p := 1)
-    (q := 1) rfl ((-AddCircle.orientation a).toHomologicalOrientation (by simp))
-    ((-AddCircle.orientation b).toHomologicalOrientation (by simp)) (by simp) (by simp) γ δ hα hZ
-  rw [AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation,
-    AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation,
-    Manifold.Orientation.toHomologicalOrientation_neg,
-    Manifold.Orientation.toHomologicalOrientation_neg, HomologicalOrientation.neg_prod,
-    HomologicalOrientation.prod_neg, neg_neg] at h
+    (q := 1) rfl ((AddCircle.orientation a).toHomologicalOrientation (by simp))
+    ((AddCircle.orientation b).toHomologicalOrientation (by simp)) (by simp) (by simp) γ δ hα hZ
+  rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation,
+    AddCircle.intFundamentalClass_toHomologicalOrientation_orientation] at h
   exact h
 
 end TauCeti

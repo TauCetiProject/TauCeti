@@ -67,6 +67,10 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
 * `TauCeti.IsotropicSplitting.centerCoeff_conjTranspose_mul_mul_adelicUnipotent_mul_adelicLevi`:
   for `a ∈ GL_p(E)`, `f_{D, a* T a}(n(c, b) m(q, g₀)) = f_{D,T}(n(c a*, a b a*) m(a q, g₀))`.
 * `TauCeti.IsotropicSplitting.continuous_partialMean`: for isotropic `u`, `f⁺` is continuous.
+* `TauCeti.IsotropicSplitting.partialMean_mul_of_forall_mul`: if `f` is right invariant under `h`,
+  so is `f⁺`.
+* `TauCeti.IsotropicSplitting.exists_centerCoeff_ne_zero_of_shiftedMean_ne_zero`: if
+  `φ⁺_g(a) ≠ 0`, then `f_{D,T}(n_u(b) n_v(a) g) ≠ 0` for some `b`.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 
@@ -196,6 +200,14 @@ theorem partialMean_def (u : Matrix n₀ Unit E) (T : Matrix p p E)
         D.centerCoeff T f (D.adelicLineShift hj u b * g) :=
   (rfl)
 
+/-- The partial mean of a function right invariant under `h` is right invariant under `h`. -/
+theorem partialMean_mul_of_forall_mul (u : Matrix n₀ Unit E) (T : Matrix p p E)
+    {f : adelicUnitaryGroup E s → ℂ} {h : adelicUnitaryGroup E s} (hh : ∀ x, f (x * h) = f x)
+    (g : adelicUnitaryGroup E s) :
+    D.partialMean hj u T f (g * h) = D.partialMean hj u T f g := by
+  have hf : (fun y ↦ f (y * h)) = f := funext hh
+  simp only [partialMean_def, ← mul_assoc, ← centerCoeff_comp_mul_right, hf]
+
 /-- The **shifted mean** `f⁺(n_v(a) g)` of an adelic row `a`, where `f⁺` is the partial mean along
 `u` and `n_v` the line shift along a second column `v` of the core; for isotropic `u` and `v` with
 `v* J₀ u = 1` it is `φ⁺_g(-a)` in the conventions of grh-lean. -/
@@ -217,6 +229,17 @@ theorem shiftedMean_zero (u v : Matrix n₀ Unit E) (T : Matrix p p E)
     (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
     D.shiftedMean hj u v T f g 0 = D.partialMean hj u T f g := by
   rw [shiftedMean_def, adelicLineShift_zero, one_mul]
+
+/-- If the shifted mean `φ⁺_g(a) = f⁺(n_v(a) g)` does not vanish, then the Fourier coefficient
+`f_{D,T}` does not vanish at some `n_u(b) n_v(a) g`: a mean of zeros is zero. -/
+theorem exists_centerCoeff_ne_zero_of_shiftedMean_ne_zero (u v : Matrix n₀ Unit E)
+    (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s)
+    {a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]}
+    (ha : D.shiftedMean hj u v T f g a ≠ 0) :
+    ∃ b, D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g)) ≠ 0 := by
+  by_contra h
+  push Not at h
+  exact ha (by simp only [shiftedMean_def, partialMean_def, h, AddSubgroup.quotientMean_const])
 
 /-! ### Laws of the Fourier coefficients along the centre
 

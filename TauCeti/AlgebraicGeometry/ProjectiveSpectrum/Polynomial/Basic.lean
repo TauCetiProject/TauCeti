@@ -7,17 +7,25 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
-public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Rename
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Polynomial projective spectra
 
 The projective spectrum of a polynomial ring with finitely many degree-one variables is
-projective over its coefficient ring. Its graded symmetric-algebra presentation gives the
-closed immersion into the ambient scheme used by `Scheme.IsProjectiveOver`.
+projective over its coefficient ring. Over a domain it is integral as soon as there is a variable.
+A basis `b` of an `R`-module `M`, indexed by `ι`, identifies the projective spectrum
+`Proj (Sym_R M)` of the module of homogeneous coordinates `M` with the polynomial projective space
+`Proj R[Xᵢ | i ∈ ι]` over `Spec R` (`Module.Basis.projSymmetricAlgebraIsoPolynomial`), sending the
+generator of `b i` to `Xᵢ`. For the standard basis of `σ →₀ R` this gives the closed immersion
+into the ambient scheme used by `Scheme.IsProjectiveOver`.
+Renaming the variables along a bijection `σ ≃ τ` identifies `Proj R[σ]` with `Proj R[τ]` over
+`Spec R` (`Proj.polynomialIsoOfEquiv`).
 
 For a singleton variable type the unique standard chart is the whole scheme, and its
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
@@ -47,6 +55,15 @@ theorem iSup_basicOpen_X_eq_top :
     ⨆ i : σ, basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) = ⊤ :=
   iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R) MvPolynomial.X
     (MvPolynomial.irrelevant_eq_span_X σ R).le
+
+/-- Polynomial projective space over a domain, with at least one coordinate, is integral. -/
+instance isIntegral_polynomial [IsDomain R] [Nonempty σ] :
+    IsIntegral (Proj (MvPolynomial.homogeneousSubmodule σ R)) := by
+  obtain ⟨j⟩ := ‹Nonempty σ›
+  refine isIntegral_of_isDomain _ fun h ↦ MvPolynomial.X_ne_zero (R := R) j ?_
+  have := HomogeneousIdeal.mem_irrelevant_of_mem (MvPolynomial.homogeneousSubmodule σ R) one_pos
+    (MvPolynomial.X_mem_homogeneousSubmodule (R := R) j)
+  rwa [h, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at this
 
 section Singleton
 
@@ -90,37 +107,127 @@ theorem over_polynomial :
     Proj (MvPolynomial.homogeneousSubmodule σ R) ↘ Spec (.of R) =
       toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) := rfl
 
-/-- The projective embedding induced by the graded symmetric-algebra presentation. -/
-noncomputable def polynomialProjectiveEmbedding :
-    Proj (MvPolynomial.homogeneousSubmodule σ R) ⟶
-      Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (σ →₀ R)) :=
-  map (MvPolynomial.symmetricPresentation R σ)
-    (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-      (MvPolynomial.symmetricPresentation_surjective R σ))
+end AlgebraicGeometry.Proj
 
-/-- The polynomial projective embedding is the map on `Proj` induced by the graded presentation. -/
-theorem polynomialProjectiveEmbedding_def :
-    polynomialProjectiveEmbedding R σ =
-      map (MvPolynomial.symmetricPresentation R σ)
+namespace Module.Basis
+
+open AlgebraicGeometry TauCeti.SymmetricAlgebra
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+universe u
+
+variable {R M ι : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
+
+/-- The isomorphism between the projective spectrum `Proj (Sym_R M)` of the module of homogeneous
+coordinates `M` and the polynomial projective space `Proj R[Xᵢ]` induced by a basis `b` of `M`
+indexed by `ι`. It identifies the coordinate `b i` with the variable `Xᵢ`. -/
+noncomputable def projSymmetricAlgebraIsoPolynomial (b : Basis ι R M) :
+    Proj (homogeneousSubmodule R M) ≅ Proj (MvPolynomial.homogeneousSubmodule ι R) :=
+  Proj.mapIso (SymmetricAlgebra.equivMvPolynomialSymmGraded b)
+    (SymmetricAlgebra.equivMvPolynomialGraded b) (fun a ↦ by simp) (fun p ↦ by simp)
+
+/-- The basis isomorphism is the map of projective spectra induced by the graded inverse of the
+polynomial equivalence. -/
+theorem projSymmetricAlgebraIsoPolynomial_hom (b : Basis ι R M) :
+    b.projSymmetricAlgebraIsoPolynomial.hom =
+      Proj.map (SymmetricAlgebra.equivMvPolynomialSymmGraded b)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (MvPolynomial.symmetricPresentation_surjective R σ)) :=
-  (rfl)
+          fun a ↦ ⟨SymmetricAlgebra.equivMvPolynomial b a, by simp⟩) := by
+  rw [projSymmetricAlgebraIsoPolynomial, Proj.mapIso_hom]
 
-/-- The graded presentation induces a closed immersion, for any coordinate type. -/
-instance isClosedImmersion_polynomialProjectiveEmbedding :
-    IsClosedImmersion (polynomialProjectiveEmbedding R σ) :=
-  isClosedImmersion_map _ _ (MvPolynomial.symmetricPresentation_surjective R σ)
+/-- The inverse of the basis isomorphism is the map of projective spectra induced by the graded
+polynomial equivalence. -/
+theorem projSymmetricAlgebraIsoPolynomial_inv (b : Basis ι R M) :
+    b.projSymmetricAlgebraIsoPolynomial.inv =
+      Proj.map (SymmetricAlgebra.equivMvPolynomialGraded b)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          fun p ↦ ⟨(SymmetricAlgebra.equivMvPolynomial b).symm p, by simp⟩) := by
+  rw [projSymmetricAlgebraIsoPolynomial, Proj.mapIso_inv]
 
-/-- The polynomial projective embedding preserves coefficients. -/
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj (Sym_R M)` exactly
+when the corresponding element of the symmetric algebra lies in the prime of that point. -/
+@[simp]
+theorem mem_projSymmetricAlgebraIsoPolynomial_hom_asHomogeneousIdeal (b : Basis ι R M)
+    (x : ProjectiveSpectrum (homogeneousSubmodule R M)) (p : MvPolynomial ι R) :
+    p ∈ (b.projSymmetricAlgebraIsoPolynomial.hom x :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule ι R)).asHomogeneousIdeal ↔
+      (SymmetricAlgebra.equivMvPolynomial b).symm p ∈ x.asHomogeneousIdeal := by
+  rw [projSymmetricAlgebraIsoPolynomial_hom, Proj.map_asHomogeneousIdeal,
+    ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp [HomogeneousIdeal.mem_iff]
+
+/-- An element of the symmetric algebra lies in the homogeneous prime of the image of a point of
+`Proj R[Xᵢ]` exactly when the corresponding polynomial lies in the prime of that point. -/
+@[simp]
+theorem mem_projSymmetricAlgebraIsoPolynomial_inv_asHomogeneousIdeal (b : Basis ι R M)
+    (y : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule ι R)) (a : SymmetricAlgebra R M) :
+    a ∈ (b.projSymmetricAlgebraIsoPolynomial.inv y :
+        ProjectiveSpectrum (homogeneousSubmodule R M)).asHomogeneousIdeal ↔
+      SymmetricAlgebra.equivMvPolynomial b a ∈ y.asHomogeneousIdeal := by
+  rw [projSymmetricAlgebraIsoPolynomial_inv, Proj.map_asHomogeneousIdeal,
+    ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp [HomogeneousIdeal.mem_iff]
+
+/-- The polynomial standard open of a variable pulls back along the basis isomorphism to the
+coordinate open of the corresponding basis vector. -/
+@[simp]
+theorem projSymmetricAlgebraIsoPolynomial_hom_preimage_basicOpen (b : Basis ι R M) (i : ι) :
+    b.projSymmetricAlgebraIsoPolynomial.hom ⁻¹ᵁ
+        Proj.basicOpen (MvPolynomial.homogeneousSubmodule ι R) (MvPolynomial.X i) =
+      Proj.basicOpen (homogeneousSubmodule R M) (SymmetricAlgebra.ι R M (b i)) := by
+  rw [projSymmetricAlgebraIsoPolynomial_hom, Proj.map_preimage_basicOpen,
+    SymmetricAlgebra.equivMvPolynomialSymmGraded_apply, SymmetricAlgebra.equivMvPolynomial_symm_X]
+
+/-- The coordinate open of a basis vector pulls back, along the inverse of the basis isomorphism,
+to the polynomial standard open of the corresponding variable. -/
+@[simp]
+theorem projSymmetricAlgebraIsoPolynomial_inv_preimage_basicOpen (b : Basis ι R M) (i : ι) :
+    b.projSymmetricAlgebraIsoPolynomial.inv ⁻¹ᵁ
+        Proj.basicOpen (homogeneousSubmodule R M) (SymmetricAlgebra.ι R M (b i)) =
+      Proj.basicOpen (MvPolynomial.homogeneousSubmodule ι R) (MvPolynomial.X i) := by
+  rw [projSymmetricAlgebraIsoPolynomial_inv, Proj.map_preimage_basicOpen,
+    SymmetricAlgebra.equivMvPolynomialGraded_apply, SymmetricAlgebra.equivMvPolynomial_ι_apply]
+
+/-- The isomorphism induced by a basis lies over `Spec R`: it carries the coefficient morphism of
+the polynomial projective space to that of `Proj (Sym_R M)`. -/
 @[reassoc (attr := simp)]
-theorem polynomialProjectiveEmbedding_projToSpec :
-    polynomialProjectiveEmbedding R σ ≫ TauCeti.SymmetricAlgebra.projToSpec R (σ →₀ R) =
-      toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) := by
-  rw [polynomialProjectiveEmbedding, TauCeti.SymmetricAlgebra.projToSpec_def, ← toSpecCoeff_def]
-  apply map_toSpecCoeff
-  intro r
-  apply Subtype.ext
-  simp
+theorem projSymmetricAlgebraIsoPolynomial_hom_toSpecCoeff (b : Basis ι R M) :
+    b.projSymmetricAlgebraIsoPolynomial.hom ≫
+        Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule ι R) =
+      projToSpec R M := by
+  rw [projToSpec_def, ← Proj.toSpecCoeff_def, projSymmetricAlgebraIsoPolynomial_hom]
+  exact Proj.map_toSpecCoeff _ _ _ fun r ↦ Subtype.ext (by
+    simpa [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap] using
+      (SymmetricAlgebra.equivMvPolynomial b).symm.commutes r)
+
+/-- The inverse of the isomorphism induced by a basis lies over `Spec R`: it carries the
+coefficient morphism of `Proj (Sym_R M)` to that of the polynomial projective space. -/
+@[reassoc (attr := simp)]
+theorem projSymmetricAlgebraIsoPolynomial_inv_projToSpec (b : Basis ι R M) :
+    b.projSymmetricAlgebraIsoPolynomial.inv ≫ projToSpec R M =
+      Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule ι R) := by
+  rw [Iso.inv_comp_eq, projSymmetricAlgebraIsoPolynomial_hom_toSpecCoeff]
+
+/-- The isomorphism induced by a basis is a morphism of schemes over `Spec R`. -/
+instance isOver_projSymmetricAlgebraIsoPolynomial_hom (b : Basis ι R M) :
+    b.projSymmetricAlgebraIsoPolynomial.hom.IsOver (Spec (.of R)) :=
+  ⟨projSymmetricAlgebraIsoPolynomial_hom_toSpecCoeff b⟩
+
+/-- The inverse of the isomorphism induced by a basis is a morphism of schemes over `Spec R`. -/
+instance isOver_projSymmetricAlgebraIsoPolynomial_inv (b : Basis ι R M) :
+    b.projSymmetricAlgebraIsoPolynomial.inv.IsOver (Spec (.of R)) :=
+  ⟨projSymmetricAlgebraIsoPolynomial_inv_projToSpec b⟩
+
+end Module.Basis
+
+namespace AlgebraicGeometry.Proj
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+universe u
+
+variable (R σ : Type u) [CommRing R]
 
 section Map
 
@@ -148,26 +255,147 @@ theorem map_toSpecCoeff_polynomial
 
 end Map
 
-/-- A coordinate open pulls back to the polynomial standard open with the same index. -/
-@[simp]
-theorem polynomialProjectiveEmbedding_preimage_basicOpen (i : σ) :
-    polynomialProjectiveEmbedding R σ ⁻¹ᵁ
-        basicOpen (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (σ →₀ R))
-          (SymmetricAlgebra.ι R (σ →₀ R) (Finsupp.single i 1)) =
-      basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) := by
-  rw [polynomialProjectiveEmbedding, map_preimage_basicOpen,
-    MvPolynomial.symmetricPresentation_ι_single]
+section Reindex
 
-/-- The projective embedding is a morphism over the coefficient ring. -/
-instance isOver_polynomialProjectiveEmbedding :
-    (polynomialProjectiveEmbedding R σ).IsOver (Spec (.of R)) where
-  comp_over := polynomialProjectiveEmbedding_projToSpec R σ
+variable {σ} {τ υ : Type u}
+
+/-- The isomorphism `Proj R[σ] ≅ Proj R[τ]` of polynomial projective spaces induced by a bijection
+`e : σ ≃ τ` of the coordinates: the map of projective spectra induced by the graded renamings of
+the variables along `e.symm` and `e` (`polynomialIsoOfEquiv_hom`, `polynomialIsoOfEquiv_inv`). -/
+noncomputable def polynomialIsoOfEquiv (e : σ ≃ τ) :
+    Proj (MvPolynomial.homogeneousSubmodule σ R) ≅ Proj (MvPolynomial.homogeneousSubmodule τ R) :=
+  mapIso (MvPolynomial.renameGraded R e.symm) (MvPolynomial.renameGraded R e)
+    (fun p ↦ by simp [MvPolynomial.rename_rename]) (fun p ↦ by simp [MvPolynomial.rename_rename])
+
+/-- The isomorphism induced by a bijection `e` of the coordinates is the map of projective spectra
+induced by renaming the variables along `e.symm`. -/
+theorem polynomialIsoOfEquiv_hom (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom =
+      map (MvPolynomial.renameGraded R e.symm)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          fun p ↦ ⟨MvPolynomial.rename e p, by simp [MvPolynomial.rename_rename]⟩) := by
+  rw [polynomialIsoOfEquiv, mapIso_hom]
+
+/-- The inverse of the isomorphism induced by a bijection `e` of the coordinates is the map of
+projective spectra induced by renaming the variables along `e`. -/
+theorem polynomialIsoOfEquiv_inv (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv =
+      map (MvPolynomial.renameGraded R e)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          fun p ↦ ⟨MvPolynomial.rename e.symm p, by simp [MvPolynomial.rename_rename]⟩) := by
+  rw [polynomialIsoOfEquiv, mapIso_inv]
+
+/-- Renaming the coordinates along the identity is the identity. -/
+@[simp]
+theorem polynomialIsoOfEquiv_refl : polynomialIsoOfEquiv R (Equiv.refl σ) = Iso.refl _ := by
+  ext1
+  rw [polynomialIsoOfEquiv_hom, Iso.refl_hom, ← map_id]
+  congr 1
+  exact GradedRingHom.ext fun p ↦ by simp
+
+/-- The inverse of the renaming of the coordinates along `e` is the renaming along `e.symm`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_symm (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).symm = polynomialIsoOfEquiv R e.symm := by
+  ext1
+  rw [Iso.symm_hom, polynomialIsoOfEquiv_inv, polynomialIsoOfEquiv_hom]
+  simp only [Equiv.symm_symm]
+
+/-- Renaming the coordinates along `e` and then along `f` is renaming along `e.trans f`. -/
+theorem polynomialIsoOfEquiv_trans (e : σ ≃ τ) (f : τ ≃ υ) :
+    polynomialIsoOfEquiv R (e.trans f) = polynomialIsoOfEquiv R e ≪≫ polynomialIsoOfEquiv R f := by
+  ext1
+  rw [Iso.trans_hom, polynomialIsoOfEquiv_hom, polynomialIsoOfEquiv_hom, polynomialIsoOfEquiv_hom,
+    ← map_comp]
+  congr 1
+  rw [MvPolynomial.renameGraded_comp_renameGraded]
+  rfl
+
+/-- The isomorphism induced by a bijection of the coordinates lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem polynomialIsoOfEquiv_hom_toSpecCoeff (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) := by
+  have h : MvPolynomial.constantCoeff.comp
+      ((MvPolynomial.renameGraded R e.symm).toRingHom.comp MvPolynomial.C) = RingHom.id R :=
+    RingHom.ext fun x ↦ by simp
+  rw [polynomialIsoOfEquiv_hom, map_toSpecCoeff_polynomial, h, CommRingCat.ofHom_id, Spec.map_id,
+    Category.comp_id]
+
+/-- The inverse of the isomorphism induced by a bijection of the coordinates lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem polynomialIsoOfEquiv_inv_toSpecCoeff (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) := by
+  rw [Iso.inv_comp_eq, polynomialIsoOfEquiv_hom_toSpecCoeff]
+
+/-- The isomorphism induced by a bijection of the coordinates is a morphism of schemes over
+`Spec R`. -/
+instance isOver_polynomialIsoOfEquiv_hom (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom.IsOver (Spec (.of R)) :=
+  ⟨polynomialIsoOfEquiv_hom_toSpecCoeff R e⟩
+
+/-- The inverse of the isomorphism induced by a bijection of the coordinates is a morphism of
+schemes over `Spec R`. -/
+instance isOver_polynomialIsoOfEquiv_inv (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv.IsOver (Spec (.of R)) :=
+  ⟨polynomialIsoOfEquiv_inv_toSpecCoeff R e⟩
+
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj R[σ]` under the
+renaming of the coordinates along `e` exactly when its renaming along `e.symm` lies in the prime of
+that point. -/
+@[simp]
+theorem mem_polynomialIsoOfEquiv_hom_asHomogeneousIdeal (e : σ ≃ τ)
+    (x : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule σ R)) (p : MvPolynomial τ R) :
+    p ∈ ((polynomialIsoOfEquiv R e).hom x :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule τ R)).asHomogeneousIdeal ↔
+      MvPolynomial.rename e.symm p ∈ x.asHomogeneousIdeal := by
+  rw [polynomialIsoOfEquiv_hom, map_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
+    HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp [HomogeneousIdeal.mem_iff]
+
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj R[τ]` under the
+inverse renaming of the coordinates along `e` exactly when its renaming along `e` lies in the
+prime of that point. -/
+@[simp]
+theorem mem_polynomialIsoOfEquiv_inv_asHomogeneousIdeal (e : σ ≃ τ)
+    (y : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule τ R)) (p : MvPolynomial σ R) :
+    p ∈ ((polynomialIsoOfEquiv R e).inv y :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule σ R)).asHomogeneousIdeal ↔
+      MvPolynomial.rename e p ∈ y.asHomogeneousIdeal := by
+  rw [polynomialIsoOfEquiv_inv, map_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
+    HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp [HomogeneousIdeal.mem_iff]
+
+/-- The standard open of the variable `X (e i)` pulls back, along the renaming of the coordinates
+along `e`, to the standard open of `X i`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_hom_preimage_basicOpen (e : σ ≃ τ) (i : σ) :
+    (polynomialIsoOfEquiv R e).hom ⁻¹ᵁ
+        basicOpen (MvPolynomial.homogeneousSubmodule τ R) (MvPolynomial.X (e i)) =
+      basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) := by
+  rw [polynomialIsoOfEquiv_hom, map_preimage_basicOpen, MvPolynomial.renameGraded_apply,
+    MvPolynomial.rename_X, Equiv.symm_apply_apply]
+
+/-- The standard open of the variable `X i` pulls back, along the inverse renaming of the
+coordinates along `e`, to the standard open of `X (e i)`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_inv_preimage_basicOpen (e : σ ≃ τ) (i : σ) :
+    (polynomialIsoOfEquiv R e).inv ⁻¹ᵁ
+        basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) =
+      basicOpen (MvPolynomial.homogeneousSubmodule τ R) (MvPolynomial.X (e i)) := by
+  rw [polynomialIsoOfEquiv_inv, map_preimage_basicOpen, MvPolynomial.renameGraded_apply,
+    MvPolynomial.rename_X]
+
+end Reindex
 
 /-- A polynomial projective spectrum on finitely many coordinates is projective over the base. -/
 instance isProjectiveOver_polynomial [Finite σ] :
     (Proj (MvPolynomial.homogeneousSubmodule σ R)).IsProjectiveOver R := by
   have : Module.Finite R (σ →₀ R) := Module.Finite.finsupp
-  exact Scheme.IsProjectiveOver.of_isClosedImmersion R (polynomialProjectiveEmbedding R σ)
+  exact Scheme.IsProjectiveOver.of_isClosedImmersion R
+    (Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R)).projSymmetricAlgebraIsoPolynomial.inv
 
 
 section Charts

@@ -48,6 +48,8 @@ a chart with the inverse Gram matrix of the chart frame.
   sections.
 * `CovariantDerivative.exists_norm_sq_le_and_innerCovariantDerivative_self_le`: on a compact
   manifold, `|σ|²` and `|∇σ|²` are bounded for a smooth section `σ`.
+* `CovariantDerivative.exists_norm_covariantDerivative_le`: on a compact manifold, the operator
+  norm of `∇σ` is bounded for a smooth section `σ`.
 -/
 
 public section
@@ -232,5 +234,14 @@ theorem exists_norm_sq_le_and_innerCovariantDerivative_self_le [CompactSpace M]
   · rw [← real_inner_self_eq_norm_sq]
     exact (hA (Set.mem_range_self x)).trans ((le_max_left _ _).trans (le_max_left _ _))
   · exact (hB (Set.mem_range_self x)).trans ((le_max_right _ _).trans (le_max_left _ _))
+
+/-- On a compact manifold, the operator norm of the covariant derivative of a smooth section is
+bounded. -/
+theorem exists_norm_covariantDerivative_le [CompactSpace M] (hσ : CMDiff ∞ (T% σ)) :
+    ∃ C, ∀ x, ‖cov σ x‖ ≤ C := by
+  obtain ⟨C, hC⟩ :=
+    (isCompact_range (cov.contMDiff_innerCovariantDerivative hσ hσ).continuous).bddAbove
+  exact ⟨√C, fun x ↦ (cov.norm_le_sqrt_innerCovariantDerivative σ x).trans
+    (Real.sqrt_le_sqrt (hC (Set.mem_range_self x)))⟩
 
 end CovariantDerivative

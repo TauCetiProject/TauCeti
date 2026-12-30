@@ -26,7 +26,8 @@ off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (e�
 (`Matrix.submatrix_mul_reindex_mul_submatrix`), restricts `M *ᵥ v` to chosen rows
 (`Matrix.submatrix_id_mulVec`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
-therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
+therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`); so has every matrix
+some of whose rows form the identity matrix (`Matrix.mulVec_injective_of_submatrix_eq_one`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
 (`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
 (`Matrix.submatrixLinearMap`).
@@ -56,6 +57,9 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`,
   `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
   annihilation for coordinate-inclusion matrices `(1 : Matrix n n α).submatrix id σ`.
+* `Matrix.diagonal_mul_submatrix_one`, `Matrix.submatrix_one_mul_diagonal`: a diagonal matrix with
+  constant entry `c` along `σ` scales `(1 : Matrix n n α).submatrix id σ` on the left, and
+  `(1 : Matrix n n α).submatrix σ id` on the right, by `c`.
 * `Matrix.submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul`: if `K - 1` is `u - 1` placed on
   the coordinates in the image of an injective `σ`, then the `σ × σ` block of `K * A - 1` is `u`
   times that of `A`, minus `1`.
@@ -219,6 +223,13 @@ theorem mulVec_submatrix_one_injective {m n : Type*} [Fintype m] [DecidableEq n]
   exact funext fun i ↦ by
     simpa [Matrix.mulVec, dotProduct, Matrix.one_apply, f.injective.eq_iff] using congrFun h (f i)
 
+/-- A matrix `P` whose rows at some `e` form the identity matrix has injective `mulVec`. -/
+theorem mulVec_injective_of_submatrix_eq_one {m n α : Type*} [Fintype m] [DecidableEq m]
+    [NonAssocSemiring α] {P : Matrix n m α} {e : m → n} (h : P.submatrix e id = 1) :
+    Function.Injective P.mulVec := by
+  intro x x' hx
+  rw [← one_mulVec x, ← one_mulVec x', ← h, submatrix_id_mulVec, submatrix_id_mulVec, hx]
+
 /-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
 injective `e`.
 
@@ -266,6 +277,15 @@ theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype 
     exact Finset.sum_eq_zero fun y _ ↦ by
       rw [mul_submatrix_one_apply_eq_zero u y hj, mul_zero]
 
+/-- Multiplying `(1 : Matrix n n α).submatrix id σ` on the left by a diagonal matrix
+`Matrix.diagonal d` whose entries are constant (`d (σ x) = c`) along `σ` scales it by `c`. -/
+theorem diagonal_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring α] {d : n → α} {σ : m → n} {c : α} (hd : ∀ x : m, d (σ x) = c) :
+    Matrix.diagonal d * (1 : Matrix n n α).submatrix id σ =
+      c • (1 : Matrix n n α).submatrix id σ := by
+  ext i x
+  by_cases hi : i = σ x <;> simp [diagonal_mul, Matrix.one_apply, hi, hd]
+
 /-- If `K - 1` is `u - 1` placed on the block `σ(m) × σ(m)`, for an injective `σ`, then the block of
 `K * A - 1` on these coordinates is `u * a - 1`, for the block `a = A.submatrix σ σ` of `A`. -/
 theorem submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype m]
@@ -295,8 +315,18 @@ left. -/
 theorem diagonal_mul_submatrix_one_eq_zero {m n α : Type*} [Fintype n] [DecidableEq n]
     [NonAssocSemiring α] {d : n → α} {σ : m → n} (hd : ∀ x : m, d (σ x) = 0) :
     Matrix.diagonal d * (1 : Matrix n n α).submatrix id σ = 0 := by
-  ext i x
-  by_cases hi : i = σ x <;> simp [diagonal_mul, Matrix.one_apply, hi, hd]
+  rw [diagonal_mul_submatrix_one hd]
+  ext
+  simp
+
+/-- Multiplying `(1 : Matrix n n α).submatrix σ id` on the right by a diagonal matrix
+`Matrix.diagonal d` whose entries are constant (`d (σ x) = c`) along `σ` scales it by `c`. -/
+theorem submatrix_one_mul_diagonal {m n α : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring α] {d : n → α} {σ : m → n} {c : α} (hd : ∀ x : m, d (σ x) = c) :
+    (1 : Matrix n n α).submatrix σ id * Matrix.diagonal d =
+      c • (1 : Matrix n n α).submatrix σ id := by
+  ext x i
+  by_cases hi : i = σ x <;> simp [mul_diagonal, Matrix.one_apply, hi, eq_comm, hd]
 
 /-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
 `R`-linear map. -/

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 
 /-!
@@ -28,10 +30,15 @@ integral inverse. The finite adeles integral at the places of a set `S` are
 ## Main results
 
 * `TauCeti.WeilData.siegelBracket_mul`: `T[γ r] = r* T[γ] r`.
+* `TauCeti.WeilData.siegelBracket_j_smul`: `(j J)[M] = (α⁻¹ M)* J (α⁻¹ M)`.
 * `TauCeti.WeilData.det_siegelBracket`: `det T[γ] = t⁻ⁿ conj(det γ) det T det γ` for `γ` of size
   `n`.
 * `TauCeti.WeilData.isUnit_det_siegelBracket`: `T[γ]` is invertible for `det T ≠ 0` and `γ`
   invertible.
+* `TauCeti.WeilData.exists_siegelBracket_mul_eq_one`: if `E` contains primitive fourth and seventh
+  roots of unity, then for skew-hermitian `T` with `det T ≠ 0`, if `T[γ]` is unimodular at the
+  places of a set `S` stable under conjugation and `T[1]` at the others, then
+  `T[(e_S γ + 1 - e_S) κ] = 1` for some `κ ∈ GL_p(Ô)`.
 * `TauCeti.WeilData.exists_forall_inv_mul_mem_matrix_sIntegralAdeles`: for `det T ≠ 0` and a set
   `S` of finite places stable under conjugation, every nonempty set of `γ ∈ GL_p(𝔸_f)` with `T[γ]`
   integral at `S` has a member whose lattice at `S` is maximal.
@@ -46,6 +53,10 @@ leanprover-community/riemann-hypothesis
 descends from https://github.com/lsernau/grh-lean). There a lattice of least index in its dual is
 chosen; here the determinants of `T[γ]` define integral ideals, and a maximal lattice exists since
 divisibility of ideals is well founded.
+`TauCeti.WeilData.exists_siegelBracket_mul_eq_one` is adapted from the gluing step of
+`centreCoeff_eq_zero_of_unimodular_on_compl` and from
+`New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian` in
+`src/New/Determinant/Exchange/StableSpacesStandardData.lean` of the same repository and commit.
 -/
 
 public section
@@ -95,6 +106,29 @@ theorem conjTranspose_siegelBracket (T : Matrix p p E) (γ : Matrix p q 𝔸ᶠ[
   rw [siegelBracket_def, siegelBracket_def, conjTranspose_smul, star_coe_scaleIdele_inv, neg_smul,
     conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hT, Matrix.mul_assoc]
 
+/-- `(j J)[M] = (α⁻¹ M)* J (α⁻¹ M)`: the Siegel bracket of `j J` is the Gram matrix of `J` on the
+columns of `α⁻¹ M`, as `t = j α (conj α)`. -/
+theorem siegelBracket_j_smul (J : Matrix p p E) (M : Matrix p q 𝔸ᶠ[E]) :
+    W.siegelBracket (W.j • J) M =
+      ((↑W.α⁻¹ : 𝔸ᶠ[E]) • M)ᴴ * J.map (algebraMap E _) * ((↑W.α⁻¹ : 𝔸ᶠ[E]) • M) := by
+  have hJ : (W.j • J).map (algebraMap E 𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] W.j • J.map (algebraMap E _) :=
+    by ext; simp
+  have key : (↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) * algebraMap E _ W.j =
+      star (↑W.α⁻¹ : 𝔸ᶠ[E]) * (↑W.α⁻¹ : 𝔸ᶠ[E]) := by
+    have h₁ : (W.α : 𝔸ᶠ[E]) * ↑W.α⁻¹ = 1 := Units.mul_inv _
+    have h₂ : star (W.α : 𝔸ᶠ[E]) * star (↑W.α⁻¹ : 𝔸ᶠ[E]) = 1 := by
+      rw [← star_mul, Units.inv_mul, star_one]
+    rw [Units.inv_mul_eq_iff_eq_mul, coe_scaleIdele]
+    calc algebraMap E 𝔸ᶠ[E] W.j
+        = algebraMap E 𝔸ᶠ[E] W.j * ((W.α : 𝔸ᶠ[E]) * ↑W.α⁻¹) *
+            (star (W.α : 𝔸ᶠ[E]) * star (↑W.α⁻¹ : 𝔸ᶠ[E])) := by rw [h₁, h₂, mul_one, mul_one]
+      _ = _ := by ring
+  rw [siegelBracket_def, hJ]
+  simp only [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+  congr 1
+  rw [key]
+  ring
+
 variable [DecidableEq p]
 
 /-- `det T[γ] = t⁻ⁿ conj(det γ) det T det γ` for square `T` and `γ` of size `n`. -/
@@ -109,6 +143,59 @@ theorem isUnit_det_siegelBracket {T : Matrix p p E} (hT : T.det ≠ 0) {γ : Mat
     (hγ : IsUnit γ.det) : IsUnit (W.siegelBracket T γ).det := by
   rw [det_siegelBracket]
   exact (W.scaleIdele⁻¹.isUnit.pow _).mul ((hγ.star.mul (hT.isUnit.map _)).mul hγ)
+
+/-- **Gluing unimodular lattices.** Let `S` be a set of finite places stable under conjugation,
+`e_S` its indicator, `T` skew-hermitian with `det T ≠ 0`, and `γ` invertible. If `T[γ]` is
+unimodular at the places of `S` and `T[1] = t⁻¹ T` is unimodular at the other places, then the
+columns of `(e_S γ + (1 - e_S)) κ` are orthonormal for `t⁻¹ T` for some `κ ∈ GL_p(Ô)`, when `E`
+contains primitive fourth and seventh roots of unity. -/
+theorem exists_siegelBracket_mul_eq_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : HeightOneSpectrum.conjPlace ⁻¹' S = S) {T : Matrix p p E} (hT : Tᴴ = -T)
+    (hdet : T.det ≠ 0) {γ : Matrix p p 𝔸ᶠ[E]} (hγ : IsUnit γ.det)
+    (h₁ : W.siegelBracket T γ ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix)
+    (h₁' : (W.siegelBracket T γ)⁻¹ ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix)
+    (h₂ : W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E]) ∈ (sIntegralAdeles (𝓞 E) E S).matrix)
+    (h₂' : (W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E]))⁻¹ ∈ (sIntegralAdeles (𝓞 E) E S).matrix) :
+    ∃ κ : GL p 𝔸ᶠ[E], (∀ i j, (κ : Matrix p p 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) ∧
+      (∀ i j, ((κ⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) ∧
+      W.siegelBracket T ((indicatorOne (K := E) S • γ + (1 - indicatorOne (K := E) S) • 1) *
+        (κ : Matrix p p 𝔸ᶠ[E])) = 1 := by
+  set e := indicatorOne (K := E) S
+  have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
+  have hse : star e = e := by rw [star_indicatorOne, hS]
+  -- the bracket of the glued matrix is `e T[γ] + (1 - e) T[1]`
+  have hG : W.siegelBracket T (e • γ + (1 - e) • 1) =
+      e • W.siegelBracket T γ + (1 - e) • W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E]) := by
+    simp only [siegelBracket_def, conjTranspose_add, conjTranspose_smul, hse, star_sub,
+      star_one, conjTranspose_one, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul,
+      Matrix.mul_smul, smul_add, smul_smul, Matrix.one_mul, Matrix.mul_one, he.eq,
+      he.mul_one_sub_self, he.one_sub_mul_self, he.one_sub.eq, zero_smul, add_zero, zero_add]
+    rw [mul_comm _ e, mul_comm _ (1 - e)]
+  -- it is integral with integral inverse `e T[γ]⁻¹ + (1 - e) T[1]⁻¹`
+  have hint {M N : Matrix p p 𝔸ᶠ[E]} (hM : M ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix)
+      (hN : N ∈ (sIntegralAdeles (𝓞 E) E S).matrix) (i j : p) :
+      (e • M + (1 - e) • N) i j ∈ integralAdeles (𝓞 E) E := by
+    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+    refine add_mem ((indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles S _).2
+      (Subalgebra.mem_matrix.1 hM i j)) ?_
+    rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles,
+      compl_compl]
+    exact Subalgebra.mem_matrix.1 hN i j
+  have hGG : (e • W.siegelBracket T γ + (1 - e) • W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E])) *
+      (e • (W.siegelBracket T γ)⁻¹ + (1 - e) • (W.siegelBracket T 1)⁻¹) = 1 := by
+    rw [he.smul_add_smul_mul_smul_add_smul, mul_nonsing_inv _ (W.isUnit_det_siegelBracket hdet hγ),
+      mul_nonsing_inv _ (W.isUnit_det_siegelBracket hdet (by simp)), smul_add_one_sub_smul]
+  -- it is hermitian, as `T` is skew-hermitian, so it has an orthonormal basis over `Ô`
+  have hGh : (e • W.siegelBracket T γ +
+      (1 - e) • W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E])).IsHermitian := by
+    rw [IsHermitian, conjTranspose_add, conjTranspose_smul, conjTranspose_smul, star_sub,
+      star_one, hse, conjTranspose_siegelBracket, conjTranspose_siegelBracket, hT]
+    simp only [siegelBracket_def, Matrix.map_neg _ (map_neg (algebraMap E 𝔸ᶠ[E])),
+      Matrix.mul_neg, Matrix.neg_mul, smul_neg, neg_neg]
+  obtain ⟨κ, hκ, hκ', hκG⟩ := hGh.exists_conjTranspose_mul_mul_eq_one_of_mem_integralAdeles h₄ h₇
+    (hint h₁ h₂) (hint h₁' h₂') hGG
+  exact ⟨κ, hκ, hκ', by rw [siegelBracket_mul, hG, hκG]⟩
 
 /-! ### Maximal integral lattices -/
 

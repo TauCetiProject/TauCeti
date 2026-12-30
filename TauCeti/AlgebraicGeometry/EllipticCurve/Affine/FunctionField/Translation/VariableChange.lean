@@ -26,6 +26,10 @@ and this is computed with tautological points
   variables carries the translation by `P` to the translation by the corresponding point.
 * `WeierstrassCurve.Affine.exists_translation_comp_fieldPullback_variableChangeIsogeny`: the same,
   for any change of variables `C • W₁ = W₂`.
+* `TauCeti.Isogeny.ker_comp_variableChangeIsogeny`: preceding an isogeny by a change of variables
+  transports its kernel along the isomorphism of point groups.
+* `TauCeti.Isogeny.isAddCyclic_ker_comp_iff_of_degree_eq_one`: preceding an isogeny by an isogeny of
+  degree one does not change whether its kernel is cyclic.
 
 ## References
 
@@ -93,3 +97,37 @@ theorem exists_translation_comp_fieldPullback_variableChangeIsogeny {C : Variabl
 end Conjugation
 
 end WeierstrassCurve.Affine
+
+namespace TauCeti.Isogeny
+
+open WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] [DecidableEq F]
+
+/-- **The kernel after a change of variables**: preceding an isogeny `ψ` out of `C • W` by the
+isomorphism `W → C • W` carries the kernel of `ψ` along the isomorphism from the points of `C • W`
+to those of `W`. -/
+theorem ker_comp_variableChangeIsogeny {W : WeierstrassCurve F} [W.IsElliptic]
+    (C : VariableChange F) {V : Affine F} (ψ : Isogeny (C • W).toAffine V) :
+    (ψ.comp (variableChangeIsogeny C rfl)).ker =
+      ψ.ker.map (W.pointEquivVariableChange F C : _ →+ (W⁄F).toAffine.Point) := by
+  rw [AddSubgroup.map_equiv_eq_comap_symm]
+  ext P
+  -- `τ_P^*` acts on functions pulled back from `C • W` as the translation by the matching point.
+  have he (z) := AlgHom.congr_fun (translation_comp_fieldPullback_variableChangeIsogeny C P) z
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] at he
+  simp only [AddSubgroup.mem_comap, mem_ker_iff, AlgHom.mem_fieldRange, forall_exists_index,
+    forall_apply_eq_imp_iff, comp_fieldPullback, AlgHom.comp_apply, he]
+  exact forall_congr' fun z ↦ (variableChangeIsogeny C rfl).fieldPullback.injective.eq_iff
+
+/-- Preceding an isogeny by an isogeny of degree one does not change whether its kernel is
+cyclic. -/
+theorem isAddCyclic_ker_comp_iff_of_degree_eq_one {W₁ W₂ W₃ : Affine F} [W₁.IsElliptic]
+    [W₂.IsElliptic] (ψ : Isogeny W₂ W₃) {α : Isogeny W₁ W₂} (hα : α.degree = 1) :
+    IsAddCyclic (ψ.comp α).ker ↔ IsAddCyclic ψ.ker := by
+  obtain ⟨C, rfl, rfl⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one α hα
+  rw [ker_comp_variableChangeIsogeny]
+  exact (ψ.ker.equivMapOfInjective _
+    (WeierstrassCurve.pointEquivVariableChange W₁ F C).injective).isAddCyclic.symm
+
+end TauCeti.Isogeny

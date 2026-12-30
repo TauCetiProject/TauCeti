@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.Chebotarev.RationalRamifiedPrimes
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.ResidueCongruence
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image

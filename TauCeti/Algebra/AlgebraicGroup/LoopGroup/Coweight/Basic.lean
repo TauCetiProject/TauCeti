@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
@@ -48,6 +48,8 @@ groups and split tori. Here `R⸨t⸩` carries its coefficientwise `k`-algebra s
 * `TauCeti.Cocharacter.polynomialLoopToLoop_app_genericPoint`: `t^λ` is the polynomial loop
   `λ(t)`.
 * `TauCeti.Cocharacter.mapDomain_loopPoint`: functoriality in the group.
+* `BialgHom.mapDomain_loopPoint_cocharacter_id`: a homomorphism `D(M) → G` sends the loop `t^ψ` of
+  `D(M)` to `t^(π ∘ ψ)`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_loopPoint`: the character `m` of `D(M)` takes the
   value `t^⟨m, ψ⟩` on `t^ψ`, and `TauCeti.DiagonalizableGroup.loopPoint_injective`.
 * `TauCeti.DiagonalizableGroup.loopPoint_mul_eq_loopPoint_mul_iff`: uniqueness of the decomposition
@@ -166,6 +168,13 @@ section Bialgebra
 
 variable [Bialgebra k H] (π : H →ₐc[k] MonoidAlgebra k M)
 
+/-- The homomorphism `D(M) → G` presented by `π` sends the loop `t^ψ` of a cocharacter `ψ` of `D(M)`
+to the loop `t^(π ∘ ψ)` of `G`. -/
+theorem mapDomain_loopPoint_cocharacter_id (ψ : M →* Multiplicative ℤ) :
+    BialgHom.mapDomain π (loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)) =
+      loopPoint R (π.cocharacter ψ) := by
+  rw [mapDomain_loopPoint, cocharacter_id_comp]
+
 /-- The loop of the product of two cocharacters of `D(M)` is the product of their loops. -/
 theorem loopPoint_cocharacter_mul (ψ ψ' : M →* Multiplicative ℤ) :
     loopPoint R (π.cocharacter (ψ * ψ')) =
@@ -213,8 +222,7 @@ theorem pointsMulEquiv_loopPoint (ψ : M →* Multiplicative ℤ) (m : M) :
     pointsMulEquiv (loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)) m =
       LaurentSeries.unitX ^ pairing m ψ := by
   rw [loopPoint, BialgHom.pointsHom_cocharacter, BialgHom.mapDomain_id, MonoidHom.id_apply,
-    pointsMulEquiv_cocharPoints]
-  simp [pairing_def]
+    pointsMulEquiv_cocharPoints_symm_zpowersHom]
 
 /-- Over a nontrivial ring `R`, the loop `t^ψ` of `D(M)` determines the cocharacter `ψ`. -/
 theorem loopPoint_injective [Nontrivial R] :

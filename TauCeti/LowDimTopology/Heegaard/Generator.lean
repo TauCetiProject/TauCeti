@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Data.Sym.Pi
 
+import TauCeti.Logic.Equiv.Basic
+
 /-!
 # Generators from finite Heegaard intersection data
 
@@ -213,6 +215,26 @@ theorem exists_point_iff (g : D.Generator) (q : Point) :
   · intro h
     exact ⟨_, h⟩
 
+/-- **Moving one point of a generator.** If the generator `g` matches the `α`-curve of `q` with the
+`β`-curve of `q`, then replacing its point on that `α`-curve by `q` gives a generator. -/
+theorem exists_point_eq_update (g : D.Generator) {q : Point} (hq : g.1 (D.alpha q) = D.beta q) :
+    ∃ g' : D.Generator, D.point g' = Function.update (D.point g) (D.alpha q) q := by
+  refine ⟨D.generatorOf g.1 (Function.update (D.point g) (D.alpha q) q) (fun i => ?_) fun i => ?_,
+    funext fun i => by simp⟩ <;>
+  · by_cases hi : i = D.alpha q
+    · subst hi
+      simp [hq]
+    · simp [hi]
+
+/-- Generators which agree away from two `α`-curves `a` and `b` exchange the `β`-curves of their
+points on these: if the point of `g'` on `b` is on the `β`-curve of the point of `g` on `a`, then
+the point of `g` on `b` is on the `β`-curve of the point of `g'` on `a`. -/
+theorem fst_eq_of_forall_ne {g g' : D.Generator} {a b : Fin n}
+    (hgg' : ∀ i, i ≠ a → i ≠ b → D.point g i = D.point g' i) (h : g'.1 b = g.1 a) :
+    g.1 b = g'.1 a :=
+  Equiv.apply_eq_apply_of_forall_ne (fun i hia hib => by
+    simpa only [point_apply, beta_coe] using congrArg D.beta (hgg' i hia hib)) h
+
 /-- The `0`-chain of a generator: the indicator function of its intersection points. -/
 noncomputable def generatorChain (g : D.Generator) : Point → ℤ :=
   (Set.range (D.point g)).indicator 1
@@ -243,6 +265,18 @@ theorem generatorChain_eq_sum_single [DecidableEq Point] (g : D.Generator) :
     have : q ≠ D.point g i := fun h => hi (by simp [h])
     exact Pi.single_eq_of_ne this 1
   · simp
+
+/-- **The `0`-chain after moving one point.** If `g'` is obtained from `g` by replacing its point
+on the `α`-curve of `q` by `q`, their `0`-chains differ by the unit chain at `q` minus the one at
+the replaced point. -/
+theorem generatorChain_sub_generatorChain_of_point_eq_update [DecidableEq Point]
+    {g g' : D.Generator} {q : Point}
+    (h : D.point g' = Function.update (D.point g) (D.alpha q) q) :
+    D.generatorChain g' - D.generatorChain g =
+      Pi.single q 1 - Pi.single (D.point g (D.alpha q)) 1 := by
+  rw [generatorChain_eq_sum_single, generatorChain_eq_sum_single, ← Finset.sum_sub_distrib,
+    Finset.sum_eq_single (D.alpha q) (fun i _ hi => by rw [h, Function.update_of_ne hi, sub_self])
+      (by simp), h, Function.update_self]
 
 /-- A generator is determined by its `0`-chain: its point on each `α`-curve is the unique point of
 that curve where the chain is nonzero. -/

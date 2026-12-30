@@ -53,8 +53,9 @@ the `ℚ ∪ {∞}` bijection through any framing's coordinate isomorphism.
 * `TauCeti.slopeEquivStd`: the bijection `Slope (ℤ × ℤ) ≃ ℚ ∪ {∞}` for the standard lattice.
 * `TauCeti.BoundaryTorus`: a topological space homeomorphic to the standard two-torus.
 * `TauCeti.BoundaryTorus.firstHomology`: its degree-one singular homology with integer coefficients.
-* `TauCeti.FramedBoundaryTorus`: a boundary torus with an ordered meridian-longitude basis of that
-  homology group.
+* `TauCeti.BoundaryTorus.secondHomology`: its integral second singular homology.
+* `TauCeti.FramedBoundaryTorus`: a boundary torus with an ordered meridian-longitude basis of its
+  first integral homology group.
 * `TauCeti.FramedBoundaryTorus.meridian` / `.longitude`: the slopes `(1, 0)` and `(0, 1)` of the
   framing.
 * `TauCeti.FramedBoundaryTorus.value`: the framing-dependent `ℚ ∪ {∞}` value of a slope.
@@ -429,6 +430,11 @@ abbrev firstHomology (T : BoundaryTorus) : Type :=
   ((AlgebraicTopology.singularHomologyFunctor (ModuleCat ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of T.carrier)
 
+/-- The second singular homology of a boundary torus with integer coefficients. -/
+abbrev secondHomology (T : BoundaryTorus) : Type :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of T.carrier)
+
 end BoundaryTorus
 
 /-- A **framed boundary torus**: a boundary torus together with an ordered
@@ -453,6 +459,10 @@ class to its `(μ, λ)`-coordinates. This is the data that makes the parametrisa
 basis-dependent. -/
 noncomputable def coord : T.H ≃ₗ[ℤ] ℤ × ℤ :=
   T.basis.equivFun ≪≫ₗ LinearEquiv.finTwoArrow ℤ ℤ
+
+/-- The coordinates of a class are its `μ`- and `λ`-coordinates in the framing basis. -/
+theorem coord_apply (v : T.H) : T.coord v = (T.basis.repr v 0, T.basis.repr v 1) := by
+  simp [coord, LinearEquiv.finTwoArrow_apply]
 
 /-- The coordinates of the first basis vector `μ` of a framing are `(1, 0)`. -/
 @[simp]
@@ -594,7 +604,7 @@ lowers every finite slope value by `n` and keeps `∞`: the class `p · μ + q �
 `(p - n q) · μ + q · (λ + n · μ)`.
 
 This is not a `simp` lemma: framings such as the preferred framing of a knot are reducible
-`shiftLongitude`s, and rewriting their values this way would preempt the lemmas stated for them. -/
+`shiftLongitude`s, and this rewrite would preempt the specialised meridian and longitude rules. -/
 theorem value_shiftLongitude (n : ℤ) (s : Slope T.H) :
     (T.shiftLongitude n).value s = (T.value s).map (· - (n : ℚ)) := by
   induction s using Slope.induction_on with
@@ -606,6 +616,19 @@ theorem value_shiftLongitude (n : ℤ) (s : Slope T.H) :
       congr 1
       push_cast
       field_simp
+
+/-- The original meridian retains slope value `∞` after shifting the longitude. -/
+@[simp]
+theorem value_shiftLongitude_meridian (n : ℤ) :
+    (T.shiftLongitude n).value T.meridian = ∞ := by
+  simp only [value_shiftLongitude, value_meridian, OnePoint.map_infty]
+
+/-- The original longitude has slope value `-n` after shifting the longitude by `n`. -/
+@[simp]
+theorem value_shiftLongitude_longitude (n : ℤ) :
+    (T.shiftLongitude n).value T.longitude = ((-n : ℤ) : ℚ) := by
+  rw [value_shiftLongitude, value_longitude]
+  simp
 
 /-- Shifting the longitude by `0` leaves the framing unchanged. -/
 @[simp]

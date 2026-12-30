@@ -60,6 +60,8 @@ subextension, which may be unramified while the extension itself is not.
   `χ` is at most `n` exactly when `χ` is trivial on `U(K,n)`.
 * `TauCeti.ClassFieldTheory.characterConductorExp_mul_of_unitFiltration_zero_le_ker`: twisting by
   an unramified character does not change the character conductor exponent.
+* `TauCeti.ClassFieldTheory.characterConductorExp_eq_conductorExponent`: a continuous character
+  whose kernel is the norm group of `L/K` has character conductor exponent `c(L/K)`.
 
 ## References
 
@@ -206,6 +208,13 @@ theorem characterConductorExp_eq_zero_iff (χ : Kˣ →ₜ* ℂˣ) :
     characterConductorExp K χ = 0 ↔ unitFiltration K 0 ≤ χ.ker := by
   rw [← Nat.le_zero, characterConductorExp_le_iff]
 
+/-- **The inverse character has the same conductor exponent**: `χ` and `χ⁻¹` have the same
+kernel. -/
+@[simp]
+theorem characterConductorExp_inv (χ : Kˣ →ₜ* ℂˣ) :
+    characterConductorExp K χ⁻¹ = characterConductorExp K χ := by
+  simp only [characterConductorExp, ContinuousMonoidHom.ker_inv]
+
 /-- **Twisting by an unramified character preserves the conductor exponent**: if `χ` is trivial
 on `U(K,0)`, then `c(ω χ) = c(ω)`. -/
 theorem characterConductorExp_mul_of_unitFiltration_zero_le_ker (ω χ : Kˣ →ₜ* ℂˣ)
@@ -221,6 +230,20 @@ theorem characterConductorExp_mul_of_unitFiltration_zero_le_ker (ω χ : Kˣ →
     exact unitFiltration_characterConductorExp_le_ker K ω
   · rw [characterConductorExp_le_iff, ← h]
     exact unitFiltration_characterConductorExp_le_ker K _
+
+/-- **A character cutting out the norm group has the conductor of the extension.** If the kernel
+of a continuous character `χ : Kˣ → ℂˣ` is the norm group of a finite separable extension `L/K`,
+the character conductor exponent of `χ` is the conductor exponent `c(L/K)`: both are the least
+`n` such that `U(K,n)` lies in that group. -/
+theorem characterConductorExp_eq_conductorExponent (L : Type*) [Field L] [Algebra K L]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] {χ : Kˣ →ₜ* ℂˣ}
+    (hχ : χ.ker = normGroup K L) :
+    characterConductorExp K χ = conductorExponent K L := by
+  refine le_antisymm ?_ ?_
+  · rw [characterConductorExp_le_iff, hχ]
+    exact unitFiltration_conductorExponent_le_normGroup K L
+  · rw [conductorExponent_le_iff, ← hχ]
+    exact unitFiltration_characterConductorExp_le_ker K χ
 
 end Character
 

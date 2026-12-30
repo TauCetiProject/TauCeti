@@ -6,27 +6,35 @@ Authors: Claude
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Algebra.MvPolynomial.SignSets
+public import TauCeti.Geometry.PolynomialPartitioning.Bisection
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.Probability.ConditionalProbability
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Geometry.Euclidean.HamSandwich
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
+import TauCeti.Topology.Algebra.MvPolynomial.UniformConvergence
 
 /-!
-# The polynomial ham sandwich theorem for measures that vanish on hypersurfaces
+# The polynomial ham sandwich theorem
 
 The polynomial ham sandwich theorem of Stone and Tukey: fewer than `(n + D choose n)` finite
-measures on `ℝⁿ`, each of which gives measure zero to the zero set of every nonzero polynomial of
-degree at most `D`, are simultaneously bisected by one nonzero polynomial `f` of degree at most
-`D`, in the strong sense that the two open sides `MvPolynomial.posSet f` and
-`MvPolynomial.negSet f` carry equal mass for each measure. This applies in particular to every
-finite measure absolutely continuous with respect to Lebesgue measure, since the zero set of a
-nonzero polynomial is Lebesgue-null.
+measures on `ℝⁿ` are simultaneously bisected by one nonzero polynomial `f` of degree at most `D`,
+in the sense of `MvPolynomial.Bisects`: each of the two open sides `MvPolynomial.posSet f` and
+`MvPolynomial.negSet f` carries at most half of the mass of each measure. Finite sets are the case
+of counting measures. When each measure gives measure zero to the zero set of every nonzero
+polynomial of degree at most `D`, the two open sides carry equal mass; this applies in particular
+to every finite measure absolutely continuous with respect to Lebesgue measure, since the zero set
+of a nonzero polynomial is Lebesgue-null. For measures with atoms equal masses cannot be asked
+for: on `ℝ`, no nonzero polynomial of degree at most `1` gives the two open sides equal mass for
+`2 δ₀ + δ₁`.
 
-The variables form any finite type `σ`, and `n` is its cardinality.
+The variables form any finite type `σ`, and `n` is its cardinality. Polynomial partitioning
+applies the theorem for arbitrary finite measures, and for finite sets, to the pieces cut out by
+the polynomials chosen before.
 
 ## Main declarations
 
@@ -34,18 +42,33 @@ The variables form any finite type `σ`, and `n` is its cardinality.
   theorem for measures that vanish on the zero sets of nonzero polynomials of degree at most `D`.
 * `MvPolynomial.exists_polynomial_measure_posSet_eq_measure_negSet_of_absolutelyContinuous`: the
   same for measures absolutely continuous with respect to Lebesgue measure.
+* `MvPolynomial.exists_bisecting_polynomial`: the polynomial ham sandwich theorem for arbitrary
+  measures, of which only the finite ones carry content.
+* `MvPolynomial.exists_bisecting_polynomial_finset`: the polynomial ham sandwich theorem for
+  finite sets.
 
 ## Implementation notes
 
-The proof applies the ham sandwich theorem for hyperplanes, `TauCeti.ham_sandwich`, after the
-Veronese map, which sends `x` to the vector of values at `x` of the nonconstant monomials of
-degree at most `D`. There are `(n + D choose n) - 1` such monomials, and an affine hyperplane
-pulls back along the Veronese map to the zero set of a nonzero polynomial of degree at most `D`.
+The theorem for measures that vanish on hypersurfaces applies the ham sandwich theorem for
+hyperplanes, `TauCeti.ham_sandwich`, after the Veronese map, which sends `x` to the vector of
+values at `x` of the nonconstant monomials of degree at most `D`. There are
+`(n + D choose n) - 1` such monomials, and an affine hyperplane pulls back along the Veronese map
+to the zero set of a nonzero polynomial of degree at most `D`.
+
+For an arbitrary finite measure `μ`, the convolution `μ ∗ ν_r` of `μ` with the uniform
+probability measure `ν_r` on the ball of radius `r` about `0` (a cube, for the sup norm of
+`σ → ℝ`) is absolutely continuous with respect to Lebesgue measure and has the total mass of `μ`.
+The first theorem bisects these smoothed measures by polynomials `g_r`. After rescaling, a
+sequence of the `g_r` with `r → 0` converges coefficientwise to a nonzero polynomial `f`
+(`MvPolynomial.exists_pos_smul_subseq_tendsto_coeff`), uniformly on compact sets. Where `f` is
+positive, the `g_r` are eventually positive on the whole ball of radius `r`, and Fatou's lemma
+bounds `μ (posSet f)` by the limit inferior of the masses of `posSet g_r`, which are at most half
+of the total mass.
 
 ## References
 
 * Larry Guth and Nets Hawk Katz, *On the Erdős distinct distances problem in the plane*,
-  Ann. of Math. 181 (2015), Theorem 4.3 and its proof.
+  Ann. of Math. 181 (2015), Theorem 4.3, Corollary 4.4 and their proofs.
 * Haim Kaplan, Jiří Matoušek and Micha Sharir, *Simple proofs of classical theorems in discrete
   geometry via the Guth–Katz polynomial partitioning technique*, Discrete Comput. Geom. 48 (2012),
   Theorem 2.5 and its proof.
@@ -170,5 +193,151 @@ theorem exists_polynomial_measure_posSet_eq_measure_negSet_of_absolutelyContinuo
       ∀ i, μ i (posSet f) = μ i (negSet f) :=
   exists_polynomial_measure_posSet_eq_measure_negSet hι μ fun i g hg _ =>
     hμ i (by rw [zeroSet_def]; exact volume_setOfPred_eval_eq_zero g hg)
+
+/-! ### Arbitrary finite measures
+
+A finite measure `μ` is smoothed by convolving it with the uniform probability measure on the
+ball of radius `r` about `0`. The smoothed measure gives to a set `A` the mass
+`∫ vol(A ∩ B(x, r)) / vol(B(x, r)) dμ(x)`, and it is absolutely continuous with respect to
+Lebesgue measure, so the theorem above bisects it. Letting `r` tend to `0` and passing to a
+limit of the bisecting polynomials gives a polynomial bisecting `μ` (Guth–Katz, Corollary 4.4,
+for finite sets). -/
+
+open Filter Topology ProbabilityTheory
+open scoped ENNReal
+
+/-- The uniform probability measure on the ball of radius `r` about `0`. -/
+private noncomputable abbrev ballKernel (σ : Type*) [Fintype σ] (r : ℝ) : Measure (σ → ℝ) :=
+  volume[|Metric.ball 0 r]
+
+private theorem isProbabilityMeasure_ballKernel {r : ℝ} (hr : 0 < r) :
+    IsProbabilityMeasure (ballKernel σ r) :=
+  cond_isProbabilityMeasure_of_finite (Metric.measure_ball_pos volume 0 hr).ne'
+    measure_ball_lt_top.ne
+
+/-- The uniform probability measure on a ball gives mass one to every superset of the ball. -/
+private theorem ballKernel_eq_one {r : ℝ} (hr : 0 < r) {A : Set (σ → ℝ)}
+    (hA : Metric.ball 0 r ⊆ A) : ballKernel σ r A = 1 := by
+  rw [ballKernel, cond_apply Metric.isOpen_ball.measurableSet, inter_eq_left.2 hA]
+  exact ENNReal.inv_mul_cancel (Metric.measure_ball_pos volume 0 hr).ne' measure_ball_lt_top.ne
+
+/-- **Fatou's lemma for smoothed bisections.** Let `g k` be polynomials of degree at most `D`
+whose coefficients converge to those of `f`, and let the radii `r k` tend to `0`. If the
+smoothings of `μ` at radius `r k` give mass at most `B` to `posSet (g k)`, then `μ` gives mass at
+most `B` to `posSet f`. -/
+private theorem measure_posSet_le_of_tendsto {μ : Measure (σ → ℝ)} {g : ℕ → MvPolynomial σ ℝ}
+    {f : MvPolynomial σ ℝ} (hdeg : ∀ k, (g k).totalDegree ≤ D)
+    (hcoeff : ∀ m, Tendsto (fun k => (g k).coeff m) atTop (𝓝 (f.coeff m)))
+    {r : ℕ → ℝ} (hr : ∀ k, 0 < r k) (hr0 : Tendsto r atTop (𝓝 0)) {B : ℝ≥0∞}
+    (hB : ∀ k, (μ.conv (ballKernel σ (r k))) (posSet (g k)) ≤ B) :
+    μ (posSet f) ≤ B := by
+  have := fun k => isProbabilityMeasure_ballKernel (σ := σ) (hr k)
+  -- At a point where `f` is positive, the kernel eventually gives mass one to the translate of
+  -- `posSet (g k)`.
+  have hpt (x : σ → ℝ) : (posSet f).indicator 1 x ≤
+      liminf (fun k => ballKernel σ (r k) ((x + ·) ⁻¹' posSet (g k))) atTop := by
+    by_cases hx : x ∈ posSet f
+    swap
+    · simp [hx]
+    rw [indicator_of_mem hx, Pi.one_apply]
+    rw [mem_posSet] at hx
+    have hunif := Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_eval_of_tendsto_coeff
+      (Eventually.of_forall hdeg) hcoeff (isCompact_closedBall x 1)) _ (half_pos hx)
+    obtain ⟨δ, hδ, hfδ⟩ := Metric.eventually_nhds_iff.1 <|
+      (continuous_eval f).continuousAt.eventually (lt_mem_nhds (half_lt_self hx))
+    have hsmall : ∀ᶠ k in atTop, r k < min δ 1 := hr0.eventually (gt_mem_nhds (by positivity))
+    have hone : ∀ᶠ k in atTop, ballKernel σ (r k) ((x + ·) ⁻¹' posSet (g k)) = 1 := by
+      filter_upwards [hunif, hsmall] with k hk hrk
+      refine ballKernel_eq_one (hr k) fun y hy => ?_
+      have hy' : dist (x + y) x < min δ 1 := by
+        rw [dist_self_add_left]
+        exact (mem_ball_zero_iff.1 hy).trans hrk
+      have h1 := hfδ (hy'.trans_le (min_le_left _ _))
+      have h2 := hk (x + y) (Metric.mem_closedBall.2 (hy'.le.trans (min_le_right _ _)))
+      rw [mem_preimage, mem_posSet]
+      rw [Real.dist_eq] at h2
+      linarith [le_abs_self (eval (x + y) f - eval (x + y) (g k))]
+    rw [liminf_congr hone, liminf_const]
+  calc μ (posSet f) = ∫⁻ x, (posSet f).indicator 1 x ∂μ :=
+        (lintegral_indicator_one (measurableSet_posSet f)).symm
+    _ ≤ ∫⁻ x, liminf (fun k => ballKernel σ (r k) ((x + ·) ⁻¹' posSet (g k))) atTop ∂μ :=
+        lintegral_mono hpt
+    _ ≤ liminf (fun k => ∫⁻ x, ballKernel σ (r k) ((x + ·) ⁻¹' posSet (g k)) ∂μ) atTop :=
+        lintegral_liminf_le fun k => by
+          simpa only [preimage_preimage] using
+            measurable_measure_prodMk_left (measurable_add (measurableSet_posSet (g k)))
+    -- The smoothed measure of `A` is the average over `x` of the mass of `A - x`.
+    _ ≤ B := liminf_le_of_frequently_le' <| Frequently.of_forall fun k =>
+        (Measure.conv_apply_eq_lintegral_left (measurableSet_posSet _)).symm.trans_le (hB k)
+
+/-- The polynomial ham sandwich theorem for finite measures, proved by smoothing. -/
+private theorem exists_bisecting_polynomial_of_isFiniteMeasure {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι < (Fintype.card σ + D).choose (Fintype.card σ))
+    (μ : ι → Measure (σ → ℝ)) [∀ i, IsFiniteMeasure (μ i)] :
+    ∃ f : MvPolynomial σ ℝ, f ≠ 0 ∧ f.totalDegree ≤ D ∧ ∀ i, Bisects f (μ i) := by
+  -- Smooth the measures at radius `r k = 1 / (k + 1)` and bisect the smoothed measures.
+  let r : ℕ → ℝ := fun k => 1 / (k + 1)
+  have hr (k : ℕ) : 0 < r k := Nat.one_div_pos_of_nat
+  have := fun k => isProbabilityMeasure_ballKernel (σ := σ) (hr k)
+  have hsmooth (k : ℕ) : ∃ g : MvPolynomial σ ℝ, g ≠ 0 ∧ g.totalDegree ≤ D ∧
+      ∀ i, Bisects g ((μ i).conv (ballKernel σ (r k))) := by
+    have hac (i : ι) : (μ i).conv (ballKernel σ (r k)) ≪ volume :=
+      Measure.conv_absolutelyContinuous cond_absolutelyContinuous
+    obtain ⟨g, hg0, hgD, hg⟩ :=
+      exists_polynomial_measure_posSet_eq_measure_negSet_of_absolutelyContinuous hι _ hac
+    refine ⟨g, hg0, hgD, fun i => (bisects_iff_measure_posSet_eq_measure_negSet ?_).2 (hg i)⟩
+    exact hac i (by rw [zeroSet_def]; exact volume_setOfPred_eval_eq_zero g hg0)
+  choose g hg0 hgD hg using hsmooth
+  -- Rescale and pass to a coefficientwise convergent subsequence.
+  obtain ⟨f, hf0, hfD, c, hc, φ, hφ, hlim⟩ := exists_pos_smul_subseq_tendsto_coeff hg0 hgD
+  have hr0 : Tendsto (fun k => r (φ k)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop
+  have hconv_univ (i : ι) (k : ℕ) : (μ i).conv (ballKernel σ (r k)) univ = μ i univ := by
+    rw [Measure.conv_apply_univ, measure_univ (μ := ballKernel σ (r k)), mul_one]
+  have hhalf {a b : ℝ≥0∞} : 2 * a ≤ b ↔ a ≤ b / 2 := by
+    rw [ENNReal.le_div_iff_mul_le (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), mul_comm]
+  have hdeg (k : ℕ) : (c (φ k) • g (φ k)).totalDegree ≤ D :=
+    (totalDegree_smul_le _ _).trans (hgD _)
+  refine ⟨f, hf0, hfD, fun i => ⟨hhalf.2 ?_, hhalf.2 ?_⟩⟩
+  · refine measure_posSet_le_of_tendsto hdeg hlim (fun k => hr _) hr0 fun k => ?_
+    rw [posSet_smul_of_pos (hc _), ← hhalf, ← hconv_univ i (φ k)]
+    exact (hg (φ k) i).two_mul_measure_posSet_le
+  · rw [← posSet_neg]
+    refine measure_posSet_le_of_tendsto (g := fun k => -(c (φ k) • g (φ k)))
+      (fun k => (totalDegree_neg _).trans_le (hdeg k)) (fun m => by simpa using (hlim m).neg)
+      (fun k => hr _) hr0 fun k => ?_
+    rw [posSet_neg, negSet_smul_of_pos (hc _), ← hhalf, ← hconv_univ i (φ k)]
+    exact (hg (φ k) i).two_mul_measure_negSet_le
+
+/-- **The polynomial ham sandwich theorem** of Stone and Tukey. Let `σ` be a finite type with `n`
+elements. Fewer than `(n + D choose n)` measures on `σ → ℝ` are bisected by one nonzero
+polynomial `f` of total degree at most `D`: each of the two open sides `posSet f` and `negSet f`
+carries at most half of the mass of each measure. A measure of infinite total mass is bisected
+by every polynomial, so only the finite measures among them matter. -/
+theorem exists_bisecting_polynomial {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι < (Fintype.card σ + D).choose (Fintype.card σ))
+    (μ : ι → Measure (σ → ℝ)) :
+    ∃ f : MvPolynomial σ ℝ, f ≠ 0 ∧ f.totalDegree ≤ D ∧ ∀ i, Bisects f (μ i) := by
+  classical
+  -- Bisect the finite measures among the `μ i`; the others are bisected by every polynomial.
+  let ι' := {i // μ i univ ≠ ∞}
+  have (i : ι') : IsFiniteMeasure (μ i) := ⟨lt_top_iff_ne_top.2 i.property⟩
+  obtain ⟨f, hf0, hfD, hf⟩ := exists_bisecting_polynomial_of_isFiniteMeasure
+    ((Fintype.card_subtype_le _).trans_lt hι) fun i : ι' => μ i
+  refine ⟨f, hf0, hfD, fun i => ?_⟩
+  by_cases hi : μ i univ = ∞
+  · exact ⟨hi ▸ le_top, hi ▸ le_top⟩
+  · exact hf ⟨i, hi⟩
+
+/-- **The polynomial ham sandwich theorem** of Stone and Tukey for finite sets. Let `σ` be a
+finite type with `n` elements. Fewer than `(n + D choose n)` finite subsets of `σ → ℝ` are
+bisected by one nonzero polynomial `f` of total degree at most `D`: at most half of the points of
+each set lie where `f` is positive, and at most half lie where `f` is negative. -/
+theorem exists_bisecting_polynomial_finset {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι < (Fintype.card σ + D).choose (Fintype.card σ))
+    (S : ι → Finset (σ → ℝ)) :
+    ∃ f : MvPolynomial σ ℝ, f ≠ 0 ∧ f.totalDegree ≤ D ∧ ∀ i, BisectsFinset f (S i) := by
+  obtain ⟨f, hf0, hfD, hf⟩ := exists_bisecting_polynomial hι fun i => ∑ x ∈ S i, Measure.dirac x
+  exact ⟨f, hf0, hfD, fun i => bisectsFinset_iff_bisects_sum_dirac.2 (hf i)⟩
 
 end MvPolynomial

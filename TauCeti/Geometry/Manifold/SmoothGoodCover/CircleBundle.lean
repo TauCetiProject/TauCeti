@@ -159,8 +159,10 @@ the associated line, defined as the Euler class of its underlying oriented plane
 (`TauCeti.lineFirstChernClass`), in
 `TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass`: over a compact manifold
 the transition class vanishes exactly when that first Chern class does
-(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`), again without
-fixing a sign relating the two classes.
+(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`). In
+`TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.TransitionSign` the two classes are shown to
+agree, over compact manifolds, up to one universal sign
+(`TauCeti.uliftIntCohomologyIso_inv_circleBundleTransitionClass`).
 
 ## Main definitions
 
@@ -1041,9 +1043,7 @@ theorem circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback
         𝟙 (TopCat.of N) := by
       ext y
       exact hfg y
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← TopCat.singularCohomologyMap_comp, h, TopCat.singularCohomologyMap_id,
-      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+    exact TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c
   rw [← circleBundleTransitionClass_eq_iff_exists_equivariant,
     circleBundleTransitionClass_pullback f, circleBundleTransitionClass_pullback g]
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩

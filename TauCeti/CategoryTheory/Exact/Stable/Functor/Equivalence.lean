@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Triangulated.Adjunction
 
 An additive equivalence preserving conflations in both directions preserves
 projective-injectives between Frobenius exact categories. Its induced stable equivalence
-is a triangle equivalence for Happel's triangulations.
+is a triangle equivalence for the triangulations of the two stable categories.
 
 Both directions of the induced equivalence commute with integral shifts, as do its unit
 and counit. The identification of its forward functor with the descended exact functor

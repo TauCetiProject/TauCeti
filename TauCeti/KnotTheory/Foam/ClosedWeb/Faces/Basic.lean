@@ -8,8 +8,8 @@ module
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Planar
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Labeled
 public import TauCeti.Combinatorics.RibbonGraph.Faces
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.Bool
-import TauCeti.GroupTheory.Perm.Semiconj
 
 /-!
 # Face lengths and small faces of closed webs

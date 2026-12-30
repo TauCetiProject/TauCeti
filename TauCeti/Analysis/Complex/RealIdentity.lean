@@ -40,7 +40,8 @@ the order of vanishing of its restriction to the real line
 (`AnalyticAt.analyticOrderAt_comp_ofReal`). This lets the order of a real analytic function be
 read off any holomorphic extension of it. A function analytic at every point of a set of reals is
 continuous on that set as a function of the real variable
-(`TauCeti.continuousOn_comp_ofReal_of_analyticAt`).
+(`TauCeti.continuousOn_comp_ofReal_of_analyticAt`), and so is the Wronskian `g f' - g' f` of two
+such functions (`TauCeti.continuousOn_wronskian_of_analyticAt`).
 -/
 
 public section
@@ -200,5 +201,15 @@ the real variable. -/
 theorem continuousOn_comp_ofReal_of_analyticAt {f : ℂ → E} {s : Set ℝ}
     (hf : ∀ x ∈ s, AnalyticAt ℂ f x) : ContinuousOn (fun x : ℝ ↦ f x) s := fun x hx ↦
   ((hf x hx).continuousAt.comp Complex.continuous_ofReal.continuousAt).continuousWithinAt
+
+/-- If `f` and `g` are analytic at every point of a set `s` of reals, then the Wronskian
+`g f' - g' f` is continuous on `s` as a function of the real variable. -/
+theorem continuousOn_wronskian_of_analyticAt {s : Set ℝ} {f g : ℂ → ℂ}
+    (hfa : ∀ t ∈ s, AnalyticAt ℂ f t) (hga : ∀ t ∈ s, AnalyticAt ℂ g t) :
+    ContinuousOn (fun t : ℝ ↦ g t * deriv f t - deriv g t * f t) s :=
+  ((continuousOn_comp_ofReal_of_analyticAt hga).mul
+      (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).deriv)).sub
+    ((continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).deriv).mul
+      (continuousOn_comp_ofReal_of_analyticAt hfa))
 
 end TauCeti

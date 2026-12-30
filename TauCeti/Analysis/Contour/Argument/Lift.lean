@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.UnitInterval
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Contour.Curve.Distance
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Circle.Degree
@@ -58,6 +60,12 @@ API does not expose.
   exactly `± 2π`.
 * `ContinuousOn.apply_eq_apply_of_injOn_Ioo_of_image_eq_sphere` — a continuous parametrization of
   a circle that is injective on `(a, b)` is closed.
+
+* `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div` compares the endpoint variations of
+  arguments `θ` and `φ` of `W` and `z` on a preconnected set where `W / z` is nonzero. It assumes
+  only that `θ - φ - arg (W / z)` is continuous, so jumps of `θ - φ` and of the principal argument
+  may cancel. The case of a continuous `θ - φ` and a quotient in the slit plane is
+  `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane`.
 
 ## Provenance
 
@@ -237,24 +245,6 @@ private theorem segRatio_mem_slitPlane {γ : ℝ → ℂ} {w : ℂ} {a b δ' ρ 
 
 /-! ### Telescoping product over a partition -/
 
-/-- Telescoping product in `ℂ` over `Finset.range`. For `a : ℕ → ℂ` nonzero on indices `0..k`,
-`∏ j ∈ range k, a (j+1)/a j = a k / a 0`. The nonzero-field analogue of the group telescoping lemma
-`Finset.prod_range_div`, obtained from it by lifting the nonzero values into `ℂˣ`. -/
-private lemma prod_range_div_complex (a : ℕ → ℂ) (k : ℕ) (ha : ∀ j ≤ k, a j ≠ 0) :
-    ∏ j ∈ Finset.range k, (a (j + 1) / a j) = a k / a 0 := by
-  classical
-  set u : ℕ → ℂˣ := fun j ↦ if h : a j = 0 then 1 else Units.mk0 (a j) h with hu_def
-  have hu : ∀ j ≤ k, (u j : ℂ) = a j := by
-    intro j hj; simp only [hu_def, dite_eq_right (ha j hj), Units.val_mk0]
-  have hstep : ∏ j ∈ Finset.range k, (a (j + 1) / a j)
-      = ((∏ j ∈ Finset.range k, u (j + 1) / u j : ℂˣ) : ℂ) := by
-    rw [Units.coe_prod]
-    refine Finset.prod_congr rfl fun j hj ↦ ?_
-    rw [Finset.mem_range] at hj
-    rw [Units.val_div_eq_div_val, hu (j + 1) hj, hu j hj.le]
-  rw [hstep, Finset.prod_range_div u k, Units.val_div_eq_div_val, hu k le_rfl,
-    hu 0 (Nat.zero_le k)]
-
 /-- Telescoping product: for `t ∈ [s_k, s_{k+1}]` along a monotone partition
 `s : ℕ → ℝ` with `γ(s_j) ≠ w` for `j < N`, the product
 `∏_{j < N} segRatio γ w (s j) (s (j+1)) t` collapses to `(γ t - w) / (γ (s 0) - w)`.
@@ -289,7 +279,7 @@ private theorem prod_segRatio_telescope {γ : ℝ → ℂ} {w : ℂ} {N : ℕ} {
   -- Middle term: segRatio at index k = (γ t - w) / (γ s_k - w)
   rw [segRatio_eq_div_of_mem_Icc ⟨hk_lo, hk_hi⟩]
   -- Apply telescoping lemma to range k product
-  rw [prod_range_div_complex (fun j ↦ γ (s j) - w) k
+  rw [Finset.prod_range_div₀ (f := fun j ↦ γ (s j) - w) (n := k)
         (fun j hj ↦ h_avoid j (lt_of_le_of_lt hj hk))]
   -- Cancel γ s_k - w
   rw [div_mul_div_comm, mul_comm (γ (s k) - w) (γ t - w),
@@ -532,6 +522,60 @@ theorem sub_eq_sub_of_eq_norm_mul_exp {X : Type*} [TopologicalSpace X] {s : Set 
   have hb := hk ⟨y, hy⟩
   simp only [domRestrict_apply] at ha hb
   linarith
+
+/-- Let `θ` and `φ` be arguments of `W` and `z` on a preconnected set where `W / z` is nonzero. If
+the difference of `θ - φ` and the principal argument of `W / z` is continuous, the variations of
+`θ` and `φ` differ by the variation of that principal argument. -/
+theorem sub_eq_sub_add_arg_div_sub_arg_div {X : Type*} [TopologicalSpace X] {s : Set X}
+    {W z : X → ℂ} {θ φ : X → ℝ} {x y : X} (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
+    (hdiff : ContinuousOn (fun p ↦ θ p - φ p - (W p / z p).arg) s)
+    (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
+    (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
+    (hne : ∀ p ∈ s, W p / z p ≠ 0) :
+    θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
+  -- `θ - φ` and the principal argument are both arguments of `W / z`, so their difference is a
+  -- continuous argument of the constant function `1`.
+  have hone (p : X) (hp : p ∈ s) :
+      (1 : ℂ) = ‖(1 : ℂ)‖ * exp (I * (θ p - φ p - (W p / z p).arg : ℝ)) := by
+    have hpolar : W p / z p = ‖W p / z p‖ * exp (I * (W p / z p).arg) := by
+      rw [mul_comm I]
+      exact (norm_mul_exp_arg_mul_I (W p / z p)).symm
+    rw [← div_self (hne p hp)]
+    exact Complex.div_eq_norm_mul_exp_sub (Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp))
+      hpolar
+  have h := sub_eq_sub_of_eq_norm_mul_exp (f := fun _ ↦ 1) (φ' := fun _ ↦ 0) hs hx hy
+    (fun _ _ ↦ one_ne_zero) hdiff continuousOn_const hone (fun _ _ ↦ by simp)
+  linarith
+
+/-- If `θ` and `φ` are arguments of `W` and `z` with continuous difference on a preconnected
+set, the variations differ by the variation of the principal argument of `W / z` whenever
+`W / z` stays in the slit plane. -/
+theorem sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane {X : Type*} [TopologicalSpace X]
+    {s : Set X} {W z : X → ℂ} {θ φ : X → ℝ} {x y : X}
+    (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
+    (hdiff : ContinuousOn (θ - φ) s)
+    (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
+    (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
+    (hslit : ∀ p ∈ s, W p / z p ∈ slitPlane) :
+    θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
+  let q : X → ℂ := fun p ↦ exp (I * ((θ - φ) p : ℝ))
+  have hne (p : X) (hp : p ∈ s) : W p / z p ≠ 0 := slitPlane_ne_zero (hslit p hp)
+  have hpos (p : X) (hp : p ∈ s) : 0 < ‖W p / z p‖ := norm_pos_iff.mpr (hne p hp)
+  have hnormalize (p : X) (hp : p ∈ s) : W p / z p / (‖W p / z p‖ : ℂ) = q p := by
+    apply (div_eq_iff (ofReal_ne_zero.mpr (hpos p hp).ne')).2
+    rw [mul_comm]
+    simpa only [q, Pi.sub_apply] using
+      Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp)
+  have hq : MapsTo q s slitPlane := fun p hp ↦ by
+    rw [← hnormalize p hp]
+    exact TauCeti.div_ofReal_mem_slitPlane (hslit p hp) (hpos p hp)
+  have hqc : ContinuousOn q s :=
+    continuous_exp.comp_continuousOn (continuousOn_const.mul
+      (continuous_ofReal.comp_continuousOn hdiff))
+  have harg : ContinuousOn (fun p ↦ (W p / z p).arg) s :=
+    (continuousOn_arg.comp hqc hq).congr fun p hp ↦ by
+      rw [Function.comp_apply, ← hnormalize p hp, arg_div_ofReal _ (hpos p hp)]
+  exact sub_eq_sub_add_arg_div_sub_arg_div hs hx hy (hdiff.sub harg) hW hz hne
 
 end ContinuousArgument
 

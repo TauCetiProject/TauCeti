@@ -42,6 +42,9 @@ series only; here the substituted series may have any number of variables.
 * `MvPowerSeries.le_order_pderiv`: if `n + 1 ≤ f.order` then `n ≤ (pderiv i f).order`.
 * `MvPowerSeries.killCompl_pderiv`: setting the variables outside the range of an embedding `e` to
   zero commutes with the partial derivative in a variable `e i` of that range.
+* `MvPowerSeries.coeff_X_mul_pderiv`: the Euler operator `Xᵢ ∂ᵢ` multiplies the coefficient of
+  `Xⁿ` by `nᵢ`.
+* `MvPowerSeries.X_mul_pderiv_comm`: the Euler operators `Xᵢ ∂ᵢ` and `Xⱼ ∂ⱼ` commute.
 * `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
   submonoid, such as a subring.
 * `MvPowerSeries.succ_le_order_iff`: `n + 1 ≤ f.order` if and only if the constant coefficient of
@@ -90,6 +93,24 @@ theorem coeff_pderiv_mem [CommSemiring R] {S : Type*} [SetLike S R] [AddSubmonoi
     coeff m (pderiv i f) ∈ s := by
   rw [coeff_pderiv, ← Nat.cast_succ, mul_comm, ← nsmul_eq_mul]
   exact nsmul_mem (hf _) _
+
+/-- The Euler operator `Xᵢ ∂ᵢ` multiplies the coefficient of `Xⁿ` by the exponent `nᵢ`. -/
+@[simp]
+theorem coeff_X_mul_pderiv [CommSemiring R] (i : σ) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
+    coeff n (X i * pderiv i f) = n i * coeff n f := by
+  classical
+  rw [X_def, coeff_monomial_mul, one_mul]
+  split_ifs with h
+  · have hn : n i ≠ 0 := Nat.one_le_iff_ne_zero.1 (single_le_iff.1 h)
+    obtain ⟨d, rfl⟩ : ∃ d, n = d + single i 1 := ⟨_, (sub_add_single_one_cancel hn).symm⟩
+    simp [coeff_pderiv, mul_comm]
+  · simp [Nat.eq_zero_of_not_pos fun hn ↦ h (single_le_iff.2 hn)]
+
+/-- The Euler operators `Xᵢ ∂ᵢ` and `Xⱼ ∂ⱼ` commute. -/
+theorem X_mul_pderiv_comm [CommSemiring R] (i j : σ) (f : MvPowerSeries σ R) :
+    X i * pderiv i (X j * pderiv j f) = X j * pderiv j (X i * pderiv i f) := by
+  ext n
+  simp only [coeff_X_mul_pderiv, mul_left_comm]
 
 attribute [simp] pderiv_map
 

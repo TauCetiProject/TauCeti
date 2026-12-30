@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The monomial subgroup of `GLₙ`
@@ -30,7 +34,9 @@ diagonal torus with index `n!` (`TauCeti.relIndex_diagonalTorus_monomialGL`).
 
 In rank two the diagonal torus is the split Cartan subgroup `C_s` of `GL₂(𝔽_q)` and the monomial
 subgroup, the matrices that are diagonal or antidiagonal, is the subgroup `C_s⁺` stabilizing the
-pair of coordinate lines. They have indices `q(q + 1)` and `q(q + 1) / 2`
+pair of coordinate lines. For `q > 2`, elements of the normalizer outside the torus have
+trace zero (`TauCeti.trace_eq_zero_of_mem_normalizer_diagonalTorus`).
+The two subgroups have indices `q(q + 1)` and `q(q + 1) / 2`
 (`TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`), both contain `-1`,
 and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 `TauCeti.map_det_monomialGL`).
@@ -38,12 +44,18 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 ## Main declarations
 
 * `TauCeti.monomialGL k n`: the monomial subgroup, with `TauCeti.mem_monomialGL_iff` and the
-  entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`.
+  entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`; in rank two,
+  `TauCeti.mem_monomialGL_two_iff` says that a monomial matrix is diagonal or antidiagonal.
+* `TauCeti.coe_permutationGL_mul_diagGL_apply`: the entries of a permutation matrix times a diagonal
+  matrix, over any finite index type.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
   `TauCeti.monomialGL_le_normalizer`, `TauCeti.normalizer_diagonalTorus_eq_monomialGL`.
 * `TauCeti.permutationMonomialGL`, `TauCeti.monomialGLQuotientMulEquivPerm`: permutation matrices
   as elements of the monomial subgroup, and the identification of the monomial subgroup modulo the
   diagonal torus with the symmetric group over a nontrivial semiring.
+* `TauCeti.diagonalMonomialGL`: the diagonal matrices as elements of the monomial subgroup, with
+  image the diagonal torus; in rank two, `TauCeti.torusMonomialGL` is its form on `kˣ × kˣ`.
+* `TauCeti.wreathProductMulEquivMonomialGL`: wreath-product coordinates for the monomial subgroup.
 * `TauCeti.natCard_monomialGL`, `TauCeti.relIndex_diagonalTorus_monomialGL`.
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
   `TauCeti.neg_one_mem_monomialGL`,
@@ -129,6 +141,16 @@ theorem monomialGL_le_normalizer :
   exact mul_mem (Subgroup.le_normalizer (mem_diagonalTorus_iff_exists_diagGL.2 ⟨d, rfl⟩))
     (permutationGL_mem_normalizer σ)
 
+/-- The entries of a permutation matrix times a diagonal matrix: the only nonzero entry of the
+`j`-th column of `permutationGL σ * GeneralLinearGroup.diagonal d` is `d j`, in row `σ j`. -/
+theorem coe_permutationGL_mul_diagGL_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) (d : ι → kˣ) (i j : ι) :
+    ((permutationGL (k := k) σ * GeneralLinearGroup.diagonal d : GL ι k) : Matrix ι ι k) i j =
+      if σ j = i then (d j : k) else 0 := by
+  rw [permutationGL_mul_diagGL, coe_mul_permutationGL_apply, GeneralLinearGroup.coe_diagonal_apply,
+    Matrix.diagonal_apply]
+  aesop
+
 /-- **The entrywise membership criterion**: an invertible matrix is monomial exactly when, for
 some permutation `σ`, its `(i, j)` entry vanishes unless `i = σ j`. -/
 theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
@@ -142,11 +164,138 @@ theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
       fun i j l hj hl ↦ σ.injective ?_
     rw [← not_ne_iff.1 (mt (hσ i j) hj), ← not_ne_iff.1 (mt (hσ i l) hl)]
 
+/-- An invertible `2 × 2` matrix is monomial exactly when it is diagonal or antidiagonal. -/
+theorem mem_monomialGL_two_iff {g : GL (Fin 2) k} :
+    g ∈ monomialGL k 2 ↔ (g 0 1 = 0 ∧ g 1 0 = 0) ∨ (g 0 0 = 0 ∧ g 1 1 = 0) := by
+  rw [mem_monomialGL_iff_exists_perm]
+  constructor
+  · rintro ⟨σ, hσ⟩
+    rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+    · exact Or.inl ⟨hσ 0 1 (by simp), hσ 1 0 (by simp)⟩
+    · exact Or.inr ⟨hσ 0 0 (by simp), hσ 1 1 (by simp)⟩
+  · rintro (⟨h, h'⟩ | ⟨h, h'⟩)
+    · exact ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+    · exact ⟨Equiv.swap 0 1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+
+private def monomialFactorsToGL :
+    WreathProduct kˣ (Fin n) →* GL (Fin n) k :=
+  SemidirectProduct.lift GeneralLinearGroup.diagonal permutationGL fun σ ↦ MonoidHom.ext fun d ↦ by
+    simp [permutationGL_mul_diagGL, funext_iff, Equiv.Perm.smul_def]
+
+private theorem monomialFactorsToGL_apply
+    (g : WreathProduct kˣ (Fin n)) :
+    monomialFactorsToGL g = GeneralLinearGroup.diagonal g.left * permutationGL g.right := by
+  rw [monomialFactorsToGL, SemidirectProduct.lift_apply]
+
+private def monomialFactorsToMonomial :
+    WreathProduct kˣ (Fin n) →* monomialGL k n :=
+  monomialFactorsToGL.codRestrict (monomialGL k n) fun g ↦ by
+    rw [monomialFactorsToGL_apply]
+    exact diagGL_mul_permutationGL_mem_monomialGL g.left g.right
+
+private theorem monomialFactorsToMonomial_apply
+    (g : WreathProduct kˣ (Fin n)) :
+    monomialFactorsToMonomial g =
+      ⟨GeneralLinearGroup.diagonal g.left * permutationGL g.right,
+        diagGL_mul_permutationGL_mem_monomialGL g.left g.right⟩ :=
+  Subtype.ext (monomialFactorsToGL_apply g)
+
+private theorem bijective_diagGL_mul_permutationGL [Nontrivial k] :
+    Function.Bijective (fun p : (Fin n → kˣ) × Equiv.Perm (Fin n) ↦
+      (⟨GeneralLinearGroup.diagonal p.1 * permutationGL p.2,
+        diagGL_mul_permutationGL_mem_monomialGL p.1 p.2⟩ : monomialGL k n)) :=
+  ⟨fun _ _ h ↦ diagGL_mul_permutationGL_injective (congrArg Subtype.val h),
+    fun ⟨_, d, σ, h⟩ ↦ ⟨(d, σ), Subtype.ext h.symm⟩⟩
+
+/-- Over a nontrivial semiring, the wreath product of the units with the symmetric group
+identifies with the monomial subgroup via diagonal and permutation matrices. -/
+def wreathProductMulEquivMonomialGL [Nontrivial k] :
+    WreathProduct kˣ (Fin n) ≃* monomialGL k n :=
+  MulEquiv.ofBijective monomialFactorsToMonomial <| by
+    convert (SemidirectProduct.equivProd.bijective_comp _).mpr
+      (bijective_diagGL_mul_permutationGL (k := k) (n := n)) using 1
+    funext g
+    exact monomialFactorsToMonomial_apply g
+
+/-- The monomial matrix of wreath-product coordinates `(d, σ)` is the diagonal matrix of `d`
+times the permutation matrix of `σ`. -/
+theorem wreathProductMulEquivMonomialGL_apply [Nontrivial k]
+    (d : Fin n → kˣ) (σ : Equiv.Perm (Fin n)) :
+    wreathProductMulEquivMonomialGL (⟨d, σ⟩ : WreathProduct kˣ (Fin n)) =
+      ⟨GeneralLinearGroup.diagonal d * permutationGL σ,
+        diagGL_mul_permutationGL_mem_monomialGL d σ⟩ :=
+  monomialFactorsToMonomial_apply _
+
+/-- The inverse equivalence recovers the diagonal and permutation factors. -/
+@[simp]
+theorem wreathProductMulEquivMonomialGL_symm_apply [Nontrivial k]
+    (d : Fin n → kˣ) (σ : Equiv.Perm (Fin n)) :
+    wreathProductMulEquivMonomialGL.symm
+        ⟨GeneralLinearGroup.diagonal d * permutationGL σ,
+          diagGL_mul_permutationGL_mem_monomialGL d σ⟩ =
+      (⟨d, σ⟩ : WreathProduct kˣ (Fin n)) := by
+  rw [← wreathProductMulEquivMonomialGL_apply, MulEquiv.symm_apply_apply]
+
 end Semiring
 
 section Quotient
 
 variable (k n) [Semiring k]
+
+/-- Diagonal matrices of units as elements of the monomial subgroup. -/
+def diagonalMonomialGL : (Fin n → kˣ) →* monomialGL k n :=
+  GeneralLinearGroup.diagonal.codRestrict _ diagGL_mem_monomialGL
+
+/-- The underlying matrix of `diagonalMonomialGL k n d` is the diagonal matrix of `d`. -/
+@[simp]
+theorem coe_diagonalMonomialGL (d : Fin n → kˣ) :
+    (diagonalMonomialGL k n d : GL (Fin n) k) = GeneralLinearGroup.diagonal d :=
+  (rfl)
+
+/-- The diagonal matrices of units embed in the monomial matrices. -/
+theorem diagonalMonomialGL_injective : Function.Injective (diagonalMonomialGL k n) :=
+  (MonoidHom.injective_codRestrict _ _ _).2 GeneralLinearGroup.diagonal_injective
+
+/-- The image of `diagonalMonomialGL k n` is the diagonal torus. -/
+theorem range_diagonalMonomialGL :
+    (diagonalMonomialGL k n).range = (diagonalTorus k n).subgroupOf (monomialGL k n) := by
+  ext g
+  rw [Subgroup.mem_subgroupOf, mem_diagonalTorus_iff_exists_diagGL, MonoidHom.mem_range]
+  exact exists_congr fun d ↦ by rw [Subtype.ext_iff, coe_diagonalMonomialGL]
+
+/-- The diagonal torus `(a, d) ↦ diag(a, d)` of `GL₂(k)`, with values in the monomial matrices. -/
+def torusMonomialGL : kˣ × kˣ →* monomialGL k 2 :=
+  (diagonalMonomialGL k 2).comp <| MonoidHom.mk' (finTwoArrowEquiv kˣ).symm fun s t ↦ by
+    ext i
+    fin_cases i <;> simp
+
+/-- The torus in rank two is the diagonal torus on the pairs of units. -/
+theorem torusMonomialGL_apply (t : kˣ × kˣ) :
+    torusMonomialGL k t = diagonalMonomialGL k 2 ![t.1, t.2] :=
+  (rfl)
+
+/-- The underlying matrix of `torusMonomialGL k (a, d)` is the diagonal matrix of `a` and `d`. -/
+@[simp]
+theorem coe_torusMonomialGL (t : kˣ × kˣ) :
+    (torusMonomialGL k t : GL (Fin 2) k) = GeneralLinearGroup.diagonal ![t.1, t.2] := by
+  rw [torusMonomialGL_apply, coe_diagonalMonomialGL]
+
+private theorem coe_torusMonomialGL_eq_comp :
+    ⇑(torusMonomialGL k) = diagonalMonomialGL k 2 ∘ (finTwoArrowEquiv kˣ).symm :=
+  funext fun t ↦ by rw [torusMonomialGL_apply, Function.comp_apply, finTwoArrowEquiv_symm_apply]
+
+/-- The diagonal torus embeds in the monomial matrices. -/
+theorem torusMonomialGL_injective : Function.Injective (torusMonomialGL k) := by
+  rw [coe_torusMonomialGL_eq_comp]
+  exact (diagonalMonomialGL_injective k 2).comp (Equiv.injective _)
+
+/-- The image of `kˣ × kˣ` in the monomial matrices is the subgroup of diagonal matrices. -/
+theorem range_torusMonomialGL :
+    (torusMonomialGL k).range = (diagonalTorus k 2).subgroupOf (monomialGL k 2) := by
+  rw [← range_diagonalMonomialGL]
+  apply SetLike.coe_injective
+  rw [MonoidHom.coe_range, MonoidHom.coe_range, coe_torusMonomialGL_eq_comp,
+    (Equiv.surjective _).range_comp]
 
 /-- Permutation matrices as elements of the monomial subgroup. -/
 def permutationMonomialGL : Equiv.Perm (Fin n) →* monomialGL k n :=
@@ -157,6 +306,28 @@ def permutationMonomialGL : Equiv.Perm (Fin n) →* monomialGL k n :=
 theorem coe_permutationMonomialGL (σ : Equiv.Perm (Fin n)) :
     (permutationMonomialGL k n σ : GL (Fin n) k) = permutationGL (k := k) σ :=
   (rfl)
+
+/-- The base inclusion corresponds to a diagonal matrix. -/
+@[simp]
+theorem wreathProductMulEquivMonomialGL_inl [Nontrivial k] (d : Fin n → kˣ) :
+    wreathProductMulEquivMonomialGL (SemidirectProduct.inl d) =
+      diagonalMonomialGL k n d := by
+  have h : SemidirectProduct.inl d = (⟨d, 1⟩ : WreathProduct kˣ (Fin n)) :=
+    SemidirectProduct.ext (SemidirectProduct.left_inl _) (SemidirectProduct.right_inl _)
+  rw [h, wreathProductMulEquivMonomialGL_apply]
+  apply Subtype.ext
+  simp
+
+/-- The permutation inclusion corresponds to a permutation matrix. -/
+@[simp]
+theorem wreathProductMulEquivMonomialGL_inr [Nontrivial k] (σ : Equiv.Perm (Fin n)) :
+    wreathProductMulEquivMonomialGL (SemidirectProduct.inr σ) =
+      permutationMonomialGL k n σ := by
+  have h : SemidirectProduct.inr σ = (⟨1, σ⟩ : WreathProduct kˣ (Fin n)) :=
+    SemidirectProduct.ext (SemidirectProduct.left_inr _) (SemidirectProduct.right_inr _)
+  rw [h, wreathProductMulEquivMonomialGL_apply]
+  apply Subtype.ext
+  simp
 
 /-- The diagonal torus is normal in the monomial subgroup. -/
 instance normal_diagonalTorus_subgroupOf_monomialGL :
@@ -235,6 +406,16 @@ theorem normalizer_diagonalTorus_eq_monomialGL :
   ext g
   exact mem_normalizer_diagonalTorus_iff_exists
 
+/-- When `kˣ` is nontrivial, a matrix normalizing the diagonal torus but outside it
+has trace zero. This fails over `𝔽₂`, where the diagonal torus is trivial. -/
+theorem trace_eq_zero_of_mem_normalizer_diagonalTorus {g : GL (Fin 2) k}
+    (hg : g ∈ Subgroup.normalizer (diagonalTorus k 2 : Set (GL (Fin 2) k)))
+    (hn : g ∉ diagonalTorus k 2) : trace (g : Matrix (Fin 2) (Fin 2) k) = 0 := by
+  rw [normalizer_diagonalTorus_eq_monomialGL] at hg
+  rw [mem_diagonalTorus_iff, isDiag_fin_two_iff] at hn
+  obtain ⟨h₀, h₁⟩ := (mem_monomialGL_two_iff.mp hg).resolve_left hn
+  rw [trace_fin_two, h₀, h₁, zero_add]
+
 end Normalizer
 
 section DivisionSemiring
@@ -245,12 +426,8 @@ variable (k n) [DivisionSemiring k]
 `n! (q - 1)ⁿ` elements. -/
 theorem natCard_monomialGL :
     Nat.card (monomialGL k n) = n.factorial * (Nat.card k - 1) ^ n := by
-  let e : (Fin n → kˣ) × Equiv.Perm (Fin n) ≃ monomialGL k n :=
-    Equiv.ofBijective (fun p ↦ ⟨GeneralLinearGroup.diagonal p.1 * permutationGL p.2, p.1, p.2, rfl⟩)
-      ⟨fun p q h ↦ diagGL_mul_permutationGL_injective (congrArg Subtype.val h),
-        fun ⟨_, d, σ, h⟩ ↦ ⟨(d, σ), Subtype.ext h.symm⟩⟩
-  rw [← Nat.card_congr e, Nat.card_prod, Nat.card_fun, Nat.card_units, Nat.card_perm,
-    Nat.card_fin]
+  rw [← Nat.card_congr (wreathProductMulEquivMonomialGL (k := k) (n := n)).toEquiv,
+    WreathProduct.card, Nat.card_units, Nat.card_fin]
   exact mul_comm _ _
 
 /-- **The index of the diagonal torus in the monomial subgroup** is `n!`, the number of

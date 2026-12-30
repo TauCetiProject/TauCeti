@@ -54,6 +54,8 @@ measures the failure of the Weil operators of `Δ` to multiply
   one.
 * `TauCeti.HeisenbergDatum.IsVacuum.map_apply`: the identity and complex conjugation fix the
   values of a vacuum.
+* `TauCeti.HeisenbergDatum.IsVacuum.isLocallyFiniteMeasure`: a translation invariant measure
+  carrying a vacuum is locally finite.
 * `TauCeti.HeisenbergDatum.IsVacuum.isNegInvariant`: on a second countable group, a translation
   invariant measure carrying a vacuum is invariant under negation.
 * `TauCeti.HeisenbergDatum.Representation.apply_apply_comm`: the commutation relation
@@ -357,18 +359,21 @@ theorem norm_le_one (he : β.IsVacuum μ e) (x : W) : ‖e x‖ ≤ 1 := by
 theorem norm_kernel_le_one (he : β.IsVacuum μ e) (x y : W) : ‖β y x * e (x - y)‖ ≤ 1 := by
   simpa using he.norm_le_one (x - y)
 
+/-- A measure invariant under the translations of `W` that carries a vacuum `e` is locally
+finite: the open neighbourhood `{x | 1/2 < ‖e x‖}` of `0` has finite measure, as `e` is
+integrable, and so have its translates. -/
+theorem isLocallyFiniteMeasure [ContinuousConstVAdd W W] [VAddInvariantMeasure W W μ]
+    (he : β.IsVacuum μ e) : IsLocallyFiniteMeasure μ :=
+  isLocallyFiniteMeasure_of_vaddInvariant W (isOpen_lt continuous_const he.continuous.norm)
+    (⟨0, by norm_num [he.apply_zero]⟩ : {x | 2⁻¹ < ‖e x‖}.Nonempty)
+    (he.integrable.measure_norm_gt_lt_top (by norm_num)).ne
+
 /-- A translation invariant measure that carries a vacuum is invariant under negation: it is
 finite on the open neighbourhood `{‖e‖ > 1/2}` of `0`, hence locally finite, and an s-finite
 translation invariant measure on an abelian group is invariant under negation. -/
 theorem isNegInvariant [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W]
     (he : β.IsVacuum μ e) [μ.IsAddLeftInvariant] : μ.IsNegInvariant := by
-  have hUo : IsOpen {z : W | 1 / 2 < ‖e z‖} := isOpen_lt continuous_const he.continuous.norm
-  have hU0 : (0 : W) ∈ {z : W | 1 / 2 < ‖e z‖} := by norm_num [he.apply_zero]
-  have hUfin : μ {z : W | 1 / 2 < ‖e z‖} ≠ ⊤ :=
-    ((measure_mono (Set.ofPred_subset_ofPred.2 fun _ hz ↦ hz.le :
-      {z : W | 1 / 2 < ‖e z‖} ⊆ {z | 1 / 2 ≤ ‖e z‖})).trans_lt
-      (he.integrable.measure_norm_ge_lt_top (by norm_num))).ne
-  have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant W hUo ⟨0, hU0⟩ hUfin
+  have := he.isLocallyFiniteMeasure
   exact Measure.isNegInvariant_of_isAddRightInvariant μ
 
 end IsVacuum

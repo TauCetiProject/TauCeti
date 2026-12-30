@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.FieldTheory.IntermediateField.TensorSquare
-import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Finite stages of algebraic field extensions
@@ -221,6 +222,34 @@ theorem finiteSubextensionSpecOverDiagram_obj_hom (E : (FiniteSubextension K L)�
     ((finiteSubextensionSpecOverDiagram K L g).obj E).hom =
       (finiteSubextensionSpecToBase K L).app E ≫ g := (rfl)
 
+/-- Each finite stage over `S` has affine underlying scheme. -/
+instance (i : (FiniteSubextension K L)ᵒᵖ) :
+    IsAffine ((finiteSubextensionSpecOverDiagram K L g).obj i).left :=
+  -- `Over.lift` leaves the underlying object of the diagram of spectra unchanged by definition.
+  inferInstanceAs (IsAffine (Spec _))
+
+variable {X : Scheme.{u}} (f : X ⟶ S)
+
+/-- If the fibre over `g` is quasi-compact, its base change to each finite stage is compact. -/
+instance [QuasiCompact (pullback.fst g f)] (i : (FiniteSubextension K L)ᵒᵖ) :
+    CompactSpace (((finiteSubextensionSpecOverDiagram K L g) ⋙ Over.pullback f ⋙
+      Over.forget X).obj i) := by
+  have : QuasiCompact (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f) := by
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
+  exact QuasiCompact.compactSpace_of_compactSpace
+    (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f)
+
+/-- If the fibre over `g` is quasi-separated, so is its base change to each finite stage. -/
+instance [QuasiSeparated (pullback.fst g f)] (i : (FiniteSubextension K L)ᵒᵖ) :
+    QuasiSeparatedSpace (((finiteSubextensionSpecOverDiagram K L g) ⋙ Over.pullback f ⋙
+      Over.forget X).obj i) := by
+  have : QuasiSeparated (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f) := by
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
+  exact quasiSeparatedSpace_of_quasiSeparated
+    (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f)
+
 /-- The stage of `finiteSubextensionSpecOverDiagram` at `E` is `Spec E` over `S`. -/
 noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
     (finiteSubextensionSpecOverDiagram K L g).obj (op E) ≅ Over.mk (Spec.algebraMap K E.val ≫ g) :=
@@ -312,33 +341,8 @@ theorem Scheme.Hom.exists_isPullback_finiteSubextension {X : Scheme.{u}}
     ∃ (E : FiniteSubextension K L) (Y : Scheme.{u}) (g : Y ⟶ Spec (.of E.val))
       (_ : LocallyOfFinitePresentation g) (_ : QuasiCompact g) (_ : QuasiSeparated g)
       (a : X ⟶ Y), IsPullback a f g (Spec.algebraMap E.val L) := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
-  have : LocallyOfFinitePresentation f :=
-    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  have : QuasiSeparated f := QuasiSeparated.of_quasiSeparatedSpace f
-  let I := (FiniteSubextension K L)ᵒᵖ
-  let D : I ⥤ Scheme.{u} := (finiteSubextensionDiagram K L).op ⋙ Scheme.Spec
-  let E₀ : FiniteSubextension K L := ⟨⊥, inferInstance⟩
-  have (i : I) : IsAffine (D.obj i) := inferInstanceAs (IsAffine (Spec _))
-  have {i j : I} (t : i ⟶ j) : IsAffineHom (D.map t) := isAffineHom_of_isAffine _
-  let f' : X ⟶ (finiteSubextensionSpecCone K L).pt := f
-  let : LocallyOfFinitePresentation f' := ‹LocallyOfFinitePresentation f›
-  let : QuasiCompact f' := ‹QuasiCompact f›
-  let : QuasiSeparated f' := ‹QuasiSeparated f›
-  obtain ⟨i, _, Y, g, hfp, hqc, hqs, a, h⟩ :=
-    (isLimitFiniteSubextensionSpecCone K L).exists_isPullback_of_finitePresentation
-      (.op E₀) f'
-  let e : D.obj i ≅ Spec (.of i.unop.val) :=
-    eqToIso (congrArg Spec (finiteSubextensionDiagram_obj K L i.unop))
-  have he : (finiteSubextensionSpecCone K L).π.app i ≫ e.hom =
-      Spec.algebraMap i.unop.val L := finiteSubextensionSpecCone_π_app K L i.unop
-  have : LocallyOfFinitePresentation g := hfp
-  have : QuasiCompact g := hqc
-  have : QuasiSeparated g := hqs
-  refine ⟨i.unop, Y, g ≫ e.hom, inferInstance, inferInstance, inferInstance, a, ?_⟩
-  exact h.of_iso (Iso.refl X) (Iso.refl Y) (Iso.refl _) e
-    (by simp) ((Category.comp_id f').trans (Category.id_comp f').symm)
-    (Category.id_comp _).symm
-    (he.trans (Category.id_comp _).symm)
+  -- A finitely generated intermediate field of an algebraic extension is finite.
+  obtain ⟨E, ⟨s, rfl⟩, h⟩ := Scheme.Hom.exists_fg_isPullback (K := K) f
+  exact ⟨⟨IntermediateField.adjoin K (s : Set L), inferInstance⟩, h⟩
 
 end AlgebraicGeometry

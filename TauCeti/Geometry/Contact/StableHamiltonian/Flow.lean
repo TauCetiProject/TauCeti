@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.IntegralCurve
 import TauCeti.Geometry.Manifold.Flow.Integral
 
 /-!
@@ -245,7 +246,7 @@ def kerFlowEquiv {t : ℝ} {p q : M} (ht : (t, p) ∈ flowDomain (α.characteris
     α.kerDistribution p ≃ₗ[ℝ] α.kerDistribution q :=
   let hv := contMDiff_one_characteristicVectorField h
   have hneg : (-t, q) ∈ flowDomain (α.characteristicVectorField ω) :=
-    hq ▸ neg_mem_flowDomain_flowOf hv ht
+    hq ▸ neg_mem_flowDomain_flowOf ht
   have hback : flowOf (α.characteristicVectorField ω) (-t) q = p := hq ▸ flowOf_neg_flowOf hv ht
   LinearEquiv.ofLinearMap (h.kerFlowLinearMap ht hq) (h.kerFlowLinearMap hneg hback)
     (LinearMap.ext fun u ↦ Subtype.ext <| by
@@ -289,7 +290,7 @@ theorem coe_kerFlowEquiv_symm_apply {t : ℝ} {p q : M}
   let hv := contMDiff_one_characteristicVectorField h
   unfold kerFlowEquiv
   exact h.coe_kerFlowLinearMap_apply
-    (hq ▸ neg_mem_flowDomain_flowOf hv ht) (hq ▸ flowOf_neg_flowOf hv ht) u
+    (hq ▸ neg_mem_flowDomain_flowOf ht) (hq ▸ flowOf_neg_flowOf hv ht) u
 
 /-- **The local characteristic flow acts on `ξ = ker α` by linear symplectomorphisms of `ω`.** -/
 theorem isSymplectomorphism_kerFlowEquiv {t : ℝ} {p q : M}
@@ -695,15 +696,8 @@ time `b - a`. -/
 theorem IsStableHamiltonian.pathIntegral_of_isMIntegralCurve (h : α.IsStableHamiltonian ω)
     {γ : ℝ → M} (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (a b : ℝ) :
     pathIntegral α.val γ a b = b - a := by
-  rw [pathIntegral_def]
-  have hint (t : ℝ) : α.val (γ t) (fun _ ↦ Manifold.curveVelocity I γ t) = 1 := by
-    have hvel : Manifold.curveVelocity I γ t = α.characteristicVectorField ω (γ t) := by
-      simpa only [Manifold.curveVelocityWithin_univ] using
-        Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t).hasMFDerivWithinAt
-          uniqueDiffWithinAt_univ
-    rw [hvel, ← Matrix.vec_single_eq_const, apply_characteristicVectorField (h.isContact _)]
-  simp_rw [hint]
-  exact (intervalIntegral.integral_const (1 : ℝ)).trans (by simp)
+  simpa only [one_mul] using pathIntegral_comp_const_mul_of_isMIntegralCurve hγ
+    (fun _ ↦ apply_characteristicVectorField (h.isContact _)) 1 a b
 
 /-- The action `∫_0^T γ^* α` of a characteristic integral curve over `0..T` is `T`. -/
 theorem IsStableHamiltonian.pathIntegral_zero_of_isMIntegralCurve (h : α.IsStableHamiltonian ω)

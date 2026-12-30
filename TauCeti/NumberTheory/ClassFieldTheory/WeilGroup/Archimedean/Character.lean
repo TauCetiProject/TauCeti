@@ -35,6 +35,8 @@ classification of its irreducible finite-dimensional continuous representations.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.WeilGroupReal.character_eq_on_includeComplex_iff`:
+  restriction to the complex Weil group determines the radial exponent and forgets the parity.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.exists_eq_comp_normHom`: every continuous homomorphism
   from `W_ℝ` to a commutative topological group factors through the norm.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.character_includeComplex`,
@@ -97,6 +99,27 @@ positive real number. -/
 theorem character_includeComplex (s : ℂ) (ε : ZMod 2) (z : WeilGroupComplex) :
     character s ε (includeComplex z) = complexUnitsCharacter (2 * s) 0 z := by
   rw [character_apply, norm_includeComplex, realUnitsCharacter_map_normSq]
+
+/-- Restriction to the complex subgroup detects exactly the radial exponent. -/
+theorem character_eq_on_includeComplex_iff (s t : ℂ) (ε η : ZMod 2) :
+    (∀ z, character s ε (includeComplex z) = character t η (includeComplex z)) ↔ s = t := by
+  simp only [character_includeComplex]
+  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj]
+  simp
+
+/-- The restriction of a real Weil character has integral exponents `a, b` exactly
+when they coincide and give its radial exponent. -/
+theorem character_includeComplex_eq_zpow_mul_iff (s : ℂ) (ε : ZMod 2) (a b : ℤ) :
+    (∀ z : ℂˣ, character s ε (includeComplex z) = z ^ a * star z ^ b) ↔
+      a = b ∧ s = a := by
+  have h (z : ℂˣ) : z ^ a * star z ^ b =
+      complexUnitsCharacter ((a + b : ℤ) : ℂ) (a - b) z := by
+    apply Units.ext
+    simpa using (coe_complexUnitsCharacter_intCast a b z).symm
+  simp only [character_includeComplex, h]
+  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj, and_comm,
+    show (0 : ℤ) = a - b ↔ a = b by omega]
+  exact and_congr_right fun hab ↦ by simp [← hab, ← two_mul]
 
 /-- At `j`, the character `character s ε` is `(-1) ^ ε`: the norm of `j` is `-1`. -/
 @[simp]

@@ -48,8 +48,11 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
 * The **meridian** through `x` is the loop `s ↦ [x, s]` at the basepoint
   (`TauCeti.ReducedSuspension.meridian`). It depends continuously on `x`, and the meridian through
   the basepoint is the constant loop. As a based map `X → Ω(ΣX)` it is the unit of the
-  suspension–loop adjunction. Normalized to the unit interval, the James map sends the letter `x`
-  to the meridian through `x` (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
+  suspension–loop adjunction. In the other direction, a based map `φ : X → Ω(Y, y)` has the adjoint
+  `ΣX → Y`, `[x, s] ↦ φ x s` (`TauCeti.ReducedSuspension.ofLoop`), and homotopic based maps have
+  homotopic adjoints (`ContinuousMap.HomotopicRel.reducedSuspensionOfLoop`). Normalized to the
+  unit interval, the James map sends the letter `x` to the meridian through `x`
+  (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
 * Every point `[x, s]` lies on the meridian through `x`, so the reduced suspension of any pointed
   space is path connected.
 * The reduced suspension of a completely regular `T₁` space is Hausdorff
@@ -410,6 +413,53 @@ theorem meridian_map {Y : Type v} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) 
         (map_basepoint f hf).symm :=
   Path.ext <| funext fun s ↦ by simp
 
+section OfLoop
+
+variable {Y : Type v} [TopologicalSpace Y] {y : Y}
+
+/-- The **adjoint of a based family of loops**: a continuous map `φ : X → Ω(Y, y)` sending the
+basepoint to the constant loop corresponds to the continuous map `ΣX → Y`, `[x, s] ↦ φ x s`. -/
+def ofLoop (φ : C(X, Path y y)) (hφ : φ x₀ = .refl y) : C(ReducedSuspension X x₀, Y) :=
+  lift ⟨fun p ↦ φ p.1 p.2, Path.continuous_uncurry_iff.2 φ.continuous⟩ y <| by
+    rintro ⟨x, s⟩ (h | h | h) <;> simp_all
+
+@[simp]
+theorem ofLoop_mk (φ : C(X, Path y y)) (hφ : φ x₀ = .refl y) (p : X × I) :
+    ofLoop φ hφ (mk p) = φ p.1 p.2 :=
+  lift_mk _ _ _ p
+
+@[simp]
+theorem ofLoop_basepoint (φ : C(X, Path y y)) (hφ : φ x₀ = .refl y) :
+    ofLoop φ hφ basepoint = y :=
+  lift_basepoint _ _ _
+
+/-- The adjoint of the meridians is the identity of the reduced suspension. -/
+@[simp]
+theorem ofLoop_meridian :
+    ofLoop (meridian : C(X, Path (basepoint : ReducedSuspension X x₀) basepoint))
+      meridian_basepoint = .id _ :=
+  continuousMap_ext fun p ↦ by simp
+
+/-- The adjoint is natural in the target: for `f : Y → Z`, the composite `f ∘ ofLoop φ` is the
+adjoint of the loops `f ∘ φ x`. For the meridians this shows that every continuous map out of `ΣX`
+is an adjoint. -/
+theorem comp_ofLoop {Z : Type w} [TopologicalSpace Z] (f : C(Y, Z)) (φ : C(X, Path y y))
+    (hφ : φ x₀ = .refl y) :
+    f.comp (ofLoop φ hφ) =
+      ofLoop ⟨fun x ↦ (φ x).map f.continuous, Path.continuous_uncurry_iff.1 <|
+        f.continuous.comp (Path.continuous_uncurry_iff.2 φ.continuous)⟩
+        (by ext; simp [hφ]) :=
+  continuousMap_ext fun p ↦ by simp
+
+/-- The adjoint is natural in the source. -/
+theorem ofLoop_comp_map {Z : Type w} [TopologicalSpace Z] {z₀ : Z} (φ : C(X, Path y y))
+    (hφ : φ x₀ = .refl y) (f : C(Z, X)) (hf : f z₀ = x₀) :
+    (ofLoop φ hφ).comp (map f hf) =
+      ofLoop (φ.comp f) (by rw [ContinuousMap.comp_apply, hf, hφ]) :=
+  continuousMap_ext fun p ↦ by simp
+
+end OfLoop
+
 /-- The reduced suspension of any pointed space is path connected: every point `[x, s]` is joined
 to the basepoint along the meridian through `x`. -/
 instance : PathConnectedSpace (ReducedSuspension X x₀) := by
@@ -469,22 +519,51 @@ theorem HomotopicRel.reducedSuspensionMap (h : f₀.HomotopicRel f₁ {x₀}) (h
     (map f₀ h₀).HomotopicRel (map f₁ h₁) {(basepoint : ReducedSuspension X x₀)} :=
   h.map fun F ↦ F.reducedSuspensionMap h₀ h₁
 
+/-- **Adjoints of homotopic families of loops are homotopic**, relative to the basepoint: a homotopy
+`F` between based maps `φ₀ φ₁ : X → Ω(Y, y)` relative to the basepoint gives the homotopy
+`(t, [x, s]) ↦ F (t, x) s`. -/
+theorem HomotopicRel.reducedSuspensionOfLoop {y : Y} {φ₀ φ₁ : C(X, Path y y)}
+    (h : φ₀.HomotopicRel φ₁ {x₀}) (h₀ : φ₀ x₀ = .refl y) (h₁ : φ₁ x₀ = .refl y) :
+    (ofLoop φ₀ h₀).HomotopicRel (ofLoop φ₁ h₁) {(basepoint : ReducedSuspension X x₀)} := by
+  -- The adjoint of `φ` is `Σφ` followed by the evaluation `Σ(Ω(Y, y)) → Y`, the adjoint of `id`.
+  have hφ {φ : C(X, Path y y)} (h : φ x₀ = .refl y) :
+      (ofLoop (.id (Path y y)) (ContinuousMap.id_apply _)).comp (map φ h) = ofLoop φ h :=
+    ofLoop_comp_map _ _ φ h
+  rw [← hφ h₀, ← hφ h₁]
+  exact (h.reducedSuspensionMap h₀ h₁).comp_continuousMap _
+
 end ContinuousMap
 
 namespace TauCeti.ReducedSuspension
 
 variable {X : Type u} [TopologicalSpace X] {x₀ : X} {Y : Type v} [TopologicalSpace Y] {y₀ : Y}
 
-/-- **Reparametrizing meridians.** Let `g : X → Y` send `x₀` to `y₀`, and let `r` be a family of
-self-maps of the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by
-`[x, s] ↦ [g x, r (0, s)]` and `[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint,
-through `[x, s] ↦ [g x, r (t, s)]`. -/
-theorem homotopicRel_of_reparam (g : C(X, Y)) (hg : g x₀ = y₀) (r : C(I × I, I))
+/-- **Reparametrizing meridians.** Let `g : X → Y` be a map, and let `r` be a family of self-maps of
+the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by `[x, s] ↦ [g x, r (0, s)]` and
+`[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint: through
+`[x, s] ↦ [g x, r (t, s)]` if `g x₀ = y₀`, while otherwise both maps are constant. -/
+theorem homotopicRel_of_reparam (g : C(X, Y)) (r : C(I × I, I))
     (h0 : ∀ t, r (t, 0) = 0 ∨ r (t, 0) = 1) (h1 : ∀ t, r (t, 1) = 0 ∨ r (t, 1) = 1)
     {k₀ k₁ : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
     (hk₀ : ∀ p, k₀ (mk p) = mk (g p.1, r (0, p.2)))
     (hk₁ : ∀ p, k₁ (mk p) = mk (g p.1, r (1, p.2))) :
     k₀.HomotopicRel k₁ {basepoint} := by
+  by_cases hg : g x₀ = y₀
+  swap
+  · -- The maps are constant on `{x₀} × I`, so `r (0, ·)` and `r (1, ·)` take values in `{0, 1}`.
+    have hconst {i : I} {k : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
+        (hk : ∀ p, k (mk p) = mk (g p.1, r (i, p.2))) (z) : k z = basepoint := by
+      have hb : k basepoint = basepoint := by
+        rw [← mk_basepoint (x₀ := x₀) 0, hk]
+        exact mk_eq_basepoint (Or.inr (h0 i))
+      obtain ⟨p, rfl⟩ := mk_surjective z
+      have h := hk (x₀, p.2)
+      rw [mk_basepoint, hb] at h
+      rw [hk]
+      exact mk_eq_basepoint
+        (Or.inr ((mem_reducedSuspensionLocus.1 (mk_eq_basepoint_iff.1 h.symm)).resolve_left hg))
+    rw [show k₀ = k₁ from ContinuousMap.ext fun z ↦ (hconst hk₀ z).trans (hconst hk₁ z).symm]
+    exact .refl _
   have hlocus (t : I) (p : X × I) (hp : p ∈ reducedSuspensionLocus X x₀) :
       (g p.1, r (t, p.2)) ∈ reducedSuspensionLocus Y y₀ := by
     rcases hp with h | h | h

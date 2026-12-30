@@ -107,6 +107,11 @@ variable (R : CommRingCat.{u}) [IsLocalRing R]
 noncomputable def localClosedPoint : Spec (.of (ResidueField R)) ⟶ Spec R :=
   Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
 
+/-- The residue-field point is the spectrum of the residue map. -/
+theorem localClosedPoint_def :
+    localClosedPoint R = Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) :=
+  (rfl)
+
 /-- The residue-field point sends the unique point of its source to the closed point. -/
 @[simp]
 theorem localClosedPoint_apply :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DSlope.Basic
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.MultiIndex.CoordinateDivision
 
@@ -28,8 +29,10 @@ arbitrary sets. On the hyperplane the divided difference takes the coordinate-sl
 * `TauCeti.analyticAt_dslope_update`: the combined coordinate divided-difference theorem.
 * `AnalyticOnNhd.dslope_update`: coordinate divided differences preserve neighborhood
   analyticity when the function is analytic near both the source and updated points.
-* `AnalyticAt.dslope_fst`: the divided difference in the first variable of a function on
-  `𝕜 × 𝕜`.
+* `AnalyticAt.dslope_fst`, `AnalyticAt.dslope_snd`: the divided difference in the first or the
+  second variable of a function on `𝕜 × 𝕜`.
+* `AnalyticAt.dslope_uncurry`: the divided difference of a function of one variable is analytic in
+  its two points together.
 -/
 
 public section
@@ -163,3 +166,30 @@ theorem AnalyticAt.dslope_fst [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : �
   refine (h.comp ((e.symm : 𝕜 × 𝕜 →L[𝕜] (Fin 2 → 𝕜)).analyticAt p)).congr
     (Eventually.of_forall fun q ↦ ?_)
   simp [e]
+
+/-- With complete target, the divided difference in the second variable of a function on `𝕜 × 𝕜`
+analytic at `p` and at `(p.1, c)` is analytic at `p`: `AnalyticAt.dslope_fst` after swapping the
+coordinates. -/
+theorem AnalyticAt.dslope_snd [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : 𝕜} {p : 𝕜 × 𝕜}
+    (hp : AnalyticAt 𝕜 g p) (hc : AnalyticAt 𝕜 g (p.1, c)) :
+    AnalyticAt 𝕜 (fun q : 𝕜 × 𝕜 ↦ dslope (fun w ↦ g (q.1, w)) c q.2) p := by
+  have hsw (q : 𝕜 × 𝕜) : AnalyticAt 𝕜 Prod.swap q := analyticAt_snd.prod analyticAt_fst
+  exact ((hp.comp (f := Prod.swap) (hsw p.swap)).dslope_fst
+    (hc.comp (f := Prod.swap) (hsw (c, p.1)))).comp (hsw p)
+
+/-- With complete target, the divided difference `(a, b) ↦ dslope f a b` of a function of one
+variable is analytic at `p`, as a function of both points, when `f` is analytic at `p.1` and at
+`p.2`. The points may coincide. -/
+theorem AnalyticAt.dslope_uncurry [CompleteSpace F] {f : 𝕜 → F} {p : 𝕜 × 𝕜}
+    (h₁ : AnalyticAt 𝕜 f p.1) (h₂ : AnalyticAt 𝕜 f p.2) :
+    AnalyticAt 𝕜 (fun q : 𝕜 × 𝕜 ↦ dslope f q.1 q.2) p := by
+  -- `dslope f a b` is the divided difference at `0` and `b - a` of `s ↦ f (a + s)`.
+  have hg : AnalyticAt 𝕜 (fun q : 𝕜 × 𝕜 ↦ dslope (fun s ↦ f (q.2 + s)) 0 q.1) (p.2 - p.1, p.1) :=
+    AnalyticAt.dslope_fst (g := fun q ↦ f (q.2 + q.1))
+      (h₂.comp_of_eq (analyticAt_snd.add analyticAt_fst) (by simp))
+      (h₁.comp_of_eq (analyticAt_snd.add analyticAt_fst) (by simp))
+  refine (hg.comp_of_eq (f := fun q : 𝕜 × 𝕜 ↦ (q.2 - q.1, q.1))
+    ((analyticAt_snd.sub analyticAt_fst).prod analyticAt_fst) rfl).congr (.of_forall fun q ↦ ?_)
+  rcases eq_or_ne q.2 q.1 with h | h
+  · simp [h, deriv_comp_const_add]
+  · simp [dslope_of_ne _ h, dslope_of_ne _ (sub_ne_zero.2 h), slope_def_module]

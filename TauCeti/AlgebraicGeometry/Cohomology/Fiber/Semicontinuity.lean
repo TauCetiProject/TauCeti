@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -16,7 +18,12 @@ import Mathlib.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
+import TauCeti.AlgebraicGeometry.LineBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -51,10 +58,16 @@ Semicontinuity then descends from the affine charts through
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.fiberCohomologyFinrank_eq_zero_iff`: for a proper morphism, the
+  finrank of the cohomology of a coherent sheaf on a fibre is zero exactly when it vanishes;
 * `AlgebraicGeometry.Scheme.Hom.upperSemicontinuous_fiberCohomologyFinrank`: the semicontinuity
   theorem over a locally Noetherian base;
 * `AlgebraicGeometry.Scheme.Hom.isLocallyConstant_eulerCharBelow_fiber`: local constancy of the
-  Euler characteristic of the fibres over a locally Noetherian base.
+  Euler characteristic of the fibres over a locally Noetherian base;
+* `AlgebraicGeometry.Scheme.Hom.exists_isLocallyConstant_lineBundleClass_eulerCharBelow_fiber`: for
+  a proper flat morphism to a Noetherian scheme, the Euler characteristics of the restrictions of
+  every line-bundle class to the fibres are locally constant, truncated below any `n` beyond a
+  bound that does not depend on the class.
 
 ## References
 
@@ -96,6 +109,20 @@ private lemma eulerCharBelow_fiber_eq_sum (M : X.Modules) (n : ℕ) (s : S) :
       ∑ i ∈ Finset.range n, (-1) ^ i * (Scheme.Modules.fiberCohomologyFinrank M f i s : ℤ) := by
   simp only [Scheme.Modules.eulerCharBelow_def, Scheme.Modules.fiberCohomologyFinrank_def]
 
+/-- For `f` proper and `M` coherent, the cohomology of `M` on a fibre of `f` has finrank zero if and
+only if it vanishes. -/
+theorem fiberCohomologyFinrank_eq_zero_iff [IsProper f] (M : X.Modules) [M.IsFinitePresentation]
+    (n : ℕ) (s : S) :
+    Scheme.Modules.fiberCohomologyFinrank M f n s = 0 ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) := by
+  let := f.fiberOverSpecResidueField s
+  have : IsProper (f.fiber s ↘ Spec (.of (S.residueField s))) :=
+    inferInstanceAs (IsProper (pullback.snd _ _))
+  have := Scheme.Modules.finite_cohomology_of_isProper (S.residueField s)
+    ((Scheme.Modules.pullback (f.fiberι s)).obj M) n
+  rw [Scheme.Modules.fiberCohomologyFinrank_def]
+  exact Module.finrank_zero_iff
+
 section Main
 
 variable [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
@@ -112,7 +139,7 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have heq : (fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Module.finrank q.asIdeal.ResidueField
@@ -160,7 +187,7 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have hn' (q : PrimeSpectrum Γ(S, U)) (m : ℕ) (hm : n ≤ m) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
         ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M)) m) :=
@@ -205,5 +232,26 @@ theorem isLocallyConstant_eulerCharBelow_fiber (n : ℕ)
   exact hconst q' hq'
 
 end Main
+
+/-- **Euler characteristics of line bundles on the fibres of a proper flat family.** Let `f : X ⟶ S`
+be a proper flat morphism to a Noetherian scheme. There is a bound `b`, depending only on `X`, such
+that for every `n ≥ b` and every line-bundle class `a` on `X` the Euler characteristic of the
+restriction of `a` to the fibre `X_s`, truncated below `n`, is a locally constant function of
+`s`. -/
+theorem exists_isLocallyConstant_lineBundleClass_eulerCharBelow_fiber [IsNoetherian S] [IsProper f]
+    [Flat f] :
+    ∃ b : ℕ, ∀ n, b ≤ n → ∀ a : LineBundleClass X, IsLocallyConstant fun s : S ↦
+      letI := f.fiberOverSpecResidueField s
+      LineBundleClass.eulerCharBelow (S.residueField s)
+        (LineBundleClass.pullback (f.fiberι s) a) n := by
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
+  obtain ⟨b, hb⟩ := Scheme.Modules.exists_subsingleton_cohomology_of_isAffineHom X
+  refine ⟨b, fun n hn a ↦ ?_⟩
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerCharBelow_mk,
+    InvertibleSheaf.pullback_obj_obj] using
+    f.isLocallyConstant_eulerCharBelow_fiber L.obj (fun x ↦ L.obj.flat_stalk_over_target f x) n
+      fun s m hm ↦ hb (f.fiberι s) _ m (hn.trans hm)
 
 end AlgebraicGeometry.Scheme.Hom

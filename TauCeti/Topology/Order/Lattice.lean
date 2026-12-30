@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
+public import Mathlib.Topology.Order.Basic
 public import Mathlib.Topology.Order.Lattice
 import Mathlib.Data.Fintype.Order
 
@@ -32,6 +33,10 @@ If the suprema of finite families `f k`, indexed by possibly varying finite type
 along a filter, then for every `y > a` eventually all members of the family lie below `y`
 (`TauCeti.eventually_forall_lt_of_tendsto_ciSup`), as for the eigenvalues of a sequence of
 matrices of growing size whose largest eigenvalue converges.
+
+Conversely, the suprema of families `f k`, finite or not, tend to `a` if for every `y > a`
+eventually all members are below `y`, and for every `y < a` eventually some member exceeds `y`
+(`TauCeti.tendsto_ciSup_of_eventually_forall_lt_of_eventually_exists_lt`).
 -/
 
 public section
@@ -105,5 +110,29 @@ theorem eventually_forall_lt_of_tendsto_ciSup {α κ : Type*} [ConditionallyComp
     {l : Filter κ} {f : ∀ k, ι k → α} {a y : α} (h : Tendsto (fun k ↦ ⨆ j, f k j) l (𝓝 a))
     (hy : a < y) : ∀ᶠ k in l, ∀ j, f k j < y :=
   (h.eventually_lt_const hy).mono fun k hk j ↦ (Finite.le_ciSup (f k) j).trans_lt hk
+
+/-- The suprema `⨆ j, f k j` of nonempty families tend to `a` along `l` if for every `y > a`
+eventually every member `f k j` is less than `y`, and for every `y < a` eventually some member
+`f k j` is greater than `y`. The families need not be bounded above for every `k`. -/
+theorem tendsto_ciSup_of_eventually_forall_lt_of_eventually_exists_lt {α κ : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    {ι : κ → Type*} [∀ k, Nonempty (ι k)] {l : Filter κ} {f : ∀ k, ι k → α} {a : α}
+    (hgt : ∀ y > a, ∀ᶠ k in l, ∀ j, f k j < y) (hlt : ∀ y < a, ∀ᶠ k in l, ∃ j, y < f k j) :
+    Tendsto (fun k ↦ ⨆ j, f k j) l (𝓝 a) := by
+  refine tendsto_order.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+  · -- The families are eventually bounded above, even if `a` is the greatest element.
+    have hbdd : ∀ᶠ k in l, BddAbove (range (f k)) := by
+      rcases isTop_or_exists_gt a with ha | ⟨z, hz⟩
+      · exact .of_forall fun k ↦ ⟨a, forall_mem_range.2 fun j ↦ ha _⟩
+      · exact (hgt z hz).mono fun k hk ↦ ⟨z, forall_mem_range.2 fun j ↦ (hk j).le⟩
+    filter_upwards [hlt y hy, hbdd] with k ⟨j, hj⟩ hk
+    exact hj.trans_le (le_ciSup hk j)
+  · by_cases hay : ∃ z, a < z ∧ z < y
+    · obtain ⟨z, haz, hzy⟩ := hay
+      exact (hgt z haz).mono fun k hk ↦ (ciSup_le fun j ↦ (hk j).le).trans_lt hzy
+    · -- Without a point between `a` and `y`, every member is at most `a`.
+      push Not at hay
+      exact (hgt y hy).mono fun k hk ↦
+        (ciSup_le fun j ↦ not_lt.1 fun h ↦ (hay _ h).not_gt (hk j)).trans_lt hy
 
 end TauCeti

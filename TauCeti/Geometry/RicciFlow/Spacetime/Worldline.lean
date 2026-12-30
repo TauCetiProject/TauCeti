@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Geometry.Manifold.Boundary.InwardFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Worldlines in a spacetime with initial boundary
@@ -82,6 +83,20 @@ theorem mvfderiv_time_ne_zero (x : M) : mvfderiv (𝓡∂ (n + 1)) C.time x ≠ 
   intro h
   have hunit := C.mvfderiv_time_timeVector x
   simp [h] at hunit
+
+/-- **The spatial splitting of the tangent space.** At every point `x` of a spacetime, including on
+the initial slice, the tangent space is the direct sum of the spatial tangent space `ker dt` and the
+line spanned by the time vector `∂ₜ`. -/
+theorem isCompl_ker_mvfderiv_time_span_timeVector (x : M) :
+    IsCompl (mvfderiv (𝓡∂ (n + 1)) C.time x).ker (Submodule.span ℝ {C.timeVector x}) :=
+  isCompl_ker_mvfderiv_span_singleton (by simp)
+
+/-- The spatial component `v - dt(v) ∂ₜ` of a tangent vector, its projection to `ker dt` along
+`∂ₜ`, lies in `ker dt`. -/
+theorem mvfderiv_time_sub_smul_timeVector (v : TangentSpace (𝓡∂ (n + 1)) x) :
+    mvfderiv (𝓡∂ (n + 1)) C.time x (v - mvfderiv (𝓡∂ (n + 1)) C.time x v • C.timeVector x) =
+      0 := by
+  simp
 
 /-- Time defines the initial boundary globally. -/
 theorem isBoundaryDefiningFunctionOn_time : IsBoundaryDefiningFunctionOn n C.time univ where

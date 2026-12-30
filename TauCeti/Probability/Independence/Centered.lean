@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Probability.ConditionalExpectation
+import TauCeti.Probability.Independence.FinsetProd
 
 /-!
 # Deleting centered independent summands
@@ -21,8 +21,10 @@ These inequalities make finite truncations of sums with independent centered sca
 coefficients contractive. They underlie coordinate extraction and unconditional expansions
 in closed spans of such sums. The target may be a nonseparable Banach space, and the norm
 inequality accepts almost everywhere strongly measurable representatives. For scalar
-coefficients multiplying deterministic vectors, the target need only be normed: the
-sums take values in the complete finite-dimensional span of those vectors.
+coefficients multiplying deterministic vectors, the target need only be normed. This case
+follows by taking singleton products in
+`ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_finsetProd_smul_le` from
+`TauCeti.Probability.Independence.FinsetProd`.
 
 ## References
 
@@ -110,30 +112,18 @@ theorem eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
     eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) p μ ≤
       eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p μ := by
   classical
-  let V := Submodule.span 𝕜 (x '' (t : Set ι))
-  let v (i : ι) : V := ⟨if i ∈ t then x i else 0, by
-    split_ifs with hi
-    · exact Submodule.subset_span ⟨i, hi, rfl⟩
-    · exact Submodule.zero_mem _⟩
-  let : FiniteDimensional 𝕜 V :=
-    FiniteDimensional.span_of_finite 𝕜 (t.finite_toSet.image x)
-  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
-  let : MeasurableSpace V := borel V
-  have : BorelSpace V := ⟨rfl⟩
-  have hZ (i : ι) (hi : i ∈ t) : Integrable (fun ω ↦ a i ω • v i) μ :=
-    (ha i hi).smul_const (v i)
-  have hind : iIndepFun (t.restrict (fun i ω ↦ a i ω • v i)) μ :=
-    hi.comp (fun i c ↦ c • v i) (fun _ ↦ by fun_prop)
-  have hbound := hind.eLpNorm_finsetSum_le_eLpNorm_finsetSum_of_integral_eq_zero hZ
-      (fun i hit his ↦ by simp [integral_smul_const, h0 i hit his]) hst hp
-  have heq (u : Finset ι) (hu : u ⊆ t) :
-      eLpNorm (fun ω ↦ ∑ i ∈ u, a i ω • v i) p μ =
-        eLpNorm (fun ω ↦ ∑ i ∈ u, a i ω • x i) p μ := by
-    apply eLpNorm_congr_norm_ae
-      (u.aestronglyMeasurable_fun_sum fun i hi ↦ (hZ i (hu hi)).1)
-      (u.aestronglyMeasurable_fun_sum fun i hi ↦ (ha i (hu hi)).1.smul_const (x i))
-    exact Filter.Eventually.of_forall fun _ ↦ by
-      simp [← Submodule.norm_coe, v, Finset.sum_congr rfl (fun _ hi ↦ ite_eq_left (hu hi))]
-  simpa only [heq s hst, heq t Finset.Subset.rfl] using hbound
+  let S : Set t := {i | (i : ι) ∈ s}
+  have hfilter : (Finset.univ.filter fun i : t ↦ ↑({i} : Finset t) ⊆ S) =
+      s.subtype (· ∈ t) := by
+    ext i
+    simp [S]
+  have hbound := hi.eLpNorm_finsetSum_finsetProd_smul_le S (fun i : t ↦ {i}) Finset.univ
+    (fun _ _ q _ ↦ ha q q.property) (fun i _ hi ↦
+      ⟨i, Finset.mem_singleton_self _, by simpa [S] using hi,
+        h0 i i.property (by simpa [S] using hi)⟩) (fun i ↦ x i) hp
+  have hs (ω : Ω) : (∑ i ∈ s.subtype (· ∈ t), a i ω • x i) = ∑ i ∈ s, a i ω • x i :=
+    Finset.sum_subtype_of_mem (fun i ↦ a i ω • x i) (fun _ hi ↦ hst hi)
+  simpa only [hfilter, Finset.prod_singleton, Finset.restrict_def, hs, ← Finset.sum_coe_sort t]
+    using hbound
 
 end ProbabilityTheory.iIndepFun

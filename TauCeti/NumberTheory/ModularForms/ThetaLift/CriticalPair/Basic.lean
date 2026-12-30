@@ -31,8 +31,14 @@ dividing a proper ideal `𝔪`, the character of a ramified pair is tame for `�
 ramified pair times a character whose tame part is nontrivial at every place of a set `Q'` disjoint
 from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
 (`TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul`). Lowering the point keeps a pair ramified
-(`TauCeti.CriticalPair.isRamified_lowerPoint`). The tame part is not shown to be unique, so
+(`TauCeti.CriticalPair.isRamified_lowerPoint`); so does `TauCeti.CriticalPair.atPoint`, which
+lowers the point when it can and does nothing otherwise. The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
+
+`TauCeti.CriticalPair.ofWeightZero` constructs a pair with empty row, meaning its negative
+weight equals its point `z` at every infinite place. The point satisfies `0 < z`, `z ≤ t`,
+and `z ≤ B`. Its character `υ₁ ^ (-z) * μ` must kill principal ideles, with `υ₁` of weight
+one and trivial tame part and `μ` of weight zero and tame part `ψ`.
 
 The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
@@ -149,6 +155,55 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
   funext w
   exact_mod_cast neg_injective (congrFun hw w)
 
+section WeightZero
+
+variable {υ₁ μ : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle} {z : ℕ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ₁) (hμ : Φ.HasWeightTamePart 0 ψ μ)
+  (hprincipal : ∀ x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)),
+    ↑x ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (υ₁ ^ (-(z : ℤ)) * μ) x = 1)
+  (hz : 0 < z) (hzt : z ≤ t) (hzB : z ≤ B)
+
+/-- At `0 < z`, `z ≤ t`, and `z ≤ B`, a pair with negative weight `z` at every infinite place.
+It uses `υ₁` of weight one and trivial tame part and `μ` of weight zero and tame part `ψ`,
+provided `υ₁ ^ (-z) * μ` is trivial on principal ideles. -/
+noncomputable def ofWeightZero : CriticalPair Φ Q t B where
+  character := υ₁ ^ (-(z : ℤ)) * μ
+  point := z
+  apply_principal := hprincipal
+  point_pos := hz
+  point_le := hzt
+  exists_presentation := ⟨fun _ ↦ z, ψ, fun _ ↦ ⟨le_rfl, hzB⟩,
+    by simpa only [Pi.zero_apply, add_zero] using hυ.zpow_mul_of_weight_one hμ (-(z : ℤ))⟩
+
+/-- The point of the critical pair constructed from `μ` is `z`. -/
+@[simp] theorem ofWeightZero_point :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).point = z := (rfl)
+
+/-- The character of the critical pair constructed from `μ` is `υ₁ ^ (-z) * μ`. -/
+@[simp] theorem ofWeightZero_character :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).character = υ₁ ^ (-(z : ℤ)) * μ := (rfl)
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has weight
+`-z` and tame part `ψ`. -/
+theorem ofWeightZero_hasWeightTamePart :
+    Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ
+      (ofWeightZero hυ hμ hprincipal hz hzt hzB).character := by
+  simpa only [ofWeightZero_character, Pi.zero_apply, add_zero] using
+    hυ.zpow_mul_of_weight_one hμ (-(z : ℤ))
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has constant
+negative weight `z`. -/
+@[simp] theorem ofWeightZero_negWeight :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).negWeight = (fun _ ↦ z) :=
+  negWeight_eq_of_hasWeightTamePart _ (ofWeightZero_hasWeightTamePart hυ hμ hprincipal hz hzt hzB)
+
+end WeightZero
+
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :
     CriticalPair Φ Q t B where
@@ -206,6 +261,24 @@ theorem isRamified_iff (p : CriticalPair Φ Q t B) : p.IsRamified ↔
 @[simp] theorem isRamified_lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z)
     (hzp : z ≤ p.point) : (p.lowerPoint z hz hzp).IsRamified ↔ p.IsRamified := by
   simp only [isRamified_iff, lowerPoint_negWeight, lowerPoint_character]
+
+/-- The pair `p` lowered to the point `y` when `0 < y ≤ z`, and `p` itself otherwise. -/
+def atPoint (p : CriticalPair Φ Q t B) (y : ℕ) : CriticalPair Φ Q t B :=
+  if h : 0 < y ∧ y ≤ p.point then p.lowerPoint y h.1 h.2 else p
+
+@[simp] theorem atPoint_of_le (p : CriticalPair Φ Q t B) {y : ℕ} (hy : 0 < y) (hyp : y ≤ p.point) :
+    p.atPoint y = p.lowerPoint y hy hyp :=
+  by simp [atPoint, hy, hyp]
+
+@[simp] theorem atPoint_of_not (p : CriticalPair Φ Q t B) {y : ℕ} (h : ¬ (0 < y ∧ y ≤ p.point)) :
+    p.atPoint y = p :=
+  by simp [atPoint, h]
+
+/-- Lowering the point, or not, keeps a pair ramified. -/
+@[simp] theorem isRamified_atPoint (p : CriticalPair Φ Q t B) (y : ℕ) :
+    (p.atPoint y).IsRamified ↔ p.IsRamified := by
+  unfold atPoint
+  split_ifs <;> simp
 
 /-- If `Q` is the set of primes dividing a proper ideal `𝔪`, the character of a ramified pair is
 tame for `𝔪`, with the pair's weight and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/

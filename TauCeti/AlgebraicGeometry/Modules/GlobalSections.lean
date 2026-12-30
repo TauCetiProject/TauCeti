@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Global-functions actions on sheaves of modules
@@ -40,7 +41,9 @@ along a morphism over a fixed base
 `AlgebraicGeometry.Scheme.Modules.app_baseRingToStructurePresheaf`, and
 `AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections`).
 The structure morphism factors through the spectrum of the global functions
-(`AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections`).
+(`AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections`). If `X` surjects onto
+`Spec R`, an element of `R` whose image is invertible on all of `X` is a unit
+(`Scheme.Modules.isUnit_of_basicOpen_baseRingToGlobalSections_eq_top`).
 
 For a scheme `X` over `Spec k`, `Scheme.algebraOfOver` makes the sections of the structure
 sheaf over each open a `k`-algebra through `Scheme.baseRingToStructurePresheaf`, compatibly with
@@ -99,10 +102,16 @@ lemma globalSectionsSmul_app
     (globalSectionsSmul M r).app U = (M.smul (X.presheaf.map U.leTop.op r)).asHom :=
   (rfl)
 
+/-- On sections over an open `U`, multiplication by a global function `r` is the scalar action of
+the restriction of `r` to `U`. -/
+lemma globalSectionsSmul_app_apply (M : X.Modules) (r : Γ(X, ⊤)) (U : X.Opens) (s : Γ(M, U)) :
+    (M.globalSectionsSmul r).app U s = X.presheaf.map U.leTop.op r • s := by
+  rw [globalSectionsSmul_app, Scheme.Modules.smul_apply]
+
 /-- On global sections, multiplication by a global function `r` is the scalar action of `r`. -/
 lemma globalSectionsSmul_app_top_apply (M : X.Modules) (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
     (M.globalSectionsSmul r).app ⊤ s = r • s := by
-  rw [globalSectionsSmul_app, Scheme.Modules.smul_apply,
+  rw [globalSectionsSmul_app_apply,
     Subsingleton.elim (⊤ : X.Opens).leTop.op (𝟙 _), X.presheaf.map_id, CommRingCat.id_apply]
 
 @[simp]
@@ -309,6 +318,21 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections {Y : S
     Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq (g := f) (φ := RingHom.id R)
       (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) r
 
+variable {R X} in
+/-- If a scheme `X` surjects onto `Spec R`, an element of `R` whose image in the global functions
+is invertible on all of `X` is a unit: every prime of `R` is the image of a point of `X`, where
+the image of `r` does not vanish. -/
+theorem isUnit_of_basicOpen_baseRingToGlobalSections_eq_top [Surjective (X ↘ Spec (.of R))]
+    (r : R) (h : X.basicOpen (baseRingToGlobalSections R X r) = ⊤) : IsUnit r := by
+  rw [← PrimeSpectrum.basicOpen_eq_top_iff, eq_top_iff]
+  intro p _
+  obtain ⟨x, hx⟩ := (X ↘ Spec (.of R)).surjective p
+  have hxU : x ∈ X.basicOpen (baseRingToGlobalSections R X r) := by
+    rw [h]; trivial
+  rw [baseRingToGlobalSections_apply, ← Scheme.Hom.preimage_basicOpen_top,
+    Scheme.Hom.mem_preimage, hx, basicOpen_eq_of_affine] at hxU
+  exact hxU
+
 end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme
@@ -466,6 +490,25 @@ theorem algebraMap_eq_baseRingToStructurePresheaf_app (U : X.Opens) :
 theorem presheaf_map_algebraMap {U V : X.Opens} (i : V ⟶ U) (c : k) :
     X.presheaf.map i.op (algebraMap k Γ(X, U) c) = algebraMap k Γ(X, V) c :=
   (ConcreteCategory.congr_hom ((X.baseRingToStructurePresheaf k).naturality i.op) c).symm
+
+/-- The section isomorphism of an open immersion over the base ring preserves scalars. -/
+@[simp]
+theorem Hom.appIso_hom_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
+    (U : X.Opens) (c : k) :
+    (f.appIso U).hom (algebraMap k Γ(Y, f ''ᵁ U) c) = algebraMap k Γ(X, U) c := by
+  rw [Hom.appIso_hom', algebraMap_eq_baseRingToStructurePresheaf_app,
+    algebraMap_eq_baseRingToStructurePresheaf_app]
+  exact baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply k f (f.preimage_image_eq U).ge c
+
+/-- The inverse of the section isomorphism of an open immersion over the base ring preserves
+scalars. -/
+@[simp]
+theorem Hom.appIso_inv_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
+    (U : X.Opens) (c : k) :
+    (f.appIso U).inv (algebraMap k Γ(X, U) c) = algebraMap k Γ(Y, f ''ᵁ U) c := by
+  rw [← Hom.appIso_hom_algebraMap f U c, Iso.hom_inv_id_apply]
 
 end SectionsAlgebra
 

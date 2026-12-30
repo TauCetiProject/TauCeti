@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.RepresentationTheory.Coinduced.Level
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -47,9 +48,12 @@ compared with automorphic functions on `G(s)`.
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.coefficientRep V ρ`: the representation `γ ↦ ρ((x⁻¹ γ x)_∞)` of
-  `U(J)(E⁺)`.
+  `U(J)(E⁺)`, and `TauCeti.FramedHermitianSpace.coefficientRepMap V f`, an intertwining map of
+  representations of `G_∞(s)` as a map of coefficient representations.
 * `TauCeti.FramedHermitianSpace.algebraicModularForms V ρ`: the algebraic modular forms, the
-  subrepresentation of smooth vectors of the coinduced representation of `G_f`.
+  subrepresentation of smooth vectors of the coinduced representation of `G_f`, and
+  `TauCeti.FramedHermitianSpace.algebraicModularFormsMap V f`: `φ ↦ f ∘ φ` on algebraic modular
+  forms, for an intertwining map `f`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel V ρ K χ`: the forms of level
   `(K, χ)`.
 * `Representation.adelicFunction ρ L`: the linear map `φ ↦ φ_L`.
@@ -66,8 +70,11 @@ compared with automorphic functions on `G(s)`.
   exactly when it is invariant under right translation by an open subgroup of `G_f`, and
   `TauCeti.FramedHermitianSpace.mem_algebraicModularForms_iff_exists_isUnitaryLevel`: exactly when
   it has some level `K ⊆ K₀` with trivial character.
-* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
-  `(K, χ)` lie in the `χ`-weight space of `K`.
+* `TauCeti.FramedHermitianSpace.algebraicModularForms_le_comap_of_commute`: an operator commuting
+  with right translation by an open subgroup keeps the algebraic modular forms.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_algebraicModularForms`,
+  `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
+  `(K, χ)` are algebraic modular forms, and lie in the `χ`-weight space of `K`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace`: for an open `K`
   and a character `χ` of `K` with open kernel, the forms of level `(K, χ)` are all the coinduced
   functions of the level, and
@@ -135,6 +142,36 @@ theorem coefficientRep_apply (γ : unitaryGroupOf V.gram) :
     V.coefficientRep ρ γ = ρ (V.infiniteRationalEmbedding γ) :=
   (rfl)
 
+variable {ρ} in
+/-- An intertwining map of representations of `G_∞(s)` intertwines the coefficient
+representations: its restriction along the archimedean rational embedding. -/
+def coefficientRepMap {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'} (f : ρ.IntertwiningMap ρ') :
+    (V.coefficientRep ρ).IntertwiningMap (V.coefficientRep ρ') :=
+  f.res V.infiniteRationalEmbedding
+
+variable {ρ} in
+/-- The map of coefficient representations is the given map on vectors. -/
+@[simp]
+theorem coefficientRepMap_apply {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'} (f : ρ.IntertwiningMap ρ') (w : W) :
+    V.coefficientRepMap f w = f w :=
+  congrFun (IntertwiningMap.coe_res f V.infiniteRationalEmbedding) w
+
+/-- The identity of `ρ` is the identity of the coefficient representation. -/
+@[simp]
+theorem coefficientRepMap_id : V.coefficientRepMap (.id ρ) = .id (V.coefficientRep ρ) :=
+  IntertwiningMap.res_id V.infiniteRationalEmbedding
+
+variable {ρ} in
+/-- Passing to coefficient representations is compatible with composition. -/
+theorem coefficientRepMap_comp {W' W'' : Type*} [AddCommMonoid W'] [Module A W']
+    [AddCommMonoid W''] [Module A W''] {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'}
+    {ρ'' : Representation A (infiniteAdelicUnitaryGroup E s) W''} (g : ρ'.IntertwiningMap ρ'')
+    (f : ρ.IntertwiningMap ρ') :
+    V.coefficientRepMap (g.comp f) = (V.coefficientRepMap g).comp (V.coefficientRepMap f) :=
+  IntertwiningMap.res_comp g f V.infiniteRationalEmbedding
+
 /-- **The coinduced functions.** A function `φ : G_f → W` lies in the representation coinduced
 from the coefficient representation along `γ ↦ (x⁻¹ γ x)_f` exactly when
 `φ(γ_f g) = ρ(γ_∞) φ(g)` for every rational point `γ ∈ Γ_V` and every `g ∈ G_f`. -/
@@ -164,6 +201,24 @@ theorem algebraicModularForms_def :
       (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).smoothVectors :=
   (rfl)
 
+variable {ρ} in
+/-- **Algebraic modular forms along a map of coefficients**: postcomposition `φ ↦ f ∘ φ`, the map
+`Representation.coindMap` of coinduced representations on the smooth vectors. -/
+def algebraicModularFormsMap {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'} (f : ρ.IntertwiningMap ρ') :
+    (V.algebraicModularForms ρ).toRepresentation.IntertwiningMap
+      (V.algebraicModularForms ρ').toRepresentation :=
+  (coindMap V.finiteRationalEmbedding (V.coefficientRepMap f)).restrictSmoothVectors
+
+variable {ρ} in
+/-- As a coinduced function, the image of a form `φ` is `coindMap` of `φ`. -/
+theorem algebraicModularFormsMap_apply_val {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'} (f : ρ.IntertwiningMap ρ')
+    (φ : (V.algebraicModularForms ρ).toSubmodule) :
+    (V.algebraicModularFormsMap f φ).val =
+      coindMap V.finiteRationalEmbedding (V.coefficientRepMap f) φ.val :=
+  IntertwiningMap.coe_restrictSmoothVectors_apply _ φ
+
 /-- A coinduced function is an algebraic modular form exactly when the right-translation stabilizer
 `{u | ∀ g, φ(g u) = φ(g)}` of its underlying function is open. -/
 theorem mem_algebraicModularForms_iff_isOpen
@@ -182,6 +237,22 @@ theorem mem_algebraicModularForms_iff
   simp only [stabilizer_coind_eq]
   exact exists_congr fun U ↦ ⟨fun h u hu ↦ mem_rightTranslationStabilizer.1 (h hu),
     fun h u hu ↦ mem_rightTranslationStabilizer.2 (h u hu)⟩
+
+/-- An operator on coinduced functions that commutes with right translation by an open subgroup
+keeps the algebraic modular forms. -/
+theorem algebraicModularForms_le_comap_of_commute
+    {T : Module.End A (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
+    (L : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
+    (hT : ∀ u ∈ L, Commute (coind V.finiteRationalEmbedding (V.coefficientRep ρ) u) T) :
+    (V.algebraicModularForms ρ).toSubmodule ≤ (V.algebraicModularForms ρ).toSubmodule.comap T := by
+  intro f hf
+  obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff ρ).1 hf
+  refine (V.mem_algebraicModularForms_iff ρ).2 ⟨U ⊓ L, fun u hu g ↦ ?_⟩
+  have hfix : coind V.finiteRationalEmbedding (V.coefficientRep ρ) u f = f :=
+    Subtype.ext (funext fun x ↦ by rw [coe_coind_apply]; exact hU u (OpenSubgroup.mem_inf.1 hu).1 x)
+  have h := LinearMap.congr_fun (hT u (OpenSubgroup.mem_inf.1 hu).2).eq f
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, hfix] at h
+  rw [← coe_coind_apply, h]
 
 /-- **Algebraic modular forms are locally constant** functions on `G_f`. -/
 theorem isLocallyConstant_val_of_mem_algebraicModularForms
@@ -242,6 +313,13 @@ theorem algebraicModularFormsOfLevel_def {K : Subgroup (finiteAdelicUnitaryGroup
   ext φ
   simp only [mem_algebraicModularFormsOfLevel_iff, Submodule.mem_inf,
     Subrepresentation.mem_toSubmodule, mem_weightSpace_coind_comp_subtype_iff]
+
+/-- The forms of level `(K, χ)` are algebraic modular forms. -/
+theorem algebraicModularFormsOfLevel_le_algebraicModularForms
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (χ : K →* A) :
+    V.algebraicModularFormsOfLevel ρ K χ ≤ (V.algebraicModularForms ρ).toSubmodule := by
+  rw [algebraicModularFormsOfLevel_def]
+  exact inf_le_left
 
 /-- The forms of level `(K, χ)` lie in the `χ`-weight space of `K`. -/
 theorem algebraicModularFormsOfLevel_le_weightSpace {K : Subgroup (finiteAdelicUnitaryGroup E ι)}

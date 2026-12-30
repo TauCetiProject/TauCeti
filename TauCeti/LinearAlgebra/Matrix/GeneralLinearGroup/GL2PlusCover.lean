@@ -275,6 +275,12 @@ theorem ofComplex_phaseMap (l : ℂ) :
     (ofComplex l).phaseMap = CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re)) :=
   (rfl)
 
+/-- The phase map of `ofComplex l`, as an invertible lift, is the translation by `-Re l`. -/
+@[simp]
+theorem phaseMapHom_ofComplex (l : ℂ) :
+    phaseMapHom (ofComplex l) = CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re)) :=
+  Units.ext ((coe_phaseMapHom _).trans (ofComplex_phaseMap l))
+
 @[simp]
 theorem ofComplex_zero : ofComplex 0 = 1 :=
   GL2PlusCover.ext (by simp) (CircleDeg1Lift.ext fun φ ↦ by simp)

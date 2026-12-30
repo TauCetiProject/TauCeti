@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 public import Mathlib.Probability.Independence.Conditional
 public import Mathlib.Probability.HasLaw

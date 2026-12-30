@@ -130,6 +130,23 @@ theorem innerDistortion_le_maximalDistortion :
 theorem one_le_maximalDistortion : 1 ≤ oM.maximalDistortion oN f :=
   one_le_innerDistortion.trans innerDistortion_le_maximalDistortion
 
+/-- Reversing the orientations of both manifolds does not change the inner distortion. -/
+@[simp]
+theorem innerDistortion_neg_neg :
+    (-oM).innerDistortion (-oN) f = oM.innerDistortion oN f := by
+  by_cases hf : IsQuasiregularMap oM oN f
+  · rw [innerDistortion, innerDistortion, ite_eq_left (isQuasiregularMap_neg_neg_iff.mpr hf),
+      ite_eq_left hf]
+    simp only [orientationAt_neg, _root_.Orientation.innerDistortion_neg_neg]
+  · rw [innerDistortion_eq_top_of_not_isQuasiregularMap hf,
+      innerDistortion_eq_top_of_not_isQuasiregularMap (isQuasiregularMap_neg_neg_iff.not.mpr hf)]
+
+/-- Reversing the orientations of both manifolds does not change the maximal distortion. -/
+@[simp]
+theorem maximalDistortion_neg_neg :
+    (-oM).maximalDistortion (-oN) f = oM.maximalDistortion oN f := by
+  simp only [maximalDistortion_def, outerDistortion_neg_neg, innerDistortion_neg_neg]
+
 end Manifold.Orientation
 
 variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
@@ -137,6 +154,16 @@ variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 open Manifold.Orientation
 
 /-! ### The inner distortion as an essential supremum -/
+
+/-- The inner distortion of a quasiregular map is the distortion measured by the pointwise inner
+distortion. -/
+theorem IsQuasiregularMap.innerDistortion_eq_weakMFDerivDistortion
+    (hf : IsQuasiregularMap oM oN f) :
+    oM.innerDistortion oN f = Manifold.weakMFDerivDistortion I J n f fun x A ↦
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x)) A) := by
+  rw [innerDistortion, ite_eq_left hf]
 
 /-- Any weak differential of a quasiregular map computes its inner distortion. -/
 theorem IsQuasiregularMap.innerDistortion_eq_max_one_limsup (hf : IsQuasiregularMap oM oN f)

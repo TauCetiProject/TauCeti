@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.CosetCoordinates
 
 /-!
 # Morphisms of Cartan data
@@ -43,6 +44,10 @@ coweights.
 * `TauCeti.CartanDatum.Hom.weightMap_reflection`: `f^*` intertwines the reflections of weights.
 * `TauCeti.CartanDatum.Hom.weightMap_comp`: `(g ∘ f)^* = f^* ∘ g^*`.
 * `TauCeti.CartanDatum.Hom.weightMap_bijective`: `f^*` is bijective when `f` is.
+* `TauCeti.CartanDatum.Hom.weightMap_injective_of_smul_mem_range`: `f^*` is injective when a nonzero
+  integer kills the cokernel of `f`.
+* `TauCeti.CartanDatum.Hom.exists_weightMap_section`: `f^*` has a section over its image that is
+  compatible with adding integral combinations of simple roots.
 
 ## References
 
@@ -165,6 +170,13 @@ lemma weightMap_root (i : ι) : f.weightMap (D'.root i) = D.root i := by
   ext y
   rw [pairing_weightMap, pairing_root_map]
 
+/-- The transpose of a morphism carries an integral combination of simple roots to the same
+combination. -/
+@[simp]
+lemma weightMap_linearCombination_root (c : ι →₀ ℤ) :
+    f.weightMap (Finsupp.linearCombination ℤ D'.root c) = Finsupp.linearCombination ℤ D.root c := by
+  simp only [LinearMap.map_finsupp_linearCombination, Function.comp_def, weightMap_root]
+
 /-- The transpose of a morphism intertwines the simple reflections of the weight lattices. -/
 @[simp]
 lemma weightMap_reflection (i : ι) (x : X') :
@@ -185,6 +197,33 @@ lemma weightMap_bijective (hf : Function.Bijective f.toLinearMap) :
     Function.Bijective f.weightMap :=
   (D'.pairing.toPerfPair.trans
     ((LinearEquiv.ofBijective f.toLinearMap hf).dualMap.trans D.pairing.toPerfPair.symm)).bijective
+
+/-- The transpose of a morphism is injective if a nonzero integer kills the cokernel of the map of
+coweights. -/
+lemma weightMap_injective_of_smul_mem_range {m : ℤ} (hm : m ≠ 0)
+    (h : ∀ y, m • y ∈ LinearMap.range f.toLinearMap) : Function.Injective f.weightMap := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  refine (LinearMap.IsPerfPair.bijective_left D'.pairing).injective (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨w, hw⟩ := h y
+  have h0 := f.pairing_weightMap x w
+  rw [hx, hw] at h0
+  simpa [hm] using h0
+
+/-- The transpose of a morphism `f : D → D'` of Cartan data has a section over its image that is
+compatible with adding integral combinations of simple roots. -/
+lemma exists_weightMap_section :
+    ∃ s : X → X', ∀ x ∈ Set.range f.weightMap, f.weightMap (s x) = x ∧
+      ∀ c : ι →₀ ℤ, s (x + Finsupp.linearCombination ℤ D.root c) =
+        s x + Finsupp.linearCombination ℤ D'.root c := by
+  obtain ⟨r, d, hrd, ht⟩ := D.linearIndependent_root.exists_coset_coordinates
+  refine ⟨fun x ↦ Function.invFun f.weightMap (r x) + Finsupp.linearCombination ℤ D'.root (d x),
+    fun x hx ↦ ⟨?_, fun c ↦ ?_⟩⟩
+  · have hrx : r x ∈ Set.range f.weightMap := by
+      obtain ⟨y, rfl⟩ := hx
+      exact ⟨y - Finsupp.linearCombination ℤ D'.root (d (f.weightMap y)), by
+        rw [map_sub, weightMap_linearCombination_root, sub_eq_iff_eq_add, hrd]⟩
+    rw [map_add, weightMap_linearCombination_root, Function.invFun_eq hrx, hrd]
+  · simp only [(ht x c).1, (ht x c).2, map_add, add_assoc]
 
 /-- The **inverse of a morphism of Cartan data** whose map of coweight lattices is bijective. -/
 noncomputable def inverse (hf : Function.Bijective f.toLinearMap) : Hom D' D where

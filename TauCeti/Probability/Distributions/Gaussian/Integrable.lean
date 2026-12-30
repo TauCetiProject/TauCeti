@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
@@ -35,7 +36,9 @@ the mixed moments `u ^ i * v ^ j` of two such functions
 family of continuous linear maps on a direction field
 (`ProbabilityTheory.IsGaussian.integrable_clm_apply_of_norm_le`), and, in finite dimension, a
 second derivative of polynomial growth
-(`ProbabilityTheory.IsGaussian.integrable_iteratedFDeriv_two_of_norm_le`).
+(`ProbabilityTheory.IsGaussian.integrable_iteratedFDeriv_two_of_norm_le`). A function of temperate
+growth has moments of every finite order for a Gaussian measure
+(`Function.HasTemperateGrowth.memLp_of_isGaussian`).
 
 On `ℝ`, a function whose derivatives `h, h′, …, h^(k)` are differentiable and whose `(k + 1)`-st
 derivative is bounded differs from its Taylor polynomial of order `k` at `0` by at most a constant
@@ -208,3 +211,26 @@ theorem integrable_of_iteratedDeriv_mem_Icc {μ : Measure ℝ} [IsGaussian μ] {
     (hab x).2.trans (le_max_right _ _)⟩
 
 end ProbabilityTheory.IsGaussian
+
+namespace Function.HasTemperateGrowth
+
+open ProbabilityTheory
+open scoped ENNReal
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [CompleteSpace E] [SecondCountableTopology E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {f : E → F}
+
+/-- A function of temperate growth has finite moments of every order under a Gaussian measure. -/
+theorem memLp_of_isGaussian (hf : f.HasTemperateGrowth) (μ : Measure E) [IsGaussian μ] {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp f p μ := by
+  obtain ⟨k, C, hC⟩ := hf.2 0
+  exact IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
+    hf.1.continuous.aestronglyMeasurable (by simpa using hC) hp
+
+/-- A function of temperate growth is integrable under a Gaussian measure. -/
+theorem integrable_of_isGaussian (hf : f.HasTemperateGrowth) (μ : Measure E) [IsGaussian μ] :
+    Integrable f μ :=
+  memLp_one_iff_integrable.1 (hf.memLp_of_isGaussian μ ENNReal.one_ne_top)
+
+end Function.HasTemperateGrowth

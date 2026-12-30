@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
-public import Mathlib.Data.Sym.Sym2
+public import Mathlib.Data.Finset.Sym
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -94,23 +94,30 @@ theorem notMem_edgeFinset_of_isDiag (D : PerfectMatching α) {e : Sym2 α}
     (he : e.IsDiag) : e ∉ D.edgeFinset :=
   fun h ↦ D.not_isDiag_of_mem_edgeFinset h he
 
+/-- The edges of a perfect matching with both ends in `s` account for exactly two vertices each:
+the vertices of `s` whose partner is also in `s`. -/
+theorem two_mul_card_edgeFinset_inter_sym2 (D : PerfectMatching α) (s : Finset α) :
+    2 * #(D.edgeFinset ∩ s.sym2) = #{a ∈ s | D.val a ∈ s} := by
+  have hfiber (e : Sym2 α) (he : e ∈ D.edgeFinset ∩ s.sym2) :
+      #{x ∈ {a ∈ s | D.val a ∈ s} | s(x, D.val x) = e} = 2 := by
+    obtain ⟨he, hs⟩ := mem_inter.mp he
+    obtain ⟨a, rfl⟩ := (D.mem_edgeFinset e).mp he
+    rw [mk_mem_sym2_iff] at hs
+    rw [← card_pair (D.apply_ne a).symm]
+    congr 1
+    ext x
+    simp only [mem_filter, Sym2.eq_iff, mem_insert, mem_singleton]
+    constructor
+    · exact fun h ↦ h.2.imp And.left And.left
+    · rintro (rfl | rfl) <;> simp [hs]
+  have hcard := card_eq_sum_card_fiberwise (s := {a ∈ s | D.val a ∈ s})
+    (t := D.edgeFinset ∩ s.sym2) (f := fun a ↦ s(a, D.val a)) (fun a ha ↦ by simpa using ha)
+  simpa [mul_comm] using (hcard.trans (sum_congr rfl hfiber)).symm
+
 /-- Each unordered edge accounts for exactly two vertices. -/
 theorem two_mul_card_edgeFinset (D : PerfectMatching α) :
     2 * #D.edgeFinset = Fintype.card α := by
-  have hfiber (e : Sym2 α) (he : e ∈ D.edgeFinset) :
-      #{x : α | s(x, D.val x) = e} = 2 := by
-    obtain ⟨a, rfl⟩ := (D.mem_edgeFinset e).mp he
-    have hset : (univ.filter fun x : α ↦ s(x, D.val x) = s(a, D.val a)) =
-        {a, D.val a} := by
-      ext x
-      simp only [mem_filter, mem_univ, true_and, Sym2.eq_iff, mem_insert, mem_singleton]
-      constructor
-      · exact fun h ↦ h.imp And.left And.left
-      · rintro (rfl | rfl) <;> simp
-    rw [hset, card_pair (D.apply_ne a).symm]
-  have hcard := card_eq_sum_card_fiberwise (s := (univ : Finset α))
-    (t := D.edgeFinset) (f := fun a ↦ s(a, D.val a)) (fun a _ ↦ by simp)
-  simpa [mul_comm] using (hcard.trans (sum_congr rfl hfiber)).symm
+  simpa using D.two_mul_card_edgeFinset_inter_sym2 univ
 
 /-- A perfect matching has half as many edges as vertices. -/
 @[simp]

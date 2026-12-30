@@ -5,13 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.AlgebraicGeometry.Modules.Localization
+public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
+import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
-# Local freeness near a point of an affine open
+# Local freeness at a point and on an affine open
 
 Let `M` be a quasi-coherent sheaf on a scheme `X` and `V` an affine open of `X` whose sections
 `Γ(M, V)` are finitely presented over `Γ(X, V)`. The sheaf `M` is finite locally free on some
@@ -19,16 +26,35 @@ neighbourhood of a point `x` of `V` exactly when the module `Γ(M, V)` is free a
 `Γ(X, V)` corresponding to `x`, that is, when this prime lies in Mathlib's `Module.freeLocus`.
 On a basic open `X.basicOpen a` of `V`, the sheaf `M` is finite locally free exactly when all the
 primes of `Γ(X, V)` avoiding `a` lie in the free locus.
+
+For a module `M` of finite presentation the same criterion can be read on stalks: `M` is finite
+locally free if and only if every stalk of `M` is free. Consequently, on a scheme whose local rings
+are principal ideal domains, submodules of finite locally free sheaves are finite locally free as
+soon as they are of finite presentation.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict_basicOpen_iff` and
+  `AlgebraicGeometry.Scheme.Modules.exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus`: local
+  freeness on basic opens and near a point, in terms of the free locus.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_free_stalk`: a module of finite
+  presentation is finite locally free if and only if its stalks are free.
+* `Scheme.Modules.isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map`: the pushout of
+  two maps to finite locally free sheaves, one of which is an isomorphism on each stalk.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_mono`: submodules of finite locally free
+  sheaves when the local rings are principal ideal domains.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace TensorProduct
+open CategoryTheory Limits AlgebraicGeometry TopologicalSpace TensorProduct
 open TauCeti.AlgebraicGeometry
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+section Affine
 
 variable {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] {V : X.Opens} (hV : IsAffineOpen V)
   [Module.FinitePresentation Γ(X, V) Γ(M, V)]
@@ -98,5 +124,53 @@ theorem exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus (p : PrimeSpectrum
         Module.isOpen_freeLocus
     exact ⟨X.basicOpen a, (hmem a).mpr hpa,
       (M.isFiniteLocallyFree_restrict_basicOpen_iff hV a).mpr ha⟩
+
+end Affine
+
+variable {X : Scheme.{u}}
+
+/-- **Local freeness on stalks.** A module of finite presentation on a scheme is finite locally free
+if and only if all its stalks are free. -/
+theorem isFiniteLocallyFree_iff_forall_free_stalk (M : X.Modules) [M.IsFinitePresentation] :
+    isFiniteLocallyFree X M ↔ ∀ x : X, Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+  ⟨fun h x ↦ FiniteLocallyFreeSheaf.free_stalk ⟨M, h⟩ x,
+    SheafOfModules.isFiniteLocallyFree_of_forall_free_stalk (R := X.sheaf) (M := M)⟩
+
+/-- **Pushouts of vector bundles.** The pushout of two morphisms `M₁ ⟶ E₂` and `M₁ ⟶ E₃` from a
+module of finite type to finite locally free sheaves is finite locally free if on the stalks at
+every point one of the two morphisms is an isomorphism. -/
+theorem isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map
+    {M₁ M₄ : X.Modules} [M₁.IsFiniteType] {E₂ E₃ : FiniteLocallyFreeSheaf X} {t : M₁ ⟶ E₂.obj}
+    {l : M₁ ⟶ E₃.obj} {r : E₂.obj ⟶ M₄} {b : E₃.obj ⟶ M₄} (sq : IsPushout t l r b)
+    (h : ∀ x : X, IsIso ((stalkFunctor x).map t) ∨ IsIso ((stalkFunctor x).map l)) :
+    isFiniteLocallyFree X M₄ := by
+  have : M₄.IsFinitePresentation :=
+    (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
+      ((cokernelIsCokernel _).coconePointUniqueUpToIso sq.isColimitCokernelCofork)
+      (isFinitePresentation_cokernel (M := M₁) (N := E₂.obj ⊞ E₃.obj) sq.shortComplex.f)
+  -- On each stalk one of the two maps is an isomorphism, hence so is the opposite side.
+  have key {E : FiniteLocallyFreeSheaf X} (φ : E.obj ⟶ M₄) (x : X)
+      (hφ : IsIso ((stalkFunctor x).map φ)) :
+      Module.Free (X.presheaf.stalk x) (M₄.presheaf.stalk x) :=
+    .of_equiv (LinearEquiv.ofBijective (φ.stalkₗ x)
+      (φ.coe_stalkₗ x ▸ ConcreteCategory.bijective_of_isIso ((stalkFunctor x).map φ)))
+  refine (isFiniteLocallyFree_iff_forall_free_stalk M₄).2 fun x ↦ ?_
+  have sqx := sq.map (stalkFunctor x)
+  obtain _ | _ := h x
+  · exact key b x sqx.isIso_inr_of_isIso
+  · exact key r x sqx.isIso_inl_of_isIso
+
+/-- **Subsheaves of vector bundles over principal ideal local rings.** On a scheme whose local rings
+are principal ideal domains, for instance a regular curve, a submodule of finite presentation of a
+finite locally free sheaf is finite locally free. -/
+theorem isFiniteLocallyFree_of_mono
+    [∀ x : X, IsDomain (X.presheaf.stalk x)] [∀ x : X, IsPrincipalIdealRing (X.presheaf.stalk x)]
+    {M E : X.Modules} [M.IsFinitePresentation] (hE : isFiniteLocallyFree X E) (f : M ⟶ E) [Mono f] :
+    isFiniteLocallyFree X M := by
+  refine (isFiniteLocallyFree_iff_forall_free_stalk M).2 fun x ↦ ?_
+  have : Module.Free (X.presheaf.stalk x) (E.presheaf.stalk x) :=
+    FiniteLocallyFreeSheaf.free_stalk ⟨E, hE⟩ x
+  exact Module.Free.of_equiv
+    (LinearEquiv.ofInjective (Hom.stalkₗ f x) (Hom.stalkₗ_injective_of_mono f x)).symm
 
 end AlgebraicGeometry.Scheme.Modules

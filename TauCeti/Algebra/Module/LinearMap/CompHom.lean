@@ -41,7 +41,8 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 * `LinearMap.CompatibleSMul.of_compHom`: `S`-linear maps between modules on which `R` acts through
   `σ` commute with the action of `R`.
 * `LinearMap.map_smul_of_tower_of_map_algebraMap`: a `σ`-semilinear map commutes with the
-  scalars of `F` when `σ` is compatible with the `F`-algebra structures.
+  scalars of `F` when `σ` is compatible with the `F`-algebra structures. The resulting `F`-linear
+  map is `LinearMap.restrictScalarsₛₗ`, with `τ = RingHom.id F`.
 * `DistribSMul.toLinearMap_compHom`: under the module structure `Module.compHom M ρ` given by a
   representation `ρ : R →+* End_S(M)`, whose action commutes with that of `S`
   (`SMul.comp.smulCommClass`), `a ∈ R` acts as `ρ a`.

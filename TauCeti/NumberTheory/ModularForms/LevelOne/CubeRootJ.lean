@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Three
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Power
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
@@ -15,9 +17,11 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
+import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The cube root of `j`
@@ -46,6 +50,8 @@ so its Laurent expansion in `q₃` is supported in the degrees `-1 + 3n`.
 * `TauCeti.ModularForm.cubeRootJ_smul`: the transformation law under `SL(2, ℤ)`.
 * `TauCeti.ModularForm.orderOf_cubeRootJCharacter`: the character has exact order three, and
   `TauCeti.ModularForm.cubeRootJCharacter_eq_one_of_mem_Gamma_three`: it is trivial on `Γ(3)`.
+* `TauCeti.ModularForm.coe_cubeRootJCharacter_eq_stdAddChar`: the character factors through the
+  character of order three `TauCeti.sl2ZModThreeChar` of `SL(2, ZMod 3)`.
 * `TauCeti.ModularForm.isWeakForm_cubeRootJ`: `E₄ / η⁸` is a weak form of weight zero on `Γ(3)`.
 * `TauCeti.ModularForm.hasSum_cubeRootJCoeff_qParam_three`: the Laurent expansion
   `E₄ / η⁸ = ∑ cₙ q₃^(-1 + 3n)` at every point of the upper half-plane.
@@ -82,11 +88,15 @@ theorem cubeRootJ_apply (τ : ℍ) : cubeRootJ τ = E₄ τ / η τ ^ 8 := by
 /-- The cubic character of `cubeRootJ`, the inverse fourth power of the character `ε²` of `η²`. -/
 def cubeRootJCharacter : SL(2, ℤ) →* ℂˣ := etaMultiplierSqHom ^ (-4 : ℤ)
 
+/-- The cubic character is the inverse fourth power of the character of `η²`. -/
+theorem cubeRootJCharacter_def : cubeRootJCharacter = etaMultiplierSqHom ^ (-4 : ℤ) := by
+  rw [cubeRootJCharacter]
+
 /-- The cubic character is the inverse eighth power of the eta multiplier. -/
 @[simp]
 theorem coe_cubeRootJCharacter (γ : SL(2, ℤ)) :
     (cubeRootJCharacter γ : ℂ) = (etaMultiplier γ ^ 8)⁻¹ := by
-  rw [cubeRootJCharacter, pow_apply, Units.val_zpow_eq_zpow_val,
+  rw [cubeRootJCharacter_def, pow_apply, Units.val_zpow_eq_zpow_val,
     coe_etaMultiplierSqHom, zpow_neg, zpow_ofNat, ← pow_mul]
 
 /-- `E₄ / η⁸` is holomorphic on the upper half-plane. -/
@@ -170,6 +180,27 @@ theorem coe_cubeRootJCharacter_T :
 theorem cubeRootJ_T_smul (τ : ℍ) :
     cubeRootJ (T • τ) = cexp (-(2 * π * I / 3)) * cubeRootJ τ := by
   rw [cubeRootJ_smul, coe_cubeRootJCharacter_T]
+
+/-- **The cubic character factors through `SL(2, ZMod 3)`.** Its value at `γ` is
+`e^{-2π i ψ(γ) / 3}`, where `ψ(γ) ∈ ℤ/3ℤ` is the value of the character of order three
+`TauCeti.sl2ZModThreeChar` at the reduction of `γ` modulo `3`. -/
+theorem coe_cubeRootJCharacter_eq_stdAddChar (γ : SL(2, ℤ)) :
+    (cubeRootJCharacter γ : ℂ) = ZMod.stdAddChar (-Multiplicative.toAdd (sl2ZModThreeChar
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3)) γ))) := by
+  -- Both sides are characters of `SL(2, ℤ)` with values in `ℂ`, agreeing on `S` and `T`.
+  have h : (Units.coeHom ℂ).comp cubeRootJCharacter = ZMod.stdAddChar.toMonoidHom.comp
+      (invMonoidHom.comp (sl2ZModThreeChar.comp
+        (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3))))) := by
+    refine MonoidHom.eq_of_eqOn_dense _root_.SpecialLinearGroup.SL2Z_generators ?_
+    rintro g (rfl | rfl)
+    · simp
+    · simp only [MonoidHom.comp_apply, Units.coeHom_apply, coe_cubeRootJCharacter_T,
+        map_T_eq_sl2ZModThreeT, sl2ZModThreeChar_sl2ZModThreeT, invMonoidHom_apply,
+        AddChar.toMonoidHom_apply, toAdd_inv, toAdd_ofAdd]
+      rw [show (-1 : ZMod 3) = ((-1 : ℤ) : ZMod 3) by simp, ZMod.stdAddChar_coe]
+      push_cast
+      ring_nf
+  simpa using DFunLike.congr_fun h γ
 
 /-- The value of the character at `T` is nontrivial. -/
 theorem cubeRootJCharacter_T_ne_one : cubeRootJCharacter T ≠ 1 := by
@@ -382,14 +413,8 @@ theorem cubeRootJ_eq_mul_partitionGenFun (τ : ℍ) :
   have hq : ‖qParam 1 (τ : ℂ)‖ < 1 := by simpa using norm_qParam_lt_one 1 τ
   have hPφ := TauCeti.partitionGenFun_mul_eulerFunction hq
   have heta : η τ ^ 8 = qParam 3 τ * eulerFunction (qParam 1 τ) ^ 8 := by
-    have h24 : cexp (2 * π * I * τ / 24) = qParam ((8 : ℕ) * 3) τ := by
-      rw [qParam]
-      push_cast
-      ring_nf
-    have h1 : cexp (2 * π * I * τ) = qParam 1 τ := by
-      rw [qParam, ofReal_one, div_one]
-    rw [eta_eq_exp_mul_tprod, h24, h1, ← eulerFunction_eq_tprod hq, mul_pow,
-      TauCeti.Periodic.qParam_nat_mul_pow (by norm_num)]
+    simpa using eta_div_pow_eq_qParam_mul_eulerFunction_pow zero_le_one (a := 3) (b := 8)
+      (by norm_num) τ
   rw [cubeRootJ_apply, heta, eq_inv_of_mul_eq_one_left hPφ, inv_pow, div_eq_mul_inv, mul_inv]
   ring
 
@@ -418,12 +443,8 @@ theorem hasSum_cubeRootJCoeff_qParam_three (τ : ℍ) :
 `q₃⁻¹`. -/
 theorem tendsto_qParam_three_mul_cubeRootJ_atImInfty :
     Tendsto (fun τ : ℍ ↦ qParam 3 τ * cubeRootJ τ) atImInfty (𝓝 1) := by
-  have hP : Tendsto (fun τ : ℍ ↦ TauCeti.partitionGenFun (qParam 1 τ)) atImInfty (𝓝 1) := by
-    have hc : ContinuousAt TauCeti.partitionGenFun 0 :=
-      (TauCeti.differentiableOn_partitionGenFun.differentiableAt
-        (Metric.ball_mem_nhds 0 one_pos)).continuousAt
-    have h := hc.tendsto.comp (qParam_tendsto_atImInfty one_pos)
-    rwa [TauCeti.partitionGenFun_zero] at h
+  have hP : Tendsto (fun τ : ℍ ↦ TauCeti.partitionGenFun (qParam 1 τ)) atImInfty (𝓝 1) :=
+    TauCeti.tendsto_partitionGenFun_zero.comp (qParam_tendsto_atImInfty one_pos)
   have h := (EisensteinSeries.tendsto_E_atImInfty (k := 4)).mul (hP.pow 8)
   rw [one_pow, mul_one] at h
   refine h.congr fun τ ↦ ?_
@@ -448,15 +469,18 @@ private theorem coeff_qExpansion_qParam_three_mul_cubeRootJ (n : ℕ) :
       (cubeRootJQ3Series.coeff ((n : ℤ) - 1) : ℂ) := by
   refine (qExpansion_coeff_unique (c := fun m : ℕ ↦ (cubeRootJQ3Series.coeff ((m : ℤ) - 1) : ℂ))
     (by norm_num) analyticAt_cuspFunction_qParam_three_mul_cubeRootJ (fun τ ↦ ?_) n).symm
-  have hinj : Function.Injective fun n : ℕ ↦ 3 * n := fun a b h ↦ by simpa using h
-  refine (hinj.hasSum_iff fun m hm ↦ ?_).mp ?_
-  · rw [cubeRootJQ3Series_coeff_eq_zero_of_not_dvd, Nat.cast_zero, zero_smul]
-    rintro ⟨d, hd⟩
-    exact hm ⟨d.toNat, show 3 * d.toNat = m by omega⟩
-  · refine (hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_
-    rw [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
+  refine ((TauCeti.hasSum_ite_dvd_iff (d := (3 : ℕ)) (by decide)
+    (fun m ↦ (cubeRootJQ3Series.coeff ((m : ℤ) - 1) : ℂ) • qParam 3 τ ^ m) _).mp
+    ((hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_)).congr_fun fun m ↦ ?_
+  · rw [Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
       smul_eq_mul, ← TauCeti.Periodic.qParam_nat_mul_pow (m := 3) (h := 1) (by norm_num),
       Nat.cast_ofNat, mul_one, pow_mul]
+  · by_cases hm : 3 ∣ m
+    · rw [ite_eq_left hm]
+    · have hk : ¬ (3 : ℤ) ∣ (m : ℤ) - 1 + 1 := by
+        rw [sub_add_cancel]
+        exact fun h ↦ hm (Int.natCast_dvd_natCast.mp h)
+      rw [ite_eq_right hm, cubeRootJQ3Series_coeff_eq_zero_of_not_dvd hk, Nat.cast_zero, zero_smul]
 
 /-- The Laurent expansion of `E₄ / η⁸` in `q₃ = exp (2 π i τ / 3)` is the complex cast of the
 formal Laurent series `cubeRootJQ3Series`. -/

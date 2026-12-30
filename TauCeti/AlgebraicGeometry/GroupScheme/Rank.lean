@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -39,6 +39,7 @@ at the images of these two sections at `x`, and those are the ranks of `f` at `e
   `H` is the rank at the identity of the fibre through `y`.
 * `TauCeti.GroupScheme.finrank_kernel_hom`: the rank of the kernel of `f` over `S` at `s` is the
   rank of `f` at the identity of the fibre over `s`.
+* `TauCeti.GroupScheme.finrank_pos`: a finite flat group scheme has positive rank.
 
 ## References
 
@@ -52,6 +53,16 @@ open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj Alg
 universe u
 
 namespace TauCeti.GroupScheme
+
+/-- **A finite flat group scheme has positive rank** at every point `s` of the base: its fibre over
+`s` contains the image of `s` under the unit section. Only the unit is used, so the statement holds
+for monoid schemes. -/
+theorem finrank_pos {S X : Scheme.{u}} {p : X ⟶ S} [MonObj (Over.mk p)] [IsFinite p] [Flat p]
+    (s : S) : 0 < p.finrank s := by
+  rw [← Nat.succ_le_iff]
+  have hs : p (η[Over.mk p].left s) = s := by
+    simpa using congr($(Over.w η[Over.mk p]) s)
+  simpa only [hs] using p.one_le_finrank_map (η[Over.mk p].left s)
 
 section Rank
 

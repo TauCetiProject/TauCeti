@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Linear
 public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
@@ -16,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Comparison
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
 import TauCeti.AlgebraicGeometry.Modules.FiniteType
+import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 
 /-!
@@ -36,9 +38,13 @@ comparisons for Noetherian induction.
   module on a proper scheme over a Noetherian ring is finite over that ring.
 * `AlgebraicGeometry.Scheme.Modules.finite_cohomology_trivial_of_isProper`: the instance form
   for the structure sheaf, so that over a field the cohomology `Hⁿ(X, 𝒪_X)` is found to be
-  finite-dimensional, and the arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined.
+  finite-dimensional, in particular for `n = 1`, whose dimension is `X.genus K`.
 * `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
   the ring of global functions of such a scheme is finite over the base ring.
+* `AlgebraicGeometry.Scheme.Modules.moduleFinite_hom_of_isProper`: the morphisms between two
+  coherent sheaves form a finite module over the base ring.
+* `AlgebraicGeometry.Scheme.Modules.finite_hom_of_isProper`: over a finite ring, there are finitely
+  many morphisms between two coherent sheaves.
 * `AlgebraicGeometry.Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper`: over a field, a
   coherent module has a nonzero global section exactly when its zeroth cohomology has positive
   dimension.
@@ -109,8 +115,9 @@ theorem finite_cohomology_of_isProper (M : X.Modules) [M.IsFinitePresentation]
   exact exists_finite_cohomology_comparison R F
 
 /-- The cohomology of the structure sheaf of a proper scheme over a Noetherian ring is finite over
-that ring in every degree. Over a field `K` this makes `Hⁿ(X, 𝒪_X)` finite-dimensional, so that the
-arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined. -/
+that ring in every degree. Over a field `K` this makes `Hⁿ(X, 𝒪_X)` finite-dimensional, so that
+`X.genus K = dim_K H¹(X, 𝒪_X)` is the dimension of a finite-dimensional space. For `X` of dimension
+one with `H⁰(X, 𝒪_X) = K` this is the arithmetic genus `1 - χ(X, 𝒪_X)`. -/
 instance finite_cohomology_trivial_of_isProper (n : ℕ) :
     Module.Finite R (Cohomology (InvertibleSheaf.trivial X).obj n) :=
   finite_cohomology_of_isProper R _ n
@@ -128,6 +135,22 @@ theorem finite_baseRingToGlobalSections_of_isProper :
   have hfin := RingHom.finite_algebraMap.mpr h
   rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
     CommRingCat.hom_ofHom] at hfin
+
+/-- The morphisms between two coherent sheaves on a proper scheme over a Noetherian ring `R` form a
+finite `R`-module: they are the global sections of the coherent sheaf `𝓗om(M, N)`. -/
+theorem moduleFinite_hom_of_isProper (M N : X.Modules) [M.IsFinitePresentation]
+    [N.IsFinitePresentation] : Module.Finite R (M ⟶ N) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  have := finite_cohomology_of_isProper R ((ihom M).obj N) 0
+  exact Module.Finite.equiv (homLinearEquivCohomologyZeroIhom R M N).symm
+
+/-- **Finite Hom sets.** On a scheme proper over a finite ring, for instance over a finite field,
+there are only finitely many morphisms between two coherent sheaves. -/
+theorem finite_hom_of_isProper (R : Type u) [CommRing R] [Finite R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))] (M N : X.Modules)
+    [M.IsFinitePresentation] [N.IsFinitePresentation] : Finite (M ⟶ N) :=
+  have := moduleFinite_hom_of_isProper R M N
+  Module.finite_of_finite R
 
 /-- On a scheme proper over a field `K`, a coherent module has positive-dimensional zeroth
 cohomology over `K` exactly when it has a nonzero global section. -/

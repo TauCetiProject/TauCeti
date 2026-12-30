@@ -346,7 +346,7 @@ theorem isPerfectMorse_projectiveMomentFunction_complex (hw : Function.Injective
     [DivisionRing k] :
     IsPerfectMorse 𝓘(ℝ, Fin n → ℂ) k (projectiveMomentFunction ℂ w) :=
   (isMorse_projectiveMomentFunction hw).isPerfectMorse_of_forall_ne_add_one
-    (manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one hw)
+    manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one
 
 /-- **The Betti numbers of `ℂℙⁿ`.** With coefficients in any division ring, the Betti number of
 `ℂℙⁿ` in degree `j` is `1` for even `j ≤ 2n` and `0` otherwise: they are the critical counts of

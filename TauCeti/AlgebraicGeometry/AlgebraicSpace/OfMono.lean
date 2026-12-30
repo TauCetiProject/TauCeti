@@ -20,9 +20,9 @@ is an étale atlas of `G`. The sheaf condition on `G` is not inherited: the imag
 étale atlas `Spec k' ⟶ Spec k`, for a nontrivial finite Galois extension `k'/k`, has base change
 `Spec k'` and no section over `Spec k`.
 
-This is how the source of a monomorphism of algebraic stacks over an algebraic space is recognised
-as an algebraic space, for instance to show that a composite of monomorphisms of stacks is
-representable by algebraic spaces (Stacks, Lemma 100.8.3 (04ZY)).
+For a morphism to an algebraic space that need not be a monomorphism, but whose base changes along
+all points are algebraic spaces, see
+`TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_pullback`.
 
 ## Main results
 
@@ -33,7 +33,6 @@ representable by algebraic spaces (Stacks, Lemma 100.8.3 (04ZY)).
 ## References
 
 * [Stacks Project, Definition 65.6.1](https://stacks.math.columbia.edu/tag/025Y)
-* [Stacks Project, Lemma 100.8.3](https://stacks.math.columbia.edu/tag/04ZY)
 -/
 
 public section
@@ -58,13 +57,6 @@ theorem IsAlgebraicSpace.of_mono (ι : G ⟶ F) [Mono ι] (hG : Presheaf.IsSheaf
     (hPa : IsAlgebraicSpace P) : IsAlgebraicSpace G := by
   refine ⟨hG, hF.of_mono ι, ?_⟩
   obtain ⟨V, b, hb⟩ := hPa.exists_etaleAtlas
-  -- Mathlib's `relative_isStableUnderBaseChange` is a lemma rather than an instance.
-  have : (MorphismProperty.presheaf @Etale.{u}).IsStableUnderBaseChange :=
-    MorphismProperty.relative_isStableUnderBaseChange _
-  have : (MorphismProperty.presheaf @Surjective.{u}).IsStableUnderBaseChange :=
-    MorphismProperty.relative_isStableUnderBaseChange _
-  -- The projection `p₂ : U ×_F G ⟶ G` is a base change of the atlas `a`.
-  exact ⟨V, b ≫ p₂, hb.comp (MorphismProperty.of_isPullback hP ha.etale)
-    (MorphismProperty.of_isPullback hP ha.surjective)⟩
+  exact ⟨V, b ≫ p₂, hb.comp_of_isPullback ha.etale ha.surjective hP⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

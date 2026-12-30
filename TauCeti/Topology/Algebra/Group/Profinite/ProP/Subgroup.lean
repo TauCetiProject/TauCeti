@@ -37,6 +37,8 @@ algebraically and then promoted to a profinite subgroup.
   group is pro-`p`.
 * `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
+* `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
+  pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
 
 ## References
 
@@ -60,28 +62,8 @@ theorem _root_.Subgroup.isProP_iff_isPGroup_map_mk' (H : Subgroup G) :
   · intro himage
     rw [isProP_iff]
     intro V
-    obtain ⟨U, hUV⟩ := H.exists_openNormalSubgroup_comap_le V
-    let f : H →* G ⧸ U.toSubgroup :=
-      (QuotientGroup.mk' U.toSubgroup).domRestrict H
-    have hfP : IsPGroup p f.range := by
-      dsimp [f]
-      rw [MonoidHom.domRestrict_range]
-      exact himage U
-    let q : H →* H ⧸ V.toSubgroup := QuotientGroup.mk' V.toSubgroup
-    have hker : f.ker ≤ q.ker := by
-      intro x hx
-      rw [MonoidHom.mem_ker] at hx ⊢
-      apply (QuotientGroup.eq_one_iff x).mpr
-      apply hUV
-      exact (QuotientGroup.eq_one_iff (x : G)).mp hx
-    have hker' : f.rangeRestrict.ker ≤ q.ker := by
-      rwa [MonoidHom.ker_rangeRestrict]
-    let q' : f.range →* H ⧸ V.toSubgroup :=
-      f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective ⟨q, hker'⟩
-    apply hfP.of_surjective q'
-    intro z
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective V.toSubgroup z
-    exact ⟨f.rangeRestrict x, by simp [q', q]⟩
+    obtain ⟨U, φ, hφ⟩ := H.exists_openNormalSubgroup_surjective_map_mk' V
+    exact (himage U).of_surjective φ hφ
 
 namespace IsProP
 
@@ -136,5 +118,17 @@ theorem topologicalClosure {H : Subgroup G} (hH : IsProP p H) :
   H.isProP_topologicalClosure_iff.mpr hH
 
 end IsProP
+
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
+open Filter Topology in
+/-- If `g` belongs to a compact, totally disconnected pro-`p` subgroup, the powers
+`g ^ (p ^ n)` converge to the identity in the ambient group. -/
+theorem IsProP.tendsto_pow_pow_of_mem {H : Subgroup G} {g : G}
+    (hH : IsProP p H) (hc : IsCompact (H : Set G)) [TotallyDisconnectedSpace H]
+    (hg : g ∈ H) : Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hc
+  have hlim := hH.tendsto_pow_pow ⟨g, hg⟩
+  simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
+    (continuous_subtypeVal.tendsto (1 : H)).comp hlim
 
 end TauCeti

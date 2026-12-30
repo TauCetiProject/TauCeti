@@ -177,6 +177,13 @@ theorem topologicalPressure_ne_bot_of_nonempty [Nonempty X] (T : X → X) (φ : 
   · rw [topologicalPressure_zero]
     exact (EReal.bot_lt_zero.trans_le (coverEntropy_nonneg T univ_nonempty)).ne'
 
+/-- With finite topological entropy, the pressure of a continuous potential on a nonempty compact
+space is a real number. -/
+theorem coe_toReal_topologicalPressure [Nonempty X] {T : X → X} (hfin : coverEntropy T univ < ⊤)
+    (φ : C(X, ℝ)) : ((topologicalPressure T φ).toReal : EReal) = topologicalPressure T φ :=
+  EReal.coe_toReal (mt (topologicalPressure_continuousMap_eq_top_iff T φ).1 hfin.ne)
+    (topologicalPressure_ne_bot_of_nonempty T φ)
+
 /-- Invariance of pressure under continuous coboundaries on a compact space:
 `P(T, φ + ψ ∘ T - ψ) = P(T, φ)`. -/
 theorem topologicalPressure_add_coboundary_continuousMap (T : X → X) (φ : X → ℝ)

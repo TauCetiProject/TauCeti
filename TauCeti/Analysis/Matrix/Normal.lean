@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 
 /-!
 # Unitary diagonalization of commuting normal matrices
@@ -23,6 +24,7 @@ singleton case of `TauCeti.exists_mem_unitaryGroup_forall_star_mul_mul_eq_diagon
 The columns of `U` are an orthonormal basis of eigenvectors of `A`.
 The family theorem gives a single unitary diagonalizer for any commuting family of complex
 normal matrices; the family need not be finite.
+For real and complex normal matrices, conjugate transposition takes right eigenvectors to left ones.
 
 Unitary matrices are normal, so in particular every unitary matrix is conjugate within the unitary
 group to a diagonal one. This is the statement that every element of `U(n)` lies in a conjugate of
@@ -39,6 +41,9 @@ vector `v`.
 
 * `Matrix.exists_mem_unitaryGroup_star_mul_mul_eq_diagonal`: **the spectral theorem for normal
   matrices**, a normal complex matrix is diagonalized by a unitary matrix.
+
+* `Matrix.star_vecMul_eq_smul_of_isStarNormal` gives `xᴴ A = μ xᴴ` from `A x = μ x` for a normal
+  real or complex matrix.
 
 * `Matrix.rootMultiplicity_charpoly_of_isStarNormal`: the algebraic multiplicity of an
   eigenvalue of a normal complex matrix is its geometric multiplicity.
@@ -82,13 +87,7 @@ theorem exists_mem_unitaryGroup_forall_star_mul_mul_eq_diagonal
   have hU : s.toMatrix b.toBasis ∈ unitaryGroup n ℂ :=
     (EuclideanSpace.basisFun n ℂ).toMatrix_orthonormalBasis_mem_unitary b
   refine ⟨_, hU, d, fun k => ?_⟩
-  -- The inverse change of orthonormal basis is the conjugate transpose.
-  have hstar : star (s.toMatrix b.toBasis) = b.toBasis.toMatrix s := by
-    rw [← Matrix.mul_one (star _), ← s.toMatrix_mul_toMatrix_flip b.toBasis,
-      ← Matrix.mul_assoc, mem_unitaryGroup_iff'.mp hU, Matrix.one_mul]
-  have hAk : A k = LinearMap.toMatrix s s (toEuclideanLin (A k)) := by
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-  rw [hstar, hAk, basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
+  rw [star_eq_conjTranspose, conjTranspose_toMatrix_mul_mul_toMatrix]
   ext i j
   by_cases h : i = j <;> simp [LinearMap.toMatrix_apply, hb, h]
 
@@ -97,6 +96,21 @@ end TauCeti
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [DecidableEq n] in
+open WithLp in
+/-- For a normal matrix, the conjugate transpose of a right eigenvector is a left
+eigenvector for the same eigenvalue. -/
+theorem star_vecMul_eq_smul_of_isStarNormal {𝕜 : Type*} [RCLike 𝕜]
+    (A : Matrix n n 𝕜) [IsStarNormal A] {μ : 𝕜} {x : n → 𝕜} (hx : A *ᵥ x = μ • x) :
+    star x ᵥ* A = μ • star x := by
+  classical
+  have hN := IsStarNormal.map (toEuclideanCLM (𝕜 := 𝕜)) A
+  have h := (hN.adjoint_apply_eq_smul_iff μ (toLp 2 x)).mpr (by
+    rw [toEuclideanCLM_toLp, hx, toLp_smul])
+  rw [← star_inj, star_vecMul, star_star, star_smul, star_star]
+  simpa only [adjoint_toEuclideanCLM, ofLp_toEuclideanCLM, ofLp_smul, ofLp_toLp,
+    RCLike.star_def] using congrArg ofLp h
 
 /-- **The spectral theorem for normal matrices.** A normal complex matrix is unitarily
 diagonalizable: there is a unitary matrix `U` with `star U * A * U` diagonal. -/

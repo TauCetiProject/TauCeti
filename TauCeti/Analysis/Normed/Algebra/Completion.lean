@@ -17,6 +17,9 @@ presentation quotients to share the same construction.
 
 The construction factors the one used for the Monsky–Washnitzer algebra in
 `TauCeti.RingTheory.Dagger.Completion`.
+
+The file also records that the completion of a seminormed algebra, commutative or not, is a
+normed algebra (`UniformSpace.Completion.instNormedAlgebraOfSeminormedRing`).
 -/
 
 public section
@@ -24,6 +27,12 @@ public section
 noncomputable section
 
 open UniformSpace
+
+/-- **The completion of a seminormed algebra is a normed algebra.** Mathlib provides this for
+commutative rings only; the scalar action is the one of the completed normed space. -/
+instance UniformSpace.Completion.instNormedAlgebraOfSeminormedRing {𝕜 R : Type*}
+    [NormedField 𝕜] [SeminormedRing R] [NormedAlgebra 𝕜 R] : NormedAlgebra 𝕜 (Completion R) where
+  norm_smul_le := norm_smul_le
 
 namespace AlgHom
 

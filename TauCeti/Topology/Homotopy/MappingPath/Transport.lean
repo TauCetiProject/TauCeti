@@ -8,10 +8,12 @@ module
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Transport
 public import TauCeti.Topology.Homotopy.MappingPath.Homotopy
+public import TauCeti.Topology.Homotopy.MappingPath.Lift
 public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 public import TauCeti.Topology.Homotopy.MappingPath.Loop
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Topology.Homotopy.MappingPath.PathFibration
+import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
 # Transport of homotopy fibres along paths in the base
@@ -51,6 +53,11 @@ the image of `π₁(B, x)`.
 ## Main definitions
 
 * `TauCeti.MappingPathFiber.transport f ω`: the map `(x, γ) ↦ (x, γ.trans ω)`.
+* `TauCeti.MappingPathFiber.Lift.transport l ω`: the transport of a lift `l` to the homotopy fibre
+  of a map to the source of `f`. It respects homotopies of lifts and of paths, constant paths and
+  concatenation (`TauCeti.MappingPathFiber.Lift.Homotopic.transport`,
+  `TauCeti.MappingPathFiber.Lift.homotopic_transport_refl`,
+  `TauCeti.MappingPathFiber.Lift.homotopic_transport_trans`).
 * `TauCeti.MappingPathFiber.transportEquiv f ω`: transport as a fibre homotopy equivalence over
   the source of `f`.
 * `TauCeti.MappingPathFiber.transportHomotopyEquiv f ω`: the underlying homotopy equivalence.
@@ -63,9 +70,16 @@ the image of `π₁(B, x)`.
 * `TauCeti.MappingPathFiber.map_comp_transport`,
   `ContinuousMap.Homotopy.mappingPathFiberMap_comp_transport_homotopicWith`,
   `ContinuousMap.Homotopy.mappingPathFiberSqMap_comp_transport_homotopicWith`: naturality.
+* `ContinuousMap.Homotopy.transport_comp_mappingPathFiberMap_comp_map_homotopicWith`: homotopic maps
+  of the target induce the same map of homotopy fibres, up to transport along the tracks.
+* `TauCeti.MappingPathFiber.exists_map_comp_homotopic_id`,
+  `TauCeti.MappingPathFiber.exists_comp_map_homotopic_id`: homotopy retractions of the source and of
+  the target induce homotopy retractions of homotopy fibres.
 * `TauCeti.MappingPathFiber.zerothHomotopyLoopSpaceEquivFundamentalGroup_transport`: transport of
   loop spaces takes the class of `γ` to the class of `γ.trans ω`, which is left multiplication on
   `π₁` in Mathlib's convention.
+* `TauCeti.MappingPathFiber.joined_transport_toPath_ofFiber`: every point is joined to the
+  transport of a constant path.
 * `TauCeti.MappingPathFiber.joined_transport_mk_iff`,
   `TauCeti.MappingPathFiber.joined_transport_mk_refl_iff`: the loops whose transport fixes a given
   path component, and the component of a constant path.
@@ -208,6 +222,73 @@ theorem transport_symm_comp_transport_homotopicWith (ω : Path k k') :
     (transport_homotopicWith f ⟨(Path.Homotopy.reflTransSymm ω).symm⟩).trans
       (transport_refl_homotopicWith f k)
 
+/-! ### Lifts -/
+
+namespace Lift
+
+variable {f} {X : Type*} [TopologicalSpace X] {c : C(X, B)}
+
+/-- Transport along `ω` of a lift of `c : X → B` to the homotopy fibre of `f` over `k`. -/
+def transport (l : Lift f k c) (ω : Path k k') : Lift f k' c :=
+  ⟨(MappingPathFiber.transport f ω).comp l.val, by
+    rw [← ContinuousMap.comp_assoc, proj_comp_transport, l.property]⟩
+
+@[simp]
+theorem val_transport (l : Lift f k c) (ω : Path k k') :
+    (l.transport ω).val = (MappingPathFiber.transport f ω).comp l.val :=
+  (rfl)
+
+/-- The path of the transport of a lift is the path of the lift followed by `ω`. -/
+@[simp]
+theorem path_transport (l : Lift f k c) (ω : Path k k') (x : X) :
+    (l.transport ω).path x = (l.path x).trans ω := by
+  ext t
+  rw [path_apply, val_transport, ContinuousMap.comp_apply, transport_apply, transPath_val_snd,
+    Path.coe_toContinuousMap, Path.trans_apply, Path.trans_apply]
+  simp only [path_apply, coe_toPath]
+
+/-- The nullhomotopy of the transport of a lift is the nullhomotopy of the lift followed by the
+homotopy of constant maps along `ω`. -/
+@[simp]
+theorem liftEquivHomotopy_transport (l : Lift f k c) (ω : Path k k') :
+    liftEquivHomotopy f k' c (l.transport ω) =
+      (liftEquivHomotopy f k c l).trans
+        (ContinuousMap.Homotopy.evalAtEquiv.symm (.const X ω)) := by
+  ext ⟨t, x⟩
+  rw [liftEquivHomotopy_apply, path_transport, ContinuousMap.Homotopy.trans_apply,
+    Path.trans_apply]
+  split_ifs <;> simp
+
+/-- Restricting a lift along `g` commutes with transport. -/
+@[simp]
+theorem transport_comp {X' : Type*} [TopologicalSpace X'] (l : Lift f k c) (ω : Path k k')
+    (g : C(X', X)) : (l.transport ω).comp g = (l.comp g).transport ω :=
+  ext fun x ↦ by simp
+
+/-- Transport of homotopic lifts along homotopic paths gives homotopic lifts. -/
+theorem Homotopic.transport {l₀ l₁ : Lift f k c} {ω ω' : Path k k'} (hl : l₀.Homotopic l₁)
+    (hω : ω.Homotopic ω') : (l₀.transport ω).Homotopic (l₁.transport ω') := by
+  have h : (l₀.transport ω).Homotopic (l₁.transport ω) := homotopic_iff.2 <| by
+    simpa using ContinuousMap.Homotopy.Homotopic.hcomp (homotopic_iff.1 hl) (.refl _)
+  exact h.trans (.of_homotopicWith (transport_homotopicWith f hω) (val_transport _ _).symm
+    (val_transport _ _).symm)
+
+/-- Transport of a lift along a constant path is homotopic to the lift. -/
+theorem homotopic_transport_refl (l : Lift f k c) : (l.transport (Path.refl k)).Homotopic l :=
+  .of_homotopicWith (transport_refl_homotopicWith f k) (val_transport _ _).symm
+    (ContinuousMap.id_comp _)
+
+/-- Transport of a lift along a concatenation is homotopic to transport along the two paths in
+turn. -/
+theorem homotopic_transport_trans (l : Lift f k c) (ω : Path k k') (ω' : Path k' k'') :
+    (l.transport (ω.trans ω')).Homotopic ((l.transport ω).transport ω') :=
+  .of_homotopicWith (transport_trans_homotopicWith f ω ω') (val_transport _ _).symm (by
+    rw [val_transport, val_transport, ContinuousMap.comp_assoc])
+
+end Lift
+
+/-! ### Transport as an equivalence -/
+
 /-- **Transport is a fibre homotopy equivalence** over the source of `f`, with inverse the
 transport along the reversed path. -/
 def transportEquiv (ω : Path k k') : FiberHomotopyEquiv (proj f k) (proj f k') where
@@ -232,7 +313,12 @@ transport along the path. -/
 def transportHomotopyEquiv (ω : Path k k') : MappingPathFiber f k ≃ₕ MappingPathFiber f k' :=
   (transportEquiv f ω).toHomotopyEquiv
 
+/-- The underlying map of `transportHomotopyEquiv f ω` is `transport f ω`. -/
 @[simp]
+theorem transportHomotopyEquiv_toFun (ω : Path k k') :
+    (transportHomotopyEquiv f ω).toFun = transport f ω :=
+  ContinuousMap.ext (FiberHomotopyEquiv.toHomotopyEquiv_apply _)
+
 theorem transportHomotopyEquiv_apply (ω : Path k k') (q : MappingPathFiber f k) :
     transportHomotopyEquiv f ω q = transport f ω q :=
   FiberHomotopyEquiv.toHomotopyEquiv_apply _ q
@@ -295,7 +381,110 @@ theorem mappingPathFiberSqMap_comp_transport_homotopicWith {E : Type u} {B : Typ
         (Path.Homotopy.trans_assoc_reparam (H.evalAt q.val.1)
           ((toPath p' b₀ q).map h.continuous) (ω.map h.continuous)) t
 
+/-- **Homotopic maps of the target induce the same map of homotopy fibres, up to transport.** Let
+`H` be a homotopy between `a c : K → K'`. The map from the homotopy fibre of `f` over `k` to that of
+`c ∘ f` over `c k` which applies `a` to the paths, prepends the reversed track of `H` at the source
+point and appends the track of `H` at `k` is homotopic, over the source of `f`, to the map which
+applies `c` to the paths. -/
+theorem transport_comp_mappingPathFiberMap_comp_map_homotopicWith {B : Type u} {K : Type v}
+    {K' : Type v'} [TopologicalSpace B] [TopologicalSpace K] [TopologicalSpace K'] {a c : C(K, K')}
+    (H : a.Homotopy c) (f : C(B, K)) (k : K) :
+    (((transport (c.comp f) (H.evalAt k)).comp
+        ((H.compContinuousMap f).mappingPathFiberMap (a k))).comp
+      (map (.id B) a (ContinuousMap.comp_id _).symm rfl)).HomotopicWith
+      (map (.id B) c (ContinuousMap.comp_id _).symm rfl)
+      fun m ↦ (proj (c.comp f) (c k)).comp m = proj f k := by
+  -- The paths on the left are the images of the path along three sides of the unit square, under
+  -- the maps `(s, t) ↦ H (s, γ t)`; those on the right are the images of the fourth side.
+  let e : Path (0 : I) 1 := ⟨.id I, rfl, rfl⟩
+  have he (t : I) : e t = t := rfl -- the definition of `e`
+  let side (s : I) : Path (s, (0 : I)) (s, 1) := (Path.refl s).prod e
+  let base (t : I) : Path ((0 : I), t) (1, t) := e.prod (.refl t)
+  obtain ⟨P⟩ : (((base 0).symm.trans (side 0)).trans (base 1)).Homotopic (side 1) :=
+    SimplyConnectedSpace.paths_homotopic _ _
+  have hL (q : MappingPathFiber f k) (t : I) :
+      ((transport (c.comp f) (H.evalAt k)) ((H.compContinuousMap f).mappingPathFiberMap (a k)
+        (map (.id B) a (ContinuousMap.comp_id _).symm rfl q))).val.2 t =
+      (((H.evalAt (f q.val.1)).symm.trans ((toPath f k q).map a.continuous)).trans
+        (H.evalAt k)) t := by
+    simp only [transport_apply, transPath_val_snd, Path.coe_toContinuousMap, Path.trans_apply,
+      coe_toPath, mappingPathFiberMap_val_snd]
+    split_ifs <;> simp
+  refine ⟨{
+    toFun z := ⟨(z.2.val.1, ⟨fun t ↦ H ((P (z.1, t)).1, z.2.val.2 (P (z.1, t)).2), by fun_prop⟩),
+      by simp [z.2.property.1], by simp [z.2.property.2]⟩
+    continuous_toFun := by
+      refine (continuous_subtypeVal.fst.comp continuous_snd |>.prodMk ?_).subtype_mk _
+      refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+      simp only [Function.uncurry_def, ContinuousMap.coe_mk]
+      fun_prop
+    map_zero_left q := by
+      refine Subtype.ext (Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_))
+      refine Eq.trans ?_ (hL q t).symm
+      simp only [side, base, P.apply_zero, Path.coe_toContinuousMap, ContinuousMap.coe_mk]
+      simp only [Path.trans_apply]
+      split_ifs <;> simp [he, q.property.1, q.property.2]
+    map_one_left q := Subtype.ext <| Prod.ext (by simp) <| ContinuousMap.ext fun t ↦ by
+      simp [side, he]
+    prop' s := by ext q; simp }⟩
+
 end ContinuousMap.Homotopy
+
+namespace TauCeti.MappingPathFiber
+
+variable {B : Type u} {K : Type v} [TopologicalSpace B] [TopologicalSpace K]
+
+/-! ### Homotopy retracts -/
+
+variable {U : Type*} [TopologicalSpace U]
+
+/-- **A homotopy retraction of the source is one of homotopy fibres.** If `s ∘ j ≃ id` for maps
+`j : B → U` and `s : U → B`, then the map from the homotopy fibre of `f ∘ s` to that of `f` induced
+by `s` has a right inverse up to homotopy. -/
+theorem exists_map_comp_homotopic_id {j : C(B, U)} {s : C(U, B)} (h : (s.comp j).Homotopic (.id B))
+    (f : C(B, K)) (k : K) :
+    ∃ u : C(MappingPathFiber f k, MappingPathFiber (f.comp s) k),
+      ((map s (.id K) (ContinuousMap.id_comp _) (ContinuousMap.id_apply k)).comp u).Homotopic
+        (.id _) := by
+  -- Lift the homotopy from `s ∘ j` to the identity along the source projection.
+  obtain ⟨Ψ, hΨ, hΨj⟩ := ((isHurewiczFibration_proj f k).hasHomotopyLiftingProperty
+    _).exists_homotopic_comp_eq (.id _) (g := (s.comp j).comp (proj f k))
+      (h.symm.comp (.refl (proj f k)))
+  let e := compPullbackHomeomorph f k s
+  let u : C(MappingPathFiber f k, MappingPathFiber (f.comp s) k) :=
+    ⟨fun q ↦ e.symm ⟨(Ψ q, j (proj f k q)), DFunLike.congr_fun hΨj q⟩,
+      e.symm.continuous.comp (by fun_prop)⟩
+  have hu : (map s (.id K) (ContinuousMap.id_comp _) (ContinuousMap.id_apply k)).comp u = Ψ := by
+    refine ContinuousMap.ext fun q ↦ Subtype.ext <| Prod.ext ?_ ?_
+    · simpa [u, e] using (DFunLike.congr_fun hΨj q).symm
+    · simp [u, e]
+  exact ⟨u, hu ▸ hΨ.symm⟩
+
+/-- **A homotopy retraction of the target is one of homotopy fibres.** If `r ∘ i ≃ id` for maps
+`i : K → U` and `r : U → K`, then the map from the homotopy fibre of `f` to that of `i ∘ f` induced
+by `i` has a left inverse up to homotopy. -/
+theorem exists_comp_map_homotopic_id {i : C(K, U)} {r : C(U, K)} (h : (r.comp i).Homotopic (.id K))
+    (f : C(B, K)) (k : K) :
+    ∃ v : C(MappingPathFiber (i.comp f) (i k), MappingPathFiber f k),
+      (v.comp (map (.id B) i (ContinuousMap.comp_id _).symm rfl)).Homotopic (.id _) := by
+  obtain ⟨H⟩ := h
+  -- Apply `r`, prepend and append the tracks of the homotopy, and forget the identity of `K`.
+  let ρ : C(MappingPathFiber (i.comp f) (i k), MappingPathFiber ((r.comp i).comp f) (r.comp i k)) :=
+    map (.id B) r (ContinuousMap.comp_id _).symm rfl
+  let ε : C(MappingPathFiber ((ContinuousMap.id K).comp f) (ContinuousMap.id K k),
+      MappingPathFiber f k) := map (.id B) (.id K) (by simp) rfl
+  obtain ⟨G⟩ := H.transport_comp_mappingPathFiberMap_comp_map_homotopicWith f k
+  refine ⟨(ε.comp ((transport _ (H.evalAt k)).comp
+    ((H.compContinuousMap f).mappingPathFiberMap _))).comp ρ, ?_⟩
+  have hρ : ρ.comp (map (.id B) i (ContinuousMap.comp_id _).symm rfl) =
+      map (.id B) (r.comp i) (ContinuousMap.comp_id _).symm rfl :=
+    ContinuousMap.ext fun q ↦ Subtype.ext (by simp [ρ, ContinuousMap.comp_assoc])
+  have hε : ε.comp (map (.id B) (.id K) (ContinuousMap.comp_id _).symm rfl) = .id _ :=
+    (map_comp _ _ _ _ _ _ _ _).trans map_id
+  rw [ContinuousMap.comp_assoc, hρ, ContinuousMap.comp_assoc, ← hε]
+  exact (ContinuousMap.Homotopic.refl ε).comp ⟨G.toHomotopy⟩
+
+end TauCeti.MappingPathFiber
 
 namespace TauCeti
 
@@ -341,6 +530,19 @@ theorem transport_mk {x : B} (γ : Path (f x) k) (ω : Path k k') :
     (congrArg (fun δ : Path (f x) k ↦ δ.trans ω t) (Path.ext (coe_toPath f k _))).trans
       (congrFun (coe_toPath f k' ⟨(x, (γ.trans ω).toContinuousMap), Path.source _, Path.target _⟩)
         t).symm
+
+/-- Every point `q = (x, γ)` of the homotopy fibre is joined by a path to the transport along `γ` of
+the point `x` of the fibre over `f x`, included by constant paths. -/
+theorem joined_transport_toPath_ofFiber (q : MappingPathFiber f k) :
+    Joined (transport f (toPath f k q) (ofFiber f (f q.val.1) ⟨q.val.1, rfl⟩)) q := by
+  have h₁ : ofFiber f (f q.val.1) ⟨q.val.1, rfl⟩ =
+      ⟨(q.val.1, (Path.refl (f q.val.1)).toContinuousMap), Path.source _, Path.target _⟩ :=
+    Subtype.ext (ofFiber_val _ _ _)
+  have h₂ : q = ⟨(q.val.1, (toPath f k q).toContinuousMap), Path.source _, Path.target _⟩ :=
+    Subtype.ext (Prod.ext rfl (toContinuousMap_toPath f k q).symm)
+  conv_rhs => rw [h₂]
+  rw [h₁, transport_mk, joined_mk_iff]
+  exact ⟨Path.refl _, by rw [Path.map_refl]⟩
 
 /-- **The loops whose transport fixes a path component.** Transport along a loop `ω` at `k` keeps
 `(x, γ)` in its path component exactly when the class of the loop `γ · ω · γ⁻¹` at `f x` is in the

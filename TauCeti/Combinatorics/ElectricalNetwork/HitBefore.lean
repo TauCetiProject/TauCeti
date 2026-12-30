@@ -48,6 +48,9 @@ hitting probability is harmonic everywhere, hence constant.
   weight outside `A ∪ B`.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero` and
   `TauCeti.ElectricalNetwork.harmonicAt_hitBefore`: harmonicity outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.hitBefore_eq_of_harmonicAt`: the hitting probability is the only
+  potential equal to `1` on `A \ B`, to `0` on `B` and harmonic outside `A ∪ B`, if every vertex can
+  reach `A ∪ B`; `TauCeti.ElectricalNetwork.eqOn_hitBefore` is the agreement on `A ∪ B`.
 * `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_voltage_div`: on a preconnected network,
   `P_x(τ_a < τ_z) = v x / R(a ↔ z)`; both sides vanish when `a = z`.
 * `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_one_sub_voltage_div`: on a preconnected
@@ -92,11 +95,23 @@ theorem hitBefore_def (A B : Set V) (x : V) :
 
 variable {N}
 
+/-- A walk cannot enter a subset of `B` strictly before it enters `B`. -/
+theorem hitBefore_eq_zero_of_subset {A B : Set V} (h : A ⊆ B) : N.hitBefore A B = 0 := by
+  ext x
+  simp [hitBefore_def, (Function.hittingAfter_set_antitone _ 0 h).not_gt]
+
 /-- A walk cannot enter a set strictly before it enters the same set. -/
 @[simp]
-theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 := by
-  ext x
-  simp [hitBefore_def]
+theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 :=
+  hitBefore_eq_zero_of_subset Set.Subset.rfl
+
+/-- Enlarging the set `A` can only increase the probability of entering `A` strictly
+before `B`. -/
+theorem hitBefore_mono_left {A A' : Set V} (h : A ⊆ A') (B : Set V) (x : V) :
+    N.hitBefore A B x ≤ N.hitBefore A' B x := by
+  rw [hitBefore_def, hitBefore_def]
+  exact measureReal_mono fun ω hω =>
+    (Function.hittingAfter_set_antitone ω 0 h).trans_lt hω
 
 /-- Hitting probabilities are nonnegative. -/
 theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
@@ -143,7 +158,7 @@ theorem hitBefore_eq_sum (hx : 0 < N.weight x) (hxA : x ∉ A) (hxB : x ∉ B) :
 theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
     ∑ y, N.cond x y * (N.hitBefore A B y - N.hitBefore A B x) = 0 := by
   rcases (N.weight_nonneg x).lt_or_eq with hx | hx
-  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_def]
+  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_eq_sum]
     rw [hitBefore_eq_sum hx hxA hxB, Finset.mul_sum, sub_eq_zero]
     refine Finset.sum_congr rfl fun y _ => ?_
     field_simp
@@ -159,6 +174,25 @@ theorem harmonicAt_hitBefore_of_notMem_union (hx : x ∉ A ∪ B) :
     N.HarmonicAt (N.hitBefore A B) x := by
   rw [Set.mem_union, not_or] at hx
   exact harmonicAt_hitBefore hx.1 hx.2
+
+/-- A potential equal to `1` on `A \ B` and to `0` on `B` agrees with the hitting probability
+`P_·(τ_A < τ_B)` on `A ∪ B`. -/
+theorem eqOn_hitBefore {f : V → ℝ} (hfA : ∀ v ∈ A, v ∉ B → f v = 1) (hfB : ∀ v ∈ B, f v = 0) :
+    Set.EqOn f (N.hitBefore A B) (A ∪ B) := by
+  intro v hv
+  by_cases hvB : v ∈ B
+  · rw [hfB v hvB, hitBefore_eq_zero_of_mem hvB]
+  · have hvA := hv.resolve_right hvB
+    rw [hfA v hvA hvB, hitBefore_eq_one_of_mem_of_notMem hvA hvB]
+
+/-- **Hitting probabilities solve the Dirichlet problem.** If every vertex can reach `A ∪ B`, a
+potential equal to `1` on `A \ B`, to `0` on `B` and harmonic outside `A ∪ B` is
+`P_·(τ_A < τ_B)`. -/
+theorem hitBefore_eq_of_harmonicAt (hAB : ∀ v, ∃ b ∈ A ∪ B, N.graph.Reachable v b) {f : V → ℝ}
+    (hfA : ∀ v ∈ A, v ∉ B → f v = 1) (hfB : ∀ v ∈ B, f v = 0)
+    (hf : ∀ v ∉ A ∪ B, N.HarmonicAt f v) : N.hitBefore A B = f :=
+  N.eq_of_eqOn_of_harmonicAt (eqOn_hitBefore hfA hfB).symm
+    (fun _ hv => harmonicAt_hitBefore_of_notMem_union hv) hf hAB
 
 variable {a z : V}
 

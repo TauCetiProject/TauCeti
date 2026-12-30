@@ -1020,9 +1020,10 @@ theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
 end Splitting
 
 /-- The imaginary octonions are free on the entries `a`, `v`, `w`: a vanishing trace forces
-`b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. Private: it exists only to
-transport the dimension count in `TauCeti.Octonion.finrank_imaginary`. -/
-private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
+`b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. It gives the dimension count
+`TauCeti.Octonion.finrank_imaginary` and the branching of the imaginary octonions under the
+long-root `SL₃`. -/
+def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     imaginary R ≃ₗ[R] R × (Fin 3 → R) × (Fin 3 → R) where
   toFun x := (x.val.a, x.val.v, x.val.w)
   map_add' _ _ := rfl
@@ -1032,6 +1033,18 @@ private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     Subtype.ext (Octonion.ext rfl (neg_eq_iff_add_eq_zero.mpr (mem_imaginary.mp x.property)) rfl
         rfl)
   right_inv _ := rfl
+
+/-- The coordinates `(a, v, w)` of an imaginary octonion. -/
+@[simp]
+theorem imaginaryLinearEquivProd_apply (x : imaginary R) :
+    imaginaryLinearEquivProd R x = (x.val.a, x.val.v, x.val.w) :=
+  (rfl)
+
+/-- The imaginary octonion with coordinates `(a, v, w)` is `⟨a, -a, v, w⟩`. -/
+@[simp]
+theorem coe_imaginaryLinearEquivProd_symm_apply (p : R × (Fin 3 → R) × (Fin 3 → R)) :
+    ((imaginaryLinearEquivProd R).symm p : Octonion R) = ⟨p.1, -p.1, p.2.1, p.2.2⟩ :=
+  (rfl)
 
 /-- **The imaginary split octonions are `7`-dimensional**: a vanishing trace pins the second
 diagonal entry to `b = -a`, leaving the entries `a`, `v` and `w` free. -/

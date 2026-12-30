@@ -8,11 +8,14 @@ module
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.CategoryTheory.Limits.FormalCoproducts.Basic
 public import Mathlib.Data.Fintype.EquivFin
+public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Sets.OpenCover
 public import Mathlib.Topology.ShrinkingLemma
 public import TauCeti.Topology.Maps.IsInducing
+public import TauCeti.Topology.Sets.OpenCover
+public import TauCeti.Topology.Sets.Opens.Prod
 
 /-!
 # Small cofinal systems of open and compact covers
@@ -29,6 +32,8 @@ a neighborhood `N x` of each point `x`, there is a point-neighborhood cover `W` 
 `W x ⊆ U (r x) ∩ N x` whose overlaps are controlled by `U`: `x ∈ U (r z)` whenever `W x` meets
 `W z`. This is the shrinking argument used to kill Čech cochains of locally zero presheaves by
 refinement.
+For a locally finite cover on any space, the corresponding construction places `x` in the closure
+of `U (r z)` when `W x` meets `W z`.
 
 Both systems are preorders ordered towards finer covers. The relation remembers only the
 existence of a refinement, whereas an actual refinement is a native `FormalCoproduct` morphism.
@@ -47,6 +52,17 @@ cover with the same indices (`FiniteOpenCover.exists_compacts_subset`), and a ch
 (`FiniteOpenCover.shrink_compacts_subset`). If a finite open cover `W'` refines `W` along `φ`,
 there is a finite compact cover `L` indexed like `W` with `W.shrink i ≤ L i ⊆ W.opens i` and
 `W'.shrink j ≤ L (φ j)` (`FiniteOpenCover.exists_compacts_shrink_le`).
+
+For families of opens `U : ι → Opens X₁` and `V : κ → Opens X₂` of spaces `X₁, X₂ : TopCat`, the
+*rectangles* `U i ×ˢ V j` form a family of opens of `X₁ × X₂` indexed by `ι × κ`
+(`rectangleOpens U V`), an open cover when `U` and `V` are (`isOpenCover_rectangleOpens`). They
+refine the inverse images of `U` and `V` along the projections through the reindexings
+`(i, j) ↦ i` and `(i, j) ↦ j` (`rectangleOpensFst`, `rectangleOpensSnd`). If `X₁` and `X₂` are
+compact, every open cover of `X₁ × X₂` is refined by the rectangles of two finite open covers of
+the factors (`exists_rectangleOpens_refinement`, from the tube-lemma argument
+`TopologicalSpace.IsOpenCover.exists_finset_prod_subset`, see J. Munkres, *Topology*, 2nd ed.,
+Lemma 26.8). Without compactness this fails: the cover of `ℕ × ℕ` by its points is refined by no
+rectangles of finite covers.
 
 The subtype `finiteRangePointCover X` consists of point-neighborhood covers with finitely many
 distinct opens. It is nonempty and directed on every space. On compact spaces,
@@ -157,6 +173,23 @@ theorem exists_refinement {ι : Type u} (U : ι → Opens X) (hU : IsOpenCover U
   choose a ha using hU.exists_mem
   exact ⟨⟨fun x ↦ U (a x), ha⟩, ⟨⟨a, fun _ ↦ 𝟙 _⟩⟩⟩
 
+/-- A locally finite open cover admits a point-neighborhood refinement subordinate to given
+neighborhoods. When `W x` meets `W z`, the point `x` lies in the closure of `U (r z)`. -/
+theorem exists_refinement_mem_closure_of_mem_of_mem {ι : Type*}
+    (U : ι → Opens X) (hU : IsOpenCover U) (hUf : LocallyFinite fun i ↦ (U i : Set X))
+    {N : X → Set X} (hN : ∀ x, N x ∈ 𝓝 x) :
+    ∃ (W : PointOpenCover X) (r : X → ι),
+      (∀ x, W.opens x ≤ U (r x) ∧ ↑(W.opens x) ⊆ N x) ∧
+      ∀ x y z, y ∈ W.opens x → y ∈ W.opens z → x ∈ closure (U (r z) : Set X) := by
+  classical
+  choose r hr using hU.exists_mem
+  choose V hV hVo hxV using fun x ↦ eventually_nhds_iff.1 <|
+    Filter.inter_mem ((U (r x)).isOpen.mem_nhds (hr x)) <|
+      Filter.inter_mem (hN x) (hUf.closure.eventually_subset (fun _ ↦ isClosed_closure) x)
+  let W : PointOpenCover X := ⟨fun x ↦ ⟨V x, hVo x⟩, hxV⟩
+  exact ⟨W, r, fun x ↦ ⟨fun y hy ↦ (hV x y hy).1, fun y hy ↦ (hV x y hy).2.1⟩,
+    fun x y z hy hz ↦ (hV x y hy).2.2 (subset_closure (hV z y hz).1)⟩
+
 /-- **Point-neighborhood refinements with controlled overlaps.** On a normal space, for a locally
 finite open cover `U`, for instance a finite one, and a neighborhood `N x` of each point `x`,
 there is a point-neighborhood cover `W`, with `W x ⊆ U (r x)` and `W x ⊆ N x`, such that
@@ -167,26 +200,15 @@ theorem exists_refinement_mem_of_mem_of_mem [NormalSpace X] {ι : Type*}
     {N : X → Set X} (hN : ∀ x, N x ∈ 𝓝 x) :
     ∃ (W : PointOpenCover X) (r : X → ι), (∀ x, W.opens x ≤ U (r x) ∧ ↑(W.opens x) ⊆ N x) ∧
       ∀ x y z, y ∈ W.opens x → y ∈ W.opens z → x ∈ U (r z) := by
-  -- shrink `U` to opens `v i` with `closure (v i) ⊆ U i`, and choose `x ∈ v (r x)`
   obtain ⟨v, hvU, hvo, hvc⟩ := exists_iUnion_eq_closure_subset (u := fun i ↦ (U i : Set X))
     (fun i ↦ (U i).isOpen) hUf.point_finite hU.iSup_set_eq_univ
-  choose r hr using fun x : X ↦ Set.mem_iUnion.1 (hvU ▸ Set.mem_univ x)
-  -- `W x` lies in `v (r x)` and in `N x`, and misses every `closure (v i)` not containing `x`
-  have key (x : X) : ∃ W : Opens X, x ∈ W ∧ ∀ y ∈ W, y ∈ v (r x) ∧ y ∈ N x ∧
-      ∀ i, x ∉ closure (v i) → y ∉ closure (v i) := by
-    -- the closures `closure (v i) ⊆ U i` form a locally finite family of closed sets
-    have h : ∀ᶠ y in 𝓝 x, ∀ i, x ∉ closure (v i) → y ∉ closure (v i) :=
-      Filter.mem_of_superset ((hUf.subset hvc).iInter_compl_mem_nhds (fun _ ↦ isClosed_closure) x)
-        fun y hy i hx ↦ Set.mem_iInter₂.1 hy i hx
-    obtain ⟨t, ht, hto, hxt⟩ := eventually_nhds_iff.1 <|
-      Filter.inter_mem ((hvo _).mem_nhds (hr x)) (Filter.inter_mem (hN x) h)
-    exact ⟨⟨t, hto⟩, hxt, ht⟩
-  choose W hxW hW using key
-  refine ⟨⟨W, hxW⟩, r, fun x ↦ ⟨fun y hy ↦ hvc _ (subset_closure (hW x y hy).1),
-    fun y hy ↦ (hW x y hy).2.1⟩, fun x y z hx hz ↦ hvc _ ?_⟩
-  -- `y ∈ v (r z)` lies in `closure (v (r z))`, which `W x` would miss unless it contains `x`
-  by_contra h
-  exact (hW x y hx).2.2 _ h (subset_closure (hW z y hz).1)
+  let V (i : ι) : Opens X := ⟨v i, hvo i⟩
+  have hV : IsOpenCover V := .of_sets hvo hvU
+  have hVf : LocallyFinite (fun i ↦ (V i : Set X)) :=
+    hUf.subset fun i ↦ subset_closure.trans (hvc i)
+  obtain ⟨W, r, hr, hm⟩ := exists_refinement_mem_closure_of_mem_of_mem V hV hVf hN
+  exact ⟨W, r, fun x ↦ ⟨(hr x).1.trans (fun _ hy ↦ hvc _ (subset_closure hy)), (hr x).2⟩,
+    fun x y z hy hz ↦ hvc _ (hm x y z hy hz)⟩
 
 variable {Y : Type v} [TopologicalSpace Y]
 
@@ -632,5 +654,77 @@ instance [CompactSpace X] : (inclusion (X := X)).Final :=
   (Monotone.final_functor_iff _).2 PointOpenCover.exists_finiteRange_refinement
 
 end finiteRangePointCover
+
+section Rectangles
+
+variable {X₁ X₂ : TopCat.{u}} {ι κ : Type u}
+
+-- Exposed so that downstream Čech computations see the members `U i ×ˢ V j` definitionally.
+/-- The **rectangles** `U i × V j` of families of opens `U` of `X₁` and `V` of `X₂`, as a family
+of opens of `X₁ × X₂` indexed by `ι × κ`. -/
+@[expose]
+def rectangleOpens (U : ι → Opens X₁) (V : κ → Opens X₂) (ij : ι × κ) :
+    Opens (TopCat.of (X₁ × X₂)) :=
+  U ij.1 ×ˢ V ij.2
+
+variable {U : ι → Opens X₁} {V : κ → Opens X₂}
+
+@[simp]
+theorem rectangleOpens_apply (ij : ι × κ) : rectangleOpens U V ij = U ij.1 ×ˢ V ij.2 :=
+  (rfl)
+
+/-- The rectangles of two open covers form an open cover of the product. -/
+theorem isOpenCover_rectangleOpens (hU : IsOpenCover U) (hV : IsOpenCover V) :
+    IsOpenCover (rectangleOpens U V) :=
+  (hU.comap TopCat.prodFst.hom).inf (hV.comap TopCat.prodSnd.hom)
+
+variable (U V)
+
+-- Exposed so that downstream Čech computations see the reindexing `Prod.fst` definitionally.
+/-- The rectangles refine the inverse image `pr₁⁻¹ U` of `U` along the first projection, through
+the reindexing `(i, j) ↦ i`. -/
+@[expose]
+def rectangleOpensFst : FormalCoproduct.mk (ι × κ) (rectangleOpens U V) ⟶
+    FormalCoproduct.mk ι fun i ↦ (Opens.map TopCat.prodFst).obj (U i) :=
+  ⟨Prod.fst, fun _ ↦ homOfLE fun _ h ↦ h.1⟩
+
+-- Exposed so that downstream Čech computations see the reindexing `Prod.snd` definitionally.
+/-- The rectangles refine the inverse image `pr₂⁻¹ V` of `V` along the second projection, through
+the reindexing `(i, j) ↦ j`. -/
+@[expose]
+def rectangleOpensSnd : FormalCoproduct.mk (ι × κ) (rectangleOpens U V) ⟶
+    FormalCoproduct.mk κ fun j ↦ (Opens.map TopCat.prodSnd).obj (V j) :=
+  ⟨Prod.snd, fun _ ↦ homOfLE fun _ h ↦ h.2⟩
+
+@[simp]
+theorem rectangleOpensFst_f : (rectangleOpensFst U V).f = Prod.fst :=
+  (rfl)
+
+@[simp]
+theorem rectangleOpensSnd_f : (rectangleOpensSnd U V).f = Prod.snd :=
+  (rfl)
+
+/-- **Rectangles of finite covers are cofinal on a product of compact spaces.** For compact `X₁`
+and `X₂`, every open cover `W` of `X₁ × X₂` is refined by the rectangles of a finite open cover
+of `X₁` and a finite open cover of `X₂`. -/
+theorem exists_rectangleOpens_refinement [CompactSpace X₁] [CompactSpace X₂] {ν : Type u}
+    {W : ν → Opens (TopCat.of (X₁ × X₂))} (hW : IsOpenCover W) :
+    ∃ (U : FiniteOpenCover X₁) (V : FiniteOpenCover X₂),
+      Nonempty (FormalCoproduct.mk _ (rectangleOpens U.opens V.opens) ⟶
+        FormalCoproduct.mk ν W) := by
+  obtain ⟨U, V, hU, hV, hUV⟩ := hW.exists_finset_prod_subset
+  obtain ⟨T₁, ⟨e₁⟩⟩ := FiniteOpenCover.exists_iso ((↑) : U → Opens X₁) hU
+  obtain ⟨T₂, ⟨e₂⟩⟩ := FiniteOpenCover.exists_iso ((↑) : V → Opens X₂) hV
+  choose k hk using fun (u : U) (v : V) ↦ hUV u u.property v v.property
+  refine ⟨T₁, T₂, ⟨⟨fun ij ↦ k (e₁.hom.f ij.1) (e₂.hom.f ij.2), fun ij ↦ homOfLE ?_⟩⟩⟩
+  -- the members of `T₁` and `T₂` are the members of `U` and `V` named by `e₁` and `e₂`
+  intro z hz
+  refine hk _ _ ⟨?_, ?_⟩
+  · rw [← FiniteOpenCover.opens_eq_of_iso e₁]
+    exact hz.1
+  · rw [← FiniteOpenCover.opens_eq_of_iso e₂]
+    exact hz.2
+
+end Rectangles
 
 end TauCeti.Topology

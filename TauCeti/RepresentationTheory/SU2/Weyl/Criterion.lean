@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.RepresentationTheory.SU2.Weyl.Integration
 import Mathlib.Algebra.Order.BigOperators.Expect
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # The Weyl criterion for `SU(2)`

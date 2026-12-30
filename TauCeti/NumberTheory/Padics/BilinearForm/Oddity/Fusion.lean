@@ -181,17 +181,18 @@ private theorem IsJordanSplitting.exists_fusion_succ [Module.Free ℤ_[2] M]
 
 /-- **Oddity fusion between adjacent constituents of type I.** Let `N` be a Jordan splitting with
 respect to `2` of a symmetric form `B` on a finite free `ℤ_[2]`-module, and let `x ∈ N k` and
-`y ∈ N (k + 1)` with `B x x = 2 ^ k a` and `B y y = 2 ^ (k + 1) b` for units `a`, `b` with
-`a + b ≡ 0` modulo `4`. Then `B` has a Jordan splitting `N'` agreeing with `N` away from `k` and
-`k + 1`, in which the Gram determinants of the constituents of indices `k` and `k + 1` are
-multiplied by `-1` up to squares, and the oddities of the unimodular rescalings of these
-constituents change by `2 b` and `-2 b` modulo `8`. In the language of Conway–Sloane symbols, both
-signs are kept and an oddity of `2 b` moves from the constituent of index `k + 1` to that of
-index `k`. The underlying isometry is `⟨a, 2 b⟩ ≅ ⟨a + 2 b, 2 a b (a + 2 b)⟩`, for instance
+`y ∈ N (k + 1)` with `B x x = 2 ^ k a` and `B y y = 2 ^ (k + 1) b` for a unit `a` and
+`a + b ≡ 0` modulo `4`, so that `b` is a unit too. Then `B` has a Jordan splitting `N'` agreeing
+with `N` away from `k` and `k + 1`, in which the Gram determinants of the constituents of
+indices `k` and `k + 1` are multiplied by `-1` up to squares, and the oddities of the unimodular
+rescalings of these constituents change by `2 b` and `-2 b` modulo `8`. In the language of
+Conway–Sloane symbols, both signs are kept and an oddity of `2 b` moves from the constituent of
+index `k + 1` to that of index `k`. The underlying isometry is
+`⟨a, 2 b⟩ ≅ ⟨a + 2 b, 2 a b (a + 2 b)⟩`, for instance
 `⟨1, 14⟩ ≅ ⟨15, 210⟩`, and `⟨15, 210⟩ ≅ ⟨7, 2⟩`. -/
 theorem IsJordanSplitting.exists_oddityFusion_succ [Module.Free ℤ_[2] M]
     [Module.Finite ℤ_[2] M] (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm) {k : ℕ} {x y : M}
-    (hx : x ∈ N k) (hy : y ∈ N (k + 1)) {a b : ℤ_[2]} (ha : IsUnit a) (hb : IsUnit b)
+    (hx : x ∈ N k) (hy : y ∈ N (k + 1)) {a b : ℤ_[2]} (ha : IsUnit a)
     (hxx : B x x = 2 ^ k * a) (hyy : B y y = 2 ^ (k + 1) * b) (hab : (4 : ℤ_[2]) ∣ a + b) :
     ∃ N' : ℕ → Submodule ℤ_[2] M, B.IsJordanSplitting 2 N' ∧
       (∀ i, i ≠ k → i ≠ k + 1 → N' i = N i) ∧
@@ -209,6 +210,11 @@ theorem IsJordanSplitting.exists_oddityFusion_succ [Module.Free ℤ_[2] M]
         (2 : ℤ_[2]) ^ (k + 1) • C' = B.restrict (N' (k + 1)) →
         C.IsCharacteristic w → C'.IsCharacteristic w' → (8 : ℤ_[2]) ∣ C' w' w' - C w w + 2 * b := by
   obtain ⟨e, he⟩ := hab
+  -- `b` is `-a` plus a multiple of `2`, so it is a unit.
+  have hb : IsUnit b := by
+    rw [show b = -a + 2 * (2 * e) by linear_combination he]
+    exact TauCeti.isUnit_add_of_isUnit_of_not_isUnit ha.neg fun hu ↦
+      not_isUnit_two (isUnit_of_mul_isUnit_left hu)
   -- `-a (a + 2 b) = a (a - 8 e) ≡ 1` modulo `8`, so it is a square.
   have hc : IsSquare (-1 * a * (a + 2 * b)) := by
     refine isSquare_of_toZModPow_three_eq_one ?_
@@ -227,16 +233,17 @@ theorem IsJordanSplitting.exists_oddityFusion_succ [Module.Free ℤ_[2] M]
 
 /-- **Sign walking between adjacent constituents of type I.** Let `N` be a Jordan splitting with
 respect to `2` of a symmetric form `B` on a finite free `ℤ_[2]`-module, and let `x ∈ N k` and
-`y ∈ N (k + 1)` with `B x x = 2 ^ k a` and `B y y = 2 ^ (k + 1) b` for units `a`, `b` with
-`a ≡ b` modulo `4`. Then `B` has a Jordan splitting `N'` agreeing with `N` away from `k` and
-`k + 1`, in which the Gram determinants of the constituents of indices `k` and `k + 1` are
-multiplied by `3` up to squares, and the oddities of the unimodular rescalings of both constituents
-change by `2 b` modulo `8`. In the language of Conway–Sloane symbols, both signs change and the
-total oddity changes by `4`. The underlying isometry is `⟨a, 2 b⟩ ≅ ⟨a + 2 b, 2 a b (a + 2 b)⟩`, for
+`y ∈ N (k + 1)` with `B x x = 2 ^ k a` and `B y y = 2 ^ (k + 1) b` for a unit `a` and
+`a ≡ b` modulo `4`, so that `b` is a unit too. Then `B` has a Jordan splitting `N'` agreeing
+with `N` away from `k` and `k + 1`, in which the Gram determinants of the constituents of
+indices `k` and `k + 1` are multiplied by `3` up to squares, and the oddities of the unimodular
+rescalings of both constituents change by `2 b` modulo `8`. In the language of Conway–Sloane
+symbols, both signs change and the total oddity changes by `4`. The underlying isometry is
+`⟨a, 2 b⟩ ≅ ⟨a + 2 b, 2 a b (a + 2 b)⟩`, for
 instance `⟨1, 2⟩ ≅ ⟨3, 6⟩`. -/
 theorem IsJordanSplitting.exists_signWalk_succ_of_odd_of_odd [Module.Free ℤ_[2] M]
     [Module.Finite ℤ_[2] M] (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm) {k : ℕ} {x y : M}
-    (hx : x ∈ N k) (hy : y ∈ N (k + 1)) {a b : ℤ_[2]} (ha : IsUnit a) (hb : IsUnit b)
+    (hx : x ∈ N k) (hy : y ∈ N (k + 1)) {a b : ℤ_[2]} (ha : IsUnit a)
     (hxx : B x x = 2 ^ k * a) (hyy : B y y = 2 ^ (k + 1) * b) (hab : (4 : ℤ_[2]) ∣ a - b) :
     ∃ N' : ℕ → Submodule ℤ_[2] M, B.IsJordanSplitting 2 N' ∧
       (∀ i, i ≠ k → i ≠ k + 1 → N' i = N i) ∧
@@ -254,6 +261,11 @@ theorem IsJordanSplitting.exists_signWalk_succ_of_odd_of_odd [Module.Free ℤ_[2
         (2 : ℤ_[2]) ^ (k + 1) • C' = B.restrict (N' (k + 1)) →
         C.IsCharacteristic w → C'.IsCharacteristic w' → (8 : ℤ_[2]) ∣ C' w' w' - C w w - 2 * b := by
   obtain ⟨e, he⟩ := hab
+  -- `b` is `a` plus a multiple of `2`, so it is a unit.
+  have hb : IsUnit b := by
+    rw [show b = a + 2 * (-(2 * e)) by linear_combination -he]
+    exact TauCeti.isUnit_add_of_isUnit_of_not_isUnit ha fun hu ↦
+      not_isUnit_two (isUnit_of_mul_isUnit_left hu)
   -- `3 a (a + 2 b) = 3 a (3 a - 8 e) ≡ 9 a ^ 2 ≡ 1` modulo `8`, so it is a square.
   have hc : IsSquare (3 * a * (a + 2 * b)) := by
     refine isSquare_of_toZModPow_three_eq_one ?_

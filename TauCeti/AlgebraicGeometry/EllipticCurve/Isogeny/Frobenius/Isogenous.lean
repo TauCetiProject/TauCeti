@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Zeta
 -- Proof-only: powers of Frobenius commute with every morphism.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Composition
 -- Proof-only: the local polynomial at good reduction, read through the Frobenius trace.
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 -- Proof-only: `deg (1 - π) = #E(𝔽_q)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.OneSubFrobenius.Degree
 

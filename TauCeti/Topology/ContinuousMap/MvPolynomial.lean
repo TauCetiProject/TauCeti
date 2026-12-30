@@ -24,10 +24,16 @@ function with values in an `R`-algebra `A` acting on `E`, and `f` is a polynomia
 separate coordinates, `z ↦ (∏ᵢ gᵢ(zᵢ)) • a`, is a polynomial function on `R^ι`. This is how
 polynomial approximations in one variable combine into polynomial approximations in several.
 
+Restriction of polynomials to a subset `K` of `R^ι` is an algebra homomorphism
+`MvPolynomial.toContinuousMapOnAlgHom K` to `C(K, R)`, the several-variable counterpart of
+`Polynomial.toContinuousMapOnAlgHom`.
+
 ## Main definitions
 
 * `TauCeti.ContinuousMap.mvPolynomialFunctions R ι E`: the submodule of `E`-valued polynomial
   functions on `R^ι`.
+* `MvPolynomial.toContinuousMapOnAlgHom K`: restriction of polynomials to `K ⊆ R^ι`, as an algebra
+  homomorphism to `C(K, R)`.
 
 ## Main results
 
@@ -43,6 +49,8 @@ polynomial approximations in one variable combine into polynomial approximations
   multiplication by a polynomial function of one coordinate.
 * `TauCeti.ContinuousMap.prod_comp_eval_smul_const_mem_mvPolynomialFunctions`: products of
   polynomial functions of the separate coordinates.
+* `MvPolynomial.toContinuousMapOnAlgHom_apply`: the value of the restriction of `p` to `K` at
+  `x ∈ K` is `p(x)`.
 -/
 
 public section
@@ -244,3 +252,20 @@ theorem prod_comp_eval_smul_const_mem_mvPolynomialFunctions [Fintype ι] {g : ι
     exact comp_eval_smul_mem_mvPolynomialFunctions (hg j) j ih
 
 end TauCeti.ContinuousMap
+
+namespace MvPolynomial
+
+variable {ι R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+
+/-- Restriction of polynomials to a set `K ⊆ R^ι`, as an algebra homomorphism to `C(K, R)`. -/
+noncomputable def toContinuousMapOnAlgHom (K : Set (ι → R)) : MvPolynomial ι R →ₐ[R] C(K, R) :=
+  aeval fun i ↦ (ContinuousMap.eval i : C(ι → R, R)).restrict K
+
+/-- The restriction of a polynomial `p` to `K` takes the value `p(x)` at `x ∈ K`. -/
+@[simp]
+theorem toContinuousMapOnAlgHom_apply (K : Set (ι → R)) (p : MvPolynomial ι R) (x : K) :
+    toContinuousMapOnAlgHom K p x = eval x.val p := by
+  rw [toContinuousMapOnAlgHom, ← ContinuousMap.evalAlgHom_apply R R x, comp_aeval_apply]
+  simp [aeval_eq_eval]
+
+end MvPolynomial

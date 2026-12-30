@@ -8,6 +8,7 @@ module
 public import Mathlib.ModelTheory.Definability
 public import Mathlib.SetTheory.ZFC.Cardinal
 public import TauCeti.ModelTheory.SetTheory.Definable
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # Formulas for functions, injections and surjections, and their absoluteness
@@ -30,10 +31,11 @@ through these formulas: it regards `x` as no larger than `y` when it contains th
 injection from `x` to `y`, and such a graph is an injection in the universe of sets, while an
 injection in the universe of sets need not belong to `M`.
 
-A transitive model `M` of ZF contains the graph of the composite of two injections whose graphs
-belong to it. If `M` also satisfies Choice, then `M` contains a choice function for each relation
-in `M`: the graph of a function included in the relation, defined wherever the relation relates an
-element to something.
+A transitive model `M` of ZF contains the domain of each function whose graph belongs to it, the
+graph of the inclusion of one of its elements into a larger one, and the graph of the composite of
+two injections whose graphs belong to it. If `M` also satisfies Choice, then `M` contains a choice
+function for each relation in `M`: the graph of a function included in the relation, defined
+wherever the relation relates an element to something.
 
 ## Main declarations
 
@@ -42,7 +44,9 @@ element to something.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
   smaller ordinals.
-* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
+* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.isFunc_range_pair`,
+  `ZFSet.isInjFunc_range_pair`, `ZFSet.isSurjFunc_range_pair`,
+  `ZFSet.exists_isInjFunc_iff_card_le`, `ZFSet.exists_isInjFunc_and_isSurjFunc_iff_card_eq`:
   comparison with cardinalities.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
   natural number.
@@ -51,6 +55,10 @@ element to something.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
   `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
 * `ZFSet.IsTransitive.definable_isInjFunc`: hence injections are definable over a transitive set.
+* `ZFSet.IsTransitive.mem_of_isFunc_left`: a transitive model of ZF contains the domain of each of
+  its functions.
+* `ZFSet.IsTransitive.exists_mem_isInjFunc_of_subset`: a transitive model of ZF contains the
+  inclusion of each of its elements into a larger one.
 * `ZFSet.IsTransitive.exists_mem_isInjFunc_of_isInjFunc`: a transitive model of ZF is closed under
   composition of injections.
 * `ZFSet.IsTransitive.exists_mem_isFunc_subset`: choice functions in a transitive model of ZFC.
@@ -176,34 +184,57 @@ theorem IsSurjFunc.card_le (hf : IsSurjFunc x y f) : card y ≤ card x := by
   obtain ⟨a, hax, hab⟩ := hf.exists_mem b.prop
   exact ⟨⟨a, hax⟩, Subtype.ext <| hf.isFunc.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
 
+/-- The graph of a type-level function `g : x → y` is the graph of a function from `x` to `y`. -/
+theorem isFunc_range_pair (g : x → y) :
+    IsFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := mem_range.1 hc
+    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
+  · refine ⟨(g ⟨a, ha⟩).val, mem_range.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
+    obtain ⟨a', h⟩ := mem_range.1 hb
+    obtain ⟨rfl, rfl⟩ := pair_injective h
+    rfl
+
+/-- The graph of an injective type-level function `g : x → y` is the graph of an injective
+function from `x` to `y`. -/
+theorem isInjFunc_range_pair {g : x → y} (hg : Function.Injective g) :
+    IsInjFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨isFunc_range_pair g, fun a a' b ha ha' ↦ ?_⟩
+  obtain ⟨c, hc⟩ := mem_range.1 ha
+  obtain ⟨c', hc'⟩ := mem_range.1 ha'
+  obtain ⟨rfl, hcb⟩ := pair_injective hc
+  obtain ⟨rfl, hcb'⟩ := pair_injective hc'
+  exact congrArg Subtype.val (hg (Subtype.ext (hcb.trans hcb'.symm)))
+
+/-- The graph of a surjective type-level function `g : x → y` is the graph of a surjective
+function from `x` onto `y`. -/
+theorem isSurjFunc_range_pair {g : x → y} (hg : Function.Surjective g) :
+    IsSurjFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨isFunc_range_pair g, fun b hb ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hg ⟨b, hb⟩
+  exact ⟨a.val, mem_range.2 ⟨a, by rw [congrArg Subtype.val ha]⟩⟩
+
 /-- An injection from `x` to `y` exists exactly when `x` has cardinality at most that of `y`. -/
 theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ card y := by
   refine ⟨fun ⟨f, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
   rw [card_le_card_iff_mk_le, le_def] at h
   obtain ⟨g⟩ := h
-  have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (g a)) ↔ ∃ a : x, pair a (g a) = c :=
-    mem_range
-  refine ⟨range fun a : x ↦ pair a (g a), ⟨⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩, ?_⟩⟩
-  · obtain ⟨a, rfl⟩ := hmem.1 hc
-    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
-  · refine ⟨g ⟨a, ha⟩, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
-    obtain ⟨a', h⟩ := hmem.1 hb
-    obtain ⟨rfl, rfl⟩ := pair_injective h
-    rfl
-  · intro a a' b ha ha'
-    obtain ⟨c, hc⟩ := hmem.1 ha
-    obtain ⟨c', hc'⟩ := hmem.1 ha'
-    obtain ⟨rfl, hcb⟩ := pair_injective hc
-    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
-    exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+  exact ⟨_, isInjFunc_range_pair g.injective⟩
+
+/-- A bijection from `x` onto `y` exists exactly when `x` and `y` have the same cardinality. -/
+theorem exists_isInjFunc_and_isSurjFunc_iff_card_eq :
+    (∃ f, IsInjFunc x y f ∧ IsSurjFunc x y f) ↔ card x = card y := by
+  refine ⟨fun ⟨_, hfi, hfs⟩ ↦ le_antisymm hfi.card_le hfs.card_le, fun h ↦ ?_⟩
+  have hmk : #x = #y := by rw [cardinalMk_coe_sort, cardinalMk_coe_sort, h]
+  obtain ⟨e⟩ := Cardinal.eq.1 hmk
+  exact ⟨_, isInjFunc_range_pair e.injective, isSurjFunc_range_pair e.surjective⟩
 
 /-- A set is finite exactly when it injects into a natural number, written as a von Neumann
 ordinal. -/
 theorem finite_coe_iff_exists_isInjFunc :
     (x : Set ZFSet.{u}).Finite ↔ ∃ n : ℕ, ∃ f, IsInjFunc x (n : Ordinal.{u}).toZFSet f := by
   simp only [exists_isInjFunc_iff_card_le, Ordinal.card_toZFSet, Ordinal.card_nat]
-  rw [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
-    lift_lt_aleph0]
+  rw [finite_coe_iff_card_lt_aleph0]
   refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt natCast_lt_aleph0⟩
   obtain ⟨n, hn⟩ := lt_aleph0.1 h
   exact ⟨n, hn.le⟩
@@ -216,6 +247,38 @@ open FirstOrder Language
 
 variable {M : ZFSet.{u}} [M ⊨ Theory.zf] (hM : M.IsTransitive)
 include hM
+
+/-- In a transitive model `M` of ZF, the domain `x` of a function whose graph `f` belongs to `M`
+belongs to `M`: it consists of the first entries of the pairs of `f`. -/
+theorem IsTransitive.mem_of_isFunc_left (hf : f ∈ M) (hxf : IsFunc x y f) : x ∈ M := by
+  have hx : x = (⋃₀ ⋃₀ f).sep fun a ↦ ∃ b : M, pair a (b : ZFSet.{u}) ∈ f := by
+    ext a
+    rw [mem_sep]
+    refine ⟨fun ha ↦ ?_, fun ⟨_, b, hab⟩ ↦ (pair_mem_prod.1 (hxf.1 hab)).1⟩
+    obtain ⟨b, -, hab⟩ := hxf.exists_mem ha
+    exact ⟨mem_sUnion_sUnion_of_pair_mem_left hab,
+      ⟨b, hM.mem_of_pair_mem_right (hM.mem_trans hab hf)⟩, hab⟩
+  rw [hx]
+  exact hM.sep_mem_of_definable (Set.Definable.ofPred_exists (hM.definable_pair_mem_const hf _ _))
+    (hM.sUnion_mem (hM.sUnion_mem hf))
+
+/-- **Inclusions in a transitive model of ZF.** If `x ⊆ y` are elements of a transitive model `M`
+of ZF, then `M` contains the graph of the inclusion of `x` into `y`. -/
+theorem IsTransitive.exists_mem_isInjFunc_of_subset (hx : x ∈ M) (hy : y ∈ M) (hxy : x ⊆ y) :
+    ∃ g ∈ M, IsInjFunc x y g := by
+  refine ⟨(prod x y).sep fun w ↦ ∃ a : M, w = pair (a : ZFSet.{u}) (a : ZFSet.{u}),
+    hM.sep_mem_of_definable (Set.Definable.ofPred_exists (hM.definable_eq_pair _ _ _ _))
+      (hM.prod_mem hx hy), isInjFunc_iff.2 ⟨isFunc_iff_forall_mem.2 ⟨sep_subset, fun a ha ↦
+        ⟨a, hxy ha, mem_sep.2 ⟨pair_mem_prod.2 ⟨ha, hxy ha⟩, ⟨a, hM.mem_trans ha hx⟩, rfl⟩⟩,
+      fun a _ b _ b' _ h h' ↦ ?_⟩, fun a a' b h h' ↦ ?_⟩⟩
+  · obtain ⟨-, c, hc⟩ := mem_sep.1 h
+    obtain ⟨-, c', hc'⟩ := mem_sep.1 h'
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 hc
+    exact (pair_inj.1 hc').1.trans (pair_inj.1 hc').2.symm
+  · obtain ⟨-, c, hc⟩ := mem_sep.1 h
+    obtain ⟨-, c', hc'⟩ := mem_sep.1 h'
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 hc
+    exact (pair_inj.1 hc').2.trans (pair_inj.1 hc').1.symm
 
 /-- **Composition in a transitive model of ZF.** If `g` and `f`, elements of a transitive model `M`
 of ZF, are the graphs of injective functions from `x` to `y` and from `y` to `z`, then `M` contains
@@ -397,6 +460,16 @@ theorem IsTransitive.realize_isSurjFuncFormula (hM : M.IsTransitive) (v : Fin 3 
   simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
     Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 1).prop,
     hM.exists_mem_mem_and_iff_exists_mem (v 0).prop]
+
+/-- The relation that a graph is a function between two sets is definable over a transitive
+set, with the domain, codomain and graph at arbitrary coordinates. -/
+theorem IsTransitive.definable_isFunc (hM : M.IsTransitive) {α : Type*} (A : Set M)
+    (i j k : α) :
+    A.Definable Language.set {v : α → M | IsFunc (v i : ZFSet.{u}) (v j) (v k)} := by
+  refine (Set.empty_definable_iff.2 ⟨set.isFuncFormula.relabel ![i, j, k], ?_⟩).mono
+    (Set.empty_subset A)
+  ext v
+  simp [Formula.realize_relabel, hM.realize_isFuncFormula]
 
 /-- In a transitive set `M`, the condition that `f` is the graph of an injective function from `x`
 to `y`, between entries of a tuple of elements of `M`, is definable over `M`. -/

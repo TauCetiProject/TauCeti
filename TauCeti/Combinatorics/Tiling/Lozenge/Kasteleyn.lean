@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.FlipConnected
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 import Mathlib.GroupTheory.Perm.Cycle.Type
-import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.LinearAlgebra.Matrix.Determinant.RestrictedLeibniz
 
 /-!
 # Kasteleyn matrices of finite regions
@@ -49,7 +49,7 @@ The inverse Kasteleyn matrix gives the local statistics of the Boltzmann measure
 which given white faces `f i` are matched to given black faces `g i` are those of the bijections
 `ρ` with `ρ (f i) = g i`, so their weight is a part of the Leibniz expansion of `K_R`. On a simply
 connected region all its nonzero terms again carry the sign `ε`, and Jacobi's identity for
-restricted Leibniz sums (`Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv`)
+restricted Leibniz sums (`Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv`)
 evaluates the signed sum as `det K_R` times a minor of `K_R⁻¹`. Dividing by `Z_R(w) = ε det K_R`,
 the probability that every `f i` is matched to `g i` is `∏ᵢ K_R(f i, g i)` times the determinant
 of `[K_R⁻¹(g i, f j)]ᵢⱼ`.
@@ -616,15 +616,13 @@ theorem IsSimplyConnectedRegion.lozenge_correlation_eq_det
   -- times the prescribed entries `K_R(f i, g i)`, and the sign `ε` of every nonzero term.
   have hsum : ∑ ρ : whiteFaces R ≃ blackFaces R with ∀ i, ρ (f i) = g i,
       (Equiv.Perm.sign (ρ.trans σ) : ℝ) * ∏ x, kasteleynMatrix R w x (ρ x) =
-        (∏ i, kasteleynMatrix R w (f i) (g i)) *
-          ∑ π : Equiv.Perm (whiteFaces R) with ∀ i, π (f i) = (σ ∘ g) i,
-            (Equiv.Perm.sign π : ℝ) * ∏ x ∈ (Finset.univ.image f)ᶜ, A x (π x) := by
-    rw [Finset.mul_sum]
+        (∏ i, kasteleynMatrix R w (f i) (g i)) * A.restrictedLeibnizSum f (σ ∘ g) := by
+    rw [Matrix.restrictedLeibnizSum_of_injective A hf, Finset.mul_sum]
     refine Finset.sum_equiv (Equiv.equivCongr (Equiv.refl _) σ) (fun ρ => by simp) fun ρ hρ => ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hρ
     rw [← Finset.prod_mul_prod_compl (Finset.univ.image f), Finset.prod_image hf.injOn]
     simp [hA, hρ, mul_left_comm]
-  rw [Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv A hunit f (σ ∘ g) hf,
+  rw [Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv A hunit f (σ ∘ g),
     sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε] at hsum
   rw [hdet] at hsum
   -- Both sides of `hsum` carry the sign `ε`, which cancels since `ε * ε = 1`.

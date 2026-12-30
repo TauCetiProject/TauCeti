@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Nakayama
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Prefix quotients
@@ -105,13 +106,12 @@ variable {M}
 /-- A linear equivalence `M ≃ N` induces `M ⧸ (rs) M ≃ N ⧸ (rs) N`. -/
 protected noncomputable def congr (rs : List R) (e : M ≃ₗ[R] N) :
     prefixQuotient M rs ≃ₗ[R] prefixQuotient N rs :=
-  Submodule.Quotient.equiv _ _ e
-    (by rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])
+  e.quotientSMulTopCongr (ofList rs)
 
 @[simp]
 theorem congr_mk (rs : List R) (e : M ≃ₗ[R] N) (x : M) :
     prefixQuotient.congr rs e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
-  (rfl)
+  e.quotientSMulTopCongr_mk (ofList rs) x
 
 end prefixQuotient
 

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.StrictConvexSpace
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Normed.Module.Ray
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Transport segments of a cyclically monotone set do not cross

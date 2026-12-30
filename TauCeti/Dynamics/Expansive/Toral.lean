@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Expansive
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
@@ -123,7 +124,7 @@ private theorem exists_pos_mul_lt_half {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
 the integer matrix `A` has modulus `1`, then the toral automorphism of `A` is an expansive
 homeomorphism for the sup metric of `(ℝ / ℤ)^ι`. -/
 theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit A.det)
-    (hhyp : ∀ z ∈ (A.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    (hhyp : A.IsSpectrallyHyperbolic) :
     ∃ δ > 0, IsExpansive (toralAutomorphism A hA).toEquiv δ := by
   set f := (A.map ((↑) : ℤ → ℝ)).toLin'
   set g := (A⁻¹.map ((↑) : ℤ → ℝ)).toLin'
@@ -156,7 +157,8 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
     (by rwa [hv])
   simp only [pow_one] at hfv hgv
   have hzero : v = 0 := LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic hfg
-    (by rwa [show f.charpoly = _ from Matrix.charpoly_mulVecLin _]) hfv hgv
+    (by simpa only [f, Matrix.toLin'_apply'] using
+      isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hhyp)) hfv hgv
   refine hxy (sub_eq_zero.1 ?_)
   rw [← hv, hzero]
   funext _

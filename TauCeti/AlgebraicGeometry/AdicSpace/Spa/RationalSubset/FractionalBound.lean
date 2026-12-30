@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
-public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 
 /-!
 # Fractional valuation bounds on the adic spectrum

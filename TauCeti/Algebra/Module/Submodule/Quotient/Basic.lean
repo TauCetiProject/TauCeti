@@ -5,10 +5,12 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.GroupTheory.Index.Comap
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -23,8 +25,16 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
 ## Main declarations
 
 * `Submodule.subquotientEquivOfEqTop`: a subquotient `↥P ⧸ Q` with `P = ⊤` is `M ⧸ Q`.
+* `LinearEquiv.quotientSMulTopCongr`: a linear equivalence `M ≃ N` induces
+  `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`.
 * `Submodule.iccOrderIsoQuotientOfMapEq`: the interval/quotient correspondence for a
   specified copy of the lower endpoint inside the upper endpoint.
+* `Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype`: the image of a submodule `N` in the
+  quotient of `q` by `p`, pulled back to `q`, is `q ⊓ p ⊔ q ⊓ N`; so a submodule between `p` and
+  `q` is recovered from its image
+  (`Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le`).
+* `Submodule.natCard_comap_mkQ`: the preimage in `M` of a submodule `K` of `M ⧸ N` has `#N · #K`
+  elements.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
   the images of two submodules with the subquotient of the two submodules themselves.
 * `LinearMap.comapSubquotientEquivOfSurjective`: a surjective linear map identifies the subquotient
@@ -62,6 +72,11 @@ coefficients made explicit so an externally normalized Smith form can be retaine
 public section
 
 namespace Submodule
+
+/-- A quotient of a divisible module by any submodule is additively divisible. -/
+instance {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsDivisibleBy M ℕ]
+    (N : Submodule R M) : IsDivisibleBy (M ⧸ N) ℕ :=
+  QuotientAddGroup.isDivisibleBy N.toAddSubgroup
 
 /-- Transport a subquotient across equalities of its ambient and denominator submodules. -/
 noncomputable def subquotientEquivOfEq
@@ -172,11 +187,74 @@ theorem mem_iccOrderIsoQuotientOfMapEq_symm_apply_iff {p q : Submodule R M}
     (mk_mem_iccOrderIsoQuotientOfMapEq_iff r hr
       ((iccOrderIsoQuotientOfMapEq r hr).symm Q) x).symm
 
+/-- For submodules `p`, `N` and `q` of `M`, the preimage in `q` of the image of `N` in the
+quotient of `q` by `p` is `q ⊓ p ⊔ q ⊓ N`, as a submodule of `M`. -/
+theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype (p N q : Submodule R M) :
+    (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
+      q.subtype = q ⊓ p ⊔ q ⊓ N := by
+  rw [comap_map_mkQ, map_sup, map_comap_subtype, map_comap_subtype]
+
+/-- For submodules `p ≤ N ≤ q` of `M`, the preimage in `q` of the image of `N` in the quotient of
+`q` by `p` is `N`, as a submodule of `M`. -/
+theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le {p N q : Submodule R M} (hp : p ≤ N)
+    (hq : N ≤ q) :
+    (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
+      q.subtype = N := by
+  rw [map_subtype_comap_mkQ_map_mkQ_comap_subtype, inf_eq_right.mpr (hp.trans hq),
+    inf_eq_right.mpr hq, sup_eq_right.mpr hp]
+
+/-- The class of an element `x` of `q` in the quotient of `q` by `p` lies in the image of a
+submodule `N` exactly when `x` lies in `q ⊓ N ⊔ p`. -/
+theorem mk_mem_map_mkQ_comap_subtype_iff {p N q : Submodule R M} (x : q) :
+    (Quotient.mk x : q ⧸ p.comap q.subtype) ∈ (N.comap q.subtype).map (p.comap q.subtype).mkQ ↔
+      (x : M) ∈ q ⊓ N ⊔ p := by
+  rw [← mkQ_apply, ← mem_comap, ← comap_map_eq_of_injective q.injective_subtype (comap _ _),
+    mem_comap, map_subtype_comap_mkQ_map_mkQ_comap_subtype, subtype_apply]
+  -- Both sides are `x ∈ q ⊓ p ⊔ q ⊓ N`, by the modular law, as `x ∈ q`.
+  rw [sup_comm, inf_comm q p, ← sup_inf_assoc_of_le _ (inf_le_left : q ⊓ N ≤ q), mem_inf]
+  exact and_iff_left x.property
+
+/-- The preimage in `M` of a submodule `K` of the quotient `M ⧸ N` has `#N · #K` elements. -/
+theorem natCard_comap_mkQ (N : Submodule R M) (K : Submodule R (M ⧸ N)) :
+    Nat.card (K.comap N.mkQ) = Nat.card N * Nat.card K :=
+  -- This is the group statement for `N.toAddSubgroup`, by definitional unfolding: `M ⧸ N` is
+  -- defined as the quotient `M ⧸ N.toAddSubgroup`, `N.mkQ` agrees with `QuotientAddGroup.mk'`
+  -- on elements, so `K.comap N.mkQ` and `K.toAddSubgroup.comap (QuotientAddGroup.mk' _)` have
+  -- the same carrier, and a submodule has the same elements as its underlying subgroup.
+  AddSubgroup.natCard_comap_mk' (H := N.toAddSubgroup) K.toAddSubgroup
+
 end Quotient
 
 end QuotientInterval
 
 end Submodule
+
+namespace LinearEquiv
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- A linear equivalence `e : M ≃ N` induces `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`, since `e`
+carries `J • ⊤` onto `J • ⊤`. -/
+noncomputable def quotientSMulTopCongr (e : M ≃ₗ[R] N) (J : Ideal R) :
+    (M ⧸ (J • ⊤ : Submodule R M)) ≃ₗ[R] N ⧸ (J • ⊤ : Submodule R N) :=
+  Submodule.Quotient.equiv _ _ e
+    (by rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])
+
+/-- `LinearEquiv.quotientSMulTopCongr` sends the class of `x` to the class of `e x`. -/
+@[simp]
+theorem quotientSMulTopCongr_mk (e : M ≃ₗ[R] N) (J : Ideal R) (x : M) :
+    e.quotientSMulTopCongr J (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
+  (rfl)
+
+/-- The inverse of `LinearEquiv.quotientSMulTopCongr` sends the class of `y` to the class of
+`e.symm y`. -/
+@[simp]
+theorem quotientSMulTopCongr_symm_mk (e : M ≃ₗ[R] N) (J : Ideal R) (y : N) :
+    (e.quotientSMulTopCongr J).symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e.symm y) :=
+  (rfl)
+
+end LinearEquiv
 
 namespace LinearMap
 

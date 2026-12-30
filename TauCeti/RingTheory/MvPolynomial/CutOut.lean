@@ -13,8 +13,10 @@ public import TauCeti.Data.Finsupp.UpperSet
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.CofactorForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.ReducedNormalForm
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Quotient.Flat
 import TauCeti.RingTheory.MvPolynomial.Quotient.Monomial
 
@@ -56,6 +58,8 @@ leading exponents in `TauCeti.RingTheory.MvPolynomial.Groebner.ReducedNormalForm
 * `TauCeti.IsCutOut`: an ideal cut out in a chart by points, with prescribed ranks.
 * `TauCeti.chartIdeal`: the ideal of a set of vectors in a chart, the vanishing ideal of the
   vectors `v / v c` with `v c ≠ 0`.
+* `MvPolynomial.IsHomogeneous.mem_chartIdeal_iff`: a form lies in the chart ideal iff it vanishes
+  at the vectors `v` with `v c ≠ 0`.
 * `TauCeti.IsCutOut.det_eq_zero_iff`: monomials of degree `r ^ j`, `j ≤ i`, are dependent modulo
   such an ideal iff all their minors at the points vanish.
 * `TauCeti.IsCutOut.map_cofactorForm_mem`: the cofactor forms at the points lie in the ideal.
@@ -101,6 +105,20 @@ structure IsCutOut (r i : ℕ) (n : ℕ → ℕ) (c : σ) (p : ι → σ → k)
   mem_iff_forall_eval_eq_zero (j : ℕ) (hj : j ≤ i) (f : MvPolynomial σ k)
     (hf : f ∈ homogeneousSubmodule σ k (r ^ j)) : f ∈ I ↔ ∀ a : ι, eval (p a) f = 0
 
+/-- Scaling each point `p a` by a nonzero scalar `u a` preserves the condition that `I` is cut out
+by `p`, because the vanishing condition is only tested on homogeneous polynomials. -/
+theorem isCutOut_smul_iff {r i : ℕ} {n : ℕ → ℕ} {c : σ} {p : ι → σ → k}
+    {I : Ideal (MvPolynomial σ k)} {u : ι → k} (hu : ∀ a, u a ≠ 0) :
+    IsCutOut r i n c (fun a ↦ u a • p a) I ↔ IsCutOut r i n c p I := by
+  have h (j : ℕ) (f : MvPolynomial σ k) (hf : f ∈ homogeneousSubmodule σ k (r ^ j)) :
+      (∀ a : ι, eval (u a • p a) f = 0) ↔ ∀ a : ι, eval (p a) f = 0 :=
+    forall_congr' fun a ↦
+      not_iff_not.mp (((mem_homogeneousSubmodule _ _).mp hf).eval_smul_ne_zero_iff (hu a) (p a))
+  exact ⟨fun hI ↦ ⟨hI.X_sub_one_mem, hI.finrank_map_homogeneousSubmodule,
+      fun j hj f hf ↦ (hI.mem_iff_forall_eval_eq_zero j hj f hf).trans (h j f hf)⟩,
+    fun hI ↦ ⟨hI.X_sub_one_mem, hI.finrank_map_homogeneousSubmodule,
+      fun j hj f hf ↦ (hI.mem_iff_forall_eval_eq_zero j hj f hf).trans (h j f hf).symm⟩⟩
+
 /-- The ideal of a set `Z ⊆ k ^ σ` in the chart `c`: the vanishing ideal of the vectors `v / v c`,
 `v ∈ Z` with `v c ≠ 0`. -/
 def chartIdeal (Z : Set (σ → k)) (c : σ) : Ideal (MvPolynomial σ k) :=
@@ -117,6 +135,19 @@ theorem mem_chartIdeal {Z : Set (σ → k)} {c : σ} {f : MvPolynomial σ k} :
 /-- The ideal of a set in the chart `c` contains `X c - 1`. -/
 theorem X_sub_one_mem_chartIdeal {Z : Set (σ → k)} {c : σ} : X c - 1 ∈ chartIdeal Z c :=
   mem_chartIdeal.2 fun v _ hv ↦ by simp [div_self hv]
+
+/-- A homogeneous polynomial lies in the ideal of `Z` in the chart `c` iff it vanishes at every
+`v ∈ Z` with `v c ≠ 0`. -/
+theorem _root_.MvPolynomial.IsHomogeneous.mem_chartIdeal_iff {Z : Set (σ → k)} {c : σ} {d : ℕ}
+    {f : MvPolynomial σ k} (hf : f.IsHomogeneous d) :
+    f ∈ chartIdeal Z c ↔ ∀ v ∈ Z, v c ≠ 0 → MvPolynomial.eval v f = 0 := by
+  rw [mem_chartIdeal]
+  refine forall₂_congr fun v _ ↦ imp_congr_right fun hc ↦ ?_
+  -- the point `v / v c` is `(v c)⁻¹ • v`
+  have h : (fun j ↦ v j / v c) = (v c)⁻¹ • v := by
+    ext j
+    simp [div_eq_inv_mul]
+  rw [h, hf.eval_smul, mul_eq_zero, or_iff_right (pow_ne_zero _ (inv_ne_zero hc))]
 
 /-- The ideal of a set in a chart is antitone in the set. -/
 theorem chartIdeal_anti_mono {Z Z' : Set (σ → k)} {c : σ} (h : Z ⊆ Z') :
@@ -252,9 +283,7 @@ theorem IsCutOut.eq_map_and_flat [Finite σ] [Field K] {φ : A →+* k} [IsLocal
   -- `T₀ = T ⊓ φ⁻¹ I₀`, else standard. In degrees `r ^ j` the standard monomials span modulo `T₀`
   -- (division) and number at most `n j` (determinants), so are independent modulo `I₀` and `T`;
   -- both claims follow.
-  obtain ⟨o⟩ : Nonempty (MonomialOrder σ) := by
-    obtain ⟨_, -⟩ := exists_wellFoundedLT (α := σ)
-    exact ⟨MonomialOrder.lex⟩
+  obtain ⟨o⟩ : Nonempty (MonomialOrder.{_, 0} σ) := MonomialOrder.nonempty_of_small
   let T₀ : Ideal (MvPolynomial σ A) := T ⊓ I₀.comap (MvPolynomial.map φ)
   have hT₀_le : T₀ ≤ T := inf_le_left
   have h_chart : X c - 1 ∈ T₀ := by

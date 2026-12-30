@@ -10,11 +10,19 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
+public import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Analysis.Normed.Group.Pointwise
+import Mathlib.Analysis.Normed.MulAction
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.ToIntervalMod
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
-# Bounds of continuous periodic functions on the real line
+# Bounds and limits of periodic functions on the real line
 
 A family `f t x`, periodic in the real parameter `t` with a nonzero period and jointly continuous
 in `(t, x)` with `x` in a compact space, is bounded
@@ -27,16 +35,35 @@ A function `f` into a normed division ring with a multiplier under translation,
 `f (x + c) = ρ f x`, is bounded when `‖ρ‖ = 1`, provided it is continuous on `ℝ` and `c ≠ 0`
 (`Function.isBounded_range_of_forall_add_eq_mul`), and unbounded when `‖ρ‖ ≠ 1`, unless it
 vanishes (`Function.not_isBounded_range_of_forall_add_eq_mul`). These are the two behaviours
-of the Floquet solutions of a linear differential equation with periodic coefficients. A function
-`f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`, `‖s‖ = 1`, `a ≠ 0`
-and `P ≠ 0`, grows linearly and is unbounded
+of the Floquet solutions of a linear differential equation with periodic coefficients. A bounded
+`f` with `f (x + 2c) - σ f (x + c) = ρ (f (x + c) - σ f x)`, `‖ρ‖ ≠ 1` and `‖σ‖ ≠ 1` vanishes
+(`Function.eq_zero_of_forall_add_add_sub_mul_eq_mul`). Along the positive direction, a function
+`f : ℝ → 𝕜` with `f (x + c) = ρ f x` and `c ≥ 0` tends to zero at `+∞` when it is continuous and
+`‖ρ‖ < 1`, for `𝕜` a seminormed ring (`Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul`), and
+is unbounded at `+∞` when `‖ρ‖ > 1` and `f ≠ 0`, for `𝕜` a normed division ring
+(`Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul`).
+A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`,
+`‖s‖ = 1`, `a ≠ 0` and `P ≠ 0`, grows linearly and is unbounded
 (`Function.not_isBounded_range_of_forall_add_eq_mul_add`); this is the behaviour of the
 non-Floquet solutions when the multiplier is repeated.
+
+Let `f : α × ℝ → X` be periodic of a period `c > 0` in the real variable, such as a map of a
+cylinder read in coordinates `(s, t)` with an angular coordinate `t`. If `f` converges along `l` at
+every angle `t ∈ [0, c]` within `[0, c]`, to `L t` for a `c`-periodic `L`, then it converges at
+every angle `t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc`). A
+property of the points `(a, t)` which is `c`-periodic in `t` and holds eventually near every
+`(a, t)` with `t ∈ [0, c]`, as `a` runs along `l`, eventually holds for all `t` at once
+(`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`). If `f (a, t)` converges to
+`L t` at every angle `t ∈ [0, c]` within `[0, c]`, for any `L`, then eventually along `l` the points
+`(t, f (a, t))` of `AddCircle c × X` lie in any given open set containing the graph of `L` over
+`[0, c]`, for all angles `t` at once
+(`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`).
 -/
 
 public section
 
-open Set
+open Filter Set
+open scoped Pointwise Topology
 
 namespace Function
 
@@ -100,6 +127,83 @@ theorem not_isBounded_range_of_forall_add_eq_mul {A 𝕜 : Type*} [AddGroup A]
   rw [div_lt_iff₀ (norm_pos_iff.2 hx₀)] at hn
   exact hle.not_gt hn
 
+/-- A bounded function `f` into a normed division ring with
+`f (x + c + c) - σ f (x + c) = ρ (f (x + c) - σ f x)`, `‖ρ‖ ≠ 1` and `‖σ‖ ≠ 1`, vanishes: the
+bounded function `f (x + c) - σ f x` has the multiplier `ρ`, so it vanishes, and then `f` has the
+multiplier `σ`. This is the step behind the instability of Hill-type equations whose two
+multipliers have norm other than one. -/
+theorem eq_zero_of_forall_add_add_sub_mul_eq_mul {A 𝕜 : Type*} [AddGroup A]
+    [NormedDivisionRing 𝕜] {f : A → 𝕜} {c : A} {ρ σ : 𝕜}
+    (h : ∀ x, f (x + c + c) - σ * f (x + c) = ρ * (f (x + c) - σ * f x)) (hρ : ‖ρ‖ ≠ 1)
+    (hσ : ‖σ‖ ≠ 1) (hb : Bornology.IsBounded (range f)) : f = 0 := by
+  have hub : Bornology.IsBounded (range fun x ↦ f (x + c) - σ * f x) := by
+    refine (hb.sub ((lipschitzWith_smul σ).isBounded_image hb)).subset ?_
+    rintro _ ⟨x, rfl⟩
+    exact sub_mem_sub (mem_range_self _) (mem_image_of_mem _ (mem_range_self x))
+  have hu0 : (fun x ↦ f (x + c) - σ * f x) = 0 := by
+    by_contra hu
+    exact not_isBounded_range_of_forall_add_eq_mul h hρ hu hub
+  by_contra hf
+  exact not_isBounded_range_of_forall_add_eq_mul (fun x ↦ sub_eq_zero.1 (congrFun hu0 x)) hσ hf hb
+
+/-- A continuous function `f : ℝ → 𝕜` into a seminormed ring with a multiplier of norm less than
+one under a nonnegative translation, `f (x + c) = ρ f x` with `‖ρ‖ < 1` and `c ≥ 0`, tends to zero
+at `+∞`. -/
+theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [SeminormedRing 𝕜]
+    {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : ‖ρ‖ < 1) (hc : 0 ≤ c)
+    (hf : Continuous f) : Tendsto f atTop (𝓝 0) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- for `c = 0`, `‖f x‖ ≤ ‖ρ‖ ‖f x‖` forces `‖f x‖ = 0`
+    refine squeeze_zero_norm (a := fun _ ↦ 0) (fun x ↦ ?_) tendsto_const_nhds
+    have hx := (congrArg norm (h x)).trans_le (norm_mul_le _ _)
+    rw [add_zero] at hx
+    nlinarith [norm_nonneg (f x), norm_nonneg ρ]
+  -- for `c > 0`, on `[n c, (n + 1) c]` with `n ≥ 1`, `f` is bounded by `‖ρ‖ⁿ` times a bound of
+  -- `f` on `[0, c]`
+  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := c)).exists_bound_of_continuousOn
+    hf.continuousOn
+  have hle : ∀ x, c ≤ x → ‖f x‖ ≤ ‖ρ‖ ^ ⌊x / c⌋₊ * B := fun x hx ↦ by
+    -- `x = t + n c` with `n = ⌊x / c⌋₊ ≥ 1` and `t ∈ [0, c]`
+    have hn : 0 < ⌊x / c⌋₊ := Nat.floor_pos.2 ((one_le_div hc).2 hx)
+    have h₁ : (⌊x / c⌋₊ : ℝ) * c ≤ x :=
+      (le_div_iff₀ hc).1 (Nat.floor_le (div_nonneg (hc.le.trans hx) hc.le))
+    have h₂ : x < (⌊x / c⌋₊ + 1) * c := (div_lt_iff₀ hc).1 (Nat.lt_floor_add_one (x / c))
+    have hx' := apply_add_nsmul_eq_pow_mul h ⌊x / c⌋₊ (x - ⌊x / c⌋₊ * c)
+    rw [nsmul_eq_mul, sub_add_cancel] at hx'
+    rw [hx']
+    exact (norm_mul_le _ _).trans (mul_le_mul (norm_pow_le' ρ hn)
+      (hB _ ⟨by linarith, by linarith⟩) (norm_nonneg _) (by positivity))
+  have ht : Tendsto (fun x : ℝ ↦ ‖ρ‖ ^ ⌊x / c⌋₊ * B) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg ρ) hρ).comp
+      (tendsto_nat_floor_atTop.comp (tendsto_id.atTop_div_const hc))).mul_const B
+  exact squeeze_zero_norm' (eventually_atTop.2 ⟨c, hle⟩) ht
+
+/-- A function `f : ℝ → 𝕜` with a multiplier of norm greater than one under a nonnegative
+translation, `f (x + c) = ρ f x` with `‖ρ‖ > 1` and `c ≥ 0`, is unbounded at `+∞` unless it
+vanishes. -/
+theorem not_isBoundedUnder_atTop_of_forall_add_eq_mul {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : 1 < ‖ρ‖) (hc : 0 ≤ c)
+    (hf : f ≠ 0) : ¬ IsBoundedUnder (· ≤ ·) atTop fun x ↦ ‖f x‖ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- for `c = 0`, `‖f x‖ = ‖ρ‖ ‖f x‖` forces `f x = 0`
+    refine absurd (funext fun x ↦ norm_eq_zero.1 ?_) hf
+    have hx := congrArg norm (h x)
+    rw [add_zero, norm_mul] at hx
+    nlinarith [norm_nonneg (f x)]
+  -- for `c > 0`, `‖f (x₀ + n c)‖ = ‖ρ‖ⁿ ‖f x₀‖` is unbounded at any `x₀` with `f x₀ ≠ 0`
+  rintro ⟨C, hC⟩
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (eventually_map.1 hC)
+  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hf
+  have h₁ : Tendsto (fun n : ℕ ↦ x₀ + n • c) atTop atTop := by
+    simpa only [nsmul_eq_mul] using
+      tendsto_atTop_add_const_left _ x₀ (tendsto_natCast_atTop_atTop.atTop_mul_const hc)
+  have h₂ : Tendsto (fun n : ℕ ↦ ‖ρ‖ ^ n * ‖f x₀‖) atTop atTop :=
+    (tendsto_pow_atTop_atTop_of_one_lt hρ).atTop_mul_const (norm_pos_iff.2 hx₀)
+  obtain ⟨n, hn₁, hn₂⟩ := ((h₁.eventually_ge_atTop X).and (h₂.eventually_gt_atTop C)).exists
+  have hle := hX _ hn₁
+  rw [apply_add_nsmul_eq_pow_mul h, norm_mul, norm_pow] at hle
+  exact hle.not_gt hn₂
+
 /-- A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`,
 `‖s‖ = 1`, `a ≠ 0` and `P ≠ 0`, is unbounded: `f (x + (n + 1) c) - sⁿ⁺¹ f x = (n + 1) sⁿ a P x`
 grows linearly in `n` at any `x` with `P x ≠ 0`. -/
@@ -123,3 +227,80 @@ theorem not_isBounded_range_of_forall_add_eq_mul_add {A 𝕜 : Type*} [AddMonoid
   linarith
 
 end Function
+
+namespace TauCeti
+
+open Function
+
+variable {α : Type*} {l : Filter α}
+
+/-- **Limits of maps periodic in an angular variable.** Let `f : α × ℝ → X` be periodic of a
+period `c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
+`[0, c]`, to `L t` for a `c`-periodic `L`, then it converges along `l` at every angle `t ∈ ℝ`,
+without restriction. -/
+theorem tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*} [TopologicalSpace X]
+    {c : ℝ} (hc : 0 < c) {f : α × ℝ → X} (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) {L : ℝ → X}
+    (hL : Periodic L c) (h : ∀ t ∈ Icc (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝[Icc 0 c] t) (𝓝 (L t)))
+    (t : ℝ) : Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
+  -- Translating the angle by a multiple of the period changes neither `f` nor `L`.
+  have hshift (k : ℤ) {g g' : Filter ℝ} {y : X} (hg : Tendsto (· + k • c) g g')
+      (hy : Tendsto f (l ×ˢ g') (𝓝 y)) : Tendsto f (l ×ˢ g) (𝓝 y) :=
+    (hy.comp (tendsto_id.prodMap hg)).congr fun ⟨a, s⟩ ↦ (hf a).zsmul k s
+  -- First at the angles in `[0, c)`; at `0`, the angles below `0` are read near `c`.
+  have hIco : ∀ t ∈ Ico (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
+    intro t ht
+    rcases ht.1.eq_or_lt with rfl | h0
+    · rw [← nhdsLE_sup_nhdsGE, prod_sup, ← nhdsWithin_Icc_eq_nhdsGE hc]
+      refine Tendsto.sup ?_ (h 0 ⟨le_rfl, hc.le⟩)
+      have hc' := h c ⟨hc.le, le_rfl⟩
+      rw [nhdsWithin_Icc_eq_nhdsLE hc, show L c = L 0 by simpa using hL 0] at hc'
+      refine hshift 1 (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_) hc'
+      · simpa using ((tendsto_id (x := 𝓝 (0 : ℝ))).add_const c).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with s hs
+        simpa using hs
+    · rw [← nhdsWithin_eq_nhds.2 (Icc_mem_nhds h0 ht.2)]
+      exact h t (Ico_subset_Icc_self ht)
+  -- Then at every angle, by translating it into `[0, c)`.
+  have hfr := hIco (toIcoMod hc 0 t) (toIcoMod_mem_Ico' hc t)
+  rw [← self_sub_toIcoDiv_zsmul, hL.sub_zsmul_eq] at hfr
+  refine hshift (-toIcoDiv hc 0 t) ?_ hfr
+  simpa only [id, neg_zsmul, ← sub_eq_add_neg] using
+    (tendsto_id (x := 𝓝 t)).sub_const (toIcoDiv hc 0 t • c)
+
+/-- **Uniformity in an angular variable.** Let `p` be a property of the points `(a, t)` of
+`α × ℝ` which is periodic of a period `c > 0` in `t`. If for every `t ∈ [0, c]` it holds near
+`(a, t)` as `a` runs along `l`, then eventually along `l` it holds at all angles `t` at once. -/
+theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (hc : 0 < c)
+    {p : α × ℝ → Prop} (hp : ∀ a, Periodic (fun t ↦ p (a, t)) c)
+    (h : ∀ t ∈ Icc (0 : ℝ) c, ∀ᶠ z in l ×ˢ 𝓝 t, p z) : ∀ᶠ a in l, ∀ t, p (a, t) := by
+  have hK : ∀ᶠ z in l ×ˢ 𝓟 (Icc (0 : ℝ) c), p z :=
+    prod_mono le_rfl principal_le_nhdsSet (isCompact_Icc.mem_prod_nhdsSet_of_forall h)
+  filter_upwards [eventually_prod_principal_iff.1 hK] with a ha t
+  have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
+  rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
+
+/-- **Uniform closeness to the graph of a limit.** Let `f : α × ℝ → X` be periodic of a period
+`c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
+`[0, c]`, to `L t`, then eventually along `l` the points `(t, f (a, t))` of `AddCircle c × X` lie in
+any given open set `W` containing the points `(t, L t)`, `t ∈ [0, c]`, for all angles `t ∈ ℝ` at
+once. -/
+theorem eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*}
+    [TopologicalSpace X] {c : ℝ} (hc : 0 < c) {f : α × ℝ → X}
+    (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) {L : ℝ → X}
+    (h : ∀ t ∈ Icc (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝[Icc 0 c] t) (𝓝 (L t)))
+    {W : Set (AddCircle c × X)} (hW : IsOpen W)
+    (hLW : ∀ t ∈ Icc (0 : ℝ) c, ((t : AddCircle c), L t) ∈ W) :
+    ∀ᶠ a in l, ∀ t : ℝ, ((t : AddCircle c), f (a, t)) ∈ W := by
+  have hK := isCompact_Icc.eventually_forall_mem_of_tendsto_prod_nhdsWithin
+    (f := fun a (t : ℝ) ↦ ((t : AddCircle c), f (a, t)))
+    (g := fun t : ℝ ↦ ((t : AddCircle c), L t)) hW
+    (fun t ht ↦ (((AddCircle.continuous_mk' c).tendsto t).comp
+      (tendsto_snd.mono_right nhdsWithin_le_nhds)).prodMk_nhds (h t ht)) hLW
+  filter_upwards [hK] with a ha t
+  -- Both coordinates have period `c` in the angle, so the angle can be taken in `[0, c)`.
+  have hper : Periodic (fun t : ℝ ↦ ((t : AddCircle c), f (a, t))) c :=
+    fun t ↦ Prod.ext (AddCircle.coe_add_period c t) (hf a t)
+  obtain ⟨s, hs, hts⟩ := hper.exists_mem_Ico₀ hc t
+  exact hts ▸ ha s (Ico_subset_Icc_self hs)
+
+end TauCeti

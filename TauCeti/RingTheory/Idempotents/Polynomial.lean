@@ -24,7 +24,8 @@ polynomial over `R ⧸ I` produce lifts of idempotents.
 
 For an idempotent `b` of a possibly noncommutative `R`-algebra, a polynomial `Q` satisfies
 `Q(b) b = Q(1) b` and `Q(b) (1 - b) = Q(0) (1 - b)` (`IsIdempotentElem.aeval_mul_self`,
-`IsIdempotentElem.aeval_mul_one_sub`). If an ideal `I` acts by zero on `B`, evaluation at elements
+`IsIdempotentElem.aeval_mul_one_sub`), so `Q(b) = b` when `Q(0) = 0` and `Q(1) = 1`
+(`IsIdempotentElem.aeval_eq_self`). If an ideal `I` acts by zero on `B`, evaluation at elements
 of `B` sees only reductions modulo `I` (`Ideal.aeval_eq_of_map_eq`,
 `Ideal.algebraMap_eq_one_of_mk_eq_one`).
 -/
@@ -83,6 +84,12 @@ theorem aeval_mul_one_sub (hb : IsIdempotentElem b) (Q : R[X]) :
   rw [aeval_comp, map_sub, map_one, aeval_X, sub_sub_cancel, eval_comp, eval_sub, eval_one,
     eval_X, sub_self] at h
   exact h
+
+/-- A polynomial `Q` with `Q(0) = 0` and `Q(1) = 1` fixes idempotents. -/
+theorem aeval_eq_self (hb : IsIdempotentElem b) {Q : R[X]} (h₀ : Q.eval 0 = 0)
+    (h₁ : Q.eval 1 = 1) : aeval b Q = b := by
+  have h := congr($(hb.aeval_mul_self Q) + $(hb.aeval_mul_one_sub Q))
+  simpa [← mul_add, h₀, h₁] using h
 
 end IsIdempotentElem
 

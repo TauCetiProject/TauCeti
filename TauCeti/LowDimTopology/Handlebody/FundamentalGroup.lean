@@ -628,12 +628,7 @@ theorem fundamentalGroup_map_inclusion_frontier_surjective {X : Type*} [Topologi
     Function.Surjective (FundamentalGroup.map (ContinuousMap.inclusion hTA) x) := by
   -- `T` is homeomorphic to the boundary surface through `e`.
   let ι : T ≃ₜ {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)} :=
-    { toFun p := ⟨e ⟨p, hTA p.property⟩, (hmem ⟨p, hTA p.property⟩).1 p.property⟩
-      invFun y := ⟨e.symm y, (hmem _).2 (by rw [Homeomorph.apply_symm_apply]; exact y.property)⟩
-      left_inv p := by simp
-      right_inv y := by simp
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+    (handlebodyFrontierHomeomorph hTA e hmem).symm
   intro z
   have hbij := e.toHomotopyEquiv.fundamentalGroup_map_bijective (ContinuousMap.inclusion hTA x)
   obtain ⟨w, hw⟩ := fundamentalGroup_map_frontier_handlebody_surjective (ι x)

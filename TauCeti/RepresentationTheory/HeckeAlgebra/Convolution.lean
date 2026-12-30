@@ -152,11 +152,10 @@ private noncomputable def toFinsupp :
     simpa only [Function.support] using f.isHeckeFunction.finite_support)
   map_add' f f' := by
     ext q
-    simp only [Finsupp.ofSupportFinite_coe, add_apply, coe_add, Pi.add_apply]
+    simp only [Finsupp.ofSupportFinite_coe, add_apply]
   map_smul' c f := by
     ext q
-    simp only [Finsupp.ofSupportFinite_coe, smul_apply, coe_smul, Pi.smul_apply,
-      RingHom.id_apply]
+    simp only [Finsupp.ofSupportFinite_coe, smul_apply, RingHom.id_apply]
 
 /-- The test function of a Hecke function at a compact open level `U`, as an `A`-linear map:
 a Hecke function is invariant under right translation by `U` and supported on finitely many

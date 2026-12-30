@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.PEquiv
+-- `Matrix.comp` and `Module.Basis.piEquivFun` occur in the statement of
+-- `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun`.
+public import Mathlib.Data.Matrix.Composition
+public import TauCeti.LinearAlgebra.Basis.Pi
 -- `Module.End`, `Matrix` and `algEquivMatrix` occur in the statement and the body below; this is
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -19,6 +23,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Algebra.Exact.Basic
 
 public import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.Matrix.StdBasis
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -41,12 +46,15 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
+* `Module.Basis.endMatrix` represents the endomorphism basis `b.end` by matrices.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis
   vector to a single coordinate.
 * `TauCeti.matrixGeneralLinearEquiv`: matrix `GL` and the linear automorphisms of coordinate
   vectors are equivalent over a commutative semiring; the abbreviation
   `TauCeti.matrixLinearEquiv` lands in `(n → R) ≃ₗ[R] (n → R)`, and evaluates through
   `TauCeti.matrixGeneralLinearEquiv_apply`.
+* `Module.Basis.matrixLinearEquiv`: the same identification for a module with a finite basis; in
+  coordinates a matrix acts by multiplication (`Module.Basis.matrixLinearEquiv_equivFun_symm`).
 * `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
   that basis on both sides.
 * `LinearMap.toMatrix'_pow`: the matrix of a power of an endomorphism of `n → R` is the power of
@@ -86,9 +94,11 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
-* `Matrix.mulVecLin_comp_mulVecLin_eq_iff` and `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`:
-  the matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
-  linear maps.
+* `Matrix.mulVecLin_comp_mulVecLin_eq_iff`, `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`,
+  `Matrix.mulVecLin_sub_smul_one_mul_eq_zero`: the matrix equations `M J = K A`,
+  `M ^ k J = ε K`, and `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` transport to the corresponding
+  linear maps; for the resulting eigenspace-dimension and trace formulas over a field when
+  `ρ₁ ≠ ρ₂`, see `TauCeti/LinearAlgebra/Eigenspace/Matrix.lean`.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -103,6 +113,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   multiplication by `x`.
 * `Algebra.leftMulMatrix_algebraMap`: the left multiplication matrix of an element of the base ring
   is the corresponding scalar matrix.
+* `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun`: over an algebra with a basis `b`, the
+  coordinates in `b` of `u *ᵥ w` are those of `w` multiplied by the block matrix
+  `Matrix.comp _ _ _ _ R (u.map (Algebra.leftMulMatrix b))`.
 * `Module.Basis.equivFun_list_prod_smul`: the coordinates of a product of linear automorphisms
   applied to a vector are the product of their matrices applied to its coordinates.
 
@@ -160,6 +173,37 @@ end TauCeti
 
 namespace Module.Basis
 
+section
+
+variable {R ι κ : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+  [Fintype κ] [DecidableEq κ]
+
+/-- The basis of matrices obtained by representing the endomorphisms in `b.end` as matrices
+in the standard coordinates. -/
+noncomputable def endMatrix (b : Module.Basis κ R (ι → R)) :
+    Module.Basis (κ × κ) R (Matrix ι ι R) :=
+  b.end.map Matrix.toLin'.symm
+
+/-- The matrix at index `a` represents the corresponding endomorphism in `b.end`. -/
+theorem endMatrix_apply (b : Module.Basis κ R (ι → R)) (a : κ × κ) :
+    b.endMatrix a = Matrix.toLin'.symm (b.end a) := by
+  rw [endMatrix, Module.Basis.map_apply]
+
+/-- The coordinates of a matrix in `b.endMatrix` are the entries of its matrix in `b`. -/
+@[simp] theorem endMatrix_repr_apply (b : Module.Basis κ R (ι → R))
+    (M : Matrix ι ι R) (i j : κ) :
+    b.endMatrix.repr M (i, j) = LinearMap.toMatrix b b M.mulVecLin i j := by
+  simp only [endMatrix, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    Matrix.toLin'_apply', Module.Basis.end_repr_apply, Matrix.stdBasis_repr_apply]
+
+/-- In `b`-coordinates, the endomorphism at index `(i, j)` has matrix `Matrix.single i j 1`. -/
+@[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis κ R (ι → R)) (i j : κ) :
+    LinearMap.toMatrix b b (b.endMatrix (i, j)).mulVecLin = Matrix.single i j 1 := by
+  rw [endMatrix_apply, ← Matrix.toLin'_apply', LinearEquiv.apply_symm_apply,
+    Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single]
+
+end
+
 /-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
 noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M) :
@@ -173,6 +217,15 @@ noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMo
     (g : Matrix.GeneralLinearGroup ι R) (x : M) :
     matrixLinearEquiv b g x = Matrix.toLin b b g.val x := by
   rfl
+
+/-- **A matrix acts on coordinates by multiplication**: the automorphism attached to `g` sends the
+vector with coordinates `x` to the vector with coordinates `g *ᵥ x`. -/
+theorem matrixLinearEquiv_equivFun_symm {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) (x : ι → R) :
+    b.matrixLinearEquiv g (b.equivFun.symm x) = b.equivFun.symm (g.val.mulVec x) := by
+  rw [matrixLinearEquiv_apply, Matrix.toLin_apply, ← equivFun_apply,
+    LinearEquiv.apply_symm_apply, equivFun_symm_apply]
 
 /-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
 @[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]
@@ -625,6 +678,14 @@ theorem mulVecLin_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R
   have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := (map_smul (mulVecBilin R R) ε K).symm
   rw [← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_inj]
 
+/-- A split quadratic relation `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` on a square matrix lifts to its
+linear endomorphism `Matrix.mulVecLin`. -/
+theorem mulVecLin_sub_smul_one_mul_eq_zero {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {M : Matrix n n R} {ρ₁ ρ₂ : R}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) :
+    (M.mulVecLin - ρ₁ • 1) * (M.mulVecLin - ρ₂ • 1) = 0 := by
+  simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using congr(mulVecLin $h)
+
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/
 theorem toLin_apply_fin_two {R V M : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
@@ -696,6 +757,18 @@ lemma leftMulMatrix_map {R B R' B' : Type*} [CommSemiring R] [Semiring B]
   rw [Matrix.map_apply, leftMulMatrix_eq_repr_mul, leftMulMatrix_eq_repr_mul, hb, ← map_mul,
     hrepr, Finsupp.mapRange_apply]
 
+open Matrix in
+/-- **Coordinates of a matrix product over an algebra.** Multiplying a column `w` over `S` by a
+matrix `u` multiplies its coordinates in a basis `b` by the matrix over `R` whose `(i, j)` block is
+the matrix in `b` of left multiplication by `u i j`. This is the block form of Mathlib's
+`Algebra.leftMulMatrix_mulVec_repr`. -/
+theorem comp_map_leftMulMatrix_mulVec_piEquivFun {R S : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] {m n κ : Type*} [Fintype n] [Fintype κ] [DecidableEq κ]
+    (b : Module.Basis κ R S) (u : Matrix m n S) (w : n → S) :
+    Matrix.comp m n κ κ R (u.map (leftMulMatrix b)) *ᵥ b.piEquivFun n w =
+      b.piEquivFun m (u *ᵥ w) := by
+  ext p
+  simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, ← leftMulMatrix_mulVec_repr]
 
 end Algebra
 

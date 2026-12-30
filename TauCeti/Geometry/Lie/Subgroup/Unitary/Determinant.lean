@@ -18,7 +18,6 @@ public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.GroupTheory.Coset.Fiber
@@ -129,15 +128,14 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### The determinant as a smooth homomorphism -/
 
-/-- The determinant `U(n) → U(1)` is smooth. -/
-theorem contMDiff_detCircle :
-    ContMDiff (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞ (detCircle : unitaryGroup n ℂ → Circle) := by
-  have hdet : ContDiff ℝ ∞ (fun A : Matrix n n ℂ ↦ A.det) :=
-    ContDiff.matrix_det fun i j ↦ (entryLinearMap ℝ ℂ i j).toContinuousLinearMap.contDiff
-  have hmem (U : unitaryGroup n ℂ) : (U : Matrix n n ℂ).det ∈ Metric.sphere (0 : ℂ) 1 :=
-    mem_sphere_zero_iff_norm.2 (CStarRing.norm_of_mem_unitary (det_of_mem_unitary U.property))
-  exact ((hdet.contMDiff.comp Unitary.contMDiff_val).codRestrict_sphere hmem).congr fun U ↦
-    Circle.ext (coe_detCircle U)
+/-- The determinant `U(n) → U(1)` is smooth, for every structure of a finite-dimensional real Lie
+group on the topological group `U(n)`. -/
+theorem contMDiff_detCircle
+    {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+    {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU}
+    [ChartedSpace HU (unitaryGroup n ℂ)] [LieGroup IU ∞ (unitaryGroup n ℂ)] :
+    ContMDiff IU (𝓡 1) ∞ (detCircle : unitaryGroup n ℂ → Circle) :=
+  TauCeti.Lie.contMDiff_of_continuous_monoidHom detCircle continuous_detCircle
 
 /-- **The determinant of `U(n)` as a smooth homomorphism** to the circle `U(1)`. -/
 def detCircleSmoothHom :
@@ -361,7 +359,7 @@ theorem finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one :
   have hU : Module.finrank ℝ (LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
       (I := 𝓘(ℝ, Matrix n n ℂ)) (unitarySubgroup (Matrix n n ℂ)ˣ))) =
         Fintype.card n * Fintype.card n :=
-    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n)
+    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n) (IU := Unitary.model (Matrix n n ℂ))
   omega
 
 /-- **The differential of the determinant at the identity is surjective**, onto the Lie algebra
@@ -404,8 +402,7 @@ theorem mfderiv_coe_detCircle_one
         ξ = trace (TauCeti.unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) := by
   -- Jacobi's formula `d det_1 = trace`, proved for the operator norm. Derivatives only see the
   -- topology of the matrices, which the `ℓ²` operator norm shares, so it transfers unchanged.
-  have hdet : HasFDerivAt (det : Matrix n n ℂ → ℂ) ((traceLinearMap n ℝ ℂ).toContinuousLinearMap)
-      1 :=
+  have hdet : HasFDerivAt (det : Matrix n n ℂ → ℂ) ((traceCLM n ℂ ℂ).restrictScalars ℝ) 1 :=
     .of_isLittleOTVS ((hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ).isLittleOTVS
   have hcomp : (fun U : unitaryGroup n ℂ ↦ (detCircle U : ℂ)) =
       (det : Matrix n n ℂ → ℂ) ∘ Subtype.val := funext coe_detCircle
@@ -418,7 +415,7 @@ theorem mfderiv_coe_detCircle_one
   simp only [OneMemClass.coe_one, hdet.fderiv]
   -- The tangent spaces of the matrices are the matrices: both sides are the trace of the same
   -- matrix, up to the identity casts `NormedSpace.fromTangentSpace` and `tangentSpaceCastModel`.
-  rfl
+  exact traceCLM_apply (n := n) (A := ℂ) ℂ _
 
 /-- **The real weight of the determinant is the imaginary part of the trace.** Under the
 identification `TauCeti.unitaryLieAlgebraEquiv` of the Lie algebra of `U(n)` with the

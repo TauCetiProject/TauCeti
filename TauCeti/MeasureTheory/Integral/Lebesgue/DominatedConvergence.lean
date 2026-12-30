@@ -16,7 +16,8 @@ This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals 
 `h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for integrals over
 sets: the integrals of a function of finite integral over measurable sets `s n` have limit
 superior at most its integral over `limsup s n`, the set of points lying in infinitely many
-`s n`.
+`s n`. A second form of the reverse Fatou lemma bounds the integrals of products `w j * d j ^ m`,
+for a convergent weight `w j` and factors `d j` which are eventually below every number above `ρ`.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -24,6 +25,8 @@ to the limit when the coefficient convergence is pointwise and the vector-valued
 only in `L¹`. Scalars converging almost everywhere with eventually bounded distance to their
 limit `χ₀` give `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for a fixed `u` with `∫⁻ edist u 0 < ∞`,
 for any bounded scalar action on a pseudometric space, with no measurability assumed.
+Functions tending to `0` almost everywhere and dominated by a square integrable function have
+squared norms with integrals tending to `0`.
 Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 
 ## Main statements
@@ -41,14 +44,19 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for every `u` with `∫⁻ edist u 0 < ∞`; neither the scalars
   nor `u` need be measurable.
 * `TauCeti.tendsto_lintegral_enorm_clm_comp_sub`: the same for compositions with bounded,
-  almost everywhere convergent continuous linear maps.
+  almost everywhere convergent continuous linear maps. For `Lᵖ`, `p < ∞`, with measurable
+  factors, see `TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`.
 * `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
   preserves `L¹` convergence.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
   in a set over which `f` has finite integral.
+* `TauCeti.limsup_lintegral_mul_pow_le`: `limsup ∫⁻ w j * d j ^ m ≤ ∫⁻ w₀ * ρ ^ m` for dominated
+  products, if `w j → w₀` and `d j x ≤ L` eventually for every `L > ρ x`, almost everywhere.
 * `TauCeti.tendsto_lintegral_filter_limsup_of_dominated_convergence`: dominated convergence of
   `∫⁻ x, F j x ∂μ` to `∫⁻ x, limsup (fun j ↦ F j x) l ∂μ` under almost-everywhere convergence to
   some limit, without requiring a globally named limit function.
+* `TauCeti.tendsto_lintegral_eNorm_sq_of_dominated_convergence`: `∫⁻ ‖u k‖² → 0` if `u k → 0`
+  almost everywhere and the norms `‖u k‖` are dominated by `φ` with `∫⁻ ‖φ‖² < ∞`.
 -/
 
 public section
@@ -255,6 +263,31 @@ theorem limsup_setLIntegral_le {f : α → ℝ≥0∞} {s : ℕ → Set α} {t :
     rw [limsup_congr (hx.mono fun n hn ↦ Set.indicator_of_notMem hn _)]
     simp
 
+/-- **The reverse Fatou lemma for a convergent weight and a power**: let the products
+`w j * d j ^ m` be measurable and dominated by a function of finite integral. If almost everywhere
+the weights `w j x` converge to `w₀ x < ∞`, and `d j x` is eventually at most `L` for every
+`L > ρ x`, then the limit superior of `∫⁻ w j * d j ^ m` is at most `∫⁻ w₀ * ρ ^ m`. No
+measurability of `ρ` is assumed. -/
+theorem limsup_lintegral_mul_pow_le {w d : ℕ → α → ℝ≥0∞} {w₀ g : α → ℝ≥0∞} {ρ : α → ℝ≥0} {m : ℕ}
+    (h_meas : ∀ j, Measurable fun x ↦ w j x * d j x ^ m)
+    (h_bound : ∀ j, (fun x ↦ w j x * d j x ^ m) ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞)
+    (hw₀ : ∀ᵐ x ∂μ, w₀ x ≠ ∞) (hw : ∀ᵐ x ∂μ, Tendsto (fun j ↦ w j x) atTop (𝓝 (w₀ x)))
+    (hd : ∀ᵐ x ∂μ, ∀ L : ℝ≥0, ρ x < L → ∀ᶠ j in atTop, d j x ≤ L) :
+    limsup (fun j ↦ ∫⁻ x, w j x * d j x ^ m ∂μ) atTop ≤ ∫⁻ x, w₀ x * (ρ x : ℝ≥0∞) ^ m ∂μ := by
+  refine (limsup_lintegral_le g h_meas h_bound h_fin).trans (lintegral_mono_ae ?_)
+  filter_upwards [hw₀, hw, hd] with x hx₀ hwx hdx
+  -- Bound `d j x` by `L > ρ x`, and let `L → ρ x`.
+  have hlim : Tendsto (fun L : ℝ≥0 ↦ w₀ x * (L : ℝ≥0∞) ^ m) (𝓝[>] ρ x)
+      (𝓝 (w₀ x * (ρ x : ℝ≥0∞) ^ m)) :=
+    (ENNReal.Tendsto.const_mul (((ENNReal.continuous_pow m).comp
+      ENNReal.continuous_coe).tendsto (ρ x)) (Or.inr hx₀)).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [self_mem_nhdsWithin] with L hL
+  refine (limsup_le_limsup ?_).trans_eq
+    (ENNReal.Tendsto.mul_const hwx (Or.inr (by simp : (L : ℝ≥0∞) ^ m ≠ ∞))).limsup_eq
+  filter_upwards [hdx L hL] with j hj
+  gcongr
+
 /-- **Dominated convergence to the pointwise `limsup`**, requiring only almost-everywhere
 convergence to *some* limit rather than a globally named limit function. -/
 theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l : Filter ι}
@@ -268,5 +301,21 @@ theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l
   · exact tendsto_bot
   · refine tendsto_lintegral_filter_of_dominated_convergence' bound hF_meas h_bound h_fin ?_
     exact h_lim.mono fun _ ⟨_, hc⟩ ↦ hc.limsup_eq ▸ hc
+
+/-- **Dominated convergence for squared norms.** Let `∫⁻ ‖φ‖² < ∞`. Suppose that, eventually in
+`k`, the function `‖u k‖²` is almost everywhere measurable and `‖u k‖ ≤ φ` almost everywhere, and
+that `u k → 0` almost everywhere. Then `∫⁻ ‖u k‖² → 0`. The function `φ` need not be measurable. -/
+theorem tendsto_lintegral_eNorm_sq_of_dominated_convergence {H κ : Type*}
+    [SeminormedAddCommGroup H] {l : Filter κ} [l.IsCountablyGenerated] {u : κ → α → H} {φ : α → ℝ}
+    (hφ : ∫⁻ x, ‖φ x‖ₑ ^ 2 ∂μ ≠ ∞) (hu : ∀ᶠ k in l, AEMeasurable (fun x ↦ ‖u k x‖ₑ ^ 2) μ)
+    (h_le : ∀ᶠ k in l, ∀ᵐ x ∂μ, ‖u k x‖ ≤ φ x) (h_lim : ∀ᵐ x ∂μ, Tendsto (u · x) l (𝓝 0)) :
+    Tendsto (fun k ↦ ∫⁻ x, ‖u k x‖ₑ ^ 2 ∂μ) l (𝓝 0) := by
+  have h_dct := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ)
+    (F := fun k x ↦ ‖u k x‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun x ↦ ‖φ x‖ₑ ^ 2) hu
+    (h_le.mono fun k hk ↦ hk.mono fun x hx ↦ ?_) hφ (h_lim.mono fun x hx ↦ ?_)
+  · simpa using h_dct
+  · gcongr
+    exact eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
+  · simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto _).comp hx.eNorm
 
 end TauCeti

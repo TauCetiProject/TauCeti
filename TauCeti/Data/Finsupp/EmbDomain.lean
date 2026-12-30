@@ -16,7 +16,9 @@ Inverting `f` there embeds the support of `w` back into `α`
 (`Finsupp.supportEmbeddingOfEmbDomain`), and pushing the restriction of `w` to its support forward
 along this embedding recovers `v` (`Finsupp.embDomain_subtypeDomain_supportEmbeddingOfEmbDomain`).
 This compares a finitely supported function on a large type with the same function on any type
-embedded in it whose image contains its support.
+embedded in it whose image contains its support. For such an embedding `f`, the function `w` is the
+pushforward of its restriction `w ∘ f` and of no other function
+(`Finsupp.embDomain_eq_iff_of_support_subset`).
 -/
 
 public section
@@ -26,6 +28,18 @@ noncomputable section
 namespace Finsupp
 
 variable {α β M : Type*} [Zero M] {f : α ↪ β} {v : α →₀ M} {w : β →₀ M}
+
+/-- If the range of `f` contains the support of `w`, then `v` is pushed forward to `w` along `f`
+exactly when it is the restriction of `w` along `f`. -/
+theorem embDomain_eq_iff_of_support_subset (hw : ↑w.support ⊆ Set.range f) :
+    v.embDomain f = w ↔ ⇑v = w ∘ f := by
+  refine ⟨?_, fun h => ?_⟩
+  · rintro rfl
+    ext a
+    simp
+  · rw [← embDomain_comapDomain hw, embDomain_inj]
+    ext a
+    simp [h]
 
 /-- For `v.embDomain f = w`, the embedding of the support of `w` into `α` inverting `f`. -/
 def supportEmbeddingOfEmbDomain (h : v.embDomain f = w) : w.support ↪ α where

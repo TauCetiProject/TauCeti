@@ -242,6 +242,17 @@ structure Hom [IsHuberRing A] [IsHuberRing B] (S : Pair A) (T : Pair B) where
 variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C]
 variable [IsHuberRing A] [IsHuberRing B] [IsHuberRing C]
 
+/-- Inclusion of the rings of integral elements gives a morphism with identity ring map. -/
+def Hom.ofLE {S T : Pair A} (h : S.plus ≤ T.plus) : Hom S T where
+  toRingHom := RingHom.id A
+  continuous_toRingHom := continuous_id
+  map_mem_plus _ ha := h ha
+
+/-- The underlying ring map of the morphism induced by inclusion is the identity. -/
+@[simp]
+theorem Hom.toRingHom_ofLE {S T : Pair A} (h : S.plus ≤ T.plus) :
+    (Hom.ofLE h).toRingHom = RingHom.id A := (rfl)
+
 /-- The identity morphism of a Huber pair. -/
 def Hom.id (S : Pair A) : Hom S S where
   toRingHom := RingHom.id A
@@ -266,6 +277,19 @@ theorem Hom.toRingHom_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) 
 theorem Hom.ext {S : Pair A} {T : Pair B} {f g : Hom S T}
     (h : f.toRingHom = g.toRingHom) : f = g := by
   cases f; cases g; congr
+
+/-- The inclusion from a ring of integral elements to itself is the identity. -/
+@[simp]
+theorem Hom.ofLE_refl {S : Pair A} (h : S.plus ≤ S.plus) : Hom.ofLE h = Hom.id S := by
+  ext
+  simp
+
+/-- Successive inclusions of rings of integral elements compose by transitivity. -/
+@[simp]
+theorem Hom.ofLE_comp_ofLE {S T U : Pair A} (h : S.plus ≤ T.plus) (h' : T.plus ≤ U.plus) :
+    (Hom.ofLE h').comp (Hom.ofLE h) = Hom.ofLE (h.trans h') := by
+  ext
+  simp
 
 /-- Composition of morphisms of Huber pairs is associative. -/
 theorem Hom.comp_assoc {D : Type*} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D]
@@ -320,6 +344,16 @@ theorem Hom.mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {b : 
   refine Subring.integralClosure_subring_le_iff.mpr ?_ ((mem_integralClosure_iff _ _).mpr hb)
   rintro _ ⟨a, ha, rfl⟩
   exact f.map_mem_plus a ha
+
+/-- If `f : (A, A⁺) → (B, B⁺)` is a morphism of Huber pairs and `ψ ∘ g = f` for ring maps
+`g : A → R` and `ψ : R → B`, then `ψ` sends the elements of `R` that are integral over `g(A⁺)` into
+`B⁺`, because `B⁺` is integrally closed in `B`. No topology on `R` is needed. -/
+theorem Hom.map_mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {R : Type*}
+    [CommRing R] {g : A →+* R} (ψ : R →+* B) (hψ : ψ.comp g = f.toRingHom) {r : R}
+    (hr : IsIntegral (S.plus.map g) r) : ψ r ∈ T.plus := by
+  refine f.mem_plus_of_isIntegral (hr.map_of_comp_eq (ψ.restrict _ _ ?_) ψ rfl)
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨a, ha, (RingHom.congr_fun hψ a).symm⟩
 
 /-- Integrality over plus-ring images is transitive: if every element of `T⁺` is integral over
 the image of `S⁺`, then an element integral over the image of `T⁺` is integral over the image of
@@ -483,24 +517,9 @@ noncomputable def Hom.quotientLift {S : Pair A} {T : Pair B} (J : Ideal A) (f : 
     (hJ : J ≤ RingHom.ker f.toRingHom) : Hom (S.quotient J) T where
   toRingHom := Ideal.Quotient.lift J f.toRingHom fun a ha ↦ RingHom.mem_ker.mp (hJ ha)
   continuous_toRingHom := continuous_coinduced_dom.mpr f.continuous_toRingHom
-  map_mem_plus := by
-    let ψ : A ⧸ J →+* B := Ideal.Quotient.lift J f.toRingHom fun a ha ↦
-      RingHom.mem_ker.mp (hJ ha)
-    let R : Subring (A ⧸ J) := S.plus.map (Ideal.Quotient.mk J)
-    let φ : R →+* T.plus :=
-      (ψ.comp R.subtype).codRestrict T.plus fun x ↦ by
-        obtain ⟨a, ha, hax⟩ := Subring.mem_map.mp x.property
-        have hψx : ψ x = f.toRingHom a := by
-          rw [← hax]
-          exact Ideal.Quotient.lift_mk J f.toRingHom _
-        have hψx' : ψ (R.subtype x) = f.toRingHom a := by
-          simpa only [Subring.coe_subtype] using hψx
-        rw [RingHom.comp_apply, hψx']
-        exact f.map_mem_plus a ha
-    intro x hx
-    apply Subring.isIntegrallyClosedIn_iff.mp T.isRingOfIntegralElements.isIntegrallyClosedIn
+  map_mem_plus x hx := by
     rw [quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
-    exact hx.map_of_comp_eq φ ψ (by ext y; rfl)
+    exact f.map_mem_plus_of_isIntegral _ (Ideal.Quotient.lift_comp_mk J f.toRingHom _) hx
 
 /-- The underlying ring homomorphism of the quotient factorisation is `Ideal.Quotient.lift`. -/
 @[simp]
@@ -600,6 +619,61 @@ theorem Hom.quotientHom_comp_liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A
     (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) :
     (quotientHom S J).comp (b.liftQuotient hJ g hg hgb) = b :=
   Hom.ext (by simpa using hgb)
+
+section QuotientMaps
+
+variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+  {S : Pair A} {T : Pair B} {U : Pair C} {I : Ideal A} {J : Ideal B} {K : Ideal C}
+
+/-- A quotient with discrete topology and full plus ring is the discrete pair.
+For an ideal of definition this reduction models the complement of the analytic locus. -/
+theorem quotient_eq_discrete [DiscreteTopology (A ⧸ I)] (hS : S.plus = ⊤) :
+    S.quotient I = discrete (A ⧸ I) := by
+  apply Pair.ext
+  rw [discrete_plus, eq_top_iff]
+  intro x _
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [← Hom.toRingHom_quotientHom]
+  exact (S.quotientHom I).map_mem_plus a (by rw [hS]; exact Subring.mem_top _)
+
+/-- The map of quotient pairs induced by a morphism carrying `I` into `J`. -/
+noncomputable def Hom.mapQuotient (f : Hom S T) (h : I ≤ J.comap f.toRingHom) :
+    Hom (S.quotient I) (T.quotient J) :=
+  ((T.quotientHom J).comp f).quotientLift I fun a ha => by
+    rw [RingHom.mem_ker, Hom.toRingHom_comp, RingHom.comp_apply, Hom.toRingHom_quotientHom]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (h ha)
+
+/-- The underlying ring map is the canonical map of quotients. -/
+@[simp]
+theorem Hom.toRingHom_mapQuotient (f : Hom S T) (h : I ≤ J.comap f.toRingHom) :
+    (f.mapQuotient h).toRingHom = Ideal.quotientMap J f.toRingHom h := (rfl)
+
+/-- The induced map commutes with the quotient maps. -/
+@[simp]
+theorem Hom.mapQuotient_comp_quotientHom (f : Hom S T) (h : I ≤ J.comap f.toRingHom) :
+    (f.mapQuotient h).comp (S.quotientHom I) = (T.quotientHom J).comp f :=
+  Hom.quotientLift_comp_quotientHom I ((T.quotientHom J).comp f) _
+
+/-- The identity induces the identity on the quotient pair. -/
+@[simp]
+theorem Hom.mapQuotient_id :
+    (Hom.id S).mapQuotient (I := I) (J := I) (by simp) = Hom.id (S.quotient I) :=
+  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ by
+    simp only [Hom.toRingHom_mapQuotient, Hom.toRingHom_id, RingHom.comp_apply,
+      Ideal.quotientMap_mk, RingHom.id_apply]))
+
+/-- Passing to quotient pairs preserves composition. -/
+theorem Hom.mapQuotient_comp_mapQuotient (f : Hom S T) (g : Hom T U)
+    (hf : I ≤ J.comap f.toRingHom) (hg : J ≤ K.comap g.toRingHom) :
+    (g.mapQuotient hg).comp (f.mapQuotient hf) =
+      (g.comp f).mapQuotient (J := K) (fun _ ha => by
+        rw [Ideal.mem_comap, Hom.toRingHom_comp, RingHom.comp_apply]
+        exact hg (hf ha)) :=
+  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ by
+    simp only [Hom.toRingHom_mapQuotient, Hom.toRingHom_comp, RingHom.comp_apply,
+      Ideal.quotientMap_mk]))
+
+end QuotientMaps
 
 end Quotient
 

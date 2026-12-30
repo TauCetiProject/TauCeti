@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.TensorGenerator
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.Generator
+public import TauCeti.CategoryTheory.Monoidal.CartanFamily
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.HopfAlgebra
 
 /-!
@@ -30,6 +31,10 @@ equivalence `ω.reconstructionEquivalence` with
 is built from come from the right duals and the braiding
 (`CategoryTheory.BraidedCategory.leftRigidCategoryOfRightRigidCategory`).
 
+In particular `B` is finitely generated if the simple objects of `C` form a Cartan family
+(`TauCeti.IsCartanFamily`) with finitely generated index. This is stated with left duals, from which
+the antipode of `B` is built.
+
 As a check, the reconstructed Hopf algebra of the identity fibre of `FGModuleCat K` is `K`, so
 `FGModuleCat K` has a tensor generator.
 
@@ -37,6 +42,8 @@ As a check, the reconstructed Hopf algebra of the identity fibre of `FGModuleCat
 
 * `CategoryTheory.Functor.finiteType_reconstructionCoalgebra_iff_exists_isTensorGenerator`: the
   Hopf algebra of `ω` is finitely generated exactly when `C` has a tensor generator.
+* `CategoryTheory.Functor.finiteType_reconstructionCoalgebra_of_isCartanFamily`: finite type from a
+  Cartan family.
 * `TauCeti.FGModuleCat.exists_isTensorGenerator`: the check for the identity fibre.
 
 ## References
@@ -70,6 +77,15 @@ theorem finiteType_reconstructionCoalgebra_iff_exists_isTensorGenerator :
   letI := BraidedCategory.leftRigidCategoryOfRightRigidCategory (C := C)
   FGComoduleCat.finiteType_iff_exists_isTensorGenerator.trans
     ω.reconstructionEquivalence.exists_isTensorGenerator_iff
+
+omit [RightRigidCategory C] in
+/-- If the simple objects of a rigid neutral Tannakian category form a Cartan family indexed by a
+finitely generated `M`, its group is of finite type. -/
+theorem finiteType_reconstructionCoalgebra_of_isCartanFamily [LeftRigidCategory C]
+    {M : Type*} [Add M] [IsAddFG M] {S : M → C} (hS : IsCartanFamily S) :
+    Algebra.FiniteType K ω.ReconstructionCoalgebra :=
+  letI := BraidedCategory.rightRigidCategoryOfLeftRigidCategory (C := C)
+  ω.finiteType_reconstructionCoalgebra_iff_exists_isTensorGenerator.2 hS.exists_isTensorGenerator
 
 end CategoryTheory.Functor
 

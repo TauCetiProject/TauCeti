@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 
 import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Split quaternion unitary groups
@@ -174,7 +175,7 @@ theorem nonempty_unitaryEquivSpecialLinear_of_isSquare
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
   obtain ⟨e⟩ :=
     (TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_iff_exists_eq_sq_sub_mul_sq a b).mpr
-      (TauCeti.exists_eq_sq_sub_mul_sq_of_isSquare ha a.isUnit (b : K))
+      (IsSquare.exists_eq_sq_sub_mul_sq ha a.isUnit (b : K))
   exact ⟨unitaryEquivSpecialLinearOfAlgEquiv e⟩
 
 /-- Over a separably closed field of characteristic different from two, the norm-one group of a

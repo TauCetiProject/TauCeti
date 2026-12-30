@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
-import TauCeti.AlgebraicTopology.Quasicategory.VertexContraction
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 
 /-!
@@ -15,11 +15,10 @@ import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 
 A quasicategory with an initial vertex and pushouts of spans has colimits of all finite
 simplicial diagrams. The proof attaches one nondegenerate simplex at a time, using the colimit
-comparison for a pushout of shapes. The induction is on dimension and, within a dimension, on
-the number of nondegenerate simplices of that dimension. By reversal, a terminal vertex and
-pullbacks of cospans suffice for all finite limits. The empty diagram recovers the initial or
-terminal vertex. A pushout under an initial vertex computes a binary coproduct, and a pullback
-over a terminal vertex computes a binary product.
+comparison for a pushout of shapes; the induction is `SSet.induction_of_finite`. By reversal, a
+terminal vertex and pullbacks of cospans suffice for all finite limits. The empty diagram recovers
+the initial or terminal vertex. A pushout under an initial vertex computes a binary coproduct, and a
+pullback over a terminal vertex computes a binary product.
 
 ## References
 
@@ -28,7 +27,7 @@ over a terminal vertex computes a binary product.
 
 public section
 
-open CategoryTheory Limits MorphismProperty Opposite Simplicial
+open CategoryTheory Limits Opposite Simplicial
 
 universe u
 
@@ -37,35 +36,6 @@ namespace SSet
 variable {C K : SSet.{u}}
 
 namespace coslice
-
-private lemma exists_isColimit_point [C.Quasicategory] (p : Δ[0] ⟶ C) :
-    ∃ c, IsColimit p c := by
-  obtain ⟨x, rfl⟩ := yonedaEquiv.symm.surjective p
-  let e := cosliceModelIso x
-  exact ⟨_, (isColimit_iff _).2 ((isInitialVertex_cosliceModelVertex x).map_iso e.symm)⟩
-
-/-- Every diagram in a quasicategory indexed by a standard simplex has a colimit. -/
-theorem exists_isColimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C) :
-    ∃ c, IsColimit p c := by
-  cases n with
-  | zero => exact exists_isColimit_point p
-  | succ n =>
-    let e := join.stdSimplexIso.{u} n 0
-    let q := e.hom ≫ p
-    let j := (⊥ : (Δ[n] : SSet.{u}).Subcomplex).ι
-    have : IsIso (join.inr (⊥ : (Δ[n] : SSet.{u}).Subcomplex) Δ[0]) :=
-      join.isIso_inr Subcomplex.not_nonempty_bot
-    -- The last vertex inclusion is the join of the empty inclusion with the identity of a point.
-    have hv : rightAnodyneExtensions (join.inr (Δ[n] : SSet.{u}) Δ[0]) := by
-      rw [← Category.id_comp (join.inr (Δ[n] : SSet.{u}) Δ[0]), ← join.inr_map j (𝟙 _)]
-      exact rightAnodyneExtensions.comp_mem _ _ (MorphismProperty.of_isIso _ _)
-        (join.rightAnodyneExtensions_map_id_stdSimplex_zero j)
-    have hr := rlp_map_of_rightAnodyneExtensions q hv
-    obtain ⟨c, hc⟩ := exists_isColimit_point (join.inr _ _ ≫ q)
-    obtain ⟨d, hd⟩ := exists_app_eq_of_rlp hr c
-    refine (exists_isColimit_iff_of_isIso (p := p) e.hom (𝟙 C) (by simp [q])).1 ⟨d, ?_⟩
-    exact (isColimit_iff _).2 ((isInitialVertex_app_iff_of_rlp_monomorphisms hr d).1
-      (hd ▸ (isColimit_iff _).1 hc))
 
 /-- A cocone on a span from an initial vertex is a pushout cocone exactly when its restriction to
 the two targets is a binary coproduct cocone. -/
@@ -90,64 +60,23 @@ private lemma exists_isColimit_of_cellAttachment {B : SSet.{u}} {n : ℕ}
     ∃ c, IsColimit p c := by
   obtain ⟨cB, hcB⟩ := hB
   obtain ⟨cA, hcA⟩ := hA
-  obtain ⟨cΔ, hcΔ⟩ := exists_isColimit_stdSimplex (b ≫ p)
+  obtain ⟨cΔ, hcΔ⟩ := (stdSimplex.isTerminalVertex_last n).exists_isColimit (b ≫ p)
   obtain ⟨F, -, -, -, hF⟩ := exists_isColimit_iff_of_isPushout_boundary sq p hcB hcΔ hcA
   exact hF.2 (hpush F.pointSpan)
-
-include hinitial hpush in
-private theorem exists_isColimit_of_dimension (d : ℕ) :
-    ∀ {K : SSet.{u}} [K.Finite] [K.HasDimensionLT d] (p : K ⟶ C), ∃ c, IsColimit p c := by
-  induction d with
-  | zero =>
-    intro K _ hK p
-    exact (exists_isColimit_iff_exists_isInitialVertex p
-      ((K.notNonempty_iff_hasDimensionLT_zero).2 hK)).2 hinitial
-  | succ n ih =>
-    suffices ∀ (m : ℕ) {K : SSet.{u}} [K.Finite] [K.HasDimensionLT (n + 1)]
-        (p : K ⟶ C), Nat.card (K.nonDegenerate n) = m → ∃ c, IsColimit p c from
-      fun {K} _ _ p ↦ this _ p rfl
-    intro m
-    induction m using Nat.strong_induction_on with
-    | ind m hm =>
-      intro K _ _ p hp
-      by_cases hn : Nonempty (K.nonDegenerate n)
-      · obtain ⟨x⟩ := hn
-        have hx : IsMax (N.mk x.val x.property) := by
-          rw [isMax_iff_forall_not_lt]
-          intro y hy
-          exact (Nat.not_lt_of_ge (K.dim_le_of_nonDegenerate ⟨_, y.nonDegenerate⟩ n))
-            (N.dim_lt_of_lt hy)
-        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_and_card_lt_of_isMax x hx
-        rw [hp] at hcard
-        exact exists_isColimit_of_cellAttachment hpush sq p (hm _ hcard (A.ι ≫ p) rfl)
-          (ih (∂Δ[n].ι ≫ yonedaEquiv.symm x.val ≫ p))
-      · have : K.HasDimensionLT n := by
-          refine ⟨fun i hi ↦ ?_⟩
-          rcases hi.eq_or_lt with rfl | hi
-          · exact Set.eq_univ_of_forall fun x ↦
-              (K.mem_degenerate_iff_notMem_nonDegenerate x).2 (fun hx ↦ hn ⟨⟨x, hx⟩⟩)
-          · exact K.degenerate_eq_univ_of_hasDimensionLT (n + 1) i hi
-        exact ih p
 
 include hpush hinitial in
 /-- A quasicategory with an initial vertex and pushouts has colimits of all finite simplicial
 diagrams. A pushout is the colimit of a span indexed by `Λ[2, 0]`. -/
 theorem exists_isColimit_of_finite [K.Finite] (p : K ⟶ C) :
     ∃ c, IsColimit p c := by
-  obtain ⟨d, _⟩ := K.hasDimensionLT_of_finite
-  exact exists_isColimit_of_dimension hpush hinitial d p
+  induction K using induction_of_finite with
+  | of_not_nonempty K hK => exact (exists_isColimit_iff_exists_isInitialVertex p hK).2 hinitial
+  | of_isPushout sq hbdry hA =>
+    exact exists_isColimit_of_cellAttachment hpush sq p (hA _) (hbdry _)
 
 end coslice
 
 namespace slice
-
-/-- Every diagram in a quasicategory indexed by a standard simplex has a limit. -/
-theorem exists_isLimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C) :
-    ∃ c, IsLimit p c := by
-  let e := stdSimplex.opIso.{u} ⦋n⦌
-  apply (exists_isLimit_iff_exists_isColimit_op p).2
-  exact (coslice.exists_isColimit_iff_of_isIso e.inv (𝟙 C.op) (by simp)).1
-    (coslice.exists_isColimit_stdSimplex (e.inv ≫ opFunctor.map p))
 
 private lemma isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
     {s : (Λ[2, 0] : SSet.{u}) ⟶ C}

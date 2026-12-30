@@ -9,14 +9,14 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.LinearAlgebra.Trace.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.AsAlgebraHom
--- Non-public: a space of linear maps is finite-dimensional only when both spaces are.
 import TauCeti.LinearAlgebra.FiniteDimensional.LinearMap
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # Basic facts about characters
 
-The trace character vanishes when the representation space is not finite-dimensional.
+The trace character vanishes when the representation module is not finitely generated.
 The character of the restriction of a representation along a monoid homomorphism `f` is the
 composite of its character with `f` (`Representation.character_comp`).
 
@@ -26,16 +26,16 @@ The trace function of `k[G]` on a representation is determined by its character,
 in characters (`Representation.trace_asAlgebraHom_eq_sum_of_character_eq_sum`,
 `Representation.trace_asAlgebraHom_eq_of_character_eq`).
 
-As the character vanishes in infinite dimension, a representation whose character is nonzero at
-some element is finite-dimensional
+Over a field, a representation whose character is nonzero at some element is finite-dimensional
 (`Representation.finiteDimensional_of_character_ne_zero`).
 
-For two representations and a homomorphism `f : H →* G` from a finite group, for instance the
-inclusion of a finite subgroup, the sum `∑ h ∈ H, χ(g f(h)) χ'((g f(h))⁻¹)` is the trace of
-`σ g ∘ S`, where `σ` is the conjugation action on `W →ₗ[k] V` and `S` the sum of `σ ∘ f` over `H`
-(`Representation.sum_character_mul_mul_character_mul_inv_eq_trace`); no finiteness of `V` or `W`
-is needed, as the character of `linHom ρ' ρ` is `g ↦ χ'(g⁻¹) χ(g)` in any dimension
-(`Representation.character_linHom`). Hence, if `G` is finite and its order is zero in `k`,
+For representations on free modules over a commutative ring, the character of `linHom ρ' ρ`
+is `g ↦ χ'(g⁻¹) χ(g)` in any rank (`Representation.character_linHom`), and the dual character
+is `g ↦ χ(g⁻¹)` (`Representation.character_dual`). For a homomorphism `f : H →* G` from a
+finite group, the sum `∑ h ∈ H, χ(g f(h)) χ'((g f(h))⁻¹)` is the trace of `σ g ∘ S`, where
+`σ` is the conjugation action on `W →ₗ[k] V` and `S` the sum of `σ ∘ f` over `H`
+(`Representation.sum_character_mul_mul_character_mul_inv_eq_trace`).
+Over a field `k`, if `G` is finite and its order is zero in `k`,
 `∑ g, χ(g) χ'(g⁻¹) = 0`, as the sum of `σ` over `G` is then nilpotent
 (`Representation.sum_character_mul_character_inv_eq_zero_of_natCard_eq_zero`).
 
@@ -67,9 +67,13 @@ invariants of a subgroup `S` whose order is finite and nonzero in the field is t
 
 Over a field of characteristic zero, a finite-dimensional representation of a finite group whose
 character sums to `0` has norm `∑ g, σ g = 0`
-(`Representation.norm_eq_zero_of_sum_character_eq_zero`). Applied to `Hom(W, V)`, this shows that
-the character sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in a finite-dimensional `ρ` vanishes exactly
-when the characters are orthogonal (`Representation.sum_character_inv_smul_eq_zero_iff`), as in
+(`Representation.norm_eq_zero_of_sum_character_eq_zero`). Applied to a space of linear maps, this
+shows that, for a homomorphism `i : G →* H` from a finite group and `s ∈ H`, the twisted character
+sum `∑ g, χ_τ(i g * s) • ρ g` vanishes when `∑ g, χ_τ(i g) χ_ρ(g) = 0`
+(`Representation.sum_character_mul_smul_eq_zero`). Hence the character sum
+`∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in a finite-dimensional `ρ` vanishes exactly when the
+characters are orthogonal, that is `∑ g, χ_τ(g⁻¹) χ_ρ(g) = 0`
+(`Representation.sum_character_inv_smul_eq_zero_iff`), as in
 `New.IsChar.asAlgebraHom_groupAlgElem_eq_zero_iff` in
 `src/Lib/General/Groups/CharacterTheory.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
@@ -85,7 +89,7 @@ namespace Representation
 
 /-- The trace of the action of a monoid-algebra element `a` after `ρ x` is the sum of the
 character values at `x * g` weighted by the coefficients of `a` at `g`. -/
-theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [Field k] [Monoid G] [Fintype G]
+theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [CommRing k] [Monoid G] [Fintype G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) (a : MonoidAlgebra k G) (x : G) :
     LinearMap.trace k V (ρ x * ρ.asAlgebraHom a) =
       ∑ g : G, a.coeff g • ρ.character (x * g) := by
@@ -129,15 +133,15 @@ theorem trace_mul_averageMap_mul {k G V : Type*} [CommRing k] [Group G] [AddComm
   simp only [norm, Finset.mul_sum, Finset.sum_mul, map_sum, map_mul, MonoidHom.comp_apply,
     Subgroup.subtype_apply]
 
-/-- The character vanishes on a representation space that is not finite-dimensional. -/
-theorem character_eq_zero_of_not_finite {k G V : Type*} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (h : ¬ FiniteDimensional k V) :
+/-- The character vanishes on a representation module that is not finitely generated. -/
+theorem character_eq_zero_of_not_finite {k G V : Type*} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (h : ¬ Module.Finite k V) :
     ρ.character = 0 := by
   funext g
   simp [character, TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
 
 /-- A representation whose character is nonzero at some element is finite-dimensional: this is the
-contrapositive of `Representation.character_eq_zero_of_not_finite`. It is typically applied at
+contrapositive of `Representation.character_eq_zero_of_not_finite` over a field. It is applied at
 `g = 1`, for instance over a field of characteristic zero to a character whose restriction to a
 subgroup is irreducible (its value at `1` is then a degree, which is nonzero in `k`). -/
 theorem finiteDimensional_of_character_ne_zero {k G V : Type*} [Field k] [Monoid G]
@@ -148,61 +152,51 @@ theorem finiteDimensional_of_character_ne_zero {k G V : Type*} [Field k] [Monoid
 
 /-- The character of the restriction of `ρ` along `f : H →* G` is `ρ.character ∘ f`. -/
 @[simp]
-theorem character_comp {k G H V : Type*} [Field k] [Monoid G] [Monoid H] [AddCommGroup V]
+theorem character_comp {k G H V : Type*} [CommRing k] [Monoid G] [Monoid H] [AddCommGroup V]
     [Module k V] (ρ : Representation k G V) (f : H →* G) :
     character (ρ.comp f) = ρ.character ∘ f :=
   rfl
 
-/-- **The character of `Hom(V, W)`, in any dimension**: the character of the conjugation action
-`Representation.linHom ρ σ` on `V →ₗ[k] W` is `g ↦ χ_ρ(g⁻¹) χ_σ(g)`. This is Mathlib's
-`Representation.char_linHom` without its finite-dimensionality hypotheses: otherwise one of the
-characters vanishes, and so does every trace on `V →ₗ[k] W`, which is then either zero or not
-finite-dimensional (`Module.finite_linearMap_iff`). -/
+/-- **The character of `Hom(V, W)` for free modules of arbitrary rank** is
+`g ↦ χ_ρ(g⁻¹) χ_σ(g)`. This extends Mathlib's `Representation.char_linHom`: if either module
+has infinite rank, its character vanishes and `V →ₗ[k] W` is either zero or not finitely
+generated (`Module.finite_linearMap_iff`), so its character vanishes too. -/
 @[simp]
-theorem character_linHom {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-    [AddCommGroup W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
+theorem character_linHom {k G V W : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [Module.Free k V] [AddCommGroup W] [Module k W] [Module.Free k W]
+    (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
     (linHom ρ σ).character g = ρ.character g⁻¹ * σ.character g := by
-  by_cases hfin : FiniteDimensional k V ∧ FiniteDimensional k W
+  by_cases hfin : Module.Finite k V ∧ Module.Finite k W
   · obtain ⟨_, _⟩ := hfin
     exact char_linHom ρ σ g
-  have hR : ρ.character g⁻¹ * σ.character g = 0 := by
-    rcases not_and_or.mp hfin with hV | hW
-    · rw [ρ.character_eq_zero_of_not_finite hV, Pi.zero_apply, zero_mul]
-    · rw [σ.character_eq_zero_of_not_finite hW, Pi.zero_apply, mul_zero]
-  rw [hR, character]
-  by_cases hHom : Module.Finite k (V →ₗ[k] W)
-  · -- `V` or `W` is zero, so `V →ₗ[k] W` is zero and so is the endomorphism `linHom ρ σ g`.
-    have : Subsingleton (V →ₗ[k] W) := by
-      rcases subsingleton_or_nontrivial V with hV | hV
-      · infer_instance
-      rcases subsingleton_or_nontrivial W with hW | hW
-      · infer_instance
-      exact absurd (Module.finite_linearMap_iff.mp hHom) hfin
-    have h0 : linHom ρ σ g = 0 := Subsingleton.elim _ _
-    rw [h0, map_zero]
-  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hHom, LinearMap.zero_apply]
+  nontriviality V using character, LinearMap.trace_eq_zero_of_subsingleton
+  nontriviality W using character, LinearMap.trace_eq_zero_of_subsingleton
+  have hHom : ¬ Module.Finite k (V →ₗ[k] W) := mt Module.finite_linearMap_iff.mp hfin
+  rw [(linHom ρ σ).character_eq_zero_of_not_finite hHom, Pi.zero_apply]
+  rcases not_and_or.mp hfin with hV | hW
+  · rw [ρ.character_eq_zero_of_not_finite hV, Pi.zero_apply, zero_mul]
+  · rw [σ.character_eq_zero_of_not_finite hW, Pi.zero_apply, mul_zero]
 
 -- Statement extracted from the proof of TauCeti.ClassFunction.invMap_ofCharacter
 -- (CharacterTable/ClassFunction/Basic.lean at f7a6205b5c891464e8288d03170f3533b44d687b).
-/-- The dual character evaluates the original character at the inverse, in any dimension. -/
+/-- On a free module of any rank, the dual character evaluates the character at the inverse. -/
 @[simp]
-theorem character_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) (g : G) : ρ.dual.character g = ρ.character g⁻¹ := by
-  have hdual : ρ.dual = linHom ρ (trivial k G k) := by
-    ext x f v
-    simp only [dual_apply, Module.Dual.transpose_apply, linHom_apply, LinearMap.comp_apply,
-      trivial_apply]
-  rw [hdual, character_linHom, char_trivial, Module.finrank_self, Nat.cast_one, mul_one]
+theorem character_dual {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+    [Module.Free k V] (ρ : Representation k G V) (g : G) :
+    ρ.dual.character g = ρ.character g⁻¹ := by
+  rw [← linHom_trivial_eq_dual, character_linHom, char_trivial, CommSemiring.finrank_self,
+    Nat.cast_one, mul_one]
 
 /-- **A coset sum of characters is a trace.** Let `χ` and `χ'` be the characters of `ρ` and `ρ'`,
 let `σ = Representation.linHom ρ' ρ` be the action of `G` on `W →ₗ[k] V` by conjugation, and let
 `f : H →* G` be a homomorphism from a finite group. Then `∑ h ∈ H, χ(g f(h)) χ'((g f(h))⁻¹)` is
 the trace of `σ g ∘ S`, where `S = ∑ h ∈ H, σ (f h)` is the group sum `Representation.norm` of
 `σ ∘ f`. For the inclusion `f` of a finite subgroup `N` the left side is the sum over the coset
-`g N`; for `f = id` and `g = 1` it is `∑ g, χ(g) χ'(g⁻¹)`. Neither space need be
-finite-dimensional (`Representation.character_linHom`). -/
-theorem sum_character_mul_mul_character_mul_inv_eq_trace {k G H V W : Type*} [Field k] [Group G]
-    [Group H] [Fintype H] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+`g N`; for `f = id` and `g = 1` it is `∑ g, χ(g) χ'(g⁻¹)`. The free modules may have arbitrary
+rank (`Representation.character_linHom`). -/
+theorem sum_character_mul_mul_character_mul_inv_eq_trace {k G H V W : Type*} [CommRing k]
+    [Group G] [Group H] [Fintype H] [AddCommGroup V] [Module k V] [Module.Free k V]
+    [AddCommGroup W] [Module k W] [Module.Free k W]
     (ρ : Representation k G V) (ρ' : Representation k G W) (f : H →* G) (g : G) :
     ∑ h : H, ρ.character (g * f h) * ρ'.character (g * f h)⁻¹ =
       LinearMap.trace k _ (linHom ρ' ρ g * norm ((linHom ρ' ρ).comp f)) := by
@@ -326,6 +320,37 @@ theorem norm_eq_zero_of_sum_character_eq_zero [FiniteDimensional k V]
   have hv : σ.norm v ∈ σ.invariants := fun g ↦ σ.self_norm_apply g v
   simpa [hbot] using hv
 
+open Module in
+/-- **A twisted character sum vanishes on orthogonal representations.** Over a field of
+characteristic zero, let `i : G →* H` with `G` finite, `τ` a representation of `H` and `s ∈ H`. If
+`χ_τ ∘ i` is orthogonal to the character of a finite-dimensional representation `ρ` of `G`, in the
+sense `∑ g, χ_τ(i g) χ_ρ(g) = 0`, then `∑ g, χ_τ(i g * s) • ρ g = 0`. The representation `τ` need
+not be finite-dimensional; if it is not, its character is `0`. -/
+theorem sum_character_mul_smul_eq_zero {H : Type*} [Monoid H] [FiniteDimensional k V]
+    (ρ : Representation k G V) (τ : Representation k H W) (i : G →* H) (s : H)
+    (h : ∑ g, τ.character (i g) * ρ.character g = 0) :
+    ∑ g, τ.character (i g * s) • ρ g = 0 := by
+  by_cases hW : FiniteDimensional k W
+  swap
+  · simp [τ.character_eq_zero_of_not_finite hW]
+  -- `Hom((τ ∘ i)^*, V)` has character `g ↦ χ_τ(i g) χ_ρ(g)`, so its norm vanishes.
+  let σ := linHom (dual (τ.comp i)) ρ
+  have hnorm := norm_eq_zero_of_sum_character_eq_zero σ (by simpa [σ, character_comp] using h)
+  -- Applied to `φ ↦ φ w • v` and evaluated at `φ`, the norm gives `∑ g, φ (τ (i g) w) • ρ g v`.
+  have key (w : W) (φ : Dual k W) (v : V) : ∑ g, φ (τ (i g) w) • ρ g v = 0 := by
+    have := LinearMap.congr_fun (LinearMap.congr_fun hnorm ((Dual.eval k W w).smulRight v)) φ
+    simpa [σ, norm, linHom_apply, dual_apply, LinearMap.sum_apply, Dual.transpose_apply] using this
+  -- Contracting that sum against a basis of `W` gives the character sum.
+  let b := Module.finBasis k W
+  have htr (g : G) : τ.character (i g * s) = ∑ j, b.coord j (τ (i g) (τ s (b j))) := by
+    rw [character, map_mul, LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
+    simp [LinearMap.toMatrix_apply]
+  ext v
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, htr, Finset.sum_smul,
+    LinearMap.zero_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_eq_zero fun j _ ↦ key _ _ v
+
 /-- **The character sum vanishes iff the characters are orthogonal.** Over a field of
 characteristic zero, for a finite-dimensional representation `ρ` of a finite group, the character
 sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in `ρ` vanishes exactly when
@@ -336,27 +361,8 @@ theorem sum_character_inv_smul_eq_zero_iff [FiniteDimensional k V] (ρ : Represe
     ∑ g, τ.character g⁻¹ • ρ g = 0 ↔ ∑ g, τ.character g⁻¹ * ρ.character g = 0 := by
   refine ⟨fun h ↦ ?_, fun hpair ↦ ?_⟩
   · simpa [map_sum, map_smul, character] using congrArg (LinearMap.trace k V) h
-  by_cases hW : FiniteDimensional k W
-  swap
-  · simp [τ.character_eq_zero_of_not_finite hW]
-  -- `Hom(W, V)` has character `g ↦ χ_τ(g⁻¹) χ_ρ(g)`, so its norm vanishes.
-  let σ : Representation k G (W →ₗ[k] V) := linHom τ ρ
-  have hnorm (f : W →ₗ[k] V) : ∑ g, σ g f = 0 := by
-    simpa [norm, LinearMap.sum_apply] using LinearMap.congr_fun
-      (norm_eq_zero_of_sum_character_eq_zero σ (by simpa only [σ, character_linHom] using hpair)) f
-  -- Contracting that sum against a basis of `W` gives the character sum.
-  let b := Module.finBasis k W
-  ext v
-  have htr (g : G) : τ.character g⁻¹ = ∑ i, b.coord i (τ g⁻¹ (b i)) := by
-    rw [character, LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
-    simp [LinearMap.toMatrix_apply]
-  calc (∑ g, τ.character g⁻¹ • ρ g) v
-      = ∑ i, (∑ g, σ g ((b.coord i).smulRight v)) (b i) := by
-        simp only [LinearMap.sum_apply, LinearMap.smul_apply, htr, Finset.sum_smul]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun g _ ↦ ?_
-        simp [σ, linHom_apply]
-    _ = 0 := by simp [hnorm]
+  -- This is the untwisted sum for the dual of `τ`, whose character is `g ↦ χ_τ(g⁻¹)`.
+  · simpa using sum_character_mul_smul_eq_zero ρ (dual τ) (MonoidHom.id G) 1 (by simpa using hpair)
 
 end CharZero
 
