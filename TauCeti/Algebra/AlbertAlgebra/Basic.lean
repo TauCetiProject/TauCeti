@@ -58,15 +58,18 @@ ring for the trace-zero subspace.
 * `TauCeti.AlbertAlgebra.traceZero`: the trace-zero subspace `J₀`, the kernel of the trace.
 * `TauCeti.AlbertAlgebra.diagIdempotent`: the three diagonal idempotents `E₀`, `E₁`, `E₂`.
 * `TauCeti.AlbertAlgebra.offDiagSingle`: the three off-diagonal slots `Fⱼ(a)`, the Hermitian
-  matrix whose only nonzero entry is the octonion `a` in position `(j + 1, j + 2)`.
+  matrix with the octonion `a` in position `(j + 1, j + 2)`, its conjugate in position
+  `(j + 2, j + 1)`, and zeros elsewhere.
 
 ## Main results
 
-* `TauCeti.AlbertAlgebra.finrank_eq_twentySeven`: `H₃(𝕆)` is `27`-dimensional.
-* `TauCeti.AlbertAlgebra.finrank_traceZero`: the trace-zero subspace is `26`-dimensional.
-* the `NonAssocCommRing` instance: the product is `R`-bilinear and commutative, and the identity
+* `TauCeti.AlbertAlgebra.finrank_eq_twentySeven`: over a semiring satisfying the strong rank
+  condition, `H₃(𝕆)` is `27`-dimensional.
+* `TauCeti.AlbertAlgebra.finrank_traceZero`: over a ring satisfying the strong rank condition, the
+  trace-zero subspace is `26`-dimensional.
+* the `NonAssocCommRing` instance: the product is distributive and commutative, and the identity
   matrix is a two-sided unit. It is `NonAssocCommRing` and not `CommRing` because the product is
-  not associative.
+  in general not associative.
 * `TauCeti.AlbertAlgebra.mul_self_diag`, `TauCeti.AlbertAlgebra.mul_self_offDiag` and
   `TauCeti.AlbertAlgebra.trace_mul_self`: the entries and the trace of the Jordan square.
 * `TauCeti.AlbertAlgebra.trace_mul` and `TauCeti.AlbertAlgebra.trace_mul_assoc`: the trace form
@@ -222,8 +225,8 @@ instance [Semiring R] : Module.Free R (AlbertAlgebra R) :=
 instance [Semiring R] : Module.Finite R (AlbertAlgebra R) :=
   Module.Finite.equiv (linearEquivProd R R).symm
 
-/-- **The split Albert algebra is `27`-dimensional**: three scalars on the diagonal and three
-`8`-dimensional octonion entries. -/
+/-- **The split Albert algebra is `27`-dimensional** over a semiring satisfying the strong rank
+condition: three scalars on the diagonal and three `8`-dimensional octonion entries. -/
 theorem finrank_eq_twentySeven (R : Type*) [Semiring R] [StrongRankCondition R] :
     Module.finrank R (AlbertAlgebra R) = 27 := by
   rw [(linearEquivProd R R).finrank_eq, Module.finrank_prod, Module.finrank_pi,
@@ -437,8 +440,9 @@ theorem trace_mul_assoc (A B C : AlbertAlgebra R) :
 
 end TraceForm
 
-/-- **The trace-zero subspace of the split Albert algebra is `26`-dimensional**: a vanishing trace
-pins the last diagonal entry to the negative of the sum of the other two. -/
+/-- **The trace-zero subspace of the split Albert algebra is `26`-dimensional** over a ring
+satisfying the strong rank condition: a vanishing trace pins the last diagonal entry to the negative
+of the sum of the other two. -/
 theorem finrank_traceZero (R : Type*) [Ring R] [StrongRankCondition R] :
     Module.finrank R (traceZero R) = 26 := by
   rw [(traceZeroLinearEquivProd R).finrank_eq, Module.finrank_prod, Module.finrank_prod,
@@ -483,9 +487,10 @@ theorem trace_diagIdempotent [Semiring R] (i : Fin 3) : trace (diagIdempotent R 
 
 /-! ### The off-diagonal slots -/
 
-/-- The Hermitian octonion matrix whose only nonzero entry is the octonion `a`, in position
-`(j + 1, j + 2)`: the `j`-th **off-diagonal slot** `Fⱼ(a)` of `H₃(𝕆)`. Together with the diagonal
-frame `TauCeti.AlbertAlgebra.diagIdempotent` these span the algebra. -/
+/-- The Hermitian octonion matrix with the octonion `a` in position `(j + 1, j + 2)`, its conjugate
+in position `(j + 2, j + 1)`, and zeros elsewhere: the `j`-th **off-diagonal slot** `Fⱼ(a)` of
+`H₃(𝕆)`. Together with the diagonal frame `TauCeti.AlbertAlgebra.diagIdempotent` these span the
+algebra. -/
 def offDiagSingle [Zero R] (j : Fin 3) (a : Octonion R) : AlbertAlgebra R := ⟨0, Pi.single j a⟩
 
 @[simp] theorem offDiagSingle_diag [Zero R] (j : Fin 3) (a : Octonion R) :
