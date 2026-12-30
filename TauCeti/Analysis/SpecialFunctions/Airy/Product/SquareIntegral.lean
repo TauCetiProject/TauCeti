@@ -42,9 +42,12 @@ difference `w = c F - π Ai ^ 2` tends to zero at `+∞` with its derivatives, a
 `w = 0` by `TauCeti.eq_zero_of_productEquation_of_tendsto`. The value `F(0)` is a Mellin transform
 of `Ai`, and `w(0) = 0` follows from the duplication and reflection formulas for `Γ`.
 
-For the second formula, the substitution `t ^ 2 = x (u - 1)` turns the first one into a Mellin
-convolution of `(u - 1) ^ (-1 / 2)` on `(1, ∞)` with `Ai(c x)`. The two factors are Euler's Beta
-integral (`Complex.hasMellin_indicator_sub_one_cpow`) and the Mellin transform of `Ai`.
+For the second formula, the substitution `t ^ 2 = x (u - 1)` gives
+`Ai(x)² = c √x / (2π) ∫₀^∞ K(u) Ai(c x u) du` for `x > 0`, where
+`K(u) = (u - 1) ^ (-1 / 2)` for `u > 1` and zero elsewhere. The integral is the Mellin
+convolution of `y ↦ K(1/y)/y` on `(0, 1)` with `x ↦ Ai(c x)`. Its Mellin transform factors
+into Euler's Beta integral (`Complex.hasMellin_indicator_sub_one_cpow`) and the Mellin
+transform of the scaled Airy function.
 
 ## References
 
@@ -281,8 +284,8 @@ theorem airyAi_sq_eq_integral (x : ℝ) :
 
 /-! ### The Mellin transform of `Ai²` -/
 
-/-- The integral formula for `Ai ^ 2` as a Mellin convolution, by `t ^ 2 = x * (u - 1)`: the
-kernel is `(u - 1) ^ (-1 / 2)` on `(1, ∞)`, extended by zero. -/
+/-- Substituting `t ^ 2 = x * (u - 1)` in the integral formula for `Ai ^ 2` gives an integral
+of `Ai(c x u)` against `(u - 1) ^ (-1 / 2) du` over `(1, ∞)`. -/
 private theorem smul_integral_indicator_mul_airyAi {x : ℝ} (hx : 0 < x) :
     ((2 ^ (2 / 3 : ℝ) / (2 * π) : ℝ) : ℂ) • (x : ℂ) ^ (1 / 2 : ℂ) •
       ∫ u in Ioi 0, (Ioi 1).indicator (fun u : ℝ ↦ ((u - 1 : ℝ) : ℂ) ^ (1 / 2 - 1 : ℂ)) u *
@@ -341,7 +344,7 @@ theorem hasMellin_airyAi_sq {α : ℂ} (hα : 0 < α.re) :
     have h := Complex.hasMellin_indicator_sub_one_cpow (s := 1 / 2) (a := α + 1 / 2)
       (by norm_num) (by simpa using hα)
     rwa [add_sub_cancel_right, Complex.Gamma_one_half_eq_sqrt] at h
-  -- The Mellin convolution of the kernel with `Ai(c x)`, weighted by `x ^ (1 / 2)`.
+  -- Transform `∫₀^∞ K(u) Ai(c x u) du` at `α + 1 / 2` to account for the factor `√x`.
   have h := hasMellin_integral_mul_comp_mul (z := α + 1 / 2) hK.1
     ((hasMellin_airyAi hα').comp_mul_right hc0).1
   rw [hK.2, ((hasMellin_airyAi hα').comp_mul_right hc0).2] at h
