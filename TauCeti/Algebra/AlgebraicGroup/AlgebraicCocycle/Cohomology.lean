@@ -77,10 +77,8 @@ namespace AlgebraicH1
 variable {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H H' : Type*} [CommSemiring H]
   [HopfAlgebra k H] [CommSemiring H'] [HopfAlgebra k H']
 
--- The body is exposed so that the unit `mk 1` of the instance `One (AlgebraicH1 S H)` below is by
--- definition the unit of the quotient group `AlgebraicH1.instCommGroup` of a commutative group.
 /-- The class of an algebraic 1-cocycle. -/
-@[expose] noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
+noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
 
 /-- The orbit of an algebraic 1-cocycle is written as its class `mk b`. -/
 @[simp]
@@ -129,7 +127,7 @@ theorem eq_lift_iff {F : AlgebraicH1 S H → α} : F = lift f hf ↔ ∀ b, F (m
 end Lift
 
 /-- The base point of `H¹_alg(W, G(L))`, the class of the trivial algebraic 1-cocycle. -/
-noncomputable instance : One (AlgebraicH1 S H) := ⟨mk 1⟩
+noncomputable instance : One (AlgebraicH1 S H) := ⟨Quotient.mk _ 1⟩
 
 variable (S H) in
 @[simp]
