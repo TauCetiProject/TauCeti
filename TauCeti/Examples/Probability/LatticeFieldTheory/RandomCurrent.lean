@@ -159,22 +159,11 @@ theorem measureReal_prod_currentLaw_add_ne_zero_eq_tanh_sq (J : Sym2 (Fin 2) →
     integral_const, probReal_univ, smul_eq_mul, one_mul, mem_subcurrentEvent_univ_fin_two] at h
   rw [← h, sq]
 
-/-- The Simon–Lieb inequality for a single site `Λ = {o}`: the sites other than `o` contribute their
-coupling to `o` times their correlation with `y`. -/
-theorem integral_mul_le_sum_compl_singleton {V : Type*} [Fintype V] [DecidableEq V]
-    {J : Sym2 V → ℝ} (hJ : ∀ e : Edge V, 0 ≤ J e) {o y : V} (hoy : y ≠ o) :
-    ∫ σ, σ o * σ y ∂gibbsMeasure J rademacherMeasure ≤
-      ∑ v ∈ {o}ᶜ, J s(o, v) * ∫ σ, σ v * σ y ∂gibbsMeasure J rademacherMeasure := by
-  have h := integral_mul_gibbsMeasure_rademacherMeasure_le_sum_boundary hJ
-    (mem_singleton_self o) (notMem_singleton.2 hoy)
-  have ho : (default : ({o} : Finset V)) = ⟨o, mem_singleton_self o⟩ := Subsingleton.elim _ _
-  simpa [integral_mul_gibbsMeasure_rademacherMeasure, ho,
-    (sourcePartitionFunction_empty_pos _).ne'] using h
-
 /-- On two sites with `J ≥ 0`, the Simon–Lieb inequality is `tanh J ≤ J`. -/
 example (J : Sym2 (Fin 2) → ℝ) (hJ : 0 ≤ J s(0, 1)) : Real.tanh (J s(0, 1)) ≤ J s(0, 1) := by
   have hJ' (e : Edge (Fin 2)) : 0 ≤ J e := by rwa [Unique.eq_default e, default_edge_val]
-  have h := integral_mul_le_sum_compl_singleton hJ' (o := 0) (y := 1) one_ne_zero
+  have h := integral_mul_gibbsMeasure_rademacherMeasure_le_sum_compl_singleton hJ'
+    (o := 0) (y := 1) one_ne_zero
   have hc : ({0}ᶜ : Finset (Fin 2)) = {1} := by decide
   rw [IsingBlock.integral_mul_gibbsMeasure_fin_two] at h
   simpa [hc, integral_mul_gibbsMeasure_rademacherMeasure,

@@ -242,17 +242,15 @@ theorem currentWeight_single (J : Sym2 V → ℝ) (e : Edge V) :
   rw [currentWeight_def, prod_eq_single_of_mem e (mem_univ e) fun e' _ he' ↦ by simp [he']]
   simp
 
-/-- Adding one unit of current on the pair `e` multiplies the weight by at most `J_e`. -/
-theorem currentWeight_add_single_le (hJ : ∀ e : Edge V, 0 ≤ J e) (n : Current V) (e : Edge V) :
-    currentWeight J (n + Pi.single e 1) ≤ J e * currentWeight J n := by
-  have hc : 1 ≤ multiIndexChoose (n + Pi.single e 1) (Pi.single e 1) :=
-    multiIndexChoose_pos_iff.2 le_add_self
-  calc currentWeight J (n + Pi.single e 1)
-      ≤ currentWeight J (n + Pi.single e 1) *
-          (multiIndexChoose (n + Pi.single e 1) (Pi.single e 1) : ℝ) :=
-        le_mul_of_one_le_right (currentWeight_nonneg hJ _) (mod_cast hc)
-    _ = J e * currentWeight J n := by
-        rw [← currentWeight_mul_currentWeight, currentWeight_single, mul_comm]
+/-- Adding one unit of current on the pair `e` multiplies the weight by `J_e / (n_e + 1)`. -/
+theorem currentWeight_add_single (J : Sym2 V → ℝ) (n : Current V) (e : Edge V) :
+    currentWeight J (n + Pi.single e 1) = J e * currentWeight J n / (n e + 1) := by
+  have hc : multiIndexChoose (n + Pi.single e 1) (Pi.single e 1) = n e + 1 := by
+    rw [multiIndexChoose_def, prod_eq_single_of_mem e (mem_univ e) fun e' _ he' ↦ by simp [he']]
+    simp
+  have h := currentWeight_mul_currentWeight J n (Pi.single e 1)
+  rw [currentWeight_single, hc, Nat.cast_add_one] at h
+  rw [eq_div_iff (by positivity), ← h, mul_comm]
 
 /-! ### Subcurrents with given sources -/
 

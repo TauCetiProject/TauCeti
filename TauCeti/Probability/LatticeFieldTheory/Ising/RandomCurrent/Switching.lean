@@ -71,6 +71,7 @@ private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e
         ((∑ m ∈ Iic ((Subtype.val ⁻¹' S).indicator N) with sources m = B,
           multiIndexChoose ((Subtype.val ⁻¹' S).indicator N) m : ℕ) : ℝ≥0∞) else 0 := by
   set N' : Current V := (Subtype.val ⁻¹' S).indicator N with hN'
+  have hN'N : N' ≤ N := Set.indicator_le_self _ _
   have hle {m : Current V} (hm : m ≤ N) : m ≤ N' ↔ ∀ e : Edge V, m e ≠ 0 → e.val ∈ S := by
     refine forall_congr' fun e ↦ ?_
     by_cases he : e.val ∈ S <;> simp [hN', he, hm e]
@@ -81,12 +82,12 @@ private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e
     · simp [hN', he]
     · have h₀ : m e = 0 := by simpa [hN', Set.indicator, he] using hm e
       simp [h₀]
-  have hweight {m : Current V} (hm : m ≤ N) (hm' : m ≤ N') :
+  have hweight {m : Current V} (hm : m ≤ N') :
       ENNReal.ofReal (currentWeight J (N - m)) * ENNReal.ofReal (currentWeight J m) =
         ENNReal.ofReal (currentWeight J N) * (multiIndexChoose N' m : ℝ≥0∞) := by
     rw [← ENNReal.ofReal_mul (currentWeight_nonneg hJ _), currentWeight_mul_currentWeight,
-      tsub_add_cancel_of_le hm, hchoose hm', ENNReal.ofReal_mul (currentWeight_nonneg hJ _),
-      ENNReal.ofReal_natCast]
+      tsub_add_cancel_of_le (hm.trans hN'N), hchoose hm,
+      ENNReal.ofReal_mul (currentWeight_nonneg hJ _), ENNReal.ofReal_natCast]
   calc _ = ∑ m ∈ Iic N, if sources N = A ∆ B then (if m ≤ N' then (if sources m = B then
           c * ENNReal.ofReal (currentWeight J N) *
             (multiIndexChoose N' m : ℝ≥0∞) else 0) else 0) else 0 := by
@@ -94,12 +95,12 @@ private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e
         have hm' := mem_Iic.1 hm
         simp only [sources_sub_eq_and_iff hm', ite_and, currentWeight_indicator, ← hle hm']
         split_ifs with h₁ h₂ h₃
-        · rw [mul_assoc, hweight hm' h₃, mul_assoc]
+        · rw [mul_assoc, hweight h₃, mul_assoc]
         all_goals simp
     _ = _ := by
         have hsub : Iic N' = {m ∈ Iic N | m ≤ N'} := by
           ext m
-          simpa using fun hm : m ≤ N' ↦ hm.trans (Set.indicator_le_self _ _)
+          simpa using fun hm : m ≤ N' ↦ hm.trans hN'N
         split_ifs with h
         · rw [← sum_filter, ← hsub, ← sum_filter, ← mul_sum, Nat.cast_sum]
         · exact sum_const_zero

@@ -30,6 +30,8 @@ lemma with a restricted second current then turns the sum into `Z_{o,u}(J_Λ) Z_
 
 * `sourcePartitionFunction_mul_le_sum_boundary`: the inequality for the sums over currents.
 * `integral_mul_gibbsMeasure_rademacherMeasure_le_sum_boundary`: the Simon–Lieb inequality.
+* `integral_mul_gibbsMeasure_rademacherMeasure_le_sum_compl_singleton`: the case `Λ = {o}`, for
+  `y ≠ o`.
 
 ## References
 
@@ -51,38 +53,6 @@ open scoped ENNReal symmDiff
 namespace TauCeti.LatticeFieldTheory
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
-
-/-- Sums over pairs of currents of which the first carries current on a pair `e`: removing one
-unit of current on `e` bounds them by `J_e` times a sum without this condition. -/
-private theorem tsum_ne_zero_le (hJ : ∀ e : Edge V, 0 ≤ J e) (e : Edge V) (A : Finset V)
-    (G : Current V → ℝ≥0∞) (hG : ∀ n, G (n + Pi.single e 1) = G n) :
-    ∑' n : Current V, (if sources n = A ∧ n e ≠ 0 then
-        G n * ENNReal.ofReal (currentWeight J n) else 0) ≤
-      ENNReal.ofReal (J e) * ∑' n : Current V, (if sources n = A ∆ sources (Pi.single e 1) then
-        G n * ENNReal.ofReal (currentWeight J n) else 0) := by
-  have hinj : Function.Injective fun n : Current V ↦ n + Pi.single e 1 := add_left_injective _
-  rw [← hinj.tsum_eq, ← ENNReal.tsum_mul_left]
-  · refine tsum_le_tsum fun n ↦ ?_
-    have hiff : sources n ∆ sources (Pi.single e 1) = A ↔
-        sources n = A ∆ sources (Pi.single e 1) :=
-      ⟨fun h ↦ by rw [← h, symmDiff_symmDiff_cancel_right],
-        fun h ↦ by rw [h, symmDiff_symmDiff_cancel_right]⟩
-    simp only [sources_add, hiff, hG]
-    by_cases h : sources n = A ∆ sources (Pi.single e 1)
-    · simp only [h, Pi.add_apply, Pi.single_eq_same, ne_eq, Nat.add_eq_zero_iff, one_ne_zero,
-        and_false, not_false_eq_true, and_self, ite_true]
-      rw [mul_left_comm, ← ENNReal.ofReal_mul (hJ e)]
-      gcongr
-      exact currentWeight_add_single_le hJ n e
-    · simp [h]
-  · intro n hn
-    have hne : n e ≠ 0 := by
-      intro h
-      simp [h] at hn
-    refine ⟨n - Pi.single e 1, tsub_add_cancel_of_le fun e' ↦ ?_⟩
-    by_cases he : e' = e
-    · simpa [he] using Nat.one_le_iff_ne_zero.2 hne
-    · simp [he]
 
 /-- For a set `S` of pairs, the sum of the weights of the currents `n₂` carried by `S`, without
 sources, for which the part of `n₁ + n₂` on `S` admits a subcurrent with sources `B`. -/
@@ -115,78 +85,60 @@ private theorem ofReal_mul_ofReal_eq_tsum_switchedWeight (hJ : ∀ e : Edge V, 0
   · simp [h]
 
 /-- The combinatorial step: a current `n₁` with sources `{o} ∆ {y}` leaves `Λ` through some pair
-`{u, v}`, and together with a current `n₂` inside `Λ` it joins `o` to `u` inside `Λ`. -/
-private theorem exists_boundary_of_sources_eq {Λ : Finset V} {o y : V} (ho : o ∈ Λ) (hy : y ∉ Λ)
-    {n₁ n₂ : Current V} (h₁ : sources n₁ = {o} ∆ {y})
-    (h₂ : ∀ e : Edge V, n₂ e ≠ 0 → e.val ∈ (Λ.sym2 : Set (Sym2 V))) :
-    ∃ u ∈ Λ, ∃ v ∈ Λᶜ, (∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0) ∧
-      (Subtype.val ⁻¹' (Λ.sym2 : Set (Sym2 V))).indicator (n₁ + n₂) ∈
-        subcurrentEvent ({o} ∆ {u}) := by
-  have hr := (reachable_of_sources_eq h₁).mono (currentGraph_mono (le_add_of_nonneg_right zero_le :
-    n₁ ≤ n₁ + n₂))
-  obtain ⟨u, hu, v, hv, huv, hne, hou⟩ := exists_boundary_edge_of_reachable ho hy hr
-  refine ⟨u, hu, v, mem_compl.2 hv, ⟨huv, fun h₀ ↦ hv ?_⟩, mem_subcurrentEvent_symmDiff_iff.2 hou⟩
-  exact (mk_mem_sym2_iff.1 (mem_coe.1 (h₂ ⟨s(u, v), huv⟩ fun h ↦ hne (by simp [h₀, h])))).2
-
-/-- The combinatorial step, summed over the second current. -/
+`{u, v}` that carries current, and its part inside `Λ` joins `o` to `u`. So, for every second
+current `n₂`, the part of `n₁ + n₂` inside `Λ` admits a subcurrent with sources `{o} ∆ {u}`. -/
 private theorem switchedWeight_empty_le {Λ : Finset V} {o y : V} (ho : o ∈ Λ) (hy : y ∉ Λ)
     {n₁ : Current V} (h₁ : sources n₁ = {o} ∆ {y}) :
-    switchedWeight J Λ.sym2 ∅ n₁ ≤ ∑ u ∈ Λ, ∑ v ∈ Λᶜ,
+    switchedWeight J (Λ : Set V).sym2 ∅ n₁ ≤ ∑ u ∈ Λ, ∑ v ∈ Λᶜ,
       open scoped Classical in
-      if ∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0 then switchedWeight J Λ.sym2 ({o} ∆ {u}) n₁
-      else 0 := by
+      if ∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0 then
+        switchedWeight J (Λ : Set V).sym2 ({o} ∆ {u}) n₁ else 0 := by
   classical
-  have hsplit (u v : V) : (if ∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0 then
-        switchedWeight J Λ.sym2 ({o} ∆ {u}) n₁ else 0) =
-      ∑' n₂ : Current V, if ∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0 then
-        (if sources n₂ = ∅ ∧ (Subtype.val ⁻¹' (Λ.sym2 : Set (Sym2 V))).indicator (n₁ + n₂) ∈
-            subcurrentEvent ({o} ∆ {u}) then
-          ENNReal.ofReal (currentWeight ((Λ.sym2 : Set (Sym2 V)).indicator J) n₂) else 0)
-        else 0 := by
-    split_ifs
-    · rw [switchedWeight]
-    · simp
-  simp only [hsplit]
-  simp only [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable, switchedWeight]
-  refine tsum_le_tsum fun n₂ ↦ ?_
-  split_ifs with h
-  · by_cases hs : ∀ e : Edge V, n₂ e ≠ 0 → e.val ∈ (Λ.sym2 : Set (Sym2 V))
-    · obtain ⟨u, hu, v, hv, huv, hF⟩ := exists_boundary_of_sources_eq ho hy h₁ hs
-      refine le_trans ?_ (single_le_sum (fun _ _ ↦ zero_le) hu)
-      refine le_trans ?_ (single_le_sum (fun _ _ ↦ zero_le) hv)
-      rw [ite_eq_left huv, ite_eq_left ⟨h.1, hF⟩]
-    · rw [currentWeight_indicator, ite_eq_right hs, ENNReal.ofReal_zero]
-      exact zero_le
-  · exact zero_le
+  obtain ⟨u, hu, v, hv, huv, hne, hou⟩ :=
+    exists_boundary_edge_of_reachable (Λ := (Λ : Set V)) ho hy (reachable_of_sources_eq h₁)
+  have hmem (n₂ : Current V) : (Subtype.val ⁻¹' (Λ : Set V).sym2).indicator (n₁ + n₂) ∈
+      subcurrentEvent ({o} ∆ {u}) :=
+    isUpperSet_subcurrentEvent _ (Set.indicator_mono le_self_add)
+      (mem_subcurrentEvent_symmDiff_iff.2 hou)
+  calc switchedWeight J (Λ : Set V).sym2 ∅ n₁
+      ≤ switchedWeight J (Λ : Set V).sym2 ({o} ∆ {u}) n₁ := by
+        simp only [switchedWeight, hmem, and_true]
+        refine tsum_le_tsum fun n₂ ↦ ?_
+        split_ifs with h h'
+        exacts [le_rfl, absurd h.1 h', zero_le, le_rfl]
+    _ = if ∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0 then
+          switchedWeight J (Λ : Set V).sym2 ({o} ∆ {u}) n₁ else 0 := (ite_eq_left ⟨huv, hne⟩).symm
+    _ ≤ _ := (single_le_sum (fun _ _ ↦ zero_le) (mem_compl.2 hv)).trans
+        (single_le_sum (f := fun u ↦ ∑ v ∈ Λᶜ, if ∃ h : ¬ s(u, v).IsDiag, n₁ ⟨s(u, v), h⟩ ≠ 0 then
+          switchedWeight J (Λ : Set V).sym2 ({o} ∆ {u}) n₁ else 0) (fun _ _ ↦ zero_le) hu)
 
-/-- The terms with a given pair `{u, v}` on the boundary of `Λ`: one unit of current on `{u, v}` is
-removed, and the switching lemma is applied backwards. -/
-private theorem tsum_boundary_le (hJ : ∀ e : Edge V, 0 ≤ J e) {Λ : Finset V} (o y : V) {u v : V}
-    (hu : u ∈ Λ) (hv : v ∉ Λ) (huv : ¬ s(u, v).IsDiag) :
+/-- The terms with a given pair `{u, v}` outside `S`: they sum to at most
+`Z_{o,u}(J_S) J_{uv} Z_{v,y}(J)`, where `J_S` is the restriction of `J` to `S`. One unit of current
+on `{u, v}` is removed, and the switching lemma is applied backwards. -/
+private theorem tsum_boundary_le (hJ : ∀ e : Edge V, 0 ≤ J e) {S : Set (Sym2 V)} (o y : V) {u v : V}
+    (hS : s(u, v) ∉ S) (huv : ¬ s(u, v).IsDiag) :
     ∑' n₁ : Current V, (if sources n₁ = {o} ∆ {y} ∧ n₁ ⟨s(u, v), huv⟩ ≠ 0 then
-        switchedWeight J Λ.sym2 ({o} ∆ {u}) n₁ * ENNReal.ofReal (currentWeight J n₁) else 0) ≤
-      ENNReal.ofReal (sourcePartitionFunction ((Λ.sym2 : Set (Sym2 V)).indicator J) ({o} ∆ {u}) *
+        switchedWeight J S ({o} ∆ {u}) n₁ * ENNReal.ofReal (currentWeight J n₁) else 0) ≤
+      ENNReal.ofReal (sourcePartitionFunction (S.indicator J) ({o} ∆ {u}) *
         J s(u, v) * sourcePartitionFunction J ({v} ∆ {y})) := by
   classical
-  set S : Set (Sym2 V) := (Λ.sym2 : Set (Sym2 V)) with hS
   set e : Edge V := ⟨s(u, v), huv⟩ with he
-  have heS : e.val ∉ S := by simp [hS, he, hv]
   have hG (n₁ : Current V) : switchedWeight J S ({o} ∆ {u}) (n₁ + Pi.single e 1) =
       switchedWeight J S ({o} ∆ {u}) n₁ := by
     have hr (n₂ : Current V) : (Subtype.val ⁻¹' S).indicator (n₁ + Pi.single e 1 + n₂) =
         (Subtype.val ⁻¹' S).indicator (n₁ + n₂) := by
       ext e'
       by_cases he' : e' = e
-      · simp [he', heS]
+      · simp [he', he, hS]
       · simp [Set.indicator, he']
     simp only [switchedWeight, hr]
   have hAB : ({o} ∆ {y}) ∆ sources (Pi.single e 1) = ({v} ∆ {y} : Finset V) ∆ ({o} ∆ {u}) := by
-    have huv' : u ≠ v := ne_of_mem_of_not_mem hu hv
+    have huv' : u ≠ v := by simpa using huv
     rw [he, sources_single]
     ext a
     simp only [mem_symmDiff, mem_insert, mem_singleton]
     grind
-  refine (tsum_ne_zero_le hJ e _ _ hG).trans_eq ?_
+  refine (tsum_mul_ofReal_currentWeight_ne_zero_le (hJ e) _ fun n ↦ (hG n).le).trans_eq ?_
   rw [hAB, ← ofReal_mul_ofReal_eq_tsum_switchedWeight hJ,
     ← ENNReal.ofReal_mul (sourcePartitionFunction_nonneg hJ _), ← ENNReal.ofReal_mul (hJ e)]
   congr 1
@@ -199,11 +151,11 @@ symmetric differences, so that they are empty if the two sites agree. -/
 theorem sourcePartitionFunction_mul_le_sum_boundary (hJ : ∀ e : Edge V, 0 ≤ J e) {Λ : Finset V}
     {o y : V} (ho : o ∈ Λ) (hy : y ∉ Λ) :
     sourcePartitionFunction J ({o} ∆ {y}) *
-        sourcePartitionFunction ((Λ.sym2 : Set (Sym2 V)).indicator J) ∅ ≤
-      ∑ u ∈ Λ, ∑ v ∈ Λᶜ, sourcePartitionFunction ((Λ.sym2 : Set (Sym2 V)).indicator J) ({o} ∆ {u}) *
+        sourcePartitionFunction ((Λ : Set V).sym2.indicator J) ∅ ≤
+      ∑ u ∈ Λ, ∑ v ∈ Λᶜ, sourcePartitionFunction ((Λ : Set V).sym2.indicator J) ({o} ∆ {u}) *
         J s(u, v) * sourcePartitionFunction J ({v} ∆ {y}) := by
   classical
-  set S : Set (Sym2 V) := (Λ.sym2 : Set (Sym2 V)) with hS
+  set S : Set (Sym2 V) := (Λ : Set V).sym2 with hS
   have hJ₀ := sourcePartitionFunction_nonneg hJ
   have hK₀ := sourcePartitionFunction_nonneg (J := S.indicator J) fun e ↦
     Set.indicator_apply_nonneg fun _ ↦ hJ e
@@ -234,7 +186,7 @@ theorem sourcePartitionFunction_mul_le_sum_boundary (hJ : ∀ e : Edge V, 0 ≤ 
         rw [ENNReal.ofReal_sum_of_nonneg (hnn u hu)]
         refine sum_le_sum fun v hv ↦ ?_
         simpa only [exists_prop_of_true (hne hu hv)] using
-          tsum_boundary_le hJ o y hu (mem_compl.1 hv) (hne hu hv)
+          tsum_boundary_le (S := S) hJ o y (by simp [hS, mem_compl.1 hv]) (hne hu hv)
 
 /-- **The Simon–Lieb inequality for Ising spins.** Let `J` be a ferromagnetic coupling on a finite
 set `V` of sites, `Λ ⊆ V`, `o ∈ Λ` and `y ∉ Λ`. Then
@@ -246,7 +198,7 @@ theorem integral_mul_gibbsMeasure_rademacherMeasure_le_sum_boundary
       ∑ u : Λ, ∑ v ∈ Λᶜ,
         (∫ σ, σ ⟨o, ho⟩ * σ u ∂gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) rademacherMeasure) *
           J s(u.val, v) * ∫ σ, σ v * σ y ∂gibbsMeasure J rademacherMeasure := by
-  set K : Sym2 V → ℝ := (Λ.sym2 : Set (Sym2 V)).indicator J with hK
+  set K : Sym2 V → ℝ := (Λ : Set V).sym2.indicator J with hK
   have hcomp : K ∘ Sym2.map ((↑) : Λ → V) = J ∘ Sym2.map (↑) := by
     ext e
     refine Set.indicator_of_mem ?_ _
@@ -259,7 +211,7 @@ theorem integral_mul_gibbsMeasure_rademacherMeasure_le_sum_boundary
       (fun x _ y hy ↦ Set.indicator_of_notMem (by simp [hy]) _)
       (isAdmissible_rademacherMeasure.partitionFunction_ne_top _),
       integral_map (by fun_prop) (by fun_prop), ← integral_mul_gibbsMeasure_rademacherMeasure]
-    rfl
+    simp only [Finset.restrict_def, hK]
   have hJ₀ := sourcePartitionFunction_empty_pos J
   have hK₀ := sourcePartitionFunction_empty_pos K
   simp only [hrestrict, integral_mul_gibbsMeasure_rademacherMeasure]
@@ -273,5 +225,17 @@ theorem integral_mul_gibbsMeasure_rademacherMeasure_le_sum_boundary
   field_simp
   simp only [hK]
   ring
+
+/-- **The Simon–Lieb inequality for a single site** `Λ = {o}` and `y ≠ o`: the correlation
+`⟨σ_o σ_y⟩` is at most the sum over the sites `v ≠ o` of `J_{ov} ⟨σ_v σ_y⟩`. -/
+theorem integral_mul_gibbsMeasure_rademacherMeasure_le_sum_compl_singleton
+    (hJ : ∀ e : Edge V, 0 ≤ J e) {o y : V} (hoy : y ≠ o) :
+    ∫ σ, σ o * σ y ∂gibbsMeasure J rademacherMeasure ≤
+      ∑ v ∈ {o}ᶜ, J s(o, v) * ∫ σ, σ v * σ y ∂gibbsMeasure J rademacherMeasure := by
+  have h := integral_mul_gibbsMeasure_rademacherMeasure_le_sum_boundary hJ
+    (mem_singleton_self o) (notMem_singleton.2 hoy)
+  have ho : (default : ({o} : Finset V)) = ⟨o, mem_singleton_self o⟩ := Subsingleton.elim _ _
+  simpa [integral_mul_gibbsMeasure_rademacherMeasure, ho,
+    (sourcePartitionFunction_empty_pos _).ne'] using h
 
 end TauCeti.LatticeFieldTheory

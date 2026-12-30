@@ -10,6 +10,7 @@ public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Algebra.BigOperators.Finset.SymmDiff
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Probability.Distributions.Rademacher.Int
@@ -38,6 +39,8 @@ inequality `0 ≤ ⟨σ_A⟩`.
 * `integral_prod_gibbsMeasure_rademacherMeasure_nonneg`: Griffiths' first inequality for Ising
   spins.
 * `one_le_sourcePartitionFunction_empty`: `1 ≤ Z_∅` for a ferromagnetic coupling.
+* `tsum_mul_ofReal_currentWeight_ne_zero_le`: removing one unit of current from a pair `e` bounds a
+  sum over the currents that are nonzero on `e` by `J_e` times a sum with shifted sources.
 
 ## References
 
@@ -50,7 +53,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset TauCeti.Probability
-open scoped symmDiff
+open scoped ENNReal symmDiff
 
 namespace TauCeti.LatticeFieldTheory
 
@@ -208,6 +211,38 @@ theorem currentWeight_le_sourcePartitionFunction (hJ : ∀ e : Edge V, 0 ≤ J e
 theorem one_le_sourcePartitionFunction_empty (hJ : ∀ e : Edge V, 0 ≤ J e) :
     1 ≤ sourcePartitionFunction J ∅ := by
   simpa using currentWeight_le_sourcePartitionFunction hJ 0
+
+/-- **Removing one unit of current.** Let `J_e ≥ 0`, and let `G` be a factor that does not increase
+when one unit of current is added on the pair `e`. The sum of `G(n) w_J(n)` over the currents `n`
+with sources `A` and `n_e ≠ 0` is at most `J_e` times the sum of `G(n) w_J(n)` over the currents
+with sources `A ∆ ∂e`, where `∂e` consists of the two sites of `e`. -/
+theorem tsum_mul_ofReal_currentWeight_ne_zero_le {e : Edge V} (he : 0 ≤ J e) (A : Finset V)
+    {G : Current V → ℝ≥0∞} (hG : ∀ n, G (n + Pi.single e 1) ≤ G n) :
+    ∑' n : Current V, (if sources n = A ∧ n e ≠ 0 then
+        G n * ENNReal.ofReal (currentWeight J n) else 0) ≤
+      ENNReal.ofReal (J e) * ∑' n : Current V, (if sources n = A ∆ sources (Pi.single e 1) then
+        G n * ENNReal.ofReal (currentWeight J n) else 0) := by
+  have hiff (n : Current V) : sources n ∆ sources (Pi.single e 1) = A ↔
+      sources n = A ∆ sources (Pi.single e 1) :=
+    (symmDiff_left_involutive (sources (Pi.single e 1))).eq_iff
+  have hweight (n : Current V) : ENNReal.ofReal (currentWeight J (n + Pi.single e 1)) ≤
+      ENNReal.ofReal (J e) * ENNReal.ofReal (currentWeight J n) := by
+    rw [currentWeight_add_single, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_mul he]
+    exact ENNReal.div_le_of_le_mul (le_mul_of_one_le_right' (by simp))
+  rw [← (add_left_injective (Pi.single e 1)).tsum_eq, ← ENNReal.tsum_mul_left]
+  · refine tsum_le_tsum fun n ↦ ?_
+    simp only [sources_add, hiff, Pi.add_apply, Pi.single_eq_same, ne_eq, Nat.add_eq_zero_iff,
+      one_ne_zero, and_false, not_false_eq_true, and_true, mul_ite, mul_zero]
+    split_ifs
+    · rw [mul_left_comm]
+      exact mul_le_mul' (hG n) (hweight n)
+    · exact le_rfl
+  · intro n hn
+    have hne : n e ≠ 0 := by
+      intro h
+      simp [h] at hn
+    exact ⟨n - Pi.single e 1,
+      tsub_add_cancel_of_le (Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hne))⟩
 
 /-- For a ferromagnetic coupling, `Z_D` is positive exactly when some current with sources `D` has
 positive weight. -/
