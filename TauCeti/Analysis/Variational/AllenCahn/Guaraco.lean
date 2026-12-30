@@ -24,7 +24,7 @@ namespace TauCeti.AllenCahn
 additional critical point, a local maximum between the wells. -/
 structure IsGuaracoPotential (W : ℝ → ℝ) : Prop where
   /-- Three continuous derivatives. -/
-  smooth : ContDiff ℝ 3 W
+  contDiff : ContDiff ℝ 3 W
   /-- The energy density is nonnegative. -/
   nonneg : ∀ x, 0 ≤ W x
   /-- The left phase has zero energy. -/
@@ -32,23 +32,37 @@ structure IsGuaracoPotential (W : ℝ → ℝ) : Prop where
   /-- The right phase has zero energy. -/
   one : W 1 = 0
   /-- The left well is nondegenerate. -/
-  curvature_neg_one : 0 < iteratedDeriv 2 W (-1)
+  iteratedDeriv_two_neg_one_pos : 0 < iteratedDeriv 2 W (-1)
   /-- The right well is nondegenerate. -/
-  curvature_one : 0 < iteratedDeriv 2 W 1
+  iteratedDeriv_two_one_pos : 0 < iteratedDeriv 2 W 1
   /-- The only other critical point is an interior maximum. -/
   barrier : ∃ c ∈ Set.Ioo (-1 : ℝ) 1, IsLocalMax W c ∧
     ∀ x, deriv W x = 0 → x = -1 ∨ x = c ∨ x = 1
 
 variable {W : ℝ → ℝ}
 
-/-- Only the wells have zero potential. A zero at the barrier would force
-an interval of global minima, each of which is critical. -/
+private theorem deriv_eq_zero_of_nonneg_of_zero (hn : ∀ y, 0 ≤ W y)
+    {x : ℝ} (hx : W x = 0) : deriv W x = 0 := by
+  have hmin : IsLocalMin W x := Filter.Eventually.of_forall fun y ↦ hx ▸ hn y
+  exact hmin.deriv_eq_zero
+
+/-- The critical points are exactly the two wells and the intervening maximum. -/
+theorem IsGuaracoPotential.exists_deriv_eq_zero_iff (h : IsGuaracoPotential W) :
+    ∃ c ∈ Set.Ioo (-1 : ℝ) 1, IsLocalMax W c ∧
+      ∀ x, deriv W x = 0 ↔ x = -1 ∨ x = c ∨ x = 1 := by
+  obtain ⟨c, hc, hmax, hcrit⟩ := h.barrier
+  refine ⟨c, hc, hmax, fun x ↦ ⟨hcrit x, ?_⟩⟩
+  rintro (rfl | rfl | rfl)
+  · exact deriv_eq_zero_of_nonneg_of_zero h.nonneg h.neg_one
+  · exact hmax.deriv_eq_zero
+  · exact deriv_eq_zero_of_nonneg_of_zero h.nonneg h.one
+
+/-- A Guaraco potential vanishes exactly at the wells `-1` and `1`. -/
 theorem IsGuaracoPotential.eq_zero_iff (h : IsGuaracoPotential W) {x : ℝ} :
     W x = 0 ↔ x = -1 ∨ x = 1 := by
   obtain ⟨c, hc, hmax, hcrit⟩ := h.barrier
   have zeros (y : ℝ) (hy : W y = 0) : y = -1 ∨ y = c ∨ y = 1 := by
-    have hmin : IsLocalMin W y := Filter.Eventually.of_forall fun z ↦ hy ▸ h.nonneg z
-    exact hcrit y hmin.deriv_eq_zero
+    exact hcrit y (deriv_eq_zero_of_nonneg_of_zero h.nonneg hy)
   refine ⟨fun hx ↦ ?_, fun e ↦ e.elim (fun he ↦ he ▸ h.neg_one) (fun he ↦ he ▸ h.one)⟩
   rcases zeros x hx with h | rfl | h
   · exact Or.inl h
@@ -64,13 +78,8 @@ theorem IsGuaracoPotential.eq_zero_iff (h : IsGuaracoPotential W) {x : ℝ} :
 /-- The full transition cost is a valid positive normalization. -/
 theorem IsGuaracoPotential.surfaceTension_pos (h : IsGuaracoPotential W) :
     0 < surfaceTension W := by
-  rw [surfaceTension_def]
-  refine intervalIntegral.integral_pos (f := fun x ↦ Real.sqrt (2 * W x))
-    (by norm_num : (-1 : ℝ) < 1)
-    (continuous_const.mul h.smooth.continuous).sqrt.continuousOn
-    (fun _ _ ↦ Real.sqrt_nonneg _) ⟨0, by norm_num, ?_⟩
-  have hpos : 0 < W 0 := (h.nonneg 0).lt_of_ne (Ne.symm (by simp [h.eq_zero_iff]))
-  exact Real.sqrt_pos.2 (mul_pos two_pos hpos)
+  exact AllenCahn.surfaceTension_pos h.contDiff.continuous.continuousOn
+    ⟨0, by norm_num, (h.nonneg 0).lt_of_ne (Ne.symm (by simp [h.eq_zero_iff]))⟩
 
 /-- The scaled quartic meets Guaraco's assumptions exactly at positive rates. -/
 @[simp]
@@ -78,7 +87,7 @@ theorem isGuaracoPotential_intervalBasePotential_iff {C : ℝ} :
     IsGuaracoPotential (intervalBasePotential C) ↔ 0 < C := by
   constructor
   · intro h
-    have hp := h.curvature_one
+    have hp := h.iteratedDeriv_two_one_pos
     norm_num at hp
     linarith
   intro hC

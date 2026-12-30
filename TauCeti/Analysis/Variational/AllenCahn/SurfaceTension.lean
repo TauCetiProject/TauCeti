@@ -37,6 +37,16 @@ theorem surfaceTension_def (W : ℝ → ℝ) :
 theorem surfaceTension_zero : surfaceTension 0 = 0 := by
   simp [surfaceTension_def]
 
+/-- A potential continuous between the wells has positive transition cost if it
+is positive anywhere on the closed transition interval. -/
+theorem surfaceTension_pos {W : ℝ → ℝ} (hW : ContinuousOn W (Set.Icc (-1) 1))
+    (hpos : ∃ x ∈ Set.Icc (-1 : ℝ) 1, 0 < W x) : 0 < surfaceTension W := by
+  obtain ⟨x, hx, hp⟩ := hpos
+  rw [surfaceTension_def]
+  exact intervalIntegral.integral_pos (f := fun y ↦ Real.sqrt (2 * W y))
+    (by norm_num : (-1 : ℝ) < 1) (continuousOn_const.mul hW).sqrt
+    (fun _ _ ↦ Real.sqrt_nonneg _) ⟨x, hx, Real.sqrt_pos.2 (mul_pos two_pos hp)⟩
+
 /-- On the transition interval the square root of twice the quartic potential
 is a quadratic. The identity extends to negative rates by the real square root
 convention. -/
