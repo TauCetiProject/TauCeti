@@ -58,8 +58,7 @@ theorem unramifiedSpace_diagonal (hX : IsDeligneMumford X) :
   -- `U ×_X U ⟶ U × U ⟶ U` is étale, so its first factor is unramified.
   have h := (StackInGroupoids.representableProperty_fst_prodPair_comp_fst_iff a a).2
     ((ha.etale.baseChange a).of_le fun _ _ _ ↦ Spaces.UnramifiedSpace.of_etale)
-  have h' := RepresentableProperty.of_comp_ofSheafMap (.yoneda_obj _) (.yoneda_obj _)
-    (hX.diagonal.baseChange _) _ h
+  have h' := RepresentableProperty.of_comp_ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _ h
   rw [Spaces.unramifiedSpace_def] at h' ⊢
   exact (ha.smoothAtlas.representableProperty_diagonal_iff hX.diagonal).2 h'
 

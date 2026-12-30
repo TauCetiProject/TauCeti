@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
 
 Let `X` be a stack in groupoids over schemes whose diagonal is representable by algebraic spaces,
 for instance an algebraic stack, and let `a : U ⟶ X` be a smooth atlas. Let `Q` be a property of
-morphisms of schemes which is étale local on the source and on the target, stable under base change
-and under postcomposition with open immersions, and satisfies fpqc descent. Then the diagonal
+morphisms of schemes which is étale local on the source and on the target, stable under
+postcomposition with open immersions, and satisfies fpqc descent. Then the diagonal
 `X ⟶ X × X` has `Q` exactly when its base change `U ×_X U ⟶ U × U` along `(a, a)` does.
 
 ## Main results
@@ -178,12 +178,12 @@ theorem SmoothAtlas.exists_comp_iso_comp_prodPair {U T : Scheme.{u}}
 
 /-- **Properties of the diagonal on a smooth atlas.** Let `X` be a stack in groupoids whose diagonal
 is representable by algebraic spaces and `a : U ⟶ X` a smooth atlas. Let `Q` be a property of
-morphisms of schemes which is étale local on the source and on the target, stable under base change
-and under postcomposition with open immersions, and satisfies fpqc descent. The diagonal of `X` has
+morphisms of schemes which is étale local on the source and on the target, stable under
+postcomposition with open immersions, and satisfies fpqc descent. The diagonal of `X` has
 `Q` exactly when its base change `U ×_X U ⟶ U × U` does. -/
 theorem SmoothAtlas.representableProperty_diagonal_iff {Q : MorphismProperty Scheme.{u}}
     [Q.IsLocalAtSource Scheme.etalePrecoverage] [Q.IsLocalAtTarget Scheme.etalePrecoverage]
-    [Q.RespectsRight @IsOpenImmersion] [Q.IsStableUnderBaseChange]
+    [Q.RespectsRight @IsOpenImmersion]
     [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] {U : Scheme.{u}}
     {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
     (ha : SmoothAtlas a) (hX : IsRepresentableBySpaces (StackInGroupoids.diagonal X)) :

@@ -75,6 +75,18 @@ theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
   exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
 
+/-- If the morphism of stacks induced by a morphism `g` of fppf sheaves to a scheme has the
+representable property `P`, then `g` has `P`. -/
+theorem StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap [P.RespectsIso]
+    {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {T : Scheme.{u}}
+    {g : F ⟶ Scheme.fppfTopology.yoneda.obj T} (h : RepresentableProperty P (ofSheafMap g)) :
+    P g.hom := by
+  -- The base change of `g` along the identity of `T` is isomorphic to `g`.
+  have h' := ((representableProperty_ofSheafMap_iff g).1 h (𝟙 (yoneda.obj T))).2
+  have w := Limits.pullback.condition (f := g.hom) (g := 𝟙 (yoneda.obj T))
+  rw [Category.comp_id] at w
+  rwa [← w, P.cancel_left_of_respectsIso] at h'
+
 section Comp
 
 variable [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
@@ -153,20 +165,21 @@ end Comp
 
 /-- **Cancellation over algebraic spaces.** Let `P` respect isomorphisms, be tested on schemes over
 the target and have the property that, for morphisms of algebraic spaces, `f` has `P` whenever
-`f ≫ g` does; for instance `P` is being unramified or locally of finite type. Let `f : X ⟶ G` be a
-morphism to an algebraic space that is representable by algebraic spaces and `g : G ⟶ H` a morphism
-of algebraic spaces. If `f ≫ g` has the representable property `P`, so does `f`. -/
+`f ≫ g` does; for instance `P` is being unramified. Let `f : X ⟶ G` be a morphism to an algebraic
+space and `g : G ⟶ H` a morphism of algebraic spaces. If `f ≫ g` has the representable property `P`,
+so does `f`. -/
 theorem RepresentableProperty.of_comp_ofSheafMap [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
     [(P.inverseImage Spaces.AlgSpace.toPresheaf.{u}).HasOfPostcompProperty ⊤]
     {G H : Sheaf Scheme.fppfTopology.{u} (Type u)} (hG : Spaces.IsAlgebraicSpace G.obj)
     (hH : Spaces.IsAlgebraicSpace H.obj) {f : X ⟶ (StackInGroupoids.ofSheaf G).toSchPseudofunctor}
-    (hf : IsRepresentableBySpaces f) (g : G ⟶ H)
+    (g : G ⟶ H)
     (h : RepresentableProperty P (f ≫ StackInGroupoids.ofSheafMap g)) :
     RepresentableProperty P f := by
-  have hG' : IsRepresentableBySpace (StackInGroupoids.ofSheaf G).toSchPseudofunctor := by
+  have hH' : IsRepresentableBySpace (StackInGroupoids.ofSheaf H).toSchPseudofunctor := by
     rwa [StackInGroupoids.ofSheaf_toSchPseudofunctor, isRepresentableBySpace_ofPresheaf_iff]
   -- In a presentation `F` of `X`, the morphism `f` is a morphism `α` of sheaves.
-  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 (hf.isRepresentableBySpace hG')
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 
+    (h.isRepresentableBySpaces.isRepresentableBySpace hH')
   obtain ⟨α, hα⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ f)
   -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations.
   have h' : RepresentableProperty P (StackInGroupoids.ofSheafMap (α ≫ g)) :=

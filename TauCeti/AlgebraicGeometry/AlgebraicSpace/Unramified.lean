@@ -164,13 +164,28 @@ theorem iff_pullback_snd_of_etaleAtlas {f : F ⟶ G} {V : Scheme.{u}} {b : yoned
     (hb : EtaleAtlas b) : UnramifiedSpace f ↔ UnramifiedSpace (pullback.snd f b) :=
   EtaleLocal.iff_pullback_snd_of_etaleAtlas hb
 
-/-- If `f ≫ g` is unramified, then so is `f`, for every morphism `g`. Each of `F`, `G` and `H` only
-needs an étale atlas. -/
-theorem of_comp (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
-    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b)
-    (hH : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ H), EtaleAtlas c) {f : F ⟶ G} {g : G ⟶ H}
-    (hfg : UnramifiedSpace (f ≫ g)) : UnramifiedSpace f :=
-  EtaleLocal.of_comp (Q := ⊤) hF hfg (.top hG hH g)
+/-- If `f ≫ g` is unramified, then so is `f`, for every morphism `g`. Only `G` needs an étale
+atlas. -/
+theorem of_comp (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G}
+    {g : G ⟶ H} (hfg : UnramifiedSpace (f ≫ g)) : UnramifiedSpace f := by
+  obtain ⟨U, W, a, c, h, ha, hc, w, _⟩ := EtaleLocal.iff_exists_square.1 hfg
+  obtain ⟨V, b, hb⟩ := hG
+  obtain ⟨U', p, k, hp, w'⟩ := ha.exists_commSq hb f
+  -- `p ≫ h` is a chart of `f ≫ g`. It factors through `l : U' ⟶ W ×_H V`, a chart of `f`.
+  have w₁ : yoneda.map (p ≫ h) ≫ c = yoneda.map k ≫ b ≫ g := by
+    rw [Functor.map_comp, Category.assoc, ← w, ← reassoc_of% w']
+  have hu : Unramified (p ≫ h) := EtaleLocal.prop (P := @Unramified) hfg hp.etale hc
+    (by rw [w₁, Category.assoc, reassoc_of% w'])
+  let l := hc.rep.lift' (p ≫ h) k w₁
+  have hl : l ≫ hc.rep.fst' (b ≫ g) = p ≫ h := hc.rep.lift'_fst _ _ _
+  have : Unramified (l ≫ hc.rep.fst' (b ≫ g)) := hl ▸ hu
+  have : Etale (hc.rep.snd (b ≫ g)) := hc.property_snd _
+  have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
+  have := relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})
+  refine EtaleLocal.iff_exists_square.2 ⟨U', _, _, yoneda.map (hc.rep.snd (b ≫ g)) ≫ b, l, hp,
+    comp_mem _ _ _ (relative_map ‹Etale (hc.rep.snd (b ≫ g))›) hb.etale, ?_,
+    .of_comp l (hc.rep.fst' (b ≫ g))⟩
+  rw [w', ← Functor.map_comp_assoc, hc.rep.lift'_snd]
 
 /-- **Étale morphisms** of algebraic spaces are unramified. -/
 theorem of_etale {f : F ⟶ G} (hf : IsEtaleSpace f) : UnramifiedSpace f :=
@@ -218,8 +233,7 @@ instance unramifiedSpace_isMultiplicative :
 /-- If a composite `f ≫ g` of morphisms of algebraic spaces is unramified, so is `f`. -/
 instance unramifiedSpace_hasOfPostcompProperty :
     (UnramifiedSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ where
-  of_postcomp {F G H} _ _ _ hfg := .of_comp F.property.exists_etaleAtlas
-    G.property.exists_etaleAtlas H.property.exists_etaleAtlas hfg
+  of_postcomp {_ G _} _ _ _ hfg := .of_comp G.property.exists_etaleAtlas hfg
 
 end AlgSpace
 

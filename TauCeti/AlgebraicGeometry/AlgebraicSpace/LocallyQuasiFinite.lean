@@ -67,9 +67,9 @@ universe u
 
 variable {F G H : SchemePresheaf.{u}}
 
-/-- Let `a ≫ f = h ≫ b` be a square with `f` a monomorphism, `a` an étale atlas from a scheme `U` and
-`h : U ⟶ V` a morphism of schemes. Then the projection `U ×_V U ⟶ U` is a monomorphism followed by
-an étale morphism, through the scheme `U ×_F U`. -/
+/-- Let `a ≫ f = h ≫ b` be a square with `f` a monomorphism, `a` an étale atlas from a scheme `U`
+and `h : U ⟶ V` a morphism of schemes. Then the projection `U ×_V U ⟶ U` is a monomorphism followed
+by an étale morphism, through the scheme `U ×_F U`. -/
 theorem EtaleAtlas.exists_mono_etale_comp_eq_snd {f : F ⟶ G} [Mono f] {U V : Scheme.{u}}
     {a : yoneda.obj U ⟶ F} {b : yoneda.obj V ⟶ G} {h : U ⟶ V} (ha : EtaleAtlas a)
     (w : a ≫ f = yoneda.map h ≫ b) :

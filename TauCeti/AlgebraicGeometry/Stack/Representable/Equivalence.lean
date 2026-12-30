@@ -113,6 +113,20 @@ theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
     IsRepresentableBySpaces f ↔ IsRepresentableBySpaces f' :=
   isRepresentableBySpaces_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
 
+/-- The first projection of the 2-fibre product `Z ×_Y X` along isomorphic morphisms `z ≅ z'` from
+`Z` to `Y` has the representable property `P` for `z` exactly when it has it for `z'`. -/
+theorem representableProperty_fst_iff_of_iso {z z' : Z ⟶ Y} (e : z ≅ z') (f : X ⟶ Y) :
+    RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z f) ↔
+      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z' f) := by
+  -- Through the swaps, this is the change of the right factor by `𝟙 Z` and `e`.
+  let m := twoFiberProduct.mapRight.{u + 1, u} f (𝟙 Z) (e ≪≫ (λ_ z').symm)
+  let κ := twoFiberProduct.swap.{u + 1, u} z f ≫ m ≫ twoFiberProduct.swap.{u + 1, u} f z'
+  refine representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)
+  exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
+    whiskerLeftIso m (twoFiberProduct.swapCompFst.{u + 1, u} f z') ≪≫
+    twoFiberProduct.mapRightCompSnd.{u + 1, u} f (𝟙 Z) _ ≪≫ ρ_ _) ≪≫
+      twoFiberProduct.swapCompSnd.{u + 1, u} z f
+
 /-- Composing with `ψ` and then with its inverse does not change `f`, up to isomorphism. -/
 private noncomputable def compCompInvIso (f : X ⟶ Y) (ψ : Y ⟶ Z)
     [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
