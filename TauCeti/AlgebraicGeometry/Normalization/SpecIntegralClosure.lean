@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
-import TauCeti.RingTheory.IntegralClosure.TensorProduct
+import TauCeti.RingTheory.IntegralClosure.FiniteType
 
 /-!
 # Relative normalization of a morphism of affine schemes
@@ -233,18 +233,12 @@ universe u
 `F`-algebra with compatible `A`-algebra structure. If `L` is not a finite `F`-module, the morphism
 `Spec (integralClosure A L) ⟶ Spec A` is not locally of finite type. -/
 theorem not_locallyOfFiniteType_spec_algebraMap_integralClosure_of_not_finite
-    (A F L : Type u) [CommRing A] [Field F] [Algebra A F] [IsFractionRing A F]
+    (A L : Type u) (F : Type*) [CommRing A] [Field F] [Algebra A F] [IsFractionRing A F]
     [CommRing L] [Algebra A L] [Algebra F L] [IsScalarTower A F L] [Algebra.IsAlgebraic F L]
     (hL : ¬ Module.Finite F L) :
     ¬ LocallyOfFiniteType (Spec.algebraMap A (integralClosure A L)) := by
   intro hType
-  have : Algebra.FiniteType A (integralClosure A L) :=
-    LocallyOfFiniteType.Spec_algebraMap_iff.mp hType
-  have hModule : Module.Finite A (integralClosure A L) := Algebra.IsIntegral.finite
-  have hGenerators : (integralClosure A L).toSubmodule.FG :=
-    (Module.Finite.iff_fg (N := (integralClosure A L).toSubmodule)).mp hModule
-  have hSpan : (Submodule.span F ((integralClosure A L).toSubmodule : Set L)).FG := hGenerators.span
-  rw [Subalgebra.coe_toSubmodule, span_integralClosure_eq_top] at hSpan
-  exact hL ⟨hSpan⟩
+  exact not_finiteType_integralClosure_of_not_finite hL
+    (LocallyOfFiniteType.Spec_algebraMap_iff.mp hType)
 
 end TauCeti.AlgebraicGeometry

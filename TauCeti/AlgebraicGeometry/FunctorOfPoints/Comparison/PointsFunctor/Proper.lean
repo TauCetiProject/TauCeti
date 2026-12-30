@@ -7,15 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Ring
-public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Proper
-import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Normalization.SpecIntegralClosure
-import TauCeti.FieldTheory.IsAlgClosed.InfiniteDegree
 import TauCeti.RingTheory.TestRing
 
 /-!
@@ -32,18 +27,12 @@ algebraically closed field `K` whose structure map sends `R` into a valuation ri
 extends to an `O`-point by the valuative criterion for the universally closed `s`, and every
 `O`-point factors through `a`, since any two elements of `O` are comparable for divisibility.
 
-The spectrum of the algebraic integers has a proper functor of points over `ℤ`. Its structure
-morphism fails to be locally of finite type.
-
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isProperOver_ringPointsToBase`: for a separated and universally
   closed morphism `s`, the functor of points of `X` (`AlgebraicGeometry.Scheme.ringPoints`, with
   the structure maps `AlgebraicGeometry.Scheme.Hom.ringPointsToBase`) is proper over `R`. In
   particular this holds for a proper `s`.
-* `TauCeti.isProperOver_ringPoints_and_not_locallyOfFiniteType_algebraicIntegers`: the functor of
-  points of the spectrum of the algebraic integers is proper over `ℤ`, and the structure morphism
-  fails to be locally of finite type.
 
 ## References
 
@@ -96,27 +85,3 @@ theorem isProperOver_ringPointsToBase [IsSeparated s] [UniversallyClosed s] :
     exact lifting.fac_left
 
 end AlgebraicGeometry.Scheme.Hom
-
-open AlgebraicGeometry
-
-namespace TauCeti
-
-/-- The spectrum of the algebraic integers has a proper points functor over `ℤ`. Its structure
-morphism fails to be locally of finite type. -/
-theorem isProperOver_ringPoints_and_not_locallyOfFiniteType_algebraicIntegers :
-    let A := integralClosure ℤ (AlgebraicClosure ℚ)
-    let s := Spec.algebraMap ℤ A
-    (Spec (CommRingCat.of A)).ringPoints.IsProperOver s.ringPointsToBase ∧
-      ¬ LocallyOfFiniteType s := by
-  dsimp only
-  refine ⟨Scheme.Hom.isProperOver_ringPointsToBase _, ?_⟩
-  refine AlgebraicGeometry.not_locallyOfFiniteType_spec_algebraMap_integralClosure_of_not_finite
-    ℤ ℚ (AlgebraicClosure ℚ) ?_
-  let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  exact (Rat.padicValuation 2).not_finite_of_isAlgClosed (x := ((2 : ℕ) : ℚ))
-    (by rw [Rat.padicValuation_self]; exact WithZero.exp_ne_zero)
-    (by
-      rw [Rat.padicValuation_self]
-      exact fun h ↦ (by decide : (-1 : ℤ) ≠ 0) (WithZero.exp_eq_one.mp h))
-
-end TauCeti
