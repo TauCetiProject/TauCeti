@@ -274,11 +274,11 @@ theorem relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier
     exact ⟨isInvariant_relativeLiouvilleSkeleton hX hXc t hp.1,
       isInvariant_relativeLiouvilleSkeleton hY hYc t hp.2⟩
 
-/-- Three strata of a product stop (GPS24a §1.2, (1.5)). For a pair, its
-representative on the rounded boundary lies in the product stop precisely when at least one
-coordinate escapes and every escaping coordinate hits its own stop. In the middle
-stratum both coordinates escape,
-with no restriction on the difference of their boundary times. -/
+/-- Three strata of a product stop (GPS24a §1.2, (1.5)). Flowing a pair by the negative
+of its product boundary time gives a point in the product stop precisely when at least one
+coordinate escapes and every escaping coordinate hits its own stop. If both escape, their
+boundary times can differ arbitrarily. If both are trapped, the product boundary time defaults
+to zero, so the pair stays off the frontier. -/
 theorem flowOf_neg_liouvilleBoundaryTime_mem_prod_stop_iff
     {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M × N) ℝ 1}
     {U : Set (M × N)} (h : IsLiouvilleCompletion Ω Λ U)
