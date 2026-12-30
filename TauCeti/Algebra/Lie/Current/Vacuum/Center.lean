@@ -45,20 +45,6 @@ local notation "J" => currentField (envelopingAction (M := (VacuumModule Φ hΦ 
 
 variable [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
 
-/-- States whose nonnegative modes annihilate a specified vector. -/
-private def modeAnnihilator (v : VacuumModule Φ hΦ hΦs a) :
-    Submodule R (VacuumModule Φ hΦ hΦs a) where
-  carrier := {b | ∀ n : ℤ, 0 ≤ n → (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field b)[[n]]) v = 0}
-  zero_mem' := by simp
-  add_mem' := by intro b d hb hd n hn; simp [hb n hn, hd n hn]
-  smul_mem' := by intro r b hb n hn; simp [hb n hn]
-
-/-- Membership in the proof-specific annihilator is the vanishing of nonnegative modes. -/
-private theorem mem_modeAnnihilator (v b : VacuumModule Φ hΦ hΦs a) :
-    b ∈ modeAnnihilator Φ hΦ hΦs a v ↔
-      ∀ n : ℤ, 0 ≤ n → (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field b)[[n]]) v = 0 :=
-  Iff.rfl
-
 /-- It suffices to test the nonnegative modes of the generating currents. -/
 theorem mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply_eq_zero
     (v : VacuumModule Φ hΦ hΦs a) :
@@ -70,29 +56,26 @@ theorem mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply
       (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) n hn
     rwa [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum] at h
   · intro hv
-    have htop : modeAnnihilator Φ hΦ hΦs a v = ⊤ := by
-      apply eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
-      · rw [mem_modeAnnihilator]
-        intro n hn
-        rw [← vacuumFormalVertexAxioms_vacuum Φ hΦ hΦs a,
-          (vacuumFormalVertexAxioms Φ hΦ hΦs a).ncoeff_field_vacuum_of_ne
-            (show n ≠ -1 by omega), LinearMap.zero_apply]
-      · intro x m b hb
-        rw [mem_modeAnnihilator]
-        intro n hn
-        rw [mem_modeAnnihilator] at hb
-        have h := (vacuumFormalVertexAxioms Φ hΦ hΦs a).ncoeff_field_ncoeff_apply_apply_eq_sum
-          (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) b v m n (K := 0)
-          (fun j _ ↦ by
-            rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum]
-            exact hv x j (Int.natCast_nonneg j))
-          (fun j _ ↦ hb (n + j) (by omega))
-        rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum] at h
-        simpa using h
     rw [(vacuumFormalVertexAxioms Φ hΦ hΦs a).mem_center]
-    intro b n hn
-    have hb : b ∈ modeAnnihilator Φ hΦ hΦs a v := by rw [htop]; trivial
-    exact (mem_modeAnnihilator Φ hΦ hΦs a v b).mp hb n hn
+    intro b
+    induction b using vacuumModule_induction with
+    | vacuum =>
+      intro n hn
+      rw [← vacuumFormalVertexAxioms_vacuum Φ hΦ hΦs a,
+        (vacuumFormalVertexAxioms Φ hΦ hΦs a).ncoeff_field_vacuum_of_ne
+          (show n ≠ -1 by omega), LinearMap.zero_apply]
+    | ncoeff_apply x m b hb =>
+      intro n hn
+      have h := (vacuumFormalVertexAxioms Φ hΦ hΦs a).ncoeff_field_ncoeff_apply_apply_eq_sum
+        (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) b v m n (K := 0)
+        (fun j _ ↦ by
+          rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum]
+          exact hv x j (Int.natCast_nonneg j))
+        (fun j _ ↦ hb (n + j) (by omega))
+      rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum] at h
+      simpa using h
+    | add b d hb hd => intro n hn; simp [hb n hn, hd n hn]
+    | smul r b hb => intro n hn; simp [hb n hn]
 
 /-- Invariance under formal currents of nonnegative order implies center membership. -/
 theorem mem_center_vacuumFormalVertexAxioms_of_forall_envelopingι_smul_eq_zero
