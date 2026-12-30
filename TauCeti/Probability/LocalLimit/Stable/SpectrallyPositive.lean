@@ -74,12 +74,6 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_isLittleO_charF
     (measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hident 0).aemeasurable_fst
   obtain ⟨hα2, hc0⟩ := le_two_and_pos_of_isLittleO_charFun_sub_cpow hα hc hφ
   have hr : 0 < c ^ α⁻¹ := Real.rpow_pos_of_pos hc0 _
-  -- The centering constants of the limit law `m + c ^ (1 / α) Z`.
-  have hS1 : stableS1Location α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
-      (m + c ^ α⁻¹ * stableLocation α) = m := by
-    rw [stableS1Location_of_ne_one hα.ne', stableLocation_def, NNReal.coe_mul,
-      Real.coe_toNNReal _ hr.le]
-    ring
   have hshift (t : ℝ) : charFun (P.map fun ω ↦ (X 0 ω - m : ℝ)) t =
       Complex.exp (-(m * t * Complex.I)) * charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t := by
     simpa [mul_comm t m] using hX.charFun_map_sub_const m t
@@ -92,7 +86,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_isLittleO_charF
   have harg : (k - (n - (n : ℝ) ^ α⁻¹) * m) / (n : ℝ) ^ α⁻¹ - m = (k - n * m) / (n : ℝ) ^ α⁻¹ := by
     field_simp
     ring
-  simpa only [stableCentering_of_ne_one hα.ne', hS1, stablePDFReal_rpow_inv_mul_stableScale hc0.le,
-    harg] using hn k hk
+  simpa only [stableCentering_of_ne_one hα.ne', stableS1Location_rpow_inv_mul_stableScale hc0.le,
+    stablePDFReal_rpow_inv_mul_stableScale hc0.le, harg] using hn k hk
 
 end TauCeti.Probability

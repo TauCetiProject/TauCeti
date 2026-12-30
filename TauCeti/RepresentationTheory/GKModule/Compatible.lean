@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.EndLie.Conj
 public import TauCeti.Geometry.Lie.Tangent.Differential
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 public import TauCeti.RepresentationTheory.GKModule.Basic
 
 /-!
@@ -43,6 +44,8 @@ harmonic analysis is a `TauCeti.GKModule` `M` with `M.IsCompatible ι` and
 
 ## Main statements
 
+* `TauCeti.GKModule.IsCompatible.isContinuousGFinite`: the action of `K` on a compatible
+  `(𝔤, K)`-module is continuous and locally finite.
 * `TauCeti.GKModule.isCompatible_glStd`: `glStd V` is compatible with the differentiated inclusion
   of `GL(V)` in itself.
 
@@ -76,6 +79,13 @@ structure IsCompatible (M : GKModule Ad V) (ι : GroupLieAlgebra I K →ₗ[ℝ]
   /-- The differential of the `K`-action at `1` is the action of `Lie K` through `ι`. -/
   mfderiv_apply (f : Module.Dual k V) (v : V) (X : GroupLieAlgebra I K) :
     mfderiv I 𝓘(ℝ, k) (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆
+
+omit [IsScalarTower ℝ k 𝔤] in
+/-- The action of `K` on a compatible `(𝔤, K)`-module is continuous and locally finite. -/
+theorem IsCompatible.isContinuousGFinite {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
+    (hM : M.IsCompatible ι) : M.ρ.IsContinuousGFinite where
+  isGFinite := M.isGFinite
+  continuous_dual_apply f v := (hM.contMDiff f v).continuous
 
 section GeneralLinear
 

@@ -11,14 +11,11 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Pullback
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
+import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.Data.Int.MulPred
 
 /-!
@@ -75,18 +72,11 @@ private theorem eulerDegree_pullback_mulBy (A : AbelianVariety K)
     inferInstanceAs (RelativeDimensionLE 1 A.toOver.hom)
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one K
     ((relativeDimensionLE_iff_of_field (A.toScheme ↘ Spec (.of K))).mp inferInstance)
-  have hu : pullback η[A.toOver].left c = 1 :=
-    Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
   have : IsIso ι[A.toOver].left :=
     inferInstanceAs (IsIso ((Over.forget (Spec (.of K))).map ι[A.toOver]))
   have hi := eulerDegree_pullback_of_isIso (k := K) ι[A.toOver].left ι[A.toOver].w c
-  have hcube : pullback (Hom.toSchemeHom (mulBy A n)) c =
-      c ^ (n * (n + 1) / 2) * pullback ι[A.toOver].left c ^ (n * (n - 1) / 2) := by
-    rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
-      pullback_zpow_id_left_of_cubeClass_eq_one (cubeClass_eq_one c), pullback_one_point hu,
-      one_zpow, _root_.mul_one]
   dsimp only
-  rw [hcube]
+  rw [pullback_toSchemeHom_mulBy]
   simp only [eulerDegree_mul_of_isIntegral, eulerDegree_zpow_of_isIntegral, hi]
   rw [← add_mul, Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two]
 
@@ -164,15 +154,10 @@ theorem deg_mulBy_mul_eulerIntersectionNumber (A : AbelianVariety K) {g : ℕ} (
   have : IsFinite (Hom.toSchemeHom (mulBy A n)) := hf.isFinite
   have : Flat (Hom.toSchemeHom (mulBy A n)) := hf.flat
   have : (Hom.toSchemeHom (mulBy A n)).IsOver (Spec (.of K)) := ⟨(Hom.toOverHom (mulBy A n)).w⟩
-  have hu : pullback η[A.toOver].left c = 1 :=
-    Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
-  have hpull : pullback (Hom.toSchemeHom (mulBy A n)) c = c ^ (n ^ 2) := by
-    rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
-      pullback_zpow_of_cubeClass_eq_one_of_symmetric (cubeClass_eq_one c) hu hc, Over.id_left,
-      pullback_id]
   have hp := eulerIntersectionNumber_pullback_eq_finrank_mul K hX (Hom.toSchemeHom (mulBy A n))
     (fun _ ↦ c) A.zeroPoint
-  rw [← deg_eq_finrank hf, hpull, eulerIntersectionNumber_zpow K hX] at hp
+  rw [← deg_eq_finrank hf, pullback_toSchemeHom_mulBy_of_symmetric A hc,
+    eulerIntersectionNumber_zpow K hX] at hp
   rw [← hp, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm 2]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

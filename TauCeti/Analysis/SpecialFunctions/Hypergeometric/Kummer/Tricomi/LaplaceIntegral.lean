@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
@@ -38,6 +42,9 @@ the integral by which `U` is usually introduced as the solution of Kummer's equa
 * `Complex.integrableOn_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi`: the integrand is integrable
   on `(0, ∞)` for `0 < Re a` and `0 < Re z`;
 * `Complex.kummerU_eq_integral`: the Laplace integral DLMF 13.4.4.
+* `Complex.kummerULog_eq_inv_Gamma_mul_rayLaplace`: the same integral along the ray `arg t = θ`,
+  `|θ| < π`, for the continuation `U(a, b, e^w)` on the strip `|Im w + θ| < π/2`. Together the rays
+  cover `|Im w| < 3π/2`.
 * `Complex.kummerU_eq_cpow_mul_integral` gives the rescaled integral on the slit plane.
 
 ## Implementation notes
@@ -524,6 +531,48 @@ theorem kummerU_eq_integral {a b z : ℂ} (ha : 0 < a.re) (hz : 0 < z.re) :
     fun b hb => laplaceU_eq_Gamma_mul_kummerU_of_re_mem_Ioo ha hb.1 hb.2 hz)) b
   unfold laplaceU at h
   rw [h, ← mul_assoc, inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos ha), one_mul]
+
+/-- **The Laplace integral of Tricomi's function along a rotated ray.** For `Re a > 0`, `|θ| < π`
+and `|Im w + θ| < π/2`, `U(a, b, e^w) = Γ(a)⁻¹ ∫ e^{−e^w t} t^{a−1} (1 + t)^{b−a−1} dt`, where the
+integral is taken along the ray from `0` to `∞ e^{iθ}` and the left side is the continuation of
+`U(a, b, ·)` to the logarithmic plane. For `θ = 0` this is DLMF 13.4.4. -/
+theorem kummerULog_eq_inv_Gamma_mul_rayLaplace {a b w : ℂ} (ha : 0 < a.re) {θ : ℝ} (hθ : |θ| < π)
+    (hw : |w.im + θ| < π / 2) :
+    kummerULog a b w = (Gamma a)⁻¹ *
+      TauCeti.rayLaplace (fun t => t ^ (a - 1) * (1 + t) ^ (b - a - 1)) θ w := by
+  set S : Set ℂ := {u | |u.im + θ| < π / 2} with hS
+  have hSo : IsOpen S := by
+    simpa [preimage, hS] using
+      (TauCeti.isOpen_setOf_abs_im_lt (π / 2)).preimage
+        (continuous_id.add (continuous_const (y := (θ * I : ℂ))))
+  have hSc : IsPreconnected S := by
+    simpa [preimage, hS] using
+      ((TauCeti.convex_setOf_abs_im_lt (π / 2)).translate_preimage_left (θ * I)).isPreconnected
+  -- both sides are holomorphic on the strip, and they agree where it meets `|Im u| < π/2`
+  have hL : AnalyticOnNhd ℂ (kummerULog a b) S :=
+    DifferentiableOn.analyticOnNhd (by fun_prop) hSo
+  have hR : AnalyticOnNhd ℂ (fun u => (Gamma a)⁻¹ *
+      TauCeti.rayLaplace (fun t => t ^ (a - 1) * (1 + t) ^ (b - a - 1)) θ u) S :=
+    ((differentiableOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) θ).const_mul _).analyticOnNhd
+      hSo
+  have hθ2 : |θ / 2| < π / 2 := by
+    rw [abs_div, abs_two]
+    linarith
+  have hu₀ : (-(θ / 2 : ℝ) * I : ℂ) ∈ S := by
+    simp only [hS, mem_ofPred_eq]
+    convert hθ2 using 2
+    simp
+    ring
+  refine hL.eqOn_of_preconnected_of_eventuallyEq hR hSc hu₀ ?_ hw
+  have h0 : ∀ᶠ u in 𝓝 (-(θ / 2 : ℝ) * I : ℂ), |u.im| < π / 2 :=
+    (TauCeti.isOpen_setOf_abs_im_lt (π / 2)).mem_nhds (by simpa [abs_div] using hθ2)
+  filter_upwards [h0, hSo.mem_nhds hu₀] with u hu huS
+  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
+  rw [eqOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) hθ (θ' := 0) (by simp [Real.pi_pos])
+      ⟨huS, by simpa using hu⟩, TauCeti.rayLaplace_zero_angle,
+    ← kummerU_exp a b (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]),
+    kummerU_eq_integral ha (re_exp_pos_of_abs_im_lt hu)]
+  simp only [smul_eq_mul, mul_assoc]
 
 /-- For `Re a > 0` and `z` in the slit plane, Tricomi's function satisfies
 `U(a, b, z) = z^{1−b} / Γ(a) ∫₀^∞ t^{a−1} e^{−t} (t + z)^{b−a−1} dt`. -/

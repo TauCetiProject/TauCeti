@@ -12,8 +12,9 @@ public import Mathlib.Data.Finset.Sum
 # Images and erasures of finite sets on sum types, and families indexed by them
 
 These identities compute the image of a disjoint sum, the two projections of an image under
-`Sum.map`, of a filtered set, and after erasing an element of either summand. They are used to
-calculate joins of simplicial complexes factor by factor.
+`Sum.map`, of a filtered set, and after erasing an element of either summand, and the
+intersection of two disjoint sums. They are used to calculate joins of simplicial complexes factor
+by factor.
 
 A family indexed by a finite set `s` of `α ⊕ β` is the pair of its restrictions to the sets of
 left and right indices of `s`, such as the left part `s.toLeft` and the right part `s.toRight`
@@ -27,6 +28,8 @@ with restriction to a smaller finite set.
 
 ## Main results
 
+* `Finset.exists_subset_range_sumMap_val`: a finite set of `α ⊕ α` lies in a diagonal block
+  `t ⊕ t` with `t` finite.
 * `Finset.image_sumMap_disjSum`: mapping the summands commutes with disjoint union.
 * `Finset.toLeft_image_sumMap` and `Finset.toRight_image_sumMap`: projections of an image
   under `Sum.map`.
@@ -34,6 +37,7 @@ with restriction to a smaller finite set.
   `Finset.toRight_erase_inr`: projections after erasing an element of either summand.
 * `Finset.toLeft_empty` and `Finset.toRight_empty`: projections of the empty set.
 * `Finset.toLeft_filter` and `Finset.toRight_filter`: projections of a filtered set.
+* `Finset.disjSum_inter_disjSum`: the intersection of two disjoint sums is taken summand by summand.
 * `Finset.disjoint_disjSum_iff`: disjointness from a disjoint sum is characterized by disjointness
   from its two projections.
 * `Equiv.piFinsetSum_restrict₂`: splitting a family commutes with restriction.
@@ -101,6 +105,12 @@ theorem toRight_erase_inr [DecidableEq α] [DecidableEq β] (s : Finset (α ⊕ 
   ext a
   simp
 
+/-- Every finite subset of `α ⊕ α` lies in the block `t ⊕ t` of some finite set `t`. -/
+theorem exists_subset_range_sumMap_val (s : Finset (α ⊕ α)) :
+    ∃ t : Finset α, (s : Set (α ⊕ α)) ⊆ Set.range (Sum.map ((↑) : t → α) ((↑) : t → α)) := by
+  classical
+  exact ⟨s.toLeft ∪ s.toRight, by rintro (i | i) hi <;> simp_all⟩
+
 /-- The left projection of the empty set is empty. -/
 @[simp]
 theorem toLeft_empty : (∅ : Finset (α ⊕ β)).toLeft = ∅ := by
@@ -126,6 +136,12 @@ theorem toRight_filter (s : Finset (α ⊕ β)) (p : α ⊕ β → Prop) [Decida
     {x ∈ s | p x}.toRight = {b ∈ s.toRight | p (Sum.inr b)} := by
   ext
   simp
+
+/-- The intersection of two disjoint sums is the disjoint sum of the intersections. -/
+@[simp]
+theorem disjSum_inter_disjSum [DecidableEq α] [DecidableEq β] (s s' : Finset α)
+    (t t' : Finset β) : s.disjSum t ∩ s'.disjSum t' = (s ∩ s').disjSum (t ∩ t') := by
+  ext (x | x) <;> simp
 
 /-- Disjointness from a disjoint sum is equivalent to disjointness from its two projections. -/
 @[simp]

@@ -47,6 +47,8 @@ index.
   of a concatenation of two tuples are those of the first tuple.
 * `Fin.partialProd_eq_prod_range`, `Fin.partialSum_eq_sum_range`: the partial products (sums) of
   the first terms of a sequence are products (sums) over `Finset.range`.
+* `Fin.partialProd_eq_prod_castLE`, `Fin.partialSum_eq_sum_castLE`: the `i`-th partial product (sum)
+  as a product (sum) over `Fin i`.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
   are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
@@ -174,6 +176,17 @@ theorem partialProd_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 
   congr 1
   ext k
   simp
+
+/-- The `i`-th partial product is the product of the first `i` entries, indexed by `Fin i`. -/
+@[to_additive /-- The `i`-th partial sum is the sum of the first `i` entries, indexed by
+`Fin i`. -/]
+theorem partialProd_eq_prod_castLE {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M)
+    (i : Fin (n + 1)) : partialProd f i = ∏ l : Fin i, f (castLE i.is_le l) := by
+  induction i using Fin.induction with
+  | zero => exact (partialProd_zero f).trans (prod_univ_zero _).symm
+  | succ i ih =>
+    rw [partialProd_succ, ih]
+    exact (prod_univ_castSucc fun l : Fin (i + 1) => f (castLE i.isLt l)).symm
 
 /-- The last entry times the preceding partial product is the product of all entries. -/
 theorem last_mul_partialProd {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) :

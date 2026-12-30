@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RepresentationTheory.Character.OfGL
+public import TauCeti.RingTheory.Pseudocharacter.Basic
 import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
+import TauCeti.RingTheory.Pseudocharacter.Reconstruction
 import TauCeti.RingTheory.TraceFunctional.Realization
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -17,9 +19,10 @@ import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 Over an algebraically closed field of characteristic zero, every function on a group satisfying
 all polynomial identities among traces of homomorphisms to `GL n k`, for any finite index type
 `n`, is the character of a semisimple representation on `n → k`. Empty index types are allowed.
-The hypothesis requires every polynomial trace identity, which is stronger than the
-pseudocharacter relations. The result is therefore weaker than Taylor–Rouquier reconstruction
-from a pseudocharacter.
+The hypothesis requires every polynomial trace identity, which formally includes the
+pseudocharacter relations. By the Taylor–Rouquier theorem these relations imply all the others: a
+pseudocharacter on `k[G]` is the trace of a homomorphism to `GL n k`, so it satisfies every trace
+identity and is also the character of a semisimple representation.
 
 The proof extends the function to the group algebra and quotients by the trace-pairing kernel.
 Evaluation minors bound the dimension of this quotient. Integral Newton polynomials detect
@@ -32,6 +35,8 @@ then realizes the trace, and semisimplification supplies native representation s
   semisimple representation on `n → k` with the prescribed character.
 * `TauCeti.exists_gl_trace_eq_of_trace_identities` gives the corresponding homomorphism to
   `GL n k`, using the same finite index type as the trace identities hypothesis.
+* `TauCeti.IsPseudocharacter.exists_gl_trace_eq` gives this homomorphism for a pseudocharacter on
+  the group algebra.
 
 ## Provenance
 
@@ -149,5 +154,17 @@ theorem exists_gl_trace_eq_of_trace_identities [IsAlgClosed k] [CharZero k] {T :
     Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
   exact ⟨r, ρ.ofGL_mapEquiv_toMatrix_asGroupHom ▸ hρ,
     fun g ↦ (ρ.trace_toLin_symm_asGroupHom g).trans (congrFun hchar g)⟩
+
+/-- **The Taylor–Rouquier theorem for groups.** Over an algebraically closed field `k` of
+characteristic zero, each pseudocharacter on `k[G]` is the trace of a semisimple homomorphism from
+`G` to `GL n k`, where the size of `n` is the dimension. -/
+theorem IsPseudocharacter.exists_gl_trace_eq [IsAlgClosed k] [CharZero k] {T : k[G] →ₗ[k] k}
+    (hT : IsPseudocharacter T (Fintype.card n)) :
+    ∃ r : G →* GL n k, (Representation.ofGL r).IsSemisimpleRepresentation ∧
+      ∀ g, (r g).val.trace = T (single g 1) := by
+  obtain ⟨φ, hφ⟩ := hT.exists_algHom_trace_eq
+  -- As `T` is a trace, it satisfies all trace identities.
+  refine exists_gl_trace_eq_of_trace_identities fun B hB ↦ ?_
+  simpa [hφ] using hB (MonoidHom.toHomUnits (φ.toMonoidHom.comp (MonoidAlgebra.of k G)))
 
 end TauCeti

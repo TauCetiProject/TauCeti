@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 public import Mathlib.RepresentationTheory.Continuous.Basic
-public import Mathlib.Topology.CompactOpen
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.Pullback
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 
@@ -27,12 +25,13 @@ representation on `L²` is unitary (`TauCeti.isUnitary_lpKoopman`, `TauCeti.star
 need no topology on `G` or `X` and no finiteness of `μ`. The scalar representation on `Lp ℂ p μ`
 is `TauCeti.lpKoopman ℂ ℂ p μ hμ`, and the left regular representation
 `MeasureTheory.Measure.leftRegular` is the case of a group acting on itself by left
-multiplication.
+multiplication. The counterpart for right actions is `TauCeti.lpRightTranslation`.
 
 For a continuous action of a group with continuous inversion on an R₁ space with its Borel
 σ-algebra, a measure `μ` inner regular for compact sets on sets of finite measure and locally
 finite, and `p ≠ ∞`, the orbit maps `g ↦ π(g) f` are continuous
-(`TauCeti.continuous_lpKoopman_apply`), by Mathlib's `Lp.compMeasurePreserving_continuous`.
+(`TauCeti.continuous_lpKoopman_apply`), because those of the pullback representation are
+(`TauCeti.continuous_lpPullback_op_apply`).
 
 ## Main definitions
 
@@ -129,13 +128,7 @@ theorem continuous_lpKoopman_apply [TopologicalSpace G] [ContinuousInv G]
     [TopologicalSpace X] [BorelSpace X] [R1Space X] [ContinuousSMul G X]
     [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] (hp : p ≠ ∞) (f : Lp E p μ) :
     Continuous fun g : G ↦ lpKoopman 𝕜 E p μ hμ g f := by
-  let φ : C(G × X, X) := ⟨fun q ↦ q.1⁻¹ • q.2, by fun_prop⟩
-  have hcurry (g : G) : ⇑(φ.curry g) = (g⁻¹ • ·) := by
-    ext x
-    simp [φ]
-  have h := (continuous_const (y := f)).compMeasurePreservingLp φ.curry.continuous
-    (fun g ↦ hcurry g ▸ hμ g⁻¹) hp
-  simp only [hcurry] at h
-  simpa only [lpKoopman_apply] using h
+  simpa only [lpKoopman_apply_eq_lpPullback, Function.comp_def] using
+    (continuous_lpPullback_op_apply hp f).comp continuous_inv
 
 end TauCeti
