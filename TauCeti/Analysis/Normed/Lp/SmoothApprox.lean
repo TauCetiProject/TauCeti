@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Geometry.Manifold.SmoothApprox.Lp
+import TauCeti.Topology.MetricSpace.Pseudo.ClosedBall
 
 /-!
 # Smooth approximation in `Lᵖ` with control of the support
@@ -49,8 +50,10 @@ both norms at once.
 
 * `MeasureTheory.MemLp.exist_contDiff_tsupport_subset_eLpNorm_sub_le`: smooth approximation in
   `Lᵖ` with support in a prescribed neighbourhood.
-* `MeasureTheory.MemLp.exists_sum_smul_tsupport_subset_eLpNorm_sub_lt`: the same with smooth
-  tensors.
+* `MeasureTheory.MemLp.exists_seq_contDiff_tsupport_subset_tendsto_eLpNorm_sub`: the sequential
+  form of this approximation.
+* `MeasureTheory.MemLp.exists_sum_smul_tsupport_subset_eLpNorm_sub_lt`: approximation by smooth
+  tensors with support in a prescribed neighbourhood.
 * `MeasureTheory.MemLp.exists_sum_smul_tsupport_subset_eLpNorm_sub_lt_of_le`: for a neighbourhood
   of finite measure and any given `a ≤ b`, the approximants can also be taken small in `Lᵃ`.
 * `MeasureTheory.MemLp.exists_sum_smul_eLpNorm_sub_lt_of_memLp` and its sequential form
@@ -80,6 +83,22 @@ theorem exist_contDiff_tsupport_subset_eLpNorm_sub_le {p : ENNReal} (hp : p ≠ 
   obtain ⟨g, hgc, hgt, hfg⟩ := hf.exists_contMDiff_tsupport_subset_eLpNorm_sub_le 𝓘(ℝ, E) hp hp₁
     hs ht hfs (ENNReal.ofReal_pos.2 hε).ne'
   exact ⟨g, hgc, contMDiff_iff_contDiff.1 g.contMDiff, hgt, hfg⟩
+
+/-- A function in `Lᵖ`, `1 ≤ p < ∞`, vanishing almost everywhere off a closed set `s` is the `Lᵖ`
+limit of a sequence of smooth compactly supported functions supported in `t`, for any neighbourhood
+`t` of `s`. -/
+theorem exists_seq_contDiff_tsupport_subset_tendsto_eLpNorm_sub {p : ENNReal} (hp : p ≠ ⊤)
+    (hp₁ : 1 ≤ p) {f : E → F} (hf : MemLp f p μ) {s t : Set E} (hs : IsClosed s) (ht : t ∈ 𝓝ˢ s)
+    (hfs : ∀ᵐ y ∂μ, y ∉ s → f y = 0) :
+    ∃ g : ℕ → E → F, (∀ n, HasCompactSupport (g n)) ∧ (∀ n, ContDiff ℝ ∞ (g n)) ∧
+      (∀ n, tsupport (g n) ⊆ t) ∧ Tendsto (fun n ↦ eLpNorm (g n - f) p μ) atTop (𝓝 0) := by
+  choose g hgc hg hgt hgf using fun n : ℕ ↦
+    hf.exist_contDiff_tsupport_subset_eLpNorm_sub_le hp hp₁ hs ht hfs
+      (Nat.one_div_pos_of_nat (n := n))
+  refine ⟨g, hgc, hg, hgt, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
+    (fun _ ↦ zero_le) fun n ↦ (eLpNorm_sub_comm _ _ _ _).trans_le (hgf n)⟩
+  rw [← ENNReal.ofReal_zero]
+  exact ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
 
 /-- The indicator `x ↦ 1_A(x) c` of a set `A ⊆ s` of finite measure is approximated in `Lᵇ` by a
 single tensor `x ↦ ψ x • c`, with `ψ` smooth and supported in a neighbourhood `t` of `s`. -/
@@ -236,8 +255,8 @@ theorem exists_sum_smul_eLpNorm_sub_lt_of_memLp {a b : ℝ≥0∞} (hab : a ≤ 
     (ne_top_of_le_ne_top hb_top hab) hfa 0)).2 η hη).and ((tendsto_order.1
       (TauCeti.tendsto_eLpNorm_indicator_closedBall_sub hb_top hfb 0)).2 η hη)).exists
   set B := closedBall (0 : E) k
-  have hBK : closedBall (0 : E) (k + 1) ∈ 𝓝ˢ B := mem_of_superset
-    (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball (by linarith))) ball_subset_closedBall
+  have hBK : closedBall (0 : E) (k + 1) ∈ 𝓝ˢ B :=
+    TauCeti.closedBall_mem_nhdsSet_closedBall 0 (lt_add_one _)
   obtain ⟨n, ψ, v, hψ, hua, hub⟩ := exists_sum_smul_tsupport_subset_eLpNorm_sub_lt_of_le hab hb
     hb_top (hfb.indicator isClosed_closedBall.measurableSet.nullMeasurableSet) isClosed_closedBall
     hBK (isCompact_closedBall _ _).measure_lt_top.ne
