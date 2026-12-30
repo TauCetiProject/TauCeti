@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Normed
-public import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Positivity, norms and functional calculus of realified matrices
