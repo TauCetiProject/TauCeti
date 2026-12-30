@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
@@ -30,6 +30,8 @@ commutative-algebra input.
 * `TauCeti.HopfIdeal.isReduced_quotient_reduction`: the quotient is reduced.
 * `TauCeti.HopfIdeal.reduction_le_of_isReduced_quotient`: its minimality among Hopf ideals with
   reduced quotient.
+* `TauCeti.HopfIdeal.map_reduction_le`: a morphism of Hopf algebras maps the reduction into the
+  reduction.
 
 ## References
 
@@ -97,5 +99,14 @@ theorem reduction_le_of_isReduced_quotient
   rw [← toIdeal_le_toIdeal, reduction_toIdeal, nilradical]
   exact ((Ideal.isRadical_iff_quotient_reduced I.toIdeal).mpr inferInstance).radical_le_iff.mpr
     bot_le
+
+variable {R H} in
+/-- A morphism of commutative Hopf algebras maps the reduction into the reduction: a homomorphism
+of affine group schemes restricts to the reduced closed subgroups. -/
+theorem map_reduction_le [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+    {K : Type*} [CommRing K] [HopfAlgebra R K]
+    [IsReduced ((K ⧸ nilradical K) ⊗[R] (K ⧸ nilradical K))] (f : H →ₐc[R] K) :
+    (reduction R H).map f ≤ reduction R K :=
+  map_le_iff.mpr fun _ hx ↦ (mem_reduction R K).mpr (((mem_reduction R H).mp hx).map f)
 
 end TauCeti.HopfIdeal

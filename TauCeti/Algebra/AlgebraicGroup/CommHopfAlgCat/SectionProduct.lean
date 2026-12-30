@@ -30,6 +30,7 @@ the morphism is an isomorphism
 ## Main declarations
 
 * `CommHopfAlgCat.Hom.sectionProductAlgHom`: the coordinate map of `(n, g) ↦ ν(n) · s(g)`.
+* `CommHopfAlgCat.Hom.map_sectionProductAlgHom`: it is natural.
 * `CommHopfAlgCat.Hom.toConv_productMap_comp_sectionProductAlgHom`: its effect on points.
 * `CommHopfAlgCat.Hom.exists_comp_sectionProductAlgHom_eq_iff`: its specializations are the products
   `ν(n) · s(g)`.
@@ -44,7 +45,7 @@ the morphism is an isomorphism
 
 public section
 
-open WithConv
+open CategoryTheory WithConv
 open scoped TensorProduct
 
 universe u v v' w
@@ -77,6 +78,22 @@ theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
   simp [sectionProductAlgHom_def,
     TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
     BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
+
+/-- The coordinate map of `(n, g) ↦ ν(n) · s(g)` is natural in homomorphisms of groups compatible
+with `ν` and with `s`. -/
+theorem map_sectionProductAlgHom {G' N' : CommHopfAlgCat.{v} R} {Q' : Type*} [CommRing Q']
+    [Algebra R Q'] (i : G ⟶ N) (s : G →ₐ[R] Q) (i' : G' ⟶ N') (s' : G' →ₐ[R] Q') (f : G ⟶ G')
+    (a : N ⟶ N') (b : Q →ₐ[R] Q') (ha : i ≫ a = f ≫ i') (hb : b.comp s = s'.comp f.hom.toAlgHom)
+    (x : G) :
+    Algebra.TensorProduct.map a.hom.toAlgHom b (i.sectionProductAlgHom s x) =
+      i'.sectionProductAlgHom s' (f.hom x) := by
+  have ha' : a.hom.toAlgHom.comp i.hom.toAlgHom = i'.hom.toAlgHom.comp f.hom.toAlgHom :=
+    congrArg (fun g ↦ g.hom.toAlgHom) ha
+  have h : (Algebra.TensorProduct.map a.hom.toAlgHom b).comp (i.sectionProductAlgHom s) =
+      (i'.sectionProductAlgHom s').comp f.hom.toAlgHom := by
+    simp only [sectionProductAlgHom_def, AlgHom.comp_assoc, ← BialgHom.map_comp_comulAlgHom]
+    simp only [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, ha', hb]
+  exact DFunLike.congr_fun h x
 
 variable {A : Type w} [CommSemiring A] [Algebra R A]
 
