@@ -96,9 +96,9 @@ of adeles, which only uses that these components are natural in `E` and send `x 
 * `TauCeti.ClassFieldTheory.ideleInfiniteBrLocalization_apply`,
   `TauCeti.ClassFieldTheory.ideleInfiniteBrLocalization_principalIdele`: the same two statements
   at an infinite place.
-* `toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq_map_ideleFiniteCoord`: for
-  `τ` extending an embedding of a completion `E_w` above `v`, the coordinate at `v` of an idele of
-  `E` is its component at `w`.
+* `toMul_ideleCoeffComponent_ideleCoeffOfAlgHom`: for a number field `L` embedded in `Kˢ` and `τ`
+  extending an embedding of a completion `L_w` above `v`, the coordinate at `v` of an idele of `L`
+  is its component at `w`.
 * `toMul_ideleCoeffInfiniteComponent_ideleCoeffOfIntermediateField_eq_map_ideleInfiniteCoord`:
   the corresponding equation at an infinite place.
 * `exists_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq`,
@@ -636,7 +636,7 @@ A class of `H²(G_K, I_{Kˢ})` is represented by a cocycle with finitely many va
 one finite Galois subextension `E` of `Kˢ/K`. At a place `w` of `E` that is unramified over `K` and
 at which all these ideles are units, choose the embedding `τ` of separable closures through the
 completion `E_w`: the coordinate along `τ` is then the component at `w`
-(`toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq_map_ideleFiniteCoord`), so the
+(`toMul_ideleCoeffComponent_ideleCoeffOfAlgHom`), so the
 localization at the place `v` below `w` is inflated from a cocycle of the unramified layer
 `E_w/K_v` with values in its units of valuation one, and vanishes
 (`mk_eq_zero_of_forall_mem_unitFiltration_zero`). -/
@@ -645,35 +645,46 @@ section FiniteSupport
 
 open scoped AdicCompletionExtension
 
-/-- **The coordinate at `v` through a completion of `E`.** If the embedding `τ : Kˢ → K_vˢ` agrees
-on a finite subextension `E` with an embedding `τ'` of the completion `E_w` at a place `w`
-of `E` above `v`, then the coordinate at `v` along `τ` of an idele of `E` is its component at `w`,
-embedded in `K_vˢ` by `τ'`. -/
-theorem toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq_map_ideleFiniteCoord
-    {E : IntermediateField K (SeparableClosure K)} [NumberField E]
-    (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal]
-    (τ' : w.adicCompletion E →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
+/-- **The coordinate at `v` through a completion of `L`.** Let `ι : L → Kˢ` be a `K`-embedding of a
+number field. If `τ ∘ ι` extends to an embedding `τ'` of the completion `L_w` at a place `w` of `L`
+above `v`, then the coordinate at `v` along `τ` of an idele of `L` is its component at `w`, embedded
+in `K_vˢ` by `τ'`. -/
+theorem toMul_ideleCoeffComponent_ideleCoeffOfAlgHom {L : Type*} [Field L] [NumberField L]
+    [Algebra K L] (ι : L →ₐ[K] SeparableClosure K)
+    (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+    (τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
     (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
-    (hτ : ∀ x : E, τ x = τ' (algebraMap E (w.adicCompletion E) x)) (a : IdeleGroup (𝓞 E) E) :
-    (ideleCoeffComponent τ (ideleCoeffOfIntermediateField K E (.ofMul a))).toMul =
-      Units.map (τ' : w.adicCompletion E →* SeparableClosure (v.adicCompletion K))
+    (hτ : ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x)) (a : IdeleGroup (𝓞 L) L) :
+    (ideleCoeffComponent τ (ideleCoeffOfAlgHom ι (.ofMul a))).toMul =
+      Units.map (τ' : w.adicCompletion L →* SeparableClosure (v.adicCompletion K))
         (w.ideleFiniteCoord a) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
   refine Units.ext ?_
-  rw [toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField, Units.coe_map, MonoidHom.coe_ofClass,
-    HeightOneSpectrum.coe_ideleFiniteCoord]
-  -- The map `K_v ⊗[K] E → K_vˢ`, `a ⊗ x ↦ a τ(x)`, is `τ'` after projecting to the factor `E_w`.
-  have h : Algebra.TensorProduct.lift (Algebra.ofId _ _)
-      (τ.comp (IsScalarTower.toAlgHom K E (SeparableClosure K))) (fun _ _ ↦ .all _ _) =
+  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange fun _ ↦ rfl,
+    toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField]
+  -- The map `K_v ⊗[K] L → K_vˢ`, `a ⊗ x ↦ a τ(ι x)`, is `τ'` after projecting to the factor `L_w`.
+  have h : (Algebra.TensorProduct.lift (Algebra.ofId _ _)
+      (τ.comp (IsScalarTower.toAlgHom K ι.fieldRange (SeparableClosure K)))
+        (fun _ _ ↦ .all _ _)).comp (Algebra.TensorProduct.map (AlgHom.id (v.adicCompletion K)
+          (v.adicCompletion K)) (ι.equivFieldRange : L →ₐ[K] ι.fieldRange)) =
       τ'.comp ((Pi.evalAlgHom _ _ ⟨w, inferInstance⟩).comp
-        (v.adicCompletionSemilocalEquiv K (𝓞 E) E).toAlgHom) := by
+        (v.adicCompletionSemilocalEquiv K (𝓞 L) L).toAlgHom) := by
     refine Algebra.TensorProduct.ext' fun b x ↦ ?_
-    simp only [AlgHom.comp_apply, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply,
-      IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
-      HeightOneSpectrum.adicCompletionSemilocalEquiv_tmul, Pi.evalAlgHom_apply,
-      map_mul, AlgHom.commutes, IntermediateField.algebraMap_apply, ← hτ]
-  rw [h]
-  simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply,
-    semilocalEquiv_finiteAdeleSemilocalHom, Pi.evalAlgHom_apply]
+    simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, IsScalarTower.coe_toAlgHom',
+      AlgEquiv.coe_toAlgHom, HeightOneSpectrum.adicCompletionSemilocalEquiv_tmul,
+      Pi.evalAlgHom_apply, map_mul, AlgHom.commutes, ← hτ]
+    rfl
+  have h' := DFunLike.congr_fun h (finiteAdeleSemilocalHom L v (a : AdeleRing (𝓞 L) L).2)
+  simp only [AlgHom.comp_apply, ← finiteAdeleSemilocalHom_finiteAdeleEquiv] at h'
+  refine Eq.trans ?_ (h'.trans ?_)
+  · exact congrArg (fun y ↦ Algebra.TensorProduct.lift (Algebra.ofId _ _)
+      (τ.comp (IsScalarTower.toAlgHom K ι.fieldRange (SeparableClosure K))) (fun _ _ ↦ .all _ _)
+        (finiteAdeleSemilocalHom ι.fieldRange v y))
+      (GlobalNumberFields.adeleEquiv_snd L ι.fieldRange ι.equivFieldRange.toRingEquiv
+        (a : AdeleRing (𝓞 L) L))
+  · rw [Units.coe_map, MonoidHom.coe_ofClass, HeightOneSpectrum.coe_ideleFiniteCoord]
+    simp only [AlgEquiv.coe_toAlgHom, semilocalEquiv_finiteAdeleSemilocalHom, Pi.evalAlgHom_apply]
 
 /-- Every finite completion coordinate of an idele of a finite subextension is a coordinate
 of the corresponding idele of `Kˢ`, along suitable embeddings of separable closures. The
@@ -694,7 +705,7 @@ theorem exists_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq
   obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (K := K)
     E (E := SeparableClosure K) (M := SeparableClosure (v.adicCompletion K)) φ
   refine ⟨τ', τ, fun a ↦
-    toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq_map_ideleFiniteCoord w τ' τ ?_ a⟩
+    ideleCoeffOfAlgHom_val E ▸ toMul_ideleCoeffComponent_ideleCoeffOfAlgHom E.val w τ' τ ?_ a⟩
   intro x
   exact congrArg (fun ψ : E →ₐ[K] _ ↦ ψ x) hτ
 
@@ -744,9 +755,8 @@ private theorem cocyclesMap2_ideleCoeffComponent_apply {E : Ω}
         (.ofMul (u (τ'.restrictNormalHom g, τ'.restrictNormalHom h))) := by
   rw [cocyclesMap2_apply]
   refine (congrArg (ideleCoeffComponent τ) (ha _ _).symm).trans (Additive.toMul.injective ?_)
-  rw [← ideleCoeffOfIntermediateField_coe E]
-  refine (toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField_eq_map_ideleFiniteCoord
-    w τ' τ hτ _).trans ?_
+  rw [← ideleCoeffOfIntermediateField_coe E, ← ideleCoeffOfAlgHom_val]
+  refine (toMul_ideleCoeffComponent_ideleCoeffOfAlgHom _ w τ' τ hτ _).trans ?_
   rw [embeddedUnitsEquivInvariants_apply, toMul_coe_embeddedUnitsInvariants]
   exact congrArg (Units.map _) (hu g h).symm
 

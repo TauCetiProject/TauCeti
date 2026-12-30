@@ -43,40 +43,6 @@ public section
 
 open groupCohomology
 
-namespace GroupExtension
-
-section Lift
-
-variable {G H M N E E' : Type*} [Group G] [Group H] [Group M] [Group N] [Group E] [Group E']
-  {S : GroupExtension M E H} {T : GroupExtension N E' G} (q : H →* G)
-
-/-- The homomorphism to the pullback of `T` along `q` given by a homomorphism to `T` over `q`. -/
-private def toPullback (φ : E →* E') (hφ : T.rightHom.comp φ = q.comp S.rightHom) :
-    E →* T.pullbackSubgroup q :=
-  (S.rightHom.prod φ).codRestrict _ fun x ↦
-    (T.mem_pullbackSubgroup q).2 (DFunLike.congr_fun hφ x).symm
-
-private theorem coe_toPullback (φ : E →* E') (hφ : T.rightHom.comp φ = q.comp S.rightHom) (x : E) :
-    (toPullback q φ hφ x : H × E') = (S.rightHom x, φ x) :=
-  rfl
-
-private theorem rightHom_comp_toPullback (φ : E →* E')
-    (hφ : T.rightHom.comp φ = q.comp S.rightHom) :
-    (T.pullback q).rightHom.comp (toPullback q φ hφ) = S.rightHom :=
-  MonoidHom.ext fun x ↦ by
-    rw [MonoidHom.comp_apply, pullback_rightHom_apply, coe_toPullback]
-
-private theorem toPullback_comp_inl (φ : E →* E') (hφ : T.rightHom.comp φ = q.comp S.rightHom)
-    {f : M →* N} (hf : φ.comp S.inl = T.inl.comp f) :
-    (toPullback q φ hφ).comp S.inl = (T.pullback q).inl.comp f := by
-  refine MonoidHom.ext fun m ↦ Subtype.ext ?_
-  rw [MonoidHom.comp_apply, coe_toPullback, MonoidHom.comp_apply, coe_pullback_inl, S.rightHom_inl]
-  exact Prod.ext rfl (DFunLike.congr_fun hf m)
-
-end Lift
-
-end GroupExtension
-
 namespace TauCeti.GroupExtension
 
 open _root_.GroupExtension
@@ -115,15 +81,14 @@ theorem exists_hom_over_iff_map_cohomologyClass_eq (q : H →* G)
   · rintro ⟨φ, hi, hr⟩
     -- The twisted product is the pullback of `T` along `q`, to which `φ` lifts.
     let e := T.equivPullback q β.groupExtension ψ (MulEquiv.refl N) hψi hψr
-    refine ⟨e.symm.toMulEquiv.toMonoidHom.comp (toPullback q φ hr), ?_, ?_⟩
-    · rw [MonoidHom.comp_assoc, toPullback_comp_inl q φ hr hi]
+    refine ⟨e.symm.toMulEquiv.toMonoidHom.comp (T.pullbackLift q _ φ hr), ?_, ?_⟩
+    · rw [MonoidHom.comp_assoc, T.pullbackLift_comp_inl q φ hr hi]
       refine MonoidHom.ext fun m ↦ ?_
       have := e.symm.map_inl (f m)
       rwa [relabelKer_inl] at this
-    · rw [← rightHom_comp_toPullback q φ hr]
-      refine MonoidHom.ext fun x ↦ ?_
-      have := e.symm.rightHom_map (toPullback q φ hr x)
-      rwa [relabelKer_rightHom] at this
+    · refine MonoidHom.ext fun x ↦ ?_
+      have := e.symm.rightHom_map (T.pullbackLift q _ φ hr x)
+      rwa [relabelKer_rightHom, pullback_rightHom_apply, coe_pullbackLift_apply] at this
   · rintro ⟨φ, hi, hr⟩
     refine ⟨ψ.comp φ, ?_, ?_⟩
     · rw [MonoidHom.comp_assoc, hi, ← MonoidHom.comp_assoc, hψi]
@@ -141,17 +106,17 @@ theorem _root_.GroupExtension.InducesAction.exists_conj_of_comp_inl_eq
     ∃ n : N, ∀ x, φ' x = T.inl n * φ x * (T.inl n)⁻¹ := by
   -- The two lifts to the pullback of `T` along `q` differ by a cocycle `u`, which is a coboundary.
   obtain ⟨⟨u, hu⟩, h, -⟩ := (hT.pullback_of_smul_eq q hq).exists_unique_cocycle_of_comp_inl_eq
-    (S := S) (toPullback q φ hr) (toPullback q φ' hr')
-    (by
-      refine MonoidHom.ext fun m ↦ Subtype.ext (Prod.ext rfl ?_)
-      exact DFunLike.congr_fun hφ m)
-    (rightHom_comp_toPullback q φ hr) (rightHom_comp_toPullback q φ' hr')
+    (S := S) (T.pullbackLift q _ φ hr) (T.pullbackLift q _ φ' hr')
+    (MonoidHom.ext fun m ↦ Subtype.ext
+      (Prod.ext (by simp) (by simpa using DFunLike.congr_fun hφ m)))
+    (T.pullback_rightHom_comp_pullbackLift q _ φ hr)
+    (T.pullback_rightHom_comp_pullbackLift q _ φ' hr')
   obtain ⟨n, hn⟩ : IsMulCoboundary₁ u :=
     isMulCoboundary₁_of_mem_coboundaries₁ _ <|
       (H1π_eq_zero_iff (cocyclesOfIsMulCocycle₁ hu)).1 (Subsingleton.elim _ _)
   refine ⟨n⁻¹, fun x ↦ ?_⟩
   have hx : φ' x = T.inl (u (S.rightHom x)) * φ x := by
-    simpa [coe_toPullback] using congrArg (fun y : T.pullbackSubgroup q ↦ (y : H × E').2) (h x)
+    simpa using congrArg (fun y : T.pullbackSubgroup q ↦ (y : H × E').2) (h x)
   have hT' : T.inl (S.rightHom x • n) = φ x * T.inl n * (φ x)⁻¹ := by
     rw [hq, ← MonoidHom.comp_apply, ← hr, MonoidHom.comp_apply, ← inducesAction_iff.1 hT,
       inl_conjAct_comm]

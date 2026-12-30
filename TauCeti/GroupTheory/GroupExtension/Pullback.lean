@@ -25,6 +25,7 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   `G × E`.
 * `GroupExtension.pullback S q`: the pulled-back extension `1 → N → G ×_Q E → G → 1`.
 * `GroupExtension.pullbackSnd S q`: the projection of the fibre product to `E`, covering `q`.
+* `GroupExtension.pullbackLift S q a φ h`: the homomorphism `x ↦ (a x, φ x)` to the fibre product.
 * `GroupExtension.pullbackSubgroupProdInl`: for a second extension `T` of `Q`, the inclusion of the
   product of the two kernels into the fibre product of the two projections.
 * `GroupExtension.pullbackSectionComap`: a section of the pullback along `q`, read along
@@ -118,6 +119,43 @@ theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl
   ext n
   rfl
 
+section Lift
+
+variable {H : Type*} [Group H] (a : H →* G) (φ : H →* E) (h : S.rightHom.comp φ = q.comp a)
+
+/-- **The universal property of the pullback**: homomorphisms `a : H →* G` and `φ : H →* E` with
+`S.rightHom ∘ φ = q ∘ a` give the homomorphism `x ↦ (a x, φ x)` to the fibre product. -/
+def pullbackLift : H →* S.pullbackSubgroup q :=
+  (a.prod φ).codRestrict _ fun x ↦
+    (S.mem_pullbackSubgroup q).2 (DFunLike.congr_fun h x).symm
+
+@[simp]
+theorem coe_pullbackLift_apply (x : H) : (S.pullbackLift q a φ h x : G × E) = (a x, φ x) :=
+  (rfl)
+
+/-- The first component of `GroupExtension.pullbackLift`. -/
+theorem pullback_rightHom_comp_pullbackLift :
+    (S.pullback q).rightHom.comp (S.pullbackLift q a φ h) = a := by
+  ext x
+  simp
+
+/-- The second component of `GroupExtension.pullbackLift`. -/
+theorem pullbackSnd_comp_pullbackLift :
+    (S.pullbackSnd q).comp (S.pullbackLift q a φ h) = φ := by
+  ext x
+  simp
+
+/-- The lift of a morphism of extensions `φ` over `q` restricts to the same map on the kernels as
+`φ`. -/
+theorem pullbackLift_comp_inl {M : Type*} [Group M] {T : GroupExtension M H G}
+    (h : S.rightHom.comp φ = q.comp T.rightHom) {f : M →* N} (hf : φ.comp T.inl = S.inl.comp f) :
+    (S.pullbackLift q T.rightHom φ h).comp T.inl = (S.pullback q).inl.comp f := by
+  ext m
+  · simp
+  · simpa using DFunLike.congr_fun hf m
+
+end Lift
+
 /-- For a second extension `T : GroupExtension N' E' Q`, the inclusion
 `(n', n) ↦ (T.inl n', S.inl n)` of the product of the two kernels into the fibre product
 `E' ×_Q E` of the two projections. -/
@@ -171,13 +209,10 @@ variable {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' G)
 extension with the pullback of the target. The comparison sends `x` to `(T.rightHom x, φ x)`.
 The kernel of the pullback is labelled by the source kernel using `e`. -/
 noncomputable def equivPullback : T.Equiv ((S.pullback q).relabelKer e) := by
-  let f := (T.rightHom.prod φ).codRestrict (S.pullbackSubgroup q)
-    fun x ↦ (S.mem_pullbackSubgroup q).2 (DFunLike.congr_fun hπ x).symm
-  refine Equiv.ofMonoidHom f (MonoidHom.ext fun n ↦ Subtype.ext ?_) ?_
-  · simp only [relabelKer_inl, MonoidHom.comp_apply, coe_pullback_inl]
-    exact Prod.ext (T.rightHom_inl n) (DFunLike.congr_fun hinl n)
-  · rw [relabelKer_rightHom]
-    exact MonoidHom.ext fun _ ↦ rfl
+  refine Equiv.ofMonoidHom (S.pullbackLift q T.rightHom φ hπ) ?_ ?_
+  · rw [S.pullbackLift_comp_inl q φ hπ hinl]
+    exact ((S.pullback q).relabelKer_inl e).symm
+  · rw [relabelKer_rightHom, pullback_rightHom_comp_pullbackLift]
 
 /-- The coordinates of the comparison are the source projection and the given morphism. -/
 @[simp]
@@ -194,11 +229,7 @@ def pullbackSplittingEquiv :
     rw [← MonoidHom.comp_assoc, rightHom_comp_pullbackSnd, MonoidHom.comp_assoc]
     ext g
     exact congrArg q (Splitting.rightHom_splitting s g)⟩
-  invFun ℓ := ⟨
-    { toFun g := ⟨(g, ℓ.val g), by
-        rw [mem_pullbackSubgroup, ← MonoidHom.comp_apply, ℓ.property]⟩
-      map_one' := by ext <;> simp
-      map_mul' g g' := by ext <;> simp }, fun _ => rfl⟩
+  invFun ℓ := ⟨S.pullbackLift q (MonoidHom.id G) ℓ.val ℓ.property, fun _ => by simp⟩
   left_inv s := by
     refine DFunLike.coe_injective (funext fun g => Subtype.ext (Prod.ext ?_ rfl))
     exact (Splitting.rightHom_splitting s g).symm

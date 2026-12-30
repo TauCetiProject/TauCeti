@@ -98,7 +98,7 @@ private theorem coe_ideleClassLevel_smul (g : AbsoluteGaloisGroup K) (σ : L ≃
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
   refine (coe_ideleClassLevel_mk M ι hM (σ • a)).trans ?_
   rw [coe_ideleClassLevel_mk, ← ideleClassCoeffEquivGlobalFormation_smul, ← map_smul,
-    smul_ideleCoeffOfAlgHom ι g σ hσ]
+    smul_ideleCoeffOfAlgHom ι g σ hσ, idele_smul_def]
 
 variable {Γ : Type} [Group Γ] [MulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)]
   (q : Γ →* (L ≃ₐ[K] L)) (hq : ∀ (γ : Γ) (c : IdeleClassGroup (𝓞 L) L), γ • c = q γ • c)
@@ -161,7 +161,7 @@ private def unitsLevelHom :
               exact (smul_ideleCoeffOfAlgHom ι u 1 (fun x ↦
                 (hu' ⟨ι x, x, rfl⟩).symm) _).trans
                   (congrArg (fun a ↦ ideleCoeffOfAlgHom ι (.ofMul a))
-                    (one_smul _ _))).toIntLinearMap
+                    ((idele_smul_def _ _).symm.trans (one_smul _ _)))).toIntLinearMap
       isIntertwining' := fun γ ↦ by
         induction γ using QuotientGroup.induction_on with
         | H u =>
@@ -171,8 +171,8 @@ private def unitsLevelHom :
           refine congrArg (ideleCoeffEquivIdeleFormation K) (Eq.trans ?_
             (smul_ideleCoeffOfAlgHom ι (u : AbsoluteGaloisGroup K) _ (hp u) _).symm)
           exact congrArg (fun a ↦ ideleCoeffOfAlgHom ι (.ofMul a))
-            (HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion w (p (u : M.Gal))
-              b.toMul).symm }
+            ((HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion w (p (u : M.Gal))
+              b.toMul).symm.trans (idele_smul_def _ _)) }
 
 private theorem coe_unitsLevelHom_hom (b : (w.adicCompletion L)ˣ) :
     (((unitsLevelHom w M ι hM p hp).hom (.ofMul b) : (ideleFormation K).level M.top) :

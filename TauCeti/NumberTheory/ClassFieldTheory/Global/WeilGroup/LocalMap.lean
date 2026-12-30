@@ -44,8 +44,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `relativeLocalWeilMap_inl`, `rightHom_relativeLocalWeilMap`: the map is a homomorphism of
   extensions.
-* `rightHom_apply_eq_of_forall_apply_inl_eq`: a homomorphism `W_{L_w/K_v} → W_{L/K}` that restricts
-  to `L_wˣ → C_L` lies over the inclusion of the decomposition group.
+* `rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq`: a homomorphism
+  `W_{L_w/K_v} → W_{L/K}` that restricts to `L_wˣ → C_L` lies over the inclusion of the
+  decomposition group.
 * `exists_conj_relativeLocalWeilMap_eq`: every such homomorphism is conjugate to the local Weil map
   by an element of `C_L`.
 * `relativeLocalWeilMap_injective`: it is injective.
@@ -134,7 +135,7 @@ variable {K L v w} in
 /-- A homomorphism `W_{L_w/K_v} → W_{L/K}` that restricts to `L_wˣ → C_L` lies over the inclusion of
 the decomposition group: conjugation by `φ x` acts on the classes concentrated at `w` as `x` does,
 and an element of `Gal(L/K)` is determined by its action on them. -/
-theorem rightHom_apply_eq_of_forall_apply_inl_eq
+theorem rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq
     {φ : RelativeLocalWeilGroup (v.adicCompletion K) (w.adicCompletion L) →*
       RelativeGlobalWeilGroup K L}
     (hφ : ∀ b, φ ((relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).inl b) =
@@ -157,7 +158,7 @@ theorem rightHom_apply_eq_of_forall_apply_inl_eq
 /-- **The local Weil map is unique up to conjugation by `C_L`.** Every homomorphism
 `W_{L_w/K_v} → W_{L/K}` that restricts to the map `L_wˣ → C_L` is conjugate to
 `relativeLocalWeilMap` by an element of `C_L`. It lies over the inclusion of the decomposition group
-by `rightHom_apply_eq_of_forall_apply_inl_eq`. -/
+by `rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq`. -/
 theorem exists_conj_relativeLocalWeilMap_eq
     (φ : RelativeLocalWeilGroup (v.adicCompletion K) (w.adicCompletion L) →*
       RelativeGlobalWeilGroup K L)
@@ -175,7 +176,7 @@ theorem exists_conj_relativeLocalWeilMap_eq
     (fun _ _ ↦ rfl) (relativeLocalWeilMap K L v w) φ
     (MonoidHom.ext fun b ↦ (relativeLocalWeilMap_inl K L v w b).trans (hφ b).symm)
     (MonoidHom.ext (rightHom_relativeLocalWeilMap K L v w))
-    (MonoidHom.ext (rightHom_apply_eq_of_forall_apply_inl_eq hφ))
+    (MonoidHom.ext (rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq hφ))
 
 /-- The local Weil maps are injective. -/
 theorem relativeLocalWeilMap_injective : Function.Injective (relativeLocalWeilMap K L v w) := by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.CorestrictionLocalization
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -25,22 +24,14 @@ formula for the corestriction from `U ⊇ G_L` to `G_K` has at most one nonzero 
 the local invariants of the class is the invariant of its localization along `τ`
 (`ideleSumLocalInv_eq_subgroupInvMap`).
 
-## Main definitions
+## Main results
 
 All in the namespace `TauCeti.ClassFieldTheory`:
 
-* `ideleCoeffOfAlgHom ι`: the ideles of `L` as ideles of `Kˢ`, along `ι : L →ₐ[K] Kˢ`.
-
-## Main results
-
-* `ideleCoeffOfAlgHom_eq`: `ideleCoeffOfAlgHom ι` is computed on any finite subextension of `Kˢ`
-  identified with `L` by `ι`.
-* `smul_ideleCoeffOfAlgHom`: it is Galois equivariant.
-* `toMul_ideleCoeffComponent_ideleCoeffOfAlgHom`: the coordinate along `τ` of an idele of `L` is its
-  component at `w`.
 * `ideleCoeffComponent_ofAdicCompletion_eq_zero`: the coordinates of an idele concentrated at `w`
   vanish along the embeddings that do not read `w`.
-* `doubleCoset_mk_eq_mk_one`: embeddings through one place of `L` lie in one double coset.
+* `doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`: embeddings through one place of `L` lie
+  in one double coset.
 * `ideleSumLocalInv_eq_subgroupInvMap`: the sum of the local invariants of a class concentrated at
   one place.
 
@@ -57,108 +48,9 @@ noncomputable section
 namespace TauCeti.ClassFieldTheory
 
 open IsDedekindDomain _root_.NumberField ContCohomology GlobalNumberFields
-open scoped AdicCompletionExtension AdeleGaloisAction
+open scoped AdicCompletionExtension
 
 variable {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
-
-/-! ### The ideles of an embedded number field -/
-
-/-- **The ideles of a number field `L` as ideles of `Kˢ`**, along a `K`-embedding `ι : L → Kˢ`: an
-idele of `L` is transported to the image of `ι` and read in the ideles of `Kˢ`. -/
-def ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) :
-    Additive (IdeleGroup (𝓞 L) L) →+ IdeleCoeff K :=
-  haveI : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  (ideleCoeffOfIntermediateField K ι.fieldRange).comp
-    (Units.map (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).toMonoidHom).toAdditive
-
-/-- `ideleCoeffOfAlgHom ι` may be computed on any finite subextension `E` of `Kˢ/K` with an
-isomorphism `e : L ≃ₐ[K] E` that is given by `ι`. -/
-theorem ideleCoeffOfAlgHom_eq (ι : L →ₐ[K] SeparableClosure K)
-    {E : IntermediateField K (SeparableClosure K)} [NumberField E] (e : L ≃ₐ[K] E)
-    (he : ∀ x, (e x : SeparableClosure K) = ι x) (a : IdeleGroup (𝓞 L) L) :
-    ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfIntermediateField K E
-      (.ofMul (Units.map (adeleEquiv L E e.toRingEquiv).toMonoidHom a)) := by
-  obtain rfl : ι.fieldRange = E := by
-    ext y
-    refine ⟨?_, fun hy ↦ ⟨e.symm ⟨y, hy⟩, ?_⟩⟩
-    · rintro ⟨x, rfl⟩
-      exact he x ▸ (e x).property
-    · exact (he _).symm.trans (by rw [AlgEquiv.apply_symm_apply])
-  obtain rfl : ι.equivFieldRange = e := AlgEquiv.ext fun x ↦ Subtype.ext (he x).symm
-  rfl
-
-/-- On a finite subextension `E` of `Kˢ/K` with its inclusion, `ideleCoeffOfAlgHom` is
-`ideleCoeffOfIntermediateField`. -/
-@[simp]
-theorem ideleCoeffOfAlgHom_val (E : IntermediateField K (SeparableClosure K)) [NumberField E] :
-    ideleCoeffOfAlgHom E.val = ideleCoeffOfIntermediateField K E := by
-  refine AddMonoidHom.ext fun a ↦ (ideleCoeffOfAlgHom_eq E.val AlgEquiv.refl (fun _ ↦ rfl)
-    a.toMul).trans (congrArg (ideleCoeffOfIntermediateField K E) ?_)
-  exact Additive.toMul.injective (Units.ext
-    (DFunLike.congr_fun (adeleEquiv_refl (K := E)) (a.toMul : AdeleRing (𝓞 E) E)))
-
-/-- **The Galois action on the ideles of `L`**: if `g ∈ G_K` restricts to `σ` along `ι`, then `g`
-acts on the ideles of `L`, read in the ideles of `Kˢ`, as `σ` does. -/
-theorem smul_ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) (g : AbsoluteGaloisGroup K)
-    (σ : L ≃ₐ[K] L) (hσ : ∀ x, ι (σ x) = g (ι x)) (a : IdeleGroup (𝓞 L) L) :
-    g • ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfAlgHom ι (.ofMul (σ • a)) := by
-  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  have he (x : L) : (ι.equivFieldRange x : SeparableClosure K) = ι x := rfl
-  rw [ideleCoeffOfAlgHom_eq ι _ he, ideleCoeffOfAlgHom_eq ι _ he,
-    smul_ideleCoeffOfIntermediateField g (ι.equivFieldRange.autCongr σ).toRingEquiv,
-    idele_smul_eq_unitsMap_adeleEquiv]
-  · refine congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c))
-      (Units.ext ?_)
-    -- Both sides transport `a` along `ι ∘ σ`.
-    have h₁ := DFunLike.congr_fun (adeleEquiv_trans L ι.fieldRange ι.fieldRange
-      ι.equivFieldRange.toRingEquiv (ι.equivFieldRange.autCongr σ).toRingEquiv) (a : AdeleRing _ L)
-    have h₂ := DFunLike.congr_fun (adeleEquiv_trans L L ι.fieldRange σ.toRingEquiv
-      ι.equivFieldRange.toRingEquiv) (a : AdeleRing _ L)
-    refine h₁.trans (Eq.trans ?_ h₂.symm)
-    congr 2
-    ext x
-    simp [AlgEquiv.autCongr_apply]
-  · intro x
-    obtain ⟨y, rfl⟩ := ι.equivFieldRange.surjective x
-    simpa [AlgEquiv.autCongr_apply] using hσ y
-
-/-- The coordinate along `τ : Kˢ → K_vˢ` of an idele of `L`, if `τ ∘ ι` extends to an embedding
-`τ'` of the completion `L_w` at a place `w` above `v`: it is the component at `w`, read through
-`τ'`. -/
-theorem toMul_ideleCoeffComponent_ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K)
-    {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
-    (τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
-    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
-    (hτ : ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x)) (a : IdeleGroup (𝓞 L) L) :
-    (ideleCoeffComponent τ (ideleCoeffOfAlgHom ι (.ofMul a))).toMul =
-      Units.map (τ' : w.adicCompletion L →* SeparableClosure (v.adicCompletion K))
-        (w.ideleFiniteCoord a) := by
-  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  refine Units.ext ?_
-  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange fun _ ↦ rfl,
-    toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField]
-  -- The map `K_v ⊗[K] L → K_vˢ`, `a ⊗ x ↦ a τ(ι x)`, is `τ'` after projecting to the factor `L_w`.
-  have h : (Algebra.TensorProduct.lift (Algebra.ofId _ _)
-      (τ.comp (IsScalarTower.toAlgHom K ι.fieldRange (SeparableClosure K)))
-        (fun _ _ ↦ .all _ _)).comp (Algebra.TensorProduct.map (AlgHom.id (v.adicCompletion K)
-          (v.adicCompletion K)) (ι.equivFieldRange : L →ₐ[K] ι.fieldRange)) =
-      τ'.comp ((Pi.evalAlgHom _ _ ⟨w, inferInstance⟩).comp
-        (v.adicCompletionSemilocalEquiv K (𝓞 L) L).toAlgHom) := by
-    refine Algebra.TensorProduct.ext' fun b x ↦ ?_
-    simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, IsScalarTower.coe_toAlgHom',
-      AlgEquiv.coe_toAlgHom, HeightOneSpectrum.adicCompletionSemilocalEquiv_tmul,
-      Pi.evalAlgHom_apply, map_mul, AlgHom.commutes, ← hτ]
-    rfl
-  have h' := DFunLike.congr_fun h (finiteAdeleSemilocalHom L v (a : AdeleRing (𝓞 L) L).2)
-  simp only [AlgHom.comp_apply, ← finiteAdeleSemilocalHom_finiteAdeleEquiv] at h'
-  refine Eq.trans ?_ (h'.trans ?_)
-  · exact congrArg (fun y ↦ Algebra.TensorProduct.lift (Algebra.ofId _ _)
-      (τ.comp (IsScalarTower.toAlgHom K ι.fieldRange (SeparableClosure K))) (fun _ _ ↦ .all _ _)
-        (finiteAdeleSemilocalHom ι.fieldRange v y))
-      (adeleEquiv_snd L ι.fieldRange ι.equivFieldRange.toRingEquiv (a : AdeleRing (𝓞 L) L))
-  · rw [Units.coe_map, MonoidHom.coe_ofClass, HeightOneSpectrum.coe_ideleFiniteCoord]
-    simp only [AlgEquiv.coe_toAlgHom, semilocalEquiv_finiteAdeleSemilocalHom, Pi.evalAlgHom_apply]
 
 /-! ### Ideles concentrated at one place -/
 
@@ -229,7 +121,7 @@ end Concentrated
 extend to embeddings of the same completion `L_w`, then `s` lies in the double coset
 `φ_τ(G_{K_v}) · 1 · G_L`: the two embeddings of `L_w` differ by some `g ∈ G_{K_v}`, and `s` agrees
 with `φ_τ(g)` on `ι(L)`. -/
-theorem doubleCoset_mk_eq_mk_one (ι : L →ₐ[K] SeparableClosure K)
+theorem doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one (ι : L →ₐ[K] SeparableClosure K)
     (w : HeightOneSpectrum (𝓞 L))
     {v : HeightOneSpectrum (𝓞 K)} [w.asIdeal.LiesOver v.asIdeal]
     (τ' τ'₁ : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
@@ -309,6 +201,6 @@ theorem ideleSumLocalInv_eq_subgroupInvMap (M : NormalLayer (AbsoluteGaloisGroup
     obtain ⟨b, hb⟩ := hz p
     rw [hb]
     exact ideleCoeffComponent_ofAdicCompletion_eq_zero ι w b _ fun τ'₁ hτ'₁ ↦
-      hs (doubleCoset_mk_eq_mk_one ι w τ' τ'₁ τ hτ s hτ'₁ hι)
+      hs (doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one ι w τ' τ'₁ τ hτ s hτ'₁ hι)
 
 end TauCeti.ClassFieldTheory
