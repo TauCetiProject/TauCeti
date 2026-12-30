@@ -20,7 +20,8 @@ Let `U_R` be the specialization of Lusztig's integral form over a commutative
 the dual formed with the antipode, it needs no Hopf algebra structure on `U_R`.
 
 For a family of submodules `M_μ` of `M` this file also defines the submodules of the contravariant
-dual of the linear forms that vanish on `M_λ` for every `λ ≠ μ`.
+dual of the linear forms that vanish on `M_λ` for every `λ ≠ μ`. If `M` is graded by the `M_μ` and
+only finitely many of them are nonzero, these submodules are a grading of the contravariant dual.
 
 ## Main definitions
 
@@ -28,15 +29,22 @@ dual of the linear forms that vanish on `M_λ` for every `λ ≠ μ`.
   `TauCeti.GradedModuleCat.TwistedDual` for the anti-involution `τ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantDualPiece`: the linear forms that vanish on `M_λ`
   for every `λ ≠ μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.contravariantDualGrading`: the grading of the contravariant
+  dual by these submodules, for a graded module `M` with finitely many nonzero pieces.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantDualPiece_piece_eq`: if `M` is graded by the
   `M_μ`, then the piece at `μ` is the piece of degree `-μ` of the graded dual
   `TauCeti.InternalGrading.dualPiece`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finrank_contravariantDualPiece`: over a field, the piece at
+  `μ` of the contravariant dual of a graded module has the dimension of `M_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_eq_smul_of_mem_contravariantDualPiece`: if the `M_λ` span
   `M`, and `τ(u)` preserves them and acts on `M_μ` by the scalar `c`, then `u` acts by `c` on the
   piece at `μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ContravariantDual.eq_zero_of_forall_smul_apply_eq_zero`: if
+  `m` generates `M`, then evaluation at `m` vanishes on no nonzero submodule of the contravariant
+  dual.
 
 ## Provenance
 
@@ -100,6 +108,39 @@ theorem contravariantDualPiece_piece_eq [DecidableEq X] (G : InternalGrading R M
     neg_neg, LinearEquiv.coe_toLinearMap, GradedModuleCat.TwistedDual.toDual_apply]
   exact ⟨fun h ν m hm hν => h ν hν m hm, fun h ν hν m hm => h ν m hm hν⟩
 
+variable (D) in
+/-- Over a field `k`, for a graded module `M`, the piece at `μ` of the contravariant dual has the
+dimension of `M_μ`. Both are `0` for `Module.finrank` if `M_μ` is infinite-dimensional. -/
+theorem finrank_contravariantDualPiece [DecidableEq X] {k V : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
+    [AddCommGroup V] [Module k V] (G : InternalGrading k V X) (μ : X) :
+    Module.finrank k (contravariantDualPiece D G.piece μ) = Module.finrank k (G.piece μ) := by
+  rw [contravariantDualPiece_piece_eq, Submodule.comap_equiv_eq_map_symm,
+    LinearEquiv.finrank_map_eq, G.finrank_dualPiece, neg_neg]
+
+variable (D) in
+/-- The grading of the contravariant dual of a graded module `M` with finitely many nonzero pieces:
+the piece at `μ` consists of the linear forms that vanish on `M_λ` for every `λ ≠ μ`. -/
+def contravariantDualGrading [DecidableEq X] (G : InternalGrading R M X)
+    (hG : {μ | G.piece μ ≠ ⊥}.Finite) : InternalGrading R (ContravariantDual D R M) X where
+  piece := contravariantDualPiece D G.piece
+  isInternal := by
+    let H := (G.dual (G.finite_dualPiece_ne_bot hG)).map
+      (GradedModuleCat.TwistedDual.toDual (specializedTranspose D R).toAlgHom M).symm
+    have h (μ : X) : contravariantDualPiece D G.piece μ = H.piece (-μ) := by
+      rw [contravariantDualPiece_piece_eq, InternalGrading.map_piece, InternalGrading.dual_piece,
+        Submodule.comap_equiv_eq_map_symm]
+    rw [funext h]
+    exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+      (H.isInternal.submodule_iSupIndep.comp neg_injective)
+      ((Equiv.neg X).iSup_comp.trans H.isInternal.submodule_iSup_eq_top)
+
+/-- The piece at `μ` of the grading of the contravariant dual is `contravariantDualPiece`. -/
+@[simp]
+theorem contravariantDualGrading_piece [DecidableEq X] (G : InternalGrading R M X)
+    (hG : {μ | G.piece μ ≠ ⊥}.Finite) (μ : X) :
+    (contravariantDualGrading D G hG).piece μ = contravariantDualPiece D G.piece μ :=
+  (rfl)
+
 /-- Let the submodules `M_λ` span `M`, and let `τ(u) = u'`. If `u'` acts on `M_μ` by the scalar `c`
 and maps `M_λ` into itself for every `λ ≠ μ`, then `u` acts by `c` on the linear forms in the
 contravariant dual that vanish on `M_λ` for every `λ ≠ μ`. -/
@@ -113,5 +154,15 @@ theorem smul_eq_smul_of_mem_contravariantDualPiece [Module (IntegralFormBaseChan
     (by simpa using mem_contravariantDualPiece.1 hφ) hc hp
   ext m
   simpa [hu] using LinearMap.congr_fun h m
+
+/-- If `m` generates `M`, then a linear form `φ` with `(u φ)(m) = 0` for every `u ∈ U_R` is zero. So
+evaluation at `m` vanishes on no nonzero submodule of the contravariant dual. -/
+theorem ContravariantDual.eq_zero_of_forall_smul_apply_eq_zero
+    [Module (IntegralFormBaseChange D R) M] [IsScalarTower R (IntegralFormBaseChange D R) M] {m : M}
+    (hm : Submodule.span (IntegralFormBaseChange D R) {m} = ⊤) {φ : ContravariantDual D R M}
+    (h : ∀ u : IntegralFormBaseChange D R, (u • φ) m = 0) : φ = 0 := by
+  refine GradedModuleCat.TwistedDual.ext fun x => ?_
+  obtain ⟨u, rfl⟩ := Submodule.mem_span_singleton.1 (hm.ge (Submodule.mem_top (x := x)))
+  simpa using h (specializedTranspose D R u).unop
 
 end TauCeti.QuantizedEnvelopingAlgebra
