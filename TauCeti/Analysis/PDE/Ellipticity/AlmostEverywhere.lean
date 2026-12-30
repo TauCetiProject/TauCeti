@@ -31,7 +31,8 @@ elliptic:
   Lipschitz retraction onto the elliptic matrices. This keeps local integrability, and multiplies
   the VMO modulus by at most a constant `L` depending only on the size of the matrices, and not on
   the space, the measure, `λ`, `Λ` or `a`, so it applies to fields elliptic almost everywhere on a
-  set `s` only.
+  set `s` only. `TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq` is the form
+  for such a field whose VMO modulus is small at one scale.
 
 The retraction exists because the operators elliptic with constants `λ, Λ` form a nonempty closed
 convex set in a finite-dimensional space
@@ -140,5 +141,34 @@ theorem exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le (ι : Type*) [F
     exact_mod_cast le_self_add
   · beta_reduce
     rw [hPfix _ (uniformlyEllipticOn_singleton_iff.1 hx).2.2, StarAlgEquiv.symm_apply_apply]
+
+/-- **Making a coefficient field elliptic everywhere, at one scale.** There is a constant `c > 0`,
+depending only on the size of the matrices, with the following property. Let `μ` be a locally finite
+measure on a second-countable pseudometric space, let `s` be a set of nonzero measure, and let `a`
+be a coefficient field, uniformly elliptic with constants `λ, Λ` at almost every point of `s`, whose
+operators `a(x)` are locally integrable and have VMO modulus at most `c δ` at the scale `r`. Then
+`a` agrees almost everywhere on `s` with a field which is elliptic with these constants at every
+point, whose operators are locally integrable, and whose VMO modulus at the scale `r` is at most
+`δ`. -/
+theorem exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq (ι : Type*) [Fintype ι]
+    [DecidableEq ι] :
+    ∃ c : ℝ, 0 < c ∧ ∀ {X : Type*} [PseudoMetricSpace X] [SecondCountableTopology X]
+      [MeasurableSpace X] {μ : Measure X} [IsLocallyFiniteMeasure μ] {s : Set X}
+      {lam Lam δ r : ℝ} {a : X → Matrix ι ι ℝ}, μ s ≠ 0 →
+      LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ →
+      (∀ᵐ x ∂μ.restrict s, UniformlyEllipticOn {x} a lam Lam) →
+      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r ≤ ENNReal.ofReal (c * δ) →
+      ∃ a' : X → Matrix ι ι ℝ,
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) μ ∧
+        UniformlyEllipticOn univ a' lam Lam ∧
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) μ r ≤ ENNReal.ofReal δ ∧
+        a' =ᵐ[μ.restrict s] a := by
+  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le ι
+  refine ⟨(L : ℝ)⁻¹, by positivity, fun {X} _ _ _ μ _ {s lam Lam δ r a} hs hloc hell hη => ?_⟩
+  obtain ⟨hlam, hle⟩ := pos_and_le_of_ae_restrict_uniformlyEllipticOn hs hell
+  obtain ⟨a', hloc', hell', hηa, haa'⟩ := hretr μ hlam hle hloc
+  refine ⟨a', hloc', hell', ((hηa r).trans (mul_le_mul_right hη _)).trans_eq ?_, hell.mono haa'⟩
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg,
+    mul_inv_cancel_left₀ (by positivity)]
 
 end TauCeti.PDE

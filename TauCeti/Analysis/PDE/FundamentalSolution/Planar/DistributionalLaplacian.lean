@@ -384,9 +384,8 @@ theorem rieszMeasure_log_norm_sub (c : ℂ) :
       ∫ z, φ z ∂(ENNReal.ofReal (2 * Real.pi) • Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ))) := by
     rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
     exact integral_laplacian_mul_log_norm_sub (φ.contDiff.of_le (by simp)) φ.hasCompactSupport c
-  have hloc : LocallyIntegrableOn (fun z : ℂ ↦ Real.log ‖z - c‖) (⊤ : Opens ℂ) := by
-    simpa only [norm_sub_rev] using
-      (locallyIntegrable_log_norm_sub (μ := volume) c).locallyIntegrableOn _
+  have hloc : LocallyIntegrableOn (fun z : ℂ ↦ Real.log ‖z - c‖) (⊤ : Opens ℂ) :=
+    (locallyIntegrable_log_norm_sub_right c).locallyIntegrableOn _
   exact rieszMeasure_eq_of_locallyIntegrableOn hloc hν
 
 end LogNorm

@@ -16,8 +16,8 @@ section ring of `D` is generated in degree one, so that the two-chart model `X` 
 subscheme of the projective space `Proj (Sym_k L(D))`, over `Spec k`
 (`TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebraOver`). A `k`-automorphism `σ` of
 `F` with `σ • D - D = div u` acts on `L(D)` by the twist `f ↦ u σ(f)`, and the projective
-transformation of this twist maps the image of `X` into itself
-(`TauCeti.AlgebraicGeometry.twoChartModel.mapsTo_range_toProjSymmetricAlgebra`).
+transformation of this twist maps the image of `X` onto itself
+(`twoChartModel.symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra`).
 
 Now let `k` be algebraically closed and let a reduced affine group `Spec H` of finite type act
 on `L(D)` through a comodule structure, hence on `Proj (Sym_k L(D))` by projective translation
@@ -95,7 +95,8 @@ theorem existsUnique_modObj_of_basePointsRepresentation_eq_twist
       LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, Representation.asGroupHom_apply, h,
       LinearEquiv.coe_toLinearMap]
   rw [Proj.symmetricAlgebraAut_apply, he, toProjSymmetricAlgebraOver_left]
-  exact mapsTo_range_toProjSymmetricAlgebra hF σ u hD hgen
+  exact Set.mapsTo_iff_image_subset.2
+    (symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra hF σ u hD hgen).le
 
 end AlgebraicGeometry.twoChartModel
 

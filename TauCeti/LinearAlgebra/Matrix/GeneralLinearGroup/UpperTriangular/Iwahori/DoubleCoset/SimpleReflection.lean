@@ -9,7 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Iwahori double cosets and adjacent transpositions
@@ -27,9 +28,6 @@ also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
 
 ## Main results
 
-* `TauCeti.exists_eq_mul_transvectionUnit_of_mem_iwahori`: every element of the Iwahori subgroup is
-  `y x`, where `y` and `s y s` lie in the Iwahori subgroup and `x` is a transvection for the
-  simple root of `s`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le`: the rule for
   `s w`, with the length condition as an inequality between coordinates of `w`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt` and
@@ -56,26 +54,6 @@ open TauCeti.GeneralLinear
 section Coordinates
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {O : Type*} [CommRing O] [IsLocalRing O]
-
-/-- For adjacent indices `a ⋖ b` with transposition `s`, every element of the Iwahori subgroup is
-the product of an element `y` such that `s y s` also lies in the Iwahori subgroup and of a
-transvection `1 + c E_ab`. -/
-theorem exists_eq_mul_transvectionUnit_of_mem_iwahori {a b : ι} (hab : a ⋖ b) {g : GL ι O}
-    (hg : g ∈ iwahori ι O) :
-    ∃ y ∈ iwahori ι O, permutationGL (swap a b) * y * permutationGL (swap a b) ∈ iwahori ι O ∧
-      ∃ c, g = y * transvectionUnit hab.ne c := by
-  obtain ⟨e, he⟩ := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-    (ringJacobson_eq_maximalIdeal O).ge hg a
-  -- Clearing the entry at `(a, b)` leaves an element `y` for which `s y s` is in the subgroup.
-  have hy : g * transvectionUnit hab.ne (-(↑e⁻¹ * g.val a b)) ∈ iwahori ι O := mul_mem hg
-    ((transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff hab.ne _).2 (.inl hab.lt))
-  refine ⟨_, hy, ?_, ↑e⁻¹ * g.val a b, ?_⟩
-  · rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup, Subgroup.mem_comap] at hy ⊢
-    rw [map_mul, map_mul, map_permutationGL]
-    refine UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy ?_
-    rw [GeneralLinearGroup.map_apply, coe_mul_transvectionUnit_apply, ite_eq_left rfl, ← he]
-    simp
-  · rw [← transvectionUnit_inv, inv_mul_cancel_right]
 
 /-- For `a < b` with transposition `s`, the conjugate `s I s` of the Iwahori subgroup `I` meets the
 double coset `I s I`. -/
@@ -112,22 +90,23 @@ theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le {a 
     {g : GL ι L} (hg : g ∈ I) :
     permutationGL (swap a b) * g * iwahoriWeylLift u w ∈
       doubleCoset (permutationGL (swap a b) * iwahoriWeylLift u w) (I : Set (GL ι L)) I := by
-  obtain ⟨g, hg, rfl⟩ := hg
-  obtain ⟨y, -, hy, c, rfl⟩ := exists_eq_mul_transvectionUnit_of_mem_iwahori hab hg
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (le_trans (by split_ifs <;> decide) hw)
-  have ht : transvectionUnit (w.right⁻¹.injective.ne hab.ne) (ϖ ^ m * c) ∈ iwahori ι O := by
-    refine (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 ?_
-    split_ifs at hw with h
-    · exact .inl h
-    · exact .inr (Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hϖ _ (by omega)))
-  refine mem_doubleCoset.2 ⟨_, Subgroup.mem_map_of_mem _ hy, _, Subgroup.mem_map_of_mem _ ht, ?_⟩
-  have h := iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift u w hab.ne
-    (algebraMap O L c)
-  rw [mul_assoc, inv_mul_eq_iff_eq_mul, hm, zpow_natCast, Units.val_pow_eq_pow_val, hu, ← map_pow,
-    ← map_mul] at h
-  simp only [map_mul, map_transvectionUnit, map_permutationGL, mul_assoc, h]
-  rw [← mul_assoc (permutationGL (swap a b)) (permutationGL (swap a b)),
-    permutationGL_swap_mul_self, one_mul]
+  rw [← iwahoriWeylLift_inr u, ← map_mul]
+  -- `s` reverses the order of `a` and `b` only, and `a` comes before `b` in the labelling
+  refine iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset hϖ hu
+    (fun i ↦ toLex (OrderDual.toDual (w.left i), w.right⁻¹ i))
+    (fun i j hν ↦ ⟨by simp, fun hij hs ↦ ?_⟩) (fun i j hν ↦ ?_) hg
+  · obtain ⟨rfl, rfl⟩ : i = a ∧ j = b := by
+      by_contra hne
+      exact (swap_apply_lt_swap_apply hab hij hne).not_gt (by simpa using hs)
+    rw [Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual, OrderDual.toDual_inj,
+      ← Multiplicative.toAdd_lt, ← Multiplicative.toAdd.injective.eq_iff] at hν
+    rcases hν with hν | ⟨hν, hν'⟩
+    · split_ifs at hw <;> omega
+    · rw [ite_eq_right hν'.not_gt] at hw
+      omega
+  · rw [Prod.Lex.toLex_le_toLex, OrderDual.toDual_lt_toDual, OrderDual.toDual_inj] at hν
+    rcases hν with h | ⟨h, h'⟩
+    exacts [⟨h.le, fun _ _ ↦ h⟩, ⟨h.ge, fun _ hr ↦ absurd h' hr.not_ge⟩]
 
 end Coordinates
 

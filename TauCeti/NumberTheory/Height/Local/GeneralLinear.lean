@@ -25,6 +25,8 @@ at least `2 * card ι` over every seminormed ring, since `g * g⁻¹ = 1`.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.supLocalHeight_entriesAndInv_mul_of_eq_one`: over an ultrametric ring,
+  right multiplication by a matrix of sup local height `1` does not change the sup local height.
 * `Matrix.GeneralLinearGroup.supLocalHeight_entriesAndInv`,
   `Matrix.GeneralLinearGroup.euclideanLocalHeight_entriesAndInv`: in positive rank, the local
   heights are the largest absolute value of an entry of `g` or `g⁻¹`, and the square root of the sum
@@ -78,6 +80,18 @@ theorem supLocalHeight_entriesAndInv_mul_le [IsUltrametricDist F] (g h : GL ι F
       mul_comm (supLocalHeight g.entriesAndInv)]
     exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦
       (norm_mul_le _ _).trans <| mul_le_mul (hr h _ _) (hr g _ _) (norm_nonneg _) (by positivity)
+
+/-- Over an ultrametric ring, right multiplication by a matrix of sup local height `1` does not
+change the sup local height. -/
+theorem supLocalHeight_entriesAndInv_mul_of_eq_one [IsUltrametricDist F] (g : GL ι F) {u : GL ι F}
+    (hu : supLocalHeight u.entriesAndInv = 1) :
+    supLocalHeight (g * u).entriesAndInv = supLocalHeight g.entriesAndInv := by
+  have hle (h : GL ι F) {w : GL ι F} (hw : supLocalHeight w.entriesAndInv = 1) :
+      supLocalHeight (h * w).entriesAndInv ≤ supLocalHeight h.entriesAndInv :=
+    (supLocalHeight_entriesAndInv_mul_le h w).trans_eq (by rw [hw, mul_one])
+  refine (hle g hu).antisymm ?_
+  simpa only [mul_inv_cancel_right] using
+    hle (g * u) ((supLocalHeight_entriesAndInv_inv u).trans hu)
 
 open scoped Matrix.Norms.Frobenius in
 /-- **The Euclidean local height is submultiplicative.** -/
