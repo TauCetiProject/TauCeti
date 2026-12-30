@@ -14,8 +14,11 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.TFAE
 import TauCeti.Analysis.Normed.Module.HalfSpace
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Algebra.Module.TranslateCover
+import TauCeti.Topology.Order.Compact
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Illumination and covering by smaller homothets
@@ -157,25 +160,26 @@ theorem illuminatedRegion_empty (u : E) : (∅ : Set E).illuminatedRegion u = �
 
 /-- A finite family illuminates `K` if it illuminates every frontier point of `K`. -/
 def IsIlluminatedBy (K : Set E) (U : Finset E) : Prop :=
-  frontier K ⊆ ⋃ u ∈ U, K.illuminatedRegion u
+  SetRel.IsCover {p : E × E | p.1 ∈ K.illuminatedRegion p.2} (frontier K) ↑U
 
 /-- The pointwise condition for illumination by a finite family. -/
 theorem isIlluminatedBy_iff :
     K.IsIlluminatedBy U ↔ ∀ x ∈ frontier K, ∃ u ∈ U, x ∈ K.illuminatedRegion u := by
-  simp only [IsIlluminatedBy, subset_def, mem_iUnion, exists_prop]
+  simp [IsIlluminatedBy, SetRel.isCover_iff_subset_iUnion_ball, subset_def]
 
 /-- Enlarging an illuminating family preserves illumination. -/
 theorem IsIlluminatedBy.mono {V : Finset E} (h : K.IsIlluminatedBy U) (hUV : U ⊆ V) :
     K.IsIlluminatedBy V :=
-  h.trans (biUnion_subset_biUnion_left (Finset.coe_subset.mpr hUV))
+  SetRel.IsCover.mono (Finset.coe_subset.mpr hUV) h
 
 @[simp]
 theorem isIlluminatedBy_empty_right : K.IsIlluminatedBy ∅ ↔ frontier K = ∅ := by
-  simp [IsIlluminatedBy]
+  rw [IsIlluminatedBy, Finset.coe_empty, SetRel.isCover_empty_right]
 
 @[simp]
 theorem isIlluminatedBy_empty_left (U : Finset E) : (∅ : Set E).IsIlluminatedBy U := by
-  simp [IsIlluminatedBy]
+  rw [IsIlluminatedBy, frontier_empty]
+  exact SetRel.IsCover.empty
 
 /-- Any two nonzero supporting functionals at `x` are positive multiples of one another.
 The condition holds vacuously when there are no such functionals. -/
@@ -263,15 +267,12 @@ illuminating a nonempty compact set. -/
 theorem IsIlluminatedBy.exists_mem_apply_neg [ContinuousAdd E] (h : K.IsIlluminatedBy U)
     (hK : IsCompact K) (hne : K.Nonempty) {f : StrongDual ℝ E} (hf : f ≠ 0) :
     ∃ u ∈ U, f u < 0 := by
-  obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne f.continuous.continuousOn
-  have hle : ∀ y ∈ K, f y ≤ f x := fun _ hy ↦ hmax hy
-  have hfront : x ∈ frontier K := by
-    refine ⟨subset_closure hx, fun hi ↦ ?_⟩
-    have hzero := apply_neg_of_mem_illuminatedRegion
-      (interior_subset_illuminatedRegion K 0 hi) hf hle
-    simp at hzero
+  obtain ⟨x, hfront, hmax⟩ :=
+    hK.exists_mem_frontier_isMaxOn_of_forall_mem_interior_not_isLocalMax hne
+      f.continuous.continuousOn fun {x} _ ↦
+        (TauCeti.closure_setOfPred_lt_eq_iff.mp (f.closure_setOfPred_lt hf (f x))).2 x rfl
   obtain ⟨u, hu, hxu⟩ := isIlluminatedBy_iff.mp h x hfront
-  exact ⟨u, hu, apply_neg_of_mem_illuminatedRegion hxu hf hle⟩
+  exact ⟨u, hu, apply_neg_of_mem_illuminatedRegion hxu hf fun _ hy ↦ hmax hy⟩
 
 /-- At a point with unique support, testing one supporting functional suffices. -/
 theorem HasUniqueSupportAt.mem_illuminatedRegion_iff (hs : K.HasUniqueSupportAt x)
@@ -441,9 +442,9 @@ theorem Set.IsIlluminatedBy.finrank_add_one_le_card {K : Set E} {U : Finset E}
     have hf' : f.toContinuousLinearMap ≠ 0 := by simpa using hf
     obtain ⟨v, hv, hv'⟩ := h.exists_mem_apply_neg hK hne hf'
     obtain ⟨w, hw, hw'⟩ := h.exists_mem_apply_neg hK hne (neg_ne_zero.mpr hf')
-    have he := LinearMap.mem_ker.mp (hker (vsub_mem_vectorSpan ℝ
-      (mem_range_self (f := u) ⟨v, hv⟩) (mem_range_self (f := u) ⟨w, hw⟩)))
-    rw [vsub_eq_sub, map_sub, sub_eq_zero] at he
+    rw [← direction_affineSpan] at hker
+    have he := f.apply_eq_of_direction_le_ker hker
+      (mem_range_self (f := u) ⟨v, hv⟩) (mem_range_self (f := u) ⟨w, hw⟩)
     have hv₀ : f v < 0 := by simpa using hv'
     have hw₀ : 0 < f w := by simpa using hw'
     exact (hv₀.trans hw₀).ne he
