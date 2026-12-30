@@ -131,7 +131,7 @@ of the restriction of a class of `H²(Gal(L/K), C_L)` is `[E:K]` times its invar
 @[simp]
 theorem ideleClassInv_ideleClassRes (x : groupCohomology (ideleClassRep K L) 2) :
     ideleClassInv E L (ideleClassRes K E L 2 x) = Module.finrank K E • ideleClassInv K L x := by
-  obtain ⟨m, _, χ, c, y, hy, hx⟩ := exists_ideleClassInfl_eq_H2π_characterCarryCocycles₂ K L x
+  obtain ⟨m, _, χ, c, hx⟩ := exists_ideleClassInfl_eq_H2π_characterCarryCocycles₂ K L x
   let M := CyclotomicField m L
   have : IsGalois K M :=
     IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
@@ -144,24 +144,22 @@ theorem ideleClassInv_ideleClassRes (x : groupCohomology (ideleClassRep K L) 2) 
   let ι : M →ₐ[K] SeparableClosure K := IsSepClosed.lift
   let ι' : M →ₐ[E] SeparableClosure E := IsSepClosed.lift
   let r : Gal(M/E) →* Gal(M/K) := AlgEquiv.restrictScalarsHom K
-  let y' : (ideleClassRep E M).ρ.invariants :=
-    ⟨.ofMul (ideleClassExtension E M (ideleClassExtension K E c)), fun σ ↦
-      congrArg Additive.ofMul (smul_ideleClassExtension σ _)⟩
-  have hyy' : (y' : ideleClassRep E M) = (y : ideleClassRep K M) := by
-    rw [hy, ← ideleClassExtension_comp K E M, MonoidHom.comp_apply]
-    -- This is the definition of `y'`.
-    rfl
+  let y' := ideleClassExtensionInvariants E M (ideleClassExtension K E c)
+  have hyy' : (y' : ideleClassRep E M) =
+      (ideleClassExtensionInvariants K M c : ideleClassRep K M) := by
+    rw [coe_ideleClassExtensionInvariants, coe_ideleClassExtensionInvariants,
+      ← ideleClassExtension_comp K E M, MonoidHom.comp_apply]
   rw [← ideleClassInv_ideleClassInfl (M := M), ← ideleClassRes_ideleClassInfl, hx,
     ← ideleClassInv_ideleClassInfl (K := K) (M := M), hx,
-    ideleClassInv_H2π_characterCarryCocycles₂ ι χ c y hy,
-    ideleClassRes_apply, map_H2π_characterCarryCocycles₂ (b := y') _ _ _ ?_]
+    ideleClassInv_H2π_characterCarryCocycles₂ ι χ c, ideleClassRes_apply,
+    map_H2π_characterCarryCocycles₂ (b := y') _ _ _ ?_]
   swap
   · rw [hyy']
     exact Rep.mapOfMulDistribMulAction_hom_apply _ _ _ _
   have hχ : (χ.comp Group.Abelianization.of.toAdditive).comp r.toAdditive =
       (χ.comp (Group.Abelianization.map r).toAdditive).comp Group.Abelianization.of.toAdditive :=
     AddMonoidHom.ext fun _ ↦ by simp
-  rw [hχ, ideleClassInv_H2π_characterCarryCocycles₂ ι' _ _ y' rfl,
+  rw [hχ, ideleClassInv_H2π_characterCarryCocycles₂ ι',
     globalArtinMap_ideleClassExtension ι ι' c]
   -- Transfer followed by the map of the inclusion is the `[E:K]`-th power.
   have h := Group.Abelianization.map_transferOfInjective

@@ -26,6 +26,11 @@ Every class of `H²(Gal(L/K), C_L)` is of this form after inflation to a cycloto
 `1/n` (`exists_character_cyclotomicField_apply_eq_one_div`). So a statement about invariants can be
 checked on carry classes, and there it becomes a statement about Artin symbols.
 
+## Main definitions
+
+* `TauCeti.ClassFieldTheory.ideleClassExtensionInvariants K L c`: the image of `c` in `C_L`, as an
+  invariant of `Aut(L/K)`.
+
 ## Main results
 
 All in the namespace `TauCeti.ClassFieldTheory`:
@@ -54,6 +59,20 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 
+variable (K L) in
+/-- The image in `C_L` of an idele class of `K`, as an invariant of the representation `C_L` of
+`Aut(L/K)`. -/
+def ideleClassExtensionInvariants (c : IdeleClassGroup (𝓞 K) K) :
+    (ideleClassRep K L).ρ.invariants :=
+  ⟨.ofMul (ideleClassExtension K L c), fun σ ↦
+    congrArg Additive.ofMul (smul_ideleClassExtension σ c)⟩
+
+/-- `ideleClassExtensionInvariants K L c` is the image of `c` in `C_L`. -/
+@[simp]
+theorem coe_ideleClassExtensionInvariants (c : IdeleClassGroup (𝓞 K) K) :
+    (ideleClassExtensionInvariants K L c : ideleClassRep K L) = .ofMul (ideleClassExtension K L c) :=
+  (rfl)
+
 /-- The character formula in a layer `V ◁ G_K` whose fixed field `E` is identified with `L` by
 `φ`. -/
 private theorem inv_symm_H2π_characterCarryCocycles₂
@@ -64,12 +83,11 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
     (he : ∀ (u : (NormalLayer.ofOpenNormal V).ground) (x : E),
       ((e u x : E) : SeparableClosure K) = (u : AbsoluteGaloisGroup K) x)
     (φ : L ≃ₐ[K] E) (χ : Additive (Group.Abelianization Gal(L/K)) →+ AddCircle (1 : ℚ))
-    (c : IdeleClassGroup (𝓞 K) K) (x : (ideleClassRep K L).ρ.invariants)
-    (hx : (x : ideleClassRep K L) = .ofMul (ideleClassExtension K L c)) :
+    (c : IdeleClassGroup (𝓞 K) K) :
     (globalClassFormation K).inv _
         (((NormalLayer.ofOpenNormal V).ideleClassCohomologyEquiv hE he 2).symm
           (ideleClassCohomologyCongr φ 2 (H2π _ (characterCarryCocycles₂
-            (χ.comp Group.Abelianization.of.toAdditive) _ x)))) =
+            (χ.comp Group.Abelianization.of.toAdditive) _ (ideleClassExtensionInvariants K L c))))) =
       χ (MulEquiv.toAdditive (e.trans φ.autCongr.symm).abelianizationCongr
         ((globalClassFormation K).artinMap (NormalLayer.ofOpenNormal V)
           (NormalLayer.groundEquivOfOpenNormal (globalFormation K) V
@@ -78,10 +96,6 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
     (globalGroundEquiv K (.ofMul c))
   set χ' := χ.comp
     (MulEquiv.toAdditive (e.trans φ.autCongr.symm).abelianizationCongr).toAddMonoidHom
-  -- the image of `c` in the idele classes of `E`
-  let xE : (ideleClassRep K E).ρ.invariants :=
-    ⟨.ofMul (ideleClassExtension K E c), fun σ ↦
-      congrArg Additive.ofMul (smul_ideleClassExtension σ c)⟩
   have hφ := ideleClassEquiv_ideleClassExtension K L (e := RingEquiv.refl K) (f := (φ : L ≃+* E))
     (fun y ↦ φ.commutes y) c
   rw [ideleClassEquiv_refl, MulEquiv.refl_apply] at hφ
@@ -90,7 +104,8 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
     ((NormalLayer.ofOpenNormal V).groundLevelEquiv (globalFormation K)) a,
     NormalLayer.artinCharacterCup_groundLevelEquiv_eq_H2π, ideleClassCohomologyCongr_apply,
     NormalLayer.ideleClassCohomologyEquiv_symm_apply, mapIso_hom, mapIso_hom,
-    map_H2π_characterCarryCocycles₂ (b := xE) _ _ _ ?_, map_H2π_characterCarryCocycles₂
+    map_H2π_characterCarryCocycles₂ (b := ideleClassExtensionInvariants K E c) _ _ _ ?_,
+    map_H2π_characterCarryCocycles₂
       (b := ((NormalLayer.ofOpenNormal V).groundLevelEquiv (globalFormation K)).symm a) _ _ _ ?_]
   · have hχ' : χ'.comp Group.Abelianization.of.toAdditive =
         ((χ.comp Group.Abelianization.of.toAdditive).comp
@@ -100,26 +115,26 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
       hχ'.symm
   · refine Subtype.ext ?_
     rw [NormalLayer.groundLevelEquiv_symm_apply_coe, NormalLayer.groundEquivOfOpenNormal_apply_coe]
+    -- By definition the coefficient map is `ideleClassLevelEquiv hE`.
     exact coe_ideleClassLevelEquiv_ideleClassExtension_ground K hE c
-  · rw [hx]
-    exact hφ
+  · -- By definition the coefficient map is `ideleClassEquiv φ`, on the additive groups.
+    exact congrArg Additive.ofMul hφ
 
 /-- **The character formula for the global Artin map.** Let `χ` be a character of `Gal(L/K)ᵃᵇ` with
-values in `ℚ/ℤ`, and let `x` be the image in `C_L` of an idele class `c` of `K`. The class of the
-carry cocycle `(g, h) ↦ ⌊χ'(g) + χ'(h)⌋ • x`, which is the cup product `x ∪ δχ`, has invariant
+values in `ℚ/ℤ` and `c` an idele class of `K`. The class of the carry cocycle
+`(g, h) ↦ ⌊χ'(g) + χ'(h)⌋ • c`, which is the cup product `c ∪ δχ`, has invariant
 `χ (Art_{L/K} c)`. -/
 theorem ideleClassInv_H2π_characterCarryCocycles₂ [IsGalois K L]
     (ι : L →ₐ[K] SeparableClosure K)
     (χ : Additive (Group.Abelianization Gal(L/K)) →+ AddCircle (1 : ℚ))
-    (c : IdeleClassGroup (𝓞 K) K) (x : (ideleClassRep K L).ρ.invariants)
-    (hx : (x : ideleClassRep K L) = .ofMul (ideleClassExtension K L c)) :
-    ideleClassInv K L (H2π _ (characterCarryCocycles₂
-      (χ.comp Group.Abelianization.of.toAdditive) _ x)) = χ (globalArtinMap K L ι (.ofMul c)) := by
+    (c : IdeleClassGroup (𝓞 K) K) :
+    ideleClassInv K L (H2π _ (characterCarryCocycles₂ (χ.comp Group.Abelianization.of.toAdditive) _
+      (ideleClassExtensionInvariants K L c))) = χ (globalArtinMap K L ι (.ofMul c)) := by
   have := NumberField.of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
   rw [← (globalLayerCohomologyEquiv ι 2).apply_symm_apply (H2π _ _),
     AlgHom.ideleClassInv_globalLayerCohomologyEquiv, ← globalClassFormation_inv,
     globalLayerCohomologyEquiv_symm_apply, globalArtinMap_apply, globalArtinEquiv_mk]
-  refine (inv_symm_H2π_characterCarryCocycles₂ _ _ _ ι.equivFieldRange χ c x hx).trans ?_
+  refine (inv_symm_H2π_characterCarryCocycles₂ _ _ _ ι.equivFieldRange χ c).trans ?_
   have he : ((layerGalEquiv ι).trans ι.equivFieldRange.autCongr).trans
       ι.equivFieldRange.autCongr.symm = layerGalEquiv ι :=
     MulEquiv.ext fun _ ↦ by simp only [MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
@@ -136,10 +151,10 @@ theorem exists_ideleClassInfl_eq_H2π_characterCarryCocycles₂ [IsGalois K L]
     (x : groupCohomology (ideleClassRep K L) 2) :
     ∃ (m : ℕ) (_ : NeZero m)
       (χ : Additive (Group.Abelianization Gal(CyclotomicField m L/K)) →+ AddCircle (1 : ℚ))
-      (c : IdeleClassGroup (𝓞 K) K) (y : (ideleClassRep K (CyclotomicField m L)).ρ.invariants),
-      (y : ideleClassRep K (CyclotomicField m L)) = .ofMul (ideleClassExtension K _ c) ∧
+      (c : IdeleClassGroup (𝓞 K) K),
       ideleClassInfl K L (CyclotomicField m L) 2 x =
-        H2π _ (characterCarryCocycles₂ (χ.comp Group.Abelianization.of.toAdditive) _ y) := by
+        H2π _ (characterCarryCocycles₂ (χ.comp Group.Abelianization.of.toAdditive) _
+          (ideleClassExtensionInvariants K _ c)) := by
   obtain ⟨m, _, χ, σ, hχ⟩ := exists_character_cyclotomicField_apply_eq_one_div K L
     (Module.finrank K L)
   let M := CyclotomicField m L
@@ -151,10 +166,8 @@ theorem exists_ideleClassInfl_eq_H2π_characterCarryCocycles₂ [IsGalois K L]
   obtain ⟨c, hc⟩ := surjective_globalArtinMap K M ι (.ofMul (Group.Abelianization.of σ))
   obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1
     (zmultiples_ideleClassFundamentalClass K L ▸ AddSubgroup.mem_top x)
-  let y : (ideleClassRep K M).ρ.invariants := ⟨.ofMul (ideleClassExtension K M c.toMul), fun σ ↦
-    congrArg Additive.ofMul (smul_ideleClassExtension σ c.toMul)⟩
-  refine ⟨m, ‹_›, k • χ', c.toMul, y, rfl, ideleClassInv_injective K M ?_⟩
-  rw [ideleClassInv_ideleClassInfl, ideleClassInv_H2π_characterCarryCocycles₂ ι _ _ _ rfl, ← hk,
+  refine ⟨m, ‹_›, k • χ', c.toMul, ideleClassInv_injective K M ?_⟩
+  rw [ideleClassInv_ideleClassInfl, ideleClassInv_H2π_characterCarryCocycles₂ ι, ← hk,
     map_zsmul, ideleClassInv_ideleClassFundamentalClass, ← hχ, ofMul_toMul, hc]
   simp [χ']
 

@@ -158,17 +158,14 @@ theorem cup_characterConnectingClass_eq_H2π
     ((_root_.TateCohomology.isoGroupCohomology 2).inv.naturality φ) (H2π _ c₁)
   have hmap : groupCohomology.map (MonoidHom.id G) φ 2 (H2π _ c₁) =
       H2π A (TauCeti.groupCohomology.characterCarryCocycles₂ χ' A a) := by
-    rw [H2π_comp_map_apply]
-    congr 1
-    refine Subtype.ext (funext fun q ↦ ?_)
-    have hq : (mapCocycles₂ (MonoidHom.id G) φ c₁ : G × G → A) q =
-        TauCeti.groupCohomology.characterCarryCocycles₂ χ' A a q := by
-      rw [TauCeti.groupCohomology.mapCocycles₂_apply, hc₁,
-        TauCeti.groupCohomology.characterCarryCocycles₂_apply]
-      -- The scalar action of `ℤ` on `A` is its module structure, which agrees with `zsmul`.
-      exact (TauCeti.Rep.tensorInvariant_braiding_rightUnitor_hom_apply a _).trans
-        (int_smul_eq_zsmul _ _ _)
-    exact hq
+    -- The scalar action of `ℤ` on `A` is its module structure, which agrees with `zsmul`.
+    have hφ : φ.hom (1 : ℤ) = (a : A) :=
+      (TauCeti.Rep.tensorInvariant_braiding_rightUnitor_hom_apply a 1).trans
+        ((int_smul_eq_zsmul _ _ _).trans (one_zsmul _))
+    clear_value φ χ'
+    have key := TauCeti.groupCohomology.map_H2π_characterCarryCocycles₂ χ' (A := Rep.trivial ℤ G ℤ)
+      (a := ⟨(1 : ℤ), fun _ ↦ rfl⟩) (b := a) (MonoidHom.id G) φ hφ
+    exact key
   refine h.symm.trans ?_
   rw [← hmap]
   -- The left side evaluates a composite of morphisms, and the functor `groupCohomology.functor`

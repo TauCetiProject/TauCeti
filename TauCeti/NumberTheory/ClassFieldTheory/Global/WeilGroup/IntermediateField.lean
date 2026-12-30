@@ -48,6 +48,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   `Gal(L/E)`, which has index `[E:K]`.
 * `existsUnique_relativeGlobalWeilInclusion_comp_eq`: a homomorphism to `W_{L/K}` with values over
   `Gal(L/E)` factors uniquely through it.
+* `rightHom_apply_of_comp_inl_eq`: a homomorphism `W_{L/E} → W_{L/K}` that is the identity on `C_L`
+  lies over the inclusion `Gal(L/E) → Gal(L/K)`.
 * `exists_eq_conj_relativeGlobalWeilInclusion`: it is unique up to conjugation by `C_L`.
 * `exists_relativeGlobalWeilInclusion_self_eq_conj`,
   `exists_relativeGlobalWeilInclusion_comp_eq_conj`: for `E = K` it is a conjugation by `C_L`, and
@@ -230,7 +232,7 @@ variable {K E L}
 
 /-- A homomorphism `W_{L/E} → W_{L/K}` that is the identity on `C_L` lies over the inclusion
 `Gal(L/E) → Gal(L/K)`, since `Gal(L/K)` acts faithfully on `C_L`. -/
-private theorem rightHom_apply_of_comp_inl_eq
+theorem rightHom_apply_of_comp_inl_eq
     {φ : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L}
     (hinl : φ.comp (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl)
     (w : RelativeGlobalWeilGroup E L) :
@@ -244,6 +246,14 @@ private theorem rightHom_apply_of_comp_inl_eq
   refine (relativeGlobalWeilExtension K L).inl_injective ?_
   rw [inl_conjAct_comm, ← hinl' c, ← hinl', MonoidHom.comp_apply, MonoidHom.comp_apply,
     inl_conjAct_comm, map_mul, map_mul, map_inv]
+
+/-- `rightHom_apply_of_comp_inl_eq` as an equality of homomorphisms. -/
+theorem rightHom_comp_of_comp_inl_eq
+    {φ : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L}
+    (hinl : φ.comp (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl) :
+    (relativeGlobalWeilExtension K L).rightHom.comp φ =
+      (AlgEquiv.restrictScalarsHom K).comp (relativeGlobalWeilExtension E L).rightHom :=
+  MonoidHom.ext (rightHom_apply_of_comp_inl_eq hinl)
 
 /-- **Uniqueness of the inclusion**: a homomorphism `W_{L/E} → W_{L/K}` that is the identity on
 `C_L` is the inclusion followed by the conjugation by an element of `C_L`. -/

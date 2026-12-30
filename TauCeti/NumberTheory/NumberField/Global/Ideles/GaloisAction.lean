@@ -242,14 +242,16 @@ instance faithfulSMul_ideleClassGroup : FaithfulSMul (L ≃ₐ[K] L) (IdeleClass
   obtain ⟨b, hb⟩ := hστ
   rw [← map_inv, ← map_mul, ← map_inv, ← map_mul] at hb
   have hb' := congrArg Units.val hb
-  rw [IdeleGroup.coe_ofFiniteIdele] at hb'
+  rw [IdeleGroup.coe_ofFiniteIdele, IdeleGroup.val_unitEmbedding_apply,
+    FiniteAdeleRing.unitEmbedding_apply] at hb'
   -- the infinite part shows that `b = 1`, and then the finite part shows that `σ a = τ a`
-  -- (the final `rfl` computes the finite part of the idele `1`)
-  have hb₁ : b = 1 := Units.ext <| (algebraMap L (InfiniteAdeleRing L)).injective <|
-    (congrArg Prod.fst hb').trans (map_one _).symm
+  have hb₁ : b = 1 := Units.ext <| (algebraMap L (InfiniteAdeleRing L)).injective <| by
+    rw [← AdeleRing.algebraMap_fst_def (𝓞 L), hb', Units.val_one, map_one]
+  rw [hb₁, Units.val_one, map_one] at hb'
   have h₂ : (σ • Units.mk0 a ha)⁻¹ * τ • Units.mk0 a ha = 1 :=
-    Units.ext <| FiniteAdeleRing.algebraMap_injective L (RingOfIntegers.not_isField L) <|
-      (congrArg Prod.snd hb').symm.trans <| by rw [hb₁]; rfl
+    Units.ext <| FiniteAdeleRing.algebraMap_injective L (RingOfIntegers.not_isField L) <| by
+      rw [Units.val_one, map_one]
+      exact (congrArg Prod.snd hb').symm.trans Prod.snd_one
   exact congrArg Units.val (inv_mul_eq_one.1 h₂)
 
 /-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action

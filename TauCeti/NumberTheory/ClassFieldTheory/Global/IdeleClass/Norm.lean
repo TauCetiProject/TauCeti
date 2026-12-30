@@ -121,8 +121,9 @@ private theorem coe_levelNorm_ideleClassLevelEquiv (E : Ω)
     ideleCoeffOfIntermediateField_coe, GlobalNumberFields.ideleClassNormMap_mk,
     ← coe_ideleClassLevelEquiv_ideleClassExtension_ground K hW,
     GlobalNumberFields.ideleClassExtension_mk, ideleClassLevelEquiv_mk,
-    ideleCoeffOfIntermediateField_coe, GlobalNumberFields.ideleExtension_ideleNormMap, ← hprod, ofMul_prod, map_sum (ideleCoeffOf K E),
-    map_sum (ideleClassMk K), map_sum (ideleClassCoeffEquivGlobalFormation K)]
+    ideleCoeffOfIntermediateField_coe, GlobalNumberFields.ideleExtension_ideleNormMap, ← hprod,
+    ofMul_prod, map_sum (ideleCoeffOf K E), map_sum (ideleClassMk K),
+    map_sum (ideleClassCoeffEquivGlobalFormation K)]
   -- Each coset representative acts on the class of `a` through its restriction to `E`.
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [← ideleClassCoeffEquivGlobalFormation_smul, ← map_smul (ideleClassMk K), smul_ideleCoeffOf]

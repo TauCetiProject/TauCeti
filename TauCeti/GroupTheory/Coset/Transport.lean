@@ -47,8 +47,8 @@ theorem MonoidHom.surjective_mk_range_symm {G A B : Type*} [Group G] [Group A] [
   obtain ⟨b, hb⟩ := QuotientGroup.eq.1 ha
   exact ⟨b⁻¹, QuotientGroup.eq.2 ⟨a⁻¹, by simp [hb]⟩⟩
 
-/-- **Coset representatives and unique factorization.** Let `p : M →* G` be injective with range `H`.
-Every element of `G` is `f i * p m` for exactly one `i` and exactly one `m` if and only if every
+/-- **Coset representatives and unique factorization.** Let `p : M →* G` be injective with range
+`H`. Every element of `G` is `f i * p m` for exactly one `i` and exactly one `m` if and only if every
 left coset of `H` contains `f i` for exactly one `i`. -/
 theorem MonoidHom.bijective_mul_iff_bijective_mk {G M ι : Type*} [Group G] [Group M] {p : M →* G}
     (hp : Function.Injective p) {H : Subgroup G} (hH : p.range = H) {f : ι → G} :
@@ -63,7 +63,8 @@ theorem MonoidHom.bijective_mul_iff_bijective_mk {G M ι : Type*} [Group G] [Gro
   · induction u using QuotientGroup.induction_on with | H g => ?_
     obtain ⟨⟨i, m⟩, rfl⟩ := hf.2 g
     exact ⟨i, (hmk i m).symm⟩
-  · obtain rfl : i = j := hf.1 <| by simpa only [hmk] using congrArg (QuotientGroup.mk (s := p.range)) h
+  · obtain rfl : i = j := hf.1 <| by
+      simpa only [hmk] using congrArg (QuotientGroup.mk (s := p.range)) h
     exact Prod.ext rfl (hp (mul_left_cancel h))
   · obtain ⟨i, hi⟩ := hf.2 g
     obtain ⟨m, hm⟩ := QuotientGroup.eq.1 hi
