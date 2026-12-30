@@ -27,6 +27,8 @@ unramified at `v`, and it is the value of the character at a uniformizer.
 
 * `Representation.HasSatakeParameterAt.isConj`, `Representation.HasSatakeParameterAt.congr_isConj`:
   the parameters at `v` form one conjugacy class.
+* `Representation.exists_hasSatakeParameterAt_iff`: existence.
+* `Representation.hasSatakeParameterAt_fin_zero_iff`: the case `n = 0`.
 * `Representation.Equiv.hasSatakeParameterAt_iff`: invariance under isomorphism.
 * `Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff`: the case of a character of the
   finite ideles.
@@ -61,6 +63,24 @@ theorem hasSatakeParameterAt_iff :
     π.HasSatakeParameterAt v t ↔ HasSatakeParameter (v.adicCompletionIntegers F)
       (π.comp (FiniteAdeleRing.ofAdicCompletionGL F v)) t :=
   .rfl
+
+/-- **Existence of the Satake parameter at a place.** A representation has a Satake parameter at `v`
+exactly if the spherical Hecke algebra at `v` acts on its nonzero space of vectors fixed by
+`GL_n(O_v)` through a character. -/
+theorem exists_hasSatakeParameterAt_iff :
+    (∃ t, π.HasSatakeParameterAt v t) ↔
+      ∃ θ, HasSphericalCharacter
+        (HeckeRing.GLn.integralGL (v.adicCompletionIntegers F) (v.adicCompletion F) (Fin n))
+        (π.comp (FiniteAdeleRing.ofAdicCompletionGL F v)) θ := by
+  simp only [hasSatakeParameterAt_iff, exists_hasSatakeParameter_iff]
+
+/-- **Satake parameters at a place for `n = 0`.** Every nonzero representation of the trivial group
+`GL₀(𝔸ᶠ)` has the unique element of `GL₀(ℂ)` as its Satake parameter at `v`. -/
+@[simp]
+theorem hasSatakeParameterAt_fin_zero_iff
+    {π : Representation ℂ (GL (Fin 0) (FiniteAdeleRing O F)) V} {t : GL (Fin 0) ℂ} :
+    π.HasSatakeParameterAt v t ↔ Nontrivial V :=
+  hasSatakeParameterAt_iff.trans hasSatakeParameter_fin_zero_iff
 
 namespace HasSatakeParameterAt
 

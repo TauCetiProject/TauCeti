@@ -219,8 +219,7 @@ theorem isWeakLift_ofContinuousMonoidHom_fin_zero_iff [Nontrivial V] {r : W →�
     (ofContinuousMonoidHom 0 r).IsWeakLift Φ π P ↔
       ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (r w) := by
   rw [isWeakLift_ofContinuousMonoidHom_iff, and_iff_right]
-  exact .of_forall fun v ↦ ⟨1, (Representation.hasSatakeParameterAt_iff.trans
-    Representation.hasSatakeParameter_fin_zero_iff).2 ‹_›⟩
+  exact .of_forall fun v ↦ ⟨1, Representation.hasSatakeParameterAt_fin_zero_iff.2 ‹_›⟩
 
 /-! ### Powers of the determinant -/
 

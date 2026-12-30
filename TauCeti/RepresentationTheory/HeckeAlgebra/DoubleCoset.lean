@@ -95,6 +95,12 @@ theorem IsHeckeFunction.isFiniteRelIndex_of_ne_zero {f : G → A}
   have := hs.finite_iff.mpr hfin
   exact hs.isFiniteRelIndex
 
+/-- The double coset `K · 1 · K = K` satisfies the finiteness condition for every subgroup `K`. -/
+instance isFiniteRelIndex_toConjAct_one_smul (K : Subgroup G) :
+    (ConjAct.toConjAct (1 : G) • K).IsFiniteRelIndex K := by
+  rw [map_one, one_smul]
+  infer_instance
+
 namespace HeckeFunctionAlgebra
 
 /-- The indicator function of a double coset `K g K` in `K.HeckeFunctionAlgebra A`, assuming
@@ -111,8 +117,8 @@ theorem coe_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (
 
 /-- The indicator of the double coset `K · 1 · K = K` is the unit of the Hecke algebra. -/
 @[simp]
-theorem indicatorDoubleCoset_one (K : Subgroup G) (A : Type*) [CommSemiring A]
-    [(ConjAct.toConjAct (1 : G) • K).IsFiniteRelIndex K] : indicatorDoubleCoset K A 1 = 1 :=
+theorem indicatorDoubleCoset_one (K : Subgroup G) (A : Type*) [CommSemiring A] :
+    indicatorDoubleCoset K A 1 = 1 :=
   DFunLike.coe_injective <| by
     rw [coe_indicatorDoubleCoset, TauCeti.doubleCoset_one_self, coe_one]
 
