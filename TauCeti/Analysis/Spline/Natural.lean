@@ -10,7 +10,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Spline.BSpline.Moments
 public import TauCeti.Analysis.Spline.BSpline.Smoothness
 public import TauCeti.Order.Fin.Clamp
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Data.Fin.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # Natural splines via their penalized derivative
@@ -41,7 +45,8 @@ namespace TauCeti
 
 /-- For positive order `m` and increasing sites `τ`, the conditions on the `m`-th derivative
 of a natural spline of degree `2m - 1`. At order one the derivative is a step function
-whose values at the sites do not affect integration. -/
+whose values at the sites do not affect Lebesgue integration. -/
+@[mk_iff]
 structure IsNaturalSplineDeriv (m : ℕ) {n : ℕ} (τ : Fin n → ℝ) (v : ℝ → ℝ) : Prop where
   /-- The polynomial pieces between successive sites have degree less than the order. -/
   poly : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), ∃ P : ℝ[X], P.natDegree < m ∧
@@ -87,6 +92,41 @@ theorem sum (hm : 0 < m) {ι : Type*} {s : Finset ι} {f : ι → ℝ → ℝ}
     (hf : ∀ i ∈ s, IsNaturalSplineDeriv m τ (f i)) :
     IsNaturalSplineDeriv m τ (∑ i ∈ s, f i) :=
   Finset.sum_induction f (IsNaturalSplineDeriv m τ) (fun _ _ ↦ add) (zero hm τ) hf
+
+/-- A natural spline derivative on nondecreasing sites belongs to every `Lᵖ` for measures
+finite on compact sets. Treating the sites separately allows atoms even at order one. -/
+theorem memLp (hv : IsNaturalSplineDeriv m τ v) (hτ : Monotone τ) (p : ENNReal)
+    {μ : Measure ℝ} [IsFiniteMeasureOnCompacts μ] : MemLp v p μ := by
+  cases n with
+  | zero =>
+    exact MemLp.zero.ae_eq (.of_forall fun x ↦
+      (hv.zero_outside x (.inl fun i ↦ i.elim0)).symm)
+  | succ n =>
+    refine MemLp.of_restrict_of_support_subset
+      (s := Icc (τ 0) (τ (Fin.last n))) measurableSet_Icc.nullMeasurableSet ?_ ?_
+    · let pieces : Fin (n + 1) ⊕ Fin n → Set ℝ :=
+        Sum.elim (fun i ↦ {τ i}) (fun i ↦ Ioo (τ i.castSucc) (τ i.succ))
+      refine MemLp.restrict_of_subset_iUnion (t := pieces) ?_ ?_
+      · intro x hx
+        by_cases h : ∃ i, τ i = x
+        · obtain ⟨i, rfl⟩ := h
+          exact mem_iUnion.mpr ⟨.inl i, rfl⟩
+        have hne : ∀ i, τ i ≠ x := not_exists.mp h
+        obtain ⟨i, hi⟩ := Fin.exists_succ_lt_lt_castSucc (α := ℝᵒᵈ) (g := τ) (c := x)
+          hne (hx.1.lt_of_ne (hne _)) (hx.2.lt_of_ne (hne _).symm)
+        exact mem_iUnion.mpr ⟨.inr i, hi.2, hi.1⟩
+      · rintro (i | i)
+        · exact (continuousOn_singleton v (τ i)).memLp_restrict_of_subset_isCompact
+            isCompact_singleton (measurableSet_singleton _) subset_rfl p
+        · obtain ⟨P, _, he⟩ := hv.poly i.castSucc i.succ.isLt
+          refine (P.continuous.memLp_restrict_of_isBounded (Metric.isBounded_Ioo _ _) p).ae_eq ?_
+          exact (ae_restrict_iff' measurableSet_Ioo).mpr (.of_forall fun x hx ↦ (he x hx).symm)
+    · intro x hx
+      constructor
+      · exact le_of_not_gt fun h ↦ hx (hv.zero_outside x
+          (.inl fun i ↦ h.trans_le (hτ (Fin.zero_le i))))
+      · exact le_of_not_gt fun h ↦ hx (hv.zero_outside x
+          (.inr fun i ↦ (hτ i.le_last).trans_lt h))
 
 /-- **Natural boundary conditions.** At and beyond either extreme site the derivative
 and all its derivatives through order `m - 2` vanish when `m ≥ 2`. -/

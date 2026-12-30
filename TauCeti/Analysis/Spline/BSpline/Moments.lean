@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Spline.BSpline.Integral
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Spline.BSpline.DualFunctional
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -68,18 +69,21 @@ theorem exists_sum_mul_bSpline_isLeast (ht : Monotone t)
     rw [L2.toLp_inner_of_ae_eq (hB i) hw.coeFn_toLp]
     simp only [Real.inner_apply, mul_comm (bSpline t k i _), μ]
   refine ⟨c, hu, fun i ↦ (hpair i hu).symm.trans (hy i), fun v hv hvy ↦ ?_⟩
-  -- Every feasible perturbation is orthogonal to the solution.
-  have horth : ⟪hu.toLp u, hv.toLp v - hu.toLp u⟫_ℝ = 0 := by
-    rw [he, sum_inner]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [inner_smul_left, inner_sub_right, ← he, hy, hpair i hv, hvy]
-    simp
-  have hpy := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth
-  simp only [add_sub_cancel, ← sq, hu.norm_toLp_sq, hv.norm_toLp_sq,
-    Real.norm_eq_abs, sq_abs] at hpy
-  refine ⟨(le_add_of_nonneg_right (sq_nonneg _)).trans_eq hpy.symm, fun h ↦ ?_⟩
-  have hz : ‖hv.toLp v - hu.toLp u‖ ^ 2 = 0 :=
-    add_eq_left.mp (hpy.symm.trans h)
-  exact (hv.toLp_eq_toLp_iff hu).mp (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hz)))
+  -- Equal moments identify the solution as the projection of every competitor.
+  let S := Submodule.span ℝ (range B)
+  have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ (finite_range B)
+  have : CompleteSpace S := FiniteDimensional.completeSpace ℝ S
+  have hproj : S.starProjection (hv.toLp v) = hu.toLp u := by
+    refine Submodule.eq_starProjection_of_mem_orthogonal
+      ((Submodule.mem_span_range_iff_exists_fun ℝ).2 ⟨c, he.symm⟩)
+      (Submodule.mem_orthogonal_span_range_iff.2 fun i ↦ ?_)
+    rw [inner_sub_right, hpair i hv, hvy, hy, sub_self]
+  have hsq {w : ℝ → ℝ} (hw : MemLp w 2 μ) :
+      ‖hw.toLp w‖ ^ 2 = ∫ x in Icc a b, w x ^ 2 := by
+    simp only [hw.norm_toLp_sq, Real.norm_eq_abs, sq_abs, μ]
+  rw [← hsq hu, ← hsq hv, ← hproj, sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+  refine ⟨S.norm_starProjection_apply_le _, fun h ↦ (hv.toLp_eq_toLp_iff hu).mp ?_⟩
+  exact (S.eq_starProjection_of_norm_le
+    ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h.le)).trans hproj
 
 end Monotone
