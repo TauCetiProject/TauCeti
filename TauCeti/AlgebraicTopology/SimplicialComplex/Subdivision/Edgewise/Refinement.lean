@@ -328,6 +328,27 @@ theorem exists_comp_realizationMap_edgewiseSubdivision_eq_of_disjoint [Finite ι
     (coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding hk hJLf) h,
     g', hg', hsq'.trans (comp_id _), hv', hface'⟩
 
+/-- **Injectivity of a relabelling with an edgewise copy.** Let `L` be relabelled into `K` along
+a vertex map `fL`, with realization map `j`, and let the `k`-th edgewise subdivision of `L`,
+`k ≠ 0`, be relabelled into a complex `K'` along an injective vertex map, with realization map `ψ`.
+If `π ∘ ψ = j ∘ π_L` for an injective map `π : |K'| → |K|`, where `π_L` is the edgewise realization
+map of `L`, then `fL` is injective, since `π_L` is onto. -/
+theorem injective_of_comp_realizationMap_edgewiseSubdivision_eq [DecidableEq ι] {fL : α → ι}
+    {hL : L.toPreAbstractSimplicialComplex.map fL ≤ K.toPreAbstractSimplicialComplex}
+    (hk : k ≠ 0) {κ : Type*} [DecidableEq κ] {K' : AbstractSimplicialComplex κ}
+    {π : Realization K' → Realization K} {q : L.EdgewiseVertex k ↪ κ}
+    {hq : (L.edgewiseSubdivision k).toPreAbstractSimplicialComplex.map q ≤
+      K'.toPreAbstractSimplicialComplex} (hπi : Injective π)
+    (hπψ : ∀ y, π ((SimplicialMap.ofMapLE q hq).realizationMap y) =
+      (SimplicialMap.ofMapLE fL hL).realizationMap (edgewiseSubdivisionRealizationMap L k y)) :
+    Injective fL := by
+  rw [← SimplicialMap.coe_ofMapLE fL hL, ← SimplicialMap.realizationMap_injective_iff]
+  refine Injective.of_comp_right (fun y y' hyy' =>
+    TauCeti.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_ofMapLE_injective
+      q.injective hq (hπi ?_)) (edgewiseSubdivisionRealizationMap_surjective hk)
+  rw [hπψ, hπψ]
+  exact hyy'
+
 end Relative
 
 end AbstractSimplicialComplex

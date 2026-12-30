@@ -178,6 +178,46 @@ theorem support_coordinateRealizationHomeomorph_subset
   exact support_subset_support_linearExtension (fun v => e (vertex _ v)) (hxy hv)
     (Finsupp.support_smul hvi)
 
+open _root_.PreAbstractSimplicialComplex (SimplicialMap) in
+open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff) in
+/-- **Faces of a refinement over a relabelled subcomplex.** Let `L` be relabelled into `K` along
+a vertex map with realization map `j`, and let a complex `C` be relabelled into a finite
+geometric refinement `J` of `K`, with refinement homeomorphism `e`, along `g`, so that the vertices
+of `J` in the image of `g` are those which `e` sends into the image of `j`, and every face of `J`
+with vertices in the image of `g` is the image of a face of `C`. Suppose that every closed simplex
+of `K` containing a point with a property `P` is the image of a face of `L`. Then every closed
+simplex of `J` whose image under `e` contains a point with property `P` is the image of a face of
+`C`: it lies in a closed simplex of `K` containing that point, so its vertices lie over `|L|`. -/
+theorem mem_map_of_forall_face
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {α : Type*} {L : AbstractSimplicialComplex α} {f : α → ι}
+    {hL : L.toPreAbstractSimplicialComplex.map f ≤ K.toPreAbstractSimplicialComplex}
+    {γ : Type*} {C : AbstractSimplicialComplex γ} {g : γ → J.vertices}
+    (hrange : ∀ v, v ∈ range g ↔ h.coordinateRealizationHomeomorph hJ (vertex _ v) ∈
+      range (SimplicialMap.ofMapLE f hL).realizationMap)
+    (hface : ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g →
+      ρ ∈ C.toPreAbstractSimplicialComplex.map g)
+    {P : Realization K → Prop}
+    (hP : ∀ σ : Face K, (∃ z, P (faceInclusion K σ z)) →
+      σ.val ∈ L.toPreAbstractSimplicialComplex.map f)
+    (ρ : Face J.vertexScheme)
+    (hρ : ∃ z, P (h.coordinateRealizationHomeomorph hJ (faceInclusion _ ρ z))) :
+    ρ.val ∈ C.toPreAbstractSimplicialComplex.map g := by
+  obtain ⟨z, hz⟩ := hρ
+  obtain ⟨σ, hσ⟩ := h.exists_face_support_subset_coordinateRealizationHomeomorph hJ ρ
+  have hσL : σ.val ∈ L.toPreAbstractSimplicialComplex.map f := by
+    obtain ⟨w, hw⟩ := (mem_range_faceInclusion_iff K σ _).mpr (hσ z)
+    exact hP σ ⟨w, by rwa [hw]⟩
+  refine hface ρ.val ρ.property fun v hv => ?_
+  rw [hrange, mem_range_realizationMap_ofMapLE_iff]
+  obtain ⟨wv, hwv⟩ := (mem_range_faceInclusion_iff _ ρ (vertex _ v)).mpr (by
+    rw [support_vertex, Finset.singleton_subset_iff]
+    exact hv)
+  have hs := hσ wv
+  rw [hwv] at hs
+  exact ((L.toPreAbstractSimplicialComplex.map f).isRelLowerSet_faces hσL).2 hs
+    (support_nonempty _ _)
+
 end Geometry.SimplicialComplex.IsSubdivision
 
 /-! ### Extending a refinement of a relabelled subcomplex -/

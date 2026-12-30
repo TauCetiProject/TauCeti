@@ -172,20 +172,10 @@ private theorem mem_map_of_mem_preimage {G : Realization K → M} {x₀ : M}
   have hx : G (eJ x) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space := by
     rw [hxp, mem_inter_iff, mem_preimage, (extChartAt I x₀).right_inv (hPt hp)]
     exact ⟨(extChartAt I x₀).map_target (hPt hp), hp⟩
-  obtain ⟨ρK, hρK⟩ := hJ.exists_face_support_subset_coordinateRealizationHomeomorph hJf ⟨ρ, hρ⟩
   obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff _ ⟨ρ, hρ⟩ x).mpr hxρ
-  have hρKL : ρK.val ∈ L.toPreAbstractSimplicialComplex.map f := by
-    obtain ⟨w', hw'⟩ := (mem_range_faceInclusion_iff K ρK _).mpr (hρK w)
-    exact hcov ρK ⟨w', by rwa [hw']⟩
-  refine hface ρ hρ fun v hv => ?_
-  rw [hrange, mem_range_realizationMap_ofMapLE_iff]
-  obtain ⟨wv, hwv⟩ := (mem_range_faceInclusion_iff _ ⟨ρ, hρ⟩ (vertex _ v)).mpr (by
-    rw [support_vertex, Finset.singleton_subset_iff]
-    exact hv)
-  have hs := hρK wv
-  rw [hwv] at hs
-  exact ((L.toPreAbstractSimplicialComplex.map f).isRelLowerSet_faces hρKL).2 hs
-    (support_nonempty _ _)
+  exact hJ.mem_map_of_forall_face hJf hrange hface
+    (P := fun y => G y ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space) hcov ⟨ρ, hρ⟩
+    ⟨w, hx⟩
 
 /-- A point of the subdivision `J` of `K` which `G` sends to a point of `φ⁻¹(HL(|KL|))` lies in
 the copy of `JL` in `J`, when `HL(|KL|) = φ(G(|L|)) ∪ |P|`. -/

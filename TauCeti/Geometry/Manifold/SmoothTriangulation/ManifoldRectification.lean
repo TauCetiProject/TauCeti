@@ -10,21 +10,21 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.Glue
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Refinement
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Subcomplex
 
-import Mathlib.Topology.MetricSpace.Thickening
-import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Homeomorph
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Rectification
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Refinement
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Making an embedded complex rectilinear in a chart of a manifold
 
-Let `f : |K| → M` be an injective `Cⁿ` star immersion, `1 ≤ n`, of a complex on a finite vertex
-type into a manifold modelled on a finite-dimensional real normed space, and let `φ` be the
-extended chart at a point `x₀`. Let `A` be a compact subset of `E` and `U` an open neighbourhood
-of `A` whose points in the range of the model lie in the chart target. Suppose `K` is fine
-relative to the chart: every closed simplex whose image meets `φ⁻¹(U)` is mapped into the chart
-source. Then for all sufficiently fine edgewise subdivisions of `K` there is an injective star
-immersion `G` of the subdivision into `M`, of class `min n ∞`, which
+Let `f : |K| → M` be an injective `Cⁿ` star immersion, `1 ≤ n`, of a complex into a manifold
+modelled on a finite-dimensional real normed space, and let `φ` be the extended chart at a point
+`x₀`, such that `f` sends only finitely many vertices of `K` into the chart source. Let `A` be a
+compact subset of `E` and `U` an open neighbourhood of `A` whose points in the range of the model
+lie in the chart target. Suppose `K` is fine relative to the chart: every closed simplex whose
+image meets `φ⁻¹(U)` is mapped into the chart source. Then for all sufficiently fine edgewise
+subdivisions of `K` there is an injective star immersion `G` of the subdivision into `M`, of class
+`min n ∞`, which
 
 * is uniformly as close to `f ∘ π` as desired in the chart, where `π` is the canonical map from
   the realization of the subdivision onto `|K|`,
@@ -186,19 +186,6 @@ private theorem source_and_eq_sum_of_eq_sum {α β X : Type*} [DecidableEq β]
     rw [← this, hGe, φ.right_inv (hgt _)]
   rw [StandardSimplex.sum_image_smul_eq_sum_comap_smul z fun b => φ (G (vertex K b))]
   simp only [hv]
-
-/-- A compact set `A` in an open set `V` has a thickening of some radius `δ > 0` whose closure lies
-in `V`, and all points within `δ` of a point of the thickening lie in `V`. -/
-private theorem exists_pos_closure_thickening_subset {X : Type*} [PseudoMetricSpace X]
-    {A V : Set X} (hA : IsCompact A) (hV : IsOpen V) (hAV : A ⊆ V) :
-    ∃ δ > 0, closure (thickening δ A) ⊆ V ∧
-      ∀ ⦃w w' : X⦄, w ∈ thickening δ A → dist w' w < δ → w' ∈ V := by
-  obtain ⟨δ, hδ, hδU⟩ := hA.exists_cthickening_subset_open hV hAV
-  refine ⟨δ / 2, half_pos hδ, (closure_thickening_subset_cthickening _ _).trans
-    ((cthickening_mono (half_le_self hδ.le) A).trans hδU), fun w w' hw hww' => ?_⟩
-  refine hδU (thickening_subset_cthickening _ _ ?_)
-  have := thickening_thickening_subset (δ / 2) (δ / 2) A (mem_thickening_iff.mpr ⟨w, hw, hww'⟩)
-  rwa [add_halves] at this
 
 /-- **Patching a perturbation made in the chart.** Let `π : |K'| → |K|` be injective with `f ∘ π`
 a `Cᵐ` star immersion, and let `L'` be relabelled into `K'`, with realization map `ψ`, such that
@@ -392,26 +379,6 @@ private theorem mem_iff_of_forall_eq_iff {κ β : Type*} [DecidableEq κ]
       hgT y, hTℓ _ (hψs y), hψF]
   · rw [hGout x hxψ]
 
-/-- **Injectivity of the relabelling.** Let `L` be relabelled into `K` along a vertex map, with
-realization map `j`, and let the `k`-th edgewise subdivision of `L`, `k ≠ 0`, be relabelled into
-a complex `K'` along an injective vertex map, with realization map `ψ`. If `π ∘ ψ = j ∘ π_L` for
-an injective map `π : |K'| → |K|`, then the vertex map of `j` is injective, since `π_L` is onto. -/
-private theorem injective_of_realizationMap_eq [DecidableEq ι] [LinearOrder α]
-    {L : AbstractSimplicialComplex α} {fL : α → ι}
-    {hL : L.toPreAbstractSimplicialComplex.map fL ≤ K.toPreAbstractSimplicialComplex}
-    (hk : k ≠ 0) {κ : Type*} [DecidableEq κ] {K' : AbstractSimplicialComplex κ}
-    {π : Realization K' → Realization K} {q : L.EdgewiseVertex k ↪ κ}
-    {hq : (L.edgewiseSubdivision k).toPreAbstractSimplicialComplex.map q ≤
-      K'.toPreAbstractSimplicialComplex} (hπi : Injective π)
-    (hπψ : ∀ y, π ((SimplicialMap.ofMapLE q hq).realizationMap y) =
-      (SimplicialMap.ofMapLE fL hL).realizationMap (edgewiseSubdivisionRealizationMap L k y)) :
-    Injective fL := by
-  rw [← SimplicialMap.coe_ofMapLE fL hL, ← SimplicialMap.realizationMap_injective_iff]
-  refine Injective.of_comp_right (fun y y' hyy' => realizationMap_ofMapLE_injective q.injective hq
-    (hπi ?_)) (edgewiseSubdivisionRealizationMap_surjective hk)
-  rw [hπψ, hπψ]
-  exact hyy'
-
 end ChartRectification
 
 open ChartRectification in
@@ -448,7 +415,9 @@ over the chart
 (`TauCeti.IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq_sum`), or a
 geometric subdivision of `K` which is edgewise over `L` only and leaves the part of `K` away from
 the chart unchanged
-(`TauCeti.IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_disjoint`). -/
+(`AbstractSimplicialComplex.exists_comp_realizationMap_edgewiseSubdivision_eq_of_disjoint`); the
+rectification on the latter is
+`TauCeti.IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_disjoint`. -/
 theorem IsStarMImmersion.eventually_forall_exists_isStarMImmersion_and_injective_and_eq_sum
     [DecidableEq ι] [FiniteDimensional ℝ E] [IsManifold I n M]
     (h : IsStarMImmersion I n f) (hn : 1 ≤ n) (hf : Injective f) [LinearOrder α] [Finite α]
@@ -490,10 +459,9 @@ theorem IsStarMImmersion.eventually_forall_exists_isStarMImmersion_and_injective
             (f x ∈ T ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ T)) →
           ∀ x, G x ∈ T ↔ f (π x) ∈ T := by
   -- Unless the relabelling of `L` is injective, no refinement satisfies the hypotheses.
-  by_cases hfL : Injective fL
-  swap
+  obtain hfL | hfL := em' (Injective fL)
   · filter_upwards [eventually_ne_atTop 0] with k hk0 κ _ K' π q hq hπi _ hπψ _
-    exact absurd (injective_of_realizationMap_eq hk0 hπi hπψ) hfL
+    exact absurd (injective_of_comp_realizationMap_edgewiseSubdivision_eq hk0 hπi hπψ) hfL
   set φ := extChartAt I x₀
   have : IsManifold I 1 M := IsManifold.of_le hn
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
@@ -505,7 +473,9 @@ theorem IsStarMImmersion.eventually_forall_exists_isStarMImmersion_and_injective
   have hF₀i : Injective F₀ := fun y y' hyy' =>
     realizationMap_ofMapLE_injective hfL hL (hf (φ.injOn (hLs y) (hLs y') hyy'))
   -- The Euclidean perturbation moves only points of the `δ`-thickening of `A`, by less than `δ`.
-  obtain ⟨δ, hδ, hcl, hnear⟩ := exists_pos_closure_thickening_subset hA hU hAU
+  obtain ⟨δ, hδ, hball⟩ := hA.exists_forall_closedBall_subset_of_isOpen hU hAU
+  have hcl : closure (thickening δ A) ⊆ U := fun w hw =>
+    hball w (closure_thickening_subset_cthickening δ A hw) (mem_closedBall_self hδ.le)
   filter_upwards [hF₀s.eventually_exists_isStarImmersion_and_injective_and_eq_sum hn hF₀i hA
     isOpen_thickening (self_subset_thickening hδ A) (lt_min hδ hε)]
     with k ⟨g, hg, hgi, hclose, hout, hlin, hconv, hhyp⟩
@@ -521,10 +491,10 @@ theorem IsStarMImmersion.eventually_forall_exists_isStarMImmersion_and_injective
     (hfπ.of_le (min_le_left _ _)) hK' hUt
     (hF₀s.continuous.comp continuous_edgewiseSubdivisionRealizationMap) hfψ hφψ hg hgi
     (fun y => hconv _ I.convex_range (fun _ z' _ _ _ => hF₀I z') y (hF₀I _)) hcl hout
-    fun y hy => hnear hy (hdist y)
+    fun y hy => hball _ (thickening_subset_cthickening δ A hy) (mem_closedBall.mpr (hdist y).le)
   refine ⟨G, hG, hGi, fun x hx => ?_, hGU,
-    source_and_eq_sum_of_forall_face hK' hAU hfψ hφψ hgt (fun y hy => hcl (subset_closure
-      (mem_thickening_iff.mpr ⟨g y, hy, by rw [dist_comm]; exact hdist y⟩))) hlin hGψ hGout,
+    source_and_eq_sum_of_forall_face hK' hAU hfψ hφψ hgt (fun y hy => hball _
+      (self_subset_cthickening A hy) (mem_closedBall'.mpr (hdist y).le)) hlin hGψ hGout,
     fun T S hS hTS hfT x hx => mem_of_forall_mem hTS hfψ hφψ hgt hGψ hGout
       (hconv S hS fun _ _ hzA hzS hzz' => extChartAt_mem_of_support_subset hLs hTS hfT
         (hcl (subset_closure hzA)) hzS hzz') hx,
@@ -574,8 +544,9 @@ end Edgewise
 
 open ChartRectification in
 /-- **Making an embedded complex rectilinear in a chart.** Let `f` be an injective `Cⁿ` star
-immersion, `1 ≤ n`, of a complex `K` on a finite vertex type into a `Cⁿ` manifold modelled on a
-finite-dimensional real normed space, and let `φ` be the extended chart at `x₀`. Let `A` be a
+immersion, `1 ≤ n`, of a complex `K` into a `Cⁿ` manifold modelled on a finite-dimensional real
+normed space, and let `φ` be the extended chart at `x₀`, such that only finitely many vertices of
+`K` are sent into the chart source; `K` itself may be infinite. Let `A` be a
 compact set and `U` an open neighbourhood of `A` whose points in the range of the model lie in
 the chart target, and suppose that every closed simplex of `K` whose image meets `φ⁻¹(U)` is
 mapped into the chart source. Let `ε > 0`. For all sufficiently large `k`, the `k`-th edgewise
@@ -601,10 +572,10 @@ following properties, where `π` is the canonical map onto `|K|`:
 For a model with range a closed half-space `{y | c ≤ ℓ y}` and `ℓ ≠ 0`, the boundary
 `I.boundary M` is such a set, with `S` the hyperplane `ℓ = c`
 (`ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`). -/
-theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq_sum [Finite ι]
-    [LinearOrder ι] [FiniteDimensional ℝ E] [IsManifold I n M] (h : IsStarMImmersion I n f)
-    (hn : 1 ≤ n) (hf : Injective f) {A : Set E} (hA : IsCompact A) (hU : IsOpen U)
-    (hAU : A ⊆ U) (hUt : U ∩ range I ⊆ (extChartAt I x₀).target)
+theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq_sum
+    [Finite (chartVertices I f x₀)] [LinearOrder ι] [FiniteDimensional ℝ E] [IsManifold I n M]
+    (h : IsStarMImmersion I n f) (hn : 1 ≤ n) (hf : Injective f) {A : Set E} (hA : IsCompact A)
+    (hU : IsOpen U) (hAU : A ⊆ U) (hUt : U ∩ range I ⊆ (extChartAt I x₀).target)
     (hfine : ∀ σ : Face K,
       (∃ z, f (faceInclusion K σ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) →
       range (f ∘ faceInclusion K σ) ⊆ (extChartAt I x₀).source)
@@ -676,8 +647,10 @@ immersion `G` into `M` of class `min n ∞` which
   the chart target, exactly where `f ∘ e` does, as soon as `f` meets `T`, at the points it sends
   into the chart source, exactly at those all of whose carrier vertices it sends into `T`.
 
-The subdivision `J` is edgewise over `|L|`, where the rectification is made, and leaves `B`, the
-part of the complex away from the chart, as literally the same simplices with the same map. This is
+The statement records that `J` leaves `B`, the part of the complex away from the chart, as
+literally the same simplices with the same map. In the construction, which the statement does not
+record, `J` is moreover edgewise over `|L|`, where the rectification is made
+(`AbstractSimplicialComplex.exists_comp_realizationMap_edgewiseSubdivision_eq_of_disjoint`). This is
 the rectification of one chart step of the construction of a smooth triangulation of a non-compact
 manifold, in which the embedded complex must stabilize near every point. -/
 theorem IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_disjoint [Finite ι]
@@ -741,21 +714,8 @@ theorem IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_dis
   -- A closed simplex of `J` whose image meets `φ⁻¹(U)` lies in a closed simplex `σ` of `K` meeting
   -- it, which lies over `L`; so its vertices lie over `L`, and it is a face of the copy of the
   -- edgewise subdivision of `L`.
-  have hJU (ρ : Face J.vertexScheme)
-      (hρ : ∃ z, f (hJ.coordinateRealizationHomeomorph hJf (faceInclusion _ ρ z)) ∈
-        (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) :
-      ρ.val ∈ (L.edgewiseSubdivision k).toPreAbstractSimplicialComplex.map q := by
-    obtain ⟨σ, φσ, hφσ, -, -⟩ :=
-      hJ.exists_faceInclusion_eq_and_isSimplexImmersion_comp (I := I) (M := M) (n := n) hJf ρ
-    obtain ⟨z, hz⟩ := hρ
-    have hσ := hLU σ ⟨φσ z, by rwa [hφσ]⟩
-    refine hqf ρ.val ρ.property fun v hv => (hqv v).mpr ?_
-    obtain ⟨w, hw⟩ := (mem_range_faceInclusion_iff _ ρ (vertex _ v)).mpr (by
-      simpa only [vertex_val, Finsupp.support_single _ one_ne_zero,
-        Finset.singleton_subset_iff, Finset.mem_coe] using hv)
-    rw [← hw, ← hφσ, mem_range_realizationMap_ofMapLE_iff]
-    exact ((L.toPreAbstractSimplicialComplex.map fL).isRelLowerSet_faces hσ).2
-      ((mem_range_faceInclusion_iff K σ _).mp ⟨_, rfl⟩) (support_nonempty K _)
+  have hJU := hJ.mem_map_of_forall_face hJf hqv hqf
+    (P := fun x => f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) hLU
   obtain ⟨G, hG, hGi, hclose, hout, hlin, hconv, hhyp⟩ := hk hq
     (hJ.coordinateRealizationHomeomorph hJf).injective
     (hJ.isStarMImmersion_comp_coordinateRealizationHomeomorph hJf h) (congrFun hsq) hJU
@@ -765,10 +725,10 @@ theorem IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_dis
   -- vertices are vertices of `B`.
   have hyU : f ((SimplicialMap.ofMapLE fB hB).realizationMap y) ∉
       (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U := fun hyU => by
-    obtain ⟨z, hz⟩ :=
-      mem_range_faceInclusion_carrier _ ((SimplicialMap.ofMapLE fB hB).realizationMap y)
-    have hc := hLU _ ⟨z, by rwa [hz]⟩
-    rw [carrier_val, support_realizationMap, SimplicialMap.coe_ofMapLE] at hc
+    have hc := (mem_range_realizationMap_ofMapLE_iff hL).mp
+      (mem_range_realizationMap_ofMapLE_of_forall_face hL
+        (P := fun x => f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) hLU hyU)
+    rw [support_realizationMap, SimplicialMap.coe_ofMapLE] at hc
     obtain ⟨s, -, hs⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp hc
     obtain ⟨b, hb⟩ := support_nonempty B y
     have hb' : fB b ∈ s.image fL := hs ▸ Finset.mem_image_of_mem fB hb
