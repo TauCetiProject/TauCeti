@@ -46,7 +46,7 @@ along `T`, then `B x` is the value at the first stage `t` of `T` with `x < l t`,
 computes `B` when `T`, `l` and the stage values are computable.
 
 Neither `one_side` nor the unboundedness of the lengths of agreement can be dropped
-(`TauCeti.TwoSidedPreservation.exists_ne_of_not_one_side`,
+(`TauCeti.TwoSidedPreservation.exists_not_one_side_and_val_ne`,
 `TauCeti.TwoSidedPreservation.exists_preserves_not_unbounded`).
 
 ## Main definitions
@@ -128,20 +128,15 @@ below `l t` is the value of every side at `t'`. -/
 theorem val_eq_of_le (h : Preserves A val use T l U) {t t' : ℕ} (ht : t ∈ T) (ht' : t' ∈ T)
     (htt' : t ≤ t') {x : ℕ} (hx : x < l t) (i j : ι) : val i t' x = val j t x := by
   classical
-  obtain ⟨d, hd⟩ : ∃ d, t' - t = d := ⟨_, rfl⟩
-  induction d using Nat.strong_induction_on generalizing t with
-  | _ d ih =>
-    rcases htt'.eq_or_lt with rfl | hlt
-    · obtain ⟨v, hv⟩ := h.agree t ht x hx
-      rw [hv i, hv j]
-    -- Step from `t` to the next stage `n` of `T`, which lies at or below `t'`.
-    have hex : ∃ r, r ∈ T ∧ t < r := ⟨t', ht', hlt⟩
-    obtain ⟨hnT, htn⟩ := Nat.find_spec hex
-    have hnt' : Nat.find hex ≤ t' := Nat.find_min' hex ⟨ht', hlt⟩
-    have hnext : ∀ r, t < r → r < Nat.find hex → r ∉ T := fun r htr hrn hrT =>
-      Nat.find_min hex hrn ⟨hrT, htr⟩
-    rw [ih _ (by omega) hnT hnt' (hx.trans_le (h.l_mono ht hnT htn.le)) rfl,
-      h.val_eq_of_consecutive ht hnT htn hnext hx j j]
+  have hmono : Monotone fun s : T => x < l s ∧ val i s x = val j t x := by
+    rw [monotone_iff_forall_covBy]
+    rintro ⟨a, ha⟩ ⟨b, hb⟩ hab ⟨hxa, hva⟩
+    have hnext : ∀ r, a < r → r < b → r ∉ T := fun r har hrb hrT =>
+      hab.2 (c := ⟨r, hrT⟩) har hrb
+    exact ⟨hxa.trans_le (h.l_mono ha hb hab.lt.le),
+      (h.val_eq_of_consecutive ha hb hab.lt hnext hxa i i).trans hva⟩
+  obtain ⟨v, hv⟩ := h.agree t ht x hx
+  exact (hmono (a := ⟨t, ht⟩) (b := ⟨t', ht'⟩) htt' ⟨hx, by rw [hv i, hv j]⟩).2
 
 /-- **The limit along `T`.** If `T` is infinite and the values of some side at `x` are eventually
 `b`, then every side carries `b` at every stage `t` of `T` with `x < l t`. -/
@@ -165,36 +160,22 @@ theorem val_find_eq [DecidablePred (· ∈ T)] (h : Preserves A val use T l U)
     (hB x) hT hx i
 
 /-- **The limit is computable.** If the lengths of agreement are unbounded along `T`, the values
-of some side converge to `B`, and `T`, `l` and the stage values of that side are computable, then
+of some side converge to `B`, and `T`, `l` and the stage values of some side are computable, then
 `B` is computable. -/
 theorem computable_of_unbounded [Primcodable α] (h : Preserves A val use T l U)
     (hl : ∀ x, ∃ t ∈ T, x < l t) {i₀ : ι} {B : ℕ → α}
     (hB : ∀ x, ∀ᶠ s in atTop, val i₀ s x = some (B x)) (hTc : ComputablePred (· ∈ T))
-    (hlc : Computable l) (hv : Computable₂ (val i₀)) : Computable B := by
+    (hlc : Computable l) {i : ι} (hv : Computable₂ (val i)) : Computable B := by
   obtain ⟨_, hTc⟩ := hTc
-  have hT : T.Infinite :=
-    (Set.infinite_of_not_bddAbove <| not_bddAbove_iff.2 fun y => by simpa using hl y).of_image l
-  -- Search for the first stage of `T` whose length of agreement exceeds the argument.
-  let f : ℕ → ℕ → Option α := fun x t =>
-    cond (decide (t ∈ T) && decide (x < l t)) (val i₀ t x) none
-  have hf : Computable₂ f :=
-    Computable.cond (Primrec.and.to_comp.comp (hTc.comp Computable.snd)
-        (Primrec.nat_lt.decide.to_comp.comp Computable.fst (hlc.comp Computable.snd)))
-      (hv.comp Computable.snd Computable.fst) (Computable.const none)
-  -- Every value found by the search is the limit value.
-  have hfB : ∀ x t a, a ∈ f x t → a = B x := fun x t a ha => by
-    by_cases hc : t ∈ T ∧ x < l t
-    · simp only [f, hc, decide_true, Bool.and_self, Bool.cond_true, Option.mem_def] at ha
-      exact Option.some_injective _ (ha.symm.trans (h.val_eq_some_of_eventually hT (hB x) hc.1
-        hc.2 i₀))
-    · simp_all [f]
-  refine (Partrec.rfindOpt hf).of_eq fun x => Part.eq_some_iff.2 ?_
-  obtain ⟨t, ht, hx⟩ := hl x
-  have hdom : (Nat.rfindOpt (f x)).Dom := Nat.rfindOpt_dom.2 ⟨t, B x, by
-    simpa [f, ht, hx] using h.val_eq_some_of_eventually hT (hB x) ht hx i₀⟩
-  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec (Part.get_mem hdom)
-  rw [← hfB x n _ hn]
-  exact Part.get_mem hdom
+  have hfind : Computable fun x => Nat.find (hl x) :=
+    Computable.find
+      (Computable.computablePred <|
+        (Primrec.and.to_comp.comp (hTc.comp Computable.snd)
+          (Primrec.nat_lt.decide.to_comp.comp Computable.fst
+            (hlc.comp Computable.snd))).of_eq fun p => by simp)
+      hl
+  exact Computable.option_some_iff.mp
+    ((hv.comp hfind Computable.id).of_eq (h.val_find_eq hl hB i))
 
 end Preserves
 
@@ -203,7 +184,8 @@ end Preserves
 /-- **`one_side` cannot be dropped.** With two sides, `T = {0, 2}`, `l = U = 1`, and `0` entering
 both sides at stage `0`, all hypotheses of `TauCeti.TwoSidedPreservation.Preserves` but `one_side`
 hold, and the value agreed on at stage `0` differs from the one at the next stage `2` of `T`. -/
-theorem exists_ne_of_not_one_side : ∃ (A : Fin 2 → ℕ → Finset ℕ) (val : Fin 2 → ℕ → ℕ → Option ℕ)
+theorem exists_not_one_side_and_val_ne :
+    ∃ (A : Fin 2 → ℕ → Finset ℕ) (val : Fin 2 → ℕ → ℕ → Option ℕ)
     (use : Fin 2 → ℕ → ℕ → ℕ) (T : Set ℕ) (l U : ℕ → ℕ),
     (∀ {i : Fin 2} {s t x : ℕ} {v : ℕ}, val i s x = some v → s ≤ t →
       (∀ r, s ≤ r → r < t → ∀ z, z < use i s x → z ∉ fresh (A i) r) → val i t x = some v) ∧
