@@ -40,6 +40,8 @@ symmetric and unimodal, and the product has the strong Sperner property.
 * `TauCeti.exists_isSymmetricChainDecomposition_piFin`: a product of chains over any finite index
   type has a symmetric chain decomposition of total rank `∑ i, t i`.
 * `TauCeti.card_le_of_isAntichain_piFin`: the Sperner property of a product of chains.
+* `TauCeti.card_le_of_isAntichain_piFin_of_forall_mem_uIcc`: the bound for an antichain by a level
+  at least as central as each of its elements.
 * `TauCeti.card_filter_sum_eq_sub_piFin`, `TauCeti.monotoneOn_card_filter_sum_eq_piFin` and
   `TauCeti.antitoneOn_card_filter_sum_eq_piFin`: symmetry and unimodality of its rank numbers.
 * `TauCeti.card_le_sum_of_forall_isChain_piFin`: its strong Sperner property.
@@ -153,6 +155,17 @@ theorem card_le_of_isAntichain_piFin {s : Finset ((i : ι) → Fin (t i + 1))}
     #s ≤ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = (∑ i, t i) / 2} := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
   simpa only [grade_piFin] using hP.isPeck.card_le_of_isAntichain hs
+
+/-- An antichain of `(i : ι) → Fin (t i + 1)` has at most as many elements as any level `k` that is
+at least as central as each of its elements, in the sense that `k` lies between `∑ i, x i` and
+`∑ i, t i - ∑ i, x i` for every element `x`. -/
+theorem card_le_of_isAntichain_piFin_of_forall_mem_uIcc {s : Finset ((i : ι) → Fin (t i + 1))}
+    {k : ℕ} (hs : IsAntichain (· ≤ ·) (s : Set ((i : ι) → Fin (t i + 1))))
+    (hk : ∀ x ∈ s, k ∈ uIcc (∑ i, (x i : ℕ)) (∑ i, t i - ∑ i, (x i : ℕ))) :
+    #s ≤ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = k} := by
+  obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
+  simpa only [grade_piFin] using
+    hP.card_le_of_isAntichain_of_forall_mem_uIcc hs (by simpa only [grade_piFin] using hk)
 
 /-- **Symmetry of the rank numbers of a product of chains.** For `k ≤ ∑ i, t i`, the levels `k`
 and `∑ i, t i - k` of `(i : ι) → Fin (t i + 1)` have the same size. -/

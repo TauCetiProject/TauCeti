@@ -29,6 +29,8 @@ direction `v` changes the weight by `χ_k(E_v)` minus the pairing of the current
 * `TauCeti.PlumbingGraph.characteristicWeight_add`: the polarization identity for `χ_k`.
 * `TauCeti.PlumbingGraph.characteristicWeight_add_single`: the first-difference recursion of `χ_k`
   along a basis direction.
+* `TauCeti.PlumbingGraph.characteristicWeight_add_single_add_sub_single`: the second difference of
+  `χ_k` along a basis direction is minus the framing.
 * `TauCeti.PlumbingGraph.characteristicWeight_single_add_single`: the value of `χ_k` on a sum of two
   basis spheres in terms of their intersection-matrix entry.
 
@@ -83,6 +85,19 @@ theorem characteristicWeight_add_single (k : P.characteristicVectors) (x : V →
         ∑ i, x i * P.intersectionMatrix i v := by
   rw [characteristicWeight_add, characteristicWeight_single, P.intersectionForm_single_right x v]
   ring
+
+/-- **The second difference of `χ_k` in a basis direction is minus the framing**: along the lines in
+the direction `v` the weight function is quadratic, strictly convex if the framing of `v` is
+negative, affine if it is zero, and strictly concave if it is positive. -/
+theorem characteristicWeight_add_single_add_sub_single (k : P.characteristicVectors) (x : V → ℤ)
+    (v : V) :
+    P.characteristicWeight k (x + Pi.single v 1) + P.characteristicWeight k (x - Pi.single v 1) =
+      2 * P.characteristicWeight k x - P.weight v := by
+  have h := P.characteristicWeight_add k (x - Pi.single v 1) (Pi.single v 1)
+  rw [sub_add_cancel, map_sub, LinearMap.sub_apply, P.intersectionForm_single,
+    P.intersectionMatrix_diag] at h
+  rw [P.characteristicWeight_add]
+  linarith
 
 /-- The value of `χ_k` on a sum of two basis spheres, with the interaction term given by their
 intersection-matrix entry: for adjacent spheres this entry is `1`, otherwise `0` off-diagonal. -/

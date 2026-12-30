@@ -30,7 +30,8 @@ quadratic Hamiltonian `H(z) = a ‖z‖²` has the linear Hamiltonian vector fie
 * **One-periodic orbits.** A point `z` is fixed by the time-one map exactly when `z = 0` or
   `a ∈ π ℤ` (`TauCeti.isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff`). For `a ∉ π ℤ` the
   only one-periodic orbit is the constant orbit at the origin
-  (`TauCeti.fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_singleton`), while for
+  (`TauCeti.fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_singleton`,
+  `TauCeti.periodicOrbitsIn_mul_norm_sq_subset_singleton`), while for
   `a ∈ π ℤ` every point lies on a one-periodic orbit
   (`TauCeti.fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_univ`).
 * **Nondegeneracy.** The time-one map is the complex scalar `e^{-2 i a}`, so on a nonzero space the
@@ -84,6 +85,10 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   with derivative `TauCeti.fderiv_timeDependentHamiltonianFlow_mul_norm_sq`.
 * `TauCeti.isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff`: the fixed points of the
   evolution.
+* `TauCeti.periodicOrbitsIn_mul_norm_sq` and `TauCeti.subsingleton_periodicOrbitsIn_mul_norm_sq`:
+  for `a ∉ π ℤ` the constant orbit at the origin is the only one-periodic orbit with values in a set
+  containing the origin, and there is at most one with values in any set
+  (`TauCeti.fintypePeriodicOrbitsInMulNormSq` is the resulting `Fintype` structure).
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero`: the origin is
   nondegenerate when `a (t - s) ∉ π ℤ`, on every space, including the zero space.
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff`: the origin
@@ -269,6 +274,16 @@ theorem fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_singleton {a : �
     Set.mem_singleton_iff]
   exact or_iff_left fun ⟨k, hk⟩ ↦ h k hk
 
+/-- **The one-periodic orbits of `a ‖z‖²`.** If `a` is not a multiple of `π`, every one-periodic
+orbit of `a ‖z‖²` is the constant orbit at the origin. The set `B` need not contain the origin; if
+it does not, there are no orbits in `B`. -/
+theorem periodicOrbitsIn_mul_norm_sq_subset_singleton {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    {B : Set G} :
+    (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B ⊆ {0} := fun _ hx ↦
+  SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+    (imInnerSymplecticForm_apply_ofComplexModule_eq_inner (E := G)) ha
+    (SymplecticForm.mem_periodicOrbitsIn.1 hx).2.1 (SymplecticForm.mem_periodicOrbitsIn.1 hx).1
+
 /-- **At a slope in `π ℤ` every orbit is periodic.** If `a (t - s)` is a multiple of `π`, the
 evolution of `a ‖z‖²` from time `s` to time `t` is the identity, and fixes every point. -/
 theorem fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_univ {a : ℝ} {K : ℝ≥0}
@@ -348,6 +363,33 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_
       0 :=
   isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) hX
     fun k hk ↦ hc k (by linarith)
+
+/-- **The generators at a non-resonant slope.** For `a ∉ π ℤ` the constant orbit at the origin is
+the only one-periodic orbit of `a ‖z‖²` with values in a set `B` containing the origin. -/
+theorem periodicOrbitsIn_mul_norm_sq {a : ℝ} {B : Set G}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hB : 0 ∈ B) :
+    (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B = {0} := by
+  refine Set.eq_singleton_iff_unique_mem.2 ⟨SymplecticForm.mem_periodicOrbitsIn.2 ⟨fun _ ↦ rfl,
+    hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq a, fun _ ↦ hB⟩, fun x hx ↦ ?_⟩
+  obtain ⟨hper, hx, -⟩ := SymplecticForm.mem_periodicOrbitsIn.1 hx
+  exact SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+    imInnerSymplecticForm_apply_ofComplexModule_eq_inner ha hx hper
+
+/-- At a non-resonant slope there is at most one generator. -/
+theorem subsingleton_periodicOrbitsIn_mul_norm_sq {a : ℝ} {B : Set G}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi) :
+    Subsingleton ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :=
+  Set.subsingleton_coe _ |>.2 <| (Set.subsingleton_singleton (a := (0 : ℝ → G))).anti <|
+    (SymplecticForm.periodicOrbitsIn_mono (Set.subset_univ B)).trans
+      (periodicOrbitsIn_mul_norm_sq ha (Set.mem_univ 0)).subset
+
+/-- The `Fintype` structure on the set of one-periodic orbits of `a ‖z‖²` at a non-resonant slope,
+where there is at most one. It depends on the hypothesis on `a`, so it is not an instance. -/
+abbrev fintypePeriodicOrbitsInMulNormSq {a : ℝ} {B : Set G}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi) :
+    Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :=
+  haveI := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := B) ha
+  Fintype.ofFinite _
 
 /-! ### The Conley–Zehnder index of the origin -/
 

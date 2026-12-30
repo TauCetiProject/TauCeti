@@ -8,9 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.Descent.Class
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Combinatorics.Enumerative.Eulerian
-import TauCeti.GroupTheory.Perm.Parabolic.Poincare
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -38,8 +36,9 @@ characteristic zero. The case `q = 1`, which counts these permutations by their 
 `TauCeti.Combinatorics.Enumerative.Descent.Periodic`.
 
 The product `[n kj]_q f_(n-kj,k)(q)` counts by inversions the permutations of `Fin n` that increase
-on the first `k j` positions and whose descent positions beyond `k j` are the multiples of `k`
-(`TauCeti.sum_pow_card_inversions_mul_standardize`). For `j ≥ 1` these form two classes: the
+on the first `k j` positions and whose descent positions beyond `k j` are the multiples of `k`. For
+`j ≥ 1` these form two classes
+(`TauCeti.sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions`): the
 permutations with descents at exactly the multiples of `k` greater than `k j`, and those with
 descents at exactly the multiples of `k` greater than `k (j - 1)`. The second class for `j` is the
 first for `j - 1`, so the alternating sum telescopes, and only the identity permutation remains.
@@ -133,31 +132,7 @@ private theorem tailDescentPoly_eq_one {m : ℕ} (h : ∀ i, k ∣ i → m < i �
       have := h i hki.1 hki.2
       have := mem_Icc.1 hi
       omega
-  simp only [tailDescentPoly, hempty, descentSubset_eq_empty_iff, Equiv.Perm.monotone_iff]
-  simp [filter_eq']
-
-/-- Let `k` divide `a` and `a - k ≤ m ≤ a`. A set `D` of positions with `a - 1 ∈ D ↔ m < a`
-consists, below `a + b - 1`, of the `i` with `m < i + 1` and `k ∣ i + 1` exactly when it has no
-element below `a - 1` and its elements from `a` on are the `a + i` with `k ∣ i + 1`. -/
-private theorem forall_mem_iff_dvd_and_lt {a b m : ℕ} {D : Finset ℕ} (hka : k ∣ a)
-    (hm : a ≤ m + k) (hma : m ≤ a) (hD : a - 1 ∈ D ↔ m < a) :
-    (∀ i, i + 1 < a + b → (i ∈ D ↔ k ∣ i + 1 ∧ m < i + 1)) ↔
-      (∀ i, i + 1 < b → (a + i ∈ D ↔ k ∣ i + 1)) ∧ ∀ i, i + 1 < a → i ∉ D := by
-  -- A multiple of `k` below `a` is at most `a - k`, hence at most `m`.
-  have hle {i : ℕ} (hia : i < a) (hki : k ∣ i) : i ≤ m := by
-    have := Nat.le_of_dvd (by omega) (Nat.dvd_sub hka hki)
-    omega
-  refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, fun i hi hiD ↦ ?_⟩, fun ⟨hr, hl⟩ i hi ↦ ?_⟩
-  · rw [h _ (by omega), add_assoc, Nat.dvd_add_right hka]
-    exact and_iff_left (by omega)
-  · obtain ⟨hki, hmi⟩ := (h i (by omega)).1 hiD
-    exact (hle hi hki).not_gt hmi
-  · rcases lt_trichotomy (i + 1) a with hia | rfl | hia
-    · exact iff_of_false (hl i hia) fun ⟨hki, hmi⟩ ↦ (hle hia hki).not_gt hmi
-    · simpa [hka] using hD
-    · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 hia)
-      rw [hr c (by omega), add_assoc, Nat.dvd_add_right hka]
-      exact (and_iff_left (by omega)).symm
+  rw [tailDescentPoly, hempty, sum_descentSubset_eq_empty_pow_card_inversions]
 
 /-- For the permutations of `a + b` letters that increase on the first `a` and whose descents
 among the last `b` are periodic, the position `a` may or may not be a descent. -/
@@ -165,38 +140,31 @@ private theorem gaussianBinomial_mul_periodicDescentPoly {a b : ℕ} (hka : k �
     (ha : k ≤ a) (hb : 0 < b) :
     gaussianBinomial (X : ℤ[X]) (a + b) a * periodicDescentPoly b k =
       tailDescentPoly (a + b) k a + tailDescentPoly (a + b) k (a - k) := by
-  have h := sum_pow_card_inversions_mul_standardize (k := a) (l := b) (X : ℤ[X])
-    (fun σ ↦ if σ = 1 then 1 else 0)
-    fun τ ↦ if descentSubset ⇑τ = {i ∈ Icc 1 (b - 1) | k ∣ i} then 1 else 0
-  simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ite_true, ← sum_filter,
-    ← periodicDescentPoly_def, Equiv.Perm.coe_one, inversions_id, card_empty, pow_zero,
-    one_mul] at h
-  rw [← h]
-  simp only [tailDescentPoly, sum_filter, ← sum_add_distrib]
-  refine sum_congr rfl fun w _ ↦ ?_
-  have hl : Tuple.standardize (w ∘ Fin.castAdd b) = 1 ↔ ∀ i, i + 1 < a → i ∉ descentSet w := by
-    rw [Tuple.standardize_eq_one_iff, ← descentSet_eq_empty_iff, eq_empty_iff_forall_notMem]
-    simp only [mem_descentSet_comp_castAdd, not_and]
-  have hr : descentSubset (Tuple.standardize (w ∘ Fin.natAdd a)) =
-      {i ∈ Icc 1 (b - 1) | k ∣ i} ↔ ∀ i, i + 1 < b → (a + i ∈ descentSet w ↔ k ∣ i + 1) := by
-    rw [descentSubset_standardize, descentSubset_eq_filter_iff]
-    simp only [mem_descentSet_comp_natAdd]
-  -- The position `a` counted from `1`, which is `a - 1` in `descentSet w`, is a descent in the
-  -- second class only.
-  have hiff {m : ℕ} (hm : a ≤ m + k) (hma : m ≤ a) (hD : a - 1 ∈ descentSet w ↔ m < a) :
-      descentSubset w = {i ∈ Icc 1 (a + b - 1) | k ∣ i ∧ m < i} ↔
-        descentSubset (Tuple.standardize (w ∘ Fin.natAdd a)) = {i ∈ Icc 1 (b - 1) | k ∣ i} ∧
-          Tuple.standardize (w ∘ Fin.castAdd b) = 1 := by
-    rw [hl, hr, descentSubset_eq_filter_iff, forall_mem_iff_dvd_and_lt hka hm hma hD]
-  have hmem {m : ℕ} (h : descentSubset w = {i ∈ Icc 1 (a + b - 1) | k ∣ i ∧ m < i}) :
-      a - 1 ∈ descentSet w ↔ m < a := by
-    simpa [Nat.sub_add_cancel (hk.trans_le ha), hka] using
-      descentSubset_eq_filter_iff.1 h (a - 1) (by omega)
-  by_cases hd : a - 1 ∈ descentSet w
-  · rw [ite_eq_right fun h ↦ lt_irrefl a ((hmem (m := a) h).1 hd), zero_add, ← ite_and]
-    exact if_congr (hiff (by omega) (by omega) (iff_of_true hd (by omega))).symm rfl rfl
-  · rw [ite_eq_right fun h ↦ hd ((hmem (m := a - k) h).2 (by omega)), add_zero, ← ite_and]
-    exact if_congr (hiff (by omega) le_rfl (iff_of_false hd (lt_irrefl a))).symm rfl rfl
+  have hmem (i : ℕ) : i ∈ ({i ∈ Icc 1 (b - 1) | k ∣ i} : Finset ℕ).image (a + ·) ↔
+      a < i ∧ i < a + b ∧ k ∣ i := by
+    have h := congrArg (Finset.filter (k ∣ ·)) (image_add_left_Ioo 0 b a)
+    simp only [← Icc_add_one_sub_one_eq_Ioo 0 b, zero_add, add_zero, filter_image,
+      Nat.dvd_add_right hka] at h
+    rw [h, mem_filter, mem_Ioo, and_assoc]
+  have h₁ : ({i ∈ Icc 1 (b - 1) | k ∣ i} : Finset ℕ).image (a + ·) =
+      {i ∈ Icc 1 (a + b - 1) | k ∣ i ∧ a < i} := by
+    ext i
+    simp only [hmem, mem_filter, mem_Icc]
+    omega
+  -- The only multiple of `k` in `{a - k + 1, …, a}` is `a`.
+  have h₂ : insert a ({i ∈ Icc 1 (b - 1) | k ∣ i}.image (a + ·)) =
+      {i ∈ Icc 1 (a + b - 1) | k ∣ i ∧ a - k < i} := by
+    ext i
+    have hle (hia : i < a) (hki : k ∣ i) : i ≤ a - k := by
+      have := Nat.le_of_dvd (by omega) (Nat.dvd_sub hka hki)
+      omega
+    simp only [mem_insert, hmem, mem_filter, mem_Icc]
+    grind
+  have h := sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions (X : ℤ[X])
+    (a := a) (b := b) (empty_subset _) (T := {i ∈ Icc 1 (b - 1) | k ∣ i}) (by simp)
+  rw [empty_union, h₂, h₁, sum_descentSubset_eq_empty_pow_card_inversions, one_mul,
+    ← periodicDescentPoly_def] at h
+  rw [← h, add_comm, tailDescentPoly, tailDescentPoly]
 
 /-- For `n ≤ k` there are no multiples of `k` in `{1, …, n - 1}`, and only the identity is
 counted. -/

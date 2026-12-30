@@ -35,6 +35,8 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_ι`,
   `ExteriorAlgebra.semilinearContraction_ι_mul`,
   `ExteriorAlgebra.semilinearContraction_mul`,
+  `ExteriorAlgebra.semilinearContraction_add`,
+  `ExteriorAlgebra.semilinearContraction_smul`,
   `ExteriorAlgebra.involute_semilinearContraction`,
   `ExteriorAlgebra.semilinearContraction_mem_exteriorPower`,
   `ExteriorAlgebra.semilinearContraction_eq_semilinearMap_contractLeft`,
@@ -140,6 +142,40 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
   simp only [semilinearContraction_apply, map_mul, contractLeft_mul, map_add,
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
+
+/-- With the second component fixed, contraction is additive in the scalar component. -/
+theorem semilinearContraction_add (φ ψ χ : M →ₛₗ[a] R' × M')
+    (h : ∀ m, (φ m).1 = (ψ m).1 + (χ m).1)
+    (hψ : ∀ m, (φ m).2 = (ψ m).2) (hχ : ∀ m, (φ m).2 = (χ m).2)
+    (x : ExteriorAlgebra R M) :
+    semilinearContraction φ x = semilinearContraction ψ x + semilinearContraction χ x := by
+  have eψ : LinearMap.snd R' R' M' ∘ₛₗ ψ = LinearMap.snd R' R' M' ∘ₛₗ φ :=
+    LinearMap.ext fun m ↦ (hψ m).symm
+  have eχ : LinearMap.snd R' R' M' ∘ₛₗ χ = LinearMap.snd R' R' M' ∘ₛₗ φ :=
+    LinearMap.ext fun m ↦ (hχ m).symm
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp [h m]
+  | add x y hx hy =>
+    simp only [map_add, hx, hy]
+    exact add_add_add_comm ..
+  | mul x y hx hy =>
+    simp only [semilinearContraction_mul, eψ, eχ, hx, hy, add_mul, mul_add]
+    exact add_add_add_comm ..
+
+/-- With the second component fixed, scaling the scalar component scales contraction. -/
+theorem semilinearContraction_smul (t : R') (φ ψ : M →ₛₗ[a] R' × M')
+    (h : ∀ m, (φ m).1 = t * (ψ m).1) (hψ : ∀ m, (φ m).2 = (ψ m).2)
+    (x : ExteriorAlgebra R M) :
+    semilinearContraction φ x = t • semilinearContraction ψ x := by
+  have eψ : LinearMap.snd R' R' M' ∘ₛₗ ψ = LinearMap.snd R' R' M' ∘ₛₗ φ :=
+    LinearMap.ext fun m ↦ (hψ m).symm
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp only [semilinearContraction_ι, h, map_mul, Algebra.smul_def]
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+  | mul x y hx hy =>
+    simp only [semilinearContraction_mul, eψ, hx, hy, smul_add, smul_mul_assoc, mul_smul_comm]
 
 /-- Semilinear contraction anticommutes with the grade involution. -/
 @[simp]

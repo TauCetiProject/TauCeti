@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 
 /-!
-# Bases of invariant vectors over a regular period ring
+# Bases of invariant vectors over period fields and regular period rings
 
 Let `B` be a regular period ring for a monoid `G` (`TauCeti.IsRegularPeriodRing`), `W` a
 torsion-free `B`-module, and `σ g : W → W` (`g : G`) maps semilinear over the action of `g` on
@@ -23,6 +23,10 @@ field `E`, so in particular `c ∣ b`; this is the hypothesis of
 
 ## Main results
 
+* `Representation.periodComparison_surjective_iff_exists_basis_of_isField` shows that when
+  `B` is a field the comparison map is surjective exactly when `B ⊗[F] V` admits a `B`-basis
+  of `G`-invariant periods. The coefficient semiring `F` can be arbitrary and `E` need not
+  be the whole fixed field of `B`.
 * `TauCeti.IsRegularPeriodRing.exists_basis_forall_apply_eq`: a basis of invariant vectors.
 * `Representation.exists_basis_mem_periodInvariants`,
   `Representation.periodComparison_surjective_iff_exists_basis`: for a regular period ring `B`,
@@ -68,6 +72,20 @@ end TauCeti.IsRegularPeriodRing
 open scoped TensorProduct
 
 namespace Representation
+
+/-- If `B` is a field, the comparison map `ρ.periodComparison B E` is surjective precisely when
+`B ⊗[F] V` has a `B`-basis whose vectors belong to `ρ.periodInvariants B E`. Both `F` and `E` may
+be commutative semirings. The image of `E` need not be the full fixed field of `B`. -/
+theorem periodComparison_surjective_iff_exists_basis_of_isField
+    {F G B E V : Type*} [CommSemiring F] [CommRing B] [Algebra F B] [AddCommMonoid V] [Module F V]
+    [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V) (h : IsField B) :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E := by
+  let := h.toField
+  rw [ρ.periodComparison_surjective_iff_span_eq_top B E, eq_top_iff]
+  exact ⟨fun hs ↦ ⟨_, Basis.ofSpan hs, fun i ↦ Basis.ofSpan_subset hs ⟨i, rfl⟩⟩,
+    fun ⟨_, b, hb⟩ ↦ b.span_eq.ge.trans (Submodule.span_mono (Set.range_subset_iff.mpr hb))⟩
 
 variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
   [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [Field E] [Algebra E B]
