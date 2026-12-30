@@ -124,8 +124,8 @@ private theorem eventually_centredStructure_zero_apply (hJ : ContinuousAt J 0)
     (hJ0 : ∀ v, J 0 v = I • v) (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
     ∀ᶠ x in 𝓝 (0 : F), ∀ v, centredStructure J x 0 v = I • v := by
   filter_upwards [eventually_isUnit_frame hJ hJ0, hJJ] with x hx hJx v
-  exact (ContinuousLinearEquiv.ofUnit hx.unit).injective ((frame_centredStructure hx 0 v).trans
-    (by rw [map_zero, add_zero]; exact (frame_apply_I_smul hJ0 hJx v).symm))
+  apply (ContinuousLinearMap.isUnit_iff_bijective.1 hx).injective
+  rw [frame_centredStructure hx, map_zero, add_zero, frame_apply_I_smul hJ0 hJx]
 
 /-- The structures read in the frames `A(x)`, for `x` near `0`, square to `-1` near the centre. -/
 private theorem eventually_centredStructure_centredStructure_apply (hJ : ContinuousAt J 0)
@@ -139,8 +139,8 @@ private theorem eventually_centredStructure_centredStructure_apply (hJ : Continu
     hJ.eventually_isUnit_standardFrame (ContinuousLinearMap.ext hJJ.self_of_nhds)
   filter_upwards [continuousAt_fst.eventually hunit,
     hc.eventually (by simpa using hJJ)] with q hq hJq v
-  exact (ContinuousLinearEquiv.ofUnit hq.unit).injective ((frame_centredStructure hq _ _).trans
-    (by rw [frame_centredStructure hq, hJq]; exact (map_neg (frame J q.1) v).symm))
+  apply (ContinuousLinearMap.isUnit_iff_bijective.1 hq).injective
+  rw [frame_centredStructure hq, frame_centredStructure hq, hJq, map_neg]
 
 end Frame
 

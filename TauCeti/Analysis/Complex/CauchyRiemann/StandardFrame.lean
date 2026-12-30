@@ -19,17 +19,18 @@ import TauCeti.Analysis.Sobolev.Local.Multiplication
 Let `V` be a complex Banach space and `J : ℂ → V →L[ℝ] V` a field of real-linear maps with
 `J² = -1`. The vector similarity principle (McDuff–Salamon, Theorem 2.3.5)
 asks for a family `Φ` of real-linear automorphisms with `Φ⁻¹ J Φ = i` and the regularity of `J`.
-This file builds such a frame near a point `z₀` and shows that it turns the weak linear
-Cauchy–Riemann equation `∂ₛξ + J ∂ₜξ + C ξ = 0` into an equation for `η = Φ⁻¹ ξ` with the
-constant structure `i`.
+Such a frame near a point `z₀` is `TauCeti.standardFrame`, built in
+`TauCeti.Analysis.Complex.CauchyRiemann.StandardFrame.Basic`. This file proves its Sobolev
+regularity and shows that it turns the weak linear Cauchy–Riemann equation
+`∂ₛξ + J ∂ₜξ + C ξ = 0` into an equation for `η = Φ⁻¹ ξ` with the constant structure `i`.
 
 * At one point, a real-linear automorphism `Φ₁` with `J(z₀) Φ₁ = Φ₁ i` is an input; in finite
   dimension one exists by `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_comp_I_smul`.
-* The frame `Φ(z) = ½(1 - J(z) J(z₀)) Φ₁` satisfies `J(z) Φ(z) = Φ(z) i` wherever `J(z)² = -1`,
-  since `J(z)(1 - J(z) J(z₀)) = J(z) + J(z₀) = (1 - J(z) J(z₀)) J(z₀)`. It equals `Φ₁` at `z₀`,
-  so it is invertible near `z₀` when `J` is continuous, and it is an affine function of `J`, so it
-  lies in `W^{1,p}_loc` with `J`. Its pointwise inverse is in `W^{1,p}_loc` as well, by the chain
-  rule for the inverse of a normed algebra.
+* By the results of `StandardFrame.Basic`, the frame `Φ(z) = ½(1 - J(z) J(z₀)) Φ₁` satisfies
+  `J(z) Φ(z) = Φ(z) i` wherever `J(z)² = -1`, and it is invertible near `z₀` when `J` is
+  continuous. Here it is shown to lie in `W^{1,p}_loc` with `J`, being an affine function of `J`.
+  Where it is invertible and `J` is continuous, its pointwise inverse is in `W^{1,p}_loc` as well,
+  by the chain rule for the inverse of a normed algebra.
 * For `V` finite-dimensional, where the weak Leibniz rule is available, and any continuous
   invertible frame `Φ ∈ W^{1,p}_loc` with `J Φ = Φ i`, `p > 2`, the map `ξ` solves the equation
   for `J` and `C` exactly when `η = Φ⁻¹ ξ` solves it for `i` and `C' = Φ⁻¹((∂ₛΦ + J ∂ₜΦ) + C Φ)`.

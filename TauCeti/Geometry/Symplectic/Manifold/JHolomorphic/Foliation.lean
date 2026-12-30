@@ -65,8 +65,9 @@ in finitely many points if it meets `Z` in a compact set
 
 * `TauCeti.exists_isDiscFoliation_and_norm_le`: a foliation at `y`, inside a given neighbourhood,
   whose leaves meet `Z` only at parameters `‖z‖ ≤ ρ < 1`, the central one countably often.
-* `ContMDiffOn.exists_isDiscFoliation_of_forall_notMem`: a chart with `J`-holomorphic slices
-  shrinks to such a foliation around a slice that misses `Z` on an annulus.
+* `ContMDiffOn.exists_isDiscFoliation_of_forall_notMem`: a chart with `J`-holomorphic slices and
+  finite-dimensional transverse space `N` shrinks to such a foliation around a slice that misses `Z`
+  on an annulus.
 * `TauCeti.IsDiscFoliation.ae_finite_preimage_leaves`: almost every leaf with compact preimage of a
   set of finite Hausdorff measure in the dimension of `N` meets the set finitely often.
 
@@ -139,7 +140,8 @@ theorem isCompact_preimage_leaves (h : IsDiscFoliation J e) (hZ : IsClosed Z) {�
     (w : N) (hT : ∀ z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) :
     IsCompact (h.leaves.curry w ⁻¹' Z) :=
   (Complex.UnitDisc.isCompact_setOf_norm_le hρ).of_isClosed_subset
-    (hZ.preimage (h.leaves.curry w).continuous) fun z hz ↦ hT z z.norm_lt_one hz
+    (hZ.preimage (h.leaves.curry w).continuous) fun z hz ↦
+      hT z z.norm_lt_one (by simpa using hz)
 
 end IsDiscFoliation
 
@@ -179,12 +181,12 @@ variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [FiniteDim
   [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
   {J : SmoothAlmostComplexStructure I Y} {Z : Set Y}
 
-/-- **Shrinking a chart foliated by discs around its central leaf.** Let `e₀` be a `C¹` chart of
-`(Y, J)` with `C¹` inverse, defined near `{0} × closedBall 0 R` in `N × ℂ`, whose slices
-`z ↦ e₀ (w, z)` are `J`-holomorphic, and let `Z` be a closed set that the slice over `0` does not
-meet for `ρ R ≤ ‖z‖ ≤ R`. Then there is a foliation by `J`-holomorphic discs in the target of
-`e₀`, whose leaf over `0` is `z ↦ e₀ (0, R z)`, all of whose leaves meet `Z` only at parameters
-`‖z‖ ≤ ρ`. -/
+/-- **Shrinking a chart foliated by discs around its central leaf.** Let `N` be a finite-dimensional
+real normed space, and let `e₀` be a `C¹` chart of `(Y, J)` with `C¹` inverse, defined near
+`{0} × closedBall 0 R` in `N × ℂ`, whose slices `z ↦ e₀ (w, z)` are `J`-holomorphic. Let `Z` be a
+closed set that the slice over `0` does not meet for `ρ R ≤ ‖z‖ ≤ R`. Then there is a foliation by
+`J`-holomorphic discs in the target of `e₀`, whose leaf over `0` is `z ↦ e₀ (0, R z)`, all of whose
+leaves meet `Z` only at parameters `‖z‖ ≤ ρ`. -/
 theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
     {e₀ : OpenPartialHomeomorph (N × ℂ) Y}
     (hC : ContMDiffOn 𝓘(ℝ, N × ℂ) I 1 e₀ e₀.source)
