@@ -78,8 +78,7 @@ theorem mul_entropy_sq_le_of_pos_re_sum_fourier {c : ℝ} {w : ℤ → ℝ} (hw 
       (𝓝 (AddCircle.haarAddCircle.entropy fun x ↦ v x ^ 2)) :=
     Measure.tendsto_entropy_of_dominated (fun _ ↦ (∑' n, ‖b n‖) ^ 2)
       (.of_forall fun s ↦ (by fun_prop : Continuous fun x ↦ S s x ^ 2).aestronglyMeasurable)
-      (.of_forall fun s ↦ .of_forall fun x ↦ sq_nonneg _)
-      (.of_forall fun s ↦ .of_forall fun x ↦ hbound s x)
+      (.of_forall fun s ↦ .of_forall fun x ↦ (abs_sq _).trans_le (hbound s x))
       (integrable_const _) (integrable_const _) (.of_forall hlim)
   refine le_of_tendsto (hent.const_mul c) ?_
   filter_upwards [hpos] with s hs

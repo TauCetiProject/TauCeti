@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Invariant.Galois
 public import Mathlib.RingTheory.Invariant.Profinite
 public import TauCeti.Topology.Algebra.GroupAction.Inertia
 public import TauCeti.Topology.Algebra.MulAction.Discrete
+import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
@@ -54,6 +55,8 @@ topological additive group.
 * `Ideal.Quotient.normal_of_profinite`: for `Q` maximal, `S ⧸ Q` is a normal extension of `R ⧸ P`.
 * `Ideal.Quotient.isGalois_of_profinite`: if moreover `R ⧸ P` is perfect, it is Galois, so that
   `D_Q / I_Q` is its Galois group.
+* `Ideal.Quotient.mem_range_algebraMap_iff_stabilizerHom_fixed_of_profinite`: in a separable
+  residue extension, the residue classes fixed by the decomposition group come from `R ⧸ P`.
 * `TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace`: two ring
   maps from `S` to a domain that agree on `R` differ by the action of an element of `G`. This is the
   form for compact groups of `TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq`.
@@ -172,6 +175,18 @@ theorem Ideal.Quotient.isGalois_of_profinite [P.IsMaximal] [Q.IsMaximal] [Perfec
   have := normal_of_profinite G P Q
   have : Algebra.IsAlgebraic (R ⧸ P) (S ⧸ Q) := Normal.toIsAlgebraic
   IsGalois.mk
+
+attribute [local instance] Ideal.Quotient.field in
+/-- For a separable residue extension of a profinite action, the residue classes fixed by the
+decomposition group are exactly those in the image of the base residue field. -/
+theorem Ideal.Quotient.mem_range_algebraMap_iff_stabilizerHom_fixed_of_profinite
+    [P.IsMaximal] [Q.IsMaximal] [Algebra.IsSeparable (R ⧸ P) (S ⧸ Q)] (x : S ⧸ Q) :
+    x ∈ Set.range (algebraMap (R ⧸ P) (S ⧸ Q)) ↔
+      ∀ g : stabilizer G Q, stabilizerHom Q P G g x = x := by
+  have : Normal (R ⧸ P) (S ⧸ Q) := normal_of_profinite G P Q
+  have : IsGalois (R ⧸ P) (S ⧸ Q) := IsGalois.mk
+  rw [InfiniteGalois.mem_range_algebraMap_iff_fixed]
+  exact (stabilizerHom_surjective_of_profinite (G := G) P Q).forall
 
 end Residue
 
