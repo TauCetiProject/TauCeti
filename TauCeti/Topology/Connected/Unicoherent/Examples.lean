@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Topology.Connected.Unicoherent.SimplyConnected
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Convex.PathConnected
 
 /-!
@@ -29,6 +30,7 @@ its closed upper and lower half-circles are connected and cover it, and they mee
 ## References
 
 * K. Kuratowski, _Topology_, Volume II, Academic Press, 1968, §46, X
+* The results of this file are adapted from an earlier Lean development by Paulo Duarte.
 
 ## Tags
 
@@ -41,9 +43,10 @@ open Set
 
 /-- A nonempty convex set in a real topological vector space is unicoherent. The space need not be
 locally convex or Hausdorff. -/
-theorem Convex.unicoherentSpace {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+theorem Convex.unicoherentSpace {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
     [ContinuousAdd E] [ContinuousSMul ℝ E] {s : Set E} (hs : Convex ℝ s) (hne : s.Nonempty) :
     TauCeti.UnicoherentSpace s := by
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
   have := hs.contractibleSpace hne
   have := hs.locallyPathConnectedSpace'
   infer_instance
@@ -56,29 +59,18 @@ example : UnicoherentSpace ℝ := inferInstance
 
 example : UnicoherentSpace ℂ := inferInstance
 
-/-- The circle is not unicoherent: its closed upper and lower half-circles are connected and cover
+/-- The circle is not unicoherent: the two closed arcs between `1` and `-1` are connected and cover
 it, but they meet only in `1` and `-1`. -/
 theorem not_unicoherentSpace_circle : ¬ UnicoherentSpace Circle := by
   intro _
-  have him : Continuous fun z : Circle ↦ (z : ℂ).im := by fun_prop
-  have hre : Continuous fun z : Circle ↦ (z : ℂ).re := by fun_prop
-  -- The upper half-circle is the image of `[0, π]` under `Circle.exp`.
-  have hs : IsPreconnected {z : Circle | 0 ≤ (z : ℂ).im} := by
-    have h : Circle.exp '' Icc 0 Real.pi = {z : Circle | 0 ≤ (z : ℂ).im} := by
-      refine Subset.antisymm (image_subset_iff.2 fun x hx ↦ ?_) fun z hz ↦
-        ⟨Complex.arg z, ⟨Complex.arg_nonneg_iff.2 hz, Complex.arg_le_pi _⟩, Circle.exp_arg z⟩
-      simpa [Complex.exp_ofReal_mul_I_im] using Real.sin_nonneg_of_mem_Icc hx
-    exact h ▸ isPreconnected_Icc.image _ Circle.exp.continuous.continuousOn
-  -- The lower half-circle is the image of the upper one under inversion.
-  have ht : IsPreconnected {z : Circle | (z : ℂ).im ≤ 0} := by
-    convert hs.image (·⁻¹) continuous_inv.continuousOn using 1
-    ext z
-    simp
-  have hst := hs.inter_of_union_eq_univ ht (isClosed_le continuous_const him)
-    (isClosed_le him continuous_const) (eq_univ_of_forall fun z ↦ le_total 0 (z : ℂ).im)
-  -- So the real part takes the value `0` at some point of the intersection, where `im z = 0`.
-  obtain ⟨z, ⟨hz, hz'⟩, hz0⟩ := hst.intermediate_value (a := -1) (b := 1) (by simp) (by simp)
-    hre.continuousOn (show (0 : ℝ) ∈ Icc _ _ by simp)
-  exact z.coe_ne_zero (Complex.ext hz0 (le_antisymm hz' hz))
+  have h : (1 : Circle) ≠ -1 := (Circle.neg_ne_self 1).symm
+  -- The two arcs are the ranges of Mathlib's paths `Circle.path 1 (-1)` and `Circle.path (-1) 1`.
+  have hst := (isPreconnected_range (Circle.path 1 (-1)).continuous).inter_of_union_eq_univ
+    (isPreconnected_range (Circle.path (-1) 1).continuous)
+    (isCompact_range (Circle.path 1 (-1)).continuous).isClosed
+    (isCompact_range (Circle.path (-1) 1).continuous).isClosed
+    (Circle.range_path_union_range_path h)
+  rw [Circle.range_path_inter_range_path h] at hst
+  exact hst.infinite_of_nontrivial (nontrivial_pair h) (toFinite _)
 
 end TauCeti

@@ -25,6 +25,10 @@ unicoherent, see `TauCeti.not_unicoherentSpace_circle`.
   greater than two are unicoherent.
 * `TauCeti.unicoherentSpace_sphere_euclideanSpace`: the case of `Sⁿ` for `2 ≤ n`.
 
+## References
+
+* The results of this file are adapted from an earlier Lean development by Paulo Duarte.
+
 ## Tags
 
 unicoherent, sphere
