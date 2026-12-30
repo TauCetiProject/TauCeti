@@ -23,7 +23,7 @@ percolation has probability `0` at each of its points. So at an annulus-subcriti
 model is strictly below the critical intensity.
 
 Write `π_γ(α)` for the renormalisation probability and `ε(α)` for the tail moment `ν.radiusTail d α`
-of the radius law. In positive dimension, for `r > 0`, a single ball of radius `ρ ≥ 4 r` centred at
+of the radius law. In positive dimension, for `r ≥ 0`, a single ball of radius `ρ ≥ 4 r` centred at
 distance less than `ρ / 2` from the origin crosses the annulus. So at a positive intensity crossings
 can only become unlikely if `ε(α) → 0`, for every s-finite radius law. Then an intensity `γ > 0` is
 annulus-subcritical exactly when `π_γ(α) → 0`, and by
@@ -66,15 +66,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {N : Ω → Measure (E × ℝ)}
 
 /-- **One ball crosses an annulus.** In a Poisson Boolean model on a space of positive dimension
-`d`, a point of norm `r > 0` and a point of norm `2 * r` lie in one component of the union of the
+`d`, a point of norm `r ≥ 0` and a point of norm `2 * r` lie in one component of the union of the
 balls with probability at least `1 - exp (-γ m(B(0, 1 / 2)) ε(4 r))`. -/
 theorem IsPoissonRandomMeasure.one_sub_expNeg_le_measure_crossesAnnulus [Nontrivial E]
-    (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) {r : ℝ} (hr : 0 < r) :
+    (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) {r : ℝ} (hr : 0 ≤ r) :
     1 - (ENNReal.expNeg (γ * (m (ball 0 2⁻¹) * ν.radiusTail (finrank ℝ E) (4 * r))) : ℝ≥0∞) ≤
       P {ω | (N ω).CrossesAnnulus r} := by
-  rw [radiusTail_def, ← h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg 0 measurableSet_Ici
-    (by norm_num : (0 : ℝ) ≤ 2⁻¹)]
-  refine measure_mono fun ω hω ↦ crossesAnnulus_of_measure_ne_zero hr.le fun h0 ↦ hω ?_
+  rw [radiusTail_def,
+    ← h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg_of_nontrivial 0 measurableSet_Ici
+      (by norm_num : (0 : ℝ) ≤ 2⁻¹)]
+  refine measure_mono fun ω hω ↦ crossesAnnulus_of_measure_ne_zero hr fun h0 ↦ hω ?_
   refine measure_mono_null (fun p hp ↦ ?_) h0
   rw [mem_ofPred_eq, mem_Ici, dist_zero_left] at hp
   rw [mem_ofPred_eq]
@@ -94,7 +95,7 @@ theorem IsPoissonRandomMeasure.tendsto_radiusTail_of_tendsto_measure_crossesAnnu
   -- The bound through one ball holds with the limit `L` in place of the tail moment.
   have hle : 1 - (ENNReal.expNeg (γ * (m (ball (0 : E) 2⁻¹) * L)) : ℝ≥0∞) ≤ 0 := by
     refine ge_of_tendsto hN ((eventually_gt_atTop 0).mono fun r hr ↦ ?_)
-    refine le_trans ?_ (h.one_sub_expNeg_le_measure_crossesAnnulus hr)
+    refine le_trans ?_ (h.one_sub_expNeg_le_measure_crossesAnnulus hr.le)
     refine ENNReal.monotone_one_sub_expNeg ?_
     gcongr
     exact iInf_le _ _

@@ -126,7 +126,6 @@ theorem tendsto_renormProb_atTop [IsFiniteMeasure ν]
   obtain ⟨a, ha, hsmall⟩ := exists_forall_le_mul_renormProb_le (m := m) (γ := γ) (ν := ν)
     (C := 2 * 3381 ^ finrank ℝ E) (by finiteness) one_ne_zero
   refine tendsto_renormProb_of_forall_mem_Icc (M := a / 10) (by positivity) (fun α hα ↦ ?_) ?_
-    (by simpa using tendsto_mul_radiusTail_atTop h ENNReal.one_ne_top)
   · rw [ENNReal.le_inv_iff_mul_le, mul_comm]
     exact hsmall α (by linarith [hα.2])
   · rw [ENNReal.le_inv_iff_mul_le, mul_comm, radiusTail_def]

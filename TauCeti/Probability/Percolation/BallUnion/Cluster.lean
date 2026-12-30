@@ -377,9 +377,9 @@ theorem CrossesAnnulus.mono {r : ℝ} (hμ : μ.CrossesAnnulus r) (h : μ ≤ ν
   let ⟨x, y, hx, hy, hxy⟩ := hμ
   ⟨x, y, hx, hy, connectedComponentIn_ballUnion_mono h x hxy⟩
 
-/-- The union of the balls crosses the annulus between the spheres of radii `r ≥ 0` and `2 * r` when
-the balls `ball c ρ` with `‖c‖ + 2 * r < ρ`, which contain `closedBall 0 (2 * r)`, have positive
-mass. -/
+/-- In a real seminormed space with nontrivial topology, the union of the balls crosses the annulus
+between the spheres of radii `r ≥ 0` and `2 * r` when the balls `ball c ρ` with `‖c‖ + 2 * r < ρ`,
+which contain `closedBall 0 (2 * r)`, have positive mass. -/
 theorem crossesAnnulus_of_measure_ne_zero [NormedSpace ℝ E] [NontrivialTopology E] {r : ℝ}
     (hr : 0 ≤ r) (h : μ {p | ‖p.1‖ + 2 * r < p.2} ≠ 0) : μ.CrossesAnnulus r := by
   have hsub : closedBall (0 : E) (2 * r) ⊆ μ.ballUnion := fun y hy ↦ by

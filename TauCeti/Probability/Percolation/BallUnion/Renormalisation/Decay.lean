@@ -18,19 +18,20 @@ probability `m.renormProb γ ν α` at the scale `α`, and `ε(α)` for the tail
 not percolate when both `π_γ` and `ε` tend to `0`.
 
 By the renormalisation inequality, `f = 3381 ^ d π_γ` satisfies `f(10 α) ≤ f(α) ^ 2 + g(α)`, where
-`g` is a multiple of `ε`. So if `f ≤ 1 / 2` on one decade `[M, 10 M]` of scales, `g ≤ 1 / 4` beyond
-`M`, and `g → 0`, then `f → 0`. When `ε → 0`, the condition on `g` holds for all large `M`,
-uniformly over bounded intensities. On a bounded set of scales `π_γ` changes little when `γ` changes
-little, because by superposition `π_{γ + η}(α) ≤ π_γ(α) + η m(B(0, 10 α)) ν((0, ∞))`. So decay at
-the intensity `γ` implies decay at some larger intensity.
+`g` is a multiple of `ε`. So if `f ≤ 1 / 2` on one decade `[M, 10 M]` of scales and `g(M) ≤ 1 / 4`,
+then `f → 0`, because `g` decreases, and tends to `0` once it is finite. When `ε → 0`, the condition
+on `g` holds for all large `M`, uniformly over bounded intensities. By superposition
+`π_{γ + η}(α) ≤ π_γ(α) + η m(B(0, 10 α)) ν((0, ∞))`. So if `ν` is finite on `(0, ∞)`, then on a
+bounded set of scales a small increase of `γ` raises `π_γ` by little. Hence, when `ε → 0` and `ν` is
+finite on `(0, ∞)`, decay at the intensity `γ` implies decay at some larger intensity.
 
 ## Main results
 
 * `MeasureTheory.Measure.tendsto_renormProb_of_forall_mem_Icc`: decay from a bound on one given
   decade of scales; `MeasureTheory.Measure.eventually_tendsto_renormProb_of_forall_mem_Icc`: the
   same for every decade far enough out, when the tail moment tends to `0`.
-* `MeasureTheory.Measure.exists_gt_tendsto_renormProb`: decay of the renormalisation probability
-  persists at some larger intensity.
+* `MeasureTheory.Measure.exists_gt_tendsto_renormProb`: when the tail moment tends to `0` and `ν` is
+  finite on `(0, ∞)`, decay of the renormalisation probability persists at some larger intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_percolates_eq_zero_of_tendsto_renormProb`: no
   percolation when the renormalisation probability and the tail moment tend to `0`.
 
@@ -56,13 +57,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Decay from one decade of scales.** Let the renormalisation probability be at most
 `1 / (2 * 3381 ^ d)` on the decade `[M, 10 * M]`, and let the contribution of the balls of radius at
-least `M` to the renormalisation inequality be at most `1 / (4 * 3381 ^ d)`. If the tail moment
-times the intensity tends to `0`, then so does the renormalisation probability. -/
+least `M` to the renormalisation inequality be at most `1 / (4 * 3381 ^ d)`. Then the
+renormalisation probability tends to `0` at large scales. -/
 theorem tendsto_renormProb_of_forall_mem_Icc [SigmaFinite ν] {M : ℝ} (hM : 0 < M)
     (hπ : ∀ α ∈ Icc M (10 * M), m.renormProb γ ν α ≤ (2 * 3381 ^ finrank ℝ E)⁻¹)
-    (hεM : γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) M ≤ (4 * 3381 ^ finrank ℝ E)⁻¹)
-    (hε : Tendsto (fun α ↦ γ * ν.radiusTail (finrank ℝ E) α) atTop (𝓝 0)) :
+    (hεM : γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) M ≤ (4 * 3381 ^ finrank ℝ E)⁻¹) :
     Tendsto (m.renormProb γ ν) atTop (𝓝 0) := by
+  -- The bound at the scale `M` makes the tail moment finite there, unless the intensity is `0`.
+  have hε : Tendsto (fun α ↦ γ * ν.radiusTail (finrank ℝ E) α) atTop (𝓝 0) := by
+    rcases eq_or_ne γ 0 with rfl | hγ
+    · simp
+    have hfin : ν.radiusTail (finrank ℝ E) M ≠ ∞ := fun htop ↦ by
+      rw [htop, ENNReal.mul_top (mul_ne_zero (ENNReal.coe_ne_zero.2 hγ)
+        (measure_ball_pos m 0 (by norm_num)).ne'), top_le_iff, ENNReal.inv_eq_top] at hεM
+      simp at hεM
+    simpa using ENNReal.Tendsto.const_mul (tendsto_radiusTail_atTop_of_ne_top hfin)
+      (.inr ENNReal.coe_ne_top)
   set C : ℝ≥0∞ := 3381 ^ finrank ℝ E
   have hC0 : C ≠ 0 := by simp [C]
   have hC : C ≠ ∞ := by finiteness
@@ -106,8 +116,7 @@ theorem eventually_tendsto_renormProb_of_forall_mem_Icc [SigmaFinite ν]
       (.inr (ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ball_lt_top (μ := m)).ne))
   have hδ : (0 : ℝ≥0∞) < (4 * 3381 ^ finrank ℝ E)⁻¹ := ENNReal.inv_pos.2 (by finiteness)
   filter_upwards [hg.eventually_le_const hδ, eventually_gt_atTop 0] with M hM hM0 γ hγ hπ
-  refine tendsto_renormProb_of_forall_mem_Icc hM0 hπ (le_trans (by gcongr) hM) ?_
-  simpa using ENNReal.Tendsto.const_mul hε (.inr ENNReal.coe_ne_top)
+  exact tendsto_renormProb_of_forall_mem_Icc hM0 hπ (le_trans (by gcongr) hM)
 
 /-- **Decay of the renormalisation probability is an open condition.** Let `ν` be a measure
 whose tail moment of order `d` tends to `0` and which is finite on `(0, ∞)`. If the renormalisation
