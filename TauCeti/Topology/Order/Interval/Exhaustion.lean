@@ -11,8 +11,10 @@ public import Mathlib.Topology.Order.Basic
 # Exhaustion of order-connected sets by closed intervals
 
 In a second countable linear order with the order topology, every nonempty order-connected set is
-the union of an increasing sequence of closed intervals. This covers all the intervals `Iic a`,
-`Iio a`, `Ici a`, `Ioi a`, `Ioo a b`, `Ioc a b`, `Ico a b` and `univ` at once.
+the union of an increasing sequence of closed intervals `Icc (a n) (b n)`, with `a` antitone and `b`
+monotone. This covers all the intervals `Iic a`, `Iio a`, `Ici a`, `Ioi a`, `Ioo a b`, `Ioc a b`,
+`Ico a b` and `univ` at once. If the order has at least two points, some `Icc a b` is empty, and the
+empty set is such a union too.
 -/
 
 public section
@@ -35,3 +37,16 @@ theorem Set.OrdConnected.exists_iUnion_Icc_eq {α : Type*} [LinearOrder α] [Top
   obtain ⟨n, hn⟩ := ((ha_tendsto.eventually_le_atBot ⟨x, hx⟩).and
     (hb_tendsto.eventually_ge_atTop ⟨x, hx⟩)).exists
   exact mem_iUnion.mpr ⟨n, hn⟩
+
+/-- In a linear order with at least two points which is second countable for the order topology,
+every order-connected set, possibly empty, is the union of an increasing sequence of closed
+intervals. -/
+theorem Set.OrdConnected.exists_monotone_iUnion_Icc_eq {α : Type*} [LinearOrder α] [Nontrivial α]
+    [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α] {s : Set α}
+    (hs : s.OrdConnected) :
+    ∃ a b : ℕ → α, Monotone (fun n ↦ Icc (a n) (b n)) ∧ ⋃ n, Icc (a n) (b n) = s := by
+  rcases s.eq_empty_or_nonempty with rfl | hs_nonempty
+  · obtain ⟨x, y, hxy⟩ := exists_pair_lt α
+    exact ⟨fun _ ↦ y, fun _ ↦ x, monotone_const, by simp [hxy]⟩
+  · obtain ⟨a, b, ha, hb, hab⟩ := hs.exists_iUnion_Icc_eq hs_nonempty
+    exact ⟨a, b, fun _ _ h ↦ Icc_subset_Icc (ha h) (hb h), hab⟩

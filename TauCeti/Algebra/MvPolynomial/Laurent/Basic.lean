@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
 public import TauCeti.Algebra.MonoidAlgebra.Units
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Multivariable Laurent polynomial rings
@@ -53,6 +54,9 @@ group. The additive presentation used here is the one of `MvPolynomial` and
 
 * `TauCeti.LaurentRing.single_eq_single_zero_mul_single_one`: a term is the product of its
   coefficient and its monomial.
+* `TauCeti.LaurentRing.rename_swap_single_eq_mul_zpow`: swapping two variables multiplies a
+  monomial by a power of their ratio.
+
 * `TauCeti.LaurentRing.single_eq_smul_prod`: a monomial is its coefficient times the product of
   the integer powers of the variables prescribed by its exponent.
 * `TauCeti.LaurentRing.algHom_ext`: algebra maps out of a Laurent ring agree as soon as they
@@ -372,6 +376,21 @@ theorem coeff_rename_mapDomain {f : K → K'} (hf : Function.Injective f)
 theorem rename_single (f : K → K') (m : K →₀ ℤ) (r : R) :
     rename f (single m r) = single (m.mapDomain f) r := by
   simp [rename_apply]
+
+/-- Swapping two variables multiplies a monomial by the power of their ratio given by
+the difference of the exponents. The indices may coincide. -/
+theorem rename_swap_single_eq_mul_zpow [DecidableEq K] (i j : K) (m : K →₀ ℤ) (c : R) :
+    rename (Equiv.swap i j) (single m c) =
+      single m c * ↑((unitX (R := R) j * (unitX (R := R) i)⁻¹) ^ (m i - m j)) := by
+  simp only [rename_single, mul_zpow, inv_zpow', Units.val_mul]
+  simp only [val_unitX_zpow, single_mul_single, mul_one]
+  congr 1
+  ext a
+  have hs := congrFun (sub_comp_swap_eq_single_sub_single (⇑m) i j) a
+  simp only [Pi.sub_apply, Function.comp_apply] at hs
+  simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap, add_apply, Finsupp.single_neg,
+    neg_apply, ← Finsupp.coe_single] at *
+  omega
 
 @[simp]
 theorem rename_X (f : K → K') (i : K) : rename f (X i : LaurentRing R K) = X (f i) := by

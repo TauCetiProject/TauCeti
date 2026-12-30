@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Algebra.Order.Ring.WithTop
-public import Mathlib.Data.Set.Finite.List
+public import Mathlib.Basic.Finite.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Int.Interval
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.List.Finite
 
 /-!
 # Numerical classes of coherent sheaves on a curve
@@ -577,13 +580,10 @@ theorem finite_setOf_total_eq_and_slope_nonneg (c : CurveSheafClass) :
   have hS : S.Finite :=
     ((Set.finite_Iic c.rank).prod (Set.finite_Icc 0 c.degree)).preimage fun a _ b _ h ↦ by
       ext <;> simp_all [Prod.ext_iff]
-  let : Fintype S := hS.fintype
   -- A list of distinct elements of `S` has length at most `|S|`.
-  have hT : {l : List CurveSheafClass | l.Nodup ∧ ∀ a ∈ l, a ∈ S}.Finite := by
-    refine ((List.finite_length_le S (Fintype.card S)).image (List.map Subtype.val)).subset ?_
-    rintro l ⟨hnd, hl⟩
-    exact ⟨l.attachWith (· ∈ S) hl, (List.nodup_attachWith.2 hnd).length_le_card,
-      List.attachWith_map_subtype_val hl⟩
+  have hT : {l : List CurveSheafClass | l.Nodup ∧ ∀ a ∈ l, a ∈ S}.Finite :=
+    (hS.finite_setOf_length_le_and_forall_mem S.ncard).subset
+      fun _ ⟨hnd, hl⟩ ↦ ⟨hnd.length_le_ncard hS hl, hl⟩
   refine (hT.preimage classes_injective.injOn).subset ?_
   rintro τ ⟨rfl, hτ⟩
   refine ⟨τ.nodup_classes, fun a ha ↦ ?_⟩
