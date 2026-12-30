@@ -68,7 +68,7 @@ theorem integral_Ioi_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
   simp only [RCLike.inner_apply, ← fourierCos_eq_fourier hf, ← fourierCos_eq_fourier hg] at h
   have heven : Function.Even (fun ξ ↦ fourierCos f ξ * conj (fourierCos g ξ)) := fun ξ ↦ by simp
   apply (smul_right_inj (two_ne_zero : (2 : ℝ) ≠ 0)).mp
-  rwa [heven.integral_eq_two_smul,
+  rwa [integral_eq_two_smul_setIntegral_Ioi_of_even (measure_singleton 0) (.of_forall heven.eq),
     integral_comp_abs_eq_two_smul (f := fun x ↦ f x * conj (g x))] at h
 
 /-- **Parseval's identity for the Fourier sine transform** on `L¹ ∩ L²` of the positive
@@ -101,7 +101,7 @@ theorem integral_Ioi_fourierSin_mul_conj (hf : IntegrableOn f (Ioi 0))
   rw [← hleft, hright] at h
   have heven : Function.Even (fun ξ ↦ fourierSin f ξ * conj (fourierSin g ξ)) := fun ξ ↦ by simp
   apply (smul_right_inj (two_ne_zero : (2 : ℝ) ≠ 0)).mp
-  rwa [heven.integral_eq_two_smul,
+  rwa [integral_eq_two_smul_setIntegral_Ioi_of_even (measure_singleton 0) (.of_forall heven.eq),
     integral_comp_abs_eq_two_smul (f := fun x ↦ f x * conj (g x))] at h
 
 end MeasureTheory.IntegrableOn

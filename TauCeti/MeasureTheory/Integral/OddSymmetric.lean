@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
+import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -61,7 +61,6 @@ functional has null kernel, yielding the half-space formula
   and a measure `μ` invariant under negation.
 * `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
-* `Function.Even.integral_eq_two_smul` — `∫ x, g x = 2 • ∫ x in Ioi 0, g x` for even `g`.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
 * `MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd` — `∫ x, f x * k x = ∫ x in Ioi 0,
@@ -69,6 +68,9 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
   almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
+* `MeasureTheory.integral_eq_two_smul_setIntegral_Ioi_of_even` — the whole-line integral is twice
+  the positive half-line integral for almost-everywhere even integrands and negation-invariant
+  measures on `ℝ` with no atom at zero.
 * `MeasureTheory.setIntegral_halfSpace_of_even` — `∫ y in {y | 0 ≤ L y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, nonzero `L : E →L[ℝ] ℝ`, and additive
   Haar measure `μ`.
@@ -160,16 +162,6 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
   congr 1
   simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
 
-/-- The integral of an even function over `ℝ` is twice its integral over the positive half-line. -/
-theorem _root_.Function.Even.integral_eq_two_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E} (hf : Function.Even f) :
-    ∫ x, f x = (2 : ℝ) • ∫ x in Set.Ioi (0 : ℝ), f x := by
-  calc
-    ∫ x, f x = ∫ x, f |x| := by
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      rcases abs_choice x with hx | hx <;> simp only [hx, hf x]
-    _ = _ := TauCeti.integral_comp_abs_eq_two_smul
-
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral
 onto `(0, ∞)` by `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg`. -/
@@ -220,6 +212,20 @@ theorem setIntegral_setOf_nonneg_of_even {G F : Type*} [MeasurableSpace G] [Invo
       ((hmp.integrable_comp_emb measurableEmbedding_neg).2 hP).congr hφN
     rw [← integrableOn_univ, ← Set.union_compl_self N, hNc]
     exact hN.union hP
+
+/-- The integral of an almost-everywhere even function against a negation-invariant measure on
+`ℝ` is twice its integral over the positive half-line if the measure has no atom at zero. -/
+theorem integral_eq_two_smul_setIntegral_Ioi_of_even {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] (h0 : μ {0} = 0)
+    {f : ℝ → E} (heven : ∀ᵐ x ∂μ, f (-x) = f x) :
+    ∫ x, f x ∂μ = (2 : ℝ) • ∫ x in Set.Ioi 0, f x ∂μ := by
+  have hhalf : ∫ x in Set.Ici 0, f x ∂μ = (2 : ℝ)⁻¹ • ∫ x, f x ∂μ := by
+    simpa only [Set.Ici_def] using
+      setIntegral_setOf_nonneg_of_even heven (g := fun x ↦ x)
+        measurable_id.aemeasurable (.of_forall fun _ ↦ rfl)
+        (by simpa only [Set.ofPred_eq_eq_singleton] using h0)
+  rw [integral_Ici_eq_integral_Ioi' h0] at hhalf
+  rw [hhalf, smul_inv_smul₀ two_ne_zero]
 
 /-- Integrating an almost-everywhere even function against an additive Haar measure over the
 closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero continuous linear functional
