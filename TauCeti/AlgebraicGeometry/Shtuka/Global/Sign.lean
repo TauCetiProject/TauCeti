@@ -75,6 +75,8 @@ theorem fiberDegree_bundle_last [QuasiCompact f] [QuasiSeparated f] (E : GlobalS
     (s : S.left) :
     fiberDegree (pullback.fst S.hom f) (E.chain.bundle (Fin.last m)) s =
       fiberDegree (pullback.fst S.hom f) (E.chain.bundle 0) s :=
+  -- The vector bundle underlying `(FixedRank.pullback _).obj (E.chain.bundle 0)` is the source of
+  -- `E.frobeniusIso` by definition (`FixedRank.pullback_obj_obj`).
   (fiberDegree_congr _ E.frobeniusIso s).symm.trans (fiberDegree_frobeniusTwist _ s)
 
 variable (ha c n x) in

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Specialization
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
+import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
@@ -69,15 +69,14 @@ theorem vectorBundleDegree_eq_add_finrank (k : Type u) [Field k] {X T : Scheme.{
   have hT : Subsingleton (Scheme.Modules.Cohomology ((pushforward γ).obj L) 1) :=
     have := subsingleton_cohomology_succ_of_isAffine L 0
     (γ.cohomologyPushforwardBaseLinearEquivOfIsAffineHom k L 1).toEquiv.subsingleton
-  -- Line bundles on the finite scheme `T` are trivial.
-  have hfree (M : InvertibleSheaf T) :
-      Nonempty ((InvertibleSheaf.toFixedRankOne T).obj M ≅ FixedRank.free T 1) :=
-    FixedRank.nonempty_iso_free_of_isFinite k _
-  obtain ⟨⟨a⟩, ⟨b⟩⟩ := hfree ⟨L, hL⟩, hfree (InvertibleSheaf.trivial T)
+  -- Line bundles on the finite `k`-scheme `T` are trivial, since `T` is discrete.
+  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
+  have : IsLocallyArtinian T := .of_locallyQuasiFinite (T ↘ Spec (.of k))
+  obtain ⟨t⟩ := LineBundleClass.mk_eq_one_iff.mp
+    (Subsingleton.elim (LineBundleClass.mk (⟨L, hL⟩ : InvertibleSheaf T)) 1)
   let M : T.Modules := SheafOfModules.unit T.ringCatSheaf
-  let e : L ≅ M :=
-    ((ObjectProperty.ι _ ⋙ ObjectProperty.ι _).mapIso (a ≪≫ b.symm)) ≪≫
-      InvertibleSheaf.trivialObjIsoUnit T
+  -- The monoidal unit is the structure sheaf.
+  let e : L ≅ M := t ≪≫ eqToIso (TauCeti.SheafOfModules.tensorUnit_eq T.sheaf)
   rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one k hS hT,
     γ.eulerCharBelow_pushforward_of_isAffineHom, eulerCharBelow_congr k e,
     ← Scheme.Hom.eulerCharBelow_pushforward (𝟙 T) k M 2]

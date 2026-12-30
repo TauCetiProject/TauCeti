@@ -96,6 +96,7 @@ theorem fiberDegree_congr (g : Z ⟶ S) {E F : FixedRank Z r} (e : E.obj ≅ F.o
 theorem fiberDegree_free (g : Z ⟶ S) (s : S) : fiberDegree g (free Z r) s = 0 := by
   let _ := g.fiberOverSpecResidueField s
   rw [fiberDegree_def]
+  -- `ObjectProperty.ι _ ⋙ ObjectProperty.ι _` sends a vector bundle to its module `E.obj.obj`.
   exact (vectorBundleDegree_congr _ ((ObjectProperty.ι _ ⋙ ObjectProperty.ι _).mapIso
     (pullbackFreeIso r (g.fiberι s)))).trans (vectorBundleDegree_free _ _ r)
 

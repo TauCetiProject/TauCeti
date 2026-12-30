@@ -69,6 +69,8 @@ theorem vectorBundleDegree_toFixedRank_obj (k : Type u) [Field k] [X.Over (Spec 
     rw [toFixedRankMap_hom_hom]
     -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
     exact E.isElementaryModification_map i (homOfLE hle) h
+  -- The structure morphism of `(D i).subscheme` is `(D i).subschemeι ≫ X ↘ Spec (.of k)` by the
+  -- choice of the instance above.
   exact hj.vectorBundleDegree_eq_add_finrank k s
 
 /-- On a proper scheme of dimension at most one over `k`, passing from `E(d)` to `E(d + i)` in an

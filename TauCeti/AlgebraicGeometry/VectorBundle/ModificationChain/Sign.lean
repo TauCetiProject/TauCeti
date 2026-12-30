@@ -64,6 +64,8 @@ theorem isElementaryOfSign_iff {C : ModificationChain n U} :
       ∀ i, IsElementaryOfSign (γ i) (μ i) (C.modification (c i)) :=
   Iff.rfl
 
+-- `bundleFunctor n U j ⋙ FixedRank.toFiniteLocallyFree Z n` sends a chain `C` to `(C.bundle j).obj`
+-- and a morphism `f` to `f.app j` by definition.
 instance : (isElementaryOfSign n U c γ μ).IsClosedUnderIsomorphisms where
   of_iso e h := isElementaryOfSign_iff.mpr fun i ↦
     (FiniteLocallyFreeSheaf.isElementaryOfSign_iff_of_iso
