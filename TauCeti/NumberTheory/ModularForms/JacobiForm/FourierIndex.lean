@@ -49,12 +49,12 @@ nondegeneracy of `Q` is assumed.
 ## Main results
 
 * `TauCeti.JacobiForm.fourierShift_zero`, `TauCeti.JacobiForm.fourierShift_add`,
-  `TauCeti.JacobiForm.fourierShift_neg`: the shifts satisfy the laws of an action of the additive
-  group of `ι → R`.
+  `TauCeti.JacobiForm.fourierShift_neg_fourierShift`: the shifts satisfy the laws of an action of
+  the additive group of `ι → R`.
 * `TauCeti.JacobiForm.fourierDiscriminant_fourierShift`,
   `TauCeti.JacobiForm.dvd_sub_fourierShift_snd`: the two orbit invariants.
 * `TauCeti.JacobiForm.exists_fourierShift_eq_iff`: the classification of shift orbits.
-* `TauCeti.JacobiForm.fourierShift_injective`: uniqueness of the shift parameter.
+* `TauCeti.JacobiForm.fourierShift_left_injective`: uniqueness of the shift parameter.
 * `TauCeti.JacobiForm.existsUnique_fourierDiscriminant_eq`: each orbit has exactly one index with a
   prescribed vector in the right class modulo `2a`.
 * `TauCeti.JacobiForm.apply_eq_of_fourierDiscriminant_eq`: a function of Fourier indices that is
@@ -116,7 +116,8 @@ theorem fourierShift_add (a c : R) (ℓ k : ι → R) (p : QuadraticForm R (ι �
 
 /-- The shift along `-ℓ` undoes the shift along `ℓ`, for all parameters `a` and `c`. -/
 @[simp]
-theorem fourierShift_neg (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι → R) × (ι → R)) :
+theorem fourierShift_neg_fourierShift (a c : R) (ℓ : ι → R)
+    (p : QuadraticForm R (ι → R) × (ι → R)) :
     fourierShift a c (-ℓ) (fourierShift a c ℓ p) = p := by
   rw [← fourierShift_add, add_neg_cancel, fourierShift_zero]
 
@@ -180,7 +181,7 @@ theorem eq_of_fourierDiscriminant_eq {a c : R} (ha : IsRegular (2 * a))
 
 /-- **Uniqueness of the shift parameter.** When `2a` is regular, distinct vectors shift a Fourier
 index to distinct indices. -/
-theorem fourierShift_injective {a : R} (ha : IsRegular (2 * a)) (c : R)
+theorem fourierShift_left_injective {a : R} (ha : IsRegular (2 * a)) (c : R)
     (p : QuadraticForm R (ι → R) × (ι → R)) :
     Function.Injective fun ℓ : ι → R ↦ fourierShift a c ℓ p := by
   intro ℓ k h
