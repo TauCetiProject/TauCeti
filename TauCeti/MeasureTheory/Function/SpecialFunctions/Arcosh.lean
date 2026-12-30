@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 # Measurability of the inverse hyperbolic cosine
 
 `Real.arcosh` is Borel measurable on the whole line, where it is defined by the formula
-`arcosh x = log (x + √(x² - 1))`. It is not continuous at `-1`.
+`arcosh x = log (x + √(x² - 1))`. Near `0` it agrees with `Real.log`, so it is discontinuous there.
 
 ## Main results
 

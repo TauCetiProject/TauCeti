@@ -531,4 +531,103 @@ theorem hyperboloidEquiv_symm_apply {n : ℕ} (v : TauCeti.hyperboloid (Euclidea
       Fin.cons (v : ℝ × EuclideanSpace ℝ (Fin n)).1 (v : ℝ × EuclideanSpace ℝ (Fin n)).2.ofLp :=
   (rfl)
 
+/-! ### The global chart and the future cone -/
+
+open Function Topology
+
+variable {n : ℕ}
+
+/-- The chart `y ↦ (√(1 + |y|²), y)` of `ℍⁿ` over `ℝⁿ`: `TauCeti.Hyperboloid.parametrization` in
+the coordinates `coordEquiv n`. -/
+noncomputable def hyperboloidChart (n : ℕ) (y : Fin n → ℝ) : Fin (n + 1) → ℝ :=
+  (coordEquiv n).symm (Hyperboloid.parametrization (WithLp.toLp 2 y))
+
+/-- The chart is `TauCeti.Hyperboloid.parametrization` in the coordinates `coordEquiv n`. -/
+theorem coordEquiv_hyperboloidChart (y : Fin n → ℝ) :
+    coordEquiv n (hyperboloidChart n y) = Hyperboloid.parametrization (WithLp.toLp 2 y) := by
+  rw [hyperboloidChart, LinearEquiv.apply_symm_apply]
+
+/-- The chart in coordinates. -/
+theorem hyperboloidChart_def (n : ℕ) (y : Fin n → ℝ) :
+    hyperboloidChart n y = Fin.cons (√(1 + ∑ i, y i ^ 2)) y := by
+  rw [hyperboloidChart, Hyperboloid.coe_parametrization, coordEquiv_symm_apply,
+    EuclideanSpace.real_norm_sq_eq]
+
+/-- The time coordinate of the chart. -/
+@[simp]
+theorem hyperboloidChart_zero (y : Fin n → ℝ) :
+    hyperboloidChart n y 0 = √(1 + ∑ i, y i ^ 2) := by
+  rw [hyperboloidChart_def, Fin.cons_zero]
+
+/-- The spatial coordinates of the chart. -/
+@[simp]
+theorem hyperboloidChart_succ (y : Fin n → ℝ) (i : Fin n) :
+    hyperboloidChart n y i.succ = y i := by
+  rw [hyperboloidChart_def, Fin.cons_succ]
+
+/-- The chart takes values in `ℍⁿ`. -/
+@[simp]
+theorem hyperboloidChart_mem_hyperboloid (y : Fin n → ℝ) :
+    hyperboloidChart n y ∈ hyperboloid n := by
+  rw [mem_hyperboloid_iff_coordEquiv_mem, coordEquiv_hyperboloidChart]
+  exact Subtype.property _
+
+/-- A point of `ℍⁿ` is the value of the chart at its spatial coordinates. -/
+@[simp]
+theorem hyperboloidChart_comp_succ {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
+    hyperboloidChart n (fun i ↦ x i.succ) = x := by
+  refine (coordEquiv n).injective ?_
+  rw [coordEquiv_hyperboloidChart]
+  simpa only [Hyperboloid.parametrization_symm_apply, coordEquiv_apply] using
+    congrArg Subtype.val (Hyperboloid.parametrization.apply_symm_apply
+      ⟨coordEquiv n x, mem_hyperboloid_iff_coordEquiv_mem.1 hx⟩)
+
+/-- The range of the chart is `ℍⁿ`. -/
+@[simp]
+theorem range_hyperboloidChart (n : ℕ) : range (hyperboloidChart n) = hyperboloid n :=
+  Subset.antisymm (range_subset_iff.2 hyperboloidChart_mem_hyperboloid)
+    fun _ hx ↦ ⟨_, hyperboloidChart_comp_succ hx⟩
+
+/-- The chart is continuous. -/
+@[fun_prop]
+theorem continuous_hyperboloidChart (n : ℕ) : Continuous (hyperboloidChart n) := by
+  rw [funext (hyperboloidChart_def n)]
+  exact Continuous.finCons (by fun_prop) continuous_id
+
+/-- The chart is a closed embedding of `ℝⁿ` into `ℝⁿ⁺¹`. -/
+theorem isClosedEmbedding_hyperboloidChart (n : ℕ) : IsClosedEmbedding (hyperboloidChart n) :=
+  LeftInverse.isClosedEmbedding (f := fun x i ↦ x i.succ) (fun y ↦ by simp) (by fun_prop)
+    (continuous_hyperboloidChart n)
+
+/-- The open future cone `TauCeti.futureCone` in the coordinates `coordEquiv n`. -/
+noncomputable def cone (n : ℕ) : Set (Fin (n + 1) → ℝ) :=
+  coordEquiv n ⁻¹' futureCone (EuclideanSpace ℝ (Fin n))
+
+/-- The spatial norm of a point in the future cone is less than its time coordinate. -/
+theorem mem_cone {x : Fin (n + 1) → ℝ} :
+    x ∈ cone n ↔ √(∑ i : Fin n, x i.succ ^ 2) < x 0 := by
+  simp only [cone, mem_preimage, mem_futureCone, coordEquiv_apply, EuclideanSpace.norm_eq,
+    Real.norm_eq_abs, sq_abs]
+
+/-- `SO₀(n, 1)` maps the cone into itself, since it maps `ℍⁿ` into itself and is linear. -/
+theorem mulVec_mem_cone (g : lorentzGroup n) {x : Fin (n + 1) → ℝ} (hx : x ∈ cone n) :
+    (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x ∈ cone n := by
+  have hc : 0 < (√(minkowskiNormSq (coordEquiv n x)))⁻¹ :=
+    inv_pos.2 (Real.sqrt_pos.2 (minkowskiNormSq_pos hx))
+  have hN := hyperboloidNormalize_mem hx
+  rw [hyperboloidNormalize_def, ← map_smul, ← mem_hyperboloid_iff_coordEquiv_mem] at hN
+  have hg := hyperboloid_subset_futureCone
+    (mem_hyperboloid_iff_coordEquiv_mem.1 (mulVec_mem_hyperboloid g hN))
+  rw [Matrix.mulVec_smul, map_smul] at hg
+  apply mem_preimage.mpr
+  simpa only [mem_futureCone, Prod.smul_fst, Prod.smul_snd, norm_smul_of_nonneg hc.le,
+    smul_eq_mul, mul_lt_mul_iff_right₀ hc] using hg
+
+/-- The future cone is invariant under the Lorentz group. -/
+theorem preimage_cone (g : lorentzGroup n) :
+    (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) ⁻¹' cone n = cone n := by
+  refine Subset.antisymm (fun x hx ↦ ?_) fun _ ↦ mulVec_mem_cone g
+  have h := mulVec_mem_cone g⁻¹ (mem_preimage.1 hx)
+  rwa [← lorentzGroup_smul_eq_mulVec, ← lorentzGroup_smul_eq_mulVec, inv_smul_smul] at h
+
 end TauCeti.RealHyperbolic

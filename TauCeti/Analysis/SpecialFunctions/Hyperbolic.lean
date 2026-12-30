@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import TauCeti.Data.Nat.Factorial.Basic
@@ -379,6 +380,7 @@ theorem exists_abs_iteratedDeriv_succ_tanh_le (n : ℕ) :
     _ = 4 * C * exp (-(2 * |x|)) := by ring
 
 /-- `√(1 + sinh x ^ 2) = cosh x`. -/
+@[simp]
 theorem sqrt_one_add_sinh_sq (x : ℝ) : √(1 + sinh x ^ 2) = cosh x := by
   rw [← cosh_sq', sqrt_sq (cosh_pos x).le]
 
@@ -829,5 +831,9 @@ theorem one_sub_tanh_div_two (x : ℝ) :
     (1 - tanh x) / 2 = sigmoid (-(2 * x)) := by
   rw [sigmoid_neg, ← one_add_tanh_div_two]
   ring
+
+/-- Hyperbolic sine maps the positive ray onto itself. -/
+theorem image_sinh_Ioi : sinh '' Set.Ioi 0 = Set.Ioi 0 := by
+  simpa using sinhOrderIso.image_Ioi 0
 
 end Real

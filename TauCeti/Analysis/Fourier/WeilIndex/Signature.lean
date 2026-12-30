@@ -193,7 +193,8 @@ theorem integral_fourierChar_comp_mulVecLin_add_dotProduct_mul_of_mem_orthogonal
   have hinj : Function.Injective U.mulVecLin := (UnitaryGroup.toLinearEquiv ⟨U, hU⟩).injective
   have hemb : MeasurableEmbedding U.mulVecLin :=
     (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hinj)).measurableEmbedding
-  refine Eq.trans ?_ ((measurePreserving_mulVecLin_of_mem_orthogonalGroup hU).integral_comp hemb
+  refine Eq.trans ?_ ((measurePreserving_mulVecLin_of_mem_orthogonalGroup volume hU).integral_comp
+    hemb <|
     fun x : ι → ℝ ↦ (𝐞 (Q x + x ⬝ᵥ y) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2))
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
   have hsum : ∑ i, ((U *ᵥ x) i : ℂ) ^ 2 = ∑ i, (x i : ℂ) ^ 2 := by
