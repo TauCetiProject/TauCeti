@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Geometric root chains of polynomials
@@ -17,7 +18,9 @@ import Mathlib.Algebra.Polynomial.BigOperators
 This file defines the predicate `Polynomial.HasRootChain`, asserting that a scaled polynomial
 `P(dX)` factors as a geometric chain `(∏ i ∈ Finset.range t, (X - C (q ^ i))) * S` whose cofactor
 `S` divides a bounding polynomial `e`, and proves its basic algebraic properties over any
-commutative ring.
+commutative ring. Over a commutative ring without zero divisors, the geometric chain factor
+divides `P(dX)` exactly when all the corresponding scaled points are roots of `P`, provided the
+chain powers are distinct.
 
 ## Main declarations
 
@@ -26,6 +29,8 @@ commutative ring.
 * `Polynomial.HasRootChain.of_dvd`: monotonicity in the bounding polynomial `e`.
 * `Polynomial.HasRootChain.zero_iff`: a length-`0` root chain is equivalent to `P(dX) ∣ e`.
 * `Polynomial.HasRootChain.isRoot`: every `d * q ^ i` (`i < t`) is a root of `P`.
+* `Polynomial.prod_X_sub_C_pow_dvd_comp_iff`: divisibility by the distinct chain factors is
+  equivalent to vanishing at all the scaled chain points.
 * `Polynomial.HasRootChain.exists_eq_prod_mul_comp`: unscaling `P(d'X)` when `d * d' = 1`.
 
 ## Provenance
@@ -74,6 +79,17 @@ theorem HasRootChain.isRoot {P e : R[X]} {q d : R} {t : ℕ}
   obtain ⟨S, hS, -⟩ := h
   simpa [eval_prod, prod_eq_zero (f := fun x ↦ q ^ i - q ^ x) (mem_range.mpr hi) (sub_self _)]
     using congrArg (eval (q ^ i)) hS
+
+/-- Over a commutative ring without zero divisors, if the powers `q ^ i` for `i < t` are
+pairwise distinct, their linear factors have product dividing `P(dX)` exactly when each
+`d * q ^ i` is a root of `P`. -/
+theorem prod_X_sub_C_pow_dvd_comp_iff [NoZeroDivisors R] {P : R[X]} {q d : R} {t : ℕ}
+    (hpow : Set.InjOn (fun i : ℕ ↦ q ^ i) (range t)) :
+    (∏ i ∈ range t, (X - C (q ^ i))) ∣ P.comp (C d * X) ↔ ∀ i < t, P.IsRoot (d * q ^ i) := by
+  classical
+  rw [← Finset.prod_image (f := fun x ↦ X - C x) hpow, Finset.prod_X_sub_C_dvd_iff,
+    Finset.forall_mem_image]
+  simp only [mem_range, isRoot_comp, eval_mul, eval_C, eval_X]
 
 /-- When `d * d' = 1`, a root chain `P.HasRootChain e q d' t` unscales to a factorization
 `P = (∏ i ∈ range t, (C d * X - C (q ^ i))) * S.comp (C d * X)` with `S ∣ e`. -/
