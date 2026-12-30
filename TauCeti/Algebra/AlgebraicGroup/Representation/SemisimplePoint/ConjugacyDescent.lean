@@ -12,9 +12,10 @@ import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.Algebra.Group.Conj
 import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.LinearAlgebra.Eigenspace.BaseChange
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Semisimple conjugacy classes over an extension of algebraically closed fields
@@ -75,11 +76,12 @@ theorem mem_range_algebraMap_of_hasEigenvalue_endOfPoint [IsAlgClosed k]
   obtain ⟨g, rfl⟩ := isConj_iff.mp hy
   rw [Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff, AlgHom.mapValue_apply,
     ofConv_toConv] at hμ
-  obtain ⟨N, hfin, hN⟩ := Comodule.exists_finite_subcomodule_hasEigenvalue_endOfPoint _ hμ
-  have : Module.Finite k N := hfin
-  rw [← Comodule.mem_aroots_charpoly_endOfPoint_iff, Polynomial.mem_aroots] at hN
-  exact IsAlgClosed.isIntegral_iff_mem_range.mp
-    ⟨_, (Comodule.endOfPoint N y.ofConv).charpoly_monic, hN.2⟩
+  -- The action of `y` over `K` is the scalar extension of its action over `k`.
+  have h : Module.End.HasEigenvalue ((Comodule.endOfPoint M y.ofConv).baseChange K) μ :=
+    (hasEigenvalue_iff_of_intertwine
+      (Comodule.cancelBaseChange_baseChange_endOfPoint (A' := K) y.ofConv) μ).mpr
+      (by rwa [Subsingleton.elim (IsScalarTower.toAlgHom k k K) (Algebra.ofId k K)])
+  exact IsAlgClosed.isIntegral_iff_mem_range.mp h.isAlgebraic_of_baseChange.isIntegral
 
 variable [IsAlgClosed k] [IsAlgClosed K] {V : Type u} [AddCommGroup V] [Module k V] [Comodule k H V]
   {x : WithConv (H →ₐ[k] K)}
@@ -124,8 +126,8 @@ theorem IsSemisimplePoint.exists_isConj_mapValue_ofId
   have hss' : IsSemisimplePoint x' := (isSemisimplePoint_baseChangePointsMulEquiv_iff x).mpr hss
   -- `x` is the value at the inclusion `Λ → Kˣ` of a homomorphism from `D(Λ)` over `K`, which is
   -- conjugate to a homomorphism `ψ` over `k`.
-  obtain ⟨ψ, g, -, hg⟩ := DiagonalizableGroup.exists_surjective_forall_mul_mapDomain_mul_inv_eq
-    hss'.diagonalizableHom hss'.diagonalizableHom_surjective
+  obtain ⟨ψ, g, -, hg⟩ := DiagonalizableGroup.exists_forall_mul_mapDomain_mul_inv_eq
+    hss'.diagonalizableHom
   -- The inclusion `Λ → Kˣ` factors through a character `ι : Λ → kˣ`.
   have hinj : Function.Injective (Units.map (algebraMap k K : k →* K)) :=
     Units.map_injective (algebraMap k K).injective

@@ -43,6 +43,7 @@ which there are several such structures.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange`: if `ν` is defined
   over `E`, then `D(X)(B) → G(B)` is the map which it induces on points.
 * `TauCeti.DiagonalizableGroup.mapDomain_pointsHomOfBaseChange`: functoriality in `G`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_mapDomainBialgHom_comp`: functoriality in `X`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom`: for an `L`-algebra `B`, the
   description through the points of the scalar extensions to `L`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_comp_pointConjugationBialgEquiv`: compatibility
@@ -150,6 +151,20 @@ theorem mapDomain_pointsHomOfBaseChange {H' : Type*} [Semiring H'] [Bialgebra E 
       pointsHomOfBaseChange (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) f)) φ z := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply]
+
+/-- **Functoriality in the character group**: if `ν` factors through the homomorphism
+`D(X)_L → D(Y)_L` given by a homomorphism `f : Y → X`, then the homomorphism `D(X)(B) → G(B)` is the
+composite of `D(X)(B) → D(Y)(B)` with the homomorphism given by the second factor. -/
+theorem pointsHomOfBaseChange_mapDomainBialgHom_comp {Y : Type*} [CommGroup Y] (f : Y →* X)
+    (ν : L ⊗[E] H →ₐc[L] MonoidAlgebra L Y) (φ : L →ₐ[E] B)
+    (z : WithConv (MonoidAlgebra E X →ₐ[E] B)) :
+    pointsHomOfBaseChange ((MonoidAlgebra.mapDomainBialgHom L f).comp ν) φ z =
+      pointsHomOfBaseChange ν φ (BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom E f) z) := by
+  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  rw [pointsHomOfBaseChange_apply, pointsHomOfBaseChange_apply, BialgHom.comp_apply,
+    MonoidAlgebra.coeff_mapDomainBialgHom_apply,
+    Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul])]
+  simp
 
 /-- The trivial homomorphism `D(X)_L → G_L` gives the trivial homomorphism on points. -/
 @[simp]

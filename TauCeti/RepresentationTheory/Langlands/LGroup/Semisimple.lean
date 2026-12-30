@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
 import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.GroupTheory.OrderOfElement.Cauchy

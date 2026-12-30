@@ -39,10 +39,8 @@ extension of algebraically closed fields.
 
 ## Main declarations
 
-* `TauCeti.DiagonalizableGroup.baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul`: the
-  coefficients of the scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A`.
-* `TauCeti.DiagonalizableGroup.specialization`: the specialization of such a morphism along a
-  `k`-point of `A`, with its coefficients (`specialization_hom_apply`). It preserves closed
+* `TauCeti.DiagonalizableGroup.specialization`: the specialization of a morphism
+  `D(G)_A → (Spec H)_A` along a `k`-point of `A`, with its coefficients (`specialization_hom_apply`). It preserves closed
   immersions (`specialization_hom_surjective`).
 * `TauCeti.DiagonalizableGroup.exists_fg_subalgebra_descent`: a homomorphism from a split
   diagonalizable group over `K` to a group of finite type is defined over a finitely generated
@@ -70,22 +68,6 @@ section Specialization
 
 variable {k A : Type u} [CommRing k] [CommRing A] [Algebra k A]
   {H : _root_.CommHopfAlgCat.{u} k} {G : FGCommGrpCat.{u}}
-
-/-- The scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A` has as coefficients the images
-in `K` of the coefficients of this morphism. -/
-theorem baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul {K : Type u} [CommRing K]
-    [Algebra k K] [Algebra A K] [IsScalarTower k A K]
-    (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj) (h : H) :
-    ((CommHopfAlgCat.baseChangeTowerIso (E := A) k K H).inv ≫
-      CommHopfAlgCat.baseChangeMap (K := K) φA ≫
-        (baseChangeCoordinateHopfAlgebraIso A K G).hom).hom (1 ⊗ₜ h) =
-      MonoidAlgebra.mapAlgHom G (IsScalarTower.toAlgHom k A K) (φA.hom (1 ⊗ₜ h)) := by
-  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-    baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
-    one_smul]
-  ext x
-  simp
 
 /-- The **specialization** of a morphism `D(G)_A → (Spec H)_A` along a `k`-point `χ` of `A`. It is
 the base change of the morphism along `χ`, read as a morphism `D(G) → Spec H` over `k`. -/

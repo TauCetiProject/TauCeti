@@ -13,6 +13,7 @@ import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
@@ -47,6 +48,8 @@ geometrically reduced groups.
 * `BialgHom.exists_surjective_mapDomainBialgHom_comp_eq`: a morphism from a
   diagonalizable group `D(X)` to an affine group factors as a quotient map `D(X) → D(M)` followed
   by a closed immersion.
+* `BialgHom.exists_fg_mapDomainBialgHom_comp_eq`: over a commutative semiring, a morphism from `D(X)`
+  to an affine monoid of finite type factors through `D(M)` for a finitely generated subgroup `M`.
 
 ## References
 
@@ -151,6 +154,29 @@ theorem _root_.BialgHom.exists_surjective_mapDomainBialgHom_comp_eq {k H X : Typ
   rw [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, BialgHom.codRestrictOfInjective_comp_apply,
     ha]
   simp
+
+/-- **Reduction to finitely generated character groups.** Let `H` be a bialgebra of finite type over
+a commutative semiring `R`. Every morphism `f : H → R[X]` of bialgebras is a morphism to `R[M]`
+followed by the inclusion, for a finitely generated subgroup `M` of `X`. Over a field and for a Hopf
+algebra `H`, the subgroup can be chosen so that the first morphism is surjective, by
+`BialgHom.exists_surjective_mapDomainBialgHom_comp_eq`. -/
+theorem _root_.BialgHom.exists_fg_mapDomainBialgHom_comp_eq {R H X : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [Algebra.FiniteType R H] [Group X]
+    (f : H →ₐc[R] MonoidAlgebra R X) :
+    ∃ (M : Subgroup X) (_ : M.FG) (g : H →ₐc[R] MonoidAlgebra R M),
+      (MonoidAlgebra.mapDomainBialgHom R M.subtype).comp g = f := by
+  classical
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := H)
+  obtain ⟨M, hM, hsM⟩ := MonoidAlgebra.exists_fg_forall_mem_range_mapDomain (s.image f)
+  let i := MonoidAlgebra.mapDomainBialgHom R M.subtype
+  have hle : Algebra.adjoin R (s : Set H) ≤
+      (i : MonoidAlgebra R M →ₐ[R] MonoidAlgebra R X).range.comap (f : H →ₐ[R] _) :=
+    Algebra.adjoin_le fun h hh ↦ by
+      obtain ⟨y, hy⟩ := hsM _ (Finset.mem_image_of_mem f hh)
+      exact ⟨y, (congrFun (MonoidAlgebra.coe_mapDomainBialgHom R M.subtype) y).trans hy⟩
+  have hinj := MonoidAlgebra.mapDomainBialgHom_injective_of_injective R M.subtype_injective
+  exact ⟨M, hM, f.codRestrictOfInjective i hinj fun h ↦ hle (hs ▸ Algebra.mem_top),
+    f.codRestrictOfInjective_comp _ _ _⟩
 
 end DiagonalizableGroup
 

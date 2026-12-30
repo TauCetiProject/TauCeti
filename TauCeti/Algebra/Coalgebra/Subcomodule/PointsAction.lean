@@ -33,8 +33,6 @@ location of its eigenvalues, to finite subcomodules.
   unipotently on all finite subcomodules acts locally unipotently on the comodule.
 * `TauCeti.Comodule.biSup_maxGenEigenspace_endOfPoint_eq_top_of_forall_finite`: the generalized
   eigenspaces of a point for its eigenvalues on the finite subcomodules span the comodule.
-* `TauCeti.Comodule.exists_finite_subcomodule_hasEigenvalue_endOfPoint`: an eigenvalue of a
-  point on a comodule, with values in a flat algebra, is an eigenvalue on a finite subcomodule.
 
 ## References
 
@@ -135,24 +133,6 @@ theorem exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite (g : C →�
   rw [← Module.End.map_pow_sub_one_apply (u := endOfPoint N g) _
     (fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) g) x) n y,
     hn, LinearMap.zero_apply, map_zero]
-
-/-- **Eigenvalues are found on finite subcomodules.** An eigenvalue of a point on a comodule `M`,
-with values in a flat algebra, is an eigenvalue of this point on a finite subcomodule of `M`. -/
-theorem exists_finite_subcomodule_hasEigenvalue_endOfPoint [Module.Flat R A] (g : C →ₐ[R] A) {μ : A}
-    (hμ : Module.End.HasEigenvalue (endOfPoint M g) μ) :
-    ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧
-      Module.End.HasEigenvalue (endOfPoint N g) μ := by
-  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  obtain ⟨N, hN, hvN⟩ := Subcomodule.exists_finite_subcomodule_subset_range (C := C) {v}
-    (Set.finite_singleton v)
-  obtain ⟨w, rfl⟩ := hvN rfl
-  have hinj : Function.Injective (N.subtype.toLinearMap.baseChange A) := by
-    rw [LinearMap.baseChange_eq_lTensor]
-    exact Module.Flat.lTensor_preserves_injective_linearMap (M := A) _ N.subtype_injective
-  refine ⟨N, hN, Module.End.hasEigenvalue_of_hasEigenvector (x := w)
-    ⟨Module.End.mem_eigenspace_iff.mpr (hinj ?_), fun h ↦ hv.2 (by rw [h, map_zero])⟩⟩
-  rw [map_smul, ← hv.apply_eq_smul]
-  exact LinearMap.congr_fun (baseChange_comp_endOfPoint N.subtype g) w
 
 end Comodule
 
