@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Completion
+import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Sub.Unbundled.Basic
@@ -88,6 +90,17 @@ convergence of `∑ w` and of `∑ ‖h‖² w` gives convergence of `∑ w • 
 -/
 
 public section
+
+/-- A series `∑ᵢ fᵢ ⊗ yᵢ` of rank-one operators into a complete space with `∑ᵢ ‖fᵢ‖ ‖yᵢ‖ < ∞`
+defines a continuous linear map. -/
+theorem Summable.exists_hasSum_smul {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] {f : ι → StrongDual 𝕜 E} {y : ι → F}
+    (h : Summable fun i ↦ ‖f i‖ * ‖y i‖) :
+    ∃ T : E →L[𝕜] F, ∀ x, HasSum (fun i ↦ f i x • y i) (T x) := by
+  have hsum : Summable fun i ↦ (f i).smulRight (y i) :=
+    h.of_norm_bounded fun i ↦ (ContinuousLinearMap.norm_smulRight_apply (f i) (y i)).le
+  exact ⟨_, fun x ↦ hasSum_apply hsum.hasSum x⟩
 
 namespace TauCeti
 

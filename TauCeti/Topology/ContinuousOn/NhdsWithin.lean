@@ -42,3 +42,10 @@ theorem ContinuousWithinAt.inter_preimage_inter_mem_nhdsWithin {f : Y → X} {U 
 theorem ContinuousOn.eventually_continuousAt {f : Y → X} {U : Set Y} {p : Y}
     (hf : ContinuousOn f U) (hU : U ∈ 𝓝 p) : ∀ᶠ q in 𝓝 p, ContinuousAt f q :=
   (eventually_eventually_nhds.2 hU).mono fun _ hq ↦ hf.continuousAt hq
+
+/-- A property holding throughout `s` eventually along `l` also holds along the product of `l`
+with any neighbourhood filter relative to `s`. -/
+theorem Filter.Eventually.eventually_prod_nhdsWithin_of_forall_mem {ι : Type*} {l : Filter ι}
+    {s : Set X} {p : ι → X → Prop} (h : ∀ᶠ i in l, ∀ y ∈ s, p i y) (x : X) :
+    ∀ᶠ q in l ×ˢ 𝓝[s] x, p q.1 q.2 :=
+  (h.prod_mk self_mem_nhdsWithin).mono fun _ hq ↦ hq.1 _ hq.2

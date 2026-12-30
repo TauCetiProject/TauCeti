@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # Viscosity solutions of second-order equations on a set
@@ -86,21 +87,21 @@ when `u` is a viscosity subsolution of `F = 0` on `K`. -/
 theorem isViscositySupersolutionOn_neg_iff :
     IsViscositySupersolutionOn (fun x r p X ↦ -F x (-r) (-p) (-X)) K (fun x ↦ -u x) ↔
       IsViscositySubsolutionOn F K u := by
-  have hneg (X : E →L[ℝ] E →L[ℝ] ℝ) : - -X = X := by ext; simp
-  have hD (φ : E → ℝ) : (fderiv ℝ fun y ↦ -φ y) = fun y ↦ -fderiv ℝ φ y :=
-    funext fun _ ↦ fderiv_fun_neg
+  have hneg (X : E →L[ℝ] E →L[ℝ] ℝ) : - -X = X := neg_neg X
   refine ⟨fun h ↦ ⟨fun x₀ hx₀ φ hφ hmax ↦ ?_⟩, fun h ↦ ⟨fun x₀ hx₀ φ hφ hmin ↦ ?_⟩⟩
-  · have := h.zero_le hx₀ hφ.neg (by simpa only [neg_sub'] using hmax.neg)
-    simpa only [hD, fderiv_fun_neg, neg_neg, hneg, neg_nonneg] using this
-  · have := h.le_zero hx₀ hφ.neg (by simpa only [neg_sub', neg_neg] using hmin.neg)
-    simpa only [hD, fderiv_fun_neg, neg_neg, neg_nonneg] using this
+  · have := h.zero_le hx₀ (φ := -φ) hφ.neg
+      (by simpa only [Pi.neg_apply, neg_sub'] using hmax.neg)
+    simpa only [fderiv_fderiv_neg, fderiv_neg, neg_neg, hneg, neg_nonneg] using this
+  · have := h.le_zero hx₀ (φ := -φ) hφ.neg
+      (by simpa only [Pi.neg_apply, neg_sub', neg_neg] using hmin.neg)
+    simpa only [fderiv_fderiv_neg, fderiv_neg, neg_neg, neg_nonneg] using this
 
 /-- **Sign duality**: `-u` is a viscosity subsolution of `-F(x, -r, -p, -X) = 0` on `K` exactly
 when `u` is a viscosity supersolution of `F = 0` on `K`. -/
 theorem isViscositySubsolutionOn_neg_iff :
     IsViscositySubsolutionOn (fun x r p X ↦ -F x (-r) (-p) (-X)) K (fun x ↦ -u x) ↔
       IsViscositySupersolutionOn F K u := by
-  have hneg (X : E →L[ℝ] E →L[ℝ] ℝ) : - -X = X := by ext; simp
+  have hneg (X : E →L[ℝ] E →L[ℝ] ℝ) : - -X = X := neg_neg X
   simpa only [neg_neg, hneg] using
     (isViscositySupersolutionOn_neg_iff (F := fun x r p X ↦ -F x (-r) (-p) (-X)) (K := K)
       (u := fun x ↦ -u x)).symm
@@ -113,8 +114,7 @@ theorem congr (h : IsViscositySubsolutionOn F K u) (huv : EqOn u v K) :
   le_zero x₀ hx₀ φ hφ hmax := by
     rw [← huv hx₀]
     refine h.le_zero hx₀ hφ ?_
-    filter_upwards [hmax, self_mem_nhdsWithin] with x hx hxK
-    rwa [huv hxK, huv hx₀]
+    exact hmax.congr (huv.symm.eventuallyEq_nhdsWithin.sub EventuallyEq.rfl) hx₀
 
 /-- A viscosity subsolution on `K` is one on `K ∩ U`, for `U` open. For a set `U` that is not open
 this fails, since `K ∩ U` has more local maxima. -/

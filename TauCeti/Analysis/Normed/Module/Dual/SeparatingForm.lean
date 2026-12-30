@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
-import Mathlib.Topology.Algebra.InfiniteSum.Module
+import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 
 /-!
@@ -20,7 +21,7 @@ separates the points of `s`. The function `x ↦ B (x - y) (x - y)` is then a sm
 
 ## Main statements
 
-* `ContinuousLinearMap.exists_hasSum_smul`: the sum of an absolutely convergent series of rank-one
+* `Summable.exists_hasSum_smul`: the sum of an absolutely convergent series of rank-one
   operators.
 * `TopologicalSpace.IsSeparable.exists_bilinear_sub_pos`: the existence of `B`.
 -/
@@ -28,17 +29,6 @@ separates the points of `s`. The function `x ↦ B (x - y) (x - y)` is then a sm
 public section
 
 open TopologicalSpace
-
-/-- A series `∑ᵢ fᵢ ⊗ yᵢ` of rank-one operators into a complete space with `∑ᵢ ‖fᵢ‖ ‖yᵢ‖ < ∞`
-defines a continuous linear map. -/
-theorem ContinuousLinearMap.exists_hasSum_smul {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [CompleteSpace F] {f : ι → StrongDual 𝕜 E} {y : ι → F}
-    (h : Summable fun i ↦ ‖f i‖ * ‖y i‖) :
-    ∃ T : E →L[𝕜] F, ∀ x, HasSum (fun i ↦ f i x • y i) (T x) := by
-  have hsum : Summable fun i ↦ (f i).smulRight (y i) :=
-    h.of_norm_bounded fun i ↦ (norm_smulRight_apply (f i) (y i)).le
-  exact ⟨_, fun x ↦ (ContinuousLinearMap.apply 𝕜 F x).hasSum hsum.hasSum⟩
 
 /-- For a separable set `s` in a real normed space there is a continuous bilinear form `B`,
 nonnegative on the diagonal, with `0 < B (x - y) (x - y)` for all distinct `x, y ∈ s`. -/
@@ -52,14 +42,12 @@ theorem TopologicalSpace.IsSeparable.exists_bilinear_sub_pos {E : Type*} [Normed
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     exact (mul_le_of_le_one_left (by positivity) (hf n)).trans
       (mul_le_of_le_one_right (by positivity) (hf n))
-  obtain ⟨B, hB⟩ := ContinuousLinearMap.exists_hasSum_smul (f := f)
+  obtain ⟨B, hB⟩ := Summable.exists_hasSum_smul (f := f)
     (y := fun n ↦ (1 / 2 : ℝ) ^ n • f n)
     (summable_geometric_two.of_nonneg_of_le (fun n ↦ by positivity) hbound)
   have hsum (x : E) : HasSum (fun n ↦ (1 / 2 : ℝ) ^ n * (f n x * f n x)) (B x x) := by
-    have h := (ContinuousLinearMap.apply ℝ ℝ x).hasSum (hB x)
-    rw [ContinuousLinearMap.apply_apply] at h
-    convert h using 2 with n
-    simp only [ContinuousLinearMap.apply_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    convert hasSum_apply (hB x) x using 2 with n
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     ring
   have hnn (x : E) (n : ℕ) : 0 ≤ (1 / 2 : ℝ) ^ n * (f n x * f n x) :=
     mul_nonneg (by positivity) (mul_self_nonneg _)
