@@ -45,8 +45,7 @@ classes, such as membership on an inner model or on an ultrapower of the univers
 * `ZFClass.IsTransitive.coe_relIso_apply`, `ZFClass.IsTransitive.eq_of_relIso`: transitive classes
   are rigid.
 * `ZFClass.collapse`, `ZFClass.collapse_def`, `ZFClass.mem_collapse`,
-  `ZFClass.isTransitive_range_collapse`, `ZFClass.isTransitive_zfsetRange_collapse`,
-  `ZFClass.collapse_injective_iff`, `ZFClass.collapse_mem_collapse_iff`, `ZFClass.collapseRelIso`:
+  `ZFClass.isTransitive_range_collapse`, `ZFClass.isTransitive_zfsetRange_collapse`:
   the collapse of membership on an arbitrary class of sets.
 * `ZFClass.collapse_eq_of_isTransitive_subset`, `ZFClass.IsTransitive.collapse_eq`,
   `ZFClass.IsTransitive.range_collapse_eq`, `ZFClass.collapse_eq_range_of_coe_subset`: the collapse
@@ -350,47 +349,6 @@ theorem isTransitive_range_collapse (X : ZFClass.{u}) : IsTransitive (Set.range 
 theorem isTransitive_zfsetRange_collapse (X : ZFClass.{u}) [Small.{u} X] :
     (ZFSet.range X.collapse).IsTransitive :=
   WellFounded.isTransitive_zfsetRange_collapse _
-
-/-- The collapsing map of a class is injective exactly when membership on the class is
-extensional. -/
-theorem collapse_injective_iff {X : ZFClass.{u}} :
-    Function.Injective X.collapse ↔
-      ∀ x y : X, (∀ z : X, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
-        (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y :=
-  WellFounded.collapse_injective_iff
-
-/-- When membership on `X` is extensional, the collapsing map preserves and reflects
-membership. -/
-theorem collapse_mem_collapse_iff {X : ZFClass.{u}}
-    (hext : ∀ x y : X, (∀ z : X, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
-      (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y) {x y : X} :
-    X.collapse y ∈ X.collapse x ↔ (y : ZFSet.{u}) ∈ (x : ZFSet.{u}) :=
-  WellFounded.collapse_mem_collapse_iff hext
-
-/-- When membership on `X` is extensional, its collapsing map is an isomorphism onto membership on
-its range. -/
-noncomputable def collapseRelIso {X : ZFClass.{u}}
-    (hext : ∀ x y : X, (∀ z : X, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
-      (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y) :
-    (fun a b : X ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
-      fun a b : (Set.range X.collapse : ZFClass.{u}) ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) :=
-  WellFounded.collapseRelIso hext
-
-/-- The isomorphism `ZFClass.collapseRelIso` has underlying map `ZFClass.collapse`. -/
-@[simp]
-theorem coe_collapseRelIso_apply {X : ZFClass.{u}}
-    (hext : ∀ x y : X, (∀ z : X, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
-      (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y) (x : X) :
-    (X.collapseRelIso hext x : ZFSet.{u}) = X.collapse x :=
-  WellFounded.coe_collapseRelIso_apply hext x
-
-/-- The inverse of `ZFClass.collapseRelIso` sends the collapse of `x` to `x`. -/
-@[simp]
-theorem collapseRelIso_symm_apply_collapse {X : ZFClass.{u}}
-    (hext : ∀ x y : X, (∀ z : X, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
-      (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y) (x : X) :
-    (X.collapseRelIso hext).symm ⟨X.collapse x, Set.mem_range_self x⟩ = x :=
-  WellFounded.collapseRelIso_symm_apply_collapse hext x
 
 /-- The collapse of a class `X` fixes every element of any transitive subclass `T ⊆ X`. -/
 theorem collapse_eq_of_isTransitive_subset {T X : ZFClass.{u}} (hT : T.IsTransitive)

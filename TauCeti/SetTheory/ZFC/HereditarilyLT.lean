@@ -61,7 +61,7 @@ place. This file proves their basic properties.
   `ZFSet.mem_hereditarilyLT_succ_iff_exists_collapse`: coding sets in `H_ (Order.succ κ)` for
   infinite `κ` as collapses of well-founded extensional relations on types of cardinality at most
   `κ`.
-* `ZFSet.two_powerlt_le_card_hereditarilyLT`, `ZFSet.card_hereditarilyLT`,
+* `Cardinal.two_powerlt_le_card_hereditarilyLT`, `ZFSet.card_hereditarilyLT`,
   `ZFSet.card_hereditarilyLT_succ`: `card (H_ κ) = 2 ^< κ` for infinite `κ`, and
   `card (H_ (Order.succ κ)) = 2 ^ κ`.
 
@@ -208,8 +208,7 @@ theorem card_transitiveClosure_collapse_le {X : Type v} (r : X → X → Prop)
     [WellFounded r] [∀ x, Small.{u} {y // r y x}] (t : X) :
     lift.{v} (card (transitiveClosure (WellFounded.collapse.{u} r t))) ≤ lift.{u} #X := by
   by_contra! h
-  obtain ⟨ι⟩ := lift_mk_le'.1 h.le
-  have : Small.{u} X := small_of_injective ι.injective
+  have : Small.{u} X := Cardinal.small_of_lift_mk_le_lift h.le
   have hsub : transitiveClosure (WellFounded.collapse.{u} r t) ⊆
       range (WellFounded.collapse.{u} r) :=
     transitiveClosure_subset (WellFounded.isTransitive_zfsetRange_collapse r)
@@ -245,14 +244,15 @@ theorem mem_hereditarilyLT_succ_iff_exists_collapse {κ : Cardinal.{u}} (hκ : �
         _ ≤ κ + 1 := by gcongr
         _ = κ := add_eq_left hκ (one_le_aleph0.trans hκ)
     let X : Type u := Shrink.{u} S
-    let e : X ≃ S := (equivShrink S).symm
-    let r : X → X → Prop := fun a b ↦ (e a : ZFSet.{u}) ∈ (e b : ZFSet.{u})
+    let e : X ≃ (S : Set ZFSet.{u}) := (equivShrink S).symm
+    let memS := fun a b : (S : Set ZFSet.{u}) ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})
+    let r : X → X → Prop := Function.onFun memS e
     have hwf : WellFounded r := mem_wf.onFun
-    let eIso : r ≃r fun a b : (S : Set ZFSet.{u}) ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) :=
-      { toEquiv := e.trans (Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe.symm)
-        map_rel_iff' := Iff.rfl }
     have hcol : ∀ a : X, (e a : ZFSet.{u}) = WellFounded.collapse.{u} (hwf := hwf) r a :=
-      eIso.coe_apply_eq_collapse (ZFClass.isTransitive_coe.2 hStr)
+      fun a ↦ by
+        have h := (RelIso.ofOnFun memS e).coe_apply_eq_collapse
+          (ZFClass.isTransitive_coe.2 hStr) a
+        rwa [RelIso.coe_ofOnFun] at h
     have hext : ∀ a b : X, (∀ c : X, r c a ↔ r c b) → a = b :=
       WellFounded.collapse_injective_iff.1 (by
         rw [← funext hcol]
@@ -262,13 +262,22 @@ theorem mem_hereditarilyLT_succ_iff_exists_collapse {κ : Cardinal.{u}} (hκ : �
   · rintro ⟨X, r, hwf, hX, -, t, rfl⟩
     exact hereditarilyLT_mono (Order.succ_le_succ hX) (collapse_mem_hereditarilyLT_succ r t)
 
+end ZFSet
+
+namespace Cardinal
+
+open scoped ZFSet in
 /-- Every set `H_ κ` has cardinality at least `2 ^< κ`. -/
-theorem two_powerlt_le_card_hereditarilyLT (κ : Cardinal.{u}) : 2 ^< κ ≤ card (H_ κ) := by
+theorem two_powerlt_le_card_hereditarilyLT (κ : Cardinal.{u}) : 2 ^< κ ≤ ZFSet.card (H_ κ) := by
   refine powerlt_le.2 fun μ hμ ↦ ?_
-  calc 2 ^ μ = card (powerset μ.ord.toZFSet) := by
-        rw [card_powerset, Ordinal.card_toZFSet, card_ord]
-    _ ≤ card (H_ κ) := card_mono fun y hy ↦
-        mem_hereditarilyLT_of_subset_toZFSet_ord hμ (mem_powerset.1 hy)
+  calc 2 ^ μ = ZFSet.card (ZFSet.powerset μ.ord.toZFSet) := by
+        rw [ZFSet.card_powerset, Ordinal.card_toZFSet, card_ord]
+    _ ≤ ZFSet.card (H_ κ) := ZFSet.card_mono fun y hy ↦
+        ZFSet.mem_hereditarilyLT_of_subset_toZFSet_ord hμ (ZFSet.mem_powerset.1 hy)
+
+end Cardinal
+
+namespace ZFSet
 
 /-- For an infinite cardinal `μ`, `card (H_ (Order.succ μ)) ≤ 2 ^ μ`. -/
 private theorem card_hereditarilyLT_succ_le {μ : Cardinal.{u}} (hμ : ℵ₀ ≤ μ) :
@@ -296,7 +305,7 @@ private theorem card_hereditarilyLT_succ_le {μ : Cardinal.{u}} (hμ : ℵ₀ �
 
 /-- For every infinite cardinal `κ`, the cardinality of `H_ κ` is `2 ^< κ`. -/
 theorem card_hereditarilyLT {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) : card (H_ κ) = 2 ^< κ := by
-  refine le_antisymm ?_ (two_powerlt_le_card_hereditarilyLT κ)
+  refine le_antisymm ?_ κ.two_powerlt_le_card_hereditarilyLT
   rcases hκ.eq_or_lt with rfl | hκ'
   · rw [hereditarilyLT_aleph0, card_vonNeumann_omega0, Cardinal.powerlt_aleph0_of_two_le le_rfl]
     exact le_max_right _ _
