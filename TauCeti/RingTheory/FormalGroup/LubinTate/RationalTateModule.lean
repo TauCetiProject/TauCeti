@@ -58,8 +58,8 @@ section RankOne
 variable [IsAdicComplete (maximalIdeal O) O] [IsDomain S]
 
 /-- Let `S` be a domain, and let `t` and `y` be points of the Tate module, that is, points of the
-universal cover with zeroth coordinate `0`. If the first coordinate of `t` is not `0`, then `y` is an
-`O`-multiple of `t`. -/
+universal cover with zeroth coordinate `0`. If the first coordinate of `t` is not `0`, then `y` is
+an `O`-multiple of `t`. -/
 theorem exists_smul_universalCover_eq
     {t y : (hf.isLubinTateSeries.formalModule hπ).universalCover π S}
     (ht : (t : ℕ → (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S) 0 = 0)

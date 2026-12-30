@@ -26,6 +26,7 @@ subring of `C` it is the ring of power-bounded elements, whose description as a 
 
 * `TauCeti.CompletedIntegers`: the ring of integers `𝒪_C`.
 * `TauCeti.CompletedIntegers.val`: the inclusion `𝒪_C → C`.
+* `TauCeti.CompletedIntegers.mk`: the element of `𝒪_C` given by an element of the closed unit ball.
 * `Field.absoluteGaloisGroup.toCompletedIntegersEquiv`: the action of an element of the absolute
   Galois group on `𝒪_C`.
 
@@ -33,8 +34,10 @@ subring of `C` it is the ring of power-bounded elements, whose description as a 
 
 * `TauCeti.CompletedIntegers.isUniformEmbedding_val`: the uniform structure of `𝒪_C` is induced by
   that of `C`.
-* `Polynomial.Monic.splits_map_completedIntegers`: monic polynomials over the valuation ring of `K`
-  split over `𝒪_C`.
+* `TauCeti.CompletedIntegers.mem_range_val`: the image of `𝒪_C` in `C` is the closed unit ball.
+
+The ring `𝒪_C` is absolutely integrally closed, as an instance, so monic polynomials over the
+valuation ring of `K` split over it.
 -/
 
 public section
@@ -96,11 +99,15 @@ def val : CompletedIntegers K →ₐ[𝒪[K]] CompletedAlgClosure K :=
 
 variable (K) in
 /-- The inclusion of `𝒪_C` in `C` is injective. -/
-theorem val_injective : Function.Injective (val K) := Subtype.val_injective
+theorem val_injective : Function.Injective (val K) :=
+  -- `val K` is by definition the inclusion of the subalgebra `normedIntegers K C`.
+  Subtype.val_injective
 
 variable (K) in
 /-- The inclusion of `𝒪_C` in `C` is a uniform embedding. -/
-theorem isUniformEmbedding_val : IsUniformEmbedding (val K) := isUniformEmbedding_subtypeVal
+theorem isUniformEmbedding_val : IsUniformEmbedding (val K) :=
+  -- `val K` is by definition the inclusion of the subalgebra `normedIntegers K C`.
+  isUniformEmbedding_subtypeVal
 
 /-- The image of `𝒪_C` in `C` is the closed unit ball. -/
 theorem mem_range_val {x : CompletedAlgClosure K} : x ∈ (val K).range ↔ ‖x‖ ≤ 1 :=
@@ -108,16 +115,31 @@ theorem mem_range_val {x : CompletedAlgClosure K} : x ∈ (val K).range ↔ ‖x
   (SetLike.ext_iff.1 (normedIntegers K (CompletedAlgClosure K)).range_val x).trans
     mem_normedIntegers
 
+/-- Elements of `𝒪_C` have norm at most `1` in `C`. -/
+@[simp]
+theorem norm_val_le_one (x : CompletedIntegers K) : ‖val K x‖ ≤ 1 :=
+  mem_range_val.1 ⟨x, rfl⟩
+
+/-- The element of `𝒪_C` given by an element of `C` of norm at most `1`. -/
+def mk (x : CompletedAlgClosure K) (hx : ‖x‖ ≤ 1) : CompletedIntegers K :=
+  ⟨x, mem_normedIntegers.2 hx⟩
+
+/-- The image in `C` of the element of `𝒪_C` given by `x` is `x`. -/
+@[simp]
+theorem val_mk (x : CompletedAlgClosure K) (hx : ‖x‖ ≤ 1) : val K (mk x hx) = x :=
+  (rfl)
+
+/-- Every element of `𝒪_C` is given by its image in `C`. -/
+@[simp]
+theorem mk_val (x : CompletedIntegers K) : mk (val K x) (norm_val_le_one x) = x :=
+  val_injective K (val_mk _ _)
+
 /-- If the value group of `K` is archimedean, the nonunits of the valuation ring of `K` are
 topologically nilpotent in `𝒪_C`. -/
 theorem isTopologicallyNilpotent_algebraMap [MulArchimedean (ValueGroupWithZero K)] {a : 𝒪[K]}
     (ha : ¬IsUnit a) : IsTopologicallyNilpotent (algebraMap 𝒪[K] (CompletedIntegers K) a) :=
+  -- `CompletedIntegers K` is by definition `normedIntegers K C`, with the same instances.
   isTopologicallyNilpotent_algebraMap_normedIntegers ha
-
-/-- Monic polynomials over the valuation ring of `K` split over `𝒪_C`. -/
-theorem _root_.Polynomial.Monic.splits_map_completedIntegers {g : 𝒪[K][X]} (hg : g.Monic) :
-    (g.map (algebraMap 𝒪[K] (CompletedIntegers K))).Splits :=
-  IsAbsolutelyIntegrallyClosed.splits (hg.map _)
 
 end CompletedIntegers
 
@@ -147,22 +169,22 @@ theorem val_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) (x : Com
 @[simp]
 theorem toCompletedIntegersEquiv_one :
     (1 : Field.absoluteGaloisGroup K).toCompletedIntegersEquiv = .refl 𝒪[K] (CompletedIntegers K) :=
-  (congrArg ContinuousAlgEquiv.normedIntegersCongr toContinuousAlgEquiv_one).trans
-    ContinuousAlgEquiv.normedIntegersCongr_refl
+  ContinuousAlgEquiv.ext <| funext fun x ↦ val_injective K <| by simp
 
 /-- A product acts as the composite. -/
 @[simp]
 theorem toCompletedIntegersEquiv_mul (σ τ : Field.absoluteGaloisGroup K) :
     (σ * τ).toCompletedIntegersEquiv =
       τ.toCompletedIntegersEquiv.trans σ.toCompletedIntegersEquiv :=
-  (congrArg ContinuousAlgEquiv.normedIntegersCongr (toContinuousAlgEquiv_mul σ τ)).trans
-    (ContinuousAlgEquiv.normedIntegersCongr_trans _ _)
+  ContinuousAlgEquiv.ext <| funext fun x ↦ val_injective K <| by simp
 
 /-- The inverse of the action of `σ` is the action of `σ⁻¹`. -/
 @[simp]
 theorem toCompletedIntegersEquiv_symm (σ : Field.absoluteGaloisGroup K) :
     σ.toCompletedIntegersEquiv.symm = σ⁻¹.toCompletedIntegersEquiv :=
-  σ.toContinuousAlgEquiv.normedIntegersCongr_symm.trans <|
-    congrArg ContinuousAlgEquiv.normedIntegersCongr σ.toContinuousAlgEquiv_symm
+  ContinuousAlgEquiv.ext <| funext fun x ↦ by
+    rw [ContinuousAlgEquiv.symm_apply_eq, ← ContinuousAlgEquiv.trans_apply,
+      ← toCompletedIntegersEquiv_mul, mul_inv_cancel, toCompletedIntegersEquiv_one,
+      ContinuousAlgEquiv.refl_apply]
 
 end Field.absoluteGaloisGroup

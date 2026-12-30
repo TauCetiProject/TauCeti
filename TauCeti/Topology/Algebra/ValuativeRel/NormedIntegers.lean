@@ -71,6 +71,7 @@ def normedIntegers : Subalgebra 𝒪[K] L where
 /-- The ring of integers of `L` is the closed unit ball. -/
 @[simp]
 theorem mem_normedIntegers {x : L} : x ∈ normedIntegers K L ↔ ‖x‖ ≤ 1 :=
+  -- The elements of `normedIntegers K L` are by definition those of `Valued.integer L`.
   Valued.integer.mem_iff_norm_le_one
 
 instance : IsUniformAddGroup (normedIntegers K L) :=

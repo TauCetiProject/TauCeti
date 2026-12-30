@@ -173,7 +173,7 @@ theorem finrank_completedRationalTateModule :
   rw [hcomap, (e.ofSubmodule' _).finrank_eq]
   exact hf.finrank_rationalTateModule hπ K
     (CompletedIntegers.isTopologicallyNilpotent_algebraMap hπ.not_isUnit)
-    fun m ↦ (hf.isMonicOfDegree_iterate m).monic.splits_map_completedIntegers
+    fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _)
 
 variable {hπ hg}
 
@@ -199,7 +199,8 @@ variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametric
 
 /-- On `𝒪_C` the Lubin–Tate character of `σ` is its value on the class of `σ` in `G_K^ab`. -/
 theorem character_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) :
-    hf.character 𝒪[K] hπ (fun m ↦ (hf.isMonicOfDegree_iterate m).monic.splits_map_completedIntegers)
+    hf.character 𝒪[K] hπ
+      (fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _))
       (σ.toCompletedIntegersEquiv : CompletedIntegers K ≃ₐ[𝒪[K]] CompletedIntegers K) =
         lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
   have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
@@ -237,7 +238,7 @@ theorem galoisUniversalCover_eq_lubinTateCharacter_smul {g : PowerSeries 𝒪[K]
   obtain ⟨e, he, hmem⟩ := exists_linearEquiv_completedUniversalCover hπ hg hf.isLubinTateSeries
   refine e.injective ?_
   rw [he, map_smul, galoisUniversalCover_apply, hf.mapUniversalCover_eq_character_smul hπ
-    (fun m ↦ (hf.isMonicOfDegree_iterate m).monic.splits_map_completedIntegers) K _
+    (fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _)) K _
       ((hmem x).2 hx), character_toCompletedIntegersEquiv, ← algebraMap_smul K (_ : 𝒪[K]) (e x),
     Algebra.algebraMap_ofSubsemiring_apply]
 
