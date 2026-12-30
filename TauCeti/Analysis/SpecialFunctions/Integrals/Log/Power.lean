@@ -43,7 +43,7 @@ integral over every interval, including the planar radial integrals `∫ ρ log 
   `∫ t in a..b, t * log t = (b ^ 2 * log b - a ^ 2 * log a) / 2 - (b ^ 2 - a ^ 2) / 4` for all
   `a` and `b`.
 * `TauCeti.integral_ramp_mul_log`: the integral of `r * log r` for the linear ramp
-  `r x = M * (x - u) / (v - u)`, which runs from `0` at `u` to `M` at `v`.
+  `r x = M * (x - u) / (v - u)`, which when `u ≠ v` runs from `0` at `u` to `M` at `v`.
 -/
 
 public section
