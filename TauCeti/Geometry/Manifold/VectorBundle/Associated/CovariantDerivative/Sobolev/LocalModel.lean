@@ -177,7 +177,7 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms_of_range_adCovari
           Θ + (η : SmoothForm _ _ EG 1) ∈
             MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + (ζ : SmoothForm _ _ EG 1)) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφk⟩ :=
+  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφk, -⟩ :=
     exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hF B hs
   have hpre : φ ⁻¹' (((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
       (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s)) =
