@@ -34,9 +34,8 @@ Artin map, `χ` is replaced by `χ⁻¹`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_inl`,
-  `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_inl_eq_baseChange`: restriction to `C_L` is
-  composition with the norm, which for Hecke characters is base change.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_inl_eq_baseChange`: for Hecke characters,
+  restriction to `C_L` is base change.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition`:
   compatibility with the transition maps.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_ofArtin`: the quasicharacter of the Hecke
@@ -65,13 +64,10 @@ isomorphism from the group of continuous homomorphisms `C_K → A` to the group 
 homomorphisms `W_{L/K} → A`, for every commutative topological group `A`. For `A = ℂˣ` the
 source is the group of Hecke characters of `K`. -/
 def relativeGlobalWeilHomEquiv :
-    (IdeleClassGroup (𝓞 K) K →ₜ* A) ≃* (RelativeGlobalWeilGroup K L →ₜ* A) where
-  toEquiv := (ContinuousMonoidHom.homEquivOfIsQuotientMap (relativeGlobalWeilToIdeleClass K L)
-      (isOpenQuotientMap_relativeGlobalWeilToIdeleClass K L).isQuotientMap).trans <|
-    Equiv.subtypeUnivEquiv fun ψ ↦ by
-      rw [ker_relativeGlobalWeilToIdeleClass]
-      exact Group.Abelianization.commutator_le_ker _
-  map_mul' _ _ := ContinuousMonoidHom.ext fun _ ↦ by simp
+    (IdeleClassGroup (𝓞 K) K →ₜ* A) ≃* (RelativeGlobalWeilGroup K L →ₜ* A) :=
+  ContinuousMonoidHom.homMulEquivOfKerLeCommutator (relativeGlobalWeilToIdeleClass K L)
+    (isOpenQuotientMap_relativeGlobalWeilToIdeleClass K L).isQuotientMap
+    (ker_relativeGlobalWeilToIdeleClass K L).le
 
 variable {K L A}
 
@@ -89,13 +85,6 @@ theorem relativeGlobalWeilHomEquiv_symm_apply (ψ : RelativeGlobalWeilGroup K L 
     (w : RelativeGlobalWeilGroup K L) :
     (relativeGlobalWeilHomEquiv K L A).symm ψ (relativeGlobalWeilToIdeleClass K L w) = ψ w := by
   rw [← relativeGlobalWeilHomEquiv_apply, MulEquiv.apply_symm_apply]
-
-/-- On the idele class group of `L`, the quasicharacter of `χ` is `χ` composed with the norm. -/
-theorem relativeGlobalWeilHomEquiv_inl (χ : IdeleClassGroup (𝓞 K) K →ₜ* A)
-    (c : IdeleClassGroup (𝓞 L) L) :
-    relativeGlobalWeilHomEquiv K L A χ ((relativeGlobalWeilExtension K L).inl c) =
-      χ (ideleClassNormMap K L c) := by
-  simp
 
 /-- **Restriction to `C_L` is base change**: on the idele class group of `L`, the quasicharacter of
 `W_{L/K}` attached to a Hecke character `χ` of `K` is the base change of `χ` to `L`. -/

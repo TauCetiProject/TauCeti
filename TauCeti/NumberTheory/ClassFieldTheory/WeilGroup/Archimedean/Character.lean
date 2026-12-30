@@ -57,10 +57,8 @@ Precomposition with the norm identifies them: the kernel of the norm is the comm
 which every homomorphism into a commutative group kills, and the norm is a quotient map. -/
 noncomputable def compNormHomEquiv (A : Type*) [CommGroup A] [TopologicalSpace A] :
     (ℝˣ →ₜ* A) ≃ (WeilGroupReal →ₜ* A) :=
-  (ContinuousMonoidHom.homEquivOfIsQuotientMap normHom isQuotientMap_normHom).trans <|
-    Equiv.subtypeUnivEquiv fun χ ↦ by
-      rw [toMonoidHom_normHom, ker_norm]
-      exact Group.Abelianization.commutator_le_ker _
+  ContinuousMonoidHom.homEquivOfKerLeCommutator normHom isQuotientMap_normHom <| by
+    rw [toMonoidHom_normHom, ker_norm]
 
 @[simp]
 theorem compNormHomEquiv_apply {A : Type*} [CommGroup A] [TopologicalSpace A] (ψ : ℝˣ →ₜ* A) :

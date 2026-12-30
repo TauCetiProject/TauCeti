@@ -444,7 +444,7 @@ theorem artinMap_groundLevelEquiv_of_eq_sum [Fintype L.Gal]
   have h0 : (Nat.card L.Gal : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   rw [← AddCircle.coe_zsmul, zsmul_eq_mul, h, NormalLayer.degree_eq_natCard_gal, mul_one_div,
     mul_div_cancel_left₀ _ h0]
-  exact (AddCircle.equivIco 1 0).symm_apply_apply _
+  exact AddCircle.coe_equivIco
 
 /-- **Uniqueness of the Artin map**: a homomorphism `φ` from the ground level to the abelianized
 Galois group which satisfies the character formula `χ (φ a) = inv (a₀ ∪ δχ)` for every `a` and

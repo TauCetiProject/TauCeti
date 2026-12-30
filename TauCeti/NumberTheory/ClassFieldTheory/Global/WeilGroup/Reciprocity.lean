@@ -10,10 +10,10 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Abelianization
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # The topological abelianization of the relative Weil group
@@ -97,22 +97,17 @@ private theorem exists_ideleClassExtension_eq_transfer (w : RelativeGlobalWeilGr
 
 /-- The homomorphism `relativeGlobalWeilToIdeleClass` without its continuity. -/
 private def weilToIdeleClass : RelativeGlobalWeilGroup K L →* IdeleClassGroup (𝓞 K) K :=
-  MonoidHom.mk' (fun w ↦ (exists_ideleClassExtension_eq_transfer K L w).choose) fun v w ↦
-    have h := fun w ↦ (exists_ideleClassExtension_eq_transfer K L w).choose_spec
-    ideleClassExtension_injective K L <| (h _).trans <| (map_mul _ v w).trans <|
-      (congrArg₂ (· * ·) (h v).symm (h w).symm).trans (map_mul _ _ _).symm
-
-variable {K L} in
-private theorem ideleClassExtension_weilToIdeleClass (w : RelativeGlobalWeilGroup K L) :
-    ideleClassExtension K L (weilToIdeleClass K L w) =
-      (relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L) w :=
-  (exists_ideleClassExtension_eq_transfer K L w).choose_spec
+  MonoidHom.codLift (P := IdeleClassGroup (𝓞 L) L)
+    ((relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L) :)
+    (ideleClassExtension K L) (ideleClassExtension_injective K L)
+    (exists_ideleClassExtension_eq_transfer K L)
 
 variable {K L} in
 private theorem weilToIdeleClass_inl (c : IdeleClassGroup (𝓞 L) L) :
     weilToIdeleClass K L ((relativeGlobalWeilExtension K L).inl c) = ideleClassNormMap K L c := by
   refine ideleClassExtension_injective K L ?_
-  refine (ideleClassExtension_weilToIdeleClass _).trans <|
+  -- `weilToIdeleClass` is by definition the lift of the transfer through `ideleClassExtension`.
+  refine (MonoidHom.comp_codLift_apply ..).trans <|
     (InducesAction.transfer_inl (M := IdeleClassGroup (𝓞 L) L)
       (inducesAction_relativeGlobalWeilExtension K L) c).trans ?_
   induction c using QuotientGroup.induction_on with | H a => ?_
@@ -135,7 +130,8 @@ of `w`. -/
 theorem ideleClassExtension_relativeGlobalWeilToIdeleClass (w : RelativeGlobalWeilGroup K L) :
     ideleClassExtension K L (relativeGlobalWeilToIdeleClass K L w) =
       (relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L) w :=
-  ideleClassExtension_weilToIdeleClass w
+  -- The homomorphism is by definition the lift of the transfer through `ideleClassExtension`.
+  MonoidHom.comp_codLift_apply _ _ _ _ w
 
 /-- On the idele class group of `L`, the homomorphism `W_{L/K} → C_K` is the norm. -/
 @[simp]
@@ -178,25 +174,19 @@ theorem isOpenQuotientMap_relativeGlobalWeilToIdeleClass :
 
 /-- The commutator subgroup of the relative Weil group is closed. -/
 theorem isClosed_commutator_relativeGlobalWeilGroup :
-    IsClosed (commutator (RelativeGlobalWeilGroup K L) : Set (RelativeGlobalWeilGroup K L)) := by
-  rw [← ker_relativeGlobalWeilToIdeleClass, MonoidHom.coe_ker]
-  exact isClosed_singleton.preimage (map_continuous (relativeGlobalWeilToIdeleClass K L))
+    IsClosed (commutator (RelativeGlobalWeilGroup K L) : Set (RelativeGlobalWeilGroup K L)) :=
+  TopologicalAbelianization.isClosed_commutator_of_ker_le (A := IdeleClassGroup (𝓞 K) K)
+    (relativeGlobalWeilToIdeleClass K L) (by rw [ker_relativeGlobalWeilToIdeleClass])
 
 /-- **The topological abelianization of the relative Weil group `W_{L/K}` is the idele class group
 of `K`.** The isomorphism is induced by the transfer `W_{L/K} → C_L`, through
 `relativeGlobalWeilToIdeleClass K L`. -/
 def relativeGlobalWeilTopologicalAbelianizationEquiv :
     TopologicalAbelianization (RelativeGlobalWeilGroup K L) ≃ₜ* IdeleClassGroup (𝓞 K) K :=
-  let θ : RelativeGlobalWeilGroup K L →* IdeleClassGroup (𝓞 K) K :=
-    relativeGlobalWeilToIdeleClass K L
-  let e : TopologicalAbelianization (RelativeGlobalWeilGroup K L) ≃ₜ*
-      RelativeGlobalWeilGroup K L ⧸ θ.ker :=
-    Subgroup.quotientContinuousMulEquivOfEq <|
-      (isClosed_commutator_relativeGlobalWeilGroup K L).subgroup_topologicalClosure_eq.trans
-        (ker_relativeGlobalWeilToIdeleClass K L).symm
-  e.trans <| ContinuousMulEquiv.quotientKerEquivOfSurjective θ
-    (isOpenQuotientMap_relativeGlobalWeilToIdeleClass K L).isQuotientMap.isStrictMap
-    (relativeGlobalWeilToIdeleClass_surjective K L)
+  TopologicalAbelianization.equivOfIsQuotientMap (A := IdeleClassGroup (𝓞 K) K)
+    (relativeGlobalWeilToIdeleClass K L)
+    (isOpenQuotientMap_relativeGlobalWeilToIdeleClass K L).isQuotientMap
+    ((ker_relativeGlobalWeilToIdeleClass K L).trans_le (Subgroup.le_topologicalClosure _))
 
 variable {K L}
 
@@ -245,12 +235,15 @@ theorem relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition (M : Type) [
 
 /-! ### Compatibility with the global Artin map -/
 
-/-- The Artin compatibility on the values of a normalized section, by the cocycle formula. -/
+/-- The Artin compatibility on the values of the normalization of a section, by the cocycle
+formula. -/
 private theorem globalArtinMap_relativeGlobalWeilToIdeleClass_section
-    (ι : L →ₐ[K] SeparableClosure K) (σ : (relativeGlobalWeilExtension K L).Section)
-    (hσ : σ 1 = 1) (g : Gal(L/K)) :
-    globalArtinMap K L ι (.ofMul (relativeGlobalWeilToIdeleClass K L (σ g))) =
+    (ι : L →ₐ[K] SeparableClosure K) (τ : (relativeGlobalWeilExtension K L).Section)
+    (g : Gal(L/K)) :
+    globalArtinMap K L ι (.ofMul (relativeGlobalWeilToIdeleClass K L (normalizeSection τ g))) =
       .ofMul (Group.Abelianization.of g) := by
+  let σ := normalizeSection τ
+  have hσ : σ 1 = 1 := normalizeSection_one τ
   refine globalArtinMap_of_ideleClassExtension_eq_sum ι (a := (factorSet σ hσ
     (inducesAction_relativeGlobalWeilExtension K L)).toCocycles₂)
     ((FactorSet.cohomologyClass_def _).symm.trans
@@ -277,7 +270,7 @@ theorem globalArtinMap_relativeGlobalWeilToIdeleClass (ι : L →ₐ[K] Separabl
     (globalArtinMap_eq_zero_iff K L ι _).2 ⟨c, rfl⟩
   rw [(congrArg (relativeGlobalWeilToIdeleClass K L) hc).trans (map_mul _ _ _),
     relativeGlobalWeilToIdeleClass_inl, ofMul_mul, map_add, hn, zero_add,
-    globalArtinMap_relativeGlobalWeilToIdeleClass_section ι σ (normalizeSection_one _)]
+    globalArtinMap_relativeGlobalWeilToIdeleClass_section]
 
 open scoped IsMulCommutative in
 /-- **The Weil group of an abelian extension recovers the global Artin map**: the global Artin
