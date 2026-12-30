@@ -220,10 +220,10 @@ variable {Δ} in
 theorem isOpen_ker_of_eq_comp_continuousToWeil {M : Type*} [MulOneClass M] {χ : WeilGroup K →* M}
     {χ' : WeilDiscretization Δ →* M} (h : ∀ x, χ' x = χ (continuousToWeil Δ x))
     (hχ : IsOpen (χ.ker : Set (WeilGroup K))) :
-    IsOpen (χ'.ker : Set (WeilDiscretization Δ)) := by
-  obtain rfl : χ' = χ.comp (toWeil Δ) := MonoidHom.ext fun x ↦ by simp [h]
-  rw [← MonoidHom.comap_ker, Subgroup.coe_comap]
-  exact hχ.preimage (continuous_toWeil Δ)
+    IsOpen (χ'.ker : Set (WeilDiscretization Δ)) :=
+  have hker : (χ'.ker : Set (WeilDiscretization Δ)) = continuousToWeil Δ ⁻¹' χ.ker :=
+    Set.ext fun x ↦ (h x).congr_left
+  hker ▸ hχ.preimage (continuousToWeil Δ).continuous
 
 /-- Wild inertia is open in `W_K⁰`. -/
 theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ)) := by

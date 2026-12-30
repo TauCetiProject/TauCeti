@@ -36,11 +36,11 @@ to `H`.
 * `MonoidHom.injective_pow_of_infinite_range`: the powers of a character with infinite range are
   pairwise distinct.
 * `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
-  under `d` have a common nonzero power. So whether the value of `f` has finite order depends only on
-  the image under `d` (`MonoidHom.isOfFinOrder_apply_iff_of_finite_image_ker`).
-* `MonoidHom.isOfFinOrder_apply_of_finite_image_ker`: if moreover `d` has values in `ℤ` and `f` sends
-  one element that is not in the kernel of `d` to an element of finite order, then it does so for
-  every element.
+  under `d` have a common nonzero power. So whether the value of `f` has finite order depends only
+  on the image under `d` (`MonoidHom.isOfFinOrder_apply_iff_of_finite_image_ker`).
+* `MonoidHom.isOfFinOrder_apply_of_finite_image_ker`: if moreover `d` has values in `ℤ` and `f`
+  sends one element that is not in the kernel of `d` to an element of finite order, then it does so
+  for every element.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
 -/
@@ -86,8 +86,8 @@ theorem exists_pow_eq_pow_of_finite_image_ker {G M N : Type*} [Group G] [Monoid 
         congr 1
         group
 
-/-- If the image under `f` of the kernel of `d` is finite, then whether `f x` has finite order depends
-only on `d x`. -/
+/-- If the image under `f` of the kernel of `d` is finite, then whether `f x` has finite order
+depends only on `d x`. -/
 theorem isOfFinOrder_apply_iff_of_finite_image_ker {G M N : Type*} [Group G] [Monoid M]
     [MulOneClass N] (f : G →* M) (d : G →* N) (hf : (f '' (d.ker : Set G)).Finite) {x y : G}
     (h : d x = d y) : IsOfFinOrder (f x) ↔ IsOfFinOrder (f y) := by
@@ -95,8 +95,8 @@ theorem isOfFinOrder_apply_iff_of_finite_image_ker {G M N : Type*} [Group G] [Mo
   exact ⟨fun hx ↦ .of_pow (h ▸ hx.pow) hn, fun hy ↦ .of_pow (h ▸ hy.pow) hn⟩
 
 /-- Let `d` be a homomorphism to `ℤ` such that the image under `f` of its kernel is finite. If `f`
-sends one element `x` with `d x ≠ 0` to an element of finite order, then it sends every element to an
-element of finite order. -/
+sends one element `x` with `d x ≠ 0` to an element of finite order, then it sends every element to
+an element of finite order. -/
 theorem isOfFinOrder_apply_of_finite_image_ker {G M : Type*} [Group G] [Monoid M] (f : G →* M)
     (d : G →* Multiplicative ℤ) (hf : (f '' (d.ker : Set G)).Finite) {x : G} (hx : d x ≠ 1)
     (hfx : IsOfFinOrder (f x)) (y : G) : IsOfFinOrder (f y) := by
