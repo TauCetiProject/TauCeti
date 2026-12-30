@@ -159,8 +159,9 @@ theorem exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
     (∃ g : CommHopfAlgCat.quotient H I ⟶ K, CommHopfAlgCat.mkQuotient H I ≫ g = f) ↔
       (derivationCompLieHom (B := k) f.hom).range ≤ I.lieSubalgebra (B := k) := by
   refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨g, rfl⟩ _ ⟨d, rfl⟩
-    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, derivationCompLieHom_mkQuotient,
+  · rintro ⟨g, rfl⟩ x hx
+    obtain ⟨d, rfl⟩ := (LieHom.mem_range _ _).mp hx
+    rw [derivationCompLieHom_hom_comp_apply, derivationCompLieHom_mkQuotient,
       lieSubalgebra_eq_range]
     exact LieHom.mem_range_self _ _
   · obtain ⟨g, ⟨hg, _⟩, _⟩ :=

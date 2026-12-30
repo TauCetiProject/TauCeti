@@ -111,7 +111,10 @@ private theorem exists_range_derivationCompLieHom_eq_range
   have hx := T.center_le_lieSubalgebra_definingIdeal hK (e.apply_mem_center_iff.mp hz)
   rw [T.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
   obtain ⟨t, rfl⟩ := hx
-  exact ⟨t, DFunLike.congr_fun hτ t⟩
+  have ht := DFunLike.congr_fun hτ t
+  rw [LieHom.comp_apply] at ht
+  exact (LieHom.mem_range _ _).mpr
+    ⟨t, ht.trans (congrArg Subtype.val (LieHom.equivRangeOfInjective_apply ..)).symm⟩
 
 /-- A homomorphism `γ` of Lie algebras from `Lie(Spec K)` that is a section of the differential of a
 homomorphism onto `Spec K` integrates if its restriction to a split maximal torus does. -/
@@ -135,7 +138,7 @@ private theorem exists_derivationCompLieHom_eq_of_section
     exact HopfIdeal.quotientLieHom_injective I
   have hcomp {x y} (hy : derivationCompLieHom (B := k) q.hom y = γ x) :
       derivationCompLieHom (B := k) (i ≫ q).hom y = x := by
-    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hy, hγ]
+    rw [derivationCompLieHom_hom_comp_apply, hy, hγ]
   have hsurj (x) : ∃ y, derivationCompLieHom (B := k) q.hom y = γ x :=
     (LieHom.mem_range _ _).mp (hI.ge (LieHom.mem_range_self γ x))
   -- The closed subgroup with Lie algebra the image of `γ` maps isomorphically to `Spec K`.
@@ -153,14 +156,12 @@ private theorem exists_derivationCompLieHom_eq_of_section
     rw [Category.assoc, hτ']
     refine _root_.CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
       (DiagonalizableGroup.geometricallyConnected_coordinateRing k _) _ _ (LieHom.ext fun t ↦ ?_)
-    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hτ,
-      LieHom.comp_apply, hγ]
+    rw [derivationCompLieHom_hom_comp_apply, hτ, LieHom.comp_apply, hγ]
   refine ⟨q ≫ inv (i ≫ q), LieHom.ext fun x ↦ ?_⟩
   obtain ⟨y, hy⟩ := hsurj x
-  rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, ← hy]
+  rw [derivationCompLieHom_hom_comp_apply, ← hy]
   conv_lhs => rw [← hcomp hy]
-  rw [← LieHom.comp_apply (derivationCompLieHom (B := k) (inv (i ≫ q)).hom),
-    ← derivationCompLieHom_comp, ← _root_.CommHopfAlgCat.hom_comp, IsIso.inv_hom_id,
+  rw [← derivationCompLieHom_hom_comp_apply (inv (i ≫ q)) (i ≫ q), IsIso.inv_hom_id,
     CommHopfAlgCat.hom_id_eq_bialgHom_id, derivationCompLieHom_id, LieHom.id_apply]
 
 /-- **Integration of Lie algebra homomorphisms from a reductive group.** Over a field of
@@ -182,7 +183,9 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
   let E := Derivation.tensorProductLieEquiv (R := k) (B := k) (H₁ := K) (H₂ := H)
   -- Integrate the graph of `θ` in the product `Spec K × Spec H`.
   let γ := E.symm.toLieHom.comp (LieHom.id.prod θ)
-  have hE (x) : E (γ x) = (x, θ x) := E.apply_symm_apply _
+  have hE (x) : E (γ x) = (x, θ x) := by
+    rw [LieHom.comp_apply, LieEquiv.coe_toLieHom, E.apply_symm_apply, LieHom.prod_apply,
+      LieHom.id_apply]
   have hγ := hE
   simp only [E, Derivation.tensorProductLieEquiv_apply, Prod.ext_iff,
     ← derivationCompLieHom_apply] at hγ
@@ -200,7 +203,7 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
     (_root_.CommHopfAlgCat.includeLeft K H) γ (fun x ↦ (hγ x).1) τ hτ
   let f := _root_.CommHopfAlgCat.includeRight K H ≫ g
   have hf : derivationCompLieHom (B := k) f.hom = θ := LieHom.ext fun x ↦ by
-    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hg]
+    rw [derivationCompLieHom_hom_comp_apply, hg]
     exact (hγ x).2
   refine ⟨f, ⟨hf, ?_⟩, fun f' hf' ↦
     f'.eq_of_derivationCompLieHom_eq_of_geometricallyConnected hK.geometricallyConnected f

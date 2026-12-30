@@ -96,6 +96,8 @@ finite type over a field. -/
 theorem geometricallyConnected_quotient_lieHull {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     (S : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))) :
     geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H (lieHull S)) := by
+  -- The identity component is defined for groups bundled with a proof of finite type. The quotient
+  -- of such a group abbreviates the quotient of the underlying group.
   let I : HopfIdeal k (FiniteTypeCommHopfAlgCat.of k H) := lieHull S
   -- The identity component of the hull has the same Lie algebra, so it contains the hull.
   have hI : I.identityComponent = I := le_antisymm

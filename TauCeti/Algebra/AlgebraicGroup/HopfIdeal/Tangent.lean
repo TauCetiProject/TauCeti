@@ -173,6 +173,7 @@ theorem lieSubalgebra_eq_range (I : HopfIdeal R H) :
 
 /-- The differential of the quotient morphism `H ⟶ H ⧸ I` is the inclusion of the Lie algebra of the
 closed subgroup. -/
+@[simp]
 theorem derivationCompLieHom_mkQuotient {H : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H) :
     derivationCompLieHom (B := B) (CommHopfAlgCat.mkQuotient H I).hom = quotientLieHom I :=
   LieHom.ext fun d ↦ by

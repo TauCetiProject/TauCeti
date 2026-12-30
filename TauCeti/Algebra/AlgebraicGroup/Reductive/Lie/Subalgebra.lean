@@ -166,7 +166,7 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
   have hW : W.stabilizerHopfIdeal H ≤ I := by
     refine Submodule.stabilizerHopfIdeal_le_lieHull_iff.mpr fun d hd w hw ↦ ?_
     rw [Derivation.differential_adjointComodule, hmem, LieEquiv.map_lie, e.apply_symm_apply]
-    exact 𝔪.lie_mem hd hw
+    exact 𝔪.lie_mem hd ((hmem w).mp hw)
   -- The hull stabilizes `𝔪` and a complement of it under the adjoint representation.
   obtain ⟨W', hWW', hW'⟩ := exists_isCompl_stabilizerHopfIdeal_le_lieHull hZ _ W hW
   have hstable {U : Submodule k (Module.Dual k (Bialgebra.CotangentSpace k H))}
@@ -179,7 +179,7 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
     (hWW'.sup_eq_top ▸ Submodule.mem_top (x := e.symm y))
   have hqI : e q ∈ I.lieSubalgebra (B := k) := by
     rw [← sub_eq_iff_eq_add'.mpr hwq.symm, map_sub, e.apply_symm_apply]
-    exact sub_mem hy (subset_lieSubalgebra_lieHull _ hw)
+    exact sub_mem hy (subset_lieSubalgebra_lieHull _ ((hmem w).mp hw))
   -- The component of `y` in the complement commutes with `𝔪`, hence with the whole hull.
   have hqstab : Comodule.stabilizerHopfIdeal k H q ≤ I := by
     refine le_lieHull_iff.mpr fun d hd ↦ ?_
@@ -233,8 +233,7 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
     obtain ⟨t, ht⟩ := hZ z hz
     have hjz : j z = derivationCompLieHom (B := k) τ'.hom t := by
       apply hqinj
-      rw [hj, ← LieHom.comp_apply, ← derivationCompLieHom_comp, ← _root_.CommHopfAlgCat.hom_comp,
-        hτ']
+      rw [hj, ← derivationCompLieHom_hom_comp_apply, hτ']
       exact ht.symm
     have hjd : derivationCompLieHom (B := k) p.hom (j d) = 0 := by
       -- `Spec A` is commutative, so its Lie algebra is abelian.
@@ -242,8 +241,8 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
         ((derivationCompLieHom (B := k) p.hom).comp j).toLinearMap
         (fun x y ↦ by rw [LieHom.coe_toLinearMap, LieHom.map_lie, trivial_lie_zero]) hd
       rwa [LinearMap.mem_ker, LieHom.coe_toLinearMap, LieHom.comp_apply] at h
-    rw [map_add, map_add, hjd, add_zero, hjz, ← LieHom.comp_apply, ← derivationCompLieHom_comp,
-      ← _root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_apply]
+    rw [map_add, map_add, hjd, add_zero, hjz, ← derivationCompLieHom_hom_comp_apply,
+      derivationCompLieHom_apply]
     exact derivationComp_mem_lieSubalgebra_of_forall_eq_zero (fun x hx ↦ (mem_ker _).mp hx) t
   have hJ : (J.map p.hom).comapOfSurjective q.hom hq ≤ I := by
     conv_rhs => rw [hI]
@@ -314,15 +313,14 @@ theorem lieSubalgebra_lieHull_of_hasCentralRadical [Algebra.FiniteType k H]
   rw [lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient, LieHom.mem_range] at hx
   obtain ⟨y, rfl⟩ := hx
   obtain ⟨t, ht⟩ := hsurj (derivationCompLieHom (B := k) p.hom y)
-  rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at ht
+  rw [derivationCompLieHom_hom_comp_apply] at ht
   have hy : y - derivationCompLieHom (B := k) τ'.hom t ∈ LieAlgebra.derivedSeries k _ 1 := by
     rw [hQ.derivedSeries_eq_lieIdeal_derivedDefiningIdeal,
       ← CommHopfAlgCat.ker_derivationCompLieHom_coinvariantsι_derivedDefiningIdeal, LieHom.mem_ker,
       map_sub, sub_eq_zero]
     exact ht.symm
   have hyt := derivationCompLieHom_mkQuotient_mem_of_mem_derivedSeries hZ rfl hy
-  rw [map_sub, ← LieHom.comp_apply, ← derivationCompLieHom_comp, ← _root_.CommHopfAlgCat.hom_comp,
-    hτ'] at hyt
+  rw [map_sub, ← derivationCompLieHom_hom_comp_apply, hτ'] at hyt
   exact (𝔪.toSubmodule.sub_mem_iff_left (hτ (LieHom.mem_range_self _ t))).mp hyt
 
 end HopfIdeal

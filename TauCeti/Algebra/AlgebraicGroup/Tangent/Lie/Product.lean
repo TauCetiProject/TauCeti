@@ -342,9 +342,14 @@ theorem surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
       ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g))) ↔
       Surjective ((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
   let e := Derivation.tensorProductLieEquiv (R := R) (B := D) (H₁ := A) (H₂ := B)
-  rw [← EquivLike.comp_surjective _ e]
-  exact iff_of_eq (congrArg Surjective (funext
-    (Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map f g)))
+  have he : e ∘ derivationCompLieHom (B := D)
+      ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)) =
+      ⇑((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
+    funext x
+    rw [Function.comp_apply, LieHom.prod_apply,
+      Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map]
+  rw [← he]
+  exact (EquivLike.comp_surjective _ e).symm
 
 end Product
 

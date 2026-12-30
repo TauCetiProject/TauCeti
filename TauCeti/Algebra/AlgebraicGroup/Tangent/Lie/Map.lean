@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.CommHopfAlgCat
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -26,6 +27,9 @@ termwise; the algebra half already entered in `derivationComp`, which needs
 * `BialgHom.toConvLieHom_derivationComp`: in plain coefficients, the differential is
   precomposition in the convolution algebra.
 * `TauCeti.derivationCompLieHom`: the differential as a morphism of Lie algebras.
+* `TauCeti.derivationCompLieHom_comp`, `TauCeti.derivationCompLieHom_hom_comp_apply`: the
+  differential of a composite, for bialgebra morphisms and in the category of commutative Hopf
+  algebras.
 * `TauCeti.derivationCompLieHom_injective_of_surjective`: the differential of a surjective
   bialgebra morphism is injective.
 * `TauCeti.derivationCompLieHom_bijective_of_surjective_of_finrank_eq`: a surjective
@@ -189,6 +193,15 @@ theorem derivationCompLieHom_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
   ext d
   simp only [derivationCompLieHom_apply, LieHom.comp_apply, derivationComp_comp,
     LinearMap.coe_comp, Function.comp_apply]
+
+open CategoryTheory in
+/-- The differential of a composite of morphisms of commutative Hopf algebras, evaluated at a
+tangent vector. -/
+theorem derivationCompLieHom_hom_comp_apply {H K L : _root_.CommHopfAlgCat R} (f : H ⟶ K)
+    (g : K ⟶ L) (d : Derivation R L (Bialgebra.CounitAlgebra R L B)) :
+    derivationCompLieHom (B := B) (f ≫ g).hom d =
+      derivationCompLieHom (B := B) f.hom (derivationCompLieHom (B := B) g.hom d) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply]
 
 end LieHom
 
