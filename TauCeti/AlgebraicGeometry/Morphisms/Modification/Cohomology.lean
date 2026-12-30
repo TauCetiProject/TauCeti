@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Scheme
 
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Contraction
