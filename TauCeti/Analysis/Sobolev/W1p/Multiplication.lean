@@ -165,7 +165,6 @@ theorem W1p.eLpNorm_le_eLpNorm_value_contDiffSMul (hpsi : ContDiff ℝ ∞ psi)
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hs
       (W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u), huf,
     ae_restrict_of_ae_restrict_of_subset hsub (ae_restrict_mem hm)] with x h1 h2 hx
-  rw [Set.mem_ofPred_eq] at hx
   rw [h1, ← h2, hx, one_smul]
 
 /-- **The Leibniz rule in `W^{1,p}(Ω)`**: the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`. -/
