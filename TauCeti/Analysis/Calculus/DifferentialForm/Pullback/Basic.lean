@@ -17,6 +17,11 @@ changes be used only on their chart overlaps, without conditions on their total 
 The source set can have boundary: it need only have unique derivatives and accumulate at the
 point from its interior. The latter condition guarantees symmetry of the second derivative.
 
+The flat pullback `(ζ ∘ g) (dg)` of a form `ζ` along a map `g` only depends on the germ of `g`
+(`TauCeti.compContinuousLinearMap_fderiv_congr`), satisfies the chain rule
+(`TauCeti.compContinuousLinearMap_fderiv_comp`) and vanishes over the zeros of `ζ`
+(`TauCeti.compContinuousLinearMap_apply_eq_zero`).
+
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Chapter 14.
@@ -67,5 +72,29 @@ theorem extDerivWithin_pullback_of_preimage_mem_nhdsWithin
     hxc' ⟨hxs, hxu⟩ (fun y hy ↦ hut ⟨hy.2, hy.1⟩)
   rw [extDerivWithin_congr_set heq, fderivWithin_inter hux] at hlocal
   exact hpull.extDerivWithin_eq (by rw [fderivWithin_inter hux]) |>.symm.trans hlocal
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+
+/-- The flat pullback of a form at a point only depends on the germ of the map. -/
+theorem compContinuousLinearMap_fderiv_congr (ζ : F → F [⋀^Fin k]→L[𝕜] G) {g g' : V → F}
+    {c : V} (h : g =ᶠ[𝓝 c] g') :
+    (ζ (g c)).compContinuousLinearMap (fderiv 𝕜 g c) =
+      (ζ (g' c)).compContinuousLinearMap (fderiv 𝕜 g' c) := by
+  rw [h.fderiv_eq, h.self_of_nhds]
+
+/-- The chain rule for flat pullbacks of forms: `g^* (ψ^* ζ) = (ψ ∘ g)^* ζ` at a point. -/
+theorem compContinuousLinearMap_fderiv_comp {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (ζ : W → W [⋀^Fin k]→L[𝕜] G) {ψ : F → W} {g : V → F} {c : V}
+    (hψ : DifferentiableAt 𝕜 ψ (g c)) (hg : DifferentiableAt 𝕜 g c) :
+    ((ζ (ψ (g c))).compContinuousLinearMap (fderiv 𝕜 ψ (g c))).compContinuousLinearMap
+        (fderiv 𝕜 g c) = (ζ ((ψ ∘ g) c)).compContinuousLinearMap (fderiv 𝕜 (ψ ∘ g) c) := by
+  ext v
+  rw [fderiv_comp c hψ hg]
+  simp [Function.comp_def]
+
+/-- The flat pullback of a form vanishes at the points over which the form vanishes. -/
+theorem compContinuousLinearMap_apply_eq_zero (ζ : F → F [⋀^Fin k]→L[𝕜] G) {y : F}
+    (h : ζ y = 0) (L : V →L[𝕜] F) (b : Fin k → V) : (ζ y).compContinuousLinearMap L b = 0 := by
+  simp [h]
 
 end TauCeti
