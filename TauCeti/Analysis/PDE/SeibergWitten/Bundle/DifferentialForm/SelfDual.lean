@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
+import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Topology.VectorBundle.SpinStructure.Wedge
 
@@ -43,16 +46,24 @@ imaginary form `i α`.
 * `TauCeti.SpinCStructure.selfDualPartSection`: the self-dual part of smooth two-forms.
 * `TauCeti.SpinCStructure.selfDualDerivSection`: the operator `d⁺`.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection`: the self-dual curvature `F_A⁺`.
+* `TauCeti.SpinCStructure.selfDualFormEquiv`: if `s` induces the orientation of `M`, the self-dual
+  two-forms on `T_x M` are identified with `Λ⁺_s x`.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.contMDiff_twoFormBundleEquivAlternatingForm_symm`: the two-vector of a
   smooth two-form is a smooth section of `Λ²_s`.
+* `TauCeti.SpinCStructure.contMDiff_twoFormBundleEquivAlternatingForm`: conversely, the two-form
+  of a smooth section of `Λ²_s` is smooth.
+* `TauCeti.SpinCStructure.contMDiff_cliffordRestriction_alternatingFormEquiv_symm`: for a smooth
+  two-form `β` and a smooth section `ψ` of `W⁺`, the section `C(β) ψ` is smooth.
 * `TauCeti.SpinCStructure.selfDualDerivSection_mem_differentialOperators_one`: `d⁺` has order one.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection_add_mpullback_proj_mapCoeff`:
   `F_{A + iθ}⁺ = F_A⁺ + d⁺θ`.
 * `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_selfDualPartForm`: if `s` induces the
   orientation of `M`, the self-dual part in `Λ⁺_s` is the self-dual part of forms on `M`.
+* `TauCeti.SpinCStructure.selfDualPartForm_selfDualProjCLM`: the self-dual part in `Λ⁺_s` of a
+  two-form only depends on its self-dual part.
 
 ## References
 
@@ -211,6 +222,58 @@ theorem contMDiff_twoFormBundleEquivAlternatingForm_symm (η : SmoothForm I M �
     (Riemannian.Tensor.sum_inner_chartDualFrame_smul (I := I) x hy v).2]
   simp only [bilinearMap_wedgeL_vectorEquiv]
 
+include hs in
+/-- **The form of a smooth section of `Λ²_s` is smooth.** If `α` is a smooth section of the
+two-form bundle `Λ²_s` of a smooth `Spinᶜ` structure, then the alternating forms `α_x` on the
+tangent spaces form a smooth section of `Λ² T*M`. This is the converse of
+`TauCeti.SpinCStructure.contMDiff_twoFormBundleEquivAlternatingForm_symm`. -/
+theorem contMDiff_twoFormBundleEquivAlternatingForm [ContMDiffFiberBundle ∞ SpinC s.P I IC]
+    [T2Space M] {α : ∀ x, s.twoFormBundle hQ b x}
+    (hα : ContMDiff I (I.prod 𝓘(ℝ, TwoFormModel hQ b)) ∞
+      (fun x ↦ TotalSpace.mk' (TwoFormModel hQ b) x (α x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, EM [⋀^Fin 2]→L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (EM [⋀^Fin 2]→L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) x
+        (s.twoFormBundleEquivAlternatingForm hQ b x (α x))) := by
+  have : ContMDiffSMul IC 𝓘(ℝ, TwoFormModel hQ b) ∞ SpinC (TwoFormModel hQ b) :=
+    ContinuousSMul.contMDiffSMul _
+  have : ContMDiffVectorBundle ∞ (TwoFormModel hQ b) (s.twoFormBundle hQ b) I :=
+    AssociatedBundle.contMDiffVectorBundle IC
+  let Φ (x : M) : (TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) ≃L[ℝ] s.twoFormBundle hQ b x :=
+    (s.twoFormBundleEquivAlternatingForm hQ b x).symm.toContinuousLinearEquiv
+  have hΦ : ContMDiff I (I.prod 𝓘(ℝ, (EM [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] TwoFormModel hQ b)) ∞
+      (fun x ↦ TotalSpace.mk' ((EM [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] TwoFormModel hQ b)
+        (E := fun x : M ↦ (TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) →L[ℝ]
+          s.twoFormBundle hQ b x) x (Φ x).toContinuousLinearMap) := by
+    rw [Manifold.contMDiff_hom_iff]
+    intro η hη
+    refine (s.contMDiff_twoFormBundleEquivAlternatingForm_symm (hQ := hQ) (b := b) hs
+      (SmoothBundleForm.ofContMDiffSection (I := I) (F := ℝ) (V := Trivial M ℝ)
+        ⟨η, hη⟩)).congr fun x ↦ ?_
+    simp only [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.coeFn_mk, Φ,
+      ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
+  exact hΦ.clm_bundle_equiv_symm.clm_bundle_apply hα
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+
+include hs in
+/-- **The Clifford action of a smooth two-form is smooth**: for a smooth real two-form `β`, read as
+a field of two-vectors, and a smooth section `ψ` of `W⁺`, the section `C(β) ψ` of `W⁺` is smooth. -/
+theorem contMDiff_cliffordRestriction_alternatingFormEquiv_symm (β : SmoothForm I M ℝ 2)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hψ : ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y))) :
+    ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y
+        (s.cliffordRestriction o hQ b ρ hρ y
+          ((alternatingFormEquiv (TangentSpace I y) 2).symm (β.val y)) (ψ y))) := by
+  simpa only [twoFormBundleEquivAlternatingForm_symm_apply,
+    cliffordRestrictionTwoFormBundle_twoFormEquiv] using
+    (s.contMDiff_twoFormBundleEquivAlternatingForm_symm (hQ := hQ) (b := b) hs
+      β).cliffordRestrictionTwoFormBundle hψ
+
 local notation "Λ⁺" => selfDual o hQ b
 
 variable (o hQ b) in
@@ -334,6 +397,69 @@ theorem twoFormBundleEquivAlternatingForm_selfDualPartForm {x : M}
       selfDualProjCLM om x η := by
   rw [selfDualTwoFormBundleInclusion_selfDualPartForm,
     ← selfDualProjCLM_twoFormBundleEquivAlternatingForm hs, LinearEquiv.apply_symm_apply]
+
+/-- **The two models of the self-dual two-forms**: when `s` induces the orientation of `M` at `x`,
+taking the self-dual part in `Λ⁺_s x` (`TauCeti.SpinCStructure.selfDualPartForm`) is an equivalence
+from the self-dual two-forms on `T_x M` to `Λ⁺_s x`. The inverse sends a vector of `Λ⁺_s x` to its
+two-form. -/
+def selfDualFormEquiv {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) :
+    selfDualSubspace om x ≃ₗ[ℝ] s.selfDualTwoFormBundle o hQ b x :=
+  .ofBijective (s.selfDualPartForm o hQ b x ∘ₗ (selfDualSubspace om x).subtype) <| by
+    refine ⟨fun β γ h ↦ Subtype.ext ?_, fun α ↦ ?_⟩
+    · have h' := congrArg (fun α ↦ s.twoFormBundleEquivAlternatingForm hQ b x
+        (s.selfDualTwoFormBundleInclusion o hQ b α)) h
+      simpa only [LinearMap.comp_apply, Submodule.subtype_apply,
+        twoFormBundleEquivAlternatingForm_selfDualPartForm hs,
+        selfDualProjCLM_eq_self_of_mem β.property, selfDualProjCLM_eq_self_of_mem γ.property]
+        using h'
+    · have h :=
+        s.selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion α
+      refine ⟨⟨s.twoFormBundleEquivAlternatingForm hQ b x
+        (s.selfDualTwoFormBundleInclusion o hQ b α), ?_⟩, h⟩
+      rw [← h, twoFormBundleEquivAlternatingForm_selfDualPartForm hs]
+      exact selfDualProjCLM_mem_selfDualSubspace om even_two x _
+
+/-- The vector of `Λ⁺_s` of a self-dual two-form is its self-dual part. -/
+@[simp]
+theorem selfDualFormEquiv_apply {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (β : selfDualSubspace om x) :
+    selfDualFormEquiv (hQ := hQ) hs β = s.selfDualPartForm o hQ b x β :=
+  (rfl)
+
+/-- The two-form of a vector of `Λ⁺_s`. -/
+@[simp]
+theorem coe_selfDualFormEquiv_symm_apply {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (α : s.selfDualTwoFormBundle o hQ b x) :
+    ((selfDualFormEquiv hs).symm α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
+      s.twoFormBundleEquivAlternatingForm hQ b x (s.selfDualTwoFormBundleInclusion o hQ b α) := by
+  obtain ⟨β, rfl⟩ := (selfDualFormEquiv (hQ := hQ) hs).surjective α
+  rw [LinearEquiv.symm_apply_apply, selfDualFormEquiv_apply,
+    twoFormBundleEquivAlternatingForm_selfDualPartForm hs,
+    selfDualProjCLM_eq_self_of_mem β.property]
+
+/-- **The self-dual part of a self-dual form**: when `s` induces the orientation of `M` at `x`,
+the two-form of the self-dual part in `Λ⁺_s x` of a self-dual two-form `η` of `M` at `x` is `η`. -/
+theorem twoFormBundleEquivAlternatingForm_selfDualPartForm_of_mem {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) {η : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ}
+    (hη : η ∈ selfDualSubspace om x) :
+    s.twoFormBundleEquivAlternatingForm hQ b x
+        (s.selfDualTwoFormBundleInclusion o hQ b (s.selfDualPartForm o hQ b x η)) = η := by
+  rw [twoFormBundleEquivAlternatingForm_selfDualPartForm hs, selfDualProjCLM_eq_self_of_mem hη]
+
+/-- **The self-dual part in `Λ⁺_s` only sees the self-dual part**: when `s` induces the orientation
+of `M` at `x`, a two-form `η` of `M` at `x` and its self-dual part `(η + ⋆η) / 2` have the same
+self-dual part in `Λ⁺_s x`. -/
+theorem selfDualPartForm_selfDualProjCLM {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (η : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) :
+    s.selfDualPartForm o hQ b x (selfDualProjCLM om x η) = s.selfDualPartForm o hQ b x η := by
+  rw [← twoFormBundleEquivAlternatingForm_selfDualPartForm (hQ := hQ) (b := b) hs η,
+    selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion]
 
 end Oriented
 

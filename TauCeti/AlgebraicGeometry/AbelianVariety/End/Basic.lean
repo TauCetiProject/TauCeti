@@ -159,6 +159,15 @@ instance instMonoid (A : AbelianVariety K) : Monoid (End A) :=
 
 @[simp] lemma toHom_mul (x y : End A) : toHom (x * y) = toHom y ≫ toHom x := toHom_ofHom _
 
+/-- Forgetting to schemes over the base field preserves powers of endomorphisms. -/
+lemma toOverHom_pow (x : End A) (n : ℕ) :
+    Hom.toOverHom (x ^ n).toHom = (CategoryTheory.End.of (Hom.toOverHom x.toHom) ^ n).asHom := by
+  let F : End A →* CategoryTheory.End A.toOver :=
+    (Hom.toOverFunctor.mapEnd A).comp (categoryEndEquiv A).mulEquiv.toMonoidHom
+  -- The equivalence takes the categorical endomorphism of x.toHom, and mapEnd
+  -- applies the forgetful functor defining Hom.toOverHom to that morphism.
+  exact congrArg CategoryTheory.End.asHom (map_pow F x n)
+
 /-- Composing two endomorphisms is multiplying them in the endomorphism ring, in the reversed
 order. -/
 lemma ofHom_comp (f g : A ⟶ A) : ofHom (f ≫ g) = ofHom g * ofHom f := by ext; simp

@@ -35,7 +35,9 @@ the index theory of cylindrical ends applies:
 
 * it is `C³`, one-periodic, and infinitesimally symplectic for `Im ⟪·, ·⟫`
   (`contDiff_trivializedCoeff`, `periodic_trivializedCoeff`, `im_inner_trivializedCoeff_add_eq_zero`
-  in the namespace `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`);
+  in the namespace `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`), so for a one-periodic orbit, which
+  need not be contractible, it is an infinitesimally symplectic loop on the circle
+  (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.exists_loop_trivializedCoeff`);
 * the frame carries its propagator to the linearized flow along the orbit, read forwards
   (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_dysonSeriesLeft`) and over the previous
   period (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_sub_one_dysonSeriesLeft`);
@@ -174,6 +176,35 @@ theorem periodic_trivializedCoeff (h : IsUnitaryOrbitFrame ω J G x Θ Ψ) :
   periodic_trivializedCoeff_of_comp (h.contDiff.differentiable (by norm_num)) h.isInvertible
     (h.mfderiv_comp_add_one hX hG hx hfix)
     fun _ ↦ (ContinuousLinearMap.comp_zero _).trans (ContinuousLinearMap.zero_comp _).symm
+
+omit hx hfix in
+/-- **The coefficient of an orbit as a loop.** Let `ω` be a nondegenerate two-form, not necessarily
+closed. For a unitary frame near a one-periodic orbit `γ` of a periodic Hamiltonian `G` with `C¹`
+Hamiltonian vector field, with the family `Ψ`, the coefficient `S_t = -Ψ_t⁻¹ Ψ'_t` of the orbit is
+a loop `S` on the circle which is infinitesimally symplectic for `Im ⟪·, ·⟫`. The orbit need be
+neither contractible nor nondegenerate; when it is nondegenerate, the return map of `S` has no
+eigenvalue `1` (`not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff`). -/
+theorem exists_loop_trivializedCoeff (hω : ω.IsNondegenerate)
+    {γ : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1}
+    (h : IsUnitaryOrbitFrame ω J G (γ.val 0) Θ Ψ) :
+    ∃ S : C(AddCircle (1 : ℝ), F →L[ℝ] F),
+      (fun t : ℝ ↦ S t) = trivializedCoeff Ψ (fun _ ↦ 0) ∧
+      ∀ θ v w, (inner ℂ (S θ v) w).im + (inner ℂ v (S θ w)).im = 0 := by
+  -- `Ψ_0` identifies `F` with the finite-dimensional space `E`, so `F` is complete.
+  obtain ⟨e, -⟩ := h.isInvertible 0
+  have : FiniteDimensional ℝ F := e.symm.toLinearEquiv.finiteDimensional
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  have hγ := (mem_periodicSolutions.1 γ.property).1
+  have hfix : IsFixedPt
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 (0 + 1)) (γ.val 0) :=
+    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 (0 + 1)).trans
+      ((mem_periodicSolutions.1 γ.property).2 0)
+  have hper := h.periodic_trivializedCoeff hX hG
+    (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 (0 + 1)) hfix
+  refine ⟨⟨hper.lift, h.contDiff_trivializedCoeff.continuous.quotient_liftOn' _⟩,
+    funext fun t ↦ hper.lift_coe t, fun θ v w ↦ ?_⟩
+  induction θ using QuotientAddGroup.induction_on with
+  | H t => exact h.im_inner_trivializedCoeff_add_eq_zero hω t v w
 
 omit hX hG hx hfix [T2Space M] [BoundarylessManifold I M] in
 /-- **The frame carries the propagator to the linearized flow.** In a unitary frame, the propagator

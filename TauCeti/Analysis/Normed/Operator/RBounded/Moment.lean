@@ -13,9 +13,10 @@ public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 A comparison of random-sum moments on the output space and a comparison in the reverse
 direction on the input space transfer an operator family's bound between two pairs of
-moments. The two comparison factors are paid independently. The coefficient law need not
-be a sign or Gaussian law. If the input comparison factor is zero, its scalar moment at
-the old input exponent must be nonzero. Zero comparison factors and zero spaces are allowed.
+moments. The two comparison factors are paid independently, and only the output factor is paid
+when the input moment does not change. The coefficient law need not be a sign or Gaussian
+law. If the input comparison factor is zero, its scalar moment at the old input exponent must
+be nonzero. Zero comparison factors and zero spaces are allowed.
 
 For real signs, Kahane's inequality supplies explicit factors at all positive finite
 moments. Consequently, finiteness of the two-moment family bound is independent of both
@@ -85,6 +86,21 @@ theorem familyBound_le_mul_of_momentBound (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 
       mul_le_mul_right (lawNorm_le_familyBound_mul hS hT hxr) _
     _ ≤ A * (familyBound ν s r S * (B * lawNorm ν q x)) := by gcongr; exact hin' k x
     _ = (A : ℝ≥0∞) * familyBound ν s r S * B * lawNorm ν q x := by ac_rfl
+
+omit [OpensMeasurableSpace 𝕜] in
+/-- Changing only the output moment from `s` to `p` costs the moment-comparison factor `A` of the
+output space. All moments and the family bound may be infinite. -/
+theorem familyBound_le_mul_familyBound_of_momentBound (hout : MomentBound ν Y p s A) :
+    familyBound ν p q S ≤ A * familyBound ν s q S := by
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  calc
+    lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x
+        ≤ A * lawNorm ν s (fun i ↦ T i (x i)) / lawNorm ν q x :=
+      ENNReal.div_le_div_right
+        (by simpa only [lawNorm_def] using momentBound_iff.1 hout k fun i ↦ T i (x i)) _
+    _ = A * (lawNorm ν s (fun i ↦ T i (x i)) / lawNorm ν q x) := mul_div_assoc ..
+    _ ≤ A * familyBound ν s q S := by gcongr; exact div_le_familyBound hT x
 
 end MomentBound
 

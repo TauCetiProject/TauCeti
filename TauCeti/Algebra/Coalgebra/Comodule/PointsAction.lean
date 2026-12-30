@@ -72,6 +72,8 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint`: the endomorphism of `A ⊗[R] V` attached to a point.
 * `TauCeti.Comodule.endOfPoint_one_tmul_eq_iff`: a point fixes `1 ⊗ v` exactly when it sends the
   coefficients of `coact v` to those of `v ⊗ 1`.
+* `TauCeti.Comodule.comp_endOfPoint_eq_smul_iff`: a linear form `ψ` satisfies `ψ ∘ g = c • ψ`
+  exactly when this holds at the elements `1 ⊗ v`.
 * `TauCeti.Comodule.mem_fixedSubcomodule_iff_endOfPoint_of_injective`: a point at which
   `V ⊗[R] H → V ⊗[R] A` is injective detects the fixed vectors.
 * `TauCeti.Comodule.mem_fixedSubcomodule_iff_endOfPoint_algEquiv` and
@@ -250,6 +252,17 @@ theorem endOfPoint_one_tmul_eq_iff (g : H →ₐ[R] A) (v : V) :
       g.toLinearMap.lTensor V (coact (R := R) (C := H) v) = v ⊗ₜ[R] (1 : A) := by
   rw [endOfPoint_tmul, one_smul, ← TensorProduct.comm_tmul R V A v 1,
     (TensorProduct.comm R V A).injective.eq_iff]
+
+/-- A linear form `ψ` on `A ⊗ V` satisfies `ψ ∘ g = c • ψ` for a point `g` if and only if this holds
+at the elements `1 ⊗ v`. The condition is stated in terms of the restriction `V → A` of `ψ`. -/
+theorem comp_endOfPoint_eq_smul_iff {g : H →ₐ[R] A} {c : A} {ψ : Module.Dual A (A ⊗[R] V)} :
+    ψ ∘ₗ endOfPoint V g = c • ψ ↔
+      ∀ v : V, LinearMap.liftBaseChange A ((LinearMap.liftBaseChangeEquiv A).symm ψ)
+        (endOfPoint V g (1 ⊗ₜ[R] v)) = c * (LinearMap.liftBaseChangeEquiv A).symm ψ v := by
+  rw [LinearMap.liftBaseChange, LinearEquiv.apply_symm_apply]
+  refine ⟨fun h v ↦ by simpa using LinearMap.congr_fun h (1 ⊗ₜ[R] v), fun h ↦ ?_⟩
+  ext v
+  simpa using h v
 
 section BaseChange
 

@@ -12,6 +12,9 @@ import Mathlib.Topology.Instances.Real.Lemmas
 # Uniqueness of the garment-consistent division
 For nonnegative claims and an estate between `0` and the total claim, exactly one division is
 garment-consistent (Aumann–Maschler), and the Talmud allocation exists and is a division.
+Consequently a garment-consistent division is always the Talmud allocation, and under these
+hypotheses the garment-consistent divisions are exactly the Talmud allocations
+(`isDivision_isGarmentConsistent_iff_isTalmudAllocation`).
 ## References
 * A. Karlin and Y. Peres, *Game Theory, Alive*, Theorem 11.2.3 and its proof (pp. 200–201).
 * R. J. Aumann and M. Maschler, Game theoretic analysis of a bankruptcy problem from the Talmud,
@@ -81,4 +84,19 @@ theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE 
   obtain ⟨x, hx⟩ := exists_isTalmudAllocation hE hED; have hD := hx.isDivision hd hE hED
   exact ⟨x, ⟨hD, hx.isGarmentConsistent⟩, fun y ⟨hyD, hyc⟩ ↦
     hyc.eq_of_sum_eq hx.isGarmentConsistent (hyD.sum_eq.trans hD.sum_eq.symm)⟩
+/-- A garment-consistent division of `E` is the Talmud allocation of `E`. No hypothesis on the
+claims or the estate is needed: a division bounds the estate between `0` and the total claim. -/
+theorem IsDivision.isTalmudAllocation (hD : IsDivision d E x) (hc : IsGarmentConsistent d x) :
+    IsTalmudAllocation d E x := by
+  obtain ⟨y, hy⟩ := exists_isTalmudAllocation (d := d)
+    (hD.sum_eq ▸ Finset.sum_nonneg fun i _ ↦ hD.nonneg i)
+    (hD.sum_eq ▸ Finset.sum_le_sum fun i _ ↦ hD.le i)
+  rwa [hc.eq_of_sum_eq hy.isGarmentConsistent (hD.sum_eq.trans hy.sum_eq.symm)]
+/-- For nonnegative claims `d` and an estate `E` between `0` and the total claim, the
+garment-consistent divisions of `E` are exactly the Talmud allocations of `E`. -/
+theorem isDivision_isGarmentConsistent_iff_isTalmudAllocation (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
+    (hED : E ≤ ∑ i, d i) :
+    IsDivision d E x ∧ IsGarmentConsistent d x ↔ IsTalmudAllocation d E x :=
+  ⟨fun h ↦ h.1.isTalmudAllocation h.2,
+    fun h ↦ ⟨h.isDivision hd hE hED, h.isGarmentConsistent⟩⟩
 end TauCeti.FairDivision

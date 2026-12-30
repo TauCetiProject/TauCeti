@@ -79,6 +79,8 @@ layer deferred above.
   among the numerators.
 * `TauCeti.ValuationSpectrum.rationalSubset_image_mul_right` : multiplying every numerator and
   the denominator by the same unit does not change the rational subset.
+* `mem_spaBasicOpen_one_iff` and `isTopologicalBasis_spaBasicOpen_one` : over a field, the
+  opens requiring a finite set to lie in the valuation subring form a basis.
 * `TauCeti.ValuationSpectrum.rationalSubset_singleton_one` and
   `TauCeti.ValuationSpectrum.spaBasicOpen_singleton_one` : the whole spectrum is the
   rational subset `R({1}/1)` — Wedhorn's "`Spa (A, A⁺)` itself is rational".
@@ -339,6 +341,41 @@ def spaBasicOpen (Aplus : Subring A) (T : Finset A) (s : A) :
 theorem mem_spaBasicOpen {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa Aplus)} :
     v ∈ spaBasicOpen Aplus T s ↔ (v : Spv A) ∈ rationalSubset Aplus T s :=
   Iff.rfl
+
+/-- **Membership in `spaBasicOpen` by inequalities**: `v ∈ R(T/s)` exactly when `v(t) ≤ v(s)` for
+every `t ∈ T` and `v(s) ≠ 0`. -/
+theorem mem_spaBasicOpen_iff_vle {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa Aplus)} :
+    v ∈ spaBasicOpen Aplus T s ↔
+      (∀ t ∈ T, (v : Spv A).toValuativeRel.vle t s) ∧ ¬ (v : Spv A).toValuativeRel.vle s 0 := by
+  simp only [mem_spaBasicOpen, mem_rationalSubset_iff, v.property, true_and]
+
+section Field
+
+variable {K : Type*} [Field K] [TopologicalSpace K] {R : Subring K}
+
+/-- The rational open with denominator one requires every numerator to lie in the
+valuation subring of the point. -/
+-- `mem_spaBasicOpen` already simplifies the left side.
+theorem mem_spaBasicOpen_one_iff {w : spa R} {s : Finset K} :
+    w ∈ spaBasicOpen R s 1 ↔ (s : Set K) ⊆ w.val.valuation.valuationSubring := by
+  simp only [mem_spaBasicOpen_iff_vle, w.val.toValuativeRel.not_vle_one_zero,
+    not_false_eq_true, and_true, Set.subset_def, SetLike.mem_coe,
+    mem_valuationSubring_iff_vle]
+
+/-- Over a field the rational opens with denominator one already form a basis. -/
+theorem isTopologicalBasis_spaBasicOpen_one (R : Subring K) :
+    TopologicalSpace.IsTopologicalBasis
+      (Set.range fun s : Finset K ↦ (spaBasicOpen R s 1 : Set (spa R))) := by
+  have h := isTopologicalBasis_setOf_subset_valuationSubring.induced
+    (Subtype.val : spa R → Spv K)
+  rw [← Set.range_comp'] at h
+  have heq : (fun s : Finset K ↦ (spaBasicOpen R s 1 : Set (spa R))) =
+      fun s : Finset K ↦ (Subtype.val : spa R → Spv K) ⁻¹'
+        {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring} :=
+    funext fun s ↦ Set.ext fun w ↦ mem_spaBasicOpen_one_iff (w := w) (s := s)
+  rwa [heq]
+
+end Field
 
 /-- The basic open `R({1}/1)` is the whole adic spectrum `⊤`. -/
 @[simp]

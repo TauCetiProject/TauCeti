@@ -12,7 +12,9 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Quotient.SkewCommutator
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
@@ -375,6 +377,25 @@ theorem halfAd_eq_ad (i : I) (x : Half χ hχ) : halfAd χ hχ i x =
     HalfQuotient.ad (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfIdeal χ hχ c hx) (χ i) i x :=
   (rfl)
 
+variable {χ hχ} in
+/-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` commutes with the skew commutator with `θᵢ` up to the factor
+`cᵢ`. For the algebra defined by the quantum Serre relations this is
+`halfSerreScale_halfSerreAd`. -/
+theorem halfScale_halfAd {i : I} (c : I → R) (x : Half χ hχ) :
+    halfScale χ hχ c (halfAd χ hχ i x) = c i • halfAd χ hχ i (halfScale χ hχ c x) := by
+  simp only [halfAd_eq_ad, halfScale_def, HalfQuotient.scale_ad]
+
+variable {χ hχ} in
+/-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` multiplies the `n`th iterate of the skew commutator with `θᵢ`
+on `θⱼ` by `cᵢⁿ cⱼ`. -/
+theorem halfScale_iterate_halfAd_generator {i : I} (c : I → R) (j : I) (n : ℕ) :
+    halfScale χ hχ c ((halfAd χ hχ i)^[n] (halfGenerator χ hχ j)) =
+      (c i ^ n * c j) • (halfAd χ hχ i)^[n] (halfGenerator χ hχ j) := by
+  have h := LinearMap.congr_fun (mul_pow_of_mul_eq_smul_mul (R := R)
+    (x := (halfScale χ hχ c).toLinearMap) (u := (halfAd χ hχ i).toLinearMap) (c := c i)
+    (LinearMap.ext (halfScale_halfAd c)) n) (halfGenerator χ hχ j)
+  simpa [pow_apply_eq_iterate, smul_smul] using h
+
 /-- Diagonal scaling preserves the augmentation. -/
 @[simp]
 theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :
@@ -565,6 +586,35 @@ theorem halfRemoveRight_mul_generator (i j : I) (x : Half χ hχ) :
   split_ifs <;> simp
 
 variable {χ hχ} in
+/-- The right skew derivative `Rₖ` of a skew commutator with `θᵢ`:
+`Rₖ (θᵢ x - σᵢ(x) θᵢ) = θᵢ Rₖ x - χᵢₖ² σᵢ(Rₖ x) θᵢ`. -/
+theorem halfRemoveRight_halfAd {i : I} (k : I) (x : Half χ hχ) :
+    halfRemoveRight χ hχ k (halfAd χ hχ i x) =
+      halfGenerator χ hχ i * halfRemoveRight χ hχ k x - χ i k ^ 2 •
+        (halfScale χ hχ (χ i) (halfRemoveRight χ hχ k x) * halfGenerator χ hχ i) := by
+  simp only [halfAd_eq_ad, halfRemoveRight_def, halfScale_def, halfGenerator_def,
+    HalfQuotient.removeRight_ad, hχ k i, sq]
+
+variable {χ hχ} in
+/-- The right skew derivative `Rₖ` of the `n`th iterate of the skew commutator with `θᵢ` on `θⱼ` is
+`(1 - χᵢⱼ²) (1 - χᵢᵢ χᵢⱼ²) ⋯ (1 - χᵢᵢⁿ⁻¹ χᵢⱼ²) θᵢⁿ` if `k = j`, and `0` otherwise. -/
+theorem halfRemoveRight_iterate_halfAd_generator {i : I} (j k : I) (n : ℕ) :
+    halfRemoveRight χ hχ k ((halfAd χ hχ i)^[n] (halfGenerator χ hχ j)) =
+      if k = j then (∏ m ∈ Finset.range n, (1 - χ i i ^ m * χ i j ^ 2)) • halfGenerator χ hχ i ^ n
+      else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', halfRemoveRight_halfAd, ih]
+    split_ifs with hkj
+    · subst hkj
+      simp only [halfScale_generator, map_smul, map_pow, smul_pow, smul_mul_assoc, mul_smul_comm,
+        smul_smul, Finset.prod_range_succ, ← pow_succ, ← pow_succ', ← sub_smul]
+      congr 1
+      ring
+    · simp
+
+variable {χ hχ} in
 /-- The left skew derivative `Lᵢ` is the only linear map that vanishes at `1` and satisfies the
 boson relation for left multiplication by the generators. -/
 theorem eq_halfRemove_of_generator_mul {i : I} {g : Half χ hχ →ₗ[R] Half χ hχ} (h1 : g 1 = 0)
@@ -603,6 +653,22 @@ theorem halfRemoveRight_halfScale (i : I) (c : I → R) (x : Half χ hχ) :
     halfRemoveRight χ hχ i (halfScale χ hχ c x) =
       c i • halfScale χ hχ c (halfRemoveRight χ hχ i x) :=
   HalfQuotient.removeRight_scale _ _ _ c x
+
+variable {χ hχ} in
+/-- If `Lᵢ x = 0`, then `Lᵢᵐ (x y) = (σᵢᵐ x) (Lᵢᵐ y)`, where `σᵢ` is the scaling `θⱼ ↦ χᵢⱼ θⱼ`. -/
+theorem iterate_halfRemove_mul_of_left_eq_zero {i : I} {x : Half χ hχ}
+    (hx : halfRemove χ hχ i x = 0) (m : ℕ) (y : Half χ hχ) :
+    (halfRemove χ hχ i)^[m] (x * y) =
+      halfScale χ hχ (χ i ^ m) x * (halfRemove χ hχ i)^[m] y := by
+  have hs (k : ℕ) : (halfScale χ hχ (χ i))^[k] x = halfScale χ hχ (χ i ^ k) x := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih, ← AlgHom.comp_apply, halfScale_comp_halfScale,
+        pow_succ']
+  rw [← hs]
+  exact SigmaDerivation.iterate_mul_of_left_eq_zero _
+    (fun k => by rw [hs, halfRemove_halfScale, hx, map_zero, smul_zero]) m y
 
 variable {χ hχ} in
 /-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`. -/

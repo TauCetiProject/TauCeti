@@ -12,9 +12,14 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 # Tensor products under restriction along open immersions
 
 Restriction along an open immersion `j : U ⟶ Y` is lax monoidal with invertible tensor map
-(`Scheme.Modules.restrictFunctorLaxMonoidal`, `Scheme.Modules.isIso_restrictFunctor_μ`).
+(`Scheme.Modules.restrictFunctorLaxMonoidal`, `Scheme.Modules.isIso_restrictFunctor_μ`). Hence
+`(M ⊗ N)|_U ≅ M|_U ⊗ N|_U`, naturally in `M` (`Scheme.Modules.tensorRightRestrictIso`).
 The restriction--pullback isomorphism identifies this tensor map with the inverse of the
 canonical pullback comparison (`Scheme.Modules.restrictFunctorIsoPullback_inv_app_tensor`).
+
+Call a module `M` flat if tensoring with `M` is exact on all modules. Flatness passes to open
+subschemes (`Scheme.Modules.preservesFiniteLimits_tensorLeft_restrict`): a module `N` on `U` is the
+restriction of `j_* N`, so `M|_U ⊗ N` is the restriction of `M ⊗ j_* N`.
 
 ## References
 
@@ -24,6 +29,7 @@ canonical pullback comparison (`Scheme.Modules.restrictFunctorIsoPullback_inv_ap
 public section
 
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory.Limits hiding pullback
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -71,6 +77,23 @@ instance isIso_restrictFunctor_μ (M N : Y.Modules) : IsIso (μ (restrictFunctor
   (restrictAdjunction j).isIso_μ_of_unit_of_counit (restrictAdjunction_unit_app_tensor j)
     (restrictAdjunction_counit_app_tensor j) M N
 
+/-- Restriction of modules along an open immersion commutes with tensoring with `N`: the
+isomorphism `(M ⊗ N)|_U ≅ M|_U ⊗ N|_U`, natural in `M`. -/
+def tensorRightRestrictIso (N : Y.Modules) :
+    tensorRight N ⋙ restrictFunctor j ≅ restrictFunctor j ⋙ tensorRight (N.restrict j) :=
+  NatIso.ofComponents (fun M ↦ (asIso (μ (restrictFunctor j) M N)).symm) fun φ ↦ by
+    dsimp
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp]
+    exact (μ_natural_left (restrictFunctor j) φ N).symm
+
+@[simp]
+lemma tensorRightRestrictIso_hom_app (N M : Y.Modules) :
+    (tensorRightRestrictIso j N).hom.app M = inv (μ (restrictFunctor j) M N) := (rfl)
+
+@[simp]
+lemma tensorRightRestrictIso_inv_app (N M : Y.Modules) :
+    (tensorRightRestrictIso j N).inv.app M = μ (restrictFunctor j) M N := (rfl)
+
 /-- The restriction--pullback isomorphism identifies the oplax tensor comparison of pullback
 with the inverse tensor map of restriction. -/
 lemma restrictFunctorIsoPullback_inv_app_tensor (M N : Y.Modules) :
@@ -90,6 +113,21 @@ lemma restrictFunctorIsoPullback_inv_app_tensor (M N : Y.Modules) :
       (restrictAdjunction_counit_app_tensor j) M N).symm
   rw [hd] at h
   exact h
+
+/-- The restriction of a flat module along an open immersion is flat: tensoring with `M|_U` is the
+exact functor `N ↦ (M ⊗ j_* N)|_U`. -/
+instance preservesFiniteLimits_tensorLeft_restrict (M : Y.Modules)
+    [PreservesFiniteLimits (tensorLeft M)] : PreservesFiniteLimits (tensorLeft (M.restrict j)) := by
+  have : (pushforward j).IsRightAdjoint := (restrictAdjunction j).isRightAdjoint
+  have : PreservesFiniteLimits (pullback j) :=
+    preservesFiniteLimits_of_natIso (restrictFunctorIsoPullback j)
+  have : PreservesFiniteLimits (pushforward j ⋙ tensorLeft M ⋙ pullback j) := inferInstance
+  exact preservesFiniteLimits_of_natIso (F := pushforward j ⋙ tensorLeft M ⋙ pullback j)
+    (Functor.isoWhiskerLeft (pushforward j) (Functor.Monoidal.commTensorLeft (pullback j) M).symm ≪≫
+      (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight (asIso (pullbackPushforwardAdjunction j).counit) (tensorLeft _) ≪≫
+      Functor.leftUnitor _ ≪≫
+      (curriedTensor _).mapIso ((restrictFunctorIsoPullback j).app M).symm)
 
 end OpenImmersion
 

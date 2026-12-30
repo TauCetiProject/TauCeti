@@ -71,7 +71,10 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
   images and extensions of derived complete modules are derived complete;
   `TauCeti.IsDerivedComplete.span_singleton`: so are cyclic submodules when `R` is.
-* `TauCeti.IsDerivedComplete.pi`: products of derived complete modules are derived complete.
+* `TauCeti.IsDerivedComplete.of_exact_of_exact_of_exact`: the middle term of a five-term exact
+  sequence is derived complete if the other four are.
+* `TauCeti.IsDerivedComplete.prod`, `TauCeti.IsDerivedComplete.pi`: products of derived complete
+  modules are derived complete.
 * `TauCeti.telescope_injective_of_isHausdorff`: injectivity of `telescope M f` on an
   `(f)`-adically Hausdorff module.
 * `TauCeti.mem_range_of_telescope_approx`, `TauCeti.IsDerivedComplete.mem_range_of_approx`:
@@ -388,26 +391,41 @@ theorem span_singleton (hR : IsDerivedComplete I R) (hM : IsDerivedComplete I M)
   (hR.range hM (LinearMap.toSpanSingleton R M x)).of_linearEquiv
     (LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton x))
 
+/-- **The five lemma for derived completeness.** In an exact sequence `M₁ → M₂ → M₃ → M₄ → M₅`, if
+the other four modules are derived `I`-complete, so is `M₃`. -/
+theorem of_exact_of_exact_of_exact {M₁ M₂ M₃ M₄ M₅ : Type*}
+    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup M₄] [Module R M₄] [AddCommGroup M₅] [Module R M₅]
+    {f₁ : M₁ →ₗ[R] M₂} {f₂ : M₂ →ₗ[R] M₃} {f₃ : M₃ →ₗ[R] M₄} {f₄ : M₄ →ₗ[R] M₅}
+    (h₂ : Function.Exact f₁ f₂) (h₃ : Function.Exact f₂ f₃) (h₄ : Function.Exact f₃ f₄)
+    (hM₁ : IsDerivedComplete I M₁) (hM₂ : IsDerivedComplete I M₂)
+    (hM₄ : IsDerivedComplete I M₄) (hM₅ : IsDerivedComplete I M₅) : IsDerivedComplete I M₃ :=
+  fun f hf ↦ LinearMap.bijective_of_surjective_of_bijective_of_bijective_of_injective
+    (f₁.compLeft ℕ) (f₂.compLeft ℕ) (f₃.compLeft ℕ) (f₄.compLeft ℕ)
+    (f₁.compLeft ℕ) (f₂.compLeft ℕ) (f₃.compLeft ℕ) (f₄.compLeft ℕ)
+    (telescope M₁ f) (telescope M₂ f) (telescope M₃ f) (telescope M₄ f) (telescope M₅ f)
+    (compLeft_comp_telescope f f₁) (compLeft_comp_telescope f f₂)
+    (compLeft_comp_telescope f f₃) (compLeft_comp_telescope f f₄)
+    (.piMap fun _ ↦ h₂) (.piMap fun _ ↦ h₃) (.piMap fun _ ↦ h₄)
+    (.piMap fun _ ↦ h₂) (.piMap fun _ ↦ h₃) (.piMap fun _ ↦ h₄)
+    (hM₁.bijective hf).2 (hM₂.bijective hf) (hM₄.bijective hf) (hM₅.bijective hf).1
+
 /-- Extensions of derived complete modules are derived complete: in a short exact sequence
 `0 → M₁ → M → M₂ → 0`, if `M₁` and `M₂` are derived complete then so is `M`. -/
 theorem of_exact {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
     [Module R M₂] {g : M₁ →ₗ[R] M} {g' : M →ₗ[R] M₂} (hg : Injective g) (hgg' : Exact g g')
     (hg' : Surjective g') (h₁ : IsDerivedComplete I M₁) (h₂ : IsDerivedComplete I M₂) :
-    IsDerivedComplete I M := by
-  intro f hf
-  -- The five lemma, for the rows `0 → (ℕ → M₁) → (ℕ → M) → (ℕ → M₂) → 0`.
-  have hex : Exact (g.compLeft ℕ) (g'.compLeft ℕ) := Exact.piMap fun _ ↦ hgg'
-  have hex₀ := (LinearMap.exact_zero_iff_injective Unit (g.compLeft ℕ)).mpr hg.comp_left
-  have hex₁ := (LinearMap.exact_zero_iff_surjective Unit (g'.compLeft ℕ)).mpr hg'.comp_left
-  exact ⟨LinearMap.injective_of_surjective_of_injective_of_injective _ (g.compLeft ℕ)
-      (g'.compLeft ℕ) _ (g.compLeft ℕ) (g'.compLeft ℕ) 0 (telescope M₁ f) (telescope M f)
-      (telescope M₂ f) (by ext; simp) (compLeft_comp_telescope f g) (compLeft_comp_telescope f g')
-      hex₀ hex hex₀ (surjective_to_subsingleton _) (h₁.bijective hf).1 (h₂.bijective hf).1,
-    LinearMap.surjective_of_surjective_of_surjective_of_injective (g.compLeft ℕ)
-      (g'.compLeft ℕ) _ (g.compLeft ℕ) (g'.compLeft ℕ) _ (telescope M₁ f) (telescope M f)
-      (telescope M₂ f) 0 (compLeft_comp_telescope f g) (compLeft_comp_telescope f g')
-      (by ext) hex₁ hex hex₁ (h₁.bijective hf).2 (h₂.bijective hf).2
-      (fun _ _ _ ↦ Subsingleton.elim _ _)⟩
+    IsDerivedComplete I M :=
+  -- The five lemma, for the sequence `0 → M₁ → M → M₂ → 0`.
+  have h₀ : IsDerivedComplete I Unit := fun _ _ ↦
+    ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+  of_exact_of_exact_of_exact ((LinearMap.exact_zero_iff_injective Unit g).2 hg) hgg'
+    ((LinearMap.exact_zero_iff_surjective Unit g').2 hg') h₀ h₁ h₂ h₀
+
+/-- The product `M × N` of two derived complete modules is derived complete. -/
+protected theorem prod (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) :
+    IsDerivedComplete I (M × N) :=
+  .of_exact LinearMap.inl_injective Function.Exact.inl_snd LinearMap.snd_surjective hM hN
 
 /-- Products of derived complete modules are derived complete. -/
 theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]

@@ -37,7 +37,8 @@ alone.
 
 ## Main definitions
 
-* `TauCeti.opposition` is the opposition involution `i ↦ -w₀ i` on root indices.
+* `TauCeti.opposition` is the opposition involution `i ↦ -w₀ i` on root indices, unfolded by
+  `TauCeti.opposition_def`.
 * `TauCeti.oppositionPerm` is the permutation of the base that it induces.
 
 ## Main results
@@ -107,6 +108,13 @@ roots; `TauCeti.opposition_mem_support` says that it permutes the simple roots. 
 noncomputable def opposition (i : ι) : ι :=
   P.reflectionPerm (P.weylGroupToPerm (longestElement P b) i)
     (P.weylGroupToPerm (longestElement P b) i)
+
+/-- The opposition involution on root indices is the negation of the longest-element
+permutation. -/
+theorem opposition_def (i : ι) :
+    opposition P b i = P.reflectionPerm (P.weylGroupToPerm (longestElement P b) i)
+      (P.weylGroupToPerm (longestElement P b) i) :=
+  (rfl)
 
 /-- **The opposition involution negates the longest-element translate of a root.** -/
 @[simp]

@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 
 When `2` is invertible, the tensor square of the standard representation of the general linear
 group splits into its symmetric and exterior squares. The corresponding character identity
-requires no hypothesis on `2`. The coefficient ring `k : Type` is as in `TauCeti.symPowerRep`.
+holds over every commutative ring, even when `2` is not a unit.
 
 ## Main definitions
 
@@ -38,9 +38,11 @@ open CategoryTheory
 open Matrix
 open scoped TensorProduct
 
+universe u
+
 namespace TauCeti
 
-variable (k : Type) (n : ℕ) [CommRing k]
+variable (k : Type u) (n : ℕ) [CommRing k]
 
 section Splitting
 

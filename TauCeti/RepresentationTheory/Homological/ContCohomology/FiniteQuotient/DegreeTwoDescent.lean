@@ -7,7 +7,7 @@ module
 
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
-import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.LocallyConstant.Prod
 
 /-!
 # Descent of continuous two-cocycles to finite quotients
@@ -55,36 +55,15 @@ private theorem exists_openNormalSubgroup_descent_data (z : Z2 G M) :
         (z : G × G → M) (g * n, h * n') = (z : G × G → M) (g, h)) ∧
       ∀ (n : U) (g h : G),
         n • (z : G × G → M) (g, h) = (z : G × G → M) (g, h) := by
-  let W := rightTranslationStabilizer (z : G × G → M)
   have hzloc : IsLocallyConstant (z : G × G → M) :=
     (IsLocallyConstant.iff_continuous _).2 (mem_Z2_iff.1 z.property).1
-  have hWopen : IsOpen (W : Set (G × G)) := isOpen_rightTranslationStabilizer hzloc
-  have hopen₁ : IsOpen {g : G | (g, 1) ∈ W} :=
-    hWopen.preimage (continuous_id.prodMk continuous_const)
-  have hopen₂ : IsOpen {g : G | (1, g) ∈ W} :=
-    hWopen.preimage (continuous_const.prodMk continuous_id)
-  obtain ⟨U₁, hU₁⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-    hopen₁ W.one_mem
-  obtain ⟨U₂, hU₂⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-    hopen₂ W.one_mem
+  obtain ⟨W, hW⟩ := exists_openSubgroup_apply_mul_mul_eq
+    (c := fun g h ↦ (z : G × G → M) (g, h)) hzloc
+  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    W.isOpen W.one_mem
   obtain ⟨V, hV⟩ := hzloc.range_finite.exists_openNormalSubgroup_smul_eq_self (G := G)
-  let U := (U₁ ⊓ U₂) ⊓ V
-  refine ⟨U, ?_, ?_⟩
-  · intro g h n n'
-    -- Coerce the two elements of `U` to `G` so that their pair can be tested for membership in
-    -- the right-translation stabilizer `W ≤ G × G`.
-    apply mem_rightTranslationStabilizer.mp
-      (show ((n : G), (n' : G)) ∈ W from ?_) (g, h)
-    have hn₁ : (n : G) ∈ U₁ :=
-      (inf_le_left : U₁ ⊓ U₂ ≤ U₁) <|
-        (inf_le_left : U ≤ U₁ ⊓ U₂) n.property
-    have hn₂ : (n' : G) ∈ U₂ :=
-      (inf_le_right : U₁ ⊓ U₂ ≤ U₂) <|
-        (inf_le_left : U ≤ U₁ ⊓ U₂) n'.property
-    simpa using W.mul_mem (hU₁ hn₁) (hU₂ hn₂)
-  · intro n g h
-    have hnV : (n : G) ∈ V := (inf_le_right : U ≤ V) n.property
-    exact hV (n : G) hnV ((z : G × G → M) (g, h)) ⟨(g, h), rfl⟩
+  exact ⟨U ⊓ V, fun g h n n' ↦ hW g h n (hU n.property.1) n' (hU n'.property.1),
+    fun n g h ↦ hV n n.property.2 _ ⟨(g, h), rfl⟩⟩
 
 /-- **Strict finite-level descent in degree two.** Every continuous `2`-cocycle on a profinite
 group with discrete coefficients is itself the pullback of a `2`-cocycle on `G ⧸ U` with values

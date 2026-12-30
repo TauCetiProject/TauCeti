@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
+
 /-!
 # Symmetric Laurent polynomials
 
@@ -51,6 +53,8 @@ theorem these invariants form the centre of the affine Hecke algebra of `GL_N` (
 
 * `TauCeti.mem_symmetricLaurentSubalgebra_iff_exists`: a Laurent polynomial is symmetric exactly
   when its numerator over a power of `∏ i, X i` is a symmetric polynomial.
+* `TauCeti.mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq`: symmetry of Laurent
+  polynomials in `n` numbered variables can be checked on exchanges of adjacent variables.
 * `TauCeti.isLocalization_symmetricLaurentSubalgebra`: the symmetric Laurent polynomials are the
   localization of the symmetric polynomials away from `e_N`.
 
@@ -194,6 +198,29 @@ instance isLocalization_symmetricLaurentSubalgebra :
     exact y.property
 
 end Semiring
+
+/-- A Laurent polynomial is symmetric if and only if exchanging any two adjacent variables
+fixes it. This is the Laurent analogue of `MvPolynomial.isSymmetric_iff_rename_adjacent_swap_eq`. -/
+theorem mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq {n : ℕ} {R S : Type*}
+    [CommSemiring R] [CommSemiring S] [Algebra (MvPolynomial (Fin n) R) S] [Algebra R S]
+    [IsScalarTower R (MvPolynomial (Fin n) R) S]
+    [IsLocalization.Away (∏ i, X i : MvPolynomial (Fin n) R) S] {p : S} :
+    p ∈ symmetricLaurentSubalgebra (Fin n) R S ↔
+      ∀ i : Fin (n - 1),
+        laurentRenameEquiv R S (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) p = p := by
+  rw [mem_symmetricLaurentSubalgebra]
+  constructor
+  · exact fun hp i ↦ hp _
+  · intro hp w
+    have hw := (Equiv.Perm.mclosure_swap_adjacent n).ge (Submonoid.mem_top w)
+    induction hw using Submonoid.closure_induction with
+    | mem w hw =>
+      obtain ⟨i, rfl⟩ := hw
+      exact hp i
+    | one => rw [laurentRenameEquiv, localizationRenameEquiv_one, AlgEquiv.coe_refl, id_eq]
+    | mul a b _ _ ha hb =>
+      unfold laurentRenameEquiv at ha hb ⊢
+      rw [localizationRenameEquiv_mul, AlgEquiv.trans_apply, hb, ha]
 
 /-! ### Symmetric Laurent polynomials in the elementary symmetric polynomials -/
 

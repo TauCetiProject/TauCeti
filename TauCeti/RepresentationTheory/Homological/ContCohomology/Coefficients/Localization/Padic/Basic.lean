@@ -114,31 +114,6 @@ private theorem exists_isOpen_section_of_bijective [Module.Finite ℤ_[p] T]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [_root_.map_smul, ← hb', ← algebraMap_smul ℚ_[p], PadicInt.algebraMap_apply]
 
-omit [IsModuleTopology ℚ_[p] V] in
-/-- **Nonzero scalars act invertibly on `V`.** For a nonzero `s ∈ ℤ_p`, multiplication by
-`s⁻¹ ∈ ℚ_p` is a morphism `u` of topological representations with `s • u = 𝟙 V`. -/
-private theorem exists_smul_eq_id [ContinuousConstSMul ℚ_[p] V] {s : ℤ_[p]}
-    (hs : s ∈ nonZeroDivisors ℤ_[p]) : ∃ u : V ⟶ V, s • u = 𝟙 V := by
-  have hs' : algebraMap ℤ_[p] ℚ_[p] s ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs
-  set q := (algebraMap ℤ_[p] ℚ_[p] s)⁻¹
-  have hsq : ∀ v : V, s • q • v = v := fun v ↦ by
-    rw [← algebraMap_smul ℚ_[p] s, smul_smul, mul_inv_cancel₀ hs', one_smul]
-  refine ⟨TopRep.ofHom
-    { toFun v := q • v
-      map_add' := smul_add q
-      map_smul' c v := smul_comm q c v
-      isIntertwining' g := by
-        ext v
-        -- both sides are the unique `w` with `s • w = V.ρ g v`
-        refine smul_right_injective V hs' ?_
-        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_mk',
-          LinearMap.coe_mk, AddHom.coe_mk, algebraMap_smul]
-        rw [hsq, ← ContinuousLinearMap.map_smul, hsq]
-      cont := continuous_const_smul q }, ?_⟩
-  ext v
-  exact hsq v
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [Module.Finite ℤ_[p] T]
   (hι : Function.Bijective (ι.hom.toLinearMap.liftBaseChange ℚ_[p]))
 include hι
@@ -156,7 +131,7 @@ theorem isLocalizedModule_coeffMap_of_bijective (n : ℕ) :
   obtain ⟨W, hW, habs, σ, hσ⟩ := exists_isOpen_section_of_bijective hι
   exact isLocalizedModule_coeffMap ⟨s, hs, fun a ha ↦ hker a ha⟩
     (TopRep.exists_map_eq_smul_of_isOpen W hW habs σ hσ)
-    (fun _ hs ↦ exists_smul_eq_id hs) n
+    (fun _ hs ↦ TopRep.exists_smul_eq_id ℚ_[p] (nonZeroDivisors.ne_zero hs)) n
 
 /-- **Rationalisation of lattice cohomology** (Rubin, *Euler Systems*, Appendix B, §2,
 Proposition 2.4). For a compact group `G`, a finitely generated `ℤ_p`-module `T`, a

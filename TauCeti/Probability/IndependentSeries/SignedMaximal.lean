@@ -100,9 +100,7 @@ theorem measureReal_exists_lt_partialSum_le (hind : iIndepFun X μ) {n : ℕ}
   obtain ⟨Y, hYm, hXY, -, hindY⟩ := hind.exists_measurable_ae_eq (s := {i | i < n})
     (fun i hi ↦ (hsymm i hi).aemeasurable_snd) 0
   have hsymmY (i : ℕ) (hi : i < n) : IdentDistrib (fun ω ↦ -Y i ω) (Y i) μ μ :=
-    ((IdentDistrib.of_ae_eq (hsymm i hi).aemeasurable_fst
-      ((hXY i hi).fun_comp Neg.neg)).symm.trans (hsymm i hi)).trans
-      (IdentDistrib.of_ae_eq (hsymm i hi).aemeasurable_snd (hXY i hi))
+    (hsymm i hi).congr ((hXY i hi).fun_comp Neg.neg) (hXY i hi)
   have hS := ae_forall_le_partialSum_eq (n := n) hXY
   -- Both events of the statement agree almost everywhere with the events for `Y`.
   have hE : μ.real {ω | ∃ k ∈ Finset.Icc 1 n, a < partialSum X k ω} =

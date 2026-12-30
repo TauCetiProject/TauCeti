@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mobius.ProperAction
-import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mobius.FixedPoint
-import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 
 /-!
@@ -115,9 +114,7 @@ theorem isTorsionFreeKleinian_iff_discreteTopology_and_isMulTorsionFree :
   intro p
   rw [eq_bot_iff]
   intro g hg
-  have hfin : IsOfFinOrder g :=
-    Submonoid.isOfFinOrder_coe.2 (isOfFinOrder_of_finite (⟨g, hg⟩ : MulAction.stabilizer Γ p))
-  exact mem_bot.2 hfin.eq_one'
+  exact mem_bot.2 (ProperlyDiscontinuousSMul.isOfFinOrder_of_smul_eq hg).eq_one'
 
 /-- **Torsion-free Kleinian groups are closed under subgroups.** -/
 theorem IsTorsionFreeKleinian.of_le (hΓ : Γ.IsTorsionFreeKleinian) (h : Δ ≤ Γ) :

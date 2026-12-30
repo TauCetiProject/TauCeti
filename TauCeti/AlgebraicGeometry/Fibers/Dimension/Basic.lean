@@ -201,7 +201,7 @@ theorem height_le_height_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocall
     infer_instance
   have h := (height_le_topologicalKrullDim z).trans
     (topologicalKrullDim_le_add_of_relativeDimensionLE (d := n) (pullback.snd f i))
-  rw [← topologicalKrullDim_range_of_isPreimmersion i, Scheme.IdealSheafData.range_subschemeι,
+  rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme,
     Scheme.IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
     ← height_eq_topologicalKrullDim_closure_singleton] at h
   rw [(congrArg height hz).symm.trans ((pullback.fst f i).height_apply_eq_height z)]

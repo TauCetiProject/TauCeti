@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Rat
+public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.Derivation.Adjoin
 
 /-!
 # Derivative identities for power series
@@ -54,7 +57,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   of a family of power series on which an operator acts as the derivative.
 * `PowerSeries.derivative_map`: the derivative commutes with change of coefficients;
   `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
-  `k`-derivation and a `k`-algebra homomorphism.
+  `k`-derivation and a `k`-algebra homomorphism, and `PowerSeries.iterate_derivative_map` the one
+  for iterated derivatives.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
 * `PowerSeries.derivative_mk_inv_factorial_smul`: the derivative of an exponential generating
   series `∑ₙ (cₙ / n!) Xⁿ` shifts the sequence `c`.
@@ -87,12 +91,22 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
+* `PowerSeries.algebraMap_polynomial_mem_nonZeroDivisors`: over a field, the image of a nonzero
+  polynomial in `A⟦X⟧` is not a zero divisor.
+* `PowerSeries.map_polynomial_smul`: a change of coefficients of `A⟦X⟧` that is compatible with the
+  maps from `R` commutes with the action of `R[X]`.
+* `PowerSeries.coeff_addMonoidAlgebraMap_smul`: applying an `R`-linear functional on `A` to the
+  coefficients of a polynomial over `A` commutes with the action on series over `R`.
 * `PowerSeries.polynomial_C_smul`, `PowerSeries.polynomial_X_smul`,
   `PowerSeries.polynomial_X_pow_smul`, `PowerSeries.polynomial_monomial_smul`: under the action
   of `R[X]` on `A⟦X⟧`, constants act as scalars, `Xʲ` as multiplication by `Xʲ`, and `a Xʲ` as
   `a` times multiplication by `Xʲ`.
 * `PowerSeries.smul_derivative_mem`: a submodule over `R[X]` stable under `p • d⁄dX` contains
   `(p * r ^ 2) • x'` whenever it contains `r • x`.
+* `PowerSeries.iterate_derivative_mem_saturation`: if differentiation maps an `R[X]`-submodule `N`
+  into its saturation, then it maps the saturation of `N` into itself.
+* `PowerSeries.derivative_mem_saturation_span_adjoin`: a criterion on generators for
+  differentiation to map a submodule over a subalgebra `R[X][s]` of `A⟦X⟧` into its saturation.
 * `PowerSeries.coeff_eq_zero_of_derivative_eq_zero`: in prime characteristic `p`, a series
   with zero derivative is supported on degrees divisible by `p`.
 * `PowerSeries.nsmul_coeff_mul_succ_pow_succ_eq_coeff_X_mul_pow_mul_derivative`,
@@ -144,6 +158,13 @@ variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map f (d⁄dX φ) := by
   ext n
   simp [coeff_derivative]
+
+/-- Iterated derivatives of power series commute with change of coefficients. -/
+@[simp]
+theorem iterate_derivative_map (φ : R⟦X⟧) (f : R →+* S) (m : ℕ) :
+    (d⁄dX)^[m] (map f φ) = map f ((d⁄dX)^[m] φ) :=
+  (Function.Semiconj.iterate_right (f := map f) (ga := d⁄dX) (gb := d⁄dX)
+    (fun g ↦ (derivative_map g f).symm) m φ).symm
 
 /-- The derivative, as a `k`-derivation of power series over a `k`-algebra, commutes with change of
 coefficients along a `k`-algebra homomorphism. -/
@@ -676,6 +697,29 @@ theorem polynomial_map_algebraMap_smul {S : Type*} [CommSemiring S] [Algebra R S
     ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe, Polynomial.map_map,
     ← IsScalarTower.algebraMap_eq]
 
+/-- A change of coefficients `σ : A → B` that is compatible with the maps from `R` commutes with the
+action of `R[X]` on power series. -/
+theorem map_polynomial_smul {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (σ : A →+* B)
+    (hσ : ∀ r, σ (algebraMap R A r) = algebraMap R B r) (P : Polynomial R) (f : A⟦X⟧) :
+    map σ (P • f) = P • map σ f := by
+  rw [Algebra.smul_def, Algebra.smul_def, _root_.map_mul, algebraMap_apply', algebraMap_apply']
+  congr 1
+  ext n
+  simp [hσ]
+
+/-- Applying an `R`-linear functional on `A` to the coefficients of a polynomial over `A` commutes
+with the action on power series over `R`. -/
+theorem coeff_addMonoidAlgebraMap_smul {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (l : A →ₗ[R] R) (P : Polynomial A) (f : R⟦X⟧) (n : ℕ) :
+    coeff n ((AddMonoidAlgebra.map (l : A →+ R) P : Polynomial R) • f) =
+      l (coeff n (P • map (algebraMap R A) f)) := by
+  simp only [Algebra.smul_def, algebraMap_apply', coeff_mul, map_sum]
+  refine Finset.sum_congr rfl fun ij _ ↦ ?_
+  simp only [coeff_map, Polynomial.coeff_coe, AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply,
+    AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
+  rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (coeff _ f)]
+
 /-- Nonzero polynomials over the base field act injectively on power series over any
 commutative algebra. -/
 instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
@@ -688,6 +732,51 @@ instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
     rw [← X_pow_order_mul_divXPowOrder (f := (p : k⟦X⟧))] at hfg
     simp only [map_mul, map_pow, map_X, mul_assoc] at hfg
     exact hu.mul_right_injective (X_pow_mul_injective hfg)
+
+/-- The image of a nonzero polynomial over a field `k` is not a zero divisor among the power series
+over any commutative `k`-algebra. -/
+theorem algebraMap_polynomial_mem_nonZeroDivisors {k K : Type*} [Field k] [CommRing K] [Algebra k K]
+    {p : Polynomial k} (hp : p ≠ 0) :
+    algebraMap (Polynomial k) K⟦X⟧ p ∈ nonZeroDivisors K⟦X⟧ :=
+  mem_nonZeroDivisors_iff_right.2 fun x hx ↦ by
+    rwa [mul_comm x, ← Algebra.smul_def, smul_eq_zero_iff_right hp] at hx
+
+/-- Let `B = R[X][s]` be the subalgebra of `A⟦X⟧` generated by a set `s`, let `N` be the `B`-span of
+a set `t`, and let `M` be a submonoid of `R[X]`. If some `c ∈ M` satisfies `c • g' ∈ B` for all
+`g ∈ s`, and the derivative of every element of `t` has a multiple by an element of `M` in `N`, then
+so does the derivative of every element of `N`. -/
+theorem derivative_mem_saturation_span_adjoin {M : Submonoid (Polynomial R)} {s t : Set A⟦X⟧}
+    {c : Polynomial R} (hc : c ∈ M)
+    (hs : ∀ g ∈ s, c • d⁄dX g ∈ Algebra.adjoin (Polynomial R) s)
+    (ht : ∀ v ∈ t, d⁄dX v ∈ Submodule.saturation M
+      ((Submodule.span (Algebra.adjoin (Polynomial R) s) t).restrictScalars (Polynomial R)))
+    {y : A⟦X⟧} (hy : y ∈ Submodule.span (Algebra.adjoin (Polynomial R) s) t) :
+    d⁄dX y ∈ Submodule.saturation M
+      ((Submodule.span (Algebra.adjoin (Polynomial R) s) t).restrictScalars (Polynomial R)) := by
+  set B := Algebra.adjoin (Polynomial R) s
+  set N := Submodule.span B t
+  -- `B` is stable under `c • d⁄dX`, which can be checked on generators over `R`.
+  have hB : Set.MapsTo (c • (d⁄dX : Derivation A A⟦X⟧ A⟦X⟧).restrictScalars R) B B := by
+    have hBR := Algebra.adjoin_eq_adjoin_union R Set.univ s
+      (Algebra.adjoin_univ R (Polynomial R))
+    rw [← Subalgebra.coe_restrictScalars R, hBR, Derivation.mapsTo_adjoin_iff, ← hBR]
+    rintro _ (⟨q, -, rfl⟩ | hg)
+    · simp only [smul_apply, Derivation.restrictScalars_apply, SetLike.mem_coe,
+        Subalgebra.mem_restrictScalars, derivative_algebraMap_polynomial]
+      exact B.smul_mem (B.algebraMap_mem _) c
+    · simp only [smul_apply, Derivation.restrictScalars_apply, SetLike.mem_coe,
+        Subalgebra.mem_restrictScalars]
+      exact hs _ hg
+  induction hy using Submodule.span_induction with
+  | mem y hy => exact ht y hy
+  | zero => rw [map_zero]; exact Submodule.zero_mem _
+  | add y z _ _ hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
+  | smul a y hy hy' =>
+    rw [Subalgebra.smul_def, smul_eq_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm y]
+    refine Submodule.add_mem _ (Submodule.smul_mem_saturation_restrictScalars a hy')
+      (Submodule.mem_saturation_iff.mpr ⟨c, hc, ?_⟩)
+    rw [← smul_mul_assoc]
+    exact N.smul_mem ⟨_, hB a.property⟩ hy
 
 end Algebra
 
@@ -707,6 +796,24 @@ theorem smul_derivative_mem {S : Submodule (Polynomial R) A⟦X⟧} {p : Polynom
     module
   rw [key]
   exact S.sub_mem (S.smul_mem _ (hS _ hx)) (S.smul_mem _ hx)
+
+/-- Let `N` be a submodule of `A⟦X⟧` over `R[X]` and `M` a submonoid of `R[X]`. If the derivative
+of every element of `N` has a multiple by an element of `M` in `N`, then so do all derivatives of
+every series that itself has such a multiple. -/
+theorem iterate_derivative_mem_saturation {M : Submonoid (Polynomial R)}
+    {N : Submodule (Polynomial R) A⟦X⟧} (hN : ∀ y ∈ N, d⁄dX y ∈ Submodule.saturation M N)
+    {y : A⟦X⟧} (hy : y ∈ Submodule.saturation M N) (m : ℕ) :
+    (d⁄dX)^[m] y ∈ Submodule.saturation M N := by
+  induction m with
+  | zero => exact hy
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    obtain ⟨r, hr, hry⟩ := Submodule.mem_saturation_iff.mp ih
+    refine Submodule.mem_saturation_of_smul_mem dvd_rfl hr ?_
+    -- `r y' = (r y)' - r' y`, and both terms lie in the saturation.
+    rw [← add_sub_cancel_left (Polynomial.derivative r • (d⁄dX)^[m] y) (r • d⁄dX _),
+      ← derivative_polynomial_smul]
+    exact Submodule.sub_mem _ (hN _ hry) (Submodule.smul_mem _ _ ih)
 
 /-- **Logarithmic derivative of `∏ Q(x t)`**: if `Q G = X Q'`, then for a multiset `s` of roots,
 `t F' = F · ∑ₘ gₘ pₘ(s) tᵐ` for `F = ∏_{x ∈ s} Q(x t)`, where `pₘ(s)` is the `m`-th power sum. -/

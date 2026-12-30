@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.LevelForm
-public import TauCeti.Analysis.SierpinskiGasket.ProductIntegral
-public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
-import TauCeti.Algebra.BigOperators.Fin
+public import TauCeti.Analysis.SierpinskiGasket.Sampling
+import TauCeti.Analysis.SierpinskiGasket.PoissonEquation
 
 /-!
 # Sampled right-hand sides for Poisson's equation on the Sierpiński gasket
@@ -19,30 +17,38 @@ every level `m`, the system `-(L_m f)(x) = ∫ ψ_x φ dμ` at the vertices `x` 
 the corners, where `ψ_x` is the piecewise harmonic tent function of level `m` at `x`. Since
 `∫ ψ_x dμ = (2/3) 3^(-m)`, one may be tempted to replace the integral by the sample
 `(2/3) 3^(-m) φ(x)`, that is, to solve `-(3/2) 3^m (L_m g)(x) = φ(x)` (`IsSampledSolution`). This
-file shows on an example that the solutions of the sampled systems of different levels are not
-restrictions of one function, so that the integrals cannot be replaced.
+file computes both solutions for one right-hand side `φ`. The solutions of the sampled systems of
+different levels `m, n ≥ 1` are not restrictions of one function, so that the integrals cannot be
+replaced.
 
 Let `qᵢ` be the midpoint of the side opposite the corner `pᵢ` (`sideMidpoint`), and let `φ` be the
 tent function of level `1` at one of them, `qⱼ`: it is `1` at `qⱼ`, `0` at the other vertices of
-level `1`, and follows the `(2/5, 2/5, 1/5)` rule on each cell of level `1`.
+level `1`, and harmonic on each cell of level `1`.
 
-* The sampled system of level `1` has a solution with value `-1/25` at `qⱼ`, and that of level `2`
-  one with value `-29/1125` (`IsSampledSolution.apply_sideMidpoint_of_level_one`,
-  `IsSampledSolution.apply_sideMidpoint_of_level_two`). These systems are solvable
-  (`exists_isSampledSolution`), and their solutions disagree at `qⱼ`
-  (`IsSampledSolution.apply_sideMidpoint_ne`).
 * The integrals of the products of the tent functions of level `1` are `14/135` on the diagonal and
-  `4/135` off it (`integral_tent_mul_tent`), by the formula for the integral of a product of
-  harmonic functions. With these right-hand sides the solution of the level-`1` system has the value
-  `-1/45` at `qⱼ` (`apply_sideMidpoint_of_integral`).
+  `4/135` off it (`integral_tentFunction_mul_tentFunction`). The solutions with zero corner values
+  of the systems with integrated right-hand side have the same value `-1/45` at `qⱼ` at every level
+  `m ≥ 1` (`apply_sideMidpoint_of_levelNetwork_laplacian_mulVec_eq_neg_integral`). This is also the
+  value of the solution of `Δf = φ` (`apply_sideMidpoint_of_isLaplacianOn`), which solves all these
+  systems.
+* The sampled system of level `m ≥ 1` has a solution (`exists_isSampledSolution`), and its value at
+  `qⱼ` is `-1/45 - (4/45) 5^(-m)` (`IsSampledSolution.apply_sideMidpoint`). For `m = 1, 2, 3, 4`
+  this is `-1/25`, `-29/1125`, `-43/1875` and `-629/28125`
+  (`IsSampledSolution.apply_sideMidpoint_values`). No two levels `m, n ≥ 1` give the same value
+  (`IsSampledSolution.apply_sideMidpoint_ne`).
+* At `qⱼ`, where `φ` is `1`, the scaled integral `(3/2) 3^m ∫ ψ φ dμ` is `1 - (8/9) (3/5)^m`
+  for `m ≥ 1` (`mul_integral_tentFunction_sideMidpoint`): the two right-hand sides differ at
+  every level `m ≥ 1`, by an amount that tends to `0`.
 
-Both computations use the inverse of the level-`1` system: a function vanishing at the corners is
-determined at the midpoints by its level-`1` Laplacian (`apply_sideMidpoint_eq`).
+Everything is read off from the comparison of the two systems for piecewise harmonic right-hand
+sides (`IsLaplacianOn.eqOn_sub_smul_of_sampled`) and the inverse of the level-`1` system
+(`apply_sideMidpoint_eq`).
 
 ## References
 
 * J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
-  (1993), 721–755, Theorem 5.8 (2) and Theorem 6.9.
+  (1993), 721–755, Definition 6.1 and Theorem 5.8 (2), for the level systems with integrated
+  right-hand side.
 -/
 
 public section
@@ -55,22 +61,6 @@ open TauCeti SierpinskiGasket Finset MeasureTheory
 open scoped Matrix
 
 /-! ### The vertices of level `1` -/
-
-/-- The midpoint `qᵢ` of the side opposite the corner `pᵢ`. -/
-abbrev sideMidpoint (i : Fin 3) : Plane := midpoint ℝ (corner (i + 1)) (corner (i + 2))
-
-/-- The midpoints of the sides are vertices of level `1`. -/
-theorem sideMidpoint_mem_vertices (i : Fin 3) : sideMidpoint i ∈ vertices 1 := by
-  simpa using wordMap_midpoint_mem_vertices_succ (m := 0) Fin.elim0 i
-
-/-- The midpoints of the sides are not corners. -/
-theorem sideMidpoint_notMem_vertices_zero (i : Fin 3) : sideMidpoint i ∉ vertices 0 := by
-  simpa using wordMap_midpoint_notMem_vertices (m := 0) Fin.elim0 i
-
-/-- The midpoints of the three sides are different. -/
-theorem sideMidpoint_injective : Function.Injective sideMidpoint := fun i j hij ↦
-  congrArg Prod.snd (wordMap_midpoint_injective 0 (a₁ := (Fin.elim0, i)) (a₂ := (Fin.elim0, j))
-    (by simpa using hij))
 
 /-- The corner `Fₐ(pⱼ)` of a cell of level `1` is `pₐ` for `j = a`, and otherwise the midpoint of
 the side opposite the third corner, whose index is `2 * (a + j)` in `Fin 3`. -/
@@ -144,120 +134,135 @@ theorem exists_isSampledSolution (m : ℕ) (φ : Plane → ℝ) : ∃ g, IsSampl
   · simp only [Subtype.val_injective.extend_apply, hg x hx]
     field_simp
 
-/-- The values at the new vertices of level `2` of the tent function of level `1` at `qᵢ`. -/
-private theorem ruleExtension_one_single_apply (i : Fin 3) (w : Fin 1 → Fin 3) (k : Fin 3) :
-    ruleExtension 1 (Pi.single (sideMidpoint i) 1)
-        (sierpinskiIFS.wordMap (List.ofFn w) (sideMidpoint k)) =
-      if w 0 = i then 0 else if k = w 0 then 2 / 5 else if k = i then 2 / 5 else 1 / 5 := by
-  rw [ruleExtension_wordMap_midpoint]
-  simp only [List.ofFn_succ, List.ofFn_zero, IFS.wordMap_cons, IFS.wordMap_nil,
-    Function.comp_apply, id_eq, sierpinskiIFS_apply, single_sideMidpoint_cellMap_corner]
-  generalize w 0 = a
-  fin_cases i <;> fin_cases a <;> fin_cases k <;> simp
+/-! ### The tent function of the midpoint of a side as right-hand side -/
 
-variable {φ g g₁ g₂ : Plane → ℝ} {j : Fin 3}
+variable {i j : Fin 3} {m n : ℕ} {g g₁ g₂ : Plane → ℝ}
 
-namespace IsSampledSolution
+/-- The values at the midpoints of the sides of the tent function of level `1` at `qⱼ`. -/
+theorem tentFunction_sideMidpoint_sideMidpoint (i j : Fin 3) :
+    tentFunction 1 (sideMidpoint j) (sideMidpoint i) = if i = j then 1 else 0 := by
+  rw [eqOn_tentFunction 1 _ (sideMidpoint_mem_vertices i), Pi.single_apply]
+  simp only [sideMidpoint_injective.eq_iff]
 
-/-- **The sampled system of level `1`.** If `φ` is `1` at `qⱼ` and `0` at the other vertices of
-level `1`, the solution of the sampled system of level `1` has the value `-1/25` at `qⱼ`. -/
-theorem apply_sideMidpoint_of_level_one
-    (hφ : Set.EqOn φ (Pi.single (sideMidpoint j) 1) (vertices 1))
-    (hg : IsSampledSolution 1 φ g) : g (sideMidpoint j) = -1 / 25 := by
-  have h (i : Fin 3) : ((levelNetwork 1).laplacian *ᵥ fun y ↦ g y)
-      ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ = if i = j then -2 / 9 else 0 := by
-    have := hg.2 ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩
-      (sideMidpoint_notMem_vertices_zero i)
-    simp only [hφ (sideMidpoint_mem_vertices i), Pi.single_apply,
-      sideMidpoint_injective.eq_iff] at this
-    split_ifs at this ⊢ <;> linarith
-  rw [apply_sideMidpoint_eq hg.1]
-  simp only [h, sum_ite_eq', mem_univ, ite_true]
-  norm_num
-
-/-- **The sampled system of level `2`.** If `φ` agrees on the vertices of level `2` with the tent
-function of level `1` at `qⱼ`, the solution of the sampled system of level `2` has the value
-`-29/1125` at `qⱼ`. -/
-theorem apply_sideMidpoint_of_level_two
-    (hφ : Set.EqOn φ (ruleExtension 1 (Pi.single (sideMidpoint j) 1)) (vertices 2))
-    (hg : IsSampledSolution 2 φ g) : g (sideMidpoint j) = -29 / 1125 := by
-  have h2 (x : ↥(vertices 2)) (hx : (x : Plane) ∉ vertices 0) :
-      ((levelNetwork 2).laplacian *ᵥ fun y ↦ g y) x =
-        -(2 / 27) * ruleExtension 1 (Pi.single (sideMidpoint j) 1) x := by
-    have := hg.2 x hx
-    rw [hφ x.property] at this
-    linarith
-  have h (i : Fin 3) : ((levelNetwork 1).laplacian *ᵥ fun y ↦ g y)
-      ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ =
-        -(2 / 27) * if i = j then 43 / 25 else 8 / 25 := by
-    rw [levelNetwork_laplacian_mulVec_eq_add_sum, h2 _ (sideMidpoint_notMem_vertices_zero i),
-      eqOn_ruleExtension 1 _ (sideMidpoint_mem_vertices i), Pi.single_apply]
-    simp only [sideMidpoint_injective.eq_iff]
-    rw [sum_congr rfl fun p _ ↦ by rw [h2 _ fun h ↦ wordMap_midpoint_notMem_vertices p.1 p.2
-        (monotone_vertices (Nat.zero_le 1) h)], Fintype.sum_prod_type, Fintype.sum_piFinSucc]
-    simp only [ruleExtension_one_single_apply, Fin.cons_zero]
-    fin_cases i <;> fin_cases j <;> simp [Fin.sum_univ_three] <;> norm_num
-  rw [apply_sideMidpoint_eq hg.1]
-  simp only [h, Fin.sum_univ_three]
-  fin_cases j <;> norm_num
-
-/-- **Sampling is not consistent.** For the tent function of level `1` at `qⱼ` as right-hand side,
-the solutions of the sampled systems of levels `1` and `2` disagree at `qⱼ`. So they are not the
-restrictions of one function. -/
-theorem apply_sideMidpoint_ne
-    (hφ : Set.EqOn φ (ruleExtension 1 (Pi.single (sideMidpoint j) 1)) (vertices 2))
-    (h₁ : IsSampledSolution 1 φ g₁) (h₂ : IsSampledSolution 2 φ g₂) :
-    g₁ (sideMidpoint j) ≠ g₂ (sideMidpoint j) := by
-  rw [h₁.apply_sideMidpoint_of_level_one fun x hx ↦ (hφ (vertices_subset_vertices_succ 1 hx)).trans
-    (eqOn_ruleExtension 1 _ hx), h₂.apply_sideMidpoint_of_level_two hφ]
-  norm_num
-
-end IsSampledSolution
-
-/-! ### Integrated right-hand sides -/
+/-- The level-`1` Laplacian at the midpoints of the sides of the tent function of level `1` at
+`qⱼ`. -/
+theorem levelNetwork_one_laplacian_mulVec_tentFunction (i j : Fin 3) :
+    ((levelNetwork 1).laplacian *ᵥ fun y ↦ tentFunction 1 (sideMidpoint j) y)
+      ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ = if i = j then 20 / 3 else -5 / 3 := by
+  simp only [levelNetwork_one_laplacian_mulVec_sideMidpoint,
+    tentFunction_apply_corner (sideMidpoint_notMem_vertices_zero j),
+    tentFunction_sideMidpoint_sideMidpoint, sum_const_zero, sum_ite_eq', mem_univ, ite_true]
+  split_ifs <;> norm_num
 
 section Integral
 
 variable {K : Set Plane} {μ : Measure Plane} [IsProbabilityMeasure μ]
 
-/-- **The integrals of the products of the tent functions of level `1`.** Let `ψ` and `φ` be
-continuous on the gasket and follow the `(2/5, 2/5, 1/5)` rule on each cell of level `1`, and let
-their values on the vertices of level `1` be those of the indicators of `qᵢ` and `qⱼ`. Then
-`∫ ψ φ dμ` is `14/135` for `i = j` and `4/135` for `i ≠ j`. -/
-theorem integral_tent_mul_tent (hK : sierpinskiIFS.IsAttractor K)
-    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) {ψ : Plane → ℝ} {i : Fin 3}
-    (hψc : ContinuousOn ψ K) (hψ : ∀ a, FollowsRule (ψ ∘ cellMap a))
-    (hψ₁ : Set.EqOn ψ (Pi.single (sideMidpoint i) 1) (vertices 1))
-    (hφc : ContinuousOn φ K) (hφ : ∀ a, FollowsRule (φ ∘ cellMap a))
-    (hφ₁ : Set.EqOn φ (Pi.single (sideMidpoint j) 1) (vertices 1)) :
-    ∫ x, ψ x * φ x ∂μ = if i = j then 14 / 135 else 4 / 135 := by
-  have hV (a k : Fin 3) := cellMap_mem_vertices_succ a (corner_mem_vertices 0 k)
-  rw [integral_mul_eq_of_followsRule_comp_wordMap hK hμ 1 (fun w ↦ by simpa using hψ (w 0))
-    (fun w ↦ by simpa using hφ (w 0)) hψc hφc, Fintype.sum_piFinSucc]
-  simp only [List.ofFn_succ, List.ofFn_zero, IFS.wordMap_cons, IFS.wordMap_nil,
-    Function.comp_apply, id_eq, sierpinskiIFS_apply, Fin.cons_zero, hψ₁ (hV _ _), hφ₁ (hV _ _),
-    single_sideMidpoint_cellMap_corner, Fin.sum_univ_three]
-  fin_cases i <;> fin_cases j <;> simp <;> norm_num
+/-- **The integrals of the products of the tent functions of level `1`** at the midpoints of the
+sides are `14/135` on the diagonal and `4/135` off it. -/
+theorem integral_tentFunction_mul_tentFunction (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (i j : Fin 3) :
+    ∫ y, tentFunction 1 (sideMidpoint i) y * tentFunction 1 (sideMidpoint j) y ∂μ =
+      if i = j then 14 / 135 else 4 / 135 := by
+  rw [(followsRuleFrom_tentFunction 1 (sideMidpoint j)).integral_tentFunction_mul hK hμ
+    (continuousOn_tentFunction hK 1 _) ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩
+    (sideMidpoint_notMem_vertices_zero i), levelNetwork_one_laplacian_mulVec_tentFunction,
+    tentFunction_sideMidpoint_sideMidpoint]
+  split_ifs <;> norm_num
 
-/-- **The level-`1` system with integrated right-hand side.** Let `ψ i` be the tent function of
-level `1` at `qᵢ`, that is, `ψ i` is continuous on the gasket, follows the `(2/5, 2/5, 1/5)` rule on
-each cell of level `1` and has on the vertices of level `1` the values of the indicator of `qᵢ`. The
-function vanishing at the corners with `-(L₁ g)(qᵢ) = ∫ ψᵢ ψⱼ dμ` for every `i` has the value
-`-1/45` at `qⱼ`. -/
-theorem apply_sideMidpoint_of_integral (hK : sierpinskiIFS.IsAttractor K)
-    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) {ψ : Fin 3 → Plane → ℝ}
-    (hψc : ∀ i, ContinuousOn (ψ i) K) (hψ : ∀ i a, FollowsRule (ψ i ∘ cellMap a))
-    (hψ₁ : ∀ i, Set.EqOn (ψ i) (Pi.single (sideMidpoint i) 1) (vertices 1))
-    (hg₀ : ∀ i, g (corner i) = 0)
-    (hg : ∀ i, -((levelNetwork 1).laplacian *ᵥ fun y ↦ g y)
-      ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ = ∫ x, ψ i x * ψ j x ∂μ) :
-    g (sideMidpoint j) = -1 / 45 := by
-  have h (i : Fin 3) := neg_eq_iff_eq_neg.1 ((hg i).trans (integral_tent_mul_tent hK hμ
-    (hψc i) (hψ i) (hψ₁ i) (hψc j) (hψ j) (hψ₁ j)))
+/-- **The scaled integral at `qⱼ`.** For the tent function `φ` of level `1` at `qⱼ`, for which
+`φ(qⱼ) = 1`, the scaled integral `(3/2) 3^m ∫ ψ φ dμ` against the tent function `ψ` of level `m ≥ 1`
+at `qⱼ` is `1 - (8/9) (3/5)^m`, so it differs from the sample by `(8/15) (3/5)^(m-1)`. -/
+theorem mul_integral_tentFunction_sideMidpoint (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hm : 1 ≤ m) (j : Fin 3) :
+    3 / 2 * 3 ^ m *
+        ∫ y, tentFunction m (sideMidpoint j) y * tentFunction 1 (sideMidpoint j) y ∂μ =
+      1 - 8 / 9 * (3 / 5) ^ m := by
+  have hr := followsRuleFrom_tentFunction 1 (sideMidpoint j)
+  have hq := monotone_vertices hm (sideMidpoint_mem_vertices j)
+  -- The Laplacian of `φ` at `qⱼ` is the same at every level from `1` on.
+  have hL : ((levelNetwork m).laplacian *ᵥ fun y ↦ tentFunction 1 (sideMidpoint j) y)
+      ⟨sideMidpoint j, hq⟩ = 20 / 3 := by
+    rw [← energyForm_single_left_of_mem hq, hr.energyForm_eq hm,
+      energyForm_single_left_of_mem (sideMidpoint_mem_vertices j),
+      levelNetwork_one_laplacian_mulVec_tentFunction, ite_eq_left rfl]
+  rw [(hr.mono hm).integral_tentFunction_mul hK hμ (continuousOn_tentFunction hK 1 _)
+    ⟨sideMidpoint j, hq⟩ (sideMidpoint_notMem_vertices_zero j), hL,
+    tentFunction_self (sideMidpoint_mem_vertices j), div_pow]
+  field_simp
+  ring
+
+/-- **The solutions of the integrated systems at `qⱼ`.** Let `φ` be the tent function of level `1`
+at `qⱼ`. If `g` vanishes at the corners and solves the system `-(L_m g)(x) = ∫ ψ_x φ dμ` of one
+level `m ≥ 1`, then `g` has the value `-1/45` at `qⱼ`, whatever `m` is. -/
+theorem apply_sideMidpoint_of_levelNetwork_laplacian_mulVec_eq_neg_integral
+    (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hm : 1 ≤ m)
+    (hg : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x =
+        -∫ y, tentFunction m x y * tentFunction 1 (sideMidpoint j) y ∂μ)
+    (hg₀ : ∀ i, g (corner i) = 0) : g (sideMidpoint j) = -1 / 45 := by
+  -- By consistency `g` also solves the system of level `1`, whose integrals are known.
+  have h (i : Fin 3) := (levelNetwork_laplacian_mulVec_eq_neg_integral_of_le hK (hK.ae_mem hμ)
+    (hK.integrable_of_continuousOn hμ (continuousOn_tentFunction hK 1 (sideMidpoint j))) hm hg
+    ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ (sideMidpoint_notMem_vertices_zero i)).trans
+      (congrArg _ (integral_tentFunction_mul_tentFunction hK hμ i j))
   rw [apply_sideMidpoint_eq hg₀]
   simp only [h, Fin.sum_univ_three]
   fin_cases j <;> norm_num
 
 end Integral
+
+/-- **The solution of Poisson's equation at `qⱼ`.** The solution of `Δg = φ` with zero corner
+values, for `φ` the tent function of level `1` at `qⱼ`, has the value `-1/45` at `qⱼ`. -/
+theorem apply_sideMidpoint_of_isLaplacianOn {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)
+    (hg : IsLaplacianOn K g (tentFunction 1 (sideMidpoint j))) (hg₀ : ∀ i, g (corner i) = 0) :
+    g (sideMidpoint j) = -1 / 45 := by
+  obtain ⟨μ, ⟨hμ, hμs⟩, -⟩ := hK.existsUnique_isSelfSimilarMeasure (p := fun _ ↦ 3⁻¹)
+    (by simp [ENNReal.mul_inv_cancel])
+  exact apply_sideMidpoint_of_levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs le_rfl
+    (hg.levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs) hg₀
+
+namespace IsSampledSolution
+
+/-- **The solution of the sampled system at `qⱼ`.** For the tent function of level `1` at `qⱼ` as
+right-hand side, the solution of the sampled system of level `m ≥ 1` has the value
+`-1/45 - (4/45) 5^(-m)` at `qⱼ`. -/
+theorem apply_sideMidpoint (hm : 1 ≤ m)
+    (hg : IsSampledSolution m (tentFunction 1 (sideMidpoint j)) g) :
+    g (sideMidpoint j) = -1 / 45 - 4 / 45 * (5 ^ m : ℝ)⁻¹ := by
+  obtain ⟨K, hK, -⟩ := sierpinskiIFS.existsUnique_isAttractor
+  obtain ⟨f, hf, hf₀⟩ := exists_isLaplacianOn hK (continuousOn_tentFunction hK 1 (sideMidpoint j)) 0
+  -- The right-hand side vanishes at the corners, so the harmonic correction is `0`.
+  have h := hf.eqOn_sub_smul_of_sampled (h := fun _ ↦ 0) hK
+    ((followsRuleFrom_tentFunction 1 _).mono hm)
+    (isHarmonic_def.1 (isHarmonic_const 0) m) (fun x hx ↦ by
+      obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
+      exact (tentFunction_apply_corner (sideMidpoint_notMem_vertices_zero j) 1 i).symm)
+    (fun x hx ↦ by
+      obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
+      exact (hg.1 i).trans (hf₀ i).symm) hg.2 (monotone_vertices hm (sideMidpoint_mem_vertices j))
+  simpa [apply_sideMidpoint_of_isLaplacianOn hK hf hf₀,
+    tentFunction_self (sideMidpoint_mem_vertices j)] using h
+
+/-- The values at `qⱼ` of the solutions of the sampled systems of levels `1` to `4`. -/
+theorem apply_sideMidpoint_values {g : ℕ → Plane → ℝ}
+    (hg : ∀ m, 1 ≤ m → m ≤ 4 → IsSampledSolution m (tentFunction 1 (sideMidpoint j)) (g m)) :
+    g 1 (sideMidpoint j) = -1 / 25 ∧ g 2 (sideMidpoint j) = -29 / 1125 ∧
+      g 3 (sideMidpoint j) = -43 / 1875 ∧ g 4 (sideMidpoint j) = -629 / 28125 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    rw [(hg _ (by norm_num) (by norm_num)).apply_sideMidpoint (by norm_num)] <;> norm_num
+
+/-- **Sampling is not consistent.** For the tent function of level `1` at `qⱼ` as right-hand side,
+the solutions of the sampled systems of two different levels `m, n ≥ 1` disagree at `qⱼ`. So they
+are not the restrictions of one function. -/
+theorem apply_sideMidpoint_ne (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : m ≠ n)
+    (h₁ : IsSampledSolution m (tentFunction 1 (sideMidpoint j)) g₁)
+    (h₂ : IsSampledSolution n (tentFunction 1 (sideMidpoint j)) g₂) :
+    g₁ (sideMidpoint j) ≠ g₂ (sideMidpoint j) := by
+  rw [h₁.apply_sideMidpoint hm, h₂.apply_sideMidpoint hn]
+  simpa using hmn
+
+end IsSampledSolution
 
 end TauCeti.Examples.SierpinskiGasketSampledRightHandSide

@@ -57,6 +57,8 @@ integrable `J` a nonzero sign is `1`
   only on the image and the points of `X`.
 * `TauCeti.embeddedCurveIncidenceSign_range`: the sign of an image is that of its
   parametrizations.
+* `TauCeti.EmbeddedPseudoholomorphicCurve.incidenceSign_ofSmoothEmbedding`: the incidence sign of a
+  smooth pseudoholomorphic embedding, regarded as an embedded curve, is its normal incidence sign.
 
 ## References
 
@@ -114,6 +116,32 @@ theorem incidenceSign_def (hE : finrank ℝ E = 4) (x : ι → C.carrier) :
           (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x))
         C.isPseudoholomorphic_toSmoothEmbedding x :=
   (rfl)
+
+/-- The incidence sign of a curve, read on a smooth embedding equal to its parametrization. -/
+private theorem incidenceSign_eq_of_toSmoothEmbedding_eq
+    {f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ C.carrier X} (h : C.toSmoothEmbedding = f)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ C.carrier) J f) (hE : finrank ℝ E = 4)
+    (x : ι → C.carrier) :
+    C.incidenceSign hE x =
+      f.normalIncidenceSign ℂ ℂ J (by simp) (by simp [hE])
+        (fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+          (hf.isPseudoholomorphicAt x)) hf x := by
+  subst h
+  exact C.incidenceSign_def hE x
+
+/-- **The incidence sign of a smooth pseudoholomorphic embedding** `f` of a compact connected
+Riemann surface, regarded as an embedded curve, is its normal incidence sign. -/
+@[simp]
+theorem incidenceSign_ofSmoothEmbedding {S : Type} [TopologicalSpace S] [T2Space S]
+    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S]
+    (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hE : finrank ℝ E = 4) (x : ι → S) :
+    (ofSmoothEmbedding f hf).incidenceSign hE x =
+      f.normalIncidenceSign ℂ ℂ J (by simp) (by simp [hE])
+        (fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+          (hf.isPseudoholomorphicAt x)) hf x :=
+  incidenceSign_eq_of_toSmoothEmbedding_eq (ofSmoothEmbedding f hf)
+    (toSmoothEmbedding_ofSmoothEmbedding f hf) hf hE x
 
 /-- **The incidence sign of an embedded curve depends only on its image and on the points of `X`.**
 Let `u : Σ → X` and `u' : Σ' → X` be embedded pseudoholomorphic curves with the same image, and

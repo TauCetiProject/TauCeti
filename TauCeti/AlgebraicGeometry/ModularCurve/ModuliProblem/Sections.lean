@@ -194,7 +194,8 @@ sections sends a `𝒫`-structure `α` on `X = (E/S)` to the point of `𝒫_{E/S
 theorem ofCartesianFamilyEquiv_app {P : ModuliProblem B} {D : P.RelRepData}
     (φ : P ⟶ ofCartesianFamily hπ) {X : EllObj B} (α : P.obj (op X)) :
     (ofCartesianFamilyEquiv hπ X (φ.app (op X) α)).val =
-      (D.classify (𝟙 X) α).base ≫ (D.mapRep (ofCartesianFamilyRelRepData hπ) φ X).left := by
+      D.classifyingPoint (𝟙 X) α ≫ (D.mapRep (ofCartesianFamilyRelRepData hπ) φ X).left := by
+  rw [← RelRepData.classify_base]
   let D' := ofCartesianFamilyRelRepData hπ
   let a := D.classify (𝟙 X) α ≫ X.baseChangeFunctor.map (D.mapRep D' φ X)
   have ha : a ≫ X.baseChangeFunctorHom (D'.rep X) = 𝟙 X := by simp [a]

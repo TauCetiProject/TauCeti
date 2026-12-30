@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.MulAction.CompactOpen
 
 /-!
 # Scalar actions on discrete spaces, and stabilizers of sets
@@ -25,11 +25,9 @@ injective map out of a discrete space into a discrete space is inducing. This gi
 continuity of an action on a ring with the discrete topology from its continuity on a discrete
 field containing it, such as a fraction field.
 
-Compact open sets take the place of points when the space is not discrete. If `C` is a compact open
-subset of a space with a continuous action of `G`, then `g • C ⊆ C` is an open condition on `g`, so
-the stabilizer of `C` is open as soon as inversion on `G` is continuous. For compact `G` the
-translates of `C` are finite in number, and this needs no compatibility of the topology of `G`
-with its group structure.
+For a compact open set, local constancy of inverse translates gives an open stabilizer when
+inversion is continuous. For compact groups the inverse translates form a finite set even
+without continuity of the group operations.
 
 ## Main results
 
@@ -42,8 +40,8 @@ with its group structure.
   group with continuous inversion are open.
 * `IsCompact.finite_orbit`: a compact open set has finitely many translates under a continuous
   action of a compact group.
-* `IsOpen.finite_orbit`: under a compact group, a point with open
-  stabilizer has a finite orbit.
+* `IsOpen.finite_orbit`: under a compact group with separately continuous
+  multiplication, a point with open stabilizer has a finite orbit.
 * `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
   space is continuous on a discrete space mapping injectively and equivariantly into it, and
   `Function.Injective.elim_continuousSMul_discreteTopology` applies results about such discrete
@@ -123,11 +121,11 @@ theorem MulAction.isClosed_stabilizer_set {G X : Type*} [Group G] [MulAction G X
   · rw [show {y | y ∈ s ↔ x ∈ s} = sᶜ from Set.ext fun y ↦ by simp [hx]]
     exact hs.isOpen.isClosed_compl
 
-/-- A point with open stabilizer has a finite orbit under a compact group. No topology on the
-space acted on is needed. -/
+/-- A point with open stabilizer has a finite orbit under a compact group with separately
+continuous multiplication. No topology on the space acted on is needed. -/
 @[to_additive IsOpen.finite_addOrbit
-/-- A point with open stabilizer has a finite orbit under a compact additive group.
-No topology on the space acted on is needed. -/]
+/-- A point with open stabilizer has a finite orbit under a compact additive group
+with separately continuous addition. No topology on the space acted on is needed. -/]
 theorem IsOpen.finite_orbit {G X : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [CompactSpace G] [MulAction G X] {x : X}
     (h : IsOpen (MulAction.stabilizer G x : Set G)) : (MulAction.orbit G x).Finite :=
@@ -135,8 +133,6 @@ theorem IsOpen.finite_orbit {G X : Type*} [Group G] [TopologicalSpace G]
     (OpenSubgroup.finiteIndex_toSubgroup ⟨MulAction.stabilizer G x, h⟩)
 
 section CompactOpen
-
-open Set Topology
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
   [ContinuousSMul G X] {C : Set X}
@@ -148,11 +144,10 @@ continuously on a space `X`, the stabilizer `{g | g +ᵥ C = C}` of a compact op
 open. -/]
 theorem IsCompact.isOpen_stabilizer [ContinuousInv G] (hC : IsCompact C) (hCo : IsOpen C) :
     IsOpen (MulAction.stabilizer G C : Set G) := by
-  have hV : IsOpen {g : G | MapsTo (g • ·) C C} := isOpen_iff_mem_nhds.2 fun g hg ↦
-    hC.eventually_forall_of_forall_eventually fun x hx ↦
-      continuous_smul.continuousAt.preimage_mem_nhds (hCo.mem_nhds (hg hx))
-  convert hV.inter (hV.preimage continuous_inv) using 1
-  exact Set.ext fun g ↦ TauCeti.mem_stabilizer_set_iff_mapsTo
+  convert (hCo.isLocallyConstant_preimage_smul (G := G) hC).isOpen_fiber C using 1
+  refine Set.ext fun g ↦ ?_
+  simp only [Set.mem_ofPred_eq, Set.ext_iff, Set.mem_preimage]
+  exact MulAction.mem_stabilizer_set (a := g) (s := C)
 
 /-- A compact open set has only finitely many translates under a compact group acting
 continuously. The multiplication and the inversion of the group need not be continuous. -/
@@ -161,28 +156,9 @@ under a compact additive group acting continuously. The addition and the negatio
 not be continuous. -/]
 theorem IsCompact.finite_orbit [CompactSpace G] (hC : IsCompact C) (hCo : IsOpen C) :
     (MulAction.orbit G C).Finite := by
-  -- by compactness, every translate lies in one of finitely many translates `g • C`, `g ∈ t`
-  have hN (g : G) : {h : G | ∀ x ∈ C, h • x ∈ g • C} ∈ 𝓝 g :=
-    hC.eventually_forall_of_forall_eventually fun x hx ↦
-      continuous_smul.continuousAt.preimage_mem_nhds
-        ((hCo.smul g).mem_nhds (smul_mem_smul_set hx))
-  obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover _ hN
-  have hcover (h : G) : ∃ g ∈ t, h • C ⊆ g • C := by
-    obtain ⟨g, hg, hgh⟩ := mem_iUnion₂.1 (ht.ge (mem_univ h))
-    exact ⟨g, hg, smul_set_subset_iff.2 hgh⟩
-  obtain ⟨g₁, hg₁, -⟩ := hcover 1
-  obtain ⟨g₀, -, hmax⟩ := t.exists_maximalFor (fun g ↦ g • C) ⟨g₁, hg₁⟩
-  -- one translate `g₀ • C` is maximal, so all are, and each one equals one of the finitely many
-  refine (t.finite_toSet.image (· • C)).subset ?_
-  rintro _ ⟨h, rfl⟩
-  obtain ⟨g, hg, hgC⟩ := hcover h
-  obtain ⟨g', hg', hgC'⟩ := hcover (g₀ * h⁻¹ * g)
-  have h₀ : g₀ • C ⊆ (g₀ * h⁻¹ * g) • C := by
-    simpa [mul_smul] using smul_set_mono (a := g₀ * h⁻¹) hgC
-  have h₁ : (g₀ * h⁻¹ * g) • C ⊆ g₀ • C := hgC'.trans (hmax hg' (h₀.trans hgC'))
-  refine ⟨g, hg, Subset.antisymm ?_ hgC⟩
-  rwa [mul_smul, mul_smul, smul_set_subset_smul_set_iff, smul_set_subset_iff_subset_inv_smul_set,
-    inv_inv] at h₁
+  refine (hCo.isLocallyConstant_preimage_smul_of_compactSpace (G := G) hC).range_finite.subset ?_
+  rintro _ ⟨g, rfl⟩
+  exact ⟨g⁻¹, Set.preimage_smul_inv g C⟩
 
 end CompactOpen
 

@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Caccioppoli.LowerOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Thickening
 
@@ -48,7 +48,9 @@ that its `δ`-thickening `V_δ`, the points at distance less than `δ` from `V`,
 `‖D²u‖_{L²(V)} ≤ C (‖f‖ / λ + ‖u‖ / δ²)` and `‖∇u‖_{L²(V)} ≤ C (δ ‖f‖ / λ + ‖u‖ / δ)`,
 
 with norms on `V_δ` on the right and `C` depending only on the dimension and on a bound for the
-dimensionless parameters `Λ / λ`, `δ β / λ`, `δ K / λ` and `δ² γ / λ`. Together they bound the
+dimensionless parameters `Λ / λ`, `δ β / λ`, `δ K / λ` and `δ² γ / λ`. Here `K` need only be a
+Lipschitz constant of `a` on the balls contained in `V_δ`, as a bound on the derivative of `a`
+provides whatever the shape of `V_δ`. Together the two estimates bound the
 `W^{2,2}(V)` norm of `u`: this is the classical estimate
 `‖u‖_{H²(V)} ≤ C (‖f‖_{L²(Ω)} + ‖u‖_{L²(Ω)})`, with the dependence on `dist(V, ∂Ω)` explicit. `V`
 need not be bounded. The estimates on the balls `B(z, r)` of a fixed radius `r ∼ δ` that meet `V`
@@ -423,9 +425,10 @@ namespace UniformlyEllipticOn
 Theorem 1; Gilbarg–Trudinger, Theorem 8.8). Fix `M`. There is a constant `C`, depending only on
 the dimension `n` and on `M`, with the following property. Let `V` be open, let `δ > 0`, and let
 the `δ`-thickening `V_δ` of `V`, the points at distance less than `δ` from `V`, lie in `Ω`. Let `a`
-be uniformly elliptic on `V_δ` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz there in the
-operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with `‖b‖ ≤ β` and `|c| ≤ γ` almost
-everywhere on `V_δ`, and suppose that the dimensionless coefficient parameters are bounded:
+be uniformly elliptic on `V_δ` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz on every ball
+contained in `V_δ` in the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with `‖b‖ ≤ β`
+and `|c| ≤ γ` almost everywhere on `V_δ`, and suppose that the dimensionless coefficient parameters
+are bounded:
 
 `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ`, `δ² γ ≤ M λ`.
 
@@ -440,7 +443,8 @@ direction `w`, with
 
 the norms on the right being those of `L²(V_δ)`. Every point of `V` is at distance at least `δ`
 from the complement of `Ω`, and the constant depends on `δ` only through the dimensionless
-parameters. `V` need not be bounded. -/
+parameters. `V` need not be bounded, and `a` need not be `K`-Lipschitz on all of `V_δ`: the
+hypothesis on balls is the one that a bound `K` on the derivative of `a` gives. -/
 theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
     [DecidableEq ι] (M : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
@@ -450,8 +454,8 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
       ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄,
       0 < δ → Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega →
       UniformlyEllipticOn (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) a lam Lam →
-      LipschitzOnWith K (fun x => matrixBilinearForm (a x))
-        (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) →
+      (∀ z r, Metric.ball z r ⊆ Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) →
+        LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.ball z r)) →
       MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
       (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), ‖b x‖ ≤ β) →
       (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), |c x| ≤ γ) →
@@ -484,7 +488,7 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
     ((Lp.aestronglyMeasurable (W1p.value u)).mono_measure (Measure.restrict_mono hΩ le_rfl))
     (c₁ := c₀ / lam) (c₂ := c₀ / (δ / 5) ^ 2) (κ := 4) hr (by norm_num) fun z hz => by
       have hzΩ := (hsub z hz).trans hΩ
-      obtain ⟨G, hG, hGd⟩ := hball mu hr hzΩ (ha.mono_set (hsub z hz)) (hK.mono (hsub z hz)) hb hc
+      obtain ⟨G, hG, hGd⟩ := hball mu hr hzΩ (ha.mono_set (hsub z hz)) (hK z _ (hsub z hz)) hb hc
         (ae_restrict_of_ae_restrict_of_subset (hsub z hz) hβ)
         (ae_restrict_of_ae_restrict_of_subset (hsub z hz) hγ) hMΛ
         (mul_le_of_mul_le_of_le hr.le hrδ hMβ hM0) (mul_le_of_mul_le_of_le hr.le hrδ hMK hM0)
@@ -507,13 +511,26 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
 
 end UniformlyEllipticOn
 
+/-- A coefficient field `a` with `x ↦ a(x)` `K`-Lipschitz, in the operator norm of its bilinear
+forms, on every ball contained in an open set `S` is continuous on `S`, so measurable there: every
+point of `S` is the centre of such a ball. -/
+private theorem aestronglyMeasurable_of_forall_ball_lipschitzOnWith
+    {mu : Measure (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {K : ℝ≥0}
+    {S : Set (EuclideanSpace ℝ ι)} (hS : IsOpen S) (hK : ∀ z r, Metric.ball z r ⊆ S →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.ball z r)) :
+    AEStronglyMeasurable a (mu.restrict S) := by
+  refine (continuousOn_of_continuousOn_matrixBilinearForm fun x hx => ?_).aestronglyMeasurable
+    hS.measurableSet
+  obtain ⟨r, hr, hrS⟩ := Metric.isOpen_iff.1 hS x hx
+  exact ((hK x r hrS).continuousOn.continuousAt (Metric.ball_mem_nhds x hr)).continuousWithinAt
+
 /-- **The scaled interior `H²` estimate on a set at positive distance from the boundary.** Fix
 `M`. There is a constant `C`, depending only on the dimension `n` and on `M`, with the following
 property. Let `V` be open, let `δ > 0`, and let the `δ`-thickening `V_δ` of `V` lie in `Ω`. Let
-`a` be uniformly elliptic on `V_δ` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz there in
-the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with `‖b‖ ≤ β` and `|c| ≤ γ` almost
-everywhere on `V_δ`, and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let
-`u ∈ H¹(Ω)` be a weak solution of
+`a` be uniformly elliptic on `V_δ` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz on every
+ball contained in `V_δ` in the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with
+`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `V_δ`, and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`,
+`δ K ≤ M λ` and `δ² γ ≤ M λ`. Let `u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, with `f ∈ L²(Ω)`
 
@@ -533,8 +550,8 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
       ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
       (hΩ : Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega),
       UniformlyEllipticOn (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) a lam Lam →
-      LipschitzOnWith K (fun x => matrixBilinearForm (a x))
-        (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) →
+      (∀ z r, Metric.ball z r ⊆ Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) →
+        LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.ball z r)) →
       MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
       (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), ‖b x‖ ≤ β) →
       (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), |c x| ≤ γ) →
@@ -553,8 +570,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
   refine ⟨1 + C₂ + Fintype.card ι ^ 2 * C₁, by positivity, ?_⟩
   intro mu _ Omega V a b c δ lam Lam β γ K f u hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
   have hgradV := hgrad mu hδ hΩ ha
-    ((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).aestronglyMeasurable
-      Metric.isOpen_thickening.measurableSet)
+    (aestronglyMeasurable_of_forall_ball_lipschitzOnWith Metric.isOpen_thickening hK)
     (hb.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl))
     (hc.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl)) hβ hγ hMΛ hMβ hMγ hu
   set T := Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))
@@ -601,9 +617,9 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
 `W^{2,2}`.** Fix `M`. There is a constant `C`, depending only on the dimension `n` and on `M`, with
 the following property. Let `V` be open, let `δ > 0`, and let the `δ`-thickening `V_δ` of `V` lie
 in `Ω`. Let `a` be uniformly elliptic on `V_δ` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz
-there in the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with `‖b‖ ≤ β` and `|c| ≤ γ`
-almost everywhere on `V_δ`, and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and
-`δ² γ ≤ M λ`. Let `u ∈ H¹(Ω)` be a weak solution of
+on every ball contained in `V_δ` in the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with
+`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `V_δ`, and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`,
+`δ K ≤ M λ` and `δ² γ ≤ M λ`. Let `u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, with `f ∈ L²(Ω)`
 
@@ -625,8 +641,8 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thicke
       ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
       (hΩ : Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega),
       UniformlyEllipticOn (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) a lam Lam →
-      LipschitzOnWith K (fun x => matrixBilinearForm (a x))
-        (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) →
+      (∀ z r, Metric.ball z r ⊆ Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) →
+        LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.ball z r)) →
       MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
       (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), ‖b x‖ ≤ β) →
       (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), |c x| ≤ γ) →

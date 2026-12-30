@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.GroupLike
+public import TauCeti.Algebra.Bialgebra.GroupLike.CoalgHom
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.GroupLike
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
@@ -23,6 +25,7 @@ A group-like element `g` of a coalgebra `C` over `R` gives the comodule `R` with
 `r ↦ r ⊗ g`, `GroupLike.line g`. Corestriction along a coalgebra map `f` sends the line of `g` to a
 comodule isomorphic to the line of `f g`. Over a bialgebra these comodules multiply as the
 group-like elements do, up to isomorphism, and the line of `1` is isomorphic to the unit object.
+The tensor product of a comodule with the line of `g` is its corestriction along `x ↦ x * g`.
 
 For the coordinate algebra of `GLₙ` and the powers of the determinant these are the powers of the
 determinant character.
@@ -40,6 +43,8 @@ determinant character.
   simple comodule `M` gives an isomorphism from the line of `g` to `M`.
 * `GroupLike.lineCongr`, `GroupLike.lineTensorIso`, `GroupLike.lineOneIso`: the lines of equal
   elements, of a product and of `1`.
+* `GroupLike.tensorLineIso`, `GroupLike.corestrictTensorLineIso`: the tensor product of a comodule
+  with a line, as a corestriction.
 * `CoalgHom.corestrictLineIso`: the corestriction of a line.
 -/
 
@@ -156,6 +161,14 @@ theorem lineCongr_inv_apply {g h : GroupLike R C} (e : g = h) (r : R) :
     (lineCongr e).inv r = r :=
   isoOfLinearEquiv_inv_apply (M := g.line) (N := h.line) (LinearEquiv.refl R R) _ r
 
+/-- `lineCongr` is the transport along the equality of lines. It is not a `simp` lemma, since
+`lineCongr` is the normal form: its values on elements are known by `simp`. -/
+theorem lineCongr_eq_eqToIso {g h : GroupLike R C} (e : g = h) :
+    lineCongr e = eqToIso (congrArg line e) := by
+  subst e
+  exact Iso.ext (hom_ext_toLinearMap (LinearMap.ext fun r ↦
+    lineCongr_hom_apply (g := g) (h := g) rfl r))
+
 end Coalgebra
 
 section Field
@@ -184,6 +197,84 @@ section Bialgebra
 variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
 
 attribute [local instance] Comodule.tensor
+
+-- The lemmas on elements of the next two isomorphisms are not `@[simp]`: in their left-hand sides,
+-- `simp` rewrites the carrier of a corestriction to the carrier of the original comodule. These two
+-- carriers agree by definition (`corestrict_obj_coe`), and so do those of `g.line` and `R`. The
+-- isomorphisms and the lemmas use this.
+
+/-- The tensor product of a comodule `M` with the line of `g` is the corestriction of `M` along the
+coalgebra map `x ↦ x * g`. -/
+noncomputable def tensorLineIso (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike R C) :
+    M ⊗ g.line ≅ (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M :=
+  isoOfLinearEquiv (M := M ⊗ g.line)
+    (N := (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M) (TensorProduct.rid R M) <| by
+    refine TensorProduct.ext' fun m r ↦ ?_
+    have key (z : M ⊗[R] C) : TensorProduct.map (TensorProduct.rid R M).toLinearMap LinearMap.id
+        (Comodule.tensorCombine (z ⊗ₜ[R] (g.lineEquiv r ⊗ₜ[R] (g : C)))) =
+          TensorProduct.map LinearMap.id g.isGroupLikeElem_val.mulRightCoalgHom.toLinearMap
+            (g.lineEquiv r • z) := by
+      induction z with
+      | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, smul_add, hx, hy]
+      | tmul x c => simp [TensorProduct.smul_tmul']
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.tensor_coact,
+      Comodule.tensorCoact_tmul, line_coact_apply]
+    -- The module underlying `g.line` is `R`, and `g.lineEquiv` is the identity by definition
+    -- (`lineEquiv_apply`), so `key` applies to the element `r` of `g.line`.
+    refine (key _).trans ?_
+    rw [← map_smul]
+    exact (corestrict_obj_coact_apply _ M _).symm.trans <| congrArg _ <|
+      (congrArg (· • m) (g.lineEquiv_apply r)).trans (TensorProduct.rid_tmul (R := R) m r).symm
+
+/-- The isomorphism `GroupLike.tensorLineIso` sends `m ⊗ r` to `r • m`. -/
+theorem tensorLineIso_hom_tmul (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike R C) (m : M)
+    (r : R) : (tensorLineIso M g).hom (m ⊗ₜ r) = r • m :=
+  (isoOfLinearEquiv_hom_apply (M := M ⊗ g.line)
+    (N := (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M) (TensorProduct.rid R M) _
+      (m ⊗ₜ r)).trans (TensorProduct.rid_tmul m r)
+
+/-- The inverse of `GroupLike.tensorLineIso` sends `m` to `m ⊗ 1`. -/
+theorem tensorLineIso_inv_apply (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike R C) (m : M) :
+    (tensorLineIso M g).inv m = m ⊗ₜ (1 : R) :=
+  (isoOfLinearEquiv_inv_apply (M := M ⊗ g.line)
+    (N := (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M) (TensorProduct.rid R M) _
+      m).trans (TensorProduct.rid_symm_apply m)
+
+/-- Let `f' : D → C` be the coalgebra map `d ↦ f d * g`. The tensor product of the corestriction of
+`M` along `f` with the line of `g` is the corestriction of `M` along `f'`. -/
+noncomputable def corestrictTensorLineIso {D : Type w} [AddCommMonoid D] [Module R D]
+    [Coalgebra R D] {f f' : D →ₗc[R] C} {g : GroupLike R C} (h : ∀ d, f' d = f d * g)
+    (M : FGComoduleCat.{u, w, u} R D) :
+    (corestrict f).obj M ⊗ g.line ≅ (corestrict f').obj M :=
+  tensorLineIso _ g ≪≫ (f.corestrictCompIso g.isGroupLikeElem_val.mulRightCoalgHom).symm.app M ≪≫
+    (corestrictCongr (CoalgHom.ext fun d ↦ by simp [h])).app M
+
+/-- The isomorphism `GroupLike.corestrictTensorLineIso` sends `m ⊗ r` to `r • m`. -/
+theorem corestrictTensorLineIso_hom_tmul {D : Type w} [AddCommMonoid D] [Module R D]
+    [Coalgebra R D] {f f' : D →ₗc[R] C} {g : GroupLike R C} (h : ∀ d, f' d = f d * g)
+    (M : FGComoduleCat.{u, w, u} R D) (m : M) (r : R) :
+    (corestrictTensorLineIso h M).hom (m ⊗ₜ r) = r • m := by
+  have h₁ (x : (corestrict (g.isGroupLikeElem_val.mulRightCoalgHom.comp f)).obj M)
+      (e : g.isGroupLikeElem_val.mulRightCoalgHom.comp f = f') :
+      ((corestrictCongr e).hom.app M) x = x :=
+    LinearMap.congr_fun (corestrictCongr_hom_app_toLinearMap e M) x
+  have h₂ (x : (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj ((corestrict f).obj M)) :
+      (f.corestrictCompIso g.isGroupLikeElem_val.mulRightCoalgHom).inv.app M x = x :=
+    LinearMap.congr_fun (f.corestrictCompIso_inv_app_toLinearMap
+      g.isGroupLikeElem_val.mulRightCoalgHom M) x
+  have h₃ := tensorLineIso_hom_tmul ((corestrict f).obj M) g m r
+  rw [corestrictTensorLineIso, Iso.trans_hom, Iso.trans_hom, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, h₃]
+  -- All corestrictions of `M` have the same underlying module.
+  exact (congrArg _ (h₂ _)).trans (h₁ _ _)
+
+/-- The inverse of `GroupLike.corestrictTensorLineIso` sends `m` to `m ⊗ 1`. -/
+theorem corestrictTensorLineIso_inv_apply {D : Type w} [AddCommMonoid D] [Module R D]
+    [Coalgebra R D] {f f' : D →ₗc[R] C} {g : GroupLike R C} (h : ∀ d, f' d = f d * g)
+    (M : FGComoduleCat.{u, w, u} R D) (m : M) :
+    (corestrictTensorLineIso h M).inv m = m ⊗ₜ (1 : R) :=
+  (congrArg _ ((corestrictTensorLineIso_hom_tmul h M m 1).trans (one_smul R m)).symm).trans
+    (ConcreteCategory.congr_hom (corestrictTensorLineIso h M).hom_inv_id (m ⊗ₜ (1 : R)))
 
 /-- The tensor product of the lines of `g` and `h` is isomorphic to the line of `g * h`. -/
 noncomputable def lineTensorIso (g h : GroupLike R C) : g.line ⊗ h.line ≅ (g * h).line :=

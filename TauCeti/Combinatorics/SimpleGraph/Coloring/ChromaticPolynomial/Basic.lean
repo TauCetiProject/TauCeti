@@ -33,16 +33,19 @@ polynomial of a graph `G` with finitely many edges is Whitney's expansion
 * `SimpleGraph.eval_chromaticPolynomial`: on a finite vertex type, `P_G(k)` is the number of
   proper colourings `G.Coloring (Fin k)`.
 * `SimpleGraph.eval_chromaticPolynomial_pos_iff`,
-  `SimpleGraph.eval_chromaticPolynomial_eq_zero_iff`: `P_G(k)` is positive exactly when `G` is
-  `k`-colourable, and zero otherwise.
-* `SimpleGraph.eval_zero_chromaticPolynomial`: `P_G(0) = 0` for a graph with a vertex.
+  `SimpleGraph.eval_chromaticPolynomial_eq_zero_iff`: on a finite vertex type, `P_G(k)` is positive
+  exactly when `G` is `k`-colourable, and zero otherwise.
+* `SimpleGraph.eval_zero_chromaticPolynomial`: `P_G(0) = 0` for a graph on a finite nonempty vertex
+  type.
+* `SimpleGraph.eval_one_chromaticPolynomial`: `P_G(1)` is `1` if `G` has no edges and `0` otherwise.
 * `SimpleGraph.Iso.chromaticPolynomial_eq`: isomorphic graphs have the same chromatic polynomial.
 * `SimpleGraph.chromaticPolynomial_bot`, `SimpleGraph.chromaticPolynomial_of_isEmpty`,
-  `SimpleGraph.chromaticPolynomial_top`: the graph without edges has `P = q^n`, the graph on no
-  vertex has `P = 1`, and the complete graph has `P = q (q - 1) ⋯ (q - n + 1)`.
+  `SimpleGraph.chromaticPolynomial_top`: the graph without edges on `n` vertices has `P = q^n`, the
+  graph on no vertex has `P = 1`, and the complete graph on `n` vertices has
+  `P = q (q - 1) ⋯ (q - n + 1)`.
 
-* `SimpleGraph.chromaticPolynomial_sum`: the chromatic polynomial of a disjoint union is the
-  product of the chromatic polynomials.
+* `SimpleGraph.chromaticPolynomial_sum`: the chromatic polynomial of a disjoint union of graphs on
+  finite vertex types is the product of the chromatic polynomials.
 
 The counting theorem is inclusion-exclusion over the edges whose ends receive the same colour:
 the colourings that are constant on the components of `(V, A)` number `k^c(A)`.
@@ -130,19 +133,21 @@ theorem eval_chromaticPolynomial [Finite V] (G : SimpleGraph V) [Fintype G.edgeS
   rw [card_inf_isDiag]
   simp
 
-/-- `P_G(k)` is positive exactly when `G` has a proper colouring with `k` colours. -/
+/-- On a finite vertex type, `P_G(k)` is positive exactly when `G` has a proper colouring with `k`
+colours. -/
 theorem eval_chromaticPolynomial_pos_iff [Finite V] (G : SimpleGraph V) [Fintype G.edgeSet]
     {k : ℕ} : 0 < G.chromaticPolynomial.eval (k : ℤ) ↔ G.Colorable k := by
   rw [eval_chromaticPolynomial, Nat.cast_pos, Nat.card_pos_iff, Colorable]
   exact and_iff_left inferInstance
 
-/-- `P_G(k)` vanishes exactly when `G` has no proper colouring with `k` colours. -/
+/-- On a finite vertex type, `P_G(k)` vanishes exactly when `G` has no proper colouring with `k`
+colours. -/
 theorem eval_chromaticPolynomial_eq_zero_iff [Finite V] (G : SimpleGraph V) [Fintype G.edgeSet]
     {k : ℕ} : G.chromaticPolynomial.eval (k : ℤ) = 0 ↔ ¬G.Colorable k := by
   rw [← eval_chromaticPolynomial_pos_iff, not_lt, eval_chromaticPolynomial]
   exact ⟨fun h ↦ h.le, fun h ↦ le_antisymm h (Nat.cast_nonneg _)⟩
 
-/-- A graph with a vertex has no colouring with no colours: `P_G(0) = 0`. -/
+/-- A graph on a finite nonempty vertex type has no colouring with no colours: `P_G(0) = 0`. -/
 theorem eval_zero_chromaticPolynomial [Finite V] [Nonempty V] (G : SimpleGraph V)
     [Fintype G.edgeSet] : G.chromaticPolynomial.eval 0 = 0 := by
   simpa [colorable_zero_iff] using G.eval_chromaticPolynomial_eq_zero_iff (k := 0)
@@ -179,6 +184,15 @@ theorem chromaticPolynomial_bot [Fintype (⊥ : SimpleGraph V).edgeSet] :
     (⊥ : SimpleGraph V).chromaticPolynomial = X ^ Nat.card V := by
   rw [chromaticPolynomial, edgeFinset_eq_empty.2 rfl]
   simp
+
+/-- The value of the chromatic polynomial at `1` is `1` if the graph has no edges and `0` otherwise.
+On a finite vertex type this counts the colourings with a single colour; the vertex type may also
+be infinite, as long as there are finitely many edges. -/
+@[simp]
+theorem eval_one_chromaticPolynomial (G : SimpleGraph V) [Fintype G.edgeSet]
+    [Decidable (G = ⊥)] : G.chromaticPolynomial.eval 1 = if G = ⊥ then 1 else 0 := by
+  classical
+  simp [chromaticPolynomial, eval_finsetSum, Finset.sum_powerset_neg_one_pow_card]
 
 /-- On an empty vertex type the chromatic polynomial is `1`, the count of the empty colouring. -/
 @[simp]

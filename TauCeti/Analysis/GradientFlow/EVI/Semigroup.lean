@@ -147,8 +147,9 @@ theorem isClosed_eviDomain [CompleteSpace X] (hφ : LowerSemicontinuous φ) :
     have hle := (hU_evi 0).apply_le (y := z) hφ zero_lt_one
     rw [hz, EReal.bot_add] at hle
     exact (hU_evi 0).apply_ne_bot zero_lt_one (le_bot_iff.1 hle)
-  exact mem_eviDomain.2 ⟨u, TendstoGamma.isEVISolution_of_tendsto hφ.tendstoGamma_const (fun _ ↦ hφ)
-    hU_evi hu_lim hu_cont ⟨U 0 1, (hU_evi 0).apply_ne_top zero_lt_one⟩ (fun t _ ↦ hbot (u t)), hu0⟩
+  exact mem_eviDomain.2 ⟨u, TendstoGamma.isEVISolution_of_tendsto hφ.tendstoGamma_const
+    (.of_forall fun _ ↦ hφ) (.of_forall hU_evi) (fun t ht ↦ hu_lim t ht.le) hu_cont
+    ⟨U 0 1, (hU_evi 0).apply_ne_top zero_lt_one⟩ (fun t _ ↦ hbot (u t)), hu0⟩
 
 /-- On a complete pseudometric space, if every point of finite energy starts an `EVI_λ` solution
 for a lower semicontinuous energy `φ`, then `TauCeti.eviDomain lam φ = closure {x | φ x ≠ ⊤}`. -/

@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.TensorProduct.Quotient
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Etale.AdicCompletion
 public import TauCeti.RingTheory.Etale.Deformation.Basic
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 
 /-!
 # The completion of a marked étale deformation
@@ -16,8 +19,10 @@ public import TauCeti.RingTheory.Etale.Deformation.Basic
 Let `I` be a finitely generated ideal of `B` and `L` a marked étale deformation of a
 `B ⧸ I`-algebra `D`: an étale `B`-algebra `E` with a marking `(B ⧸ I) ⊗[B] E ≃ D`. The completion
 `Ê = lim E ⧸ Iⁿ E` of `E` (`TauCeti.EtaleDeformation.completion`) is complete and separated for
-`I Ê`, and `Ê ⧸ Iⁿ Ê ≃ E ⧸ Iⁿ E` for every `n` (`AdicCompletion.quotientMapPowAlgEquiv`, for the
-ideal `I E` of `E`). In particular `Ê` inherits a marking `(B ⧸ I) ⊗[B] Ê ≃ D`
+`I Ê`. For every ideal `K` of `B` containing a power of `I`, for instance `K = Iⁿ`, the map `E → Ê`
+induces an isomorphism `(B ⧸ K) ⊗[B] Ê ≃ (B ⧸ K) ⊗[B] E` of `B ⧸ K`-algebras, compatible with
+enlarging `K` (`AdicCompletion.quotientTensorEquiv`, `AdicCompletion.factorₐ_quotientTensorEquiv`).
+So `Ê` is étale over `B` modulo every power of `I`, and it inherits a marking `(B ⧸ I) ⊗[B] Ê ≃ D`
 (`TauCeti.EtaleDeformation.completionMarking`), restricting to the marking of `E`.
 
 The lift `E` is not determined by `D`, but its completion is. For every `B`-algebra `C` complete and
@@ -41,6 +46,13 @@ completions (`TauCeti.EtaleDeformation.completionCongr`).
 ## Main results
 
 * `TauCeti.EtaleDeformation.isAdicComplete_completion`: the completion is complete and separated.
+* `TauCeti.EtaleDeformation.etale_quotient_tensorProduct_completion` and
+  `TauCeti.EtaleDeformation.marking_factorₐ_quotientTensorEquiv`: the reductions of `Ê` modulo
+  ideals containing a power of `I` are étale, and their identification with those of `E` is
+  compatible with the markings.
+* `TauCeti.EtaleDeformation.algebraMap_completion_bijective`: if `I` is nilpotent, `E → Ê` is
+  bijective.
+* `TauCeti.EtaleDeformation.subsingleton_completion_iff`: `Ê` is zero exactly when `D` is.
 * `TauCeti.EtaleDeformation.reduceMap_toAlgHom_completion`: the completion map `E → Ê` reduces to
   the identity of `D`.
 * `TauCeti.EtaleDeformation.completionHomEquiv_apply`: the bijection `completionHomEquiv` is
@@ -48,7 +60,8 @@ completions (`TauCeti.EtaleDeformation.completionCongr`).
 * `TauCeti.EtaleDeformation.reduceMap_completionMap` and
   `TauCeti.EtaleDeformation.completionMap_unique`: `completionMap g` is the unique map of
   completions reducing to `g`, and `TauCeti.EtaleDeformation.completionMap_id` and
-  `TauCeti.EtaleDeformation.completionMap_comp` make it functorial.
+  `TauCeti.EtaleDeformation.completionMap_comp` make it functorial. For a map of lifts it is the
+  induced map of completions (`TauCeti.EtaleDeformation.completionMap_reduceMap`).
 * `TauCeti.EtaleDeformation.bijective_of_reduceMap_eq`: a map of completions reducing to an
   isomorphism is bijective.
 
@@ -85,29 +98,20 @@ theorem isAdicComplete_completion (hI : I.FG) :
 marked étale deformation: the reduction of `Ê` modulo `I` is that of the lift, followed by the
 marking of the lift. -/
 noncomputable def completionMarking (hI : I.FG) : (B ⧸ I) ⊗[B] L.completion ≃ₐ[B ⧸ I] D :=
-  (Algebra.TensorProduct.quotIdealMapEquivQuotTensor L.completion I).symm.trans <|
-    (AlgEquiv.extendScalarsOfSurjective Ideal.Quotient.mk_surjective
-      (((Ideal.quotientEquivAlgOfEq B (by
-          rw [pow_one, Ideal.map_map, ← IsScalarTower.algebraMap_eq])).trans
-        ((AdicCompletion.quotientMapPowAlgEquiv (hI.map (algebraMap B L.carrier)) 1).restrictScalars
-          B)).trans (Ideal.quotientEquivAlgOfEq B (pow_one _)))).trans <|
-    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor L.carrier I).trans L.marking
+  (AdicCompletion.quotientTensorEquiv hI ⟨1, (pow_one I).le⟩).trans L.marking
+
+/-- The marking of the completion is the identification of the reductions of `Ê` and `E` modulo
+`I`, followed by the marking of the lift. -/
+theorem completionMarking_apply (hI : I.FG) (t : (B ⧸ I) ⊗[B] L.completion) :
+    L.completionMarking hI t =
+      L.marking (AdicCompletion.quotientTensorEquiv hI ⟨1, (pow_one I).le⟩ t) := by
+  rw [completionMarking, AlgEquiv.trans_apply]
 
 /-- The marking of the completion restricts to the marking of the lift. -/
 @[simp]
 theorem completionMarking_tmul_algebraMap (hI : I.FG) (b : B ⧸ I) (x : L.carrier) :
     L.completionMarking hI (b ⊗ₜ algebraMap L.carrier L.completion x) = L.marking (b ⊗ₜ x) := by
-  rw [TensorProduct.tmul_eq_smul_one_tmul b, TensorProduct.tmul_eq_smul_one_tmul b x, map_smul,
-    map_smul]
-  congr 1
-  have hsymm : (Algebra.TensorProduct.quotIdealMapEquivQuotTensor L.completion I).symm
-      (1 ⊗ₜ algebraMap L.carrier L.completion x) =
-        Ideal.Quotient.mk _ (algebraMap L.carrier L.completion x) := by
-    rw [AlgEquiv.symm_apply_eq, Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk]
-  simp only [completionMarking, AlgEquiv.trans_apply, hsymm,
-    AlgEquiv.coe_extendScalarsOfSurjective, Ideal.quotientEquivAlgOfEq_mk,
-    AlgEquiv.restrictScalars_apply, AdicCompletion.quotientMapPowAlgEquiv_mk]
-  simp [AdicCompletion.algebraMap_apply]
+  rw [completionMarking_apply, AdicCompletion.quotientTensorEquiv_tmul_algebraMap]
 
 /-- The inverse of the marking of the completion, on the image of the marking of the lift. -/
 @[simp]
@@ -121,13 +125,43 @@ and of its completion, is the identity of `D`. -/
 @[simp]
 theorem reduceMap_toAlgHom_completion (hI : I.FG) :
     L.marking.reduceMap (L.completionMarking hI)
-      (IsScalarTower.toAlgHom B L.carrier L.completion) = AlgHom.id (B ⧸ I) D := by
-  ext d
-  obtain ⟨t, rfl⟩ := L.marking.surjective d
-  rw [AlgEquiv.reduceMap_apply, AlgEquiv.symm_apply_apply, AlgHom.id_apply]
-  induction t using TensorProduct.inductionOn with
-  | tmul b x => simp
-  | add t t' ht ht' => simp only [map_add, ht, ht']
+      (IsScalarTower.toAlgHom B L.carrier L.completion) = AlgHom.id (B ⧸ I) D :=
+  AlgEquiv.reduceMap_eq_iff.2 fun b x ↦ by simp
+
+/-- **Levels of the completed lift.** For finitely generated `I` and an ideal `K` containing a power
+of `I`, the reduction of the completed lift modulo `K` is étale over `B ⧸ K`, being that of the lift
+(`AdicCompletion.quotientTensorEquiv`). -/
+theorem etale_quotient_tensorProduct_completion (hI : I.FG) {K : Ideal B}
+    (hK : ∃ n : ℕ, I ^ n ≤ K) : Algebra.Etale (B ⧸ K) ((B ⧸ K) ⊗[B] L.completion) :=
+  .of_equiv (AdicCompletion.quotientTensorEquiv hI hK).symm
+
+/-- Let `K ≤ I` contain a power of the finitely generated ideal `I`. The identification of the
+reductions modulo `K` of the completed lift and of the lift, projected to the reductions modulo `I`,
+matches the two markings. -/
+theorem marking_factorₐ_quotientTensorEquiv (hI : I.FG) {K : Ideal B} (hK : ∃ n : ℕ, I ^ n ≤ K)
+    (h : K ≤ I) (t : (B ⧸ K) ⊗[B] L.completion) :
+    L.marking (Algebra.TensorProduct.map (Ideal.Quotient.factorₐ B h) (AlgHom.id B L.carrier)
+        (AdicCompletion.quotientTensorEquiv hI hK t)) =
+      L.completionMarking hI
+        (Algebra.TensorProduct.map (Ideal.Quotient.factorₐ B h) (AlgHom.id B L.completion) t) := by
+  rw [AdicCompletion.factorₐ_quotientTensorEquiv, completionMarking_apply]
+
+/-- If `I` is nilpotent, an étale lift is already complete: the completion map `E → Ê` is bijective.
+-/
+theorem algebraMap_completion_bijective (hI : IsNilpotent I) :
+    Function.Bijective (algebraMap L.carrier L.completion) := by
+  obtain ⟨k, hk⟩ := hI
+  have h : ⇑(algebraMap L.carrier L.completion) = AdicCompletion.of _ _ :=
+    funext fun x ↦ by rw [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply]
+  rw [h]
+  exact AdicCompletion.of_bijective_iff.2 <|
+    TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := k) (by simp [← Ideal.map_pow, hk])
+
+/-- The completed lift of `D` is zero exactly when `D` is. -/
+theorem subsingleton_completion_iff : Subsingleton L.completion ↔ Subsingleton D := by
+  rw [Ideal.subsingleton_adicCompletion_iff, ← Ideal.Quotient.subsingleton_iff,
+    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor L.carrier I).toEquiv.subsingleton_congr,
+    L.marking.toEquiv.subsingleton_congr]
 
 /-- For finitely generated `I` and a `B`-algebra `C` complete and separated for `I C`, the
 bijection between `B`-algebra maps `Ê → C` and `B ⧸ I`-algebra maps `D → (B ⧸ I) ⊗[B] C`. It
@@ -225,6 +259,15 @@ theorem completionMap_unique (hI : I.FG) (g : D →ₐ[B ⧸ I] D')
   have := M.isAdicComplete_completion hI
   rw [completionMap, Equiv.eq_symm_apply, ← hf, reduceMap_completionMarking, ← AlgHom.comp_assoc,
     AlgEquiv.symm_comp, AlgHom.id_comp]
+
+/-- For a map of lifts `f : E → E'`, the lift to the completions of the reduction of `f` is the map
+of completions induced by `f`. -/
+@[simp]
+theorem completionMap_reduceMap (hI : I.FG) (f : L.carrier →ₐ[B] M.carrier) :
+    L.completionMap M hI (L.marking.reduceMap M.marking f) =
+      AdicCompletion.mapₐ f (Ideal.map_le_iff_le_comap.1 (Ideal.map_map_algebraMap f I).le) := by
+  refine (L.completionMap_unique M hI _ _ (AlgEquiv.reduceMap_eq_iff.2 fun b x ↦ ?_)).symm
+  simp [completionMarking_apply, AdicCompletion.lTensor_quotientTensorEquiv]
 
 /-- The identity of `D` lifts to the identity of the completion. -/
 @[simp]
