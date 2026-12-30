@@ -85,10 +85,10 @@ theorem existsUnique_hom_framedMap [Monoid Γ] [IsTopologicalRing A] [IsTopologi
   -- `T` is the matrix of `φ`, with entries in `A`.
   have hM : (Matrix.of T).map f = LinearMap.toMatrix' φ.toLinearMap := by
     ext i j
-    exact hT i j
+    simpa [LinearMap.toMatrix'_apply] using hT i j
   have key (v : n → A) : φ (f ∘ v) = f ∘ (Matrix.of T *ᵥ v) := by
-    rw [← map_mulVec_comp, hM, LinearMap.toMatrix'_mulVec]
-    rfl
+    rw [← map_mulVec_comp, hM, LinearMap.toMatrix'_mulVec,
+      Representation.IntertwiningMap.toLinearMap_apply, Hom.toIntertwiningMap_apply]
   refine ⟨Hom.ofContinuousLinearMap (Matrix.of T).mulVecCLM fun g v ↦ hf'.comp_left ?_,
     fun v ↦ ?_, fun ψ hψ ↦ ?_⟩
   · have h := φ.isIntertwining g (f ∘ v)
