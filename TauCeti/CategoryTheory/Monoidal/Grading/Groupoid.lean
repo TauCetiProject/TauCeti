@@ -334,6 +334,12 @@ theorem toGroup_comp {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y �
   rw [toGroup, Functor.map_comp, SingleObj.comp_as_mul]
   exact mul_inv_rev _ _
 
+/-- The element of the group defined by the inverse of a morphism is the inverse element. -/
+@[simp]
+theorem toGroup_inv {x y : UniversalGradingGroupoid C} (f : x ⟶ y) :
+    toGroup (inv f) = (toGroup f)⁻¹ :=
+  eq_inv_of_mul_eq_one_right (by rw [← toGroup_comp, IsIso.hom_inv_id, toGroup_id])
+
 end UniversalGradingGroupoid
 
 /-! ### Gradings by groupoids -/
@@ -672,11 +678,6 @@ private theorem ofGroup_degree (E : UnitConstituent C) (S : SimpleClasses C) :
 private theorem ofGroup_toGroup (E : UnitConstituent C) {x y : UniversalGradingGroupoid C}
     (f : x ⟶ y) : ofGroup E (toGroup f) =
       eqToHom (Subsingleton.elim _ _) ≫ f ≫ eqToHom (Subsingleton.elim _ _) := by
-  have hone (x : UniversalGradingGroupoid C) : ofGroup E (toGroup (𝟙 x)) = 𝟙 _ := by
-    rw [toGroup_id, map_one, Groupoid.vertexGroup_one]
-  have hmul {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y ⟶ z) :
-      ofGroup E (toGroup (f ≫ g)) = ofGroup E (toGroup f) ≫ ofGroup E (toGroup g) := by
-    rw [toGroup_comp, map_mul, Groupoid.vertexGroup_mul]
   induction f using hom_induction with
   | @of_map F K S =>
     obtain rfl := Subsingleton.elim F E
@@ -685,9 +686,7 @@ private theorem ofGroup_toGroup (E : UnitConstituent C) {x y : UniversalGradingG
     simp [loop]
   | id F => simp
   | inv f hf =>
-    have h := hmul f (inv f)
-    rw [IsIso.hom_inv_id, hone, hf] at h
-    rw [← cancel_epi (eqToHom (Subsingleton.elim _ _) ≫ f ≫ eqToHom (Subsingleton.elim _ _)), ← h]
+    rw [toGroup_inv, map_inv, hf, Groupoid.vertexGroup.inv_eq_inv]
     simp
   | comp f g hf hg => simp [hf, hg]
 
