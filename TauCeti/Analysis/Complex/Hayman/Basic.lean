@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Complex.PowerSeries.Moments
 import TauCeti.Analysis.Complex.Basic
@@ -42,6 +43,7 @@ bound is `aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges
 
 * `TauCeti.hasBasis_leftNhdsRadius`, `TauCeti.mem_leftNhdsRadius_iff`: basis and membership for the
   filter `r → ρ⁻`.
+* `TauCeti.haymanA_cexp`: `a(r) = Re (r f′(r))` for `G = e^f`.
 * `TauCeti.haymanA_eq_tsum_div`: `a(r) = (∑ n aₙ rⁿ)/G(r)` for a power series with real
   coefficients.
 * `TauCeti.haymanA_strictMonoOn`: `a` is strictly increasing on `(0, ρ)` for `aₙ ≥ 0`
@@ -210,6 +212,12 @@ theorem haymanA_strictMonoOn {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     (by simpa only [pow_one, coe_nnNorm, Complex.norm_real, Real.norm_of_nonneg hs.1.le,
       Real.norm_of_nonneg (ha _)] using
       FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius _ 1 hrad) hmn hm hn
+
+/-- For an exponential `G = e^f`, `a(r) = Re (r f′(r))` at every real `r` where `f` is complex
+differentiable. -/
+theorem haymanA_cexp {f : ℂ → ℂ} {r : ℝ} (hf : DifferentiableAt ℂ f r) :
+    haymanA (fun z ↦ Complex.exp (f z)) r = ((r : ℂ) * deriv f r).re := by
+  rw [haymanA_def, deriv_cexp hf, mul_left_comm, mul_div_cancel_left₀ _ (Complex.exp_ne_zero _)]
 
 end TauCeti
 
