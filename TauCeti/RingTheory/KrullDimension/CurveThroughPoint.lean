@@ -54,12 +54,9 @@ theorem exists_isPrime_notMem_ringKrullDim_quotient_le_one (k : Type*) [Field k]
   refine ⟨p, hp, hPp, hpm, hbp, ?_⟩
   -- `M` is the point `m` of the variety with coordinate ring `A ⧸ p`.
   let M : Ideal (A ⧸ p) := m.map (Ideal.Quotient.mk p)
-  have hM : M.comap (Ideal.Quotient.mk p) = m := by
-    rw [comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, mk_ker, sup_eq_left.mpr hpm]
-  have : M.IsMaximal := by
-    refine (map_eq_top_or_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
-      ‹m.IsMaximal›).resolve_left fun h ↦ ‹m.IsMaximal›.ne_top ?_
-    rw [← hM, show M = ⊤ from h, comap_top]
+  have hM : M.comap (Ideal.Quotient.mk p) = m := comap_map_mk hpm
+  have : M.IsMaximal :=
+    IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [mk_ker])
   let L := Localization.AtPrime M
   have hinj : Function.Injective (algebraMap (A ⧸ p) L) :=
     IsLocalization.injective L M.primeCompl_le_nonZeroDivisors
@@ -70,10 +67,9 @@ theorem exists_isPrime_notMem_ringKrullDim_quotient_le_one (k : Type*) [Field k]
     · rwa [Ne, map_eq_zero_iff _ hinj, Ideal.Quotient.eq_zero_iff_mem]
     · by_contra hbQ
       let q : Ideal (A ⧸ p) := Q.under (A ⧸ p)
-      have hq0 : q ≠ ⊥ := fun h ↦ hQ0 <| by
-        rw [← IsLocalization.map_under M.primeCompl L Q, show Q.under _ = ⊥ from h, map_bot]
-      have hqM : q ≤ M := fun x hx ↦ not_not.mp <| Set.disjoint_right.mp
-        ((IsLocalization.isPrime_iff_isPrime_disjoint M.primeCompl L Q).mp hQ).2 hx
+      have hq0 : q ≠ ⊥ :=
+        (IsLocalization.bot_lt_under_prime M.primeCompl L M.primeCompl_le_nonZeroDivisors Q hQ0).ne'
+      have hqM : q ≤ M := (IsLocalization.AtPrime.orderIsoOfPrime L M ⟨Q, hQ⟩).property.2
       exact hmax (q.comap (Ideal.Quotient.mk p))
         ⟨inferInstance, hPp.trans (lt_comap_mk_of_ne_bot hq0).le, hM ▸ comap_mono hqM, hbQ⟩
         (lt_comap_mk_of_ne_bot hq0)
