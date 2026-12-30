@@ -215,4 +215,37 @@ theorem of_forall_exists_realize [Nonempty M]
     (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a σ _).2
       (hy _ ⟨σ, hσ, rfl⟩)).symm⟩
 
+/-- A `κ`-saturated structure is saturated at any smaller cardinal bound, across universes. -/
+theorem mono_lift.{w'} {κ' : Cardinal.{w'}} (h : L.IsSaturated κ M)
+    (hκ : Cardinal.lift.{w} κ' ≤ Cardinal.lift.{w'} κ) :
+    L.IsSaturated κ' M := by
+  classical
+  rcases isEmpty_or_nonempty M with hM | hM
+  · refine ⟨fun {ι} a _ p => ?_⟩
+    let : (constantsOn ι).Structure M := constantsOn.structure a
+    obtain ⟨K⟩ := Theory.CompleteType.nonempty_iff.mp ⟨p⟩
+    have hKM : K ≅[L[[ι]]] M :=
+      elementarilyEquivalent_iff.2 (realize_iff_of_model_completeTheory M K)
+    exact absurd hKM.nonempty (not_nonempty_iff.2 hM)
+  · refine of_forall_exists_realize fun {ι} a hι Φ hΦ => ?_
+    have hlt : Cardinal.lift.{w} #ι < Cardinal.lift.{w'} κ :=
+      (Cardinal.lift_strictMono hι).trans_le hκ
+    obtain ⟨c, hc, hceq⟩ := Cardinal.lt_lift_iff.1 hlt
+    induction c using Cardinal.inductionOn with | _ ι₀
+    obtain ⟨e⟩ := Cardinal.lift_mk_eq'.1 hceq
+    obtain ⟨y, hy⟩ := h.exists_realize (a ∘ e) hc (Formula.relabel (Sum.map e.symm id) '' Φ)
+      fun s hs => by
+        obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+        obtain ⟨x, hx⟩ := hΦ t ht
+        refine ⟨x, fun ψ hψ => ?_⟩
+        obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
+        rw [Formula.realize_relabel]
+        convert hx φ hφ using 2
+        ext (_ | _) <;> simp
+    refine ⟨y, fun φ hφ => ?_⟩
+    have hφ' := hy _ ⟨φ, hφ, rfl⟩
+    rw [Formula.realize_relabel] at hφ'
+    convert hφ' using 2
+    ext (_ | _) <;> simp
+
 end FirstOrder.Language.IsSaturated
