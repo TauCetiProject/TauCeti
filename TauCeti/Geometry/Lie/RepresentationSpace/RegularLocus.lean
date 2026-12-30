@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
-import TauCeti.Analysis.Normed.Module.FiniteDimension.Kernel
+import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Fredholm.ConstantNullity
 import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.Topology
@@ -181,10 +182,9 @@ increase near `ρ`. -/
 private theorem eventually_finrank_ker_adjointSubId_le (s : Finset Γ) (ρ : Γ →* G) :
     ∀ᶠ σ in 𝓝 ρ, finrank ℝ (LinearMap.ker (adjointSubId I s σ).toLinearMap) ≤
       finrank ℝ (LinearMap.ker (adjointSubId I s ρ).toLinearMap) := by
-  have h := ContinuousLinearMap.isOpen_setOf_finrank_ker_le (𝕜 := ℝ) (E := E) (F := s → E)
-    (finrank ℝ (LinearMap.ker (adjointSubId I s ρ).toLinearMap))
-  exact (continuous_adjointSubId s).continuousAt.eventually
-    (h.eventually_mem (Set.mem_ofPred.2 le_rfl))
+  have := FiniteDimensional.completeSpace ℝ E
+  exact (ContinuousLinearMap.isFredholm_of_finiteDimensional _).eventually_finrank_ker_le
+    (continuous_adjointSubId s).continuousAt
 
 variable (I G Γ) in
 /-- **The regular locus is open** in `Hom(Γ, G)` with the topology of pointwise convergence, for
