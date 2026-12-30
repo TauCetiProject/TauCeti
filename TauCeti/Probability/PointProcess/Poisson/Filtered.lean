@@ -9,10 +9,12 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Basic
+public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 public import TauCeti.Probability.RandomMeasure.Filtration
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -53,6 +55,11 @@ almost surely, while its integral against `N` counts all the points of `N`.
 * `IsFilteredPoissonRandomMeasure.integral_setIntegral_eq_of_stronglyMeasurable_predictable`:
   the compensation formula for predictable integrands with values in a Banach space that are
   integrable in mean over a measurable subset of `ℝ≥0 × E`, for example `(0, t] × E`.
+* `IsFilteredPoissonRandomMeasure.setIntegral_setIntegral_eq_of_stronglyMeasurable_predictable`:
+  the same formula on an event of `ℱ s`, over a measurable subset of `(s, ∞) × E`. This is what
+  makes compensated sums martingales.
+* `IsFilteredPoissonRandomMeasure.ambientNullAugmentation`: adjoining the null events to the
+  filtration preserves the property of being a Poisson random measure relative to it.
 
 ## References
 
@@ -138,6 +145,15 @@ theorem of_le (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) (hle : 𝒢 ≤ �
   isPoissonRandomMeasure := hN.isPoissonRandomMeasure
   measurable_restrict_Iic := hmeas
   indep_restrict_Ioi t := indep_of_indep_of_le_right (hN.indep_restrict_Ioi t) (hle t)
+
+/-- A Poisson random measure relative to `ℱ` is one relative to the filtration obtained by adjoining
+the measurable null events to `ℱ`. -/
+theorem ambientNullAugmentation (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) :
+    IsFilteredPoissonRandomMeasure (Filtration.ambientNullAugmentation P ℱ) P N ν where
+  isPoissonRandomMeasure := hN.isPoissonRandomMeasure
+  measurable_restrict_Iic t := (hN.measurable_restrict_Iic t).mono
+    ((Filtration.ambientNullAugmentation P).le_closure ℱ t) le_rfl
+  indep_restrict_Ioi t := (hN.indep_restrict_Ioi t).ambientNullAugmentation_right
 
 /-- The mass of a measurable subset of `[0, t] × E` is `ℱ t`-measurable. -/
 theorem measurable_apply (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) {t : ℝ≥0}
@@ -362,6 +378,99 @@ theorem integral_setIntegral_eq_of_stronglyMeasurable_predictable [SigmaFinite �
   exact integral_congr_ae (hκ.mono fun ω hω ↦ by simp only [hω])
 
 end Compensation
+
+/-! ### The compensation formula on an event of the present -/
+
+section Event
+
+variable {G : Type*} [NormedAddCommGroup G] {h : ℝ≥0 → Ω → E → G} {K : Set (ℝ≥0 × E)} {s : ℝ≥0}
+  {F : Set Ω}
+
+/-- Let `F` be an event of `ℱ s` and `K ⊆ (s, ∞) × E`. A predictable integrand with a finite mean
+absolute integral over `K` on `F` agrees on `K` with a predictable integrand which is `0` outside
+`F` and has a finite mean absolute integral over `K`. -/
+private theorem exists_stronglyMeasurable_predictable_eq_indicator
+    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
+      fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
+    (hF : MeasurableSet[ℱ s] F) (hK : MeasurableSet K) (hKs : K ⊆ Ioi s ×ˢ univ)
+    (hfin : ∫⁻ ω in F, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
+    ∃ h' : ℝ≥0 → Ω → E → G,
+      StronglyMeasurable[ℱ.predictable.prod inferInstance]
+        (fun p : (ℝ≥0 × Ω) × E ↦ h' p.1.1 p.1.2 p.2) ∧
+      (∀ ω, ∀ p ∈ K, h' p.1 ω p.2 = F.indicator (fun ω ↦ h p.1 ω p.2) ω) ∧
+      ∫⁻ ω, ∫⁻ p in K, ‖h' p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞ := by
+  classical
+  have heq (ω : Ω) (p : ℝ≥0 × E) (hp : p ∈ K) :
+      ((Ioi s ×ˢ F) ×ˢ univ).indicator (fun q : (ℝ≥0 × Ω) × E ↦ h q.1.1 q.1.2 q.2)
+        ((p.1, ω), p.2) = F.indicator (fun ω ↦ h p.1 ω p.2) ω := by
+    simp [indicator_apply, (hKs hp).1.out]
+  refine ⟨fun r ω z ↦ ((Ioi s ×ˢ F) ×ˢ univ).indicator (fun q ↦ h q.1.1 q.1.2 q.2) ((r, ω), z),
+    hh.indicator ((measurableSet_predictable_Ioi_prod hF).prod .univ), heq, ?_⟩
+  rw [← lintegral_indicator (ℱ.le s F hF)] at hfin
+  refine (lintegral_congr fun ω ↦ ?_).trans_ne hfin
+  refine (setLIntegral_congr_fun hK fun p hp ↦ congrArg (‖·‖ₑ) (heq ω p hp)).trans ?_
+  by_cases hω : ω ∈ F <;> simp [hω]
+
+/-- If an integrand agrees on `K` with `1_F h`, then its integral over `K` is `1_F ∫_K h`. -/
+private theorem setIntegral_eq_indicator [NormedSpace ℝ G] (hK : MeasurableSet K)
+    {h' : ℝ≥0 → Ω → E → G}
+    (heq : ∀ ω, ∀ p ∈ K, h' p.1 ω p.2 = F.indicator (fun ω ↦ h p.1 ω p.2) ω)
+    (M : Ω → Measure (ℝ≥0 × E)) :
+    (fun ω ↦ ∫ p in K, h' p.1 ω p.2 ∂M ω) = F.indicator fun ω ↦ ∫ p in K, h p.1 ω p.2 ∂M ω := by
+  ext ω
+  rw [setIntegral_congr_fun hK (heq ω)]
+  by_cases hω : ω ∈ F <;> simp [hω]
+
+/-- Let `F` be an event of `ℱ s`, let `K` be a measurable subset of `(s, ∞) × E` and let `h` be
+predictable with `𝔼 [1_F ∫_K ‖h‖ ds dν] < ∞`. Then almost surely on `F`, `h` is integrable over `K`
+against `N`. -/
+theorem ae_restrict_integrableOn_of_stronglyMeasurable_predictable [SigmaFinite ν]
+    (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
+    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
+      fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
+    (hF : MeasurableSet[ℱ s] F) (hK : MeasurableSet K) (hKs : K ⊆ Ioi s ×ˢ univ)
+    (hfin : ∫⁻ ω in F, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
+    ∀ᵐ ω ∂P.restrict F, IntegrableOn (fun p ↦ h p.1 ω p.2) K (N ω) := by
+  obtain ⟨h', hh', heq, hfin'⟩ :=
+    exists_stronglyMeasurable_predictable_eq_indicator hh hF hK hKs hfin
+  rw [ae_restrict_iff' (ℱ.le s F hF)]
+  filter_upwards [hN.ae_integrableOn_of_stronglyMeasurable_predictable hh' hK hfin'] with ω hω hωF
+  exact hω.congr_fun (fun p hp ↦ (heq ω p hp).trans (indicator_of_mem hωF _)) hK
+
+variable [NormedSpace ℝ G]
+
+/-- Let `F` be an event of `ℱ s`, let `K` be a measurable subset of `(s, ∞) × E` and let `h` be
+predictable with `𝔼 [1_F ∫_K ‖h‖ ds dν] < ∞`. Then `∫_K h dN` is integrable on `F`. -/
+theorem integrableOn_setIntegral_of_stronglyMeasurable_predictable [SigmaFinite ν]
+    (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
+    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
+      fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
+    (hF : MeasurableSet[ℱ s] F) (hK : MeasurableSet K) (hKs : K ⊆ Ioi s ×ˢ univ)
+    (hfin : ∫⁻ ω in F, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
+    IntegrableOn (fun ω ↦ ∫ p in K, h p.1 ω p.2 ∂N ω) F P := by
+  obtain ⟨h', hh', heq, hfin'⟩ :=
+    exists_stronglyMeasurable_predictable_eq_indicator hh hF hK hKs hfin
+  rw [← integrable_indicator_iff (ℱ.le s F hF), ← setIntegral_eq_indicator hK heq]
+  exact hN.integrable_setIntegral_of_stronglyMeasurable_predictable hh' hK hfin'
+
+/-- **The compensation formula on an event of the present.** Let `F` be an event of `ℱ s`, let `K`
+be a measurable subset of `(s, ∞) × E`, for example `(s, t] × E`, and let `h` be predictable with
+`𝔼 [1_F ∫_K ‖h‖ ds dν] < ∞`. Then `𝔼 [1_F ∫_K h dN] = 𝔼 [1_F ∫_K h ds dν]`. -/
+theorem setIntegral_setIntegral_eq_of_stronglyMeasurable_predictable [SigmaFinite ν]
+    (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
+    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
+      fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
+    (hF : MeasurableSet[ℱ s] F) (hK : MeasurableSet K) (hKs : K ⊆ Ioi s ×ˢ univ)
+    (hfin : ∫⁻ ω in F, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
+    ∫ ω in F, ∫ p in K, h p.1 ω p.2 ∂N ω ∂P =
+      ∫ ω in F, ∫ p in K, h p.1 ω p.2 ∂(nnvolume.prod ν) ∂P := by
+  obtain ⟨h', hh', heq, hfin'⟩ :=
+    exists_stronglyMeasurable_predictable_eq_indicator hh hF hK hKs hfin
+  rw [← integral_indicator (ℱ.le s F hF), ← integral_indicator (ℱ.le s F hF),
+    ← setIntegral_eq_indicator hK heq, ← setIntegral_eq_indicator hK heq fun _ ↦ nnvolume.prod ν]
+  exact hN.integral_setIntegral_eq_of_stronglyMeasurable_predictable hh' hK hfin'
+
+end Event
 
 end IsFilteredPoissonRandomMeasure
 

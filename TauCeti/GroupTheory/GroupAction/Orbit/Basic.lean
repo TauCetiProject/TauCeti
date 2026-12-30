@@ -52,6 +52,10 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   group.
 * `MulAction.exists_mem_smul_eq_iff_orbit_eq`: an element of a subgroup `H` carries `a` to `b`
   iff `a` and `b` have the same `H`-orbit.
+* `MulAction.exists_smul_eq_smul_and_smul_eq_smul`: translating a pair of points by a group
+  element does not change whether some element carries `x` and `y` to the two points.
+* `MulAction.exists_smul_smul_eq_and_smul_smul_eq`: translating `x` and `y` by a group element does
+  not change whether some element carries them to two given points.
 * `MulAction.orbit_submonoid_mono`, `MulAction.orbit_subgroup_mono`: orbits grow with the
   acting submonoid or subgroup.
 * `MulAction.orbit_subgroupOf`: the orbit under `H.subgroupOf K` is the orbit under `H ⊓ K`.
@@ -133,6 +137,28 @@ theorem exists_mem_smul_eq_iff_orbit_eq {G α : Type*} [Group G] [MulAction G α
     {a b : α} : (∃ g ∈ H, g • a = b) ↔ orbit H a = orbit H b := by
   rw [orbit_eq_iff, mem_orbit_symm, mem_orbit_iff, Subtype.exists]
   simp only [exists_prop, Subgroup.mk_smul]
+
+/-- Some group element carries `x` to `g • a` and `y` to `g • b` if and only if some group element
+carries `x` to `a` and `y` to `b`: the orbits on pairs are invariant under translation. -/
+@[to_additive /-- Some element of an additive group carries `x` to `g +ᵥ a` and `y` to `g +ᵥ b` if
+and only if some element carries `x` to `a` and `y` to `b`: the orbits on pairs are invariant under
+translation. -/]
+theorem exists_smul_eq_smul_and_smul_eq_smul {G α β : Type*} [Group G] [MulAction G α]
+    [MulAction G β] (g : G) {x a : α} {y b : β} :
+    (∃ k : G, k • x = g • a ∧ k • y = g • b) ↔ ∃ k : G, k • x = a ∧ k • y = b := by
+  rw [(Group.mulLeft_bijective g).surjective.exists]
+  simp only [mul_smul, smul_left_cancel_iff]
+
+/-- Some group element carries `g • x` to `a` and `g • y` to `b` if and only if some group element
+carries `x` to `a` and `y` to `b`: a pair and its translates have the same orbit. -/
+@[to_additive /-- Some element of an additive group carries `g +ᵥ x` to `a` and `g +ᵥ y` to `b` if
+and only if some element carries `x` to `a` and `y` to `b`: a pair and its translates have the same
+orbit. -/]
+theorem exists_smul_smul_eq_and_smul_smul_eq {G α β : Type*} [Group G] [MulAction G α]
+    [MulAction G β] (g : G) {x a : α} {y b : β} :
+    (∃ k : G, k • g • x = a ∧ k • g • y = b) ↔ ∃ k : G, k • x = a ∧ k • y = b := by
+  conv_rhs => rw [(Group.mulRight_bijective g).surjective.exists]
+  simp only [mul_smul]
 
 /-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
 @[to_additive /-- The orbit of a point under an additive submonoid lies in its orbit under any

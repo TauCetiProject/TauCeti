@@ -89,10 +89,8 @@ private theorem exists_tate (hE : E.HasSplitMultiplicativeReduction 𝒪[K]) :
     -- both sides apply `Point.map σ` to the `n`-torsion, which is an `AddSubgroup.torsionBy` on the
     -- left and a `Submodule.torsionBy` over `ℤ` on the right; these agree by definition
     rfl
-  · have h := torsionByMap_tateCurveAt_sub_id_sq_eq_zero_of_isAlgebraic q hq σ.toAlgHom hη hσ
-    ext P
-    have hP := congrArg Subtype.val (LinearMap.congr_fun h P)
-    simpa [pow_two] using hP
+  · exact torsionGaloisRepresentation_sub_one_sq_eq_zero_iff.2
+      (torsionByMap_tateCurveAt_sub_id_sq_eq_zero_of_isAlgebraic q hq σ.toAlgHom hη hσ)
 
 /-- **The field of definition of `E[n]` at split multiplicative reduction.** There is a Tate
 parameter `q ∈ Kˣ`, with the valuation of the minimal discriminant, such that for every `n`

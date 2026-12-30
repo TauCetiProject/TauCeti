@@ -34,9 +34,10 @@ ranges and Fredholm indices of `D` and `D'` on Sobolev spaces correspond in this
 
 * `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection`,
   `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_symm`,
-  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_refl` and
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_refl`,
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_neg` and
   `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_trans`: the values on smooth sections, the
-  inverse, the identity, and compositions.
+  inverse, the identity, negation, and compositions.
 * `TauCeti.SquareChartPartition.inclusion_sobolevSpaceMapEquiv`: compatibility with the inclusions
   `H^s ⊆ H^r`.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv`: intertwining
@@ -118,6 +119,15 @@ theorem sobolevSpaceMapEquiv_ofContMDiffSection (u : Cₛ^∞⟮𝓘(ℝ, E); F,
 theorem sobolevSpaceMapEquiv_refl :
     A.sobolevSpaceMapEquiv A (.refl C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) s =
       .refl ℝ (A.sobolevSpace s) :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+    (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) <|
+      funext fun u ↦ by simp
+
+/-- Negation of smooth sections induces negation on Sobolev spaces. -/
+@[simp]
+theorem sobolevSpaceMapEquiv_neg :
+    A.sobolevSpaceMapEquiv A (.neg C^∞⟮𝓘(ℝ, E), M; ℝ⟯ : _ ≃ₗ[_] Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) s =
+      .neg ℝ (M := A.sobolevSpace s) :=
   DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
     (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) <|
       funext fun u ↦ by simp
