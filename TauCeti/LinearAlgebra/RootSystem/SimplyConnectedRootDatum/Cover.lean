@@ -109,6 +109,48 @@ theorem simplyConnectedCover_def : b.simplyConnectedCover = RootPairing.pi fun C
     (b.componentDynkinType C).simplyConnectedRootDatum (b.valid_componentDynkinType C) :=
   (rfl)
 
+@[simp]
+theorem simplyConnectedCover_toLinearMap_apply
+    (x y : ∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) :
+    b.simplyConnectedCover.toLinearMap x y =
+      ∑ C, ((b.componentDynkinType C).simplyConnectedRootDatum
+        (b.valid_componentDynkinType C)).toLinearMap (x C) (y C) :=
+  toLinearMap_pi_apply _ x y
+
+@[simp]
+theorem simplyConnectedCover_root
+    (i : Σ C : P.Component, Fin (b.componentDynkinType C).numRoots) :
+    b.simplyConnectedCover.root i =
+      Pi.single i.1 (((b.componentDynkinType i.1).simplyConnectedRootDatum
+        (b.valid_componentDynkinType i.1)).root i.2) :=
+  root_pi _ i
+
+@[simp]
+theorem simplyConnectedCover_coroot
+    (i : Σ C : P.Component, Fin (b.componentDynkinType C).numRoots) :
+    b.simplyConnectedCover.coroot i =
+      Pi.single i.1 (((b.componentDynkinType i.1).simplyConnectedRootDatum
+        (b.valid_componentDynkinType i.1)).coroot i.2) :=
+  coroot_pi _ i
+
+/-- Two roots of the simply connected cover from one component pair as in the pinned simply connected
+root datum of that component. -/
+@[simp]
+theorem simplyConnectedCover_pairing_mk_mk (C : P.Component)
+    (i j : Fin (b.componentDynkinType C).numRoots) :
+    b.simplyConnectedCover.pairing ⟨C, i⟩ ⟨C, j⟩ =
+      ((b.componentDynkinType C).simplyConnectedRootDatum
+        (b.valid_componentDynkinType C)).pairing i j :=
+  pairing_pi_mk_mk (fun C ↦ (b.componentDynkinType C).simplyConnectedRootDatum
+    (b.valid_componentDynkinType C)) C i j
+
+/-- Roots of the simply connected cover from different components are orthogonal. -/
+@[simp]
+theorem simplyConnectedCover_pairing_of_ne
+    {i j : Σ C : P.Component, Fin (b.componentDynkinType C).numRoots} (h : i.1 ≠ j.1) :
+    b.simplyConnectedCover.pairing i j = 0 :=
+  pairing_pi_of_ne _ h
+
 /-- The coroots of the simply connected cover span its coweights. -/
 @[simp]
 theorem corootSpan_simplyConnectedCover : b.simplyConnectedCover.corootSpan ℤ = ⊤ :=
@@ -152,7 +194,7 @@ private theorem root_simplyConnectedCover_apply (i : ι) (C : P.Component)
     (k : Fin (b.componentDynkinType C).rank) :
     b.simplyConnectedCover.root (b.sigmaComponentIndexEquiv i) C k =
       P.pairing i ((b.componentSupportEquiv C).symm k) := by
-  rw [sigmaComponentIndexEquiv_apply, simplyConnectedCover_def, root_pi]
+  rw [sigmaComponentIndexEquiv_apply, simplyConnectedCover_root]
   by_cases h : P.componentOf i = C
   · subst h
     rw [Pi.single_eq_same]
@@ -170,8 +212,8 @@ private theorem sum_coroot_simplyConnectedCover_smul (i : ι) :
     ∑ C, ∑ k, b.simplyConnectedCover.coroot (b.sigmaComponentIndexEquiv i) C k •
       P.coroot ((b.componentSupportEquiv C).symm k) = P.coroot i := by
   rw [Fintype.sum_eq_single (P.componentOf i) fun C hC ↦ by
-    simp [simplyConnectedCover_def, sigmaComponentIndexEquiv_apply, Pi.single_eq_of_ne hC]]
-  simpa [simplyConnectedCover_def, sigmaComponentIndexEquiv_apply] using
+    simp [sigmaComponentIndexEquiv_apply, Pi.single_eq_of_ne hC]]
+  simpa [sigmaComponentIndexEquiv_apply] using
     (b.coroot_eq_sum_componentIndexEquiv (P.componentOf i)
       ⟨i, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩).symm
 
@@ -185,7 +227,7 @@ noncomputable def simplyConnectedCoverHom : P.Hom b.simplyConnectedCover where
   indexEquiv := b.sigmaComponentIndexEquiv
   weight_coweight_transpose := by
     refine LinearMap.ext fun y ↦ LinearMap.ext fun x ↦ ?_
-    simp [simplyConnectedCover_def, Fintype.linearCombination_apply,
+    simp [Fintype.linearCombination_apply,
       DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply, dotProduct, mul_comm]
   root_weightMap := by
     ext i C k
