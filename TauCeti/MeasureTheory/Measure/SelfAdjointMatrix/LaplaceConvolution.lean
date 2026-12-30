@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Matrix.LogDet.Tube
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 import TauCeti.Analysis.Convolution.MultiplicativeWeight
@@ -52,7 +53,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped ComplexOrder Pointwise TauCeti.SelfAdjointMatrix
+open scoped ComplexOrder Convolution Pointwise TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
@@ -144,17 +145,72 @@ theorem coneConv_eq_zero {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 
     (hX : X ∉ posCone 𝕜 m) : coneConv f g X = 0 := by
   rw [coneConv_apply, coneInterval_eq_empty hX, setIntegral_empty]
 
-/-- Cone convolution is commutative, by commutativity of convolution of zero extensions. -/
-theorem coneConv_comm : coneConv f g = coneConv g f := by
+/-- Cone convolution is the ordinary convolution of the two zero extensions. -/
+theorem coneConv_eq_convolution :
+    coneConv f g = (posCone 𝕜 m).indicator g ⋆[(ContinuousLinearMap.mul ℂ ℂ).flip,
+      coordVolume 𝕜 m] (posCone 𝕜 m).indicator f := by
   funext X
   have hm : MeasurableSet (posCone 𝕜 m ∩ (fun Y ↦ X - Y) ⁻¹' posCone 𝕜 m) :=
     measurableSet_coneInterval X
+  rw [convolution_indicator hm]
+  rfl
+
+/-- Cone convolution is commutative, by commutativity of convolution of zero extensions. -/
+theorem coneConv_comm : coneConv f g = coneConv g f := by
   have : (coordVolume 𝕜 m).IsNegInvariant :=
     Measure.isNegInvariant_of_isAddRightInvariant _
-  simpa only [convolution_indicator hm] using!
-    congrFun (convolution_symm (μ := coordVolume 𝕜 m) (f := (posCone 𝕜 m).indicator g)
-      (f' := (posCone 𝕜 m).indicator f) (ContinuousLinearMap.mul ℂ ℂ).flip
-      (by simp)) X
+  rw [coneConv_eq_convolution, coneConv_eq_convolution]
+  exact convolution_symm _ (by simp)
+
+/-- Convolving zero with any function gives zero. -/
+@[simp] theorem coneConv_zero_left : coneConv 0 g = 0 := by
+  funext X
+  simp [coneConv_apply]
+
+/-- Convolving any function with zero gives zero. -/
+@[simp] theorem coneConv_zero_right : coneConv f 0 = 0 := by
+  rw [coneConv_comm, coneConv_zero_left]
+
+/-- A complex constant factors out of the first argument of cone convolution. -/
+theorem coneConv_const_mul_left (c : ℂ) :
+    coneConv (fun Y ↦ c * f Y) g = fun X ↦ c * coneConv f g X := by
+  funext X
+  simp only [coneConv_apply, mul_assoc, integral_const_mul]
+
+/-- A complex constant factors out of the second argument of cone convolution. -/
+theorem coneConv_const_mul_right (c : ℂ) :
+    coneConv f (fun Y ↦ c * g Y) = fun X ↦ c * coneConv f g X := by
+  rw [coneConv_comm, coneConv_const_mul_left, coneConv_comm g f]
+
+section
+
+variable {f g X} {f' g' : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ}
+
+/-- Cone convolution distributes over a sum on the left when both integrands are integrable. -/
+theorem coneConv_add_left
+    (hf : IntegrableOn (fun Y ↦ f (X - Y) * g Y) (coneInterval X) (coordVolume 𝕜 m))
+    (hf' : IntegrableOn (fun Y ↦ f' (X - Y) * g Y) (coneInterval X) (coordVolume 𝕜 m)) :
+    coneConv (f + f') g X = coneConv f g X + coneConv f' g X := by
+  simp only [coneConv_apply, Pi.add_apply, add_mul]
+  exact integral_add hf hf'
+
+/-- Cone convolution distributes over a sum on the right when both integrands are integrable. -/
+theorem coneConv_add_right
+    (hg : IntegrableOn (fun Y ↦ f (X - Y) * g Y) (coneInterval X) (coordVolume 𝕜 m))
+    (hg' : IntegrableOn (fun Y ↦ f (X - Y) * g' Y) (coneInterval X) (coordVolume 𝕜 m)) :
+    coneConv f (g + g') X = coneConv f g X + coneConv f g' X := by
+  simp only [coneConv_apply, Pi.add_apply, mul_add]
+  exact integral_add hg hg'
+
+/-- Changing either input on a null set in the cone preserves convolution at every point. -/
+theorem coneConv_congr (hf : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] f')
+    (hg : g =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] g') :
+    coneConv f g = coneConv f' g' := by
+  rw [coneConv_eq_convolution, coneConv_eq_convolution]
+  exact convolution_congr _ ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_posCone).mp hg)
+    ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_posCone).mp hf)
+
+end
 
 /-- Absolute convergence at a tube point depends only on the real part `S`. -/
 theorem integrableOn_tubePoint_iff :
