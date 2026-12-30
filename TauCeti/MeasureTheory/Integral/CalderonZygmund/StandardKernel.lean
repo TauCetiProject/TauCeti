@@ -72,6 +72,8 @@ estimate** `‖K x y‖ ≤ C₀ dist x y ^ (-n)` it then holds with the factor 
   Hörmander estimates
   (`setLIntegral_enorm_sub_le`, `setLIntegral_enorm_sub_left_le`, and with the weight
   `setLIntegral_enorm_sub_mul_dist_rpow_le`, `setLIntegral_enorm_sub_left_mul_dist_rpow_le`).
+* `TauCeti.IsStandardKernel.norm_sub_add_norm_sub_le_of_le`: in a real normed space the
+  smoothness bound extends to the sphere of radius half the distance between the arguments.
 * `TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`: a one-variable smoothness estimate for `k`
   gives the two-variable smoothness estimate for the difference kernel `(x, y) ↦ k (x - y)`.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`: the standard smoothness estimate
@@ -453,6 +455,36 @@ theorem continuousOn_of_notMem (h : IsStandardKernel K n C δ) {x : X} {s : Set 
   -- Membership of `(x, y)` in the off-diagonal `{p | p.1 ≠ p.2}` is `x ≠ y` by definition.
   h.continuousOn_uncurry.comp (Continuous.prodMk_right x).continuousOn
     fun y hy ↦ show x ≠ y from fun hxy ↦ hx (hxy ▸ hy)
+
+/-- In a real normed space the smoothness estimate holds also at half the distance
+between the arguments, with no loss in the constant. -/
+theorem norm_sub_add_norm_sub_le_of_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {K : V → V → G} (h : IsStandardKernel K n C δ)
+    {x y y' : V} (hy : 2 * dist y y' ≤ dist x y) :
+    ‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤ C * dist y y' ^ δ / dist x y ^ (n + δ) := by
+  by_cases hxy : x = y
+  · have he : y = y' := dist_eq_zero.mp (le_antisymm (by rw [hxy, dist_self] at hy; linarith)
+      dist_nonneg)
+    subst y'
+    simp only [sub_self, norm_zero, add_zero]
+    positivity
+  let s := ball y (dist x y / 2)
+  have hs : closure s = closedBall y (dist x y / 2) :=
+    closure_ball y (half_pos (dist_pos.2 hxy)).ne'
+  have hx : x ∉ closure s := by
+    rw [hs, mem_closedBall, not_le]
+    exact half_lt_self (dist_pos.2 hxy)
+  have hy' : y' ∈ closure s := by
+    rw [hs, mem_closedBall, dist_comm]
+    linarith
+  refine le_on_closure (s := s) (f := fun z ↦ ‖K x y - K x z‖ + ‖K y x - K z x‖)
+    (g := fun z ↦ C * dist y z ^ δ / dist x y ^ (n + δ)) ?_ ?_ ?_ hy'
+  · intro z hz
+    exact h.norm_sub_add_norm_sub_le x y z (by linarith [mem_ball'.1 hz])
+  · exact (continuousOn_const.sub (h.continuousOn_of_notMem hx)).norm.add
+      (continuousOn_const.sub (h.swap.continuousOn_of_notMem hx)).norm
+  · exact (continuous_const.mul ((continuous_const.dist continuous_id).rpow_const
+      (fun _ ↦ Or.inr h.exponent_pos.le))).div_const _ |>.continuousOn
 
 /-- **The kernel integral converges on an open set where `f` vanishes.** If `f ∈ L²` vanishes almost
 everywhere on an open set `U` and `x ∈ U`, then `y ↦ K x y • f y` is integrable. -/

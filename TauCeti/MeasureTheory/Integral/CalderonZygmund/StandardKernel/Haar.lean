@@ -27,32 +27,8 @@ open scoped NNReal
 namespace TauCeti
 
 variable {V G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [SeminormedAddCommGroup G]
-  {K : V → V → G} {C : ℝ≥0} {δ n : ℝ}
-
-/-- In a real normed space the smoothness estimate holds also at half the distance
-between the arguments, with no loss in the constant. -/
-theorem IsStandardKernel.norm_sub_add_norm_sub_le_of_le (h : IsStandardKernel K n C δ)
-    {x y y' : V} (hxy : x ≠ y) (hy : 2 * dist y y' ≤ dist x y) :
-    ‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤ C * dist y y' ^ δ / dist x y ^ (n + δ) := by
-  let s := ball y (dist x y / 2)
-  have hs : closure s = closedBall y (dist x y / 2) :=
-    closure_ball y (half_pos (dist_pos.2 hxy)).ne'
-  have hx : x ∉ closure s := by
-    rw [hs, mem_closedBall, not_le]
-    exact half_lt_self (dist_pos.2 hxy)
-  have hy' : y' ∈ closure s := by
-    rw [hs, mem_closedBall, dist_comm]
-    linarith
-  refine le_on_closure (s := s) (f := fun z ↦ ‖K x y - K x z‖ + ‖K y x - K z x‖)
-    (g := fun z ↦ C * dist y z ^ δ / dist x y ^ (n + δ)) ?_ ?_ ?_ hy'
-  · intro z hz
-    exact h.norm_sub_add_norm_sub_le x y z (by linarith [mem_ball'.1 hz])
-  · exact (continuousOn_const.sub (h.continuousOn_of_notMem hx)).norm.add
-      (continuousOn_const.sub (h.swap.continuousOn_of_notMem hx)).norm
-  · exact (continuous_const.mul ((continuous_const.dist continuous_id).rpow_const
-      (fun _ ↦ Or.inr h.exponent_pos.le))).div_const _ |>.continuousOn
-
-variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  {K : V → V → G} {C : ℝ≥0} {δ : ℝ}
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   {μ : Measure V} [μ.IsAddHaarMeasure]
 
 /-- **Volume normalization of standard kernels.** For Haar measure on a finite-dimensional
@@ -87,6 +63,6 @@ theorem isMeasureStandardKernel_addHaar_iff :
     · rw [size x y hxy]
       exact h.norm_le x y hxy
     · rw [smooth x y z hxy]
-      exact h.norm_sub_add_norm_sub_le_of_le hxy hz
+      exact h.norm_sub_add_norm_sub_le_of_le hz
 
 end TauCeti
