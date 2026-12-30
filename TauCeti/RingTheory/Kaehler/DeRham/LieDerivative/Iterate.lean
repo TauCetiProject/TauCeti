@@ -49,4 +49,30 @@ theorem iterate_deRhamLieDeriv_sub_iterate {k R S : Type*}
     rw [map_sub, map_add] at h
     linear_combination (norm := abel) h + hom (K^[n + 1] x)
 
+/-- Every iterate of `deRhamLieDeriv` commutes with `extDeriv`. -/
+theorem extDeriv_iterate_deRhamLieDeriv {k R S : Type*}
+    [CommRing k] [CommRing R] [CommRing S] [Algebra k S] [Algebra R S]
+    (P : Derivation k S S)
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (n : ℕ) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    extDeriv R S ((P.deRhamLieDeriv hP)^[n] x) =
+      (P.deRhamLieDeriv hP)^[n] (extDeriv R S x) :=
+  Function.Commute.iterate_right (extDeriv_deRhamLieDeriv P hP) n x
+
+/-- On a closed form (`extDeriv R S x = 0`), the difference of iterated Lie derivatives along two
+lifts differing by a relative derivation is exact. -/
+theorem iterate_deRhamLieDeriv_sub_iterate_of_extDeriv_eq_zero {k R S : Type*}
+    [CommRing k] [CommRing R] [CommRing S] [Algebra k S] [Algebra R S]
+    (P : Derivation k S S) {Q : Derivation k S S} {ε : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (n : ℕ) {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : extDeriv R S x = 0) :
+    let L := P.deRhamLieDeriv hP
+    let K := Q.deRhamLieDeriv (D_algebraMap_eq_zero_of_sub_eq hP hε)
+    let I := contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
+    L^[n + 1] x - K^[n + 1] x =
+      extDeriv R S (∑ p ∈ Finset.antidiagonal n, L^[p.1] (I (K^[p.2] x))) := by
+  have h := iterate_deRhamLieDeriv_sub_iterate P hP hε n x
+  simpa [hx] using h
+
 end Derivation
