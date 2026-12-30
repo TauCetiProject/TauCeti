@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FieldPoints
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
@@ -160,6 +161,9 @@ theorem algPointsEquiv_comp (f : X ⟶ Y) (P : AlgPoints X.obj Ω) :
   obtain ⟨y, rfl⟩ := (fiberEquivAlgPoints X Ω).surjective P
   rw [← fiberEquivAlgPoints_map, algPointsEquiv_fiberEquivAlgPoints,
     algPointsEquiv_fiberEquivAlgPoints, NatTrans.naturality_apply]
+  -- `fiberIsoFiniteEtaleFiber` ends in the functor `CommAlgCat.FiniteEtale.fiber K Ω`, and
+  -- `galoisEquivalence K Ω` in `galoisFiber K Ω`. After forgetting the action the two agree by
+  -- definition (`galoisFiber_comp_forget₂`), which `exact` sees and `rw` does not.
   exact (Functor.whiskerRight (eqToHom (galoisEquivalence_functor K Ω).symm)
     (ContAction.fiberFunctor Gal(Ω/K))).naturality_apply f _
 
@@ -190,6 +194,9 @@ theorem algPointsEquiv_specOverMap_comp (A : CommAlgCat.FiniteEtale.{u} K) (φ :
     (P ≫ (t.inv.app (op A)).hom)
   refine (congrArg _ hP').trans ?_
   rw [algPointsEquiv_comp, ← hy, algPointsEquiv_fiberEquivAlgPoints]
+  -- As in `algPointsEquiv_comp`, the points `A →ₐ[K] Ω` are written here as the fibre of `A` and as
+  -- the underlying set of `galoisFiber K Ω` at `A`, which agree by definition
+  -- (`galoisFiber_comp_forget₂`). Therefore the values below are replaced by `congrArg`, not `rw`.
   refine (congrArg _ (congrArg _
     (fiberIsoFiniteEtaleFiber_hom_app_functor_obj (op A) φ y (hy.trans hP)))).trans ?_
   have h : (galoisFiber K Ω).map (G.unitIso.hom.app (op A)) ≫
@@ -253,7 +260,7 @@ private theorem exists_comp_hom_eq (u : AlgPoints X.obj M →[Gal(M/K)] AlgPoint
   let τ : separableClosure K M →ₐ[K] M := (separableClosure K M).val
   let e (Z : FiniteEtaleScheme (Spec (.of K))) :
       AlgPoints Z.obj (separableClosure K M) ≃ AlgPoints Z.obj M :=
-    .ofBijective _ (specOverMap_comp_bijective Z τ)
+    .ofBijective _ (Z.obj.specOverMap_comp_bijective_of_isSepClosed τ)
   have he (Z P) : e Z P = specOverMap τ ≫ P := rfl
   obtain ⟨f, hf⟩ := (algPointsMap_bijective_of_isGalois X Y (separableClosure K M)).2
     { toFun P := (e Y).symm (u (e X P))

@@ -16,8 +16,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 
 Let `X` be a finite étale scheme over `Spec K`, for a commutative ring `K`. For a separably closed
 field `M` over `K`, the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of
-`X` at the image of `Spec M`, and it does not change when `M` is replaced by an `M`-algebra with
-connected spectrum. If `Spec K` is connected, for example if `K` is a field, then morphisms of
+`X` at the image of `Spec M`, and by `CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`
+it does not change when `M` is replaced by an `M`-algebra with connected spectrum. If `Spec K` is connected, for example if `K` is a field, then morphisms of
 finite étale schemes out of `X` are determined by their values on `X(M)`.
 
 If `K` itself is a separably closed field, then by full faithfulness of the sections functor, closed
@@ -34,8 +34,6 @@ immersions correspond to injections on rational points
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.specOverMap_comp_bijective`: for `M` separably closed and an
-  `M`-algebra `M'` with connected spectrum, the map `X(M) → X(M')` is bijective.
 * `TauCeti.FiniteEtaleScheme.natCard_algPoints`: the cardinality of `X(M)` is the degree of `X`.
 * `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: over a connected base, morphisms that agree on
   `X(M)` are equal.
@@ -45,7 +43,7 @@ public section
 
 open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory MonObj
 open CategoryTheory.Over (AlgPoints)
-open TauCeti.AlgebraicGeometry (specOverMap)
+open TauCeti.AlgebraicGeometry (specOverMap ext_of_preconnectedSpace_of_formallyUnramified)
 open scoped MonObj
 
 universe u
@@ -57,26 +55,6 @@ section AlgPoints
 /-! ### Points over a commutative ring -/
 
 variable {K : Type u} [CommRing K] {X Y : FiniteEtaleScheme (Spec (.of K))}
-
-variable (X) in
-/-- **The points of a finite étale `K`-scheme do not change beyond a separably closed field.** For a
-`K`-homomorphism `τ : Ω → M` from a separably closed field `Ω` over `K` to a ring `M` with connected
-spectrum, for example a domain, the map `X(Ω) → X(M)` is bijective. For a field `M` this is
-`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
-theorem specOverMap_comp_bijective {Ω M : Type u} [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
-    [CommRing M] [Algebra K M] [ConnectedSpace (Spec (.of M))] (τ : Ω →ₐ[K] M) :
-    Function.Bijective (fun P : AlgPoints X.obj Ω ↦ (specOverMap τ ≫ P : AlgPoints X.obj M)) := by
-  -- Compare with the points in a residue field `F` of `M`.
-  let p : PrimeSpectrum M := Classical.arbitrary (Spec (.of M))
-  let F := p.asIdeal.ResidueField
-  let j : M →ₐ[K] F := IsScalarTower.toAlgHom K M F
-  have h : Function.Bijective fun P : AlgPoints X.obj Ω ↦
-      (specOverMap j ≫ specOverMap τ ≫ P : AlgPoints X.obj F) := by
-    simpa only [Over.homMk_eta, TauCeti.AlgebraicGeometry.specOverMap_comp, Category.assoc] using
-      bijective_homMk_comp_of_formallyUnramified X.obj (specOverMap (j.comp τ)).left
-        (Spec.algebraMap K Ω) (t := Spec.algebraMap K F) (Over.w (specOverMap (j.comp τ)))
-  exact h.of_comp_left
-    (X.obj.comp_injective_of_preconnectedSpace_of_formallyUnramified (specOverMap j))
 
 variable (M : Type u) [Field M] [Algebra K M] [IsSepClosed M]
 
@@ -112,8 +90,10 @@ instance {M : Type u} [CommRing M] [Algebra K M] [PreconnectedSpace (Spec (.of M
     let p : PrimeSpectrum M := Classical.arbitrary (Spec (.of M))
     let Ω := AlgebraicClosure p.asIdeal.ResidueField
     have : Finite (AlgPoints X.obj Ω) := .of_equiv _ (fiberEquivAlgPoints X Ω)
-    exact .of_injective _ (X.obj.comp_injective_of_preconnectedSpace_of_formallyUnramified
-      (specOverMap (IsScalarTower.toAlgHom K M Ω)))
+    let q := specOverMap (IsScalarTower.toAlgHom K M Ω)
+    refine .of_injective (fun P ↦ (q ≫ P : AlgPoints X.obj Ω)) fun P Q h ↦ Over.OverMorphism.ext ?_
+    exact ext_of_preconnectedSpace_of_formallyUnramified (X := Spec (.of M)) (W := Spec (.of Ω))
+      X.obj.hom ((Over.w P).trans (Over.w Q).symm) q.left congr(($h).left)
 
 variable (X) in
 /-- **The number of points of a finite étale `K`-scheme in a separably closed field** `M` is its

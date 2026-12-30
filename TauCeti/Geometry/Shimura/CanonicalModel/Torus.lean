@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Points
 public import TauCeti.Geometry.Shimura.Reciprocity.Functoriality
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 
 /-!
 # Canonical models of the Shimura varieties of a torus
@@ -116,6 +117,30 @@ private def galoisSet :
     rw [← ContAction.ofPermHom_comp]
     simp only [AnalyticPoints.levelMap_comp_levelMap]
 
+variable {T h} in
+/-- The underlying set of the Galois set at the level `K` is `Sh_K(T, h)`. In this definition and the
+two lemmas after it, `galoisSet` is unfolded to `ContAction.ofPerm` and `ContAction.ofPermHom`. -/
+private def galoisSetEquiv (K : (PureDatum.ofTorus T h).Level) :
+    (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K) ≃
+      AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup :=
+  ContAction.ofPermFiberEquiv (galoisRep K) (isOpen_ker_galoisRep T h K)
+
+variable {T h} in
+private theorem galoisSetEquiv_smul (K : (PureDatum.ofTorus T h).Level)
+    (σ : Gal(AlgebraicClosure E/E))
+    (x : (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K)) :
+    galoisSetEquiv K (σ • x) = torusGaloisAction K.isOpen
+      (absoluteGaloisGroupAbelianizationRestrict E _ σ) (galoisSetEquiv K x) :=
+  ContAction.ofPermFiberEquiv_smul (galoisRep K) (isOpen_ker_galoisRep T h K) σ x
+
+variable {T h} in
+private theorem galoisSetEquiv_map {K K' : (PureDatum.ofTorus T h).Level} (f : K' ⟶ K)
+    (x : (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K')) :
+    galoisSetEquiv K ((ContAction.fiberFunctor _).map ((galoisSet T h).map f) x) =
+      AnalyticPoints.levelMap (leOfHom f) (galoisSetEquiv K' x) :=
+  ContAction.ofPermFiberEquiv_map_ofPermHom (hρ' := isOpen_ker_galoisRep T h K) _
+    (levelMap_galoisRep T h f) x
+
 /-- **The canonical models of the Shimura varieties of a torus.** For a torus `T` over `ℚ` and `h`
 with reflex field `E`, the functor that sends a level `K` to the finite étale `E`-scheme `S_K`
 attached to the Galois set `Sh_K(T, h) = T(ℚ)\T(𝔸_f)/K`. Its complex points are computed by
@@ -141,8 +166,15 @@ variable (K) in
 def torusModelClosurePoints : AlgPoints ((torusModel T h).obj K).obj (AlgebraicClosure E) ≃
     AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup :=
   (FiniteEtaleScheme.algPointsEquiv _ _).trans <|
-    ((ContAction.fiberFunctor _).mapIso (galoisSetIso.app K)).toEquiv.trans
-      (ContAction.ofPermFiberEquiv _ _)
+    ((ContAction.fiberFunctor _).mapIso (galoisSetIso.app K)).toEquiv.trans (galoisSetEquiv K)
+
+/-- The value of `torusModelClosurePoints`, as a composite of three maps. -/
+private theorem torusModelClosurePoints_apply
+    (P : AlgPoints ((torusModel T h).obj K).obj (AlgebraicClosure E)) :
+    torusModelClosurePoints K P = galoisSetEquiv K ((ContAction.fiberFunctor _).map
+      (galoisSetIso.app K).hom (FiniteEtaleScheme.algPointsEquiv _ _ P)) := by
+  rw [torusModelClosurePoints, Equiv.trans_apply, Equiv.trans_apply, Iso.toEquiv_fun,
+    Functor.mapIso_hom]
 
 variable (K) in
 /-- **The Galois action on `S_K(Eᵃˡᵍ)`** is the reciprocity action on `Sh_K(T, h)`. -/
@@ -152,12 +184,9 @@ theorem torusModelClosurePoints_smul (σ : Gal(AlgebraicClosure E/E))
     torusModelClosurePoints K (σ • P) =
       torusGaloisAction K.isOpen (absoluteGaloisGroupAbelianizationRestrict E _ σ)
         (torusModelClosurePoints K P) := by
-  -- `torusModelClosurePoints K` is a composite of three equivariant maps.
-  refine Eq.trans ?_ (ContAction.ofPermFiberEquiv_smul _ (isOpen_ker_galoisRep T h K) σ _)
-  refine congrArg (ContAction.ofPermFiberEquiv _ (isOpen_ker_galoisRep T h K)) ?_
-  refine Eq.trans ?_ (ContAction.fiberFunctor_map_smul (galoisSetIso.app K).hom σ _)
-  exact congrArg ((ContAction.fiberFunctor _).map (galoisSetIso.app K).hom)
-    (FiniteEtaleScheme.algPointsEquiv_smul _ σ P)
+  rw [torusModelClosurePoints_apply, torusModelClosurePoints_apply,
+    FiniteEtaleScheme.algPointsEquiv_smul, ContAction.fiberFunctor_map_smul,
+    galoisSetEquiv_smul]
 
 /-- For `K' ≤ K`, the morphism `S_{K'} ⟶ S_K` over `E` is `[x, a]_{K'} ↦ [x, a]_K` on points in the
 algebraic closure of `E`. -/
@@ -166,13 +195,10 @@ theorem torusModelClosurePoints_comp_map (f : K' ⟶ K)
     (P : AlgPoints ((torusModel T h).obj K').obj (AlgebraicClosure E)) :
     torusModelClosurePoints K (P ≫ ((torusModel T h).map f).hom) =
       AnalyticPoints.levelMap (leOfHom f) (torusModelClosurePoints K' P) := by
-  -- `torusModelClosurePoints K` is a composite of three maps that are natural in `K`.
-  refine Eq.trans ?_ (ContAction.ofPermFiberEquiv_map_ofPermHom _
-    (hρ' := isOpen_ker_galoisRep T h K) (levelMap_galoisRep T h f) _)
-  refine congrArg (ContAction.ofPermFiberEquiv _ (isOpen_ker_galoisRep T h K)) ?_
-  refine (congrArg ((ContAction.fiberFunctor _).map (galoisSetIso.app K).hom)
-    (FiniteEtaleScheme.algPointsEquiv_comp ((torusModel T h).map f) P)).trans ?_
-  exact (Functor.whiskerRight galoisSetIso.hom (ContAction.fiberFunctor _)).naturality_apply f _
+  rw [torusModelClosurePoints_apply, torusModelClosurePoints_apply,
+    FiniteEtaleScheme.algPointsEquiv_comp, ← galoisSetEquiv_map]
+  exact congrArg _
+    ((Functor.whiskerRight galoisSetIso.hom (ContAction.fiberFunctor _)).naturality_apply f _)
 
 /-! ### Complex points -/
 
@@ -185,7 +211,7 @@ other identification with the same reciprocity law differs from this one by an a
 model (`existsUnique_iso_torusModel`). -/
 def torusModelPoints : AlgPoints ((torusModel T h).obj K).obj ℂ ≃
     AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup :=
-  (Equiv.ofBijective _ (FiniteEtaleScheme.specOverMap_comp_bijective _
+  (Equiv.ofBijective _ (Over.specOverMap_comp_bijective_of_isSepClosed _
     (IsAlgClosed.lift : AlgebraicClosure E →ₐ[E] ℂ))).symm.trans (torusModelClosurePoints K)
 
 /-- The identifications of the points of `S_K` in the algebraic closure of `E` and in `ℂ` agree
@@ -206,7 +232,7 @@ theorem torusModelPoints_smul (σ : Gal(ℂ/E)) (P : AlgPoints ((torusModel T h)
       torusGaloisAction K.isOpen (absoluteGaloisGroupAbelianizationRestrict E ℂ σ)
         (torusModelPoints K P) := by
   let τ : AlgebraicClosure E →ₐ[E] ℂ := IsAlgClosed.lift
-  obtain ⟨P, rfl⟩ := (FiniteEtaleScheme.specOverMap_comp_bijective _ τ).2 P
+  obtain ⟨P, rfl⟩ := (Over.specOverMap_comp_bijective_of_isSepClosed _ τ).2 P
   rw [← Over.specOverMap_comp_smul_of_comp_eq _ (φ := τ) (σ := τ.restrictNormalHom σ) (τ := σ)
     (AlgHom.ext (τ.restrictNormalHom_commutes σ)), torusModelPoints_specOverMap_lift_comp,
     torusModelPoints_specOverMap_lift_comp, torusModelClosurePoints_smul,
@@ -218,7 +244,7 @@ theorem torusModelPoints_smul (σ : Gal(ℂ/E)) (P : AlgPoints ((torusModel T h)
 theorem torusModelPoints_comp_map (f : K' ⟶ K) (P : AlgPoints ((torusModel T h).obj K').obj ℂ) :
     torusModelPoints K (P ≫ ((torusModel T h).map f).hom) =
       AnalyticPoints.levelMap (leOfHom f) (torusModelPoints K' P) := by
-  obtain ⟨P, rfl⟩ := (FiniteEtaleScheme.specOverMap_comp_bijective _
+  obtain ⟨P, rfl⟩ := (Over.specOverMap_comp_bijective_of_isSepClosed _
     (IsAlgClosed.lift : AlgebraicClosure E →ₐ[E] ℂ)).2 P
   rw [Category.assoc, torusModelPoints_specOverMap_lift_comp,
     torusModelPoints_specOverMap_lift_comp, torusModelClosurePoints_comp_map]
