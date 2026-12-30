@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticProbability.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Algebra.Order.BigOperators.Sum.Filter
 import TauCeti.NumberTheory.ArithmeticProbability.PairedSupports
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -48,64 +49,52 @@ private def modelTerm (P : Finset ℕ) (α : ℕ → ℕ) : ℝ :=
   (Nat.multinomial P α : ℝ) * ∏ p ∈ P,
     ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ α p + (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ α p)
 
-/-- The empirical moment differs from the full model moment by the counting error.
-We discard the deterministic modulus `1` before applying the weighted comparison. -/
+/-- The empirical moment differs from the full model moment by the counting error. -/
 private lemma abs_integral_sub_model_le (hP : (P : Set ℕ).Pairwise Nat.Coprime) (k m : ℕ) :
     |∫ n, (primeDivisibilitySum P (fun _ ↦ 1) n - ∑ p ∈ P, (p : ℝ)⁻¹) ^ k
         ∂(empiricalMeasure (· + 1) m : Measure ℕ) -
-      ∑ α ∈ (P.erase 1).piAntidiag k, modelTerm (P.erase 1) α| ≤
+      ∑ α ∈ P.piAntidiag k, modelTerm P α| ≤
         (3 / 2) ^ k * (#P : ℝ) ^ k / (m + 1 : ℝ) := by
   have h := abs_integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_sub_le
-    (hP.mono (coe_subset.2 (erase_subset 1 P))) (notMem_erase _ _) (fun _ ↦ 1) k m
+    hP (fun _ ↦ 1) k m
   rw [sum_piFinset_prod_mul_prod_image_eq_sum_piAntidiag _ (fun _ ↦ 1) k] at h
-  have herase (i : ℕ) :
-      primeDivisibilitySum (P.erase 1) (fun _ ↦ 1) (i + 1) -
-          (∑ p ∈ P.erase 1, (1 : ℝ) / p) =
-        primeDivisibilitySum P (fun _ ↦ 1) (i + 1) - ∑ p ∈ P, (1 : ℝ) / p := by
-    rw [primeDivisibilitySum_sub_sum_eq_sum_centered _ _ i.succ_ne_zero,
-      primeDivisibilitySum_sub_sum_eq_sum_centered _ _ i.succ_ne_zero]
-    exact sum_erase P (by simp)
-  rw [integral_empiricalMeasure_add_one] at h ⊢
-  simp_rw [herase] at h
-  simp only [one_pow, one_mul, abs_one, sum_const, nsmul_eq_mul, mul_one, one_div] at h
-  refine h.trans ?_
-  gcongr
-  exact erase_subset _ _
+  simpa only [one_pow, one_mul, abs_one, sum_const, nsmul_eq_mul, mul_one, one_div,
+    modelTerm] using h
 
 /-- After discarding the unpaired terms, the error increases by at most the small-support
 bound. This works for both parities. -/
 private lemma abs_integral_sub_paired_le (hP : (P : Set ℕ).Pairwise Nat.Coprime)
-    {k : ℕ} (hk : k ≠ 0) (m : ℕ) :
+    (k m : ℕ) :
     |∫ n, (primeDivisibilitySum P (fun _ ↦ 1) n - ∑ p ∈ P, (p : ℝ)⁻¹) ^ k
         ∂(empiricalMeasure (· + 1) m : Measure ℕ) -
-      ∑ α ∈ (P.erase 1).piAntidiag k with ∀ p ∈ P.erase 1, α p = 0 ∨ α p = 2,
-        modelTerm (P.erase 1) α| ≤
+      ∑ α ∈ P.piAntidiag k with ∀ p ∈ P, α p = 0 ∨ α p = 2,
+        modelTerm P α| ≤
       (3 / 2) ^ k * (#P : ℝ) ^ k / (m + 1 : ℝ) +
         k.factorial * ∑ s ∈ Icc 1 ((k - 1) / 2), ((k - s - 1).choose (s - 1) : ℝ) *
           (∑ p ∈ P, (p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹)) ^ s / (2 ^ s * s.factorial) := by
-  let S := P.erase 1
-  let paired (α : ℕ → ℕ) := ∀ p ∈ S, α p = 0 ∨ α p = 2
-  have hsplit := sum_filter_add_sum_filter_not (S.piAntidiag k) paired (modelTerm S)
-  have hrest : (∑ α ∈ S.piAntidiag k with ¬ paired α, modelTerm S α) =
-      ∑ α ∈ S.piAntidiag k with #{p ∈ S | α p ≠ 0} ≤ (k - 1) / 2, modelTerm S α := by
+  let paired (α : ℕ → ℕ) := ∀ p ∈ P, α p = 0 ∨ α p = 2
+  have hsplit := sum_filter_add_sum_filter_not (P.piAntidiag k) paired (modelTerm P)
+  refine (abs_sub_le _ _ _).trans (add_le_add (abs_integral_sub_model_le hP k m) ?_)
+  rw [← hsplit, add_sub_cancel_left]
+  by_cases hk : k = 0
+  · subst k
+    simp [paired, sum_filter]
+  have hrest : (∑ α ∈ P.piAntidiag k with ¬ paired α, modelTerm P α) =
+      ∑ α ∈ P.piAntidiag k with #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2, modelTerm P α := by
     rw [sum_filter, sum_filter]
     refine sum_congr rfl fun α hα ↦ ?_
-    by_cases h : modelTerm S α = 0
+    by_cases h : modelTerm P α = 0
     · simp [h]
     · unfold modelTerm at h
-      have h1 : ∀ p ∈ S, α p ≠ 1 := fun p hp he ↦
+      have h1 : ∀ p ∈ P, α p ≠ 1 := fun p hp he ↦
         h (mul_eq_zero_of_right _ (prod_eq_zero hp (by rw [he]; ring)))
       simp only [paired,
-        unpaired_iff_card_filter_ne_zero_le_of_ne_one hk (mem_piAntidiag.1 hα).1 h1]
-  refine (abs_sub_le _ _ _).trans (add_le_add (abs_integral_sub_model_le hP k m) ?_)
-  rw [← hsplit, add_sub_cancel_left, hrest]
+        P.not_forall_eq_zero_or_eq_two_iff_card_filter_ne_zero_le_of_ne_one hk
+          (mem_piAntidiag.1 hα).1 h1]
+  rw [hrest]
   unfold modelTerm
-  rw [abs_of_nonneg (sum_multinomial_mul_prod_nonneg S _)]
-  have h := sum_filter_piAntidiag_card_filter_ne_zero_le_multinomial_mul_prod_le S hk
-  have hv : (∑ p ∈ S, (p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹)) =
-      ∑ p ∈ P, (p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) := sum_erase P (by simp)
-  rw [hv] at h
-  exact h
+  rw [abs_of_nonneg (sum_multinomial_mul_prod_nonneg P _)]
+  exact sum_filter_piAntidiag_card_filter_ne_zero_le_multinomial_mul_prod_le P hk
 
 /-- In the paired contribution, allowing collisions gives exactly the Gaussian moment.
 The error involves the sum of squares of the individual variances. -/
@@ -148,9 +137,9 @@ theorem abs_integral_primeDivisibilitySum_sub_pow_two_mul_add_one_empiricalMeasu
         k.factorial * ∑ s ∈ Icc 1 r, ((k - s - 1).choose (s - 1) : ℝ) *
           V ^ s / (2 ^ s * s.factorial) := by
   intro k _
-  have h := abs_integral_sub_paired_le hP (k := k) (by omega) m
-  have hzero : (∑ α ∈ (P.erase 1).piAntidiag k with ∀ p ∈ P.erase 1, α p = 0 ∨ α p = 2,
-      modelTerm (P.erase 1) α) = 0 := by
+  have h := abs_integral_sub_paired_le hP k m
+  have hzero : (∑ α ∈ P.piAntidiag k with ∀ p ∈ P, α p = 0 ∨ α p = 2,
+      modelTerm P α) = 0 := by
     apply sum_eq_zero
     intro α hα
     obtain ⟨hmem, hp⟩ := mem_filter.1 hα
@@ -165,7 +154,8 @@ theorem abs_integral_primeDivisibilitySum_sub_pow_two_mul_add_one_empiricalMeasu
 moment of order `2r` about the model mean to the corresponding Gaussian central moment.
 The three errors account for counting, collisions of pairs and smaller supports, respectively.
 The Gaussian variance `V` may vanish. -/
-theorem abs_integral_primeDivisibilitySum_sub_pow_two_mul_sub_centralMoment_gaussianReal_le
+theorem
+    abs_integral_primeDivisibilitySum_sub_pow_two_mul_empiricalMeasure_add_one_sub_centralMoment_le
     (hP : (P : Set ℕ).Pairwise Nat.Coprime) (r m : ℕ) :
     let k := 2 * r
     let v := fun p : ℕ ↦ (p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹)
@@ -177,21 +167,10 @@ theorem abs_integral_primeDivisibilitySum_sub_pow_two_mul_sub_centralMoment_gaus
         ((k - 1)‼ : ℝ) * r.choose 2 * (∑ p ∈ P, v p ^ 2) * V ^ (r - 2) +
         k.factorial * ∑ s ∈ Icc 1 ((k - 1) / 2), ((k - s - 1).choose (s - 1) : ℝ) *
           V ^ s / (2 ^ s * s.factorial) := by
-  intro k v V
-  by_cases hk : k = 0
-  · have hr : r = 0 := by omega
-    dsimp only [k]
-    rw [centralMoment_id_two_mul_gaussianReal, hr]
-    simp only [mul_zero, pow_zero, integral_const, probReal_univ, one_smul]
-    norm_num
-    positivity
-  have h := abs_paired_sub_centralMoment_le (P.erase 1) r
-  dsimp only at h
-  have hv : (∑ p ∈ P.erase 1, v p) = V := sum_erase P (by simp [v])
-  have hq : (∑ p ∈ P.erase 1, v p ^ 2) = ∑ p ∈ P, v p ^ 2 := sum_erase P (by simp [v])
-  rw [hv, hq] at h
+  intro k _ _
   rw [add_right_comm]
-  exact (abs_sub_le _ _ _).trans (add_le_add (abs_integral_sub_paired_le hP hk m) h)
+  exact (abs_sub_le _ _ _).trans (add_le_add (abs_integral_sub_paired_le hP k m)
+    (abs_paired_sub_centralMoment_le P r))
 
 end
 

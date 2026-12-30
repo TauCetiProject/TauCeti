@@ -237,29 +237,6 @@ private theorem sum_multinomial_mul_prod_le_of_support_eq {P S : Finset ℕ} {s 
   · exact mul_nonneg (Nat.cast_nonneg _) <| prod_nonneg fun p _ ↦
       inv_mul_one_sub_inv_pow_add_one_sub_inv_mul_neg_inv_pow_nonneg p (α p)
 
-/-- If the multiplicities on `P` have positive sum `k` and none equals `1`, then some entry on
-`P` is neither `0` nor `2` exactly when at most `(k - 1) / 2` entries on `P` are nonzero. -/
-theorem unpaired_iff_card_filter_ne_zero_le_of_ne_one
-    {ι : Type*} {P : Finset ι} {k : ℕ} (hk : k ≠ 0)
-    {α : ι → ℕ} (hα : ∑ p ∈ P, α p = k) (h1 : ∀ p ∈ P, α p ≠ 1) :
-    (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
-  let S := {p ∈ P | α p ≠ 0}
-  have htwo (p : ι) (hp : p ∈ S) : 2 ≤ α p := by
-    obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
-    have := h1 p hpP
-    omega
-  have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans hα
-  have hle := sum_le_sum htwo
-  have heq := sum_eq_sum_iff_of_le htwo
-  rw [hsum, sum_const, smul_eq_mul] at hle heq
-  have hpair : (∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #S * 2 = k := by
-    rw [heq]
-    simp only [S, mem_filter]
-    grind
-  rw [hpair]
-  dsimp only [S] at hle ⊢
-  omega
-
 /-- **The smaller prime support bound.** For `k ≠ 0`, the part of the unit-weight model moment of
 order `k` from the multiplicity vectors `α` supported on at most `(k - 1) / 2` primes of `P` is at
 most `R_k = k! ∑_{s = 1}^{(k - 1) / 2} (k - s - 1).choose (s - 1) V ^ s / (2 ^ s s!)`, where

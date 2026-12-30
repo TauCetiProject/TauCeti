@@ -27,8 +27,8 @@ primes, `V = ∑ p ∈ P, a p ^ 2 (1 / p - 1 / p ^ 2)` for the model variance.
 * Over a complete period, when every `p ∈ P` divides `N`, both comparisons are exact: the mean is
   `A` and the second moment about `A`, hence the variance, is `V`.
 * For every `k`, the `k`-th moment of `S` about `A` lies within `(3 / 2) ^ k L ^ k / N` of the
-  model moment `M_k`, for `P` pairwise coprime without `1`, and equals `M_k` over a complete
-  period. Here `M_k` is the sum over ordered tuples `t : Fin k → P` of
+  model moment `M_k`, for `P` pairwise coprime, and equals `M_k` over a complete period.
+  Here `M_k` is the sum over ordered tuples `t : Fin k → P` of
   `(∏ j, a (t j)) ∏ p ∈ image t, ν_p(|t⁻¹(p)|)`, where
   `ν_p(e) = (1 / p) (1 - 1 / p) ^ e + (1 - 1 / p) (-1 / p) ^ e` is the `e`-th moment of a centered
   Bernoulli variable of mean `1 / p`; in the independent model `M_k` is the `k`-th moment of `S`
@@ -41,9 +41,8 @@ is compared with the model through the counting of
 ordered tuples, repeated coordinates are merged into exponents, and each resulting mixed moment
 of centered divisibility indicators is compared with the model through
 `TauCeti.NumberTheory.ArithmeticProbability.CenteredProducts`. The second-moment comparisons need
-`P` to consist of primes, the higher-moment comparisons need `P` pairwise coprime without `1` (the
-complete-period equality only pairwise coprime), and the formulas for the mean hold for every
-finite `P`. The second-moment
+`P` to consist of primes, the higher-moment comparisons need `P` pairwise coprime, and
+the formulas for the mean hold for every finite `P`. The second-moment
 estimates are the quadratic input of Turán–Kubilius type arguments for the normal order of
 additive functions such as `ω`, and the higher moments are the input of the method of moments for
 the Erdős–Kac theorem; they are useful only when `L ^ 2 / N`, respectively `(3 L / 2) ^ k / N`, is
@@ -214,14 +213,14 @@ private lemma integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_eq_
   rw [sum_comm]
   exact sum_congr rfl fun t _ => sum_congr rfl fun k _ => by ring
 
-/-- For a finite pairwise coprime set `P` not containing `1`, for instance a set of primes, and
+/-- For a finite pairwise coprime set `P`, for instance a set of primes, and
 every `k`, the `k`-th moment of the weighted divisibility sum `S = primeDivisibilitySum P a` about
 the model mean `A = ∑ p ∈ P, a p / p`, under the uniform probability measure on `{1, …, N}`, is
 within `(3 / 2) ^ k L ^ k / N` of the model moment
 `M_k = ∑ t : Fin k → P, (∏ j, a (t j)) ∏ p ∈ image t, ν_p(|t⁻¹(p)|)`, where
 `ν_p(e) = (1 / p) (1 - 1 / p) ^ e + (1 - 1 / p) (-1 / p) ^ e` and `L = ∑ p ∈ P, |a p|`. -/
 theorem abs_integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_sub_le
-    {P : Finset ℕ} (hP : (P : Set ℕ).Pairwise Nat.Coprime) (h1 : 1 ∉ P) (a : ℕ → ℝ) (k m : ℕ) :
+    {P : Finset ℕ} (hP : (P : Set ℕ).Pairwise Nat.Coprime) (a : ℕ → ℝ) (k m : ℕ) :
     |∫ n, (primeDivisibilitySum P a n - ∑ p ∈ P, a p / p) ^ k
         ∂(empiricalMeasure (· + 1) m : Measure ℕ) -
       ∑ t ∈ Fintype.piFinset fun _ : Fin k => P, (∏ j, a (t j)) *
@@ -237,8 +236,19 @@ theorem abs_integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_sub_l
           image_subset_iff.2 fun j _ => Fintype.mem_piFinset.1 ht j
         rw [abs_mul, abs_prod]
         gcongr
+        by_cases h1 : 1 ∈ univ.image t
+        · -- The centered factor at 1 occurs with positive multiplicity in both products.
+          have he : #{j | t j = 1} ≠ 0 := by
+            obtain ⟨j, hj, hj1⟩ := mem_image.1 h1
+            exact (card_pos.2 ⟨j, mem_filter.2 ⟨hj, hj1⟩⟩).ne'
+          have hz (n : ℕ) : ∏ p ∈ univ.image t,
+              ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ #{j | t j = p} = 0 :=
+            prod_eq_zero h1 (by simp [he])
+          simp_rw [hz]
+          rw [integral_zero, prod_eq_zero h1 (by simp [he]), sub_zero, abs_zero]
+          positivity
         refine (abs_integral_empiricalMeasure_add_one_prod_centered_dvd_pow_sub_prod_le
-          (hP.mono (coe_subset.2 hsub)) (fun h => h1 (hsub h)) m _).trans ?_
+          (hP.mono (coe_subset.2 hsub)) h1 m _).trans ?_
         gcongr
         · norm_num
         · exact card_image_le.trans (by simp)
