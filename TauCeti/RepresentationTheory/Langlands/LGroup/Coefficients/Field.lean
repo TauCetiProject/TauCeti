@@ -174,7 +174,7 @@ theorem ContinuousMonoidHom.exists_finiteDimensional_mapValue_eq_padicAlgCl {W :
   have : Algebra.IsAlgebraic K (PadicAlgCl ℓ) := .tower_top (K := ℚ_[ℓ]) K
   φ.exists_finiteDimensional_mapValue_eq hΓ
     (PadicAlgCl.countable_setOf_finiteDimensional_of_isScalarTower ℓ K)
-    fun E _ ↦ PadicAlgCl.isClosed_intermediateField E
+    fun E _ ↦ E.isClosed_padicAlgCl
 
 /-- **Coefficient fields of `ℓ`-adic crossed cocycles.** Let `K` be an extension of `ℚ_[ℓ]` in
 `PadicAlgCl ℓ`, for example `ℚ_[ℓ]` itself, and let `Γ` be a compactly generated Baire group, for
@@ -190,6 +190,6 @@ theorem TauCeti.CrossedCocycle.exists_finiteDimensional_map_eq_padicAlgCl {σ : 
   have : Algebra.IsAlgebraic K (PadicAlgCl ℓ) := .tower_top (K := ℚ_[ℓ]) K
   exists_finiteDimensional_map_eq hc hΓ
     (PadicAlgCl.countable_setOf_finiteDimensional_of_isScalarTower ℓ K)
-    fun E _ ↦ PadicAlgCl.isClosed_intermediateField E
+    fun E _ ↦ E.isClosed_padicAlgCl
 
 end PadicAlgCl

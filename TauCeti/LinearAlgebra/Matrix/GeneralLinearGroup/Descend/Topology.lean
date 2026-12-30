@@ -14,7 +14,6 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Data.Matrix.Basic
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Baire descent of coefficient fields

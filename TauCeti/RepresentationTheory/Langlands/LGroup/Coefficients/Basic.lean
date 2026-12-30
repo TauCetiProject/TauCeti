@@ -17,9 +17,15 @@ L-groups induced by equivariant homomorphisms. For instance, one can
 restrict from a Galois group to a decomposition group before or after
 changing coefficients.
 
+An injective homomorphism of coefficient algebras induces an injective
+homomorphism of L-groups. An element of the L-group lies in the image of
+coefficient change exactly when its coordinate in the affine group does.
+
 In the real-place comparison of Buzzard–Gee, Conjecture 3.2.1, the
-coefficient isomorphism is abstract. We only assume continuity for the
-statement about the point topology.
+coefficient isomorphism is abstract. Topological hypotheses are only used
+for the statements about the point topology: a continuous homomorphism of
+coefficients induces a continuous map, and a topological embedding induces
+a topological embedding.
 -/
 
 public section
