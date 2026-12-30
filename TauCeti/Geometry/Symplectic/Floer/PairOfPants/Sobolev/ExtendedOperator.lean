@@ -41,7 +41,7 @@ open MeasureTheory TauCeti.ThricePuncturedSphere TauCeti.ConformalSobolev TauCet
 namespace TauCeti.SymplecticForm
 
 variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **The extended operator of a family of data on the pair of pants.** For perturbations `K_p` and
 almost complex structures `J_p(z, x)` on `S = ℂ ∖ {0, 1}` that depend on a parameter `p ∈ P`, it is
