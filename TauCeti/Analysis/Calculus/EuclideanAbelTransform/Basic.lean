@@ -192,10 +192,10 @@ theorem euclideanAbelTransform_sq_mul_exp_neg_mul_sq (b x : ℝ) :
       Real.pi_nonneg hb)]
     · simp
     refine mt (fun hi ↦ ?_) hb.not_gt
-    refine (integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).1 (hi.mono' (by fun_prop) ?_)
-    refine ae_of_all _ fun s ↦ ?_
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact le_add_of_nonneg_right (by positivity)
+    exact (integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).1
+      (integrable_left_of_integrable_add_of_nonneg
+        (g := fun s ↦ x ^ 2 * Real.exp (-b * s ^ 2)) (by fun_prop)
+        (ae_of_all _ fun s ↦ by positivity) (ae_of_all _ fun s ↦ by positivity) hi)
   · have h₂ := integral_Ioi_pow_two_mul_mul_exp_neg_mul_sq b 1
     simp only [mul_one, pow_one, Nat.factorial_two, Nat.factorial_one, Nat.cast_ofNat,
       Nat.cast_one] at h₂
@@ -238,16 +238,11 @@ theorem euclideanAbelTransform_sqrt_sq_sub_sq (a x : ℝ) :
       ring
     · rw [max_eq_right hax, Real.sqrt_eq_zero_of_nonpos, Real.sqrt_eq_zero_of_nonpos] <;>
         nlinarith [sq_nonneg s]
-  have hzero : ∀ s ∈ Ioi 0 \ Ioc 0 R, √(R ^ 2 - s ^ 2) = 0 := by
-    intro s ⟨hs, hsR⟩
-    have hRs : R ≤ s := (not_le.1 fun h ↦ hsR ⟨hs, h⟩).le
-    exact Real.sqrt_eq_zero_of_nonpos (sub_nonpos.2 (pow_le_pow_left₀ (Real.sqrt_nonneg _) hRs 2))
-  simp only [euclideanAbelTransform_eq_integral_sqrt, h]
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self hzero,
-    ← intervalIntegral.integral_of_le (Real.sqrt_nonneg _),
-    integral_sqrt_const_sq_sub_sq_right (Real.sqrt_nonneg _), ← hR]
-  simp only [zero_div, Real.arccos_zero, zero_mul, sub_zero, smul_eq_mul]
-  ring
+  simp only [euclideanAbelTransform_eq_integral_sqrt, h, smul_eq_mul]
+  rw [← integral_const_mul,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun s ↦ by positivity) (by fun_prop),
+    setLIntegral_Ioi_two_mul_sqrt (Real.sqrt_nonneg _) 0, zero_div, Real.arccos_zero,
+    zero_mul, sub_zero, ENNReal.toReal_ofReal (by positivity), hR, mul_comm]
 
 /-- The Abel transform of `(a² + r²)⁻¹` is `π / √(a² + x²)`. For `a = x = 0` the integral diverges
 and both sides are `0` by convention. -/
