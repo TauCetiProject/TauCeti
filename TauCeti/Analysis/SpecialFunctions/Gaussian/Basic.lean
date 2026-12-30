@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Exp
@@ -16,6 +17,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -46,6 +48,8 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   Gaussian `exp (-α s²)` grows at least linearly, at rate `α r exp (-α r²)`.
 * `TauCeti.norm_exp_ofReal_mul_sub_sq`, `TauCeti.exp_mul_sq_add_mul`: modulus and
   square-completion for complex Gaussians.
+* `TauCeti.norm_exp_ofReal_mul_I_sub_sq_mul_div_two`: the modulus `exp (-θ² B / 2)` of
+  `exp (i θ A - θ² B / 2)`.
 * `TauCeti.norm_exp_ofReal_mul_sq_add_ofReal_mul_le`: the bound `exp (δ + |ω|)` for
   `exp (δ z² + ω z)` on the closed strip `0 ≤ re z ≤ 1`.
 * `TauCeti.exp_neg_mul_intCast_sq_le`, `TauCeti.norm_exp_ofReal_mul_add_mul_I_sq_le`,
@@ -55,6 +59,8 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   `TauCeti.tendstoUniformly_exp_ofReal_mul_add_mul_I_sq_smul`: cocompact decay and uniform damping.
 * `TauCeti.hasDerivAt_exp_neg_sq_div_two`, `TauCeti.hasDerivAt_exp_sq_div_two`: the derivatives
   of the standard Gaussian weight `e^{-x²/2}` and of its reciprocal `e^{x²/2}`.
+* `TauCeti.hasDerivAt_exp_neg_mul_sq`, `TauCeti.iteratedDeriv_two_exp_neg_mul_sq`: the first two
+  derivatives of `e^{-bx²}`.
 * `TauCeti.hasDerivAt_mul_pow_mul_exp`: the derivative of the monomial-weighted Gaussian
   `c τ^d exp (-τ² r / 2)` at `τ ≠ 0`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
@@ -223,6 +229,14 @@ theorem norm_exp_ofReal_mul_add_mul_I_sq (δ a t : ℝ) :
     ‖Complex.exp (δ * ((a : ℂ) + t * Complex.I) ^ 2)‖ = Real.exp (δ * (a ^ 2 - t ^ 2)) := by
   simpa using norm_exp_ofReal_mul_sq δ (a + t * Complex.I)
 
+/-- Modulus of the Gaussian with a linear phase, `exp (i θ A - θ² B / 2)`. -/
+theorem norm_exp_ofReal_mul_I_sub_sq_mul_div_two (A B θ : ℝ) :
+    ‖Complex.exp (θ * A * Complex.I - θ ^ 2 * B / 2)‖ = Real.exp (-(θ ^ 2 * B / 2)) := by
+  rw [Complex.norm_exp, show (θ * A * Complex.I - θ ^ 2 * B / 2 : ℂ) =
+    ((-(θ ^ 2 * B / 2) : ℝ) : ℂ) + (θ * A : ℝ) * Complex.I by push_cast; ring]
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
+    add_zero]
+
 /-- Completing the square for the complex Gaussian (`δ ≠ 0`). -/
 theorem exp_mul_sq_add_mul {δ : ℂ} (hδ : δ ≠ 0) (ω z : ℂ) :
     Complex.exp (δ * z ^ 2 + ω * z) =
@@ -324,6 +338,23 @@ theorem hasDerivAt_exp_neg_sq_div_two (x : ℝ) :
 theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
     HasDerivAt (fun u : ℝ => Real.exp (u ^ 2 / 2)) (Real.exp (x ^ 2 / 2) * x) x := by
   convert ((hasDerivAt_pow 2 x).div_const 2).exp using 1
+  ring
+
+/-- The derivative of the Gaussian weight `e^{-bx²}` is `-2bx e^{-bx²}`. -/
+theorem hasDerivAt_exp_neg_mul_sq (b x : ℝ) :
+    HasDerivAt (fun u : ℝ => Real.exp (-b * u ^ 2)) (-2 * b * x * Real.exp (-b * x ^ 2)) x := by
+  have h := (hasFDerivAt_exp_neg_mul_norm_sub_sq b (0 : ℝ) x).hasDerivAt
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  exact h.congr_deriv (by simp; ring)
+
+/-- The second derivative of the Gaussian weight `e^{-bx²}` is `(4b²x² - 2b) e^{-bx²}`. -/
+theorem iteratedDeriv_two_exp_neg_mul_sq (b x : ℝ) :
+    iteratedDeriv 2 (fun u : ℝ => Real.exp (-b * u ^ 2)) x =
+      (4 * b ^ 2 * x ^ 2 - 2 * b) * Real.exp (-b * x ^ 2) := by
+  have h := fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply b (0 : ℝ) x 1 1
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  rw [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_two_apply, h]
+  simp
   ring
 
 /-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/

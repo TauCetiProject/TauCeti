@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.WittVector.Units
 
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DeltaRing.Free
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.AdicLift
 import TauCeti.RingTheory.WittVector.Dwork
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -96,6 +97,8 @@ perfect `δ`-ring, to a `p`-adically separated `δ`-ring are `δ`-maps
   `(A →+* R) ≃` the `δ`-maps `A → W(R)`; `TauCeti.WittVector.isDeltaMap_ext`: `δ`-maps into
   `W(R)` with the same zeroth coordinate are equal; `WittVector.map_constantCoeff_toWittVector`:
   the counit triangle.
+* `TauCeti.WittVector.exists_isDeltaMap_apply_eq_one`: if `δ q = 0` and `(q - 1, p)` is proper,
+  there is a `δ`-map with `q ↦ 1` to the Witt vectors of a perfect field.
 * `WittVector.deltaRing_isDistinguished_iff`: the two notions of distinguished Witt vectors agree,
   over a ring of characteristic `p`.
 * `TauCeti.isPerfect_wittVector`: `W(k)` is perfect for `k` perfect of characteristic `p`.
@@ -116,6 +119,8 @@ perfect `δ`-ring, to a `p`-adically separated `δ`-ring are `δ`-maps
 -/
 
 public section
+
+universe u
 
 noncomputable section
 
@@ -585,6 +590,27 @@ theorem _root_.WittVector.map_constantCoeff_toWittVector (x : 𝕎 R) :
     map constantCoeff (toWittVector p (𝕎 R) x) = x :=
   RingHom.congr_fun (isDeltaMap_ext ((isDeltaMap_map _).comp (isDeltaMap_toWittVector p _))
     (isDeltaMap_id p _) fun y ↦ by simp) x
+
+/-- Let `q` be an element of a `δ`-ring `A` with `δ q = 0`, such that the ideal `(q - 1, p)` is
+proper. Then there is a `δ`-map with `q ↦ 1` from `A` to the Witt vectors of a perfect field of
+characteristic `p`. -/
+theorem exists_isDeltaMap_apply_eq_one {A : Type u} [CommRing A] [DeltaRing p A] {q : A}
+    (hq : delta p q = 0) (hne : Ideal.span {q - 1, (p : A)} ≠ ⊤) :
+    ∃ (k : Type u) (_ : Field k) (_ : CharP k p) (_ : PerfectRing k p) (f : A →+* 𝕎 k),
+      IsDeltaMap p f ∧ f q = 1 := by
+  let I := Ideal.span {q - 1, (p : A)}
+  have := Ideal.Quotient.nontrivial_iff.2 hne
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (A ⧸ I)
+  have hp0 : (p : A ⧸ I) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span (by simp)
+  obtain ⟨k, _, hk, hk', φ, -⟩ := m.exists_ringHom_perfectField_ker_eq hp0
+  let g := φ.comp (Ideal.Quotient.mk I)
+  refine ⟨k, _, hk, hk', _, (deltaLift p A k g).property, ?_⟩
+  have hgq : g q = 1 := by
+    rw [RingHom.comp_apply,
+      (Ideal.Quotient.mk_eq_one_iff_sub_mem q).2 (Ideal.subset_span (by simp)), map_one]
+  rw [deltaLift_apply, toWittVector_eq_teichmuller hq, map_teichmuller, hgq, map_one]
 
 end WittVector
 

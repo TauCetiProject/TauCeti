@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.Algebra.Category.Ring.DirectedUnion
 public import TauCeti.RingTheory.Adjoin.Finset
 
@@ -25,6 +26,10 @@ input of the affine case of absolute Noetherian approximation (Stacks, Propositi
   `R`-subalgebras of `A`, indexed by the finite subsets of `A`.
 * `TauCeti.CommRingCat.adjoinFinsetCocone`: the cocone of inclusions `R[s] → A`.
 * `TauCeti.CommRingCat.isColimitAdjoinFinsetCocone`: `A` is the colimit of this diagram.
+* `TauCeti.CommRingCat.adjoinFinsetUnderDiagram`, `TauCeti.CommRingCat.adjoinFinsetUnderCocone` and
+  `TauCeti.CommRingCat.isColimitAdjoinFinsetUnderCocone`: the same diagram, cocone and colimit in
+  the category of algebras over a ring `B` with a map `B ⟶ R`, whose structure maps are
+  `TauCeti.CommRingCat.toAdjoinFinsetDiagram`.
 -/
 
 public section
@@ -105,5 +110,37 @@ lemma algebraMap_comp_adjoinFinsetCocone_ι_app (s : Finset A) :
     CommRingCat.ofHom (algebraMap R A)
   rw [← CommRingCat.ofHom_comp]
   exact congrArg CommRingCat.ofHom g.comp_algebraMap
+
+section Under
+
+variable {B : CommRingCat.{u}} (b : B ⟶ .of R)
+
+/-- The structure maps `B ⟶ R ⟶ R[s]` of the finitely generated `R`-subalgebras of `A` as algebras
+over a ring `B` with a map `B ⟶ R`. -/
+@[expose, simps]
+noncomputable def toAdjoinFinsetDiagram :
+    (Functor.const (Finset A)).obj B ⟶ adjoinFinsetDiagram R A where
+  app s := b ≫ CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (s : Set A)))
+  -- the transition maps of the constant functor are identities by definition
+  naturality _ _ h := (Category.id_comp _).trans <| .symm <| (Category.assoc _ _ _).trans <|
+    congrArg (b ≫ ·) (algebraMap_comp_adjoinFinsetDiagram_map R A h)
+
+/-- The finitely generated `R`-subalgebras `R[s]` of `A`, as a diagram of algebras over a ring `B`
+with a map `B ⟶ R`. -/
+noncomputable abbrev adjoinFinsetUnderDiagram : Finset A ⥤ Under B :=
+  Under.lift (adjoinFinsetDiagram R A) (toAdjoinFinsetDiagram R A b)
+
+/-- The cocone of the inclusions `R[s] → A` over `adjoinFinsetUnderDiagram R A b`. -/
+noncomputable abbrev adjoinFinsetUnderCocone : Cocone (adjoinFinsetUnderDiagram R A b) :=
+  Under.liftCocone _ (toAdjoinFinsetDiagram R A b) (adjoinFinsetCocone R A)
+    (b ≫ CommRingCat.ofHom (algebraMap R A)) fun s ↦ (Category.assoc _ _ _).trans <|
+      congrArg (b ≫ ·) (algebraMap_comp_adjoinFinsetCocone_ι_app R A s)
+
+/-- An `R`-algebra `A` is the filtered colimit of its finitely generated `R`-subalgebras also as an
+algebra over a ring `B` with a map `B ⟶ R`. -/
+noncomputable def isColimitAdjoinFinsetUnderCocone : IsColimit (adjoinFinsetUnderCocone R A b) :=
+  Under.isColimitLiftCocone _ _ _ _ _ (isColimitAdjoinFinsetCocone R A)
+
+end Under
 
 end TauCeti.CommRingCat
