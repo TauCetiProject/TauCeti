@@ -25,7 +25,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
 
 ## Main declarations
 
-* `TauCeti.Wkp.IsChangeOfVariables.smul_add_const`: a homothety is a change of variables.
+* `TauCeti.Wkp.IsChangeOfVariables.smul_add_const`: a homothety is a change of variables, and
+  `TauCeti.Wkp.IsChangeOfVariables.smul_add_const_inv`: so is its inverse.
 * `TauCeti.Wkp.IsChangeOfVariables.mono_const` and
   `TauCeti.Wkp.IsChangeOfVariables.norm_fderiv_fderiv_le`: weakening the constants of a change of
   variables, and the bound `L` on its second derivative.
@@ -56,6 +57,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   `TauCeti.Wkp.norm_iteratedGradient_compOfLipschitzFDerivL_le_ae` its form
   `‖D²(u ∘ Φ)‖ ≤ L² ‖D²u(Φ ·)‖ + M ‖∇u(Φ ·)‖` along a change of variables whose derivative is
   `M`-Lipschitz.
+* `TauCeti.Wkp.IsChangeOfVariables.gradient_w1pCompL_smul_add_const_ae`: the weak gradient under a
+  homothety.
 * `TauCeti.Wkp.iteratedGradient_compL_smul_add_const_ae`: the weak Hessian under a homothety
   `Φ y = R y + a` is `R² D²u ∘ Φ`.
 * `TauCeti.Wkp.value_eq_value_restrictL_of_ae_eq_comp` and
@@ -140,6 +143,20 @@ theorem smul_add_const {ε : ℝ} (hε : 0 < ε) (a : E) (hA : MapsTo (fun x : E
           simpa using hε.le
       pos := pow_pos hε _
       le_abs_det := fun x _ => (abs_det_fderiv_smul_add_const hε a x).ge }
+
+/-- **The inverse of a homothety.** If the homothety `x ↦ ε x + a`, `ε > 0`, maps `U` onto `V`, then
+`y ↦ ε⁻¹ y - ε⁻¹ a` is a change of variables of every order from `V` into `U`, with constants `ε⁻¹`
+and `ε⁻¹ ^ finrank ℝ E`, and it is a two-sided inverse of the homothety. -/
+theorem smul_add_const_inv {ε : ℝ} (hε : 0 < ε) {a : E}
+    (hUV : (fun x : E => ε • x + a) '' U = V) :
+    IsChangeOfVariables k V U (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) ε⁻¹
+        (ε⁻¹ ^ Module.finrank ℝ E) ∧
+      LeftInvOn (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) (fun x => ε • x + a) U ∧
+      RightInvOn (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) (fun x => ε • x + a) V := by
+  have hleft : LeftInvOn (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) (fun x => ε • x + a) U :=
+    fun x _ => by simp [smul_add, smul_smul, inv_mul_cancel₀ hε.ne']
+  exact ⟨smul_add_const (inv_pos.2 hε) _ (hUV ▸ hleft.mapsTo (surjOn_image _ _)), hleft,
+    fun y _ => by simp [smul_add, smul_smul, mul_inv_cancel₀ hε.ne']⟩
 
 /-- **The chart between the two sides.** If mutually inverse changes of variables `Φ` and `Ψ`
 between `U` and `V` satisfy `Φ '' (H ∩ U) = Ω ∩ V`, then `Φ` restricts to a change of variables
@@ -365,6 +382,17 @@ theorem norm_iteratedGradient_compOfLipschitzFDerivL_le_ae (h : IsChangeOfVariab
     ae_restrict_mem U.isOpen.measurableSet] with x hx hxU
   exact ContinuousLinearMap.opNorm_le_of_forall_inner_eq hx (h.norm_fderiv_le x hxU)
     (norm_fderiv_le_of_lipschitzOn ℝ (U.isOpen.mem_nhds hxU) hM)
+
+/-- **The gradient under a homothety.** For a homothety `Φ y = R y + a` and `1 ≤ p < ∞`, the weak
+gradient of `u ∘ Φ` is `∇(u ∘ Φ) = R ∇u ∘ Φ` almost everywhere on `U`. -/
+theorem IsChangeOfVariables.gradient_w1pCompL_smul_add_const_ae (hp : p ≠ ⊤) {R : ℝ} {a : E}
+    (h : IsChangeOfVariables (k + 1) U V (fun y => R • y + a) L c) (u : W1p mu V p) :
+    W1p.gradient (h.w1pCompL hp u) =ᵐ[mu.restrict U]
+      fun y => R • W1p.gradient u (R • y + a) := by
+  filter_upwards [W1p.gradient_compL_ae _ hp h.differentiableOn h.injOn h.mapsTo h.norm_fderiv_le
+    h.pos h.le_abs_det u] with y hy
+  rw [hy, fderiv_smul_add_const]
+  simp [ContinuousLinearMap.adjoint_id]
 
 /-- **The Hessian under a homothety.** For a homothety `Φ y = R y + a` and `1 ≤ p < ∞`, the weak
 Hessian of `u ∘ Φ` is `D²(u ∘ Φ) = R² D²u ∘ Φ` almost everywhere on `U`. -/
