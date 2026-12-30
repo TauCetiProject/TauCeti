@@ -11,6 +11,7 @@ public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Topology.Subpath
+import TauCeti.Topology.Connected.Arcwise
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.Path.Basic
@@ -38,6 +39,8 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   point form a Jordan curve.
 * `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
 * `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
+* `TauCeti.existsUnique_isArcBetween_iff`: in a Hausdorff space without Jordan curves, two points
+  are the endpoints of exactly one arc if and only if they are distinct and joined by a path.
 -/
 
 public section
@@ -217,5 +220,18 @@ theorem IsJordanCurve.exists_isArcBetween {C : Set X} (hC : IsJordanCurve C) (hx
   obtain ⟨α, β, hα, hβ, hu, hi⟩ :=
     hC.exists_injective_path_range_union_eq_and_inter_eq_pair hx hy hxy
   exact ⟨_, _, isArcBetween_range hα, isArcBetween_range hβ, hu, hi⟩
+
+/-- **Arcs are unique where there is no Jordan curve.** In a Hausdorff space that contains no Jordan
+curve, two points are the endpoints of exactly one arc if and only if they are distinct and joined
+by a path. -/
+theorem existsUnique_isArcBetween_iff [T2Space X] (h : ∀ C : Set X, ¬ IsJordanCurve C) :
+    (∃! σ, IsArcBetween x y σ) ↔ Joined x y ∧ x ≠ y := by
+  refine ⟨fun ⟨_, hσ, _⟩ ↦ ⟨?_, hσ.ne⟩, fun ⟨hj, hxy⟩ ↦ ?_⟩
+  · obtain ⟨γ, -⟩ := hσ
+    exact ⟨γ⟩
+  · obtain ⟨γ, hγ⟩ := hj.exists_injective_path hxy
+    refine ⟨range γ, isArcBetween_range hγ, ?_⟩
+    rintro _ ⟨δ, hδ, rfl⟩
+    exact range_eq_of_forall_not_isJordanCurve (fun C _ ↦ h C) hδ hγ
 
 end TauCeti
