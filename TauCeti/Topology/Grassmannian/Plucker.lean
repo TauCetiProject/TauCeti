@@ -128,9 +128,10 @@ private theorem det_submatrix_graphFrame_replacement (e : Fin (r + q) ≃ Fin N)
     Matrix.det_one_updateCol]
   simp only [Matrix.of_apply, Function.comp_apply, Equiv.symm_apply_apply, id_eq, graphFrame_natAdd]
 
-/-- In an ordered graph chart, the pivot Plücker coordinate is nonzero, and each graph
-entry is a signed ratio of a single-column replacement coordinate to the pivot coordinate.
-The pivot, replacement indices and signs are independent of the graph matrix. -/
+/-- In an ordered graph chart, there is a Plücker coordinate that is nonzero for every graph
+matrix. Each graph entry is recovered by a scalar multiple of a coordinate ratio with this
+coordinate as the denominator. The coordinate indices and scalar coefficients are independent
+of the graph matrix. -/
 theorem _root_.Equiv.exists_plucker_graphFrame_reading (e : Fin (r + q) ≃ Fin N)
     (d : Set.powersetCard (Fin N) r ≃ ι) :
     ∃ (p : ι) (s : Fin r → Fin q → ι) (c : Fin r → Fin q → 𝕜),
