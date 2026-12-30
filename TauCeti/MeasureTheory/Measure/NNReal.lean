@@ -16,6 +16,8 @@ under the inclusion into `ℝ` is Lebesgue measure restricted to `[0,∞)`. It i
 finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same length.
 Pushing any measure finite on compact subsets of the half-line to `ℝ` gives finite mass to
 every closed initial interval (`MeasureTheory.Measure.map_coe_nnreal_Iic_ne_top`).
+A measure on `ℝ` carried by `[0,∞)` is recovered from its pushforward to `ℝ≥0` under
+`Real.toNNReal` (`MeasureTheory.Measure.map_coe_map_toNNReal_of_ae_nonneg`).
 
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
@@ -50,6 +52,13 @@ theorem map_coe_nnreal_Iic_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompa
     (measure_mono ?_)
   intro p hp
   exact ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal r)⟩
+
+/-- A measure on `ℝ` carried by `[0, ∞)` is unchanged by pushing it forward to `ℝ≥0` along
+`Real.toNNReal` and then back to `ℝ` along the inclusion. -/
+theorem map_coe_map_toNNReal_of_ae_nonneg {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) :
+    (ν.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = ν := by
+  have h : ((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal =ᵐ[ν] id := hν.mono fun x hx ↦ Real.coe_toNNReal x hx
+  rw [map_map measurable_coe_nnreal_real measurable_real_toNNReal, map_congr h, map_id]
 
 /-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
 pullback to `(a, b]`. -/

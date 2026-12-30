@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
 
@@ -84,6 +85,9 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
   `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
   singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
+* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: a finite measure on `ℝ≥0`
+  agrees on some `(x₁, ∞)` with a probability measure without atom at `0`, so every tail behaviour
+  at `∞` of a finite measure is that of a probability law.
 -/
 
 public section
@@ -539,6 +543,22 @@ theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
     measureReal_def, measureReal_def]
 
 end SingletonAddIoi
+
+/-- A finite measure on `ℝ≥0` can be changed near `0` into a probability measure without atom at
+`0`: the two agree on all subsets of some `(x₁, ∞)`. -/
+theorem exists_isProbabilityMeasure_forall_subset_Ioi (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
+    ∃ F : Measure ℝ≥0, IsProbabilityMeasure F ∧ F {0} = 0 ∧
+      ∃ x₁ : ℝ≥0, ∀ s ⊆ Ioi x₁, F s = μ s := by
+  obtain ⟨x₁, hμ, hx₁⟩ := ((μ.tendsto_measureReal_Ioi_atTop.eventually_le_const one_pos).and
+    (eventually_gt_atTop 0)).exists
+  rw [measureReal_def, ← ENNReal.toReal_one,
+    ENNReal.toReal_le_toReal (measure_ne_top _ _) ENNReal.one_ne_top] at hμ
+  -- Replace the mass of `[0, x₁]` by a point mass at `x₁`.
+  refine ⟨μ.restrict (Ioi x₁) + (1 - μ (Ioi x₁)) • .dirac x₁, ⟨?_⟩, ?_, x₁, fun s hs ↦ ?_⟩
+  · simp [add_tsub_cancel_of_le hμ]
+  · simp [hx₁.ne', Measure.restrict_apply]
+  · have hx₁s : x₁ ∉ s := fun h ↦ (hs h).false
+    simp [Measure.restrict_eq_self μ hs, hx₁s]
 
 end Measure
 

@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -31,18 +31,17 @@ the mass of a bounded window at `xₙ` in the strong renewal theorem.
 
 * `MeasureTheory.Measure.tendsto_measureReal_singleton_div_tailFn`: `F({x}) / F((x, ∞)) → 0` for a
   measure `F` on `ℝ≥0` with a regularly varying tail.
-* `TauCeti.IsRegularlyVarying.exists_measure_map_coe_eq_withDensity`: the measure with density
-  `α / (t * A t)` on some `(x₀, ∞)` is finite and has tail asymptotic to `1 / A`.
 * `TauCeti.IsRegularlyVarying.exists_measure_singleton_ge`: laws with tail asymptotic to `1 / A`
   and `F({xₙ}) ≥ εₙ / A xₙ` for infinitely many `n`.
 
 ## Implementation notes
 
 The law is the sum of a part with density `α / (t A t)`, whose tail is asymptotic to `1 / A` by
-Karamata's theorem, and of point masses `max εₙ 0 / A xₙ` along a subsequence on which
-`max εₙ 0` is summable. Potter's bound and dominated convergence for series show that the point
-masses contribute `o(1 / A)` to the tail. Finally the mass near `0`, which does not affect the tail
-at `∞`, is replaced by a point mass that makes the total equal to `1`.
+Karamata's theorem (`TauCeti.IsRegularlyVarying.exists_measure_map_coe_eq_withDensity`), and of
+point masses `max εₙ 0 / A xₙ` along a subsequence on which `max εₙ 0` is summable. Potter's bound
+and dominated convergence for series show that the point masses contribute `o(1 / A)` to the tail.
+Finally the mass near `0`, which does not affect the tail at `∞`, is replaced by a point mass that
+makes the total equal to `1`.
 
 ## References
 
@@ -90,53 +89,6 @@ theorem _root_.MeasureTheory.Measure.tendsto_measureReal_singleton_div_tailFn (F
     exact measureReal_mono hsub hfin
   rw [div_lt_iff₀ hpos] at hx ⊢
   linarith
-
-/-- **A density with a prescribed regularly varying tail.** Let `A` be measurable and regularly
-varying with index `α > 0`. For some `x₀ ≥ 0` the measure on `(x₀, ∞)` with density `α / (t * A t)`
-is finite and its tail is asymptotic to `1 / A`. It is given here as a measure on `ℝ≥0`, whose
-pushforward to `ℝ` is described by the density. -/
-theorem IsRegularlyVarying.exists_measure_map_coe_eq_withDensity (hA : IsRegularlyVarying α A)
-    (hAm : Measurable A) (hα : 0 < α) :
-    ∃ μ : Measure ℝ≥0, IsFiniteMeasure μ ∧ Tendsto (fun x ↦ A x * tailFn μ x) atTop (𝓝 1) ∧
-      ∃ x₀ : ℝ, 0 ≤ x₀ ∧ μ.map ((↑) : ℝ≥0 → ℝ) =
-        (volume.restrict (Ioi x₀)).withDensity fun t ↦ ENNReal.ofReal (α / (t * A t)) := by
-  -- The density `g t = α / (t A t)` has index `-1 - α`.
-  set g : ℝ → ℝ := fun t ↦ α / (t * A t) with hg
-  have hgm : Measurable g := measurable_const.div (measurable_id.mul hAm)
-  have hgv : IsRegularlyVarying (-(1 + α)) g := by
-    simpa only [Real.rpow_one, ← div_eq_mul_inv] using
-      ((isRegularlyVarying_rpow 1).mul hA).inv.const_mul hα
-  have hρ : -(1 + α) < -1 := by linarith
-  obtain ⟨x₀, hx₀, hgpos, hint⟩ := (eventually_ge_atTop 0).and ((eventually_forall_ge_atTop.2
-    hgv.eventually_pos).and (hgv.eventually_integrableOn_Ioi hgm hρ)) |>.exists
-  let ν : Measure ℝ := (volume.restrict (Ioi x₀)).withDensity fun t ↦ ENNReal.ofReal (g t)
-  have hν : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hint.2
-  -- The measure `ν` is carried by `(x₀, ∞)`, so it is the pushforward of a measure on `ℝ≥0`.
-  have hmap : (ν.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = ν := by
-    have hae : ((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal =ᵐ[ν] id :=
-      (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_of_forall_mem measurableSet_Ioi
-        fun t ht ↦ Real.coe_toNNReal t (hx₀.trans (mem_Ioi.1 ht).le))
-    rw [Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal,
-      Measure.map_congr hae, Measure.map_id]
-  refine ⟨ν.map Real.toNNReal, inferInstance, ?_, x₀, hx₀, hmap⟩
-  -- The tail of this measure is the integral of `g`, and Karamata's theorem applies.
-  have htail (x : ℝ) (hx : x₀ ≤ x) : tailFn (ν.map Real.toNNReal) x = ∫ t in Ioi x, g t := by
-    have hrestrict : (volume.restrict (Ioi x₀)).restrict (Ioi x) = volume.restrict (Ioi x) :=
-      Measure.restrict_restrict_of_subset (Ioi_subset_Ioi hx)
-    rw [tailFn_eq_map_real_Ioi, hmap, TauCeti.MeasureTheory.measureReal_withDensity_ofReal ?_
-      measurableSet_Ioi.nullMeasurableSet hgm.aemeasurable, hrestrict]
-    rw [hrestrict]
-    exact ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-      (hgpos t (hx.trans (mem_Ioi.1 ht).le)).le
-  have hlim := ((hgv.tendsto_mul_div_integral_Ioi hgm hρ).inv₀ (by linarith)).const_mul α
-  rw [show α * (-(-(1 + α) + 1))⁻¹ = 1 by rw [show -(-(1 + α) + 1) = α by ring,
-    mul_inv_cancel₀ hα.ne']] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop x₀, hA.eventually_pos, eventually_gt_atTop 0]
-    with x hx hAx hx0
-  rw [htail x hx]
-  simp only [hg]
-  field_simp
 
 /-- The atoms: a finite measure on `ℝ≥0` with atoms of mass at least `c k / A (y k)` at given
 points `y k ≥ x₀`, whose tail is `o(1 / A)`. Here `c` is summable and, on `[x₀, ∞)`, `A` is

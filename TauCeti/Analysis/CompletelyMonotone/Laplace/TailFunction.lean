@@ -36,9 +36,6 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
   is nonincreasing and right-continuous.
 * `TauCeti.measurable_tailFn`, `TauCeti.tendsto_tailFn_atTop`: every tail function is measurable
   and tends to zero at `∞`.
-* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: a finite measure agrees on
-  some `(x₁, ∞)` with a probability measure without atom at `0`, so every tail behaviour at `∞` of
-  a finite measure is that of a probability law.
 * `TauCeti.locallyIntegrable_tailFn`: the tail of a finite measure is locally integrable.
 * `TauCeti.laplaceTransform_eq_sub_mul_integral_tailFn`: the Laplace transform in terms of the
   tail.
@@ -155,23 +152,6 @@ to `ℝ` does. -/
 theorem tendsto_tailFn_atTop (μ : Measure ℝ≥0) : Tendsto (tailFn μ) atTop (𝓝 0) :=
   (μ.map ((↑) : ℝ≥0 → ℝ)).tendsto_measureReal_Ioi_atTop.congr fun x ↦
     (tailFn_eq_map_real_Ioi μ x).symm
-
-/-- A finite measure on `ℝ≥0` can be changed near `0` into a probability measure without atom at
-`0`: the two agree on all subsets of some `(x₁, ∞)`, and so do their tail functions from `x₁` on. -/
-theorem _root_.MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi
-    (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
-    ∃ F : Measure ℝ≥0, IsProbabilityMeasure F ∧ F {0} = 0 ∧
-      ∃ x₁ : ℝ≥0, ∀ s ⊆ Ioi x₁, F s = μ s := by
-  obtain ⟨x₁, hμ, hx₁⟩ := ((μ.tendsto_measureReal_Ioi_atTop.eventually_le_const one_pos).and
-    (eventually_gt_atTop 0)).exists
-  rw [measureReal_def, ← ENNReal.toReal_one,
-    ENNReal.toReal_le_toReal (measure_ne_top _ _) ENNReal.one_ne_top] at hμ
-  -- Replace the mass of `[0, x₁]` by a point mass at `x₁`.
-  refine ⟨μ.restrict (Ioi x₁) + (1 - μ (Ioi x₁)) • .dirac x₁, ⟨?_⟩, ?_, x₁, fun s hs ↦ ?_⟩
-  · simp [add_tsub_cancel_of_le hμ]
-  · simp [hx₁.ne', Measure.restrict_apply]
-  · have hx₁s : x₁ ∉ s := fun h ↦ (hs h).false
-    simp [Measure.restrict_eq_self μ hs, hx₁s]
 
 /-- **The Laplace transform in terms of the tail.** For a finite measure `μ` and `t > 0`,
 `μ̂(t) = μ(ℝ≥0) - t ∫₀^∞ μ((v, ∞)) e^{-tv} dv`. -/

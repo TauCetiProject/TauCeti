@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Bernstein.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
 # Levy--Khintchine exponents of Bernstein functions
@@ -128,12 +129,7 @@ the measure forward along `Real.toNNReal` and restricting the function to `ℝ�
 lemma _root_.MeasureTheory.integral_map_toNNReal_of_ae_nonneg {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) (f : ℝ → E) :
     ∫ x : ℝ≥0, f x ∂(ν.map Real.toNNReal) = ∫ x, f x ∂ν := by
-  have hmap : (ν.map Real.toNNReal).map NNReal.toReal = ν := by
-    rw [Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-    calc
-      _ = ν.map id := Measure.map_congr (hν.mono fun x hx ↦ Real.coe_toNNReal x hx)
-      _ = ν := Measure.map_id
-  rw [← NNReal.isClosedEmbedding_coe.integral_map f, hmap]
+  rw [← NNReal.isClosedEmbedding_coe.integral_map f, Measure.map_coe_map_toNNReal_of_ae_nonneg hν]
 
 /-- The Levy--Khintchine function with killing coefficient `a`, drift coefficient `b`, and
 jump measure `μ`. -/
