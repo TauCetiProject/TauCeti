@@ -105,7 +105,8 @@ continuous with respect to `m`, along which `S_{N'}(μ_t | m) ≤ T_{β_{N'}}^{(
 `t ∈ [0, 1]` and every `N' ≥ N`. Here `S_{N'}` is the Rényi entropy and `T` the distorted Rényi
 entropy (`TauCeti.distortedRenyiEntropy`). The laws range over Sturm's space `P_∞(X, d, m)`.
 
-With `β = τ_K` this is `CD(K, N)` (`TauCeti.MetricMeasureSpace.CurvatureDimension`), with
+When `m` has full support, the case `β = τ_K` is `CD(K, N)`
+(`TauCeti.MetricMeasureSpace.CurvatureDimension`), which itself does not ask for full support. With
 `β = σ_K` it is `CD*(K, N)` (`TauCeti.MetricMeasureSpace.ReducedCurvatureDimension`). -/
 structure DistortedCurvatureDimension (M : MetricMeasureSpace X) (β : ℝ → ℝ → ℝ → ℝ≥0∞)
     (N : ℝ) : Prop where
@@ -128,12 +129,13 @@ structure DistortedCurvatureDimension (M : MetricMeasureSpace X) (β : ℝ → �
           ∀ N' ≥ N, renyiEntropy N' M.reference ((γ t : ProbabilityMeasure X) : Measure X) ≤
             distortedRenyiEntropy (β N') N' M.reference q t
 
-/-- The **reduced curvature-dimension condition** `CD*(K, N)` of Bacher and Sturm: the condition
-`CD(K, N)` (`TauCeti.MetricMeasureSpace.CurvatureDimension`) with the distortion coefficient
-`σ_{K,N'}` (`TauCeti.distortionSigma`) in place of `τ_{K,N'}`. That is, `m` has full support, and
-any two laws `μ₀`, `μ₁` of bounded support, absolutely continuous with respect to `m`, admit an
-optimal coupling `q` for the quadratic cost and a `W₂`-geodesic `(μ_t)` of such laws along which
-`S_{N'}(μ_t | m) ≤ T_{σ_{K,N'}}^{(t)}(q | m)` for every `t ∈ [0, 1]` and every `N' ≥ N`.
+/-- The **reduced curvature-dimension condition** `CD*(K, N)` of Bacher and Sturm, for a reference
+measure of full support: the condition `CD(K, N)` (`TauCeti.MetricMeasureSpace.CurvatureDimension`)
+with the distortion coefficient `σ_{K,N'}` (`TauCeti.distortionSigma`) in place of `τ_{K,N'}`,
+together with full support, which `CurvatureDimension` does not ask for. That is, `m` has full
+support, and any two laws `μ₀`, `μ₁` of bounded support, absolutely continuous with respect to `m`,
+admit an optimal coupling `q` for the quadratic cost and a `W₂`-geodesic `(μ_t)` of such laws along
+which `S_{N'}(μ_t | m) ≤ T_{σ_{K,N'}}^{(t)}(q | m)` for every `t ∈ [0, 1]` and every `N' ≥ N`.
 
 The condition is meant for `N ≥ 1`, where the coefficients carry their geometric meaning. -/
 def ReducedCurvatureDimension (M : MetricMeasureSpace X) (K N : ℝ) : Prop :=

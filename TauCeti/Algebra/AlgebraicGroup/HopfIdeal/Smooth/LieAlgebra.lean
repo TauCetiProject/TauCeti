@@ -34,6 +34,8 @@ Lie algebra are therefore equal.
 
 * `TauCeti.HopfIdeal.lieSubalgebra_identityComponentHopfIdeal_eq_top`: the identity component
   has the same Lie algebra as the group.
+* `CommHopfAlgCat.Hom.range_derivationCompLieHom_comp_mkQuotient_identityComponent`: a
+  homomorphism and its restriction to the identity component have the same image on Lie algebras.
 * `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top`: a smooth closed subgroup of a
   geometrically connected finite-type affine group with the full Lie algebra is the whole group.
 * `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero`: over any
@@ -61,6 +63,7 @@ Lie algebra are therefore equal.
 
 public section
 
+open CategoryTheory
 
 namespace TauCeti.HopfIdeal
 
@@ -84,6 +87,19 @@ theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
   rintro x rfl
   have he : IsIdempotentElem e := PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _
   rw [map_sub, d.map_one_eq_zero, d.apply_eq_zero_of_isIdempotentElem he, sub_zero]
+
+/-- A homomorphism from an affine group of finite type over a field and its restriction to the
+identity component have the same image on Lie algebras. -/
+theorem _root_.CommHopfAlgCat.Hom.range_derivationCompLieHom_comp_mkQuotient_identityComponent
+    {K : _root_.CommHopfAlgCat.{u} k} (f : K ⟶ H.obj) :
+    (derivationCompLieHom (B := k) (f ≫ CommHopfAlgCat.mkQuotient H.obj
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))).hom).range =
+      (derivationCompLieHom (B := k) f.hom).range := by
+  have h := lieSubalgebra_identityComponentHopfIdeal_eq_top (H := H)
+  rw [lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient, LieHom.range_eq_top] at h
+  refine SetLike.coe_injective ?_
+  rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.coe_range, LieHom.coe_range,
+    LieHom.coe_comp, h.range_comp]
 
 end IdentityComponent
 

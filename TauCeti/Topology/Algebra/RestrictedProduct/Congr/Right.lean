@@ -22,8 +22,8 @@ The algebraic construction is adapted from `MulEquiv.restrictedProductCongrRight
 project (`ImperialCollegeLondon/FLT`, file
 `FLT/Mathlib/Topology/Algebra/RestrictedProduct/Equiv.lean`, source commit
 `a9efe585de92be60be84ac1d14ced5a1b0944333`, Apache 2.0), by Kevin Buzzard and Salvatore
-Mercuri. The continuity results are the two directions of FLT's
-`ContinuousMulEquiv.restrictedProductCongrRight`.
+Mercuri. The topological version `restrictedProductCongrRightContinuousMulEquiv`, with its two
+continuity lemmas, is FLT's `ContinuousMulEquiv.restrictedProductCongrRight` from the same file.
 
 The general statements have additive counterparts, such as `addRestrictedProductCongrRight`.
 
@@ -160,6 +160,61 @@ theorem continuous_restrictedProductCongrRight_symm {H : ι → Type w} [∀ i, 
     (hφ.mono fun _ hi ↦ hi.equiv_symm.mapsTo) hcont using 1
   ext y i
   simp
+
+/-- **Changing the factors of a restricted product.** Coordinatewise isomorphisms of topological
+groups that eventually carry the reference subgroups bijectively onto one another induce an
+isomorphism of topological groups between the restricted products. -/
+@[to_additive addRestrictedProductCongrRightContinuousAddEquiv /-- Coordinatewise isomorphisms of
+topological additive groups that eventually carry the reference subgroups bijectively onto one
+another induce an isomorphism of topological additive groups between the restricted products. -/]
+def restrictedProductCongrRightContinuousMulEquiv {H : ι → Type w} [∀ i, Group (H i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i)
+    (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i)) :
+    (Πʳ i, [G i, (U i : Set (G i))]) ≃ₜ*
+      (Πʳ i, [H i, (U' i : Set (H i))]) where
+  toMulEquiv := restrictedProductCongrRight U U' (fun i ↦ (φ i).toMulEquiv) hφ
+  continuous_toFun :=
+    continuous_restrictedProductCongrRight U U' _ hφ fun i ↦ (φ i).continuous_toFun
+  continuous_invFun :=
+    continuous_restrictedProductCongrRight_symm U U' _ hφ fun i ↦ (φ i).continuous_invFun
+
+/-- The underlying multiplicative equivalence is the change-of-factors equivalence. -/
+@[to_additive (attr := simp) coe_addRestrictedProductCongrRightContinuousAddEquiv]
+theorem coe_restrictedProductCongrRightContinuousMulEquiv {H : ι → Type w} [∀ i, Group (H i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i)
+    (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i)) :
+    (restrictedProductCongrRightContinuousMulEquiv U U' φ hφ :
+      (Πʳ i, [G i, (U i : Set (G i))]) ≃* (Πʳ i, [H i, (U' i : Set (H i))])) =
+        restrictedProductCongrRight U U' (fun i ↦ (φ i : G i ≃* H i)) hφ :=
+  (rfl)
+
+/-- The topological change-of-factors equivalence applies the given isomorphism in each
+coordinate. -/
+@[to_additive (attr := simp) addRestrictedProductCongrRightContinuousAddEquiv_apply]
+theorem restrictedProductCongrRightContinuousMulEquiv_apply {H : ι → Type w} [∀ i, Group (H i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i)
+    (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i))
+    (x : Πʳ i, [G i, (U i : Set (G i))]) (i : ι) :
+    restrictedProductCongrRightContinuousMulEquiv U U' φ hφ x i = φ i (x i) :=
+  restrictedProductCongrRight_apply U U' (fun i ↦ (φ i).toMulEquiv) hφ x i
+
+/-- The inverse topological change-of-factors equivalence applies the inverse isomorphism in each
+coordinate. -/
+@[to_additive (attr := simp) addRestrictedProductCongrRightContinuousAddEquiv_symm_apply]
+theorem restrictedProductCongrRightContinuousMulEquiv_symm_apply {H : ι → Type w}
+    [∀ i, Group (H i)] [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i)
+    (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i))
+    (y : Πʳ i, [H i, (U' i : Set (H i))]) (i : ι) :
+    (restrictedProductCongrRightContinuousMulEquiv U U' φ hφ).symm y i = (φ i).symm (y i) :=
+  restrictedProductCongrRight_symm_apply U U' (fun i ↦ (φ i).toMulEquiv) hφ y i
 
 /-- For coordinatewise equivalences that eventually map the reference subgroups into one another,
 the induced homomorphism of restricted products is surjective exactly when the equivalences are

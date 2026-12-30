@@ -9,10 +9,11 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Volume
 public import TauCeti.Analysis.PDE.PoissonIntegral.Euclidean
 public import TauCeti.Probability.RandomPolynomial.Kostlan
-import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
+import TauCeti.Probability.RandomPolynomial.Kostlan.IndependentLevel
 
 /-!
-# The Shub–Smale intensity of common real zeros
+# The Shub–Smale theorem
 
 A Shub–Smale system consists of `m` independent Kostlan polynomials in `m` real variables, of
 degrees `d₁, …, dₘ`: the coefficients are independent centred Gaussian variables whose variances
@@ -22,14 +23,19 @@ real zeros of the system have intensity
 `π^{-(m+1)/2} Γ((m+1)/2) (d₁ ⋯ dₘ)^{1/2} (1 + ‖t‖²)^{-(m+1)/2}`
 
 on `ℝᵐ`, so that their mean number is `(d₁ ⋯ dₘ)^{1/2}`, the square root of the Bézout number.
+This file defines the intensity, computes its total mass and proves the theorem.
 
-This file is about that intensity. It is a multiple of the volume density of the Fubini–Study
-metric of real projective space. It is also `(d₁ ⋯ dₘ)^{1/2}` times the Euclidean Poisson kernel at
-height `1`, so its integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`. The file also proves that the intensity
-gives the mean number of common zeros in two degenerate cases, which are treated directly, without
-a Kac–Rice formula: when some polynomial has degree `0`, so that it is almost surely a nonzero
-constant, and when there are no variables and no polynomials. The mean number of common zeros is
-not computed here for systems of positive degrees.
+The intensity is a multiple of the volume density of the Fubini–Study metric of real projective
+space. It is also `(d₁ ⋯ dₘ)^{1/2}` times the Euclidean Poisson kernel at height `1`, so its
+integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`.
+
+The constant coefficients of the system are independent of the others, so the common zeros are the
+points where the nonconstant part of the system attains an independent Gaussian level, and the
+Kac–Rice formula at an independent random level counts them. That formula needs no nondegeneracy, so
+the theorem holds for all `m` and all degrees: for `m = 0`, where the only point of `ℝ⁰` is a common
+zero of the empty system, and when some degree is `0`, where almost surely there are no common
+zeros. In the second case nothing needs to be assumed about the other polynomials, and this is
+stated separately.
 
 ## Main definitions
 
@@ -44,9 +50,13 @@ not computed here for systems of positive degrees.
 * `TauCeti.lintegral_shubSmaleIntensity`: its integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`.
 * `TauCeti.shubSmaleIntensity_fin_one`: for `m = 1` it is `d^{1/2} / (π (1 + t²))`, the zero
   intensity of a Kostlan polynomial of degree `d`.
-* `TauCeti.lintegral_encard_commonZeros_kostlan_of_degree_eq_zero` and
-  `TauCeti.lintegral_encard_commonZeros_kostlan_fin_zero`: the mean number of common zeros of the
-  system in a set is the integral of the intensity when some degree is `0`, and when `m = 0`.
+* `TauCeti.lintegral_encard_commonZeros_kostlan_eq_setLIntegral`: the mean number of common zeros
+  of the system in a Borel set is the integral of the intensity over it.
+* `TauCeti.lintegral_encard_commonZeros_kostlan`: the mean number of common real zeros of the system
+  is `(d₁ ⋯ dₘ)^{1/2}`.
+* `TauCeti.lintegral_encard_commonZeros_kostlan_of_degree_eq_zero`: if some degree is `0`, the
+  mean number of common zeros in any set is the integral of the intensity over it, namely `0`, with
+  no assumptions on the other polynomials.
 
 ## References
 
@@ -62,7 +72,7 @@ public section
 
 noncomputable section
 
-open Matrix MeasureTheory ProbabilityTheory Real
+open Matrix MeasureTheory ProbabilityTheory Real TauCeti.Probability
 
 namespace TauCeti
 
@@ -150,9 +160,9 @@ theorem lintegral_shubSmaleIntensity (d : Fin m → ℕ) :
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_shubSmaleIntensity d)
     (.of_forall (shubSmaleIntensity_nonneg d)), integral_shubSmaleIntensity]
 
-/-! ### Degenerate systems -/
+/-! ### The mean number of common zeros -/
 
-section Degenerate
+section CommonZeros
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
@@ -172,19 +182,41 @@ theorem lintegral_encard_commonZeros_kostlan_of_degree_eq_zero {d : Fin m → �
   filter_upwards [ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero hi ha] with ω hω
   simpa [Set.eq_empty_iff_forall_notMem] using fun t _ ↦ ⟨i, hω t⟩
 
-/-- **The Shub–Smale theorem for `m = 0`.** The space `ℝ⁰` is a point, which is a common zero of
-the empty system, and both the mean number of common zeros in `B` and the integral of the
-intensity over `B` are `1` or `0` according to whether `B` contains it. -/
-theorem lintegral_encard_commonZeros_kostlan_fin_zero [IsProbabilityMeasure P] (d : Fin 0 → ℕ)
-    (a : (i : Fin 0) → Ω → EuclideanSpace ℝ (MultiIndex 0 (d i)))
-    (B : Set (EuclideanSpace ℝ (Fin 0))) :
+/-- **The Shub–Smale theorem**, with intensities. If the coefficient vectors `a i` of `m`
+polynomials in `m` variables, of degrees `d i`, are independent, and the coefficients of each are
+independent centred Gaussian variables with the Kostlan weights as variances, then the mean number
+of common zeros in a Borel set `B` is the integral over `B` of the Shub–Smale intensity
+`π^{-(m+1)/2} Γ((m+1)/2) (d₁ ⋯ dₘ)^{1/2} (1 + ‖t‖²)^{-(m+1)/2}`. -/
+theorem lintegral_encard_commonZeros_kostlan_eq_setLIntegral {d : Fin m → ℕ}
+    {a : (i : Fin m) → Ω → EuclideanSpace ℝ (MultiIndex m (d i))}
+    (ha : ∀ i, HasLaw (a i) (multivariateGaussian 0 (diagonal kostlanWeight)) P)
+    (hind : iIndepFun a P) {B : Set (EuclideanSpace ℝ (Fin m))} (hB : MeasurableSet B) :
     ∫⁻ ω, {t ∈ B | ∀ i, ∑ j, a i ω j * j.monomial t = 0}.encard ∂P =
       ∫⁻ t in B, ENNReal.ofReal (shubSmaleIntensity d t) := by
-  rcases B.eq_empty_or_nonempty with rfl | hB
-  · simp
-  · obtain rfl : B = Set.univ := Subsingleton.eq_univ_of_nonempty hB
-    simp [volume_eq_one_of_subsingleton Set.univ_nonempty]
+  have := hind.isProbabilityMeasure
+  -- The common zeros are the points where the nonconstant part attains an independent level.
+  simp_rw [forall_sum_mul_monomial_eq_zero_iff, shubSmaleIntensity_def]
+  rw [lintegral_encard_levelSet_eq_of_indepFun
+    (hasLaw_nonconstantCoeff_kostlan ha hind).aemeasurable
+    (measurable_multivariateGaussianPDF _ _).aemeasurable
+    (hasLaw_neg_constantCoeff_kostlan ha hind)
+    (indepFun_nonconstantCoeff_neg_constantCoeff_kostlan ha hind)
+    measurable_uncurry_kostlanNonconstantPart hB
+    (.of_forall fun x t _ ↦ differentiable_kostlanNonconstantPart x t)]
+  simp_rw [lintegral_abs_det_fderiv_mul_multivariateGaussianPDF_kostlan ha hind]
 
-end Degenerate
+/-- **The Shub–Smale theorem.** `m` independent Kostlan polynomials in `m` variables, of degrees
+`d₁, …, dₘ`, have on average exactly `(d₁ ⋯ dₘ)^{1/2}` common real zeros, the square root of the
+Bézout number. -/
+theorem lintegral_encard_commonZeros_kostlan {d : Fin m → ℕ}
+    {a : (i : Fin m) → Ω → EuclideanSpace ℝ (MultiIndex m (d i))}
+    (ha : ∀ i, HasLaw (a i) (multivariateGaussian 0 (diagonal kostlanWeight)) P)
+    (hind : iIndepFun a P) :
+    ∫⁻ ω, {t : EuclideanSpace ℝ (Fin m) | ∀ i, ∑ j, a i ω j * j.monomial t = 0}.encard ∂P =
+      ENNReal.ofReal √(∏ i, (d i : ℝ)) := by
+  simpa [lintegral_shubSmaleIntensity] using
+    lintegral_encard_commonZeros_kostlan_eq_setLIntegral ha hind .univ
+
+end CommonZeros
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Restrict
 public import TauCeti.Analysis.Normed.Interpolation.KFunctional
 public import TauCeti.Analysis.Normed.Interpolation.Regular
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
@@ -21,6 +22,8 @@ couple, `TauCeti.CompatibleCouple.lebesgue`, inside the common ambient space `L�
 (`TauCeti.L1AddLinfty`). This is the couple whose complex and real interpolation spaces are the
 `Lᵖ` and Lorentz spaces (Bergh–Löfström, Chapter 5). Its intersection is `L^{p₀} ∩ L^{p₁}`, the
 pairs of functions agreeing almost everywhere (`TauCeti.CompatibleCouple.mem_lebesgue_inter_iff`),
+and likewise for its restriction `TauCeti.CompatibleCouple.restrict` to a subspace of `L^{p₀}`
+and a subspace of `L^{p₁}` (`TauCeti.CompatibleCouple.mem_lebesgue_restrict_inter_iff`),
 and its sum is `L^{p₀} + L^{p₁}`, in which two decompositions agree exactly when their sums agree
 almost everywhere (`TauCeti.CompatibleCouple.lebesgue_fstToSum_add_sndToSum_eq_iff`), and a
 decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` almost everywhere
@@ -99,6 +102,14 @@ everywhere: it is `L^{p₀} ∩ L^{p₁}`. -/
 theorem mem_lebesgue_inter_iff {x : Lp E p₀ μ × Lp E p₁ μ} :
     x ∈ (lebesgue 𝕜 E μ p₀ p₁).inter ↔ ⇑x.1 =ᵐ[μ] ⇑x.2 := by
   rw [mem_inter_iff, lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.ofLp_eq_ofLp_iff]
+
+/-- The intersection of the couple of a subspace `S` of `L^{p₀}` and a subspace `T` of `L^{p₁}`
+consists of the pairs of an element of `S` and an element of `T` that agree almost everywhere. -/
+theorem mem_lebesgue_restrict_inter_iff {S : Submodule 𝕜 (Lp E p₀ μ)}
+    {T : Submodule 𝕜 (Lp E p₁ μ)} {x : S × T} :
+    x ∈ ((lebesgue 𝕜 E μ p₀ p₁).restrict S T).inter ↔
+      ⇑(x.1 : Lp E p₀ μ) =ᵐ[μ] ⇑(x.2 : Lp E p₁ μ) :=
+  mem_restrict_inter_iff.trans mem_lebesgue_inter_iff
 
 /-- Two decompositions `f₀ + f₁` and `g₀ + g₁` give the same element of `L^{p₀} + L^{p₁}` exactly
 when the sums agree almost everywhere. -/

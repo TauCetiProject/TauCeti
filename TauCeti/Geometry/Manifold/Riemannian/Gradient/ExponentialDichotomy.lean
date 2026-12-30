@@ -70,6 +70,16 @@ private theorem hyperbolic_and_finrank_neg_mgradient :
     real_inner_comm]
   exact (inner_vectorFieldChartDerivative_mgradient hgrad hf hcrit v v).symm
 
+/-- A nondegenerate critical point where the gradient is differentiable is a hyperbolic zero of the
+negative gradient: no complex root of the characteristic polynomial of its chart derivative lies on
+the imaginary axis. -/
+theorem re_ne_zero_of_aeval_charpoly_neg_mgradient {z : ℂ}
+    (hz : Polynomial.aeval z (vectorFieldChartDerivative I (-mgradient I f) x).charpoly = 0) :
+    z.re ≠ 0 := by
+  refine (h.hyperbolic_and_finrank_neg_mgradient hgrad).1 z ?_
+  rwa [ContinuousLinearMap.toLinearMap_neg, LinearMap.coe_toContinuousLinearMap,
+    ← vectorFieldChartDerivative_neg]
+
 /-- At a nondegenerate critical point where the gradient is differentiable, the chart
 derivative of the negative gradient admits an exponential dichotomy in the model norm.
 The rank of the complementary projection equals the Morse index. -/

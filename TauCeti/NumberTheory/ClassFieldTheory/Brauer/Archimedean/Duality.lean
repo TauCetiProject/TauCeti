@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Dualit
 
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.FieldTheory.GaloisCohomology.FiniteOrder
 
 /-!
 # Local Tate duality and Euler characteristic at archimedean places
@@ -164,57 +165,17 @@ theorem two_nsmul_infiniteH2MuToZMod_eq_zero (x : continuousCohomology 2 (muNRep
 
 end InfiniteInvariant
 
-private theorem smul_kummerCoeff_eq_neg_iff {F : Type*} [Field F] {n : ℕ}
-    (g : AbsoluteGaloisGroup F) (y : KummerCoeff F n) :
-    g • y = -y ↔
-      g (((y.toMul : rootsOfUnity n (SeparableClosure F)) : (SeparableClosure F)ˣ) :
-        SeparableClosure F) =
-      (((y.toMul : rootsOfUnity n (SeparableClosure F)) : (SeparableClosure F)ˣ) :
-        SeparableClosure F)⁻¹ := by
-  rw [← Additive.toMul.injective.eq_iff, Subtype.ext_iff, Units.ext_iff]
-  simp [AlgEquiv.smul_units_def]
-
-private theorem smul_kummerCoeff_congr_eq_neg {F L : Type*} [Field F] [Field L] (e : F ≃+* L)
-    {n : ℕ} (hF : ∀ g : AbsoluteGaloisGroup F, g ≠ 1 → ∀ y : KummerCoeff F n, g • y = -y)
-    {g : AbsoluteGaloisGroup L} (hg : g ≠ 1) (y : KummerCoeff L n) : g • y = -y := by
-  have hg' : e.absoluteGaloisGroupCongr g ≠ 1 := fun h =>
-    hg (e.absoluteGaloisGroupCongr.injective (h.trans (map_one _).symm))
-  let u : (SeparableClosure L)ˣ := (y.toMul : rootsOfUnity n (SeparableClosure L))
-  let uF : (SeparableClosure F)ˣ := Units.map e.separableClosureCongr.toRingHom.toMonoidHom u
-  have huF : uF ∈ rootsOfUnity n (SeparableClosure F) :=
-    (mem_rootsOfUnity n uF).mpr
-        (by rw [← map_pow, (mem_rootsOfUnity n u).mp y.toMul.property, map_one])
-  have hval := (smul_kummerCoeff_eq_neg_iff (e.absoluteGaloisGroupCongr g)
-    (Additive.ofMul ⟨uF, huF⟩)).mp (hF _ hg' (Additive.ofMul ⟨uF, huF⟩))
-  rw [smul_kummerCoeff_eq_neg_iff]
-  refine e.separableClosureCongr.injective ?_
-  rw [map_inv₀]
-  simpa [u, uF, RingEquiv.absoluteGaloisGroupCongr_apply] using hval
-
 /-- **At an infinite place, any nontrivial element of `Gal(K_wˢ/K_w)` inverts every root of
 unity.** -/
 theorem smul_kummerCoeff_completion_eq_neg {K : Type*} [Field K] (w : InfinitePlace K)
     {n : ℕ} [NeZero n] {g : AbsoluteGaloisGroup w.Completion} (hg : g ≠ 1)
-    (y : KummerCoeff w.Completion n) : g • y = -y := by
-  set σ : Gal(AlgebraicClosure w.Completion/w.Completion) :=
-    (absoluteGaloisGroupRestrictEquiv w.Completion).symm g
-  have hσ : σ ≠ 1 := fun h => hg <|
-    (absoluteGaloisGroupRestrictEquiv w.Completion).symm.injective (h.trans (map_one _).symm)
-  let u : (SeparableClosure w.Completion)ˣ :=
-    (y.toMul : rootsOfUnity n (SeparableClosure w.Completion))
-  have hz : ((u : SeparableClosure w.Completion) : AlgebraicClosure w.Completion) ^ n = 1 := by
-    have hu : (u : SeparableClosure w.Completion) ^ n = 1 := by
-      rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity n u).mp y.toMul.property, Units.val_one]
-    exact_mod_cast hu
-  have hinv := fieldAbsoluteGaloisGroup_apply_eq_inv w hσ (NeZero.ne n) hz
-  rw [absoluteGaloisGroupRestrictEquiv_symm_apply_coe] at hinv
-  exact (smul_kummerCoeff_eq_neg_iff _ _).mpr (Subtype.ext hinv)
+    (y : KummerCoeff w.Completion n) : g • y = -y :=
+  smul_kummerCoeff_eq_neg_of_isOfFinOrder (isOfFinOrder_of_finite g) hg y
 
 /-- **Complex conjugation inverts every root of unity** in `KummerCoeff ℝ n`. -/
 theorem smul_kummerCoeff_real_eq_neg {n : ℕ} [NeZero n] {g : AbsoluteGaloisGroup ℝ} (hg : g ≠ 1)
     (y : KummerCoeff ℝ n) : g • y = -y :=
-  smul_kummerCoeff_congr_eq_neg (Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace)
-    (fun _ h => smul_kummerCoeff_completion_eq_neg Rat.infinitePlace h) hg y
+  smul_kummerCoeff_eq_neg_of_isOfFinOrder (isOfFinOrder_of_finite g) hg y
 
 local notation "Gal" => AbsoluteGaloisGroup
 

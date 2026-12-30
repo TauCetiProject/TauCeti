@@ -23,7 +23,8 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 A common divisor of the entries of a matrix survives multiplication on either side: every
 entry of `P * A * Q` is an `S`-combination of entries of `A`, so anything dividing all of
 those divides all of these. Likewise a common divisor of the coordinates of a vector divides
-every coordinate of its product with a matrix, and a common divisor of the entries of a row
+every coordinate of its product with a matrix, so multiplying two vectors congruent modulo `c` by
+the same matrix gives vectors congruent modulo `c`, and a common divisor of the entries of a row
 vector times a matrix, `c ᵥ* M`, divides `c ⬝ᵥ (M *ᵥ a)` for every `a`; this last statement does
 not need commutativity.
 
@@ -51,6 +52,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
   `P * A * Q`.
 * `Matrix.dvd_mulVec_apply`: a common divisor of the coordinates of `v` divides every
   coordinate of `N *ᵥ v`.
+* `Matrix.dvd_mulVec_sub_mulVec_apply`: if `c` divides every coordinate of `v - w`, then it divides
+  every coordinate of `N *ᵥ v - N *ᵥ w`.
 * `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`: a common divisor of the entries of `c ᵥ* M`
   divides `c ⬝ᵥ (M *ᵥ a)` for every `a`.
 * `Matrix.pow_dvd_dotProduct_pow_of_dvd_sub_pow`: the Frobenius dot-product divisibility
@@ -61,6 +64,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
 * `Matrix.forall_dvd_apply_iff_of_mul_eq_mul`: if `W * B = A * W`, then an element coprime to
   `det W` divides every entry of `A` exactly when it divides every entry of `B` — `A` and `B`
   are conjugate after inverting `det W`.
+* `Matrix.exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime`: if `P * M = N * Q` with `det P`
+  and `det Q` coprime, then `Q` is a right divisor of `M`, with `M = W * Q` and `N = P * W`.
 * `Matrix.exists_diagonal_mul_eq_mul_diagonal_iff`: `diagonal a * W = v * diagonal a` for some
   matrix `W` exactly when `a i ∣ v i j * a j` for all `i` and `j` (over a domain with every `a i`
   nonzero, this says `diagonal a⁻¹ * v * diagonal a`, computed in the fraction field, is
@@ -102,6 +107,14 @@ every coordinate of `v`, then it divides every coordinate of `N *ᵥ v`. -/
 theorem dvd_mulVec_apply [Fintype n] {v : n → S} {c : S} (hc : ∀ j, c ∣ v j) (N : Matrix m n S)
     (i : m) : c ∣ (N *ᵥ v) i :=
   Finset.dvd_sum fun j _ ↦ (hc j).mul_left _
+
+/-- **Multiplication by a matrix preserves congruences.** If `c` divides `v j - w j` for every `j`,
+then it divides every coordinate of `N *ᵥ v - N *ᵥ w`. -/
+theorem dvd_mulVec_sub_mulVec_apply {R : Type*} [NonUnitalCommRing R] [Fintype n] {v w : n → R}
+    {c : R} (h : ∀ j, c ∣ v j - w j) (N : Matrix m n R) (i : m) :
+    c ∣ (N *ᵥ v) i - (N *ᵥ w) i := by
+  rw [← Pi.sub_apply, ← mulVec_sub]
+  exact dvd_mulVec_apply h N i
 
 /-- If `d` divides every entry of the row vector `c ᵥ* M`, it divides `c ⬝ᵥ (M *ᵥ a)` for every
 `a`. -/
@@ -174,6 +187,32 @@ theorem forall_dvd_apply_iff_of_mul_eq_mul {R : Type*} [CommRing R] [Fintype n] 
     have hij := dvd_mul_mul_apply hB W W.adjugate i j
     rw [h, mul_assoc, mul_adjugate, Matrix.mul_smul, mul_one, Matrix.smul_apply, smul_eq_mul] at hij
     exact he.dvd_of_dvd_mul_left hij
+
+/-- **A right divisor passes through a left factor of coprime determinant.** If `P * M = N * Q`,
+where `det P` and `det Q` are coprime, then `Q` is a right divisor of `M`: `M = W * Q` and
+`N = P * W` for some `W`. -/
+theorem exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime {R : Type*} [CommRing R] [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] {P : Matrix m m R} {Q : Matrix n n R}
+    {M N : Matrix m n R} (h : P * M = N * Q) (hcop : IsCoprime P.det Q.det) :
+    ∃ W, M = W * Q ∧ N = P * W := by
+  -- The Bézout cofactor: if `a * det P + b * det Q = 1`, take
+  -- `W = a • (adj P * N) + b • (M * adj Q)`.
+  obtain ⟨a, b, hab⟩ := hcop
+  refine ⟨a • (P.adjugate * N) + b • (M * Q.adjugate), ?_, ?_⟩
+  · calc M = (a * P.det + b * Q.det) • M := by rw [hab, one_smul]
+      _ = a • (P.adjugate * (P * M)) + b • (M * (Q.adjugate * Q)) := by
+          rw [← Matrix.mul_assoc, adjugate_mul, adjugate_mul, add_smul, Matrix.smul_mul,
+            Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul]
+      _ = (a • (P.adjugate * N) + b • (M * Q.adjugate)) * Q := by
+          rw [h, Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_assoc,
+            Matrix.mul_assoc]
+  · calc N = (a * P.det + b * Q.det) • N := by rw [hab, one_smul]
+      _ = a • ((P * P.adjugate) * N) + b • (N * Q * Q.adjugate) := by
+          rw [mul_adjugate, Matrix.mul_assoc, mul_adjugate, add_smul, Matrix.smul_mul,
+            Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul]
+      _ = P * (a • (P.adjugate * N) + b • (M * Q.adjugate)) := by
+          rw [← h, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_assoc,
+            Matrix.mul_assoc]
 
 /-- **Divisibility criterion for `diagonal a * W = v * diagonal a`.** Such a matrix `W` exists
 exactly when `a i ∣ v i j * a j` for all `i` and `j`, with `W i j` a witness of the divisibility.
