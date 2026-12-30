@@ -12,8 +12,10 @@ import TauCeti.Algebra.Module.Primitive.Pi
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed.Hull
 import TauCeti.Analysis.Convex.Exposed.PrimitiveNormal
+import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.Facet
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Analysis.Convex.ZeroLocus
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -94,7 +96,7 @@ theorem _root_.Finset.isConvexPolyhedron_latticePolytope [Finite K] (S : Finset 
 /-- An affine inequality `g ≤ 0` valid on a lattice polytope and active on a face of codimension
 one is, up to a positive factor, the inequality `minWeight ν S ≤ ∑ᵢ νᵢ yᵢ` of a primitive integer
 vector `ν`. -/
-theorem exists_isPrimitive_mul_eq_minWeight_sub {g : (K → ℝ) →ᴬ[ℝ] ℝ}
+private theorem exists_isPrimitive_mul_eq_minWeight_sub {g : (K → ℝ) →ᴬ[ℝ] ℝ}
     (hg : ∀ y ∈ S.latticePolytope, g y ≤ 0) (hne : {y ∈ S.latticePolytope | g y = 0}.Nonempty)
     (hspan : vectorSpan ℝ {y ∈ S.latticePolytope | g y = 0} = g.toAffineMap.linear.ker)
     (hg0 : g.toAffineMap.linear ≠ 0) :
@@ -178,51 +180,55 @@ theorem exists_finset_isPrimitive_latticePolytope_eq (hS : affineSpan ℝ S.latt
     obtain ⟨-, ⟨q, hq, hqj, hql⟩, -⟩ := hg j
     exact ⟨q, hq, (hzero j q).1 hqj, fun l hl ↦ (hneg l q).1 (hql l fun h ↦ hl (h ▸ rfl))⟩
 
-/-- **Every facet normal occurs in a presentation.** If a lattice polytope of full dimension is cut
-out by the inequalities `minWeight ν S ≤ ∑ᵢ νᵢ yᵢ` for `ν` in a finite set `Φ` of primitive vectors,
-then `Φ` contains every primitive vector whose lower face has codimension one. -/
-theorem mem_of_finrank_vectorSpan_lowerFace_add_one_eq
-    (hS : affineSpan ℝ S.latticePolytope = ⊤) {Φ : Finset (K → ℤ)}
+/-- **Every facet normal occurs in a presentation.** If a lattice polytope is cut out by the
+inequalities `minWeight ν S ≤ ∑ᵢ νᵢ yᵢ` for `ν` in a finite set `Φ` of primitive vectors, then `Φ`
+contains every primitive vector whose lower face has codimension one. The polytope need not have
+full dimension. -/
+theorem mem_of_finrank_vectorSpan_lowerFace_add_one_eq {Φ : Finset (K → ℤ)}
     (hΦ : ∀ ν ∈ Φ, IsPrimitive ν)
     (hP : S.latticePolytope = {y | ∀ ν ∈ Φ, (minWeight ν S : ℝ) ≤ ∑ i, (ν i : ℝ) * y i})
     {ν : K → ℤ} (hν : IsPrimitive ν)
     (hdim : finrank ℝ (vectorSpan ℝ (lowerFace ν S.latticePolytope)) + 1 = Fintype.card K) :
     ν ∈ Φ := by
-  -- Nonzero weights are not constant on `P`.
-  have hproper {μ : K → ℤ} (hμ : μ ≠ 0) : lowerFace μ S.latticePolytope ≠ S.latticePolytope := by
-    intro h
-    have := finrank_vectorSpan_lowerFace_lt hμ S.latticePolytope
-    rw [h, AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ _ _ hS, finrank_top,
-      finrank_fintype_fun_eq_card] at this
-    exact this.false
-  have hPne := AffineSubspace.nonempty_of_affineSpan_eq_top ℝ _ _ hS
-  obtain ⟨α, hα, hαν⟩ := exists_weight_eq_minWeight ν (Finset.latticePolytope_nonempty_iff.1 hPne)
-  have hq : latticePoint α ∈ lowerFace ν S.latticePolytope :=
+  -- For `S = ∅` every least weight is zero, so the presented set would contain the origin.
+  have hS : S.Nonempty := by
+    refine Finset.ne_empty_iff_nonempty.1 ?_
+    rintro rfl
+    have h0 : (0 : K → ℝ) ∈ (∅ : Finset (K →₀ ℤ)).latticePolytope := by rw [hP]; simp
+    simp at h0
+  obtain ⟨α, hα, hαν⟩ := exists_weight_eq_minWeight ν hS
+  have hα' : latticePoint α ∈ lowerFace ν S.latticePolytope :=
     mem_lowerFace_latticePolytope_iff.2 ⟨Finset.latticePoint_mem_latticePolytope hα, by
       rw [LaurentRing.sum_mul_latticePoint, hαν]⟩
-  -- Some inequality of the presentation is active on the whole face.
-  let g (μ : Φ) : (K → ℝ) →ᴬ[ℝ] ℝ :=
-    (negWeight μ.val).toContinuousAffineMap + ContinuousAffineMap.const ℝ _ (minWeight μ.val S : ℝ)
+  -- Choose a point `q` of the face at which an inequality is active only if it is on all of it.
+  let g (μ : Φ) : (K → ℝ) →ᵃ[ℝ] ℝ :=
+    (negWeight μ.val).toLinearMap.toAffineMap + AffineMap.const ℝ _ (minWeight μ.val S : ℝ)
   have hgy (μ : Φ) (y) : g μ y = -∑ i, (μ.val i : ℝ) * y i + minWeight μ.val S := by simp [g]
-  have hPg : S.latticePolytope = {y | ∀ μ, g μ y ≤ 0} :=
-    hP.trans (by ext y; simp [hgy])
-  obtain ⟨I, hI⟩ := IsExposed.eq_setOf_active g (hPg ▸ isExposed_lowerFace ν S.latticePolytope)
-    ⟨_, hq⟩
-  obtain ⟨⟨μ, hμΦ⟩, hμI⟩ : I.Nonempty := by
-    refine Finset.ne_empty_iff_nonempty.1 fun h ↦ hproper hν.ne_zero (hI.trans ?_)
-    simpa only [h, Finset.notMem_empty, IsEmpty.forall_iff, implies_true, and_true] using hPg.symm
-  have hμ (y) (hy : y ∈ lowerFace ν S.latticePolytope) :
-      ∑ i, (μ i : ℝ) * y i = minWeight μ S := by
-    have := ((Set.ext_iff.1 hI y).1 hy).2 _ hμI
-    rw [hgy] at this
-    linarith
-  rcases (hΦ μ hμΦ).eq_or_eq_neg_of_forall_sum_mul_eq hν hdim hμ
-    fun y hy ↦ (mem_lowerFace_latticePolytope_iff.1 hy).2 with h | rfl
-  · exact h ▸ hμΦ
-  -- If `ν = -μ`, then the weight for `μ` is both at least and at most its value on the face.
-  refine absurd (lowerFace_subset.antisymm fun y hy ↦ ?_) (hproper (hΦ μ hμΦ).ne_zero)
-  refine mem_lowerFace_latticePolytope_iff.2 ⟨hy, le_antisymm ?_ (minWeight_le_sum_mul hy)⟩
-  rw [← hμ _ hq]
-  simpa using (mem_lowerFace.1 hq).2 y hy
+  have hPg (y) : y ∈ S.latticePolytope ↔ ∀ μ, g μ y ≤ 0 := by rw [hP]; simp [hgy]
+  obtain ⟨q, hq, hact⟩ :=
+    S.convex_latticePolytope.lowerFace.exists_mem_zero_iff_forall ⟨_, hα'⟩ g
+  by_contra hνΦ
+  -- An inequality active at `q` has normal `-ν`, so it allows moving from `q` in direction `-ν`.
+  have hdir (μ : Φ) (hμ : g μ q = 0) : (g μ).linear (fun i ↦ -(ν i : ℝ)) ≤ 0 := by
+    have hμν : μ.val = -ν := (hν.eq_or_eq_neg_of_forall_sum_mul_eq (hΦ _ μ.property) hdim
+      (fun y hy ↦ (mem_lowerFace_latticePolytope_iff.1 hy).2) fun y hy ↦ by
+        have := (hact μ).1 hμ y hy
+        rw [hgy] at this
+        exact (neg_add_eq_zero.1 this)).resolve_left fun h ↦ hνΦ (h ▸ μ.property)
+    simpa [g, hμν] using Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (ν i : ℝ)
+  obtain ⟨ε, hε, hmem⟩ := exists_pos_smul_add_forall_le g ((hPg q).1 (lowerFace_subset hq)) hdir
+  -- The new point lies in the polytope, but its weight is below the least one.
+  have hlt := minWeight_le_sum_mul (ν := ν) ((hPg _).2 hmem)
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hν.ne_zero
+  have hsq : 0 < ∑ i, (ν i : ℝ) * ν i :=
+    Finset.sum_pos' (fun i _ ↦ mul_self_nonneg _)
+      ⟨i, Finset.mem_univ i, mul_self_pos.2 (Int.cast_ne_zero.2 hi)⟩
+  have hsum : ∑ i, (ν i : ℝ) * (ε • (fun i ↦ -(ν i : ℝ)) + q) i =
+      minWeight ν S - ε * ∑ i, (ν i : ℝ) * ν i := by
+    rw [← (mem_lowerFace_latticePolytope_iff.1 hq).2, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  linarith [mul_pos hε hsq]
 
 end TauCeti

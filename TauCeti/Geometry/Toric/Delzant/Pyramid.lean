@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Toric.Delzant.Edge
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Lebesgue.Cone.Unimodular
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -119,30 +118,6 @@ private theorem le_apply_iff_div_le_one {k : ι} (hk : c k < x₀ (i (u k))) :
   rw [div_le_one (sub_pos.2 hk), sub_apply]
   constructor <;> intro h <;> linarith
 
-/-- A bounded polyhedron containing `x₀` contains no ray from `x₀`: if every constraint is
-nondecreasing from `x₀` towards `y`, then `y = x₀`. -/
-private theorem eq_of_forall_apply_sub_le_zero (hb : Bornology.IsBounded (facetPolyhedron i u c))
-    (hx₀ : x₀ ∈ facetPolyhedron i u c) (hy : ∀ k, (x₀ - y) (i (u k)) ≤ 0) : y = x₀ := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hb
-  -- Every point `x₀ + t (y - x₀)`, `t ≥ 0`, lies in the polyhedron.
-  have hray (t : ℝ) (ht : 0 ≤ t) : x₀ + t • (y - x₀) ∈ facetPolyhedron i u c := by
-    refine mem_facetPolyhedron.2 fun k ↦ ?_
-    have h0 := mem_facetPolyhedron.1 hx₀ k
-    have h1 := hy k
-    simp only [sub_apply] at h1
-    simp only [add_apply, smul_apply, sub_apply, smul_eq_mul]
-    nlinarith
-  by_contra hne
-  have hpos : 0 < ‖y - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
-  set t := (R + ‖x₀‖ + 1) / ‖y - x₀‖
-  have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR _ hx₀)
-  have ht : 0 ≤ t := div_nonneg (by linarith [norm_nonneg x₀]) hpos.le
-  have h1 := hR _ (hray t ht)
-  have h2 : ‖t • (y - x₀)‖ ≤ ‖x₀ + t • (y - x₀)‖ + ‖x₀‖ := by
-    simpa using norm_sub_le (x₀ + t • (y - x₀)) x₀
-  rw [norm_smul, Real.norm_of_nonneg ht, div_mul_cancel₀ _ hpos.ne'] at h2
-  linarith
-
 /-! ### The pyramid decomposition -/
 
 /-- At a point of the pyramid over the facet `j`, the gauge coordinate of `j` is the largest. This
@@ -187,9 +162,12 @@ theorem mem_convexJoin_facetFace_iff (hb : Bornology.IsBounded (facetPolyhedron 
     rcases le_or_gt s 0 with hs | hs
     · -- If every gauge coordinate is at most zero, the ray from `x₀` through `y` stays in `Δ`, so
       -- `y = x₀`.
-      have hy : y = x₀ := eq_of_forall_apply_sub_le_zero hb hx₀P fun k ↦ by
+      have hy : y = x₀ := sub_eq_zero.1 <| eq_zero_of_isBounded_facetPolyhedron hb hx₀P fun k ↦ by
         by_contra h
-        linarith [(hmax k).trans hs, div_pos (not_le.1 h) (sub_pos.2 (hx₀ k))]
+        have h' : 0 < (x₀ - y) (i (u k)) := by
+          rw [← neg_sub, neg_apply]
+          exact neg_pos.2 (not_le.1 h)
+        linarith [(hmax k).trans hs, div_pos h' (sub_pos.2 (hx₀ k))]
       exact ⟨q, hqF, hy ▸ left_mem_segment ℝ x₀ q⟩
     · -- Otherwise `y` lies on the segment from `x₀` to `p = x₀ + s⁻¹ (y - x₀)`, a point of the
       -- facet `j`.
@@ -218,18 +196,6 @@ private theorem nonempty_facetFace_singleton {j : ι}
     (facetFace i u c {j}).Nonempty :=
   let ⟨q, hqP, hq⟩ := hj
   ⟨q, mem_facetFace.2 ⟨hqP, fun _ hl ↦ mem_activeSet_facetPairing.1 (hq ▸ hl)⟩⟩
-
-/-- Finitely many constraints cut out a bounded nonempty polyhedron only in finite dimension: a
-direction on which all the normals vanish spans a line in the polyhedron. -/
-private theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
-    (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hx₀ : x₀ ∈ facetPolyhedron i u c) :
-    FiniteDimensional ℝ V := by
-  rw [← SeparatingDual.finiteDimensional_strongDual_iff (𝕜 := ℝ)]
-  refine FiniteDimensional.of_injective (LinearMap.pi (facetPairing i u))
-    ((injective_iff_map_eq_zero _).2 fun z hz ↦ ?_)
-  have h := eq_of_forall_apply_sub_le_zero (y := x₀ + z) hb hx₀ fun k ↦ by
-    simpa using (congrFun hz k).ge
-  simpa using h
 
 variable [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)]
 
@@ -283,7 +249,7 @@ theorem measure_facetPolyhedron_eq_sum_measure_convexJoin [Fintype ι] [Nonempty
     (hx₀ : ∀ k, c k < x₀ (i (u k))) :
     μ (facetPolyhedron i u c) = ∑ j, μ (convexJoin ℝ {x₀} (facetFace i u c {j})) := by
   have := finiteDimensional_of_isBounded_facetPolyhedron hb
-    (mem_facetPolyhedron.2 fun k ↦ (hx₀ k).le)
+    ⟨x₀, mem_facetPolyhedron.2 fun k ↦ (hx₀ k).le⟩
   have hF (j : ι) := nonempty_facetFace_singleton (hirr j)
   -- Every point of `Δ` lies in the pyramid of a facet with the largest gauge coordinate.
   have hcover : facetPolyhedron i u c = ⋃ j, convexJoin ℝ {x₀} (facetFace i u c {j}) := by

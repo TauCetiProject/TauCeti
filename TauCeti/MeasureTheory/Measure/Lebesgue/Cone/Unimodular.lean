@@ -53,8 +53,9 @@ decomposition of a polytope only the cones over faces of dimension `n` contribut
   over a base in a coordinate hyperplane of a linear automorphism.
 * `MeasureTheory.Measure.volume_convexJoin_singleton_eq_of_isUnit_det`: the volume of a cone over
   a base in the hyperplane `⟨ν, ·⟩ = c`, in the coordinates of a unimodular completion of `ν`.
-* `MeasureTheory.Measure.volume_realLatticeMap_image_eq_of_isUnit_det`: the volume of a base in
-  these coordinates does not depend on the completion, nor on the sign of `ν`.
+* `MeasureTheory.Measure.volume_image_realLatticeMap_eq_of_isUnit_det`: the volume of a base in
+  these coordinates does not depend on the completion, nor on the sign of `ν`; here the base need
+  not be measurable.
 
 ## References
 
@@ -171,10 +172,9 @@ theorem volume_convexJoin_singleton_eq_of_isUnit_det {ν : Fin (n + 1) → ℤ}
     (abs_ne_zero.1 (hdet.trans_ne one_ne_zero)) p hF (fun y hy ↦ (hL0 y).trans (hFc y hy))
   rwa [hdet, ENNReal.ofReal_one, one_mul, hL0, hLA] at h
 
-/-- **The lattice volume of a base does not depend on the coordinates.** For a measurable set `F` in
-the hyperplane `⟨ν, ·⟩ = c`, the volume of `F` in the coordinates `A` of a unimodular completion
-`(ν; A)` is the same for every completion of `ν`, and also for every completion of `-ν`. -/
-theorem volume_realLatticeMap_image_eq_of_isUnit_det {ν ν' : Fin (n + 1) → ℤ}
+/-- The case of a measurable set `F` in
+`MeasureTheory.Measure.volume_image_realLatticeMap_eq_of_isUnit_det`. -/
+private theorem volume_image_realLatticeMap_eq_of_measurableSet {ν ν' : Fin (n + 1) → ℤ}
     {A A' : Fin n → Fin (n + 1) → ℤ}
     (hA : IsUnit (Matrix.of (Fin.cons ν A)).det) (hA' : IsUnit (Matrix.of (Fin.cons ν' A')).det)
     (hν : ν' = ν ∨ ν' = -ν) {c : ℝ} {F : Set (Fin (n + 1) → ℝ)} (hF : MeasurableSet F)
@@ -207,5 +207,42 @@ theorem volume_realLatticeMap_image_eq_of_isUnit_det {ν ν' : Fin (n + 1) → �
     rw [hp, sub_sub_cancel, abs_one, ne_eq, ENNReal.ofReal_eq_zero, not_le]
     positivity
   exact (ENNReal.mul_right_inj hd ENNReal.ofReal_ne_top).1 (h'.symm.trans h)
+
+/-- One inequality of `MeasureTheory.Measure.volume_image_realLatticeMap_eq_of_isUnit_det`: replace
+`F` by the part of the hyperplane over a measurable hull of its image. -/
+private theorem volume_image_realLatticeMap_le_of_isUnit_det {ν ν' : Fin (n + 1) → ℤ}
+    {A A' : Fin n → Fin (n + 1) → ℤ}
+    (hA : IsUnit (Matrix.of (Fin.cons ν A)).det) (hA' : IsUnit (Matrix.of (Fin.cons ν' A')).det)
+    (hν : ν' = ν ∨ ν' = -ν) {c : ℝ} {F : Set (Fin (n + 1) → ℝ)}
+    (hFc : ∀ y ∈ F, ∑ i, (ν i : ℝ) * y i = c) :
+    volume (TauCeti.realLatticeMap A' '' F) ≤ volume (TauCeti.realLatticeMap A '' F) := by
+  set B := toMeasurable volume (TauCeti.realLatticeMap A '' F)
+  set G := {y | ∑ i, (ν i : ℝ) * y i = c} ∩ TauCeti.realLatticeMap A ⁻¹' B
+  have hG : MeasurableSet G :=
+    (isClosed_eq (by fun_prop) continuous_const).measurableSet.inter <|
+      (measurableSet_toMeasurable _ _).preimage
+        (LinearMap.continuous_of_finiteDimensional _).measurable
+  calc volume (TauCeti.realLatticeMap A' '' F)
+      _ ≤ volume (TauCeti.realLatticeMap A' '' G) := measure_mono <| image_mono fun y hy ↦
+        ⟨hFc y hy, subset_toMeasurable _ _ (mem_image_of_mem _ hy)⟩
+      _ = volume (TauCeti.realLatticeMap A '' G) :=
+        volume_image_realLatticeMap_eq_of_measurableSet hA hA' hν hG fun _ hy ↦ hy.1
+      _ ≤ volume B := measure_mono (image_subset_iff.2 inter_subset_right)
+      _ = volume (TauCeti.realLatticeMap A '' F) := measure_toMeasurable _
+
+/-- **The lattice volume of a base does not depend on the coordinates.** For a set `F` in the
+hyperplane `⟨ν, ·⟩ = c`, the volume of `F` in the coordinates `A` of a unimodular completion
+`(ν; A)` is the same for every completion of `ν`, and also for every completion of `-ν`. -/
+theorem volume_image_realLatticeMap_eq_of_isUnit_det {ν ν' : Fin (n + 1) → ℤ}
+    {A A' : Fin n → Fin (n + 1) → ℤ}
+    (hA : IsUnit (Matrix.of (Fin.cons ν A)).det) (hA' : IsUnit (Matrix.of (Fin.cons ν' A')).det)
+    (hν : ν' = ν ∨ ν' = -ν) {c : ℝ} {F : Set (Fin (n + 1) → ℝ)}
+    (hFc : ∀ y ∈ F, ∑ i, (ν i : ℝ) * y i = c) :
+    volume (TauCeti.realLatticeMap A' '' F) = volume (TauCeti.realLatticeMap A '' F) := by
+  refine (volume_image_realLatticeMap_le_of_isUnit_det hA hA' hν hFc).antisymm ?_
+  rcases hν with rfl | rfl
+  · exact volume_image_realLatticeMap_le_of_isUnit_det hA' hA (.inl rfl) hFc
+  · exact volume_image_realLatticeMap_le_of_isUnit_det hA' hA (.inr (neg_neg ν).symm)
+      (c := -c) fun y hy ↦ by simp [← hFc y hy]
 
 end MeasureTheory.Measure

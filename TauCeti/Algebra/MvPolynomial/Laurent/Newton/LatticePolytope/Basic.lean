@@ -34,6 +34,7 @@ counted with multiplicity, of a system of Laurent polynomials.
 
 * `Finset.mem_latticePolytope_iff`, `Convex.latticePolytope_subset_iff`: the lattice polytope is the
   least convex set containing the lattice points of `S`.
+* `Finset.latticePolytope_mono`: the lattice polytope is monotone in `S`.
 * `TauCeti.minWeight_le_sum_mul`, `TauCeti.mem_lowerFace_latticePolytope_iff`: the least weight is
   the least value of `y ↦ ∑ᵢ νᵢ yᵢ` on the lattice polytope, and the lower face is where it is
   attained.
@@ -87,6 +88,12 @@ of `S`. -/
 theorem _root_.Convex.latticePolytope_subset_iff {C : Set (K → ℝ)} (hC : Convex ℝ C) :
     S.latticePolytope ⊆ C ↔ ∀ α ∈ S, latticePoint α ∈ C := by
   simp [Finset.latticePolytope_def, hC.convexHull_subset_iff, Set.subset_def]
+
+/-- The lattice polytope is monotone in the set of exponents. -/
+@[gcongr]
+theorem _root_.Finset.latticePolytope_mono {T : Finset (K →₀ ℤ)} (h : S ⊆ T) :
+    S.latticePolytope ⊆ T.latticePolytope :=
+  S.latticePolytope_def ▸ T.latticePolytope_def ▸ convexHull_mono (Set.image_mono (mod_cast h))
 
 @[simp]
 theorem _root_.Finset.latticePolytope_empty : (∅ : Finset (K →₀ ℤ)).latticePolytope = ∅ := by

@@ -26,6 +26,7 @@ hull of `S`, and the weight of the initial form of a Laurent polynomial with sup
 * `TauCeti.minWeight_le`, `TauCeti.exists_weight_eq_minWeight`: the least weight is a lower bound of
   the weights, and it is attained when `S` is nonempty.
 * `Finset.Nonempty.le_minWeight_iff`: the least weight is the greatest lower bound of the weights.
+* `TauCeti.minWeight_le_minWeight_of_subset`: the least weight is antitone on nonempty sets.
 -/
 
 public section
@@ -75,5 +76,11 @@ theorem _root_.Finset.Nonempty.le_minWeight_iff (hS : S.Nonempty) {m : ℤ} :
   refine ⟨fun h α hα ↦ h.trans (minWeight_le hα), fun h ↦ ?_⟩
   obtain ⟨α, hα, hαm⟩ := exists_weight_eq_minWeight ν hS
   exact hαm ▸ h α hα
+
+/-- Enlarging a nonempty set of exponents does not increase the least weight. This fails for
+`S = ∅`, whose least weight is `0` by convention. -/
+theorem minWeight_le_minWeight_of_subset {T : Finset (K →₀ ℤ)} (hS : S.Nonempty) (h : S ⊆ T) :
+    minWeight ν T ≤ minWeight ν S :=
+  hS.le_minWeight_iff.2 fun _ hα ↦ minWeight_le (h hα)
 
 end TauCeti

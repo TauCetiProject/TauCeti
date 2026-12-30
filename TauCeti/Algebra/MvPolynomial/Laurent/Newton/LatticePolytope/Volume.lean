@@ -37,7 +37,7 @@ point `p`, and the pyramid over the facet with normal `ν` has volume
 `p` which is constant on an open set, so the formula holds for every `p`
 (`Finset.volume_latticePolytope_eq_finsum`); the case `p = 0` is the facet formula, and the
 vanishing of the linear part is Minkowski's relation `∑_ν V ν · ν = 0`
-(`Finset.finsum_mul_volume_lowerFace_eq_zero`).
+(`Finset.finsum_mul_volume_lowerFace_latticePolytope_eq_zero`).
 
 The formulas hold without an assumption on the dimension of `P`, both sides being zero when `P` is
 not full-dimensional. If `P` has codimension one, the two opposite primitive normals of its
@@ -52,7 +52,8 @@ hyperplane have `P` itself as lower face, and they contribute equal volumes with
   lower faces, with an arbitrary apex. For an apex in the polytope all terms are nonnegative; for an
   exterior apex some can be negative.
 * `Finset.volume_latticePolytope_eq_neg_finsum`: the facet formula for the volume.
-* `Finset.finsum_mul_volume_lowerFace_eq_zero`: Minkowski's relation between the primitive normals.
+* `Finset.finsum_mul_volume_lowerFace_latticePolytope_eq_zero`: Minkowski's relation between the
+  primitive normals.
 
 ## References
 
@@ -143,8 +144,8 @@ private theorem exists_finset_volume_eq_sum_of_affineSpan_ne_top
     simpa using hμ.eq_or_eq_neg_of_forall_sum_mul_eq hν hdim
       (fun y hy ↦ hc y (lowerFace_subset hy))
       fun y hy ↦ (mem_lowerFace_latticePolytope_iff.1 hy).2
-  · have hV := Measure.volume_realLatticeMap_image_eq_of_isUnit_det (hA μ hμ) (hA _ hμ.neg)
-      (.inr rfl) S.isCompact_latticePolytope.isClosed.measurableSet hc
+  · have hV := Measure.volume_image_realLatticeMap_eq_of_isUnit_det (hA μ hμ) (hA _ hμ.neg)
+      (.inr rfl) hc
     rw [Finset.sum_pair (self_ne_neg.2 hμ.ne_zero), hF, hF', hm, hm', hvol]
     simp only [measureReal_def, hV, Pi.neg_apply, Int.cast_neg, neg_mul, Finset.sum_neg_distrib]
     ring
@@ -197,7 +198,7 @@ private theorem exists_finset_volume_eq_sum_of_affineSpan_eq_top
   obtain ⟨Φ, hΦ, hP, hact⟩ := exists_finset_isPrimitive_latticePolytope_eq hS
   refine ⟨Φ, hΦ, fun ν hν hνΦ ↦ ?_, fun p ↦ ?_⟩
   · rw [measureReal_def, volume_image_lowerFace_eq_zero hν.ne_zero _ fun hdim ↦
-      hνΦ (mem_of_finrank_vectorSpan_lowerFace_add_one_eq hS hΦ hP hν hdim), ENNReal.toReal_zero]
+      hνΦ (mem_of_finrank_vectorSpan_lowerFace_add_one_eq hΦ hP hν hdim), ENNReal.toReal_zero]
   set V : (Fin (n + 1) → ℤ) → ℝ := fun ν ↦
     volume.real (realLatticeMap (A ν) '' lowerFace ν S.latticePolytope)
   -- The formula holds for `p` in the interior of the polytope.
@@ -303,7 +304,8 @@ theorem _root_.Finset.volume_latticePolytope_eq_neg_finsum (S : Finset (Fin (n +
 /-- **Minkowski's relation for a lattice polytope.** The primitive vectors `ν`, weighted by the
 lattice volumes of their lower faces, sum to zero; the statement is for each coordinate. For a
 full-dimensional polytope this is a relation between the inner normals of the facets. -/
-theorem _root_.Finset.finsum_mul_volume_lowerFace_eq_zero (S : Finset (Fin (n + 1) →₀ ℤ))
+theorem _root_.Finset.finsum_mul_volume_lowerFace_latticePolytope_eq_zero
+    (S : Finset (Fin (n + 1) →₀ ℤ))
     (hA : ∀ ν, IsPrimitive ν → IsUnit (Matrix.of (Fin.cons ν (A ν))).det) (i : Fin (n + 1)) :
     ∑ᶠ (ν : Fin (n + 1) → ℤ) (_ : IsPrimitive ν), (ν i : ℝ) *
       volume.real (realLatticeMap (A ν) '' lowerFace ν S.latticePolytope) = 0 := by
