@@ -51,8 +51,9 @@ the proof that eventual equality `E₀` is generically ergodic.
 
 * `PiNat.mem_wordCylinder_iff`: a point lies in `wordCylinder w` iff it agrees with `w` on the
   first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
-  as a function on `Fin n`, and `PiNat.map_range_length_eq_iff_mem_wordCylinder` compares `w` with
-  the word of the first `w.length` coordinates.
+  as a function on `Fin n`, `PiNat.ofFn_eq_iff_mem_wordCylinder` compares `List.ofFn` of the first
+  `w.length` coordinates with `w`, and `PiNat.map_range_length_eq_iff_mem_wordCylinder` compares `w`
+  with the word of the first `w.length` coordinates.
 * `PiNat.wordCylinder_ofFn`: the cylinder of `List.ofFn y` is the set of points `x` with `x i = y i`
   for all `i : Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
@@ -202,6 +203,13 @@ coordinates are given by `u`. -/
 theorem mem_wordCylinder_ofFn_iff {u : Fin n → α} :
     y ∈ wordCylinder (List.ofFn u) ↔ (fun i : Fin n => y i) = u := by
   simp only [mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff, Fin.forall_iff]
+
+/-- A point lies in the cylinder of `w` iff `List.ofFn` of its first `w.length` coordinates
+equals `w`. -/
+theorem ofFn_eq_iff_mem_wordCylinder :
+    (List.ofFn fun i : Fin w.length => y i) = w ↔ y ∈ wordCylinder w := by
+  simpa only [← List.ofFn_inj, List.ofFn_get] using
+    (mem_wordCylinder_ofFn_iff (y := y) (u := w.get)).symm
 
 /-- A point lies in the cylinder of `w` iff the word of its first `w.length` coordinates is `w`. -/
 theorem map_range_length_eq_iff_mem_wordCylinder :
