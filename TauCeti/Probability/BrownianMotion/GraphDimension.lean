@@ -163,12 +163,6 @@ theorem IsPreBrownianReal.exists_mul_energy_le_lintegral_energy_map_graph
         exact lintegral_mono_ae <| hμ.mono fun t ht ↦ lintegral_mono_ae <|
           ht.mono fun s hs ↦ hkernel α t s hs
 
-/-- Two times in `[a, b]` are at distance at most `nnDist a b`. -/
-private theorem nnDist_le_nnDist_of_mem_Icc {a b s t : ℝ≥0} (hs : s ∈ Icc a b)
-    (ht : t ∈ Icc a b) : nnDist s t ≤ nnDist a b := by
-  rw [← NNReal.coe_le_coe, coe_nnDist, coe_nnDist]
-  exact NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc hs) (Icc_subset_uIcc ht)
-
 /-- For `3 / 2 ≤ α` and `a < b`, the image of Lebesgue measure on `[a, b]` on the graph of a
 jointly measurable pre-Brownian motion has infinite expected `α`-energy. -/
 private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
@@ -179,7 +173,7 @@ private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
   have h := hle α (nnvolume.restrict (Icc a b)) <|
     ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦
       ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦
-        nnDist_le_nnDist_of_mem_Icc ht hs
+        NNReal.nnDist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
   rwa [energy_nnvolume_restrict, NNReal.image_coe_Icc,
     energy_volume_restrict_Icc_eq_top (by linarith) (NNReal.coe_lt_coe.2 hab),
     ENNReal.mul_top hc, top_le_iff] at h
@@ -232,7 +226,7 @@ private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_lt_top
     calc _ ≤ ∫⁻ _, ∫⁻ _, C ∂μ ∂μ :=
           setLIntegral_mono' measurableSet_Icc fun t ht ↦
             setLIntegral_mono' measurableSet_Icc fun s hs ↦ hle t s <|
-              nnDist_le_nnDist_of_mem_Icc ht hs
+              NNReal.nnDist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
       _ < ∞ := by simp only [lintegral_const]; finiteness
   -- compare with an exponent `β ∈ (1, 3 / 2)`
   obtain ⟨β, hβ, hβ'⟩ := exists_between (max_lt hα (by norm_num : (1 : ℝ) < 3 / 2))
