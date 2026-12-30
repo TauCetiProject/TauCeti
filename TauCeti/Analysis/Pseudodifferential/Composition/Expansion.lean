@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
 import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.Real.Pi.Bounds
