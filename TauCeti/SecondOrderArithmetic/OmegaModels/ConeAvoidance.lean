@@ -68,23 +68,6 @@ open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy
 
 /-! ### Bounded agreement against partial joins and avoidance subtrees -/
 
-private theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
-    IsSigma X 0 (fun p : List Bool × ℕ × ℕ × ℕ =>
-      Code.AgreesAt (Code.bitAnswers (X.joinBits p.1)) p.2.1 e (fun _ => p.2.2.2) p.2.2.1) := by
-  have hprim : PrimrecPred fun q : ((List Bool × ℕ) × ℕ × Code) × ℕ =>
-      Code.AgreesAt (Code.bitAnswers q.1.1.1) q.1.2.1 q.1.2.2 (fun _ => q.1.1.2) q.2 :=
-    Code.primrecPred_agreesAt (Code.primrec₂_bitAnswers.comp (Primrec.fst.comp Primrec.fst)
-      Primrec.snd).to₂ (Primrec.snd.comp Primrec.fst).to₂
-  have hdec := hprim.decide
-  have hargs : ComputableIn {X.oracle}
-      (fun p : List Bool × ℕ × ℕ × ℕ =>
-        (((X.joinBits p.1, p.2.2.2), p.2.1, e), p.2.2.1)) :=
-    (((X.computableIn_joinBits.comp ComputableIn.fst).pair
-      (ComputableIn.snd.comp (ComputableIn.snd.comp ComputableIn.snd))).pair
-        ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.const e))).pair
-      (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd))
-  exact isSigma_zero_iff.2 ⟨_, hdec.computableIn.comp hargs, fun _ => decide_eq_true_iff⟩
-
 /-- The avoidance subtree of `T` removing nodes `w` where `e` agrees with output `v` on input `k`
 within fuel `w.length` against `X.joinBits w`. -/
 private noncomputable def avoidTree (X : Set ℕ) (T : Descriptive.tree Bool)
@@ -136,9 +119,9 @@ private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.
     isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc
   have hev : IsSigma X 0 (fun w : List Bool =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k) :=
-    (isSigma_zero_agreesAt_joinBits X e).preimage
+    (Code.isSigma_zero_agreesAt_joinBits X).preimage
       (ComputableIn.id.pair (Primrec.list_length.computableIn.pair
-        ((ComputableIn.const k).pair (ComputableIn.const v))))
+        ((ComputableIn.const e).pair ((ComputableIn.const k).pair (ComputableIn.const v)))))
   have hnot : IsSigma X 0 (fun w : List Bool =>
       ¬ Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k) :=
     isSigma_not_iff.2 (isPi_zero_iff.2 hev)
@@ -199,9 +182,10 @@ private theorem isSigma_one_exists_levelForces {X : Set ℕ} {T : Descriptive.tr
   have hev : IsSigma X 0 (fun p : (ℕ × ℕ) × ℕ =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits ((words p.1.2).getD p.2 [])))
         p.1.2 e (fun _ => v) p.1.1) :=
-    (isSigma_zero_agreesAt_joinBits X e).preimage
+    (Code.isSigma_zero_agreesAt_joinBits X).preimage
       (hget.pair ((ComputableIn.snd.comp ComputableIn.fst).pair
-        ((ComputableIn.fst.comp ComputableIn.fst).pair (ComputableIn.const v))))
+        ((ComputableIn.const e).pair
+          ((ComputableIn.fst.comp ComputableIn.fst).pair (ComputableIn.const v)))))
   have hbound : ComputableIn {X.oracle} (fun p : ℕ × ℕ => (words p.2).length) :=
     (Primrec.list_length.comp (hwords.comp Primrec.snd)).computableIn
   have hbody : IsSigma X 0 (fun p : ℕ × ℕ =>

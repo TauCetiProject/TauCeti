@@ -322,30 +322,18 @@ theorem exists_isOneGenericRelative_turingJoin_jump_turingEquivalent {Z D : Set 
 
 /-! ### Noncomputability and `Σ⁰₁(Z)` avoidance -/
 
-private theorem isSigma_zero_agreesAt_joinBits_zero (Z : Set ℕ) (c : Code) :
-    IsSigma Z 0 fun p : List Bool × ℕ × ℕ =>
-      Code.AgreesAt (Code.bitAnswers (Z.joinBits p.1)) p.2.1 c (fun _ => 0) p.2.2 := by
-  have hdec : PrimrecPred fun q : (List Bool × ℕ × Code) × ℕ =>
-      Code.AgreesAt (Code.bitAnswers q.1.1) q.1.2.1 q.1.2.2 (fun _ => 0) q.2 :=
-    Code.primrecPred_agreesAt Code.primrec₂_bitAnswers (Primrec.const 0).to₂
-  have hargs : ComputableIn {Z.oracle} fun p : List Bool × ℕ × ℕ =>
-      ((Z.joinBits p.1, p.2.1, c), p.2.2) :=
-    ((Z.computableIn_joinBits.comp ComputableIn.fst).pair
-      ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.const c))).pair
-      (ComputableIn.snd.comp ComputableIn.snd)
-  exact isSigma_zero_iff.2 ⟨_, hdec.decide.computableIn.comp hargs, fun _ => decide_eq_true_iff⟩
-
 private theorem isSigma_one_disagree_evaln (Z : Set ℕ) (c : Code) (W : Set ℕ)
     (hW : IsSigma Z 1 (· ∈ W)) :
     IsSigma Z 1 fun σ : List Bool => ∃ y k, y ∈ W ∧
       Code.AgreesAt (Code.bitAnswers (Z.joinBits σ)) k c (fun _ => 0) y := by
-  have hag := (isSigma_zero_agreesAt_joinBits_zero Z c).of_le (Nat.zero_le 1)
+  have hag := ((Code.isSigma_zero_agreesAt_joinBits Z).preimage
+    (ComputableIn.fst.pair ((ComputableIn.snd.comp ComputableIn.snd).pair
+      ((ComputableIn.const c).pair
+        ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.const 0)))))).of_le
+    (Nat.zero_le 1)
   have hmemW : IsSigma Z 1 fun p : List Bool × ℕ × ℕ => p.2.1 ∈ W :=
     hW.preimage (ComputableIn.fst.comp ComputableIn.snd)
-  have hbody := hmemW.and (hag.preimage
-    (ComputableIn.fst.pair
-      ((ComputableIn.snd.comp ComputableIn.snd).pair (ComputableIn.fst.comp ComputableIn.snd))))
-  exact hbody.exists.of_eq fun _ => by simp
+  exact (hmemW.and hag).exists.of_eq fun _ => by simp
 
 private theorem isSigma_one_zero_output_above (Z : Set ℕ) (c : Code) (τ : List Bool) :
     IsSigma Z 1 fun y : ℕ => ∃ σ k, τ <+: σ ∧
@@ -354,9 +342,10 @@ private theorem isSigma_one_zero_output_above (Z : Set ℕ) (c : Code) (τ : Lis
     (isSigma_zero_empty_iff_computablePred.2
       (List.primrecRel_isPrefix.comp (Primrec.const τ)
         (Primrec.fst.comp Primrec.snd)).computablePred).of_empty
-  have hag := (isSigma_zero_agreesAt_joinBits_zero Z c).preimage
+  have hag := (Code.isSigma_zero_agreesAt_joinBits Z).preimage
     ((ComputableIn.fst.comp ComputableIn.snd).pair
-      ((ComputableIn.snd.comp ComputableIn.snd).pair ComputableIn.fst))
+      ((ComputableIn.snd.comp ComputableIn.snd).pair
+        ((ComputableIn.const c).pair (ComputableIn.fst.pair (ComputableIn.const 0)))))
   exact ((hpre.and hag).of_le (Nat.zero_le 1)).exists.of_eq fun _ => by simp
 
 /-- No set `1`-generic relative to `Z` is computable from `Z`. -/
