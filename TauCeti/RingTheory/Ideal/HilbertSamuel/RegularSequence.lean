@@ -61,6 +61,7 @@ theorem length_quotient_pow_succ {rs : List R} (h : IsWeaklyRegular M rs) (hI : 
     rw [ofList_nil, ← Ideal.zero_eq_bot, zero_pow n.succ_ne_zero]
     simp
   | cons x xs ih =>
+    obtain ⟨hx, hxs⟩ := (isWeaklyRegular_cons_iff M x xs).1 h
     induction n with
     | zero => rw [zero_add, zero_add, pow_one, Nat.choose_self, Nat.cast_one, one_mul]
     | succ n ihn =>
@@ -68,16 +69,16 @@ theorem length_quotient_pow_succ {rs : List R} (h : IsWeaklyRegular M rs) (hI : 
       -- the image of `x M` in `M / I ^ (n + 2) M` is `M / I ^ (n + 1) M`
       have h₁ : Module.length R ((x • (⊤ : Submodule R M)).map P.mkQ) =
           Module.length R (M ⧸ (ofList (x :: xs) ^ (n + 1) • (⊤ : Submodule R M))) := by
-        rw [← h.comap_lsmul_pow_smul_top (n + 1), ← TauCeti.range_lsmul_eq_smul_top,
-          ← LinearMap.range_comp, ← (P.mkQ ∘ₗ LinearMap.lsmul R M x).quotKerEquivRange.length_eq,
-          LinearMap.ker_comp, Submodule.ker_mkQ]
+        rw [← h.isDSequence.comap_lsmul_pow_smul_top hx (n + 1),
+          ← TauCeti.range_lsmul_eq_smul_top, ← LinearMap.range_comp,
+          ← (P.mkQ ∘ₗ LinearMap.lsmul R M x).quotKerEquivRange.length_eq, LinearMap.ker_comp,
+          Submodule.ker_mkQ]
       have hpascal : (n + 1 + (xs.length + 1)).choose (xs.length + 1) =
           (n + (xs.length + 1)).choose (xs.length + 1) + (n + 1 + xs.length).choose xs.length := by
         rw [show n + (xs.length + 1) = n + 1 + xs.length by omega, add_comm (Nat.choose _ _)]
         exact Nat.choose_succ_succ _ _
       rw [length_quotient_smul_top_eq_length_quotient_comap_subtype_add _ (x • ⊤),
-        ← TauCeti.length_map_mkQ, h₁, QuotSMulTop.ofList_cons_pow_smul_top, ihn,
-        ih ((isWeaklyRegular_cons_iff M x xs).1 h).2 (n + 1),
+        ← TauCeti.length_map_mkQ, h₁, QuotSMulTop.ofList_cons_pow_smul_top, ihn, ih hxs (n + 1),
         ← (Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner M x xs).length_eq, ← add_mul,
         List.length_cons, hpascal, Nat.cast_add]
 

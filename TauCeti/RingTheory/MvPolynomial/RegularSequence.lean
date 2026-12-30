@@ -15,6 +15,7 @@ import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.MvPolynomial.Flat
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.Regular.RegularSequence
 
@@ -182,32 +183,21 @@ theorem isRegular_C_cons_map_X {r : R} (hr : IsSMulRegular R r) (htop : Ideal.sp
     {l : List σ} (hl : l.Nodup) :
     RingTheory.Sequence.IsRegular (MvPolynomial σ R) (C r :: l.map (X (R := R))) := by
   have : Nontrivial (R ⧸ Ideal.span {r}) := Ideal.Quotient.nontrivial_iff.mpr htop
-  have hspan (k : ℕ) : Ideal.ofList ((C r :: l.map (X : σ → MvPolynomial σ R)).take (k + 1)) =
-      (Ideal.span {r}).map C ⊔ Ideal.span (X '' {i | i ∈ l.take k}) := by
-    rw [List.take_succ_cons, Ideal.ofList_cons, Ideal.map_span, Set.image_singleton,
-      Ideal.ofList, ← List.map_take]
-    congr 2; ext p; simp only [List.mem_map, Set.mem_ofPred_eq, Set.mem_image]
-  refine ⟨⟨fun j hj ↦ ?_⟩, ?_⟩
-  · rw [Ideal.smul_eq_mul, Ideal.mul_top]
-    rcases j with _ | k
-    · have hbot : Ideal.ofList ((C r :: l.map (X : σ → MvPolynomial σ R)).take 0) = ⊥ := by simp
-      rw [hbot, List.getElem_cons_zero, isSMulRegular_quotient_iff_mem_of_smul_mem]
-      intro f hf; rw [Ideal.mem_bot] at hf ⊢
-      exact isSMulRegular_C_iff.mpr hr (hf.trans (smul_zero _).symm)
-    · have hk : k < l.length := by simpa using hj
-      have h := hl.take (i := k + 1)
-      rw [List.take_succ_eq_append_getElem hk, List.pairwise_append] at h
-      rw [hspan k, List.getElem_cons_succ, List.getElem_map]
-      exact isSMulRegular_X_quotient_map_C_sup_span_X_image (Ideal.span {r}) {i | i ∈ l.take k}
-        fun hm ↦ h.2.2 _ hm _ (by simp) rfl
-  · rw [Ideal.smul_eq_mul, Ideal.mul_top, ne_comm,
-      ← List.take_of_length_le (i := l.length + 1)
-        (l := C r :: l.map (X : σ → MvPolynomial σ R)) (by simp),
-      hspan l.length, ← comap_map_quotient_mk_span_X_image]
+  refine ⟨(isWeaklyRegular_cons_iff _ _ _).2 ⟨isSMulRegular_C_iff.2 hr,
+    ((QuotSMulTop.equivQuotSpanSingleton (C r)).isWeaklyRegular_congr _).2
+      (isWeaklyRegular_map_of_nodup (fun s _ i hi ↦ ?_) hl)⟩, ?_⟩
+  · rw [Ideal.isSMulRegular_quotient_smul_top_iff_quotient_sup, ← Set.image_singleton,
+      ← Ideal.map_span]
+    exact isSMulRegular_X_quotient_map_C_sup_span_X_image _ s hi
+  · have hspan : Ideal.ofList (C r :: l.map (X : σ → MvPolynomial σ R)) =
+        (Ideal.span {r}).map C ⊔ Ideal.span (X '' {i | i ∈ l}) := by
+      rw [Ideal.ofList_cons, Ideal.map_span, Set.image_singleton, Ideal.ofList_eq_span]
+      congr 2; ext p; simp only [List.mem_map, Set.mem_ofPred_eq, Set.mem_image]
+    rw [Ideal.smul_eq_mul, Ideal.mul_top, ne_comm, hspan, ← comap_map_quotient_mk_span_X_image]
     intro htop'
     rw [Ideal.eq_top_iff_one, Ideal.mem_comap, map_one, ← Ideal.eq_top_iff_one] at htop'
-    have hle : Ideal.span ((X : σ → MvPolynomial σ (R ⧸ Ideal.span {r})) ''
-        {i | i ∈ l.take l.length}) ≤ RingHom.ker constantCoeff := by
+    have hle : Ideal.span ((X : σ → MvPolynomial σ (R ⧸ Ideal.span {r})) '' {i | i ∈ l}) ≤
+        RingHom.ker constantCoeff := by
       rw [Ideal.span_le]; rintro _ ⟨i, -, rfl⟩; simp
     exact RingHom.ker_ne_top constantCoeff (top_le_iff.mp (htop' ▸ hle))
 
