@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.MeasureTheory.Function.AreaFormula.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Polish
@@ -77,17 +78,11 @@ theorem riemannianJacobian_eq_normDet_fderiv_comp {ι : Type*} [Fintype ι] [Dec
       ⟪mfderiv I 𝓘(ℝ, V) Φ (f x) v, mfderiv I 𝓘(ℝ, V) Φ (f x) w⟫_ℝ = ⟪v, w⟫_ℝ) :
     riemannianJacobian (I := I) b.toBasis f x =
       LinearMap.normDet (fderiv ℝ (Φ ∘ f) x).toLinearMap := by
-  have hΦ : MDifferentiableAt I 𝓘(ℝ, V) Φ (f x) :=
-    mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner v v
-  have hgram : Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b.toBasis i)) =
-      Matrix.gram ℝ (fun i ↦ (fderiv ℝ (Φ ∘ f) x).toLinearMap (b i)) := by
-    ext i j
-    simp only [Matrix.gram_apply, OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe]
-    rw [fderiv_comp_apply_eq_mfderiv hΦ hf, fderiv_comp_apply_eq_mfderiv hΦ hf]
-    exact (hinner _ _).symm
-  have hsq := LinearMap.normDet_sq_eq_det_gram (fderiv ℝ (Φ ∘ f) x).toLinearMap b
-  simp only [RCLike.ofReal_real_eq_id, id_eq] at hsq
-  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, ← hsq, Real.sqrt_sq (LinearMap.normDet_nonneg _)]
+  rw [← b.toBasis.riemannianJacobian_postcomp_of_inner_mfderiv (J := 𝓘(ℝ, V)) hf hinner,
+    riemannianJacobian_eq_normDet, mfderiv_eq_fderiv]
+  -- The codomain on the left is the tangent space of `V`, whose inner product is that of `V` by
+  -- definition; its norm is not, so the two norm determinants are compared through inner products.
+  exact LinearMap.normDet_eq_of_inner_eq fun _ _ ↦ rfl
 
 /-- If the tangent map of `Φ` at `f x` preserves the inner products and `f` has injective
 differential at `x`, then `Φ ∘ f` has injective derivative at `x`. -/
