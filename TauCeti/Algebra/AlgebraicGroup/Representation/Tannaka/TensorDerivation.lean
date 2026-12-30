@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.LinearAlgebra.End.DualNumber
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 
 /-!
 # Tensor derivations of scalar extension and first-order tensor automorphisms
@@ -39,6 +40,13 @@ from the fiber functor.
 ## Main declarations
 
 * `TauCeti.Tannaka.tensorDerivations`: the tensor derivations of scalar extension to `B`.
+* `TauCeti.Tannaka.tensorDerivations_apply_baseChange` and
+  `TauCeti.Tannaka.tensorDerivations_apply_distribBaseChange_symm`: naturality and the Leibniz rule
+  on elements.
+* `TauCeti.Tannaka.baseChange_mem_eigenspace_tensorDerivations` and
+  `TauCeti.Tannaka.distribBaseChange_symm_tmul_mem_eigenspace_tensorDerivations`: morphisms of
+  comodules preserve the eigenspaces of a tensor derivation, and eigenvalues add up in tensor
+  products.
 * `TauCeti.Tannaka.firstOrderTensorAut`: the tensor automorphism `1 + ε D` over `B[ε]`.
 * `TauCeti.Tannaka.tensorDerivationsMulEquivKer`: tensor derivations are the tensor automorphisms
   over `B[ε]` reducing to the identity.
@@ -115,6 +123,27 @@ theorem tensorDerivations_apply_tensorUnit (D : tensorDerivations R H B) :
     D.val (𝟙_ (FGComoduleCat.{u, v, u} R H)) = 0 :=
   D.property.2.2
 
+/-- A tensor derivation commutes with the scalar extensions of morphisms of comodules. -/
+theorem tensorDerivations_comp_baseChange (D : tensorDerivations R H B)
+    {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N) :
+    D.val N ∘ₗ g.hom.toLinearMap.baseChange B = g.hom.toLinearMap.baseChange B ∘ₗ D.val M :=
+  (D.property.1 g).symm
+
+/-- Naturality of a tensor derivation on elements. -/
+theorem tensorDerivations_apply_baseChange (D : tensorDerivations R H B)
+    {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N) (x : B ⊗[R] M) :
+    D.val N (g.hom.toLinearMap.baseChange B x) = g.hom.toLinearMap.baseChange B (D.val M x) :=
+  LinearMap.congr_fun (tensorDerivations_comp_baseChange D g) x
+
+/-- The Leibniz rule for a tensor derivation on the tensor product of two elements. -/
+theorem tensorDerivations_apply_distribBaseChange_symm (D : tensorDerivations R H B)
+    {M N : FGComoduleCat.{u, v, u} R H} (x : B ⊗[R] M) (y : B ⊗[R] N) :
+    D.val (M ⊗ N : FGComoduleCat R H)
+        ((AlgebraTensorModule.distribBaseChange R B M N).symm (x ⊗ₜ[B] y)) =
+      (AlgebraTensorModule.distribBaseChange R B M N).symm
+        (D.val M x ⊗ₜ[B] y + x ⊗ₜ[B] D.val N y) :=
+  (LinearMap.congr_fun (D.property.2.1 M N) (x ⊗ₜ y)).symm
+
 /-- A component of a tensor automorphism over `B[ε]` reducing to the identity is `1 + ε E` for its
 `ε`-coefficient `E`. -/
 theorem firstOrder_firstOrderCoeff_scalarExtensionComponent
@@ -147,6 +176,29 @@ theorem firstOrderCoeff_scalarExtensionComponent_mem_tensorDerivations
       Module.End.firstOrderCoeff_firstOrder]
 
 end CommSemiring
+
+section Eigenspace
+
+variable {R H} {B : Type u} [CommRing B] [Algebra R B] (D : tensorDerivations R H B)
+  {M N : FGComoduleCat.{u, v, u} R H}
+
+/-- Scalar extensions of morphisms of comodules preserve the eigenspaces of a tensor derivation. -/
+theorem baseChange_mem_eigenspace_tensorDerivations (g : M ⟶ N) {a : B} {x : B ⊗[R] M}
+    (hx : x ∈ (D.val M).eigenspace a) :
+    g.hom.toLinearMap.baseChange B x ∈ (D.val N).eigenspace a :=
+  Module.End.mapsTo_genEigenspace_of_comp _ (tensorDerivations_comp_baseChange D g) a 1 hx
+
+/-- **Eigenvalues of a tensor derivation add up in tensor products.** If `x` and `y` lie in the
+eigenspaces of `D` for `a` and `b`, then their tensor product lies in the eigenspace for `a + b`. -/
+theorem distribBaseChange_symm_tmul_mem_eigenspace_tensorDerivations {a b : B} {x : B ⊗[R] M}
+    {y : B ⊗[R] N} (hx : x ∈ (D.val M).eigenspace a) (hy : y ∈ (D.val N).eigenspace b) :
+    (AlgebraTensorModule.distribBaseChange R B M N).symm (x ⊗ₜ[B] y) ∈
+      Module.End.eigenspace (D.val (M ⊗ N : FGComoduleCat R H)) (a + b) := by
+  rw [Module.End.mem_eigenspace_iff] at hx hy ⊢
+  rw [tensorDerivations_apply_distribBaseChange_symm, hx, hy, ← TensorProduct.smul_tmul',
+    TensorProduct.tmul_smul, ← add_smul, map_smul]
+
+end Eigenspace
 
 section CommRing
 

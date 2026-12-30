@@ -75,6 +75,8 @@ components of `M_k(Γ₁(N))`.
   distinctness of the eigenvalue functions is assumed.
 * `Submodule.inf_iSup_eigenspace_algebraMap`: the same for one endomorphism over a commutative ring
   and eigenvalues in a field contained in it.
+* `Module.End.iSupIndep_eigenspace_algebraMap`: over such a ring, the eigenspaces of one
+  endomorphism for eigenvalues in the field are independent.
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.
@@ -412,6 +414,29 @@ theorem _root_.Submodule.inf_iSup_iInf_eigenspace {ι κ : Type*} {f : ι → Mo
     ⟨p.mem_of_sum_mem_iInf_eigenspace hp Subtype.val_injective.injOn
       (fun c' _ => (μ c').property) hmp hc, (μ c).property⟩)
 
+/-- The eigenspaces of an endomorphism `f` of a `K`-module, regarded as a `k`-linear map for a
+`k`-algebra `K`, are the eigenspaces of `f` for the images in `K` of the elements of `k`. -/
+theorem _root_.Module.End.eigenspace_restrictScalars {k K V : Type*} [CommRing k] [CommRing K]
+    [Algebra k K] [AddCommGroup V] [Module K V] [Module k V] [IsScalarTower k K V]
+    (f : Module.End K V) (c : k) :
+    Module.End.eigenspace (f.restrictScalars k) c =
+      (f.eigenspace (algebraMap k K c)).restrictScalars k := by
+  ext x
+  simp
+
+/-- **Independence of eigenspaces over a ring that contains a field.** Let `K` be a commutative
+algebra over a field `k`. The eigenspaces of an endomorphism of a `K`-module for eigenvalues in `k`
+are independent. `K` need not be a domain, nor the module torsion-free. -/
+theorem _root_.Module.End.iSupIndep_eigenspace_algebraMap (k : Type*) {K V : Type*} [Field k]
+    [CommRing K] [Algebra k K] [AddCommGroup V] [Module K V] (f : Module.End K V) :
+    iSupIndep fun c : k ↦ f.eigenspace (algebraMap k K c) := by
+  -- Restrict scalars to `k`, which changes none of these eigenspaces.
+  let := Module.compHom V (algebraMap k K)
+  have : IsScalarTower k K V := .of_algebraMap_smul fun _ _ ↦ rfl
+  intro c
+  simpa [← Submodule.disjoint_restrictScalars_iff k, f.eigenspace_restrictScalars] using
+    Module.End.eigenspaces_iSupIndep (f.restrictScalars k) c
+
 /-- **Invariant submodules over a ring that contains a field.** Let `K` be a commutative algebra
 over a field `k`. If `p` is mapped into itself by an endomorphism `f`, then the part of `p` lying in
 a sum of eigenspaces of `f`, with eigenvalues `μ j` in `k`, is the sum of the parts of `p` lying in
@@ -424,12 +449,9 @@ theorem _root_.Submodule.inf_iSup_eigenspace_algebraMap {k K V κ : Type*} [Fiel
   -- Restrict scalars to `k`, which changes none of these eigenspaces.
   let := Module.compHom V (algebraMap k K)
   have : IsScalarTower k K V := .of_algebraMap_smul fun _ _ ↦ rfl
-  have heig (c : k) : Module.End.eigenspace (f.restrictScalars k) c =
-      (f.eigenspace (algebraMap k K c)).restrictScalars k := by
-    ext x
-    simp
   apply Submodule.restrictScalars_injective k K V
-  simpa [heig, ← Submodule.restrictScalars_iSup, ← Submodule.restrictScalars_inf] using
+  simpa [f.eigenspace_restrictScalars, ← Submodule.restrictScalars_iSup,
+      ← Submodule.restrictScalars_inf] using
     (p.restrictScalars k).inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ f.restrictScalars k)
       (fun _ ↦ hp) fun j _ ↦ μ j
 
