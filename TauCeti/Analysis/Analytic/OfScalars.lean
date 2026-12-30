@@ -498,10 +498,8 @@ theorem _root_.Filter.Tendsto.le_radius_ofScalars {𝕜 : Type*}
 then `‖z‖₊` is at most the radius of convergence. -/
 theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
-    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius := by
-  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
-  exact TauCeti.le_radius_mkPiRingSeries_of_summable_at
-    (by simpa only [smul_eq_mul, mul_comm] using h)
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
+  h.tendsto_atTop_zero.le_radius_ofScalars
 
 /-- **Convergence on a punctured disk bounds the radius.** Over a densely normed field, a scalar
 series that converges at every nonzero point of a disk about the origin has radius of convergence
