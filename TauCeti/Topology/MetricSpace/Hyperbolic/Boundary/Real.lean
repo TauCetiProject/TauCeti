@@ -14,6 +14,9 @@ public import Mathlib.SetTheory.Cardinal.Finite
 A sequence of real numbers converges at infinity if and only if it tends to `+∞` or to `-∞`, so the
 Gromov boundary of the real line has exactly two points, the classes of `n ↦ n` and of `n ↦ -n`.
 
+We compute the extended Gromov products at both ends and show that their neighbourhoods
+have bases given by the corresponding open half-lines together with the end itself.
+
 A geodesic ray `ρ : ℝ≥0 → X` carries the real result to `X`: it converges at infinity along every
 sequence of times that tends to infinity, and any two such sequences of times give sequences that
 are equivalent at infinity.
@@ -22,7 +25,7 @@ are equivalent at infinity.
 public section
 
 open Filter Topology
-open scoped NNReal
+open scoped NNReal ENNReal
 
 namespace Metric
 
@@ -118,18 +121,108 @@ theorem GromovBoundary.mk_eq_mk_neg_natCast_iff {x : ℕ → ℝ} {hx : Converge
   exact hbot.not_tendsto disjoint_atBot_atTop
     ((mk_eq_mk_natCast_iff (hn := hn')).1 (h.symm.trans (mk_eq_mk_natCast_iff.2 hx')))
 
-/-- The Gromov boundary of the real line has exactly two points. The sequences that define them are
-described by `Metric.GromovBoundary.mk_eq_mk_natCast_iff` and
-`Metric.GromovBoundary.mk_eq_mk_neg_natCast_iff`. -/
+namespace GromovBoundary
+
+/-- The positive end of the real line, represented by the natural numbers. -/
+def posInfty : GromovBoundary ℝ :=
+  mk (fun n : ℕ ↦ (n : ℝ)) (convergesAtInfinity_real_iff.2 (.inl tendsto_natCast_atTop_atTop))
+
+/-- The negative end of the real line, represented by the negatives of the natural numbers. -/
+def negInfty : GromovBoundary ℝ :=
+  mk (fun n : ℕ ↦ -(n : ℝ)) (convergesAtInfinity_real_iff.2
+    (.inr (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)))
+
+/-- Every point at infinity of the real line is one of its two ends. -/
+theorem eq_posInfty_or_eq_negInfty (ξ : GromovBoundary ℝ) : ξ = posInfty ∨ ξ = negInfty := by
+  cases ξ with | mk x hx
+  exact (convergesAtInfinity_real_iff.1 hx).imp mk_eq_mk_natCast_iff.2 mk_eq_mk_neg_natCast_iff.2
+
+end GromovBoundary
+
+open GromovBoundary GromovBordification
+
+/-- The Gromov boundary of the real line has exactly two points. -/
 theorem natCard_gromovBoundary_real : Nat.card (GromovBoundary ℝ) = 2 := by
+  refine Nat.card_eq_two_iff.2 ⟨posInfty, negInfty, fun h ↦ ?_,
+    Set.eq_univ_of_forall eq_posInfty_or_eq_negInfty⟩
   have htop : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hbot : Tendsto (fun n : ℕ ↦ -(n : ℝ)) atTop atBot := tendsto_neg_atTop_atBot.comp htop
-  refine Nat.card_eq_two_iff.2 ⟨.mk _ (convergesAtInfinity_real_iff.2 (.inl htop)),
-    .mk _ (convergesAtInfinity_real_iff.2 (.inr hbot)), fun h ↦ ?_, ?_⟩
-  · exact htop.not_tendsto disjoint_atTop_atBot (GromovBoundary.mk_eq_mk_neg_natCast_iff.1 h)
-  · refine Set.eq_univ_of_forall fun ξ ↦ ?_
-    cases ξ with | mk x hx
-    exact (convergesAtInfinity_real_iff.1 hx).imp GromovBoundary.mk_eq_mk_natCast_iff.2
-      GromovBoundary.mk_eq_mk_neg_natCast_iff.2
+  exact htop.not_tendsto disjoint_atTop_atBot (mk_eq_mk_neg_natCast_iff.1 h)
+
+/-- The product with the positive end measures displacement towards that end from the base point. -/
+@[simp]
+theorem extGromovProduct_posInfty_ofSpace (p x : ℝ) :
+    extGromovProduct p (ofBoundary posInfty) (ofSpace x) = ENNReal.ofReal (x - p) := by
+  unfold posInfty
+  rw [isHyperbolicWith_real.extGromovProduct_eq_liminf (isRepresentedBy_mk _)
+    (isRepresentedBy_const x)]
+  refine Tendsto.liminf_eq (tendsto_const_nhds.congr' ?_)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (max x p)] with n hn
+  rw [show gromovProduct p (n : ℝ) x = max (x - p) 0 by grind [gromovProduct_real]]
+  simp
+
+/-- The product with the negative end measures displacement towards that end from the base point. -/
+@[simp]
+theorem extGromovProduct_negInfty_ofSpace (p x : ℝ) :
+    extGromovProduct p (ofBoundary negInfty) (ofSpace x) = ENNReal.ofReal (p - x) := by
+  unfold negInfty
+  rw [isHyperbolicWith_real.extGromovProduct_eq_liminf (isRepresentedBy_mk _)
+    (isRepresentedBy_const x)]
+  refine Tendsto.liminf_eq (tendsto_const_nhds.congr' ?_)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (max (-x) (-p))] with n hn
+  rw [show gromovProduct p (-(n : ℝ)) x = max (p - x) 0 by grind [gromovProduct_real]]
+  simp
+
+/-- Every real base point lies between the two ends, so their product vanishes. -/
+@[simp]
+theorem extGromovProduct_posInfty_negInfty (p : ℝ) :
+    extGromovProduct p (ofBoundary posInfty) (ofBoundary negInfty) = 0 := by
+  unfold posInfty negInfty
+  rw [isHyperbolicWith_real.extGromovProduct_eq_liminf (isRepresentedBy_mk _)
+    (isRepresentedBy_mk _)]
+  refine Tendsto.liminf_eq (tendsto_const_nhds.congr' ?_)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop |p|] with n hn
+  exact (ENNReal.ofReal_of_nonpos (by grind [gromovProduct_real])).symm
+
+namespace GromovBordification
+
+private theorem hasBasis_nhds_real_end (ξ : GromovBoundary ℝ) :
+    (𝓝 (ofBoundary ξ)).HasBasis (fun R : ℝ≥0∞ ↦ R < ∞) fun R ↦
+      insert (ofBoundary ξ)
+        (ofSpace '' {x | R < extGromovProduct 0 (ofBoundary ξ) (ofSpace x)}) := by
+  have h := isHyperbolicWith_real.isGromovHyperbolic
+  refine (hasBasis_nhds_ofBoundary h 0 ξ).congr (fun _ ↦ Iff.rfl) fun R hR ↦ ?_
+  ext a
+  cases a with
+  | ofSpace x => simp [ofSpace_injective.eq_iff]
+  | ofBoundary η =>
+    by_cases he : η = ξ
+    · subst η
+      simp [extGromovProduct_ofBoundary_self h, hR]
+    have hz : extGromovProduct 0 (ofBoundary ξ) (ofBoundary η) = 0 := by
+      rcases eq_posInfty_or_eq_negInfty ξ with rfl | rfl <;>
+        rcases eq_posInfty_or_eq_negInfty η with rfl | rfl
+      · contradiction
+      · exact extGromovProduct_posInfty_negInfty 0
+      · rw [extGromovProduct_comm, extGromovProduct_posInfty_negInfty]
+      · contradiction
+    simp [hz, he]
+
+/-- Right half-lines together with the positive end form a neighbourhood basis at that end. -/
+theorem hasBasis_nhds_posInfty :
+    (𝓝 (ofBoundary posInfty)).HasBasis (fun R : ℝ≥0∞ ↦ R < ∞) fun R ↦
+      insert (ofBoundary posInfty) (ofSpace '' Set.Ioi R.toReal) := by
+  refine (hasBasis_nhds_real_end posInfty).congr (fun _ ↦ Iff.rfl) fun R hR ↦ ?_
+  simp [ENNReal.lt_ofReal_iff_toReal_lt hR.ne, Set.Ioi]
+
+/-- Left half-lines together with the negative end form a neighbourhood basis at that end. -/
+theorem hasBasis_nhds_negInfty :
+    (𝓝 (ofBoundary negInfty)).HasBasis (fun R : ℝ≥0∞ ↦ R < ∞) fun R ↦
+      insert (ofBoundary negInfty) (ofSpace '' Set.Iio (-R.toReal)) := by
+  refine (hasBasis_nhds_real_end negInfty).congr (fun _ ↦ Iff.rfl) fun R hR ↦ ?_
+  have hneg (x : ℝ) : R.toReal < -x ↔ x < -R.toReal := by
+    rw [← neg_lt_neg_iff, neg_neg]
+  simp [ENNReal.lt_ofReal_iff_toReal_lt hR.ne, Set.Iio, hneg]
+
+end GromovBordification
 
 end Metric
