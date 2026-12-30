@@ -10,7 +10,7 @@ public import TauCeti.Probability.LevyProcesses.ShellSum
 public import Mathlib.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.Probability.LevyProcesses.CompensatedSmallJumps
 import TauCeti.Probability.PointProcess.Poisson.CompensatedLimit
 import TauCeti.Probability.PointProcess.Poisson.Covariance

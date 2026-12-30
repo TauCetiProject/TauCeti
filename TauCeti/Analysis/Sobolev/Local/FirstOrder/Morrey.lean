@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Complete

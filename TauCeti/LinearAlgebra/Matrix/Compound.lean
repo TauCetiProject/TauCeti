@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
@@ -159,6 +160,11 @@ theorem compound_map {R' : Type*} [CommRing R'] (φ : R →+* R') (A : Matrix ι
   ext S T
   rw [compound_apply, conjTranspose_apply, compound_apply, ← det_conjTranspose,
     conjTranspose_submatrix]
+
+/-- The compound matrices of a Hermitian matrix are Hermitian. -/
+theorem IsHermitian.compound [StarRing R] {A : Matrix ι ι R} (hA : A.IsHermitian) (r : ℕ) :
+    (A.compound r).IsHermitian := by
+  rw [IsHermitian, ← compound_conjTranspose, hA.eq]
 
 /-- Submatrices along order embeddings commute with `Matrix.compound`. -/
 @[simp]

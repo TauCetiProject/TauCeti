@@ -51,7 +51,9 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
 * `Matroid.Flat.eRank_restrict_contract_add_eRk`: the rank of the interval minor plus the rank
-  of `F` is the rank of `G`.
+  of `F` is the rank of `G`; `Matroid.Flat.toNat_eRank_restrict_contract` is the form with natural
+  subtraction for a matroid of finite rank.
+* `Matroid.Flat.restrict_contract_loopless`: the interval minors have no loops.
 * `Matroid.Flat.eRk_eq_height`, `Matroid.Flat.eRk_orderIso_apply`: the rank of a flat is its
   height, both possibly infinite, so order isomorphisms of lattices of flats preserve rank.
 
@@ -199,6 +201,23 @@ lemma eRk_iccOrderIso_add_eRk (hFG : F ≤ G) (H : Icc F G) :
 lemma eRank_restrict_contract_add_eRk (hFG : F ≤ G) :
     ((M ↾ (G : Set α)) ／ (F : Set α)).eRank + M.eRk F = M.eRk G := by
   rw [← restrict_eRk_eq M (SetLike.coe_subset_coe.2 hFG), eRank_contract_add_eRk, eRank_restrict]
+
+/-- The minor `(M ↾ G) ／ F` of a pair of flats `F` and `G` has no loops. If `F ≤ G`, it is the
+interval minor. -/
+lemma restrict_contract_loopless (F G : M.Flat) :
+    ((M ↾ (G : Set α)) ／ (F : Set α)).Loopless := by
+  rw [← contract_inter_ground_eq, restrict_ground_eq]
+  exact (G.isFlat.isFlat_restrict_iff.2
+    ⟨F.isFlat.inter G.isFlat, inter_subset_right⟩).contract_loopless
+
+/-- In a matroid of finite rank, the rank of the interval minor `(M ↾ G) ／ F` is the difference of
+the ranks of `G` and `F`. -/
+lemma toNat_eRank_restrict_contract [M.RankFinite] (hFG : F ≤ G) :
+    ((M ↾ (G : Set α)) ／ (F : Set α)).eRank.toNat = (M.eRk G).toNat - (M.eRk F).toNat := by
+  have h := eRank_restrict_contract_add_eRk hFG
+  have hG : M.eRk G ≠ ⊤ := eRk_ne_top_iff.2 (M.isRkFinite_set _)
+  obtain ⟨h₁, h₂⟩ := WithTop.add_ne_top.1 (h ▸ hG)
+  rw [← h, ENat.toNat_add h₁ h₂, Nat.add_sub_cancel]
 
 /-- For a matroid of finite rank, the isomorphism `iccOrderIso` lowers the rank grading by the rank
 of `F`. -/

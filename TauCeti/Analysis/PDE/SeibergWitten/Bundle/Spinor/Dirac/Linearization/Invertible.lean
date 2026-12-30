@@ -166,6 +166,21 @@ private theorem exists_variation_eq (θ : SmoothForm I₀ X ℝ 1) (φ : Γ(W⁺
   · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
   · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
 
+omit [T2Space X] [CompactSpace X] [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n)
+    (fun x : X ↦ TangentSpace I₀ x)] [ContinuousFiberNorm (CoordinateSpace n)
+    (fun x : X ↦ TangentSpace I₀ x)] [ContMDiffFiberBundle ∞ SpinC s.P I₀ IC]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+/-- A smooth variation `σ = (θ, φ)` is zero when its one-form `θ` and its spinor `φ` are. -/
+theorem eq_zero_of_ofContMDiffSection_eq_zero_of_snd_eq_zero {σ : Γ(Λ¹⊕W⁺)}
+    (hθ : θ[σ] = 0) (hφ : (fun x ↦ (σ x).2) = 0) : σ = 0 := by
+  have hθ' := congrArg SmoothBundleForm.toContMDiffSection hθ
+  rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection,
+    SmoothBundleForm.zero_toContMDiffSection] at hθ'
+  refine ContMDiffSection.prod_ext (𝕜' := ℝ) (by rw [hθ', map_zero])
+    (ContMDiffSection.ext fun x ↦ ?_)
+  rw [ContMDiffSection.sndLinearMap_apply, map_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
+  exact congrFun hφ x
+
 /-- **The gauge-fixed linearization is injective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `12 κ < m`. -/
 theorem injective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -179,11 +194,7 @@ theorem injective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHa
       rw [← s.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization hs hA', hσ,
         ContMDiffSection.coe_zero, Pi.zero_apply]
       exact Prod.ext rfl (Prod.ext (map_zero (s.selfDualTwoVector o hQ b x)) rfl)
-  have hθ' := congrArg SmoothBundleForm.toContMDiffSection hθ
-  rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection,
-    SmoothBundleForm.zero_toContMDiffSection] at hθ'
-  refine ContMDiffSection.ext fun x ↦ Prod.ext ?_ (congrFun hφ x)
-  exact (ContMDiffSection.fstLinearMap_apply σ x).symm.trans (congrArg (fun η ↦ η x) hθ')
+  exact s.eq_zero_of_ofContMDiffSection_eq_zero_of_snd_eq_zero hθ hφ
 
 /-- **The gauge-fixed linearization is surjective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `6 κ < m`, every smooth section of `(ℝ ⊕ Λ⁺) ⊕ W⁻` is

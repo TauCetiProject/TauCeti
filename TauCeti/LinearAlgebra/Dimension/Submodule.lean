@@ -736,6 +736,21 @@ namespace TauCeti
 
 variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
 
+/-- If every finite linearly independent subset of `s` has at most `n` elements, then the span of
+`s` is finite-dimensional, of dimension at most `n`. -/
+theorem finite_span_and_finrank_span_le {s : Set E} {n : ℕ}
+    (h : ∀ t : Finset E, (t : Set E) ⊆ s → LinearIndependent K ((↑) : t → E) → t.card ≤ n) :
+    Module.Finite K (Submodule.span K s) ∧ finrank K (Submodule.span K s) ≤ n := by
+  obtain ⟨b, hbs, hb, hli⟩ := exists_linearIndependent K s
+  have hfin : b.Finite := by
+    by_contra hinf
+    obtain ⟨t, htb, htc⟩ := Set.Infinite.exists_subset_card_eq hinf (n + 1)
+    have := h t (htb.trans hbs) (hli.comp _ (Set.inclusion_injective htb))
+    omega
+  lift b to Finset E using hfin
+  rw [← hb]
+  exact ⟨.span_of_finite K b.finite_toSet, (finrank_span_finset_eq_card hli).trans_le (h b hbs hli)⟩
+
 /-- Adding a vector `u ∉ U` to a finite-dimensional subspace `U` raises its dimension by one.
 Unlike `Submodule.finrank_sup_span_singleton`, the ambient space need not be finite-dimensional. -/
 theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensional K U] {u : E}

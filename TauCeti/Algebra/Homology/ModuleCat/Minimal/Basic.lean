@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.CategoryTheory.EpiMono
 
@@ -96,10 +97,8 @@ theorem IsMinimal.sub_mem_of_homotopy (hK : K.IsMinimal) (hL : L.IsMinimal)
   have hm := (Submodule.smul_top_le_comap_smul_top (Ring.jacobson R)
     (h.hom (c.next i) i).hom) hd
   have hp := hL.d_apply_mem (c.prev i) i ((h.hom i (c.prev i)).hom x)
-  have he := congrArg (fun a : K.X i ⟶ L.X i ↦ a.hom x) (h.comm i)
-  simp only [dNext, prevD, AddMonoidHom.mk'_apply, ModuleCat.hom_add,
-    ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply] at he
-  rw [he, add_sub_cancel_right]
+  rw [← LinearMap.sub_apply, ← ModuleCat.hom_sub, h.sub_f_eq]
+  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply]
   exact Submodule.add_mem _ hm hp
 
 /-- A self-map homotopic to the identity on a minimal complex of finite modules is an

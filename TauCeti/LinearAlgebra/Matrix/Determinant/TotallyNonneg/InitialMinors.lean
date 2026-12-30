@@ -12,7 +12,9 @@ import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Combinatorics.NonintersectingPaths.Binomial.Basic
 import TauCeti.Data.Fin.StrictMono
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Cryer
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Fekete
@@ -30,6 +32,8 @@ initial columns are nonnegative and its leading principal minors are positive.
 
 ## Main results
 
+* `Matrix.eq_of_forall_initialMinor_eq`: a rectangular matrix whose initial minors are nonzero is
+  determined by them.
 * `Matrix.forall_minor_pos_iff_forall_initialMinor_pos`: all minors of a rectangular matrix are
   positive if and only if its initial minors are.
 * `Matrix.isTotallyPos_iff_forall_initialMinor_pos`: a square matrix is totally positive if and
@@ -53,6 +57,9 @@ Cauchy–Binet the initial minors of `P t * A * (P t)ᵀ` are positive for `t > 
 all its minors are positive, and they tend to those of `A` as `t → 0`. The limit is taken in the
 order topology of the field, so no topology appears in the statements.
 
+A matrix is determined by its initial minors because the initial minor ending at an entry is, as a
+function of this entry, affine with slope the initial minor of the previous order.
+
 ## References
 
 * M. Gasca and J. M. Peña, *Total positivity and Neville elimination*, Linear Algebra Appl. **165**
@@ -60,7 +67,7 @@ order topology of the field, so no topology appears in the statements.
 * C. W. Cryer, *Some properties of totally positive matrices*, Linear Algebra Appl. **15** (1976),
   1–25.
 * S. Fomin and A. Zelevinsky, *Total positivity: tests and parametrizations*, Math. Intelligencer
-  **22** (2000), 23–33, Theorems 9 and 29.
+  **22** (2000), 23–33, Lemma 7 and Theorems 9 and 29.
 -/
 
 public section
@@ -70,6 +77,62 @@ open Filter Topology
 namespace Matrix
 
 variable {p q : ℕ}
+
+section Rigidity
+
+variable {R : Type*} [CommRing R] [NoZeroDivisors R]
+
+/-- **A matrix is determined by its initial minors** if these do not vanish: two rectangular
+matrices with the same initial minors, all of them nonzero, are equal. -/
+theorem eq_of_forall_initialMinor_eq {A B : Matrix (Fin p) (Fin q) R}
+    (h : ∀ ⦃m : ℕ⦄ (i₀ j₀ : ℕ) (hi : i₀ + m ≤ p) (hj : j₀ + m ≤ q), i₀ = 0 ∨ j₀ = 0 →
+      (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det =
+      (B.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det)
+    (h0 : ∀ ⦃m : ℕ⦄ (i₀ j₀ : ℕ) (hi : i₀ + m ≤ p) (hj : j₀ + m ≤ q), i₀ = 0 ∨ j₀ = 0 →
+      (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det ≠ 0) : A = B := by
+  -- By induction on `k + l`, the entries at `(k, l)` agree: that entry is the last one of the
+  -- initial minor ending at `(k, l)`, whose other entries agree by induction.
+  have key (N k l : ℕ) (hN : k + l = N) (hk : k < p) (hl : l < q) :
+      A ⟨k, hk⟩ ⟨l, hl⟩ = B ⟨k, hk⟩ ⟨l, hl⟩ := by
+    induction N using Nat.strong_induction_on generalizing k l with
+    | _ N ih =>
+      obtain ⟨m, i₀, j₀, rfl, rfl, hij⟩ : ∃ m i₀ j₀, k = i₀ + m ∧ l = j₀ + m ∧
+          (i₀ = 0 ∨ j₀ = 0) := ⟨min k l, k - min k l, l - min k l, by omega, by omega, by omega⟩
+      have hi₀ : i₀ + (m + 1) ≤ p := by omega
+      have hj₀ : j₀ + (m + 1) ≤ q := by omega
+      -- The submatrix of the initial minor of order `m + 1` whose last entry is `(i₀ + m, j₀ + m)`.
+      let S (C : Matrix (Fin p) (Fin q) R) : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
+        C.submatrix (fun r ↦ Fin.castLE hi₀ (Fin.natAdd i₀ r))
+          (fun r ↦ Fin.castLE hj₀ (Fin.natAdd j₀ r))
+      have hS (C : Matrix (Fin p) (Fin q) R) (i j : Fin (m + 1)) :
+          S C i j = C ⟨i₀ + i, by omega⟩ ⟨j₀ + j, by omega⟩ :=
+        (submatrix_apply ..).trans (congrArg₂ C (Fin.ext (by simp)) (Fin.ext (by simp)))
+      have hlast (C : Matrix (Fin p) (Fin q) R) :
+          S C (Fin.last m) (Fin.last m) = C ⟨i₀ + m, hk⟩ ⟨j₀ + m, hl⟩ := by
+        simp only [hS, Fin.val_last]
+      have hinit : (S A).submatrix Fin.castSucc Fin.castSucc =
+          A.submatrix (fun r ↦ Fin.castLE (by omega) (Fin.natAdd i₀ r))
+            (fun r ↦ Fin.castLE (by omega) (Fin.natAdd j₀ r)) := by
+        ext i j
+        rw [submatrix_apply, submatrix_apply, hS]
+        exact congrArg₂ A (Fin.ext (by simp)) (Fin.ext (by simp))
+      -- The cofactor of the last entry is the initial minor of order `m`.
+      have hcof : (S A).adjugate (Fin.last m) (Fin.last m) ∈ nonZeroDivisors R := by
+        rw [adjugate_last_last_eq_det_submatrix_castSucc, hinit]
+        exact mem_nonZeroDivisors_of_ne_zero (h0 i₀ j₀ (by omega) (by omega) hij)
+      rw [← hlast A, ← hlast B]
+      refine apply_eq_of_det_eq (fun i j hne ↦ ?_) (h i₀ j₀ hi₀ hj₀ hij) hcof
+      have hne' : (i : ℕ) ≠ m ∨ (j : ℕ) ≠ m := by
+        simpa [Fin.ext_iff, imp_iff_not_or] using hne
+      rw [hS, hS]
+      exact ih (i₀ + i + (j₀ + j)) (by omega) _ _ rfl _ _
+  ext i j
+  exact key _ i j rfl i.isLt j.isLt
+
+end Rigidity
 
 section Positive
 
