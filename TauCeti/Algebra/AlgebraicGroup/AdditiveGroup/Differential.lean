@@ -76,9 +76,12 @@ theorem gaTangentLinearEquiv_symm_eq_smul_symm_one (c : B) :
   rw [gaTangentLinearEquiv_symm_eq_smul_mapValue,
     gaTangentLinearEquiv_symm_eq_smul_mapValue (1 : B), one_smul]
 
-/-- The tangent vector with parameter `c` takes a coordinate function of `𝔾ₐ` to `c` times its
-linear coefficient. -/
-theorem algEquivSelf_gaTangentLinearEquiv_symm_apply (c : B) (a : SymmetricAlgebra R R) :
+end Semiring
+
+/-- The tangent vector with parameter `c` takes a coordinate function of `𝔾ₐ` to its linear
+coefficient times `c`. -/
+theorem algEquivSelf_gaTangentLinearEquiv_symm_apply {R : Type u} [CommSemiring R]
+    {B : Type v} [Semiring B] [Algebra R B] (c : B) (a : SymmetricAlgebra R R) :
     Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B
       ((gaTangentLinearEquiv (R := R) (B := B)).symm c a) = coeff R 1 a • c := by
   suffices h : (Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B).toLinearMap ∘ₗ
@@ -92,7 +95,16 @@ theorem algEquivSelf_gaTangentLinearEquiv_symm_apply (c : B) (a : SymmetricAlgeb
       LinearEquiv.apply_symm_apply]
   · rw [tangent_ι_pow_eq_zero _ _ hn, map_zero, ite_eq_right hn, zero_smul]
 
-end Semiring
+/-- Under cotangent duality the additive tangent vector with parameter `c` takes the class of
+`a` to its linear coefficient times `c`. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap
+    {R : Type u} [CommRing R] {B : Type v} [Ring B] [Algebra R B]
+    (c : B) (a : SymmetricAlgebra R R) :
+    (Derivation.cotangentLinearEquiv (B := B)).symm (gaTangentLinearEquiv.symm c)
+        (Bialgebra.cotangentMap R _ a) = coeff R 1 a • c := by
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+    algEquivSelf_gaTangentLinearEquiv_symm_apply]
 
 variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
   {H : Type w} [CommRing H] [Bialgebra R H]

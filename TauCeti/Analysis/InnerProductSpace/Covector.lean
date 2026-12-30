@@ -292,4 +292,16 @@ theorem alternatingFormInner_compContinuousLinearMap (e : V ≃ₗᵢ[ℝ] W) {k
     ← Covector.inner_eq_alternatingFormInner, ← Covector.inner_eq_alternatingFormInner,
     LinearIsometryEquiv.inner_map_map]
 
+/-- **Forms read in an isometric frame.** If, through the linear isometric equivalence
+`e : V ≃ W`, the `k`-vectors `a` and `b` of `W` represent the `k`-forms `α` and `β` of `V`, in the
+sense that `α (v₁, …, vₖ) = ⟪a, e v₁ ∧ ⋯ ∧ e vₖ⟫` and `β (v₁, …, vₖ) = ⟪b, e v₁ ∧ ⋯ ∧ e vₖ⟫`, then
+the inner product of the `k`-vectors is the pointwise inner product of the forms. -/
+theorem inner_eq_alternatingFormInner_of_inner_ιMulti_eq (e : V ≃ₗᵢ[ℝ] W) {k : ℕ}
+    {α β : V [⋀^Fin k]→L[ℝ] ℝ} {a b : ⋀[ℝ]^k W}
+    (ha : ∀ v, ⟪a, ιMulti ℝ k (e ∘ v)⟫ = α v) (hb : ∀ v, ⟪b, ιMulti ℝ k (e ∘ v)⟫ = β v) :
+    ⟪a, b⟫ = alternatingFormInner V k α β := by
+  rw [e.eq_compContinuousLinearMap_alternatingFormEquiv ha,
+    e.eq_compContinuousLinearMap_alternatingFormEquiv hb,
+    alternatingFormInner_compContinuousLinearMap, alternatingFormInner_alternatingFormEquiv]
+
 end LinearIsometryEquiv

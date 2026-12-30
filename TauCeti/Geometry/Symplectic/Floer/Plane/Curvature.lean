@@ -85,10 +85,13 @@ space target the area term is expressed through the action of the boundary loop 
 action of the boundary loop, capped by the plane, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction`.
 
-Both files then exhaust the plane by the discs `{‖w‖ ≤ r}`: a nonnegative function whose
-integrals over these discs converge as `r → ∞` has the limit as its integral over the plane
-(`TauCeti.lintegral_ofReal_eq_of_tendsto_setIntegral_closedBall`). This turns the identity on
-discs into the energy of a whole PSS plane.
+Both files then exhaust the plane by the discs `{‖w‖ ≤ r}` (`TauCeti.aecover_preimage_closedBall`):
+a nonnegative function whose integrals over these discs converge as `r → ∞` is integrable, and has
+the limit as its integral over the plane. This turns the identity on discs into the energy of a
+whole plane. In `Plane.Action` it gives the integrability and the integral of the energy density
+(`TauCeti.SymplecticForm.integrable_and_integral_floerEnergyDensity_eq_endSign_mul_sub`), and
+`Plane.CappedAction` uses it for integrals with values in `[0, ∞]`
+(`TauCeti.lintegral_ofReal_eq_of_tendsto_setIntegral_closedBall`).
 
 ## Main results
 
@@ -103,17 +106,19 @@ discs into the energy of a whole PSS plane.
   coordinates is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`: it vanishes outside
   the collar `1 ≤ ε s ≤ 2`.
+* `TauCeti.SmoothTwoForm.det_mul_hamiltonianCurvature_realChart`: the curvature on the plane, read
+  along the end lift and multiplied by its Jacobian, is `ε β'(ε s - 1) H(t)`. Its pointwise
+  consequences are in `TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Pointwise`.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_le`: the
   integrated curvature of the perturbation along any map is at most a bound for the
   Hamiltonian.
 * `TauCeti.SmoothTwoForm.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le`: hence so is
   the absolute value of the integral of the curvature.
-* `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt`: the
-  curvature vanishes beyond the collar.
+* `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_norm_lt` and
+  `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt`: the
+  curvature vanishes on the pole disc and beyond the collar.
 * `TauCeti.SmoothTwoForm.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall`: for
   `R ≥ 2` the integral of the curvature over the disc `D_R` is its integral over the plane.
-* `TauCeti.SmoothTwoForm.det_mul_hamiltonianCurvature_realChart`: the curvature times the Jacobian
-  of the end lift is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.integrable_hamiltonianCurvature_pssPlanePerturbation`: along a continuous
   map the curvature is integrable over the plane.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`: the
@@ -269,6 +274,17 @@ theorem exp_lt_norm_symm_realChart_cylindricalEndLift_iff (p : PSSPlane) {R : �
   rw [norm_symm_realChart_cylindricalEndLift, Real.exp_lt_exp]
   exact mul_lt_mul_iff_right₀ Real.two_pi_pos
 
+/-- Outside the disc `‖w‖ ≤ exp (2πR)` with `R ≥ 2`, a point lies on the part `ε s > 2` of the
+end. -/
+theorem two_lt_endSign_mul_re_endCoord_of_notMem (p : PSSPlane) {R : ℝ} (hR : 2 ≤ R) {z : ℝ × ℝ}
+    (hz : z ∉ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :
+    2 < p.endSign * (p.endCoord (Complex.equivRealProdCLM.symm z)).re := by
+  simp only [mem_preimage, Metric.mem_closedBall, dist_zero_right, not_le] at hz
+  have hlog := Real.log_lt_log (Real.exp_pos _) hz
+  rw [Real.log_exp] at hlog
+  rw [endSign_mul_re_endCoord, lt_div_iff₀ (by positivity)]
+  nlinarith [Real.pi_pos]
+
 /-- **The end lift leaves every compact set.** Since `|ℓ(s, t)| = exp (2π s)` for the end lift `ℓ`
 of the positive plane in real coordinates, for every compact subset `K` of the plane there is a
 height beyond which `ℓ` misses `K`. -/
@@ -314,15 +330,6 @@ theorem realChart_negative_cylindricalEndLift_neg (s t : ℝ) :
     realChart negative.cylindricalEndLift (-s, -t) =
       realChart positive.cylindricalEndLift (s, t) := by
   simp [realChart_apply, cylindricalEndLift_negative, ← map_neg]
-
-/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the
-negative plane for `s ≤ -T₀` is `g(-t)` at the image of `(s, t)` under that of the positive plane
-for `s ≥ T₀`. -/
-theorem apply_realChart_positive_cylindricalEndLift_eq_of_negative {X : Type*} {f : ℝ × ℝ → X}
-    {g : ℝ → X} {T₀ : ℝ}
-    (hfg : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → f (realChart negative.cylindricalEndLift ζ) = g ζ.2)
-    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : f (realChart positive.cylindricalEndLift ζ) = g (-ζ.2) := by
-  rw [← hfg (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
 
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
@@ -954,9 +961,10 @@ private theorem intervalIntegral_realChart {X : Type*} {H : ℝ → X → ℝ} (
   simp only [realChart_apply, Complex.equivRealProdCLM_symm_apply]
   exact hper.intervalIntegral_neg_div_two_eq
 
-/-- **The curvature pulled back along the end lift.** The curvature of the perturbation of a PSS
-plane at the image of `(s, t)`, times the Jacobian of the end lift there, is `ε β'(ε s - 1) H(t)`,
-for the sign `ε` of the end and the cutoff `β`. -/
+/-- **The curvature of a PSS plane in end coordinates.** Let `K` be the perturbation of a PSS plane
+given by a period-one `C¹` Hamiltonian `H` on a manifold with a two-form. At the point `φ(s, t)` of
+the plane and the target point `x`, the curvature of `K` times the Jacobian of the end lift `φ` at
+`(s, t)` is `ε β'(ε s - 1) H(t, x)`, for the sign `ε` of the end and the smooth transition `β`. -/
 theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℝ × ℝ) (x : M) :
     (fderiv ℝ (realChart p.cylindricalEndLift) w).det * ω.hamiltonianCurvature
@@ -1004,6 +1012,18 @@ private theorem integrableOn_image_endPiece_hamiltonianCurvature (ω : SmoothTwo
   simp only [smul_eq_mul, abs_of_pos (det_fderiv_realChart_cylindricalEndLift_pos p w),
     det_mul_hamiltonianCurvature_realChart ω hH hHs]
 
+/-- **The curvature vanishes on the pole disc.** At points `‖w‖ < exp (2π)`, near which the
+perturbation of a PSS plane vanishes, so does its curvature, for a manifold target. -/
+theorem hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_norm_lt (ω : SmoothTwoForm I M)
+    {z : ℝ × ℝ} (hz : ‖Complex.equivRealProdCLM.symm z‖ < Real.exp (2 * π)) (x : M) :
+    ω.hamiltonianCurvature (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 := by
+  have h := (Complex.equivRealProdCLM.symm.continuous.tendsto z).eventually
+    (eventually_perturbation_eq_zero (p := p) (H := H) hz)
+  exact ω.hamiltonianCurvature_eq_zero_of_eventuallyEq_zero
+    (h.mono fun w hw ↦ funext fun y ↦ by simp [hw])
+    (h.mono fun w hw ↦ funext fun y ↦ by simp [hw]) x
+
 /-- **The curvature vanishes far out on the end.** On the part `ε s > 2` of the end of a PSS
 plane, where its perturbation is `H(t) dt`, the curvature of the perturbation vanishes, for a
 manifold target. -/
@@ -1034,17 +1054,6 @@ theorem hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt (ω : Smooth
     ω.hamiltonianCurvature_pssPlaneEndComponent_eq_zero hH (Or.inr hw)] at key
   exact (mul_eq_zero.1 key.symm).resolve_left (det_fderiv_realChart_cylindricalEndLift_pos p w).ne'
 
-/-- Outside the disc `‖w‖ ≤ exp (2πR)` with `R ≥ 2`, a point lies on the part `ε s > 2` of the
-end. -/
-private theorem two_lt_endSign_mul_re_endCoord_of_notMem {R : ℝ} (hR : 2 ≤ R) {z : ℝ × ℝ}
-    (hz : z ∉ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :
-    2 < p.endSign * (p.endCoord (Complex.equivRealProdCLM.symm z)).re := by
-  simp only [mem_preimage, Metric.mem_closedBall, dist_zero_right, not_le] at hz
-  have hlog := Real.log_lt_log (Real.exp_pos _) hz
-  rw [Real.log_exp] at hlog
-  rw [endSign_mul_re_endCoord, lt_div_iff₀ (by positivity)]
-  nlinarith [Real.pi_pos]
-
 /-- **The curvature is supported in the disc `‖w‖ ≤ exp (4π)`.** For `R ≥ 2`, the integral of the
 curvature `R_K(u)` of the perturbation of a PSS plane over the disc `‖w‖ ≤ exp (2πR)` is its
 integral over the whole plane, for any map `u` into a manifold. -/
@@ -1060,7 +1069,7 @@ theorem setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall (ω : S
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hz ↦
     ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-      (two_lt_endSign_mul_re_endCoord_of_notMem hR hz) _
+      (p.two_lt_endSign_mul_re_endCoord_of_notMem hR hz) _
 
 variable [FiniteDimensional ℝ E]
 
@@ -1247,16 +1256,10 @@ private theorem floerEnergyDensity_eq_and_hamiltonianCurvature_eq_zero_of_norm_l
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) ∧
     ω.hamiltonianCurvature (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) = 0 := by
-  have hK0 : ∀ᶠ z' in 𝓝 z, ∀ x : M, p.perturbation H (Complex.equivRealProdCLM.symm z') x = 0 :=
-    (Complex.equivRealProdCLM.symm.continuous.tendsto z).eventually
-      (eventually_perturbation_eq_zero (p := p) (H := H) hz)
-  have hK (v : ℂ) : (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) = 0 :=
-    funext fun x ↦ by simp [hK0.self_of_nhds x]
-  refine ⟨?_, ?_⟩
-  · simp [floerEnergyDensity_def, hK 1, hK Complex.I, Pi.zero_def, hamiltonianVectorField_const]
-  · rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (Ks' := fun _ _ ↦ 0) (Kt' := fun _ _ ↦ 0)
-      (hK0.mono fun z' hz' ↦ funext fun y ↦ by simp [hz'])
-      (hK0.mono fun z' hz' ↦ funext fun y ↦ by simp [hz']), hamiltonianCurvature_zero]
+  have hK (v : ℂ) : (fun x : M ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) = 0 :=
+    funext fun x ↦ by simp [perturbation_eq_zero_of_norm_le hz.le x]
+  refine ⟨?_, ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_norm_lt hz _⟩
+  simp [floerEnergyDensity_def, hK 1, hK Complex.I, Pi.zero_def, hamiltonianVectorField_const]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The curvature is integrable over the discs of a PSS plane.** For a continuous map `u` into
@@ -1289,7 +1292,7 @@ theorem integrable_hamiltonianCurvature_pssPlanePerturbation (ω : SmoothTwoForm
   (ω.integrableOn_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs hu 2
     ).integrable_of_forall_notMem_eq_zero fun _ hz ↦
       ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-        (two_lt_endSign_mul_re_endCoord_of_notMem le_rfl hz) _
+        (p.two_lt_endSign_mul_re_endCoord_of_notMem le_rfl hz) _
 
 /-- **The energy identity on discs of a PSS plane, for a manifold target.** Let `K` be the
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional
