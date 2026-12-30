@@ -27,9 +27,9 @@ The homomorphism exists because the fundamental class of `L/K` restricts to the 
 identity on `C_L` lies over the inclusion because `Gal(L/K)` acts faithfully on `C_L`.
 
 The inclusions are compatible with each other in a tower, and with the transition maps
-`W_{M/K} → W_{L/K}`, up to conjugation by `C_L`. The transfers `W_{L/K} → C_L` and `W_{L/E} → C_L`
-have values in the idele classes of `K` and of `E`, and on `W_{L/E}` the first one is the second one
-followed by the norm `N_{E/K}`.
+`W_{M/K} → W_{L/K}`, up to conjugation by `C_L`. If the transfer `W_{L/E} → C_L` sends `w` to the
+image of an idele class `c` of `E`, then the transfer `W_{L/K} → C_L` sends the image of `w` to the
+image of the norm `N_{E/K} c`.
 
 ## Main definitions
 
@@ -294,8 +294,10 @@ theorem exists_eq_conj_relativeGlobalWeilInclusion
   obtain ⟨c, hc⟩ := (InducesAction.isMulCoboundary₁_equivCocycles_iff
     (B := IdeleClassGroup (𝓞 L) L) hE (GroupExtension.Equiv.refl _) e).1 hu
   refine ⟨c, fun w ↦ ?_⟩
-  have h : α w = (relativeGlobalWeilExtension E L).inl c * w *
-    ((relativeGlobalWeilExtension E L).inl c)⁻¹ := hc w
+  -- By definition `e` is `α`, as a function.
+  have he : e w = α w := rfl
+  have h := hc w
+  rw [he, GroupExtension.Equiv.refl_apply, MulAut.conj_apply] at h
   rw [← hα, h, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
 
 variable (K L) in

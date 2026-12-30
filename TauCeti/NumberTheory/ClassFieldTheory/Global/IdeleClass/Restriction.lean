@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Inflation
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.CharacterFormula
+import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Character.Formula
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Transfer
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
