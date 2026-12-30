@@ -56,7 +56,8 @@ theorem coe_extendByZeroₗᵢ (u : D1p0 μ Ω p) :
       (LinearIsometry.continuous _ |>.comp continuous_subtypeVal)) ?_
   intro φ
   rw [extendByZeroₗᵢ_ofTestFunctionₗ, coe_ofTestFunctionₗ, coe_ofTestFunctionₗ]
-  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _ (support_gradient_testFunction_subset φ)
+  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _
+    (ae_of_all _ (Function.support_subset_iff'.1 (support_gradient_testFunction_subset φ)))
     (gradientTestFunctionLp_apply_ae p φ) ?_).symm
   simpa only [TestFunction.coe_monoCLM_of_le le_rfl h] using
     gradientTestFunctionLp_apply_ae (mu := μ) (Omega := Ω') p (TestFunction.monoCLM ℝ φ)

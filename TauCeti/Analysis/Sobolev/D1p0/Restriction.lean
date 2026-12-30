@@ -161,7 +161,7 @@ theorem sobolevEmbeddingL_extendByZeroₗᵢ (h : Ω ≤ Ω') (u : D1p0 μ Ω p)
   intro φ
   rw [extendByZeroₗᵢ_ofTestFunctionₗ, sobolevEmbeddingL_ofTestFunctionₗ hq,
     sobolevEmbeddingL_ofTestFunctionₗ hq]
-  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _ ((subset_tsupport _).trans φ.tsupport_subset)
+  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _ (ae_of_all _ fun _ hx ↦ φ.zero_on_compl hx)
     (testFunctionLp_apply_ae q φ) ?_).symm
   simpa only [TestFunction.coe_monoCLM_of_le le_rfl h] using
     testFunctionLp_apply_ae (mu := μ) (Omega := Ω') q (TestFunction.monoCLM ℝ φ)
