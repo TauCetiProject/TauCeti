@@ -114,7 +114,7 @@ structure IsoOver (U : X.Opens) (E F : GlobalShtuka ha c n x) extends
 
 namespace IsoOver
 
-variable {U U' : X.Opens} {E F G : GlobalShtuka ha c n x}
+variable {U U' W : X.Opens} {E F G : GlobalShtuka ha c n x}
 
 attribute [reassoc] frobeniusIso_hom_comp_app_last
 
@@ -198,14 +198,37 @@ def mono (e : IsoOver U E F) (h : U' ≤ U) : IsoOver U' E F where
 theorem ext_of_app {e e' : IsoOver U E F} (h : ∀ j, (e.app j).hom = (e'.app j).hom) : e = e' :=
   IsoOver.ext (funext fun j ↦ Iso.ext (h j))
 
-@[simp] theorem mono_trans (h : U' ≤ U) (e : IsoOver U E F) (e' : IsoOver U F G) :
-    (e.trans e').mono h = (e.mono h).trans (e'.mono h) :=
+@[simp] theorem ofIso_refl (U : X.Opens) (E : GlobalShtuka ha c n x) :
+    ofIso (Iso.refl E) U = refl U E :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem ofIso_symm (e : E ≅ F) (U : X.Opens) : ofIso e.symm U = (ofIso e U).symm :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem ofIso_trans (e : E ≅ F) (e' : F ≅ G) (U : X.Opens) :
+    ofIso (e ≪≫ e') U = (ofIso e U).trans (ofIso e' U) :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem mono_rfl (e : IsoOver U E F) : e.mono le_rfl = e :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem mono_mono (e : IsoOver U E F) (h : U' ≤ U) (h' : W ≤ U') :
+    (e.mono h).mono h' = e.mono (h'.trans h) :=
   ext_of_app fun j ↦ by simp
 
 @[simp] theorem mono_ofIso (h : U' ≤ U) (e : E ≅ F) : (ofIso e U).mono h = ofIso e U' :=
   ext_of_app fun j ↦ by simp
 
-variable {W : X.Opens}
+@[simp] theorem mono_refl (E : GlobalShtuka ha c n x) (h : U' ≤ U) :
+    (refl U E).mono h = refl U' E :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem mono_symm (e : IsoOver U E F) (h : U' ≤ U) : e.symm.mono h = (e.mono h).symm :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem mono_trans (h : U' ≤ U) (e : IsoOver U E F) (e' : IsoOver U F G) :
+    (e.trans e').mono h = (e.mono h).trans (e'.mono h) :=
+  ext_of_app fun j ↦ by simp
 
 /-- **Isomorphisms of shtukas over opens of the curve glue.** If `W` is the union of `U` and `U'`,
 isomorphisms between `E` and `F` over `U` and over `U'` which agree over `U ⊓ U'` are the

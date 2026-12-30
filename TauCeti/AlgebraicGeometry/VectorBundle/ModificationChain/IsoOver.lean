@@ -145,6 +145,18 @@ def trans (e : IsoOver V C D) (e' : IsoOver V D E) (h : ∀ j, V ⊓ A j ⊓ A''
     (h : ∀ j, V ⊓ A j ⊓ A'' j ≤ A' j) (j : Fin (k + 1)) :
     (e.trans e' h).app j = e.app j ≪≫ e'.app j := (rfl)
 
+@[simp] lemma ofIso_refl (C : ModificationChain n A) (V : X.Opens) :
+    ofIso (Iso.refl C) V = refl V C := by
+  ext j : 3; simp
+
+@[simp] lemma ofIso_symm {C D : ModificationChain n A} (e : C ≅ D) (V : X.Opens) :
+    ofIso e.symm V = (ofIso e V).symm := by
+  ext j : 3; simp
+
+@[simp] lemma ofIso_trans {C D E : ModificationChain n A} (e : C ≅ D) (e' : D ≅ E) (V : X.Opens) :
+    ofIso (e ≪≫ e') V = (ofIso e V).trans (ofIso e' V) fun _ ↦ inf_le_right := by
+  ext j : 3; simp
+
 /-- The restriction of an isomorphism over `V` to a smaller open. -/
 def mono (e : IsoOver V C D) (h : V' ≤ V) : IsoOver V' C D where
   app j := asIso (restrictOpenHom h (e.app j).hom)
@@ -153,6 +165,30 @@ def mono (e : IsoOver V C D) (h : V' ≤ V) : IsoOver V' C D where
 
 @[simp] lemma mono_app (e : IsoOver V C D) (h : V' ≤ V) (j : Fin (k + 1)) :
     (e.mono h).app j = asIso (restrictOpenHom h (e.app j).hom) := (rfl)
+
+@[simp] lemma mono_rfl (e : IsoOver V C D) : e.mono le_rfl = e := by
+  ext j : 3; simp
+
+@[simp] lemma mono_mono (e : IsoOver V C D) (h : V' ≤ V) (h' : W ≤ V') :
+    (e.mono h).mono h' = e.mono (h'.trans h) := by
+  ext j : 3; simp
+
+@[simp] lemma mono_ofIso {C D : ModificationChain n A} (e : C ≅ D) (h : V' ≤ V) :
+    (ofIso e V).mono h = ofIso e V' := by
+  ext j : 3; simp
+
+@[simp] lemma mono_refl (C : ModificationChain n A) (h : V' ≤ V) :
+    (refl V C).mono h = refl V' C := by
+  ext j : 3; simp
+
+@[simp] lemma mono_symm (e : IsoOver V C D) (h : V' ≤ V) : e.symm.mono h = (e.mono h).symm := by
+  ext j : 3; simp [← restrictOpenHom_inv]
+
+@[simp] lemma mono_trans (e : IsoOver V C D) (e' : IsoOver V D E)
+    (hA : ∀ j, V ⊓ A j ⊓ A'' j ≤ A' j) (h : V' ≤ V) :
+    (e.trans e' hA).mono h = (e.mono h).trans (e'.mono h)
+      fun j ↦ (inf_le_inf_right _ (inf_le_inf_right _ h)).trans (hA j) := by
+  ext j : 3; simp
 
 /-- The pullback of an isomorphism over `V` along `g : Y ⟶ X` is an isomorphism over `g⁻¹ V` of the
 pulled-back chains. -/

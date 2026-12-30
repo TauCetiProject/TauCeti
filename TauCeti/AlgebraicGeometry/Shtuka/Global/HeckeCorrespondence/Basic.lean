@@ -39,6 +39,10 @@ complements `U` and `U'`, disjointness says that `U ⊔ U' = ⊤`, and `U ⊓ U'
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence`: the groupoid of pairs of shtukas
   with an isomorphism over `U`. Its projections to the source and to the target are `Comma.fst` and
   `Comma.snd`;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.restrict`: a modification along `T` is
+  one along every larger set. This is transitive by
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.restrictTrans`, and compatible with
+  composition by `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.compCompRestrict`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.diagonal`: the identity modification,
   an equivalence for `U = ⊤`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.HeckeCorrespondence.comp`: the composition;
@@ -70,7 +74,7 @@ noncomputable section
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of k))}
   {I : Type*} [Fintype I] {m : ℕ} {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ}
-  {x : I → (S ⟶ Over.mk f)} {U U' : X.Opens}
+  {x : I → (S ⟶ Over.mk f)} {U U' W W' : X.Opens}
 
 variable (ha c n x) in
 /-- The groupoid of global shtukas on `X` with isomorphisms over the open `U` of `X` as morphisms.
@@ -118,8 +122,34 @@ variable (ha c n x) in
 def restrict (h : U' ≤ U) : OnOpen ha c n x U ⥤ OnOpen ha c n x U' where
   obj E := ⟨E.shtuka⟩
   map e := ⟨e.isoOver.mono h⟩
-  map_id E := hom_ext (IsoOver.ext_of_app fun j ↦ by simp)
+  map_id E := hom_ext (by simp)
   map_comp e e' := hom_ext (by simp)
+
+variable (ha c n x U) in
+/-- Restricting isomorphisms over `U` to `U` does not change them. -/
+def restrictRefl : restrict ha c n x (le_refl U) ≅ 𝟭 (OnOpen ha c n x U) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun e ↦ hom_ext (by simp))
+
+@[simp] theorem restrictRefl_hom_app (E : OnOpen ha c n x U) :
+    (restrictRefl ha c n x U).hom.app E = 𝟙 E := (rfl)
+
+@[simp] theorem restrictRefl_inv_app (E : OnOpen ha c n x U) :
+    (restrictRefl ha c n x U).inv.app E = 𝟙 E := (rfl)
+
+variable (ha c n x) in
+/-- Restricting isomorphisms over `U` to `U'` and then to a smaller open `W` is restricting them to
+`W`. -/
+def restrictTrans (h : U' ≤ U) (h' : W ≤ U') :
+    restrict ha c n x h ⋙ restrict ha c n x h' ≅ restrict ha c n x (h'.trans h) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun e ↦ hom_ext (by simp))
+
+@[simp] theorem restrictTrans_hom_app (h : U' ≤ U) (h' : W ≤ U') (E : OnOpen ha c n x U) :
+    (restrictTrans ha c n x h h').hom.app E = 𝟙 ((restrict ha c n x (h'.trans h)).obj E) :=
+  (rfl)
+
+@[simp] theorem restrictTrans_inv_app (h : U' ≤ U) (h' : W ≤ U') (E : OnOpen ha c n x U) :
+    (restrictTrans ha c n x h h').inv.app E = 𝟙 ((restrict ha c n x (h'.trans h)).obj E) :=
+  (rfl)
 
 end OnOpen
 
@@ -130,8 +160,8 @@ to `U`. -/
 def toOnOpen (U : X.Opens) : Core (GlobalShtuka ha c n x) ⥤ OnOpen ha c n x U where
   obj E := ⟨E.of⟩
   map e := ⟨.ofIso e.iso U⟩
-  map_id E := OnOpen.hom_ext (IsoOver.ext_of_app fun j ↦ by simp)
-  map_comp e e' := OnOpen.hom_ext (IsoOver.ext_of_app fun j ↦ by simp)
+  map_id E := OnOpen.hom_ext (IsoOver.ofIso_refl U E.of)
+  map_comp e e' := OnOpen.hom_ext (IsoOver.ofIso_trans e.iso e'.iso U)
 
 @[simp] theorem OnOpen.restrict_obj_toOnOpen_obj (h : U' ≤ U) (E : Core (GlobalShtuka ha c n x)) :
     (OnOpen.restrict ha c n x h).obj ((toOnOpen ha c n x U).obj E) = (toOnOpen ha c n x U').obj E :=
@@ -222,25 +252,80 @@ section Restrict
 
 variable (h : U' ≤ U) {E F : HeckeCorrespondence ha c n x U}
 
-@[simp] theorem restrict_obj_left : ((restrict ha c n x h).obj E).left = E.left := (rfl)
+@[simp] theorem restrict_obj_left : ((restrict ha c n x h).obj E).left = E.left := rfl
 
-@[simp] theorem restrict_obj_right : ((restrict ha c n x h).obj E).right = E.right := (rfl)
+@[simp] theorem restrict_obj_right : ((restrict ha c n x h).obj E).right = E.right := rfl
 
 @[simp] theorem restrict_obj_hom :
     ((restrict ha c n x h).obj E).hom = (OnOpen.restrict ha c n x h).map E.hom := by
   simp [restrict]
 
 @[simp] theorem restrict_map_left (e : E ⟶ F) : ((restrict ha c n x h).map e).left = e.left :=
-  (rfl)
+  rfl
 
 @[simp] theorem restrict_map_right (e : E ⟶ F) : ((restrict ha c n x h).map e).right = e.right :=
-  (rfl)
+  rfl
+
+variable (ha c n x U) in
+/-- Restricting modifications over `U` to `U` does not change them. -/
+def restrictRefl : restrict ha c n x (le_refl U) ≅ 𝟭 (HeckeCorrespondence ha c n x U) :=
+  NatIso.ofComponents (fun E ↦ Comma.isoMk (Iso.refl E.left) (Iso.refl E.right)
+    (OnOpen.hom_ext (by simp))) (fun e ↦ Comma.hom_ext _ _ (by simp) (by simp))
+
+@[simp] theorem restrictRefl_hom_app_left (E : HeckeCorrespondence ha c n x U) :
+    ((restrictRefl ha c n x U).hom.app E).left = 𝟙 E.left := (rfl)
+
+@[simp] theorem restrictRefl_hom_app_right (E : HeckeCorrespondence ha c n x U) :
+    ((restrictRefl ha c n x U).hom.app E).right = 𝟙 E.right := (rfl)
+
+@[simp] theorem restrictRefl_inv_app_left (E : HeckeCorrespondence ha c n x U) :
+    ((restrictRefl ha c n x U).inv.app E).left = 𝟙 E.left := (rfl)
+
+@[simp] theorem restrictRefl_inv_app_right (E : HeckeCorrespondence ha c n x U) :
+    ((restrictRefl ha c n x U).inv.app E).right = 𝟙 E.right := (rfl)
+
+variable (ha c n x) in
+/-- Restricting modifications over `U` to `U'` and then to a smaller open `W` is restricting them to
+`W`. -/
+def restrictTrans (h' : W ≤ U') :
+    restrict ha c n x h ⋙ restrict ha c n x h' ≅ restrict ha c n x (h'.trans h) :=
+  NatIso.ofComponents (fun E ↦ Comma.isoMk (Iso.refl E.left) (Iso.refl E.right)
+    (OnOpen.hom_ext (by simp))) (fun e ↦ Comma.hom_ext _ _ (by simp) (by simp))
+
+@[simp] theorem restrictTrans_hom_app_left (h' : W ≤ U') (E : HeckeCorrespondence ha c n x U) :
+    ((restrictTrans ha c n x h h').hom.app E).left = 𝟙 E.left := (rfl)
+
+@[simp] theorem restrictTrans_hom_app_right (h' : W ≤ U') (E : HeckeCorrespondence ha c n x U) :
+    ((restrictTrans ha c n x h h').hom.app E).right = 𝟙 E.right := (rfl)
+
+@[simp] theorem restrictTrans_inv_app_left (h' : W ≤ U') (E : HeckeCorrespondence ha c n x U) :
+    ((restrictTrans ha c n x h h').inv.app E).left = 𝟙 E.left := (rfl)
+
+@[simp] theorem restrictTrans_inv_app_right (h' : W ≤ U') (E : HeckeCorrespondence ha c n x U) :
+    ((restrictTrans ha c n x h h').inv.app E).right = 𝟙 E.right := (rfl)
+
+variable (ha c n x) in
+/-- The restriction of the identity modification is the identity modification. -/
+def diagonalCompRestrict :
+    diagonal ha c n x U ⋙ restrict ha c n x h ≅ diagonal ha c n x U' :=
+  NatIso.ofComponents (fun E ↦ Comma.isoMk (Iso.refl E) (Iso.refl E)
+    (OnOpen.hom_ext (by simp))) (fun e ↦ Comma.hom_ext _ _ (by simp) (by simp))
+
+@[simp] theorem diagonalCompRestrict_hom_app_left (E : Core (GlobalShtuka ha c n x)) :
+    ((diagonalCompRestrict ha c n x h).hom.app E).left = 𝟙 E := (rfl)
+
+@[simp] theorem diagonalCompRestrict_hom_app_right (E : Core (GlobalShtuka ha c n x)) :
+    ((diagonalCompRestrict ha c n x h).hom.app E).right = 𝟙 E := (rfl)
+
+@[simp] theorem diagonalCompRestrict_inv_app_left (E : Core (GlobalShtuka ha c n x)) :
+    ((diagonalCompRestrict ha c n x h).inv.app E).left = 𝟙 E := (rfl)
+
+@[simp] theorem diagonalCompRestrict_inv_app_right (E : Core (GlobalShtuka ha c n x)) :
+    ((diagonalCompRestrict ha c n x h).inv.app E).right = 𝟙 E := (rfl)
 
 end Restrict
 
 section Comp
-
-variable {W : X.Opens}
 
 variable (ha c n x) in
 /-- Pairs of composable modifications: the fibre product of the Hecke correspondences for `U` and
@@ -277,6 +362,29 @@ def comp (h : W ≤ U) (h' : W ≤ U') :
         simp only [restrict_obj_hom, restrict_map_left, restrict_map_right] at h₁ h₂
         rw [reassoc_of% h₁, ← Functor.map_comp_assoc, Composable.fst_right_comp_iso_hom,
           Functor.map_comp_assoc, h₂, Category.assoc, Category.assoc] }
+
+variable (ha c n x) in
+/-- Restricting a composite over `W` to a smaller open `W'` gives the composite over `W'`. -/
+def compCompRestrict (h : W ≤ U) (h' : W ≤ U') (hW : W' ≤ W) :
+    comp ha c n x h h' ⋙ restrict ha c n x hW ≅ comp ha c n x (hW.trans h) (hW.trans h') :=
+  NatIso.ofComponents (fun z ↦ Comma.isoMk (Iso.refl z.fst.left) (Iso.refl z.snd.right)
+    (OnOpen.hom_ext (by simp))) (fun e ↦ Comma.hom_ext _ _ (by simp) (by simp))
+
+@[simp] theorem compCompRestrict_hom_app_left (h : W ≤ U) (h' : W ≤ U') (hW : W' ≤ W)
+    (z : Composable ha c n x U U') :
+    ((compCompRestrict ha c n x h h' hW).hom.app z).left = 𝟙 z.fst.left := (rfl)
+
+@[simp] theorem compCompRestrict_hom_app_right (h : W ≤ U) (h' : W ≤ U') (hW : W' ≤ W)
+    (z : Composable ha c n x U U') :
+    ((compCompRestrict ha c n x h h' hW).hom.app z).right = 𝟙 z.snd.right := (rfl)
+
+@[simp] theorem compCompRestrict_inv_app_left (h : W ≤ U) (h' : W ≤ U') (hW : W' ≤ W)
+    (z : Composable ha c n x U U') :
+    ((compCompRestrict ha c n x h h' hW).inv.app z).left = 𝟙 z.fst.left := (rfl)
+
+@[simp] theorem compCompRestrict_inv_app_right (h : W ≤ U) (h' : W ≤ U') (hW : W' ≤ W)
+    (z : Composable ha c n x U U') :
+    ((compCompRestrict ha c n x h h' hW).inv.app z).right = 𝟙 z.snd.right := (rfl)
 
 namespace Composable
 
