@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 public import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.Algebra.QuadraticDiscriminant.UniqueFactorization
 import TauCeti.Algebra.Squarefree
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Operations

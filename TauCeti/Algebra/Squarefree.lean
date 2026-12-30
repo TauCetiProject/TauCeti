@@ -43,9 +43,6 @@ natural numbers, and integers that Mathlib does not provide directly.
   Mathlib's `exists_sq_mul_squarefree`.
 * `Squarefree.dvd_of_sq_dvd_mul_sq`: in a unique factorization monoid, if `d ^ 2` divides
   `q * s ^ 2` with `q` squarefree, then `d` divides `s`.
-* `TauCeti.dvd_two_mul_sub_iff_dvd_sq_add_four_mul`: in a commutative ring with unique
-  factorization, under Dedekind's criterion, the two roots of `X² - b X - a` modulo `p` agree
-  exactly when `p` divides the discriminant.
 
 ### Natural numbers and integers
 
@@ -179,25 +176,6 @@ theorem Squarefree.dvd_of_sq_dvd_mul_sq {R : Type*} [CommMonoidWithZero R]
   have hdq : d ^ 2 ∣ q := hds.pow.dvd_of_dvd_mul_right
     ((mul_dvd_mul_iff_left (pow_ne_zero 2 (left_ne_zero_of_mul hs))).1 h)
   exact mul_dvd_mul_left g (hq d (sq d ▸ hdq)).dvd
-
-/-- Let `r` be a root of `f = X² - b X - a` modulo `p` in a commutative ring with unique
-factorization, and suppose that Dedekind's criterion holds at `r`: no non-unit `q` has both
-`q ∣ f'(r) = 2r - b` and `q² ∣ f(r)`. Then `r` and the second root `b - r` agree modulo `p` exactly
-when `p` divides the discriminant `b² + 4a`. Indeed `(2r - b)² = b² + 4a + 4 f(r)`, and a common
-divisor of the discriminant and `f(r)` is squarefree. -/
-theorem TauCeti.dvd_two_mul_sub_iff_dvd_sq_add_four_mul {R : Type*} [CommRing R]
-    [UniqueFactorizationMonoid R] {p a b r : R} (hr : p ∣ r ^ 2 - b * r - a)
-    (h : ∀ q : R, ¬ IsUnit q → ¬ (q ∣ 2 * r - b ∧ q ^ 2 ∣ r ^ 2 - b * r - a)) :
-    p ∣ 2 * r - b ↔ p ∣ b ^ 2 + 4 * a := by
-  have hsq : (2 * r - b) ^ 2 = 4 * (r ^ 2 - b * r - a) + (b ^ 2 + 4 * a) := by ring
-  rw [← dvd_add_right (b := 4 * (r ^ 2 - b * r - a)) (c := b ^ 2 + 4 * a) (hr.mul_left 4), ← hsq]
-  refine ⟨fun hp ↦ dvd_pow hp two_ne_zero, fun hp ↦ ?_⟩
-  have hsf : Squarefree p := fun q hq ↦ by
-    rw [← sq] at hq
-    by_contra hu
-    exact h q hu
-      ⟨(UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).mp (hq.trans hp), hq.trans hr⟩
-  exact hsf.isRadical 2 _ hp
 
 /-! ### Natural numbers and integers -/
 
