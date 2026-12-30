@@ -27,9 +27,9 @@ and its form over a single half-line (both DLMF 5.9.18)
 
 from the exponential-integral tail integrability in
 `TauCeti.Analysis.SpecialFunctions.ImproperIntegrals` and the `log t * exp (-t)` kernel identities
-in `TauCeti.Analysis.SpecialFunctions.Integrals.LogMulExpNeg`. The second integral is the value at
-`z = 1` of Dirichlet's integral for the digamma function, `Complex.digamma_eq_integral_one_add`,
-which is derived from it.
+in `TauCeti.Analysis.SpecialFunctions.Integrals.LogMulExpNeg`. The second integral is `−ψ(1)` in
+Dirichlet's integral for the digamma function, `Complex.digamma_eq_integral_one_add`, which is
+derived from it.
 
 ## Main results
 
