@@ -215,12 +215,22 @@ theorem IsHorizontal.codRestrict_kerConnection {cN : ModuleConnection d N}
     cL.IsHorizontal (hf.kerConnection hr hk) (g.codRestrict (LinearMap.ker f) hfg) :=
   hg.codRestrict hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) hfg
 
+/-- Contraction of `hf.kerConnection hr hk` agrees with contraction of `c` on `ker f`. -/
+@[simp]
+theorem IsHorizontal.coe_contract_kerConnection [Module R M] [IsScalarTower R A M]
+    {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω))
+    (φ : Ω →ₗ[A] A) (m : LinearMap.ker f) :
+    ((hf.kerConnection hr hk).contract φ m : M) = c.contract φ m :=
+  ((hf.isHorizontal_subtype_kerConnection hr hk).contract φ m).symm
+
 end Ker
 
-section Eval
+section EvalRestrict
 
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
 
 /-- Covariant derivative of `c.restrict P hP h` agrees with `c.evalDerivation` on `P`. -/
 @[simp]
@@ -230,6 +240,13 @@ theorem coe_evalDerivation_restrict (c : ModuleConnection (KaehlerDifferential.D
     (D : Derivation R A A) (m : P) :
     ((c.restrict P hP h).evalDerivation D m : M) = c.evalDerivation D m :=
   ((isHorizontal_subtype_restrict hP h).evalDerivation D m).symm
+
+end EvalRestrict
+
+section Eval
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
 
 /-- A horizontal submodule of a flat connection is flat. -/
 theorem IsFlat.restrict {c : ModuleConnection (KaehlerDifferential.D R A) M} (hc : c.IsFlat)
