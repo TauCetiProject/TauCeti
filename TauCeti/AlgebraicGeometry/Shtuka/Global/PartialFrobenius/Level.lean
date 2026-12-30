@@ -39,7 +39,8 @@ Frobenius maps to the base change of the given one
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.legsAvoid_rotateLegs_iff`: the legs after the partial
-  Frobenius avoid `N` if and only if the given legs do;
+  Frobenius avoid `N` if and only if the given legs do, and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.legsAvoid_iterate_rotateLegs_iff` for several steps;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.partialFrobeniusRestrictLevel`: the restriction to `N` of
   the partial Frobenius of a shtuka is the restriction of the shtuka;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.partialFrobenius`: the partial Frobenius of
@@ -52,7 +53,10 @@ Frobenius maps to the base change of the given one
   in the shtuka and commutes with restriction to a smaller level and with base change;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.partialFrobenius_smul`: it is equivariant;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.iteratePartialFrobenius`: the iterated
-  partial Frobenius of a level structure;
+  partial Frobenius of a level structure, with the same compatibilities
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.iteratePartialFrobenius_mapIso_trans`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.iteratePartialFrobenius_smul` and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict_iteratePartialFrobenius`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.iteratePartialFrobenius_eq_baseChange`:
   its comparison with the total Frobenius after `m + 1` steps, and
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.partialFrobenius_eq_baseChange_of_oneBlock`
@@ -102,6 +106,15 @@ theorem legsAvoid_rotateLegs_iff (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.
   rw [legsAvoid_iff, legsAvoid_iff, Fin.forall_fin_succ', Fin.forall_fin_succ, and_comm]
   simp only [legsCompl_rotateLegs_castSucc, legsCompl_rotateLegs_last,
     levelMap_preimage_partialFrobenius_preimage_eq_top_iff]
+
+/-- The legs obtained by applying `rotateLegs` any number of times avoid `N` if and only if the
+given legs do. -/
+@[simp]
+theorem legsAvoid_iterate_rotateLegs_iff (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f))) (r : ℕ) :
+    LegsAvoid ((rotateLegs ha)^[r] l).1 ((rotateLegs ha)^[r] l).2 i ↔ LegsAvoid l.1 l.2 i := by
+  induction r with
+  | zero => rfl
+  | succ r ih => rw [Function.iterate_succ_apply', legsAvoid_rotateLegs_iff, ih]
 
 end LegsAvoid
 
@@ -434,10 +447,54 @@ theorem iteratePartialFrobenius_succ {r : ℕ}
         (fun l hl ↦ h (l + 1) (Nat.succ_lt_succ hl)) hN')).iteratePartialFrobenius
           (L := fun l ↦ L (l + 1)) (fun l hl ↦ h (l + 1) (Nat.succ_lt_succ hl)) hN' := (rfl)
 
-/-! In the proofs below, the `(r + 1)`-fold partial Frobenius is matched with the first partial
-Frobenius followed by the `r`-fold one, and the bundles of a restriction or a base change with the
-pulled-back bundles, by unfolding the functors. As above, equations are composed as terms, because
-rewriting would change the types of the morphisms. -/
+/-! In the proofs below, the `0`-fold partial Frobenius is matched with the identity, the
+`(r + 1)`-fold one with the first partial Frobenius followed by the `r`-fold one, and the bundles of
+a restriction or a base change with the pulled-back bundles, by unfolding the functors. As above,
+equations are composed as terms, because rewriting would change the types of the morphisms. -/
+
+/-- The iterated partial Frobenius of level structures commutes with transport along an isomorphism
+of shtukas. -/
+@[simp]
+theorem iteratePartialFrobenius_mapIso_trans {r : ℕ}
+    (h : ∀ l < r, IsPartialFrobeniusAdmissible ha (b l) (z l) (b (l + 1)) (z (l + 1)))
+    (hN' : LegsAvoid (b r) (z r) i) {F : GlobalShtuka ha (b 0) n (z 0)} (e : E ≅ F)
+    (φ : LevelStructure hN F) :
+    iteratePartialFrobenius (E := E) h hN' ((restrictLevel i hN).mapIso e ≪≫ φ) =
+      (restrictLevel i hN').mapIso ((GlobalShtuka.iteratePartialFrobenius h).mapIso e) ≪≫
+        φ.iteratePartialFrobenius h hN' := by
+  induction r generalizing L with
+  | zero => rfl
+  | succ r ih =>
+    rw [iteratePartialFrobenius_succ, iteratePartialFrobenius_succ, partialFrobenius_mapIso_trans]
+    exact ih (L := fun l ↦ L (l + 1)) (fun l hl ↦ h (l + 1) (Nat.succ_lt_succ hl)) hN' _ _
+
+/-- The iterated partial Frobenius is equivariant for changes of the level structure. -/
+@[simp]
+theorem iteratePartialFrobenius_smul {r : ℕ}
+    (h : ∀ l < r, IsPartialFrobeniusAdmissible ha (b l) (z l) (b (l + 1)) (z (l + 1)))
+    (hN' : LegsAvoid (b r) (z r) i)
+    (σ : Aut (trivial ha (PEmpty.elim : PEmpty.{1} → Fin (m + 1)) n
+      (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom)))) (φ : LevelStructure hN E) :
+    iteratePartialFrobenius (E := E) h hN' (σ • φ) = σ • φ.iteratePartialFrobenius h hN' := by
+  induction r generalizing L with
+  | zero => rfl
+  | succ r ih =>
+    rw [iteratePartialFrobenius_succ, iteratePartialFrobenius_succ, partialFrobenius_smul]
+    exact ih (L := fun l ↦ L (l + 1)) (fun l hl ↦ h (l + 1) (Nat.succ_lt_succ hl)) hN' _
+
+/-- The iterated partial Frobenius of level structures commutes with restriction to a smaller
+level. -/
+theorem restrict_iteratePartialFrobenius {r : ℕ}
+    (h : ∀ l < r, IsPartialFrobeniusAdmissible ha (b l) (z l) (b (l + 1)) (z (l + 1)))
+    (hN' : LegsAvoid (b r) (z r) i) (φ : LevelStructure hN E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
+    (hu : u ≫ i = i') (h₁' : LegsAvoid (b r) (z r) i') :
+    (φ.iteratePartialFrobenius h hN').restrict u hu h₁' =
+      (φ.restrict u hu (legsAvoid_of_iterate h h₁')).iteratePartialFrobenius h h₁' := by
+  induction r generalizing L with
+  | zero => rfl
+  | succ r ih =>
+    rw [iteratePartialFrobenius_succ, iteratePartialFrobenius_succ, ← restrict_partialFrobenius]
+    exact ih (L := fun l ↦ L (l + 1)) (fun l hl ↦ h (l + 1) (Nat.succ_lt_succ hl)) hN' _ h₁'
 
 /-- The trivialization of the bundle `E_{j + r}` of the `r`-fold partial Frobenius of a shtuka is
 the given one. -/

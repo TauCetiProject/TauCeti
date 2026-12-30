@@ -128,8 +128,8 @@ section RotateLegs
 
 variable (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f)))
 
-/-- For `j < m`, the complement of the `j`-th block of the legs `rotateLegs` is the complement of the
-`(j + 1)`-st block of the given legs. -/
+/-- For `j < m`, the complement of the `j`-th block of the legs `rotateLegs` is the complement of
+the `(j + 1)`-st block of the given legs. -/
 @[simp]
 theorem legsCompl_rotateLegs_castSucc (j : Fin m) :
     legsCompl (rotateLegs ha l).1 (rotateLegs ha l).2 j.castSucc = legsCompl l.1 l.2 j.succ := by
