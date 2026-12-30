@@ -130,26 +130,22 @@ theorem eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup (h2 : IsLeftRegular 
   let w := v - v.coeff (tabloid t) • polytabloid (R := R) t
   suffices hw : w = 0 from sub_eq_zero.mp hw
   have hw₀ : w.coeff (tabloid t) = 0 := by simp [w]
-  have hcoeff (q : Equiv.Perm (Fin μ.card)) (hq : q ∈ colSubgroup t)
-      (T : Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) :
-      w.coeff (q⁻¹ • T) = ((Equiv.Perm.sign q : ℤ) : R) * w.coeff T := by
-    have hw : (permutationModule (R := R) (shapePartition μ)).ρ q w =
+  have hsign (q : Equiv.Perm (Fin μ.card)) (hq : q ∈ colSubgroup t) :
+      (permutationModule (R := R) (shapePartition μ)).ρ q w =
         ((Equiv.Perm.sign q : ℤ) : R) • w := by
-      dsimp only [w]
-      rw [map_sub, hv q hq, map_smul, ← polytabloid_relabel,
-        polytabloid_relabel_of_mem_colSubgroup hq, smul_sub, smul_comm (v.coeff (tabloid t))]
-    rw [← Representation.coeff_ofMulAction, hw, MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+    dsimp only [w]
+    rw [map_sub, hv q hq, map_smul, ← polytabloid_relabel,
+      polytabloid_relabel_of_mem_colSubgroup hq, smul_sub, smul_comm (v.coeff (tabloid t))]
   ext T
   rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   obtain ⟨s, rfl⟩ := tabloid_surjective T
   by_cases h : RowMeetsColumnTwice s t
-  · -- A column transposition fixes this tabloid but negates its coefficient.
-    obtain ⟨x, y, hxy, hr, hc⟩ := (rowMeetsColumnTwice_def _ _).mp h
-    apply h2.isSMulRegular.eq_zero_of_eq_neg
-    simpa [Equiv.Perm.sign_swap hxy, smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hr)]
-      using hcoeff _ (swap_mem_colSubgroup hc) (tabloid s)
+  · obtain ⟨x, y, hxy, hr, hc⟩ := (rowMeetsColumnTwice_def _ _).mp h
+    exact h2.isSMulRegular.eq_zero_of_eq_neg (t.coeff_eq_neg_of_swap_smul_eq_self hsign hxy hc
+      (smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hr)))
   · obtain ⟨q, hq, hs⟩ := exists_mem_colSubgroup_tabloid_eq_inv_smul h
-    rw [hs, hcoeff q hq, hw₀, mul_zero]
+    rw [hs, ← Representation.coeff_ofMulAction, hsign q hq, MonoidAlgebra.coeff_smul_apply,
+      hw₀, smul_zero]
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 

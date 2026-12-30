@@ -127,7 +127,7 @@ instance instSimpleSpechtModuleℂ (μ : n.Partition) : Simple (spechtModuleℂ 
 @[simp]
 theorem spechtModuleℂ_iso_iff (μ ν : n.Partition) :
     Nonempty (spechtModuleℂ μ ≅ spechtModuleℂ ν) ↔ μ = ν := by
-  rw [← spechtModule_iso_iff μ ν]
+  rw [← spechtModule_iso_iff (R := ℚ) μ ν (fun _ ↦ two_ne_zero)]
   simpa only [spechtModuleℂ_def, nonempty_fdRepIso_iff, FDRep.of_ρ'] using
     Representation.nonempty_equiv_baseChange_iff (L := ℂ)
       (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) ν).ρ

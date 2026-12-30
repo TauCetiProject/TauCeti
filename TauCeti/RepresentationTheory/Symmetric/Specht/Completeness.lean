@@ -106,7 +106,8 @@ because its left-hand side mentions only the `FDRep` object. -/
 theorem nonempty_linearEquiv_spechtModule_asModule_iff (μ ν : n.Partition) :
     Nonempty (_root_.Representation.asModule (spechtModule (R := ℚ) μ).ρ ≃ₗ[ℚ[Equiv.Perm (Fin n)]]
       _root_.Representation.asModule (spechtModule (R := ℚ) ν).ρ) ↔ μ = ν := by
-  refine ⟨fun ⟨f⟩ ↦ (spechtModule_iso_iff μ ν).mp ⟨fdRepIsoOfAsModuleLinearEquiv f⟩, ?_⟩
+  refine ⟨fun ⟨f⟩ ↦ (spechtModule_iso_iff (R := ℚ) μ ν (fun _ ↦ two_ne_zero)).mp
+    ⟨fdRepIsoOfAsModuleLinearEquiv f⟩, ?_⟩
   rintro rfl
   exact ⟨LinearEquiv.refl _ _⟩
 
@@ -194,7 +195,7 @@ theorem spechtModuleFDRepClass_bijective :
   · intro μ ν h
     rw [spechtModuleFDRepClass_def, spechtModuleFDRepClass_def,
       SimpleFDRepClasses.mk_eq_mk_iff] at h
-    exact (spechtModule_iso_iff μ ν).mp h
+    exact (spechtModule_iso_iff (R := ℚ) μ ν (fun _ ↦ two_ne_zero)).mp h
   · refine SimpleFDRepClasses.ind (fun X hX ↦ ?_)
     let _ := hX
     have : _root_.Representation.IsIrreducible X.ρ :=
