@@ -342,17 +342,10 @@ theorem exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_
   intro B
   have hcl : closure (B : Set (EuclideanSpace ℝ ι)) ⊆ closedBall x₀ R :=
     closure_ball_subset_closedBall
-  have hbound : ∀ᵐ x ∂mu.restrict B, ∀ η ξ : EuclideanSpace ℝ ι,
-      |η ⬝ᵥ (a x *ᵥ ξ)| ≤ max Lam 0 * ‖η‖ * ‖ξ‖ := by
-    filter_upwards [ha_bound] with x hx η ξ
-    exact (hx η ξ).trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg η)) (norm_nonneg ξ))
   exact hu.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCompact
     (setIntegral_matrixBilinearForm_eq_zero_of_le (ball_subset_closedBall.trans hsub)
       (setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff heq))
-    (memLp_energyIntegrand_of_ae_bounds (Omega := B) (b := 0) (c := 0) (beta := 0) (gamma := 0)
-      (le_max_right Lam 0) ha aestronglyMeasurable_const aestronglyMeasurable_const hbound
-      (by simp) (by simp))
+    (memLp_energyIntegrand_zero_zero_of_abs_le (Omega := B) ha ha_bound)
     Metric.isCompact_closure_ball (hcl.trans hsub)
 
 end ClassicalWeak

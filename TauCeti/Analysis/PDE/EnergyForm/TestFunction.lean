@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 
 /-!
 # The Sobolev energy form against test functions
@@ -81,7 +82,7 @@ theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     (φ : 𝓓(V, ℝ)) :
     ∫ x in V, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂μ = 0 := by
   let ψ : 𝓓(U, ℝ) := TestFunction.monoCLM ℝ φ
-  have hψ : (ψ : EuclideanSpace ℝ ι → ℝ) = φ := by simp [ψ, TestFunction.monoCLM_apply, hVU]
+  have hψ : (ψ : EuclideanSpace ℝ ι → ℝ) = φ := TestFunction.coe_monoCLM_of_le le_rfl hVU φ
   have hs : tsupport (ψ : EuclideanSpace ℝ ι → ℝ) ⊆ V := hψ ▸ φ.tsupport_subset
   simpa only [zero_mul, inner_zero_left, integral_zero, add_zero, hψ] using
     setIntegral_matrixBilinearForm_eq_of_tsupport_subset (W := G) (f := fun _ ↦ 0) (G := fun _ ↦ 0)
