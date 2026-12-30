@@ -118,6 +118,23 @@ theorem gasKernel_nonneg_of_pos {s : ℝ} (hs : 0 < s) (x : E) : 0 ≤ gasKernel
   · rw [gasKernel_of_ne_zero hs.ne' hx]
     exact EReal.coe_nonneg.mpr (div_nonneg (Real.rpow_nonneg (norm_nonneg x) _) hs.le)
 
+/-- The gas kernel is bounded above by a real constant where the norm is bounded away from zero. -/
+theorem exists_gasKernel_le_of_le_norm {s ε : ℝ} (hε : 0 < ε) :
+    ∃ M : ℝ, ∀ x : E, ε ≤ ‖x‖ → gasKernel s x ≤ M := by
+  rcases lt_trichotomy s 0 with hs | rfl | hs
+  · refine ⟨0, fun x _ ↦ ?_⟩
+    rw [gasKernel_of_neg hs, EReal.coe_le_coe_iff]
+    exact div_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg (norm_nonneg x) _) hs.le
+  · refine ⟨-Real.log ε, fun x hx ↦ ?_⟩
+    rw [gasKernel_zero_apply_of_ne_zero (ne_zero_of_norm_ne_zero (hε.trans_le hx).ne'),
+      EReal.coe_le_coe_iff, neg_le_neg_iff]
+    exact Real.log_le_log hε hx
+  · refine ⟨ε ^ (-s) / s, fun x hx ↦ ?_⟩
+    rw [gasKernel_of_ne_zero hs.ne' (ne_zero_of_norm_ne_zero (hε.trans_le hx).ne'),
+      EReal.coe_le_coe_iff]
+    exact div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hε hx (neg_nonpos.mpr hs.le))
+      hs.le
+
 /-- A negative-exponent kernel is continuous into the extended reals. -/
 private theorem continuous_gasKernel_of_neg {s : ℝ} (hs : s < 0) :
     Continuous (gasKernel s : E → EReal) := by

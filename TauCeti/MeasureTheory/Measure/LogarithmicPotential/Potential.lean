@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
-import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
 
 /-!

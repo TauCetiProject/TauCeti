@@ -101,13 +101,26 @@ structure HasPositiveGasCapacity (s : ℝ) (A : Set E) : Prop where
     IsCompact K ∧ K ⊆ A ∧ (μ : Measure E) Kᶜ = 0 ∧ gasEnergy s 0 μ < ⊤
 
 omit [OpensMeasurableSpace E] in
+/-- Any superset of a set of positive gas capacity has positive gas capacity. -/
+theorem HasPositiveGasCapacity.mono {s : ℝ} {A B : Set E}
+    (hA : HasPositiveGasCapacity s A) (hAB : A ⊆ B) : HasPositiveGasCapacity s B := by
+  obtain ⟨μ, K, hK, hKA, hμK, hμ⟩ := hA.exists_finite_interaction
+  exact ⟨μ, K, hK, hKA.trans hAB, hμK, hμ⟩
+
+omit [OpensMeasurableSpace E] in
+/-- A set of positive gas capacity is nonempty. -/
+theorem HasPositiveGasCapacity.nonempty {s : ℝ} {A : Set E}
+    (hA : HasPositiveGasCapacity s A) : A.Nonempty := by
+  obtain ⟨μ, K, _, hKA, hμK, _⟩ := hA.exists_finite_interaction
+  exact (Filter.nonempty_of_mem (mem_ae_iff.mpr hμK)).mono hKA
+
+omit [OpensMeasurableSpace E] in
 /-- For negative exponents, positive gas capacity is equivalent to nonemptiness. -/
 theorem hasPositiveGasCapacity_iff_nonempty_of_neg [MeasurableSingletonClass E]
     {s : ℝ} (hs : s < 0) {A : Set E} :
     HasPositiveGasCapacity s A ↔ A.Nonempty := by
   constructor
-  · rintro ⟨μ, K, _, hKA, hμK, _⟩
-    exact (Filter.nonempty_of_mem (mem_ae_iff.mpr hμK)).mono hKA
+  · exact HasPositiveGasCapacity.nonempty
   · rintro ⟨x, hx⟩
     let μ := diracProba x
     refine ⟨μ, {x}, isCompact_singleton, singleton_subset_iff.mpr hx, ?_, ?_⟩
@@ -224,7 +237,7 @@ theorem gasEnergy_cond_lt_top {s : ℝ} {V : E → EReal} {μ : ProbabilityMeasu
 omit [OpensMeasurableSpace E] in
 /-- Positive capacity of `{V < ⊤}` for a measurable field supplies a probability
 measure of energy strictly below `⊤`. -/
-theorem HasPositiveGasCapacity.exists_finite {s : ℝ} {V : E → EReal}
+theorem HasPositiveGasCapacity.exists_gasEnergy_lt_top {s : ℝ} {V : E → EReal}
     (hcap : HasPositiveGasCapacity s {x | V x < ⊤}) (hV : Measurable V) :
     ∃ μ : ProbabilityMeasure E, gasEnergy s V μ < ⊤ := by
   obtain ⟨μ, K, _, hKV, hμK, hμ⟩ := hcap.exists_finite_interaction
@@ -241,12 +254,19 @@ theorem HasPositiveGasCapacity.exists_finite {s : ℝ} {V : E → EReal}
     (M := M) (fun _ hx ↦ hx.le.trans hbM.le)⟩
 
 omit [OpensMeasurableSpace E] in
+/-- An almost sure lower bound of the pair kernel bounds the gas energy from below. -/
+theorem le_gasEnergy_of_ae_le {s : ℝ} {V : E → EReal} (μ : ProbabilityMeasure E)
+    {c : EReal} (hc : ∀ᵐ p ∂(μ.prod μ).toMeasure, c ≤ gasEnergyKernel s V p) :
+    c ≤ gasEnergy s V μ :=
+  le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le hc
+
+omit [OpensMeasurableSpace E] in
 /-- A real pair-kernel lower bound gives a uniform real lower bound for the gas energy. -/
 theorem exists_le_gasEnergy {s : ℝ} {V : E → EReal}
     (hK : ∃ a : ℝ, ∀ p, (a : EReal) ≤ gasEnergyKernel s V p) :
     ∃ a : ℝ, ∀ μ, (a : EReal) ≤ gasEnergy s V μ := by
   obtain ⟨a, ha⟩ := hK
-  exact ⟨a, fun μ ↦ le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le (.of_forall ha)⟩
+  exact ⟨a, fun μ ↦ le_gasEnergy_of_ae_le μ (.of_forall ha)⟩
 
 omit [OpensMeasurableSpace E] in
 /-- A real pair-kernel lower bound prevents the infimum of the gas energy from being `⊥`. -/
@@ -262,7 +282,7 @@ strictly less than `⊤`. -/
 theorem HasPositiveGasCapacity.iInf_gasEnergy_lt_top {s : ℝ} {V : E → EReal}
     (hcap : HasPositiveGasCapacity s {x | V x < ⊤}) (hV : Measurable V) :
     (⨅ μ, gasEnergy s V μ) < ⊤ := by
-  obtain ⟨μ, hμ⟩ := hcap.exists_finite hV
+  obtain ⟨μ, hμ⟩ := hcap.exists_gasEnergy_lt_top hV
   exact (iInf_le (fun ν ↦ gasEnergy s V ν) μ).trans_lt hμ
 
 omit [OpensMeasurableSpace E] in
@@ -291,21 +311,7 @@ theorem IsGasConfining.isCompact_sublevel_field {s : ℝ} {V : E → EReal}
   have hzero : Tendsto (Subtype.val : A → E) (cocompact A) (𝓝 0) := by
     apply Metric.tendsto_nhds.mpr
     intro ε hε
-    have hbound : ∃ M : ℝ, ∀ x : E, ε ≤ ‖x‖ → gasKernel s x ≤ M := by
-      rcases lt_trichotomy s 0 with hs | rfl | hs
-      · refine ⟨0, fun x _ ↦ ?_⟩
-        rw [gasKernel_of_neg hs, EReal.coe_le_coe_iff]
-        exact div_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg (norm_nonneg x) _) hs.le
-      · refine ⟨-Real.log ε, fun x hx ↦ ?_⟩
-        rw [gasKernel_zero_apply_of_ne_zero (ne_zero_of_norm_ne_zero (hε.trans_le hx).ne'),
-          EReal.coe_le_coe_iff, neg_le_neg_iff]
-        exact Real.log_le_log hε hx
-      · refine ⟨ε ^ (-s) / s, fun x hx ↦ ?_⟩
-        rw [gasKernel_of_ne_zero hs.ne' (ne_zero_of_norm_ne_zero (hε.trans_le hx).ne'),
-          EReal.coe_le_coe_iff]
-        exact div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hε hx (neg_nonpos.mpr hs.le))
-          hs.le
-    obtain ⟨M, hM⟩ := hbound
+    obtain ⟨M, hM⟩ := exists_gasKernel_le_of_le_norm (E := E) (s := s) hε
     have hconf := hV.tendsto_gasConfinement.comp hA.isClosedEmbedding_subtypeVal.tendsto_cocompact
     filter_upwards [EReal.tendsto_nhds_top_iff_real.mp hconf (gasKernel.kappa s * M + c)] with x hx
     have hnorm : ‖(x : E)‖ < ε := by
