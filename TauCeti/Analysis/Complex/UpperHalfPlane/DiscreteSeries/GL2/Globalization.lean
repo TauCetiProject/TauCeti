@@ -67,7 +67,7 @@ noncomputable section
 
 open Complex ContRepresentation
 open Matrix hiding J det_J
-open UpperHalfPlane (J J_notMem_glPos J_sq det_J val_J)
+open UpperHalfPlane (J J_notMem_glPos J_sq det_J val_J_mul_mul_val_J)
 open Matrix.SpecialLinearGroup (mapGL rotation)
 open scoped ContDiff Manifold MatrixGroups Matrix.Norms.L2Operator
 
@@ -248,26 +248,24 @@ private theorem gl2DiscreteSeries_J_globalizationAux (hn : 2 ≤ n)
       globalizationAux hn μ (orthogonalRep (n : ℂ) μ (orthogonalDiagonalReflection ℝ 0) v) := by
   refine ext_inducedEval ?_ ?_
   · rw [← inducedEval_J_eq, inducedEval_J_globalizationAux, inducedEval_one_globalizationAux]
-  · rw [inducedEval_J_eq (μ := μ), ← mul_apply_eq_comp, ← map_mul, ← sq, J_sq, map_one,
-      one_apply_eq_self, inducedEval_one_globalizationAux, inducedEval_J_globalizationAux,
-      ← mul_apply_eq_comp, ← map_mul, orthogonalDiagonalReflection_mul_self, map_one,
-      one_apply_eq_self]
+  · -- both sides reduce to `holomorphicPart v`, since `J` and `diag(-1, 1) ∈ O(2)` are involutions
+    have hJJ : (J : GL (Fin 2) ℝ) * J = 1 := by rw [← sq, J_sq]
+    rw [inducedEval_J_eq (μ := μ)]
+    simp only [← mul_apply_eq_comp, ← map_mul, hJJ, orthogonalDiagonalReflection_mul_self,
+      map_one, one_apply_eq_self, inducedEval_one_globalizationAux, inducedEval_J_globalizationAux]
 
 private theorem gl2DiscreteSeries_rotation_globalizationAux (hn : 2 ≤ n) (θ : ℝ)
     (v : CompactWeightModule (n : ℂ) μ) :
     gl2DiscreteSeries n μ (mapGL ℝ (rotation θ)) (globalizationAux hn μ v) =
       globalizationAux hn μ (orthogonalRep (n : ℂ) μ (orthogonalRotation θ) v) := by
-  have hcomm : orthogonalDiagonalReflection ℝ 0 * orthogonalRotation θ =
-      orthogonalRotation (-θ) * orthogonalDiagonalReflection ℝ 0 := by
-    refine Subtype.ext ?_
-    ext i k
-    fin_cases i <;> fin_cases k <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
   refine ext_inducedEval ?_ ?_
   · rw [inducedEval_one_gl2DiscreteSeries_rotation, inducedEval_one_globalizationAux,
       inducedEval_one_globalizationAux, holomorphicPart_orthogonalRep_orthogonalRotation]
   · rw [inducedEval_J_gl2DiscreteSeries_rotation, inducedEval_J_globalizationAux,
       inducedEval_J_globalizationAux, ← holomorphicPart_orthogonalRep_orthogonalRotation,
-      ← mul_apply_eq_comp, ← map_mul, ← hcomm, map_mul, mul_apply_eq_comp]
+      ← mul_apply_eq_comp, ← map_mul,
+      ← mul_orthogonalRotation_of_det_eq_neg_one (det_orthogonalDiagonalReflection ℝ 0), map_mul,
+      mul_apply_eq_comp]
 
 /-- The globalization map is equivariant under `O(2)`. -/
 private theorem gl2DiscreteSeries_orthogonalGroupToGL_globalizationAux (hn : 2 ≤ n)
@@ -478,12 +476,6 @@ private theorem hasDerivAt_representative_inducedEval_expUnit {w : gl2DiscreteSe
       (G := GL (Fin 2) ℝ) (t • Y) = expUnit (t • X) := mulInvariantExp_eq_expUnit (t • X)
   rw [Function.comp_apply, one_mul, hexp]
   exact (hev _).symm
-
-/-- Conjugation by `J = diag(-1, 1)` changes the signs of the off-diagonal entries. -/
-private theorem val_J_mul_mul_val_J (M : Matrix (Fin 2) (Fin 2) ℝ) :
-    (J : Matrix (Fin 2) (Fin 2) ℝ) * M * J = !![M 0 0, -M 0 1; -M 1 0, M 1 1] := by
-  rw [val_J, eta_fin_two M]
-  simp
 
 /-- **The derived action.** The differential at `1` of the orbit of the image of `v` in the
 direction of a real matrix `X` is the image of `⁅X, v⁆`. -/

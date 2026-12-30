@@ -199,9 +199,16 @@ theorem hasDerivAt_cpow_det_mul_representative_gl2PosDiscreteSeries_discreteSeri
   · simp only [representative_gl2PosDiscreteSeries_discreteSeriesWeightVector, Pi.mul_apply,
       Pi.pow_apply, Pi.sub_apply, Pi.add_apply]
     ring
-  · simp only [representative_discreteSeriesWeightVector, Pi.mul_apply, Pi.sub_apply,
-      Pi.add_apply, Pi.pow_apply, numerator_sub_eq_compactCoord, numerator_add_eq_compactCoord,
-      half_add_eq_compactCoordOne]
-    simpa [h0] using productRule_eq_weights (by omega) j μ _ _ _ _ (τ - I : ℂ) hτ
+  · -- evaluate the factors at `m 0 = 1`, where `P = τ - i` and `Q = τ + i`
+    have h00 : (m 0 : GL (Fin 2) ℝ) 0 0 = 1 := by simp [h0]
+    have h01 : (m 0 : GL (Fin 2) ℝ) 0 1 = 0 := by simp [h0]
+    have h10 : (m 0 : GL (Fin 2) ℝ) 1 0 = 0 := by simp [h0]
+    have h11 : (m 0 : GL (Fin 2) ℝ) 1 1 = 1 := by simp [h0]
+    have hd : ((m 0 : GL (Fin 2) ℝ).det : ℝ) = 1 := by simp [h0]
+    simp only [representative_discreteSeriesWeightVector, Pi.mul_apply, Pi.sub_apply,
+      Pi.add_apply, Pi.pow_apply, h00, h01, h10, h11, hd, Real.sqrt_one, ofReal_one, ofReal_zero,
+      one_cpow, one_pow, one_mul, zero_mul, sub_zero, mul_one, Nat.cast_add]
+    rw [numerator_sub_eq_compactCoord, numerator_add_eq_compactCoord, half_add_eq_compactCoordOne]
+    exact productRule_eq_weights (by omega) j μ _ _ _ _ (τ - I : ℂ) hτ
 
 end TauCeti
