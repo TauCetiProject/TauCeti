@@ -20,6 +20,9 @@ the Faddeeva function.
 
 * `TauCeti.fresnelC_add_I_mul_fresnelS`, `TauCeti.fresnelC_sub_I_mul_fresnelS`:
   `C(z) ± i S(z) = ((1 ± i)/2) erf ζ` with `ζ = (√π/2)(1 ∓ i) z` (DLMF 7.5.7–7.5.8).
+* `TauCeti.sqrt_pi_mul_one_sub_I_div_two_mul_sq`,
+  `TauCeti.one_add_I_div_two_mul_sqrt_pi_mul_one_sub_I_div_two_mul`: `ζ² = −πiz²/2` and
+  `((1 + i)/2) ζ = (√π/2) z` for `ζ = (√π/2)(1 − i) z`.
 * `TauCeti.fresnelC_add_I_mul_fresnelS_eq_faddeeva`,
   `TauCeti.fresnelC_sub_I_mul_fresnelS_eq_faddeeva`: the same through `w(iζ)` (DLMF 7.5.9).
 * `TauCeti.fresnelAuxG_add_I_mul_fresnelAuxF`, `TauCeti.fresnelAuxG_sub_I_mul_fresnelAuxF`:
@@ -57,12 +60,18 @@ open scoped Real ComplexConjugate
 
 namespace TauCeti
 
-/-- `((√π/2)(1 − i) z)² = −πiz²/2`. -/
-private theorem sqrt_pi_mul_one_sub_I_sq (z : ℂ) :
+/-- The square of the argument `ζ = (√π/2)(1 − i) z` of the error function: `ζ² = −πiz²/2`. -/
+theorem sqrt_pi_mul_one_sub_I_div_two_mul_sq (z : ℂ) :
     ((Real.sqrt π : ℂ) * (1 - I) / 2 * z) ^ 2 = -(π * I * z ^ 2 / 2) := by
   rw [mul_pow, div_pow, mul_pow, ← ofReal_pow, Real.sq_sqrt Real.pi_pos.le,
     Complex.one_sub_I_sq]
   ring
+
+/-- The product of the factor `(1 + i)/2` and the argument `ζ = (√π/2)(1 − i) z` of the error
+function: `((1 + i)/2) ζ = (√π/2) z`. -/
+theorem one_add_I_div_two_mul_sqrt_pi_mul_one_sub_I_div_two_mul (z : ℂ) :
+    (1 + I) / 2 * ((Real.sqrt π : ℂ) * (1 - I) / 2 * z) = (Real.sqrt π : ℂ) / 2 * z := by
+  linear_combination -(Real.sqrt π : ℂ) * z / 4 * I_sq
 
 /-- **The Fresnel integrals through the error function** (DLMF 7.5.7–7.5.8, upper signs):
 `C(z) + i S(z) = ((1 + i)/2) erf ζ` with `ζ = (√π/2)(1 − i) z`. -/
@@ -77,7 +86,7 @@ theorem fresnelC_add_I_mul_fresnelS (z : ℂ) :
       ((hasDerivAt_id w).const_mul ((Real.sqrt π : ℂ) * (1 - I) / 2))).const_mul ((1 + I) / 2)
     refine (hf.sub hg).congr_deriv ?_
     have harg : (π : ℂ) * I * w ^ 2 / 2 = π * w ^ 2 / 2 * I := by ring
-    rw [sqrt_pi_mul_one_sub_I_sq, neg_neg, harg, Complex.exp_mul_I]
+    rw [sqrt_pi_mul_one_sub_I_div_two_mul_sq, neg_neg, harg, Complex.exp_mul_I]
     field_simp
     linear_combination (Complex.cos (π * w ^ 2 / 2) + Complex.sin (π * w ^ 2 / 2) * I) * I_sq
   have h := is_const_of_deriv_eq_zero (fun w => (hd w).differentiableAt) (fun w => (hd w).deriv)
@@ -102,7 +111,7 @@ theorem fresnelC_sub_I_mul_fresnelS (z : ℂ) :
 theorem fresnelC_add_I_mul_fresnelS_eq_faddeeva (z : ℂ) :
     fresnelC z + I * fresnelS z = (1 + I) / 2 *
       (1 - cexp (π * I * z ^ 2 / 2) * faddeeva (I * ((Real.sqrt π : ℂ) * (1 - I) / 2 * z))) := by
-  rw [fresnelC_add_I_mul_fresnelS, faddeeva_I_mul, sqrt_pi_mul_one_sub_I_sq,
+  rw [fresnelC_add_I_mul_fresnelS, faddeeva_I_mul, sqrt_pi_mul_one_sub_I_div_two_mul_sq,
     ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul,
     Complex.erfc_def]
   ring
@@ -127,7 +136,7 @@ theorem fresnelAuxG_add_I_mul_fresnelAuxF (z : ℂ) :
       (1 + I) / 2 * cexp (((Real.sqrt π : ℂ) * (1 - I) / 2 * z) ^ 2) *
         Complex.erfc ((Real.sqrt π : ℂ) * (1 - I) / 2 * z) := by
   rw [← exp_mul_fresnelTail, fresnelTail_def, fresnelC_add_I_mul_fresnelS,
-    sqrt_pi_mul_one_sub_I_sq, Complex.erfc_def]
+    sqrt_pi_mul_one_sub_I_div_two_mul_sq, Complex.erfc_def]
   ring
 
 /-- **The auxiliary Fresnel functions through `erfc`** (DLMF 7.5.10, lower signs):

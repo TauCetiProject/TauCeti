@@ -35,6 +35,10 @@ These are the series behind the power series of the parabolic cylinder functions
 * `Complex.Gamma_one_half_mul_regularizedHGFunCoeff`,
   `Complex.Gamma_three_halves_mul_regularizedHGFunCoeff`: the cases `m = 0` and `m = 1`,
   `4ᵏ (a)ₖ / (2k)!` and `4ᵏ (a)ₖ / (2k + 1)!`.
+* `Complex.Gamma_one_half_mul_regularizedHGFunCoeff_zero`,
+  `Complex.Gamma_three_halves_mul_regularizedHGFunCoeff_zero`: without an upper parameter, the
+  coefficients of `Γ(½) ₀𝐅₁(; ½; z)` and `Γ(3/2) ₀𝐅₁(; 3/2; z)` are `4ᵏ / (2k)!` and
+  `4ᵏ / (2k + 1)!`.
 * `Complex.hasSum_Gamma_natCast_add_half_mul_regularizedHGFun`: the series of
   `Γ(m + ½) 𝐌(a, m + ½, z)`.
 * `Complex.hasSum_Gamma_one_half_mul_regularizedHGFun`,
@@ -98,6 +102,28 @@ theorem Gamma_three_halves_mul_regularizedHGFunCoeff (a : ℂ) (k : ℕ) :
   push_cast
   field_simp
   ring
+
+/-- The coefficients of the unregularized `₀F₁` series at the lower parameter `½`:
+`Γ(½) / (k! Γ(½ + k)) = 4ᵏ / (2k)!`. -/
+theorem Gamma_one_half_mul_regularizedHGFunCoeff_zero (k : ℕ) :
+    Gamma (1 / 2) * regularizedHGFunCoeff 0 {1 / 2} k = 4 ^ k / (2 * k)! := by
+  -- the upper parameter `1` contributes the factor `(1)ₖ = k!`
+  have h := Gamma_one_half_mul_regularizedHGFunCoeff 1 k
+  have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  rw [← Multiset.cons_zero, regularizedHGFunCoeff_cons_left, ascPochhammer_eval_one] at h
+  refine mul_right_cancel₀ hk ?_
+  linear_combination h
+
+/-- The coefficients of the unregularized `₀F₁` series at the lower parameter `3/2`:
+`Γ(3/2) / (k! Γ(3/2 + k)) = 4ᵏ / (2k + 1)!`. -/
+theorem Gamma_three_halves_mul_regularizedHGFunCoeff_zero (k : ℕ) :
+    Gamma (3 / 2) * regularizedHGFunCoeff 0 {3 / 2} k = 4 ^ k / (2 * k + 1)! := by
+  -- the upper parameter `1` contributes the factor `(1)ₖ = k!`
+  have h := Gamma_three_halves_mul_regularizedHGFunCoeff 1 k
+  have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  rw [← Multiset.cons_zero, regularizedHGFunCoeff_cons_left, ascPochhammer_eval_one] at h
+  refine mul_right_cancel₀ hk ?_
+  linear_combination h
 
 /-- **The Kummer series at the half-integer lower parameter `m + ½`**: the unregularized Kummer
 function `Γ(m + ½) 𝐌(a, m + ½, z) = M(a, m + ½, z)` is

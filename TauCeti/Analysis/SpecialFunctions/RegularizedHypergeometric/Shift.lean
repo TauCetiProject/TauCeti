@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Shift relations of the regularized hypergeometric series
@@ -37,6 +38,9 @@ and `Complex.hasSum_regularizedHGFunCoeff_shift_top`, live in
 relations in `TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Gauss.lean` are derived
 from them. This file states them for `regularizedHGFun` on the unit disk.
 
+An upper parameter `a₀` paired with the lower parameter `a₀ + 1` multiplies the `n`-th coefficient
+by `(a₀)ₙ/Γ(a₀ + 1 + n)`, which is `Γ(a₀ + 1)⁻¹ a₀/(a₀ + n)` off the poles.
+
 For the upper parameter `1` and at most as many upper as lower parameters, raising every lower
 parameter by one is a shift of the series itself, valid on the whole plane:
 
@@ -51,6 +55,8 @@ which is the second relation at `a₀ = 0` with no further upper parameters, sin
 
 * `Complex.regularizedHGFun_shift_bottom`, `Complex.regularizedHGFun_shift_top`: the shift
   relations of `regularizedHGFun` on the unit disk, when `a.card ≤ b.card + 1`.
+* `Complex.Gamma_add_one_mul_regularizedHGFunCoeff_cons_cons`: the coefficients at a pair of
+  parameters `a₀`, `a₀ + 1`.
 * `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`: the shift of all lower parameters of
   `𝐅(1; 𝐛; ·)` on the whole plane.
 
@@ -117,5 +123,22 @@ theorem regularizedHGFun_one_left_eq_inv_prod_add_mul {b : Multiset ℂ} (hb : 1
   simp only [zero_add, Multiset.cons_zero, Multiset.map_zero, Multiset.prod_zero, mul_one] at h
   rw [h, Multiset.map_cons]
   ring
+
+/-- **A pair of parameters differing by one.** If `a₀` is not a nonpositive integer, then adding
+the upper parameter `a₀` and the lower parameter `a₀ + 1` and multiplying by `Γ(a₀ + 1)` multiplies
+the `n`-th coefficient of the regularized hypergeometric series by
+`(a₀)ₙ/(a₀ + 1)ₙ = a₀/(a₀ + n)`. -/
+theorem Gamma_add_one_mul_regularizedHGFunCoeff_cons_cons {a₀ : ℂ} (ha₀ : ∀ m : ℕ, a₀ ≠ -m)
+    (a b : Multiset ℂ) (n : ℕ) :
+    Gamma (a₀ + 1) * regularizedHGFunCoeff (a₀ ::ₘ a) ((a₀ + 1) ::ₘ b) n =
+      a₀ / (a₀ + n) * regularizedHGFunCoeff a b n := by
+  have hs : ∀ m : ℕ, a₀ + 1 ≠ -m := fun m hm => ha₀ (m + 1) (by push_cast; linear_combination hm)
+  have hn : a₀ + n ≠ 0 := fun h => ha₀ n (eq_neg_of_add_eq_zero_left h)
+  have hp := TauCeti.ascPochhammer_eval_ne_zero hs n
+  have key := (ascPochhammer_succ_eval n a₀).symm.trans
+    (TauCeti.ascPochhammer_succ_eval_left n a₀)
+  rw [Gamma_mul_regularizedHGFunCoeff_cons_right hs, regularizedHGFunCoeff_cons_left]
+  field_simp
+  linear_combination regularizedHGFunCoeff a b n * key
 
 end Complex

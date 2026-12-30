@@ -27,6 +27,8 @@ completeness arguments for the Hermite functions.
 
 ## Main statements
 
+* `Complex.iteratedDeriv_cexp_mul_sub_sq_div_two`: for complex `x` and `z`, the `n`-th derivative of
+  `z ↦ exp (x · z - z² / 2)` at `z` is `Hₙ(x - z) · exp (x · z - z² / 2)`.
 * `Polynomial.hasSum_hermite_generating_function`: for complex `x` and `t`, the series
   `∑ Hₙ(x) · tⁿ / n!` converges to `exp (x · t - t² / 2)` (`HasSum` form).
 * `TauCeti.summable_norm_aeval_hermite_mul_pow_div_factorial`: absolute summability of the
@@ -61,8 +63,8 @@ open Polynomial Complex
 open scoped Nat
 
 /-- Closed form for the iterated derivatives of `z ↦ exp (x·z - z²/2)`: the `n`-th derivative at
-`z` is `Hₙ(x - z)` times the function value. -/
-private theorem iteratedDeriv_cexp_quadratic (x : ℂ) (n : ℕ) (z : ℂ) :
+`z` is `Hₙ(x - z)` times the function value, where `Hₙ = Polynomial.hermite n`. -/
+theorem _root_.Complex.iteratedDeriv_cexp_mul_sub_sq_div_two (x : ℂ) (n : ℕ) (z : ℂ) :
     iteratedDeriv n (fun w : ℂ => cexp (x * w - w ^ 2 / 2)) z
       = aeval (x - z) (hermite n) * cexp (x * z - z ^ 2 / 2) := by
   induction n generalizing z with
@@ -81,7 +83,7 @@ theorem _root_.Polynomial.hasSum_hermite_generating_function (x t : ℂ) :
     HasSum (fun n : ℕ => aeval x (hermite n) * t ^ n / n !) (cexp (x * t - t ^ 2 / 2)) := by
   have hf : Differentiable ℂ fun z : ℂ => cexp (x * z - z ^ 2 / 2) := by fun_prop
   convert hasSum_taylorSeries_of_entire hf 0 t using 2 with n
-  simp [iteratedDeriv_cexp_quadratic]
+  simp [iteratedDeriv_cexp_mul_sub_sq_div_two]
   ring
 
 /-- The Hermite exponential generating series is absolutely summable for all `x t : ℂ`. -/
