@@ -91,6 +91,8 @@ Permutation-sign rules and general repeated-entry torsion live in
 * `TauCeti.MilnorK.surjective_of_symbol_mem_range`,
   `TauCeti.MilnorK.surjOn_degree_of_symbol_mem_image`: an additive map into `MilnorK R` is onto,
   or onto degree `n`, as soon as it hits every symbol, or every symbol of length `n`.
+* `TauCeti.MilnorK.map_surjective`: a ring homomorphism that is surjective on units is surjective
+  on Milnor K-theory.
 * `TauCeti.MilnorK.instGradedMonoidDegree`: the degree submodules make `MilnorK R` a graded monoid.
 * `TauCeti.MilnorK.instCharZero`, `TauCeti.MilnorK.ofUnit_injective`: `ℤ` and `Rˣ` embed.
 * `TauCeti.MilnorK.mem_degree_one_iff`: the degree-one elements are exactly the classes `{a}`
@@ -616,6 +618,13 @@ theorem surjective_of_symbol_mem_range {M : Type*} [AddCommGroup M] (φ : M →+
     ← span_range_symbol, Submodule.span_le]
   rintro _ ⟨l, rfl⟩
   exact h l
+
+/-- A ring homomorphism that is surjective on units is surjective on Milnor K-theory. -/
+theorem map_surjective {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective (Units.map (f : R →* S))) : Function.Surjective (map f) := by
+  choose σ hσ using hf
+  exact surjective_of_symbol_mem_range (map f).toAddMonoidHom fun l ↦
+    ⟨symbol (l.map σ), by simp [Function.comp_def, hσ]⟩
 
 /-- An additive map into the Milnor K-ring whose image of a subgroup `A` contains every symbol of
 length `n` maps `A` onto `K_nᴹ(R)`. -/

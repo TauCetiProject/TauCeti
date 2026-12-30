@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.RingTheory.Derivation.LogDeriv
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
+
+/-!
+# The de Rham class of a differential symbol
+
+Let `S` be an `A`-algebra in which a natural number `n` is nilpotent, for instance an algebra over
+`ℤ / p ^ k` with `n = p`. The differential symbol of a class of `K_*ᴹ(S)` is a closed form. This
+file proves that its class in the de Rham cohomology of `S` over `A` only depends on the reduction
+modulo `n`: if two classes of `K_*ᴹ(S)` have the same image under a surjection `h : S → F` with
+kernel in `(n)`, then their differential symbols differ by an exact form.
+
+The point is that a unit `u = 1 + n a` has a logarithm. In the series
+`log (1 + n a) = ∑_{i ≥ 1} (-1) ^ (i - 1) n ^ i a ^ i / i`, the quotient `n ^ i / i` makes sense
+modulo every power of `n`, as `gcd(i, n ^ N)` divides `n ^ i`. The series is finite, because `n` is
+nilpotent, and its differential is `u⁻¹ du`.
+
+## Main results
+
+* `TauCeti.MilnorK.dlog_sub_dlog_mem_range_extDeriv`: the de Rham class of the differential symbol
+  only depends on the reduction modulo a nilpotent integer.
+
+## References
+
+* S. Bloch and K. Kato, *p-adic étale cohomology*, Publ. Math. IHÉS **63** (1986), §2.
+-/
+
+public section
+
+namespace TauCeti.MilnorK
+
+variable {A S F : Type*} [CommRing A] [CommRing S] [CommRing F]
+
+variable [Algebra A S]
+
+open KaehlerDeRham in
+variable (A S) in
+/-- The class of the differential symbol in de Rham cohomology. -/
+private noncomputable def dlogClass : MilnorK S →+* (isDGAlgebra A S).Cohomology :=
+  (Ideal.Quotient.mk _).comp ((dlog A (R := S) : MilnorK S →+* _).codRestrict
+    (isDGAlgebra A S).cycles fun x ↦ (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x))
+
+open KaehlerDeRham in
+private theorem dlogClass_apply (x : MilnorK S) : dlogClass A S x =
+    Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ :=
+  rfl
+
+/-- **The de Rham class of a differential symbol depends only on the reduction modulo a nilpotent
+integer.** Let `n` be a natural number that is nilpotent in `S`, and let `h : S → F` be a surjective
+ring homomorphism with kernel in `(n)`. If `x, y ∈ K_*ᴹ(S)` have the same image in `K_*ᴹ(F)`, then
+`dlog x - dlog y` is exact. -/
+theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
+    {h : S →+* F} (hh : Function.Surjective h) (hker : RingHom.ker h ≤ Ideal.span {(n : S)})
+    {x y : MilnorK S} (hxy : map h x = map h y) :
+    dlog A x - dlog A y ∈ LinearMap.range (KaehlerDeRham.extDeriv A S) := by
+  have hloc : IsLocalHom h := h.isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hker (RingHom.mem_ker.mpr hz))
+    exact (Commute.all _ _).isNilpotent_mul_right hn
+  have hunit : Function.Surjective (Units.map (h : S →* F)) :=
+    IsLocalRing.surjective_units_map_of_local_ringHom h hh hloc
+  -- Units with the same reduction have the same class.
+  have hcl {u v : Sˣ} (huv : Units.map (h : S →* F) u = Units.map (h : S →* F) v) :
+      dlogClass A S (ofUnit u) = dlogClass A S (ofUnit v) := by
+    have hdvd : (n : S) ∣ (u * v⁻¹ : Sˣ) - 1 := by
+      refine Ideal.mem_span_singleton.mp (hker ?_)
+      rw [RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
+      have : Units.map (h : S →* F) (u * v⁻¹) = 1 := by rw [map_mul, map_inv, huv, mul_inv_cancel]
+      exact congrArg Units.val this
+    obtain ⟨y, hy⟩ := (KaehlerDifferential.D A S).exists_apply_eq_logDeriv hn hdvd
+    rw [← sub_eq_zero, ← map_sub, sub_eq_add_neg, ← ofUnit_inv, ← ofUnit_mul, dlogClass_apply,
+      IsDGAlgebra.quotientMk_eq_zero_iff, IsDGAlgebra.mem_boundaries]
+    refine ⟨algebraMap S _ y, ?_⟩
+    dsimp only
+    rw [KaehlerDeRham.extDeriv_algebraMap, hy, Derivation.logDeriv_apply,
+      LinearMap.map_smul, dlog_ofUnit]
+  choose σ hσ using hunit
+  let L : MilnorK F →+* (KaehlerDeRham.isDGAlgebra A S).Cohomology :=
+    lift (.mk' (fun a ↦ dlogClass A S (ofUnit (σ a.toMul))) fun a b ↦ by
+      rw [← map_add, ← ofUnit_mul]
+      exact hcl (by rw [map_mul, hσ, hσ, hσ, toMul_add])) fun a b hab ↦ by
+      -- Lift the Steinberg relation: `1 - σ a` is a unit, with reduction `b`.
+      have hb : h (1 - σ a) = b := by
+        rw [map_sub, map_one, show h (σ a) = a from congrArg Units.val (hσ a), ← hab,
+          add_sub_cancel_left]
+      obtain ⟨v, hv⟩ : IsUnit (1 - σ a : S) := isUnit_of_map_unit h _ (hb ▸ b.isUnit)
+      have hv' : Units.map (h : S →* F) v = b := Units.ext ((congrArg h hv).trans hb)
+      have hv1 : (σ a : S) + v = 1 := by rw [hv, add_sub_cancel]
+      change dlogClass A S (ofUnit (σ a)) * dlogClass A S (ofUnit (σ b)) = 0
+      rw [hcl ((hσ b).trans hv'.symm), ← map_mul, ofUnit_mul_ofUnit_of_add_eq_one hv1, map_zero]
+  have hL : L.comp (map h) = dlogClass A S := ringHom_ext fun a ↦ by
+    rw [RingHom.comp_apply, map_ofUnit, lift_ofUnit]
+    exact hcl (hσ _)
+  have := (RingHom.congr_fun hL x).symm.trans ((congrArg L hxy).trans (RingHom.congr_fun hL y))
+  exact (IsDGAlgebra.quotientMk_eq_quotientMk_iff _).mp this
+
+end TauCeti.MilnorK
