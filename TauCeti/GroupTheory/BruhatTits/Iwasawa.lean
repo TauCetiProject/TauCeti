@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.BruhatTits.Facet
 public import TauCeti.GroupTheory.BruhatTits.RootDatum.Levi
 import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The Iwasawa decomposition of a valued root datum
@@ -336,17 +337,13 @@ theorem exists_mem_weylGroupHom_eq (h0 : ∀ i, P.IsIndivisible i → (0 : ℝ) 
     obtain ⟨j, hj⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i
     obtain ⟨m, hm, hmK⟩ := ψ.exists_mem_reflectionCoset_mem (h0 j j.property) hK
     refine ⟨⟨m, D.reflectionCoset_subset_weylNormalizer _ hm⟩, hmK, ?_⟩
-    have hij : P.reflectionPerm j = P.reflectionPerm i := by
-      have : HasUniqueDiv M := .of_isTorsionFree R M
-      have : HasUniqueDiv N := .of_isTorsionFree R N
-      have h : P.reflection i = P.reflection j :=
-        hj.elim (fun h ↦ by rw [P.root.injective h]) P.reflection_eq_of_root_eq_smul
-      ext k
-      apply P.root.injective
-      rw [P.root_reflectionPerm, P.root_reflectionPerm, h]
-    refine D.weylGroupHom_eq_iff.mpr fun k ↦ ?_
-    rw [D.reflection_conjugates _ m hm, hij]
-    exact congrArg D.U (P.weylGroupToPerm_ofIdx_apply i k).symm
+    have : HasUniqueDiv M := .of_isTorsionFree R M
+    have : HasUniqueDiv N := .of_isTorsionFree R N
+    have h : P.reflection i = P.reflection j :=
+      hj.elim (fun h ↦ by rw [P.root.injective h]) P.reflection_eq_of_root_eq_smul
+    rw [RootPairing.weylGroup.mk_reflection_eq_ofIdx,
+      D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset _ hm]
+    exact RootPairing.weylGroup.ext fun x ↦ by simp [h]
   | one => exact ⟨1, one_mem K, map_one _⟩
   | mul x y hx hy hx' hy' =>
     obtain ⟨n, hn, hnx⟩ := hx'
@@ -358,17 +355,17 @@ hypotheses of `Valuation.positiveSubgroup_mul_T_mul_eq_univ`. -/
 theorem mul_parabolicOfVector_eq_univ (hD : D.IsGenerating)
     (h0 : ∀ i, P.IsIndivisible i → (0 : ℝ) ∈ ψ.valueSet i) (hK : ∀ i, ψ.filtration i 0 ≤ K)
     (v : N) : (K : Set G) * (D.parabolicOfVector v : Set G) = Set.univ := by
-  -- Some `n ∈ K` has `T U⁺ ⊆ n P_v n⁻¹`. Write `g n⁻¹ = k (n p n⁻¹)`; then `g = (k n) p`.
+  -- Some `n ∈ K` has `T U⁺ ⊆ n P_v n⁻¹`. Write `g n⁻¹ = k q` with `q ∈ T U⁺`; then
+  -- `g = (k n) (n⁻¹ q n)`.
   obtain ⟨u, hu⟩ := D.exists_weylGroup_forall_T_sup_positiveSubgroup_le v
   obtain ⟨n, hnK, hn⟩ := ψ.exists_mem_weylGroupHom_eq h0 hK u
   refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨k, hk, q, hq, hg⟩ :=
-    (ψ.mul_T_sup_positiveSubgroup_eq_univ hD h0 hK).ge (Set.mem_univ (g * (n : G)⁻¹))
-  obtain ⟨p, hp, rfl⟩ := hu n hn hq
-  refine ⟨k * n, mul_mem hk hnK, p, hp, ?_⟩
-  -- The action of `ConjAct.toConjAct n` in `hg` is conjugation by `n`.
-  replace hg : k * (n * p * (n : G)⁻¹) = g * (n : G)⁻¹ := hg
-  exact mul_right_cancel (b := (n : G)⁻¹) (by simpa [mul_assoc] using hg)
+  obtain ⟨k, hk, q, hq, hg⟩ := Set.mem_mul.mp <|
+    Set.eq_univ_iff_forall.mp (ψ.mul_T_sup_positiveSubgroup_eq_univ hD h0 hK) (g * (n : G)⁻¹)
+  refine Set.mem_mul.mpr
+    ⟨k * n, mul_mem hk hnK, _, Subgroup.mem_conjAct_smul_iff.mp (hu n hn hq), ?_⟩
+  rw [← eq_mul_inv_iff_mul_eq.mp hg]
+  group
 
 end Valuation
 

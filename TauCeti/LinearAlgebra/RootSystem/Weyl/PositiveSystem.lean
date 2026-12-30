@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
+import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.WeylGroup
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -41,6 +43,8 @@ that of `g` as soon as it does so on the indivisible roots
   system is the identity.
 * `RootPairing.existsUnique_weylGroup_forall_pos_iff`: **the Weyl group acts simply transitively
   on the positive systems.**
+* `RootPairing.exists_regular_forall_root'_pos_and_neg`: every vector of the coroot space can be
+  moved to a regular one without changing the sign of a root that is nonzero on it.
 
 ## References
 
@@ -102,7 +106,32 @@ end IsRootSystem
 
 variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] [AddCommGroup N] [Module K N] (P : RootPairing ι K M N) [Finite ι]
-  [P.IsCrystallographic]
+
+/-- A vector `v` of the coroot space can be moved to a regular vector `w`, one on which no root
+vanishes, without changing the sign of a root that is nonzero on `v`. -/
+theorem exists_regular_forall_root'_pos_and_neg (v : N) :
+    ∃ w : N, (∀ i, P.root' i w ≠ 0) ∧ (∀ i, 0 < P.root' i v → 0 < P.root' i w) ∧
+      ∀ i, P.root' i v < 0 → P.root' i w < 0 := by
+  obtain ⟨y, hy⟩ := Dual.exists_forall_ne_zero_of_forall_exists P.root' fun i ↦
+    ⟨P.coroot i, by simp⟩
+  obtain ⟨t, -, ht⟩ := TauCeti.exists_pos_forall_pos_add_mul (fun i ↦ P.root' i v)
+    fun i ↦ P.root' i y
+  let w := v + t • y
+  have hw (i : ι) (hi : 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i y) :
+      0 < P.root' i w := by simpa [w] using ht i hi
+  -- The same for the opposite root.
+  have hw' (i : ι) (hi : P.root' i v < 0 ∨ P.root' i v = 0 ∧ P.root' i y < 0) :
+      P.root' i w < 0 := by
+    simpa [root'_reflectionPerm_self] using hw (P.reflectionPerm i i)
+      (by simpa [root'_reflectionPerm_self] using hi)
+  refine ⟨w, fun i ↦ ?_, fun i hi ↦ hw i (.inl hi), fun i hi ↦ hw' i (.inl hi)⟩
+  rcases lt_trichotomy (P.root' i v) 0 with h | h | h
+  · exact (hw' i (.inl h)).ne
+  · exact (hy i).lt_or_gt.elim (fun h' ↦ (hw' i (.inr ⟨h, h'⟩)).ne)
+      fun h' ↦ (hw i (.inr ⟨h, h'⟩)).ne'
+  · exact (hw i (.inl h)).ne'
+
+variable [P.IsCrystallographic]
 
 /-! The next two lemmas restrict to the span of the roots, where the roots form a root system with
 the same Weyl group acting in the same way on root indices. -/
