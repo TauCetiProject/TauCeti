@@ -12,9 +12,8 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 # Indexed products of preadditive categories
 
 An indexed product `∀ i, C i` of preadditive categories is preadditive, with componentwise addition
-of morphisms. The evaluation functors are additive, a functor into the product is additive when its
-components are, and binary biproducts are computed componentwise. With these instances the general
-results on biproducts apply to families of objects.
+of morphisms. Evaluation and reindexing are additive, and a functor into the product is
+additive when its components are. Binary biproducts are computed componentwise.
 -/
 
 public section
@@ -51,6 +50,10 @@ theorem hom_sub_apply (f g : X ⟶ Y) (i : I) : (f - g) i = f i - g i := (rfl)
 
 instance additive_eval (i : I) : (Pi.eval C i).Additive where
 
+/-- Reindexing a family is additive for any map of index types. -/
+instance additive_comap {J : Type*} (p : J → I) : (Pi.comap C p).Additive where
+  map_add := rfl
+
 instance additive_pi' {D : Type u'} [Category.{v'} D] [Preadditive D] (F : ∀ i, D ⥤ C i)
     [∀ i, (F i).Additive] : (Functor.pi' F).Additive where
   map_add := funext fun i ↦ (F i).map_add
@@ -69,6 +72,18 @@ instance hasBinaryBiproducts [∀ i, HasBinaryBiproducts (C i)] :
           inl := fun _ ↦ biprod.inl
           inr := fun _ ↦ biprod.inr }
       isBilimit := isBinaryBilimitOfTotal _ <| funext fun _ ↦ biprod.total }
+
+variable [∀ i, HasBinaryBiproducts (C i)]
+
+/-- A decomposition in the product amounts to a decomposition in every factor. -/
+theorem nonempty_iso_biprod_iff (X Y Z : ∀ i, C i) :
+    Nonempty (X ≅ Y ⊞ Z) ↔ ∀ i, Nonempty (X i ≅ Y i ⊞ Z i) := by
+  have (i : I) := preservesBinaryBiproducts_of_preservesBiproducts (eval C i)
+  constructor
+  · rintro ⟨e⟩ i
+    exact ⟨isoApp e i ≪≫ (eval C i).mapBiprod Y Z⟩
+  · intro h
+    exact ⟨isoMk fun i ↦ (h i).some ≪≫ ((eval C i).mapBiprod Y Z).symm⟩
 
 end Preadditive
 
