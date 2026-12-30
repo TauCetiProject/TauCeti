@@ -41,7 +41,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroup_smul_eq_self_of_mem_corootKer` says the Weyl group fixes `P.corootKer`
   pointwise.
 * `RootPairing.reflectionPerm_reflectionPerm_self` says negating a root index twice gives it back.
-* `RootPairing.pairing_reflectionPerm_left` says a reflection `sᵢ` negates the pairings of the roots
+* `RootPairing.pairing_reflectionPerm_left_eq_sub` computes the pairings of a reflected root, and
+  `RootPairing.pairing_reflectionPerm_left` says a reflection `sᵢ` negates the pairings of the roots
   with `αᵢ^∨`.
 * `RootPairing.coroot'_reflection_self` says a reflection reverses the sign of its own
   coroot functional.
@@ -222,11 +223,20 @@ lemma root'_reflectionPerm_self (i : ι) : P.root' (P.reflectionPerm i i) = -P.r
   rw [root', P.root_reflectionPerm, P.reflection_apply_self]
   simp
 
+/-- A reflection acts on the pairings of a root by
+`⟨sᵢ αⱼ, αₖ^∨⟩ = ⟨αⱼ, αₖ^∨⟩ - ⟨αⱼ, αᵢ^∨⟩ ⟨αᵢ, αₖ^∨⟩`. -/
+lemma pairing_reflectionPerm_left_eq_sub (i j k : ι) :
+    P.pairing (P.reflectionPerm i j) k = P.pairing j k - P.pairing j i * P.pairing i k := by
+  rw [← P.root_coroot_eq_pairing (P.reflectionPerm i j) k, P.root_reflectionPerm,
+    P.reflection_apply_root]
+  simp
+
 /-- Reflecting a root in `αᵢ` negates its pairing with `αᵢ^∨`: `⟨sᵢ αⱼ, αᵢ^∨⟩ = -⟨αⱼ, αᵢ^∨⟩`. -/
 @[simp]
 lemma pairing_reflectionPerm_left (i j : ι) :
     P.pairing (P.reflectionPerm i j) i = -P.pairing j i := by
-  rw [← P.pairing_reflectionPerm, P.pairing_reflectionPerm_self_right]
+  rw [pairing_reflectionPerm_left_eq_sub, pairing_same]
+  ring
 
 /-- A reflection reverses the sign of its own coroot functional. -/
 @[grind =]
@@ -851,11 +861,7 @@ private lemma exists_mem_span_range_forall_sub_apply_eq
   | one => exact ⟨0, zero_mem _, by simp⟩
   | mul_left i g _ ih =>
     obtain ⟨v, hv, h⟩ := ih (c := fun j ↦ c (P.reflectionPerm i j)) fun k j ↦ by
-      have hp : P.pairing (P.reflectionPerm k j) i =
-          P.pairing j i - P.pairing j k * P.pairing k i := by
-        simp only [← root'_coroot_eq_pairing]
-        rw [← root'_coreflection, coreflection_apply, map_sub, map_smul, smul_eq_mul, mul_comm]
-      simp only [hc, hp, map_sub, map_mul]
+      simp only [hc, pairing_reflectionPerm_left_eq_sub, map_sub, map_mul]
       ring
     refine ⟨c i • b i + v, add_mem (Submodule.smul_mem _ _
       (Submodule.subset_span (mem_range_self i))) hv, fun j ↦ ?_⟩

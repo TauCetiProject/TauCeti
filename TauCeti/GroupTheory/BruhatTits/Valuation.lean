@@ -239,8 +239,8 @@ theorem filtration_two_mul_eq_inf {j : ι} (h : P.root j = (2 : R) • P.root i)
   by_cases hg : g ∈ D.U j
   · have hgi := D.le_of_root_eq_two_smul i j h hg
     have key : ((2 * k : ℝ) : WithTop ℝ) ≤ φ j ⟨g, hg⟩ ↔ (k : WithTop ℝ) ≤ φ i ⟨g, hgi⟩ := by
-      rw [φ.apply_eq_two_smul i j h, two_mul, ← two_nsmul]
-      exact WithTop.coe_nsmul_le_nsmul_iff two_ne_zero
+      rw [φ.apply_eq_two_smul i j h, two_mul, ← two_nsmul, WithTop.coe_nsmul]
+      exact WithTop.nsmul_le_nsmul_iff_of_ne_zero two_ne_zero
     rw [Subgroup.mem_inf, φ.coe_mem_filtration_iff ⟨g, hg⟩, φ.coe_mem_filtration_iff ⟨g, hgi⟩, key]
     exact (and_iff_left hg).symm
   · simp [hg]

@@ -181,7 +181,8 @@ theorem conjAct_smul_filtration (n : D.weylNormalizer) (φ : Valuation D) (i : �
     obtain ⟨u, hu⟩ := (D.conjEquiv n i).surjective ⟨g, (mem_filtration_iff _).mp hg |>.1⟩
     obtain rfl : (D.conjEquiv n i u : G) = g := congrArg Subtype.val hu
     rw [coe_mem_filtration_iff, smul_apply_conjEquiv] at hg
-    exact ⟨u, (φ.coe_mem_filtration_iff u).mpr hg, (D.coe_conjEquiv_apply n i u).symm⟩
+    exact ⟨u, (φ.coe_mem_filtration_iff u).mpr hg, by
+      rw [ConjAct.toConjAct_smul, D.coe_conjEquiv_apply]⟩
 
 /-- Conjugation by `n ∈ N` carries the strict filtration subgroup `U (a, k+)` of `φ` onto the strict
 filtration subgroup `U (ν(n) a, k+)` of `n • φ`. -/

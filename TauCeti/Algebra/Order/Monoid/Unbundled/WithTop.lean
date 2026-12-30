@@ -14,14 +14,14 @@ import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
 For an additive monoid `α` and a nonzero natural number `n`, left multiplication by `n` fixes `⊤`
 in `WithTop α` and therefore acts as `WithTop.map (n • ·)`. Consequently, `WithTop α` inherits
-`HasUniqueDiv` from `α`, and multiplication by `n` preserves finite lower bounds.
+`HasUniqueDiv` from `α`, and multiplication by `n` preserves and reflects the order.
 
 ## Main results
 
 * `WithTop.nsmul_top_of_ne_zero`: `n • (⊤ : WithTop α) = ⊤` for `n ≠ 0`.
 * `WithTop.nsmul_eq_map_of_ne_zero`: `n • x = x.map (n • ·)` for `n ≠ 0`.
 * `WithTop.instHasUniqueDiv`: `HasUniqueDiv α` passes to `WithTop α`.
-* `WithTop.coe_nsmul_le_nsmul_iff`: `n • k ≤ n • x ↔ k ≤ x` for `n ≠ 0` and `k : α`.
+* `WithTop.nsmul_le_nsmul_iff_of_ne_zero`: `n • x ≤ n • y ↔ x ≤ y` for `n ≠ 0`.
 -/
 
 public section
@@ -48,12 +48,13 @@ instance instHasUniqueDiv {α : Type*} [AddMonoid α] [HasUniqueDiv α] :
     WithTop.map_injective (nsmul_right_injective hn)
       (by rwa [← nsmul_eq_map_of_ne_zero hn, ← nsmul_eq_map_of_ne_zero hn])
 
-/-- Multiplying both sides of a finite lower bound by a nonzero natural number preserves it. -/
-theorem coe_nsmul_le_nsmul_iff {α : Type*} [AddMonoid α] [LinearOrder α] [AddLeftStrictMono α]
-    [AddRightStrictMono α] {x : WithTop α} {k : α} {n : ℕ} (hn : n ≠ 0) :
-    ((n • k : α) : WithTop α) ≤ n • x ↔ (k : WithTop α) ≤ x := by
-  cases x with
-  | top => simp only [nsmul_top_of_ne_zero hn, le_top]
-  | coe x => rw [← coe_nsmul, coe_le_coe, coe_le_coe, nsmul_le_nsmul_iff_right hn]
+/-- Multiplication by a nonzero natural number preserves and reflects the order of `WithTop α`. This
+is `nsmul_le_nsmul_iff_right`, which does not apply since addition in `WithTop α` is not strictly
+monotone. -/
+theorem nsmul_le_nsmul_iff_of_ne_zero {α : Type*} [AddMonoid α] [LinearOrder α]
+    [AddLeftStrictMono α] [AddRightStrictMono α] {x y : WithTop α} {n : ℕ} (hn : n ≠ 0) :
+    n • x ≤ n • y ↔ x ≤ y := by
+  rw [nsmul_eq_map_of_ne_zero hn, nsmul_eq_map_of_ne_zero hn]
+  exact map_le_map_iff _ (nsmul_le_nsmul_iff_right hn)
 
 end WithTop
