@@ -47,8 +47,10 @@ along the differential-symbol presentation `Sₙ ⧸ Rₙ ≃ₗ[A] Ωⁿ`
 * `TauCeti.DeRham.d_algebraMap`: `d` in degree zero annihilates base-ring constants.
 * `TauCeti.DeRham.d_leibniz`: graded Leibniz rule in `ExteriorAlgebra B Ω[B⁄A]`.
 * `TauCeti.DeRham.d_smul`: scalar Leibniz rule `d (b • ω) = Db ∧ ω + b • d ω`.
-* `TauCeti.DeRham.dlogForm_mul`, `TauCeti.DeRham.unit_smul_dlogForm`,
-  `TauCeti.DeRham.d_dlogForm`: multiplicativity, scaling, and closedness of `dlogForm`.
+* `TauCeti.DeRham.dlogForm_mul`, `TauCeti.DeRham.dlogForm_inv`, `TauCeti.DeRham.dlogForm_div`,
+  `TauCeti.DeRham.dlogForm_pow`, `TauCeti.DeRham.dlogForm_zpow`, `TauCeti.DeRham.dlogForm_prod`,
+  `TauCeti.DeRham.unit_smul_dlogForm`, `TauCeti.DeRham.d_dlogForm`: group homomorphism laws,
+  scaling, and closedness of `dlogForm`.
 
 ## References
 
@@ -299,6 +301,43 @@ theorem dlogForm_one : dlogForm A B 1 = 0 := by
 theorem dlogForm_mul (u v : Bˣ) :
     dlogForm A B (u * v) = dlogForm A B u + dlogForm A B v := by
   simp [dlogForm, ofMul_mul]
+
+/-- The logarithmic differential of `u⁻¹` is `-dlogForm A B u`. -/
+@[simp]
+theorem dlogForm_inv (u : Bˣ) : dlogForm A B u⁻¹ = -dlogForm A B u := by
+  have h : dlogForm A B u + dlogForm A B u⁻¹ = 0 := by
+    rw [← dlogForm_mul, mul_inv_cancel, dlogForm_one]
+  exact eq_neg_of_add_eq_zero_right h
+
+/-- The logarithmic differential of a quotient of units is the difference:
+`d (u / v) / (u / v) = du / u - dv / v`. -/
+@[simp]
+theorem dlogForm_div (u v : Bˣ) :
+    dlogForm A B (u / v) = dlogForm A B u - dlogForm A B v := by
+  rw [div_eq_mul_inv, dlogForm_mul, dlogForm_inv, sub_eq_add_neg]
+
+/-- The logarithmic differential of a natural power `u ^ n` is `n • dlogForm A B u`. -/
+@[simp]
+theorem dlogForm_pow (u : Bˣ) (n : ℕ) : dlogForm A B (u ^ n) = n • dlogForm A B u := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, dlogForm_mul, ih, succ_nsmul]
+
+/-- The logarithmic differential of an integer power `u ^ n` is `n • dlogForm A B u`. -/
+@[simp]
+theorem dlogForm_zpow (u : Bˣ) (n : ℤ) : dlogForm A B (u ^ n) = n • dlogForm A B u := by
+  cases n with
+  | ofNat n => simp
+  | negSucc n => simp [zpow_negSucc, negSucc_zsmul]
+
+/-- The logarithmic differential of a finite product of units is the sum of their logarithmic
+differentials. -/
+theorem dlogForm_prod {ι : Type*} (s : Finset ι) (u : ι → Bˣ) :
+    dlogForm A B (∏ i ∈ s, u i) = ∑ i ∈ s, dlogForm A B (u i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.prod_insert ha, dlogForm_mul, ih, Finset.sum_insert ha]
 
 /-- Every `dlogForm A B u` is closed: `d (du / u) = 0`. -/
 @[simp]
