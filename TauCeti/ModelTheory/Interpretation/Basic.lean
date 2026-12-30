@@ -225,13 +225,17 @@ theorem toEquiv_quotientEquiv :
   exact congrArg (fun e : B ≃ Quotient I.setoid => e.symm q)
     (Equiv.toEquiv_inducedStructureEquiv (L := L_B) I.equiv.symm)
 
+/-- The isomorphism `I.quotientEquiv` agrees with `I.equiv` on every quotient element. -/
+@[simp low]
+theorem quotientEquiv_apply (q : Quotient I.setoid) :
+    I.quotientEquiv q = I.equiv q :=
+  congrArg (fun e : Quotient I.setoid ≃ B => e q) I.toEquiv_quotientEquiv
+
 /-- The isomorphism `I.quotientEquiv` sends the class of `x` to `I.toFun x`. -/
 @[simp]
 theorem quotientEquiv_mk (x : I.domain) :
-    I.quotientEquiv (Quotient.mk I.setoid x) = I.toFun x := by
-  have h := congrArg (fun e : Quotient I.setoid ≃ B => e (Quotient.mk I.setoid x))
-    I.toEquiv_quotientEquiv
-  exact h.trans (I.equiv_mk x)
+    I.quotientEquiv (Quotient.mk I.setoid x) = I.toFun x :=
+  (I.quotientEquiv_apply (Quotient.mk I.setoid x)).trans (I.equiv_mk x)
 
 section QuotientEquivQuotient
 
@@ -583,22 +587,19 @@ protected def id (L : Language.{u₁, v₁}) (A : Type w₁) [L.Structure A] :
   toFun x := x.val 0
   surjective a := ⟨⟨fun _ => a, trivial⟩, rfl⟩
   definable_kernel := by
-    refine (empty_definable_iff.2 ⟨(Term.var (.inl 0)).equal (Term.var (.inr 0)), ?_⟩).mono
-      (empty_subset _)
+    convert (DefinableFun.proj L (i := Sum.inl (0 : Fin 1))).ofPred_eq
+      (DefinableFun.proj L (i := Sum.inr (0 : Fin 1))) using 1
     ext w
-    simp only [mem_ofPred_eq, Formula.realize_equal, Term.realize_var, mem_univ,
-      Function.comp_apply, exists_const]
+    simp
   definable_rel R := by
     refine (empty_definable_iff.2 ⟨R.formula fun i => Term.var (i, 0), ?_⟩).mono (empty_subset _)
     ext w
     simp only [mem_ofPred_eq, Formula.realize_rel, Term.realize_var, mem_univ, exists_const]
   definable_fun f := by
-    refine (empty_definable_iff.2
-      ⟨(Term.func f fun i => Term.var (.inl i, 0)).equal (Term.var (.inr (), 0)), ?_⟩).mono
-        (empty_subset _)
+    convert ((DefinableFun.fun_symbol (M := A) f).of_empty).preimage_comp
+      (fun | none => (Sum.inr (), (0 : Fin 1)) | some i => (Sum.inl i, (0 : Fin 1))) using 1
     ext w
-    simp only [mem_ofPred_eq, Formula.realize_equal, Term.realize_func, Term.realize_var,
-      mem_univ, exists_const]
+    simp [Function.tupleGraph, Function.comp_def]
 
 @[simp]
 theorem params_id (L : Language.{u₁, v₁}) (A : Type w₁) [L.Structure A] :

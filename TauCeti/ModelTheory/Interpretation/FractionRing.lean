@@ -67,134 +67,105 @@ section FractionRing
 variable (R : Type w₁) (K : Type w₂) [CommRing R] [IsDomain R] [CommRing K]
   [Algebra R K] [IsFractionRing R K] [CompatibleRing R]
 
-/-- Definability of the `add` graph in the fraction-ring interpretation. -/
-private theorem definable_fractionRing_add :
+/-- Parameter-free definability of an `n`-ary operation graph on fractions represented by a
+numerator term and a denominator term that stays nonzero on nonzero input denominators. -/
+private theorem definable_fractionRing_op {n : ℕ} (op : (Fin n → K) → K)
+    (num den : Language.ring.Term (Fin n × Fin 2))
+    (hden : ∀ u : Fin n × Fin 2 → R, (∀ i, u (i, 1) ≠ 0) → den.realize u ≠ 0)
+    (hop : ∀ (u : Fin n × Fin 2 → R) (h : ∀ i, u (i, 1) ≠ 0),
+      op (fun i => IsLocalization.mk' K (u (i, 0))
+          ⟨u (i, 1), mem_nonZeroDivisors_of_ne_zero (h i)⟩) =
+        IsLocalization.mk' K (num.realize u)
+          ⟨den.realize u, mem_nonZeroDivisors_of_ne_zero (hden u h)⟩) :
     {a : R | a ∈ ([] : List R)}.Definable Language.ring
-      {w : (Fin 2 ⊕ Unit) × Fin 2 → R |
+      {w : (Fin n ⊕ Unit) × Fin 2 → R |
         ∃ (h : ∀ i, (fun j => w (.inl i, j)) ∈ {v : Fin 2 → R | v 1 ≠ 0})
           (hy : (fun j => w (.inr (), j)) ∈ {v : Fin 2 → R | v 1 ≠ 0}),
-          IsLocalization.mk' K (w (.inl 0, 0))
-              ⟨w (.inl 0, 1), mem_nonZeroDivisors_of_ne_zero (h 0)⟩ +
-            IsLocalization.mk' K (w (.inl 1, 0))
-              ⟨w (.inl 1, 1), mem_nonZeroDivisors_of_ne_zero (h 1)⟩ =
+          op (fun i => IsLocalization.mk' K (w (.inl i, 0))
+              ⟨w (.inl i, 1), mem_nonZeroDivisors_of_ne_zero (h i)⟩) =
             IsLocalization.mk' K (w (.inr (), 0))
               ⟨w (.inr (), 1), mem_nonZeroDivisors_of_ne_zero hy⟩} := by
-  let v (p : (Fin 2 ⊕ Unit) × Fin 2) : Language.ring.Term ((Fin 2 ⊕ Unit) × Fin 2) := Term.var p
-  let φ : Language.ring.Formula ((Fin 2 ⊕ Unit) × Fin 2) :=
-    ((v (.inl 0, 1)).equal 0).not ⊓ ((v (.inl 1, 1)).equal 0).not ⊓
-      ((v (.inr (), 1)).equal 0).not ⊓
-      Term.equal ((v (.inl 0, 0) * v (.inl 1, 1) + v (.inl 0, 1) * v (.inl 1, 0)) * v (.inr (), 1))
-        (v (.inr (), 0) * (v (.inl 0, 1) * v (.inl 1, 1)))
-  refine (empty_definable_iff.2 ⟨φ, Set.ext fun w => ?_⟩).mono (empty_subset _)
-  simp only [φ, v, mem_ofPred_eq, Formula.realize_inf, Formula.realize_not, Formula.realize_equal,
-    Term.realize_var, realize_add, realize_mul, realize_zero]
+  let ι : Fin n × Fin 2 → (Fin n ⊕ Unit) × Fin 2 := fun p => (.inl p.1, p.2)
+  have hne (p : (Fin n ⊕ Unit) × Fin 2) :
+      {a : R | a ∈ ([] : List R)}.Definable Language.ring
+        {w : (Fin n ⊕ Unit) × Fin 2 → R | w p ≠ 0} := by
+    convert ((DefinableFun.proj Language.ring (i := p)).ofPred_eq
+      (0 : Language.ring.Term _).definableFun_realize.of_empty).compl using 1
+    ext w
+    simp [realize_zero]
+  let lhs : Language.ring.Term ((Fin n ⊕ Unit) × Fin 2) := num.relabel ι * Term.var (.inr (), 1)
+  let rhs : Language.ring.Term ((Fin n ⊕ Unit) × Fin 2) := Term.var (.inr (), 0) * den.relabel ι
+  have heq_def : {a : R | a ∈ ([] : List R)}.Definable Language.ring
+      {w : (Fin n ⊕ Unit) × Fin 2 → R | lhs.realize w = rhs.realize w} :=
+    lhs.definableFun_realize.of_empty.ofPred_eq rhs.definableFun_realize.of_empty
+  convert ((definable_iInter_of_finite fun i : Fin n => hne (.inl i, 1)).inter
+    (hne (.inr (), 1))).inter heq_def using 1
+  ext w
+  simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, lhs, rhs, realize_mul, Term.realize_relabel,
+    Term.realize_var]
   constructor
   · rintro ⟨h, hy, heq⟩
-    rw [← IsLocalization.mk'_add] at heq
-    have hcross := (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq
-    exact ⟨⟨⟨h 0, h 1⟩, hy⟩, by
-      simpa only [Submonoid.coe_mul, mul_comm (w (.inl 1, 0)) (w (.inl 0, 1))] using hcross⟩
-  · rintro ⟨⟨⟨h₀, h₁⟩, hy⟩, hcross⟩
-    refine ⟨Fin.forall_fin_two.2 ⟨h₀, h₁⟩, hy, ?_⟩
-    rw [← IsLocalization.mk'_add]
-    exact (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2
-      (by simpa only [Submonoid.coe_mul, mul_comm (w (.inl 1, 0)) (w (.inl 0, 1))] using hcross)
-
-/-- Definability of the `mul` graph in the fraction-ring interpretation. -/
-private theorem definable_fractionRing_mul :
-    {a : R | a ∈ ([] : List R)}.Definable Language.ring
-      {w : (Fin 2 ⊕ Unit) × Fin 2 → R |
-        ∃ (h : ∀ i, (fun j => w (.inl i, j)) ∈ {v : Fin 2 → R | v 1 ≠ 0})
-          (hy : (fun j => w (.inr (), j)) ∈ {v : Fin 2 → R | v 1 ≠ 0}),
-          IsLocalization.mk' K (w (.inl 0, 0))
-              ⟨w (.inl 0, 1), mem_nonZeroDivisors_of_ne_zero (h 0)⟩ *
-            IsLocalization.mk' K (w (.inl 1, 0))
-              ⟨w (.inl 1, 1), mem_nonZeroDivisors_of_ne_zero (h 1)⟩ =
-            IsLocalization.mk' K (w (.inr (), 0))
-              ⟨w (.inr (), 1), mem_nonZeroDivisors_of_ne_zero hy⟩} := by
-  let v (p : (Fin 2 ⊕ Unit) × Fin 2) : Language.ring.Term ((Fin 2 ⊕ Unit) × Fin 2) := Term.var p
-  let φ : Language.ring.Formula ((Fin 2 ⊕ Unit) × Fin 2) :=
-    ((v (.inl 0, 1)).equal 0).not ⊓ ((v (.inl 1, 1)).equal 0).not ⊓
-      ((v (.inr (), 1)).equal 0).not ⊓
-      Term.equal ((v (.inl 0, 0) * v (.inl 1, 0)) * v (.inr (), 1))
-        (v (.inr (), 0) * (v (.inl 0, 1) * v (.inl 1, 1)))
-  refine (empty_definable_iff.2 ⟨φ, Set.ext fun w => ?_⟩).mono (empty_subset _)
-  simp only [φ, v, mem_ofPred_eq, Formula.realize_inf, Formula.realize_not, Formula.realize_equal,
-    Term.realize_var, realize_mul, realize_zero]
-  constructor
-  · rintro ⟨h, hy, heq⟩
-    rw [← IsLocalization.mk'_mul] at heq
-    exact ⟨⟨⟨h 0, h 1⟩, hy⟩,
+    have h' := hop (w ∘ ι) h
+    dsimp only [Function.comp_apply, ι] at h'
+    rw [h'] at heq
+    exact ⟨⟨h, hy⟩,
       (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq⟩
-  · rintro ⟨⟨⟨h₀, h₁⟩, hy⟩, hcross⟩
-    refine ⟨Fin.forall_fin_two.2 ⟨h₀, h₁⟩, hy, ?_⟩
-    rw [← IsLocalization.mk'_mul]
+  · rintro ⟨⟨h, hy⟩, hcross⟩
+    refine ⟨h, hy, ?_⟩
+    have h' := hop (w ∘ ι) h
+    dsimp only [Function.comp_apply, ι] at h'
+    rw [h']
     exact (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2 hcross
-
-/-- Definability of the `neg` graph in the fraction-ring interpretation. -/
-private theorem definable_fractionRing_neg :
-    {a : R | a ∈ ([] : List R)}.Definable Language.ring
-      {w : (Fin 1 ⊕ Unit) × Fin 2 → R |
-        ∃ (h : ∀ i, (fun j => w (.inl i, j)) ∈ {v : Fin 2 → R | v 1 ≠ 0})
-          (hy : (fun j => w (.inr (), j)) ∈ {v : Fin 2 → R | v 1 ≠ 0}),
-          -IsLocalization.mk' K (w (.inl 0, 0))
-              ⟨w (.inl 0, 1), mem_nonZeroDivisors_of_ne_zero (h 0)⟩ =
-            IsLocalization.mk' K (w (.inr (), 0))
-              ⟨w (.inr (), 1), mem_nonZeroDivisors_of_ne_zero hy⟩} := by
-  let v (p : (Fin 1 ⊕ Unit) × Fin 2) : Language.ring.Term ((Fin 1 ⊕ Unit) × Fin 2) := Term.var p
-  let φ : Language.ring.Formula ((Fin 1 ⊕ Unit) × Fin 2) :=
-    ((v (.inl 0, 1)).equal 0).not ⊓ ((v (.inr (), 1)).equal 0).not ⊓
-      Term.equal (-(v (.inl 0, 0)) * v (.inr (), 1)) (v (.inr (), 0) * v (.inl 0, 1))
-  refine (empty_definable_iff.2 ⟨φ, Set.ext fun w => ?_⟩).mono (empty_subset _)
-  simp only [φ, v, mem_ofPred_eq, Formula.realize_inf, Formula.realize_not, Formula.realize_equal,
-    Term.realize_var, realize_mul, realize_neg, realize_zero]
-  constructor
-  · rintro ⟨h, hy, heq⟩
-    rw [← IsLocalization.mk'_neg] at heq
-    exact ⟨⟨h 0, hy⟩, (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq⟩
-  · rintro ⟨⟨h₀, hy⟩, hcross⟩
-    refine ⟨Fin.forall_fin_one.2 h₀, hy, ?_⟩
-    rw [← IsLocalization.mk'_neg]
-    exact (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2 hcross
-
-/-- Definability of the `0` constant graph in the fraction-ring interpretation. -/
-private theorem definable_fractionRing_zero :
-    {a : R | a ∈ ([] : List R)}.Definable Language.ring
-      {w : (Fin 0 ⊕ Unit) × Fin 2 → R |
-        ∃ (_ : ∀ i : Fin 0, (fun j => w (.inl i, j)) ∈ {v : Fin 2 → R | v 1 ≠ 0})
-          (hy : (fun j => w (.inr (), j)) ∈ {v : Fin 2 → R | v 1 ≠ 0}),
-          (0 : K) = IsLocalization.mk' K (w (.inr (), 0))
-            ⟨w (.inr (), 1), mem_nonZeroDivisors_of_ne_zero hy⟩} := by
-  let : Field K := IsFractionRing.toField R
-  let v (p : (Fin 0 ⊕ Unit) × Fin 2) : Language.ring.Term ((Fin 0 ⊕ Unit) × Fin 2) := Term.var p
-  let φ : Language.ring.Formula ((Fin 0 ⊕ Unit) × Fin 2) :=
-    ((v (.inr (), 1)).equal 0).not ⊓ (v (.inr (), 0)).equal 0
-  refine (empty_definable_iff.2 ⟨φ, Set.ext fun w => ?_⟩).mono (empty_subset _)
-  simp only [φ, v, mem_ofPred_eq, Formula.realize_inf, Formula.realize_not, Formula.realize_equal,
-    Term.realize_var, realize_zero]
-  exact ⟨fun ⟨_, hy, heq⟩ => ⟨hy, IsFractionRing.mk'_eq_zero_iff_eq_zero.1 heq.symm⟩,
-    fun ⟨hy, hzero⟩ =>
-      ⟨fun i => i.elim0, hy, (IsFractionRing.mk'_eq_zero_iff_eq_zero.2 hzero).symm⟩⟩
-
-/-- Definability of the `1` constant graph in the fraction-ring interpretation. -/
-private theorem definable_fractionRing_one :
-    {a : R | a ∈ ([] : List R)}.Definable Language.ring
-      {w : (Fin 0 ⊕ Unit) × Fin 2 → R |
-        ∃ (_ : ∀ i : Fin 0, (fun j => w (.inl i, j)) ∈ {v : Fin 2 → R | v 1 ≠ 0})
-          (hy : (fun j => w (.inr (), j)) ∈ {v : Fin 2 → R | v 1 ≠ 0}),
-          (1 : K) = IsLocalization.mk' K (w (.inr (), 0))
-            ⟨w (.inr (), 1), mem_nonZeroDivisors_of_ne_zero hy⟩} := by
-  let : Field K := IsFractionRing.toField R
-  let v (p : (Fin 0 ⊕ Unit) × Fin 2) : Language.ring.Term ((Fin 0 ⊕ Unit) × Fin 2) := Term.var p
-  let φ : Language.ring.Formula ((Fin 0 ⊕ Unit) × Fin 2) :=
-    ((v (.inr (), 1)).equal 0).not ⊓ (v (.inr (), 0)).equal (v (.inr (), 1))
-  refine (empty_definable_iff.2 ⟨φ, Set.ext fun w => ?_⟩).mono (empty_subset _)
-  simp only [φ, v, mem_ofPred_eq, Formula.realize_inf, Formula.realize_not, Formula.realize_equal,
-    Term.realize_var, realize_zero]
-  exact ⟨fun ⟨_, hy, heq⟩ => ⟨hy, IsFractionRing.mk'_eq_one_iff_eq.1 heq.symm⟩,
-    fun ⟨hy, heq⟩ => ⟨fun i => i.elim0, hy, (IsFractionRing.mk'_eq_one_iff_eq.2 heq).symm⟩⟩
 
 variable [CompatibleRing K]
+
+/-- Definability of the graph of every ring-language function symbol in the fraction-ring
+interpretation. -/
+private theorem definable_fractionRing_fun {n : ℕ} (f : Language.ring.Functions n) :
+    {a : R | a ∈ ([] : List R)}.Definable Language.ring
+      {w : (Fin n ⊕ Unit) × Fin 2 → R |
+        ∃ (h : ∀ i, (fun j => w (.inl i, j)) ∈ {v : Fin 2 → R | v 1 ≠ 0})
+          (hy : (fun j => w (.inr (), j)) ∈ {v : Fin 2 → R | v 1 ≠ 0}),
+          Structure.funMap f (fun i => IsLocalization.mk' K (w (.inl i, 0))
+              ⟨w (.inl i, 1), mem_nonZeroDivisors_of_ne_zero (h i)⟩) =
+            IsLocalization.mk' K (w (.inr (), 0))
+              ⟨w (.inr (), 1), mem_nonZeroDivisors_of_ne_zero hy⟩} := by
+  cases f with
+  | add =>
+    simpa only [CompatibleRing.funMap_add] using
+      definable_fractionRing_op R K (fun x : Fin 2 → K => x 0 + x 1)
+        (Term.var (0, 0) * Term.var (1, 1) + Term.var (1, 0) * Term.var (0, 1))
+        (Term.var (0, 1) * Term.var (1, 1))
+        (fun u h => by simpa [realize_mul] using mul_ne_zero (h 0) (h 1))
+        (fun u h => by
+          rw [← IsLocalization.mk'_add]
+          congr 1 <;> simp [realize_add, realize_mul])
+  | mul =>
+    simpa only [CompatibleRing.funMap_mul] using
+      definable_fractionRing_op R K (fun x : Fin 2 → K => x 0 * x 1)
+        (Term.var (0, 0) * Term.var (1, 0))
+        (Term.var (0, 1) * Term.var (1, 1))
+        (fun u h => by simpa [realize_mul] using mul_ne_zero (h 0) (h 1))
+        (fun u h => by
+          rw [← IsLocalization.mk'_mul]
+          congr 1 <;> simp [realize_mul])
+  | neg =>
+    simpa only [CompatibleRing.funMap_neg] using
+      definable_fractionRing_op R K (fun x : Fin 1 → K => -x 0)
+        (-Term.var (0, 0)) (Term.var (0, 1))
+        (fun u h => h 0)
+        (fun u h => by
+          simpa [realize_neg] using (IsLocalization.mk'_neg (S := K) _ _).symm)
+  | zero =>
+    simpa only [CompatibleRing.funMap_zero] using
+      definable_fractionRing_op R K (fun _ : Fin 0 → K => (0 : K)) 0 1
+        (fun _ _ => by simp [realize_one])
+        (fun _ _ => by simp [realize_zero, realize_one])
+  | one =>
+    simpa only [CompatibleRing.funMap_one] using
+      definable_fractionRing_op R K (fun _ : Fin 0 → K => (1 : K)) 1 1
+        (fun _ _ => by simp [realize_one])
+        (fun _ _ => by simp [realize_one])
 
 /-- The canonical parameter-free interpretation of a fraction ring `K` in an integral domain `R`
 in the first-order language of rings. Representatives are pairs `(a, b) ∈ R²` with `b ≠ 0`, and
@@ -219,18 +190,7 @@ noncomputable def fractionRing : Interpretation Language.ring Language.ring R K 
       fun ⟨⟨hx, hy⟩, hcross⟩ =>
         ⟨hx, hy, (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2 hcross⟩⟩
   definable_rel r := r.elim
-  definable_fun f := by
-    cases f with
-    | add =>
-      simpa only [CompatibleRing.funMap_add, mem_ofPred_eq] using definable_fractionRing_add R K
-    | mul =>
-      simpa only [CompatibleRing.funMap_mul, mem_ofPred_eq] using definable_fractionRing_mul R K
-    | neg =>
-      simpa only [CompatibleRing.funMap_neg, mem_ofPred_eq] using definable_fractionRing_neg R K
-    | zero =>
-      simpa only [CompatibleRing.funMap_zero, mem_ofPred_eq] using definable_fractionRing_zero R K
-    | one =>
-      simpa only [CompatibleRing.funMap_one, mem_ofPred_eq] using definable_fractionRing_one R K
+  definable_fun f := definable_fractionRing_fun R K f
 
 @[simp]
 theorem params_fractionRing : (fractionRing R K).params = [] := (rfl)

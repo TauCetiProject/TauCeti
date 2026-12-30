@@ -57,7 +57,7 @@ variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
   {m : ℕ} (I : Interpretation L_A Language.ring A B m)
 
 /-- The ring structure on the interpretation quotient, transported from `B` along `I.equiv`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def quotientRing : Ring (Quotient I.setoid) :=
   I.equiv.ring
 
@@ -87,10 +87,7 @@ noncomputable def quotientCompatibleRing :
   letI : Language.ring.Structure (Quotient I.setoid) := I.quotientStructure
   have hfun {n : ℕ} (f : Language.ring.Functions n) (x : Fin n → _) :
       I.equiv (Structure.funMap f x) = Structure.funMap f (I.equiv ∘ x) := by
-    have heq (q) : I.quotientEquiv q = I.equiv q :=
-      congrArg (fun e : Quotient I.setoid ≃ B => e q) I.toEquiv_quotientEquiv
-    have h := I.quotientEquiv.map_fun f x
-    simpa only [heq, Function.comp_def] using h
+    simpa only [quotientEquiv_apply, Function.comp_def] using I.quotientEquiv.map_fun f x
   { toStructure := I.quotientStructure
     funMap_add := fun x => I.equiv.injective <| by
       simpa [Equiv.add_def] using hfun addFunc x
@@ -122,10 +119,7 @@ variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
 `I.equiv`. Its underlying `Ring` structure is definitionally `I.quotientRing`. -/
 @[expose, instance_reducible]
 noncomputable def quotientCommRing : CommRing (Quotient I.setoid) :=
-  letI : Ring (Quotient I.setoid) := I.quotientRing
-  { I.quotientRing with
-    mul_comm := fun a b => I.quotientRingEquiv.injective (by
-      rw [map_mul, map_mul, mul_comm]) }
+  I.equiv.commRing
 
 end CommRing
 

@@ -286,13 +286,11 @@ theorem exists_formula {α : Type*} (φ : L_B.Formula α) :
 theorem exists_formula_of_params_nil (hI : I.params = []) {α : Type*} (φ : L_B.Formula α) :
     ∃ ψ : L_A.Formula (α × Fin m),
       ∀ v : α → I.domain, ψ.Realize (I.repTuple v) ↔ φ.Realize (I.toFun ∘ v) := by
-  obtain ⟨ψ, hiff, -⟩ := I.exists_formula φ
+  obtain ⟨S, hS, hiff⟩ := I.exists_definable_formula φ
   have hp : I.paramSet = ∅ := by ext a; simp [hI]
-  revert ψ hiff
-  rw [hp]
-  intro ψ hiff
-  exact ⟨(LEquiv.addEmptyConstants L_A (∅ : Set A)).symm.toLHom.onFormula ψ,
-    fun v => (LHom.realize_onFormula _ _).trans (hiff v)⟩
+  rw [hp, empty_definable_iff] at hS
+  obtain ⟨ψ, rfl⟩ := hS
+  exact ⟨ψ, hiff⟩
 
 /-- Every `L_B`-sentence translates to an `L_A[[I.paramSet]]`-sentence with the same truth value
 in `A` as in `B`. -/
@@ -310,13 +308,13 @@ theorem exists_sentence (φ : L_B.Sentence) :
 `L_A`-sentence with the same truth value in `A` as in `B`. -/
 theorem exists_sentence_of_params_nil (hI : I.params = []) (φ : L_B.Sentence) :
     ∃ ψ : L_A.Sentence, ψ.Realize A ↔ φ.Realize B := by
-  obtain ⟨ψ, hiff⟩ := I.exists_sentence φ
-  have hp : I.paramSet = ∅ := by ext a; simp [hI]
-  revert ψ hiff
-  rw [hp]
-  intro ψ hiff
-  exact ⟨(LEquiv.addEmptyConstants L_A (∅ : Set A)).symm.toLHom.onSentence ψ,
-    (LHom.realize_onSentence A _ ψ).trans hiff⟩
+  obtain ⟨ψ, hiff⟩ := I.exists_formula_of_params_nil hI φ
+  refine ⟨ψ.relabel (fun p => p.1.elim), ?_⟩
+  have harg : (default : Empty → A) ∘ (fun p : Empty × Fin m => p.1.elim) =
+      I.repTuple (fun e : Empty => e.elim) := by
+    ext ⟨e, _⟩; exact e.elim
+  rw [Sentence.Realize, Sentence.Realize, Formula.realize_relabel, harg, hiff,
+    Subsingleton.elim (I.toFun ∘ fun e : Empty => e.elim) default]
 
 /-! ### Pullback of definable sets -/
 
@@ -566,6 +564,7 @@ theorem params_comp (I₂ : Interpretation L_B L_C B C m₂) (I₁ : Interpretat
 
 /-- Composing a parameter-free outer interpretation `I₂` with `I₁` preserves `I₁.params` (and in
 particular preserves empty parameter tuples when `I₁.params = []`). -/
+@[simp]
 theorem params_comp_of_params_nil (I₂ : Interpretation L_B L_C B C m₂)
     (I₁ : Interpretation L_A L_B A B m₁) (h₂ : I₂.params = []) :
     (I₂.comp I₁).params = I₁.params := by
