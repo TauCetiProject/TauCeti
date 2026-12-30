@@ -9,8 +9,9 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit
 import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
-import TauCeti.AlgebraicTopology.Singular.Fibration.CompactApproximation
 import TauCeti.CategoryTheory.Limits.Sequential
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Fibration
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Fibration
 import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 
 /-!
@@ -40,9 +41,10 @@ where `Z'` is the Moore-path replacement of `p` by a fibration, `Wₙ` maps to `
 geodesics, the first map is the fibration comparison of the DG Morse datum on `Wₙ`
 (`TauCeti.DGMorseRegionDatum.homotopyPullbackHomologyMap`), and the second is induced by the
 projection. The first map is an isomorphism by the fibration theorem for a region of a closed
-manifold. When `p` maps to the component of `γ₀`, the homologies of the homotopy pullbacks have
+manifold. When `p` maps to the component of `γ₀`, the homotopy pullbacks to the `Wₙ` are those to
+the whole energy carriers (`TauCeti.Manifold.freeLoopRegionPullbackIso`), whose homologies have
 colimit `Hₘ(Z') ≅ Hₘ(Z)`, because compact families of loops are approximated by closed broken
-geodesics.
+geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone`).
 
 ## Main definitions
 
@@ -78,6 +80,12 @@ namespace TauCeti.Manifold.FreeLoopDGMorseSystem
 /-- Normalized cubical homology in degree `m`, as a functor. -/
 private abbrev cubicalHomology (k : Type) [CommRing k] (m : ℕ) : TopCat.{0} ⥤ ModuleCat.{0} k :=
   normalizedCubicalChainComplex k ⋙ HomologicalComplex.homologyFunctor _ _ m
+
+/-- The functor `cubicalHomology` sends a map of spaces to the map of homology of the map which it
+induces on normalized cubical chains. -/
+private theorem cubicalHomology_map (k : Type) [CommRing k] (m : ℕ) {X Y : TopCat.{0}} (f : X ⟶ Y) :
+    (cubicalHomology k m).map f = homologyMap ((normalizedCubicalChainComplex k).map f) m := by
+  rw [Functor.comp_map, homologyFunctor_map]
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -173,103 +181,13 @@ section Component
 
 variable {p}
 
-variable {c : ℝ} (hc : √(2 * c) < r) (n : ℕ)
-
-/-- The end point map of the Moore-path replacement of `p`, as a map to the apex of the cocone of
-closed broken geodesics. -/
-private def endpointHom (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {c : ℝ}
-    (hc : √(2 * c) < r) (p : C(Z, MooreFreeLoopSpace M)) :
-    TopCat.of (MooreReplacement p) ⟶ (cyclicDiscreteEnergyCocone hr hc).pt :=
-  TopCat.ofHom (MooreReplacement.endpoint p)
+variable (n : ℕ)
 
 omit [CompactSpace M] in
-/-- The homotopy pullback of `p` along the closed broken geodesics of `Wₙ` is its homotopy pullback
-to the whole energy carrier, if `p` maps to the path component of `γ₀`: every point of the carrier
-over a point of the replacement lies in `Wₙ`. The coordinates of the carrier are those of `Mⁿ⁺¹`,
-and the ones of `Wₙ` are those of the boundaryless model. -/
-private def stageHomeomorph (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
-    (hp : ∀ z, p z ∈ pathComponent γ₀) :
-    MooreReplacementPullback p (freeLoopRegionMap hr hc n (pathComponent γ₀)) ≃ₜ
-      {x : cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c ×
-          MooreReplacement p //
-        ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom x.1 = MooreReplacement.endpoint p x.2} :=
-  have hmem (x : {x : cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c ×
-      MooreReplacement p // ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom x.1 =
-        MooreReplacement.endpoint p x.2}) : BoundarylessModel.homeomorph
-          (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M) x.val.1.val ∈
-            freeLoopRegion hr hc n (pathComponent γ₀) := by
-    rw [freeLoopRegion_eq_image]
-    exact ⟨x.val.1, (congrArg (· ∈ pathComponent γ₀) x.property).mpr <| mem_pathComponent_iff.2 <|
-      (mem_pathComponent_iff.1 (hp _)).trans (MooreReplacement.joined_endpoint _), rfl⟩
-  { toFun y := ⟨(⟨(BoundarylessModel.homeomorph _ _).symm y.val.1.val,
-      ((mem_freeLoopRegion hr hc).1 y.val.1.property).choose⟩, y.val.2),
-      (freeLoopRegionMap_apply hr hc _ _).symm.trans y.property⟩
-    invFun x := ⟨(⟨_, hmem x⟩, x.val.2), by
-      rw [freeLoopRegionMap_apply hr hc _ (by
-        rw [Homeomorph.symm_apply_apply]; exact x.val.1.property)]
-      refine Eq.trans ?_ x.property
-      congr 2
-      exact Homeomorph.symm_apply_apply _ _⟩
-    left_inv y := Subtype.ext (Prod.ext (Subtype.ext (Homeomorph.apply_symm_apply _ _)) rfl)
-    right_inv x := Subtype.ext (Prod.ext (Subtype.ext (Homeomorph.symm_apply_apply _ _)) rfl)
-    continuous_toFun := by fun_prop
-    continuous_invFun := by fun_prop }
-
-/-- The homology of the Moore-path replacement of `p` is the colimit of the homologies of its
-restrictions to the energy carriers, in normalized cubical chains. -/
-private def isColimitCubicalHomology (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
-    (hc' : 0 < c) (p : C(Z, MooreFreeLoopSpace M)) :
-    IsColimit ((cubicalHomology k m).mapCocone
-      ((cyclicDiscreteEnergyCocone hr hc).pullback
-        (endpointHom hr hc p))) :=
-  have (n : ℕ) : T1Space ((cyclicDiscreteEnergyFunctor M c).obj n) :=
-    inferInstanceAs (T1Space (cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c))
-  IsColimit.mapCoconeEquiv (singularCubicalHomologyNatIso k m)
-    (isColimitMapCoconeSingularHomologyPullbackOfIsCoherentCompactApprox (ModuleCat.of k k) m
-      (isClosedEmbedding_cyclicDiscreteEnergyFunctor_map_succ c)
-      (isCoherentCompactApprox_cyclicDiscreteEnergyCocone hr hc hc')
-      (MooreReplacement.mem_serreFibrations_endpoint p))
-
-/-- The homotopy pullback of `p` along the broken geodesics of the region is a stage of the
-topological colimit. -/
-private def stageIso (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
-    (hp : ∀ z, p z ∈ pathComponent γ₀) :
-    TopCat.of (MooreReplacementPullback p (freeLoopRegionMap hr hc n (pathComponent γ₀))) ≅
-      ((cyclicDiscreteEnergyCocone hr hc).pullbackFunctor
-        (endpointHom hr hc p)).obj n :=
-  TopCat.isoOfHomeo (stageHomeomorph hc n hr hp)
-
-omit [CompactSpace M] in
-/-- The identifications with the stages of the topological colimit carry the map repeating the base
-vertex to the maps of the sequence. -/
-private theorem stageIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent γ₀) :
-    (stageIso hc n hr hp).hom ≫ ((cyclicDiscreteEnergyCocone hr hc).pullbackFunctor
-        (endpointHom hr hc p)).map (homOfLE n.le_succ) =
-      TopCat.ofHom (ContinuousMap.mapPullbackFst _
-        (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr hc n (pathComponent γ₀)))
-          (MooreReplacement.endpoint p)) ≫ (stageIso hc (n + 1) hr hp).hom := by
-  ext y
-  have h := ContinuousMap.coe_mapPullbackFst_apply _
-    (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr hc n (pathComponent γ₀)))
-      (MooreReplacement.endpoint p) y
-  refine Subtype.ext ((Cocone.coe_pullbackFunctor_map_apply _ _ _ _).trans
-    (Prod.ext (Subtype.ext ?_) ?_))
-  · refine (coe_cyclicDiscreteEnergyFunctor_map_succ_apply (X := M) c n _).trans ?_
-    refine (homeomorph_symm_repeatFirstVertex I M y.fst.val).symm.trans ?_
-    exact congrArg (BoundarylessModel.homeomorph _ _).symm
-      ((ContinuousMap.coe_mapsToRestrict_apply _ _ _).symm.trans
-        (congrArg (fun q ↦ q.1.val) h).symm)
-  · exact (congrArg Prod.snd h).symm
-
-omit [CompactSpace M] in
-/-- The projections of the stages of the topological colimit to the replacement are those of the
-homotopy pullbacks. -/
-private theorem stageIso_hom_comp_ι (hp : ∀ z, p z ∈ pathComponent γ₀) :
-    (stageIso hc n hr hp).hom ≫ ((cyclicDiscreteEnergyCocone hr hc).pullback
-        (endpointHom hr hc p)).ι.app n =
-      TopCat.ofHom (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p)) := by
-  ext y
-  exact (congrFun (ContinuousMap.coe_pullbackSnd _ _) y).symm
+/-- A path component is a union of path components. -/
+private theorem pathComponent_subset_of_mem (γ : MooreFreeLoopSpace M) (h : γ ∈ pathComponent γ₀) :
+    pathComponent γ ⊆ pathComponent γ₀ :=
+  (pathComponent_congr h).subset
 
 open scoped Classical in
 /-- The comparison at a stage, as an isomorphism to the homology of the stage of the topological
@@ -277,20 +195,22 @@ colimit. -/
 private def stageHomologyIso (hp : ∀ z, p z ∈ pathComponent γ₀) :
     ((S.datum n).complexFunctor.obj (fibrationLocalSystem k p γ₀)).homology (-m) ≅
       (((cyclicDiscreteEnergyCocone hr S.sqrt_two_mul_cutoff_lt).pullbackFunctor
-        (endpointHom hr S.sqrt_two_mul_cutoff_lt p)) ⋙ cubicalHomology k m).obj n :=
+        (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p)) ⋙
+          cubicalHomology k m).obj n :=
   have := (S.datum n).isIso_homotopyPullbackHomologyMap
     (S.setOf_morseFunction_lt_cutoff n ▸ fun _ hq ↦
       ((mem_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt).1 hq).choose)
     (fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr S.sqrt_two_mul_cutoff_lt
-      (fun _ hγ ↦ (pathComponent_congr hγ).subset) (S.setOf_morseFunction_lt_cutoff n ▸ hq') hq) p m
+      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n ▸ hq') hq) p m
   asIso ((S.datum n).homotopyPullbackHomologyMap p m) ≪≫
     (cubicalHomology k m).mapIso
-      (stageIso S.sqrt_two_mul_cutoff_lt n hr hp)
+      (freeLoopRegionPullbackIso hr S.sqrt_two_mul_cutoff_lt n pathComponent_subset_of_mem hp)
 
 open scoped Classical in
 private theorem stageHomologyIso_hom (hp : ∀ z, p z ∈ pathComponent γ₀) :
     (S.stageHomologyIso m n hp).hom = (S.datum n).homotopyPullbackHomologyMap p m ≫
-      (cubicalHomology k m).map (stageIso S.sqrt_two_mul_cutoff_lt n hr hp).hom :=
+      (cubicalHomology k m).map (freeLoopRegionPullbackIso hr S.sqrt_two_mul_cutoff_lt n
+        pathComponent_subset_of_mem hp).hom :=
   rfl
 
 open scoped Classical in
@@ -299,13 +219,14 @@ comparison of the DG Morse datum followed by the projection of the homotopy pull
 private theorem stageHomologyIso_hom_comp_ι (hp : ∀ z, p z ∈ pathComponent γ₀) :
     (S.stageHomologyIso m n hp).hom ≫ ((cubicalHomology k m).mapCocone
         ((cyclicDiscreteEnergyCocone hr S.sqrt_two_mul_cutoff_lt).pullback
-          (endpointHom hr S.sqrt_two_mul_cutoff_lt p))).ι.app n =
+          (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p))).ι.app n =
       (S.datum n).homotopyPullbackHomologyMap p m ≫
         homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
           (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p)))) m := by
   rw [stageHomologyIso_hom, Category.assoc, Functor.mapCocone_ι_app, ← Functor.map_comp,
-    stageIso_hom_comp_ι]
-  rfl
+    freeLoopRegionPullbackIso_hom_comp_ι]
+  exact congrArg (fun f ↦ (S.datum n).homotopyPullbackHomologyMap p m ≫ f)
+    (cubicalHomology_map k m _)
 
 open scoped Classical in
 /-- The comparisons at the stages carry the direct maps to the maps of the topological sequence. -/
@@ -313,8 +234,8 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
     homologyMap ((S.directMapDatum n).hom.app (fibrationLocalSystem k p γ₀)) (-m) ≫
       (S.stageHomologyIso m (n + 1) hp).hom = (S.stageHomologyIso m n hp).hom ≫
         (((cyclicDiscreteEnergyCocone hr S.sqrt_two_mul_cutoff_lt).pullbackFunctor
-          (endpointHom hr S.sqrt_two_mul_cutoff_lt p)) ⋙ cubicalHomology k m).map
-            (homOfLE n.le_succ) := by
+          (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p)) ⋙
+            cubicalHomology k m).map (homOfLE n.le_succ) := by
   have h : (cubicalHomology k m).map (TopCat.ofHom (MooreReplacementPullback.mapTrack p
       (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)))) =
       (cubicalHomology k m).map (TopCat.ofHom (ContinuousMap.mapPullbackFst _
@@ -324,13 +245,13 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
     TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
       (MooreReplacementPullback.homotopic_mapTrack_mapPullbackFst p (.refl _) _ (fun x ↦ by
         rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex]
-        rfl) _).some m
+        rfl)).some m
   rw [stageHomologyIso_hom, stageHomologyIso_hom,
     DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
     Category.assoc]
   -- Fold the maps of homology into `cubicalHomology`, a composite of two functors.
   change _ ≫ (cubicalHomology k m).map _ ≫ _ = _ ≫ _ ≫ (cubicalHomology k m).map _
-  rw [h, ← Functor.map_comp, ← Functor.map_comp, stageIso_hom_comp_map]
+  rw [h, ← Functor.map_comp, ← Functor.map_comp, freeLoopRegionPullbackIso_hom_comp_map]
 
 /-- **The fibration theorem for the free loop space.** Let `p : Z → 𝓛M` map to the path component of
 `γ₀`. Over a ring whose only unit is `1`, the fibration comparison is an isomorphism from the DG
@@ -341,18 +262,23 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
   classical
   have := quasiIso_normalizedCubicalChainComplex_map_proj k p
   let q : ((cubicalHomology k m).mapCocone ((cyclicDiscreteEnergyCocone hr
-      S.sqrt_two_mul_cutoff_lt).pullback (endpointHom hr S.sqrt_two_mul_cutoff_lt p))).pt ≅
+      S.sqrt_two_mul_cutoff_lt).pullback (cyclicDiscreteEnergyCoconeEndpoint hr
+        S.sqrt_two_mul_cutoff_lt p))).pt ≅
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
     isoOfQuasiIsoAt ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacement.proj p))) m
   refine isIso_of_isColimit_nat
-    (isColimitCubicalHomology (k := k) m S.sqrt_two_mul_cutoff_lt hr S.cutoff_pos p)
+    (isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone hr m
+      S.sqrt_two_mul_cutoff_lt S.cutoff_pos
+      (serreFibrations_cyclicDiscreteEnergyCoconeEndpoint hr _ p) k)
     _ (fun n ↦ (S.toHomology n m).app (fibrationLocalSystem k p γ₀))
     (fun n ↦ S.homologyMap_hom_comp_toHomology n m _) (fun h ↦ S.hom_ext h)
     (fun n ↦ S.stageHomologyIso m n hp) (fun n ↦ S.stageHomologyIso_hom_comp_map m n hp) _
     q fun n ↦ ?_
+  have hq : q.hom = homologyMap ((normalizedCubicalChainComplex k).map
+      (TopCat.ofHom (MooreReplacement.proj p))) m := isoOfQuasiIsoAt_hom _ _
   rw [toHomology_app_fibrationHomologyMap, TopCat.ofHom_comp, Functor.map_comp, homologyMap_comp,
-    ← Category.assoc, ← stageHomologyIso_hom_comp_ι]
+    ← Category.assoc, ← stageHomologyIso_hom_comp_ι, ← hq]
   exact Category.assoc _ _ _
 
 end Component

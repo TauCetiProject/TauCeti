@@ -159,7 +159,7 @@ theorem homotopic_mapTrack_evalHomotopy :
   refine .comp ?_ (.refl _)
   exact (MooreReplacementPullback.homotopic_mapTrack_trans_compContinuousMap p G _).trans
     (.comp (.refl _) (MooreReplacementPullback.homotopic_mapTrack_mapPullbackFst p K G
-      (fun _ ↦ by simp [G]) _))
+      (fun _ ↦ by simp [G])))
 
 /-- **The direct map between DG Morse data and the map of homotopy pullbacks, for the given maps.**
 Under the comparisons of `D₀` and `D₁` for the maps `φ₀` and `φ₁`

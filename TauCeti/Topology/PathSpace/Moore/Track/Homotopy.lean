@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.PathSpace.Moore.Track.Pullback
-import TauCeti.Topology.Homotopy.Path
-import TauCeti.Topology.PathSpace.Moore.Comparison.Trans
-import TauCeti.Topology.PathSpace.Moore.Truncate
 
 /-!
 # Homotopies between maps of homotopy pullbacks
@@ -33,8 +30,6 @@ So the homotopy pullbacks of `p` along homotopic maps are identified by the homo
 with concatenation. This is what allows one to replace an evaluation map on an approximation of `B`
 by a homotopic one.
 
-The proofs use the tracks of concatenations, which are computed first.
-
 ## Main definitions
 
 * `TauCeti.MooreReplacementPullback.homotopyEquivOfHomotopy`: the homotopy equivalence of homotopy
@@ -49,7 +44,6 @@ The proofs use the tracks of concatenations, which are computed first.
   homotopy is the homotopy equivalence of the homotopy, followed by a base change.
 * `TauCeti.MooreReplacementPullback.homotopic_mapTrack_trans_compContinuousMap`: changing the target
   map along a homotopy.
-* `ContinuousMap.Homotopy.mooreTrack_trans_mooreTrack`: the tracks of concatenated homotopies.
 
 ## References
 
@@ -60,21 +54,6 @@ The proofs use the tracks of concatenations, which are computed first.
 public noncomputable section
 
 open Function unitInterval
-open scoped NNReal
-
-/-! ### Tracks of concatenated homotopies -/
-
-namespace ContinuousMap.Homotopy
-
-variable {D B : Type*} [TopologicalSpace D] [TopologicalSpace B] {θ₀ θ₁ θ₂ : C(D, B)}
-
-/-- The tracks of two homotopies, one after the other, are the track of their concatenation,
-reparametrized from length one to length two. -/
-theorem mooreTrack_trans_mooreTrack (H : θ₀.Homotopy θ₁) (K : θ₁.Homotopy θ₂) (d : D) :
-    (H.mooreTrack d).trans (K.mooreTrack d) (by simp) = ((H.trans K).mooreTrack d).rescale 2 := by
-  simp only [mooreTrack_eq_toMoorePath, evalAt_trans, Path.transMoorePath_eq_rescale]
-
-end ContinuousMap.Homotopy
 
 /-! ### Homotopies of maps of homotopy pullbacks -/
 
@@ -121,8 +100,9 @@ homotopy `K` from `φ₀` to `φ`, the map `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ H
 homotopic to the base change `(d, x) ↦ (φ₀ d, x)` of `φ₀`. For `K` constant this says that the track
 of a constant homotopy can be left out. -/
 theorem homotopic_mapTrack_mapPullbackFst (K : φ₀.Homotopy φ) (H : θ₀.Homotopy (θ.comp φ))
-    (hH : ∀ x, H x = θ (K x)) (h₀ : ⇑θ ∘ φ₀ = θ₀) :
-    (mapTrack p H).Homotopic (ContinuousMap.mapPullbackFst φ₀ h₀ (endpoint p)) := by
+    (hH : ∀ x, H x = θ (K x)) :
+    (mapTrack p H).Homotopic (ContinuousMap.mapPullbackFst φ₀
+      (by funext d; simpa using (hH (0, d)).symm) (endpoint p)) := by
   -- Let `K` run up to the time `s`, and follow the track of `H` up to the same time.
   refine (homotopic_of_forall_path_eq_trans p K.toContinuousMap
     ⟨fun x ↦ (H.mooreTrack x.2).truncate (toNNReal x.1), by fun_prop⟩ (by simp) (fun x ↦ ?_)
