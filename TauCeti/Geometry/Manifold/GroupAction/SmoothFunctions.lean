@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.RepresentationTheory.FunLeft
 
@@ -28,6 +29,8 @@ The smooth functions on an orbit space are identified with its invariant vectors
   `f (g • x) = f x`.
 * `TauCeti.smoothFunctionRep_comp_subtype`: its restriction to a subgroup `K` is the
   representation of `K`.
+* `TauCeti.complexSmoothFunctionRep`: for a real manifold, the same operators on the complex-valued
+  `C^n` maps, as a complex representation.
 -/
 
 public section
@@ -86,5 +89,59 @@ acting on `M` by restriction. -/
 theorem smoothFunctionRep_comp_subtype (K : Subgroup G) :
     (smoothFunctionRep 𝕜 I M F n G).comp K.subtype = smoothFunctionRep 𝕜 I M F n K :=
   MonoidHom.ext fun k ↦ LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ by simp [Subgroup.smul_def]
+
+section Complex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  {G : Type*} [Group G] [MulAction G M] [ContMDiffConstSMul I n G M]
+
+variable (I M n G) in
+/-- The representation of `G` on the complex-valued `C^n` maps on a real manifold by translation of
+the argument, `(g • f) x = f (g⁻¹ • x)`. Its operators are those of the real representation
+`TauCeti.smoothFunctionRep`. -/
+def complexSmoothFunctionRep : Representation ℂ G C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ where
+  toFun g :=
+    { smoothFunctionRep ℝ I M ℂ n G g with
+      map_smul' z f := ContMDiffMap.ext fun x ↦ by simp }
+  map_one' := LinearMap.ext fun f ↦ LinearMap.congr_fun (map_one (smoothFunctionRep ℝ I M ℂ n G)) f
+  map_mul' g h := LinearMap.ext fun f ↦
+    LinearMap.congr_fun (map_mul (smoothFunctionRep ℝ I M ℂ n G) g h) f
+
+@[simp]
+theorem complexSmoothFunctionRep_apply_apply (g : G) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    complexSmoothFunctionRep I M n G g f x = f (g⁻¹ • x) :=
+  smoothFunctionRep_apply_apply g f x
+
+/-- The operators of `TauCeti.complexSmoothFunctionRep` are those of the real representation. -/
+theorem complexSmoothFunctionRep_apply_eq_smoothFunctionRep (g : G) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    complexSmoothFunctionRep I M n G g f = smoothFunctionRep ℝ I M ℂ n G g f :=
+  ContMDiffMap.ext fun x ↦ by simp
+
+/-- On underlying functions, `TauCeti.complexSmoothFunctionRep` is the translation representation
+`Representation.funLeft` of `G` on all functions `M → ℂ`, for the trivial action on `ℂ`. -/
+theorem coe_complexSmoothFunctionRep_apply (g : G) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ⇑(complexSmoothFunctionRep I M n G g f) = (Representation.trivial ℂ G ℂ).funLeft M g f := by
+  ext x
+  simp
+
+/-- The invariant vectors of `TauCeti.complexSmoothFunctionRep` are the `C^n` maps that are constant
+on the orbits of `G`. It has `high` priority so that `simp` prefers it to the generic
+`Representation.mem_invariants`. -/
+@[simp high]
+theorem mem_invariants_complexSmoothFunctionRep_iff {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} :
+    f ∈ (complexSmoothFunctionRep I M n G).invariants ↔ ∀ (g : G) (x : M), f (g • x) = f x := by
+  rw [← mem_invariants_smoothFunctionRep_iff (𝕜 := ℝ)]
+  simp only [Representation.mem_invariants, complexSmoothFunctionRep_apply_eq_smoothFunctionRep]
+
+/-- Restricting `TauCeti.complexSmoothFunctionRep` to a subgroup `K` gives the representation of `K`
+acting on `M` by restriction. -/
+@[simp]
+theorem complexSmoothFunctionRep_comp_subtype (K : Subgroup G) :
+    (complexSmoothFunctionRep I M n G).comp K.subtype = complexSmoothFunctionRep I M n K :=
+  MonoidHom.ext fun k ↦ LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ by simp [Subgroup.smul_def]
+
+end Complex
 
 end TauCeti
