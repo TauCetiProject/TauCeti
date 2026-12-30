@@ -372,8 +372,8 @@ degree, it acts trivially on `W_K / I_K`. -/
 @[simp]
 theorem weilDegree_weilConj (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
     weilDegree K (weilConj K d w) = weilDegree K w := by
-  rw [weilDegree_eq_iff, MonoidHom.apply_conjNormal, map_mul, map_mul, map_inv, mul_comm,
-    inv_mul_cancel_left, restrictMaximalUnramifiedHom_weilToAbsolute]
+  rw [weilDegree_eq_iff, MonoidHom.apply_conjNormal, map_mul, map_mul, map_inv,
+    mul_inv_cancel_comm, restrictMaximalUnramifiedHom_weilToAbsolute]
 
 /-- The inverse of conjugation by an element of `G_K` preserves the degree. -/
 @[simp]
