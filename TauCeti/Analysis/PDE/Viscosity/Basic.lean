@@ -49,11 +49,11 @@ local maximum or with `φ x₀ = u x₀`, therefore gives the same predicates as
   monotonicity and locality in `Ω`;
 * `TauCeti.isViscositySupersolution_neg_iff`, `TauCeti.isViscositySubsolution_neg_iff` and
   `TauCeti.isViscositySolution_neg_iff`: sign duality;
-* `TauCeti.IsViscositySubsolution.max` and `TauCeti.IsViscositySupersolution.min`: the maximum
-  of two subsolutions is a subsolution, and the minimum of two supersolutions a supersolution;
 * `TauCeti.IsViscositySubsolution.piecewise_max` and
   `TauCeti.IsViscositySupersolution.piecewise_min`: patching a subsolution by the maximum with a
   subsolution on an open set, and dually;
+* `TauCeti.IsViscositySubsolution.max` and `TauCeti.IsViscositySupersolution.min`: the maximum
+  of two subsolutions is a subsolution, and the minimum of two supersolutions a supersolution;
 * `TauCeti.isViscositySubsolution_iff_forall_mem_frechetSuperdifferential` and
   `TauCeti.isViscositySupersolution_iff_forall_mem_frechetSubdifferential`: the differential form
   (Crandall–Evans–Lions, Theorem 1.1);
@@ -63,12 +63,20 @@ local maximum or with `φ x₀ = u x₀`, therefore gives the same predicates as
 
 Adapted from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, commit `69b65dd`, Apache-2.0):
 `PDE/Hyperbolic/HamiltonJacobi/Viscosity/{Basic,Duality}.lean`.
+The patching lemmas are adapted from
+`HamiltonJacobi.Perron.isSpatialViscositySubsolution_piecewise_max` of PDEAtlas, commit `3109340`,
+`PDE/Hyperbolic/HamiltonJacobi/Viscosity/Perron/Patching.lean`, Apache-2.0, which treats
+Hamiltonians `H(x, Du)` on an open patch and also requires `ψ ≤ u` near the exterior points of the
+patch; that condition is needed only for semicontinuity, not for the viscosity inequality. The
+patching step is the bump construction in the proof of Crandall–Ishii–Lions, Lemma 4.4.
 
 ## References
 
 * M. G. Crandall, L. C. Evans, P.-L. Lions, *Some properties of viscosity solutions of
   Hamilton–Jacobi equations*, Trans. Amer. Math. Soc. 282 (1984), Theorem 1.1.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., AMS, 2010, §10.1.
+* M. G. Crandall, H. Ishii and P.-L. Lions, *User's guide to viscosity solutions of second order
+  partial differential equations*, Bull. Amer. Math. Soc. 27 (1992), §4, proof of Lemma 4.4.
 -/
 
 public section
@@ -216,72 +224,65 @@ theorem isViscositySolution_neg_iff :
 
 /-! ### Maxima of subsolutions and minima of supersolutions -/
 
-/-- The maximum of two viscosity subsolutions is a viscosity subsolution: a test function touching
-`max u v` from above at `x₀` touches whichever of `u` and `v` attains the maximum there. -/
-theorem IsViscositySubsolution.max (hu : IsViscositySubsolution F Ω u)
-    (hv : IsViscositySubsolution F Ω v) : IsViscositySubsolution F Ω fun x ↦ max (u x) (v x) := by
-  refine ⟨fun x₀ hx₀ φ hφ hmax ↦ ?_⟩
-  rcases le_total (v x₀) (u x₀) with h | h
-  · rw [max_eq_left h]
-    refine hu.le_zero hx₀ hφ (hmax.mono fun x hx ↦ ?_)
-    simp only [max_eq_left h] at hx
-    linarith [le_max_left (u x) (v x)]
-  · rw [max_eq_right h]
-    refine hv.le_zero hx₀ hφ (hmax.mono fun x hx ↦ ?_)
-    simp only [max_eq_right h] at hx
-    linarith [le_max_right (u x) (v x)]
-
-/-- The minimum of two viscosity supersolutions is a viscosity supersolution: a test function
-touching `min u v` from below at `x₀` touches whichever of `u` and `v` attains the minimum
-there. -/
-theorem IsViscositySupersolution.min (hu : IsViscositySupersolution F Ω u)
-    (hv : IsViscositySupersolution F Ω v) :
-    IsViscositySupersolution F Ω fun x ↦ min (u x) (v x) := by
-  apply isViscositySubsolution_neg_iff.1
-  simpa only [max_neg_neg] using
-    (isViscositySubsolution_neg_iff.2 hu).max (isViscositySubsolution_neg_iff.2 hv)
-
-/-- **Patching** a subsolution: if `u` is a viscosity subsolution in `Ω` and `ψ` one in `Ω ∩ W`
-for an open set `W`, then the function equal to `max u ψ` on `W` and to `u` off `W` is a viscosity
-subsolution in `Ω`. A test function touching it from above at `x₀` touches `ψ` when `x₀ ∈ W` and
-`u x₀ < ψ x₀`, and touches `u` otherwise, since the patched function lies above `u`. -/
+/-- **Patching** a subsolution: let `u` be a viscosity subsolution in `Ω` and `ψ` one in `Ω ∩ W`,
+where `W` is a neighbourhood of each of its points in `Ω` (for instance, `W` open). Then the
+function equal to `max u ψ` on `W` and to `u` off `W` is a viscosity subsolution in `Ω`. This is
+the viscosity inequality for the bump construction of Perron's method. Upper semicontinuity of the
+patched function at the boundary of `W` does not follow from these hypotheses and has to be
+checked separately when an application needs it. -/
 theorem IsViscositySubsolution.piecewise_max {W : Set V} [DecidablePred (· ∈ W)] {ψ : V → ℝ}
-    (hu : IsViscositySubsolution F Ω u) (hW : IsOpen W) (hψ : IsViscositySubsolution F (Ω ∩ W) ψ) :
+    (hu : IsViscositySubsolution F Ω u) (hW : Ω ∩ W ⊆ interior W)
+    (hψ : IsViscositySubsolution F (Ω ∩ W) ψ) :
     IsViscositySubsolution F Ω (W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u) := by
   -- `Max.max` and `Min.min` are spelled out because `max` and `min` would resolve to
   -- `IsViscositySubsolution.max` and `IsViscositySupersolution.min` in these namespaces.
+  set w := W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u
   refine ⟨fun x₀ hx₀ φ hφ hmax ↦ ?_⟩
-  have hug (x : V) : u x ≤ W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u x := by
-    by_cases hx : x ∈ W <;> simp [hx]
   by_cases h : x₀ ∈ W ∧ u x₀ < ψ x₀
-  · have hg : W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u x₀ = ψ x₀ := by
-      simp [h.1, h.2.le]
-    rw [hg]
-    refine hψ.le_zero ⟨hx₀, h.1⟩ hφ ?_
-    filter_upwards [hmax, hW.mem_nhds h.1] with x hx hxW
-    simp only [hg, Set.piecewise_eq_of_mem W _ _ hxW] at hx
-    linarith [le_max_right (u x) (ψ x)]
-  · have hg : W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u x₀ = u x₀ := by
+  · have hw : w x₀ = ψ x₀ := by simp [w, h.1, h.2.le]
+    rw [hw]
+    refine hψ.le_zero ⟨hx₀, h.1⟩ hφ (EventuallyLE.isLocalMax ?_ (by simp only [hw]) hmax)
+    filter_upwards [mem_interior_iff_mem_nhds.1 (hW ⟨hx₀, h.1⟩)] with x hx
+    simpa only [w, piecewise_eq_of_mem W _ _ hx] using sub_le_sub_right (le_max_right _ _) _
+  · have hw : w x₀ = u x₀ := by
       by_cases hx : x₀ ∈ W
-      · simp [hx, not_lt.1 fun h' ↦ h ⟨hx, h'⟩]
-      · simp [hx]
-    rw [hg]
-    refine hu.le_zero hx₀ hφ (hmax.mono fun x hx ↦ ?_)
-    simp only [hg] at hx
-    linarith [hug x]
+      · simp [w, hx, not_lt.1 fun h' ↦ h ⟨hx, h'⟩]
+      · simp [w, hx]
+    rw [hw]
+    refine hu.le_zero hx₀ hφ (EventuallyLE.isLocalMax (.of_forall fun x ↦ ?_)
+      (by simp only [hw]) hmax)
+    exact sub_le_sub_right (le_piecewise (fun _ _ ↦ le_max_left _ _) (fun _ _ ↦ le_rfl) x) _
 
-/-- **Patching** a supersolution: if `u` is a viscosity supersolution in `Ω` and `ψ` one in
-`Ω ∩ W` for an open set `W`, then the function equal to `min u ψ` on `W` and to `u` off `W` is a
-viscosity supersolution in `Ω`. -/
+/-- **Patching** a supersolution: let `u` be a viscosity supersolution in `Ω` and `ψ` one in
+`Ω ∩ W`, where `W` is a neighbourhood of each of its points in `Ω` (for instance, `W` open). Then
+the function equal to `min u ψ` on `W` and to `u` off `W` is a viscosity supersolution in `Ω`.
+Lower semicontinuity of the patched function at the boundary of `W` does not follow from these
+hypotheses and has to be checked separately when an application needs it. -/
 theorem IsViscositySupersolution.piecewise_min {W : Set V} [DecidablePred (· ∈ W)] {ψ : V → ℝ}
-    (hu : IsViscositySupersolution F Ω u) (hW : IsOpen W)
+    (hu : IsViscositySupersolution F Ω u) (hW : Ω ∩ W ⊆ interior W)
     (hψ : IsViscositySupersolution F (Ω ∩ W) ψ) :
     IsViscositySupersolution F Ω (W.piecewise (fun x ↦ Min.min (u x) (ψ x)) u) := by
   apply isViscositySubsolution_neg_iff.1
   have h := (isViscositySubsolution_neg_iff.2 hu).piecewise_max hW
     (isViscositySubsolution_neg_iff.2 hψ)
-  convert h using 2 with x
-  by_cases hx : x ∈ W <;> simp [hx, max_neg_neg]
+  simpa only [max_neg_neg, W.piecewise_op (fun x ↦ Min.min (u x) (ψ x)) u fun _ r ↦ -r] using h
+
+/-- The maximum of two viscosity subsolutions is a viscosity subsolution: the case `W = univ` of
+`TauCeti.IsViscositySubsolution.piecewise_max`. -/
+theorem IsViscositySubsolution.max (hu : IsViscositySubsolution F Ω u)
+    (hv : IsViscositySubsolution F Ω v) : IsViscositySubsolution F Ω fun x ↦ max (u x) (v x) := by
+  classical
+  simpa only [piecewise_univ] using
+    hu.piecewise_max (W := univ) (by simp) (hv.mono inter_subset_left)
+
+/-- The minimum of two viscosity supersolutions is a viscosity supersolution: the case `W = univ`
+of `TauCeti.IsViscositySupersolution.piecewise_min`. -/
+theorem IsViscositySupersolution.min (hu : IsViscositySupersolution F Ω u)
+    (hv : IsViscositySupersolution F Ω v) :
+    IsViscositySupersolution F Ω fun x ↦ min (u x) (v x) := by
+  classical
+  simpa only [piecewise_univ] using
+    hu.piecewise_min (W := univ) (by simp) (hv.mono inter_subset_left)
 
 /-! ### The differential form and the classes of test functions -/
 
