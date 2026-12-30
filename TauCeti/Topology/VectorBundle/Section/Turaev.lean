@@ -30,14 +30,15 @@ descend to classes by `TauCeti.VectorFieldClass.lift`. In a real vector bundle t
 preserved by `V ↦ -V`, so classes can be reversed, `-[V] = [-V]`
 (`TauCeti.VectorFieldClass.neg_mk`).
 
-If two sections agree outside the open interiors of finitely many embedded closed three-balls with
-disjoint images, changing one into the other a ball at a time is a chain of homologous sections, so
-they have the same class (`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a
-section with zeros in such balls determines a class as soon as its zeros can be removed inside the
-balls, and this class does not depend on how they are removed
-(`TauCeti.VectorFieldClass.ofModification_eq_mk`). Similarly, over a normal space, two sections
-homotopic through sections without zeros outside a closed set covered by the open interiors of such
-balls, of which there is at least one, have the same class
+Let `X` be Hausdorff. If two sections agree outside the open interiors of finitely many embedded
+closed three-balls with disjoint images, changing one into the other a ball at a time is a chain of
+homologous sections, so they have the same class
+(`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a section with zeros in
+such balls determines a class as soon as its zeros can be removed inside the balls, and this class
+does not depend on how they are removed (`TauCeti.VectorFieldClass.ofModification_eq_mk`).
+Similarly, over a normal Hausdorff space, two sections homotopic through sections without zeros
+outside a closed set covered by the open interiors of such balls, of which there is at least one,
+have the same class
 (`TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`).
 
 More generally, over a locally compact Hausdorff space it is enough that the two sections of a real
@@ -64,20 +65,21 @@ three-ball.
   by `TauCeti.HomologousOffBall`.
 * `TauCeti.HomologousOffBall.neg`, `TauCeti.VectorFieldClass.neg_mk`: reversal of vector fields
   respects the relation and acts on classes.
-* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
-  the open interiors of finitely many embedded closed three-balls with disjoint images have the same
-  class.
+* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: over a Hausdorff space,
+  sections which agree outside the open interiors of finitely many embedded closed three-balls with
+  disjoint images have the same class.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg`: over a locally
   compact Hausdorff space, and for at least one ball, the same for sections of a real vector bundle
   which are nowhere opposite outside the open balls.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`:
-  sections homotopic outside a closed set covered by the open interiors of finitely many embedded
-  closed three-balls with disjoint images have the same class.
+  over a normal Hausdorff space, sections homotopic through sections without zeros outside a closed
+  set covered by the open interiors of finitely many, and at least one, embedded closed three-balls
+  with disjoint images have the same class.
 * `TauCeti.VectorFieldClass.ofModification_spec`: the class of a modification inside any set is
   represented by a modification.
-* `TauCeti.VectorFieldClass.ofModification_eq_mk`: the class of a modification inside the open
-  interiors of finitely many embedded closed three-balls with disjoint images does not depend on the
-  modification.
+* `TauCeti.VectorFieldClass.ofModification_eq_mk`: over a Hausdorff space, the class of a
+  modification inside the open interiors of finitely many embedded closed three-balls with disjoint
+  images does not depend on the modification.
 
 ## References
 
@@ -263,9 +265,10 @@ theorem mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball [T2Space
 
 /-- **The class of the nowhere vanishing modifications of a section.** Let `V` be a section,
 possibly with zeros, which agrees outside `A` with some continuous nowhere vanishing section. This
-is the class of one such section (`TauCeti.VectorFieldClass.ofModification_spec`). When `A` is the
-union of the interiors of finitely many embedded closed three-balls with disjoint images it does not
-depend on the choice (`TauCeti.VectorFieldClass.ofModification_eq_mk`). -/
+is the class of one such section (`TauCeti.VectorFieldClass.ofModification_spec`). When `X` is
+Hausdorff and `A` is the union of the open interiors of finitely many embedded closed three-balls
+with disjoint images, it does not depend on the choice
+(`TauCeti.VectorFieldClass.ofModification_eq_mk`). -/
 def ofModification (V : ∀ x, E x) (A : Set X)
     (h : ∃ W : ∀ x, E x, Continuous (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) ∧ (∀ x, W x ≠ 0) ∧
       ∀ x ∉ A, W x = V x) : VectorFieldClass F E :=

@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Duality
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.SelfDual
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.Subsingleton
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # Duality of labels under gauges
@@ -16,14 +18,20 @@ import TauCeti.LinearAlgebra.Matrix.Subsingleton
 Let `P` be F-symbols over a commutative semiring and `a ↦ ā` an involution of the labels that gives
 duals (`TauCeti.FSymbols.IsDuality`). It also gives duals for the F-symbols `g • P` of every
 normalized gauge `g`. The gauge rescales the basis vectors of `ā ⊗ a → u` and of `a ⊗ ā → u` by
-scalars `x_a` and `y_a`, and the zigzag scalar becomes `(x_a / y_a) s_a`. If `ā = a` the two scalars
-agree, and `s_a` is gauge invariant.
+units `x_a` and `y_a = x_ā`, and the zigzag scalar becomes `(x_a / y_a) s_a`. If `ā = a` the two
+units agree, and `s_a` is gauge invariant.
+
+## Main definitions
+
+* `TauCeti.FSymbols.IsDuality.gaugeScalar`: the homomorphism `g ↦ x_a` from the group of gauges.
 
 ## Main results
 
 * `TauCeti.FSymbols.isDuality_smul_iff`: a normalized gauge does not change which involutions give
   duals.
-* `TauCeti.FSymbols.IsDuality.scalar_smul`: the zigzag scalars after a gauge.
+* `TauCeti.FSymbols.IsDuality.scalar_smul`: the zigzag scalars after a gauge, in terms of entries of
+  the gauge.
+* `TauCeti.FSymbols.IsDuality.scalar_smul_eq_gaugeScalar`: the same in terms of `gaugeScalar`.
 * `TauCeti.FSymbols.IsDuality.scalar_smul_of_bar_eq`: gauge invariance for a label which is its own
   dual.
 
@@ -75,14 +83,57 @@ theorem IsDuality.scalar_smul (h : P.IsDuality bar) (g : N.gaugeGroup R) (a : ι
     FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
     FusionRules.gaugeGroup.smul_F_unit_unit g _ (h.N_bar_self_unit a).le (h.N_self_bar_unit a).le]
 
+namespace IsDuality
+
+variable (h : P.IsDuality bar) (g : N.gaugeGroup R)
+
+/-- The unit `x_a` by which a normalized gauge rescales the basis vector of `ā ⊗ a → u`, as a
+homomorphism from the group of gauges. Its value at `ā` is the unit `y_a` for `a ⊗ ā → u`. -/
+noncomputable def gaugeScalar (a : ι) : N.gaugeGroup R →* Rˣ where
+  -- The gauge on `ā ⊗ a → u` is an invertible `1 × 1` matrix.
+  toFun g := Units.map (Matrix.finOneAlgEquiv R R).symm.toMonoidHom
+    ((finCongr (h.N_bar_self_unit a)).reindexGL R (g.val (bar a) a N.unit))
+  map_one' := by simp only [Subgroup.coe_one, Pi.one_apply, map_one]
+  map_mul' g g' := by simp only [Subgroup.coe_mul, Pi.mul_apply, map_mul]
+
+/-- The defining property of `TauCeti.FSymbols.IsDuality.gaugeScalar`. The label `a'` is `bar a`; it
+is a variable, so that the lemma also applies to `bar a` and its dual `a`. -/
+theorem gauge_val_apply {a a' : ι} (ha : bar a = a') (i j : Fin (N.N a' a N.unit)) :
+    (g.val a' a N.unit).val i j = h.gaugeScalar a g := by
+  subst ha
+  have := Fin.subsingleton_iff_le_one.2 (h.N_bar_self_unit a).le
+  rw [Subsingleton.elim i ((finCongr (h.N_bar_self_unit a)).symm 0),
+    Subsingleton.elim j ((finCongr (h.N_bar_self_unit a)).symm 0)]
+  simp [gaugeScalar]
+
+/-- The entry of the inverse gauge on `ā ⊗ a → u` is the inverse of
+`TauCeti.FSymbols.IsDuality.gaugeScalar`. -/
+theorem gauge_inv_apply {a a' : ι} (ha : bar a = a') (i j : Fin (N.N a' a N.unit)) :
+    (g.val a' a N.unit).inv i j = ↑(h.gaugeScalar a g)⁻¹ := by
+  rw [← map_inv, ← h.gauge_val_apply g⁻¹ ha i j, Subgroup.coe_inv, Pi.inv_apply, Pi.inv_apply,
+    Pi.inv_apply, Units.inv_eq_val_inv]
+
+/-- A normalized gauge does not rescale the basis vector of `u ⊗ u → u`. -/
+@[simp]
+theorem gaugeScalar_unit : h.gaugeScalar N.unit = 1 := by
+  refine MonoidHom.ext fun g ↦ Units.ext ?_
+  rw [← h.gauge_val_apply g h.bar_unit (N.unitLeft N.unit) (N.unitLeft N.unit),
+    FusionRules.gaugeGroup.unit_left, Units.val_one, Matrix.one_apply_eq, one_apply,
+    Units.val_one]
+
+/-- **The zigzag scalar after a gauge**, in terms of `TauCeti.FSymbols.IsDuality.gaugeScalar`: the
+scalar `s_a` is multiplied by `x_a / y_a`. -/
+theorem scalar_smul_eq_gaugeScalar (a : ι) :
+    (h.smul g).scalar a = h.gaugeScalar a g * h.scalar a * (h.gaugeScalar (bar a) g)⁻¹ :=
+  Units.ext <| by
+    rw [h.scalar_smul g a ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩,
+      h.gauge_val_apply g rfl, h.gauge_inv_apply g (h.involutive a), Units.val_mul, Units.val_mul]
+
+end IsDuality
+
 /-- The zigzag scalar of a label which is its own dual is gauge invariant. -/
 theorem IsDuality.scalar_smul_of_bar_eq (h : P.IsDuality bar) (g : N.gaugeGroup R) {a : ι}
     (ha : bar a = a) : (h.smul g).scalar a = h.scalar a := by
-  let i : Fin (N.N a a N.unit) := ⟨0, h.N_bar_self_unit_pos ha⟩
-  have hN : N.N a a N.unit ≤ 1 := by simpa only [ha] using (h.N_bar_self_unit a).le
-  refine Units.ext ?_
-  rw [← (h.smul g).F_unit_eq_scalar ha i i, ← h.F_unit_eq_scalar ha i i,
-    FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
-    FusionRules.gaugeGroup.smul_F_unit_unit_self g _ hN]
+  rw [h.scalar_smul_eq_gaugeScalar, ha, mul_right_comm, mul_inv_cancel, one_mul]
 
 end TauCeti.FSymbols

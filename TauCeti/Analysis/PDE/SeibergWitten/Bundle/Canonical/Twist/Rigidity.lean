@@ -24,7 +24,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Twist
 /-!
 # Large-parameter solutions on `s_ω ⊗ E` for a label of nonpositive area
 
-Let `(X, g, j)` be a closed connected Riemannian four-manifold with an orthogonal almost complex
+Let `(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost complex
 structure whose Kähler form `ω` is closed, `s_ω` its canonical `Spinᶜ` structure, `u₀` the canonical
 spinor and `A₀` Taubes's canonical connection
 (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection`). For a circle bundle `L` with Hermitian
@@ -438,7 +438,7 @@ private theorem norm_sq_le_one_add_of_isSolution_twist (hA₀ : IsConnectionForm
     SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁]
   linarith [sq_nonneg ‖β‖]
 
-variable [ConnectedSpace B] [ChartedSpace EB B]
+variable [ChartedSpace EB B]
 
 include hJV hu hu₁ hA₀ hW he in
 /-- **Rigidity of the projected equations** at large `t²` on a label `E` of nonpositive area: if
@@ -512,7 +512,7 @@ private theorem eq_zero_and_norm_eq_one_of_isSolution_twist
     (fun x z ↦ inner_twistTmul_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
       he z (hPβ x)) hc₀
     (fun x ↦ SpinCStructure.norm_weitzenbockTerm_le o hQ b ρ hρ _ (hK x).1 (hK x).2) hc hcE
-    (mul_nonneg zero_le_four ((abs_nonneg _).trans (hK (Classical.arbitrary B)).2)) hrK
+    (mul_nonneg zero_le_four ((abs_nonneg _).trans (hK x).2)) hrK
     (fun x ↦ twistTmul_roughLaplacian_canonicalSpinor_add hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
       hW he hA₀ hω x (α x))
     (fun x ↦ norm_sq_le_one_add_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he
@@ -570,7 +570,7 @@ private theorem exists_eq_twistTmul_canonicalSpinor_of_isSolution_twist
 
 include hJV hu hu₁ hA₀ hW he in
 /-- **On a label of nonpositive area the only large-parameter solution is the vacuum.** Let
-`(X, g, j)` be a closed connected Riemannian four-manifold with an orthogonal almost complex
+`(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost complex
 structure and closed Kähler form `ω`, oriented compatibly with `j`, and `A₀` the canonical
 connection of its canonical `Spinᶜ` structure `s_ω`. There is `r₀ > 0` such that for every `r ≥ r₀`
 and every Hermitian line `E = L ×_{U(1)} ℂ` with `∫_{PD(c₁(E))} ω ≤ 0`, a smooth solution

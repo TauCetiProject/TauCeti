@@ -31,12 +31,14 @@ limits and for descent of topological data along such presentations.
   cancellation property.
 * `Topology.IsQuotientMap.isSpectralSubmersion` — a spectral quotient map is a spectral
   submersion; `IsSpectralMap.isSpectralSubmersion_of_generalizingMap` — so is a surjective
-  generalizing spectral map onto a spectral space.
-* `IsSpectralMap.isClopen_constructibleTopology_of_isOpen_preimage` — if `f` is a surjective
-  spectral map of spectral spaces and `f ⁻¹' U` is quasi-compact open, then `U` is clopen for the
-  constructible topology.
-* `TauCeti.isSpectralSubmersion_iff_isClopen_constructibleTopology` — between spectral spaces it
-  suffices to test the descent of quasi-compact openness on constructible subsets.
+  generalizing spectral map from a quasi-sober, quasi-separated prespectral space to a
+  prespectral space.
+* `IsSpectralMap.isClopen_constructibleTopology_of_isOpen_preimage` — for a surjective spectral
+  map with the same source hypotheses and a T₀ prespectral target, if `f ⁻¹' U` is quasi-compact
+  open, then `U` is clopen for the constructible topology.
+* `TauCeti.isSpectralSubmersion_iff_isClopen_constructibleTopology` — under these space hypotheses
+  it suffices to test descent of quasi-compact openness on sets clopen for the constructible
+  topology.
 * `TauCeti.isSpectralSubmersion_iff_isHomeomorph_of_injective` — out of a prespectral space, an
   injective spectral submersion is a homeomorphism. For instance, the identity map from the
   constructible topology of a spectral space to the space itself is a bijective spectral map
@@ -137,40 +139,36 @@ theorem _root_.IsHomeomorph.isSpectralSubmersion {f : X → Y} (hf : IsHomeomorp
     IsSpectralSubmersion f :=
   hf.isQuotientMap.isSpectralSubmersion hf.isClosedEmbedding.isProperMap.isSpectralMap
 
-/-- A surjective generalizing spectral map onto a spectral space is a spectral submersion; the
-source need only be compact, quasi-sober, quasi-separated and prespectral. -/
-theorem _root_.IsSpectralMap.isSpectralSubmersion_of_generalizingMap [CompactSpace X]
-    [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X] [SpectralSpace Y] {f : X → Y}
+/-- A surjective generalizing spectral map from a quasi-sober, quasi-separated prespectral
+space to a prespectral space is a spectral submersion. -/
+theorem _root_.IsSpectralMap.isSpectralSubmersion_of_generalizingMap
+    [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] {f : X → Y}
     (hf : IsSpectralMap f) (hg : GeneralizingMap f) (hsurj : Function.Surjective f) :
     IsSpectralSubmersion f :=
   (hf.isQuotientMap_of_generalizingMap hg hsurj).isSpectralSubmersion hf
 
 /-! ### The constructible criterion -/
 
-/-- Let `f : X → Y` be a surjective spectral map from a compact, quasi-sober, quasi-separated
+/-- Let `f : X → Y` be a surjective spectral map from a quasi-sober, quasi-separated
 prespectral space (for instance a spectral space) to a T₀ prespectral space. If `f ⁻¹' U` is
 quasi-compact open, then `U` is clopen for the constructible topology of `Y`: both `U` and its
 complement are images of pro-constructible subsets of `X`. -/
-theorem _root_.IsSpectralMap.isClopen_constructibleTopology_of_isOpen_preimage [CompactSpace X]
+theorem _root_.IsSpectralMap.isClopen_constructibleTopology_of_isOpen_preimage
     [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] [T0Space Y]
     {f : X → Y} (hf : IsSpectralMap f) (hsurj : Function.Surjective f) {U : Set Y}
     (hUo : IsOpen (f ⁻¹' U)) (hUc : IsCompact (f ⁻¹' U)) :
-    IsClopen[constructibleTopology Y] U := by
-  have hU : IsProConstructible U := by
-    simpa only [image_preimage_eq U hsurj] using (hUc.isProConstructible hUo).image hf
-  have hUcompl : IsProConstructible Uᶜ := by
-    rw [← image_preimage_eq Uᶜ hsurj, preimage_compl]
-    exact hUo.isClosed_compl.isProConstructible.image hf
-  rw [isProConstructible_iff_isClosed] at hU hUcompl
-  exact ⟨hU, (@isClosed_compl_iff Y (constructibleTopology Y) U).1 hUcompl⟩
+    IsClopen[constructibleTopology Y] U :=
+  (@IsQuotientMap.isClopen_preimage X Y (constructibleTopology X) (constructibleTopology Y)
+    f (hf.isQuotientMap_constructibleTopology hsurj) U).mp
+    (hUc.isClopen_constructibleTopology_of_isOpen hUo)
 
-/-- **Constructible criterion for spectral submersions.** For a map `f` from a compact,
-quasi-sober, quasi-separated prespectral space (for instance a spectral space) to a T₀ prespectral
-space, it suffices to check the descent of quasi-compact openness on subsets of `Y` that are
+/-- **Constructible criterion for spectral submersions.** For a surjective spectral map
+`f` from a quasi-sober, quasi-separated prespectral space to a T₀ prespectral space,
+it suffices to check the descent of quasi-compact openness on subsets of `Y` that are
 clopen for the constructible topology. The restriction loses nothing: by
 `IsSpectralMap.isClopen_constructibleTopology_of_isOpen_preimage`, every subset with quasi-compact
 open preimage is of this form. -/
-theorem isSpectralSubmersion_iff_isClopen_constructibleTopology [CompactSpace X] [QuasiSober X]
+theorem isSpectralSubmersion_iff_isClopen_constructibleTopology [QuasiSober X]
     [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] [T0Space Y] {f : X → Y} :
     IsSpectralSubmersion f ↔ Function.Surjective f ∧ IsSpectralMap f ∧
       ∀ U : Set Y, IsClopen[constructibleTopology Y] U →

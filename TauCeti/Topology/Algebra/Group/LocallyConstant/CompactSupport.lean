@@ -37,6 +37,8 @@ the test functions invariant under right translation by `U` are the finitely sup
 * `LocallyConstant.exists_isCompact_openSubgroup_forall_mul_eq`: on a weakly locally compact
   nonarchimedean group, every test function is left and right invariant under some compact open
   subgroup.
+* `LocallyConstant.exists_isCompact_openSubgroup_of_ne_zero`: a topological group with a nonzero
+  test function has a compact open subgroup.
 * `LocallyConstant.exists_openSubgroup_finset_forall_mul_fst_eq`: a test function on a product
   `G × Y` of a topological group and a space is invariant under right translation of the first
   variable by an open subgroup `U`, and is supported over finitely many cosets of `U`.
@@ -105,6 +107,18 @@ theorem exists_openSubgroup_finset_forall_mul_fst_eq [IsTopologicalGroup G] {Y :
     fun a z ha => hfin.mem_toFinset.2 ⟨a, ⟨(a, z), ha, rfl⟩, rfl⟩⟩
 
 variable [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- A topological group with a nonzero locally constant function of compact support has a
+compact open subgroup. -/
+theorem exists_isCompact_openSubgroup_of_ne_zero [IsTopologicalGroup G]
+    {f : compactlySupported R G M} (hf : f ≠ 0) : ∃ U : OpenSubgroup G, IsCompact (U : Set G) := by
+  have hc := hasCompactSupport_iff_isCompact_support.1 (mem_compactlySupported.1 f.property)
+  obtain ⟨s, hs⟩ : ∃ s, (f : LocallyConstant G M) s ≠ 0 := by
+    contrapose! hf
+    exact Subtype.ext (LocallyConstant.ext hf)
+  obtain ⟨U, hU, -⟩ := (hc.smul s⁻¹).exists_openSubgroup_subset
+    ((isClopen_support _).isOpen.smul s⁻¹) ⟨s, hs, by simp⟩
+  exact ⟨U, hU⟩
 
 variable (R M) in
 /-- The `R`-module `C_c^∞(G, M)^U` of locally constant functions with compact support that are

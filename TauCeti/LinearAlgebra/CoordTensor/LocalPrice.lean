@@ -82,6 +82,8 @@ at every site of `S`, has entry size `0`, and so do its two terms, which form a 
 * `TauCeti.cutPrice_mul`, `TauCeti.cutPrice_smul`, `TauCeti.cutPrice_le_of_restrictLE`,
   `TauCeti.cutPrice_pad`: the cut price is additive under `⊗`, invariant under nonzero scaling and
   padding, and for `g ≥ 0` does not increase under restriction.
+* `TauCeti.cutPrice_map`: a homomorphism of fields applied to the coordinates does not change the
+  cut price.
 * `TauCeti.cutPrice_sum_of_isBlockFamily`: the direct-sum law of cut prices at the cut width.
 * `TauCeti.isLocalPrice_cutPrice`: the cut price is a local price for the trivial absolute value at
   the cut width.
@@ -243,6 +245,15 @@ theorem cutPrice_smul (T : CoordTensor K S) {c : K} (hc : c ≠ 0) :
   · rw [cutPrice_of_coeff_eq_zero hT, cutPrice_of_coeff_eq_zero (by simp [hT])]
   · rw [cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero (by simpa [hc] using hT),
       flatRank_smul T _ (mem_nonZeroDivisors_of_ne_zero hc)]
+
+/-- A homomorphism of fields applied to the coordinates does not change the cut price. -/
+@[simp]
+theorem cutPrice_map {L : Type*} [Field L] (T : CoordTensor K S) (f : K →+* L) :
+    cutPrice A g S (T.map f) = cutPrice A g S T := by
+  have h0 : (T.map f).coeff = 0 ↔ T.coeff = 0 := coeff_map_eq_zero_iff fun _ => map_eq_zero f
+  by_cases hT : T.coeff = 0
+  · rw [cutPrice_of_coeff_eq_zero hT, cutPrice_of_coeff_eq_zero (h0.2 hT)]
+  · rw [cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero (mt h0.1 hT), flatRank_map]
 
 /-- For `g ≥ 0`, the cut price does not increase under restriction. -/
 theorem cutPrice_le_of_restrictLE (hg : 0 ≤ g) {U T : CoordTensor K S} (h : U.restrictLE T) :

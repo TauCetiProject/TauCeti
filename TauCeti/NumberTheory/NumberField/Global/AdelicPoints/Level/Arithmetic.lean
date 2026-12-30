@@ -61,6 +61,8 @@ facts about compact open subgroups of `G(𝔸_{K,f})`.
   the diagonal. The stabilizer of the coset `x U` is `Γ_{x,U}`
   (`TauCeti.AdelicPoints.stabilizer_mk`), and the orbits are the double cosets
   `G(K)\G(𝔸_{K,f})/U` (`TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient`).
+  For a subgroup `Γ` of `G(K)` the orbits are the double cosets `Γ\G(𝔸_{K,f})/U`
+  (`TauCeti.AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient`).
 
 ## References
 
@@ -255,5 +257,32 @@ theorem doubleCosetEquivOrbitRelQuotient_symm_mk (x : FiniteAdelicPoints R K H) 
         (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
       DoubleCoset.mk (finiteDiagonal R K H).range U x :=
   doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ (rational_smul_mk U) x
+
+/-- For a subgroup `Γ` of `G(K)`, the orbits of `Γ` on the level quotient `G(𝔸_{K,f}) ⧸ U` are the
+double cosets `Γ\G(𝔸_{K,f})/U`. -/
+noncomputable def doubleCosetSubgroupEquivOrbitRelQuotient (Γ : Subgroup (WithConv (H →ₐ[K] K))) :
+    DoubleCoset.Quotient
+        (((finiteDiagonal R K H).domRestrict Γ).range : Set (FiniteAdelicPoints R K H)) U ≃
+      MulAction.orbitRel.Quotient Γ (FiniteAdelicPoints R K H ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient ((finiteDiagonal R K H).domRestrict Γ) fun γ x ↦ by
+    rw [Subgroup.smul_def, rational_smul_mk, MonoidHom.domRestrict_apply]
+
+/-- The double coset `Γ x U` corresponds to the `Γ`-orbit of the coset `x U`. (Not a simp lemma:
+`MonoidHom.coe_range` rewrites the range in the type of the double cosets on the left side.) -/
+theorem doubleCosetSubgroupEquivOrbitRelQuotient_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
+    (x : FiniteAdelicPoints R K H) :
+    doubleCosetSubgroupEquivOrbitRelQuotient U Γ
+        (DoubleCoset.mk ((finiteDiagonal R K H).domRestrict Γ).range U x) =
+      Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient_mk _ _ x
+
+/-- The `Γ`-orbit of the coset `x U` corresponds to the double coset `Γ x U`. (Not a simp lemma, for
+the same reason as `TauCeti.AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient_mk`.) -/
+theorem doubleCosetSubgroupEquivOrbitRelQuotient_symm_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
+    (x : FiniteAdelicPoints R K H) :
+    (doubleCosetSubgroupEquivOrbitRelQuotient U Γ).symm
+        (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
+      DoubleCoset.mk ((finiteDiagonal R K H).domRestrict Γ).range U x :=
+  doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ _ x
 
 end TauCeti.AdelicPoints
