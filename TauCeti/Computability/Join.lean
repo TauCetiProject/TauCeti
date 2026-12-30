@@ -203,11 +203,9 @@ theorem joinLeftPrefix_map_range_indicator {A B : Set ℕ} {k L : ℕ} (hL : 2 *
   refine List.ext_getElem (by simp) fun x h1 h2 => ?_
   have hx : x < k := by simpa only [List.length_map, List.length_range] using h2
   have hxL : 2 * x < L := by omega
+  classical
   simp only [getElem_joinLeftPrefix, List.getElem_map, List.getElem_range,
     List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hxL,
-    Option.map_some, Option.getD_some]
-  by_cases hA : x ∈ A
-  · rw [Set.indicator_of_mem (Set.two_mul_mem_join.2 hA), Set.indicator_of_mem hA]; rfl
-  · rw [Set.indicator_of_notMem (mt Set.two_mul_mem_join.1 hA), Set.indicator_of_notMem hA]
+    Option.map_some, Option.getD_some, Set.indicator_apply, Set.two_mul_mem_join, Pi.one_apply]
 
 end List

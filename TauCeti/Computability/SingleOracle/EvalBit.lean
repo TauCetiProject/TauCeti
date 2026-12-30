@@ -31,9 +31,8 @@ computations.
   `TauCeti.Oracle.Single.Code.evalBit_eq_none_iff`: definitional unfolding and success/failure
   characterizations.
 * `TauCeti.Oracle.Single.Code.primrec_evalBit`,
-  `TauCeti.Oracle.Single.Code.primrec_evalBit_list`,
-  `TauCeti.Oracle.Single.Code.primrec_evalBit_beq_some_true`: primitive recursiveness of bounded
-  Boolean evaluation and its equality test against `some true`.
+  `TauCeti.Oracle.Single.Code.primrec_evalBit_list`: primitive recursiveness of bounded
+  Boolean evaluation.
 * `TauCeti.Oracle.Single.Code.evalBit_eq_of_eqOn`,
   `TauCeti.Oracle.Single.Code.evalBit_mono`,
   `TauCeti.Oracle.Single.Code.evalBit_mono_range`: agreement and persistence.
@@ -79,20 +78,13 @@ theorem primrec_evalBit_list :
     Primrec fun p : List ℕ × ℕ × Code × ℕ => evalBit (fun z => p.1[z]?) p.2.1 p.2.2.1 p.2.2.2 :=
   primrec_evalBit Primrec.list_getElem?
 
-/-- Testing whether bounded Boolean evaluation returns `some true` is primitive recursive,
-uniformly in a parameter on which the oracle answers depend primitive recursively. -/
-theorem primrec_evalBit_beq_some_true {α : Type*} [Primcodable α] {σ : α → ℕ → Option ℕ}
-    (hσ : Primrec₂ σ) :
-    Primrec fun p : α × ℕ × Code × ℕ => evalBit (σ p.1) p.2.1 p.2.2.1 p.2.2.2 == some true :=
-  (Primrec.eq.decide.comp (primrec_evalBit hσ) (Primrec.const (some true))).of_eq fun _ =>
-    (Bool.beq_eq_decide_eq _ _).symm
-
 /-- Nothing succeeds in bounded Boolean evaluation without fuel. -/
 @[simp]
 theorem evalBit_zero (σ : ℕ → Option ℕ) (c : Code) (n : ℕ) : evalBit σ 0 c n = none := by
   simp [evalBit]
 
 /-- `evalBit` returns `some b` iff bounded evaluation halts with output `encode b`. -/
+@[simp]
 theorem evalBit_eq_some_iff {σ : ℕ → Option ℕ} {s : ℕ} {c : Code} {n : ℕ} {b : Bool} :
     evalBit σ s c n = some b ↔
       ∃ d, evaln σ s c n = some d ∧ d.output = encode b := by

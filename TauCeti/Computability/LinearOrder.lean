@@ -127,8 +127,9 @@ private theorem evalBit_isTrue_primrec {α : Type} [Primcodable α]
     {l : α → List ℕ} {e s i j : α → ℕ}
     (hl : Primrec l) (he : Primrec e) (hs : Primrec s) (hi : Primrec i) (hj : Primrec j) :
     Primrec fun a => evalBit (l a) (e a) (s a) (i a) (j a) == some true :=
-  (Code.primrec_evalBit_beq_some_true Primrec.list_getElem?).comp <|
-    hl.pair (hs.pair (((Primrec.ofNat Code).comp he).pair (Primrec₂.natPair.comp hi hj)))
+  (Primrec.eq.decide.comp
+    (primrec_evalBit.comp (hl.pair (he.pair (hs.pair (hi.pair hj)))))
+    (Primrec.const (some true))).of_eq fun _ => (Bool.beq_eq_decide_eq _ _).symm
 
 private theorem primrec_canAdvance_trans :
     Primrec fun q : ((List ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ =>
@@ -220,36 +221,12 @@ private theorem canAdvance_eq_true_iff {l : List ℕ} {e s k : ℕ} :
         evalBit l e s i j = some true → evalBit l e s j t = some true →
           evalBit l e s i t = some true) := by
   simp only [canAdvance, List.all_eq_true, List.mem_range, Nat.lt_succ_iff,
-    Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, beq_eq_false_iff_ne]
-  constructor
-  · intro h
-    refine ⟨fun i hi j hj => (h i hi j hj).1,
-      fun i hi j hj hii hjj => by rcases (h i hi j hj).2 with (h1 | h2) | h3 <;> simp_all,
-      fun i hi j hj hii hjj hij hji => by
-        rcases (h i hi j hj).2 with (h1 | h2) | ⟨⟨_, hanti⟩, _⟩ <;> simp_all,
-      fun i hi j hj t ht hii hjj htt hij hjt => by
-        rcases (h i hi j hj).2 with (h1 | h2) | ⟨_, htr⟩
-        · exact (h1 hii).elim
-        · exact (h2 hjj).elim
-        · have := htr t ht; simp_all⟩
-  · rintro ⟨hsome, htot, hanti, htrans⟩ i hi j hj
-    refine ⟨hsome i hi j hj, ?_⟩
-    by_cases hii : evalBit l e s i i = some true <;> by_cases hjj : evalBit l e s j j = some true
-    · refine Or.inr ⟨⟨htot i hi j hj hii hjj, ?_⟩, fun t ht => ?_⟩
-      · by_cases hij : evalBit l e s i j = some true <;>
-          by_cases hji : evalBit l e s j i = some true
-        · exact Or.inr (hanti i hi j hj hii hjj hij hji)
-        · exact Or.inl (Or.inr hji)
-        · exact Or.inl (Or.inl hij)
-        · exact Or.inl (Or.inl hij)
-      · by_cases htt : evalBit l e s t t = some true <;>
-          by_cases hij : evalBit l e s i j = some true <;>
-          by_cases hjt : evalBit l e s j t = some true
-        · exact Or.inr (htrans i hi j hj t ht hii hjj htt hij hjt)
-        all_goals simp_all
-    · exact Or.inl (Or.inr hjj)
-    · exact Or.inl (Or.inl hii)
-    · exact Or.inl (Or.inl hii)
+    Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, beq_eq_false_iff_ne,
+    ne_eq, or_assoc]
+  simp only [← imp_iff_not_or, imp_and, and_assoc, forall_and]
+  refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ => ?_
+  exact ⟨fun h i hi j hj t ht hii hjj => h i hi j hj hii hjj t ht,
+    fun h i hi j hj hii hjj t ht => h i hi j hj t ht hii hjj⟩
 
 /-- The frontier at stage `s`: the next candidate element to be checked against `{0, …, k}`. -/
 private def frontier (l : List ℕ) (e : ℕ) : ℕ → ℕ
@@ -435,6 +412,10 @@ theorem mem_domain_of_le_right (h : le Y e a b) : b ∈ domain Y e :=
 theorem lt_iff_le_and_ne : lt Y e a b ↔ le Y e a b ∧ a ≠ b :=
   Iff.rfl
 
+/-- `lt Y e` is irreflexive. -/
+@[simp]
+theorem lt_irrefl : ¬ lt Y e a a := fun h => h.2 rfl
+
 /-- The left argument of `lt Y e` lies in `domain Y e`. -/
 theorem mem_domain_of_lt_left (h : lt Y e a b) : a ∈ domain Y e :=
   mem_domain_of_le_left h.1
@@ -548,6 +529,8 @@ structure Elem (Y : Set ℕ) (e : ℕ) : Type where
   val : ℕ
   /-- Membership of `val` in `domain Y e`. -/
   mem : val ∈ domain Y e
+
+attribute [simp] Elem.mem
 
 noncomputable instance (Y : Set ℕ) (e : ℕ) : LinearOrder (Elem Y e) :=
   { le := fun x y => le Y e x.val y.val

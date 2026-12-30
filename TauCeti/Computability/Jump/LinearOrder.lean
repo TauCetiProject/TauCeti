@@ -87,7 +87,7 @@ theorem exists_index_isJumpHierarchyOn_empty_singleton :
   · rw [hdom ∅] at hx hy
     obtain rfl : x = a := hx
     obtain rfl : y = x := hy
-    simp [ComputableLinearOrder.lt_iff_le_and_ne]
+    simp
 
 /-! ### Uniform `Π⁰₂` normal form -/
 
@@ -152,9 +152,9 @@ private theorem belowOraclePrefix_odd_eq {Y J : Set ℕ} {e a s L z : ℕ}
   have hble : (z / 2).unpair.1 ≤ z / 2 := Nat.unpair_left_le _
   rw [List.joinLeftPrefix_map_range_indicator (by omega : 2 * max (z / 2).unpair.1 a ≤ L + 1)]
   have hlt_iff :
-      (decide ((z / 2).unpair.1 ≠ a) &&
+      ((z / 2).unpair.1 ≠ a ∧
         ComputableLinearOrder.leBool ((List.range (max (z / 2).unpair.1 a)).map
-          (Y.indicator (1 : ℕ → ℕ))) e (z / 2).unpair.1 a) = true ↔
+          (Y.indicator (1 : ℕ → ℕ))) e (z / 2).unpair.1 a = true) ↔
         ComputableLinearOrder.lt Y e (z / 2).unpair.1 a := by
     simp [ComputableLinearOrder.lt_iff_le_and_ne, ComputableLinearOrder.leBool_range_map_iff le_rfl,
       and_comm]
@@ -163,16 +163,9 @@ private theorem belowOraclePrefix_odd_eq {Y J : Set ℕ} {e a s L z : ℕ}
   have hmemB : z ∈ Y.join (below (ComputableLinearOrder.lt Y e) J a) ↔
       z / 2 ∈ J ∧ ComputableLinearOrder.lt Y e (z / 2).unpair.1 a := by
     simp [Set.mem_join, hz, mem_below]
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Set.indicator_eq_one_iff_mem ℕ, hmemJ, and_assoc]
-  by_cases h : z / 2 ∈ J ∧ ComputableLinearOrder.lt Y e (z / 2).unpair.1 a
-  · rw [Set.indicator_of_mem (hmemB.2 h)]
-    have hlt := hlt_iff.2 h.2
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hlt
-    simp [h.1, hlt.1, hlt.2]
-  · rw [Set.indicator_of_notMem (mt hmemB.1 h)]
-    simp only [ite_eq_right_iff, one_ne_zero, imp_false, not_and]
-    intro hJ hne hle
-    exact h ⟨hJ, hlt_iff.1 (by simp [hne, hle])⟩
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Set.indicator_eq_one_iff_mem ℕ, hmemJ,
+    and_assoc, hlt_iff]
+  simp only [Set.indicator_apply, Pi.one_apply, hmemB]
 
 private theorem belowOraclePrefix_range_map {Y J : Set ℕ} {e a s L : ℕ}
     (hL : 2 * max s a + 1 ≤ L) :
@@ -188,12 +181,10 @@ private theorem belowOraclePrefix_range_map {Y J : Set ℕ} {e a s L : ℕ}
     simp [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hzL]
   rw [hget]
   rcases Nat.mod_two_eq_zero_or_one z with hz | hz
-  · simp only [hz, ↓reduceIte]
+  · classical
     have hmem : z ∈ Y.join J ↔ z ∈ Y.join (below (ComputableLinearOrder.lt Y e) J a) := by
       simp [Set.mem_join, hz]
-    by_cases hY : z ∈ Y.join J
-    · rw [Set.indicator_of_mem hY, Set.indicator_of_mem (hmem.1 hY)]
-    · rw [Set.indicator_of_notMem hY, Set.indicator_of_notMem (mt hmem.2 hY)]
+    simp only [hz, ↓reduceIte, Set.indicator_apply, hmem]
   · simp only [hz, one_ne_zero, ↓reduceIte]
     exact belowOraclePrefix_odd_eq hL hz_lt hz
 
@@ -368,9 +359,7 @@ private theorem hierarchyCheck_one_iff {Y J : Set ℕ} {e q k : ℕ} :
     Set.getD_map_range_indicator_join_two_mul_add_one_eq_one_iff hodd,
     List.joinLeftPrefix_map_range_indicator hqL,
     ComputableLinearOrder.memBool_range_map_iff le_rfl,
-    evalJumpStep_range_map_iff hstep]
-  by_cases ha : q.unpair.1 ∈ ComputableLinearOrder.domain Y e <;>
-    by_cases hq : q ∈ J <;> simp [ha, hq]
+    evalJumpStep_range_map_iff hstep, imp_iff_not_or, or_assoc]
 
 private theorem hierarchyCheck_two_iff {Y J : Set ℕ} {e q k : ℕ} :
     hierarchyCheck e (3 * q + 2) k
@@ -402,11 +391,7 @@ private theorem hierarchyCheck_two_iff {Y J : Set ℕ} {e q k : ℕ} :
   simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, beq_iff_eq,
     a, n, s] at hget hleft hmem hev ⊢
   rw [hget, hleft, hmem, hev]
-  by_cases ha : q.unpair.1 ∈ ComputableLinearOrder.domain Y e <;>
-    by_cases hs : evalJumpStep e q.unpair.1 q.unpair.2.unpair.1 q.unpair.2.unpair.2
-      ((List.range (2 * max q.unpair.2.unpair.2 q.unpair.1 + 1)).map
-        ((Y.join J).indicator 1)) = true <;>
-    simp [ha, hs]
+  simp only [imp_iff_not_or, or_assoc]
 
 private theorem isJumpHierarchyOn_iff_forall_exists_hierarchyCheck {Y J : Set ℕ} {e : ℕ} :
     IsJumpHierarchyOn Y e J ↔
