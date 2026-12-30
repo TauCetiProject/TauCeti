@@ -179,7 +179,7 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
     (T := fun k ↦ (U k)ᴴ * cfc (Ωᶜ.indicator fun x ↦ (x - ρ₀)⁻¹)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k)
     (D := D * 1 * D) (D' := D * g⁻¹ * D) ?_ ?_ (fun k ↦ ?_) hiso.self_of_nhds
-    (tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hUD hδ hgap hiso hs₁)
+    (tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hδ hgap hiso hs₁)
     (hUD.tendsto_conjTranspose_mul_mul_zero (X := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹ *
       cfc (Ω.indicator fun x ↦ x - ρ₀) (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ))
       (squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)
@@ -256,10 +256,10 @@ Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie
 `x > b`, and let `1 + θ i * s x` be negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`.
 Let `s` have derivative `s'` at `ρ₀ > b`, and let the closed set `Ω` of real numbers greater than
 `b` be a neighbourhood of `ρ₀` that contains no point `ρ i` other than `ρ₀`. For the largest outlier
-this can be `[c, ∞)` with `b < c < ρ₀`. If `f` is continuous at `ρ₀`, then
-`Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends to the diagonal matrix with entries
-`f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0` at the others. For `f = 1` the
-middle factor is the spectral projector on `Ω`. -/
+`ρ₀` this can be `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds every `ρ i` other than `ρ₀`. If `f`
+is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends to the diagonal
+matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0` at the
+others. For `f = 1` the middle factor is the spectral projector on `Ω`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m → ℝ}
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ x : ℝ, b < x →
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))

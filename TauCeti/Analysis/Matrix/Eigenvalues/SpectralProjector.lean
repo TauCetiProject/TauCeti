@@ -49,10 +49,9 @@ the projector and `A - ρ`. For `ρ ∈ Ω` the complementary projector is the p
 * `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec`: if at most one eigenvalue, counted with
   multiplicity, lies in `Ω`, the spectral projector is `θ θᴴ` for a unit eigenvector `θ` with
   eigenvalue in `Ω`; also `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul`.
-* `Matrix.eventually_cfc_indicator_eq_vecMulVec_of_tendsto`: if an ordered eigenvalue of a family
-  of matrices tends to `a`, and an order-connected neighbourhood of `a` eventually excludes its two
-  neighbours, the spectral projectors on this neighbourhood are eventually `e eᴴ` for unit
-  eigenvectors `e` with the same index.
+* `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_ordConnected`: if an order-connected set `O`
+  contains the eigenvalue with index `j` in decreasing order, but not its two neighbours, the
+  spectral projector on `O` is `v vᴴ` for a unit eigenvector `v` with this eigenvalue.
 * `Matrix.IsHermitian.l2_opNorm_cfc_indicator_le`, `Matrix.tendsto_l2_opNorm_cfc_indicator`: the
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
@@ -146,6 +145,21 @@ theorem cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul (hA : A.IsHermitian) {Ω : 
   rw [hv, eq_comm, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
+/-- **The spectral projector on an order-connected set around one eigenvalue.** Let the
+order-connected set `O` contain the eigenvalue with index `j` of the Hermitian matrix `A`, in
+decreasing order, but no eigenvalue with one of the neighbouring indices `j - 1` and `j + 1`. If `v`
+is a unit eigenvector for the eigenvalue with index `j`, then the spectral projector
+`cfc (O.indicator 1) A` is `v vᴴ`. -/
+theorem cfc_indicator_eq_vecMulVec_of_ordConnected (hA : A.IsHermitian) {O : Set ℝ}
+    (hO : O.OrdConnected) {j : Fin (Fintype.card n)} (hj : hA.eigenvalues₀ j ∈ O)
+    (hout : ∀ m : Fin (Fintype.card n), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
+      hA.eigenvalues₀ m ∉ O) {v : n → 𝕜} (hv : star v ⬝ᵥ v = 1)
+    (hvj : A *ᵥ v = (hA.eigenvalues₀ j : 𝕜) • v) :
+    cfc (O.indicator 1) A = vecMulVec v (star v) := by
+  classical
+  exact hA.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hv hvj hj
+    (hA.card_eigenvalues_mem_le_one hO hj hout)
+
 /-! ### Functions cut off outside a set of eigenvalues -/
 
 open scoped Matrix.Norms.L2Operator in
@@ -208,24 +222,3 @@ theorem Matrix.tendsto_l2_opNorm_cfc_indicator {𝕜 κ : Type*} [RCLike 𝕜] {
   refine Metric.tendsto_nhds.2 fun ε hε ↦ (hf _ (half_pos hε)).mono fun k hk ↦ ?_
   rw [dist_zero_right, norm_norm]
   exact ((hA k).l2_opNorm_cfc_indicator_le (half_pos hε).le hk).trans_lt (half_lt_self hε)
-
-open Filter Topology Matrix in
-/-- **The spectral projector at a simple limit of eigenvalues.** Let the eigenvalue `μ k` with index
-`j` of the Hermitian matrices `S k`, in decreasing order, tend to `a`, and let `O` be an
-order-connected neighbourhood of `a` that eventually contains no eigenvalue of `S k` with one of the
-neighbouring indices `j - 1` and `j + 1`. If the vectors `e k` are eventually unit eigenvectors of
-`S k` for the eigenvalue `μ k`, then the spectral projector of `S k` on `O` is eventually
-`e k (e k)ᴴ`. Here `μ k` need only be the eigenvalue with index `j` eventually. -/
-theorem Matrix.eventually_cfc_indicator_eq_vecMulVec_of_tendsto {𝕜 κ : Type*} [RCLike 𝕜]
-    {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
-    {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {j : ℕ} {μ : κ → ℝ}
-    (hμ : ∀ᶠ k in l, ∃ h : j < Fintype.card (ι k), (hS k).eigenvalues₀ ⟨j, h⟩ = μ k) {a : ℝ}
-    (hμa : Tendsto μ l (𝓝 a)) {O : Set ℝ} (hO : O ∈ 𝓝 a) (hOc : O.OrdConnected)
-    (hout : ∀ᶠ k in l, ∀ m : Fin (Fintype.card (ι k)), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
-      (hS k).eigenvalues₀ m ∉ O) {e : ∀ k, ι k → 𝕜}
-    (he : ∀ᶠ k in l, S k *ᵥ e k = (μ k : 𝕜) • e k) (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
-    ∀ᶠ k in l, cfc (O.indicator 1) (S k) = vecMulVec (e k) (star (e k)) := by
-  classical
-  filter_upwards [hμ, hμa hO, hout, he, he₁] with k ⟨hj, hμk⟩ hkO hk hek hek₁
-  exact (hS k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hkO
-    ((hS k).card_eigenvalues_mem_le_one hOc (j := ⟨j, hj⟩) (hμk ▸ hkO) hk)
