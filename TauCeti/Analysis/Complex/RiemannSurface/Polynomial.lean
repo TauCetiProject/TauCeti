@@ -90,7 +90,7 @@ theorem invChart_onePointMap_eval_invChart_symm (hp : 0 < p.natDegree) (w : ℂ)
   rcases eq_or_ne w 0 with rfl | hw
   · simp [zero_pow hp.ne']
   · rw [invChart_symm_of_ne_zero hw, map_some, invChart_coe, p.eval_reverse_of_ne_zero hw,
-      div_mul_cancel_left₀ (pow_ne_zero _ hw)]
+      div_mul_cancel_right₀ (pow_ne_zero _ hw)]
 
 /-- **Polynomial maps of the Riemann sphere are continuous.** The extension of a nonconstant
 polynomial to `OnePoint ℂ`, sending `∞` to `∞`, is continuous: a polynomial tends to infinity at

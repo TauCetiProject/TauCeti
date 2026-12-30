@@ -58,8 +58,8 @@ variable {K : Type*} [Field K] {x : K}
 rational function field. -/
 theorem pow_mul_eval_inv_phiA (hx : x ≠ 0) :
     x ^ D.degree * (D.phiA K).eval x⁻¹ = (-1) ^ D.multOneA * (D.phiA K).eval x := by
-  simpa only [reverse_phiA, eval_smul, smul_eq_mul, natDegree_phiA] using
-    ((D.phiA K).eval_reverse_of_ne_zero hx).symm
+  simpa only [reverse_phiA, eval_smul, smul_eq_mul, natDegree_phiA,
+    mul_comm ((D.phiA K).eval x⁻¹)] using ((D.phiA K).eval_reverse_of_ne_zero hx).symm
 
 /-- The reciprocal identity for the denominator polynomial. -/
 theorem pow_mul_eval_inv_phiB (hx : x ≠ 0) :
