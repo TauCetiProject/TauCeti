@@ -157,7 +157,8 @@ theorem _root_.ContDiff.variance_le_mul_integral_norm_fderiv_sq_multivariateGaus
       gcongr
       exact norm_comp_add_smul_le_mul_one_add_norm_pow hC m √v x⟩
   rw [integral_multivariateGaussian_smul_one hv, ← integral_const_mul,
-    multivariateGaussian_smul_one_eq_map hv, variance_map hf.continuous.aemeasurable (by fun_prop)]
+    multivariateGaussian_smul_one_eq_map_stdGaussian hv,
+    variance_map hf.continuous.aemeasurable (by fun_prop)]
   simpa [TauCeti.fderiv_comp_add_smul, norm_smul, mul_pow, Real.sq_sqrt hv, Function.comp_def]
     using h
 

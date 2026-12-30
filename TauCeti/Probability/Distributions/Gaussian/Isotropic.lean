@@ -27,8 +27,9 @@ the value `0` at the origin, is integrable under `N(θ, v I)`
 (`TauCeti.Probability.integrable_inv_norm_sq_multivariateGaussian`).
 
 In terms of the variance `v ≥ 0`, the law `N(m, v I)` is the image of the standard Gaussian law
-under `x ↦ m + √v x` (`TauCeti.Probability.multivariateGaussian_smul_one_eq_map`), and
-integrals of arbitrary functions change variables accordingly
+under `x ↦ m + √v x`
+(`TauCeti.Probability.multivariateGaussian_smul_one_eq_map_stdGaussian`), and integrals of
+arbitrary functions change variables accordingly
 (`TauCeti.Probability.integral_multivariateGaussian_smul_one`).
 
 For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m‖² / (2 v)`
@@ -147,7 +148,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- For `v ≥ 0`, the law `N(m, v I)` is the image of the standard Gaussian law under
 `x ↦ m + √v x`. -/
-theorem multivariateGaussian_smul_one_eq_map {v : ℝ} (hv : 0 ≤ v) (m : EuclideanSpace ℝ ι) :
+theorem multivariateGaussian_smul_one_eq_map_stdGaussian {v : ℝ} (hv : 0 ≤ v)
+    (m : EuclideanSpace ℝ ι) :
     multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
       (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ m + √v • x) := by
   simpa only [Real.sq_sqrt hv] using m.multivariateGaussian_sq_smul_one_eq_map_stdGaussian √v
@@ -158,7 +160,7 @@ theorem integral_multivariateGaussian_smul_one {F : Type*} [NormedAddCommGroup F
     {v : ℝ} (hv : 0 ≤ v) (m : EuclideanSpace ℝ ι) (h : EuclideanSpace ℝ ι → F) :
     ∫ x, h x ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
       ∫ x, h (m + √v • x) ∂stdGaussian (EuclideanSpace ℝ ι) := by
-  rw [multivariateGaussian_smul_one_eq_map hv]
+  rw [multivariateGaussian_smul_one_eq_map_stdGaussian hv]
   by_cases hF : CompleteSpace F
   swap
   · simp [integral_of_not_completeSpace hF]
