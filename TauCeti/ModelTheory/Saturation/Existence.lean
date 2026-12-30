@@ -8,7 +8,7 @@ module
 public import TauCeti.ModelTheory.Saturation.Basic
 public import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.SetTheory.Cardinal.Regular
-import TauCeti.ModelTheory.ModelExistence.ElementaryChain
+import TauCeti.ModelTheory.ModelExistence.Elementary.Chain
 import TauCeti.ModelTheory.Satisfiability
 import TauCeti.ModelTheory.Saturation.FiniteTypes
 import TauCeti.ModelTheory.Semantics
@@ -278,76 +278,11 @@ theorem exists_elementaryEmbedding_forall_realize_card_le (M : Type w) [L.Struct
 
 end OneStep
 
-/-! ### Transfinite chains of submodels -/
-
-section TransfiniteChain
-
-variable {L : Language.{u, v}}
-
-/-- Transport an elementary extension `f : A.carrier ↪ₑ[L] B` into `I × Θ` by fixing `A` and
-placing all new elements in the slice `{β} × Θ`. -/
-private theorem exists_transportSubModel {I Θ : Type w} [Preorder I] (β : I)
-    (A : L.SubModel (I × Θ)) (hbound : A.carrier ⊆ {p | p.1 < β})
-    {B : Type w} [L.Structure B] (f : A.carrier ↪ₑ[L] B) (hB : #B ≤ #Θ) :
-    ∃ (B' : L.SubModel (I × Θ)) (e : B ≃[L] B'.carrier),
-      B'.carrier ⊆ {p | p.1 ≤ β} ∧ A.ElemLe B' ∧
-        ∀ a : A.carrier, (e (f a) : I × Θ) = (a : I × Θ) := by
-  classical
-  obtain ⟨j⟩ := (Cardinal.le_def B Θ).1 hB
-  let emb : B → I × Θ := Function.extend f Subtype.val fun b => (β, j b)
-  have hemb_f (a : A.carrier) : emb (f a) = (a : I × Θ) :=
-    f.injective.extend_apply Subtype.val (fun b => (β, j b)) a
-  have hdisj : Disjoint (Set.range (Subtype.val : A.carrier → I × Θ))
-      (Set.range fun b : B => (β, j b)) := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
-    exact (hbound a.property).ne (congrArg Prod.fst hb).symm
-  have hemb_inj : Function.Injective emb :=
-    f.injective.extend_of_disjoint Subtype.val_injective
-      (fun _ _ h => j.injective (congrArg Prod.snd h)) hdisj
-  let eEquiv : B ≃ Set.range emb := _root_.Equiv.ofInjective emb hemb_inj
-  let str : L.Structure (Set.range emb) := eEquiv.inducedStructure (L := L)
-  let B' : L.SubModel (I × Θ) := ⟨Set.range emb, str⟩
-  let e : B ≃[L] B'.carrier := eEquiv.inducedStructureEquiv (L := L)
-  have hsub : A.carrier ⊆ B'.carrier := fun u hu => ⟨f ⟨u, hu⟩, hemb_f ⟨u, hu⟩⟩
-  have hB'_bound : B'.carrier ⊆ {p | p.1 ≤ β} :=
-    (Set.range_extend_subset f Subtype.val fun b => (β, j b)).trans <|
-      Set.union_subset
-        (Set.range_subset_iff.2 fun a => (hbound a.property).le)
-        (Set.image_subset_iff.2 fun _ _ => le_rfl)
-  have he_val (b : B) : (e b : I × Θ) = emb b := by
-    have h1 : e b = eEquiv b :=
-      congrFun (_root_.Equiv.toFun_inducedStructureEquiv (L := L) eEquiv) b
-    rw [h1]
-    exact congrArg Subtype.val (_root_.Equiv.ofInjective_apply emb hemb_inj b)
-  have hfix (a : A.carrier) : (e (f a) : I × Θ) = (a : I × Θ) :=
-    (he_val (f a)).trans (hemb_f a)
-  exact ⟨B', e, hB'_bound,
-    SubModel.ElemLe.of_inclusion hsub (e.toElementaryEmbedding.comp f) (fun a => Subtype.ext <| by
-      rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding]
-      exact hfix a),
-    hfix⟩
-
-end TransfiniteChain
-
 /-! ### Existence of saturated elementary extensions -/
 
 section Main
 
 variable {L : Language.{u, v}}
-
-/-- Helper constructing the base submodel of the chain inside `{i₀} × Θ`. -/
-private theorem exists_baseSubModel {M I Θ : Type w} [L.Structure M] [Preorder I] (i₀ : I)
-    (hM : #M ≤ #Θ) :
-    ∃ (A : L.SubModel (I × Θ)) (_ : M ≃[L] A.carrier),
-      A.carrier ⊆ {p | p.1 ≤ i₀} := by
-  obtain ⟨j⟩ := (Cardinal.le_def M Θ).1 hM
-  let emb : M → I × Θ := fun m => (i₀, j m)
-  have hemb_inj : Function.Injective emb := fun _ _ h => j.injective (congrArg Prod.snd h)
-  let eEquiv : M ≃ Set.range emb := _root_.Equiv.ofInjective emb hemb_inj
-  let := eEquiv.inducedStructure (L := L)
-  exact ⟨⟨Set.range emb, inferInstance⟩, eEquiv.inducedStructureEquiv (L := L),
-    by rintro _ ⟨_, rfl⟩; simp [emb]⟩
 
 /-- Existence of a transported successor submodel realizing all finitely satisfiable one-variable
 partial types over at most `κ` parameters from `A`. -/
@@ -368,7 +303,17 @@ private theorem exists_stepSubModel {I Θ : Type w} [Preorder I] {κ : Cardinal.
   have hcard : #B₀ ≤ #Θ := by
     rw [hΘ, ← hθκ]
     exact hB₀.trans (Cardinal.power_le_power_right hA)
-  obtain ⟨B, e, hB_bound, hElem, hfix⟩ := exists_transportSubModel β A hbound f hcard
+  obtain ⟨j⟩ := (Cardinal.le_def B₀ Θ).1 hcard
+  have hdisj : Disjoint A.carrier (Set.range (j.trans (Function.Embedding.sectR β Θ))) := by
+    refine Set.disjoint_left.2 ?_
+    rintro _ hp ⟨b, rfl⟩
+    exact (hbound hp).ne rfl
+  obtain ⟨B, e, hB_sub, hElem, hfix⟩ :=
+    SubModel.exists_elemLe_equiv_of_injective A f
+      (j.trans (Function.Embedding.sectR β Θ)).injective hdisj
+  have hB_bound : B.carrier ⊆ {p | p.1 ≤ β} :=
+    hB_sub.trans <| Set.union_subset (fun p hp => (hbound hp).le)
+      (by rintro _ ⟨_, rfl⟩; exact le_rfl)
   refine ⟨B, hB_bound, hElem, fun a hι Φ hΦ => ?_⟩
   obtain ⟨y, hy⟩ := hreal a hι Φ hΦ
   refine ⟨e y, fun φ hφ => ?_⟩
@@ -561,8 +506,15 @@ theorem exists_elementaryEmbedding_isSaturated_succ_card_le (M : Type w) [L.Stru
   have hIΘ : #(I × Θ) ≤ θ := by
     rw [Cardinal.mk_prod, Cardinal.lift_id, Cardinal.lift_id, hIcard, hΘ]
     exact Cardinal.mul_le_of_le hθ_inf hsuccθ le_rfl
-  obtain ⟨base, eBase, hbase_bound⟩ :=
-    exists_baseSubModel (L := L) (Θ := Θ) (⊥ : I) (hMθ.trans_eq hΘ.symm)
+  obtain ⟨jBase⟩ := (Cardinal.le_def M Θ).1 (hMθ.trans_eq hΘ.symm)
+  obtain ⟨base, eBase, hbase_carrier, -⟩ :=
+    SubModel.exists_equiv_of_injective (L := L)
+      (jBase.trans (Function.Embedding.sectR (⊥ : I) Θ)).injective
+  have hbase_bound : base.carrier ⊆ {p : I × Θ | p.1 ≤ ⊥} := by
+    rw [hbase_carrier]
+    rintro _ ⟨_, rfl⟩
+    simp only [Set.mem_ofPred_eq, Function.Embedding.trans_apply, Function.Embedding.sectR_apply,
+      le_rfl]
   let stage := chainStage hκ hL hΘ hθκ hIΘ base
   have hinv (β : I) := chainStage_inv hκ hL hΘ hθκ hIΘ base hbase_bound β
   let N_sub : L.SubModel (I × Θ) := SubModel.iUnion stage

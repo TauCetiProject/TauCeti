@@ -7,7 +7,8 @@ module
 
 public import Mathlib.ModelTheory.ElementaryMaps
 public import Mathlib.Order.Directed
-import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
+import Mathlib.Data.Set.Restrict
+import TauCeti.ModelTheory.ModelExistence.Elementary.Embedding
 
 /-!
 # Unions of directed systems of subset-presented elementary substructures
@@ -34,6 +35,11 @@ union remains a subset of `U` without changing type; unlike `aElementary_iSup`, 
   subset-presented structures is elementary in their union.
 * `FirstOrder.Language.SubModel.elemLe_iUnion_of_monotone`: the chain form for a monotone family
   indexed by a nonempty directed order.
+* `FirstOrder.Language.SubModel.exists_equiv_of_injective`: transports an `L`-structure along an
+  injection into `U` to a subset-presented structure with carrier `Set.range j`.
+* `FirstOrder.Language.SubModel.exists_elemLe_equiv_of_injective`: transports an elementary
+  extension `f : A.carrier ↪ₑ[L] B` into `U` along an injection whose range is disjoint from
+  `A.carrier`, fixing `A` pointwise.
 
 ## References
 
@@ -103,6 +109,49 @@ theorem of_inclusion {A B : L.SubModel U} (hsub : A.carrier ⊆ B.carrier)
     rwa [show (⇑g ∘ x) = Set.inclusion hsub ∘ x from funext fun k => hcomp (x k)] at h⟩
 
 end ElemLe
+
+/-- Transport an `L`-structure `M` along an injection `j : M → U` to a subset-presented structure
+in `U` with carrier `Set.range j`. -/
+theorem exists_equiv_of_injective {M : Type*} [L.Structure M] {j : M → U}
+    (hj : Function.Injective j) :
+    ∃ (A : L.SubModel U) (e : M ≃[L] A.carrier),
+      A.carrier = Set.range j ∧ ∀ m : M, (e m : U) = j m := by
+  let eEquiv : M ≃ Set.range j := _root_.Equiv.ofInjective j hj
+  let := eEquiv.inducedStructure (L := L)
+  refine ⟨⟨Set.range j, inferInstance⟩, eEquiv.inducedStructureEquiv (L := L), rfl, fun m => ?_⟩
+  rw [congrFun (_root_.Equiv.toFun_inducedStructureEquiv (L := L) eEquiv) m]
+  exact congrArg Subtype.val (_root_.Equiv.ofInjective_apply j hj m)
+
+/-- Transport an elementary extension `f : A.carrier ↪ₑ[L] B` into `U` along an injection
+`j : B → U` whose range is disjoint from `A.carrier`, fixing `A` pointwise and placing all new
+elements in `Set.range j`. -/
+theorem exists_elemLe_equiv_of_injective {B : Type*} [L.Structure B] (A : L.SubModel U)
+    (f : A.carrier ↪ₑ[L] B) {j : B → U} (hj : Function.Injective j)
+    (hdisj : Disjoint A.carrier (Set.range j)) :
+    ∃ (B' : L.SubModel U) (e : B ≃[L] B'.carrier),
+      B'.carrier ⊆ A.carrier ∪ Set.range j ∧ A.ElemLe B' ∧
+        ∀ a : A.carrier, (e (f a) : U) = (a : U) := by
+  classical
+  let emb : B → U := Function.extend f Subtype.val j
+  have hemb_f (a : A.carrier) : emb (f a) = (a : U) :=
+    f.injective.extend_apply Subtype.val j a
+  have hdisj_range : Disjoint (Set.range (Subtype.val : A.carrier → U)) (Set.range j) := by
+    simpa only [Subtype.range_coe_subtype, Set.ofPred_mem_eq] using hdisj
+  have hemb_inj : Function.Injective emb :=
+    f.injective.extend_of_disjoint Subtype.val_injective hj hdisj_range
+  obtain ⟨B', e, hcarrier, he_val⟩ := exists_equiv_of_injective (L := L) hemb_inj
+  have hsub : A.carrier ⊆ B'.carrier := fun u hu => hcarrier ▸ ⟨f ⟨u, hu⟩, hemb_f ⟨u, hu⟩⟩
+  have hB'_sub : B'.carrier ⊆ A.carrier ∪ Set.range j :=
+    hcarrier.subset.trans <| (Set.range_extend_subset f Subtype.val j).trans <|
+      Set.union_subset_union
+        (by simp only [Subtype.range_coe_subtype, Set.ofPred_mem_eq]; exact Set.Subset.rfl)
+        (Set.image_subset_range j _)
+  have hfix (a : A.carrier) : (e (f a) : U) = (a : U) := (he_val (f a)).trans (hemb_f a)
+  exact ⟨B', e, hB'_sub,
+    ElemLe.of_inclusion hsub (e.toElementaryEmbedding.comp f) (fun a => Subtype.ext <| by
+      rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding]
+      exact hfix a),
+    hfix⟩
 
 /-- The union of a nonempty family of subset-presented structures in an ambient type `U`, equipped
 with the structure induced from stages containing the arguments. -/
