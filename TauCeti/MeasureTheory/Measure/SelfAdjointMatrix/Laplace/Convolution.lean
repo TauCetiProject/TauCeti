@@ -69,28 +69,29 @@ theorem laplace_coneConv (hf : Damped f S) (hg : Damped g S)
   have hsum : posCone 𝕜 (Fin m) + posCone 𝕜 (Fin m) ⊆ posCone 𝕜 (Fin m) := by
     rintro _ ⟨X, hX, Y, hY, rfl⟩
     exact add_mem_posCone hX hY
-  let w := fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-    exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace)
-  have hw : ∀ X Y, w (X + Y) = w X * w Y := by
-    intro X Y
-    simp only [w, Submodule.coe_add, Matrix.toComplex_add, Matrix.mul_add, Matrix.trace_add,
-      neg_add, exp_add]
+  let w : AddChar (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) ℂ := {
+    toFun X := exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace)
+    map_zero_eq_one' := by simp [Matrix.toComplex_zero]
+    map_add_eq_mul' X Y := by
+      simp only [Submodule.coe_add, Matrix.toComplex_add, Matrix.mul_add, Matrix.trace_add,
+        neg_add, exp_add] }
   have hf' : IntegrableOn (fun X ↦ w X • f X) (posCone 𝕜 (Fin m)) (coordVolume 𝕜 m) := by
-    simpa only [w, smul_eq_mul] using (integrableOn_tubePoint_iff S T f).mpr hf
+    simpa only [w, AddChar.coe_mk, smul_eq_mul] using (integrableOn_tubePoint_iff S T f).mpr hf
   have hg' : IntegrableOn (fun X ↦ w X • g X) (posCone 𝕜 (Fin m)) (coordVolume 𝕜 m) := by
-    simpa only [w, smul_eq_mul] using (integrableOn_tubePoint_iff S T g).mpr hg
+    simpa only [w, AddChar.coe_mk, smul_eq_mul] using (integrableOn_tubePoint_iff S T g).mpr hg
   -- The general convolution takes the factor evaluated at Y first.
   let L := (ContinuousLinearMap.mul ℂ ℂ).flip
   refine ⟨ae_restrict_of_ae ?_, (integrableOn_tubePoint_iff S T _).mp ?_, ?_⟩
   · simpa only [coneInterval_eq_inter, L, ContinuousLinearMap.flip_apply,
       ContinuousLinearMap.mul_apply'] using
-      ae_integrableOn_bilinear_sub_of_integrableOn_smul L hw (fun _ ↦ exp_ne_zero _) hg' hf'
+      ae_integrableOn_bilinear_sub_of_integrableOn_smul L w hg' hf'
   · simpa only [coneConv_apply, coneInterval_eq_inter, L, ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.mul_apply', w, smul_eq_mul] using
-      (integrable_smul_setIntegral_bilinear_sub L hm hw hg' hf').integrableOn
+      ContinuousLinearMap.mul_apply', w, AddChar.coe_mk, smul_eq_mul] using
+      (integrable_smul_setIntegral_bilinear_sub L hm w hg' hf').integrableOn
         (s := posCone 𝕜 (Fin m))
   · simpa only [laplace_def, coneConv_apply, coneInterval_eq_inter, L,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply', w, smul_eq_mul] using
-      setIntegral_smul_setIntegral_bilinear_sub L hm hsum hw hg' hf'
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply',
+      w, AddChar.coe_mk, smul_eq_mul] using
+      setIntegral_smul_setIntegral_bilinear_sub L hm hsum w hg' hf'
 
 end TauCeti.SelfAdjointMatrix
