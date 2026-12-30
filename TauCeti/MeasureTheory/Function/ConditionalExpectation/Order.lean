@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 
@@ -15,6 +16,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 For a nonnegative integrable real random variable, its conditional expectation is
 strictly positive almost everywhere on the event where the variable is strictly positive.
 This applies to terminal densities, including conditioning at a bounded stopping time.
+Dually, if a function `g` vanishes almost everywhere where such a variable `f` does, then
+`μ[g | m]` vanishes almost everywhere where `μ[f | m]` does
+(`MeasureTheory.Integrable.ae_condExp_eq_zero_imp_condExp_eq_zero`).
 
 If nonnegative functions `D N` have integrals tending to `0`, then almost everywhere some
 conditional expectation `μ[D N | m]` is below any given `ε > 0`
@@ -47,6 +51,29 @@ theorem Integrable.ae_pos_imp_condExp_pos {Ω : Type*} {m mΩ : MeasurableSpace 
     (integral_eq_zero_iff_of_nonneg_ae (ae_restrict_of_ae hf₀) hf.integrableOn).mp hint
   filter_upwards [ae_imp_of_ae_restrict hz, condExp_nonneg (m := m) hf₀] with ω hzero hnonneg hpos
   exact lt_of_le_of_ne hnonneg fun heq ↦ hpos.ne' (hzero heq.symm)
+
+/-- If `f` is a nonnegative integrable real function and `g`, with values in a real Banach space,
+vanishes almost everywhere where `f` does, then `μ[g | m]` vanishes almost everywhere where
+`μ[f | m]` does. -/
+theorem Integrable.ae_condExp_eq_zero_imp_condExp_eq_zero {Ω E : Type*}
+    {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : Ω → ℝ} {g : Ω → E} (hf : Integrable f μ) (hf₀ : 0 ≤ᵐ[μ] f)
+    (hfg : ∀ᵐ ω ∂μ, f ω = 0 → g ω = 0) :
+    ∀ᵐ ω ∂μ, μ[f | m] ω = 0 → μ[g | m] ω = 0 := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · exact ae_of_all _ fun ω _ ↦ by simp [condExp_of_not_le hm]
+  by_cases hσ : SigmaFinite (μ.trim hm)
+  swap
+  · exact ae_of_all _ fun ω _ ↦ by simp [condExp_of_not_sigmaFinite hm hσ]
+  have hN : MeasurableSet[m] {ω | μ[f | m] ω = 0} :=
+    stronglyMeasurable_condExp.measurable (measurableSet_singleton 0)
+  have hg0 : g =ᵐ[μ.restrict {ω | μ[f | m] ω = 0}] 0 := by
+    rw [EventuallyEq, ae_restrict_iff' (hm _ hN)]
+    filter_upwards [hf.ae_pos_imp_condExp_pos hm hf₀, hf₀, hfg] with ω hpos hω₀ hω
+      (hω' : μ[f | m] ω = 0)
+    exact hω (le_antisymm (not_lt.1 fun h ↦ (hpos h).ne' hω') hω₀)
+  exact ae_imp_of_ae_restrict (condExp_ae_eq_restrict_zero hN hg0)
 
 /-- The conditional expectation of an integrable strictly positive real random variable
 is strictly positive almost everywhere. -/
