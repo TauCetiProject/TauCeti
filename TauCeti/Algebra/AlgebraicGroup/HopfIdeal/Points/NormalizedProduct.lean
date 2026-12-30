@@ -72,16 +72,10 @@ theorem exists_comp_sectionProductAlgHom_mkQuotient_eq_iff {A : Type w} [CommRin
       ∃ u ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A),
         ∃ s : WithConv (K →ₐ[R] A), u * φ.mapDomain s = g := by
   rw [CommHopfAlgCat.Hom.exists_comp_sectionProductAlgHom_eq_iff]
-  have hu (u : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
-      CommHopfAlgCat.quotientPointsHom H I (CommAlgCat.of R A) u =
-        (CommHopfAlgCat.mkQuotient H I).hom.mapDomain u :=
-    congrFun (CommHopfAlgCat.coe_quotientPointsHom H I (CommAlgCat.of R A)) u
-  constructor
-  · rintro ⟨u, s, rfl⟩
-    exact ⟨_, CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I (CommAlgCat.of R A) u,
-      s, congrArg₂ (· * ·) (hu u) (BialgHom.mapDomain_apply φ s)⟩
-  · rintro ⟨_, ⟨u, rfl⟩, s, rfl⟩
-    exact ⟨u, s, (congrArg₂ (· * ·) (hu u) (BialgHom.mapDomain_apply φ s)).symm⟩
+  have hN : CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A) =
+      ((CommHopfAlgCat.mkQuotient H I).hom.mapDomain (A := A)).range :=
+    SetLike.coe_injective (CommHopfAlgCat.range_mapDomain_mkQuotient H I).symm
+  simp only [hN, MonoidHom.mem_range, exists_exists_eq_and, BialgHom.mapDomain_apply φ]
 
 /-- **The product of a closed subgroup with a homomorphism normalizing it.** If the functions on `T`
 lie in the image of the pullback along `N × T → G`, and `T` normalizes `N` on points, then the

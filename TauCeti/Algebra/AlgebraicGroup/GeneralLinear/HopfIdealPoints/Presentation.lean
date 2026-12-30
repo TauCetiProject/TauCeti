@@ -274,13 +274,9 @@ theorem mulEquiv_toConv_comp {B : CommAlgCat.{w} ℤ} (P : IntegralPointsPresent
     Q.mulEquiv (WithConv.toConv (φ.comp f)) =
       P.map Q φ.toRingHom (P.mulEquiv (WithConv.toConv f)) := by
   apply Subtype.ext
-  have h : CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra ℤ n) I B
-      (WithConv.toConv (φ.comp f)) = AlgHom.mapValue φ
-        (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra ℤ n) I A (WithConv.toConv f)) :=
-    (congrArg _ (AlgHom.mapValue_apply φ (WithConv.toConv f)).symm).trans
-      (CommHopfAlgCat.mapValue_quotientPointsHom _ I φ (WithConv.toConv f)).symm
-  rw [coe_map, coe_mulEquiv_apply, coe_mulEquiv_apply, h, pointsMulEquiv_mapValue,
-    AlgHom.toRingHom_eq_coe]
+  rw [coe_map, coe_mulEquiv_apply, coe_mulEquiv_apply,
+    ← coe_hopfIdealPointsSubgroupMulEquiv_apply, ← coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  exact hopfIdealPointsSubgroupMulEquiv_comp n I φ f
 
 /-- The representing equivalence is natural in the value algebra.
 
