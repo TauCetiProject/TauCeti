@@ -45,11 +45,11 @@ classes, such as membership on an inner model or on an ultrapower of the univers
 * `ZFClass.IsTransitive.coe_relIso_apply`, `ZFClass.IsTransitive.eq_of_relIso`: transitive classes
   are rigid.
 * `ZFClass.collapse`, `ZFClass.collapse_def`, `ZFClass.mem_collapse`,
-  `ZFClass.isTransitive_range_collapse`, `ZFClass.isTransitive_zfsetRange_collapse`:
-  the collapse of membership on an arbitrary class of sets.
-* `ZFClass.collapse_eq_of_isTransitive_subset`, `ZFClass.IsTransitive.collapse_eq`,
-  `ZFClass.IsTransitive.range_collapse_eq`, `ZFClass.collapse_eq_range_of_coe_subset`: the collapse
-  fixes every transitive subclass and evaluates on elements whose members all lie in the class.
+  `ZFClass.isTransitive_zfsetRange_collapse`: the collapse of membership on an arbitrary class of
+  sets.
+* `ZFClass.collapse_eq_of_isTransitive_subset`, `ZFClass.collapse_eq_range_of_coe_subset`: the
+  collapse fixes every transitive subclass and evaluates on elements whose members all lie in the
+  class.
 * `WellFounded.lift_rank_collapse`: the collapse preserves ranks.
 * `WellFounded.collapse_relationMap`: transporting a collapse along an injective map.
 * `WellFounded.collapse_mem_eq_id`, `WellFounded.collapse_lt_eq_toZFSet`: membership on the
@@ -329,21 +329,11 @@ theorem collapse_def (X : ZFClass.{u}) :
     X.collapse = WellFounded.collapse fun a b : X ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) :=
   (rfl)
 
-/-- The collapse of an element `x` of `X` is the set of collapses of its members lying in `X`. -/
-theorem collapse_eq_range (X : ZFClass.{u}) (x : X) :
-    X.collapse x = ZFSet.range fun y : {y : X // (y : ZFSet.{u}) ∈ (x : ZFSet.{u})} ↦
-      X.collapse y :=
-  WellFounded.collapse_eq_range _ x
-
 /-- The members of the collapse of `x` in `X` are the collapses of members of `x` lying in `X`. -/
 @[simp]
 theorem mem_collapse {X : ZFClass.{u}} {x : X} {z : ZFSet.{u}} :
     z ∈ X.collapse x ↔ ∃ y : X, (y : ZFSet.{u}) ∈ (x : ZFSet.{u}) ∧ X.collapse y = z :=
   WellFounded.mem_collapse
-
-/-- The range of the collapsing map of a class is a transitive class. -/
-theorem isTransitive_range_collapse (X : ZFClass.{u}) : IsTransitive (Set.range X.collapse) :=
-  WellFounded.isTransitive_range_collapse _
 
 /-- When a class is small, the range of its collapsing map is a transitive set. -/
 theorem isTransitive_zfsetRange_collapse (X : ZFClass.{u}) [Small.{u} X] :
@@ -364,17 +354,6 @@ theorem collapse_eq_of_isTransitive_subset {T X : ZFClass.{u}} (hT : T.IsTransit
     · intro hzx
       have hzT : z ∈ T := hT.mem_trans hzx hx
       exact ⟨⟨z, hTX hzT⟩, hzx, ih z hzx (hTX hzT) hzT⟩
-
-/-- The collapse of a transitive class is the identity on its elements. -/
-theorem IsTransitive.collapse_eq {X : ZFClass.{u}} (hX : X.IsTransitive) (x : X) :
-    X.collapse x = x :=
-  collapse_eq_of_isTransitive_subset hX Set.Subset.rfl x.property
-
-/-- The range of the collapse of a transitive class is the class itself. -/
-theorem IsTransitive.range_collapse_eq {X : ZFClass.{u}} (hX : X.IsTransitive) :
-    Set.range X.collapse = X := by
-  rw [X.collapse_def]
-  exact (RelIso.refl _).range_collapse_eq hX
 
 /-- If every member of `x ∈ X` belongs to `X`, then the collapse of `x` is the set of collapses
 of its members. -/

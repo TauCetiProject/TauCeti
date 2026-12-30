@@ -115,7 +115,8 @@ namespace ZFClass
 variable {X : ZFClass.{u}}
 
 /-- The collapse of a class satisfying Extensionality, as an isomorphism of structures onto its
-range (a transitive class by `ZFClass.isTransitive_range_collapse`). -/
+range (a transitive class by `WellFounded.isTransitive_range_collapse` and
+`ZFClass.collapse_def`). -/
 noncomputable def collapseEquiv (hX : X ⊨ set.extensionality) :
     X ≃[Language.set] (Set.range X.collapse : ZFClass.{u}) :=
   (equivOfEq (congrArg Set.range X.collapse_def.symm)).comp
@@ -222,12 +223,12 @@ sends the collapse of `x` to `f x`. -/
 theorem collapseSetSymmElementaryEmbedding_apply_collapse [Small.{u} X] {M : Type*}
     [Language.set.Structure M] (f : X ↪ₑ[Language.set] M) (hM : M ⊨ set.extensionality) (x : X) :
     f.collapseSetSymmElementaryEmbedding hM ⟨X.collapse x, ZFSet.mem_range_self x⟩ = f x := by
-  rw [collapseSetSymmElementaryEmbedding, ElementaryEmbedding.comp_apply,
-    Equiv.coe_toElementaryEmbedding]
-  have h : ZFClass.collapseSetRangeEquiv X ⟨X.collapse x, ZFSet.mem_range_self x⟩ =
-      ⟨X.collapse x, Set.mem_range_self x⟩ :=
-    Subtype.ext (ZFClass.coe_collapseSetRangeEquiv_apply X _)
-  rw [h, collapseSymmElementaryEmbedding_apply_collapse]
+  have h := ZFClass.collapseSetEquiv_symm_apply_collapse
+    ((f.map_sentence set.extensionality).2 hM) x
+  rw [ZFClass.collapseSetEquiv, Equiv.comp_symm, Equiv.symm_symm, Equiv.comp_apply] at h
+  rw [collapseSetSymmElementaryEmbedding, collapseSymmElementaryEmbedding,
+    ElementaryEmbedding.comp_apply, ElementaryEmbedding.comp_apply,
+    Equiv.coe_toElementaryEmbedding, Equiv.coe_toElementaryEmbedding, h]
 
 /-- On any element of a transitive subclass `T ⊆ X`,
 `FirstOrder.Language.ElementaryEmbedding.collapseSetSymmElementaryEmbedding` agrees with `f`. -/
