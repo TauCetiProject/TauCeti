@@ -478,18 +478,8 @@ abbrev compactInductionInSubrep (W : SubMulAction Q (G ⧸ H)) :
 /-- For `Q`-stable subsets `U` and `W` of `G ⧸ H`, the vectors supported in `W` and in `U` form a
 subrepresentation of those supported in `W`. -/
 abbrev compactInductionInSubrepOf (U W : SubMulAction Q (G ⧸ H)) :
-    Subrepresentation (σ.compactInductionInSubrep W).toRepresentation where
-  toSubmodule := (σ.compactInductionIn (U : Set (G ⧸ H))).comap (σ.compactInductionIn W).subtype
-  apply_mem_toSubmodule q f hf :=
-    (σ.compactInductionInSubrep U).apply_mem_toSubmodule q (v := f.val) hf
-
-/-- The subrepresentation `Representation.compactInductionInSubrepOf` is the inverse image of the
-vectors supported in `U` under the inclusion of those supported in `W`. -/
-theorem compactInductionInSubrep_comap_subtype (U W : SubMulAction Q (G ⧸ H)) :
-    (σ.compactInductionInSubrep U).comap (σ.compactInductionInSubrep W).subtype =
-      σ.compactInductionInSubrepOf U W :=
-  Subrepresentation.toSubmodule_injective <| by
-    rw [Subrepresentation.toSubmodule_comap, Subrepresentation.toLinearMap_subtype]
+    Subrepresentation (σ.compactInductionInSubrep W).toRepresentation :=
+  (σ.compactInductionInSubrep U).comap (σ.compactInductionInSubrep W).subtype
 
 end Defs
 
@@ -782,7 +772,9 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
     (hU : IsOpen (U : Set (G ⧸ H))) (hW : IsOpen (W : Set (G ⧸ H)))
     (hZ : (Z : Set (G ⧸ H)) = (W : Set (G ⧸ H)) \ U) :
     (σ.compactInductionInSubrepOf U W).quotient.Equiv (σ.compactCoindSectionsRep Z) :=
-  .mk (σ.compactInductionStratumEquiv hU hW hZ) fun q ↦ LinearMap.ext fun f ↦ by
+  .mk ((Submodule.quotEquivOfEq _ _ (by
+      rw [Subrepresentation.toSubmodule_comap, Subrepresentation.toLinearMap_subtype])).trans
+      (σ.compactInductionStratumEquiv hU hW hZ)) fun q ↦ LinearMap.ext fun f ↦ by
     induction f using Submodule.Quotient.induction_on with | H f =>
     refine Subtype.ext (funext fun x ↦ ?_)
     -- `Subrepresentation.quotient_apply_mk` is stated with `⟦f⟧`, so restate it with
@@ -791,7 +783,8 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
         Submodule.Quotient.mk ((σ.compactInductionInSubrep W).toRepresentation q f) :=
       Subrepresentation.quotient_apply_mk _ q f
     rw [LinearMap.comp_apply, LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap,
-      compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
+      LinearEquiv.trans_apply, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+      Submodule.quotEquivOfEq_mk, compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
       compactInductionRestrict_apply, compactCoindSectionsRep_apply, compactInductionRestrict_apply]
     exact compactInduction_apply_apply f.val q x
 

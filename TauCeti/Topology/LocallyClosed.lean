@@ -163,8 +163,8 @@ theorem nonempty_interior_of_iUnion_of_isLocallyClosed [Nonempty X] [Finite ι] 
 /-- **Ordering a finite family of locally closed sets.** Let finitely many locally closed sets `Z i`
 have open union, for instance cover the space, and let `Z i ⊆ closure (Z j)` whenever `Z i` meets
 `closure (Z j)`. Then the sets can be numbered so that every initial union `Z₁ ∪ … ∪ Zₙ` is open.
-For instance the `Z i` may be the orbits of a group acting with finitely many orbits, all of them
-locally closed. -/
+For instance the `Z i` may be the orbits of a group acting by homeomorphisms with finitely many
+orbits, all of them locally closed. -/
 theorem exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed [Finite ι] {Z : ι → Set X}
     (hU : IsOpen (⋃ i, Z i)) (hZ : ∀ i, IsLocallyClosed (Z i))
     (hfr : ∀ i j, (Z i ∩ closure (Z j)).Nonempty → Z i ⊆ closure (Z j)) :
