@@ -17,6 +17,7 @@ import TauCeti.Analysis.Asymptotics.Expansion.ComplexPowerLog
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
@@ -43,6 +44,8 @@ again closed under sums, products and reciprocals.
 
 * `Asymptotics.hasShiftedPowerExpansion_iff_exists_isBigO`: the definition in terms of the
   remainders `g(t) - ∑_{s<N} c_s (t - a)^{s+κ}`.
+* `Asymptotics.HasShiftedPowerExpansion.exists_tendsto`, `Asymptotics.tendsto_div_cpow_of_isBigO`:
+  `g(a + u) / u^κ` has a limit as `u → 0+`, the leading coefficient.
 * `Asymptotics.HasShiftedPowerExpansion.mul`, `Asymptotics.HasShiftedPowerExpansion.inv`,
   `Asymptotics.HasShiftedPowerJetExpansion.mul`, `Asymptotics.HasShiftedPowerJetExpansion.inv`:
   products and reciprocals.
@@ -77,6 +80,13 @@ def HasShiftedPowerExpansion (a : ℝ) (κ : ℂ) (g : ℝ → ℂ) : Prop :=
   ∃ P : ℂ⟦X⟧, HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n)
     (fun n => coeff n P) fun u => g (a + u) / (u : ℂ) ^ κ
 
+/-- The definition of an expansion in shifted powers, as an asymptotic power series. -/
+theorem hasShiftedPowerExpansion_def :
+    HasShiftedPowerExpansion a κ g ↔ ∃ P : ℂ⟦X⟧,
+      HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n) (fun n => coeff n P)
+        fun u => g (a + u) / (u : ℂ) ^ κ :=
+  (Iff.rfl)
+
 /-- The definition of an expansion in shifted powers by its remainders. -/
 theorem hasShiftedPowerExpansion_iff_exists_isBigO :
     HasShiftedPowerExpansion a κ g ↔ ∃ c : ℕ → ℂ, ∀ N : ℕ,
@@ -100,7 +110,36 @@ theorem hasShiftedPowerExpansion_iff_exists_isBigO :
   · filter_upwards [hpos] with u hu
     rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 hu.ne'), Complex.cpow_natCast, mul_comm]
 
+/-- If `g(t) = L (t - a)^κ + O((t - a)^e)` as `t → a+`, where `e > Re κ`, then
+`g(a + u) / u^κ → L` as `u → 0+`. In particular the limit is the leading coefficient `c 0` for the
+coefficients `c` of `hasShiftedPowerExpansion_iff_exists_isBigO`. -/
+theorem tendsto_div_cpow_of_isBigO {L : ℂ} {e : ℝ} (he : κ.re < e)
+    (hg : (fun t => g t - L * ((t - a : ℝ) : ℂ) ^ κ) =O[𝓝[>] a] fun t => (t - a) ^ e) :
+    Tendsto (fun u : ℝ => g (a + u) / (u : ℂ) ^ κ) (𝓝[>] 0) (𝓝 L) := by
+  rw [nhdsGT_eq_map_const_add, isBigO_map] at hg
+  simp only [Function.comp_def, add_sub_cancel_left] at hg
+  have hO : (fun u : ℝ => g (a + u) - L * (u : ℂ) ^ κ) =O[𝓝[>] 0] fun u => (u : ℂ) ^ (e : ℂ) := by
+    refine (Complex.isBigO_ofReal_right.2 hg).congr' .rfl ?_
+    filter_upwards [self_mem_nhdsWithin] with u hu
+    exact Complex.ofReal_cpow (le_of_lt hu) e
+  have h := (tendsto_cpow_smul_of_isBigO (z := -κ) hO (by simpa using he)).add_const L
+  rw [zero_add] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with u hu
+  have hu0 : (u : ℂ) ^ κ ≠ 0 :=
+    Complex.cpow_ne_zero_iff.2 (.inl (Complex.ofReal_ne_zero.2 (ne_of_gt hu)))
+  rw [smul_eq_mul, Complex.cpow_neg]
+  field_simp
+  ring
+
 namespace HasShiftedPowerExpansion
+
+/-- If `g` has an expansion in shifted powers of exponent `κ`, then `g(a + u) / u^κ` has a limit as
+`u → 0+`. By `tendsto_div_cpow_of_isBigO` the limit is the leading coefficient. -/
+theorem exists_tendsto (hg : HasShiftedPowerExpansion a κ g) :
+    ∃ L, Tendsto (fun u : ℝ => g (a + u) / (u : ℂ) ^ κ) (𝓝[>] 0) (𝓝 L) := by
+  obtain ⟨P, hP⟩ := hg
+  exact ⟨_, hP.tendsto_constantCoeff Complex.tendsto_ofReal_nhdsGT_zero⟩
 
 /-- An expansion of a real function in real powers of `t - a`. -/
 theorem of_isBigO_rpow {g : ℝ → ℝ} {c : ℕ → ℝ} {κ : ℝ}

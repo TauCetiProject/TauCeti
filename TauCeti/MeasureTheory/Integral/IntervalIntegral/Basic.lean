@@ -94,6 +94,9 @@ not belong to any particular application.
   on singletons, the integral of a function supported in `Icc a b` is its integral over `a..b`.
 * `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for `b ≤ a` and a measure vanishing
   on singletons, the integral over `a..b` of a function vanishing on `(-∞, a)` is zero.
+* `IntervalIntegrable.of_forall_eq_zero`, `TauCeti.intervalIntegral.integral_eq_of_forall_eq_zero`:
+  for a measure vanishing on singletons and a function vanishing strictly between `b` and `c`,
+  integrability over `a..b` gives integrability over `a..c`, and the two integrals are equal.
 * `TauCeti.intervalIntegral_sub_intervalAverage`: subtracting its average over `a..b` from a
   function leaves a function of integral zero over `a..b`.
 * `TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral`: for `F` interval integrable and
@@ -231,6 +234,14 @@ theorem MeasureTheory.MemLp.intervalIntegrable_sq_of_Ioc
     (hf : MemLp f 2 (μ.restrict (Ioc a b))) (hab : a ≤ b) :
     IntervalIntegrable (fun t ↦ f t ^ 2) μ a b :=
   (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr hf.integrable_sq
+
+/-- For a measure vanishing on singletons, a function interval integrable from `a` to `b` and zero
+strictly between `b` and `c` is interval integrable from `a` to `c`. The three endpoints may be in
+any order. -/
+theorem IntervalIntegrable.of_forall_eq_zero {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    {μ : Measure ℝ} [NullSingletonClass μ] {a b c : ℝ} (hf : IntervalIntegrable f μ a b)
+    (h0 : ∀ t ∈ uIoo b c, f t = 0) : IntervalIntegrable f μ a c :=
+  hf.trans (IntervalIntegrable.zero.congr_uIoo fun t ht ↦ (h0 t ht).symm)
 
 /-- Conjugating an interval-integrable real or complex scalar function preserves
 interval integrability for any measure on the real line. -/
@@ -816,6 +827,20 @@ theorem setIntegral_Ici_withDensity_eq {E : Type*} [NormedAddCommGroup E] [Norme
     TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
       (hw.mono_measure (Measure.restrict_mono hIcc le_rfl)) φ,
     intervalIntegral.integral_of_le (hb.2 hx), ← integral_Icc_eq_integral_Ioc]
+
+/-- For a measure vanishing on singletons, the integrals over `a..c` and `a..b` of a function that
+is zero strictly between `b` and `c` are equal. The three endpoints may be in any order, and the
+function need not be integrable. -/
+theorem integral_eq_of_forall_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {f : ℝ → E} {a b c : ℝ}
+    (h0 : ∀ t ∈ uIoo b c, f t = 0) : ∫ t in a..c, f t ∂μ = ∫ t in a..b, f t ∂μ := by
+  by_cases hf : IntervalIntegrable f μ a b
+  · have hbc : IntervalIntegrable f μ b c := .of_forall_eq_zero .refl h0
+    rw [← _root_.intervalIntegral.integral_add_adjacent_intervals hf hbc,
+      _root_.intervalIntegral.integral_congr_uIoo (g := fun _ ↦ 0) h0,
+      _root_.intervalIntegral.integral_zero, add_zero]
+  · rw [_root_.intervalIntegral.integral_undef hf, _root_.intervalIntegral.integral_undef
+      fun h ↦ hf (h.of_forall_eq_zero (uIoo_comm b c ▸ h0))]
 
 /-- For a measure vanishing on singletons, integrating from `a` on the right half-line
 agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/

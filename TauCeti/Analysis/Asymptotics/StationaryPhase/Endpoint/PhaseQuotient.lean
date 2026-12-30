@@ -9,11 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.RingTheory.Polynomial.Pochhammer
-import TauCeti.Analysis.Asymptotics.Expansion.ComplexPowerLog
-import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Asymptotics.Expansion.ShiftedPower
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
-import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The functions `P_s` of stationary phase at an endpoint
@@ -54,7 +51,7 @@ may be differentiated termwise any number of times.
 
 public section
 
-open Filter Finset PowerSeries Set
+open Filter Finset Set
 open scoped ContDiff Topology
 
 namespace Asymptotics
@@ -188,14 +185,13 @@ private lemma jetExpansion_deriv_phase (hpq : HasEndpointPhaseExpansion J a μ l
 private lemma tendsto_deriv_phase_div (hpq : HasEndpointPhaseExpansion J a μ lam p q pc qc) :
     Tendsto (fun u : ℝ => ((deriv p (a + u) : ℝ) : ℂ) / (u : ℂ) ^ ((μ : ℂ) - 1)) (𝓝[>] 0)
       (𝓝 ((μ * pc 0 : ℝ) : ℂ)) := by
-  have h := (hasAsymptoticExpansion_div_rpow (g := deriv p) (κ := μ - 1)
-    (c := fun s => ((s : ℝ) + μ) * pc s) fun N => by
-      simpa only [add_sub_assoc] using hpq.isBigO_deriv_phase N).tendsto_constantCoeff
-        Complex.tendsto_ofReal_nhdsGT_zero
-  simp only [constantCoeff_mk, Nat.cast_zero, zero_add] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with u hu
-  rw [Complex.ofReal_div, Complex.ofReal_cpow (le_of_lt hu), Complex.ofReal_sub, Complex.ofReal_one]
+  have h := hpq.isBigO_deriv_phase 1
+  simp only [sum_range_one, Nat.cast_zero, zero_add, Nat.cast_one] at h
+  refine tendsto_div_cpow_of_isBigO (g := fun t => ((deriv p t : ℝ) : ℂ)) (e := 1 + μ - 1)
+    (by simp) ((Complex.isBigO_ofReal_left.2 h).congr' ?_ .rfl)
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  rw [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_cpow (sub_nonneg.2 (le_of_lt ht)),
+    Complex.ofReal_sub μ, Complex.ofReal_one]
 
 /-- The derivatives of `q` have expansions in the powers `(t - a)^{s+λ-1-k}`. -/
 private lemma jetExpansion_amplitude (hpq : HasEndpointPhaseExpansion J a μ lam p q pc qc)

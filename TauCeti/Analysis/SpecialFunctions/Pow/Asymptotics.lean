@@ -36,7 +36,9 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, a map
+  whenever `a ≤ b`, and always `x ^ a = O(x ^ a + x ^ b)` for real `x → ∞`
+  (`TauCeti.isBigO_rpow_rpow_add_rpow`); in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0`
+  whenever `a < 0`, a map
   that is `O(‖s‖ ^ σ)` with `σ < 1` is `o(‖s‖)` (`TauCeti.isLittleO_norm_of_isBigO_norm_rpow`),
   and `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`. On a half-line `[t₀, ∞)`,
   `x ^ a = O(x ^ b)` holds uniformly for `a ≤ b` and `0 < t₀`
@@ -511,6 +513,14 @@ theorem isBigO_rpow_rpow_atTop_of_le {a b : ℝ} (hab : a ≤ b) :
   rcases eq_or_lt_of_le hab with rfl | hlt
   · exact isBigO_refl _ _
   · exact (isLittleO_rpow_rpow_atTop hlt).isBigO
+
+/-- The real power `x ^ u` is `O(x ^ u + x ^ v)` as `x → ∞`, for all real `u` and `v`. -/
+theorem isBigO_rpow_rpow_add_rpow (u v : ℝ) :
+    (fun x : ℝ ↦ x ^ u) =O[atTop] fun x ↦ x ^ u + x ^ v := by
+  refine Eventually.isBigO ?_
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hx u)]
+  exact le_add_of_nonneg_right (Real.rpow_nonneg hx v)
 
 /-- On a half-line `[t₀, ∞)` with `0 < t₀`, the real power `t ^ a` is `O(t ^ b)` whenever
 `a ≤ b`. -/
