@@ -130,6 +130,10 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
   let G := cohomologyFunctorOfAntitone.{t} Λ hU.antitone n
   let K := cohomologyFunctorOfAntitone.{t} Λ (hU.preimage u).antitone n
   let π : G ⟶ K := cohomologyMapFromPreimage Λ hU.antitone u n
+  have hG {a b : Ideal R} (h : a < b) (x : G.obj a) :=
+    cohomologyFunctorOfAntitone_map_apply Λ hU.antitone n (homOfLE h.le) x
+  have hK {a b : Ideal R} (h : a < b) (x : K.obj a) :=
+    cohomologyFunctorOfAntitone_map_apply Λ (hU.preimage u).antitone n (homOfLE h.le) x
   -- Zorn's lemma over the ideals: pull-back over `U a` is bijective as soon as it is over the
   -- zero locus of every larger ideal; if an idempotent `e` splits `a`, Mayer–Vietoris reduces
   -- `U a` to the zero loci of the two larger ideals `a ⊔ (e)` and `a ⊔ (1 - e)`
@@ -141,9 +145,11 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
     obtain h_bij | ⟨e, he, hea, hea'⟩ :=
       bijective_cohomologyMap_fromPreimage_or_exists_isIdempotentElem Λ hU u h_conn a n
     · exact h_bij.1 hxy
-    · exact (bijective_cohomologyMap_prod_sup_span Λ hU (h_dense e he) a n).1
-        (Prod.ext (h_later _ (Submodule.lt_sup_iff_notMem.2 hea))
-          (h_later _ (Submodule.lt_sup_iff_notMem.2 hea')))
+    · have h_eq {b : Ideal R} (h : a < b) :=
+        (hG h x).symm.trans ((h_later _ h).trans (hG h y))
+      exact (bijective_cohomologyMap_prod_sup_span Λ hU (h_dense e he) a n).1
+        (Prod.ext (h_eq (Submodule.lt_sup_iff_notMem.2 hea))
+          (h_eq (Submodule.lt_sup_iff_notMem.2 hea')))
   · refine π.app_surjective_of_isChain (fun c hch hne ↦ ⟨_, _,
       G.exists_map_eq_of_isColimit_mapCocone (hY c hch hne n),
       fun b hb y y' h ↦
@@ -152,18 +158,21 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
     obtain h_bij | ⟨e, he, hea, hea'⟩ :=
       bijective_cohomologyMap_fromPreimage_or_exists_isIdempotentElem Λ hU u h_conn a n
     · exact h_bij.2 y
-    · have hlt := Submodule.lt_sup_iff_notMem.2 hea
-      have hlt' := Submodule.lt_sup_iff_notMem.2 hea'
-      obtain ⟨x₁, hx₁⟩ := h_later _ hlt
-      obtain ⟨x₂, hx₂⟩ := h_later _ hlt'
+    · obtain ⟨x₁, hx₁⟩ := h_later _ (Submodule.lt_sup_iff_notMem.2 hea)
+      obtain ⟨x₂, hx₂⟩ := h_later _ (Submodule.lt_sup_iff_notMem.2 hea')
       obtain ⟨x, hx⟩ := (bijective_cohomologyMap_prod_sup_span Λ hU (h_dense e he) a n).2 (x₁, x₂)
       -- the preimages of the zero loci of `(e)` and `(1 - e)` also have dense union
       have h_dense' := (h_dense e he).preimage u
       rw [Subfunctor.preimage_sup] at h_dense'
       refine ⟨x, (bijective_cohomologyMap_prod_sup_span Λ (hU.preimage u) h_dense' a n).1 ?_⟩
-      have h₁ := ConcreteCategory.congr_hom (π.naturality (homOfLE hlt.le)) x
-      have h₂ := ConcreteCategory.congr_hom (π.naturality (homOfLE hlt'.le)) x
-      exact Prod.ext (h₁.symm.trans ((congr_arg _ congr($(hx).1)).trans hx₁))
-        (h₂.symm.trans ((congr_arg _ congr($(hx).2)).trans hx₂))
+      -- if `x` restricts to `z` and `z` pulls back to `y` over `u⁻¹(U b)`, then so does `x`
+      have h_eq {b : Ideal R} (h : a < b) {x : G.obj a} {z : G.obj b}
+          (hz : cohomologyMap Λ (Subfunctor.homOfLe (hU.antitone h.le)) n x = z)
+          (hzy : π.app b z = K.map (homOfLE h.le) y) :
+          cohomologyMap Λ (Subfunctor.homOfLe ((hU.preimage u).antitone h.le)) n (π.app a x) =
+            cohomologyMap Λ (Subfunctor.homOfLe ((hU.preimage u).antitone h.le)) n y := by
+        rw [← hK h, ← hK h, ← hzy, ← hz, ← hG h, NatTrans.naturality_apply]
+      exact Prod.ext (h_eq (Submodule.lt_sup_iff_notMem.2 hea) congr($(hx).1) hx₁)
+        (h_eq (Submodule.lt_sup_iff_notMem.2 hea') congr($(hx).2) hx₂)
 
 end TauCeti.TestRingCat

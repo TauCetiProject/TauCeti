@@ -33,6 +33,8 @@ frequencies in a ball and a function with frequencies in an annulus.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
 * `TauCeti.sub_mem_cthickening`: `x - t ∈ cthickening r s` for `x ∈ s` and `‖t‖ ≤ r`.
+* `IsCompact.exists_pos_forall_add_mem_of_mem_nhdsSet`: a neighbourhood of a compact set `K`
+  contains `y + e` for `y` in a `δ`-thickening of `K` and `‖e‖ ≤ δ`, for some `δ > 0`.
 * `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
   pointwise almost-period bounds along powers (or multiples) of a set.
 -/
@@ -40,7 +42,7 @@ frequencies in a ball and a function with frequencies in an annulus.
 public section
 
 open Metric Set
-open scoped Pointwise
+open scoped Pointwise Topology
 
 namespace TauCeti
 
@@ -94,6 +96,19 @@ theorem sum_ediam_image_mul_le {α ι E : Type*} [SeminormedCommGroup E]
   exact Finset.sum_le_sum fun _ _ ↦ ediam_image_mul_le F G _
 
 end TauCeti
+
+/-- A neighbourhood `U` of a compact set `K` contains `y + e` for every point `y` of a
+`δ`-thickening of `K` and every `e` with `‖e‖ ≤ δ`, for some `δ > 0`. -/
+theorem IsCompact.exists_pos_forall_add_mem_of_mem_nhdsSet {E : Type*} [SeminormedAddCommGroup E]
+    {K U : Set E} (hK : IsCompact K) (hU : U ∈ 𝓝ˢ K) :
+    ∃ δ > 0, ∀ y ∈ thickening δ K, ∀ e : E, ‖e‖ ≤ δ → y + e ∈ U := by
+  obtain ⟨δ, hδ, hδU⟩ := (hasBasis_nhdsSet_thickening hK).mem_iff.1 hU
+  refine ⟨δ / 2, half_pos hδ, fun y hy e he ↦ hδU (mem_thickening_iff.2 ?_)⟩
+  obtain ⟨k, hk, hyk⟩ := mem_thickening_iff.1 hy
+  refine ⟨k, hk, ?_⟩
+  rw [dist_eq_norm] at hyk ⊢
+  rw [add_sub_right_comm]
+  linarith [norm_add_le (y - k) e]
 
 namespace Set
 

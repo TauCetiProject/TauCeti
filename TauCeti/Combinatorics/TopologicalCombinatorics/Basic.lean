@@ -28,8 +28,9 @@ facet `x₀ = 0` are those of the grid of one dimension less. `kuhnVertex` adds 
 `kuhnStep j`, the differences of consecutive unit vectors `Pi.single i 1`, in the order specified
 by a permutation. Distinct steps are distinct vectors (`kuhnStep_injective`), and the steps of
 the facet `x₀ = 0` are those of one dimension less with a zero prepended (`kuhnStep_succ`).
-`sum_kuhnVertex` shows that this operation preserves the coordinate sum, and `sum_kuhnVertex_smul`
-computes the combination of points with the coordinates as weights. `kuhnVertex_injective`
+`sum_kuhnVertex` shows that this operation preserves the coordinate sum, and `sum_kuhnStep_smul` and
+`sum_kuhnVertex_smul` compute the combinations of points with the coordinates of a step and of a
+staircase vertex as weights. `kuhnVertex_injective`
 distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices, and
 `weighted_sum_sub_val_eq_of_kuhnVertex_eq` compares the positions of a common vertex of two
 staircases by the same weight.
@@ -184,6 +185,12 @@ def kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
   rw [Finset.sum_comm]
   simp only [hstep, Finset.sum_const_zero, add_zero]
 
+/-- The combination of points `p i` with the coordinates of a step as weights is the difference
+`p j - p (j + 1)`. -/
+@[simp] theorem sum_kuhnStep_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n + 1) → E)
+    (j : Fin n) : ∑ i, kuhnStep j i • p i = p j.castSucc - p j.succ := by
+  simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
+
 /-- The combination of points `p i` with the coordinates of a staircase vertex as weights: the
 combination for the base vector `v`, plus the steps `p j - p (j + 1)` taken before the position
 `t`. -/
@@ -191,8 +198,6 @@ theorem sum_kuhnVertex_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n +
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) (t : Fin (n + 1)) :
     ∑ i, kuhnVertex v σ t i • p i = ∑ i, v i • p i +
       ∑ j, (if (σ.symm j).castSucc < t then 1 else 0 : ℤ) • (p j.castSucc - p j.succ) := by
-  have hstep (j : Fin n) : ∑ i, kuhnStep j i • p i = p j.castSucc - p j.succ := by
-    simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
   induction t using Fin.induction with
   | zero => simp
   | succ t ih =>
@@ -200,7 +205,8 @@ theorem sum_kuhnVertex_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n +
         (if (σ.symm j).castSucc < t.castSucc then 1 else 0) + if j = σ t then 1 else 0 := by
       have h : σ.symm j = t ↔ j = σ t := Equiv.symm_apply_eq σ
       grind
-    simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, hstep, hlt, add_assoc]
+    simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, sum_kuhnStep_smul, hlt,
+      add_assoc]
     simp
 
 /-- The coordinate-index-weighted sum of a staircase vertex recovers its position. -/

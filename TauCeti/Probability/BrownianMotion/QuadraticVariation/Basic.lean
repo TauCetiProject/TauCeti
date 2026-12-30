@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.QuadraticVariation
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # Brownian quadratic sums on deterministic partitions
@@ -72,13 +73,10 @@ theorem variance_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
       2 * ∑ i : Fin n, ((t i.succ : ℝ) - t i.castSucc) ^ 2 := by
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hL (i : Fin n) := hB.memLp_pow_sub (t i.castSucc) (t i.succ) 2 (p := 2) ENNReal.ofNat_ne_top
-  have hind := (hB.hasIndepIncrements n t ht).comp (fun (_ : Fin n) (x : ℝ) ↦ x ^ 2) (by fun_prop)
-  have hv := IndepFun.variance_sum (s := univ) (fun i _ ↦ hL i)
-    (fun i _ j _ hij ↦ hind.indepFun hij)
-  have heq : Var[quadraticSum B t; P] =
-      ∑ i : Fin n, Var[fun ω ↦ (B (t i.succ) ω - B (t i.castSucc) ω) ^ 2; P] := by
-    simpa only [quadraticSum_def, sum_fn] using hv
-  rw [heq, mul_sum]
+  rw [quadraticSum_def, TauCeti.variance_sum_sq_of_pairwise_indepFun
+    (fun i _ ↦ by simpa only [pow_one] using
+      hB.memLp_pow_sub (t i.castSucc) (t i.succ) 1 ENNReal.ofNat_ne_top)
+    (fun i _ j _ hij ↦ (hB.hasIndepIncrements n t ht).indepFun hij), mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [variance_eq_sub (hL i)]
   simp only [Pi.pow_def, ← pow_mul, Nat.reduceMul]

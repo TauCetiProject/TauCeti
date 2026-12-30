@@ -10,12 +10,15 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Corepresentable
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 import TauCeti.Algebra.Category.CommAlgCat.Corepresentable
 import TauCeti.Algebra.Coalgebra.Convolution.TwistedCommutator
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.TensorProduct.AlgEquiv
 import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
@@ -66,6 +69,9 @@ If `L` is finite over `K`, the twisted centralizer is also the closed subgroup
 * `TauCeti.CommHopfAlgCat.finiteType_twistedCentralizer`: `J_b` is of finite type if `G` is.
 * `TauCeti.CommHopfAlgCat.toBaseChangeTwistedCentralizer_surjective`: `(J_b)_L → G_L` is a closed
   embedding.
+* `TauCeti.CommHopfAlgCat.exists_mapDomain_toBaseChangeTwistedCentralizer_eq`: let `C` be an
+  `L`-algebra with a `σ`-semilinear endomorphism `φ` whose fixed vectors span it. Then a point
+  `x ∈ G(C)` with `φ(x) = b⁻¹ x b` lies in the subgroup `(J_b)_L` of `G_L`.
 * `TauCeti.CommHopfAlgCat.twistedCentralizerIsoOfPoints`: every affine group with the points of
   `J_b` is isomorphic to `J_b`.
 * `AlgHom.injective_mapValue_productMap_twistedCentralizerBaseChange`: for an `L`-algebra `A`, the
@@ -512,6 +518,62 @@ theorem toBaseChangeTwistedCentralizer_surjective :
   exact LinearMap.surjective_of_one_tmul_mem_range
     (toBaseChangeTwistedCentralizer hσ b).hom.toAlgHom.toLinearMap
     fun j ↦ (hmem_S j).1 (hS ▸ Algebra.mem_top)
+
+variable {b} in
+/-- **Points of the twisted centralizer over `L`.** Let `C` be an `L`-algebra and `φ` an
+endomorphism of `C` over `K` that restricts to `σ` on `L`, such that the elements of `C` fixed by
+`φ` span it over `L`. Then every point `x ∈ G(C)` with `φ(x) = b⁻¹ x b` lies in the closed subgroup
+`(J_b)_L` of `G_L`. -/
+theorem exists_mapDomain_toBaseChangeTwistedCentralizer_eq
+    {C : Type u} [CommRing C] [Algebra K C] [Algebra L C] [IsScalarTower K L C]
+    (φ : C →ₐ[K] C) (hφ : ∀ a, φ (algebraMap L C a) = algebraMap L C (σ a))
+    (hspan : Submodule.span L (Function.fixedPoints φ) = ⊤) {x : WithConv (H →ₐ[K] C)}
+    (hx : AlgHom.mapValue φ x = (AlgHom.mapValue (IsScalarTower.toAlgHom K L C) b)⁻¹ * x *
+      AlgHom.mapValue (IsScalarTower.toAlgHom K L C) b) :
+    ∃ y : WithConv (L ⊗[K] twistedCentralizer hσ b →ₐ[L] C),
+      BialgHom.mapDomain (toBaseChangeTwistedCentralizer hσ b).hom y =
+        TauCeti.AlgHom.baseChangePointsMulEquiv (k := K) (K := L) x := by
+  let F : C →ₛₗ[(σ : L →+* L)] C := (φ : C →+* C).toSemilinearMapOfAlgebra hφ
+  have hF : ⇑F = φ := funext (RingHom.toSemilinearMapOfAlgebra_apply _ hφ)
+  let C₀ : Subalgebra K C := AlgHom.equalizer φ (.id K C)
+  have hmem (c : C) : c ∈ C₀ ↔ φ c = c := by rw [AlgHom.mem_equalizer, AlgHom.id_apply]
+  have hC₀ : IsBaseChange L C₀.val.toLinearMap :=
+    LinearMap.isBaseChange_subtype_of_coe_eq_fixedPoints (σ := (σ : L →+* L)) (F := F)
+      (W := Subalgebra.toSubmodule C₀) hσ (by rwa [hF]) <| Set.ext fun c ↦ by
+        rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, hmem, hF, Function.mem_fixedPoints_iff]
+  let e : C₀ ⊗[K] L ≃ₐ[K] C :=
+    (Algebra.TensorProduct.comm K C₀ L).trans (hC₀.algEquiv.restrictScalars K)
+  let m : C₀ ⊗[K] L →ₐ[K] C := e
+  have hm (c : C₀) (l : L) : m (c ⊗ₜ l) = l • (c : C) := by
+    simp [m, e, hC₀.algEquiv_tmul]
+  have hmσ : m.comp (Algebra.TensorProduct.map (.id K C₀) σ) = φ.comp m := by
+    ext c
+    · simpa [hm] using ((hmem c).1 c.property).symm
+    · simp [hm, hφ, Algebra.smul_def]
+  have hmL : m.comp Algebra.TensorProduct.includeRight = IsScalarTower.toAlgHom K L C := by
+    ext l
+    simp [hm, Algebra.smul_def]
+  let g : WithConv (H →ₐ[K] C₀ ⊗[K] L) := e.mapValueMulEquiv.symm x
+  have hmg : AlgHom.mapValue m g = x :=
+    (AlgEquiv.mapValueMulEquiv_apply e g).symm.trans (e.mapValueMulEquiv.apply_symm_apply x)
+  have hg : g ∈ AlgHom.twistedCentralizerBaseChange σ C₀ b := by
+    refine (AlgHom.mem_twistedCentralizerBaseChange_iff _).2
+      (AlgHom.mapValue_injective (φ := m) e.injective ?_)
+    have hφg := DFunLike.congr_fun (AlgHom.mapValue_comp_mapValue_eq hmσ) g
+    have hmb : AlgHom.mapValue m (AlgHom.mapValue Algebra.TensorProduct.includeRight b) =
+        AlgHom.mapValue (IsScalarTower.toAlgHom K L C) b := by
+      rw [AlgHom.mapValue_mapValue, hmL]
+    simp only [MonoidHom.comp_apply, hmg, hx] at hφg
+    simp only [map_mul, hmg, hmb, hφg, mul_assoc, mul_inv_cancel_left]
+  let y₀ := (twistedCentralizerPointsMulEquiv hσ b C₀).symm ⟨g, hg⟩
+  refine ⟨TauCeti.AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue C₀.val y₀), ?_⟩
+  rw [mapDomain_toBaseChangeTwistedCentralizer, MulEquiv.symm_apply_apply,
+    ← mapValue_twistedCentralizerPointsMulEquiv, MulEquiv.apply_symm_apply,
+    AlgHom.mapValue_mapValue]
+  have hprod : (Algebra.TensorProduct.productMap (.id K C) (IsScalarTower.toAlgHom K L C)).comp
+      (Algebra.TensorProduct.map C₀.val (.id K L)) = m := by
+    ext <;> simp [hm, Algebra.smul_def]
+  rw [hprod, hmg]
 
 end BaseChange
 

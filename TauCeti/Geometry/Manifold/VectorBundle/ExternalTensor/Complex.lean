@@ -72,6 +72,8 @@ theorem ContMDiffVectorBundle.externalTensor_restrictScalars [∀ x, Module ℝ 
     let : VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) :=
       VectorBundle.restrictScalars ℝ ℂ _ _
     ContMDiffVectorBundle n (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) (I.prod J) :=
+  let : VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
   -- `V ⊠ W` is the complex tensor product of the pullbacks of `V` and `W` along the projections,
   -- which are `C^n` complex bundles over the real manifold `M × N`.
   ContMDiffVectorBundle.tensorProduct_restrictScalars
