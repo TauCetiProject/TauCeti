@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FreeAlgebra
+public import Mathlib.Algebra.Star.Free
 public import TauCeti.LinearAlgebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import TauCeti.Algebra.FreeAlgebra.Rescale
+import TauCeti.Algebra.Star.Free
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
@@ -21,7 +23,10 @@ the spans of words of the corresponding total degree. An element lies in a piece
 coefficients on all words of other degrees vanish. Over a commutative semiring satisfying the strong
 rank condition, the `Module.finrank` of a piece is the `Nat.card` of the set of words of its degree;
 both are zero when there are infinitely many such words. When the degrees count occurrences of each
-generator, every piece is a finite module.
+generator, every piece is a finite module. For degrees in a commutative monoid the word reversal
+`star` preserves every piece.
+
+Evaluation at homogeneous elements of the same degrees commutes with the projections to the pieces.
 -/
 
 public section
@@ -94,6 +99,38 @@ noncomputable instance instGradedAlgebraWordSpan (deg : I → Γ) :
 instance instFiniteWordSpanSingle (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R (ι R) (fun i : I => Finsupp.single i 1) ν) :=
   finite_wordSpan_single R (ι R) ν
+
+/-- If the elements `a i` of a graded algebra have the degrees of the free generators, then the
+component of degree `g` of a polynomial in the `a i` is the value of the component of degree `g` of
+this polynomial. -/
+theorem decompose_lift {𝒯 : Γ → Submodule R (FreeAlgebra R I)} [GradedAlgebra 𝒯] {deg : I → Γ}
+    (hι : ∀ i, ι R i ∈ 𝒯 (deg i)) {A : Type*} [Semiring A] [Algebra R A] {𝒜 : Γ → Submodule R A}
+    [GradedAlgebra 𝒜] {a : I → A} (ha : ∀ i, a i ∈ 𝒜 (deg i)) (x : FreeAlgebra R I) (g : Γ) :
+    (DirectSum.decompose 𝒜 (lift R a x) g : A) = lift R a (DirectSum.decompose 𝒯 x g) := by
+  let L : 𝒯 →ₐᵍ[R] 𝒜 := GradedAlgHom.ofAdjoinRangeEqTop (lift R a) (adjoin_range_ι R I) hι
+    fun i => by simpa using ha i
+  have hL (y : FreeAlgebra R I) : L y = lift R a y := by
+    simp only [L, GradedAlgHom.coe_ofAdjoinRangeEqTop]
+  simpa only [hL] using (map_directSumDecompose 𝒯 𝒜 L (x := x) (i := g)).symm
+
+section Star
+
+variable {R I Γ : Type*} [CommSemiring R] [AddCommMonoid Γ] {deg : I → Γ} {n : Γ}
+  {x : FreeAlgebra R I}
+
+/-- For generator degrees in a commutative monoid, word reversal preserves the degree. -/
+theorem star_mem_wordSpan (hx : x ∈ wordSpan R (ι R) deg n) : star x ∈ wordSpan R (ι R) deg n := by
+  simpa using TauCeti.GradedAlgebra.unop_map_mem_of_mem_wordSpan (ℬ := wordSpan R (ι R) deg)
+    (starHom (R := R) (X := I)) (AddMonoidHom.id Γ)
+    (fun i => by simpa using mem_wordSpan_self (ι R) deg i) hx
+
+/-- For generator degrees in a commutative monoid, an element of the free algebra is homogeneous of
+degree `n` exactly when its word reversal is. -/
+@[simp]
+theorem star_mem_wordSpan_iff : star x ∈ wordSpan R (ι R) deg n ↔ x ∈ wordSpan R (ι R) deg n :=
+  ⟨fun hx => star_star x ▸ star_mem_wordSpan hx, star_mem_wordSpan⟩
+
+end Star
 
 section BraidedCommutation
 

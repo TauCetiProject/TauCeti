@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Janko.One.Orbits
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Janko.One.Presentation.Hom
 
 /-!
 # The order of the first Janko permutation model

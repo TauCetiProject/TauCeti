@@ -33,6 +33,8 @@ polynomial with natural coefficients, namely `[n; a₁, …, a_r]_X` in `ℕ[X]`
   part `f a`, and allowing parts equal to `0`.
 * `Multiset.qMultinomial_mul_prod_qFactorial`, `Finsupp.qMultinomial_mul_prod_qFactorial`:
   `[n; a₁, …, a_r]_q [a₁]_q! ⋯ [a_r]_q! = [n]_q!` over every commutative semiring.
+* `Multiset.qMultinomial_mul_prod_qPochhammer`, `Finsupp.qMultinomial_mul_prod_qPochhammer`:
+  `[n; a₁, …, a_r]_q (q; q)_{a₁} ⋯ (q; q)_{a_r} = (q; q)_n` over every commutative ring.
 * `Multiset.qMultinomial_one`, `Finsupp.qMultinomial_one`: at `q = 1` it is the multinomial
   coefficient.
 * `TauCeti.prod_gaussianBinomial_eq_qMultinomial`: for multiplicities `c a` of the elements `a` of a
@@ -43,9 +45,15 @@ polynomial with natural coefficients, namely `[n; a₁, …, a_r]_X` in `ℕ[X]`
 * `TauCeti.sum_pow_sum_lt_mul_sum_range_pow`: in the same situation, the blocks of `c a`
   consecutive exponents starting at `∑_{b < a} c b` tile `{0, …, N - 1}`, where `N = ∑_{a ∈ S} c a`,
   so `∑_{a ∈ S} q^(∑_{b < a} c b) [c a]_q = [N]_q`, where `[m]_q = 1 + q + ⋯ + q^(m-1)`.
+* `TauCeti.prod_gaussianBinomial_succ_castSucc`,
+  `TauCeti.prod_gaussianBinomial_last_sub_castSucc`: if the parts are the gaps `sᵢ₊₁ - sᵢ` of a
+  weakly increasing sequence `s₀ ≤ ⋯ ≤ s_k`, the Gaussian multinomial coefficient is
+  `∏ᵢ [s_k - sᵢ  sᵢ₊₁ - sᵢ]_q`, and `∏ᵢ [sᵢ₊₁  sᵢ]_q` when `s₀ = 0`.
 
-The last two items compute the inversion generating function of the rearrangements of a word
-with given letter multiplicities (`TauCeti.sum_pow_card_inversions_comp`).
+The products over a finite set `S` and the tiling of exponents compute the inversion generating
+function of the rearrangements of a word with given letter multiplicities
+(`TauCeti.sum_pow_card_inversions_comp`). The products over the gaps of a sequence compute the one
+of the permutations whose descents lie in a given set.
 
 ## References
 
@@ -211,6 +219,18 @@ theorem qMultinomial_mul_prod_qFactorial {R : Type*} [CommSemiring R] (q : R) (m
       ← gaussianBinomial_add_mul_qFactorial_mul_qFactorial, ← ih]
     ring
 
+/-- **The q-Pochhammer form of the Gaussian multinomial coefficient**, without division:
+`[n; a₁, …, a_r]_q (q; q)_{a₁} ⋯ (q; q)_{a_r} = (q; q)_n` for `n = a₁ + ⋯ + a_r`. -/
+theorem qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] (q : R) (m : Multiset ℕ) :
+    qMultinomial q m * (m.map (qPochhammer q q)).prod = qPochhammer q q m.sum := by
+  induction m using Multiset.induction_on with
+  | empty => simp
+  | cons a m ih =>
+    have h := gaussianBinomial_mul_qPochhammer_mul_qPochhammer q (Nat.le_add_right a m.sum)
+    rw [Nat.add_sub_cancel_left] at h
+    rw [qMultinomial_cons, map_cons, prod_cons, sum_cons, ← h, ← ih]
+    ring
+
 end Multiset
 
 /-! ### Finitely supported families of parts -/
@@ -294,6 +314,15 @@ theorem qMultinomial_mul_prod_qFactorial {R : Type*} [CommSemiring R] (q : R) (f
   simpa [qMultinomial_def, Finsupp.prod, Finsupp.sum] using
     Multiset.qMultinomial_mul_prod_qFactorial q (f.support.val.map f)
 
+/-- **The q-Pochhammer form of the Gaussian multinomial coefficient** of `f : α →₀ ℕ`, without
+division: its product with the q-Pochhammer products `(q; q)_{f a}` is `(q; q)_N`, where `N` is the
+sum of the values of `f`. -/
+theorem qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] (q : R) (f : α →₀ ℕ) :
+    f.qMultinomial q * (f.prod fun _ k ↦ qPochhammer q q k) =
+      qPochhammer q q (f.sum fun _ ↦ id) := by
+  simpa [qMultinomial_def, Finsupp.prod, Finsupp.sum] using
+    Multiset.qMultinomial_mul_prod_qPochhammer q (f.support.val.map f)
+
 /-- At `q = 1` the Gaussian multinomial coefficient is the multinomial coefficient. -/
 @[simp]
 theorem qMultinomial_one {R : Type*} [Semiring R] (f : α →₀ ℕ) :
@@ -368,5 +397,41 @@ theorem prod_gaussianBinomial_mul_qFactorial (t : R) (S : Finset β) (c : β →
       qFactorial t (∑ a ∈ S, c a) := by
   rw [prod_mul_distrib, prod_gaussianBinomial_eq_qMultinomial]
   simpa using Multiset.qMultinomial_mul_prod_qFactorial t (S.val.map c)
+
+/-! ### Parts that are the gaps of a weakly increasing sequence -/
+
+variable {k : ℕ} {s : Fin (k + 1) → ℕ}
+
+/-- **Product formula for the gaps of a sequence.** For a weakly increasing sequence
+`0 = s₀ ≤ s₁ ≤ ⋯ ≤ s_k`, the product `∏_{i < k} [sᵢ₊₁  sᵢ]_t` is the Gaussian multinomial
+coefficient whose parts are the gaps `sᵢ₊₁ - sᵢ`. -/
+theorem prod_gaussianBinomial_succ_castSucc (t : R) (hs : Monotone s) (h0 : s 0 = 0) :
+    ∏ i : Fin k, gaussianBinomial t (s i.succ) (s i.castSucc) =
+      Multiset.qMultinomial t (univ.val.map fun i : Fin k ↦ s i.succ - s i.castSucc) := by
+  rw [← prod_gaussianBinomial_eq_qMultinomial]
+  refine prod_congr rfl fun a _ ↦ ?_
+  have hsum : ∑ i ∈ Iic a, (s i.succ - s i.castSucc) = s a.succ := by
+    zify
+    rw [sum_congr rfl fun i _ ↦ Nat.cast_sub (hs i.castSucc_le_succ),
+      Fin.sum_Iic_sub a fun i ↦ (s i : ℤ), h0, Nat.cast_zero, sub_zero]
+  rw [filter_ge_eq_Iic, hsum, gaussianBinomial_symm t (hs a.castSucc_le_succ)]
+
+/-- **Second product formula for the gaps of a sequence.** For a weakly increasing sequence
+`s₀ ≤ s₁ ≤ ⋯ ≤ s_k`, the product `∏_{i < k} [s_k - sᵢ  sᵢ₊₁ - sᵢ]_t` is the Gaussian multinomial
+coefficient whose parts are the gaps `sᵢ₊₁ - sᵢ`. -/
+theorem prod_gaussianBinomial_last_sub_castSucc (t : R) (hs : Monotone s) :
+    ∏ i : Fin k, gaussianBinomial t (s (Fin.last k) - s i.castSucc) (s i.succ - s i.castSucc) =
+      Multiset.qMultinomial t (univ.val.map fun i : Fin k ↦ s i.succ - s i.castSucc) := by
+  -- Apply the previous lemma to the sequence `i ↦ s_k - s_{k-i}`, whose gaps are those of `s` in
+  -- the opposite order.
+  have h := prod_gaussianBinomial_succ_castSucc t (s := fun i ↦ s (Fin.last k) - s i.rev)
+    (fun _ _ hij ↦ Nat.sub_le_sub_left (hs (Fin.rev_le_rev.2 hij)) _) (by simp)
+  simp only [Fin.rev_succ, Fin.rev_castSucc, tsub_tsub_tsub_cancel_left (hs (Fin.le_last _))] at h
+  rw [← Equiv.prod_comp Fin.revPerm, ← Multiset.map_univ_val_equiv Fin.revPerm, Multiset.map_map]
+  simp only [Fin.revPerm_apply, Function.comp_def]
+  rw [← h]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [← gaussianBinomial_symm t (Nat.sub_le_sub_left (hs i.rev.castSucc_le_succ) _),
+    tsub_tsub_tsub_cancel_left (hs (Fin.le_last _))]
 
 end TauCeti

@@ -55,7 +55,7 @@ The generators of all the cocycles of a family live in the universe of the coeff
 (`TauCeti.DGLocalSystemFamily.twistedComplex`), and those of the canonical semi-free resolution in
 the universe of the loop chains. The coefficient families of the derived statements therefore have
 carriers in the universe of the loop chains, which contains those of `B` and of `R`. For a CW
-complex, `B` and `R` lie in `Type`, as in `TauCeti.pathComponentBrownModel`.
+complex, `B` and `R` are taken in `Type`.
 
 ## Main definitions
 

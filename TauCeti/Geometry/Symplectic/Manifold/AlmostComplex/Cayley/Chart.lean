@@ -369,6 +369,20 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {η : ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
   {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 
+variable (J₀) in
+/-- **The Cayley coordinate is the linear Cayley transform**, for a complex structure `K` on a
+single tangent space: the Cayley transform `-(1 + J₀ K)(1 - J₀ K)⁻¹` of `K` relative to `J₀` is the
+Cayley coordinate `(J₀ - K)(J₀ + K)⁻¹`. -/
+theorem cayley_almostComplexStructureAt_left {x : M}
+    (K : AlmostComplexStructure (TangentSpace I x)) :
+    (J₀.almostComplexStructureAt x).cayley K =
+      (TauCeti.cayleyCoord (J₀.toEndomorphism x)
+        (LinearMap.toContinuousLinearMap K.toLinearMap)).toLinearMap := by
+  rw [AlmostComplexStructure.cayley_eq_cayleyFormula, almostComplexStructureAt_toLinearMap,
+    ← cayleyCoord_eq_cayleyFormula (coe_toEndomorphism_mul_self J₀ x) K.toLinearMap_mul_self]
+  exact (ContinuousLinearMap.coe_cayleyCoord (V := E) (J₀.toEndomorphism x)
+    (LinearMap.toContinuousLinearMap K.toLinearMap)).symm
+
 variable (J₀ J) in
 /-- **The Cayley coordinate is the linear Cayley transform.** At every point, the Cayley coordinate
 `(J₀ - J)(J₀ + J)⁻¹` of two almost complex structures is the Cayley transform
@@ -376,10 +390,7 @@ variable (J₀ J) in
 theorem cayley_almostComplexStructureAt (x : M) :
     (J₀.almostComplexStructureAt x).cayley (J.almostComplexStructureAt x) =
       (TauCeti.cayleyCoord (J₀.toEndomorphism x) (J.toEndomorphism x)).toLinearMap := by
-  rw [AlmostComplexStructure.cayley_eq_cayleyFormula, almostComplexStructureAt_toLinearMap,
-    almostComplexStructureAt_toLinearMap, ← cayleyCoord_eq_cayleyFormula
-      (coe_toEndomorphism_mul_self J₀ x) (coe_toEndomorphism_mul_self J x)]
-  exact (ContinuousLinearMap.coe_cayleyCoord (V := E) _ _).symm
+  rw [cayley_almostComplexStructureAt_left, toContinuousLinearMap_almostComplexStructureAt]
 
 /-- At a point where `η` is `J₀`-antilinear, the linear Cayley transform of the Cayley
 parametrization `J₀.cayleyParam η` relative to `J₀` is `η`. -/

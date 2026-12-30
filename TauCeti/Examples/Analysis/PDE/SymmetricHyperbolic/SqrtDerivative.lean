@@ -20,7 +20,8 @@ Scalar examples of derivative bounds for the square root of a uniformly positive
   `-½ cos x (2 + sin x)^{-3/2}`, whose absolute value is at most `½`;
 * such bounds depend on the lower bound of `A`: `A(x) = sin² x + ε` has lower bound `ε` and
   derivatives bounded independently of `ε`, but the second derivative of `√(A x)` at `0` is
-  `ε^{-1/2}`, and for `ε = 0`, `√(sin² x) = |sin x|` is not differentiable at `0`.
+  `ε^{-1/2}`, so no constant bounds it for all `0 < ε ≤ 1`, and for `ε = 0`,
+  `√(sin² x) = |sin x|` is not differentiable at `0`.
 -/
 
 public section
@@ -77,6 +78,19 @@ theorem deriv_deriv_sqrt_sin_sq_add_zero {ε : ℝ} (hε : 0 < ε) :
   have hne : √(sin 0 ^ 2 + ε) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
   rw [(hnum.fun_div hsq hne).deriv]
   simp [sq_sqrt hε.le, sqrt_div_self]
+
+/-- No constant bounds the second derivative of `√(sin² x + ε)` at `0` for all `0 < ε ≤ 1`: a
+uniform derivative bound for the square root must depend on the lower bound of the family. -/
+theorem not_exists_forall_abs_deriv_deriv_sqrt_sin_sq_add_le :
+    ¬ ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → |deriv (deriv fun x ↦ √(sin x ^ 2 + ε)) 0| ≤ C := by
+  rintro ⟨C, hC⟩
+  -- At `ε = (|C| + 1)⁻²` the second derivative is `|C| + 1`.
+  have hpos : 0 < |C| + 1 := by positivity
+  have h := hC (((|C| + 1) ^ 2)⁻¹) (by positivity)
+    (inv_le_one_of_one_le₀ (one_le_pow₀ (by linarith [abs_nonneg C])))
+  rw [deriv_deriv_sqrt_sin_sq_add_zero (by positivity), sqrt_inv, inv_inv, sqrt_sq hpos.le,
+    abs_of_pos hpos] at h
+  linarith [le_abs_self C]
 
 /-- For `ε = 0` the square root `√(sin² x) = |sin x|` is not differentiable at `0`. -/
 theorem not_differentiableAt_sqrt_sin_sq : ¬ DifferentiableAt ℝ (fun x ↦ √(sin x ^ 2)) 0 := by

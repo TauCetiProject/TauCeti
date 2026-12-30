@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Geometry.Group.WordMetric
 public import Mathlib.GroupTheory.Index
+import Mathlib.Analysis.Subadditive
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.List
 
@@ -16,8 +17,8 @@ import Mathlib.Data.Set.Finite.List
 
 A bound on the lengths of the images of the generators controls a homomorphism on the
 whole group, both for a target with a word length and for a seminormed target; the second gives
-lower bounds for word lengths. For a finite source family we take the supremum of those lengths.
-It is zero for an empty family and the maximum otherwise.
+lower bounds for word lengths, for instance from homomorphisms to `ℝ`. For a finite source family we
+take the supremum of those lengths. It is zero for an empty family and the maximum otherwise.
 Applying this in both directions to the identity compares two finite generating families
 (Drutu and Kapovich, *Geometric Group Theory*, Exercise 7.83).
 
@@ -25,10 +26,16 @@ We use Mathlib's signed words throughout. In particular a generator may be the i
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
 isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup.
+elements to the subgroup; conversely such a bound for a finite family gives finite index. The
+elements `g` with `|g| + |g⁻¹h| = |h|` are the products of the prefixes of the geodesic words for
+`h`. The word length of `g ^ n` is subadditive in `n`, so by Fekete's lemma it grows at a linear
+rate, the stable length of `g`. In a commutative group the product of a word over a finite family
+is a product of powers of the generators, with exponents bounded by the length of the word.
 -/
 
 public section
+
+open Filter Topology
 
 namespace Group.Generators
 
@@ -50,6 +57,29 @@ theorem wordLength_inv_wordProd_take_mul_wordProd_take_succ
       inv_mul_cancel_left]
     exact P.wordLength_wordProd_le [l[k]]
   · simp [List.getElem?_eq_none (Nat.le_of_not_gt hk)]
+
+/-- An element `g` lies on a geodesic from `1` to `h`, that is `|g| + |g⁻¹h| = |h|`, exactly when it
+is the product of a prefix of a geodesic word for `h`. -/
+@[to_additive /-- An element `g` lies on a geodesic from `0` to `h`, that is `|g| + |-g + h| = |h|`,
+exactly when it is the sum of a prefix of a geodesic word for `h`. -/]
+theorem wordLength_add_wordLength_inv_mul_eq_iff {g h : G} :
+    P.wordLength g + P.wordLength (g⁻¹ * h) = P.wordLength h ↔
+      ∃ l, P.IsGeodesic l ∧ P.wordProd l = h ∧ ∃ k, P.wordProd (l.take k) = g := by
+  constructor
+  · intro hgh
+    obtain ⟨u, hu, rfl⟩ := P.exists_isGeodesic g
+    obtain ⟨v, hv, hvh⟩ := P.exists_isGeodesic ((P.wordProd u)⁻¹ * h)
+    have hw : P.wordProd (u ++ v) = h := by rw [wordProd_append, hvh, mul_inv_cancel_left]
+    refine ⟨u ++ v, ?_, hw, u.length, by rw [List.take_left]⟩
+    rw [IsGeodesic, hw, ← hgh, ← hvh, hu.eq, hv.eq, List.length_append]
+  · rintro ⟨l, hl, rfl, k, rfl⟩
+    refine le_antisymm ?_ ((congrArg P.wordLength (mul_inv_cancel_left _ _).symm).trans_le
+      (P.wordLength_mul_le _ _))
+    have hd : (P.wordProd (l.take k))⁻¹ * P.wordProd l = P.wordProd (l.drop k) := by
+      rw [inv_mul_eq_iff_eq_mul, ← wordProd_append, List.take_append_drop]
+    rw [hd, hl.eq]
+    refine (add_le_add (P.wordLength_wordProd_le _) (P.wordLength_wordProd_le _)).trans_eq ?_
+    rw [← List.length_append, List.take_append_drop]
 
 /-- For a finite-index subgroup every element lies within a uniformly bounded word distance
 of the subgroup. The bound uses representatives of the left cosets of the inverses. -/
@@ -93,6 +123,17 @@ theorem wordLength_zpow_le (g : G) (n : ℤ) :
     P.wordLength (g ^ n) ≤ n.natAbs * P.wordLength g := by
   obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg <;> simpa using P.wordLength_pow_le g m
 
+/-- The word lengths of the powers of an element `g`, divided by the exponent, converge. The limit
+is the *stable length* of `g`. -/
+@[to_additive exists_tendsto_wordLength_nsmul_div /-- The word lengths of the multiples of an
+element `g`, divided by the multiplier, converge. The limit is the *stable length* of `g`. -/]
+theorem exists_tendsto_wordLength_pow_div (g : G) :
+    ∃ L : ℝ, Tendsto (fun n : ℕ ↦ (P.wordLength (g ^ n) : ℝ) / n) atTop (𝓝 L) := by
+  have hsub : Subadditive fun n : ℕ ↦ (P.wordLength (g ^ n) : ℝ) := fun m n ↦ by
+    simpa only [pow_add, Nat.cast_add] using
+      Nat.cast_le (α := ℝ).2 (P.wordLength_mul_le (g ^ m) (g ^ n))
+  exact ⟨_, hsub.tendsto_lim ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩⟩
+
 /-- If a homomorphism `f` to a seminormed group maps each generator of `P` to an element of norm at
 most `M`, then `‖f g‖ ≤ M * P.wordLength g` for every `g`. -/
 @[to_additive norm_map_le_mul_wordLength
@@ -110,6 +151,17 @@ theorem norm_map_le_mul_wordLength {E : Type*} [SeminormedGroup E] (f : G →* E
     have hs : ‖f (cond b (P.val i) (P.val i)⁻¹)‖ ≤ M := by cases b <;> simpa using hf i
     rw [wordProd_cons, map_mul, List.length_cons, Nat.cast_succ, mul_add_one, add_comm]
     exact norm_mul_le_of_le' hs ih
+
+/-- Over a finite generating family, a homomorphism to a seminormed group is bounded by a constant
+multiple of the word length. -/
+@[to_additive exists_norm_map_le_mul_wordLength
+/-- Over a finite generating family, a homomorphism to a seminormed additive group, for example to
+`ℝ`, is bounded by a constant multiple of the word length. -/]
+theorem exists_norm_map_le_mul_wordLength [Finite ι] {E : Type*} [SeminormedGroup E] (f : G →* E) :
+    ∃ M : ℝ, 0 < M ∧ ∀ g : G, ‖f g‖ ≤ M * P.wordLength g := by
+  obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ ‖f (P.val i)‖).bddAbove
+  exact ⟨max M 1, by positivity, P.norm_map_le_mul_wordLength f fun i ↦
+    (hM (Set.mem_range_self i)).trans (le_max_left _ _)⟩
 
 /-- If `f` maps each generator of `P` to an element of `Q`-length at most `M`, then
 `Q.wordLength (f g) ≤ M * P.wordLength g` for every `g`, even for infinite generating families. -/
@@ -172,5 +224,50 @@ theorem finite_setOf_wordLength_le [Finite ι] (n : ℕ) :
   intro g hg
   obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).mp hg
   exact ⟨l, hl, rfl⟩
+
+/-- For a finite generating family, a subgroup has finite index if every element of the group lies
+within a uniformly bounded word distance of it. -/
+@[to_additive /-- For a finite generating family, an additive subgroup has finite index if every
+element of the group lies within a uniformly bounded word distance of it. -/]
+theorem finiteIndex_of_forall_exists_wordLength_le [Finite ι] {H : Subgroup G} {n : ℕ}
+    (h : ∀ g : G, ∃ x ∈ H, P.wordLength (g⁻¹ * x) ≤ n) : H.FiniteIndex := by
+  have : Finite (G ⧸ H) := by
+    refine Set.finite_univ_iff.1 (((P.finite_setOf_wordLength_le n).image
+      (QuotientGroup.mk (s := H))).subset fun q _ ↦ ?_)
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨x, hx, hn⟩ := h g⁻¹
+    exact ⟨g * x, by simpa using hn, QuotientGroup.mk_mul_of_mem g hx⟩
+  exact Subgroup.finiteIndex_of_finite_quotient
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] (Q : Group.Generators A ι)
+
+/-- In a commutative group, the product of a word of length `m` over a finite family is a product
+of powers of the generators with exponents of absolute value at most `m`. -/
+@[to_additive /-- In a commutative additive group, the sum of a word of length `m` over a finite
+family is a combination of the generators with integer coefficients of absolute value at most
+`m`. -/]
+theorem exists_prod_zpow_eq_wordProd [Fintype ι] (l : List (ι × Bool)) :
+    ∃ c : ι → ℤ, (∀ i, |c i| ≤ l.length) ∧ ∏ i, Q.val i ^ c i = Q.wordProd l := by
+  classical
+  induction l with
+  | nil => exact ⟨0, by simp, by simp⟩
+  | cons x l ih =>
+    obtain ⟨c, hc, hl⟩ := ih
+    obtain ⟨i, b⟩ := x
+    refine ⟨fun j ↦ Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j + c j, fun j ↦ ?_, ?_⟩
+    · have hsingle : |Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j| ≤ 1 := by
+        rcases eq_or_ne j i with rfl | hj
+        · cases b <;> simp
+        · simp [hj]
+      have := (abs_add_le _ _).trans (add_le_add hsingle (hc j))
+      simpa [add_comm] using this
+    · simp only [zpow_add, Finset.prod_mul_distrib, hl, wordProd_cons]
+      congr 1
+      rw [Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
+      cases b <;> simp
+
+end CommGroup
 
 end Group.Generators

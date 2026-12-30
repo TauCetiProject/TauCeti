@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Corestriction of comodule algebras
@@ -16,6 +18,9 @@ A bialgebra morphism corestricts a comodule algebra by applying that morphism to
 coefficient factor of the coaction. In particular, a quotient of a coordinate Hopf algebra
 restricts the regular action to the closed subgroup it represents. This uses the comodule
 corestriction `Comodule.Corestrict`, retaining the original algebra structure.
+
+Corestriction along an injective morphism does not change the coinvariants of a flat comodule
+algebra (`BialgHom.coinvariants_corestrict_of_injective`).
 -/
 
 public section
@@ -63,4 +68,42 @@ theorem corestrict_coactAlgHom (f : H →ₐc[R] K) :
   ext a
   simp only [coactAlgHom_apply, AlgHom.comp_apply, corestrict_coact_apply]
 
+/-- Corestriction along an injective bialgebra morphism does not change the coinvariants of a flat
+comodule algebra. -/
+theorem _root_.BialgHom.coinvariants_corestrict_of_injective [Module.Flat R A] (f : H →ₐc[R] K)
+    (hf : Function.Injective f) :
+    letI := Corestrict (A := A) f
+    coinvariants R K A = coinvariants R H A := by
+  ext a
+  let := Corestrict (A := A) f
+  rw [mem_coinvariants, corestrict_coact_apply, mem_coinvariants,
+    ← (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f.toAlgHom.toLinearMap
+      (by simpa using hf)).eq_iff]
+  simp [LinearMap.lTensor_def, Algebra.TensorProduct.map_apply_eq_map]
+
 end TauCeti.ComoduleAlgebra
+
+open scoped Coalgebra
+open Coalgebra TauCeti
+
+namespace BialgHom
+
+variable {R H K : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Semiring K] [Bialgebra R K] (π : H →ₐc[R] K) (γ : K →ₐc[R] H)
+  (h : π.comp γ = BialgHom.id R K)
+
+include h in
+/-- A bialgebra section `γ` of `π` is colinear for the coaction `h ↦ h₁ ⊗ π(h₂)`. -/
+theorem corestrict_coact_apply_of_rightInverse (k : K) :
+    letI := ComoduleAlgebra.Corestrict (A := H) π
+    Comodule.coact (R := R) (C := K) ((γ : K →ₐ[R] H) k) =
+      Algebra.TensorProduct.map (γ : K →ₐ[R] H) (AlgHom.id R K) (comul k) := by
+  rw [ComoduleAlgebra.corestrict_coact_apply]
+  have hγ : comul (R := R) (γ k) = TensorProduct.map (γ : K →ₗ[R] H) (γ : K →ₗ[R] H) (comul k) :=
+    (CoalgHomClass.map_comp_comul_apply γ k).symm
+  have hπ (x : K) : π (γ x) = x := DFunLike.congr_fun h x
+  refine (congrArg _ hγ).trans ?_
+  rw [← (ℛ R k).eq]
+  simp [hπ]
+
+end BialgHom

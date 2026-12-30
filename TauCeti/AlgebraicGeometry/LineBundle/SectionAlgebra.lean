@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.SymmetricPower
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GradedPullback
+import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 
 /-!
 # The section algebra of an invertible sheaf
@@ -35,7 +36,10 @@ cartesian square `g' ≫ f = f' ≫ g` with `g` flat, the pullback along `g` of 
 `L` is the section algebra of `g'^* L`, as graded quasicoherent algebras. This is flat base change
 of graded pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChangeIso`) followed by the
 compatibility `g'^* Sym L ≅ Sym (g'^* L)` of symmetric algebras with pullback
-(`pullbackGradedSymmetricAlgebraIso`).
+(`InvertibleSheaf.pullbackGradedSymmetricAlgebraToQuasicoherentIso` of `LineBundle.SymmetricPower`,
+from `pullbackGradedSymmetricAlgebraIso`). The comparison is natural in the invertible sheaf
+(`InvertibleSheaf.sectionAlgebraBaseChangeNatIso`): it intertwines the algebra maps induced by
+morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_naturality`).
 
 ## Main declarations
 
@@ -44,9 +48,17 @@ compatibility `g'^* Sym L ≅ Sym (g'^* L)` of symmetric algebras with pullback
   and morphisms `sectionAlgebra_map_hom_hom_hom`;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pushforwardTensorPowIsoSectionAlgebraObjX`: the
   degree-`n` component of the section algebra of `L` is `f_* L^{⊗n}`, naturally in `L`
-  (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality`);
+  (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality`), and is the direct image of the
+  multiplication `L^{⊗n} ⟶ Symⁿ L`
+  (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra`);
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX`:
+  this identification is multiplicative, so the product of the elements attached to sections of
+  `L^{⊗i}` and `L^{⊗j}` is the element attached to their product, and powers of the element
+  attached to a section `t` are attached to the tensor powers of `t`
+  (`of_pushforwardTensorPowIsoSectionAlgebraObjX_pow`);
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso`: its flat base change,
-  described by `sectionAlgebraBaseChangeIso_hom`.
+  described by `sectionAlgebraBaseChangeIso_hom`, naturally in the invertible sheaf
+  (`sectionAlgebraBaseChangeNatIso`).
 
 ## References
 
@@ -154,6 +166,25 @@ theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom (f : X ⟶ S) [QuasiCompac
   rfl
 
 /-- The identification of `f_* L^{⊗n}` with the degree-`n` component of the section algebra is
+the direct image of the multiplication `L^{⊗n} ⟶ Symⁿ L` into the degree-`n` component of the
+graded symmetric algebra (`tensorPowToGradedSymmetricAlgebra`), followed by the identification of
+the degree-`n` component of a direct image. -/
+theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra
+    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (L : InvertibleSheaf X) (n : ℕ) :
+    (pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom =
+      (Scheme.Modules.pushforward f).map
+          (tensorPowToGradedSymmetricAlgebra ((toQuasicoherent X).obj L) n) ≫
+        eqToHom (GradedQuasicoherentAlgebra.pushforward_obj_obj_X f _ n).symm := by
+  rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom, tensorPowToGradedSymmetricAlgebra_def]
+  -- the composite mixes the category structures of `X.Modules` and of `SheafOfModules`, so
+  -- `Functor.map_comp` and `eqToHom_map` only apply up to instances
+  erw [Functor.map_comp, eqToHom_map]
+  rw [Category.assoc, eqToHom_trans]
+  -- both sides are `f_* (L^{⊗ n} ⟶ Symⁿ L)` followed by a transport between the same modules,
+  -- written in the category structures of `X.Modules` and of `SheafOfModules`
+  rfl
+
+/-- The identification of `f_* L^{⊗n}` with the degree-`n` component of the section algebra is
 natural in `L`. -/
 @[reassoc]
 theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality (f : X ⟶ S) [QuasiCompact f]
@@ -176,6 +207,100 @@ theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality (f : X ⟶ S) [
     rfl
   · exact (sectionAlgebra_obj_obj_X f L n).symm
 
+/-! ### Multiplication of sections of powers -/
+
+open MonoidalCategory in
+/-- **The identification `f_* L^{⊗n} ≅ f_* Symⁿ L` is multiplicative.** It carries the tensor
+comparison of pushforward followed by the block decomposition `L^{⊗i} ⊗ L^{⊗j} ≅ L^{⊗(j + i)}` to
+the multiplication of the section algebra. -/
+theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_tensorHom_comp_mul (f : X ⟶ S)
+    [QuasiCompact f] [QuasiSeparated f] (L : InvertibleSheaf X) (i j : ℕ) :
+    ((pushforwardTensorPowIsoSectionAlgebraObjX f L i).hom ⊗ₘ
+        (pushforwardTensorPowIsoSectionAlgebraObjX f L j).hom) ≫
+        ((sectionAlgebra f).obj L).obj.toMon.mul i j ≫
+          eqToHom (congrArg ((sectionAlgebra f).obj L).obj.X (add_comm i j)) =
+      Functor.LaxMonoidal.μ (Scheme.Modules.pushforward f) _ _ ≫
+        (Scheme.Modules.pushforward f).map (TauCeti.tensorPowAddIso L.obj i j).hom ≫
+          (pushforwardTensorPowIsoSectionAlgebraObjX f L (j + i)).hom := by
+  rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra,
+    pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra,
+    pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra]
+  exact GradedQuasicoherentAlgebra.pushforward_tensorHom_comp_mul f _ _ _ _ _
+    (tensorPowAddIso_hom_comp_tensorPowToGradedSymmetricAlgebra ((toQuasicoherent X).obj L) i
+      j).symm
+
+/-- **The product of sections of powers.** Over an open `U` of `S`, the product in
+`⨁ₙ Γ(U, f_* Symⁿ L)` of the elements attached to sections `u` of `L^{⊗i}` and `v` of `L^{⊗j}`
+over `f⁻¹ U` is the element attached to their product `u ⊗ v`, a section of `L^{⊗(j + i)}`
+(`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`). -/
+theorem of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX (f : X ⟶ S) [QuasiCompact f]
+    [QuasiSeparated f] (L : InvertibleSheaf X) (U : S.Opens) {i j : ℕ}
+    (u : Γ(TauCeti.tensorPow L.obj i, f ⁻¹ᵁ U)) (v : Γ(TauCeti.tensorPow L.obj j, f ⁻¹ᵁ U)) :
+    DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) i
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L i).hom.app U u) *
+        DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) j
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L j).hom.app U v) =
+      DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) (j + i)
+        ((pushforwardTensorPowIsoSectionAlgebraObjX f L (j + i)).hom.app U
+          (Scheme.Modules.mulTensorPowSections u v)) := by
+  have h := congrArg (fun φ ↦ φ.app U (Scheme.Modules.tmulRight
+      ((Scheme.Modules.pushforward f).obj (TauCeti.tensorPow L.obj i)) v u))
+    (pushforwardTensorPowIsoSectionAlgebraObjX_hom_tensorHom_comp_mul f L i j)
+  rw [DirectSum.of_mul_of, CommMon.sections_gMul_eq_mul_app_tmulRight]
+  refine (Scheme.Modules.of_eqToHom_app (add_comm i j) _).symm.trans (congrArg _ ?_)
+  refine (congrArg (Scheme.Modules.Hom.app
+      (((sectionAlgebra f).obj L).obj.toMon.mul i j ≫ eqToHom (congrArg _ (add_comm i j))) U)
+    (Scheme.Modules.tensorHom_app_tmulRight _
+      (pushforwardTensorPowIsoSectionAlgebraObjX f L i).hom
+      (pushforwardTensorPowIsoSectionAlgebraObjX f L j).hom (U := U) v u)).symm.trans (h.trans ?_)
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, Scheme.Modules.mulTensorPowSections_def]
+  exact congrArg _ (congrArg _ (Scheme.Modules.pushforward_μ_app_tmulRight f _ _ v u))
+
+/-- **Powers of sections of powers.** Over an open `U` of `S`, the `k`-th power of the element of
+`⨁ₙ Γ(U, f_* Symⁿ L)` attached to a section `t` of `L^{⊗n}` over `f⁻¹ U` is the element attached
+to the image of the tensor power `t^{⊗k}` under `(L^{⊗n})^{⊗k} ≅ L^{⊗nk}`. -/
+theorem of_pushforwardTensorPowIsoSectionAlgebraObjX_pow (f : X ⟶ S) [QuasiCompact f]
+    [QuasiSeparated f] (L : InvertibleSheaf X) (U : S.Opens) {n : ℕ}
+    (t : Γ(TauCeti.tensorPow L.obj n, f ⁻¹ᵁ U)) (k : ℕ) :
+    DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) n
+        ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U t) ^ k =
+      DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) (n * k)
+        ((pushforwardTensorPowIsoSectionAlgebraObjX f L (n * k)).hom.app U
+          ((TauCeti.tensorPowMulIso L.obj n k).hom.app _
+            (Scheme.Modules.tensorPowSection t k))) := by
+  induction k with
+  | zero =>
+    -- `n * 0` is `0` by definition
+    change _ = DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) 0
+      ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).hom.app U
+        ((TauCeti.tensorPowMulIso L.obj n 0).hom.app _ (Scheme.Modules.tensorPowSection t 0)))
+    rw [pow_zero, Scheme.Modules.tensorPowSection_zero, TauCeti.tensorPowMulIso_zero]
+    -- The element attached to `1` fixes the element attached to a preimage `v` of `1`, by the
+    -- left unitor `𝒪 ⊗ L^{⊗ 0} ≅ L^{⊗ 0}`, so it is `1`.
+    obtain ⟨v, hv⟩ : ∃ v : Γ(TauCeti.tensorPow L.obj 0, f ⁻¹ᵁ U),
+        DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) 0
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).hom.app U v) = 1 :=
+      ⟨_, (congrArg (DirectSum.of _ 0)
+        ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).modules_inv_hom_id_app_apply U _)).trans
+          (DirectSum.of_zero_one _)⟩
+    refine hv.symm.trans (Eq.trans ?_ (mul_one _))
+    rw [← hv, of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX,
+      Scheme.Modules.mulTensorPowSections_def, TauCeti.tensorPowAddIso_zero]
+    -- `L^{⊗ 0}` is `𝒪`, and the degree `0 + 0` is `0`, by definition
+    exact congrArg (fun x ↦ DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) 0
+      ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).hom.app U x))
+        ((Scheme.Modules.leftUnitor_hom_app_tmulRight (1 : Γ(X, f ⁻¹ᵁ U)) v).trans
+          (one_smul _ _)).symm
+  | succ k ih =>
+    rw [pow_succ', ih, of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX,
+      Scheme.Modules.mulTensorPowSections_def, Scheme.Modules.tensorPowSection_succ,
+      TauCeti.tensorPowMulIso_succ_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      Scheme.Modules.whiskerLeft_app_tmulRight]
+    -- `n * (k + 1)` is `n * k + n` by definition, so the final cast is the identity
+    rfl
+
 variable {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X}
   [QuasiCompact f] [QuasiSeparated f] [QuasiCompact f'] [QuasiSeparated f']
 
@@ -188,9 +313,7 @@ def sectionAlgebraBaseChangeIso (H : IsPullback g' f' f g) [Flat g] (L : Inverti
       (sectionAlgebra f').obj ((pullback g').obj L) :=
   (GradedQuasicoherentAlgebra.pushforwardBaseChangeIso H).app _ ≪≫
     (GradedQuasicoherentAlgebra.pushforward f').mapIso
-      (pullbackGradedSymmetricAlgebraIso g' _ ≪≫ (gradedSymmetricAlgebra X').mapIso
-        (ObjectProperty.isoMk _ (eqToIso ((QuasicoherentSheaf.pullback_obj_obj g' _).trans
-          (pullback_obj_obj g' L).symm))))
+      (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L)
 
 /-- The flat base change isomorphism of section algebras is the base change morphism of graded
 pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChange`), followed by the pushforward of
@@ -201,14 +324,56 @@ theorem sectionAlgebraBaseChangeIso_hom (H : IsPullback g' f' f g) [Flat g]
     (sectionAlgebraBaseChangeIso H L).hom =
       (GradedQuasicoherentAlgebra.pushforwardBaseChange H.toCommSq).app _ ≫
         (GradedQuasicoherentAlgebra.pushforward f').map
-          ((pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
-            (gradedSymmetricAlgebra X').map (ObjectProperty.homMk
-              (Y := (toQuasicoherent X').obj ((pullback g').obj L)) (eqToHom
-              ((QuasicoherentSheaf.pullback_obj_obj g' ((toQuasicoherent X).obj L)).trans
-              (pullback_obj_obj g' L).symm)))) := by
+          (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom := by
   rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom]
-  -- The remaining steps unfold `Iso.trans`, `Functor.mapIso` and `ObjectProperty.isoMk`.
+  -- The remaining steps unfold `Iso.trans`, `Iso.app` and `Functor.mapIso`.
   rfl
+
+/-- Flat base change of section algebras is natural in the invertible sheaf, as an isomorphism
+of functors to graded quasicoherent algebras. In particular it transports morphisms of
+polarisations together with the multiplication on their section algebras. -/
+def sectionAlgebraBaseChangeNatIso (H : IsPullback g' f' f g) [Flat g] :
+    sectionAlgebra f ⋙ GradedQuasicoherentAlgebra.pullback g ≅
+      pullback g' ⋙ sectionAlgebra f' :=
+  Functor.isoWhiskerLeft (toQuasicoherent X ⋙ gradedSymmetricAlgebra X)
+      (GradedQuasicoherentAlgebra.pushforwardBaseChangeIso H) ≪≫
+    Functor.isoWhiskerRight (Functor.isoWhiskerLeft (toQuasicoherent X)
+      (pullbackGradedSymmetricAlgebraNatIso g')) (GradedQuasicoherentAlgebra.pushforward f') ≪≫
+    Functor.isoWhiskerRight (Functor.isoWhiskerRight (pullbackToQuasicoherentIso g').symm
+      (gradedSymmetricAlgebra X')) (GradedQuasicoherentAlgebra.pushforward f')
+
+/-- The natural flat base change comparison has the canonical objectwise section-algebra
+comparison as its components. -/
+@[simp]
+theorem sectionAlgebraBaseChangeNatIso_hom_app (H : IsPullback g' f' f g) [Flat g]
+    (L : InvertibleSheaf X) :
+    (sectionAlgebraBaseChangeNatIso H).hom.app L = (sectionAlgebraBaseChangeIso H L).hom := by
+  dsimp only [sectionAlgebra, sectionAlgebraBaseChangeNatIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, Functor.comp_obj, Iso.symm_hom]
+  rw [sectionAlgebraBaseChangeIso_hom, pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    Functor.map_comp, GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
+    pullbackGradedSymmetricAlgebraNatIso_hom_app]
+
+/-- The inverse components of the natural flat base change comparison are the inverses of the
+canonical objectwise comparisons. -/
+@[simp]
+theorem sectionAlgebraBaseChangeNatIso_inv_app (H : IsPullback g' f' f g) [Flat g]
+    (L : InvertibleSheaf X) :
+    (sectionAlgebraBaseChangeNatIso H).inv.app L = (sectionAlgebraBaseChangeIso H L).inv := by
+  exact (Iso.inv_eq_inv ((sectionAlgebraBaseChangeNatIso H).app L)
+    (sectionAlgebraBaseChangeIso H L)).mpr (sectionAlgebraBaseChangeNatIso_hom_app H L)
+
+/-- Flat base change of the section algebra intertwines the algebra maps induced by a morphism
+of invertible sheaves. -/
+@[reassoc]
+theorem sectionAlgebraBaseChangeIso_hom_naturality (H : IsPullback g' f' f g) [Flat g]
+    {L K : InvertibleSheaf X} (φ : L ⟶ K) :
+    (GradedQuasicoherentAlgebra.pullback g).map ((sectionAlgebra f).map φ) ≫
+        (sectionAlgebraBaseChangeIso H K).hom =
+      (sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map ((pullback g').map φ) := by
+  simpa only [Functor.comp_map, sectionAlgebraBaseChangeNatIso_hom_app] using
+    (sectionAlgebraBaseChangeNatIso H).hom.naturality φ
 
 end InvertibleSheaf
 

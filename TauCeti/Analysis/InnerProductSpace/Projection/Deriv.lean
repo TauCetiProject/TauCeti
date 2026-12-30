@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.CompCLM
@@ -12,6 +13,8 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.InnerProductSpace.Projection.Asymptotics
 
 /-!
 # The derivative of the projection onto a moving line
@@ -55,6 +58,9 @@ longitudinal projection along the velocity of a trajectory does.
   projection of a moving vector.
 * `TauCeti.norm_starProjectionSpanSingletonFDeriv_apply`: `‖P'(v) w‖ = ‖a‖ / ‖v‖` for the part `a`
   of `w` orthogonal to `v`.
+* `TauCeti.isBigO_deriv_starProjection_span_singleton`: along any filter, the projection of a
+  differentiable section onto the lines `ℝ ∙ γ s` of a differentiable curve `γ`, with `γ ≠ 0` and
+  `γ' = O(γ)`, has derivative `O(g)` when the section and its derivative are `O(g)`.
 
 ## Implementation notes
 
@@ -68,7 +74,7 @@ public section
 
 noncomputable section
 
-open InnerProductSpace ContinuousLinearMap
+open Asymptotics Filter InnerProductSpace ContinuousLinearMap
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -244,3 +250,29 @@ theorem HasDerivAt.starProjection_span_singleton_apply {γ ξ : ℝ → E} {γ' 
       (TauCeti.starProjectionSpanSingletonFDeriv (γ t) γ' (ξ t) +
         (ℝ ∙ γ t).starProjection ξ') t :=
   HasDerivAt.clm_apply (hγ.starProjection_span_singleton ht) hξ
+
+namespace TauCeti
+
+/-- **The rate of the derivative of a projected section.** Along a filter where `γ' = O(γ)` and
+`γ ≠ 0`, the projection of a section `ξ` onto the lines `ℝ ∙ γ s` has derivative `O(g)` as soon as
+`ξ` and `ξ'` are `O(g)`. -/
+theorem isBigO_deriv_starProjection_span_singleton {l : Filter ℝ} {γ ξ : ℝ → E} {g : ℝ → ℝ}
+    (hγ : ∀ᶠ s in l, DifferentiableAt ℝ γ s) (hne : ∀ᶠ s in l, γ s ≠ 0)
+    (hγO : deriv γ =O[l] γ) (hξ : ∀ᶠ s in l, DifferentiableAt ℝ ξ s) (hξO : ξ =O[l] g)
+    (hξO' : deriv ξ =O[l] g) :
+    (deriv fun s ↦ (ℝ ∙ γ s).starProjection (ξ s)) =O[l] g := by
+  -- `(Π ξ)' = Π' ξ + Π ξ'` with `Π' = O(1)`
+  have hP'O : (fun s ↦ starProjectionSpanSingletonFDeriv (γ s) (deriv γ s)) =O[l]
+      fun _ ↦ (1 : ℝ) := by
+    obtain ⟨K, hK⟩ := hγO.bound
+    refine IsBigO.of_bound K ((hK.and hne).mono fun s hs ↦ ?_)
+    rw [norm_one, mul_one]
+    exact (norm_starProjectionSpanSingletonFDeriv_apply_le _ _).trans
+      ((div_le_iff₀ (norm_pos_iff.2 hs.2)).2 hs.1)
+  refine ((by simpa using hP'O.clm_apply hξO :
+    (fun s ↦ starProjectionSpanSingletonFDeriv (γ s) (deriv γ s) (ξ s)) =O[l] g).add
+      ((isBigO_starProjection_apply (fun s ↦ ℝ ∙ γ s) _).trans hξO')).congr' ?_ .rfl
+  filter_upwards [hγ, hne, hξ] with s h₁ h₂ h₃
+  exact (h₁.hasDerivAt.starProjection_span_singleton_apply h₂ h₃.hasDerivAt).deriv.symm
+
+end TauCeti

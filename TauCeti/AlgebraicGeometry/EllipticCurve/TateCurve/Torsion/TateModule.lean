@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.Galois
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
+import TauCeti.Algebra.Algebra.Units.Action
 
 /-!
 # The cyclotomic submodule of a Tate curve
@@ -88,8 +89,10 @@ theorem mem_range_tateCyclotomicMap_iff
     x ∈ LinearMap.range (tateCyclotomicMap L q hq ℓ) ↔
       ∀ n, tateTorsionExponent L q hq (ℓ ^ n) (TateModule.proj n x) = 0 := by
   simp only [LinearMap.mem_range, tateCyclotomicMap, TateModule.mapLinearMap_apply]
-  have h := TateModule.mem_range_map_iff (tateUnitHom L q hq)
-    (tateUnitHom_levelMap_injective L q hq ℓ) x
+  have (n : ℕ) : Finite (TateModule.levelMap (p := ℓ) (tateUnitHom L q hq) n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 (tateUnitHom_levelMap_injective L q hq ℓ n)]
+    infer_instance
+  have h := TateModule.mem_range_map_iff (tateUnitHom L q hq) x
   simp only [AddMonoidHom.mem_range] at h
   refine h.trans (forall_congr' fun n ↦ ?_)
   rw [exact_tateRootsOfUnityHom_tateTorsionExponent L q hq (ℓ ^ n) (TateModule.proj n x)]
@@ -124,9 +127,9 @@ theorem tateCyclotomicMap_galoisRepresentation (σ : L ≃ₐ[K] L) (hσ : Conti
   rw [map_tateUnitHom q hq σ.toAlgHom hσ]
   congr 2
   apply Units.ext
-  simpa only [PadicTateTwist.coe_proj, Units.coe_map, AlgEquiv.coe_toAlgHom,
-    AlgHom.coe_toMonoidHom] using
-    PadicTateTwist.coe_tateModuleProj_galoisRepresentation σ x n
+  simp only [PadicTateTwist.coe_proj, PadicTateTwist.galoisRepresentation_apply,
+    TateModule.coe_proj_smul, AlgEquiv.coe_toMul_smul, Units.coe_map, AlgEquiv.coe_toAlgHom,
+    AlgHom.coe_toMonoidHom]
 
 /-- Every Galois displacement lies in the cyclotomic submodule, so the induced action on the
 quotient by this submodule is trivial. -/

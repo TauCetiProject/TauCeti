@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Model
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
 /-!
@@ -27,12 +28,11 @@ The local orientation at `(x, y)` is built from the local cross product
 
 ## The product orientation
 
-The family of cross products of local orientations is invariant under transport. Transport along
-a path inside the product `K₁ × K₂` of compact balls in charts of `M` and `N` is the comparison
-through the local homology along `K₁ × K₂`, and along it every product local orientation is the
-restriction of the local cross product of the fundamental classes of `o₁` along `K₁` and of `o₂`
-along `K₂` (`TauCeti.HomologicalOrientation.fundamentalClassOn`). Such local invariance makes the
-family an orientation (`TauCeti.HomologicalOrientation.ofLocal`). The construction uses no atlas of
+Along the product `A × B` of compact neighbourhoods of points of `M` and `N`, every product local
+orientation is the restriction of the local cross product of the fundamental classes of `o₁` along
+`A` and of `o₂` along `B` (`TauCeti.HomologicalOrientation.fundamentalClassOn`). Such local
+consistency makes the family an orientation (`TauCeti.HomologicalOrientation.ofLocalClass`). The
+construction uses no atlas of
 `M × N` beyond the charted space structure that the orientation refers to, so it applies to every
 charted space structure on `M × N` modelled on `E × F`, such as `prodChartedSpace E M F N`.
 
@@ -136,77 +136,28 @@ private lemma localHomologyRestriction_localHomologyCross_fundamentalClassOn
 
 variable [ChartedSpace (E × F) (M × N)]
 
-/-- Along a path inside the image under a product chart `φ × ψ` of a product `K₁ × K₂` of compact
-convex sets, transport carries the product local orientation at the start to the one at the end:
-along the path both are restrictions of the local cross product of the fundamental classes along
-`φ⁻¹(K₁)` and `ψ⁻¹(K₂)`. -/
-private lemma localOrientationTransport_prodFun_of_mem (hm : finrank ℝ E = m)
-    (hn : finrank ℝ F = n) (o₁ : HomologicalOrientation M E m)
-    (o₂ : HomologicalOrientation N F n) (φ : OpenPartialHomeomorph M E)
-    (ψ : OpenPartialHomeomorph N F) {K₁ : Set E} {K₂ : Set F} (hK₁ : Convex ℝ K₁)
-    (hK₂ : Convex ℝ K₂) (hK₁c : IsCompact K₁) (hK₂c : IsCompact K₂) (hK₁φ : K₁ ⊆ φ.target)
-    (hK₂ψ : K₂ ⊆ ψ.target) {a b : M × N} (γ : Path a b)
-    (hγ : ∀ t, γ t ∈ (φ.prod ψ).symm '' (K₁ ×ˢ K₂)) :
-    localOrientationTransport (M × N) (E × F) (m + n)
-      (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b)
-      (prodFun hm o₁ o₂ a) = prodFun hm o₁ o₂ b := by
-  have hA : IsCompact (φ.symm '' K₁) :=
-    hK₁c.image_of_continuousOn (φ.continuousOn_symm.mono hK₁φ)
-  have hB : IsCompact (ψ.symm '' K₂) :=
-    hK₂c.image_of_continuousOn (ψ.continuousOn_symm.mono hK₂ψ)
-  have hL : (φ.prod ψ).symm '' (K₁ ×ˢ K₂) ⊆ (φ.symm '' K₁) ×ˢ (ψ.symm '' K₂) := by
-    rintro _ ⟨⟨c, c'⟩, ⟨hc, hc'⟩, rfl⟩
-    exact ⟨mem_image_of_mem _ hc, mem_image_of_mem _ hc'⟩
-  -- The product local orientations along `(φ × ψ)⁻¹(K₁ × K₂)` are restrictions of one class.
-  have hres {e : M × N} (he : e ∈ (φ.prod ψ).symm '' (K₁ ×ˢ K₂)) :
-      (prodFun hm o₁ o₂ e).val = localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_subset_iff.2 he) (m + n)
-          (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hL (m + n)
-          (TauCeti.localHomologyCross _ _ m n
-            (o₁.fundamentalClassOn hm hA ⊗ₜ o₂.fundamentalClassOn hn hB))) := by
-    rw [← localHomologyRestriction_localHomologyCross_fundamentalClassOn hm hn o₁ o₂ hA hB
-      (hL he), ← ConcreteCategory.comp_apply (localHomologyRestriction _ _ _),
-      localHomologyRestriction_comp]
-  have htr := localHomologyRestriction_comp_localHomologyTransport
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) (φ.prod ψ) (hK₁.prod hK₂) (hK₁c.prod hK₂c)
-    (by rw [OpenPartialHomeomorph.prod_target]; exact prod_mono hK₁φ hK₂ψ) γ hγ (m + n)
-  apply Subtype.ext
-  rw [coe_localOrientationTransport, hres (γ.source ▸ hγ 0), hres (γ.target ▸ hγ 1),
-    ← ConcreteCategory.comp_apply, htr]
-
-/-- Every point `q` of `M × N` has a neighbourhood along whose paths transport carries the product
-local orientation at the start to the one at the end: a product of images of balls in the charts
-at `q.1` and `q.2`. -/
-private lemma exists_mem_nhds_localOrientationTransport_prodFun (hm : finrank ℝ E = m)
+/-- Every point of `M × N` has a neighbourhood along which the product local orientations are the
+restrictions of one class: a product of compact neighbourhoods `A × B`, and the local cross product
+of the fundamental classes along `A` and `B`. -/
+private lemma exists_mem_nhds_localHomologyRestriction_eq_prodFun (hm : finrank ℝ E = m)
     (o₁ : HomologicalOrientation M E m) (o₂ : HomologicalOrientation N F n) (q : M × N) :
-    ∃ U ∈ 𝓝 q, ∀ {a b : M × N} (γ : Path a b), (∀ t, γ t ∈ U) →
-      localOrientationTransport (M × N) (E × F) (m + n)
-        (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b)
-        (prodFun hm o₁ o₂ a) = prodFun hm o₁ o₂ b := by
+    ∃ K ∈ 𝓝 q, ∃ β : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) K (m + n),
+      ∀ p (hp : p ∈ K), localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (singleton_subset_iff.2 hp) (m + n) β = (prodFun hm o₁ o₂ p).val := by
   -- Outside the dimension of `N` the local homology of `M × N` in degree `m + n` vanishes.
   by_cases hn : finrank ℝ F = n
   swap
-  · refine ⟨univ, Filter.univ_mem, fun {a b} _ _ ↦ Subtype.ext ?_⟩
+  · refine ⟨univ, Filter.univ_mem, 0, fun p _ ↦ ?_⟩
     have := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (chartAt (E × F) b) (mem_chart_source _ b) rfl
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (chartAt (E × F) p) (mem_chart_source _ p) rfl
       (k := m + n) (by rw [finrank_prod, hm]; omega))
     exact Subsingleton.elim _ _
-  let φ := chartAt E q.1
-  let ψ := chartAt F q.2
-  obtain ⟨r₁, hr₁, hr₁φ⟩ := nhds_basis_closedBall.mem_iff.1
-    (φ.open_target.mem_nhds (φ.map_source (mem_chart_source E q.1)))
-  obtain ⟨r₂, hr₂, hr₂ψ⟩ := nhds_basis_closedBall.mem_iff.1
-    (ψ.open_target.mem_nhds (ψ.map_source (mem_chart_source F q.2)))
-  refine ⟨(φ.symm '' ball (φ q.1) r₁) ×ˢ (ψ.symm '' ball (ψ q.2) r₂), prod_mem_nhds ?_ ?_,
-    fun {a b} γ hγ ↦ localOrientationTransport_prodFun_of_mem hm hn o₁ o₂ φ ψ
-      (convex_closedBall _ _) (convex_closedBall _ _) (isCompact_closedBall _ _)
-      (isCompact_closedBall _ _) hr₁φ hr₂ψ γ fun t ↦ ?_⟩
-  · simpa [φ] using φ.symm.image_mem_nhds (φ.map_source (mem_chart_source E q.1))
-      (ball_mem_nhds _ hr₁)
-  · simpa [ψ] using ψ.symm.image_mem_nhds (ψ.map_source (mem_chart_source F q.2))
-      (ball_mem_nhds _ hr₂)
-  obtain ⟨⟨c, hc, h₁⟩, ⟨c', hc', h₂⟩⟩ := hγ t
-  exact ⟨(c, c'), ⟨ball_subset_closedBall hc, ball_subset_closedBall hc'⟩, Prod.ext h₁ h₂⟩
+  have := ChartedSpace.locallyCompactSpace E M
+  have := ChartedSpace.locallyCompactSpace F N
+  obtain ⟨A, hA, hqA⟩ := exists_compact_mem_nhds q.1
+  obtain ⟨B, hB, hqB⟩ := exists_compact_mem_nhds q.2
+  exact ⟨A ×ˢ B, prod_mem_nhds hqA hqB, _, fun _ hp ↦
+    localHomologyRestriction_localHomologyCross_fundamentalClassOn hm hn o₁ o₂ hA hB hp⟩
 
 /-- **The product of two homological orientations.** For orientations `o₁` of an `m`-manifold `M`
 and `o₂` of an `n`-manifold `N`, the local cross products of their local orientations form an
@@ -215,12 +166,12 @@ such as `prodChartedSpace E M F N`: its local orientation at `(x, y)` is the loc
 `o₁ x` and `o₂ y` (`TauCeti.HomologicalOrientation.coe_prod_apply`). -/
 def prod (hm : finrank ℝ E = m) (o₁ : HomologicalOrientation M E m)
     (o₂ : HomologicalOrientation N F n) : HomologicalOrientation (M × N) (E × F) (m + n) :=
-  ofLocal (prodFun hm o₁ o₂) (exists_mem_nhds_localOrientationTransport_prodFun hm o₁ o₂)
+  ofLocalClass (prodFun hm o₁ o₂) (exists_mem_nhds_localHomologyRestriction_eq_prodFun hm o₁ o₂)
 
 private lemma prod_apply_eq_prodFun (hm : finrank ℝ E = m) (o₁ : HomologicalOrientation M E m)
     (o₂ : HomologicalOrientation N F n) (p : M × N) :
     prod hm o₁ o₂ p = prodFun hm o₁ o₂ p := by
-  rw [prod, ofLocal_apply]
+  rw [prod, ofLocalClass_apply]
 
 /-- The local orientation of the product orientation at `(x, y)` is the local cross product of the
 local orientations of `o₁` at `x` and of `o₂` at `y`, restricted from `{x} × {y}` to the point

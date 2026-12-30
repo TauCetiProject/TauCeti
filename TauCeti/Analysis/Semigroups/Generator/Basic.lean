@@ -138,6 +138,16 @@ theorem StronglyContinuousSemigroup.generator_tendsto
   simp only [StronglyContinuousSemigroup.generator]
   exact Classical.choose_spec x.property
 
+/-- The form of `StronglyContinuousSemigroup.generator_tendsto` for nonnegative times: for `x` in
+the domain of the generator `A` of `S`, the difference quotient `(S τ x - x) / τ` tends to `A x` as
+`τ → 0⁺` in `ℝ≥0`. -/
+theorem StronglyContinuousSemigroup.generator_tendsto_nnreal
+    (S : StronglyContinuousSemigroup X) (x : S.generator.domain) :
+    Filter.Tendsto (fun τ : ℝ≥0 => (τ : ℝ)⁻¹ • (S τ x - x)) (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (S.generator x)) := by
+  simpa only [Function.comp_def, S.realOperator_coe, one_div] using
+    (S.generator_tendsto ⟨x, S.generator_domain.le x.property⟩).comp (NNReal.map_coe_nhdsGT 0).le
+
 /-- The generator difference quotient, rebased at `s`: the defining quotient of `S.generator` at
 `x` (`generator_tendsto`), precomposed with `u ↦ u - s` so that it approaches `s` from the right
 rather than `0`. -/
@@ -375,6 +385,12 @@ theorem StronglyContinuousSemigroup.dense_domain
   · simpa using S.tendsto_average_orbit_zero x
   · filter_upwards [self_mem_nhdsWithin] with t _
     exact S.domain.smul_mem (1 / t) (S.integral_orbit_mem_domain x t)
+
+/-- The domain of the generator, as a partially defined linear map, is dense. -/
+theorem StronglyContinuousSemigroup.dense_generator_domain (S : StronglyContinuousSemigroup X) :
+    Dense (S.generator.domain : Set X) := by
+  rw [S.generator_domain]
+  exact S.dense_domain
 
 /-- Two continuous linear maps that agree on the (dense) generator domain are equal. -/
 theorem StronglyContinuousSemigroup.continuousLinearMap_ext_of_eqOn_domain

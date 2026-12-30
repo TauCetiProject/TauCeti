@@ -634,29 +634,54 @@ theorem eq_zero_of_notMem (hθ : θ ∉ Icc 0 1) (u : C.ComplexMethodSpace θ) :
   obtain ⟨g, rfl⟩ := mk_surjective u
   rw [toSum_mk, C.stripEval_eq_zero (by simpa using hθ), map_zero, zero_apply]
 
-/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
-theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
-    Subsingleton (C.ComplexMethodSpace θ) := by
-  refine subsingleton_of_forall_eq 0 fun u => ?_
+/-- If one of the two boundary traces of `g` vanishes, then the class of `g` in `[X₀, X₁]_θ` is
+zero. -/
+theorem mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero (θ : ℝ) {g : C.stripTraces}
+    (hg : (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 ∨ (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 = 0) :
+    mk θ g = (0 : C.ComplexMethodSpace θ) := by
   by_cases hθ : θ ∈ Icc 0 1
   swap
-  · exact eq_zero_of_notMem hθ u
-  obtain ⟨g, rfl⟩ := mk_surjective u
+  · exact eq_zero_of_notMem hθ _
   have hF := C.isStripFunction_stripFunction g
-  -- The trace on `re z = 0` vanishes, so by the three-lines bound so does `F` on the open strip,
-  -- and by continuity on the closed strip.
+  -- By the three-lines bound `F` vanishes on the open strip, and by continuity on the closed strip.
   have hopen : EqOn (C.stripFunction g) 0 (verticalStrip 0 1) := fun z hz => by
     have h := hF.norm_le_rpow_mul_rpow (z := z) ⟨hz.1.le, hz.2.le⟩
-    rw [show (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 from
-        ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _, norm_zero,
-      Real.zero_rpow (by linarith [hz.2]), zero_mul] at h
-    exact norm_le_zero_iff.1 h
+    refine norm_le_zero_iff.1 (h.trans_eq ?_)
+    rcases hg with hg | hg <;>
+      simp [hg, Real.zero_rpow (sub_pos.2 hz.2).ne', Real.zero_rpow hz.1.ne']
   have hcl := hopen.of_subset_closure hF.diffContOnCl.continuousOn continuousOn_const
     subset_closure le_rfl
   rw [TauCeti.Complex.HadamardThreeLines.closure_verticalStrip zero_lt_one] at hcl
   apply toSum_injective
   rw [toSum_mk, map_zero, stripEval_apply]
   exact hcl (by simpa [verticalClosedStrip] using hθ)
+
+/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
+    Subsingleton (C.ComplexMethodSpace θ) := by
+  refine subsingleton_of_forall_eq 0 fun u => ?_
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  exact mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ
+    (Or.inl (ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _))
+
+/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
+    Subsingleton (C.ComplexMethodSpace θ) := by
+  refine subsingleton_of_forall_eq 0 fun u => ?_
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  exact mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ
+    (Or.inr (ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _))
+
+/-- A nonzero element of `[X₀, X₁]_θ` forces both endpoint spaces `X₀`, `X₁` to be
+nontrivial. -/
+theorem nontrivial_of_ne_zero {u : C.ComplexMethodSpace θ} (hu : u ≠ 0) :
+    Nontrivial X₀ ∧ Nontrivial X₁ := by
+  refine ⟨not_subsingleton_iff_nontrivial.1 fun _ => hu ?_,
+    not_subsingleton_iff_nontrivial.1 fun _ => hu ?_⟩
+  · have := subsingleton_of_subsingleton_fst (C := C) θ
+    exact Subsingleton.elim _ _
+  · have := subsingleton_of_subsingleton_snd (C := C) θ
+    exact Subsingleton.elim _ _
 
 /-- The inclusion of `[X₀, X₁]_θ` into the sum space does not increase norms. -/
 theorem norm_toSum_le (u : C.ComplexMethodSpace θ) : ‖toSum u‖ ≤ ‖u‖ := by
@@ -682,23 +707,27 @@ theorem exists_toSum_eq_iff (hθ : θ ∈ Icc 0 1) {u : C.SumSpace} :
     exact ⟨mk θ ⟨g, F, hF⟩, by
       simpa using stripFunction_eq hF (by simpa using hθ)⟩
 
-/-- For `0 ≤ θ ≤ 1`, an admissible function `F` with boundary traces `g` and `F θ = u` bounds the
-norm of `u` by the norm of `g`. -/
-theorem norm_le_of_toSum_eq (hθ : θ ∈ Icc 0 1) {u : C.ComplexMethodSpace θ}
+/-- An admissible function `F` with boundary traces `g` and `F θ = u` bounds the norm of `u` by the
+norm of `g`. For `θ` outside `[0, 1]` this is trivial, since `u = 0`. -/
+theorem norm_le_of_toSum_eq {u : C.ComplexMethodSpace θ}
     {F : ℂ → C.SumSpace} {g : C₀(ℝ, X₀) × C₀(ℝ, X₁)} (hF : C.IsStripFunction F g)
     (hu : toSum u = F θ) : ‖u‖ ≤ ‖g‖ := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · simp [eq_zero_of_notMem hθ u]
   have : u = mk θ ⟨g, F, hF⟩ := ext <| by
     rw [hu, toSum_mk, stripEval_apply, stripFunction_eq hF (by simpa using hθ)]
   exact this ▸ norm_mk_le _
 
-/-- **Bergh–Löfström, Lemma 4.2.1.** For `0 ≤ θ ≤ 1`, a bounded-boundary strip function `F` with
-traces `g` and `F θ = toSum u` bounds `‖u‖_θ` by `‖g‖`. -/
-theorem norm_le_of_isBoundedStripFunction (hθ : θ ∈ Icc 0 1) {u : C.ComplexMethodSpace θ}
+/-- **Bergh–Löfström, Lemma 4.2.1.** A bounded-boundary strip function `F` with traces `g` and
+`F θ = toSum u` bounds `‖u‖_θ` by `‖g‖`. For `θ` outside `[0, 1]` this is trivial, since
+`u = 0`. -/
+theorem norm_le_of_isBoundedStripFunction {u : C.ComplexMethodSpace θ}
     {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)} (hF : C.IsBoundedStripFunction F g)
     (hu : toSum u = F θ) : ‖u‖ ≤ ‖g‖ := by
   refine Real.le_of_forall_pos_le_exp_mul (c := (|θ| + 1) ^ 2) fun δ hδ => ?_
   obtain ⟨g', hg', hnorm⟩ := hF.exists_isStripFunction_stripGaussian_smul_and_norm_le hδ θ
-  exact (norm_le_of_toSum_eq hθ hg' (by simp [hu])).trans hnorm
+  exact (norm_le_of_toSum_eq hg' (by simp [hu])).trans hnorm
 
 end ComplexMethodSpace
 
@@ -790,10 +819,10 @@ namespace ComplexMethodSpace
 variable {C}
 
 variable (θ : ℝ) in
-/-- The inclusion of the intersection `X₀ ∩ X₁` into `[X₀, X₁]_θ`, the class of the admissible
-function `exp ((z - θ)²) x`. For `0 ≤ θ ≤ 1` it lies over the inclusion of the intersection into
-the sum space (`ComplexMethodSpace.toSum_ofInter`) and does not increase norms
-(`ComplexMethodSpace.norm_ofInter_le`). -/
+/-- The canonical map of the intersection `X₀ ∩ X₁` into `[X₀, X₁]_θ`, sending `x` to the class of
+the admissible function `exp ((z - θ)²) x`. For `0 ≤ θ ≤ 1` it is an inclusion, lying over the
+inclusion of the intersection into the sum space (`ComplexMethodSpace.toSum_ofInter`); for other
+`θ` it is zero. It does not increase norms (`ComplexMethodSpace.norm_ofInter_le`). -/
 def ofInter : C.inter →L[ℂ] C.ComplexMethodSpace θ := (mk θ).comp (C.gaussianTrace one_pos θ)
 
 /-- For `0 ≤ θ ≤ 1`, the inclusion of the intersection into `[X₀, X₁]_θ` lies over its inclusion
@@ -803,18 +832,21 @@ theorem toSum_ofInter {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) :
     toSum (ofInter θ x) = C.fstToSum (C.interFst x) := by
   simpa [ofInter] using C.stripEval_gaussianTrace one_pos θ x (z := θ) (by simpa using hθ)
 
-/-- For `0 ≤ θ ≤ 1`, the intersection embeds into `[X₀, X₁]_θ` without increasing norms:
-`‖x‖_θ ≤ max ‖x‖_{X₀} ‖x‖_{X₁}`. -/
-theorem norm_ofInter_le {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) : ‖ofInter θ x‖ ≤ ‖x‖ :=
-  (norm_le_of_isBoundedStripFunction hθ (IsBoundedStripFunction.const x) (toSum_ofInter hθ x)).trans
+/-- The canonical map of the intersection into `[X₀, X₁]_θ` does not increase norms:
+`‖x‖_θ ≤ max ‖x‖_{X₀} ‖x‖_{X₁}`. For `θ` outside `[0, 1]` the left-hand side is zero. -/
+theorem norm_ofInter_le (θ : ℝ) (x : C.inter) : ‖ofInter θ x‖ ≤ ‖x‖ := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · simp [eq_zero_of_notMem hθ (ofInter θ x)]
+  exact (norm_le_of_isBoundedStripFunction (IsBoundedStripFunction.const x)
+    (toSum_ofInter hθ x)).trans
     (norm_prod_le_iff.2 ⟨(BoundedContinuousFunction.norm_const_le _).trans (C.norm_interFst_le x),
       (BoundedContinuousFunction.norm_const_le _).trans (C.norm_interSnd_le x)⟩)
 
-/-- For `0 ≤ θ ≤ 1`, the inclusion of the intersection into `[X₀, X₁]_θ` has operator norm at
-most one. -/
-theorem opNorm_ofInter_le {θ : ℝ} (hθ : θ ∈ Icc 0 1) :
+/-- The canonical map of the intersection into `[X₀, X₁]_θ` has operator norm at most one. -/
+theorem opNorm_ofInter_le (θ : ℝ) :
     ‖(ofInter θ : C.inter →L[ℂ] C.ComplexMethodSpace θ)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simpa using norm_ofInter_le hθ x
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simpa using norm_ofInter_le θ x
 
 /-- The contractive injection `[X₀, X₁]_0 →L[ℂ] X₀`, sending the class of `g` to `g₀ 0`. -/
 def toFst : C.ComplexMethodSpace 0 →L[ℂ] X₀ :=
@@ -869,7 +901,7 @@ theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : �
       ext
       simp [x, toSum_ofInter hθ]
     calc ‖u‖ = ‖ofInter θ ⟨(x, x), hx⟩‖ := by rw [hu]
-      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le hθ _
+      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le θ _
       _ = ‖toSum u‖ := by simp [x, norm_refl_sumSpaceEmbed]
   · simp [eq_zero_of_notMem hθ u]
 

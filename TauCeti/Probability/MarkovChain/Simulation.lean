@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import TauCeti.Probability.Kernel.Randomization
 public import TauCeti.Probability.Kernel.CountableSampler
 public import Mathlib.Probability.Independence.InfinitePi

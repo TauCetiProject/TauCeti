@@ -18,9 +18,16 @@ The ordered product matters at the operator level; the determinants themselves c
 For lift chains, a twist-dependent factor shared by all single-lift Gram operators can be
 absorbed into the corresponding endomorphisms before taking ratios.
 
+The squared norm determinant also admits a `𝕜`-valued form,
+`LinearMap.normDet_sq_eq_pow_mul_det_of_inner_map_map_eq`: when the Gram operator is `c • S`,
+the determinant `det (f† ∘ f)`, equal to `f.normDet ^ 2`, is `c ^ dim` times the `𝕜`-valued
+determinant of `S`, retaining `S.det` itself rather than its norm (and thus determining the phase
+of `S.det` when `c ≠ 0` and `S.det ≠ 0`).
+
 The comparison is the determinant step of
-`New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq` in
-`New/Determinant/Chain/NormOfChain.lean` of lsernau/grh-lean (`72fead1`).
+`New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq`, and the `𝕜`-valued form
+is `New.normDet_sq_eq_pow_mul_det`, both in `New/Determinant/Chain/NormOfChain.lean` of
+lsernau/grh-lean (`72fead1`).
 -/
 
 public section
@@ -32,22 +39,34 @@ variable {𝕜 U V W : Type*} [RCLike 𝕜]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
 
+/-- If the Gram pairing of `f` is given by `c • S`, its squared norm determinant, cast to `𝕜`,
+is `c` raised to the dimension of `U` times the `𝕜`-valued determinant of `S`. Unlike
+`LinearMap.normDet_sq_eq_norm_pow_mul_norm_det_of_inner_map_map_eq`, this identity retains `S.det`
+itself rather than its norm, and therefore determines the phase of `S.det` whenever `c ≠ 0` and
+`S.det ≠ 0`. -/
+theorem normDet_sq_eq_pow_mul_det_of_inner_map_map_eq
+    (f : U →ₗ[𝕜] V) {c : 𝕜} {S : Module.End 𝕜 U}
+    (h : ∀ x y, inner 𝕜 (f x) (f y) = c * inner 𝕜 x (S y)) :
+    (↑(f.normDet ^ 2) : 𝕜) = c ^ Module.finrank 𝕜 U * S.det := by
+  -- The range is finite dimensional even when the ambient codomain is not.
+  have hgram : f.rangeRestrict.adjoint ∘ₗ f.rangeRestrict = c • S := by
+    ext y
+    refine ext_inner_left 𝕜 fun x ↦ ?_
+    simpa [f.rangeRestrict.adjoint_inner_right, inner_smul_right] using h x y
+  have hdet := f.rangeRestrict.normDet_sq
+  rw [hgram, LinearMap.det_smul] at hdet
+  simpa only [rangeRestrict, normDet_codRestrict] using hdet
+
 /-- If the Gram operator is a scalar times an ordered product, the squared norm determinant
 is the corresponding scalar power times the product of the absolute determinants. -/
 theorem normDet_sq_eq_norm_pow_mul_prod_of_inner_map_map_eq
     (f : U →ₗ[𝕜] V) {c : 𝕜} {A : List (Module.End 𝕜 U)}
     (h : ∀ x y, inner 𝕜 (f x) (f y) = c * inner 𝕜 x (A.prod y)) :
     f.normDet ^ 2 = ‖c‖ ^ Module.finrank 𝕜 U * (A.map fun a ↦ ‖a.det‖).prod := by
-  -- The range is finite dimensional even when the ambient codomain is not.
-  have hgram : f.rangeRestrict.adjoint ∘ₗ f.rangeRestrict = c • A.prod := by
-    ext y
-    refine ext_inner_left 𝕜 fun x ↦ ?_
-    simpa [f.rangeRestrict.adjoint_inner_right, inner_smul_right] using h x y
-  have hdet := f.rangeRestrict.normDet_sq
-  rw [hgram, LinearMap.det_smul, map_list_prod] at hdet
-  simpa only [rangeRestrict, normDet_codRestrict, RCLike.norm_ofReal,
-    abs_of_nonneg (sq_nonneg f.normDet), norm_mul, norm_pow, List.norm_prod_map]
-    using congrArg norm hdet
+  have hdet := f.normDet_sq_eq_pow_mul_det_of_inner_map_map_eq (S := A.prod) h
+  rw [map_list_prod] at hdet
+  simpa only [RCLike.norm_ofReal, abs_of_nonneg (sq_nonneg f.normDet),
+    norm_mul, norm_pow, List.norm_prod_map] using congrArg norm hdet
 
 /-- If the Gram pairing of `f` is given by `c • B`, its squared norm determinant is the
 norm of `B.det` times the dimension power of `‖c‖`. -/

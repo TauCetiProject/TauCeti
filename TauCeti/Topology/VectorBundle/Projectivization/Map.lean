@@ -65,6 +65,7 @@ the projectivization of a summand of a direct sum is an example.
 * `TauCeti.ProjectiveBundle.fiberHomeomorph_map`: the map sends the line `L` to `Φ L`.
 * `TauCeti.ProjectiveBundle.tautologicalLine_map`: it carries tautological lines to their images
   under `Φ`.
+* `TauCeti.ProjectiveBundle.map_lineOf`: it sends the line spanned by `v` to that spanned by `Φ v`.
 * `TauCeti.ProjectiveBundle.continuous_map`: it is continuous when `Φ` is continuous on total
   spaces.
 * `TauCeti.ProjectiveBundle.continuous_mapTautologicalEquiv`: so is the isomorphism of tautological
@@ -207,6 +208,15 @@ private theorem symm_apply_mem_tautologicalLine
     (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V)) {w : E (g y.proj)}
     (hw : w ∈ tautologicalLine (map F F' V g Φ y)) : (Φ y.proj).symm w ∈ tautologicalLine y :=
   (apply_mem_tautologicalLine_map_iff g Φ y).1 (by rwa [LinearIsometryEquiv.apply_symm_apply])
+
+/-- The map of projectivizations sends the line spanned by `v` to the line spanned by `Φ v`. -/
+@[simp]
+theorem map_lineOf (v : TotalSpace F' E') (hv : v.snd ≠ 0) :
+    map F F' V g Φ (lineOf (𝕜 := 𝕜) V v hv) = lineOf (𝕜 := 𝕜) V
+      (TotalSpace.mk' F (g v.proj) (Φ v.proj v.snd)) ((map_ne_zero_iff _ (Φ _).injective).2 hv) :=
+  (lineOf_eq_of_mem_tautologicalLine (y := map F F' V g Φ (lineOf (𝕜 := 𝕜) V v hv))
+    ((apply_mem_tautologicalLine_map_iff g Φ (lineOf (𝕜 := 𝕜) V v hv)).2 (by
+      rw [tautologicalLine_lineOf]; exact Submodule.mem_span_singleton_self _)) _).symm
 
 /-- **Continuity of the map of projectivizations.** If `Φ` is continuous as a map of total spaces,
 the induced map of projectivizations is continuous. -/

@@ -88,7 +88,8 @@ in dimension at least `j + 1` and each `W j` in dimension at least `k - j`
 (`TauCeti.exists_submodule_le_finrank_inf`); this is the dimension count behind Wielandt's
 lemma on flags of complementary dimensions. Its step adds one vector `u ∉ U` to a
 finite-dimensional `U`, which raises the dimension by one in any ambient space
-(`TauCeti.finrank_sup_span_singleton_eq_add_one`).
+(`TauCeti.finrank_sup_span_singleton_eq_add_one`); as a cardinal, the dimension of any subspace
+`U` goes up by one (`TauCeti.rank_sup_span_singleton_eq_add_one`).
 
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
@@ -735,6 +736,21 @@ namespace TauCeti
 
 variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
 
+/-- If every finite linearly independent subset of `s` has at most `n` elements, then the span of
+`s` is finite-dimensional, of dimension at most `n`. -/
+theorem finite_span_and_finrank_span_le {s : Set E} {n : ℕ}
+    (h : ∀ t : Finset E, (t : Set E) ⊆ s → LinearIndependent K ((↑) : t → E) → t.card ≤ n) :
+    Module.Finite K (Submodule.span K s) ∧ finrank K (Submodule.span K s) ≤ n := by
+  obtain ⟨b, hbs, hb, hli⟩ := exists_linearIndependent K s
+  have hfin : b.Finite := by
+    by_contra hinf
+    obtain ⟨t, htb, htc⟩ := Set.Infinite.exists_subset_card_eq hinf (n + 1)
+    have := h t (htb.trans hbs) (hli.comp _ (Set.inclusion_injective htb))
+    omega
+  lift b to Finset E using hfin
+  rw [← hb]
+  exact ⟨.span_of_finite K b.finite_toSet, (finrank_span_finset_eq_card hli).trans_le (h b hbs hli)⟩
+
 /-- Adding a vector `u ∉ U` to a finite-dimensional subspace `U` raises its dimension by one.
 Unlike `Submodule.finrank_sup_span_singleton`, the ambient space need not be finite-dimensional. -/
 theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensional K U] {u : E}
@@ -744,6 +760,21 @@ theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensi
   rw [((Submodule.disjoint_span_singleton' hu0).2 hu).eq_bot, finrank_bot,
     finrank_span_singleton hu0] at h
   omega
+
+/-- Adding a vector `u ∉ U` to a subspace `U` raises its dimension, as a cardinal, by one. Neither
+`U` nor the ambient space need be finite-dimensional. -/
+theorem rank_sup_span_singleton_eq_add_one {U : Submodule K E} {u : E} (hu : u ∉ U) :
+    Module.rank K (U ⊔ K ∙ u : Submodule K E) = Module.rank K U + 1 := by
+  by_cases hU : FiniteDimensional K U
+  · rw [← Module.finrank_eq_rank, finrank_sup_span_singleton_eq_add_one hu, Nat.cast_add_one,
+      Module.finrank_eq_rank]
+  · have hU' : Cardinal.aleph0 ≤ Module.rank K U := by
+      rwa [← not_lt, Module.rank_lt_aleph0_iff]
+    refine le_antisymm ((Submodule.rank_add_le_rank_add_rank U (K ∙ u)).trans ?_) ?_
+    · gcongr
+      exact (rank_span_le _).trans (Cardinal.mk_singleton u).le
+    · rw [Cardinal.add_one_eq hU']
+      exact Submodule.rank_mono le_sup_left
 
 /-- If an increasing family `V` and a decreasing family `W` of `k` subspaces satisfy
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l`, then some `k`-dimensional subspace `U`, contained in

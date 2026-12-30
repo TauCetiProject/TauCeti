@@ -8,8 +8,6 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
 public import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Basic
 import TauCeti.CategoryTheory.Projective.Images
 import TauCeti.Order.SupIndep
 
@@ -64,29 +62,15 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [IsVonNeumannRegularCategory C]
 
-/-- Over a regular category, a map from a finitely generated module to a finite free module has
-an inner inverse: its cokernel is finitely presented, hence projective, so its image splits off. -/
-private theorem exists_comp_comp_eq_self_of_isFiniteFree {U V : ModCat.{v} C}
-    (hU : IsFinitelyGeneratedFunctor U.obj) (hV : isFiniteFree C V) (φ : U ⟶ V) :
-    ∃ ψ : V ⟶ U, φ ≫ ψ ≫ φ = φ := by
-  have := projective_of_isFiniteFree hV
-  have : Projective (cokernel φ) :=
-    isVonNeumannRegularCategory_iff_finitelyPresented_projective.mp inferInstance _
-      (isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (colimit.isColimit _) hU
-        (isFinitelyPresentedFunctor_of_isFiniteFree hV))
-  exact φ.isSplitMono_image_ι_iff_exists_comp_comp_eq_self.mp
-    (ShortComplex.shortExact_image_ι_cokernel_π φ).splittingOfProjective.isSplitMono_f
-
 /-- Over a von Neumann regular category, every map `f` from a finitely generated module to a
 projective module has an inner inverse `g`, that is, `f ≫ g ≫ f = f`. -/
 theorem exists_comp_comp_eq_self_of_projective [EssentiallySmall.{v} C] {U P : ModCat.{v} C}
     [Projective P] (hU : IsFinitelyGeneratedFunctor U.obj) (f : U ⟶ P) :
     ∃ g : P ⟶ U, f ≫ g ≫ f = f := by
-  -- `f` factors through a finite free module `V`, as `f ≫ s ≫ r = f`.
-  obtain ⟨V, hV, s, r, hsr⟩ := exists_finiteFree_factorization_fixing_map_of_projective hU f
-  obtain ⟨ψ, hψ⟩ := exists_comp_comp_eq_self_of_isFiniteFree hU hV (f ≫ s)
-  refine ⟨s ≫ ψ, ?_⟩
-  simpa only [Category.assoc, hsr] using hψ =≫ r
+  have : Epi (factorThruImage f).hom :=
+    ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi _).2 inferInstance
+  exact f.isSplitMono_image_ι_iff_exists_comp_comp_eq_self.mp <|
+    isSplitMono_of_isFinitelyGeneratedFunctor (image.ι f) (hU.of_epi (factorThruImage f).hom)
 
 namespace Submodule
 

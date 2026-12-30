@@ -192,8 +192,8 @@ def derivedTensorInternalHomAdjOfQuasiIso (L : DerivedCategory C) {P : CochainCo
     [P.IsKFlat] (p : P ⟶ ((kInjectiveReplacement C).obj L).as) [QuasiIso p] :
     T.obj L ⊣ (derivedInternalHom C).obj (op L) :=
   ((derivedTensorInternalHomAdjOfIsKFlat T α P).ofNatIsoLeft
-    (T.mapIso (((asIso (kInjectiveReplacementAdjunction C).counit).app L).symm ≪≫
-      (quotientCompQhIso C).app _ ≪≫ (asIso (Q.map p)).symm)).symm).ofNatIsoRight
+    (T.mapIso (L.QObjKInjectiveReplacementIso.symm ≪≫
+      (asIso (Q.map p)).symm)).symm).ofNatIsoRight
     (derivedInternalHomObjIsoOfQuasiIso hS hSacyclic L p).symm
 
 /-- The bijection of `derivedTensorInternalHomAdjOfQuasiIso` is that of

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Belyi
 public import TauCeti.Algebra.Polynomial.Lenstra.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
-import TauCeti.Algebra.Polynomial.Decomposition
+import TauCeti.Algebra.Polynomial.Decomposition.Basic
 
 /-!
 # Lenstra's Belyi polynomials and faithfulness of the Galois action

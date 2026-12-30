@@ -49,10 +49,15 @@ those of `TauCeti.gradedStringGram m N`.
 
 ## Main results
 
+* `Matrix.Grading.finite_left`: the basis `X` of a grading on a finite index set is finite.
 * `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`,
   `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
   grades.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
+* `Matrix.Grading.stringMap_apply_eq_zero_of_ne`: the string map lowers the grade by exactly one.
+* `Matrix.Grading.mul_map_stringMap_apply_of_raisesDegree`: a matrix that differs from the identity
+  by one raising the grade by at least `2` fixes the entries of degree at most `0` of the string
+  map.
 * `Matrix.Grading.trace_gradedShift_mul_submatrix`: the trace of the shift times a matrix, computed
   in the coordinates of the grading.
 * `Matrix.Grading.formAdjoint_stringMap_mul_stringMap`,
@@ -124,6 +129,11 @@ include Y in
 /-- If `J` is hermitian, so is the graded Gram matrix. -/
 theorem isHermitian_gradedGram [Star R] (hJ : J.IsHermitian) : (gradedGram X m N).IsHermitian :=
   Y.submatrix_gram ▸ hJ.submatrix _
+
+include Y in
+/-- If `ι` is finite, so is the basis `X` of a grading, as it embeds in `ι`. -/
+theorem finite_left [Finite ι] : Finite X :=
+  .of_injective _ (Y.indexEquiv.symm.injective.comp Sum.inl_injective)
 
 /-- The **grade** of an index: `0` on `X` and `m - 1 - 2a` on the string vector `e_a`. -/
 def grade : ι → ℤ :=
@@ -329,11 +339,34 @@ theorem stringMap_def : Y.stringMap Y' =
       TauCeti.stringMap X X' m N c := by
   simp [stringMap_def]
 
+/-- The string map lowers the grade by exactly one: its entry `(i, j)` vanishes unless the grade of
+`i` is one less than that of `j`. -/
+theorem stringMap_apply_eq_zero_of_ne {i : ι'} {j : ι} (h : Y'.grade i ≠ Y.grade j - 1) :
+    Y.stringMap Y' i j = 0 := by
+  rw [stringMap_def, submatrix_apply]
+  exact TauCeti.stringMap_apply_eq_zero_of_ne N c (by simpa [grade_def] using h)
+
 /-- The string map of the images of two gradings is the image of the string map. -/
 @[simp] theorem stringMap_map {S : Type*} [Ring S] (f : R →+* S) :
     (Y.map f).stringMap (Y'.map f) = (Y.stringMap Y').map f := by
   rw [stringMap_def, stringMap_def, map_indexEquiv, map_indexEquiv, ← submatrix_map,
     TauCeti.stringMap_map]
+
+/-- **The string map up to matrices raising the grade by two.** Let `T` be the image of the string
+map under a ring homomorphism `f`. The string map lowers the grade by exactly one, so a matrix `M`
+with `M - 1` raising the grade of `Y'` by at least `2` fixes the entries of `T` of degree at most
+`0`: `(M T) i j = T i j` whenever the grade of `i` is at most that of `j`. -/
+theorem mul_map_stringMap_apply_of_raisesDegree [Fintype ι'] [DecidableEq ι'] {S : Type*} [Ring S]
+    (f : R →+* S) {M : Matrix ι' ι' S} (hM : RaisesDegree Y'.grade 2 (M - 1)) {i : ι'} {j : ι}
+    (hij : Y'.grade i ≤ Y.grade j) :
+    (M * (Y.stringMap Y').map f) i j = f (Y.stringMap Y' i j) := by
+  have hsub : ((M - 1) * (Y.stringMap Y').map f : Matrix ι' ι S) i j = 0 := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun l _ ↦ ?_
+    by_cases hl : Y'.grade l = Y.grade j - 1
+    · rw [hM.apply_eq_zero (by omega), zero_mul]
+    · rw [map_apply, Y.stringMap_apply_eq_zero_of_ne Y' hl, map_zero, mul_zero]
+  rwa [Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, sub_eq_zero, map_apply] at hsub
 
 end Ring
 

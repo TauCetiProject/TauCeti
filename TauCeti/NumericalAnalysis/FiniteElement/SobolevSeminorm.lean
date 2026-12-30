@@ -19,10 +19,10 @@ the corresponding powers on the open cells. This lets us replace the cell diamet
 summed interpolation estimate by the mesh size without losing a factor depending on the
 number of cells.
 
-In particular, `TauCeti.SimplicialMesh.norm_gradient_le_mul_meshSize_pow_of_sum_le` converts
-the gradient estimate for Scott–Zhang interpolation into a global error bound. Only the
-function being approximated needs higher derivatives. The error itself need only belong
-to the first-order Sobolev space.
+`TauCeti.SimplicialMesh.norm_le_mul_meshSize_pow_of_sum_le` converts a summed local bound
+into a global `Lᵖ` estimate. For the Scott–Zhang gradient estimate, apply it to
+`W1p.gradient e` and use `W1p.gradient_restrictL_ae` to identify the cellwise gradients.
+Only the function being approximated needs higher derivatives.
 
 ## References
 
@@ -88,24 +88,24 @@ theorem sum_cellDiam_pow_mul_seminorm_rpow_le (hp : p ≠ ∞) (s : ℕ) {j k : 
   have hd := (M.cell i).cellDiam_nonneg
   gcongr
 
-/-- A summed local error estimate with weights `h_K ^ s` gives a global gradient estimate
-of order `s`. The constant in the power sum enters the norm estimate through its `p`-th root. -/
-theorem norm_gradient_le_mul_meshSize_pow_of_sum_le (hp : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C)
-    {s j k : ℕ} {hj : j ≤ k} (u : Wkp volume M.domainOpens p k)
-    (e : W1p volume M.domainOpens p)
-    (he : ∑ i, ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e)‖ ^ p.toReal ≤
+/-- A bound on the sum of the local `p`-th powers gives a global `Lᵖ` estimate of order `s`.
+The constant in the sum enters the norm estimate through its `p`-th root. -/
+theorem norm_le_mul_meshSize_pow_of_sum_le {F : Type*} [NormedAddCommGroup F]
+    (hp : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C) {s j k : ℕ} {hj : j ≤ k}
+    (u : Wkp volume M.domainOpens p k) (f : Lp F p (volume.restrict M.domainOpens))
+    (g : ∀ i : Fin M.numCells, Lp F p (volume.restrict ((M.cell i).cellOpen : Set _)))
+    (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f)
+    (he : ∑ i, ‖g i‖ ^ p.toReal ≤
       C * ∑ i, ((M.cell i).cellDiam ^ s *
         Wkp.seminorm k j hj (Wkp.restrictL (M.cellOpen_le_domainOpens i) k u)) ^ p.toReal) :
-    ‖W1p.gradient e‖ ≤ C ^ p.toReal⁻¹ * M.meshSize ^ s * Wkp.seminorm k j hj u := by
+    ‖f‖ ≤ C ^ p.toReal⁻¹ * M.meshSize ^ s * Wkp.seminorm k j hj u := by
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hpos := ENNReal.toReal_pos hp₀ hp
   have hnonneg := mul_nonneg (pow_nonneg M.meshSize_nonneg s) (apply_nonneg (Wkp.seminorm k j hj) u)
   rw [mul_assoc, ← Real.rpow_le_rpow_iff (norm_nonneg _)
     (mul_nonneg (Real.rpow_nonneg hC _) hnonneg) hpos,
     Real.mul_rpow (Real.rpow_nonneg hC _) hnonneg, Real.rpow_inv_rpow hC hpos.ne']
-  rw [M.norm_rpow_eq_sum_of_ae_eq hp₀ hp (W1p.gradient e)
-    (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
-    (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e)]
+  rw [M.norm_rpow_eq_sum_of_ae_eq hp₀ hp f g hg]
   exact he.trans (mul_le_mul_of_nonneg_left (M.sum_cellDiam_pow_mul_seminorm_rpow_le hp s hj u) hC)
 
 end TauCeti.SimplicialMesh

@@ -72,6 +72,9 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
 * `TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_neg`,
   `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the reflection
   preserves the energy.
+* `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_neg_iff`,
+  `TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the statements on
+  solutions and on the energy for maps into a symplectic vector space.
 * `TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`: the
   reflected Hamiltonian and end structures keep the regularity and the period of the end data.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
@@ -263,6 +266,41 @@ theorem setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico (ω : SmoothTwoFor
   exact (hg.setIntegral_preimage_emb hemb _ _).trans (setIntegral_congr_set hae)
 
 end TauCeti.SmoothTwoForm
+
+namespace TauCeti.SymplecticForm
+
+/-! ### Symplectic vector spaces -/
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+
+/-- **The reflection exchanges the solutions of the Floer equation in a symplectic vector space.**
+This is `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff` for a constant
+form. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_neg_iff (ω : SymplecticForm V) (u : ℝ × ℝ → V)
+    (z : ℝ × ℝ) (J : AlmostComplexStructure V)
+    (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv Ks' Kt' (fun w ↦ u (-w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv Ks Kt u (-z) : ℝ × ℝ →ₗ[ℝ] V) := by
+  simp only [← toLinearMap_perturbedMFDeriv_constSmooth]
+  exact ω.constSmooth.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z J hs ht
+
+/-- **The reflected cylinder has the same energy, in a symplectic vector space.** This is
+`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc` for a constant
+form. -/
+theorem setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc (ω : SymplecticForm V)
+    (u : ℝ × ℝ → V) (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x)
+    (hu : ∀ s t, u (s, t + 1) = u (s, t)) (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (-w)) z) =
+      ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
+  simpa only [floerEnergyDensity_constSmooth] using
+    ω.constSmooth.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc u hs ht hu hKs hKt
+
+end TauCeti.SymplecticForm
 
 namespace TauCeti.Floer
 

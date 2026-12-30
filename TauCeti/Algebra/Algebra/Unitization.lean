@@ -51,7 +51,9 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.addSubgroupClosure_range_inl_union_range_inr`: `R` and `A` generate the unitization
   as an additive group.
 * `Unitization.exact_inr_fst`: the unitization extension `0 → A → A⁺ → R → 0` is exact in the
-  middle.
+  middle. `Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom` and
+  `Unitization.fstStarAlgHom_comp_ofId` say, for the star homomorphisms, that it is exact and split
+  by the scalar inclusion.
 * `Unitization.instSmall`: the unitization of `w`-small types is `w`-small.
 * `Unitization.instModuleFinite`: the unitization of finite modules is a finite module.
 * `Unitization.instModuleFree`: the unitization of free modules is free.
@@ -467,6 +469,23 @@ def fstStarAlgHom : Unitization R A →⋆ₐ[R] R where
 theorem fstStarAlgHom_apply (x : Unitization R A) : fstStarAlgHom R A x = x.fst :=
   (rfl)
 
+/-- **The unitization extension is split**: the scalar inclusion `R → Unitization R A` is a section
+of the augmentation, as nonunital star homomorphisms. -/
+@[simp]
+theorem fstStarAlgHom_comp_ofId (R A : Type*) [CommSemiring R] [StarRing R] [NonUnitalSemiring A]
+    [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A] :
+    (fstStarAlgHom R A).toNonUnitalStarAlgHom.comp
+      (StarAlgHom.ofId R (Unitization R A)).toNonUnitalStarAlgHom = .id R R := by
+  ext
+  simp
+
+/-- The unitization extension `0 → A → Unitization R A → R → 0` of star homomorphisms is exact in
+the middle. -/
+theorem exact_inrNonUnitalStarAlgHom_fstStarAlgHom (R A : Type*) [CommSemiring R] [StarRing R]
+    [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] :
+    Function.Exact (inrNonUnitalStarAlgHom R A) (fstStarAlgHom R A).toNonUnitalStarAlgHom :=
+  fun x ↦ by simpa using exact_inr_fst x
+
 end Augmentation
 
 section Subsingleton
@@ -633,10 +652,26 @@ theorem mem_range_starMap_iff {φ : A →⋆ₙₐ[R] B} {x : Unitization R B} :
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.snd, by rw [← hy, snd_starMap]⟩, fun ⟨a, ha⟩ ↦ ?_⟩
   exact ⟨inl x.fst + (a : Unitization R A), Unitization.ext (by simp) (by simp [ha])⟩
 
+/-- **Naturality of the inclusion.** The inclusions of `A` and `B` into their unitizations commute
+with a star homomorphism `φ : A → B` and its unitization. -/
+theorem inrNonUnitalStarAlgHom_comp (φ : A →⋆ₙₐ[R] B) :
+    (inrNonUnitalStarAlgHom R B).comp φ =
+      (starMap φ).toNonUnitalStarAlgHom.comp (inrNonUnitalStarAlgHom R A) :=
+  NonUnitalStarAlgHom.ext fun a ↦ by simp
+
 /-- The map of unitizations induced by the zero star homomorphism keeps only the scalar part:
 it sends `(r, a)` to `(r, 0)`. -/
 theorem starMap_zero_apply (x : Unitization R A) : starMap (0 : A →⋆ₙₐ[R] B) x = inl x.fst := by
   ext <;> simp
+
+variable (R A B) in
+/-- The map of unitizations induced by the zero star homomorphism is the augmentation followed by
+the scalar inclusion. -/
+theorem ofId_comp_fstStarAlgHom :
+    (StarAlgHom.ofId R (Unitization R B)).toNonUnitalStarAlgHom.comp
+        (fstStarAlgHom R A).toNonUnitalStarAlgHom =
+      (starMap (0 : A →⋆ₙₐ[R] B)).toNonUnitalStarAlgHom :=
+  NonUnitalStarAlgHom.ext fun x ↦ by simp [algebraMap_eq_inl]
 
 end Unitization
 
@@ -666,9 +701,12 @@ namespace Unitization
 instance directedSystem_starMap {R ι : Type*} [CommSemiring R] [StarRing R] [Preorder ι]
     {A : ι → Type*} [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
     [∀ i, IsScalarTower R (A i) (A i)] [∀ i, SMulCommClass R (A i) (A i)]
-    [∀ i, StarModule R (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[R] A j} [DirectedSystem A (f · · ·)] :
+    [∀ i, StarModule R (A i)] {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {f : ∀ _ _ h, T h}
+    [∀ i j (h : i ≤ j), FunLike (T h) (A i) (A j)]
+    [∀ i j (h : i ≤ j), NonUnitalAlgHomClass (T h) R (A i) (A j)]
+    [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)] :
     DirectedSystem (fun i ↦ Unitization R (A i))
-      (fun i j h ↦ ⇑(starMap (f i j h)).toNonUnitalStarAlgHom) where
+      (fun i j h ↦ ⇑(starMap (NonUnitalStarAlgHom.ofClass (f i j h))).toNonUnitalStarAlgHom) where
   map_self i x := by
     ext
     · simp

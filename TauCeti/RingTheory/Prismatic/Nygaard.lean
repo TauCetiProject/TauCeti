@@ -115,15 +115,12 @@ theorem fil_mul_le (i j : ℕ) : fil φ J i * fil φ J j ≤ fil φ J (i + j) :=
 
 variable (φ J) in
 /-- The Nygaard filtration `i ↦ φ⁻¹(J ^ i)` as a decreasing multiplicative filtration. -/
-def filtration : AlgFiltration B where
-  ideal := fil φ J
-  isTwoSided _ := inferInstance
-  antitone := fil_antitone
-  ideal_zero := fil_zero
-  mul_mem := mul_mem_fil
+def filtration : AlgFiltration B :=
+  J.algFiltration.comap φ
 
 @[simp]
-theorem filtration_ideal : (filtration φ J).ideal = fil φ J := (rfl)
+theorem filtration_ideal : (filtration φ J).ideal = fil φ J := by
+  ext; simp [filtration]
 
 /-- For the identity endomorphism the Nygaard filtration is the `J`-adic filtration. -/
 @[simp]
