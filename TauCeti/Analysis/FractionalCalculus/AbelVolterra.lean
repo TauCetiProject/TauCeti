@@ -72,7 +72,7 @@ private theorem integrableOn_kernel_and_resolvent {α : ℝ} (hα : 0 ≤ α) (c
       (by linarith : -1 < α - 1)).1
     have hγ : -1 < ((α - 1 : ℝ) : ℂ).re := by simp only [Complex.ofReal_re]; linarith
     refine ⟨(hpow.const_mul _).ofReal.const_mul c,
-      IntegrableOn.congr_fun ((integrableOn_cpow_mul_mittagLeffler hα hγ α c T).const_mul c)
+      IntegrableOn.congr_fun ((integrableOn_cpow_mul_mittagLeffler hα.le hγ α c T).const_mul c)
         (fun s hs ↦ ?_) measurableSet_Ioc⟩
     simp only [resolvent, Complex.ofReal_cpow hs.1.le]
 
@@ -156,7 +156,7 @@ private theorem subsingleton_intervalIntegrable (α : ℝ) (v : ℝ → E) :
       (h₂ : IntervalIntegrable (fun s ↦ (t₂ - s) ^ (α - 1) • v s) volume 0 t₂) : t₂ ≤ t₁ := by
     by_contra! hlt
     obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hlt
-    exact h₁ ⟨q, hq₁, integrableOn_of_intervalIntegrable_rpow_sub_smul h₂ hq₂⟩
+    exact h₁ ⟨q, hq₁, h₂.integrableOn_of_rpow_sub_smul hq₂⟩
   exact fun t₁ h₁ t₂ h₂ ↦ (hle h₂.1 h₁.2).antisymm (hle h₁.1 h₂.2)
 
 /-- Every almost-everywhere solution on `(0, T]` is integrable and agrees almost everywhere

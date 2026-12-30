@@ -366,7 +366,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- If `(t - s) ^ α • v s` is interval integrable on `a..t`, then `v` is integrable on `(a, x]`
 for every `x < t`. -/
-theorem integrableOn_of_intervalIntegrable_rpow_sub_smul {μ : Measure ℝ} {a α t x : ℝ} {v : ℝ → E}
+theorem _root_.IntervalIntegrable.integrableOn_of_rpow_sub_smul
+    {μ : Measure ℝ} {a α t x : ℝ} {v : ℝ → E}
     (h : IntervalIntegrable (fun s ↦ (t - s) ^ α • v s) μ a t) (hx : x < t) :
     IntegrableOn v (Ioc a x) μ := by
   have hcont : ContinuousOn (fun s : ℝ ↦ (t - s) ^ (-α)) (Icc a x) :=

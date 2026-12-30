@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -109,9 +110,17 @@ theorem posConvolution_eq_convolution_indicator_Ioc (f : ℝ → E) (g : ℝ →
 
 variable {μ : Measure ℝ} [SFinite μ] [μ.IsAddRightInvariant]
 
+-- All singletons have the same mass, and almost every one has mass zero.
+local instance : NullSingletonClass μ := by
+  obtain ⟨y, hy⟩ := (Measure.ae_measure_singleton_eq_zero (μ := volume) μ).exists
+  refine ⟨fun x ↦ ?_⟩
+  rw [← measure_preimage_add_right μ (x - y) {x},
+    show (· + (x - y)) ⁻¹' {x} = {y} by ext z; simp]
+  exact hy
+
 /-- The values of the forward convolution on `(-∞, T]` depend only on the values of the two
 functions almost everywhere on `(0, T]`. -/
-theorem posConvolution_congr_ae [NullSingletonClass μ] (L : E →L[ℝ] E' →L[ℝ] F)
+theorem posConvolution_congr_ae (L : E →L[ℝ] E' →L[ℝ] F)
     (hf : f =ᵐ[μ.restrict (Ioc 0 T)] f') (hg : g =ᵐ[μ.restrict (Ioc 0 T)] g')
     (hx : x ≤ T) : posConvolution f g L μ x = posConvolution f' g' L μ x := by
   rw [posConvolution_eq_convolution_indicator_Ioc f g L μ hx,
@@ -169,7 +178,7 @@ theorem posConvolution_add_right_ae (L : E →L[ℝ] E' →L[ℝ] F)
 /-- **Associativity of the forward convolution on a bounded interval**: for functions that are
 integrable on `(0, T]`, `(f ⋆ g) ⋆ k = f ⋆ (g ⋆ k)` almost everywhere on `(0, T]`, for bilinear
 maps with `L₂ (L a b) c = L₃ a (L₄ b c)`. -/
-theorem posConvolution_assoc_ae [NullSingletonClass μ] [CompleteSpace F] [CompleteSpace F'']
+theorem posConvolution_assoc_ae [CompleteSpace F] [CompleteSpace F'']
     (L : E →L[ℝ] E' →L[ℝ] F) (L₂ : F →L[ℝ] E'' →L[ℝ] F') (L₃ : E →L[ℝ] F'' →L[ℝ] F')
     (L₄ : E' →L[ℝ] E'' →L[ℝ] F'') (hL : ∀ a b c, L₂ (L a b) c = L₃ a (L₄ b c))
     (hf : IntegrableOn f (Ioc 0 T) μ) (hg : IntegrableOn g (Ioc 0 T) μ)
@@ -216,7 +225,7 @@ open ContinuousLinearMap (lsmul) in
 /-- If the vector-valued function `f` and scalar kernels `k` and `r` are all integrable on
 `(0, T]`, then `(f * k) * r = f * (k * r)` almost everywhere there, even if the target space
 is incomplete. -/
-theorem posConvolution_smul_assoc_ae [NullSingletonClass μ] {𝕜 V : Type*} [RCLike 𝕜]
+theorem posConvolution_smul_assoc_ae {𝕜 V : Type*} [RCLike 𝕜]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
     {f : ℝ → V} {k r : ℝ → 𝕜}
     (hf : IntegrableOn f (Ioc 0 T) μ) (hk : IntegrableOn k (Ioc 0 T) μ)
