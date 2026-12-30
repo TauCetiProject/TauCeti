@@ -65,6 +65,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 
 ## Main results
 
+* `TauCeti.ofDerivation_sliceConnection`: a derivation of the coefficients acts on the connections
+  `f + ∑ j, q j ⊗ p j` through the coefficients `q`.
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.sliceConnection_sub_mem_layer_zero`: a connection `δ + a` in the slice has `a - f` of
   nonnegative weight.
@@ -153,6 +155,12 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
     ExtendScalars.map g LieHom.id (sliceConnection f p q : B ⊗[K] 𝔤) =
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
   simp [sliceConnection]
+
+/-- A derivation of the coefficients acts on the connections in the slice through the
+coordinates. -/
+theorem ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
+    Lie.Derivation.ofDerivation 𝔤 D (sliceConnection f p q) = ∑ j, D (q j) ⊗ₜ p j := by
+  simp [sliceConnection, Lie.Derivation.ofDerivation_apply]
 
 /-- For a family `p` in a submodule `P`, the difference of `f + ∑ j, q j ⊗ p j` and `f` lies in the
 scalar extension of `P`. -/

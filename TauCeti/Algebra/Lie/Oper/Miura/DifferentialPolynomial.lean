@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.RingTheory.DifferentialPolynomial.Screening
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
-import TauCeti.RingTheory.Derivation.FormalFlow
+import TauCeti.RingTheory.DifferentialPolynomial.Taylor
 
 /-!
 # The Miura transformation on differential polynomials
@@ -39,10 +39,12 @@ Miura transform of some family `y`, and evaluation at `y` followed by `X = 0` is
 where the `α_i` are the simple roots and `u` is the generic element of the Cartan subalgebra. This
 is the choice of `a` as the negatives of the fundamental coweights. Then the Miura pullback takes
 values in the kernels of the screening derivations of the Cartan matrix
-(`IsSl2Triple.range_miuraPullback_le`). The minus sign comes from the convention for these
-derivations, which describe the infinitesimal changes `y j ↦ y j + A j i • s` for the solutions `s`
-of `s' = y i s` with `s ^ 2 = 0`, while the infinitesimal gauge transformation along `α_i` is given
-by a solution of `s' = -α_i(u) s` with `s ^ 2 = 0`.
+(`IsSl2Triple.range_miuraPullback_le`). The image is in fact the intersection of these kernels:
+this is `IsSl2Triple.range_miuraPullback` in `TauCeti.Algebra.Lie.Oper.Miura.ScreeningKernel`. The
+minus sign comes from the convention for these derivations, which describe the infinitesimal changes
+`y j ↦ y j + A j i • s` for the solutions `s` of `s' = y i s` with `s ^ 2 = 0`, while the
+infinitesimal gauge transformation along `α_i` is given by a solution of `s' = -α_i(u) s` with
+`s ^ 2 = 0`.
 
 ## Main definitions
 
@@ -53,6 +55,8 @@ by a solution of `s' = -α_i(u) s` with `s ^ 2 = 0`.
 * `IsSl2Triple.miuraPullback_def`: the Miura pullback as a lift of its values on the
   indeterminates.
 * `IsSl2Triple.lift_miuraPullback`: the values of the Miura pullback of a differential polynomial.
+* `IsSl2Triple.exists_normalFormCoordinates_sliceConnection_eq`: the regular Miura transformation
+  is surjective, in coordinates.
 * `IsSl2Triple.miuraPullback_injective` and `IsSl2Triple.miuraPullback_coe_injective`: the Miura
   pullback is injective.
 * `IsSl2Triple.range_miuraPullback_le`: the Miura pullback takes values in the intersection of the
@@ -124,6 +128,25 @@ theorem lift_miuraPullback (ha : ∀ i, a i ∈ (LieFiltration.ofEigenspaceAd K 
     (sliceConnection_sub_mem_baseChange f ha _), map_sliceConnection]
   simp
 
+/-- **The regular Miura transformation is surjective, in coordinates.** Let `1` not be an eigenvalue
+of `ad h` and let the span of the `a i` contain the centralizer of `h`. Then every family `q` of
+power series consists of the coordinates of the normal form of `d/dX + f + ∑ i, y i ⊗ a i` for some
+family `y`. -/
+theorem exists_normalFormCoordinates_sliceConnection_eq (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥)
+    (ha : (ad K 𝔤 h).eigenspace 0 ≤ Submodule.span K (Set.range a)) {R : Type*} [CommRing R]
+    [Algebra K R] (q : ν → R⟦X⟧) :
+    ∃ y : μ → R⟦X⟧, t.normalFormCoordinates (PowerSeries.derivative.restrictScalars K) p
+      (sliceConnection f a y) = q := by
+  obtain ⟨u, hu, huq⟩ := t.exists_miura_eq h1 (q := ∑ j, q j ⊗ₜ[K] (p j : 𝔤))
+    (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)
+  replace hu := Submodule.baseChange_mono _ ha hu
+  rw [Submodule.baseChange_span, ← Set.range_comp, Submodule.mem_span_range_iff_exists_fun]
+    at hu
+  obtain ⟨y, rfl⟩ := hu
+  refine ⟨y, t.normalFormCoordinates_eq _ p ?_⟩
+  rw [sliceConnection_def _ _ q, ← huq, t.one_tmul_f_add_miura, sliceConnection_def]
+  simp [TensorProduct.smul_tmul']
+
 /-- **The Miura pullback is injective** if `1` is not an eigenvalue of `ad h` and the family `a`
 has nonnegative weight and its span contains the centralizer of `h`. The `a i` need not be linearly
 independent. -/
@@ -131,29 +154,14 @@ theorem miuraPullback_injective (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥)
     (ha0 : ∀ i, a i ∈ (LieFiltration.ofEigenspaceAd K h).layer 0)
     (ha : (ad K 𝔤 h).eigenspace 0 ≤ Submodule.span K (Set.range a)) :
     Function.Injective (t.miuraPullback p a) := by
-  let := Algebra.compHom (DifferentialPolynomial K ν) (algebraMap ℚ K)
-  let δ : Derivation K (DifferentialPolynomial K ν)⟦X⟧ (DifferentialPolynomial K ν)⟦X⟧ :=
-    PowerSeries.derivative.restrictScalars K
-  let τ := (deriv K ν).formalTaylor
-  let q (j : ν) := τ (MvPolynomial.X (j, 0))
-  -- The family `q` of Taylor expansions of the indeterminates is a Miura transform.
-  obtain ⟨u, hu, huq⟩ := t.exists_miura_eq h1 (q := ∑ j, q j ⊗ₜ[K] (p j : 𝔤))
-    (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)
-  replace hu := Submodule.baseChange_mono _ ha hu
-  rw [Submodule.baseChange_span, ← Set.range_comp, Submodule.mem_span_range_iff_exists_fun]
-    at hu
-  obtain ⟨y, rfl⟩ := hu
-  have hq : t.normalFormCoordinates δ p (sliceConnection f a y) = q := by
-    refine t.normalFormCoordinates_eq δ p ?_
-    rw [sliceConnection_def _ _ q, ← huq, t.one_tmul_f_add_miura, sliceConnection_def]
-    simp [TensorProduct.smul_tmul', δ]
+  -- The family of Taylor expansions of the indeterminates is a Miura transform.
+  obtain ⟨y, hy⟩ := t.exists_normalFormCoordinates_sliceConnection_eq p h1 ha
+    fun j ↦ (deriv K ν).formalTaylor (MvPolynomial.X (j, 0))
   -- Evaluation at `y`, followed by the constant coefficient, is a left inverse.
-  refine .of_comp (f := fun P ↦ PowerSeries.constantCoeff (lift δ y P)) ?_
-  convert Function.injective_id using 1
-  funext P
-  rw [Function.comp_apply, t.lift_miuraPullback p δ ha0, hq,
-    ← eq_lift (φ := τ) (fun P ↦ (Derivation.derivative_formalTaylor _ P).symm) fun _ ↦ rfl]
-  exact Derivation.constantCoeff_formalTaylor _ P
+  refine Function.LeftInverse.injective (g := fun P ↦ PowerSeries.constantCoeff
+    (lift (PowerSeries.derivative.restrictScalars K) y P)) fun P ↦ ?_
+  beta_reduce
+  rw [t.lift_miuraPullback p _ ha0, hy, lift_formalTaylor, Derivation.constantCoeff_formalTaylor]
 
 end General
 

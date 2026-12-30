@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # The regular Miura transformation
@@ -48,6 +50,7 @@ suffice: if `a` has weight at least `1`, then they do not change its component o
 * `IsSl2Triple.bijOn_constantCoeff_expGauge`: a generic Miura structure on an oper on the formal
   disc is determined by its value at `X = 0`, and all values occur.
 * `IsSl2Triple.miuraFiberEquiv_eq_iff`: the characterization of the bijection.
+* `IsSl2Triple.map_miuraFiberEquiv`: the bijection is natural in the coefficients.
 * `IsSl2Triple.exists_miura_eq`: the regular Miura transformation is surjective.
 
 ## References
@@ -178,6 +181,45 @@ theorem miuraFiberEquiv_eq_iff (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦
   have hyS := t.eq_of_expGauge_sub_expGauge_mem_ker_ad_e (PowerSeries.derivative.restrictScalars K)
     hq' hy x.property.1 (by rw [hyx, hx, sub_self]; exact zero_mem _)
   exact Subtype.ext (hy₀ ▸ hyS ▸ rfl)
+
+/-- **The fibres of the regular Miura transformation are natural in the coefficients.** Let
+`g : R → S` be a homomorphism that carries `q` to `q'` and `x₀` to `x₀'`. It carries the point of
+the fibre over `q` that corresponds to `x₀` to the point of the fibre over `q'` that corresponds to
+`x₀'`. -/
+theorem map_miuraFiberEquiv (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {S : Type*} [CommRing S]
+    [Algebra K S] (g : R →ₐ[K] S) {q : R⟦X⟧ ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⟦X⟧)
+    {q' : S⟦X⟧ ⊗[K] 𝔤} (hq' : q' ∈ (ad K 𝔤 e).ker.baseChange S⟦X⟧)
+    (hqq' : ExtendScalars.map (PowerSeries.mapAlgHom g) LieHom.id q = q')
+    {x₀ : ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R}
+    {x₀' : ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange S}
+    (hx₀ : ExtendScalars.map g LieHom.id (x₀ : R ⊗[K] 𝔤) = x₀') :
+    ExtendScalars.map (PowerSeries.mapAlgHom g) LieHom.id
+      (t.miuraFiberEquiv h1 hq x₀ : R⟦X⟧ ⊗[K] 𝔤) = t.miuraFiberEquiv h1 hq' x₀' := by
+  have hg := PowerSeries.derivative_restrictScalars_mapAlgHom g
+  obtain ⟨u, hu⟩ : ∃ u, t.miuraFiberEquiv h1 hq x₀ = u := ⟨_, rfl⟩
+  obtain ⟨x, hx, hx0, hxu⟩ := (t.miuraFiberEquiv_eq_iff h1 hq).1 hu
+  have hgu : ExtendScalars.map (PowerSeries.mapAlgHom g) LieHom.id (u : R⟦X⟧ ⊗[K] 𝔤) ∈
+      {u | u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange S⟦X⟧ ∧
+        t.miura (PowerSeries.derivative.restrictScalars K) u = q'} := by
+    refine ⟨ExtendScalars.map_mem_baseChange _ le_rfl u.property.1, ?_⟩
+    rw [← t.map_miura _ hg (Submodule.baseChange_mono _
+      (LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h) u.property.1),
+      u.property.2, hqq']
+  have hgx : ExtendScalars.map (PowerSeries.mapAlgHom g) LieHom.id x ∈
+      ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange S⟦X⟧ :=
+    ExtendScalars.map_mem_baseChange _ le_rfl hx
+  rw [hu]
+  refine congrArg Subtype.val ((t.miuraFiberEquiv_eq_iff h1 hq' (u := ⟨_, hgu⟩)).2
+    ⟨_, hgx, ?_, ?_⟩).symm
+  · have hcomp : (PowerSeries.constantCoeffAlgHom K).comp (PowerSeries.mapAlgHom g) =
+        g.comp (PowerSeries.constantCoeffAlgHom K) := by
+      ext F
+      simp [PowerSeries.mapAlgHom_apply]
+    rw [ExtendScalars.map_map, hcomp, ← ExtendScalars.map_map, hx0, hx₀]
+  · have h := congrArg (ExtendScalars.map (PowerSeries.mapAlgHom g) LieHom.id) hxu
+    rw [Derivation.map_expGauge_of_isNilpotent _ hg
+      (t.isNilpotent_ad_of_mem_baseChange_layer two_pos hx), map_add, map_add, hqq'] at h
+    simpa using h
 
 /-- **The regular Miura transformation is surjective.** If `1` is not an eigenvalue of `ad h`, then
 over every commutative `K`-algebra `R` each `q ∈ R⟦X⟧ ⊗ ker (ad e)` is the Miura transform of some

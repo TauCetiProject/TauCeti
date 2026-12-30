@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Operator
 import TauCeti.Data.Nat.Factorial.Field
@@ -18,6 +19,7 @@ This is the formal power series analogue of `Derivation.mapCoeffs` in
 
 A derivation of the coefficient algebra extends coefficientwise to the entire formal power
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
+It is linear in the derivation and preserves brackets (`Derivation.mapCoeffsPowerSeries_lie`).
 It is the action of a constant power series of operators (`Derivation.endEquiv_C_apply`).
 The extension requires no convergence, rank, or characteristic assumption.
 
@@ -95,6 +97,28 @@ theorem constantCoeff_mapCoeffsPowerSeries (D : Derivation R A A) (f : PowerSeri
     constantCoeff (D.mapCoeffsPowerSeries f) = D (constantCoeff f) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_mapCoeffsPowerSeries,
     coeff_zero_eq_constantCoeff_apply]
+
+/-- The coefficientwise extension is additive in the derivation. -/
+@[simp]
+theorem mapCoeffsPowerSeries_add (D E : Derivation R A A) :
+    (D + E).mapCoeffsPowerSeries = D.mapCoeffsPowerSeries + E.mapCoeffsPowerSeries := by
+  ext f n
+  simp
+
+/-- The coefficientwise extension is linear in the derivation. -/
+@[simp]
+theorem mapCoeffsPowerSeries_smul (r : R) (D : Derivation R A A) :
+    (r • D).mapCoeffsPowerSeries = r • D.mapCoeffsPowerSeries := by
+  ext f n
+  simp
+
+/-- The coefficientwise extension preserves the bracket of derivations. -/
+@[simp]
+theorem mapCoeffsPowerSeries_lie {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (D E : Derivation R A A) :
+    ⁅D, E⁆.mapCoeffsPowerSeries = ⁅D.mapCoeffsPowerSeries, E.mapCoeffsPowerSeries⁆ := by
+  ext f n
+  simp [commutator_apply]
 
 /-- Coefficientwise derivation commutes with differentiation in the formal variable. -/
 theorem mapCoeffsPowerSeries_derivative (D : Derivation R A A) (f : PowerSeries A) :

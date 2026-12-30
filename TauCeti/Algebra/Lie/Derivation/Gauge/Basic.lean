@@ -53,6 +53,8 @@ transformation by `exp x`, and the gauge transformations by the exponentials of 
 
 * `LieDerivation.expGauge_eq_sum`: the series truncated at any length that kills `ad x`, and
   `LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero`, at any length that kills `⁅x, A⁆ - D x`.
+* `LieDerivation.expGauge_mem`: a submodule stable under `ad x` that contains `A` and `⁅x, A⁆ - D x`
+  contains the gauge transform.
 * `LieDerivation.expGauge_neg_expGauge` and `LieDerivation.expGauge_expGauge_neg`: `exp (-x)`
   inverts the gauge transformation by `exp x`.
 * `LieDerivation.expGauge_add_of_lie_eq_zero`: the gauge transformations by the exponentials of
@@ -139,6 +141,13 @@ theorem expGauge_zero_left (A : L) : D.expGauge 0 A = A := by
 connection. -/
 theorem expGauge_of_apply_eq_lie {x A : L} (h : D x = ⁅x, A⁆) : D.expGauge x A = A := by
   simp [expGauge, h]
+
+/-- A submodule that is stable under the bracket with `x` and contains `A` and `⁅x, A⁆ - D x`
+contains the gauge transform of `A` by `exp x`. -/
+theorem expGauge_mem {S : Submodule K L} {x A : L} (hx : ∀ y ∈ S, ⁅x, y⁆ ∈ S) (hA : A ∈ S)
+    (hxA : ⁅x, A⁆ - D x ∈ S) : D.expGauge x A ∈ S :=
+  add_mem hA <| sum_mem fun n _ ↦ S.smul_mem _ <|
+    Module.End.pow_apply_mem_of_forall_mem n hx _ hxA
 
 /-- The gauge transformation by `exp x` is the adjoint action `exp (ad x)` minus the right
 logarithmic derivative of `exp x`, written as a series in `ad x`. -/
