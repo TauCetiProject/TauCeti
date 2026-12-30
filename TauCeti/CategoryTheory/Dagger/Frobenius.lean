@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Frobenius
 import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
 import TauCeti.CategoryTheory.Monoidal.Mon

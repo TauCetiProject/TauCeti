@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LargeArgument
@@ -128,15 +129,9 @@ private theorem cexp_sign_mul_pi_mul_I (hσ : σ = 1 ∨ σ = -1) : cexp (σ * �
   · simp
   · simp [Complex.exp_neg]
 
-private theorem cexp_sign_mul_pi_div_two_mul_I (hσ : σ = 1 ∨ σ = -1) :
-    cexp (σ * (π / 2) * I) = σ * I := by
-  rcases hσ with rfl | rfl
-  · simp [exp_pi_div_two_mul_I]
-  · simp [Complex.exp_neg, exp_pi_div_two_mul_I]
-
 private theorem sign_mul_I_mul_cexp (hσ : σ = 1 ∨ σ = -1) (c : ℂ) :
     σ * I * cexp c = cexp (σ * (π / 2) * I + c) := by
-  rw [Complex.exp_add, cexp_sign_mul_pi_div_two_mul_I hσ]
+  rw [Complex.exp_add, exp_sign_mul_pi_div_two_mul_I hσ]
 
 /-- The expansion of `U(a, −z)` at `z = e^w`, in terms of the exponential factor at `z`. -/
 private theorem isBigO_parabolicCylinderU_neg_exp_sub (a : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ)
@@ -181,7 +176,7 @@ private theorem isBigO_parabolicCylinderU_neg_mul_I_exp_sub (a : ℂ) {δ : ℝ}
   have hz (w : ℂ) : cexp (w - (σ * (π / 2) : ℝ) * I) = -σ * I * cexp w := by
     rw [sub_eq_add_neg, Complex.exp_add, Complex.exp_neg]
     push_cast
-    rw [cexp_sign_mul_pi_div_two_mul_I hσ]
+    rw [exp_sign_mul_pi_div_two_mul_I hσ]
     rcases hσ with rfl | rfl <;> simp [mul_comm]
   have hfactor (w : ℂ) : weberFactor (-a) (w - (σ * (π / 2) : ℝ) * I) =
       cexp (-σ * I * π * (a / 2 - 1 / 4)) * cexp (cexp (2 * w) / 4 + (a - 1 / 2) * w) := by

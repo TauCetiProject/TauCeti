@@ -603,6 +603,28 @@ theorem eq_sectionPseudodifferentialDualCLM_comp_sub {m' m'' : ℝ}
   congr 1
   exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
 
+/-- **Recovering a functional from its transpose.** On a compact manifold, let `P : Γ(E) → Γ(F)` and
+`Q : Γ(F) → Γ(E)` be classical pseudodifferential operators with `Q ∘ P ∘ Q = Q`. A functional `T`
+on the bundle tests of `F` which vanishes on the kernel of `Q` is recovered from `T ∘ P` as
+`T = (T ∘ P) ∘ Q`, since `1 - P ∘ Q` takes values in the kernel of `Q`. -/
+theorem sectionPseudodifferentialDualCLM_sectionPseudodifferentialDualCLM_of_comp_comp_eq
+    [CompactSpace M] {m' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (hQPQ : Q ∘ₗ P ∘ₗ Q = Q)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G}
+    (hT : ∀ v, Q v = 0 → T (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) W F v) = 0) :
+    sectionPseudodifferentialDualCLM Q hQ (sectionPseudodifferentialDualCLM P hP T) = T := by
+  ext Φ
+  obtain ⟨v, rfl⟩ := (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) W F).surjective Φ
+  have hv : Q (P (Q v) - v) = 0 := by
+    rw [map_sub, sub_eq_zero]
+    exact LinearMap.congr_fun hQPQ v
+  have h := hT _ hv
+  rw [map_sub, map_sub, sub_eq_zero] at h
+  rwa [sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
+    sectionPseudodifferentialCLM_ofCompactSpace, sectionPseudodifferentialCLM_ofCompactSpace]
+
 /-- Transposition commutes with composing the values of a functional with a continuous linear map,
 for instance with complex conjugation. -/
 theorem sectionPseudodifferentialDualCLM_postcomp {G' : Type*} [AddCommGroup G'] [Module ℝ G']

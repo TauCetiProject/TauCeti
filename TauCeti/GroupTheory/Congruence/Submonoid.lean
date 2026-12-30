@@ -20,6 +20,13 @@ by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`.
 ## Main definitions
 
 * `Submonoid.quotientCon`, `AddSubmonoid.quotientAddCon`: the congruence defined by a submonoid.
+* `Submonoid.quotientConCommGroup`, `AddSubmonoid.quotientAddConAddCommGroup`: the group structure
+  on its quotient when every element of `M` has a multiple in `S`.
+
+## Main results
+
+* `Submonoid.isUnit_coe_quotientCon_iff`: the class of `x` is invertible if and only if `x` has a
+  multiple in `S`.
 -/
 
 public section
@@ -80,5 +87,30 @@ quotient, if and only if it vanishes on `S`. -/]
 theorem quotientCon_le_ker_iff {N : Type*} [MulOneClass N] {f : M →* N} :
     S.quotientCon ≤ Con.ker f ↔ S ≤ MonoidHom.mker f := by
   simp [quotientCon_le_iff, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_mker]
+
+/-- The class of `x` in the quotient by `S.quotientCon` is invertible if and only if `x` has a
+multiple in `S`. -/
+@[to_additive isAddUnit_coe_quotientAddCon_iff
+  /-- The class of `x` in the quotient by `S.quotientAddCon` has a negative if and only if `x + y`
+lies in `S` for some `y`. -/]
+theorem isUnit_coe_quotientCon_iff {x : M} :
+    IsUnit (x : S.quotientCon.Quotient) ↔ ∃ y, x * y ∈ S := by
+  rw [isUnit_iff_exists_inv]
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨y, hy⟩ ↦ ⟨y, S.quotientCon.eq.2 (quotientCon_one_of_mem hy)⟩⟩
+  obtain ⟨y, rfl⟩ := Con.mk'_surjective y
+  obtain ⟨a, -, b, hb, h⟩ := quotientCon_rel_iff.1 (S.quotientCon.eq.1 hy)
+  exact ⟨y * a, by rw [← mul_assoc, h, one_mul]; exact hb⟩
+
+/-- If every element of `M` has a multiple in `S`, the quotient by `S.quotientCon` is a group. -/
+@[to_additive quotientAddConAddCommGroup
+  /-- If for every `x` some `x + y` lies in `S`, the quotient by `S.quotientAddCon` is a group. -/]
+noncomputable abbrev quotientConCommGroup (h : ∀ x, ∃ y, x * y ∈ S) :
+    CommGroup S.quotientCon.Quotient :=
+  have hu (x : S.quotientCon.Quotient) : IsUnit x := by
+    obtain ⟨x, rfl⟩ := Con.mk'_surjective x
+    exact isUnit_coe_quotientCon_iff.2 (h x)
+  { (inferInstance : CommMonoid S.quotientCon.Quotient) with
+    inv x := ↑(hu x).unit⁻¹
+    inv_mul_cancel x := (hu x).val_inv_mul }
 
 end Submonoid

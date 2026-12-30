@@ -30,6 +30,8 @@ square.
 
 ## Main results
 
+* `TauCeti.RSymbols.R_one_right` and `TauCeti.RSymbols.R_one_left`: for the group fusion rules,
+  `R^{g1}_g = R^{1g}_g = 1` in all channels.
 * `TauCeti.RSymbols.R_mul_self_eq_F`: `(R^{gg}_1)² = F^{ggg}_g` if `g * g = 1`.
 
 ## References
@@ -86,6 +88,28 @@ end AbelianCocycle
 variable {M : Type u} [MulOneClass M] [Fintype M] [DecidableEq M] {R : Type v} [CommSemiring R]
   {P : FSymbols R (FusionRules.ofMul M)}
 
+/-- R-symbols of the group fusion rules are normalized at the label `1`: `R^{g1}_g = 1`. This is
+`TauCeti.RSymbols.R_unit_right` with the unit label written as `1`, for any two channels. -/
+@[simp]
+theorem R_one_right (Q : RSymbols P) {g : M} (i : Fin ((FusionRules.ofMul M).N g 1 g))
+    (j : Fin ((FusionRules.ofMul M).N 1 g g)) : Q.R g 1 g i j = 1 := by
+  have h {u : M} (hu : u = (FusionRules.ofMul M).unit) (i j) : Q.R g u g i j = 1 := by
+    subst hu
+    rw [Subsingleton.elim i ((FusionRules.ofMul M).unitRight g),
+      Subsingleton.elim j ((FusionRules.ofMul M).unitLeft g), Q.R_unit_right]
+  exact h FusionRules.ofMul_unit.symm i j
+
+/-- R-symbols of the group fusion rules are normalized at the label `1`: `R^{1g}_g = 1`. This is
+`TauCeti.RSymbols.R_unit_left` with the unit label written as `1`, for any two channels. -/
+@[simp]
+theorem R_one_left (Q : RSymbols P) {g : M} (i : Fin ((FusionRules.ofMul M).N 1 g g))
+    (j : Fin ((FusionRules.ofMul M).N g 1 g)) : Q.R 1 g g i j = 1 := by
+  have h {u : M} (hu : u = (FusionRules.ofMul M).unit) (i j) : Q.R u g g i j = 1 := by
+    subst hu
+    rw [Subsingleton.elim i ((FusionRules.ofMul M).unitLeft g),
+      Subsingleton.elim j ((FusionRules.ofMul M).unitRight g), Q.R_unit_left]
+  exact h FusionRules.ofMul_unit.symm i j
+
 /-- **The R-symbol of an involution is a square root of its F-symbol**: for any R-symbols of the
 group fusion rules and a channel `g ⊗ g → 1`, which exists exactly when `g * g = 1`, the hexagon
 equation at `g, g, g` is `(R^{gg}_1)² = F^{ggg}_g`. -/
@@ -98,12 +122,6 @@ theorem R_mul_self_eq_F (Q : RSymbols P) {g : M}
     ⟨P.F g g g g x y, fun x' y' ↦ by rw [Subsingleton.elim x' x, Subsingleton.elim y' y]⟩
   obtain ⟨r, hr⟩ : ∃ r, ∀ i j, Q.R g g 1 i j = r :=
     ⟨Q.R g g 1 i j, fun i' j' ↦ by rw [Subsingleton.elim i' i, Subsingleton.elim j' j]⟩
-  have hunit {u : M} (hu : u = (FusionRules.ofMul M).unit)
-      (l : Fin ((FusionRules.ofMul M).N g u g)) (m : Fin ((FusionRules.ofMul M).N u g g)) :
-      Q.R g u g l m = 1 := by
-    subst hu
-    rw [Subsingleton.elim l ((FusionRules.ofMul M).unitRight g),
-      Subsingleton.elim m ((FusionRules.ofMul M).unitLeft g), Q.R_unit_right]
   let l : Fin ((FusionRules.ofMul M).N g 1 g) := ⟨0, by simp⟩
   let m : Fin ((FusionRules.ofMul M).N 1 g g) := ⟨0, by simp⟩
   -- The hexagon equation at `g, g, g` reads `z * z = r * z * r`.
@@ -112,7 +130,7 @@ theorem R_mul_self_eq_F (Q : RSymbols P) {g : M}
     rw [Fintype.sum_eq_single 1 fun f hf ↦
       have := FusionRules.isEmpty_fin_ofMul_N (hg.trans_ne hf.symm); Fintype.sum_empty _] at h
     simpa only [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ l,
-      Fintype.sum_subsingleton _ m, hz, hr, hunit FusionRules.ofMul_unit.symm, mul_one] using h
+      Fintype.sum_subsingleton _ m, hz, hr, R_one_right, mul_one] using h
   have hinv : z * P.Finv g g g g y x = 1 := by
     rw [← hz x y, P.F_mul_Finv_apply_of_subsingleton]
   rw [hr, hz]

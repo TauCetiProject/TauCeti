@@ -275,6 +275,27 @@ theorem word_X_pow (i : ι) (n : ℕ) : word (X i ^ n) = n • FreeAddMonoid.of 
 theorem word_X (i : ι) : word (X i) = FreeAddMonoid.of i := by
   rw [← one_nsmul (FreeAddMonoid.of i), ← word_X_pow, pow_one]
 
+/-- The value of a homomorphism at an element depends only on its values at the coordinates which
+occur in the word of the element. -/
+theorem map_congr_of_mem_word {M₀ : Type*} [MonoidWithZero M₀] {f g : CoordinateAxesMonoid ι →*₀ M₀}
+    {a : CoordinateAxesMonoid ι} (h : ∀ i ∈ (word a).toList, f (X i) = g (X i)) : f a = g a := by
+  cases a with
+  | zero => simp
+  | one => simp
+  | X_pow_succ i n => simp [h i (by simp)]
+
+/-- A homomorphism which sends a coordinate to zero also sends the elements to zero whose word
+contains this coordinate. -/
+theorem map_eq_zero_of_mem_word {M₀ : Type*} [MonoidWithZero M₀] {f : CoordinateAxesMonoid ι →*₀ M₀}
+    {a : CoordinateAxesMonoid ι} {i : ι} (hi : i ∈ (word a).toList) (h : f (X i) = 0) :
+    f a = 0 := by
+  cases a with
+  | zero => simp
+  | one => simp at hi
+  | X_pow_succ j n =>
+    obtain rfl : i = j := by simpa [List.mem_replicate] using hi
+    simp [h]
+
 /-- The only nonzero element with the empty word is `1`. -/
 theorem word_eq_zero_iff {a : CoordinateAxesMonoid ι} (ha : a ≠ 0) : word a = 0 ↔ a = 1 := by
   cases a with

@@ -36,13 +36,13 @@ universe w
 
 namespace TauCeti
 
-variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
-  {M E : Type w} [TopologicalSpace M] [T2Space M]
+variable {M E : Type w} [TopologicalSpace M] [T2Space M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
 
 /-- A transport-invariant family of local homology classes is represented near every point by a
 single relative class. This holds in every degree, not only in the dimension of the manifold. -/
-theorem exists_mem_nhds_localHomologyRestriction_eq_of_invariant (k : ℕ)
+theorem exists_mem_nhds_localHomologyRestriction_eq_of_invariant {Λ : Type*} [Ring Λ]
+    (N : ModuleCat.{w} Λ) (k : ℕ)
     (α : ∀ x : M, (localHomology N {x} k : ModuleCat.{w} Λ))
     (hα : ∀ {x y : FundamentalGroupoid M} (f : x ⟶ y),
       localHomologyTransport N M E k f (α x.as) = α y.as) (x : M) :
@@ -55,6 +55,8 @@ theorem exists_mem_nhds_localHomologyRestriction_eq_of_invariant (k : ℕ)
       localHomologyRestriction_comp_localHomologyTransport N φ hK hKc hKφ γ hγ k)
     isOpen_univ (s := fun y ↦ α y) (fun γ _ ↦ hα (Path.Homotopic.Quotient.mk γ)) ⟨x, mem_univ x⟩
   exact ⟨_, hU, β, hβ⟩
+
+variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
 
 /-- A parallel family of top-dimensional local classes glues uniquely over a compact subset.
 The compatibility hypothesis is path transport, rather than the existence of local lifts. -/

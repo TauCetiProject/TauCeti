@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The Fourier transform of a compactly supported function
@@ -26,6 +28,9 @@ By the identity theorem on complex lines, the Fourier transform of such an `f` c
 nonempty open set unless `f = 0` almost everywhere. In particular, in positive dimension a nonzero
 integrable function and its Fourier transform are not both compactly supported.
 
+On a finite-dimensional real inner product space, all moments of an integrable function with
+compact support are integrable, so its Fourier transform is smooth.
+
 ## Main results
 
 * `MeasureTheory.Integrable.differentiable_integral_cexp_smul_of_hasCompactSupport`: for `f`
@@ -38,6 +43,8 @@ integrable function and its Fourier transform are not both compactly supported.
   compact support whose Fourier transform vanishes near one point is zero almost everywhere.
 * `TauCeti.ae_eq_zero_of_hasCompactSupport_fourier`: in positive dimension, an integrable function
   is zero almost everywhere if it and its Fourier transform have compact support.
+* `MeasureTheory.Integrable.contDiff_fourier_of_hasCompactSupport`: the Fourier transform of an
+  integrable function with compact support is smooth.
 
 ## References
 
@@ -52,7 +59,7 @@ integrable function and its Fourier transform are not both compactly supported.
 public section
 
 open MeasureTheory Filter Topology
-open scoped FourierTransform Real RealInnerProductSpace
+open scoped ContDiff FourierTransform Real RealInnerProductSpace
 
 namespace TauCeti
 
@@ -153,5 +160,18 @@ theorem ae_eq_zero_of_hasCompactSupport_fourier [Nontrivial V] (hf : Integrable 
   exact hf.ae_eq_zero_of_fourier_eventuallyEq_zero hc (notMem_tsupport_iff_eventuallyEq.1 hξ₀)
 
 end Support
+
+section Smooth
+
+variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E] {f : V → E}
+
+/-- **The Fourier transform of an integrable function with compact support is smooth**, since all
+the moments `‖v‖ ^ i ‖f v‖` of such a function are integrable. -/
+theorem _root_.MeasureTheory.Integrable.contDiff_fourier_of_hasCompactSupport (hf : Integrable f)
+    (hfc : HasCompactSupport f) : ContDiff ℝ ∞ (𝓕 f) :=
+  Real.contDiff_fourier (N := ⊤) fun i _ ↦ hf.integrable_pow_mul_norm_of_hasCompactSupport hfc i
+
+end Smooth
 
 end TauCeti
