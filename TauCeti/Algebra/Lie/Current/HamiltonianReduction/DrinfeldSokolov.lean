@@ -151,13 +151,9 @@ theorem evalFirstOrder_restrictSlice (q u : ν → K⸨X⸩) (hq : ∃ N, IsPole
     (hu : ∃ N, IsPoleBound u N) (g : LaurentCoordinateAlgebra ι K) :
     LaurentCoordinateAlgebra.evalFirstOrder q u hq hu (restrictSlice c κ f p g) =
       evalFirstOrder c κ (sliceConnection f p q) (∑ j, u j ⊗ₜ p j) g := by
-  let _ : TopologicalSpace (DualNumber K) := ⊥
-  have : DiscreteTopology (DualNumber K) := ⟨rfl⟩
-  refine AlgHom.congr_fun (algHom_ext_of_continuous
-    (φ := (LaurentCoordinateAlgebra.evalFirstOrder q u hq hu).comp (restrictSlice c κ f p))
-    ((LaurentCoordinateAlgebra.continuous_evalFirstOrder hq hu).comp
-      (continuous_restrictSlice c κ f p))
-    (continuous_evalFirstOrder c κ _ _) fun i j ↦ ?_) g
+  rw [evalFirstOrder_def]
+  refine evalFirstOrder_apply_eq_evalFirstOrder hq hu _ _ (continuous_restrictSlice c κ f p)
+    (fun i j ↦ ?_) g
   by_cases hj : j = 0 <;> ext <;>
     simp [sliceConnection_def, HahnSeries.coeff_one, hj, mul_comm, algebraMap_eq_inl',
       fst_sum, snd_sum]
@@ -204,8 +200,7 @@ private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
   have h (P : 𝔤 →ₗ[K] 𝔤) (x : S⸨X⸩ ⊗[K] 𝔤) :
       ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ x) =
         P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id x) := by
-    have hid : ((LieHom.id : 𝔤 →ₗ⁅K⁆ 𝔤) : 𝔤 →ₗ[K] 𝔤) = LinearMap.id := by ext; simp
-    simpa only [ExtendScalars.map_apply, hid, LinearMap.rTensor_def] using
+    simpa only [ExtendScalars.map_id_eq_rTensor_apply] using
       LinearMap.rTensor_baseChange (HahnSeries.mapAlgHom F) x P
   simp [projSlice, h]
 

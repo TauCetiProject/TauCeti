@@ -103,8 +103,9 @@ Drinfeld–Sokolov slice the argument is the energy–momentum series
 def operEnergyMomentumHom : LaurentCoordinateAlgebra Unit K →ₐ[K] LaurentCoordinateAlgebra ν K :=
   pullback (fun N _ ↦ ∑ l, κ f (p l) • genericTuple ν K N l) (fun _ ↦ exists_isPoleBound _)
     fun N _ ↦ by
-      rw [← HahnSeries.mapAlgHom_apply]
-      simp [HahnSeries.mapAlgHom_apply]
+      -- Linear combinations are preserved because `HahnSeries.map` is the homomorphism `mapAlgHom`.
+      simp only [← HahnSeries.mapAlgHom_apply, map_sum, map_smul]
+      simp only [HahnSeries.mapAlgHom_apply, map_stageRestrict_genericTuple]
 
 /-- The substitution of the energy–momentum series is continuous. -/
 theorem continuous_operEnergyMomentumHom : Continuous (operEnergyMomentumHom κ f p) :=
@@ -120,8 +121,9 @@ theorem eval_operEnergyMomentumHom (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBoun
   rw [operEnergyMomentumHom, eval_pullback _ _ _ hq hN]
   congr 2
   ext _ : 1
-  rw [← HahnSeries.mapAlgHom_apply]
-  simp [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
+  -- Linear combinations are preserved because `HahnSeries.map` is the homomorphism `mapAlgHom`.
+  simp only [← HahnSeries.mapAlgHom_apply, map_sum, map_smul]
+  simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
 
 /-- The image of the coordinate `q_j` is `∑ l, κ(f, p l) q_(l,j)`. -/
 @[simp]
@@ -139,14 +141,8 @@ theorem evalFirstOrder_operEnergyMomentumHom (q q' : ν → K⸨X⸩) (hq : ∃ 
     LaurentCoordinateAlgebra.evalFirstOrder q q' hq hq' (operEnergyMomentumHom κ f p u) =
       LaurentCoordinateAlgebra.evalFirstOrder (fun _ ↦ ∑ l, κ f (p l) • q l)
         (fun _ ↦ ∑ l, κ f (p l) • q' l) (exists_isPoleBound _) (exists_isPoleBound _) u := by
-  let _ : TopologicalSpace (DualNumber K) := ⊥
-  have : DiscreteTopology (DualNumber K) := ⟨rfl⟩
-  exact AlgHom.congr_fun (algHom_ext_of_continuous
-    (φ := (LaurentCoordinateAlgebra.evalFirstOrder q q' hq hq').comp (operEnergyMomentumHom κ f p))
-    ((LaurentCoordinateAlgebra.continuous_evalFirstOrder hq hq').comp
-      (continuous_operEnergyMomentumHom κ f p))
-    (LaurentCoordinateAlgebra.continuous_evalFirstOrder _ _)
-    fun ⟨⟩ j ↦ by ext <;> simp [fst_sum, snd_sum]) u
+  exact evalFirstOrder_apply_eq_evalFirstOrder hq hq' _ _ (continuous_operEnergyMomentumHom κ f p)
+    (fun ⟨⟩ j ↦ by ext <;> simp [fst_sum, snd_sum]) u
 
 end OperEnergyMomentum
 

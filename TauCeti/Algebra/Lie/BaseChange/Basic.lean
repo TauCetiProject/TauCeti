@@ -26,8 +26,8 @@ submodules that need not be Lie submodules also pass to the base change.
   Lie bracket.
 * `LieAlgebra.ExtendScalars.map_smulₛₗ`: the extension of a Lie homomorphism along a homomorphism of
   coefficient algebras is semilinear.
-* `LieAlgebra.ExtendScalars.map_id_apply`: the Lie homomorphism `map f LieHom.id` on scalar
-  extensions acts by `LinearMap.rTensor`.
+* `LieAlgebra.ExtendScalars.map_id_eq_rTensor_apply`: the Lie homomorphism `map f LieHom.id` on
+  scalar extensions acts by `LinearMap.rTensor`.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
 * `LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`: over a flat extension of scalars the
@@ -71,7 +71,7 @@ theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
 /-- The Lie homomorphism on scalar extensions given by a homomorphism `f` of coefficient algebras
 acts by `f` on the first tensor factor. This is not a simp lemma, because the lemmas on brackets are
 stated in terms of `map`. -/
-theorem map_id_apply {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+theorem map_id_eq_rTensor_apply {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
     [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] (f : A →ₐ[R] B) (z : A ⊗[R] L) :
     map f LieHom.id z = f.toLinearMap.rTensor L z := by
   have hid : ((LieHom.id : L →ₗ⁅R⁆ L) : L →ₗ[R] L) = LinearMap.id := by ext; simp

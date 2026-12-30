@@ -175,12 +175,9 @@ theorem evalFirstOrder_energyMomentumHom (hκs : κ.IsSymm) (A B : currentAlgebr
         (fun _ ↦ κ.baseChange k⸨X⸩ A B +
           relativeLaurentSeriesDerivation k k (κ.baseChange k⸨X⸩ B (1 ⊗ₜ ρ)))
         (exists_isPoleBound _) (exists_isPoleBound _) u := by
-  let _ : TopologicalSpace (DualNumber k) := ⊥
-  have : DiscreteTopology (DualNumber k) := ⟨rfl⟩
-  refine AlgHom.congr_fun (algHom_ext_of_continuous
-    (φ := (evalFirstOrder c κ A B).comp (energyMomentumHom c hκb ρ))
-    ((continuous_evalFirstOrder c κ A B).comp (continuous_energyMomentumHom c hκb ρ))
-    (LaurentCoordinateAlgebra.continuous_evalFirstOrder _ _) fun i j ↦ ?_) u
+  rw [evalFirstOrder_def]
+  refine evalFirstOrder_apply_eq_evalFirstOrder _ _ _ _ (continuous_energyMomentumHom c hκb ρ)
+    (fun i j ↦ ?_) u
   have hε : (HahnSeries.single 0 DualNumber.eps : (DualNumber k)⸨X⸩) ^ 2 = 0 := by
     rw [HahnSeries.single_pow, DualNumber.eps_pow_two]; simp
   have hε' : relativeLaurentSeriesDerivation k (DualNumber k)
@@ -192,7 +189,7 @@ theorem evalFirstOrder_energyMomentumHom (hκs : κ.IsSymm) (A B : currentAlgebr
     energyMomentum_add_smul ρ hκs _ _ hε hε', LinearMap.BilinForm.baseChange_rTensor_rTensor,
     LinearMap.BilinForm.baseChange_rTensor_one_tmul, energyMomentum_rTensor,
     relativeLaurentSeriesDerivation_mapAlgHom, ← map_add] at h
-  rw [AlgHom.comp_apply, ← h]
+  rw [← evalFirstOrder_def, ← h]
   ext <;> simp [algebraMap_eq_inl', mul_add, add_mul]
 
 end Functions

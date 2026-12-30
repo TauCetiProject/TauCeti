@@ -518,6 +518,15 @@ def evalFirstOrder (A B : currentAlgebra k L) : LaurentCoordinateAlgebra ι k �
     (exists_isPoleBound_connectionCoordinates b κ A)
     (exists_isPoleBound_connectionCoordinates b κ B)
 
+/-- Evaluation at a first-order deformation of a connection is evaluation at the first-order
+deformation of the tuple of its coordinates. -/
+theorem evalFirstOrder_def (A B : currentAlgebra k L) :
+    evalFirstOrder b κ A B =
+      LaurentCoordinateAlgebra.evalFirstOrder (connectionCoordinates b κ A)
+        (connectionCoordinates b κ B) (exists_isPoleBound_connectionCoordinates b κ A)
+        (exists_isPoleBound_connectionCoordinates b κ B) :=
+  (rfl)
+
 @[simp]
 theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
     evalFirstOrder b κ A B (coord i j) =
@@ -628,7 +637,7 @@ variable {S T : Type*} [CommRing S] [Algebra k S] [CommRing T] [Algebra k T] (g 
 theorem connectionCoordinates_map (A : S⸨X⸩ ⊗[k] L) (i : ι) :
     connectionCoordinates b κ (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A)
       i = (connectionCoordinates b κ A i).map g := by
-  rw [LieAlgebra.ExtendScalars.map_id_apply, connectionCoordinates_rTensor]
+  rw [LieAlgebra.ExtendScalars.map_id_eq_rTensor_apply, connectionCoordinates_rTensor]
 
 variable {b κ} in
 /-- The statement of `TauCeti.CurrentAlgebra.rTensor_genericConnection` for the map
@@ -638,7 +647,7 @@ theorem map_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stag
     (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
     LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection b hκb N) =
       A := by
-  rw [LieAlgebra.ExtendScalars.map_id_apply, rTensor_genericConnection hκb F h]
+  rw [LieAlgebra.ExtendScalars.map_id_eq_rTensor_apply, rTensor_genericConnection hκb F h]
 
 /-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
 a connection is the image of the value. -/
@@ -655,7 +664,7 @@ theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : cu
       LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k T)) LieHom.id
     evalConnection b κ (φ A + (HahnSeries.single 0 (F DualNumber.eps) : T⸨X⸩) • φ B) =
       F.comp (evalFirstOrder b κ A B) := by
-  simpa only [LieAlgebra.ExtendScalars.map_id_apply] using
+  simpa only [LieAlgebra.ExtendScalars.map_id_eq_rTensor_apply] using
     evalConnection_rTensor_add_smul_rTensor b κ F A B
 
 end Map
