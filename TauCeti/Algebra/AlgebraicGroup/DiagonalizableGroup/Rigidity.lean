@@ -199,10 +199,10 @@ theorem exists_forall_mul_mapDomain_mul_inv_eq [IsAlgClosed K] {X : Type u} [Com
     ← pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom _ _ _ hψ,
     pointsHomOfBaseChange_monoidAlgebraBaseChange]
 
-/-- **Diagonalizable subgroups are conjugate on points to subgroups over the smaller field.** Let `K`
-be an algebraically closed extension of an algebraically closed field `k`, and let `G` be an affine
-group of finite type over `k`. For each closed embedding `D(X)_K → G_K` there are a closed embedding
-`D(X) → G` over `k` and an element of `G(K)` that conjugates the second homomorphism
+/-- **Diagonalizable subgroups are conjugate on points to subgroups over the smaller field.** Let
+`K` be an algebraically closed extension of an algebraically closed field `k`, and let `G` be an
+affine group of finite type over `k`. For each closed embedding `D(X)_K → G_K` there are a closed
+embedding `D(X) → G` over `k` and an element of `G(K)` that conjugates the second homomorphism
 `D(X)(K) → G(K)` to the first. If `X` has torsion of order the characteristic of `k`, this is weaker
 than conjugacy of the two subgroup schemes. This is a case of
 `exists_forall_mul_mapDomain_mul_inv_eq`: the group `X` is finitely generated, because `G` is of

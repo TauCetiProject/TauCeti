@@ -90,8 +90,8 @@ end TauCeti
 is invertible.** Let `G` be a finitely generated commutative group, let `M` be a separably
 closed field and let `a ≠ 1`. If the order of `a` is finite, assume that it is invertible in `M`.
 Then there is a homomorphism `φ : G →* Mˣ` of finite order invertible in `M` such that `φ a ≠ 1`. -/
-theorem CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one {G : Type*} [CommGroup G] [IsMulFG G]
-    (M : Type*) [Field M] [IsSepClosed M] {a : G} (ha : a ≠ 1)
+theorem CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one {G : Type*} [CommGroup G]
+    [IsMulFG G] (M : Type*) [Field M] [IsSepClosed M] {a : G} (ha : a ≠ 1)
     (hM : orderOf a ≠ 0 → (orderOf a : M) ≠ 0) :
     ∃ φ : G →* Mˣ, (orderOf φ : M) ≠ 0 ∧ φ a ≠ 1 := by
   -- Choose a prime `q ≠ 0` in `M` that divides the order of `a`.
