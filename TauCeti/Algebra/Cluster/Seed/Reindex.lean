@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.LinearAlgebra.Finsupp.LSum
 
+import TauCeti.Logic.Equiv.Set
+
 /-!
 # Relabelling realized cluster seeds
 
@@ -44,7 +46,7 @@ variable (hr : ∀ k, eI (row k) = row' (eK k))
 /-- The induced bijection between the frozen labels of two compatible mutable embeddings. -/
 def frozenEquiv :
     {i : I // i ∉ Set.range row} ≃ {i : I' // i ∉ Set.range row'} :=
-  eI.subtypeEquiv fun i ↦ not_congr (ExchangeMatrix.apply_mem_range_row_iff eI eK hr i).symm
+  eI.subtypeEquiv fun i ↦ not_congr (eI.apply_mem_range_iff_of_comm eK hr i).symm
 
 @[simp]
 theorem frozenEquiv_apply_val (j : {i : I // i ∉ Set.range row}) :
@@ -102,7 +104,7 @@ theorem domLCongr_mem_chartExponents_iff (S' : Set {i : I' // i ∉ Set.range ro
   · intro h i' hi' hS'
     obtain ⟨i, rfl⟩ := eI.surjective i'
     rw [Finsupp.domLCongr_apply_apply]
-    exact h i ((ExchangeMatrix.apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
+    exact h i ((eI.apply_mem_range_iff_of_comm eK hr i).not.mp hi') hS'
 
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
   [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I']

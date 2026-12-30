@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.AdaptedBasis
 
 import Mathlib.LinearAlgebra.Basis.Bilinear
-import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
+import TauCeti.LinearAlgebra.BilinearMap.Basis
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -48,34 +48,9 @@ section OfBasis
 
 variable (b : Module.Basis I ℤ N) (S : Set I) (w : I → ℕ) (ω : I → I → ℚ)
 
-/-- The bilinear form with prescribed values on pairs of basis vectors. -/
-private def basisForm : N →ₗ[ℤ] N →ₗ[ℤ] ℚ :=
-  b.constr ℤ fun i ↦ b.constr ℤ (ω i)
-
-@[simp]
-private theorem basisForm_basis (i j : I) : basisForm b ω (b i) (b j) = ω i j := by
-  simp [basisForm, Module.Basis.constr_basis]
-
-private theorem basisForm_skew (hskew : ∀ i j, ω i j = -ω j i) (x y : N) :
-    basisForm b ω x y = -basisForm b ω y x := by
-  have h : basisForm b ω = -(basisForm b ω).flip :=
-    LinearMap.ext_basis b b fun i j ↦ by simpa using hskew i j
-  exact LinearMap.congr_fun₂ h x y
-
-/-- If `basisForm b ω` is integral on two families of vectors, it is integral on their spans. -/
-private theorem basisForm_den_eq_one {s t : Set N}
-    (h : ∀ x ∈ s, ∀ y ∈ t, (basisForm b ω x y).den = 1) {x y : N}
-    (hx : x ∈ Submodule.span ℤ s) (hy : y ∈ Submodule.span ℤ t) :
-    (basisForm b ω x y).den = 1 := by
-  obtain ⟨n, hn⟩ := LinearMap.BilinMap.apply_apply_mem_of_mem_span
-    (LinearMap.range (Int.castAddHom ℚ).toIntLinearMap) s t (basisForm b ω)
-    (fun x hx y hy ↦ ⟨_, Rat.intCast_num_of_den_eq_one (h x hx y hy)⟩) x y hx hy
-  rw [← hn]
-  exact Rat.den_intCast n
-
-private theorem basisForm_basis_nsmul (i j : I) :
-    basisForm b ω (b i) (w j • b j) = ω i j * w j := by
-  rw [map_nsmul, basisForm_basis, nsmul_eq_mul, mul_comm]
+private theorem constr₂_basis_nsmul (i j : I) :
+    b.constr₂ b ω (b i) (w j • b j) = ω i j * w j := by
+  rw [map_nsmul, b.constr₂_basis, nsmul_eq_mul, mul_comm]
 
 variable [Module.Finite ℤ N] [Module.Free ℤ N] (hw : ∀ i, 0 < w i) (hskew : ∀ i j, ω i j = -ω j i)
   (hint : ∀ i j, i ∈ S ∨ j ∈ S → (ω i j * w j).den = 1)
@@ -91,16 +66,17 @@ def ofBasis : SkewLatticeDatum N where
   dualSublattice_finiteIndex :=
     have := Module.Finite.finite_basis b
     b.finiteIndex_span_range_nsmul w fun i ↦ (hw i).ne'
-  form := basisForm b ω
-  form_skew := basisForm_skew b ω hskew
-  form_unfrozen_dualSublattice_den_eq_one := basisForm_den_eq_one b ω <| by
+  form := b.constr₂ b ω
+  form_skew := LinearMap.apply_eq_neg_apply_of_basis b fun i j ↦ by simpa using hskew i j
+  form_unfrozen_dualSublattice_den_eq_one := LinearMap.den_apply_apply_eq_one_of_mem_span _ <| by
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, rfl⟩
-    rw [basisForm_basis_nsmul]
+    rw [constr₂_basis_nsmul]
     exact hint i j (.inl hi)
   form_unfrozen_inf_dualSublattice_den_eq_one x {y} hy :=
-    basisForm_den_eq_one b ω (s := Set.range b) (t := (fun i ↦ w i • b i) '' S) (by
+    LinearMap.den_apply_apply_eq_one_of_mem_span _
+      (s := Set.range b) (t := (fun i ↦ w i • b i) '' S) (by
       rintro _ ⟨i, rfl⟩ _ ⟨j, hj, rfl⟩
-      rw [basisForm_basis_nsmul]
+      rw [constr₂_basis_nsmul]
       exact hint i j (.inr hj)) (b.mem_span x) (by
       simpa only [natCast_zsmul] using (b.span_image_inf_span_range_smul S fun i ↦ (w i : ℤ)).le
         (by simpa only [natCast_zsmul] using hy))
@@ -116,7 +92,7 @@ theorem ofBasis_dualSublattice :
 /-- The form of `ofBasis` has the prescribed values on the basis. -/
 theorem ofBasis_form_basis (i j : I) :
     (ofBasis b S w ω hw hskew hint).form (b i) (b j) = ω i j :=
-  basisForm_basis b ω i j
+  b.constr₂_basis b ω i j
 
 namespace AdaptedBasis
 

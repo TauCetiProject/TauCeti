@@ -34,7 +34,7 @@ def typeBTwoExchangeMatrix : ExchangeMatrix (Function.Embedding.refl (Fin 2)) wh
 theorem typeBTwoExchangeMatrix_fzToLatticeWeight :
     typeBTwoExchangeMatrix.fzToLatticeWeight = ![1, 2] := by
   have hL : typeBTwoExchangeMatrix.symmetrizerLcm = 2 := by
-    rw [ExchangeMatrix.symmetrizerLcm_def, typeBTwoExchangeMatrix]
+    rw [ExchangeMatrix.symmetrizerLcm_eq_lcm_univ, typeBTwoExchangeMatrix]
     decide
   funext i
   refine (typeBTwoExchangeMatrix.fzToLatticeWeight_row i).trans ?_
