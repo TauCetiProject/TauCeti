@@ -88,8 +88,10 @@ private def swapMapRightSwapAppIso (U : LocallyDiscrete Cᵒᵖ) :
   NatIso.ofComponents (fun x ↦ CategoricalPullback.mkIso (Iso.refl ((κ.app U).toFunctor.obj x.fst))
     (Iso.refl x.snd) (by
       let E := (Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e U)).app x.fst
-      have hE : E.hom = (e.hom.as.app U).toNatTrans.app x.fst := by simp [E]
-      have hE' : E.inv = (e.inv.as.app U).toNatTrans.app x.fst := by simp [E]
+      have hE : E.hom = (e.hom.as.app U).toNatTrans.app x.fst :=
+        congrArg (fun m ↦ m.toNatTrans.app x.fst) (Pseudofunctor.StrongTrans.isoApp_hom e U)
+      have hE' : E.inv = (e.inv.as.app U).toNatTrans.app x.fst :=
+        congrArg (fun m ↦ m.toNatTrans.app x.fst) (Pseudofunctor.StrongTrans.isoApp_inv e U)
       let i := liftIso β α (fst β α') (snd β α' ≫ κ) (mapRightSquareIso β κ e) U
         (((swap α' β).app U).toFunctor.obj x)
       have hi : i = x.iso.symm ≪≫ E :=
