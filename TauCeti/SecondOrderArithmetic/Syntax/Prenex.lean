@@ -14,6 +14,8 @@ import TauCeti.ModelTheory.Semantics
 This file provides level-preserving prenex combinators and a prenex normal form conversion for
 arithmetical `L₂`-formulas over `TauCeti.SecondOrderArithmetic.Syntax.Hierarchy`:
 
+* `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `wrapQInduction`: uniform quantifier wrapper
+  for `∃ⁿ`/`∀ⁿ` and size-based induction principle peeling leading non-`Σ⁰₀` number quantifiers.
 * `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`, and
   `prenexAllLtN`: level-preserving prenex combinators for conjunction, disjunction, implication,
   and bounded number quantifiers (inspired by `Mathlib.ModelTheory.Complexity`).
@@ -82,9 +84,19 @@ private theorem isSigma00_baseOp (isAnd : Bool) {n s : ℕ} {φ ψ : BoundedForm
   · exact hφ.sup hψ
   · exact hφ.inf hψ
 
-private def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+/-- Uniform wrapper for an unbounded number quantifier: `∃ⁿ` when `isEx = true` and `∀ⁿ` when
+`isEx = false`. -/
+def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
     BoundedFormula L2 α β n s :=
   if isEx then ∃ⁿ φ else ∀ⁿ φ
+
+/-- `wrapQ true` wraps a formula in an existential number quantifier `∃ⁿ`. -/
+@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    wrapQ true φ = ∃ⁿ φ := (rfl)
+
+/-- `wrapQ false` wraps a formula in a universal number quantifier `∀ⁿ`. -/
+@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    wrapQ false φ = ∀ⁿ φ := (rfl)
 
 private theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
     (φ : BoundedFormula L2 α β (n + 1) s) :
@@ -235,7 +247,9 @@ private theorem opProp_quant_left {γ : Type*} [Nonempty γ] (isAnd isEx : Bool)
       if isEx then ∃ x, opProp isAnd (P x) Q else ∀ x, opProp isAnd (P x) Q := by
   cases isEx <;> [exact opProp_forall_left isAnd P Q; exact opProp_exists_left isAnd P Q]
 
-private theorem wrapQInduction (isEx : Bool) {s : ℕ}
+/-- Size-based induction principle on `L₂`-formulas peeling leading non-`Σ⁰₀` quantifiers of kind
+`isEx` (`∃ⁿ` when `true`, `∀ⁿ` when `false`). -/
+theorem wrapQInduction (isEx : Bool) {s : ℕ}
     {P : ∀ {n : ℕ}, BoundedFormula L2 α β n s → Prop}
     (sigma00 : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s}, φ.IsSigma00 → P φ)
     (wrap : ∀ {n : ℕ} {ψ : BoundedFormula L2 α β (n + 1) s},
