@@ -37,8 +37,11 @@ theorem Subgroup.tsum_quotient_out_of_le {G : Type*} [Group G] {L M : Subgroup G
   let e := Subgroup.quotientEquivProdOfLE hLM
   have he (q : G ⧸ L) : f (e q).1.out = f q.out := by
     induction q using QuotientGroup.induction_on with | _ g
-    rw [QuotientGroup.apply_out_mk fun g k hk ↦ hf g k (hLM hk)]
-    exact QuotientGroup.apply_out_mk hf g
+    have h1 : (e g).1 = (g : G ⧸ M) := by
+      rw [Subgroup.quotientEquivProdOfLE_apply]
+      exact Quotient.map'_mk'' id (fun _ _ h ↦
+        QuotientGroup.leftRel_apply.2 (hLM (QuotientGroup.leftRel_apply.1 h))) g
+    rw [h1, QuotientGroup.apply_out_mk hf, QuotientGroup.apply_out_mk fun g k hk ↦ hf g k (hLM hk)]
   calc
     _ = ∑' p : (G ⧸ M) × (M ⧸ L.subgroupOf M), f p.1.out := by
       simp_rw [← he]
@@ -50,7 +53,7 @@ theorem Subgroup.tsum_quotient_out_of_le {G : Type*} [Group G] {L M : Subgroup G
 @[to_additive /-- Reindexing a sum over the cosets of `L` along an isomorphism `ψ`: the sum of
 `f ∘ ψ` over `G ⧸ L` is the sum of `f` over `G' ⧸ ψ(L)`. -/]
 theorem Subgroup.tsum_quotient_out_comp_mulEquiv {G G' M : Type*} [Group G] [Group G']
-    [AddCommMonoid M] [TopologicalSpace M] (ψ : G ≃* G') (L : Subgroup G) {f : G' → M}
+    [AddCommMonoid M] [TopologicalSpace M] (L : Subgroup G) (ψ : G ≃* G') {f : G' → M}
     (hf : ∀ g, ∀ k ∈ L, f (g * ψ k) = f g) :
     ∑' q : G ⧸ L, f (ψ q.out) = ∑' q : G' ⧸ L.map ψ.toMonoidHom, f q.out := by
   rw [← (Equiv.ofBijective _ (Subgroup.mk_mulEquiv_out_bijective ψ (H := L)

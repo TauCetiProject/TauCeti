@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Combinatorics.Hall.Basic
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # Fraction fields of discrete valuation rings
@@ -26,6 +28,10 @@ each element of the fraction field by a unit of the ring
 (`IsDiscreteValuationRing.exists_smul_eq_units_smul`). In a vector space over the fraction field
 with a semilinear action, a scalar and a group element can therefore be exchanged when testing
 membership in a submodule over the ring (`IsDiscreteValuationRing.smul_smul_mem_iff`).
+
+A discrete valuation ring has infinitely many units, so finitely many nonzero elements of the
+fraction field become distinct after multiplying them by suitable units of the ring
+(`IsDiscreteValuationRing.exists_injective_unitsMap_mul`).
 -/
 
 public section
@@ -112,3 +118,31 @@ theorem IsDiscreteValuationRing.smul_smul_mem_iff {G R K V : Type*} [Group G] [C
     {N : Submodule R V} {g : G} {x : K} {v : V} : x • g • v ∈ N ↔ g • x • v ∈ N := by
   obtain ⟨u, hu⟩ := exists_smul_eq_units_smul (R := R) g x
   rw [smul_distrib_smul g x v, hu, Units.smul_def, smul_assoc, N.smul_mem_iff_of_isUnit u.isUnit]
+
+/-- Finitely many units of an algebra over a discrete valuation ring `R` in which `R` embeds, such
+as the fraction field of `R`, become distinct after multiplying them by suitable units of `R`. -/
+theorem IsDiscreteValuationRing.exists_injective_unitsMap_mul {R K m : Type*} [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [CommSemiring K] [Algebra R K] [FaithfulSMul R K]
+    [Finite m] (t : m → Kˣ) :
+    ∃ u : m → Rˣ, Function.Injective fun i ↦ Units.map (algebraMap R K : R →* K) (u i) * t i := by
+  classical
+  have := Fintype.ofFinite m
+  have : Infinite Rˣ := by
+    have := (TauCeti.IsLocalRing.infinite_maximalIdeal (not_isField R)).to_subtype
+    refine Infinite.of_injective (fun x : IsLocalRing.maximalIdeal R ↦
+      (IsLocalRing.isUnit_one_sub_self_of_mem_nonunits (x : R) x.property).unit) fun x y h ↦ ?_
+    simpa [Units.ext_iff] using h
+  -- by Hall's theorem it is enough to choose `u i` in a set with as many elements as `m`
+  obtain ⟨T, hT⟩ := Infinite.exists_subset_card_eq Rˣ (Fintype.card m)
+  let T' (i : m) : Finset Kˣ := T.map ⟨fun v ↦ Units.map (algebraMap R K : R →* K) v * t i,
+    (mul_left_injective _).comp (Units.map_injective (FaithfulSMul.algebraMap_injective R K))⟩
+  obtain ⟨g, hg, hgT⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective T').1 fun s ↦ by
+    obtain rfl | ⟨i, hi⟩ := s.eq_empty_or_nonempty
+    · simp
+    · calc
+        s.card ≤ (T' i).card := by simpa [T', hT] using s.card_le_univ
+        _ ≤ _ := Finset.card_le_card (Finset.subset_biUnion_of_mem T' hi)
+  choose u hu using fun i ↦ Finset.mem_map.1 (hgT i)
+  refine ⟨u, ?_⟩
+  convert hg with i
+  exact (hu i).2

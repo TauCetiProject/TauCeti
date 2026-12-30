@@ -54,10 +54,9 @@ variable {m K : Type*} [Fintype m] [LinearOrder m] [Field K] {O : ValuationSubri
 local notation "x₀" => (QuotientGroup.mk (1 : GL m K) : GL m K ⧸ integralGL O K m)
 
 omit [IsDiscreteValuationRing O] [Finite (ResidueField O)] in
-/-- For a minimal root `p` of an ideal `S`, the transvection `1 + c E_p` keeps the base point in its
-orbit under `rootIdealGroup K (S \ {p})` exactly when `c ∈ O`. -/
+/-- For a minimal element `p` of a set `S` of positive roots, the transvection `1 + c E_p` keeps the
+base point in its orbit under `rootIdealGroup K (S \ {p})` exactly when `c ∈ O`. -/
 private theorem transvectionUnit_smul_mem_orbit_iff {S : Set (m × m)} {p : m × m} (hlt : p.1 < p.2)
-    (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S)
     (hp : ∀ q ∈ S, p.1 ≤ q.1 → q.2 ≤ p.2 → q = p) {c : K} :
     transvectionUnit hlt.ne c • x₀ ∈ orbit (rootIdealGroup K (S \ {p})) x₀ ↔
       c ∈ O.toSubring.toAddSubgroup := by
@@ -65,12 +64,12 @@ private theorem transvectionUnit_smul_mem_orbit_iff {S : Set (m × m)} {p : m ×
   · rintro ⟨⟨v, hv⟩, hvc⟩
     have hmem : v⁻¹ * transvectionUnit hlt.ne c ∈ integralGL O K m := by
       simpa using QuotientGroup.eq.1 hvc
-    have hv' := (mem_rootIdealGroup_diff_singleton_iff hlt hS hp).1 (inv_mem hv)
+    have hv' := apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton hlt hp (inv_mem hv)
     have hvN := UpperUnitriangularGroup.mem_iff.1
-      (rootIdealGroup_le_upperUnitriangularGroup hv'.1)
+      (rootIdealGroup_le_upperUnitriangularGroup (inv_mem hv))
     rw [integralGL, O.map_algebraMap_eq_map_subtype] at hmem
     have := ((GeneralLinearGroup.mem_range_map_subtype_iff O.toSubring).1 hmem).1 p.1 p.2
-    rwa [coe_mul_transvectionUnit_apply, ite_eq_left rfl, hv'.2, hvN.apply_diag, zero_add,
+    rwa [coe_mul_transvectionUnit_apply, ite_eq_left rfl, hv', hvN.apply_diag, zero_add,
       one_mul] at this
   · convert mem_orbit_self _ using 1
     rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
@@ -115,12 +114,12 @@ theorem tsum_kernel_rootIdealGroup (hκ : ∀ (g : GL m K) x y, κ (g • x) (g 
     (Q₀ := O.toSubring.toAddSubgroup) (φ := fun c ↦ (1 - ((t p.1)⁻¹ * t p.2 : Kˣ)) * c)
     ?_ ?_ ?_ ?_ (fun f hf hf' ↦ O.tsum_quotient_out_eq_ennAbs_mul ha hf hf') ?_ <;>
     simp only [transvectionHom_apply, toAdd_ofAdd]
-  · exact fun g ↦ mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul hpl hpS hS hpmin
+  · exact fun g ↦ mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul hpl hpS hS
   · exact fun c ↦ upperTriangularGroup_le_normalizer_rootIdealGroup (hB c)
-  · exact fun c ↦ transvectionUnit_smul_mem_orbit_iff hpl hS hpmin
+  · exact fun c ↦ transvectionUnit_smul_mem_orbit_iff hpl hpmin
   · intro c
     subst hb
-    exact exists_transvectionUnit_inv_mul_mul_eq hpl hpS hS hpmin b c
+    exact exists_transvectionUnit_inv_mul_mul_eq hpl hpS hS b c
   · intro c
     rw [← Finset.coe_erase]
     have := ih (S.erase p) (Finset.erase_ssubset hpS) (fun q hq ↦ ht q (Finset.mem_of_mem_erase hq))

@@ -22,16 +22,20 @@ subgroup `H`, a point `x₀` and an element `m` normalizing `H`, this file compa
 * `∑' x : orbit H x₀, κ x (m • x)`, a discrete orbital integral.
 
 For `X = G ⧸ K` and `κ (g K) (h K) = f (g⁻¹ h)` they are `∑ f(m n)` and `∑ f(n⁻¹ m n)`, over `n` in
-`H` modulo `H ∩ K`. If `n ↦ m⁻¹ n⁻¹ m n` were a bijection of `H` scaling its Haar measure by `c⁻¹`,
-they would differ by the factor `c`. The main result is one step of the proof of such a statement by
-induction on a filtration of `H`, and it uses neither a measure nor a topology on `G`.
+`H` modulo `H ∩ K`. The comparison is motivated by Haar integrals. If `H` is a unimodular locally
+compact group and `H ∩ K` is compact and open in it, then up to a common constant the two sums are
+the integrals of `f(m n)` and of `f(n⁻¹ m n)` over `H`. If moreover `n ↦ m⁻¹ n⁻¹ m n` is a bijection
+of `H` that scales its Haar measure by `c⁻¹`, then the integrals differ by the factor `c`. The main
+result is one step of the proof of such a statement by induction on a filtration of `H`, and it uses
+neither a measure nor a topology on `G`.
 
 ## Main results
 
 * `MulAction.tsum_orbit_smul`: translating an orbit sum by an element of the normalizer.
-* `MulAction.tsum_smul_of_smul_mem_iff`: the sum of a function that is invariant under a commutative
-  group `T`, over a suitable set that meets every `T`-orbit, does not change under translation by
-  the normalizer of `T`.
+* `MulAction.tsum_smul_of_smul_mem_iff`: the sum of a function that is invariant under a group `T`,
+  over a set `s` that meets every `T`-orbit, does not change under translation by an element that
+  normalizes both `T` and a subgroup `T₀`. Here `T₀` controls which elements of `T` preserve `s`:
+  they are those in `T₀`, and they form a normal subgroup of `T`.
 * `MulAction.tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_step`: passing from a normal subgroup
   `V` of `H` to `H`, when `H ⧸ V` is the image of an additive group `Q`.
 
@@ -66,8 +70,8 @@ theorem tsum_orbit_smul {H : Subgroup G} {g : G} (hg : g ∈ Subgroup.normalizer
 
 /-- In the situation of `MulAction.tsum_smul_of_smul_mem_iff`, there is for each `T`-orbit an
 `l ∈ T` such that `x ↦ l • w • x` maps the points of `s` in this orbit into `s`. -/
-private theorem exists_forall_smul_smul_mem {T T₀ : Subgroup G}
-    (hT : ∀ g ∈ T, ∀ h ∈ T, g * h = h * g) {s : Set X} (hex : ∀ x : X, ∃ g ∈ T, g • x ∈ s)
+private theorem exists_forall_smul_smul_mem {T T₀ : Subgroup G} [hn : (T₀.subgroupOf T).Normal]
+    {s : Set X} (hex : ∀ x : X, ∃ g ∈ T, g • x ∈ s)
     (hs : ∀ x ∈ s, ∀ g ∈ T, g • x ∈ s ↔ g ∈ T₀) {w : G}
     (hw : w ∈ Subgroup.normalizer (T : Set G)) (hw₀ : w ∈ Subgroup.normalizer (T₀ : Set G))
     (q : orbitRel.Quotient T X) :
@@ -80,22 +84,24 @@ private theorem exists_forall_smul_smul_mem {T T₀ : Subgroup G}
   obtain ⟨⟨h, hh⟩, rfl⟩ := orbitRel_apply.1 (Quotient.eq.1 hyx)
   have hmem : h * g⁻¹ ∈ T := mul_mem hh (inv_mem hg)
   have h₀ : h * g⁻¹ ∈ T₀ := (hs _ hx _ hmem).1 (by simpa [mul_smul, Subgroup.smul_def] using hy)
-  convert (hs _ hlx _ ((hw _).1 hmem)).2 ((hw₀ _).1 h₀) using 1
-  rw [smul_smul _ l, hT _ ((hw _).1 hmem) l hl]
+  have hmem' := (hw _).1 hmem
+  have h₀' : l * (w * (h * g⁻¹) * w⁻¹) * l⁻¹ ∈ T₀ :=
+    hn.conj_mem ⟨_, hmem'⟩ (Subgroup.mem_subgroupOf.2 ((hw₀ _).1 h₀)) ⟨l, hl⟩
+  convert (hs _ hlx _ (mul_mem (mul_mem hl hmem') (inv_mem hl))).2 h₀' using 1
   simp [mul_smul, Subgroup.smul_def]
 
-/-- Let `T` be a commutative group acting on `X` and `s` a set that meets every `T`-orbit, such that
-an element of `T` that maps one point of `s` into `s` maps every point of `s` into `s`; the group of
-these elements is the intersection of `T` with a subgroup `T₀`. If `w` normalizes `T` and `T₀`, then
-translating a `T`-invariant function by `w` does not change its sum over `s`. For `T₀ = ⊥` the set
-`s` has exactly one point in each `T`-orbit. -/
-theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} (hT : ∀ g ∈ T, ∀ h ∈ T, g * h = h * g)
+/-- Let `T` be a group acting on `X` and `s` a set that meets every `T`-orbit, such that an element
+of `T` that maps one point of `s` into `s` maps every point of `s` into `s`. Suppose that the group
+of these elements, the intersection of `T` with a subgroup `T₀`, is normal in `T`. If `w` normalizes
+`T` and `T₀`, then translating a `T`-invariant function by `w` does not change its sum over `s`. For
+`T₀ = ⊥` the set `s` has exactly one point in each `T`-orbit. -/
+theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} [hn : (T₀.subgroupOf T).Normal]
     {s : Set X} (hex : ∀ x : X, ∃ g ∈ T, g • x ∈ s)
     (hs : ∀ x ∈ s, ∀ g ∈ T, g • x ∈ s ↔ g ∈ T₀) {w : G}
     (hw : w ∈ Subgroup.normalizer (T : Set G)) (hw₀ : w ∈ Subgroup.normalizer (T₀ : Set G))
     {φ : X → M} (hφ : ∀ g ∈ T, ∀ x : X, φ (g • x) = φ x) :
     ∑' x : s, φ (w • (x : X)) = ∑' x : s, φ x := by
-  choose l hlT hls using exists_forall_smul_smul_mem hT hex hs hw hw₀
+  choose l hlT hls using exists_forall_smul_smul_mem hex hs hw hw₀
   have hq {g : G} (hg : g ∈ T) (x : X) :
       Quotient.mk (orbitRel T X) (g • x) = Quotient.mk (orbitRel T X) x :=
     Quotient.sound (mem_orbit x (⟨g, hg⟩ : T))
@@ -115,9 +121,12 @@ theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} (hT : ∀ g ∈ T, ∀ h
       set L := l (Quotient.mk _ (g • w⁻¹ • y))
       have hwg : w * g * w⁻¹ ∈ T := (Subgroup.mem_normalizer_iff.1 hw g).1 hg
       have hk : w * g * w⁻¹ * L ∈ T := mul_mem hwg (hlT _)
-      have hk₀ : w * g * w⁻¹ * L ∈ T₀ := (hs y hy _ hk).1 <| by
-        rw [← hT L (hlT _) _ hwg]
-        simpa [mul_smul] using hls _ _ hgy rfl
+      have hLk : L * (w * g * w⁻¹) ∈ T₀ :=
+        (hs y hy _ (mul_mem (hlT _) hwg)).1 (by simpa [mul_smul] using hls _ _ hgy rfl)
+      have hk₀ : w * g * w⁻¹ * L ∈ T₀ := by
+        convert Subgroup.mem_subgroupOf.1 (hn.conj_mem ⟨_, mul_mem (hlT _) hwg⟩
+          (Subgroup.mem_subgroupOf.2 hLk) ⟨L⁻¹, inv_mem (hlT _)⟩) using 1
+        simp [L, mul_assoc]
       have hk' : w⁻¹ * (w * g * w⁻¹ * L)⁻¹ * w ∈ T :=
         (Subgroup.mem_normalizer_iff''.1 hw _).1 (inv_mem hk)
       have hk₀' : w⁻¹ * (w * g * w⁻¹ * L)⁻¹ * w ∈ T₀ :=

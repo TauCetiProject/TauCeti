@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Support
+public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The coset space of a subgroup inside the coset space of the group
@@ -17,6 +20,10 @@ For subgroups `H` and `K` of a group `G`, the inclusion of `H` induces a map
 (`Subgroup.quotientSubgroupOfToQuotient_injective`). The subgroup `K` need not be contained in `H`.
 Mathlib's `Subgroup.quotientSubgroupOfEmbeddingOfLE` and `Subgroup.quotientSubgroupOfMapOfLE`
 compare the coset spaces of two subgroups, not of a subgroup and the group.
+
+A right `K`-invariant function that is supported on finitely many cosets of `K` is supported on
+finitely many cosets of `K.subgroupOf H` along each translate `g H`
+(`Subgroup.finite_support_apply_mul_out`).
 
 For right cosets, that is orbits of the left multiplication action, `Subgroup.quotientMk_out_mul`
 says that the coset `K (h * g)` depends on `h : H` only through its coset in the orbit space of
@@ -54,6 +61,22 @@ theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
   induction a using QuotientGroup.induction_on with | _ a
   induction b using QuotientGroup.induction_on with | _ b
   simp [QuotientGroup.eq, mem_subgroupOf]
+
+/-- Let `f` be a right `K`-invariant function supported on finitely many cosets of `K`. For a
+subgroup `H` and `g : G`, only finitely many cosets of `H ∩ K` in `H` contribute to the sum of
+`f (g * h)` over `h ∈ H ⧸ (H ∩ K)`. -/
+theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G} {f : G → A}
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
+    (hfin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) (H : Subgroup G) (g : G) :
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite := by
+  refine ((QuotientGroup.finite_support_comp_inv_mul hf hfin g⁻¹).preimage
+    (quotientSubgroupOfToQuotient_injective K H).injOn).subset fun h hh ↦ ?_
+  have hj : K.quotientSubgroupOfToQuotient H h = ((h.out : G) : G ⧸ K) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' h]
+    exact quotientSubgroupOfToQuotient_apply_mk K H _
+  have := QuotientGroup.apply_out_mk (f := fun x ↦ f (g * x))
+    (fun x k hk ↦ by rw [← mul_assoc, hf _ k hk]) (h.out : G)
+  simpa [hj, this] using hh
 
 /-- The right coset `K (h * g)` depends on `h : H` only through the right coset of `h` for
 `K.subgroupOf H`: the chosen representative of that coset gives the same coset. -/

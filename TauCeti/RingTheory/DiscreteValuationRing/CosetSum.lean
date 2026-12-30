@@ -5,24 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Int.WithZero
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
-public import TauCeti.RingTheory.Valuation.ValuationSubring
+public import TauCeti.RingTheory.DiscreteValuationRing.AbsoluteValue
 public import TauCeti.Topology.Algebra.InfiniteSum.QuotientGroup
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
 # Scaling sums over the cosets of a discrete valuation ring
 
 Let `O` be a valuation subring of a field `K` that is a discrete valuation ring with finite residue
-field of `q` elements. Multiplication by `a ∈ Kˣ` scales a Haar measure of `K` by the normalized
-absolute value `|a|`, with `|ϖ| = q⁻¹` for a uniformizer `ϖ`. This file proves the discrete form of
-this statement, for sums over `K ⧸ O` instead of integrals. No topology on `K` is needed.
-
-## Main definitions
-
-* `ValuationSubring.ennAbs`: the normalized absolute value of `K`, with values in `ℝ≥0∞`.
+field of `q` elements. If `K` is complete, hence a local field, then multiplication by `a ∈ Kˣ`
+scales a Haar measure of `K` by the normalized absolute value `|a|`, with `|ϖ| = q⁻¹` for a
+uniformizer `ϖ` (`ValuationSubring.ennAbs`). This file proves the discrete form of this statement,
+for sums over `K ⧸ O` instead of integrals. It needs neither completeness nor a topology on `K`.
 
 ## Main results
 
@@ -38,66 +31,8 @@ open IsLocalRing
 
 namespace ValuationSubring
 
-/-- For a uniformizer `ϖ` of `O`, the index of `{z | v z ≤ v (ϖ ^ k)}` in `O` is `q ^ k`, where
-`q = Nat.card (IsLocalRing.ResidueField O)`. -/
-theorem relIndex_leAddSubgroup_pow {K : Type*} [Field K] (O : ValuationSubring K)
-    [IsDiscreteValuationRing O] {ϖ : O} (hϖ : Irreducible ϖ) (k : ℕ) :
-    (O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k))).relIndex O.toSubring.toAddSubgroup =
-      Nat.card (ResidueField O) ^ k := by
-  have h : (O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k))).addSubgroupOf
-      O.toSubring.toAddSubgroup = (Ideal.span {ϖ ^ k}).toAddSubgroup := by
-    ext x
-    rw [AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff, O.valuation_le_iff]
-    refine Iff.trans ?_ (Ideal.mem_span_singleton' (α := O)).symm
-    simp [Subtype.ext_iff]
-  rw [AddSubgroup.relIndex, h, ← TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hϖ k,
-    Submodule.cardQuot]
-
-variable {K : Type*} [Field K] (O : ValuationSubring K) [IsDiscreteValuationRing O]
+variable {K : Type*} [Field K] {O : ValuationSubring K} [IsDiscreteValuationRing O]
   [Finite (ResidueField O)]
-
-/-- The normalized absolute value of `K` for a valuation subring `O` that is a discrete valuation
-ring with finite residue field of `q` elements, with values in `ℝ≥0∞`: a uniformizer has absolute
-value `q⁻¹`. The values lie in `ℝ≥0∞` because it is used to compare sums there. -/
-noncomputable def ennAbs : K →*₀ ℝ≥0∞ :=
-  ENNReal.ofNNRealHom.toMonoidWithZeroHom.comp <|
-    (WithZeroMulInt.toNNReal (e := Nat.card (ResidueField O))
-      (Nat.cast_ne_zero.2 Nat.card_pos.ne')).comp
-      ((IsDiscreteValuationRing.maximalIdeal O).valuation K : K →*₀ _)
-
-variable {O}
-
-/-- The absolute value of an element is finite. -/
-theorem ennAbs_ne_top (x : K) : O.ennAbs x ≠ ∞ := ENNReal.coe_ne_top
-
-/-- An element and its negative have the same absolute value. -/
-@[simp]
-theorem ennAbs_neg (x : K) : O.ennAbs (-x) = O.ennAbs x := by
-  simp only [ennAbs, MonoidWithZeroHom.comp_apply]
-  congr 2
-  exact Valuation.map_neg _ _
-
-/-- The absolute value of the `k`-th power of a uniformizer is `q ^ (-k)`. -/
-theorem ennAbs_zpow {ϖ : O} (hϖ : Irreducible ϖ) (k : ℤ) :
-    O.ennAbs ((ϖ : K) ^ k) = (Nat.card (ResidueField O) : ℝ≥0∞) ^ (-k) := by
-  have h := TauCeti.IsDiscreteValuationRing.valuation_algebraMap_zpow_of_irreducible K hϖ k
-  have hq : (Nat.card (ResidueField O) : NNReal) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have : O.ennAbs ((ϖ : K) ^ k) =
-      ((WithZeroMulInt.toNNReal hq (WithZero.exp (-k)) : NNReal) : ℝ≥0∞) :=
-    congrArg (fun x ↦ ((WithZeroMulInt.toNNReal hq x : NNReal) : ℝ≥0∞)) h
-  rw [this, WithZeroMulInt.toNNReal_neg_apply _ WithZero.exp_ne_zero, WithZero.log_exp,
-    ENNReal.coe_zpow hq, ENNReal.coe_natCast]
-
-/-- The units of `O` have absolute value one. -/
-theorem ennAbs_eq_one_of_isUnit {u : O} (hu : IsUnit u) : O.ennAbs (u : K) = 1 := by
-  have h : (IsDiscreteValuationRing.maximalIdeal O).valuation K (algebraMap O K u) = 1 :=
-    (TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal
-      K).isUnit_iff_valuation_eq_one.1 hu
-  have : O.ennAbs (u : K) = O.ennAbs 1 := by
-    simp only [ennAbs, MonoidWithZeroHom.comp_apply]
-    congr 2
-    exact h.trans (map_one _).symm
-  rw [this, map_one]
 
 /-- Scaling a sum over `K ⧸ O` by an element of `O`: the representatives of the cosets of `a O`
 refine those of `O`, with index `|a|⁻¹`. -/
@@ -122,8 +57,9 @@ private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
   have hle : M.map (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom ≤ M := by
     rintro _ ⟨x, hx, rfl⟩
     exact O.mul_mem _ _ a.property hx
-  have h1 := AddSubgroup.tsum_quotient_out_comp_addEquiv (AddAut.mulLeft (Units.mk0 (a : K) ha')) M
-    (f := f) fun x y hy ↦ hf x _ (O.mul_mem _ _ a.property hy)
+  have h1 := AddSubgroup.tsum_quotient_out_comp_addEquiv M
+    (AddAut.mulLeft (Units.mk0 (a : K) ha')) (f := f) fun x y hy ↦
+      hf x _ (O.mul_mem _ _ a.property hy)
   have h2 := AddSubgroup.tsum_quotient_out_of_le hle (f := f) hf
   have h3 : (ENat.card (M ⧸ (M.map
       (AddAut.mulLeft (Units.mk0 (a : K) ha')).toAddMonoidHom).addSubgroupOf M) : ℝ≥0∞) =

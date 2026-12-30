@@ -12,13 +12,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.FiberCard
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Twisted Weyl invariance of the constant terms of spherical Hecke functions on `GL_m`
@@ -30,8 +28,9 @@ Hecke function of level `GL_m(O)` with values in a commutative semiring `A`. For
 `S_f(a) = ∑ f(ϖ ^ a n)`, the sum over `n ∈ N ⧸ N(O)`,
 
 the coefficient at `a` of the unnormalized Satake transform of `f`. This file proves that `S_f` is
-invariant under the permutations of `m` up to an explicit power of `q`: the function
-`q ^ (-∑_{i < j} a_i) S_f(a)` is invariant. If `q = s ^ 2` in `A` then the function
+invariant under the permutations of `m` up to an explicit power of `q`. For any `A` this is an
+identity with natural powers of `q` on both sides. If `q` is a unit of `A`, it says that
+`q ^ (-∑_{i < j} a_i) S_f(a)` is invariant. If `q = s ^ 2` for a unit `s` of `A`, then the function
 `s ^ (-∑_{i < j} (a_i - a_j)) S_f(a)` is invariant too. Its twist is `δ_B ^ {1/2} (ϖ ^ a)`, for the
 modulus character `δ_B` of the upper triangular group, so this is the Weyl invariance of the
 normalized Satake transform. The integral form needs no square root of `q`.
@@ -49,7 +48,7 @@ but both sums vanish unless `a` is constant, so the results hold in this case to
 * `Subgroup.HeckeFunctionAlgebra.zpow_mul_finsum_apply_diagonal_comp_perm`: the invariance when `q`
   is a unit.
 * `Subgroup.HeckeFunctionAlgebra.zpow_mul_finsum_apply_diagonal_comp_perm_of_sq`: the normalized
-  form, when `q` is a square.
+  form, when `q` is the square of a unit.
 
 ## References
 
@@ -91,9 +90,9 @@ private theorem natCast_card_eq_tsum_kernel (f : (integralGL O K m).HeckeFunctio
     simp only [e, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
       orbitEquivQuotientStabilizer_symm_apply]
     simp [Subgroup.smul_def]
-  rw [← e.tsum_eq, ← ENNReal.tsum_one]
-  refine (tsum_subtype {n : upperUnitriangularGroup m K ⧸ N₀ | f (g * (n.out : GL m K)) = c}
-    fun _ ↦ (1 : ℝ≥0∞)).trans (tsum_congr fun n ↦ ?_)
+  rw [← e.tsum_eq]
+  refine (ENNReal.tsum_indicator_one {n : upperUnitriangularGroup m K ⧸ N₀ |
+    f (g * (n.out : GL m K)) = c}).symm.trans (tsum_congr fun n ↦ ?_)
   rw [f.isHeckeFunction.apply_out_inv_mul, he, MulAction.Quotient.smul_mk, inv_one, one_mul,
     f.apply_out, smul_eq_mul]
   simp [Set.indicator_apply]
@@ -132,29 +131,17 @@ private theorem inv_mul_mem_of_apply_ne_zero [Infinite (ResidueField O)]
     push_cast
     rw [transvectionUnit_add, ← transvectionUnit_inv]
     simp [mul_assoc]
-  rw [hprod, Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single, mul_add,
-    mul_one, add_mul, Units.inv_mul, Matrix.add_apply, one_apply_ne hij, zero_add,
-    mul_single_mul_apply, ← UpperTriangularGroup.diag_apply_val, ← Subgroup.coe_inv,
-    ← UpperTriangularGroup.diag_apply_val, map_inv, Pi.inv_apply] at hentry
-  convert O.mul_mem _ _ hentry (hd.unit⁻¹ : Oˣ).val.property using 1
-  have hd' : ((-ρ x + ρ y : O) : K) * ((hd.unit⁻¹ : Oˣ) : O) = 1 :=
-    congrArg Subtype.val hd.mul_val_inv
-  linear_combination (norm := (push_cast; ring))
-    -((UpperTriangularGroup.diag g i)⁻¹ : Kˣ).val * UpperTriangularGroup.diag g j * hd'
+  rw [hprod, UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply] at hentry
+  replace hentry := (O.valuation_le_one_iff _).2 hentry
+  rw [← O.valuation_le_one_iff]
+  simpa only [map_mul, (O.valuation_eq_one_iff _).1 hd, mul_one, Units.val_inv_eq_inv_val]
+    using hentry
 
 variable [IsDiscreteValuationRing O]
 
 section Finite
 
 variable [Finite (ResidueField O)]
-
-/-- The absolute values of a family of powers of the uniformizer multiply to a power of `q`. -/
-private theorem prod_ennAbs_zpow {ϖ : Kˣ} {ϖ' : O} (hϖ : Irreducible ϖ') (h : (ϖ' : K) = ϖ)
-    {ι : Type*} (s : Finset ι) (a : ι → ℤ) :
-    ∏ i ∈ s, O.ennAbs ((ϖ ^ a i : Kˣ) : K) =
-      (Nat.card (ResidueField O) : ℝ≥0∞) ^ (-∑ i ∈ s, a i) := by
-  rw [← map_prod, ← Units.coe_prod, Finset.prod_zpow_eq_zpow_sum, Units.val_zpow_eq_zpow_val, ← h,
-    O.ennAbs_zpow hϖ]
 
 /-- The twisted symmetry for the number of cosets at which `f` has a given nonzero value. -/
 private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlgebra A) {ϖ : Kˣ}
@@ -183,8 +170,10 @@ private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlge
         Function.mem_support.2 (Eq.trans_ne hn hc))
   have h1 := hfin (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a (σ i))
   have h2 := hfin (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a i)
-  rw [← natCast_card_eq_tsum_kernel, ← natCast_card_eq_tsum_kernel, prod_ennAbs_zpow hϖ h,
-    prod_ennAbs_zpow hϖ h _ fun p : m × m ↦ a p.1, ENat.card_eq_coe_natCard,
+  simp only [Units.val_zpow_eq_zpow_val, ← h] at key
+  rw [← natCast_card_eq_tsum_kernel, ← natCast_card_eq_tsum_kernel,
+    ValuationSubring.prod_ennAbs_zpow hϖ _ fun p : m × m ↦ a (σ p.1),
+    ValuationSubring.prod_ennAbs_zpow hϖ _ fun p : m × m ↦ a p.1, ENat.card_eq_coe_natCard,
     ENat.card_eq_coe_natCard, ENat.toENNReal_coe, ENat.toENNReal_coe] at key
   rw [Finset.sum_sub_distrib] at hkl
   have hq0 : (Nat.card (ResidueField O) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
@@ -295,7 +284,7 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm
   · linarith
 
 /-- **Weyl invariance of the normalized Satake transform of `GL_m`.** Write `S_f(a)` for the sum of
-`f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If `s` is a square root of `q` in the coefficients, then
+`f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If `s` is a unit of the coefficients with `s ^ 2 = q`, then
 `s ^ (-∑_{i < j} (a_i - a_j)) * S_f(a)` does not change when `a` is permuted. The twist is the
 square root of the modulus character of the upper triangular group at `ϖ ^ a`. -/
 theorem zpow_mul_finsum_apply_diagonal_comp_perm_of_sq

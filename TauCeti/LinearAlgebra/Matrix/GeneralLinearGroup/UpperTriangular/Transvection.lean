@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # Upper transvections
@@ -25,6 +26,9 @@ transvection criterion in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`. The same
 condition characterizes membership in the upper-triangular congruence subgroup
 (`TauCeti.transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff`).
+
+Conjugating `x_{ij}(c)` by an upper-triangular matrix multiplies its `(i, j)` entry by a ratio of
+diagonal entries (`TauCeti.UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply`).
 -/
 
 public section
@@ -42,6 +46,16 @@ theorem transvectionUnit_mem_upperTriangularGroup [CommRing R] {i j : m} (hij : 
     transvectionUnit hij.ne c ∈ upperTriangularGroup m R := by
   rw [UpperTriangularGroup.mem_iff, coe_transvectionUnit]
   exact Matrix.blockTriangular_transvection (le_of_lt hij) c
+
+/-- For `b` upper triangular with diagonal `t` and `i ≠ j`, the entry of `b⁻¹ x_{ij}(c) b` at
+`(i, j)` is `tᵢ⁻¹ c tⱼ`. -/
+theorem UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply [CommRing R] {i j : m}
+    (hij : i ≠ j) (b : upperTriangularGroup m R) (c : R) :
+    (((b : GL m R)⁻¹ * transvectionUnit hij c * b : GL m R) : Matrix m m R) i j =
+      ((diag b i)⁻¹ : Rˣ) * c * diag b j := by
+  rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single, mul_add, mul_one,
+    add_mul, Units.inv_mul, Matrix.add_apply, one_apply_ne hij, zero_add, mul_single_mul_apply,
+    ← Subgroup.coe_inv, ← diag_apply_val, ← diag_apply_val, map_inv, Pi.inv_apply]
 
 /-- A transvection `e_ij(c) = 1 + c Eᵢⱼ` with `i < j` is upper unitriangular. -/
 theorem transvectionUnit_mem_upperUnitriangularGroup [Ring R] {i j : m} (hij : i < j) (c : R) :
