@@ -20,9 +20,10 @@ indices after reindexing its rows and columns. It identifies locally constant fu
 compact support on the two spaces. Under the reading, the Kronecker action of `(g, h)` on
 coordinates corresponds to multiplication by the reindexed `g` on the left and `hᵀ` on the right.
 
-For matched matrix functions, one reads the last rows along the column equivalence and the first
-columns along the row equivalence. The formula for translating a reading and the preservation of
-the support conditions on left invertible matrices let these operations be used on matched data.
+For functions matched along `σ : b ⊕ a ≃ n`, a function of `a × n` matrices is read with its columns
+relabelled by `σ`, and a function of `n × b` matrices with its rows relabelled by `σ`. The formula
+for translating a reading and the preservation of the support conditions on left invertible matrices
+let these operations be used on matched data.
 
 ## Main results
 
