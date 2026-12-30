@@ -8,6 +8,7 @@ module
 public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.PartialEquiv
 public import TauCeti.ModelTheory.FinitelyGenerated
+import TauCeti.ModelTheory.Complexity
 
 /-!
 # Composition and extension of partial equivalences
@@ -46,14 +47,24 @@ Aydogdu, Yusuf Demir, Salih Erdem Kocak).
 * `FirstOrder.Language.PartialEquiv.cod_comp_eq_cod_iff`: a composite has the codomain of the
   second partial equivalence exactly when the codomain of the first is the domain of the second.
 * `FirstOrder.Language.PartialEquiv.comp_le_comp`: composition is monotone in both arguments.
+* `FirstOrder.Language.Embedding.toPartialEquiv_apply`: evaluation of `Embedding.toPartialEquiv`.
 * `FirstOrder.Language.PartialEquiv.codMap_eq_comp`: `codMap` agrees with composition with
   `e.toPartialEquiv`.
+* `FirstOrder.Language.PartialEquiv.extendsAlong_of_dom_le`: pointwise introduction lemma for
+  `ExtendsAlong`.
 * `FirstOrder.Language.PartialEquiv.dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated`: the
   domain of a partial equivalence is `< κ`-generated iff its codomain is.
 * `FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF`: every partial isomorphism
   preserves quantifier-free formulas with parameters in its domain.
 * `FirstOrder.Language.PartialEquiv.exists_le_and_subset_dom_of_finite`: in a family closed
   under forth extensions, every member extends to cover any finite set.
+* `FirstOrder.Language.CardinalLTEquiv.symm_symm`: `CardinalLTEquiv.symm` is an involution.
+* `FirstOrder.Language.CardinalLTEquiv.exists_le_le_of_mem_dom`: for infinite `κ`, a
+  `< κ`-generated restriction extends within a partial equivalence to cover any element of its
+  domain.
+* `FirstOrder.Language.CardinalLTEquiv.exists_extendsAlong_le_of_mem_dom`: for infinite `κ`, a
+  partial equivalence extending a `< κ`-generated one along an embedding and covering an element
+  restricts to a `< κ`-generated one with the same properties.
 * `FirstOrder.Language.FGEquiv.exists_le_and_le_dom_of_fg`: in a family of finitely generated
   partial equivalences closed under forth extensions, every member extends to cover any finitely
   generated substructure.
@@ -146,124 +157,6 @@ theorem comp_le_comp {f f' : M ≃ₚ[L] N} {g g' : N ≃ₚ[L] P} (hf : f ≤ f
     (toEquiv_apply_of_le hg (h (f.toEquiv ⟨x, hx'⟩).property))
   simpa using toEquiv_apply_of_le hf hx'
 
-/-- Maps the codomain of a partial equivalence `f : M ≃ₚ[L] N` along an embedding `e : N ↪[L] N'`.
-The domain is unchanged and the codomain is `f.cod.map e.toHom`. -/
-noncomputable def codMap {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
-    M ≃ₚ[L] N' where
-  dom := f.dom
-  cod := f.cod.map e.toHom
-  toEquiv := (e.substructureEquivMap f.cod).comp f.toEquiv
-
-/-- `codMap` leaves the domain unchanged. -/
-@[simp]
-theorem dom_codMap {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
-    (f.codMap e).dom = f.dom :=
-  (rfl)
-
-/-- The codomain of `f.codMap e` is the image of `f.cod` under `e`. -/
-@[simp]
-theorem cod_codMap {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
-    (f.codMap e).cod = f.cod.map e.toHom :=
-  (rfl)
-
-/-- Evaluating `f.codMap e` applies `f` followed by `e`. -/
-@[simp]
-theorem codMap_apply {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N')
-    (x : (f.codMap e).dom) :
-    ((f.codMap e).toEquiv x : N') =
-      e (f.toEquiv (Substructure.inclusion (dom_codMap f e).le x)) :=
-  (rfl)
-
-/-- Mapping the codomain along the identity embedding leaves a partial equivalence unchanged. -/
-@[simp]
-theorem codMap_refl (f : M ≃ₚ[L] N) : f.codMap (Embedding.refl L N) = f :=
-  PartialEquiv.ext (dom_codMap f _) fun x hx => by
-    simp only [Substructure.coe_subtype, codMap_apply]
-    rfl
-
-/-- Mapping the codomain commutes with composition of embeddings. -/
-theorem codMap_comp {N' N'' : Type*} [L.Structure N'] [L.Structure N'']
-    (f : M ≃ₚ[L] N) (e : N ↪[L] N') (e' : N' ↪[L] N'') :
-    (f.codMap e).codMap e' = f.codMap (e'.comp e) :=
-  PartialEquiv.ext (by simp) fun x hx => by
-    simp only [Substructure.coe_subtype, codMap_apply, Embedding.comp_apply]
-    rfl
-
-/-- Mapping the codomain along an embedding is monotone in the partial equivalence. -/
-theorem codMap_le_codMap {N' : Type*} [L.Structure N'] {f g : M ≃ₚ[L] N} (h : f ≤ g)
-    (e : N ↪[L] N') : f.codMap e ≤ g.codMap e := by
-  refine (le_def _ _).2 ⟨by simpa using dom_le_dom h, ?_⟩
-  ext ⟨x, hx⟩
-  simp only [Embedding.comp_apply, Equiv.coe_toEmbedding, Substructure.coe_subtype, codMap_apply]
-  exact congrArg e (toEquiv_apply_of_le h ((dom_codMap f e).le hx))
-
-/-- A partial equivalence `g : M ≃ₚ[L] N'` extends `f : M ≃ₚ[L] N` along an embedding
-`e : N ↪[L] N'` if `f.codMap e ≤ g`. -/
-def ExtendsAlong {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N')
-    (g : M ≃ₚ[L] N') : Prop :=
-  f.codMap e ≤ g
-
-/-- Unfolding lemma for `PartialEquiv.ExtendsAlong`. -/
-theorem extendsAlong_iff {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
-    {g : M ≃ₚ[L] N'} : f.ExtendsAlong e g ↔ f.codMap e ≤ g :=
-  Iff.rfl
-
-/-- If `g` extends `f` along `e`, then `f.dom ≤ g.dom`. -/
-theorem ExtendsAlong.dom_le_dom {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
-    {g : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) : f.dom ≤ g.dom :=
-  (dom_codMap f e).symm.le.trans (PartialEquiv.dom_le_dom h)
-
-/-- If `g` extends `f` along `e`, then `g` agrees with `e ∘ f` on `f.dom`. -/
-theorem ExtendsAlong.toEquiv_apply {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
-    {g : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) {x : M} (hx : x ∈ f.dom) :
-    (g.toEquiv ⟨x, h.dom_le_dom hx⟩ : N') = e (f.toEquiv ⟨x, hx⟩) :=
-  (toEquiv_apply_of_le h ((dom_codMap f e).symm.le hx)).trans (codMap_apply f e _)
-
-/-- Extending along the identity embedding is just the usual order on partial equivalences. -/
-@[simp]
-theorem extendsAlong_refl_iff {f g : M ≃ₚ[L] N} :
-    f.ExtendsAlong (Embedding.refl L N) g ↔ f ≤ g := by
-  rw [extendsAlong_iff, codMap_refl]
-
-/-- Restricting the domain of an extending partial equivalence to a substructure containing
-`f.dom` still extends `f` along `e`. -/
-theorem ExtendsAlong.domRestrict {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
-    {g : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) {A : L.Substructure M}
-    (hAf : f.dom ≤ A) (hAg : A ≤ g.dom) :
-    f.ExtendsAlong e (g.domRestrict hAg) :=
-  le_domRestrict (f.codMap e) g ((dom_codMap f e).le.trans hAf) hAg h
-
-/-- Shrinking the source partial equivalence preserves `ExtendsAlong`. -/
-theorem ExtendsAlong.of_le {N' : Type*} [L.Structure N'] {f f' : M ≃ₚ[L] N} {e : N ↪[L] N'}
-    {g : M ≃ₚ[L] N'} (hff' : f ≤ f') (h : f'.ExtendsAlong e g) :
-    f.ExtendsAlong e g :=
-  (codMap_le_codMap hff' e).trans h
-
-/-- Enlarging the extending partial equivalence preserves `ExtendsAlong`. -/
-theorem ExtendsAlong.trans {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
-    {g g' : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) (hgg' : g ≤ g') :
-    f.ExtendsAlong e g' :=
-  _root_.le_trans h hgg'
-
-/-- The domain of a partial equivalence is `< κ`-generated if and only if its codomain is. -/
-theorem dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated (f : M ≃ₚ[L] N) {κ : Cardinal} :
-    f.dom.CardinalLTGenerated κ ↔ f.cod.CardinalLTGenerated κ := by
-  have hdom : (⊤ : L.Substructure f.dom).map f.dom.subtype.toHom = f.dom := by
-    rw [← Hom.range_eq_map, Substructure.range_subtype]
-  have hcod : (⊤ : L.Substructure f.dom).map f.toEmbedding.toHom = f.cod := by
-    ext y
-    simp only [Substructure.mem_map, Substructure.mem_top, true_and, Embedding.coe_toHom,
-      toEmbedding_apply]
-    exact ⟨fun ⟨x, hx⟩ => hx ▸ (f.toEquiv x).property,
-      fun hy => ⟨f.toEquiv.symm ⟨y, hy⟩, by simp⟩⟩
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
-      Substructure.CardinalLTGenerated.of_map_embedding f.dom.subtype (hdom.symm ▸ h)
-    exact hcod ▸ htop.map f.toEmbedding.toHom
-  · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
-      Substructure.CardinalLTGenerated.of_map_embedding f.toEmbedding (hcod.symm ▸ h)
-    exact hdom ▸ htop.map f.dom.subtype.toHom
-
 /-- A partial isomorphism preserves every quantifier-free bounded formula: for parameters and
 bound values taken in its domain, the formula holds in `M` exactly when it holds in `N` at their
 images. -/
@@ -302,29 +195,233 @@ theorem Embedding.toPartialEquiv_dom (f : M ↪[L] N) : f.toPartialEquiv.dom = �
 theorem Embedding.toPartialEquiv_cod (f : M ↪[L] N) : f.toPartialEquiv.cod = f.toHom.range :=
   (rfl)
 
+/-- The partial equivalence given by an embedding evaluates to the embedding itself. -/
+@[simp]
+theorem Embedding.toPartialEquiv_apply (f : M ↪[L] N) (x : f.toPartialEquiv.dom) :
+    (f.toPartialEquiv.toEquiv x : N) = f x :=
+  (rfl)
+
+namespace PartialEquiv
+
+/-- Maps the codomain of a partial equivalence `f : M ≃ₚ[L] N` along an embedding `e : N ↪[L] N'`.
+The domain is unchanged and the codomain is `f.cod.map e.toHom`. -/
+noncomputable def codMap {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
+    M ≃ₚ[L] N' where
+  dom := f.dom
+  cod := f.cod.map e.toHom
+  toEquiv := (e.substructureEquivMap f.cod).comp f.toEquiv
+
+/-- `codMap` leaves the domain unchanged. -/
+@[simp]
+theorem dom_codMap {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
+    (f.codMap e).dom = f.dom :=
+  (rfl)
+
+/-- The codomain of `f.codMap e` is the image of `f.cod` under `e`. -/
+@[simp]
+theorem cod_codMap {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
+    (f.codMap e).cod = f.cod.map e.toHom :=
+  (rfl)
+
+/-- Evaluating `f.codMap e` applies `f` followed by `e`. -/
+@[simp]
+theorem codMap_apply {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N')
+    (x : (f.codMap e).dom) :
+    ((f.codMap e).toEquiv x : N') =
+      e (f.toEquiv (Substructure.inclusion (dom_codMap f e).le x)) :=
+  (rfl)
+
+/-- Mapping the codomain along the identity embedding leaves a partial equivalence unchanged. -/
+@[simp]
+theorem codMap_refl (f : M ≃ₚ[L] N) : f.codMap (Embedding.refl L N) = f :=
+  PartialEquiv.ext (dom_codMap f _) fun x hx => by
+    simp only [Substructure.coe_subtype, codMap_apply, Embedding.refl_apply,
+      Substructure.coe_inclusion]
+
+/-- Mapping the codomain commutes with composition of embeddings. -/
+theorem codMap_comp {N' N'' : Type*} [L.Structure N'] [L.Structure N'']
+    (f : M ≃ₚ[L] N) (e : N ↪[L] N') (e' : N' ↪[L] N'') :
+    (f.codMap e).codMap e' = f.codMap (e'.comp e) :=
+  PartialEquiv.ext (by simp) fun x hx => by
+    simp only [Substructure.coe_subtype, codMap_apply, Embedding.comp_apply,
+      Substructure.coe_inclusion]
+
 /-- `f.codMap e` equals the composite of `f` with the partial equivalence induced by `e`. -/
-theorem PartialEquiv.codMap_eq_comp {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
-    f.codMap e = e.toPartialEquiv.comp f (le_top.trans (Embedding.toPartialEquiv_dom e).symm.le) :=
+theorem codMap_eq_comp {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N') :
+    f.codMap e =
+      e.toPartialEquiv.comp f (le_top.trans (Embedding.toPartialEquiv_dom e).symm.le) :=
   PartialEquiv.ext (by rw [dom_codMap, dom_comp]) fun x hx => by
-    simp only [Substructure.coe_subtype, codMap_apply, comp_apply]
-    rfl
+    simp only [Substructure.coe_subtype, codMap_apply, comp_apply,
+      Embedding.toPartialEquiv_apply, Substructure.coe_inclusion]
+
+/-- Mapping the codomain along an embedding is monotone in the partial equivalence. -/
+theorem codMap_le_codMap {N' : Type*} [L.Structure N'] {f g : M ≃ₚ[L] N} (h : f ≤ g)
+    (e : N ↪[L] N') : f.codMap e ≤ g.codMap e := by
+  rw [codMap_eq_comp, codMap_eq_comp]
+  exact comp_le_comp h le_rfl _ _
+
+/-- A partial equivalence `g : M ≃ₚ[L] N'` extends `f : M ≃ₚ[L] N` along an embedding
+`e : N ↪[L] N'` if `f.codMap e ≤ g`. -/
+def ExtendsAlong {N' : Type*} [L.Structure N'] (f : M ≃ₚ[L] N) (e : N ↪[L] N')
+    (g : M ≃ₚ[L] N') : Prop :=
+  f.codMap e ≤ g
+
+/-- Unfolding lemma for `PartialEquiv.ExtendsAlong`. -/
+theorem extendsAlong_iff {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} : f.ExtendsAlong e g ↔ f.codMap e ≤ g :=
+  Iff.rfl
+
+/-- If `g` extends `f` along `e`, then `f.dom ≤ g.dom`. -/
+theorem ExtendsAlong.dom_le_dom {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) : f.dom ≤ g.dom :=
+  (dom_codMap f e).symm.le.trans (PartialEquiv.dom_le_dom h)
+
+/-- If `g` extends `f` along `e`, then `g` agrees with `e ∘ f` on `f.dom`. -/
+theorem ExtendsAlong.toEquiv_apply {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) {x : M} (hx : x ∈ f.dom) :
+    (g.toEquiv ⟨x, h.dom_le_dom hx⟩ : N') = e (f.toEquiv ⟨x, hx⟩) :=
+  (toEquiv_apply_of_le h ((dom_codMap f e).symm.le hx)).trans (codMap_apply f e _)
+
+/-- A partial equivalence `g : M ≃ₚ[L] N'` extends `f : M ≃ₚ[L] N` along `e : N ↪[L] N'` if
+`f.dom ≤ g.dom` and `g` agrees with `e ∘ f` on `f.dom`. -/
+theorem extendsAlong_of_dom_le {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} (hdom : f.dom ≤ g.dom)
+    (happly : ∀ x (hx : x ∈ f.dom),
+      (g.toEquiv ⟨x, hdom hx⟩ : N') = e (f.toEquiv ⟨x, hx⟩)) :
+    f.ExtendsAlong e g := by
+  refine (le_def _ _).2 ⟨(dom_codMap f e).le.trans hdom, Embedding.ext fun x => ?_⟩
+  have hx : (x : M) ∈ f.dom := (dom_codMap f e).le x.property
+  simpa [Embedding.comp_apply, codMap_apply] using happly x hx
+
+/-- Extending along the identity embedding is just the usual order on partial equivalences. -/
+@[simp]
+theorem extendsAlong_refl_iff {f g : M ≃ₚ[L] N} :
+    f.ExtendsAlong (Embedding.refl L N) g ↔ f ≤ g := by
+  rw [extendsAlong_iff, codMap_refl]
+
+/-- Restricting the domain of an extending partial equivalence to a substructure containing
+`f.dom` still extends `f` along `e`. -/
+theorem ExtendsAlong.domRestrict {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) {A : L.Substructure M}
+    (hAf : f.dom ≤ A) (hAg : A ≤ g.dom) :
+    f.ExtendsAlong e (g.domRestrict hAg) :=
+  le_domRestrict (f.codMap e) g ((dom_codMap f e).le.trans hAf) hAg h
+
+/-- Shrinking the source partial equivalence preserves `ExtendsAlong`. -/
+theorem ExtendsAlong.of_le {N' : Type*} [L.Structure N'] {f f' : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} (hff' : f ≤ f') (h : f'.ExtendsAlong e g) :
+    f.ExtendsAlong e g :=
+  (codMap_le_codMap hff' e).trans h
+
+/-- Enlarging the extending partial equivalence preserves `ExtendsAlong`. -/
+theorem ExtendsAlong.trans_le {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} {e : N ↪[L] N'}
+    {g g' : M ≃ₚ[L] N'} (h : f.ExtendsAlong e g) (hgg' : g ≤ g') :
+    f.ExtendsAlong e g' :=
+  _root_.le_trans h hgg'
+
+/-- The domain of a partial equivalence is `< κ`-generated if and only if its codomain is. -/
+theorem dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated (f : M ≃ₚ[L] N) {κ : Cardinal} :
+    f.dom.CardinalLTGenerated κ ↔ f.cod.CardinalLTGenerated κ := by
+  have hdom : (⊤ : L.Substructure f.dom).map f.dom.subtype.toHom = f.dom := by
+    rw [← Hom.range_eq_map, Substructure.range_subtype]
+  have hcod : (⊤ : L.Substructure f.dom).map f.toEmbedding.toHom = f.cod := by
+    rw [← Hom.range_eq_map, PartialEquiv.toEmbedding, Embedding.comp_toHom, Hom.range_comp,
+      Equiv.toEmbedding_toHom, Equiv.toHom_range, ← Hom.range_eq_map,
+      Substructure.range_subtype]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
+      Substructure.CardinalLTGenerated.of_map_injective f.dom.subtype.toHom f.dom.subtype.injective
+        (hdom.symm ▸ h)
+    exact hcod ▸ htop.map f.toEmbedding.toHom
+  · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
+      Substructure.CardinalLTGenerated.of_map_injective f.toEmbedding.toHom f.toEmbedding.injective
+        (hcod.symm ▸ h)
+    exact hdom ▸ htop.map f.dom.subtype.toHom
+
+end PartialEquiv
+
+/-- The type of partial equivalences between substructures generated by fewer than `κ` elements. -/
+abbrev CardinalLTEquiv (L : Language) (M N : Type*) [L.Structure M] [L.Structure N]
+    (κ : Cardinal) :=
+  {f : M ≃ₚ[L] N // f.dom.CardinalLTGenerated κ}
+
+/-- The inverse of a `< κ`-generated partial equivalence is `< κ`-generated. -/
+def CardinalLTEquiv.symm {κ : Cardinal} (f : L.CardinalLTEquiv M N κ) :
+    L.CardinalLTEquiv N M κ :=
+  ⟨f.val.symm, f.val.dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated.1 f.property⟩
+
+/-- The underlying partial equivalence of `CardinalLTEquiv.symm` is `PartialEquiv.symm`. -/
+@[simp]
+theorem CardinalLTEquiv.val_symm {κ : Cardinal} (f : L.CardinalLTEquiv M N κ) :
+    (f.symm : N ≃ₚ[L] M) = (f : M ≃ₚ[L] N).symm :=
+  (rfl)
+
+/-- Taking the inverse of a `< κ`-generated partial equivalence twice is the identity. -/
+@[simp]
+theorem CardinalLTEquiv.symm_symm {κ : Cardinal} (f : L.CardinalLTEquiv M N κ) :
+    f.symm.symm = f :=
+  Subtype.ext (by rw [val_symm, val_symm, PartialEquiv.symm_symm])
+
+/-- For an infinite cardinal `κ`, a `< κ`-generated partial equivalence below `e` extends within
+`e` to a `< κ`-generated partial equivalence covering any element in the domain of `e`. -/
+theorem CardinalLTEquiv.exists_le_le_of_mem_dom {κ : Cardinal} (hκ : Cardinal.aleph0 ≤ κ)
+    (f : L.CardinalLTEquiv M N κ) {e : M ≃ₚ[L] N} (h : f.val ≤ e) {m : M} (hm : m ∈ e.dom) :
+    ∃ g : L.CardinalLTEquiv M N κ, m ∈ g.val.dom ∧ f ≤ g ∧ g.val ≤ e := by
+  have hA : Substructure.closure L {m} ⊔ f.val.dom ≤ e.dom :=
+    sup_le (Substructure.closure_le.2 (Set.singleton_subset_iff.2 hm))
+      (PartialEquiv.dom_le_dom h)
+  have hcard : (e.domRestrict hA).dom.CardinalLTGenerated κ := by
+    rw [PartialEquiv.domRestrict_dom]
+    exact (Substructure.cardinalLTGenerated_closure_singleton m
+      (Cardinal.one_lt_aleph0.trans_le hκ)).sup f.property hκ
+  have hm' : m ∈ (e.domRestrict hA).dom := by
+    rw [PartialEquiv.domRestrict_dom]
+    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton m))
+  exact ⟨⟨e.domRestrict hA, hcard⟩, hm',
+    PartialEquiv.le_domRestrict f.val e le_sup_right hA h, e.domRestrict_le hA⟩
+
+/-- For an infinite cardinal `κ`, if a partial equivalence `g : M ≃ₚ[L] N'` extends a
+`< κ`-generated `f : M ≃ₚ[L] N` along an embedding `e : N ↪[L] N'` and contains `m` in its
+domain, then `g` restricts to a `< κ`-generated partial equivalence still extending `f` along `e`
+and containing `m`. -/
+theorem CardinalLTEquiv.exists_extendsAlong_le_of_mem_dom {N' : Type*} [L.Structure N']
+    {κ : Cardinal} (hκ : Cardinal.aleph0 ≤ κ) (f : L.CardinalLTEquiv M N κ) {e : N ↪[L] N'}
+    {g : M ≃ₚ[L] N'} (h : f.val.ExtendsAlong e g) {m : M} (hm : m ∈ g.dom) :
+    ∃ g' : L.CardinalLTEquiv M N' κ,
+      m ∈ g'.val.dom ∧ f.val.ExtendsAlong e g'.val ∧ g'.val ≤ g := by
+  obtain ⟨g', hm', hfg', hg'g⟩ := CardinalLTEquiv.exists_le_le_of_mem_dom hκ
+    ⟨f.val.codMap e, by rw [PartialEquiv.dom_codMap]; exact f.property⟩ h hm
+  exact ⟨g', hm', hfg', hg'g⟩
+
+/-- Build a `< κ`-generated partial equivalence between `M` and `N` from two embeddings
+`f : A ↪[L] M` and `g : A ↪[L] N` and a tuple `a : α → A` indexed by a type of cardinality
+strictly less than `κ`. Its domain is the substructure generated by the range of `f ∘ a`, and it
+sends `f (a i)` to `g (a i)`. -/
+theorem exists_cardinalLTEquiv_of_embeddings {α : Type*} {κ : Cardinal}
+    (hα : HasCardinalLT α κ) {A : Type*} [L.Structure A] (f : A ↪[L] M) (g : A ↪[L] N)
+    (a : α → A) :
+    ∃ (p₀ : L.CardinalLTEquiv M N κ) (hp_dom : ∀ i, f (a i) ∈ (p₀ : M ≃ₚ[L] N).dom),
+      (p₀ : M ≃ₚ[L] N).dom = Substructure.closure L (Set.range (f ∘ a)) ∧
+        ∀ i, ((p₀ : M ≃ₚ[L] N).toEquiv ⟨f (a i), hp_dom i⟩ : N) = g (a i) := by
+  obtain ⟨k, hk⟩ := Substructure.exists_embedding_closure_range_of_isAtomic_realize_iff
+    (v := f ∘ a) (w := g ∘ a) fun ψ hψ =>
+      (hψ.isQF.realize_formula_embedding f).trans (hψ.isQF.realize_formula_embedding g).symm
+  have hS_card : (Substructure.closure L (Set.range (f ∘ a))).CardinalLTGenerated κ :=
+    Substructure.cardinalLTGenerated_closure
+      (hα.of_surjective (Set.rangeFactorization (f ∘ a)) Set.rangeFactorization_surjective)
+  exact ⟨⟨⟨Substructure.closure L (Set.range (f ∘ a)), k.toHom.range, k.equivRange⟩, hS_card⟩,
+    fun i => Substructure.subset_closure ⟨i, rfl⟩, rfl, fun i => by
+      simpa [Embedding.equivRange_apply] using hk i⟩
 
 /-- A finitely generated partial equivalence below `e` extends within `e` to cover any
 element in the domain of `e`. -/
 theorem FGEquiv.exists_le_le_of_mem_dom (f : L.FGEquiv M N)
     {e : M ≃ₚ[L] N} (h : f.val ≤ e) {m : M} (hm : m ∈ e.dom) :
     ∃ g : L.FGEquiv M N, m ∈ g.val.dom ∧ f ≤ g ∧ g.val ≤ e := by
-  have hA : Substructure.closure L {m} ⊔ f.val.dom ≤ e.dom :=
-    sup_le (Substructure.closure_le.2 (Set.singleton_subset_iff.2 hm))
-      (PartialEquiv.dom_le_dom h)
-  have hfg : (e.domRestrict hA).dom.FG := by
-    rw [PartialEquiv.domRestrict_dom]
-    exact (Substructure.fg_closure_singleton m).sup f.property
-  have hm' : m ∈ (e.domRestrict hA).dom := by
-    rw [PartialEquiv.domRestrict_dom]
-    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton m))
-  exact ⟨⟨e.domRestrict hA, hfg⟩, hm', PartialEquiv.le_domRestrict f.val e le_sup_right hA h,
-    e.domRestrict_le hA⟩
+  obtain ⟨g, hm', hfg, hge⟩ := CardinalLTEquiv.exists_le_le_of_mem_dom
+    (κ := Cardinal.aleph0.{0}) le_rfl
+    ⟨f.val, Substructure.cardinalLTGenerated_aleph0_iff.2 f.property⟩ h hm
+  exact ⟨⟨g.val, Substructure.cardinalLTGenerated_aleph0_iff.1 g.property⟩, hm', hfg, hge⟩
 
 /-- A finitely generated partial equivalence below `e` extends within `e` to cover any
 element in the codomain of `e`. -/
@@ -351,46 +448,5 @@ theorem FGEquiv.exists_le_and_le_dom_of_fg {T : Set (L.FGEquiv M N)}
   obtain ⟨_, ⟨g', hg', rfl⟩, hgg', hs⟩ :=
     exists_le_and_subset_dom_of_finite forth (Set.mem_image_of_mem _ hg) s.finite_toSet
   exact ⟨g', hg', Substructure.closure_le.2 hs, hgg'⟩
-
-/-- The type of partial equivalences between substructures generated by fewer than `κ` elements. -/
-abbrev CardinalLTEquiv (L : Language) (M N : Type*) [L.Structure M] [L.Structure N]
-    (κ : Cardinal) :=
-  {f : M ≃ₚ[L] N // f.dom.CardinalLTGenerated κ}
-
-/-- The inverse of a `< κ`-generated partial equivalence is `< κ`-generated. -/
-def CardinalLTEquiv.symm {κ : Cardinal} (f : L.CardinalLTEquiv M N κ) :
-    L.CardinalLTEquiv N M κ :=
-  ⟨f.val.symm, f.val.dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated.1 f.property⟩
-
-/-- The underlying partial equivalence of `CardinalLTEquiv.symm` is `PartialEquiv.symm`. -/
-@[simp]
-theorem CardinalLTEquiv.val_symm {κ : Cardinal} (f : L.CardinalLTEquiv M N κ) :
-    (f.symm : N ≃ₚ[L] M) = (f : M ≃ₚ[L] N).symm :=
-  (rfl)
-
-/-- Build a `< κ`-generated partial equivalence between `M` and `N` from two embeddings
-`f : A ↪[L] M` and `g : A ↪[L] N` and a tuple `a : α → A` indexed by a type of cardinality
-strictly less than `κ`. Its domain is the substructure generated by the range of `f ∘ a`, and it
-sends `f (a i)` to `g (a i)`. -/
-theorem exists_cardinalLTEquiv_of_embeddings {α : Type*} {κ : Cardinal}
-    (hα : HasCardinalLT α κ) {A : Type*} [L.Structure A] (f : A ↪[L] M) (g : A ↪[L] N)
-    (a : α → A) :
-    ∃ (p₀ : L.CardinalLTEquiv M N κ) (hp_dom : ∀ i, f (a i) ∈ (p₀ : M ≃ₚ[L] N).dom),
-      (p₀ : M ≃ₚ[L] N).dom = Substructure.closure L (Set.range (f ∘ a)) ∧
-        ∀ i, ((p₀ : M ≃ₚ[L] N).toEquiv ⟨f (a i), hp_dom i⟩ : N) = g (a i) := by
-  let S : L.Substructure M := Substructure.closure L (Set.range (f ∘ a))
-  have hSrange : S ≤ f.toHom.range :=
-    Substructure.closure_le.mpr <| Set.range_subset_iff.mpr fun i => f.toHom.mem_range_self (a i)
-  let k : S ↪[L] N := g.comp (f.equivRange.symm.toEmbedding.comp (Substructure.inclusion hSrange))
-  have hS_card : S.CardinalLTGenerated κ :=
-    Substructure.cardinalLTGenerated_closure
-      (hα.of_surjective (Set.rangeFactorization (f ∘ a)) Set.rangeFactorization_surjective)
-  refine ⟨⟨{ dom := S, cod := k.toHom.range, toEquiv := k.equivRange }, hS_card⟩,
-    fun i => Substructure.subset_closure ⟨i, rfl⟩, rfl, fun i => ?_⟩
-  rw [Embedding.equivRange_apply]
-  have hsub : f.equivRange.symm
-      (Substructure.inclusion hSrange ⟨f (a i), Substructure.subset_closure ⟨i, rfl⟩⟩) = a i :=
-    f.equivRange.injective (Subtype.ext (by simp [Embedding.equivRange_apply]))
-  simp only [k, Embedding.comp_apply, Equiv.coe_toEmbedding, hsub]
 
 end FirstOrder.Language

@@ -26,7 +26,7 @@ Additions to Mathlib's `Mathlib.ModelTheory.FinitelyGenerated`.
   equivalent to being finitely generated.
 * `FirstOrder.Language.Substructure.CardinalLTGenerated.sup`,
   `FirstOrder.Language.Substructure.CardinalLTGenerated.map`, and
-  `FirstOrder.Language.Substructure.CardinalLTGenerated.of_map_embedding`: closure properties of
+  `FirstOrder.Language.Substructure.CardinalLTGenerated.of_map_injective`: closure properties of
   `< κ`-generated substructures.
 
 The definition `Substructure.CardinalLTGenerated` and its basic API (including its bridge to
@@ -108,18 +108,16 @@ theorem CardinalLTGenerated.map {N : Type*} [L.Structure N] (f : M →[L] N)
   exact ⟨f '' s, hs.of_surjective (Set.imageFactorization f s) Set.imageFactorization_surjective,
     closure_image f⟩
 
-/-- An embedding reflects being `< κ`-generated. -/
-theorem CardinalLTGenerated.of_map_embedding {N : Type*} [L.Structure N] (f : M ↪[L] N)
-    {S : L.Substructure M} {κ : Cardinal.{w'}} (hS : (S.map f.toHom).CardinalLTGenerated κ) :
-    S.CardinalLTGenerated κ := by
+/-- An injective homomorphism reflects being `< κ`-generated. -/
+theorem CardinalLTGenerated.of_map_injective {N : Type*} [L.Structure N] (f : M →[L] N)
+    (hf : Function.Injective f) {S : L.Substructure M} {κ : Cardinal.{w'}}
+    (hS : (S.map f).CardinalLTGenerated κ) : S.CardinalLTGenerated κ := by
   obtain ⟨t, ht, hcl⟩ := hS
-  refine ⟨f ⁻¹' t, ht.of_injective (fun x : ↥(f ⁻¹' t) => ⟨f x.val, x.property⟩)
-    (fun _ _ h => Subtype.ext (f.injective (Subtype.mk.inj h))), ?_⟩
-  have hf : Function.Injective f.toHom := f.injective
+  refine ⟨f ⁻¹' t, ht.of_injective (t.restrictPreimage f) (t.restrictPreimage_injective hf), ?_⟩
   refine map_injective_of_injective hf ?_
-  rw [← hcl, map_closure, Embedding.coe_toHom, Set.image_preimage_eq_of_subset]
+  rw [← hcl, map_closure, Set.image_preimage_eq_of_subset]
   intro x hx
-  have hmem : x ∈ S.map f.toHom := hcl ▸ subset_closure hx
+  have hmem : x ∈ S.map f := hcl ▸ subset_closure hx
   exact Hom.map_le_range hmem
 
 /-- Every finitely generated substructure is `< κ`-generated for any infinite cardinal `κ`. -/

@@ -61,9 +61,7 @@ theorem model_dlo_and_not_isElementaryExtensionPair_rat_pempty :
     PEmpty.{1} ⊨ Language.order.dlo ∧ ¬ Language.order.IsElementaryExtensionPair ℚ PEmpty.{1} := by
   let : Language.order.Structure ℚ := orderStructure ℚ
   let : Language.order.Structure PEmpty.{1} := orderStructure PEmpty.{1}
-  have : DenselyOrdered PEmpty.{1} := ⟨fun x => PEmpty.elim x⟩
-  have : NoTopOrder PEmpty.{1} := ⟨fun x => PEmpty.elim x⟩
-  have : NoBotOrder PEmpty.{1} := ⟨fun x => PEmpty.elim x⟩
+  have : DenselyOrdered PEmpty.{1} := Subsingleton.instDenselyOrdered
   refine ⟨inferInstance, fun h => ?_⟩
   obtain ⟨N', _, e, g, h0, _⟩ := isElementaryExtensionPair_iff.1 h
     (default : Language.order.FGEquiv ℚ PEmpty.{1}).val (0 : ℚ)

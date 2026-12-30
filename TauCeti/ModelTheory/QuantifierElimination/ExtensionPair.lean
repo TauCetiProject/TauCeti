@@ -7,9 +7,7 @@ module
 
 public import TauCeti.ModelTheory.ElementaryExtensionPair
 public import TauCeti.ModelTheory.QuantifierElimination
-import TauCeti.ModelTheory.Complexity
 import TauCeti.ModelTheory.QuantifierElimination.Embeddings
-import TauCeti.ModelTheory.QuantifierElimination.Models
 import TauCeti.ModelTheory.Saturation.Existence
 import TauCeti.ModelTheory.Semantics
 
@@ -39,12 +37,18 @@ and realize the type of the new element over the image of the partial isomorphis
 The extension-pair criteria follow leanprover-community/mathlib4#41115 (Yagiz Kaan Aydogdu,
 Yusuf Demir, Salih Erdem Kocak; advised by Ayhan Günaydın and Metin Ersin Arıcan), formalizing
 the implication from condition (2) to condition (1) in van den Dries and Henson, *Model Theory*,
-Theorem 7.11.
+Theorem 7.11. The forward witness-transfer argument adapts the pattern originally used in
+`FirstOrder.Language.Theory.hasQuantifierElimination_of_isSaturated_extend` (in
+`TauCeti.ModelTheory.QuantifierElimination.Saturated`, which now derives from
+`hasQuantifierElimination_of_isElementaryExtensionPairFG`), and the converse adapts the
+type-realization argument of
+`FirstOrder.Language.Theory.HasQuantifierElimination.exists_comp_inclusion_eq` in the same
+module.
 -/
 
 public section
 
-universe u v w w'
+universe u v w w' m n
 
 namespace FirstOrder.Language.Theory
 
@@ -53,7 +57,7 @@ variable {L : Language.{u, v}} {T : L.Theory}
 /-- Transport a realization of a quantifier-free formula with a witness `b ∈ q.dom` along a
 partial equivalence `q : M ≃ₚ[L] N'` that extends `p₀ : M ≃ₚ[L] N` along `e : N ↪ₑ[L] N'`. -/
 private theorem exists_realize_of_extendsAlong {α : Type} {φ : L.Formula (α ⊕ Fin 1)}
-    (hφ : φ.IsQF) {M N N' A : Type (max u v)} [L.Structure M] [L.Structure N]
+    (hφ : φ.IsQF) {M N N' A : Type*} [L.Structure M] [L.Structure N]
     [L.Structure N'] [L.Structure A] (p₀ : M ≃ₚ[L] N) (e : N ↪ₑ[L] N') (q : M ≃ₚ[L] N')
     (hpq : p₀.ExtendsAlong e.toEmbedding q) (f : A ↪[L] M) (g : A ↪[L] N) (a : α → A)
     (b : M) (hp_dom : ∀ i, f (a i) ∈ p₀.dom)
@@ -63,7 +67,7 @@ private theorem exists_realize_of_extendsAlong {α : Type} {φ : L.Formula (α �
   let v : α ⊕ Fin 1 → q.dom := Sum.elim
     (fun i => ⟨f (a i), hpq.dom_le_dom (hp_dom i)⟩)
     (fun _ => ⟨b, hbq⟩)
-  have hdom : Subtype.val ∘ v = Sum.elim (f ∘ a) (Fin.snoc default b) := by
+  have hdom : q.dom.subtype ∘ v = Sum.elim (f ∘ a) (Fin.snoc default b) := by
     rw [Fin.snoc_zero]
     ext (i | _) <;> rfl
   have hcod : q.toEmbedding ∘ v = Sum.elim (e ∘ g ∘ a) (Fin.snoc default (q.toEquiv ⟨b, hbq⟩)) := by
@@ -72,10 +76,9 @@ private theorem exists_realize_of_extendsAlong {α : Type} {φ : L.Formula (α �
     · simp only [Function.comp_apply, PartialEquiv.toEmbedding_apply, v, Sum.elim_inl]
       rw [hpq.toEquiv_apply (hp_dom i), hp_apply i, ElementaryEmbedding.coe_toEmbedding]
     · simp only [Function.comp_apply, PartialEquiv.toEmbedding_apply, v, Sum.elim_inr]
-  have hq : φ.Realize (q.toEmbedding ∘ v) := by
-    rw [Formula.Realize, Subsingleton.elim (default : Fin 0 → N') (q.toEmbedding ∘ default)]
-    refine (q.realize_boundedFormula_of_isQF hφ v default).1 ?_
-    rwa [Subsingleton.elim (Subtype.val ∘ default) (default : Fin 0 → M), hdom]
+  have hq : φ.Realize (q.toEmbedding ∘ v) :=
+    (hφ.realize_formula_embedding q.toEmbedding).2 <|
+      (hφ.realize_formula_embedding q.dom.subtype (v := v)).1 (hdom.symm ▸ hb)
   exact ⟨q.toEquiv ⟨b, hbq⟩, hcod ▸ hq⟩
 
 /-- **Quantifier elimination from `< κ`-generated elementary extension pairs.** If `κ` is an
@@ -99,8 +102,8 @@ theorem hasQuantifierElimination_of_isElementaryExtensionPairCardinalLTGenerated
     Formula.realize_iExs.2 ⟨Fin.snoc default b', hb'⟩
   obtain ⟨c, hc⟩ := Formula.realize_iExs.1 ((e.map_formula (φ.iExs (Fin 1)) (g ∘ a)).1 hN'ex)
   refine ⟨c 0, ?_⟩
-  rwa [Fin.snoc_zero, show (fun _ => c 0) = c from
-    funext fun i => congrArg c (Subsingleton.elim (α := Fin 1) _ _)]
+  rw [Fin.snoc_zero]
+  rwa [eq_const_of_subsingleton c 0] at hc
 
 /-- **Quantifier elimination from finitely generated elementary extension pairs.** If every pair
 of nonempty models of `T` satisfies `IsElementaryExtensionPairFG`, then `T` eliminates
@@ -126,7 +129,8 @@ theorem hasQuantifierElimination_of_isElementaryExtensionPair
 /-- Over a theory with quantifier elimination, every pair `(M, N)` of models of `T` with `N`
 nonempty is a full elementary extension pair. -/
 theorem HasQuantifierElimination.isElementaryExtensionPair (h : HasQuantifierElimination.{w} T)
-    (M N : Type (max u v)) [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T] [Nonempty N] :
+    (M : Type m) (N : Type (max u v n)) [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T]
+    [Nonempty N] :
     L.IsElementaryExtensionPair M N := by
   classical
   rw [isElementaryExtensionPair_iff]
@@ -159,19 +163,13 @@ theorem HasQuantifierElimination.isElementaryExtensionPair (h : HasQuantifierEli
     { dom := Substructure.closure L (Set.range v)
       cod := g₀.toHom.range
       toEquiv := g₀.equivRange }
-  refine ⟨N', inferInstance, e, g, Substructure.subset_closure ⟨Sum.inr (), rfl⟩, ?_⟩
-  have hdom_le : (f.codMap e.toEmbedding).dom ≤ g.dom := by
-    rw [PartialEquiv.dom_codMap]
-    exact fun x hx => Substructure.subset_closure ⟨Sum.inl ⟨x, hx⟩, rfl⟩
-  rw [PartialEquiv.extendsAlong_iff]
-  refine (PartialEquiv.le_def _ _).2 ⟨hdom_le, Embedding.ext fun x => ?_⟩
-  have hfx : (x : M) ∈ f.dom := (PartialEquiv.dom_codMap f e.toEmbedding).le x.property
-  simp only [Embedding.comp_apply, Equiv.coe_toEmbedding, Substructure.coe_subtype,
-    PartialEquiv.codMap_apply]
-  have hx_eq : Substructure.inclusion hdom_le x =
-      ⟨v (Sum.inl ⟨x, hfx⟩), Substructure.subset_closure ⟨Sum.inl ⟨x, hfx⟩, rfl⟩⟩ := rfl
+  refine ⟨N', inferInstance, e, g, Substructure.subset_closure ⟨Sum.inr (), rfl⟩,
+    PartialEquiv.extendsAlong_of_dom_le
+      (fun x hx => Substructure.subset_closure ⟨Sum.inl ⟨x, hx⟩, rfl⟩) fun x hx => ?_⟩
   dsimp only [g]
-  rw [hx_eq, Embedding.equivRange_apply, hg₀]
-  rfl
+  rw [Embedding.equivRange_apply]
+  exact (hg₀ (Sum.inl ⟨x, hx⟩)).trans (by
+    simp only [w, Sum.elim_inl, Function.comp_apply, PartialEquiv.toEmbedding_apply,
+      ElementaryEmbedding.coe_toEmbedding])
 
 end FirstOrder.Language.Theory
