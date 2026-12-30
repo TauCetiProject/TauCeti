@@ -23,11 +23,11 @@ and neither word is a prefix of the other
 (`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_image_subset`). Then `K` has `s`-dimensional
 Hausdorff measure zero (`TauCeti.IFS.IsAttractor.hausdorffMeasure_eq_zero_of_wordMap_image_subset`).
 
-Suppose now that the space has more than one point and that the maps are injective, as those of a
-similarity system are. If the system has an *exact overlap*, that is, two different words with the
-same composite map, then neither word is a prefix of the other, so the dimension of `K` is less than
-`s` (`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_eq`), and the open set condition fails
-(`TauCeti.IFS.not_openSetCondition_of_wordMap_eq`).
+Suppose now that the space has more than one point and that the system has an *exact overlap*, that
+is, two different words with the same composite map. If this composite is injective, as it is in a
+similarity system, then neither word is a prefix of the other, so the dimension of `K` is less than
+`s` (`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_eq`). If all maps of the system are
+injective, then the open set condition fails (`TauCeti.IFS.not_openSetCondition_of_wordMap_eq`).
 
 The reason is that the words that extend `v` are not needed to cover `K`: for every `n > 0`, the
 words of length `n` that do not extend `v` give a system (`TauCeti.IFS.wordSystem`) with the same
@@ -125,31 +125,31 @@ theorem hausdorffMeasure_eq_zero_of_wordMap_image_subset [MeasurableSpace X] [Bo
 
 end IsAttractor
 
-/-! ### Exact overlaps in systems of injective maps -/
+/-! ### Exact overlaps -/
 
-/-- In a system of injective maps on a space with more than one point, two different words with the
-same composite map are not prefixes of each other. -/
-theorem not_prefix_of_wordMap_eq [Nontrivial X] (hinj : ∀ i, Injective (F i)) (hvw : v ≠ w)
+/-- On a space with more than one point, if two different words have the same composite map and this
+map is injective, then the first word is not a prefix of the second. -/
+theorem not_prefix_of_wordMap_eq [Nontrivial X] (hinj : Injective (F.wordMap v)) (hvw : v ≠ w)
     (h : F.wordMap v = F.wordMap w) : ¬v <+: w := by
   rintro ⟨u, rfl⟩
   have hu : u ≠ [] := by simpa using hvw
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
   -- The composite of `u` is the identity, but it is a contraction, with at most one fixed point.
   have hid (z : X) : IsFixedPt (F.wordMap u) z :=
-    F.wordMap_injective hinj v (by simpa using (congrFun h z).symm)
+    hinj (by simpa using (congrFun h z).symm)
   have hc : ContractingWith (F.wordRatio u) (F.wordMap u) :=
     ⟨F.wordRatio_lt_one hu, F.lipschitzWith_wordMap u⟩
   exact hxy (hc.fixedPoint_unique' (hid x) (hid y))
 
 /-- **Exact overlaps lower the dimension.** Let `K` be an attractor of a system with finitely many
-maps, all injective, on a space with more than one point, and `∑ i, F.ratio i ^ s = 1`. If two
-different words have the same composite map, then the upper box-counting dimension of `K` is less
-than `s`. -/
+maps on a space with more than one point, and `∑ i, F.ratio i ^ s = 1`. If two different words have
+the same composite map and this map is injective, then the upper box-counting dimension of `K` is
+less than `s`. -/
 theorem IsAttractor.upperBoxDim_lt_of_wordMap_eq [Fintype ι] [Nontrivial X] {s : ℝ}
-    (hK : F.IsAttractor K) (hinj : ∀ i, Injective (F i)) (hs : ∑ i, F.ratio i ^ s = 1)
+    (hK : F.IsAttractor K) (hinj : Injective (F.wordMap v)) (hs : ∑ i, F.ratio i ^ s = 1)
     (hvw : v ≠ w) (h : F.wordMap v = F.wordMap w) : upperBoxDim K < ENNReal.ofReal s :=
   hK.upperBoxDim_lt_of_wordMap_image_subset hs (not_prefix_of_wordMap_eq hinj hvw h)
-    (not_prefix_of_wordMap_eq hinj hvw.symm h.symm) (by rw [h])
+    (not_prefix_of_wordMap_eq (h ▸ hinj) hvw.symm h.symm) (by rw [h])
 
 /-- **Exact overlaps violate the open set condition.** If two different words of a system of
 injective maps on a space with more than one point have the same composite map, then the system does
@@ -158,7 +158,8 @@ theorem not_openSetCondition_of_wordMap_eq [Nontrivial X] (hinj : ∀ i, Injecti
     (hvw : v ≠ w) (h : F.wordMap v = F.wordMap w) : ¬F.OpenSetCondition := fun hO ↦ by
   obtain ⟨U, -, hU₀, hU, hdisj⟩ := openSetCondition_iff.1 hO
   have hd := disjoint_wordMap_image (fun i ↦ (hinj i).injOn) hU hdisj
-    (not_prefix_of_wordMap_eq hinj hvw h) (not_prefix_of_wordMap_eq hinj hvw.symm h.symm)
+    (not_prefix_of_wordMap_eq (F.wordMap_injective hinj v) hvw h)
+    (not_prefix_of_wordMap_eq (F.wordMap_injective hinj w) hvw.symm h.symm)
   rw [h, disjoint_self] at hd
   exact (hU₀.image _).ne_empty hd
 
