@@ -104,12 +104,9 @@ theorem vonNeumann_realize_pairing_iff : V_ o ⊨ set.pairing ↔ IsSuccPrelimit
   constructor
   · intro h
     refine isSuccPrelimit_iff_forall_singleton_mem_vonNeumann.2 fun x hx ↦ ?_
-    have hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)),
-        ((V_ o : ZFSet.{u}) : Set ZFSet.{u}) ⊨ set.separation φ :=
-      fun _ φ ↦ (realize_sentence_coe_iff _ _).2 (vonNeumann_realize_separation φ)
-    have hpair := (ZFClass.isTransitive_coe.2 (isTransitive_vonNeumann o))
-      |>.insert_singleton_mem_of_pairing hsep ((realize_sentence_coe_iff _ _).2 h) hx hx
-    simpa only [pair_eq_singleton, SetLike.mem_coe] using hpair
+    simpa only [pair_eq_singleton] using
+      (isTransitive_vonNeumann o).insert_singleton_mem_of_pairing
+        (fun _ φ ↦ vonNeumann_realize_separation φ) h hx hx
   · intro ho
     rw [← realize_sentence_coe_iff, ZFClass.realize_pairing_iff]
     intro x hx y hy
@@ -232,17 +229,12 @@ private theorem realize_omegaAddFormula_iff (n : ℕ) (y : V_ (ω + ω)) :
   · rintro ⟨hyo, hωy, f, -, hfi, hfs⟩
     obtain ⟨β, hβ⟩ := isOrdinal_iff_mem_range_toZFSet.1 hyo
     have hωβ : ω ≤ β := toZFSet_subset_toZFSet_iff.1 (by rwa [toZFSet_omega0, hβ])
-    have hβlt : β < ω + ω := toZFSet_mem_vonNeumann_iff.1 (hβ.symm ▸ y.property)
-    have hsub_lt : β - ω < ω := (Ordinal.sub_lt_of_le hωβ).2 hβlt
-    obtain ⟨m, hm⟩ := lt_omega0.1 hsub_lt
-    have hβeq : β = ω + (m : Ordinal.{u}) := by
-      rw [← hm, Ordinal.add_sub_cancel_of_le hωβ]
-    rw [← hβ, hβeq] at hfi hfs ⊢
-    have heq : (n : Cardinal.{u}) = m := by
-      have := exists_isInjFunc_and_isSurjFunc_iff_card_eq.1 ⟨f, hfi, hfs⟩
+    obtain ⟨δ, rfl⟩ := exists_add_of_le hωβ
+    rw [← hβ] at hfi hfs ⊢
+    have hδ : δ = n := Ordinal.card_eq_nat.1 <| by
       simpa only [sep_notMem, ← toZFSet_omega0, card_sdiff_toZFSet_add, Ordinal.card_toZFSet,
-        Ordinal.card_nat] using this
-    rw [Nat.cast_injective heq]
+        Ordinal.card_nat] using (exists_isInjFunc_and_isSurjFunc_iff_card_eq.1 ⟨f, hfi, hfs⟩).symm
+    rw [hδ]
   · intro hy
     refine ⟨hy ▸ isOrdinal_toZFSet _, hy ▸ toZFSet_omega0 ▸
       toZFSet_subset_toZFSet_iff.2 le_self_add, ?_⟩

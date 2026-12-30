@@ -71,20 +71,14 @@ theorem hereditarilyLT_realize_pairing_iff : H_ κ ⊨ set.pairing ↔ κ = 0 �
   rw [← realize_sentence_coe_iff, ZFClass.realize_pairing_iff]
   constructor
   · intro h
-    by_contra! h'
-    obtain ⟨hne, hlt⟩ := h'
-    obtain ⟨n, rfl⟩ := lt_aleph0.1 hlt
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by exact_mod_cast hne)
-    have hm : (m : Ordinal.{u}).toZFSet ∈ H_ ((m + 1 : ℕ) : Cardinal.{u}) := by
-      rw [toZFSet_mem_hereditarilyLT_iff, lt_ord, Ordinal.card_nat]
-      exact_mod_cast Nat.lt_succ_self m
-    obtain ⟨z, hz, hmz, -⟩ := h _ hm _ hm
-    have hrz : rank z < ((m + 1 : ℕ) : Cardinal.{u}).ord :=
-      mem_vonNeumann.1 (hereditarilyLT_subset_vonNeumann _ hz)
-    rw [Cardinal.ord_natCast, Nat.cast_succ, Order.lt_add_one_iff] at hrz
-    have hm_lt : (m : Ordinal.{u}) < rank z := by
-      simpa only [Ordinal.rank_toZFSet] using rank_lt_of_mem hmz
-    exact hm_lt.not_ge hrz
+    refine or_iff_not_imp_left.2 fun hne ↦ ?_
+    rw [← omega0_le_ord]
+    refine omega0_le_of_isSuccLimit (Ordinal.isSuccLimit_iff.2 ⟨ord_eq_zero.not.2 hne, ?_⟩)
+    refine Order.isSuccPrelimit_iff_forall_lt_nonempty_Ioo.2 fun a ha ↦ ?_
+    have haH : a.toZFSet ∈ H_ κ := toZFSet_mem_hereditarilyLT_iff.2 ha
+    obtain ⟨z, hz, haz, -⟩ := h _ haH _ haH
+    exact ⟨rank z, by simpa only [Ordinal.rank_toZFSet] using rank_lt_of_mem haz,
+      mem_vonNeumann.1 (hereditarilyLT_subset_vonNeumann _ hz)⟩
   · rintro (rfl | hinf) x hx y hy
     · rw [SetLike.mem_coe, mem_hereditarilyLT] at hx
       exact (not_lt_bot hx).elim
