@@ -43,6 +43,8 @@ The leading term is `φ(x) ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ, r)`, a cutoff of the
 * `TauCeti.WeakParameterSymbol.coordinateChangeTerm`: the terms `φ Tₖ(a)`, with leading term
   `TauCeti.WeakParameterSymbol.coefficient_coordinateChangeTerm_zero`.
 * `TauCeti.WeakParameterSymbol.isAsymptoticSum_coordinateChange`: the complete expansion.
+* `TauCeti.WeakParameterSymbol.exists_coefficient_eq_coordinateChange_of_disjoint`: between cutoffs
+  with disjoint supports, the change of coordinates has every frequency order.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange`: asymptotic sums are preserved.
 * `TauCeti.WeakParameterSymbol.coordinateChange_coordinateChange`: changes of coordinates compose.
 
@@ -235,6 +237,28 @@ theorem isAsymptoticSum_coordinateChange (a : WeakParameterSymbol n R V W d m) :
     ⟨symbolMap (s := fun μ ↦ μ - N) (fun _ ↦ Symbol.coordinateChangeRemainderCLM hκ hκ' φ ψ N)
       (fun _ _ h b ↦ funext fun p ↦ by simp) (fun j ↦ by linarith) a,
       funext fun p ↦ funext fun r ↦ by simp⟩
+
+/-- **Changes of coordinates between separated cutoffs.** If the supports of the cutoffs `φ` and `ψ`
+are disjoint, every term `φ Tₖ(a)` of the expansion vanishes, so the change of coordinates of `a` is
+a weakly parameter-dependent symbol of every frequency order `m'`, with the same anisotropy. This is
+pseudolocality, uniformly in the parameter and for every parameter derivative. -/
+theorem exists_coefficient_eq_coordinateChange_of_disjoint
+    (hφψ : Disjoint (tsupport φ) (tsupport ψ)) (a : WeakParameterSymbol n R V W d m) (m' : ℝ) :
+    ∃ b : WeakParameterSymbol n R V W d m',
+      b.coefficient = (coordinateChange hκ hκ' φ ψ a).coefficient := by
+  obtain ⟨N, hN⟩ := exists_nat_ge (m - m')
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 (isAsymptoticSum_coordinateChange hκ hκ' φ ψ a) N
+  have hterm (k : ℕ) : (coordinateChangeTerm hκ hκ' φ ψ k a).coefficient = 0 := by
+    funext p r
+    rw [coefficient_coordinateChangeTerm]
+    by_cases hp : p.1 ∈ tsupport φ
+    · rw [kuranishiTerm_eq_zero_of_notMem_tsupport _ _ _ (hφψ.notMem_of_mem_left hp), smul_zero]
+      rfl
+    · rw [image_eq_zero_of_notMem_tsupport hp, zero_smul]
+      rfl
+  refine ⟨inclusion (by linarith) le_rfl c, ?_⟩
+  rw [coefficient_inclusion, ← hc]
+  simp [hterm]
 
 end WeakParameterSymbol
 
