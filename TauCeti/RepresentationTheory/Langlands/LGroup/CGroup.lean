@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
@@ -53,6 +53,9 @@ C-group has a homomorphism `d` to `Kˣ`, whose kernel is the L-group of `G`.
   `[(g, z)] w` exactly when `d x` is a square.
 * `TauCeti.Langlands.CGroup.isTopologicalGroup`: the C-group is a topological group if an open
   subgroup of `W` acts trivially.
+* `TauCeti.Langlands.CGroup.mapValue_mk`, `TauCeti.Langlands.CGroup.d_mapValue` and
+  `TauCeti.Langlands.CGroup.mapValue_ofLGroup`: the elements `[(g, z)]`, the homomorphism `d` and
+  the homomorphism from the L-group are compatible with a change of coefficients.
 
 ## References
 
@@ -157,6 +160,17 @@ theorem inr_mul_mk_mul_inr_inv (w : W) (x : WithConv (H →ₐ[k] K) × Kˣ) :
     inr w * mk hε σ hσ K x * (inr w)⁻¹ = mk hε σ hσ K (pointsAction σ K w x.1, x.2) := by
   rw [mk_apply, mk_apply, ← map_inv, ← inl_aut, CentralPushout.pointsAction_mapAut_mk]
 
+variable {K} in
+/-- A change of coefficients `f` sends `[(g, z)]` to `[(f g, f z)]`. -/
+@[simp]
+theorem mapValue_mk {K' : Type*} [CommRing K'] [Algebra k K'] (f : K →ₐ[k] K')
+    (x : WithConv (H →ₐ[k] K) × Kˣ) :
+    LGroup.mapValue _ f (mk hε σ hσ K x) =
+      mk hε σ hσ K' (AlgHom.mapValue f x.1, Units.map (f : K →* K') x.2) := by
+  rw [mk_apply, mk_apply, LGroup.mapValue_inl, CentralPushout.mapValue_mk]
+  congr 3
+  exact MonoidHom.ext_mint (by simp)
+
 /-! ### The homomorphism to `Kˣ` -/
 
 /-- The homomorphism `d` from the C-group to `Kˣ`. It is trivial on `W`, and sends `[(g, z)]` to
@@ -202,6 +216,16 @@ theorem d_mk (x : WithConv (H →ₐ[k] K) × Kˣ) : d hε σ hσ K (mk hε σ h
   rw [d_apply, mk_apply, left_inl, CentralPushout.mapDomain_toDiagonalizable_mk,
     MulEquiv.apply_symm_apply]
   simp
+
+variable {K} in
+/-- The homomorphism `d` commutes with a change of coefficients. -/
+@[simp]
+theorem d_mapValue {K' : Type*} [CommRing K'] [Algebra k K'] (f : K →ₐ[k] K')
+    (x : CGroup hε σ hσ K) :
+    d hε σ hσ K' (LGroup.mapValue _ f x) = Units.map (f : K →* K') (d hε σ hσ K x) := by
+  rw [d_apply, d_apply, LGroup.mapValue_left, BialgHom.mapDomain_mapValue_apply,
+    DiagonalizableGroup.pointsMulEquiv_mapValue, MonoidHom.comp_apply]
+  exact Units.ext (by simp)
 
 variable {K} in
 /-- An element `x` of the C-group is of the form `[(g, z)] w` exactly when `d x` is a square. In
@@ -266,6 +290,13 @@ theorem ofLGroup_injective : Function.Injective (ofLGroup hε σ hσ K) :=
 theorem continuous_ofLGroup [TopologicalSpace K] [TopologicalSpace W] :
     Continuous (ofLGroup hε σ hσ K) :=
   LGroup.continuous_map _ _ _ K (by simpa only [MonoidHom.coe_id] using continuous_id)
+
+variable {K} in
+/-- The homomorphism from the L-group to the C-group commutes with a change of coefficients. -/
+theorem mapValue_ofLGroup {K' : Type*} [CommRing K'] [Algebra k K'] (f : K →ₐ[k] K')
+    (x : LGroup σ K) :
+    LGroup.mapValue _ f (ofLGroup hε σ hσ K x) = ofLGroup hε σ hσ K' (LGroup.mapValue σ f x) := by
+  rw [ofLGroup, ofLGroup, LGroup.mapValue_map]
 
 /-- The homomorphism `d` is trivial on the image of the L-group. -/
 @[simp]

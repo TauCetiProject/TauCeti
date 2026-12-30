@@ -37,6 +37,8 @@ which points are classes, and the kernel of the homomorphism to `D(Z)` given by 
   homomorphism from the points of the quotient to `D(Z)(A)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.exists_mk_eq_iff`: a point of the quotient is a class
   `[(g, χ)]` exactly when its image in `D(Z)(A)` lifts to `D(Y)(A)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.mapValue_mk`: classes are natural in the value
+  algebra.
 * `TauCeti.DiagonalizableGroup.CentralPushout.mapDomain_map_mk`: a homomorphism `f : G' → G` under
   `D(X)` sends the class of `(g, χ)` to the class of `(f g, χ)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.pointsAction_mapAut_mk`: an action on `G` that fixes
@@ -113,18 +115,23 @@ theorem mk_ofWeight (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) (y : Y)
 /-- The homomorphism `G → (G × D(Y)) / D(X)` sends `g` to the class of `(g, 1)`. -/
 @[simp high]
 theorem mapDomain_inl (g : WithConv (H →ₐ[R] A)) :
-    BialgHom.mapDomain (inl hε hp) g = mk hε hp (g, 1) :=
-  points_ext fun y h ↦ by simp [BialgHom.mapDomain_apply]
+    BialgHom.mapDomain (inl hε hp) g = mk hε hp (g, 1) := by
+  rw [inl_def, AffineGroup.Product.mapDomain_projectLeft_comp, mk_apply, map_one]
 
 /-- The homomorphism `D(Y) → (G × D(Y)) / D(X)` sends `t` to the class of `(1, t)`. -/
 @[simp high]
 theorem mapDomain_inr (t : WithConv (MonoidAlgebra R Y →ₐ[R] A)) :
-    BialgHom.mapDomain (inr hε hp) t = mk hε hp (1, pointsMulEquiv t) :=
-  points_ext fun y h ↦ by
-    have hs : MonoidAlgebra.single y (Coalgebra.counit (R := R) (h : H)) =
-        Coalgebra.counit (R := R) (h : H) • MonoidAlgebra.single y 1 := by simp
-    rw [mk_ofWeight, BialgHom.mapDomain_apply_apply, inr_ofWeight, hs, map_smul, Algebra.smul_def]
-    simp [AlgHom.convOne_apply]
+    BialgHom.mapDomain (inr hε hp) t = mk hε hp (1, pointsMulEquiv t) := by
+  rw [inr_def, AffineGroup.Product.mapDomain_projectRight_comp, mk_apply,
+    MulEquiv.symm_apply_apply]
+
+/-- The class of `(g, χ)` is natural in the value algebra. -/
+@[simp high]
+theorem mapValue_mk {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
+    AlgHom.mapValue f (mk hε hp x) =
+      mk hε hp (AlgHom.mapValue f x.1, (Units.map (f : A →* B)).comp x.2) :=
+  points_ext fun y h ↦ by simp [AlgHom.mapValue_apply]
 
 /-- **The class of `(g, χ)` is trivial exactly when `(g, χ)` lies in the subgroup `D(X)`**, that is,
 if there is a point `ξ` of `D(X)` such that `g` is the image of `ξ` and `χ` is the inverse of
