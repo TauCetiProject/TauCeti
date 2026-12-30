@@ -267,7 +267,8 @@ theorem ofPermFiberEquiv_map_ofPermHom (f : A → B) (hf : ∀ g a, f (ρ g a) =
 theorem ofPermHom_id : ofPermHom (hρ' := hρ) id (fun _ _ ↦ rfl) = 𝟙 (ofPerm ρ hρ) :=
   (rfl)
 
-/-- A composite of maps gives the composite of the morphisms. -/
+/-- A composite of maps gives the composite of the morphisms. Not `@[simp]`, since the left side
+does not determine the action `ρ'` on `B`, so that `simp` cannot apply the lemma. -/
 theorem ofPermHom_comp (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) (f' : B → C)
     (hf' : ∀ g b, f' (ρ' g b) = ρ'' g (f' b)) :
     (ofPermHom (f' ∘ f) fun g a ↦ (congrArg f' (hf g a)).trans (hf' g _) :

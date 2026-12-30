@@ -138,7 +138,9 @@ noncomputable def isTerminalOfUniqueAlgPoints [PreconnectedSpace (Spec (.of K))]
     Over.mkIdTerminal.ofIso (Over.isoMk (asIso X.obj.hom)).symm
 
 /-- **Morphisms of finite étale schemes over a connected `Spec K` that agree on points in a
-separably closed field over `K` are equal.** -/
+separably closed field over `K` are equal.** If `K` is a field, then
+`TauCeti.AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed` is the same statement for étale schemes
+that need not be finite. -/
 theorem hom_ext_algPoints [PreconnectedSpace (Spec (.of K))] {f g : X ⟶ Y}
     (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
   have : ConnectedSpace (Spec (.of K)) := { toNonempty := ⟨Spec.algebraMap K M default⟩ }
