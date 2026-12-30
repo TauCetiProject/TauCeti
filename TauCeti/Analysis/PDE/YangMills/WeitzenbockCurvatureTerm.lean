@@ -33,8 +33,8 @@ for harmonic Yang–Mills connections.
 
 In dimension four, self-dual and anti-self-dual two-forms commute as skew-symmetric matrices, so
 `𝔉_F(ω) = 0` for anti-self-dual `F` and self-dual `ω`, and hence `𝔉_F(ω) = 𝔉_{F⁺}(ω)` for every
-`F` when `ω` is self-dual. For a self-dual `ω`, a positively oriented orthonormal frame and a
-symmetric `ad`-invariant form `B` on `V`,
+`F` when `ω` is self-dual. For a self-dual `ω`, a positively oriented orthonormal frame and an
+`ad`-invariant bilinear form `B` on `V`,
 
 `⟨ω, 𝔉_ω(ω)⟩ = -24 B (ω₀₁, ⁅ω₀₂, ω₀₃⁆)`.
 
@@ -197,19 +197,19 @@ theorem weitzenbockCurvatureTerm_eq_zero_of_vectorFormHodgeStar_eq_neg
       ιMulti_two_swap_of_lt e, hF23, hF13, hF12, hω23, hω13, hω12] <;> abel
 
 /-- **The cubic term of a self-dual form in a positive frame**: for a positively oriented
-orthonormal basis `e` in dimension four, a symmetric `ad`-invariant bilinear form `B` on `V` and a
+orthonormal basis `e` in dimension four, an `ad`-invariant bilinear form `B` on `V` and a
 self-dual `ω`, `⟨ω, 𝔉_ω(ω)⟩ = -24 B (ω₀₁, ⁅ω₀₂, ω₀₃⁆)`, where `ω_ij = ω (eᵢ ∧ eⱼ)`. -/
 theorem vectorFormInner_weitzenbockCurvatureTerm_of_vectorFormHodgeStar_eq_self
     {e : OrthonormalBasis (Fin 4) ℝ E} (he : e.toBasis.orientation = o)
-    {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm) (hinv : B.lieInvariant V)
+    {B : LinearMap.BilinForm ℝ V} (hinv : B.lieInvariant V)
     {ω : ⋀[ℝ]^2 E →ₗ[ℝ] V} (hω : o.vectorFormHodgeStar hkl ω = ω) :
     vectorFormInner B 2 ω (weitzenbockCurvatureTerm ω ω) =
       -24 * B (ω (ιMulti ℝ 2 ![e 0, e 1]))
         ⁅ω (ιMulti ℝ 2 ![e 0, e 2]), ω (ιMulti ℝ 2 ![e 0, e 3])⁆ := by
   obtain ⟨h23, h13, h12⟩ := o.apply_ιMulti_two_of_vectorFormHodgeStar_eq_self hkl he hω
   -- The trilinear form `B x ⁅y, z⁆` is invariant under cyclic permutations.
-  have hc (x y z : V) : B y ⁅z, x⁆ = B x ⁅y, z⁆ := by
-    rw [hB.eq, hinv.apply_lie_cyclic, hB.eq]
+  have hc (x y z : V) : B y ⁅z, x⁆ = B x ⁅y, z⁆ :=
+    (hinv.apply_lie_assoc y z x).symm.trans (hinv.apply_lie_comm y z x)
   rw [B.vectorFormInner_two_eq_sum_fin_four e]
   simp only [weitzenbockCurvatureTerm_apply_ιMulti e, Fin.sum_univ_four, ιMulti_two_swap_of_lt e,
     Fin.reduceLT, h23, h13, h12, ιMulti_two_self, map_neg, map_zero, lie_zero, zero_lie, lie_neg,
@@ -263,7 +263,7 @@ theorem abs_vectorFormInner_weitzenbockCurvatureTerm_le [FiniteDimensional ℝ V
       2 * √6 / 3 * B.toQuadraticMap.lieBracketNorm * √(vectorFormInner B 2 ω ω) ^ 3 := by
   let e := o.finOrthonormalBasis (by norm_num) (Fact.out : finrank ℝ E = 4)
   have he : e.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
-  rw [vectorFormInner_weitzenbockCurvatureTerm_of_vectorFormHodgeStar_eq_self hkl he hB hinv hω,
+  rw [vectorFormInner_weitzenbockCurvatureTerm_of_vectorFormHodgeStar_eq_self hkl he hinv hω,
     o.vectorFormInner_self_of_vectorFormHodgeStar_eq_self hkl he B hω]
   generalize ω (ιMulti ℝ 2 ![e 0, e 1]) = a
   generalize ω (ιMulti ℝ 2 ![e 0, e 2]) = b
