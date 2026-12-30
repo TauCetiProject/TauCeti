@@ -640,6 +640,15 @@ theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ
     funext i
     rw [subst_toMvPowerSeries hs, (hG i).subst_eq]
 
+/-- If `h(0) = 0`, substituting a solution of the semilinear problem for `g` and `h` with linear
+form `b` into a one-variable solution for `f` and `g` with linear form `a X` gives a solution for
+`f` and `h` with linear form `a b`. -/
+theorem powerSeries_subst {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : O} {u : O⟦X⟧}
+    (hu : IsSemilinearLubinTateInterpolant φ f g (fun _ : Unit ↦ a) u) {b : τ → O}
+    {x : MvPowerSeries τ O} (hx : IsSemilinearLubinTateInterpolant φ g h b x) :
+    IsSemilinearLubinTateInterpolant φ f h (fun j ↦ a * b j) (u.subst x) := by
+  simpa [PowerSeries.subst_def] using hu.subst hh (fun _ ↦ hx)
+
 /-- **Change of coefficients.** Let `g(0) = 0`. A ring homomorphism `ρ : O → S` which intertwines
 the endomorphisms `φ` of `O` and `ψ` of `S` carries solutions for `φ`, `f` and `g` to solutions for
 `ψ` and the images of `f` and `g` under `ρ`. For `ρ = φ = ψ` this says that `H^φ` solves the problem
@@ -705,7 +714,8 @@ theorem powerSeries_subst {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : O} 
     (hu : IsLubinTateInterpolant f g (fun _ : Unit ↦ a) u) {b : τ → O} {x : MvPowerSeries τ O}
     (hx : IsLubinTateInterpolant g h b x) :
     IsLubinTateInterpolant f h (fun j ↦ a * b j) (u.subst x) := by
-  simpa [PowerSeries.subst_def] using hu.subst hh (fun _ ↦ hx)
+  rw [← isSemilinearLubinTateInterpolant_id_iff] at hu hx ⊢
+  exact hu.powerSeries_subst hh hx
 
 /-- **Uniqueness of solutions.** Let `K` be a commutative torsion-free algebra over a domain `O`,
 and let `f` and `g` be series over `K` whose linear coefficient is the image of an irreducible

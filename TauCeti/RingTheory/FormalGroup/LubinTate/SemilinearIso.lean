@@ -199,13 +199,13 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
   have hhom : PowerSeries.subst ((hf.formalGroup hπ).map (algebraMap O A)).toPowerSeries θ =
       MvPowerSeries.subst (fun i ↦ PowerSeries.toMvPowerSeries i θ)
         ((hg.formalGroup hϖ).map (algebraMap O A)).toPowerSeries := by
-    have hX (i : Fin 2) := hθ.subst hf₀ fun _ ↦
+    have hX (i : Fin 2) := hθ.powerSeries_subst hf₀ <|
       (isLubinTateInterpolant_X hf₀ i).isSemilinearLubinTateInterpolant
         (MvPowerSeries.map_X (φ : A →+* A) i)
-    simp only [PowerSeries.toMvPowerSeries_eq_subst, PowerSeries.subst_def]
+    simp only [PowerSeries.toMvPowerSeries_eq_subst]
     refine huniq (a := fun _ ↦ 1) ?_ ?_
-    · simpa using hθ.subst hf₀ fun _ ↦
-        isSemilinearLubinTateInterpolant_map_formalGroup φ hf hπ
+    · simpa using hθ.powerSeries_subst hf₀
+        (isSemilinearLubinTateInterpolant_map_formalGroup φ hf hπ)
     · simpa using (isSemilinearLubinTateInterpolant_map_formalGroup φ hg hϖ).subst hf₀ hX
   -- `θ` commutes with the action of `O`
   let θ' : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
@@ -216,10 +216,10 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
         simp only [FormalModule.map_act, FormalGroupHom.comp_toPowerSeries,
           FormalGroupHom.map_toPowerSeries, Algebra.toRingHom_ofId]
         refine huniq (σ := Unit) (a := fun _ ↦ a) ?_ ?_
-        · simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ fun _ ↦
-            isSemilinearLubinTateInterpolant_map_act φ hf hπ a
-        · simpa [PowerSeries.subst_def] using
-            (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).subst hf₀ fun _ ↦ hθ }
+        · simpa [mul_comm] using hθ.powerSeries_subst hf₀
+            (isSemilinearLubinTateInterpolant_map_act φ hf hπ a)
+        · simpa using
+            (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).powerSeries_subst hf₀ hθ }
   exact ⟨θ', hθ₁, fun ψ c hc ↦
     hf.map_eq_subst_act_of_map_coeff_one_eq hg hπ hϖ hϖA θ' (by rwa [hθ₁])⟩
 
