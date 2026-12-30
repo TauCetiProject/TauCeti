@@ -42,8 +42,8 @@ example (u : ℝ) (ht : 0 < t)
       (fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) '' standardDomain n u t ∩
         (fun q i ↦ (q i : ℝ)) '' (Γ : Set (Fin m → ℚ)) ⊆
           (fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) '' Q :=
-  exists_isCompact_image_standardDomain_inter_subset u ht (isClosed_range_matrixHom_mulVec φ hw)
-    hstab hΓ
+  exists_isCompact_image_standardDomain_inter_subset u ht
+    (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ hw) hstab hΓ
 
 /-- The lattice points in `Σ • w` are finite in number for a vector with closed complex orbit. -/
 example (u : ℝ) (ht : 0 < t)
@@ -54,7 +54,8 @@ example (u : ℝ) (ht : 0 < t)
     (hΓ : Γ.FG) :
     ((fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) '' standardDomain n u t ∩
       (fun q i ↦ (q i : ℝ)) '' (Γ : Set (Fin m → ℚ))).Finite :=
-  finite_image_standardDomain_inter u ht (isClosed_range_matrixHom_mulVec φ hw) hstab hΓ
+  finite_image_standardDomain_inter u ht
+    (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ hw) hstab hΓ
 
 end Complex
 

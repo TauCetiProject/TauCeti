@@ -90,6 +90,7 @@ theorem matrixHom_id : matrixHom (BialgHom.id R (coordinateHopfAlgebra R n)) A =
 
 /-- The homomorphism of a composite is the composite of the homomorphisms, in the opposite
 order. -/
+@[simp]
 theorem matrixHom_comp (ψ : coordinateHopfAlgebra R l →ₐc[R] coordinateHopfAlgebra R m) :
     matrixHom (φ.comp ψ) A = (matrixHom ψ A).comp (matrixHom φ A) := by
   ext1 g
@@ -152,9 +153,16 @@ theorem exists_matrixHom_diagonal_eq
     rw [BialgHom.mapDomain_apply, diagonalPoint_def]
   rw [hM, ← pointsMulEquiv_apply, ← matrixHom_apply, GeneralLinearGroup.toLin_apply,
     mulVecLin_apply] at h
-  rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal]
-  simpa [Matrix.mul_apply, mulVec, dotProduct, Module.Basis.toMatrix_apply, Algebra.smul_def,
-    mul_comm] using (congrFun h i).symm
+  have hcol (x : A) : TensorProduct.piScalarRight k A A (Fin m) (x ⊗ₜ[k] b j) = fun l ↦
+      (GeneralLinearGroup.map (algebraMap k A)
+        (unitOfInvertible ((Pi.basisFun k (Fin m)).toMatrix b)) : Matrix _ _ A) l j * x := by
+    ext l
+    simp [Module.Basis.toMatrix_apply, Algebra.smul_def]
+  rw [LinearEquiv.coe_toLinearMap, hcol, hcol, one_mul] at h
+  simp only [mul_one] at h
+  rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal,
+    Matrix.mul_apply, ← mulVec_apply_eq_sum]
+  exact (congrFun h i).symm
 
 end Field
 

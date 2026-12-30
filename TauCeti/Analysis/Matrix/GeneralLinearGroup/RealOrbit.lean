@@ -38,8 +38,8 @@ fixes `y`. Hence `z = ρ(g k) y`, and `g k` is real.
 
 * `TauCeti.isClosed_range_mulVec_of_isClosed_range_complex`: if the complex orbit of a real vector
   is closed, then so is its real orbit.
-* `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec`: the case of an algebraic representation
-  of `GLₙ` defined over a subring of `ℝ`, or over any ring mapping to `ℝ`.
+* `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex`: the case of an
+  algebraic representation of `GLₙ` defined over a subring of `ℝ`, or over any ring mapping to `ℝ`.
 
 ## References
 
@@ -90,9 +90,11 @@ private theorem eventually_exists_real_mulVec_eq (hρ' : Continuous ρ')
     simp only [Units.smul_def, smul_eq_mulVec, hy, hgy, hz] at h
     rw [hconj, ← h]
   have hky : (ρ' k : Matrix κ κ ℂ) *ᵥ y = y := by
+    have hρk : ρ' k * ρ' k = (ρ' g)⁻¹ * ρ' (GeneralLinearGroup.map (starRingEnd ℂ) g) := by
+      rw [← map_mul, hkk, map_mul, map_inv]
     have hkky : (ρ' k : Matrix κ κ ℂ) *ᵥ (ρ' k : Matrix κ κ ℂ) *ᵥ y = y := by
-      rw [mulVec_mulVec, ← Units.val_mul, ← map_mul, hkk, map_mul, Units.val_mul, ← mulVec_mulVec,
-        hgy', ← hgy, map_inv, inv_mulVec_mulVec]
+      rw [mulVec_mulVec, ← Units.val_mul, hρk, Units.val_mul, ← mulVec_mulVec, hgy', ← hgy,
+        inv_mulVec_mulVec]
     -- As `ρ(k) + 1` is invertible, it suffices that `(ρ(k) + 1) ρ(k) y = (ρ(k) + 1) y`.
     refine mulVec_injective_of_isUnit hkV ?_
     rw [add_mulVec, add_mulVec, hkky, one_mulVec, one_mulVec, add_comm]
@@ -157,8 +159,8 @@ theorem isClosed_range_mulVec_of_isClosed_range_complex (hρ' : Continuous ρ')
 representation of `GLₙ` on `Rᵐ` for a commutative ring `R` with a homomorphism to `ℝ`. If the orbit
 of a real vector `w` under `GLₙ(ℂ)` is closed in `ℂᵐ`, then its orbit under `GLₙ(ℝ)` is closed in
 `ℝᵐ`. -/
-theorem GeneralLinear.isClosed_range_matrixHom_mulVec {R : Type*} [CommRing R] [Algebra R ℝ]
-    [Algebra R ℂ] [IsScalarTower R ℝ ℂ] {m n : ℕ}
+theorem GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex {R : Type*}
+    [CommRing R] [Algebra R ℝ] [Algebra R ℂ] [IsScalarTower R ℝ ℂ] {m n : ℕ}
     (φ : coordinateHopfAlgebra R m →ₐc[R] coordinateHopfAlgebra R n) {w : Fin m → ℝ}
     (h : IsClosed (range fun g ↦
       (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w))) :

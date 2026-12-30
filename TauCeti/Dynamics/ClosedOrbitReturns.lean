@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Dynamics.OmegaLimit
+import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
@@ -44,10 +45,8 @@ theorem exists_smul_eq_of_orbit_subset_omegaLimit
     (a : H) {V : Set H} (hv : V ∈ 𝓝 a) (T : ℝ) :
     ∃ t : ℝ, T ≤ t ∧ ∃ b ∈ V, b • x = u t • x := by
   have : SigmaCompactSpace H := hH.sigmaCompactSpace
-  have : LocallyCompactSpace (orbit H x) := ho.locallyCompactSpace
-  let x₀ : orbit H x := ⟨x, mem_orbit_self x⟩
   let q (t : ℝ) : orbit H x := ⟨u t • x, mem_orbit x (⟨u t, hu t⟩ : H)⟩
-  have hv' := (isOpenMap_smul_of_sigmaCompact x₀ (G := H)).image_mem_nhds hv
+  have hv' := (isOpenMap_smul_orbit_of_isLocallyClosed ho).image_mem_nhds hv
   obtain ⟨W, hw, hsub⟩ := (mem_nhds_subtype _ _ _).mp hv'
   rw [orbit.coe_smul] at hw
   obtain ⟨t, ht, htw⟩ := exists_ge_mem_of_mem_omegaLimit (hd (mem_orbit x a)) hw T

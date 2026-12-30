@@ -8,11 +8,16 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Antitranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.LLL
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
 
 /-!
 # Standard Siegel domains in `GLₙ(ℝ)`
@@ -37,6 +42,8 @@ matrices. Applied to an integral change of variables that reduces the form of th
   decomposition.
 * `TauCeti.RealSiegel.mul_mem_standardDomain_iff`: invariance under right translation by orthogonal
   matrices.
+* `TauCeti.RealSiegel.exists_isCompact_iwasawa_factors`: for `g = v * a * k` in a Siegel domain, `k`
+  and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` stay in a compact subset of `GLₙ(ℝ)`.
 * `TauCeti.RealSiegel.exists_map_mul_mem_standardDomain`: every orbit of `GLₙ(ℤ)` meets
   `Σₙ(1 / 2, 1 / √2)`.
 * `TauCeti.RealSiegel.range_map_mul_standardDomain`: `GLₙ(ℝ) = GLₙ(ℤ) · Σₙ(u, t)`.
@@ -110,6 +117,87 @@ theorem standardDomain_eq_univ [Subsingleton (Fin n)] (u t : ℝ) :
   simp only [RCLike.ofReal_real_eq_id, id] at hg
   exact ⟨v, a, k, hv, ha, hk, fun i j hij ↦ (hij.ne (Subsingleton.elim i j)).elim,
     fun i j hij ↦ (hij.lt.ne (Subsingleton.elim i j)).elim, hg⟩
+
+/-- If `t ≤ aᵢ / aᵢ₊₁` for all `i`, with `0 < t`, then the ratios `aⱼ / aᵢ` for `i ≤ j` are
+bounded. -/
+theorem inv_mul_le_max_inv_pow (ht : 0 < t) {a : Fin n → ℝ} (hat : ∀ i j, i ⋖ j → t ≤ a i / a j)
+    {i j : Fin n} (hij : i ≤ j) : (a i)⁻¹ * a j ≤ max t⁻¹ 1 ^ n := by
+  have h := le_pow_sub_mul_of_forall_covBy (f := fun i ↦ |a i|⁻¹) (r := max t⁻¹ 1)
+    (by positivity) (fun i j hij ↦ ?_) hij
+  · calc (a i)⁻¹ * a j ≤ |a i|⁻¹ * |a j| := by
+          rw [← abs_inv, ← abs_mul]
+          exact le_abs_self _
+      _ ≤ max t⁻¹ 1 ^ (j.val - i.val) * |a j|⁻¹ * |a j| := by gcongr
+      _ ≤ max t⁻¹ 1 ^ (j.val - i.val) := by
+          rw [mul_assoc]
+          exact mul_le_of_le_one_right (by positivity) inv_mul_le_one
+      _ ≤ max t⁻¹ 1 ^ n := pow_le_pow_right₀ (le_max_right _ _) (by omega)
+  · have htj : t ≤ |a i| / |a j| := (hat i j hij).trans <| by
+      rw [← abs_div]
+      exact le_abs_self _
+    have hj : 0 < |a j| := (abs_nonneg _).lt_of_ne fun h0 ↦ by
+      rw [← h0, div_zero] at htj
+      exact ht.not_ge htj
+    calc |a i|⁻¹ ≤ (t * |a j|)⁻¹ := inv_anti₀ (mul_pos ht hj) ((le_div_iff₀ hj).1 htj)
+      _ = t⁻¹ * |a j|⁻¹ := mul_inv _ _
+      _ ≤ max t⁻¹ 1 * |a j|⁻¹ := by
+          gcongr
+          exact le_max_left _ _
+
+/-- **Conjugation by the torus part is bounded on a Siegel domain.** For every `N` there is a
+compact subset `S` of `GLₙ(ℝ)` such that every `g` in `Σₙ(u, t)`, with `0 < t`, has an Iwasawa
+decomposition `g = v * a * k` for which `k` and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` lie in
+`S`. For `e = 0` this says that `v` lies in `S`. -/
+theorem exists_isCompact_iwasawa_factors (n : ℕ) (u : ℝ) (ht : 0 < t) (N : ℕ) :
+    ∃ S : Set (GL (Fin n) ℝ), IsCompact S ∧ ∀ g ∈ standardDomain n u t,
+      ∃ (v k : GL (Fin n) ℝ) (s : Fin n → ℝˣ), g = v * GeneralLinearGroup.diagonal s * k ∧
+        (v : Matrix (Fin n) (Fin n) ℝ).IsUpperUnitriangular ∧ (∀ i, 0 < (s i : ℝ)) ∧
+          (k : Matrix (Fin n) (Fin n) ℝ) ∈ orthogonalGroup (Fin n) ℝ ∧ k ∈ S ∧
+            ∀ e ≤ N, (GeneralLinearGroup.diagonal s ^ e)⁻¹ * v *
+              GeneralLinearGroup.diagonal s ^ e ∈ S := by
+  set M : ℝ := max t⁻¹ 1 ^ n
+  have hM : 1 ≤ M := one_le_pow₀ (le_max_right _ _)
+  set C : ℝ := max 1 (|u| * M ^ N)
+  refine ⟨_, GeneralLinearGroup.isCompact_setOf_abs_apply_le_and_le_abs_det C one_pos,
+    fun g hg ↦ ?_⟩
+  obtain ⟨v, a, k, hv, ha, hk, hvu, hat, hg⟩ := mem_standardDomain_iff.1 hg
+  let s : Fin n → ℝˣ := fun i ↦ Units.mk0 (a i) (ha i).ne'
+  let v' : GL (Fin n) ℝ := GeneralLinearGroup.mk'' v hv.isUnit_det
+  let k' : GL (Fin n) ℝ := Unitary.toUnits ⟨k, hk⟩
+  have hv' : (v' : Matrix (Fin n) (Fin n) ℝ) = v := GeneralLinearGroup.val_mk'' _ _
+  have hk' : (k' : Matrix (Fin n) (Fin n) ℝ) = k := Unitary.val_toUnits_apply _
+  refine ⟨v', k', s, Units.ext ?_, by rwa [hv'], ha, by rwa [hk'], ⟨fun i j ↦ ?_, ?_⟩,
+    fun e he ↦ ?_⟩
+  · simp [hg, hv', hk', s, GeneralLinearGroup.coe_diagonal_apply]
+  · rw [hk']
+    exact (entry_norm_bound_of_unitary hk i j).trans (le_max_left _ _)
+  · rw [hk']
+    exact (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hk)).ge
+  · have hval : (((GeneralLinearGroup.diagonal s ^ e)⁻¹ * v' * GeneralLinearGroup.diagonal s ^ e :
+        GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
+          diagonal (fun i ↦ (a i ^ e)⁻¹) * v * diagonal (fun i ↦ a i ^ e) := by
+      simp only [← map_pow, ← map_inv, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, hv']
+      simp [s]
+    have huni := hv.diagonal_mul_mul_diagonal (d := fun i ↦ (a i ^ e)⁻¹) (e := fun i ↦ a i ^ e)
+      fun i ↦ inv_mul_cancel₀ (pow_pos (ha i) e).ne'
+    rw [Set.mem_ofPred_eq, hval, huni.det_eq_one, abs_one]
+    refine ⟨fun i j ↦ ?_, le_rfl⟩
+    rcases lt_trichotomy i j with hij | rfl | hij
+    · have hpos : 0 ≤ (a i)⁻¹ * a j := (mul_pos (inv_pos.2 (ha i)) (ha j)).le
+      calc |(diagonal (fun i ↦ (a i ^ e)⁻¹) * v * diagonal (fun i ↦ a i ^ e)) i j|
+          = |v i j * ((a i)⁻¹ * a j) ^ e| := by
+            rw [mul_diagonal, diagonal_mul]
+            ring_nf
+        _ = |v i j| * ((a i)⁻¹ * a j) ^ e := by rw [abs_mul, abs_of_nonneg (pow_nonneg hpos e)]
+        _ ≤ |u| * M ^ e := mul_le_mul ((hvu i j hij).trans (le_abs_self u))
+            (pow_le_pow_left₀ hpos (inv_mul_le_max_inv_pow ht hat hij.le) e)
+            (pow_nonneg hpos e) (abs_nonneg u)
+        _ ≤ |u| * M ^ N := by gcongr
+        _ ≤ C := le_max_right _ _
+    · rw [huni.apply_diag, abs_one]
+      exact le_max_left _ _
+    · rw [huni.isUpperTriangular hij, abs_zero]
+      exact zero_le_one.trans (le_max_left _ _)
 
 /-- **Every orbit of `GLₙ(ℤ)` on `GLₙ(ℝ)` meets the Siegel domain `Σₙ(1 / 2, 1 / √2)`.** The bound
 `1 / √2` is the one given by Lenstra–Lenstra–Lovász reduction; it is not the best possible. -/
