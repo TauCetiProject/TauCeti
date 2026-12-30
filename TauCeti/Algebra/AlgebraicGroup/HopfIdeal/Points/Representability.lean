@@ -110,7 +110,7 @@ theorem ofIdealOfPointsSubgroup_toIdeal (I : Ideal H) (S hS) :
 
 /-- The pointwise construction has the same elements as the defining ideal. -/
 @[simp]
-theorem mem_ofIdealOfPointsSubgroup_iff (I : Ideal H) (S hS) {x : H} :
+theorem mem_ofIdealOfPointsSubgroup_iff {I : Ideal H} {S hS} {x : H} :
     x ∈ ofIdealOfPointsSubgroup (R := R) I S hS ↔ x ∈ I := by
   rw [← mem_toIdeal, ofIdealOfPointsSubgroup_toIdeal]
 
