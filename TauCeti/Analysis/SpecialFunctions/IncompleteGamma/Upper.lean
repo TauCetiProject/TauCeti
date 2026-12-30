@@ -178,17 +178,23 @@ theorem norm_upperIncompleteGamma_le_of_im_ne_zero {a z : ℂ} (ha : a.re ≤ 1)
       (f := fun t ↦ (z + t) ^ (a - 1)) (s := 1) (σ := 0) (c := 0) (M := C)
       (Eventually.of_forall hb) (by simp)
 
-/-- Along the imaginary ray through `-iκ`, the upper endpoint term vanishes for `Re w < 1`. -/
-theorem tendsto_upperIncompleteGamma_neg_mul_I_mul {κ : ℝ} (hκ : κ ≠ 0) {w : ℂ} (hw : w.re < 1) :
-    Tendsto (fun T : ℝ => upperIncompleteGamma w (-(κ * I) * T)) atTop (𝓝 0) := by
-  have ht := (tendsto_rpow_neg_atTop (sub_pos.mpr hw)).comp
-    (tendsto_id.atTop_mul_const (abs_pos.mpr hκ))
+/-- For `Re a < 1` and a nonreal direction `c` with `Re c ≥ 0`, the upper incomplete Gamma
+function satisfies `Γ(a, cT) → 0` as `T → +∞`. -/
+theorem tendsto_upperIncompleteGamma_mul_ofReal_atTop {a c : ℂ} (ha : a.re < 1)
+    (hc : c.im ≠ 0) (hre : 0 ≤ c.re) :
+    Tendsto (fun T : ℝ => upperIncompleteGamma a (c * T)) atTop (𝓝 0) := by
+  have ht := (tendsto_rpow_neg_atTop (sub_pos.mpr ha)).comp
+    (tendsto_id.atTop_mul_const (abs_pos.mpr hc))
   refine squeeze_zero_norm' ?_ (by
-    simpa only [zero_mul] using ht.mul_const (Real.exp (Real.pi * |w.im|)))
+    simpa only [zero_mul] using ht.mul_const (Real.exp (Real.pi * |a.im|)))
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
-  have hi : (-(κ * I) * T).im ≠ 0 := by simp [hκ, hT.ne']
+  have hi : (c * T).im ≠ 0 := by simp [hc, hT.ne']
+  have he : Real.exp (-(c * T).re) ≤ 1 := by
+    simpa using mul_nonneg hre hT.le
+  refine (norm_upperIncompleteGamma_le_of_im_ne_zero ha.le hi).trans ?_
   simpa [Function.comp_def, abs_mul, abs_of_pos hT, neg_sub, mul_comm] using
-    norm_upperIncompleteGamma_le_of_im_ne_zero hw.le hi
+    mul_le_of_le_one_left (show 0 ≤ |(c * T).im| ^ (a.re - 1) * Real.exp (Real.pi * |a.im|)
+      by positivity) he
 
 /-- On a real ray, the upper incomplete Gamma function is the usual tail integral.
 The identity also holds at the definition's junk values; convergence is guaranteed for `x > 0`. -/
