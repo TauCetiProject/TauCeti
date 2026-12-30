@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.LinHom.Precomp
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
@@ -23,12 +24,8 @@ that over a nonzero commutative `k`-algebra `L` the span of `H` contains an isom
 span of `H` with that of the algebra `A` of all endomorphisms `e` of `W` with `H ∘ e ⊆ H`
 (`Submodule.exists_bijective_of_equiv_baseChange`): then `H` and `A` become isomorphic right
 `A`-modules over `L`, so they are isomorphic over `k` by the Noether–Deuring theorem, and a
-generator of `H` is an isomorphism `W → V`.
-
-## Main definitions
-
-* `Representation.precomp`: for a representation `τ` of `G` on `M`, the representation of `Gᵐᵒᵖ` by
-  composition with `τ` on a submodule of `Hom(M, N)` which is stable under it.
+generator of `H` is an isomorphism `W → V`. The right module structures are the representations
+`Representation.precomp`.
 
 ## Main results
 
@@ -50,26 +47,8 @@ namespace Representation
 variable {R G M N : Type*} [CommSemiring R] [Monoid G] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]
 
-/-- For a representation `τ` of `G` on `M` and a submodule `U` of `Hom(M, N)` stable under
-composition with the operators `τ g`, the representation of the opposite monoid of `G` on `U` for
-which `g` sends `u` to `u ∘ τ g`. -/
-def precomp (τ : Representation R G M) (U : Submodule R (M →ₗ[R] N))
-    (hU : ∀ g, ∀ u ∈ U, u ∘ₗ τ g ∈ U) : Representation R Gᵐᵒᵖ U where
-  toFun g := (LinearMap.lcomp R N (τ g.unop)).restrict (p := U) (q := U) fun u hu ↦ by
-    rw [LinearMap.lcomp_apply']
-    exact hU _ u hu
-  map_one' := by ext; simp
-  map_mul' _ _ := by ext; simp
-
 variable {τ : Representation R G M} {U : Submodule R (M →ₗ[R] N)}
   (hU : ∀ g, ∀ u ∈ U, u ∘ₗ τ g ∈ U)
-
-/-- The opposite of `g` acts on `u` by composition with `τ g`. -/
-@[simp]
-theorem coe_precomp_apply (g : Gᵐᵒᵖ) (u : U) :
-    (τ.precomp U hU g u : M →ₗ[R] N) = u.val ∘ₗ τ g.unop := by
-  ext
-  simp [precomp]
 
 /-- The map `A ⊗ U → Hom_A(A ⊗ M, A ⊗ N)` turns the scalar extension of the action of `g` on `U`
 into composition with the scalar extension of `τ g`. -/
