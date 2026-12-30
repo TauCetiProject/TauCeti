@@ -502,6 +502,7 @@ theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, 
   simp
 
 /-- Complexification is compatible with composition. -/
+@[simp]
 theorem complexifyLinearMap_comp {E'' H'' N' : Type*} [NormedAddCommGroup E'']
     [NormedSpace ℝ E''] [TopologicalSpace H''] {J' : ModelWithCorners ℝ E'' H''}
     [TopologicalSpace N'] [ChartedSpace H'' N'] (D' : C^n⟮J, N; ℝ⟯ →ₗ[ℝ] C^n⟮J', N'; ℝ⟯)
@@ -511,6 +512,7 @@ theorem complexifyLinearMap_comp {E'' H'' N' : Type*} [NormedAddCommGroup E'']
 
 open Polynomial in
 /-- Complexification is compatible with real polynomials in an operator. -/
+@[simp]
 theorem complexifyLinearMap_aeval (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯) (q : ℝ[X]) :
     complexifyLinearMap (aeval D q) = aeval (complexifyLinearMap D) q :=
   (aeval_algHom_apply (AlgHom.ofLinearMap (A := Module.End ℝ C^n⟮I, M; ℝ⟯)
