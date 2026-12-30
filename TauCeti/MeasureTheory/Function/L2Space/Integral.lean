@@ -39,6 +39,17 @@ theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → �
   refine integral_congr_ae (hd.mono fun x hx ↦ ?_)
   simp [hx, mul_comm]
 
+/-- If the left argument of an `L²` inner product is represented by a real function,
+conjugation leaves it unchanged. -/
+theorem MeasureTheory.L2.inner_eq_integral_algebraMap_mul {𝕜 : Type*} [RCLike 𝕜]
+    {h : α → ℝ} {u : Lp 𝕜 2 μ}
+    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (h x)) (f : Lp 𝕜 2 μ) :
+    ⟪u, f⟫_𝕜 = ∫ x, algebraMap ℝ 𝕜 (h x) * f x ∂μ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hu] with x hx
+  rw [hx, RCLike.inner_apply, RCLike.algebraMap_eq_ofReal, RCLike.conj_ofReal, mul_comm]
+
 /-- If `c ‖f x‖² ≤ Re ⟪g x, f x⟫` for almost every `x`, then `c ‖f‖² ≤ Re ⟪g, f⟫` in `L²`, for
 functions `f`, `g` in `L²` with values in a real or complex inner product space and a real `c` of
 any sign. -/

@@ -11,6 +11,8 @@ public import TauCeti.Analysis.OrthogonalPolynomials.System
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Orthogonal expansions in polynomials
@@ -55,25 +57,6 @@ namespace TauCeti.OrthogonalPolynomials
 
 variable {𝕜 : Type*} [RCLike 𝕜] {μ : Measure ℝ} {p : ℕ → ℝ[X]} {g : ℕ → Lp 𝕜 2 μ}
 
-/-- The inner product in `L²(μ; 𝕜)` with the class `u` of a real polynomial on the left. -/
-private theorem inner_eq_integral {q : ℝ[X]} {u : Lp 𝕜 2 μ}
-    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x)) (f : Lp 𝕜 2 μ) :
-    ⟪u, f⟫_𝕜 = ∫ x, algebraMap ℝ 𝕜 (q.eval x) * f x ∂μ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hu] with x hx
-  rw [hx, RCLike.inner_apply, RCLike.algebraMap_eq_ofReal, RCLike.conj_ofReal, mul_comm]
-
-/-- The inner product of the classes of two real polynomials is their pairing. -/
-private theorem inner_eq_pairing {q r : ℝ[X]} {u v : Lp 𝕜 2 μ}
-    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x))
-    (hv : v =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (r.eval x)) :
-    ⟪u, v⟫_𝕜 = (pairing μ q r : 𝕜) := by
-  rw [inner_eq_integral hu, pairing_def, ← integral_ofReal]
-  refine integral_congr_ae ?_
-  filter_upwards [hv] with x hx
-  simp [hx]
-
 /-- The squared norm of the class of a real polynomial is its pairing with itself. -/
 private theorem norm_sq_eq_pairing {q : ℝ[X]} {u : Lp 𝕜 2 μ}
     (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x)) : ‖u‖ ^ 2 = pairing μ q q := by
@@ -81,25 +64,10 @@ private theorem norm_sq_eq_pairing {q : ℝ[X]} {u : Lp 𝕜 2 μ}
   rw [inner_self_eq_norm_sq_to_K] at h
   exact_mod_cast h
 
-/-- Under one exponential moment, only `0` is orthogonal to all members of a sequence of polynomials
-of degrees `0, 1, 2, …`. -/
-private theorem orthogonal_span_range_eq_bot
-    (hexp : ∃ a : ℝ, 0 < a ∧ Integrable (fun x ↦ Real.exp (a * |x|)) μ)
-    (hdeg : ∀ n, (p n).degree = n)
+private theorem IsOrthogonal.pairwise_inner_eq_zero (hp : IsOrthogonal μ p)
     (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
-    (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ := by
-  -- The completeness theorem is stated for `μ` with a density; take the density `1`.
-  suffices H : ∀ ν : Measure ℝ, ν = μ → ∀ u : ℕ → Lp 𝕜 2 ν,
-      (∀ n, u n =ᵐ[ν] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) →
-      (Submodule.span 𝕜 (Set.range u))ᗮ = ⊥ → (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ by
-    have hν : μ.withDensity (fun _ ↦ ENNReal.ofReal 1) = μ := by simp
-    have hmem := memLp_two_bareNormalized (𝕜 := 𝕜) (hν.symm ▸ hexp) p fun _ ↦ 1
-    refine H _ hν _ (fun n ↦ ?_) (orthogonal_span_range_bareNormalizedLp_eq_bot (𝕜 := 𝕜) p
-      (fun _ ↦ 1) (fun _ ↦ 1) hdeg (fun _ ↦ one_pos) (hν.symm ▸ hexp) hmem)
-    simpa using coeFn_bareNormalizedLp (𝕜 := 𝕜) (fun n x ↦ (p n).eval x) (fun _ ↦ 1) (fun _ ↦ 1)
-      hmem n
-  rintro _ rfl u hu h
-  rwa [show g = u from funext fun n ↦ Lp.ext ((hg n).trans (hu n).symm)]
+    Pairwise fun m n ↦ ⟪g m, g n⟫_𝕜 = 0 := fun m n hmn ↦ by
+  simpa only [hp.pairing_eq_zero m n hmn, RCLike.ofReal_zero] using inner_eq_pairing (hg m) (hg n)
 
 /-- **The orthogonal expansion.** If `μ` has one finite exponential moment and `p` is an orthogonal
 system for `μ`, then every `f ∈ L²(μ; 𝕜)` is the sum of `λₙ pₙ` with `λₙ = hₙ⁻¹ ∫ pₙ f dμ`. Here
@@ -109,17 +77,14 @@ theorem IsOrthogonal.hasSum_expansion (hp : IsOrthogonal μ p)
     (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) (f : Lp 𝕜 2 μ) :
     HasSum (fun n ↦
       ((normSq μ p n : 𝕜)⁻¹ * ∫ x, algebraMap ℝ 𝕜 ((p n).eval x) * f x ∂μ) • g n) f := by
-  have horth : OrthogonalFamily 𝕜 (fun n ↦ 𝕜 ∙ g n) fun n ↦ (𝕜 ∙ g n).subtypeₗᵢ :=
-    .of_pairwise fun m n hmn ↦ Submodule.isOrtho_span.2 <| by
-      rintro _ rfl _ rfl
-      rw [inner_eq_pairing (hg m) (hg n), hp.pairing_eq_zero m n hmn, RCLike.ofReal_zero]
+  have horth := orthogonalFamily_span_singleton_iff.2 (hp.pairwise_inner_eq_zero hg)
   have hmem : f ∈ (⨆ n, 𝕜 ∙ g n).topologicalClosure := by
     rw [← Submodule.span_range_eq_iSup, Submodule.topologicalClosure_eq_top_iff.2
-      (orthogonal_span_range_eq_bot hexp hp.degree_eq hg)]
+      (orthogonal_span_range_polynomialEval_eq_bot hexp hp.degree_eq hg)]
     exact Submodule.mem_top
   refine (horth.hasSum_starProjection hmem).congr_fun fun n ↦ ?_
   rw [Submodule.starProjection_singleton, norm_sq_eq_pairing (hg n), ← normSq_def,
-    inner_eq_integral (hg n), div_eq_inv_mul]
+    L2.inner_eq_integral_algebraMap_mul (hg n), div_eq_inv_mul]
 
 /-- **Parseval's identity** for an orthogonal system: `∑ₙ hₙ |λₙ|² = ‖f‖²`, where
 `λₙ = hₙ⁻¹ ∫ pₙ f dμ` are the coefficients of the expansion of `f ∈ L²(μ; 𝕜)`. -/
@@ -128,12 +93,10 @@ theorem IsOrthogonal.hasSum_normSq_mul_norm_sq (hp : IsOrthogonal μ p)
     HasSum (fun n ↦ normSq μ p n *
       ‖(normSq μ p n : 𝕜)⁻¹ * ∫ x, algebraMap ℝ 𝕜 ((p n).eval x) * f x ∂μ‖ ^ 2) (‖f‖ ^ 2) := by
   have hg (n : ℕ) := (memLp_two_algebraMap_eval (𝕜 := 𝕜) hexp (p n)).coeFn_toLp
-  refine (hasSum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜) (fun m n hmn ↦ ?_)
+  refine (hasSum_norm_sq_of_pairwise_inner_eq_zero
+    (pairwise_inner_smul_eq_zero (hp.pairwise_inner_eq_zero hg) _)
     (hp.hasSum_expansion hexp hg f)).congr_fun fun n ↦ ?_
-  · change ⟪_ • _, _ • _⟫_𝕜 = 0
-    rw [inner_smul_left, inner_smul_right, inner_eq_pairing (hg m) (hg n),
-      hp.pairing_eq_zero m n hmn, RCLike.ofReal_zero, mul_zero, mul_zero]
-  · rw [norm_smul, mul_pow, norm_sq_eq_pairing (hg n), ← normSq_def, mul_comm]
+  rw [norm_smul, mul_pow, norm_sq_eq_pairing (hg n), ← normSq_def, mul_comm]
 
 /-- **The expansion in the orthonormal polynomials** (DLMF 18.2.24–18.2.25). If `μ` has one finite
 exponential moment, every `f ∈ L²(μ; 𝕜)` is the sum of `(∫ qₙ f dμ) qₙ`, where `qₙ` is
@@ -167,7 +130,7 @@ theorem exists_hilbertBasis_orthonormal (hμ : μ.support.Infinite)
   obtain ⟨hp, hone, -⟩ := orthonormal_spec ⟨integrable_pow_of_exp_moment hexp, hμ⟩
   have hg (n : ℕ) := (memLp_two_algebraMap_eval (𝕜 := 𝕜) hexp (orthonormal μ n)).coeFn_toLp
   refine ⟨.mkOfOrthogonalEqBot (orthonormal_iff_ite.2 fun m n ↦ ?_)
-    (orthogonal_span_range_eq_bot hexp hp.degree_eq hg), fun n ↦ ?_⟩
+    (orthogonal_span_range_polynomialEval_eq_bot hexp hp.degree_eq hg), fun n ↦ ?_⟩
   · rw [inner_eq_pairing (hg m) (hg n), hp.pairing_eq, hone]
     split_ifs <;> simp
   · rw [HilbertBasis.coe_mkOfOrthogonalEqBot]

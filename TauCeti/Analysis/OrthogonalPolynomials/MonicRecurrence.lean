@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.OrthogonalPolynomials.Recurrence
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # The monic and orthonormal forms of the three-term recurrence
@@ -470,21 +471,28 @@ section L2
 
 variable (hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ)
 
+/-- The inner product of the classes of two real polynomials is their pairing. -/
+theorem inner_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q r : ℝ[X]} {u v : Lp 𝕜 2 μ}
+    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x))
+    (hv : v =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (r.eval x)) :
+    inner 𝕜 u v = (pairing μ q r : 𝕜) := by
+  rw [L2.inner_eq_integral_algebraMap_mul hu, pairing_def, ← integral_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [hv] with x hx
+  simp [hx]
+
 /-- When every monomial lies in `L²(μ)`, the `L²` inner product of the classes of two polynomials
 is their pairing. -/
-theorem inner_polynomialEvalLp (p q : ℝ[X]) :
-    inner ℝ (polynomialEvalLp ℝ hmom p) (polynomialEvalLp ℝ hmom q) = pairing μ p q := by
-  rw [L2.inner_def, pairing_def]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_polynomialEvalLp ℝ hmom p, coeFn_polynomialEvalLp ℝ hmom q] with x hp hq
-  simp [hp, hq, mul_comm]
+theorem inner_polynomialEvalLp (𝕜 : Type*) [RCLike 𝕜] (p q : ℝ[X]) :
+    inner 𝕜 (polynomialEvalLp 𝕜 hmom p) (polynomialEvalLp 𝕜 hmom q) = (pairing μ p q : 𝕜) :=
+  inner_eq_pairing (coeFn_polynomialEvalLp 𝕜 hmom p) (coeFn_polynomialEvalLp 𝕜 hmom q)
 
 /-- When every monomial lies in `L²(μ)`, the class of `monic μ n` in `L²(μ)` is the `n`-th
 Gram–Schmidt vector of the classes of the monomials `1, x, x², …`. -/
 theorem polynomialEvalLp_monic (n : ℕ) :
     polynomialEvalLp ℝ hmom (monic μ n) =
       InnerProductSpace.gramSchmidt ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n :=
-  map_monic_eq_gramSchmidt _ (inner_polynomialEvalLp hmom) n
+  map_monic_eq_gramSchmidt _ (inner_polynomialEvalLp hmom ℝ) n
 
 /-- **The orthonormal polynomials as Gram–Schmidt vectors.** When every monomial lies in
 `L²(μ)`, the class of `orthonormal μ n` in `L²(μ)` is the `n`-th normalized Gram–Schmidt vector
@@ -492,7 +500,7 @@ of the classes of the monomials `1, x, x², …`. -/
 theorem polynomialEvalLp_orthonormal (n : ℕ) :
     polynomialEvalLp ℝ hmom (orthonormal μ n) =
       InnerProductSpace.gramSchmidtNormed ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n :=
-  map_orthonormal_eq_gramSchmidtNormed _ (inner_polynomialEvalLp hmom) n
+  map_orthonormal_eq_gramSchmidtNormed _ (inner_polynomialEvalLp hmom ℝ) n
 
 end L2
 

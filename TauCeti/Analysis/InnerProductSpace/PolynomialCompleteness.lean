@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.WeightedOrthogonalBasis
 public import TauCeti.Probability.Moments.VanishingMoments
 public import Mathlib.Algebra.Polynomial.Sequence
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Completeness of an orthogonal polynomial system from moment determinacy
@@ -37,6 +38,7 @@ orthogonal family satisfies. Requiring `degree` rather than `natDegree` matters 
 * `TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot_of_span_eq_top` — the completeness input
   of `TauCeti.hilbertBasisOfWeightedMeasure`, from spanning alone.
 * `TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot` — its exact-degree specialization.
+* `TauCeti.orthogonal_span_range_polynomialEval_eq_bot` — unweighted polynomial classes.
 -/
 
 public section
@@ -130,15 +132,8 @@ theorem orthogonal_span_range_bareNormalizedLp_eq_bot_of_span_eq_top {μ : Measu
   have hfam : ∀ n : ℕ, ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x) * G x ∂ν = 0 := by
     intro n
     have h0 := (Submodule.mem_orthogonal _ _).mp hG _ (Submodule.subset_span ⟨n, rfl⟩)
-    rw [MeasureTheory.L2.inner_def] at h0
-    -- The `Lp` representative is a real cast, so the conjugation in `⟪·,·⟫` is the identity.
-    have h1 : ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x / Real.sqrt (c n)) * G x ∂ν = 0 := by
-      rw [← h0]
-      refine integral_congr_ae ?_
-      filter_upwards [coeFn_bareNormalizedLp (𝕜 := 𝕜) (fun n x => (p n).eval x) w c hmem n]
-        with x hx
-      rw [hx, RCLike.inner_apply, RCLike.algebraMap_eq_ofReal, RCLike.conj_ofReal]
-      exact mul_comm _ _
+    rw [L2.inner_eq_integral_algebraMap_mul
+      (coeFn_bareNormalizedLp (𝕜 := 𝕜) (fun n x => (p n).eval x) w c hmem n)] at h0
     have hs : Real.sqrt (c n) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (hc n))
     have h2 : ∀ x : ℝ, (algebraMap ℝ 𝕜) ((p n).eval x) * G x
         = (algebraMap ℝ 𝕜 (Real.sqrt (c n)))
@@ -147,7 +142,7 @@ theorem orthogonal_span_range_bareNormalizedLp_eq_bot_of_span_eq_top {μ : Measu
       congr 2
       field_simp
     simp_rw [h2]
-    rw [integral_const_mul, h1, mul_zero]
+    rw [integral_const_mul, h0, mul_zero]
   -- Transfer to every polynomial through the spanning hypothesis.
   have hpoly := integral_algebraMap_eval_mul_eq_zero_of_span_eq_top hspan hint hfam
   -- In particular every monomial moment vanishes, so moment determinacy applies.
@@ -177,5 +172,26 @@ theorem orthogonal_span_range_bareNormalizedLp_eq_bot {μ : Measure ℝ}
       isUnit_iff_ne_zero.mpr <| Polynomial.leadingCoeff_ne_zero.mpr <|
         Polynomial.Sequence.ne_zero (⟨p, hdeg⟩ : Polynomial.Sequence ℝ) i)
     hc hexp hmem
+
+/-- Under one exponential moment, only `0` is orthogonal to all members of a sequence of polynomials
+of degrees `0, 1, 2, …`. -/
+theorem orthogonal_span_range_polynomialEval_eq_bot {μ : Measure ℝ}
+    {p : ℕ → ℝ[X]} {g : ℕ → Lp 𝕜 2 μ}
+    (hexp : ∃ a : ℝ, 0 < a ∧ Integrable (fun x ↦ Real.exp (a * |x|)) μ)
+    (hdeg : ∀ n, (p n).degree = n)
+    (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
+    (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ := by
+  -- The completeness theorem is stated for `μ` with a density; take the density `1`.
+  suffices H : ∀ ν : Measure ℝ, ν = μ → ∀ u : ℕ → Lp 𝕜 2 ν,
+      (∀ n, u n =ᵐ[ν] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) →
+      (Submodule.span 𝕜 (Set.range u))ᗮ = ⊥ → (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ by
+    have hν : μ.withDensity (fun _ ↦ ENNReal.ofReal 1) = μ := by simp
+    have hmem := memLp_two_bareNormalized (𝕜 := 𝕜) (hν.symm ▸ hexp) p fun _ ↦ 1
+    refine H _ hν _ (fun n ↦ ?_) (orthogonal_span_range_bareNormalizedLp_eq_bot (𝕜 := 𝕜) p
+      (fun _ ↦ 1) (fun _ ↦ 1) hdeg (fun _ ↦ one_pos) (hν.symm ▸ hexp) hmem)
+    simpa using coeFn_bareNormalizedLp (𝕜 := 𝕜) (fun n x ↦ (p n).eval x) (fun _ ↦ 1) (fun _ ↦ 1)
+      hmem n
+  rintro _ rfl u hu h
+  rwa [show g = u from funext fun n ↦ Lp.ext ((hg n).trans (hu n).symm)]
 
 end TauCeti
