@@ -33,7 +33,8 @@ base-changed model is reductive, so these points form a hyperspecial subgroup.
 
 ## Main declarations
 
-* `TauCeti.IntegralModel.SmoothModel.baseChange`: the base change of a smooth model.
+* `TauCeti.IntegralModel.SmoothModel.baseChange`: the base change of a smooth model, with generic
+  fiber identified through `SmoothModel.baseChangeGenericFiberIso`.
 * `TauCeti.IntegralModel.SmoothModel.map_pointsIn_restrictScalars_eq_pointsIn_baseChange`: its
   points with values in a `B`-subalgebra of an `L`-algebra.
 * `TauCeti.IntegralModel.SmoothModel.map_pointsIn_range_eq_integralPoints_baseChange`: its integral
@@ -61,17 +62,38 @@ section CommRing
 variable (B L : Type u) [CommRing B] [CommRing L] [Algebra B L] [Algebra O B] [Algebra O L]
   [IsScalarTower O B L] [Algebra K L] [IsScalarTower O K L]
 
+/-- The identification `L ⊗[B] (B ⊗[O] O[𝒢]) ≅ L ⊗[O] O[𝒢] ≅ L ⊗[K] (K ⊗[O] O[𝒢]) ≅ L ⊗[K] H` of
+the generic fiber of the base change of a smooth model. -/
+noncomputable def baseChangeGenericFiberIso :
+    FiniteTypeCommHopfAlgCat.baseChange (K := L)
+        (FiniteTypeCommHopfAlgCat.baseChange (K := B) 𝒢.coord) ≅
+      FiniteTypeCommHopfAlgCat.baseChange (K := L) H :=
+  FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) O L 𝒢.coord ≪≫
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) O L 𝒢.coord).symm ≪≫
+      (FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := L)).mapIso 𝒢.genericFiberIso
+
+/-- On pure tensors, the identification of the generic fiber of the base change is the base change
+of that of the original model. -/
+@[simp]
+theorem baseChangeGenericFiberIso_hom_tmul_tmul (s : L) (b : B) (a : 𝒢.coord) :
+    FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChangeGenericFiberIso B L).hom
+        (s ⊗ₜ[B] (b ⊗ₜ[O] a)) =
+      (b • s) ⊗ₜ[K] FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a) := by
+  rw [baseChangeGenericFiberIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
+    FiniteTypeCommHopfAlgCat.baseChangeFunctor_map, FiniteTypeCommHopfAlgCat.toBialgHom_comp,
+    FiniteTypeCommHopfAlgCat.toBialgHom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
+    FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_apply,
+    FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_apply,
+    FiniteTypeCommHopfAlgCat.baseChangeMap_apply_tmul]
+
 /-- The base change of a smooth `O`-model of `G` along a commutative square `O → B → L`,
 `O → K → L`: the smooth `B`-model of `G_L` with coordinate algebra `B ⊗[O] O[𝒢]`, whose generic
-fiber is identified through `L ⊗[B] (B ⊗[O] O[𝒢]) ≅ L ⊗[O] O[𝒢] ≅ L ⊗[K] (K ⊗[O] O[𝒢])`. -/
-@[expose] noncomputable def baseChange :
+fiber is identified through `baseChangeGenericFiberIso`. -/
+noncomputable def baseChange :
     SmoothModel B L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) where
   coord := FiniteTypeCommHopfAlgCat.baseChange (K := B) 𝒢.coord
   smooth := inferInstanceAs (Algebra.Smooth B (B ⊗[O] 𝒢.coord))
-  genericFiberIso :=
-    FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) O L 𝒢.coord ≪≫
-      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) O L 𝒢.coord).symm ≪≫
-        (FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := L)).mapIso 𝒢.genericFiberIso
+  genericFiberIso := 𝒢.baseChangeGenericFiberIso B L
 
 /-- The coordinate algebra of the base change is the base change of the coordinate algebra. -/
 @[simp]
@@ -79,28 +101,16 @@ theorem baseChange_coord :
     (𝒢.baseChange B L).coord = FiniteTypeCommHopfAlgCat.baseChange (K := B) 𝒢.coord :=
   (rfl)
 
-/-- On pure tensors, the identification of the generic fiber of the base change is the base change
-of that of the original model. -/
+/-- The generic fiber isomorphism of the base change is `baseChangeGenericFiberIso`, transported
+along `baseChange_coord`. -/
 @[simp]
-theorem baseChange_genericFiberIso_hom_tmul_tmul (s : L) (b : B) (a : 𝒢.coord) :
-    FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom
-        (s ⊗ₜ[B] (b ⊗ₜ[O] a : B ⊗[O] 𝒢.coord)) =
-      (b • s) ⊗ₜ[K] FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a) := by
-  have h : FiniteTypeCommHopfAlgCat.toBialgHom
-      (FiniteTypeCommHopfAlgCat.baseChangeMap (K := L) 𝒢.genericFiberIso.hom)
-        (FiniteTypeCommHopfAlgCat.toBialgHom
-          (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) O L 𝒢.coord).inv
-          (FiniteTypeCommHopfAlgCat.toBialgHom
-            (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) O L 𝒢.coord).hom
-              (s ⊗ₜ[B] (b ⊗ₜ[O] a)))) =
-      (b • s) ⊗ₜ[K] FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a) := by
-    rw [FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_apply,
-      FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_apply,
-      FiniteTypeCommHopfAlgCat.baseChangeMap_apply_tmul]
-  -- By definition `(𝒢.baseChange B L).genericFiberIso.hom` is the composite of these three maps.
-  -- `rw` cannot unfold it with `BialgHom.comp_apply`: its domain is stated through
-  -- `(𝒢.baseChange B L).coord`, which is `B ⊗[O] 𝒢.coord` only after unfolding `baseChange`.
-  exact h
+theorem baseChange_genericFiberIso :
+    (𝒢.baseChange B L).genericFiberIso =
+      eqToIso (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := L)) (𝒢.baseChange_coord B L)) ≪≫
+        𝒢.baseChangeGenericFiberIso B L := by
+  -- `baseChange_coord` holds by `rfl`, so the transport `eqToHom` is the identity.
+  ext1
+  exact (Category.id_comp _).symm
 
 section PointsIn
 
@@ -116,18 +126,15 @@ theorem baseChangePointsMulEquiv_mem_pointsIn_baseChange_iff (g : WithConv (H �
     AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L') g ∈
         (𝒢.baseChange B L).pointsIn C ↔
       g ∈ 𝒢.pointsIn (C.restrictScalars O) := by
-  have hs : Algebra.adjoin B (A := (𝒢.baseChange B L).coord)
+  have hs : Algebra.adjoin B (A := B ⊗[O] 𝒢.coord)
       ((fun a : 𝒢.coord ↦ (1 : B) ⊗ₜ[O] a) '' Set.univ) = ⊤ :=
     Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ (Algebra.adjoin_univ _ _)
-  have key (a : 𝒢.coord) : AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L') g
-      (FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom
-        (1 ⊗ₜ[B] (1 ⊗ₜ[O] a : B ⊗[O] 𝒢.coord))) =
-      g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) := by
-    rw [baseChange_genericFiberIso_hom_tmul_tmul, AlgHom.baseChangePointsMulEquiv_apply_tmul,
-      one_smul, one_smul]
-  rw [mem_pointsIn_iff_of_adjoin_eq_top _ _ hs, mem_pointsIn_iff]
+  rw [mem_pointsIn_iff_of_genericFiberIso_eq _ _ (𝒢.baseChange_coord B L)
+    (𝒢.baseChange_genericFiberIso B L) hs, mem_pointsIn_iff]
   refine Set.forall_mem_image.trans <| forall_congr' fun a ↦ ?_
-  simp only [Set.mem_univ, true_implies, key, Subalgebra.mem_restrictScalars]
+  rw [baseChangeGenericFiberIso_hom_tmul_tmul, AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul,
+    one_smul, Subalgebra.mem_restrictScalars]
+  simp only [Set.mem_univ, true_implies]
 
 /-- **The points of a base-changed model.** For an `L`-algebra `L'` and a `B`-subalgebra `C` of
 `L'`, the points with values in `C` of the base change of `𝒢` to `B` are the points of `𝒢` with

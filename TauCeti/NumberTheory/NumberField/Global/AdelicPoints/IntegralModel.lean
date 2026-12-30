@@ -309,13 +309,31 @@ theorem finiteTypeGenericFiberIso_hom_hom [Algebra.FiniteType K H] :
 
 /-- An integral model with smooth coordinate algebra, as a smooth model of `G` over the
 `S`-integers. -/
-@[expose, simps coord genericFiberIso]
 noncomputable def toSmoothModel [Algebra.FiniteType K H]
     (hM : Algebra.Smooth (S.integer K) M.coord) :
     SmoothModel (S.integer K) K (FiniteTypeCommHopfAlgCat.of K H) where
   coord := M.finiteTypeCoord
   smooth := by rwa [← M.finiteTypeCoord_obj] at hM
   genericFiberIso := M.finiteTypeGenericFiberIso
+
+/-- The coordinate algebra of the smooth model is that of the integral model. -/
+@[simp]
+theorem toSmoothModel_coord [Algebra.FiniteType K H]
+    (hM : Algebra.Smooth (S.integer K) M.coord) :
+    (M.toSmoothModel hM).coord = M.finiteTypeCoord :=
+  (rfl)
+
+/-- The generic fibre isomorphism of the smooth model is `finiteTypeGenericFiberIso`, transported
+along `toSmoothModel_coord`. -/
+@[simp]
+theorem toSmoothModel_genericFiberIso [Algebra.FiniteType K H]
+    (hM : Algebra.Smooth (S.integer K) M.coord) :
+    (M.toSmoothModel hM).genericFiberIso =
+      eqToIso (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K))
+        (M.toSmoothModel_coord hM)) ≪≫ M.finiteTypeGenericFiberIso := by
+  -- `toSmoothModel_coord` holds by `rfl`, so the transport `eqToHom` is the identity.
+  ext1
+  exact (Category.id_comp _).symm
 
 /-- The points of the smooth model with values in a subalgebra `B` of a `K`-algebra `L` are the
 points of `M` with values in `B`. -/
@@ -332,12 +350,11 @@ theorem pointsIn_toSmoothModel [Algebra.FiniteType K H]
     subst h
     simp
   ext g
-  rw [SmoothModel.mem_pointsIn_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    mem_mrange_pointsMap_iff, ← key M.finiteTypeCoord_obj g, ← finiteTypeGenericFiberIso_hom_hom]
-  simp only [toSmoothModel_genericFiberIso]
-  -- The coordinate algebra of `M.toSmoothModel hM` is `M.finiteTypeCoord` by definition; `rw`
-  -- cannot use `toSmoothModel_coord`, since the types depend on it.
-  rfl
+  rw [SmoothModel.mem_pointsIn_iff_of_genericFiberIso_eq _ _ (M.toSmoothModel_coord hM)
+    (M.toSmoothModel_genericFiberIso hM) (Algebra.adjoin_univ _ _), MonoidHom.mem_range,
+    ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff, ← key M.finiteTypeCoord_obj g,
+    ← finiteTypeGenericFiberIso_hom_hom]
+  simp only [Set.mem_univ, true_implies, FiniteTypeCommHopfAlgCat.toBialgHom]
 
 /-- The points of the smooth model with values in `𝒪_v` are the integral points at `v`. -/
 @[simp]
