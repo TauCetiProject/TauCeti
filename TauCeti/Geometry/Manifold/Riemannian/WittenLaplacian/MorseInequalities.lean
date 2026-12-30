@@ -29,7 +29,9 @@ inequalities combines two facts about the Witten Laplacian `Δ_t` in degree `k`:
 On the Witten-harmonic forms the quadratic form of `Δ_t` vanishes, so `b_k ≤ c_k`
 (`TauCeti.finrank_deRhamCohomology_le_ncard_criticalPoints`). Here `b_k` is the dimension of de
 Rham cohomology. The weak Morse inequalities for singular homology, proved by attaching handles
-along the sublevel sets of a Morse function, are `TauCeti.IsMorse.finrank_singularHomology_le`.
+along the sublevel sets of a Morse function, are `TauCeti.IsMorse.finrank_singularHomology_le`,
+and `TauCeti.IsMorse.finrank_deRhamCohomology_le` deduces them for de Rham cohomology, without an
+orientation or a metric.
 
 The strong Morse inequalities come from Witten's small complex
 (`TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.SmallComplex`): for large `t`, the
@@ -51,11 +53,12 @@ Witten codifferential `d_t^*` and the Witten Laplacian `Δ_t` (`TauCeti.SmoothFo
 (`TauCeti.integralTopForm`, `TauCeti.riemannianVolumeForm`). Reversing the orientation does not
 change these operators (`TauCeti.wittenLaplacian_neg_orientation`), but one has to exist. The weak
 Morse inequalities need no orientation: they hold on non-orientable closed manifolds such as
-`ℝP²`, and `TauCeti.IsMorse.finrank_singularHomology_le` has no orientation hypothesis. For a
-Morse function on a compact Hausdorff manifold in `Type`, the de Rham isomorphism
-`TauCeti.deRhamEquiv` and the universal coefficient theorem `TopCat.finrank_singularCohomology`
-carry that singular bound over to de Rham cohomology, with no orientation and no metric, in every
-degree. Witten's analytic argument needs no orientation either, once the formal adjoint of `d` is
+`ℝP²`. For a Morse function on a compact Hausdorff manifold without boundary, in `Type`, the weak
+and strong inequalities for de Rham cohomology hold with no orientation and no metric, in every
+degree: `TauCeti.IsMorse.finrank_deRhamCohomology_le` and
+`TauCeti.IsMorse.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le`, in
+`TauCeti.Geometry.Manifold.Morse.DeRham`, deduced from the singular ones by the de Rham theorem.
+Witten's analytic argument needs no orientation either, once the formal adjoint of `d` is
 taken for the Riemannian density, as with a Hodge star twisted by the orientation line; that
 version is not formalised here.
 
@@ -112,8 +115,8 @@ dimension at most the number of critical points of `f` of Morse index `k`
 (`TauCeti.manifoldMorseIndex`).
 
 The orientation `o` and the complementary degree `l` do not appear in the conclusion. The theorem
-does not apply to non-orientable manifolds such as `ℝP²`, where the inequalities also hold (see
-the module docstring for the statements without orientation), nor to degrees `k > n`. A metric
+does not apply to non-orientable manifolds such as `ℝP²`, nor to degrees `k > n`, where the
+inequalities also hold (`TauCeti.IsMorse.finrank_deRhamCohomology_le`, for `M` in `Type`). A metric
 and charts as above exist for every function with nondegenerate critical points on a compact
 manifold (`IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart`). -/
 theorem finrank_deRhamCohomology_le_ncard_criticalPoints [NeZero n]
@@ -213,7 +216,8 @@ dimension `bᵢ` (`TauCeti.wittenSpectralCocycles.toDeRhamCohomology_surjective`
 `TauCeti.wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff`), so `cᵢ = bᵢ + qᵢ + qᵢ₋₁` with
 `qᵢ` the rank of `d_t` in degree `i`, and the alternating sums differ by `q_N ≥ 0`. Above the
 dimension `bᵢ = cᵢ = 0`, and `q_n = 0` since there are no forms of degree `n + 1`, so there the
-two alternating sums agree. -/
+two alternating sums agree. For `M` in `Type`, the inequalities without an orientation or a metric
+are `TauCeti.IsMorse.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le`. -/
 theorem sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le [NeZero n]
     (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (finrank ℝ (CoordinateSpace n))))
     (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)

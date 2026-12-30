@@ -11,18 +11,25 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smoot
 public import TauCeti.Geometry.Manifold.Morse.CWModel
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Manifold
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 
 /-!
-# De Rham Betti numbers of closed oriented manifolds
+# De Rham Betti numbers
 
-Let `M` be a compact Hausdorff smooth manifold without boundary, of dimension `n + 1`, with a
-smooth orientation `o`. The de Rham theorem (`TauCeti.deRhamEquiv`) identifies the de Rham
-cohomology `Hᵖ_dR(M)` with the singular cohomology `Hᵖ(M; ℝ)`, and Poincaré duality over the field
-`ℝ` (`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_fundamentalClassOver`, for the
+Let `M` be a Hausdorff `σ`-compact smooth manifold. The de Rham theorem (`TauCeti.deRhamEquiv`)
+identifies the de Rham cohomology `Hⁱ_dR(M)` with the singular cohomology `Hⁱ(M; ℝ)`, which is the
+dual of `Hᵢ(M; ℝ)` (`TopCat.finrank_singularCohomology`). So the de Rham Betti numbers are the real
+singular Betti numbers (`TauCeti.finrank_deRhamCohomology_eq_finrank_singularHomology`):
+
+`dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`.
+
+**Closed oriented manifolds.** Let `M` be a compact Hausdorff smooth manifold without
+boundary, of dimension `n + 1`, with a smooth orientation `o`. Poincaré duality over the field `ℝ`
+(`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_fundamentalClassOver`, for the
 homological orientation `TauCeti.Manifold.Orientation.toHomologicalOrientation` of `o`) identifies
 `Hᵖ(M; ℝ)` with the singular homology `H_q(M; ℝ)` for `p + q = n + 1`. So the de Rham Betti
-numbers are the real singular Betti numbers of the dual degree
+numbers are also the real singular Betti numbers of the dual degree
 (`TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_singularHomology`):
 
 `dim Hᵖ_dR(M) = dim H_q(M; ℝ)`,  `p + q = n + 1`.
@@ -46,6 +53,8 @@ over the surface, `H¹_dR(M) / 2π H¹(M; ℤ) ≅ (ℝ / 2πℤ)^(2g)`.
 
 ## Main results
 
+* `TauCeti.finrank_deRhamCohomology_eq_finrank_singularHomology`: on a Hausdorff `σ`-compact smooth
+  manifold, `dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_singularHomology`: on a closed
   oriented manifold of dimension `n + 1`, `dim Hᵖ_dR(M) = dim H_q(M; ℝ)` for `p + q = n + 1`.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_one_eq_two_mul_genus`: on a closed
@@ -65,7 +74,29 @@ noncomputable section
 open AlgebraicTopology CategoryTheory Module
 open scoped Manifold ContDiff
 
-namespace TauCeti.Manifold.Orientation
+namespace TauCeti
+
+section
+
+variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I ∞ M]
+
+variable (I M) in
+/-- **De Rham Betti numbers are real singular Betti numbers.** On a Hausdorff `σ`-compact smooth
+manifold `M` modelled on a finite-dimensional real model with corners,
+`dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`: the de Rham theorem identifies `Hⁱ_dR(M)` with `Hⁱ(M; ℝ)`, which by
+the universal coefficient theorem over a field is the dual of `Hᵢ(M; ℝ)`. Both sides are `finrank`s,
+so they are `0` when the cohomology is infinite-dimensional. -/
+theorem finrank_deRhamCohomology_eq_finrank_singularHomology [SigmaCompactSpace M] (i : ℕ) :
+    finrank ℝ (deRhamCohomology I M i) =
+      finrank ℝ (((singularHomologyFunctor (ModuleCat.{0} ℝ) i).obj (ModuleCat.of ℝ ℝ)).obj
+        (TopCat.of M)) :=
+  (deRhamEquiv I M i).finrank_eq.trans (TopCat.finrank_singularCohomology _ i)
+
+end
+
+namespace Manifold.Orientation
 
 variable {M E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -106,4 +137,6 @@ theorem finrank_deRhamCohomology_one_eq_two_mul_genus [ConnectedSpace M]
     ← h₂] at hχ
   omega
 
-end TauCeti.Manifold.Orientation
+end Manifold.Orientation
+
+end TauCeti
