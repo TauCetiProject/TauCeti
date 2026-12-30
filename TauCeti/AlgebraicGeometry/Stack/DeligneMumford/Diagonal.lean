@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Unramified
-public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace.Point
 public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace.Property
 public import TauCeti.AlgebraicGeometry.Stack.DeligneMumford
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Diagonal
@@ -27,8 +26,8 @@ in particular those of its field-valued points.
 
 * `TauCeti.AlgebraicGeometry.IsDeligneMumford.unramifiedSpace_diagonal`: the diagonal is
   unramified.
-* `TauCeti.AlgebraicGeometry.IsDeligneMumford.unramifiedSpace_toBase`: automorphism group spaces are
-  unramified over the base.
+* `TauCeti.AlgebraicGeometry.IsDeligneMumford.unramifiedSpace_automorphismGroupSpace_toBase`:
+  automorphism group spaces are unramified over the base.
 * `TauCeti.AlgebraicGeometry.IsDeligneMumford.automorphismGroupHas_unramified`: the automorphism
   group at every point is unramified.
 
@@ -56,7 +55,7 @@ theorem unramifiedSpace_diagonal (hX : IsDeligneMumford X) :
     RepresentableProperty Spaces.UnramifiedSpace (StackInGroupoids.diagonal X) := by
   obtain ⟨U, a, ha⟩ := hX.atlas
   -- `U ×_X U ⟶ U × U ⟶ U` is étale, so its first factor is unramified.
-  have h := (StackInGroupoids.representableProperty_fst_prodPair_comp_fst_iff a a).2
+  have h := (StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff a a).2
     ((ha.etale.baseChange a).of_le fun _ _ _ ↦ Spaces.UnramifiedSpace.of_etale)
   have h' := RepresentableProperty.of_comp_ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _ h
   rw [Spaces.unramifiedSpace_def] at h' ⊢
@@ -64,7 +63,7 @@ theorem unramifiedSpace_diagonal (hX : IsDeligneMumford X) :
 
 /-- **Automorphism group spaces are unramified.** For an object `x` over a scheme `T` of a
 Deligne-Mumford stack, the automorphism group space `G_x ⟶ T` is unramified. -/
-theorem unramifiedSpace_toBase (hX : IsDeligneMumford X) {T : Scheme.{u}}
+theorem unramifiedSpace_automorphismGroupSpace_toBase (hX : IsDeligneMumford X) {T : Scheme.{u}}
     (x : X.toSchPseudofunctor.obj (.mk (.op T))) :
     Spaces.UnramifiedSpace (StackInGroupoids.automorphismGroupSpace.toBase x).hom :=
   hX.unramifiedSpace_diagonal.automorphismGroupSpace_toBase x
@@ -74,10 +73,6 @@ stack at each of its points is unramified over the field of definition of a repr
 theorem automorphismGroupHas_unramified (hX : IsDeligneMumford X)
     (p : X.toSchPseudofunctor.pointSet) :
     StackInGroupoids.AutomorphismGroupHas (GroupSpaceProperty.etaleLocal @Unramified) p :=
-  -- The structure morphism of `G_x` is by definition the projection of the presheaf of pairs.
-  (StackInGroupoids.automorphismGroupHas_iff_forall
-    GroupSpaceProperty.isInvariant_etaleLocal_unramified hX.diagonal p).2 fun x _ ↦
-      (GroupSpaceProperty.etaleLocal_iff _ _).2
-        (Spaces.unramifiedSpace_def ▸ hX.unramifiedSpace_toBase x.obj)
+  (Spaces.unramifiedSpace_def ▸ hX.unramifiedSpace_diagonal).automorphismGroupHas_etaleLocal p
 
 end TauCeti.AlgebraicGeometry.IsDeligneMumford

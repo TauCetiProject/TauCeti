@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace
+public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace.Point
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 
 /-!
@@ -21,6 +21,8 @@ unramified, locally of finite type or a monomorphism, holds for both.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.inertia_π`: the inertia projection.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.automorphismGroupSpace_toBase`: automorphism
   group spaces.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.automorphismGroupHas_etaleLocal`: automorphism
+  groups at points.
 -/
 
 public section
@@ -57,5 +59,17 @@ theorem automorphismGroupSpace_toBase (h : RepresentableProperty P (diagonal X))
   rw [ofSheafMap_def]
   exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (automorphismGroupSpace.toTwoFiberProductCompFst x)
+
+/-- If the diagonal of `X` has étale locally a property `Q` of morphisms of schemes, then the
+automorphism group of `X` at each of its points has `Q` étale locally over the field of definition
+of a representative. -/
+theorem automorphismGroupHas_etaleLocal {Q : MorphismProperty Scheme.{u}}
+    (h : RepresentableProperty (Spaces.EtaleLocal Q) (diagonal X))
+    (p : X.toSchPseudofunctor.pointSet) :
+    AutomorphismGroupHas (GroupSpaceProperty.etaleLocal Q) p := by
+  obtain ⟨x, rfl⟩ := SchPseudofunctor.FieldValuedObject.toPoint_surjective _ p
+  -- The structure morphism of `G_x` is by definition the projection of the presheaf of pairs.
+  exact (automorphismGroupHas_iff_exists _).2
+    ⟨x, rfl, (GroupSpaceProperty.etaleLocal_iff _ _).2 (h.automorphismGroupSpace_toBase x.obj)⟩
 
 end TauCeti.AlgebraicGeometry.RepresentableProperty

@@ -60,6 +60,8 @@ the locality at the source from the descent of these properties along surjective
 * `CategoryTheory.MorphismProperty.of_etale_commSq` and
   `CategoryTheory.MorphismProperty.iff_of_etale_surjective_commSq`: the two implications for a
   commutative square with étale vertical sides.
+* `AlgebraicGeometry.isLocalAtSource_etalePrecoverage_of_comp_surjective`: the criterion for
+  locality at the source from descent along étale surjections.
 * the instances `MorphismProperty.IsLocalAtSource P Scheme.etalePrecoverage`,
   `MorphismProperty.IsLocalAtTarget P Scheme.etalePrecoverage` and
   `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale, locally
@@ -443,7 +445,7 @@ open MorphismProperty
 
 /-- Locality at the source for the étale precoverage of a property which holds for étale
 morphisms, is stable under composition and descends along étale surjections of the source. -/
-private theorem isLocalAtSource_etalePrecoverage_of_comp_surjective
+theorem isLocalAtSource_etalePrecoverage_of_comp_surjective
     (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtSource P] [P.IsStableUnderComposition]
     [P.HasOfPrecompProperty (@Surjective ⊓ @Etale)]
     (hP : (@Etale : MorphismProperty Scheme.{u}) ≤ P) : P.IsLocalAtSource Scheme.etalePrecoverage :=

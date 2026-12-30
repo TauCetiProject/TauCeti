@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Unramified
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Unramified morphisms of algebraic spaces
@@ -19,8 +20,9 @@ of finite type and formally unramified (Stacks, Definition 67.38.1 (03ZH)).
 This property of morphisms of schemes is étale local on the source and on the target and stable
 under postcomposition with open immersions. So being unramified may be tested on any étale chart of
 `f`, agrees with the notion for schemes, and is stable under composition and base change. If `f ≫ g`
-is unramified, so is `f`. Étale morphisms are unramified, and so are monomorphisms locally of finite
-type, for instance the diagonal of an algebraic space.
+is unramified, so is `f`. Unramified morphisms are locally quasi-finite. Étale morphisms are
+unramified, and so are monomorphisms locally of finite type, for instance the diagonal of an
+algebraic space.
 
 Unramified diagonals characterize the Deligne-Mumford stacks among the algebraic stacks.
 
@@ -33,6 +35,9 @@ the results that need a chart of a presheaf ask only for an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.iff_forall_square` and
   `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.iff_of_etaleAtlas`: tests on étale charts.
 * `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.yoneda_map_iff`: agreement with schemes.
+* `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.locallyOfFiniteTypeSpace` and
+  `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.locallyQuasiFiniteSpace`: unramified morphisms
+  are locally of finite type and locally quasi-finite.
 * `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.comp`,
   `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.of_isPullback`: stability under composition and
   base change.
@@ -113,6 +118,13 @@ theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : UnramifiedSpace f) :
   locallyOfFiniteTypeSpace_def ▸ EtaleLocal.mono (P := @Unramified) (Q := @LocallyOfFiniteType)
     (fun _ _ g (_ : Unramified g) ↦ (inferInstance : LocallyOfFiniteType g)) _ hf
 
+/-- Unramified morphisms of algebraic spaces are locally quasi-finite. -/
+theorem locallyQuasiFiniteSpace {f : F ⟶ G} (hf : UnramifiedSpace f) :
+    LocallyQuasiFiniteSpace f :=
+  locallyQuasiFiniteSpace_def ▸ EtaleLocal.mono (P := @Unramified)
+    (Q := @LocallyOfFiniteType ⊓ @LocallyQuasiFinite)
+    (fun _ _ g (_ : Unramified g) ↦ ⟨inferInstance, inferInstance⟩) _ hf
+
 /-- **Composites** of unramified morphisms of algebraic spaces are unramified (Stacks, Lemma 67.38.3
 (03ZI)). -/
 @[stacks 03ZI]
@@ -167,25 +179,8 @@ theorem iff_pullback_snd_of_etaleAtlas {f : F ⟶ G} {V : Scheme.{u}} {b : yoned
 /-- If `f ≫ g` is unramified, then so is `f`, for every morphism `g`. Only `G` needs an étale
 atlas. -/
 theorem of_comp (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G}
-    {g : G ⟶ H} (hfg : UnramifiedSpace (f ≫ g)) : UnramifiedSpace f := by
-  obtain ⟨U, W, a, c, h, ha, hc, w, _⟩ := EtaleLocal.iff_exists_square.1 hfg
-  obtain ⟨V, b, hb⟩ := hG
-  obtain ⟨U', p, k, hp, w'⟩ := ha.exists_commSq hb f
-  -- `p ≫ h` is a chart of `f ≫ g`. It factors through `l : U' ⟶ W ×_H V`, a chart of `f`.
-  have w₁ : yoneda.map (p ≫ h) ≫ c = yoneda.map k ≫ b ≫ g := by
-    rw [Functor.map_comp, Category.assoc, ← w, ← reassoc_of% w']
-  have hu : Unramified (p ≫ h) := EtaleLocal.prop (P := @Unramified) hfg hp.etale hc
-    (by rw [w₁, Category.assoc, reassoc_of% w'])
-  let l := hc.rep.lift' (p ≫ h) k w₁
-  have hl : l ≫ hc.rep.fst' (b ≫ g) = p ≫ h := hc.rep.lift'_fst _ _ _
-  have : Unramified (l ≫ hc.rep.fst' (b ≫ g)) := hl ▸ hu
-  have : Etale (hc.rep.snd (b ≫ g)) := hc.property_snd _
-  have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
-  have := relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})
-  refine EtaleLocal.iff_exists_square.2 ⟨U', _, _, yoneda.map (hc.rep.snd (b ≫ g)) ≫ b, l, hp,
-    comp_mem _ _ _ (relative_map ‹Etale (hc.rep.snd (b ≫ g))›) hb.etale, ?_,
-    .of_comp l (hc.rep.fst' (b ≫ g))⟩
-  rw [w', ← Functor.map_comp_assoc, hc.rep.lift'_snd]
+    {g : G ⟶ H} (hfg : UnramifiedSpace (f ≫ g)) : UnramifiedSpace f :=
+  EtaleLocal.of_comp_top hG hfg
 
 /-- **Étale morphisms** of algebraic spaces are unramified. -/
 theorem of_etale {f : F ⟶ G} (hf : IsEtaleSpace f) : UnramifiedSpace f :=
@@ -232,8 +227,8 @@ instance unramifiedSpace_isMultiplicative :
 
 /-- If a composite `f ≫ g` of morphisms of algebraic spaces is unramified, so is `f`. -/
 instance unramifiedSpace_hasOfPostcompProperty :
-    (UnramifiedSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ where
-  of_postcomp {_ G _} _ _ _ hfg := .of_comp G.property.exists_etaleAtlas hfg
+    (UnramifiedSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ :=
+  etaleLocal_hasOfPostcompProperty_top _
 
 end AlgSpace
 

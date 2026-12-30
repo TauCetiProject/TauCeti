@@ -26,6 +26,8 @@ has `Q` if its base change to a smooth atlas `V ⟶ Y` does, because every morph
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.exists_ofSheafMap_comp_iso`: morphisms from
   schemes lift to an atlas after a cover.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.of_forall_exists_isFpqcCover`: fpqc descent.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_fst_of_forall_exists_iso_comp`: descent along
+  a morphism to which morphisms from schemes lift after an fpqc cover.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.of_fst_of_smoothSpace_inf_surjectiveOnPoints`:
   descent along an atlas.
 -/
@@ -120,14 +122,28 @@ theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces
     (StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app e).1 sq S.as.unop
   have h₁ : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} q'
       (twoFiberProduct.fst.{u + 1, u} y f)) :=
-    (representableProperty_iff_of_sourceEquiv
-      (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} y f q')
-      (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm).2 hq
+    (representableProperty_fst_fst_iff q' y f).2 hq
   have h₂ : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} q' α') :=
     (representableProperty_iff_of_sourceEquiv (twoFiberProduct.mapRight.{u + 1, u} q' φ i)
       (twoFiberProduct.mapRightCompFst.{u + 1, u} q' φ i).symm).2 h₁
   exact (representableProperty_iff_of_sourceEquiv _
     (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ e).symm).2 h₂
+
+/-- **Descent along a morphism with local lifts.** Let `f : X ⟶ Y` be representable by algebraic
+spaces and let `g : Z ⟶ Y` be a morphism such that every `y : T ⟶ Y` from a scheme lifts to `Z`
+after an fpqc cover of `T`. If the base change `Z ×_Y X ⟶ Z` has `Q` étale locally, then so does
+`f`. -/
+theorem of_fst_of_forall_exists_iso_comp {Z : SchPseudofunctor.{u}} {f : X ⟶ Y}
+    (hf : IsRepresentableBySpaces f) {g : Z ⟶ Y}
+    (hg : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y),
+      ∃ (W : Scheme.{u}) (q : W ⟶ T) (r : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶ Z),
+        IsFpqcCover q ∧
+          Nonempty (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map q) ≫ y ≅ r ≫ g))
+    (h : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} g f)) :
+    RepresentableProperty (Spaces.EtaleLocal Q) f :=
+  of_forall_exists_isFpqcCover hf fun _ y ↦
+    let ⟨W, q, _, hq, ⟨e⟩⟩ := hg y
+    ⟨W, q, hq, h.fst_of_iso_comp e⟩
 
 /-- **Descent along an atlas.** Let `f : X ⟶ Y` be representable by algebraic spaces, and let
 `a : V ⟶ Y` be a morphism from a scheme which is representable by algebraic spaces, smooth and
@@ -138,15 +154,12 @@ theorem of_fst_of_smoothSpace_inf_surjectiveOnPoints {f : X ⟶ Y} (hf : IsRepre
     (ha : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) a)
     (h : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} a f)) :
     RepresentableProperty (Spaces.EtaleLocal Q) f := by
-  refine of_forall_exists_isFpqcCover hf fun T y ↦ ?_
+  refine of_fst_of_forall_exists_iso_comp hf (fun T y ↦ ?_) h
   obtain ⟨W, q, r, ⟨hq, hq'⟩, ⟨e⟩⟩ := ha.exists_ofSheafMap_comp_iso
     (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) y
   have : Smooth q := Spaces.SmoothSpace.yoneda_map_iff.1 hq
   have : Surjective q := Spaces.SurjectiveOnPoints.yoneda_map_iff.1 hq'
-  refine ⟨W, q, inferInstance, (representableProperty_fst_iff_of_iso e f).2 ?_⟩
-  exact (representableProperty_iff_of_sourceEquiv
-    (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} a f _)
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm).1 (h.baseChange _)
+  exact ⟨W, q, _, inferInstance, ⟨e⟩⟩
 
 end Descent
 

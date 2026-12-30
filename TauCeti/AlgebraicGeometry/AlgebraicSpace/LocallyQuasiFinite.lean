@@ -44,8 +44,6 @@ the results that need a chart of a presheaf ask only for an étale atlas.
   quasi-finite.
 * `TauCeti.AlgebraicGeometry.Spaces.LocallyQuasiFiniteSpace.of_mono`: monomorphisms locally of
   finite type are locally quasi-finite.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_mono_etale_comp_eq_snd`: the self-pullback of
-  a chart of a monomorphism.
 
 ## References
 
@@ -66,25 +64,6 @@ open _root_.AlgebraicGeometry
 universe u
 
 variable {F G H : SchemePresheaf.{u}}
-
-/-- Let `a ≫ f = h ≫ b` be a square with `f` a monomorphism, `a` an étale atlas from a scheme `U`
-and `h : U ⟶ V` a morphism of schemes. Then the projection `U ×_V U ⟶ U` is a monomorphism followed
-by an étale morphism, through the scheme `U ×_F U`. -/
-theorem EtaleAtlas.exists_mono_etale_comp_eq_snd {f : F ⟶ G} [Mono f] {U V : Scheme.{u}}
-    {a : yoneda.obj U ⟶ F} {b : yoneda.obj V ⟶ G} {h : U ⟶ V} (ha : EtaleAtlas a)
-    (w : a ≫ f = yoneda.map h ≫ b) :
-    ∃ (R : Scheme.{u}) (k : pullback h h ⟶ R) (e : R ⟶ U),
-      Mono k ∧ Etale e ∧ k ≫ e = pullback.snd h h := by
-  have hr := ha.relativelyRepresentable
-  have hpq : yoneda.map (pullback.fst h h) ≫ a = yoneda.map (pullback.snd h h) ≫ a := by
-    rw [← cancel_mono f, Category.assoc, Category.assoc, w, ← Functor.map_comp_assoc,
-      pullback.condition, Functor.map_comp_assoc]
-  -- The comparison `k : U ×_V U ⟶ U ×_F U` is compatible with both projections to `U`.
-  have hk₁ := hr.lift'_fst (pullback.fst h h) (pullback.snd h h) hpq
-  have hk₂ := hr.lift'_snd (pullback.fst h h) (pullback.snd h h) hpq
-  exact ⟨_, hr.lift' (pullback.fst h h) (pullback.snd h h) hpq, hr.snd a, ⟨fun x y hxy ↦
-    pullback.hom_ext (by rw [← hk₁, reassoc_of% hxy]) (by rw [← hk₂, reassoc_of% hxy])⟩,
-    ha.etale_snd a, hk₂⟩
 
 /-- A morphism of algebraic spaces is *locally quasi-finite* if it is étale locally a morphism of
 schemes which is locally of finite type and locally quasi-finite (Stacks, Definition 67.27.1

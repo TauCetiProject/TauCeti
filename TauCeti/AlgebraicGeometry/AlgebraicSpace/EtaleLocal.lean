@@ -59,7 +59,9 @@ of a presheaf ask only for an étale atlas, which an algebraic space has by
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_comp_of_etaleAtlas` and
   `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_pullback_snd_of_etaleAtlas`: locality on the
   source and on the target.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_comp`: cancellation of a morphism on the right.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_comp` and
+  `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_comp_top`: cancellation of a morphism on the
+  right.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_presheaf`: on morphisms representable by schemes
   it is `MorphismProperty.presheaf P`.
 
@@ -261,6 +263,31 @@ theorem of_comp [P.HasOfPostcompProperty Q]
   refine ⟨U, V, _, b, h, ha, hb.etale, wf, P.of_postcomp h k hk (hfg.prop ha.etale hc ?_)⟩
   rw [← Category.assoc, wf, Category.assoc, wg, Functor.map_comp, Category.assoc]
 
+/-- **Cancellation of every morphism.** Let `P` be étale local on the source and on the target and
+stable under postcomposition with open immersions, and suppose that a morphism `h` of schemes has
+`P` whenever `h ≫ k` has `P`, for every `k`. Then `f : F ⟶ G` has `P` étale locally whenever `f ≫ g`
+does, for every morphism `g`. Only `G` needs an étale atlas. -/
+theorem of_comp_top [P.HasOfPostcompProperty ⊤]
+    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G} {g : G ⟶ H}
+    (hfg : EtaleLocal P (f ≫ g)) : EtaleLocal P f := by
+  obtain ⟨U, W, a, c, h, ha, hc, w, _⟩ := iff_exists_square.1 hfg
+  obtain ⟨V, b, hb⟩ := hG
+  obtain ⟨U', p, k, hp, w'⟩ := ha.exists_commSq hb f
+  -- `p ≫ h` is a chart of `f ≫ g`. It factors through `l : U' ⟶ W ×_H V`, a chart of `f`.
+  have w₁ : yoneda.map (p ≫ h) ≫ c = yoneda.map k ≫ b ≫ g := by
+    rw [Functor.map_comp, Category.assoc, ← w, ← reassoc_of% w']
+  have hu : P (p ≫ h) := hfg.prop hp.etale hc (by rw [w₁, Category.assoc, reassoc_of% w'])
+  let l := hc.rep.lift' (p ≫ h) k w₁
+  have hl : l ≫ hc.rep.fst' (b ≫ g) = p ≫ h := hc.rep.lift'_fst _ _ _
+  have : Etale (hc.rep.snd (b ≫ g)) := hc.property_snd _
+  -- Instance search does not recover this parent of the `IsMultiplicative` instance.
+  have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
+  have := relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})
+  refine ⟨U', _, _, yoneda.map (hc.rep.snd (b ≫ g)) ≫ b, l, hp,
+    comp_mem _ _ _ (relative_map ‹Etale (hc.rep.snd (b ≫ g))›) hb.etale, ?_,
+    P.of_postcomp (W' := ⊤) l (hc.rep.fst' (b ≫ g)) trivial (hl ▸ hu)⟩
+  rw [w', ← Functor.map_comp_assoc, hc.rep.lift'_snd]
+
 end Square
 
 /-- **Composition.** For `P` étale local on the source and on the target and stable under
@@ -405,6 +432,14 @@ instance etaleLocal_isMultiplicative [P.IsLocalAtSource Scheme.etalePrecoverage]
     [P.IsLocalAtTarget Scheme.etalePrecoverage] [P.IsMultiplicative] :
     ((EtaleLocal P).inverseImage toPresheaf.{u}).IsMultiplicative where
   id_mem F := EtaleLocal.id F.property.exists_etaleAtlas
+
+/-- If `P` cancels against every morphism of schemes, then having `P` étale locally cancels against
+every morphism of algebraic spaces. -/
+instance etaleLocal_hasOfPostcompProperty_top [P.IsLocalAtSource Scheme.etalePrecoverage]
+    [P.IsLocalAtTarget Scheme.etalePrecoverage] [P.RespectsRight @IsOpenImmersion]
+    [P.HasOfPostcompProperty ⊤] :
+    ((EtaleLocal P).inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ where
+  of_postcomp {_ G _} _ _ _ hfg := EtaleLocal.of_comp_top G.property.exists_etaleAtlas hfg
 
 end AlgSpace
 
