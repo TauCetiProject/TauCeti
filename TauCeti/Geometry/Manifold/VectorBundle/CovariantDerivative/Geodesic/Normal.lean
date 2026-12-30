@@ -49,6 +49,11 @@ notion with the exponential map a diffeomorphism; the comparison is
 * `CovariantDerivative.IsNormalDomain.isOpen_image` and
   `CovariantDerivative.IsNormalDomain.continuousOn_log`: a normal neighbourhood is open, and the
   logarithm is continuous on it.
+* `CovariantDerivative.IsNormalDomain.log_apply_of_mapsTo` and
+  `CovariantDerivative.IsNormalDomain.eqOn_exp_smul_log`: **uniqueness of geodesics from the centre
+  of a normal neighbourhood**, among all geodesics that stay in it.
+* `CovariantDerivative.IsNormalDomain.mem_iff`: a normal domain is determined by its normal
+  neighbourhood.
 * `CovariantDerivative.IsNormalDomain.contMDiffAt_log` and
   `CovariantDerivative.IsNormalDomain.contMDiffOn_log`: the logarithm of a `C^n` connection is `C^n`
   where the differential of the exponential map is invertible.
@@ -331,6 +336,81 @@ theorem isGeodesicOn_exp_smul_Icc (h : cov.IsNormalDomain p U) (hv : v ∈ U) :
     cov.IsGeodesicOn (fun t : ℝ ↦ cov.exp p (t • v)) (Icc 0 1) :=
   (cov.isGeodesicOn_exp_smul p v).mono (uniqueDiffOn_Icc zero_lt_one)
     fun _ ht ↦ h.mem_geodesicInterval hv ht.1 ht.2
+
+/-- **A geodesic from the centre of a normal neighbourhood which stays in it is radial**: if a
+geodesic `γ` on `[0, 1]` has initial velocity `v` at `p` and stays in `exp_p '' U`, then
+`log_p (γ t) = t v`. -/
+theorem log_apply_of_mapsTo (h : cov.IsNormalDomain p U) {γ : ℝ → M}
+    (hγ : cov.IsGeodesicOn γ (Icc 0 1))
+    (hv : curveVelocityLiftWithin I γ (Icc 0 1) 0 = TotalSpace.mk' E p v)
+    (hmaps : MapsTo γ (Icc 0 1) (cov.exp p '' U)) (ht : t ∈ Icc (0 : ℝ) 1) :
+    cov.log p U (γ t) = t • v := by
+  have hγ0 : γ 0 = p := by
+    simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj hv
+  -- Continuous induction: the set of times at which the claim holds is closed in `[0, 1]`.
+  have hclosed : IsClosed ({t | cov.log p U (γ t) = t • v} ∩ Icc 0 1) := by
+    rw [inter_comm]
+    exact ((h.continuousOn_log.comp hγ.continuousOn hmaps).prodMk
+      (by fun_prop : ContinuousOn (fun t : ℝ ↦ t • v) (Icc 0 1))).preimage_isClosed_of_isClosed
+        isClosed_Icc isClosed_diagonal
+  refine hclosed.Icc_subset_of_forall_mem_nhdsWithin (by simp [hγ0, h.log_self])
+    (fun x hx ↦ ?_) ht
+  -- At a time `s > x` with `s v` still in `U`, uniqueness of geodesics gives `γ s = exp_p (s v)`.
+  have hxU : x • v ∈ U := hx.1 ▸ log_mem (hmaps (Ico_subset_Icc_self hx.2))
+  have hnear : ∀ᶠ s in 𝓝 x, s • v ∈ U :=
+    (by fun_prop : Continuous fun s : ℝ ↦ s • v).continuousAt.eventually_mem (h.isOpen.mem_nhds hxU)
+  filter_upwards [nhdsWithin_le_nhds hnear, Ioc_mem_nhdsGT hx.2.2] with s hsU hs
+  have hs0 : 0 < s := hx.2.1.trans_lt hs.1
+  have hsub : Icc 0 s ⊆ cov.geodesicInterval p v :=
+    (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
+      (cov.smul_mem_expDomain_iff.1 (h.subset_expDomain hsU))
+  have hvel : curveVelocityLiftWithin I γ (Icc 0 s) 0 =
+      curveVelocityLiftWithin I (cov.maximalGeodesic p v) (Icc 0 s) 0 := by
+    rw [curveVelocityLiftWithin_Icc_eq_Ici γ hs0, ← curveVelocityLiftWithin_Icc_eq_Ici γ one_pos,
+      hv, cov.curveVelocityLiftWithin_maximalGeodesic_zero
+        (uniqueDiffOn_Icc hs0 0 (left_mem_Icc.2 hs0.le))]
+  have heq : EqOn γ (cov.maximalGeodesic p v) (Icc 0 s) :=
+    (hγ.mono (uniqueDiffOn_Icc hs0) (Icc_subset_Icc_right hs.2)).eqOn_of_curveVelocityLiftWithin_eq
+      ((cov.isGeodesicOn_maximalGeodesic p v).mono (uniqueDiffOn_Icc hs0) hsub)
+      isPreconnected_Icc (left_mem_Icc.2 hs0.le) hvel
+  rw [heq (right_mem_Icc.2 hs0.le), ← CovariantDerivative.exp_smul, h.log_exp hsU]
+
+/-- **Uniqueness of geodesics from the centre of a normal neighbourhood**: a geodesic on `[0, 1]`
+which starts at `p` and stays in the normal neighbourhood `exp_p '' U` is the radial geodesic
+`t ↦ exp_p (t log_p x)` to its endpoint `x`. -/
+theorem eqOn_exp_smul_log (h : cov.IsNormalDomain p U) {γ : ℝ → M}
+    (hγ : cov.IsGeodesicOn γ (Icc 0 1)) (h0 : γ 0 = p)
+    (hmaps : MapsTo γ (Icc 0 1) (cov.exp p '' U)) :
+    EqOn γ (fun t : ℝ ↦ cov.exp p (t • cov.log p U (γ 1))) (Icc 0 1) := by
+  subst h0
+  intro t ht
+  have hlog {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :=
+    h.log_apply_of_mapsTo hγ (curveVelocityLiftWithin_apply γ _ 0) hmaps ht
+  simp only [hlog (right_mem_Icc.2 zero_le_one), one_smul, ← hlog ht,
+    CovariantDerivative.exp_log (hmaps ht)]
+
+/-- **A normal domain is determined by its normal neighbourhood**: it consists of the vectors `v` in
+the domain of the exponential map whose radial geodesic `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in the
+normal neighbourhood. -/
+theorem mem_iff (h : cov.IsNormalDomain p U) :
+    v ∈ U ↔ v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ cov.exp p '' U := by
+  refine ⟨fun hv ↦ ⟨h.subset_expDomain hv, fun t ht ↦ mem_image_of_mem _
+    (h.smul_mem hv ht.1 ht.2)⟩, fun ⟨hv, hmaps⟩ ↦ ?_⟩
+  have hsub : Icc 0 1 ⊆ cov.geodesicInterval p v :=
+    (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
+      (cov.mem_expDomain_iff.1 hv)
+  have hvel : curveVelocityLiftWithin I (fun t : ℝ ↦ cov.exp p (t • v)) (Icc 0 1) 0 =
+      TotalSpace.mk' E p v := by
+    simp only [CovariantDerivative.exp_smul]
+    exact cov.curveVelocityLiftWithin_maximalGeodesic_zero
+      (uniqueDiffOn_Icc one_pos 0 (left_mem_Icc.2 zero_le_one)) p v
+  have hlog := h.log_apply_of_mapsTo
+    ((cov.isGeodesicOn_exp_smul p v).mono (uniqueDiffOn_Icc one_pos) hsub) hvel hmaps
+    (right_mem_Icc.2 zero_le_one)
+  rw [one_smul] at hlog
+  have hmem := hmaps 1 (right_mem_Icc.2 zero_le_one)
+  rw [one_smul] at hmem
+  exact hlog ▸ log_mem hmem
 
 /-! ### Regularity of the logarithm -/
 
