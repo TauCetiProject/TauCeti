@@ -139,11 +139,11 @@ def linearSpecFiniteLocallyFreeEquiv :
     fun E ↦ (isGeometricVectorBundle_linearSpec_obj_iff _).2 E.unop.property
   inverse := ((Scheme.Modules.isFiniteLocallyFree X).lift
     (((isGeometricVectorBundle X).ι ⋙ QuasicoherentLinearScheme.degreeOne X).leftOp ⋙
-      ObjectProperty.ι _)
+      QuasicoherentSheaf.toModules X)
     fun V ↦ (isGeometricVectorBundle_iff V.unop.obj).1 V.unop.property).rightOp
   unitIso := NatIso.ofComponents
     (fun E ↦ ((Scheme.Modules.isFiniteLocallyFree X).isoMk
-      ((SheafOfModules.isQuasicoherent X.ringCatSheaf).ι.mapIso
+      ((QuasicoherentSheaf.toModules X).mapIso
         ((linearSpecEquiv X).unitIso.app
           (op ((FiniteLocallyFreeSheaf.toQuasicoherent X).obj E.unop))).unop)).op)
     fun f ↦ Quiver.Hom.unop_inj (ObjectProperty.hom_ext _ (congrArg (fun g ↦ g.unop.hom)

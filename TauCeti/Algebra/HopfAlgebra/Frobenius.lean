@@ -27,6 +27,10 @@ reconstruction formula from the coproduct of its normalized left integral; for a
 functional, the same holds with its normalized right integral. Either forces the antipode to be
 bijective.
 
+Over any commutative semiring, a Frobenius functional on a bialgebra does not vanish on a nonzero
+left or right integral (`LinearMap.IsFrobeniusFunctional.apply_ne_zero_of_mem_leftIntegral`,
+`LinearMap.IsFrobeniusFunctional.apply_ne_zero_of_mem_rightIntegral`).
+
 Combining these consequences with the Larson–Sweedler cointegral decomposition
 `rightCointegrals k H ⊗[k] H ≃ₗ[k] Module.Dual k H` from
 `TauCeti.Algebra.HopfAlgebra.HopfModule.Dual` yields the unconditional **Larson–Sweedler theorems**
@@ -145,6 +149,20 @@ theorem IsFrobeniusFunctional.finrank_rightIntegral
   simp [sub_mul, (mem_rightIntegral_iff.mp t.property) x,
     (mem_rightIntegral_iff.mp u.property) x, ht, mul_comm]
 
+/-- A Frobenius functional on a bialgebra does not vanish on a nonzero left integral. -/
+theorem IsFrobeniusFunctional.apply_ne_zero_of_mem_leftIntegral {R A : Type*} [CommSemiring R]
+    [Semiring A] [Bialgebra R A] {φ : A →ₗ[R] R} (hφ : φ.IsFrobeniusFunctional) {Λ : A}
+    (hΛ : Λ ∈ leftIntegral R A) (hΛ0 : Λ ≠ 0) : φ Λ ≠ 0 := fun h ↦
+  -- `φ (a * Λ) = ε(a) φ Λ`, so otherwise `Λ` would pair to zero with every `a`
+  hΛ0 (hφ.eq_zero_of_forall_right fun a ↦ by simp [(mem_leftIntegral_iff.mp hΛ) a, h])
+
+/-- A Frobenius functional on a bialgebra does not vanish on a nonzero right integral. -/
+theorem IsFrobeniusFunctional.apply_ne_zero_of_mem_rightIntegral {R A : Type*} [CommSemiring R]
+    [Semiring A] [Bialgebra R A] {φ : A →ₗ[R] R} (hφ : φ.IsFrobeniusFunctional) {Λ : A}
+    (hΛ : Λ ∈ rightIntegral R A) (hΛ0 : Λ ≠ 0) : φ Λ ≠ 0 := fun h ↦
+  -- `φ (Λ * a) = ε(a) φ Λ`, so otherwise `Λ` would pair to zero with every `a`
+  hΛ0 (hφ.eq_zero_of_forall_left fun a ↦ by simp [(mem_rightIntegral_iff.mp hΛ) a, h])
+
 end Bialgebra
 
 section Hopf
@@ -174,8 +192,8 @@ theorem IsRightInvariantIntegral.antipode_surjective [FiniteDimensional k H]
   let r := ℛ k (t : H)
   intro x
   refine ⟨∑ i ∈ r.index, φ (x * r.left i) • r.right i, ?_⟩
-  simpa only [map_sum, map_smul] using
-    hφ.sum_apply_mul_smul_antipode t.property ht r x
+  simpa only [map_sum, map_smul, ht, one_smul] using
+    hφ.sum_apply_mul_smul_antipode t.property r x
 
 /-- The antipode is bijective whenever a finite-dimensional Hopf algebra admits
 a nonzero right invariant functional. -/
@@ -197,8 +215,8 @@ theorem IsLeftInvariantIntegral.antipode_surjective [FiniteDimensional k H]
   let r := ℛ k (t : H)
   intro x
   refine ⟨∑ i ∈ r.index, φ (r.right i * x) • r.left i, ?_⟩
-  simpa only [map_sum, map_smul] using
-    hφ.sum_apply_mul_smul_antipode t.property ht r x
+  simpa only [map_sum, map_smul, ht, one_smul] using
+    hφ.sum_apply_mul_smul_antipode t.property r x
 
 /-- The antipode is bijective whenever a finite-dimensional Hopf algebra admits
 a nonzero left invariant functional. -/
@@ -305,11 +323,8 @@ left cointegral: there is a left cointegral `φ` with `φ Λ = 1`. -/
 theorem exists_isLeftCointegral_apply_eq_one {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) :
     ∃ φ : Module.Dual k H, IsLeftCointegral φ ∧ φ Λ = 1 := by
   obtain ⟨φ, hφ, hφ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (leftCointegrals_ne_bot k H)
-  -- `φ (a * Λ) = ε(a) φ Λ` for every `a`, so `φ Λ = 0` would make `Λ` pair to zero against the
-  -- Frobenius functional `φ`.
-  have hφΛ : φ Λ ≠ 0 := fun h ↦ hΛ0 <|
-    ((mem_leftCointegrals φ).1 hφ |>.isFrobeniusFunctional hφ0).eq_zero_of_forall_right
-      fun a ↦ by simp [(mem_leftIntegral_iff.mp hΛ) a, h]
+  have hφΛ : φ Λ ≠ 0 := ((mem_leftCointegrals φ).1 hφ).isFrobeniusFunctional hφ0
+    |>.apply_ne_zero_of_mem_leftIntegral hΛ hΛ0
   exact ⟨(φ Λ)⁻¹ • φ, (mem_leftCointegrals _).1 (Submodule.smul_mem _ _ hφ), by simp [hφΛ]⟩
 
 /-- **Larson–Sweedler Antipode Bijectivity Theorem**: the antipode of any finite-dimensional Hopf

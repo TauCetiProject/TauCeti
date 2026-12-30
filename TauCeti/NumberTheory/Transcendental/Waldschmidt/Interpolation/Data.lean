@@ -392,6 +392,24 @@ theorem comap_waldschmidtPointMap_span_single (b : Fin (n + 1) → R) :
   · rw [Submodule.mem_comap, waldschmidtPointMap_snoc, Submodule.mem_span_singleton]
     exact ⟨-b 0, by rw [← Pi.single_smul, smul_eq_mul, mul_one]⟩
 
+/-- A submodule `W'` containing the direction `e₀` of the derivatives contains the grid point of
+the coefficient vector `c = (β₁, …, β_{m-1}, -1)`, which is `-β₀ e₀`. -/
+theorem snoc_mem_comap_waldschmidtPointMap (b : Fin (n + 1) → R)
+    {W' : Submodule R (Fin (n + 1) → R)} (he₀ : Pi.single 0 1 ∈ W') :
+    Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) ∈ W'.comap (waldschmidtPointMap b) :=
+  Submodule.comap_mono ((Submodule.span_singleton_le_iff_mem _ _).2 he₀)
+    ((comap_waldschmidtPointMap_span_single b).ge (Submodule.mem_span_singleton_self _))
+
+/-- The grid points of all indices, together with the direction `e₀` of the derivatives, span
+the whole space: the index `(x₁, …, x_{m-1}, 0)` has grid point `x - x₀ e₀`. -/
+theorem map_top_waldschmidtPointMap_sup (b : Fin (n + 1) → R) :
+    (⊤ : Submodule R (Fin (n + 1) → R)).map (waldschmidtPointMap b) ⊔ R ∙ Pi.single 0 1 = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ Submodule.mem_sup.2
+    ⟨_, Submodule.mem_map_of_mem (Submodule.mem_top (x := Fin.snoc (fun k ↦ x k.succ) 0)),
+      x 0 • Pi.single 0 1, Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
+  ext i
+  cases i using Fin.cases <;> simp
+
 open scoped Pointwise in
 /-- **Injectivity of the grid point map.** Over a commutative ring of characteristic zero without
 zero divisors, such as a field of characteristic zero, the grid point map `s ↦ s · y` is injective
@@ -444,8 +462,7 @@ theorem exists_eq_map_waldschmidtPointMap_sup (b : Fin (n + 1) → R)
   refine ⟨W'.comap (waldschmidtPointMap b) ⊓ V, inf_le_right, Submodule.mem_inf.2 ⟨?_, hV⟩,
     le_antisymm (fun w hw ↦ ?_) (sup_le ((Submodule.map_mono inf_le_left).trans
       (Submodule.map_comap_le _ _)) hspan)⟩
-  · exact Submodule.comap_mono hspan
-      ((comap_waldschmidtPointMap_span_single b).ge (Submodule.mem_span_singleton_self _))
+  · exact snoc_mem_comap_waldschmidtPointMap b he₀
   obtain ⟨_, ⟨v, hv, rfl⟩, x, hx, hvx⟩ := Submodule.mem_sup.1 (hW' hw)
   refine Submodule.mem_sup.2 ⟨_, ⟨v, Submodule.mem_inf.2 ⟨?_, hv⟩, rfl⟩, x, hx, hvx⟩
   rw [Submodule.mem_comap, ← add_sub_cancel_right (waldschmidtPointMap b v) x, hvx]

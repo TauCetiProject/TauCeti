@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThreePoleSphere
+public import TauCeti.Geometry.Symplectic.Floer.SphericalPeriodGroup.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped.CapClass
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FundamentalClass
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
@@ -57,8 +58,9 @@ The proof has two steps.
 
 ## Main results
 
-* `TauCeti.Floer.threePoleSphereClass_eq_ofHomotopyGroup_map`: the class of a map of the
-  three-pole sphere is the class of the sphere.
+* `TauCeti.Floer.threePoleSphereClass_eq_ofHomotopyGroup_map`,
+  `TauCeti.Floer.threePoleSphereClass_eq_ofSphere`: the class of a map of the three-pole sphere is
+  the class of the sphere.
 * `TauCeti.Floer.area_threePoleSphereClass_eq_mapFundamentalClass`,
   `TauCeti.Floer.chern_threePoleSphereClass_eq_mapFundamentalClass`: its area and first Chern
   number are those of the homology class of the sphere.
@@ -298,6 +300,18 @@ theorem threePoleSphereClass_eq_ofHomotopyGroup_map (f : C(OnePoint ℂ, X))
     (congrArg _ (GenLoop.ext _ _ fun z ↦ ?_))
   rw [GenLoop.fromDoubleLoop_apply, GenLoop.map_apply, GenLoop.fromDoubleLoop_apply]
   exact threePoleDoubleLoop_apply_of_apply f (fun z ↦ (hf z).symm) hu hy _ _ hfy _ _
+
+/-- **The class relative to the trivial caps is the class of the sphere.** The class of a map `u` of
+the plane tending to `y` at `∞`, relative to the trivial cap classes at the three poles `0`, `1` and
+`∞`, is the class `TauCeti.Floer.SphericalPeriodGroup.ofSphere ω c f` of the map `f` of the Riemann
+sphere extending it. -/
+theorem threePoleSphereClass_eq_ofSphere (f : C(OnePoint ℂ, X)) (hu : Continuous u)
+    (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y))
+    (hf : ∀ z : ℝ × ℝ, f (Complex.equivRealProdCLM.symm z) = u z) (hfy : f ∞ = y) :
+    threePoleSphereClass ω c hu hy = SphericalPeriodGroup.ofSphere ω c f := by
+  subst hfy
+  rw [threePoleSphereClass_eq_ofHomotopyGroup_map ω c f hu hy hf rfl,
+    SphericalPeriodGroup.ofSphere_def]
 
 /-- **The area of the class of a map of the three-pole sphere** is the value of `ω` on the homology
 class `f_*[S²]` of its extension `f` to the Riemann sphere, the pushforward of the fundamental

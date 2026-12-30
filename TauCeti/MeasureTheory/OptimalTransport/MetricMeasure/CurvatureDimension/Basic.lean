@@ -154,12 +154,6 @@ theorem exists_boltzmannEntropy_ne_top_and_ne_bot_and_wassersteinEDist_dirac_le
     ((Measure.mem_support_iff_forall x).1 hx s (ball_mem_nhds x (lt_min hr hρ))).ne'
   have hstop : m s ≠ ∞ :=
     ((measure_mono ((ball_subset_ball (min_le_right r ρ)).trans hρU)).trans_lt hmU).ne
-  -- The normalised restriction `m[|s]`, with its constant density `(m s)⁻¹` on `s`.
-  set c : ℝ≥0 := ((m s)⁻¹).toNNReal
-  have hc : (c : ℝ≥0∞) = (m s)⁻¹ := ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 hs0)
-  have hdens : m[|s] = m.withDensity fun y ↦ ((s.indicator (fun _ ↦ c) y : ℝ≥0) : ℝ≥0∞) := by
-    simp_rw [ENNReal.coe_indicator, withDensity_indicator hs, withDensity_const, hc]
-    rw [ProbabilityTheory.cond]
   obtain ⟨μ, hμ, -, -⟩ := WassersteinSpace.exists_coe_eq_cond (p := p) hs isBounded_ball hs0 hstop
   have hW : wassersteinEDist p (Measure.dirac x) ((μ : ProbabilityMeasure X) : Measure X) ≤
       ENNReal.ofReal r := by
@@ -173,18 +167,9 @@ theorem exists_boltzmannEntropy_ne_top_and_ne_bot_and_wassersteinEDist_dirac_le
           rw [wassersteinEDist_dirac_left measurable_edist]
           exact eLpNorm_le_of_ae_eNorm_bound (by fun_prop) hbound
       _ = ENNReal.ofReal r := by simp
-  -- The entropy is `c log c * m s`, the integral of a constant over `s`.
-  have hV : (fun y ↦ ((s.indicator (fun _ ↦ c) y : ℝ≥0) : ℝ) *
-      Real.log (s.indicator (fun _ ↦ c) y : ℝ≥0)) =
-      s.indicator fun _ ↦ (c : ℝ) * Real.log c := by
-    ext y
-    by_cases hy : y ∈ s <;> simp [hy]
-  obtain ⟨E, hE⟩ : ∃ E : ℝ, boltzmannEntropy m m[|s] = E := by
-    rw [hdens, boltzmannEntropy_withDensity (measurable_const.indicator hs).aemeasurable, hV,
-      potentialEnergy_of_integrable ((integrableOn_const hstop).integrable_indicator hs)]
-    exact ⟨_, rfl⟩
-  refine ⟨μ, ?_, ?_, hW⟩ <;> rw [hμ, hE]
-  exacts [EReal.coe_ne_top E, EReal.coe_ne_bot E]
+  -- The entropy of the normalised restriction `m[|s]` is `-log (m s)`.
+  refine ⟨μ, ?_, ?_, hW⟩ <;> rw [hμ, boltzmannEntropy_cond, ← EReal.coe_neg]
+  exacts [EReal.coe_ne_top _, EReal.coe_ne_bot _]
 
 end FiniteEntropy
 
