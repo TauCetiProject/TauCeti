@@ -27,9 +27,9 @@ field scale sufficiently small balls by the norm of the exponent. Commutators sh
 them by an arbitrarily small factor. In particular, commutators on a sufficiently
 small ball are fourth powers in that ball even over the 2-adics.
 
-The statements about commutators alone hold in every chart at the identity, over any nontrivially
-normed field `𝕜`, for Lie groups of smoothness at least `minSmoothness 𝕜 1`: `C¹` over `ℝ` or `ℂ`,
-and analytic over other fields.
+The estimates for commutators need neither completeness nor an ultrametric norm. They hold over any
+nontrivially normed field `𝕜`, for Lie groups of smoothness at least `minSmoothness 𝕜 1`: `C¹` over
+`ℝ` or `ℂ`, and analytic over other fields.
 
 The argument uses strict differentiation as in the chart estimates for left translations
 in `TauCeti.Geometry.Lie.Haar.Ultrametric`. Compare Schneider, *p-Adic Lie Groups*, Theorem 27.1.

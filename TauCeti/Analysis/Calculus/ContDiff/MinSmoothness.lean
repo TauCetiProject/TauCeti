@@ -19,8 +19,8 @@ cases in one statement.
 
 ## Main results
 
-* `minSmoothness_of_not_isRCLikeNormedField`: over a field other than `ℝ` and `ℂ`, the exponent
-  `minSmoothness 𝕜 n` is `ω`.
+* `TauCeti.minSmoothness_of_not_isRCLikeNormedField`: over a field other than `ℝ` and `ℂ`, the
+  exponent `minSmoothness 𝕜 n` is `ω`.
 * `ContDiffAt.hasStrictFDerivAt_fderiv_of_minSmoothness_le`: a map of smoothness at least
   `minSmoothness 𝕜 1` at a point is strictly differentiable there.
 -/
@@ -32,8 +32,9 @@ open scoped ContDiff
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Over a field other than `ℝ` and `ℂ`, the exponent `minSmoothness 𝕜 n` is `ω`. -/
-theorem minSmoothness_of_not_isRCLikeNormedField (h : ¬ IsRCLikeNormedField 𝕜) (n : ℕ∞ω) :
+theorem TauCeti.minSmoothness_of_not_isRCLikeNormedField (h : ¬ IsRCLikeNormedField 𝕜) (n : ℕ∞ω) :
     minSmoothness 𝕜 n = ω := by
+  -- Mathlib does not expose the definition of `minSmoothness`, so argue from its lemmas.
   suffices h₀ : minSmoothness 𝕜 0 = ω from
     top_le_iff.1 (h₀.symm.trans_le (minSmoothness_monotone (by simp)))
   by_contra h₀
@@ -53,5 +54,5 @@ theorem ContDiffAt.hasStrictFDerivAt_fderiv_of_minSmoothness_le
   · let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
     exact hf.hasStrictFDerivAt_fderiv
       (ENat.one_le_iff_ne_zero_withTop.1 (le_minSmoothness.trans hn))
-  · rw [minSmoothness_of_not_isRCLikeNormedField h] at hn
+  · rw [TauCeti.minSmoothness_of_not_isRCLikeNormedField h] at hn
     exact (hf.of_le hn).analyticAt.hasStrictFDerivAt
