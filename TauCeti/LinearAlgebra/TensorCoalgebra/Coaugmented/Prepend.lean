@@ -34,7 +34,6 @@ words.
 * `TauCeti.TensorWords.prepend`: prepend a letter to a tensor word.
 * `TauCeti.TensorWords.cons`: prepend a letter, as an endomorphism of tensor words.
 * `TauCeti.TensorWords.consRec`: linear maps out of tensor words by recursion on the first letter.
-* `LinearMap.VanishesOnBlock`: a map kills pure words containing a block of a fixed letter.
 
 ## Main results
 
@@ -221,21 +220,6 @@ theorem _root_.LinearMap.apply_cons_pow_eq_zero_of_prefix {a : M} {k : ℕ}
     cases i using Fin.cases with
     | zero => rfl
     | succ i => exact hx i (Nat.lt_of_succ_lt_succ hi)
-
-/-- A map on tensor words vanishes on a block of length `k` of the letter `a` if it kills every
-pure word whose letters at positions `s` through `s + k - 1` are all `a`, for any position `s`
-with `s + k` at most the length of the word. For `k = 0`, this includes every pure word. -/
-def _root_.LinearMap.VanishesOnBlock (f : TensorWords R M →ₗ[R] N) (a : M) (k : ℕ) : Prop :=
-  ∀ ⦃m : ℕ⦄ (x : Fin m → M) (s : ℕ), s + k ≤ m →
-    (∀ i : Fin m, s ≤ i.val → i.val < s + k → x i = a) →
-    f (of R M m (PiTensorProduct.tprod R x)) = 0
-
-/-- The block vanishing condition in terms of the letters of a pure tensor word. -/
-theorem _root_.LinearMap.vanishesOnBlock_iff {a : M} {k : ℕ} {f : TensorWords R M →ₗ[R] N} :
-    f.VanishesOnBlock a k ↔ ∀ {m : ℕ} (x : Fin m → M) (s : ℕ), s + k ≤ m →
-      (∀ i : Fin m, s ≤ i.val → i.val < s + k → x i = a) →
-      f (of R M m (PiTensorProduct.tprod R x)) = 0 :=
-  Iff.rfl
 
 /-- Prepending a letter shifts a block in the remaining word one position to the right, so
 precomposition with `cons` preserves vanishing on a block. -/
