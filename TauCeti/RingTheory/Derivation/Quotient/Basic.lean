@@ -55,4 +55,33 @@ theorem liftQuotient_unique (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0)
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact hE a
 
+/-- A derivation on `A ⧸ I` equals `D.liftQuotient I hD` if and only if it agrees with `D` on
+representatives. -/
+theorem eq_liftQuotient_iff (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0)
+    (E : Derivation R (A ⧸ I) M) :
+    E = D.liftQuotient I hD ↔ ∀ a, E (Ideal.Quotient.mk I a) = D a :=
+  ⟨fun h a ↦ by rw [h, liftQuotient_mk], D.liftQuotient_unique I hD E⟩
+
+/-- Descending the zero derivation to `A ⧸ I` gives the zero derivation. -/
+@[simp]
+theorem liftQuotient_zero :
+    (0 : Derivation R A M).liftQuotient I (fun _ _ ↦ rfl) = 0 :=
+  ((0 : Derivation R A M).liftQuotient_unique I _ 0 fun _ ↦ rfl).symm
+
+/-- Descent to `A ⧸ I` preserves addition of derivations. -/
+theorem liftQuotient_add (D₁ D₂ : Derivation R A M) (h₁ : ∀ a ∈ I, D₁ a = 0)
+    (h₂ : ∀ a ∈ I, D₂ a = 0) :
+    (D₁ + D₂).liftQuotient I (fun a ha ↦ by simp [h₁ a ha, h₂ a ha]) =
+      D₁.liftQuotient I h₁ + D₂.liftQuotient I h₂ :=
+  ((D₁ + D₂).liftQuotient_unique I _ _ fun a ↦ by simp).symm
+
+/-- Descent to `A ⧸ I` preserves scalar multiplication by `A`. -/
+theorem liftQuotient_smul [IsScalarTower R A M] [IsScalarTower R (A ⧸ I) M] (a : A)
+    (D : Derivation R A M) (hD : ∀ b ∈ I, D b = 0) :
+    (a • D).liftQuotient I (fun b hb ↦ by simp [hD b hb]) =
+      (Ideal.Quotient.mk I a) • D.liftQuotient I hD :=
+  ((a • D).liftQuotient_unique I _ _ fun b ↦ by
+    simp only [smul_apply, liftQuotient_mk]
+    exact algebraMap_smul (A ⧸ I) a (D b)).symm
+
 end Derivation
