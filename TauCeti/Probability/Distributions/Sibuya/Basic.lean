@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Probability.GeneratingFunction
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Multichoose
@@ -43,7 +42,7 @@ masses, tail and renewal measure all have closed forms. For `α = 1` the law is 
   `α / (k + 1) * Ring.multichoose (1 - α) k`.
 * `TauCeti.Probability.isProbabilityMeasure_sibuyaMeasure`: normalization, for `0 < α ≤ 1`.
 * `TauCeti.Probability.sibuyaMeasure_real_Ioi`: the upper tail.
-* `TauCeti.Probability.pgf_id_sibuyaMeasure`: the generating function, on `(-1, 1)`.
+* `TauCeti.Probability.pgf_id_sibuyaMeasure`: the generating function, on `[-1, 1]`.
 
 ## References
 
@@ -156,6 +155,13 @@ theorem sibuyaMeasure_real_singleton (hα : α ∈ Icc 0 1) (k : ℕ) :
   rw [measureReal_def, sibuyaMeasure_singleton,
     ENNReal.toReal_ofReal (sibuyaWeightReal_nonneg hα k)]
 
+/-- For `α = 0` all the masses vanish, so the Sibuya measure is zero. -/
+@[simp]
+theorem sibuyaMeasure_zero : sibuyaMeasure 0 = 0 := by
+  have h (k : ℕ) : sibuyaWeightReal 0 k = 0 := by
+    cases k <;> simp [sibuyaWeightReal_add_one]
+  simp [sibuyaMeasure_def, h]
+
 /-- The Sibuya law of parameter `1` is the point mass at `1`. -/
 @[simp]
 theorem sibuyaMeasure_one : sibuyaMeasure 1 = Measure.dirac 1 := by
@@ -193,19 +199,26 @@ theorem sibuyaMeasure_real_Ioi_eq_Gamma_div (hα : α ∈ Ioo 0 1) (n : ℕ) :
 
 /-! ### The generating function -/
 
-/-- The generating function of the Sibuya law is `1 - (1 - z) ^ α` on `(-1, 1)`. -/
-theorem pgf_id_sibuyaMeasure (hα : α ∈ Icc 0 1) {z : ℝ} (hz : |z| < 1) :
+/-- The generating function of the Sibuya law is `1 - (1 - z) ^ α` on `[-1, 1]`. -/
+theorem pgf_id_sibuyaMeasure (hα : α ∈ Icc 0 1) {z : ℝ} (hz : |z| ≤ 1) :
     pgf id (sibuyaMeasure α) z = 1 - (1 - z) ^ α := by
-  have hbase : 0 < 1 - z := sub_pos.2 (abs_lt.1 hz).2
-  have h : HasSum (fun k ↦ sibuyaWeightReal α k * z ^ k) (1 - (1 - z) ^ α) := by
-    have h₁ := hasSum_multichoose_mul_geometric_of_abs_lt_one (r := -α) hz
-    rw [Real.rpow_neg hbase.le, one_div, inv_inv] at h₁
-    refine ((hasSum_ite_eq 0 (1 : ℝ)).sub h₁).congr_fun fun k ↦ ?_
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simp [hk, sibuyaWeightReal_of_ne_zero]
-  rw [pgf_def, sibuyaMeasure_def, integral_sum_dirac fun _ ↦ ENNReal.ofReal_ne_top, ← h.tsum_eq]
-  simp only [ENNReal.toReal_ofReal (sibuyaWeightReal_nonneg hα _), smul_eq_mul, id_eq]
+  rcases hα.1.eq_or_lt with rfl | hα₀
+  · simp
+  have := isProbabilityMeasure_sibuyaMeasure ⟨hα₀, hα.2⟩
+  -- On the open interval this is the binomial series; both sides are continuous up to `±1`.
+  have hopen : EqOn (pgf id (sibuyaMeasure α)) (fun x ↦ 1 - (1 - x) ^ α) (Ioo (-1) 1) := by
+    intro x hx
+    have h₁ := hasSum_multichoose_mul_geometric_of_abs_lt_one (r := -α) (abs_lt.2 hx)
+    rw [Real.rpow_neg (sub_pos.2 hx.2).le, one_div, inv_inv] at h₁
+    refine (hasSum_pgf (sibuyaMeasure α) (abs_lt.2 hx).le).unique
+      (((hasSum_ite_eq 0 (1 : ℝ)).sub h₁).congr_fun fun k ↦ ?_)
+    rw [sibuyaMeasure_real_singleton hα, sibuyaWeightReal_def]
+    split_ifs with hk <;> simp [hk]
+  have hcont : ContinuousOn (fun x : ℝ ↦ 1 - (1 - x) ^ α) (Icc (-1) 1) :=
+    (continuous_const.sub
+      ((continuous_const.sub continuous_id).rpow_const fun _ ↦ .inr hα₀.le)).continuousOn
+  exact hopen.of_subset_closure (continuousOn_pgf _) hcont Ioo_subset_Icc_self
+    (closure_Ioo (by norm_num)).ge (abs_le.1 hz)
 
 end Probability
 
