@@ -139,9 +139,6 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
   formal left parametrix.
 * `TauCeti.Symbol.exists_coefficient_eq_one_sub_smul`: the symbol `1 - r p`, whose quantization
   is `u ↦ u - r Op(p) u`.
-* `hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp`, in the namespace
-  `TauCeti.WeakParameterSymbol`: a weakly parameter-dependent symbol cut off on the output by a
-  compactly supported `ψ` has compact spatial support at every parameter.
 * `HasParameterDecay.exists_quantizeSchwartzValue_eq_smul`, in the namespace
   `TauCeti.WeakParameterSymbol`: a decaying symbol `a` has a decay witness `b` of frequency order
   lowered by `d` with `Op(b(r)) = r Op(a(r))`.
@@ -184,16 +181,6 @@ theorem coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
       (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 :=
   (coefficient_toSymbol _ hr _).trans
     (coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hx ξ r)
-
-/-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)` cut off by a compactly supported `ψ` has
-compact spatial support at every parameter. -/
-theorem hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (B : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∈ R) :
-    (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
-      (hψ.smul contDiff_const))).comp B).toSymbol hr).HasCompactSpatialSupport :=
-  Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ, hψc, fun _ hx ξ ↦
-    coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hr hx ξ⟩
 
 end OutputSupport
 
@@ -283,7 +270,7 @@ omit [CompleteSpace V] in
 private theorem hasCompactSpatialSupport_cutoffParametrix (B : WeakParameterSymbol n R V V d 0)
     (hψ₁c : HasCompactSupport ψ₁) {r : ℂ} (hr : r ∈ R) :
     ((cutoffParametrix hψ₁ B).toSymbol hr).HasCompactSpatialSupport :=
-  hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp hψ₁ hψ₁c B hr
+  (hasCompactSpatialSupport_ofSymbol_ofSpatial_comp hψ₁ hψ₁c B).toSymbol hr
 
 /-- The remainders `R_K(p, ψ₁ B(r))` of the composition expansion have seminorms bounded uniformly
 in `r ∈ R`, since those of `ψ₁ B(r)` are. -/
