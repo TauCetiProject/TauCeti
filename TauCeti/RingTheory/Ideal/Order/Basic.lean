@@ -417,6 +417,13 @@ theorem orderAt_add_le_orderAt_mul (I J : Ideal R) (p : PrimeSpectrum R) :
     I.orderAt p + J.orderAt p ≤ (I * J).orderAt p := by
   simpa only [orderAt, Ideal.map_mul] using localOrder_add_le_localOrder_mul _ _
 
+/-- At a prime not containing `J`, the factor `J` becomes the unit ideal after localization, so
+multiplying by `J` does not change the order. No regularity is needed. -/
+theorem orderAt_mul_of_not_le (I : Ideal R) {J : Ideal R} {p : PrimeSpectrum R}
+    (h : ¬ J ≤ p.asIdeal) : (I * J).orderAt p = I.orderAt p := by
+  rw [orderAt_def, orderAt_def, Ideal.map_mul,
+    IsLocalization.AtPrime.map_eq_top_of_not_le _ h, Ideal.mul_top]
+
 /-- At a prime, the `n`-th power of an ideal has at least `n` times its order. -/
 theorem nsmul_orderAt_le_orderAt_pow (I : Ideal R) (n : ℕ) (p : PrimeSpectrum R) :
     n • I.orderAt p ≤ (I ^ n).orderAt p := by
