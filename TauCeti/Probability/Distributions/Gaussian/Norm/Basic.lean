@@ -47,6 +47,8 @@ finite-dimensionality of the target space.
 
 ## Main results
 
+* `ProbabilityTheory.IsGaussian.memLp_seminorm`: a continuous seminorm on a separable real Banach
+  space has finite moments of every finite order under a Gaussian measure.
 * `Seminorm.integral_sup'_mul_seminorm_le_integral_seminorm_sum_smul_gaussianReal`:
   expected seminorm of a centered Gaussian sum bounds the expected maximum summand seminorm.
 * `Seminorm.mul_sqrt_log_card_div_le_integral_seminorm_sum_smul_gaussianReal`:
@@ -87,6 +89,16 @@ theorem integrable_sum_smul_gaussianReal [NormedAddCommGroup E] [NormedSpace ℝ
 
 end Finset
 
+/-- A continuous seminorm on a separable real Banach space has finite moments of every finite order
+under a Gaussian measure. -/
+theorem ProbabilityTheory.IsGaussian.memLp_seminorm [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [IsGaussian μ] {p : Seminorm ℝ E} (hp : Continuous p) {q : ENNReal}
+    (hq : q ≠ ⊤) : MemLp p q μ := by
+  obtain ⟨C, hC, hbound⟩ := p.bound_of_continuous_normedSpace hp
+  exact (p.lipschitzWith_of_le_mul_norm (L := ⟨C, hC.le⟩) hbound).comp_memLp
+    (map_zero p) (IsGaussian.memLp_id μ q hq)
+
 namespace Seminorm
 
 /-- A real seminorm evaluated on a finite Gaussian linear combination of fixed vectors is
@@ -107,10 +119,8 @@ theorem integrable_seminorm_sum_smul_gaussianReal [AddCommGroup E] [Module ℝ E
 `Lᵖ` space for any Gaussian measure. -/
 theorem memLp_of_isGaussian [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (p : Seminorm ℝ E) (μ : Measure E) [IsGaussian μ]
-    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ := by
-  obtain ⟨C, hC, hbound⟩ := p.bound_of_continuous_normedSpace p.continuous_of_finiteDimensional
-  exact (p.lipschitzWith_of_le_mul_norm (L := ⟨C, hC.le⟩) hbound).comp_memLp
-    (map_zero p) (IsGaussian.memLp_id μ q hq)
+    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ :=
+  IsGaussian.memLp_seminorm μ p.continuous_of_finiteDimensional hq
 
 end Seminorm
 
