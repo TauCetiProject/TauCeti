@@ -441,6 +441,8 @@ theorem isOpen_setOf_isIso_sliceHom [CompactSpace X] {T : Type*} [TopologicalSpa
     (ψ : A.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ D.pullback ContinuousMap.fst) :
     IsOpen {t | IsIso (sliceHom t ψ)} := by
   simp only [isIso_iff_bijective, fiberMap_sliceHom]
+  -- The fibres of the pullbacks over `(x, t)` are those of `A` and `D` over `x` by unfolding
+  -- `pullback`, so the lemma on bijective fibre maps is applied by unification.
   exact isOpen_forall_prodMk_mem continuous_id
     ((isOpen_setOf_bijective_fiberMap ψ).preimage continuous_swap)
 
