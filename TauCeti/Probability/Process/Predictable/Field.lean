@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -58,6 +59,9 @@ corresponding energy, and a cutoff once it is infinite.
   these products is determined by its values there.
 * `MeasureTheory.Filtration.measurable_prodMk_predictable_prod`: the coordinates
   `(ω, (s, z)) ↦ ((s, ω), z)` are measurable for the σ-algebra of the predictable fields.
+* `MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_predictable`: the integral of a
+  predictable integrand over a subset of `[0, t] × E` against a kernel known at the time `t` is
+  known at the time `t`.
 * `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
 * `TauCeti.IsPredictableField.measurable_integral`: the integral over `(0, T] × E` is known at the
   time `T`.
@@ -121,6 +125,30 @@ theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod {ι :
     Measurable[_, ℱ.predictable.prod ‹MeasurableSpace E›]
       fun q : Ω × (ι × E) ↦ ((q.2.1, q.1), q.2.2) :=
   Measurable.mono (by fun_prop) le_rfl (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl)
+
+/-- **Integrals of predictable integrands up to the time `t` are known at the time `t`.** Let `κ` be
+an s-finite kernel from `Ω` to `ℝ≥0 × E` which is known at the time `t`, such as the restriction to
+`[0, t] × E` of a random measure, and let `K` be a measurable subset of `[0, t] × E`. Then the
+integral over `K` against `κ ω` of an integrand measurable for the product of the predictable
+σ-algebra with the σ-algebra of `E` is `ℱ t`-measurable in `ω`. -/
+theorem _root_.MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_predictable
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (ℱ : Filtration ℝ≥0 mΩ) {t : ℝ≥0}
+    {κ : @Kernel Ω (ℝ≥0 × E) (ℱ t) _} [IsSFiniteKernel κ] {f : (ℝ≥0 × Ω) × E → G}
+    (hf : StronglyMeasurable[ℱ.predictable.prod inferInstance] f) {K : Set (ℝ≥0 × E)}
+    (hK : MeasurableSet K) (hKt : K ⊆ Iic t ×ˢ univ) :
+    StronglyMeasurable[ℱ t] fun ω ↦ ∫ z in K, f ((z.1, ω), z.2) ∂κ ω := by
+  -- On `K` the integrand is that of `f` at the time `min s t`, where it is known at the time `t`.
+  have h (ω : Ω) : ∫ z in K, f ((z.1, ω), z.2) ∂κ ω =
+      ∫ z, f ((min z.1 t, ω), z.2) ∂(κ ω).restrict K :=
+    setIntegral_congr_fun hK fun z hz ↦ by simp only [min_eq_left (hKt hz).1.out]
+  simp only [h]
+  have hi := measurable_inclusion_predictable (𝓕 := ℱ) (i := t)
+  let _ : MeasurableSpace Ω := ℱ t
+  have hmin : Measurable fun s : ℝ≥0 ↦ (⟨min s t, min_le_right s t⟩ : Iic t) := by fun_prop
+  have hm : StronglyMeasurable fun p : Ω × (ℝ≥0 × E) ↦ f ((min p.2.1 t, p.1), p.2.2) :=
+    hf.comp_measurable ((hi.comp ((hmin.comp measurable_snd.fst).prodMk measurable_fst)).prodMk
+      measurable_snd.snd)
+  exact hm.integral_kernel_prod_right' (κ := κ.restrict hK)
 
 /-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure form
 a π-system. -/
@@ -481,21 +509,12 @@ theorem IsPredictableField.measurable_integral (hg : IsPredictableField ℱ g)
   by_cases hν : SFinite ν
   swap
   · simp only [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure, measurable_const]
-  have h (ω : Ω) : ∫ z, g z.1 z.2 ω ∂(Probability.timeMeasure T).prod ν =
-      ∫ z, g (min z.1 T) z.2 ω ∂(Probability.timeMeasure T).prod ν := by
-    refine integral_congr_ae ?_
-    filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
-    rw [min_eq_left hz.2]
-  simp only [h]
-  have hg' := isPredictableField_iff.1 hg
-  have hi := measurable_inclusion_predictable (𝓕 := ℱ) (i := T)
-  -- up to the time `T` the field is measurable for the events known at the time `T`
-  let _ : MeasurableSpace Ω := ℱ T
-  have hmin : Measurable fun s : ℝ≥0 ↦ (⟨min s T, min_le_right s T⟩ : Iic T) := by fun_prop
-  have hm : Measurable fun p : (ℝ≥0 × E) × Ω ↦ g (min p.1.1 T) p.1.2 p.2 :=
-    hg'.comp ((hi.comp ((hmin.comp (measurable_fst.comp measurable_fst)).prodMk
-      measurable_snd)).prodMk (measurable_snd.comp measurable_fst))
-  exact hm.stronglyMeasurable.integral_prod_left'.measurable
+  have h := ℱ.stronglyMeasurable_setIntegral_kernel_predictable
+    (κ := @Kernel.const _ _ (ℱ T) _ (nnvolume.prod ν))
+    (isPredictableField_iff.1 hg).stronglyMeasurable
+    (measurableSet_Ioc.prod .univ) (prod_mono_left (Ioc_subset_Iic_self (a := 0) (b := T)))
+  simpa only [Kernel.const_apply, ← Measure.prod_restrict, Measure.restrict_univ,
+    ← Probability.timeMeasure_eq_nnvolume_restrict] using h.measurable
 
 omit [SFinite ν] in
 /-- If a predictable field on `(0, T] × E` is almost surely the product of a random variable `F`
