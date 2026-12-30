@@ -67,6 +67,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 ## Main results
 
 * `MvPolynomial.pderiv_X_mul_of_ne`: multiplication by `Xᵢ` commutes with `∂/∂Xⱼ` for `j ≠ i`.
+* `MvPolynomial.pderiv_prod_X`: `∂/∂Xᵢ ∏_{j ∈ s} Xⱼ = ∏_{j ∈ s, j ≠ i} Xⱼ` for `i ∈ s`, and `0`
+  otherwise.
 * `MvPolynomial.pderiv_pderiv_pderiv_eq_zero`: a vanishing second derivative still vanishes after
   any further partial derivative.
 * `MvPolynomial.pderiv_aeval`: the chain rule, summed over all variables of a finite type.
@@ -240,6 +242,24 @@ variable `Xⱼ`. -/
 theorem pderiv_X_mul_of_ne {i j : σ} (hij : i ≠ j) (p : MvPolynomial σ R) :
     pderiv j (X i * p) = X i * pderiv j p := by
   rw [Derivation.leibniz, pderiv_X_of_ne hij, smul_zero, add_zero, smul_eq_mul]
+
+/-- **The partial derivative of a product of distinct variables**: `∂/∂Xᵢ ∏_{j ∈ s} Xⱼ` is the
+product of the remaining variables `∏_{j ∈ s, j ≠ i} Xⱼ` when `i ∈ s`, and `0` otherwise. -/
+theorem pderiv_prod_X [DecidableEq σ] (i : σ) (s : Finset σ) :
+    pderiv i (∏ j ∈ s, X j : MvPolynomial σ R) = if i ∈ s then ∏ j ∈ s.erase i, X j else 0 := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, pderiv_mul, ih]
+    by_cases hia : i = a
+    · subst hia
+      simp [ha]
+    · rw [pderiv_X_of_ne (Ne.symm hia), zero_mul, zero_add, Finset.erase_insert_of_ne (Ne.symm hia)]
+      split_ifs with hs hs'
+      · rw [Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h))]
+      · exact absurd (Finset.mem_insert_of_mem hs) hs'
+      · exact absurd ((Finset.mem_insert.mp ‹_›).resolve_left hia) hs
+      · rw [mul_zero]
 
 /-- If `∂_i ∂_j P = 0`, then also `∂_i ∂_j (∂_k P) = 0`: partial derivatives commute. -/
 theorem pderiv_pderiv_pderiv_eq_zero {P : MvPolynomial σ R} {i j : σ}
