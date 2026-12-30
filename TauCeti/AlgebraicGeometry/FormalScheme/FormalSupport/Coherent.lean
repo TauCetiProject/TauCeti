@@ -64,6 +64,11 @@ theorem cohSupported_iff {F : X.Modules} :
     𝒥.cohSupported F ↔ F.IsFinitePresentation ∧ 𝒥.formallySupported F :=
   Iff.rfl
 
+/-- The modules in `Coh_Y(X)` are coherent. -/
+theorem cohSupported_le_isFinitePresentation :
+    𝒥.cohSupported ≤ SheafOfModules.isFinitePresentation X.ringCatSheaf :=
+  inf_le_left
+
 /-- The class `Coh_Y(X)` grows with `Y`: if `𝒦 ≤ 𝒥`, a coherent module formally supported on
 `V(𝒥)` is formally supported on the larger `V(𝒦)`. -/
 @[gcongr]

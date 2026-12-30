@@ -68,7 +68,7 @@ theorem coeff_coeff_mul_eq_zero_of_lt_mul {R : Type*} [Semiring R] {m : ℤ} {G�
   have hab : (x.1 : ℤ) * m + (x.2 : ℤ) * m = (a : ℤ) * m := by
     have : x.1 + x.2 = a := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
     push_cast [← this]; ring
-  exact mem_lattice_iff.mp (mul_mem_lattice (mem_lattice_iff.mpr (h₁ x.1))
+  exact mem_lattice_iff.mp (mul_mem_lattice (k := R) (mem_lattice_iff.mpr (h₁ x.1))
     (mem_lattice_iff.mpr (h₂ x.2))) s (by omega)
 
 /-- If every `a`-th `t`-coefficient of `G` vanishes below `q`-degree `a * m`, then the same holds
@@ -128,7 +128,7 @@ theorem coeff_coeff_mul_eq_left_of_lt_mul {R : Type*} [Semiring R] {G₁ G₂ : 
     have hx2 : 1 ≤ x.2 := Nat.pos_of_ne_zero fun h0 ↦ hne (Prod.ext (by omega) h0)
     have hxm : (k : ℤ) * m ≤ (x.1 : ℤ) * m :=
       mul_le_mul_of_nonpos_right (by exact_mod_cast (by omega : x.1 ≤ k)) hm
-    exact mem_lattice_iff.mp (mul_mem_lattice (mem_lattice_iff.mpr (h₁ x.1))
+    exact mem_lattice_iff.mp (mul_mem_lattice (k := R) (mem_lattice_iff.mpr (h₁ x.1))
       (mem_lattice_iff.mpr (h₂ x.2 hx2))) r (by omega)
 
 end PowerSeries
