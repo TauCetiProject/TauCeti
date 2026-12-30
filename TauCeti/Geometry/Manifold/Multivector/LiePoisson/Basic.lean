@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+public import TauCeti.Geometry.Manifold.ContMDiffMap.DualCoordinate
 public import TauCeti.Geometry.Manifold.Multivector.Poisson.Map
 public import TauCeti.Geometry.Manifold.Multivector.Schouten
-import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Multivector.NormedSpace
 import TauCeti.Geometry.Manifold.Multivector.Poisson.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
@@ -34,13 +32,12 @@ the coadjoint module `TauCeti.Lie.CoadjointModule`; or as `ℝⁿ`, by a basis o
 A covector of `V` is an element of `𝔤` (`LinearEquiv.covectorEquiv`). For the derivative of a
 function `f` at `v` this is the functional derivative `δf/δv`, and the bracket is
 `{f, g}(v) = e v ⁅δf/δv, δg/δv⁆` (`TauCeti.MultivectorField.liePoisson_poissonBracket_apply`).
-Covectors and linear functions only use the duality of `V` with a vector space, so they are defined
-for a linear equivalence `V ≃ W*` with any real vector space `W`.
+Covectors and linear functions only use the duality of `V` with a vector space, and are defined in
+that generality in `TauCeti.Topology.Algebra.Module.FiniteDimension.DualCovector` and
+`TauCeti.Geometry.Manifold.ContMDiffMap.DualCoordinate`.
 
 ## Main definitions
 
-* `LinearEquiv.covectorEquiv`: the covectors of `V ≃ W*` are the elements of `W`.
-* `LinearEquiv.coordinate`: the linear function `ℓ_ξ` on `V ≃ W*` of an element `ξ` of `W`.
 * `TauCeti.MultivectorField.liePoisson`: the positive Lie–Poisson bivector field.
 
 ## Main results
@@ -81,94 +78,10 @@ noncomputable section
 open Manifold Module
 open scoped ContDiff
 
+namespace TauCeti.MultivectorField
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-namespace LinearEquiv
-
-variable {W : Type*} [AddCommGroup W] [Module ℝ W] (e : V ≃ₗ[ℝ] Dual ℝ W)
-
-/-- The covectors of `V ≃ W*` are the elements of `W`: the covector `α` corresponds to the element
-`X` with `α v = e v X` for all `v`. For `α` the derivative of a function `f` at `v`, `X` is the
-functional derivative `δf/δv` of `f` there. -/
-def covectorEquiv : (V →L[ℝ] ℝ) ≃ₗ[ℝ] W :=
-  have : Module.Finite ℝ (Dual ℝ W) := .equiv e
-  have : Module.Finite ℝ W := (finite_dual_iff ℝ).1 this
-  LinearMap.toContinuousLinearMap.symm ≪≫ₗ e.flip.symm
-
-/-- The element of `W` of a covector `α` pairs with `v` to `α v`. -/
-@[simp]
-theorem apply_covectorEquiv (v : V) (α : V →L[ℝ] ℝ) : e v (e.covectorEquiv α) = α v := by
-  have : Module.Finite ℝ (Dual ℝ W) := .equiv e
-  have : Module.Finite ℝ W := (finite_dual_iff ℝ).1 this
-  rw [covectorEquiv, ← LinearEquiv.flip_apply]
-  simp
-
-/-- The covector of `ξ ∈ W` is the linear function `v ↦ e v ξ`. -/
-@[simp]
-theorem covectorEquiv_symm_apply (ξ : W) (v : V) : e.covectorEquiv.symm ξ v = e v ξ := by
-  rw [← apply_covectorEquiv e, LinearEquiv.apply_symm_apply]
-
-/-- If `A : V' → V` is the dual `W'* → W*` of a linear map `φ : W → W'`, then precomposing covectors
-with `A` applies `φ` to the elements of `W`. -/
-theorem covectorEquiv_comp {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
-    [FiniteDimensional ℝ V'] {W' : Type*} [AddCommGroup W'] [Module ℝ W']
-    (e' : V' ≃ₗ[ℝ] Dual ℝ W') (φ : W →ₗ[ℝ] W') (A : V' →L[ℝ] V)
-    (hA : ∀ v ξ, e (A v) ξ = e' v (φ ξ)) (α : V →L[ℝ] ℝ) :
-    e'.covectorEquiv (α ∘L A) = φ (e.covectorEquiv α) := by
-  rw [← LinearEquiv.eq_symm_apply]
-  ext v
-  simp [← hA]
-
-/-- Identifying the tangent space of `V` at `v` with `V` does not change the element of `W` of a
-covector. -/
-@[simp]
-theorem covectorEquiv_comp_fromTangentSpace (v : V) (α : V →L[ℝ] ℝ) :
-    e.covectorEquiv (α ∘L (NormedSpace.fromTangentSpace (𝕜 := ℝ) v :
-      TangentSpace 𝓘(ℝ, V) v →L[ℝ] V) :) = e.covectorEquiv α :=
-  congrArg e.covectorEquiv <| ContinuousLinearMap.ext fun w ↦
-    congrArg α (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) v w)
-
-/-- The linear function `ℓ_ξ(v) = e v ξ` on `V ≃ W*` of an element `ξ` of `W`. -/
-def coordinate : W →ₗ[ℝ] C^∞⟮𝓘(ℝ, V), V; ℝ⟯ where
-  toFun ξ := .ofContDiff (e.covectorEquiv.symm ξ) (e.covectorEquiv.symm ξ).contDiff
-  map_add' ξ η := by ext v; simp
-  map_smul' c ξ := by ext v; simp
-
-/-- The function `ℓ_ξ` is the covector of `ξ`. -/
-theorem coe_coordinate (ξ : W) : ⇑(e.coordinate ξ) = e.covectorEquiv.symm ξ :=
-  ContMDiffMap.coe_ofContDiff _ _
-
-/-- The function `ℓ_ξ` takes the value `e v ξ` at `v`. -/
-@[simp]
-theorem coordinate_apply (ξ : W) (v : V) : e.coordinate ξ v = e v ξ := by
-  rw [coe_coordinate, covectorEquiv_symm_apply]
-
-/-- Every linear function on `V ≃ W*` is the function `ℓ_ξ` of an element `ξ` of `W`. -/
-theorem ofContDiff_eq_coordinate (α : V →L[ℝ] ℝ) :
-    .ofContDiff α α.contDiff = e.coordinate (e.covectorEquiv α) := by
-  ext v
-  simp
-
-/-- The derivative of the linear function `ℓ_ξ` is the covector of `ξ`: its functional derivative
-is `ξ`. -/
-@[simp]
-theorem fderiv_coordinate (ξ : W) (v : V) :
-    fderiv ℝ (e.coordinate ξ) v = e.covectorEquiv.symm ξ := by
-  rw [coe_coordinate, ContinuousLinearMap.fderiv]
-
-/-- The differential of the linear function `ℓ_ξ`, on the manifold `V`, is the covector of `ξ`. -/
-theorem mvfderiv_coordinate (ξ : W) (v : V) :
-    mvfderiv 𝓘(ℝ, V) (e.coordinate ξ) v = e.covectorEquiv.symm ξ :=
-  ContinuousLinearMap.ext fun w ↦
-    (TauCeti.mvfderiv_eq_fderiv_apply _ v w).trans (DFunLike.congr_fun (fderiv_coordinate e ξ v) w)
-
-end LinearEquiv
-
-namespace TauCeti
-
-namespace MultivectorField
-
-variable {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (e : V ≃ₗ[ℝ] Dual ℝ 𝔤)
+  {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (e : V ≃ₗ[ℝ] Dual ℝ 𝔤)
 
 /-- The value of the Lie–Poisson structure at `v`: the Kirillov form of `e v`, on covectors read as
 elements of `𝔤`. -/
@@ -283,6 +196,4 @@ theorem isPoissonMap_neg_liePoisson :
     exact e.covectorEquiv_comp e (-LinearMap.id) A (fun v ξ ↦ by simp [hA]) β
   simp [h, hA]
 
-end MultivectorField
-
-end TauCeti
+end TauCeti.MultivectorField

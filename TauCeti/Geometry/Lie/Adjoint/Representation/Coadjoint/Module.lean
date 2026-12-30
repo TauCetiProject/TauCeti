@@ -93,16 +93,20 @@ def dualEquiv [FiniteDimensional ℝ E] :
   (of (I := I) (G := G)).symm.toLinearEquiv ≪≫ₗ
     (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).symm
 
+/-- An element of the coadjoint module, read in the algebraic dual, is its underlying linear
+map. -/
+theorem dualEquiv_eq_coe [FiniteDimensional ℝ E] (a : CoadjointModule I G) :
+    dualEquiv I G a = ((of.symm a : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) := by
+  rw [dualEquiv]
+  exact (LinearEquiv.trans_apply a).trans
+    (congrFun LinearMap.coe_toContinuousLinearMap_symm (of.symm a))
+
 /-- An element of the coadjoint module, read in the algebraic dual, has the same values. -/
 @[simp]
 theorem dualEquiv_apply [FiniteDimensional ℝ E] (a : CoadjointModule I G)
-    (ξ : GroupLieAlgebra I G) : dualEquiv I G a ξ = of.symm a ξ := by
+    (ξ : GroupLieAlgebra I G) : dualEquiv I G a ξ = of.symm a ξ :=
   -- The Lie algebra is the model space `E` by definition, so the values are compared on `E`.
-  have h : dualEquiv I G a = ((of.symm a : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) := by
-    rw [dualEquiv]
-    exact (LinearEquiv.trans_apply a).trans
-      (congrFun LinearMap.coe_toContinuousLinearMap_symm (of.symm a))
-  exact DFunLike.congr_fun h ξ
+  DFunLike.congr_fun (dualEquiv_eq_coe a) ξ
 
 variable [LieGroup I ∞ G]
 
@@ -142,9 +146,7 @@ theorem coe_of_symm_smul (g : G) (a : CoadjointModule I G) :
 coadjoint representation. -/
 theorem dualEquiv_smul [FiniteDimensional ℝ E] (g : G) (a : CoadjointModule I G) :
     dualEquiv I G (g • a) = coadjointRepresentation ℝ I G g (dualEquiv I G a) := by
-  ext X
-  rw [coadjointRepresentation_apply, dualEquiv_apply, dualEquiv_apply]
-  exact of_symm_smul_apply g a X
+  rw [dualEquiv_eq_coe, dualEquiv_eq_coe, coe_of_symm_smul]
 
 /-- The coadjoint action is a linear action of `G` on the dual of its Lie algebra. -/
 instance instDistribMulAction : DistribMulAction G (CoadjointModule I G) where
