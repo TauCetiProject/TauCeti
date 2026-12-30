@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 import Mathlib.CategoryTheory.Sites.Canonical
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.Ring.Pushout
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.FlatEpi
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Sheaf
 import TauCeti.CategoryTheory.Limits.Types.Products
 

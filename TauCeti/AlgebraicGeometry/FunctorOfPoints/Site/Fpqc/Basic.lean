@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
@@ -46,6 +47,7 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
   single map that covers is surjective on prime spectra.
 * `TauCeti.CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat`: a faithfully flat `R`-algebra
   covers the whole affine site of `R`.
+* `TauCeti.CommAlgCat.zariskiTopology_le_fpqcTopology`: the Zariski topology is coarser.
 * `TauCeti.CommAlgCat.map_injective_of_isSeparated_fpqcTopology`: the sections of a separated
   presheaf are determined by their images along a faithfully flat map.
 * `TauCeti.CommAlgCat.eq_of_isSeparated_fpqcTopology_of_forall_map_eq`: the same for finitely many
@@ -244,6 +246,18 @@ theorem coversTop_fpqcTopology_of_faithfullyFlat (S : CommAlgCat.{u} R)
     have hf : f.hom.toRingHom = algebraMap X.unop (X.unop ⊗[R] S) := rfl
     rw [hf, RingHom.faithfullyFlat_algebraMap_iff]
     infer_instance
+
+variable (R) in
+/-- The algebraic Zariski topology is coarser than the fpqc topology. -/
+theorem zariskiTopology_le_fpqcTopology : zariskiTopology R ≤ fpqcTopology R := by
+  intro X S hS
+  obtain ⟨n, f, hf, h⟩ := exists_away_of_mem_zariskiTopology (A := X.unop) hS
+  refine mem_fpqcTopology_iff.2 ⟨n, _, fun i ↦ X.unop.principalLocalizationMap (f i), ?_, h⟩
+  have : (RingHom.pi fun i ↦ (X.unop.principalLocalizationMap (f i)).hom.toRingHom) =
+      RingHom.pi fun i ↦ algebraMap X.unop (Localization.Away (f i)) :=
+    RingHom.ext fun a ↦ funext fun i ↦ X.unop.principalLocalizationMap_apply (f i) a
+  rw [this]
+  exact RingHom.FaithfullyFlat.pi_algebraMap_localizationAway f hf
 
 /-- For a presheaf which is separated for the fpqc topology, a section over `A` is determined by its
 image over a faithfully flat `A`-algebra `B`. -/
