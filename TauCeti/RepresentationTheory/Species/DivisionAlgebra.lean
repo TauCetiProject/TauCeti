@@ -77,7 +77,7 @@ theorem titsForm_ofDivisionAlgebra {R : Type*} [CommRing R] (x : Bool → R) :
     (ofDivisionAlgebra k D).titsForm x =
       x false ^ 2 + (finrank k D : R) * x true ^ 2 -
         (finrank k D : R) * x false * x true := by
-  simp [titsForm_apply, ofDivisionAlgebra, Species.Arrow.singleSpecies,
-    finrank_eq_zero_of_subsingleton, add_comm]
+  rw [titsForm_apply]
+  simp [ofDivisionAlgebra, Species.Arrow.singleSpecies, finrank_eq_zero_of_subsingleton, add_comm]
 
 end TauCeti.FieldSpecies

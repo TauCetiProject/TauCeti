@@ -41,6 +41,7 @@ theorem vertexWeights_realComplex :
 theorem titsForm_realComplex (x : Bool → ℝ) :
     (ofDivisionAlgebra ℝ ℂ).titsForm x =
       x false ^ 2 + 2 * x true ^ 2 - 2 * x false * x true := by
-  simp [titsForm_ofDivisionAlgebra]
+  rw [titsForm_ofDivisionAlgebra]
+  simp
 
 end TauCeti.FieldSpecies
