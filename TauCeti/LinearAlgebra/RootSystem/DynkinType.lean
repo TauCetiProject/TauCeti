@@ -70,6 +70,8 @@ same root system; `Valid` keeps only `B 2` of those two names.
   entries to constrain.
 * `TauCeti.DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid`: among valid types the simply-laced
   Cartan matrices are therefore exactly those of types `A`, `D` and `E`.
+* `TauCeti.DynkinType.isSimplyLaced_of_isSymm_cartanMatrix`: a valid type whose Cartan matrix is
+  symmetric is simply laced.
 * `TauCeti.HasCartanType.isSimplyLaced_iff` and
   `TauCeti.HasCartanType.isSimplyLaced_iff_of_valid`: both statements transferred to a base of
   Cartan type `t`.
@@ -365,6 +367,19 @@ theorem cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two (t : DynkinType)
       revert hji
       fin_cases i <;> fin_cases j <;> decide
     | _ => exact (hsl (by simp)).elim
+
+/-- **A valid Dynkin type with a symmetric Cartan matrix is simply laced**: an off-diagonal entry
+`≤ -2` would face the entry `-1` across the diagonal. This is the converse of
+`TauCeti.DynkinType.IsSimplyLaced.isSymm_cartanMatrix`. -/
+theorem isSimplyLaced_of_isSymm_cartanMatrix {t : DynkinType} (ht : t.Valid)
+    (h : t.cartanMatrix.IsSymm) : t.IsSimplyLaced := by
+  refine (isSimplyLaced_cartanMatrix_iff_of_valid ht).mp fun i j hij ↦ ?_
+  have hle := t.cartanMatrix_apply_le_zero_of_ne hij
+  by_cases h2 : t.cartanMatrix i j ≤ -2
+  · have h1 := t.cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two j i h2
+    rw [h.apply i j] at h1
+    omega
+  · omega
 
 /-- Outside type G₂, an off-diagonal Cartan entry is `0`, `-1` or `-2`. -/
 theorem cartanMatrix_mem_of_ne_G2_of_ne {t : DynkinType}
