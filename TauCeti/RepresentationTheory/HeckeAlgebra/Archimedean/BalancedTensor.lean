@@ -47,8 +47,9 @@ instances of `TauCeti.BalancedExtension.LieAction`.
 * `TauCeti.GKModule.IsCompatible.heckeTensorAction_tmul`: `(u ⊗ a) · v = u · (a · v)`.
 * `TauCeti.GKModule.IsCompatible.heckeTensorAction_mulRight`: `(t * b) · v = t · (b · v)`.
 * `TauCeti.GKModule.IsCompatible.map_heckeTensorAction`: naturality in the module.
-* `TauCeti.GKModule.IsCompatible.exists_heckeTensorAction_eq_self`: every vector is fixed by some
-  `1 ⊗ e_S`, with `e_S` the idempotent of a finite set of irreducible types of `K`.
+* `TauCeti.GKModule.IsCompatible.exists_heckeTensorAction_eq_self`: over an algebraically closed
+  field, every vector is fixed by some `1 ⊗ e_S`, with `e_S` the idempotent of a finite set of
+  irreducible types of `K`.
 
 ## References
 
