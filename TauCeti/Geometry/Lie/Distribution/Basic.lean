@@ -135,7 +135,7 @@ theorem one_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : (1 : CompactlySup
 
 variable [FiniteDimensional ℝ E]
 
-/-! ### Convolution of a distribution with a smooth function -/
+/-! ### The action of a distribution on a smooth function -/
 
 /-- The smooth function `x ↦ T (y ↦ f (x * y))`. -/
 private def convolve (T : CompactlySupportedDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
@@ -348,10 +348,8 @@ theorem mul_delta_apply (g : G) (T : CompactlySupportedDistribution I G)
 variable (I G) in
 /-- The left translation action of `G` on its compactly supported distributions,
 `T ↦ δ_g * T`. -/
-def leftTranslation : Representation ℂ G (CompactlySupportedDistribution I G) where
-  toFun g := LinearMap.mulLeft ℂ (delta g)
-  map_one' := by ext1 T; simp
-  map_mul' g h := by ext1 T; simp
+def leftTranslation : Representation ℂ G (CompactlySupportedDistribution I G) :=
+  (Algebra.lmul ℂ (CompactlySupportedDistribution I G)).toMonoidHom.comp delta
 
 variable (I G) in
 /-- The right translation action of `G` on its compactly supported distributions,

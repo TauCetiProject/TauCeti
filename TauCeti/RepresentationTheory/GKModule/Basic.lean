@@ -93,8 +93,8 @@ theorem _root_.Representation.IsGFinite.lie [FiniteDimensional k 𝔤] {Ad : Rep
     {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
     {ρ : Representation k K V} (h : ∀ g x v, ρ g ⁅x, v⁆ = ⁅Ad g x, ρ g v⁆) {v : V}
     (hv : ρ.IsGFinite v) (x : 𝔤) : ρ.IsGFinite ⁅x, v⁆ := by
-  simpa using IsGFinite.map₂
-    (LinearMap.mk₂ k (fun (x : 𝔤) (v : V) ↦ ⁅x, v⁆) add_lie smul_lie lie_add lie_smul)
+  let _ : LieRing (Module.End k V) := .ofAssociativeRing
+  simpa using IsGFinite.map₂ (LieModule.toEnd k 𝔤 V : 𝔤 →ₗ[k] Module.End k V)
     (fun g x v ↦ by simp [h]) (IsGFinite.of_finiteDimensional (ρ := Ad) x) hv
 
 variable {Ad : Representation k K 𝔤} [IsLieAction Ad] {V : Type v} [AddCommGroup V]

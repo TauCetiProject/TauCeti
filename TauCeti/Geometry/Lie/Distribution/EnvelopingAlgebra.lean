@@ -23,8 +23,9 @@ commutator of the distributions of `X` and `Y` is that of `⁅X, Y⁆`, so they 
 of algebras from the complex enveloping algebra `U(𝔤_ℂ)` to the compactly supported distributions,
 with values supported at the identity.
 
-Convolution on the right by the distribution of `X` is differentiation along the left-invariant
-vector field of `X`, and conjugation by the point mass at `g` is the adjoint action:
+The distribution of `X` acts on smooth functions, by
+`TauCeti.CompactlySupportedDistribution.convolutionOperator`, as differentiation along the
+left-invariant vector field of `X`, and conjugation by the point mass at `g` is the adjoint action:
 `δ_g * X = Ad(g) X * δ_g`.
 
 ## Main definitions

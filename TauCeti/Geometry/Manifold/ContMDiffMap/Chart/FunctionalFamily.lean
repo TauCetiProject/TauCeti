@@ -29,8 +29,8 @@ topology, such as a compactly supported distribution, the function `p ↦ T (f p
 directional derivatives are obtained by applying `T` to those of the family
 (`ContMDiff.hasLineDerivAt_continuousLinearMap_apply`).
 
-This is what makes the convolution `x ↦ T (y ↦ f (x * y))` of a smooth function on a Lie group with
-a compactly supported distribution smooth.
+This is what makes the function `x ↦ T (y ↦ f (x * y))` smooth, which is the action of a compactly
+supported distribution `T` on a smooth function `f` on a Lie group.
 
 The proof writes the difference quotient of the family at `v` in the direction `w` as the average of
 the derivative along the segment from `v` to `v + t • w`. This is jointly smooth in `t` and the
