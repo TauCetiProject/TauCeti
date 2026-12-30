@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.SimplicialComplex.Weights
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 import TauCeti.Data.Fintype.Sort
+import TauCeti.Geometry.Convex.AEquivalent
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
@@ -89,9 +90,10 @@ theorem exists_range_eq_forall_kuhnVertex_lt (K : SimplicialComplex 𝕜 E) {n :
     simp only [← Fintype.linearCombination_comp_eq_sum_fiber] at hx
     simpa only [Fintype.linearCombination_apply, Function.comp_apply, Int.cast_smul_eq_zsmul]
       using hx
-  have hlt := strictAnti_sum_kuhnVertex_smul (p := fun j ↦ ((e j : ℕ) : 𝕜))
-    (fun i j hij ↦ Nat.cast_lt.2 (he hij)) c.1 c.2 htt'
-  simp only [← hωt, ← ha, ← hb] at hlt
+  -- The reversed staircase is A-equivalent to the simplex, so the values increase along it.
+  have hlt := ((TauCeti.aEquivalent_kuhnVertex (fun j ↦ ((e j : ℕ) : 𝕜)) c.1 c.2).strictMono
+    fun i j hij ↦ Nat.cast_lt.2 (he hij)).comp_strictAnti Fin.rev_strictAnti htt'
+  simp only [Function.comp_apply, Fin.rev_rev, ← hωt, ← ha, ← hb] at hlt
   exact hσ.reflect_lt hlt
 
 end Geometry.SimplicialComplex

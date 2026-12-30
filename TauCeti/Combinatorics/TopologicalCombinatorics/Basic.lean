@@ -30,8 +30,7 @@ by a permutation. Distinct steps are distinct vectors (`kuhnStep_injective`), an
 the facet `x₀ = 0` are those of one dimension less with a zero prepended (`kuhnStep_succ`).
 `sum_kuhnVertex` shows that this operation preserves the coordinate sum, and `sum_kuhnStep_smul` and
 `sum_kuhnVertex_smul` compute the combinations of points with the coordinates of a step and of a
-staircase vertex as weights; for strictly increasing scalars the latter strictly decrease along the
-staircase (`strictAnti_sum_kuhnVertex_smul`). `kuhnVertex_injective`
+staircase vertex as weights. `kuhnVertex_injective`
 distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices, and
 `weighted_sum_sub_val_eq_of_kuhnVertex_eq` compares the positions of a common vertex of two
 staircases by the same weight.
@@ -209,20 +208,6 @@ theorem sum_kuhnVertex_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n +
     simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, sum_kuhnStep_smul, hlt,
       add_assoc]
     simp
-
-/-- The combinations of strictly increasing scalars, with the coordinates of the staircase vertices
-as weights, strictly decrease along the staircase. -/
-theorem strictAnti_sum_kuhnVertex_smul {n : ℕ} {R : Type*} [AddCommGroup R] [PartialOrder R]
-    [IsOrderedAddMonoid R] {p : Fin (n + 1) → R} (hp : StrictMono p) (v : Fin (n + 1) → ℤ)
-    (σ : Equiv.Perm (Fin n)) : StrictAnti fun t ↦ ∑ i, kuhnVertex v σ t i • p i := by
-  intro t t' h
-  have hneg (j : Fin n) : p j.castSucc - p j.succ < 0 := sub_neg.2 (hp Fin.castSucc_lt_succ)
-  simp only [sum_kuhnVertex_smul]
-  refine add_lt_add_right (sum_lt_sum (fun j _ ↦ ?_)
-    ⟨σ (t.castPred (Fin.ne_last_of_lt h)), mem_univ _, ?_⟩) _
-  · split_ifs with h₁ h₂
-    exacts [le_rfl, by simpa using (hneg j).le, absurd (‹_ < t›.trans h) h₁, le_rfl]
-  · simpa [h] using hneg _
 
 /-- The coordinate-index-weighted sum of a staircase vertex recovers its position. -/
 theorem weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
