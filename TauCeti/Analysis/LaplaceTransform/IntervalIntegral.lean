@@ -26,13 +26,15 @@ open Complex MeasureTheory Set
 namespace TauCeti
 
 /-- The Laplace transform commutes with integration against an integrable weight on
-an interval if the a.e. strongly measurable kernel grows at most as `C exp(βt)` with `β < Re a`. -/
+an interval if the a.e. strongly measurable kernel satisfies the bound `C exp(βt)`
+almost everywhere for some `β < Re a`. -/
 theorem hasLaplace_intervalIntegral_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {a : ℂ} {β C : ℝ} (hβ : β < a.re)
     {x y : ℝ} {w : ℝ → ℂ} (hw : IntervalIntegrable w volume x y)
     {k : ℝ → ℝ → E} (hk : AEStronglyMeasurable (Function.uncurry k)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (uIoc x y))))
-    (hkb : ∀ t s : ℝ, 0 < t → s ∈ uIoc x y → ‖k t s‖ ≤ C * Real.exp (β * t)) :
+    (hkb : ∀ᵐ p ∂((volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (uIoc x y))),
+      ‖k p.1 p.2‖ ≤ C * Real.exp (β * p.1)) :
     HasLaplace (fun t : ℝ => ∫ s in x..y, w s • k t s) a
       (∫ s in x..y, w s • ∫ t in Ioi (0 : ℝ), exp (-a * t) • k t s) := by
   have hw := intervalIntegrable_iff.mp hw
@@ -45,15 +47,12 @@ theorem hasLaplace_intervalIntegral_smul {E : Type*} [NormedAddCommGroup E] [Nor
     (integrableOn_exp_mul_Ioi (by linarith) 0).mul_prod (hw.norm.const_mul C)
   have hF : Integrable F μ := by
     refine hG.mono' hFm ?_
-    simp only [μ]
-    rw [Measure.prod_restrict]
-    filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioc)] with p hp
-    obtain ⟨ht, hs⟩ := hp
+    filter_upwards [hkb] with p hp
     have hre : (-a * (p.1 : ℂ)).re = -a.re * p.1 := by simp
     rw [norm_smul, norm_smul, norm_exp, hre]
     calc Real.exp (-a.re * p.1) * (‖w p.2‖ * ‖k p.1 p.2‖)
         ≤ Real.exp (-a.re * p.1) * (‖w p.2‖ * (C * Real.exp (β * p.1))) := by
-          gcongr; exact hkb p.1 p.2 ht hs
+          gcongr
       _ = Real.exp ((β - a.re) * p.1) * (C * ‖w p.2‖) := by
         rw [show (β - a.re) * p.1 = -a.re * p.1 + β * p.1 by ring, Real.exp_add]; ring
   refine HasLaplace.intro ?_ ?_

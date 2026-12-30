@@ -129,9 +129,11 @@ private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd :
     change Measurable (fun p : ℝ × ℝ => k p.1 p.2)
     simp only [heq]
     fun_prop
-  have hkb (t s : ℝ) (ht : 0 < t) (hs : s ∈ uIoc (0 : ℝ) 1) :
-      ‖k t s‖ ≤ ‖d‖ * Real.exp (|b.re| * t) := by
-    rw [uIoc_of_le zero_le_one] at hs
+  have hkb : ∀ᵐ p ∂((volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (uIoc (0 : ℝ) 1))),
+      ‖k p.1 p.2‖ ≤ ‖d‖ * Real.exp (|b.re| * p.1) := by
+    rw [Measure.prod_restrict, uIoc_of_le zero_le_one]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioc)] with p hp
+    obtain ⟨ht, hs⟩ := hp
     rw [heq, norm_mul]
     refine mul_le_mul_of_nonneg_left ((norm_sinh_le_exp_abs_re _).trans
       (Real.exp_le_exp.mpr ?_)) (norm_nonneg _)
