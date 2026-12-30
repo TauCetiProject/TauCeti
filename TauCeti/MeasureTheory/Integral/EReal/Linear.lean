@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Data.EReal.PosNegPart
-import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # Linearity of the integral of extended-real functions
@@ -244,7 +243,7 @@ theorem EIntegrable.coe_mul (hf : EIntegrable f μ) (c : ℝ) :
   have key {c : ℝ} (hc : 0 ≤ c) {f : α → EReal} (hf : EIntegrable f μ) :
       EIntegrable (fun x ↦ (c : EReal) * f x) μ := by
     have hc' : (0 : EReal) ≤ c := EReal.coe_nonneg.2 hc
-    refine ⟨(EReal.continuous_coe_mul c).measurable.comp_aemeasurable hf.aemeasurable,
+    refine ⟨hf.aemeasurable.const_mul _,
       hf.lintegral_ne_top_or.imp (fun h ↦ ?_) fun h ↦ ?_⟩ <;>
       simp [← mul_neg, EReal.toENNReal_mul hc', lintegral_const_mul', ENNReal.mul_eq_top, h]
   rcases le_total 0 c with hc | hc
