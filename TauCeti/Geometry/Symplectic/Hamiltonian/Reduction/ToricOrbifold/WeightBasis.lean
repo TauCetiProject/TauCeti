@@ -11,6 +11,7 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Exponential
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Slice
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
 import TauCeti.LinearAlgebra.Dual.SeparatingBasis
@@ -38,7 +39,7 @@ It is a local statement about the group `G`, not about its quotient `T`: the ima
   (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_weightModelSlice`).
 * An element of `G` which fixes the slice is `1`, since `G_x` acts faithfully on the tangent space
   of the orbifold
-  (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.eq_one_of_forall_mfderiv_smul_eq_add`). So
+  (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.eq_one_of_eventually_smul_slice_eq`). So
   `exp (2π ξ) = 1` exactly when all the `βₖ(ξ)` are integers.
 * At most `dim 𝔤_x` of the weights are nonzero, because `G_x` fixes a subspace of dimension
   `2 (dim T - dim 𝔤_x)` of the tangent space of the orbifold
@@ -113,23 +114,6 @@ private theorem mfderiv_add_eq_add_add {f : P → P} {y : P} {u w u' : EP}
     (hu : (mfderiv IP IP f y u : EP) = u + u') (hw : (mfderiv IP IP f y w : EP) = w) :
     (mfderiv IP IP f y (u + w) : EP) = u + w + u' :=
   (map_add _ _ _).trans ((congrArg₂ (· + ·) hu hw).trans (add_right_comm _ _ _))
-
-/-- **The isotropy group acts faithfully on a slice.** An element of `G` which fixes the points
-near `0` of a slice transverse to the null directions of `σ` is `1`. -/
-private theorem eq_one_of_eventually_smul_slice_eq (h : σ.IsToricOrbifoldPresentation I π μ)
-    [ProperSMul G P] [PreconnectedSpace (orbitRel.Quotient π.ker P)]
-    (hspan : ∀ w : TangentSpace IP (s 0), ∃ u ∈ LinearMap.ker (σ.bilinFormAt (s 0)), ∃ v,
-      u + mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v = w)
-    {g : G} (hg : ∀ᶠ z in 𝓝 0, g • s z = s z) : g = 1 := by
-  have hg0 : g ∈ stabilizer G (s 0) := hg.self_of_nhds
-  refine h.eq_one_of_forall_mfderiv_smul_eq_add hg0 fun w ↦ ?_
-  obtain ⟨u, hu, v, rfl⟩ := hspan w
-  obtain ⟨u', hu', hgu⟩ := h.exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker hg0 hu
-  have hv := congr($(Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (J := IP) (f := s) (g := id)
-    (h := fun y ↦ g • y) (hg.mono fun _ hz ↦ hz.symm) rfl mdifferentiableAt_id
-    (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0))) v)
-  rw [mfderiv_id] at hv
-  exact ⟨u', hu', mfderiv_add_eq_add_add hgu hv.symm⟩
 
 omit [IP.Boundaryless] [FiniteDimensional ℝ EP] in
 /-- A slice pulling `σ` back to the standard form at `0` has a differential which maps no nonzero
@@ -317,7 +301,7 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
   let _ := dA.chartedSpace
   have := dA.lieGroup
   obtain ⟨e, he⟩ := Lie.exists_linearEquiv_isotropy (I' := IP) x dA
-  obtain ⟨n, χ, β, s, U, -, hUo, h0, rfl, hsU, hspan, hform, hnhds, hχ, hs⟩ :=
+  obtain ⟨n, χ, β, s, U, -, hχ, rfl, hUo, h0, hsU, -, hrot, hspan, hform, hnhds, hmodel, -⟩ :=
     h.exists_weightModelSlice hA.isCompact le_rfl dA
   have hU := hUo.mem_nhds h0
   have hβ (k η) : ((β k).toLinearMap ∘ₗ e.symm.toLinearMap) (e η) = β k η :=
@@ -334,10 +318,10 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
   · rw [hβ0]
     refine h.ncard_setOf_weight_ne_zero_le hspan hform fun η ↦
       ⟨_, SetLike.coe_mem (mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η), ?_⟩
-    filter_upwards [hU] with z hz using (hs z hz η).1
+    filter_upwards [hU] with z hz using hrot z hz η
   · simp only [hβ]
     rw [← (he η).2, (he η).1]
-    refine ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨(hs z hz η).1, (hs z hz η).2.trans ?_⟩⟩
+    refine ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨hrot z hz η, (hmodel z hz η).trans ?_⟩⟩
     · -- The characters `χₖ` are trivial at `exp η = 1`.
       have hη' : mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η = 1 := Subtype.ext hη
       simpa only [hη', map_one, eq_comm (a := (1 : Circle)), Circle.exp_eq_one] using hχ k η
