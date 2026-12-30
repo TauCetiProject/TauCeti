@@ -209,7 +209,7 @@ variable {C A} [IsCompatibleWithShift C A]
   [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
 /-- The right unitor commutes with the shifts. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem commShiftIso_tensorRight_rightUnitor (X : C) (a : A) :
     ((tensorRight (𝟙_ C)).commShiftIso a).hom.app X ≫ (ρ_ X).hom⟦a⟧' = (ρ_ (X⟦a⟧)).hom := by
   -- For objects of the form `X ⊗ Y` this is the associator law with `𝟙_ C` as last factor.

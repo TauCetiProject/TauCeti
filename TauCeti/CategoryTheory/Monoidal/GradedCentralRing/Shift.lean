@@ -18,7 +18,7 @@ structure. The shifts `(𝟙_ C)⟦a⟧` of the unit form a monoidal family of o
 `A`, with structure maps `(𝟙_ C)⟦m⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦m + n⟧`. The graded central ring of this
 family (`TauCeti.GradedCentralRing`) has the shifted morphisms `𝟙_ C ⟶ (𝟙_ C)⟦n⟧` in degree `n`.
 It is the graded endomorphism ring `End*(𝟙_ C)`: its product, which is defined by the tensor
-product, is the composition of shifted morphisms (`TauCeti.homMul_unitShifts`).
+product, is the composition of shifted morphisms (`TauCeti.GradedCentralRing.homMul_unitShifts`).
 
 For a symmetric monoidal category with shifts by `ℤ` which are compatible with the associator and
 the symmetry (`CategoryTheory.BraidedCategory.IsCompatibleWithShift`) and satisfy the signed
@@ -30,11 +30,13 @@ interchange law, for example a tensor triangulated category, the self-braiding o
 
 * `TauCeti.unitShifts C A`: the family of the shifts of the unit;
 * `TauCeti.unitShiftsMonoidal`: this family is monoidal;
-* `TauCeti.homMul_unitShifts`: the product is the composition of shifted morphisms;
-* `TauCeti.braidingSign_unitShifts`: the signs of the braiding on the shifts of the unit are
-  `(-1) ^ (m * n)`;
-* `TauCeti.of_mul_of_unitShifts_comm` and `TauCeti.isEpsilonCommutative_unitShifts`: the graded
-  endomorphism ring of the unit is graded commutative.
+* `TauCeti.GradedCentralRing.homMul_unitShifts`: the product is the composition of shifted
+  morphisms;
+* `TauCeti.GradedCentralRing.braidingSign_unitShifts`: the signs of the braiding on the shifts of
+  the unit are `(-1) ^ (m * n)`;
+* `TauCeti.GradedCentralRing.of_mul_of_unitShifts_eq_negOnePow_smul` and
+  `TauCeti.GradedCentralRing.isEpsilonCommutative_grading_unitShifts`: the graded endomorphism ring
+  of the unit is graded commutative.
 
 ## References
 
@@ -78,6 +80,13 @@ lemma unitShiftsμIso_hom {m n k : A} (h : m + n = k) :
     (unitShiftsμIso C h).hom = (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧)).hom ≫
       (shiftFunctorAdd' C n m k ((add_comm n m).trans h)).inv.app (𝟙_ C) := (rfl)
 
+variable {A} in
+@[simp]
+lemma unitShiftsμIso_inv {m n k : A} (h : m + n = k) :
+    (unitShiftsμIso C h).inv =
+      (shiftFunctorAdd' C n m k ((add_comm n m).trans h)).hom.app (𝟙_ C) ≫
+        (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧)).inv := (rfl)
+
 variable {C A}
 
 private lemma unitShiftsμIso_hom_comp_map {m n k l : A} (h : m + n = k)
@@ -86,6 +95,7 @@ private lemma unitShiftsμIso_hom_comp_map {m n k l : A} (h : m + n = k)
       (unitShiftsμIso C (h.trans (Discrete.eq_of_hom f))).hom := by
   obtain rfl : k = l := Discrete.eq_of_hom f
   rw [Discrete.functor_map_id]
+  -- `(unitShifts C A).obj ⟨k⟩` is `(𝟙_ C)⟦k⟧` by definition, already in the statement.
   exact Category.comp_id _
 
 private lemma unitShiftsμIso_zero_left (n : A) :
@@ -117,7 +127,7 @@ private lemma unitShiftsμIso_zero_right (m : A) :
       (ρ_ _).hom := by
   rw [← cancel_epi (ρ_ _).inv, rightUnitor_inv_comp_whiskerLeft_comp_unitShiftsμIso_hom,
     shiftFunctorAdd'_zero_add_inv_app, ← Functor.map_comp, Iso.inv_hom_id_app, Iso.inv_hom_id]
-  exact CategoryTheory.Functor.map_id _ _
+  simp
 
 private lemma unitShiftsμIso_assoc {m n p mn np k : A} (hmn : m + n = mn) (hnp : n + p = np)
     (h : mn + p = k) (h' : m + np = k) :
@@ -192,26 +202,28 @@ instance unitShiftsMonoidal : (unitShifts C A).Monoidal :=
 @[simp]
 lemma unitShifts_discreteε :
     (unitShifts C A).discreteε = (shiftFunctorZero C A).inv.app (𝟙_ C) := by
-  rw [Functor.discreteε_def]
-  exact Functor.CoreMonoidal.toLaxMonoidal_ε _
+  rw [Functor.discreteε_def, unitShiftsMonoidal, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
+    Functor.CoreMonoidal.toLaxMonoidal_ε, Iso.app_hom, Iso.symm_hom]
 
 /-- The structure maps of the family of the shifts of the unit. -/
 @[simp]
 lemma unitShifts_discreteμ {m n k : A} (h : m + n = k) :
     (unitShifts C A).discreteμ h = (unitShiftsμIso C h).hom := by
-  rw [Functor.discreteμ_def]
-  exact unitShiftsμIso_hom_comp_map rfl _
+  rw [Functor.discreteμ_def, unitShiftsMonoidal, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
+    Functor.CoreMonoidal.toLaxMonoidal_μ]
+  -- The tensor product `⟨m⟩ ⊗ ⟨n⟩` of `Discrete A` is `⟨m + n⟩` by definition.
+  exact unitShiftsμIso_hom_comp_map rfl (Discrete.eqToHom h)
 
 /-- The product of homogeneous elements of the graded central ring of the shifts of the unit is the
 composition of shifted morphisms. -/
 @[simp]
-theorem homMul_unitShifts {m n k : A} (h : m + n = k) (f : ShiftedHom (𝟙_ C) (𝟙_ C) m)
-    (g : ShiftedHom (𝟙_ C) (𝟙_ C) n) :
-    GradedCentralRing.homMul (unitShifts C A) h f g = f.comp g ((add_comm n m).trans h) := by
+theorem GradedCentralRing.homMul_unitShifts {m n k : A} (h : m + n = k)
+    (f : ShiftedHom (𝟙_ C) (𝟙_ C) m) (g : ShiftedHom (𝟙_ C) (𝟙_ C) n) :
+    homMul (unitShifts C A) h f g = f.comp g ((add_comm n m).trans h) := by
   rw [ShiftedHom.comp, ← rightUnitor_inv_comp_whiskerLeft_comp_unitShiftsμIso_hom h g,
     ← unitShifts_discreteμ]
   -- The objects of the family `unitShifts C A` are the shifts of the unit by definition.
-  exact GradedCentralRing.homMul_eq_comp_whiskerLeft (unitShifts C A) h f g
+  exact homMul_eq_comp_whiskerLeft (unitShifts C A) h f g
 
 end Family
 
@@ -224,35 +236,34 @@ variable (C : Type*) [Category* C] [Preadditive C] [MonoidalCategory C] [Symmetr
 /-- For the family of the shifts of the unit, the sign of the degrees `m` and `n` is
 `(-1) ^ (m * n)`. -/
 @[simp]
-theorem braidingSign_unitShifts (m n : ℤ) :
-    GradedCentralRing.braidingSign (unitShifts C ℤ) m n = (-1) ^ (m * n) := by
-  rw [GradedCentralRing.braidingSign_int]
+theorem GradedCentralRing.braidingSign_unitShifts (m n : ℤ) :
+    braidingSign (unitShifts C ℤ) m n = (-1) ^ (m * n) := by
+  rw [braidingSign_int]
   congr 1
   ext
-  rw [GradedCentralRing.coe_braidingSign_self]
+  rw [coe_braidingSign_self]
   simp
 
 variable {C} in
 /-- **The graded endomorphism ring of the unit is graded commutative**: two shifted endomorphisms of
 degrees `m` and `n` commute up to the sign `(-1) ^ (m * n)`. -/
-theorem of_mul_of_unitShifts_comm {m n : ℤ} (f : ShiftedHom (𝟙_ C) (𝟙_ C) m)
-    (g : ShiftedHom (𝟙_ C) (𝟙_ C) n) :
-    GradedCentralRing.of (unitShifts C ℤ) m f * GradedCentralRing.of (unitShifts C ℤ) n g =
-      (m * n).negOnePow • (GradedCentralRing.of (unitShifts C ℤ) n g *
-        GradedCentralRing.of (unitShifts C ℤ) m f) := by
-  refine (GradedCentralRing.of_mul_of_eq_sign_mul (unitShifts C ℤ) f g).trans ?_
+theorem GradedCentralRing.of_mul_of_unitShifts_eq_negOnePow_smul {m n : ℤ}
+    (f : ShiftedHom (𝟙_ C) (𝟙_ C) m) (g : ShiftedHom (𝟙_ C) (𝟙_ C) n) :
+    of (unitShifts C ℤ) m f * of (unitShifts C ℤ) n g =
+      (m * n).negOnePow • (of (unitShifts C ℤ) n g * of (unitShifts C ℤ) m f) := by
+  refine (of_mul_of_eq_sign_mul (unitShifts C ℤ) f g).trans ?_
   rw [braidingSign_unitShifts, val_neg_one_zpow_eq_negOnePowCast, negOnePowCast_eq_intCast,
     map_intCast, Units.smul_def, zsmul_eq_mul]
 
 /-- The graded endomorphism ring of the unit is `ε`-commutative, for the sign function
 `ε m n = (-1) ^ (m * n)`. -/
-theorem isEpsilonCommutative_unitShifts :
-    IsEpsilonCommutative (GradedCentralRing.grading (unitShifts C ℤ)) fun m n ↦
-      (-1 : (GradedCentralRing.grading (unitShifts C ℤ) 0)ˣ) ^ (m * n) :=
+theorem GradedCentralRing.isEpsilonCommutative_grading_unitShifts :
+    IsEpsilonCommutative (grading (unitShifts C ℤ)) fun m n ↦
+      (-1 : (grading (unitShifts C ℤ) 0)ˣ) ^ (m * n) :=
   isEpsilonCommutative_neg_one_zpow _ fun hr hs ↦ by
     obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hr
     obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hs
-    exact of_mul_of_unitShifts_comm f g
+    exact of_mul_of_unitShifts_eq_negOnePow_smul f g
 
 end Sign
 

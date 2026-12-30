@@ -159,7 +159,7 @@ theorem commShiftIso_tensorLeft_associator (X Y Z : C) (a : A) :
     ← hexagon_reverse_assoc, h₁]
 
 /-- The left unitor commutes with the shifts. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem commShiftIso_tensorLeft_leftUnitor (X : C) (a : A) :
     ((tensorLeft (𝟙_ C)).commShiftIso a).hom.app X ≫ (λ_ X).hom⟦a⟧' = (λ_ (X⟦a⟧)).hom := by
   rw [← braiding_rightUnitor, Functor.map_comp, commShiftIso_tensorLeft_braiding_assoc,
@@ -216,8 +216,8 @@ variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [Symmetr
   [BraidedCategory.IsCompatibleWithShift C ℤ]
 
 /-- The self-braiding of `(𝟙_ C)⟦n⟧` is `(-1) ^ n`. This is the case `X = 𝟙_ C` of
-`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift`. -/
-theorem selfBraidingScalar_shift_tensorUnit (n : ℤ) :
+`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift`, which is deduced from it. -/
+private theorem selfBraidingScalar_shift_tensorUnit (n : ℤ) :
     selfBraidingScalar ((𝟙_ C)⟦n⟧) = n.negOnePow • 𝟙 _ := by
   symm
   rw [eq_selfBraidingScalar_iff, ← scalarRightHom_apply_asHom _ (.of (n.negOnePow • 𝟙 (𝟙_ C)))]
