@@ -579,9 +579,8 @@ theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless]
     fun c hc ↦ (hball hc).2.1.contDiffWithinAt
   have hLV : ContDiffOn ℝ ∞ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
       (Metric.ball c₀ ε) :=
-    -- Test the evaluations: `c ↦ b (k c)` is smooth for every covector `b`.
-    contDiffOn_clm_apply.2 fun b ↦ by
-      simpa [Function.comp_def] using b.contDiff.comp_contDiffOn hkV
+    ContDiff.comp_contDiffOn (g := NormedSpace.inclusionInDoubleDual ℝ E)
+      (ContinuousLinearMap.contDiff _) hkV
   obtain ⟨F, hF, hdF⟩ := ((convex_ball c₀ ε).starConvex (Metric.mem_ball_self hε))
     |>.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric Metric.isOpen_ball (r := ⊤) le_top
       hLV fun c hc v w ↦ by

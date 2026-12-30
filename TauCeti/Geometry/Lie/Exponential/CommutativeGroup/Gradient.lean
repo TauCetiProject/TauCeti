@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Calculus.ContDiff.Gluing
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
@@ -99,14 +98,6 @@ theorem exists_eqOn_add_of_eqOn_mulInvariantExp {Z : Type*} [TopologicalSpace Z]
       (hk'.add continuousOn_const) (fun z hz ↦ ?_) hz₀ (by simp)⟩
   simp only [comp_apply, hadd, hd, mul_one, h z hz]
 
-/-- A smooth map into `𝔤` is smooth as a map into `𝔤**`. -/
-private theorem contDiffOn_inclusionInDoubleDual_comp {V : Set (StrongDual ℝ E)}
-    {k : StrongDual ℝ E → E} (hk : ContDiffOn ℝ ∞ k V) :
-    ContDiffOn ℝ ∞ (fun c ↦ inclusionInDoubleDual ℝ E (k c)) V :=
-  -- Test the evaluations: `c ↦ b (k c)` is smooth for every covector `b`.
-  contDiffOn_clm_apply.2 fun b ↦ by
-    simpa [Function.comp_def] using b.contDiff.comp_contDiffOn hk
-
 omit [FiniteDimensional ℝ E] in
 /-- Shifting a gradient `k = ∇F` by a constant `d` gives the gradient of `F + (c ↦ c d)`. -/
 private theorem hasFDerivAt_add_inclusionInDoubleDual {k : StrongDual ℝ E → E}
@@ -187,19 +178,12 @@ theorem exists_hasFDerivAt_eqOn_mulInvariantExp {U : Set (StrongDual ℝ E)} (hU
       ((hk₁.and (hU.eventually_mem hc₁)).mono fun c ⟨hc, hcU⟩ ↦
         ⟨hc.1, hc.2.1, (hθk c hcU).symm.trans hc.2.2⟩)
   have hkU' : ContDiffOn ℝ ∞ k U := fun c hc ↦ (hksmooth c hc).1.contDiffWithinAt
+  have hLU : ContDiffOn ℝ ∞ (fun c ↦ inclusionInDoubleDual ℝ E (k c)) U :=
+    ContDiff.comp_contDiffOn (g := inclusionInDoubleDual ℝ E) (ContinuousLinearMap.contDiff _) hkU'
   -- On the star-convex set `U`, the symmetric map `k` is the gradient of a smooth function `F`.
   obtain ⟨F, hF, hdF⟩ := hUc.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric hU
-    (r := ⊤) le_top (contDiffOn_inclusionInDoubleDual_comp hkU') fun c hc v w ↦
-      (hksmooth c hc).2 v w
+    (r := ⊤) le_top hLU fun c hc v w ↦ (hksmooth c hc).2 v w
   exact ⟨k, F, hkU', hF.of_le le_self_add, hdF, hθk⟩
-
-/-- A function on an open set of `𝔤*` with a smooth gradient is smooth. -/
-private theorem contDiffOn_of_forall_hasFDerivAt {V : Set (StrongDual ℝ E)} (hV : IsOpen V)
-    {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} (hk : ContDiffOn ℝ ∞ k V)
-    (hF : ∀ c ∈ V, HasFDerivAt F (inclusionInDoubleDual ℝ E (k c)) c) : ContDiffOn ℝ ∞ F V :=
-  (contDiffOn_infty_iff_fderiv_of_isOpen hV).2
-    ⟨fun c hc ↦ (hF c hc).differentiableAt.differentiableWithinAt,
-      (contDiffOn_inclusionInDoubleDual_comp hk).congr fun c hc ↦ (hF c hc).fderiv⟩
 
 /-- If the exponentials of two maps agree at the interior points of `Δ` in an open set `V`, and
 `Δ` lies in the closure of its interior, then they agree on `V ∩ Δ`. -/
