@@ -171,6 +171,7 @@ theorem sewing_congr [TopologicalSpace E] {Ξ Ψ : ℝ → ℝ → E} {s t : ℝ
 
 /-- The germ of increments `(u, v) ↦ f v - f u` of a function `f` is sewn to the increment
 `f t - f s`. -/
+@[simp]
 theorem sewing_sub_apply {G : Type*} [AddCommGroup G] [TopologicalSpace G] [T2Space G]
     (f : ℝ → G) (s t : ℝ) : sewing (fun u v ↦ f v - f u) s t = f t - f s := by
   rw [sewing_def]

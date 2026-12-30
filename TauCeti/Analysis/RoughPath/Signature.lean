@@ -42,6 +42,8 @@ smallest one.
   the value `X t i - X s i` on the word `[i]`, and the vanishing over degenerate intervals.
 * `TauCeti.RoughPath.exists_abs_sigCoord_sub_le_control`: the regularity of a coordinate in the
   left endpoint.
+* `TauCeti.RoughPath.hasPartitionLimit_sigCoord_cons_control`: convergence of the defining Young
+  integral over partitions.
 * `TauCeti.RoughPath.sigCoord_chen_control`: Chen's identity.
 * `TauCeti.RoughPath.sigCoord_eq_iteratedIntegral`: the signature of a path with continuous
   derivative.
@@ -109,7 +111,8 @@ private theorem norm_coord_sub_le_control
     ‖X r i - X s i‖ ≤
       ((ω.mono (Icc_subset_Icc_right ht)).toFun s r : ℝ) ^ (α : ℝ) := by
   rw [ControlOn.mono_toFun]
-  exact (PiLp.norm_apply_le (X r - X s) i).trans (hX s r hs hsr (hr.trans ht))
+  simpa only [PiLp.sub_apply] using
+    (PiLp.norm_apply_le (X r - X s) i).trans (hX s r hs hsr (hr.trans ht))
 
 /-- If the increments of `r ↦ sigCoord X w r t` are at most `C ω ^ α`, then the Young integrand
 built from it is controlled on `[a, t]` by the multiple `C ^ (1/α) ω`. -/
@@ -120,8 +123,9 @@ private theorem norm_integrand_sub_le_control (hα : 0 < α) {w : List (Fin d)} 
     ‖sigCoord X w r t • ContinuousLinearMap.id ℝ ℝ -
         sigCoord X w s t • ContinuousLinearMap.id ℝ ℝ‖ ≤
       ((C ^ (α : ℝ)⁻¹ • ω.mono (Icc_subset_Icc_right ht)).toFun s r : ℝ) ^ (α : ℝ) := by
-  rw [← sub_smul (sigCoord X w r t) (sigCoord X w s t) (ContinuousLinearMap.id ℝ ℝ), norm_smul,
-    ContinuousLinearMap.norm_id, mul_one, Real.norm_eq_abs, ← NNReal.coe_rpow,
+  rw [← sub_smul (sigCoord X w r t) (sigCoord X w s t) (ContinuousLinearMap.id ℝ ℝ)]
+  simp only [norm_smul, ContinuousLinearMap.norm_id, mul_one, Real.norm_eq_abs]
+  rw [← NNReal.coe_rpow,
     ControlOn.rpow_inv_smul_toFun_rpow _ _ (NNReal.coe_ne_zero.2 hα.ne'), ControlOn.mono_toFun]
   exact_mod_cast hC s r t hs hsr hr ht
 
@@ -175,6 +179,20 @@ theorem exists_abs_sigCoord_sub_le_control (hα : 1 / 2 < α)
     push_cast
     linarith [mul_le_mul_of_nonneg_left hYω K.coe_nonneg]
 
+/-- The left-point sums for the Young integral defining a nonempty signature coordinate converge
+to that coordinate as the partition mesh tends to zero. -/
+theorem hasPartitionLimit_sigCoord_cons_control (hα : 1 / 2 < α)
+    (hX : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖X t - X s‖ ≤ (ω.toFun s t : ℝ) ^ (α : ℝ))
+    (i : Fin d) (w : List (Fin d)) {s t : ℝ} (hs : a ≤ s) (ht : t ≤ b) :
+    HasPartitionLimit (fun u v ↦ sigCoord X w u t * (X v i - X u i)) s t
+      (sigCoord X (i :: w) s t) := by
+  have hαα : 1 < (α : ℝ) + α := by
+    exact_mod_cast (add_halves (1 : ℝ≥0)).symm.trans_lt (add_lt_add hα hα)
+  obtain ⟨C, hC⟩ := exists_abs_sigCoord_sub_le_control hα hX w
+  rw [sigCoord_cons]
+  exact hasPartitionLimit_youngIntegral_control hαα (norm_coord_sub_le_control hX i ht)
+    (norm_integrand_sub_le_control (lt_of_le_of_lt zero_le hα) hC ht) hs le_rfl
+
 /-- **Chen's identity**, control form (Lyons–Caruana–Lévy, Theorem 2.9 and Corollary 2.13;
 Friz–Victoir, Theorem 7.11): if `‖X t - X s‖ ≤ ω(s, t) ^ α` for `a ≤ s ≤ t ≤ b` with a control `ω`
 on `[a, b]` and `α > 1/2`, then for `a ≤ s ≤ u ≤ t ≤ b` the signature coordinate of a word `w`
@@ -209,10 +227,9 @@ theorem sigCoord_chen_control (hα : 1 / 2 < α)
     rw [youngIntegral_congr hsu (eqOn_refl _ _) hY, youngIntegral_sum_smul]
     · simp only [sigCoord_cons, smul_eq_mul, mul_comm]
     · intro k _
-      obtain ⟨C, hC⟩ := exists_abs_sigCoord_sub_le_control hα hX (w.take k)
-      have hu := hut.trans ht
-      exact (hasPartitionLimit_youngIntegral_control hαα (norm_coord_sub_le_control hX i hu)
-        (norm_integrand_sub_le_control hα0 hC hu) hs le_rfl).tendsto_dyadicSum hsu
+      simpa only [sigCoord_cons, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] using
+        (hasPartitionLimit_sigCoord_cons_control hα hX i (w.take k) hs
+          (hut.trans ht)).tendsto_dyadicSum hsu
 
 end Control
 
@@ -234,19 +251,24 @@ theorem sigCoord_eq_iteratedIntegral {X : ℝ → Vec d} {κ : Fin d → ℝ →
       ih hr.2 (fun i ↦ (hXc i).mono (Icc_subset_Icc_left hr.1))
         (fun i q hq ↦ hX i q ⟨hr.1.trans_lt hq.1, hq.2⟩)
         (fun i ↦ (hκ i).mono (Icc_subset_Icc_left hr.1))
-    have hI : ContinuousOn (fun r ↦ iteratedIntegral κ t r w) (Icc s t) := by
-      rw [← uIcc_of_ge hst] at hκ ⊢
-      exact continuousOn_iteratedIntegral_uIcc hκ w
+    have hI : ContinuousOn (fun r ↦ iteratedIntegral κ t r w) (Icc s t) :=
+      continuousOn_iteratedIntegral ordConnected_Icc
+        (fun j ↦ (hκ j).locallyIntegrableOn measurableSet_Icc) w
     have hY : ContinuousOn (fun r ↦ sigCoord X w r t • ContinuousLinearMap.id ℝ ℝ) (Icc s t) :=
       ((continuousOn_const.mul hI).congr hw).smul continuousOn_const
-    rw [sigCoord_cons, youngIntegral_eq_intervalIntegral_of_hasDerivAt hst (hXc i) (hX i) (hκ i) hY,
-      iteratedIntegral_cons,
-      intervalIntegral.integral_symm s t, List.length_cons, pow_succ, mul_neg_one, neg_mul_neg,
-      ← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    rw [uIcc_of_le hst] at hr
-    simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, hw hr]
-    ring
+    rw [sigCoord_cons]
+    calc
+      _ = ∫ r in s..t, (sigCoord X w r t • ContinuousLinearMap.id ℝ ℝ) (κ i r) :=
+        youngIntegral_eq_intervalIntegral_of_hasDerivAt hst (hXc i) (hX i) (hκ i) hY
+      _ = (-1) ^ w.length * ∫ r in s..t, κ i r * iteratedIntegral κ t r w := by
+        rw [← intervalIntegral.integral_const_mul]
+        refine intervalIntegral.integral_congr fun r hr ↦ ?_
+        rw [uIcc_of_le hst] at hr
+        simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, hw hr]
+        ring
+      _ = _ := by
+        rw [iteratedIntegral_cons, intervalIntegral.integral_symm t s, List.length_cons, pow_succ]
+        ring
 
 end RoughPath
 
