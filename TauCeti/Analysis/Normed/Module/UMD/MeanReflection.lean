@@ -23,11 +23,12 @@ reflection gives a lower bound for the UMD constant at every positive finite exp
 Zigzag concavity of `burkholderEnvelope` allows arbitrary atom weights, even for a bound
 defined on cubes.
 
-On a supremum space of positive dimension `N`, a uniform law on sign vectors gives the
-lower bound `|3 - 4 / N|`. For `N ≤ 4`, give each single-coordinate flip mass `1/4` and
-the all-ones vector the remaining mass. Reflection sends the flips to twice the
-coordinate vectors and the all-ones vector to zero. This gives the lower bound `√N`
-for `p ≥ 2`, sharp at exponent two even for products of nonzero inner product spaces.
+In a supremum product of `N > 0` spaces with nonzero seminorm, choose a unit vector
+in each factor. A uniform law on scalar sign vectors gives the lower bound `|3 - 4 / N|`.
+For `N ≤ 4`, give each single-coordinate flip mass `1/4` and the all-ones vector the
+remaining mass. Reflection sends the flips to twice the coordinate vectors and the
+all-ones vector to zero. This gives the lower bound `√N` for `p ≥ 2`. At exponent two
+the bound is sharp for any family of at most four nonzero inner product spaces.
 
 Unequal input norms in dimension two and conjugate phases on complex coordinates
 give lower bounds also below exponent two. All tests use one scalar sign for the
@@ -103,13 +104,16 @@ section SupNorm
 
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p : ℝ}
 
+variable {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+  [∀ i, NontrivialTopology (E i)]
+
 /-- Give each single-coordinate sign flip mass `t` and leave the remaining mass on the
 all-ones vector. The flipped atoms alone give this lower bound for the UMD constant
 of a finite supremum product at every positive finite exponent. -/
-theorem weighted_sign_le_beta_pi {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NontrivialTopology E] (hp : 0 < p) {t : ℝ} (ht : 0 ≤ t) (hm : Fintype.card ι * t ≤ 1) :
+theorem abs_three_sub_four_mul_mul_rpow_le_beta_pi (hp : 0 < p) {t : ℝ} (ht : 0 ≤ t)
+    (hm : Fintype.card ι * t ≤ 1) :
     ENNReal.ofReal (|3 - 4 * t| * (Fintype.card ι * t) ^ p⁻¹) ≤
-      beta 𝕜 (ι → E) (.ofReal p) := by
+      beta 𝕜 (∀ i, E i) (.ofReal p) := by
   classical
   obtain ⟨T⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := 𝕜) (ι := ι) (E := E)
   refine le_trans ?_ (((piOfRealLI 𝕜 ι).beta_le _).trans (beta_real_le.trans (T.beta_le _)))
@@ -150,13 +154,14 @@ theorem weighted_sign_le_beta_pi {E : Type*} [SeminormedAddCommGroup E] [NormedS
       exact sum_le_sum fun a _ ↦ mul_le_of_le_one_right (hw a)
         (Real.rpow_le_one (norm_nonneg _) (hx a) hp.le)
 
-/-- At every positive finite exponent, the UMD constant of a real or complex supremum space
-of positive dimension `N` is at least `|3 - 4 / N|`. This lower bound is two when `N = 4`. -/
+/-- At every positive finite exponent, the UMD constant of a supremum product of `N > 0`
+spaces with nonzero seminorm is at least `|3 - 4 / N|`. This bound is two when `N = 4`. -/
 theorem abs_three_sub_four_div_card_le_beta_pi [Nonempty ι] (hp : 0 < p) :
-    ENNReal.ofReal |3 - 4 / (Fintype.card ι : ℝ)| ≤ beta 𝕜 (ι → 𝕜) (.ofReal p) := by
+    ENNReal.ofReal |3 - 4 / (Fintype.card ι : ℝ)| ≤ beta 𝕜 (∀ i, E i) (.ofReal p) := by
   have hn : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   simpa only [mul_inv_cancel₀ hn, Real.one_rpow, mul_one, div_eq_mul_inv] using
-    weighted_sign_le_beta_pi (𝕜 := 𝕜) (E := 𝕜) hp (by positivity) (mul_inv_cancel₀ hn).le
+    abs_three_sub_four_mul_mul_rpow_le_beta_pi (𝕜 := 𝕜) (E := E) hp (by positivity)
+      (mul_inv_cancel₀ hn).le
 
 /-- At every positive finite exponent, the UMD constant of a real or complex supremum space
 of finite dimension at least two is at least `√2`. -/
@@ -201,16 +206,14 @@ theorem sqrt_two_le_beta_pi (hι : 2 ≤ Fintype.card ι) (hp : 0 < p) :
     exact le_trans (by nlinarith : s * (1 + s) ≤ 1 - -(1 + s)) (le_abs_self _)
 
 /-- At finite exponents at least two, the UMD constant of a supremum product of at
-most four copies of a space with nontrivial seminorm is at least the square root of
-the number of copies. -/
-theorem sqrt_card_le_beta_pi {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NontrivialTopology E] (hι : Fintype.card ι ≤ 4) (hp : 2 ≤ p) :
-    ENNReal.ofReal (Real.sqrt (Fintype.card ι)) ≤ beta 𝕜 (ι → E) (.ofReal p) := by
+most four spaces with nonzero seminorm is at least the square root of the number of factors. -/
+theorem sqrt_card_le_beta_pi (hι : Fintype.card ι ≤ 4) (hp : 2 ≤ p) :
+    ENNReal.ofReal (Real.sqrt (Fintype.card ι)) ≤ beta 𝕜 (∀ i, E i) (.ofReal p) := by
   have hp₀ : 0 < p := by linarith
   have hm : (Fintype.card ι : ℝ) * (1 / 4) ≤ 1 := by
     linarith [show (Fintype.card ι : ℝ) ≤ 4 by exact_mod_cast hι]
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
-    (weighted_sign_le_beta_pi hp₀ (by norm_num) hm)
+    (abs_three_sub_four_mul_mul_rpow_le_beta_pi hp₀ (by norm_num) hm)
   have hpow : p⁻¹ ≤ 1 / 2 := by
     simpa only [one_div] using one_div_le_one_div_of_le (by norm_num) hp
   have h := Real.rpow_le_rpow_of_exponent_ge' (by positivity) hm (by positivity) hpow
@@ -221,12 +224,12 @@ theorem sqrt_card_le_beta_pi {E : Type*} [SeminormedAddCommGroup E] [NormedSpace
   norm_num at h ⊢
   linarith
 
-/-- The exponent-two UMD constant of a supremum product of at most four copies of
-a nonzero real or complex inner product space is the square root of their number. -/
-@[simp] theorem beta_pi_two_eq_sqrt_card {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [NontrivialTopology E] (hι : Fintype.card ι ≤ 4) :
-    beta 𝕜 (ι → E) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
-  refine le_antisymm (beta_pi_two_le_sqrt_card (𝕜 := 𝕜) (E := fun _ : ι ↦ E)) ?_
+/-- The exponent-two UMD constant of a supremum product of at most four nonzero real
+or complex inner product spaces is the square root of the number of factors. -/
+@[simp] theorem beta_pi_two_eq_sqrt_card {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, InnerProductSpace 𝕜 (E i)] [∀ i, NontrivialTopology (E i)] (hι : Fintype.card ι ≤ 4) :
+    beta 𝕜 (∀ i, E i) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
+  refine le_antisymm beta_pi_two_le_sqrt_card ?_
   simpa using sqrt_card_le_beta_pi (𝕜 := 𝕜) (E := E) hι (le_refl (2 : ℝ))
 
 end SupNorm
