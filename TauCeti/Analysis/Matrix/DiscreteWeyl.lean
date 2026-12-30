@@ -15,10 +15,10 @@ import TauCeti.Analysis.Complex.Circle.Basic
 # Discrete Weyl (clock-and-shift) unitaries and partial-trace averaging
 
 Given a type `n`, a positive modulus `d : ℕ` (`[NeZero d]`), and an equivalence `e : n ≃ ZMod d`,
-the discrete Weyl (clock-and-shift) matrix `TauCeti.weylMatrix e a b` multiplies row `i` by the
-additive character `ZMod.stdAddChar (a * e i)` and shifts the index by `b`. Each `weylMatrix e a b`
-is unitary, obeys the identity, multiplication, and adjoint laws, and when `m` and `n` are finite,
-summing conjugation by `1 ⊗ₖ weylMatrix e a b` over `(a, b) ∈ ZMod d × ZMod d` yields
+the discrete Weyl (clock-and-shift) matrix `TauCeti.weylMatrix e a b`, with clock parameter
+`a : ZMod d` and shift parameter `b : ZMod d`, has `(i, j)` entry `ZMod.stdAddChar (a * e i)` when
+`e j = e i + b` and `0` otherwise. Each `weylMatrix e a b` is unitary, and when `m` and `n` are
+finite, summing conjugation by `1 ⊗ₖ weylMatrix e a b` over `(a, b) ∈ ZMod d × ZMod d` yields
 `d • (Tr₂ Y ⊗ₖ 1)`.
 
 ## Main definitions
@@ -28,10 +28,7 @@ summing conjugation by `1 ⊗ₖ weylMatrix e a b` over `(a, b) ∈ ZMod d × ZM
 ## Main results
 
 * `TauCeti.weylMatrix_apply`: entry formula for `weylMatrix`.
-* `TauCeti.weylMatrix_zero_zero`: `weylMatrix e 0 0 = 1`.
 * `TauCeti.weylMatrix_mem_unitary`: each discrete Weyl matrix is unitary.
-* `TauCeti.weylMatrix_mul`: projective multiplication law for discrete Weyl matrices.
-* `TauCeti.weylMatrix_conjTranspose`: adjoint formula for discrete Weyl matrices.
 * `TauCeti.sum_weylMatrix_conj_eq`: summing conjugation by `1 ⊗ₖ weylMatrix e a b` yields
   `d • (Tr₂ Y ⊗ₖ 1)`.
 -/
@@ -46,7 +43,8 @@ namespace TauCeti
 variable {m n : Type*}
 
 /-- The discrete Weyl (clock-and-shift) matrix associated with an identification
-`e : n ≃ ZMod d` and parameters `a b : ZMod d`. -/
+`e : n ≃ ZMod d`, clock parameter `a : ZMod d`, and shift parameter `b : ZMod d`: its `(i, j)`
+entry is `ZMod.stdAddChar (a * e i)` if `e j = e i + b` and `0` otherwise. -/
 noncomputable def weylMatrix [DecidableEq n] {d : ℕ} [NeZero d]
     (e : n ≃ ZMod d) (a b : ZMod d) : Matrix n n ℂ :=
   (diagonal fun i => ZMod.stdAddChar (a * e i)).submatrix (Equiv.refl n)
@@ -62,56 +60,12 @@ theorem weylMatrix_apply [DecidableEq n] {d : ℕ} [NeZero d]
   refine if_congr ?_ rfl rfl
   rw [eq_comm, Equiv.symm_apply_eq, sub_eq_iff_eq_add]
 
-/-- The discrete Weyl matrix at parameters `(0, 0)` is the identity matrix. -/
-@[simp]
-theorem weylMatrix_zero_zero [DecidableEq n] {d : ℕ} [NeZero d] (e : n ≃ ZMod d) :
-    weylMatrix e 0 0 = 1 := by
-  ext i j
-  simp [weylMatrix_apply, Matrix.one_apply, e.injective.eq_iff, eq_comm]
-
 /-- Every discrete Weyl matrix `weylMatrix e a b` is unitary. -/
 theorem weylMatrix_mem_unitary [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
     (e : n ≃ ZMod d) (a b : ZMod d) :
     weylMatrix e a b ∈ unitary (Matrix n n ℂ) := by
   rw [weylMatrix, submatrix_equiv_mem_unitary, diagonal_mem_unitary, Pi.mem_unitary_iff]
   exact fun i => by rw [ZMod.stdAddChar_apply]; exact Circle.coe_mem_unitary _
-
-/-- **Projective multiplication law for discrete Weyl matrices.** -/
-theorem weylMatrix_mul [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
-    (e : n ≃ ZMod d) (a₁ b₁ a₂ b₂ : ZMod d) :
-    weylMatrix e a₁ b₁ * weylMatrix e a₂ b₂ =
-      ZMod.stdAddChar (a₂ * b₁) • weylMatrix e (a₁ + a₂) (b₁ + b₂) := by
-  ext i j
-  simp only [Matrix.mul_apply, weylMatrix_apply, Matrix.smul_apply, smul_eq_mul]
-  rw [Finset.sum_eq_single (e.symm (e i + b₁))]
-  · simp only [Equiv.apply_symm_apply, ↓reduceIte]
-    have hcond : (e j = e i + b₁ + b₂) ↔ (e j = e i + (b₁ + b₂)) := by rw [add_assoc]
-    by_cases hj : e j = e i + (b₁ + b₂)
-    · rw [ite_eq_left (hcond.2 hj), ite_eq_left hj, ← AddChar.map_add_eq_mul,
-        ← AddChar.map_add_eq_mul]
-      congr 1; ring
-    · rw [ite_eq_right (mt hcond.1 hj), ite_eq_right hj, mul_zero, mul_zero]
-  · intro k _ hk
-    have : e k ≠ e i + b₁ := fun h => hk (e.injective (by rw [h]; simp))
-    simp [this]
-  · simp
-
-/-- **Adjoint formula for discrete Weyl matrices.** -/
-theorem weylMatrix_conjTranspose [DecidableEq n] {d : ℕ} [NeZero d]
-    (e : n ≃ ZMod d) (a b : ZMod d) :
-    (weylMatrix e a b)ᴴ = ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b) := by
-  let := Fintype.ofEquiv (ZMod d) e.symm
-  have hmul : weylMatrix e a b * (ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b)) = 1 := by
-    rw [Matrix.mul_smul, weylMatrix_mul, smul_smul, ← AddChar.map_add_eq_mul]
-    simp
-  have hleft := Unitary.star_mul_self_of_mem (weylMatrix_mem_unitary e a b)
-  rw [star_eq_conjTranspose] at hleft
-  calc (weylMatrix e a b)ᴴ
-      = (weylMatrix e a b)ᴴ * (weylMatrix e a b *
-          (ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b))) := by rw [hmul, Matrix.mul_one]
-    _ = ((weylMatrix e a b)ᴴ * weylMatrix e a b) *
-          (ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b)) := (Matrix.mul_assoc _ _ _).symm
-    _ = ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b) := by rw [hleft, Matrix.one_mul]
 
 private theorem weylMatrix_conj_apply [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
     {d : ℕ} [NeZero d] (e : n ≃ ZMod d) (Y : Matrix (m × n) (m × n) ℂ)

@@ -42,9 +42,10 @@ exponential of the Hamiltonian frozen at the start of the step.
   `U (a + s) = Uₐ s U a` for the propagator `Uₐ` of the translated family `r ↦ H (a + r)`, so
   that `Uₐ s = U (a + s) U(a)⁻¹` and the two-time propagators satisfy the cocycle law.
 * `TauCeti.hasDerivAt_hamiltonianPropagator_comp_const_add_sub`,
+  `TauCeti.eq_hamiltonianPropagator_comp_const_add_sub_mul`,
   `TauCeti.continuous_hamiltonianPropagator_comp_const_add_sub`,
   `TauCeti.hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub`:
-  derivative, continuity, and adjoint derivative of the shifted two-time propagator
+  derivative, uniqueness, continuity, and adjoint derivative of the shifted two-time propagator
   `t ↦ U_s(t - s)`.
 * `TauCeti.hamiltonianPropagator_comp_const_add_eq_mul_star`: `Uₐ s = U (a + s) U(a)⋆` for a
   self-adjoint family.
@@ -164,6 +165,16 @@ theorem hasDerivAt_hamiltonianPropagator_comp_const_add_sub (hH : Continuous H) 
   simpa [Function.comp_def, add_sub_cancel] using!
     (hasDerivAt_hamiltonianPropagator (hH.comp (continuous_const_add s)) T (t - s)).comp_sub_const
       t s
+
+/-- Every solution of `f' r = -iT H(r) f(r)` satisfies `f t = U_s(t - s) * f s` for any
+initial time `s`. -/
+theorem eq_hamiltonianPropagator_comp_const_add_sub_mul (hH : Continuous H) (s : ℝ)
+    {f : ℝ → B} (hf : ∀ r, HasDerivAt f ((-(T * I) : ℂ) • (H r * f r)) r) (t : ℝ) :
+    f t = hamiltonianPropagator (fun u => H (s + u)) T (t - s) * f s := by
+  have h := eq_hamiltonianPropagator_mul (hH.comp (continuous_const_add s)) (T := T)
+    (f := fun u => f (s + u)) (fun u => by
+      simpa [Function.comp_def] using! (hf (s + u)).comp_const_add s u) (t - s)
+  simpa [Function.comp_def, add_sub_cancel] using h
 
 /-- The shifted two-time propagator `t ↦ U_s(t - s)` of a continuous family is continuous. -/
 theorem continuous_hamiltonianPropagator_comp_const_add_sub (hH : Continuous H) (T s : ℝ) :

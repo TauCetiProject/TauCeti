@@ -349,6 +349,19 @@ private theorem sum_weighted_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset
             ((Φ.siteWeightedNorm_le_weightedNorm μ (hX hx)).trans ha) (Real.exp_pos _).le
     _ = a * ∑ x ∈ X, Real.exp (-μ * Metric.infDist x (B : Set L)) := (Finset.mul_sum _ _ _).symm
 
+omit [DecidableEq L] in
+/-- Exponential distance-shift inequality across a finite region `Z`: for `x, z ∈ Z` and `μ ≥ 0`,
+`exp (-μ d(z, B)) ≤ exp (μ diam Z) exp (-μ d(x, B))`. -/
+private theorem exp_neg_mul_infDist_le {Z B : Finset L} {x z : L} {μ : ℝ}
+    (hμ : 0 ≤ μ) (hx : x ∈ Z) (hz : z ∈ Z) :
+    Real.exp (-μ * Metric.infDist z (B : Set L)) ≤
+      Real.exp (μ * Metric.diam (Z : Set L)) * Real.exp (-μ * Metric.infDist x (B : Set L)) := by
+  rw [← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  have htri := Metric.infDist_le_infDist_add_diam (t := (B : Set L))
+    Z.finite_toSet.isBounded hx hz
+  nlinarith
+
 /-- Step 3: one-step weighted-norm bound for the exponential distance weight. -/
 private theorem sum_exp_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset L}
     {μ a : ℝ} (hμ : 0 ≤ μ) (ha : Φ.weightedNorm Λ μ ≤ a) (hX : X ⊆ Λ) :
@@ -360,12 +373,7 @@ private theorem sum_exp_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset L}
     (fun _ => Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)
     fun Z x hx => (Finset.sum_le_sum (g := fun _ =>
         Real.exp (μ * Metric.diam (Z : Set L)) * Real.exp (-μ * Metric.infDist x (B : Set L)))
-      fun z hz => by
-        rw [← Real.exp_add]
-        refine Real.exp_le_exp.2 ?_
-        have htri := Metric.infDist_le_infDist_add_diam (t := (B : Set L))
-          Z.finite_toSet.isBounded hx hz
-        nlinarith).trans_eq
+      fun z hz => exp_neg_mul_infDist_le hμ hx hz).trans_eq
       (by rw [Finset.sum_const, nsmul_eq_mul, mul_assoc])
 
 /-- Step 3: one-step weighted-norm bound for the overlap indicator `Z ∩ B ≠ ∅`. -/
@@ -382,14 +390,7 @@ private theorem indicator_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset L}
         have h1 : (1 : ℝ) ≤ Z.card := by exact_mod_cast Finset.card_pos.2 ⟨x, hx⟩
         have h0 : Real.exp (-μ * Metric.infDist z (B : Set L)) = 1 := by
           rw [Metric.infDist_zero_of_mem (Finset.mem_coe.2 hzB)]; simp
-        have hle : Real.exp (-μ * Metric.infDist z (B : Set L)) ≤
-            Real.exp (μ * Metric.diam (Z : Set L)) *
-              Real.exp (-μ * Metric.infDist x (B : Set L)) := by
-          rw [← Real.exp_add]
-          refine Real.exp_le_exp.2 ?_
-          have htri := Metric.infDist_le_infDist_add_diam (t := (B : Set L))
-            Z.finite_toSet.isBounded hx hzZ
-          nlinarith
+        have hle := exp_neg_mul_infDist_le (B := B) hμ hx hzZ
         rw [h0] at hle
         exact (hle.trans (le_mul_of_one_le_left (by positivity) h1)).trans_eq (by ring)
 
@@ -763,7 +764,8 @@ theorem norm_commutator_localDynamics_le (Φ : Interaction ℂ L S) {Λ A B : Fi
 /-- **Localization of time-evolved observables.** Let `Φ : ℝ → Interaction ℂ L S` have continuous
 terms on `Λ` and satisfy `N_μ(Φ r) ≤ a` for all `r` between `s` and `t`, with `μ ≥ 0`. For
 `A ⊆ C ⊆ Λ` and `d ≤ dist x y` for all `x ∈ A` and `y ∈ Λ \ C`, approximating `τ_{s,t}(ι_A O_A)`
-in `A_C` by its conditional expectation incurs an error controlled by the Lieb–Robinson bound. -/
+in `A_C` by its conditional expectation satisfies
+`‖τ_{s,t}(ι_A O_A) - ι_C(E_C(τ_{s,t}(ι_A O_A)))‖ ≤ 2 |A| ‖O_A‖ exp(-μ d) (exp(2a |t - s|) - 1)`. -/
 theorem norm_timeEvolution_sub_inclusion_expectation_le {Φ : ℝ → Interaction ℂ L S}
     {Λ A C : Finset L} (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z)
     (hAC : A ⊆ C) (hC : C ⊆ Λ) (O_A : Matrix (A → S) (A → S) ℂ)
@@ -788,8 +790,9 @@ theorem norm_timeEvolution_sub_inclusion_expectation_le {Φ : ℝ → Interactio
       2 * A.card * ‖O_A‖ * 1 * Real.exp (-μ * d) * (Real.exp (2 * a * |t - s|) - 1)).trans_eq
     (by ring)
 
-/-- Time-independent localization bound for `Φ.localDynamics`, for `A ⊆ C ⊆ Λ`, `μ ≥ 0`,
-`N_μ(Φ) ≤ a`, and `d ≤ dist x y` for all `x ∈ A`, `y ∈ Λ \ C`. -/
+/-- Time-independent localization bound for `Φ.localDynamics`: for `A ⊆ C ⊆ Λ`, `μ ≥ 0`,
+`N_μ(Φ) ≤ a`, and `d ≤ dist x y` for all `x ∈ A`, `y ∈ Λ \ C`,
+`‖τ_t(ι_A O_A) - ι_C(E_C(τ_t(ι_A O_A)))‖ ≤ 2 |A| ‖O_A‖ exp(-μ d) (exp(2a |t|) - 1)`. -/
 theorem norm_localDynamics_sub_inclusion_expectation_le (Φ : Interaction ℂ L S)
     {Λ A C : Finset L} (hAC : A ⊆ C) (hC : C ⊆ Λ) (O_A : Matrix (A → S) (A → S) ℂ)
     {μ a d : ℝ} (hμ : 0 ≤ μ) (ha : Φ.weightedNorm Λ μ ≤ a)

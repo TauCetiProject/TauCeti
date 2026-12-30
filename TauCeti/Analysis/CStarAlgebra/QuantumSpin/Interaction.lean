@@ -26,7 +26,9 @@ meet `Λ`, `QuantumSpin.Interaction.localHamiltonian_mul_inclusion_sub_inclusion
 disjoint regions `Λ₁` and `Λ₂`, the local Hamiltonian of `Λ₁ ∪ Λ₂` is the sum of those of `Λ₁` and
 `Λ₂` and of the interactions of the subregions contained in neither,
 `QuantumSpin.Interaction.localHamiltonian_union`. Interactions also carry pointwise
-`AddCommMonoid`, `AddCommGroup`, and `Module k` structures together with restriction
+`AddCommMonoid`, `AddCommGroup`, and `Module k` structures for scalars `k` with trivial star
+(`[TrivialStar k]`, e.g., `k = ℝ` when `R = ℂ`, since a non-self-adjoint scalar multiple of a
+Hermitian term need not be Hermitian), together with restriction
 `QuantumSpin.Interaction.restrict` to a subregion, compatible with `localHamiltonian` and
 continuity (`QuantumSpin.Interaction.continuous_restrict_apply`,
 `QuantumSpin.Interaction.continuous_localHamiltonian`). Over `ℂ` the operator norm of
@@ -164,6 +166,9 @@ instance [AddCommMonoid R] [StarAddMonoid R] : AddCommMonoid (Interaction R L S)
 instance [AddCommGroup R] [StarAddMonoid R] : AddCommGroup (Interaction R L S) :=
   fast_instance% FunLike.addCommGroup
 
+/-- Interactions form a module over scalars `k` with trivial star (`[TrivialStar k]`, e.g., `ℝ`
+when `R = ℂ`), since a non-self-adjoint scalar multiple of a Hermitian term need not be
+Hermitian. -/
 instance [Semiring k] [Star k] [TrivialStar k] [AddCommMonoid R] [StarAddMonoid R]
     [Module k R] [StarModule k R] : Module k (Interaction R L S) :=
   fast_instance% FunLike.module
@@ -343,7 +348,7 @@ theorem localHamiltonian_sum {ι : Type*} (s : Finset ι) (Φ : ι → Interacti
   | empty => simp
   | insert a s ha ih => simp [Finset.sum_insert ha, ih]
 
-/-- The local Hamiltonian commutes with scalar multiplication. -/
+/-- The local Hamiltonian commutes with scalar multiplication by scalars `k` with trivial star. -/
 @[simp]
 theorem localHamiltonian_smul {k : Type*} [CommSemiring k] [Star k] [TrivialStar k]
     [Algebra k R] [StarModule k R] (c : k) (Φ : Interaction R L S) (Λ : Finset L) :

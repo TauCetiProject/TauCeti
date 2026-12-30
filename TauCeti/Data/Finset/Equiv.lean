@@ -78,7 +78,7 @@ theorem Finset.sdiffSum_symm_apply_of_notMem (hst : s ⊆ t) (htu : t ⊆ u) {x 
   simp [Equiv.symm_apply_eq]
 
 /-- Elements of a finset `t` that do not lie in `s` correspond to elements of `t \ s`. -/
-@[expose] def Finset.subtypeNotMemEquivSdiff (t s : Finset α) :
+def Finset.subtypeNotMemEquivSdiff (t s : Finset α) :
     {i : t // (i : α) ∉ s} ≃ ↥(t \ s) :=
   (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ t) (· ∉ s)).trans
     (Equiv.subtypeEquivRight fun _ => _root_.Finset.mem_sdiff.symm)
@@ -88,14 +88,14 @@ theorem Finset.subtypeNotMemEquivSdiff_apply (t s : Finset α)
     (i : {i : t // (i : α) ∉ s}) :
     Finset.subtypeNotMemEquivSdiff t s i =
       ⟨i.val.val, _root_.Finset.mem_sdiff.2 ⟨i.val.property, i.property⟩⟩ :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem Finset.subtypeNotMemEquivSdiff_symm_apply (t s : Finset α) (i : ↥(t \ s)) :
     (Finset.subtypeNotMemEquivSdiff t s).symm i =
       ⟨⟨i.val, (_root_.Finset.mem_sdiff.1 i.property).1⟩,
         (_root_.Finset.mem_sdiff.1 i.property).2⟩ :=
-  rfl
+  (rfl)
 
 end Equiv
 

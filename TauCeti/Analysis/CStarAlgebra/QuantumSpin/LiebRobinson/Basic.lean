@@ -23,7 +23,7 @@ and the **spatially weighted interaction norm** on `Λ` is
 
 (with `0` on the empty region). Here local matrix algebras carry the Euclidean (`ℓ²`) operator
 norm. This file establishes monotonicity in the region and decay rate, subadditivity, subtraction
-bounds, homogeneity under real scaling, and non-increase under restriction.
+bounds, absolute homogeneity under real scaling, and non-increase under restriction.
 
 For time-dependent Heisenberg evolution and Duhamel comparison see
 `TauCeti.Analysis.CStarAlgebra.QuantumSpin.TimeEvolution`; for conditional-expectation
@@ -98,7 +98,8 @@ theorem siteWeightedNorm_neg (Φ : Interaction ℂ L S) (Λ : Finset L) (μ : �
     (-Φ).siteWeightedNorm Λ μ u = Φ.siteWeightedNorm Λ μ u := by
   simp [siteWeightedNorm_def]
 
-/-- The per-site weighted norm is positively homogeneous under real scaling. -/
+/-- The per-site weighted norm is absolutely homogeneous under real scaling:
+`N(c • Φ) = |c| N(Φ)`. -/
 @[simp]
 theorem siteWeightedNorm_smul (c : ℝ) (Φ : Interaction ℂ L S) (Λ : Finset L) (μ : ℝ) (u : L) :
     (c • Φ).siteWeightedNorm Λ μ u = |c| * Φ.siteWeightedNorm Λ μ u := by
@@ -211,7 +212,8 @@ theorem weightedNorm_sub_le (Φ Ψ : Interaction ℂ L S) (Λ : Finset L) (μ : 
   rw [sub_eq_add_neg, ← Ψ.weightedNorm_neg Λ μ]
   exact weightedNorm_add_le Φ (-Ψ) Λ μ
 
-/-- The weighted interaction norm is positively homogeneous under real scaling. -/
+/-- The weighted interaction norm is absolutely homogeneous under real scaling:
+`N(c • Φ) = |c| N(Φ)`. -/
 @[simp]
 theorem weightedNorm_smul (c : ℝ) (Φ : Interaction ℂ L S) (Λ : Finset L) (μ : ℝ) :
     (c • Φ).weightedNorm Λ μ = |c| * Φ.weightedNorm Λ μ := by

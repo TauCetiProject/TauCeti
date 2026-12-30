@@ -66,7 +66,7 @@ variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
 /-- The **two-time propagator** `U(s, t)` of `Φ : ℝ → Interaction ℂ L S` on `Λ`, defined as the
 left Dyson series `hamiltonianPropagator (fun r => (Φ (s + r)).localHamiltonian Λ) 1 (t - s)` of
 `r ↦ -i H_{Φ(s+r)}(Λ)` at time `t - s`. When `r ↦ (Φ r).localHamiltonian Λ` is continuous,
-`U(s, t)` is unitary (`hamiltonianPropagator_mem_unitary`) and solves
+`U(s, t)` is unitary (`timeEvolutionPropagator_mem_unitary`) and solves
 `∂_t U(s, t) = -i H_{Φ(t)}(Λ) U(s, t)` with `U(s, s) = 1` (`hasDerivAt_timeEvolutionPropagator`). -/
 def timeEvolutionPropagator (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ) :
     Matrix (Λ → S) (Λ → S) ℂ :=
@@ -112,6 +112,41 @@ theorem timeEvolution_self (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s
     (X : Matrix (Λ → S) (Λ → S) ℂ) : timeEvolution Φ Λ s s X = X := by
   simp [timeEvolution_def]
 
+/-- For a continuous local Hamiltonian path, the propagator is unitary. -/
+theorem timeEvolutionPropagator_mem_unitary {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
+    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
+    timeEvolutionPropagator Φ Λ s t ∈ unitary (Matrix (Λ → S) (Λ → S) ℂ) := by
+  rw [timeEvolutionPropagator_def]
+  exact hamiltonianPropagator_mem_unitary (hΦ.comp (continuous_const_add s))
+    (fun r => ((Φ (s + r)).isHermitian_localHamiltonian Λ).isSelfAdjoint) 1 (t - s)
+
+/-- **Cocycle law for the propagator:** for a continuous local Hamiltonian path,
+`U(r, t) * U(s, r) = U(s, t)`. -/
+theorem timeEvolutionPropagator_mul_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S}
+    {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ) :
+    timeEvolutionPropagator Φ Λ r t * timeEvolutionPropagator Φ Λ s r =
+      timeEvolutionPropagator Φ Λ s t := by
+  simp only [timeEvolutionPropagator_def]
+  exact hamiltonianPropagator_comp_const_add_cocycle hΦ 1 s r t
+
+/-- **Cocycle law for the Heisenberg evolution:** for a continuous local Hamiltonian path,
+`τ_{s,r}(τ_{r,t}(X)) = τ_{s,t}(X)`. -/
+theorem timeEvolution_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
+    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ)
+    (X : Matrix (Λ → S) (Λ → S) ℂ) :
+    timeEvolution Φ Λ s r (timeEvolution Φ Λ r t X) = timeEvolution Φ Λ s t X := by
+  simp only [timeEvolution_def]
+  exact heisenbergEvolution_heisenbergEvolution hΦ s r t X
+
+/-- For a continuous local Hamiltonian path, the Heisenberg evolution fixes `1`. -/
+@[simp]
+theorem timeEvolution_one {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
+    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
+    timeEvolution Φ Λ s t 1 = 1 := by
+  rw [timeEvolution_def]
+  exact heisenbergEvolution_one hΦ
+    (fun r => ((Φ r).isHermitian_localHamiltonian Λ).isSelfAdjoint) s t
+
 /-- For a continuous local Hamiltonian path, the propagator solves
 `∂_t U(s, t) = -i H_{Φ(t)}(Λ) U(s, t)`. -/
 theorem hasDerivAt_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
@@ -128,10 +163,9 @@ theorem eq_timeEvolutionPropagator_mul {Φ : ℝ → Interaction ℂ L S} {Λ : 
     {f : ℝ → Matrix (Λ → S) (Λ → S) ℂ}
     (hf : ∀ r, HasDerivAt f (((-Complex.I) • (Φ r).localHamiltonian Λ) * f r) r) (t : ℝ) :
     f t = timeEvolutionPropagator Φ Λ s t * f s := by
-  have h := eq_hamiltonianPropagator_mul (hΦ.comp (continuous_const_add s)) (T := 1)
-    (f := fun u => f (s + u)) (fun u => by
-      simpa [smul_mul_assoc] using! (hf (s + u)).comp_const_add s u) (t - s)
-  simpa [timeEvolutionPropagator_def, Function.comp_def, add_sub_cancel] using h
+  rw [timeEvolutionPropagator_def]
+  exact eq_hamiltonianPropagator_comp_const_add_sub_mul hΦ (T := 1) s
+    (fun r => (hf r).congr_deriv (by simp)) t
 
 /-- For `Λ₁ ⊆ Λ₂`, the propagator of `Φ.restrict Λ₁` on `Λ₂` equals the inclusion of the
 propagator of `Φ` on `Λ₁`. -/
@@ -201,6 +235,7 @@ theorem norm_commutator_timeEvolution_le_two_mul {Φ : ℝ → Interaction ℂ L
   exact (TauCeti.norm_commutator_le_two_mul _ _).trans (by gcongr)
 
 /-- For a continuous local Hamiltonian path, the Heisenberg evolution is multiplicative. -/
+@[simp]
 theorem timeEvolution_mul {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ)
     (X Y : Matrix (Λ → S) (Λ → S) ℂ) :
@@ -293,12 +328,29 @@ theorem norm_timeEvolution_sub_timeEvolution_le_integral {Φ Ψ : ℝ → Intera
           inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) :=
         (continuous_inclusion _).comp ((hΦterm Z.val Z.property).sub (hΨterm Z.val Z.property))
       exact (hτc.mul hΔ).sub (hΔ.mul hτc)
-  rw [timeEvolution_sub_timeEvolution_eq_integral hΦ hΨ s t Y]
+  have hbase : ‖timeEvolution Φ Λ s t Y - timeEvolution Ψ Λ s t Y‖ ≤
+      |∫ r in s..t,
+        ‖timeEvolution Ψ Λ r t Y * ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ) -
+          ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ) * timeEvolution Ψ Λ r t Y‖| := by
+    simpa only [timeEvolution_def] using
+      norm_heisenbergEvolution_sub_heisenbergEvolution_le hΦ hΨ
+        (fun r => ((Φ r).isHermitian_localHamiltonian Λ).isSelfAdjoint)
+        (fun r => ((Ψ r).isHermitian_localHamiltonian Λ).isSelfAdjoint) s t Y
+  refine hbase.trans ?_
+  rw [← Real.norm_eq_abs]
   refine intervalIntegral.norm_integral_le_abs_of_norm_le (Filter.Eventually.of_forall fun r => ?_)
     (hcr.intervalIntegrable s t)
-  rw [norm_timeEvolution hΦ s r, norm_smul, Complex.norm_I, one_mul, norm_sub_rev,
-    ← localHamiltonian_sub, localHamiltonian_def, Finset.mul_sum, Finset.sum_mul,
-    ← Finset.sum_sub_distrib]
+  rw [norm_norm]
+  have hexp :
+      timeEvolution Ψ Λ r t Y * ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ) -
+        ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ) * timeEvolution Ψ Λ r t Y =
+      ∑ Z ∈ Λ.powerset.attach,
+        (timeEvolution Ψ Λ r t Y * inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) -
+          inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) *
+            timeEvolution Ψ Λ r t Y) := by
+    simp only [localHamiltonian_def, ← Finset.sum_sub_distrib, ← map_sub, Finset.mul_sum,
+      Finset.sum_mul]
+  rw [hexp]
   exact norm_sum_le _ _
 
 end TauCeti.QuantumSpin.Interaction

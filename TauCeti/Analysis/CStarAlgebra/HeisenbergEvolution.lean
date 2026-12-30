@@ -175,6 +175,7 @@ theorem heisenbergEvolution_one (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint 
       (fun r => hsa (s + r)) 1 (t - s))
 
 /-- For a continuous self-adjoint family, the Heisenberg evolution is multiplicative. -/
+@[simp]
 theorem heisenbergEvolution_mul (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
     (s t : ℝ) (x y : B) :
     heisenbergEvolution H s t (x * y) = heisenbergEvolution H s t x * heisenbergEvolution H s t y :=
