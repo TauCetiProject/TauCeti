@@ -592,9 +592,9 @@ lemma derivedRestrictFactorshPullback_inv_app (K : HomotopyCategory Y.Modules (.
 instance derivedRestrictFactorshPullback_hom_commShift :
     NatTrans.CommShift (derivedRestrictFactorshPullback j).hom ℤ := by
   have : NatTrans.CommShift
-      (NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)).hom ℤ :=
-    inferInstanceAs (NatTrans.CommShift
-      (NatTrans.mapHomotopyCategory (restrictFunctorIsoPullback j).hom (.up ℤ)) ℤ)
+      (NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)).hom ℤ := by
+    rw [NatIso.mapHomotopyCategory_hom]
+    infer_instance
   dsimp only [derivedRestrictFactorshPullback, Iso.trans_hom, Functor.isoWhiskerRight_hom]
   infer_instance
 
