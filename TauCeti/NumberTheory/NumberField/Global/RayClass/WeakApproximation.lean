@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Modulus
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
-import Mathlib.Topology.Algebra.IsOpenUnits
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
 # Weak approximation with a ray congruence
@@ -36,36 +36,32 @@ public theorem Modulus.denseRange_embedding_isCongrOne (𝔪 : Modulus K)
   classical
   rw [DenseRange, dense_iff_inter_open]
   rintro U hU ⟨z, hz⟩
-  obtain ⟨V, hV, hVU⟩ := isOpen_pi_iff'.mp hU z hz
   let T : Finset (InfinitePlace K) := Finset.univ
-  let A (v : 𝔪.support) := Units.val ''
-    (unitFiltration (v.val.adicCompletion K) (𝔪.exponent v.val) : Set (v.val.adicCompletion K)ˣ)
-  let B (w : T) := Units.val '' V w.val
-  have hA : IsOpen (univ.pi A) := isOpen_set_pi finite_univ fun v _ ↦
-    (isClopen_image_val_unitFiltration _).isOpen
-  have hB : IsOpen (univ.pi B) := isOpen_set_pi finite_univ fun w _ ↦
-    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap _ (hV w.val).1
-  obtain ⟨x, hx, hx'⟩ := (weakApproximation_denseRange 𝔪.support T).exists_mem_open
-    (hA.prod hB) ⟨(1, fun w ↦ (z w.val).val), fun v _ ↦ ⟨1, Subgroup.one_mem _, Units.val_one⟩,
-      fun w _ ↦ ⟨z w.val, (hV w.val).2, rfl⟩⟩
-  have hv (w : InfinitePlace K) : algebraMap K w.Completion x ∈ Units.val '' V w :=
-    hx' ⟨w, Finset.mem_univ _⟩ (mem_univ _)
-  have hx0 : x ≠ 0 := by
-    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-    obtain ⟨u, -, hu⟩ := hv w
-    exact fun he ↦ u.ne_zero (hu.trans (by rw [he, map_zero]))
-  have hc : IsCongrOne 𝔪 (Units.mk0 x hx0) := by
-    refine isCongrOne_iff.mpr ⟨fun v hd ↦ ?_, by simp [h𝔪]⟩
-    obtain ⟨u, hu, he⟩ := hx ⟨v, (𝔪.mem_support_iff v).mpr hd⟩ (mem_univ _)
-    have h := ((mem_unitFiltration_adicCompletion_iff v).mp hu).2
-    rw [he, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub,
-      v.valuedAdicCompletion_algebraMap] at h
-    exact h
-  refine ⟨_, hVU ?_, ⟨⟨Units.mk0 x hx0, mem_congruenceSubgroup.mpr hc⟩, rfl⟩⟩
-  intro w _
-  obtain ⟨u, hu, he⟩ := hv w
-  have heq : u = Units.map (algebraMap K w.Completion).toMonoidHom (Units.mk0 x hx0) :=
-    Units.ext he
-  rwa [heq] at hu
+  let F (v : 𝔪.support) := v.val.adicCompletion K
+  let I (w : T) := w.val.Completion
+  have hd := DenseRange.units_map
+    (f := (algebraMap K ((∀ v, F v) × (∀ w, I w))).toMonoidWithZeroHom)
+    (weakApproximation_denseRange 𝔪.support T)
+  let e := (ContinuousMulEquiv.prodUnits (∀ v, F v) (∀ w, I w)).toHomeomorph.trans
+    (ContinuousMulEquiv.piUnits.toHomeomorph.prodCongr ContinuousMulEquiv.piUnits.toHomeomorph)
+  -- The product algebra map and both unit equivalences act coordinatewise by definition.
+  have hd' : DenseRange (fun x : Kˣ ↦
+      (fun v : 𝔪.support ↦ Units.map (algebraMap K (F v)).toMonoidHom x,
+       fun w : T ↦ Units.map (algebraMap K (I w)).toMonoidHom x)) :=
+    e.surjective.denseRange.comp hd e.continuous
+  let A (v : 𝔪.support) := (unitFiltration (F v) (𝔪.exponent v.val) : Set (F v)ˣ)
+  have hA : IsOpen (univ.pi A) := isOpen_set_pi finite_univ fun _ _ ↦ isOpen_unitFiltration _
+  let r (y : ∀ w : T, (I w)ˣ) (w : InfinitePlace K) := y ⟨w, Finset.mem_univ _⟩
+  have hr : Continuous r := continuous_pi fun _ ↦ continuous_apply _
+  obtain ⟨x, hx, hx'⟩ := hd'.exists_mem_open (hA.prod (hU.preimage hr))
+    ⟨(1, fun w ↦ z w.val), fun _ _ ↦ Subgroup.one_mem _, hz⟩
+  refine ⟨_, hx', ⟨⟨x, mem_congruenceSubgroup.mpr ?_⟩, rfl⟩⟩
+  refine isCongrOne_iff.mpr ⟨fun v hdv ↦ ?_, by simp [h𝔪]⟩
+  have hu := hx ⟨v, (𝔪.mem_support_iff v).mpr hdv⟩ (mem_univ _)
+  have h := ((mem_unitFiltration_adicCompletion_iff v).mp hu).2
+  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub,
+    v.valuedAdicCompletion_algebraMap] at h
+  exact h
 
 end TauCeti.GlobalNumberFields
