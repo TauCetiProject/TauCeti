@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.PointCycle
+public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 
@@ -45,6 +46,15 @@ namespace TauCeti.AlgebraicGeometry.Chow
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsLocallyNoetherian X] [IsProper (X ↘ Spec (.of k))]
 
+omit [IsLocallyNoetherian X] [IsProper (X ↘ Spec (.of k))] in
+variable (X) in
+/-- The generic point of a curve over a field is a point of dimension one. -/
+theorem genericPoint_mem_pointsOfDimension_of_isCurveOver [X.IsCurveOver k] :
+    genericPoint X ∈ pointsOfDimension X 1 := by
+  have h := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim] at h
+  exact mem_pointsOfDimension.mpr ⟨1, by exact_mod_cast h, by norm_num⟩
+
 /-- The cycle of a rational equivalence between zero-cycles on a proper scheme has degree zero.
 The supporting curves may be singular. -/
 lemma RatEquivFamily.degree_cycle (F : RatEquivFamily X 0) :
@@ -53,11 +63,7 @@ lemma RatEquivFamily.degree_cycle (F : RatEquivFamily X 0) :
   have := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   classical
   let : Fintype F.ι := F.locallyFinite.fintypeOfCompact fun j ↦ Set.range_nonempty (F.i j)
-  have hcycle : F.cycle = ∑ j, F.component j := by
-    ext x
-    simp only [RatEquivFamily.cycle_apply, finsum_eq_sum_of_fintype,
-      Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply]
-  rw [hcycle, map_sum]
+  rw [F.cycle_eq_sum, map_sum]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   let _ : (F.W j).Over (Spec (.of k)) := ⟨F.i j ≫ X ↘ Spec (.of k)⟩
   have : (F.i j).IsOver (Spec (.of k)) := ⟨rfl⟩

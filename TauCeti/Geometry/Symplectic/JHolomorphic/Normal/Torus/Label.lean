@@ -42,6 +42,10 @@ label must not depend on these choices. This file proves that it depends only on
 
 * `TauCeti.NormallyFramedTorus J hW`: an embedded `J`-holomorphic torus `ℂ ⧸ Λ → X` with a smooth
   frame of its normal line, in a four-manifold.
+* `TauCeti.NormallyFramedTorus.ofNormalSection`: the framed torus of a `J`-holomorphic embedding
+  with a smooth nowhere vanishing section of its real normal bundle.
+* `TauCeti.NormallyFramedTorus.ofField`: the framed torus of a `J`-holomorphic embedding with a
+  nowhere tangent smooth vector field along it.
 * `TauCeti.NormallyFramedTorus.twistSign`: its twisted determinant signs.
 * `TauCeti.NormallyFramedTorus.label`: its label `(σ, i)`.
 
@@ -120,6 +124,117 @@ attribute [instance] discreteTopology isZLattice
 
 variable {J : SmoothAlmostComplexStructure I' X} {hW : finrank ℝ W = 4}
 
+/-- The tangent planes of a framed pseudoholomorphic torus are `J`-invariant. -/
+theorem mapsTo_tangentRange (T : NormallyFramedTorus J hW) (x : ℂ ⧸ T.lattice) :
+    MapsTo (J (T.toSmoothEmbedding x))
+      (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp))
+      (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp)) :=
+  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
+
+section OfNormalSection
+
+variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
+  (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ (ℂ ⧸ Λ) X)
+  (hf : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ Λ)) J f)
+
+section
+
+variable (s : ∀ x, f.isImmersion.NormalSpace x (by simp))
+  (hs : letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
+      fun x ↦ TotalSpace.mk' ℂ (E := fun x ↦ f.isImmersion.NormalSpace x (by simp)) x (s x))
+  (hs₀ : ∀ x, s x ≠ 0)
+
+/-- **Framing by a normal section.** A `J`-holomorphic embedding `f` of `ℂ ⧸ Λ`, with a smooth
+nowhere vanishing section `s` of its real normal bundle, is a framed torus, framed by `s` read in
+the complex normal line. The definition is exposed because the type of the frame of a framed torus
+depends on its lattice and its embedding, so that statements about the frame of `ofNormalSection`
+need these two fields to unfold. -/
+@[expose] def ofNormalSection : NormallyFramedTorus J hW where
+  lattice := Λ
+  toSmoothEmbedding := f
+  isPseudoholomorphic := hf
+  frame x :=
+    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) _ _
+    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) _ _
+    ((f.normalComplexStructure (P := ℂ) _ J _ fun x ↦
+      SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+        (hf.isPseudoholomorphicAt x)).fiberEquiv x).symm (s x)
+  frame_ne_zero x := (map_ne_zero_iff _ (ContinuousLinearEquiv.injective _)).2 (hs₀ x)
+  contMDiff_frame := by
+    let := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    let := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    exact Bundle.ContinuousComplexStructure.contMDiff_section_fiberEquiv_symm ℂ _
+      (f.contMDiff_normalComplexStructure (m := ∞) _ J (by simp) _ _) hs
+
+/-- The framed torus `ofNormalSection f hf s hs hs₀` is uniformized by the lattice of `f`. -/
+@[simp]
+theorem lattice_ofNormalSection : (ofNormalSection (hW := hW) f hf s hs hs₀).lattice = Λ :=
+  (rfl)
+
+/-- The embedding of the framed torus `ofNormalSection f hf s hs hs₀` is `f`. -/
+@[simp]
+theorem toSmoothEmbedding_ofNormalSection :
+    (ofNormalSection (hW := hW) f hf s hs hs₀).toSmoothEmbedding = f :=
+  (rfl)
+
+/-- The frame of `ofNormalSection f hf s hs hs₀` at `x` is `s x`, read in the complex normal
+line. -/
+@[simp]
+theorem frame_ofNormalSection (x : ℂ ⧸ Λ) :
+    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    (ofNormalSection (hW := hW) f hf s hs hs₀).frame x =
+      ((f.normalComplexStructure (P := ℂ) (by simp) J (by simp [hW]) fun x ↦
+        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+          (hf.isPseudoholomorphicAt x)).fiberEquiv x).symm (s x) :=
+  (rfl)
+
+end
+
+variable (v : ∀ x, TangentSpace I' (f x))
+  (hv : ContMDiff 𝓘(ℝ, ℂ) I'.tangent ∞ fun x ↦ (⟨f x, v x⟩ : TangentBundle I' X))
+  (hv₀ : ∀ x, v x ∉ f.isImmersion.tangentRange x (by simp))
+
+/-- **Framing by a transverse field.** A `J`-holomorphic embedding `f` of `ℂ ⧸ Λ`, with a smooth
+vector field `v` along `f` that is nowhere tangent to `f`, is a framed torus, framed by the class of
+`v` in the normal line. It is exposed for the same reason as `ofNormalSection`. -/
+@[expose] def ofField : NormallyFramedTorus J hW :=
+  ofNormalSection f hf (fun x ↦ f.isImmersion.normalClass x (by simp) (v x))
+    (f.contMDiff_normalClass_section (by simp) (m := ∞) (by simp) (by simp [hW]) v hv)
+    fun x ↦ (f.isImmersion.normalClass_eq_zero_iff x (by simp) _).not.2 (hv₀ x)
+
+/-- The framed torus `ofField f hf v hv hv₀` is uniformized by the lattice of `f`. -/
+@[simp]
+theorem lattice_ofField : (ofField (hW := hW) f hf v hv hv₀).lattice = Λ :=
+  (rfl)
+
+/-- The embedding of the framed torus `ofField f hf v hv hv₀` is `f`. -/
+@[simp]
+theorem toSmoothEmbedding_ofField :
+    (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding = f :=
+  (rfl)
+
+/-- The image of the framed torus `ofField f hf v hv hv₀` is that of `f`. -/
+theorem range_toSmoothEmbedding_ofField :
+    range (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding = range f :=
+  (rfl)
+
+/-- The frame of `ofField f hf v hv hv₀` at `x` is the class of `v x` in the normal line. -/
+@[simp]
+theorem frame_ofField (x : ℂ ⧸ Λ) :
+    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    (ofField (hW := hW) f hf v hv hv₀).frame x =
+      ((f.normalComplexStructure (P := ℂ) (by simp) J (by simp [hW]) fun x ↦
+        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+          (hf.isPseudoholomorphicAt x)).fiberEquiv x).symm
+            (f.isImmersion.normalClass x (by simp) (v x)) :=
+  (rfl)
+
+end OfNormalSection
+
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   (T : NormallyFramedTorus J hW)
 
@@ -131,9 +246,7 @@ def normalOperator :
   letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) _ _
   lineFrameOperator T.frame T.frame_ne_zero
     (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
-      (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
-        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-          (T.isPseudoholomorphic.isPseudoholomorphicAt x))
+      (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) T.mapsTo_tangentRange)
 
 omit [I'.Boundaryless] in
 /-- The normal operator of a framed torus is the normal Cauchy–Riemann operator of its
@@ -144,9 +257,7 @@ theorem normalOperator_def :
       letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
       lineFrameOperator T.frame T.frame_ne_zero
         (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
-          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
-            SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-              (T.isPseudoholomorphic.isPseudoholomorphicAt x)) :=
+          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) T.mapsTo_tangentRange) :=
   (rfl)
 
 /-- The normal operator of a framed torus is a real Cauchy–Riemann operator on the trivial line. -/
@@ -259,10 +370,8 @@ theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
   obtain ⟨φ, hcomp, hφh⟩ := T.exists_diffeomorph_comp_eq T' h
   obtain ⟨a, ha, hΛ, b, hb⟩ := exists_eq_add_torusDilation_of_injective hφh φ.injective
   -- The frame of `T`, pulled back along `φ`.
-  let hJ := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (n := ∞) (by simp)
-    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
-  let hJ' := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (n := ∞) (by simp)
-    (T'.isPseudoholomorphic.isPseudoholomorphicAt x)
+  let hJ := T.mapsTo_tangentRange
+  let hJ' := T'.mapsTo_tangentRange
   obtain ⟨e', he's, hrel⟩ := SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq (P := ℂ)
     (by simp) φ hcomp (by simp [hW]) hJ hJ' T.contMDiff_frame
   have he' (y) : e' y ≠ 0 := fun h₀ ↦ T.frame_ne_zero (φ y) <| by
@@ -348,6 +457,22 @@ theorem label_eq_of_range_eq {T' : NormallyFramedTorus J hW}
   · rw [label_fst, label_fst, ← hε, AddMonoidHom.zero_comp]
   · rw [label_snd, label_snd, val_twistLabel, val_twistLabel, hs,
       twistIndex_comp_addMonoidHomCongrLeft]
+
+variable {T} in
+/-- The label `(σ, i)` depends only on the lattice and on the coefficients of the normal operator,
+even for tori that are pseudoholomorphic for different structures. -/
+theorem label_eq_of_torusCoeff_eq {J' : SmoothAlmostComplexStructure I' X}
+    {T' : NormallyFramedTorus J' hW} (hΛ : T'.lattice = T.lattice)
+    (hν : ∀ z : ℂ, torusLinearCoeff T'.normalOperator z = torusLinearCoeff T.normalOperator z)
+    (hμ : ∀ z : ℂ, torusConjCoeff T'.normalOperator z = torusConjCoeff T.normalOperator z) :
+    T'.label = T.label := by
+  obtain ⟨Λ, f, hf, e, he, hes⟩ := T
+  obtain ⟨Λ', f', hf', e', he', hes'⟩ := T'
+  obtain rfl : Λ' = Λ := hΛ
+  have h : twistSign ⟨Λ', f', hf', e', he', hes'⟩ = twistSign ⟨Λ', f, hf, e, he, hes⟩ :=
+    torusTwistSign_congr _ _ _ _ _ (funext fun x ↦ QuotientAddGroup.induction_on x hν)
+      (funext fun x ↦ QuotientAddGroup.induction_on x hμ) _ _
+  rw [label, label, h]
 
 /-- **Degenerate twists.** The sign of a framed torus twisted by `χ` is `0` exactly when its normal
 equation `∂bar v + ν v + μ conj v = 0` has a nonzero `C¹` solution on `ℂ` twisted by `χ`. -/

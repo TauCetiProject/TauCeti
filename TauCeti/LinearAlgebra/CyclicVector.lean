@@ -252,15 +252,8 @@ theorem _root_.LinearMap.isCyclicVector_of_eq_top_of_mapsTo {σ : K →+* K} (D 
     Function.exists_linearIndependent_iterate_mem_span_of_not_linearIndependent D hx hd
   let W := Submodule.span K (Set.range fun i : Fin (n + 1) => D^[i.val] x)
   have he : x ∈ W := Submodule.subset_span ⟨0, rfl⟩
-  have ht : W = ⊤ := by
-    refine hs W ?_ (W.ne_bot_iff.mpr ⟨x, he, hx⟩)
-    refine Set.mapsTo_iff_image_subset.mpr ((Submodule.image_span_subset D _ W).mpr ?_)
-    rintro _ ⟨i,rfl⟩
-    dsimp only
-    rw [← Function.iterate_succ_apply' D]
-    by_cases h : i.val = n
-    · rw [h]; exact hn
-    · exact Submodule.subset_span ⟨⟨i.val + 1, by omega⟩, rfl⟩
+  have ht : W = ⊤ :=
+    hs W (fun _ ↦ D.map_mem_span_range_iterate hn) (W.ne_bot_iff.mpr ⟨x, he, hx⟩)
   have hc : finrank K M = n + 1 :=
     (finrank_eq_card_basis (Module.Basis.mk hi ht.ge)).trans (Fintype.card_fin _)
   rw [hc]

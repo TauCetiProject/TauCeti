@@ -12,9 +12,7 @@ public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 public import TauCeti.Topology.VectorBundle.EulerClass
 import TauCeti.AlgebraicTopology.Singular.Homotopy.ConnectedMap
 import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
-import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
-import TauCeti.Topology.Homotopy.SerreFibration.Connected
-import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
+import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -245,17 +243,14 @@ to `F ∖ {0}`, induces bijections on `πₖ` for `k < n`, path components inclu
 on `πₙ`. -/
 theorem isNConnected_zeroSectionComplProj {n : ℕ} (hF : finrank ℝ F = n + 1) :
     (zeroSectionComplProj F E).IsNConnected n := by
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations
-    (TopCat.mem_serreFibrations_zeroSectionComplProj ℝ F E) n).2 fun b ↦ ?_
-  -- Every fibre is homeomorphic to the nonzero vectors of `F`, which are `(n - 1)`-connected.
-  obtain ⟨e, hb⟩ := exists_trivialization_zeroSectionComplProj ℝ F E b
-  let h := e.preimageSingletonHomeomorph hb
+  -- The projection is locally trivial with fibre the nonzero vectors of `F`, which are
+  -- `(n - 1)`-connected.
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
   obtain ⟨w, hw⟩ := exists_ne (0 : F)
-  refine ⟨⟨h.symm ⟨w, hw⟩⟩, fun x k hk ↦ ?_⟩
-  have := subsingleton_homotopyGroup_compl_singleton_of_lt hF 0 (N := Fin k) (by simpa using hk)
-    (h x)
-  exact (HomotopyGroup.homeomorphEquiv h x).subsingleton
+  have : Nonempty ({0}ᶜ : Set F) := ⟨⟨w, hw⟩⟩
+  exact isNConnected_of_exists_trivialization (exists_trivialization_zeroSectionComplProj ℝ F E)
+    fun x k hk ↦ subsingleton_homotopyGroup_compl_singleton_of_lt hF 0 (N := Fin k)
+      (by simpa using hk) x
 
 variable (E) in
 /-- **The inclusion of the nonzero vectors of a bundle of rank `n + 1` is `n`-connected.** If the
@@ -265,12 +260,8 @@ theorem isNConnected_subtypeVal_zeroSectionCompl {n : ℕ} (hF : finrank ℝ F =
     (ContinuousMap.subtypeVal (zeroSectionCompl F E)).IsNConnected n := by
   -- The projection of `E` is a weak homotopy equivalence, its fibres being vector spaces.
   have hπ : (⟨TotalSpace.proj, FiberBundle.continuous_proj F E⟩ :
-      C(TotalSpace F E, B)).IsWeakHomotopyEquivalence := by
-    refine (TopCat.isWeakHomotopyEquivalence_iff_of_mem_serreFibrations
-      (TopCat.mem_serreFibrations_proj F E)).2 fun b ↦ ?_
-    let h := (trivializationAt F E b).preimageSingletonHomeomorph
-      (FiberBundle.mem_baseSet_trivializationAt' b)
-    exact ⟨⟨h.symm 0⟩, fun x k ↦ (HomotopyGroup.homeomorphEquiv h x).subsingleton⟩
+      C(TotalSpace F E, B)).IsWeakHomotopyEquivalence :=
+    FiberBundle.isWeakHomotopyEquivalence_proj F E fun _ _ ↦ inferInstance
   have hcomp : (⟨TotalSpace.proj, FiberBundle.continuous_proj F E⟩ : C(TotalSpace F E, B)).comp
       (ContinuousMap.subtypeVal (zeroSectionCompl F E)) = zeroSectionComplProj F E :=
     ContinuousMap.ext fun _ ↦ (zeroSectionComplProj_apply F E _).symm

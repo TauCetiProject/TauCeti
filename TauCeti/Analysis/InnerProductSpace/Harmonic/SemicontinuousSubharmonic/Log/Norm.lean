@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmo
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Log.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -30,7 +29,7 @@ over the sphere of radius `r` about the pole is the surface measure of the unit 
 `log r`: its means there are `log r`, nondecreasing in `r` and tending to its value `-∞` at the
 pole as `r → 0`. It is nevertheless locally integrable (`TauCeti.locallyIntegrable_log_norm_sub`),
 and over a compact set its extended-real integral is the finite Bochner integral of
-`log ‖x - a‖`, the pole being a null set.
+`log ‖x - a‖`, the pole being a null set (`TauCeti.erealIntegral_restrict_log_enorm_sub`).
 
 In dimension one `log |x|` is concave on each half-line and is not subharmonic, so the hypothesis
 `2 ≤ n` is needed.
@@ -48,9 +47,6 @@ In dimension one `log |x|` is concave on each half-line and is not subharmonic, 
 * `TauCeti.monotoneOn_erealIntegral_toSphere_log_eNorm_sub` and
   `TauCeti.tendsto_erealIntegral_toSphere_log_eNorm_sub`: these sphere integrals are nondecreasing
   in the radius and tend to `-∞` as the radius tends to `0`.
-* `TauCeti.erealIntegral_restrict_log_eNorm_sub`: its extended-real integral over a compact set is
-  the Bochner integral of `log ‖x - a‖`, which is integrable there by
-  `TauCeti.locallyIntegrable_log_norm_sub`.
 
 ## References
 
@@ -160,21 +156,5 @@ theorem tendsto_erealIntegral_toSphere_log_eNorm_sub [Nontrivial E] (a : E) :
   simp_rw [erealIntegral_toSphere_log_eNorm_sub]
   rw [← EReal.coe_mul_bot_of_pos hσ]
   exact EReal.Tendsto.const_mul hlog (.inl (EReal.coe_ne_bot σ)) (.inl (EReal.coe_ne_top σ))
-
-/-- **The extended-real integral of the logarithm of the norm is its Bochner integral.** In
-positive dimension, over every compact set `K` the extended-real integral of `x ↦ log ‖x - a‖ₑ` is
-the Bochner integral of `log ‖x - a‖`: although the function equals `-∞` at `a`, a single point is
-a null set, and `log ‖x - a‖` is integrable on `K` by `TauCeti.locallyIntegrable_log_norm_sub`. -/
-theorem erealIntegral_restrict_log_eNorm_sub [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
-    {K : Set E} (hK : IsCompact K) (a : E) :
-    erealIntegral (μ.restrict K) (fun x ↦ ENNReal.log ‖x - a‖ₑ) =
-      ((∫ x in K, Real.log ‖x - a‖ ∂μ : ℝ) : EReal) := by
-  have hint : IntegrableOn (fun x ↦ Real.log ‖x - a‖) K μ := by
-    simp_rw [norm_sub_rev _ a]
-    exact (locallyIntegrable_log_norm_sub a).integrableOn_isCompact hK
-  rw [← erealIntegral_coe hint]
-  refine erealIntegral_congr_ae (ae_restrict_of_ae ?_)
-  filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := μ) a)] with x hx
-  rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 (sub_ne_zero.2 hx))]
 
 end TauCeti

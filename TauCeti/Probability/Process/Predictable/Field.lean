@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeMeasure
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
@@ -51,7 +54,16 @@ corresponding energy, and a cutoff once it is infinite.
 * `MeasureTheory.Filtration.predictable_prod_eq_generateFrom`: for a σ-finite measure on `E`, the
   products of elementary predictable sets and sets of finite measure generate the σ-algebra of the
   predictable fields.
+* `MeasureTheory.Filtration.ext_predictable_prod`: a measure on this σ-algebra which is finite on
+  these products is determined by its values there.
+* `MeasureTheory.Filtration.measurable_prodMk_predictable_prod`: the coordinates
+  `(ω, (s, z)) ↦ ((s, ω), z)` are measurable for the σ-algebra of the predictable fields.
 * `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
+* `TauCeti.IsPredictableField.measurable_integral`: the integral over `(0, T] × E` is known at the
+  time `T`.
+* `TauCeti.IsPredictableField.exists_ae_eq_const_of_indep`: a random factor independent of the past
+  of `T` turns a nonzero deterministic field on `(0, T] × E` into a predictable one only if it is
+  almost surely constant.
 * `TauCeti.IsPredictableField.fieldEnergyCutoff`: the cutoff field is predictable.
 * `MeasureTheory.Measure.fieldEnergy_fieldEnergyCutoff_le`: its energy is at most `c`.
 * `TauCeti.tendstoInFieldEnergy_of_tendsto_lintegral` and
@@ -71,7 +83,7 @@ corresponding energy, and a cutoff once it is infinite.
 
 public section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal Topology
 
 variable {E Ω : Type*} [MeasurableSpace E] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
@@ -101,6 +113,15 @@ theorem _root_.MeasureTheory.Filtration.predictable_prod_eq_generateFrom {ι : T
   rwa [← ℱ.predictable_eq_generateFrom_elementarySets,
     ν.generateFrom_measurableSet_measure_lt_top] at h
 
+/-- The map `(ω, (s, z)) ↦ ((s, ω), z)` is measurable for the product of the predictable σ-algebra
+with the σ-algebra of `E`. -/
+theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod {ι : Type*}
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (ℱ : Filtration ι mΩ) :
+    Measurable[_, ℱ.predictable.prod ‹MeasurableSpace E›]
+      fun q : Ω × (ι × E) ↦ ((q.2.1, q.1), q.2.2) :=
+  Measurable.mono (by fun_prop) le_rfl (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl)
+
 /-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure form
 a π-system. -/
 theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {ι : Type*}
@@ -108,6 +129,26 @@ theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {�
     IsPiSystem (image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) :=
   ℱ.isPiSystem_elementarySets.prod
     fun _ hA _ hB _ ↦ ⟨hA.1.inter hB.1, (measure_mono inter_subset_left).trans_lt hA.2⟩
+
+/-- **Uniqueness of measures on the σ-algebra of the predictable fields.** Let `ν` be a σ-finite
+measure on `E`. Two measures on the σ-algebra for which predictable fields are measurable are equal
+if they agree and are finite on the products `R ×ˢ A` of an elementary predictable set `R` and a
+measurable set `A` with `ν A < ∞`. -/
+theorem _root_.MeasureTheory.Filtration.ext_predictable_prod {ι : Type*} [LinearOrder ι]
+    [OrderBot ι] [(atTop : Filter ι).IsCountablyGenerated] (ℱ : Filtration ι mΩ) (ν : Measure E)
+    [SigmaFinite ν] {μ₁ μ₂ : @Measure ((ι × Ω) × E) (ℱ.predictable.prod inferInstance)}
+    (hfin : ∀ R ∈ ℱ.elementarySets, ∀ A, MeasurableSet A → ν A < ∞ → μ₁ (R ×ˢ A) ≠ ∞)
+    (h : ∀ R ∈ ℱ.elementarySets, ∀ A, MeasurableSet A → ν A < ∞ → μ₁ (R ×ˢ A) = μ₂ (R ×ˢ A)) :
+    μ₁ = μ₂ := by
+  obtain ⟨C, hC, hCu⟩ := ℱ.isCountablySpanning_elementarySets.prod
+    ν.isCountablySpanning_measurableSet_measure_lt_top
+  refine @Measure.ext_of_generateFrom_of_iUnion _ (ℱ.predictable.prod _) _ _ _ C
+    (ℱ.predictable_prod_eq_generateFrom ν) (ℱ.isPiSystem_image2_prod_elementarySets ν) hCu hC
+    (fun n ↦ ?_) ?_
+  · obtain ⟨R, hR, A, hA, hRA⟩ := hC n
+    exact hRA ▸ hfin R hR A hA.1 hA.2
+  · rintro _ ⟨R, hR, A, hA, rfl⟩
+    exact h R hR A hA.1 hA.2
 
 namespace IsPredictableField
 
@@ -186,6 +227,12 @@ theorem measurable_apply (hg : IsPredictableField ℱ g) (s : ℝ≥0) :
 theorem measurable_apply_apply (hg : IsPredictableField ℱ g) (s : ℝ≥0) (y : E) :
     Measurable[ℱ s] (g s y) :=
   (hg.measurable_apply s).comp (measurable_id.prodMk measurable_const)
+
+/-- Enlarging the filtration preserves predictability of a field. -/
+theorem mono_filtration {𝒢 : Filtration ℝ≥0 mΩ} (hg : IsPredictableField ℱ g) (h : ℱ ≤ 𝒢) :
+    IsPredictableField 𝒢 g :=
+  isPredictableField_iff.2 <| (isPredictableField_iff.1 hg).mono
+    (MeasurableSpace.prod_mono (Filtration.predictable_mono h) le_rfl) le_rfl
 
 end IsPredictableField
 
@@ -426,6 +473,80 @@ theorem IsPredictableField.measurable_uncurry_fieldEnergy (hg : IsPredictableFie
 theorem IsPredictableField.measurable_fieldEnergy (hg : IsPredictableField ℱ g) (T : ℝ≥0) :
     Measurable[ℱ T] (ν.fieldEnergy g T) :=
   hg.measurable_uncurry_fieldEnergy.comp (ℱ.measurable_prodMk_predictable T)
+
+omit [SFinite ν] in
+/-- The integral of a predictable field over `(0, T] × E` is known at the time `T`. -/
+theorem IsPredictableField.measurable_integral (hg : IsPredictableField ℱ g)
+    (T : ℝ≥0) : Measurable[ℱ T] fun ω ↦ ∫ z, g z.1 z.2 ω ∂(Probability.timeMeasure T).prod ν := by
+  by_cases hν : SFinite ν
+  swap
+  · simp only [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure, measurable_const]
+  have h (ω : Ω) : ∫ z, g z.1 z.2 ω ∂(Probability.timeMeasure T).prod ν =
+      ∫ z, g (min z.1 T) z.2 ω ∂(Probability.timeMeasure T).prod ν := by
+    refine integral_congr_ae ?_
+    filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
+    rw [min_eq_left hz.2]
+  simp only [h]
+  have hg' := isPredictableField_iff.1 hg
+  have hi := measurable_inclusion_predictable (𝓕 := ℱ) (i := T)
+  -- up to the time `T` the field is measurable for the events known at the time `T`
+  let _ : MeasurableSpace Ω := ℱ T
+  have hmin : Measurable fun s : ℝ≥0 ↦ (⟨min s T, min_le_right s T⟩ : Iic T) := by fun_prop
+  have hm : Measurable fun p : (ℝ≥0 × E) × Ω ↦ g (min p.1.1 T) p.1.2 p.2 :=
+    hg'.comp ((hi.comp ((hmin.comp (measurable_fst.comp measurable_fst)).prodMk
+      measurable_snd)).prodMk (measurable_snd.comp measurable_fst))
+  exact hm.stronglyMeasurable.integral_prod_left'.measurable
+
+omit [SFinite ν] in
+/-- If a predictable field on `(0, T] × E` is almost surely the product of a random variable `F`
+independent of `ℱ T` and a deterministic function that does not vanish almost everywhere, then `F`
+is almost surely constant. -/
+theorem IsPredictableField.exists_ae_eq_const_of_indep {P : Measure Ω} {T : ℝ≥0}
+    (hg : IsPredictableField ℱ g) {F : Ω → ℝ} (hF : Indep (.comap F inferInstance) (ℱ T) P)
+    {f : ℝ≥0 × E → ℝ} (hf : ¬ f =ᵐ[(Probability.timeMeasure T).prod ν] 0)
+    (h : ∀ᵐ ω ∂P, ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, g z.1 z.2 ω = F ω * f z) :
+    ∃ c, F =ᵐ[P] fun _ ↦ c := by
+  by_cases hν : SFinite ν
+  swap
+  · refine absurd ?_ hf
+    rw [Measure.prod_eq_zero_of_not_sfinite hν, EventuallyEq, ae_zero]
+    exact eventually_bot
+  by_cases hF₀ : F =ᵐ[P] 0
+  · exact ⟨0, hF₀⟩
+  -- `f` is a multiple of a section of `g`, so it may be taken measurable
+  obtain ⟨ω₀, hω₀, hω₀'⟩ := ((not_eventually.1 hF₀).and_eventually h).exists
+  rw [Pi.zero_apply] at hω₀
+  set k : ℝ≥0 × E → ℝ := fun z ↦ g z.1 z.2 ω₀ / F ω₀
+  have hk : Measurable k := (hg.measurable_section ω₀).div_const _
+  have hfk : f =ᵐ[(Probability.timeMeasure T).prod ν] k := hω₀'.mono fun z hz ↦ by
+    simp only [k, hz, mul_div_cancel_left₀ _ hω₀]
+  set τ := (Probability.timeMeasure T).prod ν.toFinite
+  have hτ : τ ≪ (Probability.timeMeasure T).prod ν :=
+    Measure.AbsolutelyContinuous.rfl.prod (toFinite_absolutelyContinuous ν)
+  have hτ' : (Probability.timeMeasure T).prod ν ≪ τ :=
+    Measure.AbsolutelyContinuous.rfl.prod (absolutelyContinuous_toFinite ν)
+  -- integrate the field against `k⁻¹`; the product `k k⁻¹` is the indicator of `k ≠ 0`
+  have hc : ∫ z, k z * (k z)⁻¹ ∂τ ≠ 0 := fun hc ↦ hf <| by
+    have h₀ (z : ℝ≥0 × E) : 0 ≤ k z * (k z)⁻¹ := by
+      by_cases h : k z = 0 <;> simp [h]
+    have hint : Integrable (fun z ↦ k z * (k z)⁻¹) τ :=
+      .of_bound (hk.mul hk.inv).aestronglyMeasurable 1 (.of_forall fun z ↦ by
+        rw [Real.norm_of_nonneg (h₀ z)]
+        exact mul_inv_le_one)
+    refine hfk.trans (hτ'.ae_le ?_)
+    filter_upwards [(integral_eq_zero_iff_of_nonneg h₀ hint).1 hc] with z hz
+    simpa using hz
+  set G : Ω → ℝ := fun ω ↦ (∫ z, g z.1 z.2 ω * (k z)⁻¹ ∂τ) / ∫ z, k z * (k z)⁻¹ ∂τ
+  have hG : Measurable[ℱ T] G := ((hg.mul (.of_measurable (f := fun s y ↦ (k (s, y))⁻¹)
+    hk.inv)).measurable_integral (ν := ν.toFinite) T).div_const _
+  have hFG : F =ᵐ[P] G := by
+    filter_upwards [h] with ω hω
+    rw [eq_div_iff hc, ← integral_const_mul]
+    refine integral_congr_ae (hτ.ae_le ?_)
+    filter_upwards [hω, hfk] with z hz hzk
+    rw [hz, hzk, mul_assoc]
+  have hind : IndepFun F G P := indep_of_indep_of_le_right hF hG.comap_le
+  exact (hind.congr .rfl hFG.symm).exists_ae_eq_const
 
 /-- Switching a predictable field off when its energy exceeds a level leaves it predictable. -/
 theorem IsPredictableField.fieldEnergyCutoff (hg : IsPredictableField ℱ g) (c : ℝ≥0∞) :

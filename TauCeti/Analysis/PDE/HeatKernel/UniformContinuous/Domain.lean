@@ -29,8 +29,8 @@ distributions,
 (`TauCeti.mem_graph_generator_heatSemigroupBUC_iff`). So the domain is the set of `f ∈ BUC` whose
 distributional Laplacian has a bounded uniformly continuous representative
 (`TauCeti.mem_domain_heatSemigroupBUC_iff`). Unlike `TauCeti.generator_heatSemigroupBUC`, which
-identifies the generator on bounded `C²` functions with bounded first and second derivatives, no
-differentiability of `f` is assumed.
+identifies the generator on bounded `C²` functions with bounded second derivative and uniformly
+continuous Laplacian, no differentiability of `f` is assumed.
 
 ## The argument
 

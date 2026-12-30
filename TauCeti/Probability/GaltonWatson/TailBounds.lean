@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.SeveralAncestors
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.Lattice.Bound
@@ -35,6 +38,9 @@ For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
 `P(|T| ≥ n) ≤ C / √n` for every offspring law of mean at most `1` other than `δ₁`. For finite
 variance and mean at least `1`, the mean of `min |T| n` is at most `C n P(|T| ≥ n)`.
 
+For an offspring law outside this setting, a lower bound for `P(|T| = n)` along a residue class
+still gives one for `P(|T| > n)`, for large `n`, when the bound is regularly varying.
+
 ## Main results
 
 * `MeasureTheory.Measure.exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp`
@@ -45,6 +51,11 @@ variance and mean at least `1`, the mean of `min |T| n` is at most `C n P(|T| �
 * `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
   `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le`: the lower and upper
   bounds for `P(|T| ≥ n)`.
+* `MeasureTheory.Measure.exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount`: for a general
+  offspring law, a lower bound of order `1 / a n` for `P(|T| > n)`, if `P(|T| = n)` is at least of
+  order `1 / (n a n)` along a residue class and `a` is regularly varying.
+* `MeasureTheory.Measure.bgwForestLaw_real_setOf_sum_vertexCount_lt_le_pow`:
+  `P(|F_r| < n) ≤ (1 - P(|T| ≥ n)) ^ r`.
 * `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_mul_le_vertexCount_le`: for critical `ν`
   of finite variance other than `δ₁`, `√A P(|T| ≥ A n) ≤ C P(|T| ≥ n)` for `n ≥ 1`.
 * `MeasureTheory.Measure.exists_sum_range_bgwLaw_setOf_le_vertexCount_le`: for mean at least `1` and
@@ -216,6 +227,7 @@ theorem exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le (ν : Measure ℕ) [IsPro
     · rw [measureReal_def, not_not.1 (mt (hpos hn) hν)]
       simp
 
+omit [IsProbabilityMeasure ν] in
 private theorem bgwLaw_real_setOf_le_vertexCount_antitone :
     Antitone fun n : ℕ ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
   intro m n hmn
@@ -223,6 +235,7 @@ private theorem bgwLaw_real_setOf_le_vertexCount_antitone :
   rw [Set.mem_ofPred_eq] at hT ⊢
   exact (Nat.cast_le.2 hmn).trans hT
 
+omit [IsProbabilityMeasure ν] in
 private theorem bgwLaw_real_setOf_le_vertexCount_sub_succ (n : ℕ) :
     (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} -
       (bgwLaw ν).real {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} =
@@ -266,55 +279,47 @@ private theorem offspringSpan_div_sqrt_variance_pos (hcrit : ν.offspringMean = 
       (hasMaximalSpan_map_natCast_offspringSpan h0 hd.ne').variance_pos (by simpa using hν)
   positivity
 
-/-- The lower bound `P(|T| ≥ n) ≥ c / √n` for large `n`: the sizes `d j + 1` with `n ≤ j < 2 n`,
-where `d` is the span, contribute at least this much by the local limit theorem. -/
+omit [IsProbabilityMeasure ν] in
+/-- **A lower bound for the tail of the size from its point probabilities.** Let `a` be regularly
+varying, and suppose that `n * a n * P(|T| = n) ≥ L > 0` for the large `n` in one residue class
+modulo `d ≠ 0`. Then `a n * P(|T| > n)` is bounded below by a positive constant for large `n`. -/
+theorem exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount {a : ℕ → ℝ} {ρ : ℝ}
+    (ha : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {m d : ℕ} (hd : d ≠ 0) {L : ℝ} (hL : 0 < L)
+    (h : ∀ᶠ n in atTop ⊓ 𝓟 {n : ℕ | n ≡ m [MOD d]},
+      L ≤ n * a n * (bgwLaw ν).real {T | T.vertexCount = n}) :
+    ∃ c > 0, ∀ᶠ n : ℕ in atTop, c ≤ a n * (bgwLaw ν).real {T | (n : ℕ∞) < T.vertexCount} := by
+  obtain ⟨c, hc, K, hK⟩ :=
+    ha.exists_eventually_le_mul_sum_Ioc_of_natCeil (fun _ ↦ measureReal_nonneg) hd hL h
+  refine ⟨c, hc, ?_⟩
+  filter_upwards [hK, tendsto_natCast_atTop_atTop.eventually ha.eventually_pos] with n hn han
+  rw [Nat.ceil_natCast] at han
+  refine hn.trans (mul_le_mul_of_nonneg_left ?_ han.le)
+  refine ((Finset.sum_map _ Nat.castEmbedding fun k : ℕ∞ ↦
+    (bgwLaw ν).real (LocallyFiniteTree.vertexCount ⁻¹' {k})).symm.trans <|
+      sum_measureReal_preimage_singleton _ fun _ _ ↦
+        LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)).trans_le ?_
+  refine measureReal_mono fun T hT ↦ ?_
+  obtain ⟨k, hk, hkT⟩ := Finset.mem_map.1 (Finset.mem_coe.1 (Set.mem_preimage.1 hT))
+  exact (Nat.cast_lt.2 (Finset.mem_Ioc.1 hk).1).trans_eq hkT
+
+/-- The lower bound `P(|T| ≥ n) ≥ c / √n` for large `n`, from the local limit theorem. -/
 private theorem exists_eventually_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount
     (hcrit : ν.offspringMean = 1) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop,
       c ≤ √(n : ℝ) * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
-  set d := ν.offspringSpan
-  have hd : 0 < d := offspringSpan_pos_of_offspringMean_ne_zero (ν := ν) (by simp [hcrit])
+  have hd := offspringSpan_pos_of_offspringMean_ne_zero (ν := ν) (by simp [hcrit])
   have hL := offspringSpan_div_sqrt_variance_pos hcrit hν h0
-  set L : ℝ := d / √(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν])
-  set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
-  have hq : Antitone q := bgwLaw_real_setOf_le_vertexCount_antitone
-  obtain ⟨N, hN⟩ := eventually_atTop.1
-    ((tendsto_bgwLaw_vertexCount ν hcrit).eventually (lt_mem_nhds (half_lt_self hL)))
-  set c : ℝ := L / 2 * (2 * d : ℝ) ^ (-(3 / 2) : ℝ)
-  refine ⟨c, by positivity, eventually_atTop.2 ⟨N + 1, fun n hNn' ↦ ?_⟩⟩
-  have hn : n ≠ 0 := by omega
-  have hNn : N ≤ n := by omega
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  have hterm (i : ℕ) (hi : i ∈ range n) : L / 2 * (2 * d * n : ℝ) ^ (-(3 / 2) : ℝ) ≤
-      q (d * (n + i) + 1) - q (d * (n + (i + 1)) + 1) := by
-    rw [mem_range] at hi
-    set j := n + i with hj
-    have h := (hN j (hNn.trans (by omega))).le
-    have hle : ((d * j + 1 : ℕ) : ℝ) ≤ 2 * d * n := by
-      have : d * j + 1 ≤ 2 * d * n := by nlinarith
-      exact_mod_cast this
-    calc _ ≤ L / 2 * ((d * j + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := by
-          gcongr ?_ * ?_
-          exact Real.rpow_le_rpow_of_nonpos (by positivity) hle (by norm_num)
-      _ ≤ (bgwLaw ν).real {T | T.vertexCount = (d * j + 1 : ℕ)} := by
-          rwa [Real.rpow_neg (by positivity), ← div_eq_mul_inv, div_le_iff₀' (by positivity)]
-      _ = q (d * j + 1) - q (d * j + 1 + 1) := (bgwLaw_real_setOf_le_vertexCount_sub_succ _).symm
-      _ ≤ _ := sub_le_sub_left (hq (by nlinarith)) _
-  have hsum : n * (L / 2 * (2 * d * n : ℝ) ^ (-(3 / 2) : ℝ)) ≤ q n := by
-    calc _ = ∑ _i ∈ range n, L / 2 * (2 * d * n : ℝ) ^ (-(3 / 2) : ℝ) := by simp
-      _ ≤ ∑ i ∈ range n, (q (d * (n + i) + 1) - q (d * (n + (i + 1)) + 1)) :=
-          sum_le_sum hterm
-      _ = q (d * n + 1) - q (d * (n + n) + 1) :=
-          sum_range_sub' (fun i ↦ q (d * (n + i) + 1)) n
-      _ ≤ q (d * n + 1) := sub_le_self _ measureReal_nonneg
-      _ ≤ q n := hq (by nlinarith)
-  calc c = √(n : ℝ) * (n * (L / 2 * (2 * d * n : ℝ) ^ (-(3 / 2) : ℝ))) := by
-        have : √(n : ℝ) * n * (n : ℝ) ^ (-(3 / 2) : ℝ) = 1 := by
-          rw [Real.sqrt_eq_rpow, ← Real.rpow_add_one hn0.ne', ← Real.rpow_add hn0]
-          norm_num
-        rw [Real.mul_rpow (by positivity) hn0.le]
-        linear_combination (-c) * this
-    _ ≤ _ := by gcongr
+  have hreg : IsRegularlyVarying (1 / 2) fun x ↦ √(⌈x⌉₊ : ℝ) := by
+    simpa only [Real.sqrt_eq_rpow] using isRegularlyVarying_natCeil_rpow (1 / 2)
+  have hlim := tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount ν hcrit 1
+  have hone (n : ℕ) : bgwForestLaw ν 1 {F | ∑ i, (F i).vertexCount = n} =
+      bgwLaw ν {T | T.vertexCount = n} := by
+    simpa using bgwForestLaw_one_preimage ν {T | T.vertexCount = n}
+  simp only [measureReal_def, hone, Nat.cast_one, one_mul] at hlim
+  obtain ⟨c, hc, hlow⟩ := exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount (ν := ν)
+    (a := fun n ↦ √(n : ℝ)) hreg hd.ne' (half_pos hL) (hlim.eventually_const_le (half_lt_self hL))
+  exact ⟨c, hc, hlow.mono fun n hn ↦ hn.trans <|
+    mul_le_mul_of_nonneg_left (measureReal_mono fun T hT ↦ hT.out.le) (by positivity)⟩
 
 /-- For an offspring law of mean at least `1` and finite variance, the BGW tree has at least `n`
 vertices with probability at least `c / √n`, for some `c > 0` and every `n ≥ 1`. -/
@@ -505,27 +510,35 @@ theorem exists_sum_range_bgwLaw_setOf_le_vertexCount_le (hmean : 1 ≤ ν.offspr
 
 /-! ### Forests -/
 
+omit [IsProbabilityMeasure ν] in
+/-- A forest of `r` independent BGW trees has fewer than `n` vertices with probability at most
+`(1 - P(|T| ≥ n)) ^ r`, since each of its trees then has fewer than `n` vertices. -/
+theorem bgwForestLaw_real_setOf_sum_vertexCount_lt_le_pow (r : ℕ) (n : ℕ∞) :
+    (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount < n} ≤
+      (1 - (bgwLaw ν).real {T | n ≤ T.vertexCount}) ^ r := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν]
+  have hmeas : MeasurableSet {T : LocallyFiniteTree | n ≤ T.vertexCount} :=
+    LocallyFiniteTree.measurable_vertexCount (.of_discrete (s := Set.Ici n))
+  calc _ ≤ (bgwForestLaw ν r).real
+        (Set.univ.pi fun _ ↦ {T : LocallyFiniteTree | n ≤ T.vertexCount}ᶜ) :=
+        measureReal_mono fun F hF i _ ↦ not_le.2 <| (single_le_sum_of_canonicallyOrdered
+          (f := fun i ↦ (F i).vertexCount) (mem_univ i)).trans_lt hF
+    _ = _ := by
+      rw [← probReal_compl_eq_one_sub hmeas]
+      simp [measureReal_def, bgwForestLaw_def, pi_pi]
+
 /-- A forest of `r` independent BGW trees has at least `n` vertices as soon as one of its trees
 does, which has probability `1 - (1 - P(|T| ≥ n)) ^ r`. -/
 private theorem one_sub_pow_le_bgwForestLaw_real (r n : ℕ) :
     1 - (1 - (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) ^ r ≤
       (bgwForestLaw ν r).real {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} := by
-  set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
-  have hlt : (bgwLaw ν).real {T | ¬(n : ℕ∞) ≤ T.vertexCount} = 1 - q n :=
-    probReal_compl_eq_one_sub
-      (LocallyFiniteTree.measurable_vertexCount (.of_discrete (s := Set.Ici (n : ℕ∞))))
-  have hpow : (bgwForestLaw ν r).real {F | ¬(n : ℕ∞) ≤ ∑ i, (F i).vertexCount} ≤
-      (1 - q n) ^ r := by
-    calc _ ≤ (bgwForestLaw ν r).real
-          (Set.univ.pi fun _ ↦ {T : LocallyFiniteTree | ¬(n : ℕ∞) ≤ T.vertexCount}) :=
-          measureReal_mono fun F hF i _ ↦ mt (fun hi ↦ hi.trans
-            (single_le_sum_of_canonicallyOrdered (f := fun i ↦ (F i).vertexCount) (mem_univ i))) hF
-      _ = (bgwLaw ν).real {T | ¬(n : ℕ∞) ≤ T.vertexCount} ^ r := by
-          simp [measureReal_def, bgwForestLaw_def, pi_pi]
-      _ = _ := by rw [hlt]
+  have hpow := bgwForestLaw_real_setOf_sum_vertexCount_lt_le_pow (ν := ν) r n
   have huniv := measureReal_union_le (μ := bgwForestLaw ν r)
     {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount}ᶜ
   rw [Set.union_compl_self, probReal_univ, Set.compl_ofPred] at huniv
+  simp only [not_le] at huniv
   linarith
 
 /-- A forest of `r` independent BGW trees has at least `n` vertices with probability at least

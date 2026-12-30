@@ -630,8 +630,14 @@ private theorem signature_unique59 : ∀ x, signature x = signature 59 → x = 5
 private theorem signature_injective :
     Function.Injective (fun x : Fin 266 => (signature x, related 59 x)) := by
   unfold Function.Injective
+  intro x
+  -- Split the check into blocks of 38 points to limit the memory of each kernel check. Each
+  -- block still compares its points with all 266 candidates.
+  have hi : x.val / 38 < 7 := by omega
+  generalize h : x.val / 38 = i at hi
+  revert x
   simp only [signature, Prod.mk.injEq]
-  decide +kernel
+  interval_cases i <;> decide +kernel
 
 /-- The points `0, 1, 2` form a base of the ATLAS first Janko model. -/
 theorem stabilizerChain_three_eq_bot : J1.stabilizerChain pointSequence 3 = ⊥ := by

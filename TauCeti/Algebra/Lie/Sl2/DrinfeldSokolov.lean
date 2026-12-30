@@ -66,6 +66,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 ## Main results
 
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
+* `IsSl2Triple.sliceConnection_sub_mem_layer_zero`: a connection `δ + a` in the slice has `a - f` of
+  nonnegative weight.
 * `IsSl2Triple.isNilpotent_ad_of_mem_baseChange_layer`: the elements of positive weight of `B ⊗ 𝔤`
   are `ad`-nilpotent, so their exponential gauge transformations are defined.
 * `IsSl2Triple.expGauge_smul_one_tmul_e`: the exponential of `s e` removes the term `-s h` of a
@@ -73,6 +75,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
   `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
+* `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, bracketing with `f`
+  lowers the weight by at most `2`, so a lower bound for the weight of `⁅y, f⁆` gives one for `y`.
 * `IsSl2Triple.exists_add_lie_sub_sub_mem_ker_ad_e`: `B ⊗ ker (ad e)` is transverse to the image of
   `x ↦ ⁅x, f⁆ - δ x - c x`, for every derivation `δ` of `B` and every scalar `c`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
@@ -98,6 +102,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   `a - f` has nonnegative weight, determine the normal form, are invariant under the gauge
   transformations by the exponentials of the elements of weight at least `2`, and are natural in the
   differential algebra.
+* `TauCeti.baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero`: for the principal
+  grading, `B ⊗ H` has nonnegative weights.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -182,6 +188,14 @@ theorem ker_ad_e_le_layer_zero (t : IsSl2Triple h e f) :
   refine iSup_le fun n ↦ inf_le_right.trans ?_
   simpa using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
     (Int.natCast_nonneg n)
+
+/-- For a finite family `p` in the centralizer of `e`, the difference of `f + ∑ j, q j ⊗ p j` and
+`f` has nonnegative weight. -/
+theorem sliceConnection_sub_mem_layer_zero (t : IsSl2Triple h e f) {ν B : Type*} [Fintype ν]
+    [CommRing B] [Algebra K B] {p : ν → 𝔤} (hp : ∀ j, p j ∈ (ad K 𝔤 e).ker) (q : ν → B) :
+    sliceConnection f p q - 1 ⊗ₜ f ∈
+      ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B :=
+  sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (hp j)) q
 
 omit [CharZero K] [FiniteDimensional K 𝔤] in
 /-- The nilnegative element has weight at least `-2`. -/
@@ -297,10 +311,10 @@ theorem exists_add_lie_sub_sub_mem_ker_ad_e (t : IsSl2Triple h e f) {B : Type*} 
     rw [add_lie, map_add, smul_add]
     abel
 
-/-- **Transversality of the slice, uniqueness.** An element `y` of weight at least `2` vanishes if
+/-- **Transversality of the slice, uniqueness.** An element `y` of positive weight vanishes if
 `⁅y, f⁆` lies in the centralizer of `e`. -/
-theorem eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : 𝔤}
-    (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 2) (hyf : ⁅y, f⁆ ∈ (ad K 𝔤 e).ker) :
+theorem eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : 𝔤}
+    (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 1) (hyf : ⁅y, f⁆ ∈ (ad K 𝔤 e).ker) :
     y = 0 := by
   -- `⁅f, y⁆` lies in `[f, 𝔤] ⊓ ker (ad e) = ⊥`, so `y` is killed by `f`.
   have hfy : y ∈ (ad K 𝔤 f).ker := by
@@ -312,10 +326,28 @@ theorem eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
     exact iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp))
   have hind := (ad K 𝔤 h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K))
     Int.cast_injective
-  have hdisj := hind.disjoint_biSup_biSup (s := {j | 2 ≤ j}) (t := {j | j ≤ 0})
+  have hdisj := hind.disjoint_biSup_biSup (s := {j | 1 ≤ j}) (t := {j | j ≤ 0})
     (Set.disjoint_left.2 fun j hj hj' ↦ by simp at hj hj'; omega)
   rw [LieFiltration.ofEigenspaceAd_layer] at hy
   exact Submodule.disjoint_def.1 hdisj y hy (hle hfy)
+
+/-- **Bracketing with `f` lowers positive weights by at most `2`.** If `y ∈ B ⊗ 𝔤` has positive
+weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
+theorem mem_baseChange_layer_add_two_of_lie_mem (t : IsSl2Triple h e f) {B : Type*} [CommRing B]
+    [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
+    (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 1).baseChange B)
+    (hyf : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
+    y ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B := by
+  obtain hi | hi := le_total (i + 2) 1
+  · exact Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hy
+  -- Correct `⁅y, f⁆` into the centralizer of `e` by some `z` of weight at least `i + 2`.
+  obtain ⟨z, hz, hyz⟩ := Submodule.exists_mem_baseChange_add_lie_mem
+    (fun _ ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e) hyf
+  rw [← add_lie] at hyz
+  rw [eq_neg_of_add_eq_zero_left (Submodule.eq_zero_of_mem_baseChange_of_lie_mem
+    (fun _ ↦ t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e)
+    (add_mem hy (Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hz)) hyz)]
+  exact neg_mem hz
 
 /-- **The Drinfeld–Sokolov normal form for an arbitrary `sl₂` triple.** Let `(h, e, f)` be an `sl₂`
 triple in a finite-dimensional Lie algebra `𝔤` over a field of characteristic zero, and let `δ` be a
@@ -330,7 +362,8 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
   obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
   exact existsUnique_mem_baseChange_expGauge_sub_mem hM hN t.f_mem_ofEigenspaceAd_layer_neg_two
     (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
-    (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha
+    (fun y hy ↦ t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e
+      (LieFiltration.antitone _ one_le_two hy)) δ ha
 
 /-- **Coordinates of the Drinfeld–Sokolov normal form.** Let `p` be a basis of `ker (ad e)`. For
 every connection `δ + a` with `a - f` of nonnegative weight there are exactly one `x` of weight at
@@ -369,7 +402,8 @@ theorem eq_of_expGauge_sub_expGauge_mem_ker_ad_e (t : IsSl2Triple h e f) {B : Ty
   obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
   exact eq_of_expGauge_sub_expGauge_mem_baseChange hM hN t.f_mem_ofEigenspaceAd_layer_neg_two
     (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
-    (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha hx hy hxy
+    (fun y hy ↦ t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e
+      (LieFiltration.antitone _ one_le_two hy)) δ ha hx hy hxy
 
 /-! ### The gauge element and the normal form -/
 
@@ -591,7 +625,7 @@ theorem normalFormCoordinates_of_notMem (t : IsSl2Triple h e f) (δ : Derivation
   rw [← expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
       t.f_mem_ofEigenspaceAd_layer_neg_two δ (t.normalFormGauge_mem_layer_two δ a),
     ← t.normalForm_def, hq]
-  exact sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (p j).property) q
+  exact t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q
 
 /-- The normal form of a connection `δ + a`, where `a - f` has nonnegative weight, is given by its
 coordinates. -/
@@ -659,6 +693,15 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra :
   rw [LieFiltration.ofEigenspaceAd_layer,
     iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra]
 
+/-- For the principal grading, the elements of `B ⊗ H` have weight at least `0`. -/
+theorem baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero {B : Type*} [CommRing B]
+    [Algebra K B] (u : B ⊗[K] H) :
+    H.incl.toLinearMap.baseChange B u ∈ ((LieFiltration.ofEigenspaceAd K
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange B := by
+  rw [ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
+  exact Submodule.baseChange_apply_mem_baseChange (P := ⊤)
+    (fun y _ ↦ le_borelSubalgebra H b y.property) (by simp)
+
 /-- For the principal grading, the part of weight at least `2` is the positive nilradical, since
 there are no odd weights. -/
 theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
@@ -669,11 +712,8 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
   refine le_antisymm (LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦
     le_iSup₂_of_le j (by omega) le_rfl) (iSup₂_le fun j hj ↦ ?_)
   obtain rfl | hj := (Int.add_one_le_of_lt hj).eq_or_lt
-  · rw [eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_]
-    · exact bot_le
-    · have : ((1 : ℤ) : K) = ((2 * n : ℤ) : K) := by simpa using hn
-      have := Int.cast_injective this
-      omega
+  · rw [zero_add, Int.cast_one, b.eigenspace_ad_twoWeylVector_flip_one_eq_bot]
+    exact bot_le
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
 
 /-- **The Drinfeld–Sokolov normal form.** Let `(2ρ^∨, e, f)` be a principal `sl₂` triple of a split

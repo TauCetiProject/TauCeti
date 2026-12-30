@@ -55,8 +55,8 @@ private theorem card_isGenPair : Fintype.card {p : Q₈ × Q₈ // IsGenPair p} 
 /-- An automorphism `φ` of `Q₈` agrees with `ofGens` of its values on `a 1` and `xa 0`. -/
 private theorem ofGens_apply_eq (φ : MulAut Q₈) (x : Q₈) : ofGens (φ (a 1), φ (xa 0)) x = φ x := by
   cases x with
-  | a i => simp [ofGens, ← map_pow, a_one_pow]
-  | xa i => simp [ofGens, ← map_pow, ← map_mul, a_one_pow, xa_mul_a]
+  | a i => simp [ofGens, ← map_pow]
+  | xa i => simp [ofGens, ← map_pow, ← map_mul, xa_mul_a]
 
 /-- The images of `a 1` and `xa 0` under an automorphism form a pair satisfying `IsGenPair`. -/
 private theorem isGenPair_mulAut (φ : MulAut Q₈) : IsGenPair (φ (a 1), φ (xa 0)) := by

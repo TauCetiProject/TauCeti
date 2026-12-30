@@ -13,6 +13,7 @@ import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -44,6 +45,7 @@ coprime. Under the functor from isocrystals to vector bundles on the Fargues–F
   the Frobenius on the standard basis, including the `π ^ s` wraparound.
 * `TauCeti.map_standardBlockFrobenius_apply`: a map of fields which commutes with the automorphisms
   takes `D(s, r)`, for `π`, to `D(s, r)`, for the image of `π`.
+* `TauCeti.standardBlockFrobenius_iterate_rank_single`: `Φ ^ r e_i = σ ^ i (π ^ s) • e_i`.
 * `TauCeti.standardBlockFrobenius_bijective`: the Frobenius is bijective when `π ≠ 0`, so `D(s, r)`
   is an isocrystal.
 * `TauCeti.standardBlockFrobenius_neg_dotProduct`: the dot product pairs `D(-s, r)` with
@@ -156,13 +158,22 @@ theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
       standardBlockFrobenius_single_castSucc, map_one]
 
 /-- The `r`-th iterate of the Frobenius of `D(s, r)` sends `e_0` to `π ^ s • e_0`. -/
-@[simp]
 theorem standardBlockFrobenius_iterate_rank_single_zero [NeZero r] :
     (standardBlockFrobenius σ π s r)^[r] (Pi.single 0 1) = Pi.single 0 (π ^ s) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
   have h := standardBlockFrobenius_iterate_single_zero (σ := σ) (π := π) (s := s) (Fin.last n)
   rw [Fin.val_last] at h
   rw [iterate_succ_apply', h, standardBlockFrobenius_single_last, map_one, mul_one]
+
+/-- The `r`-th iterate of the Frobenius of `D(s, r)` multiplies `e_i` by `σ ^ i (π ^ s)`. If `σ`
+fixes `π`, the factor is `π ^ s`; see `TauCeti.standardBlockFrobenius_iterate_single_of_dvd`. -/
+@[simp]
+theorem standardBlockFrobenius_iterate_rank_single (i : Fin r) :
+    (standardBlockFrobenius σ π s r)^[r] (Pi.single i 1) = σ^[i] (π ^ s) • Pi.single i 1 := by
+  have := i.neZero
+  rw [← standardBlockFrobenius_iterate_single_zero i, ← iterate_add_apply, add_comm,
+    iterate_add_apply, standardBlockFrobenius_iterate_rank_single_zero, ← Pi.smul_single_one,
+    iterate_map_smulₛₗ, RingHom.coe_coe]
 
 /-- A map of fields `e : L → L'` with `e ∘ σ = σ' ∘ e`, applied to each coordinate, takes the
 Frobenius of `D(s, r)` over `(L, σ)`, for `π`, to that of `D(s, r)` over `(L', σ')`, for `e π`. -/
@@ -342,7 +353,7 @@ theorem eq_zero_of_intertwines_standardBlock {Γ₀ : Type*} [LinearOrderedCommG
   -- Taking valuations, a nonzero coordinate of `y` would force `s * r' = s' * r`.
   by_contra hyi
   apply hexp
-  have hvσ : v (σ^[r * r'] (y i)) = v (y i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[r * r'] (y i)) = v (y i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   exact (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hyi hvσ (map_zpow₀ v π _)
     (map_zpow₀ v π _) (by rw [hy, mul_comm])).symm
 

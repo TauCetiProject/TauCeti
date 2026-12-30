@@ -52,9 +52,11 @@ curves by their classes.
   adjunction formula, which holds for the complex orientation of `X`
   (`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`). What does not depend on the
   sign holds as stated:
-  - the index `d(A) = A · A - κ · A` of the class of an embedded curve is even
-    (`TauCeti.EmbeddedPseudoholomorphicCurve.`
-    `even_intersectionForm_homologyClass_self_add_singularKronecker_firstChernClass`);
+  - the index `d(A) = A · A - κ · A` of the class of an embedded curve is even, as it is for every
+    class, for every orientation of `X`
+    (`TauCeti.even_intersectionForm_self_add_singularKronecker`, and
+    `TauCeti.SmoothAlmostComplexStructure.even_intersectionForm_self_sub_canonicalClass` for the
+    complex orientation);
   - for a curve of square zero, `κ · A = 2 g - 2`
     (`TauCeti.EmbeddedPseudoholomorphicCurve.`
     `singularKronecker_firstChernClass_homologyClass_eq_of_intersectionForm_self_eq_zero`), so a
@@ -224,20 +226,6 @@ theorem two_mul_genus_sub_two_eq_or_eq (o : HomologicalOrientation X E 4)
   rcases C.intersectionForm_homologyClass_self_eq_or_eq_neg o hE with h' | h'
   · exact Or.inl (by rw [h', h]; ring)
   · exact Or.inr (by rw [h', h]; ring)
-
-/-- **The index of the class of an embedded pseudoholomorphic curve is even.** For an embedded
-pseudoholomorphic curve in the class `A` of a closed almost complex four-manifold, and for every
-orientation of `X`, the index `d(A) = A · A - κ · A = A · A + ⟨c₁(TX, J), A⟩` is even. -/
-theorem even_intersectionForm_homologyClass_self_add_singularKronecker_firstChernClass
-    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) :
-    Even (o.intersectionForm hE rfl C.homologyClass C.homologyClass +
-      (((TopCat.of X).singularKronecker ℤ 2
-        (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
-          C.homologyClass).down) := by
-  rcases C.two_mul_genus_sub_two_eq_or_eq G' o hE with h | h
-  · exact ⟨o.intersectionForm hE rfl C.homologyClass C.homologyClass + 1 -
-      RiemannSurface.genus C.carrier, by linarith⟩
-  · exact ⟨1 - RiemannSurface.genus C.carrier, by linarith⟩
 
 /-- **The adjunction formula for an embedded pseudoholomorphic curve of square zero.** If the class
 `A` of an embedded pseudoholomorphic curve of genus `g` has `A · A = 0`, for some orientation of

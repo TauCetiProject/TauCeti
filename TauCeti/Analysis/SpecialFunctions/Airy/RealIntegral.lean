@@ -396,7 +396,7 @@ theorem airyAi_neg_cos_integral {x : ℝ} (hx : 0 < x) :
 
 /-- The Airy phase `i (t³/3 + x t)` at the point `a + y i`, split into real and imaginary parts:
 its real part is `−y a² + y³/3 − y x`. -/
-private theorem I_mul_cube_div_three_add_mul_add_mul_I (x a y : ℝ) :
+theorem I_mul_cube_div_three_add_mul_add_mul_I (x a y : ℝ) :
     I * (((a : ℂ) + y * I) ^ 3 / 3 + x * ((a : ℂ) + y * I)) =
       ((-y * a ^ 2 + y ^ 3 / 3 - y * x : ℝ) : ℂ) +
         ((a ^ 3 / 3 - y ^ 2 * a + x * a : ℝ) : ℂ) * I := by
@@ -466,7 +466,7 @@ private theorem tendsto_integral_exp_neg_sq_mul {κ : ℝ} (hκ : 0 < κ) (C : �
         rw [mem_ofPred_eq, Complex.ofReal_re]; positivity)⟩
   have h := (Complex.continuous_re.tendsto _).comp
     ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hκ.le
-      (integrableOn_const (C := (C : ℂ)) (by simp))).comp hR)
+      (integrableOn_const (C := (C : ℂ)) (by simp)) 0).comp hR)
   rw [Complex.zero_re] at h
   refine h.congr fun R => ?_
   have hpt : (fun s : ℝ => cexp (-((R ^ 2 : ℝ) : ℂ) * s) • (C : ℂ)) =

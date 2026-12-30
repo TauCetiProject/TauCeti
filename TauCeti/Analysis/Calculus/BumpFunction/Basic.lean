@@ -43,7 +43,7 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 * `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
   from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
-  `r` about `0` which is the identity near `0`.
+  `r` about `0` which is the identity near `0` and is supported in the closed ball.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
   with a `C¹` function of bounded derivative.
 * `ContDiffBump.apply_inv_smul_eq_zero_of_le_norm`, `ContDiffBump.ofReal_apply_inv_smul_eq_zero`:
@@ -91,12 +91,15 @@ theorem exists_contDiffBump_tsupport_subset_ball {E : Type*} [NormedAddCommGroup
 
 /-- A smooth self-map of a real normed space with smooth bump functions which is the identity near
 `0` and takes values in the ball of radius `r > 0` about `0`. It is `x ↦ b(x) • x` for a bump `b`
-equal to `1` near `0` and supported in that ball. -/
+equal to `1` near `0`, and its topological support lies in the closed ball of radius `r`; in
+finite dimension it is therefore compactly supported. -/
 theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [HasContDiffBump E] {r : ℝ} (hr : 0 < r) :
-    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 0] id ∧ ∀ x, ρ x ∈ ball (0 : E) r := by
+    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 0] id ∧ (∀ x, ρ x ∈ ball (0 : E) r) ∧
+      tsupport ρ ⊆ closedBall 0 r := by
   let b : ContDiffBump (0 : E) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  refine ⟨fun x ↦ b x • x, b.contDiff.smul contDiff_id, ?_, fun x ↦ ?_⟩
+  refine ⟨fun x ↦ b x • x, b.contDiff.smul contDiff_id, ?_, fun x ↦ ?_,
+    (tsupport_smul_subset_left _ _).trans b.tsupport_eq.subset⟩
   · filter_upwards [b.eventuallyEq_one] with x hx
     simp [hx]
   · dsimp only

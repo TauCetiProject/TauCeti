@@ -36,12 +36,12 @@ map is `⁅Eₙ(A), SLₙ(A, I)⁆ = ⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.specialIdealAlgebraicK1.mennickeGroupEquiv`: the isomorphism `C_I ≃* SK₁(A, I)`.
 * `TauCeti.specialIdealAlgebraicK1.liftSL`: the homomorphism `SK₁(A, I) →* C` induced by a
   homomorphism on `SLₙ(A, I)`, `n ≥ 3`, invariant under conjugation by elementary matrices.
-* `TauCeti.specialIdealAlgebraicK1.commutatorQuotientEquiv`: the isomorphism
-  `SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆ ≃* SK₁(A, I)` for `n ≥ 3`.
 
 ## Main results
 
 * `TauCeti.specialIdealAlgebraicK1.ofMennickeGroup_injective`: `C_I →* SK₁(A, I)` is injective.
+* `Ideal.MennickeGroup.of_surjective`: every element of `C_I` is a symbol `[b/a]`, and
+  `Ideal.MennickeGroup.exists_snd_ne_zero`: one with `b ≠ 0` if `I ≠ 0`.
 * `TauCeti.specialIdealAlgebraicK1.mkSL_two_eq_one_iff`: the class of a matrix of `SL₂(A, I)` is
   trivial exactly when the generator of `C_I` attached to its first row is trivial.
 * `TauCeti.specialIdealAlgebraicK1.mennickeGroupEquiv_symm_map`: the isomorphism is natural in the
@@ -53,8 +53,6 @@ map is `⁅Eₙ(A), SLₙ(A, I)⁆ = ⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.specialIdealAlgebraicK1.map_ker_mkSL`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_eq_one_iff_mem_commutator`: its kernel is
   `⁅Eₙ(A), SLₙ(A, I)⁆`.
-* `TauCeti.specialIdealAlgebraicK1.extendSLKer_mem_commutator_iff`: injective stability, membership
-  in these commutator subgroups is detected after extension by the identity.
 
 ## References
 
@@ -104,6 +102,28 @@ def mennickeGroupEquiv : MennickeGroup I ≃* specialIdealAlgebraicK1 I.toTwoSid
 theorem mennickeGroupEquiv_apply (x : MennickeGroup I) :
     mennickeGroupEquiv I x = ofMennickeGroup I x :=
   (rfl)
+
+/-- **Every element of the universal Mennicke group is a symbol** `[b/a]` over a Dedekind domain.
+-/
+theorem _root_.Ideal.MennickeGroup.of_surjective :
+    Function.Surjective (MennickeGroup.of : MennickePair I → MennickeGroup I) := fun x ↦ by
+  obtain ⟨p, hp⟩ := mennickeSymbol_surjective_of_dimensionLEOne (mennickeGroupEquiv I x)
+  exact ⟨p, (mennickeGroupEquiv I).injective (by rw [← hp, mennickeGroupEquiv_apply,
+    ofMennickeGroup_of])⟩
+
+/-- Over a Dedekind domain, every element of the universal Mennicke group of a nonzero ideal is a
+symbol `[b/a]` with `b ≠ 0`. For the zero ideal the only pair is `(1, 0)`. -/
+theorem _root_.Ideal.MennickeGroup.exists_snd_ne_zero (hI : I ≠ ⊥) (x : MennickeGroup I) :
+    ∃ p : MennickePair I, p.snd ≠ 0 ∧ MennickeGroup.of p = x := by
+  obtain ⟨p, rfl⟩ := MennickeGroup.of_surjective x
+  by_cases hp : p.snd = 0
+  · -- Here `a` is a unit, and `[0/a] = [t a/a]` for any nonzero `t ∈ I`.
+    obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
+    have h := p.isCoprime
+    rw [hp, isCoprime_zero_right] at h
+    exact ⟨p.shiftSnd t ht, by simpa [hp] using ⟨ht0, h.ne_zero⟩,
+      MennickeGroup.isMennickeSymbol_of.map_shiftSnd _ _ _⟩
+  · exact ⟨p, hp, rfl⟩
 
 /-- `SK₁(A, I) ≃* C_I` is a left inverse of `C_I →* SK₁(A, I)`. -/
 @[simp]
@@ -251,51 +271,6 @@ theorem commutator_top_ker_map_quotientMk :
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ :=
   le_antisymm ((commutator_le_map_ker_mkSL n I).trans (map_ker_mkSL I hn).le)
     (Subgroup.commutator_mono le_top le_rfl)
-
-include hn in
-/-- **Injective stability.** Over a Dedekind domain and for `3 ≤ n ≤ m`, a matrix of `SLₙ(A, I)`
-lies in `⁅Eₙ(A), SLₙ(A, I)⁆` exactly when its extension by the identity lies in
-`⁅Eₘ(A), SLₘ(A, I)⁆`. -/
-theorem extendSLKer_mem_commutator_iff {m : ℕ} (hnm : n ≤ m)
-    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    ((Fin.castLEEmb hnm).extendSLKer (Ideal.Quotient.mk I) g : SpecialLinearGroup (Fin m) A) ∈
-        ⁅(elementarySubgroup (Fin m) A).comap SpecialLinearGroup.toGL,
-          (SpecialLinearGroup.map (n := Fin m) (Ideal.Quotient.mk I)).ker⁆ ↔
-      (g : SpecialLinearGroup (Fin n) A) ∈
-        ⁅(elementarySubgroup (Fin n) A).comap SpecialLinearGroup.toGL,
-          (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ := by
-  rw [← mkSL_eq_one_iff_mem_commutator (hn.trans hnm), mkSL_extendSLKer_castLEEmb,
-    mkSL_eq_one_iff_mem_commutator hn]
-
-variable (I) in
-/-- **`SK₁(A, I)` in finite rank.** Over a Dedekind domain and for `n ≥ 3`, the class map induces an
-isomorphism `SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆ ≃* SK₁(A, I)`. -/
-def commutatorQuotientEquiv :
-    (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ⧸
-        ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
-          (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆.subgroupOf
-            (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ≃*
-      specialIdealAlgebraicK1 I.toTwoSided :=
-  QuotientGroup.liftEquiv _
-    (mkSL_surjective (hasStableRangeLE_two_of_dimensionLEOne A) (Nat.le_of_succ_le hn)) (by
-      rw [commutator_top_ker_map_quotientMk I hn, ← map_ker_mkSL I hn, Subgroup.subgroupOf,
-        Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _)])
-
-/-- The isomorphism `SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆ ≃* SK₁(A, I)` sends the coset of `g` to the
-class of `g`. -/
-@[simp]
-theorem commutatorQuotientEquiv_mk
-    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    commutatorQuotientEquiv I hn (QuotientGroup.mk g) = mkSL n I g :=
-  QuotientGroup.liftEquiv_mk ..
-
-/-- The inverse isomorphism `SK₁(A, I) ≃* SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆` sends the class of `g`
-to the coset of `g`. -/
-@[simp]
-theorem commutatorQuotientEquiv_symm_mkSL
-    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    (commutatorQuotientEquiv I hn).symm (mkSL n I g) = QuotientGroup.mk g := by
-  rw [MulEquiv.symm_apply_eq, commutatorQuotientEquiv_mk]
 
 end FiniteRank
 

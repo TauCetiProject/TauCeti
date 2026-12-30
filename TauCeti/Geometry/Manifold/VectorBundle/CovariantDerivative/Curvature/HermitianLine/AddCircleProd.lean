@@ -37,7 +37,7 @@ cohomology:
   (`CovariantDerivative.IsHermitianLine.`
   `integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass`).
   Applied to the Riemann surface `N = ℂ ⧸ (pℤ + iℤ)`, whose fundamental class is carried to
-  `-[ℝ / pℤ] × [ℝ / ℤ]` by `[z] ↦ ([Re z], [Im z])`
+  `[ℝ / pℤ] × [ℝ / ℤ]` by `[z] ↦ ([Re z], [Im z])`
   (`TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`), this
   gives `⟨e(V), [ℝ / pℤ] × γ_*[ℝ / ℤ]⟩ = 0` for every smooth loop `γ`, and by Whitney
   approximation for every continuous loop
@@ -152,9 +152,9 @@ theorem
       complexHomologicalOrientation (ℂ ⧸ rectangularLattice p 1) :=
     complexHomologicalOrientation_def.symm
   rw [hcx] at h₀
-  -- The class of the torus is `g_*[N]` for the reversed complex orientation of `N`.
+  -- The class of the torus is `g_*[N]` for the complex orientation of `N`.
   have htorus :=
-    singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg_intFundamentalClass
+    singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_intFundamentalClass
       p 1 γ' ∞
   rw [← htorus, hgc,
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
@@ -162,8 +162,7 @@ theorem
   -- Evaluating with unit coefficients on `g_*[N]` is evaluating the class itself.
   refine (HomologicalOrientation.evalFundamentalClass_eq_singularKronecker_integralCohomologyEquiv
     _ _ _ _).symm.trans ?_
-  rw [HomologicalOrientation.evalFundamentalClass_neg, LinearMap.neg_apply, neg_eq_zero,
-    HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
+  rw [HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
     integralCoeffIso_hom_apply]
   exact_mod_cast h₀
 
