@@ -90,6 +90,9 @@ need to be measurable.
   `TauCeti.lintegral_setLIntegral_mul_right`, `TauCeti.lintegral_setLIntegral_add_right`,
   `TauCeti.lintegral_setLIntegral_div_right`, `TauCeti.lintegral_setLIntegral_sub_right`:
   factoring out the parameter measure when integrating right-translated lower Lebesgue integrals.
+* `TauCeti.measure_eq_zero_of_ae_ae_mul_notMem`, `TauCeti.measure_eq_zero_of_ae_ae_add_notMem`: a
+  null-measurable set avoided by almost all products `x * z`, for `x` distributed by a
+  right-invariant measure and `z` by a nonzero measure, is null.
 * `TauCeti.lintegral_lintegral_mul_right_eq_self`,
   `TauCeti.lintegral_lintegral_add_right_eq_self`:
   `∫⁻ x, ∫⁻ z, K (x * g z, z) = ∫⁻ x, ∫⁻ z, K (x, z)` for a measurable function `K`.
@@ -291,6 +294,23 @@ theorem lintegral_setLIntegral_div_right [MeasurableInv G] (hf : AEMeasurable f 
     (hg : AEMeasurable g (ν.restrict s)) :
     ∫⁻ x, ∫⁻ z in s, f (x / g z) ∂ν ∂μ = ν s * ∫⁻ x, f x ∂μ := by
   rw [lintegral_lintegral_div_right hf hg, Measure.restrict_apply_univ]
+
+/-- For a right-invariant `s`-finite measure `μ` and a nonzero `s`-finite measure `ν` on a group,
+a null-measurable set `s` such that `x * z ∉ s` for `μ`-almost every `x` and `ν`-almost every `z`
+is `μ`-null. -/
+@[to_additive
+/-- For a right-invariant `s`-finite measure `μ` and a nonzero `s`-finite measure `ν` on an
+additive group, a null-measurable set `s` such that `x + z ∉ s` for `μ`-almost every `x` and
+`ν`-almost every `z` is `μ`-null. -/]
+theorem measure_eq_zero_of_ae_ae_mul_notMem {ν : Measure G} [SFinite ν] [NeZero ν] {s : Set G}
+    (hs : NullMeasurableSet s μ) (h : ∀ᵐ x ∂μ, ∀ᵐ z ∂ν, x * z ∉ s) : μ s = 0 := by
+  have hzero : ∫⁻ x, ∫⁻ z, s.indicator 1 (x * z) ∂ν ∂μ = 0 := by
+    refine lintegral_eq_zero_of_ae_eq_zero (h.mono fun x hx ↦ ?_)
+    exact lintegral_eq_zero_of_ae_eq_zero (hx.mono fun z hz ↦ indicator_of_notMem hz _)
+  rw [lintegral_lintegral_mul_right (f := s.indicator 1) (aemeasurable_one.indicator₀ hs)
+    aemeasurable_id',
+    lintegral_indicator_one₀ hs] at hzero
+  exact (mul_eq_zero.1 hzero).resolve_left (NeZero.ne _)
 
 end LIntegral
 
