@@ -54,17 +54,23 @@ namespace ChainComplex
 
 variable {C : Type*} [Category* C] [Abelian C]
 
+/-- A morphism `π : K ⟶ M[0]` is a quasi-isomorphism in degree `0` exactly when `K₁ ⟶ K₀ ⟶ M` is
+exact and `K₀ ⟶ M` is an epimorphism. -/
+lemma quasiIsoAt_zero_iff_exact_and_epi_f_zero {K : ChainComplex C ℕ} {M : C}
+    (π : K ⟶ (single₀ C).obj M) :
+    QuasiIsoAt π 0 ↔ (ShortComplex.mk (K.d 1 0) (π.f 0)
+      (by rw [← π.comm 1 0, single_obj_d, comp_zero])).Exact ∧ Epi (π.f 0) :=
+  (quasiIsoAt₀_iff π).trans <| ShortComplex.quasiIso_iff_of_zeros'
+    ((shortComplexFunctor' C (ComplexShape.down ℕ) 1 0 0).map π) (K.shape _ _ (by simp))
+    (single_obj_d (ComplexShape.down ℕ) ..) (single_obj_d (ComplexShape.down ℕ) ..)
+
 /-- An augmentation inducing an isomorphism on zeroth homology presents its target as the
 cokernel of the first differential. Only the degree-zero quasi-isomorphism is needed. -/
 noncomputable def isColimitCokernelCoforkOfQuasiIsoAt (K : ChainComplex C ℕ) {M : C}
     (π : K ⟶ (single₀ C).obj M) [QuasiIsoAt π 0] :
     IsColimit (CokernelCofork.ofπ (f := K.d 1 0) (π.f 0)
       (by rw [← π.comm 1 0, single_obj_d, comp_zero])) := by
-  have h := (ShortComplex.quasiIso_iff_of_zeros'
-    ((shortComplexFunctor' C (ComplexShape.down ℕ) 1 0 0).map π)
-    (K.shape _ _ (by simp))
-    (single_obj_d (ComplexShape.down ℕ) ..) (single_obj_d (ComplexShape.down ℕ) ..)).mp
-      ((quasiIsoAt_iff' π 1 0 0 (by simp [prev]) (by simp)).mp inferInstance)
+  have h := (quasiIsoAt_zero_iff_exact_and_epi_f_zero π).1 inferInstance
   letI := h.2
   exact h.1.gIsCokernel
 
@@ -116,13 +122,10 @@ lemma quasiIsoAt₀_of_map {D : Type*} [Category* D] [Abelian D]
     [PreservesColimit (parallelPair (K.d 1 0) 0) F]
     (ρ : (F.mapHomologicalComplex (ComplexShape.down ℕ)).obj K ⟶ (single₀ D).obj (F.obj M))
     (hρ : ρ.f 0 = F.map (π.f 0)) : QuasiIsoAt ρ 0 := by
-  rw [quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros' _
-    (((F.mapHomologicalComplex (ComplexShape.down ℕ)).obj K).shape 0 0 (by simp))
-    (single_obj_d (ComplexShape.down ℕ) ..) (single_obj_d (ComplexShape.down ℕ) ..)]
+  rw [quasiIsoAt_zero_iff_exact_and_epi_f_zero]
   have hcolim := CokernelCofork.mapIsColimit _ (K.isColimitCokernelCoforkOfQuasiIsoAt π) F
-  -- Expose the short-complex constructor and mapped differential explicitly, so the
-  -- cokernel presentation matches without unfolding the mapped complex implicitly.
-  dsimp only [shortComplexFunctor', sc']
+  -- Expose the mapped differential explicitly, so the cokernel presentation matches without
+  -- unfolding the mapped complex implicitly.
   simp only [Functor.mapHomologicalComplex_obj_d, hρ]
   exact (ShortComplex.exact_and_epi_g_iff_g_is_cokernel _).mpr ⟨hcolim⟩
 

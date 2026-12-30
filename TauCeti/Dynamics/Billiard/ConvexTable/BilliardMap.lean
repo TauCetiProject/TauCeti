@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Dynamics.Billiard.GeneratingFunction
 import TauCeti.Dynamics.Billiard.Inverse
+import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
 # The billiard ball map of a convex table in the coordinates `(s, δ)`
@@ -542,6 +543,13 @@ theorem mapsTo_billiardMap :
   obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective x
   rw [T.billiardMap_mk s hδ]
   exact ⟨mem_univ _, T.billiardLift_snd_mem_Ioo hδ⟩
+
+/-- The billiard ball map sends the graph `{δ = ψ(s)}` into itself exactly when the billiard lift
+sends every state `(s, ψ(s))` to a state of the same form. -/
+theorem mapsTo_billiardMap_graph_iff {ψ : AddCircle ℓ → Ioo 0 Real.pi} :
+    MapsTo T.billiardMap {z | z.2 = (ψ z.1 : ℝ)} {z | z.2 = (ψ z.1 : ℝ)} ↔
+      ∀ s : ℝ, (T.billiardLift (s, ψ s)).2 = ψ (T.billiardLift (s, ψ s)).1 :=
+  mapsTo_graph_iff_of_lift (ψ := fun θ ↦ (ψ θ : ℝ)) fun s ↦ T.billiardMap_mk s (ψ s).property
 
 /-! ### Time reversal -/
 
