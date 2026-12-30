@@ -219,8 +219,8 @@ theorem CellChainSystem.IsRepresenting.exists_units_smul_eq
     fun h ↦ disjoint_left.1 (hUκ x y y' h₀' hyx' hy') h hmem
   have h₁ := hC.homologyMap_cubicalHomologyKunnethPair_eq hS h₀ hyx (hκB x) ha hB
   have h₂ := hC'.homologyMap_cubicalHomologyKunnethPair_eq hS' h₀ hyx (hκB x) ha hB
-  refine (localHomologyRestriction_eq_smul_of_cross_eq_smul (ho x y) (hF x y h₀ hyx) (by omega)
-    (hE x (by omega)) g (fun r r' h ↦ hκj x y h₀ hyx ((hgκ _).symm.trans
+  refine (localHomologyRestriction_eq_smul_of_cubicalHomologyKunnethPair_eq_smul (ho x y)
+    (hF x y h₀ hyx) (by omega) (hE x (by omega)) g (fun r r' h ↦ hκj x y h₀ hyx ((hgκ _).symm.trans
       ((congrArg Subtype.val h).trans (hgκ _)))) (q, w) hB (μ₁ := μ x y) (μ₂ := ν y)
       (c := (((v x)⁻¹)⁻¹ : kˣ) * ((v y)⁻¹ : kˣ)) ?_ ?_).trans ?_
   · -- The boundary of a relative fundamental class generates the local homology of `∂ U x`.

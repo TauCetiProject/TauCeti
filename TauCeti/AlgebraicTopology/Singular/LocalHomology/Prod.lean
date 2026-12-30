@@ -172,8 +172,9 @@ so the cross product of two local orientations is a local orientation
 * `TauCeti.span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_top`: the cross
   product of relative classes generating at interior points, carried along a face map, generates
   the local cubical homology at an interior point of the face.
-* `TauCeti.localHomologyRestriction_eq_smul_of_cross_eq_smul`: the local class of the first factor
-  is determined by the cross product carried along a face map, when that generates.
+* `TauCeti.localHomologyRestriction_eq_smul_of_cubicalHomologyKunnethPair_eq_smul`: the local
+  class of the first factor is determined by the cross product carried along a face map, when
+  that generates.
 * `TauCeti.localHomologyCross_comp_uliftIntSingularHomologyIso_hom`: with coefficients `ℤ`, the
   local cross product is the Künneth map of the product of pairs.
 * `TauCeti.localHomologyCross_comp_localHomologyRestriction`: the local cross product commutes with
@@ -814,7 +815,7 @@ dimension `n = p + q`, injective on `N₁ × N₂` and carrying the boundary of 
 `a = g (j₁ r.1, j₂ r.2)`. If the cross product `μ₁ × μ₂`, carried by `g`, generates the local
 homology of `Y` at `a`, and the cross product `μ₁' × μ₂` is carried to `c` times that generator,
 then the image of `μ₁'` in the local homology of `X₁` at `j₁ r.1` is `c` times that of `μ₁`. -/
-theorem localHomologyRestriction_eq_smul_of_cross_eq_smul
+theorem localHomologyRestriction_eq_smul_of_cubicalHomologyKunnethPair_eq_smul
     [T1Space X₁] [T1Space Y] {F E : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] [ChartedSpace F N₁] [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [ChartedSpace E Y] (hj₁ : IsOpenEmbedding j₁) {p q n : ℕ}

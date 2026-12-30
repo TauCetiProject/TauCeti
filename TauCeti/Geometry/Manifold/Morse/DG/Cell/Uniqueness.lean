@@ -148,7 +148,8 @@ private theorem exists_units_smul_eq_of_compl_range_eq
     (hX.nonempty_chartedSpace_compl_morseLatourCellBoundary hf x).some
   let (x : criticalPoints 𝓘(ℝ, E) f) : ChartedSpace (EuclideanSpace ℝ
       (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1).toNat)) ↥(range (j x))ᶜ :=
-    (h.nonempty_chartedSpace_compl_range_morseLatourCell hf hc x (hdense x)).some
+    (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseLatourCellBoundary hf hc x
+      (hdense x)).some
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   have (x : criticalPoints 𝓘(ℝ, E) f) := h.compactSpace_morseLatourCell hf
     (mfderiv_ne_zero_of_apply_eq hc) (x : M)

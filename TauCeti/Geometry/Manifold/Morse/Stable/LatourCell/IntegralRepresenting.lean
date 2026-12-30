@@ -394,7 +394,9 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting
   let := fun x y ↦ (hCF x y).some
   let := fun x y ↦ (hCG x y).some
   let := fun x ↦ (hCD x).some
-  let := fun x ↦ (h.nonempty_chartedSpace_compl_range_morseLatourCell hf hc x (hdense x)).some
+  let := fun x ↦
+    (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseLatourCellBoundary hf hc x
+      (hdense x)).some
   -- Orientations of the cells, and of the trajectory spaces by division.
   have hτ (x : criticalPoints 𝓘(ℝ, E) f) : Nonempty (HomologicalOrientation
       ↥(hX.morseLatourCellBoundary c x)ᶜ
