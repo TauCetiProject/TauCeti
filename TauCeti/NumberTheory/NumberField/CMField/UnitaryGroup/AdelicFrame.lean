@@ -667,6 +667,12 @@ theorem coe_rationalPointsEquiv (γ : unitaryGroupOf V.gram) :
     (V.rationalPointsEquiv γ : adelicUnitaryGroup E s) = V.rationalEmbedding γ :=
   MonoidHom.ofInjective_apply V.rationalEmbedding_injective
 
+/-- `rationalPointsEquiv.symm` is a right inverse to `rationalEmbedding`. -/
+@[simp]
+theorem rationalEmbedding_rationalPointsEquiv_symm (γ : V.rationalPoints) :
+    V.rationalEmbedding (V.rationalPointsEquiv.symm γ) = ↑γ := by
+  rw [← V.coe_rationalPointsEquiv, MulEquiv.apply_symm_apply]
+
 /-- The **finite rational points** `Γ_{V,f}` of a space with an adelic frame: the image in the
 finite adelic unitary group `G_f` of `U(J)(E⁺)` under the finite rational embedding
 `γ ↦ x_f⁻¹ γ x_f`, that is the image of the rational points `Γ_V` in `G_f`

@@ -219,15 +219,15 @@ theorem splitWeilRep_doubledDatum (a b : normOneAutomorphicCharacters E) (c : �
   have hs : Sum.elim s (-s) ∘ Equiv.refl (n ⊕ n) = Sum.elim s (-s) := by simp
   have hcard : Fintype.card (n ⊕ n) / 2 = Fintype.card n := by
     rw [Fintype.card_sum, ← two_mul, Nat.mul_div_cancel_left _ two_pos]
+  have hneg := W.pairWeilRep_negSource hu a b h₄ h₇ 1 x f'
+  simp only [map_one, pairWeilRep_one_mk_eq] at hneg
   -- `υ₁^{|n|} = a · a⁻¹ υ₁^{|n|}`, and `a⁻¹ υ₁^{|n|}` is the first character of `V⁻`.
   rw [splitWeilRep_def, hcard, ← mul_inv_cancel_left a (normOneAutomorphicRestriction W.υ ^ _),
-    ← W.pairWeilRep_one_mk_eq _ b h₄ h₇ x, doubledDatum_apply, doubledDatum_apply,
-    W.pairWeilRep_boxProd_of_source_blocks h₄ h₇ hs a _ b x (g₁ := 1) (g₂ := 1)
+    doubledDatum_apply, doubledDatum_apply,
+    W.pairWeilRep_boxProd_of_source_blocks h₄ h₇ hs a _ 1 x (g₁ := 1) (g₂ := 1)
       (by rw [Prod.mk_one_one, map_one, map_one, OneMemClass.coe_one, OneMemClass.coe_one]),
-    map_smul, W.pairWeilRep_one_mk_eq (a⁻¹ * _) b h₄ h₇ x,
-    ← W.pairWeilRep_one_mk_eq (a⁻¹ * _) (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n')
-      h₄ h₇ x,
-    ← pairWeilRep_negSource, map_one]
+    map_smul]
+  simp only [pairWeilRep_one_mk_eq, hneg]
 
 /-- **Theta functionals at split Weil translates of doubled data**: if
 `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for all data, then `Θ` at the split Weil translate by `(1, x)`
