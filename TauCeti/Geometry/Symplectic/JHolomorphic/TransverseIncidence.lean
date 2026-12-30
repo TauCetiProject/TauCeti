@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Analysis.Calculus.ImplicitFunction.ContinuousParameter
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Symplectic.JHolomorphic.UniformConvergence
 
 /-!
@@ -98,16 +99,6 @@ private theorem hasFDerivAt_comp_extChartAt_symm [IsManifold 𝓘(ℝ, ℂ) ∞ 
   exact congrArg ρ ((extChartAt I y).left_inv hw).symm
 
 omit [FiniteDimensional ℝ E] in
-/-- A `C¹` function on the target, read in the chart at `y`, is `C¹` at the image of `y`. -/
-private theorem contDiffAt_comp_extChartAt_symm {ρ : N → F} {y : N}
-    (hρ : ContMDiffAt I 𝓘(ℝ, F) 1 ρ y) :
-    ContDiffAt ℝ 1 (ρ ∘ (extChartAt I y).symm) (extChartAt I y y) := by
-  have h : ContMDiffAt 𝓘(ℝ, E) I 1 (extChartAt I y).symm (extChartAt I y y) :=
-    (contMDiffOn_extChartAt_symm (n := ∞) y).contMDiffAt (extChartAt_target_mem_nhds y)
-      |>.of_le (by simp)
-  exact (ContMDiffAt.comp (extChartAt I y y) (by rwa [extChartAt_to_inv]) h).contDiffAt
-
-omit [FiniteDimensional ℝ E] in
 /-- The derivative of `ρ ∘ u` at `x` as a composite of derivatives of coordinate expressions. -/
 private theorem fderiv_comp_fderiv_eq_mfderiv [IsManifold 𝓘(ℝ, ℂ) ∞ S] {u : S → N}
     (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) {x : S} {ρ : N → F} (hρ : ContMDiffAt I 𝓘(ℝ, F) 1 ρ (u x)) :
@@ -117,15 +108,12 @@ private theorem fderiv_comp_fderiv_eq_mfderiv [IsManifold 𝓘(ℝ, ℂ) ∞ S] 
   have hφx := extChartAt_to_inv (I := 𝓘(ℝ, ℂ)) x
   have h := hasFDerivAt_comp_extChartAt_symm hu (y := u x) (ρ := ρ) (mem_extChartAt_target x)
     (by rw [hφx]; exact mem_extChartAt_source (u x))
-    (by rw [hφx]; exact contDiffAt_comp_extChartAt_symm hρ)
+    (by rw [hφx]; exact hρ.contDiffAt_comp_extChartAt_symm)
   simp only [hφx] at h
-  have heq : ρ ∘ u =ᶠ[𝓝 x] (ρ ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ∘ extChartAt 𝓘(ℝ, ℂ) x := by
-    filter_upwards [extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) x] with w hw
-    exact congrArg (ρ ∘ u) ((extChartAt 𝓘(ℝ, ℂ) x).left_inv hw).symm
-  rw [heq.mfderiv_eq, mfderiv_comp x h.differentiableAt.mdifferentiableAt
-    (mdifferentiableAt_extChartAt (mem_chart_source ℂ x)), mfderiv_extChartAt_self,
-    mfderiv_eq_fderiv, h.fderiv]
-  exact (ContinuousLinearMap.comp_id _).symm
+  have hρu : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, F) (ρ ∘ u) x :=
+    (hρ.mdifferentiableAt (by simp)).comp x (hu.mdifferentiableAt (by simp))
+  rw [hρu.mfderiv_eq_fderiv_extChartAt_conj rfl, extChartAt_model_space_eq_id]
+  exact h.fderiv.symm
 
 /-- A continuous family of points of a chart, each the unique solution in a fixed neighbourhood of a
 condition depending on a parameter, is one of points of the surface. -/
@@ -176,7 +164,7 @@ theorem exists_continuousOn_apply_eq_iff_of_isPseudoholomorphic {u : C(S, N)}
   set ψ := extChartAt I (u x)
   have hφx : φ.symm (φ x) = x := extChartAt_to_inv x
   -- `ρ` read in the chart is `C¹` near `ψ (u x)`, and `v (φ⁻¹ z)` is jointly continuous.
-  have hρψ : ContDiffAt ℝ 1 (ρ ∘ ψ.symm) (ψ (u x)) := contDiffAt_comp_extChartAt_symm hρ
+  have hρψ : ContDiffAt ℝ 1 (ρ ∘ ψ.symm) (ψ (u x)) := hρ.contDiffAt_comp_extChartAt_symm
   have hev : Tendsto (fun p : C(S, N) × ℂ ↦ p.1 (φ.symm p.2)) (𝓝[A] u ×ˢ 𝓝 (φ x)) (𝓝 (u x)) := by
     have h := (ContinuousEval.continuous_eval.tendsto (u, φ.symm (φ x))).comp
       ((tendsto_fst.mono_right nhdsWithin_le_nhds).prodMk_nhds

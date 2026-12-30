@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Floer.Compactness.UniformLimit
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -71,19 +72,13 @@ near `x₀`. -/
 private theorem exists_contDiff_comp_self_eventuallyEq {W : Set E} (hW : IsOpen W)
     (hA : ContDiffOn ℝ 1 A W) (hA2 : ∀ x ∈ W, A x ∘L A x = -.id ℝ E) {x₀ : E} (hx₀ : x₀ ∈ W) :
     ∃ B : E → E →L[ℝ] E, ContDiff ℝ 1 B ∧ (∀ x, B x ∘L B x = -.id ℝ E) ∧ B =ᶠ[𝓝 x₀] A := by
-  obtain ⟨R, hR, hRW⟩ := nhds_basis_closedBall.mem_iff.1 (hW.mem_nhds hx₀)
-  let χ : ContDiffBump x₀ := ⟨R / 2, R, half_pos hR, half_lt_self hR⟩
-  have hρ (x : E) : x₀ + χ x • (x - x₀) ∈ W := by
-    refine hRW ?_
-    rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg χ.nonneg]
-    rcases le_or_gt R (dist x x₀) with h | h
-    · simpa [χ.zero_of_le_dist h] using hR.le
-    · rw [dist_eq_norm] at h
-      exact (mul_le_of_le_one_left (norm_nonneg _) χ.le_one).trans h.le
-  refine ⟨fun x ↦ A (x₀ + χ x • (x - x₀)), hA.comp_contDiff
-    (contDiff_const.add (χ.contDiff.smul (contDiff_id.sub contDiff_const))) hρ,
-    fun x ↦ hA2 _ (hρ x), ?_⟩
-  filter_upwards [χ.eventuallyEq_one] with x hx
+  obtain ⟨R, hR, hRW⟩ := isOpen_iff.1 hW x₀ hx₀
+  obtain ⟨ρ, hρ, hid, hρR, -⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := E) hR
+  have hρW (x : E) : x₀ + ρ (x - x₀) ∈ W := hRW (by simpa using hρR (x - x₀))
+  refine ⟨fun x ↦ A (x₀ + ρ (x - x₀)), hA.comp_contDiff (contDiff_const.add
+    ((hρ.of_le (by simp)).comp (contDiff_id.sub contDiff_const))) hρW, fun x ↦ hA2 _ (hρW x), ?_⟩
+  have hsub : Tendsto (fun x ↦ x - x₀) (𝓝 x₀) (𝓝 0) := tendsto_sub_nhds_zero_iff.2 tendsto_id
+  filter_upwards [hsub.eventually hid] with x hx
   simp [hx]
 
 omit [FiniteDimensional ℝ E] in

@@ -46,24 +46,6 @@ variable {𝕜 P E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedFiel
   [TopologicalSpace P] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-omit [IsRCLikeNormedField 𝕜] [CompleteSpace E] in
-/-- A map approximating a linear equivalence `L` with a constant `c ≤ 1 / (2 C)`, where
-`‖L⁻¹‖ ≤ C`, contracts distances at most by the factor `2 C`. -/
-private theorem _root_.ApproximatesLinearOn.norm_sub_le_two_mul {g : E → F} {L : E ≃L[𝕜] F}
-    {s : Set E} {c : ℝ≥0} (hg : ApproximatesLinearOn g (L : E →L[𝕜] F) s c) {C : ℝ}
-    (hLC : ‖(L.symm : F →L[𝕜] E)‖ ≤ C) (hc : 2 * C * c ≤ 1) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
-    ‖x - y‖ ≤ 2 * C * ‖g x - g y‖ := by
-  have hL : ‖x - y‖ ≤ C * ‖L (x - y)‖ := by
-    simpa using ((L.symm : F →L[𝕜] E).le_opNorm (L (x - y))).trans
-      (mul_le_mul_of_nonneg_right hLC (norm_nonneg _))
-  have h : ‖L (x - y)‖ ≤ ‖g x - g y‖ + c * ‖x - y‖ := by
-    have h := norm_sub_norm_le (L (x - y)) (g x - g y)
-    have h' := hg x hx y hy
-    rw [norm_sub_rev] at h'
-    exact sub_le_iff_le_add'.1 (h.trans h')
-  nlinarith [norm_nonneg (x - y),
-    mul_le_mul_of_nonneg_left h ((norm_nonneg (L.symm : F →L[𝕜] E)).trans hLC)]
-
 /-- **The implicit function theorem over a topological space of parameters.** Let `f p : E → F` be
 maps depending on a parameter `p` in a subset `A` of a topological space, with `f p₀ x₀ = 0` for
 some `p₀ ∈ A`. Suppose that for `(p, x)` near `(p₀, x₀)` with `p ∈ A` the map `f p` is
@@ -123,8 +105,10 @@ theorem exists_continuousOn_eq_zero_iff {f : P → E → F} {A : Set P} {p₀ : 
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' ?_
     (hcont.mono_left (nhdsWithin_mono p inter_subset_right)))
   filter_upwards [self_mem_nhdsWithin] with q hq
-  have h := (happ hq.1.1).norm_sub_le_two_mul hLC hcC (hζb q hq.1) (hζb p hp.1)
-  rw [hζz q hq.1, zero_sub, norm_neg] at h
-  simpa using h
+  have h := (happ hq.1.1).one_sub_mul_norm_sub_le (P := (0 : E →+ E)) C.coe_nonneg
+    (fun z _ ↦ by simpa using (L.symm : F →L[𝕜] E).le_of_opNorm_le hLC (L z))
+    (hζb q hq.1) (hζb p hp.1)
+  simp only [hζz q hq.1, zero_sub, norm_neg, zero_apply, norm_zero, add_zero] at h
+  nlinarith [norm_nonneg (ζ q - ζ p), norm_norm (ζ q - ζ p)]
 
 end TauCeti
