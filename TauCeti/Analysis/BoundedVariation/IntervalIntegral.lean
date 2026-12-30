@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.BoundedVariation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -96,11 +97,8 @@ theorem locallyIntegrable_of_ae_mem {μ : Measure ℝ} [IsLocallyFiniteMeasure �
     rw [← Measure.restrict_univ (μ := μ), ← union_compl_self N, aestronglyMeasurable_union_iff]
     constructor
     · have := hN.to_subtype
-      rw [← biUnion_of_singleton N, biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
-      intro x
-      refine (aestronglyMeasurable_const (b := H x)).congr ?_
-      filter_upwards [ae_restrict_mem (measurableSet_singleton (x : ℝ))] with y hy
-      exact congrArg H (mem_singleton_iff.mp hy).symm
+      rw [aestronglyMeasurable_restrict_iff_comap_subtypeVal hN.measurableSet]
+      exact .of_discrete
     · exact hc.comp_aestronglyMeasurable aestronglyMeasurable_id
         ((ae_restrict_of_ae hS).and (ae_restrict_mem hN.measurableSet.compl))
   intro x

@@ -1183,12 +1183,15 @@ variable {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasure μ] {
 
 include hv hB
 
+omit [SFinite ν] in
 /-- For a finite first measure, weighting an essentially bounded function by an integrable
 function of the second variable gives an integrable function on the product. -/
 theorem integrable_smul_prod {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     {ψ : X → 𝕜} (hψ : Integrable ψ ν) :
-    Integrable (fun p : Y × X ↦ ψ p.2 • v p.1 p.2) (μ.prod ν) :=
-  (hψ.comp_snd μ).smul_bdd B hv hB
+    Integrable (fun p : Y × X ↦ ψ p.2 • v p.1 p.2) (μ.prod ν) := by
+  have hi : Integrable (fun p : Y × X ↦ ψ p.2) (μ.prod ν) := by
+    simpa only [one_mul] using (integrable_const (μ := μ) (1 : 𝕜)).mul_prod hψ
+  exact hi.smul_bdd B hv hB
 
 /-- Almost every slice of an essentially bounded measurable function is integrable
 in the first variable when the first measure is finite. -/

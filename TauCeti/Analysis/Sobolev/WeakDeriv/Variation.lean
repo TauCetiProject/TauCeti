@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Convolution.Variation
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.MeasureTheory.Integral.Lebesgue.EDist
 
 /-!
 # Pointwise variation and weak derivatives on the line
@@ -41,10 +42,10 @@ of full measure. Here `w` is the weak derivative of `-H`, tested against the tra
 mollifiers by rational numbers only. -/
 theorem lintegral_enorm_le_eVariationOn_of_mollifier_tests [CompleteSpace E] {w H : ℝ → E}
     {φ : ℕ → ContDiffBump (0 : ℝ)}
-    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0))
-    (hw : LocallyIntegrable w)
     (h : ∀ (n : ℕ) (q : ℚ), ∫ y, (φ n).normed volume (q - y) • w y =
       ∫ y, deriv (fun y ↦ (φ n).normed volume (q - y)) y • H y)
+    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0))
+    (hw : LocallyIntegrable w)
     {S : Set ℝ} (hS : ∀ᵐ x, x ∈ S) :
     ∫⁻ x, ‖w x‖ₑ ≤ eVariationOn H S := by
   by_cases htop : eVariationOn H S = ∞
@@ -81,15 +82,15 @@ theorem lintegral_enorm_le_eVariationOn_of_mollifier_tests [CompleteSpace E] {w 
   refine iSup_le fun r ↦ ?_
   have hlim := tendsto_setLIntegral_enorm_normed_convolution_sub hφ hw
     (isCompact_closedBall (0 : ℝ) r)
-  have hbound := hlim.const_add (eVariationOn H S)
-  rw [add_zero] at hbound
-  refine le_of_tendsto_of_tendsto tendsto_const_nhds hbound (.of_forall fun n ↦ ?_)
-  let g := mollifier n ⋆[L, volume] w
-  have hle (x : ℝ) : ‖w x‖ₑ ≤ ‖g x‖ₑ + ‖g x - w x‖ₑ :=
-    (congrArg (‖·‖ₑ) (sub_sub_cancel (g x) (w x))).symm.le.trans eNorm_sub_le
-  refine (lintegral_mono hle).trans ?_
-  rw [lintegral_add_left (hcw n).eNorm.measurable]
-  exact add_le_add_left (le_trans (setLIntegral_le_lintegral _ _) (hn n)) _
+  suffices ∫⁻ x in Metric.closedBall (0 : ℝ) r, edist (0 : E) (w x) ≤ eVariationOn H S by
+    simpa only [eDist_eq_eNorm_sub, zero_sub, eNorm_neg] using this
+  refine lintegral_edist_le_of_tendsto (l := atTop) (g := fun _ ↦ 0)
+    (f := fun n ↦ mollifier n ⋆[L, volume] w)
+    aestronglyMeasurable_const (.of_forall fun n ↦ (hcw n).aestronglyMeasurable) ?_ ?_
+  · refine .of_forall fun n ↦ ?_
+    simp only [eDist_eq_eNorm_sub, zero_sub, eNorm_neg]
+    exact (setLIntegral_le_lintegral _ _).trans (hn n)
+  · simpa only [eDist_eq_eNorm_sub] using hlim
 
 /-- The `L¹` norm of the weak derivative of `H` on the line is at most the pointwise variation
 of `H` along any set of full measure. -/
@@ -102,8 +103,7 @@ theorem HasWeakLineDerivOn.lintegral_enorm_le_eVariationOn {H w : ℝ → E} {S 
   suffices ∫⁻ x, ‖-w x‖ₑ ≤ eVariationOn H S by simpa only [eNorm_neg] using this
   refine lintegral_enorm_le_eVariationOn_of_mollifier_tests
     (φ := ContDiffBump.shrinking two_pos)
-    (ContDiffBump.tendsto_rOut_shrinking two_pos)
-    hw.neg ?_ hS
+    ?_ (ContDiffBump.tendsto_rOut_shrinking two_pos) hw.neg hS
   intro n q
   let ρ := ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n
   have heq := (hasWeakLineDerivOn_iff h.locallyIntegrableOn h.locallyIntegrableOn_deriv).mp h

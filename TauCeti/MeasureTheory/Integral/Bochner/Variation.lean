@@ -26,12 +26,15 @@ variable {α E : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- Integrating a sequence of functions bounds the sum of successive distances between
 their integrals by the integral of the corresponding sum. -/
-theorem sum_edist_integral_le_lintegral {g : ℕ → α → E} (hg : ∀ i, Integrable (g i) μ) (n : ℕ) :
+theorem sum_edist_integral_le_lintegral {g : ℕ → α → E} {n : ℕ}
+    (hg : ∀ i ≤ n, Integrable (g i) μ) :
     ∑ i ∈ Finset.range n, edist (∫ z, g (i + 1) z ∂μ) (∫ z, g i z ∂μ) ≤
       ∫⁻ z, ∑ i ∈ Finset.range n, edist (g (i + 1) z) (g i z) ∂μ := by
-  rw [lintegral_finsetSum' _ fun i _ ↦ (hg (i + 1)).aestronglyMeasurable.edist
-    (hg i).aestronglyMeasurable]
-  exact Finset.sum_le_sum fun i _ ↦ edist_integral_le_lintegral_edist (hg (i + 1)) (hg i)
+  have hi (i : ℕ) (h : i ∈ Finset.range n) :=
+    And.intro (hg (i + 1) (Finset.mem_range.mp h)) (hg i (Finset.mem_range.mp h).le)
+  rw [lintegral_finsetSum' _ fun i h ↦ (hi i h).1.aestronglyMeasurable.edist
+    (hi i h).2.aestronglyMeasurable]
+  exact Finset.sum_le_sum fun i h ↦ edist_integral_le_lintegral_edist (hi i h).1 (hi i h).2
 
 /-- The variation of an integral is at most the integral of the variations, provided the
 sections are integrable at every point of the set where variation is measured. -/
@@ -41,6 +44,6 @@ theorem eVariationOn_integral_le_lintegral {ι : Type*} [LinearOrder ι] {F : α
   refine iSup_le ?_
   rintro ⟨n, a, ha, haS⟩
   exact (sum_edist_integral_le_lintegral (g := fun i z ↦ F z (a i))
-    (fun i ↦ hF _ (haS i)) n).trans (lintegral_mono fun _ ↦ eVariationOn.sum_le ha haS)
+    (n := n) (fun i _ ↦ hF _ (haS i))).trans (lintegral_mono fun _ ↦ eVariationOn.sum_le ha haS)
 
 end TauCeti

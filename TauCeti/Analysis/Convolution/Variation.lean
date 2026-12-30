@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Variation
 
 /-!
@@ -45,26 +47,21 @@ theorem MeasureTheory.Integrable.eVariationOn_convolution_le
       (∫⁻ z, ‖k z‖ₑ) * eVariationOn H S := by
   by_cases htop : eVariationOn H S = ∞
   · by_cases hk0 : ∫⁻ z, ‖k z‖ₑ = 0
-    · have hzero : k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] H = fun _ ↦ 0 := by
-        funext x
-        apply integral_eq_zero_of_ae
-        filter_upwards [(lintegral_eq_zero_iff' hk.aestronglyMeasurable.eNorm).1 hk0] with z hz
-        simp only [Pi.zero_apply, eNorm_eq_zero] at hz
-        simp [hz]
-      rw [hzero, eVariationOn.constant_on (by simp)]
+    · rw [← eLpNorm_one_eq_lintegral_eNorm hk.aestronglyMeasurable,
+        eLpNorm_eq_zero_iff one_ne_zero] at hk0
+      rw [convolution_congr _ hk0 .rfl, zero_convolution, eVariationOn.constant_on (by simp)]
       exact zero_le
     rw [htop, ENNReal.mul_top hk0]
     exact le_top
   have hH := (BoundedVariationOn.locallyBoundedVariationOn htop).locallyIntegrable_of_ae_mem hS
   obtain ⟨y, hy⟩ := hS.exists
-  have hint (x : ℝ) : Integrable fun z ↦ k z • H (x - z) := by
-    have hx := quasiMeasurePreserving_sub_left volume x
-    refine hk.smul_bdd (‖H y‖ + (eVariationOn H S).toReal)
-      (hH.aestronglyMeasurable.comp_quasiMeasurePreserving hx) ?_
-    filter_upwards [hx.ae hS] with z hz
-    refine (norm_le_norm_add_norm_sub' (H (x - z)) (H y)).trans ?_
+  have hb : ∀ᵐ z, ‖H z‖ ≤ ‖H y‖ + (eVariationOn H S).toReal := by
+    filter_upwards [hS] with z hz
+    refine (norm_le_norm_add_norm_sub' (H z) (H y)).trans ?_
     rw [← dist_eq_norm]
     exact add_le_add_right (BoundedVariationOn.dist_le htop hz hy) _
+  have hint := convolutionExists_of_integrable_of_ae_norm_le
+    (ContinuousLinearMap.lsmul ℝ ℝ) hk hH.aestronglyMeasurable hb
   refine iSup_le ?_
   rintro ⟨n, a, ha, -⟩
   -- For almost every `z`, all the translates `a i - z` lie in `S`.
@@ -74,7 +71,7 @@ theorem MeasureTheory.Integrable.eVariationOn_convolution_le
     _ ≤ ∫⁻ z, ∑ i ∈ Finset.range n, edist (k z • H (a (i + 1) - z))
           (k z • H (a i - z)) :=
         TauCeti.sum_edist_integral_le_lintegral (g := fun i z ↦ k z • H (a i - z))
-          (fun i ↦ hint (a i)) n
+          (n := n) (fun i _ ↦ (hint (a i)).integrable)
     _ ≤ ∫⁻ z, ‖k z‖ₑ * eVariationOn H S := by
         refine lintegral_mono_ae (hz.mono fun z hz ↦ ?_)
         simp_rw [edist_smul₀, ENNReal.smul_def, smul_eq_mul, ← Finset.mul_sum]
@@ -84,7 +81,7 @@ theorem MeasureTheory.Integrable.eVariationOn_convolution_le
 
 /-- **Mollification does not increase pointwise variation**, even when the variation of `H` is taken
 only along a set `S` of full measure. -/
-theorem ContDiffBump.eVariationOn_normed_convolution_le (ρ : ContDiffBump (0 : ℝ)) {H : ℝ → E}
+theorem ContDiffBump.eVariationOn_normed_convolution_le {c : ℝ} (ρ : ContDiffBump c) {H : ℝ → E}
     {S : Set ℝ} (hS : ∀ᵐ x, x ∈ S) :
     eVariationOn (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] H) univ ≤
       eVariationOn H S := by

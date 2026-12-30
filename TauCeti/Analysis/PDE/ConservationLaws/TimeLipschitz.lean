@@ -130,17 +130,9 @@ theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
   rw [← integral_smul, ← integral_smul]
   exact (integral_add (ht1.smul _) (ht2.smul _)).symm
 
-/-- The flux is a.e. strongly measurable if it is continuous on an a.e. range of the solution. -/
-theorem aestronglyMeasurable_flux {K : Set E} (hf : ContinuousOn f K)
-    (hu : IsWeakConservationLaw f u₀ u)
-    (hmem : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K) :
-    AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x))
-      ((volume.restrict (Ioi 0)).prod volume) :=
-  hf.comp_aestronglyMeasurable (isWeakConservationLaw_iff.1 hu).2.1 hmem
-
 /-- The flux is essentially bounded if it is Lipschitz on an a.e. range of the solution. -/
-theorem exists_ae_norm_flux_le {K : Set E} {L : ℝ≥0} (hf : LipschitzOnWith L f K)
-    (hu : IsWeakConservationLaw f u₀ u)
+theorem exists_ae_norm_flux_le {K : Set E} {L : ℝ≥0} (hu : IsWeakConservationLaw f u₀ u)
+    (hf : LipschitzOnWith L f K)
     (hmem : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K) :
     ∃ B, ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖f (u z.1 z.2)‖ ≤ B := by
   obtain ⟨-, -, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
@@ -163,8 +155,8 @@ end IsWeakConservationLaw
 `L`-Lipschitz, and variation in space at most `C`. Then
 `∫ ‖u(t, x) - u(s, x)‖ dx ≤ C L |t - s|` for almost all `s, t > 0`. -/
 theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E} {K : Set E}
-    {L : ℝ≥0} (hf : LipschitzOnWith L f K) {u₀ : ℝ → E} {u : ℝ → ℝ → E}
-    (hu : IsWeakConservationLaw f u₀ u) (huK : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ x, u t x ∈ K)
+    {L : ℝ≥0} {u₀ : ℝ → E} {u : ℝ → ℝ → E} (hu : IsWeakConservationLaw f u₀ u)
+    (hf : LipschitzOnWith L f K) (huK : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ x, u t x ∈ K)
     {C : ℝ} (hC : ∀ᵐ t ∂(volume.restrict (Ioi 0)), eVariationOn (u t) univ ≤ ENNReal.ofReal C) :
     ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ᵐ t ∂(volume.restrict (Ioi 0)),
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ ENNReal.ofReal (C * L * |t - s|) := by
@@ -172,13 +164,13 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
     ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   have hmem : ∀ᵐ z : ℝ × ℝ ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K :=
     (Measure.quasiMeasurePreserving_fst.ae huK).mono fun z hz ↦ hz z.2
-  have hfu := hu.aestronglyMeasurable_flux hf.continuousOn hmem
   obtain ⟨B, hB⟩ := hu.exists_ae_norm_flux_le hf hmem
   obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
+  have hfu : AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x)) _ :=
+    hf.continuousOn.comp_aestronglyMeasurable hum hmem
   have hfV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)),
-      eVariationOn (fun x ↦ f (u τ x)) univ ≤ L * ENNReal.ofReal C := by
-    filter_upwards [huK, hC] with τ hτK hτC
-    exact (hf.comp_eVariationOn_le fun x _ ↦ hτK x).trans (by gcongr)
+      eVariationOn (fun x ↦ f (u τ x)) univ ≤ L * ENNReal.ofReal C := (huK.and hC).mono fun _ h ↦
+    (hf.comp_eVariationOn_le fun x _ ↦ h.1 x).trans (mul_le_mul_right h.2 _)
   let ρ := ContDiffBump.shrinking (c := (0 : ℝ)) two_pos
   let P (t : ℝ) : Prop := ∀ (n : ℕ) (q : ℚ),
     ∫ x, (ρ n).normed volume (q - x) • u t x = (∫ x, (ρ n).normed volume (q - x) • u₀ x) +
@@ -193,7 +185,7 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       ((Ioc_subset_Ioi_self : Ioc r t ⊆ Ioi r).trans (Ioi_subset_Ioi hr)) (le_refl volume)
     have hle {r : ℝ} (hr : 0 ≤ r) := Measure.prod_mono (hres hr) (le_refl (volume : Measure ℝ))
     refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests (φ := ρ)
-      (ContDiffBump.tendsto_rOut_shrinking two_pos) (hut.sub hus) (fun n q ↦ ?_)
+      (fun n q ↦ ?_) (ContDiffBump.tendsto_rOut_shrinking two_pos) (hut.sub hus)
       ((hfu.mono_measure (hle hs)).ae_integrable_prodMk_right (ae_mono (hle hs) hB))).trans
       ((eVariationOn_integral_le_lintegral (F := fun τ x ↦ f (u τ x))
         (S := {x | Integrable (fun τ ↦ f (u τ x)) (volume.restrict (Ioc s t))})

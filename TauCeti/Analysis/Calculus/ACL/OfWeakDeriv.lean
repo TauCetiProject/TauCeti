@@ -104,9 +104,7 @@ private theorem contDiff_bumpDiff (k : ℕ) (s s' : ℝ) : ContDiff ℝ ∞ (bum
 private theorem integral_bumpDiff (k : ℕ) (s s' : ℝ) : ∫ t, bumpDiff k s s' t = 0 := by
   have hi (c : ℝ) :
       Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
-    ((shrinking one_pos k).contDiff_normed_sub (n := 0) volume c).continuous
-      |>.integrable_of_hasCompactSupport
-      ((shrinking one_pos k).hasCompactSupport_normed_sub volume c)
+    (shrinking (c := (0 : ℝ)) one_pos k).integrable_normed.comp_sub_left c
   simp only [bumpDiff]
   rw [integral_sub (hi s) (hi s'), integral_sub_left_eq_self, integral_sub_left_eq_self, sub_self]
 
