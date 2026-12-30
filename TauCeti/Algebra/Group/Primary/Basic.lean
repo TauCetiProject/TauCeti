@@ -231,6 +231,8 @@ theorem primaryComponent.isAddPGroup (A : Type*) [AddCommGroup A] (n : ℕ) :
 
 end AddCommGroup
 
+attribute [to_additive existing] CommGroup.primaryComponent.isPGroup
+
 namespace TauCeti
 
 variable {p : ℕ}

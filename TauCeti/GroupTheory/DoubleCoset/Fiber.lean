@@ -130,13 +130,9 @@ theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
 many orbits. The inclusion `J ≤ K` is not needed. -/
 theorem _root_.Subgroup.finite_orbitRelQuotient_of_isFiniteRelIndex (J K : Subgroup G)
     [J.IsFiniteRelIndex K] [Finite (orbitRel.Quotient K X)] : Finite (orbitRel.Quotient J X) := by
-  have : (J ⊓ K).IsFiniteRelIndex K :=
-    Subgroup.IsFiniteRelIndex.inf inferInstance inferInstance
-  have : Finite (orbitRel.Quotient (J ⊓ K : Subgroup G) X) :=
-    let h : J ⊓ K ≤ K := inf_le_right
-    have := finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := X) h
-    Finite.of_equiv _ (Equiv.sigmaFiberEquiv
-      (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h)))
+  have : Finite (orbitRel.Quotient (J ⊓ K : Subgroup G) X) := by
+    simpa only [orbitRel.Quotient, MulAction.orbitRel_subgroupOf] using
+      (inferInstance : Finite (orbitRel.Quotient (J.subgroupOf K) X))
   exact .of_surjective _ (Setoid.map_of_le_surjective
     (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) (inf_le_left : J ⊓ K ≤ J)))
 
@@ -178,9 +174,8 @@ theorem _root_.Subgroup.natCard_orbitRelQuotient_le_mul_relIndex_of_finite (J K 
   have : (J ⊓ K).IsFiniteRelIndex K :=
     Subgroup.IsFiniteRelIndex.inf inferInstance inferInstance
   have := (J ⊓ K).finite_orbitRelQuotient_of_isFiniteRelIndex (X := X) K
-  refine (Nat.card_le_card_of_surjective _ (Setoid.map_of_le_surjective
-    (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X)
-      (inf_le_left : J ⊓ K ≤ J)))).trans ?_
+  refine (TauCeti.MulAction.card_orbitRelQuotient_anti (X := X)
+    (inf_le_left : J ⊓ K ≤ J)).trans ?_
   rw [← Subgroup.inf_relIndex_right J K]
   exact natCard_orbitRelQuotient_le_mul_relIndex inf_le_right
 

@@ -22,6 +22,7 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 
@@ -56,8 +57,9 @@ The coordinates also give:
   the second one, no inversion of `y⁻¹` is orthogonal to `λ`
   (`iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add`,
   `iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), the orders
-  of the determinants of its diagonal blocks
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), its action
+  on column vectors (`TauCeti.GeneralLinear.iwahoriWeylLift_mulVec_apply`), the orders of the
+  determinants of its diagonal blocks
   (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`) and of the whole matrix
   (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), its action on transvections by conjugation
   (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
@@ -74,7 +76,7 @@ for the affine root hyperplanes and the extended affine Weyl group.
 public section
 
 open Function Equiv
-open scoped WithZero
+open scoped Matrix WithZero
 
 namespace TauCeti.GeneralLinear
 
@@ -524,6 +526,22 @@ theorem _root_.Units.iwahoriWeylLift_mem_monomialGL {n : ℕ} (u : kˣ)
     iwahoriWeylLift u w ∈ monomialGL k n := by
   rw [iwahoriWeylLift_apply]
   exact diagGL_mul_permutationGL_mem_monomialGL _ _
+
+/-- The lift of `(a, σ)` acts on column vectors by moving the coordinate at `σ⁻¹ i` to `i` and
+multiplying it by `u ^ (-a i)`. -/
+theorem iwahoriWeylLift_mulVec_apply (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) (x : ι → k) (i : ι) :
+    ((iwahoriWeylLift u g).val *ᵥ x) i = (u ^ (-(g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) := by
+  simp [iwahoriWeylLift_apply, ← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal,
+    Matrix.permMatrix_mulVec]
+
+/-- If `σ` preserves the labelling `τ` of the coordinates, then the lift of `(a, σ)` lies in the
+Levi subgroup of `τ`, the block-diagonal matrices for `τ`. -/
+theorem iwahoriWeylLift_mem_leviSubgroup {α : Type*} {τ : ι → α} (u : kˣ)
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} (hg : ∀ i, τ (g.right i) = τ i) :
+    iwahoriWeylLift u g ∈ leviSubgroup τ k := by
+  rw [iwahoriWeylLift_apply]
+  exact mul_mem (diagGL_mem_leviSubgroup τ _) (permutationGL_mem_leviSubgroup hg)
 
 /-- Conjugation by the lift of `(a, σ)` moves the entry of a matrix at `(σ⁻¹ i, σ⁻¹ j)` to the
 position `(i, j)` and multiplies it by `u ^ (a j - a i)`. -/

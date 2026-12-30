@@ -18,7 +18,8 @@ import TauCeti.Order.WithBot
 /-!
 # Stopping times and stopped paths
 
-A stopping time remains a stopping time for a larger filtration. This transports stopping
+A stopping time remains a stopping time for a larger filtration, with a larger stopping σ-algebra
+(`MeasureTheory.IsStoppingTime.measurableSpace_mono_filtration`). This transports stopping
 arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
 preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration). The
 first time of a finite set at which one of finitely many events, each known at its time, occurs is a
@@ -156,6 +157,13 @@ theorem mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     {ℱ 𝒢 : Filtration ι mΩ} {τ : Ω → WithTop ι}
     (hτ : IsStoppingTime ℱ τ) (h : ℱ ≤ 𝒢) : IsStoppingTime 𝒢 τ :=
   fun t => h t _ (hτ.measurableSet_le t)
+
+/-- The stopping σ-algebra of a stopping time grows with the filtration. Mathlib's
+`MeasureTheory.IsStoppingTime.measurableSpace_mono` compares two times for the same filtration. -/
+theorem measurableSpace_mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ 𝒢 : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (h : ℱ ≤ 𝒢) :
+    hτ.measurableSpace ≤ (hτ.mono_filtration h).measurableSpace :=
+  fun s hs ↦ ⟨iSup_mono h s hs.1, fun i ↦ h i _ (hs.2 i)⟩
 
 /-- The supremum of a countable family of stopping times is a stopping time, for any filtration:
 `{⨆ n, τ n ≤ i}` is the countable intersection of the events `{τ n ≤ i}`. -/
