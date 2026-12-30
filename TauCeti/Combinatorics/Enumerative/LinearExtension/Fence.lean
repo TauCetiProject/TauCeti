@@ -27,8 +27,8 @@ Euler zigzag number.
 
 ## Main results
 
-* `TauCeti.Fence.strictMono_comp_toFin_iff`: a word with distinct letters is strictly monotone on
-  the fence exactly when it is reverse alternating.
+* `Function.Injective.strictMono_comp_fence_toFin_iff`: a word with distinct letters is strictly
+  monotone on the fence exactly when it is reverse alternating.
 * `TauCeti.Fence.natCard_linExt`: the fence with `n` elements has `E_n` linear extensions.
 
 ## References
@@ -49,8 +49,8 @@ variable {n : ℕ}
 
 /-- A word with distinct letters in a linear order, read as a map out of the fence, is strictly
 monotone exactly when it is reverse alternating. -/
-theorem strictMono_comp_toFin_iff {L : Type*} [LinearOrder L] {u : Fin n → L}
-    (hu : Function.Injective u) :
+theorem _root_.Function.Injective.strictMono_comp_fence_toFin_iff {L : Type*} [LinearOrder L]
+    {u : Fin n → L} (hu : Function.Injective u) :
     StrictMono (u ∘ toFin) ↔ IsReverseAlternating u := by
   rw [strictMono_iff, isReverseAlternating_iff]
   refine forall₂_congr fun i h ↦ ?_
@@ -65,7 +65,7 @@ place of `xᵢ` in `w`. -/
 def linExtEquiv (n : ℕ) :
     LinExt (Fence n) n ≃ {σ : Perm (Fin n) // IsReverseAlternating σ} :=
   ((symmEquiv _ _).trans (equivFin.equivCongr (.refl _))).subtypeEquiv fun w ↦ by
-    rw [← strictMono_comp_toFin_iff (Equiv.injective _)]
+    rw [← (Equiv.injective _).strictMono_comp_fence_toFin_iff]
     simp [Function.comp_def]
 
 /-- The permutation of a linear extension `w` of the fence sends `i` to the place of `xᵢ` in `w`. -/

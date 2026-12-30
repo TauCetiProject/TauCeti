@@ -22,7 +22,7 @@ A map out of a fence is strictly monotone exactly when its values go up and down
 (`TauCeti.Fence.strictMono_iff`), so the strictly monotone bijections from the fence to `Fin n` are
 the permutations `σ` with `σ 0 < σ 1 > σ 2 < ⋯`. The comparability graph of a fence is a path
 (`TauCeti.Fence.symmGen_le_iff`), so every chain has at most two elements
-(`TauCeti.Fence.card_le_two_of_isChain`).
+(`IsChain.card_le_two_of_fence`).
 
 ## Main definitions
 
@@ -39,7 +39,8 @@ public section
 namespace TauCeti
 
 /-- The **fence** with `n` elements `x₀, …, x_{n-1}`, also called the zigzag poset, whose only
-strict relations are `x₀ < x₁ > x₂ < x₃ > ⋯`. It is a copy of `Fin n` with a different order. -/
+strict relations are `x₀ < x₁ > x₂ < x₃ > ⋯`. It is a copy of `Fin n` whose order is
+different as soon as `3 ≤ n`. -/
 @[ext]
 structure Fence (n : ℕ) where
   /-- The position of an element of the fence, counted from `0`. -/
@@ -51,7 +52,7 @@ namespace Fence
 variable {n : ℕ}
 
 /-- The bijection of the fence with `Fin n` that sends an element to its position. It is not
-monotone. -/
+monotone when `3 ≤ n`, since `x₂ < x₁`. -/
 def equivFin : Fence n ≃ Fin n where
   toFun := toFin
   invFun := mk
@@ -72,22 +73,13 @@ instance : Fintype (Fence n) := .ofEquiv _ equivFin.symm
 theorem card_eq (n : ℕ) : Fintype.card (Fence n) = n := by
   simpa using Fintype.card_congr (equivFin (n := n))
 
-instance : PartialOrder (Fence n) where
-  le x y := x = y ∨ Even x.toFin.val ∧
+instance : PartialOrder (Fence n) :=
+  haveI : IsStrictOrder (Fence n) fun x y ↦ Even x.toFin.val ∧
+      (x.toFin.val + 1 = y.toFin.val ∨ y.toFin.val + 1 = x.toFin.val) :=
+    { irrefl := by grind
+      trans := by grind }
+  partialOrderOfSO fun x y ↦ Even x.toFin.val ∧
     (x.toFin.val + 1 = y.toFin.val ∨ y.toFin.val + 1 = x.toFin.val)
-  le_refl _ := .inl rfl
-  le_trans x y z := by
-    rintro (rfl | ⟨hx, hxy⟩) (rfl | ⟨hy, hyz⟩)
-    · exact .inl rfl
-    · exact .inr ⟨hy, hyz⟩
-    · exact .inr ⟨hx, hxy⟩
-    · grind
-  le_antisymm x y := by
-    rintro (rfl | ⟨hx, hxy⟩) (h | ⟨hy, hyx⟩)
-    · rfl
-    · rfl
-    · exact h.symm
-    · grind
 
 /-- The order of the fence: distinct elements are related exactly when they are neighbours and the
 smaller one has an even position. -/
@@ -98,9 +90,8 @@ theorem le_iff {x y : Fence n} : x ≤ y ↔ x = y ∨ Even x.toFin.val ∧
 /-- The strict order of the fence: the smaller element has an even position and the larger one is
 next to it. -/
 theorem lt_iff {x y : Fence n} : x < y ↔ Even x.toFin.val ∧
-    (x.toFin.val + 1 = y.toFin.val ∨ y.toFin.val + 1 = x.toFin.val) := by
-  rw [lt_iff_le_and_ne, le_iff]
-  grind
+    (x.toFin.val + 1 = y.toFin.val ∨ y.toFin.val + 1 = x.toFin.val) :=
+  Iff.rfl
 
 instance : DecidableLE (Fence n) := fun _ _ ↦ decidable_of_iff _ le_iff.symm
 
@@ -114,8 +105,8 @@ theorem symmGen_le_iff {x y : Fence n} : Relation.SymmGen (· ≤ ·) x y ↔
   grind
 
 /-- A chain of a fence has at most two elements. -/
-theorem card_le_two_of_isChain {s : Finset (Fence n)} (hs : IsChain (· ≤ ·) (s : Set (Fence n))) :
-    s.card ≤ 2 := by
+theorem _root_.IsChain.card_le_two_of_fence {s : Finset (Fence n)}
+    (hs : IsChain (· ≤ ·) (s : Set (Fence n))) : s.card ≤ 2 := by
   by_contra! h
   obtain ⟨x, y, z, hx, hy, hz, hxy, hxz, hyz⟩ := Finset.two_lt_card_iff.1 h
   have h₁ := symmGen_le_iff.1 (hs hx hy hxy)

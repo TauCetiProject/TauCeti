@@ -20,8 +20,8 @@ import TauCeti.RingTheory.PowerSeries.Trigonometric
 /-!
 # The order and chain polytopes of a fence
 
-The chains of the fence `x₀ < x₁ > x₂ < ⋯` with `n` elements are the single elements and the pairs
-of neighbours, so its chain polytope consists of the functions `g ≥ 0` with
+The nonempty chains of the fence `x₀ < x₁ > x₂ < ⋯` with `n` elements are the single elements and
+the pairs of neighbours, so its chain polytope consists of the functions `g ≥ 0` with
 `g x₀ + g x₁ ≤ 1, g x₁ + g x₂ ≤ 1, …` (and `g x₀ ≤ 1`, which matters only for `n = 1`). The linear
 extensions of the fence are the reverse alternating permutations, and by André's theorem there are
 `E_n` of them, where `E_n` is the Euler zigzag number. Hence the order polytope and the chain
@@ -74,7 +74,7 @@ theorem mem_chainPolytope_iff {g : Fence n → ℝ} :
       grind
     simpa using h₁ _ hc
   · -- A chain is empty, a single element or a pair of neighbours.
-    have h2 := card_le_two_of_isChain hs
+    have h2 := hs.card_le_two_of_fence
     interval_cases hcard : s.card
     · simp [Finset.card_eq_zero.1 hcard]
     · obtain ⟨x, rfl⟩ := Finset.card_eq_one.1 hcard
