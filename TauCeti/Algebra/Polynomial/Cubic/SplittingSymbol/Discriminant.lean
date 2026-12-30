@@ -14,8 +14,8 @@ import TauCeti.Algebra.Polynomial.Cubic.RepeatedRoot
 
 A binary cubic has zero discriminant precisely when a determinant-one substitution
 puts a multiple zero at `(1 : 0)`. Using determinant one allows the substitution over
-a prime field to be lifted to an integral change of variables. In these coordinates
-the coefficient of `u v²` distinguishes a triple zero from a double and a simple zero.
+a finite prime field `𝔽_p` to lift to an integral change of variables. In these
+coordinates the coefficient of `u v²` distinguishes a triple zero from a double and a simple zero.
 
 The affine calculation uses `TauCeti.Polynomial.cubic_discr_eq_zero_iff`. Perfectness
 matters, for example, for inseparable cubics in characteristic three.
@@ -28,31 +28,7 @@ open scoped MatrixGroups
 
 namespace Cubic
 
-variable {K : Type*} [Field K] {P : Cubic K}
-
-/-- In the form `v² (c u + d v)` the multiple zero is triple exactly when `c = 0`. -/
-theorem splittingSymbol_eq_one_cube_iff_of_a_eq_zero_of_b_eq_zero
-    (hP : P ≠ 0) (ha : P.a = 0) (hb : P.b = 0) :
-    P.splittingSymbol = {(1, 3)} ↔ P.c = 0 := by
-  by_cases hc : P.c = 0
-  · have hd : P.d ≠ 0 := fun h ↦ hP (by ext <;> assumption)
-    have he : GeneralLinearGroup.scalar (Fin 2) (Units.mk0 P.d hd) •
-        (⟨0, 0, 0, 1⟩ : Cubic K) = P := by
-      rw [scalar_smul]
-      ext <;> simp [ha, hb, hc]
-    exact iff_of_true (by rw [← he, splittingSymbol_smul, splittingSymbol_v_cube]) hc
-  · let s : SL(2, K) := ⟨!![0, 1; -1, P.d / P.c], by simp [det_fin_two]⟩
-    have he : GeneralLinearGroup.scalar (Fin 2) (Units.mk0 P.c hc) •
-        (SpecialLinearGroup.toGL s • (⟨0, 1, 0, 0⟩ : Cubic K)) = P := by
-      rw [scalar_smul]
-      ext <;> simp [s, SpecialLinearGroup.toGL, det_fin_two, ha, hb]
-      field_simp
-    have hsym : P.splittingSymbol = {(1, 2), (1, 1)} := by
-      rw [← he, splittingSymbol_smul, splittingSymbol_smul, splittingSymbol_u_sq_mul_v]
-    rw [hsym, iff_false_intro hc]
-    decide
-
-variable [PerfectField K]
+variable {K : Type*} [Field K] [PerfectField K] {P : Cubic K}
 
 private theorem exists_smul_of_discr_eq_zero_of_a_ne_zero (h : P.discr = 0) (ha : P.a ≠ 0) :
     ∃ g : SL(2, K), (SpecialLinearGroup.toGL g • P).a = 0 ∧

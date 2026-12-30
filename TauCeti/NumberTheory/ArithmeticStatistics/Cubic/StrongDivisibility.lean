@@ -8,10 +8,11 @@ module
 public import TauCeti.Algebra.Polynomial.Cubic.DiscriminantLocus
 public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.SplittingSymbol
 public import TauCeti.RingTheory.MvPolynomial.StronglyDvd
-import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.Discriminant
+import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Algebra.Polynomial.Cubic.Basic
-import Mathlib.Data.Nat.Prime.Int
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Algebra.Polynomial.Cubic.IntegralDiscriminant
+import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.RepeatedFactor
+import TauCeti.Algebra.Polynomial.Cubic.ZMod
 
 /-!
 # Strong and weak square divisibility of binary cubic discriminants
@@ -40,21 +41,21 @@ open scoped MatrixGroups
 
 namespace TauCeti.Cubic
 
-variable {P : Cubic ℤ} {p : ℕ} {q : ℤ}
+section Substitution
 
-/-- Strong divisibility of the cubic discriminant tested on all integral lifts of
-the reduced binary cubic. -/
-theorem stronglyDvdAt_discrPoly_iff_forall_map_eq :
-    (discrPoly ℤ).StronglyDvdAt p q ![P.a, P.b, P.c, P.d] ↔
-      ∀ Q : Cubic ℤ, P.map (Int.castRingHom (ZMod p)) = Q.map (Int.castRingHom (ZMod p)) →
-        q ∣ Q.discr := by
+variable {R : Type*} [CommRing R] {P : Cubic R} {p q : R}
+
+/-- Strong divisibility tests all cubics with the same reduction under a map
+that identifies exactly the elements congruent modulo `p`. -/
+theorem stronglyDvdAt_discrPoly_iff_forall_map_eq {S : Type*} [Semiring S] {φ : R →+* S}
+    (hφ : ∀ x y : R, φ x = φ y ↔ p ∣ y - x) :
+    (discrPoly R).StronglyDvdAt p q ![P.a, P.b, P.c, P.d] ↔
+      ∀ Q : Cubic R, P.map φ = Q.map φ → q ∣ Q.discr := by
   rw [stronglyDvdAt_iff]
   constructor
   · intro h Q hQ
-    have hsub : ∀ i, (p : ℤ) ∣ ![Q.a, Q.b, Q.c, Q.d] i - ![P.a, P.b, P.c, P.d] i := by
-      rw [Cubic.ext_iff] at hQ
-      simp only [Cubic.map_a, Cubic.map_b, Cubic.map_c, Cubic.map_d, Int.coe_castRingHom,
-        ZMod.intCast_eq_intCast_iff_dvd_sub] at hQ
+    have hsub : ∀ i, p ∣ ![Q.a, Q.b, Q.c, Q.d] i - ![P.a, P.b, P.c, P.d] i := by
+      simp only [Cubic.ext_iff, Cubic.map_a, Cubic.map_b, Cubic.map_c, Cubic.map_d, hφ] at hQ
       intro i
       fin_cases i <;> simp_all
     simpa using h _ hsub
@@ -62,85 +63,42 @@ theorem stronglyDvdAt_discrPoly_iff_forall_map_eq :
     rw [eval_discrPoly]
     apply h
     ext
-    · simpa [ZMod.intCast_eq_intCast_iff_dvd_sub] using hv 0
-    · simpa [ZMod.intCast_eq_intCast_iff_dvd_sub] using hv 1
-    · simpa [ZMod.intCast_eq_intCast_iff_dvd_sub] using hv 2
-    · simpa [ZMod.intCast_eq_intCast_iff_dvd_sub] using hv 3
+    · simpa [hφ] using hv 0
+    · simpa [hφ] using hv 1
+    · simpa [hφ] using hv 2
+    · simpa [hφ] using hv 3
 
-/-- Strong divisibility of the cubic discriminant is invariant under integral substitutions. -/
+/-- Strong divisibility of the cubic discriminant is invariant under invertible substitutions. -/
 @[simp↓]
-theorem stronglyDvdAt_discrPoly_smul_iff (g : GL (Fin 2) ℤ) :
-    (discrPoly ℤ).StronglyDvdAt p q ![(g • P).a, (g • P).b, (g • P).c, (g • P).d] ↔
-      (discrPoly ℤ).StronglyDvdAt p q ![P.a, P.b, P.c, P.d] := by
-  rw [stronglyDvdAt_discrPoly_iff_forall_map_eq, stronglyDvdAt_discrPoly_iff_forall_map_eq]
-  have transport (s : GL (Fin 2) ℤ) (Q : Cubic ℤ) :
-      q ∣ (s • Q).discr ↔ q ∣ Q.discr := by
-    rw [Cubic.discr_smul, Int.isUnit_sq (GeneralLinearGroup.det s).isUnit, one_mul]
+theorem stronglyDvdAt_discrPoly_smul_iff (g : GL (Fin 2) R) :
+    (discrPoly R).StronglyDvdAt p q ![(g • P).a, (g • P).b, (g • P).c, (g • P).d] ↔
+      (discrPoly R).StronglyDvdAt p q ![P.a, P.b, P.c, P.d] := by
+  let φ := Ideal.Quotient.mk (Ideal.span {p})
+  have hφ (x y : R) : φ x = φ y ↔ p ∣ y - x := by
+    rw [eq_comm, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+  simp only [stronglyDvdAt_discrPoly_iff_forall_map_eq hφ]
   constructor
   · intro h Q hQ
-    apply (transport g Q).mp
+    apply (Cubic.dvd_discr_smul_iff g Q).mp
     apply h
     rw [← Cubic.smul_map, ← Cubic.smul_map, hQ]
   · intro h Q hQ
-    apply (transport g⁻¹ Q).mp
+    apply (Cubic.dvd_discr_smul_iff g⁻¹ Q).mp
     apply h
     rw [← Cubic.smul_map, ← hQ, ← Cubic.smul_map, map_inv, inv_smul_smul]
 
-/-- Weak divisibility of the cubic discriminant is invariant under integral substitutions. -/
+/-- Weak divisibility of the cubic discriminant is invariant under invertible substitutions. -/
 @[simp↓]
-theorem weaklyDvdAt_discrPoly_smul_iff (g : GL (Fin 2) ℤ) :
-    (discrPoly ℤ).WeaklyDvdAt p q ![(g • P).a, (g • P).b, (g • P).c, (g • P).d] ↔
-      (discrPoly ℤ).WeaklyDvdAt p q ![P.a, P.b, P.c, P.d] := by
+theorem weaklyDvdAt_discrPoly_smul_iff (g : GL (Fin 2) R) :
+    (discrPoly R).WeaklyDvdAt p q ![(g • P).a, (g • P).b, (g • P).c, (g • P).d] ↔
+      (discrPoly R).WeaklyDvdAt p q ![P.a, P.b, P.c, P.d] := by
   rw [weaklyDvdAt_iff, weaklyDvdAt_iff, stronglyDvdAt_discrPoly_smul_iff]
-  have he (Q : Cubic ℤ) : eval ![Q.a, Q.b, Q.c, Q.d] (discrPoly ℤ) = Q.discr := by simp
-  rw [he, he, Cubic.discr_smul, Int.isUnit_sq (GeneralLinearGroup.det g).isUnit, one_mul]
+  have he (Q : Cubic R) : eval ![Q.a, Q.b, Q.c, Q.d] (discrPoly R) = Q.discr := by simp
+  rw [he, he, Cubic.dvd_discr_smul_iff]
 
-variable [Fact p.Prime]
+end Substitution
 
-/-- A prime divides the discriminant exactly when an integral substitution makes
-the first two coefficients vanish modulo that prime. -/
-theorem dvd_discr_iff_exists_smul :
-    (p : ℤ) ∣ P.discr ↔ ∃ g : GL (Fin 2) ℤ, (p : ℤ) ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b := by
-  let φ := Int.castRingHom (ZMod p)
-  have hD : (p : ℤ) ∣ P.discr ↔ (P.map φ).discr = 0 := by
-    rw [Cubic.discr_map, Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  rw [hD]
-  constructor
-  · intro h
-    obtain ⟨s, hs⟩ := Cubic.discr_eq_zero_iff_exists_specialLinearGroup_smul.mp h
-    obtain ⟨g, rfl⟩ := SpecialLinearGroup.map_intCast_zmod_surjective s
-    have he : SpecialLinearGroup.toGL (SpecialLinearGroup.map φ g) =
-        GeneralLinearGroup.map φ (SpecialLinearGroup.toGL g) := by
-      ext; rfl
-    rw [he, Cubic.smul_map] at hs
-    exact ⟨_, by simpa only [Cubic.map_a, Cubic.map_b, φ, Int.coe_castRingHom,
-      ZMod.intCast_zmod_eq_zero_iff_dvd] using hs⟩
-  · rintro ⟨g, ha, hb⟩
-    rw [← Cubic.discr_smul_eq_zero_iff (GeneralLinearGroup.map φ g), Cubic.smul_map]
-    rw [Cubic.discr, Cubic.map_a, Cubic.map_b, Int.coe_castRingHom,
-      (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr ha,
-      (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hb]
-    ring
-
-/-- With a multiple zero at infinity modulo `p`, the discriminant is congruent to
-`-4 a c³` modulo `p²`. Thus the double-root case tests the leading coefficient,
-except at two. -/
-theorem sq_dvd_discr_iff_of_dvd_a_of_dvd_b (ha : (p : ℤ) ∣ P.a) (hb : (p : ℤ) ∣ P.b) :
-    (p : ℤ) ^ 2 ∣ P.discr ↔ p = 2 ∨ (p : ℤ) ∣ P.c ∨ (p : ℤ) ^ 2 ∣ P.a := by
-  have hp := (Fact.out : p.Prime)
-  have hp' := Nat.prime_iff_prime_int.mp hp
-  obtain ⟨x, hx⟩ := ha
-  obtain ⟨y, hy⟩ := hb
-  have hmod : (p : ℤ) ^ 2 ∣ P.discr - p * (-(2 ^ 2) * P.c ^ 3 * x) := by
-    refine ⟨y ^ 2 * P.c ^ 2 - 4 * p * y ^ 3 * P.d - 27 * x ^ 2 * P.d ^ 2 +
-      18 * x * y * P.c * P.d, ?_⟩
-    rw [Cubic.discr, hx, hy]
-    ring
-  have htwo : (p : ℤ) ∣ 2 ↔ p = 2 := by
-    exact_mod_cast (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two)
-  rw [dvd_iff_dvd_of_dvd_sub hmod, hx, sq (p : ℤ)]
-  simp only [mul_dvd_mul_iff_left hp'.ne_zero, hp'.dvd_mul, dvd_neg,
-    hp'.dvd_pow_iff_dvd two_ne_zero, hp'.dvd_pow_iff_dvd three_ne_zero, htwo, or_assoc]
+variable {P : Cubic ℤ} {p : ℕ} [Fact p.Prime]
 
 /-- In coordinates with a multiple zero at infinity, strong divisibility by `p²`
 requires a triple zero or the zero form modulo `p`, except at two. -/
@@ -148,7 +106,8 @@ theorem stronglyDvdAt_discrPoly_sq_iff_of_dvd_a_of_dvd_b
     (ha : (p : ℤ) ∣ P.a) (hb : (p : ℤ) ∣ P.b) :
     (discrPoly ℤ).StronglyDvdAt p ((p : ℤ) ^ 2) ![P.a, P.b, P.c, P.d] ↔
       p = 2 ∨ (p : ℤ) ∣ P.c := by
-  rw [stronglyDvdAt_discrPoly_iff_forall_map_eq]
+  rw [stronglyDvdAt_discrPoly_iff_forall_map_eq (φ := Int.castRingHom (ZMod p))
+    (fun x y ↦ ZMod.intCast_eq_intCast_iff_dvd_sub x y p)]
   constructor
   · -- Test the lift whose leading coefficient is exactly p.
     intro h
@@ -157,31 +116,18 @@ theorem stronglyDvdAt_discrPoly_sq_iff_of_dvd_a_of_dvd_b
       ext <;> simp [Q, (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr ha])
     have hp := (Fact.out : p.Prime)
     have hn : ¬ (p : ℤ) ^ 2 ∣ (p : ℤ) := by
-      exact_mod_cast Nat.not_dvd_of_pos_of_lt hp.pos (by nlinarith [hp.one_lt] : p < p ^ 2)
+      exact_mod_cast Nat.not_pos_pow_dvd hp.one_lt (by decide : 1 < 2)
     simpa only [Q, hn, or_false] using
-      (sq_dvd_discr_iff_of_dvd_a_of_dvd_b (P := Q) dvd_rfl hb).mp hQ
+      (Cubic.sq_dvd_discr_iff_of_dvd_a_of_dvd_b (P := Q) dvd_rfl hb).mp hQ
   · intro h Q hQ
     have hcast (x : ℤ) : (p : ℤ) ∣ x ↔ (x : ZMod p) = 0 :=
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).symm
     rw [Cubic.ext_iff] at hQ
     simp only [Cubic.map_a, Cubic.map_b, Cubic.map_c, Cubic.map_d, Int.coe_castRingHom] at hQ
-    apply (sq_dvd_discr_iff_of_dvd_a_of_dvd_b (p := p) _ _).mpr
+    apply (Cubic.sq_dvd_discr_iff_of_dvd_a_of_dvd_b (p := p) _ _).mpr
     · exact h.imp_right fun hc ↦ Or.inl ((hcast _).mpr (hQ.2.2.1 ▸ (hcast _).mp hc))
     · rwa [hcast, ← hQ.1, ← hcast]
     · rwa [hcast, ← hQ.2.1, ← hcast]
-
-/-- The singular residue classes of binary cubics are the zero form and the two
-splitting symbols with a repeated linear factor. -/
-theorem dvd_discr_iff_map_eq_zero_or_mem_splittingSymbolSet :
-    (p : ℤ) ∣ P.discr ↔ P.map (Int.castRingHom (ZMod p)) = 0 ∨
-      P ∈ splittingSymbolSet p {(1, 2), (1, 1)} ∨ P ∈ splittingSymbolSet p {(1, 3)} := by
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← Int.coe_castRingHom, ← Cubic.discr_map]
-  by_cases h : P.map (Int.castRingHom (ZMod p)) = 0
-  · rw [h]
-    have hz : (0 : Cubic (ZMod p)) = ⟨0, 0, 0, 0⟩ := rfl
-    simp [hz, Cubic.discr]
-  simp only [Cubic.discr_eq_zero_iff_splittingSymbol h, mem_splittingSymbolSet_iff, h,
-    ne_eq, not_false_eq_true, true_and, false_or]
 
 /-- **Strong divisibility for binary cubics.** For an odd prime the strong classes
 are the zero class and the forms with a triple projective root. At two every
@@ -191,7 +137,7 @@ theorem stronglyDvdAt_discrPoly_sq_iff :
       P.map (Int.castRingHom (ZMod p)) = 0 ∨ P ∈ splittingSymbolSet p {(1, 3)} ∨
         p = 2 ∧ (p : ℤ) ∣ P.discr := by
   by_cases hd : (p : ℤ) ∣ P.discr
-  · obtain ⟨g, ha, hb⟩ := dvd_discr_iff_exists_smul.mp hd
+  · obtain ⟨g, ha, hb⟩ := Cubic.dvd_discr_iff_exists_smul.mp hd
     have hmap : (g • P).map (Int.castRingHom (ZMod p)) = 0 ↔
         P.map (Int.castRingHom (ZMod p)) = 0 := by
       rw [← Cubic.smul_map, Cubic.smul_eq_zero_iff]
@@ -200,8 +146,7 @@ theorem stronglyDvdAt_discrPoly_sq_iff :
       ← smul_mem_splittingSymbolSet_iff g, ← hmap, and_iff_left hd]
     generalize g • P = Q at ha hb ⊢
     by_cases hQ : Q.map (Int.castRingHom (ZMod p)) = 0
-    · have hc := congrArg Cubic.c hQ
-      have hc' : (p : ℤ) ∣ Q.c := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hc
+    · have hc' := ((Cubic.map_intCast_zmod_eq_zero_iff Q p).mp hQ).2.2.1
       simp [hc', hQ]
     have hsym := Cubic.splittingSymbol_eq_one_cube_iff_of_a_eq_zero_of_b_eq_zero hQ
       (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using ha)
@@ -221,14 +166,14 @@ theorem notMem_davenportHeilbronnSet_of_weaklyDvdAt_discrPoly
     P ∉ davenportHeilbronnSet p := by
   have hd : (p : ℤ) ∣ P.discr :=
     (dvd_pow_self _ two_ne_zero).trans (by simpa using hw.dvd_eval)
-  obtain ⟨g, ha, hb⟩ := dvd_discr_iff_exists_smul.mp hd
+  obtain ⟨g, ha, hb⟩ := Cubic.dvd_discr_iff_exists_smul.mp hd
   rw [← weaklyDvdAt_discrPoly_smul_iff g] at hw
   rw [← smul_mem_davenportHeilbronnSet_iff g]
   generalize g • P = Q at ha hb hw ⊢
   have hQ : (p : ℤ) ^ 2 ∣ Q.discr := by simpa using hw.dvd_eval
   have hc := mt (stronglyDvdAt_discrPoly_sq_iff_of_dvd_a_of_dvd_b ha hb).mpr
     hw.not_stronglyDvdAt
-  have ha' := (sq_dvd_discr_iff_of_dvd_a_of_dvd_b ha hb).mp hQ
+  have ha' := (Cubic.sq_dvd_discr_iff_of_dvd_a_of_dvd_b ha hb).mp hQ
   exact notMem_davenportHeilbronnSet_of_sq_dvd_a_of_dvd_b (by tauto) hb
 
 /-- **Weak divisibility for binary cubics.** These are exactly the forms of type

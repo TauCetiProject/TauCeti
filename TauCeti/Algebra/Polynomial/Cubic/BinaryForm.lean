@@ -384,6 +384,12 @@ theorem discr_smul (g : GL (Fin 2) R) (P : Cubic R) :
     ring
   rw [hP, Units.inv_mul, one_pow, one_mul]
 
+/-- Invertible substitutions preserve divisibility of the discriminant by any element. -/
+@[simp↓]
+theorem dvd_discr_smul_iff (g : GL (Fin 2) R) (P : Cubic R) {q : R} :
+    q ∣ (g • P).discr ↔ q ∣ P.discr := by
+  rw [discr_smul, ((GeneralLinearGroup.det g).isUnit.pow 2).dvd_mul_left]
+
 /-- The action preserves vanishing of the discriminant. -/
 theorem discr_smul_eq_zero_iff (g : GL (Fin 2) R) (P : Cubic R) :
     (g • P).discr = 0 ↔ P.discr = 0 := by

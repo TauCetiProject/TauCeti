@@ -7,16 +7,18 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.NumberTheory.ArithmeticStatistics.Cubic.StrongDivisibility
 import TauCeti.NumberTheory.GeometricSieve.Ekedahl
 
 /-!
 # The geometric sieve for maximal binary cubics
 
-In the large-prime tail for cubic discriminants, nonmaximal forms can be counted
-by switching to overrings of index `p`. The remaining forms have strongly divisible
-discriminant at the prime in question. The quantitative Ekedahl sieve bounds their
-number in any bounded coefficient region dilated by `X ^ (1/4)`.
+In the large-prime tail for irreducible cubic forms, one counts forms divisible
+by `p` by dividing all coefficients by `p`. For the other forms nonmaximal at `p`,
+one switches to overrings of index `p`. Among forms maximal at `p`, divisibility
+of the discriminant by `p²` is always strong. The quantitative Ekedahl sieve bounds
+their number in any bounded coefficient region dilated by `X ^ (1/4)`.
 
 This counts integral forms, with each form counted once even if several primes
 qualify. Passing to orbit counts also requires control of the cusp.
@@ -59,9 +61,8 @@ theorem exists_ncard_exists_prime_mem_davenportHeilbronnSet_sq_dvd_discr_le
   · rintro P ⟨hP, p, hp, hMp, hmax, hd⟩
     let : Fact p.Prime := ⟨hp⟩
     refine ⟨?_, p, hp, hMp, ?_⟩
-    · have he : (fun i ↦ (![P.a, P.b, P.c, P.d] i : ℝ)) = ![(P.a : ℝ), P.b, P.c, P.d] := by
-        funext i
-        fin_cases i <;> rfl
+    · have he : (fun i ↦ (![P.a, P.b, P.c, P.d] i : ℝ)) = ![(P.a : ℝ), P.b, P.c, P.d] :=
+        (FinVec.map_eq (fun x : ℤ ↦ (x : ℝ)) ![P.a, P.b, P.c, P.d]).symm
       rwa [he]
     · refine Or.resolve_right (dvd_eval_iff_stronglyDvdAt_or_weaklyDvdAt.mp ?_)
         (fun hw ↦ notMem_davenportHeilbronnSet_of_weaklyDvdAt_discrPoly hw hmax)
