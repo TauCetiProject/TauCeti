@@ -98,18 +98,16 @@ private lemma shift₁_associator_of_isKFlat (K M N : CochainComplex D ℤ) (n :
     (LaxMonoidal.associativity Q K M N)
   have hS := congrArg Q.map (CochainComplex.mapBifunctorShift₁Iso_hom_comp_associator K M N n)
   have h₁ := congrArg (· ▷ Q.obj N) (shift₁_comp_μ K M n)
-  have h₂ := (tensorRight (Q.obj N)).commShiftIso_hom_naturality
-    (LaxMonoidal.μ Q K M) n
-  have h₃ := MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft (Q.obj K)
+  have h₂ := MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft (Q.obj K)
     (LaxMonoidal.μ Q M N) n
   have h₄ := (Q.commShiftIso n).hom.naturality (α_ K M N).hom
   rw [← cancel_mono ((Q.obj K ◁ LaxMonoidal.μ Q M N ≫ LaxMonoidal.μ Q K (M ⊗ N))⟦n⟧')]
   simp only [Functor.map_comp, Functor.comp_map, MonoidalCategory.comp_whiskerRight,
     Category.assoc] at hα hS h₁ h₄ ⊢
-  simp only [Functor.flip_obj_map, MonoidalCategory.curriedTensor_map_app] at h₂
   -- Evaluate both sides on complexes, where the comparison of shifts is that of total complexes.
-  rw [← hα, ← reassoc_of% h₂, reassoc_of% h₁, reassoc_of% shift₁_comp_μ (K ⊗ M) N n, ← h₄,
-    reassoc_of% h₃, shift₁_comp_μ K (M ⊗ N) n, MonoidalCategory.whisker_exchange_assoc,
+  rw [← hα, MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight_assoc,
+    reassoc_of% h₁, reassoc_of% shift₁_comp_μ (K ⊗ M) N n, ← h₄,
+    reassoc_of% h₂, shift₁_comp_μ K (M ⊗ N) n, MonoidalCategory.whisker_exchange_assoc,
     ← MonoidalCategory.associator_naturality_left_assoc]
   simp only [Functor.comp_obj]
   rw [← LaxMonoidal.associativity_assoc, ← reassoc_of% hS,
@@ -188,10 +186,8 @@ private lemma map_app_shift₁_associator_comp {A X Y Z : DerivedCategory D} {n 
               (X ◁ ((θ).hom.app Y).app Z)⟦n⟧' =
       ((θ).hom.app A).app Z ≫ (f ≫ (((θ).hom.app X).app Y)⟦n⟧') ▷ Z ≫
         ((tensorRight Z).commShiftIso n).hom.app (X ⊗ Y) ≫ (α_ X Y Z).hom⟦n⟧' := by
-  have h := (tensorRight Z).commShiftIso_hom_naturality (((θ).hom.app X).app Y) n
-  simp only [Functor.flip_obj_map, MonoidalCategory.curriedTensor_map_app] at h
   rw [map_associator_comp, ← derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorRight_assoc,
-    ← reassoc_of% h,
+    MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight_assoc,
     MonoidalCategory.map_app_eq_of_isoCurriedTensor θ, MonoidalCategory.comp_whiskerRight]
   simp only [Category.assoc, Iso.inv_hom_id_app_app_assoc, MonoidalCategory.curriedTensor_obj_obj]
 
@@ -203,9 +199,8 @@ private lemma obj_map_shift₂_comp {A X Y Z : DerivedCategory D} {n : ℤ}
             (X ◁ ((θ).hom.app Y).app Z)⟦n⟧' =
       ((θ).hom.app X).app A ≫ X ◁ (g ≫ (((θ).hom.app Y).app Z)⟦n⟧') ≫
         ((tensorLeft X).commShiftIso n).hom.app (Y ⊗ Z) := by
-  have h := (tensorLeft X).commShiftIso_hom_naturality (((θ).hom.app Y).app Z) n
-  simp only [MonoidalCategory.curriedTensor_obj_map] at h
-  rw [← derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorLeft_assoc, ← h,
+  rw [← derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorLeft_assoc,
+    MonoidalCategory.commShiftIso_tensorLeft_hom_app_comp_shift_whiskerLeft,
     MonoidalCategory.obj_map_eq_of_isoCurriedTensor θ, MonoidalCategory.whiskerLeft_comp]
   simp only [Category.assoc, Iso.inv_hom_id_app_app_assoc, MonoidalCategory.curriedTensor_obj_obj]
 

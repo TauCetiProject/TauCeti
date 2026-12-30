@@ -109,17 +109,15 @@ theorem commShiftIso_tensorLeft_whiskerRight_associator (X Y Z : C) (a : A) :
   have hβ : ((tensorLeft X).commShiftIso a).hom.app Y ▷ Z ≫ (β_ X Y).hom⟦a⟧' ▷ Z =
       (β_ X (Y⟦a⟧)).hom ▷ Z ≫ ((tensorRight X).commShiftIso a).hom.app Y ▷ Z := by
     rw [← comp_whiskerRight, commShiftIso_tensorLeft_braiding, comp_whiskerRight]
-  have h₁ : (β_ X Y).hom⟦a⟧' ▷ Z ≫ ((tensorRight Z).commShiftIso a).hom.app (Y ⊗ X) =
-      ((tensorRight Z).commShiftIso a).hom.app (X ⊗ Y) ≫ ((β_ X Y).hom ▷ Z)⟦a⟧' :=
-    (tensorRight Z).commShiftIso_hom_naturality (β_ X Y).hom a
-  have h₂ : X ◁ ((tensorRight Z).commShiftIso a).hom.app Y ≫ (β_ X ((Y ⊗ Z)⟦a⟧)).hom =
+  have hn : X ◁ ((tensorRight Z).commShiftIso a).hom.app Y ≫ (β_ X ((Y ⊗ Z)⟦a⟧)).hom =
       (β_ X (Y⟦a⟧ ⊗ Z)).hom ≫ ((tensorRight Z).commShiftIso a).hom.app Y ▷ X :=
     braiding_naturality_right _ _
   -- Move `X` past `Y ⊗ Z`, which reduces to a shift of the first factor.
   rw [← cancel_mono ((β_ X (Y ⊗ Z)).hom⟦a⟧' ≫ (α_ Y Z X).hom⟦a⟧')]
   simp only [Category.assoc]
-  rw [hex, ← reassoc_of% h₁, reassoc_of% hβ, commShiftIso_tensorRight_associator_assoc,
-    commShiftIso_tensorLeft_braiding_assoc, reassoc_of% h₂, commShiftIso_tensorRight_associator,
+  rw [hex, commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight_assoc, reassoc_of% hβ,
+    commShiftIso_tensorRight_associator_assoc, commShiftIso_tensorLeft_braiding_assoc,
+    reassoc_of% hn, commShiftIso_tensorRight_associator,
     hexagon_forward_assoc, commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft]
 
 /-- A shift of the last factor of a triple tensor product can be moved out before or after applying
@@ -135,12 +133,6 @@ theorem commShiftIso_tensorLeft_associator (X Y Z : C) (a : A) :
   have hβ' : ((tensorLeft X).commShiftIso a).hom.app Z ▷ Y ≫ (β_ X Z).hom⟦a⟧' ▷ Y =
       (β_ X (Z⟦a⟧)).hom ▷ Y ≫ ((tensorRight X).commShiftIso a).hom.app Z ▷ Y := by
     rw [← comp_whiskerRight, commShiftIso_tensorLeft_braiding, comp_whiskerRight]
-  have hn : X ◁ (β_ Y Z).hom⟦a⟧' ≫ ((tensorLeft X).commShiftIso a).hom.app (Z ⊗ Y) =
-      ((tensorLeft X).commShiftIso a).hom.app (Y ⊗ Z) ≫ (X ◁ (β_ Y Z).hom)⟦a⟧' :=
-    (tensorLeft X).commShiftIso_hom_naturality (β_ Y Z).hom a
-  have hn' : (β_ X Z).hom⟦a⟧' ▷ Y ≫ ((tensorRight Y).commShiftIso a).hom.app (Z ⊗ X) =
-      ((tensorRight Y).commShiftIso a).hom.app (X ⊗ Z) ≫ ((β_ X Z).hom ▷ Y)⟦a⟧' :=
-    (tensorRight Y).commShiftIso_hom_naturality (β_ X Z).hom a
   have h₁ : (α_ (Z⟦a⟧) X Y).inv ≫ ((tensorRight X).commShiftIso a).hom.app Z ▷ Y ≫
       ((tensorRight Y).commShiftIso a).hom.app (Z ⊗ X) =
         ((tensorRight (X ⊗ Y)).commShiftIso a).hom.app Z ≫ (α_ Z X Y).inv⟦a⟧' := by
@@ -162,7 +154,8 @@ theorem commShiftIso_tensorLeft_associator (X Y Z : C) (a : A) :
   rw [← cancel_mono ((X ◁ (β_ Y Z).hom)⟦a⟧' ≫ (α_ X Z Y).inv⟦a⟧' ≫ ((β_ X Z).hom ▷ Y)⟦a⟧'),
     ← cancel_epi (α_ X Y (Z⟦a⟧)).inv]
   simp only [Category.assoc, Iso.inv_hom_id_assoc]
-  rw [h₃, ← reassoc_of% hn, reassoc_of% hβ, reassoc_of% h₂, ← hn', reassoc_of% hβ',
+  rw [h₃, commShiftIso_tensorLeft_hom_app_comp_shift_whiskerLeft_assoc, reassoc_of% hβ,
+    reassoc_of% h₂, commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight, reassoc_of% hβ',
     ← hexagon_reverse_assoc, h₁]
 
 /-- The left unitor commutes with the shifts. -/

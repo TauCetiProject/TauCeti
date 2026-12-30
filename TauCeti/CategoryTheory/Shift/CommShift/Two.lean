@@ -172,6 +172,49 @@ lemma CommShift₂.ofIso_compatibility (e : F ≅ G) (h : CommShift₂Setup D M)
     commShift_flipApp X₂ := CommShift.ofIso_compatibility
       (F := F.flip.obj X₂) (G := G.flip.obj X₂) (((flipFunctor _ _ _).mapIso e).app X₂) M }
 
+/-- The commutation with the shifts in the second variable, transported along `e`, is that of `F`
+conjugated by `e`. -/
+lemma CommShift₂.ofIso_commShiftIso_obj_hom_app (e : F ≅ G) (h : CommShift₂Setup D M)
+    [F.CommShift₂ h] (X₁ : C₁) (X₂ : C₂) (n : M) :
+    letI := CommShift₂.ofIso e h
+    ((G.obj X₁).commShiftIso n).hom.app X₂ =
+      (e.inv.app X₁).app (X₂⟦n⟧) ≫ ((F.obj X₁).commShiftIso n).hom.app X₂ ≫
+        ((e.hom.app X₁).app X₂)⟦n⟧' :=
+  -- By definition the commutation in each variable is `CommShift.ofIso`, here and below.
+  CommShift.ofIso_commShiftIso_hom_app (e.app X₁) M n X₂
+
+/-- The inverse of the commutation with the shifts in the second variable, transported along `e`, is
+that of `F` conjugated by `e`. -/
+lemma CommShift₂.ofIso_commShiftIso_obj_inv_app (e : F ≅ G) (h : CommShift₂Setup D M)
+    [F.CommShift₂ h] (X₁ : C₁) (X₂ : C₂) (n : M) :
+    letI := CommShift₂.ofIso e h
+    ((G.obj X₁).commShiftIso n).inv.app X₂ =
+      ((e.inv.app X₁).app X₂)⟦n⟧' ≫ ((F.obj X₁).commShiftIso n).inv.app X₂ ≫
+        (e.hom.app X₁).app (X₂⟦n⟧) :=
+  CommShift.ofIso_commShiftIso_inv_app (e.app X₁) M n X₂
+
+/-- The commutation with the shifts in the first variable, transported along `e`, is that of `F`
+conjugated by `e`. -/
+lemma CommShift₂.ofIso_commShiftIso_flip_obj_hom_app (e : F ≅ G) (h : CommShift₂Setup D M)
+    [F.CommShift₂ h] (X₁ : C₁) (X₂ : C₂) (n : M) :
+    letI := CommShift₂.ofIso e h
+    ((G.flip.obj X₂).commShiftIso n).hom.app X₁ =
+      (e.inv.app (X₁⟦n⟧)).app X₂ ≫ ((F.flip.obj X₂).commShiftIso n).hom.app X₁ ≫
+        ((e.hom.app X₁).app X₂)⟦n⟧' :=
+  CommShift.ofIso_commShiftIso_hom_app (F := F.flip.obj X₂) (G := G.flip.obj X₂)
+    (((flipFunctor _ _ _).mapIso e).app X₂) M n X₁
+
+/-- The inverse of the commutation with the shifts in the first variable, transported along `e`, is
+that of `F` conjugated by `e`. -/
+lemma CommShift₂.ofIso_commShiftIso_flip_obj_inv_app (e : F ≅ G) (h : CommShift₂Setup D M)
+    [F.CommShift₂ h] (X₁ : C₁) (X₂ : C₂) (n : M) :
+    letI := CommShift₂.ofIso e h
+    ((G.flip.obj X₂).commShiftIso n).inv.app X₁ =
+      ((e.inv.app X₁).app X₂)⟦n⟧' ≫ ((F.flip.obj X₂).commShiftIso n).inv.app X₁ ≫
+        (e.hom.app (X₁⟦n⟧)).app X₂ :=
+  CommShift.ofIso_commShiftIso_inv_app (F := F.flip.obj X₂) (G := G.flip.obj X₂)
+    (((flipFunctor _ _ _).mapIso e).app X₂) M n X₁
+
 end OfIso
 
 variable (F : C ⥤ D ⥤ E) [HasShift C ℤ] [HasShift D ℤ] [HasShift E ℤ] [Preadditive E]

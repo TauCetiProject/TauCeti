@@ -125,13 +125,10 @@ private lemma unitShiftsμIso_assoc {m n p mn np k : A} (hmn : m + n = mn) (hnp 
   have h₁ : (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧)).hom ▷ (𝟙_ C)⟦p⟧ ≫
       ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app ((𝟙_ C)⟦n⟧) =
         (α_ _ _ _).hom ≫ (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦p⟧)).hom := by
-    have h : (λ_ ((𝟙_ C)⟦n⟧)).hom⟦m⟧' ▷ (𝟙_ C)⟦p⟧ ≫
-        ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app ((𝟙_ C)⟦n⟧) =
-          ((tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso m).hom.app (𝟙_ C ⊗ (𝟙_ C)⟦n⟧) ≫
-            ((λ_ ((𝟙_ C)⟦n⟧)).hom ▷ (𝟙_ C)⟦p⟧)⟦m⟧' :=
-      (tensorRight ((𝟙_ C)⟦p⟧)).commShiftIso_hom_naturality (λ_ ((𝟙_ C)⟦n⟧)).hom m
     rw [shiftTensorUnitTensorIso_hom, shiftTensorUnitTensorIso_hom, comp_whiskerRight,
-      Category.assoc, h, leftUnitor_whiskerRight, Functor.map_comp,
+      Category.assoc,
+      ← commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight (λ_ ((𝟙_ C)⟦n⟧)).hom,
+      leftUnitor_whiskerRight, Functor.map_comp,
       commShiftIso_tensorRight_associator_assoc]
   have h₂ : (shiftFunctorAdd' C n m mn ((add_comm n m).trans hmn)).inv.app (𝟙_ C) ▷ (𝟙_ C)⟦p⟧ ≫
       (shiftTensorUnitTensorIso mn ((𝟙_ C)⟦p⟧)).hom =
@@ -161,6 +158,8 @@ variable (C A) in
 /-- The family of the shifts of the unit is monoidal, by the isomorphisms
 `TauCeti.unitShiftsμIso`. -/
 instance unitShiftsMonoidal : (unitShifts C A).Monoidal :=
+  -- In the coherence laws, `(unitShifts C A).obj ⟨a⟩` is `(𝟙_ C)⟦a⟧` and the tensor product of
+  -- `Discrete A` is addition, both by definition.
   Functor.CoreMonoidal.toMonoidal
     { εIso := (shiftFunctorZero C A).symm.app (𝟙_ C)
       μIso a b := unitShiftsμIso C (m := a.as) (n := b.as) rfl
@@ -174,16 +173,19 @@ instance unitShiftsMonoidal : (unitShifts C A).Monoidal :=
         simp [Discrete.functor_map_id]
       associativity := by
         rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
-        exact (congrArg _ (unitShiftsμIso_hom_comp_map _ _)).trans
-          (unitShiftsμIso_assoc rfl rfl _ rfl)
+        exact (congrArg ((unitShiftsμIso C rfl).hom ▷ (𝟙_ C)⟦c⟧ ≫ ·)
+          (unitShiftsμIso_hom_comp_map rfl (α_ (⟨a⟩ : Discrete A) ⟨b⟩ ⟨c⟩).hom)).trans
+            (unitShiftsμIso_assoc rfl rfl _ rfl)
       left_unitality := by
         rintro ⟨a⟩
-        exact ((congrArg _ (unitShiftsμIso_hom_comp_map _ _)).trans
-          (unitShiftsμIso_zero_left a)).symm
+        exact ((congrArg ((shiftFunctorZero C A).inv.app (𝟙_ C) ▷ (𝟙_ C)⟦a⟧ ≫ ·)
+          (unitShiftsμIso_hom_comp_map rfl (λ_ (⟨a⟩ : Discrete A)).hom)).trans
+            (unitShiftsμIso_zero_left a)).symm
       right_unitality := by
         rintro ⟨a⟩
-        exact ((congrArg _ (unitShiftsμIso_hom_comp_map _ _)).trans
-          (unitShiftsμIso_zero_right a)).symm }
+        exact ((congrArg ((𝟙_ C)⟦a⟧ ◁ (shiftFunctorZero C A).inv.app (𝟙_ C) ≫ ·)
+          (unitShiftsμIso_hom_comp_map rfl (ρ_ (⟨a⟩ : Discrete A)).hom)).trans
+            (unitShiftsμIso_zero_right a)).symm }
 
 /-- The unit map of the family of the shifts of the unit. -/
 @[simp]

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Shift.CommShift
-public import TauCeti.CategoryTheory.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 import TauCeti.CategoryTheory.Monoidal.Shift
 
