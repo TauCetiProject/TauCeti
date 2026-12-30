@@ -75,6 +75,10 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
   elements, if `K` is perfect.
+* `TauCeti.Langlands.LGroup.IsSemisimple.of_mapValue`: an element is semisimple if its image under a
+  change of coefficients to an extension of `K` is semisimple.
+* `TauCeti.Langlands.LGroup.isSemisimple_mapValue_iff`: so change of coefficients preserves and
+  detects semisimple elements, if `K` is perfect.
 
 ## References
 
@@ -197,9 +201,22 @@ theorem isSemisimple_inr_iff (w : W) :
 perfect. -/
 theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
     {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) := by
-  rw [isSemisimple_def, toFiniteForm_apply, mapValue_left, mapValue_right,
-    ← ConstantGroup.mapValue_semidirectPoint σ.range.subtype f ⟨x.left, _⟩, ← toFiniteForm_apply]
+  rw [isSemisimple_def, ← mapValue_toFiniteForm]
   exact ((isSemisimple_def x).mp hx).mapValue f
+
+/-- **Change of coefficients detects semisimple elements** of the L-group: an element of `G(K) ⋊ W`
+is semisimple if its image in `G(L) ⋊ W` is, for an extension `L` of `K`. -/
+theorem IsSemisimple.of_mapValue {L : Type u} [Field L] [Algebra k L] {x : LGroup σ K}
+    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x := by
+  rw [isSemisimple_def, ← mapValue_toFiniteForm] at hx
+  exact (isSemisimple_def x).mpr (.of_mapValue f hx)
+
+/-- Over a perfect field `K`, an element of `G(K) ⋊ W` is semisimple exactly when its image in
+`G(L) ⋊ W` is, for an extension `L` of `K`. -/
+@[simp]
+theorem isSemisimple_mapValue_iff [PerfectField K] {L : Type u} [Field L] [Algebra k L]
+    (f : K →ₐ[k] L) (x : LGroup σ K) : IsSemisimple (mapValue σ f x) ↔ IsSemisimple x :=
+  ⟨.of_mapValue f, fun hx ↦ hx.mapValue f⟩
 
 /-- If the order of `σ(W)` is nonzero in `K`, then the elements `(1, w)` of the L-group are
 semisimple. -/
