@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.LeftCosetModule.Action
 public import Mathlib.Data.Finsupp.Weight
+import TauCeti.NumberTheory.HeckeRing.Representation
 
 /-!
 # Hecke rings: the degree homomorphism
@@ -38,9 +39,10 @@ AINTLIB's reversed scalar action.
   on a basis element is the degree of the double coset times the product of coefficients.
 * `LeftCosetModule.degree_smul`: acting by `t` multiplies the coefficient sum by `deg t`.
 * `LeftCosetModule.deg_single`, `RingHom` laws of `deg`: Proposition 3.3.
-* `HeckeCosetModule.single_mul_single_of_mulMap_eq_of_degree`: if one product lands
-  in a double coset of product degree, the two unit basis elements multiply to its unit basis
-  element.
+* `HeckeCosetModule.mul_single_single_of_mulMap_eq_of_degree`: if one product lands in a
+  double coset of product degree, the mixed convolution of the two unit basis elements is its
+  unit basis element.
+* `HeckeCosetModule.single_mul_single_of_mulMap_eq_of_degree`: the Hecke ring specialization.
 -/
 
 public section
@@ -140,44 +142,58 @@ namespace HeckeCosetModule
 
 open scoped HeckeCosetModule
 
-variable [IsHeckeTriple Δ H H]
+section Mixed
 
-open Classical in
-/-- The sum of multiplicity-weighted degrees over the image of the product map equals the
+variable {H₁ H₂ H₃ : Subgroup G} [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+
+open Classical Representation in
+/-- The sum of multiplicity-weighted degrees for two composable double cosets equals the
 product of the two input degrees. -/
-private lemma multiplicity_degree_sum (D₁ D₂ : HeckeCoset Δ H H) :
-    ∑ D ∈ Finset.univ.image (HeckeCoset.mulMap H H H D₁.rep D₂.rep),
-      D.degree * multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D.rep : G) =
+private lemma multiplicity_degree_sum (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) :
+    ∑ D ∈ Finset.univ.image (HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep),
+      D.degree * multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D.rep : G) =
         D₁.degree * D₂.degree := by
   classical
   -- Adapt the degree calculation in `HeckeRing.GL2.multiplicity_degree_sum_eq`
-  -- (GL2/MultiplicationTable.lean) to the whole image and then a single output.
-  have hmul : single ℕ D₁ 1 * single ℕ D₂ 1 = structureConstants ℕ H H H D₁.rep D₂.rep := by
-    rw [single_mul_single]
-    exact (one_smul ℕ _).trans (one_smul ℕ _)
-  have hd := map_mul (LeftCosetModule.deg Δ H ℕ) (single ℕ D₁ 1) (single ℕ D₂ 1)
-  rw [hmul, LeftCosetModule.deg_single, LeftCosetModule.deg_single] at hd
-  rw [← sum_single ℕ (structureConstants ℕ H H H D₁.rep D₂.rep), sum_def, map_sum] at hd
-  simp only [LeftCosetModule.deg_single, nsmul_eq_mul, _root_.mul_one,
-    structureConstants_apply, Nat.cast_id] at hd
-  rw [← hd]
-  refine (Finset.sum_subset (support_structureConstants_subset ℕ D₁.rep D₂.rep) ?_).symm
-  intro D _ hD
-  have hz := notMem_support_iff.mp hD
-  rw [structureConstants_apply, Nat.cast_id] at hz
-  rw [hz, Nat.mul_zero]
+  -- (GL2/MultiplicationTable.lean). At mixed levels, the trivial representation
+  -- replaces the degree homomorphism of a single Hecke ring.
+  have : IsHeckeTriple Δ H₁ H₃ := IsHeckeTriple.trans (H₂ := H₂)
+  let ρ := Representation.trivial ℤ G ℤ
+  let v : invariants (ρ.comp H₃.subtype) := ⟨1, (mem_invariants _ _).mpr fun g ↦
+    trivial_apply ℤ (g : G) (1 : ℤ)⟩
+  have hd := DFunLike.congr_fun (HeckeCoset.invariantsHecke_comp D₁ D₂ ρ) v
+  have hmul : mul ℤ (single ℤ D₁ 1) (single ℤ D₂ 1) =
+      structureConstants ℤ H₁ H₂ H₃ D₁.rep D₂.rep := by
+    rw [mul_single_single]
+    exact (one_smul ℤ _).trans (one_smul ℤ _)
+  have hs : (structureConstants ℤ H₁ H₂ H₃ D₁.rep D₂.rep).support =
+      Finset.univ.image (HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep) := by
+    ext D
+    rw [mem_support_iff, structureConstants_apply, HeckeCoset.mem_image_mulMap_iff]
+    exact Nat.cast_ne_zero
+  rw [LinearMap.comp_apply, hmul, sum_def, hs] at hd
+  have he := congrArg Subtype.val hd
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum, Submodule.coe_smul,
+    HeckeCoset.invariantsHecke_apply, ρ, trivial_apply, Finset.sum_const, Finset.card_univ,
+    ← HeckeCoset.degree_eq_card_decompQuotient, v, nsmul_eq_mul, _root_.mul_one,
+    smul_eq_mul, structureConstants_apply] at he
+  rw [← Nat.cast_inj (R := ℤ), Nat.cast_sum, Nat.cast_mul, he]
+  exact Finset.sum_congr rfl fun D _ ↦ by rw [Nat.cast_mul, mul_comm]
 
 /-- **A product at full degree.** If one pair in the coset decomposition of `D₁ · D₂` lands
 in `D₃` and the degree of `D₃` is the product of their degrees, the corresponding unit basis
 elements multiply to the unit basis element at `D₃` over any coefficient semiring. -/
-theorem single_mul_single_of_mulMap_eq_of_degree (R : Type*) [Semiring R]
-    (D₁ D₂ D₃ : HeckeCoset Δ H H)
-    (hmulMap : ∃ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
+theorem mul_single_single_of_mulMap_eq_of_degree (R : Type*) [Semiring R]
+    (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) (D₃ : HeckeCoset Δ H₁ H₃)
+    (hmulMap : ∃ p, HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep p = D₃)
     (hdegree : D₃.degree = D₁.degree * D₂.degree) :
-    single R D₁ 1 * single R D₂ 1 = single R D₃ 1 := by
+    mul R (single R D₁ 1) (single R D₂ 1) = single R D₃ 1 := by
   classical
-  let S : Finset (HeckeCoset Δ H H) := Finset.univ.image (HeckeCoset.mulMap H H H D₁.rep D₂.rep)
-  let m (D : HeckeCoset Δ H H) := multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D.rep : G)
+  have : IsHeckeTriple Δ H₁ H₃ := IsHeckeTriple.trans (H₂ := H₂)
+  let S : Finset (HeckeCoset Δ H₁ H₃) :=
+    Finset.univ.image (HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep)
+  let m (D : HeckeCoset Δ H₁ H₃) :=
+    multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D.rep : G)
   have hmem : D₃ ∈ S := by
     obtain ⟨p, hp⟩ := hmulMap
     exact Finset.mem_image.mpr ⟨p, Finset.mem_univ _, hp⟩
@@ -192,17 +208,30 @@ theorem single_mul_single_of_mulMap_eq_of_degree (R : Type*) [Semiring R]
   have hone : m D₃ = 1 := by
     rw [hz, zero_add] at hd
     exact Nat.eq_of_mul_eq_mul_left D₃.degree_pos (hd.trans (_root_.mul_one _).symm)
-  have hall : ∀ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃ := by
+  have hall : ∀ p, HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep p = D₃ := by
     intro p
     by_contra hp
-    have hD := Finset.mem_image_of_mem (HeckeCoset.mulMap H H H D₁.rep D₂.rep)
+    have hD := Finset.mem_image_of_mem (HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep)
       (Finset.mem_univ p)
     have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Nat.zero_le _).mp hz
       _ (Finset.mem_erase.mpr ⟨hp, hD⟩)
     exact (Nat.mul_pos (HeckeCoset.degree_pos _) (hpos _ hD)).ne' hzero
-  rw [mul_def, mul_single_single_eq_single_of_mulMap_eq R D₁ D₂ D₃ hall]
+  rw [mul_single_single_eq_single_of_mulMap_eq R D₁ D₂ D₃ hall]
   unfold m at hone
   rw [hone, Nat.cast_one]
+
+end Mixed
+
+variable [IsHeckeTriple Δ H H]
+
+/-- The product criterion at full degree for the Hecke ring of a single subgroup. -/
+theorem single_mul_single_of_mulMap_eq_of_degree (R : Type*) [Semiring R]
+    (D₁ D₂ D₃ : HeckeCoset Δ H H)
+    (hmulMap : ∃ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
+    (hdegree : D₃.degree = D₁.degree * D₂.degree) :
+    single R D₁ 1 * single R D₂ 1 = single R D₃ 1 := by
+  rw [mul_def]
+  exact mul_single_single_of_mulMap_eq_of_degree R D₁ D₂ D₃ hmulMap hdegree
 
 -- A nonunit output degree in the coefficient semiring, with both input degrees greater than one.
 example (D₁ D₂ D₃ : HeckeCoset Δ H H)
