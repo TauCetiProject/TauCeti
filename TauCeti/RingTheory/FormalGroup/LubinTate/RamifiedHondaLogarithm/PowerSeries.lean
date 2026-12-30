@@ -22,7 +22,8 @@ a ring in which `π` is a unit, and for `q > 1`, it is the equation `ℓ(g(X)) =
 
 ## Main definitions
 
-* `Units.ramifiedHondaLogSeries ϖ q`: the power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ`.
+* `Units.ramifiedHondaLogSeries ϖ q`: the power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ`, with coefficients
+  `Units.coeff_ramifiedHondaLogSeries`.
 
 ## Main results
 
@@ -57,32 +58,39 @@ for `n = log_q k` if `k` is a power of `q`, and `0` otherwise, so for `q ≤ 1` 
 noncomputable def ramifiedHondaLogSeries (q : ℕ) : R⟦X⟧ :=
   PowerSeries.mk fun k ↦ if q ^ Nat.log q k = k then ((ϖ⁻¹ ^ Nat.log q k : Rˣ) : R) else 0
 
+/-- The coefficient of `X ^ k` in `Units.ramifiedHondaLogSeries`, for every `q` and `k`. For `q > 1`
+see also `Units.coeff_ramifiedHondaLogSeries_pow` and `Units.coeff_ramifiedHondaLogSeries_eq_zero`,
+which are the simplification rules. -/
+theorem coeff_ramifiedHondaLogSeries (q k : ℕ) : coeff k (ϖ.ramifiedHondaLogSeries q) =
+    if q ^ Nat.log q k = k then ((ϖ⁻¹ ^ Nat.log q k : Rˣ) : R) else 0 := by
+  rw [ramifiedHondaLogSeries, coeff_mk]
+
 /-- For `q > 1`, the coefficient of `X ^ qⁿ` in `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is `ϖ⁻ⁿ`. -/
 @[simp]
 theorem coeff_ramifiedHondaLogSeries_pow (hq : 1 < q) (n : ℕ) :
     coeff (q ^ n) (ϖ.ramifiedHondaLogSeries q) = ((ϖ⁻¹ ^ n : Rˣ) : R) := by
-  simp [ramifiedHondaLogSeries, Nat.log_pow hq]
+  simp [coeff_ramifiedHondaLogSeries, Nat.log_pow hq]
 
 /-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` has no terms outside the degrees `qⁿ`. -/
 @[simp]
 theorem coeff_ramifiedHondaLogSeries_eq_zero {k : ℕ} (hk : ∀ n, q ^ n ≠ k) :
     coeff k (ϖ.ramifiedHondaLogSeries q) = 0 := by
-  simp [ramifiedHondaLogSeries, hk]
+  simp [coeff_ramifiedHondaLogSeries, hk]
 
 @[simp]
 theorem constantCoeff_ramifiedHondaLogSeries : constantCoeff (ϖ.ramifiedHondaLogSeries q) = 0 := by
-  simp [← coeff_zero_eq_constantCoeff_apply, ramifiedHondaLogSeries]
+  simp [← coeff_zero_eq_constantCoeff_apply, coeff_ramifiedHondaLogSeries]
 
 @[simp]
 theorem coeff_one_ramifiedHondaLogSeries : coeff 1 (ϖ.ramifiedHondaLogSeries q) = 1 := by
-  simp [ramifiedHondaLogSeries]
+  simp [coeff_ramifiedHondaLogSeries]
 
 /-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is preserved by ring homomorphisms. -/
 @[simp]
 theorem map_ramifiedHondaLogSeries {S : Type*} [Semiring S] (φ : R →+* S) :
     (ϖ.ramifiedHondaLogSeries q).map φ = (Units.map (φ : R →* S) ϖ).ramifiedHondaLogSeries q := by
   ext k
-  simp only [coeff_map, ramifiedHondaLogSeries, coeff_mk]
+  simp only [coeff_map, coeff_ramifiedHondaLogSeries]
   split_ifs <;> simp [← map_inv]
 
 /-- For `q > 1`, the logarithm `Units.ramifiedHondaLog` is the value of the power series
@@ -95,8 +103,8 @@ theorem ramifiedHondaLog_eq_tsum_coeff_mul_pow [TopologicalSpace R] (hq : 1 < q)
   · refine Function.support_subset_iff'.2 fun k hk ↦ ?_
     rw [coeff_ramifiedHondaLogSeries_eq_zero _ fun n hn ↦ hk ⟨n, hn⟩, zero_mul]
 
-/-- For `q ≠ 0` and `ϖ = 1`, the series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is `PowerSeries.sumXPowPow`. -/
-@[simp]
+/-- For `q ≠ 0` and `ϖ = 1`, the series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is `PowerSeries.sumXPowPow`. This is
+not a simplification rule, because the coefficients of the left-hand side have such rules. -/
 theorem ramifiedHondaLogSeries_one (hq : q ≠ 0) :
     (1 : Rˣ).ramifiedHondaLogSeries q = sumXPowPow R q := by
   classical

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Basic
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Algebra.LinearTopology
 import TauCeti.RingTheory.Jacobson.Polynomial
@@ -47,14 +46,15 @@ theorem Topology.IsInducing.isLinearTopology {R S M N F : Type*} [Ring R] [Ring 
   rw [hf.nhds_eq_comap, map_zero]
   exact (IsLinearTopology.hasBasis_submodule S).comap _
 
-/-- Let `f` be a nonarchimedean real-valued function on a module for which the sets `{f < ε}` form a
-basis of neighbourhoods of zero. If the scalars do not increase `f`, then these sets are submodules,
-so the topology is linear. -/
-theorem IsNonarchimedean.isLinearTopology {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [TopologicalSpace M] {f : M → ℝ} (hna : IsNonarchimedean f)
-    (hf : (𝓝 (0 : M)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {x | f x < ε})
+/-- Let `f` be a nonarchimedean function on a module, with values in a linear order with a zero, for
+example a real seminorm or a valuation. Suppose that the sets `{f < ε}` for `ε > 0` form a basis of
+neighbourhoods of zero. If the scalars do not increase `f`, then these sets are submodules, so the
+topology is linear. -/
+theorem IsNonarchimedean.isLinearTopology {R M Γ : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [TopologicalSpace M] [LinearOrder Γ] [Zero Γ] {f : M → Γ} (hna : IsNonarchimedean f)
+    (hf : (𝓝 (0 : M)).HasBasis (fun ε : Γ ↦ 0 < ε) fun ε ↦ {x | f x < ε})
     (hsmul : ∀ (r : R) x, f (r • x) ≤ f x) : IsLinearTopology R M :=
-  let I (ε : {ε : ℝ // 0 < ε}) : Submodule R M :=
+  let I (ε : {ε : Γ // 0 < ε}) : Submodule R M :=
     { carrier := {x | f x < ε}
       add_mem' := fun {x y} hx hy ↦ (hna x y).trans_lt (max_lt hx hy)
       zero_mem' := mem_of_mem_nhds (hf.mem_of_mem ε.property)

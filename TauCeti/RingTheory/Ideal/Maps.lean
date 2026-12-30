@@ -105,6 +105,7 @@ theorem RingHom.sub_mem_ker_iff_eq {R S : Type*} [Ring R] [Semiring S] (f : R ‚Ü
   simp only [‚Üê map_add, sub_add_cancel, zero_add]
 
 /-- A scalar vanishes in a subalgebra exactly when it vanishes in the ambient algebra. -/
+@[simp]
 theorem Subalgebra.ker_algebraMap {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (S : Subalgebra R A) : RingHom.ker (algebraMap R S) = RingHom.ker (algebraMap R A) := by
   ext r

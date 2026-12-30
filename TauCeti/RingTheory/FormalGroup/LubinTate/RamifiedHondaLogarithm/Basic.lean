@@ -312,18 +312,6 @@ private theorem exists_norm_map_val_uniformizer_pow_smul_le (x : F.TopNilpotentP
   rw [Algebra.algebraMap_self_apply, AlgHom.commutes, hπ, ← mul_one (ϖ : B), hϖ]
   exact mul_le_of_le_one_right hc.1.le h₁
 
-omit [IsUltrametricDist B] [CompleteSpace B] in
-include hc hϖ in
-/-- If `ϖ ^ (M + j) * d` is bounded by the second-order error `c⁻¹ (c ^ (j + 1))²` for all `j`, then
-`d = 0`. -/
-private theorem eq_zero_of_norm_pow_mul_le_sq {d : B} {M : ℕ}
-    (h : ∀ j, ‖(ϖ : B) ^ (M + j) * d‖ ≤ c⁻¹ * (c ^ (j + 1)) ^ 2) : d = 0 := by
-  have hc₀ := hc.1
-  refine NormedRing.eq_zero_of_norm_pow_mul_le (δ := c ^ 2) (C := c) ?_ hϖ fun j ↦
-    (h j).trans_eq (by field_simp; ring)
-  rw [abs_of_pos (by positivity), pow_two]
-  exact mul_lt_of_lt_one_right hc₀ hc.2
-
 /-- **The logarithm on points.** Let `ρ` be a formal `O`-module with `ℓ([π](X)) = π ℓ(X)` for
 `ℓ = ∑ X ^ qⁿ / πⁿ` and `q > 1`, and let `ι : S → B` be a homomorphism of `O`-algebras with values
 in the closed unit ball and sending topologically nilpotent elements into the open unit ball. Here
@@ -341,22 +329,24 @@ noncomputable def ramifiedHondaLogPointHom :
       obtain ⟨M, hM⟩ := ρ.exists_norm_map_val_uniformizer_pow_smul_le hπ hι hc hϖ hB x
       obtain ⟨M', hM'⟩ := ρ.exists_norm_map_val_uniformizer_pow_smul_le hπ hι hc hϖ hB y
       rw [← sub_eq_zero]
-      refine eq_zero_of_norm_pow_mul_le_sq hc hϖ (M := max M M') fun j ↦ ?_
+      refine NormedRing.eq_zero_of_norm_pow_mul_le_sq (C := c) hc hϖ (M := max M M') fun j ↦ ?_
       rw [mul_sub, mul_add, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
         ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
         smul_add]
-      exact norm_ramifiedHondaLog_add_sub_le hι hq hc hϖ
+      refine (norm_ramifiedHondaLog_add_sub_le hι hq hc hϖ
         (pow_le_of_le_one hc.1.le hc.2.le j.succ_ne_zero) (hM _ (le_max_left _ _) j)
-        (hM' _ (le_max_right _ _) j)
+        (hM' _ (le_max_right _ _) j)).trans_eq ?_
+      rw [pow_succ' c j, mul_pow, pow_two c, mul_assoc, inv_mul_cancel_left₀ hc.1.ne']
     map_smul' a x := by
       obtain ⟨M, hM⟩ := ρ.exists_norm_map_val_uniformizer_pow_smul_le hπ hι hc hϖ hB x
       rw [← sub_eq_zero]
-      refine eq_zero_of_norm_pow_mul_le_sq hc hϖ (M := M) fun j ↦ ?_
+      refine NormedRing.eq_zero_of_norm_pow_mul_le_sq (C := c) hc hϖ (M := M) fun j ↦ ?_
       rw [mul_sub, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB, smul_comm, RingHom.id_apply,
         Algebra.smul_def, mul_left_comm, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
         smul_topNilpotentPoint _ a]
-      exact ρ.norm_ramifiedHondaLog_smul_sub_le hι hq hc hϖ
-        (pow_le_of_le_one hc.1.le hc.2.le j.succ_ne_zero) a (hM _ le_rfl j) }
+      refine (ρ.norm_ramifiedHondaLog_smul_sub_le hι hq hc hϖ
+        (pow_le_of_le_one hc.1.le hc.2.le j.succ_ne_zero) a (hM _ le_rfl j)).trans_eq ?_
+      rw [pow_succ' c j, mul_pow, pow_two c, mul_assoc, inv_mul_cancel_left₀ hc.1.ne'] }
 
 @[simp]
 theorem ramifiedHondaLogPointHom_apply (x : F.TopNilpotentPoint S) :

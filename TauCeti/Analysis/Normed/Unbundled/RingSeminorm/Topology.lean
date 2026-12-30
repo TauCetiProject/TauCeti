@@ -28,12 +28,11 @@ linear. The versions for the norm of a normed ring are in
 * `IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one`: if the topology near zero is that of a
   power-multiplicative seminorm `f`, the topologically nilpotent elements are those with `f < 1`.
 * `IsPowMul.isTopologicallyNilpotent_subtype_iff_apply_lt_one`: the same for the elements of a
-  subring.
+  subsemiring.
 * `IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one`: if the topology near zero is that
   of a nonarchimedean ring seminorm `f`, the topology of every subring of `{f ≤ 1}` is linear.
 * `IsPowMul.isLinearTopology_of_forall_mem_apply_le_one`: the same for a power-multiplicative ring
-  seminorm on an algebra over a local ring with finite residue field in which a generator of the
-  maximal ideal vanishes.
+  seminorm on a commutative ring.
 -/
 
 public section
@@ -62,16 +61,17 @@ theorem IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one {A F : Type*} [Monoid
   filter_upwards [hlim.eventually_lt_const hε, eventually_ge_atTop 1] with n hn hn₀
   exact (hpow a hn₀).trans_lt hn
 
-/-- Let the topology of a ring near zero be that of a nonnegative power-multiplicative function `f`.
-An element `a` of a subring is topologically nilpotent for the subspace topology exactly when
-`f a < 1`. -/
-theorem IsPowMul.isTopologicallyNilpotent_subtype_iff_apply_lt_one {A S F : Type*} [Ring A]
-    [TopologicalSpace A] [SetLike S A] [SubringClass S A] [FunLike F A ℝ] [NonnegHomClass F A ℝ]
+/-- Let the topology of a semiring near zero be that of a nonnegative power-multiplicative function
+`f`. An element `a` of a subsemiring is topologically nilpotent for the subspace topology exactly
+when `f a < 1`. -/
+theorem IsPowMul.isTopologicallyNilpotent_subtype_iff_apply_lt_one {A S F : Type*} [Semiring A]
+    [TopologicalSpace A] [SetLike S A] [SubsemiringClass S A] [FunLike F A ℝ] [NonnegHomClass F A ℝ]
     {f : F} (hpow : IsPowMul f)
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {A' : S} {a : A'} :
     IsTopologicallyNilpotent a ↔ f (a : A) < 1 :=
   (IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff
-    (φ := SubringClass.subtype A')).symm.trans (hpow.isTopologicallyNilpotent_iff_apply_lt_one hf)
+    (φ := SubsemiringClass.subtype A')).symm.trans
+      (hpow.isTopologicallyNilpotent_iff_apply_lt_one hf)
 
 /-- Let the topology near zero of a ring be that of a nonarchimedean ring seminorm `f`. Then the
 topology of every subring of `{f ≤ 1}` is linear: the sets `{f < ε}` are left ideals of the
@@ -86,17 +86,13 @@ theorem IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one {A S F : Ty
     fun a b ↦ (map_mul_le_mul f _ _).trans
       (mul_le_of_le_one_left (apply_nonneg f _) (hA' a a.property))
 
-open IsLocalRing in
-/-- Let `A` be an algebra over a local ring with finite residue field in which a generator of the
-maximal ideal vanishes. If the topology near zero is that of a power-multiplicative ring seminorm
-`f`, then the topology of every subring of `{f ≤ 1}` is linear. -/
-theorem IsPowMul.isLinearTopology_of_forall_mem_apply_le_one {O A S F : Type*} [CommRing O]
-    [IsLocalRing O] [Finite (ResidueField O)] [CommRing A] [Algebra O A] [TopologicalSpace A]
-    [SetLike S A] [SubringClass S A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
-    (hpow : IsPowMul f) {π : O} (hO : maximalIdeal O ≤ Ideal.span {π})
-    (hπ : algebraMap O A π = 0) {A' : S}
-    (hA' : ∀ a ∈ A', f a ≤ 1)
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
-    IsLinearTopology A' A' :=
-  (hpow.isNonarchimedean_of_algebraMap_eq_zero hO hπ).isLinearTopology_of_forall_mem_apply_le_one
-    hf hA'
+/-- Let the topology near zero of a commutative ring be that of a power-multiplicative ring seminorm
+`f`. Then the topology of every subring of `{f ≤ 1}` is linear. The seminorm is nonarchimedean,
+since it is at most one on the natural numbers, which lie in the subring. -/
+theorem IsPowMul.isLinearTopology_of_forall_mem_apply_le_one {A S F : Type*} [CommRing A]
+    [TopologicalSpace A] [SetLike S A] [SubringClass S A] [FunLike F A ℝ] [RingSeminormClass F A ℝ]
+    {f : F} (hpow : IsPowMul f)
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {A' : S}
+    (hA' : ∀ a ∈ A', f a ≤ 1) : IsLinearTopology A' A' :=
+  (hpow.isNonarchimedean_of_forall_natCast_le_one fun n ↦
+    hA' n (natCast_mem A' n)).isLinearTopology_of_forall_mem_apply_le_one hf hA'

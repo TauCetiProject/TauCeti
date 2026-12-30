@@ -31,19 +31,19 @@ open Topology
 
 namespace Subalgebra
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [UniformSpace A] [IsUniformAddGroup A]
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [UniformSpace A]
   (S : Subalgebra R A)
 
 /-- A subalgebra of a uniform additive group is a uniform additive group. This is
 `Subring.isUniformAddGroup` at `S.toSubring`, which has the same elements and uniformity. -/
-instance isUniformAddGroup : IsUniformAddGroup S :=
+instance isUniformAddGroup [IsUniformAddGroup A] : IsUniformAddGroup S :=
   inferInstanceAs (IsUniformAddGroup S.toSubring)
 
 /-- A subalgebra of a complete algebra which is a neighbourhood of zero is complete. This is
 `AddSubgroup.completeSpace_of_mem_nhds_zero` at the underlying additive subgroup, which has the same
 elements and uniformity. -/
-theorem completeSpace_of_mem_nhds_zero [CompleteSpace A] (hS : (S : Set A) ∈ 𝓝 0) :
-    CompleteSpace S :=
+theorem completeSpace_of_mem_nhds_zero [SeparatelyContinuousAdd A] [CompleteSpace A]
+    (hS : (S : Set A) ∈ 𝓝 0) : CompleteSpace S :=
   S.toSubring.toAddSubgroup.completeSpace_of_mem_nhds_zero hS
 
 end Subalgebra

@@ -207,9 +207,9 @@ theorem norm_algebraMap_le_one_of_norm_sub_le {O S R : Type*} [CommSemiring O] [
 to left holds for every seminormed ring (`tendsto_pow_atTop_nhds_zero_of_norm_lt_one`). -/
 theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [SeminormedRing R]
     (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} : IsTopologicallyNilpotent x ↔ ‖x‖ < 1 :=
-  IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one (f := normRingSeminorm R) hR
+  IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one (f := normRingSeminorm R)
     -- by definition, `normRingSeminorm R` is the norm
-    (Metric.nhds_basis_ball.congr (fun _ ↦ Iff.rfl) fun _ _ ↦ Set.ext fun _ ↦ mem_ball_zero_iff)
+    hR NormedAddGroup.nhds_zero_basis_norm_lt
 
 /-- Let `f` be a monoid homomorphism to a seminormed ring with power-multiplicative seminorm. If the
 values of `f` near zero have norm less than one, then so does its value at every topologically
@@ -236,8 +236,7 @@ theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
     [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [IsUltrametricDist M]
     (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M :=
   IsNonarchimedean.isLinearTopology (f := (‖·‖ : M → ℝ)) IsUltrametricDist.norm_add_le_max
-    (Metric.nhds_basis_ball.congr (fun _ ↦ Iff.rfl) fun _ _ ↦ Set.ext fun _ ↦ mem_ball_zero_iff)
-    fun r ↦ norm_smul_le_of_norm_le_one (h r)
+    NormedAddGroup.nhds_zero_basis_norm_lt fun r ↦ norm_smul_le_of_norm_le_one (h r)
 
 /-- The norm topology of the closed unit ball is linear. -/
 instance _root_.Subring.isLinearTopology_unitClosedBall {R : Type*} [SeminormedRing R]

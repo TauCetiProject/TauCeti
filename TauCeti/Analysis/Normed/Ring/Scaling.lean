@@ -8,15 +8,17 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Group.Basic
-import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Vanishing criteria for elements scaling the norm
 
 Let `a` be an element of a normed ring by which left multiplication scales the norm by a constant
-`c`. This file gives two criteria for elements to vanish:
+`c`. This file gives three criteria for elements to vanish:
 
 * `TauCeti.NormedRing.eq_zero_of_norm_pow_mul_le`: `d = 0` if `aⁿ d` decays faster than `cⁿ`.
+* `TauCeti.NormedRing.eq_zero_of_norm_pow_mul_le_sq`: `d = 0` if `0 < c < 1` and `aⁿ d` is of second
+  order, that is, bounded by a multiple of `(cⁿ)²`.
 * `TauCeti.NormedRing.eq_zero_of_forall_exists_eq_mul`: for `c < 1`, a bounded family vanishes if
   each of its values is `a` times another one.
 -/
@@ -41,6 +43,16 @@ theorem eq_zero_of_norm_pow_mul_le {R : Type*} [NormedRing R] {a : R} {c δ C : 
   rw [mul_zero] at hlim
   exact norm_le_zero_iff.1 <|
     nonpos_of_mul_nonpos_right (ge_of_tendsto' hlim hle) (pow_pos hc M)
+
+/-- **Second-order vanishing.** Let left multiplication by `a` scale the norm by `c`, with
+`0 < c < 1`. If `a ^ (M + j) * d` is bounded by a multiple of `(c ^ j) ^ 2`, then `d = 0`. -/
+theorem eq_zero_of_norm_pow_mul_le_sq {R : Type*} [NormedRing R] {a : R} {c C : ℝ}
+    (hc : c ∈ Set.Ioo 0 1) (ha : ∀ x : R, ‖a * x‖ = c * ‖x‖) {d : R} {M : ℕ}
+    (h : ∀ j, ‖a ^ (M + j) * d‖ ≤ C * (c ^ j) ^ 2) : d = 0 := by
+  refine eq_zero_of_norm_pow_mul_le (δ := c ^ 2) ?_ ha fun j ↦
+    (h j).trans_eq (by rw [pow_right_comm])
+  rw [abs_of_pos (pow_pos hc.1 2)]
+  exact pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two
 
 /-- Let left multiplication by `a` scale the norm by `c < 1`. If each value of the bounded family
 `d` is `a` times another value of `d`, then `d` vanishes. -/

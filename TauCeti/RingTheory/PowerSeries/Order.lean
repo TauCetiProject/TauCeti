@@ -150,7 +150,7 @@ theorem X_pow_dvd_iff_le_order {n : ℕ} {f : R⟦X⟧} : X ^ n ∣ f ↔ (n : �
 
 /-- If `X ^ n` divides the difference of two power series without constant term, then `X ^ (n + 1)`
 divides the difference of their `k`-th powers, for every `k ≥ 2`. -/
-theorem X_pow_succ_dvd_pow_sub_pow {S : Type*} [CommRing S] {a b : S⟦X⟧}
+theorem X_pow_succ_dvd_pow_sub_pow {S : Type*} [Ring S] {a b : S⟦X⟧}
     (ha : constantCoeff a = 0) (hb : constantCoeff b = 0) {k : ℕ} (hk : 2 ≤ k) {n : ℕ}
     (h : X ^ n ∣ a - b) : X ^ (n + 1) ∣ a ^ k - b ^ k := by
   rw [X_pow_dvd_iff_le_order, order_eq_order] at h ⊢

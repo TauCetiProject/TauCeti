@@ -95,7 +95,7 @@ theorem hasRamifiedHondaLog_iff {π : O} {q : ℕ} {g : O⟦X⟧} :
 /-- **Denominators.** Multiplication by `ϖ⁻ᴺ` turns the two sides of the `N`-th congruence of
 `TauCeti.HasRamifiedHondaLog`, evaluated at elements `x` and `y`, into the partial sums of
 `∑ₖ ϖ⁻ᵏ y ^ qᵏ` and of `ϖ ∑ₖ ϖ⁻ᵏ x ^ qᵏ`. -/
-theorem _root_.Units.inv_pow_mul_sum_sub_eq (ϖ : Oˣ) (q N : ℕ) (x y : O) :
+theorem _root_.Units.inv_pow_mul_sum_sub_eq {O : Type*} [Ring O] (ϖ : Oˣ) (q N : ℕ) (x y : O) :
     ((ϖ⁻¹ ^ N : Oˣ) : O) * (∑ k ∈ Finset.range (N + 1), (ϖ : O) ^ (N - k) * y ^ q ^ k -
         ((ϖ : O) ^ (N + 1) * x +
           ∑ k ∈ Finset.range (N + 1), (ϖ : O) ^ (N - k) * x ^ q ^ (k + 1))) =
@@ -115,7 +115,7 @@ theorem _root_.Units.inv_pow_mul_sum_sub_eq (ϖ : Oˣ) (q N : ℕ) (x y : O) :
   rw [mul_sub, mul_add, hX, hterm, hterm, Finset.sum_range_succ' _ (N + 1)]
   simp only [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← Finset.mul_sum, Units.mul_inv_cancel_left,
     pow_zero, Units.val_one, one_mul, pow_one, mul_add]
-  ring
+  abel
 
 namespace HasRamifiedHondaLog
 

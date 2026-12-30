@@ -9,8 +9,6 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
-import TauCeti.Algebra.Group.Basic
-import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Specific limits for real sequences
@@ -30,8 +28,7 @@ limit under the correction `d / (n + 1)`, with the equality of the averaged limi
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
 all `n`, with the affine bound `u n ≤ c n + C` for a sequence with `u n / n → L < c`, with the
-divergence of `A r` when `a ⌈A r⌉₊ / r` has a nonzero limit, with the vanishing of a bounded
-function that scales by `d > 1` along a self-map, with the invariance of a sublevel set
+divergence of `A r` when `a ⌈A r⌉₊ / r` has a nonzero limit, with the invariance of a sublevel set
 `u < r` under a contraction that holds only on it, and with the comparison, for large `s`, of a
 finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
@@ -85,8 +82,6 @@ finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ 
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 * `Finset.eventually_sum_pow_lt_mul_pow`: for natural numbers with `∑ j ∈ S, d j ^ n < N`, all large
   `s` satisfy `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n`.
-* `TauCeti.eq_zero_of_comp_eq_mul_of_abs_le`: a bounded function that scales by `d > 1` along a
-  self-map vanishes.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -97,13 +92,6 @@ public section
 open Filter
 
 namespace TauCeti
-
-/-- **Rigidity**: a bounded function that scales by `d > 1` along `φ` vanishes. -/
-theorem eq_zero_of_comp_eq_mul_of_abs_le {S : Type*} {φ : S → S} {h : S → ℝ} {d B : ℝ} (hd : 1 < d)
-    (hh : ∀ s, h (φ s) = d * h s) (hB : ∀ s, |h s| ≤ B) (s : S) : h s = 0 :=
-  abs_eq_zero.1 <| eq_zero_of_forall_pow_mul_le hd (abs_nonneg _) fun n ↦ by
-    simpa only [apply_iterate_eq_pow_mul hh, abs_mul, abs_of_pos (pow_pos (one_pos.trans hd) n)]
-      using hB (φ^[n] s)
 
 /-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/
 theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
