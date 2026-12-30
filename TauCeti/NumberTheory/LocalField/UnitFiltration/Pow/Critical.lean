@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
+public import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.GroupTheory.Index.NSmul
-import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
-import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Units
 
 /-!
@@ -31,7 +31,8 @@ For `x ∈ 𝓂[K] ^ i` the second-order expansion `(1 + x) ^ p = 1 + p x + x ^ 
 * at the critical depth, `p x = θ x π ^ e` and `x ^ p` both lie in `𝓂[K] ^ (p i)` while
   `p x ^ 2 w` lies one step deeper. So if `p = θ π ^ e` for a uniformizer `π` and
   `x = a π ^ i`, the class of `(1 + x) ^ p` in `U(K, p i) / U(K, p i + 1)` has residue coordinate
-  `a₀ ^ p + θ₀ a₀`, where `a₀` and `θ₀` are the residues of `a` and `θ`.
+  `a₀ ^ p + θ₀ a₀`, where `a₀` and `θ₀` are the residues of `a` and `θ`
+  (`TauCeti.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_unitFiltrationGradedPowHom`).
 
 At a critical depth `i ≥ 1` we have `e > 0`, so `𝓀[K]` has characteristic `p` and the critical
 graded map `a ↦ a ^ p + θ₀ a` of `𝓀[K]` is additive; the deeper
@@ -55,6 +56,12 @@ the additive map `a ↦ a ^ 2 + θ₀ a`.
   `(p - 1) i ≤ e`, `U(K,i) ^ p ⊆ U(K, p i)`.
 * `TauCeti.map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq`: for `(p - 1) i = e`,
   `U(K, i + 1) ^ p = U(K, p i + 1)`.
+* `TauCeti.unitFiltrationGradedPowHom` and `TauCeti.unitFiltrationGradedPowHom_mk`: for
+  `(p - 1) i = e` with `i ≠ 0`, the graded `p`-th power map
+  `U(K,i) / U(K, i + 1) →* U(K, p i) / U(K, p i + 1)`, sending the class of `z` to that of `z ^ p`.
+* `TauCeti.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_unitFiltrationGradedPowHom`:
+  if `p = θ π ^ e` for a uniformizer `π`, on uniformizer coordinates the graded `p`-th power map is
+  `c ↦ c ^ p + θ₀ c`.
 * `TauCeti.relIndex_map_powMonoidHom_unitFiltration_eq_natCard`: for `(p - 1) i = e` with
   `i ≠ 0` and `p = θ π ^ e`, the index `[U(K, p i) : U(K,i) ^ p]` is the number of `c ∈ 𝓀[K]` with
   `c ^ p + θ₀ c = 0`.
@@ -146,30 +153,42 @@ private noncomputable def unitFiltrationPowHom (hp : p.Prime) (hpK : (p : K) ≠
   ((powMonoidHom p).comp (unitFiltration K (n + 1)).subtype).codRestrict _ fun z ↦
     hm ▸ pow_mem_unitFiltration_mul hp hpK he.le z.property
 
-/-- The `p`-th power map induced on graded pieces at the critical depth,
-`U(K, n + 1) / U(K, n + 2) →* U(K, m + 1) / U(K, m + 2)`. -/
-private noncomputable def unitFiltrationGradedPowHom (hp : p.Prime) (hpK : (p : K) ≠ 0) {n m : ℕ}
+/-- The underlying unit of `unitFiltrationPowHom z` is `z ^ p`. -/
+private theorem coe_unitFiltrationPowHom (hp : p.Prime) (hpK : (p : K) ≠ 0) {n m : ℕ}
+    (he : (p - 1) * (n + 1) = natCastValuation K p hpK) (hm : p * (n + 1) = m + 1)
+    (z : unitFiltration K (n + 1)) :
+    ((unitFiltrationPowHom hp hpK he hm z : unitFiltration K (m + 1)) : Kˣ) = (z : Kˣ) ^ p :=
+  rfl
+
+/-- **The graded `p`-th power map at the critical depth.** If `(p - 1) (n + 1) = v_K(p)` and
+`p (n + 1) = m + 1`, the `p`-th power map induces
+`U(K, n + 1) / U(K, n + 2) →* U(K, m + 1) / U(K, m + 2)`; see
+`TauCeti.unitFiltrationGradedPowHom_mk`. -/
+noncomputable def unitFiltrationGradedPowHom (hp : p.Prime) (hpK : (p : K) ≠ 0) {n m : ℕ}
     (he : (p - 1) * (n + 1) = natCastValuation K p hpK) (hm : p * (n + 1) = m + 1) :
     UnitFiltrationGraded K (n + 1) →* UnitFiltrationGraded K (m + 1) :=
   QuotientGroup.map _ _ (unitFiltrationPowHom hp hpK he hm) fun z hz ↦ by
     have h := map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq hp hpK he
     rw [hm] at h
     rw [Subgroup.mem_subgroupOf] at hz
-    rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf]
-    exact h ▸ Subgroup.mem_map_of_mem _ hz
+    rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, coe_unitFiltrationPowHom, ← h]
+    exact Subgroup.mem_map_of_mem _ hz
 
 /-- The graded `p`-th power map sends the class of `z` to the class of `z ^ p`. -/
-private theorem unitFiltrationGradedPowHom_mk (hp : p.Prime) (hpK : (p : K) ≠ 0) {n m : ℕ}
+@[simp]
+theorem unitFiltrationGradedPowHom_mk (hp : p.Prime) (hpK : (p : K) ≠ 0) {n m : ℕ}
     (he : (p - 1) * (n + 1) = natCastValuation K p hpK) (hm : p * (n + 1) = m + 1)
     (z : unitFiltration K (n + 1)) :
     unitFiltrationGradedPowHom hp hpK he hm (QuotientGroup.mk z) =
-      QuotientGroup.mk (unitFiltrationPowHom hp hpK he hm z) :=
-  (rfl)
+      QuotientGroup.mk (⟨(z : Kˣ) ^ p, hm ▸ pow_mem_unitFiltration_mul hp hpK he.le z.property⟩ :
+        unitFiltration K (m + 1)) := by
+  rw [unitFiltrationGradedPowHom, QuotientGroup.map_mk]
+  exact congrArg QuotientGroup.mk (Subtype.ext (coe_unitFiltrationPowHom hp hpK he hm z))
 
 /-- **The critical graded map.** If `p = θ π ^ e` for a uniformizer `π`, then on uniformizer
 coordinates the `p`-th power map of graded pieces at the critical depth is `c ↦ c ^ p + θ₀ c`, where
 `θ₀` is the residue of `θ`. -/
-private theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_gradedPowHom
+theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_unitFiltrationGradedPowHom
     (hp : p.Prime) (hpK : (p : K) ≠ 0) {n m : ℕ}
     (he : (p - 1) * (n + 1) = natCastValuation K p hpK) (hm : p * (n + 1) = m + 1)
     {π θ : 𝒪[K]} (hπ : Irreducible π) (hθ : (p : 𝒪[K]) = θ * π ^ natCastValuation K p hpK)
@@ -187,10 +206,10 @@ private theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_gradedPow
   rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hu
   obtain ⟨a, ha⟩ := hu
   obtain ⟨t, ht⟩ := exists_one_add_mul_pow_pow_sub_one_eq hp hθ he hm a
-  have hzp : (unitFiltrationToIntegerUnits (m + 1) (unitFiltrationPowHom hp hpK he hm z) :
-      𝒪[K]) = (u : 𝒪[K]) ^ p := by
+  have hzp : ∀ h, (unitFiltrationToIntegerUnits (m + 1) ⟨(z : Kˣ) ^ p, h⟩ : 𝒪[K]) =
+      (u : 𝒪[K]) ^ p := fun _ ↦ by
     apply Subtype.ext
-    simp [u, unitFiltrationPowHom]
+    simp [u]
   rw [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue n π hπ z a
       ha.symm, unitFiltrationGradedPowHom_mk,
     unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue m π hπ _
@@ -223,15 +242,14 @@ theorem relIndex_map_powMonoidHom_unitFiltration_eq_natCard (hp : p.Prime) (hpK 
     rw [Subgroup.mem_subgroupOf, Subgroup.mem_comap, MonoidHom.mem_range]
     constructor
     · rintro ⟨z, hz, hzx⟩
-      exact ⟨QuotientGroup.mk ⟨z, hz⟩, congrArg QuotientGroup.mk (Subtype.ext hzx)⟩
+      refine ⟨QuotientGroup.mk ⟨z, hz⟩, ?_⟩
+      rw [unitFiltrationGradedPowHom_mk, QuotientGroup.mk'_apply]
+      exact congrArg QuotientGroup.mk (Subtype.ext ((powMonoidHom_apply p z).symm.trans hzx))
     · rintro ⟨g, hg⟩
       induction g using QuotientGroup.induction_on with | H z => ?_
-      rw [unitFiltrationGradedPowHom_mk, QuotientGroup.mk'_apply,
-        QuotientGroup.eq, Subgroup.mem_subgroupOf] at hg
-      have hx : (x : Kˣ) = (z : Kˣ) ^ p * ((((unitFiltrationPowHom hp hpK hi hm z)⁻¹ * x :
-          unitFiltration K (m + 1)) : Kˣ)) := by
-        simp [unitFiltrationPowHom]
-      rw [hx]
+      rw [unitFiltrationGradedPowHom_mk, QuotientGroup.mk'_apply, QuotientGroup.eq,
+        Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] at hg
+      rw [← mul_inv_cancel_left ((z : Kˣ) ^ p) (x : Kˣ)]
       exact H.mul_mem ⟨z, z.property, rfl⟩ (hdeep hg)
   -- Step 2: both graded pieces have `#𝓀[K]` elements, so the index of the range is the
   -- cardinality of the kernel.
@@ -247,7 +265,8 @@ theorem relIndex_map_powMonoidHom_unitFiltration_eq_natCard (hp : p.Prime) (hpK 
       (Additive.ofMul.trans (unitFiltrationGradedSuccEquivResidueFieldOfUniformizer n π hπ).toEquiv)
       fun g ↦ ?_)
     rw [MonoidHom.mem_ker, Equiv.trans_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
-      ← unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_gradedPowHom hp hpK hi hm hπ hθ,
+      ← unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_unitFiltrationGradedPowHom hp hpK hi
+        hm hπ hθ,
       map_eq_zero_iff _ (AddEquiv.injective _), ofMul_eq_zero]
   rw [Subgroup.relIndex, hcomap, Subgroup.index_comap_of_surjective _
     (QuotientGroup.mk'_surjective _), hindex, hker]
