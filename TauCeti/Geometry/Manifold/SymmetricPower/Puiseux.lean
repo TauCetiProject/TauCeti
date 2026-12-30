@@ -112,7 +112,7 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
     ∃ r > 0, ∃ σ : Fin n → ℂ → α, (∀ k, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (σ k) (ball 0 r)) ∧
       ∀ τ ∈ ball (0 : ℂ) r, Sym.ofFn (fun k => σ k τ) = f (w + τ ^ n.factorial) ∧
         (τ ≠ 0 → Injective fun k => σ k τ) := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, hΦ⟩ := symChartAt_spec (K := ℂ) (f w)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, -, -, hΦ⟩ := symChartAt_spec (K := ℂ) (f w)
   have hws := mem_symChartAt_source (K := ℂ) (f w)
   rw [hΦ] at ha hws
   set Φ := symOpenPartialHomeomorph (fun i : ↥(symChartSupport (f w)) => chartAt ℂ (i : α))
@@ -122,17 +122,14 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
   obtain ⟨R, hR, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((hf.eventually_mem (Φ.open_source.mem_nhds hws)).and
       (ha.eventually_analyticAt.and (eventually_nhdsWithin_iff.1 hnd)))
-  have hshift (x : ℂ) (hx : x ∈ ball (0 : ℂ) R) : w + x ∈ ball w R := by
-    simpa [mem_ball, dist_eq_norm] using hx
   -- a substituted radius that fits the exponent `n!`
   set N := n.factorial
-  set R' := min R 1 / 2 with hR'def
-  have hR' : 0 < R' := by positivity
+  set R' := min R 1
+  have hR' : 0 < R' := lt_min hR one_pos
   have hfit : R' ^ N ≤ R :=
-    (pow_le_of_le_one hR'.le (by linarith [min_le_right R 1]) n.factorial_ne_zero).trans
-      (by linarith [min_le_left R 1])
-  have hpow : MapsTo (· ^ N) (ball (0 : ℂ) R') (ball 0 R) :=
-    mapsTo_pow_ball_zero n.factorial_ne_zero hfit
+    (pow_le_of_le_one hR'.le (min_le_right R 1) n.factorial_ne_zero).trans (min_le_left R 1)
+  have hpow : MapsTo (fun τ => w + τ ^ N) (ball (0 : ℂ) R') (ball w R) :=
+    mapsTo_add_pow_ball n.factorial_ne_zero hfit
   -- each block polynomial splits into analytic linear factors after the substitution
   have hblock (i : ↥(symChartSupport (f w))) :=
     Polynomial.exists_analyticOnNhd_prod_X_sub_C_add_pow
@@ -141,20 +138,16 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
         simpa only [Polynomial.coeff_monicOfCoeff _ ⟨j, hj⟩] using
           analyticAt_pi_iff.1 (hball t ht).2.1 _)
       (fun _ _ => Polynomial.monic_monicOfCoeff _) (fun _ _ => Polynomial.natDegree_monicOfCoeff _)
-      (fun t ht hne => by
-        -- off `w` the tuple has no repeated point, so each block polynomial is separable
-        have hnodup := (hball t ht).2.2 hne
-        rw [nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero _ V m hm hVo hVsub
-          hVdisj e hp (hball t ht).1] at hnodup
-        exact (Polynomial.monic_monicOfCoeff _).discr_ne_zero_iff.1
-          (Finset.prod_ne_zero_iff.1 hnodup i (Finset.mem_univ i)))
+      -- off `w` the tuple has no repeated point, so each block polynomial is separable
+      (fun t ht hne => separable_monicOfCoeff_symOpenPartialHomeomorph _ V m hm hVo hVsub hVdisj e
+        hp (hball t ht).1 ((hball t ht).2.2 hne) i)
       n.factorial_ne_zero hfit (Nat.factorial_dvd_factorial
         (hm ▸ Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)))
   choose r hr hfac _ using hblock
   -- the factors read the tuple off as points of the patches
   have hread (τ : ℂ) (hτ : τ ∈ ball (0 : ℂ) R') :=
     eq_ofFn_of_monicOfCoeff_symOpenPartialHomeomorph_eq_prod _ V m hm hVo hVsub hVdisj e hp
-      (hball _ (hshift _ (hpow hτ))).1 (fun i j => r i j τ) (fun i => hfac i τ hτ)
+      (hball _ (hpow hτ)).1 (fun i j => r i j τ) (fun i => hfac i τ hτ)
   refine ⟨R', hR', fun k τ => (chartAt ℂ ((e.symm k).1 : α)).symm
       (r (e.symm k).1 (e.symm k).2 τ), fun k => ?_,
     fun τ hτ => ⟨(hread τ hτ).2.symm, fun hτ0 => ?_⟩⟩
@@ -165,9 +158,7 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
     rw [mem_preimage, ← hxr]
     exact (chartAt ℂ _).map_source (hVsub _ hx)
   · have hne : w + τ ^ N ≠ w := fun h => pow_ne_zero N hτ0 (by simpa using h)
-    have hnodup := (hball _ (hshift _ (hpow hτ))).2.2 hne
-    rw [(hread τ hτ).2] at hnodup
-    exact Sym.nodup_coe_ofFn_iff.1 hnodup
+    exact Sym.nodup_coe_ofFn_iff.1 ((hread τ hτ).2 ▸ (hball _ (hpow hτ)).2.2 hne)
 
 /-- **Puiseux parametrization of a holomorphic curve leaving the diagonal.** Let `f` be
 holomorphic on an open preconnected set `U` for the elementary-symmetric charts of `Sym α n`, with

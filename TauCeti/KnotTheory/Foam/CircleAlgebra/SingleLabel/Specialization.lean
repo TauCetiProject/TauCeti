@@ -40,10 +40,11 @@ is the specialized one-labelled circle. For `R = ℤ`, `R`-algebra maps are all 
 * `TauCeti.CircleAlgebra.forall_map_mem_coefficientGrading_iff`: for a graded `S`, a coefficient
   system is homogeneous for the grading `deg e_k = 2k` exactly when the coefficient `p_k` of
   `φ(P_N)` has degree `2k`.
-* `TauCeti.CircleAlgebra.coefficientSpecialization_prod_X_sub_C` and
+* `TauCeti.CircleAlgebra.coefficientSpecialization_prod_X_sub_C`,
+  `TauCeti.CircleAlgebra.map_singleLabelPolynomial_coefficientSpecialization_prod_X_sub_C` and
   `TauCeti.CircleAlgebra.map_singleLabelPolynomial_aeval_esymm`: the specialization of a split
-  polynomial `∏ⱼ (x − rⱼ)` sends `e_k` to the elementary symmetric function `e_k(r)`; in particular
-  `P_N(x) = ∏ⱼ (x − Xⱼ)` under `e_k ↦ e_k(X₁, …, X_N)`.
+  polynomial `∏ⱼ (x − rⱼ)` sends `e_k` to the elementary symmetric function `e_k(r)` and `P_N` to
+  `∏ⱼ (x − rⱼ)`; in particular `P_N(x) = ∏ⱼ (x − Xⱼ)` under `e_k ↦ e_k(X₁, …, X_N)`.
 
 The bijection is the representability of monic polynomials of degree `N` by a polynomial ring,
 Mathlib's `MvPolynomial.mapEquivMonic`, rewritten in the signed elementary coordinates of the
@@ -229,6 +230,17 @@ theorem coefficientSpecialization_prod_X_sub_C (r : Fin N → S) :
   rw [coefficientSpecialization_X, aeval_X,
     aeval_esymm_eq_coeff_prod_X_sub_C r (by simp only [Fintype.card_fin]; omega), Fintype.card_fin]
 
+/-- The coefficient specialization along the split polynomial `∏ⱼ (x − rⱼ)` carries the circle
+polynomial to `∏ⱼ (x − rⱼ)`. -/
+theorem map_singleLabelPolynomial_coefficientSpecialization_prod_X_sub_C (r : Fin N → S) :
+    (singleLabelPolynomial R N).map
+        (coefficientSpecialization R N (∏ j, (Polynomial.X - Polynomial.C (r j))) :
+          MvPolynomial (Fin N) R →+* S) =
+      ∏ j, (Polynomial.X - Polynomial.C (r j)) := by
+  nontriviality S
+  exact map_singleLabelPolynomial_coefficientSpecialization R N
+    (Polynomial.monic_prod_X_sub_C _ _) (by simp)
+
 /-- The circle polynomial is `∏ⱼ (x − Xⱼ)` under the map `e_k ↦ e_k(X₁, …, X_N)` to the
 polynomial ring in `N` roots. -/
 theorem map_singleLabelPolynomial_aeval_esymm :
@@ -236,11 +248,9 @@ theorem map_singleLabelPolynomial_aeval_esymm :
         (aeval (R := R) fun i : Fin N ↦ esymm (Fin N) R (i.val + 1) :
           MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       ∏ j, (Polynomial.X - Polynomial.C (X j)) := by
-  nontriviality R
   have h := coefficientSpecialization_prod_X_sub_C R N (X : Fin N → MvPolynomial (Fin N) R)
   simp only [aeval_X_left_apply] at h
   rw [← h]
-  exact map_singleLabelPolynomial_coefficientSpecialization R N
-    (Polynomial.monic_prod_X_sub_C _ _) (by simp)
+  exact map_singleLabelPolynomial_coefficientSpecialization_prod_X_sub_C R N X
 
 end TauCeti.CircleAlgebra
