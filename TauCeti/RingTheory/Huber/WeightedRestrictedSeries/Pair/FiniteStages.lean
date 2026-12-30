@@ -23,8 +23,9 @@ approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
   identities and composition.
 * `Pair.Hom.iUnion_range_finiteStageEval_plus` identifies the union of the images of the stage
   plus rings with `U.plus`.
-* `Pair.Hom.isTateRing_finiteStage` and `Pair.Hom.isStronglyNoetherian_finiteStage` pass the
-  respective properties of the coefficient ring to every stage.
+
+* `Pair.Hom.isStronglyNoetherian_finiteStage` proves that every stage is strongly noetherian
+  over a strongly noetherian coefficient ring.
 
 ## References
 
@@ -40,15 +41,6 @@ namespace TauCeti.Huber.Pair.Hom
 variable {A C : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C] [IsHuberRing C]
   [CompleteSpace C] [T0Space C] {U : Pair C}
-
-/-- Over a Tate coefficient ring every finite stage is Tate. -/
-theorem isTateRing_finiteStage [IsTateRing A] {S : Pair A} (z : Hom S U)
-    (F : Finset U.plus) :
-    IsTateRing (restrictedMvPowerSeriesCompletion F.card A ⧸
-      RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom) :=
-  IsTateRing.of_continuous (((S.polydisc F.card).quotientHom
-    (RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)).comp
-      (S.weightedCompletionHom isWeightFamily_one_weight)).continuous_toRingHom
 
 variable [IsHuberRing A] {S : Pair A} (z : Hom S U)
 
