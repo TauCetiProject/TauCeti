@@ -23,6 +23,7 @@ import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 
 /-!
 # Counting residues by a condition on their reduction
@@ -78,6 +79,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_castHom_eq`: for `m ∣ n`, each fibre of the reduction `ZMod n → ZMod m` has
   `n / m` elements.
+* `ZMod.card_filter_natCast_mul_eq`: the linear congruence `m x = a` has `gcd(m, n)` solutions
+  modulo `n > 0` if `m` divides `a` in `ZMod n`, and none otherwise.
 * `ZMod.card_filter_two_mul_eq_of_odd`, `ZMod.card_filter_two_mul_eq_of_even`: the equation
   `2x = a` has one solution modulo an odd `n`, and modulo a positive even `n` it has two solutions
   or none, according to the parity of `a`.
@@ -293,41 +296,44 @@ theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m
   rw [← Set.ncard_coe_finset, coe_filter_univ]
   exact ncard_setOf_castHom_eq m (Nat.div_mul_cancel hmn) (NeZero.ne m) y
 
+/-- **Counting the solutions of a linear congruence.** For `n > 0` and a natural number `m`, the
+equation `m x = a` has `gcd(m, n)` solutions modulo `n` if `m` divides `a` in `ZMod n`, and none
+otherwise. -/
+theorem card_filter_natCast_mul_eq [NeZero n] (m : ℕ) (a : ZMod n) [Decidable ((m : ZMod n) ∣ a)] :
+    #{x : ZMod n | (m : ZMod n) * x = a} = if (m : ZMod n) ∣ a then m.gcd n else 0 := by
+  have h := IsAddCyclic.natCard_nsmul_eq m a
+  simp only [nsmul_eq_mul, Nat.card_eq_fintype_card, Fintype.card_subtype, ZMod.card] at h
+  rw [h, Nat.gcd_comm m]
+  refine if_congr ?_ rfl rfl
+  have hr := IsAddCyclic.mem_range_nsmulAddMonoidHom_iff m a
+  rw [Nat.card_zmod, nsmul_eq_mul] at hr
+  rw [← hr, AddMonoidHom.mem_range]
+  simp only [nsmulAddMonoidHom_apply, nsmul_eq_mul, dvd_def, eq_comm]
+
 /-- **Halving modulo an odd number.** For odd `n`, the equation `2x = a` has exactly one solution
 modulo `n`. -/
 theorem card_filter_two_mul_eq_of_odd [NeZero n] (hn : Odd n) (a : ZMod n) :
     #{x : ZMod n | 2 * x = a} = 1 := by
-  obtain ⟨u, hu⟩ := isUnit_two_iff.2 hn
-  refine card_eq_one.2 ⟨↑u⁻¹ * a, ext fun x ↦ ?_⟩
-  rw [mem_filter_univ, mem_singleton, ← hu, Units.eq_inv_mul_iff_mul_eq]
+  classical
+  have h := card_filter_natCast_mul_eq 2 a
+  rwa [Nat.cast_ofNat, ite_eq_left (isUnit_two_iff.2 hn).dvd, Nat.coprime_two_left.2 hn] at h
 
 /-- **Halving modulo an even number.** For even `n > 0`, the equation `2x = a` has two solutions
-modulo `n` when `a` is even, differing by `n / 2`, and none otherwise. -/
+modulo `n` when `a` is even, and none otherwise. -/
 theorem card_filter_two_mul_eq_of_even [NeZero n] (hn : Even n) (a : ZMod n) [Decidable (Even a)] :
     #{x : ZMod n | 2 * x = a} = if Even a then 2 else 0 := by
-  split_ifs with ha
-  · obtain ⟨r, rfl⟩ := ha
-    obtain ⟨m, hm⟩ := hn.two_dvd
-    have hm0 : (m : ZMod n) ≠ 0 := by
-      rw [Ne, natCast_eq_zero_iff]
-      have := NeZero.pos n
-      exact fun h ↦ absurd (Nat.le_of_dvd (by omega) h) (by omega)
-    rw [← card_pair (show r ≠ r + m by simpa using hm0)]
-    congr 1
-    ext x
-    rw [mem_filter_univ, mem_insert, mem_singleton, ← two_mul, ← sub_eq_zero, ← mul_sub,
-      two_mul_eq_zero_iff hm, sub_eq_zero, sub_eq_iff_eq_add']
-  · exact card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ hx ↦ ha ⟨x, by rw [← hx, two_mul]⟩)
+  classical
+  have h := card_filter_natCast_mul_eq 2 a
+  simpa only [Nat.cast_ofNat, ← even_iff_two_dvd, Nat.gcd_eq_left hn.two_dvd] using h
 
 /-- **Half of the residues modulo an even number are even.** -/
 theorem card_filter_even [NeZero n] [DecidablePred fun a : ZMod n ↦ Even a] (hn : Even n) :
     #{a : ZMod n | Even a} = n / 2 := by
-  -- Doubling is a two-to-one map onto the even residues.
-  have h := card_eq_sum_card_fiberwise (f := fun x : ZMod n ↦ 2 * x) (s := univ) (t := univ)
-    fun _ _ ↦ mem_coe.2 (mem_univ _)
-  simp only [card_filter_two_mul_eq_of_even hn, ← sum_filter, sum_const, smul_eq_mul, card_univ,
-    ZMod.card] at h
-  omega
+  have h (a : ZMod n) : Even a ↔ castHom hn.two_dvd (ZMod 2) a = 0 := by
+    obtain ⟨m, hm⟩ := hn.two_dvd
+    rw [even_iff_two_dvd, castHom_eq_zero_iff_natCast_dvd 2 (hm.trans (mul_comm 2 m)).symm,
+      Nat.cast_ofNat]
+  simp only [h, card_filter_castHom_eq hn.two_dvd]
 
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/

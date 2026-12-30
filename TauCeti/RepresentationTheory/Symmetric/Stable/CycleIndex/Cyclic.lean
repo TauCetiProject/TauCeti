@@ -7,28 +7,27 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex.Basic
-import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.GroupAction.Regular.Basic
 import TauCeti.GroupTheory.GroupAction.FinRotate
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 
 /-!
-# The cycle index of a free action and of a cyclic group
+# The cycle index of a cyclic group
 
-Let a group `G` act on a finite set `S`. Burnside's formula expresses the cycle index `Z_(G,S)`
-through the power sums, `|G| Z_(G,S) = ∑_{g ∈ G} p_{cyc(g)}`. This file evaluates the right side
-when the action is free. All cycles of `g` on `S` then have length `d = ord(g)`, so there are
-`|S| / d` of them and
+Let a finite group `G` act freely on a finite set `S`. All cycles of `g ∈ G` on `S` have length
+`ord(g)`, so Burnside's formula for the cycle index `Z_(G,S)` reads
 
-`|G| Z_(G,S) = ∑_{g ∈ G} p_{ord(g)} ^ (|S| / ord(g))`.
+`|G| Z_(G,S) = ∑_{g ∈ G} p_{ord(g)} ^ (|S| / ord(g))`
 
-For a cyclic group `G`, exactly `φ(d)` elements have order `d` for each divisor `d` of `|G|`, and
+(`TauCeti.natCard_smul_of_mulActionCycleIndex_of_isCancelSMul`). This file evaluates the right side
+for a cyclic group `G`. Then exactly `φ(d)` elements have order `d` for each divisor `d` of `|G|`,
+and
 
 `|G| Z_(G,S) = ∑_{d ∣ |G|} φ(d) p_d ^ (|S| / d)`.
 
-If a cyclic group acts transitively on `n` points, the permutations it induces form a group of order
-`n` acting freely, so the action has the cycle index `Z` of the rotations of a necklace with `n`
-beads:
+If a cyclic group, finite or not, acts transitively on `n > 0` points, the permutations it induces
+form a group of order `n` acting freely, so the action has the cycle index `Z` of the rotations of a
+necklace with `n` beads:
 
 `n Z = ∑_{d ∣ n} φ(d) p_d ^ (n / d)`.
 
@@ -36,9 +35,6 @@ The formulas have no denominators and hold over every commutative semiring.
 
 ## Main results
 
-* `TauCeti.natCard_smul_of_mulActionCycleIndex`: Burnside's formula in the ring of symmetric
-  functions, with `p_{cyc(g)}` written as the product of the power sums of the cycle lengths.
-* `TauCeti.natCard_smul_of_mulActionCycleIndex_of_isCancelSMul`: the cycle index of a free action.
 * `TauCeti.natCard_smul_of_mulActionCycleIndex_of_isCyclic`: the cycle index of a free action of a
   cyclic group.
 * `TauCeti.nsmul_of_cycleIndex_of_isCyclic` and
@@ -63,24 +59,6 @@ namespace TauCeti
 open Equiv Finset _root_.MulAction SymmetricFunction
 
 variable (R : Type*) [CommSemiring R] (G S : Type*) [Group G] [MulAction G S] [Fintype S]
-
-/-- **Burnside's formula in the ring of symmetric functions**: `|G| • Z_(G,S)` is the sum over
-`g ∈ G` of the product of the power sums `p_ℓ` over the lengths `ℓ` of the cycles of `g` on `S`,
-fixed points included. -/
-theorem natCard_smul_of_mulActionCycleIndex [Fintype G] [DecidableEq S] :
-    Nat.card G • (DirectSum.of _ _ (mulActionCycleIndex R G S) : SymmetricFunction R) =
-      ∑ g : G, ((toPerm g : Perm S).fullCycleType.map (psumOrZero R)).prod := by
-  rw [← map_nsmul, natCard_smul_mulActionCycleIndex, map_sum]
-  simp only [of_stablePsumPart_eq_prod_map_psumOrZero, Perm.fullCycleType_def]
-
-/-- **The cycle index of a free action**: `|G| • Z_(G,S) = ∑_{g ∈ G} p_{ord(g)} ^ (|S| / ord(g))`,
-since all cycles of `g` on `S` have length `ord(g)`. -/
-theorem natCard_smul_of_mulActionCycleIndex_of_isCancelSMul [Fintype G] [IsCancelSMul G S] :
-    Nat.card G • (DirectSum.of _ _ (mulActionCycleIndex R G S) : SymmetricFunction R) =
-      ∑ g : G, psumOrZero R (orderOf g) ^ (Nat.card S / orderOf g) := by
-  classical
-  simp only [natCard_smul_of_mulActionCycleIndex, fullCycleType_toPerm_eq_replicate,
-    Multiset.map_replicate, Multiset.prod_replicate]
 
 /-- **The cycle index of a free action of a cyclic group**:
 `|G| • Z_(G,S) = ∑_{d ∣ |G|} φ(d) • p_d ^ (|S| / d)`. For an infinite `G` both sides are `0`. -/

@@ -51,15 +51,10 @@ example :
         SymmetricFunction R) =
       psumOrZero R 1 ^ 4 + 2 • (psumOrZero R 1 ^ 2 * psumOrZero R 2) + 3 • psumOrZero R 2 ^ 2 +
         2 • psumOrZero R 4 := by
-  have h := two_mul_smul_of_mulActionCycleIndex_dihedralGroup_of_even R (n := 4) (by decide)
   have hφ : Nat.totient 4 = 2 := by decide
-  rw [show Nat.divisors 4 = {1, 2, 4} by decide] at h
-  simp only [Nat.reduceMul, Nat.reduceDiv, Nat.reduceSub, pow_one, mem_insert, mem_singleton,
-    OfNat.one_ne_ofNat, Nat.reduceEqDiff, or_self, not_false_eq_true, sum_insert, sum_singleton,
-    Nat.totient_one, Nat.totient_two, hφ, one_smul] at h
-  rw [h]
-  simp only [nsmul_eq_mul]
-  push_cast
+  refine (two_mul_smul_of_mulActionCycleIndex_dihedralGroup_of_even R (n := 4) (by decide)).trans ?_
+  rw [show Nat.divisors 4 = {1, 2, 4} by decide]
+  simp [hφ, -psumOrZero_of_ne_zero]
   ring
 
 end CycleIndex
@@ -82,10 +77,8 @@ example :
   rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, Nat.card_fin,
     ← Multiplicative.ofAdd.sum_comp] at h
   simp only [horbit] at h
-  have hsum : ∑ i : ZMod 4, 2 ^ (4 / addOrderOf i) = 2 ^ 4 + 2 + 2 ^ 2 + 2 := by
-    rw [show (univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide, sum_insert (by decide),
-      sum_insert (by decide), sum_insert (by decide), sum_singleton, addOrderOf_zero, h₁, h₂, h₃]
-    norm_num
+  have h4 (f : ZMod 4 → ℕ) : ∑ i, f i = f 0 + f 1 + f 2 + f 3 := Fin.sum_univ_four f
+  rw [h4, addOrderOf_zero, h₁, h₂, h₃] at h
   omega
 
 section Trivial

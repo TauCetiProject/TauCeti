@@ -7,9 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Polygon
 public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex.Basic
-import TauCeti.Data.ZMod.Count
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
-import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex.Cyclic
 
 /-!
 # The cycle index of a dihedral group
@@ -21,7 +19,7 @@ one vertex and exchanges the others in pairs, so
 
 `2n Z = ∑_{d ∣ n} φ(d) p_d ^ (n / d) + n p_1 p_2 ^ ((n - 1) / 2)`.
 
-For even `n` half of the reflections fix two opposite vertices and the other half fix none, so
+For even `n` half of the reflections fix two vertices and the other half fix none, so
 
 `2n Z = ∑_{d ∣ n} φ(d) p_d ^ (n / d) + (n / 2) (p_1 ^ 2 p_2 ^ (n / 2 - 1) + p_2 ^ (n / 2))`.
 

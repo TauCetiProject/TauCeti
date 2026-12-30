@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Tactic.IntervalCases
+import TauCeti.Data.Multiset.Replicate
 
 /-!
 # Cycle types of involutions
@@ -15,8 +16,9 @@ An involution of a finite type is a product of disjoint transpositions, so its c
 multiset of `2`s (Mathlib's `Equiv.Perm.cycleType_of_pow_prime_eq_one`). This file records the
 resulting list of cycle types on at most six letters, and the cycle type of a product of three
 disjoint transpositions, the analogue of Mathlib's `Equiv.Perm.cycleType_swap_mul_swap_of_nodup`.
-With the fixed points counted as parts equal to `1`, the cycle type of an involution is determined
-by the number of its fixed points.
+With the fixed points counted as parts equal to `1`, the cycle type of an involution, and more
+generally of a permutation `σ` with `σ ^ p = 1` for a prime `p`, is determined by the number of its
+fixed points.
 
 ## Main results
 
@@ -24,8 +26,9 @@ by the number of its fixed points.
   a permutation of cycle type `{2, 2, 2}`.
 * `Equiv.Perm.cycleType_eq_of_sq_eq_one_of_card_le_six`: an involution of at most six letters is
   the identity, a transposition, a double transposition or a triple transposition.
-* `Equiv.Perm.fullCycleType_of_sq_eq_one`: an involution of `n` letters with `f` fixed points has
-  `f` cycles of length `1` and `(n - f) / 2` cycles of length `2`.
+* `Equiv.Perm.fullCycleType_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, and `σ` has `f`
+  fixed points among `n` letters, then it has `f` cycles of length `1` and `(n - f) / p` cycles of
+  length `p`.
 -/
 
 public section
@@ -66,19 +69,18 @@ theorem cycleType_eq_of_sq_eq_one_of_card_le_six [DecidableEq α] [Fintype α]
   · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr rfl))
 
-/-- **The cycle type of an involution, fixed points included.** If `σ ^ 2 = 1`, then `σ` has a cycle
-of length `1` for each of its fixed points, and its other cycles have length `2`. -/
-theorem fullCycleType_of_sq_eq_one [DecidableEq α] [Fintype α] {σ : Perm α} (hσ : σ ^ 2 = 1) :
+/-- **The cycle type of a permutation of prime exponent, fixed points included.** If `σ ^ p = 1` for
+a prime `p`, then `σ` has a cycle of length `1` for each of its fixed points, and its other cycles
+have length `p`. -/
+theorem fullCycleType_of_pow_prime_eq_one [DecidableEq α] [Fintype α] {p : ℕ} [Fact p.Prime]
+    {σ : Perm α} (hσ : σ ^ p = 1) :
     σ.fullCycleType = Multiset.replicate #{x | σ x = x} 1 +
-      Multiset.replicate ((Fintype.card α - #{x | σ x = x}) / 2) 2 := by
-  have h := cycleType_of_pow_prime_eq_one hσ
-  have hsum := σ.sum_cycleType
-  rw [h, Multiset.sum_replicate, smul_eq_mul] at hsum
+      Multiset.replicate ((Fintype.card α - #{x | σ x = x}) / p) p := by
+  have h := Multiset.eq_replicate_sum_div_of_forall_eq (pow_prime_eq_one_iff.mp hσ)
+    fun h0 ↦ absurd (one_lt_of_mem_cycleType h0) (by simp)
   have hfix : #{x | σ x = x} = Fintype.card α - #σ.supportFinset := by
     rw [← count_one_fullCycleType_eq_card_filter, count_one_fullCycleType]
-  have hle : #σ.supportFinset ≤ Fintype.card α := card_le_univ _
-  rw [fullCycleType_def, parts_partition, add_comm, hfix, h]
-  congr 2
-  omega
+  rw [fullCycleType_def, parts_partition, add_comm, hfix, Nat.sub_sub_self (card_le_univ _),
+    ← σ.sum_cycleType, ← h]
 
 end Equiv.Perm

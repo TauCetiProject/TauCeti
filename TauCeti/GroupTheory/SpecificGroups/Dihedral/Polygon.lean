@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.GroupTheory.Perm.Partition
-import Mathlib.Algebra.Group.Action.TypeTags
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.GroupAction.TypeTags
@@ -21,8 +19,8 @@ import TauCeti.GroupTheory.Perm.Involution
 
 Number the vertices of the regular `n`-gon by `ZMod n`, in cyclic order. The symmetries of the
 polygon permute them: the rotation `r i` sends the vertex `x` to `x + i`, and the reflection `sr i`
-sends it to `-(x + i)`. This file defines the action of `DihedralGroup n` on `ZMod n` and computes
-the cycle types of the permutations that occur.
+sends it to `-(x + i)`. This file defines the action of `DihedralGroup n` on `ZMod n` and, for
+`n > 0`, computes the cycle types of the permutations that occur.
 
 If the vertex `x` is placed at `e^{2πix/n}`, these are the formulas for the action of
 `DihedralGroup n` on the plane in `TauCeti.Analysis.Complex.DihedralIsometry`. The definition makes
@@ -33,12 +31,12 @@ and reflections. The action is transitive, and it is faithful unless `n` is `1` 
 
 * `TauCeti.instMulActionDihedralGroupZMod`: the action of `DihedralGroup n` on `ZMod n`.
 * `DihedralGroup.faithfulSMul_zmod_iff`: it is faithful exactly when `n ≠ 1` and `n ≠ 2`.
-* `DihedralGroup.fullCycleType_toPerm_r`: the rotation `r i` has `n / d` cycles of length `d`, for
-  `d` the order of `i`.
+* `DihedralGroup.fullCycleType_toPerm_r`: for `n > 0`, the rotation `r i` has `n / d` cycles of
+  length `d`, for `d` the order of `i`.
 * `DihedralGroup.fullCycleType_toPerm_sr_of_odd`: for odd `n`, every reflection fixes one vertex and
   exchanges the others in pairs.
-* `DihedralGroup.fullCycleType_toPerm_sr_of_even`: for even `n`, the reflection `sr i` fixes two
-  opposite vertices when `i` is even, and no vertex otherwise.
+* `DihedralGroup.fullCycleType_toPerm_sr_of_even`: for even `n > 0`, the reflection `sr i` fixes
+  two vertices when `i` is even, and no vertex otherwise; it exchanges the others in pairs.
 -/
 
 public section
@@ -121,7 +119,7 @@ private theorem fullCycleType_toPerm_sr (i : ZMod n) :
   have hfix (x : ZMod n) : (toPerm (sr i) : Equiv.Perm (ZMod n)) x = x ↔ 2 * x = -i := by
     rw [toPerm_apply, sr_smul_zmod]
     constructor <;> intro h <;> linear_combination -h
-  simp only [Equiv.Perm.fullCycleType_of_sq_eq_one hsq, hfix, ZMod.card]
+  simp only [Equiv.Perm.fullCycleType_of_pow_prime_eq_one hsq, hfix, ZMod.card]
 
 /-- **The cycle type of a reflection of a polygon with an odd number of vertices**: it fixes one
 vertex and exchanges the others in pairs. -/
