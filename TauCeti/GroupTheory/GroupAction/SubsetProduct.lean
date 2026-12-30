@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import Mathlib.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
@@ -138,7 +137,8 @@ theorem index_nsmul_apply_prod_smul_mem [IsCyclic C] (Z : AddSubgroup M) {f : A 
   swap
   · simp [F, hcard]
   let J := stabilizer C ω.out
-  obtain ⟨R, hR, hprod⟩ := exists_prod_smul_eq_prod_subgroup J (S := ω.out) (fun j hj ↦ hj) x
+  obtain ⟨R, hR, hprod⟩ := exists_prod_smul_eq_prod_subgroup J (S := ω.out)
+    (fun _ hj ↦ mem_stabilizer_iff.1 hj) x
   simp only [F, hcard, ↓reduceIte, hprod, Nat.card_coe_set_eq, ← index_stabilizer]
   -- The order of `J` divides `m`. If it is `m`, then `J = H` as `C` is cyclic, so the subset is a
   -- translate of `H`.
@@ -149,6 +149,7 @@ theorem index_nsmul_apply_prod_smul_mem [IsCyclic C] (Z : AddSubgroup M) {f : A 
   refine (mem_compl.1 hω) (mem_singleton.2 ?_)
   rw [← Quotient.out_eq ω]
   exact Quotient.sound (orbitRel_apply.2 (mem_orbit_filter_mem (H := H)
-    (fun j hj ↦ (hJH ▸ hj : j ∈ J)) (by rw [hcard, Nat.card_eq_fintype_card, hm])))
+    (fun j hj ↦ mem_stabilizer_iff.1 (hJH ▸ hj : j ∈ J))
+    (by rw [hcard, Nat.card_eq_fintype_card, hm])))
 
 end TauCeti

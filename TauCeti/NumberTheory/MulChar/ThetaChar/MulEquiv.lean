@@ -46,7 +46,6 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
   unity has trivial kernel on `kˣ`.
 * `MulChar.thetaCharHom_apply`:
   `T.thetaCharHom a y = T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`.
-* `MulChar.thetaCharHom_comm`: `T.thetaCharHom a b = T.thetaCharHom b a` for `a, b ∈ kˣ`.
 * `MulChar.expect_conj_thetaCharHom_mul_thetaCharHom`: the characters `T.thetaCharHom a` of `kˣ` are
   orthonormal if `T` is injective on the `(|k| - 1)`-th roots of unity.
 * `MulChar.thetaCharHom_injective`, `MulChar.thetaCharHom_bijective`: injectivity and bijectivity
@@ -130,13 +129,6 @@ theorem thetaCharHom_apply (a : kˣ) (y : k) :
     T.thetaCharHom a y =
       T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K y) := by
   simp [thetaCharHom]
-
-/-- The characters `θ_a = T.thetaCharHom a` of `kˣ` satisfy `θ_a(b) = θ_b(a)`. -/
-theorem thetaCharHom_comm (a b : kˣ) : T.thetaCharHom a (b : k) = T.thetaCharHom b (a : k) := by
-  simpa only [thetaCharHom_apply] using
-    T.thetaChar_comm (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
-      (Units.map_val_pow_natCard_sub_one (algebraMap k K) a)
-      (Units.map_val_pow_natCard_sub_one (algebraMap k K) b)
 
 omit [Finite k] in
 variable {T} in
@@ -250,13 +242,14 @@ end Nontrivial
 
 section Galois
 
-variable {k L K : Type*} [Field k] [Finite k] [Field L] [Finite L] [Algebra k L] [CommRing K]
-  [Nontrivial K] [Algebra L K] (T : MulChar K ℂ)
+variable {k L K : Type*} [Field k] [Field L] [Finite L] [Algebra k L] [CommRing K] [Nontrivial K]
+  [Algebra L K] (T : MulChar K ℂ)
 
 /-- The characters `θ_u = T.thetaCharHom u` of `Lˣ` satisfy `θ_{σ u}(z) = θ_u(σ z)` for `σ` in
 the Galois group of `L / k`, since `σ` is a power map. -/
 theorem thetaCharHom_smul_apply (σ : Gal(L/k)) (u : Lˣ) (z : L) :
     T.thetaCharHom (σ • u) z = T.thetaCharHom u (σ z) := by
+  have := Finite.of_injective _ (algebraMap k L).injective
   let _ := Fintype.ofFinite k
   obtain ⟨i, rfl⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L).surjective σ
   have h (x : L) : (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ (i : ℕ)) x =

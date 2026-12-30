@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.LinearAlgebra.Charpoly.Roots

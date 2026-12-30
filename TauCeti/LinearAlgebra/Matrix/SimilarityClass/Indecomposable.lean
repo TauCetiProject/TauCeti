@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import TauCeti.Algebra.Module.PID
-import TauCeti.Algebra.Polynomial.Module.Torsion
 import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 
 /-!

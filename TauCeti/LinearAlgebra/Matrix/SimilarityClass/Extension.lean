@@ -74,8 +74,6 @@ theorem ofEnd_blockTriangular_eq_or_finrank_end_lt (a : Module.End k V) (b : Mod
   let p : AEval' g →ₗ[k[X]] AEval' b :=
     LinearMap.toAEval' (LinearMap.snd k V W ∘ₗ (AEval'.of g).symm.toLinearMap) fun v ↦ by
       simp [g]
-  have : FiniteDimensional k (AEval' a) := .equiv (AEval'.of a)
-  have : FiniteDimensional k (AEval' b) := .equiv (AEval'.of b)
   have : FiniteDimensional k (AEval' g) := .equiv (AEval'.of g)
   have hi_of (v : V) : i (AEval'.of a v) = AEval'.of g (v, 0) :=
     (LinearMap.toAEval'_apply _ _ _).trans (by simp)

@@ -47,8 +47,7 @@ variable {k R A B M : Type*} [Field k] [Ring R] [Algebra k R]
   [AddCommGroup B] [Module k B] [Module R B] [IsScalarTower k R B]
   [AddCommGroup M] [Module k M] [Module R M] [IsScalarTower k R M]
 
-variable [FiniteDimensional k A] [FiniteDimensional k B] [FiniteDimensional k M]
-  {i : A →ₗ[R] M} {p : M →ₗ[R] B}
+variable [FiniteDimensional k M] {i : A →ₗ[R] M} {p : M →ₗ[R] B}
 
 variable (k) in
 /-- The dimension count behind the results of this file: `dim End_R(M)` falls short of
@@ -57,6 +56,8 @@ private theorem finrank_end_add_le (hi : Function.Injective i) (h : Function.Exa
     (hp : Function.Surjective p) :
     finrank k (Module.End R M) + finrank k (A →ₗ[R] A) ≤
       finrank k (Module.End R (A × B)) + finrank k (range (i.lcomp k A)) := by
+  have : FiniteDimensional k A := .of_injective (i.restrictScalars k) hi
+  have : FiniteDimensional k B := .of_surjective (p.restrictScalars k) hp
   -- `Hom(M, A) → End(M) → Hom(M, B)`, and the restrictions of `Hom(M, A)`, `Hom(M, B)` to `A`.
   have h₁ := (compRight k (M := M) i).finrank_eq_finrank_range_add_finrank_range_of_exact
     (compRight k p) (h.compRight_of_injective (T := k) M hi)
@@ -86,6 +87,7 @@ theorem finrank_end_le_finrank_end_prod_of_exact (hi : Function.Injective i)
     (h : Function.Exact i p) (hp : Function.Surjective p) :
     finrank k (Module.End R M) ≤ finrank k (Module.End R (A × B)) := by
   have h₁ := finrank_end_add_le k hi h hp
+  have : FiniteDimensional k A := .of_injective (i.restrictScalars k) hi
   have h₂ := (range (i.lcomp k A)).finrank_le
   omega
 
@@ -96,6 +98,7 @@ theorem exists_comp_eq_id_of_finrank_end_prod_le (hi : Function.Injective i)
     (h : Function.Exact i p) (hp : Function.Surjective p)
     (hdim : finrank k (Module.End R (A × B)) ≤ finrank k (Module.End R M)) :
     ∃ r : M →ₗ[R] A, r ∘ₗ i = .id := by
+  have : FiniteDimensional k A := .of_injective (i.restrictScalars k) hi
   have h₁ := finrank_end_add_le k hi h hp
   have htop : range (i.lcomp k A) = ⊤ :=
     Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) (by omega))

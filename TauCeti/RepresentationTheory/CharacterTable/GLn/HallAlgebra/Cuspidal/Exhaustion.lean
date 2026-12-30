@@ -8,16 +8,18 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Galois.Basic
-import TauCeti.Algebra.Polynomial.Irreducible
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Finite.Galois.Units
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Minpoly.AlgHom
 import TauCeti.GroupTheory.GroupAction.SubsetProduct
 import TauCeti.NumberTheory.MulChar.Injective
+import TauCeti.NumberTheory.MulChar.Orthogonality
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Indecomposable
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.HarishChandra
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.VirtualCharacter
@@ -86,7 +88,7 @@ private noncomputable def torusCoeff (T : MulChar K ℂ) (f : Lˣ → ℂ) (u : 
 variable {T : MulChar K ℂ} {f : Lˣ → ℂ} {u : Lˣ}
 
 /-- The Fourier coefficients of a Galois invariant function are Galois invariant. -/
-private theorem torusCoeff_smul [Finite k] (hf : ∀ (σ : Gal(L/k)) (z : Lˣ), f (σ • z) = f z)
+private theorem torusCoeff_smul (hf : ∀ (σ : Gal(L/k)) (z : Lˣ), f (σ • z) = f z)
     (σ : Gal(L/k)) (u : Lˣ) : torusCoeff T f (σ • u) = torusCoeff T f u := by
   refine Fintype.expect_equiv (MulAction.toPerm σ) _ _ fun z ↦ ?_
   rw [MulChar.thetaCharHom_smul_apply, toPerm_apply, hf, AlgEquiv.smul_units_def, Units.coe_map,
@@ -95,7 +97,7 @@ private theorem torusCoeff_smul [Finite k] (hf : ∀ (σ : Gal(L/k)) (z : Lˣ), 
 /-- If the sums of the Fourier coefficients of a Galois invariant function at the products of `m`
 distinct conjugates of `u` are integers for all `m` and `u`, then so is the sum of its coefficients
 over each Galois orbit. -/
-private theorem exists_index_stabilizer_mul_torusCoeff_eq [Finite k] [Fintype Gal(L/k)]
+private theorem exists_index_stabilizer_mul_torusCoeff_eq [Fintype Gal(L/k)]
     (hf : ∀ (σ : Gal(L/k)) (z : Lˣ), f (σ • z) = f z)
     (h : ∀ (m : ℕ) (u : Lˣ), ∃ z : ℤ,
       ∑ S ∈ Finset.powersetCard m (Finset.univ : Finset Gal(L/k)),
@@ -105,34 +107,31 @@ private theorem exists_index_stabilizer_mul_torusCoeff_eq [Finite k] [Fintype Ga
   obtain ⟨v, hv⟩ := FiniteField.exists_prod_smul_eq_of_forall_smul_eq
     (H := stabilizer Gal(L/k) u) (u := u) fun _ hσ ↦ mem_stabilizer_iff.1 hσ
   obtain ⟨z, hz⟩ := index_nsmul_apply_prod_smul_mem (Int.castAddHom ℂ).range (torusCoeff_smul hf)
-    (fun m x ↦ (h m x).imp fun _ ↦ Eq.symm) (stabilizer Gal(L/k) u) v
+    (fun m x ↦ AddMonoidHom.mem_range.2 <| (h m x).imp fun z hz ↦ by rw [Int.coe_castAddHom, hz])
+    (stabilizer Gal(L/k) u) v
   rw [hv] at hz
   exact ⟨z, by rw [← nsmul_eq_mul, ← hz, Int.coe_castAddHom]⟩
 
 /-- A nonzero function on `Lˣ` has a nonzero Fourier coefficient. -/
 private theorem exists_torusCoeff_ne_zero (hT : Set.InjOn T {x | x ^ (Nat.card L - 1) = 1})
     (hf : f ≠ 0) : ∃ u : Lˣ, torusCoeff T f u ≠ 0 := by
-  classical
   by_contra! h
   refine hf (funext fun w ↦ ?_)
-  have key : 𝔼 u : Lˣ, conj (T.thetaCharHom w (u : L)) * torusCoeff T f u =
-      𝔼 z : Lˣ, conj (f z) * if w = z then 1 else 0 := by
-    simp_rw [torusCoeff, Finset.mul_expect]
-    rw [Finset.expect_comm]
-    refine Finset.expect_congr rfl fun z _ ↦ ?_
-    rw [← T.expect_conj_thetaCharHom_mul_thetaCharHom hT, Finset.mul_expect]
-    refine Finset.expect_congr rfl fun u _ ↦ ?_
-    rw [T.thetaCharHom_comm u z]
-    ring
-  simp only [h, mul_zero, Finset.expect_const_zero, mul_ite, mul_one] at key
-  rw [Finset.expect_eq_sum_div_card, Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _),
-    eq_comm, div_eq_zero_iff] at key
-  simpa using key
+  have : NeZero (Monoid.exponent Lˣ) := ⟨Monoid.exponent_ne_zero_of_finite⟩
+  let _ := Fintype.ofFinite (MulChar L ℂ)
+  -- Expand `conj ∘ f` in the characters of `Lˣ`, each of which is the inverse of some `θ_u`.
+  refine (map_eq_zero (starRingEnd ℂ)).1 ?_
+  rw [apply_eq_inv_card_units_mul_sum_mulChar_units (M := L) (fun z ↦ conj (f z)) w]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun χ _ ↦ mul_eq_zero_of_right _ ?_)
+  obtain ⟨u, hu⟩ := (T.thetaCharHom_bijective (MulChar.eq_one_of_injOn_rootsOfUnity hT)).2 χ⁻¹
+  simp_rw [← MulChar.inv_apply_eq_inv', ← hu]
+  rw [← Fintype.card_smul_expect]
+  exact smul_eq_zero_of_right _ (h u)
 
 /-- If the sum of the Fourier coefficients of a Galois invariant function `f` over the orbit of `u`
 is a nonzero integer, then `1 ≤ ‖f‖² · |orbit of u|`: this is the Cauchy–Schwarz inequality for `f`
 and the sum of the `θ_v` over the orbit. -/
-private theorem one_le_expect_mul_index [Finite k]
+private theorem one_le_expect_mul_index
     (hf : ∀ (σ : Gal(L/k)) (z : Lˣ), f (σ • z) = f z)
     (hT : Set.InjOn T {x | x ^ (Nat.card L - 1) = 1}) (hu : torusCoeff T f u ≠ 0)
     (h : ∃ z : ℤ, ((stabilizer Gal(L/k) u).index : ℂ) * torusCoeff T f u = z) :
@@ -258,8 +257,13 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
   obtain ⟨u, hu⟩ := exists_torusCoeff_ne_zero hT hf0
   have h_index := one_le_expect_mul_index hf hT hu <|
     exists_index_stabilizer_mul_torusCoeff_eq hf (exists_sum_torusCoeff_eq T hχv hF) u
-  refine ⟨u, FiniteField.natDegree_minpoly_eq_finrank_of_le_index_stabilizer ?_, ?_⟩
-  · simp_rw [Complex.conj_mul'] at h_norm
+  have h_stab : stabilizer Gal(L/k) (u : L) = stabilizer Gal(L/k) u := by
+    ext σ
+    rw [mem_stabilizer_iff, mem_stabilizer_iff, Units.ext_iff, AlgEquiv.smul_units_def,
+      Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.smul_def]
+  refine ⟨u, (minpoly.natDegree_le _).antisymm ?_, ?_⟩
+  · rw [IntermediateField.natDegree_minpoly_eq_index_stabilizer, h_stab]
+    simp_rw [Complex.conj_mul'] at h_norm
     have h_norm' : (finrank k L : ℝ) * 𝔼 z, ‖f z‖ ^ 2 = 1 := by exact_mod_cast h_norm
     have h := mul_le_mul_of_nonneg_left h_index (Nat.cast_nonneg (α := ℝ) (finrank k L))
     rw [← mul_assoc, h_norm', mul_one, one_mul] at h
@@ -300,7 +304,8 @@ private theorem exists_eq_toClassFunction_greenTau_of_finrank_eq [Fintype k] {L 
   rw [← toClassFunction_extendByZero χ]
   refine toClassFunction_eq_of_rankInner_ne_zero (by rwa [toClassFunction_extendByZero])
     (toClassFunction_greenTau_mem_irreducibleCharacters T hP
-      (hP.coeff_zero_ne_zero_of_ne_X hPm hPX) (by rwa [hu]) (by rw [Fintype.card_fin, hu])) ?_
+      (minpoly.coeff_zero_ne_zero (Algebra.IsIntegral.isIntegral (u : L)) u.ne_zero)
+      (by rwa [hu]) (by rw [Fintype.card_fin, hu])) ?_
   have hx : aeval (algebraMap L K u) (minpoly k (u : L)) = 0 := by
     rw [aeval_algebraMap_apply, minpoly.aeval, map_zero]
   rw [Fintype.card_fin, greenTau_eq T hP hx, hu, rankInner_smul_right, rankInner_rankPart_right,
@@ -337,16 +342,19 @@ theorem bijOn_toClassFunction_greenTau [Fintype k] (hn : n ≠ 0)
       {χ | χ.val ∈ irreducibleCharacters ℂ (GL (Fin n) k) ∧
         (extendByZero (Fin n) χ).IsCuspidal} := by
   classical
-  refine ⟨fun P ⟨hP, hPX⟩ ↦ ?_, fun P ⟨hP, hPX⟩ Q ⟨hQ, hQX⟩ h ↦ ?_,
+  refine ⟨fun P hP ↦ ?_, fun P hP Q hQ h ↦ ?_,
     fun χ ⟨hχ, hχc⟩ ↦ exists_eq_toClassFunction_greenTau T hn hT hχ hχc⟩
-  · obtain ⟨hPm, hP, hPn⟩ := mem_monicIrreduciblesOfDegree_iff.1 hP
-    exact ⟨toClassFunction_greenTau_mem_irreducibleCharacters T hP
-      (hP.coeff_zero_ne_zero_of_ne_X hPm hPX) (by rwa [hPn]) (by rw [Fintype.card_fin, hPn]),
+  · rw [monicIrreduciblesOfDegree_sdiff_singleton_X] at hP
+    obtain ⟨hP, hP0⟩ := hP
+    obtain ⟨-, hP, hPn⟩ := mem_monicIrreduciblesOfDegree_iff.1 hP
+    exact ⟨toClassFunction_greenTau_mem_irreducibleCharacters T hP hP0
+      (by rwa [hPn]) (by rw [Fintype.card_fin, hPn]),
       (isCuspidal_greenTau T P).extendByZero_toClassFunction n⟩
+  rw [monicIrreduciblesOfDegree_sdiff_singleton_X] at hP hQ
+  obtain ⟨hP, hP0⟩ := hP
+  obtain ⟨hQ, hQ0⟩ := hQ
   obtain ⟨hPm, hPi, rfl⟩ := mem_monicIrreduciblesOfDegree_iff.1 hP
   obtain ⟨hQm, hQi, _⟩ := mem_monicIrreduciblesOfDegree_iff.1 hQ
-  have hP0 := hPi.coeff_zero_ne_zero_of_ne_X hPm hPX
-  have hQ0 := hQi.coeff_zero_ne_zero_of_ne_X hQm hQX
   refine eq_of_toClassFunction_labelChar_eq (n := Fin P.natDegree) T (fun S hS hSP ↦ ?_)
     (fun S hS _ ↦ IsAlgClosed.exists_aeval_eq_zero K S hS.degree_pos.ne') hPm hPi.squarefree hP0
     (by simp) hQm hQ0 ?_
