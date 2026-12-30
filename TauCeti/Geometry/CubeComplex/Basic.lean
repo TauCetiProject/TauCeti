@@ -266,6 +266,11 @@ theorem isVertex_proj_iff {i : X.Index} {x : unitCube (X.dim i)} :
     ((subsingleton_coe _).1 e.toEquiv.symm.subsingleton)
   exact ⟨w, (cubeCarrier_eq_some_iff.1 hw).symm⟩
 
+/-- The vertices of the cubes map to vertices of the complex. -/
+@[simp]
+theorem isVertex_proj_cubeVertex (i : X.Index) (v : Fin (X.dim i) → Bool) :
+    X.IsVertex (X.proj ⟨i, cubeVertex v⟩) := isVertex_proj_iff.2 ⟨v, rfl⟩
+
 /-! ### Disjoint unions of cubes -/
 
 /-- The disjoint union of cubes of dimensions `dim i`, with no gluing. For one index it is a single
@@ -335,8 +340,7 @@ def loop : CubeComplex.{u} where
     · have hsub (v : Fin 1 → Bool) : Subsingleton (cubeFace (cubeCarrier (cubeVertex v))) := by
         simp
       let e : cubeFace (cubeCarrier (cubeVertex v)) ≃ᵢ cubeFace (cubeCarrier (cubeVertex w)) :=
-        ⟨⟨fun _ ↦ ⟨_, hy⟩, fun _ ↦ ⟨_, hx⟩, fun _ ↦ Subsingleton.elim _ _,
-          fun _ ↦ Subsingleton.elim _ _⟩, isometry_subsingleton⟩
+        ⟨equivOfSubsingletonOfSubsingleton (fun _ ↦ ⟨_, hy⟩) fun _ ↦ ⟨_, hx⟩, isometry_subsingleton⟩
       refine ⟨e, rfl, fun z ↦ ?_⟩
       obtain rfl := Subsingleton.elim ⟨_, hx⟩ z
       exact h

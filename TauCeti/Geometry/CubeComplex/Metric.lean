@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.CubeComplex.Basic
 public import TauCeti.Topology.MetricSpace.Gluing.StringDist
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -88,6 +89,13 @@ theorem cubeEll1Dist_comm (a b : unitCube k) : cubeEll1Dist a b = cubeEll1Dist b
 theorem cubeEll1Dist_triangle (a b c : unitCube k) :
     cubeEll1Dist a c ≤ cubeEll1Dist a b + cubeEll1Dist b c := edist_triangle _ _ _
 
+/-- The `ℓ¹` distance on a cube separates points. -/
+@[simp]
+theorem cubeEll1Dist_eq_zero_iff {a b : unitCube k} : cubeEll1Dist a b = 0 ↔ a = b := by
+  rw [cubeEll1Dist, edist_eq_zero, (WithLp.toLp_injective 1).eq_iff,
+    (WithLp.ofLp_injective 2).eq_iff, Subtype.val_inj]
+
+@[simp]
 theorem cubeEll1Dist_ne_top (a b : unitCube k) : cubeEll1Dist a b ≠ ∞ := edist_ne_top _ _
 
 /-- The Euclidean distance on a cube is at most the `ℓ¹` distance. -/
@@ -123,29 +131,21 @@ theorem edist_cubeVertex_not (v : Fin k → Bool) :
   simp only [h]
   simp
 
-/-- The segment from `a` to `b` in the unit cube, parametrised by `[0,1]`. -/
-private def cubeSegment (a b : unitCube k) (t : I) : unitCube k :=
-  ⟨AffineMap.lineMap a.val b.val (t : ℝ), (convex_unitCube k).lineMap_mem a.property b.property
-    t.property⟩
-
-private theorem cubeSegment_zero (a b : unitCube k) : cubeSegment a b 0 = a := by
-  simp [cubeSegment]
-
-private theorem cubeSegment_one (a b : unitCube k) : cubeSegment a b 1 = b := by
-  simp [cubeSegment]
-
-private theorem edist_cubeSegment_le (a b : unitCube k) (s t : I) :
-    edist (cubeSegment a b s) (cubeSegment a b t) ≤ edist a b * edist s t := by
-  simp only [cubeSegment, Subtype.edist_eq]
+private theorem edist_convexSegment_le (a b : unitCube k) (s t : I) :
+    edist ((unitCube k).convexSegment (convex_unitCube k) a b s)
+      ((unitCube k).convexSegment (convex_unitCube k) a b t) ≤ edist a b * edist s t := by
+  simp only [Subtype.edist_eq, coe_convexSegment_apply, projIcc_val]
   rw [eDist_nnDist a.val]
   exact lipschitzWith_lineMap (𝕜 := ℝ) a.val b.val s t
 
-private theorem cubeEll1Dist_cubeSegment_le (a b : unitCube k) (s t : I) :
-    cubeEll1Dist (cubeSegment a b s) (cubeSegment a b t) ≤ cubeEll1Dist a b * edist s t := by
-  have h (r : I) : WithLp.toLp 1 (WithLp.ofLp (cubeSegment a b r).val) =
+private theorem cubeEll1Dist_convexSegment_le (a b : unitCube k) (s t : I) :
+    cubeEll1Dist ((unitCube k).convexSegment (convex_unitCube k) a b s)
+      ((unitCube k).convexSegment (convex_unitCube k) a b t) ≤ cubeEll1Dist a b * edist s t := by
+  have h (r : I) : WithLp.toLp 1
+      (WithLp.ofLp ((unitCube k).convexSegment (convex_unitCube k) a b r).val) =
       AffineMap.lineMap (WithLp.toLp 1 (WithLp.ofLp a.val)) (WithLp.toLp 1 (WithLp.ofLp b.val))
         (r : ℝ) := by
-    simp [cubeSegment, AffineMap.lineMap_apply]
+    simp [AffineMap.lineMap_apply]
   rw [cubeEll1Dist, cubeEll1Dist, h, h, eDist_nnDist (WithLp.toLp 1 (WithLp.ofLp a.val))]
   exact lipschitzWith_lineMap (𝕜 := ℝ) _ _ s t
 
@@ -273,13 +273,15 @@ theorem continuous_toEll1Space : Continuous (toEll1Space (X := X)) :=
 instance : IsLengthSpace X.Ell2Space :=
   isLengthSpace_of_edist_eq_stringDist (X := X.Ell2Space) (edist_stringPseudoEMetricSpace _)
     fun _ a b _ ↦
-    ⟨cubeSegment a b, cubeSegment_zero a b, cubeSegment_one a b, edist_cubeSegment_le a b⟩
+    ⟨fun t ↦ convexSegment _ (convex_unitCube _) a b t, by simp, by simp,
+      edist_convexSegment_le a b⟩
 
 /-- A cube complex with its `ℓ¹` string pseudometric is a length space. -/
 instance : IsLengthSpace X.Ell1Space :=
   isLengthSpace_of_edist_eq_stringDist (X := X.Ell1Space) (edist_stringPseudoEMetricSpace _)
     fun _ a b _ ↦
-    ⟨cubeSegment a b, cubeSegment_zero a b, cubeSegment_one a b, cubeEll1Dist_cubeSegment_le a b⟩
+    ⟨fun t ↦ convexSegment _ (convex_unitCube _) a b t, by simp, by simp,
+      cubeEll1Dist_convexSegment_le a b⟩
 
 /-! ### Disjoint unions of cubes -/
 
