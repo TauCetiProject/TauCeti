@@ -23,18 +23,20 @@ universal constant `C = 4 e^{7/2}`:
   `‖N‖_{L^q(μ)} ≤ C (q / p) ‖N‖_{L^p(μ)}`.
 
 By Hölder's inequality the reverse comparison `‖N‖_{L^p(μ)} ≤ ‖N‖_{L^q(μ)}` holds for every
-probability measure, so all the `L^p` norms of a seminorm under such a measure are equivalent, with
-a growth in `q / p` that does not depend on the dimension. Seminorms include the norm
-`‖x‖_K = gauge K x` of a symmetric convex body `K` (`gaugeSeminorm`). The same holds for the
-norm of a linear map `ℓ` to a real seminormed space. For a linear functional, at `p = 2` it gives
-the moment growth `‖ℓ‖_{L^q(μ)} ≤ (C / 2) q ‖ℓ‖_{L²(μ)}` for `q ≥ 2`, the moment form of the `ψ₁`
-estimate of `ℓ`.
+probability measure, so the `L^p` norms of a seminorm under such a measure, for `1 ≤ p < ∞`, are
+all equivalent, with a growth in `q / p` that does not depend on the dimension. Seminorms include
+the norm `‖x‖_K = gauge K x` of a symmetric convex body `K` (`gaugeSeminorm`). The same holds for
+the norm of a linear map `ℓ` to a real seminormed space. For a linear functional, at `p = 2` it
+gives the moment growth `‖ℓ‖_{L^q(μ)} ≤ (C / 2) q ‖ℓ‖_{L²(μ)}` for `q ≥ 2`, the moment form of the
+`ψ₁` estimate of `ℓ`.
 
-The proof integrates the exponential tail of `N` at a rate proportional to `p`
+The inequality is immediate when `‖N‖_{L^p(μ)}` is `0`, since then `N = 0` almost everywhere, or
+`∞`, and the proof treats these two cases separately. When `0 < ‖N‖_{L^p(μ)} < ∞`, it integrates
+the exponential tail of `N` at a rate proportional to `p`
 (`Seminorm.measure_setOf_mul_eLpNorm_lt_le_exp_mul`, from Borell's lemma): by the layer-cake
 formula (`Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le`) it gives an exponential
-moment `∫ exp (λ N) dμ ≤ e^{1 + p/2}` at `λ = p / (4 e² ‖N‖_{L^p(μ)})`, and the bound
-`∫ N ^ q dμ ≤ (q / λ) ^ q ∫ exp (λ N) dμ`
+moment `∫ exp (λ N) dμ ≤ e^{1 + p/2}` at the positive rate `λ = p / (4 e² ‖N‖_{L^p(μ)})`, and the
+bound `∫ N ^ q dμ ≤ (q / λ) ^ q ∫ exp (λ N) dμ`
 (`TauCeti.lintegral_enorm_rpow_le_ofReal_mul_lintegral_ofReal_exp`) turns it into the bound on
 the `q`-th moment.
 
