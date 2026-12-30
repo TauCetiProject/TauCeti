@@ -256,7 +256,8 @@ end AllCountableSets
 /-- **A right-continuous process which agrees with `X` on `T` is the process of right limits.** Let
 `T` be a countable dense set of times which contains the times isolated on the right. A process with
 right-continuous paths which is almost surely equal to `X` at each time of `T` is indistinguishable
-from the process of the right limits of `X` along `T`. -/
+from the process of the right limits of `X` along `T`. Since `T` contains the times isolated on the
+right, its density means exactly that it accumulates from the right at all other times. -/
 theorem ae_forall_eq_rightLimWithin [TopologicalSpace E] [T2Space E] {Y : ι → Ω → E}
     (hT : T.Countable) (hTd : Dense T) (hT' : ∀ t, 𝓝[>] t = ⊥ → t ∈ T)
     (hY : ∀ᵐ ω ∂μ, IsRightContinuous (Y · ω)) (hYX : ∀ t ∈ T, Y t =ᵐ[μ] X t) :
