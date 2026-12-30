@@ -60,6 +60,9 @@ role of the affine invariant quotient.
 * `TauCeti.AffineInvariantQuotient.existsUnique_specAlgebraMap_tensorProduct_comp_eq`: the universal
   property of `Spec (S ⊗[R] A) ⟶ Spec S` when `S` is flat over `R` or the order of `G` is invertible
   in `S`.
+* `existsUnique_specAlgebraMap_tensorProduct_comp_eq_of_forall_mem_inertia_smul_eq`: the same when
+  `A` is flat over `R` and some `r : R`, away from which the inertia groups act trivially, is a
+  nonzerodivisor in `S`.
 
 ## References
 
@@ -322,6 +325,23 @@ theorem existsUnique_specAlgebraMap_tensorProduct_comp_eq [Algebra.IsInvariant R
         (Algebra.TensorProduct.includeLeft_injective (S := S)
           (FaithfulSMul.algebraMap_injective R A))
     · exact TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card G _ _ _ hS
+  exact existsUnique_specAlgebraMap_comp_eq (G := G) S f hf
+
+/-- **Base change of the affine invariant quotient, away from the points with inertia.** Let a
+finite group `G` act on `A` with ring of invariants `R ⊆ A`, and let `A` be flat over `R`. Let
+`r : R` be such that the inertia group of every prime ideal of `A` not containing `r` acts trivially
+on `A`, and let `S` be an `R`-algebra in which `r` is a nonzerodivisor. Then every `G`-invariant
+morphism from `Spec (S ⊗[R] A)` to an arbitrary scheme factors uniquely through
+`Spec (S ⊗[R] A) ⟶ Spec S`. -/
+theorem existsUnique_specAlgebraMap_tensorProduct_comp_eq_of_forall_mem_inertia_smul_eq
+    [Algebra.IsInvariant R A G] [FaithfulSMul R A] [Module.Flat R A] {r : R}
+    (hr : ∀ (Q : Ideal A) [Q.IsPrime], algebraMap R A r ∉ Q → ∀ g ∈ Q.inertia G, ∀ a : A, g • a = a)
+    (hS : algebraMap R S r ∈ nonZeroDivisors S) {X : Scheme.{u}}
+    (f : Spec (.of (S ⊗[R] A)) ⟶ X) (hf : ∀ g : G, specComap (S ⊗[R] A) G g ≫ f = f) :
+    ∃! h : Spec (.of S) ⟶ X, Spec.algebraMap S (S ⊗[R] A) ≫ h = f := by
+  have := TauCeti.Algebra.IsInvariant.baseChange_of_forall_mem_inertia_smul_eq S hr hS
+  have := Algebra.IsInvariant.isIntegral R A G
+  have := Module.FaithfullyFlat.of_comap_surjective (Algebra.IsIntegral.comap_surjective R A)
   exact existsUnique_specAlgebraMap_comp_eq (G := G) S f hf
 
 end BaseChange
