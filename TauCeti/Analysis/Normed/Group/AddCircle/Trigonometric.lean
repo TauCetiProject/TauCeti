@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
-# Trigonometric bounds on `UnitAddCircle`
+# Trigonometric bounds on additive circles
 
 This file records Jordan's sine lower bounds relating the circle norm on `UnitAddCircle = ℝ / ℤ`
 to `|sin (π * t)|`:
@@ -20,6 +20,11 @@ to `|sin (π * t)|`:
   `4 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ sin (π * t) ^ 2`.
 * `Real.eight_mul_norm_unitAddCircle_sq_le_one_sub_cos`:
   `8 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ 1 - cos (2 * π * t)`.
+
+On the circle of length `2π / k` it compares the cosine of a real number with that of the norm of
+its class:
+
+* `Real.cos_le_cos_norm_addCircle`: `cos x ≤ cos ‖(x : AddCircle (2 * π / k))‖`.
 -/
 
 public section
@@ -66,5 +71,29 @@ theorem eight_mul_norm_unitAddCircle_sq_le_one_sub_cos (t : ℝ) :
     rw [show 2 * Real.pi * t = 2 * (Real.pi * t) by ring, Real.cos_two_mul, Real.cos_sq']
     ring
   linarith [t.four_mul_norm_unitAddCircle_sq_le_sin_sq]
+
+/-- The cosine of `x` is at most the cosine of the distance from `x` to the nearest multiple of
+`2π / k`. For `k = 0` the circle is a copy of `ℝ`, and both sides agree. -/
+theorem cos_le_cos_norm_addCircle (x : ℝ) (k : ℕ) :
+    Real.cos x ≤ Real.cos ‖(x : AddCircle (2 * Real.pi / k))‖ := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [AddCircle.norm_eq]
+  -- Replace `x` by its representative of least absolute value modulo `2π`.
+  set y := x - round ((2 * Real.pi)⁻¹ * x) * (2 * Real.pi)
+  have hy : |y| ≤ Real.pi := by
+    have h := AddCircle.norm_le_half_period (2 * Real.pi) (x := (x : AddCircle (2 * Real.pi)))
+      (by positivity)
+    rwa [AddCircle.norm_eq, abs_of_nonneg Real.two_pi_pos.le,
+      mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] at h
+  have hcos : Real.cos x = Real.cos |y| := by rw [Real.cos_abs, Real.cos_sub_int_mul_two_pi]
+  have hxy : (x : AddCircle (2 * Real.pi / k)) = (y : AddCircle (2 * Real.pi / k)) := by
+    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+    refine ⟨round ((2 * Real.pi)⁻¹ * x) * k, ?_⟩
+    have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk
+    simp only [y, zsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
+    field_simp
+    ring
+  rw [hcos, hxy]
+  exact Real.cos_le_cos_of_nonneg_of_le_pi (norm_nonneg _) hy QuotientAddGroup.norm_mk_le_norm
 
 end Real
