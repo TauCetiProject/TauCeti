@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.AreaBound
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # The energy of a solution of the projected Seiberg–Witten equations
@@ -139,8 +138,10 @@ omit [I.Boundaryless] [T2Space M] in
 /-- **Zero energy is the vacuum on a line.** Let `α` and `β` be smooth sections of Riemannian
 bundles `L` and `V` over a compact Riemannian manifold, with connections `∇^L` and `∇`, and `0 < r`.
 If the energies `∫ |∇^L α|² + (r / 2) ∫ (1 - |α|²)²` and `∫ |∇β|² + (r / 8) ∫ |β|²` are at most
-zero, then `β = 0`, `|α| = 1` and `∇^L α = 0` everywhere. -/
+zero, for a finite measure positive on nonempty open sets, then `β = 0`, `|α| = 1` and
+`∇^L α = 0` everywhere. -/
 theorem eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
+    {μ : Measure M} [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     {L : M → Type*} [TopologicalSpace (TotalSpace G L)]
     [∀ x, NormedAddCommGroup (L x)] [∀ x, InnerProductSpace ℝ (L x)]
@@ -153,10 +154,10 @@ theorem eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
     [IsContMDiffRiemannianBundle I ∞ F V]
     {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
     (hr : 0 < r) {α : Π x : M, L x} (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β))
-    (h₁ : ∫ x, covL.innerCovariantDerivative α α x ∂riemannianVolume I M +
-      r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂riemannianVolume I M ≤ 0)
-    (h₂ : ∫ x, cov.innerCovariantDerivative β β x ∂riemannianVolume I M +
-      r / 8 * ∫ x, ‖β x‖ ^ 2 ∂riemannianVolume I M ≤ 0) (x : M) :
+    (h₁ : ∫ x, covL.innerCovariantDerivative α α x ∂μ +
+      r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂μ ≤ 0)
+    (h₂ : ∫ x, cov.innerCovariantDerivative β β x ∂μ +
+      r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 0) (x : M) :
     β x = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
   obtain ⟨e₁, e₂, -, e₄⟩ :=
     cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos (β := β)

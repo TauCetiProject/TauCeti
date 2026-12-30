@@ -13,8 +13,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist.AreaBound
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.AreaBound
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine.Circle
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # Large-parameter solutions on `s_ω ⊗ E` for a label of nonpositive area

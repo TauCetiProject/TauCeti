@@ -116,7 +116,9 @@ private theorem mul_div_mul_abs_le_wedge_add {G : E [⋀^Fin 2]→L[ℝ] ℝ}
         (K / 2 + √2 * N / 2) * s := by
   have hnorm : ‖a • u₀‖ = ‖a‖ := by rw [norm_smul, hu₀1, mul_one]
   have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr hK
-    (by rw [map_smul, hu₀]) hβ (by rwa [hnorm]) hG
+    (by rw [map_smul, hu₀]) hβ (by
+      rw [hnorm]
+      exact (le_add_of_nonneg_right (sq_nonneg _)).trans hφβ) hG
   rw [hnorm] at h
   -- `G ∧ s ω = s ⟪ω, G⟫ vol`, and `⟪ω, G⟫ = G(e₀, e₁) + G(e₂, e₃)`. The index cast along
   -- `2 + 2 = 4` is the identity.

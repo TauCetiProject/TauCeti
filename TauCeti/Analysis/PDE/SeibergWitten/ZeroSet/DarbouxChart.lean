@@ -182,8 +182,8 @@ private lemma frame_curvature_bounds {G : E [⋀^Fin 2]→L[ℝ] ℝ} {φ β : p
   have hK₁ : 0 ≤ (1 + C) * K + √2 * H / 2 + C := by positivity
   have hK₂ : 0 ≤ (2 + C) * (K + 1) + H := by positivity
   refine ⟨?_, fun u ↦ ?_, ?_⟩
-  · have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK hφ hβ hφβ
-      hGeq
+  · have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK hφ hβ
+      ((le_add_of_nonneg_right (sq_nonneg _)).trans hφβ) hGeq
     nlinarith [mul_nonneg hC hK]
   · refine (apply_apply_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hr hφ hβ hβK hGeq hC hGm
       u).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))

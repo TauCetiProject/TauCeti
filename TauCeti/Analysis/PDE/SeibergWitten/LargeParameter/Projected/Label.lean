@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.AreaBound
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ProductRule
 
 /-!
@@ -234,7 +235,7 @@ and that `r` is large against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then
 * `∫ |∇β|² + (r / 8) ∫ |β|² ≤ (8 c² / r) A`;
 * `r ∫ |1 - |α|² - |β|²| ≤ 4 A + 2 K₁ Vol(M)`,
 
-with Hilbert–Schmidt norms of `∇α` and `∇β`. -/
+with Hilbert–Schmidt norms of `∇α` and `∇β` and the operator norm of `∂bar α`. -/
 theorem integral_innerCovariantDerivative_add_le_of_bilinear [MeasurableSpace M] [BorelSpace M]
     {T : Π x : M, S x →ₗ[ℝ] L x →ₗ[ℝ] V x}
     (hT : ∀ {s : Π x : M, S x} {t : Π x : M, L x}, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
@@ -305,8 +306,8 @@ suppose that
 * `|∂bar α| ≤ |∇β|`;
 * `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
 
-and that `r` is large against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and
-`∇α = 0` everywhere. -/
+with the operator norm of `∂bar α` and the Hilbert–Schmidt norm of `∇β`, and that `r` is large
+against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and `∇α = 0` everywhere. -/
 theorem eq_zero_and_norm_eq_one_of_bilinear
     {T : Π x : M, S x →ₗ[ℝ] L x →ₗ[ℝ] V x}
     (hT : ∀ {s : Π x : M, S x} {t : Π x : M, L x}, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →

@@ -40,10 +40,12 @@ solution, with `𝒜 = ∫_{PD(c₁(E))} ω` the area of the label,
 
 * `∫ |∇_a α|² + (r / 2) ∫ (1 - |α|²)² ≤ 4π 𝒜`;
 * `∫ |∇_A β|² + (r / 8) ∫ |β|² ≤ (C / r) 𝒜`;
-* `r ∫ |1 - |α|² - |β|²| ≤ 8π 𝒜 + C`
+* `r ∫ |1 - |α|² - |β|²| ≤ 8π 𝒜 + C`,
 
+with the Hilbert–Schmidt norms of `∇_a α` and `∇_A β`
 (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.exists_forall_ge_energy_le_areaHom`). As
-`|∂bar_a α| ≤ |∇_A β|`, also `∫ |∂bar_a α|² ≤ (C / r) 𝒜`. So for a fixed label, as `r → ∞`, `|α|`
+`|∂bar_a α| ≤ |∇_A β|` for the operator norm of `∂bar_a α` and the Hilbert–Schmidt norm of `∇_A β`,
+also `∫ |∂bar_a α|² ≤ (C / r) 𝒜` in the operator norm. So for a fixed label, as `r → ∞`, `|α|`
 tends to `1` in `L²` and `∂bar_a α` and `∇_A β` tend to zero in `L²` at the rate `r^(-1/2)`. For a
 label of nonpositive area the first two bounds make the solution the vacuum
 (`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist.Rigidity`).
@@ -52,7 +54,8 @@ label of nonpositive area the first two bounds make the solution the vacuum
 
 Write `r = t²` and `ψ = t χ`. By `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist`,
 `A = A₀ + 2 a` and `χ = u₀ ⊗ α + β` with `P_α β = 0`, and the Dirac and curvature equations project
-to `|∂bar_a α| ≤ |∇_A β|` and `⟪ω, -F_a⟫ / 2 = (r / 8) (1 - |α|² + |β|²)`. The other inputs are
+to `|∂bar_a α| ≤ |∇_A β|`, in the same norms, and
+`⟪ω, -F_a⟫ / 2 = (r / 8) (1 - |α|² + |β|²)`. The other inputs are
 
 * the Weitzenböck formula for `χ`,
   `∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + R χ = 0`, where `R = Scal / 4 + C(F_{A₀}) / 2` acts on
@@ -605,8 +608,9 @@ sections `α` of `E` and `β` of `W⁺(s_ω ⊗ E)` with `P_α β = 0` and `|∂
 
 * `∫ |∇_a α|² + (r / 2) ∫ (1 - |α|²)² ≤ 4π 𝒜`;
 * `∫ |∇_A β|² + (r / 8) ∫ |β|² ≤ (C / r) 𝒜`;
-* `r ∫ |1 - |α|² - |β|²| ≤ 8π 𝒜 + C`.
+* `r ∫ |1 - |α|² - |β|²| ≤ 8π 𝒜 + C`,
 
+with the Hilbert–Schmidt norms of `∇_a α` and `∇_A β` and the operator norm of `∂bar_a α`.
 The constants `C` and `r₀` do not depend on `E`, on `r` or on the solution.
 
 The principal bundle of `s_ω` and its frame map are assumed smooth, which the library does not yet

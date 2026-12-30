@@ -122,13 +122,13 @@ include h₀ h₂₃ hQ he
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The defect density is bounded by the Kähler component of a two-form.** If the two-vector of
 the two-form `G` satisfies the curvature equation `G + ⋆G = (r / 4) ω - q(√r (φ + β)) - η` with
-`r > 0`, `K ≥ 0` and `‖φ‖² + ‖β‖² ≤ 1 + K / r`, then the defect density
+`r > 0`, `K ≥ 0` and `‖φ‖² ≤ 1 + K / r`, then the defect density
 `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|` satisfies `δ ≤ G(e₀, e₁) + G(e₂, e₃) + K / 2 + √2 ‖η‖ / 2`
 (`TauCeti.SeibergWitten.div_mul_abs_one_sub_sub_le_inner_add`). -/
 theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[ℝ] ℝ}
     {φ β : positiveHalfSpinors o ρ} {η : ⋀[ℝ]^2 E} {r K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
     (hφ : cliffordProjection o ρ J.kahlerForm φ = φ)
-    (hβ : cliffordProjection o ρ J.kahlerForm β = 0) (hφβ : ‖φ‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r)
+    (hβ : cliffordProjection o ρ J.kahlerForm β = 0) (hφK : ‖φ‖ ^ 2 ≤ 1 + K / r)
     (hGeq : (alternatingFormEquiv E 2).symm G +
         o.hodgeStar hkl ((alternatingFormEquiv E 2).symm G) = (r / 4) • J.kahlerForm -
         (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 E) - η) :
@@ -136,7 +136,7 @@ theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[�
   have h := div_mul_abs_one_sub_sub_le_inner_add hQ hkl
     (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
     (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφβ hGeq
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφK hGeq
   rwa [AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂₃] at h
 
 omit [MeasurableSpace E] [BorelSpace E] in

@@ -115,8 +115,9 @@ theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2
   have hω (x : V) (hx : x ∈ ball x₀ R) :
       r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K := by
     rw [← AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂]
-    linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr0 hC (sq_nonneg ‖β x‖) (hχ x hx)
-      (hcurv x hx), le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
+    linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr0 hC (sq_nonneg ‖β x‖)
+      ((le_add_of_nonneg_right (sq_nonneg _)).trans (hχ x hx)) (hcurv x hx),
+      le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
   -- The largest Hermitian value `⟪ω, F⟫ / 2 + ‖F⁻‖ / √2` is bounded by the defect density.
   have hB (x : V) (hx : x ∈ ball x₀ R) (v : V) : F x ![v, J v] ≤
       ((1 + C₁ / √r) * (r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) + K) * ‖v‖ ^ 2 := by
