@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ChowGroup
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Cartier.Inverse
+public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 
 /-!
 # The first Chern class detects line bundles on normal schemes
@@ -66,7 +66,7 @@ theorem c1_single_genericPoint_eq_zero_iff {k : ℤ}
   obtain ⟨n, hn, hnk⟩ := mem_pointsOfDimension.mp hX
   have hdim : topologicalKrullDim X = n := by
     rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, hn]
-    rfl
+    norm_cast
   obtain rfl : k = n - 1 := by omega
   -- By the divisor class comparison, the Weil divisor of `D` is principal.
   have hW : (WeilDivisor.OrderSystem.ofScheme X).divisorClass D.toWeilDivisor = 0 := by
@@ -75,12 +75,11 @@ theorem c1_single_genericPoint_eq_zero_iff {k : ℤ}
     exact congrArg cycleClass (Subtype.ext (by
       rw [coe_weilDivisorEquivCyclesOfDimension_apply,
         Scheme.CartierDivisor.toAlgebraicCycle_toWeilDivisor]))
-  obtain ⟨g, hg⟩ := (WeilDivisor.OrderSystem.ofScheme X).mem_principalSubgroup.mp
-    ((WeilDivisor.OrderSystem.ofScheme X).divisorClass_eq_zero_iff.mp hW)
-  -- On a normal scheme, a Cartier divisor is determined by its Weil divisor.
-  exact Scheme.CartierDivisor.toLineBundleClass_eq_one_iff.mpr ⟨g.toMul,
-    Scheme.CartierDivisor.toWeilDivisor_injective (by
-      rw [Scheme.CartierDivisor.toWeilDivisor_principalCartierDivisor, hg])⟩
+  -- On a normal scheme, a Cartier divisor is principal exactly when its Weil divisor is.
+  exact Scheme.CartierDivisor.toLineBundleClass_eq_one_iff.mpr
+    (Scheme.CartierDivisor.mem_principalSubgroup.mp
+      (Scheme.CartierDivisor.mem_principalSubgroup_iff_toWeilDivisor_mem.mpr
+        ((WeilDivisor.OrderSystem.ofScheme X).divisorClass_eq_zero_iff.mp hW)))
 
 /-- On a normal irreducible Noetherian scheme `X` of dimension `k + 1`, locally of finite type over
 a field, a line bundle `L` is determined by the class `c₁(L) ∩ [X]` in `CH_k(X)`. -/
