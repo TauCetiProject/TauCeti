@@ -33,8 +33,8 @@ The functional equation is a case of a mean value theorem for spherical harmonic
 harmonic homogeneous polynomial `p` of degree `l` over the `K_η`-orbit of `x` is
 `p(η) Z_{l,η}(x)`, where `Z_{l,η}` is the zonal harmonic (`TauCeti.zonalHarmonic`).
 
-For `n = 2` the group `K_η` is trivial and `ω_{2,l}(cos θ) = cos l θ` is not multiplicative, so both
-statements need `n ≥ 3`.
+For `n = 2` the group `K_η` is trivial and `ω_{2,l}(cos θ) = cos l θ` is nonmultiplicative
+for `l > 0`. Thus the functional equation and the mean value theorem need `n ≥ 3` in general.
 
 ## Main definitions and results
 
@@ -130,6 +130,7 @@ theorem zonalSpherical_zero (n : ℕ) (η : EuclideanSpace ℝ (Fin n)) : zonalS
   simp [zonalSpherical_apply]
 
 /-- The zonal spherical function of a unit vector takes the value `1` at `1`. -/
+@[simp]
 theorem zonalSpherical_one (l : ℕ) (hη : ‖η‖ = 1) : zonalSpherical n l η 1 = 1 := by
   rw [zonalSpherical_apply, one_smul, real_inner_self_eq_norm_sq, hη, one_pow,
     zonalPolynomial_eval_one, Complex.ofReal_one]
