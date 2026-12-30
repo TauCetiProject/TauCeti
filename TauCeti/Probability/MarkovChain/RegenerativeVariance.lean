@@ -312,14 +312,14 @@ private theorem lintegral_cycleBound_lt_top (hx : κ.IsRecurrent x) {b : α → 
 omit [Countable α] in
 /-- At a recurrent state, the sum of a finitely supported observable over one return cycle is
 square integrable. In particular this holds for every observable on a finite state space. -/
-theorem IsRecurrent.memLp_two_cycleSum_of_finite_support {E : Type*} [NormedAddCommGroup E]
+theorem IsRecurrent.memLp_two_cycleSum_of_finite_support {E : Type*} [SeminormedAddCommGroup E]
     (hx : κ.IsRecurrent x) {f : α → E} (hf : (Function.support f).Finite) :
     MemLp (cycleSum x f) 2 (markovChainLaw (Measure.dirac x) κ) := by
   have hfmeas := StronglyMeasurable.of_countable_support hf.countable
   have hm := stronglyMeasurable_cycleSum x hfmeas
   refine hm.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mpr ?_
-  have hs : (Function.support fun y => ‖f y‖ₑ).Finite := by
-    rwa [Function.support_eNorm]
+  have hs : (Function.support fun y => ‖f y‖ₑ).Finite :=
+    hf.subset (Function.support_comp_subset (g := fun z : E => ‖z‖ₑ) eNorm_zero f)
   refine (lintegral_mono_ae ?_).trans_lt
     (lintegral_cycleBound_lt_top hx hfmeas.eNorm (fun y => by simp) hs)
   filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
