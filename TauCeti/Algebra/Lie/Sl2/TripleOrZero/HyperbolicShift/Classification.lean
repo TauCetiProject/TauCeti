@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Solvable
+public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.HyperbolicShift.Existence
 import TauCeti.Algebra.Lie.InvariantForm.Centralizer
 import TauCeti.Algebra.Lie.SkewAdjoint
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.PrimitivePair
 import TauCeti.Algebra.Ring.Parity
@@ -108,15 +111,22 @@ integers, and the last property says that the roots of the centralizer take valu
 less than `1` at `ν = y / 2`. -/
 structure IsIntegralAlcoveShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] (e f y : L) : Prop where
-  /-- `y` is a linear combination of brackets of elements commuting with `e` and `f`. -/
-  mem_span_lie : y ∈ Submodule.span K
-    {z : L | ∃ a b : L, ⁅e, a⁆ = 0 ∧ ⁅f, a⁆ = 0 ∧ ⁅e, b⁆ = 0 ∧ ⁅f, b⁆ = 0 ∧ ⁅a, b⁆ = z}
+  /-- `y` lies in the derived algebra of the centralizer of `e` and `f`. -/
+  mem_map_derivedSeries :
+    y ∈ (LieAlgebra.derivedSeries K ↥(lieAnnihilator K L e ⊓ lieAnnihilator K L f) 1).toSubmodule.map
+      (lieAnnihilator K L e ⊓ lieAnnihilator K L f).incl.toLinearMap
   /-- The eigenspaces of `y` at the integers span the module. -/
   iSup_eigenspace_toEnd_intCast_eq_top : ⨆ i : ℤ, (toEnd K L M y).eigenspace (i : K) = ⊤
   /-- On the elements commuting with `e` and `f`, `ad y` has no integral eigenvalue of absolute
   value at least two. -/
   eq_zero_of_lie_eq_zsmul (x : L) (hex : ⁅e, x⁆ = 0) (hfx : ⁅f, x⁆ = 0) (i : ℤ) (hi : 2 ≤ |i|)
     (hx : ⁅y, x⁆ = i • x) : x = 0
+
+/-- Membership in the centralizer of `e` and `f`, with the brackets in the other order. -/
+private theorem mem_lieAnnihilator_inf {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {e f x : L} : x ∈ lieAnnihilator K L e ⊓ lieAnnihilator K L f ↔ ⁅e, x⁆ = 0 ∧ ⁅f, x⁆ = 0 := by
+  rw [LieSubalgebra.mem_inf, mem_lieAnnihilator, mem_lieAnnihilator, ← lie_skew, neg_eq_zero,
+    ← lie_skew x f, neg_eq_zero]
 
 namespace IsIntegralAlcoveShift
 
@@ -125,15 +135,13 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L] [AddCommGroup M]
 
 /-- An integral alcove shift commutes with the raising element. -/
 theorem lie_e (s : IsIntegralAlcoveShift K M e f y) : ⁅e, y⁆ = 0 := by
-  refine Submodule.span_le (p := LinearMap.ker (toEnd K L L e)) |>.mpr ?_ s.mem_span_lie
-  rintro _ ⟨a, b, ha, -, hb, -, rfl⟩
-  simp [leibniz_lie _ a b, ha, hb]
+  obtain ⟨z, -, rfl⟩ := s.mem_map_derivedSeries
+  exact (mem_lieAnnihilator_inf.mp z.property).1
 
 /-- An integral alcove shift commutes with the lowering element. -/
 theorem lie_f (s : IsIntegralAlcoveShift K M e f y) : ⁅f, y⁆ = 0 := by
-  refine Submodule.span_le (p := LinearMap.ker (toEnd K L L f)) |>.mpr ?_ s.mem_span_lie
-  rintro _ ⟨a, b, -, ha, -, hb, rfl⟩
-  simp [leibniz_lie _ a b, ha, hb]
+  obtain ⟨z, -, rfl⟩ := s.mem_map_derivedSeries
+  exact (mem_lieAnnihilator_inf.mp z.property).2
 
 end IsIntegralAlcoveShift
 
@@ -249,10 +257,14 @@ private theorem lie_eq_zero_of_le_span_pair (hB : B.lieInvariant L) (t : IsSl2Tr
     simp only [← hcd, map_add, map_smul, huu, smul_eq_mul, mul_zero, zero_add] at h2
     refine ⟨c, ?_⟩
     rw [← hcd, (mul_eq_zero.mp h2).resolve_right huv, zero_smul, add_zero]
-  have hspan := Submodule.span_le
-    (p := LinearMap.ker ((toEnd K L M : L →ₗ[K] End K M).flip u)) |>.mpr ?_ s.mem_span_lie
-  · simpa using hspan
-  · rintro _ ⟨a, b, hea, hfa, heb, hfb, rfl⟩
+  obtain ⟨z, hz, rfl⟩ := s.mem_map_derivedSeries
+  have hker := LieAlgebra.derivedSeries_one_le_ker
+    (L := ↥(lieAnnihilator K L e ⊓ lieAnnihilator K L f))
+    (((toEnd K L M : L →ₗ[K] End K M).flip u) ∘ₗ
+      (lieAnnihilator K L e ⊓ lieAnnihilator K L f).incl.toLinearMap) (fun a b ↦ ?_) hz
+  · simpa using hker
+  · obtain ⟨hea, hfa⟩ := mem_lieAnnihilator_inf.mp a.property
+    obtain ⟨heb, hfb⟩ := mem_lieAnnihilator_inf.mp b.property
     obtain ⟨c, hc⟩ := key hea hfa
     obtain ⟨d, hd⟩ := key heb hfb
     simp [hc, hd, smul_smul, mul_comm]
@@ -496,7 +508,7 @@ theorem exists_isHyperbolicShift (s : IsIntegralAlcoveShift K M e f y)
       ∀ n ∈ J, (B.primitiveForm h e f n).IsSymm ∧ 3 ≤ finrank K
         ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
           (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) := by
-  obtain ⟨ε, hBε⟩ := exists_forall_apply_swap_eq_mul hB
+  obtain ⟨ε, -, hBε⟩ := exists_forall_apply_swap_eq_mul hB
   have hinv := B.lieInvariant_skewAdjointLieSubalgebra
   have hγ := t.nondegenerate_primitiveForm hinv hnd
   -- `J` is the set of the `n` such that `y` does not kill `U_n`.
@@ -520,13 +532,15 @@ end IsIntegralAlcoveShift
 
 /-- For `w ∈ U_n` anisotropic and orthogonal to `u` and `v`, the operator `T_n(u, v)` is a multiple
 of the bracket `⁅T_n(u, w), T_n(w, v)⁆`, so it lies in the derived algebra of the centralizer. -/
-private theorem skewAdjointOfPrimitivePair_mem_span_lie (hB : ∀ x y, B y x = ε * B x y)
+private theorem skewAdjointOfPrimitivePair_mem_map_derivedSeries (hB : ∀ x y, B y x = ε * B x y)
     (t : IsSl2TripleOrZero h e f) (hu : u ∈ primitives K M h e n) (hv : v ∈ primitives K M h e n)
     (hw : w ∈ primitives K M h e n) (huw : B u ((toEnd K _ M f ^ n) w) = 0)
     (hvw : B v ((toEnd K _ M f ^ n) w) = 0) (hww : B w ((toEnd K _ M f ^ n) w) ≠ 0) :
-    skewAdjointOfPrimitivePair hB f n u v ∈ Submodule.span K {z : skewAdjointLieSubalgebra B |
-      ∃ a b : skewAdjointLieSubalgebra B,
-        ⁅e, a⁆ = 0 ∧ ⁅f, a⁆ = 0 ∧ ⁅e, b⁆ = 0 ∧ ⁅f, b⁆ = 0 ∧ ⁅a, b⁆ = z} := by
+    skewAdjointOfPrimitivePair hB f n u v ∈ (LieAlgebra.derivedSeries K
+      ↥(lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
+        lieAnnihilator K (skewAdjointLieSubalgebra B) f) 1).toSubmodule.map
+      (lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
+        lieAnnihilator K (skewAdjointLieSubalgebra B) f).incl.toLinearMap := by
   have hT0 : skewAdjointOfPrimitivePair hB f n w w = 0 := by
     -- As `γ_n(w, w) ≠ 0`, the sign `(-1)ⁿ ε` of `γ_n` is `1`, so `T_n` is antisymmetric.
     have hε : ε = (-1) ^ n := mul_right_cancel₀ hww ((hB _ _).symm.trans
@@ -544,21 +558,27 @@ private theorem skewAdjointOfPrimitivePair_mem_span_lie (hB : ∀ x y, B y x = �
     simp only [zero_smul, sub_zero, zero_sub, map_smul, LinearMap.smul_apply, map_neg, hT0,
       smul_zero, neg_zero, add_zero]
   rw [← Submodule.smul_mem_iff _ hww]
-  exact Submodule.subset_span ⟨_, _, t.lie_e_skewAdjointOfPrimitivePair hB hu hw,
-    t.lie_f_skewAdjointOfPrimitivePair hB hu hw, t.lie_e_skewAdjointOfPrimitivePair hB hw hv,
-    t.lie_f_skewAdjointOfPrimitivePair hB hw hv, hbr⟩
+  exact ⟨_, LieAlgebra.lie_mem_derivedSeries_one
+    (L := ↥(lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
+      lieAnnihilator K (skewAdjointLieSubalgebra B) f))
+    ⟨_, mem_lieAnnihilator_inf.mpr ⟨t.lie_e_skewAdjointOfPrimitivePair hB hu hw,
+      t.lie_f_skewAdjointOfPrimitivePair hB hu hw⟩⟩
+    ⟨_, mem_lieAnnihilator_inf.mpr ⟨t.lie_e_skewAdjointOfPrimitivePair hB hw hv,
+      t.lie_f_skewAdjointOfPrimitivePair hB hw hv⟩⟩, hbr⟩
 
 namespace IsHyperbolicShift
 
 /-- The component of a hyperbolic shift at `n ∈ J` lies in the derived algebra of the centralizer:
 it is `T_n(u, v)` for eigenvectors `u` and `v` for `1` and `-1` with `γ_n(u, v) = 1`. -/
-private theorem exists_mem_span_lie (s : IsHyperbolicShift K M h e f y J)
+private theorem exists_mem_map_derivedSeries (s : IsHyperbolicShift K M h e f y J)
     (hB : ∀ x y, B y x = ε * B x y) (t : IsSl2TripleOrZero h e f)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (hs : (B.primitiveForm h e f n).IsSymm)
     (hn : n ∈ J) (h3 : 3 ≤ finrank K (primitives K M h e n)) :
-    ∃ z ∈ Submodule.span K {z : skewAdjointLieSubalgebra B |
-      ∃ a b : skewAdjointLieSubalgebra B,
-        ⁅e, a⁆ = 0 ∧ ⁅f, a⁆ = 0 ∧ ⁅e, b⁆ = 0 ∧ ⁅f, b⁆ = 0 ∧ ⁅a, b⁆ = z}, ⁅f, z⁆ = 0 ∧
+    ∃ z ∈ (LieAlgebra.derivedSeries K
+      ↥(lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
+        lieAnnihilator K (skewAdjointLieSubalgebra B) f) 1).toSubmodule.map
+      (lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
+        lieAnnihilator K (skewAdjointLieSubalgebra B) f).incl.toLinearMap, ⁅f, z⁆ = 0 ∧
       (∀ p ∈ primitives K M h e n, ⁅z, p⁆ = ⁅y, p⁆) ∧
       ∀ m : ℕ, m ≠ n → ∀ p ∈ primitives K M h e m, ⁅z, p⁆ = 0 := by
   have hinv := B.lieInvariant_skewAdjointLieSubalgebra
@@ -572,7 +592,7 @@ private theorem exists_mem_span_lie (s : IsHyperbolicShift K M h e f y J)
   have horth {a b : K} {u v : M} (hu : ⁅y, u⁆ = a • u) (hv : ⁅y, v⁆ = b • v) (hab : a + b ≠ 0) :=
     apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul hinv s.lie_f (.of_ne_zero hab) hu hv n
   refine ⟨skewAdjointOfPrimitivePair hB f n u v,
-    skewAdjointOfPrimitivePair_mem_span_lie hB t hu hv hw (horth hyu1 hyw0 (by simp))
+    skewAdjointOfPrimitivePair_mem_map_derivedSeries hB t hu hv hw (horth hyu1 hyw0 (by simp))
       (horth hyv1 hyw0 (by simp)) hww,
     t.lie_f_skewAdjointOfPrimitivePair hB hu hv, fun p hp ↦ ?_,
     fun m hm p hp ↦ t.skewAdjointOfPrimitivePair_lie_eq_zero hB hu.2 hv.2 hp hm⟩
@@ -606,11 +626,11 @@ theorem isIntegralAlcoveShift (s : IsHyperbolicShift K M h e f y J)
     have hinv := B.lieInvariant_skewAdjointLieSubalgebra
     exact (isFaithful_iff' K _ M).mp inferInstance x (s.lie_eq_zero_of_lie_eq_zsmul hinv t
       (t.nondegenerate_primitiveForm hinv hnd) (fun n hn ↦ (hJ n hn).1) hex hfx hi hx)
-  mem_span_lie := by
-    obtain ⟨ε, hBε⟩ := exists_forall_apply_swap_eq_mul hB
+  mem_map_derivedSeries := by
+    obtain ⟨ε, -, hBε⟩ := exists_forall_apply_swap_eq_mul hB
     have hγ := t.nondegenerate_primitiveForm B.lieInvariant_skewAdjointLieSubalgebra hnd
     choose! z hz hfz hzn hzm using fun n hn ↦
-      s.exists_mem_span_lie hBε t (hγ n) (hJ n hn).1 hn (hJ n hn).2
+      s.exists_mem_map_derivedSeries hBε t (hγ n) (hJ n hn).1 hn (hJ n hn).2
     -- `y` and `∑ z_n` commute with `f` and agree on the primitive vectors.
     suffices y - ∑ n ∈ J, z n = 0 from sub_eq_zero.mp this ▸ Submodule.sum_mem _ hz
     have hf : ⁅f, y - ∑ n ∈ J, z n⁆ = 0 := by

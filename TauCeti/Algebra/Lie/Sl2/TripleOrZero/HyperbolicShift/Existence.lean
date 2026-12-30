@@ -78,7 +78,7 @@ theorem IsSl2TripleOrZero.exists_isHyperbolicShift (t : IsSl2TripleOrZero h e f)
     (hJ : ∀ n ∈ J, ∃ u v, B.primitiveForm h e f n u u = 0 ∧ B.primitiveForm h e f n v v = 0 ∧
       B.primitiveForm h e f n u v = 1) :
     ∃ y : skewAdjointLieSubalgebra B, IsHyperbolicShift K M h e f y J := by
-  obtain ⟨ε, hBε⟩ := exists_forall_apply_swap_eq_mul hB
+  obtain ⟨ε, -, hBε⟩ := exists_forall_apply_swap_eq_mul hB
   choose! u v huu hvv huv using hJ
   simp only [LinearMap.BilinForm.primitiveForm_apply] at huu hvv huv
   have hu (n : ℕ) := (Submodule.mem_inf.mp (u n).property).2

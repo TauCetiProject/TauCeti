@@ -36,10 +36,10 @@ namespace LinearMap.BilinForm
 `-1`. -/
 theorem exists_forall_apply_swap_eq_mul {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     {B : LinearMap.BilinForm R M} (hB : B.IsSymm ∨ B.IsAlt) :
-    ∃ ε : R, ∀ x y, B y x = ε * B x y := by
+    ∃ ε : R, (ε = 1 ∨ ε = -1) ∧ ∀ x y, B y x = ε * B x y := by
   rcases hB with hB | hB
-  · exact ⟨1, fun x y ↦ by rw [one_mul, hB.eq]⟩
-  · exact ⟨-1, fun x y ↦ by rw [neg_one_mul, hB.neg_eq]⟩
+  · exact ⟨1, .inl rfl, fun x y ↦ by rw [one_mul, hB.eq]⟩
+  · exact ⟨-1, .inr rfl, fun x y ↦ by rw [neg_one_mul, hB.neg_eq]⟩
 
 variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
   [Module R M']
