@@ -71,7 +71,9 @@ The strip is also the union of the disjoint translates of a period rectangle
 a function that has period `c` in the first variable at almost every point of a null-measurable
 strip has the same integral over each translate, so if its integral over the strip is
 finite, then its integral over each period rectangle vanishes, and hence so does its integral over
-the whole strip (`TauCeti.setLIntegral_univ_prod_eq_zero_of_periodic`). For the energy density of a
+the whole strip (`TauCeti.setLIntegral_univ_prod_eq_zero_of_periodic`). For Lebesgue measure and a
+closed strip `ℝ × [a, b]` of the plane, periodicity on the open strip `ℝ × (a, b)` is enough
+(`TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`). For the energy density of a
 Floer cylinder this says that a finite-energy cylinder invariant under a nontrivial translation has
 zero energy.
 
@@ -99,9 +101,10 @@ windows `[a + s_k, b + s_k] × T` with `|s_k| → ∞`, this says that a half-cy
 carries less and less energy over its translated windows, since such windows eventually lie
 outside every band (`TauCeti.eventually_Icc_add_prod_subset_inter`). The translates
 `z + (s_k, 0)` of each point `z` of the strip then also eventually lie in `E`
-(`TauCeti.eventually_add_mem_of_eventually_Icc_prod_subset`). A bound on the windows
-`(aₖ + ρ, bₖ - ρ) × T` for some `ρ` passes to the windows `(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends
-eventually reach at most `C` beyond the original ones, `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`
+(`TauCeti.eventually_add_mem_of_eventually_Icc_prod_subset`). If the integrals over the windows
+`(aₖ + ρ, bₖ - ρ) × T` are eventually less than `ε` for some `ρ`, and eventually `aₖ ≤ a'ₖ + C` and
+`b'ₖ ≤ bₖ + C`, then the integrals over the windows `(a'ₖ + ρ', b'ₖ - ρ') × T` are eventually less
+than `ε` for some `ρ'`, which may be larger than `ρ`
 (`TauCeti.exists_eventually_lintegral_Ioo_prod_lt_of_le`).
 
 Three elementary facts locate the integral along a strip by means of windows `(s, s + ℓ) × T` of a
@@ -405,11 +408,8 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
   wlog hc' : 0 < c generalizing c
   · have hpos : 0 < -c := neg_pos.2 (lt_of_le_of_ne (not_lt.1 hc') hc)
     have hμ' : MeasurePreserving (fun z : ℝ × β ↦ (z.1 + -c, z.2)) μ μ := by
-      have hm : Measurable fun z : ℝ × β ↦ (z.1 + -c, z.2) := by fun_prop
-      refine ⟨hm, ?_⟩
-      have h := Measure.map_map (μ := μ) hm hμ.measurable
-      rw [hμ.map_eq] at h
-      simpa [Function.comp_def] using h
+      simpa [MeasurableEquiv.prodCongr, Prod.map_def] using
+        MeasurePreserving.symm ((MeasurableEquiv.addRight c).prodCongr (MeasurableEquiv.refl β)) hμ
     have hmaps : MapsTo (fun z : ℝ × β ↦ (z.1 + -c, z.2)) (univ ×ˢ T) (univ ×ˢ T) :=
       fun _ hz ↦ ⟨mem_univ _, hz.2⟩
     refine this hpos.ne' hμ' ?_ hpos
@@ -424,6 +424,24 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
   rw [hunion]
   refine (lintegral_iUnion_le _ _).trans (le_of_eq ?_)
   simp [setLIntegral_Ioc_prod_eq_zero_of_periodic hT hμ hf hfin]
+
+/-- **Periodic functions on a closed strip of the plane.** Let `c ≠ 0` and `f (s + c, t) = f (s, t)`
+for all `s` and all `t` in the open interval `(a, b)`. If the integral of `f` over the closed strip
+`ℝ × [a, b]` is finite, then it is zero. No measurability of `f` is assumed. -/
+theorem setLIntegral_univ_prod_Icc_eq_zero_of_periodic {f : ℝ × ℝ → ℝ≥0∞} {a b c : ℝ} (hc : c ≠ 0)
+    (hf : ∀ s, ∀ t ∈ Ioo a b, f (s + c, t) = f (s, t))
+    (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc a b, f z ≠ ∞) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc a b, f z = 0 := by
+  -- The open and closed strips differ by the null set `ℝ × {a, b}`.
+  have hae : (univ : Set ℝ) ×ˢ Ioo a b =ᵐ[volume] (univ : Set ℝ) ×ˢ Icc a b := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Icc
+  refine setLIntegral_univ_prod_eq_zero_of_periodic
+    (MeasurableSet.univ.prod measurableSet_Icc).nullMeasurableSet hc
+    ((measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)) ?_ hfin
+  rw [← Measure.restrict_congr_set hae]
+  exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioo)).mono
+    fun z hz ↦ hf z.1 z.2 hz.2
 
 /-- **Translating by a period over part of the strip.** If `g (s, ·)` has period `c` for almost
 every `s ∈ S`, the integral of `g` over `S × (T - c)` is its integral over `S × T`, for every
@@ -577,14 +595,14 @@ theorem tendsto_setLIntegral_of_eventually_subset {ι β : Type*} [MeasurableSpa
     _ ≤ ε := hn n le_rfl
 
 /-- If for some `ρ` the integrals of `fₖ` over the windows `(aₖ + ρ, bₖ - ρ) × T` are eventually
-less than `ε`, then for some `ρ` so are its integrals over the windows `(a'ₖ + ρ, b'ₖ - ρ) × T`
-whose ends eventually reach at most `C` beyond the original ones, `aₖ ≤ a'ₖ + C` and
-`b'ₖ ≤ bₖ + C`. -/
+less than `ε`, and eventually `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`, then for some `ρ'` the integrals
+over the windows `(a'ₖ + ρ', b'ₖ - ρ') × T` are eventually less than `ε`. The number `ρ'` may differ
+from `ρ`; one can take `ρ' = ρ + C`. -/
 theorem exists_eventually_lintegral_Ioo_prod_lt_of_le {ι β : Type*} [MeasurableSpace β]
     {μ : Measure (ℝ × β)} {l : Filter ι} {f : ι → ℝ × β → ℝ≥0∞} {T : Set β} {a b a' b' : ι → ℝ}
     {C : ℝ} {ε : ℝ≥0∞} (ha : ∀ᶠ k in l, a k ≤ a' k + C) (hb : ∀ᶠ k in l, b' k ≤ b k + C)
     (hE : ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a k + ρ) (b k - ρ) ×ˢ T, f k z ∂μ < ε) :
-    ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a' k + ρ) (b' k - ρ) ×ˢ T, f k z ∂μ < ε := by
+    ∃ ρ', ∀ᶠ k in l, ∫⁻ z in Ioo (a' k + ρ') (b' k - ρ') ×ˢ T, f k z ∂μ < ε := by
   obtain ⟨ρ, hρ⟩ := hE
   refine ⟨ρ + C, ?_⟩
   filter_upwards [hρ, ha, hb] with k hk hak hbk

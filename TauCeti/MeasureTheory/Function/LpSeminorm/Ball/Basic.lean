@@ -12,13 +12,15 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
 
 /-!
 # `Lᵖ` seminorms on all balls of one radius
 
 For an additive Haar measure `μ` on a proper normed additive group, the balls `B(y, r)` of a fixed
-radius cover every point equally often when `y` runs over the whole space: by Tonelli's theorem,
+radius cover every point equally often when `y` runs over the whole space, so that
 
 `∫⁻ y, ∫⁻ x in B(y, r), G x ∂μ ∂μ = μ (B(0, r)) * ∫⁻ x, G x ∂μ`.
 
@@ -45,7 +47,8 @@ exact form of the bounded-overlap count.
 
 ## Main declarations
 
-* `TauCeti.lintegral_setLIntegral_ball`: the Tonelli identity above.
+* `TauCeti.lintegral_setLIntegral_ball`: the identity above, also for two different measures, only
+  the outer one translation invariant.
 * `TauCeti.lintegral_eLpNorm_restrict_ball_rpow`: its form for `Lᵖ` seminorms.
 * `TauCeti.eLpNorm_le_of_ae_eLpNorm_restrict_ball_le`: local estimates on balls of one radius give
   a global estimate.
@@ -75,37 +78,16 @@ open scoped ENNReal NNReal Topology
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
   {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- Integrating the integrals of `G` over the balls `B(y, r)` against `μ (dy)` gives
-`μ (B(0, r))` times the integral of `G`: every point lies in the balls whose centres form a ball of
-the same radius around it. -/
-theorem lintegral_setLIntegral_ball {G : E → ℝ≥0∞} (hG : AEMeasurable G μ) (r : ℝ) :
-    ∫⁻ y, ∫⁻ x in ball y r, G x ∂μ ∂μ = μ (ball (0 : E) r) * ∫⁻ x, G x ∂μ := by
-  have hS : MeasurableSet {z : E × E | dist z.2 z.1 < r} :=
-    measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const
-  have hjoint : AEMeasurable (Function.uncurry fun y x => (ball y r).indicator G x)
-      (μ.prod μ) := by
-    have : (Function.uncurry fun y x => (ball y r).indicator G x) =
-        {z : E × E | dist z.2 z.1 < r}.indicator fun z => G z.2 := by
-      ext ⟨y, x⟩
-      simp only [Function.uncurry_apply_pair, Set.indicator, mem_ball, Set.mem_ofPred_eq]
-    rw [this]
-    exact (hG.comp_snd (μ := μ)).indicator hS
-  calc ∫⁻ y, ∫⁻ x in ball y r, G x ∂μ ∂μ
-      = ∫⁻ y, ∫⁻ x, (ball y r).indicator G x ∂μ ∂μ := by
-        simp_rw [lintegral_indicator measurableSet_ball]
-    _ = ∫⁻ x, ∫⁻ y, (ball y r).indicator G x ∂μ ∂μ := lintegral_lintegral_swap hjoint
-    _ = ∫⁻ x, μ (ball (0 : E) r) * G x ∂μ := by
-        refine lintegral_congr fun x => ?_
-        have : (fun y => (ball y r).indicator G x) = (ball x r).indicator fun _ => G x := by
-          ext y
-          by_cases hxy : x ∈ ball y r
-          · rw [Set.indicator_of_mem hxy, Set.indicator_of_mem (mem_ball_comm.1 hxy)]
-          · rw [Set.indicator_of_notMem hxy,
-              Set.indicator_of_notMem fun h => hxy (mem_ball_comm.1 h)]
-        rw [this, lintegral_indicator_const measurableSet_ball, Measure.addHaar_ball_center,
-          mul_comm]
-    _ = μ (ball (0 : E) r) * ∫⁻ x, G x ∂μ :=
-        lintegral_const_mul' _ _ measure_ball_lt_top.ne
+/-- Let `ν` be a translation-invariant measure on a second-countable seminormed group, and `μ` any
+measure. Integrating the `μ`-integrals of `G` over the balls `B(y, r)` against `ν (dy)` gives
+`ν (B(0, r))` times the integral of `G`. No measurability of `G` is assumed. This is
+`MeasureTheory.lintegral_measure_ball` for the measure with density `G`. -/
+theorem lintegral_setLIntegral_ball {E : Type*} [SeminormedAddCommGroup E]
+    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] (ν μ : Measure E)
+    [ν.IsAddLeftInvariant] (G : E → ℝ≥0∞) (r : ℝ) :
+    ∫⁻ y, ∫⁻ x in ball y r, G x ∂μ ∂ν = ν (ball (0 : E) r) * ∫⁻ x, G x ∂μ := by
+  simpa only [withDensity_apply _ measurableSet_ball, withDensity_apply _ MeasurableSet.univ,
+    Measure.restrict_univ] using lintegral_measure_ball ν (μ.withDensity G) r
 
 variable {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
 
@@ -121,7 +103,7 @@ theorem lintegral_eLpNorm_restrict_ball_rpow (hp0 : p ≠ 0) (hp : p ≠ ∞) {g
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hν, ← ENNReal.rpow_mul,
       one_div_mul_cancel hq.ne', ENNReal.rpow_one]
   simp_rw [hpow _ hg.restrict, hpow μ hg]
-  exact lintegral_setLIntegral_ball (hg.eNorm.pow_const _) r
+  exact lintegral_setLIntegral_ball μ μ _ r
 
 /-- **Global estimates from local ones on balls of one radius.** If `0 < r` and, for almost every
 centre `y`, the `Lᵖ` seminorm of `g` on `B(y, r)` is at most that of `h` on `B(y, R)`, then
@@ -163,9 +145,10 @@ theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le (hp0 : p ≠ 0) (hp : p ≠ �
 `⨍_{B(y, r/2)} g^p ≤ C ((⨍_{B(y, r)} g^t)^(p/t) + ⨍_{B(y, r)} k^p)`.
 
 Then `∫ g^p ≤ C (μ (B(0, r))^(1 - p/t) (∫ g^t)^(p/t) + ∫ k^p)`. This turns the local higher
-integrability given by Gehring's lemma into a global estimate. -/
-theorem lintegral_rpow_le_of_forall_setLAverage_rpow_le {g k : E → ℝ≥0∞} (hg : AEMeasurable g μ)
-    (hk : AEMeasurable k μ) {t p r : ℝ} (ht : 0 < t) (htp : t ≤ p) (hr : 0 < r) {C : ℝ≥0}
+integrability given by Gehring's lemma into a global estimate. No measurability of `g` or `k` is
+assumed. -/
+theorem lintegral_rpow_le_of_forall_setLAverage_rpow_le {g k : E → ℝ≥0∞} {t p r : ℝ}
+    (ht : 0 < t) (htp : t ≤ p) (hr : 0 < r) {C : ℝ≥0}
     (hloc : ∀ y, ⨍⁻ x in ball y (r / 2), g x ^ p ∂μ ≤
       C * ((⨍⁻ x in ball y r, g x ^ t ∂μ) ^ (p / t) + ⨍⁻ x in ball y r, k x ^ p ∂μ)) :
     ∫⁻ x, g x ^ p ∂μ ≤
@@ -184,8 +167,8 @@ theorem lintegral_rpow_le_of_forall_setLAverage_rpow_le {g k : E → ℝ≥0∞}
   -- `(⨍ g^t)^e · ⨍ g^t`, the first factor bounded through `G`. What remains is linear in `g^t`
   -- and in `k^p`, so it integrates over the centres.
   have hloc' : ∀ y, ∫⁻ x in ball y (r / 2), g x ^ p ∂μ ≤
-      m * C * ∫⁻ x in ball y r, ((M⁻¹ * G) ^ e * M⁻¹ * g x ^ t + M⁻¹ * k x ^ p) ∂μ := fun y => by
-    have hA : ∫⁻ x in ball y r, g x ^ t ∂μ ≤ G := setLIntegral_le_lintegral _ _
+      m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
+        M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := fun y => by
     have hmy : μ (ball y (r / 2)) = m := Measure.addHaar_ball_center _ _ _
     have hMy : μ (ball y r) = M := Measure.addHaar_ball_center _ _ _
     calc ∫⁻ x in ball y (r / 2), g x ^ p ∂μ = m * ⨍⁻ x in ball y (r / 2), g x ^ p ∂μ := by
@@ -198,26 +181,22 @@ theorem lintegral_rpow_le_of_forall_setLAverage_rpow_le {g k : E → ℝ≥0∞}
             ENNReal.rpow_add_of_nonneg _ _ he zero_le_one, ENNReal.rpow_one,
             ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, mul_assoc]
       _ ≤ m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
-            M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := by gcongr
-      _ = m * C * ∫⁻ x in ball y r, ((M⁻¹ * G) ^ e * M⁻¹ * g x ^ t + M⁻¹ * k x ^ p) ∂μ := by
-          rw [lintegral_add_left' (((hg.pow_const _).const_mul _).restrict),
-            lintegral_const_mul'' _ (hg.pow_const _).restrict,
-            lintegral_const_mul'' _ (hk.pow_const _).restrict, mul_assoc _ M⁻¹]
+            M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := by gcongr; exact setLIntegral_le_lintegral _ _
   -- Integrate over all centres `y` and cancel `m`.
-  have hint : ∫⁻ x, ((M⁻¹ * G) ^ e * M⁻¹ * g x ^ t + M⁻¹ * k x ^ p) ∂μ =
-      (M⁻¹ * G) ^ e * M⁻¹ * G + M⁻¹ * ∫⁻ x, k x ^ p ∂μ := by
-    rw [lintegral_add_left' ((hg.pow_const _).const_mul _),
-      lintegral_const_mul'' _ (hg.pow_const _), lintegral_const_mul'' _ (hk.pow_const _)]
+  have hmeas (F : E → ℝ≥0∞) : Measurable fun y => ∫⁻ x in ball y r, F x ∂μ := by
+    simpa only [eball_ofReal, withDensity_apply _ measurableSet_ball] using
+      (Measure.lowerSemicontinuous_measure_eball (μ.withDensity F) (.ofReal r)).measurable
   have key : m * ∫⁻ x, g x ^ p ∂μ ≤ m * (C * ((M⁻¹ * G) ^ e * G + ∫⁻ x, k x ^ p ∂μ)) :=
     calc m * ∫⁻ x, g x ^ p ∂μ = ∫⁻ y, ∫⁻ x in ball y (r / 2), g x ^ p ∂μ ∂μ :=
-          (lintegral_setLIntegral_ball (hg.pow_const _) _).symm
-      _ ≤ ∫⁻ y, m * C * ∫⁻ x in ball y r,
-            ((M⁻¹ * G) ^ e * M⁻¹ * g x ^ t + M⁻¹ * k x ^ p) ∂μ ∂μ := lintegral_mono hloc'
+          (lintegral_setLIntegral_ball μ μ _ _).symm
+      _ ≤ ∫⁻ y, m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
+            M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) ∂μ := lintegral_mono hloc'
       _ = m * C * ((M⁻¹ * G) ^ e * G * (M * M⁻¹) + (M * M⁻¹) * ∫⁻ x, k x ^ p ∂μ) := by
           rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top hmtop ENNReal.coe_ne_top),
-            lintegral_setLIntegral_ball (G := fun x =>
-              (M⁻¹ * G) ^ e * M⁻¹ * g x ^ t + M⁻¹ * k x ^ p)
-              (((hg.pow_const _).const_mul _).add ((hk.pow_const _).const_mul _)), hint]
+            lintegral_add_left (((hmeas _).const_mul _).const_mul _),
+            lintegral_const_mul _ ((hmeas _).const_mul _), lintegral_const_mul _ (hmeas _),
+            lintegral_const_mul _ (hmeas _), lintegral_setLIntegral_ball,
+            lintegral_setLIntegral_ball]
           ring
       _ = m * (C * ((M⁻¹ * G) ^ e * G + ∫⁻ x, k x ^ p ∂μ)) := by rw [hMM]; ring
   calc ∫⁻ x, g x ^ p ∂μ ≤ C * ((M⁻¹ * G) ^ e * G + ∫⁻ x, k x ^ p ∂μ) :=

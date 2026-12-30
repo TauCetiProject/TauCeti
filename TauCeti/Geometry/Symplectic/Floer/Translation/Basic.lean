@@ -48,7 +48,7 @@ one has nonzero energy (`SymplecticForm.lintegral_floerEnergyDensity_ne_zero`).
 A solution of finite energy that is invariant under a translation by `c ≠ 0` has the same energy
 over each of the infinitely many disjoint period rectangles of the strip, so its energy is zero
 (`SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`, from
-`TauCeti.setLIntegral_univ_prod_eq_zero_of_periodic`), and it is stationary. Hence a
+`TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`), and it is stationary. Hence a
 nonstationary finite-energy solution is fixed by no nontrivial translation
 (`SymplecticForm.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`). The stationary
 cylinders, where the action is not free, are treated separately in Floer theory through their
@@ -290,18 +290,7 @@ theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SymplecticForm V)
     have h := floerEnergyDensity_cylindrical_comp_add_right ω H u c (s, t)
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hev, Prod.mk_add_mk, add_zero] at h
     simp only [f, ← h]
-  have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + c, z.2)) volume volume :=
-    (measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)
-  -- The open and closed strips differ by the null set `ℝ × {0, 1}`.
-  have hae : (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 =ᵐ[volume] (univ : Set ℝ) ×ˢ Icc 0 1 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ioo_ae_eq_Icc
-  have hf' : ∀ᵐ z ∂volume.restrict ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1), f (z.1 + c, z.2) = f z := by
-    rw [← Measure.restrict_congr_set hae]
-    exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioo)).mono
-      fun z hz ↦ hf z.1 z.2 hz.2
-  exact setLIntegral_univ_prod_eq_zero_of_periodic
-    (MeasurableSet.univ.prod measurableSet_Icc).nullMeasurableSet hc hμ hf' hfin
+  exact setLIntegral_univ_prod_Icc_eq_zero_of_periodic hc hf hfin
 
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, if `u` has finite

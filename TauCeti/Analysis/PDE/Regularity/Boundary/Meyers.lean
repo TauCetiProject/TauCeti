@@ -216,9 +216,6 @@ theorem exists_lintegral_enorm_gradient_rpow_le_divergence :
         by_cases hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι)) <;> simp [k, hx]) hr
   -- Meyers' estimates on the balls of radius `r₀` integrate to a global one.
   have hglob := lintegral_rpow_le_of_forall_setLAverage_rpow_le (μ := mu) (g := g) (k := k)
-    ((aestronglyMeasurable_indicator_iff hOm).2
-      (Lp.aestronglyMeasurable (W1p.gradient (u : W1p mu Omega 2)))).eNorm
-    (((aestronglyMeasurable_indicator_iff hOm).2 hF.aestronglyMeasurable).eNorm.div_const _)
     two_pos (by linarith : (2 : ℝ) ≤ 2 + ε) hr₀ (C := C)
     fun y => hC h hK ha hF hu hdens le_rfl (x₀ := y)
   rw [show (2 + ε) / 2 - 1 = ε / 2 by ring, hgΩ (2 + ε) (by positivity), hgΩ 2 two_pos,
