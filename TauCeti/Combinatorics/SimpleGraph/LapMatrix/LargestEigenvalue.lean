@@ -15,6 +15,7 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Degree bounds on the largest Laplacian eigenvalue
@@ -173,7 +174,6 @@ theorem card_interedges_insert_neighborFinset_le [Nonempty V] (v : V) :
       ext w
       simp [S]
     simp [e, u, G.lapMatrix_mulVec_indicator_apply_of_mem hv, hempty]
-  have hue := (G.isSymm_lapMatrix ℝ).dotProduct_mulVec_comm (x := u) (y := e)
   have hee : e ⬝ᵥ (G.lapMatrix ℝ *ᵥ e) = d := by simp [e, d]
   let x := (d + 1) • e - u
   have hxx : x ⬝ᵥ x = d * (d + 1) := by
@@ -183,8 +183,8 @@ theorem card_interedges_insert_neighborFinset_le [Nonempty V] (v : V) :
     ring
   have hxLx : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) =
       d * (d + 1) ^ 2 + #(G.interedges S Sᶜ) := by
-    simp only [x, mulVec_sub, mulVec_smul, sub_dotProduct, dotProduct_sub, smul_dotProduct,
-      dotProduct_smul, hue, heu, hee, smul_eq_mul]
+    simp only [x, (G.isSymm_lapMatrix ℝ).sub_dotProduct_mulVec_sub, mulVec_smul,
+      smul_dotProduct, dotProduct_smul, heu, hee, smul_eq_mul]
     rw [G.dotProduct_mulVec_lapMatrix_indicator S]
     ring
   have h := G.dotProduct_mulVec_lapMatrix_le x
