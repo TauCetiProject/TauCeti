@@ -536,22 +536,6 @@ private theorem rsum_rpow_le {δ : ℝ} (hγ : 1 ≤ γ) {l : List ℝ} :
 
 /-! ### Dyadic sums and the sewing map -/
 
-/-- A quantity that splits at the midpoint decays geometrically along the dyadic levels. -/
-private theorem norm_le_of_midpoint {K : ℝ} {G : ℕ → ℝ → ℝ → E}
-    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ K * (t - s) ^ γ)
-    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
-      G (n + 1) s t = G n s ((s + t) / 2) + G n ((s + t) / 2) t)
-    (n : ℕ) : ∀ {s t : ℝ}, a ≤ s → s ≤ t → t ≤ b →
-      ‖G n s t‖ ≤ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
-  intro s t hs hst ht
-  refine norm_le_of_halves (w := fun s t ↦ K * (t - s) ^ γ) (by positivity) h0 ?_ n hs hst ht
-  intro n s t hs hst ht
-  refine ⟨(s + t) / 2, by linarith, by linarith, hsucc n s t hs hst ht, le_of_eq ?_⟩
-  rw [show (s + t) / 2 - s = (t - s) / 2 by ring,
-    show t - (s + t) / 2 = (t - s) / 2 by ring,
-    Real.div_rpow (sub_nonneg.mpr hst) zero_le_two, Real.rpow_sub zero_lt_two, Real.rpow_one]
-  ring
-
 private theorem norm_dyadicSum_succ_sub_le
     (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ C * (t - s) ^ γ)
     (n : ℕ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :

@@ -41,6 +41,7 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 ## Main results
 
 * `TauCeti.norm_le_of_halves`: geometric decay under repeated splitting of weighted intervals.
+* `TauCeti.norm_le_of_midpoint`: the midpoint case with a power bound in the interval length.
 * `TauCeti.ControlOn.exists_toFun_le_half`: an interval can be split to halve the control.
 * `TauCeti.ControlOn.eq_zero_of_norm_le_mul_rpow`: an additive map bounded by `C ω(s, t) ^ θ`
   with `θ > 1` vanishes on the simplex.
@@ -225,6 +226,24 @@ theorem norm_le_of_halves {ι F : Type*} [Preorder ι] [SeminormedAddGroup F] {a
       (ih (hs.trans hsu) hut ht)).trans ?_)
     rw [← add_mul]
     exact mul_le_mul_of_nonneg_right hw (pow_nonneg hr _)
+
+/-- For a midpoint recurrence with an initial power bound of exponent `γ`, each dyadic
+level contributes a factor `2 ^ (1 - γ)` to the bound. -/
+theorem norm_le_of_midpoint {E : Type*} [SeminormedAddGroup E] {a b γ K : ℝ}
+    {G : ℕ → ℝ → ℝ → E}
+    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ K * (t - s) ^ γ)
+    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
+      G (n + 1) s t = G n s ((s + t) / 2) + G n ((s + t) / 2) t)
+    (n : ℕ) : ∀ {s t : ℝ}, a ≤ s → s ≤ t → t ≤ b →
+      ‖G n s t‖ ≤ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
+  intro s t hs hst ht
+  refine norm_le_of_halves (w := fun s t ↦ K * (t - s) ^ γ) (by positivity) h0 ?_ n hs hst ht
+  intro n s t hs hst ht
+  refine ⟨(s + t) / 2, by linarith, by linarith, hsucc n s t hs hst ht, le_of_eq ?_⟩
+  rw [show (s + t) / 2 - s = (t - s) / 2 by ring,
+    show t - (s + t) / 2 = (t - s) / 2 by ring,
+    Real.div_rpow (sub_nonneg.mpr hst) zero_le_two, Real.rpow_sub zero_lt_two, Real.rpow_one]
+  ring
 
 section Uniqueness
 

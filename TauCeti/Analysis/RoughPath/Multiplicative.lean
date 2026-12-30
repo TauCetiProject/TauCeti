@@ -81,6 +81,13 @@ theorem levelNorm_def (M : List (Fin d) → ℝ) (n : ℕ) :
     levelNorm M n = Real.sqrt (∑ w : Fin n → Fin d, M (List.ofFn w) ^ 2) := by
   rw [levelNorm]
 
+/-- The level norm depends only on the coordinates of words of length `n`. -/
+theorem levelNorm_congr {M M' : List (Fin d) → ℝ} {n : ℕ}
+    (h : ∀ w, w.length = n → M w = M' w) : levelNorm M n = levelNorm M' n := by
+  unfold levelNorm
+  refine congrArg Real.sqrt (Finset.sum_congr rfl fun w _ ↦ ?_)
+  rw [h (List.ofFn w) List.length_ofFn]
+
 /-- The level norm is nonnegative. -/
 @[simp] theorem levelNorm_nonneg (M : List (Fin d) → ℝ) (n : ℕ) : 0 ≤ levelNorm M n :=
   Real.sqrt_nonneg _
