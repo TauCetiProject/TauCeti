@@ -52,13 +52,13 @@ namespace PositiveLinearMap
 a positive linear map `T` from `C(s, ℝ)` to `C(Y, ℝ)`, `δ > 0`, `x ∈ s` and `y ∈ Y`,
 `|T f y - f x| ≤ |f x| |T 1 y - 1| + (T 1 y + δ⁻² T(dist(·, x)²) y) ω(f, δ)`. -/
 theorem abs_apply_sub_le_of_convex {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace Y] {s : Set E} (hs : Convex ℝ s) [CompactSpace s]
-    (T : C(s, ℝ) →ₚ[ℝ] C(Y, ℝ)) (f : C(s, ℝ)) {δ : ℝ} (hδ : 0 < δ) (x : s) (y : Y) :
+    [TopologicalSpace Y] {s : Set E} [CompactSpace s] (T : C(s, ℝ) →ₚ[ℝ] C(Y, ℝ))
+    (hs : Convex ℝ s) (f : C(s, ℝ)) {δ : ℝ} (hδ : 0 < δ) (x : s) (y : Y) :
     |T f y - f x| ≤ |f x| * |T 1 y - 1| +
       (T 1 y + δ⁻¹ ^ 2 * T ⟨fun t ↦ dist t x ^ 2, by fun_prop⟩ y) * modulusOfContinuity f δ := by
   have h := T.abs_apply_le_add_mul (h := f - f x • 1) (p := ⟨fun t ↦ dist t x ^ 2, by fun_prop⟩)
     (ε := modulusOfContinuity f δ) (C := δ⁻¹ ^ 2 * modulusOfContinuity f δ) (fun t ↦ by
-      have h := dist_le_one_add_sq_mul_modulusOfContinuity hs f hδ (le_refl (dist t x))
+      have h := hs.dist_le_one_add_sq_mul_modulusOfContinuity f hδ (le_refl (dist t x))
       rw [Real.dist_eq, div_eq_inv_mul, mul_pow] at h
       simpa [add_mul, mul_right_comm] using h) y
   simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul] at h

@@ -210,9 +210,10 @@ private theorem exists_abs_sub_taylor_two_le (hf : ContDiffOn ℝ 2 f (Icc 0 1))
       (1 + (|t - x| / δ) ^ 2) * modulusOfContinuity φ δ := by
     have hz' := uIoo_subset_uIcc_self hz
     have hzI : z ∈ Icc (0 : ℝ) 1 := uIcc_subset_Icc hx ht hz'
-    rw [← hφg ⟨z, hzI⟩, ← hφg ⟨x, hx⟩]
-    exact dist_le_one_add_sq_mul_modulusOfContinuity (convex_Icc 0 1) φ hδ
-      (abs_sub_left_of_mem_uIcc hz')
+    rw [← hφg ⟨z, hzI⟩, ← hφg ⟨x, hx⟩, ← Real.dist_eq]
+    apply (convex_Icc 0 1).dist_le_one_add_sq_mul_modulusOfContinuity φ hδ (d := |t - x|)
+    rw [Subtype.dist_eq, Real.dist_eq]
+    exact abs_sub_left_of_mem_uIcc hz'
   have h := abs_sub_taylorWithinEval_two_le_of_abs_iteratedDeriv_two_sub_le
     (fun _ _ ↦ hg.contDiffAt) hω
   have hφx : deriv (deriv g) x = φ ⟨x, hx⟩ := by rw [hφg, iteratedDeriv_succ, iteratedDeriv_one]
