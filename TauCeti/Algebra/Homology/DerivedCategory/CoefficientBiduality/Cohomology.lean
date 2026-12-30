@@ -25,7 +25,7 @@ reverses cohomological bounds. Over a Noetherian self-injective ring it also pre
 finite generation of cohomology. Thus the coefficient dual preserves bounded complexes
 with finite cohomology, even when their cohomology modules are not projective.
 
-`derivedCoefficientDualHomologyEquiv` descends the Kronecker equivalence on cochain
+`derivedDualCoefficientHomologyEquiv` descends the Kronecker equivalence on cochain
 complexes to the derived category. The bound equivalences for objects with reflexive cohomology
 use the biduality map `TauCeti.derivedBidual` at `R[0]`; no finite Tor dimension is required.
 
@@ -59,7 +59,7 @@ local notation "F" => Functor.obj (linearYoneda R C) (ModuleCat.of R R)
 private def coefficientDualHomotopyHomologyIsoApp (n : ℤ)
     (K : (HomotopyCategory C (.up ℤ))ᵒᵖ) :
     (Qh.op ⋙ (G ⋙ H n)).obj K ≅ (Qh.op ⋙ ((H (-n)).op ⋙ F)).obj K :=
-  let e := (H n).mapIso (derivedCoefficientDualQhObjIso R K.unop.as) ≪≫
+  let e := (H n).mapIso (derivedDualCoefficientQhObjIso R K.unop.as) ≪≫
     (homologyQhIso C n).app (CochainComplex.linearDual R K.unop.as)
   let d := CochainComplex.linearDualHomologyEquiv K.unop.as (-n) n (neg_add_cancel n)
   let b : Module.Dual R (K.unop.as.homology (-n)) ≃ₗ[R]
@@ -86,14 +86,14 @@ private def coefficientDualHomotopyHomologyIso (n : ℤ) :
       let hd (A : CochainComplex C ℤ) := (homologyQhIso C n).hom.app (dual A)
       let hx (A : CochainComplex C ℤ) := (homologyQhIso C (-n)).hom.app A
       let compare (A : CochainComplex C ℤ) :=
-        (H n).map (derivedCoefficientDualQhObjIso R A).hom
+        (H n).map (derivedDualCoefficientQhObjIso R A).hom
       let pair (A : CochainComplex C ℤ) :=
         CochainComplex.linearDualHomologyEquiv A (-n) n (neg_add_cancel n)
       -- Evaluate the component on both arguments to use the cochain pairing formula.
       change pair _ (hd _ (compare _ ((H n).map ((G).map (Qh.map ((q).map g)).op) a)))
           (hx _ x) =
         pair _ (hd _ (compare _ a)) (hx _ ((H (-n)).map (Qh.map ((q).map g)) x))
-      have hdual := congrArg ((H n).map) (derivedCoefficientDualQhObjIso_hom_naturality R g)
+      have hdual := congrArg ((H n).map) (derivedDualCoefficientQhObjIso_hom_naturality R g)
       simp only [Functor.map_comp] at hdual
       have hmap : compare _ ((H n).map ((G).map (Qh.map ((q).map g)).op) a) =
           (H n).map (Qh.map ((q).map (linearHomComplexPrecomp R g coeff))) (compare _ a) :=
@@ -118,15 +118,15 @@ private def coefficientDualHomologyIso (n : ℤ) : G ⋙ H n ≅ (H (-n)).op ⋙
 
 /-- Cohomology of the derived coefficient dual is naturally the dual of cohomology in the
 opposite degree. -/
-def derivedCoefficientDualHomologyEquiv (X : D) (n : ℤ) :
+def derivedDualCoefficientHomologyEquiv (X : D) (n : ℤ) :
     (H n).obj ((G).obj (op X)) ≃ₗ[R] Module.Dual R ((H (-n)).obj X) :=
   ((coefficientDualHomologyIso R n).app (op X)).toLinearEquiv.trans ModuleCat.homLinearEquiv
 
 /-- On the image of a cochain complex, the derived cohomology equivalence is the
 cochain Kronecker equivalence under the canonical cohomology comparisons. -/
-theorem derivedCoefficientDualHomologyEquiv_Qh (K : CochainComplex C ℤ) (n : ℤ) :
-    derivedCoefficientDualHomologyEquiv R (Qh.obj ((q).obj K)) n =
-      ((H n).mapIso (derivedCoefficientDualQhObjIso R K) ≪≫
+theorem derivedDualCoefficientHomologyEquiv_Qh (K : CochainComplex C ℤ) (n : ℤ) :
+    derivedDualCoefficientHomologyEquiv R (Qh.obj ((q).obj K)) n =
+      ((H n).mapIso (derivedDualCoefficientQhObjIso R K) ≪≫
         (homologyQhIso C n).app (CochainComplex.linearDual R K)).toLinearEquiv.trans
           ((CochainComplex.linearDualHomologyEquiv K (-n) n (neg_add_cancel n)).trans
             ((homologyQhIso C (-n)).app K).toLinearEquiv.dualMap) := by
@@ -147,10 +147,10 @@ theorem derivedCoefficientDualHomologyEquiv_Qh (K : CochainComplex C ℤ) (n : �
 /-- Under the cohomology equivalence, the derived dual of a morphism acts by
 precomposition with its map on cohomology in the opposite degree. -/
 @[simp]
-theorem derivedCoefficientDualHomologyEquiv_naturality {X Y : D} (f : X ⟶ Y) (n : ℤ)
+theorem derivedDualCoefficientHomologyEquiv_naturality {X Y : D} (f : X ⟶ Y) (n : ℤ)
     (a : (H n).obj ((G).obj (op Y))) :
-    derivedCoefficientDualHomologyEquiv R X n ((H n).map ((G).map f.op) a) =
-      ((H (-n)).map f).hom.dualMap (derivedCoefficientDualHomologyEquiv R Y n a) := by
+    derivedDualCoefficientHomologyEquiv R X n ((H n).map ((G).map f.op) a) =
+      ((H (-n)).map f).hom.dualMap (derivedDualCoefficientHomologyEquiv R Y n a) := by
   apply LinearMap.ext
   intro x
   exact congrArg (fun g ↦ (g a).hom x) ((coefficientDualHomologyIso R n).hom.naturality f.op)
@@ -158,7 +158,7 @@ theorem derivedCoefficientDualHomologyEquiv_naturality {X Y : D} (f : X ⟶ Y) (
 private theorem isZero_homology_derivedDual_coefficient_of_isZero (X : D) (i : ℤ)
     (h : IsZero ((H (-i)).obj X)) : IsZero ((H i).obj ((G).obj (op X))) := by
   have := ModuleCat.subsingleton_of_isZero h
-  have := (derivedCoefficientDualHomologyEquiv R X i).toEquiv.subsingleton_congr.mpr
+  have := (derivedDualCoefficientHomologyEquiv R X i).toEquiv.subsingleton_congr.mpr
     inferInstance
   exact ModuleCat.isZero_of_subsingleton _
 
@@ -182,7 +182,7 @@ theorem isGE_derivedDual_coefficient (X : D) (n : ℤ) [X.IsLE n] :
 
 /-- The coefficient dual restricts to a contravariant functor on the bounded derived
 category of modules over a self-injective ring. -/
-def derivedCoefficientDualBounded :
+def derivedDualCoefficientBounded :
     (DerivedCategory.Bounded C)ᵒᵖ ⥤ DerivedCategory.Bounded C :=
   DerivedCategory.TStructure.t.bounded.lift
     (DerivedCategory.Bounded.ι.op ⋙ G) fun X ↦ by
@@ -192,18 +192,18 @@ def derivedCoefficientDualBounded :
 
 /-- On underlying objects, bounded coefficient duality is the derived coefficient dual. -/
 @[simp]
-theorem derivedCoefficientDualBounded_obj (X : (DerivedCategory.Bounded C)ᵒᵖ) :
-    ((derivedCoefficientDualBounded R).obj X).obj = (G).obj (op X.unop.obj) :=
+theorem derivedDualCoefficientBounded_obj (X : (DerivedCategory.Bounded C)ᵒᵖ) :
+    ((derivedDualCoefficientBounded R).obj X).obj = (G).obj (op X.unop.obj) :=
   (rfl)
 
 /-- On underlying morphisms, bounded coefficient duality is the derived coefficient dual,
 transported along the identifications of underlying objects. -/
 @[simp]
-theorem derivedCoefficientDualBounded_map {X Y : (DerivedCategory.Bounded C)ᵒᵖ}
+theorem derivedDualCoefficientBounded_map {X Y : (DerivedCategory.Bounded C)ᵒᵖ}
     (f : X ⟶ Y) :
-    ((derivedCoefficientDualBounded R).map f).hom =
-      eqToHom (derivedCoefficientDualBounded_obj R X) ≫ (G).map f.unop.hom.op ≫
-        eqToHom (derivedCoefficientDualBounded_obj R Y).symm := by
+    ((derivedDualCoefficientBounded R).map f).hom =
+      eqToHom (derivedDualCoefficientBounded_obj R X) ≫ (G).map f.unop.hom.op ≫
+        eqToHom (derivedDualCoefficientBounded_obj R Y).symm := by
   -- The object transports are reflexive after unfolding the lift inside this proof.
   change (G).map f.unop.hom.op =
     eqToHom (rfl : _ = _) ≫ (G).map f.unop.hom.op ≫ eqToHom (rfl : _ = _)
@@ -251,6 +251,6 @@ finite generation of the derived dual's cohomology in degree `n`. -/
 instance finite_homology_derivedDual_coefficient (X : D) (n : ℤ)
     [Module.Finite R ((H (-n)).obj X)] :
     Module.Finite R ((H n).obj ((G).obj (op X))) :=
-  Module.Finite.equiv (derivedCoefficientDualHomologyEquiv R X n).symm
+  Module.Finite.equiv (derivedDualCoefficientHomologyEquiv R X n).symm
 
 end TauCeti

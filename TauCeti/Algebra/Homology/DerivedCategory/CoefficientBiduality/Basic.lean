@@ -23,11 +23,11 @@ import TauCeti.Algebra.Homology.LinearHomComplex.Biduality
 The coefficient dual of an object of the derived category of modules is its derived Hom into
 the coefficient ring in degree zero, the duality functor `TauCeti.derivedDual` at `R[0]`. The
 dual of a K-projective complex is computed by its linear dual complex, naturally in the complex
-(`derivedCoefficientDualQObjIso`, `derivedCoefficientDualQObjIso_hom_naturality`). When the ring
+(`derivedDualCoefficientQObjIso`, `derivedDualCoefficientQObjIso_hom_naturality`). When the ring
 is self-injective, the coefficient complex is K-injective. The dual of a cochain model is then
-computed by its linear dual complex. The isomorphism `derivedCoefficientDualQhObjIso` intertwines
+computed by its linear dual complex. The isomorphism `derivedDualCoefficientQhObjIso` intertwines
 duality on cochain maps with precomposition, as expressed by
-`derivedCoefficientDualQhObjIso_hom_naturality`.
+`derivedDualCoefficientQhObjIso_hom_naturality`.
 
 The biduality map `TauCeti.derivedBidual` at `R[0]`, from a derived object to its double
 coefficient dual, is then invertible on a cochain model exactly when the signed bidual map into
@@ -67,20 +67,20 @@ local notation "G" => derivedDual R Ω
 
 /-- The derived coefficient dual of a K-projective complex, such as a bounded above complex of
 projective modules, is represented by its linear dual complex. The ring is arbitrary; compare
-`TauCeti.derivedCoefficientDualQhObjIso` for all complexes over a self-injective ring. -/
-def derivedCoefficientDualQObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsKProjective] :
+`TauCeti.derivedDualCoefficientQhObjIso` for all complexes over a self-injective ring. -/
+def derivedDualCoefficientQObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsKProjective] :
     (G).obj (op (Q.obj K)) ≅ Q.obj (CochainComplex.linearDual R K) :=
   ((derivedHom R C).obj (op (Q.obj K))).mapIso
       ((singleFunctorIsoCompQ C 0).app (ModuleCat.of R R)) ≪≫
     derivedHomQObjIsoOfIsKProjective R K _
 
-/-- The comparison `derivedCoefficientDualQObjIso` is the identification of the coefficient dual
+/-- The comparison `derivedDualCoefficientQObjIso` is the identification of the coefficient dual
 with derived Hom into the coefficient ring (`derivedDual_def`), then that of the
 coefficient ring in degree zero with the class of a complex, and then the comparison of the derived
 Hom out of a K-projective complex with the linear Hom complex. -/
-theorem derivedCoefficientDualQObjIso_hom (K : CochainComplex (ModuleCat.{u} R) ℤ)
+theorem derivedDualCoefficientQObjIso_hom (K : CochainComplex (ModuleCat.{u} R) ℤ)
     [K.IsKProjective] :
-    (derivedCoefficientDualQObjIso R K).hom =
+    (derivedDualCoefficientQObjIso R K).hom =
       (eqToHom (derivedDual_def R _)).app (op (Q.obj K)) ≫
         ((derivedHom R C).obj (op (Q.obj K))).map
             ((singleFunctorIsoCompQ C 0).hom.app (ModuleCat.of R R)) ≫
@@ -92,10 +92,10 @@ theorem derivedCoefficientDualQObjIso_hom (K : CochainComplex (ModuleCat.{u} R) 
 /-- Under the comparison with linear dual complexes, the derived dual of a map of K-projective
 complexes is induced by precomposition. -/
 @[reassoc]
-theorem derivedCoefficientDualQObjIso_hom_naturality {K L : CochainComplex (ModuleCat.{u} R) ℤ}
+theorem derivedDualCoefficientQObjIso_hom_naturality {K L : CochainComplex (ModuleCat.{u} R) ℤ}
     [K.IsKProjective] [L.IsKProjective] (φ : K ⟶ L) :
-    (G).map (Q.map φ).op ≫ (derivedCoefficientDualQObjIso R K).hom =
-      (derivedCoefficientDualQObjIso R L).hom ≫ Q.map (linearHomComplexPrecomp R φ _) :=
+    (G).map (Q.map φ).op ≫ (derivedDualCoefficientQObjIso R K).hom =
+      (derivedDualCoefficientQObjIso R L).hom ≫ Q.map (linearHomComplexPrecomp R φ _) :=
   -- The coefficient dual is the flipped derived Hom at the coefficient complex by definition.
   ((CommSq.mk (((derivedHom R C).map (Q.map φ).op).naturality
       ((singleFunctorIsoCompQ C 0).hom.app (ModuleCat.of R R)))).horiz_comp
@@ -132,17 +132,17 @@ private def replacementTargetIso (K : CochainComplex (ModuleCat.{u} R) ℤ) :
 linear dual complex: the Hom complex into the K-injective replacement of `R[0]`
 (`TauCeti.derivedDualQhObjIso`), followed by the homotopy equivalence of that replacement with
 `R[0]`. -/
-def derivedCoefficientDualQhObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+def derivedDualCoefficientQhObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) :
     (G).obj (op (Qh.obj ((q).obj K))) ≅ Qh.obj ((q).obj (CochainComplex.linearDual R K)) :=
   derivedDualQhObjIso R Ω K ≪≫ Qh.mapIso (replacementTargetIso R K)
 
 /-- Under the comparison with linear dual complexes, the derived dual of a cochain map
 is induced by precomposition. -/
 @[reassoc]
-theorem derivedCoefficientDualQhObjIso_hom_naturality
+theorem derivedDualCoefficientQhObjIso_hom_naturality
     {K L : CochainComplex (ModuleCat.{u} R) ℤ} (f : K ⟶ L) :
-    (G).map (Qh.map ((q).map f)).op ≫ (derivedCoefficientDualQhObjIso R K).hom =
-      (derivedCoefficientDualQhObjIso R L).hom ≫
+    (G).map (Qh.map ((q).map f)).op ≫ (derivedDualCoefficientQhObjIso R K).hom =
+      (derivedDualCoefficientQhObjIso R L).hom ≫
         Qh.map ((q).map (linearHomComplexPrecomp R f
           ((CochainComplex.singleFunctor _ 0).obj (ModuleCat.of R R)))) := by
   -- Precomposition with `f` commutes with the change of target along the replacement of `R[0]`.
@@ -155,7 +155,7 @@ theorem derivedCoefficientDualQhObjIso_hom_naturality
       (replacementTargetIso R K).hom =
         (replacementTargetIso R L).hom ≫ (q).map (linearHomComplexPrecomp R f S) :=
     h.symm
-  rw [derivedCoefficientDualQhObjIso, derivedCoefficientDualQhObjIso, Iso.trans_hom,
+  rw [derivedDualCoefficientQhObjIso, derivedDualCoefficientQhObjIso, Iso.trans_hom,
     Iso.trans_hom, derivedDualQhObjIso_hom_naturality_assoc, Category.assoc, Functor.mapIso_hom,
     Functor.mapIso_hom, ← Functor.map_comp, ← Functor.map_comp, h']
 
@@ -172,8 +172,9 @@ theorem isIso_derivedBidual_coefficient_app_Qh_iff (K : CochainComplex (ModuleCa
   have : IsIso ((q).map g) := by
     rw [hg]
     infer_instance
-  rw [isIso_derivedBidual_app_Qh_iff, ← quasiIso_linearHomComplexEval_iff_of_isIso g,
-    linearHomComplexEval_eq_bidualHom]
+  rw [isIso_derivedBidual_app_Qh_iff,
+    ← CochainComplex.quasiIso_linearHomComplexEval_iff_of_isIso g,
+    CochainComplex.linearHomComplexEval_eq_bidualHom]
 
 /-- Over a self-injective ring `R`, the biduality map `TauCeti.derivedBidual` at `R[0]` is
 invertible exactly when every cohomology module is reflexive. -/

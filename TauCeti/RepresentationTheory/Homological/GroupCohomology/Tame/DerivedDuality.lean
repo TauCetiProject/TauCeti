@@ -162,7 +162,7 @@ def derivedDualityIso [Module.Finite k A] [Module.Projective k A] :
       ((derivedCochainsFunctor k Γ).obj (Rep.twistedDual χ A))⟦(2 : ℤ)⟧ :=
   (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).mapIso
       (tameComplexIsoDerivedCochains e A).op ≪≫
-    derivedCoefficientDualQObjIso k _ ≪≫
+    derivedDualCoefficientQObjIso k _ ≪≫
     Q.mapIso (tameDualityIso (of_true_mul_of_false e) hF hτ A).symm ≪≫
     (Q.commShiftIso (2 : ℤ)).app _ ≪≫
     (shiftFunctor _ (2 : ℤ)).mapIso (tameComplexIsoDerivedCochains e _)
@@ -175,7 +175,7 @@ theorem derivedDualityIso_hom [Module.Finite k A] [Module.Projective k A] :
     (derivedDualityIso e A hF hτ).hom =
       (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
           (tameComplexIsoDerivedCochains e A).hom.op ≫
-        (derivedCoefficientDualQObjIso k _).hom ≫
+        (derivedDualCoefficientQObjIso k _).hom ≫
           Q.map (tameDualityIso (of_true_mul_of_false e) hF hτ A).inv ≫
             (Q.commShiftIso (2 : ℤ)).hom.app _ ≫
               (tameComplexIsoDerivedCochains e (Rep.twistedDual χ A)).hom⟦(2 : ℤ)⟧' :=
@@ -195,7 +195,7 @@ theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective 
   -- The five squares for the five isomorphisms in the definition of the duality isomorphism.
   have s₁ := (CommSq.mk (tameComplexIsoDerivedCochains_hom_naturality e φ)).flip.op.map
     (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k)))
-  have s₂ := CommSq.mk (derivedCoefficientDualQObjIso_hom_naturality k
+  have s₂ := CommSq.mk (derivedDualCoefficientQObjIso_hom_naturality k
     (HomologicalComplex.extendMap (tameComplexMap h φ) embeddingUpNat)).symm
   have s₃ := (CommSq.horiz_inv (f := tameDualityIso h hF hτ B) (i := tameDualityIso h hF hτ A)
     (CommSq.mk (tameDualityIso_hom_naturality h hF hτ φ).symm)).map Q

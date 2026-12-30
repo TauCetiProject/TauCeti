@@ -19,26 +19,26 @@ import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 # Evaluation into the double Hom complex
 
 Let `K` and `M` be cochain complexes of modules over a commutative ring `R`. The **signed
-evaluation** `TauCeti.linearHomComplexEval K M : K ⟶ Hom(Hom(K, M), M)` is the morphism of
+evaluation** `CochainComplex.linearHomComplexEval K M : K ⟶ Hom(Hom(K, M), M)` is the morphism of
 complexes sending `x` in `Kᵖ` to the cochain of degree `p` that takes a cochain `f` of degree `a`
-from `K` to `M` to `(-1)^(p a) f(x)` (`TauCeti.linearHomComplexEval_f_apply_v_apply`). The sign is
-the Koszul sign of moving `x` past `f`: the evaluation is the curried form of the interchange
-`K ⊗ Hom(K, M) ≅ Hom(K, M) ⊗ K` followed by the evaluation `Hom(K, M) ⊗ K ⟶ M`, the counit of the
-tensor–Hom adjunction `TauCeti.tensorRightLinearHomComplexAdjunction`. Since both are morphisms of
-complexes, so is the signed evaluation; the unsigned evaluation is not.
+from `K` to `M` to `(-1)^(p a) f(x)` (`CochainComplex.linearHomComplexEval_f_apply_v_apply`). The
+sign is the Koszul sign of moving `x` past `f`: the evaluation is the curried form of the
+interchange `K ⊗ Hom(K, M) ≅ Hom(K, M) ⊗ K` followed by the evaluation `Hom(K, M) ⊗ K ⟶ M`, the
+counit of the tensor–Hom adjunction `TauCeti.tensorRightLinearHomComplexAdjunction`. Since both are
+morphisms of complexes, so is the signed evaluation; the unsigned evaluation is not.
 
-The signed evaluation is natural in `K` (`TauCeti.linearHomComplexEval_naturality`) and dinatural
-in `M` (`TauCeti.linearHomComplexEval_comp_linearHomComplexPostcomp`). Hence whether it is a
-quasi-isomorphism does not change when `M` is replaced by a homotopy equivalent complex
-(`TauCeti.quasiIso_linearHomComplexEval_iff_of_isIso`). On the tensor unit `R[0]`,
+The signed evaluation is natural in `K` (`CochainComplex.linearHomComplexEval_naturality`) and
+dinatural in `M` (`CochainComplex.linearHomComplexEval_comp_linearHomComplexPostcomp`). Hence
+whether it is a quasi-isomorphism does not change when `M` is replaced by a homotopy equivalent
+complex (`CochainComplex.quasiIso_linearHomComplexEval_iff_of_isIso`). On the tensor unit `R[0]`,
 after identifying `Hom(R[0], M)` with `M`, it is the identity cochain of `M`
-(`TauCeti.linearHomComplexEval_tensorUnit_comp`): the homothety map `R[0] ⟶ Hom(M, M)`,
+(`CochainComplex.linearHomComplexEval_tensorUnit_comp`): the homothety map `R[0] ⟶ Hom(M, M)`,
 `TauCeti.linearHomComplexUnit`.
 
 For `M = R[0]` the signed evaluation is the chain-compatible bidual map `CochainComplex.bidualHom`
 of a complex into its double linear dual, with sign `(-1)^(p (-p)) = (-1)^p`
-(`TauCeti.linearHomComplexEval_eq_bidualHom`). For `M` the K-injective replacement of an object
-`ω` of the derived category it descends to the biduality map `L ⟶ RHom(RHom(L, ω), ω)` of the
+(`CochainComplex.linearHomComplexEval_eq_bidualHom`). For `M` the K-injective replacement of an
+object `ω` of the derived category it descends to the biduality map `L ⟶ RHom(RHom(L, ω), ω)` of the
 derived category, `TauCeti.derivedBidual`. For a dualizing complex `ω` over a Noetherian ring `A`
 this map is an isomorphism for every `L` in `D^b_Coh(A)` (Stacks, Lemma 47.15.3 (0A7D)). The case
 `L = A[0]` is `TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`.
@@ -55,10 +55,10 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory CochainComplex CochainComplex.HomComplex
+open CategoryTheory MonoidalCategory CochainComplex.HomComplex TauCeti
 open scoped TensorProduct
 
-namespace TauCeti
+namespace CochainComplex
 
 universe v
 
@@ -68,8 +68,8 @@ variable (K M : CochainComplex (ModuleCat.{v} R) ℤ)
 
 /-- The **signed evaluation** `K ⟶ Hom(Hom(K, M), M)`, sending `x` in `Kᵖ` to the cochain
 `f ↦ (-1)^(p a) f(x)` on cochains `f` of degree `a` from `K` to `M`
-(`TauCeti.linearHomComplexEval_f_apply_v_apply`). It is the curried form of the Koszul interchange
-`K ⊗ Hom(K, M) ≅ Hom(K, M) ⊗ K` followed by the evaluation `Hom(K, M) ⊗ K ⟶ M`. -/
+(`CochainComplex.linearHomComplexEval_f_apply_v_apply`). It is the curried form of the Koszul
+interchange `K ⊗ Hom(K, M) ≅ Hom(K, M) ⊗ K` followed by the evaluation `Hom(K, M) ⊗ K ⟶ M`. -/
 def linearHomComplexEval : K ⟶ linearHomComplex R (linearHomComplex R K M) M :=
   linearHomComplexHomEquiv K (linearHomComplex R K M) M
     ((β_ K (linearHomComplex R K M)).hom ≫
@@ -225,4 +225,4 @@ theorem linearHomComplexEval_tensorUnit_comp :
   erw [linearHomComplexFromTensorUnitIso_inv_f_apply]
   exact h
 
-end TauCeti
+end CochainComplex

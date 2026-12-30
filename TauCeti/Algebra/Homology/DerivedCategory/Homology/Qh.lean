@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 
+import TauCeti.Algebra.Homology.DerivedCategory.SingleHomology
+
 /-!
 # Cohomology in the derived category of the class of a complex
 
@@ -74,22 +76,11 @@ theorem singleFunctorCompHomologyFunctorIso_inv_app_comp_homologyQhIso_hom_app (
           (quotientCompQhIso C).inv.app ((CochainComplex.singleFunctor C n).obj X)) ≫
         (homologyQhIso C n).hom.app ((CochainComplex.singleFunctor C n).obj X) =
       (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) n X).inv := by
-  simp only [Functor.id_obj, HomologicalComplex.homologyFunctor_obj, Functor.comp_obj,
-    singleFunctorCompHomologyFunctorIso, SingleFunctors.evaluation_obj,
-    SingleFunctors.postcomp_functor, HomologicalComplex.homologyFunctorSingleIso, Iso.trans_inv,
-    Functor.isoWhiskerLeft_inv, Category.assoc, Functor.isoWhiskerRight_inv, Functor.mapIso_inv,
-    SingleFunctors.evaluation_map, singleFunctorsPostcompQIso_inv_hom, NatTrans.comp_app,
-    NatIso.ofComponents_inv_app, Q_obj_single_obj, Functor.whiskerLeft_app,
-    Functor.associator_inv_app, Functor.whiskerRight_app, NatTrans.id_app,
-    CategoryTheory.Functor.map_id, Category.comp_id,
-    HomotopyCategory.quotient_obj_singleFunctors_obj, singleFunctorIsoCompQ_hom_app,
-    homologyQhIso_hom_app]
-  -- The object `(singleFunctor C n).obj X` is `Q.obj ((CochainComplex.singleFunctor C n).obj X)`,
-  -- and the complex `(CochainComplex.singleFunctor C n).obj X` is `(single C _ n).obj X`, but both
-  -- only by unfolding, so the remaining cancellations are `erw` steps.
-  erw [Category.id_comp, ← Functor.map_comp_assoc, Iso.inv_hom_id_app,
-    CategoryTheory.Functor.map_id, Category.id_comp]
-  exact congrArg (_ ≫ ·) (Iso.inv_hom_id_app (homologyFunctorFactors C n) _)
-    |>.trans (Category.comp_id _)
+  rw [← cancel_epi ((singleFunctorCompHomologyFunctorIso C n).hom.app X),
+    Iso.hom_inv_id_app_assoc, singleFunctorCompHomologyFunctorIso_hom_app, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id, singleFunctorIsoCompQ_hom_app, Category.id_comp,
+    homologyQhIso_hom_app, ← Functor.map_comp_assoc, Iso.inv_hom_id_app]
+  -- `CochainComplex.singleFunctor C n` is `HomologicalComplex.single C _ n` by definition.
+  exact (congrArg (· ≫ _) ((homologyFunctor C n).map_id _)).trans (Category.id_comp _)
 
 end DerivedCategory

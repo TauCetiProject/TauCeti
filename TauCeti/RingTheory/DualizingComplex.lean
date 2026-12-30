@@ -375,7 +375,8 @@ theorem isIso_derivedBidual_app_singleFunctor_iff (ω : DerivedCategory (ModuleC
   rw [NatTrans.isIso_app_iff_of_iso _ e, isIso_derivedBidual_app_Qh_iff,
     ← quasiIso_iff_comp_right _ (linearHomComplexPrecomp A
       (linearHomComplexFromTensorUnitIso A ((kInjectiveReplacement _).obj ω).as).inv _),
-    linearHomComplexEval_tensorUnit_comp, isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit]
+    CochainComplex.linearHomComplexEval_tensorUnit_comp,
+    isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit]
 
 /-- For a dualizing complex `ω`, the biduality map `A ⟶ RHom(RHom(A, ω), ω)` of `A` placed in
 degree `0` is an isomorphism. -/
