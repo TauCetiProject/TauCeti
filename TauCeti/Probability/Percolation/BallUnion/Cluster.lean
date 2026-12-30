@@ -349,7 +349,9 @@ theorem originCluster_subset_closedBall (h : μ.clusterDiam ≠ ∞) :
   have h0 : (0 : E) ∈ μ.originCluster := by
     rw [originCluster_def] at hx ⊢
     exact mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨x, hx⟩)
-  exact mem_closedBall.2 (dist_le_diam_of_mem' h hx h0)
+  rw [clusterDiam_def] at h ⊢
+  rw [← diam, mem_closedBall]
+  exact dist_le_diam_of_mem' h hx h0
 
 /-- The cluster of the origin grows with the configuration. -/
 @[gcongr]
