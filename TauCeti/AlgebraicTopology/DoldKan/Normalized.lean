@@ -53,8 +53,8 @@ lemma DegeneraciesVanish.app_comp {C : Type*} [Category* C] [Preadditive C]
     exact (degeneraciesVanish_succ_iff _).2 fun i ↦ by
       rw [SimplicialObject.σ_naturality_assoc, hf.σ_comp, Limits.comp_zero]
 
-/-- A morphism vanishes on degeneracies exactly when it is fixed by precomposition with the idempotent
-`PInfty`. -/
+/-- A morphism vanishes on degeneracies exactly when it is fixed by precomposition with the
+idempotent `PInfty`. -/
 lemma degeneraciesVanish_iff_PInfty_f_comp {C : Type*} [Category* C] [Preadditive C]
     {X : SimplicialObject C} {n : ℕ} {T : C} (f : X.obj (.op (.mk n)) ⟶ T) :
     DegeneraciesVanish (X := X) f ↔ PInfty.f n ≫ f = f := by
@@ -89,8 +89,8 @@ lemma degeneraciesVanish_normalizedMooreComplexRetract_r_f (X : SimplicialObject
     HomologicalComplex.comp_f]
   exact (degeneraciesVanishPInfty_f X n).comp _
 
-/-- In every degree, the projection onto the normalized Moore complex followed by its inclusion is the
-idempotent `PInfty`. -/
+/-- In every degree, the projection onto the normalized Moore complex followed by its inclusion is
+the idempotent `PInfty`. -/
 @[reassoc]
 lemma normalizedMooreComplexRetract_r_f_comp_i_f (X : SimplicialObject A) (n : ℕ) :
     (normalizedMooreComplexRetract X).r.f n ≫ (normalizedMooreComplexRetract X).i.f n =

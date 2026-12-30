@@ -132,12 +132,8 @@ def shiftIsoTotalZModOfIsZero :
           (r + 1 + ((-c : ℤ) : ZMod n)) := by
         simp only [ComplexShape.up_Rel]
         abel
-      have h₂' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up (ZMod n))
-          (ComplexShape.up (ZMod n)) (c, r + 1 + ((-c : ℤ) : ZMod n)) = r + 1 := by
-        simp only [ComplexShape.π_up_int_up_zmod, Int.cast_neg]
-        abel
-      simp [total_d, d₁_eq L _ h₁ _ _ h₁', hc.eq_of_tgt ((L.d c (c + 1)).f _) 0,
-        d₂_eq L _ c h₂ _ h₂', Int.negOnePow_neg])
+      simp [L.ιTotal_total_d_of_rel _ h₁ h₂ _ h₁', hc.eq_of_tgt ((L.d c (c + 1)).f _) 0,
+        Int.negOnePow_neg])
 
 /-- In degree `r`, the isomorphism `shiftIsoTotalZModOfIsZero` is the inclusion of the term
 `(c, r - c)` into the total complex. -/
