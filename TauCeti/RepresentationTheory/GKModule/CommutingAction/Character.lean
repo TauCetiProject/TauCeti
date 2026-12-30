@@ -26,9 +26,9 @@ representation.
 This file describes how the module of `χ` and `ω` occurs in a joint module `A`. The intertwiners to
 `A` are the joint eigenvectors of `A` for `χ` and `ω`, so the multiplicity is the dimension of the
 joint eigenspace. A nonzero joint eigenvector makes the module a subquotient of `A`. The converse
-fails in general, but it holds when `𝔤`, `K` and `G` are commutative and act locally finitely, as
-for the automorphic forms on a torus. Over an algebraically closed field these modules are then all
-the irreducible subquotients.
+fails in general, but it holds when `𝔤`, `K` and `G` are commutative and act locally finitely and
+`K` acts trivially on `𝔤`, as for the automorphic forms on a torus. Over an algebraically closed
+field these modules are then all the irreducible subquotients.
 
 ## Main definitions
 
@@ -48,10 +48,11 @@ the irreducible subquotients.
   through characters, and `TauCeti.GKModule.CommutingAction.exists_bijective_ofCharacter_iff`
   identifies the line with the module of these characters.
 * `TauCeti.GKModule.CommutingAction.isSubquotientOf_ofCharacter_iff`: for commuting locally finite
-  actions, the one-dimensional module is a subquotient of `A` exactly when the joint eigenspace is
-  nonzero.
+  actions, with `K` acting trivially on `𝔤`, the one-dimensional module is a subquotient of `A`
+  exactly when the joint eigenspace is nonzero.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.finrank_eq_one_of_isSubquotientOf`: for such
-  actions over an algebraically closed field, every irreducible subquotient is a line.
+  actions, again with `K` acting trivially on `𝔤`, over an algebraically closed field, every
+  irreducible subquotient is a line.
 
 ## References
 

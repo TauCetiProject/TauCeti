@@ -92,7 +92,7 @@ theorem exists_rightTranslate_eq_smul [IsTopologicalGroup G] [FiniteDimensional 
     {f : adelicSmoothFunctions I G D}
     (h𝔤 : ∀ X : GroupLieAlgebra I G, ∃ c : ℂ, derivedAction I G D (1 ⊗ₜ[ℝ] X) f = c • f)
     (hK : ∀ a, ∃ c : ℂ, rightTranslate I G D (j a, 1) f = c • f)
-    (hD : ∀ t, ∃ c : ℂ, rightTranslate I G D (1, t) f = c • f) (y : G × D) :
+    (hD : ∀ t, ∃ c : ℂ, finiteRightTranslate I G D t f = c • f) (y : G × D) :
     ∃ c : ℂ, rightTranslate I G D y f = c • f := by
   -- The line of `f` is stable under every operator that has `f` as an eigenvector.
   have hS {T : Module.End ℂ (adelicSmoothFunctions I G D)} (hT : ∃ c : ℂ, T f = c • f) :
@@ -103,7 +103,7 @@ theorem exists_rightTranslate_eq_smul [IsTopologicalGroup G] [FiniteDimensional 
   have hy := rightTranslate_mem_of_derivedAction_mem hj (fun X ↦ hS (h𝔤 X)) (fun a ↦ hS (hK a)) y.1
     _ (hS (hD y.2) f (Submodule.mem_span_singleton_self f))
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hy
-  exact ⟨c, by rw [hc, ← mul_apply_eq_comp, ← map_mul]; simp⟩
+  exact ⟨c, by rw [hc, ← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul]; simp⟩
 
 /-! ### Joint eigenfunctions -/
 
@@ -166,7 +166,7 @@ theorem exists_smoothCharacter_of_mem_eigenfunctions {f : adelicSmoothFunctions 
       f = f.val 1 • (characterUnit χ : adelicSmoothFunctions I G D) := by
   obtain ⟨h𝔤, hK, hD⟩ := mem_eigenfunctions.1 hf
   choose c hc using exists_rightTranslate_eq_smul hj (fun X ↦ ⟨_, h𝔤 _⟩) (fun a ↦ ⟨_, hK a⟩)
-    fun t ↦ ⟨_, (LinearMap.congr_fun (rightTranslate_one_mk t) f).trans (hD t)⟩
+    fun t ↦ ⟨_, hD t⟩
   have hv (y : G × D) : f.val y = c y * f.val 1 := by
     simpa using congrArg (fun u : adelicSmoothFunctions I G D ↦ u.val 1) (hc y)
   have h1 : f.val 1 ≠ 0 := fun h ↦ hf0 (Subtype.ext (funext fun y ↦ by simp [hv y, h]))

@@ -26,6 +26,7 @@ is invariant exactly when every `vᵢ` is. Injectivity holds because free module
 
 ## Main results
 
+* `Representation.IsTrivial.baseChange`: scalar extension preserves trivial representations.
 * `Representation.mem_baseChange_iff_fixed_of_free`: scalar extension of a submodule
   characterized by fixedness is again characterized by fixedness for free coefficients.
 * `Representation.invariantsBaseChangeMap_surjective_of_free`,
@@ -41,6 +42,12 @@ public section
 open TensorProduct
 
 namespace Representation
+
+/-- Extending scalars preserves trivial representations. -/
+instance IsTrivial.baseChange {G R A V : Type*} [Monoid G] [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid V] [Module R V] (ρ : Representation R G V) [ρ.IsTrivial] :
+    (ρ.baseChange A).IsTrivial where
+  out g := by rw [baseChange_apply, isTrivial_def, LinearMap.baseChange_id]
 
 section CommSemiring
 

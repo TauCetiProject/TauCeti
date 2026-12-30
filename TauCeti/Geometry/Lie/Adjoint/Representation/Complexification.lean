@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LieHom
 public import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.RepresentationTheory.BaseChange.Invariants
 
 /-!
 # The adjoint action on the complexified Lie algebra
@@ -83,10 +84,7 @@ theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
   simp only [Representation.toLieHom_apply, LieAlgebra.includeRight_apply, complexAd_tmul]
 
 /-- The complexified adjoint representation of a commutative Lie group is trivial. -/
-instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial where
-  out g := LinearMap.ext fun x ↦ by
-    induction x with
-    | tmul c Y => simp [tangentAd_apply]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
+instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial :=
+  Representation.IsTrivial.baseChange (adjointRepresentation ℝ I G)
 
 end TauCeti.Lie
