@@ -313,11 +313,9 @@ instance subsingleton_naimarkSpace [Subsingleton H] (E : PosOpValMeasure X H) :
 /-- Any bounded operator compressing a PVM onto a POVM is automatically an isometry. -/
 theorem isometry_of_naimark_dilation {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →L[ℂ] K)
-    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V) : Isometry V := by
-  rw [ContinuousLinearMap.isometry_iff_adjoint_comp_self]
-  have hu := h Set.univ MeasurableSet.univ
-  rw [ContinuousLinearMap.compression_def, E.effect_univ, Q.proj_univ] at hu
-  simpa [ContinuousLinearMap.one_def] using hu.symm
+    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V) : Isometry V :=
+  E.isometry_of_effect_eq_compression Q.toPosOpValMeasure V fun B hB => by
+    simpa only [ProjValMeasure.toPosOpValMeasure_effect] using h B hB
 
 /-! ## Unitary uniqueness of minimal dilations -/
 

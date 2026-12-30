@@ -67,7 +67,6 @@ theorem map_diag (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) (ξ 
   simp [map]
 
 /-- Forgetting the projection structure commutes with measurable pushforward. -/
-@[simp]
 theorem toPosOpValMeasure_map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
     (P.map f hf).toPosOpValMeasure = P.toPosOpValMeasure.map f hf :=
   PosOpValMeasure.ext fun B hB => by simp

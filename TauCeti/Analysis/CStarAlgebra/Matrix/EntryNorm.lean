@@ -13,6 +13,9 @@ public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 * `CStarMatrix.norm_le_sum_norm_entry`: `‖M‖ ≤ Σ j, Σ i, ‖M i j‖`.
 * `CStarMatrix.norm_le_card_mul_of_forall_norm_entry_le`: if every entry of `M` has norm at most
   `ε`, then `‖M‖ ≤ card m * card n * ε`.
+* `CStarMatrix.exists_bound_entry_iff_ofMatrix`: for finite index types, uniform entrywise
+  boundedness of a matrix-valued function is equivalent to uniform boundedness in the C⋆-matrix
+  norm.
 -/
 
 public section
@@ -46,5 +49,15 @@ theorem norm_le_card_mul_of_forall_norm_entry_le (M : CStarMatrix m n A) {ε : �
   refine (norm_le_sum_norm_entry M).trans ?_
   calc ∑ j, ∑ i, ‖M i j‖ ≤ ∑ _j : n, ∑ _i : m, ε := by gcongr with j _ i _; exact h i j
     _ = _ := by simp [Finset.card_univ]; ring
+
+/-- For finite index types, uniform entrywise boundedness of a matrix-valued function is
+equivalent to uniform boundedness in the C⋆-matrix norm. -/
+theorem exists_bound_entry_iff_ofMatrix {X : Type*} (F : X → Matrix m n A) :
+    (∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) ↔
+      ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖ofMatrix (F x)‖ ≤ C :=
+  ⟨fun ⟨C, hC, h⟩ => ⟨Fintype.card m * Fintype.card n * C, by positivity, fun x =>
+      norm_le_card_mul_of_forall_norm_entry_le (ofMatrix (F x)) (h x)⟩,
+    fun ⟨C, hC, h⟩ => ⟨C, hC, fun x i j =>
+      (norm_entry_le_norm (M := ofMatrix (F x)) (i := i) (j := j)).trans (h x)⟩⟩
 
 end CStarMatrix

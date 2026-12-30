@@ -151,10 +151,10 @@ theorem isCompleteOrthogonalProjectionFamily_diagonal_tag {κ : Type*} [Fintype 
   have hEq : (φ ∘ fun i => Pi.single (M := fun _ : κ => R) i 1) =
       fun i => diagonal ({p : m | tag p = i}.indicator (1 : m → R)) := by
     funext i
-    change diagonal (fun p => Pi.single (M := fun _ : κ => R) i 1 (tag p)) = _
+    simp only [Function.comp_apply, φ, RingHom.comp_apply, Matrix.diagonalRingHom_apply]
     congr 1
     funext p
-    simp [Pi.single_apply, Set.indicator_apply]
+    simp [RingHom.pi_apply, Pi.evalRingHom_apply, Pi.single_apply, Set.indicator_apply]
   exact ⟨hEq ▸ hidem, fun i => (isStarProjection_diagonal_indicator_one _).isSelfAdjoint⟩
 
 /-- The matrix `diag(1, 0)` is a star projection. -/

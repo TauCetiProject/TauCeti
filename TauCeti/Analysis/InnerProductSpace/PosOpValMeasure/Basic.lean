@@ -55,7 +55,8 @@ polarized complex measure `TauCeti.polarizedMeasure E.diag ψ ξ`.
   `TauCeti.PosOpValMeasure.hasSum_inner_effect_of_pairwise_disjoint`: sesquilinearity, variation
   bound, and weak-operator countable additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality.
-* `TauCeti.PosOpValMeasure.compress`: compression `B ↦ V† E(B) V` along an isometry `V`.
+* `TauCeti.PosOpValMeasure.compress`, `isometry_of_effect_eq_compression`: compression
+  `B ↦ V† E(B) V` along an isometry `V`, and automatic isometry of a compressing operator.
 * `TauCeti.PosOpValMeasure.map`: pushforward along a measurable map.
 
 ## Provenance
@@ -278,11 +279,8 @@ theorem diag_real_univ (E : PosOpValMeasure X H) (ξ : H) :
 @[simp]
 theorem diag_univ (E : PosOpValMeasure X H) (ξ : H) :
     E.diag ξ Set.univ = ‖ξ‖ₑ ^ 2 := by
-  calc E.diag ξ Set.univ = ENNReal.ofReal ((E.diag ξ).real Set.univ) := by
-        rw [measureReal_def,
-          ENNReal.ofReal_toReal (measure_ne_top (μ := E.diag ξ) (s := Set.univ))]
-    _ = ENNReal.ofReal (‖ξ‖ ^ 2) := by rw [E.diag_real_univ]
-    _ = ‖ξ‖ₑ ^ 2 := by rw [ENNReal.ofReal_pow (norm_nonneg ξ), ofReal_norm]
+  rw [← ofReal_measureReal (μ := E.diag ξ) (s := Set.univ), E.diag_real_univ,
+    ENNReal.ofReal_pow (norm_nonneg ξ), ofReal_norm]
 
 /-- The diagonal measure of the zero vector is the zero measure. -/
 @[simp]
@@ -292,21 +290,15 @@ theorem diag_zero (E : PosOpValMeasure X H) : E.diag 0 = 0 :=
 /-- Scaling a vector by `c` scales its diagonal measure by `‖c‖ₑ ^ 2`. -/
 theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
     E.diag (c • ξ) = (‖c‖ₑ ^ 2) • E.diag ξ := by
-  refine Measure.ext fun B hB => ?_
-  have h : (((E.diag (c • ξ)) B).toReal : ℂ) =
-      (((‖c‖ₑ ^ 2) • E.diag ξ) B).toReal := by
-    have h1 := E.inner_effect B hB (c • ξ)
-    have h2 := E.inner_effect B hB ξ
-    rw [map_smul, inner_smul_left, inner_smul_right, h2] at h1
-    have hmul : starRingEnd ℂ c * c = ((‖c‖ ^ 2 : ℝ) : ℂ) := by
-      rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    rw [← mul_assoc, hmul, ← Complex.ofReal_mul] at h1
-    rw [smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm]
-    exact_mod_cast h1.symm
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (by
-    rw [smul_apply, smul_eq_mul]
-    exact ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (measure_ne_top _ _))).mp
-    (by exact_mod_cast h)
+  have : IsFiniteMeasure ((‖c‖ₑ ^ 2) • E.diag ξ) := (E.diag ξ).smul_finite (by finiteness)
+  refine Measure.ext fun B hB => (measureReal_eq_measureReal_iff
+    (μ := E.diag (c • ξ)) (ν := (‖c‖ₑ ^ 2) • E.diag ξ) (s := B) (t := B)).mp ?_
+  have h1 := E.inner_effect B hB (c • ξ)
+  rw [map_smul, inner_smul_left, inner_smul_right, E.inner_effect B hB ξ, ← mul_assoc,
+    mul_comm (starRingEnd ℂ c) c, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+    ← Complex.ofReal_mul] at h1
+  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_pow, toReal_eNorm]
+  simpa only [← measureReal_def] using Complex.ofReal_injective h1.symm
 
 /-! ## Weak-operator countable additivity -/
 
@@ -435,12 +427,12 @@ theorem ext_of_diag {E F : PosOpValMeasure X H} (h : ∀ ξ : H, E.diag ξ = F.d
 @[ext]
 theorem ext {E F : PosOpValMeasure X H}
     (h : ∀ (B : Set X) (hB : MeasurableSet B), E.effect B hB = F.effect B hB) : E = F := by
-  refine ext_of_diag fun ξ => Measure.ext fun B hB => ?_
-  have hr : (((E.diag ξ) B).toReal : ℂ) = (((F.diag ξ) B).toReal : ℂ) := by
-    rw [← E.inner_effect B hB ξ, ← F.inner_effect B hB ξ, h B hB]
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top (μ := E.diag ξ) (s := B))
-      (measure_ne_top (μ := F.diag ξ) (s := B))).mp
-    (by exact_mod_cast hr)
+  refine ext_of_diag fun ξ => Measure.ext fun B hB => (measureReal_eq_measureReal_iff
+    (μ := E.diag ξ) (ν := F.diag ξ) (s := B) (t := B)).mp ?_
+  have hr : ((E.diag ξ).real B : ℂ) = ((F.diag ξ).real B : ℂ) := by
+    rw [measureReal_def, measureReal_def, ← E.inner_effect B hB ξ, ← F.inner_effect B hB ξ,
+      h B hB]
+  exact Complex.ofReal_injective hr
 
 /-- Equality of POVMs is equivalent to equality of all diagonal scalar measures. -/
 theorem ext_iff_diag {E F : PosOpValMeasure X H} :
@@ -492,6 +484,17 @@ theorem compress_comp {K L : Type*} [NormedAddCommGroup K] [InnerProductSpace �
     E.compress (W.comp V) = (E.compress W).compress V :=
   PosOpValMeasure.ext_of_diag fun ξ => by
     simp [LinearIsometry.coe_comp]
+
+/-- Any bounded linear operator compressing one POVM onto another is automatically an
+isometry. -/
+theorem isometry_of_effect_eq_compression {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℂ K] [CompleteSpace K]
+    (E : PosOpValMeasure X H) (Q : PosOpValMeasure X K) (V : H →L[ℂ] K)
+    (h : ∀ B hB, E.effect B hB = (Q.effect B hB).compression V) : Isometry V := by
+  rw [ContinuousLinearMap.isometry_iff_adjoint_comp_self]
+  have hu := h Set.univ MeasurableSet.univ
+  rw [ContinuousLinearMap.compression_def, E.effect_univ, Q.effect_univ] at hu
+  simpa [ContinuousLinearMap.one_def] using hu.symm
 
 /-- Push a POVM forward along a measurable map. -/
 noncomputable def map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)

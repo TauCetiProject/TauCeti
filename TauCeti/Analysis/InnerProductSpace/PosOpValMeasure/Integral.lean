@@ -223,8 +223,7 @@ theorem eq_integral_of_continuous (E : PosOpValMeasure X H)
     (h : ∀ s, Φ (BoundedBorelFunction.ofSimpleFunc s) =
       E.integral (BoundedBorelFunction.ofSimpleFunc s)) :
     Φ = ⇑E.integral :=
-  funext fun f => BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on f
-    (isClosed_eq hΦ E.continuous_integral) h
+  BoundedBorelFunction.denseRange_ofSimpleFunc.equalizer hΦ E.continuous_integral (funext h)
 
 /-- Diagonal matrix elements of `E.integral f` are Bochner integrals against `E.diag ξ`. -/
 theorem integral_diag_eq_inner_integral (E : PosOpValMeasure X H)
