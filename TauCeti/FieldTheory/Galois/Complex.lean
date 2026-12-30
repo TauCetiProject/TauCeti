@@ -17,9 +17,9 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 
 Mathlib classifies real algebra homomorphisms of `ℂ` as the identity or conjugation. Here that
 classification is expressed as the generator condition used by cyclic group cohomology, and
-conjugation is a nontrivial automorphism (`conjAe_ne_one`) and is its own inverse
-(`conjAe_inv`). The quadratic-extension instance makes the Galois structure of `ℂ/ℝ`
-available to that API.
+conjugation is a nontrivial automorphism (`conjAe_ne_one`), is its own inverse (`conjAe_inv`), and
+has fixed points the real numbers (`setOf_conjAe_apply_eq_self`). The quadratic-extension instance
+makes the Galois structure of `ℂ/ℝ` available to that API.
 
 Since `ℂ` is an algebraic closure of `ℝ` of degree `2`, `AbsoluteGaloisGroup ℝ` is finite of
 order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`). Fields
@@ -45,6 +45,11 @@ theorem conjAe_ne_one : (Complex.conjAe : Gal(ℂ/ℝ)) ≠ 1 := fun h ↦ by
 @[simp]
 theorem conjAe_inv : Complex.conjAe⁻¹ = Complex.conjAe :=
   inv_eq_of_mul_eq_one_left (Algebra.IsQuadraticExtension.algEquiv_mul_self ℝ ℂ Complex.conjAe)
+
+/-- The complex numbers fixed by the conjugation are the real numbers. -/
+theorem setOf_conjAe_apply_eq_self :
+    {z | Complex.conjAe z = z} = Set.range (algebraMap ℝ ℂ) :=
+  Set.ext fun _ ↦ Complex.conj_eq_iff_real.trans (exists_congr fun _ ↦ eq_comm)
 
 /-- Complex conjugation generates the full group of real algebra automorphisms of `ℂ`. -/
 @[simp] theorem zpowers_conjAe_eq_top : Subgroup.zpowers Complex.conjAe = ⊤ :=

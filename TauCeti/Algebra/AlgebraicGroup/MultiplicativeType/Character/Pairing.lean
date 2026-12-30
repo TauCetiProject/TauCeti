@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
@@ -44,6 +45,8 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
 
 * `TauCeti.MultiplicativeType.apply_groupLikeScalarTowerHom`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_apply_eq_iff`: the defining property.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_pointsHom_apply`: a character `χ` takes the value
+  `u ^ n` at the point `l(u)`, where `n` is the pairing of `χ` with the cocharacter `l` over `k`.
 * `TauCeti.MultiplicativeType.rTensor_mem_cocharacterWeightSpace`: the weights of a cocharacter over
   `K` on the weight spaces over `L`.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_comp_map`: naturality in `T`.
@@ -56,7 +59,7 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
 
 public section
 
-open LaurentPolynomial
+open LaurentPolynomial TauCeti.Cocharacter WithConv
 open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
@@ -94,6 +97,28 @@ the cocharacter attached to `l`. -/
 theorem apply_groupLikeScalarTowerHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) (χ : CharacterGroup k L H) :
     l (groupLikeScalarTowerHom χ).val = T (cocharacterOfBialgHom L l (.ofMul χ)) :=
   cocharacterOfBialgHom_apply_eq_iff.1 rfl
+
+/-- For a morphism `l` over `L` itself, the character `χ` is sent to `Tⁿ`, where `n` is the pairing
+of `χ` with the cocharacter attached to `l`. -/
+theorem apply_characterGroup_val {L : Type*} [CommRing L] [ConnectedSpace (PrimeSpectrum L)]
+    [Algebra k L] (l : L ⊗[k] H →ₐc[L] L[T;T⁻¹]) (χ : CharacterGroup k L H) :
+    l χ.val = T (cocharacterOfBialgHom L l (.ofMul χ)) := by
+  rw [← apply_groupLikeScalarTowerHom, groupLikeScalarTowerHom_self]
+
+/-- **The values of a cocharacter.** Let `L` be a domain such that `L ⊗[k] H` is torsion-free over
+`L`, and suppose that `Spec H` splits over `L`. For a cocharacter `l` of `Spec H` over `k`, the
+character `χ` over `L` takes the value `u ^ n` at the point `l(u)`, where `n` is the pairing of `χ`
+with `l`. -/
+theorem splitPointsMulEquiv_pointsHom_apply {L : Type*} [CommRing L] [IsDomain L] [Algebra k L]
+    [Module.IsTorsionFree L (L ⊗[k] H)] {A : Type*} [CommSemiring A] [Algebra L A] [Algebra k A]
+    [IsScalarTower k L A] (hsplit : SplitsOver k L H) (l : H →ₐc[k] k[T;T⁻¹]) (u : Aˣ)
+    (χ : CharacterGroup k L H) :
+    splitPointsMulEquiv A hsplit (pointsHom A l u) χ =
+      u ^ cocharacterOfBialgHom L (l.baseChangeCocharacter L) (.ofMul χ) := by
+  refine Units.ext ?_
+  rw [val_splitPointsMulEquiv_apply, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    baseChangePointsMulEquiv_pointsHom, pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv,
+    AlgHom.comp_apply, BialgHom.coe_toAlgHom, apply_characterGroup_val, laurentEval_T]
 
 /-- The cocharacter attached to the `n`-th power of `l` is `n` times that of `l`. -/
 @[simp]
