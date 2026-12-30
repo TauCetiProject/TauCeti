@@ -12,7 +12,7 @@ import TauCeti.Data.List.DropRight
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The race between patterns and its fair-game identity

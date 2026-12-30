@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.Derivative.Sum
 public import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.Exponent
 public import TauCeti.NumberTheory.DirichletCharacter.GaloisCharacter.CyclotomicPow
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Family
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.Data.ZMod.Pow
@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
 import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Kolyvagin's derivative cocycles from Gauss sums

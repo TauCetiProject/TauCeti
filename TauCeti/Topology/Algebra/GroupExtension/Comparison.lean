@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.KernelMap
+public import TauCeti.GroupTheory.GroupExtension.KernelMap.Basic
 public import TauCeti.Topology.Algebra.GroupExtension.GeneratingClass
 
 /-!

@@ -181,6 +181,16 @@ theorem ridStarAlgEquiv_symm_comp_smulProjection {p : A} (hp : IsStarProjection 
   refine (ridStarAlgEquiv_symm_apply (z • p)).trans ?_
   rw [projectionTmul_apply, TensorProduct.smul_tmul, smul_eq_mul, mul_one]
 
+/-- Under `ℂ ⊗min B ≃ B`, the star homomorphism `b ↦ 1 ⊗ b` is the identity. -/
+theorem lidStarAlgEquiv_comp_projectionTmul_one :
+    (lidStarAlgEquiv B).toNonUnitalStarAlgHom.comp (projectionTmul (.one ℂ)) = .id ℂ B :=
+  NonUnitalStarAlgHom.ext fun b ↦ by simp
+
+/-- Under `A ⊗min ℂ ≃ A`, the star homomorphism `a ↦ a ⊗ 1` is the identity. -/
+theorem ridStarAlgEquiv_comp_tmulProjection_one :
+    (ridStarAlgEquiv A).toNonUnitalStarAlgHom.comp (tmulProjection (.one ℂ)) = .id ℂ A :=
+  NonUnitalStarAlgHom.ext fun a ↦ by simp
+
 end MinTensorProduct
 
 end TauCeti

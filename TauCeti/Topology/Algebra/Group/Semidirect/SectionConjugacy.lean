@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Action.End
+public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.GroupTheory.CrossedCocycle.NonabelianH1
 public import TauCeti.GroupTheory.GroupExtension.NonabelianH1
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Trivial
@@ -211,6 +212,8 @@ theorem project_map (η : Γ →ₜ* Q) (u : H →ₜ* J)
 and the second coordinate becomes the identity of the new source. -/
 def restrict (f : Δ →ₜ* Γ) (s : ContinuousSection μ) :
     ContinuousSection (μ.comp (f : Δ →* Γ)) :=
+  -- The index (ContinuousMonoidHom.id Γ).comp f reduces to f, so the restriction is a lift
+  -- of f. The lemmas restrict_left and project_restrict use this same identification.
   (project μ f).symm (ContinuousLift.restrict f s)
 
 @[simp] theorem restrict_left (f : Δ →ₜ* Γ) (s : ContinuousSection μ) (g : Δ) :
@@ -522,6 +525,8 @@ open ContinuousLift (classOf)
     classOf (restrict f s) = Classes.map (μ := μ) (ν := μ.comp (f : Δ →* Γ)) f
       (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) (classOf s) := by
   rw [← classOf_project (β := μ) (η := f)]
+  -- The identity composed with f reduces to f both in the index of the restricted lift
+  -- and in the action on its target classes, which therefore reduces to μ.comp f.
   exact (congrArg (classOf (β := μ) (η := f))
     ((project μ f).apply_symm_apply (ContinuousLift.restrict f s))).trans
       (ContinuousLift.classOf_restrict f s)

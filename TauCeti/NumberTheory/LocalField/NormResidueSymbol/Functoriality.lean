@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -178,11 +179,9 @@ theorem restrictRootsOfUnity_normResidueSymbol_of_vle_iff {K K' : Type} [Field K
   have : ValuativeExtension K' K := ⟨fun {x y} ↦ by
     rw [RingHom.algebraMap_toAlgebra, ← hvle]
     simp⟩
-  have hnorm : Algebra.normUnits K' a = Units.map e.toMonoidHom a := by
-    ext
-    rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (a : K), Algebra.norm_eq_of_algEquiv,
-      Algebra.norm_self, MonoidHom.id_apply, Units.coe_map]
-    simp [eA]
+  -- `eA⁻¹` is `e` as a function.
+  have hnorm : Algebra.normUnits K' a = Units.map e.toMonoidHom a :=
+    eA.symm.normUnits_eq_map a
   have hb : Units.map (algebraMap K' K).toMonoidHom (Units.map e.toMonoidHom b) = b := by
     ext
     simp [RingHom.algebraMap_toAlgebra]

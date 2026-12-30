@@ -185,4 +185,26 @@ theorem sheafHigherDirectImageObjIsoSheafify_hom_naturality
       (I'.ι.f 0) I'.ι_f_zero_comp_complex_d I'.exact₀ I'.cocomplex_exactAt_succ
       (fun _ _ _ ↦ Abelian.Ext.subsingleton_of_injective _ _ _) hψ]
 
+/-- The higher direct image functor is naturally isomorphic to precomposition of
+the cohomology presheaf followed by sheafification. -/
+noncomputable def sheafHigherDirectImageIsoSheafify (i : ℕ) :
+    u.sheafHigherDirectImage AddCommGrpCat.{v} J K i ≅
+      Sheaf.cohomologyPresheafFunctor K i ⋙
+        (whiskeringLeft _ _ AddCommGrpCat.{v}).obj u.op ⋙
+          presheafToSheaf J AddCommGrpCat.{v} :=
+  NatIso.ofComponents (fun F ↦ u.sheafHigherDirectImageObjIsoSheafify J K F i)
+    (fun φ ↦ u.sheafHigherDirectImageObjIsoSheafify_hom_naturality J K φ i)
+
+@[simp]
+theorem sheafHigherDirectImageIsoSheafify_hom_app (i : ℕ) (F : Sheaf K AddCommGrpCat.{v}) :
+    (u.sheafHigherDirectImageIsoSheafify J K i).hom.app F =
+      (u.sheafHigherDirectImageObjIsoSheafify J K F i).hom :=
+  (rfl)
+
+@[simp]
+theorem sheafHigherDirectImageIsoSheafify_inv_app (i : ℕ) (F : Sheaf K AddCommGrpCat.{v}) :
+    (u.sheafHigherDirectImageIsoSheafify J K i).inv.app F =
+      (u.sheafHigherDirectImageObjIsoSheafify J K F i).inv :=
+  (rfl)
+
 end CategoryTheory.Functor
