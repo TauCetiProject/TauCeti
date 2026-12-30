@@ -129,8 +129,8 @@ nonnegative as soon as its integrals over the `m`-measurable subsets of the piec
 (`TauCeti.ae_nonneg_of_forall_subset_setIntegral_nonneg`). Without any σ-finiteness of
 `μ.trim hm`, relative conditional expectations of σ-integrable functions satisfy:
 
-* order preservation and positivity for real functions (`TauCeti.IsRelativeCondExp.ae_le`,
-  `TauCeti.IsRelativeCondExp.ae_nonneg`);
+* order preservation and positivity for values in an ordered Banach space
+  (`TauCeti.IsRelativeCondExp.ae_le`, `TauCeti.IsRelativeCondExp.ae_nonneg`);
 * the norm inequality `‖g‖ ≤ k` when `k` is a relative conditional expectation of `‖f‖`
   (`TauCeti.IsRelativeCondExp.ae_norm_le`), by the modulus inequality for the conditional
   expectation on `L¹(μ)` (`TauCeti.normLp_condExpL1Proj_le`) on each piece;
@@ -1115,27 +1115,43 @@ variable {m m0 : MeasurableSpace α} {μ : Measure α} [NormedSpace ℝ E] [Comp
 
 namespace IsRelativeCondExp
 
-/-- **Order preservation.** If real functions `f ≤ h` almost everywhere are σ-integrable with
-respect to `m` and have relative conditional expectations `g` and `k`, then `g ≤ k` almost
-everywhere. The trimmed measure `μ.trim hm` need not be σ-finite. -/
-theorem ae_le {f h g k : α → ℝ} (hg : IsRelativeCondExp hm μ f g)
-    (hk : IsRelativeCondExp hm μ h k) (hf : SigmaIntegrable m f μ) (hh : SigmaIntegrable m h μ)
-    (hfh : f ≤ᵐ[μ] h) : g ≤ᵐ[μ] k := by
+/-- **Order preservation.** Let `E` be an ordered Banach space with closed positive cone. If
+`f ≤ h` almost everywhere, both functions are σ-integrable with respect to `m` and `g` and `k` are
+relative conditional expectations of `f` and `h`, then `g ≤ k` almost everywhere. The trimmed
+measure `μ.trim hm` need not be σ-finite. -/
+theorem ae_le [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    {f h g k : α → E} (hg : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm μ h k)
+    (hf : SigmaIntegrable m f μ) (hh : SigmaIntegrable m h μ) (hfh : f ≤ᵐ[μ] h) : g ≤ᵐ[μ] k := by
   obtain ⟨C, hC, -, hCU, hfhC⟩ := hf.exists_pairwise_disjoint_integrableOn hh
-  refine ae_le_of_forall_subset_setIntegral_le hm hg.aestronglyMeasurable hk.aestronglyMeasurable
-    hC hCU (fun n ↦ hg.integrableOn (hC n) (hfhC n).1)
-    (fun n ↦ hk.integrableOn (hC n) (hfhC n).2) fun n s hs hsC ↦ ?_
-  have hfs := (hfhC n).1.mono_set hsC
-  have hhs := (hfhC n).2.mono_set hsC
-  rw [hg.setIntegral_eq_of_integrableOn hs hfs, hk.setIntegral_eq_of_integrableOn hs hhs]
-  exact setIntegral_mono_ae hfs hhs hfh
+  obtain ⟨g₀, hg₀, hgg₀⟩ := hg.exists_finStronglyMeasurable_trim_ae_eq
+  obtain ⟨k₀, hk₀, hkk₀⟩ := hk.exists_finStronglyMeasurable_trim_ae_eq
+  -- Outside an `m`-measurable set `s` on which `μ.trim hm` is σ-finite, `g` and `k` agree.
+  obtain ⟨s, hs, hgk, hσ⟩ := (hg₀.sub hk₀).exists_set_sigmaFinite
+  rw [restrict_trim hm μ hs] at hσ
+  -- On `s ∩ C n`, compare the conditional expectations for the restriction of `μ` to `s`.
+  have h (n : ℕ) : ∀ᵐ x ∂μ.restrict s, x ∈ C n → g x ≤ k x := by
+    have hfC := (hfhC n).1.restrict (t := s)
+    have hhC := (hfhC n).2.restrict (t := s)
+    have hle := condExp_mono (m := m) (hfC.integrable_indicator (hm _ (hC n)))
+      (hhC.integrable_indicator (hm _ (hC n)))
+      ((ae_restrict_of_ae hfh).mono fun x hx ↦ indicator_le_indicator hx)
+    filter_upwards [(hg.restrict hs).indicator_ae_eq_condExp (hC n) hfC,
+      (hk.restrict hs).indicator_ae_eq_condExp (hC n) hhC, hle] with x hgx hkx hx hxC
+    rwa [← hgx, ← hkx, indicator_of_mem hxC, indicator_of_mem hxC] at hx
+  filter_upwards [hgg₀, hkk₀, ae_imp_of_ae_restrict (ae_all_iff.2 h)] with x hgx hkx hx
+  by_cases hxs : x ∈ s
+  · obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
+    exact hx hxs n hn
+  · rw [hgx, hkx]
+    exact (sub_eq_zero.1 (hgk x hxs)).le
 
-/-- **Positivity.** A relative conditional expectation of an almost everywhere nonnegative real
-function that is σ-integrable with respect to `m` is almost everywhere nonnegative. -/
-theorem ae_nonneg {f g : α → ℝ} (hg : IsRelativeCondExp hm μ f g) (hf : SigmaIntegrable m f μ)
-    (hf0 : 0 ≤ᵐ[μ] f) : 0 ≤ᵐ[μ] g :=
-  (aefinStronglyMeasurable_zero (μ := μ.trim hm)).isRelativeCondExp_self.ae_le hg
-    (integrable_zero α ℝ μ).sigmaIntegrable hf hf0
+/-- **Positivity.** A relative conditional expectation of an almost everywhere nonnegative function
+with values in an ordered Banach space with closed positive cone that is σ-integrable with respect
+to `m` is almost everywhere nonnegative. -/
+theorem ae_nonneg [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E]
+    [IsOrderedModule ℝ E] {f g : α → E} (hg : IsRelativeCondExp hm μ f g)
+    (hf : SigmaIntegrable m f μ) (hf0 : 0 ≤ᵐ[μ] f) : 0 ≤ᵐ[μ] g :=
+  isRelativeCondExp_zero.ae_le hg (integrable_zero α E μ).sigmaIntegrable hf hf0
 
 /-- **Agreement with the nonnegative conditional expectation.** If `μ.trim hm` is σ-finite, a
 relative conditional expectation `g` of an almost everywhere nonnegative real function `f` that is

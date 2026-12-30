@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Probability.Martingale.MaximalInequality.Family
 import TauCeti.MeasureTheory.OuterMeasure.UniformCauchy
+import TauCeti.Probability.Martingale.MaximalInequality.Lp
 import TauCeti.Topology.Order.LeftRight
 
 /-!
