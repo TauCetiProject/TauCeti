@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
