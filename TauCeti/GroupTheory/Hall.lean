@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.PiCore
 import Mathlib.GroupTheory.SchurZassenhaus
@@ -24,6 +25,9 @@ for every set of primes in a finite solvable group. The lifting results separate
 steps of the induction. Across a surjection with a `π`-kernel the full preimage works.
 With a `πᶜ`-kernel, Schur–Zassenhaus gives a complement to the kernel in the preimage.
 Both constructions lift a prescribed Hall subgroup of the quotient.
+
+Translates of Hall subgroups under an action by automorphisms, in particular their conjugates, are
+Hall subgroups (`TauCeti.IsHallFor.smul`).
 
 For a normal subgroup `N` whose index has no prime divisor in `π`, the `π`-core of `N` is a Hall
 `π`-subgroup of `N` iff the `π`-core of `G` is one of `G` (`TauCeti.isHallFor_piCore_iff`). For
@@ -152,6 +156,16 @@ theorem isComplement'_iff (h : IsHallFor π H) : H.IsComplement' K ↔ IsHallFor
 theorem map {f : G →* G'} (h : IsHallFor π H) (hf : Function.Surjective f) :
     IsHallFor π (H.map f) :=
   ⟨h.isPiGroup.map f, fun p hp hd ↦ h.notMem_of_dvd_index p hp (hd.trans (H.index_map_dvd hf))⟩
+
+open scoped Pointwise in
+/-- An action by automorphisms carries Hall `π`-subgroups to Hall `π`-subgroups. In particular every
+conjugate `MulAut.conj g • H` of a Hall `π`-subgroup is a Hall `π`-subgroup. -/
+theorem smul {α : Type*} [Group α] [MulDistribMulAction α G] (h : IsHallFor π H) (a : α) :
+    IsHallFor π (a • H) := by
+  rw [pointwise_smul_def]
+  exact h.map fun x ↦ ⟨a⁻¹ • x, by
+    rw [MulDistribMulAction.toMonoidEnd_apply, MulDistribMulAction.toMonoidHom_apply,
+      smul_inv_smul]⟩
 
 /-- The preimage of a Hall subgroup under a surjection with `π`-kernel is Hall. -/
 theorem comap_of_ker_isPiGroup {f : G' →* G} (h : IsHallFor π H)
