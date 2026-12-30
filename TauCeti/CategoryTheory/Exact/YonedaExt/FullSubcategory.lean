@@ -44,12 +44,12 @@ noncomputable def Extension.ambient (e : (E.fullSubcategory P hP).Extension Z X)
 /-- Forgetting membership preserves the middle object of the extension. -/
 @[simp]
 theorem Extension.ambient_obj (e : (E.fullSubcategory P hP).Extension Z X) :
-    (Extension.ambient hP e).obj = e.obj.obj := rfl
+    (Extension.ambient hP e).obj = e.obj.obj := (rfl)
 
 /-- The underlying short complex of the ambient extension is its image under inclusion. -/
 @[simp]
 theorem Extension.ambient_shortComplex (e : (E.fullSubcategory P hP).Extension Z X) :
-    (Extension.ambient hP e).shortComplex = e.shortComplex.map P.ι := rfl
+    (Extension.ambient hP e).shortComplex = e.shortComplex.map P.ι := (rfl)
 
 /-- Yoneda equivalence between internal representatives can be checked in the ambient
 category, since the comparison of middle terms lifts by fullness. -/
@@ -149,15 +149,17 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 noncomputable def Ext1.fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
       Ext.{w} Z.obj X.obj 1 :=
+  -- Use the additive comparison directly to avoid choosing a ℤ-module structure on Ext.
   (Ext1.fullSubcategoryEquiv hP Z X).trans
-    (Ext1.abelianLinearEquiv ℤ Z.obj X.obj).toAddEquiv
+    { toEquiv := Equiv.ofBijective Ext1.toExt
+        ⟨Ext1.toExt_injective, Ext1.toExt_surjective _ _⟩
+      map_add' := Ext1.toExt_add }
 
 /-- The comparison to derived Ext takes the derived class of the ambient extension. -/
 @[simp]
 theorem Ext1.fullSubcategoryAddEquiv_apply {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    Ext1.fullSubcategoryAddEquiv hP Z X ξ = (Ext1.ambient hP ξ).toExt := by
-  simp [Ext1.fullSubcategoryAddEquiv]
+    Ext1.fullSubcategoryAddEquiv hP Z X ξ = (Ext1.ambient hP ξ).toExt := (rfl)
 
 /-- Vanishing of internal Yoneda classes can be tested in ambient degree-one Ext. -/
 theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
