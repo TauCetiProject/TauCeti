@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.Ring.Cast
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import TauCeti.LinearAlgebra.Dual.SeparatingBasis
 
@@ -92,39 +90,7 @@ namespace TauCeti
 
 section Covector
 
-variable {a : ι → Dual K V}
-
-open Classical in
-/-- The vector `v_s` on which the nonzero member `a s` takes the value `1` and every other member
-of the family vanishes. -/
-private theorem apply_nonzeroEval_symm_single [Finite ι] (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) (s : {i // a i ≠ 0}) (i : ι) :
-    a i ((nonzeroEval ha ha').symm (Pi.single s 1)) = if i = s then 1 else 0 := by
-  classical
-  by_cases hi : a i = 0
-  · rw [hi, LinearMap.zero_apply, ite_eq_right_iff.2]
-    rintro rfl
-    exact absurd hi s.property
-  · have h := congrFun ((nonzeroEval ha ha').apply_symm_apply (Pi.single s 1)) ⟨i, hi⟩
-    rw [nonzeroEval_apply] at h
-    rw [h, Pi.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
-
-open Classical in
-/-- The nonzero members of a family of covectors which separates points and has at most `dim V`
-nonzero members form a basis of the dual space: the dual basis of the basis `v_s` of `V`. -/
-private noncomputable def nonzeroBasis [Finite ι] (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) :
-    Basis {i // a i ≠ 0} K (Dual K V) :=
-  ((Pi.basisFun K _).map (nonzeroEval ha ha').symm).dualBasis
-
-private theorem nonzeroBasis_apply [Finite ι] (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) (s : {i // a i ≠ 0}) :
-    nonzeroBasis ha ha' s = a s := by
-  ext v
-  simp [nonzeroBasis]
-
-variable [LinearOrder K]
+variable {a : ι → Dual K V} [LinearOrder K]
 
 /-- The coordinates of a nonzero member `b l` of a second family in the basis of nonzero members of
 `a` are nonnegative if `b l` is a nonnegative combination of the `a i`, and integral if every
@@ -140,7 +106,7 @@ private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast [Fintype ι] [Fin
       (nonzeroBasis ha ha').repr (nonzeroBasis hb hb' l) s ∈ Set.range Int.cast := by
   classical
   -- The coordinate along `a s` is the value at `v_s`.
-  rw [nonzeroBasis_apply, nonzeroBasis, Basis.dualBasis_repr, Basis.map_apply, Pi.basisFun_apply]
+  rw [nonzeroBasis_apply, nonzeroBasis_repr_apply]
   refine ⟨?_, hint _ (fun i ↦ ?_) l⟩
   · obtain ⟨t, ht, hbt⟩ := hab l
     simpa [hbt, apply_nonzeroEval_symm_single] using ht s

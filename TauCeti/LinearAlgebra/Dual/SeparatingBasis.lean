@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Pi
 
@@ -17,17 +18,22 @@ import Mathlib.LinearAlgebra.Pi
 
 Let `βₖ` be a finite family of linear forms on a vector space `V` which separates the points of `V`.
 Then `V` is finite-dimensional, and at least `dim V` of the forms are nonzero. If at most `dim V` of
-them are nonzero, then the nonzero ones are exactly the coordinates of a basis of `V`. Further facts
-about bases and linear forms are in `TauCeti.LinearAlgebra.Dual.Basis`.
+them are nonzero, then the nonzero ones are exactly the coordinates of a basis of `V`, and form the
+dual basis of the dual space. Further facts about bases and linear forms are in
+`TauCeti.LinearAlgebra.Dual.Basis`.
 
 ## Main definitions
 
 * `TauCeti.nonzeroEval`: the isomorphism `V ≃ K^{k | βₖ ≠ 0}` given by the values of the nonzero
   forms.
+* `TauCeti.nonzeroBasis`: the basis of the dual space `V*` consisting of the nonzero forms.
 
 ## Main statements
 
 * `TauCeti.injective_pi_nonzero`: the nonzero forms already separate the points of `V`.
+* `TauCeti.apply_nonzeroEval_symm_single`, `TauCeti.nonzeroBasis_repr_apply`: the vectors on which
+  one nonzero form is `1` and the others vanish, and the coordinates in `nonzeroBasis` as the values
+  at these vectors.
 * `TauCeti.exists_basis_repr_eq_of_separating`: the basis whose coordinates are the nonzero forms.
 -/
 
@@ -64,6 +70,46 @@ theorem nonzeroEval_apply [Finite ι] (hsep : ∀ v, (∀ k, β k v = 0) → v =
     nonzeroEval hsep hcard v k = β k v := by
   rw [nonzeroEval, ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofInjectiveOfFinrankEq,
     LinearMap.pi_apply]
+
+/-- The nonzero form `β s` takes the value `1` on the vector `(nonzeroEval hsep hcard).symm
+(Pi.single s 1)`, and every other member of the family vanishes on it. -/
+theorem apply_nonzeroEval_symm_single [Finite ι] [DecidableEq ι]
+    (hsep : ∀ v, (∀ k, β k v = 0) → v = 0) (hcard : Nat.card {k // β k ≠ 0} ≤ finrank K V)
+    (s : {k // β k ≠ 0}) (k : ι) :
+    β k ((nonzeroEval hsep hcard).symm (Pi.single s 1)) = if k = s then 1 else 0 := by
+  by_cases hk : β k = 0
+  · rw [hk, LinearMap.zero_apply, ite_eq_right_iff.2]
+    rintro rfl
+    exact absurd hk s.property
+  · have h := congrFun ((nonzeroEval hsep hcard).apply_symm_apply (Pi.single s 1)) ⟨k, hk⟩
+    rw [nonzeroEval_apply] at h
+    rw [h, Pi.single_apply]
+    exact if_congr Subtype.ext_iff rfl rfl
+
+open Classical in
+/-- The nonzero members of a finite family of linear forms which separates points and has at most
+`dim V` nonzero members form a basis of the dual space. It is the dual basis of the basis of `V`
+which corresponds to the standard basis under `nonzeroEval`. -/
+noncomputable def nonzeroBasis [Finite ι] (hsep : ∀ v, (∀ k, β k v = 0) → v = 0)
+    (hcard : Nat.card {k // β k ≠ 0} ≤ finrank K V) : Basis {k // β k ≠ 0} K (Dual K V) :=
+  ((Pi.basisFun K _).map (nonzeroEval hsep hcard).symm).dualBasis
+
+/-- The members of `nonzeroBasis` are the nonzero forms. -/
+@[simp]
+theorem nonzeroBasis_apply [Finite ι] (hsep : ∀ v, (∀ k, β k v = 0) → v = 0)
+    (hcard : Nat.card {k // β k ≠ 0} ≤ finrank K V) (k : {k // β k ≠ 0}) :
+    nonzeroBasis hsep hcard k = β k := by
+  ext v
+  simp [nonzeroBasis]
+
+/-- The coordinate of a linear form `φ` along the nonzero form `β k` is the value of `φ` at the
+vector on which `β k` is `1` and the other members of the family vanish. -/
+theorem nonzeroBasis_repr_apply [Finite ι] [DecidableEq ι]
+    (hsep : ∀ v, (∀ k, β k v = 0) → v = 0) (hcard : Nat.card {k // β k ≠ 0} ≤ finrank K V)
+    (φ : Dual K V) (k : {k // β k ≠ 0}) :
+    (nonzeroBasis hsep hcard).repr φ k = φ ((nonzeroEval hsep hcard).symm (Pi.single k 1)) := by
+  rw [← Pi.basisFun_apply, ← Basis.map_apply, nonzeroBasis]
+  convert Basis.dualBasis_repr _ φ k
 
 /-- If at most `dim V` linear forms `βₖ` on `V` are nonzero and together they separate the points
 of `V`, then the nonzero ones are the coordinates of a basis of `V`. -/
