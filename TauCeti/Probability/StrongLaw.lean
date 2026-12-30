@@ -17,7 +17,7 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Data.Nat.Pairing.Square
-import TauCeti.MeasureTheory.Measure.ProductKernel
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Laws of large numbers
@@ -255,7 +255,8 @@ theorem tendstoInProbability_sampleMean_pi (P : Measure α) [IsProbabilityMeasur
   -- The first `n` coordinates of the countable power have the finite power as their law.
   have hmp (n : ℕ) : MeasurePreserving (fun x : ℕ → α ↦ fun i : Fin n ↦ x i) Q
       (Measure.pi fun _ : Fin n ↦ P) :=
-    ⟨by fun_prop, TauCeti.MeasureTheory.map_prefixProj_infinitePi_const ⟨P, inferInstance⟩ n⟩
+    TauCeti.measurePreserving_infinitePi_pi_comp_of_injective (fun _ : ℕ ↦ P)
+      (Fin.val_injective (n := n))
   have hmeas (n : ℕ) : AEStronglyMeasurable (fun x : Fin n → α ↦ (n : ℝ)⁻¹ • ∑ i, s (x i))
       (Measure.pi fun _ : Fin n ↦ P) :=
     (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hint.1.comp_quasiMeasurePreserving
