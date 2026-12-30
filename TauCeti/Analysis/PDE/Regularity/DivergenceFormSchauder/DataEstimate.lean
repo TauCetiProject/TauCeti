@@ -271,7 +271,7 @@ private theorem exists_ae_abs_value_sub_le_and_norm_sub_le {α : ℝ≥0} (hα :
   obtain ⟨r, hr2, hrn, hrq⟩ := ENNReal.exists_two_lt_and_natCast_lt_and_div_two_le (d := n + 1)
     le_add_self (by exact_mod_cast hnq)
   obtain ⟨C₀, hC₀, H₀⟩ := exists_ae_abs_value_le_and_norm_le_of_mem_w1p0Submodule (mu := volume)
-    (ι := Fin (n + 1)) hr2 (by simpa using hrn) hΩ.measure_lt_top.ne
+    (ι := Fin (n + 1)) hr2 (by simpa using hrn) hΩ.measure_lt_top.ne 0
   obtain ⟨k₁, hk₁⟩ := exists_memLp_and_toReal_eLpNorm_le (E := ℝ)
     (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) hrq
   obtain ⟨k₂, hk₂⟩ := exists_memLp_and_toReal_eLpNorm_le (E := EuclideanSpace ℝ (Fin (n + 1)))
@@ -300,7 +300,8 @@ private theorem exists_ae_abs_value_sub_le_and_norm_sub_le {α : ℝ≥0} (hα :
     (h.memLp_f.mono_exponent (by push_cast; exact hnq.le)) v
   obtain ⟨hsup, hnorm⟩ := H₀ (F := fun x =>
       continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x) - (G x - e))
-    hellΩ ha h.meas_c h.norm_c_le h.c_nonneg (hk₁ hf').1 (hk₂ hF).1 hug fun v =>
+    hellΩ ha aestronglyMeasurable_zero h.meas_c (by simp) h.norm_c_le h.c_nonneg (hk₁ hf').1
+    (hk₂ hF).1 hug fun v =>
       energyFormH1_sub_eq_of_forall_w1p0 hΩ
         (hellΩ.memLp_energyIntegrand_zero_drift ha aestronglyMeasurable_zero (gamma := 0) (by simp))
         (hellΩ.memLp_energyIntegrand_zero_drift ha h.meas_c h.norm_c_le) hc hG hH h.grad_g e

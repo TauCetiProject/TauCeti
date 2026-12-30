@@ -53,7 +53,10 @@ also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r`
 (`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul`): interpolating `‖f‖_s` between
 `‖f‖_p` and `‖f‖_r` and absorbing the power of `‖f‖_r` bounds `‖f‖_r` by `‖f‖_p`, and a second
 interpolation gives `‖f‖_q`. This is how Khintchine–Kahane comparisons are extended to small
-exponents.
+exponents. A reverse inequality with an additional term, `‖f‖_r ≤ A + K ‖f‖_s`, gives
+`‖f‖_r ≤ 2 A + (2 K) ^ ((1 / p - 1 / r) / (1 / s - 1 / r)) ‖f‖_p`
+(`MeasureTheory.eLpNorm_le_two_mul_add_of_eLpNorm_le_add_mul`): a lower-order term is absorbed
+whatever the size of `K`.
 
 Logarithmic convexity gives `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` at the interpolated exponent for endpoint
 exponents in either order, `0` included (`MeasureTheory.MemLp.of_inv_eq`).
@@ -526,6 +529,29 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
     _ = K ^ ((a - d) / (b - c)) * A := by
       simpa only [one_mul, ENNReal.one_rpow, ← ENNReal.rpow_mul, he] using
         ENNReal.mul_rpow_one_sub_mul_mul_rpow hθq.1 hθq.2 1 (K ^ t⁻¹) A
+
+/-- **Absorbing an intermediate norm.** Let `0 < p ≤ s < r`. If `‖f‖_r` is finite and
+`‖f‖_r ≤ A + K ‖f‖_s`, then
+
+`‖f‖_r ≤ 2 A + (2 K) ^ ((1 / p - 1 / r) / (1 / s - 1 / r)) ‖f‖_p`.
+
+No smallness of `K` is needed: the price of a large `K` is the weaker norm `‖f‖_p`. For `A = 0` see
+`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul`. -/
+theorem eLpNorm_le_two_mul_add_of_eLpNorm_le_add_mul {f : α → ε} {p s r A K : ℝ≥0∞}
+    (hp : p ≠ 0) (hps : p ≤ s) (hsr : s < r) (hr : eLpNorm f r μ ≠ ∞)
+    (h : eLpNorm f r μ ≤ A + K * eLpNorm f s μ) :
+    eLpNorm f r μ ≤ 2 * A +
+      (2 * K) ^ ((p⁻¹.toReal - r⁻¹.toReal) / (s⁻¹.toReal - r⁻¹.toReal)) * eLpNorm f p μ := by
+  rcases le_total (eLpNorm f r μ) (2 * A) with hA | hA
+  · exact hA.trans le_self_add
+  -- Otherwise `2 A ≤ ‖f‖_r`, so `‖f‖_r ≤ 2 K ‖f‖_s`.
+  refine (eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul hp hps hsr (hps.trans hsr.le) le_rfl hr
+    (ENNReal.le_of_add_le_add_left hr ?_)).trans le_add_self
+  calc eLpNorm f r μ + eLpNorm f r μ ≤ 2 * (A + K * eLpNorm f s μ) := by
+        rw [← two_mul]
+        gcongr
+    _ = 2 * A + 2 * K * eLpNorm f s μ := by rw [mul_add, mul_assoc]
+    _ ≤ eLpNorm f r μ + 2 * K * eLpNorm f s μ := by gcongr
 
 /-- A bound `‖f‖_p ≤ ‖f₀‖_{p₀} ^ (1 - θ) ‖f₁‖_{p₁} ^ θ` on the extended `Lᵖ` norms of elements
 `f ∈ Lᵖ`, `f₀ ∈ L^{p₀}` and `f₁ ∈ L^{p₁}`, for `0 ≤ θ ≤ 1`, is the same bound on their norms. -/
