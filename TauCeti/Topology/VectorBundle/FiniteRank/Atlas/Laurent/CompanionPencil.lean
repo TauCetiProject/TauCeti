@@ -190,7 +190,8 @@ theorem companionPencilHom_comp_pullbackMap {g : E ⟶ E'} {G : b.pt ⟶ b'.pt}
     (A' := superdiagonalShift (d + 1)) fun i j ↦ by
       by_cases h : (j : ℕ) = i + 1 <;> simp [superdiagonalShift_apply, h]
   rw [companionPencilHom_eq_linearPencilHom, companionPencilHom_eq_linearPencilHom]
-  exact linearPencilHom_comp_pullbackMap (by rw [Preadditive.neg_comp, Preadditive.comp_neg, h₁]) h₀
+  exact linearPencilHom_comp_pullbackMap_of_comp_eq
+    (by rw [Preadditive.neg_comp, Preadditive.comp_neg, h₁]) h₀
 
 /-- **The companion pencil commutes with base change.** The pullback along `h : X' → X` of the
 companion pencil of `p` is the companion pencil of the polynomial with pulled-back coefficients. -/

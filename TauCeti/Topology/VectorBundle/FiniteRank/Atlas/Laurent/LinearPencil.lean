@@ -154,12 +154,24 @@ instance isIso_add_of_isIso_linearPencilHom (a b : E ⟶ F) [IsIso (linearPencil
     IsIso (a + b) := by
   simpa using isIso_linearPencilHom_iff_forall_isIso.1 ‹_› 1
 
+/-- Composing a pencil with a bundle map from `X` composes its coefficients. -/
+@[reassoc (attr := simp)]
+theorem linearPencilHom_comp_pullbackMap (a b : E ⟶ F) (g : F ⟶ F') :
+    linearPencilHom a b ≫ pullbackMap .fst g = linearPencilHom (a ≫ g) (b ≫ g) := by
+  simp [linearPencilHom_eq_laurentHom, Finsupp.mapRange_add, -map_add]
+
+/-- Precomposing a pencil with a bundle map from `X` precomposes its coefficients. -/
+@[reassoc (attr := simp)]
+theorem pullbackMap_comp_linearPencilHom (g : E' ⟶ E) (a b : E ⟶ F) :
+    pullbackMap .fst g ≫ linearPencilHom a b = linearPencilHom (g ≫ a) (g ≫ b) := by
+  simp [linearPencilHom_eq_laurentHom, Finsupp.mapRange_add, -map_add]
+
 /-- Bundle maps over `X` that intertwine the coefficients of two pencils intertwine the pencils. -/
 @[reassoc]
-theorem linearPencilHom_comp_pullbackMap {a b : E ⟶ F} {a' b' : E' ⟶ F'} {g : E ⟶ E'}
+theorem linearPencilHom_comp_pullbackMap_of_comp_eq {a b : E ⟶ F} {a' b' : E' ⟶ F'} {g : E ⟶ E'}
     {g' : F ⟶ F'} (ha : a ≫ g' = g ≫ a') (hb : b ≫ g' = g ≫ b') :
     linearPencilHom a b ≫ pullbackMap .fst g' = pullbackMap .fst g ≫ linearPencilHom a' b' := by
-  simp [linearPencilHom_eq_laurentHom, Finsupp.mapRange_add, ha, hb, -map_add]
+  rw [linearPencilHom_comp_pullbackMap, pullbackMap_comp_linearPencilHom, ha, hb]
 
 /-- Pulling a pencil back along `h : Y → X` pulls back its coefficients. -/
 @[simp] theorem pullbackMap_linearPencilHom {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
@@ -253,9 +265,7 @@ theorem pencilOperator_comp_of_comp_eq {a b : E ⟶ F} {a' b' : E' ⟶ F'}
 theorem linearPencilHom_pencilOperator_comp (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
     linearPencilHom (pencilOperator a b) (𝟙 E - pencilOperator a b) ≫ pullbackMap .fst (a + b) =
       linearPencilHom a b := by
-  rw [linearPencilHom_comp_pullbackMap (g := 𝟙 E) (a' := a) (b' := b)
-    (by rw [pencilOperator_comp_add, Category.id_comp])
-    (by rw [id_sub_pencilOperator_comp_add, Category.id_comp]), pullbackMap_id, Category.id_comp]
+  rw [linearPencilHom_comp_pullbackMap, pencilOperator_comp_add, id_sub_pencilOperator_comp_add]
 
 /-- The pencil `z S + (1 - S)` of an endomorphism `S` is invertible exactly when `S` has no
 eigenvalue with real part `1 / 2` on a fibre. -/
@@ -377,7 +387,7 @@ theorem isIso_linearPencilHom_moebius [IsIso (linearPencilHom a b)] {t : ℝ} (h
 
 /-- The operator `S` of `z a + b` and the operator `Sₜ` of `z (a + t b) + (t a + b)` satisfy
 `(1 + t) Sₜ = (1 - t) S + t`. -/
-theorem smul_pencilOperator_moebius [IsIso (linearPencilHom a b)] {t : ℝ}
+theorem smul_pencilOperator_moebius [IsIso (linearPencilHom a b)] {t : ℂ}
     [IsIso (linearPencilHom (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b))] :
     algebraMap ℂ C(X, ℂ) (1 + t) •
         pencilOperator (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b) =
@@ -415,7 +425,7 @@ theorem spectralProjector_pencilOperator_moebius [IsIso (linearPencilHom a b)] {
     simp only [Set.mem_ofPred_eq, this]
     rw [lt_inv_mul_iff₀ (by linarith)]
     constructor <;> intro h <;> nlinarith
-  · have hS := congrArg (fun f ↦ f.fiberMap x) (smul_pencilOperator_moebius a b (t := t))
+  · have hS := congrArg (fun f ↦ f.fiberMap x) (smul_pencilOperator_moebius a b (t := (t : ℂ)))
     simp only [fiberMap_add, fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply,
       fiberMap_id] at hS
     rw [← eq_inv_smul_iff₀ hc, smul_add, smul_smul, smul_smul] at hS
@@ -488,7 +498,7 @@ theorem linearPencilHom_spectralRestrict_comp (a b : E ⟶ F) [IsIso (linearPenc
     linearPencilHom (spectralRestrict hU) (𝟙 _ - spectralRestrict hU) ≫
         pullbackMap .fst ((spectralRetract hU).i ≫ (a + b)) =
       pullbackMap .fst (spectralRetract hU).i ≫ linearPencilHom a b :=
-  linearPencilHom_comp_pullbackMap
+  linearPencilHom_comp_pullbackMap_of_comp_eq
     (by rw [spectralRestrict_i_assoc, pencilOperator_comp_add])
     (by rw [Preadditive.sub_comp, Category.id_comp, spectralRestrict_i_assoc,
       pencilOperator_comp_add, ← Preadditive.comp_sub, add_sub_cancel_left])
@@ -506,7 +516,7 @@ theorem linearPencilHom_comp_pullbackMap_spectralRetract_r (a b : E ⟶ F)
       (spectralRetract hU).r ≫ spectralRestrict hU := by
     rw [spectralRetract_r_spectralRestrict, ← Category.assoc]
     exact congrArg (· ≫ (spectralRetract hU).r) (pencilOperator_def a b).symm
-  refine linearPencilHom_comp_pullbackMap ha ?_
+  refine linearPencilHom_comp_pullbackMap_of_comp_eq ha ?_
   rw [Preadditive.comp_sub, Category.comp_id, ← ha, eq_sub_iff_add_eq', ← Preadditive.add_comp,
     IsIso.hom_inv_id_assoc]
 
