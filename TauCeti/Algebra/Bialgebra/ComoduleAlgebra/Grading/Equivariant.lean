@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
@@ -30,7 +29,8 @@ The homogeneous components of an invariant of `A` are then invariant, and the co
 quotient of `A` by a homogeneous stable ideal preserves the induced grading. The largest homogeneous
 ideal contained in a stable ideal, for instance in the kernel of an equivariant algebra map, is
 stable. An equivariant algebra map `φ : A → B`, which need not be compatible with any grading of
-`B`, reflects invariance of the elements of `𝒜 i` if it is injective on `𝒜 i`. Hence if `𝒜` is a
+`B`, reflects invariance of the elements of `𝒜 i` if it is injective on `𝒜 i`
+(`TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_injOn`). Hence if `𝒜` is a
 grading by `ℕ` and `φ` is surjective, is injective on each `𝒜 i` and takes the value `1` at an
 element of degree one, then `φ` maps the invariants of `A` onto those of `B`: the proof homogenizes
 a preimage. The statements on homogeneous cores and on `φ` require `H` to be flat.
@@ -43,8 +43,6 @@ a preimage. The statements on homogeneous cores and on `φ` require `H` to be fl
   preserves the image of a piece that the coaction preserves.
 * `Ideal.coact_mem_map_includeLeft_homogeneousCore`: the homogeneous core of a stable ideal is
   stable.
-* `AlgHom.mem_coinvariants_of_map_mem_coinvariants`: an equivariant map that is injective on a piece
-  reflects invariance of the elements of that piece.
 * `AlgHom.coinvariantsMap_surjective_of_mem_one`: lifting invariants by homogenization.
 -/
 
@@ -104,31 +102,12 @@ end Quotient
 
 section Map
 
-variable {ι R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
-  [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] {𝒜 : ι → Submodule R A}
+variable {R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
+  [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [Semiring B] [Algebra R B] [ComoduleAlgebra R H B] (φ : A →ₐ[R] B)
   (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
     Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
 include hφ
-
-/-- Let `H` be flat, let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and
-let `a` be an element whose coaction lies in the image of `𝒜 i ⊗ H`, so that `a ∈ 𝒜 i`. If `φ a` is
-invariant, then so is `a`. The map `φ` need not be injective on `A`; for an injective map see
-`TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`. -/
-theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Set.InjOn φ (𝒜 i))
-    {a : A} (h𝒜 : Comodule.coact (R := R) (C := H) a ∈ decomposeTensor 𝒜 H i)
-    (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
-  rw [decomposeTensor_apply] at h𝒜
-  have ha : a ∈ 𝒜 i := Comodule.mem_of_coact_mem_range h𝒜
-  obtain ⟨t, ht⟩ := h𝒜
-  -- By flatness, `φ ⊗ id` is injective on `𝒜 i ⊗ H`, and it identifies `t` with `a ⊗ 1`.
-  have ht' : t = ⟨a, ha⟩ ⊗ₜ[R] 1 := by
-    apply Module.Flat.rTensor_preserves_injective_linearMap (φ.toLinearMap ∘ₗ (𝒜 i).subtype)
-      fun x y h ↦ Subtype.ext (hi x.property y.property h)
-    rw [LinearMap.rTensor_comp_apply, ht, LinearMap.rTensor_tmul]
-    simpa [Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def] using
-      (hφ a).symm.trans (mem_coinvariants.1 haφ)
-  rw [mem_coinvariants, ← ht, ht', LinearMap.rTensor_tmul, Submodule.subtype_apply]
 
 /-- **Homogenizing invariants.** Let `H` be flat, let the coaction of `A` preserve a grading `𝒜` by
 degrees in `ℕ`, and let `φ : A → B` be a surjective equivariant algebra map that is injective on
@@ -143,8 +122,12 @@ theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Subm
   -- Multiply the components of `a` by powers of `t` to obtain a homogeneous preimage `p`.
   obtain ⟨n, p, hp, hφp⟩ := GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
   have hpb : φ p = b := (hφp (φ : A →+* B) hφt).trans ha
-  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) (h𝒜 n p hp)
-    (hpb ▸ b.property)⟩, Subtype.ext ((coe_coinvariantsMap φ hφ _).trans hpb)⟩
+  -- Since `φ` is injective on `𝒜 n`, it reflects the invariance of `p`.
+  have hpinv := (φ.toComoduleHom hφ).mem_fixedSubcomodule_of_injOn (p := 𝒜 n) (m := p)
+    (by simpa [Set.InjOn] using hi n) (by simpa only [decomposeTensor_apply] using h𝒜 n p hp)
+    (by simpa [hpb] using mem_coinvariants_iff_mem_fixedSubcomodule.1 b.property)
+  exact ⟨⟨p, mem_coinvariants_iff_mem_fixedSubcomodule.2 hpinv⟩,
+    Subtype.ext ((coe_coinvariantsMap φ hφ _).trans hpb)⟩
 
 end Map
 
