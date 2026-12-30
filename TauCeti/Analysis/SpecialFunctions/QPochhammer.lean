@@ -17,6 +17,7 @@ public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
+import Mathlib.Topology.Algebra.InfiniteSum.Field
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
@@ -123,6 +124,11 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   (`TauCeti.qPochhammer_ne_zero_of_norm_lt_one`).
 * `TauCeti.tprod_one_sub_mul_pow_eq_qPochhammer_mul`: for `‖q‖ < 1` the infinite product splits
   as `(z; q)_∞ = (z; q)_N (z q^N; q)_∞`.
+* `TauCeti.tendsto_norm_qPochhammer_atTop`, `TauCeti.tprod_norm_one_sub_mul_pow_ne_zero`:
+  for `‖q‖ < 1` the prefix norms converge, with nonzero limit if every prefix is nonzero.
+* `TauCeti.tprod_one_sub_mul_pow_ne_zero_iff`, `TauCeti.tendsto_inv_qPochhammer_units`:
+  for `‖q‖ < 1` nonvanishing is equivalent to nonvanishing of every prefix, and in a complete
+  field the reciprocals of unit prefixes converge to the reciprocal product.
 * `TauCeti.tprod_one_sub_mul_pow_eq_prod_range`: for `‖q‖ < 1` and `d ≠ 0`, the factors sorted by
   exponent modulo `d`, `(z; q)_∞ = ∏_{r < d} (z q^r; q^d)_∞`.
 * `TauCeti.multipliable_one_add_mul_pow`, `TauCeti.tprod_one_add_inv_pow_mul_pow`: for `‖q‖ < 1`
@@ -760,6 +766,57 @@ theorem tprod_one_sub_mul_pow_eq_qPochhammer_mul {q : 𝕜} (hq : ‖q‖ < 1) (
   rw [← Multipliable.prod_mul_tprod_nat_mul' (f := fun n : ℕ ↦ 1 - z * q ^ n) hm,
     qPochhammer_def]
   exact congrArg _ (tprod_congr fun n ↦ by ring)
+
+omit [CompleteSpace 𝕜] in
+private theorem summable_norm_neg_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
+    Summable fun n : ℕ ↦ ‖-(z * q ^ n)‖ := by
+  simpa [norm_pow] using (summable_geometric_of_lt_one (norm_nonneg q) hq).mul_left ‖z‖
+
+omit [CompleteSpace 𝕜] in
+/-- For `‖q‖ < 1`, the norms of the finite products converge even in an incomplete field. -/
+theorem tendsto_norm_qPochhammer_atTop {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
+    Tendsto (fun n ↦ ‖qPochhammer z q n‖) atTop (𝓝 (∏' n : ℕ, ‖1 - z * q ^ n‖)) := by
+  simpa only [qPochhammer_def, norm_prod, sub_eq_add_neg] using
+    (multipliable_norm_one_add_of_summable_norm
+      (summable_norm_neg_mul_pow hq z)).tendsto_prod_tprod_nat
+
+omit [CompleteSpace 𝕜] in
+/-- For `‖q‖ < 1`, nonvanishing prefixes give a nonzero product of factor norms. -/
+theorem tprod_norm_one_sub_mul_pow_ne_zero {q z : 𝕜} (hq : ‖q‖ < 1)
+    (h : ∀ n, qPochhammer z q n ≠ 0) : ∏' n : ℕ, ‖1 - z * q ^ n‖ ≠ 0 := by
+  have hp (n : ℕ) : 0 < ‖1 - z * q ^ n‖ :=
+    norm_pos_iff.mpr (right_ne_zero_of_mul (qPochhammer_succ z q n ▸ h (n + 1)))
+  have hs := (summable_norm_neg_mul_pow hq z).summable_log_norm_one_add
+  simp only [← sub_eq_add_neg] at hs
+  rw [← Real.rexp_tsum_eq_tprod hp hs]
+  exact Real.exp_ne_zero _
+
+omit [CompleteSpace 𝕜] in
+/-- For `‖q‖ < 1`, the infinite q-product is nonzero exactly when all finite prefixes
+are nonzero. In an incomplete field a nonmultipliable family has product one by convention. -/
+theorem tprod_one_sub_mul_pow_ne_zero_iff {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
+    (∏' n : ℕ, (1 - z * q ^ n)) ≠ 0 ↔ ∀ n, qPochhammer z q n ≠ 0 := by
+  constructor
+  · intro h n hn
+    obtain ⟨i, -, hi⟩ := qPochhammer_eq_zero_iff.mp hn
+    exact h (tprod_of_exists_eq_zero ⟨i, sub_eq_zero.mpr hi.symm⟩)
+  · intro h
+    by_cases hm : Multipliable fun n : ℕ ↦ 1 - z * q ^ n
+    · rw [← norm_ne_zero_iff, Multipliable.norm_tprod hm]
+      exact tprod_norm_one_sub_mul_pow_ne_zero hq h
+    · rw [tprod_eq_one_of_not_multipliable hm]
+      exact one_ne_zero
+
+/-- For `‖q‖ < 1`, reciprocal finite q-products converge to the reciprocal infinite product.
+The finite products can be supplied by any sequence of units with the prescribed values. -/
+theorem tendsto_inv_qPochhammer_units {q z : 𝕜} (hq : ‖q‖ < 1) {u : ℕ → 𝕜ˣ}
+    (hu : ∀ n, (u n : 𝕜) = qPochhammer z q n) :
+    Tendsto (fun n ↦ ↑((u n)⁻¹) : ℕ → 𝕜) atTop (𝓝 (∏' n : ℕ, (1 - z * q ^ n))⁻¹) := by
+  simp only [Units.val_inv_eq_inv_val, hu]
+  refine (tendsto_qPochhammer_atTop hq z).inv₀ ?_
+  refine (tprod_one_sub_mul_pow_ne_zero_iff hq z).2 fun n ↦ ?_
+  rw [← hu]
+  exact (u n).ne_zero
 
 /-- For `‖q‖ < 1` and `d ≠ 0`, sorting the factors by exponent modulo `d` splits the infinite
 q-Pochhammer product as `(z; q)_∞ = ∏_{r < d} (z q^r; q^d)_∞`. -/
