@@ -141,7 +141,7 @@ def oneStrandContentEquiv :
       let z := (oneStrandEquiv P Λ).symm (Pi.single c p)
       refine ⟨(blockIdem).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent _) z, ?_⟩
       dsimp only [g]
-      rw [(blockIdem).restrictCorner_compressAlgHom]
+      rw [(blockIdem).compressAlgHom_apply, (blockIdem).restrictCorner_compress]
       simp [f, z]
   exact AlgEquiv.ofBijective g hbij
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.CharGroupRing.Norm
 public import TauCeti.Algebra.MonoidAlgebra.TwistedProj
 public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.RingTheory.Idempotents.Quotient.Kernel
 
 /-!
 # Character components of group rings as character group rings
@@ -137,11 +138,11 @@ theorem ker_proj_eq_span_one_sub_charIdempotent (H : Subgroup G) [Fintype H]
       Ideal.span
         {(1 - MonoidAlgebra.mapDomainAlgHom O O H.subtype (TauCeti.charIdempotent χ))} :=
   (TauCeti.isIdempotentElem_mapDomainAlgHom_charIdempotent H
-    χ).ker_eq_span_one_sub_of_iff_mul_eq_zero (fun _ ↦ Commute.all _ _)
+    χ).ker_eq_span_one_sub_of_iff_mul_eq_zero
     (proj {ψ : G →* Oˣ | ψ.comp H.subtype = χ} :
       MonoidAlgebra O G →+* {ψ : G →* Oˣ | ψ.comp H.subtype = χ}.charGroupRing)
     fun x ↦ by
-      rw [AlgHom.coe_toRingHom, proj_eq_zero_iff]
+      rw [AlgHom.coe_toRingHom, proj_eq_zero_iff, mul_comm x]
       constructor
       · intro hx
         exact TauCeti.eq_of_forall_charEval_eq fun ψ ↦ by

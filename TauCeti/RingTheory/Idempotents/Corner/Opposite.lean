@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Opposite
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # Corners in the opposite ring

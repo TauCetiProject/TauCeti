@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.RingTheory.CentralIdempotent
 
 /-!
 # Block algebras of a group algebra
