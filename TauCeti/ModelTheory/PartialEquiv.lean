@@ -376,7 +376,8 @@ theorem exists_cardinalLTEquiv_of_embeddings {α : Type*} {κ : Cardinal}
     (hα : HasCardinalLT α κ) {A : Type*} [L.Structure A] (f : A ↪[L] M) (g : A ↪[L] N)
     (a : α → A) :
     ∃ (p₀ : L.CardinalLTEquiv M N κ) (hp_dom : ∀ i, f (a i) ∈ (p₀ : M ≃ₚ[L] N).dom),
-      ∀ i, ((p₀ : M ≃ₚ[L] N).toEquiv ⟨f (a i), hp_dom i⟩ : N) = g (a i) := by
+      (p₀ : M ≃ₚ[L] N).dom = Substructure.closure L (Set.range (f ∘ a)) ∧
+        ∀ i, ((p₀ : M ≃ₚ[L] N).toEquiv ⟨f (a i), hp_dom i⟩ : N) = g (a i) := by
   let S : L.Substructure M := Substructure.closure L (Set.range (f ∘ a))
   have hSrange : S ≤ f.toHom.range :=
     Substructure.closure_le.mpr <| Set.range_subset_iff.mpr fun i => f.toHom.mem_range_self (a i)
@@ -385,7 +386,7 @@ theorem exists_cardinalLTEquiv_of_embeddings {α : Type*} {κ : Cardinal}
     Substructure.cardinalLTGenerated_closure
       (hα.of_surjective (Set.rangeFactorization (f ∘ a)) Set.rangeFactorization_surjective)
   refine ⟨⟨{ dom := S, cod := k.toHom.range, toEquiv := k.equivRange }, hS_card⟩,
-    fun i => Substructure.subset_closure ⟨i, rfl⟩, fun i => ?_⟩
+    fun i => Substructure.subset_closure ⟨i, rfl⟩, rfl, fun i => ?_⟩
   rw [Embedding.equivRange_apply]
   have hsub : f.equivRange.symm
       (Substructure.inclusion hSrange ⟨f (a i), Substructure.subset_closure ⟨i, rfl⟩⟩) = a i :=

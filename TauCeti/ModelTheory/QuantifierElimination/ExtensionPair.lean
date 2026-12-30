@@ -88,7 +88,7 @@ theorem hasQuantifierElimination_of_isElementaryExtensionPairCardinalLTGenerated
     HasQuantifierElimination.{w} T := by
   refine hasQuantifierElimination_of_exists_realize_of_embeddings
     fun {α} _ φ hφ M N A _ _ _ _ _ _ _ f g a ⟨b, hb⟩ => ?_
-  obtain ⟨p₀, hp_dom, hp_apply⟩ :=
+  obtain ⟨p₀, hp_dom, _, hp_apply⟩ :=
     exists_cardinalLTEquiv_of_embeddings (hasCardinalLT_of_finite α κ hκ) f g a
   obtain ⟨N', hN', e, q₀, hbq, hpq⟩ :=
     isElementaryExtensionPairCardinalLTGenerated_iff.1 (h (M := M) (N := N)) p₀ b
