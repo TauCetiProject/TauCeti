@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Basic
@@ -91,18 +92,41 @@ theorem lawNorm_rademacherMeasure_hadamardPair {p : ℝ≥0∞} (hp : p ≠ 0) :
     (p := fun _ x ↦ x = 1 ∨ x = -1) fun _ ↦ h] with z hz i
   rcases hz i with hi | hi <;> simp [hi]
 
+/-- The two coordinates of the circular Gaussian sum have independent squared moduli,
+each exponential of rate `1 / 2`, that is, of mean two. -/
+theorem hasLaw_norm_sq_fst_snd_sum_smul_hadamardPair :
+    HasLaw (fun z : Fin 2 → ℂ ↦
+        ![‖(∑ i, z i • hadamardPair i).1‖ ^ 2, ‖(∑ i, z i • hadamardPair i).2‖ ^ 2])
+      (Measure.pi fun _ : Fin 2 ↦ expMeasure (1 / 2))
+      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar) := by
+  simp only [sum_smul_hadamardPair]
+  obtain ⟨hi, hl⟩ := hasLaw_pi_iff.mp hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar
+  let f (z : Fin 2 → ℂ) := ![(z 0 + z 1) / ↑(√2), (z 0 - z 1) / ↑(√2)]
+  have hm (i : Fin 2) : HasLaw (fun z ↦ 2 * ‖f z i‖ ^ 2) (expMeasure (1 / 2))
+      (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
+    ((HasLaw.mk (by fun_prop) map_norm_sq_properComplexGaussianScalar).fun_comp
+      (hl i)).const_mul_expMeasure two_pos
+  refine ((hi.comp (fun _ z ↦ 2 * ‖z‖ ^ 2) (fun _ ↦ by fun_prop)).hasLaw_pi hm).congr
+    (.of_forall fun z ↦ ?_)
+  have he (v : ℂ) : ‖v‖ ^ 2 = 2 * ‖v / ↑(√2)‖ ^ 2 := by
+    rw [norm_div, div_pow, Complex.norm_real, Real.norm_of_nonneg (sqrt_nonneg _),
+      sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), mul_div_cancel₀ _ (by norm_num)]
+  funext i
+  fin_cases i
+  · exact he (z 0 + z 1)
+  · exact he (z 0 - z 1)
+
 /-- The circular Gaussian sum has squared supremum norm of mean three. -/
 theorem integral_norm_sq_sum_smul_hadamardPair :
     ∫ z : Fin 2 → ℂ, ‖∑ i, z i • hadamardPair i‖ ^ 2
       ∂Measure.pi (fun _ ↦ properComplexGaussianScalar) = 3 := by
   have : IsProbabilityMeasure (expMeasure (1 / 2)) := isProbabilityMeasure_expMeasure (by norm_num)
-  obtain ⟨hi, hl⟩ := hasLaw_pi_iff.mp hasLaw_norm_sq_add_sub_properComplexGaussianScalar
+  obtain ⟨hi, hl⟩ := hasLaw_pi_iff.mp hasLaw_norm_sq_fst_snd_sum_smul_hadamardPair
   have hm := (hl 0).integral_max_expMeasure_of_indepFun (hl 1)
     (hi.indepFun (by decide : (0 : Fin 2) ≠ 1))
-  simp only [sum_smul_hadamardPair, Prod.norm_def,
-    max_pow_of_nonneg (norm_nonneg _) (norm_nonneg _)]
-  norm_num at hm
-  exact hm
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hm
+  simp only [Prod.norm_def, max_pow_of_nonneg (norm_nonneg _) (norm_nonneg _), hm]
+  norm_num
 
 /-- The two columns have circular Gaussian second moment norm `√3`. -/
 theorem lawNorm_properComplexGaussianScalar_two_hadamardPair :
@@ -113,7 +137,7 @@ theorem lawNorm_properComplexGaussianScalar_two_hadamardPair :
 
 /-- On the two columns, the ratio of the sign norm to the circular Gaussian norm at
 exponent two strictly exceeds the reciprocal mean modulus of the circular Gaussian. -/
-theorem inv_integral_norm_lt_lawNorm_ratio :
+theorem inv_integral_norm_lt_toReal_lawNorm_div_toReal_lawNorm :
     (∫ z, ‖z‖ ∂properComplexGaussianScalar)⁻¹ <
       (rademacherMeasure.lawNorm 2 hadamardPair).toReal /
         (properComplexGaussianScalar.lawNorm 2 hadamardPair).toReal := by

@@ -5,16 +5,12 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.LinearAlgebra.Matrix.Pauli.Conjugation
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
-import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
-import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
 
@@ -167,28 +163,6 @@ theorem hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar :
   fin_cases i <;>
     simp [pauliHadamard_def, pauli_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
       Complex.real_smul, div_eq_mul_inv] <;> ring
-
-/-- The squared moduli of the sum and difference of independent standard circular Gaussians
-are independent exponentials of rate `1 / 2`. -/
-theorem hasLaw_norm_sq_add_sub_properComplexGaussianScalar :
-    HasLaw (fun z : Fin 2 → ℂ ↦ ![‖z 0 + z 1‖ ^ 2, ‖z 0 - z 1‖ ^ 2])
-      (Measure.pi fun _ : Fin 2 ↦ expMeasure (1 / 2))
-      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar) := by
-  obtain ⟨hi, hl⟩ := hasLaw_pi_iff.mp hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar
-  let f (z : Fin 2 → ℂ) := ![(z 0 + z 1) / ↑(√2), (z 0 - z 1) / ↑(√2)]
-  have hm (i : Fin 2) : HasLaw (fun z ↦ 2 * ‖f z i‖ ^ 2) (expMeasure (1 / 2))
-      (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
-    ((HasLaw.mk (by fun_prop) map_norm_sq_properComplexGaussianScalar).fun_comp
-      (hl i)).const_mul_expMeasure two_pos
-  refine ((hi.comp (fun _ z ↦ 2 * ‖z‖ ^ 2) (fun _ ↦ by fun_prop)).hasLaw_pi hm).congr
-    (.of_forall fun z ↦ ?_)
-  have he (v : ℂ) : ‖v‖ ^ 2 = 2 * ‖v / ↑(√2)‖ ^ 2 := by
-    rw [norm_div, div_pow, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), mul_div_cancel₀ _ (by norm_num)]
-  funext i
-  fin_cases i
-  · exact he (z 0 + z 1)
-  · exact he (z 0 - z 1)
 
 omit [DecidableEq ι] in
 /-- A complex linear combination of independent standard proper complex Gaussian coordinates is a
