@@ -55,8 +55,8 @@ defined, it agrees with Mathlib's multipliers.
   `MeasureTheory.Lp.norm_fourierMultiplierCLM_toLp_le`: `‖T_m‖ ≤ C` for a symbol given by a
   function bounded by `C` almost everywhere, with
   `MeasureTheory.Lp.norm_fourierMultiplierCLM_le_of_norm_le` for a function bounded by `C` away from
-  the origin, and `MeasureTheory.Lp.norm_fourierMultiplierCLM`: the equality `‖T_m‖ = ‖m‖_∞` for
-  nonzero `F`.
+  the origin of a nonzero `E`, and `MeasureTheory.Lp.norm_fourierMultiplierCLM`: the equality
+  `‖T_m‖ = ‖m‖_∞` for nonzero `F`.
 * `MeasureTheory.Lp.exists_fourierMultiplierCLM_eq`: on data whose Fourier transform lives where
   `|m| > κ > 0`, the multiplier `T_m` has a right inverse of norm at most `κ⁻¹`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_compL_fourierMultiplierCLM`: `T_{m₁} ∘ T_{m₂} =
@@ -100,7 +100,7 @@ defined, it agrees with Mathlib's multipliers.
   differentiates them applied to `f` with `P f = h ∈ L²`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_dilateLp`: `T_m D_r = D_r T_{m (r⁻¹ • ·)}` for the
   normalized dilation `D_r` of `L²`: conjugating a multiplier by a dilation dilates its symbol.
-* `MeasureTheory.Lp.hasSum_norm_fourierMultiplierCLM_sq`: Plancherel's identity for a family of
+* `MeasureTheory.Lp.hasSum_norm_fourierMultiplierCLM_sq`: Plancherel's identity for countably many
   multipliers, `∑ᵢ ‖T_{m i} f‖₂² = ∫ S ξ ‖𝓕 f ξ‖² dξ` when the squared moduli of the symbols sum
   to a bounded `S`, with the bounds
   `MeasureTheory.Lp.mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` (from `c ≤ S`) and
@@ -108,8 +108,10 @@ defined, it agrees with Mathlib's multipliers.
 * `TauCeti.tsum_eLpNorm_convolution_sq_le`: the upper bound for the convolutions with a family of
   integrable kernels, `∑ᵢ ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²`.
 * `MeasureTheory.Lp.le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` and
-  `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: a lower or
-  upper constant valid for every `f ∈ L²` is bounded by `S` at its points of continuity.
+  `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: for nonzero `F`,
+  constants `c` and `C'` such that `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²`, respectively
+  `∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²`, for every `f ∈ L²` satisfy `c ≤ S ξ₀`, respectively `S ξ₀ ≤ C'`, at
+  every point `ξ₀` where `S` is continuous.
 
 ## Kernels of multipliers
 
@@ -505,8 +507,9 @@ theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp (σ : 𝓢(E, ℂ))
     hns.tendsto_atTop
 
 /-- Convolution with the kernel `𝓕⁻ σ` of a Schwartz symbol `σ` multiplies the character
-`y ↦ 𝐞 ⟪y, ξ⟫` by `σ ξ`: `∫ 𝓕⁻ σ (x - y) 𝐞 ⟪y, ξ⟫ dy = σ ξ 𝐞 ⟪x, ξ⟫`. Characters are not in
-`L²`, so this is the pointwise form of `SchwartzMap.coeFn_fourierMultiplierCLM_toLp` for them. -/
+`y ↦ 𝐞 ⟪y, ξ⟫` by `σ ξ`: `∫ 𝓕⁻ σ (x - y) 𝐞 ⟪y, ξ⟫ dy = σ ξ 𝐞 ⟪x, ξ⟫`. For nonzero `E` characters
+are not in `L²`, so this is the pointwise form of `SchwartzMap.coeFn_fourierMultiplierCLM_toLp` for
+them. -/
 theorem _root_.SchwartzMap.integral_fourierInv_sub_mul_fourierChar (σ : 𝓢(E, ℂ)) (ξ x : E) :
     ∫ y, 𝓕⁻ σ (x - y) * (𝐞 (inner ℝ y ξ) : ℂ) = σ ξ * 𝐞 (inner ℝ x ξ) := by
   have h := integral_sub_left_eq_self (fun z ↦ 𝓕⁻ σ z * (𝐞 (inner ℝ (x - z) ξ) : ℂ)) volume x
@@ -734,13 +737,13 @@ theorem hasDerivAt_fourierMultiplierCLM_toLp_apply {m : ℝ → E → ℂ}
 
 /-! ### Sums of squared norms of multipliers
 
-By Plancherel's theorem, `‖T_m f‖₂² = ∫ ‖m ξ‖² ‖𝓕 f ξ‖² dξ`. So for symbols `ψ i` whose squared
-moduli sum to a bounded function `S`, the squared norms `‖T_{ψ i} f‖₂²` sum to
+By Plancherel's theorem, `‖T_m f‖₂² = ∫ ‖m ξ‖² ‖𝓕 f ξ‖² dξ`. So for countably many symbols `ψ i`
+whose squared moduli sum to a bounded function `S`, the squared norms `‖T_{ψ i} f‖₂²` sum to
 `∫ S ξ ‖𝓕 f ξ‖² dξ`. A lower bound `c ≤ S` or an upper bound `S ≤ C` almost everywhere gives
-`c ‖f‖₂² ≤ ∑ᵢ ‖T_{ψ i} f‖₂²` or `∑ᵢ ‖T_{ψ i} f‖₂² ≤ C ‖f‖₂²`. Conversely, either inequality for
-all `f` forces `c ≤ S ξ₀` or `S ξ₀ ≤ C` at every point `ξ₀` where `S` is continuous, by testing it
-on a datum whose Fourier transform is the indicator of a small ball around `ξ₀`. So where `S` is
-continuous and attains its bounds, these are the best constants. -/
+`c ‖f‖₂² ≤ ∑ᵢ ‖T_{ψ i} f‖₂²` or `∑ᵢ ‖T_{ψ i} f‖₂² ≤ C ‖f‖₂²`. Conversely, for nonzero `F`, either
+inequality for all `f` forces `c ≤ S ξ₀` or `S ξ₀ ≤ C` at every point `ξ₀` where `S` is continuous,
+by testing it on data whose Fourier transforms are supported in small balls around `ξ₀`. So where
+`S` is continuous and attains its bounds, these are the best constants. -/
 
 section SumSq
 
