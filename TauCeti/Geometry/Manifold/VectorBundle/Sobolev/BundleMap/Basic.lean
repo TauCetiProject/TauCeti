@@ -51,8 +51,13 @@ the readings in a chart of the source with larger image acts continuously on the
 
 ## Main results
 
+* `TauCeti.SectionChartData.isCoeffMap_of_coord_eq_clm_apply`: maps of sections read as constant
+  linear maps are such coefficient maps.
 * `TauCeti.SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord`: the image of an element with
   section `s` has section `f s`.
+* `TauCeti.SobolevSection.Represents.mapL`,
+  `TauCeti.SobolevSection.represents_mapEquivL_iff`: the same for sections of vector bundles, and
+  the sections representing the image under an isomorphism.
 * `TauCeti.FiniteBundleAtlas.isCoeffMap_bundleMap`,
   `TauCeti.FiniteBundleAtlas.isCoeffMap_tangentHomMap`: smooth bundle morphisms act on sections
   and one-forms by smooth coefficients.
@@ -97,6 +102,17 @@ def IsCoeffMap (C : SectionChartData E F S) (C' : SectionChartData E G S') (f : 
   ∀ i, ∃ (j : Fin C.n) (U : Set E) (g : E → F →L[ℝ] G), C'.image i ≤ C.image j ∧
     IsCompact (closure (C'.image i : Set E)) ∧ IsOpen U ∧ closure (C'.image i : Set E) ⊆ U ∧
       ContDiffOn ℝ ∞ g U ∧ ∀ s, ∀ y ∈ C'.image i, C'.coord i (f s) y = g y (C.coord j s y)
+
+/-- **Constant coefficients.** A map `f` of sections whose reading in chart `i` of `C'` is a
+constant continuous linear map `L i` applied to the reading in chart `σ i` of `C`, where the images
+of the charts of `C'` have compact closure, is read as a smooth operator coefficient. -/
+theorem isCoeffMap_of_coord_eq_clm_apply {C : SectionChartData E F S}
+    {C' : SectionChartData E G S'} {f : S → S'} (σ : Fin C'.n → Fin C.n)
+    (L : Fin C'.n → F →L[ℝ] G) (hσ : ∀ i, C'.image i ≤ C.image (σ i))
+    (hc : ∀ i, IsCompact (closure (C'.image i : Set E)))
+    (h : ∀ i s, ∀ y ∈ C'.image i, C'.coord i (f s) y = L i (C.coord (σ i) s y)) :
+    C.IsCoeffMap C' f :=
+  fun i ↦ ⟨σ i, univ, fun _ ↦ L i, hσ i, hc i, isOpen_univ, subset_univ _, contDiffOn_const, h i⟩
 
 namespace IsCoeffMap
 
@@ -331,6 +347,44 @@ theorem isCoeffMap_ofBaseSet_tangentHomMap {Ψ : ∀ x, W x →L[ℝ] V x}
 end FiniteBundleAtlas
 
 namespace SobolevSection
+
+section Represents
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  {A : FiniteBundleAtlas E M F V} {B : FiniteBundleAtlas E M G W} {f : (∀ x, V x) → ∀ x, W x}
+  (hf : A.sectionChartData.IsCoeffMap B.sectionChartData f)
+  {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+  {w : SobolevSection A μ p k} {s : ∀ x, V x}
+
+/-- **Coefficient maps act on representatives.** If `s` represents `w ∈ W^{k,p}(V)` and the map `f`
+of sections is read as a smooth operator coefficient, then `f s` represents the image of `w` under
+the map of Sobolev sections induced by `f`. -/
+theorem Represents.mapL (hs : w.Represents s) :
+    Represents (A := B) (hf.mapL μ p k w) (f s) := fun i ↦
+  (B.ae_eq_sectionChartData_coord_iff μ).1 <|
+    SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord (hf := hf)
+      (fun i ↦ (A.ae_eq_sectionChartData_coord_iff μ).2 (hs i)) i
+
+/-- For mutually inverse maps `f` and `f'` of sections read as smooth operator coefficients, `f s`
+represents the image of `w ∈ W^{k,p}(V)` under the induced isomorphism exactly when `s`
+represents `w`. -/
+theorem represents_mapEquivL_iff {f' : (∀ x, W x) → ∀ x, V x}
+    (hf' : B.sectionChartData.IsCoeffMap A.sectionChartData f') (h : Function.LeftInverse f' f)
+    (h' : Function.RightInverse f' f) :
+    Represents (A := B) (hf.mapEquivL μ p k hf' h h' w) (f s) ↔ w.Represents s := by
+  refine ⟨fun hs ↦ ?_, Represents.mapL hf⟩
+  have hs' := Represents.mapL hf' hs
+  rwa [h s, ← SectionChartData.IsCoeffMap.coe_mapEquivL_symm hf μ p k hf' h h',
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] at hs'
+
+end Represents
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
