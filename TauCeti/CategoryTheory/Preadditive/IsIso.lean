@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 
 /-!
 # Isomorphisms in preadditive categories
@@ -19,22 +20,13 @@ are finite sums of composites through its members
 
 The direct sum of two morphisms, formed with any choice of binary biproducts, is an isomorphism if
 and only if both morphisms are (`CategoryTheory.Preadditive.isIso_add_iff_of_isBilimit`). For
-the chosen biproducts, `biprod.map f g` is an isomorphism if `f` and `g` are
-(`CategoryTheory.Limits.isIso_biprod_map`), and `biprod.map f f' + biprod.map g g'` is one if
-`f + g` and `f' + g'` are (`CategoryTheory.Preadditive.isIso_biprod_map_add_biprod_map`).
+the chosen biproducts, `biprod.map f f' + biprod.map g g'` is an isomorphism if `f + g` and
+`f' + g'` are (`CategoryTheory.Preadditive.isIso_biprod_map_add_biprod_map`).
 -/
 
 public section
 
-open CategoryTheory CategoryTheory.Limits
-
-/-- The direct sum `f ⊞ g` of two isomorphisms is an isomorphism. This needs only zero morphisms,
-and is the converse of `CategoryTheory.Limits.isIso_left_of_isIso_biprod_map` and
-`CategoryTheory.Limits.isIso_right_of_isIso_biprod_map`. -/
-instance CategoryTheory.Limits.isIso_biprod_map {C : Type*} [Category* C] [HasZeroMorphisms C]
-    {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂] [HasBinaryBiproduct Y₁ Y₂] (f : X₁ ⟶ Y₁)
-    (g : X₂ ⟶ Y₂) [IsIso f] [IsIso g] : IsIso (biprod.map f g) :=
-  (biprod.mapIso (asIso f) (asIso g)).isIso_hom
+open CategoryTheory.Limits
 
 namespace CategoryTheory.Preadditive
 
