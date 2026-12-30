@@ -21,6 +21,11 @@ Descent for those maps therefore gives descent for the modules of sections.
 ## Main declarations
 
 * `Functor.modulePresheaf` restricts sections by precomposition.
+* `Functor.moduleSectionEval` evaluates sections at a point of `F.obj S`.
+* `Functor.modulePresheafObjEquivOfBijective` identifies sections with the representation
+  when the orbit map at the chosen point is bijective.
+* `Functor.modulePresheafObjEquivInvariants` identifies sections with the invariant vectors
+  when `F.obj S` has a unique point.
 * `Functor.modulePresheafMap` acts by postcomposition with an intertwiner.
 * `Functor.moduleSheaf` bundles the presheaf when the underlying maps form a sheaf.
 * `Functor.moduleSheafFunctor` makes this construction functorial in the representation.
@@ -84,6 +89,105 @@ theorem modulePresheafObj_ext {S : C} {φ ψ : (modulePresheaf F ρ).obj (op S)}
     (h : ∀ s, (modulePresheafObjEquiv F ρ S φ).val s = (modulePresheafObjEquiv F ρ S ψ).val s) :
     φ = ψ :=
   (modulePresheafObjEquiv F ρ S).injective (Subtype.ext (funext h))
+
+/-- Evaluate a section of the module presheaf at a point of the underlying set. -/
+noncomputable def moduleSectionEval {S : C} (p : (F.obj S).V) :
+    (modulePresheaf F ρ).obj (op S) →ₗ[Λ] M :=
+  ((LinearMap.proj p).domRestrict ((ρ.funLeft (F.obj S).V).invariants)).comp
+    (modulePresheafObjEquiv F ρ S).toLinearMap
+
+/-- Evaluation at a point reads the value of the corresponding equivariant map. -/
+@[simp]
+theorem moduleSectionEval_apply {S : C}
+    (p : (F.obj S).V) (φ : (modulePresheaf F ρ).obj (op S)) :
+    moduleSectionEval F ρ (S := S) p φ = (modulePresheafObjEquiv F ρ S φ).val p :=
+  (rfl)
+
+/-- **`G`-maps from a `G`-torsor.** If the orbit map `g ↦ g • s₀` is a bijection,
+evaluation at `s₀` identifies sections with `M`. The inverse sends `m` to the map
+`g • s₀ ↦ ρ g m`. -/
+noncomputable def modulePresheafObjEquivOfBijective {S : C}
+    (s₀ : (F.obj S).V) (h : Function.Bijective fun g : G ↦ g • s₀) :
+    (modulePresheaf F ρ).obj (op S) ≃ₗ[Λ] M :=
+  let e := Equiv.ofBijective _ h
+  have he₀ (g : G) : e g = g • s₀ := rfl
+  have he (g : G) (s) : e.symm (g • s) = g * e.symm s :=
+    e.symm_apply_eq.mpr (by rw [he₀, mul_smul, ← he₀, e.apply_symm_apply])
+  { toLinearMap := moduleSectionEval F ρ (S := S) s₀
+    invFun m := (modulePresheafObjEquiv F ρ S).symm ⟨fun s ↦ ρ (e.symm s) m,
+      (Representation.mem_invariants_funLeft_iff ρ).2 fun g s ↦ by
+        rw [he, map_mul, mul_apply_eq_comp]⟩
+    left_inv φ := modulePresheafObj_ext F ρ fun s ↦ by
+      rw [LinearEquiv.apply_symm_apply]
+      let ψ := modulePresheafObjEquiv F ρ S φ
+      calc
+        ρ (e.symm s) (ψ.val s₀) = ψ.val (e (e.symm s)) :=
+          ((Representation.mem_invariants_funLeft_iff ρ).1 ψ.property (e.symm s) s₀).symm
+        _ = ψ.val s := congrArg ψ.val (e.apply_symm_apply s)
+    right_inv m := by
+      refine (moduleSectionEval_apply F ρ (S := S) s₀ _).trans ?_
+      rw [LinearEquiv.apply_symm_apply]
+      have h₁ : e.symm s₀ = 1 := e.symm_apply_eq.mpr (one_smul G s₀).symm
+      exact (congrArg (fun g ↦ ρ g m) h₁).trans (DFunLike.congr_fun (map_one ρ) m) }
+
+/-- `modulePresheafObjEquivOfBijective` evaluates a `G`-map at the base point. -/
+@[simp]
+theorem modulePresheafObjEquivOfBijective_apply {S : C}
+    (s₀ : (F.obj S).V) (h : Function.Bijective fun g : G ↦ g • s₀)
+    (φ : (modulePresheaf F ρ).obj (op S)) :
+    modulePresheafObjEquivOfBijective F ρ (S := S) s₀ h φ =
+      (modulePresheafObjEquiv F ρ S φ).val s₀ :=
+  moduleSectionEval_apply F ρ (S := S) s₀ φ
+
+/-- The inverse of `modulePresheafObjEquivOfBijective` sends `m` to the `G`-map
+`g • s₀ ↦ ρ g m`. -/
+theorem modulePresheafObjEquivOfBijective_symm_apply_smul {S : C}
+    (s₀ : (F.obj S).V) (h : Function.Bijective fun g : G ↦ g • s₀) (m : M) (g : G) :
+    (modulePresheafObjEquiv F ρ S
+      ((modulePresheafObjEquivOfBijective F ρ (S := S) s₀ h).symm m)).val (g • s₀) = ρ g m := by
+  rw [(Representation.mem_invariants_funLeft_iff ρ).1 (Subtype.property _),
+    ← modulePresheafObjEquivOfBijective_apply F ρ (S := S) s₀ h,
+    LinearEquiv.apply_symm_apply]
+
+private noncomputable def invariantsEval {S : C} [Unique (F.obj S).V] :
+    (modulePresheaf F ρ).obj (op S) →ₗ[Λ] Representation.invariants ρ :=
+  let p : (F.obj S).V := default
+  LinearMap.codRestrict (Representation.invariants ρ) (moduleSectionEval F ρ (S := S) p)
+    fun φ g ↦ by
+      rw [moduleSectionEval_apply, ← (Representation.mem_invariants_funLeft_iff ρ).1
+        (modulePresheafObjEquiv F ρ S φ).property, Subsingleton.elim (g • p) p]
+
+/-- Evaluation at the unique point agrees with evaluation at any supplied point. -/
+private theorem invariantsEval_apply {S : C} [Unique (F.obj S).V]
+    (φ : (modulePresheaf F ρ).obj (op S)) (s : (F.obj S).V) :
+    (invariantsEval F ρ (S := S) φ : M) = (modulePresheafObjEquiv F ρ S φ).val s := by
+  refine (LinearMap.codRestrict_apply _ _ φ).trans ?_
+  refine (moduleSectionEval_apply F ρ (S := S) default φ).trans ?_
+  exact congrArg (modulePresheafObjEquiv F ρ S φ).val (Subsingleton.elim _ s)
+
+/-- If `F.obj S` has a unique point, evaluation identifies sections with the invariants of `ρ`. -/
+noncomputable def modulePresheafObjEquivInvariants {S : C} [Unique (F.obj S).V] :
+    (modulePresheaf F ρ).obj (op S) ≃ₗ[Λ] Representation.invariants ρ :=
+  let c (v : Representation.invariants ρ) : (ρ.funLeft (F.obj S).V).invariants :=
+    ⟨fun _ ↦ v, (Representation.mem_invariants_funLeft_iff ρ).2 fun g _ ↦ (v.property g).symm⟩
+  { toLinearMap := invariantsEval F ρ (S := S)
+    invFun v := (modulePresheafObjEquiv F ρ S).symm (c v)
+    left_inv φ := modulePresheafObj_ext F ρ fun s ↦ by
+      rw [LinearEquiv.apply_symm_apply]
+      exact invariantsEval_apply F ρ φ s
+    right_inv v := by
+      let p : (F.obj S).V := default
+      apply Subtype.ext
+      exact (invariantsEval_apply F ρ ((modulePresheafObjEquiv F ρ S).symm (c v)) p).trans
+        (congrArg (fun ψ : (ρ.funLeft (F.obj S).V).invariants ↦ ψ.val p)
+          ((modulePresheafObjEquiv F ρ S).apply_symm_apply (c v))) }
+
+/-- Evaluation at any point gives the value of the invariant vector. -/
+theorem coe_modulePresheafObjEquivInvariants_apply {S : C} [Unique (F.obj S).V]
+    (φ : (modulePresheaf F ρ).obj (op S)) (s : (F.obj S).V) :
+    (modulePresheafObjEquivInvariants F ρ (S := S) φ : M) =
+      (modulePresheafObjEquiv F ρ S φ).val s :=
+  invariantsEval_apply F ρ φ s
 
 /-- Forgetting the module structure gives the presheaf of maps to the underlying action. -/
 noncomputable def modulePresheafCompForgetIso :
