@@ -54,7 +54,7 @@ depend only on `O = A ∩ K = B ∩ K`, a contradiction.
   finite automorphism group.
 * `ValuationSubring.valuation_algEquiv_of_smul_eq`: an automorphism of an algebraic extension that
   preserves a valuation ring preserves its valuation.
-* `ValuationSubring.exists_forall_valuation_algEquiv_le`: for an algebraic extension with
+* `ValuationSubring.exists_forall_valuation_algEquiv_le`: for a field extension with
   finitely many automorphisms, `x` has a multiple `e ^ N x` with `w (σ (e ^ N x)) ≤ w (e ^ N x)` for
   all automorphisms `σ`, where `e` is a unit at `w` that does not depend on `x`.
 * `Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot`: in that case, if an extension
@@ -176,17 +176,13 @@ theorem valuation_algEquiv_of_smul_eq [Algebra.IsAlgebraic E L] {A : ValuationSu
     fun x y ↦ A.valuation_apply_le_apply_iff_of_mem_decompositionSubgroup
       (MulAction.mem_stabilizer_iff.2 hσ) x y) x
 
-/-- **Elements that are largest at a given place.** Let `L / E` be an algebraic extension
-with finitely many automorphisms, and let `A` be a valuation ring of `L` with archimedean value
-group. There is a unit `e` of `A`, with `σ e ∈ A` for all automorphisms `σ` of `L / E`, such that
-every `x ∈ L` has a multiple `y = e ^ N x` with `w (σ y) ≤ w y` for all `σ`. -/
-theorem exists_forall_valuation_algEquiv_le [Algebra.IsAlgebraic E L] [Finite Gal(L/E)]
+/-- The case of `ValuationSubring.exists_forall_valuation_algEquiv_le` where `L / E` is finite. -/
+private theorem exists_forall_valuation_algEquiv_le_of_finiteDimensional [FiniteDimensional E L]
     (A : ValuationSubring L) [MulArchimedean A.ValueGroup] :
     ∃ e : L, A.valuation e = 1 ∧ (∀ σ : L ≃ₐ[E] L, A.valuation (σ e) ≤ 1) ∧
       ∀ x : L, ∃ N : ℕ, ∀ σ : L ≃ₐ[E] L,
         A.valuation (σ (e ^ N * x)) ≤ A.valuation (e ^ N * x) := by
   classical
-  have := Fintype.ofFinite Gal(L/E)
   obtain ⟨e, he⟩ := exists_valuation_eq_one_and_lt_one (A.comap (algebraMap E L))
     (Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A) (by simp)
   have hmem (σ : L ≃ₐ[E] L) : σ • A ∈ Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A :=
@@ -217,6 +213,22 @@ theorem exists_forall_valuation_algEquiv_le [Algebra.IsAlgebraic E L] [Finite Ga
       rw [map_mul A.valuation, map_pow A.valuation, he1, one_pow, one_mul, map_mul σ, map_pow σ]
       exact hN
   exact (Filter.eventually_all.2 h).exists
+
+/-- **Elements that are largest at a given place.** Let `L / E` be a field extension with finitely
+many automorphisms, and let `A` be a valuation ring of `L` with archimedean value group. There is a
+unit `e` of `A`, with `σ e ∈ A` for all automorphisms `σ` of `L / E`, such that every `x ∈ L` has a
+multiple `y = e ^ N x` with `w (σ y) ≤ w y` for all `σ`. -/
+theorem exists_forall_valuation_algEquiv_le [Finite Gal(L/E)] (A : ValuationSubring L)
+    [MulArchimedean A.ValueGroup] :
+    ∃ e : L, A.valuation e = 1 ∧ (∀ σ : L ≃ₐ[E] L, A.valuation (σ e) ≤ 1) ∧
+      ∀ x : L, ∃ N : ℕ, ∀ σ : L ≃ₐ[E] L,
+        A.valuation (σ (e ^ N * x)) ≤ A.valuation (e ^ N * x) := by
+  -- The field `L` is finite over the fixed field `K` of its automorphisms over `E`.
+  let K := FixedPoints.subfield Gal(L/E) L
+  obtain ⟨e, he, h1, h2⟩ := A.exists_forall_valuation_algEquiv_le_of_finiteDimensional (E := K)
+  let τ (σ : L ≃ₐ[E] L) : L ≃ₐ[K] L :=
+    AlgEquiv.ofCommutes (σ : L ≃+* L) fun x ↦ x.property σ
+  exact ⟨e, he, fun σ ↦ h1 (τ σ), fun x ↦ (h2 x).imp fun N hN σ ↦ hN (τ σ)⟩
 
 end Algebraic
 

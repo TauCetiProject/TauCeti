@@ -66,18 +66,29 @@ section Norm
 
 variable {A : Type*} [CommRing A]
 
-/-- **The norm argument for differential symbols.** Let `L / F` be a finite separable extension and
-`M / F` a separable extension that splits the minimal polynomials of the elements of `L`. Suppose
-that the pullback of `ω` to `L` is the differential symbol of `x`. If the image of `z` over `M` is
-the sum of the conjugates of `x`, then the differential symbol of `z` is `[L : F] ω`. -/
+/-- **The norm argument for differential symbols.** Let `L / F` be a finite extension and `M / F` a
+separable extension that splits the minimal polynomials of the elements of `L`, so that `L / F` is
+separable too. Suppose that the pullback of `ω` to `L` is the differential symbol of `x`. If the
+image of `z` over `M` is the sum of the conjugates of `x`, then the differential symbol of `z` is
+`[L : F] ω`. -/
 theorem dlog_eq_finrank_nsmul_of_map_eq_sum {F L M : Type*} [Field F] [Field L] [Field M]
     [Algebra A F] [Algebra A L] [Algebra A M] [Algebra F L] [Algebra F M] [IsScalarTower A F L]
-    [IsScalarTower A F M] [FiniteDimensional F L] [Algebra.IsSeparable F L]
-    [Algebra.IsSeparable F M] (hM : ∀ y : L, ((minpoly F y).map (algebraMap F M)).Splits)
+    [IsScalarTower A F M] [FiniteDimensional F L] [Algebra.IsSeparable F M]
+    (hM : ∀ y : L, ((minpoly F y).map (algebraMap F M)).Splits)
     {ω : ExteriorAlgebra F Ω[F⁄A]} {x : MilnorK L} {z : MilnorK F}
     (hx : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω)
     (hz : map (algebraMap F M) z = ∑ σ : L →ₐ[F] M, map (σ : L →+* M) x) :
     dlog A z = Module.finrank F L • ω := by
+  have : Algebra.IsSeparable F L := ⟨fun y ↦ by
+    have hy : IsIntegral F y := .of_finite F y
+    -- The minimal polynomial of `y` is that of a root in `M`.
+    obtain ⟨r, hr⟩ := (hM y).exists_eval_eq_zero (by
+      rw [Polynomial.degree_map]
+      exact (minpoly.degree_pos hy).ne')
+    rw [Polynomial.eval_map_algebraMap] at hr
+    rw [IsSeparable, minpoly.eq_of_irreducible_of_monic (minpoly.irreducible hy) hr
+      (minpoly.monic hy)]
+    exact Algebra.IsSeparable.isSeparable F r⟩
   have : Algebra.FormallyEtale F M := .of_isSeparable F M
   apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := F) (B := M)
   have hσ (σ : L →ₐ[F] M) : dlog A (map (σ : L →+* M) x) =
