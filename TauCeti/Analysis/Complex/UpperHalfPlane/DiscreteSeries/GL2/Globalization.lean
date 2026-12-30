@@ -17,9 +17,10 @@ import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Exponential.Matrix.Basic
 import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
+import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal.FinTwo
 import TauCeti.RepresentationTheory.Compact.GFiniteDensity
-import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.FiniteIsotypic
 import TauCeti.RepresentationTheory.Continuous.RotationWeight.Finite
+import TauCeti.RepresentationTheory.Continuous.RotationWeight.Smooth
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.GeneralLinearGroup
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -162,8 +163,8 @@ private theorem hasDerivAt_representative_holomorphicPart (hn : 2 ≤ n)
   rcases hℓ with hℓ | hℓ
   · obtain ⟨j, rfl⟩ := mem_negativeDiscreteSeriesWeights_iff_exists.1 hℓ
     have hdown : ((-(n + 2 * j) : ℤ) : ℤ) - 2 = -(n + 2 * (j + 1 : ℕ)) := by push_cast; ring
-    have h := hasDerivAt_representative_gl2PosDiscreteSeries_discreteSeriesWeightVector hn j μ h0
-      hm τ
+    have h := hasDerivAt_cpow_det_mul_representative_gl2PosDiscreteSeries_discreteSeriesWeightVector
+      hn j μ h0 hm τ
     simp only [← WeightedBergmanSpace.evalCLM_apply hτ] at h
     rw [holomorphicPart_weightVector_neg]
     refine h.congr_deriv ?_
@@ -191,13 +192,20 @@ private theorem hasDerivAt_representative_holomorphicPart (hn : 2 ≤ n)
 
 /-! ### The globalization map -/
 
-/-- The element `diag(-1, 1)` of `O(2)` is `J`. -/
-private theorem orthogonalGroupToGL_orthogonalDiagonalReflection_zero :
-    orthogonalGroupToGL ℝ 2 (orthogonalDiagonalReflection ℝ 0) = J :=
-  Units.ext <| by
-    rw [orthogonalGroupToGL_coe, coe_orthogonalDiagonalReflection, val_J]
-    ext i k
-    fin_cases i <;> fin_cases k <;> simp
+/-- `J` exchanges the weights `n + 2 j` and `-(n + 2 j)`, with the sign `(-1) ^ n`. -/
+private theorem orthogonalRep_weightVector_pos (j : ℕ) :
+    orthogonalRep (n : ℂ) μ (orthogonalDiagonalReflection ℝ 0)
+        (weightVector (n : ℂ) μ (n + 2 * j)) =
+      (-1 : ℂ) ^ n • weightVector (n : ℂ) μ (-(n + 2 * j)) := by
+  have hphase : orthogonalPhase (orthogonalDiagonalReflection ℝ 0) = -1 := by
+    simp [orthogonalPhase_def]
+  have hpow : (-1 : ℂ) ^ (-(n + 2 * j) : ℤ) = (-1) ^ n := by
+    rw [_root_.zpow_neg, ← _root_.inv_zpow, inv_neg_one]
+    exact_mod_cast (by rw [pow_add, pow_mul, neg_one_sq, one_pow, mul_one] :
+      (-1 : ℂ) ^ (n + 2 * j) = (-1) ^ n)
+  rw [orthogonalRep_weightVector,
+    orthogonalSign_of_det_eq_neg_one (det_orthogonalDiagonalReflection ℝ 0), neg_one_mul, hphase,
+    hpow]
 
 /-- The globalization map on the module of all compact weights: the image of `v` has the values
 `holomorphicPart v` at `1` and `holomorphicPart (J • v)` at `J`. -/
@@ -317,6 +325,23 @@ theorem inducedEval_J_discreteSeriesGlobalizationMap_weightVector_neg (hn : 2 �
   simp only [mem_negativeDiscreteSeriesWeights]
   omega
 
+/-- The value at `1` of the image of `v_{n + 2 j}` is zero. -/
+theorem inducedEval_one_discreteSeriesGlobalizationMap_weightVector_pos (hn : 2 ≤ n) (j : ℕ)
+    (h : weightVector (n : ℂ) μ (n + 2 * j) ∈ discreteSeries n μ) :
+    inducedEval (gl2PosDiscreteSeries n) 1 (discreteSeriesGlobalizationMap hn μ ⟨_, h⟩) = 0 := by
+  rw [discreteSeriesGlobalizationMap_apply, inducedEval_one_globalizationAux,
+    holomorphicPart_weightVector_of_notMem hn]
+  simp only [mem_negativeDiscreteSeriesWeights]
+  omega
+
+/-- The value at `J = diag(-1, 1)` of the image of `v_{n + 2 j}` is `(-1) ^ n e_j`. -/
+theorem inducedEval_J_discreteSeriesGlobalizationMap_weightVector_pos (hn : 2 ≤ n) (j : ℕ)
+    (h : weightVector (n : ℂ) μ (n + 2 * j) ∈ discreteSeries n μ) :
+    inducedEval (gl2PosDiscreteSeries n) J (discreteSeriesGlobalizationMap hn μ ⟨_, h⟩) =
+      (-1 : ℂ) ^ n • discreteSeriesWeightVector hn j := by
+  rw [discreteSeriesGlobalizationMap_apply, inducedEval_J_globalizationAux,
+    orthogonalRep_weightVector_pos, map_smul, holomorphicPart_weightVector_neg]
+
 /-! ### Weights, injectivity and exhaustion -/
 
 private theorem globalizationAux_weightVector_mem (hn : 2 ≤ n) (ℓ : ℤ) :
@@ -341,13 +366,12 @@ private theorem globalizationAux_weightVector_ne_zero (hn : 2 ≤ n) {ℓ : ℤ}
       map_zero]
   · obtain ⟨j, hj⟩ := mem_negativeDiscreteSeriesWeights_iff_exists.1
       (neg_mem_negativeDiscreteSeriesWeights_iff.2 hℓ)
-    have hsign : orthogonalSign (orthogonalDiagonalReflection ℝ 0) = -1 :=
-      orthogonalSign_of_det_eq_neg_one (det_orthogonalDiagonalReflection ℝ 0)
-    have h' := inducedEval_J_globalizationAux hn (weightVector (n : ℂ) μ ℓ)
-    rw [h, map_zero, orthogonalRep_weightVector, hsign, neg_one_mul, hj, map_smul,
+    obtain rfl : ℓ = n + 2 * j := by omega
+    have h' := inducedEval_J_globalizationAux hn (weightVector (n : ℂ) μ (n + 2 * j))
+    rw [h, map_zero, orthogonalRep_weightVector_pos, map_smul,
       holomorphicPart_weightVector_neg] at h'
-    exact (smul_ne_zero (zpow_ne_zero _ (orthogonalPhase_ne_zero _))
-      (discreteSeriesWeightVector_ne_zero hn j)) h'.symm
+    exact smul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+      (discreteSeriesWeightVector_ne_zero hn j) h'.symm
 
 private theorem injective_discreteSeriesGlobalizationMap (hn : 2 ≤ n) :
     Function.Injective (discreteSeriesGlobalizationMap hn μ) := by
@@ -396,35 +420,6 @@ private theorem exists_discreteSeriesGlobalizationMap_eq (hn : 2 ≤ n)
 
 /-! ### Smoothness and the derived action -/
 
-private theorem isLieSmoothVector_of_mem_rotationWeightSpace {ℓ : ℤ}
-    {w : gl2DiscreteSeriesSpace n}
-    (hw : w ∈ ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ) :
-    IsLieSmoothVector 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) (gl2DiscreteSeries n μ) w := by
-  let j : Circle →* GL (Fin 2) ℝ := (orthogonalGroupToGL ℝ 2).comp circleRotation
-  let χ : Circle →* ℂ := Circle.coeHom.comp (zpowGroupHom ℓ)
-  have hj : Continuous j := (continuous_orthogonalGroupToGL ℝ 2).comp continuous_circleRotation
-  have hjθ (θ : ℝ) : j (Circle.exp θ) = mapGL ℝ (rotation θ) := by
-    refine Units.ext ?_
-    simp [j, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
-  have hχθ (θ : ℝ) : χ (Circle.exp θ) = exp (ℓ * θ * I) := by
-    have h : χ (Circle.exp θ) = ((Circle.exp θ : Circle) : ℂ) ^ ℓ := map_zpow Circle.coeHom _ _
-    rw [h, Circle.coe_exp, ← exp_intCast_mul, mul_assoc]
-  have hspace : ((gl2DiscreteSeries n μ).restrict j).toRepresentation.weightSpace χ =
-      ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ := by
-    ext u
-    rw [mem_rotationWeightSpace, Representation.mem_weightSpace]
-    refine ⟨fun h θ ↦ ?_, fun h z ↦ ?_⟩
-    · rw [← hχθ, ← h (Circle.exp θ)]
-      exact congrArg (fun g ↦ gl2DiscreteSeries n μ g u) (hjθ θ).symm
-    · rw [← Circle.exp_arg z, hχθ, ← h]
-      exact congrArg (fun g ↦ gl2DiscreteSeries n μ g u) (hjθ _)
-  have : FiniteDimensional ℂ
-      (((gl2DiscreteSeries n μ).restrict j).toRepresentation.weightSpace χ) := by
-    rw [hspace]
-    infer_instance
-  exact (mem_lieSmoothVectors _ _).1 <| weightSpace_restrict_le_lieSmoothVectors
-    continuous_gl2DiscreteSeries_apply hj χ (hspace ▸ hw)
-
 private theorem isLieSmoothVector_globalizationAux (hn : 2 ≤ n)
     (v : CompactWeightModule (n : ℂ) μ) :
     IsLieSmoothVector 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) (gl2DiscreteSeries n μ)
@@ -432,8 +427,9 @@ private theorem isLieSmoothVector_globalizationAux (hn : 2 ≤ n)
   rw [← mem_lieSmoothVectors, ← sum_smul_weightVector v, map_sum]
   refine Submodule.sum_mem _ fun ℓ _ ↦ ?_
   rw [map_smul]
-  exact Submodule.smul_mem _ _ ((mem_lieSmoothVectors _ _).2
-    (isLieSmoothVector_of_mem_rotationWeightSpace (globalizationAux_weightVector_mem hn ℓ)))
+  exact Submodule.smul_mem _ _ <| rotationWeightSpace_restrict_le_lieSmoothVectors
+    continuous_gl2DiscreteSeries_apply SpecialLinearGroup.continuous_mapGL ℓ
+    (globalizationAux_weightVector_mem hn ℓ)
 
 /-- The value at `1` of the derivative of the orbit of a vector of the module along a curve in
 `GL(2, ℝ)⁺` is the value at `1` of the derived action. -/
@@ -483,6 +479,12 @@ private theorem hasDerivAt_representative_inducedEval_expUnit {w : gl2DiscreteSe
   rw [Function.comp_apply, one_mul, hexp]
   exact (hev _).symm
 
+/-- Conjugation by `J = diag(-1, 1)` changes the signs of the off-diagonal entries. -/
+private theorem val_J_mul_mul_val_J (M : Matrix (Fin 2) (Fin 2) ℝ) :
+    (J : Matrix (Fin 2) (Fin 2) ℝ) * M * J = !![M 0 0, -M 0 1; -M 1 0, M 1 1] := by
+  rw [val_J, eta_fin_two M]
+  simp
+
 /-- **The derived action.** The differential at `1` of the orbit of the image of `v` in the
 direction of a real matrix `X` is the image of `⁅X, v⁆`. -/
 private theorem mfderiv_gl2DiscreteSeries_globalizationAux (hn : 2 ≤ n)
@@ -508,22 +510,22 @@ private theorem mfderiv_gl2DiscreteSeries_globalizationAux (hn : 2 ≤ n)
       simpa using this
     have hAd : orthogonalAd (Fin 2) (orthogonalDiagonalReflection ℝ 0) (X.map (algebraMap ℝ ℂ)) =
         ((J : Matrix (Fin 2) (Fin 2) ℝ) * X * J).map (algebraMap ℝ ℂ) := by
-      rw [orthogonalAd_apply]
+      rw [orthogonalAd_apply, val_J_mul_mul_val_J, eta_fin_two (X.map (algebraMap ℝ ℂ))]
       ext i k
-      fin_cases i <;> fin_cases k <;>
-        simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
+      fin_cases i <;> fin_cases k <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    have hentry (i k : Fin 2) : HasDerivAt
+        (fun t : ℝ ↦ (J * expUnit (t • X) * J : GL (Fin 2) ℝ) i k)
+        (((J : Matrix (Fin 2) (Fin 2) ℝ) * X * J) i k) 0 := by
+      have h := hasDerivAt_expUnit_smul_entry X
+      simp only [Units.val_mul, val_J_mul_mul_val_J]
+      fin_cases i <;> fin_cases k
+      exacts [h 0 0, (h 0 1).fun_neg, (h 1 0).fun_neg, h 1 1]
     have hv' : orthogonalRep (n : ℂ) μ (orthogonalDiagonalReflection ℝ 0) v ∈
         discreteSeries n μ :=
       discreteSeriesGKModule_ρ_apply_coe n μ _ ⟨v, hv⟩ ▸ Subtype.property _
     have hd := hasDerivAt_inducedEval_one_gl2DiscreteSeries hn (μ := μ)
       (m := fun t ↦ ⟨J * expUnit (t • X) * J, hmem t⟩) (Subtype.ext (by simp [expUnit_zero, hJJ]))
-      (X := (J : Matrix (Fin 2) (Fin 2) ℝ) * X * J) (fun i k ↦ by
-        have h := hasDerivAt_expUnit_smul_entry X i k
-        fin_cases i <;> fin_cases k <;>
-          first
-          | simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two] using h
-          | simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two] using h.fun_neg)
-      τ hv'
+      hentry τ hv'
     rw [inducedEval_J_globalizationAux, orthogonalRep_lie, hAd]
     refine (hasDerivAt_representative_inducedEval_expUnit hsm X J τ).unique
       (hd.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
@@ -538,6 +540,7 @@ private theorem mfderiv_discreteSeriesGlobalizationMap (hn : 2 ≤ n)
         (fun g ↦ gl2DiscreteSeries n μ g (discreteSeriesGlobalizationMap hn μ v)) 1 X =
       discreteSeriesGlobalizationMap hn μ
         ⁅(Lie.groupLieAlgebraGLInclusion (Fin 2) : _ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℂ) X, v⁆ := by
+  -- `GroupLieAlgebra 𝓘(ℝ, Matrix _ _ ℝ) (GL _ ℝ)` is definitionally `Matrix _ _ ℝ`
   have h : (Lie.groupLieAlgebraGLInclusion (Fin 2) : _ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℂ) X =
       (show Matrix (Fin 2) (Fin 2) ℝ from X).map (algebraMap ℝ ℂ) :=
     Lie.groupLieAlgebraGLInclusion_apply _
@@ -562,7 +565,7 @@ theorem isGlobalization_discreteSeriesGKModule (hn : 2 ≤ n) (μ : ℂ) :
       ((Representation.mem_gFiniteSubmodule _).1 hw))
     (dense_gFiniteSubmodule ((gl2DiscreteSeries n μ).restrict (orthogonalGroupToGL ℝ 2))
       fun w ↦ (continuous_gl2DiscreteSeries_apply w).comp (continuous_orthogonalGroupToGL ℝ 2))
-  exists_eq_of_isKFinite _ hw := exists_discreteSeriesGlobalizationMap_eq hn hw
+  exists_eq_of_isGFinite _ hw := exists_discreteSeriesGlobalizationMap_eq hn hw
   smooth v := isLieSmoothVector_globalizationAux (μ := μ) hn v
   mfderiv_orbit_eq := mfderiv_discreteSeriesGlobalizationMap hn
 

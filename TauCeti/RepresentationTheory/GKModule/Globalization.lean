@@ -59,7 +59,7 @@ structure IsGlobalization (M : GKModule Ad V) (ι : GroupLieAlgebra I G →ₗ[�
   /-- Its image is dense in the ambient space. -/
   dense : DenseRange f
   /-- Every `K`-finite vector occurs. The converse follows from equivariance. -/
-  exists_eq_of_isKFinite : ∀ w, (π.restrict j).toRepresentation.IsGFinite w → ∃ v, f v = w
+  exists_eq_of_isGFinite : ∀ w, (π.restrict j).toRepresentation.IsGFinite w → ∃ v, f v = w
   /-- Each vector of the module has a smooth orbit. -/
   smooth : ∀ v, ContRepresentation.IsLieSmoothVector I π (f v)
   /-- The derivative of the orbit at the identity in direction `X` gives the action of `ι X`. -/
@@ -80,7 +80,7 @@ theorem range_eq (h : M.IsGlobalization ι π f) :
   · rintro ⟨v, rfl⟩
     rw [Representation.IntertwiningMap.toLinearMap_apply]
     exact Representation.IsGFinite.map f (M.isGFinite v)
-  · exact h.exists_eq_of_isKFinite w
+  · exact h.exists_eq_of_isGFinite w
 
 /-- The `K`-equivariant linear isomorphism induced by `f` from `M` onto the
 subrepresentation of `K`-finite vectors of `π`. -/
@@ -126,7 +126,7 @@ end LieGroup
 theorem isLieSmoothVector (h : M.IsGlobalization ι π f) {w : W}
     (hw : (π.restrict j).toRepresentation.IsGFinite w) :
     ContRepresentation.IsLieSmoothVector I π w := by
-  obtain ⟨v, rfl⟩ := h.exists_eq_of_isKFinite w hw
+  obtain ⟨v, rfl⟩ := h.exists_eq_of_isGFinite w hw
   exact h.smooth v
 
 variable {U : Type*} [AddCommGroup U] [Module k U] [LieRingModule 𝔤 U] [LieModule k 𝔤 U]
@@ -145,7 +145,7 @@ theorem comp (h : M.IsGlobalization ι π f) (e : N.Hom M) (he : Function.Biject
   · rw [heq, DenseRange, Set.range_comp, he.2.range_eq, Set.image_univ]
     exact h.dense
   · intro w hw
-    obtain ⟨v, hv⟩ := h.exists_eq_of_isKFinite w hw
+    obtain ⟨v, hv⟩ := h.exists_eq_of_isGFinite w hw
     obtain ⟨u, rfl⟩ := he.2 v
     exact ⟨u, by rw [heq, Function.comp_apply, hv]⟩
   · intro u

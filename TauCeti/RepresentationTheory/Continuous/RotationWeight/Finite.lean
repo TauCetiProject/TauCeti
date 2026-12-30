@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
 public import TauCeti.RepresentationTheory.Continuous.RotationWeight.Basic
 public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal.FinTwo
 import TauCeti.RepresentationTheory.Compact.Commutative
 
 /-!
@@ -22,7 +22,9 @@ Let `π` be a strongly continuous complex representation of `SL(2, ℝ)` on a Ha
 vector space. The vectors whose orbit under the rotations
 `k_θ = rotation θ = !![cos θ, sin θ; -sin θ, cos θ]` spans a finite-dimensional space are the finite
 sums of weight vectors (`ContRepresentation.gFiniteSubmodule_restrict_rotationHom`). Indeed the
-rotations act on such a span through the circle group, as a sum of characters `z ↦ z ^ m`.
+rotations act on such a span through the circle group, as a sum of characters `z ↦ z ^ m`: the
+vectors of weight `m` are those on which `z ∈ S¹` acts by `z ^ m`
+(`ContRepresentation.weightSpace_restrict_circleRotationSL`).
 
 The weight spaces are independent (`ContRepresentation.iSupIndep_rotationWeightSpace`).
 
@@ -44,20 +46,21 @@ open Complex Matrix TauCeti
 open Matrix.SpecialLinearGroup (mapGL rotation rotationHom rotationHom_ofAdd)
 open scoped MatrixGroups
 
-namespace TauCeti
-
-/-- The rotation `r_θ ∈ O(2)`, as an element of `GL(2, ℝ)`, is the image of the rotation by `θ` in
-`SL(2, ℝ)`. -/
-@[simp]
-theorem orthogonalGroupToGL_orthogonalRotation (θ : ℝ) :
-    orthogonalGroupToGL ℝ 2 (orthogonalRotation θ) = mapGL ℝ (rotation θ) :=
-  Units.ext (by simp)
-
-end TauCeti
-
 namespace ContRepresentation
 
 variable {V : Type*} [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module ℂ V]
+
+/-- The vectors of weight `m` are those on which the circle group, acting through the rotations,
+acts by the character `z ↦ z ^ m`. -/
+theorem weightSpace_restrict_circleRotationSL (π : ContRepresentation ℂ SL(2, ℝ) V) (m : ℤ) :
+    (π.restrict circleRotationSL).toRepresentation.weightSpace
+      (Circle.coeHom.comp (zpowGroupHom m)) = π.rotationWeightSpace m := by
+  have h (θ : ℝ) : exp (θ * I) ^ m = exp (m * θ * I) := by
+    rw [← exp_intCast_mul, mul_assoc]
+  ext v
+  rw [mem_rotationWeightSpace, Representation.mem_weightSpace_coeHom_comp_zpowGroupHom,
+    Circle.exp_surjective.forall]
+  simp [h]
 
 /-- A vector of weight `m` is finite under the rotations: they preserve its line. -/
 theorem rotationWeightSpace_le_gFiniteSubmodule (π : ContRepresentation ℂ SL(2, ℝ) V) (m : ℤ) :
@@ -87,35 +90,18 @@ theorem gFiniteSubmodule_restrict_rotationHom {π : ContRepresentation ℂ SL(2,
     (hπ : ∀ v, Continuous fun g ↦ π g v) :
     (π.restrict rotationHom).toRepresentation.gFiniteSubmodule = ⨆ m, π.rotationWeightSpace m := by
   refine le_antisymm (fun v hv ↦ ?_) (iSup_le π.rotationWeightSpace_le_gFiniteSubmodule)
-  obtain ⟨σ, hσ, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1
+  obtain ⟨σ, _, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1
     ((Representation.mem_gFiniteSubmodule _).1 hv)
   -- the circle group acts on the finite-dimensional space `σ`
-  have hstable (z : Circle) (w : V) (hw : w ∈ σ.toSubmodule) :
-      π (circleRotationSL z) w ∈ σ.toSubmodule := by
-    rw [← Circle.exp_arg z, circleRotationSL_exp, ← rotationHom_ofAdd]
+  let ρ : Representation ℂ Circle V := (π.restrict circleRotationSL).toRepresentation
+  have hstable (z : Circle) : σ.toSubmodule ≤ σ.toSubmodule.comap (ρ z) := fun w hw ↦ by
+    rw [← Circle.exp_arg z, Submodule.mem_comap, toRepresentation_apply, restrict_apply,
+      circleRotationSL_exp, ← rotationHom_ofAdd]
     exact σ.apply_mem_toSubmodule _ hw
-  let τ : Representation ℂ (Unit → Circle) σ.toSubmodule :=
-    ((π.restrict circleRotationSL).toRepresentation.subrepresentation σ.toSubmodule hstable).comp
-      (Pi.evalMonoidHom _ ())
-  have hτv (t : Unit → Circle) (w : σ.toSubmodule) :
-      (τ t w : V) = π (circleRotationSL (t ())) w := rfl
-  have hτ (f : Module.Dual ℂ σ.toSubmodule) (w : σ.toSubmodule) :
-      Continuous fun t ↦ f (τ t w) := by
-    refine (LinearMap.continuous_of_finiteDimensional f).comp (continuous_induced_rng.2 ?_)
-    exact (hπ w).comp (continuous_circleRotationSL.comp (continuous_apply ()))
-  obtain ⟨b, a, hb⟩ := Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous τ hτ
-  have hmem (i) : (b i : V) ∈ π.rotationWeightSpace (a i ()) := by
-    refine mem_rotationWeightSpace.2 fun θ ↦ ?_
-    have h := congrArg Subtype.val (hb (fun _ ↦ Circle.exp θ) i)
-    rw [hτv, circleRotationSL_exp] at h
-    rw [h]
-    simp [← Complex.exp_intCast_mul, mul_assoc]
-  have hspan : Submodule.span ℂ (Set.range b) ≤
-      (⨆ m, π.rotationWeightSpace m).comap σ.toSubmodule.subtype := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact Submodule.mem_iSup_of_mem _ (hmem i)
-  exact hspan (b.span_eq.ge (Submodule.mem_top (x := ⟨v, hv⟩)))
+  simp only [← weightSpace_restrict_circleRotationSL]
+  exact ρ.le_iSup_weightSpace_zpow_of_continuous hstable (fun f w ↦
+    (LinearMap.continuous_of_finiteDimensional f).comp <| continuous_induced_rng.2 <|
+      (hπ w).comp continuous_circleRotationSL) hv
 
 /-- **An `O(2)`-finite vector of a representation of `GL(2, ℝ)` is a finite sum of weight vectors**
 for the rotations. -/
@@ -125,8 +111,7 @@ theorem mem_iSup_rotationWeightSpace_of_isGFinite_orthogonalGroupToGL
     v ∈ ⨆ m, (π.restrict (mapGL ℝ)).rotationWeightSpace m := by
   rw [← gFiniteSubmodule_restrict_rotationHom (π := π.restrict (mapGL ℝ))
     fun w ↦ (hπ w).comp SpecialLinearGroup.continuous_mapGL, Representation.mem_gFiniteSubmodule]
-  obtain ⟨σ, hσ, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1 hv
-  have := hσ
+  obtain ⟨σ, _, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1 hv
   refine .of_forall_apply_mem (W := σ.toSubmodule) fun θ ↦ ?_
   obtain ⟨θ, rfl⟩ := Multiplicative.ofAdd.surjective θ
   have hmem := σ.apply_mem_toSubmodule (orthogonalRotation θ) hv

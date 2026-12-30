@@ -28,7 +28,8 @@ The weight vector `e_j(z) = (z - i) ^ j / (z + i) ^ (n + j)` of the holomorphic 
   `(μ x₁ - (n + 2 j) x_H) e_j - j x_X e_{j - 1} + (n + j) x_Y e_{j + 1}`,
 
 where `x_H, x_X, x_Y, x₁` are the coordinates of `X` in the compact Cartan basis `H_c, X_c, Y_c, 1`
-of `𝔤𝔩₂(ℂ)` (`TauCeti.hasDerivAt_representative_gl2PosDiscreteSeries_discreteSeriesWeightVector`).
+of `𝔤𝔩₂(ℂ)`
+(`TauCeti.hasDerivAt_cpow_det_mul_representative_gl2PosDiscreteSeries_discreteSeriesWeightVector`).
 
 ## References
 
@@ -116,14 +117,58 @@ private theorem hasDerivAt_cpow_mul_sqrt_pow {δ : ℝ → ℝ} {t : ℝ} (n : �
   simp only [Pi.pow_apply, h0, Real.sqrt_one, ofReal_one, one_cpow, one_pow]
   ring
 
+/-- The derivative of `N - i D` in the direction `X`, in terms of `z - i` and `z + i`. -/
+private theorem numerator_sub_eq_compactCoord (X : Matrix (Fin 2) (Fin 2) ℝ) (z : ℂ) :
+    (X 1 1 * z - X 0 1 : ℂ) - I * (X 0 0 - X 1 0 * z) =
+      (compactCoordOne (X.map (algebraMap ℝ ℂ)) - compactCoordH (X.map (algebraMap ℝ ℂ))) *
+          (z - I) - compactCoordX (X.map (algebraMap ℝ ℂ)) * (z + I) := by
+  simp only [compactCoordOne_apply, compactCoordH_apply, compactCoordX_apply, map_apply,
+    coe_algebraMap]
+  grind [I_sq]
+
+/-- The derivative of `N + i D` in the direction `X`, in terms of `z - i` and `z + i`. -/
+private theorem numerator_add_eq_compactCoord (X : Matrix (Fin 2) (Fin 2) ℝ) (z : ℂ) :
+    (X 1 1 * z - X 0 1 : ℂ) + I * (X 0 0 - X 1 0 * z) =
+      (compactCoordOne (X.map (algebraMap ℝ ℂ)) + compactCoordH (X.map (algebraMap ℝ ℂ))) *
+          (z + I) - compactCoordY (X.map (algebraMap ℝ ℂ)) * (z - I) := by
+  simp only [compactCoordOne_apply, compactCoordH_apply, compactCoordY_apply, map_apply,
+    coe_algebraMap]
+  grind [I_sq]
+
+private theorem half_add_eq_compactCoordOne (X : Matrix (Fin 2) (Fin 2) ℝ) :
+    ((X 0 0 + X 1 1 : ℝ) : ℂ) / 2 = compactCoordOne (X.map (algebraMap ℝ ℂ)) := by
+  simp [compactCoordOne_apply]
+
+/-- The product rule for `t ↦ δ(t) P(t) ^ j / Q(t) ^ (n + j)` at a point where `δ = 1`, `P = p` and
+`Q = q`, with `δ' = (μ + n) x₁`, `P' = (x₁ - x_H) p - x_X q` and `Q' = (x₁ + x_H) q - x_Y p`, sorted
+by the functions `p ^ i / q ^ (n + i)`. -/
+private theorem productRule_eq_weights (hn : 1 ≤ n) (j : ℕ) (μ x₁ xH xX xY p : ℂ) {q : ℂ}
+    (hq : q ≠ 0) :
+    ((μ + n) * x₁ * p ^ j + j * p ^ (j - 1) * ((x₁ - xH) * p - xX * q)) * (q ^ (n + j))⁻¹ +
+        p ^ j * (-((n + j) * q ^ (n + j - 1) * ((x₁ + xH) * q - xY * p)) / (q ^ (n + j)) ^ 2) =
+      (μ * x₁ - (n + 2 * j) * xH) * (p ^ j * (q ^ (n + j))⁻¹) -
+          j * xX * (p ^ (j - 1) * (q ^ (n + (j - 1)))⁻¹) +
+        (n + j) * xY * (p ^ (j + 1) * (q ^ (n + (j + 1)))⁻¹) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rcases j with - | j
+  · simp only [CharP.cast_eq_zero, zero_mul, mul_zero, add_zero, zero_add, sub_zero, pow_zero,
+      Nat.add_sub_cancel, pow_one, one_mul]
+    field_simp
+    push_cast
+    ring
+  · rw [show k + 1 + (j + 1) - 1 = k + j + 1 by omega, Nat.add_sub_cancel]
+    field_simp
+    push_cast
+    ring
+
 /-- **The derivative at the identity of the action of `GL(2, ℝ)⁺` on a weight vector.** Let `m` be
 a curve in `GL(2, ℝ)` with `m 0 = 1` and derivative `X` at `0`, which stays in `GL(2, ℝ)⁺`. Then
 `t ↦ det(m t) ^ (μ / 2) (m t • e_j)` has, at each point of `ℍ`, the derivative
 `(μ x₁ - (n + 2 j) x_H) e_j - j x_X e_{j - 1} + (n + j) x_Y e_{j + 1}` at `0`, where
 `x_H, x_X, x_Y, x₁` are the coordinates of `X` in the compact Cartan basis `H_c, X_c, Y_c, 1`. For
 `j = 0` the term with `e_{j - 1}` vanishes. -/
-theorem hasDerivAt_representative_gl2PosDiscreteSeries_discreteSeriesWeightVector (hn : 2 ≤ n)
-    (j : ℕ) (μ : ℂ) {m : ℝ → GL(2, ℝ)⁺} (h0 : m 0 = 1) {X : Matrix (Fin 2) (Fin 2) ℝ}
+theorem hasDerivAt_cpow_det_mul_representative_gl2PosDiscreteSeries_discreteSeriesWeightVector
+    (hn : 2 ≤ n) (j : ℕ) (μ : ℂ) {m : ℝ → GL(2, ℝ)⁺} (h0 : m 0 = 1) {X : Matrix (Fin 2) (Fin 2) ℝ}
     (hm : ∀ i k, HasDerivAt (fun t ↦ (m t : GL (Fin 2) ℝ) i k) (X i k) 0) (τ : ℍ) :
     HasDerivAt (fun t ↦ (((m t : GL (Fin 2) ℝ).det : ℝ) : ℂ) ^ (μ / 2) *
         WeightedBergmanSpace.representative
@@ -154,43 +199,9 @@ theorem hasDerivAt_representative_gl2PosDiscreteSeries_discreteSeriesWeightVecto
   · simp only [representative_gl2PosDiscreteSeries_discreteSeriesWeightVector, Pi.mul_apply,
       Pi.pow_apply, Pi.sub_apply, Pi.add_apply]
     ring
-  · -- the derivatives of `N - i D` and `N + i D` in terms of `z - i` and `z + i`
-    have hP' : (X 1 1 * τ - X 0 1 : ℂ) - I * (X 0 0 - X 1 0 * τ) =
-        (compactCoordOne (X.map (algebraMap ℝ ℂ)) - compactCoordH (X.map (algebraMap ℝ ℂ))) *
-            (τ - I) - compactCoordX (X.map (algebraMap ℝ ℂ)) * (τ + I) := by
-      simp only [compactCoordOne_apply, compactCoordH_apply, compactCoordX_apply, map_apply,
-        coe_algebraMap]
-      grind [I_sq]
-    have hQ' : (X 1 1 * τ - X 0 1 : ℂ) + I * (X 0 0 - X 1 0 * τ) =
-        (compactCoordOne (X.map (algebraMap ℝ ℂ)) + compactCoordH (X.map (algebraMap ℝ ℂ))) *
-            (τ + I) - compactCoordY (X.map (algebraMap ℝ ℂ)) * (τ - I) := by
-      simp only [compactCoordOne_apply, compactCoordH_apply, compactCoordY_apply, map_apply,
-        coe_algebraMap]
-      grind [I_sq]
-    have hX : ((X 0 0 + X 1 1 : ℝ) : ℂ) / 2 = compactCoordOne (X.map (algebraMap ℝ ℂ)) := by
-      simp [compactCoordOne_apply]
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    simp only [representative_discreteSeriesWeightVector, h0, hX, Pi.mul_apply, Pi.sub_apply,
-      Pi.add_apply, Pi.pow_apply, hP', hQ']
-    simp only [Subgroup.coe_one, Units.val_one, one_apply_eq, map_one, one_cpow, one_pow,
-      Real.sqrt_one, ofReal_one, one_mul, ne_eq, zero_ne_one, one_ne_zero, not_false_eq_true,
-      one_apply_ne, ofReal_zero, zero_mul, sub_zero, mul_one]
-    clear h hP hQ hN hD hX hP' hQ'
-    generalize compactCoordOne (X.map (algebraMap ℝ ℂ)) = x₁
-    generalize compactCoordH (X.map (algebraMap ℝ ℂ)) = xH
-    generalize compactCoordX (X.map (algebraMap ℝ ℂ)) = xX
-    generalize compactCoordY (X.map (algebraMap ℝ ℂ)) = xY
-    generalize (τ : ℂ) - I = P
-    generalize (τ : ℂ) + I = Q at hτ
-    rcases j with - | j
-    · simp only [CharP.cast_eq_zero, zero_mul, mul_zero, add_zero, zero_add, sub_zero, pow_zero,
-        Nat.add_sub_cancel, pow_one, one_mul]
-      field_simp
-      push_cast
-      ring
-    · simp only [Nat.add_sub_cancel, ← add_assoc]
-      field_simp
-      push_cast
-      ring
+  · simp only [representative_discreteSeriesWeightVector, Pi.mul_apply, Pi.sub_apply,
+      Pi.add_apply, Pi.pow_apply, numerator_sub_eq_compactCoord, numerator_add_eq_compactCoord,
+      half_add_eq_compactCoordOne]
+    simpa [h0] using productRule_eq_weights (by omega) j μ _ _ _ _ (τ - I : ℂ) hτ
 
 end TauCeti

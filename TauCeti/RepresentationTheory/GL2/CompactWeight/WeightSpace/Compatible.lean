@@ -24,7 +24,7 @@ action of `O(2)` is smooth, and its differential at `1` is the action of `Lie O(
 
 * Every vector lies in a finite-dimensional `O(2)`-stable subspace. The circle `S¹` acts on it
   through the rotations (`TauCeti.circleRotation`), continuously, so it is a sum of characters
-  `z ↦ z ^ ℓ` of `S¹` (`Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous`).
+  `z ↦ z ^ ℓ` of `S¹` (`Representation.le_iSup_weightSpace_zpow_of_continuous`).
 * On the compact weight space of `ℓ` the rotation `r_θ = exp(θJ)` acts by `e^{iℓθ}`. Its derivative
   at `θ = 0` is on the one hand `iℓ`, and on the other hand, by compatibility, the action of
   `J = i H_c`.
@@ -92,39 +92,17 @@ theorem IsCompatible.iSup_compactWeightSpace_eq_top (hM : M.IsCompatible ι) :
   refine eq_top_iff.2 fun v _ ↦ ?_
   obtain ⟨σ, hσ, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1
     (M.isGFinite v)
-  let τ : Representation ℂ (Unit → Circle) σ.toSubmodule :=
-    σ.toRepresentation.comp (circleRotation.comp (Pi.evalMonoidHom _ ()))
-  have hτv (t : Unit → Circle) (w : σ.toSubmodule) :
-      (τ t w : V) = M.ρ (circleRotation (t ())) w := by
-    simp only [τ, MonoidHom.coe_comp, Function.comp_apply, Pi.evalMonoidHom_apply]
-    exact (Subrepresentation.toRepresentation_apply_coe.1 rfl).symm
-  have hτ (f : Module.Dual ℂ σ.toSubmodule) (w : σ.toSubmodule) :
-      Continuous fun t ↦ f (τ t w) := by
-    obtain ⟨F, hF⟩ := f.exists_extend
-    have h : (fun t ↦ f (τ t w)) =
-        (fun g ↦ F (M.ρ g w)) ∘ circleRotation ∘ fun t : Unit → Circle ↦ t () := by
-      funext t
-      rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply, hτv, Function.comp_apply,
-        Function.comp_apply]
-    rw [h]
-    exact (hM.contMDiff F w).continuous.comp
-      (continuous_circleRotation.comp (continuous_apply _))
-  obtain ⟨b, a, hb⟩ :=
-    Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous τ hτ
-  have hmem (j) : (b j : V) ∈ M.compactWeightSpace (a j ()) := by
-    refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
+  -- the circle acts through the rotations, and its weight spaces are the compact weight spaces
+  let ρ : Representation ℂ Circle V := M.ρ.comp circleRotation
+  have hW (z : Circle) : σ.toSubmodule ≤ σ.toSubmodule.comap (ρ z) :=
+    fun _ hw ↦ σ.apply_mem_toSubmodule _ hw
+  have hspace (ℓ : ℤ) : ρ.weightSpace (Circle.coeHom.comp (zpowGroupHom ℓ)) ≤
+      M.compactWeightSpace ℓ := fun w hw ↦ mem_compactWeightSpace_iff.2 fun g hg ↦ by
     obtain ⟨z, hz, rfl⟩ := exists_circleRotation_eq hg
-    rw [← hz]
-    simpa [hτv] using congrArg Subtype.val (hb (fun _ ↦ z) j)
-  have hspan : (⟨v, hv⟩ : σ.toSubmodule) ∈ Submodule.span ℂ (Set.range b) := by
-    rw [b.span_eq]
-    exact Submodule.mem_top
-  have : Submodule.span ℂ (Set.range b) ≤
-      (⨆ ℓ, M.compactWeightSpace ℓ).comap σ.toSubmodule.subtype := by
-    rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    exact Submodule.mem_iSup_of_mem _ (hmem j)
-  exact this hspan
+    simpa [ρ, ← hz] using Representation.mem_weightSpace_coeHom_comp_zpowGroupHom.1 hw z
+  refine iSup_mono hspace (ρ.le_iSup_weightSpace_zpow_of_continuous hW (fun f w ↦ ?_) hv)
+  obtain ⟨F, rfl⟩ := f.exists_extend
+  exact (hM.contMDiff F w).continuous.comp continuous_circleRotation
 
 /-- **Compatible modules have compact weights**: a compatible `(𝔤𝔩₂(ℂ), O(2))`-module is spanned by
 its compact weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/

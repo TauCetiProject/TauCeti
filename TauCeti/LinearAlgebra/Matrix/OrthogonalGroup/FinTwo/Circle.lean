@@ -27,7 +27,8 @@ determinant `1` of `O(2)`.
 * `TauCeti.coe_circleRotation`: the matrix of `circleRotation z` is `!![x, y; -y, x]`,
   `z = x + iy`.
 * `TauCeti.continuous_circleRotation`: `circleRotation` is continuous.
-* `TauCeti.circleRotationSL_exp`: `circleRotationSL (e^{iθ})` is the rotation by `θ`.
+* `TauCeti.circleRotation_exp`, `TauCeti.circleRotationSL_exp`: the image of `e^{iθ}` is the
+  rotation by `θ`.
 * `TauCeti.exists_circleRotation_eq`: every rotation is `circleRotation z` for its phase `z`.
 -/
 
@@ -66,6 +67,13 @@ theorem coe_circleRotation (z : Circle) :
   have hz := Circle.norm_coe z
   rw [Complex.cos_arg (Circle.coe_ne_zero z), Complex.sin_arg, hz, div_one, div_one]
 
+/-- The rotation of phase `e^{iθ}` is the rotation `r_θ`. -/
+@[simp]
+theorem circleRotation_exp (θ : ℝ) : circleRotation (Circle.exp θ) = orthogonalRotation θ :=
+  Subtype.ext (by
+    rw [coe_circleRotation, coe_orthogonalRotation]
+    simp [exp_ofReal_mul_I_re, exp_ofReal_mul_I_im])
+
 /-- The rotation of phase `z` depends continuously on `z`. -/
 theorem continuous_circleRotation : Continuous circleRotation := by
   refine continuous_induced_rng.2 (continuous_matrix fun i j ↦ ?_)
@@ -79,9 +87,11 @@ theorem det_circleRotation (z : Circle) :
 
 /-- The rotation `!![x, y; -y, x]` of phase `x + iy`, as a homomorphism `S¹ → SL(2, ℝ)`. -/
 def circleRotationSL : Circle →* SpecialLinearGroup (Fin 2) ℝ where
-  toFun z := ⟨circleRotation z, det_circleRotation z⟩
-  map_one' := Subtype.ext (by simp only [map_one]; rfl)
-  map_mul' z w := Subtype.ext (by simp only [map_mul]; rfl)
+  toFun z := .mk (circleRotation z) (det_circleRotation z)
+  map_one' := Subtype.ext (by
+    rw [SpecialLinearGroup.coe_mk, map_one, OneMemClass.coe_one, SpecialLinearGroup.coe_one])
+  map_mul' z w := Subtype.ext (by
+    simp only [SpecialLinearGroup.coe_mk, map_mul, Submonoid.coe_mul, SpecialLinearGroup.coe_mul])
 
 /-- `TauCeti.circleRotationSL` and `TauCeti.circleRotation` have the same matrices. -/
 @[simp]
@@ -94,8 +104,8 @@ theorem coe_circleRotationSL (z : Circle) :
 theorem circleRotationSL_exp (θ : ℝ) :
     circleRotationSL (Circle.exp θ) = SpecialLinearGroup.rotation θ :=
   Subtype.ext (by
-    rw [coe_circleRotationSL, coe_circleRotation, SpecialLinearGroup.coe_rotation]
-    simp [exp_ofReal_mul_I_re, exp_ofReal_mul_I_im])
+    rw [coe_circleRotationSL, circleRotation_exp, coe_orthogonalRotation,
+      SpecialLinearGroup.coe_rotation])
 
 /-- `TauCeti.circleRotationSL` is continuous. -/
 theorem continuous_circleRotationSL : Continuous circleRotationSL :=

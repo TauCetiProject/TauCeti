@@ -106,12 +106,6 @@ theorem le_lieSmoothVectors_of_finiteDimensional [T2Space G] [FiniteDimensional 
   rw [← hW w hw, ← hvw]
   exact (mem_lieSmoothVectors I π).2 (hP v ((mem_lieSmoothVectors I π).1 hv))
 
-/-- The action of `K` through a continuous homomorphism to `G` is jointly continuous. -/
-theorem continuous_restrict_apply_prod {K : Type*} [Group K] [TopologicalSpace K]
-    [CompactSpace K] {j : K →* G} (hπ : ∀ v, Continuous fun g ↦ π g v) (hj : Continuous j) :
-    Continuous fun p : K × V ↦ π.restrict j p.1 p.2 :=
-  continuous_apply_prod fun v ↦ (hπ v).comp hj
-
 variable {K : Type*} [Group K] [TopologicalSpace K] [IsTopologicalGroup K] [CompactSpace K]
   [T2Space K] {j : K →* G}
 
