@@ -8,17 +8,23 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Comma
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Functor.KanExtension.Pointwise
+public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.CategoryTheory.Yoneda
 
 /-!
 # Components of the comma category of a slice projection
 
-For a presentation `F : A ⥤ Over X` of a slice by an equivalent category, consider the
-pointwise left Kan extension along the opposite of its projection to the base. At `Y`,
-the indexing category has one component for every arrow `Y ⟶ X`, with a terminal object
-in each component. Thus the projection to the discrete category of arrows is a left adjoint.
-The unit and counit of this adjunction give the pointwise colimit of the constant point,
-so that the left Kan extension is the presheaf represented by `X`.
+For a functor `F : A ⥤ Over X` to a slice, consider the pointwise left Kan extension along
+the opposite of its projection to the base. At `Y`, the objects of the indexing category are
+labelled by arrows `Y ⟶ X`, and the objects with label `f` form the opposite of the category of
+arrows from `Over.mk f` to values of `F`. Two conditions on `F` are used.
+
+* If `F` is final, these categories are connected, so the left Kan extension of the constant
+  point is the presheaf represented by `X` (`Over.isPointwiseLeftKanExtensionYonedaUnit`).
+* If `F` is a right adjoint, they have terminal objects, so the projection
+  `Over.costructuredArrowToDiscrete` to the discrete category of arrows is a left adjoint.
+
+Every equivalence presenting the slice satisfies both.
 -/
 
 public section
@@ -45,23 +51,25 @@ def costructuredArrowToDiscrete :
       forget_map] at h
     rw [← h, Category.assoc, Over.w])
 
-/-- A lift of `f` whose underlying arrow is invertible is terminal in its component. -/
-private lemma hasTerminal_costructuredArrowToDiscrete [F.Full] [F.Faithful] (f : Y ⟶ X)
-    (a : A) (e : Over.mk f ≅ F.obj a) :
+/-- For a right adjoint `F`, the unit at `f` is the terminal lift of `f`. -/
+private lemma hasTerminal_costructuredArrowToDiscrete [F.IsRightAdjoint] (f : Y ⟶ X) :
     HasTerminal (CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f)) := by
+  let adj := Adjunction.ofIsRightAdjoint F
+  let e := adj.unit.app (Over.mk f)
   let b : CostructuredArrow (F ⋙ forget X).op (op Y) :=
-    CostructuredArrow.mk (Y := op a) e.hom.left.op
+    CostructuredArrow.mk (Y := op (F.leftAdjoint.obj (Over.mk f))) e.left.op
   let t : CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f) :=
-    CostructuredArrow.mk (Y := b) (eqToHom (Discrete.ext (Over.w e.hom)))
+    CostructuredArrow.mk (Y := b) (eqToHom (Discrete.ext (Over.w e)))
   have (z : CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f)) : Nonempty (z ⟶ t) := by
     let k : Over.mk f ⟶ F.obj z.left.left.unop :=
       Over.homMk z.left.hom.unop (Discrete.eq_of_hom z.hom)
     refine ⟨CostructuredArrow.homMk (CostructuredArrow.homMk
-      (F.preimage (e.inv ≫ k)).op ?_) (Subsingleton.elim _ _)⟩
+      ((adj.homEquiv _ _).symm k).op ?_) (Subsingleton.elim _ _)⟩
     apply Quiver.Hom.unop_inj
-    simp only [unop_comp, Functor.op_map, Quiver.Hom.unop_op, Functor.comp_map,
-      Functor.map_preimage, forget_map, b]
-    exact congrArg Over.Hom.left (e.hom_inv_id_assoc k)
+    simp only [unop_comp, Functor.op_map, Quiver.Hom.unop_op, Functor.comp_map, forget_map, b]
+    have hk := (adj.homEquiv _ _).apply_symm_apply k
+    rw [adj.homEquiv_unit] at hk
+    exact congrArg Over.Hom.left hk
   have (z : CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f)) :
       Subsingleton (z ⟶ t) := by
     constructor
@@ -69,20 +77,20 @@ private lemma hasTerminal_costructuredArrowToDiscrete [F.Full] [F.Faithful] (f :
     apply CostructuredArrow.hom_ext
     apply CostructuredArrow.hom_ext
     apply Quiver.Hom.unop_inj
-    apply F.map_injective
+    apply (adj.homEquiv _ _).injective
+    rw [adj.homEquiv_unit, adj.homEquiv_unit]
     apply Over.OverMorphism.ext
-    have he : IsIso e.hom.left := (forget X).map_isIso e.hom
-    apply (cancel_epi e.hom.left).mp
     have w := (CostructuredArrow.w g.left).trans (CostructuredArrow.w h.left).symm
-    -- The target of both lifts has structure arrow `e.hom.left.op`.
+    -- The target of both lifts has structure arrow `e.left.op`.
     exact congrArg Quiver.Hom.unop w
   exact hasTerminal_of_unique t
 
-/-- The components of the comma category retract onto their terminal objects. -/
-instance [F.IsEquivalence] : (costructuredArrowToDiscrete F Y).IsLeftAdjoint := by
+/-- When `F` is a right adjoint, in particular when it is an equivalence, the components of
+the comma category retract onto their terminal objects. -/
+instance [F.IsRightAdjoint] : (costructuredArrowToDiscrete F Y).IsLeftAdjoint := by
   have (f : Discrete (Y ⟶ X)) :
       HasTerminal (CostructuredArrow (costructuredArrowToDiscrete F Y) f) :=
-    hasTerminal_costructuredArrowToDiscrete F Y f.as _ (F.objObjPreimageIso (Over.mk f.as)).symm
+    hasTerminal_costructuredArrowToDiscrete F Y f.as
   exact isLeftAdjoint_of_costructuredArrowTerminals _
 
 /-- The component labels are natural in the source of the arrows. -/
@@ -104,29 +112,37 @@ def yonedaUnit :
     -- The constant and Yoneda actions reduce both sides to the slice triangle for F.map.
     exact (Over.w (F.map g.unop)).symm
 
-/-- A presentation of a slice computes the representable as the pointwise left Kan
-extension of the singleton presheaf. The right adjoint selects a terminal lift of each
-arrow, and its unit compares any lift with the selected one. -/
-noncomputable def isPointwiseLeftKanExtensionYonedaUnit
-    [∀ Y : C, (costructuredArrowToDiscrete F Y).IsLeftAdjoint] :
+/-- A final functor to a slice computes the representable as the pointwise left Kan
+extension of the singleton presheaf. Finality says that for every arrow `f : Y ⟶ X` the lifts
+of `f` form a connected category, so a cocone takes a single value on all of them. This
+applies to every right adjoint, in particular to every equivalence presenting the slice. -/
+noncomputable def isPointwiseLeftKanExtensionYonedaUnit [F.Final] :
     (Functor.LeftExtension.mk _ (yonedaUnit F)).IsPointwiseLeftKanExtension := by
   intro y
-  let P := costructuredArrowToDiscrete F y.unop
-  let adj := Adjunction.ofIsLeftAdjoint P
-  refine ⟨fun s ↦ TypeCat.ofHom fun f ↦ s.ι.app (P.rightAdjoint.obj (.mk f)) PUnit.unit,
-    ?_, ?_⟩
-  · intro s a
+  -- The lift of `f` given by an arrow from `Over.mk f` to a value of `F`.
+  let lift (f : y.unop ⟶ X) (a : StructuredArrow (Over.mk f) F) :
+      CostructuredArrow (F ⋙ forget X).op y := CostructuredArrow.mk (Y := op a.right) a.hom.left.op
+  have hconst (s : Cocone (CostructuredArrow.proj (F ⋙ forget X).op y ⋙
+      (Functor.const Aᵒᵖ).obj (PUnit.{v+1}))) (f : y.unop ⟶ X) :
+      ∃ c, ∀ a, s.ι.app (lift f a) PUnit.unit = c :=
+    constant_of_preserves_morphisms' _ fun a b g ↦ by
+      let k : lift f b ⟶ lift f a := CostructuredArrow.homMk g.right.op
+        (Quiver.Hom.unop_inj (congrArg Over.Hom.left (StructuredArrow.w g)))
+      -- All transition maps of the singleton diagram are identities.
+      exact ConcreteCategory.congr_hom (s.w k) PUnit.unit
+  choose c hc using hconst
+  refine ⟨fun s ↦ TypeCat.ofHom (c s), ?_, ?_⟩
+  · intro s j
     ext x
-    -- All transition maps of the singleton diagram are identities.
-    exact ConcreteCategory.congr_hom (s.w (adj.unit.app a)) x
+    -- The component label of `j` is the arrow lifted by `j` itself.
+    exact (hc s _ (StructuredArrow.mk (Y := j.left.unop) (Over.homMk j.hom.unop rfl))).symm
   · intro s m h
     ext f
-    have e := Discrete.eq_of_hom (adj.counit.app (.mk f))
-    simp only [Functor.comp_obj, Functor.id_obj] at e
-    have w := ConcreteCategory.congr_hom (h (P.rightAdjoint.obj (.mk f))) PUnit.unit
-    -- The pointwise cocone sends the unique point to the component label.
-    change m (P.obj (P.rightAdjoint.obj (.mk f))).as = _ at w
-    rw [e] at w
-    exact w
+    let a : StructuredArrow (Over.mk f) F := Classical.arbitrary _
+    have w := ConcreteCategory.congr_hom (h (lift f a)) PUnit.unit
+    -- The pointwise cocone sends the unique point to the component label, which is `f`.
+    change m (a.hom.left ≫ (F.obj a.right).hom) = _ at w
+    rw [Over.w a.hom] at w
+    exact w.trans (hc s f a)
 
 end CategoryTheory.Over

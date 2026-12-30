@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Comma.Over.Components
 
 When the composite-arrow functor is a left adjoint, the pointwise indexing category
 has the homotopy type of the discrete category of arrows to the slice base. This
-applies in particular to every equivalence presenting the slice.
+applies whenever the functor to the slice is a right adjoint, in particular when it is
+an equivalence.
 -/
 
 public section
