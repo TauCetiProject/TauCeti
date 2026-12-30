@@ -55,9 +55,11 @@ by `Sg ↦ g⁻¹S`. -/
 noncomputable def indLeftCosetCoinvariantEquiv (A : Rep.{max w u} k S) :
     ind S.subtype A ≃ₗ[k] (G ⧸ S →₀ A) :=
   let e := Equiv.cast (congrArg (fun H : Subgroup G ↦ Quotient (rightRel H)) S.range_subtype)
+  -- Keep the proof at `Function.Bijective` so both `ofBijective` evaluation lemmas match.
   (LinearEquiv.ofBijective (Representation.IndV.ofCosetFinsupp S.subtype A.ρ)
-    ⟨Representation.IndV.ofCosetFinsupp_injective S.subtype_injective A.ρ,
-      Representation.IndV.ofCosetFinsupp_surjective S.subtype A.ρ⟩).symm.trans
+    (show Function.Bijective (Representation.IndV.ofCosetFinsupp S.subtype A.ρ) from
+      ⟨Representation.IndV.ofCosetFinsupp_injective S.subtype_injective A.ρ,
+        Representation.IndV.ofCosetFinsupp_surjective S.subtype A.ρ⟩)).symm.trans
     (Finsupp.domLCongr (e.trans (quotientRightRelEquivQuotientLeftRel S)))
 
 /-- Replacing the range of the subgroup inclusion by the subgroup preserves `Quotient.out`. -/
@@ -77,7 +79,8 @@ private theorem indLeftCosetCoinvariantEquiv_apply_eq_retract (A : Rep.{max w u}
   rw [indLeftCosetCoinvariantEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
     Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
     ← Representation.IndV.retract_ind_ofCosetFinsupp S.subtype_injective A.ρ,
-    LinearEquiv.apply_ofBijective_symm_apply, Equiv.symm_trans_apply, out_cast_rightRel]
+    LinearEquiv.apply_ofBijective_symm_apply, Equiv.symm_trans_apply,
+    out_cast_rightRel S.range_subtype]
 
 /-- The induced action permutes left cosets by `g⁻¹` and applies the corresponding
 subgroup correction to each value. -/
@@ -111,7 +114,8 @@ theorem indLeftCosetCoinvariantEquiv_symm_single (A : Rep.{max w u} k S)
         ((quotientRightRelEquivQuotientLeftRel S).symm q).out a := by
   rw [indLeftCosetCoinvariantEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
     Finsupp.domLCongr_symm, Finsupp.domLCongr_single, LinearEquiv.ofBijective_apply,
-    Representation.IndV.ofCosetFinsupp_single, Equiv.symm_trans_apply, out_cast_rightRel]
+    Representation.IndV.ofCosetFinsupp_single, Equiv.symm_trans_apply,
+    out_cast_rightRel S.range_subtype]
 
 -- Normalize the induced carrier and generator so simp can match them in importing modules.
 /-- An arbitrary coinvariant generator becomes a single vector at `g⁻¹S`; its value is corrected
@@ -137,7 +141,7 @@ theorem indLeftCosetCoinvariantEquiv_apply [S.FiniteIndex] (A : Rep.{max w u} k 
   rw [LinearEquiv.apply_symm_apply]
   induction v using Finsupp.induction_linear with
   | zero => simp
-  | add v w hv hw => simp only [map_add, Finsupp.add_apply, Pi.add_apply, hv, hw]
+  | add v w hv hw => simp only [map_add, add_apply, Pi.add_apply, hv, hw]
   | single r a =>
     classical
     rw [indLeftCosetCoinvariantEquiv_symm_single, Representation.indVEquivPi_mk]
