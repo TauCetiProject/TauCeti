@@ -31,9 +31,9 @@ linear. The versions for the norm of a normed ring are in
   subring.
 * `IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one`: if the topology near zero is that
   of a nonarchimedean ring seminorm `f`, the topology of every subring of `{f ≤ 1}` is linear.
-* `IsPowMul.isLinearTopology_subalgebra`: the same for a power-multiplicative ring seminorm on an
-  algebra over a local ring with finite residue field in which a generator of the maximal ideal
-  vanishes.
+* `IsPowMul.isLinearTopology_of_forall_mem_apply_le_one`: the same for a power-multiplicative ring
+  seminorm on an algebra over a local ring with finite residue field in which a generator of the
+  maximal ideal vanishes.
 -/
 
 public section
@@ -89,11 +89,12 @@ theorem IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one {A S F : Ty
 open IsLocalRing in
 /-- Let `A` be an algebra over a local ring with finite residue field in which a generator of the
 maximal ideal vanishes. If the topology near zero is that of a power-multiplicative ring seminorm
-`f`, then the topology of every subalgebra of `{f ≤ 1}` is linear. -/
-theorem IsPowMul.isLinearTopology_subalgebra {O A F : Type*} [CommRing O] [IsLocalRing O]
-    [Finite (ResidueField O)] [CommRing A] [Algebra O A] [TopologicalSpace A] [FunLike F A ℝ]
-    [RingSeminormClass F A ℝ] {f : F} (hpow : IsPowMul f) {π : O}
-    (hO : maximalIdeal O ≤ Ideal.span {π}) (hπ : algebraMap O A π = 0) {A' : Subalgebra O A}
+`f`, then the topology of every subring of `{f ≤ 1}` is linear. -/
+theorem IsPowMul.isLinearTopology_of_forall_mem_apply_le_one {O A S F : Type*} [CommRing O]
+    [IsLocalRing O] [Finite (ResidueField O)] [CommRing A] [Algebra O A] [TopologicalSpace A]
+    [SetLike S A] [SubringClass S A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+    (hpow : IsPowMul f) {π : O} (hO : maximalIdeal O ≤ Ideal.span {π})
+    (hπ : algebraMap O A π = 0) {A' : S}
     (hA' : ∀ a ∈ A', f a ≤ 1)
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     IsLinearTopology A' A' :=

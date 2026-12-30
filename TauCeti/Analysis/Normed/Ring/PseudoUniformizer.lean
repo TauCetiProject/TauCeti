@@ -84,8 +84,8 @@ with integral coefficients, follows from metric completeness.
   of radius `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_pow_iff`: `(ϖ R°) ^ n` is the
   closed ball of radius `‖ϖ‖ ^ n` in `R°`.
-* `TauCeti.NormedRing.PseudoUniformizer.mk_eq_mk_iff`: two elements of `R°` agree modulo `ϖ R°`
-  exactly when their distance is at most `‖ϖ‖`.
+* `TauCeti.NormedRing.PseudoUniformizer.quotientMk_eq_quotientMk_iff`: two elements of `R°`
+  agree modulo `ϖ R°` exactly when their distance is at most `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.isAdic_span_toUnitClosedBall` and
   `TauCeti.NormedRing.PseudoUniformizer.isAdicComplete_span_toUnitClosedBall`: `R°` is `ϖ`-adic,
   and `ϖ`-adically complete when `R` is complete.
@@ -430,17 +430,17 @@ theorem isAdic_span_toUnitClosedBall : IsAdic (Ideal.span {ϖ.toUnitClosedBall})
 
 /-- An element of the closed unit ball `R°` vanishes modulo `ϖ R°` exactly when its norm is at most
 `‖ϖ‖`. -/
-theorem mk_eq_zero_iff {x : Subring.unitClosedBall R} :
+theorem quotientMk_eq_zero_iff {x : Subring.unitClosedBall R} :
     Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) x = 0 ↔ ‖(x : R)‖ ≤ ‖(ϖ.unit : R)‖ := by
   rw [Ideal.Quotient.eq_zero_iff_mem, ϖ.mem_span_toUnitClosedBall_iff]
 
 /-- Two elements of the closed unit ball `R°` agree modulo `ϖ R°` exactly when their distance is at
 most `‖ϖ‖`. -/
-theorem mk_eq_mk_iff {x y : Subring.unitClosedBall R} :
+theorem quotientMk_eq_quotientMk_iff {x y : Subring.unitClosedBall R} :
     Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) x =
       Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) y ↔
         ‖(x : R) - y‖ ≤ ‖(ϖ.unit : R)‖ := by
-  rw [← sub_eq_zero, ← map_sub, ϖ.mk_eq_zero_iff, AddSubgroupClass.coe_sub]
+  rw [← sub_eq_zero, ← map_sub, ϖ.quotientMk_eq_zero_iff, AddSubgroupClass.coe_sub]
 
 section ReductionAlgHom
 
@@ -458,11 +458,12 @@ def reductionAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.to
       (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)))
     fun a b ↦ by
       rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_add, ϖ.mk_eq_mk_iff]
+        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_add,
+        ϖ.quotientMk_eq_quotientMk_iff]
       simpa only [Subring.coe_add, MonoidHom.codRestrict_apply] using hadd a b
   commutes' a := by
     rw [← Ideal.Quotient.mk_algebraMap]
-    refine ϖ.mk_eq_mk_iff.2 ?_
+    refine ϖ.quotientMk_eq_quotientMk_iff.2 ?_
     simpa only [IsScalarTower.algebraMap_apply O (Subring.unitClosedBall R) R,
       Algebra.algebraMap_ofSubsemiring_apply, MonoidHom.codRestrict_apply] using halg a
 

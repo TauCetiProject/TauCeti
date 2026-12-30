@@ -217,12 +217,14 @@ variable (hpow hπ hc hr hs) in
 ring. Here `[π]` is the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`, and
 `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. -/
 noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     F.TopNilpotentPoint A' →ₗ[O] B :=
-  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
@@ -326,13 +328,15 @@ in `[r, s]`, for `0 < r ≤ s`. Here `[π]` is the Lubin–Tate series with loga
 and `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. -/
 noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointEquiv :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     F.TopNilpotentPoint A' ≃ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
   haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
@@ -342,14 +346,16 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointEquiv :
 @[simp]
 theorem _root_.TauCeti.FormalModule.coe_teichmullerSeriesPointEquiv (x : F.TopNilpotentPoint A') :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     (ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf x :
       IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs (x.val : A) := by
   have : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
@@ -361,7 +367,8 @@ theorem _root_.TauCeti.FormalModule.coe_teichmullerSeriesPointEquiv (x : F.TopNi
 theorem _root_.TauCeti.FormalModule.teichmullerSeries_teichmullerSeriesPointEquiv_symm
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
@@ -369,7 +376,8 @@ theorem _root_.TauCeti.FormalModule.teichmullerSeries_teichmullerSeriesPointEqui
       (((ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf).symm b).val : A) =
         b := by
   have : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
@@ -383,13 +391,15 @@ cover of `ρ` over `A⁺` to the functions `b` on the annulus with exponents in 
 `φ(b) = π b` on the annulus with exponents in `[r, s]`, for `0 < r ≤ s`. -/
 noncomputable def _root_.TauCeti.FormalModule.universalCoverEquivFrobeniusEigenspace :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     ρ.universalCover π A' ≃ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
   haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
@@ -403,14 +413,16 @@ noncomputable def _root_.TauCeti.FormalModule.universalCoverEquivFrobeniusEigens
 @[simp]
 theorem _root_.TauCeti.FormalModule.coe_universalCoverEquivFrobeniusEigenspace :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     ∀ x : ρ.universalCover π A',
       (ρ.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hlog hA' hA'' hrs hf x :
         IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs
           (((x : ℕ → F.TopNilpotentPoint A') 0).val : A) := by
   have : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
@@ -425,7 +437,8 @@ theorem _root_.TauCeti.FormalModule.coe_universalCoverEquivFrobeniusEigenspace :
 theorem _root_.TauCeti.FormalModule.teichmullerSeries_universalCoverEquivFrobeniusEigenspace_symm
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
@@ -433,7 +446,8 @@ theorem _root_.TauCeti.FormalModule.teichmullerSeries_universalCoverEquivFrobeni
       ((((ρ.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hlog hA' hA'' hrs hf).symm b :
         ℕ → F.TopNilpotentPoint A') 0).val : A) = b := by
   have : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
@@ -476,13 +490,15 @@ equivalence is `(xₙ) ↦ Θ(h(x₀))`, where `h` is the strict isomorphism fro
 (`TauCeti.ramifiedHondaSeries`). -/
 noncomputable def _root_.TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := (hg.formalModule hirr).isComm
     letI := (hg.formalModule hirr).topNilpotentPointModule A'
     (hg.formalModule hirr).universalCover π A' ≃ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
   haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   letI := (hg.formalModule hirr).isComm
   letI := (hg.formalModule hirr).topNilpotentPointModule A'
@@ -501,7 +517,8 @@ law of `TauCeti.ramifiedHondaSeries`. -/
 @[simp]
 theorem _root_.TauCeti.IsLubinTateSeries.coe_universalCoverEquivFrobeniusEigenspace :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     ∀ x : (hg.formalModule hirr).universalCover π A',
       (hg.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hrs hf x :
@@ -510,7 +527,8 @@ theorem _root_.TauCeti.IsLubinTateSeries.coe_universalCoverEquivFrobeniusEigensp
           ((((hg₀).formalModuleHom hg hirr 1).toTopNilpotentPointHom A'
             ((x : ℕ → (hg.formalGroup hirr).TopNilpotentPoint A') 0)).val : A) := by
   have : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   intro x
   rw [IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace, LinearEquiv.trans_apply,
@@ -525,7 +543,8 @@ theorem
     _root_.TauCeti.IsLubinTateSeries.teichmullerSeries_universalCoverEquivFrobeniusEigenspace_symm
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+    haveI : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+      (le_of_eq Fact.out) hπ hA' hf
     haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
     letI := (hg.formalModule hirr).isComm
     letI := (hg.formalModule hirr).topNilpotentPointModule A'
@@ -534,7 +553,8 @@ theorem
         (((hg.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hrs hf).symm b :
           ℕ → (hg.formalGroup hirr).TopNilpotentPoint A') 0)).val = b := by
   have : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one
+    (le_of_eq Fact.out) hπ hA' hf
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ := (hg.formalModule hirr).isComm
   let _ := (hg.formalModule hirr).topNilpotentPointModule A'

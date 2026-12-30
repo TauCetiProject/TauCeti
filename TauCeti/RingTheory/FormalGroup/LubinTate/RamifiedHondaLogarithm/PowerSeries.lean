@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Honda
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Basic
+public import TauCeti.RingTheory.FormalGroup.LubinTate.TwistedLog
+public import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -29,8 +31,11 @@ a ring in which `π` is a unit, and for `q > 1`, it is the equation `ℓ(g(X)) =
   `ℓ(g(X)) = ϖ ℓ(X)`.
 * `Units.ramifiedHondaLog_eq_tsum_coeff_mul_pow`: the logarithm `Units.ramifiedHondaLog` is the
   value of the series.
-* `TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`: for `π = p` and `q = pʰ` the series is
+* `TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` and `q = pʰ` the series is
   Honda's logarithm `TauCeti.hondaLog`.
+* `TauCeti.twistedLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` in a field, and any `q > 1`, it is the
+  logarithm `TauCeti.twistedLog` in one variable.
+* `Units.ramifiedHondaLogSeries_one`: for `ϖ = 1` it is `PowerSeries.sumXPowPow`.
 
 ## References
 
@@ -89,6 +94,20 @@ theorem ramifiedHondaLog_eq_tsum_coeff_mul_pow [TopologicalSpace R] (hq : 1 < q)
   · simp only [coeff_ramifiedHondaLogSeries_pow _ hq]
   · refine Function.support_subset_iff'.2 fun k hk ↦ ?_
     rw [coeff_ramifiedHondaLogSeries_eq_zero _ fun n hn ↦ hk ⟨n, hn⟩, zero_mul]
+
+/-- For `q ≠ 0` and `ϖ = 1`, the series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is `PowerSeries.sumXPowPow`. -/
+@[simp]
+theorem ramifiedHondaLogSeries_one (hq : q ≠ 0) :
+    (1 : Rˣ).ramifiedHondaLogSeries q = sumXPowPow R q := by
+  classical
+  ext k
+  rw [coeff_sumXPowPow]
+  split_ifs with hk
+  · obtain ⟨n, rfl⟩ := hk
+    rcases (Nat.one_le_iff_ne_zero.2 hq).eq_or_lt with rfl | hq'
+    · simp
+    · simp [hq']
+  · exact coeff_ramifiedHondaLogSeries_eq_zero _ (not_exists.1 hk)
 
 end Semiring
 
@@ -183,5 +202,22 @@ theorem toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries {K : Type*} [CommRing K
     rw [ϖ.coeff_ramifiedHondaLogSeries_eq_zero hk, coeff_hondaLog_eq_zero hp h fun n ↦ ?_]
     rw [mul_comm, pow_mul]
     exact hk n
+
+/-- For `q > 1` and a unit `ϖ = p` of a field, the series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is the logarithm
+`TauCeti.twistedLog` in one variable. -/
+theorem twistedLog_eq_ramifiedHondaLogSeries {K : Type*} [Field K] {p q : ℕ} (hq : 1 < q)
+    {ϖ : Kˣ} (hϖ : (ϖ : K) = p) (ς : Unit → Unit) (x : Unit) :
+    (twistedLog K p ς q x : K⟦X⟧) = ϖ.ramifiedHondaLogSeries q := by
+  ext k
+  by_cases hk : ∃ n, q ^ n = k
+  · obtain ⟨n, rfl⟩ := hk
+    rw [ϖ.coeff_ramifiedHondaLogSeries_pow hq, PowerSeries.coeff,
+      Subsingleton.elim () (ς^[n] x), coeff_single_iterate_twistedLog hq]
+    simp [hϖ]
+  · push Not at hk
+    rw [ϖ.coeff_ramifiedHondaLogSeries_eq_zero hk, PowerSeries.coeff,
+      coeff_twistedLog_of_ne]
+    intro n h
+    exact hk n (by simpa using (congrArg Finsupp.degree h).symm)
 
 end TauCeti

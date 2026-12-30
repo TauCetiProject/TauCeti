@@ -140,7 +140,7 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
     continuous_of_continuousAt_zero ((ϖᵤ).reductionAlgHom hτ hadd halg) <| by
       rw [ContinuousAt, map_zero, nhds_discrete 𝓀, Filter.tendsto_pure]
       refine hcont.mono fun a ha ↦ ?_
-      rwa [PseudoUniformizer.reductionAlgHom_apply, PseudoUniformizer.mk_eq_zero_iff, hϖc]⟩
+      rwa [PseudoUniformizer.reductionAlgHom_apply, PseudoUniformizer.quotientMk_eq_zero_iff, hϖc]⟩
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   let _ := ρ.topNilpotentPointModule B°
@@ -159,8 +159,8 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
       replace h := congrArg FormalGroup.TopNilpotentPoint.val h
       rwa [mapTopNilpotentPoint_apply, mapTopNilpotentPoint_apply,
         FormalGroup.TopNilpotentPoint.val_map, FormalGroup.TopNilpotentPoint.val_map,
-        Ideal.Quotient.mkA_apply, Ideal.Quotient.mkA_apply, PseudoUniformizer.mk_eq_mk_iff, hϖc,
-        ← hι_apply, ← hι_apply] at h)
+        Ideal.Quotient.mkA_apply, Ideal.Quotient.mkA_apply,
+        PseudoUniformizer.quotientMk_eq_quotientMk_iff, hϖc, ← hι_apply, ← hι_apply] at h)
   have hL (z : F.TopNilpotentPoint S) : ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB (P z) =
       ϖ.ramifiedHondaLog q (τ z.val) := by
     rw [ramifiedHondaLogPointHom_apply, hι_apply, val_liftPoint]
