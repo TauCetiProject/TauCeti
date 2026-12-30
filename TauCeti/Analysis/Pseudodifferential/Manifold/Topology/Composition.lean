@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
-import TauCeti.Analysis.Distribution.SchwartzSpace.Complete
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Pseudodifferential.Manifold.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Topology.Algebra.Group.Baire
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Continuity of the composition of pseudodifferential operators
@@ -54,7 +53,8 @@ to test it on the values of the operators at functions and points. In the variab
 continuity of `P ↦ (P u)(x)`. In the variable `Q` it is the statement that a fixed operator `P`
 sends a linear family `T a` of smooth functions, whose values depend continuously on a parameter `a`
 in a Fréchet space, to a family with the same property
-(`TauCeti.continuous_apply_comp_of_mem_classicalPseudodifferentialOperators`).
+(`TauCeti.continuous_apply_comp_of_mem_classicalPseudodifferentialOperators`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.Continuity`).
 
 The version for operators between vector bundles is in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Composition`.
@@ -74,79 +74,10 @@ noncomputable section
 universe u
 
 open Filter Set TauCeti Topology
-open scoped ContDiff Manifold Distributions SchwartzMap
+open scoped ContDiff Manifold
 
 variable {n : ℕ} {m m' : ℝ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M]
-
-/-! ### Linear families of functions -/
-
-section LinearFamilies
-
-variable {A : Type*} [AddCommGroup A] [Module ℂ A] [UniformSpace A] [IsUniformAddGroup A]
-  [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℂ A]
-  {T : A →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-
-/-- Chart quantizations preserve pointwise continuity of linear families of smooth functions
-indexed by a Fréchet space. -/
-private theorem OpenPartialHomeomorph.continuous_chartQuantization_apply_comp
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (c : ClassicalSymbol n ℂ ℂ m)
-    (hT : ∀ x, Continuous fun a ↦ T a x) (x : M) :
-    Continuous fun a ↦ e.chartQuantization he φ ψ c (T a) x := by
-  by_cases hx : x ∈ e.source
-  · -- By the closed graph theorem the readings of `T a` in the chart, cut off by `ψ`, depend
-    -- continuously on `a` in the Schwartz space.
-    have hL : Continuous (e.cutoffPushforwardSchwartz he ψ ∘ₗ T) :=
-      LinearMap.continuous_of_injective_comp_eq _
-        (f := fun a y ↦ ψ y • T a (e.symm y)) (g := fun u y ↦ u y)
-        (continuous_pi fun y ↦ (hT (e.symm y)).const_smul (ψ y))
-        (continuous_pi fun y ↦ (BoundedContinuousFunction.evalCLM ℂ y ∘L
-          SchwartzMap.toBoundedContinuousFunctionCLM ℂ (CoordinateSpace n) ℂ).continuous)
-        DFunLike.coe_injective fun a ↦ funext fun y ↦
-          cutoffPushforwardSchwartz_apply he ψ (T a) y
-    obtain ⟨C, -, hC⟩ := c.toSymbol.exists_bound_coefficient_slice (e x)
-    simp only [e.chartQuantization_apply_of_mem he φ ψ c _
-      (cutoffPushforwardSchwartz_apply he ψ _) hx]
-    exact ((continuous_quantizeSchwartzValue_input
-      (c.toSymbol.contDiff_coefficient.continuous.comp (.prodMk_right _)) hC).comp hL).const_smul
-        (φ (e x))
-  · simpa only [e.chartQuantization_apply_of_notMem he φ ψ c _ hx] using continuous_const
-
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n]
-
-/-- **Pseudodifferential operators preserve pointwise continuity of linear families.** Let `P` be a
-classical pseudodifferential operator on a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily
-compact, and `a ↦ T a` a linear map from a Fréchet space, or more generally a complete metrizable
-topological vector space, to the smooth functions. If all values `(T a)(x)` depend continuously on
-`a`, then so do all values `(P (T a))(x)`. -/
-theorem TauCeti.continuous_apply_comp_of_mem_classicalPseudodifferentialOperators
-    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hP : P ∈ classicalPseudodifferentialOperators m) (hT : ∀ x, Continuous fun a ↦ T a x) (x : M) :
-    Continuous fun a ↦ P (T a) x := by
-  -- With cutoffs `f = 1` at `x` and `θ` such that `f P = f P θ`, split `f P θ` into chart
-  -- quantizations.
-  obtain ⟨f, hfc, hf⟩ :=
-    (isCompact_singleton (x := x)).exists_contMDiffMap_complex_one_nhds_hasCompactSupport
-      𝓘(ℝ, CoordinateSpace n)
-  obtain ⟨θ, hθc, hθ⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).1
-    |>.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hfc
-  obtain ⟨ι, _, e, he, φ, ψ, φ₁, ψ₁, hsplit⟩ :=
-    exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization (m := m) hfc hθc
-  have hfx : f x = 1 := hf.self_of_nhdsSet x rfl
-  have h (a : A) : P (T a) x = ∑ i, (e i).chartQuantization (he i) (φ₁ i) (ψ₁ i)
-      ((e i).chartCompressionSymbol (he i) (φ i) (ψ i) ⟨P, hP⟩)
-        ((LinearMap.mulLeft ℂ θ ∘ₗ T) a) x := by
-    have hPa := congrArg (fun R ↦ R (T a) x) (hθ.symm.trans (hsplit ⟨P, hP⟩))
-    simpa [hfx] using hPa
-  simp only [h]
-  refine continuous_finsetSum _ fun i _ ↦
-    OpenPartialHomeomorph.continuous_chartQuantization_apply_comp (he i) _ _ _ (fun y ↦ ?_) x
-  simpa using (hT y).const_mul (θ y)
-
-end LinearFamilies
 
 namespace TauCeti.classicalPseudodifferentialOperators
 

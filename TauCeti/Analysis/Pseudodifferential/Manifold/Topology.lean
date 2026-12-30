@@ -341,20 +341,11 @@ theorem tendsto_of_forall_isCompact {Y : Type*} {l : Filter Y}
           EqOn (Q₀.val f) (R₀.val f) K') : Tendsto Q l (𝓝 Q₀) := by
   refine tendsto_nhds_iff.2 fun e he φ ψ ↦ ?_
   -- The compression by `φ` and `ψ` only sees outputs over `K'` of inputs supported in `K`.
-  have key {A B : classicalPseudodifferentialOperators (n := n) (M := M) m}
-      (hAB : ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, tsupport f ⊆ e.symm '' tsupport ψ →
-        EqOn (A.val f) (B.val f) (e.symm '' tsupport φ)) :
-      e.chartCompressionSymbol he φ ψ A = e.chartCompressionSymbol he φ ψ B := by
-    refine (chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ ?_
-    rw [quantizeSchwartzValue_chartCompressionSymbol, complexChartCompression_apply,
-      complexChartCompression_apply]
-    by_cases hx : φ x = 0
-    · simp [hx]
-    · rw [hAB _ (tsupport_complexCutoffPullback_subset he ψ _) ⟨x, subset_tsupport _ hx, rfl⟩]
   obtain ⟨R, R₀, hR, hQR, hQR₀⟩ :=
     h _ _ (e.isCompact_symm_image_tsupport ψ) (e.isCompact_symm_image_tsupport φ)
-  rw [key hQR₀]
-  exact (tendsto_nhds_iff.1 hR e he φ ψ).congr' (hQR.mono fun y hy ↦ (key hy).symm)
+  rw [chartCompressionSymbol_congr he φ ψ hQR₀]
+  exact (tendsto_nhds_iff.1 hR e he φ ψ).congr'
+    (hQR.mono fun y hy ↦ (chartCompressionSymbol_congr he φ ψ hy).symm)
 
 /-- **Continuity is local.** A family `Q` of classical pseudodifferential operators of order `m` is
 continuous if, for all compact sets `K` and `K'`, some continuous family `R` has the same outputs
@@ -419,7 +410,7 @@ theorem continuous_of_forall_apply_eq_finsum {ι : Type*} {S : ι → Set M} (hS
       ∑ i ∈ (hS.finite_nonempty_inter_compact hK).toFinset,
         e.chartCompressionSymbol he φ ψ (P y i) := by
     rw [← map_sum]
-    refine chartCompressionSymbol_congr he φ ψ fun f x hx ↦ ?_
+    refine chartCompressionSymbol_congr he φ ψ fun f _ x hx ↦ ?_
     rw [hQ, finsum_eq_sum_of_support_subset _ fun i hi ↦
       (hS.finite_nonempty_inter_compact hK).mem_toFinset.2
         ⟨x, hsupp y i f (subset_tsupport _ hi), hx⟩]

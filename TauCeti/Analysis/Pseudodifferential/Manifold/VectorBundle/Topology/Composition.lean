@@ -95,8 +95,8 @@ theorem continuous_comp_smul_comp {h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 
         (smul_mem_sectionClassicalPseudodifferentialOperators R.2.property h)⟩ : ΨEG (m + m')) := by
   refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
   let b := finBasis ℂ W
-  obtain ⟨ι, _, c, ρ, θ, hρ, hθ, hF⟩ :=
-    hh.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+  obtain ⟨ι, _, c, ρ, θ, hρ, hθ, hsum⟩ :=
+    hh.exists_smul_eq_sum_sum_mul_cutoffFrameCoeff_smul_cutoffFrameSection
       (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b
   -- Expanding the outputs of `Q` in cut-off frames over the support of `h` writes the entry of
   -- `P h Q` as a sum of composites `Pᵢⱼ h Qᵢⱼ` of entries.
@@ -107,16 +107,6 @@ theorem continuous_comp_smul_comp {h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 
           (b.coord j).toContinuousLinearMap))
   refine (continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
     hc i j).congr fun R ↦ Subtype.ext <| LinearMap.ext fun f ↦ ?_
-  have hsum (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      h • σ = ∑ i, ∑ j, (h * (trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-        (b.coord j).toContinuousLinearMap σ) •
-          (trivializationAt W F (c i)).cutoffFrameSection (θ i) (hθ i) (b j) := by
-    simp only [mul_smul, ← Finset.smul_sum]
-    refine ContMDiffSection.ext fun x ↦ ?_
-    simp only [ContMDiffSection.smul_apply_of_normedAlgebra]
-    by_cases hx : x ∈ tsupport h
-    · rw [hF σ x hx]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
   simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, Submodule.coe_sum,
     LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, coe_entry_apply,
     sectionEntry_apply_eq_cutoffFrameCoeff, LinearMap.smul_apply, hsum, map_sum]
