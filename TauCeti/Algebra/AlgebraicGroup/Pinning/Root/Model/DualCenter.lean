@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Center
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.GroupTheory.CoinvariantsKer
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
