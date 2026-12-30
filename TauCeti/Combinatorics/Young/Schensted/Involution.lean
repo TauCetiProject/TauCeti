@@ -24,7 +24,7 @@ for the permutations `σ` with `σ * σ = 1`.
 
 ## Main statements
 
-* `TauCeti.bijOn_robinsonSchenstedKnuth_symmetric`: symmetric matrices with given row sums,
+* `Multiset.bijOn_robinsonSchenstedKnuth_symmetric`: symmetric matrices with given row sums,
   written as two-line arrays, correspond to the tableaux of that content.
 * `Matrix.IsSymm.trace_eq_card_odd_colLen`: the trace of a symmetric matrix is the number of columns
   of odd length of its tableau; `TauCeti.countP_fst_eq_snd_eq_card_odd_colLen` is the form for
@@ -59,7 +59,7 @@ together with the transpose of that pair if the pair is off the diagonal.
   `TauCeti.sum_standardCount_eq_card_involutions` follow
   `EnumerativeCombinatorics.involutionOfSYT`, its theorem `involutionOfSYT_bijective` and
   `EnumerativeCombinatorics.sum_numSYT_eq_card_involutions`, and
-  `TauCeti.bijOn_robinsonSchenstedKnuth_symmetric` states
+  `Multiset.bijOn_robinsonSchenstedKnuth_symmetric` states
   `EnumerativeCombinatorics.rsk_symmetric_rowSums_bijective` for two-line arrays; all are in
   `EnumerativeCombinatorics/YoungTableau/RSK/Symmetry.lean`.
 -/
@@ -77,7 +77,8 @@ open List
 /-- **Symmetric matrices with row sums `a` correspond to tableaux of content `a`**, of any shape:
 the insertion tableau is a bijection from the symmetric two-line arrays whose multiset of top
 letters is `a` onto the tableaux whose multiset of entries is `a`. -/
-theorem bijOn_robinsonSchenstedKnuth_symmetric {α : Type*} [LinearOrder α] (a : Multiset α) :
+theorem _root_.Multiset.bijOn_robinsonSchenstedKnuth_symmetric {α : Type*} [LinearOrder α]
+    (a : Multiset α) :
     Set.BijOn (fun ws : List (α × α) => (robinsonSchenstedKnuth ws).1)
       {ws | (ws.map toLex).SortedLE ∧ ws.Perm (ws.map Prod.swap) ∧
         (ws.map Prod.fst : Multiset α) = a}
