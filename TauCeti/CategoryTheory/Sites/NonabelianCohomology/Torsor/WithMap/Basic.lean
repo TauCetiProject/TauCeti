@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Comma.Groupoid
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 import TauCeti.CategoryTheory.Category.Basic
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors with an equivariant map
@@ -49,6 +50,8 @@ torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap X U`: torsors under `G.over U` with an
   equivariant map to `X.over U`, a groupoid. For the trivial action on the terminal sheaf
   `MulActionSheaf.point G`, forgetting the map is an equivalence.
+* `TorsorWithMap.injective_hom_hom_hom_app`: the map on sections is injective wherever the
+  target action is free.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap.trivial X x`: the trivial torsor with the orbit
   map of a section `x` of `X`. The morphisms from it to `A` are the sections of `A` with image `x`
   (`TorsorWithMap.trivialHomEquiv`); for `A = trivial X y` these are the sections `g` of `G` with
@@ -96,6 +99,25 @@ variable {X} {U : C}
 is one. -/
 instance : IsGroupoid (TorsorWithMap X U) :=
   inferInstanceAs (IsGroupoid (Comma _ _))
+
+/-- Equivariance on the slice in terms of the original action on `X`. The type ascription
+selects this action on the same section. -/
+lemma map_smul_app {K : Sheaf J GrpCat.{w}} {i : K ⟶ G}
+    (A : TorsorWithMap ((compHomFunctor i).obj X) U)
+    (T : (Over U)ᵒᵖ) (k : (K.over U).obj.obj T)
+    (p : A.left.sheaf.obj.obj T) :
+    A.hom.hom.hom.app T (k • p) = i.hom.app (op T.unop.left) k •
+      (show X.sheaf.obj.obj (op T.unop.left) from A.hom.hom.hom.app T p) := by
+  rw [A.hom.map_smul, over_smul, compHomFunctor_obj_smul]
+
+/-- A torsor map to an action free on sections over the given object is injective there. -/
+lemma injective_hom_hom_hom_app (A : TorsorWithMap X U) (T : (Over U)ᵒᵖ)
+    [IsCancelSMul (G.obj.obj (op T.unop.left)) (X.sheaf.obj.obj (op T.unop.left))] :
+    Function.Injective (A.hom.hom.hom.app T) :=
+  MulAction.injective_of_map_smul
+    (M := (G.over U).obj.obj T) (N := G.obj.obj (op T.unop.left))
+    (X := A.left.sheaf.obj.obj T) (Y := X.sheaf.obj.obj (op T.unop.left))
+    (fun g ↦ g) (A.hom.hom.hom.app T) (fun _ _ h ↦ h) (A.hom.map_smul T)
 
 variable {A B : TorsorWithMap X U}
 

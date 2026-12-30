@@ -19,6 +19,7 @@ public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
 import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -246,12 +247,9 @@ lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G 
     (hf : ∀ (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = φ.hom.app U g • f.hom.app U p) :
     Function.Injective (f.hom.app U) := by
-  intro p p' h
-  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p p'
-  rw [hf] at h
-  have hg : φ.hom.app U g = 1 := Q.smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
-  obtain rfl : g = 1 := hφ (hg.trans (map_one _).symm)
-  exact (one_smul _ _).symm
+  have : IsCancelSMul (H.obj.obj U) (Q.sheaf.obj.obj U) :=
+    { right_cancel' := fun _ _ q h ↦ Q.smul_left_injective q h }
+  exact MulAction.injective_of_map_smul (φ.hom.app U) (f.hom.app U) hφ hf
 
 /-- A morphism of torsors is injective on sections. -/
 lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) :=
