@@ -150,9 +150,9 @@ theorem map_invariantsDoubleCosetOperator
   congr 1
   exact pr.map_uOperator_apply hN hK
     (fun c hc ↦
-      let ⟨n, hn, h⟩ := Subgroup.hasIwahoriFactorization_iff.1 hf c hc
+      let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
       ⟨n, hn.2, h⟩)
-    (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 hbK m).1 hm) 
+    (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 hbK m).1 hm)
     (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 hb).2 l hl).1) v.property
 
 /-- **The projection intertwines `[K b K]` with `δ(b)⁻¹ b`**, where `δ` is the modulus character,
@@ -194,7 +194,7 @@ theorem ker_invariantsComap_eq_iSup_ker_pow :
   rw [hmem, LinearMap.mem_ker,
     ← Subtype.val_inj, coe_invariantsComap_apply, ZeroMemClass.coe_zero,
     pr.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero hker hK
-      (Subgroup.hasIwahoriFactorization_iff.1 hf) (fun _ h ↦ h.1)
+      hf.exists_eq_mul (fun _ h ↦ h.1)
       (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 haK m).1 hm)
       (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
       (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
@@ -213,8 +213,8 @@ noncomputable def stableRangeEquiv :
       Submodule A (invariants (ρ.comp K.subtype))) ≃ₗ[A]
       invariants (J.comp (K.comap φ).subtype) :=
   .ofBijective _ <| pr.invariantsComap_domRestrict_bijective_of_isStable hsurj hker hK
-    (Subgroup.hasIwahoriFactorization_iff.1 hf)
-    (fun _ h ↦ h.1) haK (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
+    hf.exists_eq_mul (fun _ h ↦ h.1) haK
+    (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
     ha.exists_pow_mul_mul_inv_mem ha.exists_inv_pow_mul_mul_mem _
     (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a)) hT

@@ -19,8 +19,8 @@ import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 Let `O → L` be a homomorphism of commutative rings and `J` an ideal of `O` contained in the Jacobson
 radical. The image `K_J` in `GL_m(L)` of the principal congruence subgroup of level `J` of
 `GL_m(O)` has an Iwahori factorization with respect to every standard parabolic subgroup: with
-block upper unitriangular, block diagonal and block lower unitriangular factors for a ranking `b`
-of the indices.
+unique block upper unitriangular, block diagonal and block lower unitriangular factors for a ranking
+`b` of the indices.
 
 If `ϖ` is the image of an element of `O`, the block-central cocharacters `ν_a(ϖ)` with `a` antitone
 are positive for `K_J`. Over a nonarchimedean local field, with `ϖ` a uniformizer and `J` a power of
@@ -28,7 +28,7 @@ the maximal ideal, `ν_a(ϖ)` is strictly positive if `a` is strictly antitone o
 
 ## Main results
 
-* `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization.
+* `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive elements over a local field.
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: over a local field these subgroups form a
   neighbourhood basis of `1`.
@@ -150,13 +150,26 @@ theorem blockCocharacter_mem_positiveSubmonoid {π : O} {ϖ : Lˣ} (hπ : algebr
 /-- **The Iwahori factorization of a principal congruence subgroup.** If `J` lies in the Jacobson
 radical of `O`, then every matrix over `O` congruent to `1` modulo `J` is the product of a block
 upper unitriangular, a block diagonal and a block lower unitriangular matrix congruent to `1`
-modulo `J`. This is stated for the images of these matrices in `GL_m(L)`. -/
+modulo `J`, and these factors are unique. This is stated for the images of these matrices in
+`GL_m(L)`. -/
 theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson O) :
     ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
       (GeneralLinearGroup.map (algebraMap O L))).HasIwahoriFactorization
         (unitriangularSubgroup b L) (unitriangularSubgroup (toDual ∘ b) L)
         (leviSubgroup b L).subtype := by
-  refine Subgroup.hasIwahoriFactorization_iff.2 ?_
+  refine (Subgroup.hasIwahoriFactorization_iff_of_disjoint Subtype.val_injective ?_ ?_).2 ?_
+  · refine Subgroup.disjoint_def.2 fun hx hx' ↦ Units.ext <| Matrix.ext fun i j ↦ ?_
+    rw [Subgroup.range_subtype] at hx
+    by_cases hij : b i = b j
+    · exact ((mem_unitriangularSubgroup _).1 hx').apply_of_eq (congrArg toDual hij)
+    · rw [(mem_leviSubgroup b).1 hx i j hij, Units.val_one, one_apply_ne (ne_of_apply_ne b hij)]
+  · rw [Subgroup.range_subtype, ← leviSubgroup_toDual]
+    refine .mono_right (sup_le leviSubgroup_le_blockTriangularGroup
+      (unitriangularSubgroup_le_blockTriangularGroup _)) <| Subgroup.disjoint_def.2 fun hx hx' ↦
+        Units.ext <| Matrix.ext fun i j ↦ (le_or_gt (b j) (b i)).elim
+          (blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hx) i j) fun hij ↦ ?_
+    simpa [one_apply_ne (ne_of_apply_ne b hij.ne)] using
+      mem_blockTriangularGroup_iff.1 hx' (toDual_lt_toDual.2 hij)
   rintro _ ⟨q, hq, rfl⟩
   have hq' := (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).1 hq
   obtain ⟨U, D, N, hU, hD, hD', hN, hNJ, hDdet, h⟩ :=
@@ -168,8 +181,7 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
   let n := GeneralLinearGroup.mk'' N hN.isUnit_det
   have hudn : q = u * d * n := Units.ext h
   let f := GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)
-  -- Modulo `J` the last factor is `1`, so the first two are inverse to each other. The second one
-  -- is then block unitriangular and block diagonal.
+  -- Modulo `J` we have `n = 1`, so `d = u⁻¹` is block unitriangular as well as block diagonal.
   have hn : f n = 1 := MonoidHom.mem_ker.1 <|
     (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ by
       rw [GeneralLinearGroup.val_mk'']
@@ -177,17 +189,14 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
       · simpa [one_apply_ne (ne_of_apply_ne b hij.ne')] using hNJ hij
       · simp [blockUnitriangular_iff_forall_le.1 hN i j (toDual_le_toDual.2 (not_lt.1 hij))]
   have hud : f u * f d = 1 := by
-    have h₁ : f q = f u * f d := by rw [hudn, map_mul, map_mul, hn, mul_one]
-    rw [← h₁]
-    exact MonoidHom.mem_ker.1 hq
-  have hfd : f d ∈ unitriangularSubgroup b (O ⧸ J) := by
-    rw [eq_inv_of_mul_eq_one_right hud]
-    exact inv_mem ((mem_unitriangularSubgroup _).2 (hU.map (Ideal.Quotient.mk J)))
+    simpa only [hudn, map_mul, hn, mul_one] using (MonoidHom.mem_ker.1 hq : f q = 1)
+  have hfd : f d ∈ unitriangularSubgroup b (O ⧸ J) :=
+    eq_inv_of_mul_eq_one_right hud ▸
+      inv_mem ((mem_unitriangularSubgroup _).2 (hU.map (Ideal.Quotient.mk J)))
   have hd : f d = 1 := Units.ext <| Matrix.ext fun i j ↦ by
     rcases le_or_gt (b j) (b i) with hij | hij
     · exact blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hfd) i j hij
-    · have h₀ : D i j = 0 := hD' (toDual_lt_toDual.2 hij)
-      simp [f, d, h₀, one_apply_ne (ne_of_apply_ne b hij.ne)]
+    · simp [f, d, hD' (toDual_lt_toDual.2 hij), one_apply_ne (ne_of_apply_ne b hij.ne)]
   have hu : f u = 1 := by rwa [hd, mul_one] at hud
   refine ⟨GeneralLinearGroup.map (algebraMap O L) u, ⟨⟨u, hu, rfl⟩, ?_⟩,
     ⟨GeneralLinearGroup.map (algebraMap O L) d, ?_⟩, ⟨d, hd, rfl⟩,
@@ -252,7 +261,7 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]} (hπ :
   exists_pow_mul_mul_inv_mem u hu := by
     have hJ : algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) ∈ 𝓝 (0 : F) :=
       (hasBasis_nhds_zero_maximalIdeal_pow F).mem_of_mem trivial
-    have hev (x : F) : ∀ᶠ k : ℕ in atTop, (ϖ : F) ^ k * x ∈ 
+    have hev (x : F) : ∀ᶠ k : ℕ in atTop, (ϖ : F) ^ k * x ∈
         algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) := by
       have h : Tendsto (fun k : ℕ ↦ (π : F) ^ k * x) atTop (𝓝 0) := by
         simpa using hπ.isTopologicallyNilpotent_coe.mul_const x

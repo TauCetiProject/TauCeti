@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.IwahoriFactorization
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 
 /-!
 # Admissibility of Jacquet modules for `GL_n` over a local field
