@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.LeftSymbol
 public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.Real.Pi.Bounds
 
 /-!

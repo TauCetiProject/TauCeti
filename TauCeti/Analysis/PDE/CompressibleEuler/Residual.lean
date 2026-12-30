@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod.Map
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 
 /-!
 # The residual of the compressible Euler equations
@@ -99,7 +99,9 @@ private theorem inner_sum_pressureVariation_smul_single (U : ℝ × EuclideanSpa
         EuclideanSpace.single i (1 : ℝ), w⟫ = (U.1)⁻¹ * e.pressureVariation U (A (0, w)) := by
   have h : e.pressureVariation U (A (0, w)) =
       ∑ i, w i * e.pressureVariation U (A (0, EuclideanSpace.single i 1)) := by
-    rw [A.apply_zero_mk_eq_sum w]
+    have hA : A (0, w) = ∑ i, w i • A (0, EuclideanSpace.single i 1) :=
+      (A.comp (.inr ℝ ℝ _)).apply_eq_sum_single w
+    rw [hA]
     simp only [pressureVariation_def, Prod.fst_sum, Prod.snd_sum, Prod.smul_fst, Prod.smul_snd,
       smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -147,7 +149,9 @@ theorem materialSymbol_apply_of_inner_eq (U : ℝ × EuclideanSpace ℝ (Fin n) 
       ζ (1, U.2.1) • Y.2.1 + ((U.1)⁻¹ * e.pressureVariation U Y) • k, ζ (1, U.2.1) * Y.2.2) := by
   rw [materialSymbol_apply]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · rw [hk, ζ.apply_zero_mk_eq_sum Y.2.1]
+  · have hζ : ζ (0, Y.2.1) = ∑ i, Y.2.1 i • ζ (0, EuclideanSpace.single i 1) :=
+      (ζ.comp (.inr ℝ ℝ _)).apply_eq_sum_single Y.2.1
+    rw [hk, hζ]
     simp only [residual_apply, ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd,
       PiLp.smul_apply, smul_eq_mul]
     congr 2

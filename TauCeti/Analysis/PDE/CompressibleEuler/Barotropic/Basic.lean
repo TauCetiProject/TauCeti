@@ -31,6 +31,7 @@ solutions follow from those of the full system.
 
 * `TauCeti.CompressibleEuler.withZeroEntropy`: the inclusion `(ρ, v) ↦ (ρ, v, 0)` of the barotropic
   states in the states of the full system.
+* `TauCeti.CompressibleEuler.dropEntropy`: the projection `(ρ, v, s) ↦ (ρ, v)`, its left inverse.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.IsSolution`: classical solutions of the
   barotropic system.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.isSolution_toEquationOfState_iff` and
@@ -72,15 +73,31 @@ noncomputable def withZeroEntropy (n : ℕ) :
 theorem withZeroEntropy_apply (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
     withZeroEntropy n Y = (Y.1, Y.2, 0) := (rfl)
 
+/-- The projection `(ρ, v, s) ↦ (ρ, v)` of the states of the full system to the barotropic states,
+which drops the entropy. -/
+noncomputable def dropEntropy (n : ℕ) :
+    (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) :=
+  (ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n) × ℝ)).prod
+    ((ContinuousLinearMap.fst ℝ (EuclideanSpace ℝ (Fin n)) ℝ).comp
+      (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n) × ℝ)))
+
+/-- The formula for the projection to the barotropic states. -/
+@[simp]
+theorem dropEntropy_apply (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    dropEntropy n Y = (Y.1, Y.2.1) := (rfl)
+
+/-- Dropping the entropy is a left inverse of the inclusion of the barotropic states. -/
+theorem leftInverse_dropEntropy_withZeroEntropy :
+    Function.LeftInverse (dropEntropy n) (withZeroEntropy n) := fun Y ↦ by
+  rw [withZeroEntropy_apply, dropEntropy_apply]
+
 /-- The inclusion of the barotropic states is injective. -/
-theorem withZeroEntropy_injective : Function.Injective (withZeroEntropy n) := by
-  intro Y Z h
-  rw [withZeroEntropy_apply, withZeroEntropy_apply, Prod.mk.injEq, Prod.mk.injEq] at h
-  exact Prod.ext h.1 h.2.1
+theorem withZeroEntropy_injective : Function.Injective (withZeroEntropy n) :=
+  leftInverse_dropEntropy_withZeroEntropy.injective
 
 /-- The derivative of the field `(ρ, v, s₀)` of constant entropy is that of `(ρ, v)`, with zero
 entropy component. -/
-theorem fderivWithin_mk_const_eq_withZeroEntropy_comp
+theorem fderivWithin_prodMk_const_eq_withZeroEntropy_comp
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
     {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : UniqueDiffWithinAt ℝ D q)
     (hU : DifferentiableWithinAt ℝ U D q) (s₀ : ℝ) :

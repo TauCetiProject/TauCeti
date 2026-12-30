@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.TangentCone.Defs
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
@@ -22,6 +23,8 @@ Let `f` be a real function with nonzero derivative at `x`. Then `x` lies in the 
 ## Main results
 
 * `HasFDerivAt.mem_closure_setOf_lt`: `x` lies in the closure of `{y | f x < f y}`.
+* `HasFDerivAt.mem_tangentConeAt_of_eventually_lt`: the tangent cone at `x` of a set which contains
+  `{y | f x < f y}` near `x` contains the directions `w` with `0 < f' w`.
 * `HasFDerivAt.uniqueDiffWithinAt_of_eventually_lt`: unique differentiability at `x` of the sets
   which contain `{y | f x < f y}` near `x`.
 -/
@@ -42,9 +45,9 @@ theorem HasFDerivAt.mem_closure_setOf_lt (hf : HasFDerivAt f f' x) (h₀ : f' �
   have hmax : IsLocalMax f x := h.mono fun y hy ↦ not_lt.1 hy
   exact h₀ (hmax.hasFDerivAt_eq_zero hf)
 
-/-- A set which contains the points of `{y | f x < f y}` near `x` contains, for small positive
-parameters, the rays from `x` along which `f` increases. -/
-private theorem HasFDerivAt.mem_tangentConeAt_of_eventually_lt (hf : HasFDerivAt f f' x)
+/-- If `s` contains the points of `{y | f x < f y}` near `x`, then every direction `w` with
+`0 < f' w` lies in the tangent cone of `s` at `x`. -/
+theorem HasFDerivAt.mem_tangentConeAt_of_eventually_lt (hf : HasFDerivAt f f' x)
     (hs : ∀ᶠ y in 𝓝 x, f x < f y → y ∈ s) {w : E} (hw : 0 < f' w) :
     w ∈ tangentConeAt ℝ s x := by
   have hray : HasDerivAt (fun τ : ℝ ↦ x + τ • w) w 0 := by
@@ -54,8 +57,7 @@ private theorem HasFDerivAt.mem_tangentConeAt_of_eventually_lt (hf : HasFDerivAt
     hw
   have ht : Tendsto (fun τ : ℝ ↦ x + τ • w) (𝓝 0) (𝓝 x) := by
     simpa only [hx] using hray.continuousAt.tendsto
-  have hle : 𝓝[>] (0 : ℝ) ≤ 𝓝[≠] 0 := nhdsWithin_mono 0 fun τ (hτ : 0 < τ) ↦ hτ.ne'
-  refine mem_tangentConeAt_of_add_smul_mem (tendsto_id'.2 hle) ?_
+  refine tangentConeAt_mono_field (hray.mem_posTangentConeAt hx ?_)
   filter_upwards [hlt, mem_nhdsWithin_of_mem_nhds (ht.eventually hs)] with τ h₁ h₂
   exact h₂ (by simpa only [Function.comp_apply, hx] using h₁)
 

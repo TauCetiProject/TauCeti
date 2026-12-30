@@ -32,7 +32,8 @@ the null generator.
   with future null differentials.
 * `TauCeti.CompressibleEuler.isFutureNullCovector_iff_isNull_and_pos`: for `c > 0`, these are the
   covectors that are null for the inverse acoustical form and positive on `(1, v)`.
-* `TauCeti.CompressibleEuler.IsFutureNullCovector.apply_generator`: `ζ (1, v - c N) = 0`.
+* `TauCeti.CompressibleEuler.IsFutureNullCovector.apply_nullGenerator_eq_zero`:
+  `ζ (1, v - c N) = 0`.
 
 ## References
 
@@ -119,8 +120,8 @@ theorem isFutureNullCovector_iff_isNull_and_pos [FiniteDimensional ℝ E] {c : �
 
 /-- The null generator `(1, v - c N)` is annihilated by the covector: it is tangent to the
 fronts. -/
-theorem IsFutureNullCovector.apply_generator [CompleteSpace E] (h : IsFutureNullCovector κ ζ) :
-    ζ (1, κ.2 - κ.1 • waveNormal ζ) = 0 := by
+theorem IsFutureNullCovector.apply_nullGenerator_eq_zero [CompleteSpace E]
+    (h : IsFutureNullCovector κ ζ) : ζ (1, κ.2 - κ.1 • waveNormal ζ) = 0 := by
   rw [Prod.mk_sub_smul, map_sub, map_smul, h.apply_eq,
     ← norm_mul_inner_waveNormal ζ (waveNormal ζ), real_inner_self_eq_norm_sq,
     norm_waveNormal h.comp_inr_ne_zero, smul_eq_mul]

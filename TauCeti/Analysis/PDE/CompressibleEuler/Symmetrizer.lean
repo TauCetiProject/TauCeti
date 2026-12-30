@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Symmetrizer
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod.Map
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 
 /-!
 # The compressible Euler equations as a symmetric hyperbolic system
@@ -497,7 +497,9 @@ private theorem normalForm_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
         (stateEquiv n (A (0, EuclideanSpace.single i 1))).ofLp =
       (stateEquiv n (e.residual U A)).ofLp := by
   have hA : A (1, U.2.1) = A (1, 0) + ∑ i, U.2.1 i • A (0, EuclideanSpace.single i 1) := by
-    rw [← ContinuousLinearMap.apply_zero_mk_eq_sum, ← map_add]
+    have h : A (0, U.2.1) = ∑ i, U.2.1 i • A (0, EuclideanSpace.single i 1) :=
+      (A.comp (.inr ℝ ℝ _)).apply_eq_sum_single U.2.1
+    rw [← h, ← map_add]
     simp
   simp only [materialCoefficient_mulVec, ← WithLp.ofLp_sum, ← WithLp.ofLp_add, ← map_sum, ← map_add]
   congr 2

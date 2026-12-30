@@ -25,7 +25,8 @@ component dropped, and so are the symbol and the statements about classical solu
 
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.residual`: the residual, a linear map in the
   derivative.
-* `TauCeti.CompressibleEuler.BarotropicEquationOfState.materialSymbol`: the symbol in material form.
+* `TauCeti.CompressibleEuler.BarotropicEquationOfState.materialSymbol`: the symbol in material form,
+  with the formula `BarotropicEquationOfState.materialSymbol_apply_of_inner_eq`.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.isSolution_iff_residual`: on a set of unique
   differentiability, classical solutions are the `C¹` admissible fields of zero residual.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.IsSolution.of_subset_closure`: extension of
@@ -40,37 +41,23 @@ component dropped, and so are the symbol and the statements about classical solu
 public section
 
 open Set
+open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler.BarotropicEquationOfState
 
 variable {n : ℕ} (e : BarotropicEquationOfState)
 
 /-- The residual `(Bρ + ρ div v, Bv + ρ⁻¹ p'(ρ) ∇ρ)` of the barotropic system in material form at a
-state `U = (ρ, v)`, as a linear function of the derivative `A` of the field. -/
+state `U = (ρ, v)`, as a linear function of the derivative `A` of the field. It is the residual of
+the full system for the law `P(ρ, s) = p(ρ)` at zero entropy, without its entropy component; see
+`residual_apply` for the formula. -/
 noncomputable def residual (U : ℝ × EuclideanSpace ℝ (Fin n)) :
     ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ]
-      ℝ × EuclideanSpace ℝ (Fin n) where
-  toFun A := ((A (1, U.2)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2 i,
-    (A (1, U.2)).2 + ∑ i, (deriv e.pressure U.1 * (A (0, EuclideanSpace.single i 1)).1 / U.1) •
-      EuclideanSpace.single i 1)
-  map_add' A A' := by
-    refine Prod.ext ?_ ?_
-    · simp only [add_apply, Prod.fst_add, Prod.snd_add, PiLp.add_apply, Finset.sum_add_distrib]
-      ring
-    · simp only [add_apply, Prod.fst_add, Prod.snd_add, mul_add, add_div, add_smul,
-        Finset.sum_add_distrib]
-      abel
-  map_smul' a A := by
-    refine Prod.ext ?_ ?_
-    · simp only [smul_apply, Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, smul_eq_mul,
-        RingHom.id_apply, ← Finset.mul_sum]
-      ring
-    · simp only [smul_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, smul_add,
-        Finset.smul_sum, smul_smul, RingHom.id_apply]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      congr 1
-      ring
+      ℝ × EuclideanSpace ℝ (Fin n) :=
+  (dropEntropy n : (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n)) ∘ₗ
+    e.toEquationOfState.residual (withZeroEntropy n U) ∘ₗ
+      (ContinuousLinearMap.compL ℝ (ℝ × EuclideanSpace ℝ (Fin n)) (ℝ × EuclideanSpace ℝ (Fin n))
+        (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (withZeroEntropy n)).toLinearMap
 
 /-- The formula for the barotropic residual. -/
 theorem residual_apply (U : ℝ × EuclideanSpace ℝ (Fin n))
@@ -79,7 +66,8 @@ theorem residual_apply (U : ℝ × EuclideanSpace ℝ (Fin n))
       ((A (1, U.2)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2 i,
         (A (1, U.2)).2 + ∑ i,
           (deriv e.pressure U.1 * (A (0, EuclideanSpace.single i 1)).1 / U.1) •
-            EuclideanSpace.single i 1) := (rfl)
+            EuclideanSpace.single i 1) := by
+  simp [residual, EquationOfState.residual_apply, EquationOfState.pressureVariation_def]
 
 /-- The residual of the full system for the law `P(ρ, s) = p(ρ)`, at derivatives of zero entropy
 component, is the barotropic residual. -/
@@ -113,6 +101,18 @@ theorem materialSymbol_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpace
   rw [EquationOfState.materialSymbol_apply, ← ContinuousLinearMap.comp_smulRight,
     residual_toEquationOfState, materialSymbol_apply]
 
+/-- If `k` is the vector representing the spatial part of `ζ`, the barotropic symbol maps
+`Y = (r, y)` to `(ζ (1, v) r + ρ ⟪k, y⟫, ζ (1, v) y + ρ⁻¹ p'(ρ) r k)`. -/
+theorem materialSymbol_apply_of_inner_eq (U : ℝ × EuclideanSpace ℝ (Fin n))
+    {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ} {k : EuclideanSpace ℝ (Fin n)}
+    (hk : ∀ w, ⟪k, w⟫ = ζ (0, w)) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.materialSymbol U ζ Y = (ζ (1, U.2) * Y.1 + U.1 * ⟪k, Y.2⟫,
+      ζ (1, U.2) • Y.2 + ((U.1)⁻¹ * (deriv e.pressure U.1 * Y.1)) • k) := by
+  refine withZeroEntropy_injective ?_
+  rw [← materialSymbol_toEquationOfState e 0,
+    EquationOfState.materialSymbol_apply_of_inner_eq _ _ hk]
+  simp [EquationOfState.pressureVariation_def]
+
 /-! ### Classical solutions -/
 
 variable {e} {D D₀ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
@@ -126,7 +126,7 @@ theorem isSolution_iff_residual (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1
   rw [← isSolution_toEquationOfState_iff 0, EquationOfState.isSolution_iff_residual hD
     (hU.fst.prodMk (hU.snd.prodMk contDiffOn_const)) fun q hq ↦ by simpa using hmem q hq]
   refine forall₂_congr fun q hq ↦ ?_
-  rw [fderivWithin_mk_const_eq_withZeroEntropy_comp (hD q hq)
+  rw [fderivWithin_prodMk_const_eq_withZeroEntropy_comp (hD q hq)
     (hU.differentiableOn one_ne_zero q hq), residual_toEquationOfState,
     map_eq_zero_iff _ withZeroEntropy_injective]
 

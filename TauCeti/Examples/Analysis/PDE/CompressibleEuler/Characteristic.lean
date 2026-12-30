@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Barotropic
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Data
-import TauCeti.Analysis.InnerProductSpace.Dual.Prod
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
 # Checks for the inner expression and for characteristic data
@@ -98,12 +98,10 @@ theorem materialSymbol_halfSquare (r y : ℝ) :
     have h := halfSquare.soundSpeed_sq (ρ := 1)
       (by rw [BarotropicEquationOfState.polytropic_domain]; exact one_pos)
     rw [← h, soundSpeed_one, one_pow]
-  rw [BarotropicEquationOfState.materialSymbol_apply, BarotropicEquationOfState.residual_apply]
+  rw [BarotropicEquationOfState.materialSymbol_apply_of_inner_eq _ _ fun w ↦ (ζ₁_zero_mk w).symm]
   refine Prod.ext ?_ ?_
-  · simp [sub_eq_add_neg]
-  · simp only [ContinuousLinearMap.smulRight_apply, ζ₁_apply, Finset.univ_unique,
-      Finset.sum_singleton, Prod.smul_fst, Prod.smul_snd, hp, Fin.default_eq_zero,
-      PiLp.single_eq_same, PiLp.zero_apply, smul_eq_mul]
+  · simp [real_inner_smul_right, sub_eq_add_neg]
+  · simp only [ζ₁_apply, hp, PiLp.zero_apply]
     module
 
 /-- The covector `ℓ = (1, -(ρ / c) N)` is `(1, 1)`, and it annihilates the symbol. -/

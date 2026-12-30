@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod.Basic
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Quantization.ProductChart
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift

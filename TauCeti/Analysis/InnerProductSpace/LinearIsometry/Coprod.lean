@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod.Basic
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod
 
 /-!
 # Orthogonal sums of linear isometries

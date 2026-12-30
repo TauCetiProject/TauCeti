@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 
 /-!
 # Spacetime divergence of a transported density
@@ -60,9 +61,7 @@ theorem fderivWithin_add_sum_fderivWithin_mul_eq {D : Set (ℝ × EuclideanSpace
   -- Expand `(0, v q)` in the coordinate directions `(0, eⱼ)`.
   have hsum : ∑ j, v q j * fderivWithin ℝ f D q (0, EuclideanSpace.single j 1) =
       fderivWithin ℝ f D q (0, v q) := by
-    have := congrArg ((fderivWithin ℝ f D q).comp (ContinuousLinearMap.inr ℝ ℝ _))
-      ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (v q))
-    simpa [map_sum] using this
+    simpa using (((fderivWithin ℝ f D q).comp (.inr ℝ ℝ _)).apply_eq_sum_single (v q)).symm
   have hsplit : fderivWithin ℝ f D q (1, v q) =
       fderivWithin ℝ f D q (1, 0) + fderivWithin ℝ f D q (0, v q) := by
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]

@@ -31,6 +31,8 @@ satisfy the inner equation on `C`.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.soundCovector`,
   `TauCeti.CompressibleEuler.BarotropicEquationOfState.soundVector`,
   `TauCeti.CompressibleEuler.BarotropicEquationOfState.innerExpression`: the barotropic objects.
+* `BarotropicEquationOfState.materialSymbol_apply_of_isFutureNullCovector`: the symbol at a future
+  null covector.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.ker_materialSymbol` and
   `TauCeti.CompressibleEuler.BarotropicEquationOfState.comp_materialSymbol_eq_zero_iff`: the two
   kernels.
@@ -63,21 +65,19 @@ namespace BarotropicEquationOfState
 
 variable (e : BarotropicEquationOfState)
 
-/-- The covector `ℓ = (1, -(ρ / c) N)` on the barotropic states, for a spatial vector `N`. -/
+/-- The covector `ℓ = (1, -(ρ / c) N)` on the barotropic states, for a spatial vector `N`. It is the
+restriction of the covector of the full system for the law `P(ρ, s) = p(ρ)` to the states of zero
+entropy; see `soundCovector_apply` for the formula. -/
 noncomputable def soundCovector (U : ℝ × EuclideanSpace ℝ (Fin n))
-    (N : EuclideanSpace ℝ (Fin n)) : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] ℝ where
-  toFun Y := Y.1 - U.1 / e.soundSpeed U.1 * ⟪N, Y.2⟫
-  map_add' Y Z := by
-    simp only [Prod.fst_add, Prod.snd_add, inner_add_right]
-    ring
-  map_smul' a Y := by
-    simp only [Prod.smul_fst, Prod.smul_snd, real_inner_smul_right, smul_eq_mul, RingHom.id_apply]
-    ring
+    (N : EuclideanSpace ℝ (Fin n)) : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] ℝ :=
+  e.toEquationOfState.soundCovector (withZeroEntropy n U) N ∘ₗ
+    (withZeroEntropy n : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
 
 /-- The formula `ℓ (r, y) = r - (ρ / c) ⟪N, y⟫`. -/
 theorem soundCovector_apply (U : ℝ × EuclideanSpace ℝ (Fin n)) (N : EuclideanSpace ℝ (Fin n))
     (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.soundCovector U N Y = Y.1 - U.1 / e.soundSpeed U.1 * ⟪N, Y.2⟫ := (rfl)
+    e.soundCovector U N Y = Y.1 - U.1 / e.soundSpeed U.1 * ⟪N, Y.2⟫ := by
+  simp [soundCovector, EquationOfState.soundCovector_apply]
 
 /-- The covector of the full system for the law `P(ρ, s) = p(ρ)` ignores the entropy component. -/
 theorem soundCovector_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpace ℝ (Fin n))
@@ -126,11 +126,13 @@ theorem innerExpression_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpac
   rw [EquationOfState.innerExpression_apply, residual_toEquationOfState,
     soundCovector_toEquationOfState, withZeroEntropy_apply, innerExpression_apply]
 
-/-- The barotropic inner expression only depends on the direction of the covector. -/
-theorem innerExpression_smul {a : ℝ} (ha : 0 < a) (U : ℝ × EuclideanSpace ℝ (Fin n))
+/-- The barotropic inner expression does not change when the covector is multiplied by a positive
+number. -/
+theorem innerExpression_smul_of_pos {a : ℝ} (ha : 0 < a) (U : ℝ × EuclideanSpace ℝ (Fin n))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     e.innerExpression U (a • ζ) = e.innerExpression U ζ :=
-  LinearMap.ext fun A ↦ by rw [innerExpression_apply, innerExpression_apply, waveNormal_smul ha]
+  LinearMap.ext fun A ↦ by
+    rw [innerExpression_apply, innerExpression_apply, waveNormal_smul_of_pos ha]
 
 variable {e} {U : ℝ × EuclideanSpace ℝ (Fin n)} {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
 
@@ -150,6 +152,19 @@ private theorem isFutureNullCovector_toEquationOfState
       ((U.1, U.2, s₀) : ℝ × EuclideanSpace ℝ (Fin n) × ℝ).2.1) ζ := by
   rw [soundSpeed_toEquationOfState]
   exact hζ
+
+/-- At a future null covector the barotropic symbol is `|ζ'|` times the map
+`(r, y) ↦ (c r + ρ ⟪N, y⟫, c y + ρ⁻¹ p'(ρ) r N)`. -/
+theorem materialSymbol_apply_of_isFutureNullCovector
+    (hζ : IsFutureNullCovector (e.soundSpeed U.1, U.2) ζ) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.materialSymbol U ζ Y = ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ •
+      (e.soundSpeed U.1 * Y.1 + U.1 * ⟪waveNormal ζ, Y.2⟫,
+        e.soundSpeed U.1 • Y.2 + ((U.1)⁻¹ * (deriv e.pressure U.1 * Y.1)) • waveNormal ζ) := by
+  refine withZeroEntropy_injective ?_
+  rw [← materialSymbol_toEquationOfState e 0,
+    EquationOfState.materialSymbol_apply_of_isFutureNullCovector (U := (U.1, U.2, 0))
+      (isFutureNullCovector_toEquationOfState hζ 0), map_smul]
+  simp [EquationOfState.pressureVariation_def]
 
 /-- **The kernel of the barotropic symbol on the sound sheet** is spanned by
 `r = (1, -(c / ρ) N)`. -/
@@ -186,23 +201,13 @@ theorem comp_materialSymbol_eq_zero_iff (hU : U.1 ∈ e.domain)
   constructor
   · intro h
     -- Extend the functional to the states of the full system by ignoring the entropy component.
-    let d : (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) :=
-      (LinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n) × ℝ)).prod
-        (LinearMap.fst ℝ (EuclideanSpace ℝ (Fin n)) ℝ ∘ₗ
-          LinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n) × ℝ))
-    have hd (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : d Y = (Y.1, Y.2.1) := rfl
+    let d : (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) := dropEntropy n
     have hσ (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
         d (e.toEquationOfState.materialSymbol (U.1, U.2, 0) ζ Y) =
           e.materialSymbol U ζ (Y.1, Y.2.1) := by
-      have h₁ : d (e.toEquationOfState.materialSymbol (U.1, U.2, 0) ζ Y) =
-          d (e.toEquationOfState.materialSymbol (U.1, U.2, 0) ζ
-            (withZeroEntropy n (Y.1, Y.2.1))) := by
-        rw [EquationOfState.materialSymbol_apply_of_isFutureNullCovector (U := (U.1, U.2, 0)) hζ' Y,
-          EquationOfState.materialSymbol_apply_of_isFutureNullCovector (U := (U.1, U.2, 0)) hζ'
-            (withZeroEntropy n (Y.1, Y.2.1)), map_smul, map_smul, hd, hd]
-        simp only [EquationOfState.pressureVariation_def, entropyDerivative_toEquationOfState,
-          withZeroEntropy_apply, zero_mul]
-      rw [h₁, materialSymbol_toEquationOfState, hd, withZeroEntropy_apply]
+      rw [EquationOfState.materialSymbol_apply_of_isFutureNullCovector (U := (U.1, U.2, 0)) hζ',
+        materialSymbol_apply_of_isFutureNullCovector hζ, map_smul]
+      simp [d, EquationOfState.pressureVariation_def]
     have hl : (l ∘ₗ d) ∘ₗ e.toEquationOfState.materialSymbol (U.1, U.2, 0) ζ = 0 := by
       refine LinearMap.ext fun Y ↦ ?_
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hσ]
@@ -213,7 +218,8 @@ theorem comp_materialSymbol_eq_zero_iff (hU : U.1 ∈ e.domain)
     refine Submodule.mem_span_singleton.2 ⟨a, LinearMap.ext fun Y ↦ ?_⟩
     have hY := LinearMap.congr_fun ha (Y.1, Y.2, 0)
     rw [LinearMap.smul_apply, soundCovector_toEquationOfState] at hY
-    exact hY
+    simpa only [d, LinearMap.smul_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      dropEntropy_apply] using hY
   · intro h
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 h
     refine LinearMap.ext fun Y ↦ ?_
@@ -256,9 +262,10 @@ theorem innerExpression_smulRight (hU : U.1 ∈ e.domain)
   exact EquationOfState.innerExpression_smulRight (U := (U.1, U.2, 0)) (mk_mem_domain hU 0)
     (isFutureNullCovector_toEquationOfState hζ 0) _
 
-/-- **The remaining equations determine the transverse derivative.** At a future null covector `ζ`,
-the barotropic inner expression of `A` vanishes exactly when `A + ζ ⊗ Y` has zero residual for some
-`Y`. -/
+/-- **The inner equation is the solvability condition for the transverse derivative.** At a future
+null covector `ζ`, the barotropic inner expression of `A` vanishes exactly when `A + ζ ⊗ Y` has zero
+residual for some `Y`. By `exists_sub_eq_smulRight_soundVector` such a `Y` is unique up to multiples
+of `r`. -/
 theorem innerExpression_eq_zero_iff (hU : U.1 ∈ e.domain)
     (hζ : IsFutureNullCovector (e.soundSpeed U.1, U.2) ζ)
     {A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)} :
@@ -293,11 +300,10 @@ theorem exists_sub_eq_smulRight_soundVector (hU : U.1 ∈ e.domain)
     {A A' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)}
     (hres : e.residual U A = e.residual U A') (h : ∀ w, ζ w = 0 → A w = A' w) :
     ∃ a : ℝ, A - A' = ζ.smulRight (a • e.soundVector U (waveNormal ζ)) := by
-  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := ζ) (A := A - A')
-    fun w hw ↦ sub_eq_zero.2 (h w hw)
-  have hker : Y ∈ LinearMap.ker (e.materialSymbol U ζ) := by
-    rw [LinearMap.mem_ker, materialSymbol_apply, ← hY, map_sub, hres, sub_self]
-  rw [ker_materialSymbol hU hζ, Submodule.mem_span_singleton] at hker
+  obtain ⟨Y, hker, hY⟩ :=
+    ContinuousLinearMap.exists_sub_eq_smulRight_of_map_eq (e.residual U) hres h
+  rw [← materialSymbol_apply, ← LinearMap.mem_ker, ker_materialSymbol hU hζ,
+    Submodule.mem_span_singleton] at hker
   obtain ⟨a, rfl⟩ := hker
   exact ⟨a, hY⟩
 
@@ -342,9 +348,17 @@ theorem IsSolution.innerExpression_characteristicHypersurface (h : e.IsSolution 
     (hζ : IsFutureNullCovector (e.soundSpeed (U p).1, (U p).2) (fderiv ℝ φ p)) :
     e.innerExpression (U p) (fderiv ℝ φ p)
       (fderivWithin ℝ U (characteristicHypersurface t₀ W φ) p) = 0 := by
-  rw [innerExpression_fderivWithin_eq hW hφ hp (h.mem_domain p (hD hp)) hζ
-    ((h.contDiffOn.differentiableOn one_ne_zero p (hD hp)).hasFDerivWithinAt.mono hD)]
-  exact h.innerExpression_eq_zero (hD hp) _
+  have hd : HasFDerivWithinAt (fun q ↦ ((U q).1, (U q).2, (0 : ℝ))) ((withZeroEntropy n).comp
+      (fderivWithin ℝ U (characteristicHypersurface t₀ W φ) p))
+      (characteristicHypersurface t₀ W φ) p := by
+    simpa only [Function.comp_def, withZeroEntropy_apply] using
+      (withZeroEntropy n).hasFDerivAt.comp_hasFDerivWithinAt p
+        ((h.contDiffOn.differentiableOn one_ne_zero p (hD hp)).mono hD).hasFDerivWithinAt
+  have hζ' := isFutureNullCovector_toEquationOfState hζ 0
+  rw [← innerExpression_toEquationOfState e 0, ← EquationOfState.innerExpression_fderivWithin_eq
+    (U := fun q ↦ ((U q).1, (U q).2, 0)) hW hφ hp (mk_mem_domain (h.mem_domain p (hD hp)) 0) hζ' hd]
+  exact ((isSolution_toEquationOfState_iff 0).2 h).innerExpression_characteristicHypersurface
+    hW hφ hD hp (by rwa [EquationOfState.acousticalCone_apply])
 
 end Solution
 

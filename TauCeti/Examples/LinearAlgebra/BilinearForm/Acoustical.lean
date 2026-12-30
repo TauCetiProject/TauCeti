@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
 # Examples for the acoustical form
@@ -89,8 +90,7 @@ theorem ζ_velocity : ζ (1, e₀) = -2 := by
 
 /-- The spatial part of `(-3, 1, 0)` is a unit covector. -/
 theorem norm_ζ : ‖ζ.comp (.inr ℝ ℝ _)‖ = 1 := by
-  rw [show ζ.comp (.inr ℝ ℝ _) = innerSL ℝ e₀ from ContinuousLinearMap.ext fun x ↦ by simp,
-    innerSL_apply_norm]
+  rw [InnerProductSpace.norm_comp_inr_eq (g := e₀) fun x ↦ by simp]
   simp
 
 /-- The covector `(-3, 1, 0)` is null. -/

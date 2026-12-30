@@ -320,11 +320,13 @@ theorem innerExpression_apply (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     e.innerExpression U ζ A = e.soundCovector U (waveNormal ζ) (e.residual U A) := (rfl)
 
 variable (e) in
-/-- The inner expression only depends on the direction of the covector. -/
-theorem innerExpression_smul {a : ℝ} (ha : 0 < a) (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+/-- The inner expression does not change when the covector is multiplied by a positive
+number. -/
+theorem innerExpression_smul_of_pos {a : ℝ} (ha : 0 < a) (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     e.innerExpression U (a • ζ) = e.innerExpression U ζ :=
-  LinearMap.ext fun A ↦ by rw [innerExpression_apply, innerExpression_apply, waveNormal_smul ha]
+  LinearMap.ext fun A ↦ by
+    rw [innerExpression_apply, innerExpression_apply, waveNormal_smul_of_pos ha]
 
 /-- The algebra behind `innerExpression_eq`. -/
 private theorem innerExpression_algebra {c ρ : ℝ} (hc : c ≠ 0) (hρ : ρ ≠ 0) (S x d m a b t : ℝ) :
@@ -379,9 +381,10 @@ theorem innerExpression_congr (hU : (U.1, U.2.2) ∈ e.domain)
     fun w hw ↦ sub_eq_zero.2 (h w hw)
   rw [← sub_eq_zero, ← map_sub, hY, innerExpression_smulRight hU hζ]
 
-/-- **The remaining equations determine the transverse derivative.** At a future null covector `ζ`,
-the inner expression of `A` vanishes exactly when the transverse derivative can be changed so that
-all the equations hold, that is, when `A + ζ ⊗ Y` has zero residual for some `Y`. -/
+/-- **The inner equation is the solvability condition for the transverse derivative.** At a future
+null covector `ζ`, the inner expression of `A` vanishes exactly when the transverse derivative can
+be changed so that all the equations hold, that is, when `A + ζ ⊗ Y` has zero residual for some `Y`.
+By `exists_sub_eq_smulRight_soundVector` such a `Y` is unique up to multiples of `r`. -/
 theorem innerExpression_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : IsFutureNullCovector (e.soundSpeed (U.1, U.2.2), U.2.1) ζ)
     {A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ} :
@@ -404,11 +407,10 @@ theorem exists_sub_eq_smulRight_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
     {A A' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hres : e.residual U A = e.residual U A') (h : ∀ w, ζ w = 0 → A w = A' w) :
     ∃ a : ℝ, A - A' = ζ.smulRight (a • e.soundVector U (waveNormal ζ)) := by
-  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := ζ) (A := A - A')
-    fun w hw ↦ sub_eq_zero.2 (h w hw)
-  have hker : Y ∈ LinearMap.ker (e.materialSymbol U ζ) := by
-    rw [LinearMap.mem_ker, materialSymbol_apply, ← hY, map_sub, hres, sub_self]
-  rw [ker_materialSymbol hU hζ, Submodule.mem_span_singleton] at hker
+  obtain ⟨Y, hker, hY⟩ :=
+    ContinuousLinearMap.exists_sub_eq_smulRight_of_map_eq (e.residual U) hres h
+  rw [← materialSymbol_apply, ← LinearMap.mem_ker, ker_materialSymbol hU hζ,
+    Submodule.mem_span_singleton] at hker
   obtain ⟨a, rfl⟩ := hker
   exact ⟨a, hY⟩
 

@@ -15,6 +15,11 @@ A continuous linear map `A` which vanishes on the kernel of a continuous functio
 `w ↦ ζ w • y` for some vector `y`, that is, `A = ζ.smulRight y`
 (`ContinuousLinearMap.exists_eq_smulRight`). This is the case of one functional of
 `Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker`, for continuous maps.
+
+For a linear map `R` on the space of continuous linear maps, it follows that two maps `A`, `A'` with
+`R A = R A'` which agree on the kernel of `ζ` differ by `ζ.smulRight y` for some `y` with
+`R (ζ.smulRight y) = 0` (`ContinuousLinearMap.exists_sub_eq_smulRight_of_map_eq`). For a first-order
+differential operator `R`, the map `y ↦ R (ζ.smulRight y)` is its symbol at `ζ`.
 -/
 
 public section
@@ -34,5 +39,15 @@ theorem exists_eq_smulRight {ζ : V →L[𝕜] 𝕜} {A : V →L[𝕜] F}
     fun w hw ↦ h w ((Submodule.mem_iInf _).1 hw ())
   refine ⟨y (), ContinuousLinearMap.coe_injective ?_⟩
   rw [hy, Fintype.sum_unique, coe_smulRight]
+
+/-- Let `R` be a linear map on the space of continuous linear maps `V →L[𝕜] F`. If `R A = R A'` and
+`A`, `A'` agree on the kernel of a continuous functional `ζ`, then `A - A' = ζ.smulRight y` for some
+`y` with `R (ζ.smulRight y) = 0`. -/
+theorem exists_sub_eq_smulRight_of_map_eq [IsTopologicalAddGroup F] {G : Type*} [AddCommGroup G]
+    [Module 𝕜 G] (R : (V →L[𝕜] F) →ₗ[𝕜] G) {ζ : V →L[𝕜] 𝕜} {A A' : V →L[𝕜] F} (hR : R A = R A')
+    (h : ∀ w, ζ w = 0 → A w = A' w) :
+    ∃ y, R (ζ.smulRight y) = 0 ∧ A - A' = ζ.smulRight y := by
+  obtain ⟨y, hy⟩ := exists_eq_smulRight (ζ := ζ) (A := A - A') fun w hw ↦ sub_eq_zero.2 (h w hw)
+  exact ⟨y, by rw [← hy, map_sub, hR, sub_self], hy⟩
 
 end ContinuousLinearMap

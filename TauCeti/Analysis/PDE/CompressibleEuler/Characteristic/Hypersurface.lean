@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.InnerExpression
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.TangentCone.Real
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
@@ -92,7 +92,7 @@ theorem characteristicWedge_eq_sdiff :
   simp only [mem_characteristicWedge, Set.mem_sdiff, mem_ofPred_eq, not_and, not_lt]
 
 /-- The hypersurface lies in the wedge. -/
-theorem characteristicHypersurface_subset_wedge :
+theorem characteristicHypersurface_subset_characteristicWedge :
     characteristicHypersurface t₀ W φ ⊆ characteristicWedge t₀ W φ :=
   fun _ hp ↦ ⟨hp.2.1, fun _ ↦ hp.2.2.ge⟩
 
@@ -178,12 +178,7 @@ private theorem apply_eq_of_pos (hW : IsOpen W) (hφ : ContDiffOn ℝ 1 φ W)
     (hw : fderiv ℝ φ p w = 0) (hw₁ : 0 < w.1) : A w = A' w := by
   obtain ⟨γ, h0, hγ, hmem⟩ :=
     exists_hasDerivAt_eventually_mem_characteristicHypersurface hW hφ hp hd hw hw₁
-  have hu : UniqueDiffWithinAt ℝ (Ioi 0 ∩ γ ⁻¹' characteristicHypersurface t₀ W φ) (0 : ℝ) :=
-    (uniqueDiffWithinAt_Ioi 0).inter' hmem
-  have hmaps : MapsTo γ (Ioi 0 ∩ γ ⁻¹' characteristicHypersurface t₀ W φ)
-      (characteristicHypersurface t₀ W φ) := fun _ h ↦ h.2
-  exact hu.eq_deriv _ (hA.comp_hasDerivWithinAt_of_eq 0 hγ.hasDerivWithinAt hmaps h0.symm)
-    (hA'.comp_hasDerivWithinAt_of_eq 0 hγ.hasDerivWithinAt hmaps h0.symm)
+  exact hA.unique_on hA' (tangentConeAt_mono_field (hγ.mem_posTangentConeAt h0 hmem))
 
 /-- **Derivatives along the hypersurface are unique.** If the spatial part of `dφ(p)` is nonzero,
 two derivatives of a map within the hypersurface at `p` agree on the tangent space `ker dφ(p)`. The

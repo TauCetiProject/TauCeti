@@ -363,7 +363,7 @@ private theorem exists_isPastCausalCurve_const {e : EquationOfState} {t₀ : ℝ
         abel
     have h₀ : ζ (p - (t₀, x₀)) = 0 := hp'.2.2
     have h₁ : ζ (1, U₀.2.1 - e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ) = 0 :=
-      hζ.apply_generator
+      hζ.apply_nullGenerator_eq_zero
     rw [hs, map_add, map_smul, h₀, h₁, smul_zero, add_zero]
   refine ⟨Icc t₀ p.1, fun t ↦ p.2 + (t - p.1) • (U₀.2.1 -
     e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ), left_mem_Icc.2 hp'.2.1,

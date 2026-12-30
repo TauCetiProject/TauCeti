@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.Dual.Prod
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.ODE.BoundedSlab
 import Mathlib.Analysis.Calculus.Deriv.MeanValue

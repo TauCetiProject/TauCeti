@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.Dual.Prod
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
 # The wave normal of a covector
@@ -67,8 +67,8 @@ theorem waveNormal_eq_normalize {g : E} (h : ∀ w, ζ (0, w) = ⟪g, w⟫) :
     waveNormal ζ = NormedSpace.normalize g := by
   rw [waveNormal_def, toDual_symm_comp_inr_eq h]
 
-/-- The wave normal only depends on the direction of the covector. -/
-theorem waveNormal_smul {a : ℝ} (ha : 0 < a) (ζ : (ℝ × E) →L[ℝ] ℝ) :
+/-- The wave normal does not change when the covector is multiplied by a positive number. -/
+theorem waveNormal_smul_of_pos {a : ℝ} (ha : 0 < a) (ζ : (ℝ × E) →L[ℝ] ℝ) :
     waveNormal (a • ζ) = waveNormal ζ := by
   rw [waveNormal_eq_normalize (ζ := a • ζ)
     (g := a • (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E))) fun w ↦ ?_,
