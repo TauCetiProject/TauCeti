@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.ConjugacyDescent
 import TauCeti.Algebra.Group.Conj
-import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Semisimple conjugacy classes of the L-group over an extension of algebraically closed fields
@@ -85,7 +85,7 @@ theorem isConj_mapValue_ofId_iff [Algebra.FiniteType k H] (A : Type*) [CommRing 
     mapValue_injective σ (f := R.val) Subtype.val_injective (by
       rw [map_mul, map_mul, map_inv, hd, hR, hR, hc])
   -- Specialize along a `k`-point `s` of `R`.
-  obtain ⟨s⟩ := nonempty_algHom_of_isAlgClosed (k := k) (A := R)
+  obtain ⟨s⟩ := nonempty_algHom (k := k) (K := k) (A := R)
   have hs (z : LGroup σ k) : mapValue σ s (mapValue σ (Algebra.ofId k R) z) = z := by
     rw [← MonoidHom.comp_apply, ← mapValue_comp, Algebra.comp_ofId, Algebra.ofId_self, mapValue_id,
       MonoidHom.id_apply]

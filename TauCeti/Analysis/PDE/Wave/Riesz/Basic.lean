@@ -154,6 +154,15 @@ theorem rieszConst_eq_zero_iff (n : ℕ) (α : ℂ) :
 theorem rieszConst_natCast_sub_one (n : ℕ) : rieszConst n (n - 1) = 0 :=
   (rieszConst_eq_zero_iff n _).2 (Or.inr ⟨0, by simp⟩)
 
+/-- In odd space dimension at least three the Riesz constant vanishes at order two. -/
+theorem rieszConst_two {n : ℕ} (hodd : Odd n) (h3 : 3 ≤ n) : rieszConst n 2 = 0 := by
+  obtain ⟨_ | k, hk⟩ := hodd
+  · omega
+  refine (rieszConst_eq_zero_iff _ _).mpr (.inr ⟨k, ?_⟩)
+  rw [hk]
+  push_cast
+  ring
+
 /-- For real `α` the Riesz constant is the real number
 `2^{1-α} π^{(1-n)/2} / (Γ(α/2) Γ((α - n + 1)/2))`. -/
 theorem rieszConst_ofReal (n : ℕ) (x : ℝ) :

@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 public import Mathlib.GroupTheory.GroupAction.ConjAct
-import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
-import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
 /-!
@@ -119,13 +117,8 @@ theorem isTopologicallyIrreducible_induced (hπ : π.IsUnitary) (hirr : π.IsTop
   have := hirr.nontrivial
   have : Nontrivial (PiLp 2 fun _ : G ⧸ K ↦ V) :=
     (Function.LeftInverse.injective (inducedEval_inducedSingle_self π 1)).nontrivial
-  refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2
-    ⟨this, fun W hW hinv ↦ ?_⟩
-  have : CompleteSpace W := hW.completeSpace_coe
-  -- the orthogonal projection onto `W` commutes with `G`, so it is a scalar
-  obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_induced hπ hirr hdisj (T := W.starProjection)
-    fun g f ↦ (isUnitary_induced hπ).starProjection_apply_comm hinv g f
-  exact Submodule.eq_bot_or_eq_top_of_starProjection_eq_smul (DFunLike.congr_fun hc)
+  exact (isUnitary_induced hπ).isTopologicallyIrreducible_of_forall_exists_eq_smul_one fun T hT ↦
+    exists_eq_smul_one_of_commute_induced hπ hirr hdisj fun g f ↦ (congr($(hT g) f)).symm
 
 end Mackey
 

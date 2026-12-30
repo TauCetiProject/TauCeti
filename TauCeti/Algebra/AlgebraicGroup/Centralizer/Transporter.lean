@@ -11,12 +11,13 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.Algebra.Group.Conj
-import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
@@ -329,7 +330,7 @@ theorem exists_forall_mul_mul_inv_eq {K : Type u} {H : Type v} [Field K] [IsAlgC
     refine RingHom.ker_ne_top (x.ofConv : H →+* A) ((Ideal.eq_top_iff_one _).2 ?_)
     exact iSup₂_le (fun i hi ↦ transporterIdeal_le_ker_iff_mul_mul_inv_eq.2 (hx i hi)) hs
   have := Ideal.Quotient.nontrivial_iff.2 hne
-  obtain ⟨p⟩ := nonempty_algHom_of_isAlgClosed (k := K)
+  obtain ⟨p⟩ := nonempty_algHom (k := K) (K := K)
     (A := H ⧸ ⨆ i, transporterIdeal (g i) (g' i))
   refine ⟨toConv (p.comp (Ideal.Quotient.mkₐ K _)), fun i ↦ ?_⟩
   have h := transporterIdeal_le_ker_iff_mul_mul_inv_eq (g := g i) (g' := g' i)
@@ -348,9 +349,8 @@ theorem isConj_mapValue_ofId_iff {K : Type u} {H : Type v} [Field K] [IsAlgClose
       IsConj g g' := by
   refine ⟨fun h ↦ ?_, MonoidHom.map_isConj _⟩
   obtain ⟨x, hx⟩ := isConj_iff.1 h
-  obtain ⟨y, hy⟩ := exists_forall_mul_mul_inv_eq (ι := Unit) (g := fun _ ↦ g) (g' := fun _ ↦ g')
-    fun _ ↦ ⟨A, _, ‹_›, _, x, fun _ _ ↦ hx⟩
-  exact isConj_iff.2 ⟨y, hy ()⟩
+  obtain ⟨y, -, hy⟩ := exists_specialization_conj (K := K) x
+  exact isConj_iff.2 ⟨y, by simpa [Algebra.ofId_self, AlgHom.mapValue_id] using hy g g' hx⟩
 
 /-- **The conjugacy classes over an algebraically closed field inject into those over an
 extension.** Let `H` be of finite type over an algebraically closed field `K`, and let `A` be a

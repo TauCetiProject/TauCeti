@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
 import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Rigidity
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
-import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Rigidity of homomorphisms from a diagonalizable group
@@ -180,7 +180,7 @@ theorem exists_forall_mul_mapDomain_mul_inv_eq [IsAlgClosed K] {X : Type u} [Com
   obtain ⟨A, hA, φA, hφA, hΦ⟩ := exists_fg_subalgebra_descent Φ
   have : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hA
   -- Specialize along a `k`-point `s` of `A`.
-  obtain ⟨s⟩ := nonempty_algHom_of_isAlgClosed (k := k) (A := A)
+  obtain ⟨s⟩ := nonempty_algHom (k := k) (K := k) (A := A)
   let ψ := (specialization s φA).hom
   obtain ⟨g, hg⟩ := exists_forall_mul_pointsHomOfBaseChange_mul_inv_eq φA.hom
     ((Algebra.ofId k K).comp s) A.val
