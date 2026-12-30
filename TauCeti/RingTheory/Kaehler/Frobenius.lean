@@ -75,6 +75,30 @@ theorem kaehlerEquivFieldRangeFrobenius_symm_D
   rw [kaehlerEquivFieldRangeFrobenius, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
     Derivation.liftKaehlerDifferential_comp_D, Derivation.coe_ofMapAlgebraMap]
 
+/-- When the base ring is already `(frobenius k p).fieldRange`, `kaehlerEquivFieldRangeFrobenius`
+is the identity equivalence. -/
+@[simp]
+theorem kaehlerEquivFieldRangeFrobenius_self :
+    kaehlerEquivFieldRangeFrobenius p (frobenius k p).fieldRange k (fun r ↦ r.property) =
+      LinearEquiv.refl k _ := by
+  apply LinearEquiv.toLinearMap_injective
+  apply Derivation.liftKaehlerDifferential_unique
+  ext x
+  simpa using kaehlerEquivFieldRangeFrobenius_D p (frobenius k p).fieldRange k
+    (fun r ↦ r.property) x
+
+/-- Compatibility of `kaehlerEquivFieldRangeFrobenius` with changing the base along a tower
+`R → S → k` whose intermediate ring `S` maps into `k ^ p`. -/
+theorem kaehlerEquivFieldRangeFrobenius_comp_map {S : Type*} [CommRing S] [Algebra R S]
+    [Algebra S k] [IsScalarTower R S k]
+    (hS : ∀ s : S, algebraMap S k s ∈ (frobenius k p).fieldRange)
+    (hR : ∀ r : R, algebraMap R k r ∈ (frobenius k p).fieldRange) :
+    (kaehlerEquivFieldRangeFrobenius p S k hS).toLinearMap.comp (KaehlerDifferential.map R S k k) =
+      (kaehlerEquivFieldRangeFrobenius p R k hR).toLinearMap := by
+  apply Derivation.liftKaehlerDifferential_unique
+  ext x
+  simp
+
 end TauCeti
 
 end
