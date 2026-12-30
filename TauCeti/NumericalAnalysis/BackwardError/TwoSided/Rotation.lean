@@ -20,6 +20,9 @@ take a real symmetric matrix `A` to a diagonal one, the diagonal entries approxi
 eigenvalues of `A` with error at most `((1 + 2 K + K²)^N - 1) ‖A‖`. All matrix norms are Frobenius
 norms (`open scoped Matrix.Norms.Frobenius`).
 
+The two-pass computation model and its backward error proof follow
+`TauCeti.IsComputedTwoSidedReflection` and `TauCeti.IsComputedTwoSidedReflection.exists_eq`.
+
 ## Main definitions
 
 * `TauCeti.IsComputedTwoSidedRotation u η p q c s B B'`: `B'` is a computed value of
@@ -28,8 +31,8 @@ norms (`open scoped Matrix.Norms.Frobenius`).
 ## Main results
 
 * `TauCeti.IsComputedTwoSidedRotation.exists_eq`: the backward error of one two-sided rotation.
-* `TauCeti.abs_eigenvalues₀_sub_le_of_isComputedTwoSidedRotation`: the eigenvalue error of a
-  diagonalization by two-sided rotations.
+* `Matrix.IsHermitian.abs_eigenvalues₀_sub_le_of_isComputedTwoSidedRotation`: the eigenvalue
+  error of a diagonalization by two-sided rotations.
 
 ## References
 
@@ -44,9 +47,9 @@ public section
 open Matrix
 open scoped Matrix.Norms.Frobenius
 
-namespace TauCeti
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+namespace TauCeti
 
 /-- `B'` is a computed value of the similarity `G * B * Gᵀ` by the plane rotation
 `G = givens p q c s`, where `p ≠ q` and `c² + s² = 1`, under the standard model with unit roundoff
@@ -81,13 +84,18 @@ theorem IsComputedTwoSidedRotation.exists_eq {u η : ℝ} {p q : ι} {c s : ℝ}
   rw [conjTranspose_eq_transpose_of_trivial, vecMul_transpose]
   exact (hD i).norm_sub_givens_mulVec_le h.ne h.sq_add_sq hc hs h2
 
+end TauCeti
+
+open TauCeti
+
 /-- **Eigenvalue error of a diagonalization by computed two-sided rotations.** Let `2 u < 1`, let
 `B 0` be real symmetric, and let `N` computed two-sided rotations, in any planes and with any
 angles, lead from `B 0` to `B N = diagonal d`. With `K = √2 ((1 + η) (1 + γ₂) - 1)` and `Q` the
 product `G_(N-1) ⋯ G_0` of the exact rotations, `B 0 + ΔA = Qᵀ * diagonal d * Q` is symmetric for
 some `ΔA` with `‖ΔA‖ ≤ ((1 + (2 K + K²))^N - 1) ‖B 0‖`, and the entries of `d`, sorted decreasingly,
 differ from the decreasingly sorted eigenvalues of `B 0` by at most the same bound. -/
-theorem abs_eigenvalues₀_sub_le_of_isComputedTwoSidedRotation {u η : ℝ} {N : ℕ}
+theorem Matrix.IsHermitian.abs_eigenvalues₀_sub_le_of_isComputedTwoSidedRotation
+    {u η : ℝ} {N : ℕ}
     {p q : Fin N → ι} {c s : Fin N → ℝ} {B : Fin (N + 1) → Matrix ι ι ℝ} {d : ι → ℝ}
     (hA : (B 0).IsHermitian)
     (hB : ∀ k : Fin N,
@@ -104,5 +112,3 @@ theorem abs_eigenvalues₀_sub_le_of_isComputedTwoSidedRotation {u η : ℝ} {N 
   exact abs_eigenvalues₀_sub_le_of_two_sided_steps hA
     (fun k ↦ givens (p k) (q k) (c k) (s k))
     (fun k ↦ givens_transpose_mul_self (hB k).ne (hB k).sq_add_sq) B E rfl hBE hE hd
-
-end TauCeti
