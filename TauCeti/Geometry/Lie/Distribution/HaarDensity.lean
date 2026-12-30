@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.RepresentationTheory.Compact.Averaging
 
 /-!
@@ -49,15 +48,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {K : Subgroup G}
 
 /-- The restriction of smooth functions to `K`. -/
-private def restrict : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C(K, ℂ) where
-  toFun f := (ContMDiffMap.forgetManifoldWeakWhitney f).comp ⟨Subtype.val, continuous_subtypeVal⟩
-  map_add' f g := by ext; simp
-  map_smul' c f := by ext; simp
-  cont := (ContinuousMap.continuous_precomp _).comp
-    ContMDiffMap.forgetManifoldWeakWhitney.continuous
+private def restrict : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C(K, ℂ) :=
+  ContinuousMap.compCLM ℂ ℂ ⟨Subtype.val, continuous_subtypeVal⟩ ∘L ContMDiffMap.toContinuousMapCLM
 
 private theorem restrict_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (k : K) : restrict f k = f k :=
-  ContMDiffMap.forgetManifoldWeakWhitney_apply f k
+  ContMDiffMap.toContinuousMapCLM_apply f k
 
 variable [IsTopologicalGroup G] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
 

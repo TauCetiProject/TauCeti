@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.RepresentationTheory.BaseChange
-import TauCeti.RepresentationTheory.Intertwining.Tprod
 import TauCeti.RepresentationTheory.Tensor.GFinite
 
 /-!
@@ -141,7 +140,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- Let `B x T` be bilinear in `x ∈ ℂ ⊗ 𝔤` and the distribution `T`, and covariant for the adjoint
 action of `K` and a representation `ρ` of `K` on the distributions. If `T` is `K`-finite, then so is
-`B x T`, because `x ⊗ T` is and `B` intertwines the actions. -/
+`B x T`, because `x` is and `B` is equivariant. -/
 private theorem isGFinite_apply_of_covariant {K : Subgroup G}
     {ρ : Representation ℂ K (CompactlySupportedDistribution I G)}
     (B : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ]
@@ -159,8 +158,7 @@ private theorem isGFinite_apply_of_covariant {K : Subgroup G}
     induction x with
     | tmul c X => simp [Ad, hB, -Lie.adjointContinuousLinearMap_apply]
     | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
-  simpa using ((Representation.IsGFinite.of_finiteDimensional (ρ := Ad) x).tmul hT).map
-    (.tprodLift Ad ρ ρ B hB')
+  exact .map₂ B hB' (.of_finiteDimensional (ρ := Ad) x) hT
 
 omit [CompactSpace K] in
 private theorem supportedOn_ofLieAlgebra (X : GroupLieAlgebra I G) :
