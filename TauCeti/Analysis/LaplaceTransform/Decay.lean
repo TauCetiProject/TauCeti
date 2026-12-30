@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -38,6 +39,8 @@ bounded interval, by translating the parameter.
   in the closed half-plane to the right of a point of convergence.
 * `TauCeti.tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact`: decay of the truncated
   transform in every closed half-plane `x ≤ Re s`.
+* `TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_pow`: the transform of a function bounded
+  by `tⁿ` is at most `n!/(Re s)^{n+1}`.
 
 ## References
 
@@ -179,5 +182,17 @@ theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact {f : ℝ → E} {T 
   refine h.hasLaplace.tendsto_integral_Ioi_cocompact.congr fun s ↦ ?_
   rw [hind, setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 Ioc_subset_Ioi_self,
     ← intervalIntegral.integral_of_le hT]
+
+omit [CompleteSpace E] in
+/-- **Laplace transform of a function bounded by a power.** If `‖f(t)‖ ≤ tⁿ` for `t > 0`, then
+`‖∫₀^∞ e^{-st} f(t) dt‖ ≤ n!/(Re s)^{n+1}` for `Re s > 0`. -/
+theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_pow {f : ℝ → E} (n : ℕ)
+    (hf : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ t ^ n) {s : ℂ} (hs : 0 < s.re) :
+    ‖∫ t in Ioi (0 : ℝ), exp (-s * t) • f t‖ ≤ n.factorial / s.re ^ (n + 1) := by
+  rw [← integral_pow_mul_exp_neg_mul_Ioi n hs]
+  refine norm_integral_le_of_norm_le (integrableOn_pow_mul_exp_neg_mul_Ioi n hs) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  rw [norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, mul_comm]
+  exact mul_le_mul_of_nonneg_right (hf t ht) (Real.exp_pos _).le
 
 end TauCeti

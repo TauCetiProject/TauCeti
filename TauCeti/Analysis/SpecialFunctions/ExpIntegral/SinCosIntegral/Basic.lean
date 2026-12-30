@@ -463,7 +463,8 @@ theorem cosIntegralCin_neg (z : ℂ) : cosIntegralCin (-z) = cosIntegralCin z :=
 theorem sinhIntegral_neg (z : ℂ) : sinhIntegral (-z) = -sinhIntegral z := by
   simp only [sinhIntegral_def, neg_mul, Complex.sinh_neg, neg_div, intervalIntegral.integral_neg]
 
-/-- `si(−z) = −si(z) − π`, from the oddness of `Si`. -/
+/-- `si(−z) = −si(z) − π`. -/
+@[simp]
 theorem sinIntegralTail_neg (z : ℂ) : sinIntegralTail (-z) = -sinIntegralTail z - π := by
   rw [sinIntegralTail_def, sinIntegralTail_def, sinIntegral_neg]
   ring
