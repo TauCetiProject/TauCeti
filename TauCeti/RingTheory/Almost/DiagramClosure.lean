@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
-public import Mathlib.CategoryTheory.ObjectProperty.LimitsOfShape
 public import TauCeti.RingTheory.Almost.BasicSetup
-import TauCeti.Algebra.Category.ModuleCat.End
+import TauCeti.Algebra.Category.ModuleCat.Annihilated
 
 /-!
 # Limits and colimits of almost zero modules
@@ -20,6 +18,11 @@ give closure of the almost zero modules in `ModuleCat V` under diagrams of shape
   including products for discrete shapes.
 * `TauCeti.Almost.BasicSetup.almostZero_isClosedUnderColimitsOfShape` gives closure under colimits,
   including coproducts for discrete shapes.
+
+## References
+
+* O. Gabber and L. Ramero, *Almost ring theory*, §2.4, Lemma 2.4.2.
+* The reduction to ideal torsion follows `TauCeti.Almost.BasicSetup.almostZero_isSerreClass`.
 -/
 
 public section
@@ -32,32 +35,22 @@ namespace TauCeti.Almost.BasicSetup
 
 variable {V : Type u} [CommRing V] (S : BasicSetup V)
 
+/-- Rewrite the object property once to apply both ideal closure theorems. -/
+private theorem almostZero_eq_isTorsionBySet :
+    (S.almostZero : ObjectProperty (ModuleCat.{v} V)) =
+      fun M : ModuleCat.{v} V ↦ Module.IsTorsionBySet V M (S.ideal : Set V) :=
+  funext fun M ↦ propext ((S.almostZero_iff M).trans isAlmostZero_iff_isTorsionBySet)
+
 /-- A limit of almost zero modules is almost zero for any diagram shape. -/
 instance almostZero_isClosedUnderLimitsOfShape (J : Type*) [Category* J] :
-    (S.almostZero : ObjectProperty (ModuleCat.{v} V)).IsClosedUnderLimitsOfShape J where
-  limitsOfShape_le := by
-    rintro M ⟨h⟩
-    rw [S.almostZero_iff]
-    refine S.isAlmostZero_iff_le_annihilator.mpr fun r hr ↦
-      ModuleCat.smul_id_eq_zero_iff_mem_annihilator.mp (h.isLimit.hom_ext fun j ↦ ?_)
-    have hj : r • 𝟙 (h.diag.obj j) = 0 :=
-      ModuleCat.smul_id_eq_zero_iff_mem_annihilator.mpr
-        (S.isAlmostZero_iff_le_annihilator.mp ((S.almostZero_iff _).mp (h.prop_diag_obj j)) hr)
-    rw [Linear.smul_comp, Category.id_comp, Limits.zero_comp]
-    rw [← Category.comp_id (h.π.app j), ← Linear.comp_smul, hj, Limits.comp_zero]
+    (S.almostZero : ObjectProperty (ModuleCat.{v} V)).IsClosedUnderLimitsOfShape J := by
+  rw [S.almostZero_eq_isTorsionBySet]
+  exact S.ideal.isClosedUnderLimitsOfShape_isTorsionBySet J
 
 /-- A colimit of almost zero modules is almost zero for any diagram shape. -/
 instance almostZero_isClosedUnderColimitsOfShape (J : Type*) [Category* J] :
-    (S.almostZero : ObjectProperty (ModuleCat.{v} V)).IsClosedUnderColimitsOfShape J where
-  colimitsOfShape_le := by
-    rintro M ⟨h⟩
-    rw [S.almostZero_iff]
-    refine S.isAlmostZero_iff_le_annihilator.mpr fun r hr ↦
-      ModuleCat.smul_id_eq_zero_iff_mem_annihilator.mp (h.isColimit.hom_ext fun j ↦ ?_)
-    have hj : r • 𝟙 (h.diag.obj j) = 0 :=
-      ModuleCat.smul_id_eq_zero_iff_mem_annihilator.mpr
-        (S.isAlmostZero_iff_le_annihilator.mp ((S.almostZero_iff _).mp (h.prop_diag_obj j)) hr)
-    rw [Linear.comp_smul, Category.comp_id, Limits.comp_zero]
-    rw [← Category.id_comp (h.ι.app j), ← Linear.smul_comp, hj, Limits.zero_comp]
+    (S.almostZero : ObjectProperty (ModuleCat.{v} V)).IsClosedUnderColimitsOfShape J := by
+  rw [S.almostZero_eq_isTorsionBySet]
+  exact S.ideal.isClosedUnderColimitsOfShape_isTorsionBySet J
 
 end TauCeti.Almost.BasicSetup
