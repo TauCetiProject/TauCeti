@@ -25,8 +25,8 @@ fibres of this truncation are the perfections of Grassmannians of quotients
 point by successive fibrations in perfected Grassmannians, one for each column of `μ`.
 
 If `p = 0` in `k`, then `D_μ` is the perfection of a smooth projective scheme
-(`TauCeti.AffineGrassmannian.exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso`),
-and its map to `Gr_{≤μ}` is relatively projective, up to perfection
+(`TauCeti.AffineGrassmannian.exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso`).
+For every `k`, its map to `Gr_{≤μ}` is relatively projective, up to perfection
 (`TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`).
 
 ## Main results

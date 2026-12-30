@@ -9,34 +9,36 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolut
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Perfect
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.SmoothProjective
-import TauCeti.AlgebraicGeometry.Scheme.Characteristic
+import TauCeti.AlgebraicGeometry.Morphisms.Projective.Composition
 
 /-!
 # The Demazure resolution is relatively projective over the bounded piece
 
-Let `p` be a prime, `μ : Fin n → ℕ`, and let `k` be a commutative ring with `p = 0`. This file shows
-that the Demazure resolution `D_μ → Gr_{≤μ}` in the Witt vector affine Grassmannian of `GL_n` is
-projective and surjective, in the following relative sense. Let `Y` be a `k`-scheme with a map to
-`Gr_{≤μ}`, that is, a natural family of lattices in `Gr_{≤μ}(A)` for the points of `Y` over perfect
-`k`-algebras `A`. Then the base change `D_μ ×_{Gr_{≤μ}} Y` is the functor of points on perfect
-`k`-algebras of a `k`-scheme `Z`, and `Z → Y` is projective and surjective. In particular every such
-base change has a proper model `Z → Y`, which induces it on points over perfect `k`-algebras. This
-does not say that the perfection of `Z → Y` is proper, as it need not be of finite type. No
-representability of `Gr_{≤μ}` is needed. If `Y` maps to the locus `Gr_μ` of exact type, then the
-perfection of `Z → Y` is an isomorphism.
+Let `p` be a prime, `μ : Fin n → ℕ`, and let `k` be a commutative ring. This file shows that the
+Demazure resolution `D_μ → Gr_{≤μ}` in the Witt vector affine Grassmannian of `GL_n` is projective
+and surjective, in the following relative sense. Let `Y` be a `k`-scheme with a map to `Gr_{≤μ}`,
+that is, a natural family of lattices in `Gr_{≤μ}(A)` for the points of `Y` over perfect
+`k`-algebras `A` of characteristic `p`. Then the base change `D_μ ×_{Gr_{≤μ}} Y` is the functor of
+points on these algebras of a `k`-scheme `Z`, and `Z → Y` is projective. It is surjective if `p = 0`
+in all residue fields of `Y`, for instance if `p` is nilpotent in `k`. In particular every such base
+change has a proper model `Z → Y`, which induces it on points over perfect `k`-algebras. This does
+not say that the perfection of `Z → Y` is proper, as it need not be of finite type. No
+representability of `Gr_{≤μ}` is needed. If `Y` maps to the locus `Gr_μ` of exact type and `p = 0`
+on `Y`, then the perfection of `Z → Y` is an isomorphism.
 
-The proof uses a smooth projective scheme `X` with the same points as `D_μ`. Equality of two
-lattices is a closed condition, so the points of `X ×_k Y` whose two images in the Grassmannian
-agree form a closed subscheme `Z`, and `Z → Y` factors as a closed immersion into `X ×_k Y`
-followed by the projection, which is a base change of `X → Spec k`.
+The proof uses a projective `k`-scheme `X` with the same points as `D_μ`, which is smooth over the
+closed subscheme `Spec (k ⧸ p)` of `Spec k`. Equality of two lattices is a closed condition, so the
+points of `X ×_k Y` whose two images in the Grassmannian agree form a closed subscheme `Z`, and
+`Z → Y` factors as a closed immersion into `X ×_k Y` followed by the projection, which is a base
+change of `X → Spec k`.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.exists_isProjective_isPullback_wittDemazureResolution`: for a scheme
   `Y` over the functor of all lattices, the base change of `D_μ` to `Y` is projective over `Y`.
 * `TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`: for
-  a scheme `Y` over `Gr_{≤μ}`, the base change of `D_μ` to `Y` is projective and surjective over
-  `Y`.
+  a scheme `Y` over `Gr_{≤μ}` with `p = 0` in its residue fields, the base change of `D_μ` to `Y` is
+  projective and surjective over `Y`.
 * `TauCeti.AffineGrassmannian.surjective_of_isPullback_wittDemazureResolution`: every morphism of
   schemes `Z ⟶ Y` which represents the base change is surjective.
 * `CategoryTheory.IsPullback.isIso_perfection_wittDemazureResolution`: if `Y` maps to `Gr_μ`, the
@@ -63,8 +65,7 @@ variable {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type u} [CommRing 
 
 /-- The base change of a map from `D_μ` to a functor `F` with closed diagonal along a map from a
 scheme `Y` to `F` is projective over `Y`. -/
-private theorem exists_isProjective_isPullback (hk : (p : k) = 0)
-    {F : PerfectFpAlgCat.{u} p k ⥤ Type u}
+private theorem exists_isProjective_isPullback {F : PerfectFpAlgCat.{u} p k ⥤ Type u}
     (hF : ∀ {S : PerfectFpAlgCat.{u} p k} (x x' : F.obj S), ∃ I : Ideal S.obj,
       ∀ {T : PerfectFpAlgCat.{u} p k} (φ : S ⟶ T),
         F.map φ x = F.map φ x' ↔ I ≤ RingHom.ker (φ.hom.hom : S.obj →+* T.obj))
@@ -74,29 +75,33 @@ private theorem exists_isProjective_isPullback (hk : (p : k) = 0)
       (x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k),
       TauCeti.AlgebraicGeometry.IsProjective f.left ∧
         IsPullback x ((perfectPointsFunctor p k).map f) π y := by
-  obtain ⟨X, g, -, hg, ⟨e⟩⟩ :=
-    exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso (n := n) μ hk
+  -- `D_μ` has a smooth projective model over the closed subscheme `Spec (k ⧸ p)` of `Spec k`.
+  obtain ⟨X, g, -, _, ⟨e⟩⟩ :=
+    exists_smooth_isProjective_quotient_wittDemazureResolution_iso p μ k
+  let j := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(p : k)})))
+  have : IsClosedImmersion j := .spec_of_surjective _ Ideal.Quotient.mk_surjective
   obtain ⟨Z, q, f, hqf, h⟩ :=
-    exists_isClosedImmersion_lift_isPullback (X := .mk g) hF (e.inv ≫ π) y
+    exists_isClosedImmersion_lift_isPullback (X := .mk (g ≫ j)) hF (e.inv ≫ π) y
   refine ⟨Z, f, (perfectPointsFunctor p k).map q ≫ e.inv, ?_,
     .of_iso h (.refl _) e.symm (.refl _) (.refl _) ?_ ?_ ?_ ?_⟩
-  · have : TauCeti.AlgebraicGeometry.IsProjective (Over.mk g).hom := hg
+  · have : TauCeti.AlgebraicGeometry.IsProjective (Over.mk (g ≫ j)).hom :=
+      inferInstanceAs (TauCeti.AlgebraicGeometry.IsProjective (g ≫ j))
     rw [← pullback.lift_snd q.left f.left ((Over.w q).trans (Over.w f).symm)]
     infer_instance
   all_goals simp
 
-/-- **The Demazure resolution is relatively projective over the functor of lattices.** Let `p = 0`
-in `k`, and let `y` be a map from the points of a `k`-scheme `Y` to the functor of Witt vector
-lattices. Then there is a projective morphism `f : Z ⟶ Y` such that the points of `Z` over perfect
-`k`-algebras are the points of `Y` with a point of `D_μ` over the same lattice. -/
-theorem exists_isProjective_isPullback_wittDemazureResolution (μ : Fin n → ℕ) (hk : (p : k) = 0)
+/-- **The Demazure resolution is relatively projective over the functor of lattices.** Let `y` be a
+map from the points of a `k`-scheme `Y` to the functor of Witt vector lattices. Then there is a
+projective morphism `f : Z ⟶ Y` such that the points of `Z` over perfect `k`-algebras are the points
+of `Y` with a point of `D_μ` over the same lattice. -/
+theorem exists_isProjective_isPullback_wittDemazureResolution (μ : Fin n → ℕ)
     (y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraWittLatticeFunctor p n k) :
     ∃ (Z : Over (Spec (.of k))) (f : Z ⟶ Y)
       (x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k),
       TauCeti.AlgebraicGeometry.IsProjective f.left ∧
         IsPullback x ((perfectPointsFunctor p k).map f)
           (perfectAlgebraWittDemazureResolutionToLattice p n μ k) y :=
-  exists_isProjective_isPullback hk exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff _ y
+  exists_isProjective_isPullback exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff _ y
 
 section Schubert
 
@@ -113,25 +118,23 @@ theorem surjective_of_isPullback_wittDemazureResolution
   surjective_left_of_isPullback hY h fun K _ _ _ _ ↦
     perfectAlgebraWittDemazureResolutionToSchubert_app_surjective (Field.toIsField K)
 
-/-- **The Demazure resolution `D_μ → Gr_{≤μ}` is relatively projective and surjective.** Let `p = 0`
-in `k`, and let `y` be a map from the points of a `k`-scheme `Y` to `Gr_{≤μ}`. Then there is a
-projective surjective morphism `f : Z ⟶ Y` such that the points of `Z` over perfect `k`-algebras are
-those of `D_μ ×_{Gr_{≤μ}} Y`. -/
-theorem exists_isProjective_surjective_isPullback_wittDemazureResolution (hk : (p : k) = 0)
+/-- **The Demazure resolution `D_μ → Gr_{≤μ}` is relatively projective and surjective.** Let `Y` be
+a `k`-scheme with `p = 0` in all its residue fields, for instance any `k`-scheme if `p` is nilpotent
+in `k`, and let `y` be a map from the points of `Y` to `Gr_{≤μ}`. Then there is a projective
+surjective morphism `f : Z ⟶ Y` such that the points of `Z` over perfect `k`-algebras are those of
+`D_μ ×_{Gr_{≤μ}} Y`. -/
+theorem exists_isProjective_surjective_isPullback_wittDemazureResolution
+    (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     (y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraSchubertWittLattice p n μ k) :
     ∃ (Z : Over (Spec (.of k))) (f : Z ⟶ Y)
       (x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k),
       TauCeti.AlgebraicGeometry.IsProjective f.left ∧ Surjective f.left ∧
         IsPullback x ((perfectPointsFunctor p k).map f)
           (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y := by
-  obtain ⟨Z, f, x, hf, h⟩ := exists_isProjective_isPullback hk
+  obtain ⟨Z, f, x, hf, h⟩ := exists_isProjective_isPullback
     exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y
-  have hY : (p : Γ(Y.left, ⊤)) = 0 := Scheme.natCast_eq_zero_of_hom Y.hom <|
-    ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of k)).2
-      hk).natCast_eq_zero ⊤
-  refine ⟨Z, f, x, hf, surjective_of_isPullback_wittDemazureResolution (fun t ↦ ?_) h, h⟩
-  simpa using congrArg (Y.left.Γevaluation t) hY
+  exact ⟨Z, f, x, hf, surjective_of_isPullback_wittDemazureResolution hY h, h⟩
 
 end Schubert
 

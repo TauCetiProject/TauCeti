@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.GrassmannianBundle
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Perfection
+import TauCeti.AlgebraicGeometry.Morphisms.Projective.Composition
 import TauCeti.AlgebraicGeometry.Scheme.Characteristic
 
 /-!
@@ -23,8 +24,13 @@ a scheme. The proof goes up the tower of the `D_{min(μ, m)}`. Each step
 perfected Grassmannian of a vector bundle on the perfection of a smooth projective scheme is again
 the perfection of a smooth projective scheme.
 
+If `p` is not zero in `k`, there is still such a scheme over `k ⧸ p`, because `Spec k` and
+`Spec (k ⧸ p)` have the same points over perfect `k`-algebras of characteristic `p`.
+
 ## Main results
 
+* `TauCeti.AffineGrassmannian.exists_smooth_isProjective_quotient_wittDemazureResolution_iso`:
+  for every `k`, the Demazure resolution `D_μ` has a smooth projective model over `k ⧸ p`.
 * `TauCeti.AffineGrassmannian.exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso`:
   the Demazure resolution `D_μ` has a smooth projective model.
 
@@ -43,6 +49,66 @@ namespace TauCeti.AffineGrassmannian
 
 universe u
 
+/-- **The Witt vector Demazure resolutions have smooth projective models over the locus `p = 0`.**
+For every commutative ring `k` there is a smooth projective scheme over `k ⧸ p` which, as a
+`k`-scheme, has the same points over perfect `k`-algebras as the Demazure resolution `D_μ`. -/
+theorem exists_smooth_isProjective_quotient_wittDemazureResolution_iso (p : ℕ) {n : ℕ}
+    [Fact p.Prime] (μ : Fin n → ℕ) (k : Type u) [CommRing k] :
+    ∃ (X : Scheme.{u}) (x : X ⟶ Spec (.of (k ⧸ Ideal.span {(p : k)}))) (_ : Smooth x)
+        (_ : TauCeti.AlgebraicGeometry.IsProjective x),
+      Nonempty (perfectAlgebraWittDemazureResolution p n μ k ≅ (perfectPointsFunctor p k).obj
+        (Over.mk (x ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk _))))) := by
+  let j := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(p : k)})))
+  have hS : (p : Γ(Spec (.of (k ⧸ Ideal.span {(p : k)})), ⊤)) = 0 :=
+    ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of _)).2
+      (Ideal.Quotient.natCast_singleton_self p)).natCast_eq_zero ⊤
+  -- Induct on a bound for the parts of `μ`.
+  obtain ⟨m, hm⟩ : ∃ m, ∀ j, μ j ≤ m := ⟨univ.sup μ, fun j ↦ le_sup (mem_univ j)⟩
+  induction m generalizing μ with
+  | zero =>
+    -- Both functors have exactly one point over every algebra.
+    let h (A : PerfectFpAlgCat.{u} p k) :
+        Unique (((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) :=
+      ⟨⟨Over.mkIdTerminal.from _⟩, fun _ ↦ Over.mkIdTerminal.hom_ext _ _⟩
+    have e (A : PerfectFpAlgCat.{u} p k) : Nonempty
+        ((perfectAlgebraWittDemazureResolution p n μ k).obj A ≅
+          ((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) := by
+      obtain ⟨_⟩ : Nonempty (Unique ((perfectAlgebraWittDemazureResolution p n μ k).obj A)) :=
+        DemazureSublattice.nonempty_unique_of_forall_eq_zero fun j ↦ Nat.le_zero.1 (hm j)
+      exact ⟨(Equiv.ofUnique _ _).toIso⟩
+    let e' : perfectAlgebraWittDemazureResolution p n μ k ≅
+        (perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k)))) :=
+      NatIso.ofComponents (fun A ↦ (e A).some) fun {_ A} _ ↦
+        ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _
+    have := isIso_perfectPointsFunctor_map_specMap_quotientMk p k
+    exact ⟨_, 𝟙 _, inferInstance, inferInstance,
+      ⟨e' ≪≫ (asIso ((perfectPointsFunctor p k).map
+        (Over.homMk j (Category.comp_id j) : Over.mk j ⟶ Over.mk (𝟙 _)))).symm ≪≫
+        (perfectPointsFunctor p k).mapIso (Over.isoMk (.refl _))⟩⟩
+  | succ m ih =>
+    obtain ⟨X, x, _, _, ⟨e₀⟩⟩ := ih (fun j ↦ min (μ j) m) fun _ ↦ min_le_right _ _
+    have hX : (p : Γ(X, ⊤)) = 0 := Scheme.natCast_eq_zero_of_hom x hS
+    let P : Over (Spec (.of k)) := Over.mk (X.fromPerfection p hX ≫ x ≫ j)
+    have : Scheme.IsPerfect P.left p := X.isPerfect_perfection p hX
+    let e₁ : _ ≅ (perfectPointsFunctor p k).obj P :=
+      e₀ ≪≫ (perfectPointsFunctorFromPerfectionIso p (Over.mk (x ≫ j)) hX).symm
+    obtain ⟨e, -⟩ := exists_iso_grassmannianOver_reducedLatticeBundle hm e₁
+    let E := reducedLatticeBundle
+      (e₁.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n _ k)
+    have hG : (p : Γ(Scheme.Modules.grassmannian E.obj #{j | m < μ j}, ⊤)) = 0 :=
+      Scheme.natCast_eq_zero_of_hom (Scheme.Modules.grassmannianToBase _ _ ≫
+        X.fromPerfection p hX ≫ x) hS
+    obtain ⟨Y, y, hy, hy', hY, φ, hφ⟩ :=
+      Scheme.exists_smooth_isProjective_perfection_grassmannian_iso x (.refl _) E
+        #{j | m < μ j} hG
+    let φ' : Over.mk ((Scheme.Modules.grassmannian E.obj #{j | m < μ j}).fromPerfection p hG ≫
+        Scheme.Modules.grassmannianToBase E.obj #{j | m < μ j} ≫ P.hom) ≅
+          Over.mk (Y.fromPerfection p hY ≫ y ≫ j) :=
+      Over.isoMk φ (by simpa [P] using congr($hφ ≫ j))
+    exact ⟨Y, y, hy, hy', ⟨e ≪≫ (perfectPointsFunctorFromPerfectionIso p
+      (E.obj.grassmannianOver P #{j | m < μ j}) hG).symm ≪≫ (perfectPointsFunctor p k).mapIso φ' ≪≫
+        perfectPointsFunctorFromPerfectionIso p (Over.mk (y ≫ j)) hY⟩⟩
+
 /-- **The Witt vector Demazure resolutions have smooth projective models.** For every commutative
 ring `k` with `p = 0` there is a smooth projective `k`-scheme with the same points over perfect
 `k`-algebras as the Demazure resolution `D_μ`. -/
@@ -52,47 +118,11 @@ theorem exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso {p n
         (_ : TauCeti.AlgebraicGeometry.IsProjective x),
       Nonempty (perfectAlgebraWittDemazureResolution p n μ k ≅
         (perfectPointsFunctor p k).obj (Over.mk x)) := by
-  have hS : (p : Γ(Spec (.of k), ⊤)) = 0 :=
-    ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of k)).2
-      hk).natCast_eq_zero ⊤
-  -- Induct on a bound for the parts of `μ`.
-  obtain ⟨m, hm⟩ : ∃ m, ∀ j, μ j ≤ m := ⟨univ.sup μ, fun j ↦ le_sup (mem_univ j)⟩
-  induction m generalizing μ with
-  | zero =>
-    -- Both functors have exactly one point over every algebra.
-    have h (S : PerfectFpAlgCat.{u} p k) :
-        Subsingleton (((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj S) :=
-      ⟨Over.mkIdTerminal.hom_ext⟩
-    have e (S : PerfectFpAlgCat.{u} p k) : Nonempty
-        ((perfectAlgebraWittDemazureResolution p n μ k).obj S ≅
-          ((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj S) := by
-      obtain ⟨_⟩ : Nonempty (Unique ((perfectAlgebraWittDemazureResolution p n μ k).obj S)) :=
-        DemazureSublattice.nonempty_unique_of_forall_eq_zero fun j ↦ Nat.le_zero.1 (hm j)
-      exact ⟨Equiv.toIso ⟨fun _ ↦ Over.mkIdTerminal.from _, fun _ ↦ default,
-        fun _ ↦ Subsingleton.elim _ _, fun _ ↦ (h S).elim _ _⟩⟩
-    exact ⟨Spec (.of k), 𝟙 _, inferInstance, inferInstance,
-      ⟨NatIso.ofComponents (fun S ↦ (e S).some) fun {_ S} _ ↦
-        ConcreteCategory.hom_ext _ _ fun _ ↦ (h S).elim _ _⟩⟩
-  | succ m ih =>
-    obtain ⟨X, x, _, _, ⟨e₀⟩⟩ := ih (fun j ↦ min (μ j) m) fun _ ↦ min_le_right _ _
-    have hX : (p : Γ(X, ⊤)) = 0 := Scheme.natCast_eq_zero_of_hom x hS
-    let P : Over (Spec (.of k)) := Over.mk (X.fromPerfection p hX ≫ x)
-    have : Scheme.IsPerfect P.left p := X.isPerfect_perfection p hX
-    let e₁ : _ ≅ (perfectPointsFunctor p k).obj P :=
-      e₀ ≪≫ (perfectPointsFunctorFromPerfectionIso p (Over.mk x) hX).symm
-    obtain ⟨e, -⟩ := exists_iso_grassmannianOver_reducedLatticeBundle hm e₁
-    let E := reducedLatticeBundle
-      (e₁.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n _ k)
-    have hG : (p : Γ(Scheme.Modules.grassmannian E.obj #{j | m < μ j}, ⊤)) = 0 :=
-      Scheme.natCast_eq_zero_of_hom (Scheme.Modules.grassmannianToBase _ _ ≫ P.hom) hS
-    obtain ⟨Y, y, hy, hy', hY, φ, hφ⟩ :=
-      Scheme.exists_smooth_isProjective_perfection_grassmannian_iso x (.refl _) E
-        #{j | m < μ j} hG
-    let φ' : Over.mk ((Scheme.Modules.grassmannian E.obj #{j | m < μ j}).fromPerfection p hG ≫
-        Scheme.Modules.grassmannianToBase E.obj #{j | m < μ j} ≫ P.hom) ≅
-          Over.mk (Y.fromPerfection p hY ≫ y) := Over.isoMk φ hφ
-    exact ⟨Y, y, hy, hy', ⟨e ≪≫ (perfectPointsFunctorFromPerfectionIso p
-      (E.obj.grassmannianOver P #{j | m < μ j}) hG).symm ≪≫ (perfectPointsFunctor p k).mapIso φ' ≪≫
-        perfectPointsFunctorFromPerfectionIso p (Over.mk y) hY⟩⟩
+  obtain ⟨X, x, _, _, e⟩ :=
+    exists_smooth_isProjective_quotient_wittDemazureResolution_iso p μ k
+  have : IsIso (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(p : k)}))) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 <| (Ideal.Quotient.mk_bijective_iff_eq_bot _).2 <|
+      Ideal.span_singleton_eq_bot.2 hk
+  exact ⟨X, _, inferInstance, inferInstance, e⟩
 
 end TauCeti.AffineGrassmannian

@@ -9,8 +9,11 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -45,9 +48,9 @@ vectors, the functor of Demazure filtrations of the base changes of `Q` is
 `TauCeti.AffineGrassmannian.wittDemazureFunctor`.
 
 On the perfect algebras over a commutative ring, `D_μ` is a perfect scheme
-(`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). If
-`p = 0` in the base, then after base change to a scheme over `Gr_{≤μ}` the map `D_μ → Gr_{≤μ}` is
-given by a projective surjective morphism, up to perfection
+(`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). After
+base change to a scheme over `Gr_{≤μ}` with `p = 0` in its residue fields, the map `D_μ → Gr_{≤μ}`
+is given by a projective surjective morphism, up to perfection
 (`TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`). The
 valuative criterion for this map is
 `TauCeti.AffineGrassmannian.existsUnique_wittDemazureResolutionToSchubert_app_eq`.
@@ -387,19 +390,25 @@ theorem isIso_snd_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n 
     (hy : ∀ {S : CommAlgCat.PerfectFpAlgCat.{u} p k} (a : Y.obj S),
       (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _) :
     IsIso f := by
-  refine (NatTrans.isIso_iff_isIso_app _).2 fun S ↦ (isIso_iff_bijective _).2
-    ⟨fun z z' hz ↦ Limits.Types.ext_of_isPullback (h.app S) ?_ hz, fun a ↦ ?_⟩
-  · have hw (z) : DemazureSublattice.lattice (x.app S z) = (y.app S (f.app S z)).val :=
-      (coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply _).symm.trans
-        congr(($(h.w).app S z).val)
-    exact eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor
-      ((hw z).trans <| congr((y.app S $hz).val).trans (hw z').symm) (hw z ▸ hy _)
-  · have : PerfectRing ((ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra).obj
-        ((CommAlgCat.perfectForgetToRing p k).obj S)).obj p :=
-      inferInstanceAs (PerfectRing S.obj p)
-    obtain ⟨e, he, -⟩ := existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor (hy a)
-    obtain ⟨z, -, hz⟩ := Limits.Types.exists_of_isPullback (h.app S) e a <| Subtype.ext <|
-      (coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply _).trans he
-    exact ⟨z, hz⟩
+  let F := CommAlgCat.perfectForgetToRing.{v, u} p k ⋙
+    ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra
+  let W := (Functor.whiskeringLeft _ _ (Type u)).obj F
+  let G := schubertCellWittLatticeSubfunctor p n μ
+  let i := W.map (schubertWittLatticeSubfunctor p n μ).ι
+  -- The square remains cartesian over the functor of lattices, where `y` factors through `Gr_μ`.
+  let y' : Y ⟶ W.obj G.toFunctor :=
+    { app S := TypeCat.ofHom fun a ↦ ⟨(y.app S a).val, hy a⟩
+      naturality S T φ := ConcreteCategory.hom_ext _ _ fun a ↦ Subtype.ext
+        (NatTrans.naturality_apply (y ≫ i) φ a) }
+  -- Both sides send a point `a` to the lattice of `y a`, by definition of `y'`.
+  have hy' : y ≫ i = y' ≫ W.map G.ι := rfl
+  have h' : IsPullback x f (W.map (wittDemazureResolutionToLattice p n μ)) (y' ≫ W.map G.ι) := by
+    rw [← hy', ← wittDemazureResolutionToSchubert_ι, W.map_comp]
+    exact h.comp_mono i
+  have : IsIso (W.map (G.fromPreimage (wittDemazureResolutionToLattice p n μ))) :=
+    isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor μ F
+      fun S ↦ inferInstanceAs (PerfectRing S.obj p)
+  exact (h'.of_right' ((G.isPullback_fromPreimage (wittDemazureResolutionToLattice p n μ)).map
+    W)).isIso_snd_of_isIso
 
 end CategoryTheory.IsPullback
