@@ -309,6 +309,30 @@ theorem homMk_id_right {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) (hi : E.Is
     homMk p hp (𝟙 X) hi = ofDeflation p hp :=
   CorrespondenceCat.homMk_id_right (Wₗ := E.deflations) (Wᵣ := E.inflations) p hp hi
 
+/-- Evaluate a descended function on the inflation leg of a span. -/
+@[simp]
+theorem homLift_ofInflation {X Y : C} {α : Sort*}
+    (F : ∀ (M : C) (p : M ⟶ X), E.IsDeflation p → ∀ i : M ⟶ Y, E.IsInflation i → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃p : M ⟶ X⦄ (hp : E.IsDeflation p) ⦃i : M ⟶ Y⦄
+      (hi : E.IsInflation i) ⦃p' : M' ⟶ X⦄ (hp' : E.IsDeflation p') ⦃i' : M' ⟶ Y⦄
+      (hi' : E.IsInflation i'), e.hom ≫ p' = p → e.hom ≫ i' = i →
+        F M p hp i hi = F M' p' hp' i' hi')
+    (i : X ⟶ Y) (hi : E.IsInflation i) :
+    homLift F hF (ofInflation i hi) = F X (𝟙 X) (E.isDeflation_id X) i hi := by
+  rw [← homMk_id_left (E.isDeflation_id X), homLift_homMk]
+
+/-- Evaluate a descended function on the deflation leg of a span. -/
+@[simp]
+theorem homLift_ofDeflation {X Y : C} {α : Sort*}
+    (F : ∀ (M : C) (p : M ⟶ X), E.IsDeflation p → ∀ i : M ⟶ Y, E.IsInflation i → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃p : M ⟶ X⦄ (hp : E.IsDeflation p) ⦃i : M ⟶ Y⦄
+      (hi : E.IsInflation i) ⦃p' : M' ⟶ X⦄ (hp' : E.IsDeflation p') ⦃i' : M' ⟶ Y⦄
+      (hi' : E.IsInflation i'), e.hom ≫ p' = p → e.hom ≫ i' = i →
+        F M p hp i hi = F M' p' hp' i' hi')
+    (p : Y ⟶ X) (hp : E.IsDeflation p) :
+    homLift F hF (ofDeflation p hp) = F Y p hp (𝟙 Y) (E.isInflation_id Y) := by
+  rw [← homMk_id_right _ _ (E.isInflation_id Y), homLift_homMk]
+
 /-- Distinct inflations give distinct Q-morphisms. -/
 @[simp]
 theorem ofInflation_inj {X Y : C} {i i' : X ⟶ Y} {hi : E.IsInflation i}
@@ -450,9 +474,10 @@ noncomputable def coreFunctor : Core C ⥤ E.QConstruction :=
 
 @[simp] theorem coreFunctor_map {X Y : Core C} (f : X ⟶ Y) :
     (coreFunctor E).map f = (ofIso f.iso).hom := by
-  simp [coreFunctor, ofInflation]
-  -- The source and target of Core.inclusion C are definitionally X.of and Y.of.
-  rfl
+  simp only [coreFunctor, CorrespondenceCat.ofHomFunctor_map, Core.inclusion_map,
+    ofIso_hom, ofInflation]
+  -- The source and target of Core.inclusion are X.of and Y.of.
+  exact CorrespondenceCat.ofHom_inj.2 rfl
 
 /-- Distinct isomorphisms of `C` give distinct Q-morphisms. -/
 instance : (coreFunctor E).Faithful :=
