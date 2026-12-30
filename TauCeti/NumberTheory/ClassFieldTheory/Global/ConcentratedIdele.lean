@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.CorestrictionLocalization
-import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 
 /-!
 # Local invariants of classes concentrated at one place
@@ -104,7 +103,7 @@ theorem ideleCoeffInfiniteComponent_ofAdicCompletion {u : InfinitePlace K}
   have h2 := (adeleEquiv_fst L ι.fieldRange ι.equivFieldRange.toRingEquiv
     (IdeleGroup.ofAdicCompletion (𝓞 L) L w b : AdeleRing (𝓞 L) L)).trans
       ((congrArg _ (IdeleGroup.ofAdicCompletion_fst w b)).trans (map_one _))
-  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange fun _ ↦ rfl]
+  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange ι.equivFieldRange_apply_coe]
   refine Additive.toMul.injective (Units.ext
     ((toMul_ideleCoeffInfiniteComponent_ideleCoeffOfIntermediateField τ ι.fieldRange _).trans
       ((congrArg (fun y ↦ Algebra.TensorProduct.lift (Algebra.ofId _ _)
@@ -164,6 +163,7 @@ theorem ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion
     obtain ⟨b, hb⟩ := hz p
     rw [hb]
     exact ideleCoeffComponent_ofAdicCompletion_eq_zero ι w b _ fun τ'₁ hτ'₁ ↦
-      hs (ι.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one w τ' τ'₁ τ hτ s hτ'₁ hι)
+      hs (ι.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one τ' τ'₁ τ hτ s
+        (by simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using hτ'₁) hι)
 
 end TauCeti.ClassFieldTheory

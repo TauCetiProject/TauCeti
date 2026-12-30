@@ -99,6 +99,10 @@ is exact by `principalIdele_injective`, `ideleClassMk_eq_zero_iff` and
   `Kˢ`.
 * `TauCeti.ClassFieldTheory.smul_ideleCoeffOfAlgHom`: the action of `G_K` on the ideles of `L`,
   through the automorphisms of `L` it restricts to.
+* `TauCeti.ClassFieldTheory.mem_range_ideleCoeffOfAlgHom_iff`: Galois descent for the ideles of
+  `L`, along `ι`.
+* `TauCeti.ClassFieldTheory.principalIdele_ofMul_map_algHom`: the principal ideles of `L`, read
+  along `ι`.
 * `TauCeti.ClassFieldTheory.principalIdele_injective`: the principal ideles embed `(Kˢ)ˣ`.
 
 ## Implementation notes
@@ -708,8 +712,8 @@ theorem smul_ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) (g : Absol
     g • ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfAlgHom ι
       (.ofMul (Units.map (adeleGaloisAction K L σ) a)) := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  have he (x : L) : (ι.equivFieldRange x : SeparableClosure K) = ι x := rfl
-  rw [ideleCoeffOfAlgHom_eq ι _ he, ideleCoeffOfAlgHom_eq ι _ he,
+  rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe,
+    ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe,
     smul_ideleCoeffOfIntermediateField g (ι.equivFieldRange.autCongr σ).toRingEquiv]
   · refine congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c))
       (Units.ext ?_)
@@ -726,6 +730,28 @@ theorem smul_ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) (g : Absol
   · intro x
     obtain ⟨y, rfl⟩ := ι.equivFieldRange.surjective x
     simpa [AlgEquiv.autCongr_apply] using hσ y
+
+/-- The subgroup of `G_K` fixing the image of `L` fixes the ideles of `L`. -/
+theorem smul_ideleCoeffOfAlgHom_of_mem_fixingSubgroup {ι : L →ₐ[K] SeparableClosure K}
+    {g : AbsoluteGaloisGroup K} (hg : g ∈ ι.fieldRange.fixingSubgroup) (a : IdeleGroup (𝓞 L) L) :
+    g • ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfAlgHom ι (.ofMul a) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe]
+  exact smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup hg _
+
+/-- **Galois descent along an embedding**: an idele of `Kˢ` is an idele of `L`, read along `ι`,
+exactly when it is fixed by the subgroup of `G_K` fixing the image of `L`. -/
+theorem mem_range_ideleCoeffOfAlgHom_iff {ι : L →ₐ[K] SeparableClosure K} {x : IdeleCoeff K} :
+    x ∈ (ideleCoeffOfAlgHom ι).range ↔ ∀ g ∈ ι.fieldRange.fixingSubgroup, g • x = x := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨a, rfl⟩ g hg
+    exact smul_ideleCoeffOfAlgHom_of_mem_fixingSubgroup hg a.toMul
+  obtain ⟨b, rfl⟩ := mem_range_ideleCoeffOfIntermediateField_iff.2 hx
+  obtain ⟨a, ha⟩ := (Units.mapEquiv
+    (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).toMulEquiv).surjective b.toMul
+  exact ⟨.ofMul a, (ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe a).trans
+    (congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c)) ha)⟩
 
 end AlgHom
 
@@ -835,6 +861,23 @@ theorem principalIdele_ofMul_map_algebraMap {E : IntermediateField K (SeparableC
       (h (u : E).property)]
   congr 3
   exact Units.ext (Subtype.ext rfl)
+
+/-- **The principal idele of the image of a unit of `L`** under a `K`-embedding `ι : L → Kˢ` is the
+principal idele of the unit in the ideles of `L`, read along `ι`. -/
+theorem principalIdele_ofMul_map_algHom {L : Type*} [Field L] [NumberField L] [Algebra K L]
+    (ι : L →ₐ[K] SeparableClosure K) (u : Lˣ) :
+    principalIdele K (.ofMul (Units.map (ι : L →* SeparableClosure K) u)) =
+      ideleCoeffOfAlgHom ι (.ofMul (IdeleGroup.unitEmbedding (𝓞 L) L u)) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  have h : Units.map (GlobalNumberFields.adeleEquiv L ι.fieldRange
+      ι.equivFieldRange.toRingEquiv).toMonoidHom (IdeleGroup.unitEmbedding (𝓞 L) L u) =
+        IdeleGroup.unitEmbedding (𝓞 ι.fieldRange) ι.fieldRange
+          (Units.map (ι.equivFieldRange : L →* ι.fieldRange) u) :=
+    Units.ext (GlobalNumberFields.adeleEquiv_algebraMap L ι.fieldRange _ (u : L))
+  rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe, h,
+    ← principalIdele_ofMul_map_algebraMap]
+  exact congrArg (fun y ↦ principalIdele K (.ofMul y))
+    (Units.ext (ι.equivFieldRange_apply_coe u).symm)
 
 /-- **The principal ideles embed `(Kˢ)ˣ` in the ideles of `Kˢ`**: a field element is a unit of
 some adele ring only through its diagonal image, which is injective. -/

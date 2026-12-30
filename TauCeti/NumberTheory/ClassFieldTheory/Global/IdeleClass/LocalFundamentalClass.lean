@@ -82,7 +82,7 @@ private theorem coe_ideleClassLevel_mk (a : IdeleGroup (𝓞 L) L) :
         ideleClassCoeffEquivGlobalFormation K
           (ideleClassMk K (ideleCoeffOfAlgHom ι (.ofMul a))) := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange fun _ ↦ rfl]
+  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange ι.equivFieldRange_apply_coe]
   exact (congrArg (fun c ↦ ((ideleClassLevelEquiv hM (.ofMul c) :
     (globalFormation K).level M.top) : (globalFormation K).toRep.V)) (ideleClassEquiv_mk _ a)).trans
       (ideleClassLevelEquiv_mk hM _)
@@ -159,10 +159,7 @@ private def unitsLevelHom :
               have hu' : u ∈ ι.fieldRange.fixingSubgroup :=
                 (le_fixedField_iff_le_fixingSubgroup _ _).1 hM.ge hu
               refine (ideleCoeffEquivIdeleFormation_smul K u _).symm.trans (congrArg _ ?_)
-              exact (smul_ideleCoeffOfAlgHom ι u 1 (fun x ↦
-                (hu' ⟨ι x, x, rfl⟩).symm) _).trans
-                  (congrArg (fun a ↦ ideleCoeffOfAlgHom ι (.ofMul a))
-                    ((idele_smul_def _ _).symm.trans (one_smul _ _)))).toIntLinearMap
+              exact smul_ideleCoeffOfAlgHom_of_mem_fixingSubgroup hu' _).toIntLinearMap
       isIntertwining' := fun γ ↦ by
         induction γ using QuotientGroup.induction_on with
         | H u =>

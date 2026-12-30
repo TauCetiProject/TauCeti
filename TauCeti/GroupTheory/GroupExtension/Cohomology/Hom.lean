@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
-public import TauCeti.GroupTheory.GroupExtension.Pullback
+import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.GroupTheory.GroupExtension.Over
 import Mathlib.Tactic.Group
 
@@ -64,35 +64,21 @@ theorem exists_hom_over_iff_map_cohomologyClass_eq (q : H →* G)
       groupCohomology.map (MonoidHom.id H) f.toRepHom 2 (factorSet σ hσ hS).cohomologyClass =
         groupCohomology.map q (Rep.resOfMulDistribMulActionHom q hq) 2
           (factorSet τ hτ hT).cohomologyClass := by
-  -- Compare with the twisted product of the pullback of the factor set of `τ`.
-  let β := (factorSet τ hτ hT).comap q hq
-  let ψ : β.Extension →* E' := ofFactorSetComapHom τ hτ hT q hq
-  have hψi : ψ.comp β.groupExtension.inl = T.inl := by
-    rw [FactorSet.groupExtension_inl]
-    exact ofFactorSetComapHom_comp_inl τ hτ hT q hq
-  have hψr : T.rightHom.comp ψ = q.comp β.groupExtension.rightHom := by
-    rw [FactorSet.groupExtension_rightHom]
-    exact rightHom_comp_ofFactorSetComapHom τ hτ hT q hq
-  rw [← FactorSet.cohomologyClass_comap q hq,
-    ← cohomologyClass_factorSet_groupExtension β β.canonicalSection β.canonicalSection_one,
-    ← exists_hom_iff_map_cohomologyClass_eq f σ β.canonicalSection hσ _ hS
-      β.inducesAction_groupExtension]
+  -- The right-hand side is the class of the pullback of `T` along `q`, and homomorphisms over `q`
+  -- are homomorphisms to this pullback over the identity.
+  have hP := hT.pullback_of_smul_eq q hq
+  let ρ := normalizeSection (T.pullback q).surjInvRightHom
+  rw [← T.liftObstruction_eq_map_cohomologyClass_factorSet q hT hP τ hτ,
+    T.liftObstruction_eq_cohomologyClass_factorSet q hP ρ (normalizeSection_one _),
+    ← exists_hom_iff_map_cohomologyClass_eq f σ ρ hσ (normalizeSection_one _) hS hP]
   constructor
   · rintro ⟨φ, hi, hr⟩
-    -- The twisted product is the pullback of `T` along `q`, to which `φ` lifts.
-    let e := T.equivPullback q β.groupExtension ψ (MulEquiv.refl N) hψi hψr
-    refine ⟨e.symm.toMulEquiv.toMonoidHom.comp (T.pullbackLift q _ φ hr), ?_, ?_⟩
-    · rw [MonoidHom.comp_assoc, T.pullbackLift_comp_inl q φ hr hi]
-      refine MonoidHom.ext fun m ↦ ?_
-      have := e.symm.map_inl (f m)
-      rwa [relabelKer_inl] at this
-    · refine MonoidHom.ext fun x ↦ ?_
-      have := e.symm.rightHom_map (T.pullbackLift q _ φ hr x)
-      rwa [relabelKer_rightHom, pullback_rightHom_apply, coe_pullbackLift_apply] at this
+    exact ⟨T.pullbackLift q _ φ hr, T.pullbackLift_comp_inl q φ hr hi,
+      T.pullback_rightHom_comp_pullbackLift q _ φ hr⟩
   · rintro ⟨φ, hi, hr⟩
-    refine ⟨ψ.comp φ, ?_, ?_⟩
-    · rw [MonoidHom.comp_assoc, hi, ← MonoidHom.comp_assoc, hψi]
-    · rw [← MonoidHom.comp_assoc, hψr, MonoidHom.comp_assoc, hr]
+    refine ⟨(T.pullbackSnd q).comp φ, ?_, ?_⟩
+    · rw [MonoidHom.comp_assoc, hi, ← MonoidHom.comp_assoc, T.pullbackSnd_comp_inl]
+    · rw [← MonoidHom.comp_assoc, T.rightHom_comp_pullbackSnd, MonoidHom.comp_assoc, hr]
 
 /-- **Uniqueness of a homomorphism of extensions over `q : H →* G`, up to conjugation.** Let `H` act
 on the kernel `N` of `T` through `q` and assume `H¹(H, N) = 0`. Then two homomorphisms over `q` with

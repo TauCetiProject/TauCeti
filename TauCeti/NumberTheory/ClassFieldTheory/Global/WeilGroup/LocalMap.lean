@@ -87,23 +87,24 @@ private theorem exists_relativeLocalWeilMap :
     (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
   -- `Gal(L_w/K_v)` acts on `C_L` through its restriction to `L`.
   let := MulDistribMulAction.compHom (IdeleClassGroup (𝓞 L) L) q
+  have hq (σ : Gal(w.adicCompletion L/v.adicCompletion K)) (c : IdeleClassGroup (𝓞 L) L) :
+      σ • c = q σ • c := MulAction.compHom_smul_def q σ c
   let l : (w.adicCompletion L)ˣ →*[Gal(w.adicCompletion L/v.adicCompletion K)]
       IdeleClassGroup (𝓞 L) L :=
     { IdeleClassGroup.ofAdicCompletion (𝓞 L) L w with
-      -- `σ` acts on `C_L` as `q σ` by the definition of `MulDistribMulAction.compHom`.
-      map_smul' := fun σ b ↦
-        (IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion w σ b).symm }
+      map_smul' := fun σ b ↦ ((hq σ _).trans
+        (IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion w σ b)).symm }
   let σ := normalizeSection
     (relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).surjInvRightHom
   let τ := normalizeSection (relativeGlobalWeilExtension K L).surjInvRightHom
   refine (exists_hom_over_iff_map_cohomologyClass_eq (N := IdeleClassGroup (𝓞 L) L)
-    (T := relativeGlobalWeilExtension K L) q (fun _ _ ↦ rfl) l σ τ
+    (T := relativeGlobalWeilExtension K L) q hq l σ τ
     (normalizeSection_one _) (normalizeSection_one _)
     (inducesAction_relativeLocalWeilExtension _ _)
     (inducesAction_relativeGlobalWeilExtension K L)).2 ?_
   rw [cohomologyClass_factorSet_relativeLocalWeilExtension,
     cohomologyClass_factorSet_relativeGlobalWeilExtension]
-  exact map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass v w (fun _ _ ↦ rfl) l
+  exact map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass v w hq l
     fun _ ↦ rfl
 
 /-- A **local Weil map** `W_{L_w/K_v} → W_{L/K}` at a place `w` of `L` above the finite place `v` of
@@ -173,11 +174,13 @@ theorem exists_conj_relativeLocalWeilMap_eq
   let q : Gal(w.adicCompletion L/v.adicCompletion K) →* (L ≃ₐ[K] L) :=
     (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
   let := MulDistribMulAction.compHom (IdeleClassGroup (𝓞 L) L) q
+  have hq (σ : Gal(w.adicCompletion L/v.adicCompletion K)) (c : IdeleClassGroup (𝓞 L) L) :
+      σ • c = q σ • c := MulAction.compHom_smul_def q σ c
   have := subsingleton_groupCohomology_one_ideleClassGroup_of_injective (q := q)
-    (HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w) fun _ _ ↦ rfl
+    (HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w) hq
   exact GroupExtension.InducesAction.exists_conj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
     (T := relativeGlobalWeilExtension K L) (inducesAction_relativeGlobalWeilExtension K L) q
-    (fun _ _ ↦ rfl) (relativeLocalWeilMap K L v w) φ
+    hq (relativeLocalWeilMap K L v w) φ
     (MonoidHom.ext fun b ↦ (relativeLocalWeilMap_inl K L v w b).trans (hφ b).symm)
     (MonoidHom.ext (rightHom_relativeLocalWeilMap K L v w))
     (MonoidHom.ext (rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq hφ))

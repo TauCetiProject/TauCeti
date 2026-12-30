@@ -243,14 +243,15 @@ theorem relBrInfl_eq (σ σ' : L →ₐ[K] SeparableClosure K) :
   -- Restriction from `L` to `L` and the inclusion of `Lˣ` in itself are identities.
   have hq : (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) =
       MonoidHom.id Gal(L/K) := by
+    rw [AlgEquiv.restrictNormalHom_id K L, MonoidHom.id_comp]
     ext g x
-    exact AlgEquiv.restrictNormal_commutes (g.restrictScalars K) L x
+    rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply, MonoidHom.id_apply]
   have hu : (unitsBaseChangeHom K L K L).hom.toLinearMap =
       (CategoryTheory.CategoryStruct.id
         (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)).hom.toLinearMap := by
     ext a
     exact (unitsBaseChangeHom_apply K L K L (Additive.toMul a)).trans
-      (congrArg Additive.ofMul (Units.ext rfl))
+      (congrArg Additive.ofMul (Units.ext (Algebra.algebraMap_self_apply _)))
   rw [groupCohomology.map_congr hq hu 2, groupCohomology.map_id, ModuleCat.id_apply]
 
 end Relative
