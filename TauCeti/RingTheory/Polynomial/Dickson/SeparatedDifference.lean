@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Polynomial.Dickson
 public import TauCeti.RingTheory.Polynomial.SeparatedDifference
-import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Bivariate.AlgebraicIndependent
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Transcendental
@@ -166,24 +166,6 @@ private theorem eval_dickson_root {a c : K} {n : ℕ} (hcn : c ^ n = 1) :
 private noncomputable def rootProd (a ζ : K) (m : ℕ) : (RatFunc K)[X] :=
   (X - C (root a 1)) * ∏ k ∈ Finset.Icc 1 m, (X - C (root a (ζ ^ k))) * (X - C (root a (ζ ^ k)⁻¹))
 
-/-- Pair the nonconstant powers in an odd cycle with their inverses. -/
-private theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [GroupWithZero G] [CommMonoid M]
-    {ζ : G} {m : ℕ} (hζ : ζ ^ (2 * m + 1) = 1) (f : G → M) :
-    ∏ j ∈ Finset.range (2 * m + 1), f (ζ ^ j) =
-      f 1 * ∏ k ∈ Finset.Icc 1 m, f (ζ ^ k) * f (ζ ^ k)⁻¹ := by
-  have h0 := (IsUnit.of_pow_eq_one hζ (by omega)).ne_zero
-  calc
-    _ = f 1 * ∏ i ∈ Finset.range (m + m), f (ζ ^ (i + 1)) := by
-      rw [Finset.prod_range_succ', pow_zero, mul_comm, two_mul]
-    _ = f 1 * ∏ i ∈ Finset.range m, f (ζ ^ (i + 1)) * f (ζ ^ (m + m - i)) := by
-      rw [Finset.prod_range_add, Finset.prod_mul_distrib,
-        Finset.prod_range_add_sub_eq (fun j ↦ f (ζ ^ j))]
-    _ = _ := by
-      rw [Finset.prod_Icc_one_eq_prod_range]
-      refine congrArg (f 1 * ·) (Finset.prod_congr rfl fun i hi ↦ ?_)
-      have : m + m - i = 2 * m + 1 - (i + 1) := by omega
-      rw [this, pow_sub₀ _ h0 (by simp at hi; omega), hζ, one_mul]
-
 /-- After `y = v + a / v`, the difference `Dₙ(x, a) - Dₙ(y, a)` is `rootProd a ζ m`. -/
 private theorem dickson_sub_C_eval_eq_rootProd {ζ : K} {m : ℕ}
     (hζ : IsPrimitiveRoot ζ (2 * m + 1)) (a : K) :
@@ -204,7 +186,7 @@ private theorem dickson_sub_C_eval_eq_rootProd {ζ : K} {m : ℕ}
           rw [pow_right_comm, hζ.pow_eq_one, one_pow]), sub_self]
     _ = rootProd a ζ m := by
       unfold rootProd f
-      exact prod_range_pow_eq_mul_prod_inv hζ.pow_eq_one (fun c ↦ X - C (root a c))
+      exact Finset.prod_range_pow_eq_mul_prod_inv hζ.pow_eq_one (fun c ↦ X - C (root a c))
 
 end Substitution
 
@@ -229,12 +211,12 @@ theorem dickson_one_sub_dickson_one_eq_prod {ζ : K} {m : ℕ} (hζ : IsPrimitiv
         (dickson 1 a (2 * m + 1)).eval₂ MvPolynomial.C (MvPolynomial.X 1)) =
       dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1) -
         C ((dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1)).eval (root a 1)) := by
-    have hEval (p : K[X]) (i : Fin 2) :
-        p.eval₂ MvPolynomial.C (MvPolynomial.X i) = p.toMvPolynomial i := by
-      simp only [Polynomial.toMvPolynomial, Polynomial.aeval_def, MvPolynomial.algebraMap_eq]
-    simp only [hEval, map_sub, MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero,
-      Matrix.cons_val_one, aeval_X_left_eq_map, map_dickson]
-    rw [← algebraMap_eq, aeval_algebraMap_apply, algebraMap_eq, aeval_def, ← eval_map, map_dickson]
+    have hC (p : K[X]) (w : RatFunc K) :
+        aeval (C w) p = C ((p.map (algebraMap K (RatFunc K))).eval w) := by
+      rw [eval_map_algebraMap]
+      exact aeval_algebraMap_apply (B := (RatFunc K)[X]) w p
+    simp only [eval₂_C_X_eq_toMvPolynomial, map_sub, MvPolynomial.aeval_toMvPolynomial,
+      Matrix.cons_val_zero, Matrix.cons_val_one, aeval_X_left_eq_map, hC, map_dickson]
   -- The right side becomes `rootProd a ζ m`, by `aeval_dicksonQuadratic`.
   have hR : MvPolynomial.aeval ![(X : (RatFunc K)[X]), C (root a 1)]
       ((MvPolynomial.X 0 - MvPolynomial.X 1) *

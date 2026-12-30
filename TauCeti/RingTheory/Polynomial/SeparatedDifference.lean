@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.Data.Fin.VecNotation
 
 /-!
@@ -165,7 +166,7 @@ theorem separatedDifference_leibniz (p q : R[X]) :
   simp only [separatedDifference_eq_aeval_firstDividedDifference, map_mul,
     MvPolynomial.firstDividedDifference_mul, map_add, MvPolynomial.rename_toMvPolynomial,
     MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero, Matrix.cons_val_one,
-    aeval_def, MvPolynomial.algebraMap_eq]
+    aeval_X_eq_toMvPolynomial, eval₂_C_X_eq_toMvPolynomial]
   ring
 
 /-- Multiplication by `X`: `sd(f X) = sd(f) · y + f(x)`. -/
@@ -180,7 +181,7 @@ theorem map_separatedDifference (f : R[X]) (φ : R →+* S) :
     (separatedDifference f).map φ = separatedDifference (f.map φ) := by
   have h : (f.map φ).toMvPolynomial (0 : Fin 2) =
       MvPolynomial.map φ (f.toMvPolynomial 0) := by
-    simp only [toMvPolynomial, aeval_def, MvPolynomial.algebraMap_eq, eval₂_map, hom_eval₂,
+    simp only [← eval₂_C_X_eq_toMvPolynomial, eval₂_map, hom_eval₂,
       MvPolynomial.map_X, MvPolynomial.map_comp_C]
   rw [separatedDifference_eq_aeval_firstDividedDifference,
     separatedDifference_eq_aeval_firstDividedDifference, h, MvPolynomial.firstDividedDifference_map,
@@ -245,8 +246,8 @@ theorem separatedDifference_mul (f : R[X]) :
     MvPolynomial.C (MvPolynomial.X (1 : Fin 2)) (MvPolynomial.X 0) 0
   rw [← MvPolynomial.algebraMap_eq, ← MvPolynomial.aeval_def, ← MvPolynomial.aeval_def,
     ← MvPolynomial.aeval_def] at h
-  simpa only [MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero, aeval_def,
-    MvPolynomial.algebraMap_eq] using h
+  simpa only [MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero,
+    aeval_X_eq_toMvPolynomial, eval₂_C_X_eq_toMvPolynomial] using h
 
 /-- The separated difference is the unique `P` with `P · (x - y) = f(x) - f(y)`, over every
 commutative ring. -/
