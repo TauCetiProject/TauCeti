@@ -42,7 +42,8 @@ lattice itself and its away-from-`N` coset representatives are developed in
 * `TauCeti.ThetaLift.neighborMatrix`: the matrix `γ = 1 + A ρ ρ*`.
 * `TauCeti.ThetaLift.neighborUnitary`: `γ` as an element of the unitary group.
 * `TauCeti.ThetaLift.neighborLatticeMatrix`, `TauCeti.ThetaLift.neighborLatticeUnitary`: the
-  Kronecker matrix `(γ * diag κ) ⊗ₖ 1` and its lift to `Matrix.unitaryGroup (ι × X') R`.
+  Kronecker matrix `(γ * diag κ) ⊗ₖ 1` and, when every `κ i` has norm one
+  (`conj (κ i) * κ i = 1`), its lift to `Matrix.unitaryGroup (ι × X') R`.
 
 ## Main results
 
@@ -60,7 +61,9 @@ lattice itself and its away-from-`N` coset representatives are developed in
   `κ e''` agree on `j` and `conj j`.
 * `TauCeti.ThetaLift.neighborLatticeMatrix_mulVec_of_add_star_mul_eq_zero`: on vectors killed by
   `j + conj j`, `(γ * diag κ) ⊗ₖ 1` acts purely by row scaling `κ`.
-* `TauCeti.ThetaLift.neighborLatticeMatrix_mem_unitaryGroup`: `(γ * diag κ) ⊗ₖ 1` is unitary.
+* `TauCeti.ThetaLift.neighborLatticeMatrix_mem_unitaryGroup`: `(γ * diag κ) ⊗ₖ 1` is unitary when
+  `e ≠ e''`, `j` is idempotent with `j * conj j = 0`, and every `κ i` has norm one
+  (`conj (κ i) * κ i = 1`).
 
 ## Provenance
 
@@ -70,12 +73,16 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), declarations `New.Seesaw.PairIndex`,
 `New.Seesaw.neighbourAxis`, `New.Seesaw.neighbourScale`, `New.Seesaw.neighbourMatrix`,
 `New.Seesaw.neighbourMatrix_apply`, `New.Seesaw.star_neighbourAxis_dotProduct`,
 `New.Seesaw.star_neighbourAxis_dotProduct_self`, `New.Seesaw.star_one_add_neighbourScale_mul`,
-`New.Seesaw.neighbourMatrix_mulVec`, `New.Seesaw.neighbourUnitary` and
-`New.Seesaw.coe_neighbourUnitary`. There they are stated over the finite adeles of a CM field for
-a split squarefree idele and for the index type `PairIndex X X''`; here over any commutative star
-ring, with the two properties of the indicator of `P` that are used, and for any two marked indices
-of any index type. The unitarity lemma `conjTranspose_mul_one_add_smul_vecMulVec` of
-grh-lean is `Matrix.one_add_smul_vecMulVec_star_mem_unitaryGroup` in Tau Ceti.
+`New.Seesaw.neighbourMatrix_mulVec`, `New.Seesaw.neighbourUnitary`,
+`New.Seesaw.coe_neighbourUnitary`, `New.Seesaw.commute_neighbourMatrix_diagonal`,
+`New.Seesaw.latticeUnitary` (adapted as `neighborLatticeMatrix` and `neighborLatticeUnitary`), and
+`New.Seesaw.latticeUnitary_smul_of_mem_vanishingAbove` (adapted as
+`neighborLatticeMatrix_mulVec_of_add_star_mul_eq_zero`). There they are stated over the finite
+adeles of a CM field for a split squarefree idele and for the index type `PairIndex X X''`; here
+over any commutative star ring, with the two properties of the indicator of `P` that are used, and
+for any two marked indices of any index type. The unitarity lemma
+`conjTranspose_mul_one_add_smul_vecMulVec` of grh-lean is
+`Matrix.one_add_smul_vecMulVec_star_mem_unitaryGroup` in Tau Ceti.
 -/
 
 public section

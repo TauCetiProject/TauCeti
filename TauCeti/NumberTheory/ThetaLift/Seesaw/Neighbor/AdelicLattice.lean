@@ -83,7 +83,20 @@ open scoped NumberField NumberField.AdeleRing
 
 namespace TauCeti.ThetaLift
 
-variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq ι]
+
+/-- Away from `P` and its conjugate places, the neighbour matrix `γ` reduces to the identity. -/
+theorem neighborMatrix_indicatorOne_map_eq_one (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
+    (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) {v : HeightOneSpectrum (𝓞 E)}
+    (hv : v ∉ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P) :
+    (neighborMatrix e e'' (indicatorOne P) η π).map (fun a ↦ a v) = 1 := by
+  have hvP : v ∉ P := fun h ↦ hv (.inl h)
+  have hvC : v ∉ HeightOneSpectrum.conjPlace ⁻¹' P := fun h ↦ hv (.inr h)
+  ext i m
+  by_cases him : i = m <;>
+    simp [neighborMatrix_apply, neighborScale_def, hvP, hvC, Matrix.one_apply, him]
+
+variable [Fintype ι]
 variable (X' : Type*) [Fintype X'] [DecidableEq X']
 
 /-- The **neighbour lattice** of a pair of edges over the finite adeles of `E`: the image of the
@@ -150,20 +163,10 @@ theorem awayNeighborLattice_eq_awayRowLattice (e e'' : ι) (P : Set (HeightOneSp
     (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) (κ : ι → 𝔸ᶠ[E]) :
     awayNeighborLattice X' e e'' P η π κ =
       awayRowLattice (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P) κ X' := by
-  -- The neighbour matrix `γ` is the identity at every place outside `P ∪ conj P`.
-  have hγ : ∀ v ∉ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P,
-      (neighborMatrix e e'' (indicatorOne P) η π).map (fun a ↦ a v) = 1 := by
-    intro v hv
-    have hvP : v ∉ P := fun h ↦ hv (.inl h)
-    have hvC : v ∉ HeightOneSpectrum.conjPlace ⁻¹' P := fun h ↦ hv (.inr h)
-    ext i m
-    simp only [Matrix.map_apply, neighborMatrix_apply, neighborScale_def, star_indicatorOne,
-      FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, indicatorOne_apply,
-      ite_eq_right hvP, ite_eq_right hvC, zero_mul, add_zero, Matrix.one_apply]
-    split_ifs <;> simp
   ext x
   rw [mem_awayNeighborLattice_iff, mem_neighborLattice_iff,
-    mem_awayRowLattice_iff_exists_mulVec (neighborMatrix e e'' (indicatorOne P) η π) hγ, and_comm]
+    mem_awayRowLattice_iff_exists_mulVec (neighborMatrix e e'' (indicatorOne P) η π)
+      (fun _ hv ↦ neighborMatrix_indicatorOne_map_eq_one e e'' P η π hv), and_comm]
   refine and_congr projectPlaces_eq_zero_iff ?_
   · refine exists_congr fun z ↦ and_congr_right fun _ ↦ ?_
     constructor
@@ -210,17 +213,17 @@ instance instFiniteAwayNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum
     (awayNeighborLattice_def X' e e'' P η π κ).le.trans <|
       inf_le_left.trans (neighborLattice_def X' e e'' P η π κ).le
 
-/-- Every matrix in `awayNeighborLattice` has denominator `conj β` whenever `conj β * κ i` is
-integral at every place outside `P ∪ conj P`. -/
+/-- For any `x ∈ awayNeighborLattice` and entry `p`, `conj β * x p` is integral whenever
+`conj β * κ p.1` is integral at every place outside `P ∪ conj P`. -/
 theorem star_mul_mem_integralAdeles_of_mem_awayNeighborLattice {e e'' : ι}
     {P : Set (HeightOneSpectrum (𝓞 E))} (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) {κ : ι → 𝔸ᶠ[E]}
-    {β : 𝔸ᶠ[E]}
-    (hβκ : ∀ i v, v ∉ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P →
-      (star β * κ i) v ∈ v.adicCompletionIntegers E)
-    {x : ι × X' → 𝔸ᶠ[E]} (hx : x ∈ awayNeighborLattice X' e e'' P η π κ) (p : ι × X') :
+    {β : 𝔸ᶠ[E]} {x : ι × X' → 𝔸ᶠ[E]} (hx : x ∈ awayNeighborLattice X' e e'' P η π κ)
+    (p : ι × X')
+    (hβκ : ∀ v ∉ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P,
+      (star β * κ p.1) v ∈ v.adicCompletionIntegers E) :
     star β * x p ∈ integralAdeles (𝓞 E) E := by
   rw [awayNeighborLattice_eq_awayRowLattice] at hx
-  exact mul_mem_integralAdeles_of_mem_awayRowLattice hx p (hβκ p.1)
+  exact mul_mem_integralAdeles_of_mem_awayRowLattice hx p hβκ
 
 /-- The number of classes of `awayNeighborLattice` modulo integral matrices divides
 `Nat.card (ι × X' → Ô ⧸ (β))`, whenever `conj β * κ i` is integral at every place outside

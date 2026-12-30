@@ -93,12 +93,12 @@ theorem mul_mem_integralAdeles_of_mem_awayRowLattice {S : Set (HeightOneSpectrum
     (ha : ∀ v ∉ S, (a * κ ij.1) v ∈ v.adicCompletionIntegers K) :
     a * x ij ∈ integralAdeles R K := by
   obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.mp hx
-  rw [mem_integralAdeles]
-  intro v
-  have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz ij) v
-  by_cases hv : v ∈ S
-  · simp [hxz ij, Set.notMem_compl_iff.mpr hv]
-  · simpa [hxz ij, Set.mem_compl hv, mul_assoc] using mul_mem (ha v hv) hzv
+  have h1 : indicatorOne Sᶜ * (a * κ ij.1) ∈ integralAdeles R K :=
+    (indicatorOne_mul_mem_integralAdeles_iff Sᶜ (a * κ ij.1)).2 ha
+  have h_eq : a * x ij = indicatorOne Sᶜ * (a * κ ij.1) * z ij := by
+    rw [hxz ij]
+    ring
+  exact h_eq ▸ mul_mem h1 (mem_piIntegralAdeles.mp hz ij)
 
 /-- When `κ'` is a pointwise left inverse of `κ` off `S`, a matrix vanishing on `S` lies in
 `awayRowLattice S κ c` iff `κ' ij.1 * x ij` is integral for every entry `ij`. -/

@@ -10,16 +10,26 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Classes of adelic vectors with a common denominator
 
-Multiplication by an integral non-zero-divisor `β`, followed by reduction modulo `(β)`,
-identifies the classes of a subgroup of bounded-denominator vectors modulo integrality
-with a subgroup of the product of the residue rings. This gives divisibility, not just
-an upper bound, for the number of classes. The classes can index a sum of translates
-of an integral lattice vacuum.
+For any integral adele `β` clearing every vector of a subgroup `L ≤ (ι → 𝔸ᶠ[R, K])`,
+multiplication by `β` followed by reduction modulo `(β)` identifies the classes of `L` modulo
+integral vectors with a subgroup of `ι → Ô ⧸ (β)` when `Ô ⧸ (β)` is finite (and gives divisibility
+trivially when `Ô ⧸ (β)` is infinite and `ι` is nonempty). This gives divisibility, not just an
+upper bound, for the number of classes, which can index a sum of translates of an integral lattice
+vacuum.
+
+When `Ring.HasFiniteQuotients R` holds, the quotient of `L` modulo integral vectors is finite
+whenever `ι` is finite and `L` admits a common integral denominator `β` that is a unit of
+`𝔸ᶠ[R, K]` (`IsDedekindDomain.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_mul_mem`), or
+whenever `L` is contained in the image of `Ôⁿ` under a finite matrix over `𝔸ᶠ[R, K]`
+(`IsDedekindDomain.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_le_map_mulVec`), with no
+supplied denominator.
 -/
 
 public section
@@ -68,8 +78,9 @@ theorem relIndex_piIntegralAdeles_dvd_card (L : AddSubgroup (ι → 𝔸ᶠ[R, K
     rw [AddSubgroup.relIndex, ← hf, AddSubgroup.index_ker]
     exact AddSubgroup.card_addSubgroup_dvd_card f.range
 
-/-- With common integral unit denominator `β`, the quotient of `L` modulo integral vectors is
-finite. -/
+/-- When `Ring.HasFiniteQuotients R` holds and `ι` is finite, if an integral adele `β` that is a
+unit of `𝔸ᶠ[R, K]` clears the denominators of every vector in `L`, then the quotient of `L` modulo
+integral vectors is finite. -/
 theorem finite_quotient_piIntegralAdeles_of_mul_mem [Ring.HasFiniteQuotients R] [Finite ι]
     (L : AddSubgroup (ι → 𝔸ᶠ[R, K])) (β : integralAdeles R K)
     (hβ : IsUnit (β : 𝔸ᶠ[R, K]))
@@ -80,28 +91,26 @@ theorem finite_quotient_piIntegralAdeles_of_mul_mem [Ring.HasFiniteQuotients R] 
   rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
   exact Nat.finite_of_card_ne_zero fun h ↦ Nat.card_pos.ne' (Nat.zero_dvd.mp (h ▸ hdvd))
 
-/-- Any subgroup of the image of `Ôⁿ` under a finite matrix over `𝔸ᶠ[R, K]` has finite quotient
-modulo integral vectors. -/
+/-- When `Ring.HasFiniteQuotients R` holds, any subgroup of the image of `Ôⁿ` under a finite
+matrix over `𝔸ᶠ[R, K]` has finite quotient modulo integral vectors. -/
 theorem finite_quotient_piIntegralAdeles_of_le_map_mulVec [Ring.HasFiniteQuotients R]
     {m n : Type*} [Finite m] [Fintype n] (M : Matrix m n 𝔸ᶠ[R, K])
     {L : AddSubgroup (m → 𝔸ᶠ[R, K])}
     (hL : L ≤ (piIntegralAdeles R K n).map M.mulVecLin.toAddMonoidHom) :
     Finite (L ⧸ (piIntegralAdeles R K m).addSubgroupOf L) := by
-  obtain ⟨b, hb0, hb⟩ := exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles
-    (R := R) (K := K) (fun pq : m × n ↦ M pq.1 pq.2)
-  have hb_unit : IsUnit ((algebraMap R (integralAdeles R K) b : 𝔸ᶠ[R, K])) := by
-    have hbK : algebraMap R K b ≠ 0 :=
-      map_ne_zero_of_mem_nonZeroDivisors (algebraMap R K) (IsFractionRing.injective R K) hb0
-    have h := (IsUnit.mk0 _ hbK).map (algebraMap K 𝔸ᶠ[R, K])
-    rwa [← IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K]] at h
-  refine finite_quotient_piIntegralAdeles_of_mul_mem L (algebraMap R (integralAdeles R K) b)
-    hb_unit fun x hx i ↦ ?_
-  obtain ⟨x₀, hx₀, rfl⟩ := hL hx
-  rw [Subalgebra.coe_algebraMap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
-    Matrix.mulVec, dotProduct, Finset.mul_sum]
-  refine sum_mem fun j _ ↦ ?_
-  rw [← mul_assoc, mul_comm (algebraMap R 𝔸ᶠ[R, K] b)]
-  exact mul_mem (hb (i, j)) (mem_piIntegralAdeles.mp hx₀ j)
+  have hcomp : IsCompact (((piIntegralAdeles R K n).map M.mulVecLin.toAddMonoidHom :
+      Set (m → 𝔸ᶠ[R, K]))) := by
+    rw [AddSubgroup.coe_map, coe_piIntegralAdeles]
+    have hfun : (M.mulVecLin.toAddMonoidHom : (n → 𝔸ᶠ[R, K]) → (m → 𝔸ᶠ[R, K])) =
+        fun x i ↦ ∑ j, M i j * x j := by
+      funext x i
+      simp [Matrix.mulVec, dotProduct]
+    rw [hfun]
+    exact (isCompact_univ_pi fun _ ↦ isCompact_integralAdeles).image (by fun_prop)
+  have := AddSubgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+    (isOpen_piIntegralAdeles R K m) hcomp
+  have := AddSubgroup.isFiniteRelIndex_of_le_right (piIntegralAdeles R K m) hL
+  exact AddSubgroup.finite_quotient_of_finiteIndex
 
 /-- Choose one representative in `L` for every class modulo integral vectors. With a common
 integral denominator `β`, the number chosen divides the number of residue vectors modulo `β`. -/
