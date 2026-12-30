@@ -203,8 +203,8 @@ theorem exists_subseq_tendsto_floerPairsOfPants_family_and_orbitConleyZehnderInd
     funext fun r ↦ (hA r).symm
   refine ⟨φ, p₀, v, y, hy, hφ, hp₀, hpp₀, hv, hvy, hconv, hdconv, fun r ↦ ?_, ?_⟩
   · exact eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω
-      ((contDiff_uncurry_positiveEndHamiltonian (contDiff_uncurry_of_forall_eq_smul_endAngularForm
-        (hKH p₀ hO₀ r) (hH r) (hKs' hO₀) (hKt' hO₀))).of_le (hle (n := 3)))
+      ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+        (hKH p₀ hO₀ r) (hH r) (hKs' hO₀) (hKt' hO₀)).of_le (hle (n := 3)))
       (periodic_positiveEndHamiltonian (hH r))
       (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq ((hJ' hO₀).of_le (hle (n := 2)))
         (hJeq p₀ hO₀ r)) (periodic_of_forall_positiveEndChart_eq r (hJeq p₀ hO₀ r)) hB.isClosed
@@ -284,8 +284,8 @@ private theorem exists_subseq_isConnectingTrajectory_of_orbitConleyZehnderIndex_
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hJec (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq
     (B := univ) ω.Compatible (fun z hz x _ ↦ hJc z hz x) (hJeq c₀) t x (mem_univ x)
-  have hHe := (contDiff_uncurry_positiveEndHamiltonian
-    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH c₀) hH (hKs c₀) (hKt c₀))).of_le
+  have hHe := (contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+    (hKH c₀) hH (hKs c₀) (hKt c₀)).of_le
       (hle (n := 3))
   obtain ⟨ψ, σ, y₁, g, hψ, hσ, hy₁, hg, hA, hgconv, hgdconv, hchain⟩ :=
     exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne hKH hH hB
