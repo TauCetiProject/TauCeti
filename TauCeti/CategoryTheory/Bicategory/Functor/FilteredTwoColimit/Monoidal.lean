@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Monoidal
 
 /-!
 # Tensoring representatives in a filtered 2-colimit
 
-Suppose the stages are monoidal, the transitions are strong monoidal and their
-composition comparisons respect the tensorators. Represent two arrows at one stage,
-with both sources from stage `i` and both targets from stage `j`. Conjugating their
-tensor by the tensorators gives an arrow between the images of the two tensors.
-`homMk_tensorHom_eq_of_eq` shows that this arrow is independent of the representatives.
+Consider two morphisms in a filtered 2-colimit of monoidal categories, both with sources
+from stage `i` and targets from stage `j`. Choose representatives at a common stage `k`.
+Conjugating their tensor by the transition tensorators gives an arrow at stage `k`
+between the images of the source and target tensors.
 
-The proof follows the common refinement argument for addition in
-`TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Linear`.
+To define a tensor on morphisms this way, the resulting morphism in the 2-colimit must
+depend only on the two original morphisms. `homMk_tensorHom_eq_of_eq` proves this
+independence of stage and representatives. This file defines no monoidal structure
+on the 2-colimit.
 -/
 
 public section
@@ -31,23 +32,16 @@ open _root_.CategoryTheory Bicategory Pseudofunctor MonoidalCategory
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
 variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}}
-  [∀ i : J, MonoidalCategory (F.obj (.mk i))]
-  [∀ {i j : J} (a : i ⟶ j), (F.map a.toLoc).toFunctor.Monoidal]
+  [∀ X, MonoidalCategory (F.obj X)]
+  [∀ {X Y : LocallyDiscrete J} (f : X ⟶ Y), (F.map f).toFunctor.Monoidal] [F.IsMonoidal]
   [IsFilteredOrEmpty J] {i j k l : J}
   {X X' : F.obj (.mk i)} {Y Y' : F.obj (.mk j)}
-  (hμ : ∀ {s t u : J} (a : s ⟶ t) (c : t ⟶ u) (ac : s ⟶ u) (ha : a ≫ c = ac)
-    (A B : F.obj (.mk s)),
-    μ (F.map ac.toLoc).toFunctor A B ≫ (F.compIso a c ac ha (A ⊗ B)).hom =
-      ((F.compIso a c ac ha A).hom ⊗ₘ (F.compIso a c ac ha B).hom) ≫
-        μ (F.map c.toLoc).toFunctor _ _ ≫
-          (F.map c.toLoc).toFunctor.map (μ (F.map a.toLoc).toFunctor A B))
   {a : i ⟶ k} {b : j ⟶ k}
   {φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y}
   {ψ : (F.map a.toLoc).toFunctor.obj X' ⟶ (F.map b.toLoc).toFunctor.obj Y'}
 
-include hμ
-
 /-- Refining both representatives along one transition preserves their tensor in the colimit. -/
+@[simp]
 theorem homMk_tensorHom_pushHom (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l)
     (ha : a ≫ c = ac) (hb : b ≫ c = bc) :
     homMk (X := ⟨i, X ⊗ X'⟩) (Y := ⟨j, Y ⊗ Y'⟩) ac bc
@@ -56,17 +50,7 @@ theorem homMk_tensorHom_pushHom (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l)
           μ (F.map bc.toLoc).toFunctor Y Y') =
     homMk a b (δ (F.map a.toLoc).toFunctor X X' ≫ (φ ⊗ₘ ψ) ≫
       μ (F.map b.toLoc).toFunctor Y Y') := by
-  rw [← homMk_pushHom (X := ⟨i, X ⊗ X'⟩) (Y := ⟨j, Y ⊗ Y'⟩) (a := a) (b := b)
-    (δ (F.map a.toLoc).toFunctor X X' ≫ (φ ⊗ₘ ψ) ≫
-      μ (F.map b.toLoc).toFunctor Y Y') c ac bc ha hb]
-  apply congrArg (homMk (X := ⟨i, X ⊗ X'⟩) (Y := ⟨j, Y ⊗ Y'⟩) ac bc)
-  rw [← cancel_epi (μ (F.map ac.toLoc).toFunctor X X'),
-    ← cancel_mono (F.compIso b c bc hb (Y ⊗ Y')).hom]
-  simp only [pushHom_eq, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    Functor.Monoidal.μ_δ_assoc, hμ b c bc hb, ← tensorHom_comp_tensorHom_assoc]
-  rw [← Category.assoc (μ (F.map ac.toLoc).toFunctor X X'), hμ a c ac ha]
-  simp only [Functor.map_comp, Category.assoc, Functor.Monoidal.μ_δ_map_assoc,
-    Iso.inv_hom_id, Category.comp_id, μ_natural_assoc, tensorHom_comp_tensorHom_assoc]
+  rw [← pushHom_tensorHom, homMk_pushHom]
 
 /-- Two cospans representing the same pair of arrows give equal tensors in the colimit. -/
 theorem homMk_tensorHom_eq_of_eq {a' : i ⟶ l} {b' : j ⟶ l}
@@ -78,9 +62,10 @@ theorem homMk_tensorHom_eq_of_eq {a' : i ⟶ l} {b' : j ⟶ l}
       (δ (F.map a.toLoc).toFunctor X X' ≫ (φ ⊗ₘ ψ) ≫ μ (F.map b.toLoc).toFunctor Y Y') =
     homMk a' b' (δ (F.map a'.toLoc).toFunctor X X' ≫ (φ' ⊗ₘ ψ') ≫
       μ (F.map b'.toLoc).toFunctor Y Y') := by
+  -- As in the proof of sum_exists in FilteredTwoColimit.Linear, refine the first equality.
   obtain ⟨m, c, d, ac, bc, ha, hb, ha', hb', e⟩ := homMk_eq_homMk_iff.mp hφ
-  rw [← homMk_tensorHom_pushHom hμ c ac bc ha hb,
-    ← homMk_tensorHom_pushHom hμ d ac bc ha' hb', e]
+  rw [← homMk_tensorHom_pushHom c ac bc ha hb,
+    ← homMk_tensorHom_pushHom d ac bc ha' hb', e]
   rw [← homMk_pushHom (X := ⟨i, X'⟩) (Y := ⟨j, Y'⟩) (a := a) (b := b) ψ c ac bc ha hb,
     ← homMk_pushHom (X := ⟨i, X'⟩) (Y := ⟨j, Y'⟩) (a := a') (b := b') ψ' d ac bc ha' hb'] at hψ
   simp only [homMk_eq_ιCompIso_comp, cancel_epi, cancel_mono] at hψ ⊢
