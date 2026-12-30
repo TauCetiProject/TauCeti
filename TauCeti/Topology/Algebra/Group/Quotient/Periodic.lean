@@ -29,9 +29,9 @@ continuous function `q ↦ f q.out` on the space `H \ G` of right cosets.
   of the induced function.
 * `QuotientGroup.continuous_uncurry_apply_out`, `QuotientAddGroup.continuous_uncurry_apply_out`:
   continuity of `(x, q) ↦ F x q.out` on `X × G ⧸ s` for a continuous family of periodic functions.
-* `Subgroup.continuous_out_of_forall_mul_eq`, `Subgroup.continuous_uncurry_out_of_forall_mul_eq`,
-  with their additive forms: the analogues for left `H`-invariant functions and `H \ G`, where the
-  parameter is the second variable.
+* `Subgroup.continuous_apply_out_of_forall_mul_eq`,
+  `Subgroup.continuous_uncurry_apply_out_of_forall_mul_eq`, with their additive forms: the analogues
+  for left `H`-invariant functions and `H \ G`, where the parameter is the second variable.
 -/
 
 public section
@@ -83,7 +83,7 @@ open MulAction
 as a function on `(H \ G) × Y`. -/
 @[to_additive /-- A continuous function on `G × Y` that is left `H`-invariant in the first variable
 is continuous as a function on `(H \ G) × Y`. -/]
-theorem continuous_uncurry_out_of_forall_mul_eq {G X Y : Type*} [Group G] [TopologicalSpace G]
+theorem continuous_uncurry_apply_out_of_forall_mul_eq {G X Y : Type*} [Group G] [TopologicalSpace G]
     [ContinuousMul G] [TopologicalSpace X] [TopologicalSpace Y] (H : Subgroup G) {f : G → Y → X}
     (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous fun p : G × Y ↦ f p.1 p.2) :
     Continuous fun p : orbitRel.Quotient H G × Y ↦ f p.1.out p.2 := by
@@ -94,7 +94,7 @@ theorem continuous_uncurry_out_of_forall_mul_eq {G X Y : Type*} [Group G] [Topol
 /-- A continuous left `H`-invariant function on `G` is continuous as a function on `H \ G`. -/
 @[to_additive /-- A continuous left `H`-invariant function on `G` is continuous as a function on
 `H \ G`. -/]
-theorem continuous_out_of_forall_mul_eq {G X : Type*} [Group G] [TopologicalSpace G]
+theorem continuous_apply_out_of_forall_mul_eq {G X : Type*} [Group G] [TopologicalSpace G]
     [ContinuousMul G] [TopologicalSpace X] (H : Subgroup G) {f : G → X}
     (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous f) :
     Continuous fun q : orbitRel.Quotient H G ↦ f q.out :=

@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.CongruenceSubgroup
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Admissible.Compression
+import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -343,32 +344,6 @@ end Dominant
 section Uniform
 
 variable {ψ : AddChar F Circle}
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- For a unitary character `ψ`, the absolute value of a Whittaker function is invariant on the left
-under upper unitriangular matrices. -/
-theorem norm_whittakerMap_apply_mul_left (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
-    (v : V) {u : GL (Fin (n + 1)) F} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) F)
-    (g : GL (Fin (n + 1)) F) :
-    ‖(whittakerMap ℓ v).val (u * g)‖ = ‖(whittakerMap ℓ v).val g‖ := by
-  rw [whittakerMap_apply_mul_left ℓ v hu, norm_mul]
-  simp
-
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] [ValuativeRel F] in
-/-- For a unitary character `ψ` and `g = u * diag(s) * k` with `u` upper unitriangular, the absolute
-value of `W_{ρ(g) v}` at `diag(t)` is that of `W_{ρ(k) v}` at `diag(t s)`. -/
-theorem norm_whittakerMap_apply_diagonal (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
-    (v : V) {u : GL (Fin (n + 1)) F} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) F)
-    (t s : Fin (n + 1) → Fˣ) (k : GL (Fin (n + 1)) F) :
-    ‖(whittakerMap ℓ (ρ (u * GeneralLinearGroup.diagonal s * k) v)).val
-        (GeneralLinearGroup.diagonal t)‖ =
-      ‖(whittakerMap ℓ (ρ k v)).val (GeneralLinearGroup.diagonal (t * s))‖ := by
-  have hconj := (UpperUnitriangularGroup.diagGLConj t ⟨u, hu⟩).property
-  rw [UpperUnitriangularGroup.coe_diagGLConj_apply] at hconj
-  rw [← norm_whittakerMap_apply_mul_left ℓ (ρ k v) hconj, ← whittakerMap_apply_mul_right,
-    ← whittakerMap_apply_mul_right, map_mul]
-  congr 2
-  group
 
 /-- **A uniform exponent.** For a finitely generated admissible smooth representation of `GLₙ₊₁(F)`
 there is one `B` such that every Whittaker function `W_v` satisfies

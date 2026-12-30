@@ -101,7 +101,7 @@ theorem continuous_unequalRankIntegrand_out (h : m + 1 + j < n + 1) {ψ : AddCha
     (hW' : IsWhittakerFunction ψ⁻¹ W') (hWc : Continuous W) (hWc' : Continuous W') (s : ℂ) :
     Continuous fun p : UpperUnitriangularQuotient (Fin (m + 1)) F ×
       Matrix (Fin j) (Fin (m + 1)) F ↦ unequalRankIntegrand h W W' s p.1.out p.2 := by
-  refine Subgroup.continuous_uncurry_out_of_forall_mul_eq _
+  refine Subgroup.continuous_uncurry_apply_out_of_forall_mul_eq _
     (fun u g ↦ funext (unequalRankIntegrand_coe_mul h hW hW' s u g)) ?_
   simp only [unequalRankIntegrand_def]
   exact ((hWc.comp (continuous_blockEmbedding h.le)).mul (hWc'.comp continuous_fst)).mul
@@ -114,7 +114,7 @@ theorem continuous_equalRankIntegrand_out {ψ : AddChar F ℂ} {W W' : GL (Fin (
     (hWc : Continuous W) (hWc' : Continuous W') (hΦ : Continuous Φ) (s : ℂ) :
     Continuous fun q : UpperUnitriangularQuotient (Fin (n + 1)) F ↦
       equalRankIntegrand W W' Φ s q.out := by
-  refine Subgroup.continuous_out_of_forall_mul_eq _ (equalRankIntegrand_coe_mul hW hW' Φ s) ?_
+  refine Subgroup.continuous_apply_out_of_forall_mul_eq _ (equalRankIntegrand_coe_mul hW hW' Φ s) ?_
   simp only [funext (equalRankIntegrand_def W W' Φ s)]
   exact ((hWc.mul hWc').mul (hΦ.comp (continuous_pi fun _ ↦
     Units.continuous_val.matrix_elem _ _))).mul (continuous_absDet_cpow s)

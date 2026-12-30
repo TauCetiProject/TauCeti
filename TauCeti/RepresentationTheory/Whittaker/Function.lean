@@ -33,6 +33,10 @@ smoothness or growth.
   `W(diag(g', I) g) W'(g')` depends only on the coset of `g'` modulo upper-unitriangular matrices.
 * `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: over a locally compact commutative ring, twists of
   Whittaker functions by powers of `|det|` are Whittaker functions.
+* `Representation.norm_whittakerMap_apply_mul_left`: for a unitary character, the absolute value of
+  `g ↦ ℓ (ρ g v)` is invariant on the left under upper-unitriangular matrices.
+* `Representation.norm_whittakerMap_apply_diagonal`: its values on diagonal matrices for the vector
+  `ρ (u * diag(s) * k) v`, with `u` upper unitriangular.
 
 ## References
 
@@ -127,3 +131,36 @@ theorem IsWhittakerFunction.absDet_cpow_mul {F : Type*} [CommRing F] [Topologica
     rw [hW, map_mul, GeneralLinearGroup.absDet_coe_upperUnitriangularGroup, one_mul, mul_left_comm]
 
 end TauCeti
+
+namespace Representation
+
+open TauCeti
+
+variable {R V : Type*} [Ring R] [AddCommGroup V] [Module ℂ V] {n : ℕ}
+  {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {ψ : AddChar R Circle}
+
+/-- For a unitary character `ψ`, the absolute value of a Whittaker function is invariant on the left
+under upper unitriangular matrices. -/
+theorem norm_whittakerMap_apply_mul_left (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
+    (v : V) {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (g : GL (Fin (n + 1)) R) :
+    ‖(whittakerMap ℓ v).val (u * g)‖ = ‖(whittakerMap ℓ v).val g‖ := by
+  rw [whittakerMap_apply_mul_left ℓ v hu, norm_mul]
+  simp
+
+/-- For a unitary character `ψ` and `g = u * diag(s) * k` with `u` upper unitriangular, the absolute
+value of `W_{ρ(g) v}` at `diag(t)` is that of `W_{ρ(k) v}` at `diag(t s)`. -/
+theorem norm_whittakerMap_apply_diagonal (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
+    (v : V) {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (t s : Fin (n + 1) → Rˣ) (k : GL (Fin (n + 1)) R) :
+    ‖(whittakerMap ℓ (ρ (u * GeneralLinearGroup.diagonal s * k) v)).val
+        (GeneralLinearGroup.diagonal t)‖ =
+      ‖(whittakerMap ℓ (ρ k v)).val (GeneralLinearGroup.diagonal (t * s))‖ := by
+  have hconj := (UpperUnitriangularGroup.diagGLConj t ⟨u, hu⟩).property
+  rw [UpperUnitriangularGroup.coe_diagGLConj_apply] at hconj
+  rw [← norm_whittakerMap_apply_mul_left ℓ (ρ k v) hconj, ← whittakerMap_apply_mul_right,
+    ← whittakerMap_apply_mul_right, map_mul]
+  congr 2
+  group
+
+end Representation
