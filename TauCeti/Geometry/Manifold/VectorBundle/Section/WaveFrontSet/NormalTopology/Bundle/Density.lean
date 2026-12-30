@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ConstSMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Ext
@@ -52,8 +51,6 @@ It is the same construction as for the distributional sections of `V`
   are those of the contractions.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub`:
   continuity into `𝓓'_Γ` is local on `M`.
-* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.precompSMulCLM`: for a bundle over a field `𝕂`
-  extending `ℝ`, the multiples `s ↦ T (c s)` by constants `c : 𝕂`, continuous linear maps of `𝓓'_Γ`.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.supportedIn`: the members of `𝓓'_Γ` supported
   in a set.
 
@@ -267,43 +264,6 @@ def inclusionCLM (h : Γ ⊆ Γ') :
 theorem toFunctional_inclusionCLM (h : Γ ⊆ Γ') (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) :
     (inclusionCLM h u).toFunctional = u.toFunctional :=
   (rfl)
-
-/-! ### Multiples by constants of a field acting on the bundle -/
-
-section PrecompSMul
-
-variable {𝕂 : Type*} [NontriviallyNormedField 𝕂] [NormedAlgebra ℝ 𝕂] [NormedSpace 𝕂 F]
-  [IsScalarTower ℝ 𝕂 F] [∀ x, Module 𝕂 (V x)] [∀ x, IsScalarTower ℝ 𝕂 (V x)] [VectorBundle 𝕂 F V]
-
-/-- **Multiples of bundle-valued densities by constants acting on the fibres.** If `V` is also a
-vector bundle over a normed field extension `𝕂` of `ℝ`, for instance a complex vector bundle, then
-for a constant `c : 𝕂` the map `T ↦ (s ↦ T (c s))` (`CompactConvergenceCLM.precompSMulCLM`) is a
-continuous linear map of `𝓓'_Γ` for the normal topology. -/
-def precompSMulCLM (c : 𝕂) :
-    BundleDensityWaveFrontSpace F V 𝕜 Γ →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 Γ where
-  toFun u := mk (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c u.toFunctional) <| by
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp [waveFrontSet_zero]
-    · exact (waveFrontSet_precompSMulCLM hc _).trans_subset u.waveFrontSet_toFunctional_subset
-  map_add' u v := ext (by simp)
-  map_smul' a u := by
-    refine BundleDensityWaveFrontSpace.ext ?_
-    rw [toFunctional_mk, RingHom.id_apply, toFunctional_smul, toFunctional_smul, toFunctional_mk]
-    ext s
-    rw [CompactConvergenceCLM.precompSMulCLM_apply, _root_.smul_apply, _root_.smul_apply,
-      CompactConvergenceCLM.precompSMulCLM_apply]
-  cont := continuous_iff.2 fun s ↦ (contractCLM (c • s)).continuous.congr fun u ↦
-    ChartWaveFrontSpace.ext <| by
-      rw [toFunctional_contractCLM, toFunctional_contractCLM, toFunctional_mk,
-        smulSectionDualCLM_precompSMulCLM]
-
-@[simp]
-theorem toFunctional_precompSMulCLM (c : 𝕂) (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) :
-    (precompSMulCLM c u).toFunctional =
-      CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c u.toFunctional :=
-  (rfl)
-
-end PrecompSMul
 
 end Topology
 

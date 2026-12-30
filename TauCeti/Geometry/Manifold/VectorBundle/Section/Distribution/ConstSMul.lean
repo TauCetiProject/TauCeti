@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Pushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM.Complex
@@ -26,9 +24,7 @@ complex-linear extension `T_ℂ s = T s - i T (i s)` (`CompactConvergenceCLM.ext
 distribution densities with values in `B`, and `T_ℂ` is the same density read as a complex-linear
 functional. A nonzero multiple of `T`, and the extension `T_ℂ`, have the support of `T`
 (`TauCeti.BundleTest.dsupport_precompSMulCLM`, `TauCeti.BundleTest.dsupport_extendComplexCLM`), so a
-map is proper on the support of one exactly when it is proper on the support of the other. The
-contraction of a multiple of `T` with a smooth section `s` is the contraction of `T` with the same
-multiple of `s` (`TauCeti.BundleTest.smulSectionDualCLM_precompSMulCLM`).
+map is proper on the support of one exactly when it is proper on the support of the other.
 
 These are functionals on the tests of `V` itself. Distributional sections of `V` are instead
 functionals on the tests of the bundle of maps from `V` to densities, and their complex-linear
@@ -119,35 +115,5 @@ theorem isProperOnSupport_extendComplexCLM_iff {Y : Type*} [TopologicalSpace Y] 
 end Complex
 
 end Support
-
-/-! ### Contractions of multiples with sections -/
-
-section Contraction
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module 𝕜 (V x)]
-  [∀ x, IsScalarTower ℝ 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V] [ContMDiffVectorBundle ∞ F V I]
-  {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-  [ContinuousConstSMul ℝ W]
-
-/-- **Contracting a multiple with a section.** The contraction of the multiple `t ↦ T (c t)` of a
-functional `T` with a smooth section `s` is the contraction of `T` with the multiple `c s`. -/
-theorem smulSectionDualCLM_precompSMulCLM (c : 𝕜) (s : Cₛ^∞⟮I; F, V⟯)
-    (T : BundleTest I F V →L_c[ℝ] W) :
-    smulSectionDualCLM s (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) W c T) =
-      smulSectionDualCLM (c • s) T := by
-  ext φ
-  rw [smulSectionDualCLM_apply, smulSectionDualCLM_apply,
-    CompactConvergenceCLM.precompSMulCLM_apply]
-  refine congrArg T (BundleTest.ext fun x ↦ ?_)
-  rw [smul_apply_of_normedAlgebra, smulSectionCLM_apply, smulSectionCLM_apply,
-    ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, smul_comm]
-
-end Contraction
 
 end TauCeti.BundleTest

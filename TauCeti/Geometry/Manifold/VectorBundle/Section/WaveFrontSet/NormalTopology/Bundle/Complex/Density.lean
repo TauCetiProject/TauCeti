@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ConstSMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Density
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Ext
 
 /-!
 # Densities with values in a complex bundle with wave front set in a cone
@@ -86,33 +89,71 @@ variable (F V) in
 /-- The complex subspace of the space `𝓓'_Γ` of complex-valued functionals on the tests of `V`
 which consists of the complex-linear functionals `S`, those with `S (i s) = i S s`. -/
 def complexLinearSubmodule (Γ : Set (CotangentBundle I M)) :
-    Submodule ℂ (BundleDensityWaveFrontSpace F V ℂ Γ) :=
-  LinearMap.eqLocus (BundleDensityWaveFrontSpace.precompSMulCLM Complex.I).toLinearMap
-    (Complex.I • ContinuousLinearMap.id ℂ (BundleDensityWaveFrontSpace F V ℂ Γ)).toLinearMap
+    Submodule ℂ (BundleDensityWaveFrontSpace F V ℂ Γ) where
+  carrier := {S | precompSMulCLM (RingHom.id ℝ) ℂ Complex.I S.toFunctional =
+    Complex.I • S.toFunctional}
+  add_mem' {S T} hS hT := by
+    rw [mem_ofPred_eq] at hS hT ⊢
+    rw [map_add, map_add, hS, hT, smul_add]
+  zero_mem' := by
+    rw [mem_ofPred_eq, map_zero, map_zero]
+    ext s
+    rw [_root_.smul_apply, _root_.zero_apply, smul_zero]
+  smul_mem' c S hS := by
+    rw [mem_ofPred_eq] at hS ⊢
+    ext s
+    have hs := DFunLike.congr_fun hS s
+    rw [precompSMulCLM_apply, _root_.smul_apply] at hs
+    rw [map_smul, precompSMulCLM_apply, _root_.smul_apply, _root_.smul_apply, _root_.smul_apply,
+      hs, smul_comm]
 
+omit [LindelofSpace M] in
 /-- The elements of `complexLinearSubmodule F V Γ` are the functionals on which multiplication by
 `i` on the fibres is multiplication of the values by `i`. -/
 theorem mem_complexLinearSubmodule_iff_precompSMulCLM_eq {Γ : Set (CotangentBundle I M)}
     {S : BundleDensityWaveFrontSpace F V ℂ Γ} :
     S ∈ complexLinearSubmodule F V Γ ↔
-      BundleDensityWaveFrontSpace.precompSMulCLM Complex.I S = Complex.I • S := by
-  rw [complexLinearSubmodule, LinearMap.mem_eqLocus, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.coe_coe, _root_.smul_apply, ContinuousLinearMap.id_apply]
+      precompSMulCLM (RingHom.id ℝ) ℂ Complex.I S.toFunctional = Complex.I • S.toFunctional :=
+  Iff.rfl
 
+omit [LindelofSpace M] in
 /-- The elements of `complexLinearSubmodule F V Γ` are the complex-linear extensions `T_ℂ`. -/
 theorem mem_complexLinearSubmodule_iff {Γ : Set (CotangentBundle I M)}
     {S : BundleDensityWaveFrontSpace F V ℂ Γ} :
     S ∈ complexLinearSubmodule F V Γ ↔
       S.toFunctional ∈ range (extendComplexCLM : (BundleTest I F V →L_c[ℝ] ℝ) →L[ℝ] _) := by
-  rw [mem_range_extendComplexCLM_iff, mem_complexLinearSubmodule_iff_precompSMulCLM_eq,
-    BundleDensityWaveFrontSpace.ext_iff, BundleDensityWaveFrontSpace.toFunctional_precompSMulCLM,
-    BundleDensityWaveFrontSpace.toFunctional_smul]
+  rw [mem_range_extendComplexCLM_iff, mem_complexLinearSubmodule_iff_precompSMulCLM_eq]
 
 variable (F V) in
-/-- The complex-linear functionals form a closed subspace of `𝓓'_Γ`. -/
+/-- The complex-linear functionals form a closed subspace of `𝓓'_Γ`: they are the functionals `S`
+whose contractions satisfy `⟨S, i s⟩ = i ⟨S, s⟩` for all smooth sections `s` of `V`. -/
 theorem isClosed_complexLinearSubmodule (Γ : Set (CotangentBundle I M)) :
-    IsClosed (complexLinearSubmodule F V Γ : Set (BundleDensityWaveFrontSpace F V ℂ Γ)) :=
-  ContinuousLinearMap.isClosed_eqLocus _ _
+    IsClosed (complexLinearSubmodule F V Γ : Set (BundleDensityWaveFrontSpace F V ℂ Γ)) := by
+  -- The tests `i (φ s)` and `φ (i s)` agree.
+  have hs (s : Cₛ^∞⟮I; F, V⟯) (φ : BundleTest I ℝ (Trivial M ℝ)) :
+      Complex.I • smulSectionCLM s φ = smulSectionCLM (Complex.I • s) φ :=
+    BundleTest.ext fun x ↦ by
+      rw [smul_apply_of_normedAlgebra, smulSectionCLM_apply, smulSectionCLM_apply,
+        ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, smul_comm]
+  have h : (complexLinearSubmodule F V Γ : Set (BundleDensityWaveFrontSpace F V ℂ Γ)) =
+      ⋂ s : Cₛ^∞⟮I; F, V⟯, {S | BundleDensityWaveFrontSpace.contractCLM (Complex.I • s) S =
+        (Complex.I • BundleDensityWaveFrontSpace.contractCLM s) S} := by
+    ext S
+    simp only [SetLike.mem_coe, mem_complexLinearSubmodule_iff_precompSMulCLM_eq, mem_iInter,
+      mem_ofPred_eq]
+    refine ⟨fun h s ↦ ChartWaveFrontSpace.ext ?_,
+      fun h ↦ eq_of_forall_smulSectionCLM_eq fun s φ ↦ ?_⟩
+    · simp only [_root_.smul_apply, ChartWaveFrontSpace.toFunctional_smul,
+        BundleDensityWaveFrontSpace.toFunctional_contractCLM]
+      ext φ
+      rw [smulSectionDualCLM_apply, _root_.smul_apply, smulSectionDualCLM_apply, ← hs,
+        ← precompSMulCLM_apply (σ := RingHom.id ℝ), h, _root_.smul_apply]
+    · have hφ := DFunLike.congr_fun (congrArg ChartWaveFrontSpace.toFunctional (h s)) φ
+      rw [precompSMulCLM_apply, hs, _root_.smul_apply]
+      simpa using hφ
+  rw [h]
+  exact isClosed_iInter fun s ↦ isClosed_eq (ContinuousLinearMap.continuous _)
+    (ContinuousLinearMap.continuous _)
 
 variable (F V) in
 /-- **Hörmander's space `𝓓'_Γ` of densities with values in a complex bundle**, with the *normal
@@ -169,7 +210,7 @@ multiplication by `i` on the fibres acts on it as multiplication of its values b
 theorem mem_range_toBundleDensityWaveFrontSpace_iff {S : BundleDensityWaveFrontSpace F V ℂ Γ} :
     S ∈ LinearMap.range (toBundleDensityWaveFrontSpace :
         ComplexBundleDensityWaveFrontSpace F V Γ →L[ℂ] _).toLinearMap ↔
-      BundleDensityWaveFrontSpace.precompSMulCLM Complex.I S = Complex.I • S := by
+      precompSMulCLM (RingHom.id ℝ) ℂ Complex.I S.toFunctional = Complex.I • S.toFunctional := by
   rw [range_toBundleDensityWaveFrontSpace, mem_complexLinearSubmodule_iff_precompSMulCLM_eq]
 
 /-- The underlying real functional `T` of an element of `𝓓'_Γ`. -/
