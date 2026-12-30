@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Twist
 public import TauCeti.RepresentationTheory.GKModule.Globalization
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Essentially square-integrable globalizations
@@ -65,6 +66,23 @@ structure IsEssentiallySquareIntegrableGlobalization (M : GKModule Ad V)
 variable {M : GKModule Ad V} {ι : GroupLieAlgebra I G →ₗ[ℝ] 𝔤} {Z : Subgroup G} [Z.Normal]
   {U : Type*} [AddCommGroup U] [Module ℂ U] [LieRingModule 𝔤 U] [LieModule ℂ 𝔤 U]
   {N : GKModule Ad U} {π : ContRepresentation ℂ G W}
+
+/-- The globalization condition can be tested using any regular Haar measure on the
+quotient equipped with its Borel σ-algebra. -/
+theorem isEssentiallySquareIntegrableGlobalization_iff
+    [m : MeasurableSpace (G ⧸ Z)] [BorelSpace (G ⧸ Z)] (μ : Measure (G ⧸ Z))
+    [μ.IsHaarMeasure] [μ.Regular] :
+    M.IsEssentiallySquareIntegrableGlobalization ι Z π ↔
+      CompleteSpace W ∧ (∃ f, M.IsGlobalization ι π f) ∧
+        π.HasSquareIntegrableKFiniteTwistMod Z K μ := by
+  have hm : m = borel (G ⧸ Z) := BorelSpace.measurable_eq
+  subst m
+  let _ := borel (G ⧸ Z)
+  rw [Measure.isMulLeftInvariant_eq_smul_of_regular μ Measure.haar,
+    ContRepresentation.hasSquareIntegrableKFiniteTwistMod_smul_measure_nnreal_iff
+      (Measure.haarScalarFactor_pos_of_isHaarMeasure μ Measure.haar).ne']
+  exact ⟨fun h ↦ ⟨h.complete, h.exists_globalization, h.twist⟩,
+    fun ⟨hc, hg, ht⟩ ↦ ⟨hc, hg, ht⟩⟩
 
 /-- Transport the globalization along a bijective morphism of compact-finite
 modules, keeping the representation and character twist fixed. -/

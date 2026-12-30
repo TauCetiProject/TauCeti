@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Quotient
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Essential
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 
 /-!
@@ -59,9 +60,18 @@ theorem hasSquareIntegrableKFiniteTwistMod_iff :
 
 variable {π Z K μ}
 
-/-- One can allow arbitrary continuous characters. Dividing a character by its
-absolute value changes the twist by a unitary character, which preserves both
-unitarity and the norms of matrix coefficients. -/
+open scoped NNReal in
+/-- Multiplying the quotient measure by a positive scalar preserves and reflects the
+compact-finite twist test. -/
+theorem hasSquareIntegrableKFiniteTwistMod_smul_measure_nnreal_iff {c : ℝ≥0} (hc : c ≠ 0) :
+    π.HasSquareIntegrableKFiniteTwistMod Z K (c • μ) ↔
+      π.HasSquareIntegrableKFiniteTwistMod Z K μ := by
+  simp only [hasSquareIntegrableKFiniteTwistMod_iff, hasLpKFiniteMatrixCoefficientsMod_iff,
+    memLp_smul_measure_nnreal_iff hc]
+
+/-- The compact-finite test holds exactly when twisting by some continuous character
+produces a unitary action with a unitary character on `Z` and square-integrable `K`-finite
+coefficients modulo `Z`. The twisting character need not have positive real values. -/
 theorem hasSquareIntegrableKFiniteTwistMod_iff_exists_charTwist :
     π.HasSquareIntegrableKFiniteTwistMod Z K μ ↔
       ∃ χ : G →* 𝕜ˣ, Continuous χ ∧ (charTwist χ π).IsUnitary ∧
@@ -73,19 +83,11 @@ theorem hasSquareIntegrableKFiniteTwistMod_iff_exists_charTwist :
       continuous_subtypeVal.comp δ.continuous
     exact ⟨_, (Units.continuous_map (RCLike.continuous_ofReal (K := 𝕜))).comp hd, hu, ψ, hs⟩
   · rintro ⟨χ, hχ, hu, ψ, hs⟩
-    let δ : G →* ℝˣ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
-    have hd : Continuous δ := (Units.continuous_map continuous_norm).comp hχ
-    have hp (g : G) : δ g ∈ Units.posSubgroup ℝ := by
-      rw [Units.mem_posSubgroup]
-      simp [δ]
-    let δ₀ : G →ₜ* Units.posSubgroup ℝ := ⟨δ.codRestrict _ hp, hd.subtype_mk _⟩
+    obtain ⟨δ, hd, hp, u, hnorm, htwist⟩ := π.exists_pos_charTwist_eq hχ
+    let δ₀ : G →ₜ* Units.posSubgroup ℝ :=
+      ⟨δ.codRestrict _ fun g ↦ (Units.mem_posSubgroup _).mpr (hp g), hd.subtype_mk _⟩
     have hδ₀ : (Units.posSubgroup ℝ).subtype.comp δ₀.toMonoidHom = δ :=
       MonoidHom.ext fun _ ↦ rfl
-    let δ' := (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ
-    have hδ' (g : G) : (δ' g : 𝕜) = ((‖(χ g : 𝕜)‖ : ℝ) : 𝕜) := by simp [δ', δ]
-    have hnorm (g : G) : ‖((δ' * χ⁻¹) g : 𝕜)‖ = 1 := by simp [hδ']
-    have htwist : charTwist δ' π = charTwist (δ' * χ⁻¹) (charTwist χ π) := by
-      rw [← charTwist_charTwist, charTwist_inv_charTwist]
     refine ⟨δ₀, ?_⟩
     rw [hδ₀, htwist]
     exact ⟨hu.charTwist hnorm, ψ.charTwist hnorm,
@@ -102,8 +104,8 @@ theorem hasSquareIntegrableKFiniteTwistMod_charTwist_iff {χ : G →* 𝕜ˣ} (h
   · rintro ⟨ψ, hψ, h⟩
     exact ⟨ψ * χ⁻¹, hψ.mul hχ.inv, by rwa [← charTwist_charTwist, charTwist_inv_charTwist]⟩
 
-/-- A unitary realization with square-integrable compact-finite coefficients
-can use the trivial twist. -/
+/-- A unitary representation with square-integrable `K`-finite coefficients modulo
+`Z` satisfies the compact-finite twist test. -/
 theorem HasLpKFiniteMatrixCoefficientsMod.hasSquareIntegrableKFiniteTwistMod
     {χ : π.HasUnitaryCentralCharacter Z}
     (h : π.HasLpKFiniteMatrixCoefficientsMod χ K μ 2) (hπ : π.IsUnitary) :
@@ -116,7 +118,9 @@ theorem HasLpKFiniteMatrixCoefficientsMod.hasSquareIntegrableKFiniteTwistMod
   rw [hδ, charTwist_one]
   exact ⟨hπ, χ, h⟩
 
-/-- An already unitary realization needs no change of character, even on the zero space. -/
+/-- For a unitary representation the compact-finite twist test is equivalent to
+`Z` acting through a unitary character and the original `K`-finite coefficients being
+square-integrable modulo `Z`. -/
 theorem IsUnitary.hasSquareIntegrableKFiniteTwistMod_iff (hπ : π.IsUnitary) :
     π.HasSquareIntegrableKFiniteTwistMod Z K μ ↔
       ∃ χ : π.HasUnitaryCentralCharacter Z, π.HasLpKFiniteMatrixCoefficientsMod χ K μ 2 := by

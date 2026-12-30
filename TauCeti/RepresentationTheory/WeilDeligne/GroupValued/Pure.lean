@@ -69,7 +69,8 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 * `TauCeti.GroupWeilDeligneParameter.isPure_ofLinear_iff`: for `q ≥ 2`, purity of a parameter with
   values in `GLₙ` is purity of weight `0` of the linear parameter.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.isGeometricHom`: a pure parameter with finite inertia
-  image is geometric.
+  image is geometric. The value at one geometric Frobenius lift is mixed without this condition
+  (`TauCeti.GroupWeilDeligneParameter.IsPure.isMixedPoint`).
 
 ## References
 
@@ -156,6 +157,16 @@ theorem IsPure.map {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (h : D.IsPure)
   rw [D.map_algebraicComp_eq_algebraicComp_corestrict f M]
   exact h M
 
+/-- **The value of a pure parameter at a geometric Frobenius lift is mixed**: on every algebraic
+representation, its eigenvalues are Weil `q`-numbers of integer weight. -/
+theorem IsPure.isMixedPoint (h : D.IsPure) {Φ : W} (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
+    TauCeti.HopfAlgebra.IsMixedPoint (q : ℝ) (D.φ Φ) := by
+  rw [TauCeti.HopfAlgebra.isMixedPoint_def]
+  intro M _ _ _ _
+  rw [← isMixed_basePointsRepresentation_iff, ← D.algebraicComp_r M]
+  exact ((h M).isGradedPure hΦ).isMixed_of_isMonodromyFiltration
+    (Module.End.isMonodromyFiltration_zero_monodromyFiltration (D.algebraicComp M).isNilpotent_N)
+
 /-- **A pure parameter is geometric.** If the elements of degree `0` have finite image and there is
 a geometric Frobenius lift `Φ`, then every eigenvalue of every `ρ(φ(w))` is a Weil `q`-number of
 some integer weight. -/
@@ -165,12 +176,8 @@ theorem IsPure.isGeometricHom (h : D.IsPure) (hfin : (D.φ '' (deg.ker : Set W))
   have hrange : deg.range = Subgroup.zpowers (deg Φ) := by
     refine le_antisymm (fun x _ ↦ ?_) (by simp)
     exact Subgroup.mem_zpowers_iff.2 ⟨-x.toAdd, by rw [hΦ, ← ofAdd_zsmul]; simp⟩
-  rw [TauCeti.HopfAlgebra.isGeometricHom_iff_isMixedPoint_apply hfin hrange,
-    TauCeti.HopfAlgebra.isMixedPoint_def]
-  intro M _ _ _ _
-  rw [← isMixed_basePointsRepresentation_iff, ← D.algebraicComp_r M]
-  exact ((h M).isGradedPure hΦ).isMixed_of_isMonodromyFiltration
-    (Module.End.isMonodromyFiltration_zero_monodromyFiltration (D.algebraicComp M).isNilpotent_N)
+  exact (TauCeti.HopfAlgebra.isGeometricHom_iff_isMixedPoint_apply hfin hrange).2
+    (h.isMixedPoint hΦ)
 
 end Basic
 

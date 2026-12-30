@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact
+public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.LagrangianIsotopy.Basic
 import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Lagrangian
 import TauCeti.Topology.Maps.Proper.Basic

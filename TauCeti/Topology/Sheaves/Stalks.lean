@@ -20,7 +20,14 @@ Compatible additive maps on sections of an additive-group-valued presheaf induce
 map from each stalk. Its value on a germ is the prescribed value of the section map.
 The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
-stalk comparison for an embedding.
+stalk comparison for an embedding. For an open map `f`, the stalk at `x` of the restriction of
+a presheaf along `f` is its stalk at `f x`, naturally in the presheaf
+(`IsOpenMap.whiskeringLeftCompStalkFunctorIso`). This construction and its germ
+formula follow Mathlib's `AlgebraicGeometry.Scheme.Modules.restrictStalkNatIso` and
+`AlgebraicGeometry.Scheme.Modules.germ_restrictStalkNatIso_hom_app`, generalized to presheaves with
+arbitrary coefficients along an open map. Hence a morphism of sheaves that is an isomorphism
+over an open subset `U` induces isomorphisms of stalks at the points of `U`
+(`TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map`).
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -234,6 +241,57 @@ theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
         (stalkPushforward_germ_assoc C f F U x hxU _).symm))
 
 end Pushforward
+
+section OpenMap
+
+variable {C : Type*} [Category.{u} C] [HasColimits C] {X Y : TopCat.{u}} {f : X ⟶ Y}
+
+/-- **Stalks of a restriction along an open map.** For an open map `f : X ⟶ Y` and a point
+`x` of `X`, the stalk at `x` of the restriction of a presheaf on `Y` along `f` is its stalk at
+`f x`, naturally in the presheaf. -/
+def _root_.IsOpenMap.whiskeringLeftCompStalkFunctorIso
+    (hf : IsOpenMap f) (x : X) :
+    (Functor.whiskeringLeft (Opens X)ᵒᵖ (Opens Y)ᵒᵖ C).obj hf.functor.op ⋙
+      stalkFunctor C x ≅ stalkFunctor C (f x) :=
+  -- The images of the neighbourhoods of `x` are cofinal among the neighbourhoods of `f x`
+  have := Functor.initial_of_adjunction (hf.adjunctionNhds x)
+  ((Functor.whiskeringLeft _ _ C).obj (OpenNhds.inclusion (f x)).op).isoWhiskerLeft
+    (Functor.Final.colimIso (hf.functorNhds x).op)
+
+/-- The comparison of stalks along an open map is the identity on germs. -/
+@[reassoc (attr := simp)]
+theorem germ_whiskeringLeftCompStalkFunctorIso_hom_app (hf : IsOpenMap f) (x : X)
+    (F : Y.Presheaf C) (U : Opens X) (hx : x ∈ U) :
+    germ (hf.functor.op ⋙ F) U x hx ≫
+        (hf.whiskeringLeftCompStalkFunctorIso x).hom.app F =
+      F.germ (hf.functor.obj U) (f x) ⟨x, hx, rfl⟩ :=
+  have := Functor.initial_of_adjunction (hf.adjunctionNhds x)
+  Functor.Final.ι_colimitIso_hom (hf.functorNhds x).op ((OpenNhds.inclusion (f x)).op ⋙ F)
+    (op ⟨U, hx⟩)
+
+/-- The inverse comparison sends a germ on the image to the germ of the restricted section. -/
+@[reassoc (attr := simp)]
+theorem germ_whiskeringLeftCompStalkFunctorIso_inv_app (hf : IsOpenMap f) (x : X)
+    (F : Y.Presheaf C) (U : Opens X) (hx : x ∈ U) :
+    F.germ (hf.functor.obj U) (f x) ⟨x, hx, rfl⟩ ≫
+        (hf.whiskeringLeftCompStalkFunctorIso x).inv.app F =
+      germ (hf.functor.op ⋙ F) U x hx := by
+  rw [← germ_whiskeringLeftCompStalkFunctorIso_hom_app_assoc hf x F U hx, Iso.hom_inv_id_app]
+  exact Category.comp_id _
+
+/-- A morphism of sheaves on `X` that is an isomorphism over the open subset `U` induces an
+isomorphism of stalks at each point of `U`. -/
+theorem _root_.TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map
+    {X : TopCat.{u}} (U : Opens X) {F G : X.Sheaf C} (c : F ⟶ G) [IsIso (U.sheafRestrict.map c)]
+    {x : X} (hx : x ∈ U) : IsIso ((stalkFunctor C x).map c.hom) :=
+  -- The underlying map of sheafRestrict is whiskering by the open inclusion.
+  -- Compare the stalks of the restricted and original presheaves.
+  (NatIso.isIso_map_iff (U.isOpenEmbedding.isOpenMap.whiskeringLeftCompStalkFunctorIso (C := C)
+    (⟨x, hx⟩ : TopCat.of U)) c.hom).1 <|
+      inferInstanceAs (IsIso ((TopCat.Sheaf.forget C (TopCat.of U) ⋙
+        stalkFunctor C (⟨x, hx⟩ : TopCat.of U)).map (U.sheafRestrict.map c)))
+
+end OpenMap
 
 end TopCat.Presheaf
 

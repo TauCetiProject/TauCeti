@@ -103,9 +103,11 @@ Morse–Bott families with oriented negative normal bundles and pieces of even i
 (`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_orientation_of_even` and its odd-degree
 companion), which follow from the lacunary principle for the Morse–Bott inequalities with oriented
 negative normal bundles: since every index is even, the counts `cₙ = ∑ b_{n - λ_a}(S a; K)` vanish
-in odd degrees. The hypothesis on the pieces cannot be dropped: a trivial action on a symplectic
-surface of positive genus has a single critical submanifold, the whole surface, which has nonzero
-first Betti number.
+in odd degrees. The vanishing of the odd Betti numbers of `M` needs the hypothesis on the pieces: a
+trivial action on a symplectic surface of positive genus has a single critical submanifold, the
+whole surface, which has nonzero first Betti number. Over a field of characteristic zero, `μ^ξ` is
+perfect without this hypothesis, by an argument which uses the torus action
+(`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Rational`).
 
 Closedness of `σ` and equivariance of `μ` are not used.
 

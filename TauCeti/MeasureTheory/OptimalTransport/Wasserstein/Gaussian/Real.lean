@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rademacher
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Wasserstein distances to Gaussian laws on the real line
@@ -42,6 +44,8 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
 * `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs`:
   `W₁(μ, N(m, v)) ≤ √(2v/π) + ∫ |x - m| dμ` for a probability measure `μ` with a finite first
   moment.
+* `TauCeti.wassersteinEDist_map_gaussianReal_integral_le`: the law of a square-integrable variable
+  `X` is within `√Var(X) + √(2v/π)` of the Gaussian law `N(E X, v)` with the same mean.
 -/
 
 public section
@@ -112,5 +116,23 @@ theorem wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs {μ : Meas
   refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac m) _).trans_eq ?_
   rw [hm, wassersteinEDist_dirac_gaussianReal, add_comm,
     ENNReal.ofReal_add (Real.sqrt_nonneg _) (integral_nonneg fun x => abs_nonneg _)]
+
+/-- The law of a square-integrable random variable `X` is within `√Var(X) + √(2v/π)` of the Gaussian
+law `N(E X, v)` with the same mean, in the `1`-Wasserstein distance, since `E|X - E X| ≤ √Var(X)`.
+In particular every standardised law is within `1 + √(2/π)` of `N(0, 1)`. -/
+theorem wassersteinEDist_map_gaussianReal_integral_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : MemLp X 2 P) (v : ℝ≥0) :
+    wassersteinEDist 1 (P.map X) (gaussianReal P[X] v) ≤
+      ENNReal.ofReal (√Var[X; P] + √(2 * v / π)) := by
+  have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  have : IsProbabilityMeasure (P.map X) :=
+    (Measure.isProbabilityMeasure_map_iff hXm).2 inferInstance
+  have hint : Integrable (fun x => x) (P.map X) :=
+    (integrable_map_measure aestronglyMeasurable_id hXm).2 (hX.integrable one_le_two)
+  refine (wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs hint P[X] v).trans
+    (ENNReal.ofReal_le_ofReal ?_)
+  rw [integral_map hXm (by fun_prop), add_comm]
+  gcongr
+  exact integral_abs_sub_integral_le_sqrt_variance hX
 
 end TauCeti

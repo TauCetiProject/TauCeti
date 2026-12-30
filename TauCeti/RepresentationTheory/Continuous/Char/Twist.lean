@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -152,6 +153,28 @@ theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGrou
     rw [toRepresentation_apply, restrict_apply_apply, MonoidHom.comp_apply, toRepresentation_apply]
   rw [IsKFinite, IsKFinite, hK, hK, toRepresentation_charTwist, Representation.charTwist_comp]
   exact Representation.isGFinite_charTwist_iff _ _ _
+
+/-- Given a twist by a continuous character, a further twist by a unitary character
+gives a twist of the original representation by a continuous positive character. -/
+theorem exists_pos_charTwist_eq {𝕜 G V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [Monoid G] [TopologicalSpace G] [AddCommGroup V] [TopologicalSpace V]
+    [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousConstSMul 𝕜 V]
+    (π : ContRepresentation 𝕜 G V) {χ : G →* 𝕜ˣ} (hχ : Continuous χ) :
+    ∃ δ : G →* ℝˣ, Continuous δ ∧ (∀ g, 0 < (δ g : ℝ)) ∧ ∃ u : G →* 𝕜ˣ,
+      (∀ g, ‖(u g : 𝕜)‖ = 1) ∧
+      charTwist ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ) π =
+        charTwist u (charTwist χ π) := by
+  let δ : G →* ℝˣ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
+  let δ' := (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ
+  have hδ (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := by simp [δ]
+  have hδ' (g : G) : ‖(δ' g : 𝕜)‖ = ‖(χ g : 𝕜)‖ := by
+    simp [δ', hδ, norm_algebraMap']
+  refine ⟨δ, (Units.continuous_map continuous_norm).comp hχ, fun g ↦ ?_, δ' * χ⁻¹, ?_, ?_⟩
+  · rw [hδ]
+    exact norm_pos_iff.mpr (χ g).ne_zero
+  · intro g
+    simp [hδ']
+  · rw [← charTwist_charTwist, charTwist_inv_charTwist]
 
 section Unitary
 

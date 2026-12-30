@@ -46,8 +46,12 @@ integral holds for `𝐅` on its whole domain.
   principal continuation to the cut plane.
 * `Complex.isPrincipalContinuation_regularizedGeneralizedHypergeometric`: for `p ≤ q + 1`,
   `𝐅(𝐚; 𝐛; ·)` is the principal continuation.
+* `Complex.hasSum_regularizedGeneralizedHypergeometric`: for `p ≤ q + 1`, `𝐅(𝐚; 𝐛; z)` is the sum
+  of its series, for every `z` if `p ≤ q` and for `‖z‖ < 1` if `p = q + 1`.
 * `Complex.regularizedGeneralizedHypergeometric_eventuallyEq`: near each point of the open unit
   disk, `𝐅(𝐚; 𝐛; ·)` is Mathlib's series, for all parameters.
+* `Complex.regularizedGeneralizedHypergeometric_apply_zero`,
+  `Complex.generalizedHypergeometric_apply_zero`: the values at `0`.
 * `Complex.regularizedGeneralizedHypergeometric_eq_eulerIntegral`: Euler's integral (DLMF 16.5.2)
   for `𝐅` on its domain, when `p ≤ q + 1`.
 
@@ -204,6 +208,19 @@ theorem isPrincipalContinuation_regularizedGeneralizedHypergeometric {a b : Mult
     exact isPrincipalContinuation_regularizedHGFun_of_card_le h'
   · exact (exists_isPrincipalContinuation h.le).choose_spec.regularizedGeneralizedHypergeometric h
 
+/-- When `p ≤ q + 1`, the series of `𝐅(𝐚; 𝐛; ·)` converges to `𝐅(𝐚; 𝐛; z)` at every `z` if
+`p ≤ q`, and on the open unit disk if `p = q + 1`. -/
+theorem hasSum_regularizedGeneralizedHypergeometric {a b : Multiset ℂ} (h : a.card ≤ b.card + 1)
+    {z : ℂ} (hz : a.card = b.card + 1 → ‖z‖ < 1) :
+    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n)
+      (regularizedGeneralizedHypergeometric a b z) := by
+  rcases h.lt_or_eq with h' | h'
+  · rw [regularizedGeneralizedHypergeometric_of_card_ne h'.ne]
+    exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h') z
+  · rw [(isPrincipalContinuation_regularizedGeneralizedHypergeometric h).eqOn_ball
+      (mem_ball_zero_iff.2 (hz h'))]
+    exact hasSum_regularizedHGFun_of_card_eq_add_one h' (hz h')
+
 open Filter Topology in
 /-- Near a point of the open unit disk, `𝐅(𝐚; 𝐛; ·)` is Mathlib's series, for all parameters
 (off the case `a.card = b.card + 1` the two functions are equal by definition). -/
@@ -213,6 +230,24 @@ theorem regularizedGeneralizedHypergeometric_eventuallyEq {a b : Multiset ℂ} {
   · exact eventually_of_mem (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))
       (isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le).eqOn_ball
   · rw [funext (regularizedGeneralizedHypergeometric_of_card_ne h)]
+
+/-- The value at `0`, for all parameters: `𝐅(𝐚; 𝐛; 0) = Γ(b₁)⁻¹ ⋯ Γ(b_q)⁻¹`. -/
+@[simp]
+theorem regularizedGeneralizedHypergeometric_apply_zero (a b : Multiset ℂ) :
+    regularizedGeneralizedHypergeometric a b 0 = (b.map fun x => (Gamma x)⁻¹).prod := by
+  rw [(regularizedGeneralizedHypergeometric_eventuallyEq (by simp)).eq_of_nhds,
+    regularizedHGFun_zero]
+  simp [regularizedHGFunCoeff, Multiset.prod_map_inv]
+
+/-- The value at `0`: `F(𝐚; 𝐛; 0) = 1` when no lower parameter lies in `{0, −1, −2, …}`. -/
+@[simp]
+theorem generalizedHypergeometric_apply_zero (a : Multiset ℂ) {b : Multiset ℂ}
+    (hb : ∀ x ∈ b, ∀ k : ℕ, x ≠ -k) : generalizedHypergeometric a b 0 = 1 := by
+  rw [generalizedHypergeometric_def, regularizedGeneralizedHypergeometric_apply_zero,
+    ← Multiset.prod_map_mul]
+  exact Multiset.prod_eq_one fun y hy => by
+    obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.1 hy
+    exact mul_inv_cancel₀ (Gamma_ne_zero (hb x hx))
 
 /-- **Euler's integral** (DLMF 16.5.2) in regularized form: when there is at most one more upper
 than lower parameter and `0 < Re a₀ < Re b₀`,

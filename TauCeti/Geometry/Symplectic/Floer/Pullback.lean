@@ -63,7 +63,8 @@ domain.
   `w ↦ c + a w` it is the datum `w ↦ P(c + a w) ∘ (a ·)`
   (`TauCeti.Floer.perturbationPullback_realChart_add_mul`).
 * `TauCeti.Floer.perturbationPullback_one_sub`: the pullback of a datum `P` on `ℂ` along the
-  exchange `w ↦ 1 - w` is `-P` at `1 - w`.
+  exchange `w ↦ 1 - w` is `-P` at `1 - w`; `TauCeti.Floer.component_eq_neg_comp_one_sub` gives its
+  components in real coordinates.
 * `TauCeti.Floer.exists_eq_mul_of_perturbationPullback`: if the pullback along a map with
   nonzero complex-linear derivative is `h dt` at a point, then the components of the datum at the
   image point are constant multiples of `h`.
@@ -87,8 +88,6 @@ domain.
   particular a map that reads in such a chart as the stationary cylinder over an orbit solves the
   Floer equation
   (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit`).
-* `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub`: in particular the
-  exchange `w ↦ 1 - w` preserves the Floer equation.
 * `TauCeti.SymplecticForm.integral_floerEnergyDensity_image`,
   `TauCeti.SymplecticForm.integral_hamiltonianCurvature_image` and
   `TauCeti.SymplecticForm.integral_abs_hamiltonianCurvature_image`: the integrated energy and
@@ -355,6 +354,16 @@ theorem perturbationPullback_one_sub (P : ℂ → X → ℂ →L[ℝ] ℝ) (v w 
     Prod.snd_neg, map_add, map_smul, smul_eq_mul]
   ring
 
+/-- **Data pulled back along the exchange, in real coordinates.** If `P'(w) = -P(1 - w)`, then for
+every direction `v` the component `z ↦ P'(z)(·)(v)` of `P'` in the real coordinates `ℝ × ℝ ≃ ℂ` is
+minus the component of `P` at the exchanged point `(1, 0) - z`. -/
+theorem component_eq_neg_comp_one_sub {P P' : ℂ → X → ℂ →L[ℝ] ℝ}
+    (hP : ∀ w x, P' w x = -P (1 - w) x) (v : ℂ) :
+    (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x v) =
+      fun z ↦ -fun x ↦ P (Complex.equivRealProdCLM.symm ((1, 0) - z)) x v := by
+  funext z x
+  simp [hP, Complex.equivRealProdCLM_symm_prodMk_zero_sub]
+
 /-- **A perturbation whose pullback is cylindrical.** If the derivative of `ψ` at `ζ` is complex
 linear and nonzero, and the pullback of `(K_s, K_t)` along `ψ` at `ζ` is `(0, h)`, then the
 components of `K` at `ψ ζ` are constant multiples of `h`. -/
@@ -580,42 +589,6 @@ theorem isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit
   rw [ω.perturbedFDeriv_congr (u ∘ ψ) (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ He w.2) hKs₀ hKtH,
     ω.perturbedFDeriv_congr_of_eventuallyEq _ _ hux]
   exact (ω.isComplexLinearMap_perturbedFDeriv_comp_snd_iff hx.differentiableAt).2 hx.deriv
-
-/-- **The exchange `w ↦ 1 - w` preserves the Floer equation.** Let `σ(z) = (1, 0) - z` be the
-exchange in the real coordinates `ℝ × ℝ ≃ ℂ`, and let data `P` and `P'` on `ℂ` satisfy
-`P' w = -P (1 - w)`, so that `P'` is the pullback of `P` along `σ`
-(`TauCeti.Floer.perturbationPullback_one_sub`). If `P` is differentiable in the target point and
-`u` solves the Floer equation for `P` at `σ(w)` for an almost complex structure `J`, then `u ∘ σ`
-solves the Floer equation for `P'` at `w`. -/
-theorem isComplexLinearMap_perturbedFDeriv_comp_one_sub (ω : SymplecticForm V)
-    {P P' : ℂ → V → ℂ →L[ℝ] ℝ} (hP : ∀ w x, P' w x = -P (1 - w) x)
-    {J : AlmostComplexStructure V} (hu : DifferentiableAt ℝ u ((1, 0) - w))
-    (hK : ∀ v, DifferentiableAt ℝ
-      (fun x ↦ P (Complex.equivRealProdCLM.symm ((1, 0) - w)) x v) (u ((1, 0) - w)))
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedFDeriv (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x Complex.I) u ((1, 0) - w) :
-          ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedFDeriv (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ fun z ↦ (1, 0) - z) w : ℝ × ℝ →ₗ[ℝ] V) := by
-  set e := Complex.equivRealProdCLM.symm
-  -- The datum `P'` is the pullback of `P` along `σ`.
-  have hpull (v : ℝ × ℝ) : (fun z x ↦ P' (e z) x (e v)) = Floer.perturbationPullback
-      (fun z ↦ (1, 0) - z) (fun z x ↦ P (e z) x 1) (fun z x ↦ P (e z) x Complex.I) v := by
-    funext z x
-    rw [Floer.perturbationPullback_one_sub, hP, neg_apply]
-  rw [← equivRealProdCLM_symm_stdComplexLineReal, ← equivRealProdCLM_symm_stdComplexLineImag,
-    hpull, hpull]
-  -- The exchange is holomorphic: its derivative is `-1`.
-  have hφJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (AlmostComplexStructure.product ℝ)
-      (fderiv ℝ (fun z : ℝ × ℝ ↦ (1, 0) - z) w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
-    rw [fderiv_const_sub, fderiv_fun_id]
-    simp
-  exact ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback
-    ((differentiableAt_const _).sub differentiableAt_id) hu (hK 1) (hK Complex.I) hφJ h
 
 end Pointwise
 

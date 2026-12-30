@@ -74,18 +74,8 @@ theorem isEssentiallySquareIntegrableMod_iff_exists_charTwist :
   · rintro ⟨δ, hδ, -, hu, hs⟩
     exact ⟨_, (Units.continuous_map (RCLike.continuous_ofReal (K := 𝕜))).comp hδ, hu, hs⟩
   · rintro ⟨χ, hχ, hu, hs⟩
-    let δ : G →* ℝˣ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
-    let δ' : G →* 𝕜ˣ := (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ
-    have hδ (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := by simp [δ]
-    have hδ' (g : G) : (δ' g : 𝕜) = ((‖(χ g : 𝕜)‖ : ℝ) : 𝕜) := by simp [δ', δ]
-    -- `|χ| ⊗ π` is the twist of `χ ⊗ π` by the unitary character `|χ| χ⁻¹`.
-    have hnorm (g : G) : ‖((δ' * χ⁻¹) g : 𝕜)‖ = 1 := by
-      simp [hδ']
-    have htwist : charTwist δ' π = charTwist (δ' * χ⁻¹) (charTwist χ π) := by
-      rw [← charTwist_charTwist, charTwist_inv_charTwist]
-    refine ⟨δ, (Units.continuous_map continuous_norm).comp hχ, fun g ↦ ?_, ?_, ?_⟩
-    · rw [hδ]
-      exact norm_pos_iff.2 (χ g).ne_zero
+    obtain ⟨δ, hd, hp, u, hnorm, htwist⟩ := π.exists_pos_charTwist_eq hχ
+    refine ⟨δ, hd, hp, ?_, ?_⟩
     · exact htwist ▸ hu.charTwist hnorm
     · exact htwist ▸ hs.charTwist hnorm
 

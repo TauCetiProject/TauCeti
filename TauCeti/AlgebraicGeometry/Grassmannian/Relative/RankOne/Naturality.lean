@@ -16,13 +16,19 @@ public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Map
 An epimorphism `p : E' ⟶ E` of quasi-coherent modules on a scheme `X` induces closed immersions
 `G(1, E) ⟶ G(1, E')` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap`) and `P(E) ⟶ P(E')`
 (`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.mapOfEpi`). This file proves that the
-isomorphisms `G(1, E) ≅ P(E)` intertwine them.
+isomorphisms `G(1, E) ≅ P(E)` intertwine them, and that so do their identifications of the pullback
+of `𝒪(1)` with the classified quotient
+(`AlgebraicGeometry.Scheme.Modules.Hom.projectiveBundleTwistIso`).
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Modules.Hom.mapOfEpi_grassmannianOneIso_inv` and
   `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap_grassmannianOneIso_hom`: the two forms of
   the naturality square.
+* `AlgebraicGeometry.Scheme.Modules.Hom.comp_mapOfEpi_grassmannianOneIso_inv`: the same square on
+  points.
+* `AlgebraicGeometry.Scheme.Modules.Hom.projectiveBundleTwistIso_comp_mapOfEpi_hom`: the
+  identification of the pullback of `𝒪(1)` with the classified quotient is natural in `E`.
 
 ## References
 
@@ -70,5 +76,63 @@ theorem Hom.grassmannianComap_grassmannianOneIso_hom :
         projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p :=
   ((Iso.inv_comp_eq _).1 ((Category.assoc _ _ _).symm.trans
     ((Iso.comp_inv_eq _).1 (Hom.mapOfEpi_grassmannianOneIso_inv p)).symm))
+
+section Points
+
+variable {T : Scheme.{u}} {g : T ⟶ X} {Q : FiniteLocallyFreeSheaf T}
+  (q : (pullback g).obj E ⟶ Q.obj) [Epi q] (hk : ∀ x, Q.rank x = 1)
+  (a : T ⟶ projectiveBundle X E)
+  (h : a ≫ (grassmannianOneIso E).inv = q.grassmannianClassifyingHom hk)
+
+include h in
+/-- **`P(E) ⟶ P(E')` on points.** Let `a : T ⟶ P(E)` correspond, under `P(E) ≅ G(1, E)`, to the
+point classifying an invertible quotient `q : g^* E ⟶ Q`. Then `a` followed by the closed immersion
+`P(E) ⟶ P(E')` induced by an epimorphism `p : E' ⟶ E` corresponds to the point classifying
+`g^* E' ⟶ g^* E ⟶ Q`. -/
+theorem Hom.comp_mapOfEpi_grassmannianOneIso_inv :
+    haveI := p.epi_sheafOfModules
+    (a ≫ projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p) ≫
+        (grassmannianOneIso E').inv =
+      ((pullback g).map p ≫ q).grassmannianClassifyingHom hk := by
+  rw [Category.assoc, Hom.mapOfEpi_grassmannianOneIso_inv, reassoc_of% h,
+    Hom.grassmannianClassifyingHom_grassmannianComap]
+
+/-- **The comparison of `𝒪(1)` with the classified quotient is natural in `E`.** In the situation of
+`Hom.comp_mapOfEpi_grassmannianOneIso_inv`, the identification of
+`(a ≫ (P(E) ⟶ P(E')))^* 𝒪(1)` with `Q` is the identification of `a^* 𝒪(1)` with `Q`, through
+`(a ≫ (P(E) ⟶ P(E')))^* 𝒪(1) ≅ a^* (P(E) ⟶ P(E'))^* 𝒪(1)` and the comparison of twisting sheaves
+`projectiveBundle.mapOfEpiTwistingSheafHom p 1 : (P(E) ⟶ P(E'))^* 𝒪(1) ⟶ 𝒪(1)`. -/
+@[reassoc]
+theorem Hom.projectiveBundleTwistIso_comp_mapOfEpi_hom :
+    haveI := p.epi_sheafOfModules
+    (((pullback g).map p ≫ q).projectiveBundleTwistIso hk
+        (a ≫ projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p)
+        (p.comp_mapOfEpi_grassmannianOneIso_inv q hk a h)).hom =
+      (pullbackComp a (projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩)
+          (G := ⟨E, inferInstance⟩) p)).inv.app _ ≫
+        (pullback a).map (projectiveBundle.mapOfEpiTwistingSheafHom (F := ⟨E', inferInstance⟩)
+          (G := ⟨E, inferInstance⟩) p 1) ≫
+        (q.projectiveBundleTwistIso hk a h).hom := by
+  have := p.epi_sheafOfModules
+  have ha := q.comp_projection_of_comp_grassmannianOneIso_inv hk a h
+  -- Both sides are characterized by their composite with the invertible quotient of `g^* E'`
+  -- attached to `a ≫ (P(E) ⟶ P(E'))`, which is an epimorphism.
+  refine (cancel_epi (projectiveBundle.quotientOfMap ⟨E', inferInstance⟩
+    ((((pullback g).map p ≫ q).comp_projection_of_comp_grassmannianOneIso_inv hk _
+      (p.comp_mapOfEpi_grassmannianOneIso_inv q hk a h))))).1 ?_
+  have hp := projectiveBundle.quotientOfMap_mapOfEpi_comp_mapOfEpiTwistingSheafIso_hom
+    (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p
+  rw [projectiveBundle.mapOfEpiTwistingSheafIso_hom (F := ⟨E', inferInstance⟩)
+    (G := ⟨E, inferInstance⟩) p 1] at hp
+  rw [Hom.quotientOfMap_projectiveBundleTwistIso_hom]
+  subst ha
+  rw [projectiveBundle.quotientOfMap_comp_assoc ⟨E', inferInstance⟩ a
+      (projectiveBundle.mapOfEpi_projection (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p),
+    ← Functor.map_comp_assoc, hp, Functor.map_comp, Category.assoc, ← Functor.comp_map,
+    ← NatTrans.naturality_assoc]
+  refine congrArg (_ ≫ ·) ((Hom.quotientOfMap_projectiveBundleTwistIso_hom q hk a h).symm.trans ?_)
+  rw [projectiveBundle.quotientOfMap_refl, Category.assoc]
+
+end Points
 
 end AlgebraicGeometry.Scheme.Modules
