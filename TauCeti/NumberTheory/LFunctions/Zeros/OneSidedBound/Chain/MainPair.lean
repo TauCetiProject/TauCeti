@@ -171,10 +171,7 @@ noncomputable def IsMainPair.lValueData
     (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
     hp.hasWeightTamePart ξ.toTameCharacter
     (D.disjoint_auxiliaryPrimePlaces_modulus ξ)
-    (fun w hw ↦ by
-      have h := HeightOneSpectrum.conjPlace_notMem_of_disjoint
-        (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (w := w) (by simpa using hw)
-      simpa using h)
+    (fun _ hw ↦ D.conjPlace_notMem_disjUnion ξ hw)
 
 variable {D} in
 @[simp]
@@ -229,12 +226,6 @@ theorem IsMainPair.lValueData_tamePart_apply
     (w : (hp.lValueData ξ).chosen.disjUnion (hp.lValueData ξ).twist (hp.lValueData ξ).disjoint) :
     (hp.lValueData ξ).tamePart w =
       D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
-  rw [lValueData_tamePart, Pi.mul_apply]
-  congr 1
-  · by_cases hw : w.val ∈ D.auxiliaryPrimePlaces
-    · rw [CMType.extendTamePart_of_mem _ hw]
-    · rw [CMType.extendTamePart_of_notMem _ hw, D.completedAuxiliaryResidueChar_of_notMem hw,
-        one_pow]
-  · by_cases hw : w.val ∈ ξ.modulus <;> simp [hw]
+  rw [lValueData_tamePart, extendTamePart_mul_extendTamePart_apply]
 
 end TauCeti.OneSidedBound.AdmissibleData
