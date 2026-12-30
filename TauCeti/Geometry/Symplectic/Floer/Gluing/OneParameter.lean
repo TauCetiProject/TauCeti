@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckConstraint
+import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 import TauCeti.Topology.ContinuousMap.Bounded.LocallyUniformConvergence
 
@@ -215,23 +217,16 @@ theorem exists_pos_eventually_preglue_add_continuousValue_mem {K : Set V} (hK : 
     (q : ℝ≥0∞) [Fact (1 ≤ q)] :
     ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V q, ‖ξ‖ ≤ r → ∀ z,
       preglue x u v R z + continuousValue q ξ z ∈ U := by
-  obtain ⟨W, hW, hKW, hWU⟩ := mem_nhdsSet_iff_exists.1 hU
-  obtain ⟨δ, hδ, hδW⟩ := hK.exists_thickening_subset_open hW hKW
-  set c := ‖continuousValue (V := V) q‖
-  have hc : 0 < c + 1 := by positivity
-  refine ⟨δ / 2 / (c + 1), by positivity, ?_⟩
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_pos_forall_add_mem_of_mem_nhdsSet hU
+  set T := continuousValue (V := V) q
+  refine ⟨δ / (‖T‖ + 1), by positivity, ?_⟩
   -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
-  have h₁ := Metric.tendstoUniformly_iff.1 hux (δ / 4) (by positivity)
-  have h₂ := Metric.tendstoUniformly_iff.1 hvx (δ / 4) (by positivity)
+  have h₁ := Metric.tendstoUniformly_iff.1 hux (δ / 2) (by positivity)
+  have h₂ := Metric.tendstoUniformly_iff.1 hvx (δ / 2) (by positivity)
   obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 h₁
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 h₂
   filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)] with R hR₁ hR₂ ξ hξ z
-  have hval : ‖continuousValue q ξ z‖ < δ / 2 := by
-    calc ‖continuousValue q ξ z‖ ≤ c * ‖ξ‖ := norm_continuousValue_apply_le_of_norm_le le_rfl z
-      _ ≤ c * (δ / 2 / (c + 1)) := by gcongr
-      _ < (c + 1) * (δ / 2 / (c + 1)) := by gcongr; linarith
-      _ = δ / 2 := by field_simp
-  have hpre : ∃ y ∈ K, ‖preglue x u v R z - y‖ < δ / 2 := by
+  have hpre : ∃ y ∈ K, ‖preglue x u v R z - y‖ < δ := by
     rcases le_total z.1 (-1) with hz | hz
     · exact ⟨_, huK (z + (R, 0)), by rw [preglue_of_le_neg_one hz]; simpa using hδ⟩
     rcases le_total 1 z.1 with hz' | hz'
@@ -246,8 +241,7 @@ theorem exists_pos_eventually_preglue_add_continuousValue_mem {K : Set V} (hK : 
       show z - (R, 0) = (z.1 - R, z.2) by ext <;> simp]
     linarith
   obtain ⟨y, hy, hyz⟩ := hpre
-  refine hWU (hδW (Metric.mem_thickening_iff.2 ⟨y, hy, ?_⟩))
-  rw [dist_eq_norm, add_sub_right_comm]
-  linarith [norm_add_le (preglue x u v R z - y) (continuousValue q ξ z)]
+  exact hδU _ (Metric.mem_thickening_iff.2 ⟨y, hy, by rwa [dist_eq_norm]⟩) _
+    (((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ))
 
 end TauCeti.Floer

@@ -69,7 +69,7 @@ theorem relativeEvaluation_def :
 /-- The inverse pullback comparison identifies relative evaluation with the adjunction counit. -/
 @[simp]
 theorem eqToHom_relativeEvaluation :
-    eqToHom (QuasicoherentSheaf.pullback_obj_obj f
+    eqToHom (QuasicoherentSheaf.toModules_obj_pullback_obj f
         ⟨(pushforward f).obj L.obj, inferInstance⟩).symm ≫ L.relativeEvaluation f =
       (pullbackPushforwardAdjunction f).counit.app L.obj := by
   rw [← QuasicoherentSheaf.pullbackCompιIso_inv_app, relativeEvaluation_def]
@@ -80,19 +80,11 @@ theorem eqToHom_relativeEvaluation :
 theorem epi_relativeEvaluation
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
     Epi (L.relativeEvaluation f) := by
-  -- Instance search does not identify the underlying sheaf category of the natural
-  -- isomorphism with `X.Modules`. Supply the component instances in `X.Modules` explicitly.
-  have hc : Epi (C := X.Modules) ((pullbackPushforwardAdjunction f).counit.app L.obj) :=
-    hL.epi_counit
-  have hi : IsIso (C := X.Modules) ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩) :=
-    ((QuasicoherentSheaf.pullbackCompιIso f).app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom
-  have he := IsIso.epi_of_iso (C := X.Modules)
-    ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩)
+  have := hL.epi_counit
   rw [relativeEvaluation_def]
-  exact epi_comp (C := X.Modules) _ _
+  -- Name the first factor in `X.Modules`, since `relativeEvaluation` composes in
+  -- `SheafOfModules X.ringCatSheaf`, where instance search does not find that it is an epimorphism.
+  exact epi_comp ((QuasicoherentSheaf.pullbackCompιIso f).hom.app _) _
 
 /-- The morphism over `S` defined by the complete relative linear system of `L`, using the
 invertible evaluation quotient `f^* f_* L ⟶ L`. -/
