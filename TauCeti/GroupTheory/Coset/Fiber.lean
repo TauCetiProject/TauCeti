@@ -35,8 +35,8 @@ which is what a caller quantifying over all values of `f` wants.
 For a distributive scalar action `r • ·` on an additive group (for instance `n • ·` on an additive
 commutative group, as used in counting arguments for isogenies), each nonempty fiber has as many
 elements as `{P // r • P = 0}`. Emptiness is not excluded by fiat — `r • ·` need not be
-surjective. The fiber cardinality and reindexing results therefore take a point in the fiber as an
-argument.
+surjective. Apart from the count by range membership, the fiber cardinality results, and the
+reindexing over a single fiber, therefore take a point in the fiber as an argument.
 
 ## Main results
 
@@ -68,9 +68,10 @@ argument.
 * `AddMonoidHom.expect_comp_of_surjective` (and `MonoidHom.expect_comp_of_surjective`): the mean
   of `φ ∘ f` along a surjective homomorphism of finite structures is the mean of `φ`.
 * `AddMonoidHom.sum_fiber_one_div_card_of_surjective` (and
-  `MonoidHom.sum_fiber_one_div_card_of_surjective`): a surjective homomorphism pushes the uniform
-  mass function forward to the uniform mass function over any division semiring in which `#ker f`
-  is nonzero.
+  `MonoidHom.sum_fiber_one_div_card_of_surjective`): summing the constant weight
+  `1 / Fintype.card G` over a fiber of a surjective homomorphism gives `1 / Fintype.card H` over
+  any division semiring in which `#ker f` is nonzero (giving total mass `1` on each side when
+  `Fintype.card H` is also nonzero in `K`).
 * `MonoidHom.card_filter_ker_mul_mem` and `MonoidHom.sum_ite_mul_mem_over_ker` (and their
   additive forms): count and sum the contributions from a finite subset along a left translate of
   the kernel.
@@ -297,11 +298,15 @@ theorem expect_comp_of_surjective {M : Type*} [Fintype G] [Fintype H] [AddCommMo
     ← Nat.cast_smul_eq_nsmul ℚ≥0, inv_smul_smul₀ h_ker]
 
 open Finset in
-/-- A surjective homomorphism pushes the uniform mass function forward to the uniform mass
-function over any division semiring in which the order of the kernel is nonzero. -/
+/-- Summing the constant weight `(1 : K) / Fintype.card G` over any fiber of a surjective
+homomorphism `f : G →* H` equals `1 / (Fintype.card H : K)` over any division semiring `K` in
+which `(Nat.card f.ker : K) ≠ 0`. When `(Fintype.card H : K) ≠ 0`, both constant weight functions
+have total mass `1`. -/
 @[to_additive (dont_translate := K) sum_fiber_one_div_card_of_surjective
-/-- A surjective additive homomorphism pushes the uniform mass function forward to the uniform
-mass function over any division semiring in which the order of the kernel is nonzero. -/]
+/-- Summing the constant weight `(1 : K) / Fintype.card G` over any fiber of a surjective additive
+homomorphism `f : G →+ H` equals `1 / (Fintype.card H : K)` over any division semiring `K` in
+which `(Nat.card f.ker : K) ≠ 0`. When `(Fintype.card H : K) ≠ 0`, both constant weight functions
+have total mass `1`. -/]
 theorem sum_fiber_one_div_card_of_surjective [Fintype G] [Fintype H] [DecidableEq H]
     (f : G →* H) (hf : Function.Surjective f) (K : Type*) [DivisionSemiring K]
     (hker : (Nat.card f.ker : K) ≠ 0) (y : H) :
@@ -320,37 +325,29 @@ section Filter
 
 open Finset
 
-variable {G H : Type*} [Group G] [MulOneClass H] [Fintype G] [DecidableEq G] [DecidableEq H]
+variable {G H : Type*} [Group G] [MulOneClass H] [DecidableEq G] [DecidableEq H]
 
-/-- Left multiplication by `g` maps the elements of the kernel of `π` whose translate lies in `B`
-bijectively onto the elements of `B` in the fiber over `π g`. -/
+/-- The number of kernel elements `t` of `π` with `g * t ∈ B` equals the number of elements of `B`
+in the fiber over `π g`. -/
 @[to_additive
-/-- Left translation by `g` maps the elements of the kernel of `π` whose translate lies in `B`
-bijectively onto the elements of `B` in the fiber over `π g`. -/]
-theorem card_filter_ker_mul_mem (π : G →* H) (B : Finset G) (g : G) :
-    ((univ.filter fun t ↦ π t = 1).filter fun t ↦ g * t ∈ B).card =
+/-- The number of kernel elements `t` of `π` with `g + t ∈ B` equals the number of elements of `B`
+in the fiber over `π g`. -/]
+theorem card_filter_ker_mul_mem (π : G →* H) [Fintype π.ker] (B : Finset G) (g : G) :
+    (univ.filter fun t : π.ker ↦ g * (t : G) ∈ B).card =
       (B.filter fun b ↦ π b = π g).card := by
-  refine card_bij (fun t _ ↦ g * t) (fun t ht ↦ ?_) (fun _ _ _ _ h ↦ mul_left_cancel h) ?_
-  · obtain ⟨ht1, htB⟩ := mem_filter.mp ht
-    exact mem_filter.mpr ⟨htB, by rw [map_mul, (mem_filter.mp ht1).2, mul_one]⟩
-  · intro b hb
-    obtain ⟨hbB, hbg⟩ := mem_filter.mp hb
-    let t := π.subtypeFiberEquivKer rfl ⟨b, hbg⟩
-    have ht : g * (t : G) = b := by simp [t]
-    exact ⟨t, by simp [π.mem_ker.mp t.property, ht, hbB], ht⟩
+  rw [← card_subtype (fun b ↦ π b = π g) B]
+  exact card_equiv (π.subtypeFiberEquivKer rfl).symm fun t ↦ by simp
 
 /-- Sum a two-valued function over a left translate of the kernel. Each element contributes
 `v` by default, with an extra `u - v` for each element of `B` in the fiber over `π g`. -/
 @[to_additive (dont_translate := M)
 /-- Sum a two-valued function over a left translate of the kernel. Each element contributes
 `v` by default, with an extra `u - v` for each element of `B` in the fiber over `π g`. -/]
-theorem sum_ite_mul_mem_over_ker {M : Type*} [AddCommGroup M] (π : G →* H) (B : Finset G)
-    (g : G) (u v : M) :
-    let A := univ.filter fun t ↦ π t = 1
-    ∑ t ∈ A, (if g * t ∈ B then u else v) =
-      A.card • v + (B.filter fun b ↦ π b = π g).card • (u - v) := by
-  dsimp only
-  rw [sum_ite_eq_card_nsmul_add, π.card_filter_ker_mul_mem]
+theorem sum_ite_mul_mem_over_ker {M : Type*} [AddCommGroup M] (π : G →* H) [Fintype π.ker]
+    (B : Finset G) (g : G) (u v : M) :
+    ∑ t : π.ker, (if g * (t : G) ∈ B then u else v) =
+      Fintype.card π.ker • v + (B.filter fun b ↦ π b = π g).card • (u - v) := by
+  rw [sum_ite_eq_card_nsmul_add, card_univ, π.card_filter_ker_mul_mem]
 
 end Filter
 

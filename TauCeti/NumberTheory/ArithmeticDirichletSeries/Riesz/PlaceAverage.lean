@@ -64,7 +64,11 @@ theorem sum_sum_mul_max_eq_rieszSum [MulOneClass H] (π : G →* H) (B : Finset 
       split_ifs with h
       · rw [filter_true_of_mem fun b hb ↦ (hB b hb).trans h.symm]
       · rw [filter_false_of_mem fun b hb heq ↦ h (heq.symm.trans (hB b hb)), card_empty]
-    rw [← mul_sum, π.sum_ite_mul_mem_over_ker B, hcard, nsmul_eq_mul, nsmul_eq_mul]
+    have hAcard : Fintype.card π.ker = A.card := by
+      rw [Fintype.card_subtype]
+      exact congrArg Finset.card (filter_congr fun t _ ↦ π.mem_ker)
+    rw [← mul_sum, sum_subtype A (p := (· ∈ π.ker)) (fun t ↦ by simp [A, π.mem_ker]),
+      π.sum_ite_mul_mem_over_ker B, hAcard, hcard, nsmul_eq_mul, nsmul_eq_mul]
     split_ifs <;> ring
   rw [sum_congr rfl (fun n _ ↦ hs n)]
   simp only [sum_add_distrib, ← mul_sum]
