@@ -75,11 +75,13 @@ uniformly in `r`, since `ψ₁ Bₙ` is weakly parameter-dependent
 the sum of its first `N` composition terms plus `-r R_N(p, ψ₁ Bₙ(r))`.
 Near the support of `ψ` the cutoff `ψ₁` is `1`, so it disappears from the composition terms, which
 add up to `1 + r σ(r)`. Hence `τ(r) = σ(r) - R_N(p, ψ₁ Bₙ(r))`. It is a family of ordinary symbols
-of order `d - N` with uniformly bounded seminorms, and it is not stated to be weakly
-parameter-dependent. That would follow from `TauCeti.WeakParameterSymbol.sharpRemainder` once
-`ψ₁ Bₙ` is shown to vanish outside one compact set of positions for all parameters
-(`TauCeti.WeakParameterSymbol.HasCompactSpatialSupport`), which is not proved here. For the left
-parametrix, whose right factor is `p` itself, the corresponding statement is proved
+of order `d - N` with uniformly bounded seminorms. Its weakly parametric form is not stated here,
+although its ingredients are available: `ψ₁ Bₙ` vanishes outside one compact set of positions for
+all parameters (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp`), so
+`R_N(p, ψ₁ Bₙ(r))` is the value at `r` of the weakly parameter-dependent remainder
+`TauCeti.WeakParameterSymbol.sharpRemainder` of frequency order `d - N`
+(`TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`). For the left parametrix, whose right
+factor is `p` itself, the corresponding statement is proved
 (`TauCeti.WeakParameterSymbol.exists_leftNormalizedResolventParametrix_sub_smul_sharp_eq_add`).
 
 ## The left parametrix
