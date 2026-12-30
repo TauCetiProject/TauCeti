@@ -239,9 +239,10 @@ theorem hasSum_addChar_mul [CompactSpace G] [OpensMeasurableSpace G] [Measurable
 end CompactAbelian
 
 /-- **Fourier uniqueness for periodic functions.** Let `H` be a normal subgroup of a topological
-additive group `G` with compact quotient, and let `χ` be a separating family of continuous
-characters of `G ⧸ H`. A continuous function `F` on `G` with values in a complex Banach space,
-invariant under `H`, is zero if for every `i` the mean over `G ⧸ H` of `x ↦ χ i x • F x` is zero. -/
+additive group `G` with compact quotient, and let `χ` be a homomorphism from an additive group `I`
+to the group of characters of `G ⧸ H`, whose values `χ i` are continuous and separate the points of
+`G ⧸ H`. A continuous function `F` on `G` with values in a complex Banach space, invariant under
+`H`, is zero if for every `i` the mean over `G ⧸ H` of `x ↦ χ i x • F x` is zero. -/
 theorem eq_zero_of_forall_quotientMean_addChar_smul_eq_zero {G I E : Type*} [AddGroup G]
     [TopologicalSpace G] [IsTopologicalAddGroup G] {H : AddSubgroup G} [H.Normal]
     [CompactSpace (G ⧸ H)] [AddGroup I] [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]

@@ -179,8 +179,8 @@ private theorem continuous_uncurry_integrand (hψ : Continuous ψ) (hφ : Contin
     Continuous fun p : GL (Fin (n + 1)) 𝔸[K] × upperUnitriangularGroup (Fin (n + 1)) 𝔸[K] ↦
       (UpperUnitriangularGroup.adjacentChar ψ 1 p.2 : ℂ)⁻¹ * φ (p.2 * p.1) := by
   refine .mul ?_ (hφ.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst))
-  exact (continuous_subtypeVal.comp ((UpperUnitriangularGroup.continuous_adjacentChar hψ 1).comp
-    continuous_snd)).inv₀ fun _ ↦ Circle.coe_ne_zero _
+  have := UpperUnitriangularGroup.continuous_adjacentChar hψ (1 : Fin n → 𝔸[K])
+  fun_prop (disch := simp)
 
 private theorem continuous_integrand (hψ : Continuous ψ) (hφ : Continuous φ)
     (g : GL (Fin (n + 1)) 𝔸[K]) :
@@ -307,8 +307,7 @@ private theorem continuous_uncurry_lastColumnIntegrand (hψ : Continuous ψ) (hc
     Continuous fun p : GL (Fin (n + 2)) 𝔸[K] × (Fin (n + 1) → 𝔸[K]) ↦
       (ψ (p.2 (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 p.2 * p.1) := by
   refine .mul ?_ (hc.comp ((continuous_const.leftCornerGL continuous_snd).mul continuous_fst))
-  exact (continuous_subtypeVal.comp (hψ.comp ((continuous_apply _).comp continuous_snd))).inv₀
-    fun _ ↦ Circle.coe_ne_zero _
+  fun_prop (disch := simp)
 
 private theorem continuous_lastColumnIntegrand (hψ : Continuous ψ) (hc : Continuous φ)
     (g : GL (Fin (n + 2)) 𝔸[K]) : Continuous fun x : Fin (n + 1) → 𝔸[K] ↦

@@ -166,10 +166,22 @@ theorem blockUnipotentHomeomorph_symm_apply
   (rfl)
 
 /-- The map `X ↦ [[1, X], [0, 1]]` is a homomorphism from the additive group of matrices. -/
+@[simp]
 theorem blockUnipotentHomeomorph_add (X Y : Matrix {i // p i} {i // ¬ p i} R) :
     blockUnipotentHomeomorph R p (X + Y) =
       blockUnipotentHomeomorph R p X * blockUnipotentHomeomorph R p Y :=
   Subtype.ext (by simp)
+
+/-- The matrix `[[1, 0], [0, 1]]` is the identity. -/
+@[simp]
+theorem blockUnipotentHomeomorph_zero : blockUnipotentHomeomorph R p 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- The inverse of `[[1, X], [0, 1]]` is `[[1, -X], [0, 1]]`. -/
+@[simp]
+theorem blockUnipotentHomeomorph_neg (X : Matrix {i // p i} {i // ¬ p i} R) :
+    blockUnipotentHomeomorph R p (-X) = (blockUnipotentHomeomorph R p X)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by simp [← blockUnipotentHomeomorph_add])
 
 end TwoBlocks
 

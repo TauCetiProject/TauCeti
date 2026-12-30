@@ -8,10 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.CuspidalWhittaker
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
+import TauCeti.NumberTheory.NumberField.Global.Adeles.BlockUnipotent
 
 /-!
 # Constant terms on `GLₙ(𝔸)` as means over matrices
@@ -48,53 +48,6 @@ section Block
 variable {m : Type*} [Fintype m] [DecidableEq m] (p : m → Prop) [DecidablePred p]
 
 variable (K) in
-private theorem blockUnipotent_mem_iff {X : Matrix {i // p i} {i // ¬ p i} 𝔸[K]} :
-    blockUnipotentHomeomorph 𝔸[K] p X ∈
-        (GeneralLinearGroup.map (algebraMap K 𝔸[K])).range.subgroupOf
-          (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K]) ↔
-      X ∈ principalMatrixSubgroup K _ _ := by
-  rw [Subgroup.mem_subgroupOf, coe_blockUnipotentHomeomorph, mem_principalMatrixSubgroup]
-  constructor
-  · rintro ⟨γ, hγ⟩
-    refine ⟨.of fun i j ↦ γ i j, ?_⟩
-    ext i j
-    have h := congrArg (fun g : GL m 𝔸[K] ↦ g i j) hγ
-    simpa [coe_reindexGL_sumCompl_upperBlockGL_apply, i.property, j.property] using h
-  · rintro ⟨T, rfl⟩
-    exact ⟨(Equiv.sumCompl p).reindexGL K (upperBlockGL T), by simp⟩
-
-private theorem isFundamentalDomain_blockUnipotent
-    [MeasurableSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])]
-    [BorelSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])]
-    (ν : Measure (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])) :
-    IsFundamentalDomain ((GeneralLinearGroup.map (algebraMap K 𝔸[K])).range.subgroupOf
-        (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K]))
-      ((blockUnipotentHomeomorph 𝔸[K] p).symm ⁻¹'
-        {X | ∀ i j, X i j ∈ adeleFundamentalDomain K}) ν := by
-  refine .mk' ((isAddFundamentalDomain_matrix_adeleFundamentalDomain K
-    (ν.map (blockUnipotentHomeomorph 𝔸[K] p).symm)).nullMeasurableSet.preimage
-      ((blockUnipotentHomeomorph 𝔸[K] p).symm.measurable.quasiMeasurePreserving ν)) fun u ↦ ?_
-  obtain ⟨X, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective u
-  have hsub (T : Matrix {i // p i} {i // ¬ p i} K) :
-      (blockUnipotentHomeomorph 𝔸[K] p).symm
-          (blockUnipotentHomeomorph 𝔸[K] p (T.map (algebraMap K 𝔸[K])) *
-            blockUnipotentHomeomorph 𝔸[K] p X) = X - (-T).map (algebraMap K 𝔸[K]) := by
-    rw [← blockUnipotentHomeomorph_add, Homeomorph.symm_apply_apply, Matrix.map_neg _ (map_neg _),
-      sub_neg_eq_add, add_comm]
-  obtain ⟨T, hT, hTu⟩ := existsUnique_sub_map_mem_matrix_adeleFundamentalDomain K X
-  refine ⟨⟨blockUnipotentHomeomorph 𝔸[K] p ((-T).map (algebraMap K 𝔸[K])),
-    (blockUnipotent_mem_iff K p).2 ((mem_principalMatrixSubgroup K).2 ⟨-T, rfl⟩)⟩, ?_, ?_⟩
-  · simpa only [Subgroup.smul_def, smul_eq_mul, Set.mem_preimage, Set.mem_ofPred_eq, hsub,
-      neg_neg] using hT
-  · rintro ⟨γ, hγ⟩ hγX
-    obtain ⟨Y, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective γ
-    obtain ⟨S, rfl⟩ := (mem_principalMatrixSubgroup K).1 ((blockUnipotent_mem_iff K p).1 hγ)
-    have hS : -S = T := hTu _ <| by
-      simpa only [Subgroup.smul_def, smul_eq_mul, Set.mem_preimage, Set.mem_ofPred_eq, hsub]
-        using hγX
-    simp only [← hS, neg_neg]
-
-variable (K) in
 /-- **Constant terms as means over matrices.** Let `N` be the group of the matrices
 `[[1, X], [0, 1]]` for the blocks `p` and `¬ p` of coordinates. The constant term along `N(𝔸)`, for
 the subgroup `GLₙ(K)` of `GLₙ(𝔸)`, of a continuous function `φ` left invariant under `N(K)` is the
@@ -116,12 +69,14 @@ theorem constantTerm_unitriangularSubgroup_eq_quotientMean {E : Type*} [NormedAd
     (isAddFundamentalDomain_op_iff.2 (isAddFundamentalDomain_matrix_adeleFundamentalDomain K μ))
     (F := fun X ↦ φ (blockUnipotentHomeomorph 𝔸[K] p X * g)) (fun X Y hY ↦ by
       rw [add_comm, blockUnipotentHomeomorph_add, Subgroup.coe_mul, mul_assoc]
-      exact hφ _ ⟨(blockUnipotent_mem_iff K p).2 hY, SetLike.coe_mem _⟩ _)
+      exact hφ _ ⟨(blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff K p).2 hY,
+        SetLike.coe_mem _⟩ _)
     (hc.comp ((continuous_subtypeVal.comp (blockUnipotentHomeomorph 𝔸[K] p).continuous).mul
       continuous_const))
   simp only [← coe_blockUnipotentHomeomorph]
-  rw [Subgroup.constantTerm_eq_setAverage (isFundamentalDomain_blockUnipotent p
-    (μ.map (blockUnipotentHomeomorph 𝔸[K] p))) hc.measurable hφ, hmean]
+  rw [Subgroup.constantTerm_eq_setAverage
+    (isFundamentalDomain_preimage_blockUnipotentHomeomorph_symm K p
+      (μ.map (blockUnipotentHomeomorph 𝔸[K] p))) hc.measurable hφ, hmean]
   refine (setAverage_comp_preimage_of_map_eq_smul (a := 1)
     (e := (blockUnipotentHomeomorph 𝔸[K] p).toMeasurableEquiv) (one_smul _ _).symm one_ne_zero
       ENNReal.one_ne_top _ _).symm.trans ?_

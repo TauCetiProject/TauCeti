@@ -114,15 +114,16 @@ theorem vectorQuotientChar_injective {ψ : AddChar 𝔸[K] Circle} (h1 : ψ ≠ 
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
     Function.Injective (vectorQuotientChar (ι := ι) ψ hK) := by
   classical
-  refine fun ξ η h ↦ funext fun i ↦ sub_eq_zero.1 <| by_contra fun hi ↦ h1 ?_
+  -- `AddChar.injective_iff` does not apply: its monoid structure on the characters fails to unify
+  suffices ∀ ξ, vectorQuotientChar ψ hK ξ = 1 → ξ = 0 from fun ξ η h ↦ sub_eq_zero.1 <| this _ <| by
+    rw [sub_eq_add_neg, AddChar.map_add_eq_mul, h, ← AddChar.map_add_eq_mul, add_neg_cancel,
+      AddChar.map_zero_eq_one]
+  refine fun ξ h ↦ funext fun i ↦ by_contra fun hi ↦ h1 ?_
   ext a
-  have ha : ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ Pi.single i (algebraMap K 𝔸[K] (ξ i - η i)⁻¹ * a)) =
-      ψ ((algebraMap K 𝔸[K] ∘ η) ⬝ᵥ Pi.single i (algebraMap K 𝔸[K] (ξ i - η i)⁻¹ * a)) := by
-    rw [← vectorQuotientChar_mk ψ hK, h, vectorQuotientChar_mk]
-  rw [dotProduct_single, dotProduct_single,
-    ← div_eq_one, ← AddChar.map_sub_eq_div, ← sub_mul, Function.comp_apply, Function.comp_apply,
-    ← map_sub, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hi, map_one, one_mul] at ha
-  simp [ha]
+  -- the value at the class of the vector with the single entry `(ξ i)⁻¹ a` is `ψ a`
+  have ha := vectorQuotientChar_mk ψ hK ξ (Pi.single i (algebraMap K 𝔸[K] (ξ i)⁻¹ * a))
+  rw [h, dotProduct_single, Function.comp_apply, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hi] at ha
+  simp [show ψ a = 1 by simpa using ha.symm]
 
 /-- **Fourier uniqueness on `𝔸^ι / K^ι`.** Let `ψ` be a nontrivial continuous character of `𝔸`
 trivial on `K`. A continuous function `F` on `𝔸^ι` invariant under `K^ι`, all of whose Fourier

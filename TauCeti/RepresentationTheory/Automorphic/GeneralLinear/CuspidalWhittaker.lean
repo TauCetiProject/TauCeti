@@ -186,6 +186,14 @@ theorem IsLeftMirabolicInvariant.upperUnitriangularGroupMap_mul (h : IsLeftMirab
   rw [UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_lastColumnEquiv]
   exact h v ξ g
 
+/-- Translating the block by a rational matrix is left multiplication by a rational matrix. -/
+private theorem reindexGL_upperBlockGL_add_map (p : Fin (n + 1) → Prop) [DecidablePred p]
+    (X : Matrix {i // p i} {i // ¬ p i} 𝔸[K]) (T : Matrix {i // p i} {i // ¬ p i} K) :
+    (Equiv.sumCompl p).reindexGL 𝔸[K] (upperBlockGL (X + T.map (algebraMap K 𝔸[K]))) =
+      GeneralLinearGroup.map (algebraMap K 𝔸[K]) ((Equiv.sumCompl p).reindexGL K (upperBlockGL T)) *
+        (Equiv.sumCompl p).reindexGL 𝔸[K] (upperBlockGL X) := by
+  simp [add_comm X]
+
 /-- **Periodicity of the constant term integrands.** For a function `φ` invariant under the
 upper-unitriangular matrices over `K`, the function `X ↦ φ ([[1, X], [0, 1]] g)` on the unipotent
 radical of a standard maximal parabolic subgroup is invariant under translation by rational
@@ -199,12 +207,9 @@ theorem apply_reindexGL_upperBlockGL_add_mul_of_mem
     φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL (X + R)) * g) =
       φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g) := by
   obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hR
-  have h := hφ ⟨_, reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup
-    (fun _ _ ↦ le_trans) T⟩ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K]
-      (upperBlockGL X) * g)
-  rwa [UpperUnitriangularGroup.coe_map, GeneralLinearGroup.map_reindexGL,
-    GeneralLinearGroup.map_upperBlockGL, ← mul_assoc, ← map_mul, ← upperBlockGL_add,
-    add_comm _ X] at h
+  rw [reindexGL_upperBlockGL_add_map, mul_assoc]
+  simpa only [UpperUnitriangularGroup.coe_map] using
+    hφ ⟨_, reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup (fun _ _ ↦ le_trans) T⟩ _
 
 end Hypotheses
 
@@ -213,10 +218,6 @@ section Step
 variable {ψ : AddChar 𝔸[K] Circle} {φ : GL (Fin (n + 2)) 𝔸[K] → ℂ}
 
 /-! ### Fourier coefficients along the last column -/
-
-private theorem continuous_char_inv (hψ : Continuous ψ) {X : Type*} [TopologicalSpace X]
-    {f : X → 𝔸[K]} (hf : Continuous f) : Continuous fun x ↦ (ψ (f x) : ℂ)⁻¹ :=
-  (continuous_subtypeVal.comp (hψ.comp hf)).inv₀ fun _ ↦ Circle.coe_ne_zero _
 
 private theorem continuous_leftCornerGL_one_mul (hc : Continuous φ) (g : GL (Fin (n + 2)) 𝔸[K]) :
     Continuous fun x : Fin (n + 1) → 𝔸[K] ↦ φ (leftCornerGL 1 x * g) :=
@@ -438,17 +439,21 @@ private theorem blockGL_add_left (hp : ∀ i j, i ≤ j → p j → p i)
     φ (leftCornerGL (blockGL p (X + R)) (zeroExtend p z) * g) =
       φ (leftCornerGL (blockGL p X) (zeroExtend p z) * g) := by
   obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hR
-  have h0 : algebraMap K 𝔸[K] ∘ (0 : Fin (n + 1) → K) = 0 := funext fun _ ↦ map_zero _
-  have hz : zeroExtend p z = Function.extend Subtype.val z 0 :=
-    funext (Function.ExtendByZero.linearMap_apply _ _ _ z)
-  rw [hz, ← hφ (UpperUnitriangularGroup.lastColumnEquiv
-      (⟨_, reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup hp T⟩, 0))
-      (leftCornerGL (blockGL p X) _ * _), ← mul_assoc,
-    UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_lastColumnEquiv,
-    generalLinearGroupMap_leftCornerGL, GeneralLinearGroup.map_reindexGL,
-    GeneralLinearGroup.map_upperBlockGL,
-    leftCornerGL_mul_leftCornerGL, reindexGL_sumCompl_upperBlockGL_mulVec_extend, ← map_mul,
-    ← upperBlockGL_add, h0, add_zero, add_comm X]
+  -- the block unipotent matrix of `T` fixes the column `(z, 0)`
+  have hfix : (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (blockGL p T) :
+      Matrix (Fin (n + 1)) (Fin (n + 1)) 𝔸[K]) *ᵥ zeroExtend p z = zeroExtend p z := by
+    rw [GeneralLinearGroup.map_reindexGL, GeneralLinearGroup.map_upperBlockGL,
+      funext (Function.ExtendByZero.linearMap_apply _ _ _ z)]
+    exact reindexGL_sumCompl_upperBlockGL_mulVec_extend p _ z
+  have h : leftCornerGL (blockGL p (X + T.map (algebraMap K 𝔸[K]))) (zeroExtend p z) =
+      GeneralLinearGroup.map (algebraMap K 𝔸[K]) (leftCornerGL (blockGL p T) 0) *
+        leftCornerGL (blockGL p X) (zeroExtend p z) := by
+    rw [blockGL, reindexGL_upperBlockGL_add_map, generalLinearGroupMap_leftCornerGL,
+      leftCornerGL_mul_leftCornerGL, hfix]
+    simp [Function.comp_def, ← Pi.zero_def]
+  rw [h, mul_assoc]
+  simpa using hφ (UpperUnitriangularGroup.lastColumnEquiv
+    (⟨_, reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup hp T⟩, 0)) _
 
 private theorem columnMean_add_left (hp : ∀ i j, i ≤ j → p j → p i)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
@@ -475,7 +480,7 @@ private theorem lastColumnCoefficient_blockGL (hψ : Continuous ψ)
   have hF (x y) (hy : y ∈ Λ) : F (x + y) = F x := by
     simp only [F, addChar_add_apply_of_mem_pi_principalSubgroup hK _ x hy,
       apply_leftCornerGL_add_mul_of_mem (apply_leftCornerGL_one_map_mul hφ) _ x hy]
-  have hFc : Continuous F := (continuous_char_inv hψ (continuous_apply _)).mul
+  have hFc : Continuous F := .mul (by fun_prop (disch := simp))
     (hc.comp ((continuous_const.leftCornerGL continuous_id).mul continuous_const))
   calc lastColumnCoefficient ψ φ (leftCornerGL (blockGL p X) 0 * g)
       = Λ.quotientMean F := by
@@ -614,12 +619,13 @@ theorem hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul (h
       (Fin.castSucc_lt_last k).not_ge, ← mul_assoc, leftCornerGL_mul_leftCornerGL, mulVec_zero,
       add_zero, blockGL]
   simp only [hstep]
+  have hψc : Continuous fun q : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K] ×
+      (Fin (n + 1) → 𝔸[K]) ↦ (ψ (q.2 (Fin.last n)) : ℂ)⁻¹ := by fun_prop (disch := simp)
   rw [AddSubgroup.quotientMean_quotientMean_swap _ _
     (fun X x R hR ↦ by rw [columnMean_add_left _ _ X x (fun _ _ ↦ le_trans) hφ hR])
     (fun X x y hy ↦ by rw [addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
       columnMean_add_right _ _ X x hφ hy])
-    ((continuous_char_inv hψ ((continuous_apply _).comp continuous_snd)).mul
-      (continuous_columnMean _ _ hc hφ))]
+    (hψc.mul (continuous_columnMean _ _ hc hφ))]
   refine Eq.trans (congrArg _ (funext fun x ↦ ?_)) (AddSubgroup.quotientMean_const _ 0)
   rw [AddSubgroup.quotientMean_const_mul, quotientMean_columnMean hc hφ hcusp k, mul_zero]
 

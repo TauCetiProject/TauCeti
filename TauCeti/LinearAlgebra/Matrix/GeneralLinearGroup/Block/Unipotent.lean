@@ -8,14 +8,14 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 /-!
 # Block unipotent matrices
 
-The block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) commutes with change of
-rings, and so does the relabelling of rows and columns. The rest of this file is about these
-matrices in the original coordinates.
+Forming the block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) commutes with change
+of rings. The rest of this file is about these matrices in the original coordinates.
 
 A predicate `p` on a finite index type `n` splits the coordinates into those with `p i` and those
 with `¬ p i`. For a matrix `X` with rows in the first and columns in the second set, the block
@@ -36,8 +36,8 @@ are described here without reference to the blocks.
   block upper unitriangular subgroup for the two blocks.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
   second block, the matrix is a left corner matrix.
-* `Matrix.GeneralLinearGroup.map_reindexGL`, `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring
-  homomorphisms commute with relabelling and with forming block unipotent matrices.
+* `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring homomorphisms commute with forming block
+  unipotent matrices.
 -/
 
 public section
@@ -116,16 +116,6 @@ section Map
 
 variable {R S m k n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m] [Fintype k]
   [DecidableEq k] [Fintype n] [DecidableEq n]
-
-/-- Applying a ring homomorphism to the entries of an invertible matrix commutes with relabelling
-its rows and columns along an equivalence `e`. This is `Matrix.GeneralLinearGroup.reindex_map` for
-`Equiv.reindexGL` instead of `Matrix.GeneralLinearGroup.reindex`. -/
-@[simp]
-theorem GeneralLinearGroup.map_reindexGL (f : R →+* S) (e : m ≃ n) (u : GL m R) :
-    map f (e.reindexGL R u) = e.reindexGL S (map f u) := by
-  -- the body of `Equiv.reindexGL` is not exposed, so `reindex_map` does not apply
-  ext
-  simp
 
 /-- Applying a ring homomorphism `f` to the entries of the block unipotent matrix
 `fromBlocks 1 X 0 1` gives the block unipotent matrix of `f X`. -/

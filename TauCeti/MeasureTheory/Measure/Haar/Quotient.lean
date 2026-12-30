@@ -80,8 +80,9 @@ and so on).
   and, for functions integrable at the coset representatives, `Subgroup.quotientMean_add` and
   `Subgroup.quotientMean_sub`: linearity; `Subgroup.quotientMean_add_of_continuous` and
   `Subgroup.quotientMean_sub_of_continuous` for continuous invariant functions.
-* `Subgroup.quotientMean_eq_setAverage`: the mean over `G ⧸ H` is the average over any fundamental
-  domain for right multiplication by `H`.
+* `Subgroup.quotientMean_eq_setAverage`: for a continuous function invariant under a countable
+  subgroup `H`, the mean over `G ⧸ H` is the average over any fundamental domain for right
+  multiplication by `H`.
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`; `Subgroup.quotientMean_comp_mul_right` is the same for `x ↦ F (x a)`.
