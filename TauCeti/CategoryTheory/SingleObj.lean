@@ -162,7 +162,9 @@ section EqToHom
 
 variable {D : Type*} [Category* D]
 
-/-- The morphism of a one-object category defined by an equality of objects is `1`. -/
+/-- The morphism of a one-object category defined by an equality of objects is `1`. This is not a
+`simp` lemma: any two objects are definitionally equal, so `simp` already rewrites `eqToHom h` to an
+identity morphism by `CategoryTheory.eqToHom_refl`. -/
 theorem eqToHom_eq_one {x y : SingleObj M} (h : x = y) :
     eqToHom h = (1 : M) := by
   subst h

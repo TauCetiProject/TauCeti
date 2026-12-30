@@ -63,10 +63,8 @@ private def toCharacter (h1 : IsSemisimpleObject (𝟙_ C))
   universalGradingGroup.liftEquiv ⟨fun S ↦ F.map ((of C).map (S.toHom h1)), fun S T U f hf ↦ by
     obtain ⟨_, _, _, h⟩ := (GroupoidGrading.universal h1).exists_degree_eq S T U f hf
     have h' := congrArg F.map h
-    simp only [GroupoidGrading.universal_degree, Functor.map_comp, eqToHom_map,
-      SingleObj.comp_as_mul, SingleObj.eqToHom_eq_one] at h'
     refine Eq.trans ?_ (mul_comm (G := A) _ _)
-    simpa using h'⟩
+    simpa [eqToHom_map, SingleObj.comp_as_mul] using h'⟩
 
 private theorem toCharacter_degree (h1 : IsSemisimpleObject (𝟙_ C))
     (F : UniversalGradingGroupoid C ⥤ SingleObj A) {E K : UnitConstituent C} (S : E ⟶ K) :
