@@ -46,11 +46,6 @@ Without normalizing, almost-everywhere bounds on all three coefficients become p
   if `‖b‖ ≤ β`, `|c| ≤ γ` and `δ ≤ c` almost everywhere on `Ω`, there are coefficients
   `(a', b', c')` with the same energy form on `H¹(Ω)` satisfying the ellipticity and all these
   bounds at every point of `Ω`, with the same constants.
-* `TauCeti.PDE.IsUniformlyEllipticAE.exists_ae_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq`:
-  the same for almost every member of a family of coefficients, with no measurability in the
-  parameter. When the family is jointly a.e. strongly measurable, the replacement
-  `TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq` of
-  `TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere` is so too.
 
 The normalization transfers the drift-free diagonal lower bounds to inverse-coercive `a`, for a
 drift vanishing almost everywhere and almost everywhere bounds on the mass coefficient:
@@ -305,39 +300,6 @@ theorem exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq {beta gamma de
     fun x _ ↦ mem_closedBall_zero_iff.1 (hb'_mem x),
     fun x _ ↦ mem_closedBall_zero_iff.1 (hc'_mem x).2, fun x _ ↦ (hc'_mem x).1,
     energyFormH1_congr_ae haa'.symm hbb'.symm hcc'.symm⟩
-
-/-- **From almost-everywhere to pointwise bounds, for a family of coefficients.** For almost every
-`t` let `a(t, ·)`, `b(t, ·)`, `c(t, ·)` satisfy the hypotheses of
-`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq`. Then
-there are families `a'`, `b'`, `c'` which for almost every `t` satisfy its conclusion. No
-measurability in `t` is assumed, and none is asserted; for jointly a.e. strongly measurable
-coefficients use
-`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq`. -/
-theorem exists_ae_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq {T : Type*}
-    [MeasurableSpace T] {ν : Measure T} {a : T → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {b : T → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : T → EuclideanSpace ℝ ι → ℝ}
-    {beta gamma delta : ℝ}
-    (ha : ∀ᵐ t ∂ν, AEStronglyMeasurable (a t) (mu.restrict Omega))
-    (hb : ∀ᵐ t ∂ν, AEStronglyMeasurable (b t) (mu.restrict Omega))
-    (hc : ∀ᵐ t ∂ν, AEStronglyMeasurable (c t) (mu.restrict Omega))
-    (hell : ∀ᵐ t ∂ν, IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-    (hb_bound : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
-    (hc_bound : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
-    (hc_lower : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, delta ≤ c t x) :
-    ∃ (a' : T → EuclideanSpace ℝ ι → Matrix ι ι ℝ)
-      (b' : T → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (c' : T → EuclideanSpace ℝ ι → ℝ),
-      (∀ᵐ t ∂ν, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a' t) lam Lam) ∧
-      (∀ᵐ t ∂ν, AEStronglyMeasurable (a' t) (mu.restrict Omega)) ∧
-      (∀ᵐ t ∂ν, AEStronglyMeasurable (b' t) (mu.restrict Omega)) ∧
-      (∀ᵐ t ∂ν, AEStronglyMeasurable (c' t) (mu.restrict Omega)) ∧
-      (∀ᵐ t ∂ν, ∀ x ∈ Omega, ‖b' t x‖ ≤ beta) ∧ (∀ᵐ t ∂ν, ∀ x ∈ Omega, ‖c' t x‖ ≤ gamma) ∧
-      (∀ᵐ t ∂ν, ∀ x ∈ Omega, delta ≤ c' t x) ∧
-      ∀ᵐ t ∂ν, ∀ u v : W1p mu Omega 2,
-        energyFormH1 (a' t) (b' t) (c' t) u v = energyFormH1 (a t) (b t) (c t) u v := by
-  have h := hell.and (ha.and (hb.and (hc.and (hb_bound.and (hc_bound.and hc_lower)))))
-  replace h := h.mono fun t ⟨h, ha, hb, hc, hbt, hct, hcl⟩ ↦
-    h.exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq ha hb hc hbt hct hcl
-  simpa only [Filter.skolem, Filter.eventually_and] using h
 
 /-! ### Diagonal lower bounds without drift -/
 

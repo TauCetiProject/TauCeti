@@ -307,8 +307,12 @@ theorem eqOn_valueL_sum_smul_of_galerkin_intervalDomain (hab : a < b)
     (ha := ae_of_all _ fun _ ↦ aestronglyMeasurable_const)
     (hb := ae_of_all _ fun _ ↦ aestronglyMeasurable_const)
     (hc := ae_of_all _ fun _ ↦ aestronglyMeasurable_const)
-    (hell := ae_of_all _ fun _ ↦ uniformlyEllipticOn_const_one_one _)
-    (hb_bound := ae_of_all _ fun _ _ _ ↦ by simp) (hc_bound := ae_of_all _ fun _ _ _ ↦ by simp)
+    (hell := ae_of_all _ fun _ ↦
+      (uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE_of_ae_isSymm
+        (ae_of_all _ fun _ ↦ Matrix.isSymm_one)
+        (intervalDomain a b).isOpen.measurableSet.nullMeasurableSet)
+    (hb_bound := ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by simp)
+    (hc_bound := ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by simp)
     (h₁ := hd) (h₂ := hweak) (hu₁ := hu) (hu₁' := hu')
     (hu₂ := (((trialL s).continuous.comp hc.continuous).memLp_restrict_Ioc 2).mono_measure
       (Measure.restrict_mono_set _ Ioo_subset_Ioc_self))

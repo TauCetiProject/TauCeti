@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
-public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ConvexRetraction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
-import Mathlib.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Coefficients elliptic at almost every point
@@ -23,8 +20,8 @@ A coefficient field `a` is uniformly elliptic with constants `λ, Λ` at the poi
 
 says that `a` is uniformly elliptic at almost every point of `s`. This is the natural hypothesis on
 the coefficients of an equation that holds almost everywhere on `s`. This file replaces such a field
-by one that is elliptic at every point of the space. The constructions for a single field do not
-change it where it is already elliptic:
+by one that is elliptic at every point of the space, without changing it where it is already
+elliptic:
 
 * `TauCeti.PDE.exists_uniformlyEllipticOn_univ_and_forall_eq` (in
   `TauCeti.Analysis.PDE.Ellipticity.Basic`): change `a` only at the points where it is not elliptic.
@@ -36,20 +33,6 @@ change it where it is already elliptic:
   the space, the measure, `λ`, `Λ` or `a`, so it applies to fields elliptic almost everywhere on a
   set `s` only. `TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq` is the form
   for such a field whose VMO modulus is small at one scale.
-
-For a family `a(t, ·)` jointly a.e. strongly measurable in `(t, x)`, the replacements are chosen so
-that the new family is jointly a.e. strongly measurable too. They are only asserted to agree with
-`a(t, ·)` almost everywhere, for almost every `t`, and not at every point where `a(t, ·)` is
-elliptic:
-
-* `TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_ae_ae_eq`: for fields elliptic at almost
-  every point for almost every `t`, the new fields are elliptic at every point for every `t`.
-* `TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq`: for fields
-  elliptic in the almost-everywhere inverse-coercive sense on an open set `Ω`, together with
-  lower-order coefficients `b(t, ·)`, `c(t, ·)` bounded almost everywhere on `Ω`, the new
-  coefficients satisfy the ellipticity and norm bounds at every point of `Ω`, with the same
-  constants, for almost every `t`. A lower bound on `c` is only inherited almost everywhere,
-  through the agreement of the new coefficient with `c`.
 
 The retraction exists because the operators elliptic with constants `λ, Λ` form a nonempty closed
 convex set in a finite-dimensional space
@@ -187,70 +170,5 @@ theorem exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq (ι : Type*) [
   refine ⟨a', hloc', hell', ((hηa r).trans (mul_le_mul_right hη _)).trans_eq ?_, hell.mono haa'⟩
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg,
     mul_inv_cancel_left₀ (by positivity)]
-
-/-- **Joint a.e. strong measurability of an elliptic representative.** Let `a(t, ·)` be a family of
-coefficient fields, jointly a.e. strongly measurable in `(t, x)`, such that for almost every `t` the
-field `a(t, ·)` is uniformly elliptic with constants `λ, Λ` at almost every point. Then there is a
-jointly a.e. strongly measurable family `a'` of fields uniformly elliptic with constants `λ, Λ` at
-every point, for every `t`, such that `a(t, ·) = a'(t, ·)` almost everywhere for almost every
-`t`. -/
-theorem exists_forall_uniformlyEllipticOn_univ_and_ae_ae_eq {T : Type*} [MeasurableSpace T]
-    {ν : Measure T} [MeasurableSpace X] {mu : Measure X} [SFinite mu]
-    {a : T → X → Matrix ι ι ℝ} (hlam : 0 < lam) (hle : lam ≤ Lam)
-    (ha : AEStronglyMeasurable (Function.uncurry a) (ν.prod mu))
-    (hell : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu, UniformlyEllipticOn {x} (a t) lam Lam) :
-    ∃ a' : T → X → Matrix ι ι ℝ, AEStronglyMeasurable (Function.uncurry a') (ν.prod mu) ∧
-      (∀ t, UniformlyEllipticOn univ (a' t) lam Lam) ∧ ∀ᵐ t ∂ν, a t =ᵐ[mu] a' t := by
-  -- The matrices elliptic with constants `λ, Λ` form a nonempty closed set.
-  let S : Set (Matrix ι ι ℝ) := Matrix.toEuclideanCLM (𝕜 := ℝ) ⁻¹' ellipticCLMSet lam Lam
-  have hS : IsClosed S := (isClosed_ellipticCLMSet lam Lam).preimage
-    (LinearMap.continuous_of_finiteDimensional
-      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).toLinearEquiv.toLinearMap)
-  have hne : S.Nonempty := ⟨lam • 1, (uniformlyEllipticOn_singleton_iff.1
-    (uniformlyEllipticOn_const_smul_one (n := ι) {()} hlam le_rfl hle)).2.2⟩
-  have : TopologicalSpace.PseudoMetrizableSpace (Matrix ι ι ℝ) :=
-    inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (ι → ι → ℝ))
-  obtain ⟨a', ha', ha'S, haa'⟩ := ha.exists_stronglyMeasurable_uncurry_forall_mem hS.measurableSet
-    hne (hell.mono fun t ht ↦ ht.mono fun x hx ↦ (uniformlyEllipticOn_singleton_iff.1 hx).2.2)
-  exact ⟨a', ha'.aestronglyMeasurable, fun t ↦
-    uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hlam hle fun x _ ↦ ha'S t x, haa'⟩
-
-/-- **From almost-everywhere to pointwise bounds on time-dependent coefficients.** Let
-`a(t, ·)`, `b(t, ·)`, `c(t, ·)` be jointly a.e. strongly measurable on `T × Ω`, and for almost every
-`t` let `a(t, ·)` be inverse-coercive on `Ω` with constants `λ, Λ`, and `‖b(t, ·)‖ ≤ β` and
-`|c(t, ·)| ≤ γ` almost everywhere on `Ω`. Then there are jointly a.e. strongly measurable
-coefficients `a'`, `b'`, `c'` which satisfy these bounds at every point of `Ω` for almost every `t`,
-with the same constants, and agree with `a`, `b`, `c` almost everywhere on `Ω` for almost every `t`;
-for `a'` the bound is the pointwise operator-bound predicate. -/
-theorem IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq {T : Type*}
-    [MeasurableSpace T] {ν : Measure T} [TopologicalSpace X] [MeasurableSpace X] {mu : Measure X}
-    [SFinite mu] [mu.IsOpenPosMeasure] {Omega : TopologicalSpace.Opens X}
-    {a : T → X → Matrix ι ι ℝ} {b : T → X → EuclideanSpace ℝ ι} {c : T → X → ℝ} {beta gamma : ℝ}
-    (ha : AEStronglyMeasurable (Function.uncurry a) (ν.prod (mu.restrict Omega)))
-    (hb : AEStronglyMeasurable (Function.uncurry b) (ν.prod (mu.restrict Omega)))
-    (hc : AEStronglyMeasurable (Function.uncurry c) (ν.prod (mu.restrict Omega)))
-    (hell : ∀ᵐ t ∂ν, IsUniformlyEllipticAE mu (Omega : Set X) (a t) lam Lam)
-    (hb_bound : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
-    (hc_bound : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma) :
-    ∃ (a' : T → X → Matrix ι ι ℝ) (b' : T → X → EuclideanSpace ℝ ι) (c' : T → X → ℝ),
-      AEStronglyMeasurable (Function.uncurry a') (ν.prod (mu.restrict Omega)) ∧
-      AEStronglyMeasurable (Function.uncurry b') (ν.prod (mu.restrict Omega)) ∧
-      AEStronglyMeasurable (Function.uncurry c') (ν.prod (mu.restrict Omega)) ∧
-      (∀ᵐ t ∂ν, UniformlyEllipticOn (Omega : Set X) (a' t) lam Lam) ∧
-      (∀ᵐ t ∂ν, ∀ x ∈ (Omega : Set X), ‖b' t x‖ ≤ beta) ∧
-      (∀ᵐ t ∂ν, ∀ x ∈ (Omega : Set X), ‖c' t x‖ ≤ gamma) ∧
-      ∀ᵐ t ∂ν, a t =ᵐ[mu.restrict Omega] a' t ∧ b t =ᵐ[mu.restrict Omega] b' t ∧
-        c t =ᵐ[mu.restrict Omega] c' t := by
-  obtain rfl | hν := eq_or_ne ν 0
-  · exact ⟨a, b, c, ha, hb, hc, by simp⟩
-  have : (ae ν).NeBot := ae_neBot.2 hν
-  obtain ⟨t₀, h₀⟩ := hell.exists
-  obtain ⟨a', ha', hell', haa'⟩ := exists_forall_uniformlyEllipticOn_univ_and_ae_ae_eq h₀.pos h₀.le
-    ha (hell.mono fun t ht ↦ ht.ae_uniformlyEllipticOn_singleton)
-  obtain ⟨b', hb', hb'_bound, hbb'⟩ := hb.exists_uncurry_forall_mem_norm_le hb_bound
-  obtain ⟨c', hc', hc'_bound, hcc'⟩ := hc.exists_uncurry_forall_mem_norm_le hc_bound
-  refine ⟨a', b', c', ha', hb', hc', ae_of_all _ fun t ↦ (hell' t).mono_set (subset_univ _),
-    hb'_bound, hc'_bound, ?_⟩
-  filter_upwards [haa', hbb', hcc'] with t h₁ h₂ h₃ using ⟨h₁, h₂, h₃⟩
 
 end TauCeti.PDE

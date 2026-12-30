@@ -936,10 +936,13 @@ theorem exists_hasWeakLineDerivOn_memLp_top_and_lowerOrder_eq_restrictL_of_lipsc
         (prod_mono_left Ioo_subset_Icc_self)).aestronglyMeasurable
           (measurableSet_Ioo.prod Omega.isOpen.measurableSet)
   have hf := (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual.comp_memLp' hF
+  have hΩ := Omega.isOpen.measurableSet
   obtain ⟨u, u', w, hu, hu', h, heq, hw, hae, h₀⟩ :=
     exists_hasWeakLineDerivOn_gelfandDual_energyFormH1 ht ha' hb hc
-      ((ae_restrict_mem measurableSet_Ioo).mono fun t ht => hell t (Ioo_subset_Icc_self ht))
-      hb_bound hc_bound hf (W1p0.valueL u₀)
+      ((ae_restrict_mem measurableSet_Ioo).mono fun t ht =>
+        (hell t (Ioo_subset_Icc_self ht)).isUniformlyEllipticAE hΩ.nullMeasurableSet)
+      (hb_bound.mono fun _ h => ae_restrict_of_forall_mem hΩ h)
+      (hc_bound.mono fun _ h => ae_restrict_of_forall_mem hΩ h) hf (W1p0.valueL u₀)
   simp only [Function.comp_apply, ContinuousLinearMap.gelfandDual_apply] at heq
   obtain ⟨d, hd, hdd, hu'd, hu_top⟩ :=
     exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_lipschitzOnWith_of_lipschitz ha hell hN

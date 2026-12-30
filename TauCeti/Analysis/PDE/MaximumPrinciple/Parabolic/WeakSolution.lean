@@ -18,11 +18,13 @@ Let `Ω ⊆ ℝⁿ` be open and let
 
 `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u`
 
-have, for almost every `t`, bounded coefficients measurable on `Ω`, with `a(t, ·)` uniformly
-elliptic, as in the uniqueness theorem for the parabolic Dirichlet problem
-(`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`). Joint measurability in
-`(t, x)`, which existence of solutions uses, is not needed. A function
-`u ∈ L²(t₀, t₁; H¹₀(Ω))` whose image in `H⁻¹(Ω)` has a weak time derivative
+have, for almost every `t`, coefficients measurable on `Ω` with `a(t, ·)` uniformly elliptic in the
+almost-everywhere inverse-coercive sense (`TauCeti.PDE.IsUniformlyEllipticAE`) and `b(t, ·)`,
+`c(t, ·)` bounded almost everywhere on `Ω`, as in the uniqueness theorem for the parabolic
+Dirichlet problem (`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`). No bound at
+every point of `Ω` is needed, so the coefficients may be any representatives of their classes in
+`L^∞`, and joint measurability in `(t, x)`, which existence of solutions uses, is not needed. A
+function `u ∈ L²(t₀, t₁; H¹₀(Ω))` whose image in `H⁻¹(Ω)` has a weak time derivative
 `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` is a **weak subsolution** of `∂ₜu + L(t) u = f`, `u = 0` on
 `(t₀, t₁) × ∂Ω`, when
 
@@ -146,11 +148,9 @@ variable [DecidableEq ι]
   (hb : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (b t) (mu.restrict Omega))
   (hc : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (c t) (mu.restrict Omega))
   (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-    UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-  (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-    ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
-  (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-    ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+    IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+  (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+  (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
 
 include ha hb hc hell hb_bound hc_bound
 
@@ -291,7 +291,7 @@ private theorem ae_neg_mul_le_energyFormH1_posPartAbove
   -- `a_t((v - k)⁺, (v - k)⁺) ≤ a_t(v, (v - k)⁺)` since `c ≥ 0` and `k ≥ 0`, and Gårding's
   -- inequality on `H¹(Ω)` bounds the left side below.
   have hg := hellt.garding_energyFormH1_self_norm_of_norm_le hat hbt hct hbt'
-    (fun x hx => (hct' x hx).trans (le_abs_self _)) (W1p.posPartAbove (by norm_num) hk v)
+    (hct'.mono fun x hx => hx.trans (le_abs_self _)) (W1p.posPartAbove (by norm_num) hk v)
   have hle := energyFormH1_posPartAbove_self_le hint hcnt hk v
   have : 0 ≤ lam / 2 *
       ‖W1p.posPartAbove (mu := mu) (Omega := Omega) (p := 2) (by norm_num) hk v‖ ^ 2 :=
