@@ -10,9 +10,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Formula
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
-import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Analytic
 import TauCeti.Geometry.Lie.Adjoint.ContinuousAut
 import TauCeti.Geometry.Lie.AutomaticSmoothness
@@ -35,13 +36,14 @@ exponential `exp = mulInvariantExp`. The **exponential density** is
 `j x = |det ((1 - exp (-ad x)) / ad x)|`
 
 (`TauCeti.Lie.exponentialDensity`), where the quotient is the entire operator series
-`oneSubExpNegDivSelf ℝ (ad x)`, so no inverse of `ad x` is needed; `j 0 = 1`, and `j` is smooth
-wherever it does not vanish, in particular near `0`. It is the density of Haar measure in
-exponential coordinates, `dg (exp x) = j x dx`. Precisely, when `G` is Lindelöf, for every additive
-Haar measure `dx` on `E` there is a left Haar measure `μ` on `G` such that for every measurable set
-`s ⊆ E` on which `exp` is injective, `exp` carries the measure `j x dx` on `s` to `μ` restricted to
-`exp '' s` (`TauCeti.Lie.exists_isHaarMeasure_map_withDensity_exponentialDensity`), and, when `G` is
-second countable, every left Haar measure is a positive multiple of this one on such images
+`oneSubExpNegDivSelf ℝ (ad x)`, so no inverse of `ad x` is needed; `j 0 = 1`, and `j` is
+real-analytic wherever it does not vanish, in particular near `0`. It is the density of Haar
+measure in exponential coordinates, `dg (exp x) = j x dx`. Precisely, when `G` is Lindelöf, for
+every additive Haar measure `dx` on `E` there is a left Haar measure `μ` on `G` such that for every
+measurable set `s ⊆ E` on which `exp` is injective, `exp` carries the measure `j x dx` on `s` to `μ`
+restricted to `exp '' s`
+(`TauCeti.Lie.exists_isHaarMeasure_map_withDensity_exponentialDensity`), and, when `G` is second
+countable, every left Haar measure is a positive multiple of this one on such images
 (`TauCeti.Lie.exists_pos_map_withDensity_exponentialDensity`). In integral form,
 `∫ g in exp '' s, f g ∂μ = ∫ x in s, j x • f (exp x) ∂dx`
 (`TauCeti.Lie.setIntegral_image_mulInvariantExp`): the function on `G` attached to a density `φ` on
@@ -79,7 +81,8 @@ local field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
 
 * `TauCeti.Lie.exponentialDensity_zero`, `TauCeti.Lie.continuous_exponentialDensity`,
   `TauCeti.Lie.contDiffAt_exponentialDensity`, `TauCeti.Lie.eventually_pos_exponentialDensity`:
-  `j 0 = 1`, `j` is continuous and smooth where it does not vanish, and `j > 0` near `0`.
+  `j 0 = 1`, `j` is continuous, it is smooth and real-analytic where it does not vanish, and
+  `j > 0` near `0`.
 * `TauCeti.Lie.exponentialDensity_neg`: the reflection formula `j (-x) = |det Ad (exp x)| * j x`.
 * `TauCeti.Lie.riemannianJacobian_mulInvariantExp`: for a metric in which the left-invariant vector
   fields of a basis `b` of `E` are orthonormal, the Riemannian Jacobian of `exp` in `b` is `j`.
@@ -150,7 +153,8 @@ theorem exponentialDensity_zero : exponentialDensity I G (0 : E) = 1 := by
 theorem exponentialDensity_nonneg (x : E) : 0 ≤ exponentialDensity I G x :=
   abs_nonneg _
 
-/-- The determinant inside the exponential density is a smooth function on the model space. -/
+/-- The determinant inside the exponential density is a smooth, indeed real-analytic (`n = ω`),
+function on the model space. -/
 private theorem contDiff_det_oneSubExpNegDivSelf_bracketCLM {n : ℕ∞ω} :
     ContDiff ℝ n fun x : E ↦ (oneSubExpNegDivSelf ℝ (GroupLieAlgebra.bracketCLM I G x)).det :=
   ContinuousLinearMap.contDiff_det.comp
@@ -162,15 +166,16 @@ theorem continuous_exponentialDensity : Continuous (exponentialDensity I G) := b
   simp_rw [funext (exponentialDensity_def (I := I) (G := G))]
   exact (contDiff_det_oneSubExpNegDivSelf_bracketCLM (n := 0)).continuous.abs
 
-/-- The exponential density is smooth at every point where it does not vanish. -/
-theorem contDiffAt_exponentialDensity {n : ℕ∞} {x : E} (hx : exponentialDensity I G x ≠ 0) :
+/-- The exponential density is smooth, indeed real-analytic (`n = ω`), at every point where it does
+not vanish. -/
+theorem contDiffAt_exponentialDensity {n : ℕ∞ω} {x : E} (hx : exponentialDensity I G x ≠ 0) :
     ContDiffAt ℝ n (exponentialDensity I G) x := by
   simp_rw [funext (exponentialDensity_def (I := I) (G := G))] at hx ⊢
-  exact (contDiffAt_abs (abs_ne_zero.1 hx)).comp x
-    contDiff_det_oneSubExpNegDivSelf_bracketCLM.contDiffAt
+  simpa only [Real.norm_eq_abs] using
+    contDiff_det_oneSubExpNegDivSelf_bracketCLM.contDiffAt.norm ℝ (abs_ne_zero.1 hx)
 
-/-- The exponential density is smooth at the origin. -/
-theorem contDiffAt_exponentialDensity_zero {n : ℕ∞} :
+/-- The exponential density is smooth, indeed real-analytic (`n = ω`), at the origin. -/
+theorem contDiffAt_exponentialDensity_zero {n : ℕ∞ω} :
     ContDiffAt ℝ n (exponentialDensity I G) (0 : E) :=
   contDiffAt_exponentialDensity (by simp)
 
@@ -229,14 +234,16 @@ theorem riemannianJacobian_mulInvariantExp [DecidableEq ι] (b : Module.Basis ι
     rw [mfderiv_mulInvariantExp_apply, hX,
       ← b.sum_repr (oneSubExpNegDivSelf ℝ (GroupLieAlgebra.bracketCLM I G x) (b i))]
     simp only [map_sum, map_smul, hX, M, T, LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe]
-  have hgram : Matrix.gram ℝ (fun i ↦
-      mfderiv 𝓘(ℝ, E) I (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) x (b i)) =
-        M.transpose * M := by
-    ext i j
-    rw [Matrix.gram_apply, hv, hv, (hb _).inner_sum]
-    simp [Matrix.mul_apply]
-  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, Matrix.det_mul, Matrix.det_transpose, ← sq,
-    Real.sqrt_sq_eq_abs, LinearMap.det_toMatrix, exponentialDensity_def]
+  have hdet : (Matrix.gram ℝ (fun i ↦
+      mfderiv 𝓘(ℝ, E) I (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) x (b i))).det =
+        M.det ^ 2 := by
+    simp_rw [hv]
+    simpa only [Matrix.transpose_apply, Matrix.det_transpose,
+      Matrix.gram_eq_one_iff_orthonormal.2 (hb _), Matrix.det_one, mul_one] using
+      Matrix.det_gram_matrix_smul M.transpose fun k ↦
+        mulInvariantVectorField (I := I) (b k) (mulInvariantExp (I := I) (G := G) x)
+  rw [riemannianJacobian_eq_sqrt_det_gram, hdet, Real.sqrt_sq_eq_abs, LinearMap.det_toMatrix,
+    exponentialDensity_def]
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace G] [BorelSpace G] [LindelofSpace G]
   [IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x)]
