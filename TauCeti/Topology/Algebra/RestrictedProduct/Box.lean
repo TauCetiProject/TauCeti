@@ -47,6 +47,9 @@ Monticone.
   `Πʳ i, [R i, A i]` when every `C i` is open and `A i ⊆ C i` cofinitely, and compact in
   `Πʳ i, [R i, A i]_[𝓕]` when every `C i` is compact and `C i ⊆ A i` `𝓕`-eventually, with no
   openness assumption on `A i`.
+* `RestrictedProduct.isClopen_forall_imp_mem`: the points of `Πʳ i, [R i, A i]` whose coordinates
+  at a given set of indices lie in the reference sets form a clopen set, if these reference sets
+  are clopen.
 * `RestrictedProduct.hasBasis_nhds_open_box` and
   `RestrictedProduct.isTopologicalBasis_cofiniteOpenBoxes`: when `A i` is open for cofinitely many
   `i`, the open cofinitely-`A i` boxes form a neighbourhood basis at every point and a topological
@@ -342,6 +345,24 @@ theorem isOpen_box {C : ∀ i, Set (R i)} (hC : ∀ i, IsOpen (C i))
   simp_rw +instances [topologicalSpace_eq_iSup cofinite, isOpen_iSup_iff, isOpen_coinduced,
     preimage_inclusion_box]
   exact fun _ hS ↦ isOpen_box_of_principal hS hC hAC
+
+/-- If the reference sets `A i` are clopen for all `i` satisfying `p`, the points `x` with
+`x i ∈ A i` for all such `i` form a clopen subset of the restricted product. -/
+theorem isClopen_forall_imp_mem {p : ι → Prop} (hA : ∀ i, p i → IsClopen (A i)) :
+    IsClopen {x : Πʳ i, [R i, A i] | ∀ i, p i → x i ∈ A i} := by
+  classical
+  have h : {x : Πʳ i, [R i, A i] | ∀ i, p i → x i ∈ A i} =
+      box fun i ↦ if p i then A i else univ := by
+    ext x
+    rw [mem_box]
+    refine forall_congr' fun i ↦ ?_
+    by_cases hi : p i <;> simp [hi]
+  have hC (i) : IsClopen (if p i then A i else univ) := by
+    split_ifs with hi
+    exacts [hA i hi, isClopen_univ]
+  rw [h]
+  exact ⟨isClosed_box fun i ↦ (hC i).isClosed, isOpen_box (fun i ↦ (hC i).isOpen)
+    (.of_forall fun i ↦ by split_ifs <;> simp)⟩
 
 /-- Outside a finite set of indices, all coordinates of a compact subset of a restricted
 product belong to every open set containing the corresponding reference set. -/
