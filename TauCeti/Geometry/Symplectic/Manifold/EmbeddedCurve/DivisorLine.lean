@@ -115,7 +115,7 @@ theorem divisorEquations_def [SigmaCompactSpace X] [Finite κ] :
   (rfl)
 
 /-- The canonical section of `𝒪(Σ mᵢ C i)` vanishes exactly on the curves `C i` with `m i ≠ 0`. -/
-theorem canonicalSection_divisorEquations_eq_zero_iff [SigmaCompactSpace X] [Finite κ] {x : X} :
+theorem divisorEquations_canonicalSection_eq_zero_iff [SigmaCompactSpace X] [Finite κ] {x : X} :
     (divisorEquations C hE hC m).canonicalSection x = 0 ↔ ∃ i, m i ≠ 0 ∧ x ∈ range (C i).toFun := by
   rw [divisorEquations_def]
   simp only [← coe_toContinuousMap]
@@ -283,7 +283,7 @@ theorem exists_continuousLinearEquiv_divisorEquations [CompactSpace X] [Fintype 
   refine ⟨m, hcharge, fun x ↦ ?_,
     (secondPoincareDualEquiv_firstChernClass_eq_iff_exists_continuousLinearEquiv C hE hC m
       (finrank_self ℂ)).1 hPD⟩
-  rw [canonicalSection_divisorEquations_eq_zero_iff]
+  rw [divisorEquations_canonicalSection_eq_zero_iff]
   refine ⟨fun hx ↦ ?_, fun ⟨i, hi, hx⟩ ↦ ((hm i).resolve_right fun h ↦ hi h.2).1 hx⟩
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hZ hx)
   exact ⟨i, ((hm i).resolve_right fun h ↦ Set.disjoint_left.1 h.1 hi hx).2.ne', hi⟩
