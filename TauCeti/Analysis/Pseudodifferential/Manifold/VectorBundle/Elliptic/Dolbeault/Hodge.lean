@@ -37,6 +37,10 @@ complexes applies. The harmonic sections are those killed by `∂bar*` and `∂b
   of type `(p, q + 1)`, so the harmonic forms of type `(p, q + 1)` represent the cohomology of
   `Ω^{p,q} → Ω^{p,q+1} → Ω^{p,q+2}` under `∂bar`, the Dolbeault cohomology in bidegree
   `(p, q + 1)`. The three-term splitting of each bidegree is not proved here.
+* **Serre symmetry**: for integrable `J`, the conjugate Hodge star of harmonic representatives is a
+  conjugate-linear isomorphism from the cohomology of `∂bar` in bidegree `(p,q)` onto the one in
+  bidegree `(d - p, d - q)`, so `h^{p,q} = h^{d-p,d-q}`. In bidegree `(p, 0)` the cohomology is the
+  space of `∂bar`-closed forms of type `(p, 0)`. The isomorphism depends on the metric.
 
 ## Main definitions
 
@@ -47,6 +51,9 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 * `kerDelBarTypeQuotientRangeEquiv`: for integrable `J`, the isomorphism of the cohomology of `∂bar`
   in bidegree `(p, q + 1)` with `delBarHarmonicTypeForms`, the forms of type `(p, q + 1)` killed by
   `∂bar*` and `∂bar`.
+* `kerDelBarTypeQuotientRangeBarHodgeStarEquiv`, `kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv`:
+  for integrable `J`, the conjugate Hodge star from the cohomology of `∂bar` in bidegree `(p,q)` to
+  the one in bidegree `(d - p, d - q)`, for `q > 0` and for `q = 0`.
 
 ## Main results
 
@@ -61,6 +68,9 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 * `finiteDimensional_ker_delBarCodifferentialSection_inf_ker`,
   `finiteDimensional_delBarHarmonicTypeForms`: finiteness of the harmonic spaces in every positive
   degree, the top one included, with no integrability of `J`.
+* `finrank_ker_delBarType_quotient_range_eq`,
+  `finrank_ker_delBarType_zero_eq_finrank_ker_delBarType_quotient_range`: Serre symmetry
+  `h^{p,q} = h^{d-p,d-q}` of the cohomology of `∂bar`, for integrable `J`.
 
 ## References
 
@@ -68,7 +78,7 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   Chapter IV, §5 (Hodge theory of elliptic complexes, and the Dolbeault complex as an example).
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter VI, §5 and §7.
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
-  Section 3.2.
+  Section 3.2, and Section 4.1 (Serre symmetry through the conjugate star).
 -/
 
 public noncomputable section
@@ -528,6 +538,106 @@ theorem finiteDimensional_delBarHarmonicTypeForms (hkl : p + q + 1 + l = 2 * d) 
     FiniteDimensional ℂ (J.delBarHarmonicTypeForms o hkl) :=
   have := J.finiteDimensional_ker_delBarCodifferentialSection_inf_ker o hJ hkl
   J.finiteDimensional_delBarHarmonicTypeForms_of_finiteDimensional o hkl
+
+/-! ### Serre symmetry of the cohomology of `∂bar` -/
+
+variable {p' q' l' : ℕ}
+
+/-- **The conjugate Hodge star on the cohomology of `∂bar`.** On a compact oriented Riemannian
+manifold of real dimension `2d`, with an integrable almost complex structure `J` skew-adjoint for
+the metric at every point, the conjugate Hodge star of harmonic representatives is a
+conjugate-linear isomorphism from the cohomology of `∂bar` in bidegree `(p, q + 1)` onto the one in
+bidegree `(p', q' + 1)`, where `p' = d - p` and `q' + 1 = d - (q + 1)`. It sends the class of a
+harmonic form `h` to the class of `barStar h`
+(`TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangeBarHodgeStarEquiv_mk`). It depends
+on the metric. -/
+def kerDelBarTypeQuotientRangeBarHodgeStarEquiv (hp : p + p' = d) (hq : q + 1 + (q' + 1) = d)
+    (hkl : p + q + 1 + l = 2 * d) (hkl' : p' + q' + 1 + l' = 2 * d) :
+    (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
+        (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
+          (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) ≃ₗ⋆[ℂ]
+      (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
+        (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
+          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) :=
+  ((J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl).trans
+    (J.delBarHarmonicTypeFormsBarHodgeStarEquiv o hJ hp hq hkl hkl')).trans
+    (J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl').symm
+
+/-- The conjugate Hodge star on the cohomology of `∂bar` sends the class of a harmonic form `h` to
+the class of the harmonic form `barStar h`. -/
+@[simp]
+theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_mk (hp : p + p' = d)
+    (hq : q + 1 + (q' + 1) = d) (hkl : p + q + 1 + l = 2 * d) (hkl' : p' + q' + 1 + l' = 2 * d)
+    (h : J.delBarHarmonicTypeForms o hkl) :
+    J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq hkl hkl'
+        (Submodule.Quotient.mk ⟨h, J.delBarHarmonicTypeForms_le_ker o hkl h.property⟩) =
+      Submodule.Quotient.mk
+        ⟨J.delBarHarmonicTypeFormsBarHodgeStarEquiv o hJ hp hq hkl hkl' h,
+          J.delBarHarmonicTypeForms_le_ker o hkl'
+            (J.delBarHarmonicTypeFormsBarHodgeStarEquiv o hJ hp hq hkl hkl' h).property⟩ := by
+  rw [← J.kerDelBarTypeQuotientRangeEquiv_symm_apply o hJ hN hkl,
+    ← J.kerDelBarTypeQuotientRangeEquiv_symm_apply o hJ hN hkl',
+    kerDelBarTypeQuotientRangeBarHodgeStarEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply]
+
+include o hJ hN in
+/-- **Serre symmetry of the cohomology of `∂bar`**: on a compact oriented Riemannian manifold of
+real dimension `2d`, with an integrable almost complex structure `J` skew-adjoint for the metric at
+every point, the cohomology of `∂bar` in bidegrees `(p, q + 1)` and `(d - p, d - (q + 1))` have the
+same dimension, `h^{p,q+1} = h^{d-p,d-q-1}`. -/
+theorem finrank_ker_delBarType_quotient_range_eq (hp : p + p' = d) (hq : q + 1 + (q' + 1) = d)
+    (hkl : p + q + 1 + l = 2 * d) (hkl' : p' + q' + 1 + l' = 2 * d) :
+    finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
+        (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
+          (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) =
+      finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
+        (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
+          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) := by
+  rw [(J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl).finrank_eq,
+    (J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl').finrank_eq]
+  exact J.finrank_delBarHarmonicTypeForms_eq o hJ hp hq hkl hkl'
+
+/-- **The conjugate Hodge star from `∂bar`-closed forms of type `(p, 0)` to the cohomology of
+`∂bar` in bidegree `(d - p, d)`.** On a compact oriented Riemannian manifold of real dimension `2d`,
+with an integrable almost complex structure `J` skew-adjoint for the metric at every point, the
+conjugate Hodge star followed by the class map is a conjugate-linear isomorphism from the
+`∂bar`-closed forms of type `(p, 0)`, which are the cohomology of `∂bar` in bidegree `(p, 0)`, onto
+the cohomology of `∂bar` in bidegree `(p', q' + 1)`, where `p' = d - p` and `q' + 1 = d`. -/
+def kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv (hp : p + p' = d) (hq : q' + 1 = d)
+    (hkl' : p' + q' + 1 + l' = 2 * d) :
+    LinearMap.ker (J.delBarType (F := ℂ) p 0) ≃ₗ⋆[ℂ]
+      (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
+        (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
+          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) :=
+  (J.kerDelBarTypeZeroBarHodgeStarEquiv o hJ hp hq hkl').trans
+    (J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl').symm
+
+/-- The conjugate Hodge star from `∂bar`-closed forms of type `(p, 0)` to the cohomology of `∂bar`
+sends a form `β` to the class of the harmonic form `barStar β`. -/
+@[simp]
+theorem kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv_apply (hp : p + p' = d) (hq : q' + 1 = d)
+    (hkl' : p' + q' + 1 + l' = 2 * d) (β : LinearMap.ker (J.delBarType (F := ℂ) p 0)) :
+    J.kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv o hJ hN hp hq hkl' β =
+      Submodule.Quotient.mk
+        ⟨J.kerDelBarTypeZeroBarHodgeStarEquiv o hJ hp hq hkl' β,
+          J.delBarHarmonicTypeForms_le_ker o hkl'
+            (J.kerDelBarTypeZeroBarHodgeStarEquiv o hJ hp hq hkl' β).property⟩ := by
+  rw [kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv, LinearEquiv.trans_apply,
+    J.kerDelBarTypeQuotientRangeEquiv_symm_apply o hJ hN hkl']
+
+include o hJ hN in
+/-- **Serre symmetry between bidegrees `(p, 0)` and `(d - p, d)`**: on a compact oriented
+Riemannian manifold of real dimension `2d`, with an integrable almost complex structure `J`
+skew-adjoint for the metric at every point, the `∂bar`-closed forms of type `(p, 0)` and the
+cohomology of `∂bar` in bidegree `(d - p, d)` have the same dimension, `h^{p,0} = h^{d-p,d}`. -/
+theorem finrank_ker_delBarType_zero_eq_finrank_ker_delBarType_quotient_range (hp : p + p' = d)
+    (hq : q' + 1 = d) (hkl' : p' + q' + 1 + l' = 2 * d) :
+    finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p 0)) =
+      finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1)) ⧸
+        (LinearMap.range (J.delBarType (F := ℂ) p' q')).comap
+          (LinearMap.ker (J.delBarType (F := ℂ) p' (q' + 1))).subtype) := by
+  rw [(J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl').finrank_eq]
+  exact J.finrank_ker_delBarType_zero_eq_finrank_delBarHarmonicTypeForms o hJ hp hq hkl'
 
 end Bidegree
 
