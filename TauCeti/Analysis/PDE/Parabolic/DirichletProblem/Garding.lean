@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.Parabolic.SolutionOperator
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.PDE.Parabolic.Existence
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 /-!
 # The parabolic Dirichlet problem under a uniform Gårding inequality

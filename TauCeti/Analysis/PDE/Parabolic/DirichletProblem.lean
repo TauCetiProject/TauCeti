@@ -196,6 +196,20 @@ variable [DecidableEq ι] (ht : t₀ < t₁)
   (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
     ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
 
+include ht hell in
+/-- If `a(t, ·)` is uniformly elliptic with constants `λ, Λ` for almost every `t` in a nondegenerate
+interval, then `0 < λ`, because the interval contains such a `t`. -/
+private theorem lam_pos_of_lt : 0 < lam := by
+  have : (ae (volume.restrict (Ioo t₀ t₁))).NeBot := ae_restrict_neBot.2 (by simpa using ht)
+  exact hell.exists.elim fun _ h => h.pos
+
+include ht hell in
+/-- If `a(t, ·)` is uniformly elliptic with constants `λ, Λ` for almost every `t` in a nondegenerate
+interval, then `0 ≤ Λ`, because the interval contains such a `t`. -/
+private theorem upper_nonneg_of_lt : 0 ≤ Lam := by
+  have : (ae (volume.restrict (Ioo t₀ t₁))).NeBot := ae_restrict_neBot.2 (by simpa using ht)
+  exact hell.exists.elim fun _ h => h.upper_nonneg
+
 include ha hb hc hell hb_bound hc_bound
 
 omit ha in
@@ -248,8 +262,7 @@ theorem exists_ae_apply_eq_energyFormH1_of_lt :
     0 < lam ∧ 0 ≤ Lam ∧ ∃ A : ℝ → W1p0 mu Omega 2 →L[ℝ] StrongDual ℝ (W1p0 mu Omega 2),
       ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ u v : W1p0 mu Omega 2,
         A t u v = energyFormH1 (a t) (b t) (c t) (u : W1p mu Omega 2) (v : W1p mu Omega 2) := by
-  have : (ae (volume.restrict (Ioo t₀ t₁))).NeBot := ae_restrict_neBot.2 (by simpa using ht)
-  refine ⟨hell.exists.elim fun _ h => h.pos, hell.exists.elim fun _ h => h.upper_nonneg, ?_⟩
+  refine ⟨lam_pos_of_lt ht hell, upper_nonneg_of_lt ht hell, ?_⟩
   exact exists_ae_apply_eq_energyFormH1 (mu := mu) (Omega := Omega) (a := a) (b := b) (c := c)
     (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left)
 
@@ -275,7 +288,7 @@ theorem exists_memLp_forall_setIntegral_energyFormH1_eq_add_inner
             (φ t : W1p mu Omega 2) -
           ⟪W1p0.valueL (u t), W1p0.valueL (deriv φ t)⟫_ℝ) =
         (∫ t in Ioo t₀ t₁, f t (φ t)) + ⟪u₀, W1p0.valueL (φ t₀)⟫_ℝ := by
-  have hlam := (exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound).1
+  have hlam := lam_pos_of_lt ht hell
   exact exists_memLp_forall_setIntegral_energyFormH1_eq_add_inner_of_garding ha hb hc
     (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left)
     (ae_norm_energyFormH1_le hell hb_bound hc_bound) (half_pos hlam)
@@ -308,7 +321,7 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_energyFormH1
           f t v) ∧
       ContinuousOn w (Icc t₀ t₁) ∧
       (fun t => W1p0.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w ∧ w t₀ = u₀ := by
-  have hlam := (exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound).1
+  have hlam := lam_pos_of_lt ht hell
   exact exists_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_garding ha hb hc
     (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left)
     (ae_norm_energyFormH1_le hell hb_bound hc_bound) (half_pos hlam)
@@ -335,8 +348,8 @@ theorem exists_garding_energyFormH1_of_lt :
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
         lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
           A t v v) := by
-  obtain ⟨hlam, hLam, -⟩ :=
-    exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
+  have hlam := lam_pos_of_lt ht hell
+  have hLam := upper_nonneg_of_lt ht hell
   have hA := exists_operator_energyFormH1_of_garding ha hb hc
     (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left)
     (ae_norm_energyFormH1_le hell hb_bound hc_bound) (by positivity)
@@ -404,7 +417,7 @@ theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   rcases le_or_gt t₁ t₀ with h | ht
   · intro t hst
     rw [le_antisymm (hst.2.trans h) hst.1, h₀]
-  have hlam := (exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound).1
+  have hlam := lam_pos_of_lt ht hell
   exact eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_garding
     (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left) (half_pos hlam)
     (ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left) h₁ h₂ hu₁ hu₁' hu₂ hu₂'
@@ -442,7 +455,7 @@ theorem ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     u₁ =ᵐ[volume.restrict (Ioo t₀ t₁)] u₂ := by
   rcases le_or_gt t₁ t₀ with h | ht
   · simp [Ioo_eq_empty_of_le h, Filter.EventuallyEq]
-  have hlam := (exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound).1
+  have hlam := lam_pos_of_lt ht hell
   exact ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_garding
     (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left) (half_pos hlam)
     (ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left) h₁ h₂ hu₁ hu₁' hu₂ hu₂'
