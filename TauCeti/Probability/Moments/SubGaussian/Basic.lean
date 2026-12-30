@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -53,17 +54,34 @@ namespace ProbabilityTheory
 
 /-- Let `S` be almost everywhere strongly measurable for a sub-σ-algebra `m`. If the conditional
 exponential moment of `X` given `m` at the rate `t` is at most `K`, then the moment-generating
-function of `S + X` at `t` is at most `K` times that of `S`. The exponentials of `t S`, `t X` and
-`t (S + X)` are assumed integrable. -/
+function of `S + X` at `t` is at most `K` times that of `S`. The exponentials of `t S` and `t X` are
+assumed integrable. That of `t (S + X)` need not be: otherwise the left side is `0` by convention.
+The measure need not be finite. -/
 theorem mgf_add_le_of_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsFiniteMeasure μ] {S X : Ω → ℝ} {t K : ℝ} (hm : m ≤ mΩ) (hSm : AEStronglyMeasurable[m] S μ)
+    {S X : Ω → ℝ} {t K : ℝ} (hm : m ≤ mΩ) (hSm : AEStronglyMeasurable[m] S μ)
     (hS : Integrable (fun ω ↦ exp (t * S ω)) μ) (hX : Integrable (fun ω ↦ exp (t * X ω)) μ)
-    (hSX : Integrable (fun ω ↦ exp (t * (S ω + X ω))) μ)
     (hXm : μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ K) :
     mgf (fun ω ↦ S ω + X ω) μ t ≤ K * mgf S μ t := by
+  -- `μ` is σ-finite on `m`, because it integrates the exponential of an `m`-measurable function.
+  obtain ⟨S', hS'm, hS'⟩ := hSm
+  have hS'int : Integrable (fun ω ↦ exp (t * S' ω)) μ :=
+    hS.congr (hS'.mono fun ω h ↦ by simp only [h])
+  have : SigmaFinite (μ.trim hm) := @Measure.sigmaFinite_of_integrable_exp _ m _ _ <|
+    hS'int.trim hm (Real.continuous_exp.comp_stronglyMeasurable (hS'm.const_mul t))
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp
+  have hK : 0 ≤ K := by
+    obtain ⟨ω, h0, h1⟩ := ((condExp_nonneg (m := m) (μ := μ) (.of_forall fun ω ↦
+      (exp_pos (t * X ω)).le)).and hXm).exists
+    exact h0.trans h1
+  by_cases hSX : Integrable (fun ω ↦ exp (t * (S ω + X ω))) μ
+  swap
+  · rw [mgf, integral_undef hSX]
+    exact mul_nonneg hK mgf_nonneg
   simp only [mgf, mul_add, exp_add] at hSX ⊢
   refine TauCeti.MeasureTheory.integral_mul_le_of_condExp_le hm
-    (Real.continuous_exp.comp_aestronglyMeasurable (hSm.const_mul t)) hS hX hSX ?_
+    (Real.continuous_exp.comp_aestronglyMeasurable
+      (AEStronglyMeasurable.const_mul ⟨S', hS'm, hS'⟩ t)) hS hX hSX ?_
   filter_upwards [hXm] with ω hω
   rw [mul_comm K]
   exact mul_le_mul_of_nonneg_left hω (exp_pos _).le
@@ -105,12 +123,11 @@ theorem add_of_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ 
     (hSm : AEStronglyMeasurable[m] S μ) (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ)
     (hXm : ∀ t, μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp (w * t ^ 2 / 2)) :
     HasSubgaussianMGF (fun ω ↦ S ω + X ω) (v + w) μ := by
-  have : IsFiniteMeasure μ := hS.isFiniteMeasure
   have hint (t : ℝ) : Integrable (fun ω ↦ exp (t * (S ω + X ω))) μ :=
     TauCeti.integrable_exp_mul_add_of_integrable_exp_two_mul (hS.integrable_exp_mul _) (hX _)
   refine ⟨hint, fun t ↦ ?_⟩
   calc mgf (fun ω ↦ S ω + X ω) μ t ≤ exp (w * t ^ 2 / 2) * mgf S μ t :=
-        mgf_add_le_of_condExp_exp_mul_le hm hSm (hS.integrable_exp_mul t) (hX t) (hint t) (hXm t)
+        mgf_add_le_of_condExp_exp_mul_le hm hSm (hS.integrable_exp_mul t) (hX t) (hXm t)
     _ ≤ exp (w * t ^ 2 / 2) * exp (v * t ^ 2 / 2) :=
         mul_le_mul_of_nonneg_left (hS.mgf_le t) (exp_pos _).le
     _ = exp ((v + w : ℝ≥0) * t ^ 2 / 2) := by rw [← exp_add, NNReal.coe_add]; ring_nf

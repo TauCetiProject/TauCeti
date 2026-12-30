@@ -74,18 +74,22 @@ open scoped NNReal
 
 namespace ProbabilityTheory
 
-/-- **Two-sided Chernoff bound from a symmetric moment bound.** On a space of total mass at most
-`1`, let `X` have exponential moments at every rate, with
-`E exp (t X) + E exp (-t X) ≤ 2 exp (c t² / 2)`. Then `|X| ≥ ε` has measure at most
-`2 exp (-ε² / (2c))` for `ε ≥ 0`. A sub-Gaussian variable satisfies the condition, and so does every
-random variable with values in `[-√c, √c]`, centered or not. -/
+/-- **Two-sided Chernoff bound from a symmetric moment bound.** Let `X` have exponential moments at
+every rate, with `∫ exp (t X) + ∫ exp (-t X) ≤ 2 exp (c t² / 2)`. For `t = 0` this says that the
+total mass is at most `1`. Then `|X| ≥ ε` has measure at most `2 exp (-ε² / (2c))` for `ε ≥ 0`. A
+sub-Gaussian variable satisfies the condition, and so does every random variable with values in
+`[-√c, √c]`, centered or not. -/
 theorem measureReal_abs_ge_le_of_mgf_add_mgf_neg_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {X : Ω → ℝ} {c : ℝ≥0} (hμ : μ Set.univ ≤ 1) (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ)
+    {X : Ω → ℝ} {c : ℝ≥0} (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ)
     (h : ∀ t, mgf X μ t + mgf X μ (-t) ≤ 2 * exp (c * t ^ 2 / 2)) {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {ω | ε ≤ |X ω|} ≤ 2 * exp (-ε ^ 2 / (2 * c)) := by
-  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have : IsFiniteMeasure μ := by simpa [integrable_const_iff, isFiniteMeasure_iff] using hX 0
   rcases eq_or_ne c 0 with rfl | hc
-  · have h1 : μ.real Set.univ ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top hμ
+  · have h1 : μ.real Set.univ ≤ 1 := by
+      have h0 := h 0
+      simp only [neg_zero, mgf_zero', ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+        mul_zero, zero_div, exp_zero, mul_one] at h0
+      linarith
     simpa using (measureReal_mono (Set.subset_univ _)).trans (h1.trans one_le_two)
   have hc' : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
   have ht : 0 ≤ ε / c := by positivity
@@ -114,7 +118,7 @@ variance proxy `c`, then `|X| ≥ ε` has probability at most `2 exp (-ε² / (2
 theorem measureReal_abs_ge_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
     {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {ω | ε ≤ |X ω|} ≤ 2 * Real.exp (-ε ^ 2 / (2 * c)) :=
-  measureReal_abs_ge_le_of_mgf_add_mgf_neg_le h.measure_univ_le_one h.integrable_exp_mul
+  measureReal_abs_ge_le_of_mgf_add_mgf_neg_le h.integrable_exp_mul
     (fun t ↦ by simpa only [neg_sq, two_mul] using add_le_add (h.mgf_le t) (h.mgf_le (-t))) hε
 
 /-- **Strict two-sided tail at a square-root level**: if `X` is sub-Gaussian with variance proxy

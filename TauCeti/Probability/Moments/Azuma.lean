@@ -72,14 +72,14 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- **An initial variable plus conditionally controlled increments.** On a finite measure space, let
-`S` and the increments `Y i`, `i < n`, have exponential moments at every rate, and let the
+/-- **An initial variable plus conditionally controlled increments.** Let `S` and the
+increments `Y i`, `i < n`, have exponential moments at every rate, and let the
 conditional exponential moments of `Y i` given `ℱ i` be at most `exp (v i * t ^ 2 / 2)`. Let `S` be
 known at time `0`, and `Y i` at time `i + 1` for `i < n - 1`; the last increment need not be, and
 neither need `S` if `n = 0`. Then `S + ∑ i < n, Y i` has exponential moments at every rate, and its
 moment-generating function at `t` is at most `exp ((∑ i < n, v i) * t ^ 2 / 2)` times that of
 `S`. -/
-theorem integrable_exp_mul_and_mgf_add_sum_range_le [IsFiniteMeasure μ] {ℱ : Filtration ℕ mΩ}
+theorem integrable_exp_mul_and_mgf_add_sum_range_le {ℱ : Filtration ℕ mΩ}
     {S : Ω → ℝ} {Y : ℕ → Ω → ℝ} {v : ℕ → ℝ≥0} (n : ℕ)
     (hSm : 0 < n → AEStronglyMeasurable[ℱ 0] S μ) (hS : ∀ t, Integrable (fun ω ↦ exp (t * S ω)) μ)
     (hY : ∀ i < n - 1, AEStronglyMeasurable[ℱ (i + 1)] (Y i) μ)
@@ -88,6 +88,7 @@ theorem integrable_exp_mul_and_mgf_add_sum_range_le [IsFiniteMeasure μ] {ℱ : 
     (∀ t, Integrable (fun ω ↦ exp (t * (S ω + ∑ i ∈ Finset.range n, Y i ω))) μ) ∧
       ∀ t, mgf (fun ω ↦ S ω + ∑ i ∈ Finset.range n, Y i ω) μ t ≤
         exp ((∑ i ∈ Finset.range n, v i : ℝ≥0) * t ^ 2 / 2) * mgf S μ t := by
+  have : IsFiniteMeasure μ := by simpa [integrable_const_iff, isFiniteMeasure_iff] using hS 0
   induction n with
   | zero => simpa using hS
   | succ n hn =>
@@ -103,13 +104,13 @@ theorem integrable_exp_mul_and_mgf_add_sum_range_le [IsFiniteMeasure μ] {ℱ : 
       TauCeti.integrable_exp_mul_add_of_integrable_exp_two_mul (h1 _) (hint n n.lt_succ_self _)
     simp_rw [Finset.sum_range_succ _ n, ← add_assoc]
     refine ⟨h3, fun t ↦ (mgf_add_le_of_condExp_exp_mul_le (mΩ := mΩ) (ℱ.le n) hm (h1 t)
-      (hint n n.lt_succ_self t) (h3 t) (hmgf n n.lt_succ_self t)).trans ?_⟩
+      (hint n n.lt_succ_self t) (hmgf n n.lt_succ_self t)).trans ?_⟩
     refine (mul_le_mul_of_nonneg_left (h2 t) (exp_pos _).le).trans_eq ?_
     rw [← mul_assoc, ← exp_add, NNReal.coe_add]
     ring_nf
 
-/-- **A sum of conditionally sub-Gaussian increments.** On a space of total mass at most `1`, let the
-increments `Y i`, `i < n`, have exponential moments at every rate, with conditional exponential
+/-- **A sum of conditionally sub-Gaussian increments.** On a space of total mass at most `1`, let
+the increments `Y i`, `i < n`, have exponential moments at every rate, with conditional exponential
 moments given `ℱ i` at most `exp (v i * t ^ 2 / 2)`. Let `Y i` be known at time `i + 1` for
 `i < n - 1`; the last increment need not be. Then `∑ i < n, Y i` is sub-Gaussian with variance proxy
 `∑ i < n, v i`. The increments may be unbounded, and no standard Borel space is needed. -/
@@ -269,13 +270,29 @@ theorem measureReal_abs_sum_range_ge_le_of_mem_Icc_martingale_differences
 /-- On a space of total mass at most `1`, a random variable `X` with `|X| ≤ b` almost surely has
 `E exp (t X) + E exp (-t X) ≤ 2 exp (b² t² / 2)`, whether or not it is centered. -/
 private theorem mgf_add_mgf_neg_le_of_abs_le (hμ : μ Set.univ ≤ 1) {X : Ω → ℝ} {b : ℝ≥0}
-    (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ) (hbound : ∀ᵐ ω ∂μ, |X ω| ≤ b) (t : ℝ) :
+    (hbound : ∀ᵐ ω ∂μ, |X ω| ≤ b) (t : ℝ) :
     mgf X μ t + mgf X μ (-t) ≤ 2 * exp ((b ^ 2 : ℝ≥0) * t ^ 2 / 2) := by
   have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
   have h1 : μ.real Set.univ ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top hμ
-  rw [mgf, mgf, ← integral_add (hX t) (hX (-t))]
+  have hinv : (fun ω ↦ exp (-t * X ω)) = (fun ω ↦ exp (t * X ω))⁻¹ := by
+    ext ω; rw [Pi.inv_apply, ← exp_neg, neg_mul]
+  by_cases hm : AEMeasurable (fun ω ↦ exp (t * X ω)) μ
+  swap
+  -- If `exp (t X)` is not measurable, then neither is `exp (-t X)`, and both integrals are `0`.
+  · rw [mgf, mgf, integral_undef fun h ↦ hm h.aemeasurable,
+      integral_undef fun h ↦ hm (by simpa only [hinv, inv_inv] using h.aemeasurable.inv), add_zero]
+    positivity
+  have hX : Integrable (fun ω ↦ exp (t * X ω)) μ := .of_bound hm.aestronglyMeasurable
+    (exp (|t| * b)) (hbound.mono fun ω h ↦ by
+      rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_exp]
+      exact (le_abs_self _).trans ((abs_mul _ _).trans_le (by gcongr)))
+  have hX' : Integrable (fun ω ↦ exp (-t * X ω)) μ := .of_bound
+    (hinv ▸ hm.inv.aestronglyMeasurable) (exp (|t| * b)) (hbound.mono fun ω h ↦ by
+      rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_exp]
+      exact (le_abs_self _).trans ((abs_mul _ _).trans_le (by rw [abs_neg]; gcongr)))
+  rw [mgf, mgf, ← integral_add hX hX']
   calc ∫ ω, exp (t * X ω) + exp (-t * X ω) ∂μ ≤ ∫ _, 2 * exp ((b ^ 2 : ℝ≥0) * t ^ 2 / 2) ∂μ := by
-        refine integral_mono_ae ((hX t).add (hX (-t))) (integrable_const _) ?_
+        refine integral_mono_ae (hX.add hX') (integrable_const _) ?_
         filter_upwards [hbound] with ω hω
         have hcosh := cosh_le_exp_half_sq (t * X ω)
         have hsq : (t * X ω) ^ 2 / 2 ≤ (b ^ 2 : ℝ≥0) * t ^ 2 / 2 := by
@@ -325,9 +342,9 @@ theorem measureReal_abs_sum_range_ge_le_of_bounded_martingale_differences
       ∑ i ∈ Finset.range (n + 1), Y i ω := by
     rw [Finset.sum_range_succ', add_comm]
   simp only [hsum] at h1 h2
-  have h3 (t : ℝ) := mgf_add_mgf_neg_le_of_abs_le hμ (hexp 0 n.succ_pos) (hbound 0 n.succ_pos) t
-  have h4 := measureReal_abs_ge_le_of_mgf_add_mgf_neg_le hμ (c := ∑ i ∈ Finset.range (n + 1), b i ^ 2)
-    h1 (fun t ↦ ?_) hε
+  have h3 (t : ℝ) := mgf_add_mgf_neg_le_of_abs_le hμ (hbound 0 n.succ_pos) t
+  have h4 := measureReal_abs_ge_le_of_mgf_add_mgf_neg_le
+    (c := ∑ i ∈ Finset.range (n + 1), b i ^ 2) h1 (fun t ↦ ?_) hε
   · simpa using h4
   refine (add_le_add (h2 t) (h2 (-t))).trans ?_
   rw [neg_sq, ← mul_add]

@@ -144,7 +144,8 @@ theorem _root_.Real.chord_exp_mul_le_exp (a b t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
   wlog hle : a ≤ b generalizing a b
   · have h := this b a (not_le.1 hle).le
-    rwa [← neg_div_neg_eq, neg_sub, neg_sub, ← nnNorm_neg, neg_sub] at h
+    rw [← neg_div_neg_eq, neg_sub, neg_sub] at h
+    rwa [← nnNorm_neg, neg_sub] at h
   rcases hle.eq_or_lt with rfl | hab
   · simp only [sub_self, div_zero]
     positivity
@@ -161,6 +162,20 @@ theorem integrable_exp_mul_of_mem_Icc_of_condExp_eq_zero [IsFiniteMeasure μ] {m
   filter_upwards [hX.abs_sub_condExp_le hm hA hbound, hmean] with ω h h0
   rw [h0, Pi.zero_apply, sub_zero] at h
   exact abs_le.1 h
+
+/-- The slope of the chord of `x ↦ exp (t * x)` over an interval `[a, a + c]` that contains `0` is
+at most `exp (|t| * c) / c` in absolute value. -/
+private theorem abs_exp_sub_exp_div_le {a c : ℝ} (h : 0 ∈ Set.Icc a (a + c)) (t : ℝ) :
+    |(exp (t * (a + c)) - exp (t * a)) / c| ≤ exp (|t| * c) / c := by
+  have hc : 0 ≤ c := by linarith [h.1, h.2]
+  have he {x : ℝ} (hx : |x| ≤ c) : exp (t * x) ≤ exp (|t| * c) := by
+    simpa using exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (c := t) (u := x) (v := 0)
+      (by simpa using hx)
+  have h1 := he (x := a) (abs_le.2 ⟨by linarith [h.2], h.1.trans hc⟩)
+  have h2 := he (x := a + c) (abs_le.2 ⟨by linarith [h.2], by linarith [h.1]⟩)
+  rw [abs_div, abs_of_nonneg hc]
+  exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith [exp_pos (t * (a + c))],
+    by linarith [exp_pos (t * a)]⟩) hc
 
 /-- The bound of `MeasureTheory.Integrable.condExp_exp_mul_le` for a finite measure and a
 sub-σ-algebra. -/
@@ -191,15 +206,7 @@ private theorem condExp_exp_mul_le_of_isFiniteMeasure [IsFiniteMeasure μ] {m : 
     (show Continuous fun a : ℝ ↦ ((a + c) * exp (t * a) - a * exp (t * (a + c))) / c by fun_prop)
       |>.comp_aestronglyMeasurable hA
   have hsb : ∀ᵐ ω ∂μ, ‖s ω‖ ≤ exp (|t| * c) / c := by
-    filter_upwards [hA0] with ω h
-    have he {x : ℝ} (hx : |x| ≤ c) : exp (t * x) ≤ exp (|t| * c) := by
-      simpa using exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (c := t) (u := x) (v := 0)
-        (by simpa using hx)
-    have h1 := he (x := A ω) (abs_le.2 ⟨by linarith [h.2], h.1.trans hc.le⟩)
-    have h2 := he (x := A ω + c) (abs_le.2 ⟨by linarith [h.2], by linarith [h.1]⟩)
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos hc]
-    exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith [exp_pos (t * (A ω + c))],
-      by linarith [exp_pos (t * A ω)]⟩) hc.le
+    filter_upwards [hA0] with ω h using abs_exp_sub_exp_div_le h t
   have hpb : ∀ᵐ ω ∂μ, ‖p ω‖ ≤ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
     filter_upwards [hA0] with ω h
     have h1 : 0 ≤ p ω := div_nonneg (sub_nonneg.2 <|
@@ -219,7 +226,7 @@ private theorem condExp_exp_mul_le_of_isFiniteMeasure [IsFiniteMeasure μ] {m : 
       (hpint.add hsX) hchord, condExp_add hpint hsX m, condExp_of_aestronglyMeasurable' hm hp hpint,
     TauCeti.MeasureTheory.condExp_smul_eq_zero_of_condExp_eq_zero hs hsX hX hmean, hpb]
     with ω h1 h2 h3 h4 h5
-  rw [h2, Pi.add_apply, h3, h4, Pi.zero_apply, add_zero] at h1
+  simp only [h2, Pi.add_apply, h3, h4, Pi.zero_apply, add_zero] at h1
   exact h1.trans ((Real.le_norm_self _).trans h5)
 
 /-- **Conditional Hoeffding's lemma on a predictable interval**, without regular conditional
