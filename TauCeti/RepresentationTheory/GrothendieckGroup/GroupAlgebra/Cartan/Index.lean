@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Nonsingular
 
-import TauCeti.LinearAlgebra.FreeModule.Int
+import Mathlib.GroupTheory.IndexNSmul
 
 /-!
 # The index of the Cartan block for moved simple modules
@@ -87,18 +87,11 @@ theorem natCard_quotient_range_cartanZBlock_dvd :
     Nat.card (({j // IsIrrZ a (S j).obj} → ℤ) ⧸ LinearMap.range
       (cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).mulVecLin) ∣
       Nat.card G ^ Fintype.card {j // IsIrrZ a (S j).obj} := by
-  let J := {j // IsIrrZ a (S j).obj}
-  let C := cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
-  let b := Pi.basisFun ℤ J
-  let L : Submodule ℤ (J → ℤ) := Submodule.span ℤ (Set.range fun j ↦ Nat.card G • b j)
-  have hL : L ≤ LinearMap.range C.mulVecLin := Submodule.span_le.2 <| Set.range_subset_iff.mpr
-    fun j ↦ natCard_nsmul_mem_range_cartanZBlock P S hind hPnoniso hPexhaustive
-      hSnoniso hSexhaustive a ha π hπ (b j)
-  have hcard : Nat.card ((J → ℤ) ⧸ L) = Nat.card G ^ Fintype.card J := by
-    simpa only [Finset.prod_const, Finset.card_univ] using
-      b.card_quotient_span_range_nsmul (fun _ ↦ Nat.card G)
-  rw [← hcard]
-  exact AddSubgroup.card_dvd_of_surjective (f := (Submodule.factor hL).toAddMonoidHom)
-    (Submodule.factor_surjective hL)
+  rw [← Module.finrank_pi ℤ, ← AddSubgroup.index_range_nsmul]
+  -- The order of the quotient by a submodule is by definition the index of its additive subgroup.
+  refine AddSubgroup.index_dvd_of_le (K := (LinearMap.range _).toAddSubgroup) ?_
+  rintro _ ⟨x, rfl⟩
+  exact natCard_nsmul_mem_range_cartanZBlock P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
+    a ha π hπ x
 
 end TauCeti
