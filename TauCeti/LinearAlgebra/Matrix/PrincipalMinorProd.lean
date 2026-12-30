@@ -65,6 +65,8 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`:
   the value `∏_a d_a ^ w_a` on matrices whose principal minors are the products of the nonzero
   numbers `d_a`, such as diagonal and triangular matrices.
+* `Matrix.principalMinorProd_mul_diagonal`: right multiplication by the diagonal matrix of nonzero
+  numbers `d_a` multiplies `m_w` by `∏_a d_a ^ w_a`.
 * `Matrix.principalMinorProd_zero`, `Matrix.principalMinorProd_one`,
   `Matrix.principalMinorProd_const`, `Matrix.principalMinorProd_const_add`,
   `Matrix.principalMinorProd_natCast_eq_prod_range`, `Matrix.principalMinorProd_smul`,
@@ -72,6 +74,8 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   identity matrix, constant weights (`m_k(g) = det(g)^k`), constant shifts
   (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative integer weights, scalar multiples,
   transposition and field homomorphisms.
+* `Matrix.principalMinorProd_eq_zero_of_det_eq_zero`: the junk value `0` at a singular matrix for a
+  nonzero weight.
 * `Matrix.principalMinorProd_ite`: for a weight with two values `α` on `p` and `β` elsewhere,
   `β ≤ α` when both occur, `m_w(g) = det(g)^β * (principal minor on p)^(α - β)`.
 * `Matrix.principalMinorProd_conjTranspose`, `Matrix.principalMinorProd_inv_of_mem_unitaryGroup`:
@@ -299,6 +303,13 @@ theorem principalMinorProd_diagonal {d : ι → K} (hd : ∀ a, d a ≠ 0) (w : 
     (diagonal d).principalMinorProd w = ∏ a, d a ^ w a :=
   principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod hd (principalMinor_diagonal d) w
 
+/-- Right multiplication by a diagonal matrix with nonzero entries `d` multiplies the product of
+principal minors of weight `w` by `∏_a d_a ^ w_a`. -/
+theorem principalMinorProd_mul_diagonal (x : Matrix ι ι K) {d : ι → K} (hd : ∀ a, d a ≠ 0)
+    (w : ι → ℤ) :
+    (x * diagonal d).principalMinorProd w = x.principalMinorProd w * ∏ a, d a ^ w a := by
+  rw [(blockTriangular_diagonal d).principalMinorProd_mul_right, principalMinorProd_diagonal hd]
+
 section DiagChar
 
 variable {L : Type*} [DivisionCommMonoid L]
@@ -371,7 +382,7 @@ theorem BlockTriangular.principalMinorProd_eq_prod_toSquareBlock {α : Type*} [L
 
 /-- For singular `g` and a nonzero weight, the window of `Matrix.principalMinorProd` contains
 `t = 0`, whose factor has the denominator `det g = 0`; so the product is the junk value `0`. -/
-private theorem principalMinorProd_eq_zero_of_det_eq_zero {g : Matrix ι ι K} (hg : g.det = 0)
+theorem principalMinorProd_eq_zero_of_det_eq_zero {g : Matrix ι ι K} (hg : g.det = 0)
     {w : ι → ℤ} {a : ι} (ha : w a ≠ 0) : g.principalMinorProd w = 0 := by
   have := natAbs_le_sup_natAbs w a
   refine prod_eq_zero (i := 0) (mem_Ioc.mpr ⟨by omega, by omega⟩) ?_

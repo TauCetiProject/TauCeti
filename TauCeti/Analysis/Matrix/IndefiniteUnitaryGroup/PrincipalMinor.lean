@@ -16,12 +16,14 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
 /-!
-# Principal minors of positive definite elements of an indefinite unitary group
+# Principal minors of elements of an indefinite unitary group
 
-Let `ε : ι → ℤˣ` be signs, let `J = diagonal (fun i ↦ (ε i : 𝕜))` for `𝕜 = ℝ` or `ℂ`, and let `z`
-be a positive definite matrix over `𝕜` with `zᴴ * J * z = J`. Then `z⁻¹ = J * z * J`, so `z` has
-determinant `1`, and by Jacobi's identity its principal minors on complementary sets of indices are
-equal.
+Let `ε : ι → ℤˣ` be signs and `J = diagonal ε`. If `gᴴ * J * g = J`, then `g⁻¹ = J * gᴴ * J`, so the
+products of principal minors of `g⁻¹` are the conjugates of those of `g`.
+
+Now let `J = diagonal (fun i ↦ (ε i : 𝕜))` for `𝕜 = ℝ` or `ℂ`, and let `z` be a positive definite
+matrix over `𝕜` with `zᴴ * J * z = J`. Then `z⁻¹ = J * z * J`, so `z` has determinant `1`, and by
+Jacobi's identity its principal minors on complementary sets of indices are equal.
 
 Let `a` be the block diagonal part of `z` for the signs. If the entries of an integer weight `μ` at
 indices of different signs are at least `c` apart, then `|det a| ^ c ≤ |m_μ(z)| ^ 2`, where `m_μ`
@@ -35,6 +37,8 @@ agree, so `a` and `z` have the same principal minor there, and Fischer's inequal
 
 ## Main results
 
+* `Matrix.principalMinorProd_inv_of_conjTranspose_mul_diagonal_mul_eq`: `m_w(g⁻¹)` is the conjugate
+  of `m_w(g)` when `g` preserves the form of signs `ε`.
 * `Matrix.PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq`: complementary principal
   minors of `z` are equal.
 * `Matrix.PosDef.norm_det_compactPart_pow_le`: `|det a| ^ c ≤ |m_μ(z)| ^ 2`.
@@ -51,6 +55,9 @@ agree, so `a` and `z` have the same principal minor there, and Fischer's inequal
   <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
   which descends from <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic,
   PBC). There the weight is `λ + ρ` for a Harish-Chandra parameter `λ`.
+* `Matrix.principalMinorProd_inv_of_conjTranspose_mul_diagonal_mul_eq` is adapted from
+  `New.weightMinors_unitary_inv` in `src/Lib/DiscreteSeries/FlenstedJensen/PsiKTypes.lean` of the
+  same repository at the same commit, stated there over `ℂ`.
 -/
 
 public section
@@ -62,6 +69,16 @@ namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
   {𝕜 : Type*} [RCLike 𝕜] {z : Matrix ι ι 𝕜}
+
+/-- If `g` preserves the form of signs `ε`, then the product of principal minors of weight `w` of
+`g⁻¹` is the conjugate of that of `g`. -/
+theorem principalMinorProd_inv_of_conjTranspose_mul_diagonal_mul_eq {K : Type*} [Field K]
+    [StarRing K] {g : Matrix ι ι K}
+    (h : gᴴ * diagonal (fun i ↦ (ε i : K)) * g = diagonal (fun i ↦ (ε i : K))) (w : ι → ℤ) :
+    g⁻¹.principalMinorProd w = star (g.principalMinorProd w) := by
+  rw [inv_eq_left_inv (diagonal_mul_conjTranspose_mul_diagonal_mul_self ε h),
+    ← principalMinorProd_conjTranspose, principalMinorProd_def, principalMinorProd_def]
+  simp only [← principalMinor_univ, principalMinor_diagonal_mul_mul_diagonal]
 
 /-- A positive definite `z` that preserves the form of signs `ε` has determinant `1`. -/
 private theorem det_eq_one (hz : z.PosDef)

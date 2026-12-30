@@ -11,12 +11,10 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import Mathlib.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.MeasureTheory.Integral.Circle.Haar
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
 
@@ -77,11 +75,6 @@ All declarations below live in the `TauCeti.DiscreteSeries` namespace.
   `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul_of_diagTorus_mul`,
   `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul`: model-function circle mean,
   reproducing formula, and uniqueness from left-torus equivariance or Hermitian symmetry.
-* `TauCeti.DiscreteSeries.integral_prod_maxCompact_eq_of_circle_mean`: averaging the second
-  factor of an integrable function on `K_ε × K_ε` over the circle subgroup `diagTorusK ε (θ ^ o)`
-  preserves its product Haar integral.
-* `TauCeti.DiscreteSeries.integral_circle_principalMinorProd_div`: circle average splitting a
-  product of principal minors against a circle factorization on `K_ε`.
 
 ## Provenance
 
@@ -148,14 +141,6 @@ into `U(ε)`. -/
 private theorem continuous_circle_diagTorus (ε : n → ℤˣ) (o : n → ℤ) :
     Continuous fun θ : UnitAddCircle ↦
       TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i := by
-  fun_prop
-
-omit [Fintype Φ] in
-/-- The one-parameter circle subgroup `θ ↦ diagTorusK ε (fun i ↦ θ.toCircle ^ o i)` is continuous
-into `K_ε`. -/
-private theorem continuous_circle_diagTorusK (ε : n → ℤˣ) (o : n → ℤ) :
-    Continuous fun θ : UnitAddCircle ↦
-      TauCeti.Fock.diagTorusK ε fun i : n ↦ θ.toCircle ^ o i := by
   fun_prop
 
 end CircleChar
@@ -564,7 +549,7 @@ theorem IsHolOfWeight.integral_mul_conj_principalMinorProd {ε : n → ℤˣ} {o
           (TauCeti.Fock.maxCompact_le_unitaryGroup ε k.property)).1 k.property
   let T (θ : UnitAddCircle) : TauCeti.Fock.maxCompact ε :=
     TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i
-  have hT_cont : Continuous T := continuous_circle_diagTorusK ε o
+  have hT_cont : Continuous T := by fun_prop
   have hint_cont : Continuous fun k : TauCeti.Fock.maxCompact ε ↦
       F (ιK k) * conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd w) :=
     hF_cont.mul (Complex.continuous_conj.comp
@@ -778,190 +763,5 @@ theorem IsHolOfWeight.eq_holMinorsPi_mul {ε : n → ℤˣ} {o : n → ℤ} {u :
           rw [hd_inv, hF.apply_mul_diagTorus (fun _ ↦ by simp)]
     _ = (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * F h := by
           rw [map_mul, hconj_chi, hF_inv, Complex.conj_conj]
-
-omit [Fintype Φ] in
-/-- Averaging the second factor of an integrable function on `K_ε × K_ε` along the one-parameter
-circle subgroup `θ ↦ diagTorusK ε (fun i ↦ θ ^ o i)` preserves the product Haar integral. -/
-theorem integral_prod_maxCompact_eq_of_circle_mean {ε : n → ℤˣ} (o : n → ℤ)
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : TauCeti.Fock.maxCompact ε → TauCeti.Fock.maxCompact ε → E}
-    {g : TauCeti.Fock.maxCompact ε × TauCeti.Fock.maxCompact ε → E}
-    (hH : Integrable H.uncurry
-      ((TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
-        (TauCeti.haarProb (TauCeti.Fock.maxCompact ε))))
-    (hmean : ∀ᵐ p : TauCeti.Fock.maxCompact ε × TauCeti.Fock.maxCompact ε
-      ∂(TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
-        (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)),
-      ∫ θ : UnitAddCircle, H p.1 (p.2 * TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i)
-          ∂AddCircle.haarAddCircle = g p) :
-    ∫ p, H.uncurry p ∂(TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
-        (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)) =
-      ∫ p, g p ∂(TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
-        (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)) := by
-  let τ (θ : UnitAddCircle) : TauCeti.Fock.maxCompact ε :=
-    TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i
-  have hτ_cont : Continuous τ := continuous_circle_diagTorusK ε o
-  exact MeasureTheory.integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
-    (T := fun θ (p : TauCeti.Fock.maxCompact ε × TauCeti.Fock.maxCompact ε) ↦ p * (1, τ θ))
-    (continuous_snd.mul (continuous_const.prodMk (hτ_cont.comp continuous_fst))).measurable
-    (ae_of_all _ fun θ ↦
-      (measurePreserving_mul_right
-        ((TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
-          (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)))
-        (1, τ θ)).map_eq)
-    hH
-    (hmean.mono fun ⟨j, k⟩ hjk ↦ by simpa [τ] using hjk)
-
-omit [Fintype Φ] in
-private theorem principalMinorProd_mul_circle_conj {ε : n → ℤˣ} {o μ : n → ℤ}
-    (ho : Function.Injective o) (hμ : TauCeti.IsKDominant (1 : n → ℤˣ) (-o) μ)
-    {w y : Matrix n n ℂ} {A : ℂ → Matrix n n ℂ} {C : GL n ℂ}
-    (hy : IsCircleFactorization 1 (-o) μ y A C) (s : Circle) :
-    let t : TauCeti.Fock.maxCompact ε := TauCeti.Fock.diagTorusK ε fun i ↦ s ^ o i
-    Matrix.principalMinorProd
-        (w * (star ((t : GL n ℂ) : Matrix n n ℂ) * y * ((t : GL n ℂ) : Matrix n n ℂ))) μ =
-      (w * A s).principalMinorProd μ * Matrix.diagChar μ (C : Matrix n n ℂ) := by
-  intro t
-  have ht_val : ((t : GL n ℂ) : Matrix n n ℂ) = Matrix.diagonal fun i ↦ (s : ℂ) ^ o i := by
-    simp [t, TauCeti.Fock.diagTorusK_val, Circle.coe_zpow]
-  have ht_star : star ((t : GL n ℂ) : Matrix n n ℂ) = Matrix.diagonal fun i ↦ (s : ℂ) ^ (-o i) := by
-    rw [ht_val, Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose]
-    congr 1; ext i
-    rw [Pi.star_apply, Complex.star_def, map_zpow₀, _root_.zpow_neg, ← Circle.coe_inv_eq_conj,
-      Circle.coe_inv, _root_.inv_zpow]
-  have h_factor : star ((t : GL n ℂ) : Matrix n n ℂ) * y =
-      A s * (star ((t : GL n ℂ) : Matrix n n ℂ) * (C : Matrix n n ℂ)) := by
-    simpa [ht_star] using hy.diagonal_mul_eq s
-  have hC_diag : Matrix.diagChar μ (star ((t : GL n ℂ) : Matrix n n ℂ) * (C : Matrix n n ℂ) *
-      ((t : GL n ℂ) : Matrix n n ℂ)) = Matrix.diagChar μ (C : Matrix n n ℂ) := by
-    rw [ht_star, ht_val]
-    simp only [Matrix.diagChar_def, Matrix.diagonal_mul, Matrix.mul_diagonal]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [mul_comm _ ((C : Matrix n n ℂ) i i), mul_assoc, ← zpow_add₀ (Circle.coe_ne_zero s),
-      neg_add_cancel, zpow_zero, mul_one]
-  let D : GL n ℂ := t
-  have hD : D ∈ TauCeti.blockTriangularGroup ℂ (-o) := by
-    rw [TauCeti.mem_blockTriangularGroup_iff]
-    simpa [D, ht_val] using Matrix.blockTriangular_diagonal (b := -o) fun i ↦ (s : ℂ) ^ o i
-  have hconj_mem : D⁻¹ * C * D ∈ TauCeti.blockTriangularGroup ℂ (-o) :=
-    mul_mem (mul_mem (inv_mem hD) hy.mem_blockTriangularGroup) hD
-  have hconj_val : ((D⁻¹ * C * D : GL n ℂ) : Matrix n n ℂ) =
-      star ((t : GL n ℂ) : Matrix n n ℂ) * (C : Matrix n n ℂ) * ((t : GL n ℂ) : Matrix n n ℂ) := by
-    simp [D, TauCeti.Fock.star_maxCompact_eq_inv t, Units.val_mul]
-  have htri : (star ((t : GL n ℂ) : Matrix n n ℂ) * (C : Matrix n n ℂ) *
-      ((t : GL n ℂ) : Matrix n n ℂ)).BlockTriangular (-o) :=
-    hconj_val ▸ TauCeti.mem_blockTriangularGroup_iff.1 hconj_mem
-  have hdiag_ne : ∀ i, (star ((t : GL n ℂ) : Matrix n n ℂ) * (C : Matrix n n ℂ) *
-      ((t : GL n ℂ) : Matrix n n ℂ)) i i ≠ 0 := fun i ↦
-    hconj_val ▸ TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup ℂ hconj_mem
-      (neg_injective.comp ho) i
-  rw [h_factor, Matrix.mul_assoc (A s), ← Matrix.mul_assoc w, ← hC_diag]
-  exact hμ.principalMinorProd_mul_right (neg_injective.comp ho) (fun _ _ h ↦ absurd rfl h)
-    htri hdiag_ne (w * A s)
-
-omit [Fintype Φ] in
-private theorem diffContOnCl_circleFactorization_quotient {o μ : n → ℤ} {N : ℕ}
-    (c : ℂ) {w y : Matrix n n ℂ} {A : ℂ → Matrix n n ℂ} {C : GL n ℂ}
-    (hy : IsCircleFactorization 1 (-o) μ y A C)
-    (hA_det : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).det ≠ 0)
-    (hA_minor : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).principalMinorProd μ ≠ 0) :
-    DiffContOnCl ℂ (fun s : ℂ ↦ s ^ N * (c / (w * A s).principalMinorProd μ) /
-      Matrix.diagChar μ (C : Matrix n n ℂ)) (Metric.ball 0 1) := by
-  have hq_an : AnalyticOnNhd ℂ (fun s : ℂ ↦ s ^ N * (c / (w * A s).principalMinorProd μ) /
-      Matrix.diagChar μ (C : Matrix n n ℂ)) (Metric.closedBall 0 1) := fun s hs ↦ by
-    have hs' : ‖s‖ ≤ 1 := by simpa using hs
-    exact ((analyticAt_id.pow N).mul (analyticAt_const.div
-      (Matrix.analyticAt_principalMinorProd
-        (AnalyticAt.matrix_mul_apply (M := fun _ ↦ w) (fun _ _ ↦ analyticAt_const)
-          fun a b ↦ hy.analyticAt a b s)
-        (hA_det s hs') μ)
-      (hA_minor s hs'))).div_const
-  exact hq_an.differentiableOn.diffContOnCl_ball subset_rfl
-
-omit [Fintype Φ] in
-/-- **Circle average against a circle factorization.** Averaging over the circle subgroup
-`θ ↦ diagTorusK ε (fun i ↦ θ ^ o i)` splits the product of principal minors
-`m_ν(k t j⁻¹) · (u · conj (m_Λ(k t)) / m_μ(w · (t* y t)))` into separate `j`- and `k`-factors
-when `ν = Λ`, and vanishes when `ν ≠ Λ` and `o ⬝ᵥ (ν - Λ) = N > 0`. -/
-theorem integral_circle_principalMinorProd_div {ε : n → ℤˣ} {o ν Λ μ : n → ℤ} {N : ℕ}
-    (ho : Function.Injective o) (hν : TauCeti.IsKDominant ε o ν)
-    (hμ : TauCeti.IsKDominant (1 : n → ℤˣ) (-o) μ)
-    (hN : (N : ℤ) = o ⬝ᵥ (ν - Λ)) (hN_zero : N = 0 ↔ ν = Λ)
-    (j k : TauCeti.Fock.maxCompact ε) (u : ℂ)
-    {w y : Matrix n n ℂ} {A : ℂ → Matrix n n ℂ} {C : GL n ℂ}
-    (hy : IsCircleFactorization 1 (-o) μ y A C)
-    (hA_det : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).det ≠ 0)
-    (hA_minor : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).principalMinorProd μ ≠ 0) :
-    ∫ θ : UnitAddCircle,
-        (let t : TauCeti.Fock.maxCompact ε := TauCeti.Fock.diagTorusK ε fun i : n ↦ θ.toCircle ^ o i
-        (((k * t * j⁻¹ : TauCeti.Fock.maxCompact ε) : GL n ℂ) : Matrix n n ℂ).principalMinorProd ν *
-          (u * conj ((((k * t : TauCeti.Fock.maxCompact ε) : GL n ℂ) :
-              Matrix n n ℂ).principalMinorProd Λ) /
-            Matrix.principalMinorProd
-              (w * (star ((t : GL n ℂ) : Matrix n n ℂ) * y * ((t : GL n ℂ) : Matrix n n ℂ))) μ))
-        ∂AddCircle.haarAddCircle =
-      u * conj (((j : GL n ℂ) : Matrix n n ℂ).principalMinorProd Λ) / w.principalMinorProd μ *
-        ((((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd Λ *
-          conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd Λ)) / y.principalMinorProd μ) *
-        if ν = Λ then 1 else 0 := by
-  let q (s : ℂ) : ℂ :=
-    s ^ N * (u * conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd Λ) /
-      (w * A s).principalMinorProd μ) / Matrix.diagChar μ (C : Matrix n n ℂ)
-  have hhol : IsHolOfWeight ε o (fun _ : Unit ↦ ν)
-      (fun g ↦ ∏ _ : Unit, (((k : GL n ℂ) : Matrix n n ℂ) *
-        ((g () : GL n ℂ) : Matrix n n ℂ)).principalMinorProd ν) ε :=
-    isHolOfWeight_principalMinorProd ho (fun _ ↦ hν) (k : GL n ℂ).isUnit
-  have hj_mem : (((j⁻¹ : TauCeti.Fock.maxCompact ε) : GL n ℂ) : Matrix n n ℂ) ∈
-      TauCeti.Fock.blockDiagonalSubalgebra ε :=
-    (TauCeti.Fock.mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1
-      j⁻¹.property).2
-  have hcircle := hhol.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul ho (fun _ ↦ hν)
-    (g := fun _ ↦ ⟨(j⁻¹ : TauCeti.Fock.maxCompact ε).val,
-      TauCeti.Fock.maxCompact_le_unitaryGroup ε j⁻¹.property⟩)
-    (fun _ ↦ hj_mem) (q := q)
-    (diffContOnCl_circleFactorization_quotient (N := N)
-      (u * conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd Λ)) hy hA_det hA_minor)
-  simp only [Fintype.prod_unique, Pi.one_apply, Subgroup.coe_one, Units.val_one,
-    Matrix.mul_one] at hcircle
-  refine (integral_congr_ae (ae_of_all _ fun θ ↦ ?_)).trans (hcircle.trans ?_)
-  · set s : Circle := θ.toCircle
-    have h_mat :
-        (((k * TauCeti.Fock.diagTorusK ε (fun i ↦ s ^ o i) * j⁻¹ :
-          TauCeti.Fock.maxCompact ε) : GL n ℂ) : Matrix n n ℂ) =
-          ((k : GL n ℂ) : Matrix n n ℂ) * (((TauCeti.Fock.diagTorus ε (fun i ↦ s ^ o i) *
-            ⟨(j⁻¹ : TauCeti.Fock.maxCompact ε).val,
-              TauCeti.Fock.maxCompact_le_unitaryGroup ε j⁻¹.property⟩ :
-              TauCeti.Fock.unitaryGroup ε) : GL n ℂ) : Matrix n n ℂ) := by
-      simp [TauCeti.Fock.diagTorusK_val, TauCeti.Fock.val_diagTorus, Subgroup.coe_mul,
-        Units.val_mul, Matrix.mul_assoc]
-    have hne (v : n → ℤ) : (∏ i : n, ((s : ℂ) ^ o i) ^ v i) ≠ 0 :=
-      Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero s))
-    dsimp only
-    rw [h_mat]
-    congr 1
-    dsimp only [q]
-    have hpow : (s : ℂ) ^ N =
-        (∏ i : n, ((s : ℂ) ^ o i) ^ ν i) / (∏ i : n, ((s : ℂ) ^ o i) ^ Λ i) := by
-      rw [Circle.prod_zpow_zpow_coe, Circle.prod_zpow_zpow_coe,
-        ← zpow_sub₀ (Circle.coe_ne_zero s)]
-      rw [dotProduct_sub, dotProduct, dotProduct] at hN
-      rw [← hN, zpow_natCast]
-    rw [TauCeti.Fock.conj_principalMinorProd_mul_diagTorusK,
-      principalMinorProd_mul_circle_conj (ε := ε) ho hμ hy, hpow]
-    simp only [Circle.coe_zpow]
-    have hne1 := hne ν
-    have hne2 := hne Λ
-    field_simp
-  · have hj_inv : (((j⁻¹ : TauCeti.Fock.maxCompact ε) : GL n ℂ) : Matrix n n ℂ).principalMinorProd
-        ν = conj (((j : GL n ℂ) : Matrix n n ℂ).principalMinorProd ν) := by
-      simpa only [Subgroup.coe_inv] using
-        TauCeti.Fock.principalMinorProd_inv_unitaryGroup
-          ⟨j.val, TauCeti.Fock.maxCompact_le_unitaryGroup ε j.property⟩ ν
-    by_cases heq : ν = Λ
-    · subst heq
-      simp only [q, hN_zero.2 rfl, pow_zero, one_mul, hy.apply_zero,
-        ← hy.principalMinorProd_eq, hj_inv, ↓reduceIte, mul_one]
-      ring
-    · simp only [q, zero_pow (mt hN_zero.1 heq), zero_mul, zero_div, heq, ↓reduceIte, mul_zero]
 
 end TauCeti.DiscreteSeries

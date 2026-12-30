@@ -19,7 +19,7 @@ public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.Compact.Haar
-import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PrincipalMinor
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -44,13 +44,13 @@ functions on `K` built from the product of principal minors
   into `K_ε` under the sorting isomorphism `TauCeti.Fock.indefiniteUnitaryGroupEquiv` exactly when
   it is a unitary matrix.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
-  as a continuous homomorphism `(ι → Circle) →* K_ε` (`TauCeti.Fock.continuous_diagTorusK`),
-  with right-multiplication transformation laws for principal minor products
-  (`TauCeti.Fock.principalMinorProd_mul_diagTorusK`,
-  `TauCeti.Fock.conj_principalMinorProd_mul_diagTorusK`).
-* `TauCeti.Fock.star_maxCompact_eq_inv`, `TauCeti.Fock.principalMinorProd_inv_unitaryGroup`,
-  `TauCeti.Fock.principalMinorProd_star_mul_inv_mul`: star-inversion on `K_ε` and inversion
-  symmetry of `Matrix.principalMinorProd` on `U(ε)`.
+  as a continuous homomorphism `(ι → Circle) →* K_ε` (`TauCeti.Fock.continuous_diagTorusK`).
+* `TauCeti.Fock.star_maxCompact_eq_inv`: the conjugate transpose of an element of `K_ε` is its
+  inverse.
+* `TauCeti.Fock.principalMinorProd_inv_unitaryGroup`,
+  `TauCeti.Fock.principalMinorProd_inv_maxCompact`,
+  `TauCeti.Fock.principalMinorProd_star_mul_inv_mul`: inversion symmetry
+  `m_w(g⁻¹) = conj (m_w(g))` on `U(ε)` and on `K_ε`, and its form for `u* z u` with `u ∈ K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
 * `TauCeti.Fock.kTypeNormSq ε w`: the squared `L²` norm `‖m_w‖²_K = ∫_K |m_w(k)|² dk`.
 * `TauCeti.Fock.kTypeNormSq_pos`, `TauCeti.Fock.kTypeNormSq_le_one`: the bounds
@@ -168,37 +168,36 @@ theorem star_maxCompact_eq_inv (k : maxCompact ε) :
 variable {ε} in
 /-- Inversion symmetry of `Matrix.principalMinorProd` on `U(ε)`:
 `m_w(g⁻¹) = conj (m_w(g))` for every `g ∈ U(ε)`. -/
+@[simp]
 theorem principalMinorProd_inv_unitaryGroup (g : unitaryGroup ε) (w : ι → ℤ) :
-    ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
-      conj (((g : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-  have hval : ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ) =
-      diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * ((g : GL ι ℂ) : Matrix ι ι ℂ)ᴴ *
-        diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) := by
-    rw [← signMatrix_eq_diagonal]
-    exact val_inv_unitaryGroup g
-  rw [← Complex.star_def, ← principalMinorProd_conjTranspose, principalMinorProd_def,
-    principalMinorProd_def]
-  refine Finset.prod_congr rfl fun t _ ↦ ?_
-  rw [← principalMinor_univ, ← principalMinor_univ, hval,
-    principalMinor_diagonal_mul_mul_diagonal, principalMinor_diagonal_mul_mul_diagonal]
+    ((g : GL ι ℂ) : Matrix ι ι ℂ)⁻¹.principalMinorProd w =
+      conj (((g : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) :=
+  principalMinorProd_inv_of_conjTranspose_mul_diagonal_mul_eq (ε := ε)
+    (by simpa only [signMatrix_eq_diagonal, star_eq_conjTranspose] using
+      mem_unitaryGroupOf_iff.1 g.property) w
+
+variable {ε} in
+/-- Inversion symmetry of `Matrix.principalMinorProd` on `K_ε`:
+`m_w(k⁻¹) = conj (m_w(k))` for every `k ∈ K_ε`. -/
+@[simp]
+theorem principalMinorProd_inv_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
+    ((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹.principalMinorProd w =
+      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) :=
+  principalMinorProd_inv_unitaryGroup ⟨k.val, maxCompact_le_unitaryGroup ε k.property⟩ w
 
 variable {ε} in
 /-- Conjugation of `z⁻¹` by `u ∈ K_ε` conjugates `m_w(u* z u)` for every `z ∈ U(ε)`. -/
 theorem principalMinorProd_star_mul_inv_mul (u : maxCompact ε) (z : unitaryGroup ε) (w : ι → ℤ) :
-    (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * (((z⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) *
+    (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ *
       ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd w =
       conj ((star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
         ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd w) := by
   let uG : unitaryGroup ε := ⟨u.val, maxCompact_le_unitaryGroup ε u.property⟩
-  have h1 : ((((uG⁻¹ * z * uG)⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-      (((uG⁻¹ * z⁻¹ * uG : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) := by
-    congr 2
-    simp [_root_.mul_inv_rev, mul_assoc]
-  have h2 : ((((uG⁻¹ * z * uG)⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
-      conj ((((uG⁻¹ * z * uG : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-    simpa [Subgroup.coe_inv] using principalMinorProd_inv_unitaryGroup (uG⁻¹ * z * uG) w
-  rw [h1] at h2
-  simpa [star_maxCompact_eq_inv u, uG, Subgroup.coe_inv, Subgroup.coe_mul, Units.val_mul] using h2
+  have h := principalMinorProd_inv_unitaryGroup (uG⁻¹ * z * uG) w
+  have hu : ((u : GL ι ℂ) : Matrix ι ι ℂ)⁻¹⁻¹ = ((u : GL ι ℂ) : Matrix ι ι ℂ) := by
+    rw [← coe_units_inv, ← coe_units_inv, inv_inv]
+  simpa only [uG, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, star_maxCompact_eq_inv,
+    coe_units_inv, Matrix.mul_inv_rev, hu, Matrix.mul_assoc] using h
 
 /-- Every `k ∈ TauCeti.Fock.maxCompact ε` is `TauCeti.expU X` for some
 `X ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)` that lies in every block-diagonal
@@ -252,28 +251,6 @@ theorem continuous_diagTorusK : Continuous (diagTorusK ε) :=
   Continuous.subtype_mk
     ((continuous_subtypeVal.comp (continuous_diagTorus ε)).congr fun t ↦
       Units.ext (by simp [val_diagTorus])) _
-
-variable {ε} in
-/-- Right multiplication of `k ∈ K_ε` by the diagonal torus element `diagTorusK ε t` multiplies
-`m_w(k)` by the torus character `∏ i, (t i : ℂ) ^ w i`. -/
-theorem principalMinorProd_mul_diagTorusK (k : maxCompact ε) (t : ι → Circle) (w : ι → ℤ) :
-    (((k * diagTorusK ε t : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
-      ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w * ∏ i : ι, (t i : ℂ) ^ w i := by
-  have hkt : (((k * diagTorusK ε t : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-      ((k : GL ι ℂ) : Matrix ι ι ℂ) * diagonal fun i ↦ (t i : ℂ) := by
-    simp [diagTorusK_val, Subgroup.coe_mul, Units.val_mul]
-  rw [hkt, (blockTriangular_diagonal _).principalMinorProd_mul_right,
-    principalMinorProd_diagonal fun i ↦ Circle.coe_ne_zero (t i)]
-
-variable {ε} in
-/-- Right multiplication of `k ∈ K_ε` by `diagTorusK ε t` divides `conj (m_w(k))` by the torus
-character `∏ i, (t i : ℂ) ^ w i`. -/
-theorem conj_principalMinorProd_mul_diagTorusK (k : maxCompact ε) (t : ι → Circle) (w : ι → ℤ) :
-    conj ((((k * diagTorusK ε t : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) =
-      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) / ∏ i : ι, (t i : ℂ) ^ w i := by
-  have hconj : conj (∏ i : ι, (t i : ℂ) ^ w i) = (∏ i : ι, (t i : ℂ) ^ w i)⁻¹ := by
-    simpa only [Circle.coe_zpow] using Circle.starRingEnd_prod_coe Finset.univ fun i ↦ t i ^ w i
-  rw [principalMinorProd_mul_diagTorusK, map_mul, hconj, div_eq_mul_inv]
 
 /-! ### The norm and the character of a `K`-type -/
 

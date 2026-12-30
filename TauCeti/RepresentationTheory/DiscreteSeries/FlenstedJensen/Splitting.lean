@@ -39,12 +39,14 @@ so the formulas also hold near `G` in the space of all matrices.
 
 ## Main results
 
-In the first four statements the entries of `l` are distinct and of one parity.
+In the first five statements the entries of `l` are distinct and of one parity.
 
 * `TauCeti.DiscreteSeries.flenstedJensen_eq_flenstedJensenIntegral`: `c_λ(g) = Ξ_l(a, a⁻¹ g)` for
   every block diagonal `a` with `a⁻¹ g` strictly accretive, if `a_g⁻¹ g` is strictly accretive.
 * `TauCeti.DiscreteSeries.flenstedJensen_mul_mul_conjTranspose`: the integral formula above for
   `c_λ(g)` at `g = p z q*`, for `p`, `q` block diagonal and `z` and `a_g⁻¹ g` strictly accretive.
+* `TauCeti.DiscreteSeries.flenstedJensen_polar`: the case `c_λ(p z q⁻¹)` with `p`, `q` in `K` and
+  `z ∈ G` strictly accretive, where the hypothesis on `a_g⁻¹ g` is automatic.
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral_inv_mul_eq_integral`: the same formula for
   `Ξ_l(a, a⁻¹ g)`, for every block diagonal `a` with `a⁻¹ g` strictly accretive.
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral_one_mul_mul`:
@@ -68,7 +70,10 @@ In the first four statements the entries of `l` are distinct and of one parity.
   `New.DiscreteSeries.flenstedJensen_triangular_mul_mul_triangular` and
   `New.HCParam.analyticAt_dsCoeff` in
   `src/Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction.lean`, for matrices near `G` in place
-  of elements of `G`.
+  of elements of `G`. `TauCeti.DiscreteSeries.flenstedJensen_polar` is adapted from
+  `New.dsCoeff_polar` in `src/Lib/DiscreteSeries/FlenstedJensen/PsiKTypes.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -390,6 +395,41 @@ theorem isStrictlyAccretive_inv_compactPart_mul_coe (g : unitaryGroup ε) :
     ((compactPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ))⁻¹ * (g : GL ι ℂ)).IsStrictlyAccretive :=
   isStrictlyAccretive_inv_compactPart_mul ε (by
     simpa [signMatrix_eq_diagonal, star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property)
+
+/-- **Polar integral formula for Flensted-Jensen's function.** Let `l = 2λ` be injective with
+entries of one parity, `p, q ∈ K = U(p) × U(q)`, and `z ∈ U(ε)` strictly accretive. Then
+`c_λ(p z q⁻¹) = (∫_K m_Λ(p u) · conj (m_Λ(q u)) / m_{-(λ+ρ)}(u* z u) du) / ‖m_Λ‖²_K`. -/
+theorem flenstedJensen_polar (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
+    (p q : maxCompact ε) {z : unitaryGroup ε}
+    (hz : ((z : GL ι ℂ) : Matrix ι ι ℂ).IsStrictlyAccretive) :
+    flenstedJensen ε l
+        (((⟨p.val, maxCompact_le_unitaryGroup ε p.property⟩ * z *
+          (⟨q.val, maxCompact_le_unitaryGroup ε q.property⟩ : unitaryGroup ε)⁻¹ :
+            unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
+      (∫ u : maxCompact ε,
+          (((p : GL ι ℂ) : Matrix ι ι ℂ) * ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd
+              (lowestKType ε l) *
+            conj ((((q : GL ι ℂ) : Matrix ι ι ℂ) *
+              ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l)) /
+            (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
+              ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (-paramAddRho l)
+          ∂haarProb (maxCompact ε)) /
+        kTypeNormSq ε (lowestKType ε l) := by
+  have hp : ((p : GL ι ℂ) : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε :=
+    (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 p.property).2
+  have hq : ((q : GL ι ℂ) : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε :=
+    (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 q.property).2
+  have hprod :
+      (((⟨p.val, maxCompact_le_unitaryGroup ε p.property⟩ * z *
+        (⟨q.val, maxCompact_le_unitaryGroup ε q.property⟩ : unitaryGroup ε)⁻¹ :
+          unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
+        ((p : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
+          ((q : GL ι ℂ) : Matrix ι ι ℂ)ᴴ := by
+    rw [← star_eq_conjTranspose, star_maxCompact_eq_inv q]
+    simp [Subgroup.coe_mul, Units.val_mul]
+  rw [hprod]
+  exact flenstedJensen_mul_mul_conjTranspose hl hpar hp hq hz
+    (hprod ▸ isStrictlyAccretive_inv_compactPart_mul_coe _)
 
 /-- **Triangular factors.** Let `l = 2λ` be injective with entries of one parity, let `b'` be block
 diagonal for `ε` and triangular for `l`, and `b` block diagonal and triangular for `-l`. If `y` and

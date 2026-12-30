@@ -23,7 +23,7 @@ injective and all entries have the same parity, `TauCeti.lowestKType s l` is `K`
 along which `l` decreases strictly within each `s`-block
 (`TauCeti.isKDominant_lowestKType_of_lt_of_eq`). Finally,
 `TauCeti.exists_order_isKDominant_dotProduct_eq_natCast` extracts an injective ordering `o`
-witnessing root-cone separation `ν - lowestKType s l ∉ rootCone l` while preserving
+witnessing root-cone separation `ν - Λ ∉ rootCone l` from a reference weight `Λ` while preserving
 `K`-dominance of `ν` and `-paramAddRho l`.
 
 ## References
@@ -133,25 +133,25 @@ theorem isKDominant_lowestKType_of_lt_of_eq {n α β : Type*} [Fintype n] [Decid
   isKDominant_iff.mpr fun a b hs hab ↦
     isKDominant_iff.mp (isKDominant_lowestKType s hl hpar) a b hs (neg_lt_neg (hsame a b hs hab))
 
-/-- For an injective parameter `l : n → ℤ` and a weight `ν` that is `K`-dominant along `-l` and
-satisfies `ν ≠ lowestKType s l → ν - lowestKType s l ∉ rootCone l`, there exist an injective
+/-- For an injective parameter `l : n → ℤ`, a reference weight `Λ`, and a weight `ν` that is
+`K`-dominant along `-l` and satisfies `ν ≠ Λ → ν - Λ ∉ rootCone l`, there exist an injective
 ordering `o : n → ℤ` and a natural number `N` such that `ν` is `K`-dominant along `o`,
 `-paramAddRho l` is `K`-dominant along `-o` (for the trivial signature `1`),
-`N = o ⬝ᵥ (ν - lowestKType s l)`, and `N = 0 ↔ ν = lowestKType s l`. -/
-theorem exists_order_isKDominant_dotProduct_eq_natCast {n α : Type*} [Fintype n] [DecidableEq α]
-    {s : n → α} {l ν : n → ℤ} (hl : Function.Injective l) (hν : IsKDominant s (-l) ν)
-    (h_cone : ν ≠ lowestKType s l → ν - lowestKType s l ∉ rootCone l) :
+`N = o ⬝ᵥ (ν - Λ)`, and `N = 0 ↔ ν = Λ`. -/
+theorem exists_order_isKDominant_dotProduct_eq_natCast {n α : Type*} [Fintype n]
+    {s : n → α} {l ν Λ : n → ℤ} (hl : Function.Injective l) (hν : IsKDominant s (-l) ν)
+    (h_cone : ν ≠ Λ → ν - Λ ∉ rootCone l) :
     ∃ (o : n → ℤ) (N : ℕ), Function.Injective o ∧ IsKDominant s o ν ∧
-      IsKDominant (1 : n → ℤˣ) (-o) (-paramAddRho l) ∧ (N : ℤ) = o ⬝ᵥ (ν - lowestKType s l) ∧
-      (N = 0 ↔ ν = lowestKType s l) := by
+      IsKDominant (1 : n → ℤˣ) (-o) (-paramAddRho l) ∧ (N : ℤ) = o ⬝ᵥ (ν - Λ) ∧
+      (N = 0 ↔ ν = Λ) := by
   have h_exists : ∃ (o : n → ℤ) (N : ℕ),
-      (∀ i j, l j < l i → o i < o j) ∧ (N : ℤ) = o ⬝ᵥ (ν - lowestKType s l) ∧
-      (N = 0 ↔ ν = lowestKType s l) := by
-    by_cases h_eq : ν = lowestKType s l
+      (∀ i j, l j < l i → o i < o j) ∧ (N : ℤ) = o ⬝ᵥ (ν - Λ) ∧
+      (N = 0 ↔ ν = Λ) := by
+    by_cases h_eq : ν = Λ
     · exact ⟨-l, 0, fun _ _ h ↦ neg_lt_neg h, by simp [h_eq], by simp [h_eq]⟩
     · obtain ⟨o, ho, h_not_le⟩ := by
         simpa only [mem_rootCone, not_forall, not_le] using h_cone h_eq
-      exact ⟨o, (o ⬝ᵥ (ν - lowestKType s l)).toNat, ho, Int.toNat_of_nonneg h_not_le.le,
+      exact ⟨o, (o ⬝ᵥ (ν - Λ)).toNat, ho, Int.toNat_of_nonneg h_not_le.le,
         ⟨fun h0 ↦ absurd (Int.toNat_eq_zero.1 h0) (not_le.2 h_not_le), fun h ↦ absurd h h_eq⟩⟩
   obtain ⟨o, N, ho, hN, hN_zero⟩ := h_exists
   have h_order (i j : n) (hij : o i < o j) : l j < l i := by
