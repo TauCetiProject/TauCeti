@@ -70,7 +70,9 @@ symplectomorphisms, is in `TauCeti.Geometry.Symplectic.Flux.DiagonalChart.Homoto
   ends, to the path of a smooth collared symplectic isotopy.
 * `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg`:
   on a compact symplectic manifold, every symplectomorphism close enough to the identity is the
-  endpoint of a smooth symplectic isotopy which stays close to the identity, with flux close to `0`.
+  endpoint of a smooth symplectic isotopy which stays in a prescribed neighbourhood of the identity,
+  and whose flux is minus the class of a closed one-form with graph in a prescribed neighbourhood of
+  the zero section.
 
 ## References
 

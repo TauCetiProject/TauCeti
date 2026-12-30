@@ -53,12 +53,9 @@ theorem exists_mem_nhds_forall_mk_mem {W : Set (UniversalCover x₀)}
     have hconst : (BasedPath.refl x₀).val = ContinuousMap.const I x₀ := by
       ext t
       simp [← BasedPath.ofPath_refl]
-    rw [hconst, ContinuousMap.mem_nhds_iff] at hO
-    obtain ⟨S, hS, hSx, hSO⟩ := hO
-    refine ⟨⋂ s ∈ {s ∈ S | s.1.Nonempty}, s.2, (biInter_mem (hS.sep _)).2 ?_, fun f hf ↦
-      hSO fun K U hKU t ht ↦ mem_iInter₂.1 (hf t) (K, U) ⟨hKU, t, ht⟩⟩
-    rintro ⟨K, U⟩ ⟨hKU, t, ht⟩
-    exact (hSx K U hKU).2.1.mem_nhds ((hSx K U hKU).2.2 ht)
+    rw [hconst] at hO
+    obtain ⟨⟨K, V⟩, ⟨-, hV⟩, hVO⟩ := (𝓝 x₀).basis_sets.nhds_continuousMapConst.mem_iff.1 hO
+    exact ⟨V, hV, fun f hf ↦ hVO fun t _ ↦ hf t⟩
   exact ⟨V, hV, fun {y} p hp ↦ by
     rw [← ofBasedPath_ofPath]
     exact hOW (hVO p.toContinuousMap hp)⟩

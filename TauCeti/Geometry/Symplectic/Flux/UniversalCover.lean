@@ -41,8 +41,9 @@ the path it traces is an isomorphism from the group of path classes to the unive
 (`TauCeti.SmoothTwoForm.IsSymplectic.pathClassEquivUniversalCover`). The two smoothing statements
 are about paths in `Symp(M, σ)`; since `Symp₀(M, σ)` is an open subgroup, both groups have the same
 universal covering group (`TauCeti.UniversalCover.equivOfIsOpenEmbedding`). The endpoint of the
-image of a path class is its final diffeomorphism, and since `Symp₀(M, σ)` is locally contractible,
-the endpoint map is a covering homomorphism
+image of a path class is its final diffeomorphism, and since `Symp₀(M, σ)` is locally contractible
+(`TauCeti.SmoothTwoForm.IsSymplectic.stronglyLocallyContractibleSpace_isotopyStabilizer`), the
+endpoint map is a covering homomorphism
 (`TauCeti.SmoothTwoForm.IsSymplectic.isCoveringMap_projHom_isotopyStabilizer`), in particular it is
 continuous.
 
@@ -73,6 +74,8 @@ the flux (`TauCeti.mem_fluxGroup_iff_exists_fundamentalGroup`).
 * `TauCeti.SmoothTwoForm.IsSymplectic.pathClassEquivUniversalCover_mk`,
   `TauCeti.SmoothTwoForm.IsSymplectic.coe_proj_pathClassEquivUniversalCover`: the isomorphism sends
   an isotopy to the class of its path, and lies over the final diffeomorphism.
+* `TauCeti.SmoothTwoForm.IsSymplectic.final_pathClassEquivUniversalCover_symm`: the path class of a
+  point of the universal cover ends at the endpoint of that point.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isCoveringMap_projHom_isotopyStabilizer`: the endpoint map is
   a covering homomorphism.
 * `TauCeti.universalCoverFlux_pathClassEquivUniversalCover`, `TauCeti.universalCoverFlux_mk`: the
@@ -110,51 +113,40 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
   {σ : SmoothTwoForm I M}
 
-variable (σ) in
-/-- The inclusion of `Symp₀(M, σ)` into `Symp(M, σ)`, as a continuous homomorphism. -/
-private def stabilizerInclusion : isotopyStabilizer σ →ₜ* diffeomorphStabilizer σ where
-  toMonoidHom := Subgroup.inclusion isotopyStabilizer_le_diffeomorphStabilizer
-  continuous_toFun := continuous_inclusion isotopyStabilizer_le_diffeomorphStabilizer
-
-/-- `Symp₀(M, σ)` is an open subgroup of `Symp(M, σ)`. -/
-private theorem isOpenEmbedding_stabilizerInclusion (hσ : σ.IsSymplectic) :
-    IsOpenEmbedding (stabilizerInclusion σ) where
-  toIsEmbedding := .inclusion isotopyStabilizer_le_diffeomorphStabilizer
-  isOpen_range := by
-    have := ((isotopyStabilizer σ).subgroupOf (diffeomorphStabilizer σ)).isOpen_of_mem_nhds
-      hσ.isotopyStabilizer_subgroupOf_mem_nhds_one
-    convert this using 1
-    exact range_inclusion isotopyStabilizer_le_diffeomorphStabilizer
-
-/-- **`Symp₀(M, σ)` is strongly locally contractible.** On a compact symplectic manifold the
-identity component of the group of symplectomorphisms, with the weak Whitney (`C^∞`) topology, has
-a basis of contractible neighbourhoods at every point. In particular it is locally path-connected
-and semilocally simply connected, so its universal cover is a covering group. -/
-theorem stronglyLocallyContractibleSpace_isotopyStabilizer (hσ : σ.IsSymplectic) :
-    StronglyLocallyContractibleSpace (isotopyStabilizer σ) :=
-  have := hσ.stronglyLocallyContractibleSpace_diffeomorphStabilizer
-  hσ.isOpenEmbedding_stabilizerInclusion.stronglyLocallyContractibleSpace
+/-- The path classes of symplectic isotopies are in bijection with the points of the universal
+covering group of the whole group `Symp(M, σ)`, by the smoothing theorems for paths and homotopies
+of symplectomorphisms. -/
+private theorem bijective_toUniversalCover (hσ : σ.IsSymplectic) :
+    Function.Bijective (PathClass.toUniversalCover (diffeomorphStabilizer σ) le_rfl
+      (ι := (diffeomorphStabilizer σ).subtype)
+      (Diffeomorph.isEmbedding_toContMDiffMap.comp .subtypeVal) (by simp)) :=
+  ⟨PathClass.toUniversalCover_injective _ _ fun hp hq ↦
+      (hσ.path_homotopic_iff_homotopicWith hp hq).1,
+    PathClass.toUniversalCover_surjective _ _ fun γ ↦ by
+      obtain ⟨Φ, p, -, hp, h⟩ := hσ.exists_diffeotopy_path_homotopic γ
+      exact ⟨Φ, mem_sliceSubgroup.2 fun t ↦ hp t ▸ (p t).property, p, hp, h⟩⟩
 
 /-- The path classes of symplectic isotopies are the points of the universal covering group of the
 whole group `Symp(M, σ)`. -/
 private def pathClassEquivStabilizer (hσ : σ.IsSymplectic) :
     PathClass (diffeomorphStabilizer σ) le_rfl ≃* UniversalCover (1 : diffeomorphStabilizer σ) :=
-  MulEquiv.ofBijective
-    (PathClass.toUniversalCover (diffeomorphStabilizer σ) le_rfl
-      (ι := (diffeomorphStabilizer σ).subtype)
-      (Diffeomorph.isEmbedding_toContMDiffMap.comp .subtypeVal) (by simp))
-    ⟨PathClass.toUniversalCover_injective _ _ fun hp hq ↦
-        (hσ.path_homotopic_iff_homotopicWith hp hq).1,
-      PathClass.toUniversalCover_surjective _ _ fun γ ↦ by
-        obtain ⟨Φ, p, -, hp, h⟩ := hσ.exists_diffeotopy_path_homotopic γ
-        exact ⟨Φ, mem_sliceSubgroup.2 fun t ↦ hp t ▸ (p t).property, p, hp, h⟩⟩
+  MulEquiv.ofBijective _ hσ.bijective_toUniversalCover
 
 /-- The class of a symplectic isotopy goes to the class of the path it traces in `Symp(M, σ)`. -/
 private theorem pathClassEquivStabilizer_mk (hσ : σ.IsSymplectic)
     (Φ : sliceSubgroup (diffeomorphStabilizer σ)) {g : diffeomorphStabilizer σ} {p : Path 1 g}
     (hp : ∀ t, (p t : M ≃ₘ⟮I, I⟯ M) = (Φ : Diffeotopy I ∞ M).timeSlice t) :
-    hσ.pathClassEquivStabilizer (PathClass.mk _ le_rfl Φ) = .mk g (.mk p) :=
-  PathClass.toUniversalCover_mk _ _ Φ hp
+    hσ.pathClassEquivStabilizer (PathClass.mk _ le_rfl Φ) = .mk g (.mk p) := by
+  rw [pathClassEquivStabilizer, MulEquiv.ofBijective_apply]
+  exact PathClass.toUniversalCover_mk _ _ Φ fun t ↦ (Subgroup.subtype_apply _).trans (hp t)
+
+/-- The endpoint of the point of `UniversalCover (1 : Symp(M, σ))` attached to a path class is the
+final diffeomorphism of the class. -/
+private theorem coe_proj_pathClassEquivStabilizer (hσ : σ.IsSymplectic)
+    (γ : PathClass (diffeomorphStabilizer σ) le_rfl) :
+    ((hσ.pathClassEquivStabilizer γ).proj : M ≃ₘ⟮I, I⟯ M) = PathClass.final _ _ γ := by
+  rw [pathClassEquivStabilizer, MulEquiv.ofBijective_apply, ← Subgroup.subtype_apply]
+  exact PathClass.apply_proj_toUniversalCover _ _ γ
 
 /-- **The path classes of symplectic isotopies form the universal cover of `Symp₀(M, σ)`.** Let `σ`
 be a symplectic form on a compact manifold `M`. The group of smooth symplectic isotopies of the
@@ -164,19 +156,28 @@ with the weak Whitney (`C^∞`) topology: the class of an isotopy goes to the cl
 traces. -/
 def pathClassEquivUniversalCover (hσ : σ.IsSymplectic) :
     PathClass (diffeomorphStabilizer σ) le_rfl ≃* UniversalCover (1 : isotopyStabilizer σ) :=
-  have := hσ.stronglyLocallyContractibleSpace_diffeomorphStabilizer
   hσ.pathClassEquivStabilizer.trans
-    (UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_stabilizerInclusion).symm
+    (UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_inclusion_isotopyStabilizer).symm
 
 /-- In the universal covering group of the whole group `Symp(M, σ)`, the point of a path class is
 the class of the path traced by any of its isotopies. -/
-private theorem equivOfIsOpenEmbedding_pathClassEquivUniversalCover
-    [LocallyPathConnectedSpace (diffeomorphStabilizer σ)]
-    [SemilocallySimplyConnectedSpace (diffeomorphStabilizer σ)] (hσ : σ.IsSymplectic)
+private theorem equivOfIsOpenEmbedding_pathClassEquivUniversalCover (hσ : σ.IsSymplectic)
     (γ : PathClass (diffeomorphStabilizer σ) le_rfl) :
-    UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_stabilizerInclusion
-      (hσ.pathClassEquivUniversalCover γ) = hσ.pathClassEquivStabilizer γ :=
-  ContinuousMulEquiv.apply_symm_apply _ _
+    UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_inclusion_isotopyStabilizer
+      (hσ.pathClassEquivUniversalCover γ) = hσ.pathClassEquivStabilizer γ := by
+  rw [pathClassEquivUniversalCover, MulEquiv.trans_apply]
+  exact ContinuousMulEquiv.apply_symm_apply _ _
+
+/-- The inverse of `pathClassEquivUniversalCover` is the inverse of the identification of path
+classes with the universal cover of `Symp(M, σ)`, after the open embedding of `Symp₀(M, σ)`. -/
+private theorem pathClassEquivUniversalCover_symm_apply (hσ : σ.IsSymplectic)
+    (u : UniversalCover (1 : isotopyStabilizer σ)) :
+    hσ.pathClassEquivUniversalCover.symm u = hσ.pathClassEquivStabilizer.symm
+      (UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_inclusion_isotopyStabilizer u) := by
+  rw [MulEquiv.symm_apply_eq]
+  apply (UniversalCover.equivOfIsOpenEmbedding
+    hσ.isOpenEmbedding_inclusion_isotopyStabilizer).injective
+  rw [equivOfIsOpenEmbedding_pathClassEquivUniversalCover, MulEquiv.apply_symm_apply]
 
 /-- **The class of a symplectic isotopy** goes to the class of the path it traces in
 `Symp₀(M, σ)`. -/
@@ -184,11 +185,12 @@ theorem pathClassEquivUniversalCover_mk (hσ : σ.IsSymplectic)
     (Φ : sliceSubgroup (diffeomorphStabilizer σ)) {g : isotopyStabilizer σ} {p : Path 1 g}
     (hp : ∀ t, (p t : M ≃ₘ⟮I, I⟯ M) = (Φ : Diffeotopy I ∞ M).timeSlice t) :
     hσ.pathClassEquivUniversalCover (PathClass.mk _ le_rfl Φ) = .mk g (.mk p) := by
-  have := hσ.stronglyLocallyContractibleSpace_diffeomorphStabilizer
-  apply (UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_stabilizerInclusion).injective
+  apply (UniversalCover.equivOfIsOpenEmbedding
+    hσ.isOpenEmbedding_inclusion_isotopyStabilizer).injective
   rw [equivOfIsOpenEmbedding_pathClassEquivUniversalCover,
     UniversalCover.equivOfIsOpenEmbedding_mk]
-  exact hσ.pathClassEquivStabilizer_mk Φ hp
+  refine hσ.pathClassEquivStabilizer_mk Φ fun t ↦ ?_
+  rw [Path.cast_coe, Path.map_coe, Function.comp_apply, Subgroup.coe_inclusion, hp]
 
 /-- **The endpoint projection is the final diffeomorphism.** The point of `Symp₀(M, σ)` under the
 image of a path class of symplectic isotopies is the final diffeomorphism of the class. -/
@@ -196,12 +198,19 @@ image of a path class of symplectic isotopies is the final diffeomorphism of the
 theorem coe_proj_pathClassEquivUniversalCover (hσ : σ.IsSymplectic)
     (γ : PathClass (diffeomorphStabilizer σ) le_rfl) :
     ((hσ.pathClassEquivUniversalCover γ).proj : M ≃ₘ⟮I, I⟯ M) = PathClass.final _ _ γ := by
-  have := hσ.stronglyLocallyContractibleSpace_diffeomorphStabilizer
   have h := congrArg UniversalCover.proj
     (hσ.equivOfIsOpenEmbedding_pathClassEquivUniversalCover γ)
   rw [UniversalCover.proj_equivOfIsOpenEmbedding] at h
-  exact (congrArg Subtype.val h).trans
-    (PathClass.apply_proj_toUniversalCover (ι := (diffeomorphStabilizer σ).subtype) _ _ γ)
+  rw [← hσ.coe_proj_pathClassEquivStabilizer, ← h, Subgroup.coe_inclusion]
+
+/-- **The path class of a point of the universal cover ends at its endpoint.** The final
+diffeomorphism of the path class attached to a point of the universal cover of `Symp₀(M, σ)` is the
+endpoint of that point. -/
+@[simp]
+theorem final_pathClassEquivUniversalCover_symm (hσ : σ.IsSymplectic)
+    (u : UniversalCover (1 : isotopyStabilizer σ)) :
+    PathClass.final _ _ (hσ.pathClassEquivUniversalCover.symm u) = (u.proj : M ≃ₘ⟮I, I⟯ M) := by
+  rw [← hσ.coe_proj_pathClassEquivUniversalCover, MulEquiv.apply_symm_apply]
 
 /-- **The endpoint map is a covering homomorphism.** On a compact symplectic manifold the endpoint
 map from the universal cover of `Symp₀(M, σ)`, the group of path classes of symplectic isotopies, to
@@ -217,10 +226,10 @@ end SmoothTwoForm.IsSymplectic
 /-! ### The flux homomorphism -/
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [J.Boundaryless] {M : Type}
+  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [J.Boundaryless] {M : Type*}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold J ∞ M]
   [CompactSpace M] {σ : closedForms J M 2}
-  [TopologicalSpace (deRhamCohomology J M 1)]
+  [FiniteDimensional ℝ (deRhamCohomology J M 1)] [TopologicalSpace (deRhamCohomology J M 1)]
   [IsTopologicalAddGroup (deRhamCohomology J M 1)] [ContinuousSMul ℝ (deRhamCohomology J M 1)]
   [T2Space (deRhamCohomology J M 1)]
 
@@ -257,15 +266,18 @@ private theorem continuous_pathClassFlux_comp_symm (hσ : SmoothTwoForm.IsSymple
 /-- **The flux homomorphism on the universal cover of `Symp₀(M, σ)`.** Let `σ` be a symplectic form
 on a compact manifold `M`. The flux of a smooth symplectic isotopy depends only on the homotopy
 class of its path in `Symp₀(M, σ)`, and it is a continuous homomorphism from the universal covering
-group of `Symp₀(M, σ)`, with the weak Whitney (`C^∞`) topology, to `H¹_dR(M)`, with any Hausdorff
-topological vector space structure. It is written multiplicatively. -/
+group of `Symp₀(M, σ)`, with the weak Whitney (`C^∞`) topology, to the finite-dimensional space
+`H¹_dR(M)`, with any Hausdorff topological vector space structure. It is written
+multiplicatively. -/
 def universalCoverFlux (hσ : SmoothTwoForm.IsSymplectic σ.val) :
     UniversalCover (1 : isotopyStabilizer σ.val) →ₜ* Multiplicative (deRhamCohomology J M 1) where
   toMonoidHom := (pathClassFlux σ).comp hσ.pathClassEquivUniversalCover.symm.toMonoidHom
   continuous_toFun :=
-    have := hσ.stronglyLocallyContractibleSpace_diffeomorphStabilizer
-    (continuous_pathClassFlux_comp_symm hσ).comp (map_continuous
-      (UniversalCover.equivOfIsOpenEmbedding hσ.isOpenEmbedding_stabilizerInclusion))
+    -- The inverse factors through the universal cover of `Symp(M, σ)`.
+    ((continuous_pathClassFlux_comp_symm hσ).comp (map_continuous
+      (UniversalCover.equivOfIsOpenEmbedding
+        hσ.isOpenEmbedding_inclusion_isotopyStabilizer))).congr fun u ↦
+      congrArg (pathClassFlux σ) (hσ.pathClassEquivUniversalCover_symm_apply u).symm
 
 /-- **The flux on the universal cover is the flux of path classes**: the two flux homomorphisms
 agree under the identification of the path classes of symplectic isotopies with the universal cover

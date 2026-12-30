@@ -68,19 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)} {Φ Ψ : Diffeotopy J n M}
   {G : Type*} [Group G] [TopologicalSpace G] {ι : G →* M ≃ₘ^n⟮J, J⟯ M}
 
-/-- **A diffeotopy through `S` traces a continuous path** in every topological group `G` of
-diffeomorphisms which contains `S` and carries the weak Whitney topology. -/
-theorem exists_path_forall_eq_timeSlice (hι : IsEmbedding fun g ↦ (ι g).toContMDiffMap)
-    (hS : S ≤ ι.range) (hΦ : Φ ∈ sliceSubgroup S) :
-    ∃ (g : G) (p : Path 1 g), ∀ t, ι (p t) = Φ.timeSlice t := by
-  choose k hk using fun t ↦ hS (mem_sliceSubgroup.1 hΦ t)
-  have hinj : Function.Injective ι := fun a b hab ↦ hι.injective (by simp only [hab])
-  exact ⟨k 1, { toFun := k
-                continuous_toFun := hι.isInducing.continuous_iff.2 <| by
-                  simpa only [Function.comp_def, hk] using Φ.continuous_toContMDiffMap_timeSlice
-                source' := hinj (by rw [hk, timeSlice_zero, map_one, Diffeomorph.one_def])
-                target' := rfl }, hk⟩
-
 /-- Diffeotopies which are homotopic through `S` trace paths with the same class in the universal
 cover. -/
 private theorem HomotopicWith.universalCover_mk_eq
@@ -111,6 +98,15 @@ private def sliceToUniversalCover (hι : IsEmbedding fun g ↦ (ι g).toContMDif
       refine (HomotopicWith.refl (Φ * Ψ).property).universalCover_mk_eq hι hS (h _) fun t ↦ ?_
       rw [Path.cast_coe, Path.mul_apply, map_mul, h, h, Subgroup.coe_mul, timeSlice_mul]
 
+/-- The value of `sliceToUniversalCover` at a diffeotopy is the class of every path it traces. -/
+private theorem sliceToUniversalCover_eq (hι : IsEmbedding fun g ↦ (ι g).toContMDiffMap)
+    (hS : S ≤ ι.range) (Φ : sliceSubgroup S) {g : G} {p : Path 1 g}
+    (hp : ∀ t, ι (p t) = (Φ : Diffeotopy J n M).timeSlice t) :
+    sliceToUniversalCover hι hS Φ = .mk g (.mk p) :=
+  -- By definition, the value is the class of a path chosen among those that `Φ` traces.
+  (HomotopicWith.refl Φ.property).universalCover_mk_eq hι hS
+    (exists_path_forall_eq_timeSlice hι hS Φ.property).choose_spec.choose_spec hp
+
 variable (S hn) in
 /-- **The comparison of path classes with the universal covering group.** Let `G` be a topological
 group of diffeomorphisms which contains `S` and carries the weak Whitney topology. The class of a
@@ -118,10 +114,11 @@ smooth isotopy through `S`, modulo smooth homotopy through `S`, is sent to the c
 traces in `G`, modulo homotopy. -/
 def toUniversalCover (hι : IsEmbedding fun g ↦ (ι g).toContMDiffMap) (hS : S ≤ ι.range) :
     PathClass S hn →* UniversalCover (1 : G) :=
-  (homotopicWithCon S hn).lift (sliceToUniversalCover hι hS) fun Φ Ψ h ↦ (Con.ker_rel _).2 <|
-    ((homotopicWithCon_apply _ _ _).1 h).universalCover_mk_eq hι hS
-      (exists_path_forall_eq_timeSlice hι hS Φ.property).choose_spec.choose_spec
-      (exists_path_forall_eq_timeSlice hι hS Ψ.property).choose_spec.choose_spec
+  (homotopicWithCon S hn).lift (sliceToUniversalCover hι hS) fun Φ Ψ h ↦ (Con.ker_rel _).2 <| by
+    obtain ⟨g, p, hp⟩ := exists_path_forall_eq_timeSlice hι hS Φ.property
+    obtain ⟨g', q, hq⟩ := exists_path_forall_eq_timeSlice hι hS Ψ.property
+    rw [sliceToUniversalCover_eq hι hS Φ hp, sliceToUniversalCover_eq hι hS Ψ hq]
+    exact ((homotopicWithCon_apply _ _ _).1 h).universalCover_mk_eq hι hS hp hq
 
 variable (hι : IsEmbedding fun g ↦ (ι g).toContMDiffMap) (hS : S ≤ ι.range)
 
@@ -131,9 +128,7 @@ theorem toUniversalCover_mk (Φ : sliceSubgroup S) {g : G} {p : Path 1 g}
     (hp : ∀ t, ι (p t) = (Φ : Diffeotopy J n M).timeSlice t) :
     toUniversalCover S hn hι hS (mk S hn Φ) = .mk g (.mk p) := by
   rw [mk_def, toUniversalCover]
-  refine (Con.lift_mk' _ _).trans ?_
-  exact (HomotopicWith.refl Φ.property).universalCover_mk_eq hι hS
-    (exists_path_forall_eq_timeSlice hι hS Φ.property).choose_spec.choose_spec hp
+  exact (Con.lift_mk' _ _).trans (sliceToUniversalCover_eq hι hS Φ hp)
 
 /-- **The comparison homomorphism lies over the diffeomorphisms**: the endpoint of the image of a
 path class is its final diffeomorphism. -/
