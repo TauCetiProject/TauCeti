@@ -16,8 +16,8 @@ import TauCeti.CategoryTheory.Monoidal.Mono
 If the tensor product is additive and preserves monomorphisms and epimorphisms in each variable, the
 tensor product of a member of the hull of `X` and a member of the hull of `X'` lies in the hull of
 `X ⊗ X'` (`TauCeti.subquotientHull.tensor`). In an abelian monoidal category, if the hull of
-`X` is closed under tensor products and contains the member `S μ` of a family in which `S (μ + ν)` is
-a constituent of `S μ ⊗ S ν`, it contains all the `S (n • μ)` with `n ≠ 0`
+`X` is closed under tensor products and contains the member `S μ` of a family in which `S (μ + ν)`
+is a constituent of `S μ ⊗ S ν`, it contains all the `S (n • μ)` with `n ≠ 0`
 (`TauCeti.subquotientHull.nsmul`).
 
 A monoidal equivalence identifies the hulls of corresponding objects, including the condition

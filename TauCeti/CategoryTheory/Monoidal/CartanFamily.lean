@@ -54,6 +54,8 @@ nonisomorphic: the powers `sgn ^ n` are indexed by `ℕ`.
 * `TauCeti.IsCartanFamily.of_isFiniteSemisimpleCategory` and
   `TauCeti.IsSplitSimpleFamily.isCartanFamily`: Cartan families from the simple objects of a finite
   semisimple category, and from a split simple family.
+* `TauCeti.IsCartanFamily.of_iso` and `TauCeti.IsCartanFamily.comp_addEquiv`: replacing the members
+  by isomorphic objects, and the index by an isomorphic one.
 * `CategoryTheory.Equivalence.isCartanFamily_obj_iff`: Cartan families correspond under a monoidal
   equivalence.
 * `TauCeti.IsCartanFamily.isTensorGenerator_biproduct`,
@@ -134,6 +136,15 @@ theorem of_iso {T : M → C} (e : ∀ μ, S μ ≅ T μ) : IsCartanFamily T wher
   subquotientHull_tensor μ ν := (subquotientHull _).prop_of_iso (e (μ + ν))
     ((hS.subquotientHull_tensor μ ν).mono_left (e μ ⊗ᵢ e ν).hom)
 
+/-- Reindexing a Cartan family along an additive equivalence gives a Cartan family. -/
+theorem comp_addEquiv {N : Type*} [Add N] (e : N ≃+ M) : IsCartanFamily fun ν ↦ S (e ν) where
+  simple ν := hS.simple (e ν)
+  eq_of_iso i := e.injective (hS.eq_of_iso i)
+  exists_iso_biproduct X := by
+    obtain ⟨κ, _, f, ⟨i⟩⟩ := hS.exists_iso_biproduct X
+    exact ⟨κ, inferInstance, fun k ↦ e.symm (f k), by simpa using ⟨i⟩⟩
+  subquotientHull_tensor μ ν := by simpa using hS.subquotientHull_tensor (e μ) (e ν)
+
 variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasFiniteBiproducts D]
   [MonoidalCategory D]
 
@@ -204,7 +215,7 @@ theorem isTensorGenerator_of_closure_eq_top [RightRigidCategory C] {T : Set M}
     (hT : AddSubsemigroup.closure T = ⊤) {X : C}
     (hX : ∀ μ ∈ T, ∃ W, tensorPowRetractHull X W ∧ subquotientHull W (S μ)) :
     IsTensorGenerator X := by
-  have := RightRigidCategory.monoidalPreadditive C
+  have := monoidalPreadditive_of_rightRigidCategory C
   have := hS.isFiniteSemisimpleCategory
   -- By rigidity `X ⊗ -` preserves monomorphisms and `- ⊗ X` preserves epimorphisms. The other two
   -- conditions hold since monomorphisms and epimorphisms split.
@@ -281,7 +292,7 @@ category. The member at zero is reached since the zeroth tensor power is the uni
 theorem isTensorGenerator_biproduct_of_addSubmonoidClosure_eq_top [AddZeroClass M]
     (hS : IsCartanFamily S) [RightRigidCategory C] {ι : Type*} [Finite ι] {g : ι → M}
     (hg : AddSubmonoid.closure (Set.range g) = ⊤) : IsTensorGenerator (⨁ fun i ↦ S (g i)) := by
-  have := RightRigidCategory.monoidalPreadditive C
+  have := monoidalPreadditive_of_rightRigidCategory C
   refine hS.isTensorGenerator_of_closure_eq_top (T := insert 0 (Set.range g)) ?_ ?_
   · refine top_unique fun μ _ ↦ ?_
     have hμ : μ ∈ (AddSubmonoid.closure (Set.range g) : Set M) := by simp [hg]

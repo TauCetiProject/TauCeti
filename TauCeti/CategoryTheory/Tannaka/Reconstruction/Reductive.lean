@@ -38,8 +38,8 @@ every nonzero element of `M` are pairwise distinct, it is geometrically connecte
 (`CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily`). With
 both, in characteristic zero the group is reductive. The monoid of dominant weights of a root
 pairing over `ℤ` with finitely generated weight lattice has both properties, so in characteristic
-zero a neutral Tannakian category whose simple objects are indexed by dominant weights in this way is
-the category of representations of a reductive group
+zero a neutral Tannakian category whose simple objects are indexed by dominant weights in this way
+is the category of representations of a reductive group
 (`CategoryTheory.Functor.reductive_reconstructionCoalgebra_of_dominantWeights`). For the Satake
 category of a reductive group, with the intersection cohomology sheaves indexed by dominant
 coweights, this is how the dual group is shown to be reductive. The indexing root pairing is only
