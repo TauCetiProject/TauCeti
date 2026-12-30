@@ -54,6 +54,8 @@ coset representatives; for a function invariant under `H` it is the mean of the 
 
 ## Main results
 
+* `MeasureTheory.IsFundamentalDomain.isHaarMeasure_quotientMeasure`: for a Haar measure `μ` the
+  image of `μ` restricted to `𝓕` is a Haar measure on `G ⧸ Γ`, also when `G ⧸ Γ` is not compact.
 * `MulAction.lintegral_eq_lintegral_automorphize`: Weil's formula for nonnegative measurable
   functions, for an invariant measure under a countable group action with a fundamental domain.
 * `QuotientGroup.lintegral_eq_lintegral_automorphize`: Weil's formula for nonnegative measurable
@@ -217,7 +219,55 @@ theorem isMulLeftInvariant_quotientMeasure [SMulInvariantMeasure Γ.op G μ]
   rw [hleft, hright, hpre, measure_preimage_mul]
   exact (h𝓕.smul_of_comm g).measure_set_eq h𝓕 (hmk hU) hA
 
-variable [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ]
+variable [LocallyCompactSpace G]
+
+omit [μ.IsMulLeftInvariant] in
+/-- **The quotient measure of a Haar measure is a Haar measure.** Let `Γ` be a countable normal
+subgroup of a locally compact group `G`, let `μ` be a Haar measure on `G` that is invariant under
+right multiplication by `Γ`, and let `𝓕` be a fundamental domain for the right action of `Γ`. The
+image of `μ` restricted to `𝓕` under the projection is a Haar measure on `G ⧸ Γ`; no finiteness of
+`μ 𝓕` is needed. -/
+@[to_additive /-- **The quotient measure of an additive Haar measure is an additive Haar measure.**
+Let `Γ` be a countable normal subgroup of a locally compact additive group `G`, let `μ` be an
+additive Haar measure on `G` that is invariant under right addition of `Γ`, and let `𝓕` be a
+fundamental domain for the action of `Γ` by right addition. The image of `μ` restricted to `𝓕`
+under the projection is an additive Haar measure on `G ⧸ Γ`; no finiteness of `μ 𝓕` is needed. -/]
+theorem isHaarMeasure_quotientMeasure [μ.IsHaarMeasure] [SMulInvariantMeasure Γ.op G μ]
+    (h𝓕 : IsFundamentalDomain Γ.op 𝓕 μ) :
+    ((μ.restrict 𝓕).map (QuotientGroup.mk : G → G ⧸ Γ)).IsHaarMeasure := by
+  have hmk : Measurable (QuotientGroup.mk : G → G ⧸ Γ) := continuous_quotient_mk'.measurable
+  have := h𝓕.isMulLeftInvariant_quotientMeasure
+  set ν := (μ.restrict 𝓕).map (QuotientGroup.mk : G → G ⧸ Γ)
+  have hν {V : Set (G ⧸ Γ)} (hV : IsOpen V) : ν V = μ (QuotientGroup.mk ⁻¹' V ∩ 𝓕) := by
+    rw [map_apply hmk hV.measurableSet, restrict_apply (hmk hV.measurableSet)]
+  -- the image of a relatively compact open neighbourhood `U` of `1` has measure at most `μ U`
+  obtain ⟨K, hK, hK1⟩ := exists_compact_mem_nhds (1 : G)
+  have hUo : IsOpen ((QuotientGroup.mk : G → G ⧸ Γ) '' interior K) :=
+    QuotientGroup.isOpenMap_coe _ isOpen_interior
+  have hU : ν (QuotientGroup.mk '' interior K) < ⊤ := calc
+    ν (QuotientGroup.mk '' interior K) ≤ ∑' γ : Γ.op, μ (γ • interior K ∩ 𝓕) := by
+      rw [hν hUo]
+      refine (measure_mono fun x hx ↦ ?_).trans (measure_iUnion_le _)
+      obtain ⟨⟨y, hy, hyx⟩, hx𝓕⟩ := hx
+      refine mem_iUnion.2 ⟨⟨.op (y⁻¹ * x), Subgroup.mem_op.2 (QuotientGroup.eq.1 hyx)⟩,
+        mem_smul_set.2 ⟨y, hy, ?_⟩, hx𝓕⟩
+      rw [Subgroup.smul_def, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+        mul_inv_cancel_left]
+    _ = μ (interior K) := (h𝓕.measure_eq_tsum _).symm
+    _ < ⊤ := (measure_mono interior_subset).trans_lt hK.measure_lt_top
+  obtain ⟨L, hL1, hLU, hL⟩ := local_compact_nhds (hUo.mem_nhds
+    (mem_image_of_mem _ (mem_interior_iff_mem_nhds.2 hK1)))
+  have hL' : (interior L).Nonempty := ⟨_, mem_interior_iff_mem_nhds.2 hL1⟩
+  refine isHaarMeasure_of_isCompact_nonempty_interior ν L hL hL' (fun h ↦ ?_)
+    ((measure_mono hLU).trans_lt hU).ne
+  -- a nonempty open subset of `G ⧸ Γ` is not null, since its preimage is `Γ`-invariant
+  have h0 := measure_mono_null interior_subset h
+  rw [hν isOpen_interior] at h0
+  refine ((isOpen_interior.preimage QuotientGroup.continuous_mk).measure_ne_zero μ
+    (hL'.preimage QuotientGroup.mk_surjective)) (h𝓕.measure_zero_of_invariant _ (fun γ ↦ ?_) h0)
+  simpa only [QuotientGroup.coe_mk'] using QuotientGroup.sound Γ (interior L) γ
+
+variable [IsFiniteMeasureOnCompacts μ]
 
 /-- Let `Γ` be a countable normal subgroup of a locally compact group `G`, let `μ` be a left
 invariant measure on `G`, finite on compact sets and invariant under right multiplication by `Γ`,
