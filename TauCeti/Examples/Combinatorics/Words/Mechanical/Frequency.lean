@@ -15,11 +15,11 @@ import TauCeti.Dynamics.Rotation.ThreeGap.Golden
 # Worked examples: frequencies of factors of mechanical words
 
 * For a slope `0 < α < 1`, the letter `1` of a lower or upper mechanical word has frequency `α`.
-* For the slope `1/2` the points `{-k α}`, `k ≤ 2`, are only the two points `0` and `1/2`, and the
-  word `10` has frequency `1/2`, in the lower and in the upper word and for every intercept. So the
-  description of the factors covers rational slopes, where points coincide.
 * The word `01` occurs in the lower word `0101…` of slope `1/2` and intercept `0` at `⌊N/2⌋ + 1`
-  of the positions `0, …, N`, and its frequency is `1/2`.
+  of the positions `0, …, N`. For the slope `1/2` the points `{-k α}`, `k ≤ 2`, are only the two
+  points `0` and `1/2`, and the words `01` and `10` have frequency `1/2`, in the lower and in the
+  upper word and for every intercept. So the description of the factors covers rational slopes,
+  where points coincide.
 * For the slope `1/3` the points `{-k α}`, `k ≤ 3`, are only the three points `0`, `1/3` and
   `2/3`. The lower and upper words of this slope have only the three factors `001`, `010` and
   `100` of length `3`, so complexity `3` and not `4`, and each of them has frequency `1/3`.
@@ -66,23 +66,6 @@ example (h₀ : 0 < α) (h₁ : α < 1)
     (by simp [hO]) (Or.inr ⟨by simp [hO, IsGreatest, h₁.le], rfl⟩)
   have h1 : ⌊1 - α⌋ = 0 := Int.floor_eq_zero_iff.2 ⟨by linarith, by linarith⟩
   simpa [h1] using h
-
-/-- **Check.** The word `10` has frequency `1/2` in the lower and in the upper mechanical word of
-slope `1/2`, for every intercept. The upper word `1010…` and the lower word `0101…` of intercept `0`
-differ at every position. -/
-example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (1 / 2) + ρ⌋ - ⌊(n : ℝ) * (1 / 2) + ρ⌋) ∨
-      ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (1 / 2) + ρ⌉ - ⌈(n : ℝ) * (1 / 2) + ρ⌉) :
-    frequency u [1, 0] = 1 / 2 := by
-  have hle : ∀ x ∈ orbitFract (-(1 / 2)) 3, x ≤ 1 / 2 := by
-    intro x hx
-    obtain ⟨k, hk, rfl⟩ := mem_orbitFract.1 hx
-    interval_cases k <;> norm_num [Int.fract_eq_iff, Int.fract]
-  have hmem : (1 / 2 : ℝ) ∈ orbitFract (-(1 / 2)) 3 :=
-    mem_orbitFract.2 ⟨1, by norm_num, by norm_num [Int.fract_eq_iff]⟩
-  have h := frequency_eq_of_tendsto <| tendsto_occurrenceCount_div (n := 2) hu hmem
-    (Or.inr ⟨⟨hmem, hle⟩, rfl⟩)
-  norm_num [List.range_succ] at h ⊢
-  exact h
 
 /-- **Check.** The factors of length `2` of a mechanical word of slope `2 - φ`, such as the
 Fibonacci word, have two different frequencies, `φ⁻¹ ^ 3` and `φ⁻¹ ^ 2`. -/
@@ -151,11 +134,11 @@ private theorem map_range_three_floor_sub_floor {t : ℝ} {a b c d : ℤ} (h₀ 
     List.map_nil]
   norm_num [h₀, h₁, h₂, h₃]
 
-/-! ### The word `0101…` -/
+/-! ### The slope `1 / 2` -/
 
 /-- **Check.** The word `01` occurs in the lower mechanical word `0101…` of slope `1 / 2` and
 intercept `0` at `⌊N / 2⌋ + 1` of the positions `0, …, N`. -/
-theorem occurrenceCount_lowerMechanical_one_half (N : ℕ) :
+example (N : ℕ) :
     occurrenceCount (lowerMechanical (1 / 2) 0) [0, 1] N = N / 2 + 1 := by
   induction N with
   | zero =>
@@ -166,17 +149,24 @@ theorem occurrenceCount_lowerMechanical_one_half (N : ℕ) :
     simp [List.range_succ, MechanicalWordExamples.lowerMechanical_one_half, -one_div]
     split_ifs with h <;> omega
 
-/-- **Check.** The word `01` has frequency `1 / 2` in the word `0101…`. -/
-example : frequency (lowerMechanical (1 / 2) 0) [0, 1] = 1 / 2 := by
+/-- **Check.** The words `01` and `10` have frequency `1 / 2` in the lower and in the upper
+mechanical word of slope `1 / 2`, for every intercept: they are attached to the two points `0` and
+`1 / 2`, which are the only points `{-k α}`, `0 ≤ k ≤ 2`, so the description of the factors covers
+rational slopes, where points coincide. The upper word `1010…` and the lower word `0101…` of
+intercept `0` differ at every position. -/
+example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (1 / 2) + ρ⌋ - ⌊(n : ℝ) * (1 / 2) + ρ⌋) ∨
+      ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (1 / 2) + ρ⌉ - ⌈(n : ℝ) * (1 / 2) + ρ⌉) :
+    frequency u [0, 1] = 1 / 2 ∧ frequency u [1, 0] = 1 / 2 := by
   have hS : orbitFract (-(1 / 2)) 3 = {0, 1 / 2} := by
     ext x
     simp only [mem_orbitFract, Nat.exists_lt_succ_right, Nat.lt_one_iff, exists_eq_left,
       Finset.mem_insert, Finset.mem_singleton]
     norm_num [Int.fract_eq_iff]
     grind
-  refine frequency_eq_of_orbitFract_eq (Or.inl fun n ↦ lowerMechanical_def _ _ n) hS
-    (t := 0) (by simp) ?_ (Or.inl ⟨1 / 2, by simp, by norm_num, by simp, by ring⟩)
-  norm_num [List.range_succ]
+  exact ⟨frequency_eq_of_orbitFract_eq hu hS (t := 0) (by simp) (by norm_num [List.range_succ])
+      (Or.inl ⟨1 / 2, by simp, by norm_num, by simp, by ring⟩),
+    frequency_eq_of_orbitFract_eq hu hS (t := 1 / 2) (by simp) (by norm_num [List.range_succ])
+      (Or.inr ⟨by norm_num, by ring⟩)⟩
 
 /-! ### The slope `1 / 3` -/
 
@@ -185,8 +175,7 @@ example (n : ℕ) :
     lowerMechanical (1 / 3) 0 n = if n % 3 = 2 then 1 else 0 := by
   have h (m : ℕ) : ⌊(m : ℝ) * (1 / 3) + 0⌋ = m / 3 := by
     rw [show (m : ℝ) * (1 / 3) + 0 = (m : ℝ) / ((3 : ℕ) : ℝ) by push_cast; ring,
-      Int.floor_div_natCast, Int.floor_natCast]
-    rfl
+      Int.floor_div_natCast, Int.floor_natCast, Nat.cast_ofNat]
   have h₁ := h (n + 1)
   push_cast at h₁
   rw [lowerMechanical_def, h₁, h]
@@ -249,7 +238,7 @@ example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (1 / 3) + ρ⌋ - ⌊(n :
 factors `001`, `010`, `100`, `101` of length `3` have the frequencies `√5 - 2`, `(3 - √5) / 2`,
 `√5 - 2` and `(7 - 3 √5) / 2`: the gaps that follow the points `0`, `√5 - 2`, `(√5 - 1) / 2` and
 `(3 √5 - 5) / 2` attached to them. -/
-theorem frequency_two_sub_goldenRatio
+theorem frequency_length_three_of_slope_two_sub_goldenRatio
     (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (2 - φ) + ρ⌋ - ⌊(n : ℝ) * (2 - φ) + ρ⌋) ∨
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (2 - φ) + ρ⌉ - ⌈(n : ℝ) * (2 - φ) + ρ⌉) :
     frequency u [0, 0, 1] = √5 - 2 ∧ frequency u [0, 1, 0] = (3 - √5) / 2 ∧
@@ -285,7 +274,7 @@ theorem frequency_two_sub_goldenRatio
 example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (2 - φ) + ρ⌋ - ⌊(n : ℝ) * (2 - φ) + ρ⌋) ∨
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (2 - φ) + ρ⌉ - ⌈(n : ℝ) * (2 - φ) + ρ⌉) :
     frequency u [0, 1, 0] = φ ^ 2 * frequency u [1, 0, 1] := by
-  obtain ⟨-, h₁, -, h₃⟩ := frequency_two_sub_goldenRatio hu
+  obtain ⟨-, h₁, -, h₃⟩ := frequency_length_three_of_slope_two_sub_goldenRatio hu
   rw [h₁, h₃, goldenRatio]
   linear_combination (3 * √5 - 1) / 8 * Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
 
