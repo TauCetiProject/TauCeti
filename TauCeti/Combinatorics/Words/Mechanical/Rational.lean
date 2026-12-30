@@ -33,17 +33,6 @@ open Rotation
 
 variable {r : ℚ} {ρ : ℝ} {u : ℕ → ℤ} {n : ℕ}
 
-/-- The reduced denominator of a rational slope is a period of either mechanical word,
-for every intercept. -/
-theorem periodic_ratCast (hu : u = lowerMechanical r ρ ∨ u = upperMechanical r ρ) :
-    Periodic u r.den := by
-  have hr : (r.den : ℝ) * r = r.num := by exact_mod_cast r.den_mul_eq_num
-  intro i
-  rw [add_comm]
-  rcases hu with rfl | rfl
-  · rw [lowerMechanical_add, hr, lowerMechanical_add_intCast]
-  · rw [upperMechanical_add, hr, upperMechanical_add_intCast]
-
 /-- For a rational slope, the number of length-`n` factors is the smaller of `n + 1` and
 the reduced denominator. -/
 theorem complexity_ratCast (hu : u = lowerMechanical r ρ ∨ u = upperMechanical r ρ) (n : ℕ) :
