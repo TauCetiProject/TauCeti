@@ -126,6 +126,8 @@ matrix `A` to that with Frobenius matrix `A'`. -/
 def ofMatrixIso {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)} (g : GL (Fin n) Γ(pullback S.hom f, ⊤))
     (h : g * A = A' * g.map (partialFrobeniusAppTop f S ha)) :
     ofMatrix ha c x A ≅ ofMatrix ha c x A' :=
+  -- The chain `ModificationChain.trivial n _` of `ofMatrix` is the constant chain of `𝒪^n`, by
+  -- definition of `trivial` and `const`: all bundles are `𝒪^n` and all modifications identities.
   isoMk ((ModificationChain.const n _).mapIso
       (FixedRank.generalLinearGroupMulEquivAutFree _ n g).asIso) (by
     have hg := FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom g
@@ -195,6 +197,7 @@ theorem nonempty_ofMatrix_iso_iff
   refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ⟨ofMatrixIso g hg⟩⟩
   obtain ⟨g, hg⟩ := FixedRank.exists_freeMatrixHom_eq_hom ((forget _ _ _ _ ⋙
     ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso e)
+  -- As in `ofMatrixIso`, the chain of `ofMatrix` is the constant chain of `𝒪^n`, by definition.
   have h₀ : e.hom.hom.hom.app (Fin.last m) = e.hom.hom.hom.app 0 :=
     ModificationChain.app_eq_app_of_const (E := FixedRank.free _ n) (F := FixedRank.free _ n) hU
       e.hom.hom.hom _ _
@@ -282,6 +285,7 @@ theorem exists_iso_ofMatrix (hU : ∀ j, legsCompl c x j = ⊤) (E : GlobalShtuk
     (e : E.chain.bundle (Fin.last m) ≅ FixedRank.free _ n) :
     ∃ A : GL (Fin n) Γ(pullback S.hom f, ⊤), Nonempty (E ≅ ofMatrix ha c x A) := by
   obtain ⟨e₀, -⟩ := ModificationChain.exists_const_iso_of_eq_top hU E.chain
+  -- As in `ofMatrixIso`, the trivial chain is the constant chain of `𝒪^n`, by definition.
   let e₁ : E.chain ≅ ModificationChain.trivial n (legsCompl c x) :=
     e₀.symm ≪≫ (ModificationChain.const n _).mapIso e
   let b (j : Fin (m + 1)) := (ModificationChain.bundleFunctor n _ j ⋙
