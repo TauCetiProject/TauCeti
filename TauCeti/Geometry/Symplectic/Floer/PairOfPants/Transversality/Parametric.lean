@@ -219,17 +219,18 @@ theorem
         one_ne_zero
   have hσ' := hσ.isNondegenerate
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
-    htor hasBoundedGeometry_cylindricalWeight hΦ.pos (hΦ.contMDiffOn.of_le (by simp))
-    hΦ.isInvertible
+    htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
     (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hz _).comp _
       (hslice z _)).mdifferentiableAt (by simp))
     (fun z hz ↦ hKz 1 z hz _) (fun z hz ↦ hKz Complex.I z hz _)
     (fun z hz ↦ (σ.floerOperator_eq_zero_iff J _ _
       ((hu0.contMDiffOn_one.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
         hz)).mdifferentiableAt one_ne_zero)).2 (hu0.isComplexLinearMap z hz))
-    hΦ.isUniformlyC1On_structure hΦ.isUniformlyC1On_zerothOrder hp hpt
-    isConnected_thricePuncturedSphereReal.isPreconnected hΦ.apply_fiberChartFrame
+    hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1)
+    (hΦ.contMDiffOn.of_le (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
+    (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_fiberChartFrame
     (fun z hz y _ ↦ ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)) hD
-    (hDind.trans_le hind) hO hOne hOS fun z hz ↦ by simpa only [hΦ.apply_zero] using hW z hz
+    ((Int.toNat_eq_zero.2 (hDind.trans_le hind)).trans_lt one_pos) hO hOne hOS
+    fun z hz ↦ by simpa only [hΦ.apply_zero] using hW z hz
 
 end TauCeti.SmoothTwoForm
