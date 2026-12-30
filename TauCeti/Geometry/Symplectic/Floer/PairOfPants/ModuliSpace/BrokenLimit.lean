@@ -41,6 +41,8 @@ The amount `ε` does not depend on the parameter. Unlike
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_of_family`: the Hamiltonian
+  vector fields of a smooth family of perturbations are smooth in the charts of `M`.
 * `TauCeti.SmoothTwoForm.exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants_family`:
   Floer pairs of pants for a compact family of data converge to a broken configuration without
   spheres if less than `ε` of the energy is lost.
@@ -191,7 +193,7 @@ variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {K : P → ℂ �
 omit [T2Space M] [CompactSpace M] [I.Boundaryless] in
 /-- The Hamiltonian vector fields of a smooth family of perturbations on `S × M`, evaluated at a
 tangent vector `w` of the plane, are smooth in the charts of `M`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_family (hω : ω.IsNondegenerate)
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_family (hω : ω.IsNondegenerate)
     (hK : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
       ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
         (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x))

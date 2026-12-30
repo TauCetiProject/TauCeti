@@ -14,9 +14,10 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 # The curvature of a family of perturbations on the pair of pants
 
 Let `K_p` be Hamiltonian perturbations on the pair of pants `S = ℂ ∖ {0, 1}`, with values in the
-functions on a symplectic vector space `V`, which depend on a parameter `p` in an open set `O` of a
-normed space and are `C¹` jointly in `(p, z, x) ∈ O × S × V`. Suppose that every `K_p` is
-`H_{p,q}(t) dt` beyond one height on every end `q`, for Hamiltonians `H_{p,q}` of period one.
+functions on a symplectic vector space `V`, or on a manifold with a nondegenerate two-form, which
+depend on a parameter `p` in an open set `O` of a normed space and are `C¹` jointly in
+`(p, z, x) ∈ O × S × V`. Suppose that every `K_p` is `H_{p,q}(t) dt` beyond one height on every end
+`q`, for Hamiltonians `H_{p,q}` of period one.
 Then the curvature of `K_p` vanishes far out on the ends, and it is continuous in `(p, z, x)`
 (`TauCeti.SymplecticForm.continuousOn_hamiltonianCurvature_family`), so its integral over `S` along
 a map into a compact set is bounded uniformly in the map and in `p`, for `p` in a compact subset of
@@ -29,6 +30,13 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_family`: the uniform
   bound on the integrated curvature.
+
+In the namespace `TauCeti.SmoothTwoForm`:
+
+* `contMDiffAt_perturbation_opens`: a family over an open set of parameters is a family over the
+  manifold of these parameters.
+* `IsNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_family`:
+  the uniform bound on a manifold.
 
 ## References
 
@@ -96,3 +104,62 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
     hM ((p, z), u z) ⟨⟨hp, hz⟩, hu (hTS hz)⟩
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti.SmoothTwoForm
+
+open Floer TopologicalSpace
+
+variable {P E G M : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
+  [ChartedSpace G M] {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
+
+/-- A family of perturbations which is `Cⁿ` jointly in the parameter and a point of the plane times
+`M`, at a parameter in an open set `O`, is `Cⁿ` as a family over the manifold `O`. -/
+theorem contMDiffAt_perturbation_opens {n : WithTop ℕ∞} {O : Opens P} {p : O} {z : ℝ × ℝ} {x : M}
+    {v : ℂ} (hK : ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) n
+      (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (Complex.equivRealProdCLM.symm r.1.2) r.2 v)
+      ((↑p, z), x)) :
+    ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) n
+      (fun r : (O × (ℝ × ℝ)) × M ↦ K r.1.1 (Complex.equivRealProdCLM.symm r.1.2) r.2 v)
+      ((p, z), x) :=
+  hK.comp ((p, z), x) (((contMDiff_subtypeVal.comp (contMDiff_fst.comp contMDiff_fst)).prodMk
+    (contMDiff_snd.comp contMDiff_fst)).prodMk contMDiff_snd).contMDiffAt
+
+namespace IsNondegenerate
+
+/-- **The integrated curvature is uniformly bounded over a compact family, on a manifold.** Let the
+perturbations `K_p`, with values in the functions on a manifold `M` with a nondegenerate two-form,
+be `C¹` jointly in `p`, in the point of `S = ℂ ∖ {0, 1}` and in the point of `M`, for `p` in an open
+set `O`. Let `C ⊆ O` be compact, and suppose that every `K_p` with `p ∈ C` is `H_{p,q}(t) dt` beyond
+the height `T₀` on every end `q`, for `C¹` Hamiltonians `H_{p,q}` of period one. For a compact set
+`Q ⊆ M`, the integral over `S` of the curvature of `K_p` along a map `u : S → M` with values in `Q`
+is bounded by a constant which depends neither on `p ∈ C` nor on `u`. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_family
+    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
+    (hω : ω.IsNondegenerate) {H : P → Puncture → ℝ → M → ℝ} {T₀ : ℝ} {O C : Set P}
+    (hO : IsOpen O) (hC : IsCompact C) (hCO : C ⊆ O)
+    (hK : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (Complex.equivRealProdCLM.symm r.1.2) r.2 v)
+        ((p, z), x))
+    (hKH : ∀ p ∈ C, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H p q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ p ∈ C, ∀ q, Periodic (H p q) 1)
+    (hHs : ∀ p ∈ C, ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H p q))) {Q : Set M}
+    (hQ : IsCompact Q) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ p ∈ C, ∀ u : ℝ × ℝ → M, MapsTo u thricePuncturedSphereReal Q →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ A := by
+  obtain ⟨A, hA, h⟩ :=
+    hω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
+      (N := (⟨O, hO⟩ : Opens P)) (H := fun p ↦ H p)
+      (fun p z hz x v ↦ contMDiffAt_perturbation_opens (hK p p.property z hz x v))
+      (A := Subtype.val ⁻¹' C)
+      (Topology.IsInducing.subtypeVal.isCompact_preimage' hC (by simpa using hCO))
+      (fun p hp ↦ hKH p hp) (fun p hp ↦ hH p hp) (fun p hp ↦ hHs p hp) hQ
+  exact ⟨A, hA, fun p hp ↦ h ⟨p, hCO hp⟩ hp⟩
+
+end IsNondegenerate
+
+end TauCeti.SmoothTwoForm

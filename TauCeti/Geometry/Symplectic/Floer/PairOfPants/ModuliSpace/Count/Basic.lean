@@ -278,7 +278,7 @@ theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic
         (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
     (κ : ∀ q, OrbitCapClass a c (x q)) (L : ℝ) :
     {A | pairOfPantsCount hσ hc hHs K J κ A ≠ 0 ∧ PeriodGroup.area _ _ A < L}.Finite := by
-  refine (finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hnd hσ hJt ha κ L).subset
+  refine (finite_setOf_productClass_eq_and_area_lt hH hHs hnd hK hKH hJ hJe hσ hJt ha κ L).subset
     fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
   obtain ⟨_, u, hu, -, huA, -⟩ :=
     nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsCount_ne_zero hA

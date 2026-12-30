@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Kernel
 public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
-public import TauCeti.RingTheory.NovikovModule.Bilinear
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.Topology
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
@@ -30,7 +30,8 @@ Floer chains of `H_q` modulo two are the completed combinations of the capped co
 
 where `u` runs over the rigid Floer pairs of pants with input orbits `p_0`, `p_1` and output orbit
 `p_∞` for which the cap of `p_∞` is glued from those of `p_0` and `p_1` along `u`. The numbers are
-the counts of `TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `0`, read modulo two.
+the counts of `TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `0`, read modulo two, so this is
+the operation of `TauCeti.Floer.classCountKernel` for these counts.
 
 * **The product is defined.** The energy identity gives `A(p_∞) ≤ A(p_0) + A(p_1) + C` if the
   coefficient is nonzero, with a constant `C` which depends only on `K`. For fixed `p_0` and `p_1`
@@ -121,8 +122,7 @@ number is read as `0` if there are infinitely many such solutions, as in
 def pairOfPantsKernel (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) : ZMod 2 :=
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
-  pairOfPantsCount hσ hc hHs K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0
+  classCountKernel (fun _ κ A ↦ (pairOfPantsCount hσ hc hHs K J κ A : ZMod 2)) p₀ p₁ p₂
 
 /-- The coefficients of the pair-of-pants product at orbits `x_q` with cap classes `κ_q` are the
 counts of `TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `0`, modulo two. -/
@@ -130,18 +130,8 @@ theorem pairOfPantsKernel_mk
     {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
     (κ : ∀ q, OrbitCapClass a c (x q)) :
     pairOfPantsKernel hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ =
-      pairOfPantsCount hσ hc hHs K J κ 0 := by
-  have h : (Puncture.rec ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ :
-      ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) = fun q ↦ ⟨x q, κ q⟩ := by
-    funext q
-    cases q <;> rfl
-  have key (p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t))
-      (hp : p = fun q ↦ ⟨x q, κ q⟩) :
-      pairOfPantsCount hσ hc hHs K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0 =
-        pairOfPantsCount hσ hc hHs K J κ 0 := by
-    subst hp
-    rfl
-  exact congrArg Nat.cast (key _ h)
+      pairOfPantsCount hσ hc hHs K J κ 0 :=
+  classCountKernel_mk _ κ
 
 variable {hσ hc hHs K J}
 
@@ -177,6 +167,17 @@ variable [PathConnectedSpace M]
 
 variable (hσ hc hHs K J)
 
+/-- The counts modulo two satisfy the recapping law of
+`TauCeti.SmoothTwoForm.pairOfPantsCount_vadd`, in the form in which `TauCeti.Floer.classCountKernel`
+uses it. -/
+private theorem natCast_pairOfPantsCount_vadd
+    (x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
+    (κ : ∀ q, OrbitCapClass a c (x q)) (A : SphericalPeriodGroup a c)
+    (B : Puncture → SphericalPeriodGroup a c) :
+    (pairOfPantsCount hσ hc hHs K J (fun q ↦ B q +ᵥ κ q) A : ZMod 2) =
+      pairOfPantsCount hσ hc hHs K J κ (A + B .zero + B .one - B .inf) := by
+  rw [pairOfPantsCount_vadd]
+
 /-- **The recapping law of the coefficients.** Recapping the inputs by `B₀` and `B₁`, and the output
 by `B₀ + B₁`, does not change the coefficients of the pair-of-pants product. -/
 theorem pairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a c)
@@ -187,14 +188,9 @@ theorem pairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a c)
     (x₂ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
     (κ₂ : OrbitCapClass a c x₂) :
     pairOfPantsKernel hσ hc hHs K J ⟨x₀, B₀ +ᵥ κ₀⟩ ⟨x₁, B₁ +ᵥ κ₁⟩ ⟨x₂, (B₀ + B₁) +ᵥ κ₂⟩ =
-      pairOfPantsKernel hσ hc hHs K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ := by
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
-    Puncture.rec ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩
-  let B : Puncture → SphericalPeriodGroup a c := Puncture.rec B₀ B₁ (B₀ + B₁)
-  have h := pairOfPantsCount_vadd hσ hc hHs K J (fun q ↦ (p q).2) 0 B
-  rw [show 0 + B .zero + B .one - B .inf = 0 by simp [B]] at h
-  exact (pairOfPantsKernel_mk hσ hc hHs K J fun q ↦ B q +ᵥ (p q).2).trans
-    ((congrArg _ h).trans (pairOfPantsKernel_mk hσ hc hHs K J fun q ↦ (p q).2).symm)
+      pairOfPantsKernel hσ hc hHs K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ :=
+  classCountKernel_vadd_add (X := fun q t ↦ σ.hamiltonianVectorField (H q t))
+    (natCast_pairOfPantsCount_vadd hσ hc hHs K J) B₀ B₁ x₀ κ₀ x₁ κ₁ x₂ κ₂
 
 /-- Recapping the first input and the output by `B` does not change the coefficients. -/
 @[simp]
@@ -204,8 +200,9 @@ theorem pairOfPantsKernel_vadd_left (B : SphericalPeriodGroup a c)
     (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
     (κ' : OrbitCapClass a c z) :
     pairOfPantsKernel hσ hc hHs K J ⟨y, B +ᵥ κ⟩ p₁ ⟨z, B +ᵥ κ'⟩ =
-      pairOfPantsKernel hσ hc hHs K J ⟨y, κ⟩ p₁ ⟨z, κ'⟩ := by
-  simpa using pairOfPantsKernel_vadd hσ hc hHs K J B 0 y κ p₁.1 p₁.2 z κ'
+      pairOfPantsKernel hσ hc hHs K J ⟨y, κ⟩ p₁ ⟨z, κ'⟩ :=
+  classCountKernel_vadd_left (X := fun q t ↦ σ.hamiltonianVectorField (H q t))
+    (natCast_pairOfPantsCount_vadd hσ hc hHs K J) B y κ p₁ z κ'
 
 /-- Recapping the second input and the output by `B` does not change the coefficients. -/
 @[simp]
@@ -216,8 +213,9 @@ theorem pairOfPantsKernel_vadd_right (B : SphericalPeriodGroup a c)
     (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
     (κ' : OrbitCapClass a c z) :
     pairOfPantsKernel hσ hc hHs K J p₀ ⟨y, B +ᵥ κ⟩ ⟨z, B +ᵥ κ'⟩ =
-      pairOfPantsKernel hσ hc hHs K J p₀ ⟨y, κ⟩ ⟨z, κ'⟩ := by
-  simpa using pairOfPantsKernel_vadd hσ hc hHs K J 0 B p₀.1 p₀.2 y κ z κ'
+      pairOfPantsKernel hσ hc hHs K J p₀ ⟨y, κ⟩ ⟨z, κ'⟩ :=
+  classCountKernel_vadd_right (X := fun q t ↦ σ.hamiltonianVectorField (H q t))
+    (natCast_pairOfPantsCount_vadd hσ hc hHs K J) B p₀ y κ z κ'
 
 /-- **The coefficients at a recapped output.** Relative to reference caps `κ_q`, the coefficient of
 the output recapped by `B` is the count of rigid Floer pairs of pants in the class `-B`. -/
@@ -225,10 +223,8 @@ theorem pairOfPantsKernel_vadd_inf
     {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
     pairOfPantsKernel hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, B +ᵥ κ .inf⟩ =
-      pairOfPantsCount hσ hc hHs K J κ (-B) := by
-  have h := pairOfPantsKernel_mk hσ hc hHs K J fun q ↦ (Puncture.rec 0 0 B : Puncture → _) q +ᵥ κ q
-  rw [pairOfPantsCount_vadd] at h
-  simpa using h
+      pairOfPantsCount hσ hc hHs K J κ (-B) :=
+  classCountKernel_vadd_inf (natCast_pairOfPantsCount_vadd hσ hc hHs K J) κ B
 
 end Recapping
 
@@ -346,19 +342,10 @@ theorem pairOfPantsKernel_mem_novikovModule
     (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
       ((hHs .inf).of_le (by simp)) fun γ hγ ↦
         hnd .inf γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
-  -- Fix a reference cap `k y` of every output orbit `y`.
-  let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
-    OrbitCapClass a c y := Classical.arbitrary _
-  refine (mem_iff_forall_finite_vadd_lt
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf)) k _).2 fun y C ↦ ?_
-  -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
-    Puncture.rec p₀ p₁ ⟨y, k y⟩
-  refine ((finite_setOf_pairOfPantsCount_ne_zero_and_area_lt hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
-    (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · exact fun h₀ ↦ hne ((pairOfPantsKernel_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B).trans
-      (by simp [h₀]))
-  · simpa using hC
+  exact classCountKernel_mem_novikovModule (natCast_pairOfPantsCount_vadd hσ hc hHs K J)
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf))
+    (fun _ κ L ↦ (finite_setOf_pairOfPantsCount_ne_zero_and_area_lt hσ ha hc hK hKH hH hHs hJ hJt
+      hJe hnd κ L).subset fun _ h ↦ ⟨fun h₀ ↦ h.1 (by simp [h₀]), h.2⟩) p₀ p₁
 
 variable [∀ q, Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)]
@@ -464,21 +451,9 @@ theorem coeff_coordinates_pairOfPantsProduct_basis
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero)) (κ .zero) (y .zero))
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one)) (κ .one) (y .one)))
       (y .inf)).coeff B =
-      pairOfPantsCount hσ hc hHs K J (fun q ↦ κ q (y q)) (-B) := by
-  classical
-  have (q : Puncture) := Fintype.ofFinite
-    (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
-  obtain ⟨C, hn⟩ :=
-    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe
-  rw [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hn,
-    coordinates_kernelProduct (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero))
-      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one))
-      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf))
-      hn _ (pairOfPantsKernel_vadd_left hσ hc hHs K J) (pairOfPantsKernel_vadd_right hσ hc hHs K J)
-      (κ .zero) (κ .one) (κ .inf), coordinates_basis, coordinates_basis]
-  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true, kernelMatrix_coeff]
-  exact pairOfPantsKernel_vadd_inf hσ hc hHs K J (fun q ↦ κ q (y q)) B
+      pairOfPantsCount hσ hc hHs K J (fun q ↦ κ q (y q)) (-B) :=
+  coeff_coordinates_novikovKernelProduct_classCountKernel_basis
+    (natCast_pairOfPantsCount_vadd hσ hc hHs K J) _ _ _ _ _ κ y B
 
 /-- **The product shifts the action filtration.** Suppose that the integrated curvature of `K` along
 every map `S → M` is at least `-C`. The product of chains supported on capped orbits of action at
