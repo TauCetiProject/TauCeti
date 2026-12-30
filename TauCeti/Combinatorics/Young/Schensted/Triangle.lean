@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Young.Covers
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 
 import TauCeti.Combinatorics.Young.Schensted.Bumping
-import TauCeti.Data.List.Standardize
+import TauCeti.Data.Fin.Tuple.Standardize
 
 /-!
 # The triangle of shapes of a word
@@ -35,10 +35,11 @@ smallest letter (`List.wordShape_filter_gt_covBy`). The two deletions are compar
 
 ## Implementation notes
 
-The tableaux are compared without slides. Deleting the smallest letter `a` from a tableau amounts to
-inserting the rest of its first row into the lower rows. By the row bumping lemma the largest
-letter `b` leaves its row at most once in the course of these insertions. So `b` ends in the row
-of the original tableau in which it was, or one row higher and then in the same column.
+The tableaux are compared without slides. Deleting the smallest letter `a` from a word amounts, in
+its insertion tableau, to inserting the rest of the first row into the lower rows. By the row
+bumping lemma the largest letter `b` leaves its row at most once in the course of these insertions
+(`TauCeti.exists_foldl_rowInsert_appendToRow`). So `b` ends in the row of the original tableau in
+which it was, or one row higher and then in the same column.
 
 ## Main definitions
 
@@ -68,221 +69,95 @@ namespace TauCeti
 
 variable {α : Type*} [LinearOrder α]
 
-/-! ### The largest letter during the insertion of a weakly increasing word -/
+/-! ### Deleting the smallest letter of a word -/
 
-/-- Inserting a letter less than `b` into rows with entries less than `b` keeps this bound. -/
-private theorem lt_of_mem_flatten_rowInsert {b x z : α} {rows : List (List α)} (hx : x < b)
-    (h : ∀ y ∈ rows.flatten, y < b) (hz : z ∈ (rowInsert x rows).flatten) : z < b := by
-  obtain rfl | hz := mem_cons.mp ((flatten_rowInsert_perm x _).mem_iff.mp hz)
-  · exact hx
-  · exact h z hz
+/-- If `a` is a lower bound for the letters of a word, then deleting all letters `a` from the word
+amounts, in its insertion tableau, to inserting the entries larger than `a` of the first row into
+the lower rows. -/
+private theorem robinsonSchensted_filter_gt_fst {w : List α} {a : α} (ha : ∀ x ∈ w, a ≤ x) :
+    (robinsonSchensted (w.filter (a < ·))).1 =
+      (((robinsonSchensted w).1.headD []).filter (a < ·)).foldl (fun T y => rowInsert y T)
+        (robinsonSchensted w).1.tail := by
+  have hIoi : {x | decide (a < x) = true}.OrdConnected := by
+    simpa only [decide_eq_true_eq, Set.Ioi_def] using Set.ordConnected_Ioi
+  rw [((knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w).filter hIoi).robinsonSchensted_fst_eq]
+  have hflat (z) (hz : z ∈ (robinsonSchensted w).1.flatten) : a ≤ z :=
+    ha z ((flatten_robinsonSchensted_fst_perm w).subset hz)
+  have hT := isTableauRows_robinsonSchensted_fst w
+  generalize (robinsonSchensted w).1 = T at *
+  obtain _ | ⟨_ | ⟨c, row⟩, rows⟩ := T
+  · simp
+  · exact absurd mem_cons_self hT.nil_notMem
+  have hrows (z) (hz : z ∈ rows.rowsKnuthReadingWord) : a < z :=
+    (hflat c (by simp)).trans_lt (hT.lt_of_mem_flatten (by simpa using hz))
+  rw [rowsKnuthReadingWord_cons, filter_append,
+    filter_eq_self.mpr fun z hz => decide_eq_true (hrows z hz), robinsonSchensted_append_fst,
+    hT.tail.robinsonSchensted_rowsKnuthReadingWord, headD_cons, tail_cons]
 
-/-- After the insertion of `x`, the insertion of further weakly increasing letters leaves a larger
-letter `b` at the end of its row `s`, if the insertion of `x` ended above row `s`. -/
-private theorem foldl_rowInsert_appendToRow_of_rowInsertIndex_lt {b : α} {s : ℕ} {x : α}
-    {xs : List α} {rows : List (List α)} (hrows : rows.IsTableauRows)
-    (hs : rowInsertIndex x rows < s) (hs' : s ≤ (rowInsert x rows).length)
-    (hxs : (x :: xs).SortedLE) (hb : ∀ y ∈ xs, y < b)
-    (h : ∀ z ∈ (rowInsert x rows).flatten, z < b) :
-    s ≤ (xs.foldl (fun T y => rowInsert y T) (rowInsert x rows)).length ∧
-      xs.foldl (fun T y => rowInsert y T) (appendToRow b s (rowInsert x rows)) =
-        appendToRow b s (xs.foldl (fun T y => rowInsert y T) (rowInsert x rows)) := by
-  induction xs generalizing x rows with
-  | nil => exact ⟨hs', rfl⟩
-  | cons y xs ih =>
-    have hxy : x ≤ y := by grind
-    have hy : rowInsertIndex y (rowInsert x rows) < s :=
-      (rowInsertIndex_le_of_le hrows.sortedLE hxy).trans_lt hs
-    rw [foldl_cons, foldl_cons, rowInsert_appendToRow (hb y mem_cons_self) h, ite_eq_right hy.ne]
-    have hs'' := le_length_rowInsert y hs'
-    rw [ite_eq_right hy.ne] at hs''
-    exact ih (hrows.rowInsert x) hy hs'' (by grind) (fun z hz => hb z (mem_cons_of_mem _ hz))
-      fun _ => lt_of_mem_flatten_rowInsert (hb y mem_cons_self) h
-
-/-- The insertion of a weakly increasing word into a tableau leaves a larger letter `b`, at the end
-of row `s`, in its cell or moves it to the next row. -/
-private theorem exists_foldl_rowInsert_appendToRow {b : α} {s : ℕ} {xs : List α}
-    {rows : List (List α)} (hrows : rows.IsTableauRows) (hs : s ≤ rows.length)
-    (hxs : xs.SortedLE) (hb : ∀ y ∈ xs, y < b) (h : ∀ z ∈ rows.flatten, z < b) :
-    ∃ t ≤ (xs.foldl (fun T y => rowInsert y T) rows).length,
-      xs.foldl (fun T y => rowInsert y T) (appendToRow b s rows) =
-        appendToRow b t (xs.foldl (fun T y => rowInsert y T) rows) ∧
-      (t = s + 1 ∨ t = s ∧ ((xs.foldl (fun T y => rowInsert y T) rows).getD s []).length =
-        (rows.getD s []).length) := by
-  induction xs generalizing rows with
-  | nil => exact ⟨s, hs, rfl, .inr ⟨rfl, rfl⟩⟩
-  | cons x xs ih =>
-    have h' : ∀ z ∈ (rowInsert x rows).flatten, z < b := fun _ =>
-      lt_of_mem_flatten_rowInsert (hb x mem_cons_self) h
-    have hle := le_length_rowInsert x hs
-    have hb' : ∀ y ∈ xs, y < b := fun y hy => hb y (mem_cons_of_mem _ hy)
-    simp only [foldl_cons]
-    rw [rowInsert_appendToRow (hb x mem_cons_self) h]
-    by_cases hx : rowInsertIndex x rows = s
-    · rw [ite_eq_left hx] at hle ⊢
-      obtain ⟨hlen, heq⟩ :=
-        foldl_rowInsert_appendToRow_of_rowInsertIndex_lt hrows (by omega) hle hxs hb' h'
-      exact ⟨s + 1, hlen, heq, .inl rfl⟩
-    · rw [ite_eq_right hx] at hle ⊢
-      obtain ⟨t, ht, heq, hts⟩ := ih (hrows.rowInsert x) hle (by grind) hb' h'
-      exact ⟨t, ht, heq, by rwa [length_getD_rowInsert, ite_eq_right (Ne.symm hx), add_zero] at hts⟩
-
-/-! ### Deleting the smallest letter of a tableau -/
-
-/-- Deleting the first entry `a` of a tableau, if all other entries are larger, amounts to inserting
-the rest of the first row into the lower rows. -/
-private theorem robinsonSchensted_filter_gt_rowsKnuthReadingWord_cons_fst {a : α} {row : List α}
-    {rows : List (List α)} (hrows : rows.IsTableauRows) (ha : ∀ z ∈ row, a < z)
-    (ha' : ∀ z ∈ rows.flatten, a < z) :
-    (robinsonSchensted (((a :: row) :: rows).rowsKnuthReadingWord.filter (a < ·))).1 =
-      row.foldl (fun T y => rowInsert y T) rows := by
-  rw [rowsKnuthReadingWord_cons, filter_append, filter_cons_of_neg (by simp),
-    filter_eq_self.mpr fun z hz => decide_eq_true (ha' z (by simpa using hz)),
-    filter_eq_self.mpr (by simpa using ha), robinsonSchensted_append_fst,
-    hrows.robinsonSchensted_rowsKnuthReadingWord]
-
-/-- When the smallest letter `a` of a tableau is deleted, the largest letter `b`, at the end of row
-`s`, stays in its row or moves up by one cell. -/
-private theorem exists_robinsonSchensted_filter_gt_appendToRow {a b : α} {s : ℕ} {row : List α}
-    {rows : List (List α)} (hs : s ≤ rows.length + 1) (hab : a < b)
-    (h : ((a :: row) :: rows).IsTableauRows)
-    (h' : (appendToRow b s ((a :: row) :: rows)).IsTableauRows)
-    (hb : ∀ z ∈ ((a :: row) :: rows).flatten, z < b) (ha : ∀ z ∈ row, a < z) :
-    ∃ t ≤ (row.foldl (fun T y => rowInsert y T) rows).length,
-      (robinsonSchensted
-        ((appendToRow b s ((a :: row) :: rows)).rowsKnuthReadingWord.filter (a < ·))).1 =
-          appendToRow b t (row.foldl (fun T y => rowInsert y T) rows) ∧
-      (t = s ∨ s = t + 1 ∧ ((row.foldl (fun T y => rowInsert y T) rows).getD t []).length =
-        (((a :: row) :: rows).getD s []).length) := by
-  have ha' (z : α) (hz : z ∈ rows.flatten) : a < z := h.lt_of_mem_flatten hz
-  have hrow (z : α) (hz : z ∈ row) : z < b := hb z (by simp [hz])
-  have hrows (z : α) (hz : z ∈ rows.flatten) : z < b := hb z (by
-    rw [flatten_cons]; exact mem_append_right _ hz)
+/-- Let `a` be a lower bound for the letters of a word, and `b > a` its largest letter, occurring
+once. The cell of `b` in the insertion tableau lies in some row `s`, and after the deletion of all
+letters `a` in some row `t`. Either `t = s`, or `s = t + 1` and the two cells lie in the same
+column. -/
+private theorem exists_robinsonSchensted_fst_eq_appendToRow {w : List α} {a b : α} (hab : a < b)
+    (hw : ∀ x ∈ w, a ≤ x ∧ x ≤ b) (hb : w.count b = 1) :
+    ∃ s ≤ (robinsonSchensted (w.filter (· < b))).1.length,
+      ∃ t ≤ (robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1.length,
+        (robinsonSchensted w).1 = appendToRow b s (robinsonSchensted (w.filter (· < b))).1 ∧
+        (robinsonSchensted (w.filter (a < ·))).1 =
+          appendToRow b t (robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1 ∧
+        (t = s ∨ s = t + 1 ∧
+          ((robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1.getD t []).length =
+            ((robinsonSchensted (w.filter (· < b))).1.getD s []).length) := by
+  obtain ⟨s, hs, heq⟩ := exists_robinsonSchensted_filter_le_fst_eq_appendToRow hb
+  rw [filter_eq_self.mpr fun x hx => decide_eq_true (hw x hx).2] at heq
+  have hflat (z) (hz : z ∈ (robinsonSchensted (w.filter (· < b))).1.flatten) : z < b :=
+    lt_of_mem_flatten_robinsonSchensted_filter_lt hz
+  have hle (z) (hz : z ∈ (robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1.headD []) :
+      z ≤ b :=
+    le_of_mem_headD_robinsonSchensted_filter_lt (w := w.filter (a < ·))
+      (by simpa only [filter_filter, ← Bool.decide_and, and_comm] using hz)
+  have hT := isTableauRows_robinsonSchensted_fst (w.filter (· < b))
+  have hU := robinsonSchensted_filter_gt_fst fun x hx => (hw x hx).1
+  have hV := robinsonSchensted_filter_gt_fst (w := w.filter (· < b)) (a := a) fun x hx =>
+    (hw x (mem_of_mem_filter hx)).1
+  simp only [filter_filter, ← Bool.decide_and] at hV
+  rw [heq] at hU
+  generalize (robinsonSchensted (w.filter (· < b))).1 = T at *
+  generalize (robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1 = U at *
   cases s with
   | zero =>
-    refine ⟨0, Nat.zero_le _, ?_, .inl rfl⟩
-    rw [appendToRow_zero_cons, cons_append,
-      robinsonSchensted_filter_gt_rowsKnuthReadingWord_cons_fst h.tail
-        (by simpa [or_imp, forall_and, hab] using ha) ha', foldl_append]
-    refine rowInsert_of_forall_le fun z hz => ?_
-    rw [← h.tail.robinsonSchensted_rowsKnuthReadingWord, ← robinsonSchensted_append_fst,
-      headD_eq_getD] at hz
-    obtain hz | hz := mem_append.mp
-      ((flatten_robinsonSchensted_fst_perm _).mem_iff.mp (mem_flatten_of_mem_getD hz))
-    · exact (hrows z (by simpa using hz)).le
-    · exact (hrow z hz).le
+    have hzero : appendToRow b 0 T = (T.headD [] ++ [b]) :: T.tail := by cases T <;> simp
+    have hinsert : (robinsonSchensted (w.filter (a < ·))).1 = rowInsert b U := by
+      simpa [hzero, hab, hV] using hU
+    exact ⟨0, hs, 0, Nat.zero_le _, heq, hinsert.trans (rowInsert_of_forall_le hle), .inl rfl⟩
   | succ s =>
-    rw [appendToRow_succ_cons] at h' ⊢
-    obtain ⟨t, ht, heq, hts⟩ := exists_foldl_rowInsert_appendToRow h.tail (s := s) (by omega)
-      (sortedLE_cons.mp (h.sortedLE _ mem_cons_self)).2 hrow hrows
-    refine ⟨t, ht, ?_, ?_⟩
-    · rw [← heq, robinsonSchensted_filter_gt_rowsKnuthReadingWord_cons_fst h'.tail ha
-        fun z hz => h'.lt_of_mem_flatten hz]
-    · rw [getD_cons_succ]
-      obtain rfl | ⟨rfl, hts⟩ := hts
-      · exact .inl rfl
-      · exact .inr ⟨rfl, hts⟩
+    obtain _ | ⟨row, rows⟩ := T
+    · simp at hs
+    rw [appendToRow_succ_cons, headD_cons, tail_cons] at hU
+    rw [headD_cons, tail_cons] at hV
+    obtain ⟨t, ht, heq', hts⟩ := exists_foldl_rowInsert_appendToRow (s := s) (b := b)
+      hT.tail.sortedLE (by simpa using hs)
+      ((hT.sortedLE _ mem_cons_self).pairwise.filter (a < ·)).sortedLE
+      (fun y hy => hflat y (mem_flatten_of_mem mem_cons_self (mem_of_mem_filter hy)))
+      fun z hz => hflat z (mem_append_right _ hz)
+    rw [← hV] at ht heq' hts
+    exact ⟨s + 1, hs, t, ht, heq, hU.trans heq', by grind⟩
 
-/-- If the smallest letter `a` of a tableau occurs once, it is the first entry of the first row, and
-the other entries of this row are larger. -/
-private theorem exists_eq_cons_cons_of_count_eq_one {a : α} {T : List (List α)}
-    (hT : T.IsTableauRows) (hcount : T.flatten.count a = 1) (hmin : ∀ z ∈ T.flatten, a ≤ z) :
-    ∃ row rows, T = (a :: row) :: rows ∧ ∀ z ∈ row, a < z := by
-  have hmem : a ∈ T.flatten := count_pos_iff.mp (hcount ▸ one_pos)
-  obtain _ | ⟨_ | ⟨a', row⟩, rows⟩ := T
-  · simp at hmem
-  · exact absurd mem_cons_self hT.nil_notMem
-  obtain rfl : a = a' := by
-    refine (hmin a' (by simp)).antisymm ?_
-    obtain hmem | hmem := mem_append.mp hmem
-    · obtain rfl | hmem := mem_cons.mp hmem
-      · exact le_rfl
-      · exact rel_of_pairwise_cons (hT.sortedLE _ mem_cons_self).pairwise hmem
-    · exact (hT.lt_of_mem_flatten hmem).le
-  refine ⟨row, rows, rfl, fun z hz => (hmin z (by simp [hz])).lt_of_ne fun h => ?_⟩
-  have := count_pos_iff.mpr (h ▸ hz)
-  simp only [flatten_cons, cons_append, count_cons_self, count_append] at hcount
-  omega
-
-/-- Let `a` be the smallest and `b` the largest letter of a word, each occurring once. The cell of
-`b` in the insertion tableau lies in some row `s`, and after the deletion of `a` in some row `t`.
-Either `t = s`, or `s = t + 1` and the two cells lie in the same column. -/
+/-- Let `a` be a lower bound for the letters of a word, and `b > a` its largest letter, occurring
+once. The letter `b` adds a cell in some row `s` to the shape of the other letters, and after the
+deletion of all letters `a` it adds a cell in some row `t`. Either `t = s`, or `s = t + 1` and the
+two cells lie in the same column. -/
 private theorem exists_rowLen_wordShape_eq {w : List α} {a b : α} (hab : a < b)
-    (hw : ∀ x ∈ w, a ≤ x ∧ x ≤ b) (ha : w.count a = 1) (hb : w.count b = 1) :
+    (hw : ∀ x ∈ w, a ≤ x ∧ x ≤ b) (hb : w.count b = 1) :
     ∃ s t, (∀ i, w.wordShape.rowLen i =
           (w.filter (· < b)).wordShape.rowLen i + if i = s then 1 else 0) ∧
       (∀ i, (w.filter (a < ·)).wordShape.rowLen i =
           (w.filter fun x => a < x ∧ x < b).wordShape.rowLen i + if i = t then 1 else 0) ∧
       (t = s ∨ s = t + 1 ∧ (w.filter fun x => a < x ∧ x < b).wordShape.rowLen t =
         (w.filter (· < b)).wordShape.rowLen s) := by
-  obtain ⟨s, hs, heq⟩ := exists_robinsonSchensted_filter_le_fst_eq_appendToRow hb
-  rw [filter_eq_self.mpr fun x hx => decide_eq_true (hw x hx).2] at heq
-  have hflat (z : α) (hz : z ∈ (robinsonSchensted (w.filter (· < b))).1.flatten) :
-      z ∈ w ∧ z < b := by
-    simpa using (flatten_robinsonSchensted_fst_perm _).mem_iff.mp hz
-  have hcount : (robinsonSchensted (w.filter (· < b))).1.flatten.count a = 1 := by
-    rw [(flatten_robinsonSchensted_fst_perm _).count_eq, count_filter (by simpa using hab), ha]
-  have hT := isTableauRows_robinsonSchensted_fst (w.filter (· < b))
-  have hKnuth := knuthEquiv_rowsKnuthReadingWord_robinsonSchensted (w.filter (· < b))
-  have hKnuth' := knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w
-  rw [heq] at hKnuth'
-  have hlen := rowLen_wordShape (w.filter (· < b))
-  have hfilter : (w.filter fun x => a < x ∧ x < b) = (w.filter (· < b)).filter (a < ·) := by
-    rw [filter_filter]
-    exact filter_congr fun x _ => by simp
-  have hT' := isTableauRows_robinsonSchensted_fst w
-  have hwlen := rowLen_wordShape w
-  rw [heq] at hT' hwlen
-  generalize (robinsonSchensted (w.filter (· < b))).1 = T at *
-  obtain ⟨row, rows, rfl, ha'⟩ :=
-    exists_eq_cons_cons_of_count_eq_one hT hcount fun z hz => (hw z (hflat z hz).1).1
-  obtain ⟨t, ht, hta, hts⟩ := exists_robinsonSchensted_filter_gt_appendToRow hs hab hT hT'
-    (fun z hz => (hflat z hz).2) ha'
-  have hIoi : {x | decide (a < x) = true}.OrdConnected := by
-    simpa only [decide_eq_true_eq, Set.Ioi_def] using Set.ordConnected_Ioi
-  have hU := (hKnuth'.filter hIoi).robinsonSchensted_fst_eq.trans hta
-  have hV := (hKnuth.filter hIoi).robinsonSchensted_fst_eq.trans
-    (robinsonSchensted_filter_gt_rowsKnuthReadingWord_cons_fst hT.tail ha'
-      fun z hz => hT.lt_of_mem_flatten hz)
-  rw [← hfilter] at hV
-  refine ⟨s, t, fun i => ?_, fun i => ?_, ?_⟩
-  · rw [hwlen, hlen, length_getD_appendToRow b hs]
-  · rw [rowLen_wordShape, hU, rowLen_wordShape, hV, length_getD_appendToRow b ht]
-  · rwa [rowLen_wordShape, hV, hlen]
-
-/-- The local rule for the smallest letter `a` and the largest letter `b` of a word, each
-occurring once, supposing that deleting `a` from the word without `b` removes one cell from the
-shape. -/
-private theorem covBy_and_covBy_wordShape_iff {w : List α} {a b : α} (hab : a < b)
-    (hw : ∀ x ∈ w, a ≤ x ∧ x ≤ b) (ha : w.count a = 1) (hb : w.count b = 1)
-    (hcov : (w.filter fun x => a < x ∧ x < b).wordShape ⋖ (w.filter (· < b)).wordShape)
-    (κ : YoungDiagram) :
-    (w.filter fun x => a < x ∧ x < b).wordShape ⋖ κ ∧ κ ⋖ w.wordShape ↔
-      κ = (w.filter (· < b)).wordShape ∨ κ = (w.filter (a < ·)).wordShape := by
-  obtain ⟨s, t, hs, ht, hst⟩ := exists_rowLen_wordShape_eq hab hw ha hb
-  obtain ⟨hd, hD⟩ := YoungDiagram.isAddable_and_eq_addCell_iff.mpr hs
-  obtain ⟨hc, hC⟩ := YoungDiagram.isAddable_and_eq_addCell_iff.mpr ht
-  obtain ⟨x, hx, hB⟩ := YoungDiagram.covBy_iff.mp hcov
-  rw [hD, hC]
-  rw [hB] at hd hst ⊢
-  generalize (w.filter fun x => a < x ∧ x < b).wordShape = μ at *
-  rw [hx.covBy_and_covBy_addCell_addCell_iff hd]
-  -- Either the largest letter keeps its cell, or its old cell cannot be added before `x`.
-  suffices YoungDiagram.IsAddable μ (s, (μ.addCell x).rowLen s) ∧
-      (s, (μ.addCell x).rowLen s) = (t, μ.rowLen t) ∨
-      ¬ YoungDiagram.IsAddable μ (s, (μ.addCell x).rowLen s) ∧ x = (t, μ.rowLen t) by
-    grind
-  obtain rfl | ⟨rfl, hst⟩ := hst
-  · by_cases hxt : x.1 = t
-    · refine .inr ⟨fun h => hd.notMem ?_, hx.eq_of_fst_eq hc hxt⟩
-      rw [h.eq_of_fst_eq hx hxt.symm]
-      exact YoungDiagram.mem_addCell_self μ x
-    · have : (μ.addCell x).rowLen t = μ.rowLen t := by
-        rw [hx.rowLen_addCell, ite_eq_right hxt]
-      exact .inl (by simpa only [this, and_true] using hc)
-  · rw [← hst] at hd ⊢
-    refine .inr ⟨fun h => hc.notMem (h.mem_above rfl), ?_⟩
-    exact ((hx.mem_addCell_iff.mp (hd.mem_above rfl)).resolve_left hc.notMem).symm
+  obtain ⟨s, hs, t, ht, heq, heq', hst⟩ := exists_robinsonSchensted_fst_eq_appendToRow hab hw hb
+  simp only [rowLen_wordShape, heq, heq']
+  exact ⟨s, t, length_getD_appendToRow b hs, length_getD_appendToRow b ht, hst⟩
 
 end TauCeti
 
@@ -322,8 +197,9 @@ private theorem Nodup.wordShape_filter_gt_covBy {w : List α} (hw : w.Nodup) {a 
       have := ih _ hlt (hw.filter _) (by simpa [hab] using ha) (fun x hx => hmin x (by grind)) rfl
       rw [filter_filter] at this
       simp only [← Bool.decide_and] at this
-      exact ((covBy_and_covBy_wordShape_iff hab (fun x hx => ⟨hmin x hx, hmax x hx⟩)
-        (count_eq_one_of_mem hw ha) (count_eq_one_of_mem hw hb) this _).mpr (.inr rfl)).2
+      obtain ⟨s, t, hs, ht, hst⟩ := exists_rowLen_wordShape_eq hab
+        (fun x hx => ⟨hmin x hx, hmax x hx⟩) (count_eq_one_of_mem hw hb)
+      exact ((YoungDiagram.covBy_and_covBy_iff_of_rowLen this hs ht hst _).mpr (.inr rfl)).2
 
 /-- **Deleting the smallest letter removes one cell**: if `k` occurs once in a word, the shape of
 the letters at least `k` covers the shape of the letters greater than `k` in Young's lattice. -/
@@ -379,12 +255,14 @@ theorem covBy_and_covBy_wordShape_filter_iff {w : List α} {a b : α} (hab : a <
   have h₃ := h (fun x => a ≤ x ∧ x ≤ b) (a < ·) (fun x => a < x ∧ x ≤ b) (by grind)
   have h₄ := h (· < b) (a < ·) (fun x => a < x ∧ x < b) (by grind)
   have h₅ := h (· < b) (a ≤ ·) (fun x => a ≤ x ∧ x < b) (by grind)
-  have := covBy_and_covBy_wordShape_iff hab (w := w.filter fun x => a ≤ x ∧ x ≤ b) (by simp)
-    (by rw [count_filter (by simp [hab.le]), ha]) (by rw [count_filter (by simp [hab.le]), hb])
-    (by
-      rw [h₁, h₂, ← h₄, ← h₅]
-      exact wordShape_filter_gt_covBy (by rw [count_filter (by simpa using hab), ha])) κ
-  rwa [h₁, h₂, h₃] at this
+  obtain ⟨s, t, hs, ht, hst⟩ := exists_rowLen_wordShape_eq hab
+    (w := w.filter fun x => a ≤ x ∧ x ≤ b) (by simp) (by rw [count_filter (by simp [hab.le]), hb])
+  rw [h₂] at hs hst
+  rw [h₁, h₃] at ht
+  rw [h₁] at hst
+  refine YoungDiagram.covBy_and_covBy_iff_of_rowLen ?_ hs ht hst κ
+  rw [← h₄, ← h₅]
+  exact wordShape_filter_gt_covBy (by rw [count_filter (by simpa using hab), ha])
 
 /-! ### The triangle of shapes -/
 
@@ -410,13 +288,9 @@ theorem shapeTriangle_of_forall_mem (h : ∀ x ∈ w, k ≤ x ∧ x < j) :
   rw [shapeTriangle_def, filter_eq_self.mpr fun x hx => decide_eq_true (h x hx)]
 
 /-- On and below the diagonal, the triangle of shapes consists of empty diagrams. -/
+@[simp]
 theorem shapeTriangle_of_le (w : List ℕ) (h : j ≤ k) : w.shapeTriangle k j = ⊥ := by
   rw [shapeTriangle_def, filter_eq_nil_iff.mpr (by grind), wordShape_nil]
-
-/-- The diagonal of the triangle of shapes consists of empty diagrams. -/
-@[simp]
-theorem shapeTriangle_self (w : List ℕ) (k : ℕ) : w.shapeTriangle k k = ⊥ :=
-  w.shapeTriangle_of_le le_rfl
 
 /-- The diagram at `(k, j)` has one cell for each letter in `[k, j)`. -/
 @[simp]

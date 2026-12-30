@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.Combinatorics.Young.Schensted.KnuthEquiv
 public import TauCeti.Combinatorics.Young.Schensted.Shape
 
+import TauCeti.Data.List.Sort
 import TauCeti.Data.Multiset.Count.LE
 
 /-!
@@ -153,12 +154,9 @@ theorem knuthEquiv_iff_forall_wordShape_filter_le_eq {u w : List α} :
   refine ⟨fun h a => (h.filter (hlower a).ordConnected).wordShape_eq, fun h => ?_⟩
   have hu := isTableauRows_robinsonSchensted_fst u
   have hw := isTableauRows_robinsonSchensted_fst w
-  refine knuthEquiv_of_robinsonSchensted_fst_eq (eq_of_forall_getD_eq hu.nil_notMem hw.nil_notMem
-    fun r => (Multiset.coe_eq_coe.mp ?_).eq_of_sortedLE (hu.sortedLE_getD r) (hw.sortedLE_getD r))
-  refine Multiset.eq_of_forall_mem_countP_ge_eq (α := αᵒᵈ) fun a _ => ?_
-  have := congrArg (YoungDiagram.rowLen · r) (h a)
-  simp only [rowLen_wordShape_filter (hlower a)] at this
-  -- In the order dual, the elements at least `a` are those at most `a`.
-  exact this
+  refine knuthEquiv_of_robinsonSchensted_fst_eq (eq_of_forall_getD_perm hu.nil_notMem hw.nil_notMem
+    hu.sortedLE hw.sortedLE fun r => Multiset.coe_eq_coe.mp (Multiset.ext_countP_le fun a => ?_))
+  simpa only [rowLen_wordShape_filter (hlower a), Multiset.coe_countP] using
+    congrArg (YoungDiagram.rowLen · r) (h a)
 
 end List

@@ -28,6 +28,8 @@ time, which is how standard tableaux enter.
   cell or, read downwards, erases one corner.
 * `YoungDiagram.IsAddable.covBy_and_covBy_addCell_addCell_iff`: the one or two diagrams between
   `μ` and the diagram obtained from it by adding two cells in succession.
+* `YoungDiagram.covBy_and_covBy_iff_of_rowLen`: a local rule, in terms of the rows of the added
+  cells.
 * `YoungDiagram.instGradeMinOrder`: Young's lattice is graded by the number of cells.
 * `YoungDiagram.encard_upperCovers`, `YoungDiagram.encard_lowerCovers`: a diagram is covered by as
   many diagrams as it has addable cells, and covers as many as it has corners.
@@ -44,7 +46,9 @@ time, which is how standard tableaux enter.
   and `YoungDiagram.addCell`. `YoungDiagram.IsAddable.covBy_and_covBy_addCell_addCell_iff`
   corresponds to `EnumerativeCombinatorics.cells_eq_or_eq_of_mem_Icc` and
   `EnumerativeCombinatorics.nonempty_orderIso_iff` in
-  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/GrowthLocalRule.lean`.
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/GrowthLocalRule.lean`, and
+  `YoungDiagram.covBy_and_covBy_iff_of_rowLen` to `EnumerativeCombinatorics.localRule_of_cells`
+  there, restated with row lengths and proved differently.
 -/
 
 public section
@@ -98,6 +102,36 @@ theorem IsAddable.covBy_and_covBy_addCell_addCell_iff {κ : YoungDiagram} {c d :
         addCell μ c ⊓ addCell μ d ⋖ addCell μ c)
       rw [sup_comm, addCell_sup, sup_of_le_right (le_addCell μ c)] at h
       exact ⟨hd'.covBy_addCell, h⟩
+
+/-- **The local rule in terms of row lengths.** Let `ν` cover `μ`, let `ν'` arise from `μ` by adding
+a cell in row `t`, and `ρ` from `ν` by adding a cell in row `s`. If `s = t`, or if `s = t + 1` and
+the two cells lie in the same column, then the diagrams strictly between `μ` and `ρ` are exactly `ν`
+and `ν'`, which may coincide. -/
+theorem covBy_and_covBy_iff_of_rowLen {ν' ρ : YoungDiagram} {s t : ℕ} (hν : μ ⋖ ν)
+    (hρ : ∀ i, ρ.rowLen i = ν.rowLen i + if i = s then 1 else 0)
+    (hν' : ∀ i, ν'.rowLen i = μ.rowLen i + if i = t then 1 else 0)
+    (hst : t = s ∨ s = t + 1 ∧ μ.rowLen t = ν.rowLen s) (κ : YoungDiagram) :
+    μ ⋖ κ ∧ κ ⋖ ρ ↔ κ = ν ∨ κ = ν' := by
+  obtain ⟨hd, rfl⟩ := isAddable_and_eq_addCell_iff.mpr hρ
+  obtain ⟨hc, rfl⟩ := isAddable_and_eq_addCell_iff.mpr hν'
+  obtain ⟨x, hx, rfl⟩ := covBy_iff.mp hν
+  rw [hx.covBy_and_covBy_addCell_addCell_iff hd]
+  -- Either the second cell can also be added to `μ` first, or it cannot be added before `x`.
+  suffices IsAddable μ (s, (μ.addCell x).rowLen s) ∧
+      (s, (μ.addCell x).rowLen s) = (t, μ.rowLen t) ∨
+      ¬ IsAddable μ (s, (μ.addCell x).rowLen s) ∧ x = (t, μ.rowLen t) by
+    grind
+  obtain rfl | ⟨rfl, hst⟩ := hst
+  · by_cases hxt : x.1 = t
+    · refine .inr ⟨fun h ↦ hd.notMem ?_, hx.eq_of_fst_eq hc hxt⟩
+      rw [h.eq_of_fst_eq hx hxt.symm]
+      exact mem_addCell_self μ x
+    · have : (μ.addCell x).rowLen t = μ.rowLen t := by
+        rw [hx.rowLen_addCell, ite_eq_right hxt]
+      exact .inl (by simpa only [this, and_true] using hc)
+  · rw [← hst] at hd ⊢
+    refine .inr ⟨fun h ↦ hc.notMem (h.mem_above rfl), ?_⟩
+    exact ((hx.mem_addCell_iff.mp (hd.mem_above rfl)).resolve_left hc.notMem).symm
 
 /-- The diagrams covering `μ` in Young's lattice are the diagrams `addCell μ c`, one for each
 addable cell `c` of `μ`. -/

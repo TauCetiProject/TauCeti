@@ -149,18 +149,10 @@ theorem IsTableauRows.tail {row : List α} {rows : List (List α)}
 /-- The first entry of a tableau is less than every entry of the rows below the first row. -/
 theorem IsTableauRows.lt_of_mem_flatten {a z : α} {row : List α} {rows : List (List α)}
     (h : IsTableauRows ((a :: row) :: rows)) (hz : z ∈ rows.flatten) : a < z := by
-  induction rows generalizing a row with
-  | nil => simp at hz
-  | cons lower rows ih =>
-    obtain ⟨-, -, habove, hrows⟩ := isTableauRows_cons.mp h
-    obtain ⟨hne, hs, -⟩ := isTableauRows_cons.mp hrows
-    obtain ⟨b, lower, rfl⟩ := exists_cons_of_ne_nil hne
-    have hab := (isRowAboveBy_cons_cons.mp habove).1
-    obtain hz | hz := mem_append.mp hz
-    · obtain rfl | hz := mem_cons.mp hz
-      · exact hab
-      · exact hab.trans_le (rel_of_pairwise_cons hs.pairwise hz)
-    · exact hab.trans (ih hrows hz)
+  obtain ⟨_ | ⟨b, lower⟩, hlower, hz⟩ := mem_flatten.mp hz
+  · simp at hz
+  · exact (isRowAboveBy_cons_cons.mp (h.isChain.rel_cons hlower)).1.trans_le
+      ((h.sortedLE _ (mem_cons_of_mem _ hlower)).pairwise.rel_head hz)
 
 /-- **Restricting a tableau to a lower set of letters**, such as the letters less than a bound:
 keeping only the entries in the lower set, and dropping the rows this makes empty, leaves a
@@ -358,8 +350,9 @@ theorem getD_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ 
       | zero => simp [appendToRow]
       | succ i => simpa [appendToRow] using ih (by simpa using hk) i
 
-/-- **Appending to row `k` lengthens this row by one** and no other row. Rows beyond the last one
-are read as empty. -/
+/-- If `k` is at most the number of rows, **appending to row `k` lengthens this row by one** and no
+other row. So row `k` may be the new row just below the last one, but not one beyond it. Rows beyond
+the last one are read as empty. -/
 theorem length_getD_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ rows.length)
     (i : ℕ) : ((appendToRow a k rows).getD i []).length =
       (rows.getD i []).length + if i = k then 1 else 0 := by
@@ -829,6 +822,22 @@ theorem rowInsert_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} (hx :
   simp only [hne, ↓reduceIte]
   exact e₁.symm
 
+/-- If the insertion of `x` into `rows` ends above row `s`, it does not affect a letter `k` at the
+end of row `s`, whatever `k` is. Row `s` is one of the rows or the new row just below them. -/
+theorem rowInsert_appendToRow_of_rowInsertIndex_lt {x : α} (k : α) {s : ℕ} {rows : List (List α)}
+    (hs : s ≤ rows.length) (h : rowInsertIndex x rows < s) :
+    rowInsert x (appendToRow k s rows) = appendToRow k s (rowInsert x rows) := by
+  induction rows generalizing x s with
+  | nil => simp_all
+  | cons row rows ih =>
+    obtain _ | s := s
+    · simp at h
+    cases hb : (rowBump x row).2 with
+    | none => simp [rowInsert_cons_of_eq_none _ hb]
+    | some y =>
+      rw [rowInsertIndex_cons_of_eq_some _ hb] at h
+      simp [rowInsert_cons_of_eq_some _ hb, ih (by simpa using hs) (Nat.lt_of_succ_lt_succ h)]
+
 /-- **The new cell of an insertion past a larger letter.** In the situation of
 `TauCeti.rowInsert_appendToRow`, the new cell is in the same row as for the insertion of `x` into
 `rows`, unless that row is `s`, in which case it is the cell of `k` at the end of row `s + 1`. -/
@@ -839,6 +848,12 @@ theorem rowInsertIndex_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} 
   (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx h hs).2
 
 /-! ### Insertion preserves tableaux -/
+
+/-- Row insertion into weakly increasing rows gives weakly increasing rows. -/
+theorem sortedLE_of_mem_rowInsert (x : α) {rows : List (List α)}
+    (h : ∀ row ∈ rows, row.SortedLE) : ∀ row ∈ rowInsert x rows, row.SortedLE :=
+  forall_mem_rowInsertBy (fun y => sortedLE_iff_pairwise.mpr (pairwise_singleton _ y))
+    (fun y _ hrow => rowBump_def y _ ▸ sortedLE_rowBump y hrow) x h
 
 /-- **Row insertion preserves tableaux.** -/
 theorem _root_.List.IsTableauRows.rowInsert {rows : List (List α)} (h : rows.IsTableauRows)
