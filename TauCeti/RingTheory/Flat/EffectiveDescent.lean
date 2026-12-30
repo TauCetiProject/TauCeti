@@ -350,7 +350,11 @@ private theorem baseChangeHom_bijective [Module.Flat R S] :
     induction x with
     | tmul s b => simp [Algebra.smul_def]
     | add x y hx hy => rw [map_add, map_add, hx, hy]
-  -- The descended algebra is, as a module, the one descended from the coaction.
+  -- The descended algebra is, as a module, the one descended from the coaction. The equalizer of
+  -- algebra homomorphisms `D.descended` has the elements of the equalizer of the linear maps
+  -- (`AlgHom.equalizer_toSubmodule`), and `D.coassoc` states the coassociativity for the algebra
+  -- homomorphisms `id ⊗ f` whose underlying linear maps are `f.lTensor S`. Both identifications hold
+  -- by definition; rewriting would change the type `D.descended`.
   have h : IsBaseChange S (D.descended.val.toLinearMap : D.descended →ₗ[R] B) :=
     Module.Flat.isBaseChange_subtype_eqLocus D.coaction.toLinearMap
       (fun b ↦ (hm _).trans (D.counit_coaction b)) D.coassoc

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.LocalProperties.FinitePresentation
 import Mathlib.RingTheory.LocalProperties.Projective
 import Mathlib.RingTheory.Localization.Finiteness
+import TauCeti.LinearAlgebra.Span.BaseChangeHom
 import TauCeti.LinearAlgebra.TensorProduct.Rearrange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
@@ -338,30 +339,6 @@ end FieldLemma
 
 section Descent
 
-/-- A combination over the residue field of `p` of extensions of scalars of maps in `U` is, up to a
-nonzero scalar from `R`, the extension of scalars of a map in `U`. -/
-private theorem exists_smul_eq_baseChange (p : Ideal R) [p.IsPrime] (U : Submodule R (W →ₗ[R] V))
-    {x : p.ResidueField ⊗[R] W →ₗ[p.ResidueField] p.ResidueField ⊗[R] V}
-    (hx : x ∈ baseChangeSpan p.ResidueField U) :
-    ∃ s ∉ p, ∃ u ∈ U, algebraMap R p.ResidueField s • x = u.baseChange p.ResidueField := by
-  -- The residue field is the fraction field of `R ⧸ p`, so denominators can be cleared there.
-  have hP : (Submodule.span (R ⧸ p) (LinearMap.baseChangeHom R p.ResidueField W V '' U) : Set _) =
-      LinearMap.baseChangeHom R p.ResidueField W V '' U := by
-    rw [← Submodule.coe_restrictScalars R,
-      Submodule.restrictScalars_span R (R ⧸ p) Ideal.Quotient.mk_surjective, ← Submodule.map_coe,
-      Submodule.span_eq]
-  obtain ⟨a, ha, y, hy, hay⟩ := (LinearMap.mem_span_image_iff_exists_smul_eq (K := p.ResidueField)
-    (LinearMap.id (R := R ⧸ p) (M := p.ResidueField ⊗[R] W →ₗ[p.ResidueField] _))
-      (nonZeroDivisors (R ⧸ p))
-        (Submodule.span (R ⧸ p) (LinearMap.baseChangeHom R p.ResidueField W V '' U))).1 <| by
-      rwa [LinearMap.id_coe, Set.image_id, hP]
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective a
-  rw [← SetLike.mem_coe, hP] at hy
-  obtain ⟨u, hu, rfl⟩ := hy
-  refine ⟨s, fun h ↦ nonZeroDivisors.ne_zero ha (Ideal.Quotient.eq_zero_iff_mem.2 h), u, hu, ?_⟩
-  rw [LinearMap.id_apply, LinearMap.baseChangeHom_apply] at hay
-  rw [← hay, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul, algebraMap_smul]
-
 section Tower
 
 -- Two `R`-algebras `κ` and `S`, later a residue field and a faithfully flat algebra, and an algebra
@@ -429,16 +406,6 @@ private theorem conj_comp_mem_span {U : Submodule R (X →ₗ[R] Y)} {U' : Submo
 
 end Tower
 
-/-- Stability under composition passes to the spans of the extensions of scalars. -/
-private theorem comp_mem_span_baseChange (κ : Type*) [CommRing κ] [Algebra R κ]
-    {UE : Submodule R (Module.End R W)} {UH : Submodule R (W →ₗ[R] V)}
-    (hU : ∀ h ∈ UH, ∀ e ∈ UE, h ∘ₗ e ∈ UH) :
-    ∀ h ∈ baseChangeSpan κ UH, ∀ e ∈ baseChangeSpan κ UE, h ∘ₗ e ∈ baseChangeSpan κ UH := by
-  refine fun h hh e he ↦ LinearMap.BilinMap.apply_apply_mem_of_mem_span (baseChangeSpan κ UH) _ _
-    (LinearMap.llcomp κ (κ ⊗[R] W) (κ ⊗[R] W) (κ ⊗[R] V)) ?_ h e hh he
-  rintro _ ⟨h, hh, rfl⟩ _ ⟨e, he, rfl⟩
-  exact Submodule.subset_span ⟨h ∘ₗ e, hU h hh e he, LinearMap.baseChange_comp ..⟩
-
 /-- If finitely many of the pairs `(ρ g, σ g)` span all of them, the intertwiners between flat
 extensions of scalars are linear combinations of extensions of scalars of intertwiners. -/
 private theorem toLinearMap_mem_span (S : Type*) [CommRing S] [Algebra R S] [Module.Flat R S]
@@ -480,10 +447,11 @@ private theorem exists_bijective_baseChange_residueField (S : Type*) [CommRing S
   let U' := LinearMap.range (IntertwiningMap.toLinearMapl σ ρ)
   let E : Subalgebra κ (Module.End κ (κ ⊗[R] W)) := (baseChangeSpan κ U).toSubalgebra
     (Submodule.subset_span ⟨_, ⟨.id σ, rfl⟩, LinearMap.baseChange_id⟩) fun x y hx hy ↦
-      comp_mem_span_baseChange κ (UE := U) (UH := U)
-        (by rintro _ ⟨h, rfl⟩ _ ⟨e, rfl⟩; exact ⟨h.comp e, rfl⟩) x hx y hy
+      LinearMap.comp_mem_span_image_baseChangeHom
+        (by rintro _ ⟨h, rfl⟩ _ ⟨e, rfl⟩; exact ⟨h.comp e, rfl⟩) hx hy
   obtain ⟨h, hh, hbij⟩ := exists_bijective_of_equiv_baseChange (L := L) E (baseChangeSpan κ U')
-    (comp_mem_span_baseChange κ (by rintro _ ⟨h, rfl⟩ _ ⟨e, rfl⟩; exact ⟨h.comp e, rfl⟩))
+    (fun _ hh _ he ↦ LinearMap.comp_mem_span_image_baseChangeHom
+      (by rintro _ ⟨h, rfl⟩ _ ⟨e, rfl⟩; exact ⟨h.comp e, rfl⟩) hh he)
     (conj κ S L e.symm.toLinearEquiv)
     (conj_comp_mem_span κ S L e.symm.toLinearEquiv (by
       rintro _ ⟨u, rfl⟩
@@ -496,7 +464,7 @@ private theorem exists_bijective_baseChange_residueField (S : Type*) [CommRing S
       have := toLinearMap_mem_span S hT hσσ (e.toIntertwiningMap.comp (u.baseChange S))
       rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this)
   -- Up to a scalar, `h` comes from an intertwiner over `R`.
-  obtain ⟨s, hs, _, ⟨u, rfl⟩, hsu⟩ := exists_smul_eq_baseChange p U' hh
+  obtain ⟨s, hs, _, ⟨u, rfl⟩, hsu⟩ := LinearMap.exists_smul_eq_baseChange_of_mem_span_residueField p U' hh
   have hs : algebraMap R κ s ≠ 0 := by simpa [κ] using hs
   rw [IntertwiningMap.toLinearMapl_apply] at hsu
   refine ⟨u, ?_⟩

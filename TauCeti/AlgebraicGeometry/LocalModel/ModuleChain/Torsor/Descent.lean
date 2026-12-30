@@ -93,6 +93,9 @@ private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : 
       ∀ {A : CommAlgCat.{u} R} (a b : S ⟶ A), q.mapAlgHom a.hom =
         (Iso.symm (T.sdiv (T.sheaf.obj.map a.op.op s) (T.sheaf.obj.map b.op.op s))).trans
           (q.mapAlgHom b.hom) := by
+  -- The sections of `autSheaf P hJ` over `A` are the automorphisms of `A ⊗ P`, with their group law,
+  -- by definition (`autSheaf_obj`). So the differences of sections of `T` are automorphisms here and
+  -- in `hmul`.
   let g₀ : (P.baseChange (CommAlgCat.of R (S ⊗[R] S))).Iso
       (P.baseChange (CommAlgCat.of R (S ⊗[R] S))) :=
     T.sdiv (T.sheaf.obj.map (CommAlgCat.ofHom includeRight).op.op s)
@@ -154,7 +157,10 @@ theorem exists_forall_nonempty_iso_isoTorsor (T : Sheaf.Torsor (autSheaf P hJ))
       ∀ h : IsLocallyIso J P Q, Nonempty (T ≅ isoTorsor hJ h) := by
   obtain ⟨Q, q, hq⟩ := exists_iso_mapAlgHom_eq hJ T s
   refine ⟨Q, ⟨q⟩, fun h ↦ ?_⟩
-  -- The isomorphisms form an fpqc sheaf, so the sections can be compared over the cover `S`.
+  -- The isomorphisms form an fpqc sheaf, so the sections can be compared over the cover `S`. The
+  -- presheaf of the torsor `isoTorsor hJ h` is `isoPresheaf P Q`, whose sections over `A` are the
+  -- isomorphisms `A ⊗ P ≃ A ⊗ Q`, by definition (`isoTorsor_sheaf`, `isoSheaf_obj`). It does not
+  -- depend on the topology, and the sheaf condition for the fpqc topology is that of `isoSheaf`.
   obtain ⟨f, -⟩ := T.exists_hom_app_eq_of_sdiv_eq (Q := isoTorsor hJ h)
     (isoSheaf P Q le_rfl).property
     (CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat S)
