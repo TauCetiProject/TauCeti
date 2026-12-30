@@ -16,7 +16,10 @@ essential image (`CategoryTheory.Functor.essImage_op`). Following a functor by a
 replaces its essential image by the inverse image along `e.inverse`
 (`CategoryTheory.Functor.essImage_comp_equivalence_functor`). Along a square of functors commuting
 up to a natural isomorphism `H ⋙ G ≅ F ⋙ K`, the functor `K` maps the essential image of `F` into
-that of `G` (`CategoryTheory.Functor.essImage.ofCompIso`).
+that of `G` (`CategoryTheory.Functor.essImage.ofCompIso`). The essential image of the inclusion of
+one full subcategory in a larger one is computed in
+`CategoryTheory.ObjectProperty.essImage_ιOfLE`, and for a smaller one closed under isomorphisms in
+`CategoryTheory.ObjectProperty.essImage_ιOfLE_eq_inverseImage`.
 
 Natural transformations between functors out of the target of an essentially surjective functor are
 determined by their components on the image of that functor
@@ -63,6 +66,25 @@ theorem iSup_comp_obj (F : C ⥤ D) [F.EssSurj] {α : Type*} [SupSet α] {f : D 
     (Set.range_subset_iff.2 fun Y ↦ ⟨F.objPreimage Y, hf (F.objObjPreimageIso Y)⟩))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] {P Q : ObjectProperty C}
+
+/-- For `h : P ≤ Q`, the essential image of the inclusion of the full subcategory on `P` in the one
+on `Q` consists of the objects isomorphic to an object satisfying `P`. -/
+lemma essImage_ιOfLE (h : P ≤ Q) : (ιOfLE h).essImage = P.isoClosure.inverseImage Q.ι := by
+  -- `ιOfLE h` is by definition the lift of `P.ι` to the full subcategory on `Q`.
+  rw [← P.essImage_ι]
+  exact Q.essImage_lift P.ι fun X ↦ h _ X.property
+
+/-- For `h : P ≤ Q` with `P` closed under isomorphisms, the essential image of the inclusion of the
+full subcategory on `P` in the one on `Q` consists of the objects satisfying `P`. -/
+lemma essImage_ιOfLE_eq_inverseImage [P.IsClosedUnderIsomorphisms] (h : P ≤ Q) :
+    (ιOfLE h).essImage = P.inverseImage Q.ι := by
+  rw [essImage_ιOfLE, isoClosure_eq_self]
+
+end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.NatTrans
 
