@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 
 /-!
 # Whittaker coefficients of functions on `GLₙ(𝔸)`
@@ -39,9 +40,14 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_unipotent_mul`: `W_φ(v g) = ψ_N(v) W_φ(g)`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
   translation.
+* `TauCeti.GlobalNumberFields.whittakerCoefficient_map_mul`: `W_φ` is left invariant under `N(K)`.
+* `TauCeti.GlobalNumberFields.continuous_whittakerCoefficient`: `W_φ` is continuous.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
   `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: `φ ↦ W_φ` is linear on continuous
   functions.
+* `TauCeti.GlobalNumberFields.lastColumnCoefficient_leftCornerGL_one_mul`:
+  `c_φ([[1, y], [0, 1]] g) = ψ(yₙ₋₁) c_φ(g)`. Right translation, linearity and continuity are stated
+  for `c_φ` as for `W_φ`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_zero_mul`: `W_φ` on `GLₙ₋₁` in terms
   of the last column coefficient.
 
@@ -81,16 +87,6 @@ theorem whittakerCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n 
 
 variable {ψ : AddChar 𝔸[K] Circle} {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
 
-/-- The character of `N(𝔸)` attached to `ψ` is trivial on `N(K)`. -/
-private theorem adjacentChar_one_map (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
-    (γ : upperUnitriangularGroup (Fin (n + 1)) K) :
-    UpperUnitriangularGroup.adjacentChar ψ 1
-      (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ) = 1 := by
-  have h := UpperUnitriangularGroup.adjacentChar_map (algebraMap K 𝔸[K]) ψ 1 γ
-  rw [show algebraMap K 𝔸[K] ∘ (1 : Fin n → K) = 1 from funext fun _ ↦ map_one _] at h
-  rw [h, UpperUnitriangularGroup.adjacentChar_apply, AddChar.compAddMonoidHom_apply,
-    AddMonoidHom.coe_ofClass, hK]
-
 /-- **The Whittaker coefficient does not depend on the choices**: it is the average over any
 fundamental domain for `N(K)` in `N(𝔸)`, for any Haar measure. -/
 theorem whittakerCoefficient_eq_setAverage (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
@@ -103,7 +99,8 @@ theorem whittakerCoefficient_eq_setAverage (hK : ∀ ξ : K, ψ (algebraMap K �
     whittakerCoefficient ψ φ g =
       ⨍ u in s, (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g) ∂μ :=
   .symm <| hs.setAverage_eq_upperUnitriangularFundamentalDomain μ haar fun γ u ↦ by
-    rw [map_mul, adjacentChar_one_map hK, one_mul, Subgroup.coe_mul, mul_assoc, hφ]
+    rw [map_mul, UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
+      one_mul, Subgroup.coe_mul, mul_assoc, hφ]
 
 /-- **The Whittaker transformation law** `W_φ(v g) = ψ_N(v) W_φ(g)` for `v ∈ N(𝔸)`. -/
 theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
@@ -130,6 +127,17 @@ theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K �
   rw [MeasurableEquiv.coe_mulRight, map_mul, Circle.coe_mul, Subgroup.coe_mul, mul_assoc]
   field_simp [Circle.coe_ne_zero]
 
+/-- The Whittaker coefficient is invariant under left multiplication by `N(K)`. -/
+theorem whittakerCoefficient_map_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (γ : upperUnitriangularGroup (Fin (n + 1)) K) (g : GL (Fin (n + 1)) 𝔸[K]) :
+    whittakerCoefficient ψ φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) =
+      whittakerCoefficient ψ φ g := by
+  rw [whittakerCoefficient_unipotent_mul hK hφ,
+    UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
+    Circle.coe_one, one_mul]
+
 /-- **Right translation**: the Whittaker coefficient of `x ↦ φ(x h)` at `g` is `W_φ(g h)`. -/
 theorem whittakerCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
     (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 1)) 𝔸[K]) :
@@ -145,13 +153,35 @@ theorem whittakerCoefficient_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ)
   congr with u
   rw [Pi.smul_apply, smul_eq_mul, mul_left_comm]
 
+/-- The function `(g, u) ↦ ψ_N(u)⁻¹ φ(u g)` averaged in the Whittaker coefficient is continuous. -/
+private theorem continuous_uncurry_integrand (hψ : Continuous ψ) (hφ : Continuous φ) :
+    Continuous fun p : GL (Fin (n + 1)) 𝔸[K] × upperUnitriangularGroup (Fin (n + 1)) 𝔸[K] ↦
+      (UpperUnitriangularGroup.adjacentChar ψ 1 p.2 : ℂ)⁻¹ * φ (p.2 * p.1) := by
+  refine .mul ?_ (hφ.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst))
+  exact (continuous_subtypeVal.comp ((UpperUnitriangularGroup.continuous_adjacentChar hψ 1).comp
+    continuous_snd)).inv₀ fun _ ↦ Circle.coe_ne_zero _
+
 private theorem continuous_integrand (hψ : Continuous ψ) (hφ : Continuous φ)
     (g : GL (Fin (n + 1)) 𝔸[K]) :
     Continuous fun u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K] ↦
-      (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g) := by
-  refine .mul ?_ (hφ.comp (continuous_subtypeVal.mul continuous_const))
-  exact (continuous_subtypeVal.comp (UpperUnitriangularGroup.continuous_adjacentChar hψ 1)).inv₀
-    fun u ↦ Circle.coe_ne_zero _
+      (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g) :=
+  (continuous_uncurry_integrand hψ hφ).comp (.prodMk_right g)
+
+/-- The Whittaker coefficient of a continuous function is continuous. -/
+theorem continuous_whittakerCoefficient (hψ : Continuous ψ) (hφ : Continuous φ) :
+    Continuous (whittakerCoefficient ψ φ) := by
+  obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K (n + 1)
+  -- The fundamental domain `𝓕` lies in the compact set `C`, so the average is an integral over `C`
+  -- for the restriction of the Haar measure to `𝓕`.
+  have h := continuous_parametric_integral_of_continuous
+    (μ := haar.restrict (upperUnitriangularFundamentalDomain K (Fin (n + 1))))
+    (f := fun g u ↦ (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g))
+    (continuous_uncurry_integrand hψ hφ) hC
+  rw [restrict_restrict' (measurableSet_upperUnitriangularFundamentalDomain K _),
+    Set.inter_eq_right.2 hsub] at h
+  refine (h.const_smul (haar.real (upperUnitriangularFundamentalDomain K (Fin (n + 1))))⁻¹).congr
+    fun g ↦ ?_
+  rw [whittakerCoefficient_def, setAverage_eq, Pi.smul_apply]
 
 /-- The Whittaker coefficient of the zero function is zero. -/
 @[simp]
@@ -206,6 +236,119 @@ theorem lastColumnCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n
       (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) :=
   (rfl)
 
+/-- A function on `GL (n + 1)` over the adeles invariant under rational translations of the last
+column, evaluated at `[[a, x], [0, 1]] g`, is invariant under translation of `x` by `Kⁿ`. -/
+theorem apply_leftCornerGL_add_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
+    (hφ : ∀ (ξ : Fin n → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
+    (a : GL (Fin n) 𝔸[K]) (x : Fin n → 𝔸[K]) {y : Fin n → 𝔸[K]}
+    (hy : y ∈ principalVectorSubgroup K (Fin n)) (g : GL (Fin (n + 1)) 𝔸[K]) :
+    φ (leftCornerGL a (x + y) * g) = φ (leftCornerGL a x * g) := by
+  obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
+  rw [← hφ ξ (leftCornerGL a x * g), ← mul_assoc]
+  simp
+
+section LastColumn
+
+variable {φ φ₁ φ₂ : GL (Fin (n + 2)) 𝔸[K] → ℂ}
+
+private theorem lastColumnIntegrand_periodic (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
+    (g : GL (Fin (n + 2)) 𝔸[K]) (x y : Fin (n + 1) → 𝔸[K])
+    (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) :
+    (ψ ((x + y) (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 (x + y) * g) =
+      (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) := by
+  rw [addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+    apply_leftCornerGL_add_mul hφ _ _ hy]
+
+private theorem continuous_uncurry_lastColumnIntegrand (hψ : Continuous ψ) (hc : Continuous φ) :
+    Continuous fun p : GL (Fin (n + 2)) 𝔸[K] × (Fin (n + 1) → 𝔸[K]) ↦
+      (ψ (p.2 (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 p.2 * p.1) := by
+  refine .mul ?_ (hc.comp ((continuous_const.leftCornerGL continuous_snd).mul continuous_fst))
+  exact (continuous_subtypeVal.comp (hψ.comp ((continuous_apply _).comp continuous_snd))).inv₀
+    fun _ ↦ Circle.coe_ne_zero _
+
+private theorem continuous_lastColumnIntegrand (hψ : Continuous ψ) (hc : Continuous φ)
+    (g : GL (Fin (n + 2)) 𝔸[K]) : Continuous fun x : Fin (n + 1) → 𝔸[K] ↦
+      (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) :=
+  (continuous_uncurry_lastColumnIntegrand hψ hc).comp (.prodMk_right g)
+
+/-- **Right translation**: the last column coefficient of `x ↦ φ(x h)` at `g` is `c_φ(g h)`. -/
+theorem lastColumnCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
+    (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 2)) 𝔸[K]) :
+    lastColumnCoefficient ψ (fun x ↦ φ (x * h)) g = lastColumnCoefficient ψ φ (g * h) := by
+  simp only [lastColumnCoefficient, mul_assoc]
+
+/-- **The transformation law along the last column**: `c_φ([[1, y], [0, 1]] g) = ψ(yₙ) c_φ(g)`, for
+the last entry `yₙ` of `y`. -/
+theorem lastColumnCoefficient_leftCornerGL_one_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
+    (y : Fin (n + 1) → 𝔸[K]) (g : GL (Fin (n + 2)) 𝔸[K]) :
+    lastColumnCoefficient ψ φ (leftCornerGL 1 y * g) =
+      ψ (y (Fin.last n)) * lastColumnCoefficient ψ φ g := by
+  rw [lastColumnCoefficient_def ψ φ g, ← AddSubgroup.quotientMean_comp_add_right _
+    (lastColumnIntegrand_periodic hK hφ g) y, ← smul_eq_mul (a := (ψ _ : ℂ)),
+    ← AddSubgroup.quotientMean_smul, lastColumnCoefficient_def]
+  congr with x
+  have hL : leftCornerGL (1 : GL (Fin (n + 1)) 𝔸[K]) x * (leftCornerGL 1 y * g) =
+      leftCornerGL 1 (x + y) * g := by simp [← mul_assoc, add_comm x]
+  rw [hL, Pi.smul_apply, smul_eq_mul, Pi.add_apply, AddChar.map_add_eq_mul, Circle.coe_mul]
+  field_simp [Circle.coe_ne_zero]
+
+/-- The last column coefficient is homogeneous in `φ`. -/
+theorem lastColumnCoefficient_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ)
+    (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) :
+    lastColumnCoefficient ψ (c • φ) = c • lastColumnCoefficient ψ φ := by
+  ext g
+  rw [Pi.smul_apply, lastColumnCoefficient, lastColumnCoefficient, ← AddSubgroup.quotientMean_smul]
+  congr with x
+  simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm]
+
+/-- The last column coefficient of the zero function is zero. -/
+@[simp]
+theorem lastColumnCoefficient_zero (ψ : AddChar 𝔸[K] Circle) :
+    lastColumnCoefficient ψ (0 : GL (Fin (n + 2)) 𝔸[K] → ℂ) = 0 := by
+  simpa using lastColumnCoefficient_smul ψ 0 (0 : GL (Fin (n + 2)) 𝔸[K] → ℂ)
+
+/-- The last column coefficient of a sum of continuous functions invariant under rational
+translations of the last column. -/
+theorem lastColumnCoefficient_add (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
+    (hφ₁ : ∀ (ξ : Fin (n + 1) → K) g, φ₁ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₁ g)
+    (hφ₂ : ∀ (ξ : Fin (n + 1) → K) g, φ₂ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₂ g) :
+    lastColumnCoefficient ψ (φ₁ + φ₂) =
+      lastColumnCoefficient ψ φ₁ + lastColumnCoefficient ψ φ₂ := by
+  ext g
+  rw [Pi.add_apply, lastColumnCoefficient, lastColumnCoefficient, lastColumnCoefficient,
+    ← AddSubgroup.quotientMean_add_of_continuous _ (lastColumnIntegrand_periodic hK hφ₁ g)
+      (lastColumnIntegrand_periodic hK hφ₂ g)
+      (continuous_lastColumnIntegrand hψ h₁ g)
+      (continuous_lastColumnIntegrand hψ h₂ g)]
+  simp only [Pi.add_def, mul_add]
+
+/-- The last column coefficient of a difference of continuous functions invariant under rational
+translations of the last column. -/
+theorem lastColumnCoefficient_sub (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
+    (hφ₁ : ∀ (ξ : Fin (n + 1) → K) g, φ₁ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₁ g)
+    (hφ₂ : ∀ (ξ : Fin (n + 1) → K) g, φ₂ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₂ g) :
+    lastColumnCoefficient ψ (φ₁ - φ₂) =
+      lastColumnCoefficient ψ φ₁ - lastColumnCoefficient ψ φ₂ := by
+  rw [sub_eq_add_neg, ← neg_one_smul ℂ φ₂, lastColumnCoefficient_add hψ hK h₁ (h₂.const_smul _) hφ₁
+    fun ξ g ↦ by rw [Pi.smul_apply, Pi.smul_apply, hφ₂], lastColumnCoefficient_smul, neg_one_smul,
+    sub_eq_add_neg]
+
+/-- The last column coefficient of a continuous function invariant under rational translations of
+the last column is continuous. -/
+theorem continuous_lastColumnCoefficient (hψ : Continuous ψ)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
+    (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g) :
+    Continuous (lastColumnCoefficient ψ φ) :=
+  (AddSubgroup.continuous_quotientMean _ (lastColumnIntegrand_periodic hK hφ)
+    (continuous_uncurry_lastColumnIntegrand hψ hc)).congr
+      fun g ↦ (lastColumnCoefficient_def ψ φ g).symm
+
+end LastColumn
+
 /-- **Whittaker coefficients by induction on the size.** For `h ∈ GL (n + 1)`, the Whittaker
 coefficient of `φ` at `[[h, 0], [0, 1]] g` is the Whittaker coefficient at `h` of the function
 `h ↦ c_φ([[h, 0], [0, 1]] g)`, where `c_φ` is the last column coefficient. -/
@@ -236,10 +379,7 @@ theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
       ← AddSubgroup.quotientMean_smul]
     simp only [Pi.smul_def, smul_eq_mul]
   · intro v x y hy
-    obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
-    have hL : leftCornerGL (1 : GL (Fin (n + 1)) 𝔸[K]) (x + algebraMap K 𝔸[K] ∘ ξ) =
-        leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * leftCornerGL 1 x := by simp
-    rw [hsplit, hsplit, hL, mul_assoc, hφ, Pi.add_apply, AddChar.map_add_eq_mul,
-      Function.comp_apply, hK, mul_one]
+    rw [hsplit, hsplit, addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+      apply_leftCornerGL_add_mul hφ _ _ hy]
 
 end TauCeti.GlobalNumberFields

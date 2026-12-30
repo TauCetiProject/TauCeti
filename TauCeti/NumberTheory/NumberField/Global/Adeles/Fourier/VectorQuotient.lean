@@ -34,7 +34,7 @@ finite components.
 
 public section
 
-open Matrix NumberField MeasureTheory MeasureTheory.Measure
+open Matrix NumberField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields
@@ -81,36 +81,22 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
     (hper : ∀ x, ∀ h ∈ principalVectorSubgroup K ι, F (x + h) = F x)
     (hmean : ∀ ξ : ι → K, (principalVectorSubgroup K ι).quotientMean
       (fun x ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ • F x) = 0) : F = 0 := by
-  set H := principalVectorSubgroup K ι
-  let : MeasurableSpace (_ ⧸ H) := borel _
-  have : BorelSpace (_ ⧸ H) := ⟨rfl⟩
-  let χ := vectorQuotientChar (ι := ι) ψ hK
-  have hχ : ∀ ξ (x : ι → 𝔸[K]), χ ξ (x : _ ⧸ H) = ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) :=
-    vectorQuotientChar_mk ψ hK
-  have hχc (ξ : ι → K) : Continuous (χ ξ) := by
-    refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
+  have hχ := vectorQuotientChar_mk (ι := ι) ψ hK
+  refine (vectorQuotientChar ψ hK).eq_zero_of_forall_quotientMean_addChar_smul_eq_zero
+    (fun ξ ↦ ?_) (fun q hq ↦ ?_) hF hper fun ξ ↦ ?_
+  · refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
     simp only [Function.comp_def, hχ]
     exact hψ.comp (continuous_const.dotProduct continuous_id)
-  have hsep (q : _ ⧸ H) (hq : ∀ ξ, χ ξ q = 1) : q = 0 := by
-    classical
+  · classical
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     refine (QuotientAddGroup.eq_zero_iff x).mpr fun i _ ↦
       (forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ h1 hK (x i)).1 fun ξ ↦ ?_
     have h := hq (Pi.single i ξ)
     rwa [hχ, Function.comp_def, funext (Pi.apply_single (fun _ ↦ algebraMap K 𝔸[K])
       (fun _ ↦ map_zero _) i ξ), single_dotProduct] at h
-  have hzero : QuotientAddGroup.liftPeriodic H F hper = 0 :=
-    AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero χ (addHaarMeasure ⊤) hχc hsep
-      (QuotientAddGroup.continuous_liftPeriodic hF hper) fun ξ _ ↦ by
-      rw [← hmean (-ξ), AddSubgroup.quotientMean_eq_integral_lift H (addHaarMeasure ⊤)]
-      · congr with q
-        induction q using QuotientAddGroup.induction_on with | H x => ?_
-        rw [hχ, QuotientAddGroup.liftPeriodic_mk, QuotientAddGroup.liftPeriodic_mk]
-        simp [dotProduct, AddChar.map_neg_eq_inv]
-      · intro x h hh
-        rw [dotProduct_add, AddChar.map_add_eq_mul, addChar_dotProduct_eq_one hK _ hh, mul_one,
-          hper x h hh]
-  funext x
-  simpa using congrFun hzero (x : _ ⧸ H)
+  · rw [← hmean (-ξ)]
+    congr with x
+    rw [hχ]
+    simp [dotProduct, AddChar.map_neg_eq_inv]
 
 end TauCeti.GlobalNumberFields

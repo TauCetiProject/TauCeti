@@ -7,8 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
-import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The compact quotient of the adelic vectors by the rational vectors
@@ -29,6 +31,8 @@ quotient of matrices.
 
 * `TauCeti.GlobalNumberFields.compactSpace_quotient_principalVectorSubgroup`: `𝔸^ι / K^ι` is
   compact.
+* `TauCeti.GlobalNumberFields.addChar_add_apply_of_mem_principalVectorSubgroup`: periodicity of a
+  character of `𝔸` trivial on `K` at a coordinate.
 * `TauCeti.GlobalNumberFields.quotientMean_principalVectorSubgroup_eq_setAverage`: means over
   `𝔸^ι / K^ι` are averages over `(F × Ô)^ι`.
 * `TauCeti.GlobalNumberFields.quotientMean_comp_map_mulVec`: change of variables by `GL_ι(K)`.
@@ -49,15 +53,18 @@ noncomputable abbrev principalVectorSubgroup : AddSubgroup (ι → 𝔸[K]) :=
 
 /-- The quotient of the adelic vectors by the vectors over `K` is compact. -/
 instance compactSpace_quotient_principalVectorSubgroup :
-    CompactSpace ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) := by
-  refine QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ
-    (isCompact_univ_pi fun _ : ι ↦ isCompact_closure_adeleFundamentalDomain K)
-    (Set.eq_univ_of_forall fun x ↦ ?_)
-  obtain ⟨ξ, hξ, -⟩ := existsUnique_sub_algebraMap_mem_pi_adeleFundamentalDomain K x
-  exact Set.mem_add.mpr ⟨_, fun i hi ↦ subset_closure (hξ i hi), _,
-    (mem_pi_principalSubgroup_iff K).2 ⟨ξ, rfl⟩, funext fun i ↦ sub_add_cancel _ _⟩
+    CompactSpace ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) :=
+  AddSubgroup.compactSpace_quotient_pi fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
 
 variable {K ι}
+
+/-- A character `ψ` of `𝔸` trivial on `K`, evaluated at a coordinate of a vector in `𝔸^ι`, is
+invariant under translation by `K^ι`. -/
+theorem addChar_add_apply_of_mem_principalVectorSubgroup {M : Type*} [Monoid M]
+    {ψ : AddChar 𝔸[K] M} (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (i : ι) (x : ι → 𝔸[K])
+    {y : ι → 𝔸[K]} (hy : y ∈ principalVectorSubgroup K ι) : ψ ((x + y) i) = ψ (x i) := by
+  obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
+  rw [Pi.add_apply, AddChar.map_add_eq_mul, Function.comp_apply, hK, mul_one]
 
 /-- The mean over `𝔸^ι / K^ι` of a continuous function invariant under `K^ι` is its average over the
 fundamental domain `(F × Ô)^ι`, for any Haar measure. -/
@@ -84,17 +91,14 @@ theorem quotientMean_comp_map_mulVec [NormedSpace ℝ E] [DecidableEq ι] (γ : 
     obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
     exact (mem_pi_principalSubgroup_iff K).2
       ⟨(δ : Matrix ι ι K) *ᵥ ξ, funext fun i ↦ RingHom.map_mulVec (algebraMap K 𝔸[K]) _ _ i⟩
-  let e : (ι → 𝔸[K]) ≃ₜ+ (ι → 𝔸[K]) :=
-    { toFun x := (γ : Matrix ι ι K).map (algebraMap K 𝔸[K]) *ᵥ x
-      invFun x := ((γ⁻¹ : GL ι K) : Matrix ι ι K).map (algebraMap K 𝔸[K]) *ᵥ x
-      left_inv x := by simp [mulVec_mulVec, ← Matrix.map_mul]
-      right_inv x := by simp [mulVec_mulVec, ← Matrix.map_mul]
-      map_add' := mulVec_add _
-      continuous_toFun := continuous_const.matrix_mulVec continuous_id
-      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
+  let e := (GeneralLinearGroup.toContinuousLinearEquiv
+    (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ)).toContinuousAddEquiv
+  have he (x) : e x = (γ : Matrix ι ι K).map (algebraMap K 𝔸[K]) *ᵥ x := by simp [e]
+  simp only [← he]
   refine AddSubgroup.quotientMean_comp_continuousAddEquiv _ _ e (le_antisymm ?_ fun x hx ↦ ?_) hper
   · rintro _ ⟨x, hx, rfl⟩
-    exact hmem γ hx
-  · exact ⟨e.symm x, hmem γ⁻¹ hx, e.apply_symm_apply x⟩
+    exact he x ▸ hmem γ hx
+  · refine ⟨_, hmem γ⁻¹ hx, (he _).trans ?_⟩
+    simp [mulVec_mulVec, ← Matrix.map_mul]
 
 end TauCeti.GlobalNumberFields

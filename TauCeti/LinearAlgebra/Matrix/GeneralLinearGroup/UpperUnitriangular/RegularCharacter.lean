@@ -71,6 +71,8 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
   given primitive `ψ` with values in an `RCLike` field, the regular characters are the
   `adjacentChar ψ a` with no vanishing coefficient.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_map`: compatibility with ring homomorphisms.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_map_eq_one`: triviality on the matrices over a
+  subring on which `ψ` is trivial.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_comp_diagGLConj`: conjugation multiplies
   the `i`-th coefficient by `tᵢ tᵢ₊₁⁻¹`.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq`: the diagonal torus acts transitively
@@ -275,6 +277,15 @@ theorem adjacentChar_map {S : Type*} [CommRing S] (f : R →+* S) (ψ : AddChar 
     adjacentChar ψ (f ∘ a) (map f u) =
       adjacentChar (ψ.compAddMonoidHom (f : R →+ S)) a u := by
   simp [adjacentChar_apply]
+
+/-- If `ψ` is trivial on the image of a ring homomorphism `f : R →+* S`, then the characters
+`adjacentChar ψ a` with coefficients in this image are trivial on the matrices `f u`. -/
+theorem adjacentChar_map_eq_one {S : Type*} [CommRing S] {f : R →+* S} {ψ : AddChar S M}
+    (hψ : ∀ r, ψ (f r) = 1) {a : Fin n → S} (ha : ∀ i, a i ∈ f.range)
+    (u : upperUnitriangularGroup (Fin (n + 1)) R) : adjacentChar ψ a (map f u) = 1 := by
+  choose b hb using ha
+  rw [show a = f ∘ b from funext fun i ↦ (hb i).symm, adjacentChar_map, adjacentChar_apply,
+    AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_ofClass, hψ]
 
 end Map
 

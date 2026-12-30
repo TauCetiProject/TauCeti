@@ -14,6 +14,7 @@ import TauCeti.Data.Matrix.Countable
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.UpperUnitriangular
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
@@ -76,6 +77,13 @@ tries the additive and scalar actions on matrices first, which exhausts its defa
 instance instSMulPrincipalUpperUnitriangularSubgroup (m : Type*) [Fintype m] [LinearOrder m] :
     SMul (principalUpperUnitriangularSubgroup K m) (upperUnitriangularGroup m 𝔸[K]) :=
   Subgroup.instMulActionSubtypeMem.toSemigroupAction.toSMul
+
+/-- An upper-unitriangular matrix over `K` acts by left multiplication by its image over the
+adeles. -/
+theorem principalUpperUnitriangularSubgroup_smul_def {m : Type*} [Fintype m] [LinearOrder m]
+    (γ : principalUpperUnitriangularSubgroup K m) (u : upperUnitriangularGroup m 𝔸[K]) :
+    γ • u = (γ : upperUnitriangularGroup m 𝔸[K]) * u :=
+  (Subgroup.smul_def γ u).trans (smul_eq_mul _ _)
 
 /-- There are countably many upper-unitriangular matrices over `K`. -/
 instance countable_principalUpperUnitriangularSubgroup (m : Type*) [Fintype m] [LinearOrder m] :
@@ -171,9 +179,13 @@ theorem isFundamentalDomain_upperUnitriangularFundamentalDomain {n : ℕ}
       (upperUnitriangularFundamentalDomain K (Fin n)) μ := by
   refine .mk' (measurableSet_upperUnitriangularFundamentalDomain K _).nullMeasurableSet fun u ↦ ?_
   obtain ⟨γ, hγ, hγu⟩ := existsUnique_map_mul_mem_upperUnitriangularFundamentalDomain K u
-  refine ⟨⟨_, γ, rfl⟩, hγ, ?_⟩
-  rintro ⟨_, δ, rfl⟩ hδ
-  exact congrArg (UpperUnitriangularGroup.map (algebraMap K 𝔸[K])).rangeRestrict (hγu δ hδ)
+  set f := UpperUnitriangularGroup.map (m := Fin n) (algebraMap K 𝔸[K])
+  have hf (δ) : f.rangeRestrict δ • u ∈ upperUnitriangularFundamentalDomain K (Fin n) ↔
+      f δ * u ∈ upperUnitriangularFundamentalDomain K (Fin n) := by
+    rw [principalUpperUnitriangularSubgroup_smul_def, MonoidHom.coe_rangeRestrict]
+  refine ⟨f.rangeRestrict γ, (hf γ).2 hγ, fun δ' hδ ↦ ?_⟩
+  obtain ⟨δ, rfl⟩ := f.rangeRestrict_surjective δ'
+  exact congrArg f.rangeRestrict (hγu δ ((hf δ).1 hδ))
 
 /-- The fundamental domain of `Uₙ(K)` in `Uₙ(𝔸)` is contained in a compact set. -/
 theorem exists_isCompact_upperUnitriangularFundamentalDomain_subset (n : ℕ) :
@@ -223,35 +235,11 @@ theorem _root_.MeasureTheory.IsFundamentalDomain.setAverage_eq_upperUnitriangula
       f (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * u) = f u) :
     ⨍ u in s, f u ∂μ = ⨍ u in upperUnitriangularFundamentalDomain K (Fin n), f u ∂ν := by
   have h𝓕 := isFundamentalDomain_upperUnitriangularFundamentalDomain K μ
-  rw [hs.setAverage_eq h𝓕 (by rintro ⟨_, γ, rfl⟩ u; exact hf γ u)]
+  rw [hs.setAverage_eq h𝓕 (by
+    rintro ⟨_, γ, rfl⟩ u
+    rw [principalUpperUnitriangularSubgroup_smul_def, hf])]
   exact setAverage_eq_of_isMulRightInvariant ν μ (h𝓕.measure_ne_zero (NeZero.ne μ))
     (measure_upperUnitriangularFundamentalDomain_ne_top K μ) f
-
-/-- Splitting off the last column maps the product of a right invariant measure on `Uₙ(𝔸)` and a
-translation invariant measure on `𝔸ⁿ` to a right invariant measure on `Uₙ₊₁(𝔸)`: right
-multiplication by `L(w, z)` translates `v` by `w` and, for fixed `v`, the last column by `v z`. -/
-private theorem isMulRightInvariant_map_lastColumnHomeomorph {n : ℕ}
-    (ν : Measure (upperUnitriangularGroup (Fin n) 𝔸[K])) [SFinite ν] [ν.IsMulRightInvariant]
-    (lam : Measure (Fin n → 𝔸[K])) [SFinite lam] [lam.IsAddLeftInvariant] :
-    ((ν.prod lam).map UpperUnitriangularGroup.lastColumnHomeomorph).IsMulRightInvariant :=
-  ⟨fun u ↦ by
-  obtain ⟨⟨w, z⟩, rfl⟩ := UpperUnitriangularGroup.lastColumnEquiv.surjective u
-  set Φ := UpperUnitriangularGroup.lastColumnHomeomorph (R := 𝔸[K]) (n := n)
-  have hskew : MeasurePreserving (fun p : upperUnitriangularGroup (Fin n) 𝔸[K] × (Fin n → 𝔸[K]) ↦
-      (p.1 * w, ((p.1 : GL (Fin n) 𝔸[K]) : Matrix (Fin n) (Fin n) 𝔸[K]) *ᵥ z + p.2))
-      (ν.prod lam) (ν.prod lam) := by
-    refine (measurePreserving_mul_right ν w).skew_product
-      (g := fun v x ↦ ((v : GL (Fin n) 𝔸[K]) : Matrix (Fin n) (Fin n) 𝔸[K]) *ᵥ z + x) ?_
-        (.of_forall fun v ↦ map_add_left_eq_self lam _)
-    exact Continuous.measurable (((Units.continuous_val.comp continuous_subtypeVal).comp
-      continuous_fst).matrix_mulVec continuous_const |>.add continuous_snd)
-  have hcomp : (· * UpperUnitriangularGroup.lastColumnEquiv (w, z)) ∘ Φ = Φ ∘ fun p ↦
-      (p.1 * w, ((p.1 : GL (Fin n) 𝔸[K]) : Matrix (Fin n) (Fin n) 𝔸[K]) *ᵥ z + p.2) :=
-    funext fun p ↦ by
-      simp only [Φ, Function.comp_apply, UpperUnitriangularGroup.coe_lastColumnHomeomorph,
-        UpperUnitriangularGroup.lastColumnEquiv_mul]
-  rw [map_map (measurable_mul_const _) Φ.measurable, hcomp,
-    ← map_map Φ.measurable hskew.measurable, hskew.map_eq]⟩
 
 /-- **Averages over `Uₙ₊₁(K) \ Uₙ₊₁(𝔸)` as iterated averages.** For a continuous function `f` on
 `Uₙ₊₁(𝔸)` such that `y ↦ f [[v, y], [0, 1]]` is invariant under `Kⁿ` for every `v`, the average of
@@ -282,7 +270,8 @@ theorem setAverage_upperUnitriangularFundamentalDomain_succ {n : ℕ} {E : Type*
     isCompact_univ_pi fun _ ↦ isCompact_closure_adeleFundamentalDomain K
   have h𝓓sub : 𝓓 ⊆ Set.univ.pi fun _ : Fin n ↦ closure (adeleFundamentalDomain K) :=
     Set.pi_mono fun _ _ ↦ subset_closure
-  have hinv : ρ.IsMulRightInvariant := isMulRightInvariant_map_lastColumnHomeomorph ν lam
+  have hinv : ρ.IsMulRightInvariant :=
+    UpperUnitriangularGroup.isMulRightInvariant_map_lastColumnHomeomorph ν lam
   have hmeas : MeasurableSet (upperUnitriangularFundamentalDomain K (Fin (n + 1))) :=
     measurableSet_upperUnitriangularFundamentalDomain K _
   have hpre : Φ ⁻¹' upperUnitriangularFundamentalDomain K (Fin (n + 1)) = 𝓕 ×ˢ 𝓓 :=

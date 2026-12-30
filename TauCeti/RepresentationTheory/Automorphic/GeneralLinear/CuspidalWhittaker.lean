@@ -56,6 +56,8 @@ Only the invariance under the mirabolic subgroup passes to `GLₙ₋₁`, not th
 * `TauCeti.GlobalNumberFields.HasVanishingConstantTerms.add`,
   `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.add` and the lemmas for `0`, differences and
   scalar multiples: the hypotheses on `φ` are linear.
+* `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.reindexGL_upperBlockGL_add_mul`: the
+  integrands of the constant terms are invariant under rational translations.
 * `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_lastColumnCoefficient`: the last column
   coefficient of a cuspidal function on `GLₙ` is cuspidal on `GLₙ₋₁`.
 
@@ -171,6 +173,24 @@ theorem IsLeftMirabolicInvariant.map_upperUnitriangularGroup_mul (h : IsLeftMira
   rw [UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_lastColumnEquiv]
   exact h v ξ g
 
+/-- **Periodicity of the constant term integrands.** For a mirabolic invariant function `φ`, the
+function `X ↦ φ ([[1, X], [0, 1]] g)` on the unipotent radical of a standard maximal parabolic
+subgroup is invariant under translation by rational matrices. -/
+theorem IsLeftMirabolicInvariant.reindexGL_upperBlockGL_add_mul (h : IsLeftMirabolicInvariant φ)
+    (k : Fin n) (X : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K])
+    {R : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K]}
+    (hR : R ∈ principalMatrixSubgroup K _ _) (g : GL (Fin (n + 1)) 𝔸[K]) :
+    φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL (X + R)) * g) =
+      φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g) := by
+  obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hR
+  obtain ⟨⟨a, y⟩, hT⟩ := (mem_range_uncurry_leftCornerGL_iff
+    (g := (Equiv.sumCompl (· ≤ k.castSucc)).reindexGL K (upperBlockGL T))).2 fun j ↦ by
+      rw [coe_reindexGL_sumCompl_upperBlockGL_apply,
+        dite_eq_right fun h ↦ (Fin.castSucc_lt_last k).not_ge h.1]
+  rw [Function.uncurry_apply_pair] at hT
+  rw [add_comm X, upperBlockGL_add, map_mul, ← GeneralLinearGroup.map_reindexGL_upperBlockGL,
+    ← hT, mul_assoc, h]
+
 end Hypotheses
 
 section Step
@@ -184,20 +204,6 @@ theorem IsLeftMirabolicInvariant.leftCornerGL_one_mul (hφ : IsLeftMirabolicInva
     (ξ : Fin (n + 1) → K) (g : GL (Fin (n + 2)) 𝔸[K]) :
     φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g := by
   simpa using hφ 1 ξ g
-
-private theorem lastColumn_periodic (hφ : IsLeftMirabolicInvariant φ) (g : GL (Fin (n + 2)) 𝔸[K])
-    (x : Fin (n + 1) → 𝔸[K]) {y : Fin (n + 1) → 𝔸[K]}
-    (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) :
-    φ (leftCornerGL 1 (x + y) * g) = φ (leftCornerGL 1 x * g) := by
-  obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
-  rw [← hφ.leftCornerGL_one_mul ξ (leftCornerGL 1 x * g), ← mul_assoc]
-  simp
-
-private theorem char_periodic (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (i : Fin (n + 1))
-    (x : Fin (n + 1) → 𝔸[K]) {y : Fin (n + 1) → 𝔸[K]}
-    (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) : ψ ((x + y) i) = ψ (x i) := by
-  obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
-  rw [Pi.add_apply, AddChar.map_add_eq_mul, Function.comp_apply, hK, mul_one]
 
 private theorem continuous_char_inv (hψ : Continuous ψ) {X : Type*} [TopologicalSpace X]
     {f : X → 𝔸[K]} (hf : Continuous f) : Continuous fun x ↦ (ψ (f x) : ℂ)⁻¹ :=
@@ -221,7 +227,8 @@ theorem lastColumnCoefficient_leftCornerGL_mul (hK : ∀ ξ : K, ψ (algebraMap 
   rw [lastColumnCoefficient_def, ← quotientMean_comp_map_mulVec γ
     (F := fun x ↦ (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x *
       (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g)))
-    (fun x y hy ↦ by rw [char_periodic hK _ _ hy, lastColumn_periodic hφ _ _ hy])]
+    (fun x y hy ↦ by rw [addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+      apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul _ _ hy])]
   congr with x
   have h0 : algebraMap K 𝔸[K] ∘ (0 : Fin (n + 1) → K) = 0 := funext fun _ ↦ map_zero _
   have hlast : ((γ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).map (algebraMap K 𝔸[K]) *ᵥ x)
@@ -231,53 +238,99 @@ theorem lastColumnCoefficient_leftCornerGL_mul (hK : ∀ ξ : K, ψ (algebraMap 
   rw [hlast, ← hφ γ 0 (leftCornerGL 1 x * g), ← mul_assoc, ← mul_assoc]
   simp [h0]
 
+/-- A block unipotent matrix `[[1, Y], [0, 1]]` whose last index lies in the second block is the
+left corner matrix `L(a, y)`, when `a` and `y` have the entries of its first rows. -/
+private theorem reindexGL_upperBlockGL_eq_leftCornerGL_of_apply {A : Type*} [CommRing A]
+    {p : Fin (n + 2) → Prop} [DecidablePred p] (hp : ¬ p (Fin.last (n + 1)))
+    (Y : Matrix {i // p i} {i // ¬ p i} A) {a : GL (Fin (n + 1)) A} {y : Fin (n + 1) → A}
+    (ha : ∀ i j, a i j = if h : p i.castSucc ∧ ¬ p j.castSucc then Y ⟨_, h.1⟩ ⟨_, h.2⟩ else
+      (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i j)
+    (hy : ∀ i, y i = if h : p i.castSucc then Y ⟨_, h⟩ ⟨_, hp⟩ else 0) :
+    (Equiv.sumCompl p).reindexGL A (upperBlockGL Y) = leftCornerGL a y := by
+  ext i j
+  rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [hp, ha, hy, Matrix.one_apply, (Fin.castSucc_ne_last _).symm]
+
+section LastBlock
+
+variable {A : Type*} [CommRing A]
+
+private theorem castSucc_le_last (i : Fin (n + 1)) : i.castSucc ≤ (Fin.last n).castSucc :=
+  Fin.castSucc_le_castSucc_iff.2 (Fin.le_last i)
+
+private theorem not_last_le (k : Fin (n + 1)) : ¬ Fin.last (n + 1) ≤ k.castSucc :=
+  (Fin.castSucc_lt_last k).not_ge
+
+private theorem val_ne_last (i : {i // i ≤ (Fin.last n).castSucc}) : i.val ≠ Fin.last (n + 1) :=
+  fun h ↦ not_last_le _ (h ▸ i.property)
+
+/-- For the blocks `n + 1 | 1`, the block `X` of `[[1, X], [0, 1]]` has the single column index
+`n + 1`, and is the same as its column. -/
+private def lastBlockEquiv [TopologicalSpace A] :
+    Matrix {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc} A ≃ₜ+
+      (Fin (n + 1) → A) where
+  toFun X i := X ⟨i.castSucc, castSucc_le_last i⟩ ⟨Fin.last (n + 1), not_last_le _⟩
+  invFun x := .of fun i _ ↦ x (i.val.castPred (val_ne_last i))
+  left_inv X := by
+    ext i ⟨j, hj⟩
+    obtain rfl : j = Fin.last (n + 1) := by
+      induction j using Fin.lastCases with
+      | last => rfl
+      | cast j => exact absurd (castSucc_le_last j) hj
+    simp
+  right_inv x := by ext; simp
+  map_add' _ _ := rfl
+  continuous_toFun := continuous_pi fun _ ↦ continuous_id.matrix_elem _ _
+  continuous_invFun := continuous_matrix fun _ _ ↦ continuous_apply _
+
+variable [TopologicalSpace A]
+
+private theorem lastBlockEquiv_apply
+    (X : Matrix {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc} A)
+    (i : Fin (n + 1)) :
+    lastBlockEquiv X i = X ⟨i.castSucc, castSucc_le_last i⟩ ⟨Fin.last (n + 1), not_last_le _⟩ :=
+  rfl
+
+private theorem reindexGL_upperBlockGL_eq_leftCornerGL_one
+    (X : Matrix {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc} A) :
+    (Equiv.sumCompl (· ≤ (Fin.last n).castSucc)).reindexGL A (upperBlockGL X) =
+      leftCornerGL 1 (lastBlockEquiv X) :=
+  reindexGL_upperBlockGL_eq_leftCornerGL_of_apply (not_last_le _) X
+    (fun i j ↦ by simp [(Fin.le_last _).not_gt])
+    fun i ↦ by simp [lastBlockEquiv_apply, (Fin.le_last _).not_gt]
+
+private theorem map_lastBlockEquiv_principalMatrixSubgroup :
+    (principalMatrixSubgroup K {i // i ≤ (Fin.last n).castSucc}
+      {i // ¬ i ≤ (Fin.last n).castSucc}).map (lastBlockEquiv (n := n) (A := 𝔸[K]) :
+        Matrix _ _ 𝔸[K] →+ (Fin (n + 1) → 𝔸[K])) =
+        principalVectorSubgroup K (Fin (n + 1)) := by
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rintro _ ⟨X, hX, rfl⟩
+    obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hX
+    exact (mem_pi_principalSubgroup_iff K).2 ⟨fun i ↦ T ⟨i.castSucc, castSucc_le_last i⟩
+      ⟨Fin.last (n + 1), not_last_le _⟩, funext fun i ↦ by simp [lastBlockEquiv_apply]⟩
+  · obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
+    refine ⟨_, (mem_principalMatrixSubgroup K).2
+      ⟨.of fun i _ ↦ ξ (i.val.castPred (val_ne_last i)), rfl⟩, funext fun i ↦ ?_⟩
+    simp [lastBlockEquiv_apply]
+
+end LastBlock
+
 /-- The mean of a function with vanishing constant terms over the last column vanishes: it is the
 constant term for the blocks `n + 1 | 1`. -/
 theorem quotientMean_leftCornerGL_one_mul_eq_zero (hcusp : HasVanishingConstantTerms φ)
     (hφ : IsLeftMirabolicInvariant φ) (g : GL (Fin (n + 2)) 𝔸[K]) :
     (principalVectorSubgroup K (Fin (n + 1))).quotientMean
       (fun x ↦ φ (leftCornerGL 1 x * g)) = 0 := by
-  have hle (i : Fin (n + 1)) : i.castSucc ≤ (Fin.last n).castSucc :=
-    Fin.castSucc_le_castSucc_iff.2 (Fin.le_last i)
-  have hlast : ¬ Fin.last (n + 1) ≤ (Fin.last n).castSucc := (Fin.castSucc_lt_last _).not_ge
-  have hne (i : {i // i ≤ (Fin.last n).castSucc}) : i.val ≠ Fin.last (n + 1) :=
-    fun h ↦ hlast (h ▸ i.property)
-  -- a matrix with the single column index `n + 1` is the same as its column
-  let e : Matrix {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc} 𝔸[K] ≃ₜ+
-      (Fin (n + 1) → 𝔸[K]) :=
-    { toFun X i := X ⟨i.castSucc, hle i⟩ ⟨Fin.last (n + 1), hlast⟩
-      invFun x := .of fun i _ ↦ x (i.val.castPred (hne i))
-      left_inv X := by
-        ext i j
-        have hj : j = ⟨Fin.last (n + 1), hlast⟩ := Subtype.ext <| by
-          obtain ⟨j, hj⟩ := j
-          induction j using Fin.lastCases with
-          | last => rfl
-          | cast j => exact absurd (hle j) hj
-        simp [hj]
-      right_inv x := by ext; simp
-      map_add' _ _ := rfl
-      continuous_toFun := continuous_pi fun _ ↦ continuous_id.matrix_elem _ _
-      continuous_invFun := continuous_matrix fun _ _ ↦ continuous_apply _ }
-  have he (X i) : e X i = X ⟨i.castSucc, hle i⟩ ⟨Fin.last (n + 1), hlast⟩ := rfl
-  have hE (X) : (Equiv.sumCompl (· ≤ (Fin.last n).castSucc)).reindexGL 𝔸[K] (upperBlockGL X) =
-      leftCornerGL 1 (e X) := by
-    ext i j
-    rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
-    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-      simp [hle, hlast, he, Matrix.one_apply, (Fin.castSucc_ne_last _).symm]
   rw [← hcusp (Fin.last n) g]
-  simp only [hE]
-  refine (AddSubgroup.quotientMean_comp_continuousAddEquiv _ _ e
-    (le_antisymm ?_ fun x hx ↦ ?_) (F := fun x ↦ φ (leftCornerGL 1 x * g))
-    (fun x y hy ↦ lastColumn_periodic hφ g x hy)).symm
-  · rintro _ ⟨X, hX, rfl⟩
-    obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hX
-    exact (mem_pi_principalSubgroup_iff K).2
-      ⟨fun i ↦ T ⟨i.castSucc, hle i⟩ ⟨Fin.last (n + 1), hlast⟩, rfl⟩
-  · obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
-    exact ⟨e.symm _, (mem_principalMatrixSubgroup K).2
-      ⟨.of fun i _ ↦ ξ (i.val.castPred (hne i)), rfl⟩, e.apply_symm_apply _⟩
+  simp only [reindexGL_upperBlockGL_eq_leftCornerGL_one]
+  have h := AddSubgroup.quotientMean_comp_continuousAddEquiv
+    (principalMatrixSubgroup K {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc})
+    (principalVectorSubgroup K (Fin (n + 1))) (lastBlockEquiv (n := n) (A := 𝔸[K]))
+    map_lastBlockEquiv_principalMatrixSubgroup (F := fun x ↦ φ (leftCornerGL 1 x * g))
+    fun x y hy ↦ apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul 1 x hy g
+  exact h.symm
 
 /-- A continuous, mirabolic invariant function on `GL (n + 2)` with vanishing constant terms is zero
 if its last column coefficient is zero. -/
@@ -287,13 +340,14 @@ theorem eq_zero_of_lastColumnCoefficient_eq_zero (hψ : Continuous ψ) (h1 : ψ 
     (h0 : lastColumnCoefficient ψ φ = 0) : φ = 0 := by
   funext g
   have h := eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero hψ h1 hK
-    (continuous_leftCornerGL_one_mul hc g) (fun x y hy ↦ lastColumn_periodic hφ g x hy) fun ξ ↦ by
+    (continuous_leftCornerGL_one_mul hc g) (fun x y hy ↦
+      apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul 1 x hy g) fun ξ ↦ by
       obtain rfl | hξ := eq_or_ne ξ 0
       · simpa [Function.comp_def] using quotientMean_leftCornerGL_one_mul_eq_zero hcusp hφ g
       · obtain ⟨γ, rfl⟩ := exists_row_eq_of_ne_zero (i := Fin.last n) hξ
         have := lastColumnCoefficient_leftCornerGL_mul hK hφ γ g
         rw [h0, Pi.zero_apply] at this
-        exact this.symm
+        simpa only [smul_eq_mul] using this.symm
   simpa using congrFun h 0
 
 /-! ### Descent of cuspidality to the last column coefficient -/
@@ -372,19 +426,14 @@ section ColumnMean
 variable (p : Fin (n + 1) → Prop) [DecidablePred p] (g : GL (Fin (n + 2)) 𝔸[K])
   (X : Matrix {i // p i} {i // ¬ p i} 𝔸[K]) (x : Fin (n + 1) → 𝔸[K])
 
-private theorem periodic_leftCornerGL (hφ : IsLeftMirabolicInvariant φ) (a : GL (Fin (n + 1)) 𝔸[K])
-    {y : Fin (n + 1) → 𝔸[K]} (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) :
-    φ (leftCornerGL a (x + y) * g) = φ (leftCornerGL a x * g) := by
-  rw [leftCornerGL_eq_leftCornerGL_one_mul, leftCornerGL_eq_leftCornerGL_one_mul a x, mul_assoc,
-    mul_assoc, lastColumn_periodic hφ _ _ hy]
-
 omit [DecidablePred p] in
 private theorem periodic_zeroExtend (hφ : IsLeftMirabolicInvariant φ) (a : GL (Fin (n + 1)) 𝔸[K])
     (z : {i // p i} → 𝔸[K]) {y : {i // p i} → 𝔸[K]}
     (hy : y ∈ principalVectorSubgroup K {i // p i}) :
     φ (leftCornerGL a (x + zeroExtend p (z + y)) * g) =
       φ (leftCornerGL a (x + zeroExtend p z) * g) := by
-  rw [map_add, ← add_assoc, periodic_leftCornerGL g _ hφ a (zeroExtend_mem p hy)]
+  rw [map_add, ← add_assoc,
+    apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul a _ (zeroExtend_mem p hy)]
 
 private theorem continuous_columnMean (hc : Continuous φ) (hφ : IsLeftMirabolicInvariant φ) :
     Continuous (Function.uncurry (columnMean p φ g)) := by
@@ -400,7 +449,7 @@ private theorem columnMean_add_right (hφ : IsLeftMirabolicInvariant φ) {y : Fi
     columnMean p φ g X (x + y) = columnMean p φ g X x := by
   rw [columnMean, columnMean]
   congr with z
-  rw [add_right_comm x y, periodic_leftCornerGL g _ hφ _ hy]
+  rw [add_right_comm x y, apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul _ _ hy]
 
 /-- Translating the variable `z` moves the column `x` to the right of the block. -/
 private theorem columnMean_eq (hφ : IsLeftMirabolicInvariant φ) :
@@ -443,7 +492,8 @@ private theorem lastColumnCoefficient_blockGL (hψ : Continuous ψ)
   let F (x : Fin (n + 1) → 𝔸[K]) : ℂ :=
     (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL (blockGL p X) x * g)
   have hF (x y) (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) : F (x + y) = F x := by
-    simp only [F, char_periodic hK _ x hy, periodic_leftCornerGL g x hφ _ hy]
+    simp only [F, addChar_add_apply_of_mem_principalVectorSubgroup hK _ x hy,
+      apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul _ x hy]
   have hFc : Continuous F := (continuous_char_inv hψ (continuous_apply _)).mul
     (hc.comp ((continuous_const.leftCornerGL continuous_id).mul continuous_const))
   calc lastColumnCoefficient ψ φ (leftCornerGL (blockGL p X) 0 * g)
@@ -494,10 +544,8 @@ private theorem blockSplit_mem
     blockSplit k Y ∈ (principalMatrixSubgroup K {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc}).prod
       (principalVectorSubgroup K {i // i ≤ k.castSucc}) := by
   obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hY
-  rw [blockSplit_apply]
-  -- `blockSplit` only relabels entries, so it commutes with `algebraMap K 𝔸[K]` by definition
-  exact ⟨(mem_principalMatrixSubgroup K).2 ⟨(blockSplit k T).1, rfl⟩,
-    (mem_pi_principalSubgroup_iff K).2 ⟨(blockSplit k T).2, rfl⟩⟩
+  exact ⟨(mem_principalMatrixSubgroup K).2 ⟨(blockSplit k T).1, by ext; simp [blockSplit_apply]⟩,
+    (mem_pi_principalSubgroup_iff K).2 ⟨(blockSplit k T).2, by ext; simp [blockSplit_apply]⟩⟩
 
 private theorem continuous_blockSplit [TopologicalSpace A] :
     Continuous (blockSplit (A := A) k) := by
@@ -508,13 +556,10 @@ private theorem reindexGL_upperBlockGL_eq_leftCornerGL
     (Y : Matrix {i // i ≤ k.castSucc.castSucc} {i // ¬ i ≤ k.castSucc.castSucc} A) :
     (Equiv.sumCompl (· ≤ k.castSucc.castSucc)).reindexGL A (upperBlockGL Y) =
       leftCornerGL (blockGL (· ≤ k.castSucc) (blockSplit k Y).1)
-        (zeroExtend (· ≤ k.castSucc) (blockSplit k Y).2) := by
-  ext i j
-  rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
-  have hlast : ¬ Fin.last (n + 1) ≤ k.castSucc.castSucc := (Fin.castSucc_lt_last _).not_ge
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [blockGL, coe_reindexGL_sumCompl_upperBlockGL_apply, hlast, blockSplit_apply,
-      Matrix.one_apply, zeroExtend_apply, (Fin.castSucc_ne_last _).symm]
+        (zeroExtend (· ≤ k.castSucc) (blockSplit k Y).2) :=
+  reindexGL_upperBlockGL_eq_leftCornerGL_of_apply (not_last_le _) Y
+    (fun i j ↦ by simp [blockGL, coe_reindexGL_sumCompl_upperBlockGL_apply, blockSplit_apply])
+    fun i ↦ by simp [zeroExtend_apply, blockSplit_apply]
 
 private theorem blockSplit_surjective : Function.Surjective (blockSplit (A := A) k) := fun q ↦ by
   refine ⟨.of fun i j ↦ leftCornerGL (blockGL (· ≤ k.castSucc) q.1)
@@ -546,7 +591,7 @@ private theorem quotientMean_columnMean (hc : Continuous φ)
       G (q + r) = G q := by
     simp only [G, Prod.fst_add, Prod.snd_add]
     rw [blockGL_add_left _ g' q.1 hφ hr.1, map_add,
-      periodic_leftCornerGL g' _ hφ _ (zeroExtend_mem _ hr.2)]
+      apply_leftCornerGL_add_mul hφ.leftCornerGL_one_mul _ _ (zeroExtend_mem _ hr.2)]
   refine (AddSubgroup.quotientMean_prod _ _ hGper hG).symm.trans ?_
   rw [← hcusp k.castSucc g']
   simp only [reindexGL_upperBlockGL_eq_leftCornerGL]
@@ -574,7 +619,8 @@ theorem hasVanishingConstantTerms_lastColumnCoefficient (hψ : Continuous ψ)
   simp only [hstep]
   rw [AddSubgroup.quotientMean_quotientMean_swap _ _
     (fun X x R hR ↦ by rw [columnMean_add_left _ _ X x hφ hR])
-    (fun X x y hy ↦ by rw [char_periodic hK _ _ hy, columnMean_add_right _ _ X x hφ hy])
+    (fun X x y hy ↦ by rw [addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+      columnMean_add_right _ _ X x hφ hy])
     ((continuous_char_inv hψ ((continuous_apply _).comp continuous_snd)).mul
       (continuous_columnMean _ _ hc hφ))]
   refine Eq.trans (congrArg _ (funext fun x ↦ ?_)) (AddSubgroup.quotientMean_const _ 0)
@@ -602,38 +648,9 @@ theorem isLeftMirabolicInvariant_lastColumnCoefficient
     induction j using Fin.lastCases <;> simp [Fin.castSucc_ne_last]
   rw [this, single_one_dotProduct]
 
-/-- The last column coefficient of a continuous function is continuous. -/
-theorem continuous_lastColumnCoefficient (hψ : Continuous ψ)
-    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
-    (hφ : IsLeftMirabolicInvariant φ) : Continuous (lastColumnCoefficient ψ φ) := by
-  refine (AddSubgroup.continuous_quotientMean _ (F := fun (g : GL (Fin (n + 2)) 𝔸[K]) x ↦
-      (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g))
-    (fun g x y hy ↦ by rw [char_periodic hK _ _ hy, lastColumn_periodic hφ _ _ hy]) ?_).congr
-      fun g ↦ (lastColumnCoefficient_def ψ φ g).symm
-  exact (continuous_char_inv hψ ((continuous_apply _).comp continuous_snd)).mul
-    (hc.comp ((continuous_const.leftCornerGL continuous_snd).mul continuous_fst))
-
 end Step
 
 /-! ### The main theorem -/
-
-/-- A mirabolic invariant function is invariant under rational translations of the blocks of the
-standard maximal parabolic subgroups, as their unipotent radicals lie in the mirabolic subgroup. -/
-private theorem periodic_reindexGL_upperBlockGL {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
-    (hφ : IsLeftMirabolicInvariant φ) (k : Fin n) (g : GL (Fin (n + 1)) 𝔸[K])
-    (X : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K])
-    {R : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K]}
-    (hR : R ∈ principalMatrixSubgroup K _ _) :
-    φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL (X + R)) * g) =
-      φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g) := by
-  obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hR
-  obtain ⟨⟨a, y⟩, h⟩ := (mem_range_uncurry_leftCornerGL_iff (g := blockGL (· ≤ k.castSucc) T)).2
-    fun j ↦ by
-      rw [blockGL, coe_reindexGL_sumCompl_upperBlockGL_apply,
-        dite_eq_right fun h ↦ (Fin.castSucc_lt_last k).not_ge h.1]
-  rw [Function.uncurry_apply_pair, blockGL] at h
-  rw [add_comm X, upperBlockGL_add, map_mul, ← GeneralLinearGroup.map_reindexGL_upperBlockGL, ← h,
-    mul_assoc, hφ]
 
 /-- Sums of continuous, mirabolic invariant functions with vanishing constant terms have vanishing
 constant terms. -/
@@ -646,8 +663,8 @@ theorem HasVanishingConstantTerms.add {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] �
       (Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g :=
     (continuous_blockGL (· ≤ k.castSucc)).mul continuous_const
   have h := AddSubgroup.quotientMean_add_of_continuous _
-    (fun X _ ↦ periodic_reindexGL_upperBlockGL hφ₁ k g X)
-    (fun X _ ↦ periodic_reindexGL_upperBlockGL hφ₂ k g X) (hc₁.comp hE) (hc₂.comp hE)
+    (fun X _ hR ↦ hφ₁.reindexGL_upperBlockGL_add_mul k X hR g)
+    (fun X _ hR ↦ hφ₂.reindexGL_upperBlockGL_add_mul k X hR g) (hc₁.comp hE) (hc₂.comp hE)
   simpa only [Pi.add_def, Function.comp_def, h₁ k g, h₂ k g, add_zero] using h
 
 /-- Differences of continuous, mirabolic invariant functions with vanishing constant terms have
@@ -676,7 +693,7 @@ theorem eq_zero_of_whittakerCoefficient_eq_zero (hψ : Continuous ψ) (h1 : ψ �
   | succ n ih =>
     refine eq_zero_of_lastColumnCoefficient_eq_zero hψ h1 hK hc hφ hcusp (funext fun g ↦ ?_)
     have h := ih (φ := fun h ↦ lastColumnCoefficient ψ φ (leftCornerGL h 0 * g))
-      ((continuous_lastColumnCoefficient hψ hK hc hφ).comp
+      ((continuous_lastColumnCoefficient hψ hK hc hφ.leftCornerGL_one_mul).comp
         ((continuous_id.leftCornerGL continuous_const).mul continuous_const))
       (isLeftMirabolicInvariant_lastColumnCoefficient hK hφ g)
       (hasVanishingConstantTerms_lastColumnCoefficient hψ hK hc hφ hcusp g) (funext fun h ↦ by
