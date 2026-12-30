@@ -108,7 +108,7 @@ theorem reducedSuspensionMap_comp_suspensionAdjoint_homotopicRel
       {(basepoint : ReducedSuspension A a₀)} := by
   have h := (jamesMap_comp_map_homotopicWith u hu g hg u' hu').homotopicRel_one.symm.precomp φ
   replace h := h.mono (T := {a₀}) (singleton_subset_iff.2 hφ)
-  have h' := (h.comp_continuousMap ⟨_, MooreLoopSpace.continuous_toPath⟩).reducedSuspension_ofLoop
+  have h' := (h.comp_continuousMap ⟨_, MooreLoopSpace.continuous_toPath⟩).reducedSuspensionOfLoop
     (by simp [hφ]) (by simp [hφ])
   convert h' using 1
   · exact ReducedSuspension.continuousMap_ext fun p ↦ by simp [MooreLoopSpace.toPath_apply]

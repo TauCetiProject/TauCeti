@@ -50,7 +50,7 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
   the basepoint is the constant loop. As a based map `X → Ω(ΣX)` it is the unit of the
   suspension–loop adjunction. In the other direction, a based map `φ : X → Ω(Y, y)` has the adjoint
   `ΣX → Y`, `[x, s] ↦ φ x s` (`TauCeti.ReducedSuspension.ofLoop`), and homotopic based maps have
-  homotopic adjoints (`ContinuousMap.HomotopicRel.reducedSuspension_ofLoop`). Normalized to the
+  homotopic adjoints (`ContinuousMap.HomotopicRel.reducedSuspensionOfLoop`). Normalized to the
   unit interval, the James map sends the letter `x` to the meridian through `x`
   (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
 * Every point `[x, s]` lies on the meridian through `x`, so the reduced suspension of any pointed
@@ -522,7 +522,7 @@ theorem HomotopicRel.reducedSuspensionMap (h : f₀.HomotopicRel f₁ {x₀}) (h
 /-- **Adjoints of homotopic families of loops are homotopic**, relative to the basepoint: a homotopy
 `F` between based maps `φ₀ φ₁ : X → Ω(Y, y)` relative to the basepoint gives the homotopy
 `(t, [x, s]) ↦ F (t, x) s`. -/
-theorem HomotopicRel.reducedSuspension_ofLoop {y : Y} {φ₀ φ₁ : C(X, Path y y)}
+theorem HomotopicRel.reducedSuspensionOfLoop {y : Y} {φ₀ φ₁ : C(X, Path y y)}
     (h : φ₀.HomotopicRel φ₁ {x₀}) (h₀ : φ₀ x₀ = .refl y) (h₁ : φ₁ x₀ = .refl y) :
     (ofLoop φ₀ h₀).HomotopicRel (ofLoop φ₁ h₁) {(basepoint : ReducedSuspension X x₀)} := by
   -- The adjoint of `φ` is `Σφ` followed by the evaluation `Σ(Ω(Y, y)) → Y`, the adjoint of `id`.
