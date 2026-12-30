@@ -51,6 +51,11 @@ theorem exists_int_eq_gramDet_mul_relIndex_sq (B : BilinForm R M) (L : Submodule
   let U := (Pi.basisFun ℤ n).toMatrix ((↑) ∘ b)
   have hU : U.det.natAbs = L.toAddSubgroup.relIndex (span ℤ (Set.range y)).toAddSubgroup := by
     simpa only [U, Basis.det_apply] using hb
+  have hsq : (U.det : R) ^ 2 =
+      (L.toAddSubgroup.relIndex (span ℤ (Set.range y)).toAddSubgroup : R) ^ 2 := by
+    rw [← hU]
+    simpa only [Int.cast_pow, Int.cast_natCast] using
+      congrArg (Int.cast : ℤ → R) (Int.natAbs_sq U.det).symm
   let w (j : n) := Fintype.linearCombination ℤ y (b j : n → ℤ)
   have hw (j : n) : w j ∈ L ⊓ span ℤ (Set.range y) := by
     rw [← Fintype.range_linearCombination]
@@ -70,8 +75,7 @@ theorem exists_int_eq_gramDet_mul_relIndex_sq (B : BilinForm R M) (L : Submodule
       ext i j
       simpa only [D, Matrix.map_apply, of_apply, Int.coe_castRingHom] using (ha i j).symm
     _ = _ := by
-      rw [hw_eq, gramDet_sum_smul, eq_intCast, ← Int.cast_pow,
-        ← Int.natAbs_sq, Int.cast_pow, Int.cast_natCast, hU, mul_comm]
+      rw [hw_eq, gramDet_sum_smul, eq_intCast, hsq, mul_comm]
 
 /-- With positive Gram determinant, integral pairing on `L ∩ ℤ·y` and finite index, the
 Gram determinant times the relative index squared is at least one. -/
@@ -106,13 +110,6 @@ theorem one_le_det_transpose_mul_mul_mul_relIndex_sq {R : Type*} [CommRing R] [L
     1 ≤ (Yᵀ * G * Y).det *
       (L.toAddSubgroup.relIndex (span ℤ (Set.range Y.col)).toAddSubgroup : R) ^ 2 := by
   classical
-  have hgram : (Matrix.toBilin' G).gramDet Y.col = (Yᵀ * G * Y).det := by
-    rw [LinearMap.BilinForm.gramDet_def]
-    congr 1
-    ext i j
-    rw [Matrix.of_apply, Matrix.toBilin'_apply', ← Matrix.col_mul_eq_mulVec_col,
-      Matrix.mul_assoc, Matrix.mul_apply]
-    simp only [dotProduct, Matrix.col_apply, Matrix.transpose_apply]
   have htranspose : Yᴴ = Yᵀ := by
     ext i j
     have : Nonempty C := ⟨j⟩
@@ -121,7 +118,7 @@ theorem one_le_det_transpose_mul_mul_mul_relIndex_sq {R : Type*} [CommRing R] [L
   have hdet : 0 < (Yᵀ * G * Y).det := by
     rw [← htranspose]
     exact (hG.conjTranspose_mul_mul_same (mulVec_injective_iff.mpr hY)).det_pos
-  rw [← hgram] at hdet ⊢
+  rw [← Matrix.gramDet_toBilin'_col] at hdet ⊢
   exact (Matrix.toBilin' G).one_le_gramDet_mul_relIndex_sq_of_gramDet_pos L hdet
     (by simpa only [Matrix.toBilin'_apply'] using hL) hfin
 
