@@ -47,6 +47,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
 * `TauCeti.rayLaplace_zero`, `TauCeti.rayLaplace_const_smul`, `TauCeti.rayLaplace_neg`,
   `TauCeti.rayLaplace_add`, `TauCeti.rayLaplace_sub`: `rayLaplace` is linear in `q` (additivity
   where the integrals along the ray converge).
+* `TauCeti.rayLaplace_congr`, `TauCeti.rayLaplace_add_angle`: `rayLaplace q θ` depends only on `q`
+  along the ray, and the substitution `t ↦ t e^{iφ}` turns the ray by the angle `φ`.
 * `TauCeti.rayLaplace_neg_im`: along the ray on which `z t` is positive, `rayLaplace` is
   `z⁻¹ ∫₀^∞ e^{-t} q (t / z) dt`.
 * `TauCeti.differentiableOn_rayLaplace`: `rayLaplace q θ` is holomorphic on
@@ -66,6 +68,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
   `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` on the closed subsectors, then
   `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
   `|Im ζ + θ| ≤ π / 2 - δ`.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow`: for `q (t) = t^{α - 1}` with `0 < Re α` the
+  integral converges along the ray of every direction `θ` with `0 < Re (exp (ζ + iθ))`.
 * `TauCeti.rayLaplace_cpow_sub_one`: for `q (t) = t^{α - 1}`, `rayLaplace q θ ζ = Γ(α) e^{-αζ}`
   on the strip of every direction `θ ∈ (-π, π]`.
 
@@ -184,6 +188,25 @@ theorem rayLaplace_sub {q₁ q₂ : ℂ → E} {θ : ℝ} {ζ : ℂ}
     rayLaplace (q₁ - q₂) θ ζ = rayLaplace q₁ θ ζ - rayLaplace q₂ θ ζ := by
   simp only [rayLaplace_def, Pi.sub_apply, smul_sub]
   rw [integral_sub h₁ h₂, smul_sub]
+
+/-- `rayLaplace q θ` depends only on the values of `q` along the open ray `arg t = θ`. -/
+theorem rayLaplace_congr {q₁ q₂ : ℂ → E} {θ : ℝ}
+    (h : ∀ r : ℝ, 0 < r → q₁ (r * cexp (θ * I)) = q₂ (r * cexp (θ * I))) (ζ : ℂ) :
+    rayLaplace q₁ θ ζ = rayLaplace q₂ θ ζ := by
+  rw [rayLaplace_def, rayLaplace_def]
+  exact congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun r hr => congrArg _ (h r hr))
+
+/-- **The substitution `t ↦ t e^{iφ}`** in a Laplace integral along a ray: the ray `θ + φ` at
+`ζ - iφ` becomes the ray `θ` at `ζ`. -/
+theorem rayLaplace_add_angle (q : ℂ → E) (θ φ : ℝ) (ζ : ℂ) :
+    rayLaplace q (θ + φ) (ζ - φ * I) =
+      cexp (φ * I) • rayLaplace (fun t => q (t * cexp (φ * I))) θ ζ := by
+  have h₁ : ζ - φ * I + (θ + φ : ℝ) * I = ζ + θ * I := by push_cast; ring
+  have h₂ : cexp ((θ + φ : ℝ) * I) = cexp (θ * I) * cexp (φ * I) := by
+    rw [← exp_add]
+    push_cast
+    ring_nf
+  simp only [rayLaplace_def, h₁, h₂, smul_smul, mul_assoc, mul_comm (cexp (φ * I))]
 
 /-- The strip `S_θ` of logarithmic coordinates `ζ` on which the Laplace integral along the ray
 `arg t = θ` is used: `|Im ζ + θ| < π / 2` and `σ < Re (exp (ζ + iθ))`. If `q` grows like
@@ -650,6 +673,16 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
         = Gamma (α s) * c s * (cexp (-(α s * (θ * I))) * cexp (θ * I * α s)) := by
           rw [smul_eq_mul]; ring
       _ = Gamma (α s) * c s := by rw [hκ, mul_one]
+
+/-- For `0 < Re α` and `0 < Re w`, the integrand `e^{-w r} q (r e^{iθ})` of `rayLaplace`, with
+`q (t) = t^{α - 1}`, is absolutely integrable on `(0, ∞)` in every direction `θ`. -/
+theorem integrableOn_cexp_neg_mul_smul_ray_cpow {α w : ℂ} (hα : 0 < α.re) (θ : ℝ)
+    (hw : 0 < w.re) :
+    IntegrableOn (fun r : ℝ => cexp (-(w * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1)) (Ioi 0) := by
+  refine IntegrableOn.congr_fun ((integrableOn_cpow_mul_exp_neg_mul_Ioi hα hw).mul_const
+    (cexp (θ * I) ^ (α - 1))) (fun r (hr : 0 < r) => ?_) measurableSet_Ioi
+  simp only [ofReal_mul_cpow hr.le, smul_eq_mul]
+  ring
 
 /-- For `q (t) = t^{α - 1}` with `0 < Re α`, the Laplace integral along every ray `θ ∈ (-π, π]` is
 `Γ(α) exp (-α ζ)` on the strip `|Im ζ + θ| < π / 2`: the value does not depend on `θ`, and the

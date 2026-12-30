@@ -88,7 +88,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
   a positive power sum `p_n`, is a derivation; `TauCeti.SymmetricFunction.skew_psumOrZero_apply_mul`
-  is the case of a power sum `p_r` with `r = 0` allowed.
+  is the case of a power sum `p_r` with `r = 0` allowed, and
+  `TauCeti.SymmetricFunction.skew_psumOrZero_apply_one` is `p_r^⊥ 1 = 0`.
 * `TauCeti.SymmetricFunction.skew_apply_of_isPrimitiveElem`: `f^⊥ p = ε(f) p + ⟨f, p⟩` for a
   primitive `p`.
 * `TauCeti.SymmetricFunction.skew_comp_mulLeft_sub_mulLeft_comp_skew`: for primitive `f` and `p`,
@@ -394,6 +395,11 @@ theorem skew_psumOrZero_apply_mul (r : ℕ) (x y : SymmetricFunction R) :
   obtain rfl | hr := eq_or_ne r 0
   · simp
   · rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_apply_mul]
+
+/-- **Skewing by a power sum kills the constants**: `p_r^⊥ 1 = 0`. -/
+@[simp]
+theorem skew_psumOrZero_apply_one (r : ℕ) : skew R (psumOrZero R r) 1 = 0 := by
+  simpa using skew_psumOrZero_apply_mul r (1 : SymmetricFunction R) 1
 
 /-- **Skewing a primitive element**: if `p` is primitive, then `f^⊥ p = ε(f) p + ⟨f, p⟩`, since
 `⟨p, f k⟩ = ⟨f ⊗ k, 1 ⊗ p + p ⊗ 1⟩ = ε(f) ⟨k, p⟩ + ⟨f, p⟩ ε(k)`. -/

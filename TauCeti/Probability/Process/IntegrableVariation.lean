@@ -1,0 +1,364 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Process.FiniteVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation
+
+/-!
+# Processes of integrable and locally integrable variation
+
+This file defines the processes of integrable variation and of locally integrable variation, which
+refine the processes of finite variation (`TauCeti.HasFiniteVariation`). For a filtration `𝓕` and a
+measure `P`, the convention used here is
+
+* `𝒜`, the adapted processes of integrable variation:
+  `StronglyAdapted 𝓕 X ∧ HasIntegrableVariation X P`;
+* `𝒜_loc`, the adapted processes of locally integrable variation:
+  `StronglyAdapted 𝓕 X ∧ HasLocallyIntegrableVariation X 𝓕 P`.
+
+The variation of a path does not include its initial value, and neither class restricts that value.
+Unlike in Jacod and Shiryaev's book, `X ⊥` need not be `0`. It need not be integrable either, so the
+values of a process of integrable variation need not be integrable. The process
+`fun t ω ↦ X t ω - X ⊥ ω`, which vanishes at `⊥`, is in the same class as `X`: take `c = X ⊥` in
+`HasIntegrableVariation.sub_const` and `HasLocallyIntegrableVariation.sub_const`.
+
+Integrable variation bounds the expected total variation over the whole time set, not over each
+`[⊥, t]`. When the time set has a countable cofinal subset (`atTop` is countably generated), as `ℕ`
+and `ℝ≥0` do, a process of finite variation whose variation on each `[⊥, t]` has finite expectation
+has locally integrable variation
+(`HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top`).
+
+## Main definitions
+
+* `TauCeti.HasIntegrableVariation X P`: `X` has finite variation and its total variation has finite
+  expectation.
+* `TauCeti.HasLocallyIntegrableVariation X 𝓕 P`: `X` has integrable variation locally.
+
+## Main statements
+
+* `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
+  variation.
+* `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite
+  variation stopped at `τ` has integrable variation iff its variation up to `τ` has finite
+  expectation.
+* `MeasureTheory.Filtration.isStable_hasIntegrableVariation` and
+  `MeasureTheory.Filtration.isStable_hasLocallyIntegrableVariation`: stability under stopping.
+* `LipschitzWith.comp_hasIntegrableVariation` and
+  `LipschitzWith.comp_hasLocallyIntegrableVariation`: images by Lipschitz maps, from which follow
+  negation, scalar multiples and continuous linear maps.
+* `TauCeti.HasIntegrableVariation.add` and `TauCeti.HasIntegrableVariation.sub`: sums and
+  differences of processes of integrable variation.
+
+## Implementation notes
+
+The lower Lebesgue integral need not be subadditive when neither function is measurable, so the sum
+of two processes of integrable variation is treated under the sufficient assumption that the total
+variation of the first one is almost everywhere measurable. On a second-countable time set with its
+order topology, this holds for a process of finite variation with strongly measurable values, by
+`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, §15.1 and §23.2.
+* S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter III, §4.
+* J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, §I.3a.
+
+## Provenance
+
+The definitions and several statements and proofs are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Filter Set
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+variable {ι Ω E F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι]
+  [TopologicalSpace ι]
+
+section Defs
+
+variable [TopologicalSpace E] [WeakPseudoEMetricSpace E] {𝓕 : Filtration ι mΩ} {X : ι → Ω → E}
+
+/-- A process has integrable variation if it has finite variation and the expectation of its total
+variation over the whole time set is finite. The variation does not include the initial value, which
+need be neither `0` nor integrable. Together with adaptedness, this defines the class `𝒜`. -/
+structure HasIntegrableVariation (X : ι → Ω → E) (P : Measure Ω := by volume_tac) : Prop where
+  /-- A process of integrable variation has finite variation. -/
+  hasFiniteVariation : HasFiniteVariation X
+  /-- The expectation of the total variation is finite. -/
+  lintegral_eVariationOn_lt_top : ∫⁻ ω, eVariationOn (X · ω) univ ∂P < ∞
+
+/-- A process has locally integrable variation if it has integrable variation locally, in the
+sense of `ProbabilityTheory.Locally`. The initial value need be neither `0` nor integrable. Together
+with adaptedness, this defines the class `𝒜_loc`. -/
+def HasLocallyIntegrableVariation [OrderBot ι] [OrderTopology ι] [Zero E] (X : ι → Ω → E)
+    (𝓕 : Filtration ι mΩ) (P : Measure Ω := by volume_tac) : Prop :=
+  Locally (HasIntegrableVariation · P) 𝓕 X P
+
+/-- The definition of `HasLocallyIntegrableVariation` through `ProbabilityTheory.Locally`, which
+gives access to the general results on local properties. -/
+theorem hasLocallyIntegrableVariation_def [OrderBot ι] [OrderTopology ι] [Zero E] :
+    HasLocallyIntegrableVariation X 𝓕 P ↔ Locally (HasIntegrableVariation · P) 𝓕 X P :=
+  Iff.rfl
+
+/-- A process has locally integrable variation iff, along some localizing sequence `τ n`, every
+process `stopIndicator (τ n) X` has integrable variation. -/
+theorem hasLocallyIntegrableVariation_iff [OrderBot ι] [OrderTopology ι] [Zero E] :
+    HasLocallyIntegrableVariation X 𝓕 P ↔ ∃ τ : ℕ → Ω → WithTop ι,
+      IsLocalizingSequence 𝓕 τ P ∧ ∀ n, HasIntegrableVariation (stopIndicator (τ n) X) P :=
+  locally_iff_stopIndicator
+
+/-- A process of integrable variation has locally integrable variation. -/
+theorem HasIntegrableVariation.hasLocallyIntegrableVariation [OrderBot ι] [OrderTopology ι]
+    [Zero E] (hX : HasIntegrableVariation X P) : HasLocallyIntegrableVariation X 𝓕 P :=
+  Locally.of_prop hX
+
+/-- A process constant in time has integrable variation, whatever its integrability. -/
+@[simp]
+theorem hasIntegrableVariation_const_fun (f : Ω → E) :
+    HasIntegrableVariation (fun _ ↦ f : ι → Ω → E) P where
+  hasFiniteVariation := hasFiniteVariation_const_fun f
+  lintegral_eVariationOn_lt_top := by simp
+
+/-- The zero process has integrable variation. -/
+@[simp]
+theorem hasIntegrableVariation_zero [Zero E] : HasIntegrableVariation (0 : ι → Ω → E) P :=
+  hasIntegrableVariation_const_fun 0
+
+/-- A process constant in time has locally integrable variation. -/
+@[simp]
+theorem hasLocallyIntegrableVariation_const_fun [OrderBot ι] [OrderTopology ι] [Zero E]
+    (f : Ω → E) : HasLocallyIntegrableVariation (fun _ ↦ f : ι → Ω → E) 𝓕 P :=
+  (hasIntegrableVariation_const_fun f).hasLocallyIntegrableVariation
+
+/-- The zero process has locally integrable variation. -/
+@[simp]
+theorem hasLocallyIntegrableVariation_zero [OrderBot ι] [OrderTopology ι] [Zero E] :
+    HasLocallyIntegrableVariation (0 : ι → Ω → E) 𝓕 P :=
+  hasLocallyIntegrableVariation_const_fun 0
+
+end Defs
+
+section Stopping
+
+variable [OrderBot ι] [TopologicalSpace E] [WeakPseudoEMetricSpace E] [Zero E]
+  {𝓕 : Filtration ι mΩ} {X : ι → Ω → E}
+
+/-- For a process of finite variation, the process stopped at `τ` has integrable variation iff the
+variation of the process up to `τ` has finite expectation. -/
+theorem HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff
+    [OrderClosedTopology ι] (hX : HasFiniteVariation X) (τ : Ω → WithTop ι) :
+    HasIntegrableVariation (MeasureTheory.stopIndicator τ X) P ↔
+      ∫⁻ ω, eVariationOn (X · ω) {t | (t : WithTop ι) ≤ τ ω} ∂P < ∞ := by
+  have h (ω : Ω) := eVariationOn_stopIndicator τ X ω isLowerSet_univ
+  simp only [univ_inter] at h
+  simp_rw [← h]
+  exact ⟨fun hτ ↦ hτ.lintegral_eVariationOn_lt_top, fun hτ ↦ ⟨hX.stopIndicator τ, hτ⟩⟩
+
+/-- Stopping a process of integrable variation at a random time, which need not be a stopping time,
+gives a process of integrable variation. -/
+theorem HasIntegrableVariation.stopIndicator [OrderClosedTopology ι]
+    (hX : HasIntegrableVariation X P) (τ : Ω → WithTop ι) :
+    HasIntegrableVariation (stopIndicator τ X) P where
+  hasFiniteVariation := hX.hasFiniteVariation.stopIndicator τ
+  lintegral_eVariationOn_lt_top :=
+    (lintegral_mono fun ω ↦ eVariationOn_stopIndicator_le τ X ω isLowerSet_univ).trans_lt
+      hX.lintegral_eVariationOn_lt_top
+
+/-- On a time set with a countable cofinal subset (`atTop` is countably generated), such as `ℕ` or
+`ℝ≥0`, if the variation of a process of finite variation on every `[⊥, t]` has finite expectation,
+then the process has locally integrable variation: deterministic times localize it. -/
+theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top
+    [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated] (hX : HasFiniteVariation X)
+    (h : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
+    HasLocallyIntegrableVariation X 𝓕 P := by
+  by_cases hmax : ∃ m : ι, IsMax m
+  · obtain ⟨m, hm⟩ := hmax
+    refine HasIntegrableVariation.hasLocallyIntegrableVariation ⟨hX, ?_⟩
+    simpa [hm.isTop.Iic_eq] using h m
+  · have : NoMaxOrder ι := ⟨fun a ↦ not_isMax_iff.1 fun ha ↦ hmax ⟨a, ha⟩⟩
+    obtain ⟨T, hTmono, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+    refine hasLocallyIntegrableVariation_iff.2 ⟨fun n _ ↦ T n,
+      isLocalizingSequence_coe 𝓕 P hTmono hT, fun n ↦ ?_⟩
+    simpa [hX.hasIntegrableVariation_stopIndicator_iff, Iic_def] using h (T n)
+
+end Stopping
+
+section Lipschitz
+
+variable [PseudoEMetricSpace E] [PseudoEMetricSpace F] {X : ι → Ω → E} {g : E → F} {C : ℝ≥0}
+
+/-- The image of a process of integrable variation by a Lipschitz map has integrable variation. -/
+theorem _root_.LipschitzWith.comp_hasIntegrableVariation (hg : LipschitzWith C g)
+    (hX : HasIntegrableVariation X P) : HasIntegrableVariation (fun t ω ↦ g (X t ω)) P where
+  hasFiniteVariation := hg.comp_hasFiniteVariation hX.hasFiniteVariation
+  lintegral_eVariationOn_lt_top := calc
+    ∫⁻ ω, eVariationOn (fun t ↦ g (X t ω)) univ ∂P
+      ≤ ∫⁻ ω, C * eVariationOn (X · ω) univ ∂P := lintegral_mono fun _ ↦
+        hg.lipschitzOnWith.comp_eVariationOn_le (t := univ) (mapsTo_univ _ _)
+    _ = C * ∫⁻ ω, eVariationOn (X · ω) univ ∂P := lintegral_const_mul' _ _ ENNReal.coe_ne_top
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.coe_lt_top hX.lintegral_eVariationOn_lt_top
+
+/-- The image of a process of locally integrable variation by a Lipschitz map has locally
+integrable variation. The map need not send `0` to `0`. -/
+theorem _root_.LipschitzWith.comp_hasLocallyIntegrableVariation [OrderBot ι] [OrderTopology ι]
+    [Zero E] [Zero F] {𝓕 : Filtration ι mΩ} (hg : LipschitzWith C g)
+    (hX : HasLocallyIntegrableVariation X 𝓕 P) :
+    HasLocallyIntegrableVariation (fun t ω ↦ g (X t ω)) 𝓕 P := by
+  obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hX
+  refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  rw [← stopIndicator_comp_stopIndicator]
+  exact (hg.comp_hasIntegrableVariation (h n)).stopIndicator (τ n)
+
+end Lipschitz
+
+section Algebra
+
+namespace HasIntegrableVariation
+
+variable [PseudoEMetricSpace E] {X Y : ι → Ω → E}
+
+/-- The sum of two processes of integrable variation has integrable variation, provided that the
+total variation of the first one is almost everywhere measurable. -/
+protected theorem add [Add E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] [ContinuousAdd E]
+    (hX : HasIntegrableVariation X P) (hY : HasIntegrableVariation Y P)
+    (hXm : AEMeasurable (fun ω ↦ eVariationOn (X · ω) univ) P) :
+    HasIntegrableVariation (X + Y) P where
+  hasFiniteVariation := hX.hasFiniteVariation.add hY.hasFiniteVariation
+  lintegral_eVariationOn_lt_top := calc
+    ∫⁻ ω, eVariationOn ((X + Y) · ω) univ ∂P
+      ≤ ∫⁻ ω, eVariationOn (X · ω) univ + eVariationOn (Y · ω) univ ∂P :=
+        lintegral_mono fun _ ↦ eVariationOn.add_le
+    _ = ∫⁻ ω, eVariationOn (X · ω) univ ∂P + ∫⁻ ω, eVariationOn (Y · ω) univ ∂P :=
+        lintegral_add_left' hXm _
+    _ < ∞ := ENNReal.add_lt_top.2
+        ⟨hX.lintegral_eVariationOn_lt_top, hY.lintegral_eVariationOn_lt_top⟩
+
+section AddGroup
+
+variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
+
+/-- The negation of a process of integrable variation has integrable variation. -/
+protected theorem neg (hX : HasIntegrableVariation X P) : HasIntegrableVariation (-X) P :=
+  isometry_neg.lipschitzWith.comp_hasIntegrableVariation hX
+
+variable [ContinuousAdd E]
+
+/-- The difference of two processes of integrable variation has integrable variation, provided that
+the total variation of the first one is almost everywhere measurable. -/
+protected theorem sub (hX : HasIntegrableVariation X P) (hY : HasIntegrableVariation Y P)
+    (hXm : AEMeasurable (fun ω ↦ eVariationOn (X · ω) univ) P) :
+    HasIntegrableVariation (X - Y) P :=
+  sub_eq_add_neg X Y ▸ hX.add hY.neg hXm
+
+/-- Subtracting a random variable `c`, constant in time, from a process of integrable variation
+gives a process of integrable variation, without any measurability. With `c = X ⊥` this removes the
+initial value. -/
+theorem sub_const (hX : HasIntegrableVariation X P) (c : Ω → E) :
+    HasIntegrableVariation (fun t ω ↦ X t ω - c ω) P where
+  hasFiniteVariation := hX.hasFiniteVariation.sub_const c
+  lintegral_eVariationOn_lt_top := by
+    have h (ω : Ω) : eVariationOn (fun t ↦ X t ω - c ω) univ = eVariationOn (X · ω) univ :=
+      eVariationOn.comp_eq_of_edist_eq (g := (· - c ω)) fun _ _ _ _ ↦ edist_sub_right _ _ _
+    simpa only [h] using hX.lintegral_eVariationOn_lt_top
+
+end AddGroup
+
+end HasIntegrableVariation
+
+namespace HasLocallyIntegrableVariation
+
+variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E] [AddGroup E]
+  [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] {X : ι → Ω → E}
+
+/-- The negation of a process of locally integrable variation has locally integrable variation. -/
+protected theorem neg (hX : HasLocallyIntegrableVariation X 𝓕 P) :
+    HasLocallyIntegrableVariation (-X) 𝓕 P :=
+  isometry_neg.lipschitzWith.comp_hasLocallyIntegrableVariation hX
+
+/-- Subtracting a random variable `c`, constant in time, from a process of locally integrable
+variation gives a process of locally integrable variation. With `c = X ⊥` this removes the initial
+value. -/
+theorem sub_const [ContinuousAdd E] (hX : HasLocallyIntegrableVariation X 𝓕 P) (c : Ω → E) :
+    HasLocallyIntegrableVariation (fun t ω ↦ X t ω - c ω) 𝓕 P := by
+  obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hX
+  refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  rw [stopIndicator_comp₂ (τ n) X (fun _ ↦ c) (· - ·) (sub_zero 0), stopIndicator_const]
+  exact (h n).sub_const _
+
+end HasLocallyIntegrableVariation
+
+end Algebra
+
+section SMul
+
+variable {𝕜 : Type*} [PseudoMetricSpace 𝕜] [PseudoMetricSpace E] [Zero 𝕜] [Zero E] [SMul 𝕜 E]
+  [IsBoundedSMul 𝕜 E] {X : ι → Ω → E}
+
+/-- A scalar multiple of a process of integrable variation has integrable variation. -/
+protected theorem HasIntegrableVariation.const_smul (hX : HasIntegrableVariation X P) (c : 𝕜) :
+    HasIntegrableVariation (c • X) P :=
+  (LipschitzWith.of_dist_le_mul (K := nnDist c 0) fun _ _ ↦
+    dist_smul_pair c _ _).comp_hasIntegrableVariation hX
+
+/-- A scalar multiple of a process of locally integrable variation has locally integrable
+variation. -/
+protected theorem HasLocallyIntegrableVariation.const_smul [OrderBot ι] [OrderTopology ι]
+    {𝓕 : Filtration ι mΩ} (hX : HasLocallyIntegrableVariation X 𝓕 P) (c : 𝕜) :
+    HasLocallyIntegrableVariation (c • X) 𝓕 P :=
+  (LipschitzWith.of_dist_le_mul (K := nnDist c 0) fun _ _ ↦
+    dist_smul_pair c _ _).comp_hasLocallyIntegrableVariation hX
+
+end SMul
+
+section ContinuousLinearMap
+
+variable {𝕜 𝕜₂ : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+  [RingHomIsometric σ] [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 E]
+  [NormedSpace 𝕜₂ F] {X : ι → Ω → E}
+
+/-- The image of a process of integrable variation by a continuous linear map has integrable
+variation. -/
+theorem HasIntegrableVariation.continuousLinearMap_comp (hX : HasIntegrableVariation X P)
+    (L : E →SL[σ] F) : HasIntegrableVariation (fun t ω ↦ L (X t ω)) P :=
+  L.lipschitzWith.comp_hasIntegrableVariation hX
+
+/-- The image of a process of locally integrable variation by a continuous linear map has locally
+integrable variation. -/
+theorem HasLocallyIntegrableVariation.continuousLinearMap_comp [OrderBot ι] [OrderTopology ι]
+    {𝓕 : Filtration ι mΩ} (hX : HasLocallyIntegrableVariation X 𝓕 P) (L : E →SL[σ] F) :
+    HasLocallyIntegrableVariation (fun t ω ↦ L (X t ω)) 𝓕 P :=
+  L.lipschitzWith.comp_hasLocallyIntegrableVariation hX
+
+end ContinuousLinearMap
+
+end TauCeti
+
+namespace MeasureTheory.Filtration
+
+open TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+  [TopologicalSpace ι] [TopologicalSpace E] [WeakPseudoEMetricSpace E] [Zero E]
+
+/-- The processes of integrable variation form a stable class. -/
+theorem isStable_hasIntegrableVariation [OrderClosedTopology ι] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) : IsStable 𝓕 fun X : ι → Ω → E ↦ HasIntegrableVariation X P :=
+  isStable_iff_stopIndicator.2 fun _ hX τ _ ↦ hX.stopIndicator τ
+
+/-- The processes of locally integrable variation form a stable class. -/
+theorem isStable_hasLocallyIntegrableVariation [OrderTopology ι] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) : IsStable 𝓕 fun X : ι → Ω → E ↦ HasLocallyIntegrableVariation X 𝓕 P :=
+  (𝓕.isStable_hasIntegrableVariation P).locally
+
+end MeasureTheory.Filtration

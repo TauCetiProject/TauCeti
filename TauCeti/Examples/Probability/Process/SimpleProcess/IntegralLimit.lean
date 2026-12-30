@@ -43,8 +43,7 @@ theorem eLpNorm_iSup_integral_ite_le_le [TopologicalSpace ι] [OrderClosedTopolo
     eLpNorm (fun ω ↦ ⨆ t ∈ (univ : Set ι),
         ‖(U ●[B] fun t ω ↦ if s ≤ t then ξ ω else 0) t ω‖ₑ) 1 P ≤
       eLpNorm (uncurry ⇑U) 1 ((P.withDensity fun ω ↦ ‖ξ ω‖ₑ).map (Prod.mk s)) := by
-  have hU : StronglyMeasurable (uncurry ⇑U) :=
-    U.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
+  have hU : StronglyMeasurable (uncurry ⇑U) := U.stronglyMeasurable_uncurry
   have hUs : StronglyMeasurable (U s) := hU.comp_measurable measurable_prodMk_left
   have hsup (ω : Ω) : ⨆ t ∈ (univ : Set ι),
       ‖(U ●[B] fun t ω ↦ if s ≤ t then ξ ω else 0) t ω‖ₑ = ‖B (U s ω) (ξ ω)‖ₑ := by

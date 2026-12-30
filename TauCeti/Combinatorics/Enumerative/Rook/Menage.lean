@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Nonconsecutive
-public import TauCeti.Combinatorics.Enumerative.Rook.Basic
+public import TauCeti.Combinatorics.Enumerative.Rook.HitNumber
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
-# The rook numbers of the ménage board
+# The ménage board and Touchard's formula
 
 The *ménage board* of size `n` consists of the cells `(i, i)` and `(i, i + 1)`, with `i` modulo `n`.
 The permutations whose graph avoids it are those counted by the ménage problem: once `n` women are
@@ -23,7 +23,8 @@ For `n ≠ 1` the `2 * n` cells of the board can be listed around a circle as
 column exactly when they are neighbours on this circle. Hence the rook number `r_k` of the ménage
 board is the number of ways to choose `k` of `2 * n` points on a circle with no two consecutive.
 For `n ≥ 2` this number is `2 * n * (2 * n - k).choose k / (2 * n - k)`, by
-`TauCeti.card_circularNonconsecutive_eq_div`.
+`TauCeti.card_circularNonconsecutive_eq_div`. Expressing the hit numbers of a board through its rook
+numbers then solves the ménage problem: this is Touchard's formula.
 
 ## Main definitions
 
@@ -34,11 +35,17 @@ For `n ≥ 2` this number is `2 * n * (2 * n - k).choose k / (2 * n - k)`, by
 * `TauCeti.card_menageBoard`: for `n ≠ 1` the ménage board has `2 * n` cells.
 * `TauCeti.rookNumber_menageBoard`: for `n ≠ 1` its rook numbers count the subsets of a circle of
   `2 * n` points without consecutive points.
+* `TauCeti.hitPolynomial_menageBoard`: for `n ≠ 1` its hit polynomial is
+  `∑_k #K(2n, k) (n - k)! (x - 1)^k`, with `K(2n, k)` the `k`-subsets of a circle of `2 * n` points
+  without consecutive points.
+* `TauCeti.hitNumber_menageBoard_zero`: Touchard's formula for the number of permutations avoiding
+  the ménage board, for `n ≥ 2`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
-  §2.3, Example 2.3.3.
+  §2.3, Example 2.3.3 and Corollary 2.3.5.
+* J. Touchard, *Sur un problème de permutations*, C. R. Acad. Sci. Paris 198 (1934), 631–633.
 * C. Defant, AxiomProver, *EnumerativeCombinatorics*,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The definition `menageBoard` is adapted from
@@ -50,7 +57,7 @@ For `n ≥ 2` this number is `2 * n * (2 * n - k).choose k / (2 * n - k)`, by
 
 public section
 
-open Finset
+open Finset Polynomial
 
 namespace TauCeti
 
@@ -128,5 +135,27 @@ theorem rookNumber_menageBoard (hn : n ≠ 1) (k : ℕ) :
   · obtain rfl | rfl := (menageCell_attack_iff hab).1 hatt
     · exact h a ha hb
     · exact h b hb ha
+
+/-- **Stanley, Corollary 2.3.5.** For `n ≠ 1`, the hit polynomial of the ménage board of size `n`
+is `∑_k #K(2n, k) (n - k)! (x - 1)^k`, where `K(2n, k)` is the set of `k`-subsets of a circle of
+`2 * n` points without consecutive points. -/
+theorem hitPolynomial_menageBoard (R : Type*) [Ring R] (hn : n ≠ 1) :
+    (menageBoard n).hitPolynomial R = ∑ k ∈ range (n + 1),
+      ((#(circularNonconsecutive (2 * n) k) * (n - k).factorial : ℕ) : R[X]) * (X - 1) ^ k := by
+  simp_rw [hitPolynomial_eq_sum_rookNumber_mul_factorial, Fintype.card_fin,
+    rookNumber_menageBoard hn]
+
+/-- **Touchard's formula** (Stanley, Corollary 2.3.5). For `n ≥ 2`, the number of permutations `w`
+of `Fin n` with `w i ≠ i` and `w i ≠ i + 1` (modulo `n`) for every `i` is
+`∑_k (-1)^k (2n / (2n - k)) C(2n - k, k) (n - k)!`; the division is exact.
+
+For `n = 0` the sum vanishes while the empty permutation avoids the board, and for `n = 1` the sum
+is `-1`. -/
+theorem hitNumber_menageBoard_zero (hn : 2 ≤ n) :
+    ((menageBoard n).hitNumber 0 : ℤ) = ∑ k ∈ range (n + 1),
+      (-1) ^ k * ((2 * n * (2 * n - k).choose k / (2 * n - k) : ℕ) : ℤ) * (n - k).factorial := by
+  rw [hitNumber_zero_eq_sum, Fintype.card_fin]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [rookNumber_menageBoard (by omega), card_circularNonconsecutive_eq_div (by omega)]
 
 end TauCeti

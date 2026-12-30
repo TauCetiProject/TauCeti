@@ -12,6 +12,7 @@ public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.Filtration.Draw
 public import TauCeti.Probability.Process.PathLaw.Shift
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
 
@@ -54,7 +55,9 @@ fluctuation identities for ladder variables.
   the filtration of past increments, to which the positions are adapted.
 * `TauCeti.Probability.RandomWalk.splitWindow`: closed survival with a raised barrier after a
   fraction of the horizon and a prescribed final window.
-* `TauCeti.Probability.RandomWalk.mem_survives_succ`: the survival event after the first step.
+* `TauCeti.Probability.RandomWalk.mem_survives_succ`,
+  `TauCeti.Probability.RandomWalk.mem_survives_succ'`: the survival event before the last step
+  and after the first step.
 * `MeasureTheory.Measure.killedWalk`, `MeasureTheory.Measure.survivalProb`: the killed
   endpoint measure and the survival probability.
 * `MeasureTheory.Measure.killedWalk_succ_apply`: the first-step decomposition.
@@ -118,6 +121,11 @@ theorem position_succ' (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
     position (x + w 0) n (fun i ↦ w (i + 1)) = position x (n + 1) w := by
   simp [position_eq_add_sum, Finset.sum_range_succ', add_assoc, add_comm (w 0)]
 
+/-- Changing the start translates the walk. -/
+theorem position_eq_add_position_zero_left (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
+    position x n w = x + position 0 n w := by
+  simp [position_eq_add_sum]
+
 /-- The displacement of the walk over the `n` steps after time `m` is the position at time `n` of
 the walk started at zero whose increments are those from time `m` on. -/
 theorem position_add_sub_position (x : ℝ) (m n : ℕ) (w : ℕ → ℝ) :
@@ -165,6 +173,12 @@ theorem measurableSet_allowed (strict : Bool) : MeasurableSet (allowed strict) :
 theorem Ioi_subset_allowed (strict : Bool) : Ioi (0 : ℝ) ⊆ allowed strict := by
   cases strict <;> simp
 
+theorem allowed_subset_Ici (strict : Bool) : allowed strict ⊆ Ici 0 := by
+  cases strict <;> simp
+
+theorem isUpperSet_allowed (strict : Bool) : IsUpperSet (allowed strict) := by
+  cases strict <;> simp [IsUpperSet.Ioi, IsUpperSet.Ici]
+
 /-- The complement of the allowed half-line, `(-∞, 0)` or `(-∞, 0]`, is closed under addition. -/
 theorem add_notMem_allowed {strict : Bool} {a b : ℝ} (ha : a ∉ allowed strict)
     (hb : b ∉ allowed strict) : a + b ∉ allowed strict := by
@@ -198,9 +212,17 @@ theorem survives_zero (strict : Bool) (x : ℝ) : survives strict x 0 = univ := 
   intro j hj
   exact absurd hj.2 (by have := hj.1; omega)
 
+/-- A path survives `n + 1` steps exactly when it survives `n` steps and its position at time
+`n + 1` is in the allowed half-line. -/
+theorem mem_survives_succ {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} :
+    w ∈ survives strict x (n + 1) ↔
+      w ∈ survives strict x n ∧ position x (n + 1) w ∈ allowed strict := by
+  rw [mem_survives, ← insert_Icc_right_eq_Icc_add_one (Nat.le_add_left 1 n), forall_mem_insert,
+    and_comm, mem_survives]
+
 /-- A path survives `n + 1` steps from `x` exactly when its first step lands in the allowed
 half-line and the shifted path survives `n` steps from there. -/
-theorem mem_survives_succ {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} :
+theorem mem_survives_succ' {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} :
     w ∈ survives strict x (n + 1) ↔
       x + w 0 ∈ allowed strict ∧ (fun i ↦ w (i + 1)) ∈ survives strict (x + w 0) n := by
   simp only [mem_survives, mem_Icc]
@@ -216,6 +238,13 @@ theorem mem_survives_succ {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} 
     · rw [← position_succ']
       exact h j ⟨hj, by omega⟩
 
+/-- A surviving walk started in `[0, ∞)` ends in `[0, ∞)`. -/
+theorem position_nonneg_of_mem_survives {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ}
+    (hx : 0 ≤ x) (hw : w ∈ survives strict x n) : 0 ≤ position x n w := by
+  cases n with
+  | zero => simpa using hx
+  | succ n => exact allowed_subset_Ici strict (mem_survives_succ.1 hw).2
+
 /-- Surviving more steps is a smaller event. -/
 theorem antitone_survives (strict : Bool) (x : ℝ) : Antitone (survives strict x) :=
   fun _ _ hmn _ hw j hj ↦ hw j ⟨hj.1, hj.2.trans hmn⟩
@@ -230,6 +259,16 @@ theorem measurableSet_survives_prod (strict : Bool) (n : ℕ) :
 theorem measurableSet_survives (strict : Bool) (x : ℝ) (n : ℕ) :
     MeasurableSet (survives strict x n) :=
   measurable_prodMk_left (measurableSet_survives_prod strict n)
+
+/-- Survival up to time `n` is known at time `n`. -/
+theorem measurableSet_pastSteps_survives (strict : Bool) (x : ℝ) (n : ℕ) :
+    MeasurableSet[pastSteps n] (survives strict x n) := by
+  have : survives strict x n = ⋂ j ∈ Icc 1 n, position x j ⁻¹' allowed strict := by
+    ext w
+    simp [mem_survives]
+  rw [this]
+  exact .biInter (to_countable _) fun j hj ↦ pastSteps.mono hj.2 _
+    (adapted_position x j (measurableSet_allowed strict))
 
 /-- Closed survival through time `n` from `x`, with the raised barrier `y` at every time `j`
 with `q * n < j ≤ n` and the final position in `[y + a, y + b]`. -/
@@ -389,7 +428,7 @@ theorem killedWalk_succ_apply (strict : Bool) (x : ℝ) (n : ℕ) {A : Set ℝ}
   have hpre : survives strict x (n + 1) ∩ position x (n + 1) ⁻¹' A =
       (fun w : ℕ → ℝ ↦ (w 0, fun i ↦ w (i + 1))) ⁻¹' S := by
     ext w
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, hS_def, mem_survives_succ,
+    simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, hS_def, mem_survives_succ',
       position_succ']
     tauto
   rw [killedWalk_apply strict x (n + 1) hA, hpre, ← map_apply (by fun_prop) hS,
@@ -422,6 +461,12 @@ theorem killedStep_apply' [SFinite μ] (strict : Bool) (x : ℝ) {A : Set ℝ}
     μ.killedStep strict x A = μ ((x + ·) ⁻¹' (A ∩ allowed strict)) := by
   rw [killedStep, Kernel.restrict_apply' _ _ _ hA,
     additiveWalk_apply' μ x (hA.inter (measurableSet_allowed strict))]
+
+/-- A killed step ends in `[0, ∞)`. -/
+theorem ae_nonneg_killedStep (strict : Bool) (x : ℝ) : ∀ᵐ y ∂μ.killedStep strict x, 0 ≤ y := by
+  rw [killedStep, Kernel.restrict_apply]
+  exact (ae_restrict_mem (measurableSet_allowed strict)).mono fun _ hy ↦
+    allowed_subset_Ici strict hy
 
 instance isFiniteKernel_killedStep [IsFiniteMeasure μ] (strict : Bool) :
     IsFiniteKernel (μ.killedStep strict) := by

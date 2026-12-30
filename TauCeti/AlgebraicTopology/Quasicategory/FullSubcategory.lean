@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
@@ -381,5 +382,21 @@ the nerve of the inclusion of the full subcategory. -/
 lemma nerveFullSubcategoryIso_hom_ι :
     P.nerveFullSubcategoryIso.hom ≫ SSet.Subcomplex.ι _ = nerveMap P.ι :=
   (rfl)
+
+variable {P} {Q : ObjectProperty C}
+
+/-- Under `nerveFullSubcategoryIso`, the inclusion between the full enhanced subcategories of two
+object properties `P ≤ Q` corresponds to the nerve of the inclusion between the full
+subcategories. -/
+@[reassoc]
+lemma nerveFullSubcategoryIso_hom_homOfLE (h : P ≤ Q) :
+    P.nerveFullSubcategoryIso.hom ≫
+        SSet.Subcomplex.homOfLE (SSet.fullEnhancedSubcategory_mono fun x ↦ h (nerveEquiv x)) =
+      nerveMap (ιOfLE h) ≫ Q.nerveFullSubcategoryIso.hom := by
+  rw [← cancel_mono (SSet.Subcomplex.ι _), Category.assoc, Category.assoc,
+    SSet.Subcomplex.homOfLE_ι, nerveFullSubcategoryIso_hom_ι, nerveFullSubcategoryIso_hom_ι,
+    ← Functor.nerveMap_comp]
+  -- The functors `ιOfLE h ⋙ Q.ι` and `P.ι` are equal by definition, see `ιOfLECompιIso`.
+  rfl
 
 end CategoryTheory.ObjectProperty

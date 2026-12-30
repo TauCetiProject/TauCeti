@@ -89,10 +89,7 @@ theorem integral_eq_midpointRule_one_of_natDegree_le_one {p : ℝ[X]} (hp : p.na
   rw [midpointRule_one]
   obtain ⟨c, d, rfl⟩ := p.exists_eq_X_add_C_of_natDegree_le_one hp
   simp only [eval_add, eval_mul, eval_C, eval_X]
-  have hc : Continuous (fun y : ℝ => c * y) := by fun_prop
-  rw [intervalIntegral.integral_add (hc.intervalIntegrable _ _) intervalIntegrable_const,
-    intervalIntegral.integral_const_mul, integral_id, intervalIntegral.integral_const, smul_eq_mul]
-  ring
+  exact intervalIntegral.integral_mul_add a b c d
 
 /-- On `[a, b]`, the order-one Peano kernel of a single midpoint panel is nonnegative. -/
 private theorem peanoKernel_midpoint_nonneg {a b t : ℝ} (ht : t ∈ Icc a b) :

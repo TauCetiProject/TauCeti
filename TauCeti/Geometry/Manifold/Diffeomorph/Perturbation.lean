@@ -46,6 +46,9 @@ motions that move a point of a manifold continuously to every nearby point.
   parameter `p`, the homeomorphisms `x ↦ x + w p • u x`, whose inverses depend jointly continuously
   on `(p, y)`, and jointly `C^n` where `w` is `C^n` and `u` is `C^n` on an open set, by the
   parametric inverse function theorem `ContDiffOn.parametric_invFunOn`.
+* `LipschitzWith.exists_diffeomorph_family_add_smul`: for a `C^n` vector field `ξ` with Lipschitz
+  constant `L`, for instance a compactly supported one, the maps `x ↦ x + t • ξ x` with `|t| ≤ ε`,
+  where `ε * L < 1`, belong to a family of `C^n` diffeomorphisms with jointly continuous inverses.
 * `ContDiff.exists_diffeomorph_apply_eq_of_norm_fderiv_sub_id_le`: a uniformly small derivative
   error supplies a global diffeomorphism over a real-like scalar field.
 * `ContDiffBump.exists_diffeomorph_apply_eq_add_smul`: a translation `x ↦ x + ρ x • v` cut off by
@@ -252,6 +255,39 @@ theorem continuous_idAddSmulHomeomorph_symm {X : Type*} [TopologicalSpace X]
     ((hw.comp continuous_fst).smul (hlip.continuous.comp continuous_snd))
 
 end Family
+
+section VectorField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ξ : E → E}
+  {L ε : ℝ≥0} {n : WithTop ℕ∞}
+
+/-- **The diffeomorphisms `x ↦ x + t • ξ x` of a vector field.** Let `ξ` be a `C^n` vector field,
+`1 ≤ n`, with Lipschitz constant `L` on a real Banach space, for instance a compactly supported one
+(`ContDiff.lipschitzWith_of_hasCompactSupport`), and let `ε * L < 1`. There is a family `Φ` of `C^n`
+diffeomorphisms, indexed by all real `t`, with `Φ t x = x + t • ξ x` for `|t| ≤ ε`, whose inverses
+are jointly continuous in `(t, y)`, and all of which fix the zeros of `ξ`. -/
+theorem exists_diffeomorph_family_add_smul (hL : LipschitzWith L ξ) (hξ : ContDiff ℝ n ξ)
+    (hn : 1 ≤ n) (hε : ε * L < 1) :
+    ∃ Φ : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
+      (∀ t : ℝ, |t| ≤ ε → ∀ x, Φ t x = x + t • ξ x) ∧
+      (Continuous fun q : ℝ × E ↦ (Φ q.1).symm q.2) ∧ ∀ t x, ξ x = 0 → Φ t x = x := by
+  -- For all `t`, use the parameter clamped to `[-ε, ε]`.
+  have hεε : -(ε : ℝ) ≤ ε := neg_le_self ε.coe_nonneg
+  let w (t : ℝ) : ℝ := projIcc (-(ε : ℝ)) ε hεε t
+  have hw (t : ℝ) : ‖w t‖₊ ≤ ε := abs_le.2 (projIcc (-(ε : ℝ)) ε hεε t).property
+  have hlip (t : ℝ) : LipschitzWith (ε * L) fun x ↦ w t • ξ x :=
+    ((lipschitzWith_smul (w t)).comp hL).weaken (by gcongr; exact hw t)
+  have hwξ : Continuous fun q : ℝ × E ↦ w q.1 • ξ q.2 :=
+    ((continuous_subtypeVal.comp continuous_projIcc).comp continuous_fst).smul
+      (hL.continuous.comp continuous_snd)
+  refine ⟨fun t ↦ (hlip t).idAddDiffeomorph hε (contDiff_const.smul hξ) hn, fun t ht x ↦ ?_, ?_,
+    fun t x hx ↦ ?_⟩
+  · simp only [coe_idAddDiffeomorph, w, projIcc_of_mem hεε (abs_le.1 ht)]
+  · simpa only [idAddDiffeomorph_symm_apply] using
+      continuous_idAddHomeomorph_symm (𝕜 := ℝ) hlip hε hwξ
+  · simp only [coe_idAddDiffeomorph, hx, smul_zero, add_zero]
+
+end VectorField
 
 section SmoothFamily
 

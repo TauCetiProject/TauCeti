@@ -24,7 +24,7 @@ topologies with this property, in
 file records them for the weak Whitney topology.
 
 The fixed-path results allow corners in both models. For the flat holonomy representation and
-the moduli spaces we assume both models are boundaryless and the base is Hausdorff.
+the moduli spaces we assume both models are boundaryless.
 
 **Holonomy on the space of connections.** The holonomy along a fixed `C³` path is a continuous
 function of the connection form (`TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`).
@@ -137,8 +137,6 @@ theorem continuous_flatConnectionForms_apply_weakWhitney
       (q.1 : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val q.2.proj ![q.2.snd] := by
   have := FiniteDimensional.proper_real (EB × EG)
   exact SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id)
-
-variable [T2Space B]
 
 /-- **The holonomy representation depends continuously on the flat connection**, for the weak
 Whitney topology on connections and pointwise convergence on `Hom(π₁(B, b), G)`. -/

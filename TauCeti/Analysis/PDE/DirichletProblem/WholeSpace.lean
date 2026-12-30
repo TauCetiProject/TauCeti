@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.SymmetricEnergy
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
@@ -50,6 +51,14 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le`: the energy
   inequality and the energy estimate
   `‖∇u‖_{L²} + √κ ‖u‖_{L²} ≤ 2 / min λ 1 · (‖G‖_{L²} + κ^{-1/2} ‖f‖_{L²})`, for every `κ > 0`.
+* `TauCeti.PDE.energyFormH1_top_smul_shift_eq_of_eq`: multiplying `a`, `κ`, `f` and `G` by the same
+  scalar preserves the weak solutions of the shifted equation.
+* `TauCeti.PDE.IsUniformlyEllipticAE.mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift` and
+  `TauCeti.PDE.IsUniformlyEllipticAE.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le`: the same
+  estimates for coefficients which are only elliptic in the almost-everywhere inverse-coercive sense
+  (`TauCeti.PDE.IsUniformlyEllipticAE`). The energy estimate is stated in the normalized form
+  `‖∇u‖_{L²} + (κ / λ)^{1/2} ‖u‖_{L²} ≤ 2 (‖G‖_{L²} / λ + (κ λ)^{-1/2} ‖f‖_{L²})`, with an
+  absolute constant.
 
 Regularity of the solution on `ℝ^{n+1}`, for coefficients of small mean oscillation and data
 also in `Lᵖ`, is in
@@ -496,6 +505,113 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le [
         simp only [F]
         rw [div_eq_inv_mul _ √κ, ENNReal.ofReal_mul (inv_nonneg.2 hs.le),
           ENNReal.ofReal_toReal hf.eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
+
+/-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
+`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
+
+`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
+
+This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
+their forms normalized by `λ`. -/
+theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {α E F : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} {p : ℝ≥0∞} {κ lam : ℝ} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hlam : 0 < lam)
+    (G : α → E) (f : α → F) :
+    eLpNorm (lam⁻¹ • G) p μ + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ * eLpNorm (lam⁻¹ • f) p μ =
+      ENNReal.ofReal lam⁻¹ * eLpNorm G p μ + ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p μ := by
+  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
+    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
+  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
+  rw [← mul_inv, Real.sqrt_mul_eq_mul_sqrt_div κ hlam.le, div_eq_inv_mul, mul_comm lam]
+
+/-- Multiplying the whole-space shifted weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `t`
+gives the weak equation for the coefficients `t a`, the shift `t κ` and the data `t f`, `t G`.
+This is how the shifted estimates are divided by the ellipticity constant. -/
+theorem energyFormH1_top_smul_shift_eq_of_eq {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {κ : ℝ}
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume)
+    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ)) :
+    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+      ∫ x, (t • f) x * φ x ∂volume +
+        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume := by
+  have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
+    (G := G) (f := f) t (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
+  simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
+  rw [show (t • fun _ => κ) = fun _ : EuclideanSpace ℝ ι => t * κ from
+      funext fun _ => smul_eq_mul _ _] at h
+  exact h.trans (add_comm _ _)
+
+namespace IsUniformlyEllipticAE
+
+variable [DecidableEq ι] {lam Lam κ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+
+/-- **The energy inequality for the whole-space equation with a zero-order shift, under
+inverse-coercive ellipticity.** Let `a` be measurable and elliptic almost everywhere in the
+inverse-coercive sense with constants `λ, Λ`. A solution `u ∈ H¹(ℝ^ι)` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` with `f, G ∈ L²` satisfies
+
+`λ ‖∇u‖² + κ ‖u‖² ≤ ‖f‖ ‖u‖ + ‖G‖ ‖∇u‖`,
+
+all norms in `L²(ℝ^ι)`. -/
+theorem mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift
+    (hell : IsUniformlyEllipticAE volume univ a lam Lam) (ham : AEStronglyMeasurable a volume)
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} (hG : MemLp G 2 volume) (hf : MemLp f 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
+    lam * ‖W1p.gradient u‖ ^ 2 + κ * ‖W1p.value u‖ ^ 2 ≤
+      (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ +
+        (eLpNorm G 2 volume).toReal * ‖W1p.gradient u‖ := by
+  obtain ⟨a', haa', hell'⟩ := hell.exists_ae_eq_uniformlyEllipticOn
+  refine hell'.mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift
+    (ham.congr (by simpa only [Measure.restrict_univ] using haa')) hG hf fun φ => ?_
+  rw [← Opens.coe_top] at haa'
+  rw [← hu φ, energyFormH1_congr_ae haa' .rfl .rfl]
+
+/-- **The energy estimate for the whole-space equation with a zero-order shift, under
+inverse-coercive ellipticity, normalized by the ellipticity constant.** Let `a` be measurable and
+elliptic almost everywhere in the inverse-coercive sense with constants `λ, Λ`, and let `κ > 0`.
+Every solution `u ∈ H¹(ℝ^ι)` of `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`, with `f, G ∈ L²`, satisfies
+
+`‖∇u‖_{L²} + (κ / λ)^{1/2} ‖u‖_{L²} ≤ 2 (‖G‖_{L²} / λ + (κ λ)^{-1/2} ‖f‖_{L²})`.
+
+The constant does not depend on `Λ`, and there is no condition on the oscillation of `a` or on the
+size of `κ`. -/
+theorem eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le
+    (hell : IsUniformlyEllipticAE volume univ a lam Lam) (ham : AEStronglyMeasurable a volume)
+    (hκ : 0 < κ) {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} (hG : MemLp G 2 volume) (hf : MemLp f 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
+    eLpNorm (W1p.gradient u : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) 2 volume +
+        ENNReal.ofReal √(κ / lam) *
+          eLpNorm (W1p.value u : EuclideanSpace ℝ ι → ℝ) 2 volume ≤
+      2 * (ENNReal.ofReal lam⁻¹ * eLpNorm G 2 volume +
+        ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f 2 volume) := by
+  have hlam := hell.pos
+  obtain ⟨a', haa', hell'⟩ := hell.exists_ae_eq_uniformlyEllipticOn
+  have ham' := ham.congr (by simpa only [Measure.restrict_univ] using haa')
+  rw [← Opens.coe_top] at haa'
+  -- The equation for `a'` divided by `λ`, with shift `κ / λ` and ellipticity constant `1`.
+  have key := (hell'.inv_smul_of_le_mul
+      (div_mul_cancel₀ Lam hlam.ne').ge).eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le
+    (ham'.const_smul lam⁻¹) (mul_pos (inv_pos.2 hlam) hκ) (hG.const_smul lam⁻¹)
+    (hf.const_smul lam⁻¹) (energyFormH1_top_smul_shift_eq_of_eq lam⁻¹ fun φ => by
+      rw [← hu φ, energyFormH1_congr_ae haa' .rfl .rfl])
+  rw [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
+  simpa using key
+
+end IsUniformlyEllipticAE
 
 end PDE
 

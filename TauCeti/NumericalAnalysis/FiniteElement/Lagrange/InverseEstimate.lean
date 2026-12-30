@@ -8,7 +8,8 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
 
 /-!
 # Global inverse estimate for Lagrange finite element functions
@@ -49,34 +50,23 @@ theorem exists_global_inverse_estimate (σ τ : ℝ) (k : ℕ) :
   simp only [Nat.cast_zero, Nat.cast_one, zero_sub, sub_self, mul_zero, add_zero,
     Real.rpow_neg_one, eLpNorm_iteratedFDeriv_zero] at hlocal
   refine ⟨C * |τ|, by positivity, fun T hT hτ n u hu => ?_⟩
-  have hbound : eLpNorm (W1p.gradient u) p (volume.restrict (T n).domainOpens) ≤
-      ENNReal.ofReal (C * |τ| * (T n).meshSize⁻¹) *
-        eLpNorm (W1p.value u) p (volume.restrict (T n).domainOpens) := by
-    have hm := (T n).restrict_domainOpens.trans (T n).restrict_domain
-    -- Rewrite only the measure of each seminorm, keeping the Sobolev representatives fixed.
-    simp only [hm]
-    apply eLpNorm_sum_measure_le_mul_of_forall_le
-    intro i
-    obtain ⟨q, hq, hv, hg⟩ := (T n).exists_cellPolynomial_ae_eq_value_gradient hu i
-    let hK := (T n).cell i
-    have hlocal' := hlocal hK (by simpa only [Affine.Simplex.cellDiam_def,
-      Affine.Simplex.cellInball_def] using isShapeRegular_iff.mp hT n i) q hq
-    have hdiff := contDiff_of_mem_polynomialsDegLE (n := 1) hq
-    rw [eLpNorm_congr_ae hg, eLpNorm_congr_ae hv,
-      eLpNorm_congr_norm_ae (hdiff.continuous_gradient one_ne_zero).aestronglyMeasurable
-        (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])]
-    refine hlocal'.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
-    have hinv : hK.cellDiam⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
-      simpa only [Affine.Simplex.cellDiam_def] using hτ.inv_diam_le_mul_inv_meshSize n i
-    calc C * hK.cellDiam⁻¹ ≤ C * (|τ| * (T n).meshSize⁻¹) := by gcongr
-      _ = C * |τ| * (T n).meshSize⁻¹ := (mul_assoc ..).symm
   have hnonneg : 0 ≤ C * |τ| * (T n).meshSize⁻¹ := by
     positivity [(T n).meshSize_nonneg]
-  rw [Lp.norm_def, Lp.norm_def]
-  calc _ ≤ (ENNReal.ofReal (C * |τ| * (T n).meshSize⁻¹) *
-        eLpNorm (W1p.value u) p (volume.restrict (T n).domainOpens)).toReal :=
-      ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hbound
-    _ = _ := by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hnonneg]
+  refine (T n).norm_le_mul_norm_of_forall_cellOpen hnonneg fun i => ?_
+  let hK := (T n).cell i
+  rw [hK.coe_cellOpen, ← hK.convex_closedInterior.restrict_eq_restrict_interior volume]
+  obtain ⟨q, hq, hv, hg⟩ := (T n).exists_cellPolynomial_ae_eq_value_gradient hu i
+  have hlocal' := hlocal hK (by simpa only [Affine.Simplex.cellDiam_def,
+    Affine.Simplex.cellInball_def] using isShapeRegular_iff.mp hT n i) q hq
+  have hdiff := contDiff_of_mem_polynomialsDegLE (n := 1) hq
+  rw [eLpNorm_congr_ae hg, eLpNorm_congr_ae hv,
+    eLpNorm_congr_norm_ae (hdiff.continuous_gradient one_ne_zero).aestronglyMeasurable
+      (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
+      (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])]
+  refine hlocal'.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
+  have hinv : hK.cellDiam⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
+    simpa only [Affine.Simplex.cellDiam_def] using hτ.inv_diam_le_mul_inv_meshSize n i
+  calc C * hK.cellDiam⁻¹ ≤ C * (|τ| * (T n).meshSize⁻¹) := by gcongr
+    _ = C * |τ| * (T n).meshSize⁻¹ := (mul_assoc ..).symm
 
 end TauCeti

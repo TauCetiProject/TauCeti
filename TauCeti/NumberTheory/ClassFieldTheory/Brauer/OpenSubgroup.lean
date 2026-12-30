@@ -149,7 +149,7 @@ embedded in `Kˢ` by `σ`, a Brauer class of `L`, transported to `H²` of the su
 has the local invariant of `L` as invariant. -/
 @[simp]
 theorem subgroupInvMap_explicitMap2 (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
+    [IsNonarchimedeanLocalField L] [Algebra K L] [FiniteDimensional K L]
     (σ : L →ₐ[K] SeparableClosure K) (y : Br L) :
     subgroupInvMap K σ.fieldRange.fixingSubgroup (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L) ↥σ.fieldRange.fixingSubgroup

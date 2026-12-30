@@ -29,8 +29,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 Let `f : ℝ → E` take values in a real normed space and be locally integrable on `[0, ∞)`, and let
 `F(x) = ∫₀^∞ e^{-xt} f(t) dt`. An Abelian theorem deduces the behaviour of `F(x)` as `x → 0+` from
-that of `f(t)` or `∫₀^t f` as `t → ∞`. This file proves four Tauberian theorems, which go back
-under a bound on `f`:
+that of `f(t)` or `∫₀^t f` as `t → ∞`. This file proves five Tauberian theorems. The first four go
+back under a bound on `f`:
 
 * if `f` is bounded near infinity and the Abel means `x F(x)` tend to `A`, then the Cesàro means
   `T⁻¹ ∫₀^T f` tend to `A`;
@@ -40,6 +40,9 @@ under a bound on `f`:
   `x F(x) → A`, then `f(t) → A` itself;
 * if `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some `δ > 0`, and `F(x) → A`, then the
   improper integral `∫₀^∞ f` converges to `A`.
+
+The fifth, Tauber's theorem, says exactly when the Abelian theorem can be reversed: if
+`x F(x) → A`, then `f(t) → A` if and only if `f(t) - t⁻¹ ∫₀^t f → 0`.
 
 All but the third theorem hold in every real normed space: in an incomplete one every Bochner
 integral is `0`, and they reduce to `A = 0`. The third needs completeness, since `f` itself need
@@ -59,8 +62,13 @@ The third theorem follows from the second, applied to the difference `f(t + δ) 
 Laplace integrals tend to `δ A - ∫₀^δ f` by the advance rule
 `TauCeti.integral_exp_neg_mul_smul_comp_add_right`, so the means `δ⁻¹ ∫_T^{T+δ} f` tend to `A`,
 and the oscillation bound puts `f(T)` within `M / T` of them. The fourth theorem is the third,
-applied to the primitive `Φ(t) = ∫₀^t f`. The versions of the last two for the improper Laplace
+applied to the primitive `Φ(t) = ∫₀^t f`. The versions of these two for the improper Laplace
 transform `TauCeti.improperLaplace` are in `TauCeti.Analysis.LaplaceTransform.Improper.Tauberian`.
+
+For the fifth theorem, the Cesàro means `a(t) = t⁻¹ ∫₀^t f` are a primitive of
+`h(t) = t⁻¹ (f(t) - a(t))`. If `f - a → 0`, then `h(t) = o(1/t)`, and the Laplace integrals of `h`
+over `(1, ∞)` tend to `A - a(1)`, so the second theorem gives `a(t) → A`. Its consequences for the
+improper integral `∫₀^∞ f` are also in `TauCeti.Analysis.LaplaceTransform.Improper.Tauberian`.
 
 ## Main results
 
@@ -76,6 +84,9 @@ transform `TauCeti.improperLaplace` are in `TauCeti.Analysis.LaplaceTransform.Im
   the Tauberian theorem for the primitive.
 * `TauCeti.integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le`: the absolute convergence
   of `F(x)` for `x > 0` under the bound of the fourth theorem.
+* `TauCeti.tendsto_iff_tendsto_sub_average_of_tendsto_smul_integral_exp_neg_mul_smul`: Tauber's
+  theorem, that a function whose Abel means tend to `A` converges to `A` exactly when its difference
+  from its Cesàro means tends to `0`.
 
 The absolute convergence of `F(x)` for `x > 0` and bounded `f` is
 `TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le`, in
@@ -93,6 +104,8 @@ and the absolute convergence of `F(x)` for such a function is
   Problems*, 2nd ed., Birkhäuser, 2011, Theorem 4.2.7 (p. 250), Theorem 4.2.9 (p. 253),
   Lemma 4.2.12 and Theorem 4.2.14 (p. 255) and Theorem 4.2.15 (p. 256), whose proofs are followed
   here.
+* D. V. Widder, *The Laplace Transform*, Princeton University Press (1941), Chapter V, Theorem 3b,
+  pp. 186–187, for Tauber's theorem.
 -/
 
 public section
@@ -557,6 +570,105 @@ theorem
     (hA.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦
       integral_exp_neg_mul_smul_eq_smul_integral_primitive hx
         (integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le hf hδ hM hx)))
+
+/-! ### Tauber's theorem for Abel means -/
+
+variable {φ : ℝ → E}
+
+/-- Let `h(t) = t⁻¹ (φ(t) - a(t))` for `t > 1` and `h(t) = 0` for `t ≤ 1`, where `a` are the Cesàro
+means of `φ`. Then `h` is locally integrable on `[0, ∞)`, and `∫₀^t h = a(t) - a(1)` for
+`t ≥ 1`. -/
+private theorem locallyIntegrableOn_and_integral_indicator_inv_smul_sub_average
+    (hφ : LocallyIntegrableOn φ (Ici 0)) :
+    LocallyIntegrableOn
+        ((Ioi 1).indicator fun t ↦ t⁻¹ • (φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u)) (Ici 0) ∧
+      ∀ t : ℝ, 1 ≤ t →
+        ∫ s in (0 : ℝ)..t,
+            (Ioi 1).indicator (fun t ↦ t⁻¹ • (φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u)) s =
+          t⁻¹ • (∫ u in (0 : ℝ)..t, φ u) - ∫ u in (0 : ℝ)..1, φ u := by
+  refine ⟨?_, fun t ht ↦ ?_⟩
+  · have hsub : Ici (1 : ℝ) ⊆ Ici 0 := Ici_subset_Ici.2 zero_le_one
+    have hinv : ContinuousOn (fun t : ℝ ↦ t⁻¹) (Ici 1) :=
+      continuousOn_inv₀.mono fun t ht ↦ (one_pos.trans_le ht).ne'
+    refine LocallyIntegrableOn.indicator_of_closure ?_ measurableSet_Ioi.nullMeasurableSet
+    rw [closure_Ioi, inter_eq_right.2 hsub]
+    exact ((hφ.mono_set hsub).sub ((hinv.smul ((hφ.continuousOn_primitive_of_ordConnected
+      ordConnected_Ici 0).mono hsub)).locallyIntegrableOn measurableSet_Ici)).continuousOn_smul
+      isClosed_Ici.isLocallyClosed hinv
+  · rw [intervalIntegral.integral_of_le (zero_le_one.trans ht),
+      setIntegral_indicator measurableSet_Ioi, Ioc_inter_Ioi, max_eq_right zero_le_one,
+      ← intervalIntegral.integral_of_le ht, integral_inv_smul_sub_average (hφ.intervalIntegrable
+        (by rw [uIcc_of_le (zero_le_one.trans ht)]; exact Icc_subset_Ici_self)) one_pos ht, inv_one,
+      one_smul]
+
+/-- Let the Abel means of `φ` tend to `A`, and let `φ(t) - ∫₀^t g → c` as `t → ∞`. Then the Laplace
+integrals `∫₀^∞ e^{-xt} g(t) dt` tend to `A - c` as `x → 0+`. -/
+private theorem tendsto_integral_exp_neg_mul_smul_of_tendsto_sub_integral [CompleteSpace E]
+    {g : ℝ → E} {c : E} (hφ : LocallyIntegrableOn φ (Ici 0))
+    (hφi : ∀ {x : ℝ}, 0 < x → IntegrableOn (fun t ↦ Real.exp (-(x * t)) • φ t) (Ioi 0))
+    (hg : LocallyIntegrableOn g (Ici 0))
+    (hgi : ∀ {x : ℝ}, 0 < x → IntegrableOn (fun t ↦ Real.exp (-(x * t)) • g t) (Ioi 0))
+    (hc : Tendsto (fun t : ℝ ↦ φ t - ∫ s in (0 : ℝ)..t, g s) atTop (𝓝 c))
+    (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • φ t) (𝓝[>] 0) (𝓝 A)) :
+    Tendsto (fun x : ℝ ↦ ∫ t in Ioi 0, Real.exp (-(x * t)) • g t) (𝓝[>] 0) (𝓝 (A - c)) := by
+  -- The remainder `r = φ - ∫₀ g` tends to `c`, so its Abel means do as well.
+  set r : ℝ → E := fun t ↦ φ t - ∫ s in (0 : ℝ)..t, g s
+  have hr : LocallyIntegrableOn r (Ici 0) := hφ.sub ((hg.continuousOn_primitive_of_ordConnected
+    ordConnected_Ici 0).locallyIntegrableOn measurableSet_Ici)
+  obtain ⟨τ, hτ⟩ := eventually_atTop.1 (hc.norm.eventually (ge_mem_nhds (lt_add_one ‖c‖)))
+  have hrA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • r t) (𝓝[>] 0)
+      (𝓝 c) := by
+    simpa using tendsto_pow_succ_smul_integral_exp_neg_mul_mul_pow_smul_nhdsGT_zero hr hc 0
+  refine (hA.sub hrA).congr' (eventually_mem_nhdsWithin.mono fun x (hx : 0 < x) ↦ ?_)
+  refine Eq.trans ?_ (integral_exp_neg_mul_smul_eq_smul_integral_primitive hx (hgi hx)).symm
+  rw [← smul_sub, ← integral_sub (hφi hx) (integrableOn_exp_neg_mul_smul_of_ae_norm_le hr
+    (ae_restrict_of_forall_mem measurableSet_Ici hτ) hx)]
+  simp only [r, ← smul_sub, sub_sub_cancel]
+
+/-- **Tauber's theorem for Abel means.** Let `φ` be locally integrable on `[0, ∞)`, and let its
+Abel means `x ∫₀^∞ e^{-xt} φ(t) dt` tend to `A` as `x → 0+`. Then `φ(t) → A` as `t → ∞` if and only
+if the difference `φ(t) - t⁻¹ ∫₀^t φ` of `φ` and its Cesàro means tends to `0`. -/
+theorem tendsto_iff_tendsto_sub_average_of_tendsto_smul_integral_exp_neg_mul_smul
+    (hφ : LocallyIntegrableOn φ (Ici 0))
+    (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • φ t) (𝓝[>] 0) (𝓝 A)) :
+    Tendsto φ atTop (𝓝 A) ↔
+      Tendsto (fun t : ℝ ↦ φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u) atTop (𝓝 0) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · -- Every Bochner integral is `0`, so `A = 0` and the two sides agree.
+    simp only [intervalIntegral, integral_of_not_completeSpace hE, smul_zero, sub_self, sub_zero,
+      tendsto_const_nhds_iff] at hA ⊢
+    rw [← hA]
+  refine ⟨fun h ↦ by simpa using h.sub (tendsto_average_of_tendsto hφ h), fun h ↦ ?_⟩
+  obtain ⟨hh, hP⟩ := locallyIntegrableOn_and_integral_indicator_inv_smul_sub_average hφ
+  set g : ℝ → E := (Ioi 1).indicator fun t ↦ t⁻¹ • (φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u)
+  set a₁ : E := ∫ u in (0 : ℝ)..1, φ u
+  -- `t ‖g(t)‖ = ‖φ(t) - a(t)‖` is at most `1` near infinity.
+  obtain ⟨τ, hτ⟩ := eventually_atTop.1
+    (h.norm.eventually (ge_mem_nhds (norm_zero.trans_lt one_pos)))
+  have hg : ∀ t ∈ Ici (max τ 1), t * ‖g t‖ ≤ 1 := fun t ht ↦ by
+    have ht1 : 1 ≤ t := (le_max_right _ _).trans ht
+    have ht0 : 0 < t := one_pos.trans_le ht1
+    refine (mul_le_mul_of_nonneg_left (norm_indicator_le_norm_self _ _) ht0.le).trans ?_
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg ht0.le, mul_inv_cancel_left₀ ht0.ne']
+    exact hτ t ((le_max_left _ _).trans ht)
+  have hgi {x : ℝ} (hx : 0 < x) : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • g t) (Ioi 0) :=
+    integrableOn_exp_neg_mul_smul_of_ae_norm_le hh
+      (ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ (le_mul_of_one_le_left
+        (norm_nonneg _) ((le_max_right τ 1).trans ht)).trans (hg t ht)) hx
+  have hr : Tendsto (fun t ↦ φ t - ∫ s in (0 : ℝ)..t, g s) atTop (𝓝 a₁) := by
+    have h' := h.add_const a₁
+    rw [zero_add] at h'
+    refine h'.congr' ((eventually_ge_atTop 1).mono fun t ht ↦ ?_)
+    simp only [hP t ht]
+    abel
+  -- The Hardy–Littlewood theorem gives `∫₀^t g → A - a(1)`.
+  have hlim := (tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul hh
+    (ae_restrict_of_forall_mem measurableSet_Ici hg)
+    (tendsto_integral_exp_neg_mul_smul_of_tendsto_sub_integral hφ
+      (integrableOn_exp_neg_mul_smul_of_isBigO_id hφ ((isLittleO_log_of_tendsto_sub_average hφ
+        h).trans Real.isLittleO_log_id_atTop).isBigO) hh hgi hr hA)).add hr
+  simpa using hlim
 
 end Real
 

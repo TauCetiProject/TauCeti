@@ -36,7 +36,8 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
   `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
-  the Doléans measure, are iterated integrals.
+  the Doléans measure, are iterated integrals. `setLIntegral_doleansMeasureOfMono` is the version
+  for the integral over a measurable rectangle.
 * `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
   are almost everywhere measurable functions of `ω`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_mono`,
@@ -150,6 +151,21 @@ theorem lintegral_doleansMeasureOfMono {f : ι × Ω → ℝ≥0∞}
       = ∫⁻ ω, ∫⁻ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   rw [doleansMeasureOfMono, lintegral_swapCompProd _ _ hf]
   simp only [stieltjesKernelOfMono_apply hA]
+
+/-- The integral of a nonnegative function over a measurable rectangle `s × F` for the Doléans
+measure is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
+theorem setLIntegral_doleansMeasureOfMono {s : Set ι} {F : Set Ω} (hs : MeasurableSet s)
+    (hF : MeasurableSet F) {f : ι × Ω → ℝ≥0∞}
+    (hf : AEMeasurable f ((P.doleansMeasureOfMono A).restrict (s ×ˢ F))) :
+    ∫⁻ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
+      = ∫⁻ ω in F, ∫⁻ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  rw [← lintegral_indicator (hs.prod hF), lintegral_doleansMeasureOfMono hA
+    ((aemeasurable_indicator_iff (hs.prod hF)).2 hf), ← lintegral_indicator hF]
+  refine lintegral_congr fun ω ↦ ?_
+  by_cases hω : ω ∈ F
+  · rw [indicator_of_mem hω, ← lintegral_indicator hs]
+    exact lintegral_congr fun t ↦ by by_cases ht : t ∈ s <;> simp [hω, ht]
+  · simp [hω]
 
 /-- If `f` is almost everywhere measurable for the Doléans measure, then so is its integral
 `ω ↦ ∫ f(t, ω) dA_t(ω)` over the paths for `P`. -/

@@ -349,6 +349,20 @@ theorem abIndex_def (R : Type*) [CommRing R] [OrderTop P] :
       flagH P S • abWord (FreeAlgebra.ι R 0) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P)) S := by
   rw [abIndex]
 
+/-- Extending the scalars of the ab-index with coefficients in `R` gives the ab-index with
+coefficients in the larger ring. -/
+@[simp]
+theorem lift_ι_abIndex (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [OrderTop P] : FreeAlgebra.lift R (FreeAlgebra.ι S) (abIndex P R) = abIndex P S := by
+  simp only [abIndex_def, map_sum, map_zsmul, map_abWord, lift_ι_apply]
+
+variable {P} in
+/-- An order isomorphism that preserves the grade preserves the ab-index. -/
+theorem _root_.OrderIso.abIndex_eq {Q : Type*} [PartialOrder Q] [GradeOrder ℕ Q] [OrderTop P]
+    [OrderTop Q] (e : P ≃o Q) (he : ∀ x, grade ℕ (e x) = grade ℕ x) (R : Type*) [CommRing R] :
+    abIndex P R = abIndex Q R := by
+  simp only [abIndex_def, e.flagH_eq he, ← e.map_top, he]
+
 end FlagVectors
 
 /-- Encoding the flag h-vector of a graded poset gives its ab-index. -/
@@ -393,6 +407,12 @@ theorem abChainSum_def [OrderBot P] (a b : A) (u : P) :
 @[simp]
 theorem abChainSum_bot [OrderBot P] (a b : A) : abChainSum a b (⊥ : P) = 1 := by
   simp [abChainSum_def, chainsBetween_self, abWord_def, List.Ico.eq_nil_of_le]
+
+/-- Ring homomorphisms act on the sums of the words of chains letter by letter. -/
+@[simp]
+theorem map_abChainSum [OrderBot P] {B F : Type*} [Semiring B] [FunLike F A B] [RingHomClass F A B]
+    (φ : F) (a b : A) (u : P) : φ (abChainSum a b u) = abChainSum (φ a) (φ b) u := by
+  simp only [abChainSum_def, map_sum, map_abWord]
 
 /-- The word of a chain from `⊥` to `y < u`, extended by the step from `y` to `u`. -/
 private theorem abWord_image_insert [OrderBot P] (a b : A) {y u : P} (hy : ⊥ < y) (hyu : y < u)
