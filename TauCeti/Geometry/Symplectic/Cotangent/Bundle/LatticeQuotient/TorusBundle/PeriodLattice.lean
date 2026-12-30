@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
@@ -28,6 +30,12 @@ period lattice:
 * `TauCeti.CotangentBundle.TorusBundle.mem_periodLattice_iff`,
   `TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`: the period lattice at `b` is `Λ_b`.
 
+Conversely, suppose `M → B` is a regular Lagrangian torus fibration with `M` Hausdorff and its
+model boundaryless. A fibrewise diffeomorphism `T*B/Λ → M` pulling the nondegenerate two-form on
+`M` back to the descended form identifies `Λ` with the period lattice of that fibration
+(`IsLagrangianTorusFibration.eq_periodLatticeFamily_of_torusBundle`). This comparison requires
+a finite-dimensional base model but allows it to have boundary.
+
 ## References
 
 * J. J. Duistermaat, *On global action-angle coordinates*, Comm. Pure Appl. Math. 33 (1980),
@@ -38,7 +46,6 @@ public section
 
 noncomputable section
 
-open Bundle Set
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -105,3 +112,53 @@ end TorusBundle
 end CotangentBundle
 
 end TauCeti
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
+
+open CotangentBundle
+
+variable {E H M F H' B : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [I.Boundaryless]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B]
+  [IsManifold J ∞ B]
+  {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
+  (h : hσ.IsLagrangianTorusFibration J π)
+  {ι : Type*} [Finite ι] {Λ : ∀ b : B, AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
+  (hc : IsClosedLatticeFamily ι Λ)
+
+/-- **A torus bundle model of `π` is the torus bundle of its period lattice.** If a diffeomorphism
+`T*B/Λ ≃ M` over `B` pulls `σ` back to the symplectic form of `T*B/Λ`, then `Λ` is the period
+lattice of `π`. The inverse diffeomorphism supplies finite dimensionality of the model of `M`
+at any point over `b`. The pullback identity implies that `σ` is closed. The time-one fixed-point
+criterion identifies the lattices without a boundary assumption on the base model. -/
+theorem eq_periodLatticeFamily_of_torusBundle
+    {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M}
+    (hΨπ : ∀ y, π (Ψ y) = TorusBundle.proj hc.isSmoothLatticeFamily y)
+    (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ =
+      TorusBundle.symplecticForm hc.isSmoothLatticeFamily hc) (b : B) :
+    letI := h.t2Space_base
+    letI : FiniteDimensional ℝ E :=
+      ((Ψ.symm.isLocalDiffeomorph (h.surjective b).choose).finiteDimensional_iff (by simp)).2
+        inferInstance
+    let hσc : σ.IsClosed := (Ψ.isLocalDiffeomorph.isClosed_mpullback_iff Ψ.surjective).1
+      (hΨσ.symm ▸ (TorusBundle.isSymplectic_symplecticForm hc.isSmoothLatticeFamily hc).isClosed)
+    Λ b = h.periodLatticeFamily hσc b := by
+  intro hσc
+  have := h.t2Space_base
+  have : FiniteDimensional ℝ E :=
+    ((Ψ.symm.isLocalDiffeomorph (h.surjective b).choose).finiteDimensional_iff (by simp)).2
+      inferInstance
+  refine AddSubgroup.ext fun β ↦ ?_
+  obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := J) b (0 : ℝ) β
+  have hp : TorusBundle.proj hc.isSmoothLatticeFamily
+      (TorusBundle.mk hc.isSmoothLatticeFamily ⟨b, 0⟩) = b := TorusBundle.proj_mk _ _
+  refine Iff.trans ?_ (h.mem_periodLattice_iff_flowOf_eq hσc b hg ⟨_, (hΨπ _).trans hp⟩).symm
+  have hfix := (TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff
+    hc (by simp) hΨπ (SmoothTwoForm.isSymplectomorphism_iff_mpullback_eq.2 hΨσ) g hp 1).symm
+  rw [one_smul, hg] at hfix
+  exact hfix
+
+end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

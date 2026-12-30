@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Connecting
-public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.ShortExact
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Sheaf
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Topology.Sets.OpenCover
 
@@ -88,8 +88,6 @@ the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`
   `Z¹/Λ → Ω¹/Λ` sends the Lagrangian class to the torus-bundle class.
 * `cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass`: the image of the
   Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is minus the Chern class.
-* `TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`: for a closed
-  lattice family, the sheaves `Λ` of `0 → Λ → Z¹ → Z¹/Λ → 0` and `0 → Λ → Ω¹ → Ω¹/Λ → 0` agree.
 * `IsLagrangianTorusFibration.exists_section_iff_torusBundleClass_eq_zero`: the torus-bundle class
   is the obstruction to a smooth section.
 * `IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`: over a σ-compact base, the
@@ -114,35 +112,6 @@ open CategoryTheory Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
 universe u v w
-
-namespace TauCeti
-
-/-! ### The sheaf `Λ` of a closed lattice family -/
-
-section LatticeSheaf
-
-variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B]
-  [ChartedSpace H B] [IsManifold J ∞ B] {ι : Type*}
-  {Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
-
-/-- **The sheaf `Λ` of a closed lattice family does not see closedness.** For a closed lattice
-family `Λ`, such as the period lattice of a regular Lagrangian torus fibration, the morphism from
-the sheaf `Λ` of `0 → Λ → Z¹ → Z¹/Λ → 0` to the sheaf `Λ` of `0 → Λ → Ω¹ → Ω¹/Λ → 0` induced by
-the inclusion `Z¹ → Ω¹` is an isomorphism: a local one-form with values in `Λ` is closed
-(`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`). The base model
-need only be finite-dimensional when the base is nonempty. -/
-theorem CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁
-    (hΛ : CotangentBundle.IsClosedLatticeFamily ι Λ) (hfin : B → FiniteDimensional ℝ F) :
-    IsIso (formModSequenceMap J Λ (P := closedAtForms J 1) (P' := fun _ ↦ ⊤)
-      fun _ ↦ le_top).τ₁ :=
-  TauCeti.isIso_formModSequenceMap_τ₁ J Λ _ fun _ b _ hγ ↦
-    have := hfin b
-    (hΛ.eventually_mextDerivₗ_eq_zero hγ).mono fun _ hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy
-
-end LatticeSheaf
-
-end TauCeti
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
@@ -420,7 +389,7 @@ theorem cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBund
         (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
         (h.lagrangianClass hσc) =
       h.torusBundleClass hσc := by
-  obtain ⟨U, s, hU, hsm, hs, hL⟩ :=
+  obtain ⟨(U : B → Opens (TopCat.of B)), s, hU, hsm, hs, hL⟩ :=
     h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
   rw [← h.toCechCohomology_toHomology_torsorCocycle hσc hsm hs hL hU,
     ← h.toCechCohomology_toHomology_smoothTorsorCocycle hσc hsm hs hU,

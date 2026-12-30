@@ -38,9 +38,7 @@ theorem IsSmoothLatticeFamily.isCoveringMap_latticeProj (h : IsSmoothLatticeFami
   have := hfin x
   obtain ⟨U, hU, hx, α, hα⟩ := isSmoothLatticeFamily_iff.1 h x
   let := hα.isLocalFrameOn.fintypeOfFiniteDimensional hx
-  have hι : Fintype.card ι = Module.finrank ℝ (E →L[ℝ] ℝ) :=
-    (Module.finrank_eq_card_basis (hα.isLocalFrameOn.toBasisAt hx)).symm
-  exact (isEvenlyCovered_latticeProj hι hU
+  exact (isEvenlyCovered_latticeProj (hα.isLocalFrameOn.card_eq_finrank hx) hU
     (fun i ↦ (hα.isLocalFrameOn.contMDiffOn i).continuousOn)
     (fun _ hb ↦ hα.isLocalFrameOn.linearIndependent hb)
     (fun _ hb ↦ hα.eq_closure hb) hx).to_isEvenlyCovered_preimage

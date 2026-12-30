@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 
 /-!
 # Symplectic forms on open submanifolds
@@ -100,11 +101,13 @@ theorem _root_.ContinuousMap.eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, 
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) := by
   have hcomp : Subtype.val ∘ Set.restrictSection p hs = s ∘ Subtype.val :=
     Set.MapsTo.restrict_commutes _ _ _ _
-  have hd := Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := J) (I' := I)
-    (U := V) (V := V.comap p) (x := b) hcomp
-  refine (SmoothTwoForm.eval₂_mpullback_subtype_val (U := V.comap p) (σ := σ)
-    (Set.restrictSection p hs b) _ _).trans ?_
-  rw [hd, hd, Set.val_restrictSection_apply]
+  have e := congrFun (TauCeti.mpullback_mpullback_subtype_val_of_comp_eq
+    (I := J) (U := V) (V := V.comap p) hcomp σ.val) b
+  rw [mpullback_subtype_val_apply] at e
+  have he := congrArg (fun φ ↦ φ ![v, w]) e
+  erw [mpullback_apply_pair, mpullback_apply_pair s] at he
+  erw [SmoothBundleForm.eval₂_apply, SmoothForm.coe_mpullback, SmoothBundleForm.eval₂_apply]
+  exact he
 
 /-- If `s` pulls `σ` back to zero at `b ∈ V`, the restricted section pulls the restriction of
 `σ` back to zero at that point. -/

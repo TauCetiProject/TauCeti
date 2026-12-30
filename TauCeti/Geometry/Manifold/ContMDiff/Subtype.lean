@@ -36,9 +36,10 @@ atlas of `M`, so data given in every chart of `M`, such as a density, can be rea
   `TauCeti.ContMDiffOn.subtypeVal_comp_iff`, and `TauCeti.ContMDiff.subtypeVal_comp_iff`: a map
   into an open submanifold is `C^n` (within a set, at a point, on a set, globally) iff its
   composition with the inclusion is.
-* `ContMDiff.restrictPreimage`, `ContMDiff.restrict_of_val_eq`: the restriction `f⁻¹(U) → U`
-  of a `C^n` map to the preimage of an open subset is `C^n`, and so is any map `U → V` of open
-  subsets that agrees with a `C^n` map `f` after the inclusions.
+* `ContMDiffOn.restrict_of_val_eq`, `ContMDiff.restrict_of_val_eq`: a map `U → V` of open subsets
+  is `C^n` when it agrees after the inclusions with a map `f` of class `C^n` on `U`.
+* `ContMDiff.restrictPreimage`: the restriction `f⁻¹(U) → U` of a `C^n` map to the preimage
+  of an open subset is `C^n`.
 * `ContinuousMap.contMDiff_restrictSection`: a local `C^n` section over an open subset of the
   base gives a `C^n` section of the restricted projection.
 * `ContMDiffAt.extend_subtypeVal`, `TauCeti.contMDiffAt_extend_subtypeVal_iff`,
@@ -126,6 +127,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   {n : ℕ∞ω}
 
+/-- A map `g : U → V` of open subsets that agrees with `f : M → M'` after the inclusions is
+`C^n` if `f` is `C^n` on `U`. -/
+theorem ContMDiffOn.restrict_of_val_eq {U : Opens M} {V : Opens M'} {f : M → M'} {g : U → V}
+    (hf : ContMDiffOn I I' n f U) (hfg : ∀ x, (g x : M') = f x) : ContMDiff I I' n g :=
+  (TauCeti.ContMDiff.subtypeVal_comp_iff V g).1
+    ((hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property).congr hfg)
+
 /-- The restriction `f⁻¹(U) → U` of a `C^n` map `f` to the preimage of an open subset `U` of its
 target is `C^n`, at every regularity. -/
 theorem ContMDiff.restrictPreimage {f : M → M'} (hf : ContMDiff I I' n f) (U : Opens M') :
@@ -140,15 +148,13 @@ gives a `C^n` section of the restriction of `p` to the preimage of `V`. -/
 theorem ContinuousMap.contMDiff_restrictSection (p : C(M, M')) {V : Opens M'} {s : M' → M}
     (hsm : ContMDiffOn I' I n s V) (hs : ∀ b ∈ V, p (s b) = b) :
     ContMDiff (M := V) (M' := V.comap p) I' I n (Set.restrictSection p hs) :=
-  (TauCeti.ContMDiff.subtypeVal_comp_iff (V.comap p) _).1
-    ((hsm.comp_contMDiff contMDiff_subtypeVal fun b ↦ b.property).congr
-      (Set.val_restrictSection_apply p hs))
+  hsm.restrict_of_val_eq (V := V.comap p) (Set.val_restrictSection_apply p hs)
 
 /-- A map `g : U → V` of open subsets that restricts a `C^n` map `f : M → M'` (that is,
 `(g x : M') = f x`) is `C^n`, at every regularity. -/
 theorem ContMDiff.restrict_of_val_eq {U : Opens M} {V : Opens M'} {f : M → M'} {g : U → V}
     (hf : ContMDiff I I' n f) (hfg : ∀ x, (g x : M') = f x) : ContMDiff I I' n g :=
-  (TauCeti.ContMDiff.subtypeVal_comp_iff V g).1 ((hf.comp contMDiff_subtypeVal).congr hfg)
+  hf.contMDiffOn.restrict_of_val_eq hfg
 
 /-- **Extending a map from an open submanifold.** If `g : U → M'` is `C^n` at a point `x` of the
 open set `U`, then any extension of `g` to all of `M`, for instance by zero, is `C^n` at `x`: it

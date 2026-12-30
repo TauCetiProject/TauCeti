@@ -263,8 +263,8 @@ variable {𝕜 E E' F H G M N : Type*} [NontriviallyNormedField 𝕜]
 /-- Restricting a submersion to the preimage of an open subset of its target preserves its
 complement. Both open inclusions are local diffeomorphisms, even for manifolds with boundary. -/
 theorem restrictPreimage (hf : IsSubmersionOfComplement F I J n f) (V : Opens N) :
-    IsSubmersionOfComplement F I J n
-      (fun x : V.comap ⟨f, hf.contMDiff.continuous⟩ ↦ (⟨f x, x.property⟩ : V)) := by
+    IsSubmersionOfComplement (M := V.comap ⟨f, hf.contMDiff.continuous⟩) (N := V) F I J n
+      ((V : Set N).restrictPreimage f) := by
   set W := V.comap ⟨f, hf.contMDiff.continuous⟩
   refine isSubmersionOfComplement_iff.mpr fun x ↦ ?_
   have hW := TauCeti.isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := W) x

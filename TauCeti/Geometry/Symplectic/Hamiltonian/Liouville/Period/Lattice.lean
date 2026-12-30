@@ -45,8 +45,9 @@ smooth immersions of `T*_b B` into `M`, whose derivative sends `dg_b` to the Ham
 `IsLagrangianTorusFibration.injective_mfderiv_fiberAction_apply`).
 
 The period lattice `Λ_b` (`IsLagrangianTorusFibration.periodLattice`) is the subgroup of the
-covectors acting trivially on the fibre. Since the action is transitive and commutative, a covector
-lies in `Λ_b` as soon as it fixes one point of the fibre
+covectors acting trivially on the fibre. Viewed in the cotangent spaces, these subgroups form
+`IsLagrangianTorusFibration.periodLatticeFamily`. Since the action is transitive and commutative,
+a covector lies in `Λ_b` as soon as it fixes one point of the fibre
 (`IsLagrangianTorusFibration.mem_periodLattice_iff_fiberAction_eq`,
 `IsLagrangianTorusFibration.periodLattice_eq_stabilizer`), and two covectors act alike
 on a point exactly when they differ by an element of `Λ_b`
@@ -493,6 +494,16 @@ and it is a full lattice in `T*_b B` (`isZLattice_periodLattice`). -/
 def periodLattice : AddSubgroup (F →L[ℝ] ℝ) :=
   letI := h.fiberAddAction hσc b
   ⨅ x : π ⁻¹' {b}, AddAction.stabilizer (F →L[ℝ] ℝ) x
+
+/-- **The period lattice as a lattice family**: the period lattice `Λ_b ⊆ T*_b B`
+(`IsLagrangianTorusFibration.periodLattice`), as a family of subgroups of the cotangent spaces
+`TangentSpace J b →L[ℝ] ℝ` of `B`. This is the form in which lattice families of `T*B` are taken by
+`TauCeti.CotangentBundle.IsClosedLatticeFamily` and `TauCeti.CotangentBundle.TorusBundle`. The
+period lattice itself is a subgroup of `F →L[ℝ] ℝ`, definitionally the same type, but instance
+search does not unfold `TangentSpace`, so it finds the instances of `TorusBundle` only for a family
+declared with the cotangent spaces. -/
+abbrev periodLatticeFamily : AddSubgroup (TangentSpace J b →L[ℝ] ℝ) :=
+  h.periodLattice hσc b
 
 /-- A covector lies in the period lattice exactly when it fixes every point of the fibre. -/
 @[simp]

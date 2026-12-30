@@ -157,19 +157,6 @@ variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
     SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0)
 
-include h hσc in
-/-- **Local Lagrangian sections over an open cover.** The base of a regular Lagrangian torus
-fibration `π` has an open cover `(U b)`, indexed by its points, together with smooth sections
-`s b` of `π` over the `U b` pulling `σ` back to zero. -/
-theorem exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero :
-    ∃ (U : B → Opens (TopCat.of B)) (s : B → B → M), IsOpenCover U ∧
-      (∀ i, ContMDiffOn J I ∞ (s i) (U i)) ∧ (∀ i, ∀ b ∈ U i, π (s i b) = b) ∧
-        ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
-          SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0 := by
-  choose W hW hbW s hsm hs hL using h.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
-  exact ⟨fun b ↦ ⟨W b, hW b⟩, s, IsOpenCover.of_forall_exists_mem fun b ↦ ⟨b, hbW b⟩, hsm, hs,
-    hL⟩
-
 /-- Two open covers with local Lagrangian sections give the same class in `H¹(B; Z¹/Λ)`: both
 restrict to the cover by the pairwise intersections, where the restricted torsor cocycles have the
 same class. -/

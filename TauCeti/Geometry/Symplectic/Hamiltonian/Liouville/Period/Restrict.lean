@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Gluing
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Restricting a regular Lagrangian torus fibration to an open subset of the base
@@ -43,13 +44,19 @@ a fibration that need not have any global section.
 
 ## Main results
 
-* `IsLagrangianTorusFibration.restrictPreimage`: the restriction `π⁻¹(V) → V` is a regular
-  Lagrangian torus fibration.
 * `IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`,
   `IsLagrangianTorusFibration.periodLattice_restrictPreimage`: it has the fibre action and the
   period lattices of `π`.
-* `IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`: `π` has
-  smooth Lagrangian sections over a neighbourhood of every point of the base.
+* `IsLagrangianTorusFibration.coe_sectionMapGraph_restrictPreimage`,
+  `IsLagrangianTorusFibration.comp_sectionMapGraph_restrictPreimage_eq`: in the ambient fibre the
+  section graph of a one-form `a` on `V` moves the section by `-a`.
+* `IsLagrangianTorusFibration.contMDiffAt_of_eq_fiberAction`,
+  `IsLagrangianTorusFibration.contMDiffAt_and_eval₂_mfderiv_eq_neg`: moving a smooth local section
+  by `-γ` for a smooth one-form `γ` on `B` gives a smooth local section. If the original section
+  is Lagrangian, the new one pulls `σ` back to `-dγ`.
+* `IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero` and
+  `IsLagrangianTorusFibration.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero`: `π`
+  has smooth Lagrangian sections over an open cover indexed by the points of the base.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -85,7 +92,7 @@ covector `α` at `b ∈ V` on the fibre of the restriction `π⁻¹(V) → V` is
 fibre of `π` over `b`. -/
 @[simp]
 theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
-    (x : (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) ⁻¹' {b}) :
+    (x : ((V : Set B).restrictPreimage π : V.comap ⟨π, h.contMDiff.continuous⟩ → V) ⁻¹' {b}) :
     (((h.restrictPreimage V).fiberAction (hσc.mpullback _ _) b α x :
         V.comap ⟨π, h.contMDiff.continuous⟩) : M) =
       h.fiberAction hσc b α ⟨x, congrArg Subtype.val x.property⟩ := by
@@ -93,7 +100,8 @@ theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
     contMDiff_subtypeVal rfl (hdim := rfl) rfl h b α x ⟨x, congrArg Subtype.val x.property⟩ rfl
   have hα : (α.comp (mfderiv J J (Subtype.val : V → B) b) : F →L[ℝ] ℝ) = α :=
     α.comp_mfderiv_subtype_val
-  rwa [hα] at this
+  erw [hα] at this
+  exact this
 
 /-- **The period lattice of the restriction.** Over an open set `V` of the base, the restriction
 `π⁻¹(V) → V` has the period lattices of `π`. -/
@@ -107,6 +115,113 @@ theorem periodLattice_restrictPreimage (b : V) :
   ext α
   rw [AddSubgroup.mem_comap]
   exact iff_of_eq (congrArg (· ∈ _) (α.comp_mfderiv_subtype_val (J := J) (x := b)).symm)
+
+/-! ### Moving a section over an open set -/
+
+section Local
+
+variable {V} {s : B → M}
+include hσc
+
+/-- On the restricted fibration the graph of a one-form `a` moves the section `s` by `-a`
+in the ambient fibre. -/
+theorem coe_sectionMapGraph_restrictPreimage (hs : ∀ b ∈ V, π (s b) = b)
+    (a : SmoothForm J V ℝ 1) (y : V) :
+    let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
+    ((h.restrictPreimage V).sectionMapGraph
+        (hσc.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal)
+        (Set.restrictPreimage_restrictSection p hs) a y : M) =
+      h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ := by
+  intro p
+  have h' := h.restrictPreimage V
+  have hσc' := hσc.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal
+  have hsV := Set.restrictPreimage_restrictSection p hs
+  refine (congrArg Subtype.val ((h'.sectionMapGraph_apply hσc' hsV a y).trans
+    (h'.sectionMap_mk hσc' hsV y _))).trans ?_
+  refine (h.coe_fiberAction_restrictPreimage hσc V y _ _).trans ?_
+  exact congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
+    (Subtype.ext (Set.val_restrictSection_apply p hs y))
+
+/-- Over `V`, moving the restricted section by the restriction of a one-form `γ` on `B` is moving
+`s` by `γ`: if `g y = (-γ_y) • s y` on `V`, the section map of the restricted fibration, read in
+`M`, is `g` on `V`. -/
+theorem comp_sectionMapGraph_restrictPreimage_eq (hs : ∀ b ∈ V, π (s b) = b)
+    (γ : SmoothForm J B ℝ 1) {g : B → M} (hg : ∀ y (hy : y ∈ V),
+      g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩) :
+    let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
+    Subtype.val ∘ (h.restrictPreimage V).sectionMapGraph
+        (hσc.mpullback (Subtype.val : V.comap p → M)
+          contMDiff_subtypeVal) (Set.restrictPreimage_restrictSection p hs)
+        (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ) =
+      g ∘ Subtype.val := by
+  intro p
+  set γV := SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ
+  refine funext fun y ↦ ?_
+  have hγV : SmoothForm.degreeOneEquiv γV y = SmoothForm.degreeOneEquiv γ (y : B) :=
+    (SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
+      (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val
+  rw [Function.comp_apply, Function.comp_apply, hg y y.property]
+  refine (h.coe_sectionMapGraph_restrictPreimage hσc hs γV y).trans ?_
+  exact congrArg (fun β : F →L[ℝ] ℝ ↦ (h.fiberAction hσc y (-β) ⟨s y, hs y y.property⟩ : M)) hγV
+
+/-- **Moving a smooth local section by a one-form gives a smooth local section.** Let `s` be a
+smooth section of `π` over an open set `V`, and let `g` be `s` moved by a one-form `γ` on `B`:
+`g y = (-γ_y) • s y`. Then `g` is smooth at every point of `V`. -/
+theorem contMDiffAt_of_eq_fiberAction (hsm : ContMDiffOn J I ∞ s V)
+    (hs : ∀ b ∈ V, π (s b) = b) (γ : SmoothForm J B ℝ 1) {b : B} (hb : b ∈ V) {g : B → M}
+    (hg : ∀ y (hy : y ∈ V),
+      g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩) :
+    ContMDiffAt J I ∞ g b := by
+  let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
+  -- Over `V`, `g` is the restricted section moved by the restriction of `γ`.
+  have h1 := (ContMDiffAt.subtypeVal_comp_iff _ _ (⟨b, hb⟩ : V)).2
+    ((h.restrictPreimage V).contMDiff_sectionMapGraph
+      (hσc.mpullback (Subtype.val : V.comap p → M)
+        contMDiff_subtypeVal) (Set.restrictPreimage_restrictSection p hs)
+      (p.contMDiff_restrictSection hsm hs)
+      (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ) ⟨b, hb⟩)
+  rw [h.comp_sectionMapGraph_restrictPreimage_eq hσc hs γ hg] at h1
+  exact contMDiffAt_subtype_iff.1 h1
+
+/-- **Moving a local Lagrangian section by a one-form.** Let `s` be a smooth section of `π` over
+an open set `V` pulling `σ` back to zero there, and let `g` be `s` moved by a one-form `γ` on `B`:
+`g y = (-γ_y) • s y`. Then at every point `b ∈ V`, `g` is smooth and pulls `σ` back to `-dγ`. -/
+theorem contMDiffAt_and_eval₂_mfderiv_eq_neg (hsm : ContMDiffOn J I ∞ s V)
+    (hs : ∀ b ∈ V, π (s b) = b)
+    (hL : ∀ b ∈ V, ∀ v w : TangentSpace J b,
+      SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0)
+    (γ : SmoothForm J B ℝ 1) {b : B} (hb : b ∈ V)
+    {g : B → M} (hg : ∀ y (hy : y ∈ V),
+      g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩) :
+    ContMDiffAt J I ∞ g b ∧ ∀ v w : TangentSpace J b,
+      SmoothBundleForm.eval₂ σ (g b) (mfderiv J I g b v) (mfderiv J I g b w) =
+        -SmoothBundleForm.eval₂ (mextDerivₗ J 1 γ) b v w := by
+  let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
+  have h' := h.restrictPreimage V
+  have hσc' := hσc.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal
+  have hsVm := p.contMDiff_restrictSection hsm hs
+  -- Over `V`, `g` is the restricted section moved by the restriction `γV` of `γ`.
+  set γV := SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ
+  set m := h'.sectionMapGraph hσc' (Set.restrictPreimage_restrictSection p hs) γV
+  have hm : Subtype.val ∘ m = g ∘ Subtype.val :=
+    h.comp_sectionMapGraph_restrictPreimage_eq hσc hs γ hg
+  refine ⟨h.contMDiffAt_of_eq_fiberAction hσc hsm hs γ hb hg, fun v w ↦ ?_⟩
+  -- At `b`, `m` pulls back the restriction of `σ` to `sV^* σ - dγV = -dγV`.
+  have e1 := (SmoothForm.eval₂_mpullback m (h'.contMDiff_sectionMapGraph hσc' _ hsVm γV)
+    (SmoothForm.mpullback (Subtype.val : V.comap p → M)
+      contMDiff_subtypeVal σ) ⟨b, hb⟩ v w).symm.trans
+    (congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ (⟨b, hb⟩ : V) v w)
+      (h'.mpullback_sectionMapGraph hσc' (Set.restrictPreimage_restrictSection p hs) hsVm γV))
+  have key (u : TangentSpace J b) : mfderiv J I g b u = mfderiv J I m ⟨b, hb⟩ u :=
+    (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := ⟨b, hb⟩) hm u).symm
+  have hgb : g b = (m ⟨b, hb⟩ : M) := (congrFun hm ⟨b, hb⟩).symm
+  rw [key, key, hgb, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
+  exact e1.trans (p.eval₂_mpullback_restrictSection_sub_mextDerivₗ hsm hs hb
+    (hL b hb) γ v w)
+
+end Local
+
+/-! ### Local Lagrangian sections -/
 
 include h hσc in
 /-- **Local Lagrangian sections exist.** Every point `b₀` of the base of a regular Lagrangian torus
@@ -155,5 +270,18 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero
       (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := (⟨b, (hO b hb).1⟩ : V)) hss' u).symm
     rw [key, key, hsb b (hO b hb).1, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
     exact (hO b hb).2 ⟨b, (hO b hb).1⟩ rfl v w
+
+include h hσc in
+/-- **Local Lagrangian sections over an open cover.** The base of a regular Lagrangian torus
+fibration `π` has an open cover `(U b)`, indexed by its points, together with smooth sections
+`s b` of `π` over the `U b` pulling `σ` back to zero. -/
+theorem exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero :
+    ∃ (U : B → Opens B) (s : B → B → M), IsOpenCover U ∧
+      (∀ i, ContMDiffOn J I ∞ (s i) (U i)) ∧ (∀ i, ∀ b ∈ U i, π (s i b) = b) ∧
+        ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
+          SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0 := by
+  choose W hW hbW s hsm hs hL using h.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
+  exact ⟨fun b ↦ ⟨W b, hW b⟩, s, IsOpenCover.of_forall_exists_mem fun b ↦ ⟨b, hbW b⟩, hsm, hs,
+    hL⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

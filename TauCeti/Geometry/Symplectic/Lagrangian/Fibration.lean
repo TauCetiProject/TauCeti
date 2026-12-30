@@ -15,7 +15,9 @@ import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.LinearAlgebra.LinearMap.Comp
@@ -34,7 +36,8 @@ Lagrangian torus fibration** (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangia
 is moreover proper with connected fibres. Its base is Hausdorff when its total space is
 (`IsLagrangianTorusFibration.t2Space_base`). With boundaryless total space, the projection is
 an open quotient map (`IsLagrangianTorusFibration.isOpenQuotientMap`). This is the global setting
-of the Liouville–Arnold theorem: for a symplectic form its fibres are tori
+of the Liouville–Arnold theorem. When `M` and `B` are finite-dimensional and Hausdorff, the
+source model is boundaryless and `σ` is closed, the fibres are tori
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.nonempty_homeomorph_unitAddTorus`
 in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration`), and the torus bundle `T*B / Λ`
 of a closed coframe is the model example
@@ -91,8 +94,8 @@ under symplectomorphisms. If a diffeomorphism `ψ : M → M₂` pulls `σ₂` ba
 is a (regular torus) Lagrangian fibration of `(M, σ)` whenever `π₂` is one of `(M₂, σ₂)`
 (`IsLagrangianFibration.comp_diffeomorph`,
 `IsLagrangianTorusFibration.comp_diffeomorph`).
-A regular Lagrangian torus fibration restricts to one over any open subset of its base, even
-for manifolds with boundary (`IsLagrangianTorusFibration.restrictPreimage`).
+Both notions restrict to open subsets of the base, even for manifolds with boundary
+(`IsLagrangianFibration.restrictPreimage`, `IsLagrangianTorusFibration.restrictPreimage`).
 
 For a regular Lagrangian torus fibration with `σ` closed, `M` Hausdorff and source model
 finite-dimensional and boundaryless, these flows generate an action of `T*_b B` on each fibre.
@@ -132,8 +135,9 @@ structure IsLagrangianFibration (π : M → B) : Prop where
 
 variable (hσ J) in
 /-- A **regular Lagrangian torus fibration** is a proper Lagrangian fibration with connected
-fibres. Its fibres are then compact, connected and nonempty, and for a symplectic form each of them
-is a torus (`IsLagrangianTorusFibration.nonempty_homeomorph_unitAddTorus`). -/
+fibres. Each fibre is compact, connected and nonempty. If `M` and `B` are finite-dimensional
+and Hausdorff, the source model is boundaryless and `σ` is closed, each fibre is a torus
+(`IsLagrangianTorusFibration.nonempty_homeomorph_unitAddTorus`). -/
 structure IsLagrangianTorusFibration (π : M → B) : Prop extends IsLagrangianFibration J hσ π where
   /-- The projection of a regular Lagrangian torus fibration is proper. -/
   isProperMap : IsProperMap π
@@ -167,9 +171,8 @@ theorem two_mul_finrank [FiniteDimensional ℝ E] [Nonempty M] :
     2 * finrank ℝ F = finrank ℝ E := by
   obtain ⟨x⟩ := ‹Nonempty M›
   have hL := (h.isLagrangian_ker_mfderiv x).two_mul_finrank
-  have hrn := LinearMap.finrank_range_add_finrank_ker (mfderiv I J π x).toLinearMap
-  rw [LinearMap.range_eq_top.2 (h.surjective_mfderiv x), finrank_top] at hrn
-  simp only [finrank_tangentSpace] at hrn hL
+  have hrn := (isRegularPoint_iff.2 (h.surjective_mfderiv x)).finrank_ker_mfderiv_add_finrank
+  rw [finrank_tangentSpace] at hL
   omega
 
 /-- The dimension of `M` is twice the number of coordinates `Fin (dim B)` on the base. This is
@@ -192,9 +195,8 @@ theorem surjective_mfderiv_of_injective [FiniteDimensional ℝ E₂]
   have : Nonempty M := ⟨x⟩
   have : Nonempty M₂ := ⟨Ψ x⟩
   have := finiteDimensional_of_injective_mfderiv hΨ
-  refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (mfderiv I I₂ Ψ x).toLinearMap) ?_).1 hΨ
-  rw [finrank_tangentSpace, finrank_tangentSpace, ← h.two_mul_finrank, ← h₂.two_mul_finrank, hdim]
+  refine ((isInvertible_mfderiv_iff_injective ?_).2 hΨ).surjective
+  rw [← h.two_mul_finrank, ← h₂.two_mul_finrank, hdim]
 
 /-- **A section of a Lagrangian fibration is Lagrangian as soon as it is isotropic.** A
 differentiable section `s` splits the tangent space into the image of `ds` and the vertical
@@ -375,6 +377,23 @@ theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.
     rwa [← hσ.symplecticFormAt_transport ψ hψ x, hker,
       SymplecticForm.isLagrangian_map_transport_iff] at hL
 
+open TopologicalSpace in
+/-- A Lagrangian fibration restricts to one over any open subset `V` of the base, for the
+restriction of the two-form to `π⁻¹(V)`. This also holds for manifolds with boundary. -/
+theorem restrictPreimage [IsManifold J ∞ B] (V : Opens B) :
+    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianFibration
+      (B := V) J ((V : Set B).restrictPreimage π) where
+  isSubmersion :=
+    (h.isSubmersion.isSubmersionOfComplement_complement.restrictPreimage V).isSubmersion
+  isLagrangian_ker_mfderiv x := by
+    let W := V.comap ⟨π, h.contMDiff.continuous⟩
+    have hω : (hσ.mpullback_subtype_val W).symplecticFormAt x = hσ.symplecticFormAt (x : M) :=
+      SymplecticForm.toBilinForm_injective <| by
+        rw [toBilinForm_symplecticFormAt, toBilinForm_symplecticFormAt,
+          SmoothTwoForm.bilinFormAt_mpullback_subtype_val]
+    erw [hω, Manifold.mfderiv_restrictPreimage h.contMDiff.continuous V]
+    exact h.isLagrangian_ker_mfderiv x
+
 end IsLagrangianFibration
 
 namespace IsLagrangianTorusFibration
@@ -396,40 +415,17 @@ variable (h : hσ.IsLagrangianTorusFibration J π)
 include h
 
 open Set TopologicalSpace in
-/-- **Restriction to an open subset of the base.** Over an open set `V` of the base of a regular
-Lagrangian torus fibration `π`, the restriction `π⁻¹(V) → V` of `π` is a regular Lagrangian torus
-fibration for the restriction of `σ` to the open set `π⁻¹(V)`. -/
+/-- Restricting a regular Lagrangian torus fibration to the preimage of an open subset of the
+base preserves properness and connected fibres as well as the Lagrangian fibration. -/
 theorem restrictPreimage [IsManifold J ∞ B] (V : Opens B) :
-    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration J
-      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) := by
-  let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
-  set W := V.comap p
-  set πV : W → V := fun x ↦ ⟨π x, x.property⟩
-  have hdπ (x : W) (v : TangentSpace I x) : mfderiv I J πV x v = mfderiv I J π x v :=
-    Manifold.mfderiv_restrictPreimage_apply h.contMDiff.continuous V v
-  refine
-    { isSubmersion :=
-        (h.isSubmersion.isSubmersionOfComplement_complement.restrictPreimage V).isSubmersion
-      isLagrangian_ker_mfderiv := fun x ↦ ?_
-      isProperMap := h.isProperMap.restrictPreimage (V : Set B)
-      isConnected_preimage_singleton := fun b ↦ ?_ }
-  · have hω : (hσ.mpullback_subtype_val W).symplecticFormAt x = hσ.symplecticFormAt (x : M) :=
-      SymplecticForm.toBilinForm_injective <| by
-        rw [toBilinForm_symplecticFormAt, toBilinForm_symplecticFormAt,
-          SmoothTwoForm.bilinFormAt_mpullback_subtype_val]
-    have hker : (mfderiv I J πV x).ker = (mfderiv I J π x).ker := by
-      ext v
-      simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hdπ]
-      -- The tangent spaces at `πV x` in `V` and at `π x` in `B` are both the model space `F`, so
-      -- the two vanishing conditions are the same statement.
-      exact Iff.rfl
-    rw [hω, hker]
-    exact h.isLagrangian_ker_mfderiv x
-  · have himage : Subtype.val '' (πV ⁻¹' {b}) = π ⁻¹' {(b : B)} :=
-      (image_val_preimage_restrictPreimage (t := (V : Set B)) (f := π) (u := {b})).trans
-        (by rw [image_singleton])
-    exact Topology.IsInducing.subtypeVal.isConnected_image.1
-      (himage ▸ h.isConnected_preimage_singleton b)
+    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration
+      (B := V) J ((V : Set B).restrictPreimage π) where
+  toIsLagrangianFibration := h.toIsLagrangianFibration.restrictPreimage V
+  isProperMap := h.isProperMap.restrictPreimage (V : Set B)
+  isConnected_preimage_singleton b := by
+    erw [← Topology.IsInducing.subtypeVal.isConnected_image, image_val_preimage_restrictPreimage,
+      image_singleton]
+    exact h.isConnected_preimage_singleton b
 
 /-- The fibres of a regular Lagrangian torus fibration are compact. -/
 theorem isCompact_preimage_singleton (b : B) : IsCompact (π ⁻¹' {b}) :=

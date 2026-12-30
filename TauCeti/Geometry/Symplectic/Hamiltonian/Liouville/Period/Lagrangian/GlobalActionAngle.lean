@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 /-!
 # Duistermaat's criterion with the monodromy and the Lagrangian class
 
-Let `σ` be a closed symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ ⊆ T*B`, and let `p > 0` be the period of the angles. Duistermaat identified
 the obstructions to action–angle coordinates on `M`: the **linear monodromy**
@@ -36,8 +37,9 @@ The names leave out the monodromy condition, which the period condition already 
 below); `exists_periodLattice_eq_closure` stands for the existence of such an `a` with exact period
 forms.
 
-Over a connected base, trivial monodromy is equivalent to a global frame `α_1, …, α_n` of closed
-one-forms spanning the period lattice
+Write `d = dim B`, and let `n` be the proposed number of action coordinates. Over a connected
+base, trivial monodromy is equivalent to a global frame `α_1, …, α_d` of closed one-forms
+spanning the period lattice
 (`latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure`). Exactness means
 such a frame can be chosen exact, `α_j = p • da_j`, which by itself forces trivial monodromy
 (`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv`). The proofs combine the

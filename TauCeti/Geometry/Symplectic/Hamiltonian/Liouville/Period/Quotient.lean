@@ -55,8 +55,6 @@ for the spherical pendulum.
 
 ## Main definitions
 
-* `IsLagrangianTorusFibration.periodLatticeFamily`: the period lattice as a family of subgroups of
-  the cotangent spaces of `B`.
 * `IsLagrangianTorusFibration.periodTorusBundle`: the torus bundle `T*B/Λ` of the period lattice.
 * `IsLagrangianTorusFibration.torusBundleSectionMap`: the map `T*B/Λ → M` induced by the section
   map of a section for any smooth family of sublattices of the period lattice.
@@ -120,16 +118,6 @@ variable {E H M F H' B : Type*}
 variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-! ### The period lattice is a closed lattice family -/
-
-/-- **The period lattice as a lattice family**: the period lattice `Λ_b ⊆ T*_b B`
-(`IsLagrangianTorusFibration.periodLattice`), as a family of subgroups of the cotangent spaces
-`TangentSpace J b →L[ℝ] ℝ` of `B`. This is the form in which lattice families of `T*B` are taken by
-`TauCeti.CotangentBundle.IsClosedLatticeFamily` and `TauCeti.CotangentBundle.TorusBundle`. The
-period lattice itself is a subgroup of `F →L[ℝ] ℝ`, definitionally the same type, but instance
-search does not unfold `TangentSpace`, so it finds the instances of `TorusBundle` only for a family
-declared with the cotangent spaces. -/
-abbrev periodLatticeFamily (b : B) : AddSubgroup (TangentSpace J b →L[ℝ] ℝ) :=
-  h.periodLattice hσc b
 
 /-- **The period lattice is a closed lattice family.** Every point of the base of a regular
 Lagrangian torus fibration has an open neighbourhood on which the period lattice is spanned over
