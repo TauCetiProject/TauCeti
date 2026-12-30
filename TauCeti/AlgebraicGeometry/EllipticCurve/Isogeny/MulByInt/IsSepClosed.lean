@@ -13,12 +13,18 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.S
 /-!
 # Torsion over a separably closed field
 
-Rationality of geometric torsion over a separably closed field is the hypothesis the counts of
-`MulByInt/` take of the base field, so each of them holds here and the algebraically closed
-hypothesis they carried weakens to a separably closed one. The rationality theorem itself lives
-with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSepClosed`.
+Rationality of the geometric `n`-torsion over a separably closed field in which `n` is invertible is
+the hypothesis the counts of `MulByInt/` take of the base field, so each of them holds here and the
+algebraically closed hypothesis they carried weakens to a separably closed one. The rationality
+theorem itself lives with the division-polynomial torsion theory in
+`DivisionPolynomial.Torsion.IsSepClosed`.
 
 ## Main results
+
+The curve is elliptic. In every item except the last, the integer `n` or `N` or the prime `ℓ` is
+assumed invertible in the base field. Without this the counts fail: in characteristic `2` the
+`2`-torsion of a supersingular curve is trivial. The base field is separably closed, except in
+`WeierstrassCurve.torsionMapAlong_bijective_of_natCard`.
 
 * `TauCeti.Isogeny.card_ker_mulByIntIsogeny` and `WeierstrassCurve.Affine.natCard_torsionBy`:
   `#E[n] = n ²`, in the kernel and the torsion-subgroup forms.
