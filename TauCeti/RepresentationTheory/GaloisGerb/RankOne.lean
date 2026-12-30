@@ -11,8 +11,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 public import TauCeti.LinearAlgebra.Dimension.FinrankOne
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
-import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
-import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.GroupTheory.CrossedCocycle.Hilbert90
 
 /-!
 # Rank-one representations of a Galois gerb
@@ -79,29 +78,6 @@ private lemma mem_piece_of_finrank_eq_one (V : GerbRep S ρ)
   obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hr hne v
   exact (V.grading.piece x).smul_mem t hw
 
-omit [DecidableEq X] in
-/-- Over a finite extension, two scalar cocycles with the same band restriction
-differ by rescaling the basis. -/
-private lemma exists_scalar_ratio [FiniteDimensional F K]
-    (c d : CrossedCocycle ((MulDistribMulAction.toMulAut _ Kˣ).comp S.rightHom))
-    (h : ∀ t, c (S.inl t) = d (S.inl t)) :
-    ∃ b : Kˣ, ∀ a : E, (b : K) * (c a : K) = (S.rightHom a • (b : K)) * (d a : K) := by
-  have hk : ∀ a ∈ S.rightHom.ker, (c / d) a = 1 := by
-    rw [← S.range_inl_eq_ker_rightHom]
-    rintro _ ⟨t, rfl⟩
-    rw [CrossedCocycle.div_apply, h, div_self']
-  obtain ⟨r, hr⟩ := (CrossedCocycle.exists_comap_eq_iff S.rightHom_surjective).mpr hk
-  have hc : groupCohomology.IsMulCocycle₁ (fun g ↦ r g) := by
-    intro g k
-    exact (r.apply_mul g k).trans (mul_comm _ _)
-  obtain ⟨b, hb⟩ := groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units _ hc
-  refine ⟨b, fun a ↦ ?_⟩
-  have he : S.rightHom a • b / b = r (S.rightHom a) := hb _
-  rw [← r.comap_apply S.rightHom, hr, CrossedCocycle.div_apply] at he
-  have he' := (div_eq_div_iff_mul_eq_mul.mp he).symm
-  rw [mul_comm (c a)] at he'
-  exact congrArg Units.val he'
-
 open CategoryTheory in
 /-- Two rank-one representations of the same gerb over a finite extension are
 isomorphic if a weight occurs in both. -/
@@ -114,7 +90,11 @@ theorem nonempty_iso_of_finrank_eq_one [FiniteDimensional F K] (V W : GerbRep S 
   obtain ⟨c, hc, hcv⟩ := exists_scalar V hV v hv hn
   obtain ⟨d, hd, hdv⟩ := exists_scalar W hW (e v) (mem_piece_of_finrank_eq_one W hW hy _)
     (e.map_ne_zero_iff.mpr hn)
-  obtain ⟨b, hb⟩ := exists_scalar_ratio c d fun t ↦ (hc t).trans (hd t).symm
+  have hk : ∀ a ∈ S.rightHom.ker, d a = c a := by
+    rw [← S.range_inl_eq_ker_rightHom]
+    rintro _ ⟨t, rfl⟩
+    rw [hd, hc]
+  obtain ⟨b, hb⟩ := CrossedCocycle.exists_eq_smul_of_eqOn_ker S.rightHom_surjective d c hk
   refine ⟨gradedIsoOfSymm (b • e) ?_ ?_⟩
   · intro a w
     obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hn w
@@ -122,7 +102,8 @@ theorem nonempty_iso_of_finrank_eq_one [FiniteDimensional F K] (V W : GerbRep S 
     apply congrArg ((a • t) • ·)
     rw [LinearEquiv.smul_apply, LinearEquiv.smul_apply, ← hcv, LinearEquiv.map_smul]
     rw [smul_distrib_smul a (b : K), ← hdv, MulAction.compHom_smul_def S.rightHom]
-    rw [smul_smul, smul_smul, hb]
+    rw [smul_smul, smul_smul, mul_comm (S.rightHom a • (b : K))]
+    exact congrArg (fun z : Kˣ ↦ (z : K) • e v) (CrossedCocycle.eq_smul_iff.mp hb a).symm
   · apply LinearMap.isHomogeneous_def.2
     intro y w hw
     rw [add_zero]
