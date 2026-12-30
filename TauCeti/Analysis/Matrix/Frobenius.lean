@@ -164,7 +164,8 @@ and the inner product together.
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
   and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`). It is positive definite on every
-  real subspace (`TauCeti.posDef_reTraceForm_restrict`).
+  real subspace (`TauCeti.posDef_reTraceForm_restrict`), and unitary conjugation preserves it
+  (`TauCeti.reTraceForm_unitary_conj`).
 * `Matrix.frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub` and
   `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — if `Aᴴ * A - Bᴴ * B` is
   positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for rectangular `A`, `B`, `X`;
@@ -1127,6 +1128,13 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
 theorem posDef_reTraceForm_restrict (t : Submodule ℝ (Matrix m n 𝕜)) :
     ((reTraceForm 𝕜 m n).restrict t).toQuadraticMap.PosDef := fun X hX ↦
   posDef_reTraceForm 𝕜 m n X (Submodule.coe_eq_zero.not.mpr hX)
+
+/-- Unitary conjugation preserves `Re tr(X Yᴴ)`. -/
+@[simp↓]
+theorem reTraceForm_unitary_conj [DecidableEq n] (U : unitaryGroup n 𝕜) (X Y : Matrix n n 𝕜) :
+    reTraceForm 𝕜 n n ((U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ)
+      ((U : Matrix n n 𝕜) * Y * (U : Matrix n n 𝕜)ᴴ) = reTraceForm 𝕜 n n X Y := by
+  simp only [reTraceForm_eq_frobenius_real_inner, UnitaryGroup.frobenius_real_inner_conj]
 
 /-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
 skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/

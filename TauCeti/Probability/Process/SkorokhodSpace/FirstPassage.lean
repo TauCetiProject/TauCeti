@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
@@ -14,10 +15,15 @@ public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
+import TauCeti.Probability.Independence.ZeroOneLaw
+import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.HittingTime.InverseClock
+import TauCeti.Probability.Process.HittingTime.Shift
+import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
@@ -40,7 +46,8 @@ equal to the level there if it starts at most at the level and does not jump upw
 At the passage time the path always equals its running supremum.
 
 The passage time is a Borel function on the Skorokhod space, and a stopping time for the
-right-continuous hull of every filtration to which the coordinate process is adapted. As a
+right-continuous hull of every filtration to which the coordinate process is adapted; the same holds
+for the passage time of a random càdlàg path adapted to a filtration. As a
 functional on the Skorokhod space with its J1 topology, it is upper semicontinuous at every path,
 like the hitting time of any open set, and continuous exactly at the paths whose supremum over each
 `[0, s]` with `s` before the passage time is strictly below the level. This condition excludes the
@@ -59,12 +66,19 @@ a random path, this holds almost surely at each level outside a countable set. S
 times of random paths which converge in law converge in law at all but countably many levels,
 without any condition on the limit.
 
+Let a random càdlàg path `Y` have independent increments, stationary or not, and almost surely start
+at `0`. By a zero-one law, its first-passage time above `0` is `0` with probability `0` or `1`. The
+probability is `1` if `P (0 < Y t)` does not tend to `0` as `t` decreases to `0`, for instance if
+`Y t` has a symmetric law without atom at `0` for every `t > 0`. For a Poisson process it is `0`.
+
 ## Main declarations
 
 * `TauCeti.Cadlag.firstPassage`: the first-passage time strictly above a level.
 * `TauCeti.Cadlag.le_firstPassage_iff`, `TauCeti.Cadlag.firstPassage_lt_iff`,
   `TauCeti.Cadlag.firstPassage_eq_iInf`, `TauCeti.Cadlag.firstPassage_eq_top_iff`: the
   characterizing order properties.
+* `TauCeti.Cadlag.firstPassage_eq_zero_iff`: the passage time is zero exactly when the path exceeds
+  the level at arbitrarily small positive times.
 * `TauCeti.Cadlag.le_apply_firstPassage`: at a finite passage time the path is at least the level.
 * `TauCeti.Cadlag.apply_firstPassage`: without an upward jump at a finite passage time, a path that
   starts at most at the level is equal to the level there.
@@ -73,13 +87,24 @@ without any condition on the limit.
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
   monotonicity and right continuity in the level.
+* `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`: a bound for the passage time by that of
+  the path restarted at a given time.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
-* `TauCeti.Cadlag.isStoppingTime_firstPassage`: the stopping-time property.
+* `MeasureTheory.Adapted.isStoppingTime_firstPassage`: the stopping-time property, for random
+  càdlàg paths.
+* `ProbabilityTheory.HasIndepIncrements.measure_firstPassage_zero_eq_zero_or_one`: the zero-one law
+  for immediate passage above `0`, for independent increments.
+* `ProbabilityTheory.HasIndepIncrements.ae_firstPassage_zero_eq_zero_of_not_tendsto`: a sufficient
+  condition for almost surely immediate passage above `0`.
 * `TauCeti.Cadlag.upperSemicontinuous_hittingAfter`: upper semicontinuity of the hitting time of
   an open set, for càdlàg paths in any pseudo-extended-metric space.
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
   `TauCeti.Cadlag.continuousAt_firstPassage`: semicontinuity and continuity for the J1 topology.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
+* `TauCeti.Cadlag.continuousAt_firstPassage_apply_zero_iff`: the first-passage time above the
+  starting point of a path is J1-continuous there exactly when it is zero.
+* `TauCeti.Cadlag.ae_continuousAt_firstPassage_iff`: the same for a random path which almost surely
+  starts at a given level.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici`: the paths without negative
   jumps among them are those that pass strictly above the level as soon as they reach it.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff_continuousAt_level`: continuity in the path is
@@ -96,6 +121,8 @@ without any condition on the limit.
 
 ## References
 
+* J. Bertoin, *Lévy Processes*, Cambridge Tracts in Mathematics 121, Cambridge University Press,
+  1996, Chapter I, for the zero-one law in the case of Lévy processes.
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, §12 and §16, for
   the J1 topology and the continuity of functionals of càdlàg paths at continuity times.
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
@@ -162,6 +189,23 @@ theorem firstPassage_eq_coe_of_forall_lt_apply_iff (h : ∀ s, a < x s ↔ t < s
 theorem firstPassage_eq_zero_of_lt_apply_zero (h : a < x 0) : firstPassage a x = 0 :=
   nonpos_iff_eq_zero.1 (by simpa using firstPassage_le_of_lt_apply h)
 
+/-- **Immediate passage.** The first-passage time above a level is zero exactly when the path
+exceeds the level at arbitrarily small times `t > 0`. The path can start below the level, at it or
+above it; if it starts strictly below, both sides are false. -/
+theorem firstPassage_eq_zero_iff :
+    firstPassage a x = 0 ↔ ∃ᶠ t in 𝓝[>] (0 : ℝ≥0), a < x t := by
+  by_cases h0 : a < x 0
+  · exact iff_of_true (firstPassage_eq_zero_of_lt_apply_zero h0)
+      ((x.isCadlag.isRightContinuous 0).eventually (lt_mem_nhds h0)).frequently
+  rw [(nhdsGT_basis 0).frequently_iff]
+  refine ⟨fun h r hr ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨t, htr, hat⟩ := firstPassage_lt_iff.1 (h.trans_lt (ENNReal.coe_pos.2 hr))
+    exact ⟨t, ⟨pos_iff_ne_zero.2 fun ht ↦ h0 (ht ▸ hat), ENNReal.coe_lt_coe.1 htr⟩, hat⟩
+  · by_contra hne
+    obtain ⟨r, hr, hrτ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hne)
+    obtain ⟨t, ht, hat⟩ := h r (ENNReal.coe_pos.1 hr)
+    exact (firstPassage_le_of_lt_apply hat).not_gt ((ENNReal.coe_lt_coe.2 ht.2).trans hrτ)
+
 /-- A constant path above the level passes it at time `0`. -/
 @[simp] theorem firstPassage_const_of_lt (h : a < b) : firstPassage a (const b) = 0 :=
   firstPassage_eq_zero_of_lt_apply_zero (by simpa)
@@ -193,6 +237,21 @@ theorem runningSup_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a 
     x.runningSup t ≤ a :=
   (x.runningSup_le_iff).2 fun _ hs ↦
     apply_le_of_lt_firstPassage ((ENNReal.coe_le_coe.2 hs).trans_lt h)
+
+/-- **Passage after a restart.** The path `x` passes above `a` at the latest when the path restarted
+at time `s` passes above `a - x s`, the distance left at time `s`. The inequality is strict if `x`
+passes above `a` before time `s`. -/
+theorem firstPassage_le_add_firstPassage_restart (a : ℝ) (x : Cadlag ℝ) (s : ℝ≥0) :
+    firstPassage a x ≤ s + firstPassage (a - x s) (restart s x) := by
+  have hr : (fun t ↦ restart s x t) = (· - x s) ∘ fun t ↦ x (t + s) :=
+    funext fun t ↦ by simp [add_comm s]
+  have h : Function.hittingAfter (fun t ↦ x t) (Ioi a) (0 + s) =
+      Function.hittingAfter (fun t ↦ restart s x t) (Ioi (a - x s)) 0 + s := by
+    rw [Function.hittingAfter_add, hr, Function.hittingAfter_comp, preimage_sub_const_Ioi,
+      sub_add_cancel]
+  -- Hitting times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  rw [add_comm]
+  exact (Function.hittingAfter_start_monotone _ _ zero_le).trans_eq h
 
 /-- At its first-passage time above a level, every path equals its running supremum. If the passage
 time is infinite, this is the equality of the two at time `0`, the junk value of
@@ -262,18 +321,96 @@ theorem measurable_firstPassage₂ :
 theorem measurable_firstPassage (a : ℝ) : Measurable (firstPassage a) :=
   measurable_firstPassage₂.comp (measurable_const.prodMk measurable_id)
 
-/-- The first-passage time is a stopping time for the right-continuous hull `ℱ.rightCont` of
-every filtration `ℱ` to which the coordinate process is adapted, for instance the canonical
-filtration. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t ↦ min t 1` agree on
-`[0, 1]`, but only the first passes above `1` by time `1`. -/
-theorem isStoppingTime_firstPassage
-    {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
-    (hℱ : Adapted ℱ fun t (w : Cadlag ℝ) ↦ w t) (a : ℝ) :
-    IsStoppingTime ℱ.rightCont (firstPassage a) := by
-  simp_rw [funext (firstPassage_def a)]
+/-- The first-passage time of a random càdlàg path `Y` above a level is a stopping time for the
+right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is adapted, for instance
+the canonical filtration when `Y` is the identity of the Skorokhod space, that is, for the
+coordinate process. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t ↦ min t 1` agree
+on `[0, 1]`, but only the first passes above `1` by time `1`. -/
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassage {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
+    (hY : Adapted ℱ fun t ω ↦ Y ω t) (a : ℝ) :
+    IsStoppingTime ℱ.rightCont fun ω ↦ (Y ω).firstPassage a := by
+  simp_rw [firstPassage_def]
   exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
-    (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t) le_rfl) (fun w ↦ w.isCadlag.isRightContinuous)
+    (fun t ↦ (hY t).mono (ℱ.le_rightCont t) le_rfl) (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
     isOpen_Ioi 0
+
+/-! ### Immediate passage for independent increments -/
+
+section IndepIncrements
+
+open ProbabilityTheory
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → Cadlag ℝ}
+
+/-- An almost everywhere measurable random càdlàg path with independent increments that almost
+surely starts at `0` is almost surely equal to a measurable one with the same properties. -/
+private theorem exists_measurable_ae_eq_of_hasIndepIncrements
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : AEMeasurable Y P)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) :
+    ∃ Z : Ω → Cadlag ℝ, Measurable Z ∧ Y =ᵐ[P] Z ∧ HasIndepIncrements (fun t ω ↦ Z ω t) P ∧
+      ∀ᵐ ω ∂P, Z ω 0 = 0 := by
+  have hae := hYm.ae_eq_mk
+  refine ⟨hYm.mk Y, hYm.measurable_mk, hae,
+    hY.congr fun t ↦ hae.mono fun ω hω ↦ congrArg (· t) hω, ?_⟩
+  filter_upwards [hae, h0] with ω hω h
+  rwa [← hω]
+
+/-- **Zero-one law for immediate passage.** Let the almost everywhere measurable random càdlàg path
+`Y` have independent increments and almost surely start at `0`, for instance let it be a Lévy
+process. It passes above `0` immediately, that is, it is positive at arbitrarily small times, with
+probability `0` or `1`. The increments need not be stationary. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.measure_firstPassage_zero_eq_zero_or_one
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : AEMeasurable Y P)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) :
+    P {ω | (Y ω).firstPassage 0 = 0} = 0 ∨ P {ω | (Y ω).firstPassage 0 = 0} = 1 := by
+  have := hY.isProbabilityMeasure
+  obtain ⟨Z, hZm, hae, hZ, hZ0⟩ := exists_measurable_ae_eq_of_hasIndepIncrements hY hYm h0
+  have hP : P {ω | (Y ω).firstPassage 0 = 0} = P {ω | (Z ω).firstPassage 0 = 0} :=
+    measure_congr (hae.mono fun ω hω ↦ by simp only [mem_ofPred_eq, hω])
+  rw [hP]
+  have hsm (t : ℝ≥0) := (measurable_iff_eval.1 hZm t).stronglyMeasurable
+  have hℱ := Filtration.stronglyAdapted_natural hsm
+  have hpast : MeasurableSet[(Filtration.natural _ hsm).rightCont 0]
+      {ω | (Z ω).firstPassage 0 = 0} := by
+    -- A stopping time takes values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+    simpa only [WithTop.coe_zero, ← nonpos_iff_eq_zero] using!
+      hℱ.adapted.isStoppingTime_firstPassage 0 0
+  refine hℱ.adapted.measure_eq_zero_or_one_of_rightCont
+    (fun _ _ ↦ hZ.indep_comap_sub_natural hsm hZ0)
+    (Eventually.of_forall fun ω ↦ (Z ω).isCadlag.isRightContinuous 0).exists_seq_ae_tendsto_eval
+    hZ0 hpast ?_
+  rw [← Filtration.iSup_natural_eq_comap _ hsm]
+  exact ((Filtration.rightCont_le_of_lt _ zero_lt_one).trans (le_iSup _ 1)) _ hpast
+
+/-- Let the almost everywhere measurable random càdlàg path `Y` have independent increments and
+almost surely start at `0`, for instance let it be a Lévy process. If the probability that it is
+positive at time `t` does not tend to `0` as `t` decreases to `0`, then it almost surely passes
+above `0` immediately. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.ae_firstPassage_zero_eq_zero_of_not_tendsto
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : AEMeasurable Y P)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0)
+    (h : ¬Tendsto (fun t ↦ P {ω | 0 < Y ω t}) (𝓝[>] 0) (𝓝 0)) :
+    ∀ᵐ ω ∂P, (Y ω).firstPassage 0 = 0 := by
+  have := hY.isProbabilityMeasure
+  obtain ⟨Z, hZm, hae, hZ, hZ0⟩ := exists_measurable_ae_eq_of_hasIndepIncrements hY hYm h0
+  have hP (t : ℝ≥0) : P {ω | 0 < Y ω t} = P {ω | 0 < Z ω t} :=
+    measure_congr (hae.mono fun ω hω ↦ by simp only [mem_ofPred_eq, hω])
+  simp only [hP] at h
+  have hsm (t : ℝ≥0) := (measurable_iff_eval.1 hZm t).stronglyMeasurable
+  -- The probability exceeds some `δ > 0` along a sequence of times `t n > 0` tending to `0`.
+  obtain ⟨δ, hδ, hfreq⟩ : ∃ δ > 0, ∃ᶠ t in 𝓝[>] 0, δ < P {ω | 0 < Z ω t} := by
+    simpa [ENNReal.tendsto_nhds_zero] using h
+  obtain ⟨t, ht, htδ⟩ := exists_seq_forall_of_frequently hfreq
+  have hvisit := (Filtration.stronglyAdapted_natural hsm).adapted
+    |>.ae_frequently_mem_of_frequently_le_measure
+      (fun _ _ ↦ hZ.indep_comap_sub_natural hsm hZ0)
+      (Eventually.of_forall fun ω ↦ (Z ω).isCadlag.isRightContinuous 0).exists_seq_ae_tendsto_eval
+      hZ0 ht measurableSet_Ioi hδ.ne' (.of_forall fun n ↦ (htδ n).le)
+  filter_upwards [hae, hvisit] with ω hω hv
+  exact hω ▸ firstPassage_eq_zero_iff.2 (ht.frequently hv)
+
+end IndepIncrements
 
 /-! ### Continuity on the Skorokhod space -/
 
@@ -338,6 +475,24 @@ theorem continuousAt_firstPassage_iff :
   obtain ⟨u, hus, hu⟩ := x.lt_runningSup_iff.1 ((sub_lt_self a hc).trans_eq heq.symm)
   have hpass : firstPassage a (y c) ≤ u := firstPassage_le_of_lt_apply (sub_lt_iff_lt_add.1 hu)
   exact hpass.trans (ENNReal.coe_le_coe.2 hus)
+
+/-- The first-passage time above the starting point `x 0` of a path is J1-continuous at `x` exactly
+when it is zero, that is, when `x` exceeds `x 0` at arbitrarily small times
+(`TauCeti.Cadlag.firstPassage_eq_zero_iff`). -/
+@[simp] theorem continuousAt_firstPassage_apply_zero_iff :
+    ContinuousAt (firstPassage (x 0)) x ↔ firstPassage (x 0) x = 0 := by
+  rw [continuousAt_firstPassage_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  by_contra hne
+  simpa using h 0 (by simpa [pos_iff_ne_zero] using hne)
+
+/-- Let the random càdlàg path `Y` almost surely start at `a`. The first-passage time above `a` is
+almost surely J1-continuous at `Y` if and only if it is almost surely zero, that is, if almost
+surely `Y` exceeds `a` at arbitrarily small times. -/
+theorem ae_continuousAt_firstPassage_iff {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {Y : Ω → Cadlag ℝ} (h0 : ∀ᵐ ω ∂μ, Y ω 0 = a) :
+    (∀ᵐ ω ∂μ, ContinuousAt (firstPassage a) (Y ω)) ↔ ∀ᵐ ω ∂μ, (Y ω).firstPassage a = 0 :=
+  eventually_congr <| h0.mono fun _ hω ↦ hω ▸ continuousAt_firstPassage_apply_zero_iff
 
 /-- At a path without negative jumps, for instance a continuous path, the first-passage time above
 `a` is J1-continuous exactly when the hitting times of `(a, ∞)` and `[a, ∞)` agree: the path exceeds

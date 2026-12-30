@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.ConjAct
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Pi
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
@@ -34,6 +35,11 @@ Consequently the rank of the word map at `x` is the rank of the Fox map
 kernels of the Fox maps are the one-cocycles of `Γ`, so this is the calculation behind Weil's
 identification of the tangent space of `Hom(Γ, G)` with `Z¹(Γ; 𝔤_Ad ρ)`.
 
+The same product rule computes the derivative at `1` of the conjugation orbit map `k ↦ k a k⁻¹`: it
+is `X ↦ X - Ad(a) X` (`TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj`). Applied
+to the values of a homomorphism `ρ`, this identifies infinitesimal conjugation of `ρ` with the
+coboundaries of `Γ` with values in `𝔤_Ad ρ`.
+
 ## Main results
 
 * `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_freeGroupLift_apply`,
@@ -41,6 +47,10 @@ identification of the tangent space of `Hom(Γ, G)` with `Z¹(Γ; 𝔤_Ad ρ)`.
   map.
 * `TauCeti.Lie.mfderiv_freeGroupLift_apply_eq_zero_iff`: the kernel of the derivative of a word map.
 * `TauCeti.Lie.mfderivRank_freeGroupLift_apply`: the rank of a word map.
+* `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj`: the derivative of the
+  conjugation orbit map `k ↦ k a k⁻¹` at `1`, and
+  `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct`: the same on `ConjAct G`,
+  through the equivalence `TauCeti.Lie.conjActLieAlgebraEquiv` of its Lie algebra with that of `G`.
 
 ## References
 
@@ -148,5 +158,55 @@ theorem mfderivRank_freeGroupLift_apply (x : ι → G) (w : FreeGroup ι) :
       (mulRightInvariantVectorFieldEquiv_symm_mfderiv_freeGroupLift_apply x w v).symm)).symm
 
 end Word
+
+section Conjugation
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G]
+
+/-- **The derivative of the conjugation orbit map**: translated back to the Lie algebra from the
+right, the derivative at `1` of `k ↦ k a k⁻¹` is `X ↦ X - Ad(a) X`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj (a : G) (X : GroupLieAlgebra I G) :
+    (mulRightInvariantVectorFieldEquiv I a).symm (mfderiv I I (fun k : G ↦ k * a * k⁻¹) 1 X) =
+      X - adjointContinuousLinearMap (I := I) a X := by
+  -- The product rule computes the derivative at the base point `1 * a * 1⁻¹`, which is `a`.
+  suffices key : ∀ b : G, b = 1 * a * 1⁻¹ → (mulRightInvariantVectorFieldEquiv I b).symm
+      (mfderiv I I (fun k : G ↦ k * a * k⁻¹) 1 X) = X - adjointContinuousLinearMap (I := I) a X from
+    key a (by rw [one_mul, inv_one, mul_one])
+  rintro b rfl
+  have h₁ : MDifferentiableAt I I (id : G → G) 1 := mdifferentiableAt_id
+  have h₂ : MDifferentiableAt I I (fun k : G ↦ k * a) 1 :=
+    (contMDiff_mul_right (I := I) (n := 1) (a := a)).mdifferentiableAt one_ne_zero
+  have h₃ : MDifferentiableAt I I (fun k : G ↦ k⁻¹) 1 :=
+    (contMDiff_inv I 1).mdifferentiableAt one_ne_zero
+  have hinv := mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁ X
+  simp only [id_eq, mfderiv_id, ContinuousLinearMap.id_apply] at hinv
+  refine (mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul h₂ h₃ X).trans ?_
+  rw [mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right (I := I) 1 a X, hinv, one_mul,
+    inv_one, mulRightInvariantVectorFieldEquiv_one, adjointContinuousLinearMap_one, map_neg,
+    ← sub_eq_add_neg]
+  -- The remaining `.refl` is the identity of the Lie algebra by definition.
+  rfl
+
+/-- **The derivative of the orbit map of `ConjAct G`**: translated back to the Lie algebra from the
+right, the derivative at `1` of `k ↦ k a k⁻¹` on `ConjAct G` is `X ↦ X - Ad(a) X`, with `X` read in
+the Lie algebra of `G`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct (a : G)
+    (X : GroupLieAlgebra I (ConjAct G)) :
+    (mulRightInvariantVectorFieldEquiv I a).symm (mfderiv I I
+        (fun k : ConjAct G ↦ ConjAct.ofConjAct k * a * (ConjAct.ofConjAct k)⁻¹) 1 X) =
+      conjActLieAlgebraEquiv I G X -
+        adjointContinuousLinearMap (I := I) a (conjActLieAlgebraEquiv I G X) := by
+  have hconj : MDifferentiableAt I I (fun k : G ↦ k * a * k⁻¹) 1 :=
+    ((contMDiff_id.mul contMDiff_const).mul (contMDiff_inv I 1)).mdifferentiableAt one_ne_zero
+  have hof : MDifferentiableAt I I (ConjAct.ofConjAct : ConjAct G → G) 1 := by
+    simpa only [coe_ofConjActDiffeomorph] using
+      (ofConjActDiffeomorph I G 1).contMDiff.mdifferentiableAt one_ne_zero (x := 1)
+  rw [← mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj, conjActLieAlgebraEquiv_apply]
+  exact congrArg _ (mfderiv_comp_apply_of_eq 1 hconj hof ConjAct.ofConjAct_one X)
+
+end Conjugation
 
 end TauCeti.Lie

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
+import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
@@ -56,6 +57,8 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   on `Spec A`.
 * `TauCeti.AffineGrassmannian.wittDegreeHom`: the degree as a natural transformation.
 * `TauCeti.AffineGrassmannian.wittDegreeSubfunctor p n d`: the lattices of constant degree `d`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDegreeSubfunctor p n k d`: the same subfunctor on
+  perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.wittOrd`: the order homomorphism on the units of `W(A)[1/p]`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctorOneIso`: on perfect rings, the functor of
   lattices of rank one is isomorphic to `A ↦ LocallyConstant (Spec A) ℤ`.
@@ -73,6 +76,8 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   (`TauCeti.AffineGrassmannian.exists_isLocallyClosed_length_quotient_iInf_eq_iff`).
 * `TauCeti.AffineGrassmannian.map_mem_wittDegreeSubfunctor_iff`: the lattices of degree `d` form an
   open and closed subfunctor.
+* `TauCeti.AffineGrassmannian.mem_perfectAlgebraWittDegreeSubfunctor_field_iff`: over a perfect
+  field `K`, the lattices of constant degree `d` are the lattices over `W(K)` of degree `d`.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor_le_wittDegreeSubfunctor`: the lattices
   in `Gr_{≤μ}` have degree `∑ i, μ i`.
 * `TauCeti.AffineGrassmannian.wittOrd_surjective`, `TauCeti.AffineGrassmannian.ker_wittOrd`: the
@@ -525,6 +530,57 @@ theorem schubertWittLatticeSubfunctor_le_wittDegreeSubfunctor (μ : Fin n → �
     schubertWittLatticeSubfunctor.{u} p n μ ≤ wittDegreeSubfunctor p n (∑ i, (μ i : ℤ)) :=
   fun _ _ hΛ ↦ mem_wittDegreeSubfunctor_iff_forall_perfectField.mpr fun _ _ _ _ φ ↦
     ((mem_schubertWittLatticeSubfunctor.mp hΛ).2 φ).degree_eq
+
+variable (p n) in
+/-- **The degree `d` part of the lattice functor on perfect `k`-algebras**: the lattices whose
+degree is constant with value `d`. This is `TauCeti.AffineGrassmannian.wittDegreeSubfunctor` with
+the `k`-algebra structure forgotten. -/
+noncomputable def perfectAlgebraWittDegreeSubfunctor (k : Type v) [CommRing k] (d : ℤ) :
+    Subfunctor (perfectAlgebraWittLatticeFunctor.{v, u} p n k) :=
+  ((wittDegreeSubfunctor p n d).whiskerLeft
+    (ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra)).whiskerLeft _
+
+section PerfectAlgebra
+
+variable {k : Type v} [CommRing k]
+  {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
+
+/-- The degree `d` part over a perfect `k`-algebra `S` is that over the reduced ring `S`. -/
+theorem perfectAlgebraWittDegreeSubfunctor_obj :
+    (perfectAlgebraWittDegreeSubfunctor p n k d).obj S =
+      (wittDegreeSubfunctor p n d).obj ⟨CommRingCat.of S.obj,
+        isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩ :=
+  (Subfunctor.whiskerLeft_obj _ _ S).trans (Subfunctor.whiskerLeft_obj _ _ _)
+
+/-- A lattice over a perfect `k`-algebra lies in the degree `d` part exactly when its base change to
+every perfect field has degree `d`. This is a `simp↓` lemma so that it fires before `simp` unfolds
+the functor in the type of the membership. -/
+@[simp↓]
+theorem mem_perfectAlgebraWittDegreeSubfunctor
+    {Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))} :
+    Λ ∈ (perfectAlgebraWittDegreeSubfunctor p n k d).obj S ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S.obj →+* K),
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = d :=
+  (iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj)).trans
+    mem_wittDegreeSubfunctor_iff_forall_perfectField
+
+/-- Over a perfect field `K` the degree `d` part consists of the lattices over `W(K)` of
+degree `d`. -/
+theorem mem_perfectAlgebraWittDegreeSubfunctor_field_iff {K : Type u} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))} :
+    Λ ∈ (perfectAlgebraWittDegreeSubfunctor p n k d).obj ⟨CommAlgCat.of k K, hK⟩ ↔
+      Λ.degree = d := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  refine (iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj)).trans <|
+    mem_wittDegreeSubfunctor.trans ?_
+  rw [wittDegree_eq_const_degree]
+  exact ⟨fun h ↦ LocallyConstant.congr_fun h ⊥, congrArg _⟩
+
+end PerfectAlgebra
 
 end ConstantDegree
 

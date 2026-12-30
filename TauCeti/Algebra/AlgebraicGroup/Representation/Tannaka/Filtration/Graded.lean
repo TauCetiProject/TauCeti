@@ -32,6 +32,8 @@ semiring `R`.
 
 * `BialgHom.filteredToGradedTensorAut`: the homomorphism `P →* L`.
 * `BialgHom.filteredTensorAutQuotientEquiv`: the isomorphism `P / U ≃* L`.
+* `BialgHom.filteredToGradedTensorAutNatTrans`: over a commutative ring, the action as a
+  natural transformation in commutative value algebras.
 
 ## Main results
 
@@ -315,6 +317,14 @@ theorem ker_filteredToGradedTensorAut :
       l.baseChange_cocharacterWeightProj_of_mem hx, Subgroup.coe_one, scalarExtensionComponent_one,
       LinearMap.id_apply]
 
+/-- A filtered tensor automorphism induces a given graded automorphism exactly when
+their quotient acts trivially on the graded pieces. -/
+theorem filteredToGradedTensorAut_eq_iff (η : l.filteredTensorAut A) (ζ : l.gradedTensorAut A) :
+    l.filteredToGradedTensorAut A η = ζ ↔ η.val / ζ.val ∈ l.trivialOnGradedTensorAut A := by
+  conv_lhs => rw [← l.filteredToGradedTensorAut_inclusion ζ, ← MonoidHom.div_mem_ker_iff]
+  rw [ker_filteredToGradedTensorAut, Subgroup.mem_subgroupOf, Subgroup.coe_div,
+    Subgroup.coe_inclusion]
+
 /-- The associated graded of `η` is trivial exactly when `η` acts as the identity on the consecutive
 quotients of the filtration. -/
 @[simp]
@@ -322,7 +332,7 @@ theorem filteredToGradedTensorAut_eq_one_iff {η : l.filteredTensorAut A} :
     l.filteredToGradedTensorAut A η = 1 ↔
       (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) ∈
         l.trivialOnGradedTensorAut A := by
-  rw [← MonoidHom.mem_ker, ker_filteredToGradedTensorAut, Subgroup.mem_subgroupOf]
+  rw [filteredToGradedTensorAut_eq_iff, Subgroup.coe_one, div_one]
 
 variable (A) in
 /-- **The graded quotient of the filtered tensor automorphisms.** The filtered tensor automorphisms,
@@ -349,5 +359,39 @@ theorem filteredTensorAutQuotientEquiv_symm_apply (ζ : l.gradedTensorAut A) :
     filteredToGradedTensorAut_inclusion]
 
 end Ring
+
+section Functor
+
+variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H]
+  (l : H →ₐc[R] LaurentPolynomial R)
+
+/-- For a cocharacter of a bialgebra over a commutative ring, the associated graded action
+is natural in the commutative value algebra. -/
+noncomputable def filteredToGradedTensorAutNatTrans :
+    l.filteredTensorAutFunctor ⟶ l.gradedTensorAutFunctor where
+  app A := GrpCat.ofHom (X := l.filteredTensorAut A) (Y := l.gradedTensorAut A)
+    (l.filteredToGradedTensorAut A)
+  naturality A B f := by
+    refine GrpCat.ext fun (η : l.filteredTensorAut A) ↦ ?_
+    let ζ := l.filteredToGradedTensorAut A η
+    have h := (l.filteredToGradedTensorAut_eq_iff η ζ).mp rfl
+    have h' := Subgroup.mem_comap.mp (l.trivialOnGradedTensorAut_le_comap f.hom h)
+    rw [map_div] at h'
+    let F := tensorAutMapValueHom R H A B f.hom
+    let x : l.filteredTensorAut B :=
+      ⟨F η, Subgroup.mem_comap.mp (l.filteredTensorAut_le_comap f.hom η.property)⟩
+    let y : l.gradedTensorAut B :=
+      ⟨F ζ, Subgroup.mem_comap.mp (l.gradedTensorAut_le_comap f.hom ζ.property)⟩
+    -- Both functor maps restrict the same base change homomorphism.
+    change l.filteredToGradedTensorAut B x = y
+    exact (l.filteredToGradedTensorAut_eq_iff x y).mpr h'
+
+/-- On each algebra the natural transformation takes the associated graded. -/
+@[simp]
+theorem filteredToGradedTensorAutNatTrans_app (A : CommAlgCat.{u} R) :
+    l.filteredToGradedTensorAutNatTrans.app A = GrpCat.ofHom (l.filteredToGradedTensorAut A) :=
+  (rfl)
+
+end Functor
 
 end BialgHom

@@ -47,6 +47,8 @@ has probability `0` or `1`.
   Bernoulli law on the pulled-back eligible set;
 * `ProbabilityTheory.map_pi_preimage_setBernoulli` — preimages under embeddings with pairwise
   disjoint images are independent Bernoulli random sets;
+* `ProbabilityTheory.iIndepFun_inter_setBernoulli` — the traces on pairwise disjoint sets are
+  independent;
 * `ProbabilityTheory.setBernoulli_setOf_subset` — every element of `F` belongs to the random set
   with probability `p ^ #F`;
 * `ProbabilityTheory.setBernoulli_setOf_disjoint` — no element of `F` belongs to the random set
@@ -188,6 +190,31 @@ theorem indepFun_inter_setBernoulli {D D' : Set ι} (hD : Disjoint D D') (p : I)
     (measurable_id'.inter measurable_const).aemeasurable
     (measurable_id'.inter measurable_const).aemeasurable, hcomp, hcomp]
   exact (TauCeti.Probability.indepFun_domRestrict_infinitePi _ hD).comp (hφ D) (hφ D')
+
+/-- The traces `s ∩ D k` of a Bernoulli random set on pairwise disjoint sets are independent. -/
+theorem iIndepFun_inter_setBernoulli {κ : Type*} {D : κ → Set ι}
+    (hD : Pairwise (Function.onFun Disjoint D)) (p : I) :
+    iIndepFun (fun k s ↦ s ∩ D k) setBer(u, p) := by
+  classical
+  refine iIndepFun_iff_measure_inter_preimage_eq_mul.2 fun S A hA ↦ ?_
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert k S hk ih =>
+    have hA' : ∀ i ∈ S, MeasurableSet (A i) := fun i hi ↦ hA i (Finset.mem_insert_of_mem hi)
+    -- The events of the sets `D i`, `i ∈ S`, only read the trace on their union.
+    have hread : ⋂ i ∈ S, (· ∩ D i) ⁻¹' A i =
+        (· ∩ ⋃ i ∈ S, D i) ⁻¹' ⋂ i ∈ S, (· ∩ D i) ⁻¹' A i := by
+      ext s
+      simp only [Set.mem_iInter, Set.mem_preimage]
+      refine forall₂_congr fun i hi ↦ ?_
+      rw [Set.inter_assoc, Set.inter_eq_self_of_subset_right
+        (Set.subset_iUnion₂ (s := fun i _ ↦ D i) i hi)]
+    have hdisj : Disjoint (D k) (⋃ i ∈ S, D i) :=
+      Set.disjoint_iUnion₂_right.2 fun i hi ↦ hD (ne_of_mem_of_not_mem hi hk).symm
+    rw [Finset.set_biInter_insert, Finset.prod_insert hk, ← ih hA', hread]
+    exact (indepFun_inter_setBernoulli hdisj p).measure_inter_preimage_eq_mul _ _
+      (hA k (Finset.mem_insert_self k S)) <| S.measurableSet_biInter fun i hi ↦
+        (measurable_id'.inter measurable_const) (hA' i hi)
 
 /-- The elements `i` of a finite set `F ⊆ u` have the prescribed memberships `b i` in the random
 set of `setBer(u, p)` with probability `∏ i ∈ F, Ber(True, False, p) {b i}`: the event is the

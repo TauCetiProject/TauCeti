@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 
 /-!
-# The complex arctangent of a real number
+# The complex arctangent on the real axis and in the right half-plane
 
 Mathlib defines the complex arctangent through the Cayley transform `(1 + i z) / (1 - i z)`, as
 `arctan z = -i / 2 * log ((1 + i z) / (1 - i z))`, and shows it agrees with the real arctangent on
 real numbers (`Complex.ofReal_arctan`). Exponentiating gives the Cayley transform of a real number
-`x` as a point of the unit circle, `(1 + i x) / (1 - i x) = e^{2 i arctan x}`.
+`x` as a point of the unit circle, `(1 + i x) / (1 - i x) = e^{2 i arctan x}`. In the open right
+half-plane the logarithm of the Cayley transform splits into those of `z + i` and `z - i`.
 
 ## Main results
 
@@ -21,9 +23,13 @@ real numbers (`Complex.ofReal_arctan`). Exponentiating gives the Cayley transfor
   real `x`.
 * `Complex.one_add_mul_I_eq_sqrt_mul_exp`: the polar form `1 + i x = √(1 + x²) e^{i arctan x}` for
   real `x`.
+* `Complex.arctan_eq_log_add_I_sub_log_sub_I`:
+  `arctan z = π / 2 + i / 2 * (log (z + i) - log (z - i))` for `0 < z.re`.
 -/
 
 public section
+
+open scoped Real
 
 namespace Complex
 
@@ -50,5 +56,30 @@ theorem one_add_mul_I_eq_sqrt_mul_exp (x : ℝ) :
   rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_arctan, Real.sin_arctan]
   push_cast
   field_simp
+
+/-- In the open right half-plane, `arctan z = π / 2 + i / 2 * (log (z + i) - log (z - i))` with
+principal logarithms. -/
+theorem arctan_eq_log_add_I_sub_log_sub_I {z : ℂ} (hz : 0 < z.re) :
+    arctan z = π / 2 + I / 2 * (log (z + I) - log (z - I)) := by
+  have hp : 0 < (z + I).re := by simpa using hz
+  have hm : 0 < (z - I).re := by simpa using hz
+  have hp₀ := ne_zero_of_re_pos hp
+  have h₁ : 1 - z * I ≠ 0 := by
+    rw [show 1 - z * I = -I * (z + I) by linear_combination I_sq]
+    exact mul_ne_zero (neg_ne_zero.2 I_ne_zero) hp₀
+  -- The Cayley transform `q` lies in the upper half-plane and `-q = (z - i) / (z + i)`.
+  have hq : -((1 + z * I) / (1 - z * I)) = (z - I) / (z + I) := by
+    rw [← neg_div, div_eq_div_iff h₁ hp₀]
+    linear_combination -2 * z * I_sq
+  have him : 0 < ((1 + z * I) / (1 - z * I)).im := by
+    have hn := normSq_pos.2 h₁
+    rw [div_im, ← sub_div]
+    refine div_pos ?_ hn
+    simp only [add_re, add_im, sub_re, sub_im, one_re, one_im, mul_re, mul_im, I_re, I_im]
+    linarith
+  have h := log_neg_eq_log_sub_pi_mul_I_iff.2 (.inl him)
+  rw [hq, log_div_of_re_pos hm hp] at h
+  rw [arctan]
+  linear_combination (I / 2) * h - (π : ℂ) / 2 * I_sq
 
 end Complex

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
@@ -48,8 +49,8 @@ base canonical line.
 
 * `TauCeti.AlgebraicGeometry.mono_cotangentMap_of_smooth`: for smooth `f`, the cotangent map is a
   monomorphism;
-* `TauCeti.AlgebraicGeometry.shortExact_cotangentMap`: the cotangent sequence of a smooth morphism
-  is short exact;
+* `TauCeti.AlgebraicGeometry.shortExact_cotangentMap`: the cotangent sequence is short exact
+  whenever the cotangent map is a monomorphism, in particular for a smooth morphism;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.cotangentCokernel`: the relative differentials
   `Ω_{X/Y}` of a smooth morphism, as a finite locally free sheaf, with
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply_eq_add`
@@ -133,12 +134,13 @@ instance mono_cotangentMap_of_smooth : Mono (cotangentMap R f) := by
   refine injective_cotangentMap_app_of_smooth R f V hU hUV ?_
   rw [Scheme.Modules.Hom.naturality_apply, ha, map_zero, map_zero, map_zero]
 
-/-- **The cotangent sequence of a smooth morphism is short exact**:
+omit [Smooth f] in
+/-- **The cotangent sequence is short exact if the cotangent map is a monomorphism**:
 `0 ⟶ f^* Ω_{Y/R} ⟶ Ω_{X/R} ⟶ Ω_{X/Y} ⟶ 0`, where `Ω_{X/Y}` is the cokernel of the cotangent
-map. -/
-theorem shortExact_cotangentMap :
+map. This applies to smooth morphisms by `mono_cotangentMap_of_smooth`. -/
+theorem shortExact_cotangentMap [Mono (cotangentMap R f)] :
     (ShortComplex.mk (cotangentMap R f) (cokernel.π _) (cokernel.condition _)).ShortExact :=
-  .mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)) inferInstance inferInstance
+  cokernelSequence_shortExact (cotangentMap R f)
 
 /-- The cotangent sequence of a smooth morphism remains short exact after replacing its terms by
 equal `𝒪_X`-modules, such as the underlying sheaves of bundled finite locally free sheaves. -/

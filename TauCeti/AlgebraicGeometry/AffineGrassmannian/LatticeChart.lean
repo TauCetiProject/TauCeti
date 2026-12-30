@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.WindowTransition
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Projective
-public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.TensorWindow
 
 /-!
@@ -28,7 +27,8 @@ order at most `N` on commutative `R`-algebras
 may be nonreduced; the quotient of a lattice point need not have constant rank, which is why the
 chart is a coproduct over all ranks. The chart is projective over `Spec R`
 (`TauCeti.AffineGrassmannian.isProjectiveOver_latticeChart`), with structure morphism
-`TauCeti.AffineGrassmannian.latticeChartToSpec`.
+`TauCeti.AffineGrassmannian.latticeChartToSpec`, which is proper
+(`TauCeti.AffineGrassmannian.isProper_latticeChartToSpec`).
 
 Raising the pole order from `N` to `N + 1` is a closed immersion
 `TauCeti.AffineGrassmannian.latticeChartTransition`, assembled from the closed transitions
@@ -79,6 +79,11 @@ private theorem rankAtStalk_latticeChartWindow (p : PrimeSpectrum R) :
 `latticeChartToSpec` (`Module.Grassmannian.over_schemeStableLocusCoproduct`). -/
 instance isProjectiveOver_latticeChart : (latticeChart R n N).IsProjectiveOver R :=
   isProjectiveOver_sigma_schemeStableLocus _ _
+
+/-- The chart of pole order `N` is proper over `Spec R`. -/
+instance isProper_latticeChartToSpec : IsProper (latticeChartToSpec R n N) := by
+  rw [latticeChartToSpec, ← over_schemeStableLocusCoproduct]
+  exact Scheme.IsProjectiveOver.isProper R
 
 variable {R n N}
 

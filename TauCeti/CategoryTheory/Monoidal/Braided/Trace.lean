@@ -53,7 +53,9 @@ comparison.
   dimension of the unit, of a finite biproduct and of a tensor product;
 * `TauCeti.braidedTrace_tensorHom_of_braidedCentralizer`: multiplicativity of the trace for
   objects whose duals centralize each other;
-* `CategoryTheory.Functor.map_braidedTrace`: braided strong monoidal functors preserve traces.
+* `CategoryTheory.Functor.map_braidedTrace`: braided strong monoidal functors preserve traces;
+* `CategoryTheory.Functor.braidedTrace_eq_smul_of_map`: a faithful linear one also reflects the
+  traces that are scalars.
 
 ## References
 
@@ -364,6 +366,17 @@ theorem map_braidedTrace (F : C ⥤ D) [F.Braided] {X : C} (Y : C) [ExactPairing
   simp only [Category.assoc, Monoidal.η_ε_assoc, Monoidal.η_ε, Category.comp_id,
     ← Functor.LaxBraided.braided_assoc, Functor.map_comp]
   rw [δ_natural_left_assoc, Monoidal.δ_μ_assoc]
+
+/-- A faithful linear braided strong monoidal functor reflects the traces that are scalars: if the
+trace of `F.map f` is multiplication by `r`, then so is the trace of `f`. -/
+theorem braidedTrace_eq_smul_of_map {R : Type w} [Semiring R] [Preadditive C] [Preadditive D]
+    [CategoryTheory.Linear R C] [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Braided] [F.Faithful]
+    [F.Linear R] {X : C} (Y : C) [ExactPairing X Y] (Y' : D) [ExactPairing (F.obj X) Y']
+    {f : X ⟶ X} {r : R} (h : braidedTrace Y' (F.map f) = r • 𝟙 (𝟙_ D)) :
+    braidedTrace Y f = r • 𝟙 (𝟙_ C) := by
+  apply F.map_injective
+  rw [F.map_braidedTrace Y Y' f, h, F.map_smul, F.map_id, Linear.smul_comp, Linear.comp_smul,
+    Category.id_comp, Monoidal.η_ε]
 
 /-- A braided strong monoidal functor preserves dimensions, read through its unit comparisons. -/
 theorem map_braidedDim (F : C ⥤ D) [F.Braided] (X Y : C) [ExactPairing X Y] (Y' : D)
