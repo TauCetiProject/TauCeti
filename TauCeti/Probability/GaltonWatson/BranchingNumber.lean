@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.BranchingNumber
+public import TauCeti.Combinatorics.Tree.Growth
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.Percolation.Tree.Basic
@@ -13,22 +13,25 @@ import TauCeti.Probability.GaltonWatson.ClusterTree
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.Growth
 import TauCeti.Probability.GaltonWatson.Inherited
+import TauCeti.Probability.GaltonWatson.Percolation
 import TauCeti.Probability.GaltonWatson.Thinning
 import TauCeti.Probability.Percolation.Tree.Lyons
 
 /-!
-# The branching number and the critical probability of Bienaymé–Galton–Watson trees
+# The branching number, the critical probability and the growth of Bienaymé–Galton–Watson trees
 
 Let `T` be the Bienaymé–Galton–Watson (BGW) tree of an offspring law `ν` on `ℕ`, of mean
 `m ∈ [0, ∞]`. This file proves that, almost surely if `T` is infinite,
 
 * the branching number of `T` is `br T = m`;
 * the critical probability of Bernoulli bond percolation on `T` is `p_c(T) = 1 / m`, and
-  `θ_T(p) > 0` for all `p` with `p m > 1` at once (Lyons).
+  `θ_T(p) > 0` for all `p` with `p m > 1` at once (Lyons);
+* the sizes `|T_n|` of the generations satisfy `|T_n| ^ (1 / n) → m`.
 
 Nothing is assumed beyond the mean, and `m = ∞` is allowed: then `p_c(T) = 0` and `br T = ∞`. For
 `m ≤ 1` the tree is almost surely finite, unless every individual has exactly one child; in that
-case it is a ray, with `p_c = 1` and `br = 1`.
+case it is a ray, with `p_c = 1` and `br = 1`. The ray percolates at its critical probability `1`;
+it is the only exception, and every other BGW tree almost surely has `θ_T(p_c(T)) = 0`.
 
 ## The proof
 
@@ -42,7 +45,11 @@ percolates at `p`. But the open cluster of the root of a BGW tree is a BGW tree 
 offspring law, whose mean is `p m > 1`, so it is infinite with positive probability.
 
 The statement on `p_c(T)` follows from the one on `br T`, by Lyons's theorem `p_c(T) = 1 / br T` for
-a fixed infinite tree. Lyons and Peres prove the two statements in the opposite order.
+a fixed infinite tree. Lyons and Peres prove the two statements in the opposite order. There is no
+percolation at `p_c(T) = 1 / m` because the cluster is then a critical or subcritical BGW tree.
+
+For the growth of the generations, `br T ≤ liminf |T_n| ^ (1 / n)` holds for every tree, and
+`limsup |T_n| ^ (1 / n) ≤ m` holds for almost every BGW tree. No `L log L` condition is needed.
 
 ## Main statements
 
@@ -50,18 +57,24 @@ a fixed infinite tree. Lyons and Peres prove the two statements in the opposite 
   `br T = m`.
 * `MeasureTheory.Measure.ae_criticalProb_eq_inv_offspringMean`: almost surely on survival,
   `p_c(T) = 1 / m` and `θ_T(p) > 0` whenever `p m > 1`.
+* `MeasureTheory.Measure.ae_forall_percolationProb_eq_zero_iff_le_criticalProb`: if `ν ≠ δ₁`, then
+  almost surely `θ_T(p) = 0` exactly when `p ≤ p_c(T)`. In particular `θ_T(p_c(T)) = 0`.
+* `MeasureTheory.Measure.ae_tendsto_generationSize`: almost surely on survival,
+  `|T_n| ^ (1 / n) → m`.
+* `MeasureTheory.Measure.ae_lowerGrowth_eq_offspringMean`: almost surely on survival, the lower
+  growth rate `liminf |T_n| ^ (1 / n)` is `m`.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  §5.2, Proposition 5.9 and Corollary 5.10 (p. 141).
+  Exercise 5.4 (p. 139), Proposition 5.9 and Corollary 5.10 (p. 141).
 * R. Lyons, *Random walks and percolation on trees*, Ann. Probab. 18 (1990), 931–958.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability unitInterval
-open scoped ENNReal
+open Filter MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability unitInterval
+open scoped ENNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -147,5 +160,42 @@ theorem ae_criticalProb_eq_inv_offspringMean :
   rw [← hT hinf]
   exact ⟨fun p ↦ percolationProb_pos_of_one_lt_mul_branchingNumber,
     ofReal_criticalProb_eq_inv_branchingNumber hinf⟩
+
+/-- **No percolation at the critical probability** (Lyons–Peres, proof of Proposition 5.9). Unless
+every individual has exactly one child, almost surely the BGW tree `T` satisfies, for all `p` at
+once, `θ_T(p) = 0` if and only if `p ≤ p_c(T)`. In particular `θ_T(p_c(T)) = 0`. The exception is
+the ray, which has `p_c = 1` and `θ(1) = 1`. -/
+theorem ae_forall_percolationProb_eq_zero_iff_le_criticalProb (h1 : ν {1} ≠ 1) :
+    ∀ᵐ T ∂bgwLaw ν, ∀ p : I, T.percolationProb p = 0 ↔ (p : ℝ) ≤ T.criticalProb := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν]
+  filter_upwards [ae_criticalProb_eq_inv_offspringMean ν, ae_forall_percolationProb_eq_zero ν h1]
+    with T hpc hzero p
+  refine ⟨T.le_criticalProb, fun hp ↦ ?_⟩
+  by_cases hT : T.IsFinite
+  · exact percolationProb_eq_zero_of_isFinite hT p
+  · exact hzero p <| ENNReal.le_inv_iff_mul_le.1 <|
+      (ENNReal.ofReal_le_ofReal hp).trans_eq (hpc hT).2
+
+/-! ### The growth of the generations -/
+
+/-- **The growth rate of a BGW tree** (Lyons–Peres, Exercise 5.4). Almost surely, if the BGW tree is
+infinite, then `|T_n| ^ (1 / n) → m`, where `|T_n|` is the size of generation `n` and `m ∈ [0, ∞]`
+is the offspring mean. -/
+theorem ae_tendsto_generationSize :
+    ∀ᵐ T ∂bgwLaw ν, ¬T.IsFinite →
+      Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ν.offspringMean) := by
+  filter_upwards [ae_branchingNumber_eq_offspringMean ν, ae_limsup_generationSize_le ν]
+    with T hbr hle hinf
+  refine tendsto_of_le_liminf_of_limsup_le ?_ hle
+  rw [← hbr hinf, ← lowerGrowth_def]
+  exact T.branchingNumber_le_lowerGrowth
+
+/-- Almost surely, if the BGW tree is infinite, its lower growth rate is the offspring mean. -/
+theorem ae_lowerGrowth_eq_offspringMean :
+    ∀ᵐ T ∂bgwLaw ν, ¬T.IsFinite → T.lowerGrowth = ν.offspringMean := by
+  filter_upwards [ae_tendsto_generationSize ν] with T hT hinf
+  rw [lowerGrowth_def, (hT hinf).liminf_eq]
 
 end MeasureTheory.Measure
