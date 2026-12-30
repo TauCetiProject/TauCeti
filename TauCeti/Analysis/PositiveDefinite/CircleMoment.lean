@@ -54,6 +54,8 @@ for moment sequences on the real line.
   consists of the vectors whose polynomial vanishes on the support.
 * `MeasureTheory.Measure.rank_toeplitzSection_circleMoment`: the section of size `n` has rank
   `min n |supp μ|`.
+* `MeasureTheory.Measure.circleMoment_add` and `MeasureTheory.Measure.circleMoment_smul`: the
+  moments of a sum of two finite measures and of a multiple of a measure.
 * `MeasureTheory.Measure.circleMoment_finsetSum_smul_dirac`: the moments of `∑_{z ∈ s} w z δ_z`.
 * `TauCeti.rank_toeplitzSection_sum_mul_zpow`: the section of size `n` of
   `k ↦ ∑_{z ∈ s} w z zᵏ`, with weights positive on `s`, has rank `min n |s|`.
@@ -64,7 +66,7 @@ public section
 noncomputable section
 
 open MeasureTheory Polynomial ComplexConjugate TauCeti
-open scoped ComplexOrder Matrix
+open scoped ComplexOrder ENNReal Matrix
 
 namespace MeasureTheory.Measure
 
@@ -81,6 +83,21 @@ finite measure, and `0` for an infinite one. -/
 @[simp]
 theorem circleMoment_zero (μ : Measure Circle) : circleMoment μ 0 = μ.real Set.univ := by
   simp [circleMoment_def]
+
+/-- The moments of `μ + ν` are the sums of the moments, for finite measures. -/
+theorem circleMoment_add (μ ν : Measure Circle) [IsFiniteMeasure μ] [IsFiniteMeasure ν] (k : ℤ) :
+    circleMoment (μ + ν) k = circleMoment μ k + circleMoment ν k := by
+  have hcont : Continuous fun z : Circle ↦ (z : ℂ) ^ k :=
+    Continuous.zpow₀ (by fun_prop) k fun z ↦ .inl (Circle.coe_ne_zero z)
+  have hint (ρ : Measure Circle) [IsFiniteMeasure ρ] :
+      Integrable (fun z : Circle ↦ (z : ℂ) ^ k) ρ :=
+    hcont.integrable_of_hasCompactSupport (.of_compactSpace _)
+  simp only [circleMoment_def, integral_add_measure (hint μ) (hint ν)]
+
+/-- The moments of `c • μ` are those of `μ` times `c`, read as `0` for `c = ∞`. -/
+theorem circleMoment_smul (c : ℝ≥0∞) (μ : Measure Circle) (k : ℤ) :
+    circleMoment (c • μ) k = c.toReal * circleMoment μ k := by
+  rw [circleMoment_def, integral_smul_measure, Complex.real_smul, circleMoment_def]
 
 /-- The moments of a measure that is not finite vanish: no power of `z` is integrable for it,
 and the Bochner integral of a nonintegrable function is `0`. -/

@@ -60,6 +60,8 @@ these orders. Hence the Verblunsky coefficients of the approximation are
   `α₀, ..., αₙ₋₁, 0, 0, ...`.
 * `TauCeti.tendsto_bernsteinSzego` and `TauCeti.tendsto_integral_bernsteinSzego`: for a
   nontrivial finite measure `μ`, `bernsteinSzego μ n` converges weakly to `μ`.
+* `MeasureTheory.Measure.circleMoment_normalizedCircleArcLength`: the moments of normalized arc
+  length.
 
 ## References
 
@@ -424,6 +426,16 @@ theorem tendsto_integral_bernsteinSzego {E : Type*} [NormedAddCommGroup E] [Norm
 end BernsteinSzego
 
 /-! ## Normalized arc length -/
+
+/-- The moments of normalized arc length are `1` in order `0` and `0` in every other order. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.circleMoment_normalizedCircleArcLength (k : ℤ) :
+    normalizedCircleArcLength.circleMoment k = if k = 0 then 1 else 0 := by
+  have h := integral_circleDensityMeasure (φ := 1) aestronglyMeasurable_const
+    (fun _ _ ↦ zero_le_one) fun z : ℂ ↦ z ^ k
+  have h' := circleAverage_sub_zpow (c := 0) (R := 1) k
+  simp only [sub_zero] at h'
+  simpa [Measure.circleMoment_def, circleDensityMeasure_one, h'] using h
 
 /-- The monic orthogonal polynomials of normalized arc length are the monomials. -/
 @[simp]
