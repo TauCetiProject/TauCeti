@@ -175,14 +175,8 @@ private theorem existsUnique_comp_mapDomainBialgHom_eq (hI : (π.latticeKernel h
     ∃! ρ : CommHopfAlgCat.coinvariants hI ⟶ _root_.CommHopfAlgCat.of R (MonoidAlgebra R Y),
       ρ ≫ _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p) =
         CommHopfAlgCat.coinvariantsι hI ≫ _root_.CommHopfAlgCat.ofHom π := by
-  let i := _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)
-  -- The kernel `D(X ⧸ p(Y))` of `D(X) → D(Y)` is finite and free over `R`.
-  let e := (_root_.CommHopfAlgCat.ofIso (kernelCoordinateIso R p)).toAlgEquiv.toLinearEquiv
-  have : Module.Finite R (MonoidAlgebra R X ⧸ (CommHopfAlgCat.kernelHopfIdeal i).toIdeal) :=
-    .equiv e.symm
-  have : Module.Projective R (MonoidAlgebra R X ⧸ (CommHopfAlgCat.kernelHopfIdeal i).toIdeal) :=
-    .of_equiv e.symm
-  refine (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat i _
+  refine (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
+    (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) _
     (isShortExact_mapDomainBialgHom R p (QuotientGroup.mk' p.range) hp
       (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm).faithfullyFlat).mpr ?_
   rw [CommHopfAlgCat.kernelHopfIdeal_comp, CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite,

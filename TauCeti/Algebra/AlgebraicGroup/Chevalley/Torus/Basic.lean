@@ -30,7 +30,8 @@ Over every commutative ring the actual torus is injective on points
 lattice.
 
 The simple roots are linearly independent, so a group of characters of the actual torus containing
-them has finite index (`ChevalleyDatum.finite_quotient_of_weightCharacter_coordinateRoot_mem`).
+them has finite index
+(`ChevalleyDatum.finite_quotient_of_weightCharacter_coordinateRoot_simpleIndex_mem`).
 
 The character evaluation and extension arguments use the general lattice-duality API
 `TauCeti.torusCharacter_torusPointMap` and `TauCeti.torusPointMap_surjective_of_injective`.
@@ -116,7 +117,7 @@ theorem linearIndependent_coordinateRoot_simpleIndex :
 
 /-- A group of characters of the torus of a Chevalley datum that contains the simple roots has
 finite index in the character group. -/
-theorem finite_quotient_of_weightCharacter_coordinateRoot_mem
+theorem finite_quotient_of_weightCharacter_coordinateRoot_simpleIndex_mem
     {S : Subgroup (Multiplicative (Fin t.rank →₀ ℤ))}
     (hS : ∀ i, SplitTorus.weightCharacter (D.coordinateRoot (t.simpleIndex ht i)) ∈ S) :
     Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ S) :=

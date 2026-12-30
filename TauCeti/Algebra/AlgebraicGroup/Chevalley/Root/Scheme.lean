@@ -279,7 +279,9 @@ theorem mkQuotient_comp_rootSubgroupCoordinateMap_simpleIndex (i : Fin t.rank) :
         D.representation D.lattice D.representation_mem_lattice (.inl i)
         (D.isNilpotent_representation_rootGenerator (.inl i)) D.basis := by
   rw [mkQuotient_comp_rootSubgroupCoordinateMap]
-  exact kostantRootSubgroupCoordinateMap_eq_of_operator_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by simp)
+  -- The Chevalley system takes the root generator as its vector at this root.
+  apply kostantRootSubgroupCoordinateMap_eq_of_operator_eq
+  simp
 
 /-- At a negative simple root, the composite with the quotient map from the coordinate algebra of
 `GLₙ` is the coordinate map of the negative-simple-root Kostant subgroup. -/
@@ -290,7 +292,9 @@ theorem mkQuotient_comp_rootSubgroupCoordinateMap_reflectionPerm_simpleIndex (i 
         D.representation D.lattice D.representation_mem_lattice (.inr i)
         (D.isNilpotent_representation_rootGenerator (.inr i)) D.basis := by
   rw [mkQuotient_comp_rootSubgroupCoordinateMap]
-  exact kostantRootSubgroupCoordinateMap_eq_of_operator_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by simp)
+  -- The Chevalley system takes the root generator as its vector at this root.
+  apply kostantRootSubgroupCoordinateMap_eq_of_operator_eq
+  simp
 
 /-- A root subgroup of a Chevalley datum is the spectrum of `rootSubgroupCoordinateMap`. -/
 theorem rootSubgroup_eq_eqToHom_comp_hopfSpec_map (γ : Fin t.numRoots) :

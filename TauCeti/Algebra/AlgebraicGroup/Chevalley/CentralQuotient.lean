@@ -77,7 +77,7 @@ theorem isCentral_torusLatticeKernel_iff :
       (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
       (D.rootSubgroupCoordinateMap_surjective γ) h.isNormal,
     BialgHom.isCentral_latticeKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
-      fun _ _ h ↦ D.hopfIdeal_eq_bot_of_forall_le_ker_rootSubgroupCoordinateMap
+      fun _ _ h ↦ D.hopfIdeal_eq_bot_of_simpleRoot_le_ker
         (fun _ ↦ h _) fun _ ↦ h _⟩
 
 /-- **The subgroup `D(X ⧸ p(Y))` of the torus is normal in `G_D` exactly when `p(Y)` contains every
@@ -97,7 +97,7 @@ variable {p}
 theorem finite_quotient_range_of_isNormal_torusLatticeKernel
     (h : (D.torusLatticeKernel p).IsNormal) :
     Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ p.range) :=
-  D.finite_quotient_of_weightCharacter_coordinateRoot_mem fun _ ↦
+  D.finite_quotient_of_weightCharacter_coordinateRoot_simpleIndex_mem fun _ ↦
     (D.isNormal_torusLatticeKernel_iff p).mp h _
 
 /-- **The quotient of `G_D` by `D(X ⧸ p(Y))` is a central isogeny** when `D(X ⧸ p(Y))` is normal,

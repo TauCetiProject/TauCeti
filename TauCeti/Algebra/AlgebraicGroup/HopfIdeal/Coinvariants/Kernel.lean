@@ -55,9 +55,9 @@ of the corresponding quotient projection is the original normal subgroup `I`. -/
 theorem canonicalMap_injective_iff_kernelHopfIdeal_coinvariantsι_eq (hI : I.IsNormal) :
     Function.Injective I.canonicalMap ↔ kernelHopfIdeal (coinvariantsι hI) = I := by
   rw [HopfIdeal.canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero,
-    ← kernelHopfIdeal_hopfSubalgebraι_toIdeal hI.isHopfSubalgebra_coinvariants,
-    le_antisymm_iff, HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.toIdeal_le_toIdeal,
-    ← le_antisymm_iff, eq_comm]
+    ← kernelHopfIdeal_hopfSubalgebraι_toIdeal hI.isHopfSubalgebra_coinvariants]
+  refine ⟨fun h ↦ HopfIdeal.ext fun x ↦ ?_, fun h ↦ by rw [h]⟩
+  rw [← HopfIdeal.mem_toIdeal, ← h, HopfIdeal.mem_toIdeal]
 
 /-- The canonical map over normal coinvariants is bijective exactly when the proposed subgroup
 is the scheme-theoretic kernel of the quotient projection. Surjectivity holds for every Hopf
