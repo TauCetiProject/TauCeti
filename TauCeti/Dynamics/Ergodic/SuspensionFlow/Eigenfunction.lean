@@ -104,20 +104,20 @@ theorem measurable_suspensionEigenfunction (hg : Measurable g) :
   rw [funext (suspensionEigenfunction_apply (h := h) (a := a) (g := g))]
   fun_prop
 
-/-- A solution of the cohomological equation along the orbit of `x` is multiplied by
-`exp(2πia S_n r x)` after `n` steps. -/
-theorem apply_zpow_eq_exp_birkhoffSumInt_mul {x : X}
-    (hx : ∀ n : ℤ, g (T ((T.toEquiv ^ n) x)) =
-      Complex.exp (2 * π * a * r ((T.toEquiv ^ n) x) * Complex.I) * g ((T.toEquiv ^ n) x)) (n : ℤ) :
-    g ((T.toEquiv ^ n) x) =
-      Complex.exp (2 * π * a * birkhoffSumInt T.toEquiv r n x * Complex.I) * g x := by
-  have step (n : ℤ) : g ((T.toEquiv ^ (n + 1)) x) = Complex.exp (2 * π * a *
-      r ((T.toEquiv ^ n) x) * Complex.I) * g ((T.toEquiv ^ n) x) := by
+/-- For a permutation `σ`, a solution `g (σ y) = exp(2πia r y) g y` of the cohomological equation
+along the orbit of `x` is multiplied by `exp(2πia S_n r x)` after `n` steps. -/
+theorem apply_zpow_eq_exp_birkhoffSumInt_mul {X : Type*} {σ : Equiv.Perm X} {r : X → ℝ} {a : ℝ}
+    {g : X → ℂ} {x : X} (hx : ∀ n : ℤ, g (σ ((σ ^ n) x)) =
+      Complex.exp (2 * π * a * r ((σ ^ n) x) * Complex.I) * g ((σ ^ n) x)) (n : ℤ) :
+    g ((σ ^ n) x) =
+      Complex.exp (2 * π * a * birkhoffSumInt σ r n x * Complex.I) * g x := by
+  have step (n : ℤ) : g ((σ ^ (n + 1)) x) = Complex.exp (2 * π * a *
+      r ((σ ^ n) x) * Complex.I) * g ((σ ^ n) x) := by
     rw [Equiv.Perm.zpow_add_one_apply]
     exact hx n
-  have hexp (n : ℤ) : Complex.exp (2 * π * a * birkhoffSumInt T.toEquiv r (n + 1) x * Complex.I) =
-      Complex.exp (2 * π * a * r ((T.toEquiv ^ n) x) * Complex.I) *
-        Complex.exp (2 * π * a * birkhoffSumInt T.toEquiv r n x * Complex.I) := by
+  have hexp (n : ℤ) : Complex.exp (2 * π * a * birkhoffSumInt σ r (n + 1) x * Complex.I) =
+      Complex.exp (2 * π * a * r ((σ ^ n) x) * Complex.I) *
+        Complex.exp (2 * π * a * birkhoffSumInt σ r n x * Complex.I) := by
     rw [← Complex.exp_add, birkhoffSumInt_add_one_apply]
     push_cast
     ring_nf
@@ -138,8 +138,8 @@ theorem suspensionEigenfunction_proj {x : X}
       Complex.exp (2 * π * a * r ((T.toEquiv ^ n) x) * Complex.I) * g ((T.toEquiv ^ n) x)) (s : ℝ) :
     suspensionEigenfunction h a g (proj h (x, s)) =
       Complex.exp (2 * π * a * s * Complex.I) * g x := by
-  rw [suspensionEigenfunction_apply, toProd_proj, apply_zpow_eq_exp_birkhoffSumInt_mul hx,
-    ← mul_assoc, ← Complex.exp_add]
+  rw [suspensionEigenfunction_apply, toProd_proj,
+    apply_zpow_eq_exp_birkhoffSumInt_mul (σ := T.toEquiv) hx, ← mul_assoc, ← Complex.exp_add]
   push_cast
   ring_nf
 

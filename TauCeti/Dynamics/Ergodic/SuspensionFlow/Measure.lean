@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.MeasureTheory.Measure.Prod.AESection
+import TauCeti.MeasureTheory.Measure.Prod.Translation
 
 /-!
 # The invariant measure of a suspension flow
@@ -257,20 +258,16 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
   have hW : MeasurableSet (proj h ⁻¹' B) := measurable_proj hB
   -- Almost every vertical line is almost contained in or almost disjoint from the preimage of `B`.
   have hline : ∀ᵐ x ∂μ, (∀ᵐ s : ℝ, proj h (x, s) ∈ B) ∨ ∀ᵐ s : ℝ, proj h (x, s) ∉ B := by
-    have h₁ (t : ℝ) : ∀ᵐ p ∂μ.prod volume, (proj h (p.1, p.2 + t) ∈ B ↔ proj h p ∈ B) := by
+    have hshift (t : ℝ) : ∀ᵐ p ∂μ.prod volume, (proj h (p.1, p.2 + t) ∈ B) = (proj h p ∈ B) := by
       filter_upwards [(ae_suspensionMeasure_iff hTm).1 (hinv t).mem_iff] with p hp
-      rwa [← vadd_proj]
-    have h₂ : ∀ᵐ p ∂μ.prod volume, ∀ᵐ t : ℝ, (proj h (p.1, p.2 + t) ∈ B ↔ proj h p ∈ B) := by
-      refine (Measure.ae_ae_comm ?_).2 (.of_forall h₁)
-      have hm : Measurable fun a : (X × ℝ) × ℝ ↦ proj h (a.1.1, a.1.2 + a.2) := by fun_prop
-      exact (hm hB).iff (measurable_fst hW)
-    filter_upwards [Measure.ae_ae_of_ae_prod h₂] with x hx
-    obtain ⟨s, hs⟩ := hx.exists
-    rw [eventually_add_left_iff volume s (p := fun u ↦ (proj h (x, u) ∈ B ↔ proj h (x, s) ∈ B))]
-      at hs
-    by_cases hc : proj h (x, s) ∈ B
-    · exact .inl (hs.mono fun u hu ↦ hu.2 hc)
-    · exact .inr (hs.mono fun u hu ↦ mt hu.1 hc)
+      rw [← vadd_proj]
+      exact propext hp
+    obtain ⟨g, -, hg⟩ := Measurable.exists_measurable_ae_eq_comp_fst_of_forall_add
+      (F := fun p ↦ proj h p ∈ B) (measurable_mem.2 hW) hshift
+    filter_upwards [Measure.ae_ae_of_ae_prod hg] with x hx
+    by_cases hc : g x
+    · exact .inl (hx.mono fun s hs ↦ hs.mpr hc)
+    · exact .inr (hx.mono fun s hs ↦ hs.symm ▸ hc)
   -- The lines almost contained in the preimage of `B` form a `T`-invariant set.
   set A : Set X := {x | ∀ᵐ s : ℝ, proj h (x, s) ∈ B}
   have hA : MeasurableSet A := measurableSet_setOfPred_ae hW

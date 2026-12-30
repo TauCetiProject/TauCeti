@@ -67,17 +67,6 @@ theorem exists_snd_vadd_eq (hc : 0 < c) (t : ℝ)
 def phase (hc : 0 < c) (q : SuspensionSpace (isSuspensionRoof_const T hc)) : ℂ :=
   Complex.exp (2 * π * (1 / c : ℝ) * q.toProd.2 * Complex.I)
 
-/-- The phase is an eigenfunction of frequency `1/c`, at every point. -/
-theorem phase_vadd (hc : 0 < c) (t : ℝ) (q : SuspensionSpace (isSuspensionRoof_const T hc)) :
-    phase hc (t +ᵥ q) = Complex.exp (2 * π * (1 / c : ℝ) * t * Complex.I) * phase hc q := by
-  obtain ⟨n, hn⟩ := exists_snd_vadd_eq hc t q
-  have hc' : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc.ne'
-  rw [phase, phase, hn, ← Complex.exp_add, Complex.exp_eq_exp_iff_exists_int]
-  refine ⟨-n, ?_⟩
-  push_cast
-  field_simp
-  ring
-
 /-- Under the roof `c`, the constant `1` solves the cohomological equation at frequency `1/c`. -/
 theorem exp_two_pi_one_div_mul_eq_one (hc : 0 < c) :
     Complex.exp (2 * π * (1 / c : ℝ) * c * Complex.I) = 1 := by
@@ -93,10 +82,17 @@ theorem suspensionEigenfunction_const (hc : 0 < c) :
   ext q
   rw [suspensionEigenfunction_apply, phase, mul_one]
 
+/-- The phase is an eigenfunction of frequency `1/c`, at every point. -/
+theorem phase_vadd (hc : 0 < c) (t : ℝ) (q : SuspensionSpace (isSuspensionRoof_const T hc)) :
+    phase hc (t +ᵥ q) = Complex.exp (2 * π * (1 / c : ℝ) * t * Complex.I) * phase hc q := by
+  rw [← suspensionEigenfunction_const]
+  exact suspensionEigenfunction_vadd
+    (fun _ ↦ by rw [exp_two_pi_one_div_mul_eq_one hc, mul_one]) t
+
 theorem measurable_phase (hc : 0 < c) :
     Measurable (phase hc : SuspensionSpace (isSuspensionRoof_const T hc) → ℂ) := by
-  unfold phase
-  fun_prop
+  rw [← suspensionEigenfunction_const]
+  exact measurable_suspensionEigenfunction measurable_const
 
 /-- **A suspension flow with a constant roof is not weakly mixing**, for every nonzero finite
 invariant measure of the base. -/
@@ -223,41 +219,6 @@ theorem ergodicVAdd_swap :
 def swapPhase (q : SuspensionSpace isSuspensionRoof_swap) : ℂ :=
   (if q.toProd.1 then 1 else -1) * Complex.exp (π * q.toProd.2 * Complex.I)
 
-/-- The function `swapPhase` is an eigenfunction of frequency `1/2`: half the frequency `1` which
-the roof `1` gives over every base. -/
-theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
-    swapPhase (t +ᵥ q) =
-      Complex.exp (2 * π * (1 / 2 : ℝ) * t * Complex.I) * swapPhase q := by
-  have hswap (b : Bool) : (if swap.toEquiv b then 1 else -1 : ℂ) = -if b then 1 else -1 := by
-    rw [MeasurableEquiv.coe_toEquiv, swap_apply]
-    cases b <;> simp
-  have hsign (n : ℤ) (b : Bool) : (if (swap.toEquiv ^ n) b then 1 else -1 : ℂ) =
-      Complex.exp (n * (π * Complex.I)) * if b then 1 else -1 := by
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ n ih =>
-      rw [Equiv.Perm.zpow_add_one_apply, hswap, ih]
-      push_cast
-      rw [add_mul, Complex.exp_add, one_mul, Complex.exp_pi_mul_I]
-      ring
-    | pred n ih =>
-      have h := hswap ((swap.toEquiv ^ (-(n : ℤ) - 1)) b)
-      rw [← Equiv.Perm.zpow_add_one_apply, sub_add_cancel, ih] at h
-      rw [← neg_eq_iff_eq_neg.2 h]
-      push_cast
-      rw [sub_mul, Complex.exp_sub, one_mul, Complex.exp_pi_mul_I]
-      ring
-  have hexp (n : ℤ) : Complex.exp (n * (π * Complex.I)) *
-      Complex.exp (π * (q.toProd.2 + t - n * 1 : ℝ) * Complex.I) =
-        Complex.exp (2 * π * (1 / 2 : ℝ) * t * Complex.I) *
-          Complex.exp (π * q.toProd.2 * Complex.I) := by
-    rw [← Complex.exp_add, ← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const_apply, zsmul_eq_mul]
-  linear_combination (if q.toProd.1 then 1 else -1) * hexp _
-
 /-- The function with value `1` at `true` and `-1` at `false`. -/
 def swapSign (b : Bool) : ℂ := if b then 1 else -1
 
@@ -279,6 +240,14 @@ theorem suspensionEigenfunction_swapSign :
   congr 3
   push_cast
   ring
+
+/-- The function `swapPhase` is an eigenfunction of frequency `1/2`: half the frequency `1` which
+the roof `1` gives over every base. -/
+theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
+    swapPhase (t +ᵥ q) =
+      Complex.exp (2 * π * (1 / 2 : ℝ) * t * Complex.I) * swapPhase q := by
+  rw [← suspensionEigenfunction_swapSign]
+  exact suspensionEigenfunction_vadd (fun _ ↦ swapSign_swap _) t
 
 /-- The least period of every point is `2`, so the closed orbit has length `2`. -/
 theorem isLeast_period_swap (q : SuspensionSpace isSuspensionRoof_swap) :
