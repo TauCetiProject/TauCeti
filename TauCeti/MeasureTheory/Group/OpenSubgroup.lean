@@ -75,8 +75,9 @@ This file develops five families of results for `(H, μ.comap ((↑) : H → G))
   measure with measurable open sets and left translations, a right-invariant function supported
   on finitely many left cosets of an open subgroup of finite measure is integrable.
 * `OpenSubgroup.integral_eq_measureReal_smul_sum`, `OpenSubgroup.sum_eq_zero_of_integral_eq_zero`:
-  a function invariant under right translation by `H` and supported on finitely many cosets
-  integrates to `μ.real H` times the sum of its values at the coset representatives; against a Haar
+  for a left-invariant measure with measurable open sets and left translations, a function
+  invariant under right translation by `H` and supported on finitely many cosets integrates to
+  `μ.real H` times the sum of its values at the coset representatives; if the measure is a Haar
   measure, a vanishing integral of such a function with compact support forces that sum to vanish.
 * `OpenSubgroup.integral_smul_inv_mul_eq_comap`, `OpenSubgroup.integral_smul_inv_mul_comap_congr`,
   `OpenSubgroup.integral_smul_inv_mul_mul_eq_comap`,
@@ -266,14 +267,17 @@ end LeftCoset
 section CosetSum
 
 variable {G E : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
-  [MeasurableMul G] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (μ : Measure G)
-  (H : OpenSubgroup G) {f : G → E} {T : Finset (G ⧸ H.toSubgroup)}
+  [MeasurableConstSMul G G] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  (μ : Measure G) (H : OpenSubgroup G) {f : G → E} {T : Finset (G ⧸ H.toSubgroup)}
 
-omit [MeasurableMul G] [NormedSpace ℝ E] [CompleteSpace E] in
+omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- A right-`H`-invariant function supported on finitely many left cosets of an open subgroup
 `H` of finite measure is integrable against the left-invariant measure, when open sets and left
 translations are measurable. -/
-theorem integrable_of_mul_right_invariant_of_finite_coset_support [MeasurableConstSMul G G]
+@[to_additive /-- A right-`H`-invariant function supported on finitely many left cosets of an open
+additive subgroup `H` of finite measure is integrable against the left-invariant measure, when open
+sets and left translations are measurable. -/]
+theorem integrable_of_mul_right_invariant_of_finite_coset_support
     [μ.IsMulLeftInvariant] (hfin : μ H ≠ ⊤) (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a)
     (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) : Integrable f μ := by
   have hsub : Function.support f ⊆ ⋃ q ∈ T, q.out • (H : Set G) := by
@@ -288,13 +292,18 @@ theorem integrable_of_mul_right_invariant_of_finite_coset_support [MeasurableCon
     (fun _ ha ↦ (QuotientGroup.apply_eq_apply_of_inv_mul_mem hfH
       ((mem_leftCoset_iff q.out).mp ha)).symm) (H.isOpen.measurableSet.const_smul q.out)
 
-omit [MeasurableMul G] in
-/-- **Integral of a function invariant under an open subgroup.** Suppose left translations are
-measurable and `μ` is left invariant. If `f` is invariant under right translation by an open
-subgroup `H` and vanishes off the cosets in a finite set `T`, its integral is `μ.real H` times the
-sum of the values of `f` at the representatives of these cosets. If `f` is not integrable, then `H`
-has infinite measure and both sides are zero. -/
-theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeftInvariant]
+/-- **Integral of a function invariant under an open subgroup.** Suppose open sets and left
+translations are measurable and `μ` is left invariant. If `f` is invariant under right translation
+by an open subgroup `H` and vanishes off the cosets in a finite set `T`, its integral is `μ.real H`
+times the sum of the values of `f` at the representatives of these cosets. If `f` is not
+integrable, then `H` has infinite measure and both sides are zero. -/
+@[to_additive integral_eq_measureReal_smul_sum
+  /-- **Integral of a function invariant under an open additive subgroup.** Suppose open sets and
+  left translations are measurable and `μ` is left invariant. If `f` is invariant under right
+  translation by an open additive subgroup `H` and vanishes off the cosets in a finite set `T`, its
+  integral is `μ.real H` times the sum of the values of `f` at the representatives of these cosets.
+  If `f` is not integrable, then `H` has infinite measure and both sides are zero. -/]
+theorem integral_eq_measureReal_smul_sum [μ.IsMulLeftInvariant]
     (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a) (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) :
     ∫ a, f a ∂μ = μ.real H • ∑ q ∈ T, f q.out := by
   classical
@@ -323,9 +332,14 @@ theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeft
         simp only [measureReal_def, measure_smul]
     _ = μ.real H • ∑ q ∈ T, f q.out := (Finset.smul_sum ..).symm
 
-/-- **Vanishing coset sums.** If a compactly supported `f` is invariant under right translation by
-an open subgroup `H`, vanishes off the cosets in a finite set `T` and integrates to zero against a
-Haar measure `μ`, then the values of `f` at the representatives of these cosets sum to zero. -/
+/-- **Vanishing coset sums.** Suppose open sets and left translations are measurable. If a
+compactly supported `f` is invariant under right translation by an open subgroup `H`, vanishes off
+the cosets in a finite set `T` and integrates to zero against a Haar measure `μ`, then the values
+of `f` at the representatives of these cosets sum to zero. -/
+@[to_additive /-- **Vanishing coset sums.** Suppose open sets and left translations are measurable.
+If a compactly supported `f` is invariant under right translation by an open additive subgroup `H`,
+vanishes off the cosets in a finite set `T` and integrates to zero against an additive Haar measure
+`μ`, then the values of `f` at the representatives of these cosets sum to zero. -/]
 theorem sum_eq_zero_of_integral_eq_zero [μ.IsHaarMeasure]
     (hfc : HasCompactSupport f) (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a)
     (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) (h0 : ∫ a, f a ∂μ = 0) :
@@ -333,10 +347,10 @@ theorem sum_eq_zero_of_integral_eq_zero [μ.IsHaarMeasure]
   by_contra hne
   obtain ⟨q, -, hq⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
   -- The coset `q.out H` lies in the compact support of `f`, so `μ H < ∞`.
-  have hHK : (H : Set G) ⊆ (q.out * ·) ⁻¹' tsupport f := fun u hu =>
-    subset_tsupport f (by rwa [Function.mem_support, hfH _ _ hu])
+  have hHK : (H : Set G) ⊆ (q.out • ·) ⁻¹' tsupport f := fun u hu =>
+    subset_tsupport f (by simpa only [Function.mem_support, smul_eq_mul, hfH q.out u hu] using hq)
   have hfin : μ H ≠ ⊤ := ((measure_mono hHK).trans_lt (by
-    rw [measure_preimage_mul]
+    rw [measure_preimage_smul]
     exact hfc.isCompact.measure_lt_top)).ne
   have hpos : μ.real H ≠ 0 :=
     (measureReal_ne_zero_iff hfin).2 (H.isOpen.measure_pos μ ⟨1, H.one_mem⟩).ne'
