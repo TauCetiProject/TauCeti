@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
+import TauCeti.Topology.MetricSpace.DirectedMetric.Concatenation
+import TauCeti.Topology.MetricSpace.DirectedMetric.Restriction
 
 /-!
 # Directed geodesic networks
@@ -44,6 +46,28 @@ def directedGeodesicNetwork (e : X × ℝ → X × ℝ → EReal) (p q : X × �
       z.2 ∈ Icc p.2 q.2 ∧ ∃ γ : ℝ → X, γ p.2 = p.1 ∧ γ q.2 = q.1 ∧
         IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1 :=
   Iff.rfl
+
+/-- At an interior time, a point belongs to the network for a finite endpoint value
+exactly when it realizes equality in the reverse triangle inequality and both smaller
+networks are nonempty. The two geodesics witnessing nonemptiness may be chosen independently. -/
+theorem mem_directedGeodesicNetwork_iff_add_eq {e : X × ℝ → X × ℝ → EReal}
+    {p q z : X × ℝ} (h : ∀ a b c, e a b + e b c ≤ e a c)
+    (hb : e p q ≠ ⊥) (ha : e p q ≠ ⊤) (hs : p.2 < z.2) (ht : z.2 < q.2) :
+    z ∈ directedGeodesicNetwork e p q ↔
+      e p z + e z q = e p q ∧ (directedGeodesicNetwork e p z).Nonempty ∧
+        (directedGeodesicNetwork e z q).Nonempty := by
+  constructor
+  · rintro ⟨_, γ, hp, hq, hg, hz⟩
+    have he := hg.add_eq h hs ht
+    rw [hp, hz, hq] at he
+    obtain ⟨hl, hr⟩ := hg.split h (by rw [hp, hq]; exact hb) (by rw [hp, hq]; exact ha) hs ht
+    exact ⟨he, ⟨z, ⟨hs.le, le_rfl⟩, γ, hp, hz, hl, hz⟩,
+      ⟨z, ⟨le_rfl, ht.le⟩, γ, hz, hq, hr, hz⟩⟩
+  · rintro ⟨he, ⟨_, _, γ, hp, hz, hl, _⟩, ⟨_, _, δ, hz', hq, hr, _⟩⟩
+    have hg := hl.if_le hr hs.le ht.le (hz.trans hz'.symm)
+      (fun _ _ _ _ _ _ ↦ h _ _ _) (by rw [hp, hz, hq]; exact he)
+    exact ⟨⟨hs.le, ht.le⟩, _, (ite_eq_left hs.le).trans hp, (ite_eq_right ht.not_ge).trans hq,
+      hg, (ite_eq_left le_rfl).trans hz⟩
 
 /-- A geodesic fills the entire network exactly when every geodesic with the same
 endpoints agrees with it throughout the interval. -/
