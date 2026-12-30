@@ -17,10 +17,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 
 The real cube root `TauCeti.cubeRoot y = |y|^{1/3} sign(y)` is the inverse of the cube map
 `x ↦ x³` on `ℝ` (`TauCeti.pow_three_cubeRoot`, `TauCeti.cubeRoot_pow_three`,
-`TauCeti.cubeRoot_eq_iff`). It is odd, strictly monotone (so it preserves order and sign:
-`TauCeti.cubeRoot_le_cubeRoot`, `TauCeti.cubeRoot_pos_iff`, ...), agrees with `y ^ (1/3)` for
-`y ≥ 0`, and is `1/3`-Hölder with constant `2` (`TauCeti.holderWith_cubeRoot`): it is the
-signed power `|x|^β sign(x)` of `TauCeti.holderWith_abs_rpow_mul_sign_pow` with `β = 1/3`.
+`TauCeti.cubeRoot_eq_iff`, bundled as `TauCeti.cubeEquiv`). It is odd, strictly monotone (so it
+preserves order and sign: `TauCeti.cubeRoot_le_cubeRoot`, `TauCeti.cubeRoot_pos_iff`, ...), agrees
+with `y ^ (1/3)` for `y ≥ 0`, and is `1/3`-Hölder with constant `2` (`TauCeti.holderWith_cubeRoot`):
+it is the signed power `|x|^β sign(x)` of `TauCeti.holderWith_abs_rpow_mul_sign_pow` with `β = 1/3`.
 Since `(∛y)³ = y`, the chain rule shows that it is not differentiable at `0`
 (`TauCeti.not_differentiableAt_cubeRoot_zero`).
 -/
@@ -64,6 +64,28 @@ theorem cubeRoot_eq_iff {x y : ℝ} : cubeRoot y = x ↔ x ^ 3 = y := by
     exact pow_three_cubeRoot y
   · rintro rfl
     exact cubeRoot_pow_three x
+
+/-- The cubing bijection `x ↦ x ^ 3` on `ℝ`, bundled as an equivalence `ℝ ≃ ℝ` whose inverse is
+the real cube root `TauCeti.cubeRoot`. -/
+noncomputable def cubeEquiv : ℝ ≃ ℝ where
+  toFun x := x ^ 3
+  invFun := cubeRoot
+  left_inv := cubeRoot_pow_three
+  right_inv := pow_three_cubeRoot
+
+/-- Evaluating `cubeEquiv` at `x` returns `x ^ 3`. -/
+@[simp]
+theorem cubeEquiv_apply (x : ℝ) : cubeEquiv x = x ^ 3 :=
+  (rfl)
+
+/-- `cubeEquiv` maps `0` to `0`. -/
+theorem cubeEquiv_zero : cubeEquiv 0 = 0 := by
+  simp
+
+/-- Evaluating `cubeEquiv.symm` at `y` returns the real cube root `cubeRoot y`. -/
+@[simp]
+theorem cubeEquiv_symm_apply (y : ℝ) : cubeEquiv.symm y = cubeRoot y :=
+  (rfl)
 
 /-- The cube root is strictly monotone. -/
 theorem strictMono_cubeRoot : StrictMono cubeRoot := fun a b h ↦

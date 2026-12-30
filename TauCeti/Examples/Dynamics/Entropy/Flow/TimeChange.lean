@@ -231,13 +231,10 @@ theorem exists_homeomorph_symm_eq_pow_three_and_not_differentiableAt_orbit_conjF
       ¬ DifferentiableAt ℝ (fun t : ℝ ↦ id (e.conjFlow τ t 0)) 0 := by
   intro τ
   let e : ℝ ≃ₜ ℝ :=
-    { toFun := cubeRoot
-      invFun := fun x ↦ x ^ 3
-      left_inv := pow_three_cubeRoot
-      right_inv := cubeRoot_pow_three
-      continuous_toFun := continuous_cubeRoot
-      continuous_invFun := continuous_pow 3 }
-  refine ⟨e, fun _ ↦ rfl, ?_⟩
+    { toEquiv := cubeEquiv.symm
+      continuous_toFun := continuous_cubeRoot.congr fun y ↦ (cubeEquiv_symm_apply y).symm
+      continuous_invFun := (continuous_pow 3).congr fun x ↦ (cubeEquiv_apply x).symm }
+  refine ⟨e, cubeEquiv_apply, ?_⟩
   have horbit : (fun t : ℝ ↦ id (e.conjFlow τ t 0)) = cubeRoot := by
     ext t
     simp [e, τ, Homeomorph.conjFlow_apply]
