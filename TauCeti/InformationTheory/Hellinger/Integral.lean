@@ -43,6 +43,8 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
 * `TauCeti.hellingerIntegral_eq_lintegral_of_eq_withDensity`: for σ-finite `P` and `Q` with
   densities `f`, `g` relative to a σ-finite measure `μ`, both almost everywhere measurable with
   respect to `μ`, it is `∫⁻ f^α g^(1-α) dμ`.
+* `TauCeti.hellingerIntegral_map_eq_lintegral`: the Hellinger integral of the images of `P` and `Q`
+  by a map, as an integral over the original space.
 * `TauCeti.hellingerIntegral_eq_lintegral_rnDeriv_rpow`: if `α < 1` or `P ≪ Q`, it is
   `∫⁻ (dP/dQ)^α dQ`.
 * `TauCeti.hellingerIntegral_eq_top_of_not_absolutelyContinuous`: if `α > 1` and `P` is not
@@ -115,6 +117,18 @@ theorem hellingerIntegral_one_sub (α : ℝ) (P Q : Measure X) :
 private lemma measurable_rnDeriv_rpow_mul_rpow (α : ℝ) (P Q μ : Measure X) :
     Measurable fun x ↦ P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) :=
   ((P.measurable_rnDeriv μ).pow_const α).mul ((Q.measurable_rnDeriv μ).pow_const (1 - α))
+
+/-- The Hellinger integral of the images of `P` and `Q` by a map `f`, as an integral over the
+original space: the densities of the images with respect to `(P + Q).map f` are evaluated at
+`f x`. -/
+theorem hellingerIntegral_map_eq_lintegral {Y : Type*} [MeasurableSpace Y] {P Q : Measure X}
+    {f : X → Y} (hf : AEMeasurable f (P + Q)) (α : ℝ) :
+    hellingerIntegral α (P.map f) (Q.map f) =
+      ∫⁻ x, (P.map f).rnDeriv ((P + Q).map f) (f x) ^ α *
+        (Q.map f).rnDeriv ((P + Q).map f) (f x) ^ (1 - α) ∂(P + Q) := by
+  obtain ⟨hP, hQ⟩ := aemeasurable_add_measure_iff.1 hf
+  rw [hellingerIntegral_def, ← AEMeasurable.map_add₀ hP hQ,
+    lintegral_map' (measurable_rnDeriv_rpow_mul_rpow α _ _ _).aemeasurable hf]
 
 /-- The Hellinger integral of σ-finite `P` and `Q` does not depend on the dominating measure: for
 every σ-finite `μ` with `P ≪ μ` and `Q ≪ μ`, it is `∫⁻ (dP/dμ)^α (dQ/dμ)^(1-α) dμ`. -/
