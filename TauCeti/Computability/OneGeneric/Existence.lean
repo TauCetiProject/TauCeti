@@ -114,30 +114,23 @@ theorem exists_isOneGeneric_turingReducible_of_prefix {g : ℕ →. ℕ}
     ∃ G : Set ℕ, G.IsOneGeneric ∧ TuringReducible G.oracle g ∧
       ∀ n, ∃ σ, G.ExtendsBits (ext n σ) := by
   obtain ⟨meet, hmeetc, hmeet, hW⟩ := exists_computableIn_jump_meet
-  -- stage `s` moves into the `s`-th c.e. set if possible, applies `ext s`, and adds one bit
-  let stage (s : ℕ) : List Bool :=
-    Nat.rec (motive := fun _ => List Bool) [] (fun s σ => ext s (meet s σ) ++ [false]) s
-  have hext_stage : ∀ s, ext s (meet s (stage s)) <+: stage (s + 1) := fun s =>
-    List.prefix_append _ _
-  have hpref : ∀ s, stage s <+: stage (s + 1) := fun s =>
-    ((hmeet s _).trans (hext s _)).trans (hext_stage s)
-  have hlen : ∀ s, (stage s).length < (stage (s + 1)).length := fun s =>
-    (((hmeet s _).trans (hext s _)).length_le).trans_lt (by simp [stage])
-  have hcovers : ∀ x, ∃ s, x < (stage s).length := fun x =>
-    ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ hlen).id_le (x + 1))⟩
+  -- stage `s` moves into the `s`-th c.e. set if possible, applies `ext s`, and appends `false`
+  let step : ℕ → List Bool → List Bool := fun s σ => ext s (meet s σ)
+  let stage : ℕ → List Bool := TauCeti.bitCodingStage step ∅
+  have hstep : ∀ s σ, σ <+: step s σ := fun s σ => (hmeet s σ).trans (hext s _)
+  have hext_stage : ∀ s, ext s (meet s (stage s)) <+: stage (s + 1) :=
+    TauCeti.prefix_bitCodingStage_succ step ∅
+  have hpref : ∀ s, stage s <+: stage (s + 1) :=
+    TauCeti.bitCodingStage_prefix_succ hstep ∅
   have hlimit : ∀ s, (TauCeti.bitLimit stage).ExtendsBits (stage s) :=
     TauCeti.extendsBits_bitLimit hpref
-  refine ⟨TauCeti.bitLimit stage,
-    isOneGeneric_bitLimit hmeet hW fun s => (hext s _).trans (hext_stage s), ?_,
-    fun n => ⟨_, (hlimit (n + 1)).of_prefix (hext_stage n)⟩⟩
-  refine TauCeti.turingReducible_bitLimit_of_computableIn hpref hcovers ?_
   have hmeetg : ComputableIn₂ {g} meet :=
     RecursiveIn.subst hmeetc fun _ h => (mem_singleton_iff.1 h) ▸ hg
-  have hstep : ComputableIn₂ {g} fun (_ : ℕ) (q : ℕ × List Bool) =>
-      ext q.1 (meet q.1 q.2) ++ [false] :=
-    (Primrec.list_concat.comp Primrec.id (Primrec.const false)).computableIn.comp <|
-      hcomp.comp ((ComputableIn.fst.pair hmeetg).comp ComputableIn.snd)
-  exact ComputableIn.nat_rec ComputableIn.id (ComputableIn.const []) hstep
+  have hstepg : ComputableIn₂ {g} step := hcomp.comp (ComputableIn.fst.pair hmeetg)
+  refine ⟨TauCeti.bitLimit stage,
+    isOneGeneric_bitLimit hmeet hW fun s => (hext s _).trans (hext_stage s),
+    TauCeti.turingReducible_bitLimit_bitCodingStage hstep hstepg (empty_turingReducible g),
+    fun n => ⟨_, (hlimit (n + 1)).of_prefix (hext_stage n)⟩⟩
 
 /-- **There is a `1`-generic set computable from the jump of the empty set.** -/
 theorem exists_isOneGeneric_turingReducible_jump_empty :

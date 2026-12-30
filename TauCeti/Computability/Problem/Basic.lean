@@ -33,7 +33,9 @@ The complexity predicates compare solutions with the instance, relative to an ar
 * `P.AdmitsConeAvoidance`: whenever `A` does not compute `C`, every `A`-computable instance has a
   solution `Y` such that `Y ⊕ A` still does not compute `C`;
 * `P.AdmitsLowSolutions`: every `A`-computable instance has a solution `Y` with
-  `(Y ⊕ A)' ≤_T A'`.
+  `(Y ⊕ A)' ≤_T A'`;
+* `P.AdmitsPreservation C`: every `A ∈ C` and every `A`-computable instance has a solution `Y`
+  with `Y ⊕ A ∈ C`.
 
 Computable solutions give low solutions and cone avoidance, while coding the jump rules out
 all three (`Problem.CodesJump.not_admitsLowSolutions`, `not_admitsConeAvoidance`,
@@ -52,7 +54,8 @@ sets coded as the columns of a set `R`, has a cohesive solution (`Problem.coh_is
 * `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions`,
   `TauCeti.ReverseMathematics.Problem.CodesJump`,
   `TauCeti.ReverseMathematics.Problem.AdmitsConeAvoidance`,
-  `TauCeti.ReverseMathematics.Problem.AdmitsLowSolutions`: complexity of solutions.
+  `TauCeti.ReverseMathematics.Problem.AdmitsLowSolutions`,
+  `TauCeti.ReverseMathematics.Problem.AdmitsPreservation`: complexity of solutions.
 * `TauCeti.ReverseMathematics.Problem.id`, `TauCeti.ReverseMathematics.Problem.tj`,
   `TauCeti.ReverseMathematics.Problem.coh`: the identity, Turing jump and cohesiveness problems.
 
@@ -65,6 +68,8 @@ sets coded as the columns of a set `R`, has a cohesive solution (`Problem.coh_is
 * `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsConeAvoidance`,
   `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsLowSolutions`,
   `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsComputableSolutions`.
+* `TauCeti.ReverseMathematics.Problem.admitsConeAvoidance_iff_forall_admitsPreservation`,
+  `TauCeti.ReverseMathematics.Problem.admitsLowSolutions_iff_forall_admitsPreservation`.
 * `TauCeti.ReverseMathematics.Problem.id_admitsComputableSolutions`,
   `TauCeti.ReverseMathematics.modelsProblem_id`: the identity problem has computable solutions and
   every `ω`-model satisfies it.
@@ -210,6 +215,41 @@ theorem admitsLowSolutions_iff :
     P.AdmitsLowSolutions ↔ ∀ A X : Set ℕ, X ∈ P.instances → TuringReducible X.oracle A.oracle →
       ∃ Y ∈ P.solutions X, TuringReducible (Y.join A).jump.oracle A.jump.oracle :=
   Iff.rfl
+
+/-- `P` **admits preservation of `C`** when, for every `A ∈ C` and every `A`-computable instance
+`X` of `P`, there is a solution `Y` to `X` such that the parity join `Y ⊕ A` belongs to `C`. -/
+def AdmitsPreservation (P : Problem) (C : Set (Set ℕ)) : Prop :=
+  ∀ A ∈ C, ∀ X ∈ P.instances, TuringReducible X.oracle A.oracle →
+    ∃ Y ∈ P.solutions X, Y.join A ∈ C
+
+/-- Unfolding characterization of `Problem.AdmitsPreservation`. -/
+theorem admitsPreservation_iff {C : Set (Set ℕ)} :
+    P.AdmitsPreservation C ↔
+      ∀ A ∈ C, ∀ X ∈ P.instances, TuringReducible X.oracle A.oracle →
+        ∃ Y ∈ P.solutions X, Y.join A ∈ C :=
+  Iff.rfl
+
+/-- A problem admits cone avoidance exactly when it preserves the complement of every upper cone
+`{X | ¬ C ≤_T X}`. -/
+theorem admitsConeAvoidance_iff_forall_admitsPreservation :
+    P.AdmitsConeAvoidance ↔
+      ∀ C : Set ℕ, P.AdmitsPreservation {X | ¬TuringReducible C.oracle X.oracle} := by
+  simp only [admitsConeAvoidance_iff, admitsPreservation_iff, Set.mem_ofPred_eq]
+  exact ⟨fun h C A hCA X hX hXA => h A C X hCA hX hXA,
+    fun h A C X hCA hX hXA => h C A hCA X hX hXA⟩
+
+/-- A problem admits low solutions exactly when it preserves every jump-bounded class
+`{X | X' ≤_T g}`. -/
+theorem admitsLowSolutions_iff_forall_admitsPreservation :
+    P.AdmitsLowSolutions ↔
+      ∀ g : ℕ →. ℕ, P.AdmitsPreservation {X | TuringReducible X.jump.oracle g} := by
+  simp only [admitsLowSolutions_iff, admitsPreservation_iff, Set.mem_ofPred_eq]
+  constructor
+  · intro h g B hBg X hX hXB
+    obtain ⟨Y, hY, hYB⟩ := h B X hX hXB
+    exact ⟨Y, hY, hYB.trans hBg⟩
+  · intro h A X hX hXA
+    exact h A.jump.oracle A (TuringReducible.refl _) X hX hXA
 
 /-- A computable instance of a problem admitting low solutions has a low solution. -/
 theorem AdmitsLowSolutions.exists_low (hP : P.AdmitsLowSolutions) {X : Set ℕ}

@@ -11,7 +11,8 @@ public import TauCeti.Computability.Hierarchy.Basic
 # Closure and quantifier contraction for arithmetical pointclasses
 
 Both existential and universal arithmetical pointclasses are closed under finite conjunction
-and disjunction, and under implication with the antecedent in the dual class. An additional
+and disjunction, and under implication with the antecedent in the dual class; intersection
+pointclasses (and level-zero classes) are also closed under pointwise biconditional. An additional
 existential quantifier over `ℕ` — or over any primitive-codable type — at a positive existential
 level can be contracted with the leading quantifier, using Mathlib's pairing of natural numbers;
 the dual statements hold for universal levels. Bounded existential and universal number quantifiers
@@ -136,6 +137,21 @@ theorem IsDelta.imp (hp : IsDelta Z n p) (hq : IsDelta Z n q) :
   obtain ⟨hpS, hpP⟩ := isDelta_iff.1 hp
   obtain ⟨hqS, hqP⟩ := isDelta_iff.1 hq
   exact isDelta_iff.2 ⟨IsSigma.imp hpP hqS, IsPi.imp hpS hqP⟩
+
+/-- The intersection pointclass is closed under pointwise biconditional. -/
+theorem IsDelta.iff (hp : IsDelta Z n p) (hq : IsDelta Z n q) :
+    IsDelta Z n (fun x => p x ↔ q x) :=
+  ((hp.imp hq).and (hq.imp hp)).of_eq fun _ => iff_iff_implies_and_implies.symm
+
+/-- Level-zero existential pointclasses are closed under pointwise biconditional. -/
+theorem IsSigma.iff (hp : IsSigma Z 0 p) (hq : IsSigma Z 0 q) :
+    IsSigma Z 0 (fun x => p x ↔ q x) :=
+  isDelta_zero_iff.1 ((isDelta_zero_iff.2 hp).iff (isDelta_zero_iff.2 hq))
+
+/-- Level-zero universal pointclasses are closed under pointwise biconditional. -/
+theorem IsPi.iff (hp : IsPi Z 0 p) (hq : IsPi Z 0 q) :
+    IsPi Z 0 (fun x => p x ↔ q x) :=
+  isPi_zero_iff.2 ((isPi_zero_iff.1 hp).iff (isPi_zero_iff.1 hq))
 
 /-- At a positive existential level, an extra existential number quantifier can be
 contracted into the leading quantifier. -/

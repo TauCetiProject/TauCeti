@@ -103,29 +103,20 @@ private theorem mem_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool} {e : Cod
       w ∈ T ∧ ¬ Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
   Iff.rfl
 
--- Adapts `Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle` to interleaved parity joins.
+-- Adapts `Code.exists_prefix_evaln_bitAnswers_joinBits_of_mem_eval_join` to avoidance subtrees.
 private theorem not_mem_eval_of_branch_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
     {e : Code} {k v : ℕ} {f : ℕ → Bool}
     (hf : f ∈ Descriptive.Tree.body (avoidTree X T e k v)) :
     v ∉ Code.eval ({n | f n = true}.join X).oracle e k := by
   intro hv
-  let A : Set ℕ := {n | f n = true}
-  obtain ⟨δ, fuel, d, hδ, hd, hout⟩ :=
-    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (A := A.join X) (σ := [])
-      (Set.extendsBits_nil _) hv
-  rw [List.nil_append] at hδ hd
-  let m := max fuel δ.length
-  let w := Descriptive.Tree.initialSegment f m
-  have hw : A.ExtendsBits w := by
-    rw [Set.extendsBits_iff_getElem]
-    intro i hi
-    simp [A, w, Descriptive.Tree.initialSegment_def]
-  have hpre : δ <+: X.joinBits w :=
-    hδ.prefix_of_length_le hw.join_joinBits (by simp [w, m]; omega)
-  have hagree : Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
-    Code.agreesAt_bitAnswers_of_prefix_of_le hpre (by simp [w, m])
-      ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
-  exact (mem_avoidTree.1 (Descriptive.Tree.mem_body.1 hf m)).2 hagree
+  obtain ⟨w, d, -, hw, hd, hout⟩ :=
+    Code.exists_prefix_evaln_bitAnswers_joinBits_of_mem_eval_join (Set.extendsBits_nil _) hv
+  have hweq : w = Descriptive.Tree.initialSegment f w.length :=
+    List.ext_getElem (Descriptive.Tree.length_initialSegment f w.length).symm fun i hi _ => by
+      simp [Descriptive.Tree.initialSegment_def,
+        Bool.eq_iff_iff.2 (hw.mem_iff_getElem hi).symm]
+  have hwmem : w ∈ avoidTree X T e k v := hweq ▸ Descriptive.Tree.mem_body.1 hf w.length
+  exact (mem_avoidTree.1 hwmem).2 ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
 
 private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
     (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle)

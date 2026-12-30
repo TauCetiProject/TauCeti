@@ -206,7 +206,7 @@ theorem exists_isScottSet_mem_subset {C : Set (Set ℕ)} {A₀ : Set ℕ} (hA₀
     ∃ S : Set (Set ℕ), IsScottSet S ∧ S.Countable ∧ A₀ ∈ S ∧ S ⊆ C := by
   obtain ⟨S, hTI, hcnt, hA₀S, hSC, hclosed⟩ :=
     exists_isTuringIdeal_mem_subset (P := ReverseMathematics.Problem.wkl) hA₀ hdown
-      (fun A X hA hX hXA => by
+      (ReverseMathematics.Problem.admitsPreservation_iff.2 fun _ hA _ hX hXA => by
         obtain ⟨T, hT, rfl⟩ := ReverseMathematics.Problem.mem_instances_wkl.1 hX
         obtain ⟨f, hf, hC⟩ := hstep hA hT hXA
         exact ⟨pathSet f, ReverseMathematics.Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hC⟩)

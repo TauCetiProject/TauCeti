@@ -10,7 +10,7 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Jump.Decide
-import TauCeti.Computability.Primrec.List
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Race
 import TauCeti.Computability.SingleOracle.Stage.Relative
@@ -448,43 +448,6 @@ theorem isScottSet_iff_forall_exists_separating {S : Set (Set ℕ)} :
 
 /-! ### Jump-PA extensions avoiding PA degrees over `∅` -/
 
-/-- Prefix-guarded bounded evaluation of `e` on input `n` against the interleaved finite oracle
-`A.joinBits τ` within fuel `t`, returning `none` unless `σ <+: τ`. -/
-private noncomputable def dncGuardedEval (A : Set ℕ)
-    (q : (Code × List Bool × ℕ) × (List Bool × ℕ)) : Option Code.Halt :=
-  cond (decide (q.1.2.1 <+: q.2.1))
-    (Code.evaln (Code.bitAnswers (A.joinBits q.2.1)) q.2.2 q.1.1 q.1.2.2) none
-
-private theorem dncGuardedEval_eq_some_iff (A : Set ℕ) (e : Code) (σ τ : List Bool) (n t : ℕ)
-    (d : Code.Halt) :
-    dncGuardedEval A ((e, σ, n), (τ, t)) = some d ↔
-      σ <+: τ ∧ Code.evaln (Code.bitAnswers (A.joinBits τ)) t e n = some d := by
-  by_cases hp : σ <+: τ <;> simp [dncGuardedEval, hp]
-
-private theorem computableIn_dncGuardedEval (A : Set ℕ) :
-    ComputableIn {A.oracle} (dncGuardedEval A) := by
-  have hpref : Primrec fun q : (Code × List Bool × ℕ) × (List Bool × ℕ) =>
-      decide (q.1.2.1 <+: q.2.1) :=
-    (List.primrecRel_isPrefix.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
-      (Primrec.fst.comp Primrec.snd)).decide
-  have hargs : ComputableIn {A.oracle} fun q : (Code × List Bool × ℕ) × (List Bool × ℕ) =>
-      (A.joinBits q.2.1, q.2.2, q.1.1, q.1.2.2) :=
-    (A.computableIn_joinBits.comp (ComputableIn.fst.comp ComputableIn.snd)).pair <|
-      ((Primrec.snd.comp Primrec.snd).pair <|
-        (Primrec.fst.comp Primrec.fst).pair
-          (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).computableIn
-  have hrun : ComputableIn {A.oracle} fun q : (Code × List Bool × ℕ) × (List Bool × ℕ) =>
-      Code.evaln (Code.bitAnswers (A.joinBits q.2.1)) q.2.2 q.1.1 q.1.2.2 :=
-    Code.primrec_evaln_bitAnswers.computableIn.comp hargs
-  have hcond : Primrec fun r : Bool × Option Code.Halt => cond r.1 r.2 none :=
-    Primrec.cond Primrec.fst Primrec.snd (Primrec.const none)
-  exact ComputableIn.comp
-    (f := fun x : Bool × Option Code.Halt => cond x.1 x.2 none)
-    (g := fun q : (Code × List Bool × ℕ) × (List Bool × ℕ) =>
-      (decide (q.1.2.1 <+: q.2.1),
-        Code.evaln (Code.bitAnswers (A.joinBits q.2.1)) q.2.2 q.1.1 q.1.2.2))
-    hcond.computableIn (hpref.computableIn.pair hrun)
-
 private def dncAvoidTest (r : (Code × List Bool) × (List Bool × Code × ℕ)) (d : Code.Halt) : Bool :=
   decide (2 ≤ d.output) ||
     decide (Code.AgreesAt (fun _ => some 0) r.2.2.2 r.2.2.1 (fun _ => d.output) r.2.2.1.encodeCode)
@@ -520,7 +483,7 @@ succeeds when `e` outputs either a non-Boolean value `≥ 2` or agrees with `Cod
 private noncomputable def dncAvoidProbe (A : Set ℕ) (p : Code × List Bool) (u : ℕ) :
     Option (List Bool) :=
   (Encodable.decode (α := List Bool × Code × ℕ) u).bind fun q =>
-    (dncGuardedEval A ((p.1, p.2, q.2.1.encodeCode), (q.1, q.2.2))).bind fun d =>
+    (Code.guardedEvalnJoinBits A p.2 q.1 q.2.2 p.1 q.2.1.encodeCode).bind fun d =>
       cond (dncAvoidTest (p, q) d) (some q.1) none
 
 private theorem dncAvoidProbe_eq_some_iff (A : Set ℕ) (e : Code) (σ τ : List Bool) (u : ℕ) :
@@ -534,14 +497,15 @@ private theorem dncAvoidProbe_eq_some_iff (A : Set ℕ) (e : Code) (σ τ : List
   simp only [dncAvoidProbe, Option.bind_eq_some_iff]
   constructor
   · rintro ⟨⟨τ', c, t⟩, hdec, d, hguard, hd⟩
-    obtain ⟨hp, hrun⟩ := (dncGuardedEval_eq_some_iff _ _ _ _ _ _ _).1 hguard
+    obtain ⟨hp, hrun⟩ := (Code.guardedEvalnJoinBits_eq_some_iff _ _ _ _ _ _ _).1 hguard
     by_cases ht : dncAvoidTest ((e, σ), (τ', c, t)) d = true
     · rw [ht, Bool.cond_true] at hd
       obtain rfl : τ' = τ := Option.some.inj hd
       exact ⟨c, t, d, hdec, hp, hrun, (dncAvoidTest_eq_true_iff _ _).1 ht⟩
     · simp [Bool.eq_false_iff.2 ht] at hd
   · rintro ⟨c, t, d, hdec, hp, hrun, hor⟩
-    refine ⟨(τ, c, t), hdec, d, (dncGuardedEval_eq_some_iff _ _ _ _ _ _ _).2 ⟨hp, hrun⟩, ?_⟩
+    refine ⟨(τ, c, t), hdec, d, (Code.guardedEvalnJoinBits_eq_some_iff _ _ _ _ _ _ _).2 ⟨hp, hrun⟩,
+      ?_⟩
     simp [(dncAvoidTest_eq_true_iff ((e, σ), (τ, c, t)) d).2 hor]
 
 private theorem computableIn₂_dncAvoidProbe (A : Set ℕ) :
@@ -554,15 +518,16 @@ private theorem computableIn₂_dncAvoidProbe (A : Set ℕ) :
       (f := fun u : ℕ => Encodable.decode (α := List Bool × Code × ℕ) u)
       (g := Prod.snd) Primrec.decode.computableIn ComputableIn.snd
   have hgArgs : Primrec fun s : ((Code × List Bool) × ℕ) × (List Bool × Code × ℕ) =>
-      ((s.1.1.1, s.1.1.2, s.2.2.1.encodeCode), (s.2.1, s.2.2.2)) :=
-    ((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair <|
-      (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)).pair
-        (henc.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)))).pair <|
-      (Primrec.fst.comp Primrec.snd).pair (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
+      (s.1.1.2, s.2.1, s.2.2.2, s.1.1.1, s.2.2.1.encodeCode) :=
+    (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)).pair <|
+      (Primrec.fst.comp Primrec.snd).pair <|
+        (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)).pair <|
+          (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair
+            (henc.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)))
   have hguard : ComputableIn₂ {A.oracle}
       fun (r : (Code × List Bool) × ℕ) (q : List Bool × Code × ℕ) =>
-      dncGuardedEval A ((r.1.1, r.1.2, q.2.1.encodeCode), (q.1, q.2.2)) :=
-    (computableIn_dncGuardedEval A).comp hgArgs.computableIn
+      Code.guardedEvalnJoinBits A r.1.2 q.1 q.2.2 r.1.1 q.2.1.encodeCode :=
+    (Code.computableIn_guardedEvalnJoinBits A).comp hgArgs.computableIn
   have hinner : Primrec₂
       fun (s : ((Code × List Bool) × ℕ) × (List Bool × Code × ℕ)) (d : Code.Halt) =>
       cond (dncAvoidTest (s.1.1, s.2) d) (some s.2.1) none :=
@@ -624,19 +589,19 @@ private theorem isPAOver_jump_join_bitLimit_dncAvoidStage (A : Set ℕ) :
 private noncomputable def dncEvalProbe (A : Set ℕ) (e : Code) (σ : List Bool)
     (n u : ℕ) : Option Bool :=
   (Encodable.decode (α := List Bool × ℕ) u).bind fun q =>
-    (dncGuardedEval A ((e, σ, n), q)).map fun d => decide (d.output = 1)
+    (Code.guardedEvalnJoinBits A σ q.1 q.2 e n).map fun d => decide (d.output = 1)
 
 private theorem computableIn₂_dncEvalProbe (A : Set ℕ) (e : Code) (σ : List Bool) :
     ComputableIn₂ {A.oracle} (dncEvalProbe A e σ) := by
-  have hgArgs : Primrec fun r : (ℕ × ℕ) × (List Bool × ℕ) => ((e, σ, r.1.1), r.2) :=
-    ((Primrec.const e).pair ((Primrec.const σ).pair (Primrec.fst.comp Primrec.fst))).pair
-      Primrec.snd
+  have hgArgs : Primrec fun r : (ℕ × ℕ) × (List Bool × ℕ) => (σ, r.2.1, r.2.2, e, r.1.1) :=
+    (Primrec.const σ).pair <| (Primrec.fst.comp Primrec.snd).pair <|
+      (Primrec.snd.comp Primrec.snd).pair <| (Primrec.const e).pair (Primrec.fst.comp Primrec.fst)
   have hmap : Primrec fun o : Option Code.Halt => o.map fun d => decide (d.output = 1) :=
     Primrec.option_map Primrec.id
       ((Primrec.eq.decide.comp (Code.Halt.primrec_output.comp Primrec.snd)
         (Primrec.const 1)).to₂)
   exact (Primrec.decode.computableIn.comp ComputableIn.snd).option_bind <|
-    hmap.computableIn.comp ((computableIn_dncGuardedEval A).comp hgArgs.computableIn)
+    hmap.computableIn.comp ((Code.computableIn_guardedEvalnJoinBits A).comp hgArgs.computableIn)
 
 private theorem exists_isDNC2_of_not_dom_dncAvoidSearch {A X : Set ℕ} {e : Code} {σ : List Bool}
     {g : ℕ → Bool} (hge : ∀ n, (g n).toNat ∈ Code.eval (X.join A).oracle e n)
@@ -644,16 +609,11 @@ private theorem exists_isDNC2_of_not_dom_dncAvoidSearch {A X : Set ℕ} {e : Cod
     ∃ h : ℕ → Bool, ComputableIn {A.oracle} h ∧ IsDNC2 ∅ h := by
   classical
   have hdom : ∀ n, (Nat.rfindOpt (dncEvalProbe A e σ n)).Dom := fun n => by
-    obtain ⟨δ, t, d, hδ, hd, -⟩ :=
-      Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle hX.join_joinBits (hge n)
-    let m := max σ.length (A.joinBits σ ++ δ).length
-    let τ := (List.range m).map fun z => decide (z ∈ X)
-    have hστ : σ <+: τ := hX.prefix_map_range (le_max_left _ _)
-    have hpre : A.joinBits σ ++ δ <+: A.joinBits τ :=
-      hδ.prefix_of_length_le (Set.extendsBits_map_range X m).join_joinBits (by simp [τ, m]; omega)
-    have hrun := Code.evaln_bitAnswers_of_prefix hpre hd
-    exact Nat.rfindOpt_dom.2 ⟨Encodable.encode (τ, t), decide (d.output = 1), by
-      simp [dncEvalProbe, Encodable.encodek, dncGuardedEval, hστ, hrun]⟩
+    obtain ⟨τ, d, hστ, -, hrun, -⟩ :=
+      Code.exists_prefix_evaln_bitAnswers_joinBits_of_mem_eval_join hX (hge n)
+    exact Nat.rfindOpt_dom.2 ⟨Encodable.encode (τ, τ.length), decide (d.output = 1), by
+      simp [dncEvalProbe, Encodable.encodek,
+        (Code.guardedEvalnJoinBits_eq_some_iff _ _ _ _ _ _ _).2 ⟨hστ, hrun⟩]⟩
   let h : ℕ → Bool := fun n => (Nat.rfindOpt (dncEvalProbe A e σ n)).get (hdom n)
   have hhC : ComputableIn {A.oracle} h :=
     (RecursiveIn.rfindOpt (computableIn₂_dncEvalProbe A e σ)).of_eq_tot fun n =>
@@ -662,7 +622,7 @@ private theorem exists_isDNC2_of_not_dom_dncAvoidSearch {A X : Set ℕ} {e : Cod
   obtain ⟨u, hu⟩ := Nat.rfindOpt_spec (Part.get_mem (hdom c.encodeCode))
   obtain ⟨q, -, hq⟩ := Option.bind_eq_some_iff.1 hu
   obtain ⟨d, hguard, hhb⟩ := Option.map_eq_some_iff.1 hq
-  obtain ⟨hσq, hrun⟩ := (dncGuardedEval_eq_some_iff _ _ _ _ _ _ _).1 hguard
+  obtain ⟨hσq, hrun⟩ := (Code.guardedEvalnJoinBits_eq_some_iff _ _ _ _ _ _ _).1 hguard
   have hno_probe (t : ℕ) (ht : q.2 ≤ t) :
       ¬ (2 ≤ d.output ∨
         Code.AgreesAt (fun _ => some 0) t c (fun _ => d.output) c.encodeCode) := fun hor =>
@@ -689,13 +649,10 @@ private theorem not_isPAOver_join_bitLimit_dncAvoidStage {A : Set ℕ} (hA : ¬ 
   have hpref : ∀ s, stage s <+: stage (s + 1) :=
     TauCeti.bitCodingStage_prefix_succ (prefix_dncAvoidStep A) A.jump.jump
   obtain ⟨g, hgC, hgDNC⟩ := (isPAOver_iff_exists_computableIn_DNC2 _ _).1 hPA
-  obtain ⟨e, he⟩ := Code.turingReducible_iff_exists_code.1
-    ((turingReducible_pathSet_iff_computableIn g (X.join A)).2 hgC)
+  obtain ⟨e, he⟩ := Code.exists_code.1
+    (RecursiveIn.iff_nat.1 (Primrec.bool_toNat.computableIn.comp hgC).recursiveIn)
   have hge : ∀ n, (g n).toNat ∈ Code.eval (X.join A).oracle e n := fun n => by
-    have hval := congrFun he n
-    rw [Set.oracle_apply] at hval
-    have hind : (pathSet g).indicator 1 n = (g n).toNat := by cases hgn : g n <;> simp [hgn]
-    exact (hind ▸ hval) ▸ Part.mem_some _
+    rw [he]; exact Part.mem_some _
   let s := e.encodeCode
   let σ := stage s
   have hXσ : X.ExtendsBits σ := TauCeti.extendsBits_bitLimit hpref s

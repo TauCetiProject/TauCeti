@@ -32,7 +32,7 @@ and the set of the `n`-th elements of the `n`-th stages is almost contained in e
 * `Set.IsCohesive.mono`: an infinite subset of a cohesive set is cohesive.
 * `Set.IsCohesive.eventually_mem_or_eventually_notMem`,
   `Set.IsCohesive.exists_eventually_decide_mem`: membership along a sequence tending to infinity
-  inside a cohesive set eventually stabilizes in each column.
+  and eventually inside a cohesive set eventually stabilizes in each column.
 
 ## References
 
@@ -68,26 +68,28 @@ theorem IsCohesive.mono {G H : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G 
   ⟨hH, fun i => (h.2 i).imp (fun hi => hi.subset (inter_subset_inter_left _ hHG))
     fun hi => hi.subset (sdiff_subset_sdiff_left hHG)⟩
 
-/-- If `G` is cohesive for `R` and `p : ℕ → ℕ` tends to infinity inside `G`, then for each `i`
-either `p n ∈ R i` eventually holds or `p n ∉ R i` eventually holds. -/
+/-- If `G` is cohesive for `R` and `p : ℕ → ℕ` tends to infinity while eventually lying in `G`,
+then for each `i` either `p n ∈ R i` eventually holds or `p n ∉ R i` eventually holds. -/
 theorem IsCohesive.eventually_mem_or_eventually_notMem {G : Set ℕ} {R : ℕ → Set ℕ}
     (h : IsCohesive G R) {p : ℕ → ℕ} (hp : Filter.Tendsto p Filter.atTop Filter.atTop)
-    (hmem : ∀ n, p n ∈ G) (i : ℕ) :
+    (hmem : ∀ᶠ n in Filter.atTop, p n ∈ G) (i : ℕ) :
     (∀ᶠ n in Filter.atTop, p n ∈ R i) ∨ (∀ᶠ n in Filter.atTop, p n ∉ R i) := by
   rcases h.finite_inter_or_finite_diff i with h0 | h1
   · obtain ⟨M, hM⟩ := h0.bddAbove
-    exact Or.inr <| Filter.Eventually.mono (hp (Filter.eventually_gt_atTop M)) fun n hn hR =>
-      absurd (hM ⟨hmem n, hR⟩) (not_le_of_gt hn)
+    exact Or.inr <|
+      Filter.Eventually.mono (Filter.inter_mem (hp (Filter.eventually_gt_atTop M)) hmem)
+        fun n ⟨hn, hnG⟩ hR => absurd (hM ⟨hnG, hR⟩) (not_le_of_gt hn)
   · obtain ⟨M, hM⟩ := h1.bddAbove
-    exact Or.inl <| Filter.Eventually.mono (hp (Filter.eventually_gt_atTop M)) fun n hn =>
-      by_contra fun hR => absurd (hM ⟨hmem n, hR⟩) (not_le_of_gt hn)
+    exact Or.inl <|
+      Filter.Eventually.mono (Filter.inter_mem (hp (Filter.eventually_gt_atTop M)) hmem)
+        fun n ⟨hn, hnG⟩ => by_contra fun hR => absurd (hM ⟨hnG, hR⟩) (not_le_of_gt hn)
 
-/-- If `G` is cohesive for `R` and `p : ℕ → ℕ` tends to infinity inside `G`, then there is a
-Boolean sequence `d : ℕ → Bool` such that `decide (p n ∈ R i)` eventually equals `d i` for
-every `i`. -/
+/-- If `G` is cohesive for `R` and `p : ℕ → ℕ` tends to infinity while eventually lying in `G`,
+then there is a Boolean sequence `d : ℕ → Bool` such that `decide (p n ∈ R i)` eventually equals
+`d i` for every `i`. -/
 theorem IsCohesive.exists_eventually_decide_mem {G : Set ℕ} {R : ℕ → Set ℕ}
     (h : IsCohesive G R) {p : ℕ → ℕ} (hp : Filter.Tendsto p Filter.atTop Filter.atTop)
-    (hmem : ∀ n, p n ∈ G) [∀ i, DecidablePred (· ∈ R i)] :
+    (hmem : ∀ᶠ n in Filter.atTop, p n ∈ G) [∀ i, DecidablePred (· ∈ R i)] :
     ∃ d : ℕ → Bool, ∀ i, ∀ᶠ n in Filter.atTop, decide (p n ∈ R i) = d i := by
   have hev : ∀ i, ∃ b : Bool, ∀ᶠ n in Filter.atTop, decide (p n ∈ R i) = b := fun i =>
     (h.eventually_mem_or_eventually_notMem hp hmem i).elim

@@ -12,28 +12,20 @@ public import TauCeti.Computability.Problem.Reducibility
 
 A collection `C : Set (Set ℕ)` of sets of naturals is typically closed downward under Turing
 reducibility (for instance, the sets avoiding a fixed cone, the sets low over a fixed oracle, or
-the sets not of PA degree over `∅`). An instance–solution problem `P` **admits preservation of
-`C`** (`Problem.AdmitsPreservation P C`) when every `A ∈ C` and every `A`-computable instance `X`
-of `P` admit a solution `Y` to `X` such that the join `Y ⊕ A` still lies in `C`.
+the sets not of PA degree over `∅`). An instance–solution problem `P` **admits preservation of `C`**
+(`Problem.AdmitsPreservation P C`, defined in `TauCeti.Computability.Problem.Basic`) when every
+`A ∈ C` and every `A`-computable instance `X` of `P` admit a solution `Y` to `X` such that the
+join `Y ⊕ A` still lies in `C`.
 
 Preservation transfers downward along `ω`-model reducibility (and hence computable reducibility)
-when `C` is downward closed, and it unifies cone avoidance and low solutions as families of
-preservation properties. Combined with the dovetailing construction of countable Turing ideals
+when `C` is downward closed. Combined with the dovetailing construction of countable Turing ideals
 (`TauCeti.SecondOrderArithmetic.exists_isTuringIdeal_mem_subset`), it yields the general `ω`-model
 separation theorem: if `C` is downward closed, `Q` admits preservation of `C`, and `P` does not,
 then there is a countable Turing ideal `S ⊆ C` modelling `Q` and not `P`, so `P ≰_ω Q` (and hence
 `P ≰_c Q`).
 
-## Main definitions
-
-* `TauCeti.ReverseMathematics.Problem.AdmitsPreservation`: `P` admits preservation of a class
-  `C : Set (Set ℕ)`.
-
 ## Main results
 
-* `TauCeti.ReverseMathematics.Problem.admitsConeAvoidance_iff_forall_admitsPreservation`,
-  `TauCeti.ReverseMathematics.Problem.admitsLowSolutions_iff_forall_admitsPreservation`:
-  characterizations of cone avoidance and low solutions via preservation.
 * `TauCeti.ReverseMathematics.exists_isTuringIdeal_modelsProblem_not_modelsProblem`: the general
   `ω`-model separation theorem.
 * `TauCeti.ReverseMathematics.not_omegaModelReducible_of_admitsPreservation`,
@@ -56,44 +48,6 @@ open scoped Computability
 
 namespace TauCeti.ReverseMathematics
 
-namespace Problem
-
-/-- `P` **admits preservation of `C`** when, for every `A ∈ C` and every `A`-computable instance
-`X` of `P`, there is a solution `Y` to `X` such that the parity join `Y ⊕ A` belongs to `C`. -/
-def AdmitsPreservation (P : Problem) (C : Set (Set ℕ)) : Prop :=
-  ∀ A ∈ C, ∀ X ∈ P.instances, X.oracle ≤ᵀ A.oracle →
-    ∃ Y ∈ P.solutions X, Y.join A ∈ C
-
-/-- Unfolding characterization of `Problem.AdmitsPreservation`. -/
-theorem admitsPreservation_iff {P : Problem} {C : Set (Set ℕ)} :
-    P.AdmitsPreservation C ↔
-      ∀ A ∈ C, ∀ X ∈ P.instances, X.oracle ≤ᵀ A.oracle →
-        ∃ Y ∈ P.solutions X, Y.join A ∈ C :=
-  Iff.rfl
-
-/-- A problem admits cone avoidance exactly when it preserves the complement of every upper cone
-`{X | ¬ C ≤ᵀ X}`. -/
-theorem admitsConeAvoidance_iff_forall_admitsPreservation {P : Problem} :
-    P.AdmitsConeAvoidance ↔ ∀ C : Set ℕ, P.AdmitsPreservation {X | ¬ C.oracle ≤ᵀ X.oracle} := by
-  simp only [admitsConeAvoidance_iff, admitsPreservation_iff, Set.mem_ofPred_eq]
-  exact ⟨fun h C A hCA X hX hXA => h A C X hCA hX hXA,
-    fun h A C X hCA hX hXA => h C A hCA X hX hXA⟩
-
-/-- A problem admits low solutions exactly when it preserves every jump-bounded class
-`{X | X' ≤ᵀ g}`. -/
-theorem admitsLowSolutions_iff_forall_admitsPreservation {P : Problem} :
-    P.AdmitsLowSolutions ↔
-      ∀ g : ℕ →. ℕ, P.AdmitsPreservation {X | X.jump.oracle ≤ᵀ g} := by
-  simp only [admitsLowSolutions_iff, admitsPreservation_iff, Set.mem_ofPred_eq]
-  constructor
-  · intro h g B hBg X hX hXB
-    obtain ⟨Y, hY, hYB⟩ := h B X hX hXB
-    exact ⟨Y, hY, hYB.trans hBg⟩
-  · intro h A X hX hXA
-    exact h A.jump.oracle A (TuringReducible.refl _) X hX hXA
-
-end Problem
-
 /-- **General `ω`-model separation theorem** (Dzhafarov–Mummert, Theorem 4.6.13): if `C` is
 downward closed under Turing reducibility, `Q` admits preservation of `C`, and `P` does not, then
 there is a countable Turing ideal `S ⊆ C` satisfying `Q` and failing `P`. -/
@@ -106,7 +60,7 @@ theorem exists_isTuringIdeal_modelsProblem_not_modelsProblem {P Q : Problem} {C 
   push Not at hP
   obtain ⟨A₀, hA₀, X, hX, hXA₀, hno⟩ := hP
   obtain ⟨S, hTI, hcnt, hA₀S, hSC, hQS⟩ :=
-    exists_isTuringIdeal_mem_subset (P := Q) hA₀ hdown (fun A X hA => hQ A hA X)
+    exists_isTuringIdeal_mem_subset (P := Q) hA₀ hdown hQ
   refine ⟨S, hTI, hcnt, hSC, hQS, fun hPS => ?_⟩
   obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 hPS X hX (hTI.mem_of_turingReducible hA₀S hXA₀)
   exact hno Y hY (hSC (hTI.join_mem hYS hA₀S))

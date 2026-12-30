@@ -8,11 +8,9 @@ module
 public import TauCeti.Computability.Approximation.Jump
 public import TauCeti.SecondOrderArithmetic.OmegaModels.PA
 import Mathlib.Data.List.GetD
-import Mathlib.Order.Filter.Cofinite
 import TauCeti.Computability.Enumeration.Relative.Range
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.SingleOracle.BitString
-import TauCeti.Computability.SingleOracle.Limit
 
 /-!
 # The Jockusch–Stephan characterization of cohesiveness
@@ -32,7 +30,7 @@ produces an `X`-computable cohesive set.
 For the reverse direction, the **universal `COH` instance** `universalCohInst A` records in column
 `e` those stages `x` at which the bounded simulation of program `e` on its own code `e` against
 the `A`-computable jump approximation `A.jumpApproximation x` halts with output `0`. If `G` is
-cohesive for `universalCohInst A` and both `G` and `A` reduce to `X`, then an injective
+cohesive for `universalCohInst A`, `G` is `Σ⁰₁(X)`, and `A ≤ᵀ X`, then an injective
 `X`-computable enumeration of `G` produces an `X`-computable Boolean approximation whose pointwise
 limit is `X'`-computable and `2`-valued diagonally non-computable over `A'`.
 
@@ -44,15 +42,20 @@ limit is `X'`-computable and `2`-valued diagonally non-computable over `A'`.
 
 * `TauCeti.ReverseMathematics.exists_mem_solutions_coh_of_isPAOver_jump`: if `X'` is PA over `A'`,
   then `X` computes a cohesive set for every `COH` instance reducible to both `A` and `X`.
-* `TauCeti.ReverseMathematics.turingReducible_universalCohInst`: `universalCohInst A ≤ᵀ A`.
+* `TauCeti.ReverseMathematics.mem_universalCohInst_iff`,
+  `TauCeti.ReverseMathematics.turingReducible_universalCohInst`: membership characterization and
+  `universalCohInst A ≤ᵀ A`.
 * `TauCeti.ReverseMathematics.isPAOver_jump_of_mem_solutions_universalCohInst`,
   `TauCeti.ReverseMathematics.isPAOver_jump_join_of_mem_solutions_universalCohInst`: any solution
-  `G` to `universalCohInst A` forces `(G ⊕ A)'` to be PA over `A'`.
+  `G` to `universalCohInst A` forces `(G ⊕ A)'` (and `X'` whenever `G` is `Σ⁰₁(X)` and `A ≤ᵀ X`)
+  to be PA over `A'`.
 * `TauCeti.ReverseMathematics.isPAOver_jump_iff_forall_exists_mem_solutions_coh`,
   `TauCeti.ReverseMathematics.isPAOver_jump_join_iff_forall_exists_mem_solutions_coh`: the
   relativized Jockusch–Stephan characterization of `COH`.
-* `TauCeti.ReverseMathematics.exists_universal_coh_instance`: existence of universal `COH`
-  instances relative to every set `A`.
+* `TauCeti.ReverseMathematics.exists_mem_solutions_coh_of_mem_solutions_universalCohInst`,
+  `TauCeti.ReverseMathematics.exists_mem_solutions_coh_join_of_mem_solutions_universalCohInst`,
+  `TauCeti.ReverseMathematics.exists_universal_coh_instance`: universal property and existence of
+  universal `COH` instances relative to every set `A`.
 * `TauCeti.ReverseMathematics.Problem.coh_not_admitsLowSolutions`,
   `TauCeti.ReverseMathematics.Problem.coh_not_admitsComputableSolutions`: `COH` admits neither low
   nor computable solutions.
@@ -95,27 +98,17 @@ private theorem infSlice_append_or (R : Set ℕ) {σ : List Bool} (hσ : InfSlic
   · exact hm₁ x ((le_max_right m₀ m₁).trans hx) (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
   · exact hm₀ x ((le_max_left m₀ m₁).trans hx) (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
 
-private theorem isSigma_zero_pair_mem_iff_eq_true {A R : Set ℕ} (hRA : R.oracle ≤ᵀ A.oracle)
-    {α : Type*} [Primcodable α] {i x : α → ℕ} {b : α → Bool}
-    (hi : ComputableIn {A.oracle} i) (hx : ComputableIn {A.oracle} x)
-    (hb : ComputableIn {A.oracle} b) :
-    IsSigma A 0 fun a => Nat.pair (i a) (x a) ∈ R ↔ b a = true := by
-  have hR : IsSigma A 0 fun a => Nat.pair (i a) (x a) ∈ R :=
-    (isSigma_zero_mem_iff_turingReducible.2 hRA).preimage
-      (Primrec₂.natPair.computableIn.comp (hi.pair hx))
-  have hB : IsSigma A 0 fun a => b a = true :=
-    isSigma_zero_iff.2 ⟨b, hb, fun _ => Iff.rfl⟩
-  exact ((IsSigma.imp (isPi_zero_iff.2 hR) hB).and (IsSigma.imp (isPi_zero_iff.2 hB) hR)).of_eq
-    fun _ => Iff.symm iff_iff_implies_and_implies
-
 private theorem isPi_one_jump_infSlice {A R : Set ℕ} (hRA : R.oracle ≤ᵀ A.oracle) :
     IsPi A.jump 1 (InfSlice R) := by
   have hmem : IsSigma A 0 fun q : (List Bool × ℕ) × ℕ =>
       Nat.pair q.2 q.1.2 ∈ R ↔ q.1.1.getD q.2 false = true :=
-    isSigma_zero_pair_mem_iff_eq_true hRA ComputableIn.snd
-      (ComputableIn.snd.comp ComputableIn.fst)
-      (((Primrec.list_getD false).computableIn).comp
-        ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd))
+    ((isSigma_zero_mem_iff_turingReducible.2 hRA).preimage
+      (Primrec₂.natPair.computableIn.comp
+        (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst)))).iff
+      (isSigma_zero_iff.2 ⟨_,
+        (Primrec.list_getD false).computableIn.comp
+          ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd),
+        fun _ => Iff.rfl⟩)
   have hslice : IsSigma A 0 fun p : List Bool × ℕ =>
       ({i | Nat.pair i p.2 ∈ R} : Set ℕ).ExtendsBits p.1 :=
     (hmem.forall_lt (Primrec.list_length.computableIn.comp ComputableIn.fst)).of_eq fun p => by
@@ -166,9 +159,12 @@ private theorem isSigma_zero_cohStepProp {X R : Set ℕ} {g : ℕ → ℕ → Bo
     IsSigma X 0 fun q : (ℕ × ℕ) × ℕ => CohStepProp R g q.1 q.2 := by
   have hmat0 : IsSigma X 0 fun a : (ℕ × ℕ) × ℕ =>
       Nat.pair a.2 a.1.2 ∈ R ↔ g a.1.1 a.2 = true :=
-    isSigma_zero_pair_mem_iff_eq_true hRX ComputableIn.snd
-      (ComputableIn.snd.comp ComputableIn.fst)
-      (hg.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd))
+    ((isSigma_zero_mem_iff_turingReducible.2 hRX).preimage
+      (Primrec₂.natPair.computableIn.comp
+        (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst)))).iff
+      (isSigma_zero_iff.2 ⟨_,
+        hg.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd),
+        fun _ => Iff.rfl⟩)
   have hmat : IsSigma X 0 fun r : ((ℕ × ℕ) × ℕ) × ℕ =>
       Nat.pair r.2 r.1.2.unpair.2 ∈ R ↔ g r.1.2.unpair.1 r.2 = true :=
     hmat0.preimage
@@ -263,13 +259,20 @@ theorem universalCohInst_def (A : Set ℕ) :
           (Code.ofNatCode p.unpair.1) p.unpair.1).map Code.Halt.output = some 0} :=
   (rfl)
 
+/-- Membership in `universalCohInst A` at an arbitrary code `p`. -/
+theorem mem_universalCohInst_iff {A : Set ℕ} {p : ℕ} :
+    p ∈ universalCohInst A ↔
+      (Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
+        (Code.ofNatCode p.unpair.1) p.unpair.1).map Code.Halt.output = some 0 :=
+  Iff.rfl
+
 /-- Membership in column `e` of `universalCohInst A`. -/
 @[simp]
 theorem pair_mem_universalCohInst_iff {A : Set ℕ} {e x : ℕ} :
     Nat.pair e x ∈ universalCohInst A ↔
       (Code.evaln (fun z => some (A.jumpApproximation x z)) x
         (Code.ofNatCode e) e).map Code.Halt.output = some 0 := by
-  simp [universalCohInst]
+  simp [mem_universalCohInst_iff]
 
 /-- The universal `COH` instance `universalCohInst A` is Turing reducible to `A`. -/
 theorem turingReducible_universalCohInst (A : Set ℕ) :
@@ -289,17 +292,15 @@ theorem turingReducible_universalCohInst (A : Set ℕ) :
   exact isSigma_zero_mem_iff_turingReducible.1 <|
     isSigma_zero_iff.2 ⟨_, hcheck.computableIn.comp hrun, fun _ => by simp [universalCohInst]⟩
 
-/-- **Reverse direction of Jockusch–Stephan**: if `G` is cohesive for `universalCohInst A` and both
-`G` and `A` are Turing reducible to `X`, then `X'` has PA degree over `A'`. -/
+/-- **Reverse direction of Jockusch–Stephan**: if `G` is cohesive for `universalCohInst A`, `G` is
+c.e. in `X` (`IsSigma X 1 (· ∈ G)`), and `A ≤ᵀ X`, then `X'` has PA degree over `A'`. -/
 theorem isPAOver_jump_of_mem_solutions_universalCohInst {A G X : Set ℕ}
     (hG : G ∈ Problem.coh.solutions (universalCohInst A))
-    (hGX : G.oracle ≤ᵀ X.oracle) (hAX : A.oracle ≤ᵀ X.oracle) :
+    (hGX : IsSigma X 1 (· ∈ G)) (hAX : A.oracle ≤ᵀ X.oracle) :
     IsPAOver X.jump A.jump := by
   classical
   have hcoh := Problem.mem_solutions_coh.1 hG
-  obtain ⟨p, hpC, hpInj, hpRange⟩ :=
-    (isSigma_zero_mem_iff_turingReducible.2 hGX).one_of_zero.exists_injective_computableIn_range
-      hcoh.infinite
+  obtain ⟨p, hpC, hpInj, hpRange⟩ := hGX.exists_injective_computableIn_range hcoh.infinite
   have hpG : ∀ n, p n ∈ G := fun n => hpRange ▸ Set.mem_range_self n
   have hpTend : Tendsto p atTop atTop := hpInj.nat_tendsto_atTop
   let approx : ℕ → ℕ → Bool := fun n e => decide (Nat.pair e (p n) ∈ universalCohInst A)
@@ -307,21 +308,17 @@ theorem isPAOver_jump_of_mem_solutions_universalCohInst {A G X : Set ℕ}
     (((universalCohInst A).turingReducible_iff_computableIn_decide_mem X.oracle).1
       ((turingReducible_universalCohInst A).trans hAX)).comp
       (Primrec₂.natPair.computableIn.comp (ComputableIn.snd.pair (hpC.comp ComputableIn.fst)))
-  obtain ⟨d, hd⟩ := hcoh.exists_eventually_decide_mem hpTend hpG
+  obtain ⟨d, hd⟩ := hcoh.exists_eventually_decide_mem hpTend (Eventually.of_forall hpG)
   have hconv : Converges approx d :=
     converges_iff_eventually.2 fun e => (hd e).mono fun _ hn => by simpa [approx] using hn
   refine (isPAOver_iff_exists_computableIn_DNC2 X.jump A.jump).2
     ⟨d, hconv.computableIn_jump happroxC, isDNC2_iff.2 fun c hc => ?_⟩
-  have hσ : Converges (fun s z => some (A.jumpApproximation s z)) (Code.setAnswers A.jump) :=
-    converges_iff_eventually.2 fun z =>
-      (converges_iff_eventually.1 A.converges_jumpApproximation z).mono
-        fun _ hs => by simp [Code.setAnswers_apply, hs]
-  obtain ⟨h, hout, hevRun⟩ := Code.exists_eventually_evaln_eq_some_of_mem_eval
-    (t := id) (by simp) hσ tendsto_id (hc ▸ Part.mem_some _)
+  obtain ⟨h, hout, hevRun⟩ :=
+    A.exists_eventually_evaln_jumpApproximation_eq_some_of_mem_eval (t := fun s => s)
+      tendsto_id (hc ▸ Part.mem_some _)
   obtain ⟨n, hrun, hdn⟩ :=
     ((hpTend.eventually hevRun).and (converges_iff_eventually.1 hconv c.encodeCode)).exists
   have hmem : Nat.pair c.encodeCode (p n) ∈ universalCohInst A ↔ (d c.encodeCode).toNat = 0 := by
-    dsimp only [id_eq] at hrun
     rw [pair_mem_universalCohInst_iff, Code.ofNatCode_encodeCode, hrun, Option.map_some,
       Option.some.injEq, hout]
   have hself : d c.encodeCode = decide ((d c.encodeCode).toNat = 0) :=
@@ -335,7 +332,8 @@ theorem isPAOver_jump_join_of_mem_solutions_universalCohInst {A G : Set ℕ}
     (hG : G ∈ Problem.coh.solutions (universalCohInst A)) :
     IsPAOver (G.join A).jump A.jump :=
   isPAOver_jump_of_mem_solutions_universalCohInst hG
-    Set.turingReducible_join_left Set.turingReducible_join_right
+    (isSigma_zero_mem_iff_turingReducible.2 Set.turingReducible_join_left).one_of_zero
+    Set.turingReducible_join_right
 
 /-- **Jockusch–Stephan characterization of `COH`** when `A ≤ᵀ X`: `X'` has PA degree over `A'`
 if and only if `X` computes a cohesive set for every `A`-computable instance of `COH`. -/
@@ -347,7 +345,8 @@ theorem isPAOver_jump_iff_forall_exists_mem_solutions_coh {A X : Set ℕ}
   ⟨fun hPA _ hRA => exists_mem_solutions_coh_of_isPAOver_jump hPA hRA (hRA.trans hAX),
    fun hall =>
       let ⟨_, hG, hGX⟩ := hall (universalCohInst A) (turingReducible_universalCohInst A)
-      isPAOver_jump_of_mem_solutions_universalCohInst hG hGX hAX⟩
+      isPAOver_jump_of_mem_solutions_universalCohInst hG
+        (isSigma_zero_mem_iff_turingReducible.2 hGX).one_of_zero hAX⟩
 
 /-- **Jockusch–Stephan characterization of `COH`** (Dzhafarov–Mummert, Theorem 8.4.13): for any
 sets `A` and `X`, `(X ⊕ A)'` has PA degree over `A'` if and only if `X ⊕ A` computes a cohesive
@@ -358,6 +357,25 @@ theorem isPAOver_jump_join_iff_forall_exists_mem_solutions_coh (A X : Set ℕ) :
         ∃ G ∈ Problem.coh.solutions R, G.oracle ≤ᵀ (X.join A).oracle :=
   isPAOver_jump_iff_forall_exists_mem_solutions_coh Set.turingReducible_join_right
 
+/-- **Universal property of `universalCohInst A`**: if `G` is cohesive for `universalCohInst A`,
+`G` is `Σ⁰₁(X)`, and `A ≤ᵀ X`, then `X` computes a cohesive set for every `A`-computable instance
+of `COH`. -/
+theorem exists_mem_solutions_coh_of_mem_solutions_universalCohInst {A G X R : Set ℕ}
+    (hG : G ∈ Problem.coh.solutions (universalCohInst A))
+    (hGX : IsSigma X 1 (· ∈ G)) (hAX : A.oracle ≤ᵀ X.oracle) (hRA : R.oracle ≤ᵀ A.oracle) :
+    ∃ G' ∈ Problem.coh.solutions R, G'.oracle ≤ᵀ X.oracle :=
+  exists_mem_solutions_coh_of_isPAOver_jump
+    (isPAOver_jump_of_mem_solutions_universalCohInst hG hGX hAX) hRA (hRA.trans hAX)
+
+/-- Every solution `G` to `universalCohInst A`, joined with `A`, computes a solution to every
+`A`-computable instance of `COH`. -/
+theorem exists_mem_solutions_coh_join_of_mem_solutions_universalCohInst {A G R : Set ℕ}
+    (hG : G ∈ Problem.coh.solutions (universalCohInst A)) (hRA : R.oracle ≤ᵀ A.oracle) :
+    ∃ G' ∈ Problem.coh.solutions R, G'.oracle ≤ᵀ (G.join A).oracle :=
+  exists_mem_solutions_coh_of_mem_solutions_universalCohInst hG
+    (isSigma_zero_mem_iff_turingReducible.2 Set.turingReducible_join_left).one_of_zero
+    Set.turingReducible_join_right hRA
+
 /-- **Universal instances of `COH`** (Dzhafarov–Mummert, Corollary 8.4.14): relative to every set
 `A`, there is an `A`-computable instance `R` of `COH` such that every solution `G` to `R`, joined
 with `A`, computes a solution to every `A`-computable instance of `COH`. -/
@@ -365,9 +383,8 @@ theorem exists_universal_coh_instance (A : Set ℕ) :
     ∃ R : Set ℕ, R.oracle ≤ᵀ A.oracle ∧
       ∀ G ∈ Problem.coh.solutions R, ∀ R' : Set ℕ, R'.oracle ≤ᵀ A.oracle →
         ∃ G' ∈ Problem.coh.solutions R', G'.oracle ≤ᵀ (G.join A).oracle :=
-  ⟨universalCohInst A, turingReducible_universalCohInst A, fun _ hG =>
-    (isPAOver_jump_join_iff_forall_exists_mem_solutions_coh A _).1
-      (isPAOver_jump_join_of_mem_solutions_universalCohInst hG)⟩
+  ⟨universalCohInst A, turingReducible_universalCohInst A, fun _ hG _ hRA =>
+    exists_mem_solutions_coh_join_of_mem_solutions_universalCohInst hG hRA⟩
 
 namespace Problem
 

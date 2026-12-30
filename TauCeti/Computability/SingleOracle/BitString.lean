@@ -10,6 +10,7 @@ public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.List.Infix
@@ -59,6 +60,8 @@ This file develops the three components of that finite-extension machinery:
   answering `none` beyond `σ.length`.
 * `TauCeti.Oracle.Single.Code.prefixJoinAnswers`: partial oracle answers for the parity join of
   a finite binary prefix `σ` (even addresses) with a set oracle `X` (odd addresses).
+* `TauCeti.Oracle.Single.Code.guardedEvalnJoinBits`: bounded evaluation against
+  `bitAnswers (X.joinBits τ)` guarded by the prefix check `σ <+: τ`.
 * `TauCeti.Oracle.Single.Code.HasConvergentExt`: existence of a finite binary extension of `β` on
   which `c` halts at `x`.
 * `TauCeti.Oracle.Single.Code.findConvergentExt`: partial recursive search returning a convergent
@@ -84,6 +87,11 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`: use bound,
   persistence of evaluation and agreement, soundness, and completeness of bounded evaluation on
   binary oracle strings.
+* `TauCeti.Oracle.Single.Code.exists_prefix_evaln_bitAnswers_joinBits_of_mem_eval_join`,
+  `TauCeti.Oracle.Single.Code.guardedEvalnJoinBits_eq_some_iff`,
+  `TauCeti.Oracle.Single.Code.computableIn_guardedEvalnJoinBits`: finite-prefix capture of
+  evaluations against a parity join `A ⊕ X`, and `X`-computability of prefix-guarded bounded
+  evaluation against `X.joinBits τ`.
 * `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul`,
   `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul_add_one`,
   `TauCeti.Oracle.Single.Code.prefixJoinAnswers_of_prefix`,
@@ -530,6 +538,77 @@ theorem exists_append_evaln_bitAnswers_of_mem_eval_oracle {A : Set ℕ} {σ : Li
     have hlen : (σ ++ δ).length = m := by simp [hδ, τ]
     exact (Set.mem_Iio.1 hz).trans_le (huse.trans ((le_max_right _ _).trans_eq hlen.symm))
   exact setAnswers_eq_bitAnswers_of_extendsBits hAτ hzlen
+
+/-- **Finite-prefix capture for parity joins.** If `A` extends `σ` and
+`y ∈ eval (A.join X).oracle c n`, then `σ` has a prefix extension `τ` extended by `A` such that
+bounded evaluation against `bitAnswers (X.joinBits τ)` halts within fuel `τ.length` and outputs
+`y`. -/
+theorem exists_prefix_evaln_bitAnswers_joinBits_of_mem_eval_join {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {c : Code} {n y : ℕ} (hy : y ∈ eval (A.join X).oracle c n) :
+    ∃ (τ : List Bool) (d : Halt), σ <+: τ ∧ A.ExtendsBits τ ∧
+      evaln (bitAnswers (X.joinBits τ)) τ.length c n = some d ∧ d.output = y := by
+  classical
+  obtain ⟨δ, fuel, d, hδ, hd, hout⟩ :=
+    exists_append_evaln_bitAnswers_of_mem_eval_oracle hA.join_joinBits hy
+  let m := max (max σ.length fuel) (X.joinBits σ ++ δ).length
+  let τ := (List.range m).map fun z => decide (z ∈ A)
+  have hστ : σ <+: τ := hA.prefix_map_range ((le_max_left _ _).trans (le_max_left _ _))
+  have hAτ : A.ExtendsBits τ := Set.extendsBits_map_range A m
+  have hpre : X.joinBits σ ++ δ <+: X.joinBits τ :=
+    hδ.prefix_of_length_le hAτ.join_joinBits (by simp [τ, m]; omega)
+  have hfuel : fuel ≤ τ.length := by
+    simp only [τ, List.length_map, List.length_range]
+    exact (le_max_right _ _).trans (le_max_left _ _)
+  exact ⟨τ, d, hστ, hAτ, evaln_mono hfuel (evaln_bitAnswers_of_prefix hpre hd), hout⟩
+
+/-- Prefix-guarded bounded evaluation of `c` on input `n` against the interleaved finite oracle
+`X.joinBits τ` within fuel `k`, returning `none` unless `σ <+: τ`. -/
+noncomputable def guardedEvalnJoinBits (X : Set ℕ) (σ τ : List Bool) (k : ℕ) (c : Code) (n : ℕ) :
+    Option Halt :=
+  cond (decide (σ <+: τ)) (evaln (bitAnswers (X.joinBits τ)) k c n) none
+
+/-- Unfolding `guardedEvalnJoinBits`. -/
+theorem guardedEvalnJoinBits_def (X : Set ℕ) (σ τ : List Bool) (k : ℕ) (c : Code) (n : ℕ) :
+    guardedEvalnJoinBits X σ τ k c n =
+      cond (decide (σ <+: τ)) (evaln (bitAnswers (X.joinBits τ)) k c n) none :=
+  (rfl)
+
+/-- `guardedEvalnJoinBits` returns `some d` exactly when `σ <+: τ` and bounded evaluation against
+`bitAnswers (X.joinBits τ)` halts with record `d`. -/
+theorem guardedEvalnJoinBits_eq_some_iff (X : Set ℕ) (σ τ : List Bool) (k : ℕ) (c : Code) (n : ℕ)
+    (d : Halt) :
+    guardedEvalnJoinBits X σ τ k c n = some d ↔
+      σ <+: τ ∧ evaln (bitAnswers (X.joinBits τ)) k c n = some d := by
+  by_cases hp : σ <+: τ <;> simp [guardedEvalnJoinBits, hp]
+
+/-- `guardedEvalnJoinBits X` is uniformly computable in `{X.oracle}`. -/
+theorem computableIn_guardedEvalnJoinBits (X : Set ℕ) :
+    ComputableIn {X.oracle} fun p : List Bool × List Bool × ℕ × Code × ℕ =>
+      guardedEvalnJoinBits X p.1 p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2 := by
+  have hpref : Primrec fun p : List Bool × List Bool × ℕ × Code × ℕ => decide (p.1 <+: p.2.1) :=
+    (List.primrecRel_isPrefix.comp fst (fst.comp snd)).decide
+  have hrest : Primrec fun p : List Bool × List Bool × ℕ × Code × ℕ =>
+      (p.2.2.1, p.2.2.2.1, p.2.2.2.2) :=
+    snd.comp snd
+  have hargs : ComputableIn {X.oracle} fun p : List Bool × List Bool × ℕ × Code × ℕ =>
+      (X.joinBits p.2.1, p.2.2.1, p.2.2.2.1, p.2.2.2.2) :=
+    (X.computableIn_joinBits.comp (ComputableIn.fst.comp ComputableIn.snd)).pair
+      hrest.computableIn
+  have hrun : ComputableIn {X.oracle} fun p : List Bool × List Bool × ℕ × Code × ℕ =>
+      evaln (bitAnswers (X.joinBits p.2.1)) p.2.2.1 p.2.2.2.1 p.2.2.2.2 :=
+    ComputableIn.comp (f := fun q : List Bool × ℕ × Code × ℕ =>
+        evaln (bitAnswers q.1) q.2.1 q.2.2.1 q.2.2.2)
+      (g := fun p : List Bool × List Bool × ℕ × Code × ℕ =>
+        (X.joinBits p.2.1, p.2.2.1, p.2.2.2.1, p.2.2.2.2))
+      primrec_evaln_bitAnswers.computableIn hargs
+  have hcond : Primrec fun r : Bool × Option Halt => cond r.1 r.2 none :=
+    cond fst snd (const none)
+  exact ComputableIn.comp
+    (f := fun r : Bool × Option Halt => cond r.1 r.2 none)
+    (g := fun p : List Bool × List Bool × ℕ × Code × ℕ =>
+      (decide (p.1 <+: p.2.1),
+        evaln (bitAnswers (X.joinBits p.2.1)) p.2.2.1 p.2.2.2.1 p.2.2.2.2))
+    hcond.computableIn (hpref.computableIn.pair hrun)
 
 /-- `HasConvergentExt c x β` holds when some finite binary extension `β ++ δ` makes bounded
 evaluation of `c` at `x` succeed at some fuel `k`. -/

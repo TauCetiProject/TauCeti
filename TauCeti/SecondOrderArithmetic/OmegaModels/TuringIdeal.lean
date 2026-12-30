@@ -404,15 +404,13 @@ private theorem dovetailChain_mem {C : Set (Set ℕ)} {P : ReverseMathematics.Pr
     · exact ih
 
 /-- **Dovetailing construction of a countable Turing ideal inside a downward-closed class**:
-if `C` is downward closed under Turing reducibility, contains `A₀`, and for every `A ∈ C` and
-every `A`-computable instance `X ∈ P.instances` admits a solution `Y ∈ P.solutions X` with
-`Y ⊕ A ∈ C`, then there is a countable Turing ideal `S ⊆ C` containing `A₀` and satisfying `P`
-(`ReverseMathematics.ModelsProblem S P`) [DM, Thm. 4.6.13]. -/
+if `C` is downward closed under Turing reducibility, contains `A₀`, and `P` admits preservation of
+`C` (`P.AdmitsPreservation C`), then there is a countable Turing ideal `S ⊆ C` containing `A₀` and
+satisfying `P` (`ReverseMathematics.ModelsProblem S P`) [DM, Thm. 4.6.13]. -/
 theorem exists_isTuringIdeal_mem_subset {C : Set (Set ℕ)} {P : ReverseMathematics.Problem}
     {A₀ : Set ℕ} (hA₀ : A₀ ∈ C)
     (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → X.oracle ≤ᵀ Y.oracle → X ∈ C)
-    (hstep : ∀ ⦃A X : Set ℕ⦄, A ∈ C → X ∈ P.instances → X.oracle ≤ᵀ A.oracle →
-      ∃ Y ∈ P.solutions X, Y.join A ∈ C) :
+    (hP : P.AdmitsPreservation C) :
     ∃ S : Set (Set ℕ), IsTuringIdeal S ∧ S.Countable ∧ A₀ ∈ S ∧ S ⊆ C ∧
       ReverseMathematics.ModelsProblem S P := by
   let A := dovetailChain C P A₀
@@ -431,7 +429,8 @@ theorem exists_isTuringIdeal_mem_subset {C : Set (Set ℕ)} {P : ReverseMathemat
     have hXAn : X.oracle ≤ᵀ (A n).oracle :=
       hm.trans (Nat.rel_of_forall_rel_succ_of_le TuringReducible (f := fun i => (A i).oracle)
         (dovetailChain_turingReducible_succ C P A₀) (Nat.left_le_pair m e.encodeCode))
-    obtain ⟨Y, hY, hYC⟩ := hstep (dovetailChain_mem hA₀ n) hXI hXAn
+    obtain ⟨Y, hY, hYC⟩ := (ReverseMathematics.Problem.admitsPreservation_iff.1 hP) _
+      (dovetailChain_mem hA₀ n) _ hXI hXAn
     have he' : TauCeti.Oracle.Single.Code.eval (A (Nat.unpair n).1).oracle
         (TauCeti.Oracle.Single.Code.ofNatCode (Nat.unpair n).2) = X.oracle := by
       simpa [n, Nat.unpair_pair, TauCeti.Oracle.Single.Code.ofNatCode_encodeCode] using he
