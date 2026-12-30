@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Projection
 import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
 
 /-!
@@ -204,13 +205,11 @@ theorem sq_hilbertSchmidtNorm_commutator_starProjection (T : E →L[𝕜] E) (K 
       (Kᗮ.starProjection * T * K.starProjection).hilbertSchmidtNorm ^ 2 +
         (Kᗮ.starProjection * adjoint T * K.starProjection).hilbertSchmidtNorm ^ 2 := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
-  obtain ⟨_, d, -⟩ := exists_hilbertBasis 𝕜 K
-  -- Composing with `P` on the right factors through the finite-dimensional space `K`.
-  have hfin (X : E →L[𝕜] E) : (X * K.starProjection).hilbertSchmidtEnergy b ≠ ∞ := by
-    rw [mul_def, Submodule.starProjection, ← comp_assoc,
-      hilbertSchmidtEnergy_comp_coisometry _ _ (fun x ↦ by
-        simp [Submodule.adjoint_orthogonalProjectionOnto]) b d]
-    exact hilbertSchmidtEnergy_ne_top _ d
+  -- Composing with `P` on the right preserves the finite energy of `P`.
+  have hfin (X : E →L[𝕜] E) : (X * K.starProjection).hilbertSchmidtEnergy b ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp)
+      ((K.hilbertSchmidtEnergy_starProjection_ne_top_iff b).2 ‹_›))
+      (hilbertSchmidtEnergy_comp_le_left X _ b)
   have hsa : star K.starProjection = K.starProjection := (isSelfAdjoint_starProjection K).star_eq
   -- `P T = (T† P)†` and `T P` have finite energy, hence so does the commutator.
   have hPT : (K.starProjection * T).hilbertSchmidtEnergy b ≠ ∞ := by

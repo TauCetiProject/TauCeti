@@ -33,8 +33,8 @@ contains `y` exactly when `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some `K` and e
   `C`.
 * `ContinuousLinearMap.finiteDimensional_sqrtRange_iff`: the range of `C^{1/2}` is
   finite-dimensional exactly when its closure is.
-* `ContinuousLinearMap.IsPositive.sqrtRange_smul`: the range of `C^{1/2}` does not change when `C`
-  is scaled by a positive factor.
+* `ContinuousLinearMap.sqrtRange_smul`: the range of `C^{1/2}` does not change when a self-adjoint
+  `C` is scaled by a positive factor.
 * `ContinuousLinearMap.IsPositive.mem_sqrtRange_iff_exists_sq_norm_inner_le`: membership in
   `sqrtRange C` as a bound by the quadratic form of `C`.
 * `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff`: inclusion of two such ranges as a
@@ -96,6 +96,13 @@ theorem finiteDimensional_sqrtRange_iff (C : E →L[𝕜] E) :
     (Submodule.isClosed_of_finiteDimensional C.sqrtRange).submodule_topologicalClosure_eq]
   exact h
 
+/-- Scaling a self-adjoint operator by `a > 0` does not change the range of its square root. -/
+theorem sqrtRange_smul (C : E →L[𝕜] E) (hC : IsSelfAdjoint C) {a : ℝ} (ha : 0 < a) :
+    (a • C).sqrtRange = C.sqrtRange := by
+  rw [sqrtRange_def, sqrtRange_def, C.cfc_sqrt_smul hC ha.le, ← algebraMap_smul 𝕜 √a,
+    toLinearMap_smul]
+  exact LinearMap.range_smul _ _ (by simpa using (Real.sqrt_pos.2 ha).ne')
+
 /-- The square root of the operator `0` has range `0`. -/
 @[simp]
 theorem sqrtRange_zero : (0 : E →L[𝕜] E).sqrtRange = ⊥ := by
@@ -117,12 +124,6 @@ theorem range_le_sqrtRange (hC : C.IsPositive) : C.range ≤ C.sqrtRange := by
   rintro _ ⟨x, rfl⟩
   exact hC.apply_mem_sqrtRange x
 
-/-- Scaling a positive operator by `a > 0` does not change the range of its square root. -/
-theorem sqrtRange_smul (hC : C.IsPositive) {a : ℝ} (ha : 0 < a) :
-    (a • C).sqrtRange = C.sqrtRange := by
-  rw [sqrtRange_def, sqrtRange_def, hC.cfc_sqrt_smul ha.le, ← algebraMap_smul 𝕜 √a,
-    toLinearMap_smul]
-  exact LinearMap.range_smul _ _ (by simpa using (Real.sqrt_pos.2 ha).ne')
 
 /-- For a positive operator `C`, a vector `y` lies in the range of `C^{1/2}` exactly when the
 functional `⟪y, ·⟫` is bounded by the quadratic form of `C`: `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some

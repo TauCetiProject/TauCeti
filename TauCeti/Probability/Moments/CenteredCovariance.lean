@@ -110,6 +110,13 @@ theorem centeredCovariance_of_not_memLp {X : Ω → H}
   exact (memLp_map_measure_iff (by fun_prop) hm).2
     ((memLp_map_measure_iff aestronglyMeasurable_id (hm.sub_const _)).1 h)
 
+/-- The centered covariance operator of a random element `X` is that of its law. -/
+theorem centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
+    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
+  rw [centeredCovariance_def, centeredCovariance_def, integral_map hX aestronglyMeasurable_id,
+    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+  rfl
+
 variable [IsFiniteMeasure μ]
 
 /-- The law of the centered random element `X - E X` has a finite second moment. -/
@@ -156,13 +163,6 @@ Mathlib's centered covariance form `ProbabilityTheory.covarianceBilin ν`. -/
 theorem inner_centeredCovariance_id_eq_covarianceBilin (ν : Measure H) [IsFiniteMeasure ν]
     (x y : H) : ⟪centeredCovariance ν id x, y⟫ = covarianceBilin ν x y := by
   rw [inner_centeredCovariance_eq_covarianceBilin ν aemeasurable_id, Measure.map_id]
-
-/-- The centered covariance operator of a random element `X` is that of its law. -/
-theorem centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
-    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
-  refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
-  rw [inner_centeredCovariance_id_eq_covarianceBilin,
-    inner_centeredCovariance_eq_covarianceBilin μ hX]
 
 /-- The centered covariance operator maps `x` to `E ⟪X - m, x⟫ (X - m)`. -/
 theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :
