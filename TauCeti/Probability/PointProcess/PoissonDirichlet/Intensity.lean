@@ -170,7 +170,7 @@ theorem map_const_mul_zetaIntensity (ζ : ℝ) {s : ℝ} (hs : 0 < s) :
   have hA' : MeasurableSet ((s * ·) ⁻¹' A) := hA.preimage (by fun_prop)
   -- The indicator of the preimage is the indicator of `A` after the substitution `x ↦ s * x`.
   have hind (x : ℝ) : ((s * ·) ⁻¹' A).indicator (1 : ℝ → ℝ≥0∞) x = A.indicator 1 (s * x) := by
-    simp only [indicator_apply, mem_preimage, Pi.one_apply]
+    classical simp only [indicator_apply, mem_preimage, Pi.one_apply]
   rw [Measure.map_apply (by fun_prop) hA, ← lintegral_indicator_one hA', h, smul_apply, smul_eq_mul,
     ← lintegral_indicator_one hA, h]
   simp only [hind]
