@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.SymmetricPower
+public import TauCeti.RingTheory.Polynomial.SymmetricPower.Cons
 
 /-!
 # Unordered pairs in elementary symmetric coordinates
@@ -13,13 +13,36 @@ public import TauCeti.RingTheory.Polynomial.SymmetricPower
 The elementary symmetric chart `Sym.coeffEquiv K 2` sends the pair `x ::ₛ y ::ₛ .nil` to the lower
 coefficients `(x y, -(x + y))` of `(X - x) (X - y)` (`Sym.coeffEquiv_pair`), and the monic
 polynomial of `s : Sym K 2` is `X² + w₁ X + w₀` in the coordinates `w` of `s`
-(`Sym.eval_toMonic_two`). The derivative of the chart is in
-`TauCeti.Analysis.Polynomial.SymmetricPower.Pair`.
+(`Sym.eval_toMonic_two`). The derivatives of the chart in the two points are the vectors `(y, -1)`
+and `(x, -1)` (`TauCeti.rootDeriv_pair_zero`, `TauCeti.rootDeriv_pair_one`); the analytic statement
+is in `TauCeti.Analysis.Polynomial.SymmetricPower.Pair`.
 -/
 
 public section
 
 open Polynomial
+
+namespace TauCeti
+
+variable {R : Type*} [CommRing R]
+
+/-- The derivative of the elementary symmetric coordinates of the pair `{x, y}` in `x`. -/
+@[simp]
+theorem rootDeriv_pair_zero (x y : R) : rootDeriv ![x, y] 0 = ![y, -1] := by
+  funext k
+  have h : (Finset.univ.erase 0 : Finset (Fin 2)) = {1} := by decide
+  rw [rootDeriv_apply, h, Lagrange.nodal_eq, Finset.prod_singleton]
+  fin_cases k <;> simp [coeff_X, coeff_C]
+
+/-- The derivative of the elementary symmetric coordinates of the pair `{x, y}` in `y`. -/
+@[simp]
+theorem rootDeriv_pair_one (x y : R) : rootDeriv ![x, y] 1 = ![x, -1] := by
+  funext k
+  have h : (Finset.univ.erase 1 : Finset (Fin 2)) = {0} := by decide
+  rw [rootDeriv_apply, h, Lagrange.nodal_eq, Finset.prod_singleton]
+  fin_cases k <;> simp [coeff_X, coeff_C]
+
+end TauCeti
 
 namespace Sym
 
