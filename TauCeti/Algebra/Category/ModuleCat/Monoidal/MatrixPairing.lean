@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
 import Mathlib.Tactic.LinearCombination
@@ -311,10 +310,11 @@ theorem finTwoPairingNeg_eq_rescale (A : Rˣ) :
   refine ExactPairing.ext_of_evaluation_eq _ _ ?_
   rw [ExactPairing.rescale_evaluation]
   refine ModuleCat.hom_ext (TensorProduct.ext' fun x y ↦ ?_)
+  rw [ModuleCat.hom_smul, LinearMap.smul_apply]
   refine (finTwoPairingNeg_evaluation_apply_tmul b A x y).trans ?_
-  refine Eq.trans ?_ (congrArg ((((-A)⁻¹ : Rˣ) : R) * ·)
+  refine Eq.trans ?_ (congrArg (fun r : R ↦ (((-A)⁻¹ : Rˣ) : R) • r)
     (finTwoPairing_evaluation_apply_tmul b (-A ^ 2) x y)).symm
-  rw [inv_neg, Units.val_neg, Units.val_neg, Units.val_pow_eq_pow_val]
+  simp only [smul_eq_mul, inv_neg, Units.val_neg, Units.val_pow_eq_pow_val]
   linear_combination (-(A : R) * (b.repr x 0 * b.repr y 1)) * A.inv_mul
 
 /-- At `q = -A²` the evaluation followed by the coevaluation is the same for the two self-dualities

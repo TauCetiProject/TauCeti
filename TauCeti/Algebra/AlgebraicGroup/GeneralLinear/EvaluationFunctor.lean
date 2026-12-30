@@ -182,7 +182,8 @@ theorem evaluationFunctorCompRestrictIso_hom_app (X : TLDetCat R (-2 : R)) :
         (determinantGroupLike R 2 ^ X.detExponent).line ≫
       ((((restrictSpecialLinear R 2).mapTensorPowIso V₂ X.strands).hom ≫
           tensorPowMap (standardRestrictIso R 2).inv X.strands ≫
-            (SpecialLinear.evaluationFunctorObjOfIso R X.strands).inv) ⊗ₘ
+            ((SpecialLinear.evaluationFunctor R).temperleyLiebObjIso
+              (SpecialLinear.evaluationFunctorObjIso R) X.strands).inv) ⊗ₘ
         ((TLDetCat.Lines.ofGroupLike _
           (SpecialLinear.mapGroupLike_coordinateMap_determinantGroupLike R 2)).iso
             X.detExponent).hom) ≫
@@ -190,9 +191,10 @@ theorem evaluationFunctorCompRestrictIso_hom_app (X : TLDetCat R (-2 : R)) :
   have h : tensorPowMap (SpecialLinear.evaluationFunctorObjIso R ≪≫ standardRestrictIso R 2).inv
         X.strands ≫ (TLCat.mapObjIso (SpecialLinear.evaluationFunctor R) X.strands).inv =
       tensorPowMap (standardRestrictIso R 2).inv X.strands ≫
-        (SpecialLinear.evaluationFunctorObjOfIso R X.strands).inv := by
+        ((SpecialLinear.evaluationFunctor R).temperleyLiebObjIso
+          (SpecialLinear.evaluationFunctorObjIso R) X.strands).inv := by
     rw [Iso.trans_inv, tensorPowMap_comp, Category.assoc,
-      SpecialLinear.evaluationFunctorObjOfIso_inv]
+      Functor.temperleyLiebObjIso_inv]
   rw [← h]
   -- The object, the lines and the isomorphisms of `detPowerData` are the ones in the statement, by
   -- definition; see `detPowerData_gen`, `detPowerData_obj`, `detPowerData_genIso` and

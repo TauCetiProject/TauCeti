@@ -16,6 +16,11 @@ The object `of n` of the Temperley–Lieb category `TauCeti.TLCat R δ` is the `
 `of 1`, and the isomorphisms `tensorPowAddIso` between tensor powers of `of 1` are the transports
 along equalities of objects. So a strong monoidal functor sends `of n` to the `n`-th tensor power of
 its value on `of 1`, compatibly with the addition of numbers of points.
+
+If the value on `of 1` is identified with an object `V`, then the value on `of n` is identified with
+the `n`-th tensor power of `V` (`CategoryTheory.Functor.temperleyLiebObjIso`), and monoidal natural
+transformations are compatible with these identifications
+(`CategoryTheory.NatTrans.app_comp_temperleyLiebObjIso_hom`).
 -/
 
 public section
@@ -149,3 +154,46 @@ theorem tensorPowAddIso_hom_comp_mapObjIso_inv (m n : ℕ) :
     Iso.hom_inv_id, id_tensorHom_id, Category.id_comp, Category.comp_id]
 
 end TauCeti.TLCat
+
+/-! ### Functors with a prescribed value on one point -/
+
+namespace CategoryTheory
+
+open TauCeti TauCeti.TLCat
+
+universe u
+
+variable {R : Type u} [CommRing R] {δ : R} {D : Type*} [Category* D] [MonoidalCategory D]
+
+namespace Functor
+
+variable (F : TLCat R δ ⥤ D) [F.Monoidal] {V : D} (e : F.obj (of 1) ≅ V)
+
+/-- A strong monoidal functor out of the Temperley–Lieb category whose value on `of 1` is identified
+with `V` sends `of n` to the `n`-th tensor power of `V`. -/
+noncomputable def temperleyLiebObjIso (n : ℕ) : F.obj (of n) ≅ tensorPow V n :=
+  mapObjIso F n ≪≫ tensorPowMapIso e n
+
+theorem temperleyLiebObjIso_hom (n : ℕ) :
+    (F.temperleyLiebObjIso e n).hom = (mapObjIso F n).hom ≫ tensorPowMap e.hom n := by
+  rw [temperleyLiebObjIso, Iso.trans_hom, tensorPowMapIso_hom]
+
+theorem temperleyLiebObjIso_inv (n : ℕ) :
+    (F.temperleyLiebObjIso e n).inv = tensorPowMap e.inv n ≫ (mapObjIso F n).inv := by
+  rw [temperleyLiebObjIso, Iso.trans_inv, tensorPowMapIso_inv]
+
+end Functor
+
+/-- A monoidal natural transformation compatible with the identifications of the values on `of 1`
+with `V` is compatible with the identifications of the values on `of n` with the tensor powers of
+`V`. -/
+@[reassoc]
+theorem NatTrans.app_comp_temperleyLiebObjIso_hom {F G : TLCat R δ ⥤ D} [F.Monoidal] [G.Monoidal]
+    {V : D} {e : F.obj (of 1) ≅ V} {e' : G.obj (of 1) ≅ V} (τ : F ⟶ G) [τ.IsMonoidal]
+    (h : τ.app (of 1) ≫ e'.hom = e.hom) (n : ℕ) :
+    τ.app (of n) ≫ (G.temperleyLiebObjIso e' n).hom = (F.temperleyLiebObjIso e n).hom := by
+  simp only [Functor.temperleyLiebObjIso_hom, mapObjIso_hom, Category.assoc, ← h,
+    tensorPowMap_comp]
+  rw [← τ.naturality_assoc, NatTrans.app_tensorPow_comp_mapTensorPowIso_hom_assoc]
+
+end CategoryTheory

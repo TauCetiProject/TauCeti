@@ -16,11 +16,11 @@ of `M` with closed circle `δ` determines an `R`-linear strong monoidal functor 
 Temperley–Lieb category `TauCeti.TLCat R δ` to `R`-modules, which sends `n` boundary points to the
 `n`-th tensor power of `M`. This file treats two families of self-dualities.
 
-* For a unit `q` and `δ = q + q⁻¹`, the functor `TauCeti.TLCat.evaluationFunctor` sends the cap to
+* For a unit `q` and `δ = q + q⁻¹`, the functor `Module.Basis.temperleyLiebFunctor` sends the cap to
   the bilinear form with matrix `!![0, q; 1, 0]`.
-* For a unit `A` and `δ = -A² - A⁻²`, the functor `TauCeti.TLCat.evaluationFunctorNeg` sends the cap
-  to the bilinear form with matrix `!![0, A; -A⁻¹, 0]`. For `A = 1` this form is alternating, and
-  the functor is the one underlying the evaluation functor
+* For a unit `A` and `δ = -A² - A⁻²`, the functor `Module.Basis.temperleyLiebFunctorNeg` sends the
+  cap to the bilinear form with matrix `!![0, A; -A⁻¹, 0]`. For `A = 1` this form is alternating,
+  and the functor is the one underlying the evaluation functor
   `TauCeti.SpecialLinear.evaluationFunctor` to the representations of `SL₂`.
 
 At `q = -A²` the two loop values agree, and the second self-duality is the first one rescaled by
@@ -29,24 +29,26 @@ the second, and both give the same action of the Temperley–Lieb algebras on th
 `M`.
 
 The loop values are given by hypotheses `δ = q + q⁻¹` and `δ = -A² - A⁻²`, so that the functors can
-be compared at `q = -A²`, where the two expressions are equal but not by definition.
+be compared at `q = -A²`, where the two expressions are equal
+(`Units.val_neg_sq_add_val_inv_neg_sq`) but not by definition.
 
 ## Main definitions
 
-* `TauCeti.TLCat.evaluationFunctor`, `TauCeti.TLCat.evaluationFunctorNeg`: the two functors.
-* `TauCeti.TLCat.evaluationFunctorObjIso`, `TauCeti.TLCat.evaluationFunctorNegObjIso`: their values
-  on one boundary point are `M`.
+* `Module.Basis.temperleyLiebFunctor`, `Module.Basis.temperleyLiebFunctorNeg`: the two functors.
+* `Module.Basis.temperleyLiebFunctorObjIso`, `Module.Basis.temperleyLiebFunctorNegObjIso`: their
+  values on one boundary point are `M`.
 
 The values on `n` boundary points and the actions of the diagram algebras are obtained from these
-isomorphisms by `TauCeti.TLCat.objIsoTensorPow` and `TauCeti.TLCat.tensorPowAlgHom`.
+isomorphisms by `CategoryTheory.Functor.temperleyLiebObjIso` and
+`CategoryTheory.Functor.temperleyLiebAlgHom`.
 
 ## Main results
 
-* `TauCeti.TLCat.evaluationFunctor_unique`, `TauCeti.TLCat.evaluationFunctorNeg_unique`: the
+* `Module.Basis.temperleyLiebFunctor_unique`, `Module.Basis.temperleyLiebFunctorNeg_unique`: the
   functors are determined by the self-dualities of `M`.
-* `TauCeti.TLCat.exists_rescaleFunctor_comp_evaluationFunctor_iso`,
-  `TauCeti.TLCat.objIsoTensorPow_conj_evaluationFunctor_map`,
-  `TauCeti.TLCat.tensorPowAlgHom_evaluationFunctor`: the comparison at `q = -A²`.
+* `Module.Basis.exists_temperleyLiebRescale_comp_temperleyLiebFunctor_iso`,
+  `Module.Basis.temperleyLiebObjIso_conj_temperleyLiebFunctor_map`,
+  `Module.Basis.temperleyLiebAlgHom_temperleyLiebFunctor`: the comparison at `q = -A²`.
 
 ## References
 
@@ -56,9 +58,15 @@ isomorphisms by `TauCeti.TLCat.objIsoTensorPow` and `TauCeti.TLCat.tensorPowAlgH
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory TauCeti TauCeti.TLCat
 
-namespace TauCeti.TLCat
+/-- The loop values `q + q⁻¹` at `q = -A²` and `-A² - A⁻²` agree. -/
+theorem Units.val_neg_sq_add_val_inv_neg_sq {R : Type*} [CommRing R] (A : Rˣ) :
+    ((-A ^ 2 : Rˣ) : R) + (((-A ^ 2)⁻¹ : Rˣ) : R) = -(A : R) ^ 2 - ((A⁻¹ : Rˣ) : R) ^ 2 := by
+  rw [_root_.inv_neg, ← _root_.inv_pow, Units.val_neg, Units.val_neg, Units.val_pow_eq_pow_val,
+    Units.val_pow_eq_pow_val, ← sub_eq_add_neg]
+
+namespace Module.Basis
 
 universe u
 
@@ -80,48 +88,49 @@ private theorem finTwoPairing_circle :
 /-- **The evaluation functor** at loop value `δ = q + q⁻¹`: the `R`-linear strong monoidal functor
 determined by the self-duality `Module.Basis.finTwoPairing` of `M`, whose evaluation has the matrix
 `!![0, q; 1, 0]`. -/
-noncomputable def evaluationFunctor : TLCat R δ ⥤ ModuleCat.{u} R :=
+noncomputable def temperleyLiebFunctor : TLCat R δ ⥤ ModuleCat.{u} R :=
   letI := b.finTwoPairing q
-  lift R δ (ModuleCat.of R M) (finTwoPairing_circle b q h)
+  TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)
 
 @[no_expose]
-noncomputable instance : (evaluationFunctor b q h).Monoidal :=
+noncomputable instance : (b.temperleyLiebFunctor q h).Monoidal :=
   letI := b.finTwoPairing q
-  inferInstanceAs (lift R δ (ModuleCat.of R M) (finTwoPairing_circle b q h)).Monoidal
+  inferInstanceAs (TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)).Monoidal
 
-instance : (evaluationFunctor b q h).Additive :=
+instance : (b.temperleyLiebFunctor q h).Additive :=
   letI := b.finTwoPairing q
-  inferInstanceAs (lift R δ (ModuleCat.of R M) (finTwoPairing_circle b q h)).Additive
+  inferInstanceAs (TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)).Additive
 
-instance : (evaluationFunctor b q h).Linear R :=
+instance : (b.temperleyLiebFunctor q h).Linear R :=
   letI := b.finTwoPairing q
-  inferInstanceAs ((lift R δ (ModuleCat.of R M) (finTwoPairing_circle b q h)).Linear R)
+  inferInstanceAs ((TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)).Linear R)
 
-/-- The value of `evaluationFunctor` at one boundary point is `M`. -/
-noncomputable def evaluationFunctorObjIso :
-    (evaluationFunctor b q h).obj (of 1) ≅ ModuleCat.of R M :=
+/-- The value of `temperleyLiebFunctor` at one boundary point is `M`. -/
+noncomputable def temperleyLiebFunctorObjIso :
+    (b.temperleyLiebFunctor q h).obj (of 1) ≅ ModuleCat.of R M :=
   letI := b.finTwoPairing q
-  liftObjIso R δ (ModuleCat.of R M) (finTwoPairing_circle b q h)
+  TLCat.liftObjIso R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)
 
-/-- The functor `evaluationFunctor` sends the self-duality of one boundary point, by the cup and the
-cap, to the self-duality `Module.Basis.finTwoPairing` of `M`. -/
-theorem evaluationFunctor_sendsSelfDuality :
+/-- The functor `temperleyLiebFunctor` sends the self-duality of one boundary point, by the cup and
+the cap, to the self-duality `Module.Basis.finTwoPairing` of `M`. -/
+theorem temperleyLiebFunctor_sendsSelfDuality :
     letI := b.finTwoPairing q
-    SendsSelfDuality (evaluationFunctor b q h) (ModuleCat.of R M)
-      (evaluationFunctorObjIso b q h) :=
+    SendsSelfDuality (b.temperleyLiebFunctor q h) (ModuleCat.of R M)
+      (b.temperleyLiebFunctorObjIso q h) :=
   letI := b.finTwoPairing q
-  lift_sendsSelfDuality R δ (ModuleCat.of R M) (finTwoPairing_circle b q h)
+  TLCat.lift_sendsSelfDuality R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)
 
-/-- **Uniqueness of `evaluationFunctor`**: an additive `R`-linear strong monoidal functor that sends
-the self-duality of one boundary point to `Module.Basis.finTwoPairing` is monoidally isomorphic to
-it, compatibly with the identifications of the images of the boundary point with `M`. -/
-theorem evaluationFunctor_unique (G : TLCat R δ ⥤ ModuleCat.{u} R) [G.Monoidal] [G.Additive]
+/-- **Uniqueness of `temperleyLiebFunctor`**: an additive `R`-linear strong monoidal functor that
+sends the self-duality of one boundary point to `Module.Basis.finTwoPairing` is monoidally
+isomorphic to it, compatibly with the identifications of the images of the boundary point with
+`M`. -/
+theorem temperleyLiebFunctor_unique (G : TLCat R δ ⥤ ModuleCat.{u} R) [G.Monoidal] [G.Additive]
     [G.Linear R] (e : G.obj (of 1) ≅ ModuleCat.of R M)
     (he : letI := b.finTwoPairing q; SendsSelfDuality G (ModuleCat.of R M) e) :
-    ∃ i : G ≅ evaluationFunctor b q h, NatTrans.IsMonoidal i.hom ∧
-      i.hom.app (of 1) = e.hom ≫ (evaluationFunctorObjIso b q h).inv :=
+    ∃ i : G ≅ b.temperleyLiebFunctor q h, NatTrans.IsMonoidal i.hom ∧
+      i.hom.app (of 1) = e.hom ≫ (b.temperleyLiebFunctorObjIso q h).inv :=
   letI := b.finTwoPairing q
-  lift_unique R δ (ModuleCat.of R M) (finTwoPairing_circle b q h) G e he
+  TLCat.lift_unique R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h) G e he
 
 end Pos
 
@@ -140,49 +149,49 @@ private theorem finTwoPairingNeg_circle :
 /-- **The evaluation functor** at loop value `δ = -A² - A⁻²`: the `R`-linear strong monoidal functor
 determined by the self-duality `Module.Basis.finTwoPairingNeg` of `M`, whose evaluation has the
 matrix `!![0, A; -A⁻¹, 0]`. -/
-noncomputable def evaluationFunctorNeg : TLCat R δ ⥤ ModuleCat.{u} R :=
+noncomputable def temperleyLiebFunctorNeg : TLCat R δ ⥤ ModuleCat.{u} R :=
   letI := b.finTwoPairingNeg A
-  lift R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h)
+  TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)
 
 @[no_expose]
-noncomputable instance : (evaluationFunctorNeg b A h).Monoidal :=
+noncomputable instance : (b.temperleyLiebFunctorNeg A h).Monoidal :=
   letI := b.finTwoPairingNeg A
-  inferInstanceAs (lift R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h)).Monoidal
+  inferInstanceAs (TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)).Monoidal
 
-instance : (evaluationFunctorNeg b A h).Additive :=
+instance : (b.temperleyLiebFunctorNeg A h).Additive :=
   letI := b.finTwoPairingNeg A
-  inferInstanceAs (lift R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h)).Additive
+  inferInstanceAs (TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)).Additive
 
-instance : (evaluationFunctorNeg b A h).Linear R :=
+instance : (b.temperleyLiebFunctorNeg A h).Linear R :=
   letI := b.finTwoPairingNeg A
-  inferInstanceAs ((lift R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h)).Linear R)
+  inferInstanceAs ((TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)).Linear R)
 
-/-- The value of `evaluationFunctorNeg` at one boundary point is `M`. -/
-noncomputable def evaluationFunctorNegObjIso :
-    (evaluationFunctorNeg b A h).obj (of 1) ≅ ModuleCat.of R M :=
+/-- The value of `temperleyLiebFunctorNeg` at one boundary point is `M`. -/
+noncomputable def temperleyLiebFunctorNegObjIso :
+    (b.temperleyLiebFunctorNeg A h).obj (of 1) ≅ ModuleCat.of R M :=
   letI := b.finTwoPairingNeg A
-  liftObjIso R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h)
+  TLCat.liftObjIso R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)
 
-/-- The functor `evaluationFunctorNeg` sends the self-duality of one boundary point, by the cup and
-the cap, to the self-duality `Module.Basis.finTwoPairingNeg` of `M`. -/
-theorem evaluationFunctorNeg_sendsSelfDuality :
+/-- The functor `temperleyLiebFunctorNeg` sends the self-duality of one boundary point, by the cup
+and the cap, to the self-duality `Module.Basis.finTwoPairingNeg` of `M`. -/
+theorem temperleyLiebFunctorNeg_sendsSelfDuality :
     letI := b.finTwoPairingNeg A
-    SendsSelfDuality (evaluationFunctorNeg b A h) (ModuleCat.of R M)
-      (evaluationFunctorNegObjIso b A h) :=
+    SendsSelfDuality (b.temperleyLiebFunctorNeg A h) (ModuleCat.of R M)
+      (b.temperleyLiebFunctorNegObjIso A h) :=
   letI := b.finTwoPairingNeg A
-  lift_sendsSelfDuality R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h)
+  TLCat.lift_sendsSelfDuality R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)
 
-/-- **Uniqueness of `evaluationFunctorNeg`**: an additive `R`-linear strong monoidal functor that
+/-- **Uniqueness of `temperleyLiebFunctorNeg`**: an additive `R`-linear strong monoidal functor that
 sends the self-duality of one boundary point to `Module.Basis.finTwoPairingNeg` is monoidally
 isomorphic to it, compatibly with the identifications of the images of the boundary point with
 `M`. -/
-theorem evaluationFunctorNeg_unique (G : TLCat R δ ⥤ ModuleCat.{u} R) [G.Monoidal] [G.Additive]
+theorem temperleyLiebFunctorNeg_unique (G : TLCat R δ ⥤ ModuleCat.{u} R) [G.Monoidal] [G.Additive]
     [G.Linear R] (e : G.obj (of 1) ≅ ModuleCat.of R M)
     (he : letI := b.finTwoPairingNeg A; SendsSelfDuality G (ModuleCat.of R M) e) :
-    ∃ i : G ≅ evaluationFunctorNeg b A h, NatTrans.IsMonoidal i.hom ∧
-      i.hom.app (of 1) = e.hom ≫ (evaluationFunctorNegObjIso b A h).inv :=
+    ∃ i : G ≅ b.temperleyLiebFunctorNeg A h, NatTrans.IsMonoidal i.hom ∧
+      i.hom.app (of 1) = e.hom ≫ (b.temperleyLiebFunctorNegObjIso A h).inv :=
   letI := b.finTwoPairingNeg A
-  lift_unique R δ (ModuleCat.of R M) (finTwoPairingNeg_circle b A h) G e he
+  TLCat.lift_unique R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h) G e he
 
 end Neg
 
@@ -191,55 +200,61 @@ end Neg
 section Comparison
 
 variable (A : Rˣ) (h : δ = ((-A ^ 2 : Rˣ) : R) + (((-A ^ 2)⁻¹ : Rˣ) : R))
-  (h' : δ = -(A : R) ^ 2 - ((A⁻¹ : Rˣ) : R) ^ 2)
 
-private theorem evaluationFunctorNeg_sendsSelfDuality_rescale :
-    @SendsSelfDuality _ _ _ _ _ _ (of 1) _ (evaluationFunctorNeg b A h') _ (ModuleCat.of R M)
-      ((b.finTwoPairing (-A ^ 2)).rescale (-A)) (evaluationFunctorNegObjIso b A h') :=
-  b.finTwoPairingNeg_eq_rescale A ▸ evaluationFunctorNeg_sendsSelfDuality b A h'
+/-- The second functor at `A`, with its loop value written as that of the first at `q = -A²`. -/
+local notation "F₋" =>
+  b.temperleyLiebFunctorNeg A (h.trans A.val_neg_sq_add_val_inv_neg_sq)
+
+/-- The value of `F₋` at one boundary point. -/
+local notation "e₋" =>
+  b.temperleyLiebFunctorNegObjIso A (h.trans A.val_neg_sq_add_val_inv_neg_sq)
+
+private theorem temperleyLiebFunctorNeg_sendsSelfDuality_rescale :
+    @SendsSelfDuality _ _ _ _ _ _ (of 1) _ F₋ _ (ModuleCat.of R M)
+      ((b.finTwoPairing (-A ^ 2)).rescale (-A)) e₋ :=
+  b.finTwoPairingNeg_eq_rescale A ▸ b.temperleyLiebFunctorNeg_sendsSelfDuality A _
 
 /-- **The two evaluation functors at `q = -A²`** differ by the rescaling functor which multiplies
 the cup by `-A` and the cap by `(-A)⁻¹`: there is a monoidal isomorphism, compatible with the
 identifications of the images of one boundary point with `M`. -/
-theorem exists_rescaleFunctor_comp_evaluationFunctor_iso :
-    ∃ i : rescaleFunctor (-A) ⋙ evaluationFunctor b (-A ^ 2) h ≅ evaluationFunctorNeg b A h',
+theorem exists_temperleyLiebRescale_comp_temperleyLiebFunctor_iso :
+    ∃ i : (-A).temperleyLiebRescale ⋙ b.temperleyLiebFunctor (-A ^ 2) h ≅ F₋,
       NatTrans.IsMonoidal i.hom ∧
-        i.hom.app (of 1) =
-          (evaluationFunctorObjIso b (-A ^ 2) h).hom ≫ (evaluationFunctorNegObjIso b A h').inv :=
+        i.hom.app (of 1) = (b.temperleyLiebFunctorObjIso (-A ^ 2) h).hom ≫ e₋.inv :=
   letI := b.finTwoPairing (-A ^ 2)
-  exists_rescaleFunctor_comp_iso (evaluationFunctor_sendsSelfDuality b (-A ^ 2) h)
-    (evaluationFunctorNeg_sendsSelfDuality_rescale b A h')
+  (b.temperleyLiebFunctor_sendsSelfDuality (-A ^ 2) h).exists_temperleyLiebRescale_comp_iso
+    (b.temperleyLiebFunctorNeg_sendsSelfDuality_rescale A h)
 
 /-- **The factor between the two evaluation functors at `q = -A²`.** After the identification of the
 values on `of n` and `of m` with tensor powers of `M`, a morphism from `of n` to `of m` is sent by
-`evaluationFunctor` to `(-A) ^ ((n - m) / 2)` times its image under `evaluationFunctorNeg`. -/
-theorem objIsoTensorPow_conj_evaluationFunctor_map {n m : ℕ} (f : (of n : TLCat R δ) ⟶ of m) :
-    (objIsoTensorPow _ (evaluationFunctorObjIso b (-A ^ 2) h) n).inv ≫
-        (evaluationFunctor b (-A ^ 2) h).map f ≫
-          (objIsoTensorPow _ (evaluationFunctorObjIso b (-A ^ 2) h) m).hom =
+`temperleyLiebFunctor` to `(-A) ^ ((n - m) / 2)` times its image under `temperleyLiebFunctorNeg`. -/
+theorem temperleyLiebObjIso_conj_temperleyLiebFunctor_map {n m : ℕ}
+    (f : (of n : TLCat R δ) ⟶ of m) :
+    (Functor.temperleyLiebObjIso _ (b.temperleyLiebFunctorObjIso (-A ^ 2) h) n).inv ≫
+        (b.temperleyLiebFunctor (-A ^ 2) h).map f ≫
+          (Functor.temperleyLiebObjIso _ (b.temperleyLiebFunctorObjIso (-A ^ 2) h) m).hom =
       (((-A) ^ (((n : ℤ) - m) / 2) : Rˣ) : R) •
-        ((objIsoTensorPow _ (evaluationFunctorNegObjIso b A h') n).inv ≫
-          (evaluationFunctorNeg b A h').map f ≫
-            (objIsoTensorPow _ (evaluationFunctorNegObjIso b A h') m).hom) := by
+        ((Functor.temperleyLiebObjIso _ e₋ n).inv ≫ (F₋).map f ≫
+          (Functor.temperleyLiebObjIso _ e₋ m).hom) := by
   let := b.finTwoPairing (-A ^ 2)
   by_cases hnm : Even (n + m)
   · have hexp : ((n : ℤ) - m) / 2 + ((m : ℤ) - n) / 2 = 0 := by
       rw [Nat.even_iff] at hnm
       omega
-    rw [objIsoTensorPow_conj_map_of_rescale (evaluationFunctor_sendsSelfDuality b (-A ^ 2) h)
-      (evaluationFunctorNeg_sendsSelfDuality_rescale b A h') f, smul_smul, ← Units.val_mul,
-      ← zpow_add, hexp, zpow_zero, Units.val_one, one_smul]
+    rw [(b.temperleyLiebFunctor_sendsSelfDuality (-A ^ 2) h).temperleyLiebObjIso_conj_map_of_rescale
+      (b.temperleyLiebFunctorNeg_sendsSelfDuality_rescale A h) f]
+    simp only [smul_smul, ← Units.val_mul, ← zpow_add, hexp, zpow_zero, Units.val_one, one_smul]
   · simp [hom_eq_zero_of_not_even hnm f]
 
 /-- **The two evaluation functors at `q = -A²` give the same action** of the Temperley–Lieb algebra
 on the tensor powers of `M`. -/
-theorem tensorPowAlgHom_evaluationFunctor (n : ℕ) :
-    tensorPowAlgHom _ (evaluationFunctorObjIso b (-A ^ 2) h) n =
-      tensorPowAlgHom _ (evaluationFunctorNegObjIso b A h') n :=
+theorem temperleyLiebAlgHom_temperleyLiebFunctor (n : ℕ) :
+    Functor.temperleyLiebAlgHom _ (b.temperleyLiebFunctorObjIso (-A ^ 2) h) n =
+      Functor.temperleyLiebAlgHom _ e₋ n :=
   letI := b.finTwoPairing (-A ^ 2)
-  (tensorPowAlgHom_eq_of_rescale (evaluationFunctor_sendsSelfDuality b (-A ^ 2) h)
-    (evaluationFunctorNeg_sendsSelfDuality_rescale b A h') n).symm
+  ((b.temperleyLiebFunctor_sendsSelfDuality (-A ^ 2) h).temperleyLiebAlgHom_eq_of_rescale
+    (b.temperleyLiebFunctorNeg_sendsSelfDuality_rescale A h) n).symm
 
 end Comparison
 
-end TauCeti.TLCat
+end Module.Basis
