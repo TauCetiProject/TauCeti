@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Examples.RingTheory.IntegralOrder.Star
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.FractionalIdeal.Reduction
 import TauCeti.RingTheory.Polynomial.Pinch.Normalization
 import TauCeti.RingTheory.PruferDomain.Localization
+import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
 # Noninvertible ideals in the cusp and a Gaussian order
@@ -45,43 +50,31 @@ example (k : Type*) [CommRing k] [IsDomain k] :
     exact not_isIntegrallyClosed_pinch hq.monic (by simp)
   refine ⟨?_, hA, fun _ ↦ hA inferInstance, fun _ _ _ _ _ ↦ ?_⟩
   · -- Every polynomial is a linear combination of 1 and X over the cusp ring.
-    ext z
-    rw [Set.mem_image, SetLike.mem_coe, Ideal.mem_span_singleton]
-    constructor
-    · rintro ⟨p, hp, rfl⟩
-      obtain ⟨u, v, rfl⟩ := Ideal.mem_span_pair.mp hp
-      refine ⟨(u : k[X]) + (v : k[X]) * X, ?_⟩
-      simp only [Subalgebra.val_apply, Subalgebra.coe_add, Subalgebra.coe_mul, a, b]
-      ring
-    · rintro ⟨p, rfl⟩
-      have htop : Submodule.span A ({1, X} : Set k[X]) = ⊤ := by
-        rw [← hpinch]
-        exact span_pinch_pair_one_X_eq_top hq
-      obtain ⟨u, v, huv⟩ := Submodule.mem_span_pair.mp (htop.ge (Submodule.mem_top (x := p)))
-      refine ⟨u * a + v * b, Ideal.mem_span_pair.mpr ⟨u, v, rfl⟩, ?_⟩
-      rw [← huv]
-      simp only [Subalgebra.smul_def, Subalgebra.val_apply, Subalgebra.coe_add,
-        Subalgebra.coe_mul, a, b]
-      ring
+    have htop : Submodule.span A ({1, X} : Set k[X]) = ⊤ := by
+      rw [← hpinch]
+      exact span_pinch_pair_one_X_eq_top hq
+    -- The image under A.val is the carrier of coeSubmodule, defined by this same map.
+    change (IsLocalization.coeSubmodule k[X] (Ideal.span {a, b}) : Set k[X]) = _
+    simp only [IsLocalization.coeSubmodule_span, Set.image_pair, Subalgebra.algebraMap_apply, a, b]
+    rw [pow_succ X 2, Set.pair_comm, Submodule.span_mul_pair_eq_smul, htop,
+      ← Submodule.smul_top_eq_span_singleton]
+    simp only [Submodule.coe_pointwise_smul, Submodule.top_coe]
   have hdvd : a ^ 2 ∣ b ^ 2 := by
     refine ⟨a, Subtype.ext ?_⟩
     simp only [Subalgebra.coe_mul, Subalgebra.coe_pow, a, b]
     ring
   have h : ¬ a ∣ b := by
-    rintro ⟨p, hp⟩
-    have heq : (X : k[X]) ^ 2 * X = X ^ 2 * (p : k[X]) := by
-      simpa only [Subalgebra.coe_mul, a, b, pow_succ X 2] using congrArg Subtype.val hp
-    have hX := mul_left_cancel₀ (pow_ne_zero 2 X_ne_zero) heq
-    apply X_notMem_pinch (monic_X_pow 2) (by simp : 1 < ((X : k[X]) ^ 2).natDegree)
-    rw [hpinch, hX]
-    exact p.property
+    rw [← SubsemiringClass.coe_mem_smul_iff_dvd A]
+    simp only [a, b, ← Set.image_smul, smul_eq_mul]
+    rw [pow_succ X 2, (mul_right_injective₀ (pow_ne_zero 2 X_ne_zero)).mem_set_image, ← hpinch]
+    exact X_notMem_pinch hq.monic (by simp)
   exact Ideal.not_isUnit_coeIdeal_span_pair_of_pow_dvd_pow two_ne_zero hdvd h
 
 end Cusp
 
 section GaussianOrder
 
-open QuadraticAlgebra IntegralOrder.StarOrderExample
+open _root_.QuadraticAlgebra IntegralOrder.StarOrderExample
 
 /-- The order `ℤ[2i]` in `ℚ(i)` is neither integrally closed nor Prüfer,
 and its ideal `(2, 2i) = 2 ℤ[i]` is not invertible. -/
@@ -99,38 +92,37 @@ example :
   have htwo : ((2 : A) : QuadraticAlgebra ℚ (-1) 0) = 2 := by
     rw [← Subalgebra.val_apply, map_ofNat]
   constructor
-  · -- In the reverse inclusion, integer coefficients already suffice.
-    apply Set.Subset.antisymm
-    · rintro _ ⟨p, hp, rfl⟩
-      obtain ⟨u, v, rfl⟩ := Ideal.mem_span_pair.mp hp
-      refine ⟨(u : QuadraticAlgebra ℚ (-1) 0) + (v : QuadraticAlgebra ℚ (-1) 0) * ω,
-        add_mem (adjoin_two_omega_le_adjoin_omega u.property)
-          (mul_mem (adjoin_two_omega_le_adjoin_omega v.property) (Algebra.subset_adjoin rfl)), ?_⟩
-      simp only [Subalgebra.val_apply, Subalgebra.coe_add, Subalgebra.coe_mul, htwo, b]
-      ring
-    · rintro _ ⟨z, hz, rfl⟩
-      obtain ⟨m, k, rfl⟩ := mem_adjoin_omega.mp hz
-      refine ⟨m * (2 : A) + k * b, Ideal.mem_span_pair.mpr ⟨m, k, rfl⟩, ?_⟩
-      simp only [map_add, map_mul, map_intCast, map_ofNat, Subalgebra.val_apply]
-      ext <;> simp [b] <;> ring
+  · -- Adjoining ω to the order gives the Gaussian integers.
+    have hsq : (ω : QuadraticAlgebra ℚ (-1) 0) ^ 2 ∈ Submodule.span A {1, ω} := by
+      rw [omega_sq_eq_neg_one_neg_one_zero]
+      exact Submodule.neg_mem _ (Submodule.subset_span (Set.mem_insert _ _))
+    -- The image under A.val is the carrier of coeSubmodule, defined by this same map.
+    change (IsLocalization.coeSubmodule (QuadraticAlgebra ℚ (-1) 0)
+      (Ideal.span {(2 : A), b}) : Set (QuadraticAlgebra ℚ (-1) 0)) = _
+    simp only [IsLocalization.coeSubmodule_span, Set.image_pair, Subalgebra.algebraMap_apply,
+      htwo, b]
+    rw [Set.pair_comm, Submodule.span_mul_pair_eq_smul, Submodule.coe_pointwise_smul,
+      ← Algebra.toSubmodule_adjoin_singleton_eq_span_one_pair hsq]
+    rw [Subalgebra.coe_toSubmodule, ← Subalgebra.coe_restrictScalars ℤ, ← Set.image_smul]
+    rw [Algebra.restrictScalars_adjoin, Algebra.adjoin_union, Algebra.adjoin_eq,
+      sup_eq_right.mpr adjoin_two_omega_le_adjoin_omega]
+    simp only [smul_eq_mul]
   have hdvd : (2 : A) ^ 2 ∣ b ^ 2 := by
     refine ⟨-1, Subtype.ext ?_⟩
-    have hi : (ω : QuadraticAlgebra ℚ (-1) 0) ^ 2 = -1 := by
-      simp [omega_pow_two_eq_add]
-    simp only [Subalgebra.coe_mul, Subalgebra.coe_pow, b, mul_pow, hi, htwo]
+    simp only [Subalgebra.coe_mul, Subalgebra.coe_pow, b, mul_pow,
+      omega_sq_eq_neg_one_neg_one_zero, htwo]
     simp
   have h : ¬ (2 : A) ∣ b := by
-    rintro ⟨p, hp⟩
-    have heq : 2 * ω = 2 * (p : QuadraticAlgebra ℚ (-1) 0) := by
-      simpa only [b, Subalgebra.coe_mul, htwo] using congrArg Subtype.val hp
-    have hi := mul_left_cancel₀ two_ne_zero heq
+    rw [← SubsemiringClass.coe_mem_smul_iff_dvd A, htwo]
+    simp only [b, ← Set.image_smul, smul_eq_mul]
+    rw [(mul_right_injective₀ two_ne_zero).mem_set_image]
+    intro hω
     apply Int.not_even_one
     apply (mk_mem_adjoin_two_omega_iff (m := 0)).mp
     have he : (⟨((0 : ℤ) : ℚ), ((1 : ℤ) : ℚ)⟩ : QuadraticAlgebra ℚ (-1) 0) = ω := by
       ext <;> simp
     rw [he]
-    have hpA := p.property
-    rwa [← hi] at hpA
+    exact hω
   have hA : ¬ IsIntegrallyClosed A := fun _ ↦
     h ((IsIntegrallyClosed.pow_dvd_pow_iff two_ne_zero).mp hdvd)
   exact ⟨hA, fun _ ↦ hA inferInstance,
