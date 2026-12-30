@@ -573,12 +573,16 @@ theorem _root_.SheafOfModules.overFunctor_comp_forget_ε :
       Functor.LaxMonoidal.ε ((sourceForget) ⋙ presheafRestriction) := by
   let := (sourceAdjunction).rightAdjointLaxMonoidal
   let := (targetAdjunction).rightAdjointLaxMonoidal
-  -- Lax monoidal structures with the same tensorators have the same unit.
+  -- The two composite functors are definitionally equal (unfold `overFunctor`, `pushforward` and
+  -- `forget`), so both structures can be regarded as lax monoidal structures on the first one.
+  -- Structures with the same tensorators have the same unit.
   have h : (inferInstance : (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙
         targetForget).LaxMonoidal) =
       (inferInstance : ((sourceForget) ⋙ presheafRestriction).LaxMonoidal) :=
     Functor.LaxMonoidal.ext_of_essSurj (𝟭 _) fun M N ↦
       _root_.SheafOfModules.overFunctor_comp_forget_μ X M N
+  -- Reading the unit of the second structure as the unit of the second functor uses the same
+  -- definitional equality.
   exact congrArg (fun L : (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙
       targetForget).LaxMonoidal ↦ (letI := L; Functor.LaxMonoidal.ε
     (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙ targetForget))) h
