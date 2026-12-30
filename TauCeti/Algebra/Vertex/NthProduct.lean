@@ -155,6 +155,19 @@ theorem nthProduct_neg_two_idField (F : VertexOperator R V) :
   have hidx : -((1 : ℕ) : ℤ) - 1 = -2 := by norm_num
   simpa only [hidx, hasseDeriv_one] using nthProduct_neg_natCast_sub_one_idField F 1
 
+/-- Products with the identity field on the left: `id₍₋₁₎ B = B`, and `id₍ₙ₎ B = 0` for
+`n ≠ -1`. -/
+@[simp]
+theorem nthProduct_idField_left (n : ℤ) (B : VertexOperator R V) :
+    nthProduct n idField B = if n = -1 then B else 0 := by
+  obtain hn | hn := le_or_gt 0 n
+  · lift n to ℕ using hn
+    rw [nthProduct_natCast, nonnegResidueProduct_idField_left, ite_eq_right (by omega)]
+  · split_ifs with h
+    · rw [h, nthProduct_neg_one, normalOrderₗ_apply, normalOrder_idField_left]
+    · rw [nthProduct_of_neg hn, hasseDeriv_idField (by omega), ← normalOrderₗ_apply, map_zero,
+        LinearMap.zero_apply]
+
 namespace IsLocalOfOrder
 
 /-- Mutual locality of order `N` kills every `n`-th product with `N ≤ n`. -/
@@ -483,20 +496,5 @@ theorem ncoeff_nthProduct_apply_eq_finsum (A B : VertexOperator R V) (n r : ℤ)
       (fun i hi ↦ hP i (le_trans (le_max_left _ _) hi))]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [mul_smul, Units.smul_def]
-
-/-- Products with the identity field on the left: `id₍₋₁₎ B = B`, and `id₍ₙ₎ B = 0` for
-`n ≠ -1`. -/
-@[simp]
-theorem nthProduct_idField_left (n : ℤ) (B : VertexOperator R V) :
-    nthProduct n idField B = if n = -1 then B else 0 := by
-  refine ext_ncoeff fun m ↦ LinearMap.ext fun v ↦ ?_
-  have hi (i : ℕ) : (i : ℤ) ≠ -1 := by omega
-  rw [ncoeff_nthProduct_apply_eq_finsum, finsum_eq_single _ 0 fun i hi₀ ↦ ?_]
-  · split_ifs with h <;> simp [h]
-  · by_cases hn : n - i = -1
-    · -- Then `0 ≤ n < i`, so the binomial coefficient vanishes.
-      lift n to ℕ using by omega
-      simp [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (show n < i by omega)]
-    · simp [hn, hi]
 
 end VertexOperator

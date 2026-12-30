@@ -160,44 +160,27 @@ theorem eq_vacuumStateField {F : VacuumModule Φ hΦ hΦs a →ₗ[R] VertexOper
       F (((J x)[[n]]) v) = nthProduct n (currentField σ hσ x) (F v)) : F = Y :=
   eq_vacuumModeLift _ hΦ hΦs _ h₀ hF
 
-/-- If every current field is local with `B`, then for every state `v` the field `Y_M(v)` is local
-with every current field and with `B`. -/
-private theorem exists_isLocalOfOrder_vacuumStateField_aux {B : VertexOperator R M}
-    (hB : ∀ x : L, ∃ N, (currentField σ hσ x).IsLocalOfOrder B N) (v : VacuumModule Φ hΦ hΦs a) :
-    (∀ x : L, ∃ N, (currentField σ hσ x).IsLocalOfOrder (Y v) N) ∧
-      ∃ N, (Y v).IsLocalOfOrder B N := by
-  induction v using vacuumModule_induction with
-  | vacuum =>
-    rw [vacuumStateField_vacuum]
-    exact ⟨fun x ↦ ⟨0, (isLocalOfOrder_idField _).symm⟩, 0, isLocalOfOrder_idField B⟩
-  | ncoeff_apply x n v hv =>
-    obtain ⟨hv, N, hN⟩ := hv
-    obtain ⟨N₁, h₁⟩ := hv x
-    obtain ⟨N₂, h₂⟩ := hB x
-    rw [vacuumStateField_ncoeff_currentField_apply]
-    refine ⟨fun y ↦ ?_, _, h₁.nthProduct_left h₂ hN n⟩
-    obtain ⟨N₃, h₃⟩ := hv y
-    exact ⟨_, h₁.nthProduct_right (isLocalOfOrder_currentField Φ a hσ hσc y x) h₃ n⟩
-  | add v w hv hw =>
-    obtain ⟨hv, N, hN⟩ := hv
-    obtain ⟨hw, N', hN'⟩ := hw
-    rw [map_add]
-    refine ⟨fun x ↦ ?_, max N N', (hN.mono (le_max_left N N')).add_left
-      (hN'.mono (le_max_right N N'))⟩
-    obtain ⟨K, hK⟩ := hv x
-    obtain ⟨K', hK'⟩ := hw x
-    exact ⟨max K K', (hK.mono (le_max_left K K')).add_right (hK'.mono (le_max_right K K'))⟩
-  | smul r v hv =>
-    rw [map_smul]
-    exact ⟨fun x ↦ (hv.1 x).imp fun _ h ↦ h.smul_right r, hv.2.imp fun _ h ↦ h.smul_left r⟩
-
 /-- **Locality.** The fields on a smooth module of any two vacuum states are mutually local. -/
 theorem exists_isLocalOfOrder_vacuumStateField (v w : VacuumModule Φ hΦ hΦs a) :
-    ∃ N, (Y v).IsLocalOfOrder (Y w) N :=
-  -- The first part of the auxiliary statement does not involve `B`, which is taken to be `J^0`.
-  (exists_isLocalOfOrder_vacuumStateField_aux hΦ hΦs hσ hσc
-    (exists_isLocalOfOrder_vacuumStateField_aux hΦ hΦs hσ hσc
-      (fun x ↦ ⟨2, isLocalOfOrder_currentField Φ a hσ hσc x 0⟩) w).1 v).2
+    ∃ N, (Y v).IsLocalOfOrder (Y w) N := by
+  -- The fields are linear combinations of iterated products of current fields.
+  have hY (v : VacuumModule Φ hΦ hΦs a) :
+      Y v ∈ Submodule.span R (Set.range (nthProductWord (currentField σ hσ))) := by
+    induction v using vacuumModule_induction with
+    | vacuum =>
+      rw [vacuumStateField_vacuum]
+      exact Submodule.subset_span ⟨[], nthProductWord_nil _⟩
+    | ncoeff_apply x n v hv =>
+      rw [vacuumStateField_ncoeff_currentField_apply]
+      refine (Submodule.map_span_le _ _ _).2 ?_ (Submodule.mem_map_of_mem hv)
+      rintro _ ⟨l, rfl⟩
+      exact Submodule.subset_span ⟨(x, n) :: l, nthProductWord_cons ..⟩
+    | add v w hv hw => rw [map_add]; exact add_mem hv hw
+    | smul r v hv => rw [map_smul]; exact Submodule.smul_mem _ r hv
+  refine exists_isLocalOfOrder_of_mem_span ?_ (hY v) (hY w)
+  rintro _ ⟨l, rfl⟩ _ ⟨l', rfl⟩
+  exact exists_isLocalOfOrder_nthProductWord _
+    (fun x y ↦ ⟨2, isLocalOfOrder_currentField Φ a hσ hσc x y⟩) l l'
 
 /-- **The commutator formula.** If `xⱼ v = 0` for all `j ≥ N`, then
 `[xₘ, Y_M(v)₍ₙ₎] = ∑ j < N, (m choose j) Y_M(xⱼ v)₍ₘ₊ₙ₋ⱼ₎` on a smooth module `M`. -/

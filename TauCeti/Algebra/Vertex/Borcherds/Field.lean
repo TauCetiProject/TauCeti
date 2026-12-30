@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.NthProduct
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.Data.Finset.JointCutoff
 import TauCeti.Data.Int.PascalRecurrence
 import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.RingTheory.Binomial.PascalSum
@@ -276,28 +275,6 @@ private theorem IsLocalOfOrder.sum_antidiagonal_choose_smul_lie_ncoeff
     rw [Ring.choose_natCast, Nat.choose_eq_zero_of_lt
       (by have := mem_antidiagonal.1 hij; omega), Nat.cast_zero, mul_zero]
 
-/-- The modes `A₍ᵣ₋ᵢ₊ⱼ₎` kill all the vectors `B₍ᵢ₎ v`, `i ≥ 0`, once `j` is large: only finitely
-many of these vectors are nonzero. -/
-private theorem exists_forall_ncoeff_add_sub_apply_ncoeff_eq_zero (A B : VertexOperator R V)
-    (v : V) (r : ℤ) :
-    ∃ K : ℕ, ∀ i j : ℕ, K ≤ j → (A[[r - i + j]]) ((B[[(i : ℤ)]]) v) = 0 := by
-  obtain ⟨I, hI⟩ := B.exists_forall_ncoeff_apply_eq_zero v
-  obtain ⟨K, hK⟩ := TauCeti.exists_joint_nat_cutoff_of_eventually_zero
-    (fun i j : ℕ ↦ (A[[r - i + j]]) ((B[[(i : ℤ)]]) v)) (K := I)
-    (fun i hi j ↦ by rw [hI i (by omega), map_zero])
-    fun i ↦ A.exists_forall_ncoeff_add_apply_eq_zero _ (r - i)
-  exact ⟨K, fun i j hj ↦ hK i j (.inr hj)⟩
-
-/-- The vectors `A₍ⱼ₎ B₍ᵢ₎ v` with `i, j ≥ 0` vanish once `i + j` is large. -/
-private theorem exists_forall_ncoeff_apply_ncoeff_eq_zero (A B : VertexOperator R V) (v : V) :
-    ∃ K : ℕ, ∀ i j : ℕ, K ≤ i + j → (A[[(j : ℤ)]]) ((B[[(i : ℤ)]]) v) = 0 := by
-  obtain ⟨I, hI⟩ := B.exists_forall_ncoeff_apply_eq_zero v
-  obtain ⟨K, hK⟩ := TauCeti.exists_joint_nat_cutoff_of_eventually_zero
-    (fun i j : ℕ ↦ (A[[(j : ℤ)]]) ((B[[(i : ℤ)]]) v)) (K := I)
-    (fun i hi j ↦ by rw [hI i (by omega), map_zero])
-    fun i ↦ (A.exists_forall_ncoeff_apply_eq_zero _).imp fun _ h j hj ↦ h j (by omega)
-  exact ⟨K + K, fun i j hij ↦ hK i j (by omega)⟩
-
 /-- The modes of `A₍ₘ₎ (B₍ₙ₎ C)` on a vector, as a double sum over any large enough square. -/
 private theorem exists_ncoeff_nthProduct_nthProduct_apply_eq_sum (A B C : VertexOperator R V)
     (m n k : ℤ) (v : V) :
@@ -312,8 +289,8 @@ private theorem exists_ncoeff_nthProduct_nthProduct_apply_eq_sum (A B C : Vertex
   obtain ⟨K₂, h₂⟩ := (nthProduct n B C).exists_forall_ncoeff_add_apply_eq_zero v k
   obtain ⟨K₃, h₃⟩ := B.exists_forall_ncoeff_apply_eq_zero v
   obtain ⟨K₄, h₄⟩ := C.exists_forall_ncoeff_add_apply_eq_zero v k
-  obtain ⟨K₅, h₅⟩ := exists_forall_ncoeff_apply_ncoeff_eq_zero B A v
-  obtain ⟨K₆, h₆⟩ := exists_forall_ncoeff_add_sub_apply_ncoeff_eq_zero C A v (m + k)
+  obtain ⟨K₅, h₅⟩ := B.exists_forall_ncoeff_apply_ncoeff_eq_zero A v
+  obtain ⟨K₆, h₆⟩ := C.exists_forall_ncoeff_add_apply_ncoeff_eq_zero A v (m + k - ·)
   refine ⟨K₁ + K₂ + K₃ + K₄ + K₅ + K₆, fun K hK ↦ ?_⟩
   rw [ncoeff_nthProduct_apply_eq_sum m A _ k v (K := K) (fun i hi ↦ h₁ i (by omega))
     (fun i hi ↦ h₂ i (by omega))]
@@ -346,8 +323,8 @@ private theorem exists_nthProduct_nthProduct_sub_apply_eq_sum (A B C : VertexOpe
   obtain ⟨K₁, h₁⟩ := exists_ncoeff_nthProduct_nthProduct_apply_eq_sum A B C m n k v
   obtain ⟨K₂, h₂⟩ := exists_ncoeff_nthProduct_nthProduct_apply_eq_sum B A C n m k v
   obtain ⟨K₃, h₃⟩ := C.exists_forall_ncoeff_add_apply_eq_zero v k
-  obtain ⟨K₄, h₄⟩ := exists_forall_ncoeff_apply_ncoeff_eq_zero A B v
-  obtain ⟨K₅, h₅⟩ := exists_forall_ncoeff_apply_ncoeff_eq_zero B A v
+  obtain ⟨K₄, h₄⟩ := A.exists_forall_ncoeff_apply_ncoeff_eq_zero B v
+  obtain ⟨K₅, h₅⟩ := B.exists_forall_ncoeff_apply_ncoeff_eq_zero A v
   refine ⟨K₁ + K₂ + K₃ + K₄ + K₅, fun K hK ↦ ?_⟩
   -- In the difference the terms with `C` in the middle cancel.
   let f (i j : ℕ) : V := ((-1 : ℤ) ^ (i + j) * (Ring.choose m i * Ring.choose n j)) •

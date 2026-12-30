@@ -52,6 +52,7 @@ and author credit are retained above. Adaptation by Jin-Cheng Guu, aided by Muse
 
 * `VertexOperator.ncoeff_hasseDeriv`: `(hasseDeriv k A)[[n]] = (-1) ^ k • choose n k • A[[n - k]]`.
 * `VertexOperator.ncoeff_neg_one_hasseDeriv`: `(hasseDeriv k A)[[-1]] = A[[-k - 1]]`.
+* `VertexOperator.hasseDeriv_idField`: positive-order Hasse derivatives kill the identity field.
 * `VertexOperator.hasseDeriv_comp`:
   `hasseDeriv k (hasseDeriv l A) = (k + l).choose k • hasseDeriv (k + l) A`.
 * `VertexOperator.iterate_derivative_eq_factorial_smul_hasseDeriv`:
@@ -144,6 +145,17 @@ theorem hasseDeriv_zero : hasseDeriv (R := R) (V := V) 0 = LinearMap.id := by
 theorem hasseDeriv_one : hasseDeriv (R := R) (V := V) 1 = derivative := by
   ext A v n
   simp [LaurentSeries.derivative_apply]
+
+/-- The Hasse derivatives of positive order kill the identity field. -/
+theorem hasseDeriv_idField {k : ℕ} (hk : 0 < k) :
+    hasseDeriv k (idField : VertexOperator R V) = 0 := by
+  refine ext_ncoeff fun n ↦ ?_
+  rw [ncoeff_hasseDeriv, ncoeff_idField]
+  split_ifs with hn
+  · -- Then `0 ≤ n < k`, so the binomial coefficient vanishes.
+    lift n to ℕ using by omega
+    simp [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (show n < k by omega)]
+  · simp
 
 /-- Composing Hasse derivatives of orders `k` and `l` gives `(k + l).choose k` times the
 `(k + l)`-th Hasse derivative. -/

@@ -41,8 +41,7 @@ subspace contains `w`, whose orbit map factors through `V`.
 
 * `TauCeti.CurrentAlgebra.vacuumModeLift_vacuum`: the lift sends `|0⟩` to the given vector.
 * `TauCeti.CurrentAlgebra.vacuumModeLift_ncoeff_currentField_apply`: it intertwines the modes.
-* `TauCeti.CurrentAlgebra.vacuumModule_linearMap_ext`: linear maps out of `V` which intertwine the
-  modes with the same family agree once they agree on `|0⟩`.
+* `TauCeti.CurrentAlgebra.eq_vacuumModeLift`: these two properties determine it.
 
 ## References
 
@@ -65,30 +64,7 @@ namespace TauCeti.CurrentAlgebra
 
 variable {R L W : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup W] [Module R W]
 
-/-! ### Uniqueness -/
-
-section Ext
-
-variable {Φ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
-
-local notation "J" => currentField (envelopingAction (M := VacuumModule Φ hΦ hΦs a) Φ hΦ hΦs a)
-  (Iff.mpr (isSmooth_envelopingAction_iff Φ hΦ hΦs a)
-    (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0))
-
-/-- **Linear maps out of the vacuum module are determined by the modes.** Two `R`-linear maps
-`V → W` which agree on `|0⟩` and intertwine the modes `xₙ = J^x[[n]]` with the same operators
-`ρ n x` are equal. No relation between the operators is needed. -/
-theorem vacuumModule_linearMap_ext {f g : VacuumModule Φ hΦ hΦs a →ₗ[R] W}
-    {ρ : ℤ → L → Module.End R W} (h₀ : f (vacuum Φ hΦ hΦs a) = g (vacuum Φ hΦ hΦs a))
-    (hf : ∀ (x : L) (n : ℤ) (v : VacuumModule Φ hΦ hΦs a), f (((J x)[[n]]) v) = ρ n x (f v))
-    (hg : ∀ (x : L) (n : ℤ) (v : VacuumModule Φ hΦ hΦs a), g (((J x)[[n]]) v) = ρ n x (g v)) :
-    f = g :=
-  LinearMap.eqLocus_eq_top.1 <| eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem h₀
-    fun x n v hv ↦ by rw [LinearMap.mem_eqLocus, hf, hg, LinearMap.mem_eqLocus.1 hv]
-
-end Ext
-
-/-! ### Existence -/
+/-! ### Construction and uniqueness of the lift -/
 
 section Lift
 
