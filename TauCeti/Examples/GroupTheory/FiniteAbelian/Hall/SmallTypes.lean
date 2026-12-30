@@ -149,7 +149,7 @@ theorem hallCoeff_oneOneOne_one_oneOne {p : ℕ} (hp : p.Prime) :
 /-- `G^{(2,2)}_{(2)(2)}(p) = p² + p`, that is `6` for `p = 2` and `12` for `p = 3`: every cyclic
 subgroup of order `p ^ 2` of `(ZMod (p ^ 2)) ^ 2` has a cyclic quotient, since `(2, 2) / (2)` is not
 a vertical strip. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_twoTwo_two_two {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ ⟨2, .indiscrete 2⟩ =
       p ^ 2 + p := by
   have : NeZero p := ⟨hp.ne_zero⟩
@@ -167,7 +167,7 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- `G^{(2,1,1)}_{(1,1)(2)}(p) = p²`: a cyclic subgroup of `ZMod (p ^ 2) × (ZMod p) ^ 2` cannot have
 a cyclic quotient, since the group has rank `3`. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_twoOneOne_oneOne_two {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, ⟨{2, 1, 1}, by simp, rfl⟩⟩ (columnClass 2) ⟨2, .indiscrete 2⟩ = p ^ 2 := by
   rw [hallCoeff_eq_natCard_addSubgroup_of_forall_eq hp fun κ hκ ↦ ?_,
     natCard_addSubgroup_addEquiv_toGroup hp _ _ (N := 2) (by simp [rowLen_ofPartition])]
@@ -179,7 +179,7 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- `G^{(3,1)}_{(2)(1,1)}(p) = 1`: the only subgroup of type `(1, 1)` of `ZMod (p ^ 3) × ZMod p` is
 its `p`-torsion, and the quotient by it is cyclic. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_threeOne_two_oneOne {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, Nat.Partition.singletonSecondRow 2⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) = 1 := by
   rw [hallCoeff_eq_natCard_addSubgroup_of_forall_eq hp fun κ hκ ↦ ?_, columnClass_def 2,
     natCard_addSubgroup_addEquiv_toGroup_ones hp]
