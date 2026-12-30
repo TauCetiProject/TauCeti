@@ -168,7 +168,7 @@ theorem isWeakLift_smul_iff
     (g : WithConv (coordinateHopfAlgebra ℂ m →ₐ[ℂ] ℂ)) :
     (g • φ).IsWeakLift Φ π P ↔ φ.IsWeakLift Φ π P := by
   have hg (x) : IsConj (φ.generalLinearHom x) ((g • φ).generalLinearHom x) :=
-    isConj_iff.2 ⟨_, (φ.generalLinearHom_smul g x).symm⟩
+    isConj_iff.2 ⟨_, (φ.generalLinearHom_smul_apply g x).symm⟩
   exact eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ and_congr_right fun _ ↦
     forall₂_congr fun w _ ↦ ⟨fun h ↦ h.congr_isConj (hg _).symm, fun h ↦ h.congr_isConj (hg _)⟩
 
@@ -178,7 +178,7 @@ places. -/
 theorem isWeakLift_id_iff :
     (LHom.id (1 : W →* Aut (coordinateHopfAlgebra ℂ n))).IsWeakLift Φ π π ↔
       ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
-  simp only [isWeakLift_iff, generalLinearHom_id]
+  simp only [isWeakLift_iff, generalLinearHom_id_apply]
   exact eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦
     and_iff_left_of_imp fun h _ _ ↦ h
 
@@ -197,7 +197,7 @@ theorem isWeakLift_comap_iff {W' : Type*} [Group W'] [TopologicalSpace W'] {ι :
     {Ψ : HeightOneSpectrum O → Set W'} :
     -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
     IsWeakLift (φ.comap ι) Ψ π P ↔ φ.IsWeakLift (fun v ↦ ι '' Ψ v) π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comap, Set.forall_mem_image]
+  simp only [isWeakLift_iff, generalLinearHom_comap_apply, Set.forall_mem_image]
 
 /-! ### Homomorphisms from `W` -/
 
@@ -208,7 +208,7 @@ theorem isWeakLift_ofContinuousMonoidHom_iff {r : W →ₜ* GL (Fin m) ℂ} :
     (ofContinuousMonoidHom n r).IsWeakLift Φ π P ↔
       (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
         ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (r w) := by
-  simp only [isWeakLift_iff, generalLinearHom_ofContinuousMonoidHom, exists_and_right,
+  simp only [isWeakLift_iff, generalLinearHom_ofContinuousMonoidHom_apply, exists_and_right,
     eventually_and]
 
 /-- **Weak lifts from the trivial group**: `P` is a weak lift of a nonzero representation of the

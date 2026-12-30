@@ -35,11 +35,11 @@ are the power maps `x ↦ x ^ k`.
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.generalLinearContinuousMulEquiv_pointHom`: the point homomorphism is
+* `TauCeti.Langlands.LHom.generalLinearContinuousMulEquiv_pointHom_apply`: the point homomorphism is
   `(t, w) ↦ (φ(t, w), w)`.
-* `TauCeti.Langlands.LHom.generalLinearHom_comp`: the matrix part of a composite.
-* `TauCeti.Langlands.LHom.generalLinearHom_smul`: the matrix part of a conjugate.
-* `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow`: `det ^ k` on points.
+* `TauCeti.Langlands.LHom.generalLinearHom_comp_apply`: the matrix part of a composite.
+* `TauCeti.Langlands.LHom.generalLinearHom_smul_apply`: the matrix part of a conjugate.
+* `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow_apply`: `det ^ k` on points.
 
 ## References
 
@@ -83,7 +83,7 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
 
 /-- **The point homomorphism of an L-homomorphism between general linear groups** is
 `(t, w) ↦ (φ(t, w), w)`. -/
-theorem generalLinearContinuousMulEquiv_pointHom
+theorem generalLinearContinuousMulEquiv_pointHom_apply
     (x : LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n)) E) :
     LGroup.generalLinearContinuousMulEquiv rfl E (φ.pointHom x) =
       (φ.generalLinearHom (LGroup.generalLinearContinuousMulEquiv rfl E x), x.right) := by
@@ -91,7 +91,7 @@ theorem generalLinearContinuousMulEquiv_pointHom
 
 /-- The matrix part of the identity is the projection to `GL_n(E)`. -/
 @[simp]
-theorem generalLinearHom_id (x : GL (Fin n) E × W) :
+theorem generalLinearHom_id_apply (x : GL (Fin n) E × W) :
     (LHom.id (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))).generalLinearHom x =
       x.1 := by
   simp [generalLinearHom]
@@ -99,7 +99,7 @@ theorem generalLinearHom_id (x : GL (Fin n) E × W) :
 /-- **The matrix part of a composite** is the composite over `W`:
 `(ψ ∘ φ)(t, w) = ψ(φ(t, w), w)`. -/
 @[simp]
-theorem generalLinearHom_comp
+theorem generalLinearHom_comp_apply
     (ψ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))
       (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E l))) (x : GL (Fin n) E × W) :
     (ψ.comp φ).generalLinearHom x = ψ.generalLinearHom (φ.generalLinearHom x, x.2) := by
@@ -107,7 +107,7 @@ theorem generalLinearHom_comp
 
 /-- **Conjugating an L-homomorphism by a point of `GL_m`** conjugates its matrix part. -/
 @[simp]
-theorem generalLinearHom_smul
+theorem generalLinearHom_smul_apply
     [SeparatelyContinuousMul (LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m)) E)]
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra E m →ₐ[E] E)) (x : GL (Fin n) E × W) :
     (g • φ).generalLinearHom x =
@@ -116,7 +116,7 @@ theorem generalLinearHom_smul
 
 /-- The matrix part of the pull-back of `φ` along `ι : W' → W` is `(t, w) ↦ φ(t, ι(w))`. -/
 @[simp]
-theorem generalLinearHom_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (ι : W' →ₜ* W)
+theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W'] (ι : W' →ₜ* W)
     (x : GL (Fin n) E × W') :
     -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
     generalLinearHom (φ.comap ι) x = φ.generalLinearHom (x.1, ι x.2) := by
@@ -149,7 +149,8 @@ theorem ofContinuousMonoidHom_cocycle_apply (r : W →ₜ* GL (Fin m) E) (w : W)
   simp [ofContinuousMonoidHom]
 
 @[simp]
-theorem generalLinearHom_ofContinuousMonoidHom (r : W →ₜ* GL (Fin m) E) (x : GL (Fin n) E × W) :
+theorem generalLinearHom_ofContinuousMonoidHom_apply (r : W →ₜ* GL (Fin m) E)
+    (x : GL (Fin n) E × W) :
     (ofContinuousMonoidHom n r).generalLinearHom x = r x.2 := by
   simp [generalLinearHom, ofContinuousMonoidHom]
 
@@ -181,7 +182,7 @@ theorem determinantZPow_cocycle (k : ℤ) : (determinantZPow E W n k).cocycle = 
 /-- **The L-homomorphism `det ^ k` on points**: as an element of `E^×`, the image of `(t, w)` is
 `det(t) ^ k`. -/
 @[simp]
-theorem det_generalLinearHom_determinantZPow (k : ℤ) (x : GL (Fin n) E × W) :
+theorem det_generalLinearHom_determinantZPow_apply (k : ℤ) (x : GL (Fin n) E × W) :
     GeneralLinearGroup.det ((determinantZPow E W n k).generalLinearHom x) =
       GeneralLinearGroup.det x.1 ^ k := by
   rw [generalLinearHom_apply, determinantZPow_hom, determinantZPow_cocycle,

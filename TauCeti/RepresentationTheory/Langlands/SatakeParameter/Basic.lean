@@ -263,16 +263,13 @@ theorem hasSatakeParameter_fin_zero_iff {ρ : Representation ℂ (GL (Fin 0) K) 
   · obtain ⟨θ, hθ, -⟩ := h.exists_hasSphericalCharacter
     obtain ⟨x, y, hxy⟩ := hθ.nontrivial
     exact ⟨x, y, Subtype.coe_injective.ne hxy⟩
-  obtain ⟨θ, hθ⟩ := exists_hasSphericalCharacter_ofLinearCharacter_iff.2
-    (fun _ _ ↦ MonoidHom.mem_ker.2 (one_apply _) :
-      integralGL R K (Fin 0) ≤ (1 : GL (Fin 0) K →* ℂˣ).ker)
+  have hχ : integralGL R K (Fin 0) ≤ (1 : GL (Fin 0) K →* ℂˣ).ker :=
+    fun _ _ ↦ MonoidHom.mem_ker.2 (one_apply _)
+  obtain ⟨θ, hθ⟩ := exists_hasSphericalCharacter_ofLinearCharacter_iff.2 hχ
   -- The character of the trivial line sends every double coset to `1`.
   have hθ1 (g : GL (Fin 0) K) : θ (indicatorDoubleCoset (integralGL R K (Fin 0)) ℂ g) = 1 := by
-    obtain ⟨h1, h2⟩ := mem_weightSpace_and_doubleCosetOperator_fin_zero (R := R)
-      (ofLinearCharacter 1) g 1
-    have := ((hasSphericalCharacter_iff_doubleCosetOperator _ _ _).1 hθ).2 g 1 h1
-    rw [h2, smul_eq_mul, mul_one] at this
-    exact this.symm
+    obtain rfl := Subsingleton.elim g 1
+    simpa using hθ.apply_indicatorDoubleCoset_ofLinearCharacter hχ 1
   have h : ρ.HasSphericalCharacter (integralGL R K (Fin 0)) θ := by
     refine (hasSphericalCharacter_iff_doubleCosetOperator _ _ _).2 ⟨?_, fun g v _ ↦ ?_⟩
     · obtain ⟨x, y, hxy⟩ := exists_pair_ne V

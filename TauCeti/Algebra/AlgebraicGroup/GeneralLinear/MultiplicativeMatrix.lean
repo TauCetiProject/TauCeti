@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
@@ -57,7 +56,6 @@ algebra.
   element, that is, a character as a homomorphism to `GL₁`. It is inverse to taking the image of the
   determinant (`TauCeti.GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike` and
   `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike`).
-* `TauCeti.GeneralLinear.characterValue_determinantGroupLike`: the determinant character on points.
 
 ## References
 
@@ -231,15 +229,6 @@ theorem coordinateBialgHomOfGroupLike_mapGroupLike (φ : coordinateHopfAlgebra R
   rw [coordinateBialgHomOfGroupLike_X, val_mapGroupLike_determinantGroupLike, Matrix.det_fin_one,
     Matrix.map_apply, genericMatrix_apply, Subsingleton.elim i 0, Subsingleton.elim j 0]
 
-/-- **The determinant character on points** is the determinant of the invertible matrix. -/
-theorem characterValue_determinantGroupLike {n : ℕ} {A : Type*} [CommRing A] [Algebra R A]
-    (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
-    (determinantGroupLike R n).characterValue A x =
-      Matrix.GeneralLinearGroup.det (pointsMulEquiv n x) :=
-  Units.ext <| by
-    rw [GroupLike.val_characterValue, point_apply_determinantGroupLike,
-      Matrix.GeneralLinearGroup.val_det_apply, pointsMulEquiv_apply]
-
 /-- **The homomorphism to `GL₁` of a character on points**: the image of a point `x` is the
 invertible matrix of size one whose determinant is the value of the character at `x`. -/
 theorem det_pointsMulEquiv_mapDomain_coordinateBialgHomOfGroupLike {A : Type*} [CommRing A]
@@ -247,12 +236,8 @@ theorem det_pointsMulEquiv_mapDomain_coordinateBialgHomOfGroupLike {A : Type*} [
     Matrix.GeneralLinearGroup.det
         (pointsMulEquiv 1 (BialgHom.mapDomain (coordinateBialgHomOfGroupLike R g) x)) =
       g.characterValue A x := by
-  have h := congrFun₂ (map_genericMatrix_coordinateBialgHomOfGroupLike R g) 0 0
-  rw [Matrix.map_apply, genericMatrix_apply] at h
-  ext
-  rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_fin_one, pointsMulEquiv_apply,
-    pointToGeneralLinear_apply]
-  simp [h]
+  rw [← characterValue_determinantGroupLike, GroupLike.characterValue_mapDomain,
+    mapGroupLike_coordinateBialgHomOfGroupLike]
 
 end GroupLike
 

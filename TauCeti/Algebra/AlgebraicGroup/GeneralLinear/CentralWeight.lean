@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Center
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TensorPowDet
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Scalar
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarPoint
