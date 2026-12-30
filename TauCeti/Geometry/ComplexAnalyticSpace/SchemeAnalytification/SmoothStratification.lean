@@ -91,7 +91,8 @@ reduced support. -/
 @[simp] theorem coe_smoothClosedFiltration_succ (S : Closeds X.obj.left) (n : ℕ) :
     (smoothClosedFiltration X S (n + 1) : Set (complexSchemeAnalytification.obj X).obj.left) =
       (comparison X).left.base ⁻¹'
-        (X.obj.hom.reducedNonsmoothRemainder (X.obj.hom.smoothClosedFiltration S n) : Set _) := by
+        (X.obj.hom.reducedNonsmoothRemainder
+          (X.obj.hom.smoothClosedFiltration S n) : Set X.obj.left) := by
   rw [coe_smoothClosedFiltration, Scheme.Hom.smoothClosedFiltration_succ']
 
 /-- The analytic smooth closed filtration of a closed support is decreasing. -/
