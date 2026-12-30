@@ -30,6 +30,9 @@ all its components are planar.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.totalGenus_eq_sum_genus_component`: total genus is the sum of
+  component genera, including the empty sum for a map without darts.
+* `TauCeti.CombinatorialMap.totalGenus_eq_zero_iff`: it vanishes iff every component is planar.
 * `TauCeti.CombinatorialMap.isConnected_component`: a component is a connected map.
 * `TauCeti.CombinatorialMap.vertexOf_component_eq_iff`,
   `TauCeti.CombinatorialMap.edgeOf_component_eq_iff`,
@@ -273,6 +276,25 @@ theorem eulerChar_eq_two_mul_card_connectedComponent_iff :
   simpa [isPlanar_iff, mul_comm] using h
 
 end Counts
+
+variable [Finite D]
+
+/-- Total genus is additive over the connected components of a map. -/
+theorem totalGenus_eq_sum_genus_component [Fintype M.ConnectedComponent] :
+    M.totalGenus = ∑ c, (M.component c).genus := by
+  have h := M.two_mul_totalGenus
+  rw [M.eulerChar_eq_sum_component] at h
+  simp only [← fun c ↦ (M.isConnected_component c).two_sub_two_mul_genus,
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    ← Finset.mul_sum, ← Nat.cast_sum, Nat.card_eq_fintype_card] at h
+  omega
+
+/-- Total genus vanishes exactly when every component is planar. -/
+theorem totalGenus_eq_zero_iff :
+    M.totalGenus = 0 ↔ ∀ c, (M.component c).IsPlanar := by
+  rw [← M.eulerChar_eq_two_mul_card_connectedComponent_iff]
+  have := M.two_mul_totalGenus
+  omega
 
 end CombinatorialMap
 

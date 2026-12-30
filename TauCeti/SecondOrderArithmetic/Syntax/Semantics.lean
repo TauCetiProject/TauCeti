@@ -213,6 +213,15 @@ variable {N : Type w} [L.Structure N] {M : Model N}
   rw [exS_def, realize_not, realize_allS]
   simp
 
+/-- Realizing `wrapQ isEx φ` is existential number quantification when `isEx = true` and
+universal number quantification when `isEx = false`. -/
+@[simp] theorem realize_wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    (wrapQ isEx φ).Realize M v xs V Xs ↔
+      if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
+      else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases isEx <;> simp
+
 /-- Realizing a relabelled formula under `v` and `V` agrees with realizing the original formula
 under `v ∘ f` and `V ∘ g`. -/
 @[simp] theorem realize_relabel {n s : ℕ} (f : α → α') (g : β → β')
@@ -557,6 +566,10 @@ universe `max u v` (matching `FirstOrder.Language.Theory.IsSatisfiable`). -/
 def IsSatisfiable (T : Theory L) : Prop :=
   ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T
 
+/-- Finite satisfiability for second-order theories with Henkin semantics. -/
+def IsFinitelySatisfiable (T : Theory L) : Prop :=
+  ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L)
+
 /-- Semantic entailment `T.Entails φ` (mathematically written `T ⊨ φ`) over extensional
 second-order models in minimal universe `max u v`
 (matching `FirstOrder.Language.Theory.ModelsBoundedFormula`). -/
@@ -571,6 +584,11 @@ def EntailsTheory (T₁ T₂ : Theory L) : Prop :=
 theorem isSatisfiable_def {T : Theory L} :
     T.IsSatisfiable ↔
       ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T :=
+  (Iff.rfl)
+
+theorem isFinitelySatisfiable_def {T : Theory L} :
+    T.IsFinitelySatisfiable ↔
+      ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L) :=
   (Iff.rfl)
 
 theorem entails_def {T : Theory L} {φ : Sentence L} :

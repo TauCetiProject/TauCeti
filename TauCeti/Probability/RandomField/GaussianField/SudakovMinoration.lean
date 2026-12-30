@@ -28,6 +28,11 @@ are unbounded.
 * `ProbabilityTheory.IsGaussianProcess.sudakov_minoration`: if `n` points of `T` are pairwise at
   canonical distance at least `ε`, the expected maximum of the field over them is at least
   `ε √(log n) / 156`.
+* `ProbabilityTheory.IsGaussianProcess.card_le_of_integral_sup'_le` and
+  `ProbabilityTheory.IsGaussianProcess.canonicalDist_le_of_integral_max_le`: if the expected
+  maximum over a finite set is at most `S`, and its points are pairwise farther apart than
+  `a > 0`, it has at most `exp ((156 S / a)²)` points; if the expected maximum over `{x, y}` is
+  at most `S`, that is `E max(f x, f y) ≤ S`, then `d(x, y) ≤ 156 S / √(log 2)`.
 * `ProbabilityTheory.IsGaussianProcess.sudakov_minoration_coveringNumber`: the covering form
   `ε H(ε)^{1/2} / 156 ≤ sup_F E max_F f`, with values in `ℝ≥0∞`, for every real `ε`.
 * `TauCeti.sudakov_minoration_coveringNumber`: the same with an unspecified absolute constant.
@@ -92,6 +97,52 @@ theorem sudakov_minoration (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
         gcongr
         exact le_max_left ε 0
     _ ≤ _ := key
+
+/-- For a centred Gaussian field, a finite set `C` whose points are pairwise at canonical distance
+greater than `a > 0`, and over which the expected maximum is at most `S`, has at most
+`exp ((156 S / a)²)` points. -/
+theorem card_le_of_integral_sup'_le (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
+    {S a : ℝ} (ha : 0 < a)
+    {C : Finset T} (hS : ∀ hC : C.Nonempty, ∫ ω, C.sup' hC (fun t ↦ f t ω) ∂P ≤ S)
+    (hsep : ∀ s ∈ C, ∀ u ∈ C, s ≠ u → a < canonicalDist f P s u) :
+    C.card ≤ ⌊Real.exp ((156 * S / a) ^ 2)⌋₊ := by
+  rcases C.eq_empty_or_nonempty with rfl | hC
+  · simp
+  have h := (hf.sudakov_minoration h0 hC fun s hs u hu hsu ↦ (hsep s hs u hu hsu).le).trans
+    (hS hC)
+  have hsq : √(Real.log C.card) ≤ 156 * S / a := by
+    rw [le_div_iff₀ ha]
+    linarith
+  refine Nat.le_floor ?_
+  calc (C.card : ℝ) = Real.exp (Real.log C.card) :=
+        (Real.exp_log (by exact_mod_cast hC.card_pos)).symm
+    _ ≤ _ := Real.exp_le_exp.mpr (Real.sqrt_le_iff.mp hsq).2
+
+/-- For a centred Gaussian field with `E max(f x, f y) ≤ S`, the canonical distance `d(x, y)` is at
+most `156 S / √(log 2)`. -/
+theorem canonicalDist_le_of_integral_max_le (hf : IsGaussianProcess f P)
+    (h0 : ∀ t, P[f t] = 0) {S : ℝ} {x y : T}
+    (hS : ∫ ω, max (f x ω) (f y ω) ∂P ≤ S) :
+    canonicalDist f P x y ≤ 156 * S / √(Real.log 2) := by
+  classical
+  rcases eq_or_ne x y with rfl | hxy
+  · rw [canonicalDist_self]
+    simp only [max_self, h0] at hS
+    positivity
+  -- Sudakov's minoration for the two points `x` and `y`.
+  have hS' : ∫ ω, ({x, y} : Finset T).sup' (insert_nonempty _ _) (fun t ↦ f t ω) ∂P ≤ S := by
+    simpa only [sup'_insert (H := singleton_nonempty y), sup'_singleton] using hS
+  have h2 := (hf.sudakov_minoration h0 (F := {x, y}) (insert_nonempty _ _)
+    (ε := canonicalDist f P x y) fun a ha b hb hab ↦ by
+      simp only [mem_insert, mem_singleton] at ha hb
+      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+      · exact absurd rfl hab
+      · exact le_rfl
+      · exact (canonicalDist_comm f P _ _).le
+      · exact absurd rfl hab).trans hS'
+  rw [card_pair hxy, Nat.cast_ofNat] at h2
+  rw [le_div_iff₀ (Real.sqrt_pos.mpr (Real.log_pos one_lt_two))]
+  linarith
 
 /-- **Sudakov's minoration in covering form** for a centred Gaussian field: with `N(ε)` the
 covering number of `T` for the canonical pseudometric and `H(ε)^{1/2} = (log N(ε))^{1/2}`,

@@ -15,8 +15,9 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 In an order with a least element whose closed intervals are compact, such as `ℝ≥0` or `ℕ`, a
 locally finite measure gives finite mass to each interval `Iic a = Icc ⊥ a`. Dually, with a
 greatest element, it gives finite mass to each `Ici a`. These complement Mathlib's
-`MeasureTheory.measure_Icc_lt_top`. Measures finite on compact sets have finite restrictions to
-bounded left-open, right-closed intervals.
+`MeasureTheory.measure_Icc_lt_top`. In an order whose closed intervals are compact, measures finite
+on compact sets have finite restrictions to bounded left-open, right-closed intervals and, if there
+is a least (greatest) element, to closed initial (final) intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
@@ -79,11 +80,24 @@ section CompactIntervals
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
   [MeasurableSpace α]
 
-/-- A measure finite on compact sets is finite on each bounded left-open, right-closed interval. -/
+/-- In an order whose closed intervals are compact, a measure finite on compact sets is finite on
+each bounded left-open, right-closed interval. -/
 instance Measure.isFiniteMeasure_restrict_Ioc (μ : Measure α) [IsFiniteMeasureOnCompacts μ]
     (a b : α) : IsFiniteMeasure (μ.restrict (Ioc a b)) :=
   ⟨by simpa using
     (measure_mono Ioc_subset_Icc_self).trans_lt (isCompact_Icc.measure_lt_top (μ := μ))⟩
+
+/-- In an order with a least element whose closed intervals are compact, a measure finite on compact
+sets is finite on each closed initial interval. -/
+instance Measure.isFiniteMeasure_restrict_Iic [OrderBot α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Iic a)) :=
+  ⟨by simpa [← Icc_bot] using isCompact_Icc.measure_lt_top (μ := μ)⟩
+
+/-- In an order with a greatest element whose closed intervals are compact, a measure finite on
+compact sets is finite on each closed final interval. -/
+instance Measure.isFiniteMeasure_restrict_Ici [OrderTop α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Ici a)) :=
+  ⟨by simpa [← Icc_top] using isCompact_Icc.measure_lt_top (μ := μ)⟩
 
 end CompactIntervals
 
