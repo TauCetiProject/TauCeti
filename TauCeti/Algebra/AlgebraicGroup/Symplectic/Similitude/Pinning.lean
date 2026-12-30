@@ -35,6 +35,7 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 * `standardPinning`: the pinning, with `standardPinning_torus` and `standardPinning_borel`.
 * `standardPinningSimpleRootEquiv`: the numbering of the simple roots, with the values
   `standardPinningSimpleRootEquiv_apply_of_lt` and `standardPinningSimpleRootEquiv_apply_of_not_lt`.
+* `standardPinning_rootSpaceEquiv_apply_coe`: the trivializations of the simple root spaces.
 * `standardPinning_rootVector`: the root vectors are the differentials of the root subgroups.
 * `dualCotangentMap_symplecticStandardPinning_rootVector`: the root vectors are the images of those
   of the standard pinning of `Sp₂ₘ`.
@@ -97,6 +98,15 @@ noncomputable def standardPinningSimpleRootEquiv :
       (borelHopfIdeal_le_splitMaximalTorus_definingIdeal R m)
       (rootVector_mem_lieSubalgebra_iff R m))
 
+/-- The numbering of the simple roots is that of the members of `splitBase`, followed by the
+passage to simple roots of the pinning. -/
+private theorem standardPinningSimpleRootEquiv_apply_eq (i : Fin m) :
+    standardPinningSimpleRootEquiv R m i =
+      (rootGroups R m).pinningSimpleRootEquiv (reductive_of R m) (isBorelOver_borelHopfIdeal R m)
+        (borelHopfIdeal_le_splitMaximalTorus_definingIdeal R m)
+        (rootVector_mem_lieSubalgebra_iff R m) (splitBaseSupportEquiv.{u} m i) :=
+  rfl
+
 end Definition
 
 variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {m : ℕ}
@@ -107,9 +117,8 @@ variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {m : ℕ}
 theorem standardPinningSimpleRootEquiv_apply (i : Fin m) :
     (standardPinningSimpleRootEquiv R m i).val =
       weightEquiv.{u} m (rootWeight (Symplectic.diagonalSimpleRootIndex m i)) := by
-  refine ((rootGroups R m).coe_pinningSimpleRootEquiv_apply (reductive_of R m)
-    (isBorelOver_borelHopfIdeal R m) (borelHopfIdeal_le_splitMaximalTorus_definingIdeal R m)
-    (rootVector_mem_lieSubalgebra_iff R m) (splitBaseSupportEquiv.{u} m i)).trans ?_
+  rw [standardPinningSimpleRootEquiv_apply_eq]
+  refine ((rootGroups R m).coe_pinningSimpleRootEquiv_apply ..).trans ?_
   rw [coe_splitBaseSupportEquiv_apply, splitRootDatum_root]
 
 /-- Before the last node, the simple root is `eᵢ - eᵢ₊₁`. The coordinate `0` of the character
@@ -129,6 +138,22 @@ theorem standardPinningSimpleRootEquiv_apply_of_not_lt (i : Fin m) (h : ¬(i : �
     rootWeight_positiveLong, map_sub, map_nsmul, weightEquiv_standardWeight,
     weightEquiv_multiplierWeight]
 
+/-- The trivialization of the root space of a simple root in the standard pinning sends `c` to `c`
+times the differential of the root subgroup of that simple root. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the torus of the pinning in the
+type of the left side. -/
+@[simp↓]
+theorem standardPinning_rootSpaceEquiv_apply_coe
+    (α : {α // (standardPinning R m).torus.IsSimpleRoot (standardPinning R m).borel α}) (c : R) :
+    ((standardPinning R m).rootSpaceEquiv α c :
+        Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R m))) =
+      c • Derivation.cotangentLinearEquiv.symm ((rootGroups R m).rootVector
+        (Symplectic.diagonalSimpleRootIndex m ((standardPinningSimpleRootEquiv R m).symm α))) := by
+  obtain ⟨i, rfl⟩ := (standardPinningSimpleRootEquiv R m).surjective α
+  rw [Equiv.symm_apply_apply, standardPinningSimpleRootEquiv_apply_eq]
+  refine ((rootGroups R m).coe_pinning_rootSpaceEquiv_apply ..).trans ?_
+  rw [Equiv.symm_apply_apply, coe_splitBaseSupportEquiv_apply]
+
 /-- **The root vectors of the standard pinning** are the differentials of the root subgroups of the
 simple roots. -/
 @[simp↓]
@@ -136,10 +161,8 @@ theorem standardPinning_rootVector (i : Fin m) :
     (standardPinning R m).rootVector (standardPinningSimpleRootEquiv R m i) =
       Derivation.cotangentLinearEquiv.symm
         ((rootGroups R m).rootVector (Symplectic.diagonalSimpleRootIndex m i)) := by
-  rw [← coe_splitBaseSupportEquiv_apply.{u}]
-  exact (rootGroups R m).pinning_rootVector (reductive_of R m)
-    (isBorelOver_borelHopfIdeal R m) (borelHopfIdeal_le_splitMaximalTorus_definingIdeal R m)
-    (rootVector_mem_lieSubalgebra_iff R m) (splitBaseSupportEquiv.{u} m i)
+  rw [Pinning.rootVector_def, standardPinning_rootSpaceEquiv_apply_coe, one_smul,
+    Equiv.symm_apply_apply]
 
 /-- **The inclusion `Sp₂ₘ → GSp₂ₘ` sends the root vectors of the standard pinning of `Sp₂ₘ` to those
 of the standard pinning of `GSp₂ₘ`.** -/

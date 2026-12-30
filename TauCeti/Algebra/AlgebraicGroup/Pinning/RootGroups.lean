@@ -36,6 +36,8 @@ a Borel subgroup containing `T`, and that `X_i ∈ Lie B` exactly when `α_i` is
 
 * `TauCeti.SplitMaximalTorus.RootGroups.isPositiveRoot_iff_exists_root`: the positive roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRoot_iff_exists_root`: the simple roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.coe_pinning_rootSpaceEquiv_apply`: the trivializations of
+  the simple root spaces in the pinning.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinning_rootVector`: the root vectors of the pinning are
   those of the system of root groups.
 
@@ -190,20 +192,38 @@ theorem coe_pinningSimpleRootEquiv_apply (i : b.support) :
     (D.pinningSimpleRootEquiv hG hBorel hT hB i : ULift.{u} (Fin r) →₀ ℤ) = P.root i :=
   (rfl)
 
+/-- The root of the member of the base which gives a simple root of the pinning is that simple
+root. -/
+@[simp]
+theorem root_pinningSimpleRootEquiv_symm
+    (α : {α // (D.pinning hG hBorel hT hB).torus.IsSimpleRoot
+      (D.pinning hG hBorel hT hB).borel α}) :
+    P.root ((D.pinningSimpleRootEquiv hG hBorel hT hB).symm α) = α :=
+  D.root_simpleRootEquiv_symm hB α
+
+/-- The trivialization of the root space of a simple root in the pinning sends `c` to `c X_i`, where
+`α_i` is that simple root. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the torus of the pinning in the
+type of the left side. -/
+@[simp↓]
+theorem coe_pinning_rootSpaceEquiv_apply
+    (α : {α // (D.pinning hG hBorel hT hB).torus.IsSimpleRoot
+      (D.pinning hG hBorel hT hB).borel α}) (c : R) :
+    ((D.pinning hG hBorel hT hB).rootSpaceEquiv α c :
+        Module.Dual R (Bialgebra.CotangentSpace R H)) =
+      c • Derivation.cotangentLinearEquiv.symm
+        (D.rootVector ((D.pinningSimpleRootEquiv hG hBorel hT hB).symm α)) :=
+  -- The trivialization in the pinning is `rootSpaceEquiv`, followed by an equality of submodules.
+  (LinearEquiv.coe_ofEq_apply (congrArg
+    (fun γ ↦ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd γ))
+    (D.root_simpleRootEquiv_symm hB α)) _).trans (D.coe_rootSpaceEquiv_apply _ c)
+
 /-- **The root vectors of the pinning are those of the root groups.** -/
 @[simp↓]
 theorem pinning_rootVector (i : b.support) :
     (D.pinning hG hBorel hT hB).rootVector (D.pinningSimpleRootEquiv hG hBorel hT hB i) =
       Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-  rw [Pinning.rootVector_def]
-  -- The trivialization in the pinning is `rootSpaceEquiv`, followed by an equality of submodules.
-  refine (LinearEquiv.coe_ofEq_apply (congrArg
-    (fun γ ↦ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd γ))
-    (D.root_simpleRootEquiv_symm hB (D.simpleRootEquiv hB i))) _).trans ?_
-  refine (D.coe_rootSpaceEquiv_apply _ 1).trans ?_
-  rw [one_smul]
-  exact congrArg (fun j : b.support ↦ Derivation.cotangentLinearEquiv.symm (D.rootVector j))
-    ((D.simpleRootEquiv hB).symm_apply_apply i)
+  rw [Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply, one_smul, Equiv.symm_apply_apply]
 
 end Pinning
 

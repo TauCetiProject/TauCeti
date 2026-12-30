@@ -62,7 +62,9 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
-/-- The trivialization `rootSpaceEquiv` of the root space of `α_i` sends `c` to `c X_i`. -/
+/-- The trivialization `rootSpaceEquiv` of the root space of `α_i` sends `c` to `c X_i`. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the type of the left side. -/
+@[simp↓]
 theorem coe_rootSpaceEquiv_apply (i : ι) (c : R) :
     (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
       c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # The root groups of `GSp₂ₘ`
@@ -230,7 +231,9 @@ noncomputable def splitBaseSupportEquiv : Fin m ≃ (splitBase.{u} m).support :=
 theorem coe_splitBaseSupportEquiv_apply (i : Fin m) :
     (splitBaseSupportEquiv.{u} m i : RootSubgroupIndex m) =
       Symplectic.diagonalSimpleRootIndex m i := by
-  simp [splitBaseSupportEquiv, Set.BijOn.equiv]
+  rw [splitBaseSupportEquiv, Equiv.trans_apply, Equiv.trans_apply,
+    Equiv.subtypeEquivRight_apply_coe]
+  exact (bijOn_diagonalSimpleRootIndex_gspBase.{u} m).equiv_apply _
 
 end RootDatum
 
