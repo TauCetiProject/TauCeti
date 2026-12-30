@@ -29,8 +29,8 @@ L-homomorphism to its L-group is admissible. This applies to the dual group of a
 
 ## Main definitions
 
-* `TauCeti.Langlands.LHom.equivMapDomain`: the L-homomorphisms between diagonalizable groups with
-  arbitrary actions of `W` are the pairs of a homomorphism of character groups that induces an
+* `TauCeti.Langlands.LHom.equivOfDiagonalizable`: the L-homomorphisms between diagonalizable groups
+  with arbitrary actions of `W` are the pairs of a homomorphism of character groups that induces an
   equivariant homomorphism, and a continuous crossed cocycle.
 * `TauCeti.Langlands.LHom.diagonalizableEquiv`: the classification of the L-homomorphisms between
   diagonalizable groups, if `W` acts through its actions on the character groups.
@@ -71,49 +71,45 @@ variable [CommRing E] [IsDomain E] {σ : W →* Aut (_root_.CommHopfAlgCat.of E 
 homomorphism `D(G) → D(G')` is induced by a homomorphism `f : G' →* G` of character groups. So the
 L-homomorphisms are the pairs of an `f` that induces an equivariant homomorphism, and a continuous
 crossed cocycle. -/
-def equivMapDomain : LHom σ τ ≃
+def equivOfDiagonalizable : LHom σ τ ≃
     {f : G' →* G // ∀ w, (τ w).asIso.hom ≫
         _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) =
       _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) ≫ (σ w).asIso.hom} ×
       {a : CrossedCocycle (pointsAction τ E) // Continuous a} :=
   equivOfIsCocomm.trans <| .prodCongr
-    { toFun f := ⟨MonoidAlgebra.mapDomainOfBialgHom f.val.hom, by
-        simpa only [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom,
-          _root_.CommHopfAlgCat.ofHom_hom] using f.property⟩
-      invFun f := ⟨_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f.val),
-        f.property⟩
-      left_inv f := Subtype.ext <| by
-        dsimp only
-        rw [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom, _root_.CommHopfAlgCat.ofHom_hom]
-      right_inv f := Subtype.ext <| by
-        dsimp only
-        rw [_root_.CommHopfAlgCat.hom_ofHom, MonoidAlgebra.mapDomainOfBialgHom_mapDomainBialgHom] }
+    ((MonoidAlgebra.mapDomainBialgHomEquiv.trans
+      (ConcreteCategory.homEquiv (X := _root_.CommHopfAlgCat.of E (MonoidAlgebra E G'))
+        (Y := _root_.CommHopfAlgCat.of E (MonoidAlgebra E G))).symm).subtypeEquiv fun _ ↦ by
+          simp only [ConcreteCategory.homEquiv, Equiv.trans_apply, Equiv.coe_fn_symm_mk,
+            MonoidAlgebra.mapDomainBialgHomEquiv_apply]).symm
     (.refl _)
 
 @[simp]
-theorem equivMapDomain_symm_apply
+theorem equivOfDiagonalizable_symm_apply
     (p : {f : G' →* G // ∀ w, (τ w).asIso.hom ≫
         _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) =
       _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) ≫ (σ w).asIso.hom} ×
       {a : CrossedCocycle (pointsAction τ E) // Continuous a}) :
-    equivMapDomain.symm p = ofIsCocomm (_root_.CommHopfAlgCat.ofHom
+    equivOfDiagonalizable.symm p = ofIsCocomm (_root_.CommHopfAlgCat.ofHom
       (MonoidAlgebra.mapDomainBialgHom E p.fst.val)) p.fst.property p.snd.val p.snd.property := by
-  simp only [equivMapDomain, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.prodCongr_apply,
-    Prod.map, Equiv.coe_fn_symm_mk, Equiv.refl_symm, Equiv.refl_apply]
+  simp only [equivOfDiagonalizable, ConcreteCategory.homEquiv, Equiv.symm_trans_apply,
+    Equiv.symm_symm, Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map,
+    Equiv.subtypeEquiv_apply, Equiv.trans_apply, Equiv.coe_fn_symm_mk,
+    MonoidAlgebra.mapDomainBialgHomEquiv_apply, Equiv.refl_symm, Equiv.refl_apply]
   rw [equivOfIsCocomm_symm_apply]
 
 @[simp]
-theorem coe_equivMapDomain_fst (φ : LHom σ τ) :
-    ((equivMapDomain φ).fst : G' →* G) = MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom := by
-  obtain ⟨p, rfl⟩ := equivMapDomain.symm.surjective φ
-  rw [Equiv.apply_symm_apply, equivMapDomain_symm_apply, ofIsCocomm_hom,
+theorem coe_equivOfDiagonalizable_fst (φ : LHom σ τ) :
+    ((equivOfDiagonalizable φ).fst : G' →* G) = MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom := by
+  obtain ⟨p, rfl⟩ := equivOfDiagonalizable.symm.surjective φ
+  rw [Equiv.apply_symm_apply, equivOfDiagonalizable_symm_apply, ofIsCocomm_hom,
     _root_.CommHopfAlgCat.hom_ofHom, MonoidAlgebra.mapDomainOfBialgHom_mapDomainBialgHom]
 
 @[simp]
-theorem coe_equivMapDomain_snd (φ : LHom σ τ) :
-    ((equivMapDomain φ).snd : CrossedCocycle (pointsAction τ E)) = φ.cocycle := by
-  obtain ⟨p, rfl⟩ := equivMapDomain.symm.surjective φ
-  rw [Equiv.apply_symm_apply, equivMapDomain_symm_apply, ofIsCocomm_cocycle]
+theorem coe_equivOfDiagonalizable_snd (φ : LHom σ τ) :
+    ((equivOfDiagonalizable φ).snd : CrossedCocycle (pointsAction τ E)) = φ.cocycle := by
+  obtain ⟨p, rfl⟩ := equivOfDiagonalizable.symm.surjective φ
+  rw [Equiv.apply_symm_apply, equivOfDiagonalizable_symm_apply, ofIsCocomm_cocycle]
 
 /-- In terms of characters, the point homomorphism of an L-homomorphism between diagonalizable
 groups takes `(χ, w)` to `((χ ∘ f) * c w, w)`. Here `f` is the homomorphism of character groups, and
@@ -152,7 +148,7 @@ crossed cocycle `c` with values in `G' →* Eˣ` such that `w ↦ c w g` is cont
 def diagonalizableEquiv : LHom (β.diagonalizableAction E) (β'.diagonalizableAction E) ≃
     {f : G' →* G // ∀ w g, f (β' w g) = β w (f g)} ×
       {c : CrossedCocycle (β'.dualAction Eˣ) // ∀ g, Continuous fun w ↦ c w g} :=
-  equivMapDomain.trans <| .prodCongr
+  equivOfDiagonalizable.trans <| .prodCongr
     (.subtypeEquivRight fun _ ↦ forall_congr' fun _ ↦
       MonoidHom.diagonalizableAction_hom_comp_mapDomain_iff)
     (continuousCocycleEquiv E E β')
@@ -161,7 +157,7 @@ def diagonalizableEquiv : LHom (β.diagonalizableAction E) (β'.diagonalizableAc
 @[simp]
 theorem diagonalizableEquiv_fst (φ : LHom (β.diagonalizableAction E) (β'.diagonalizableAction E)) :
     (diagonalizableEquiv φ).fst.val = MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom := by
-  rw [← coe_equivMapDomain_fst φ]
+  rw [← coe_equivOfDiagonalizable_fst φ]
   simp [diagonalizableEquiv]
 
 /-- The second component is the cocycle, read in characters. -/
@@ -169,7 +165,7 @@ theorem diagonalizableEquiv_fst (φ : LHom (β.diagonalizableAction E) (β'.diag
 theorem diagonalizableEquiv_snd_apply
     (φ : LHom (β.diagonalizableAction E) (β'.diagonalizableAction E)) (w : W) :
     (diagonalizableEquiv φ).snd.val w = pointsMulEquiv (φ.cocycle w) := by
-  rw [← coe_equivMapDomain_snd φ, ← continuousCocycleEquiv_apply]
+  rw [← coe_equivOfDiagonalizable_snd φ, ← continuousCocycleEquiv_apply]
   simp [diagonalizableEquiv]
 
 /-- The homomorphism of groups in the L-homomorphism of `(f, c)` is induced by `f`. -/
