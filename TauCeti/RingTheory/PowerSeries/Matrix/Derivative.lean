@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -25,8 +26,6 @@ rules of calculus for it.
 * `Matrix.map_coeff_formalDeriv`: the coefficients of the entrywise derivative.
 * `Matrix.map_coeff_X_pow_smul_formalDeriv`: the coefficients of `X^(r+1)` times the
   entrywise derivative.
-* `PowerSeries.map_coeff_X_pow_smul_formalDeriv_eq_zero`: multiplication by `X^(r+1)` after
-  differentiation raises the order when `r ≥ 1`.
 * `Matrix.formalDeriv_mul`: the product rule.
 -/
 
@@ -101,11 +100,14 @@ theorem formalDeriv_map_C (M : Matrix m n R) : (M.map C).formalDeriv = 0 := by
 /-- The Leibniz rule for a scalar multiple. -/
 @[simp]
 theorem formalDeriv_smul (f : R⟦X⟧) (T : Matrix m n R⟦X⟧) :
-    (f • T).formalDeriv = d⁄dX f • T + f • T.formalDeriv := by
-  ext i j : 1
-  simp only [formalDeriv_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,
-    Derivation.leibniz]
-  ring
+    (f • T).formalDeriv = d⁄dX f • T + f • T.formalDeriv :=
+  Matrix.ext fun i j ↦ Derivation.leibniz_toLinearMap d⁄dX f (T i j)
+
+/-- Entrywise differentiation commutes with change of coefficients. -/
+@[simp]
+theorem formalDeriv_map {S : Type*} [CommSemiring S] (f : R →+* S) (T : Matrix m n R⟦X⟧) :
+    (T.map (PowerSeries.map f)).formalDeriv = T.formalDeriv.map (PowerSeries.map f) :=
+  Matrix.ext fun i j ↦ derivative_map (T i j) f
 
 /-- The Leibniz rule for the entrywise derivative of a matrix product. -/
 @[simp]
@@ -128,12 +130,3 @@ theorem formalDeriv_neg {m n R : Type*} [CommRing R] (T : Matrix m n R⟦X⟧) :
   Matrix.map_neg d⁄dX (_root_.map_neg (derivative (R := R))) T
 
 end Matrix
-
-/-- Multiplication by `X^(r+1)` after differentiation raises the order when `r ≥ 1`. -/
-theorem PowerSeries.map_coeff_X_pow_smul_formalDeriv_eq_zero {m n R : Type*} [CommSemiring R]
-    {r k : ℕ} (hr : 1 ≤ r) {D : Matrix m n R⟦X⟧} (hD : ∀ j < k, D.map (coeff j) = 0) :
-    ((X ^ (r + 1) : R⟦X⟧) • D.formalDeriv).map (coeff k) = 0 := by
-  rw [Matrix.map_coeff_X_pow_smul_formalDeriv]
-  split
-  · rw [hD _ (by omega), smul_zero]
-  · rfl

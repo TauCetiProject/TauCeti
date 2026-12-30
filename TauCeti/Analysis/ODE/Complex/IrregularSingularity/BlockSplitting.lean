@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 public import TauCeti.RingTheory.PowerSeries.Matrix.Derivative
 import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
-import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Formal gauge transformations and formal block splitting
@@ -44,7 +43,6 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 
 * `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`, with the entrywise derivative
   `Matrix.formalDeriv`. The two systems can have different sizes.
-* `A.constantCoeffBlock p a`: the diagonal block of `A(0)` with label `a`.
 
 ## Main results
 
@@ -132,22 +130,22 @@ theorem IsFormalGauge.map {S : Type*} [CommRing S]
   have he := congrArg (Matrix.map · (PowerSeries.map f)) (isFormalGauge_iff.mp h)
   rw [Matrix.map_smul' _ _ _ (map_mul _), map_pow, map_X,
     Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul] at he
-  rw [isFormalGauge_iff, ← he]
-  congr 1
-  ext i j
-  simp only [formalDeriv_apply, Matrix.map_apply, derivative_map]
+  rw [isFormalGauge_iff, formalDeriv_map, he]
+
+/-- The rectangular gauge equation in the sign convention of `Derivation.matrixGauge`. -/
+theorem isFormalGauge_iff_map_smul_derivative
+    {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {T : Matrix m n R⟦X⟧} :
+    IsFormalGauge r A B T ↔
+      T.map ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) = T * -B - -A * T := by
+  rw [Matrix.mul_neg, Matrix.neg_mul, neg_sub_neg, isFormalGauge_iff, formalDeriv_def]
+  rfl
 
 /-- For an invertible `g`, the homological equation `X^(r+1) g′ = A g - g B` says that the gauge
 action `Derivation.matrixGauge` of `g` along the derivation `X^(r+1) d⁄dX` carries `-B` to `-A`. -/
 theorem isFormalGauge_iff_matrixGauge [DecidableEq ι] {g : GL ι R⟦X⟧} :
     IsFormalGauge r A B g ↔
       ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)).matrixGauge g (-B) = -A := by
-  have hmap : (g : Matrix ι ι R⟦X⟧).map ⇑((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) =
-      (X ^ (r + 1) : R⟦X⟧) • (g : Matrix ι ι R⟦X⟧).map d⁄dX := by
-    ext i j
-    rw [map_apply, FunLike.coe_smul, Pi.smul_apply, Matrix.smul_apply, map_apply]
-  rw [Derivation.matrixGauge_eq_iff, hmap, isFormalGauge_iff, formalDeriv_def,
-    Matrix.mul_neg, Matrix.neg_mul, sub_neg_eq_add, neg_add_eq_sub]
+  rw [Derivation.matrixGauge_eq_iff, isFormalGauge_iff_map_smul_derivative]
 
 /-- The inverse of an invertible gauge transformation from `B` to `A` is a gauge transformation
 from `A` to `B`. -/
@@ -193,31 +191,6 @@ theorem isFormalGauge_diagonal_iff [DecidableEq m] [DecidableEq n] {a : m → R�
     Matrix.sub_apply, diagonal_mul, mul_diagonal, smul_eq_mul, sub_mul, mul_comm (T _ _)]
 
 end Gauge
-
-section LeadingBlock
-
-variable {ι κ R : Type*}
-
-/-- The leading block of `A` at the label `a` of a partition `p` of the indices: the constant
-terms of the entries with both indices labelled `a`. -/
-def _root_.Matrix.constantCoeffBlock [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
-    Matrix {i // p i = a} {i // p i = a} R :=
-  (A.map constantCoeff).toSquareBlock p a
-
-/-- The leading block is the diagonal block of the constant term. -/
-theorem _root_.Matrix.constantCoeffBlock_eq_toSquareBlock [Semiring R]
-    (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
-    A.constantCoeffBlock p a = (A.map constantCoeff).toSquareBlock p a :=
-  (rfl)
-
-/-- The entries of the leading block are the constant terms of the entries of `A`. -/
-@[simp]
-theorem _root_.Matrix.constantCoeffBlock_apply [Semiring R]
-    (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ)
-    (i j : {i // p i = a}) : A.constantCoeffBlock p a i j = constantCoeff (A i j) :=
-  (rfl)
-
-end LeadingBlock
 
 /-! ### Formal block splitting -/
 
@@ -303,8 +276,8 @@ private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r �
     {A : Matrix ι ι R⟦X⟧}
     (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
     (hspec : Pairwise fun a b ↦
-      IsCoprime (A.constantCoeffBlock p a).charpoly
-        (A.constantCoeffBlock p b).charpoly)
+      IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
+        ((A.map constantCoeff).toSquareBlock p b).charpoly)
     (k : ℕ) (s : ℕ → Matrix ι ι R × Matrix ι ι R)
     (hs : ∀ j < k, SplittingStep r A p j s (s j)) :
     ∃! x, SplittingStep r A p k s x := by
@@ -343,8 +316,8 @@ block-off-diagonal, `B` block diagonal, and `X^(r+1) T′ = A T - T B`. -/
 theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠ 0)
     (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
     (hspec : Pairwise fun a b ↦
-      IsCoprime (A.constantCoeffBlock p a).charpoly
-        (A.constantCoeffBlock p b).charpoly) :
+      IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
+        ((A.map constantCoeff).toSquareBlock p b).charpoly) :
     ∃! TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧,
       TB.1.map constantCoeff = 1 ∧
       (∀ i j, p i = p j → ∀ n ≠ 0, coeff n (TB.1 i j) = 0) ∧

@@ -29,10 +29,6 @@ of completed chains: such a map is bijective exactly when its reduction modulo `
 * `PowerSeries.matrix_ext`: two matrices of power series with the same coefficient matrices are
   equal.
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
-* `Matrix.map_coeff_matrix_mul_of_forall_lt`: the lowest possibly nonzero coefficient
-  of a product given lower bounds on the orders of the factors.
-* `Matrix.map_coeff_X_pow_smul_map_C`: the coefficients of `X ^ k` times a matrix of
-  constants.
 * `PowerSeries.finite_of_map_coeff_mul_eq_one`: over a semiring with the strong rank
   condition, an identity coefficient in a product through a finite index type forces the outer
   index type to be finite.
@@ -78,14 +74,18 @@ theorem map_coeff_matrixOfCoefficients (M : ℕ → Matrix m n R) (k : ℕ) :
   ext i j
   simp
 
-/-- The diagonal sequence of coefficients agrees with each coherent approximation
-through its last determined order. -/
-theorem map_coeff_limit_sub {S : Type*} [Ring S] (M : ℕ → Matrix m n S⟦X⟧)
-    (h : ∀ j k, j ≤ k → (M k - M j).map (coeff j) = 0) (k j : ℕ) (hj : j ≤ k) :
-    (matrixOfCoefficients (fun i ↦ (M i).map (coeff i)) - M k).map (coeff j) = 0 := by
-  rw [Matrix.map_sub _ (map_sub _), map_coeff_matrixOfCoefficients, sub_eq_zero]
-  symm
-  simpa only [Matrix.map_sub _ (map_sub _), sub_eq_zero] using h j k hj
+/-- The constant term of an assembled matrix is its zeroth coefficient. -/
+@[simp]
+theorem map_constantCoeff_matrixOfCoefficients (M : ℕ → Matrix m n R) :
+    (matrixOfCoefficients M).map constantCoeff = M 0 := by
+  ext i j
+  simp
+
+/-- Reassembling the coefficient matrices recovers the original matrix. -/
+@[simp]
+theorem matrixOfCoefficients_map_coeff (M : Matrix m n R⟦X⟧) :
+    matrixOfCoefficients (fun k ↦ M.map (coeff k)) = M :=
+  matrix_ext fun k ↦ map_coeff_matrixOfCoefficients _ k
 
 /-- The `k`-th coefficient matrix of a product of matrices of power series is the Cauchy product
 `∑_{i + j = k} Mᵢ Nⱼ` of the coefficient matrices. -/
@@ -94,26 +94,6 @@ theorem map_coeff_matrix_mul [Fintype m] (M : Matrix l m R⟦X⟧) (N : Matrix m
   ext i j
   simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, coeff_mul, Matrix.sum_apply]
   exact Finset.sum_comm
-
-/-- If the coefficients of the factors vanish below degrees `a` and `b`, only the product of
-their degree `a` and degree `b` coefficients contributes in degree `a + b`. -/
-theorem _root_.Matrix.map_coeff_matrix_mul_of_forall_lt [Fintype m]
-    (M : Matrix l m R⟦X⟧) (N : Matrix m n R⟦X⟧) {a b : ℕ}
-    (hM : ∀ i < a, M.map (coeff i) = 0) (hN : ∀ j < b, N.map (coeff j) = 0) :
-    (M * N).map (coeff (a + b)) = M.map (coeff a) * N.map (coeff b) := by
-  rw [map_coeff_matrix_mul, Finset.sum_eq_single_of_mem (a, b) (mem_antidiagonal.2 rfl)]
-  rintro ⟨i, j⟩ hij hne
-  rw [mem_antidiagonal] at hij
-  by_cases hi : i < a
-  · rw [hM i hi, Matrix.zero_mul]
-  · rw [hN j (by grind), Matrix.mul_zero]
-
-/-- The coefficient matrices of `X ^ k • M.map C` for a matrix `M` of constants: `M` in degree `k`
-and `0` in every other degree. -/
-theorem _root_.Matrix.map_coeff_X_pow_smul_map_C (M : Matrix m n R) (j k : ℕ) :
-    ((X ^ k : R⟦X⟧) • M.map C).map (coeff j) = if j = k then M else 0 := by
-  ext a b
-  split_ifs with h <;> simp [h]
 
 /-- Over a semiring with the strong rank condition, if one coefficient of a product
 through a finite index type is the identity, the outer index type is finite. -/

@@ -227,7 +227,7 @@ private theorem exists_formalNormalForm [Algebra ℚ R] (hr : r ≠ 0) (A : Matr
       IsFormalGauge r A (normalFormMatrix TΛ.2) TΛ.1 := by
   obtain ⟨⟨T₁, b⟩, hT₁, -, hb, hg⟩ := (existsUnique_formalBlockSplitting hr A id hdiag
     fun i j hij ↦ by
-      simp only [constantCoeffBlock_eq_toSquareBlock, charpoly_toSquareBlock_id, map_apply]
+      simp only [charpoly_toSquareBlock_id, map_apply]
       exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (hunit hij)).exists
   have hb' : b = diagonal fun i ↦ b i i := by
     refine Matrix.ext fun i j ↦ ?_
