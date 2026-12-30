@@ -554,6 +554,12 @@ variable (A) in
 def pointRepEquiv : A.PointCoeff K ≃+ A.pointRep.V :=
   galRepOfModuleEquiv ℤ K (A.PointCoeff K)
 
+variable (A) in
+/-- `A.pointRepEquiv` is the identification `TauCeti.galRepOfModuleEquiv` for the Galois module
+`A(Kˢ)`. -/
+theorem pointRepEquiv_def : A.pointRepEquiv = galRepOfModuleEquiv ℤ K (A.PointCoeff K) :=
+  (rfl)
+
 /-- The Galois action on `A.pointRep` is the action on `A(Kˢ)` of the restriction to `Kˢ`. -/
 @[simp]
 theorem pointRepEquiv_smul (g : Field.absoluteGaloisGroup K) (P : A.PointCoeff K) :

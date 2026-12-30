@@ -16,9 +16,9 @@ import Mathlib.GroupTheory.GroupAction.Basic
 # Averaging over a finite orbit
 
 Let a group `G` act on an abelian group `V`, let `H` be a subgroup of `V`, and let `v` be an
-element of `V` with finite orbit. If `g • v - v` lies in `H` for all `g`, then a positive multiple
-of `v` is fixed by `G` modulo `H` in the strong sense: it differs by an element of `H` from an
-element of `V` that is fixed by `G`, the sum of the orbit of `v`.
+element of `V` with finite orbit. If `g • v - v` lies in `H` for all `g`, then `n • v` differs by an
+element of `H` from an element of `V` fixed by `G`: take `n` to be the size of the orbit of `v`, and
+the sum of the orbit as the fixed element.
 
 ## Main results
 

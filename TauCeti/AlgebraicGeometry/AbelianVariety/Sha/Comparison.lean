@@ -18,8 +18,9 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 Let `A` be an abelian variety over a number field `K`. The group `A.sha` consists of the classes in
 `H¹(K, A)` that are trivial in `H¹(K_v, A(Kˢ))` for every place `v`, and `A.classicalSha` of those
 that are trivial in `H¹(K_v, A(K_vˢ))` for every `v`. This file shows that they are the same group.
-At each place this is `AbelianVariety.pointRes_eq_zero_iff_resMap_eq_zero`, which applies because
-`K_v` is a complete field, finite or infinite, in which `K` is dense.
+At each place the map `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` is an isomorphism, by
+`AbelianVariety.resPointRepH1Map_bijective`, which applies because `K_v` is a complete field in
+which `K` is dense, whether `v` is finite or infinite.
 
 ## Main definitions
 
@@ -27,6 +28,8 @@ At each place this is `AbelianVariety.pointRes_eq_zero_iff_resMap_eq_zero`, whic
 
 ## Main results
 
+* `AbelianVariety.resPointRepH1Map_completion_bijective`: the map
+  `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` is bijective, for every place `v`.
 * `AbelianVariety.pointRes_completion_eq_zero_iff`: triviality in `H¹(K_v, A(K_vˢ))` is triviality
   in `H¹(K_v, A(Kˢ))`, for every place `v`.
 * `AbelianVariety.pointRepH1Equiv_mem_sha_iff` and
@@ -54,25 +57,32 @@ universe u
 
 variable {K : Type u} [Field K] [NumberField K] {A B : AbelianVariety K}
 
-/-- **Triviality at a place does not depend on the coefficients.** For every place `v` of a number
-field `K`, finite or infinite, a class of `H¹(K, A)` is trivial in `H¹(K_v, A(K_vˢ))` exactly when
-it is trivial in `H¹(K_v, A(Kˢ))`. -/
-theorem pointRes_completion_eq_zero_iff :
-    ∀ (v : Place K) (τ : SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
-      {x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)},
-      A.pointRes τ x = 0 ↔
-        (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion))
-          (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0
-  | .inl v, τ, _ => by
+variable (A) in
+/-- **The local cohomology of `A` can be computed with the coefficients `A(Kˢ)`.** For every place
+`v` of a number field `K`, finite or infinite, the map `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` is
+bijective. -/
+theorem resPointRepH1Map_completion_bijective :
+    ∀ v : Place K, Function.Bijective (A.resPointRepH1Map v.Completion)
+  | .inl v => by
     -- Give `K_v` the norm of its discrete valuation.
     let _ := Valuation.IsRankOneDiscrete.rankOne
       (Valued.v : Valuation (v.adicCompletion K) (WithZero (Multiplicative ℤ))) one_lt_two
     let _ : NontriviallyNormedField (v.adicCompletion K) := Valued.toNontriviallyNormedField _ _
-    exact pointRes_eq_zero_iff_resMap_eq_zero (M := v.adicCompletion K) τ
-      (v.denseRange_algebraMap K)
-  | .inr w, τ, _ =>
-    pointRes_eq_zero_iff_resMap_eq_zero (M := w.Completion) τ
+    exact A.resPointRepH1Map_bijective (M := v.adicCompletion K) (v.denseRange_algebraMap K)
+  | .inr w =>
+    A.resPointRepH1Map_bijective (M := w.Completion)
       (AbsoluteValue.Completion.denseRange_algebraMap w.val)
+
+/-- **Triviality at a place does not depend on the coefficients.** For every place `v` of a number
+field `K`, finite or infinite, a class of `H¹(K, A)` is trivial in `H¹(K_v, A(K_vˢ))` exactly when
+it is trivial in `H¹(K_v, A(Kˢ))`. -/
+theorem pointRes_completion_eq_zero_iff (v : Place K)
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
+    {x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)} :
+    A.pointRes τ x = 0 ↔
+      (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion))
+        (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0 := by
+  rw [← resPointRepH1Map_resMap, map_eq_zero_iff _ (A.resPointRepH1Map_completion_bijective v).1]
 
 /-- **The two Tate–Shafarevich groups agree**: a class of `H¹(K, A)` is trivial in `H¹(K_v, A(Kˢ))`
 for every place `v` exactly when it is trivial in `H¹(K_v, A(K_vˢ))` for every `v`. -/

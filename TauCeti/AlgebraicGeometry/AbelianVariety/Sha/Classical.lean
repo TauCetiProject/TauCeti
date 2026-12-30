@@ -29,8 +29,8 @@ this is the classical Tate–Shafarevich group `A.classicalSha`: the classes tha
 every place. The map `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` shows that `A.sha` is contained in
 `A.classicalSha`; this inclusion is `AbelianVariety.shaToClassicalSha`. It is an equality
 (`AbelianVariety.shaEquivClassicalSha`, in
-`TauCeti/AlgebraicGeometry/AbelianVariety/Sha/Comparison.lean`), because that map is injective on
-the classes that come from `H¹(K, A)` (Milne, Remark 3.10).
+`TauCeti/AlgebraicGeometry/AbelianVariety/Sha/Comparison.lean`), because that map is an
+isomorphism (Milne, Remark 3.10).
 
 ## Main definitions
 

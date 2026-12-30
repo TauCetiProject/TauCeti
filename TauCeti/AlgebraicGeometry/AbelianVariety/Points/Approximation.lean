@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Kummer
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Kernel
-import TauCeti.FieldTheory.GaloisCohomology.ResMapExplicit
+import TauCeti.FieldTheory.GaloisCohomology.RestrictedCoefficients
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.GroupTheory.GroupAction.Orbit.Average
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SeparablePoint
@@ -24,10 +24,10 @@ Let `A` be an abelian variety over a field `K`, let `M` be a complete nontrivial
 of `K` in which `K` is dense, for example a completion of a number field, and let
 `τ : Kˢ →ₐ[K] Mˢ` be an embedding of separable closures. The points of `A` over `Mˢ` that come from
 `Kˢ` along `τ` are a subgroup `A(Kˢ) ⊆ A(Mˢ)`, stable under `G_M`. This file shows, in
-characteristic zero, that restriction of classes from `H¹(K, A)` to `M` has the same kernel with
-the coefficients `A(Kˢ)` as with the coefficients `A(Mˢ)`.
+characteristic zero, that the map `H¹(M, A(Kˢ)) → H¹(M, A(Mˢ))` is an isomorphism.
 
-The argument has three steps.
+It is surjective because `H¹(M, A(Mˢ))` is a torsion group and the torsion of `A(Mˢ)` comes from
+`Kˢ`. Injectivity has three steps.
 
 * For a homomorphism `φ : A ⟶ B` that is smooth, `φ(A(M))` is open in `B(M)`, and the points of `B`
   over the separable closure of `K` in `M` are dense in `B(M)`. So every point of `B(M)` is the sum
@@ -42,6 +42,7 @@ The argument has three steps.
 * `AbelianVariety.Points.exists_mapHom_add_map_eq`: the first step.
 * `AbelianVariety.IsIsogeny.pointCoeffMap_mem_range_pointCoeffBaseChange_iff`: the second step.
 * `AbelianVariety.exists_sub_basePointCoeff_mem_range`: the third step.
+* `AbelianVariety.resPointRepH1Map_bijective`: the map `H¹(M, A(Kˢ)) → H¹(M, A(Mˢ))` is bijective.
 * `AbelianVariety.pointRes_eq_zero_iff_resMap_eq_zero`: a class of `H¹(K, A)` is trivial in
   `H¹(M, A(Mˢ))` exactly when it is trivial in `H¹(M, A(Kˢ))`.
 
@@ -100,7 +101,8 @@ theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F
   -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
   have hj (x : F) : j x ∈ τ.range :=
     (AlgHom.mem_range τ).2 <| AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
-      mem_separableClosure_iff.2 <| (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
+      mem_separableClosure_iff.2 <|
+        (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
   let i : F →ₐ[L] SeparableClosure L :=
     (AlgEquiv.ofInjectiveField τ).symm.toAlgHom.comp (j.codRestrict τ.range hj)
   have hi (x : F) : τ (i x) = j x :=
@@ -190,6 +192,47 @@ theorem exists_sub_basePointCoeff_mem_range (hK : DenseRange (algebraMap K M)) {
   rw [key]
   exact add_mem hnm hR
 
+/-- **A class over `M` is represented by a cocycle with values in `A(Kˢ)`.** The class is killed by
+some `n ≠ 0`, so it comes from the `n`-torsion of `A(Mˢ)`, which comes from `Kˢ`. -/
+private theorem exists_cocycle_mem_range {M : Type u} [Field M] [Algebra K M]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
+    (y : H1 (AbsoluteGaloisGroup M) (A.PointCoeff M)) :
+    ∃ c : Z1 (AbsoluteGaloisGroup M) (A.PointCoeff M),
+      (c : H1 (AbsoluteGaloisGroup M) (A.PointCoeff M)) = y ∧
+        ∀ g, (c : AbsoluteGaloisGroup M → A.PointCoeff M) g ∈
+          (A.pointCoeffBaseChange τ).range := by
+  obtain ⟨n, hn, hy⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 (A.isAddTorsion_H1_pointCoeff M y)
+  have : Etale (Hom.toSchemeHom (mulBy A n)) :=
+    A.etale_mulBy_of_intCast_ne_zero (by exact_mod_cast hn.ne')
+  obtain ⟨z, rfl⟩ := (explicitCoeff1_pointCoeffMap_eq_zero_iff (x := y) (mulBy A n)).1 <| by
+    rw [explicitCoeff1_pointCoeffMap_mulBy, natCast_zsmul, hy]
+  obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective z
+  refine ⟨_, (explicitCoeff1_mk _ _ _ _ c).symm, fun g ↦ ?_⟩
+  obtain ⟨T, hT⟩ := ((A.isIsogeny_mulBy_of_etale n).kerCoeffBaseChange_bijective τ).2
+    ((c : AbsoluteGaloisGroup M → KerCoeff M (mulBy A n)) g)
+  exact ⟨T, (coe_kerCoeffBaseChange τ T).symm.trans <| (congrArg Subtype.val hT).trans <|
+    ((pointCoeffMap M (mulBy A n)).kerSubtype_apply _).symm.trans
+      (cocyclesMap1_apply _ _ _ _ (ContinuousMonoidHom.id _)
+        ((pointCoeffMap M (mulBy A n)).kerSubtype : KerCoeff M (mulBy A n) →+ A.PointCoeff M)
+        continuous_of_discreteTopology 
+        (fun h P ↦ map_smul (pointCoeffMap M (mulBy A n)).kerSubtype h P) c g).symm⟩
+
+variable (A) in
+/-- **The local cohomology of `A` can be computed with the coefficients `A(Kˢ)`.** Let `K` be dense
+in the complete nontrivially normed field `M`, of characteristic zero. Then the change of
+coefficients `H¹(M, A(Kˢ)) → H¹(M, A(Mˢ))` is bijective, where the absolute Galois group of `M` acts
+on `A(Kˢ)` through that of `K`. -/
+theorem resPointRepH1Map_bijective (hK : DenseRange (algebraMap K M)) :
+    Function.Bijective (A.resPointRepH1Map M) := by
+  obtain ⟨τ, h, hτ⟩ := exists_resPointRepH1Map_eq (K := K) (M := M)
+  rw [hτ]
+  refine ⟨resH1CoeffMap_injective_of_forall_exists ℤ h _ (pointCoeffBaseChange_injective τ)
+      fun P hP ↦ ?_,
+    resH1CoeffMap_surjective_of_forall_exists ℤ h _ (pointCoeffBaseChange_injective τ)
+      (exists_cocycle_mem_range τ)⟩
+  obtain ⟨b, R, hR⟩ := exists_sub_basePointCoeff_mem_range τ hK hP
+  exact ⟨R, mem_H0_pointCoeff_iff.2 ⟨b, by rw [hR, sub_sub_cancel]⟩⟩
+
 /-- **Triviality over a completion does not depend on the coefficients.** Let `K` be dense in the
 complete nontrivially normed field `M`, of characteristic zero. A class of `H¹(K, A)` is trivial in
 `H¹(M, A(Mˢ))` exactly when it is trivial in `H¹(M, A(Kˢ))`, where the absolute Galois group of `M`
@@ -199,18 +242,6 @@ theorem pointRes_eq_zero_iff_resMap_eq_zero (hK : DenseRange (algebraMap K M))
     A.pointRes τ x = 0 ↔
       (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
         (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0 := by
-  refine ⟨fun hx ↦ ?_, pointRes_eq_zero_of_resMap_eq_zero τ⟩
-  obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective x
-  refine (resMap_map_galRepOfModuleH1Equiv_mk_eq_zero_iff ℤ τ c).2 ?_
-  rw [pointRes_eq_explicitMap1, explicitMap1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hx
-  obtain ⟨P, hP⟩ := hx
-  have hP' (g : AbsoluteGaloisGroup M) : g • P - P = A.pointCoeffBaseChange τ
-      ((c : AbsoluteGaloisGroup K → A.PointCoeff K) (absoluteGaloisGroupMap τ g)) :=
-    (hP g).trans (cocyclesMap1_apply _ _ _ _ _ _ _ _ c g)
-  -- change `P` by a point over `M`, so that it comes from a point `R` over `Kˢ`
-  obtain ⟨b, R, hR⟩ := exists_sub_basePointCoeff_mem_range τ hK fun g ↦ ⟨_, (hP' g).symm⟩
-  refine ⟨R, fun g ↦ A.pointCoeffBaseChange_injective τ ?_⟩
-  rw [map_sub, pointCoeffBaseChange_smul, hR, ← hP', smul_sub, smul_basePointCoeff,
-    sub_sub_sub_cancel_right]
+  rw [← resPointRepH1Map_resMap, map_eq_zero_iff _ (A.resPointRepH1Map_bijective hK).1]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

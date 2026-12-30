@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Sha.Comparison
 # Examples: the two descriptions of the Tate–Shafarevich group
 
 * `A.sha` is finite exactly when `A.classicalSha` is.
-* The comparison covers the infinite places: a class of `A.sha` is trivial in `H¹(K_w, A(K_wˢ))` for
-  an infinite place `w`, and conversely triviality there can be tested with the coefficients `A(Kˢ)`.
+* The comparison covers the infinite places: a class that is nontrivial in `H¹(K_w, A(K_wˢ))` for
+  one infinite place `w` is not in `A.sha`.
 -/
 
 public section
