@@ -638,7 +638,7 @@ private noncomputable def dncAvoidProbe (A : Set ℕ) (p : Code × List Bool) (u
     Option (List Bool) :=
   (Encodable.decode (α := List Bool × Code × ℕ) u).bind fun q =>
     (Code.guardedEvalnJoinBits A p.2 q.1 q.2.2 p.1 q.2.1.encodeCode).bind fun d =>
-      cond (dncAvoidTest (p, q) d) (some q.1) none
+      Option.guard (fun _ => dncAvoidTest (p, q) d = true) q.1
 
 private theorem dncAvoidProbe_eq_some_iff (A : Set ℕ) (e : Code) (σ τ : List Bool) (u : ℕ) :
     dncAvoidProbe A (e, σ) u = some τ ↔
@@ -648,19 +648,13 @@ private theorem dncAvoidProbe_eq_some_iff (A : Set ℕ) (e : Code) (σ τ : List
         Code.evaln (Code.bitAnswers (A.joinBits τ)) t e c.encodeCode = some d ∧
         (2 ≤ d.output ∨
           Code.AgreesAt (fun _ => some 0) t c (fun _ => d.output) c.encodeCode) := by
-  simp only [dncAvoidProbe, Option.bind_eq_some_iff]
+  simp only [dncAvoidProbe, Option.bind_eq_some_iff, Option.guard_eq_some_iff, decide_eq_true_eq,
+    Code.guardedEvalnJoinBits_eq_some_iff, dncAvoidTest_eq_true_iff]
   constructor
-  · rintro ⟨⟨τ', c, t⟩, hdec, d, hguard, hd⟩
-    obtain ⟨hp, hrun⟩ := (Code.guardedEvalnJoinBits_eq_some_iff _ _ _ _ _ _ _).1 hguard
-    by_cases ht : dncAvoidTest ((e, σ), (τ', c, t)) d = true
-    · rw [ht, Bool.cond_true] at hd
-      obtain rfl : τ' = τ := Option.some.inj hd
-      exact ⟨c, t, d, hdec, hp, hrun, (dncAvoidTest_eq_true_iff _ _).1 ht⟩
-    · simp [Bool.eq_false_iff.2 ht] at hd
-  · rintro ⟨c, t, d, hdec, hp, hrun, hor⟩
-    refine ⟨(τ, c, t), hdec, d, (Code.guardedEvalnJoinBits_eq_some_iff _ _ _ _ _ _ _).2 ⟨hp, hrun⟩,
-      ?_⟩
-    simp [(dncAvoidTest_eq_true_iff ((e, σ), (τ, c, t)) d).2 hor]
+  · rintro ⟨⟨τ', c, t⟩, hdec, d, ⟨hp, hrun⟩, rfl, htest⟩
+    exact ⟨c, t, d, hdec, hp, hrun, htest⟩
+  · rintro ⟨c, t, d, hdec, hp, hrun, htest⟩
+    exact ⟨(τ, c, t), hdec, d, ⟨hp, hrun⟩, rfl, htest⟩
 
 private theorem computableIn₂_dncAvoidProbe (A : Set ℕ) :
     ComputableIn₂ {A.oracle} (dncAvoidProbe A) := by
@@ -684,14 +678,15 @@ private theorem computableIn₂_dncAvoidProbe (A : Set ℕ) :
     (Code.computableIn_guardedEvalnJoinBits A).comp hgArgs.computableIn
   have hinner : Primrec₂
       fun (s : ((Code × List Bool) × ℕ) × (List Bool × Code × ℕ)) (d : Code.Halt) =>
-      cond (dncAvoidTest (s.1.1, s.2) d) (some s.2.1) none :=
-    Primrec.cond
-      (primrec₂_dncAvoidTest.comp
-        (((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair
-          (Primrec.snd.comp Primrec.fst)))
-        Primrec.snd)
-      (Primrec.option_some.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)))
-      (Primrec.const none)
+      Option.guard (fun _ => dncAvoidTest (s.1.1, s.2) d = true) s.2.1 :=
+    Primrec.option_guard
+      ((Primrec.eq.comp
+        (primrec₂_dncAvoidTest.comp
+          ((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair
+            (Primrec.snd.comp Primrec.fst))
+          Primrec.snd)
+        (Primrec.const true)).comp Primrec.fst).primrecRel
+      (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
   exact hdec.option_bind (hguard.option_bind hinner.computableIn)
 
 private noncomputable def dncAvoidSearch (A : Set ℕ) (p : Code × List Bool) : Part (List Bool) :=
