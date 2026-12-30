@@ -200,6 +200,14 @@ theorem weylSubgroupMap_simpleWeylLift (A : Type*) [CommRing A] {B : Type*} [Com
   apply Subtype.ext
   simp only [D.coe_weylSubgroupMap, D.coe_simpleWeylLift, D.map_weylElement_one]
 
+/-- Scalar extension on the Weyl subgroup preserves words in the pinned simple Weyl lifts. -/
+@[simp]
+theorem weylSubgroupMap_list_prod_simpleWeylLift (A : Type*) [CommRing A] {B : Type*} [CommRing B]
+    (f : A →+* B) (l : List (Fin t.rank)) :
+    D.weylSubgroupMap A f (l.map (D.simpleWeylLift A)).prod =
+      (l.map (D.simpleWeylLift B)).prod := by
+  simp only [map_list_prod, List.map_map, Function.comp_def, weylSubgroupMap_simpleWeylLift]
+
 private theorem weylElement_conj_weightTorus (A : Type v) [CommRing A]
     (i : Fin t.rank) (s : Fin t.rank → Aˣ) :
     (D.weylElement (t.simpleIndex ht i) A 1 : Matrix.GeneralLinearGroup (Fin D.dim) A) *

@@ -8,9 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Generation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Valuation
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 import TauCeti.GroupTheory.BruhatTits.Iwasawa
+import TauCeti.LinearAlgebra.RootSystem.LongestElement
 
 /-!
 # The Iwasawa decomposition of a Chevalley group
@@ -41,6 +45,10 @@ The decomposition is the abstract one for a valued root datum, applied to
   `E(K) = U(K) T(K) E₀(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_eq_mul_map_of_mem_extendedElementarySubgroup`: the
   Iwasawa decomposition `g = u t k` of an element of `E(K)`, with `k ∈ 𝒢(O)`.
+* `exists_eq_negativePoints_mul_map_of_mem_extendedElementarySubgroup`, in the namespace
+  `TauCeti.DynkinType.ChevalleyDatum`: the decomposition `g = v t k` with `v ∈ U⁻(K)`.
+* `TauCeti.DynkinType.ChevalleyDatum.map_mem_extendedElementarySubgroup_iff_of_injective`: for
+  injective `f`, the intersection of `𝒢(O)` with `E(K)` is `E(O)`.
 
 ## References
 
@@ -122,5 +130,57 @@ theorem exists_eq_mul_map_of_mem_extendedElementarySubgroup
   rw [← SetLike.mem_coe, D.coe_extendedElementarySubgroup_eq_mul ω hO] at hg
   obtain ⟨_, ⟨u, hu, _, ⟨s, rfl⟩, rfl⟩, _, ⟨k, -, rfl⟩, rfl⟩ := hg
   exact ⟨u, hu, s, k, rfl⟩
+
+/-- **The Iwasawa decomposition for the opposite unipotent subgroup.** If the image of `f : O →+* K`
+contains every element of nonnegative value, then every `g ∈ E(K)` is a product `v t k` with
+`v ∈ U⁻(K)`, `t ∈ T(K)` and `k` in the image of `E(O)`. -/
+theorem exists_eq_negativePoints_mul_map_of_mem_extendedElementarySubgroup
+    (hO : ∀ c : K, 0 ≤ ω c → c ∈ f.range) {g : D.points K}
+    (hg : g ∈ D.extendedElementarySubgroup K) :
+    ∃ v ∈ D.negativePoints K, ∃ (s : Fin t.rank → Kˣ), ∃ k ∈ D.extendedElementarySubgroup O,
+      g = v * D.torusPoints K s *
+        (D.pointsPresentation O).map (D.pointsPresentation K) f k := by
+  have := isReduced_simplyConnectedRootDatum t ht
+  -- Conjugate the Iwasawa decomposition of `n₀⁻¹ g` by an integral lift `n₀` of the longest
+  -- Weyl-group element.
+  obtain ⟨l, hl⟩ := t.simplyConnectedWeylWordProd_surjective ht
+    (longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+  let n := (l.map (D.simpleWeylLift O)).prod
+  have hconj := D.map_positivePoints_conj_eq_negativePoints K (D.weylSubgroupMap O f n) (by
+    rw [D.weylSubgroupMap_list_prod_simpleWeylLift,
+      D.map_list_prod_simpleWeylLift _ _ (D.weylProjection_simpleWeylLift _), hl,
+      inversions_longestElement])
+  have hn := D.weylSubgroup_le_extendedElementarySubgroup K (D.weylSubgroupMap O f n).property
+  have hg' := mul_mem (inv_mem hn) hg
+  rw [← SetLike.mem_coe, D.coe_extendedElementarySubgroup_eq_mul ω hO] at hg'
+  obtain ⟨_, ⟨u, hu, _, ⟨s, rfl⟩, rfl⟩, _, ⟨k, hk, rfl⟩, h⟩ := hg'
+  obtain ⟨s', hs'⟩ := (Subgroup.mem_normalizer_iff.mp
+    (D.weylSubgroup_le_normalizer_range_torusPoints K (D.weylSubgroupMap O f n).property) _).mp
+      ⟨s, rfl⟩
+  refine ⟨_, hconj.le ⟨u, hu, rfl⟩, s', (n : D.points O) * k,
+    mul_mem (D.weylSubgroup_le_extendedElementarySubgroup O n.property)
+      (D.elementarySubgroup_le_extendedElementarySubgroup O hk), ?_⟩
+  rw [hs', map_mul, ← coe_weylSubgroupMap, ← mul_inv_cancel_left (D.weylSubgroupMap O f n).val g,
+    ← h]
+  simp [mul_assoc]
+
+/-- **The integral points of `E(K)`.** Let `f : O →+* K` be injective, with image containing every
+element of nonnegative value. A point of `𝒢(O)` lies in `E(O)` exactly when its image lies in
+`E(K)`. -/
+theorem map_mem_extendedElementarySubgroup_iff_of_injective (hO : ∀ c : K, 0 ≤ ω c → c ∈ f.range)
+    (hf : Function.Injective f) {k : D.points O} :
+    (D.pointsPresentation O).map (D.pointsPresentation K) f k ∈ D.extendedElementarySubgroup K ↔
+      k ∈ D.extendedElementarySubgroup O := by
+  refine ⟨fun hk ↦ ?_, fun hk ↦ D.map_extendedElementarySubgroup_le f ⟨k, hk, rfl⟩⟩
+  rw [← SetLike.mem_coe, D.coe_extendedElementarySubgroup_eq_mul ω hO] at hk
+  obtain ⟨_, ⟨u, hu, _, ⟨s, rfl⟩, rfl⟩, _, ⟨e, he, rfl⟩, h⟩ := hk
+  -- The Borel part `k e⁻¹` is integral, so it lies in `B(O)`.
+  obtain ⟨b, hb, hbe⟩ := (D.borelSubgroup_inf_range_map hf).le
+    ⟨(D.mem_borelSubgroup_iff K).mpr ⟨u, hu, s, rfl⟩, k * e⁻¹, by rw [map_mul, map_inv, ← h]; group⟩
+  have hk : k = b * e := (D.pointsPresentation O).map_injective (D.pointsPresentation K) hf
+    (by rw [map_mul, hbe, ← h])
+  rw [hk]
+  exact mul_mem (D.borelSubgroup_le_extendedElementarySubgroup O hb)
+    (D.elementarySubgroup_le_extendedElementarySubgroup O he)
 
 end TauCeti.DynkinType.ChevalleyDatum
