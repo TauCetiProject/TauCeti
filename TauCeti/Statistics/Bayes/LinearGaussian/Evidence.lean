@@ -139,11 +139,7 @@ theorem _root_.Matrix.withDensity_multivariateGaussianPDF_linearGaussian (A : Ma
         multivariateGaussian (m₀ + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m₀))
           (measurementUpdate A Γ C) := by
   have hw := likelihood_gaussianPotential hΓ.det_pos A.toEuclideanLin y
-  have hshift (u : EuclideanSpace ℝ ι) :
-      multivariateGaussianPDF 0 Γ (y - A.toEuclideanLin u) =
-        multivariateGaussianPDF (A.toEuclideanLin u) Γ y := by
-    simp only [multivariateGaussianPDF_def, multivariateGaussianPDFReal_def, sub_zero]
-  simp only [hshift] at hw
+  simp only [multivariateGaussianPDF_zero_sub] at hw
   have hS := hC.posDef_innovationCov hΓ A
   rw [← bayesPosterior_linearGaussian A Γ hΓ C hC m₀ y,
     bayesPosterior_eq_smul_withDensity_of_likelihood_eq (ae_of_all _ hw),

@@ -185,6 +185,18 @@ theorem multivariateGaussianPDF_def (m : EuclideanSpace ℝ ι) (S : Matrix ι �
     multivariateGaussianPDF m S =
       fun x => ENNReal.ofReal (multivariateGaussianPDFReal m S x) := (rfl)
 
+/-- The centered real Gaussian density at the residual equals the density with mean `m` at `x`. -/
+theorem multivariateGaussianPDFReal_zero_sub (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ)
+    (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal 0 S (x - m) = multivariateGaussianPDFReal m S x := by
+  simp only [multivariateGaussianPDFReal_def, sub_zero]
+
+/-- The centered `ℝ≥0∞`-valued density at `x - m` equals the density with mean `m` at `x`. -/
+theorem multivariateGaussianPDF_zero_sub (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ)
+    (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDF 0 S (x - m) = multivariateGaussianPDF m S x :=
+  congrArg ENNReal.ofReal (multivariateGaussianPDFReal_zero_sub m S x)
+
 /-- **Scaling formula for the density expression.** For every real scalar `c` and every square
 matrix `S`, `multivariateGaussianPDFReal m (c • S) x` equals
 `(2π)^(-d/2) * (c^d * det S)^(-1/2) * exp (-(c⁻¹ * ⟪x - m, S⁻¹ (x - m)⟫) / 2)`, under Lean's
