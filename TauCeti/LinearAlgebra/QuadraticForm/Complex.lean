@@ -44,8 +44,10 @@ theorem represents_of_ne_zero_of_isAlgClosed
     ⟨t • v, by rw [QuadraticMap.map_smul, ← ht, smul_eq_mul, div_mul_cancel₀ _ hv]⟩
 
 /-- A regular quadratic form on a space of positive rank over an algebraically closed field
-represents every scalar. The positive-rank hypothesis supplies nontriviality directly, so no
-finite-dimensionality typeclass assumption is needed. -/
+represents every scalar. The rank is `Module.finrank`, which is `0` for an infinite-dimensional
+space, so the hypothesis `hW` implies that `W` is finite-dimensional and no typeclass assumption is
+needed for this. For a nonzero form on any space see
+`QuadraticForm.represents_of_ne_zero_of_isAlgClosed`. -/
 theorem represents_of_finrank_pos_of_isAlgClosed
     {K W : Type*} [Field K] [IsAlgClosed K] [AddCommGroup W] [Module K W]
     (Q : QuadraticForm K W) (hQ : Q.Nondegenerate) (hW : 0 < Module.finrank K W) (a : K) :

@@ -19,9 +19,10 @@ import Mathlib.RingTheory.Noetherian.Basic
 
 Membership in a submodule splits into membership of the parts scaled by `r` and `1 - r`,
 without requiring `r` to be idempotent. Over a finite semiring, a finite module has finitely many
-submodules (`Submodule.finite_of_finite`), and conversely a module with finitely many submodules
-is finite (`TauCeti.finite_of_finite_submodule`). Over an infinite division ring, a vector space
-with finitely many subspaces is spanned by one vector
+submodules (`Submodule.finite_of_finite`), so finitely many submodules lie below a given finite one
+(`Submodule.finite_subtype_of_le`), and conversely a module with finitely many submodules is finite
+(`TauCeti.finite_of_finite_submodule`). Over an infinite division ring, a vector space with finitely
+many subspaces is spanned by one vector
 (`TauCeti.exists_span_singleton_eq_top_of_finite_submodule`).
 -/
 
@@ -41,6 +42,14 @@ instance finite_of_finite {R M : Type*} [Semiring R] [Finite R] [AddCommMonoid M
     [Module.Finite R M] : Finite (Submodule R M) :=
   have : Finite M := Module.finite_of_finite R
   inferInstance
+
+/-- If `Y` has finitely many submodules, for instance if `Y` is a finite module over a finite
+semiring, then finitely many submodules have a given property that forces them to lie in `Y`. -/
+theorem finite_subtype_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (Y : Submodule R M) [Finite (Submodule R Y)] {P : Submodule R M → Prop}
+    (hP : ∀ W, P W → W ≤ Y) : Finite {W // P W} := by
+  have : Finite (Set.Iic Y) := .of_equiv _ Y.mapIic.toEquiv
+  exact .of_injective _ (Subtype.impEmbedding P (· ∈ Set.Iic Y) hP).injective
 
 end Submodule
 

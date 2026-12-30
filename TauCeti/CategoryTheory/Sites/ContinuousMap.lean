@@ -38,6 +38,8 @@ functorial in `G` for continuous homomorphisms.
 * `ContinuousMap.yonedaGrpSheafMap`: the morphism of sheaves of groups given by a continuous
   homomorphism. It is a monomorphism if the homomorphism is injective
   (`ContinuousMap.mono_yonedaGrpSheafMap`).
+* `ContinuousMap.yonedaGrpSheafIso`: the isomorphism of sheaves of groups given by an isomorphism of
+  topological groups.
 * `ContinuousMap.yonedaGrpSheafSubgroupSubtype hF H`: the monomorphism from `X ↦ C(F X, H)` to
   `X ↦ C(F X, G)`, for a subgroup `H` of `G`.
 * `ContinuousMap.yonedaGrpSheafSubgroupLevels hF hmono`: a monotone family of subgroups of `G`, as a
@@ -216,6 +218,25 @@ theorem yonedaGrpSheafMap_comp {K : Type w'} [Group K] [TopologicalSpace K] [IsT
       yonedaGrpSheafMap hG hH φ ≫ yonedaGrpSheafMap hH hK ψ :=
   (rfl)
 
+/-- An isomorphism of topological groups `e : G ≃ₜ* H` induces an isomorphism from the sheaf of
+groups `X ↦ C(F X, G)` to `X ↦ C(F X, H)`. -/
+@[expose, simps]
+def yonedaGrpSheafIso (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
+    (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) (e : G ≃ₜ* H) :
+    yonedaGrpSheaf F G hG ≅ yonedaGrpSheaf F H hH where
+  hom := yonedaGrpSheafMap hG hH e.toContinuousMonoidHom
+  inv := yonedaGrpSheafMap hH hG e.symm.toContinuousMonoidHom
+  hom_inv_id := by
+    rw [← yonedaGrpSheafMap_comp, ← yonedaGrpSheafMap_id]
+    congr
+    ext x
+    simp
+  inv_hom_id := by
+    rw [← yonedaGrpSheafMap_comp, ← yonedaGrpSheafMap_id]
+    congr
+    ext x
+    simp
+
 /-- Composition with an injective continuous homomorphism is a monomorphism of sheaves. -/
 theorem mono_yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
     (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) {φ : G →ₜ* H} (hφ : Function.Injective φ) :
@@ -237,6 +258,14 @@ abbrev yonedaGrpSheafSubgroupSubtype (H : Subgroup G) :
 instance mono_yonedaGrpSheafSubgroupSubtype (H : Subgroup G) :
     Mono (yonedaGrpSheafSubgroupSubtype hF H) :=
   mono_yonedaGrpSheafMap _ _ H.subtype_injective
+
+/-- For subgroups `H ≤ H'` of `G`, the inclusion of `X ↦ C(F X, H)` into `X ↦ C(F X, H')` is a
+monomorphism. -/
+instance mono_yonedaGrpSheafMap_subgroupInclusion {H H' : Subgroup G} (h : H ≤ H')
+    (h₁ : Presheaf.IsSheaf J (yonedaPresheaf F H)) (h₂ : Presheaf.IsSheaf J (yonedaPresheaf F H')) :
+    Mono (yonedaGrpSheafMap h₁ h₂ (ContinuousMonoidHom.subgroupInclusion h)) :=
+  mono_yonedaGrpSheafMap _ _ fun x y hxy ↦ Subgroup.inclusion_injective h <| by
+    simpa only [ContinuousMonoidHom.subgroupInclusion_apply] using hxy
 
 /-- A monotone family of subgroups `H j` of `G`, as a functor to the monomorphisms to
 `X ↦ C(F X, G)`. -/

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Data.ENat.Lattice
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # The dimension of a functor on perfect algebras
@@ -36,13 +39,16 @@ points, such as universal homeomorphisms.
 
 ## Main results
 
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.exists_isAlgClosed_mk_eq_toENat_trdeg_eq`: every point
+  is defined over an algebraically closed field with the transcendence degree of the point.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_iSup`: the dimension of `F` is the
   supremum of the dimensions of the members of a covering or stratification.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_equiv`: the dimension only depends on the points
-  over perfect fields.
+  over perfect fields; `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_bijective` is the case of a
+  natural map which is bijective on these points.
 
 ## References
 
@@ -56,17 +62,37 @@ public section
 
 open CategoryTheory CommAlgCat TauCeti.CommAlgCat Opposite
 
-universe v w u
+universe v v' w u
 
 namespace TauCeti.FunctorOfPoints.Perfect
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k]
+
+omit [Fact p.Prime] in
+/-- For a perfect extension field `T` of `K`, the transcendence degree over `k` is the sum of the
+transcendence degrees of `K` over `k` and of `T` over `K`. -/
+theorem trdeg_perfectRestrictScalars_obj {K : Type w} [Field K] [Algebra k K]
+    {T : PerfectFpAlgCat.{w} p K} (hT : IsField T.obj) :
+    Algebra.trdeg k ((perfectRestrictScalars (algebraMap k K)).obj T).obj =
+      Algebra.trdeg k K + Algebra.trdeg K T.obj := by
+  let := hT.toField
+  -- The restriction of `T` to `k` has the underlying ring `T` and this algebra structure.
+  let : Algebra k T.obj := Algebra.compHom _ (algebraMap k K)
+  have : IsScalarTower k K T.obj := .of_algebraMap_eq' rfl
+  exact (trdeg_add_eq k K (A := T.obj)).symm
 
 /-! ### The transcendence degree of a point -/
 
 namespace pointSet
 
 variable {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+
+/-- If `F` has a point, then `k` has characteristic `p`, because it is contained in a field of
+characteristic `p`. -/
+protected theorem charP (x : pointSet F) : CharP k p := by
+  obtain ⟨K, hK, -, -⟩ := x.exists_mk_eq
+  have := hK.nontrivial
+  exact K.property.charP_base
 
 /-- The transcendence degree over `k` of a point `x` of `F`: the smallest transcendence degree of a
 perfect field `K` such that `x` is represented by an element of `F(K)`. All infinite cardinals are
@@ -100,6 +126,22 @@ theorem exists_mk_eq_toENat_trdeg_eq (x : pointSet F) :
   refine ⟨K, hK, y, hy, le_antisymm (le_trdeg_iff.2 fun L hL z hz ↦ ?_) (hy ▸ trdeg_mk_le hK y)⟩
   exact h.trans_le (iInf_le _ (⟨⟨L, z⟩, hL, hz⟩ : ι))
 
+/-- Every point is defined over an algebraically closed field whose transcendence degree is that of
+the point. -/
+theorem exists_isAlgClosed_mk_eq_toENat_trdeg_eq (x : pointSet F) :
+    ∃ (K : Type w) (_ : Field K) (_ : IsAlgClosed K) (_ : Algebra k K)
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) (y : F.obj ⟨of k K, hK⟩),
+      mk (Field.toIsField K) y = x ∧ (Algebra.trdeg k K).toENat = x.trdeg := by
+  obtain ⟨K, hK, y, rfl, h⟩ := x.exists_mk_eq_toENat_trdeg_eq
+  obtain ⟨K, _, _, _, _, hK', rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  let Ω := AlgebraicClosure K
+  let E : PerfectFpAlgCat.{w} p k :=
+    ⟨of k Ω, CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero Ω p⟩⟩
+  let i : (⟨of k K, hK'⟩ : PerfectFpAlgCat.{w} p k) ⟶ E :=
+    ObjectProperty.homMk (ofHom (IsScalarTower.toAlgHom k K Ω))
+  exact ⟨Ω, inferInstance, inferInstance, inferInstance, E.property, F.map i y,
+    pointSet.mk_map hK _ i y, by rw [← h, ← trdeg_eq_of_isAlgebraic_top (S := K)]⟩
+
 /-- Natural maps do not increase the transcendence degree of points. -/
 theorem trdeg_map_le (f : G ⟶ F) (x : pointSet G) : (map f x).trdeg ≤ x.trdeg :=
   le_trdeg_iff.2 fun K hK y hy ↦ by
@@ -132,6 +174,12 @@ most `d`. -/
 theorem dimension_le_iff {d : WithBot ℕ∞} :
     dimension F ≤ d ↔ ∀ x : pointSet F, (x.trdeg : WithBot ℕ∞) ≤ d :=
   iSup_le_iff
+
+/-- The sum of `a` and the dimension of `F` is at most `d` exactly when this holds for the sum of
+`a` and the transcendence degree of every point of `F`. -/
+theorem add_dimension_le_iff {a d : WithBot ℕ∞} :
+    a + dimension F ≤ d ↔ ∀ x : pointSet F, a + x.trdeg ≤ d := by
+  rw [dimension, WithBot.add_iSup_enat, iSup_le_iff]
 
 /-- The transcendence degree of a point is at most the dimension. -/
 theorem trdeg_le_dimension (x : pointSet F) : (x.trdeg : WithBot ℕ∞) ≤ dimension F :=
@@ -192,7 +240,8 @@ theorem dimension_toFunctor_eq_iSup {ι : Sort*} {S : Subfunctor F} {G : ι → 
   exact ⟨i, pointSet.mk hK ⟨x.val, hi⟩, pointSet.map_mk ..⟩
 
 /-- One inequality of `dimension_eq_of_equiv`. -/
-private theorem dimension_le_of_equiv {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+private theorem dimension_le_of_equiv {F : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {G : PerfectFpAlgCat.{w} p k ⥤ Type v'}
     (e : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → (F.obj K ≃ G.obj K))
     (he : ∀ ⦃K L : PerfectFpAlgCat.{w} p k⦄ (hK : IsField K.obj) (hL : IsField L.obj) (φ : K ⟶ L)
       (x : F.obj K), e L hL (F.map φ x) = G.map φ (e K hK x)) : dimension F ≤ dimension G :=
@@ -208,13 +257,21 @@ private theorem dimension_le_of_equiv {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
 
 /-- **The dimension only depends on the points over perfect fields.** If `F(K) ≃ G(K)` for all
 perfect fields `K` over `k`, compatibly with field extensions, then `F` and `G` have the same
-dimension. No map between the functors `F` and `G` is required. -/
-theorem dimension_eq_of_equiv
+dimension. No map between the functors `F` and `G` is required, and they may take values in
+different universes. -/
+theorem dimension_eq_of_equiv {G : PerfectFpAlgCat.{w} p k ⥤ Type v'}
     (e : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → (F.obj K ≃ G.obj K))
     (he : ∀ ⦃K L : PerfectFpAlgCat.{w} p k⦄ (hK : IsField K.obj) (hL : IsField L.obj) (φ : K ⟶ L)
       (x : F.obj K), e L hL (F.map φ x) = G.map φ (e K hK x)) : dimension F = dimension G :=
   (dimension_le_of_equiv e he).antisymm <| dimension_le_of_equiv (fun K hK ↦ (e K hK).symm)
     fun K L hK hL φ x ↦ by rw [Equiv.symm_apply_eq, he hK hL, Equiv.apply_symm_apply]
+
+/-- A natural map which is bijective on points over perfect fields preserves the dimension. -/
+theorem dimension_eq_of_bijective (f : G ⟶ F)
+    (hf : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → Function.Bijective (f.app K)) :
+    dimension G = dimension F :=
+  dimension_eq_of_equiv (fun K hK ↦ .ofBijective _ (hf K hK)) fun _ _ _ _ φ x ↦
+    NatTrans.naturality_apply f φ x
 
 /-- Isomorphic functors have the same dimension. -/
 theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=

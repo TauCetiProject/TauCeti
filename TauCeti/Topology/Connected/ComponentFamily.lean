@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Clopen
 public import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Connected.Clopen
 
 /-!
 # Indexed families of connected components
@@ -26,6 +27,10 @@ Then each set lies in `s` (`TauCeti.IsComponentFamily.subset`) and the sets cove
 (`TauCeti.IsComponentFamily.isPreconnected`), contains every preconnected subset of `s` which it
 meets (`TauCeti.IsComponentFamily.subset_of_isPreconnected`), and is closed when `s` is
 (`TauCeti.IsComponentFamily.isClosed`).
+
+A locally finite, pairwise disjoint family of closed connected sets is the family of connected
+components of its union (`LocallyFinite.isComponentFamily_iUnion`), and so is a pairwise disjoint
+family of open connected sets (`TauCeti.isComponentFamily_iUnion_of_isOpen`).
 -/
 
 public section
@@ -120,5 +125,38 @@ theorem isClosed (hs : IsClosed s) (a : ι) : IsClosed (U a) := by
   exact hs.connectedComponentIn
 
 end IsComponentFamily
+
+/-- A locally finite, pairwise disjoint family of closed connected sets is the family of connected
+components of its union. -/
+theorem _root_.LocallyFinite.isComponentFamily_iUnion {U : ι → Set X} (hf : LocallyFinite U)
+    (hU : ∀ a, IsClosed (U a)) (hc : ∀ a, IsConnected (U a)) (hdisj : Pairwise (Disjoint on U)) :
+    IsComponentFamily (⋃ a, U a) U where
+  nonempty a := (hc a).nonempty
+  eq_connectedComponentIn a x hx := by
+    -- Near a point `y` of `U a`, only sets of the family containing `y` occur, and by disjointness
+    -- `U a` is the only one of these.
+    refine ((hc a).isPreconnected.subset_connectedComponentIn hx (subset_iUnion U a)).antisymm
+      ((hU a).connectedComponentIn_subset_of_mem_nhdsWithin (fun y hy ↦ ?_) hx)
+    filter_upwards [nhdsWithin_le_nhds (hf.eventually_subset hU y), self_mem_nhdsWithin]
+      with z hz hzU
+    obtain ⟨b, hb⟩ := mem_iUnion.1 hzU
+    exact hdisj.eq (not_disjoint_iff.2 ⟨y, hy.2, hz hb⟩) ▸ hb
+  injective a b hab := hdisj.eq fun h ↦ by
+    rw [onFun, hab, disjoint_self] at h
+    exact (hc b).nonempty.ne_empty h
+  subset_iUnion := Subset.rfl
+
+/-- A pairwise disjoint family of open connected sets is the family of connected components of its
+union. -/
+theorem isComponentFamily_iUnion_of_isOpen {U : ι → Set X} (hU : ∀ a, IsOpen (U a))
+    (hc : ∀ a, IsConnected (U a)) (hdisj : Pairwise (Disjoint on U)) :
+    IsComponentFamily (⋃ a, U a) U where
+  nonempty a := (hc a).nonempty
+  eq_connectedComponentIn a _ hx :=
+    ((hc a).isPreconnected.connectedComponentIn_iUnion_eq hU hdisj hx).symm
+  injective a b hab := hdisj.eq fun h ↦ by
+    rw [onFun, hab, disjoint_self] at h
+    exact (hc b).nonempty.ne_empty h
+  subset_iUnion := Subset.rfl
 
 end TauCeti

@@ -47,6 +47,8 @@ vectors `Λ_V` of a hermitian space `V` with an adelic frame.
 * `TauCeti.WeilData.entireTheta_eq_integral`: the integral formula for `Θ`.
 * `TauCeti.WeilData.differentiable_entireTheta`: `Θ` is entire.
 * `TauCeti.WeilData.entireThetaHom_injective`: `f ↦ Θ_f` is injective for a theta functional.
+* `TauCeti.WeilData.entireThetaHom_injective_of_ne_zero`: `f ↦ Θ_f` is injective for every
+  nonzero lattice-invariant bounded linear form.
 * `TauCeti.WeilData.entireTheta_dataVacuum_ne_zero`: `Θ_vac ≠ 0` for a theta functional.
 * `TauCeti.WeilData.map_realIntegrated_polyVector_eq_integral_entireTheta`: the theta value of
   the real insertion of a polynomial vector, `θ(v_P ⊗ f) = ∫ P(ζ(y)) Θ(y) exp(-|y|²) dμ_∞(y)`.
@@ -241,6 +243,22 @@ theorem entireThetaHom_injective (V : FramedHermitianSpace E s)
   have hy := congrFun hf y
   rw [entireThetaHom_apply, entireTheta_apply, Pi.zero_apply] at hy
   exact (mul_eq_zero.1 hy).resolve_right (Complex.exp_ne_zero _)
+
+/-- **The entire theta map is injective for any nonzero lattice-invariant form**: every nonzero
+bounded linear form `θ` invariant under the rational vectors `Λ_V` of a framed hermitian space `V`
+is a nonzero scalar multiple of a theta functional, so `f ↦ Θ_f` is injective. -/
+theorem entireThetaHom_injective_of_ne_zero (V : FramedHermitianSpace E s)
+    {θ : W.spaceOfData s →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant V.rationalVectors θ) (hθ0 : θ ≠ 0) :
+    Function.Injective (W.entireThetaHom θ) := by
+  obtain ⟨ν, θ₀, _, _, hθ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional V
+  obtain ⟨k, hk, rfl⟩ := hθ₀.exists_ne_zero_eq_smul (W.isSelfDualLattice_rationalVectors V) hθ hθ0
+  intro f₁ f₂ hf
+  refine W.entireThetaHom_injective V hθ₀ (funext fun y ↦ ?_)
+  have hy := congrFun hf y
+  simp only [entireThetaHom_apply, entireTheta_apply, _root_.smul_apply, smul_eq_mul,
+    mul_assoc] at hy ⊢
+  exact mul_left_cancel₀ hk hy
 
 /-- **The entire theta function of the vacuum is nonzero**: for a theta functional `θ` of the
 rational vectors `Λ_V` of a hermitian space `V` with an adelic frame, `Θ_vac ≠ 0`. -/

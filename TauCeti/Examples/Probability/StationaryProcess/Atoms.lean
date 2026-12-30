@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.StationaryProcess.Noise
 public import TauCeti.Examples.Probability.StationaryProcess.Periodogram
 public import TauCeti.Probability.StationaryProcess.Atoms
-public import Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
 # Time averages at and off a spectral line
@@ -17,9 +17,9 @@ mass `1/2`, the averages modulated at `ν` converge to `(1/2, -i/2)`, of squared
 those modulated at any frequency other than `±ν` tend to `0`.
 
 Continuity at `0` cannot be dropped from
-`TauCeti.IsInnerStationary.tendsto_average_exp_mul_autocov`: adding to a unit tone an orthonormal
-family indexed by time (`TauCeti.Examples.tonePlusNoise`) changes the autocovariance only at lag
-`0`, so its averages still tend to `1`, but the spectral measure becomes `0`.
+`TauCeti.IsInnerStationary.tendsto_average_exp_mul_autocov`: adding to a tone `exp (2πiνt) • z` an
+orthonormal family indexed by time (`TauCeti.Examples.addNoise`) changes the autocovariance only at
+lag `0`, so its averages still tend to `‖z‖²`, but the spectral measure becomes `0`.
 -/
 
 public section
@@ -81,56 +81,29 @@ theorem tendsto_average_exp_smul_randomPhaseCosine_zero {ν ξ : ℝ} (h : ξ �
 
 /-! ### A discontinuous family -/
 
-/-- A unit tone of frequency `ν` plus an orthonormal family indexed by time and orthogonal to the
-tone. -/
-def tonePlusNoise (ν t : ℝ) : lp (fun _ : Option ℝ ↦ ℂ) 2 :=
-  lp.single 2 none (cexp (2 * π * ν * t * I)) + lp.single 2 (some t) 1
-
-/-- The noise contributes to the inner products only at equal times. -/
-theorem inner_tonePlusNoise (ν s t : ℝ) :
-    ⟪tonePlusNoise ν s, tonePlusNoise ν t⟫_ℂ =
-      cexp (2 * π * ν * (t - s) * I) + if t - s = 0 then 1 else 0 := by
-  have h : cexp (2 * π * ν * (t - s) * I) =
-      cexp (2 * π * ν * t * I) * starRingEnd ℂ (cexp (2 * π * ν * s * I)) := by
-    simp only [← Complex.exp_conj, map_mul, map_ofNat, conj_ofReal, conj_I, ← Complex.exp_add]
-    congr 1
-    ring
-  simp [tonePlusNoise, inner_add_left, inner_add_right, lp.inner_single_left, h, sub_eq_zero,
-    Pi.single_apply, eq_comm]
-
-/-- The tone with noise is stationary. -/
-theorem isInnerStationary_tonePlusNoise (ν : ℝ) : IsInnerStationary ℂ (tonePlusNoise ν) :=
-  isInnerStationary_iff.mpr fun s t ↦ by simp [inner_tonePlusNoise]
-
-/-- The autocovariance of the tone with noise is that of the tone except at lag `0`. -/
-theorem autocov_tonePlusNoise (ν τ : ℝ) :
-    autocov (tonePlusNoise ν) τ = cexp (2 * π * ν * τ * I) + if τ = 0 then 1 else 0 := by
-  simp [autocov_def, inner_tonePlusNoise]
-
-/-- The autocovariance of the tone with noise is not continuous, so its spectral measure is `0`. -/
-theorem spectralMeasure_tonePlusNoise (ν : ℝ) : spectralMeasure (tonePlusNoise ν) = 0 := by
-  rw [spectralMeasure_def]
-  refine bochnerMeasure_eq_zero_of_not fun h ↦ ?_
-  have hs : Continuous fun τ : ℝ ↦ autocov (tonePlusNoise ν) (-τ) - cexp (2 * π * ν * ↑(-τ) * I) :=
-    h.1.sub (by fun_prop)
-  have h0 := congr_fun (hs.ext_on (dense_compl_singleton (0 : ℝ)) continuous_const
-    (g := fun _ ↦ 0) fun τ hτ ↦ by simpa [autocov_tonePlusNoise] using hτ) 0
-  simp [-autocov_zero, autocov_tonePlusNoise] at h0
-
-/-- The averages of the modulated autocovariance of the tone with noise tend to `1`, although its
-spectral measure is `0`: `TauCeti.IsInnerStationary.tendsto_average_exp_mul_autocov` needs
-continuity at `0`. -/
-theorem tendsto_average_exp_mul_autocov_tonePlusNoise (ν : ℝ) :
+/-- If `X` is stationary and continuous at `0`, the averages of the modulated autocovariance of `X`
+with noise tend to the mass of `{ν}` under the spectral measure of `X`. As the spectral measure of
+`X` with noise is `0` (`ContinuousAt.spectralMeasure_addNoise`),
+`TauCeti.IsInnerStationary.tendsto_average_exp_mul_autocov` needs continuity at `0`. -/
+theorem tendsto_average_exp_mul_autocov_addNoise {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] {X : ℝ → E} (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0)
+    (ν : ℝ) :
     Tendsto (fun T : ℝ ↦ (T : ℂ)⁻¹ *
-        ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) * autocov (tonePlusNoise ν) t)
-      atTop (𝓝 1) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with T hT
-  have h : ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) * autocov (tonePlusNoise ν) t =
-      ∫ _ in (0 : ℝ)..T, (1 : ℂ) := by
-    refine intervalIntegral.integral_congr_ae ?_
-    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with t ht _
-    simp [autocov_tonePlusNoise, ht, ← Complex.exp_add]
-  simp [h, hT]
+        ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) * autocov (addNoise X) t)
+      atTop (𝓝 ((spectralMeasure X).real {ν})) := by
+  refine (hX.tendsto_average_exp_mul_autocov hc ν).congr fun T ↦ ?_
+  congr 1
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [autocov_addNoise_ae_eq volume X] with t ht _
+  rw [ht]
+
+-- For the tone `exp (2πiνt) • z` with noise the averages tend to `‖z‖²`.
+example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] (ν : ℝ) (z : E) :
+    Tendsto (fun T : ℝ ↦ (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) *
+        autocov (addNoise fun t : ℝ ↦ cexp (2 * π * ν * t * I) • z) t)
+      atTop (𝓝 ((‖z‖ ^ 2 : ℝ) : ℂ)) := by
+  have h := tendsto_average_exp_mul_autocov_addNoise (isInnerStationary_exp_smul ν z)
+    (by fun_prop) ν
+  simpa [spectralMeasure_exp_smul, measureReal_def] using h
 
 end TauCeti.Examples

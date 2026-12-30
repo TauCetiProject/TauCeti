@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.BigOperators
+public import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Left module algebras
@@ -19,8 +20,8 @@ an action by algebra endomorphisms. The product law uses comultiplication and is
 independent of a representation of the coproduct.
 
 This file provides the product law in Sweedler form for any `Coalgebra.Repr`,
-restriction along bialgebra homomorphisms, the trivial action, the invariant
-subalgebra, and equivariant algebra maps. These are the action data used in the
+restriction along bialgebra homomorphisms and to stable subalgebras, the trivial action,
+the invariant subalgebra, and equivariant algebra maps. These are the action data used in the
 construction of smash products.
 
 ## References
@@ -130,6 +131,25 @@ theorem restrict_restrict {L : Type*} [Semiring L] [Bialgebra R L]
     (μ.restrict f).restrict g = μ.restrict (f.comp g) := by
   ext
   rfl
+
+/-- Restrict a module algebra action to a subalgebra that is stable under the action. -/
+def restrictSubalgebra (μ : LeftModuleAlgebra R H A) (B : Subalgebra R A)
+    (hB : ∀ h, ∀ b ∈ B, μ.action h b ∈ B) : LeftModuleAlgebra R H B where
+  action := μ.action.restrictEnd B.toSubmodule hB
+  action_one h := Subtype.ext ((μ.action.coe_restrictEnd_apply B.toSubmodule hB h (1 : B)).trans
+    (μ.action_one h))
+  action_mul h a b := Subtype.ext (by
+    have hc (k : H) (x : B) :
+        (μ.action.restrictEnd B.toSubmodule hB k x : A) = μ.action k x :=
+      μ.action.coe_restrictEnd_apply B.toSubmodule hB k x
+    simp [hc, μ.action_mul_eq_sum (ℛ R h), ← (ℛ R h).eq, Module.endTensorEndAlgHom_apply])
+
+/-- Inclusion into the ambient algebra preserves the restricted action. -/
+@[simp]
+theorem coe_restrictSubalgebra_action (μ : LeftModuleAlgebra R H A) (B : Subalgebra R A)
+    (hB : ∀ h, ∀ b ∈ B, μ.action h b ∈ B) (h : H) (b : B) :
+    ((μ.restrictSubalgebra B hB).action h b : A) = μ.action h b :=
+  μ.action.coe_restrictEnd_apply B.toSubmodule hB h b
 
 /-- The invariant subalgebra consists of the elements on which `H` acts through
 its counit, not the elements fixed by every element of the underlying monoid. -/

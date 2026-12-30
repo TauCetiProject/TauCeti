@@ -10,6 +10,7 @@ public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.OrderClosed
@@ -41,8 +42,15 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
 
 * `Flow.antitone_apply_of_lt`: a function strictly decreasing along nonconstant orbits is antitone
   along every orbit.
+* `Flow.apply_lt_of_not_forall_eq`: such a function decreases strictly at every positive time along
+  the orbit of a point which is not a rest point.
 * `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
   trapped in a compact set converges forward, and backward, in time to a point of `C`.
+* `Flow.exists_tendsto_atTop_of_finite` and `Flow.exists_tendsto_atBot_of_finite`: on a compact
+  space with finitely many rest points, an orbit converges forward, and backward, in time to a rest
+  point.
+* `Flow.apply_le_apply_of_neck`: a continuous function antitone along orbits does not increase from
+  one limit of a family of orbits to a later one, when the times between them tend to infinity.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
   at a cluster point of the forward orbit, the function takes the infimum of its values along the
   orbit, and it is constant along the orbit of this cluster point.
@@ -97,6 +105,23 @@ theorem antitone_apply_of_lt (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t 
   by_cases hne : φ (t - s) (φ s x) = φ s x
   · rw [hne]
   · exact (hlt _ _ h hne).le
+
+/-- **A strict Lyapunov function decreases at every positive time.** If `g (φ t x) < g x` whenever
+`t > 0` and `φ t x ≠ x`, then `g (φ t x) < g x` for every `t > 0` and every point `x` which is not a
+rest point: the orbit of `x` never returns to `x`. -/
+theorem apply_lt_of_not_forall_eq (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x)
+    (hx : ¬ ∀ t, φ t x = x) {t : ℝ} (ht : 0 < t) : g (φ t x) < g x := by
+  refine hlt x t ht fun h ↦ hx (apply_eq_self_of_forall_pos fun s hs ↦ ?_)
+  by_contra hne
+  -- The orbit is back at `x` at a multiple of `t` later than `s`.
+  obtain ⟨n, hn⟩ := exists_nat_ge (s / t)
+  have hfix (n : ℕ) : φ (n * t) x = x := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Nat.cast_succ, add_one_mul, map_add, h, ih]
+  have hle := antitone_apply_of_lt hlt x ((div_le_iff₀ ht).1 hn)
+  simp only [hfix] at hle
+  exact (hlt x s hs hne).not_ge hle
 
 /-- If the orbit of `y` converges to `x` in forward time, a function antitone along the orbit and
 continuous at `x` takes at `y` a value at least its value at `x`. -/
@@ -214,6 +239,21 @@ theorem unstableSet_eq_singleton_of_antitone (hg : ContinuousAt g x)
   exact stableSet_eq_singleton_of_antitone hg.neg (fun y ↦ antitone_reverse_neg (hanti y))
     fun y hy ↦ neg_lt_neg (hmin y hy)
 
+/-- **Values across a neck.** Let `φ (σ n) (z n) → a` and `φ (σ' n) (z n) → b` with
+`σ' n - σ n → ∞`, along any nontrivial filter. A continuous function antitone along the orbits of
+the points `z n` takes at every point of the orbit of `b` a value at most its value at every point
+of the orbit of `a`. -/
+theorem apply_le_apply_of_neck {ι : Type*} {l : Filter ι} [l.NeBot] {z : ι → α} {σ σ' : ι → ℝ}
+    {a b : α} (hg : Continuous g) (hanti : ∀ n, Antitone fun t ↦ g (φ t (z n)))
+    (ha : Tendsto (fun n ↦ φ (σ n) (z n)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ φ (σ' n) (z n)) l (𝓝 b))
+    (hσ : Tendsto (fun n ↦ σ' n - σ n) l atTop) (s t : ℝ) : g (φ t b) ≤ g (φ s a) := by
+  refine le_of_tendsto_of_tendsto
+    ((hg.tendsto _).comp (φ.tendsto_apply_add_of_tendsto hb t))
+    ((hg.tendsto _).comp (φ.tendsto_apply_add_of_tendsto ha s)) ?_
+  filter_upwards [hσ.eventually_ge_atTop (s - t)] with n hn
+  exact hanti n (by linarith)
+
 end Limit
 
 /-! ### Convergence of trapped orbits -/
@@ -264,6 +304,34 @@ theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in a
   refine ⟨x, hx, ?_⟩
   simpa only [Function.comp_def, _root_.Flow.reverse_apply, neg_neg] using
     hlim.comp tendsto_neg_atBot_atTop
+
+/-- **Forward orbits converge to a rest point.** On a compact Hausdorff space, let a flow of `ℝ`
+have finitely many rest points, and let `g` be a continuous function constant only along the orbits
+of the rest points. An orbit along which `g` is antitone converges forward in time to a rest
+point. -/
+theorem exists_tendsto_atTop_of_finite [CompactSpace α] (hg : Continuous g)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hrest : ∀ z, (∀ t, g (φ t z) = g z) → ∀ t, φ t z = z)
+    (hfin : {z | ∀ t, φ t z = z}.Finite) :
+    ∃ x, (∀ t, φ t x = x) ∧ Tendsto (fun t ↦ φ t y) atTop (𝓝 x) := by
+  obtain ⟨x, ⟨hx, -⟩, hlim⟩ := exists_tendsto_atTop_of_antitone (C := {z | ∀ t, φ t z = z})
+    isCompact_univ (.of_forall fun _ ↦ mem_univ _) hanti
+    (hfin.inter_of_left univ).isDiscrete.isTotallyDisconnected
+    (fun _ _ _ _ ↦ hg.continuousAt) fun z _ ↦ hrest z
+  exact ⟨x, hx, hlim⟩
+
+/-- **Backward orbits converge to a rest point.** On a compact Hausdorff space, let a flow of `ℝ`
+have finitely many rest points, and let `g` be a continuous function constant only along the orbits
+of the rest points. An orbit along which `g` is antitone converges backward in time to a rest
+point. -/
+theorem exists_tendsto_atBot_of_finite [CompactSpace α] (hg : Continuous g)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hrest : ∀ z, (∀ t, g (φ t z) = g z) → ∀ t, φ t z = z)
+    (hfin : {z | ∀ t, φ t z = z}.Finite) :
+    ∃ x, (∀ t, φ t x = x) ∧ Tendsto (fun t ↦ φ t y) atBot (𝓝 x) := by
+  obtain ⟨x, ⟨hx, -⟩, hlim⟩ := exists_tendsto_atBot_of_antitone (C := {z | ∀ t, φ t z = z})
+    isCompact_univ (.of_forall fun _ ↦ mem_univ _) hanti
+    (hfin.inter_of_left univ).isDiscrete.isTotallyDisconnected
+    (fun _ _ _ _ ↦ hg.continuousAt) fun z _ ↦ hrest z
+  exact ⟨x, hx, hlim⟩
 
 /-! ### Compact sets containing one rest point -/
 
