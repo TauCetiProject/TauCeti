@@ -47,6 +47,10 @@ are.
 * The union language plays the role of `localColim` in `InfinitaryLogic/Methods/LocalColimit.lean`
   of cameronfreer/infinitary-logic, revision 518a366. There it is a quotient of the disjoint union
   of the stages; here it is a sum of languages.
+* The recursion defining `toUnion`, the symbol and compatibility lemmas, and the proof that the
+  inclusions are injective are adapted from "the union language and union fragment of the Skolem
+  tower", by tauceti-ai-for-science, Tau Ceti Forgejo
+  [#22576](https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/22576).
 -/
 
 public section
