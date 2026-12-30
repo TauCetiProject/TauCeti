@@ -64,7 +64,7 @@ private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : T
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [IsAlgClosed k] [Algebra A k],
       algebraMap A k a ≠ 0 → NoZeroDivisors (k ⊗[A] E) := by
   classical
-  obtain ⟨_, _, Q, -, hf, hg⟩ := P.exists_presentation_tensorProduct L
+  obtain ⟨_, _, Q, -, hf, hg, -⟩ := P.exists_presentation_tensorProduct L
   obtain ⟨p, hp, ⟨s, hs⟩, m, ⟨r, hr⟩⟩ := Q.exists_irreducible_dvd
   rw [hf] at hs
   rw [hf, hg] at hr
@@ -94,7 +94,7 @@ private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : T
   obtain ⟨q, hq⟩ := hpt hk
   let : Algebra A' k := q.toRingHom.toAlgebra
   have : IsScalarTower A A' k := .of_algebraMap_eq fun x ↦ (q.commutes x).symm
-  obtain ⟨_, _, Qk, -, hfk, hgk⟩ := P.exists_presentation_tensorProduct k
+  obtain ⟨_, _, Qk, -, hfk, hgk, -⟩ := P.exists_presentation_tensorProduct k
   refine Qk.noZeroDivisors_of_prime (m := m) (hirr k hq).prime ?_ ?_
   · rw [hfk, IsScalarTower.algebraMap_eq A A' k, ← MvPolynomial.map_comp_map,
       ← Polynomial.map_map, hs', Polynomial.map_mul]

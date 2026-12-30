@@ -29,6 +29,8 @@ For a standard étale algebra over a polynomial ring `A[X_σ]`, extension of the
 * `StandardEtalePresentation.aeval_x_eq_zero_iff`: the polynomials that vanish in `S`.
 * `StandardEtalePresentation.exists_irreducible_dvd` and
   `StandardEtalePresentation.noZeroDivisors_of_prime`: integrality in terms of a factor of `f`.
+* `StandardEtalePresentation.exists_presentation_of_isPushout`: base change of a standard étale
+  presentation.
 * `StandardEtalePresentation.exists_presentation_tensorProduct`: extension of coefficients of a
   standard étale algebra over a polynomial ring.
 -/
@@ -104,32 +106,30 @@ theorem noZeroDivisors_of_prime {p : R[X]} (hp : Prime p) (hpf : p ∣ P.f) {m :
 
 end Factor
 
-section TensorProduct
+section BaseChange
+
+/-- **Base change of a standard étale presentation.** If `S'` is the base change of `S` along
+`R → R'`, then a standard étale presentation `(R[X]/f)[1/g]` of `S` over `R` gives the standard
+étale presentation of `S'` over `R'` with the images of `f` and `g`, whose generator is the image of
+the generator of `S`. For `S' = R' ⊗[R] S` this is `StandardEtalePresentation.baseChange`. -/
+theorem exists_presentation_of_isPushout {R R' S S' : Type*} [CommRing R] [CommRing R'] [CommRing S]
+    [CommRing S'] [Algebra R R'] [Algebra R S] [Algebra R S'] [Algebra R' S'] [Algebra S S']
+    [IsScalarTower R R' S'] [IsScalarTower R S S'] [Algebra.IsPushout R R' S S']
+    (P : StandardEtalePresentation R S) :
+    ∃ Q : StandardEtalePresentation R' S', Q.f = P.f.map (algebraMap R R') ∧
+      Q.g = P.g.map (algebraMap R R') ∧ Q.x = algebraMap S S' P.x :=
+  -- By definition, `baseChange` maps the coefficients of `f` and `g` and has generator `1 ⊗ x`,
+  -- and `mapEquiv` keeps `f` and `g` and applies the isomorphism to the generator.
+  ⟨P.baseChange.mapEquiv (Algebra.IsPushout.equiv R R' S S'), rfl, rfl,
+    (Algebra.IsPushout.equiv_tmul R R' S S' 1 P.x).trans (by rw [map_one, one_mul])⟩
 
 attribute [local instance] MvPolynomial.algebraMvPolynomial Algebra.TensorProduct.rightAlgebra
-
-private theorem exists_presentation_of_isPushout {A k σ E T : Type*} [CommRing A] [CommRing E]
-    [CommRing k] [CommRing T] [Algebra A E] [Algebra A k] [Algebra A T] [Algebra k T] [Algebra E T]
-    [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
-    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
-    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
-    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
-    [IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T]
-    (P : StandardEtalePresentation (MvPolynomial σ A) E) :
-    ∃ Q : StandardEtalePresentation (MvPolynomial σ k) T,
-      Q.f = P.f.map (MvPolynomial.map (algebraMap A k)) ∧
-      Q.g = P.g.map (MvPolynomial.map (algebraMap A k)) := by
-  have := MvPolynomial.isPushout_of_isPushout A k (σ := σ) (E := E) (T := T)
-  -- By definition, `baseChange` maps the coefficients of `f` and `g`, `mapEquiv` keeps both, and
-  -- the algebra map `A[X_σ] → k[X_σ]` is `MvPolynomial.map`.
-  exact ⟨(P.baseChange (T := MvPolynomial σ k)).mapEquiv
-    (Algebra.IsPushout.equiv (MvPolynomial σ A) (MvPolynomial σ k) E T), rfl, rfl⟩
 
 /-- **Standard étale algebras over a polynomial ring, after extension of the coefficients.** If `E`
 is the standard étale algebra `(A[X_σ][Y]/f)[1/g]`, then `k ⊗[A] E` is the standard étale algebra
 `(k[X_σ][Y]/f)[1/g]`: the `k`-algebra structure of `k ⊗[A] E` extends to a `k[X_σ]`-algebra
 structure in which `X i` acts as `1 ⊗ X i`, and for this structure `k ⊗[A] E` has a standard étale
-presentation with the images of `f` and `g`. -/
+presentation with the images of `f` and `g` and with generator `1 ⊗ x`. -/
 theorem exists_presentation_tensorProduct {A σ E : Type*} [CommRing A] [CommRing E]
     [Algebra A E] [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
     (P : StandardEtalePresentation (MvPolynomial σ A) E) (k : Type*) [CommRing k] [Algebra A k] :
@@ -139,7 +139,7 @@ theorem exists_presentation_tensorProduct {A σ E : Type*} [CommRing A] [CommRin
       (∀ i, algebraMap (MvPolynomial σ k) (k ⊗[A] E) (.X i) =
         1 ⊗ₜ algebraMap (MvPolynomial σ A) E (.X i)) ∧
       Q.f = P.f.map (MvPolynomial.map (algebraMap A k)) ∧
-      Q.g = P.g.map (MvPolynomial.map (algebraMap A k)) := by
+      Q.g = P.g.map (MvPolynomial.map (algebraMap A k)) ∧ Q.x = 1 ⊗ₜ P.x := by
   let ψ : MvPolynomial σ k →ₐ[k] k ⊗[A] E :=
     MvPolynomial.aeval fun i ↦ 1 ⊗ₜ[A] algebraMap (MvPolynomial σ A) E (.X i)
   let : Algebra (MvPolynomial σ k) (k ⊗[A] E) := ψ.toAlgebra
@@ -153,9 +153,12 @@ theorem exists_presentation_tensorProduct {A σ E : Type*} [CommRing A] [CommRin
       1 ⊗ₜ algebraMap (MvPolynomial σ A) E (.X i) := MvPolynomial.aeval_X _ i
   have : IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) (k ⊗[A] E) :=
     MvPolynomial.isScalarTower_of_algebraMap_X (E := E) hX
-  obtain ⟨Q, hf, hg⟩ := P.exists_presentation_of_isPushout (k := k) (T := k ⊗[A] E)
-  exact ⟨inferInstance, inferInstance, Q, hX, hf, hg⟩
+  have := MvPolynomial.isPushout_of_isPushout A k (σ := σ) (E := E) (T := k ⊗[A] E)
+  obtain ⟨Q, hf, hg, hx⟩ :=
+    P.exists_presentation_of_isPushout (R' := MvPolynomial σ k) (S' := k ⊗[A] E)
+  rw [MvPolynomial.algebraMap_def] at hf hg
+  exact ⟨inferInstance, inferInstance, Q, hX, hf, hg, hx⟩
 
-end TensorProduct
+end BaseChange
 
 end StandardEtalePresentation
