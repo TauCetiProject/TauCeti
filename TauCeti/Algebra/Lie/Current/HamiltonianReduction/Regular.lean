@@ -118,9 +118,8 @@ theorem _root_.IsSl2Triple.normalFormCoordinates_mem_range_ofPowerSeries {a : cu
     tmul_mem_orderSubmodule K 𝔤 0 (by simp) f
   -- The connection comes from one over the power series, and the normal form is natural.
   obtain ⟨v, hv, hva⟩ := exists_mem_baseChange_rTensor_ofPowerSeriesAlg_eq (sub_mem ha hf) haf
-  have hid : ((LieHom.id : 𝔤 →ₗ⁅K⁆ 𝔤) : 𝔤 →ₗ[K] 𝔤) = LinearMap.id := by ext; simp
   have hv' : ExtendScalars.map (HahnSeries.ofPowerSeriesAlg ℤ K) LieHom.id v = a - 1 ⊗ₜ f := by
-    simpa only [ExtendScalars.map_apply, hid, LinearMap.rTensor_def] using hva
+    rw [ExtendScalars.map_lieHomId_eq_rTensor, hva]
   have hmap : ExtendScalars.map (HahnSeries.ofPowerSeriesAlg ℤ K) LieHom.id (1 ⊗ₜ f + v) = a := by
     simp [hv']
   rw [← hmap, t.normalFormCoordinates_map p (δ := PowerSeries.derivative.restrictScalars K) _

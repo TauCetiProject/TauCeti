@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Solutio
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Continuation cylinders between two orbits, their energy and their action
@@ -20,7 +23,11 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`).
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). A Floer cylinder determines its
+two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderSet`) and has bounded image
+(`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
+orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x` for the
+data `(J, 0, H_{(s, t)})` (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -39,6 +46,10 @@ The energy identity of continuation cylinders gives two estimates.
 
 The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
 
+The actions of the loops of a translate of such a cylinder, for the Hamiltonians `H₋` and `H₊` of
+the ends, tend to `A(x₋)` and `A(x₊)`
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet`).
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -50,7 +61,7 @@ The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floe
 
 public section
 
-open Filter Function MeasureTheory Set
+open Bornology Filter Function MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti.SymplecticForm
@@ -82,6 +93,25 @@ theorem mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructu
         TendstoUniformly (fun s t ↦ u (s, t)) xp atTop :=
   .rfl
 
+/-- **A Floer cylinder determines its ends.** If `u` is a Floer cylinder from `x₋` to `x₊` and from
+`x₋'` to `x₊'`, then `x₋ = x₋'` and `x₊ = x₊'`. -/
+theorem eq_and_eq_of_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {xm' xp' : ℝ → V} (h : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp)
+    (h' : u ∈ ω.connectingCylinderSet J Ks Kt B xm' xp') : xm = xm' ∧ xp = xp' :=
+  ⟨funext fun t ↦ tendsto_nhds_unique (h.2.1.tendsto_at t) (h'.2.1.tendsto_at t),
+    funext fun t ↦ tendsto_nhds_unique (h.2.2.tendsto_at t) (h'.2.2.tendsto_at t)⟩
+
+/-- **Floer cylinders between periodic loops are bounded.** A Floer cylinder whose loops converge
+uniformly to loops `x₋` and `x₊` at its ends has bounded image. -/
+theorem isBounded_range_of_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hu : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp) :
+    IsBounded (range u) := by
+  obtain ⟨⟨E, hu⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn
+    (contDiff_of_mem_floerCylinderSet (n := 0) hu).continuous (periodic_of_mem_floerCylinderSet hu)
+    hm.tendstoUniformlyOn hp.tendstoUniformlyOn
+  exact isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_range.2 hC⟩
+
 /-- For data `(J_t, 0, H_t)` that do not depend on `s`, the Floer cylinders from `x₋` to `x₊` are
 the connecting trajectories of `(H, J)`. -/
 theorem mem_connectingCylinderSet_comp_snd_iff {J : ℝ → V → AlmostComplexStructure V}
@@ -96,6 +126,30 @@ theorem mem_connectingCylinderSet_comp_snd_iff {J : ℝ → V → AlmostComplexS
     exact ⟨⟨_, mem_floerCylinderSet.2 ⟨h.contDiff, fun s t ↦ h.periodic s t, h.mem,
       h.isComplexLinearMap, (ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top).ge⟩⟩,
       h.tendstoUniformly_atBot, h.tendstoUniformly_atTop⟩
+
+/-- **The stationary cylinder over a common orbit.** If `x` is a one-periodic orbit in `B` of every
+Hamiltonian `H_{(s, ·)}` of a smooth family, the map `(s, t) ↦ x(t)` is a Floer cylinder from `x`
+to `x` for the data `(J, 0, H_{(s, t)})`, whatever `J` is. -/
+theorem comp_snd_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {H : ℝ × ℝ → V → ℝ} {x : ℝ → V}
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hper : Periodic x 1)
+    (hx : ∀ s t, HasDerivAt x (ω.hamiltonianVectorField (H (s, t)) (x t)) t) (hxB : ∀ t, x t ∈ B) :
+    (fun z ↦ x z.2) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x x := by
+  -- At `z = (s, t)` the data are those of the `s`-independent Hamiltonian `H_{(s, ·)}`.
+  have hzero (z : ℝ × ℝ) : ω.perturbedFDeriv (fun _ _ ↦ 0) H (fun w ↦ x w.2) z = 0 := by
+    refine (ω.perturbedFDeriv_congr (Kt' := fun w ↦ H (z.1, w.2)) _ rfl rfl).trans
+      (ContinuousLinearMap.ext fun v ↦ ?_)
+    rw [perturbedFDeriv_comp_snd_apply (H := fun t ↦ H (z.1, t)) (hx z.1 z.2).differentiableAt,
+      (hx z.1 z.2).deriv, sub_self, smul_zero, zero_apply]
+  have hxs : ContDiff ℝ (⊤ : ℕ∞) x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤)
+    (H := fun t ↦ H (0, t))
+    (hH.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)) (hx 0)
+  refine mem_connectingCylinderSet.2 ⟨⟨0, mem_floerCylinderSet.2 ⟨hxs.comp contDiff_snd,
+    fun _ t ↦ hper t, fun z ↦ hxB z.2, fun z ↦ ?_, ?_⟩⟩, ?_, ?_⟩
+  · rw [hzero, isComplexLinearMap_stdComplexLine_iff]
+    simp
+  · simp [floerEnergyDensity_def, hzero]
+  all_goals exact TendstoUniformly.const_left
 
 end Defs
 
@@ -247,6 +301,24 @@ theorem exists_connectingCylinderSet_subset_floerCylinderSet :
     · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
         (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
         (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs) x fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
+
+/-- **The actions at the ends of a translated continuation cylinder.** The actions of the loops of
+the translate by `a` of a continuation cylinder from `x₋` to `x₊`, for the Hamiltonians `H₋` and
+`H₊` of the ends, tend to those of `x₋` and `x₊`. -/
+theorem tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) (a : ℝ) :
+    Tendsto (fun s ↦ ω.hamiltonianAction Hm fun t ↦ u ((s, t) - (a, 0))) atBot
+        (𝓝 (ω.hamiltonianAction Hm xm)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction Hp fun t ↦ u ((s, t) - (a, 0))) atTop
+        (𝓝 (ω.hamiltonianAction Hp xp)) := by
+  obtain ⟨⟨E, hu⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  constructor
+  · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
+      hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_neg hJ hH).2 hu
+      hxm hm).comp (tendsto_atBot_add_const_right atBot (-a) tendsto_id)
+  · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
+      hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_pos hJ hH).2 hu
+      hxp hp).comp (tendsto_atTop_add_const_right atTop (-a) tendsto_id)
 
 end Homotopy
 

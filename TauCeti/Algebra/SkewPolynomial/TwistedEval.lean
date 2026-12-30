@@ -39,6 +39,11 @@ in one variable, under addition and composition.
   the same two statements for any exponent `q` whose power map is additive on the algebra.
 * `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
   injective.
+* `SkewPolynomial.natDegree_twistedEval_X_right`: for `p > 1`, the polynomial `∑ aᵢ X ^ p ^ i` of a
+  nonzero skew polynomial of degree `n` has degree `p ^ n`.
+* `SkewPolynomial.derivative_twistedEval_X_right`,
+  `SkewPolynomial.separable_twistedEval_X_right_iff`: when `p = 0` in `R`, the polynomial
+  `∑ aᵢ X ^ p ^ i` has derivative `a₀`, and it is separable exactly when `a₀` is a unit.
 * `SkewPolynomial.range_twistedEval`: the values at a point `x` of an `R`-algebra are the span of
   the powers `x ^ p ^ i`. At the variable this is the span of the powers `X ^ p ^ i`.
 * `SkewPolynomial.twistedEval_mul_X_right`: the evaluation at the variable sends products to
@@ -171,6 +176,46 @@ theorem twistedEval_X_right_injective (hp : 1 < p) :
   intro n
   rw [← coeff_twistedEval_X_right_pow p hp, ← coeff_twistedEval_X_right_pow p hp]
   exact congrArg (fun q : R[X] ↦ q.coeff (p ^ n)) h
+
+/-- For `p > 1`, the polynomial `∑ aᵢ X ^ p ^ i` of a nonzero skew polynomial `f` of degree `n` has
+degree `p ^ n`. -/
+theorem natDegree_twistedEval_X_right (hp : 1 < p) (hf : f ≠ 0) :
+    (twistedEval p f (Polynomial.X : R[X])).natDegree = p ^ f.support.sup id := by
+  have hs : f.support.Nonempty := Finset.ne_empty_iff_nonempty.1 (support_eq_empty.not.2 hf)
+  obtain ⟨n, hn, hsup⟩ := Finset.exists_mem_eq_sup f.support hs id
+  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
+  · rw [twistedEval_X_right_eq_sum]
+    exact Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi ↦
+      (Polynomial.natDegree_monomial_le _).trans
+        (Nat.pow_le_pow_right hp.le (Finset.le_sup (f := id) hi))
+  · rw [coeff_twistedEval_X_right_pow p hp, hsup]
+    exact mem_support_iff.1 hn
+
+/-- If `p = 0` in `R`, the derivative of `∑ aᵢ X ^ p ^ i` is the constant `a₀`. -/
+theorem derivative_twistedEval_X_right (hp : (p : R) = 0) (f : SkewPolynomial R) :
+    Polynomial.derivative (twistedEval p f (Polynomial.X : R[X])) = Polynomial.C (f.coeff 0) := by
+  induction f using SkewPolynomial.induction with
+  | h0 => simp
+  | ha n a f _ _ ih =>
+    rw [twistedEval_add, Polynomial.derivative_add, ih, twistedEval_monomial, coeff_add,
+      Polynomial.C_add, Polynomial.algebraMap_eq, Polynomial.derivative_C_mul_X_pow,
+      coeff_monomial]
+    rcases n with _ | n <;> simp [hp]
+
+/-- If `p = 0` in `R` and `p` is not the integer `0`, the polynomial `∑ aᵢ X ^ p ^ i` is separable
+exactly when `a₀` is a unit. -/
+theorem separable_twistedEval_X_right_iff [NeZero p] (hp : (p : R) = 0) :
+    (twistedEval p f (Polynomial.X : R[X])).Separable ↔ IsUnit (f.coeff 0) := by
+  rw [Polynomial.separable_def, derivative_twistedEval_X_right p hp]
+  refine ⟨fun ⟨a, b, h⟩ ↦ ?_, fun h ↦ ?_⟩
+  swap
+  · obtain ⟨b, hb⟩ := (h.map Polynomial.C).exists_left_inv
+    exact ⟨0, b, by rw [zero_mul, zero_add, hb]⟩
+  -- The polynomial vanishes at `0`, so evaluating the Bézout identity there inverts `a₀`.
+  have h0 := congrArg (Polynomial.aeval (0 : R)) h
+  rw [map_add, map_mul, map_mul, aeval_twistedEval_X_right, twistedEval_zero_right, mul_zero,
+    zero_add, Polynomial.aeval_C, map_one] at h0
+  exact .of_mul_eq_one_right _ h0
 
 /-- **The image of twisted evaluation at a point.** The values `∑ aᵢ x ^ p ^ i` of the skew
 polynomials at a point `x` are exactly the `R`-linear combinations of the powers `x ^ p ^ i`. In
