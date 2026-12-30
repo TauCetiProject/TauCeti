@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.UnitAction
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Group.Strict
 
 /-!
 # Compactness of the norm-one idele class group
@@ -20,7 +24,9 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 For a number field `K`, the norm-one idele class group `C_K¹ = 𝕀_K¹ / Kˣ` is compact.  This is the
 adelic form of the two finiteness theorems of algebraic number theory: the finiteness of the ideal
 class group and Dirichlet's unit theorem.  The full idele class group is not compact, since the
-idele class norm maps it onto `ℝ>0`; `C_K¹` is the kernel of that map.
+idele class norm maps it onto `ℝ>0`; `C_K¹` is the kernel of that map. So the idele class norm is a
+proper map, and since the relative norm `C_L → C_K` of an extension `L/K` preserves the idele class
+norm, it is proper too.
 
 ## Main results
 
@@ -28,6 +34,10 @@ idele class norm maps it onto `ℝ>0`; `C_K¹` is the kernel of that map.
   is a compact subset of the idele class group.
 * `TauCeti.GlobalNumberFields.IdeleClassGroup.compactSpace_normOne`: the norm-one idele class
   group is a compact space.
+* `TauCeti.GlobalNumberFields.isProperMap_ideleClassNorm`: the idele class norm `C_K → ℝ>0` is a
+  proper map.
+* `TauCeti.GlobalNumberFields.isProperMap_ideleClassNormMap`: the relative norm `C_L → C_K` is a
+  proper map.
 
 ## References
 
@@ -167,5 +177,19 @@ instance compactSpace_normOne : CompactSpace (normOne K) :=
   isCompact_iff_compactSpace.mp (isCompact_normOne K)
 
 end IdeleClassGroup
+
+/-- **The idele class norm `C_K → ℝ>0` is a proper map**, because its kernel `C_K¹` is compact. -/
+theorem isProperMap_ideleClassNorm : IsProperMap (ideleClassNorm (K := K)) :=
+  (MonoidHom.isProperMap_iff_isCompact_ker isOpenQuotientMap_ideleClassNorm.isQuotientMap).2 <| by
+    convert IdeleClassGroup.isCompact_normOne K using 2
+    exact Subgroup.ext fun _ ↦ IdeleClassGroup.mem_normOne_iff.symm
+
+/-- **The norm `C_L → C_K` of an extension of number fields is a proper map.** In particular its
+kernel is compact. -/
+theorem isProperMap_ideleClassNormMap (L : Type*) [Field L] [NumberField L] [Algebra K L] :
+    IsProperMap (ideleClassNormMap K L) :=
+  isProperMap_of_comp_of_t2 (continuous_ideleClassNormMap K L) continuous_ideleClassNorm <| by
+    simpa only [Function.comp_def, ideleClassNorm_ideleClassNormMap] using
+      isProperMap_ideleClassNorm L
 
 end TauCeti.GlobalNumberFields
