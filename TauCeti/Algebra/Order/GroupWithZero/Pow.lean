@@ -126,6 +126,20 @@ theorem exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow {ι M₀ : Type*} [Lin
   exact ⟨i₀, fun i => (key i i₀).2 (hi₀ i), fun i hi => lt_of_not_ge fun h =>
     hi.not_ge (hmin i fun l => (hi₀ l).trans ((key i₀ i).1 h))⟩
 
+/-- A power of `t ≥ 0` is bounded by the sum of a lower and a higher power. -/
+theorem pow_le_pow_add_pow {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
+    {t : R} (ht : 0 ≤ t) {p q n : ℕ} (h₁ : min p q ≤ n)
+    (h₂ : n ≤ max p q) : t ^ n ≤ t ^ p + t ^ q := by
+  have hp := pow_nonneg ht p
+  have hq := pow_nonneg ht q
+  rcases le_total t 1 with h | h
+  · rcases min_le_iff.1 h₁ with h' | h'
+    · exact (pow_le_pow_of_le_one ht h h').trans (le_add_of_nonneg_right hq)
+    · exact (pow_le_pow_of_le_one ht h h').trans (le_add_of_nonneg_left hp)
+  · rcases le_max_iff.1 h₂ with h' | h'
+    · exact (pow_le_pow_right₀ h h').trans (le_add_of_nonneg_right hq)
+    · exact (pow_le_pow_right₀ h h').trans (le_add_of_nonneg_left hp)
+
 /-- For a nonnegative element `c` of a linearly ordered monoid with zero and exponents `m ≤ n`,
 `c ^ m ≤ max 1 c ^ n`. -/
 theorem pow_le_max_one_pow {M₀ : Type*} [MonoidWithZero M₀] [LinearOrder M₀]

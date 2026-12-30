@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Coefficients
+import TauCeti.Analysis.Asymptotics.Expansion.Poincare
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Connection
 import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -21,8 +23,8 @@ With `ζ = (2/3) z^{3/2}` (principal branch) and the coefficients `u_k`, `v_k` o
 * `P_N = ∑_{k<N} (-1)^k u_{2k} ζ^{-2k}` and `Q_M = ∑_{k<M} (-1)^k u_{2k+1} ζ^{-2k-1}`,
 
 and `P'_N`, `Q'_M` for the same sums with `v` in place of `u`. For every `δ > 0`, `N` and `M`, as
-`z → ∞` in the sector `|arg z| ≤ 2π/3 - δ`, which contains the positive axis, where the functions of
-`-z` oscillate,
+`z → ∞` in the sector `|arg z| ≤ 2π/3 - δ`, which contains the positive axis exactly when
+`δ ≤ 2π/3`,
 
 * `Ai(-z) ≈ (√π z^{1/4})⁻¹ (cos(ζ - π/4) P_N + sin(ζ - π/4) Q_M)` (DLMF 9.7.9),
 * `Ai'(-z) ≈ (z^{1/4}/√π) (sin(ζ - π/4) P'_N - cos(ζ - π/4) Q'_M)` (DLMF 9.7.10),
@@ -76,59 +78,6 @@ local notation "P[" c ", " N ", " z "]" =>
 local notation "Q[" c ", " M ", " z "]" =>
   ∑ k ∈ Finset.range M, (-1 : ℂ) ^ k * (c (2 * k + 1) : ℂ) / ζ[z] ^ (2 * k + 1)
 
-/-- A power of `t ≥ 0` is bounded by the sum of a lower and a higher power. -/
-private theorem pow_le_pow_add_pow {t : ℝ} (ht : 0 ≤ t) {p q n : ℕ} (h₁ : min p q ≤ n)
-    (h₂ : n ≤ max p q) : t ^ n ≤ t ^ p + t ^ q := by
-  have hp := pow_nonneg ht p
-  have hq := pow_nonneg ht q
-  rcases le_total t 1 with h | h
-  · rcases min_le_iff.1 h₁ with h' | h' <;> linarith [pow_le_pow_of_le_one ht h h']
-  · rcases le_max_iff.1 h₂ with h' | h' <;> linarith [pow_le_pow_right₀ h h']
-
-/-- An expansion in the powers of `w⁻¹`, with independent truncations of its even and odd parts. -/
-private theorem isBigO_sub_even_add_odd {l : Filter ℂ} {w G : ℂ → ℂ} {a : ℕ → ℂ}
-    (hG : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) a G) (N M : ℕ) :
-    (fun z ↦ G z - (∑ k ∈ range N, a (2 * k) / w z ^ (2 * k) +
-        ∑ k ∈ range M, a (2 * k + 1) / w z ^ (2 * k + 1))) =O[l]
-      fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
-  -- the powers between the two that bound the error are bounded by their sum
-  have hbd (n : ℕ) (h₁ : min (2 * N) (2 * M + 1) ≤ n) (h₂ : n ≤ max (2 * N) (2 * M + 1)) :
-      (fun z ↦ (w z ^ n)⁻¹) =O[l]
-        fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
-    refine IsBigO.of_bound 1 (.of_forall fun z ↦ ?_)
-    have e₁ : ‖w z‖ ^ (-(2 * N : ℤ)) = ‖w z‖⁻¹ ^ (2 * N) := by
-      rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_mul, Nat.cast_ofNat]
-    have e₂ : ‖w z‖ ^ (-(2 * M + 1 : ℤ)) = ‖w z‖⁻¹ ^ (2 * M + 1) := by
-      rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_succ, Nat.cast_mul, Nat.cast_ofNat]
-    rw [one_mul, e₁, e₂, Real.norm_of_nonneg (by positivity), norm_inv, norm_pow, ← inv_pow]
-    exact pow_le_pow_add_pow (by positivity) h₁ h₂
-  have hdisj : Disjoint ((range N).image (2 * ·)) ((range M).image (2 * · + 1)) := by
-    simp only [disjoint_left, mem_image, not_exists, not_and, forall_exists_index, and_imp]
-    omega
-  set s := (range N).image (2 * ·) ∪ (range M).image (2 * · + 1)
-  have hs (n : ℕ) : n ∈ s ↔ ∃ k, (n = 2 * k ∧ k < N) ∨ (n = 2 * k + 1 ∧ k < M) := by
-    simp only [s, mem_union, mem_image, mem_range]
-    constructor
-    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
-      exacts [⟨k, .inl ⟨rfl, hk⟩⟩, ⟨k, .inr ⟨rfl, hk⟩⟩]
-    · rintro ⟨k, ⟨rfl, hk⟩ | ⟨rfl, hk⟩⟩
-      exacts [.inl ⟨k, hk, rfl⟩, .inr ⟨k, hk, rfl⟩]
-  have hsub : range (min (2 * N) (2 * M + 1)) ⊆ s := fun n hn ↦ by
-    rw [mem_range, lt_min_iff] at hn
-    rcases Nat.even_or_odd' n with ⟨k, h | h⟩
-    exacts [(hs n).2 ⟨k, .inl ⟨h, by omega⟩⟩, (hs n).2 ⟨k, .inr ⟨h, by omega⟩⟩]
-  have hsum : (fun z ↦ ∑ n ∈ s \ range (min (2 * N) (2 * M + 1)), (w z ^ n)⁻¹ • a n) =O[l]
-      fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) :=
-    IsBigO.fun_sum fun n hn ↦ by
-      rw [Finset.mem_sdiff, hs, mem_range, not_lt] at hn
-      obtain ⟨⟨k, hk⟩, hn⟩ := hn
-      simp only [smul_eq_mul, mul_comm _ (a n)]
-      exact (hbd n hn (le_max_iff.2 (by omega))).const_mul_left _
-  refine (((hG.isBigO _).trans (hbd _ le_rfl min_le_max)).sub hsum).congr_left fun z ↦ ?_
-  rw [sub_sub, add_comm, sum_sdiff hsub, sum_union hdisj, sum_image (by intro; simp),
-    sum_image (by intro; simp)]
-  simp only [smul_eq_mul, div_eq_inv_mul]
-
 /-- Rotation by `φ = ±π/3`, along `z → ∞` in the sector `|arg z| ≤ 2π/3 - δ`: the principal
 argument is additive, and the rotated point lies in `|arg z| ≤ π - δ`. -/
 private theorem eventually_arg_mul_exp {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 < δ) :
@@ -169,23 +118,13 @@ private theorem isBigO_rotate_sub {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 <
     (κ := fun k ↦ (σ ^ k)⁻¹) fun k ↦ by
       filter_upwards [eventually_arg_mul_exp hφ hδ] with z hz
       rw [mul_exp_mul_I_cpow_of_arg_eq hz.1, ← hσ, mul_left_comm, mul_pow, mul_inv]
-  refine (isBigO_sub_even_add_odd h N M).congr_left fun z ↦ ?_
-  have he (k : ℕ) : (σ ^ (2 * k))⁻¹ • ((-1) ^ (2 * k) * (c (2 * k) : ℂ)) =
-      (-1) ^ k * (c (2 * k) : ℂ) := by
-    rw [pow_mul, hσ2, pow_mul, neg_one_sq, one_pow, one_mul, smul_eq_mul, ← inv_pow, inv_neg_one]
-  have ho (k : ℕ) : (σ ^ (2 * k + 1))⁻¹ • ((-1) ^ (2 * k + 1) * (c (2 * k + 1) : ℂ)) =
-      σ * ((-1) ^ k * (c (2 * k + 1) : ℂ)) := by
-    have hinv : σ⁻¹ = -σ := inv_eq_of_mul_eq_one_right (by linear_combination -hσ2)
-    rw [pow_succ, pow_mul, hσ2, pow_succ, pow_mul, neg_one_sq, one_pow, one_mul, smul_eq_mul,
-      mul_inv, ← inv_pow, inv_neg_one, hinv]
-    ring
-  simp only [Function.comp_apply, he, ho, mul_div_assoc, mul_sum]
-
-private theorem exp_pi_mul_I_div_two : exp (π * I / 2) = I := by
-  rw [mul_div_right_comm, exp_pi_div_two_mul_I]
-
-private theorem exp_neg_pi_mul_I_div_two : exp (-(π * I / 2)) = -I := by
-  rw [exp_neg, exp_pi_mul_I_div_two, inv_I]
+  refine (h.isBigO_sub_even_add_odd N M).congr_left fun z ↦ ?_
+  have hinv : σ⁻¹ = -σ := inv_eq_of_mul_eq_one_right (by linear_combination -hσ2)
+  have coeff (n : ℕ) (x : ℂ) : (σ ^ n)⁻¹ • ((-1) ^ n * x) = σ ^ n * x := by
+    rw [smul_eq_mul, ← mul_assoc, ← inv_pow, ← mul_pow, hinv, neg_mul_neg, mul_one]
+  have he (k : ℕ) : σ ^ (2 * k) = (-1) ^ k := by rw [pow_mul, hσ2]
+  have ho (k : ℕ) : σ ^ (2 * k + 1) = σ * (-1) ^ k := by rw [pow_succ', he]
+  simp only [Function.comp_apply, ↓coeff, ho, he, mul_assoc, mul_div_assoc, mul_sum]
 
 /-- The rotation `e^{πi/3}` in the form `e^{iφ}` with `φ` real. -/
 private theorem exp_pi_mul_I_div_three_eq : exp (π * I / 3) = exp ((π / 3 : ℝ) * I) := by
@@ -217,10 +156,10 @@ private theorem isBigO_combination_sub {δ : ℝ} (hδ : 0 < δ) {c : ℕ → �
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ}] fun z ↦ ‖p z‖ * Real.exp |(ζ[z]).im| *
         (‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ))) := by
   have hφ : |π / 3| = π / 3 := abs_of_pos (by positivity)
-  have hI : I = exp ((π / 3 : ℝ) * I * (3 / 2)) := exp_pi_mul_I_div_two.symm.trans <| by
+  have hI : I = exp ((π / 3 : ℝ) * I * (3 / 2)) := exp_pi_div_two_mul_I.symm.trans <| by
     push_cast
     ring_nf
-  have hI' : -I = exp ((-(π / 3) : ℝ) * I * (3 / 2)) := exp_neg_pi_mul_I_div_two.symm.trans <| by
+  have hI' : -I = exp ((-(π / 3) : ℝ) * I * (3 / 2)) := exp_neg_pi_div_two_mul_I.symm.trans <| by
     push_cast
     ring_nf
   have hR₁ := isBigO_rotate_sub hφ hδ hI hG N M
@@ -240,9 +179,8 @@ private theorem isBigO_combination_sub {δ : ℝ} (hδ : 0 < δ) {c : ℕ → �
   refine h.congr' ?_ (.of_forall fun z ↦ (mul_assoc _ _ _).symm)
   filter_upwards [h₁, h₂] with z hz₁ hz₂
   have e₁ : α * κ₁ * exp (-(ζ[z] * I)) = A * (cos (ζ[z] - τ) - sin (ζ[z] - τ) * I) := by
-    rw [hA, mul_assoc, ← exp_add, show τ * I + -(ζ[z] * I) = -(ζ[z] - τ) * I by ring, exp_mul_I,
-      cos_neg, sin_neg]
-    ring
+    rw [hA, mul_assoc, ← exp_add, show τ * I + -(ζ[z] * I) = -(ζ[z] - τ) * I by ring,
+      ← cos_sub_sin_I]
   have e₂ : β * κ₂ * exp (ζ[z] * I) = B * (cos (ζ[z] - τ) + sin (ζ[z] - τ) * I) := by
     rw [hB, mul_assoc, ← exp_add, show -(τ * I) + ζ[z] * I = (ζ[z] - τ) * I by ring, exp_mul_I]
   simp only [ofReal_neg, ofReal_one, neg_one_mul, one_mul]
@@ -266,9 +204,9 @@ private theorem eventually_rotations_eq {δ : ℝ} (hδ : 0 < δ) :
     rw [mul_exp_mul_I_cpow_of_arg_eq hz, hu]
   rw [exp_pi_mul_I_div_three_eq, exp_neg_pi_mul_I_div_three_eq]
   refine ⟨by simp [cpow_eq_zero_iff, hz0], ⟨?_, ?_⟩, h _ hz.1 ?_, h _ hz'.1 ?_⟩
-  · rw [h _ hz.1 (u := π * I / 2) (by push_cast; ring), exp_pi_mul_I_div_two]
+  · rw [h _ hz.1 (u := π / 2 * I) (by push_cast; ring), exp_pi_div_two_mul_I]
     ring
-  · rw [h _ hz'.1 (u := -(π * I / 2)) (by push_cast; ring), exp_neg_pi_mul_I_div_two]
+  · rw [h _ hz'.1 (u := -π / 2 * I) (by push_cast; ring), exp_neg_pi_div_two_mul_I]
     ring
   · push_cast
     ring
@@ -288,7 +226,7 @@ private theorem isBigO_airyAi_combination_sub {δ : ℝ} (hδ : 0 < δ) {α β �
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ}]
         fun z ↦ ‖z ^ (-(1 / 4) : ℂ)‖ * Real.exp |(ζ[z]).im| *
         (‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ))) := by
-  have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have hπ : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
   have h := isBigO_combination_sub hδ (hasAsymptoticExpansion_airyAi hδ) (F := airyAi)
     (p := fun z ↦ z ^ (-(1 / 4) : ℂ)) (κ₁ := (2 * √π : ℂ)⁻¹ * exp (-(π * I / 12)))
     (κ₂ := (2 * √π : ℂ)⁻¹ * exp (π * I / 12)) ?_ ?_ (A := (2 * √π : ℂ)⁻¹ * A)
@@ -317,7 +255,7 @@ private theorem isBigO_deriv_airyAi_combination_sub {δ : ℝ} (hδ : 0 < δ) {�
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ}]
         fun z ↦ ‖z ^ (1 / 4 : ℂ)‖ * Real.exp |(ζ[z]).im| *
         (‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ))) := by
-  have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have hπ : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
   have h := isBigO_combination_sub hδ (hasAsymptoticExpansion_deriv_airyAi hδ)
     (F := deriv airyAi) (p := fun z ↦ z ^ (1 / 4 : ℂ))
     (κ₁ := -((2 * √π : ℂ)⁻¹ * exp (π * I / 12)))
@@ -334,11 +272,6 @@ private theorem isBigO_deriv_airyAi_combination_sub {δ : ℝ} (hδ : 0 < δ) {�
     rw [hζ, hq, exp_neg (ζ[z] * I), exp_neg (π * I / 12)]
     generalize deriv airyAi _ = w
     field_simp
-
-/-- Equal exponents give equal products of exponentials. -/
-private theorem exp_mul_exp_eq {a b c d : ℂ} (h : a + b = c + d) :
-    exp a * exp b = exp c * exp d := by
-  rw [← exp_add, h, exp_add]
 
 /-! ### `Ai`, `Bi` and their derivatives at `-z` -/
 
@@ -375,10 +308,12 @@ theorem isBigO_airyBi_neg_sub_osc {δ : ℝ} (hδ : 0 < δ) (N M : ℕ) :
         (‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ))) := by
   refine (isBigO_airyAi_combination_sub hδ (α := exp (-(π * I / 6))) (β := exp (π * I / 6))
     (τ := π / 4) (A := -I) (B := I) ?_ ?_ N M).congr_left fun z ↦ ?_
-  · rw [← exp_neg_pi_mul_I_div_two]
-    exact exp_mul_exp_eq (by ring)
-  · nth_rw 3 [← exp_pi_mul_I_div_two]
-    exact exp_mul_exp_eq (by ring)
+  · rw [← exp_neg_pi_div_two_mul_I]
+    rw [← exp_add, ← exp_add]
+    ring_nf
+  · nth_rw 3 [← exp_pi_div_two_mul_I]
+    rw [← exp_add, ← exp_add]
+    ring_nf
   · rw [airyBi_neg_eq_airyAi_rotations]
     linear_combination (-(√π * z ^ (1 / 4 : ℂ))⁻¹ * (sin (ζ[z] - π / 4) * P[airyU, N, z] -
       cos (ζ[z] - π / 4) * Q[airyU, M, z])) * I_sq
@@ -397,10 +332,11 @@ theorem isBigO_deriv_airyAi_neg_sub_osc {δ : ℝ} (hδ : 0 < δ) (N M : ℕ) :
   refine (isBigO_deriv_airyAi_combination_sub hδ (α := -exp (2 * π * I / 3))
     (β := -exp (-(2 * π * I / 3))) (τ := π / 4) (A := I) (B := -I) ?_ ?_ N M).congr_left
       fun z ↦ ?_
-  · nth_rw 3 [← exp_pi_mul_I_div_two]
-    rw [neg_mul, exp_mul_exp_eq (c := π * I / 2) (d := π / 4 * I) (by ring)]
-  · rw [← exp_neg_pi_mul_I_div_two, neg_mul,
-      exp_mul_exp_eq (c := -(π * I / 2)) (d := -(π / 4 * I)) (by ring)]
+  · nth_rw 3 [← exp_pi_div_two_mul_I]
+    rw [neg_mul, ← exp_add, ← exp_add]
+    ring_nf
+  · rw [← exp_neg_pi_div_two_mul_I, neg_mul, ← exp_add, ← exp_add]
+    ring_nf
   · rw [deriv_airyAi_neg_eq_deriv_airyAi_rotations]
     linear_combination (z ^ (1 / 4 : ℂ) / √π * (sin (ζ[z] - π / 4) * P[airyV, N, z] -
       cos (ζ[z] - π / 4) * Q[airyV, M, z])) * I_sq
@@ -436,8 +372,8 @@ private theorem sqrt_two_mul_exp {ε : ℂ} (hε : ε = 1 ∨ ε = -1) :
   have hlog : exp (Real.log 2 / 2) = √2 := by
     rw [← ofReal_ofNat, ← ofReal_div, ← ofReal_exp, Real.exp_half, Real.exp_log two_pos]
   have h2 : (√2 : ℂ) * √2 = 2 := by
-    rw [← ofReal_mul, Real.mul_self_sqrt zero_le_two, ofReal_ofNat]
-  have h0 : (√2 : ℂ) ≠ 0 := by rintro h; simp [h] at h2
+    simpa only [sq] using sq_ofReal_sqrt_two
+  have h0 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   have e₁ : (π / 4 + ε * (I / 2) * Real.log 2) * I = π * I / 4 + -ε * (Real.log 2 / 2) := by
     linear_combination ε * Real.log 2 / 2 * I_sq
   rw [e₁, neg_add, exp_add, exp_add]
@@ -456,8 +392,8 @@ private theorem sqrt_two_mul_exp {ε : ℂ} (hε : ε = 1 ∨ ε = -1) :
 private theorem sqrt_two_div_pi : (√(2 / π) : ℂ) = √2 * (√π : ℂ)⁻¹ := by
   rw [Real.sqrt_div zero_le_two, ofReal_div, div_eq_mul_inv]
 
-/-- **The expansion of `Bi` near the rays `arg z = ±π/3`** (DLMF 9.7.13), with independent
-truncations of the even and odd sums: with `ζ = (2/3) z^{3/2}`, `ε = ±1` and
+/-- **The expansion of `Bi` at `w = z e^{επi/3}` near `arg w = ±π/3`** (DLMF 9.7.13), with
+independent truncations of the even and odd sums: with `ζ = (2/3) z^{3/2}`, `ε = ±1` and
 `ϑ = ζ - π/4 - ε (i/2) log 2`, as `z → ∞` in `|arg z| ≤ 2π/3 - δ`,
 `Bi(z e^{επi/3}) = √(2/π) e^{επi/6} z^{-1/4} (cos ϑ ∑_{k<N} (-1)^k u_{2k} ζ^{-2k}
 + sin ϑ ∑_{k<M} (-1)^k u_{2k+1} ζ^{-2k-1})`
@@ -472,18 +408,18 @@ theorem isBigO_airyBi_mul_exp_sub_osc {ε : ℂ} (hε : ε = 1 ∨ ε = -1) {δ 
         fun z ↦ ‖z ^ (-(1 / 4) : ℂ)‖ * Real.exp |(ζ[z]).im| *
           (‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ))) := by
   obtain ⟨h₁, h₂⟩ := sqrt_two_mul_exp hε
-  have hA : exp (π * I / 2) * exp (-(π * I / 12)) = exp (π * I / 6) * exp (π * I / 4) :=
-    exp_mul_exp_eq (by ring)
-  have hB : exp (-(π * I / 2)) * exp (π * I / 12) = exp (-(π * I / 6)) * exp (-(π * I / 4)) :=
-    exp_mul_exp_eq (by ring)
-  rw [exp_pi_mul_I_div_two] at hA
-  rw [exp_neg_pi_mul_I_div_two] at hB
+  have hA : exp (π / 2 * I) * exp (-(π * I / 12)) = exp (π * I / 6) * exp (π * I / 4) :=
+    by rw [← exp_add, ← exp_add]; ring_nf
+  have hB : exp (-π / 2 * I) * exp (π * I / 12) = exp (-(π * I / 6)) * exp (-(π * I / 4)) :=
+    by rw [← exp_add, ← exp_add]; ring_nf
+  rw [exp_pi_div_two_mul_I] at hA
+  rw [exp_neg_pi_div_two_mul_I] at hB
   rcases hε with rfl | rfl
-  · have hB' : exp (-(π * I / 2)) * exp (π * I / 3) * exp (π * I / 12) =
+  · have hB' : exp (-π / 2 * I) * exp (π * I / 3) * exp (π * I / 12) =
         exp (π * I / 6) * exp (-(π * I / 4)) := by
-      rw [← exp_add]
-      exact exp_mul_exp_eq (by ring)
-    rw [exp_neg_pi_mul_I_div_two] at hB'
+      simp only [← exp_add]
+      ring_nf
+    rw [exp_neg_pi_div_two_mul_I] at hB'
     refine (isBigO_airyAi_combination_sub hδ (α := I) (β := -(2 * I * exp (π * I / 3)))
       (τ := π / 4 + 1 * (I / 2) * Real.log 2) (A := √2 * exp (π * I / 6))
       (B := √2 * exp (π * I / 6)) (by linear_combination hA - exp (π * I / 6) * h₁)
@@ -493,11 +429,11 @@ theorem isBigO_airyBi_mul_exp_sub_osc {ε : ℂ} (hε : ε = 1 ∨ ε = -1) {δ 
     generalize P[airyU, N, z] = p
     generalize Q[airyU, M, z] = q
     ring
-  · have hA' : exp (π * I / 2) * exp (-(π * I / 3)) * exp (-(π * I / 12)) =
+  · have hA' : exp (π / 2 * I) * exp (-(π * I / 3)) * exp (-(π * I / 12)) =
         exp (-(π * I / 6)) * exp (π * I / 4) := by
-      rw [← exp_add]
-      exact exp_mul_exp_eq (by ring)
-    rw [exp_pi_mul_I_div_two] at hA'
+      simp only [← exp_add]
+      ring_nf
+    rw [exp_pi_div_two_mul_I] at hA'
     refine (isBigO_airyAi_combination_sub hδ (α := 2 * I * exp (-(π * I / 3))) (β := -I)
       (τ := π / 4 + -1 * (I / 2) * Real.log 2) (A := √2 * exp (-(π * I / 6)))
       (B := √2 * exp (-(π * I / 6))) (by linear_combination 2 * hA' - exp (-(π * I / 6)) * h₁)
@@ -508,8 +444,8 @@ theorem isBigO_airyBi_mul_exp_sub_osc {ε : ℂ} (hε : ε = 1 ∨ ε = -1) {δ 
     generalize Q[airyU, M, z] = q
     ring
 
-/-- **The expansion of `Bi′` near the rays `arg z = ±π/3`** (DLMF 9.7.14), with independent
-truncations of the even and odd sums: with `ζ = (2/3) z^{3/2}`, `ε = ±1` and
+/-- **The expansion of `Bi′` at `w = z e^{επi/3}` near `arg w = ±π/3`** (DLMF 9.7.14), with
+independent truncations of the even and odd sums: with `ζ = (2/3) z^{3/2}`, `ε = ±1` and
 `ϑ = ζ - π/4 - ε (i/2) log 2`, as `z → ∞` in `|arg z| ≤ 2π/3 - δ`,
 `Bi′(z e^{επi/3}) = √(2/π) e^{-επi/6} z^{1/4} (-sin ϑ ∑_{k<N} (-1)^k v_{2k} ζ^{-2k}
 + cos ϑ ∑_{k<M} (-1)^k v_{2k+1} ζ^{-2k-1})`
@@ -529,7 +465,7 @@ theorem isBigO_deriv_airyBi_mul_exp_sub_osc {ε : ℂ} (hε : ε = 1 ∨ ε = -1
       rw [← exp_add]
       ring_nf
     have hB : exp (-(π * I / 3)) * exp (-(π * I / 12)) =
-        exp (-(π * I / 6)) * exp (-(π * I / 4)) := exp_mul_exp_eq (by ring)
+        exp (-(π * I / 6)) * exp (-(π * I / 4)) := by rw [← exp_add, ← exp_add]; ring_nf
     refine (isBigO_deriv_airyAi_combination_sub hδ (α := I) (β := -(2 * I * exp (-(π * I / 3))))
       (τ := π / 4 + 1 * (I / 2) * Real.log 2) (A := -(√2 * I * exp (-(π * I / 6))))
       (B := √2 * I * exp (-(π * I / 6)))
@@ -544,7 +480,7 @@ theorem isBigO_deriv_airyBi_mul_exp_sub_osc {ε : ℂ} (hε : ε = 1 ∨ ε = -1
       (sin (ζ[z] - (π / 4 + 1 * (I / 2) * Real.log 2)) * p -
         cos (ζ[z] - (π / 4 + 1 * (I / 2) * Real.log 2)) * q)) * I_sq
   · have hA : exp (π * I / 3) * exp (π * I / 12) = exp (π * I / 6) * exp (π * I / 4) :=
-      exp_mul_exp_eq (by ring)
+      by rw [← exp_add, ← exp_add]; ring_nf
     have hB : exp (-(π * I / 12)) = exp (π * I / 6) * exp (-(π * I / 4)) := by
       rw [← exp_add]
       ring_nf

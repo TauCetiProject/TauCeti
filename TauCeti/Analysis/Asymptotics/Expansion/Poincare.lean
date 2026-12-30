@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.Analytic.Within
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Field.AtInfinity
 
 /-!
@@ -358,5 +359,51 @@ example {𝕜 : Type*} [NormedField 𝕜] :
   simp [smul_eq_mul, pow_succ', inv_pow, mul_comm]
 
 end Poincare
+
+/-- An expansion in the powers of `w⁻¹`, with independent truncations of its even and odd parts. -/
+theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [NormedField 𝕜]
+    {l : Filter α} {w G : α → 𝕜} {a : ℕ → 𝕜}
+    (hG : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) a G) (N M : ℕ) :
+    (fun z ↦ G z - (∑ k ∈ range N, a (2 * k) / w z ^ (2 * k) +
+        ∑ k ∈ range M, a (2 * k + 1) / w z ^ (2 * k + 1))) =O[l]
+      fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
+  -- the powers between the two that bound the error are bounded by their sum
+  have hbd (n : ℕ) (h₁ : min (2 * N) (2 * M + 1) ≤ n) (h₂ : n ≤ max (2 * N) (2 * M + 1)) :
+      (fun z ↦ (w z ^ n)⁻¹) =O[l]
+        fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
+    refine IsBigO.of_bound 1 (.of_forall fun z ↦ ?_)
+    have e₁ : ‖w z‖ ^ (-(2 * N : ℤ)) = ‖w z‖⁻¹ ^ (2 * N) := by
+      rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_mul, Nat.cast_ofNat]
+    have e₂ : ‖w z‖ ^ (-(2 * M + 1 : ℤ)) = ‖w z‖⁻¹ ^ (2 * M + 1) := by
+      rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_succ, Nat.cast_mul, Nat.cast_ofNat]
+    rw [one_mul, e₁, e₂, Real.norm_of_nonneg (by positivity), norm_inv, norm_pow, ← inv_pow]
+    exact TauCeti.pow_le_pow_add_pow (by positivity) h₁ h₂
+  have hdisj : Disjoint ((range N).image (2 * ·)) ((range M).image (2 * · + 1)) := by
+    simp only [Finset.disjoint_left, Finset.mem_image, not_exists, not_and,
+      forall_exists_index, and_imp]
+    omega
+  set s := (range N).image (2 * ·) ∪ (range M).image (2 * · + 1)
+  have hs (n : ℕ) : n ∈ s ↔ ∃ k, (n = 2 * k ∧ k < N) ∨ (n = 2 * k + 1 ∧ k < M) := by
+    simp only [s, Finset.mem_union, Finset.mem_image, Finset.mem_range]
+    constructor
+    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
+      exacts [⟨k, .inl ⟨rfl, hk⟩⟩, ⟨k, .inr ⟨rfl, hk⟩⟩]
+    · rintro ⟨k, ⟨rfl, hk⟩ | ⟨rfl, hk⟩⟩
+      exacts [.inl ⟨k, hk, rfl⟩, .inr ⟨k, hk, rfl⟩]
+  have hsub : range (min (2 * N) (2 * M + 1)) ⊆ s := fun n hn ↦ by
+    rw [Finset.mem_range, lt_min_iff] at hn
+    rcases Nat.even_or_odd' n with ⟨k, h | h⟩
+    exacts [(hs n).2 ⟨k, .inl ⟨h, by omega⟩⟩, (hs n).2 ⟨k, .inr ⟨h, by omega⟩⟩]
+  have hsum : (fun z ↦ ∑ n ∈ s \ range (min (2 * N) (2 * M + 1)), (w z ^ n)⁻¹ • a n) =O[l]
+      fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) :=
+    IsBigO.fun_sum fun n hn ↦ by
+      rw [Finset.mem_sdiff, hs, Finset.mem_range, not_lt] at hn
+      obtain ⟨⟨k, hk⟩, hn⟩ := hn
+      simp only [smul_eq_mul, mul_comm _ (a n)]
+      exact (hbd n hn (le_max_iff.2 (by omega))).const_mul_left _
+  refine (((hG.isBigO _).trans (hbd _ le_rfl min_le_max)).sub hsum).congr_left fun z ↦ ?_
+  rw [sub_sub, add_comm, sum_sdiff hsub, sum_union hdisj, sum_image (by intro; simp),
+    sum_image (by intro; simp)]
+  simp only [smul_eq_mul, div_eq_inv_mul]
 
 end Asymptotics

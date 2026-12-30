@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Smul
@@ -105,5 +106,17 @@ theorem deriv_const_mul_mul_const_of_isUnit {𝕜 R : Type*} [NontriviallyNormed
   refine ((h'.const_mul ↑a⁻¹).mul_const ↑b⁻¹).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun y ↦ ?_)
   simp [mul_assoc]
+
+/-- The derivative of an identity `g(z a) = α f(z b) + β f(z c)`. -/
+theorem mul_deriv_mul_eq_of_forall {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {f g : 𝕜 → 𝕜} (hf : Differentiable 𝕜 f)
+    {a b c α β : 𝕜} (h : ∀ z, g (z * a) = α * f (z * b) + β * f (z * c)) (z : 𝕜) :
+    a * deriv g (z * a) = α * b * deriv f (z * b) + β * c * deriv f (z * c) := by
+  have hd (c : 𝕜) : HasDerivAt (fun z ↦ f (z * c)) (deriv f (z * c) * c) z :=
+    (hf (z * c)).hasDerivAt.comp z (hasDerivAt_mul_const c)
+  have h' := deriv_comp_mul_left a g z
+  simp only [mul_comm a z, mul_comm a, smul_eq_mul, h] at h'
+  rw [mul_comm a, ← h', (((hd b).const_mul α).fun_add ((hd c).const_mul β)).deriv]
+  ring
 
 end TauCeti

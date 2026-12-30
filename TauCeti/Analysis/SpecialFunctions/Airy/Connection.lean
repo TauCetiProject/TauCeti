@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
+import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
@@ -28,12 +30,12 @@ The connection formulas of DLMF 9.2.10–9.2.15 express `Bi`, and `Ai` and `Bi` 
   `Ai(z) + ω^{−1} Ai(z ω^{−1}) + ω Ai(z ω) = 0` and the same for `Bi` (DLMF 9.2.12–9.2.13);
 * `TauCeti.airyAi_neg_eq_airyAi_rotations`, `TauCeti.airyBi_neg_eq_airyAi_rotations`: `Ai(−z)`
   and `Bi(−z)` through `Ai(z e^{±πi/3})` (DLMF 9.2.14–9.2.15), with the derivatives
-  `TauCeti.deriv_airyAi_neg_eq_deriv_airyAi_rotations` and
-  `TauCeti.deriv_airyBi_neg_eq_deriv_airyAi_rotations`;
-* `TauCeti.airyBi_mul_exp_pi_mul_I_div_three`, `TauCeti.airyBi_mul_exp_neg_pi_mul_I_div_three`:
+  `Complex.deriv_airyAi_neg_eq_deriv_airyAi_rotations` and
+  `Complex.deriv_airyBi_neg_eq_deriv_airyAi_rotations`;
+* `Complex.airyBi_mul_exp_pi_mul_I_div_three`, `Complex.airyBi_mul_exp_neg_pi_mul_I_div_three`:
   `Bi(z e^{±πi/3})` through `Ai(z e^{±πi/3})` (DLMF 9.2.11 solved for `Bi`), with the derivatives
-  `TauCeti.deriv_airyBi_mul_exp_pi_mul_I_div_three` and
-  `TauCeti.deriv_airyBi_mul_exp_neg_pi_mul_I_div_three`.
+  `Complex.deriv_airyBi_mul_exp_pi_mul_I_div_three` and
+  `Complex.deriv_airyBi_mul_exp_neg_pi_mul_I_div_three`.
 
 ## Implementation notes
 
@@ -177,10 +179,11 @@ theorem airyBi_neg_eq_airyAi_rotations (z : ℂ) :
   rw [airyBi_eq_airyAi_rotations, neg_mul_exp_neg_two_pi_mul_I_div_three,
     neg_mul_exp_two_pi_mul_I_div_three]
 
-/-- `e^{πi/3} e^{−πi/3} = 1`. -/
-private theorem exp_mul_exp_neg_pi_mul_I_div_three :
-    cexp (π * I / 3) * cexp (-(π * I / 3)) = 1 := by
-  rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+end TauCeti
+
+open TauCeti
+
+namespace Complex
 
 /-- `Bi(z e^{πi/3}) = i Ai(z e^{πi/3}) − 2i e^{πi/3} Ai(z e^{−πi/3})`, which is DLMF 9.2.11 at
 `z e^{πi/3}` solved for `Bi`. -/
@@ -191,7 +194,7 @@ theorem airyBi_mul_exp_pi_mul_I_div_three (z : ℂ) :
   rw [mul_assoc, ← Complex.exp_add, show π * I / 3 + -(2 * π * I / 3) = -(π * I / 3) by ring] at h
   rw [h]
   linear_combination (I * (airyAi (z * cexp (π * I / 3)) + I * airyBi (z * cexp (π * I / 3)))) *
-    exp_mul_exp_neg_pi_mul_I_div_three + airyBi (z * cexp (π * I / 3)) * I_sq
+    exp_neg_mul_exp (π * I / 3) + airyBi (z * cexp (π * I / 3)) * I_sq
 
 /-- `Bi(z e^{−πi/3}) = −i Ai(z e^{−πi/3}) + 2i e^{−πi/3} Ai(z e^{πi/3})`, which is DLMF 9.2.11 at
 `z e^{−πi/3}` solved for `Bi`. -/
@@ -202,21 +205,10 @@ theorem airyBi_mul_exp_neg_pi_mul_I_div_three (z : ℂ) :
   rw [mul_assoc, ← Complex.exp_add, show -(π * I / 3) + 2 * π * I / 3 = π * I / 3 by ring] at h
   rw [h]
   linear_combination (-I * (airyAi (z * cexp (-(π * I / 3))) -
-    I * airyBi (z * cexp (-(π * I / 3))))) * exp_mul_exp_neg_pi_mul_I_div_three +
+    I * airyBi (z * cexp (-(π * I / 3))))) * exp_neg_mul_exp (π * I / 3) +
       airyBi (z * cexp (-(π * I / 3))) * I_sq
 
 /-! ### Connection formulas for the derivatives -/
-
-/-- The derivative of an identity `g(z a) = α f(z b) + β f(z c)`. -/
-private theorem mul_deriv_mul_eq_of_forall {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
-    {a b c α β : ℂ} (h : ∀ z, g (z * a) = α * f (z * b) + β * f (z * c)) (z : ℂ) :
-    a * deriv g (z * a) = α * b * deriv f (z * b) + β * c * deriv f (z * c) := by
-  have hd (c : ℂ) : HasDerivAt (fun z ↦ f (z * c)) (deriv f (z * c) * c) z :=
-    (hf (z * c)).hasDerivAt.comp z (hasDerivAt_mul_const c)
-  have h' := deriv_comp_mul_left a g z
-  simp only [mul_comm a z, mul_comm a, smul_eq_mul, h] at h'
-  rw [mul_comm a, ← h', (((hd b).const_mul α).fun_add ((hd c).const_mul β)).deriv]
-  ring
 
 /-- The derivative of DLMF 9.2.14:
 `Ai′(−z) = −(e^{2πi/3} Ai′(z e^{πi/3}) + e^{−2πi/3} Ai′(z e^{−πi/3}))`. -/
@@ -251,7 +243,7 @@ theorem deriv_airyBi_mul_exp_pi_mul_I_div_three (z : ℂ) :
   have h := mul_deriv_mul_eq_of_forall differentiable_airyAi hβ z
   linear_combination cexp (-(π * I / 3)) * h - (deriv airyBi (z * cexp (π * I / 3)) -
     I * deriv airyAi (z * cexp (π * I / 3)) + 2 * I * cexp (-(π * I / 3)) *
-      deriv airyAi (z * cexp (-(π * I / 3)))) * exp_mul_exp_neg_pi_mul_I_div_three
+      deriv airyAi (z * cexp (-(π * I / 3)))) * exp_neg_mul_exp (π * I / 3)
 
 /-- `Bi′(z e^{−πi/3}) = −i Ai′(z e^{−πi/3}) + 2i e^{πi/3} Ai′(z e^{πi/3})`. -/
 theorem deriv_airyBi_mul_exp_neg_pi_mul_I_div_three (z : ℂ) :
@@ -261,6 +253,6 @@ theorem deriv_airyBi_mul_exp_neg_pi_mul_I_div_three (z : ℂ) :
     airyBi_mul_exp_neg_pi_mul_I_div_three z
   linear_combination cexp (π * I / 3) * h - (deriv airyBi (z * cexp (-(π * I / 3))) +
     I * deriv airyAi (z * cexp (-(π * I / 3))) - 2 * I * cexp (π * I / 3) *
-      deriv airyAi (z * cexp (π * I / 3))) * exp_mul_exp_neg_pi_mul_I_div_three
+      deriv airyAi (z * cexp (π * I / 3))) * exp_neg_mul_exp (π * I / 3)
 
-end TauCeti
+end Complex
