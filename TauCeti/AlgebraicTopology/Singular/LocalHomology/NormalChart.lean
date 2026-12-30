@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.AlgebraicTopology.Singular.ProdThomPair
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
@@ -27,8 +25,6 @@ this does not yet compare orientation generators or prove ambient purity.
 ## References
 
 * Adapted from [HodgeConjecture, FlattenedSupport](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/FlattenedSupport.lean).
-* The local straight-line comparison is adapted from
-  [ComplexClassDifferentiableInvariance](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/ComplexClassDifferentiableInvariance.lean).
 -/
 
 public section
@@ -122,111 +118,3 @@ by the radial chart. -/
 end Homology
 
 end OpenPartialHomeomorph
-
-open Filter Asymptotics
-open scoped Topology
-
-namespace ContinuousLinearMap
-
-variable {E F : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- At a zero with injective derivative, the straight line from the derivative to the map
-avoids zero on a punctured open neighborhood. -/
-theorem exists_open_linearization_ne_zero {f : E → F} (f' : E →L[ℝ] F)
-    (hf0 : f 0 = 0) (hf' : HasFDerivAt f f' 0) (hinj : Function.Injective f') :
-    ∃ U : Set E, IsOpen U ∧ 0 ∈ U ∧ ∀ (t : unitInterval) (z : E),
-      z ∈ U → z ≠ 0 → f' z + (t : ℝ) • (f z - f' z) ≠ 0 := by
-  obtain ⟨K, hKpos, hK⟩ := f'.toLinearMap.injective_iff_antilipschitz.mp hinj
-  let ε : ℝ := ((K : ℝ) * 2)⁻¹
-  have hKpos' : 0 < (K : ℝ) := by exact_mod_cast hKpos
-  have hε : 0 < ε := by
-    dsimp [ε]
-    positivity
-  have herr : ∀ᶠ z in 𝓝 0, ‖f z - f 0 - f' (z - 0)‖ ≤ ε * ‖z - 0‖ :=
-    (isLittleO_iff.1 hf'.isLittleO) hε
-  rw [hf0] at herr
-  simp only [sub_zero] at herr
-  obtain ⟨U, hUsub, hUopen, h0U⟩ := _root_.mem_nhds_iff.mp herr
-  refine ⟨U, hUopen, h0U, ?_⟩
-  intro t z hzU hz
-  have herr_z : ‖f z - f' z‖ ≤ ε * ‖z‖ := hUsub hzU
-  have hbound : ‖z‖ ≤ (K : ℝ) * ‖f' z‖ := by
-    have h_apply (x : E) : f'.toLinearMap x = f' x := rfl
-    simpa only [dist_eq_norm, h_apply, sub_zero, map_zero] using hK.le_mul_dist z 0
-  have hf'z : 0 < ‖f' z‖ := norm_pos_iff.mpr (by simpa only [map_zero] using hinj.ne hz)
-  have herr_lt : ‖f z - f' z‖ < ‖f' z‖ := by
-    calc
-      ‖f z - f' z‖ ≤ ε * ‖z‖ := herr_z
-      _ ≤ ε * ((K : ℝ) * ‖f' z‖) := mul_le_mul_of_nonneg_left hbound hε.le
-      _ = (1 / 2 : ℝ) * ‖f' z‖ := by
-        rw [show ε * ((K : ℝ) * ‖f' z‖) = (ε * (K : ℝ)) * ‖f' z‖ by ring]
-        congr 1
-        dsimp [ε]
-        field_simp [hKpos'.ne']
-      _ < ‖f' z‖ := by linarith
-  intro hzero
-  have heq : f' z = -((t : ℝ) • (f z - f' z)) := eq_neg_iff_add_eq_zero.mpr hzero
-  have ht : ‖(t : ℝ)‖ ≤ 1 := by
-    simpa only [Real.norm_eq_abs, abs_of_nonneg t.property.1] using t.property.2
-  have hle : ‖f' z‖ ≤ ‖f z - f' z‖ := by
-    calc
-      ‖f' z‖ = ‖-((t : ℝ) • (f z - f' z))‖ := congrArg norm heq
-      _ = ‖(t : ℝ)‖ * ‖f z - f' z‖ := by rw [norm_neg, norm_smul]
-      _ ≤ 1 * ‖f z - f' z‖ := mul_le_mul_of_nonneg_right ht (norm_nonneg _)
-      _ = _ := one_mul _
-  exact (not_lt_of_ge hle) herr_lt
-
-end ContinuousLinearMap
-
-universe v
-
-namespace TopPair
-
-variable {E F : Type v} [TopologicalSpace E] [TopologicalSpace F] [Zero E] [Zero F]
-
-/-- A map on a neighborhood that avoids zero off the origin induces a map of punctured pairs. -/
-def puncturedRestrictionMap (U : Set E) (f : E → F) (hf : ContinuousOn f U)
-    (h : ∀ z ∈ U, z ≠ 0 → f z ≠ 0) :
-    ofSubset (X := TopCat.of U) {z : U | z.val ≠ 0} ⟶
-      ofSubset (X := TopCat.of F) ({0}ᶜ : Set F) :=
-  ofSubsetMap (TopCat.ofHom ⟨fun z : U ↦ f z.val, hf.domRestrict⟩)
-    (fun z hz ↦ h z.val z.property hz)
-
-end TopPair
-
-namespace TopPair
-
-variable {E F : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The straight line between a linear map and a continuous map defines a homotopy of
-punctured pairs wherever the line avoids zero away from the origin. -/
-def linearizationPairHomotopy (U : Set E) (g : E →L[ℝ] F) (f : E → F)
-    (hf : ContinuousOn f U)
-    (hline : ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ 0 →
-      g z + (t : ℝ) • (f z - g z) ≠ 0) :
-    Homotopy (puncturedRestrictionMap U g g.continuous.continuousOn
-      (fun z hz hz0 ↦ by simpa using hline 0 z hz hz0))
-      (puncturedRestrictionMap U f hf (fun z hz hz0 ↦ by simpa using hline 1 z hz hz0)) := by
-  let g₀ : TopCat.of U ⟶ TopCat.of F :=
-    TopCat.ofHom ⟨fun z : U ↦ g z.val, g.continuous.comp continuous_subtypeVal⟩
-  let g₁ : TopCat.of U ⟶ TopCat.of F :=
-    TopCat.ofHom ⟨fun z : U ↦ f z.val, hf.domRestrict⟩
-  let H : g₀.hom.Homotopy g₁.hom :=
-    { toFun := fun tx ↦ g tx.2.val + (tx.1 : ℝ) • (f tx.2.val - g tx.2.val)
-      continuous_toFun := by
-        have hg : Continuous (fun tx : unitInterval × U ↦ g tx.2.val) :=
-          g.continuous.comp (continuous_subtypeVal.comp continuous_snd)
-        have hf' : Continuous (fun tx : unitInterval × U ↦ f tx.2.val) :=
-          hf.domRestrict.comp continuous_snd
-        exact hg.add ((continuous_subtypeVal.comp continuous_fst).smul (hf'.sub hg))
-      map_zero_left := fun z ↦ by
-        change g z.val + (0 : ℝ) • (f z.val - g z.val) = g z.val
-        simp
-      map_one_left := fun z ↦ by
-        change g z.val + (1 : ℝ) • (f z.val - g z.val) = f z.val
-        simp }
-  exact ofSubsetHomotopy H (fun t z hz ↦ hline t z.val z.property hz)
-
-end TopPair
