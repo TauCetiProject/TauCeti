@@ -66,6 +66,33 @@ theorem matrixConnection_eq (A : Matrix ι ι B) (y : ι → B) :
   ext i
   simp [matrixConnection_apply, Matrix.mulVec, dotProduct]
 
+/-- For the zero matrix, the connection operator is just scalar multiplication by `X`. -/
+@[simp]
+theorem matrixConnection_zero (y : ι → M) :
+    D.matrixConnection (0 : Matrix ι ι B) y = (X : D.OperatorRing) • y := by
+  ext i
+  simp [matrixConnection_apply]
+
+/-- For the zero matrix on vectors in `B`, the connection operator is entrywise differentiation. -/
+theorem matrixConnection_zero_eq (y : ι → B) :
+    D.matrixConnection (0 : Matrix ι ι B) y = D ∘ y := by
+  rw [matrixConnection_eq, Matrix.zero_mulVec, add_zero]
+
+/-- Adding a matrix to a connection adds its left action on vectors. -/
+theorem matrixConnection_add_matrix (A A' : Matrix ι ι B) (y : ι → M) :
+    D.matrixConnection (A + A') y =
+      D.matrixConnection A y + A'.map (C : B → D.OperatorRing) • y := by
+  ext i
+  simp [matrixConnection_apply, add_smul, Finset.sum_add_distrib, add_assoc]
+
+/-- The difference of two matrix connection operators is the action of the difference of their
+matrices. -/
+theorem matrixConnection_sub_matrixConnection (A A' : Matrix ι ι B) (y : ι → M) :
+    D.matrixConnection A y - D.matrixConnection A' y =
+      (A - A').map (C : B → D.OperatorRing) • y := by
+  ext i
+  simp [matrixConnection_apply, Finset.sum_sub_distrib, sub_smul]
+
 /-- **The Leibniz rule** for the connection operator on vectors with entries in `B`. -/
 theorem matrixConnection_smul (A : Matrix ι ι B) (b : B) (y : ι → B) :
     D.matrixConnection A (b • y) = D b • y + b • D.matrixConnection A y := by
