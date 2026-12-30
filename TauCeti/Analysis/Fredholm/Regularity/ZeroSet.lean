@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Group.Quotient
+import TauCeti.Algebra.Module.LinearMap.Index
 import TauCeti.Analysis.Calculus.ImplicitFunction.Data
-import TauCeti.Analysis.Fredholm.Regularity
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
