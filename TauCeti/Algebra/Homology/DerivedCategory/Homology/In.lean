@@ -53,8 +53,9 @@ the canonical t-structure of `D(C)` induces a t-structure on it.
 * `DerivedCategory.homologyIn_Q_obj`: a complex whose terms satisfy `P` has homology in `P`, when
   `P` is closed under kernels and cokernels.
 * `DerivedCategory.homologyIn_mapDerivedCategory_obj`: exact functors preserve `homologyIn`.
-* `DerivedCategory.homologyIn_truncLE_obj`, `DerivedCategory.homologyIn_truncGE_obj`: the
-  truncations `τ^{≤ n} K` and `τ^{≥ n} K` have homology in `P` when `K` does.
+* `DerivedCategory.homologyIn_truncLT_obj`, `DerivedCategory.homologyIn_truncLE_obj`,
+  `DerivedCategory.homologyIn_truncGE_obj`: the truncations `τ^{< n} K`, `τ^{≤ n} K` and
+  `τ^{≥ n} K` have homology in `P` when `K` does.
 * `DerivedCategory.homologyIn` has an induced t-structure (an instance of
   `CategoryTheory.ObjectProperty.HasInducedTStructure`) when it is a triangulated subcategory.
 
@@ -162,17 +163,25 @@ section TStructure
 
 variable {P} [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
 
-/-- The truncation `τ^{≤ n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
-the map `Hⁱ(τ^{≤ n} K) ⟶ Hⁱ(K)` is an isomorphism for `i ≤ n`, and `Hⁱ(τ^{≤ n} K)` vanishes for
-`i > n`. -/
-theorem homologyIn_truncLE_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
-    homologyIn P ((TStructure.t.truncLE n).obj K) := by
+/-- The truncation `τ^{< n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
+the map `Hⁱ(τ^{< n} K) ⟶ Hⁱ(K)` is an isomorphism for `i < n`, and `Hⁱ(τ^{< n} K)` vanishes for
+`i ≥ n`. -/
+theorem homologyIn_truncLT_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
+    homologyIn P ((TStructure.t.truncLT n).obj K) := by
   intro i
-  by_cases hi : i ≤ n
-  · have := isIso_homologyFunctor_map_truncLTι_app K (show i < n + 1 by lia)
+  by_cases hi : i < n
+  · have := isIso_homologyFunctor_map_truncLTι_app K hi
     exact P.prop_of_iso (asIso ((homologyFunctor C i).map
-      ((TStructure.t.truncLTι (n + 1)).app K))).symm (hK i)
-  · exact P.prop_of_isZero (isZero_of_isLE _ n i (by lia))
+      ((TStructure.t.truncLTι n).app K))).symm (hK i)
+  · have := TStructure.t.isLE_truncLT_obj K n (n - 1)
+    exact P.prop_of_isZero (isZero_of_isLE _ (n - 1) i (by lia))
+
+/-- The truncation `τ^{≤ n} K` of an object of `D(C)` with homology in `P` has homology in `P`,
+being isomorphic to `τ^{< n + 1} K`. -/
+theorem homologyIn_truncLE_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
+    homologyIn P ((TStructure.t.truncLE n).obj K) :=
+  (homologyIn P).prop_of_iso ((TStructure.t.truncLEIsoTruncLT n (n + 1) rfl).app K).symm
+    (homologyIn_truncLT_obj hK (n + 1))
 
 /-- The truncation `τ^{≥ n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
 the map `Hⁱ(K) ⟶ Hⁱ(τ^{≥ n} K)` is an isomorphism for `n ≤ i`, and `Hⁱ(τ^{≥ n} K)` vanishes for
