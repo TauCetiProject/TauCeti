@@ -37,6 +37,9 @@ If `T'` maps compatibly to two objects `T` and `S'` over `S`, then a base change
 `X ×_S T ⟶ T` is also a base change of `X ×_S S' ⟶ S'`
 (`CategoryTheory.IsPullback.lift_of_comp_eq`).
 
+If `B` maps to `A` and to `X` over `S`, then a base change of `B` along `E ⟶ X` is also the base
+change of `B ⟶ A ×_S X` along `A ×_S E ⟶ A ×_S X` (`CategoryTheory.IsPullback.lift_comp_snd`).
+
 A commutative square is a pullback square if and only if every compatible pair `a : T ⟶ X`,
 `b : T ⟶ Y` lifts uniquely (`CategoryTheory.IsPullback.iff_existsUnique`).
 -/
@@ -151,6 +154,23 @@ theorem _root_.CategoryTheory.IsPullback.lift_of_comp_eq {S S' T T' X P P' E : C
     IsPullback (hP'.lift (fst ≫ p) (snd ≫ u)
       (by rw [Category.assoc, Category.assoc, hP.w, h.w_assoc, w])) snd q' u :=
   .of_right' (w ▸ h.paste_horiz hP) hP'
+
+/-- Let `b : B ⟶ A` and `x : B ⟶ X` be morphisms over `S`, and let `Q` be the base change of `B`
+along `e : E ⟶ X`. Then `Q ⟶ A ×_S E` is the base change of `(b, x) : B ⟶ A ×_S X` along
+`A ×_S E ⟶ A ×_S X`. -/
+theorem _root_.CategoryTheory.IsPullback.lift_comp_snd {S A B X E Q : C}
+    {pA : A ⟶ S} {pX : X ⟶ S} {b : B ⟶ A} {x : B ⟶ X} {e : E ⟶ X} {q₁ : Q ⟶ B}
+    {q₂ : Q ⟶ E} [HasPullback pA pX] [HasPullback pA (e ≫ pX)]
+    (h : IsPullback q₁ q₂ x e) (w : b ≫ pA = x ≫ pX) :
+    IsPullback q₁ (pullback.lift (q₁ ≫ b) q₂ (by rw [Category.assoc, w, h.w_assoc]))
+      (pullback.lift b x w)
+      (pullback.map pA (e ≫ pX) pA pX (𝟙 A) e (𝟙 S) (by simp) (by simp)) := by
+  have hE : IsPullback (pullback.map pA (e ≫ pX) pA pX (𝟙 A) e (𝟙 S) (by simp) (by simp))
+      (pullback.snd _ _) (pullback.snd pA pX) e :=
+    (IsPullback.of_bot (by simpa using (IsPullback.of_hasPullback pA (e ≫ pX)).flip) (by simp)
+      (IsPullback.of_hasPullback pA pX).flip).flip
+  exact (IsPullback.of_right (by simpa using h.flip)
+    (by apply pullback.hom_ext <;> simp [h.w]) hE.flip).flip
 
 /-- **Pullback squares by their points.** A commutative square is a pullback square if and only if
 every pair of morphisms `a : T ⟶ X` and `b : T ⟶ Y` with `a ≫ f = b ≫ g` lifts to a unique
