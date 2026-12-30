@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
-import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Specific limits for real sequences
@@ -474,10 +473,12 @@ open Topology in
 /-- A geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1` tends to `0⁺`. -/
 theorem tendsto_mul_pow_nhdsGT_zero {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [ExistsAddOfLE 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜]
-    [OrderTopology 𝕜] [SeparatelyContinuousMul 𝕜] {c ρ : 𝕜} (hc : 0 < c) (hρ₀ : 0 < ρ)
-    (hρ₁ : ρ < 1) :
-    Tendsto (fun k : ℕ => c * ρ ^ k) atTop (𝓝[>] 0) :=
-  (tendsto_const_mul_nhdsGT_zero hc).comp
-    (tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hρ₀ hρ₁)
+    [OrderTopology 𝕜] {c ρ : 𝕜} (hc : 0 < c) (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
+    Tendsto (fun k : ℕ => c * ρ ^ k) atTop (𝓝[>] 0) := by
+  rw [(nhdsGT_basis_of_exists_gt ⟨c, hc⟩).tendsto_right_iff]
+  intro b hb
+  filter_upwards [(tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hρ₀ hρ₁).eventually
+    (Ioo_mem_nhdsGT (div_pos hb hc))] with k ⟨_, hk⟩
+  exact ⟨mul_pos hc (pow_pos hρ₀ k), (lt_div_iff₀' hc).1 hk⟩
 
 end TauCeti

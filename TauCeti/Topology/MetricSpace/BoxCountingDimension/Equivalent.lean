@@ -227,7 +227,8 @@ theorem Set.lowerBoxDim_eq_geometric (A : Set X) {c ρ : ℝ≥0} (hc : 0 < c) (
   exact AntitoneOn.iInf_frequently_le_inv_rpow_eq_geometric
     (fun _ _ _ _ h => ENat.toENNReal_le.2 (coveringNumber_anti h)) hc hρ₀ hρ₁
 
-/-- Unconditional `limsup` formula for `upperBoxDim` along a geometric sequence `c * ρ ^ k`. -/
+/-- Unconditional `limsup` formula for `upperBoxDim` along a geometric sequence `c * ρ ^ k` with
+`0 < c` and `0 < ρ < 1`. -/
 theorem Set.upperBoxDim_eq_limsup_toENNReal_log_div_geometric (A : Set X) {c ρ : ℝ≥0} (hc : 0 < c)
     (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
     upperBoxDim A =
@@ -238,7 +239,8 @@ theorem Set.upperBoxDim_eq_limsup_toENNReal_log_div_geometric (A : Set X) {c ρ 
   exact ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_toENNReal_log_div _
     ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
 
-/-- Unconditional `liminf` formula for `lowerBoxDim` along a geometric sequence `c * ρ ^ k`. -/
+/-- Unconditional `liminf` formula for `lowerBoxDim` along a geometric sequence `c * ρ ^ k` with
+`0 < c` and `0 < ρ < 1`. -/
 theorem Set.lowerBoxDim_eq_liminf_toENNReal_log_div_geometric (A : Set X) {c ρ : ℝ≥0} (hc : 0 < c)
     (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
     lowerBoxDim A =
@@ -416,7 +418,7 @@ theorem Set.lowerBoxDim_eq_geometric_gridCubeCount (A : Set (ι → ℝ)) {c ρ 
     (tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁)
 
 /-- Unconditional `limsup` formula for `upperBoxDim` in `ι → ℝ` using `gridCubeCount` and
-`ENNReal.log` along a geometric sequence `c * ρ ^ k`. -/
+`ENNReal.log` along a geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1`. -/
 theorem Set.upperBoxDim_eq_limsup_toENNReal_log_div_geometric_gridCubeCount (A : Set (ι → ℝ))
     {c ρ : ℝ≥0} (hc : 0 < c) (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
     upperBoxDim A =
@@ -428,7 +430,7 @@ theorem Set.upperBoxDim_eq_limsup_toENNReal_log_div_geometric_gridCubeCount (A :
     ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
 
 /-- Unconditional `liminf` formula for `lowerBoxDim` in `ι → ℝ` using `gridCubeCount` and
-`ENNReal.log` along a geometric sequence `c * ρ ^ k`. -/
+`ENNReal.log` along a geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1`. -/
 theorem Set.lowerBoxDim_eq_liminf_toENNReal_log_div_geometric_gridCubeCount (A : Set (ι → ℝ))
     {c ρ : ℝ≥0} (hc : 0 < c) (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
     lowerBoxDim A =
@@ -440,7 +442,8 @@ theorem Set.lowerBoxDim_eq_liminf_toENNReal_log_div_geometric_gridCubeCount (A :
     ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
 
 /-- For a totally bounded subset of `ι → ℝ` (finite `ι`), `upperBoxDim` is the `limsup` of the
-real log ratio of `gridCubeCount` along any geometric sequence `c * ρ ^ k`. -/
+real log ratio of `gridCubeCount` along any geometric sequence `c * ρ ^ k` with `0 < c` and
+`0 < ρ < 1`. -/
 theorem TotallyBounded.upperBoxDim_eq_limsup_ofReal_log_div_geometric_gridCubeCount
     {A : Set (ι → ℝ)} (hA : TotallyBounded A) {c ρ : ℝ≥0} (hc : 0 < c) (hρ₀ : 0 < ρ)
     (hρ₁ : ρ < 1) :
@@ -456,7 +459,8 @@ theorem TotallyBounded.upperBoxDim_eq_limsup_ofReal_log_div_geometric_gridCubeCo
       (Eventually.of_forall fun k => ENat.toENNReal_ne_top.2 (hA.gridCubeCount_ne_top (c * ρ ^ k)))
 
 /-- For a totally bounded subset of `ι → ℝ` (finite `ι`), `lowerBoxDim` is the `liminf` of the
-real log ratio of `gridCubeCount` along any geometric sequence `c * ρ ^ k`. -/
+real log ratio of `gridCubeCount` along any geometric sequence `c * ρ ^ k` with `0 < c` and
+`0 < ρ < 1`. -/
 theorem TotallyBounded.lowerBoxDim_eq_liminf_ofReal_log_div_geometric_gridCubeCount
     {A : Set (ι → ℝ)} (hA : TotallyBounded A) {c ρ : ℝ≥0} (hc : 0 < c) (hρ₀ : 0 < ρ)
     (hρ₁ : ρ < 1) :

@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Data.Set.Card
 
 /-!
 # Packing and covering numbers via finite subsets
@@ -118,21 +119,6 @@ theorem exists_finset_isCover_isSeparated_card_eq_packingNumber {X : Type*}
 
 end TauCeti
 
-private theorem iInf_encard_le_natCast_iff {α : Type*} {P : Set α → Prop} {k : ℕ} :
-    (⨅ (S : Set α) (_ : P S), S.encard) ≤ k ↔ ∃ S : Finset α, S.card ≤ k ∧ P S := by
-  constructor
-  · intro h
-    have hlt : (⨅ (S : Set α) (_ : P S), S.encard) < (k : ℕ∞) + 1 :=
-      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).2 h
-    simp only [iInf_lt_iff] at hlt
-    obtain ⟨S, hS, hcard⟩ := hlt
-    rw [ENat.lt_add_one_iff (ENat.natCast_ne_top k), Set.encard_le_coe_iff_finite_ncard_le] at hcard
-    obtain ⟨hfin, hle⟩ := hcard
-    refine ⟨hfin.toFinset, ?_, by simpa using hS⟩
-    rwa [← Set.ncard_coe_finset, hfin.coe_toFinset]
-  · rintro ⟨S, hcard, hS⟩
-    exact (iInf₂_le (S : Set α) hS).trans (by simpa using hcard)
-
 namespace Metric
 
 /-- An isometry between pseudo-emetric spaces preserves covering numbers. Unlike Mathlib's
@@ -226,7 +212,7 @@ if `A` admits a finite `ε`-cover of cardinality at most `k`. -/
 theorem externalCoveringNumber_le_natCast_iff {X : Type*} [PseudoEMetricSpace X] {ε : ℝ≥0}
     {A : Set X} {k : ℕ} :
     externalCoveringNumber ε A ≤ k ↔ ∃ N : Finset X, N.card ≤ k ∧ IsCover ε A N :=
-  iInf_encard_le_natCast_iff
+  Set.iInf_encard_le_natCast_iff
 
 /-- The external covering number is finite exactly when a finite cover exists. -/
 theorem externalCoveringNumber_ne_top_iff {X : Type*} [PseudoEMetricSpace X]
@@ -364,14 +350,19 @@ theorem _root_.TotallyBounded.externalCoveringNumber_ne_top {X : Type*} [PseudoE
     externalCoveringNumber ε A ≠ ⊤ :=
   ne_top_of_le_ne_top (hA.coveringNumber_ne_top hε) (externalCoveringNumber_le_coveringNumber ε A)
 
+private theorem ne_top_of_mul_le_externalCoveringNumber {X : Type*} [PseudoEMetricSpace X]
+    {A : Set X} (hA : TotallyBounded A) {N : ℝ≥0 → ℕ∞} {a : ℝ≥0} (ha : a ≠ 0)
+    (hN : ∀ r, N (a * r) ≤ externalCoveringNumber r A) {ε : ℝ≥0} (hε : ε ≠ 0) :
+    N ε ≠ ⊤ := by
+  have hle : N ε ≤ externalCoveringNumber (ε / a) A := by
+    simpa [mul_div_cancel₀ ε ha] using hN (ε / a)
+  exact ne_top_of_le_ne_top (hA.externalCoveringNumber_ne_top (div_ne_zero hε ha)) hle
+
 /-- A totally bounded set has finite packing number at every nonzero radius. -/
 theorem _root_.TotallyBounded.packingNumber_ne_top {X : Type*} [PseudoEMetricSpace X] {A : Set X}
-    (hA : TotallyBounded A) {ε : ℝ≥0} (hε : ε ≠ 0) : packingNumber ε A ≠ ⊤ := by
-  have hle : packingNumber ε A ≤ externalCoveringNumber (ε / 2) A := by
-    simpa [mul_div_cancel₀ ε (two_ne_zero' ℝ≥0)] using
-      packingNumber_two_mul_le_externalCoveringNumber (ε / 2) A
-  have hε2 : ε / 2 ≠ 0 := div_ne_zero hε (two_ne_zero' ℝ≥0)
-  exact ne_top_of_le_ne_top (hA.externalCoveringNumber_ne_top hε2) hle
+    (hA : TotallyBounded A) {ε : ℝ≥0} (hε : ε ≠ 0) : packingNumber ε A ≠ ⊤ :=
+  ne_top_of_mul_le_externalCoveringNumber (N := fun r => packingNumber r A) hA (two_ne_zero' ℝ≥0)
+    (fun r => packingNumber_two_mul_le_externalCoveringNumber r A) hε
 
 /-! ### Covering numbers by sets of bounded diameter -/
 
@@ -406,12 +397,7 @@ each of extended diameter at most `ε`. -/
 theorem diamCoverNumber_le_natCast_iff {k : ℕ} :
     diamCoverNumber ε A ≤ k ↔
       ∃ S : Finset (Set X), S.card ≤ k ∧ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε := by
-  have heq : diamCoverNumber ε A =
-      ⨅ (S : Set (Set X)) (_ : A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε), S.encard :=
-    le_antisymm (le_iInf₂ fun _ ⟨hcov, hdiam⟩ => diamCoverNumber_le_encard hcov hdiam)
-      (le_diamCoverNumber_iff.2 fun S hcov hdiam => iInf₂_le S ⟨hcov, hdiam⟩)
-  rw [heq, iInf_encard_le_natCast_iff]
-  simp only [Finset.mem_coe]
+  simp_rw [diamCoverNumber, iInf_and', Set.iInf_encard_le_natCast_iff, Finset.mem_coe]
 
 /-- `diamCoverNumber ε A` is finite if and only if `A` has a finite cover by sets of extended
 diameter at most `ε`. -/
@@ -509,12 +495,9 @@ theorem diamCoverNumber_two_mul_le_externalCoveringNumber (ε : ℝ≥0) (A : Se
 
 /-- A totally bounded set has finite diameter covering number at every nonzero diameter. -/
 theorem _root_.TotallyBounded.diamCoverNumber_ne_top (hA : TotallyBounded A) (hε : ε ≠ 0) :
-    diamCoverNumber ε A ≠ ⊤ := by
-  have hle : diamCoverNumber ε A ≤ externalCoveringNumber (ε / 2) A := by
-    simpa [mul_div_cancel₀ ε (two_ne_zero' ℝ≥0)] using
-      diamCoverNumber_two_mul_le_externalCoveringNumber (ε / 2) A
-  have hε2 : ε / 2 ≠ 0 := div_ne_zero hε (two_ne_zero' ℝ≥0)
-  exact ne_top_of_le_ne_top (hA.externalCoveringNumber_ne_top hε2) hle
+    diamCoverNumber ε A ≠ ⊤ :=
+  ne_top_of_mul_le_externalCoveringNumber (N := fun r => diamCoverNumber r A) hA (two_ne_zero' ℝ≥0)
+    (fun r => diamCoverNumber_two_mul_le_externalCoveringNumber r A) hε
 
 end DiamCoverNumber
 
@@ -590,8 +573,7 @@ theorem diamCoverNumber_le_gridCubeCount [Fintype ι] (hε : 0 < ε) (A : Set (�
     have hdist : dist (x i) (y i) ≤ (ε : ℝ) := by
       rw [← sub_div, abs_div, abs_of_pos hε', div_le_one hε'] at habs
       simpa [Real.dist_eq] using habs
-    rw [edist_dist]
-    exact (ENNReal.ofReal_le_ofReal hdist).trans_eq ENNReal.ofReal_coe_nnreal
+    simpa only [edist_le_coe, dist_le_coe] using hdist
 
 /-- For `ε > 0` and finite index type `ι`, the covering number of `A ⊆ ι → ℝ` at radius `ε` is at
 most the number of `ε`-grid cubes meeting `A`. -/
@@ -617,9 +599,7 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
     have hcoord (i : ι) : |idx x i - idx c i| ≤ 1 := by
       refine Int.abs_floor_sub_floor_le_one ?_
       have hdi : dist (x i) (c i) ≤ (ε : ℝ) := by
-        have h := (edist_pi_le_iff.1 hdist) i
-        rwa [edist_dist, ← ENNReal.ofReal_coe_nnreal,
-          ENNReal.ofReal_le_ofReal_iff ε.coe_nonneg] at h
+        simpa only [edist_le_coe, dist_le_coe] using (edist_pi_le_iff.1 hdist) i
       rw [Real.dist_eq] at hdi
       rcases eq_zero_or_pos ε with rfl | hε'
       · simp

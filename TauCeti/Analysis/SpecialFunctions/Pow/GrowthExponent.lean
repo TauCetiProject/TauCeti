@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Data.ENNReal.Inv
@@ -123,18 +124,6 @@ theorem iInf_frequently_le_inv_rpow_comp_const_mul (M : ℝ≥0 → ℝ≥0∞) 
   simpa [mul_inv_cancel_left₀ ha.ne'] using
     iInf_frequently_le_inv_rpow_comp_const_mul_le (fun ε => M (a * ε)) (inv_pos.2 ha)
 
-private theorem exists_ge_geometric_bracket {c ρ ε : ℝ≥0} {K : ℕ} (hc : 0 < c) (hρ₀ : 0 < ρ)
-    (hρ₁ : ρ < 1) (hε₀ : 0 < ε) (hε : ε < c * ρ ^ K) :
-    ∃ k ≥ K, c * ρ ^ (k + 1) < ε ∧ ε ≤ c * ρ ^ k := by
-  obtain ⟨k, hk₁, hk₂⟩ := exists_nat_pow_near_of_lt_one (div_pos hε₀ hc)
-    ((div_lt_iff₀' hc).2 (hε.trans_le (mul_le_mul_right (pow_le_one₀ hρ₀.le hρ₁.le) c))).le hρ₀ hρ₁
-  rw [lt_div_iff₀' hc] at hk₁
-  rw [div_le_iff₀' hc] at hk₂
-  have hKk : K ≤ k := by
-    have := (pow_lt_pow_iff_right_of_lt_one₀ hρ₀ hρ₁).1 (lt_of_mul_lt_mul_left (hk₁.trans hε) hc.le)
-    omega
-  exact ⟨k, hKk, hk₁, hk₂⟩
-
 end TauCeti
 
 /-- For a function `N : ℝ≥0 → ℝ≥0∞` antitone on positive scales, the upper power-growth exponent
@@ -153,7 +142,7 @@ theorem AntitoneOn.iInf_eventually_le_inv_rpow_eq_geometric {N : ℝ≥0 → ℝ
   filter_upwards [Ioo_mem_nhdsGT (mul_pos hc (pow_pos hρ₀ K)),
     ENNReal.eventually_mul_inv_rpow_le (ENNReal.coe_inv_rpow_ne_top hρ₀.ne' d₀) hlt]
     with ε ⟨hε₀, hε⟩ hpow
-  obtain ⟨k, hKk, hk₁, hk₂⟩ := TauCeti.exists_ge_geometric_bracket hc hρ₀ hρ₁ hε₀ hε
+  obtain ⟨k, hKk, hk₁, hk₂⟩ := TauCeti.exists_ge_geometric_bracket hρ₁ hε₀ hε.le
   calc N ε ≤ N (c * ρ ^ (k + 1)) := hN (mul_pos hc (pow_pos hρ₀ _)) hε₀ hk₁.le
     _ ≤ ((c * ρ ^ (k + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hK _ (Nat.le_succ_of_le hKk)
     _ = (ρ : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) * ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := by
@@ -178,7 +167,7 @@ theorem AntitoneOn.iInf_frequently_le_inv_rpow_eq_geometric {N : ℝ≥0 → ℝ
   refine frequently_atTop.2 fun K => ?_
   obtain ⟨ε, hεd, hε₀, hε⟩ :=
     (hd₀.and_eventually (Ioo_mem_nhdsGT (mul_pos hc (pow_pos hρ₀ (max K K₀))))).exists
-  obtain ⟨k, hK'k, hk₁, hk₂⟩ := TauCeti.exists_ge_geometric_bracket hc hρ₀ hρ₁ hε₀ hε
+  obtain ⟨k, hK'k, hk₁, hk₂⟩ := TauCeti.exists_ge_geometric_bracket hρ₁ hε₀ hε.le
   refine ⟨k, (le_max_left K K₀).trans hK'k, ?_⟩
   calc N (c * ρ ^ k) ≤ N ε := hN hε₀ (mul_pos hc (pow_pos hρ₀ k)) hk₂
     _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hεd
