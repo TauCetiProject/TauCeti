@@ -130,7 +130,7 @@ variable {k G V V' W : Type*} [CommRing k] [Monoid G]
   {π : ContRepresentation k G V} {π' : ContRepresentation k G V'}
 
 /-- A continuous intertwining map sends isotypic components into isotypic components. -/
-theorem apply_mem_isotypicComponent (f : ContIntertwiningMap π π') (σ : Representation k G W)
+theorem map_mem_isotypicComponent (f : ContIntertwiningMap π π') (σ : Representation k G W)
     {v : V} (hv : v ∈ π.toRepresentation.isotypicComponent σ) :
     f v ∈ π'.toRepresentation.isotypicComponent σ :=
   f.toIntertwiningMap.map_mem_isotypicComponent σ hv
@@ -139,7 +139,7 @@ theorem apply_mem_isotypicComponent (f : ContIntertwiningMap π π') (σ : Repre
 `σ`-isotypic components. -/
 def isotypicMap (f : ContIntertwiningMap π π') (σ : Representation k G W) :
     π.toRepresentation.isotypicComponent σ →L[k] π'.toRepresentation.isotypicComponent σ :=
-  f.toContinuousLinearMap.restrict fun _ ↦ f.apply_mem_isotypicComponent σ
+  f.toContinuousLinearMap.restrict fun _ ↦ f.map_mem_isotypicComponent σ
 
 @[simp]
 theorem coe_isotypicMap_apply (f : ContIntertwiningMap π π') (σ : Representation k G W)

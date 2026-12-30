@@ -40,8 +40,10 @@ a section of `V`
 
 ## Main results
 
+* `TauCeti.contMDiff_deckFiberEquiv`: the fibre maps preserve `Cⁿ` families of vectors.
 * `TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`,
-  `TauCeti.mdifferentiableAt_deckSectionRepresentation`: the actions preserve smoothness.
+  `TauCeti.mdifferentiableAt_deckSectionRepresentation`: the actions preserve `Cⁿ` sections, `Cⁿ`
+  forms for `n + 1 ≤ ∞`, and differentiability of a section at a point.
 * `TauCeti.isSmoothSectionMap_deckSectionRepresentation`,
   `TauCeti.isSmoothSectionMap_deckFormRepresentation`: the actions are by smooth maps of sections.
 
@@ -262,49 +264,55 @@ variable [ChartedSpace H M] [ContMDiffConstSMul I ∞ Γ M] {φ : C^∞⟮I, M; 
 
 include hΨ
 
-/-- The deck action takes smooth sections to smooth sections. -/
+/-- The fibre maps `TauCeti.deckFiberEquiv` preserve smoothness: if `b` is a `Cⁿ` map to `M`, and
+`w p` is a vector over `g⁻¹ • b p` depending `Cⁿ` on `p`, then its image over `b p` is `Cⁿ` in
+`p`. -/
+theorem contMDiff_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace P] [ChartedSpace H'' P] {n : ℕ∞ω} (hn : n ≤ ∞) (g : Γ) {b : P → M}
+    (hb : ContMDiff K I n b) {w : ∀ p, W (g⁻¹ • b p)}
+    (hw : ContMDiff K (I.prod 𝓘(ℝ, F)) n fun p ↦ TotalSpace.mk' F (g⁻¹ • b p) (w p)) :
+    ContMDiff K (I.prod 𝓘(ℝ, F)) n fun p ↦
+      TotalSpace.mk' F (b p) (deckFiberEquiv hφ Ψ g (b p) (w p)) := by
+  have hφn : ContMDiff I J n φ := φ.contMDiff.of_le hn
+  have hgb : ContMDiff K I n fun p ↦ g⁻¹ • b p :=
+    ((contMDiff_const_smul (I := I) (n := ∞) g⁻¹).of_le hn).comp hb
+  -- Read in `V` along `φ`, the image is the original vector.
+  have h₁ := ((hΨ.of_le hn).clm_bundle_coe_restrictScalars.comp hgb).clm_bundle_apply hw
+  have h₂ := (Pullback.contMDiff_lift φ hφn).comp h₁
+  have h₃ : ContMDiff K (I.prod 𝓘(ℝ, F)) n fun p ↦
+      TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) (b p)
+        (Ψ (b p) (deckFiberEquiv hφ Ψ g (b p) (w p))) := by
+    refine (Pullback.contMDiff_iff φ hφn).2 ⟨hb, h₂.congr fun p ↦ ?_⟩
+    rw [apply_deckFiberEquiv]
+    exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ (b p)) _
+  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_apply] using
+    ((hΨ.of_le hn).clm_bundle_coe_symm_restrictScalars.comp hb).clm_bundle_apply h₃
+
+/-- The deck action takes `Cⁿ` sections to `Cⁿ` sections. -/
 theorem contMDiff_deckSectionRepresentation [CompleteSpace F] {n : ℕ∞ω} (hn : n ≤ ∞) (g : Γ)
     {s : ∀ x, W x} (hs : ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦ TotalSpace.mk' F x (s x)) :
     ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
-      TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x) := by
-  -- Read in `V` along `φ`, the moved section is the original one composed with `g⁻¹`.
-  have h₁ := (hΨ.of_le hn).contMDiff_clm_bundle_apply hs
-  have h₂ := ((Pullback.contMDiff_mk_iff φ (φ.contMDiff.of_le hn)).1 h₁).comp
-    ((contMDiff_const_smul (I := I) (n := ∞) g⁻¹).of_le hn)
-  have h₃ : ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
-      TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) x
-        (Ψ x (deckSectionRepresentation hφ Ψ g s x)) := by
-    refine (Pullback.contMDiff_mk_iff φ (φ.contMDiff.of_le hn)).2 (h₂.congr fun x ↦ ?_)
-    rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
-    exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x) _
-  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
-    (hΨ.of_le hn).contMDiff_clm_bundle_symm_apply h₃
+      TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x) :=
+  contMDiff_deckFiberEquiv hφ hΨ hn g contMDiff_id
+    (hs.comp ((contMDiff_const_smul (I := I) (n := ∞) g⁻¹).of_le hn))
 
-/-- The deck action takes smooth one-forms to smooth one-forms. -/
-theorem contMDiff_deckFormRepresentation [CompleteSpace F] [T2Space M] [FiniteDimensional ℝ E]
-    [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F W I] (g : Γ)
+/-- The deck action takes `Cⁿ` one-forms to `Cⁿ` one-forms, for `n + 1 ≤ ∞`: one derivative of the
+action of `g⁻¹` is used. -/
+theorem contMDiff_deckFormRepresentation [CompleteSpace F] [FiniteDimensional ℝ E]
+    [IsManifold I ∞ M] {n : ℕ∞ω} (hn : n + 1 ≤ ∞) (g : Γ)
     {θ : ∀ x, TangentSpace I x →L[ℝ] W x}
-    (hθ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞ fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞ fun x ↦
+    (hθ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦
       TotalSpace.mk' (E →L[ℝ] F) x (deckFormRepresentation I hφ Ψ g θ x) := by
-  refine (Manifold.contMDiff_hom_iff _).2 fun X hX ↦ ?_
-  -- On a vector field `X`, the moved form is the moved section `θ Y`, for `Y` the image of `X`
-  -- under `g⁻¹`. The value of `Y` at `y` is a tangent vector at `g⁻¹ • g • y`; it is read as one at
-  -- the equal point `y` through the model space, since `TangentSpace I _` is `E` by definition.
-  let Y (y : M) : TangentSpace I y :=
-    (mfderiv I I (fun z : M ↦ g⁻¹ • z) (g • y) (X (g • y)) : E)
-  have hY : ContMDiff I I.tangent ∞ fun y ↦ (⟨y, Y y⟩ : TangentBundle I M) := by
-    have hg (g : Γ) : ContMDiff I I ∞ fun y : M ↦ g • y := contMDiff_const_smul g
-    refine (((hg g⁻¹).contMDiff_tangentMap (by simp)).comp (hX.comp (hg g))).congr fun y ↦ ?_
-    -- The base points are equal, and the vectors are the same element of `E`: the two tangent
-    -- spaces, at equal but not syntactically equal points, both unfold to `E`.
-    exact TotalSpace.ext (inv_smul_smul g y).symm HEq.rfl
-  refine (contMDiff_deckSectionRepresentation hφ hΨ le_rfl g (hθ.clm_bundle_apply hY)).congr
-    fun x ↦ congrArg (TotalSpace.mk' F x) ?_
-  rw [deckFormRepresentation_apply, deckSectionRepresentation_apply]
-  -- Again the tangent vectors at `g⁻¹ • x` and `g⁻¹ • g • g⁻¹ • x` are compared in `E`.
-  exact congrArg (fun w : E ↦ deckFiberEquiv hφ Ψ g x (θ (g⁻¹ • x) w))
-    (congrArg (fun z ↦ (mfderiv I I (fun z : M ↦ g⁻¹ • z) z (X z) : E)) (smul_inv_smul g x)).symm
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  -- On the tangent bundle, the moved form is `θ` composed with the tangent map of `g⁻¹`, followed
+  -- by the fibre maps.
+  refine (contMDiff_hom_bundle_iff _).2 (contMDiff_deckFiberEquiv hφ hΨ (le_self_add.trans hn) g
+    (contMDiff_proj (TangentSpace I)) ?_)
+  exact ((contMDiff_hom_bundle_iff θ).1 hθ).comp
+    ((contMDiff_const_smul (I := I) (n := ∞) g⁻¹).contMDiff_tangentMap hn)
 
 /-- If `s` is differentiable at `g⁻¹ • x`, its image under the deck action of `g` is differentiable
 at `x`. -/
@@ -351,12 +359,12 @@ theorem isSmoothSectionMap_deckSectionRepresentation (g : Γ) :
   contMDiff_apply s := contMDiff_deckSectionRepresentation hφ hΨ le_rfl g s.contMDiff
 
 /-- The deck action of `g` on one-forms is a smooth map of sections covering `x ↦ g⁻¹ • x`. -/
-theorem isSmoothSectionMap_deckFormRepresentation [T2Space M] [FiniteDimensional ℝ E]
-    [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F W 𝓘(ℝ, E)] (g : Γ) :
+theorem isSmoothSectionMap_deckFormRepresentation [FiniteDimensional ℝ E]
+    [IsManifold 𝓘(ℝ, E) ∞ M] (g : Γ) :
     IsSmoothSectionMap E (E →L[ℝ] F) (E →L[ℝ] F) (fun x : M ↦ g⁻¹ • x)
       (deckFormRepresentation 𝓘(ℝ, E) hφ Ψ g) where
   map_smul_fun f θ := deckFormRepresentation_smul hφ Ψ g f θ
-  contMDiff_apply θ := contMDiff_deckFormRepresentation hφ hΨ g θ.contMDiff
+  contMDiff_apply θ := contMDiff_deckFormRepresentation hφ hΨ (by simp) g θ.contMDiff
 
 end SmoothSectionMap
 

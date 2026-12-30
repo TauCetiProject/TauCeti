@@ -60,11 +60,12 @@ variable [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, 
   [∀ x, ContinuousConstSMul ℝ (W x)] [ContMDiffConstSMul I ∞ Γ M]
   {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℂ] (φ *ᵖ V) x)
 
-/-- If `g⁻¹` acts pseudoholomorphically, the deck action of `g` preserves forms of type `(0,1)`. -/
+/-- If the action of `g⁻¹` is pseudoholomorphic at `x`, the deck action of `g` takes a form of type
+`(0,1)` at `g⁻¹ • x` to a form of type `(0,1)` at `x`. -/
 theorem isZeroOneForm_deckFormRepresentation [IsManifold I ∞ M]
-    {j : SmoothAlmostComplexStructure I M} {g : Γ}
-    (hg : IsPseudoholomorphic j j fun x : M ↦ g⁻¹ • x)
-    {θ : ∀ x, TangentSpace I x →L[ℝ] W x} {x : M} (hθ : j.IsZeroOneForm (θ (g⁻¹ • x))) :
+    {j : SmoothAlmostComplexStructure I M} {g : Γ} {x : M}
+    (hg : IsPseudoholomorphicAt j j (fun x : M ↦ g⁻¹ • x) x)
+    {θ : ∀ x, TangentSpace I x →L[ℝ] W x} (hθ : j.IsZeroOneForm (θ (g⁻¹ • x))) :
     j.IsZeroOneForm (deckFormRepresentation I hφ Ψ g θ x) := by
   -- The moved form is the pullback of `θ` along `g⁻¹`, followed by the complex linear fibre map.
   have h : deckFormRepresentation I hφ Ψ g θ x =
@@ -75,7 +76,7 @@ theorem isZeroOneForm_deckFormRepresentation [IsManifold I ∞ M]
     -- The fibre of the pullback of `W` along `g⁻¹` at `x` is `W (g⁻¹ • x)` by definition.
     exact congrArg (deckFiberEquiv hφ Ψ g x) (formPullback_apply θ x v).symm
   rw [h]
-  exact (isZeroOneForm_formPullback (hg.isPseudoholomorphicAt x) hθ).restrictScalars_comp _
+  exact (isZeroOneForm_formPullback hg hθ).restrictScalars_comp _
 
 end Form
 

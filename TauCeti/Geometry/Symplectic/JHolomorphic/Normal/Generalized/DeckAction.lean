@@ -94,12 +94,14 @@ variable [ContMDiffConstSMul 𝓘(ℝ, ℂ) ∞ Γ S']
   (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G)]
 
-include hg in
 /-- **The normal operator of a branched cover commutes with the deck group.** Let `Γ` act on `S'`
-by biholomorphisms with `φ ∘ g = φ`. Then `D_(u ∘ φ)^N (g ν) = g (D_(u ∘ φ)^N ν)` at `x`, for the
-actions `g ν = ν ∘ g⁻¹` on sections and `g θ = θ ∘ d(g⁻¹)` on one-forms, and every section `ν` of
-`N_(u ∘ φ)` differentiable at `g⁻¹ • x`. -/
-theorem generalizedNormalCauchyRiemannOperator_deckSectionRepresentation (g : Γ) {x : S'}
+with `φ ∘ g = φ`, and let `g⁻¹` act pseudoholomorphically. Then
+`D_(u ∘ φ)^N (g ν) = g (D_(u ∘ φ)^N ν)` at `x`, for the actions `g ν = ν ∘ g⁻¹` on sections and
+`g θ = θ ∘ d(g⁻¹)` on one-forms, and every section `ν` of `N_(u ∘ φ)` differentiable at
+`g⁻¹ • x`. -/
+theorem generalizedNormalCauchyRiemannOperator_deckSectionRepresentation {g : Γ}
+    (hg : IsPseudoholomorphic (ofComplexManifold ℂ S') (ofComplexManifold ℂ S')
+      fun x : S' ↦ g⁻¹ • x) {x : S'}
     {ν : letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
       letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
       letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
@@ -133,7 +135,7 @@ theorem generalizedNormalCauchyRiemannOperator_deckSectionRepresentation (g : Γ
     (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G)
     (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne G) hφ
     (fun _ _ hν v ↦ generalizedNormalCompEquiv_generalizedNormalCauchyRiemannOperator_apply hJu
-      hne hφ hneφ G hν v) (hg g⁻¹) hν
+      hne hφ hneφ G hν v) hg hν
 
 /-! ### The blocks on Sobolev spaces -/
 
@@ -164,7 +166,8 @@ def generalizedNormalDeckIntertwiningMap
       (zeroOneSobolevSections.representation A (isSmoothSectionMap_deckFormRepresentation hinv
         (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
         (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv
-          (generalizedNormalCompEquiv hJu hne hφ hneφ) (hg g⁻¹) (hθ (g⁻¹ • x))) μ p k) :=
+          (generalizedNormalCompEquiv hJu hne hφ hneφ) ((hg g⁻¹).isPseudoholomorphicAt x)
+          (hθ (g⁻¹ • x))) μ p k) :=
   letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
   letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
@@ -181,11 +184,12 @@ def generalizedNormalDeckIntertwiningMap
     (isSmoothSectionMap_deckFormRepresentation hinv
       (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
     (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv
-      (generalizedNormalCompEquiv hJu hne hφ hneφ) (hg g⁻¹) (hθ (g⁻¹ • x)))
+      (generalizedNormalCompEquiv hJu hne hφ hneφ) ((hg g⁻¹).isPseudoholomorphicAt x)
+      (hθ (g⁻¹ • x)))
     (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
     (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
     (fun g ν ↦ funext fun x ↦ generalizedNormalCauchyRiemannOperator_deckSectionRepresentation
-      hJu hne hφ hneφ hinv hg G g ((ν.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp)))
+      hJu hne hφ hneφ hinv G (hg g⁻¹) ((ν.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp)))
     μ hp k
 
 /-- `TauCeti.generalizedNormalDeckIntertwiningMap` is the intertwining map
@@ -214,11 +218,12 @@ theorem generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap
         (isSmoothSectionMap_deckFormRepresentation hinv
           (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
         (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv
-          (generalizedNormalCompEquiv hJu hne hφ hneφ) (hg g⁻¹) (hθ (g⁻¹ • x)))
+          (generalizedNormalCompEquiv hJu hne hφ hneφ) ((hg g⁻¹).isPseudoholomorphicAt x)
+          (hθ (g⁻¹ • x)))
         (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
         (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
         (fun g ν ↦ funext fun x ↦ generalizedNormalCauchyRiemannOperator_deckSectionRepresentation
-          hJu hne hφ hneφ hinv hg G g ((ν.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp)))
+          hJu hne hφ hneφ hinv G (hg g⁻¹) ((ν.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp)))
         μ hp k :=
   (rfl)
 
