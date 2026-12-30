@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+public import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.Fin
 import Mathlib.Data.List.Intervals
 
 /-!
@@ -46,6 +48,8 @@ maps are right multiplications by ascending products; see
   along a filtered `List.finRange`.
 * `TauCeti.BraidGroup.prodSigmaIco_mul_sigma`: `(σ a ⋯ σ (b - 1)) σ c = σ (c + 1) (σ a ⋯ σ (b - 1))`
   for `a ≤ c` and `c + 2 ≤ b`.
+* `TauCeti.BraidGroup.prodSigmaIco_pow_mul_sigma`: the shift by a power of an ascending product.
+* `TauCeti.BraidGroup.permHom_prodSigmaIco_zero`: the initial product acts by a cycle.
 * `TauCeti.BraidGroup.prodSigmaIco_mul_prodSigmaIco`: the corresponding rule for two ascending
   products.
 * `TauCeti.BraidGroup.sigma_mul_prodSigmaIco`: extending an ascending product on the left.
@@ -238,6 +242,50 @@ theorem prodSigmaIco_mul_sigma {a b : ℕ} {c d : Fin (n - 1)} (hcd : (c : ℕ) 
   | succ b hb' ih =>
     rw [prodSigmaIco_succ (by omega) (by omega), mul_assoc,
       sigma_mul_sigma_comm (j := c) (by simp; omega), ← mul_assoc, ih (by omega), mul_assoc]
+
+/-- Moving a crossing past several copies of the ascending product raises its index
+by the number of copies, provided it stays in range. -/
+theorem prodSigmaIco_pow_mul_sigma {a b k : ℕ} {i j : Fin (n - 1)}
+    (hij : (i : ℕ) + k = j) (hai : a ≤ (i : ℕ)) (hjb : (j : ℕ) < b) :
+    prodSigmaIco a b ^ k * sigma i = sigma j * prodSigmaIco a b ^ k := by
+  -- There are no crossings above the last generator, even if b is larger.
+  have truncate : prodSigmaIco (n := n) a b = prodSigmaIco a (min b (n - 1)) := by
+    simp [prodSigmaIco_eq_prod_filter_finRange, lt_min_iff]
+  rw [truncate]
+  have bound : j.val < min b (n - 1) := lt_min hjb j.isLt
+  clear hjb
+  induction k generalizing j with
+  | zero =>
+    have : i = j := Fin.ext hij
+    simp [this]
+  | succ k ih =>
+    let l : Fin (n - 1) := ⟨i + k, by omega⟩
+    have step := prodSigmaIco_mul_sigma (a := a) (c := l) (d := j)
+      (by simp [l, hij, Nat.add_assoc]) (by simp [l]; omega) (by simp [l]; omega)
+      (min_le_right b (n - 1))
+    rw [pow_succ']
+    exact (SemiconjBy.mul_left step (ih (j := l) rfl (by simp [l]; omega))).eq
+
+/-- The ascending product starting at zero cycles the initial strands in order. -/
+theorem permHom_prodSigmaIco_zero {k : ℕ} (hk : k < n) :
+    permHom n (prodSigmaIco 0 k) = Fin.cycleRange ⟨k, hk⟩ := by
+  induction k with
+  | zero => simp [Fin.cycleRange_mk_zero]
+  | succ k ih =>
+    have h : k < n - 1 := by omega
+    rw [prodSigmaIco_succ (Nat.zero_le _) h, map_mul, ih (by omega), permHom_sigma]
+    ext x
+    rw [Equiv.Perm.mul_apply, Fin.coe_cycleRange, val_transposition_apply, Fin.coe_cycleRange]
+    dsimp only
+    split_ifs <;> omega
+
+/-- The ascending product of all the elementary braids rotates the strands by one. -/
+@[simp]
+theorem permHom_prodSigmaIco_zero_sub_one (n : ℕ) :
+    permHom n (prodSigmaIco 0 (n - 1)) = finRotate n := by
+  cases n with
+  | zero => exact Subsingleton.elim _ _
+  | succ m => exact (permHom_prodSigmaIco_zero (Nat.lt_succ_self m)).trans (Fin.cycleRange_last m)
 
 /-- Two ascending products commute up to a shift of the second: if `a ≤ c` and `d < b ≤ n - 1`,
 then `(σ a ⋯ σ (b - 1)) (σ c ⋯ σ (d - 1)) = (σ (c + 1) ⋯ σ d) (σ a ⋯ σ (b - 1))`. -/
