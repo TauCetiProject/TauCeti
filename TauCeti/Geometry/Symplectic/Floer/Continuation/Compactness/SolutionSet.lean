@@ -149,6 +149,24 @@ theorem apply_eq_apply_zero_of_mem_floerCylinderSet_zero (hKt : ContDiff ℝ 1 (
     (le_antisymm ((setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans_eq
       ENNReal.ofReal_zero) zero_le) s t
 
+/-- For data of period one in `t`, the energy of a Floer cylinder of energy at most `E` over a set
+`S × T`, where `T` lies in `k` consecutive periods `[n, n + k)`, is at most `k E`. -/
+theorem setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
+    (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S T : Set ℝ} (hS : MeasurableSet S) {n : ℤ} {k : ℕ}
+    (hT : T ⊆ Ico (n : ℝ) (n + k)) :
+    ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
+      ENNReal.ofReal (k * E) := by
+  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) ((0 : ℝ), (1 : ℝ)) :=
+    fun z ↦ congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
+      (fun ⟨s, t⟩ ↦ by simpa using hKs s t) (fun ⟨s, t⟩ ↦ by simpa using hKt s t)
+      (fun ⟨s, t⟩ ↦ by simpa using periodic_of_mem_floerCylinderSet hu s t) z)
+  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS hT).trans ?_
+  rw [ENNReal.ofReal_mul k.cast_nonneg, ENNReal.ofReal_natCast]
+  gcongr
+  exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
+    (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu)
+
 /-- The energy of a Floer cylinder of energy at most `E` over a set `S × (-1, 2)`, which lies in
 three periods, is at most `3 E`. -/
 private theorem setLIntegral_floerEnergyDensity_le_three_mul
@@ -156,16 +174,8 @@ private theorem setLIntegral_floerEnergyDensity_le_three_mul
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S : Set ℝ} (hS : MeasurableSet S) :
     ∫⁻ z in S ×ˢ Ioo (-1) 2, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
       ENNReal.ofReal (3 * E) := by
-  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) ((0 : ℝ), (1 : ℝ)) :=
-    fun z ↦ congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
-      (fun ⟨s, t⟩ ↦ by simpa using hKs s t) (fun ⟨s, t⟩ ↦ by simpa using hKt s t)
-      (fun ⟨s, t⟩ ↦ by simpa using periodic_of_mem_floerCylinderSet hu s t) z)
-  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS (n := -1) (k := 3)
-    fun t ht ↦ ⟨by simpa using ht.1.le, by norm_num; exact ht.2⟩).trans ?_
-  rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat, Nat.cast_ofNat]
-  gcongr
-  exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
-    (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu)
+  simpa using setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet hKs hKt hu hS
+    (n := -1) (k := 3) fun t ht ↦ ⟨by simpa using ht.1.le, by norm_num; exact ht.2⟩
 
 end NormedSpace
 

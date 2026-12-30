@@ -34,13 +34,21 @@ on `(0, T]`, and `I^(μ + 1) f` has derivative `I^μ f` on `(0, T)`.
   vanish).
 * `TauCeti.continuousOn_fractionalIntegral_of_one_le`: for `μ ≥ 1` and `f` integrable on
   `(0, T]`, `I^μ f` is continuous on `[0, T]`.
-* `TauCeti.hasDerivAt_fractionalIntegral_add_one`: for `μ ≥ 1` and `f` integrable on `(0, T]`,
-  `(I^(μ + 1) f)' = I^μ f` on `(0, T)`.
+* `TauCeti.hasStrictDerivAt_fractionalIntegral_add_one` gives the strict derivative
+  `(I^(μ + 1) f)' = I^μ f` for `μ > 0` and integrable `f` at interior points where `I^μ f`
+  is continuous. This gives the differentiation step in the Riemann–Liouville inverse laws.
+* `TauCeti.hasStrictDerivAt_fractionalIntegral_add_one_of_one_le`: for `μ ≥ 1` and integrable
+  `f` on `(0, T]`, `(I^(μ + 1) f)' = I^μ f` on `(0, T)`.
+* `IntervalIntegrable.ae_hasDerivAt_fractionalIntegral_one` gives `(I^1 f)' = f` almost everywhere
+  between `0` and `T` in either orientation for interval-integrable Banach-valued data.
 * `MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one`: for `f` integrable on
   `(0, T]` with values in a Banach space, `(I^1 f)' = f` almost everywhere on `(0, T]`.
 
 ## References
 
+* The strict derivative proof adapts B. Braams, [lean-SFIT](https://github.com/bjbraams/lean-SFIT),
+  `SFIT/FractionalIntegral/RiemannLiouville.lean`,
+  `hasDerivAt_riemannLiouvilleIntegral_natCast_add_one`.
 * K. Diethelm, *The Analysis of Fractional Differential Equations*, Lecture Notes in Mathematics
   2004, Springer, Berlin, 2010, Theorem 2.2, p. 14, proof p. 15.
 -/
@@ -171,42 +179,58 @@ theorem continuousOn_fractionalIntegral_of_one_le {μ T : ℝ} (hμ : 1 ≤ μ) 
     exact (integrableOn_Icc_iff_integrableOn_Ioc).2 hg
   simpa [uIcc_of_le hT] using intervalIntegral.continuousOn_primitive_interval hg'
 
-/-- For `μ ≥ 1` and `f` integrable on `(0, T]`, the derivative of `I^(μ + 1) f` is `I^μ f` at
-every point of `(0, T)`. -/
-theorem hasDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 1 ≤ μ) {f : ℝ → E}
-    (hf : IntegrableOn f (Ioc 0 T)) (hx : x ∈ Ioo 0 T) :
-    HasDerivAt (fractionalIntegral (μ + 1) f) (fractionalIntegral μ f x) x := by
+/-- For positive `μ` and integrable data, `I^(μ + 1) f` has strict derivative `I^μ f`
+at each interior point where the latter is continuous. -/
+theorem hasStrictDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 0 < μ) {f : ℝ → E}
+    (hf : IntegrableOn f (Ioc 0 T)) (hx : x ∈ Ioo 0 T)
+    (hc : ContinuousAt (fractionalIntegral μ f) x) :
+    HasStrictDerivAt (fractionalIntegral (μ + 1) f) (fractionalIntegral μ f x) x := by
   by_cases hE : CompleteSpace E
   swap
   · simp only [fractionalIntegral_of_not_completeSpace hE]
-    exact hasDerivAt_const x 0
-  have hc := continuousOn_fractionalIntegral_of_one_le hμ hf
-  have hg : IntegrableOn (fractionalIntegral μ f) (Ioc 0 x) :=
-    (integrableOn_fractionalIntegral (by linarith) hf).mono_set (Ioc_subset_Ioc_right hx.2.le)
-  -- near `x`, `I^(μ + 1) f` is the primitive of `I^μ f`
-  have heq : fractionalIntegral (μ + 1) f =ᶠ[𝓝 x]
-      fun y ↦ ∫ t in (0 : ℝ)..y, fractionalIntegral μ f t := by
-    filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
-    rw [← fractionalIntegral_one, fractionalIntegral_fractionalIntegral one_pos (by linarith) hf
-      (Or.inl (by linarith)) (Ioo_subset_Ioc_self hy), add_comm 1 μ]
-  refine HasDerivAt.congr_of_eventuallyEq ?_ heq
-  exact intervalIntegral.integral_hasDerivAt_right
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hx.1.le).2 hg)
-    ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo x hx)
-    (hc.continuousAt (Icc_mem_nhds hx.1 hx.2))
+    exact hasStrictDerivAt_const x 0
+  have hi := integrableOn_fractionalIntegral hμ.le hf
+  have hi' := (intervalIntegrable_iff_integrableOn_Ioc_of_le hx.1.le).2
+    (hi.mono_set (Ioc_subset_Ioc_right hx.2.le))
+  refine (intervalIntegral.integral_hasStrictDerivAt_right hi'
+    ⟨Ioc 0 T, Ioc_mem_nhds hx.1 hx.2, hi.aestronglyMeasurable⟩
+    hc).congr_of_eventuallyEq ?_
+  -- `I^(μ + 1) f = I^1 I^μ f` on `(0, T)`
+  filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
+  rw [add_comm μ 1, ← fractionalIntegral_one, fractionalIntegral_fractionalIntegral one_pos
+    hμ hf (Or.inl (by linarith)) (Ioo_subset_Ioc_self hy)]
 
-/-- **Lebesgue differentiation** for `I^1`: if `f` is integrable on `(0, T]` with values in a
-Banach space, then `I^1 f` has derivative `f(x)` at almost every `x ∈ (0, T]`. -/
-theorem _root_.MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one [CompleteSpace E]
-    {T : ℝ} {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 T)) :
-    ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), HasDerivAt (fractionalIntegral 1 f) (f x) x := by
-  rcases lt_or_ge T 0 with hT | hT
-  · simp [Ioc_eq_empty_of_le hT.le]
-  have hfi : IntervalIntegrable f volume 0 T :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).2 hf
+/-- At orders `μ ≥ 1` integrability alone gives strict differentiability of `I^(μ + 1) f`
+with derivative `I^μ f` throughout `(0, T)`. -/
+theorem hasStrictDerivAt_fractionalIntegral_add_one_of_one_le {μ T x : ℝ} (hμ : 1 ≤ μ)
+    {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 T)) (hx : x ∈ Ioo 0 T) :
+    HasStrictDerivAt (fractionalIntegral (μ + 1) f) (fractionalIntegral μ f x) x :=
+  hasStrictDerivAt_fractionalIntegral_add_one (one_pos.trans_le hμ) hf hx
+    ((continuousOn_fractionalIntegral_of_one_le hμ hf).continuousAt (Icc_mem_nhds hx.1 hx.2))
+
+/-- For Banach-space-valued integrable data, `I^1 f` has derivative `f` almost everywhere
+between `0` and `T`, in either orientation. -/
+theorem _root_.IntervalIntegrable.ae_hasDerivAt_fractionalIntegral_one [CompleteSpace E]
+    {T : ℝ} {f : ℝ → E} (hf : IntervalIntegrable f volume 0 T) :
+    ∀ᵐ x ∂(volume.restrict (uIcc 0 T)), HasDerivAt (fractionalIntegral 1 f) (f x) x := by
   rw [funext (fractionalIntegral_one f)]
-  filter_upwards [ae_restrict_of_ae hfi.ae_hasDerivAt_integral,
-    ae_restrict_mem measurableSet_Ioc] with x hx hxT
-  exact hx (Icc_subset_uIcc (Ioc_subset_Icc_self hxT)) 0 left_mem_uIcc
+  filter_upwards [ae_restrict_of_ae hf.ae_hasDerivAt_integral,
+    ae_restrict_mem measurableSet_uIcc] with x hx hxT
+  exact hx hxT 0 left_mem_uIcc
+
+/-- For Banach-space-valued data integrable on `(0, T]`, `I^1 f` has derivative `f`
+almost everywhere on that interval. -/
+theorem _root_.MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one [CompleteSpace E]
+    {T : ℝ} {f : ℝ → E}
+    (hf : IntegrableOn f (Ioc 0 T)) :
+    ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), HasDerivAt (fractionalIntegral 1 f) (f x) x := by
+  rcases le_or_gt T 0 with hT | hT
+  · simp [Ioc_eq_empty_of_le hT]
+  have hfI : IntervalIntegrable f volume 0 T :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).2 hf
+  exact ae_restrict_of_ae_restrict_of_subset (by
+    rw [uIcc_of_le hT.le]
+    exact Ioc_subset_Icc_self)
+    hfI.ae_hasDerivAt_fractionalIntegral_one
 
 end TauCeti
