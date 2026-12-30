@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
-public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RingTheory.Depth.Basic
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -95,9 +94,10 @@ theorem le_depth_range_d {i : ℕ} (hdepth : ∀ j : ℕ, i < j → (j : ℕ∞)
     intro j hij hj
     have hnext := ih (j + 1) (by omega) (by omega)
     refine le_trans (le_inf (hdepth (j + 1) (by omega)) ?_)
-      (depth_min_depth_ker_sub_one_le_depth_range (C.d (j + 1) j).hom)
-    rw [← (C.exactAt_iff_range_eq_ker (i := j + 2) (k := j) (by simp) (by simp)).1
-      (hexact (j + 1) (by omega))]
+      (depth_min_snd_fst_sub_one_le_trd_of_exact _ _
+        (HomologicalComplex.exact_subtype_rangeRestrict (i := j + 2) (k := j) (by simp) (by simp)
+          (hexact (j + 1) (by omega)))
+        (Submodule.injective_subtype _) (LinearMap.surjective_rangeRestrict _))
     exact ENat.le_sub_of_add_le_right ENat.one_ne_top (by exact_mod_cast hnext)
 
 /-- **The acyclicity lemma**. Let `C` be a chain complex of finite modules
@@ -109,32 +109,22 @@ theorem one_le_depth_homology {i : ℕ} (hi : 0 < i) (hdepthi : 1 ≤ depth (C.X
     (hdepth : ∀ j : ℕ, i < j → (j : ℕ∞) ≤ depth (C.X j)) (hexact : ∀ j : ℕ, i < j → C.ExactAt j) :
     1 ≤ depth (C.homology i) := by
   obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
-  -- Compute `Hₖ₊₁` as the quotient of the cycles `ker (Cₖ₊₁ → Cₖ)` by the boundaries.
-  set S := C.sc' (k + 2) (k + 1) k
-  rw [depth_eq_of_iso (C.homologyIsoSc' (k + 2) (k + 1) k (by simp) (by simp) ≪≫
-    S.moduleCatHomologyIso), ShortComplex.moduleCatLeftHomologyData_H]
-  -- The cycles have depth at least one, as a submodule of `Cₖ₊₁`.
-  have hcycles : 1 ≤ depth (ModuleCat.of R (LinearMap.ker S.g.hom)) :=
+  -- The cycles `ker (Cₖ₊₁ → Cₖ)` have depth at least one, as a submodule of `Cₖ₊₁`.
+  have hcycles : 1 ≤ depth (ModuleCat.of R (LinearMap.ker (C.d (k + 1) k).hom)) :=
     le_trans (le_inf hdepthi le_add_self)
       (depth_min_snd_trd_add_one_le_fst_of_exact _ _
-        (LinearMap.exact_subtype_mkQ (LinearMap.ker S.g.hom))
+        (LinearMap.exact_subtype_mkQ (LinearMap.ker (C.d (k + 1) k).hom))
         (Submodule.injective_subtype _) (Submodule.mkQ_surjective _))
-  -- The boundaries inside the cycles are isomorphic to the image of `Cₖ₊₂` in `Cₖ₊₁`, so they have
-  -- depth at least `k + 2`.
-  have hboundaries : ((k + 2 : ℕ) : ℕ∞) ≤
-      depth (ModuleCat.of R (LinearMap.range S.moduleCatToCycles)) := by
-    have hle : LinearMap.range S.f.hom ≤ LinearMap.ker S.g.hom :=
-      LinearMap.range_le_ker_iff.2 (ModuleCat.hom_ext_iff.1 S.zero)
-    rw [LinearMap.range_codRestrict,
-      depth_eq_of_iso (Submodule.comapSubtypeEquivOfLe hle).toModuleIso,
-      HomologicalComplex.shortComplexFunctor'_obj_f]
-    exact C.le_depth_range_d hdepth hexact le_rfl
+  -- `Hₖ₊₁` is the quotient of the cycles by the boundaries `im (Cₖ₊₂ → Cₖ₊₁)`, which have depth at
+  -- least `k + 2`.
   refine le_trans (le_inf hcycles ?_)
     (depth_min_snd_fst_sub_one_le_trd_of_exact _ _
-      (LinearMap.exact_subtype_mkQ (LinearMap.range S.moduleCatToCycles))
-      (Submodule.injective_subtype _) (Submodule.mkQ_surjective _))
+      (C.exact_inclusion_moduleCatKerHomologyClass (n := k + 1) (m := k) (p := k + 2)
+        (by simp) (by simp))
+      (Submodule.inclusion_injective _) (C.moduleCatKerHomologyClass_surjective (by simp)))
   exact ENat.le_sub_of_add_le_right ENat.one_ne_top
-    (le_trans (by exact_mod_cast (by omega : 1 + 1 ≤ k + 2)) hboundaries)
+    (le_trans (by exact_mod_cast (by omega : 1 + 1 ≤ k + 2))
+      (C.le_depth_range_d hdepth hexact le_rfl))
 
 /-- **The acyclicity lemma** of Peskine and Szpiro. A chain complex of finite modules over a
 Noetherian local ring with `depth Cⱼ ≥ j` for every `j > 0`, whose homology at each positive index
@@ -153,8 +143,7 @@ theorem exactAt_of_le_depth (hdepth : ∀ j : ℕ, 0 < j → (j : ℕ∞) ≤ de
   | zero =>
     intro i hi hNi j hij
     have := hN j (by omega) (hdepth j (by omega))
-    exact (C.exactAt_iff j).2
-      (ShortComplex.exact_of_isZero_X₂ _ (ModuleCat.isZero_of_subsingleton (C.X j)))
+    exact HomologicalComplex.ExactAt.of_isZero (ModuleCat.isZero_of_subsingleton (C.X j))
   | succ t ih =>
     intro i hi hNi j hij
     obtain hij | rfl := hij.lt_or_eq

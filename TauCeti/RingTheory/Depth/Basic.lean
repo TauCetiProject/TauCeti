@@ -64,8 +64,6 @@ The regular-sequence transfer lemmas for linear maps live in
   `ModuleCat.depth_min_snd_fst_sub_one_le_trd_right` and
   `ModuleCat.depth_min_fst_trd_le_snd_right`, transported through
   `ModuleCat.shortComplexOfConj_shortExact`.
-* `IsLocalRing.depth_min_depth_ker_sub_one_le_depth_range`: the image of a linear map has depth at
-  least the minimum of the depth of the source and the depth of the kernel minus one.
 * `ModuleCat.depth_trd_add_one_le_fst_of_comp_mk₀_eq_zero`: for a short exact sequence
   `0 → X₁ → X₂ → X₃ → 0` whose first map induces zero on `Ext N - n` for every `n`, the depth
   of `X₁` is at least one more than that of `X₃`. This sharpens Mathlib's
@@ -342,17 +340,6 @@ theorem depth_min_fst_trd_le_snd_of_exact (first : M →ₗ[R] N) (second : N �
   Ideal.depth_min_fst_trd_le_snd_of_exact
     (M := M) (N := N) (Q := Q) (maximalIdeal R) first second exactness injective
     surjective
-
-omit [Small.{t} R] in
-/-- The image of a linear map has depth at least the minimum of the depth of the source and the
-depth of the kernel minus one. This is the depth bound for the short exact sequence
-`0 → ker f → M → range f → 0`. -/
-theorem depth_min_depth_ker_sub_one_le_depth_range (f : M →ₗ[R] N) :
-    depth (ModuleCat.of R M) ⊓ (depth (ModuleCat.of R (LinearMap.ker f)) - 1) ≤
-      depth (ModuleCat.of R (LinearMap.range f)) :=
-  depth_min_snd_fst_sub_one_le_trd_of_exact (LinearMap.ker f).subtype f.rangeRestrict
-    (LinearMap.exact_iff.2 (by rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]))
-    (Submodule.injective_subtype _) f.surjective_rangeRestrict
 
 end Exact
 
