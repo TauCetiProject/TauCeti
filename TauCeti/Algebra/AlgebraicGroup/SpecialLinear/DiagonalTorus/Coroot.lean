@@ -26,8 +26,8 @@ sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ 
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
 Included in `GL_{r+1}`, the `i`-th simple coroot is a weight cocharacter
-(`simpleCorootCocharacter_comp_coordinateMap`), and it pairs with the character of exponent vector
-`μ` to `μ i` (`pairing_weightCharacter_simpleCoroot`).
+(`simpleCorootCocharacter_comp_coordinateMap`). Its pairing with the characters of the diagonal
+torus is `TauCeti.SplitTorus.pairing_weightCharacter_eval`.
 
 ## References
 
@@ -89,14 +89,6 @@ theorem simpleCorootCocharacter_comp_coordinateMap (i : Fin r) :
       (diagonalTorusCoordinateMap r R).hom (diagonalTorusWeight.{u} r)
       (hom_diagonalTorusCoordinateMap_comp_hom_coordinateMap r R)]
   simp
-
-/-- The character of the diagonal torus with exponent vector `μ` pairs with the `i`-th simple coroot
-to `μ i`. -/
-theorem pairing_weightCharacter_simpleCoroot (μ : ULift.{u} (Fin r) → ℤ) (i : Fin r) :
-    DiagonalizableGroup.pairing (SplitTorus.weightCharacter μ)
-      (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up i)).toMultiplicative =
-        μ (ULift.up i) := by
-  simp [DiagonalizableGroup.pairing_def, SplitTorus.weightCharacter_def]
 
 /-- On `A`-points, `simpleCorootCocharacter r R i` sends `u : Aˣ` to `diag2nUnit _ u`. -/
 @[simp] theorem pointsMulEquiv_pointsHom_simpleCorootCocharacter {A : Type v} [CommRing A]

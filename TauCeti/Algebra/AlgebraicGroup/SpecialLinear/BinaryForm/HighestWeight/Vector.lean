@@ -102,7 +102,7 @@ private theorem rootSubgroupCoordinateMap_matrixCoefficient_eq [Module.Finite R 
     (diagonalTorusCoordinateMap 1 R).hom ψ hq hφ
     fun y hy ↦ by
       obtain ⟨n, rfl⟩ := SplitTorus.exists_weightCharacter_const_eq y
-      rw [pairing_weightCharacter_simpleCoroot, pairing_weightCharacter_simpleCoroot]
+      rw [SplitTorus.pairing_weightCharacter_eval, SplitTorus.pairing_weightCharacter_eval]
       exact not_lt.mp fun hn ↦ hy (htop n hn)
   -- Read the invariance of `φ` in the dual comodule on the matrix coefficients of `φ`.
   have h' := congrArg (fun t ↦ dualTensorHom R V _ t v) h
