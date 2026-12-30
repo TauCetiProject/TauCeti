@@ -22,7 +22,8 @@ is empty.
 For the BGW tree this bounds two numerical invariants of the random tree: its lower growth rate
 `liminf |T_n| ^ (1 / n)`, and its branching number, which is at most the lower growth rate for every
 tree. On survival, both are in fact equal to `m` almost surely; only the upper bounds are proved
-here.
+here, and the matching lower bounds, which rest on Lyons's percolation theorem for a fixed tree and
+the zero–one law for inherited sets, are in `TauCeti.Probability.GaltonWatson.BranchingNumber`.
 
 ## Main statements
 
