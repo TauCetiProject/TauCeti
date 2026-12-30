@@ -28,8 +28,7 @@ are units, so `P_r` is split separable (`TauCeti.IsSplitSeparable`): by
 the product of `N` copies of `R[1/Δ]`, with an idempotent for each root.
 
 The main case is `R = ℤ` with `r` a tuple of distinct integers. Then `Δ ≠ 0` and the scalar change
-`ℤ → ℤ[1/Δ]` is injective
-(`TauCeti.algebraMap_injective_of_isLocalizationAway_det_vandermonde`), so an equality of integers
+`ℤ → ℤ[1/Δ]` is injective (`IsLocalization.injective`), so an equality of integers
 can be detected after the split specialization. The product `∏_{i<j} (rᵢ − r_j)` differs from `Δ`
 by the sign `(−1)^(N(N−1)/2)`, a unit, so inverting either gives canonically isomorphic rings; we
 invert Mathlib's Vandermonde determinant. The target carries no grading. For `N = 2` and the roots
@@ -45,6 +44,9 @@ invert Mathlib's Vandermonde determinant. The target carries no grading. For `N 
 
 ## Main statements
 
+* `TauCeti.CircleAlgebra.isSplitSeparable_coefficientSpecialization_prod_X_sub_C`: over any
+  `R`-algebra, the specialization of the circle polynomial along `∏ᵢ (x − rᵢ)` is split separable
+  when the differences of distinct roots are units.
 * `TauCeti.CircleAlgebra.splitSpecialization_eq_comp`: the split specialization is the
   specialization `R[e₁, …, e_N] → R` at the roots, `e_k ↦ e_k(r)`, followed by `R → R[1/Δ]`.
 * `TauCeti.CircleAlgebra.splitSpecialization_X`: `e_(k+1) ↦ e_(k+1)(r₁, …, r_N)`.
@@ -68,6 +70,19 @@ noncomputable section
 open MvPolynomial
 
 namespace TauCeti.CircleAlgebra
+
+/-- The specialization of the circle polynomial along a split polynomial `∏ᵢ (x − rᵢ)` over an
+`R`-algebra `S` is split separable with roots `rᵢ` when the differences of distinct roots are
+units of `S`. -/
+theorem isSplitSeparable_coefficientSpecialization_prod_X_sub_C {R S : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] {N : ℕ} {r : Fin N → S}
+    (h : Pairwise fun i j ↦ IsUnit (r i - r j)) :
+    IsSplitSeparable N
+      ((singleLabelPolynomial R N).map
+        (coefficientSpecialization R N (∏ i, (Polynomial.X - Polynomial.C (r i))) :
+          MvPolynomial (Fin N) R →+* S)) r where
+  eq_prod := map_singleLabelPolynomial_coefficientSpecialization_prod_X_sub_C R N r
+  isUnit_sub _ _ := @h _ _
 
 variable {R : Type*} [CommRing R] {N : ℕ} (r : Fin N → R)
 
@@ -112,10 +127,8 @@ theorem map_singleLabelPolynomial_splitSpecialization :
     (singleLabelPolynomial R N).map
         (splitSpecialization r :
           MvPolynomial (Fin N) R →+* Localization.Away (Matrix.vandermonde r).det) =
-      ∏ i, (Polynomial.X - Polynomial.C (algebraMap R _ (r i))) := by
-  nontriviality Localization.Away (Matrix.vandermonde r).det
-  exact map_singleLabelPolynomial_coefficientSpecialization R N
-    (Polynomial.monic_prod_X_sub_C _ _) (by simp)
+      ∏ i, (Polynomial.X - Polynomial.C (algebraMap R _ (r i))) :=
+  map_singleLabelPolynomial_coefficientSpecialization_prod_X_sub_C R N _
 
 /-- **The split specialization is split separable**: the circle polynomial specializes to
 `∏ᵢ (x − rᵢ)` over `R[1/Δ]`, whose roots have unit differences. -/
@@ -123,11 +136,11 @@ theorem isSplitSeparable_splitSpecialization :
     IsSplitSeparable N
       ((singleLabelPolynomial R N).map (splitSpecialization r :
         MvPolynomial (Fin N) R →+* Localization.Away (Matrix.vandermonde r).det))
-      fun i ↦ algebraMap R _ (r i) where
-  eq_prod := map_singleLabelPolynomial_splitSpecialization r
-  isUnit_sub i j hij := by
-    simpa using isUnit_algebraMap_sub_of_isLocalizationAway_det_vandermonde
-      (Localization.Away (Matrix.vandermonde r).det) (v := r) hij
+      fun i ↦ algebraMap R _ (r i) :=
+  isSplitSeparable_coefficientSpecialization_prod_X_sub_C fun _ _ hij ↦ by
+    simpa using isUnit_algebraMap_sub_of_isUnit_algebraMap_det_vandermonde
+      (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (Matrix.vandermonde r).det)
+        (Matrix.vandermonde r).det) hij
 
 /-! ### Rank two -/
 
