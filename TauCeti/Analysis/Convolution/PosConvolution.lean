@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -182,19 +181,24 @@ theorem posConvolution_assoc_ae [NullSingletonClass μ] [CompleteSpace F] [Compl
   swap
   · simp [posConvolution_of_not_completeSpace hF']
   -- `u`, `v`, `w` are the three functions cut off to `(0, T]`
+  let u := (Ioc 0 T).indicator f
+  let v := (Ioc 0 T).indicator g
+  let w := (Ioc 0 T).indicator k
+  have hui : Integrable u μ := hf.integrable_indicator measurableSet_Ioc
+  have hvi : Integrable v μ := hg.integrable_indicator measurableSet_Ioc
+  have hwi : Integrable w μ := hk.integrable_indicator measurableSet_Ioc
+  have hu : support u ⊆ Ioi 0 := support_indicator_subset.trans Ioc_subset_Ioi_self
+  have hv : support v ⊆ Ioi 0 := support_indicator_subset.trans Ioc_subset_Ioi_self
+  have hw : support w ⊆ Ioi 0 := support_indicator_subset.trans Ioc_subset_Ioi_self
   have hs : NullMeasurableSet (Ioc 0 T) μ := measurableSet_Ioc.nullMeasurableSet
-  obtain ⟨u, hu, hui, hfu⟩ := hf.exists_integrable_support_subset hs
-  obtain ⟨v, hv, hvi, hgv⟩ := hg.exists_integrable_support_subset hs
-  obtain ⟨w, hw, hwi, hkw⟩ := hk.exists_integrable_support_subset hs
-  have hu := hu.trans Ioc_subset_Ioi_self
-  have hv := hv.trans Ioc_subset_Ioi_self
-  have hw := hw.trans Ioc_subset_Ioi_self
+  have hfu : f =ᵐ[μ.restrict (Ioc 0 T)] u := (indicator_ae_eq_restrict hs).symm
+  have hkw : k =ᵐ[μ.restrict (Ioc 0 T)] w := (indicator_ae_eq_restrict hs).symm
   have hfg : posConvolution f g L μ =ᵐ[μ.restrict (Ioc 0 T)] u ⋆[L, μ] v := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    rw [posConvolution_congr_ae L hfu hgv hx.2, posConvolution_eq_convolution L μ hu hv]
+    exact posConvolution_eq_convolution_indicator_Ioc f g L μ hx.2
   have hgk : posConvolution g k L₄ μ =ᵐ[μ.restrict (Ioc 0 T)] v ⋆[L₄, μ] w := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    rw [posConvolution_congr_ae L₄ hgv hkw hx.2, posConvolution_eq_convolution L₄ μ hv hw]
+    exact posConvolution_eq_convolution_indicator_Ioc g k L₄ μ hx.2
   have huv : support (u ⋆[L, μ] v) ⊆ Ioi 0 :=
     posConvolution_eq_convolution L μ hu hv ▸ support_posConvolution_subset u v L μ
   have hvw : support (v ⋆[L₄, μ] w) ⊆ Ioi 0 :=

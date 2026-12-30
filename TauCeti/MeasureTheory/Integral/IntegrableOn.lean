@@ -37,15 +37,6 @@ open Function Set
 
 namespace MeasureTheory
 
-/-- A function integrable on a null-measurable set agrees almost everywhere there with
-an integrable function supported in that set. -/
-theorem IntegrableOn.exists_integrable_support_subset
-    {α E : Type*} [MeasurableSpace α] [TopologicalSpace E] [ESeminormedAddMonoid E]
-    {μ : Measure α} {f : α → E} {s : Set α} (hf : IntegrableOn f s μ) (hs : NullMeasurableSet s μ) :
-    ∃ u, support u ⊆ s ∧ Integrable u μ ∧ f =ᵐ[μ.restrict s] u :=
-  ⟨s.indicator f, support_indicator_subset, hf.integrable_indicator₀ hs,
-    (indicator_ae_eq_restrict hs).symm⟩
-
 /-- Integrability of the square implies integrability of the identity outside `[-a, a]`
 for `a > 0`, where `|x| ≤ a⁻¹ x²`. -/
 theorem IntegrableOn.id_compl_Icc_of_sq {μ : Measure ℝ} {a : ℝ} (ha : 0 < a)
