@@ -107,10 +107,10 @@ theorem exists_neBot_of_tendsto_passingFilter {m : Filter ι} [m.NeBot] {y : ι 
   obtain ⟨i, ⟨t, ht, hi⟩, hiS⟩ := ((h.eventually hUT').and (eventually_mem_set.2 hS)).exists
   exact ⟨(i, t), hSA hiS, hWA (hUT ⟨hi, ht⟩)⟩
 
-/-- **Transport along a semiconjugacy.** If a homeomorphism `e` takes the flow `φ` to the flow `ψ`
-with its times changed by `r`, then the points whose orbit under `φ` passes near `x`, at times whose
-image under `r` is far along `k`, are those that `e` takes to points whose orbit under `ψ` passes
-near `e x` at times far along `k`. -/
+/-- **Transport along a conjugacy, up to a change of the times.** If a homeomorphism `e` takes the
+flow `φ` to the flow `ψ` with its times changed by the bijection `r`, then the points whose orbit
+under `φ` passes near `x`, at times whose image under `r` is far along `k`, are those that `e` takes
+to points whose orbit under `ψ` passes near `e x` at times far along `k`. -/
 theorem comap_passingFilter {Y : Type*} [TopologicalSpace Y] {ψ : Flow τ Y} (e : X ≃ₜ Y)
     (r : τ ≃ τ) (h : ∀ t y, e (φ t y) = ψ (r t) (e y)) (k : Filter τ) (x : X) :
     comap e (ψ.passingFilter k (e x)) = φ.passingFilter (comap r k) x := by

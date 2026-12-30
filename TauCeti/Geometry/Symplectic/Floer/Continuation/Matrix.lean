@@ -14,7 +14,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.W1pFredholm
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
@@ -58,7 +61,10 @@ trajectories in `B` for the data of the two ends, are surjective.
 * **Degree.** A cylinder does not lower the degree
   (`TauCeti.SymplecticForm.floerDegree_le_of_nonempty_connectingCylinderSet`). This holds for data
   `(J, K_s, K_t)`, and needs regularity only for the cylinders and nondegeneracy only for the two
-  orbits that the cylinder joins.
+  orbits that the cylinder joins. If `J` has period one in `t` as well, the linearized operator of a
+  regular cylinder on `W^{1,q}`, for `2 ≤ q < ∞`, is Fredholm and onto with index the difference of
+  the degrees (`TauCeti.SymplecticForm.`
+  `isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet`).
 * **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s`, the matrix is the
   identity (`TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`): a nonstationary Floer
   trajectory raises the index, so only the stationary cylinders over the orbits are counted. Here
@@ -414,6 +420,71 @@ theorem floerDegree_le_of_nonempty_connectingCylinderSet
   exact Int.floor_mono (orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
     hKsper hKtper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
     (periodicOrbitsIn.hasDerivAt y) hx hy hu hum hup (hreg E u hu))
+
+/-- **The linearized operator of a regular continuation cylinder on `W^{1,q}`.** Let
+`ω = Im ⟪·, ·⟫`. Let the Floer data `(J, K_s, K_t)` be smooth and cylindrical near the ends, of
+period one in `t`, with `J` compatible with `ω`, and let the suspended vector fields of `H₋` and
+`H₊` be globally Lipschitz. Let `u` be a Floer cylinder in the compact set `B` from the
+nondegenerate orbit `x` of `H₋` to the nondegenerate orbit `y` of `H₊` whose linearized operator on
+`W^{1,2}` is onto. Then for every `2 ≤ q < ∞` its linearized operator on `W^{1,q}` is Fredholm and
+onto, and its index is `deg y - deg x`. -/
+theorem isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → F}
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    {Lm Lp : ℝ≥0} (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    {hHm : ContDiff ℝ 2 (uncurry Hm)} {hHp : ContDiff ℝ 2 (uncurry Hp)}
+    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
+    (hx : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x.val 0))
+    (hy : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y.val 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.connectingCylinderSet J Ks Kt B x y)
+    (hs : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    {q : ENNReal} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ⊤) :
+    (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).IsFredholm ∧
+      Surjective (ω.floerSobolevOperator q
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∧
+      (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).index = floerDegree hHp y - floerDegree hHm x := by
+  obtain ⟨⟨E, hE⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
+  have hu₂ := contDiff_of_mem_floerCylinderSet (n := 2) hE
+  have huper := periodic_of_mem_floerCylinderSet hE
+  have hJ₂ := hJ.of_le (hle (n := 2))
+  have hKs₂ := hKs.of_le (hle (n := 2))
+  have hKt₂ := hKt.of_le (hle (n := 2))
+  have hHm₃ := (hcyl.contDiff_endData_neg hJ (hKt.of_le (hle (n := 3)))).2
+  have hHp₃ := (hcyl.contDiff_endData_pos hJ (hKt.of_le (hle (n := 3)))).2
+  have hHmper := hcyl.periodic_hamiltonian_neg hKtper
+  have hHpper := hcyl.periodic_hamiltonian_pos hKtper
+  have hxd := periodicOrbitsIn.hasDerivAt x
+  have hyd := periodicOrbitsIn.hasDerivAt y
+  have hcu := isCylindricalNearEnds_of_contDiff hcyl (hJ.of_le (hle (n := 1))) hKs₂ hKt₂ u
+  have hδm := tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
+    hKtper hB hJt hE hxd hm
+  have hδp := tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
+    hKtper hB hJt hE hyd hp
+  refine ⟨ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcu hJ₂ hJper
+    hJc hu₂ huper hLm hHm₃ hHmper hxd (periodicOrbitsIn.periodic x) hx hm.tendstoUniformlyOn hδm
+    hLp hHp₃ hHpper hyd (periodicOrbitsIn.periodic y) hy hp.tendstoUniformlyOn hδp hq hqt,
+    (ω.surjective_floerSobolevOperator_iff hω hcu hJ₂ hJper hJc hu₂ huper hLm hHm₃ hHmper hxd
+      (periodicOrbitsIn.periodic x) hx hm.tendstoUniformlyOn hδm hLp hHp₃ hHpper hyd
+      (periodicOrbitsIn.periodic y) hy hp.tendstoUniformlyOn hδp le_rfl ENNReal.ofNat_ne_top hq
+      hqt).1 hs, ?_⟩
+  have h := ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hcu hJ₂ hJper
+    hJc hu₂ huper hLm hHm₃ hHmper hxd (periodicOrbitsIn.periodic x) hx hm.tendstoUniformlyOn hδm hLp
+    hHp₃ hHpper hyd (periodicOrbitsIn.periodic y) hy hp.tendstoUniformlyOn hδp hq hqt hKs₂ hKt₂
+  rw [← intCast_floerDegree hHp hLp y hy, ← intCast_floerDegree hHm hLm x hx] at h
+  exact_mod_cast h
 
 section Constant
 

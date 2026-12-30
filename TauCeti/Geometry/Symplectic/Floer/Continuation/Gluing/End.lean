@@ -11,13 +11,14 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Reflection
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
+import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent.Reverse
 import TauCeti.Topology.Maps.IsOpenMap.Ray
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
@@ -370,56 +371,84 @@ section Reflection
 
 variable {B : Set V}
 
-/-- The reflection `z ↦ u (-z)` of a continuation cylinder is one for the reflected homotopy. -/
-private theorem comp_neg_mem_of_mem (hHper : ∀ s t, H (s, t + 1) = H (s, t)) {u : ℝ × ℝ → V}
-    {xm xp : ℝ → V} (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :
-    (fun z ↦ u (-z)) ∈ ω.connectingCylinderSet (fun z ↦ J (-z)) (fun _ _ ↦ 0)
-      (fun z y ↦ -H (-z) y) B (fun t ↦ xp (-t)) fun t ↦ xm (-t) := by
-  obtain ⟨⟨E, hE⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
-  refine mem_connectingCylinderSet.2 ⟨⟨E, ?_⟩, tendstoUniformly_atBot_iff_atTop_comp_neg.2 ?_,
-    tendstoUniformly_atBot_iff_atTop_comp_neg.1 hm⟩
-  · simpa only [neg_zero] using comp_neg_mem_floerCylinderSet (fun _ _ ↦ rfl) hHper hE
-  · simpa using hp
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- The reflection `u ↦ (z ↦ u (-z))` of the space of continuous maps on the cylinder. -/
+private noncomputable def reflectMaps : C(ℝ × ℝ, V) ≃ₜ C(ℝ × ℝ, V) :=
+  (Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl V)
 
-/-- The reflection of an orbit of `H` in `B`, as an orbit of the reversed Hamiltonian `-H(-t)`. -/
-private def reverseOrbit {H : ℝ → V → ℝ} (x : ω.periodicOrbitsIn H B) :
-    ω.periodicOrbitsIn (fun t y ↦ -H (-t) y) B :=
-  ⟨fun t ↦ x.val (-t), mem_periodicOrbitsIn.2 ⟨Periodic.comp_neg (periodicOrbitsIn.periodic x),
-    ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
-      (periodicOrbitsIn.hasDerivAt x), fun t ↦ periodicOrbitsIn.apply_mem x (-t)⟩⟩
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+private theorem reflectMaps_apply (u : C(ℝ × ℝ, V)) (w : ℝ × ℝ) : reflectMaps u w = u (-w) :=
+  rfl
 
-/-- The reflection `u ↦ u (-·)`, as a homeomorphism of the space of continuation cylinders of the
-reflected homotopy with that of the homotopy. -/
+/-- The reflection `TauCeti.SymplecticForm.reflectConnectingCylinderSpace` of continuation
+cylinders, for the data `(J, 0, H)`, whose reflected perturbation `-0` is `0`. -/
 private noncomputable def reflectCylinders (hHper : ∀ s t, H (s, t + 1) = H (s, t))
     {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B} :
     ω.connectingCylinderSpace (fun z ↦ J (-z)) (fun _ _ ↦ 0) (fun z y ↦ -H (-z) y) B
-        (reverseOrbit z) (reverseOrbit x) ≃ₜ
+        (periodicOrbitsIn.reverse z) (periodicOrbitsIn.reverse x) ≃ₜ
       ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z :=
-  ((Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl V)).subtype fun u ↦ by
-    have hu (w : ℝ × ℝ) : (Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl V) u w = u (-w) := rfl
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have h' := comp_neg_mem_of_mem (J := fun z ↦ J (-z)) (H := fun z y ↦ -H (-z) y)
-        (fun s t ↦ Periodic.comp_neg (f := fun t y ↦ -H (-s, t) y)
-          (fun t ↦ by simp only [hHper]) t) (mem_connectingCylinderSpace.1 h)
-      simp only [reverseOrbit, neg_neg] at h'
-      exact mem_connectingCylinderSpace.2 h'
-    · have h' := comp_neg_mem_of_mem hHper (mem_connectingCylinderSpace.1 h)
-      simp only [hu, neg_neg] at h'
-      exact mem_connectingCylinderSpace.2 h'
+  (Homeomorph.setCongr (by simp only [neg_zero, periodicOrbitsIn.coe_reverse])).trans
+    (reflectConnectingCylinderSpace (fun _ _ ↦ rfl) hHper)
 
-/-- The linearized operator of reflected data along the reflection of a map `u`, all of period one
-in `t`, in terms of the reflection `(s, t) ↦ (-s, 1 - t)` of the strip. -/
-private theorem floerSobolevOperator_comp_neg_eq (hHper : ∀ s t, H (s, t + 1) = H (s, t))
-    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) {u : ℝ × ℝ → V}
-    (hu : ∀ s t, u (s, t + 1) = u (s, t)) :
-    ω.floerSobolevOperator q (fun w y ↦ (J (-w) y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun w y ↦ -H (-w) y) (fun w ↦ u (-w)) =
-      ω.floerSobolevOperator q (fun w y ↦ (J ((0, 1) - w) y).toLinearMap.toContinuousLinearMap)
-        (fun _ ↦ -fun _ ↦ 0) (fun w ↦ -H ((0, 1) - w)) fun w ↦ u ((0, 1) - w) := by
-  have hw (w : ℝ × ℝ) : (0, 1) - w = (-w.1, -w.2 + 1) := by ext <;> simp [sub_eq_neg_add]
-  have h0 : -(fun _ : V ↦ (0 : ℝ)) = fun _ ↦ 0 := neg_zero
-  simp only [hw, hHper, hJper, hu, h0]
-  rfl
+private theorem reflectCylinders_symm_apply (hHper : ∀ s t, H (s, t + 1) = H (s, t))
+    {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B}
+    (v : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) (w : ℝ × ℝ) :
+    ((reflectCylinders hHper).symm v).val w = v.val (-w) :=
+  coe_reflectConnectingCylinderSpace_symm_apply (fun _ _ ↦ rfl) hHper v w
+
+/-- The linearized operator of the reflection `z ↦ g (-z)` of a map `g` of period one in `t`, for
+the reflected data `(J₊(-t), 0, -H₊(-t))`, is onto with kernel of dimension `d` when that of `g` is.
+-/
+private theorem surjective_and_finrank_ker_floerSobolevOperator_reflect (hHp : Periodic Hp 1)
+    (hJp : ∀ t, Jp (t + 1) = Jp t) {g g' : ℝ × ℝ → V} (hg : ∀ s t, g (s, t + 1) = g (s, t))
+    (hg' : g' = fun w ↦ g (-w)) {d : ℕ}
+    (hsg : Surjective (ω.floerSobolevOperator q
+      (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hp w.2) g))
+    (hkg : Module.finrank ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ Hp w.2) g).ker = d) :
+    Surjective (ω.floerSobolevOperator q
+      (fun w y ↦ (Jp (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w y ↦ -Hp (-w.2) y) g') ∧
+      Module.finrank ℝ (ω.floerSobolevOperator q
+        (fun w y ↦ (Jp (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun w y ↦ -Hp (-w.2) y) g').ker = d := by
+  -- The operator is that of `g` pulled back by `(s, t) ↦ (-s, 1 - t)`.
+  have hop : ω.floerSobolevOperator q
+      (fun w y ↦ (Jp (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w y ↦ -Hp (-w.2) y) g' =
+      ω.floerSobolevOperator q
+        (fun w y ↦ (Jp ((0, 1) - w).2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ ↦ -fun _ ↦ 0) (fun w ↦ -Hp ((0, 1) - w).2) fun w ↦ g ((0, 1) - w) := by
+    rw [← ω.floerSobolevOperator_comp_neg_eq q
+      (J := fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
+      (Kt := fun w ↦ Hp w.2) (fun _ t ↦ by simp only [hJp t]) (fun _ _ ↦ rfl) (fun _ ↦ hHp) hg,
+      hg']
+    simp only [Prod.snd_neg, Pi.neg_def, neg_zero]
+  rw [hop]
+  exact ⟨(ω.surjective_floerSobolevOperator_comp_const_sub_iff q 0 _ _ _ _).2 hsg,
+    (ω.finrank_ker_floerSobolevOperator_comp_const_sub q 0 _ _ _ _).trans hkg⟩
+
+/-- The linearized operator of the reflection `z ↦ v (-z)` of a map `v` of period one in `t`, for
+the reflected homotopy `(J(-z), 0, -H(-z))`, is bijective when that of `v` is. -/
+private theorem bijective_floerSobolevOperator_reflect (hHper : ∀ s t, H (s, t + 1) = H (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) {v v' : ℝ × ℝ → V}
+    (hv : ∀ s t, v (s, t + 1) = v (s, t)) (hv' : v' = fun w ↦ v (-w))
+    (hbv : Bijective (ω.floerSobolevOperator q
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H v)) :
+    Bijective (ω.floerSobolevOperator q (fun w y ↦ (J (-w) y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun z y ↦ -H (-z) y) v') := by
+  -- The operator is that of `v` pulled back by `(s, t) ↦ (-s, 1 - t)`.
+  have hop : ω.floerSobolevOperator q (fun w y ↦ (J (-w) y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun z y ↦ -H (-z) y) v' =
+        ω.floerSobolevOperator q (fun w y ↦ (J ((0, 1) - w) y).toLinearMap.toContinuousLinearMap)
+          (fun _ ↦ -fun _ ↦ 0) (fun w ↦ -H ((0, 1) - w)) fun w ↦ v ((0, 1) - w) := by
+    rw [← ω.floerSobolevOperator_comp_neg_eq q
+      (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0) (Kt := H)
+      (fun _ _ ↦ by simp only [hJper]) (fun _ _ ↦ rfl) hHper hv, hv']
+    simp only [Pi.neg_def, neg_zero]
+  rw [hop]
+  exact (ω.bijective_floerSobolevOperator_comp_const_sub_iff q 0 _ _ _ _).2 hbv
 
 /-- **The reflection exchanges the two kinds of breaking.** It takes the filter of the cylinders
 that break at `-∞` into the reflections of `g` and `v` to that of the cylinders that break at `+∞`
@@ -429,30 +458,34 @@ private theorem map_reflectCylinders_cylinderBreakingFilter
     {z : ω.periodicOrbitsIn Hp B} (y : {y : ω.periodicOrbitsIn Hp B // y ≠ z})
     (v : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x y.val)
     (g : ω.connectingTrajectorySpace Hp Jp B y.val z)
-    (hy : reverseOrbit y.val ≠ reverseOrbit z)
-    (g' : ω.connectingTrajectorySpace (fun t y ↦ -Hp (-t) y) (fun t ↦ Jp (-t)) B (reverseOrbit z)
-      (reverseOrbit y.val)) (hg' : ∀ w, g'.val w = g.val (-w)) :
-    map (reflectCylinders hHper) (cylinderBreakingFilter (x := reverseOrbit z)
-        (z := reverseOrbit x) (Jp := fun t ↦ Jm (-t)) (.inl ⟨⟨reverseOrbit y.val, hy⟩,
+    (hy : periodicOrbitsIn.reverse y.val ≠ periodicOrbitsIn.reverse z)
+    (g' : ω.connectingTrajectorySpace (fun t y ↦ -Hp (-t) y) (fun t ↦ Jp (-t)) B
+      (periodicOrbitsIn.reverse z) (periodicOrbitsIn.reverse y.val))
+    (hg' : ∀ w, g'.val w = g.val (-w)) :
+    map (reflectCylinders hHper) (cylinderBreakingFilter (x := periodicOrbitsIn.reverse z)
+        (z := periodicOrbitsIn.reverse x) (Jp := fun t ↦ Jm (-t))
+          (.inl ⟨⟨periodicOrbitsIn.reverse y.val, hy⟩,
           Quotient.mk _ g', connectingCylinderSpaceEquiv ((reflectCylinders hHper).symm v)⟩)) =
       cylinderBreakingFilter (Jm := Jm)
         (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩) := by
-  let N : C(ℝ × ℝ, V) ≃ₜ C(ℝ × ℝ, V) := (Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl V)
-  have hN (u : C(ℝ × ℝ, V)) (w : ℝ × ℝ) : N u w = u (-w) := rfl
-  have hNg : g'.val = N g.val := ContinuousMap.ext hg'
-  have hflow (t : ℝ) (u : C(ℝ × ℝ, V)) : N (translationFlow ((1, 0) : ℝ × ℝ) t u) =
-      translationFlow ((1, 0) : ℝ × ℝ) (Equiv.neg ℝ t) (N u) := by
+  have hNg : g'.val = reflectMaps g.val :=
+    ContinuousMap.ext fun w ↦ (hg' w).trans (reflectMaps_apply _ w).symm
+  have hflow (t : ℝ) (u : C(ℝ × ℝ, V)) : reflectMaps (translationFlow ((1, 0) : ℝ × ℝ) t u) =
+      translationFlow ((1, 0) : ℝ × ℝ) (Equiv.neg ℝ t) (reflectMaps u) := by
     ext w
-    simp only [hN, translationFlow_apply, Equiv.neg_apply]
+    simp only [reflectMaps_apply, translationFlow_apply, Equiv.neg_apply]
     exact congrArg u (by ext <;> simp [add_comm])
-  have hNv : ((reflectCylinders hHper).symm v).val = N v.val := rfl
+  have hNv {z' : ω.periodicOrbitsIn Hp B}
+      (u : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z') :
+      ((reflectCylinders hHper).symm u).val = reflectMaps u.val :=
+    ContinuousMap.ext fun w ↦ by rw [reflectCylinders_symm_apply, reflectMaps_apply]
   have hval : Subtype.val ∘ (reflectCylinders (ω := ω) (J := J) (x := x) (z := z) hHper).symm =
-      N ∘ Subtype.val := rfl
-  rw [cylinderBreakingFilter_inl, cylinderBreakingFilter_inr, hNg, hNv,
+      reflectMaps ∘ Subtype.val := funext hNv
+  rw [cylinderBreakingFilter_inl, cylinderBreakingFilter_inr, hNg, hNv v,
     ← Homeomorph.coe_toEquiv, ← Filter.comap_equiv_symm, comap_comap]
   refine (congrArg (fun f ↦ comap f _) hval).trans ?_
-  rw [← comap_comap, comap_inf, N.comap_nhds_eq, N.symm_apply_apply,
-    Flow.comap_passingFilter N (Equiv.neg ℝ) hflow]
+  rw [← comap_comap, comap_inf, reflectMaps.comap_nhds_eq, reflectMaps.symm_apply_apply,
+    Flow.comap_passingFilter reflectMaps (Equiv.neg ℝ) hflow]
   congr 3
   exact comap_neg_atBot
 
@@ -504,18 +537,19 @@ theorem exists_isOpenEmbedding_map_atTop_eq_cylinderBreakingFilter_inr
         (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩) := by
   have hHm := hcyl.periodic_hamiltonian_neg hHper
   have hHp := hcyl.periodic_hamiltonian_pos hHper
+  have hJpper := hcyl.periodic_almostComplex_pos hJper
   have hg := isConnectingTrajectory_val g
   obtain ⟨⟨E, hvE⟩, -⟩ := mem_connectingCylinderSet.1 (mem_connectingCylinderSpace.1 v.property)
-  have hne : reverseOrbit y.val ≠ reverseOrbit z := fun h ↦ y.property <| Subtype.ext <|
-    funext fun t ↦ by simpa [reverseOrbit] using congrFun (congrArg Subtype.val h) (-t)
-  let g' : ω.connectingTrajectorySpace (fun t y ↦ -Hp (-t) y) (fun t ↦ Jp (-t)) K (reverseOrbit z)
-      (reverseOrbit y.val) :=
+  have hne : periodicOrbitsIn.reverse y.val ≠ periodicOrbitsIn.reverse z :=
+    periodicOrbitsIn.reverse_injective.ne y.property
+  let g' : ω.connectingTrajectorySpace (fun t y ↦ -Hp (-t) y) (fun t ↦ Jp (-t)) K
+      (periodicOrbitsIn.reverse z) (periodicOrbitsIn.reverse y.val) :=
     ⟨g.val.comp ⟨Neg.neg, continuous_neg⟩, mem_connectingTrajectorySpace.2 (hg.comp_neg hHp)⟩
-  -- The operators of the reflected pieces are conjugate to the original ones.
-  have hopg := floerSobolevOperator_comp_neg_eq (ω := ω) (q := q) (J := fun w ↦ Jp w.2)
-    (H := fun w ↦ Hp w.2) (fun _ ↦ hHp) (fun _ ↦ hcyl.periodic_almostComplex_pos hJper) hg.periodic
-  have hopv := floerSobolevOperator_comp_neg_eq (ω := ω) (q := q) hHper hJper
-    (periodic_of_mem_floerCylinderSet hvE)
+  have hg' : ⇑g'.val = fun w ↦ g.val (-w) := ContinuousMap.coe_comp _ _
+  have hv' : ⇑((reflectCylinders hHper).symm v).val = fun w ↦ v.val (-w) :=
+    funext (reflectCylinders_symm_apply hHper v)
+  obtain ⟨hsg', hkg'⟩ := surjective_and_finrank_ker_floerSobolevOperator_reflect (q := q) hHp
+    hJpper hg.periodic hg' hsg hkg
   obtain ⟨R₀, G, hG, hGb⟩ := exists_isOpenEmbedding_map_atTop_eq_cylinderBreakingFilter_inl
     (J := fun z ↦ J (-z)) (H := fun z y ↦ -H (-z) y) (Jp := fun t ↦ Jm (-t))
     (by simpa only [neg_zero] using hcyl.comp_neg) hH.uncurry_neg_comp_neg
@@ -529,14 +563,15 @@ theorem exists_isOpenEmbedding_map_atTop_eq_cylinderBreakingFilter_inr
       ((hcyl.contDiff_endData_pos hJ hH).2.of_le (by simp)) hHp hndp)
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hLm _
       ((hcyl.contDiff_endData_neg hJ hH).2.of_le (by simp)) hHm hndm)
-    hq hqt hK₀ hK₀K (x := reverseOrbit z) (z := reverseOrbit x) ⟨reverseOrbit y.val, hne⟩ g'
-    ((reflectCylinders hHper).symm v) (fun w ↦ hgK₀ (-w)) (fun w ↦ hvK₀ (-w))
-    (hopg ▸ (ω.surjective_floerSobolevOperator_comp_const_sub_iff q 0 _ _ _ _).2 hsg)
-    (hopg ▸ (ω.finrank_ker_floerSobolevOperator_comp_const_sub q 0 _ _ _ _).trans hkg)
-    (hopv ▸ (ω.bijective_floerSobolevOperator_comp_const_sub_iff q 0 _ _ _ _).2 hbv)
+    hq hqt hK₀ hK₀K (x := periodicOrbitsIn.reverse z) (z := periodicOrbitsIn.reverse x)
+    ⟨periodicOrbitsIn.reverse y.val, hne⟩ g' ((reflectCylinders hHper).symm v)
+    (fun w ↦ by rw [hg']; exact hgK₀ (-w))
+    (fun w ↦ by rw [reflectCylinders_symm_apply]; exact hvK₀ (-w))
+    hsg' hkg' (bijective_floerSobolevOperator_reflect hHper hJper
+      (periodic_of_mem_floerCylinderSet hvE) hv' hbv)
   refine ⟨R₀, reflectCylinders hHper ∘ G, (reflectCylinders hHper).isOpenEmbedding.comp hG, ?_⟩
   rw [← Filter.map_map, hGb]
-  exact map_reflectCylinders_cylinderBreakingFilter hHper y v g hne g' fun _ ↦ rfl
+  exact map_reflectCylinders_cylinderBreakingFilter hHper y v g hne g' (congrFun hg')
 
 end PositiveEnd
 
