@@ -63,6 +63,12 @@ and blocks `1, …, j` of `D.chainTamePart` on the diagonal block determinants. 
 
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainLift_of_isArrow`: for an arrow, `lowerChainLift`
   is `[K₀ : J_ξ(Y_j)]` times `IsArrow.formLift`.
+* `TauCeti.OneSidedBound.AdmissibleData.lowerChain_eq_iff`: for the lower chain with Weil data,
+  primitive fourth and seventh roots, rational-lattice invariant functionals and vertical grid
+  characters trivial on norm-one principal ideles, equality with an algebraic modular form can
+  be tested on its scalar coefficient. The final type is the dimension times the coefficient of
+  a unit vector in a strongly continuous irreducible unitary representation, with Haar
+  probability measure.
 * `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_lowerChainUpTo_eq_smul`,
   `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_lowerChain_eq_smul`: action of block upper
   triangular integral points on the lower chain.
@@ -82,6 +88,12 @@ Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lea
 spaces are `D.gridSpace W 0 false 0 j` on `D.GridIndex false 0 j`, the archimedean types and final
 unitary representation are parameters, and the target level and character are `D.chainLevel` and
 `D.chainLevelChar`.
+
+The identification by scalar coefficients follows `New.Data.lowerChain_eq_of_lowerChainUpTo_eq`
+in [`grh-lean`, `New/UpperBound/Seesaw/SeesawIdentity.lean` at `72fead1`][lower-chain-seesaw].
+
+[lower-chain-seesaw]:
+  https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/UpperBound/Seesaw/SeesawIdentity.lean
 -/
 
 public section
@@ -748,6 +760,40 @@ theorem scalarCoefficient_lowerChain {m : ℕ}
       (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y).val := by
   dsimp only [lowerChain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [FramedHermitianSpace.scalarCoefficient_toAlgebraicModularForm, LinearEquiv.coe_ofEq_apply]
+
+/-- Fix primitive fourth and seventh roots in the host field, Weil data `W`, and archimedean
+chain types `T`. Let the final type be the dimension times the matrix coefficient of a unit vector
+`v` for a strongly continuous irreducible unitary representation `π`, with Haar probability
+measure. Let `υ` be the splitting character and `ξ` an `m`-fold twist whose vertical grid
+characters (`c = true`) are trivial on norm-one principal ideles. For rational-lattice invariant
+functionals `θ`, the algebraic lower-chain lift
+of a principal-level form `y` equals the algebraic form `φ` exactly when the final automorphic
+lift of `y` equals the scalar coefficient of `φ` at `v`. -/
+theorem lowerChain_eq_iff {m : ℕ}
+    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
+    (hπ : ∀ w : W',
+      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
+        (π z w : W'))
+    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
+    (hμ : T.μ false 0 (2 ^ D.e) =
+      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
+    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
+    (υ : U →ₜ* Circle) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
+    (θ : ∀ j, W.spaceOfData
+      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
+    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j))
+    (y : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
+      (fun w : D.auxiliaryPrimePlaces ↦ w.val))
+    (φ : ((D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularForms
+      π.toRepresentation).toSubmodule) :
+    lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y = φ ↔
+      (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y).val =
+        (D.gridSpace W 0 false 0 (2 ^ D.e)).scalarCoefficient π v φ := by
+  dsimp only [lowerChain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [FramedHermitianSpace.toAlgebraicModularForm_eq_iff, LinearEquiv.coe_ofEq_apply]
 
 /-- **Block upper triangular equivariance of `lowerChain`.** Let `k ∈ K₀(Y_m)` have block upper
 triangular reductions at every `w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus` whose block `0` at the
