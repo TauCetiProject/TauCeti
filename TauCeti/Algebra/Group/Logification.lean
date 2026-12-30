@@ -13,7 +13,8 @@ public import Mathlib.GroupTheory.Congruence.Hom
 
 Let `α : M →* R` be a homomorphism of commutative monoids; in logarithmic geometry `R` is the
 multiplicative monoid of a ring and `α` is a *prelog structure*. It is a *log structure* when it
-identifies the units of `M` with those of `R`, so that `α⁻¹(Rˣ) = Mˣ ≅ Rˣ`. Its **logification**,
+restricts to an isomorphism `α⁻¹(Rˣ) ≅ Rˣ`, that is, when both `α⁻¹(Rˣ) = Mˣ` and `α` identifies
+`Mˣ` with `Rˣ`; neither condition implies the other. Its **logification**,
 or associated log structure (Kato, §1.3), is the pushout of commutative monoids
 
 ```text
@@ -51,7 +52,7 @@ product `m * u` of the images of `m ∈ M` and `u ∈ Rˣ`.
 * `MonoidHom.toLogification_mul_unitsToLogification_eq_iff`: when two such products are equal.
 * `MonoidHom.Logification.hom_ext`: homomorphisms out of the logification are determined on `M`
   and `Rˣ`.
-* `MonoidHom.isUnit_logificationHom_iff` and `MonoidHom.unitsMap_logificationHom_bijective`: the
+* `MonoidHom.isLocalHom_logificationHom` and `MonoidHom.unitsMap_logificationHom_bijective`: the
   logification is a log structure.
 * `MonoidHom.toLogification_bijective`: logifying a log structure changes nothing.
 
@@ -94,6 +95,13 @@ def logificationCon : Con (M × Rˣ) where
       by
         simp only [Prod.snd_mul, Units.val_mul, map_mul]
         rw [mul_mul_mul_comm, h₂, h₂', mul_mul_mul_comm]⟩
+
+/-- Unfolds the congruence `MonoidHom.logificationCon α`: `x` and `y` are related when
+`s * x.1 = t * y.1` and `α t * x.2 = α s * y.2` for some `s` and `t` with `α s` and `α t` units. -/
+theorem logificationCon_iff {x y : M × Rˣ} :
+    logificationCon α x y ↔ ∃ s t : M, IsUnit (α s) ∧ IsUnit (α t) ∧ s * x.1 = t * y.1 ∧
+      α t * (x.2 : R) = α s * (y.2 : R) :=
+  Iff.rfl
 
 /-- The **logification** `M ⊔_{α⁻¹(Rˣ)} Rˣ` of a homomorphism of commutative monoids `α : M →* R`
 (Kato, §1.3): the pushout of the inclusion `α⁻¹(Rˣ) → M` and of `α : α⁻¹(Rˣ) →* Rˣ`. With
@@ -162,8 +170,7 @@ theorem toLogification_mul_unitsToLogification_eq_iff {m m' : M} {u u' : Rˣ} :
     α.toLogification m * α.unitsToLogification u =
         α.toLogification m' * α.unitsToLogification u' ↔
       ∃ s t : M, IsUnit (α s) ∧ IsUnit (α t) ∧ s * m = t * m' ∧ α t * (u : R) = α s * (u' : R) := by
-  rw [← mk_eq α (m, u), ← mk_eq α (m', u'), mk_eq_mk_iff]
-  rfl
+  rw [← mk_eq α (m, u), ← mk_eq α (m', u'), mk_eq_mk_iff, logificationCon_iff]
 
 /-- An element of `M` whose image under `α` is the unit `u` has the same image in the
 logification as `u`. -/
@@ -188,7 +195,8 @@ homomorphism `g` out of `Rˣ` that agree on `α⁻¹(Rˣ)` (`f m = g u` whenever
 homomorphism out of `M ⊔_{α⁻¹(Rˣ)} Rˣ`. -/
 def logificationLift (f : M →* X) (g : Rˣ →* X) (hfg : ∀ (m : M) (u : Rˣ), α m = u → f m = g u) :
     α.Logification →* X :=
-  (logificationCon α).lift (f.coprod g) fun x y ⟨s, t, hs, ht, h₁, h₂⟩ => by
+  (logificationCon α).lift (f.coprod g) fun x y h => by
+    obtain ⟨s, t, hs, ht, h₁, h₂⟩ := (logificationCon_iff α).1 h
     rw [Con.ker_rel, coprod_apply, coprod_apply]
     have hfs := hfg s hs.unit hs.unit_spec.symm
     have hft := hfg t ht.unit ht.unit_spec.symm
@@ -241,7 +249,7 @@ end Lift
 /-! ### The associated log structure -/
 
 /-- The **associated log structure** `αᵃ : M ⊔_{α⁻¹(Rˣ)} Rˣ →* R` of `α`, induced by `α` and the
-inclusion of `Rˣ`. It is a log structure (`MonoidHom.isUnit_logificationHom_iff`,
+inclusion of `Rˣ`. It is a log structure (`MonoidHom.isLocalHom_logificationHom`,
 `MonoidHom.unitsMap_logificationHom_bijective`) through which `α` factors
 (`MonoidHom.logificationHom_comp_toLogification`). -/
 def logificationHom : α.Logification →* R :=
@@ -274,14 +282,12 @@ theorem eq_unitsToLogification_of_logificationHom_eq {x : α.Logification} {u : 
     congr 1
     exact Units.ext (by simpa using h)
 
-variable {α} in
 /-- The associated log structure is a log structure, first half: an element of the logification
-is a unit exactly when its image under `αᵃ` is. -/
-theorem isUnit_logificationHom_iff {x : α.Logification} :
-    IsUnit (α.logificationHom x) ↔ IsUnit x := by
-  refine ⟨fun h => ?_, fun h => h.map _⟩
-  rw [eq_unitsToLogification_of_logificationHom_eq (IsUnit.unit_spec h).symm]
-  exact (Group.isUnit h.unit).map _
+is a unit as soon as its image under `αᵃ` is. -/
+instance isLocalHom_logificationHom : IsLocalHom α.logificationHom where
+  map_nonunit x h := by
+    rw [eq_unitsToLogification_of_logificationHom_eq (IsUnit.unit_spec h).symm]
+    exact (Group.isUnit h.unit).map _
 
 /-- The associated log structure is a log structure, second half: `αᵃ` identifies the units of
 the logification with those of `R`. -/
