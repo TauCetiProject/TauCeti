@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegralSource
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LatticeShift
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Induced
 import TauCeti.Analysis.Normed.Ring.IntegralScalars
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation.IntegralOn
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MarkedRow.IntegralVectors
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.WeylEquiv
@@ -164,15 +166,10 @@ theorem sumSourceDegree_mul_le_budget (a : Fin n₀) :
     have h2 : 2 * 2 ^ (D.e - 1) = 2 ^ D.e := by
       rw [← pow_succ', Nat.sub_add_cancel D.e_pos]
     omega
-  have hx_le : x ≤ n₀ := by
-    have hx3 : 3 ≤ x := (by decide : 3 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
-    have hxx : 2 * x ≤ x ^ 5 := by
-      have h1 : 2 ≤ x ^ 4 := (by decide : 2 ≤ 3 ^ 4).trans (Nat.pow_le_pow_left hx3 4)
-      calc 2 * x ≤ x ^ 4 * x := Nat.mul_le_mul_right x h1
-        _ = x ^ 5 := by ring
-    have hm : 2 ^ D.e ≤ x := D.chainLength_le_cutoff
-    have hr : x ^ 5 ≤ 3 ^ D.e' := D.rank_mem.1
-    omega
+  have hx_le : x ≤ n₀ :=
+    (Nat.le_self_pow (by decide) x).trans
+      (sourceRank_mem_Icc ((by decide : 4 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff)
+        D.chainLength_le_cutoff D.rank_mem.1 D.rank_mem.2).1
   refine Nat.le_of_mul_le_mul_left ?_ hpos
   calc n₀ * (D.sumSourceDegree a * (2 ^ (D.e - 1) + 1))
       = (n₀ * D.sumSourceDegree a) * (2 ^ (D.e - 1) + 1) := (mul_assoc _ _ _).symm
@@ -232,16 +229,10 @@ at every place of `Σ_N`, and the source weight has untwisted determinant. -/
 theorem integralSourceForms_le_levelLatticeDualShift :
     D.integralSourceForms D.N j ≤ D.integralSourceFormsAt D.N j δ₀ᵛ := by
   classical
-  let σ : InfinitePlace E → E →+* F := fun τ ↦
-    j.comp (ComplexEmbedding.conjugate (CMType.embedding (P.hostCMType (22 * D.e)) τ))
-  intro φ hφ
-  rw [D.mem_integralSourceFormsAt]
-  intro g
-  have hφg : weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0 (padicComponents D.N σ) g
-      (φ.val.val g).coords ≤ 1 :=
-    ((Φ).mem_integralFormsOfLevel ..).mp hφ g
   have hentry (τ : InfinitePlace E) (a b : Fin n₀) :
-      ‖(padicComponents D.N σ δ₀ᵛ⁻¹ τ).val a b‖ ≤ 1 := by
+      ‖(padicComponents D.N (fun τ : InfinitePlace E ↦
+          j.comp (ComplexEmbedding.conjugate (CMType.embedding (P.hostCMType (22 * D.e)) τ)))
+        δ₀ᵛ⁻¹ τ).val a b‖ ≤ 1 := by
     rw [D.levelLatticeDualShift_inv,
       D.padicComponents_diagonalModification_of_subset j Finset.sdiff_subset _ τ,
       Matrix.diagonal_apply]
@@ -250,18 +241,13 @@ theorem integralSourceForms_le_levelLatticeDualShift :
     · simp
     · simp
     · simp
-  rw [weylGauge_apply, _root_.mul_inv_rev, map_mul, map_mul, Units.val_mul, ← mulVec_mulVec]
-  have hprod : (prodSchurRep (N := fun _ ↦ n₀) D.sourceWeightDiagram 0
-      (padicComponents D.N σ δ₀ᵛ⁻¹)).val =
-      kroneckerPi fun τ ↦ schurMatrix (D.sourceWeightDiagram τ)
-        (padicComponents D.N σ δ₀ᵛ⁻¹ τ).val := by
-    rw [coe_prodSchurRep_eq_kroneckerPi]
-    congr 1
-    funext τ
-    simp only [coe_schurRep_apply, Pi.zero_apply, zpow_zero, Units.val_one, one_smul]
-  rw [hprod]
-  exact (norm_kroneckerPi_schurMatrix_mulVec_le hentry _).trans
-    (by simpa only [weylGauge_apply] using hφg)
+  intro φ hφ
+  have hle := (Φ).integralFormsAt_le_integralFormsAt_mul D.sourceWeightDiagram D.N j
+    (d := 1) (h := δ₀ᵛ) hentry
+  rw [one_mul] at hle
+  rw [D.mem_integralSourceFormsAt]
+  exact ((Φ).mem_integralFormsAt ..).mp (hle (((Φ).mem_integralFormsAt ..).mpr fun g ↦ by
+    simpa only [mul_one] using ((Φ).mem_integralFormsOfLevel ..).mp hφ g))
 
 omit [IsUltrametricDist F] in
 /-- Helper: the gauge of a source form at `g * δ₀` equals its gauge at the uniform diagonal
@@ -289,32 +275,22 @@ private theorem weylGauge_at_levelLatticeShift_eq_of_rep
   let d : finiteAdelicUnitaryGroup E (Fin n₀) :=
     diagonalModification Σ_N (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero))
       D.sourceRow
-  have hφ_g : (φ.val.val g).coords =
-      (prodSchurRep (N := fun _ ↦ n₀) D.sourceWeightDiagram 0 fun τ ↦
-        GeneralLinearGroup.map (ComplexEmbedding.conjugate ((Φ).embedding τ))
-          (δ : GL (Fin n₀) E)).val *ᵥ (φ.val.val c₀).coords := by
-    rw [← hg, (D.mem_sourceForms_iff.mp φ.property) k, Representation.mem_coindV.mp φ.val.property,
-      (Φ).coords_coefficientRep_schurWeightRep_standard]
-  have hφ_r : (φ.val.val r).coords =
-      (prodSchurRep (N := fun _ ↦ n₀) D.sourceWeightDiagram 0 fun τ ↦
-        GeneralLinearGroup.map (ComplexEmbedding.conjugate ((Φ).embedding τ))
-          (γ₀ : GL (Fin n₀) E)).val *ᵥ (φ.val.val c₀).coords := by
-    rw [hr, Representation.mem_coindV.mp φ.val.property,
-      (Φ).coords_coefficientRep_schurWeightRep_standard]
   have hpt : d⁻¹ * (r * (k.val * δ₀)) ∈ integralOn E (Fin n₀) (Σ_N : Set _) := by
     rw [show d⁻¹ * (r * (k.val * δ₀)) = (d⁻¹ * (r * δ₀)) * (δ₀⁻¹ * k.val * δ₀) by group]
-    exact mul_mem hd (D.inv_levelLatticeShift_mul_mul_mem_integralOn
-      (fun _ ↦ D.conjPlace_notMem_conjInducedLevelPlaces)
-      (by rw [← D.sourceLevel_def]; exact k.property))
+    exact mul_mem hd (integralAdelicUnitaryGroup_le_integralOn _
+      (D.inv_levelLatticeShift_mul_mul_mem_integralAdelicUnitaryGroup
+        (by rw [← D.sourceLevel_def]; exact k.property)))
   calc weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0 (padicComponents D.N σ) (g * δ₀)
           (φ.val.val g).coords
       = weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0 (padicComponents D.N σ)
           (c₀ * (k.val * δ₀)) (φ.val.val c₀).coords := by
-        rw [hφ_g, ← hg, mul_assoc, mul_assoc,
-          weylGauge_padicComponents_finiteRationalEmbedding_mul]
+        rw [← hg, (D.mem_sourceForms_iff.mp φ.property) k,
+          mul_assoc ((X₀).finiteRationalEmbedding δ * c₀)]
+        exact (Φ).weylGauge_apply_finiteRationalEmbedding_mul D.N j φ.val δ c₀ (k.val * δ₀)
     _ = weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0 (padicComponents D.N σ)
           (r * (k.val * δ₀)) (φ.val.val r).coords := by
-        rw [hφ_r, hr, mul_assoc, weylGauge_padicComponents_finiteRationalEmbedding_mul]
+        rw [hr]
+        exact ((Φ).weylGauge_apply_finiteRationalEmbedding_mul D.N j φ.val γ₀ c₀ (k.val * δ₀)).symm
     _ = weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0 (padicComponents D.N σ) d
           (φ.val.val r).coords := by
         rw [← mul_inv_cancel_left d (r * (k.val * δ₀)),
@@ -445,11 +421,13 @@ theorem colengthDvd_integralSourceFormsAt_levelLatticeShift :
   let e (c : Classes) : D.sourceForms →ₗ[ℂ]
       ⨂[ℂ] τ : InfinitePlace E, (BoundedSSYT n₀ (D.sourceWeightDiagram τ) → ℂ) :=
     (prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n₀)
-      D.sourceWeightDiagram 0).toLinearMap.comp
-      ({ toFun := fun φ ↦ (φ.val.val (r c)).coords
-         map_add' := fun _ _ ↦ funext fun _ ↦ by simp [WeylCoord.coords_add]
-         map_smul' := fun a φ ↦ funext fun _ ↦ by simp [WeylCoord.coords_smul] } :
-        D.sourceForms →ₗ[ℂ] _)
+      D.sourceWeightDiagram 0).toLinearMap ∘ₗ
+      (WeylCoord.toCoords (fun _ ↦ n₀) D.sourceWeightDiagram).toLinearMap ∘ₗ
+      LinearMap.proj (r c) ∘ₗ (Representation.coindV _ _).subtype ∘ₗ D.sourceForms.subtype
+  have he (c : Classes) (φ : D.sourceForms) :
+      e c φ = prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n₀)
+        D.sourceWeightDiagram 0 (φ.val.val (r c)).coords := by
+    simp [e, WeylCoord.toCoords_apply]
   -- Apply the marked-row colength theorem with scalar `p = N` and scaling `N⁻¹`.
   let p : ℂˣ := Units.mk0 (D.N : ℂ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)
   have hp : (p : ℂ) ∈ 𝒪 := RingHom.mem_integralScalarSubring.mpr
@@ -461,12 +439,10 @@ theorem colengthDvd_integralSourceFormsAt_levelLatticeShift :
   -- Sandwich `𝒜^∨` and `𝒜^L` between the unscaled and `N⁻¹`-scaled marked-row lattices.
   refine hcol.mono (fun φ hφ ↦ (mem_markedRowIntegralVectors_iff ..).mpr fun c T ↦ ?_)
     (fun _ hφ ↦ D.mem_integralSourceFormsAt_levelLatticeShift_of_markedRowIntegralVectors j
-      γ hγ h_diag e (fun _ _ ↦ rfl) hφ)
+      γ hγ h_diag e he hφ)
   have hpu : (fun _ : InfinitePlace E ↦ (p : ℂ) * (D.N : ℂ)⁻¹) = 1 :=
     funext fun _ ↦ by simp [p, Nat.cast_ne_zero.mpr D.prime_N.ne_zero]
-  rw [hpu, markedRowScale_one, LinearMap.id_apply]
-  simp only [e, LinearMap.comp_apply, Representation.Equiv.coe_toLinearMap, LinearMap.coe_mk,
-    AddHom.coe_mk, repr_prodSchurRepEquivPiExternalTensor_apply]
+  rw [hpu, markedRowScale_one, LinearMap.id_apply, he, repr_prodSchurRepEquivPiExternalTensor_apply]
   exact RingHom.mem_integralScalarSubring.mpr <| (weylGauge_padicComponents_le_one_iff D.N _
     (integralOn_antitone (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem j))
       (by simpa only [r, mul_assoc] using h_dual c))
@@ -481,11 +457,7 @@ theorem colengthDvd_comap_pow_of_mapsTo (T : Module.End ℂ D.sourceForms)
     (D.integralSourceForms D.N j).ColengthDvd
       ((D.integralSourceFormsAt D.N j δ₀).comap ((T ^ i).restrictScalars 𝒪))
       ((D.N : 𝒪) ^ (D.sumSourceDegree D.sourceRow * (i + 1))) := by
-  have hpow : (T ^ i).restrictScalars 𝒪 = (T.restrictScalars 𝒪) ^ i := by
-    induction i with
-    | zero => ext; simp
-    | succ i ih => ext φ; simp [pow_succ', mul_apply_eq_comp, ← ih]
-  rw [pow_mul, hpow]
+  rw [pow_mul, Module.End.restrictScalars_pow]
   exact (D.colengthDvd_integralSourceFormsAt_levelLatticeShift j).comap_pow
     (D.integralSourceForms_le_levelLatticeDualShift j) (T.restrictScalars 𝒪) hT i
 

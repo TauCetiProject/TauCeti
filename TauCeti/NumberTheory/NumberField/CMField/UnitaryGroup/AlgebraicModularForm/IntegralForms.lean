@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PadicComponents
 public import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Ultrametric
 
 /-!
 # Integral algebraic modular forms
@@ -49,9 +51,11 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
   pointwise multiplication by natural numbers.
 * `TauCeti.CMType.coind_apply_mem_integralFormsAt`,
   `TauCeti.CMType.integralFormsAt_mul_of_mem_integralOn`,
+  `TauCeti.CMType.integralFormsAt_le_integralFormsAt_mul`,
   `TauCeti.CMType.coind_apply_mem_integralFormsAt_one`: right translation by `k` carries
-  integrality at `d` to integrality at `k * d`, and integrality at `d * k` is integrality at `d`
-  for `k` integral at the induced primes.
+  integrality at `d` to integrality at `k * d`, integrality at `d * k` is integrality at `d`
+  for `k` integral at the induced primes, and for untwisted weight right-multiplying by an element
+  whose inverse has integral entries enlarges `integralFormsAt`.
 * `TauCeti.CMType.weylGauge_apply_finiteRationalEmbedding_mul`: the gauge of a coinduced function is
   invariant under rational points.
 * `TauCeti.CMType.exists_forall_weylGauge_le`: the gauge of an algebraic modular form is bounded.
@@ -165,6 +169,26 @@ theorem integralFormsAt_mul_of_mem_integralOn {d k : finiteAdelicUnitaryGroup E 
   rw [mem_integralFormsAt, mem_integralFormsAt]
   simp_rw [← mul_assoc, weylGauge_padicComponents_mul p σ _ hk]
 
+/-- For an untwisted weight, right-multiplying the base point by an element whose inverse has
+entries of norm at most `1` at the induced embeddings enlarges `integralFormsAt`. -/
+theorem integralFormsAt_le_integralFormsAt_mul {d h : finiteAdelicUnitaryGroup E (Fin n)}
+    (hh : ∀ τ a b, ‖(padicComponents p σ h⁻¹ τ).val a b‖ ≤ 1) :
+    Φ.integralFormsAt μ 0 p j d ≤ Φ.integralFormsAt μ 0 p j (d * h) := by
+  intro φ hφ
+  rw [mem_integralFormsAt] at hφ ⊢
+  intro g
+  rw [← mul_assoc, weylGauge_apply, _root_.mul_inv_rev, map_mul, map_mul, Units.val_mul,
+    ← mulVec_mulVec]
+  have hprod : (prodSchurRep (N := fun _ ↦ n) μ 0 (padicComponents p σ h⁻¹)).val =
+      kroneckerPi fun τ ↦ schurMatrix (μ τ) (padicComponents p σ h⁻¹ τ).val := by
+    rw [coe_prodSchurRep_eq_kroneckerPi]
+    congr 1
+    funext τ
+    simp only [coe_schurRep_apply, Pi.zero_apply, zpow_zero, Units.val_one, one_smul]
+  rw [hprod]
+  exact (norm_kroneckerPi_schurMatrix_mulVec_le hh _).trans
+    (by simpa only [weylGauge_apply] using hφ g)
+
 /-- Right translation by an element integral at the primes induced by the embeddings keeps the
 coinduced functions integral at `1`. -/
 theorem coind_apply_mem_integralFormsAt_one {k : finiteAdelicUnitaryGroup E (Fin n)}
@@ -178,14 +202,16 @@ theorem coind_apply_mem_integralFormsAt_one {k : finiteAdelicUnitaryGroup E (Fin
 
 omit [IsUltrametricDist F] in
 variable {μ e} in
-/-- The gauge of the values of a coinduced function is invariant under rational points. -/
+/-- The gauge of the values of a coinduced function at a shifted base point `d` is invariant under
+rational points. -/
 theorem weylGauge_apply_finiteRationalEmbedding_mul
     (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
-    (γ : unitaryGroupOf (X).gram) (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) ((X).finiteRationalEmbedding γ * g)
+    (γ : unitaryGroupOf (X).gram) (g d : finiteAdelicUnitaryGroup E (Fin n)) :
+    weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ)
+        ((X).finiteRationalEmbedding γ * g * d)
         (φ.val ((X).finiteRationalEmbedding γ * g)).coords =
-      weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val g).coords := by
-  rw [mem_coindV.1 φ.property, coords_coefficientRep_schurWeightRep_standard,
+      weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords := by
+  rw [mem_coindV.1 φ.property, coords_coefficientRep_schurWeightRep_standard, mul_assoc,
     weylGauge_padicComponents_finiteRationalEmbedding_mul]
 
 omit [IsUltrametricDist F] in
@@ -205,10 +231,9 @@ theorem exists_forall_weylGauge_le
   refine ⟨C, fun g ↦ ?_⟩
   rw [← (X).finiteRationalEmbedding_classRationalPart_mul_rep_mul L (c := Quotient.out)
       (fun q ↦ q.out_eq') g, (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 hφL).2,
-    one_apply, one_smul,
+    one_apply, one_smul, weylGauge_apply_finiteRationalEmbedding_mul,
     weylGauge_padicComponents_mul p σ _ (integralAdelicUnitaryGroup_le_integralOn _
-      (hL.le_integralAdelicUnitaryGroup (Subtype.property _))),
-    weylGauge_apply_finiteRationalEmbedding_mul]
+      (hL.le_integralAdelicUnitaryGroup (Subtype.property _)))]
   exact hC ⟨_, rfl⟩
 
 variable (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n)))
@@ -306,8 +331,10 @@ theorem mem_integralFormsOfLevel_iff_forall_rep {c : Classes → finiteAdelicUni
   refine ⟨fun h q ↦ (hrep q).1 (h (c q)), fun h g ↦ ?_⟩
   -- The gauge of the value is constant on the class `Γ c(q) K` of `g`.
   rw [← (X).finiteRationalEmbedding_classRationalPart_mul_rep_mul K hc g,
-    Φ.weylGauge_apply_mul_of_mem_integralOn p j φ _ (hKp (Subtype.property _)),
-    weylGauge_apply_finiteRationalEmbedding_mul]
-  exact (hrep _).2 (h _)
+    Φ.weylGauge_apply_mul_of_mem_integralOn p j φ _ (hKp (Subtype.property _))]
+  have h1 := Φ.weylGauge_apply_finiteRationalEmbedding_mul p j φ.val
+    ((X).classRationalPart K hc g) (c (DoubleCoset.mk (X).finiteRationalPoints K g)) 1
+  simp only [mul_one] at h1
+  exact h1.trans_le ((hrep _).2 (h _))
 
 end TauCeti.CMType

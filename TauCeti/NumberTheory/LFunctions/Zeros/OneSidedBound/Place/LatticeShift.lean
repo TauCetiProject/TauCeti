@@ -213,91 +213,88 @@ open Classical in
 /-- Helper: at `w ∈ S ∩ D.levelPrimePlaces`, `proj w (levelLatticeShift S l)` scales row `l`
 by `N`. -/
 private theorem coe_proj_levelLatticeShift_of_mem {S : Finset (HeightOneSpectrum (𝓞 E))}
-    (hS : ∀ w ∈ S, w.conjPlace ∉ S) (l : ι) {w : HeightOneSpectrum (𝓞 E)}
+    (l : ι) {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ S) (hπ : w ∈ D.levelPrimePlaces) :
     (finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l) :
       Matrix ι ι (w.adicCompletion E)) =
     Matrix.diagonal fun i ↦ if i = l then (D.N : w.adicCompletion E) else 1 := by
-  have hwc : w.conjPlace ∉ S := hS w hw
+  have hπc : w.conjPlace ∉ D.levelPrimePlaces := D.conjPlace_notMem_levelPrimePlaces hπ
   rw [D.coe_proj_levelLatticeShift]
-  congr 1; funext i; simp [hw, hwc, hπ]
+  congr 1; funext i; simp [hw, hπ, hπc]
 
 open Classical in
 /-- Helper: at `w ∈ S ∩ D.levelPrimePlaces`, `proj w (levelLatticeShift S l)⁻¹` scales row `l`
 by `N⁻¹`. -/
 private theorem coe_proj_levelLatticeShift_inv_of_mem {S : Finset (HeightOneSpectrum (𝓞 E))}
-    (hS : ∀ w ∈ S, w.conjPlace ∉ S) (l : ι) {w : HeightOneSpectrum (𝓞 E)}
+    (l : ι) {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ S) (hπ : w ∈ D.levelPrimePlaces) :
     (finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l)⁻¹ :
       Matrix ι ι (w.adicCompletion E)) =
     Matrix.diagonal fun i ↦ if i = l then (D.N : w.adicCompletion E)⁻¹ else 1 := by
-  have hwc : w.conjPlace ∉ S := hS w hw
+  have hπc : w.conjPlace ∉ D.levelPrimePlaces := D.conjPlace_notMem_levelPrimePlaces hπ
   rw [D.levelLatticeShift_def, finiteAdelicUnitaryGroup.diagonalModification_inv,
     finiteAdelicUnitaryGroup.coe_proj_diagonalModification]
-  congr 1; funext i; simp [hw, hwc, hπ]
+  congr 1; funext i; simp [hw, hπ, hπc]
 
 open Classical in
-/-- Helper: every entry of `proj w ((levelLatticeShift S l)⁻¹ * k * levelLatticeShift S l)` is
-integral at `w ∈ S` for `k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l`. -/
-private theorem proj_inv_levelLatticeShift_mul_mul_mem_integers
-    {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ w ∈ S, w.conjPlace ∉ S)
-    {M : Ideal (𝓞 E)} {l : ι} {k : finiteAdelicUnitaryGroup E ι}
-    (hk : k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l)
-    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ S) (a b : ι) :
-    (finiteAdelicUnitaryGroup.proj E ι w
-      ((D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l) :
-        Matrix ι ι (w.adicCompletion E)) a b ∈ w.adicCompletionIntegers E := by
-  have hwc : w.conjPlace ∉ S := hS w hw
-  have hk_entry (i i' : ι) :
-      (finiteAdelicUnitaryGroup.proj E ι w k : Matrix ι ι (w.adicCompletion E)) i i' ∈
-        w.adicCompletionIntegers E := by
-    rw [finiteAdelicUnitaryGroup.proj_apply]
-    exact finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn
-      (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _
-        (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι M
-          (rowUnitaryLevel_le_principalUnitaryLevel M _ l hk))) (Set.mem_univ w) i i'
-  by_cases hπ : w ∈ D.levelPrimePlaces
-  · have hN_ne : (D.N : w.adicCompletion E) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_N.ne_zero
-    rw [map_mul, map_mul, Units.val_mul, Units.val_mul,
-      D.coe_proj_levelLatticeShift_inv_of_mem hS l hw hπ,
-      D.coe_proj_levelLatticeShift_of_mem hS l hw hπ, Matrix.mul_diagonal, Matrix.diagonal_mul]
-    by_cases ha : a = l
-    · by_cases hb : b = l
-      · subst ha hb; simp only [ite_true]
-        rw [mul_right_comm, inv_mul_cancel₀ hN_ne, one_mul]; exact hk_entry _ _
-      · subst ha; simp only [ite_true, hb, ite_false, mul_one]
-        exact D.inv_N_mul_proj_row_mem_integers hk hπ hb
-    · by_cases hb : b = l
-      · subst hb; simp only [ha, ite_false, one_mul, ite_true]
-        exact Subring.mul_mem _ (hk_entry _ _) (natCast_mem _ D.N)
-      · simp only [ha, hb, ite_false, one_mul, mul_one]; exact hk_entry _ _
-  · have hδ : finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l) = 1 := by
-      refine Units.ext ?_; rw [D.coe_proj_levelLatticeShift]
-      ext i i'; simp [hw, hwc, hπ, Matrix.diagonal_apply, Matrix.one_apply]
-    simp only [map_mul, map_inv, hδ, inv_one, one_mul, mul_one]
-    exact hk_entry _ _
-
-/-- **Integrality of a conjugated row level at `S`.** If `S` contains no conjugate pair, then
-conjugating any element of `rowUnitaryLevel E M (Ideal.span {D.πN}) l` by
-`D.levelLatticeShift S l` yields an element integral at every place of `S`. -/
-theorem inv_levelLatticeShift_mul_mul_mem_integralOn
-    {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ w ∈ S, w.conjPlace ∉ S)
-    {M : Ideal (𝓞 E)} {l : ι} {k : finiteAdelicUnitaryGroup E ι}
+/-- **Integrality of a conjugated row level.** Conjugating any element of
+`rowUnitaryLevel E M (Ideal.span {D.πN}) l` by `D.levelLatticeShift S l` yields an element of
+`integralAdelicUnitaryGroup E ι`. -/
+theorem inv_levelLatticeShift_mul_mul_mem_integralAdelicUnitaryGroup
+    {S : Finset (HeightOneSpectrum (𝓞 E))} {M : Ideal (𝓞 E)} {l : ι}
+    {k : finiteAdelicUnitaryGroup E ι}
     (hk : k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l) :
     (D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l ∈
-      finiteAdelicUnitaryGroup.integralOn E ι (S : Set _) := by
-  rw [finiteAdelicUnitaryGroup.mem_integralOn_iff]
-  intro w hw
-  refine (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff
-    (w.adicCompletionIntegers E).toSubring).2 ⟨?_, ?_⟩
-  · exact D.proj_inv_levelLatticeShift_mul_mul_mem_integers hS hk hw
-  · intro a b
-    have hinv_eq : (finiteAdelicUnitaryGroup.proj E ι w
-        ((D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l))⁻¹ =
-        finiteAdelicUnitaryGroup.proj E ι w
-          ((D.levelLatticeShift S l)⁻¹ * k⁻¹ * D.levelLatticeShift S l) := by
-      rw [← map_inv]; congr 1; group
-    rw [hinv_eq]
-    exact D.proj_inv_levelLatticeShift_mul_mul_mem_integers hS (inv_mem hk) hw a b
+      integralAdelicUnitaryGroup E ι := by
+  have h_entry {k' : finiteAdelicUnitaryGroup E ι}
+      (hk' : k' ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l)
+      {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ S) (hπ : w ∈ D.levelPrimePlaces) (a b : ι) :
+      (finiteAdelicUnitaryGroup.proj E ι w
+        ((D.levelLatticeShift S l)⁻¹ * k' * D.levelLatticeShift S l) :
+          Matrix ι ι (w.adicCompletion E)) a b ∈ w.adicCompletionIntegers E := by
+    have hk_entry (i i' : ι) :
+        (finiteAdelicUnitaryGroup.proj E ι w k' : Matrix ι ι (w.adicCompletion E)) i i' ∈
+          w.adicCompletionIntegers E := by
+      rw [finiteAdelicUnitaryGroup.proj_apply]
+      exact finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn
+        (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn Set.univ
+          (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι M
+            (rowUnitaryLevel_le_principalUnitaryLevel M _ l hk'))) (Set.mem_univ w) i i'
+    rw [map_mul, map_mul, Units.val_mul, Units.val_mul,
+      D.coe_proj_levelLatticeShift_inv_of_mem l hw hπ,
+      D.coe_proj_levelLatticeShift_of_mem l hw hπ, Matrix.mul_diagonal, Matrix.diagonal_mul]
+    by_cases ha : a = l <;> by_cases hb : b = l
+    · subst ha hb; simpa only [ite_true, mul_right_comm,
+        inv_mul_cancel₀ (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : w.adicCompletion E) ≠ 0),
+        one_mul] using hk_entry _ _
+    · subst ha; simpa only [ite_true, hb, ite_false, mul_one] using
+        D.inv_N_mul_proj_row_mem_integers hk' hπ hb
+    · subst hb; simpa only [ha, ite_false, one_mul, ite_true] using
+        mul_mem (hk_entry _ _) (natCast_mem (w.adicCompletionIntegers E) D.N)
+    · simpa only [ha, hb, ite_false, one_mul, mul_one] using hk_entry _ _
+  have hSπ : (D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l ∈
+      finiteAdelicUnitaryGroup.integralOn E ι ((S ∩ D.levelPrimePlaces : Finset _) : Set _) := by
+    refine finiteAdelicUnitaryGroup.mem_integralOn_iff.mpr fun w hw ↦ ?_
+    obtain ⟨hwS, hwπ⟩ := Finset.mem_inter.mp hw
+    refine (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff
+      (w.adicCompletionIntegers E).toSubring).2 ⟨h_entry hk hwS hwπ, fun a b ↦ ?_⟩
+    rw [← map_inv, show ((D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l)⁻¹ =
+      (D.levelLatticeShift S l)⁻¹ * k⁻¹ * D.levelLatticeShift S l by group]
+    exact h_entry (inv_mem hk) hwS hwπ a b
+  rw [← finiteAdelicUnitaryGroup.integralOn_univ, finiteAdelicUnitaryGroup.mem_integralOn_iff]
+  intro w _
+  by_cases hw : w ∈ S ∩ D.levelPrimePlaces
+  · exact finiteAdelicUnitaryGroup.mem_integralOn_iff.mp hSπ w hw
+  · by_cases hwc : w.conjPlace ∈ S ∩ D.levelPrimePlaces
+    · rw [← finiteAdelicUnitaryGroup.integralOn_preimage_conjPlace] at hSπ
+      exact finiteAdelicUnitaryGroup.mem_integralOn_iff.mp hSπ w hwc
+    · have hδ : finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l) = 1 := by
+        refine Units.ext ?_; rw [D.coe_proj_levelLatticeShift]
+        ext i i'; simp [hw, hwc, Matrix.diagonal_apply, Matrix.one_apply]
+      simp only [map_mul, map_inv, hδ, inv_one, one_mul, mul_one]
+      exact finiteAdelicUnitaryGroup.mem_integralOn_iff.mp
+        (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _
+          (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι M
+            (rowUnitaryLevel_le_principalUnitaryLevel M _ l hk))) w (Set.mem_univ w)
 
 end TauCeti.OneSidedBound.AdmissibleData
