@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Calculus.Superform.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Basis.Fin
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
@@ -38,12 +40,12 @@ the determinant, that is through the Haar measure of the basis.
 * `Module.Basis.superformIntegral_smul_continuousDet`: the integral of
   `f d'x₁ ∧ d''x₁ ∧ ⋯ ∧ d'x_r ∧ d''x_r` is `∫ f dx`.
 * `Module.Basis.superformIntegral_add`, `Module.Basis.superformIntegral_smul`: linearity on
-  superforms with integrable coefficients. The coefficient of a continuous superform with compact support is integrable
-  (`Module.Basis.integrable_apply_interleave`).
+  superforms with integrable coefficients. The coefficient of a continuous superform with compact
+  support is integrable (`Module.Basis.integrable_apply_interleave`).
 * `Module.Basis.superformIntegral_superformPullback`: the change of variables along an affine map.
 * `Module.Basis.superformIntegral_eq_abs_det_smul`: the dependence on the basis.
-* `Module.Basis.superformIntegral_extDerivAlong`: Stokes' theorem, `∫ d'β = 0` and `∫ d''β = 0` for
-  a `C¹` superform `β` with compact support.
+* `Module.Basis.superformIntegral_extDerivAlong_eq_zero`: Stokes' theorem, `∫ d'β = 0` and
+  `∫ d''β = 0` for a `C¹` superform `β` with compact support.
 * `Module.Basis.superformIntegral_pairedWedge_extDerivAlong`: integration by parts for `d'` and
   `d''`, for a `C¹` superform with compact support and one that is `C¹` near this support.
 
@@ -161,7 +163,7 @@ theorem superformIntegral_eq_abs_det_smul (b' : Basis (Fin r) ℝ E)
 /-- **Stokes' theorem for superforms.** The integral of the exterior derivative along any linear map
 `P : E × E → E`, in particular of `d'β` and of `d''β`, vanishes for a `C¹` superform `β` with
 compact support. -/
-theorem superformIntegral_extDerivAlong {m : ℕ} (h : r * 2 = m + 1) (P : E × E →L[ℝ] E)
+theorem superformIntegral_extDerivAlong_eq_zero {m : ℕ} (h : r * 2 = m + 1) (P : E × E →L[ℝ] E)
     {β : E → (E × E) [⋀^Fin m]→L[ℝ] F} (hβ : ContDiff ℝ 1 β) (hc : HasCompactSupport β) :
     b.superformIntegral h (P.extDerivAlong β) = 0 :=
   P.integral_extDerivAlong_eq_zero hβ hc _

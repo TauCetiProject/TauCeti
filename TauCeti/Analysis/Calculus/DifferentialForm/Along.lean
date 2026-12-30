@@ -7,14 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import TauCeti.Algebra.Ring.NegOnePow
-import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
-import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 
 /-!
 # The exterior derivative along a linear map
@@ -37,6 +31,8 @@ the same functions, for all `P` and `Q`.
 
 * `ContinuousLinearMap.extDerivAlong`: the exterior derivative `D_P` along a continuous linear map
   `P`.
+* `ContinuousLinearMap.extDerivAlongCLM`: the value `D_P ω x` as a continuous linear function of the
+  derivative of `ω` at `x`.
 
 ## Main results
 
@@ -45,17 +41,16 @@ the same functions, for all `P` and `Q`.
   `ContinuousLinearMap.extDerivAlong_anticomm`: `D_P ∘ D_P = 0` and `D_P ∘ D_Q = -D_Q ∘ D_P`.
 * `ContinuousLinearMap.extDerivAlong_pairedWedge`: the Leibniz rule.
 * `DifferentiableAt.extDerivAlong_pullback`: compatibility with pullbacks.
-* `ContinuousLinearMap.integral_extDerivAlong_eq_zero`: the integral of `D_P ω` vanishes if `ω` is
-  `C¹` with compact support.
-* `ContinuousLinearMap.integral_pairedWedge_extDerivAlong`: integration by parts for `C¹` functions,
-  one of them compactly supported.
+
+Stokes' theorem and integration by parts for `D_P` are in
+`TauCeti.Analysis.Calculus.DifferentialForm.Integral`.
 -/
 
 public section
 
 noncomputable section
 
-open ContinuousAlternatingMap MeasureTheory TauCeti
+open ContinuousAlternatingMap TauCeti
 open scoped Topology
 
 namespace ContinuousLinearMap
@@ -100,13 +95,14 @@ theorem extDerivAlong_constOfIsEmpty (P : V →L[𝕜] E) (f : E → F) (x : E) 
 
 /-- The continuous linear map sending the derivative of `ω` at a point to the value of
 `extDerivAlong P ω` there. -/
-private def extDerivAlongCLM (P : V →L[𝕜] E) :
+def extDerivAlongCLM (P : V →L[𝕜] E) :
     (E →L[𝕜] V [⋀^Fin n]→L[𝕜] F) →L[𝕜] V [⋀^Fin (n + 1)]→L[𝕜] F :=
   alternatizeUncurryFinCLM 𝕜 V F ∘L (ContinuousLinearMap.compL 𝕜 V E (V [⋀^Fin n]→L[𝕜] F)).flip P
 
-private theorem extDerivAlongCLM_apply_fderiv (P : V →L[𝕜] E) (ω : E → V [⋀^Fin n]→L[𝕜] F)
-    (x : E) : extDerivAlongCLM P (fderiv 𝕜 ω x) = extDerivAlong P ω x := by
-  simp [extDerivAlongCLM, extDerivAlong]
+@[simp]
+theorem extDerivAlongCLM_apply (P : V →L[𝕜] E) (A : E →L[𝕜] V [⋀^Fin n]→L[𝕜] F) :
+    extDerivAlongCLM P A = alternatizeUncurryFin (A ∘L P) := by
+  simp [extDerivAlongCLM]
 
 /-! ### Linearity -/
 
@@ -151,7 +147,7 @@ theorem _root_.Filter.EventuallyEq.extDerivAlong_eq (P : V →L[𝕜] E) (h : ω
 
 theorem _root_.ContDiffAt.extDerivAlong (P : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
     (hs : s + 1 ≤ r) : ContDiffAt 𝕜 s (extDerivAlong P ω) x := by
-  simpa only [Function.comp_def, extDerivAlongCLM_apply_fderiv] using
+  simpa only [Function.comp_def, extDerivAlongCLM_apply, ← extDerivAlong_def] using
     (extDerivAlongCLM P).contDiff.contDiffAt.comp x (hω.fderiv_right hs)
 
 theorem _root_.ContDiff.extDerivAlong (P : V →L[𝕜] E) (hω : ContDiff 𝕜 r ω) (hs : s + 1 ≤ r) :
@@ -253,7 +249,8 @@ variable {E V F₁ F₂ F₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The Leibniz rule for the exterior derivative along a linear map**:
 `D_P (φ ∧ ψ) = D_P φ ∧ ψ + (-1) ^ k • φ ∧ D_P ψ` at every point where `φ`, of degree `k`, and `ψ`
-are differentiable. The degrees `k + 1 + l` and `k + (l + 1)` are identified with `k + l + 1` by `Fin.cast`. -/
+are differentiable. The degrees `k + 1 + l` and `k + (l + 1)` are identified with `k + l + 1` by
+`Fin.cast`. -/
 theorem extDerivAlong_pairedWedge (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     (hφ : DifferentiableAt ℝ φ x) (hψ : DifferentiableAt ℝ ψ x) (v : Fin (k + l + 1) → V) :
     extDerivAlong P (fun y ↦ pairedWedge μ μ.continuous₂ (φ y) (ψ y)) x v =
@@ -273,75 +270,5 @@ theorem extDerivAlong_pairedWedge (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ 
   exact h
 
 end Wedge
-
-section Integral
-
-variable {E V F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ} {ω : E → V [⋀^Fin n]→L[ℝ] F}
-  {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- **Stokes' theorem for the exterior derivative along a linear map.** If `ω` is `C¹` with compact
-support, then every coefficient of `D_P ω` has integral zero. -/
-theorem integral_extDerivAlong_eq_zero (P : V →L[ℝ] E) (hω : ContDiff ℝ 1 ω)
-    (hc : HasCompactSupport ω) (v : Fin (n + 1) → V) : ∫ x, extDerivAlong P ω x v ∂μ = 0 := by
-  by_cases hF : CompleteSpace F
-  swap
-  · exact integral_of_not_completeSpace hF
-  -- On a space of infinite dimension only the zero function is continuous with compact support.
-  rcases hc.eq_zero_or_finiteDimensional ℝ hω.continuous with rfl | _
-  · simp
-  have h := (ContinuousAlternatingMap.apply ℝ V F v ∘L extDerivAlongCLM P).integral_comp_comm
-    ((hω.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (μ := μ)
-      (hc.fderiv (𝕜 := ℝ)))
-  rw [integral_fderiv_eq_zero_of_hasCompactSupport hω hc, _root_.map_zero] at h
-  simpa [extDerivAlongCLM_apply_fderiv] using h
-
-/-- **Integration by parts for the exterior derivative along a linear map.** If `ψ` is `C¹` with
-compact support and `φ`, of degree `k`, is `C¹` at every point of the support of `ψ`, then the
-coefficients of `φ ∧ D_P ψ` have the integrals of those of
-`(-1) ^ (k + 1) • D_P φ ∧ ψ`. The degrees `k + 1 + l` and `k + (l + 1)` are identified with
-`k + l + 1` by `Fin.cast`. -/
-theorem integral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedAddCommGroup F₁]
-    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] {k l : ℕ} (P : V →L[ℝ] E)
-    (B : F₁ →L[ℝ] F₂ →L[ℝ] F) {φ : E → V [⋀^Fin k]→L[ℝ] F₁} {ψ : E → V [⋀^Fin l]→L[ℝ] F₂}
-    (hφ : ∀ x ∈ tsupport ψ, ContDiffAt ℝ 1 φ x) (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ)
-    (v : Fin (k + l + 1) → V) :
-    ∫ x, pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x)
-        (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) ∂μ =
-      (-1 : ℝ) ^ (k + 1) • ∫ x, pairedWedge B B.continuous₂ (extDerivAlong P φ x) (ψ x)
-        (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega)) ∂μ := by
-  rcases hc.eq_zero_or_finiteDimensional ℝ hψ.continuous with rfl | _
-  · simp
-  -- A globally `C¹` function `Φ` equal to `φ` near the support of `ψ` gives the same integrands.
-  obtain ⟨Φ, hΦ, -, hΦφ⟩ := hc.isCompact.exists_contDiff_eventuallyEq 1 hφ
-  have hΦ₁ (x : E) : pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x) =
-      pairedWedge B B.continuous₂ (Φ x) (extDerivAlong P ψ x) := by
-    by_cases hx : x ∈ tsupport ψ
-    · rw [(hΦφ x hx).eq_of_nhds]
-    · simp [(notMem_tsupport_iff_eventuallyEq.1 hx).extDerivAlong_eq P]
-  have hΦ₂ (x : E) : pairedWedge B B.continuous₂ (extDerivAlong P φ x) (ψ x) =
-      pairedWedge B B.continuous₂ (extDerivAlong P Φ x) (ψ x) := by
-    by_cases hx : x ∈ tsupport ψ
-    · rw [(hΦφ x hx).extDerivAlong_eq P]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
-  simp only [hΦ₁, hΦ₂]
-  have hw : ContDiff ℝ 1 fun x ↦ pairedWedge B B.continuous₂ (Φ x) (ψ x) :=
-    contDiff_const.pairedWedge hΦ hψ
-  have h0 := integral_extDerivAlong_eq_zero (μ := μ) P hw
-    (hc.pairedWedge_left (μ := fun _ ↦ B)) v
-  simp only [extDerivAlong_pairedWedge P B (hΦ.differentiable one_ne_zero _)
-    (hψ.differentiable one_ne_zero _)] at h0
-  have h1 := B.integrable_pairedWedge_apply (μ := μ)
-    (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega))
-    (hΦ.extDerivAlong P (s := 0) (by simp)).continuous.continuousOn hψ.continuous hc
-  have h2 := B.integrable_pairedWedge_apply (μ := μ)
-    (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) hΦ.continuous.continuousOn
-    (hψ.extDerivAlong P (s := 0) (by simp)).continuous (hc.extDerivAlong P)
-  rw [integral_add h1 (h2.fun_smul _), integral_smul] at h0
-  simpa [neg_one_pow_smul_neg_one_pow_smul, pow_succ] using
-    congrArg ((-1 : ℝ) ^ k • ·) (eq_neg_of_add_eq_zero_right h0)
-
-end Integral
 
 end ContinuousLinearMap

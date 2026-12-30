@@ -136,10 +136,30 @@ namespace IsSuperformOn
 theorem mono {V : Set E} (h : IsSuperformOn p q α U) (hV : V ⊆ U) : IsSuperformOn p q α V :=
   ⟨h.contDiffOn.mono hV, fun x hx ↦ h.mem_bidegree x (hV hx)⟩
 
+/-- Being a superform on `U` depends only on the values on `U`. -/
+theorem congr (hα : IsSuperformOn p q α U) (h : EqOn β α U) : IsSuperformOn p q β U :=
+  ⟨hα.contDiffOn.congr h, fun x hx ↦ h hx ▸ hα.mem_bidegree x hx⟩
+
+theorem zero : IsSuperformOn p q (0 : E → (E × E) [⋀^Fin n]→L[𝕜] F) U :=
+  ⟨contDiffOn_const, fun _ _ ↦ Submodule.zero_mem _⟩
+
 theorem add (hα : IsSuperformOn p q α U) (hβ : IsSuperformOn p q β U) :
     IsSuperformOn p q (fun x ↦ α x + β x) U :=
   ⟨hα.contDiffOn.add hβ.contDiffOn, fun x hx ↦
     Submodule.add_mem _ (hα.mem_bidegree x hx) (hβ.mem_bidegree x hx)⟩
+
+theorem neg (hα : IsSuperformOn p q α U) : IsSuperformOn p q (fun x ↦ -α x) U :=
+  ⟨hα.contDiffOn.neg, fun x hx ↦ Submodule.neg_mem _ (hα.mem_bidegree x hx)⟩
+
+theorem sub (hα : IsSuperformOn p q α U) (hβ : IsSuperformOn p q β U) :
+    IsSuperformOn p q (fun x ↦ α x - β x) U :=
+  ⟨hα.contDiffOn.sub hβ.contDiffOn, fun x hx ↦
+    Submodule.sub_mem _ (hα.mem_bidegree x hx) (hβ.mem_bidegree x hx)⟩
+
+theorem sum {κ : Type*} {s : Finset κ} {α : κ → E → (E × E) [⋀^Fin n]→L[𝕜] F}
+    (hα : ∀ i ∈ s, IsSuperformOn p q (α i) U) : IsSuperformOn p q (fun x ↦ ∑ i ∈ s, α i x) U :=
+  ⟨.sum fun i hi ↦ (hα i hi).contDiffOn, fun x hx ↦
+    Submodule.sum_mem _ fun i hi ↦ (hα i hi).mem_bidegree x hx⟩
 
 /-- The product of a superform with a smooth function is a superform of the same bidegree. -/
 theorem smul {f : E → 𝕜} (hα : IsSuperformOn p q α U) (hf : ContDiffOn 𝕜 ∞ f U) :
@@ -255,7 +275,7 @@ theorem superformPullback_add (f : E' →ᴬ[𝕜] E) (α β : E → (E × E) [�
   simp
 
 @[simp]
-theorem superformPullback_smul (f : E' →ᴬ[𝕜] E) (c : 𝕜) (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
+theorem superformPullback_const_smul (f : E' →ᴬ[𝕜] E) (c : 𝕜) (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
     f.superformPullback (c • α) = c • f.superformPullback α := by
   ext x v
   simp

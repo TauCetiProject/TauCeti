@@ -24,8 +24,8 @@ The absolute value of the coefficient needs no sign: the Haar measure of a basis
 `|ω(b)|` does not depend on `b` (`Module.Basis.addHaar_withDensity_ofReal_abs_apply_eq`). This is
 the density `|ω|` of a top-degree form, which may be computed in any basis.
 
-For a measure finite on compact sets, the coefficients of the paired wedge `ω ∧ η` of two families of
-alternating forms are integrable if `η` is continuous with compact support and `ω` is continuous on
+For a measure finite on compact sets, the coefficients of the paired wedge `ω ∧ η` of two families
+of alternating forms are integrable if `η` is continuous with compact support and `ω` is continuous on
 the support of `η` (`ContinuousLinearMap.integrable_pairedWedge_apply`). The case of real-valued
 forms is `TauCeti.integrable_wedge_apply`.
 -/

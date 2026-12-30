@@ -10,10 +10,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
+public import TauCeti.Analysis.Calculus.DifferentialForm.Along
 import TauCeti.Algebra.Ring.NegOnePow
-import TauCeti.Analysis.Calculus.DifferentialForm.Along
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 
 /-!
 # Compactly supported exact top forms on a vector space
@@ -23,10 +27,12 @@ coefficient integrates to zero against the Haar measure of any basis
 (`Module.Basis.integral_extDeriv_eq_zero`); the form may take values in any normed space.
 Integration by parts for forms is the identity `∫ dφ ∧ ψ = -(-1) ^ k ∫ φ ∧ dψ` for real-valued
 forms, where `ψ` is `C¹` with compact support and `φ`, of degree `k`, is `C¹` at every point of the
-support of `ψ` (`Module.Basis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv`). Both are the cases
-`P = id` of the results for the exterior derivative along a linear map `P`,
+support of `ψ` (`Module.Basis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv`). Both are the
+cases `P = id` of the results for the exterior derivative along a linear map `P : V → E`
+(`ContinuousLinearMap.extDerivAlong`) and forms on `V` depending on a point of `E`,
 `ContinuousLinearMap.integral_extDerivAlong_eq_zero` and
-`ContinuousLinearMap.integral_pairedWedge_extDerivAlong`.
+`ContinuousLinearMap.integral_pairedWedge_extDerivAlong`. The latter holds for the paired wedge of
+vector-valued forms.
 
 The integral of a wedge `ω ∧ η` with `η` vanishing outside a set `K` is bounded by a constant
 depending only on the evaluation vectors times `sup ‖η‖ ∫_K ‖ω‖`
@@ -40,6 +46,82 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+
+namespace ContinuousLinearMap
+
+open ContinuousAlternatingMap TauCeti
+
+section Integral
+
+variable {E V F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ} {ω : E → V [⋀^Fin n]→L[ℝ] F}
+  {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **Stokes' theorem for the exterior derivative along a linear map.** If `ω` is `C¹` with compact
+support, then every coefficient of `D_P ω` has integral zero. -/
+theorem integral_extDerivAlong_eq_zero (P : V →L[ℝ] E) (hω : ContDiff ℝ 1 ω)
+    (hc : HasCompactSupport ω) (v : Fin (n + 1) → V) : ∫ x, extDerivAlong P ω x v ∂μ = 0 := by
+  by_cases hF : CompleteSpace F
+  swap
+  · exact integral_of_not_completeSpace hF
+  -- On a space of infinite dimension only the zero function is continuous with compact support.
+  rcases hc.eq_zero_or_finiteDimensional ℝ hω.continuous with rfl | _
+  · simp
+  have h := (ContinuousAlternatingMap.apply ℝ V F v ∘L extDerivAlongCLM P).integral_comp_comm
+    ((hω.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (μ := μ)
+      (hc.fderiv (𝕜 := ℝ)))
+  rw [integral_fderiv_eq_zero_of_hasCompactSupport hω hc, _root_.map_zero] at h
+  simpa [← extDerivAlong_def] using h
+
+/-- **Integration by parts for the exterior derivative along a linear map.** If `ψ` is `C¹` with
+compact support and `φ`, of degree `k`, is `C¹` at every point of the support of `ψ`, then the
+coefficients of `φ ∧ D_P ψ` have the integrals of those of
+`(-1) ^ (k + 1) • D_P φ ∧ ψ`. The degrees `k + 1 + l` and `k + (l + 1)` are identified with
+`k + l + 1` by `Fin.cast`. -/
+theorem integral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] {k l : ℕ} (P : V →L[ℝ] E)
+    (B : F₁ →L[ℝ] F₂ →L[ℝ] F) {φ : E → V [⋀^Fin k]→L[ℝ] F₁} {ψ : E → V [⋀^Fin l]→L[ℝ] F₂}
+    (hφ : ∀ x ∈ tsupport ψ, ContDiffAt ℝ 1 φ x) (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ)
+    (v : Fin (k + l + 1) → V) :
+    ∫ x, pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x)
+        (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) ∂μ =
+      (-1 : ℝ) ^ (k + 1) • ∫ x, pairedWedge B B.continuous₂ (extDerivAlong P φ x) (ψ x)
+        (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega)) ∂μ := by
+  rcases hc.eq_zero_or_finiteDimensional ℝ hψ.continuous with rfl | _
+  · simp
+  -- A globally `C¹` function `Φ` equal to `φ` near the support of `ψ` gives the same integrands.
+  obtain ⟨Φ, hΦ, -, hΦφ⟩ := hc.isCompact.exists_contDiff_eventuallyEq 1 hφ
+  have hΦ₁ (x : E) : pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x) =
+      pairedWedge B B.continuous₂ (Φ x) (extDerivAlong P ψ x) := by
+    by_cases hx : x ∈ tsupport ψ
+    · rw [(hΦφ x hx).eq_of_nhds]
+    · simp [(notMem_tsupport_iff_eventuallyEq.1 hx).extDerivAlong_eq P]
+  have hΦ₂ (x : E) : pairedWedge B B.continuous₂ (extDerivAlong P φ x) (ψ x) =
+      pairedWedge B B.continuous₂ (extDerivAlong P Φ x) (ψ x) := by
+    by_cases hx : x ∈ tsupport ψ
+    · rw [(hΦφ x hx).extDerivAlong_eq P]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  simp only [hΦ₁, hΦ₂]
+  have hw : ContDiff ℝ 1 fun x ↦ pairedWedge B B.continuous₂ (Φ x) (ψ x) :=
+    contDiff_const.pairedWedge hΦ hψ
+  have h0 := integral_extDerivAlong_eq_zero (μ := μ) P hw
+    (hc.pairedWedge_left (μ := fun _ ↦ B)) v
+  simp only [extDerivAlong_pairedWedge P B (hΦ.differentiable one_ne_zero _)
+    (hψ.differentiable one_ne_zero _)] at h0
+  have h1 := B.integrable_pairedWedge_apply (μ := μ)
+    (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega))
+    (hΦ.extDerivAlong P (s := 0) (by simp)).continuous.continuousOn hψ.continuous hc
+  have h2 := B.integrable_pairedWedge_apply (μ := μ)
+    (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) hΦ.continuous.continuousOn
+    (hψ.extDerivAlong P (s := 0) (by simp)).continuous (hc.extDerivAlong P)
+  rw [integral_add h1 (h2.fun_smul _), integral_smul] at h0
+  simpa [neg_one_pow_smul_neg_one_pow_smul, pow_succ] using
+    congrArg ((-1 : ℝ) ^ k • ·) (eq_neg_of_add_eq_zero_right h0)
+
+end Integral
+
+end ContinuousLinearMap
 
 namespace TauCeti
 
@@ -58,9 +140,9 @@ theorem _root_.Module.Basis.integral_extDeriv_eq_zero {E : Type*}
   simpa using (ContinuousLinearMap.id ℝ E).integral_extDerivAlong_eq_zero (μ := b.addHaar) hω hc b
 
 open ContinuousAlternatingMap in
-/-- **Integration by parts for differential forms.** Let `φ` and `ψ` be real-valued forms of degrees `k`
-and `l` on a space of dimension `N = k + l + 1`. If `ψ` is `C¹` with compact support and `φ` is `C¹`
-at every point of the support of `ψ`, then
+/-- **Integration by parts for differential forms.** Let `φ` and `ψ` be real-valued forms of
+degrees `k` and `l` on a space of dimension `N = k + l + 1`. If `ψ` is `C¹` with compact support and
+`φ` is `C¹` at every point of the support of `ψ`, then
 `∫ dφ ∧ ψ = -(-1) ^ k ∫ φ ∧ dψ`. The top-degree coefficients are taken on a basis `b` and
 integrated against its Haar measure; the degrees `k + 1 + l` and `k + (l + 1)` of the two wedges
 are identified with `N` by `Fin.cast`. -/
