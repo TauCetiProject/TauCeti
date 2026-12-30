@@ -16,7 +16,8 @@ these axioms that Mathlib does not state: the component at the unit object is fo
 composite of the unitors, the inverse components are again monoidal and natural in `U`, and
 contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is moved out. It also
 gives basic facts about the Drinfeld centre: its forgetful functor is faithful, and its braiding is
-computed by half-braidings.
+computed by half-braidings, and two of its objects are equal when their underlying objects are equal
+compatibly with the half-braidings.
 
 ## Main declarations
 
@@ -34,6 +35,8 @@ computed by half-braidings.
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
   moving `X` to the right of `V`;
 * `CategoryTheory.Center.instFaithfulForget`: the forgetful functor from the centre is faithful;
+* `CategoryTheory.Center.obj_ext`: two objects of the centre are equal when their underlying
+  objects are equal compatibly with the half-braidings;
 * `CategoryTheory.Center.mkIso`: an isomorphism in the centre from an isomorphism of underlying
   objects commuting with the half-braidings;
 * `CategoryTheory.Center.braiding_hom_f'` and `CategoryTheory.Center.braiding_inv_f'`: the
@@ -146,6 +149,20 @@ namespace Center
 its underlying morphism. -/
 instance instFaithfulForget : (forget C).Faithful where
   map_injective h := ext _ _ h
+
+/-- Two objects of the centre are equal when their underlying objects are equal and the
+identification `eqToHom h` of the underlying objects commutes with their half-braidings. -/
+theorem obj_ext {X Y : Center C} (h : X.1 = Y.1)
+    (hβ : ∀ U, eqToHom h ▷ U ≫ (Y.2.β U).hom = (X.2.β U).hom ≫ U ◁ eqToHom h) : X = Y := by
+  obtain ⟨X, a⟩ := X
+  obtain ⟨Y, b⟩ := Y
+  dsimp only at h
+  subst h
+  have hab : a.β = b.β := funext fun U ↦ Iso.ext (by simpa using (hβ U).symm)
+  cases a
+  cases b
+  cases hab
+  rfl
 
 /-- Construct an isomorphism in the Drinfeld centre from an isomorphism of underlying objects
 commuting with the half-braidings. Unlike `CategoryTheory.Center.isoMk`, whose inverse has

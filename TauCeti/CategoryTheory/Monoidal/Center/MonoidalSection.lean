@@ -30,16 +30,20 @@ by its half-braidings: changing the comparison maps of a section by a natural au
 identity functor of `C` that is not monoidal gives a different monoidal functor with the same
 half-braidings. No linearity or other structure on `C` is used.
 
+The braiding axioms for a section are checked with Mathlib's
+`CategoryTheory.BraidedCategory.ofFaithful`, applied to the section itself, which is faithful
+because it lies over the identity functor.
+
 ## Main declarations
 
-* `CategoryTheory.Center.MonoidalSection`: monoidal sections of the forgetful functor;
-* `CategoryTheory.Center.MonoidalSection.toBraidedCategory`: the braiding given by a section;
-* `CategoryTheory.Center.MonoidalSection.ofBraidedCategory`: the section `ofBraided C` given by a
+* `TauCeti.MonoidalSection`: monoidal sections of the forgetful functor;
+* `TauCeti.MonoidalSection.toBraidedCategory`: the braiding given by a section;
+* `CategoryTheory.BraidedCategory.toMonoidalSection`: the section `ofBraided C` given by a
   braiding;
-* `CategoryTheory.Center.braidedCategoryEquivMonoidalSection`: the bijection between braidings on
-  `C` and monoidal sections of `Center.forget C`;
-* `CategoryTheory.Center.MonoidalSection.ofBraidedCategory_reverseBraiding_toFunctor`: the section
-  of the reverse braiding is `ofBraidedRev C`.
+* `TauCeti.braidedCategoryEquivMonoidalSection`: the bijection between braidings on `C` and
+  monoidal sections of `Center.forget C`;
+* `CategoryTheory.BraidedCategory.toMonoidalSection_reverseBraiding_toFunctor`: the section of the
+  reverse braiding is `ofBraidedRev C`.
 
 ## References
 
@@ -58,7 +62,7 @@ open CategoryTheory MonoidalCategory BraidedCategory Functor.LaxMonoidal
 
 universe v u
 
-namespace CategoryTheory.Center
+namespace TauCeti
 
 variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 
@@ -72,7 +76,7 @@ structure MonoidalSection where
   /-- The monoidal structure of a monoidal section. -/
   [monoidal : toFunctor.Monoidal]
   /-- A monoidal section lies over the identity functor of `C`. -/
-  toFunctor_comp_forget : toFunctor ⋙ forget C = 𝟭 C
+  toFunctor_comp_forget : toFunctor ⋙ Center.forget C = 𝟭 C
   /-- The unit comparison map of a monoidal section has underlying morphism the identity. -/
   ε_f : (ε toFunctor).f = eqToHom (Functor.congr_obj toFunctor_comp_forget (𝟙_ C)).symm
   /-- The tensor comparison maps of a monoidal section have underlying morphisms the
@@ -86,80 +90,40 @@ namespace MonoidalSection
 
 attribute [instance] monoidal
 
+attribute [simp] toFunctor_comp_forget
+
 variable {C}
 
-section Transport
+section Adapters
 
-/-! The half-braiding `a` of an object `A` read on an object `X` equal to `A`, and the facts about
-it used below. Each is proved by substituting the equation `A = X`. -/
+/-! Two facts about a half-braiding read through equations of objects, each proved by
+substituting the equations. They adapt the equations of a section to `Center.obj_ext` and to the
+compatibility condition of `BraidedCategory.ofFaithful`. -/
 
-variable {X A : C}
-
-/-- A half-braiding `a` on `A`, read on an object `X` equal to `A`. -/
-private def transportβ (a : HalfBraiding A) (hA : A = X) (U : C) : X ⊗ U ≅ U ⊗ X :=
-  whiskerRightIso (eqToIso hA.symm) U ≪≫ a.β U ≪≫ whiskerLeftIso U (eqToIso hA)
-
-private theorem transportβ_hom (a : HalfBraiding A) (hA : A = X) (U : C) :
-    (transportβ a hA U).hom = eqToHom hA.symm ▷ U ≫ (a.β U).hom ≫ U ◁ eqToHom hA :=
-  (rfl)
-
-private theorem transportβ_rfl (a : HalfBraiding X) (U : C) : transportβ a rfl U = a.β U := by
-  ext
-  simp [transportβ_hom]
-
-private theorem transportβ_ext {B : C} (a : HalfBraiding A) (b : HalfBraiding B) (hA : A = X)
-    (hB : B = X) (h : ∀ U, (transportβ a hA U).hom = (transportβ b hB U).hom) :
-    (⟨A, a⟩ : Center C) = ⟨B, b⟩ := by
+private theorem obj_eq_of_braiding {A B : Center C} {X : C} (hA : A.1 = X) (hB : B.1 = X)
+    (h : ∀ U, eqToHom hA.symm ▷ U ≫ (A.2.β U).hom ≫ U ◁ eqToHom hA =
+      eqToHom hB.symm ▷ U ≫ (B.2.β U).hom ≫ U ◁ eqToHom hB) :
+    A = B := by
+  obtain ⟨A, a⟩ := A
+  obtain ⟨B, b⟩ := B
+  dsimp only at hA hB h
   subst hA hB
-  simp only [transportβ_hom, eqToHom_refl, id_whiskerRight, whiskerLeft_id, Category.id_comp,
-    Category.comp_id] at h
-  have hβ : a.β = b.β := funext fun U ↦ Iso.ext (h U)
-  cases a
-  cases b
-  cases hβ
-  rfl
+  exact Center.obj_ext rfl fun U ↦ by simpa using (h U).symm
 
-private theorem transportβ_naturality (a : HalfBraiding A) (hA : A = X) {U U' : C}
-    (f : U ⟶ U') : X ◁ f ≫ (transportβ a hA U').hom = (transportβ a hA U).hom ≫ f ▷ X := by
-  subst hA
-  simp [transportβ_hom]
+private theorem eqToHom_comp_braiding {A B P Q X Y : C} (a : HalfBraiding A) (hA : A = X)
+    (hB : B = Y) (hP : P = X ⊗ Y) (hQ : Q = Y ⊗ X) :
+    eqToHom ((congrArg₂ (· ⊗ ·) hA hB).trans hP.symm) ≫
+        eqToHom hP ≫ (eqToHom hA.symm ▷ Y ≫ (a.β Y).hom ≫ Y ◁ eqToHom hA) ≫ eqToHom hQ.symm =
+      (a.β B).hom ≫ eqToHom ((congrArg₂ (· ⊗ ·) hB hA).trans hQ.symm) := by
+  subst hA hB hP hQ
+  simp
 
-private theorem transportβ_naturality_left {X' A' : C} (f : X ⟶ X') (a : HalfBraiding A)
-    (a' : HalfBraiding A') (hA : A = X) (hA' : A' = X') (g : A ⟶ A')
-    (hg : g = eqToHom hA ≫ f ≫ eqToHom hA'.symm)
-    (hcomm : ∀ U, g ▷ U ≫ (a'.β U).hom = (a.β U).hom ≫ U ◁ g) (U : C) :
-    f ▷ U ≫ (transportβ a' hA' U).hom = (transportβ a hA U).hom ≫ U ◁ f := by
-  subst hA hA'
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hg
-  subst hg
-  simpa [transportβ_hom] using hcomm U
-
-private theorem transportβ_hexagon_forward (a : HalfBraiding A) (hA : A = X) (Y Z : C) :
-    (α_ X Y Z).hom ≫ (transportβ a hA (Y ⊗ Z)).hom ≫ (α_ Y Z X).hom =
-      (transportβ a hA Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (transportβ a hA Z).hom := by
-  subst hA
-  simp [transportβ_hom]
-
-private theorem transportβ_hexagon_reverse {Y B P : C} (a : HalfBraiding A) (b : HalfBraiding B)
-    (p : HalfBraiding P) (hA : A = X) (hB : B = Y) (hP : P = X ⊗ Y) (m : A ⊗ B ⟶ P)
-    (hm : m = eqToHom ((congrArg₂ (· ⊗ ·) hA hB).trans hP.symm))
-    (hcomm : ∀ U, m ▷ U ≫ (p.β U).hom = ((α_ A B U).hom ≫ A ◁ (b.β U).hom ≫ (α_ A U B).inv ≫
-      (a.β U).hom ▷ B ≫ (α_ U A B).hom) ≫ U ◁ m)
-    (Z : C) :
-    (α_ X Y Z).inv ≫ (transportβ p hP Z).hom ≫ (α_ Z X Y).inv =
-      X ◁ (transportβ b hB Z).hom ≫ (α_ X Z Y).inv ≫ (transportβ a hA Z).hom ▷ Y := by
-  subst hA hB hP
-  simp only [eqToHom_refl] at hm
-  subst hm
-  have h := hcomm Z
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id] at h
-  simp [transportβ_hom, h]
-
-end Transport
+end Adapters
 
 variable (s : MonoidalSection C)
 
 /-- The functor of a monoidal section sends each object `X` to `X` with a half-braiding. -/
+@[simp]
 theorem toFunctor_obj_fst (X : C) : (s.toFunctor.obj X).1 = X :=
   Functor.congr_obj s.toFunctor_comp_forget X
 
@@ -173,7 +137,8 @@ theorem toFunctor_map_f {X Y : C} (f : X ⟶ Y) :
 /-- The braiding given by a monoidal section `s`: its component at `(X, Y)` is the half-braiding
 of `s.toFunctor.obj X` at `Y`. -/
 def braiding (X Y : C) : X ⊗ Y ≅ Y ⊗ X :=
-  transportβ (s.toFunctor.obj X).2 (s.toFunctor_obj_fst X) Y
+  whiskerRightIso (eqToIso (s.toFunctor_obj_fst X).symm) Y ≪≫ (s.toFunctor.obj X).2.β Y ≪≫
+    whiskerLeftIso Y (eqToIso (s.toFunctor_obj_fst X))
 
 /-- The braiding of a monoidal section, written with the equations
 `(s.toFunctor.obj X).1 = X`. -/
@@ -187,15 +152,11 @@ theorem braiding_hom (X Y : C) :
 theorem ext {s t : MonoidalSection C}
     (h : ∀ X Y : C, (s.braiding X Y).hom = (t.braiding X Y).hom) : s = t := by
   have hobj (X : C) : s.toFunctor.obj X = t.toFunctor.obj X :=
-    transportβ_ext _ _ (s.toFunctor_obj_fst X) (t.toFunctor_obj_fst X) (h X)
-  have eqToHom_f {A B : Center C} (p : A = B) :
-      (eqToHom p).f = eqToHom (congrArg (fun Z : Center C ↦ Z.1) p) := by
-    subst p
-    rfl
-  have hF : s.toFunctor = t.toFunctor := Functor.ext hobj fun X Y f ↦ by
-    ext
-    rw [comp_f, comp_f, eqToHom_f, eqToHom_f, toFunctor_map_f, toFunctor_map_f]
-    simp
+    obj_eq_of_braiding (s.toFunctor_obj_fst X) (t.toFunctor_obj_fst X) (h X)
+  have hF : s.toFunctor = t.toFunctor := CategoryTheory.Functor.ext hobj fun X Y f ↦ by
+    apply (Center.forget C).map_injective
+    rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+    exact Functor.congr_hom (s.toFunctor_comp_forget.trans t.toFunctor_comp_forget.symm) f
   rcases s with @⟨F, mF, _, ε₁, μ₁⟩
   rcases t with @⟨G, mG, _, ε₂, μ₂⟩
   dsimp only at hF
@@ -206,68 +167,87 @@ theorem ext {s t : MonoidalSection C}
     · exact (μ₁ _ _).trans (μ₂ _ _).symm
   rfl
 
-/-- The braiding on `C` given by a monoidal section of `Center.forget C`. Its naturality comes from
-the naturality of the half-braidings and the functoriality of the section, its first hexagon from
-the monoidality of each half-braiding, and its second hexagon from the monoidality of the
-section. -/
+/-- The braiding on `C` given by a monoidal section `s` of `Center.forget C`. It is obtained from
+`BraidedCategory.ofFaithful` applied to `s`, which is faithful since it lies over the identity
+functor: `s` sends the braiding of `s` to the braiding of the centre, since both have underlying
+morphism the half-braiding of `s.toFunctor.obj X`. -/
 @[instance_reducible]
-def toBraidedCategory : BraidedCategory C where
-  braiding := s.braiding
-  braiding_naturality_right X _ _ f :=
-    transportβ_naturality _ (s.toFunctor_obj_fst X) f
-  braiding_naturality_left f U :=
-    transportβ_naturality_left f _ _ (s.toFunctor_obj_fst _) (s.toFunctor_obj_fst _)
-      (s.toFunctor.map f).f (s.toFunctor_map_f f) (s.toFunctor.map f).comm U
-  hexagon_forward X Y Z :=
-    transportβ_hexagon_forward _ (s.toFunctor_obj_fst X) Y Z
-  hexagon_reverse X Y Z :=
-    transportβ_hexagon_reverse _ _ _ (s.toFunctor_obj_fst X) (s.toFunctor_obj_fst Y)
-      (s.toFunctor_obj_fst (X ⊗ Y)) (μ s.toFunctor X Y).f (s.μ_f X Y) (μ s.toFunctor X Y).comm Z
+def toBraidedCategory : BraidedCategory C :=
+  haveI : s.toFunctor.Faithful := Functor.Faithful.of_comp_eq s.toFunctor_comp_forget
+  .ofFaithful s.toFunctor s.braiding fun X Y ↦ by
+    ext
+    rw [Center.comp_f, Center.comp_f, μ_f, μ_f, toFunctor_map_f, braiding_hom,
+      Center.braiding_hom_f']
+    exact eqToHom_comp_braiding _ _ (s.toFunctor_obj_fst Y) (s.toFunctor_obj_fst (X ⊗ Y))
+      (s.toFunctor_obj_fst (Y ⊗ X))
 
 @[simp]
 theorem toBraidedCategory_braiding (X Y : C) :
     s.toBraidedCategory.braiding X Y = s.braiding X Y :=
   (rfl)
 
+end MonoidalSection
+
+end TauCeti
+
+namespace CategoryTheory.BraidedCategory
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
 /-- The monoidal section `Center.ofBraided C` of `Center.forget C` given by a braiding on `C`: it
 sends `X` to `X` with the half-braiding `β_ X -`. -/
-def ofBraidedCategory (B : BraidedCategory C) : MonoidalSection C where
-  toFunctor := @ofBraided _ _ _ B
+def toMonoidalSection (B : BraidedCategory C) : MonoidalSection C where
+  toFunctor := @Center.ofBraided _ _ _ B
   toFunctor_comp_forget := by rfl
   ε_f := (eqToHom_refl _ _).symm
   μ_f _ _ := (eqToHom_refl _ _).symm
 
 @[simp]
-theorem ofBraidedCategory_toFunctor (B : BraidedCategory C) :
-    (ofBraidedCategory B).toFunctor = ofBraided C :=
+theorem toMonoidalSection_toFunctor (B : BraidedCategory C) :
+    B.toMonoidalSection.toFunctor = Center.ofBraided C :=
   (rfl)
 
 @[simp]
-theorem ofBraidedCategory_braiding [B : BraidedCategory C] (X Y : C) :
-    (ofBraidedCategory B).braiding X Y = β_ X Y :=
-  transportβ_rfl _ Y
+theorem toMonoidalSection_braiding [B : BraidedCategory C] (X Y : C) :
+    B.toMonoidalSection.braiding X Y = β_ X Y := by
+  ext
+  -- The section `ofBraided C` stores `β_ X -` and lies over `X` by definition.
+  change eqToHom rfl ▷ Y ≫ (β_ X Y).hom ≫ Y ◁ eqToHom rfl = _
+  simp
 
 /-- The monoidal section given by the reverse braiding `(β_ Y X)⁻¹` of a braided category is
 `Center.ofBraidedRev C`, which sends `X` to `X` with the half-braiding `(β_ - X)⁻¹`. -/
-theorem ofBraidedCategory_reverseBraiding_toFunctor [BraidedCategory C] :
-    (ofBraidedCategory (reverseBraiding C)).toFunctor = ofBraidedRev C :=
+theorem toMonoidalSection_reverseBraiding_toFunctor [BraidedCategory C] :
+    (reverseBraiding C).toMonoidalSection.toFunctor = Center.ofBraidedRev C :=
   (rfl)
 
 /-- The braiding given by the section of a braiding `B` is `B`. -/
 @[simp]
-theorem toBraidedCategory_ofBraidedCategory (B : BraidedCategory C) :
-    (ofBraidedCategory B).toBraidedCategory = B :=
+theorem toBraidedCategory_toMonoidalSection (B : BraidedCategory C) :
+    B.toMonoidalSection.toBraidedCategory = B :=
   BraidedCategory.ext fun X Y ↦ by
-    rw [toBraidedCategory_braiding, @ofBraidedCategory_braiding _ _ _ B]
+    rw [MonoidalSection.toBraidedCategory_braiding, @toMonoidalSection_braiding _ _ _ B]
+
+end CategoryTheory.BraidedCategory
+
+namespace TauCeti
+
+namespace MonoidalSection
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (s : MonoidalSection C)
 
 /-- The section of the braiding given by a section `s` is `s`. -/
 @[simp]
-theorem ofBraidedCategory_toBraidedCategory :
-    ofBraidedCategory s.toBraidedCategory = s :=
+theorem toMonoidalSection_toBraidedCategory :
+    s.toBraidedCategory.toMonoidalSection = s :=
   ext fun X Y ↦ by
-    rw [@ofBraidedCategory_braiding _ _ _ s.toBraidedCategory, toBraidedCategory_braiding]
+    rw [@toMonoidalSection_braiding _ _ _ s.toBraidedCategory, toBraidedCategory_braiding]
 
 end MonoidalSection
+
+variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 
 /-- **Braidings are monoidal sections of the centre.** For any monoidal category `C`, braidings on
 `C` correspond bijectively to monoidal functors `s : C ⥤ Center C` with `s ⋙ Center.forget C = 𝟭 C`
@@ -275,14 +255,14 @@ as monoidal functors. A braiding `β` gives the section `Center.ofBraided C`, `X
 a section `s` gives the braiding whose component at `(X, Y)` is the half-braiding of `s.obj X`
 at `Y`. -/
 def braidedCategoryEquivMonoidalSection : BraidedCategory C ≃ MonoidalSection C where
-  toFun := MonoidalSection.ofBraidedCategory
+  toFun := BraidedCategory.toMonoidalSection
   invFun s := s.toBraidedCategory
-  left_inv := MonoidalSection.toBraidedCategory_ofBraidedCategory
-  right_inv := MonoidalSection.ofBraidedCategory_toBraidedCategory
+  left_inv := BraidedCategory.toBraidedCategory_toMonoidalSection
+  right_inv := MonoidalSection.toMonoidalSection_toBraidedCategory
 
 @[simp]
 theorem braidedCategoryEquivMonoidalSection_apply (B : BraidedCategory C) :
-    braidedCategoryEquivMonoidalSection C B = MonoidalSection.ofBraidedCategory B :=
+    braidedCategoryEquivMonoidalSection C B = B.toMonoidalSection :=
   (rfl)
 
 @[simp]
@@ -290,6 +270,6 @@ theorem braidedCategoryEquivMonoidalSection_symm_apply (s : MonoidalSection C) :
     (braidedCategoryEquivMonoidalSection C).symm s = s.toBraidedCategory :=
   (rfl)
 
-end CategoryTheory.Center
+end TauCeti
 
 end
