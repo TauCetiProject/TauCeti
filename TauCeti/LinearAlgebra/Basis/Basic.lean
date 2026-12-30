@@ -47,6 +47,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the `i`-th coordinate of `∑ j ∈ S, f j • b j`
   is `f i` if `i ∈ S` or `f i = 0`.
+* `Module.Basis.repr_sum_nsmul_self_apply`: the coordinates of `∑ j, m j • b j` for natural `m j`
+  are the `m j`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
 * `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
@@ -209,6 +211,12 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   split_ifs with hi
   · rfl
   · exact (hf hi).symm
+
+/-- The coordinates of a linear combination of the vectors of a finite basis with natural
+coefficients are these coefficients. -/
+theorem repr_sum_nsmul_self_apply [Fintype ι] (b : Basis ι R M) (m : ι → ℕ) (i : ι) :
+    b.repr (∑ j, m j • b j) i = m i := by
+  simpa only [Nat.cast_smul_eq_nsmul] using congrFun (b.repr_sum_self fun j ↦ (m j : R)) i
 
 /-- The coordinate of a finitely supported combination of scaled basis vectors is the
 corresponding coefficient times the scaling factor. -/
