@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Basic
-import Mathlib.MeasureTheory.MeasurableSpace.Pi
-import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
 # Boolean partitions of measurable families
@@ -18,10 +17,7 @@ any finiteness assumption on the measure. For a finite product space, a measurab
 likewise the sum over Boolean-partition tuple atoms
 (`MeasureTheory.Measure.apply_univ_pi_eq_sum_mem_partition`), so two measures agreeing on boxes
 built from finite families of pairwise disjoint measurable sets agree on all measurable boxes
-(`MeasureTheory.Measure.apply_univ_pi_eq_of_disjoint`). If one of them is finite on the boxes
-`(W k)^ι` of an increasing measurable covering `W k`, then agreement on such boxes with sides inside
-some `W k` already gives equality of the measures
-(`MeasureTheory.Measure.ext_of_pairwise_disjoint_boxes`).
+(`MeasureTheory.Measure.apply_univ_pi_eq_of_disjoint`).
 -/
 
 public section
@@ -98,35 +94,5 @@ theorem apply_univ_pi_eq_of_disjoint {ι : Type*} [Finite ι]
     h _ (fun j ↦ f ⁻¹' {e j}) (fun i ↦ e.symm (c i))
       (fun j ↦ TauCeti.measurable_pi_decide_mem hA (measurableSet_singleton (e j)))
       ((pairwise_disjoint_fiber f).comp_of_injective e.injective)
-
-/-- **Extensionality on boxes with disjoint sides.** Let `W k` be an increasing sequence of
-measurable sets covering `X`, and let `μ` and `ν` be measures on a finite power `ι → X` with `μ`
-finite on every box `(W k)^ι`. If `μ` and `ν` agree on every box `∏ᵢ B (c i)` built from a finite
-family of pairwise disjoint measurable subsets `B j` of a common `W k`, then `μ = ν`. -/
-theorem ext_of_pairwise_disjoint_boxes {ι : Type*} [Finite ι] {μ ν : Measure (ι → X)}
-    {W : ℕ → Set X} (hWm : ∀ k, MeasurableSet (W k)) (hWmono : Monotone W)
-    (hWU : ⋃ k, W k = univ) (hfin : ∀ k, μ (univ.pi fun _ ↦ W k) ≠ ∞)
-    (h : ∀ (k m : ℕ) (B : Fin m → Set X) (c : ι → Fin m),
-      (∀ j, MeasurableSet (B j)) → (∀ j, B j ⊆ W k) → Pairwise (Function.onFun Disjoint B) →
-        μ (univ.pi fun i ↦ B (c i)) = ν (univ.pi fun i ↦ B (c i))) :
-    μ = ν := by
-  have hU : ⋃ k, univ.pi (fun _ : ι ↦ W k) = univ := by
-    rw [iUnion_univ_pi_of_monotone fun _ ↦ hWmono, hWU, Set.pi_univ]
-  refine ext_of_iUnion_eq_univ hU fun k ↦ ?_
-  have : IsFiniteMeasure (μ.restrict (univ.pi fun _ : ι ↦ W k)) :=
-    isFiniteMeasure_restrict.2 (hfin k)
-  -- Restricted to `(W k)^ι`, the two measures agree on all measurable boxes.
-  have hbox {A : ι → Set X} (hA : ∀ i, MeasurableSet (A i)) :
-      μ.restrict (univ.pi fun _ ↦ W k) (univ.pi A) =
-        ν.restrict (univ.pi fun _ ↦ W k) (univ.pi A) := by
-    refine apply_univ_pi_eq_of_disjoint hA fun m B c hB hd ↦ ?_
-    rw [restrict_apply (.univ_pi fun i ↦ hB (c i)), restrict_apply (.univ_pi fun i ↦ hB (c i)),
-      ← pi_inter_distrib]
-    exact h k m (fun j ↦ B j ∩ W k) c (fun j ↦ (hB j).inter (hWm k)) (fun _ ↦ inter_subset_right)
-      (hd.mono fun _ _ hdj ↦ hdj.mono inter_subset_left inter_subset_left)
-  refine ext_of_generate_finite _ generateFrom_pi.symm isPiSystem_pi ?_ ?_
-  · rintro _ ⟨A, hA, rfl⟩
-    exact hbox fun i ↦ hA i (mem_univ i)
-  · simpa only [Set.pi_univ] using hbox fun _ : ι ↦ MeasurableSet.univ
 
 end MeasureTheory.Measure

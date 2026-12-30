@@ -28,9 +28,9 @@ diagonal `C₀ 0`; so a determinantal point process whose kernel is stationary h
 
 * `TauCeti.IsDeterminantal.intensity_stationary`: a determinantal point process with stationary
   kernel `C₀ (x - y)` with respect to `μ` has intensity measure `Re C₀(0) • μ`.
-* `TauCeti.IsDeterminantal.isStationary_iff_det_kernelMatrix_add`: a determinantal point process
-  is stationary if and only if its kernel determinants are translation invariant almost
-  everywhere.
+* `TauCeti.IsDeterminantal.isStationary_iff_det_submatrix_add`: a determinantal point process
+  with an almost everywhere positive semidefinite kernel is stationary if and only if its
+  kernel determinants are translation invariant almost everywhere.
 * `TauCeti.IsDeterminantal.isStationary_of_stationaryKernel`: a determinantal point process with
   an almost everywhere positive semidefinite stationary kernel is stationary.
 
@@ -72,7 +72,7 @@ measure `μ` invariant under right translations, a determinantal point process w
 everywhere positive semidefinite kernel `K` is stationary if and only if, for every `n` and `t`,
 the kernel determinant `det [K (xᵢ, xⱼ)]` is unchanged when all points `xᵢ` are replaced by
 `xᵢ + t`, at `μⁿ`-almost every `n`-tuple. -/
-theorem IsDeterminantal.isStationary_iff_det_kernelMatrix_add {K : G → G → 𝕜}
+theorem IsDeterminantal.isStationary_iff_det_submatrix_add {K : G → G → 𝕜}
     (h : IsDeterminantal P N K μ) (hK : IsAEPSDKernel K μ) :
     Probability.IsStationary P N ↔
       ∀ (n : ℕ) (t : G), ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
@@ -95,11 +95,10 @@ semidefinite kernel of the form `C₀ (x - y)` is stationary. -/
 theorem IsDeterminantal.isStationary_of_stationaryKernel {C₀ : G → 𝕜}
     (h : IsDeterminantal P N (stationaryKernel C₀) μ) (hK : IsAEPSDKernel (stationaryKernel C₀) μ) :
     Probability.IsStationary P N := by
-  refine (h.isStationary_iff_det_kernelMatrix_add hK).2 fun n t ↦ .of_forall fun x ↦ ?_
+  refine (h.isStationary_iff_det_submatrix_add hK).2 fun n t ↦ .of_forall fun x ↦ ?_
   congr 1
   ext i j
-  simp only [Matrix.submatrix_apply, Matrix.of_apply, stationaryKernel_apply,
-    add_sub_add_right_eq_sub]
+  simp only [Matrix.submatrix_apply, Matrix.of_apply, stationaryKernel_add_add]
 
 end Group
 

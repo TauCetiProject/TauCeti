@@ -13,7 +13,6 @@ public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
 
@@ -344,7 +343,7 @@ theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
   -- Cut the windows down to the closures of a compact covering, so that they are bounded.
   have hCmono : Monotone fun k ↦ closure (compactCovering S k) :=
     (monotone_closure S).comp (compactCovering_subset S)
-  refine ⟨hρ, (ext_of_pairwise_disjoint_boxes (W := fun k ↦ W k ∩ closure (compactCovering S k))
+  refine ⟨hρ, (ext_of_univ_pi_of_disjoint (W := fun k ↦ W k ∩ closure (compactCovering S k))
     (fun k ↦ (hWm k).inter isClosed_closure.measurableSet) (hWmono.inter hCmono)
     (by rw [iUnion_inter_of_monotone hWmono hCmono, hWU, iUnion_closure_compactCovering,
       inter_univ])

@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Determinantal.JointCountLaw
 public import TauCeti.Probability.RandomMeasure.CountLaw
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Uniqueness of the law of a determinantal point process
@@ -39,7 +41,8 @@ inside a member of such an exhaustion determine the law of a point process
 
 * `TauCeti.IsDeterminantal.map_eq_map`: two determinantal point processes with the same almost
   everywhere positive semidefinite kernel have the same law.
-* `TauCeti.IsDeterminantal.map_eq_map_iff_ae_det_eq`: two determinantal point processes have the
+* `TauCeti.IsDeterminantal.map_eq_map_iff_ae_det_eq`: two determinantal point processes with
+  respect to the same `μ`, one with an almost everywhere positive semidefinite kernel, have the
   same law if and only if their kernel determinants agree almost everywhere.
 
 ## References
@@ -62,29 +65,6 @@ variable {Ω Ω' S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [MeasurableS
   [TopologicalSpace S] [MeasurableSpace S] {P : Measure Ω} {P' : Measure Ω'}
   {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
 
-/-- On a σ-compact R₁ space whose open sets are measurable, with a σ-finite reference measure `μ`,
-there is an increasing sequence of measurable windows with compact closure, covering the space, on
-which the diagonal of the kernel `K` has finite integral. -/
-private theorem exists_windows_lintegral_diag_ne_top [R1Space S] [SigmaCompactSpace S]
-    [OpensMeasurableSpace S] (K : S → S → 𝕜) (μ : Measure S) [SigmaFinite μ] :
-    ∃ W : ℕ → Set S, (∀ n, MeasurableSet (W n)) ∧ (∀ n, IsCompact (closure (W n))) ∧
-      (∀ n, ∫⁻ x in W n, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤) ∧ Monotone W ∧
-        ⋃ n, W n = Set.univ := by
-  -- Cut the closures of a compact covering with the spanning sets of the measure `ν` that has the
-  -- positive part of the real part of the diagonal of `K` as density.
-  set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
-  have hmono : Monotone fun n ↦ closure (compactCovering S n) :=
-    (monotone_closure S).comp (compactCovering_subset S)
-  have hm (n : ℕ) : MeasurableSet (closure (compactCovering S n) ∩ spanningSets ν n) :=
-    isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν n)
-  refine ⟨fun n ↦ closure (compactCovering S n) ∩ spanningSets ν n, hm,
-    fun n ↦ (isCompact_compactCovering S n).closure.closure_of_subset Set.inter_subset_left,
-    fun n ↦ ?_, hmono.inter (monotone_spanningSets ν), ?_⟩
-  · rw [← withDensity_apply _ (hm n)]
-    exact ((measure_mono Set.inter_subset_right).trans_lt (measure_spanningSets_lt_top ν n)).ne
-  · rw [Set.iUnion_inter_of_monotone hmono (monotone_spanningSets ν),
-      iUnion_closure_compactCovering, iUnion_spanningSets, Set.inter_univ]
-
 /-- **Uniqueness of the law of a determinantal point process** (HKPV Lemma 4.2.6; BBK
 Corollary 5.1.14). On a σ-compact R₁ space whose open sets are measurable, with a σ-finite
 reference measure `μ`, two determinantal point processes `N` and `N'`, on possibly different
@@ -103,13 +83,16 @@ theorem map_eq_map [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S] [S
   rw [← Measure.map_id (μ := L), ← Measure.map_id (μ := L')]
   -- Test windows inside an exhaustion by relatively compact sets on which the diagonal of `K` has
   -- finite integral.
-  obtain ⟨W, hWm, hWc, hWfin, hWmono, hWU⟩ := exists_windows_lintegral_diag_ne_top K μ
+  obtain ⟨W, hWm, hWc, hWfin, hWmono, hWU⟩ :=
+    (μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x)))
+      |>.exists_monotone_isCompact_closure_measure_ne_top
   refine PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion hWm hWmono hWU
     measurable_id.aemeasurable measurable_id.aemeasurable fun m B hBm ⟨n, hsub⟩ hd ↦ ?_
   have hBc (j : Fin m) : IsCompact (closure (B j)) :=
     (hWc n).closure_of_subset ((hsub j).trans subset_closure)
-  have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ :=
-    ((lintegral_mono_set (hsub j)).trans_lt (hWfin n).lt_top).ne
+  have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ := by
+    rw [← withDensity_apply _ (hBm j)]
+    exact ((measure_mono (hsub j)).trans_lt (hWfin n).lt_top).ne
   -- The counts of the windows are finite, so they are the casts of their natural-number values,
   -- whose joint law is a joint count law of `K` on the windows.
   have hcast (L₀ : Measure (PointMeasure S)) :
@@ -140,16 +123,20 @@ theorem map_eq_map_iff_ae_det_eq [R1Space S] [SigmaCompactSpace S] [OpensMeasura
   have hρ {K : S → S → 𝕜} (hKm : Measurable (Function.uncurry K)) : Measurable fun x : Fin n → S ↦
       ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) :=
     (RCLike.continuous_re.measurable.comp (measurable_det_submatrix hKm)).ennreal_ofReal
-  obtain ⟨W, hWm, hWc, hWfin, hWmono, hWU⟩ := exists_windows_lintegral_diag_ne_top K μ
+  obtain ⟨W, hWm, hWc, hWfin, hWmono, hWU⟩ :=
+    (μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x)))
+      |>.exists_monotone_isCompact_closure_measure_ne_top
   have heq : (Measure.pi fun _ : Fin n ↦ μ).withDensity
         (fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)) =
       (Measure.pi fun _ : Fin n ↦ μ).withDensity
         fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K').submatrix x x).det) := by
-    refine Measure.ext_of_pairwise_disjoint_boxes hWm hWmono hWU (fun k ↦ ?_)
+    refine Measure.ext_of_univ_pi_of_disjoint hWm hWmono hWU (fun k ↦ ?_)
       fun k m B c hB hsub hd ↦ ?_
     · rw [withDensity_apply _ (.univ_pi fun _ ↦ hWm k)]
+      specialize hWfin k
+      rw [withDensity_apply _ (hWm k)] at hWfin
       exact ((hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel _).trans_lt
-        (ENNReal.prod_lt_top fun _ _ ↦ (hWfin k).lt_top)).ne
+        (ENNReal.prod_lt_top fun _ _ ↦ hWfin.lt_top)).ne
     · have hBc (j : Fin m) : IsCompact (closure (B j)) :=
         (hWc k).closure_of_subset ((hsub j).trans subset_closure)
       rw [withDensity_apply _ (.univ_pi fun i ↦ hB (c i)),
