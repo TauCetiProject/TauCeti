@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Reductive.NormalSubgroup
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The radical of a reductive group
