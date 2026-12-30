@@ -471,10 +471,32 @@ theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
   exact (hrec.comp Primrec.fst (Primrec.encode.comp Primrec.snd)).to₂.of_eq fun a e => by
     simp [recOf]
 
+/-- Primitive-recursive structural recursion for a function `g : α → PolyCode → σ` specified by
+its constructor equations. -/
+private theorem primrec_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
+    (g : α → PolyCode → σ)
+    {fc : α → ℤ → σ} {ff fw : α → ℕ → σ} {fa fm : α → σ → σ → σ}
+    (hc : Primrec₂ fc) (hf : Primrec₂ ff) (hw : Primrec₂ fw)
+    (ha : Primrec fun p : α × σ × σ => fa p.1 p.2.1 p.2.2)
+    (hm : Primrec fun p : α × σ × σ => fm p.1 p.2.1 p.2.2)
+    (hconst : ∀ a c, g a (.const c) = fc a c)
+    (hfree : ∀ a i, g a (.free i) = ff a i)
+    (hwitness : ∀ a j, g a (.witness j) = fw a j)
+    (hadd : ∀ a p q, g a (.add p q) = fa a (g a p) (g a q))
+    (hmul : ∀ a p q, g a (.mul p q) = fm a (g a p) (g a q)) :
+    Primrec₂ g :=
+  (primrec_rec hc hf hw ha hm).of_eq fun a e => by
+    induction e with
+    | const c => exact (hconst a c).symm
+    | free i => exact (hfree a i).symm
+    | witness j => exact (hwitness a j).symm
+    | add p q hp hq => rw [hadd, ← hp, ← hq]
+    | mul p q hp hq => rw [hmul, ← hp, ← hq]
+
 /-- Integer evaluation of coded polynomials is primitive recursive. -/
 theorem primrec_evalInt :
-    Primrec fun p : PolyCode × List ℤ × List ℤ => p.1.evalInt p.2.1 p.2.2 := by
-  have h := primrec_rec (α := List ℤ × List ℤ) (σ := ℤ)
+    Primrec fun p : PolyCode × List ℤ × List ℤ => p.1.evalInt p.2.1 p.2.2 :=
+  (primrec_of_rec (fun (env : List ℤ × List ℤ) (e : PolyCode) => e.evalInt env.1 env.2)
     (fc := fun _ c => c)
     (ff := fun env i => env.1.getD i 0)
     (fw := fun env j => env.2.getD j 0)
@@ -485,13 +507,8 @@ theorem primrec_evalInt :
     ((Primrec.list_getD (0 : ℤ)).comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂
     (Primrec.int_add.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
     (Primrec.int_mul.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-  exact (h.comp Primrec.snd Primrec.fst).of_eq fun ⟨e, x, y⟩ => by
-    induction e with
-    | const c => rfl
-    | free i => rfl
-    | witness j => rfl
-    | add p q hp hq => exact congrArg₂ (· + ·) hp hq
-    | mul p q hp hq => exact congrArg₂ (· * ·) hp hq
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl)).comp Primrec.snd Primrec.fst
 
 /-- Natural-number evaluation of coded polynomials is primitive recursive. -/
 theorem primrec_evalNat :
@@ -769,12 +786,9 @@ private theorem sum_mulMonomList {R : Type*} [NonUnitalNonAssocSemiring R] (f : 
     (hf : ∀ m₁ m₂ : Monom, f (mulMonom m₁ m₂) = f m₁ * f m₂)
     (l₁ l₂ : List Monom) :
     ((mulMonomList l₁ l₂).map f).sum = (l₁.map f).sum * (l₂.map f).sum := by
-  induction l₁ with
-  | nil => simp [mulMonomList]
-  | cons m l₁ ih =>
-    rw [mulMonomList, List.product_cons, List.map_append, List.map_append, List.sum_append,
-      List.map_cons, List.sum_cons, add_mul, ← ih]
-    simp only [mulMonomList, List.map_map, Function.comp_def, hf, List.sum_map_mul_left]
+  simp only [mulMonomList, SProd.sprod, List.product, List.flatMap_def, List.map_flatten,
+    List.sum_flatten, List.map_map, Function.comp_def, hf, List.sum_map_mul_left,
+    List.sum_map_mul_right]
 
 private theorem toMvPolynomial_monomToCode (n m : ℕ) (t : Monom) :
     (monomToCode t).toMvPolynomial n m =
@@ -837,8 +851,8 @@ private theorem primrec_mulMonomList : Primrec₂ mulMonomList := by
           (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))))
   exact (Primrec.list_map Primrec.list_product (hmul.comp Primrec.snd).to₂).to₂
 
-private theorem primrec_toMonomialList : Primrec toMonomialList := by
-  have h := primrec_rec (α := Unit) (σ := List Monom)
+private theorem primrec_toMonomialList : Primrec toMonomialList :=
+  (primrec_of_rec (fun (_ : Unit) (e : PolyCode) => e.toMonomialList)
     (fc := fun _ c => if c = 0 then [] else [(c, [], [])])
     (ff := fun _ i => [(1, [i], [])])
     (fw := fun _ j => [(1, [], [j])])
@@ -859,13 +873,8 @@ private theorem primrec_toMonomialList : Primrec toMonomialList := by
       (Primrec.const [])).to₂
     (Primrec.list_append.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
     (primrec_mulMonomList.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-  exact (h.comp (Primrec.const ()) .id).of_eq fun e => by
-    induction e with
-    | const c => rfl
-    | free i => rfl
-    | witness j => rfl
-    | add p q hp hq => exact congrArg₂ (· ++ ·) hp hq
-    | mul p q hp hq => exact congrArg₂ mulMonomList hp hq
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl)).comp (Primrec.const ()) .id
 
 /-- Recursive normalization of coded polynomials is primitive recursive. -/
 theorem primrec_normalize : Primrec normalize := by
@@ -924,8 +933,8 @@ theorem substFree0_sub (c : ℤ) (p q : PolyCode) :
     (p.sub q).substFree0 c = (p.substFree0 c).sub (q.substFree0 c) := (rfl)
 
 /-- Constant substitution for the first free variable is primitive recursive. -/
-theorem primrec_substFree0 : Primrec₂ substFree0 := by
-  have h := primrec_rec (α := ℤ) (σ := PolyCode)
+theorem primrec_substFree0 : Primrec₂ substFree0 :=
+  primrec_of_rec substFree0
     (fc := fun _ d => const d)
     (ff := fun c i => Nat.casesOn i (const c) free)
     (fw := fun _ j => witness j)
@@ -937,13 +946,8 @@ theorem primrec_substFree0 : Primrec₂ substFree0 := by
     (primrec_witness.comp Primrec.snd).to₂
     (primrec_add.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
     (primrec_mul.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-  exact h.of_eq fun c e => by
-    induction e with
-    | const d => rfl
-    | free i => cases i <;> rfl
-    | witness j => rfl
-    | add p q hp hq => simp [hp, hq]
-    | mul p q hp hq => simp [hp, hq]
+    (fun _ _ => rfl) (fun _ i => by cases i <;> rfl) (fun _ _ => rfl)
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl)
 
 @[simp]
 theorem evalInt_substFree0 (c : ℤ) (e : PolyCode) (x y : List ℤ) :
