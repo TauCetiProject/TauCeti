@@ -189,11 +189,17 @@ theorem exists_isOpen_forall_apply_eq_of_forall_mem [SeparatelyContinuousMul G] 
     simp only [Set.EqOn, Set.mem_iUnion, Set.mem_range, forall_exists_index]
     rintro _ w hw ⟨z, hz⟩ rfl
     obtain ⟨h1, h2⟩ := Subgroup.mem_inf.1 (Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hs w) hw)
-    have hsz : s * z = s * z * s⁻¹ * s := (inv_mul_cancel_right _ s).symm
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
-      hp z hz, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, hsz,
-      map_mul ρ _ s, map_mul σ _ s, mul_apply_eq_comp, mul_apply_eq_comp, mem_stabilizer.1 h1,
-      mem_stabilizer.1 h2, hp _ (‹Z.Normal›.conj_mem z hz s)]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
+    generalize asModuleEquiv (ρ.comp Z.subtype) w = v at h1 h2 ⊢
+    have hρ : ρ (s * z * s⁻¹) v = ρ s (ρ z v) := by
+      conv_lhs => rw [← mem_stabilizer.1 h1]
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right, map_mul, mul_apply_eq_comp]
+    have hσ : σ (s * z * s⁻¹) (p v) = σ s (σ z (p v)) := by
+      conv_lhs => rw [← mem_stabilizer.1 h2]
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right, map_mul, mul_apply_eq_comp]
+    calc p (ρ s (ρ z v))
+      _ = σ (s * z * s⁻¹) (p v) := by rw [← hρ, hp _ (‹Z.Normal›.conj_mem z hz s)]
+      _ = σ s (p (ρ z v)) := by rw [hp z hz, hσ]
   refine ⟨S ⊔ Z, Subgroup.isOpen_mono le_sup_left hSo, le_sup_right, fun h hh v ↦ ?_⟩
   obtain ⟨s, hs, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hh
   rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hp z hz]

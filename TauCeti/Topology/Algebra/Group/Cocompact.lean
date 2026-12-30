@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.GroupTheory.Commensurable
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -117,40 +118,16 @@ theorem compactSpace_quotient_iff_of_isFiniteRelIndex {G : Type*} [Group G] [Top
     [SeparatelyContinuousMul G] {Γ Λ : Subgroup G} (h : Γ ≤ Λ) [Γ.IsFiniteRelIndex Λ] :
     CompactSpace (G ⧸ Γ) ↔ CompactSpace (G ⧸ Λ) := by
   have : (Γ.subgroupOf Λ).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
-  -- The projection `P : G ⧸ Γ → G ⧸ Λ` is closed, with finite fibres.
-  let P : G ⧸ Γ → G ⧸ Λ := quotientMapOfLE h
-  have hP (g : G) : P g = g := quotientMapOfLE_apply_mk h g
-  have hrep {g k : G} (hgk : (g : G ⧸ Λ) = k) :
-      ∃ q : Λ ⧸ Γ.subgroupOf Λ, (g : G ⧸ Γ) = (k * (q.out : G) : G) := by
-    let l : Λ := ⟨k⁻¹ * g, QuotientGroup.eq.1 hgk.symm⟩
-    refine ⟨l, (QuotientGroup.eq.2 ?_).symm⟩
-    have hl : ((l : Λ ⧸ Γ.subgroupOf Λ).out)⁻¹ * l ∈ Γ.subgroupOf Λ :=
-      QuotientGroup.eq.1 (Quotient.out_eq' _)
-    simpa [l, mem_subgroupOf, mul_assoc] using hl
   refine ⟨fun _ ↦ compactSpace_quotient_of_le h, fun _ ↦ ?_⟩
-  suffices H : IsProperMap P from H.compactSpace
+  -- The projection `G ⧸ Γ → G ⧸ Λ` is closed, with finite fibres.
+  suffices H : IsProperMap (quotientMapOfLE h) from H.compactSpace
   refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨continuous_quotientMapOfLE h,
     fun C hC ↦ ?_, QuotientGroup.mk_surjective.forall.2 fun k ↦ Set.Finite.isCompact ?_⟩
-  · have hpre : ((↑) : G → G ⧸ Λ) ⁻¹' (P '' C) =
-        ⋃ q : Λ ⧸ Γ.subgroupOf Λ, (fun g : G ↦ ((g * (q.out : G) : G) : G ⧸ Γ)) ⁻¹' C := by
-      ext k
-      rw [mem_iUnion]
-      constructor
-      · rintro ⟨c, hc, hk⟩
-        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-        rw [hP] at hk
-        obtain ⟨q, hq⟩ := hrep hk
-        exact ⟨q, by rwa [mem_preimage, ← hq]⟩
-      · rintro ⟨q, hq⟩
-        exact ⟨_, hq, by rw [hP]; exact QuotientGroup.mk_mul_of_mem k q.out.property⟩
-    rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isClosed_preimage, hpre]
-    exact isClosed_iUnion_of_finite fun q ↦
-      hC.preimage (QuotientGroup.continuous_mk.comp (continuous_mul_const _))
-  · refine (finite_range fun q : Λ ⧸ Γ.subgroupOf Λ ↦
-      ((k * (q.out : G) : G) : G ⧸ Γ)).subset fun c hc ↦ ?_
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-    rw [mem_preimage, mem_singleton_iff, hP] at hc
-    exact (hrep hc).imp fun _ ↦ Eq.symm
+  · rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isClosed_preimage,
+      preimage_mk_image_quotientMapOfLE]
+    exact isClosed_iUnion_of_finite fun q ↦ hC.preimage (continuous_smul_const Γ _)
+  · exact (finite_range fun q ↦ k • quotientSubgroupOfToQuotient Γ Λ q).subset fun _ hc ↦
+      (quotientMapOfLE_eq_mk_iff h).1 hc
 
 /-- **Commensurable subgroups are cocompact together.** -/
 theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [TopologicalSpace G]

@@ -53,6 +53,8 @@ complement `Z`, this gives the short exact sequence of representations of `Q`
 
 ## Main results
 
+* `Representation.exists_isCompact_le_compactInductionIn`: the vectors in a finitely generated
+  submodule of `c-Ind_H^G σ` are supported in one compact subset of `G ⧸ H`.
 * `Representation.exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections`: a compactly
   supported section over any subset extends to a vector of compact induction.
 * `Representation.ker_compactInductionRestrict`,
@@ -424,6 +426,17 @@ theorem mem_compactInductionIn_iff_coindSupport_subset {f : σ.compactInduction.
     f ∈ σ.compactInductionIn W ↔ coindSupport f.val ⊆ W := by
   rw [mem_compactInductionIn_iff, coindSupport_def, image_subset_iff]
   simp only [subset_def, mem_support, mem_preimage, mem_invCosetPreimage, not_imp_comm]
+
+/-- **A uniform bound for the supports.** The vectors in a finitely generated submodule of
+`c-Ind_H^G σ` are supported in one compact subset of `G ⧸ H`. -/
+theorem exists_isCompact_le_compactInductionIn
+    {N : Submodule A σ.compactInduction.toSubmodule} (hN : N.FG) :
+    ∃ S : Set (G ⧸ H), IsCompact S ∧ N ≤ σ.compactInductionIn S := by
+  obtain ⟨s, rfl⟩ := hN
+  exact ⟨⋃ w ∈ s, coindSupport w.val,
+    s.isCompact_biUnion fun w _ ↦ (mem_compactInduction_iff.1 w.property).2,
+    Submodule.span_le.2 fun w hw ↦ mem_compactInductionIn_iff_coindSupport_subset.2 fun _ hx ↦
+      mem_iUnion₂.2 ⟨w, hw, hx⟩⟩
 
 variable (σ)
 

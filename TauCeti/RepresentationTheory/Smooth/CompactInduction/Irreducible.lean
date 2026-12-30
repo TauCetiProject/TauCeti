@@ -91,15 +91,11 @@ theorem IntertwiningMap.eq_compactInductionUnit_of_intertwiningSet_subset
     (hH : IsOpen (H : Set G)) (h : σ.intertwiningSet ⊆ H)
     (F : IntertwiningMap σ (σ.compactInduction.toRepresentation.comp H.subtype)) (v : V) :
     F v = compactInductionUnit hH (σ.compactInductionEvalOne (F v)) := by
-  classical
-  refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
-  rw [compactInductionUnit_apply_val_val, compactInductionEvalOne_apply]
-  split_ifs with hg
-  · simpa using mem_coindV.1 (F v).val.property ⟨g, hg⟩ 1
-  · simpa only [IntertwiningMap.comp_apply, IntertwiningMap.coe_res,
-      Subrepresentation.coe_subtype] using
-        IntertwiningMap.apply_val_eq_zero_of_notMem_intertwiningSet
-          ((σ.compactInduction.subtype.res H.subtype).comp F) (mt (@h g) hg) v
+  refine (compactInductionUnit_compactInductionEvalOne hH fun g hg ↦ ?_).symm
+  simpa only [IntertwiningMap.comp_apply, IntertwiningMap.coe_res,
+    Subrepresentation.coe_subtype] using
+      IntertwiningMap.apply_val_eq_zero_of_notMem_intertwiningSet
+        ((σ.compactInduction.subtype.res H.subtype).comp F) (mt (@h g) hg) v
 
 /-- **An element that intertwines `σ` gives an endomorphism of `c-Ind_H^G σ`.** Let `H` be
 open and `σ` smooth, let `g` intertwine `σ`, and suppose that `H ⧸ H ∩ g⁻¹ H g` is compact. Then

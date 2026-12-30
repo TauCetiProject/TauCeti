@@ -113,37 +113,19 @@ compact, then `G ⧸ M → G ⧸ H` is proper. -/
 theorem isProperMap_quotientMapOfLE {M H : Subgroup G} (h : M ≤ H)
     [CompactSpace (H ⧸ M.subgroupOf H)] : IsProperMap (quotientMapOfLE h) := by
   have hι := continuous_quotientSubgroupOfToQuotient M H
-  have hmem (g k : G) : quotientMapOfLE h g = k ↔
-      ∃ q : H ⧸ M.subgroupOf H, k • quotientSubgroupOfToQuotient M H q = g := by
-    rw [quotientMapOfLE_apply_mk, eq_comm, QuotientGroup.eq]
-    refine ⟨fun hk ↦ ⟨((⟨_, hk⟩ : H) : H ⧸ M.subgroupOf H), ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
-    · rw [quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul,
-        mul_inv_cancel_left]
-    · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-      rw [quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul,
-        QuotientGroup.eq] at hq
-      simpa [mul_assoc] using H.mul_mem x.property (h hq)
   refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨continuous_quotientMapOfLE h,
     fun C hC ↦ ?_, QuotientGroup.mk_surjective.forall.2 fun k ↦ ?_⟩
   · -- The preimage in `G` of the image of `C` is a projection along the compact space `H ⧸ M`.
-    have hC' : IsClosed {p : G × (H ⧸ M.subgroupOf H) |
-        p.1 • quotientSubgroupOfToQuotient M H p.2 ∈ C} :=
+    have hC' : IsClosed ((fun p : G × (H ⧸ M.subgroupOf H) ↦
+        p.1 • quotientSubgroupOfToQuotient M H p.2) ⁻¹' C) :=
       hC.preimage (continuous_fst.smul (hι.comp continuous_snd))
-    rw [← (QuotientGroup.isQuotientMap_mk H).isClosed_preimage]
+    rw [← (QuotientGroup.isQuotientMap_mk H).isClosed_preimage, preimage_mk_image_quotientMapOfLE]
     convert isClosedMap_fst_of_compactSpace _ hC'
     ext k
-    constructor
-    · rintro ⟨c, hc, hk⟩
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-      obtain ⟨q, hq⟩ := (hmem g k).1 hk
-      exact ⟨(k, q), by rwa [mem_ofPred_eq, hq], rfl⟩
-    · rintro ⟨⟨k, q⟩, hq, rfl⟩
-      obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (k • quotientSubgroupOfToQuotient M H q)
-      exact ⟨_, hq, hg ▸ (hmem g k).2 ⟨q, hg.symm⟩⟩
+    simp
   · convert isCompact_range (hι.const_smul k)
     ext c
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-    exact hmem g k
+    exact quotientMapOfLE_eq_mk_iff h
 
 /-- Let `H` be a subgroup of `G` that is compact modulo its intersection with a subgroup `N`. The
 preimage in `G` of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`. -/

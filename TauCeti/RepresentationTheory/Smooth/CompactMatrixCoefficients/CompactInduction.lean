@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Sections
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
@@ -69,7 +70,7 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsA
       map_smoothAverage_of_forall_apply_eq πK hK l fun k ↦
         mem_stabilizer_dual_iff.1 (hKl k.property) w
     -- The functions in the image of the vectors fixed by `K` are supported in one compact set.
-    obtain ⟨S, hS, hSK⟩ := exists_isCompact_forall_coindSupport_subset
+    obtain ⟨S, hS, hSK⟩ := exists_isCompact_le_compactInductionIn
       ((Module.Finite.iff_fg.1 (IsAdmissible.finite_invariants (ρ := π) K hKc)).map j.toLinearMap)
     have hC := Subgroup.isCompact_image_mk_preimage_mk (Subgroup.center G) hS
     have hD := Subgroup.isCompact_image_mk_preimage_mk (Subgroup.center G)
@@ -87,16 +88,22 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsA
       by_contra! h
       let ev : W →ₗ[A] V :=
         LinearMap.proj g ∘ₗ Submodule.subtype _ ∘ₗ Submodule.subtype _ ∘ₗ j.toLinearMap
+      have hev' (w : W) : ev w = (j w).val.val g := by simp [ev]
       have hev (k : K) : ev (πK k (π x f)) = 0 := by
-        simpa [ev, πK, j.isIntertwining, compactInduction_apply_apply, mul_assoc] using h k
+        simpa [hev', πK, j.isIntertwining, compactInduction_apply_apply, mul_assoc] using h k
       have hev1 : ev (π x f) = 0 := by simpa using hev 1
-      exact hg ((map_smoothAverage_of_forall_apply_eq πK hK ev fun k ↦
+      exact hg ((hev' _).symm.trans <| (map_smoothAverage_of_forall_apply_eq πK hK ev fun k ↦
         (hev k).trans hev1.symm).trans hev1)
-    refine ⟨_, ⟨_, ⟨_, K.inv_mem k.property, rfl⟩, _,
-      ⟨_, hSK _ (Submodule.mem_map_of_mem (smoothAverage_apply_mem_invariants πK hK _))
-        (coindSupport_mk_inv_mem_iff.2 hg), rfl⟩, rfl⟩, _,
-      Set.inv_mem_inv.2 ⟨_, coindSupport_mk_inv_mem_iff.2 hk, rfl⟩, ?_⟩
-    simp only [← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv]
+    have h1 := Set.mem_image_of_mem (QuotientGroup.mk (s := Subgroup.center G))
+      (K.inv_mem k.property)
+    have h2 := Set.mem_image_of_mem (QuotientGroup.mk (s := Subgroup.center G))
+      (Set.mem_preimage.2 (mem_compactInductionIn_iff_coindSupport_subset.1
+        (hSK (Submodule.mem_map_of_mem (smoothAverage_apply_mem_invariants πK hK _)))
+        (coindSupport_mk_inv_mem_iff.2 hg)))
+    have h3 := Set.mem_image_of_mem (QuotientGroup.mk (s := Subgroup.center G))
+      (Set.mem_preimage.2 (coindSupport_mk_inv_mem_iff.2 hk))
+    convert Set.mul_mem_mul (Set.mul_mem_mul h1 h2) (Set.inv_mem_inv.2 h3) using 1
+    rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
     congr 1
     group
 
