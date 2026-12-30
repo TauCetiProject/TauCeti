@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
+public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 
@@ -38,7 +39,9 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
 
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_eq_setAverage`: independence of the choices.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroup_mul`:
-  `W_φ(v g) = ψ_N(v) W_φ(g)`.
+  `W_φ(v g) = ψ_N(v) W_φ(g)`, and
+  `TauCeti.GlobalNumberFields.isWhittakerFunction_whittakerCoefficient`: `W_φ` is a Whittaker
+  function in the sense of `TauCeti.IsWhittakerFunction`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
   translation.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroupMap_mul`: `W_φ` is left
@@ -144,6 +147,18 @@ theorem whittakerCoefficient_upperUnitriangularGroup_mul (hK : ∀ ξ : K, ψ (a
   rw [setAverage_eq, setAverage_eq,
     (isFundamentalDomain_upperUnitriangularFundamentalDomain K haar).setIntegral_comp_smul_of_comm
       (fun γ ↦ .of_forall (hf γ)) (MulOpposite.op v)]
+
+/-- For `φ` left invariant under `N(K)`, the Whittaker coefficient `W_φ` is a Whittaker function for
+`ψ`. -/
+theorem isWhittakerFunction_whittakerCoefficient (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) :
+    IsWhittakerFunction (Circle.coeHom.compAddChar ψ) (whittakerCoefficient ψ φ) :=
+  isWhittakerFunction_iff.2 fun u g ↦ by
+    rw [whittakerCoefficient_upperUnitriangularGroup_mul hK hφ,
+      UpperUnitriangularGroup.adjacentChar_apply, UpperUnitriangularGroup.adjacentChar_apply,
+      MonoidHom.coe_compAddChar, Function.comp_apply]
+    exact congrArg (· * _) (Circle.coeHom_apply _).symm
 
 /-- If `φ` is left invariant under `N(K)`, then so is its Whittaker coefficient. -/
 theorem whittakerCoefficient_upperUnitriangularGroupMap_mul
