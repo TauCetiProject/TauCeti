@@ -286,20 +286,20 @@ theorem isLocalDiffeomorph_boundedRadialBicollar (hR : 1 < R)
 /-- The bounded radial map is `C^k` as a map from the cylinder to the ambient manifold when
 `k ≤ ∞`. -/
 theorem contMDiff_boundedRadialBicollar
-    (hR : 1 < R)
+    (hR : 0 < R)
     (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 (m + 1)) k (ballOpens 𝔼 R) M) (hk : k ≤ ∞) :
     ContMDiff ((𝓡 m).prod 𝓘(ℝ, ℝ)) (𝓡 (m + 1)) k
-      (boundedRadialBicollar (zero_lt_one.trans hR) e) := by
+      (boundedRadialBicollar (hR) e) := by
   have : Fact (Module.finrank ℝ 𝔼 = m + 1) := ⟨by simp⟩
   have hid : ContMDiff (𝓡 (m + 1)) (𝓡 (m + 1)) k (_root_.id : 𝔼 → 𝔼) :=
     contMDiff_id
   -- Smoothness is proved for precisely the three maps defining the bounded bicollar.
   change ContMDiff ((𝓡 m).prod 𝓘(ℝ, ℝ)) (𝓡 (m + 1)) k
-    (e ∘ (ballDiffeomorph (zero_lt_one.trans hR)) ∘
+    (e ∘ (ballDiffeomorph (hR)) ∘
       TauCeti.sphereBicollar (_root_.id : 𝔼 → 𝔼) (unitBallParameter R))
   have hball : IsLocalDiffeomorph 𝓘(ℝ, 𝔼) 𝓘(ℝ, 𝔼) ∞
-      (ballDiffeomorph (E := 𝔼) (zero_lt_one.trans hR)) :=
-    (ballDiffeomorph (E := 𝔼) (zero_lt_one.trans hR)).isLocalDiffeomorph
+      (ballDiffeomorph (E := 𝔼) (hR)) :=
+    (ballDiffeomorph (E := 𝔼) (hR)).isLocalDiffeomorph
   exact e.contMDiff.comp
     (hball.of_le hk |>.contMDiff.comp (TauCeti.contMDiff_sphereBicollar hid))
 
@@ -365,7 +365,7 @@ private theorem contMDiff_subtypeVal_boundedBallExteriorSuccChartedSpace (hR : 1
   have : Fact (Module.finrank ℝ 𝔼 = m + 1) := ⟨by simp⟩
   have : IsManifold (𝓡 m) k (sphere (0 : 𝔼) 1) := IsManifold.of_le le_top
   exact (isBicollar_boundedRadialBicollar hR e hk₁).contMDiff_subtypeVal_sideChartedSpace
-    (contMDiff_boundedRadialBicollar hR e hk)
+    (contMDiff_boundedRadialBicollar (zero_lt_one.trans hR) e hk)
     (preimage_boundedRadialBicollar hR e) (isOpen_boundedBallExterior_sdiff hR e)
 
 end Radial
