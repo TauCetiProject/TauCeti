@@ -13,7 +13,8 @@ import TauCeti.Topology.Sets.OpenCover
 /-!
 # The Chern class of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`, and let `Ω¹/Λ` be the sheaf of smooth one-forms on `B` modulo
 `Λ`, the sheaf of smooth sections of the torus bundle `T*B/Λ`
@@ -52,10 +53,11 @@ class.
   class** (`cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass`).
 * **The two sheaves `Λ` agree.** A local one-form with values in the period lattice is closed
   (`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`), so the first
-  component of `TauCeti.formModSequenceMap` is an isomorphism
-  (`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`), and so is the map
-  it induces on Čech cohomology. Thus the image of the Lagrangian class under the connecting map
-  vanishes exactly when the Chern class does
+  component of `TauCeti.formModSequenceMap` is an isomorphism. The general result for closed
+  lattice families is proved in `TorusBundle.Sheaf`
+  (`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`). The induced
+  map on Čech cohomology is also an isomorphism. Thus the image of the Lagrangian class under
+  the connecting map vanishes exactly when the Chern class does
   (`cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero`), and since the former is the
   obstruction to a smooth section of `π` over a σ-compact base, so is the Chern class: `π` has a
   smooth section exactly when its Chern class vanishes
@@ -70,8 +72,8 @@ to be paracompact. The base is Hausdorff and inherits local compactness from the
 along the open quotient projection. Thus σ-compactness suffices for paracompactness
 (`paracompact_of_locallyCompact_sigmaCompact`), even when the base is empty.
 
-Apart from the isomorphism of the sheaves `Λ` of a closed lattice family, all declarations are in
-the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
+All declarations are in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
 ## Main definitions
 

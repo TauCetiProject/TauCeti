@@ -13,7 +13,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 /-!
 # The section map of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 onto a manifold `B` of dimension `n`. Every cotangent space `T*_b B` acts on
 the fibre `π⁻¹(b)` (`IsLagrangianTorusFibration.fiberAction`): a covector `dg_b` acts by the

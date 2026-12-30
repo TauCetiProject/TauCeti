@@ -17,16 +17,16 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 Let `π : M → B` and `π₂ : M₂ → B₂` be regular Lagrangian torus fibrations
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`) for closed nondegenerate
-two-forms `σ` and `σ₂`. Suppose that `B` and `B₂` have the same dimension. Let `Ψ : M → M₂`
-be a smooth map pulling `σ₂` back to `σ` and mapping fibres to fibres, covering a base map
-`g : B → B₂`:
+two-forms `σ` and `σ₂`. Assume that `M` and `M₂` are Hausdorff with boundaryless models, that
+the model of `M₂` is finite-dimensional and that `B` and `B₂` have the same dimension. Let
+`Ψ : M → M₂` be a smooth map pulling `σ₂` back to `σ` and covering a base map `g : B → B₂`:
 
 `π₂ ∘ Ψ = g ∘ π`.
 
 At each point of a fibre, the differential of `Ψ` is injective by nondegeneracy of `σ`, so
 finite dimensionality of the target model implies that of the source. Closedness of `σ`
-follows from that of `σ₂` by pullback. This file
-shows that `Ψ` intertwines the actions of the cotangent spaces on the fibres
+follows from that of `σ₂` by pullback. For a diffeomorphism, Hausdorffness of `M` also follows
+from that of `M₂`. The map `Ψ` intertwines the actions of the cotangent spaces on the fibres
 (`IsLagrangianTorusFibration.fiberAction`): for a covector `α` at `g b` and a point `x` of the
 fibre over `b`,
 

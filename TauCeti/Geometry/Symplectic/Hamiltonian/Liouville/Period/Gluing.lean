@@ -11,7 +11,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 /-!
 # Local Lagrangian sections and the gluing criterion for a global one
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`, and fix a smooth section `s` of `π`, with section map
 `Φ_s : T*B → M`, `Φ_s(ξ) = (-ξ) • s(b)` (`IsLagrangianTorusFibration.sectionMap`). Duistermaat's

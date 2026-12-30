@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Cutoff
 /-!
 # The torsor cocycle and the Lagrangian class of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`. The cotangent space `T*_b B` acts transitively on the fibre
 over `b`, with stabilizer `Λ_b` (`IsLagrangianTorusFibration.fiberAction`), so the fibre is a torsor
@@ -432,22 +433,20 @@ theorem fiberVSub_mem_formModSections {V : Opens (TopCat.of B)} {s s' : B → M}
     ((continuous_subtypeVal.tendsto b).eventually hγs).mono fun y hy ↦ hy y.property⟩
 
 include hσc in
-/-- **A section whose differences to a local Lagrangian section are a one-form plus a section of
-`Z¹/Λ` is smooth.** Let `s` be a smooth section of `π` over an open set `V`, pulling `σ` back to
-zero there, `a` a one-form on `B`, and `s'` a section of `π` whose differences `s' y -ᵥ s y`,
-`y ∈ V`, are `τ_y + [a_y]` for a section `τ` of `Z¹/Λ` over `V`. Then `s'` is smooth at every point
-`b` of `V` and pulls `σ` back to `-da` there. -/
+/-- Let `s` be a smooth section over `V` pulling `σ` back to zero at `b ∈ V`. If the difference
+between a section `s'` and `s` over `V` is `τ + [a]` for a section `τ` of `Z¹/Λ` and a smooth
+one-form `a` on `B`, then `s'` is smooth at `b` and pulls `σ` back to `-da` there. -/
 private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     {V : Opens (TopCat.of B)} {s : B → M} (hsm : ContMDiffOn J I ∞ s V)
     (hs : ∀ b ∈ V, π (s b) = b)
-    (hL : ∀ b ∈ V, ∀ v w : TangentSpace J b,
+    {b : B} (hL : ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0)
     {s' : B → M} (hs' : ∀ b, π (s' b) = b)
     (τ : (closedFormModPresheaf J (h.periodLatticeFamily hσc)).obj (op V))
     (a : SmoothForm J B ℝ 1)
     (hτ : ∀ y (hy : y ∈ V), h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s y, hs y hy⟩ =
       formModPresheaf.val τ ⟨y, hy⟩ + QuotientAddGroup.mk (SmoothForm.degreeOneEquiv a y))
-    {b : B} (hb : b ∈ V) :
+    (hb : b ∈ V) :
     ContMDiffAt J I ∞ s' b ∧ ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) =
         -SmoothBundleForm.eval₂ (mextDerivₗ J 1 a) b v w := by
@@ -608,7 +607,8 @@ private theorem exists_mpullback_eq_of_d₀₁_eq_torsorCochain_sub_primitiveCoc
     abel
   -- Near every point it is smooth and pulls `σ` back to `η`.
   have hloc (b : B) := h.contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub hσc
-    (V := U (idx b)) (hsm _) (hs _) (hL _) hs' (-β (idx b)) (-α (idx b)) (hβs _) (hidx b)
+    (V := U (idx b)) (hsm _) (hs _) (hL _ b (hidx b)) hs' (-β (idx b)) (-α (idx b)) (hβs _)
+    (hidx b)
   have hs'm : ContMDiff J I ∞ s' := fun b ↦ (hloc b).1
   refine ⟨s', hs'm, hs', SmoothBundleForm.ext_eval₂_iff.2 fun b v w ↦ ?_⟩
   rw [SmoothForm.eval₂_mpullback, (hloc b).2 v w, map_neg, SmoothBundleForm.eval₂_neg, neg_neg,

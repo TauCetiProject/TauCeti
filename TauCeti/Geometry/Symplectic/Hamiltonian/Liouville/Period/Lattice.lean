@@ -15,7 +15,8 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # The period lattice of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 onto a manifold `B` of dimension `n`. Since `π` is proper and surjective, Hausdorffness of `M`
 implies Hausdorffness of `B` (`IsLagrangianTorusFibration.t2Space_base`). At any base point

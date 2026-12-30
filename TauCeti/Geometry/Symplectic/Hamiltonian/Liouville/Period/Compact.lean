@@ -13,7 +13,8 @@ import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 /-!
 # No global action coordinates over a compact base
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 onto a manifold `B` of dimension `n`, with period lattice `Λ_b ⊆ T*_b B`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice`).

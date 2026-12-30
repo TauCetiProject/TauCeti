@@ -21,7 +21,8 @@ import TauCeti.Topology.Algebra.Module.Matrix
 /-!
 # Action–angle coordinates: Duistermaat's criterion and uniqueness
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 and let `p > 0`. **Global action–angle coordinates** are an injective local diffeomorphism
 
@@ -338,17 +339,19 @@ theorem exists_actionAngle_iff :
     have hα (j : ι) (b : B) (v : TangentSpace J b) :
         SmoothForm.degreeOneEquiv (α j) b v = p * mfderiv J 𝓘(ℝ, ι → ℝ) a b v j :=
       CotangentBundle.degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v
-    have hαΛ (b : B) := h.periodLattice_eq_closure_developingForm p hσc ha (hΛ b)
+    have hαΛ (b : B) : h.periodLatticeFamily hσc b =
+        AddSubgroup.closure (range fun j ↦ SmoothForm.degreeOneEquiv (α j) b) :=
+      h.periodLattice_eq_closure_developingForm p hσc ha (hΛ b)
     have hframe : IsLocalFrameOn J (F →L[ℝ] ℝ) ∞
         (fun j b ↦ SmoothForm.degreeOneEquiv (α j) b) univ := by
       refine isLocalFrameOn_degreeOneEquiv_iff.2 fun b _ ↦ ⟨?_, ?_⟩
       · exact h.linearIndependent_of_periodLattice_le_closure hσc (hι b) (hαΛ b).le
-      · have hspan := IsZLattice.span_top (K := ℝ) (L := (h.periodLattice hσc b).toIntSubmodule)
-        -- The real span contains the integer span, hence the entire period lattice.
-        have hle : h.periodLattice hσc b ≤
-            (Submodule.span ℝ (range fun j ↦ SmoothForm.degreeOneEquiv (α j) b)).toAddSubgroup :=
-          (hαΛ b).le.trans ((AddSubgroup.closure_le _).2 Submodule.subset_span)
-        exact hspan.ge.trans (Submodule.span_le.2 fun _ hx ↦ hle hx)
+      · have hspan : Submodule.span ℝ
+            ((h.periodLatticeFamily hσc b).toIntSubmodule : Set (TangentSpace J b →L[ℝ] ℝ)) = ⊤ :=
+          IsZLattice.span_top (K := ℝ) (L := (h.periodLattice hσc b).toIntSubmodule)
+        rw [AddSubgroup.coe_toIntSubmodule, hαΛ b, ← Submodule.span_int_eq_addSubgroupClosure,
+          Submodule.coe_toAddSubgroup, Submodule.span_span_of_tower] at hspan
+        exact hspan.ge
     obtain ⟨Φ, hΦ, hΦi, -, hΦσ, hΦa, -⟩ :=
       h.exists_actionAngle_of_lagrangian_section hσc hs hframe hαΛ p hsm hsσ ha hα
     exact ⟨Φ, hΦ, hΦi, hΦσ, hΦa⟩

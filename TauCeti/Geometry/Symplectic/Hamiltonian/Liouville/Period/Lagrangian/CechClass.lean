@@ -12,7 +12,8 @@ import TauCeti.Topology.Sets.OpenCover
 /-!
 # The Lagrangian class of a regular Lagrangian torus fibration in `H¹(B; Z¹/Λ)`
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`, and let `Z¹/Λ` be the sheaf of closed one-forms on `B` modulo
 `Λ` (`TauCeti.closedFormModPresheaf`). Local Lagrangian sections `s i` of `π` over the members of

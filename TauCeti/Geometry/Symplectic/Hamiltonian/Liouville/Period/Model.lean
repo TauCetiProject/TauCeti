@@ -11,7 +11,8 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Actio
 /-!
 # A regular Lagrangian torus fibration with a Lagrangian section is its model `T*B/Λ`
 
-Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on a Hausdorff manifold `M` with finite-dimensional boundaryless
+model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). Suppose that the
 period lattice is spanned at every point by a global frame `α_1, …, α_n` of one-forms on `B`:

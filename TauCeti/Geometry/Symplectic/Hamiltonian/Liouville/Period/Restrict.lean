@@ -53,7 +53,7 @@ a fibration that need not have any global section.
 * `IsLagrangianTorusFibration.contMDiffAt_of_eq_fiberAction`,
   `IsLagrangianTorusFibration.contMDiffAt_and_eval₂_mfderiv_eq_neg`: moving a smooth local section
   by `-γ` for a smooth one-form `γ` on `B` gives a smooth local section. If the original section
-  is Lagrangian, the new one pulls `σ` back to `-dγ`.
+  pulls `σ` back to zero at a point, the new one pulls it back to `-dγ` there.
 * `IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero` and
   `IsLagrangianTorusFibration.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero`: `π`
   has smooth Lagrangian sections over an open cover indexed by the points of the base.
@@ -183,14 +183,14 @@ theorem contMDiffAt_of_eq_fiberAction (hsm : ContMDiffOn J I ∞ s V)
   rw [h.comp_sectionMapGraph_restrictPreimage_eq hσc hs γ hg] at h1
   exact contMDiffAt_subtype_iff.1 h1
 
-/-- **Moving a local Lagrangian section by a one-form.** Let `s` be a smooth section of `π` over
-an open set `V` pulling `σ` back to zero there, and let `g` be `s` moved by a one-form `γ` on `B`:
-`g y = (-γ_y) • s y`. Then at every point `b ∈ V`, `g` is smooth and pulls `σ` back to `-dγ`. -/
+/-- **Moving a local section by a one-form.** Let `s` be a smooth section over `V` pulling `σ`
+back to zero at `b ∈ V`. If `g y = (-γ_y) • s y` on `V` for a smooth one-form `γ` on `B`,
+then `g` is smooth at `b` and pulls `σ` back to `-dγ` at `b`. -/
 theorem contMDiffAt_and_eval₂_mfderiv_eq_neg (hsm : ContMDiffOn J I ∞ s V)
     (hs : ∀ b ∈ V, π (s b) = b)
-    (hL : ∀ b ∈ V, ∀ v w : TangentSpace J b,
+    {b : B} (hL : ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0)
-    (γ : SmoothForm J B ℝ 1) {b : B} (hb : b ∈ V)
+    (γ : SmoothForm J B ℝ 1) (hb : b ∈ V)
     {g : B → M} (hg : ∀ y (hy : y ∈ V),
       g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩) :
     ContMDiffAt J I ∞ g b ∧ ∀ v w : TangentSpace J b,
@@ -212,12 +212,9 @@ theorem contMDiffAt_and_eval₂_mfderiv_eq_neg (hsm : ContMDiffOn J I ∞ s V)
       contMDiff_subtypeVal σ) ⟨b, hb⟩ v w).symm.trans
     (congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ (⟨b, hb⟩ : V) v w)
       (h'.mpullback_sectionMapGraph hσc' (Set.restrictPreimage_restrictSection p hs) hsVm γV))
-  have key (u : TangentSpace J b) : mfderiv J I g b u = mfderiv J I m ⟨b, hb⟩ u :=
-    (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := ⟨b, hb⟩) hm u).symm
-  have hgb : g b = (m ⟨b, hb⟩ : M) := (congrFun hm ⟨b, hb⟩).symm
-  rw [key, key, hgb, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
-  exact e1.trans (p.eval₂_mpullback_restrictSection_sub_mextDerivₗ hsm hs hb
-    (hL b hb) γ v w)
+  refine (SmoothTwoForm.eval₂_mfderiv_of_subtype_val_comp_eq (J := J) hm σ
+    ⟨b, hb⟩ v w).symm.trans ?_
+  exact e1.trans (p.eval₂_mpullback_restrictSection_sub_mextDerivₗ hsm hs hb hL γ v w)
 
 end Local
 
@@ -265,10 +262,8 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero
   · rw [hsb b (hO b hb).1]
     exact congrArg Subtype.val
       (h'.proj_sectionMapGraph (hσc.mpullback _ _) hsV α ⟨b, (hO b hb).1⟩)
-  · have key (u : TangentSpace J b) :
-        mfderiv J I s b u = mfderiv J I s' (⟨b, (hO b hb).1⟩ : V) u :=
-      (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := (⟨b, (hO b hb).1⟩ : V)) hss' u).symm
-    rw [key, key, hsb b (hO b hb).1, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
+  · refine (SmoothTwoForm.eval₂_mfderiv_of_subtype_val_comp_eq (J := J) hss' σ
+      ⟨b, (hO b hb).1⟩ v w).symm.trans ?_
     exact (hO b hb).2 ⟨b, (hO b hb).1⟩ rfl v w
 
 include h hσc in
