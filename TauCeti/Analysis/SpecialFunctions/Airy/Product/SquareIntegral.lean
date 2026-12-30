@@ -66,7 +66,7 @@ namespace TauCeti
 
 /-! ### The integral of `Ai` -/
 
-/-- `Ai`, `Ai'` and their products with `u` decrease exponentially on half-lines. -/
+/-- `Ai`, `Ai'` and their products with `u` are continuous and `O(exp (-u / 2))` at `+∞`. -/
 private theorem hasExpDecay_airyAi :
     (HasExpDecay (1 / 2) Real.airyAi ∧ HasExpDecay (1 / 2) fun u ↦ u * Real.airyAi u) ∧
       HasExpDecay (1 / 2) (deriv Real.airyAi) ∧

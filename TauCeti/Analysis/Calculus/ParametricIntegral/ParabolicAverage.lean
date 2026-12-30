@@ -43,8 +43,8 @@ section Average
 
 variable {h h' : ℝ → E} {c : ℝ}
 
-/-- The Gaussian bound for `h (c * (x + t ^ 2))`, uniform in `x ≥ b`, for `h` with
-exponential decay and `c > 0`. -/
+/-- For `c > 0`, a single constant `K` bounds `‖h (c * (x + t ^ 2))‖` by
+`K exp(-r c x) exp(-r c t²)` for `x ≥ b` and all `t`. It is Gaussian in `t` when `r > 0`. -/
 theorem HasExpDecay.exists_norm_comp_le (hh : HasExpDecay r h) (hc : 0 < c) (b : ℝ) :
     ∃ K, 0 ≤ K ∧ ∀ x, b ≤ x → ∀ t : ℝ, ‖h (c * (x + t ^ 2))‖ ≤
       K * Real.exp (-(r * c) * x) * Real.exp (-(r * c) * t ^ 2) := by

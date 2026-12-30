@@ -304,8 +304,7 @@ theorem eq_zero_of_productEquation_of_tendsto {w w₁ w₂ : ℝ → ℝ} (h₀ 
   have huniq := isOpen_univ.eqOn_of_hasDerivAt_mulVec isPreconnected_univ
     (M := fun x : ℝ ↦ !![0, 1, 0; 0, 0, 1; 2, 4 * x, 0]) (v := fun x ↦ ![w x, w₁ x, w₂ x]) (w := 0)
     (fun i j ↦ Continuous.continuousOn (by
-      fin_cases i <;> fin_cases j <;>
-        first | exact continuous_const | exact continuous_const_mul 4))
+      fin_cases i <;> fin_cases j <;> simp [continuous_const, continuous_const_mul]))
     (fun x _ ↦ hasDerivAt_pi.2 fun i ↦ by
       fin_cases i
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using h₀ x
