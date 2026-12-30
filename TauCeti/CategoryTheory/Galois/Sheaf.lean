@@ -104,6 +104,8 @@ theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
   have h (g : (toAction G).obj S ⟶ X) (a : ((toAction G).obj S).V) :
       Action.homEquivMulActionHom (g ≫ f) a = f.hom (Action.homEquivMulActionHom g a) := by
     simp
+  -- The section φ has a dependent presheaf type. Apply h at its underlying morphism
+  -- since restrictedYoneda_map_app gives a bundled function whose value is φ ≫ f.
   exact h φ s
 
 /-- Restriction of `G`-maps is precomposition. -/
@@ -117,6 +119,8 @@ theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction Fintyp
       Action.homEquivMulActionHom ((toAction G).map f ≫ g) a =
         Action.homEquivMulActionHom g (((toAction G).map f).hom a) := by
     simp
+  -- Here restrictedYoneda_obj_map bundles precomposition by (toAction G).map f.
+  -- Apply h to φ directly to keep its dependent section type during evaluation.
   exact (h φ t).trans
     (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
 
@@ -328,23 +332,18 @@ noncomputable def germNatTrans :
     { app S := TypeCat.ofHom fun z ↦ (homPresheafObjEquiv _ S.unop).symm (germHom G P S.unop z)
       naturality S T f := by
         ext z
-        refine homPresheafObj_ext fun s ↦ ?_
         let X := (stalk G).obj P
-        refine (DFunLike.congr_fun ((homPresheafObjEquiv X T.unop).apply_symm_apply _) s).trans ?_
-        refine Eq.trans ?_ (homPresheafObjEquiv_map X f.unop
-          ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm
-        rw [Equiv.apply_symm_apply]
-        exact germ_map P f.unop s z }
+        refine (homPresheafObjEquiv X T.unop).symm_apply_eq.mpr (MulActionHom.ext fun s ↦ ?_)
+        refine (germ_map P f.unop s z).trans ?_
+        simpa only [Equiv.apply_symm_apply] using! (homPresheafObjEquiv_map X f.unop
+          ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm }
   naturality P Q f := by
     ext S z
-    refine homPresheafObj_ext fun s ↦ ?_
-    let X := (stalk G).obj P
-    refine (DFunLike.congr_fun
-      ((homPresheafObjEquiv ((stalk G).obj Q) S.unop).apply_symm_apply _) s).trans ?_
-    refine Eq.trans ?_ (homPresheafObjEquiv_map_app ((stalk G).map f) S.unop
-      ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm
-    rw [Equiv.apply_symm_apply]
-    exact ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm
+    refine (homPresheafObjEquiv ((stalk G).obj Q) S.unop).symm_apply_eq.mpr
+      (MulActionHom.ext fun s ↦ ?_)
+    refine ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm.trans ?_
+    simpa only [Equiv.apply_symm_apply] using! (homPresheafObjEquiv_map_app ((stalk G).map f)
+      S.unop ((homPresheafObjEquiv ((stalk G).obj P) S.unop).symm (germHom G P S.unop z)) s).symm
 
 variable {G}
 

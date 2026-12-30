@@ -96,35 +96,22 @@ theorem sum_Ioc_clm_apply_sub [CompleteSpace F] {ℱ : Filtration ℤ m} {f : �
     (hv : ∀ j, k < j → ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x) {L : ℝ}
     (hvL : ∀ j, k < j → ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
     MartingaleOnCover (fun n ω ↦ ∑ j ∈ Finset.Ioc k n, v j ω (f j ω - f (j - 1) ω)) ℱ μ := by
-  refine of_succ_sub (fun n ↦ ?_) (fun i n _ ↦ ?_) fun i ↦ ?_
-  · refine Finset.stronglyMeasurable_fun_sum _ fun j hj ↦ ?_
-    rw [Finset.mem_Ioc] at hj
-    exact ((((hf.stronglyAdapted j).sub ((hf.stronglyAdapted (j - 1)).mono (ℱ.mono (by omega))))
-      ).clm_apply_of_forall fun x ↦ (hv j hj.1 x).mono (ℱ.mono (by omega))).mono (ℱ.mono hj.2)
-  · rw [← Finset.sum_fn]
-    refine Finset.sum_induction _ (fun u ↦ SigmaIntegrable (ℱ i) u μ) (fun _ _ ↦ .add)
-      ((integrable_zero Ω F μ).sigmaIntegrable) fun j hj ↦ ?_
-    -- The cover on which the increment is integrable also works for its image.
+  refine martingaleOnCover_sum_Ioc_iff.mpr fun j hkj ↦ ?_
+  have hle : j - 1 ≤ j := by omega
+  refine ⟨?_, fun i ↦ ?_, fun i hij ↦ ?_⟩
+  · exact ((hf.stronglyAdapted j).sub ((hf.stronglyAdapted _).mono (ℱ.mono hle))
+      ).clm_apply_of_forall fun x ↦ (hv j hkj x).mono (ℱ.mono hle)
+  · -- The cover on which the increment is integrable also works for its image.
     obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1
       ((hf.sigmaIntegrable_of_linearOrder i j).sub (hf.sigmaIntegrable_of_linearOrder i (j - 1)))
-    have hkj := (Finset.mem_Ioc.1 hj).1
     exact sigmaIntegrable_def.2 ⟨A, hA, hAU, fun n ↦ memLp_one_iff_integrable.1 <|
       (memLp_one_iff_integrable.2 (hAi n)).clm_apply_of_forall
         (fun x ↦ ((hv j hkj x).mono (ℱ.le _)).aestronglyMeasurable.restrict)
         fun x ↦ ae_restrict_of_ae (hvL j hkj x)⟩
-  · rw [Order.succ_eq_add_one]
-    rcases lt_or_ge i k with hik | hki
-    · -- Before time `k` the process vanishes.
-      rw [Finset.Ioc_eq_empty (by omega), Finset.Ioc_eq_empty (by omega)]
-      simp
-    · rw [← Finset.insert_Ioc_right_eq_Ioc_add_one hki]
-      simp only [Finset.sum_insert (by simp : i + 1 ∉ Finset.Ioc k i), add_sub_cancel_right]
-      have hvi (x : E) : StronglyMeasurable[ℱ i] fun ω ↦ v (i + 1) ω x := by
-        have h := hv (i + 1) (by omega) x
-        rwa [add_sub_cancel_right] at h
-      have h := (hf.isRelativeCondExp_sub (Order.le_succ i)).clm_apply_of_forall
-        ((hf.sigmaIntegrable (Order.le_succ i)).sub (hf.sigmaIntegrable le_rfl)) hvi
-      convert h using 1 <;> ext ω <;> simp [Order.succ_eq_add_one]
+  · obtain rfl := Order.covBy_iff_sub_one_eq.mp hij
+    simpa only [Pi.zero_def, map_zero, Pi.sub_apply] using
+      (hf.isRelativeCondExp_sub hle).clm_apply_of_forall
+        ((hf.sigmaIntegrable hle).sub (hf.sigmaIntegrable le_rfl)) (hv j hkj)
 
 /-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
 `k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums

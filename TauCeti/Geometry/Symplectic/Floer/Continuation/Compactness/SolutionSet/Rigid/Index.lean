@@ -287,12 +287,12 @@ theorem eq_and_eq_and_injective_coprod_of_reflTransGen
     (ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ S hsurj)
   -- The chains raise the index, and the index of the extension is not negative.
   have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃
-    (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper) hB
-    (fun t x ↦ hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x) t x
+    (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper)
+    hB.isClosed (fun t x ↦ hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x) t x
       (mem_univ x)) hLm hndm hregm hym hxm hcm
   have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃
-    (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper) hB
-    (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
+    (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper)
+    hB.isClosed (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
       (mem_univ x)) hLp hndp hregp hxp hyp hcp
   rw [hidx] at hnonneg
   rcases hm with rfl | hm <;> rcases hp with rfl | hp

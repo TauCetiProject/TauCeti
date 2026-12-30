@@ -185,51 +185,52 @@ instance instModuleFiniteModulePresheafObj [IsNoetherianRing Λ] [Module.Finite 
 
 variable [IsTopologicalGroup G]
 
+private noncomputable def invariantsEval {S : ContAction FintypeCat.{u} G}
+    (hS : IsTerminal S) :
+    (Functor.modulePresheaf (toAction G) ρ).obj (op S) →ₗ[Λ] Representation.invariants ρ :=
+  let point := Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
+  let p : S.obj.V := point.default
+  LinearMap.codRestrict (Representation.invariants ρ) (moduleSectionEval ρ p) fun φ g ↦ by
+    rw [moduleSectionEval_apply, ← (Representation.mem_invariants_funLeft_iff ρ).1
+      (modulePresheafObjEquiv ρ S φ).property, point.uniq (g • p)]
+
+/-- Evaluation at the unique point agrees with evaluation at any supplied point. -/
+private theorem invariantsEval_apply {S : ContAction FintypeCat.{u} G} (hS : IsTerminal S)
+    (φ : (Functor.modulePresheaf (toAction G) ρ).obj (op S)) (s : (fiberFunctor G).obj S) :
+    (invariantsEval ρ hS φ : M) = (modulePresheafObjEquiv ρ S φ).val s := by
+  let point := Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
+  let p : S.obj.V := point.default
+  -- The restricted map evaluates at point.default. Uniqueness then identifies it with s.
+  refine (LinearMap.codRestrict_apply _ _ φ).trans ?_
+  refine (moduleSectionEval_apply ρ p φ).trans ?_
+  exact congrArg (modulePresheafObjEquiv ρ S φ).val (point.uniq s).symm
+
 /-- **`G`-maps from a point are the invariants.** Over a terminal finite continuous `G`-set `S`,
 whose underlying set is a point, evaluation at that point identifies the `G`-maps from `S` into
 `ρ` with the invariants of `ρ`. -/
 noncomputable def modulePresheafObjEquivInvariants {S : ContAction FintypeCat.{u} G}
     (hS : IsTerminal S) :
     (Functor.modulePresheaf (toAction G) ρ).obj (op S) ≃ₗ[Λ] Representation.invariants ρ :=
-  let point := Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
-  let p : S.obj.V := point.default
-  have unique : ∀ x y : S.obj.V, x = y := fun x y ↦
-    (point.uniq x).trans (point.uniq y).symm
-  let ev : (Functor.modulePresheaf (toAction G) ρ).obj (op S) →ₗ[Λ] Representation.invariants ρ :=
-    LinearMap.codRestrict (Representation.invariants ρ)
-      (moduleSectionEval ρ p) fun φ g ↦ by
-          rw [moduleSectionEval_apply]
-          rw [← (Representation.mem_invariants_funLeft_iff ρ).1
-            (modulePresheafObjEquiv ρ S φ).property,
-            unique (g • p) p]
-  have hev (φ : (Functor.modulePresheaf (toAction G) ρ).obj (op S)) :
-      (ev φ : M) = (modulePresheafObjEquiv ρ S φ).val p :=
-    (LinearMap.codRestrict_apply _ _ φ).trans (moduleSectionEval_apply ρ p φ)
-  { toLinearMap := ev
-    invFun v := (modulePresheafObjEquiv ρ S).symm ⟨fun _ ↦ v,
-      (Representation.mem_invariants_funLeft_iff ρ).2 fun g _ ↦ (v.property g).symm⟩
+  let c (v : Representation.invariants ρ) : (ρ.funLeft S.obj.V).invariants :=
+    ⟨fun _ ↦ v, (Representation.mem_invariants_funLeft_iff ρ).2 fun g _ ↦ (v.property g).symm⟩
+  { toLinearMap := invariantsEval ρ hS
+    invFun v := (modulePresheafObjEquiv ρ S).symm (c v)
     left_inv φ := modulePresheafObj_ext ρ fun s ↦ by
       rw [LinearEquiv.apply_symm_apply]
-      exact congrArg (modulePresheafObjEquiv ρ S φ).val (unique p s)
+      exact invariantsEval_apply ρ hS φ s
     right_inv v := by
-      let c : (ρ.funLeft S.obj.V).invariants := ⟨fun _ ↦ v,
-        (Representation.mem_invariants_funLeft_iff ρ).2 fun g _ ↦ (v.property g).symm⟩
+      let p := (Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))).default
       apply Subtype.ext
-      exact (hev ((modulePresheafObjEquiv ρ S).symm c)).trans
+      exact (invariantsEval_apply ρ hS ((modulePresheafObjEquiv ρ S).symm (c v)) p).trans
         (congrArg (fun ψ : (ρ.funLeft S.obj.V).invariants ↦ ψ.val p)
-          ((modulePresheafObjEquiv ρ S).apply_symm_apply c)) }
+          ((modulePresheafObjEquiv ρ S).apply_symm_apply (c v))) }
 
 /-- Under `modulePresheafObjEquivInvariants`, a `G`-map from a point is sent to its value. -/
 theorem coe_modulePresheafObjEquivInvariants_apply {S : ContAction FintypeCat.{u} G}
     (hS : IsTerminal S)
     (φ : (Functor.modulePresheaf (toAction G) ρ).obj (op S)) (s : (fiberFunctor G).obj S) :
-    (modulePresheafObjEquivInvariants ρ hS φ : M) = (modulePresheafObjEquiv ρ S φ).val s := by
-  let point := Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
-  let p : S.obj.V := point.default
-  have hp : p = s := (point.uniq s).symm
-  refine (LinearMap.codRestrict_apply _ _ φ).trans ?_
-  refine (moduleSectionEval_apply ρ p φ).trans ?_
-  exact congrArg (modulePresheafObjEquiv ρ S φ).val hp
+    (modulePresheafObjEquivInvariants ρ hS φ : M) = (modulePresheafObjEquiv ρ S φ).val s :=
+  invariantsEval_apply ρ hS φ s
 
 /-- **`G`-maps from the left regular `G`-set.** For a finite discrete group `G` and `M ≠ 0`, there
 is a nonzero `G`-map from the left regular `G`-set into `ρ`: the orbit map `g ↦ ρ g m` of a
