@@ -29,6 +29,7 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.Convolution.LocallyIntegrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -215,22 +216,10 @@ theorem _root_.MeasureTheory.Measure.fderiv_divergenceKernel_zero :
     rw [← norm_eq_zero, ← norm_iteratedFDeriv_one, iteratedFDeriv_at_zero_eq_zero_of_homogeneous
       (fun r hr ↦ μ.divergenceKernel_smul_of_pos hr) (by push_cast; linarith), norm_zero]
 
-/-- In dimension one the divergence kernel is constant on both sides of the origin, so its
-derivative vanishes. -/
-theorem fderiv_divergenceKernel_of_finrank_eq_one (hd : finrank ℝ E = 1) (x : E) :
-    fderiv ℝ (divergenceKernel μ) x = 0 := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact μ.fderiv_divergenceKernel_zero
-  ext v
-  obtain ⟨c, rfl⟩ := exists_smul_eq_of_finrank_eq_one hd hx v
-  have h : ((1 : ℕ) : ℝ) * ‖x‖ ^ (-((1 : ℕ) : ℝ) - 2) * ‖x‖ ^ 2 = ‖x‖ ^ (-((1 : ℕ) : ℝ)) := by
-    rw [Nat.cast_one, one_mul, ← Real.rpow_natCast, ← Real.rpow_add (norm_pos_iff.2 hx)]
-    norm_num
-  rw [map_smul, fderiv_divergenceKernel_apply hx, hd, real_inner_self_eq_norm_sq, h]
-  simp
-
-/-- **The derivative of the divergence kernel is symmetric**, as the Hessian of the fundamental
-solution: `⟪DG(x) v, w⟫ = ⟪DG(x) w, v⟫` at every point `x`. -/
+/-- **The derivative of the divergence kernel is symmetric**: `⟪DG(x) v, w⟫ = ⟪DG(x) w, v⟫` for
+`x ≠ 0`, where `DG(x)` is the Hessian of the fundamental solution. At the origin, where the kernel
+need not be differentiable, the identity holds for the totalized value
+`fderiv ℝ (divergenceKernel μ) 0 = 0` (`MeasureTheory.Measure.fderiv_divergenceKernel_zero`). -/
 theorem inner_fderiv_divergenceKernel_comm (x v w : E) :
     ⟪fderiv ℝ (divergenceKernel μ) x v, w⟫_ℝ = ⟪fderiv ℝ (divergenceKernel μ) x w, v⟫_ℝ := by
   rcases eq_or_ne x 0 with rfl | hx
@@ -256,6 +245,16 @@ theorem _root_.MeasureTheory.Measure.trace_fderiv_divergenceKernel (x : E) :
   have := FiniteDimensional.of_finrank_pos hd
   rw [ContinuousLinearMap.toLinearMap_smul, map_smul, trace_rpow_smul_id_add_smulRight,
     add_neg_cancel, zero_mul, smul_zero]
+
+/-- In dimension one the divergence kernel is constant on each side of the origin, so its
+derivative vanishes at every `x ≠ 0`. At the origin, where the kernel need not be differentiable,
+the identity holds for the totalized value `fderiv ℝ (divergenceKernel μ) 0 = 0`
+(`MeasureTheory.Measure.fderiv_divergenceKernel_zero`). -/
+theorem fderiv_divergenceKernel_of_finrank_eq_one (hd : finrank ℝ E = 1) (x : E) :
+    fderiv ℝ (divergenceKernel μ) x = 0 :=
+  ContinuousLinearMap.coe_injective <| by
+    simpa using LinearMap.eq_trace_smul_one_of_finrank_eq_one hd
+      (fderiv ℝ (divergenceKernel μ) x : E →ₗ[ℝ] E)
 
 /-- Away from the origin the derivative of the divergence kernel is `O(‖x‖ ^ (-d))`:
 `‖DG(x)‖ ≤ (d μ(B(0, 1)))⁻¹ (1 + d) ‖x‖ ^ (-d)`. -/
@@ -571,34 +570,30 @@ theorem hasFDerivAt_convolution_divergenceKernel_of_notMem_tsupport (hφ : Conti
     (hφc : HasCompactSupport φ) {x : E} (hx : x ∉ tsupport φ) :
     HasFDerivAt (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ)
       (∫ y, φ y • fderiv ℝ (divergenceKernel μ) (x - y) ∂μ) x := by
-  obtain ⟨ε, hε, hεx⟩ := Metric.mem_nhds_iff.1 ((isClosed_tsupport φ).isOpen_compl.mem_nhds hx)
-  -- The points of `B(x, ε / 2)` are at distance at least `ε / 2` from the support of `φ`.
-  have hfar {x' y : E} (hx' : x' ∈ ball x (ε / 2)) (hy : y ∈ tsupport φ) :
-      ε / 2 ≤ ‖x' - y‖ := by
-    have h₁ : ε ≤ dist y x := not_lt.1 fun h ↦ hεx (mem_ball.2 h) hy
-    rw [mem_ball, dist_eq_norm] at hx'
-    rw [dist_eq_norm] at h₁
-    linarith [norm_sub_le_norm_sub_add_norm_sub y x' x, norm_sub_rev x' y]
+  -- The points of `B(x, ε)` are at distance at least `ε` from the support of `φ`.
+  obtain ⟨ε, hε, hεx⟩ := (isClosed_tsupport φ).exists_pos_forall_mem_ball_le_dist hx
+  have hfar {x' y : E} (hx' : x' ∈ ball x ε) (hy : y ∈ tsupport φ) : ε ≤ ‖x' - y‖ :=
+    dist_eq_norm x' y ▸ hεx x' hx' y hy
   set K : ℝ := ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (1 + finrank ℝ E) *
-    (ε / 2) ^ (-(finrank ℝ E : ℝ)) with hK
-  have hbound (y x' : E) (hx' : x' ∈ ball x (ε / 2)) :
+    ε ^ (-(finrank ℝ E : ℝ)) with hK
+  have hbound (y x' : E) (hx' : x' ∈ ball x ε) :
       ‖φ y • fderiv ℝ (divergenceKernel μ) (x' - y)‖ ≤ ‖φ y‖ * K := by
     by_cases hy : y ∈ tsupport φ
     · have h := hfar hx' hy
       rw [norm_smul]
       gcongr
       refine (norm_fderiv_divergenceKernel_le
-        (norm_pos_iff.1 ((half_pos hε).trans_le h))).trans ?_
+        (norm_pos_iff.1 (hε.trans_le h))).trans ?_
       rw [hK]
       exact mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_nonpos (half_pos hε) h (neg_nonpos.2 (Nat.cast_nonneg _)))
+        (Real.rpow_le_rpow_of_nonpos hε h (neg_nonpos.2 (Nat.cast_nonneg _)))
         (by positivity)
     · simp [image_eq_zero_of_notMem_tsupport hy]
-  have hdiff (y x' : E) (hx' : x' ∈ ball x (ε / 2)) :
+  have hdiff (y x' : E) (hx' : x' ∈ ball x ε) :
       HasFDerivAt (fun z ↦ φ y • divergenceKernel μ (z - y))
         (φ y • fderiv ℝ (divergenceKernel μ) (x' - y)) x' := by
     by_cases hy : y ∈ tsupport φ
-    · have hne : x' - y ≠ 0 := norm_pos_iff.1 ((half_pos hε).trans_le (hfar hx' hy))
+    · have hne : x' - y ≠ 0 := norm_pos_iff.1 (hε.trans_le (hfar hx' hy))
       have h := ((hasFDerivAt_divergenceKernel μ hne).differentiableAt.hasFDerivAt).comp x'
         ((hasFDerivAt_id x').sub_const y)
       rw [ContinuousLinearMap.comp_id] at h
@@ -607,7 +602,7 @@ theorem hasFDerivAt_convolution_divergenceKernel_of_notMem_tsupport (hφ : Conti
   have hmeas (z : E) : AEStronglyMeasurable (fun y ↦ φ y • divergenceKernel μ (z - y)) μ :=
     hφ.aestronglyMeasurable.smul ((measurable_divergenceKernel μ).comp
       (measurable_const.sub measurable_id)).aestronglyMeasurable
-  refine (hasFDerivAt_integral_of_dominated_of_fderiv_le (ball_mem_nhds x (half_pos hε))
+  refine (hasFDerivAt_integral_of_dominated_of_fderiv_le (ball_mem_nhds x hε)
     (Eventually.of_forall hmeas)
     (hφc.convolutionExists_left (ContinuousLinearMap.lsmul ℝ ℝ) hφ
       (locallyIntegrable_divergenceKernel μ) x)

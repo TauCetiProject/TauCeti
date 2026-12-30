@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
+import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.BoundaryMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.GaussIntegral
@@ -80,7 +81,7 @@ private theorem continuousAt_doubleLayerPotential_restrict_compl_ball (hΩ : Ω.
       union_inter_distrib_right, compl_inter_self, union_empty]
     exact measure_mono_null inter_subset_left (boundaryMeasure_compl_frontier Ω)
   exact (harmonicOnNhd_doubleLayerPotential (hc.inter_right isOpen_ball.isClosed_compl) hσ
-    (hΩ.integrable_smul_outerUnitNormal hc (hφ.integrable le_top)).restrict x
+    (hΩ.integrable_smul_outerUnitNormal (hφ.integrable le_top)).restrict x
     fun h ↦ h.2 (mem_ball_self hr)).1.continuousAt
 
 /-- The part of the double-layer potential carried by a measurable set `A`, on which the density is

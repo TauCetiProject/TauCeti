@@ -9,13 +9,14 @@ public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.Polarization
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.BoundaryMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.GaussIntegral
-import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -36,10 +37,11 @@ vanishes on one side of `Γ` tends to zero on the other side, from which the nul
 boundary integral operators are computed.
 
 Let `d` be the ambient dimension and `G = TauCeti.divergenceKernel volume`. Off `Γ` the gradient of
-`D φ` is `∫ φ y DG(z - y) (ν y) dσ(y)`, whose kernel is of size `‖z - y‖ ^ (-d)`, with an integral
-over the `(d - 1)`-dimensional `Γ` that is unbounded as `z` approaches it. At two points
-`x ± t ν x` symmetric about the tangent plane, however, the normal components of the kernel differ
-only by `O(|t| ‖x + t ν x - y‖ ^ (-d))`, because `⟪ν x, x - y⟫` and `⟪ν y, x - y⟫` are
+`D φ` is `∫ φ y DG(z - y) (ν y) dσ(y)`, whose kernel is of size `‖z - y‖ ^ (-d)`. The
+integral of this scalar majorant over the `(d - 1)`-dimensional `Γ` is unbounded as `z` approaches
+`Γ`, although the integral of the vector-valued kernel itself vanishes for every `z` off `Γ`. At two
+points `x ± t ν x` symmetric about the tangent plane, however, the normal components of the kernel
+differ only by `O(|t| ‖x + t ν x - y‖ ^ (-d))`, because `⟪ν x, x - y⟫` and `⟪ν y, x - y⟫` are
 `O(‖x - y‖²)` on a `C²` boundary. Since `|t|` is at most three times the distance from `x + t ν x`
 to `Γ`, these differences are bounded in `L¹(σ)`. By Gauss's integral `D 1` is locally constant
 off `Γ`, so `φ` may be replaced by `φ - φ x`, which is small near `x`; the rest of `Γ` contributes
@@ -47,6 +49,10 @@ off `Γ`, so `φ` may be replaced by `φ - φ x`, which is small near `x`; the r
 
 ## Main results
 
+* `Set.IsC2Domain.inner_gradient_doubleLayerPotential`: off the boundary, the derivative of `D φ`
+  in a direction `n` is `∫ (φ y - a) ⟪n, DG(z - y) (ν y)⟫ dσ(y)` for every constant `a`; the
+  integrand is integrable
+  (`Set.IsC2Domain.integrable_sub_mul_inner_fderiv_divergenceKernel_sub`).
 * `Set.IsC2Domain.tendstoUniformlyOn_normalDerivative_doubleLayerPotential_sub`: for a density
   continuous on the boundary, the difference of the normal derivatives at `x ± h ν x` tends to zero
   uniformly on the boundary.
@@ -74,8 +80,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n m u : F
 private noncomputable def fderivKernelNumerator (n m w : F) : ℝ :=
   ⟪m, n⟫_ℝ * ‖w‖ ^ 2 - finrank ℝ F * (⟪w, m⟫_ℝ * ⟪w, n⟫_ℝ)
 
-/-- The normal derivative of the double-layer kernel as a quotient. It holds at `w = 0` too, where
-both sides vanish. -/
+/-- The value `⟪n, DG(w) m⟫` as a quotient; for `w ≠ 0` it is the normal derivative of the
+double-layer kernel. At `w = 0`, where the kernel need not be differentiable, both the totalized
+`fderiv` and the quotient are `0`. -/
 private theorem inner_fderiv_divergenceKernel_eq [MeasurableSpace F] (μ : Measure F) (n m w : F) :
     ⟪n, fderiv ℝ (divergenceKernel μ) w m⟫_ℝ = ((finrank ℝ F : ℝ) * μ.real (ball (0 : F) 1))⁻¹ *
       (fderivKernelNumerator n m w / ‖w‖ ^ (finrank ℝ F + 2)) := by
@@ -132,31 +139,6 @@ private theorem abs_fderivKernelNumerator_sub_le (hn : ‖n‖ = 1) (hm : ‖m�
     mul_le_mul_of_nonneg_left (abs_le.1 h2).2 hd, mul_le_mul_of_nonneg_left (abs_le.1 h3).1 hd,
     mul_le_mul_of_nonneg_left (abs_le.1 h3).2 hd]
 
-/-- The distances of `u` to `-t n` and to `t n` differ by `O(|t| ‖u + t n‖)`. -/
-private theorem abs_norm_add_sub_norm_sub_le (hL : 0 ≤ L) (hun : |⟪n, u⟫_ℝ| ≤ L * ‖u‖ ^ 2)
-    (hu : ‖u‖ ≤ 2 * ‖u + t • n‖) :
-    |‖u + t • n‖ - ‖u - t • n‖| ≤ 16 * L * |t| * ‖u + t • n‖ := by
-  set p := ‖u + t • n‖
-  set q := ‖u - t • n‖
-  rcases (norm_nonneg (u + t • n)).eq_or_lt' with hp | hp
-  · have hu0 : u = 0 := norm_le_zero_iff.1 (by simpa [p, hp] using hu)
-    simp only [p, q, hu0, zero_add, zero_sub, norm_neg, sub_self, abs_zero]
-    positivity
-  have hdiff : (p - q) * (p + q) = 4 * (t * ⟪n, u⟫_ℝ) := by
-    have h1 : p ^ 2 = _ := norm_add_sq_real u (t • n)
-    have h2 : q ^ 2 = _ := norm_sub_sq_real u (t • n)
-    rw [real_inner_smul_right, real_inner_comm n u] at h1 h2
-    linear_combination h1 - h2
-  refine le_of_mul_le_mul_right ?_ hp
-  calc |p - q| * p ≤ |p - q| * (p + q) := by
-        gcongr
-        exact le_add_of_nonneg_right (norm_nonneg _)
-    _ = 4 * (|t| * |⟪n, u⟫_ℝ|) := by
-        rw [← abs_of_nonneg (by positivity : 0 ≤ p + q), ← abs_mul, hdiff, abs_mul, abs_mul,
-          abs_of_pos four_pos]
-    _ ≤ 4 * (|t| * (L * (2 * p) ^ 2)) := by gcongr; exact hun.trans (by gcongr)
-    _ = 16 * L * |t| * p * p := by ring
-
 variable [MeasurableSpace F]
 
 /-- **The normal derivative of the double-layer kernel at two points symmetric about the tangent
@@ -181,7 +163,11 @@ private theorem exists_abs_inner_fderiv_divergenceKernel_sub_le (μ : Measure F)
     have htn : t • n = 0 := by simpa [hu0] using hp
     simp only [hu0, htn, add_zero, sub_self, abs_zero]
     positivity
-  have hpq := abs_norm_add_sub_norm_sub_le hL hun hu
+  have hpq : |p - q| ≤ 16 * L * |t| * p := by
+    refine (abs_norm_add_sub_norm_sub_le (𝕜 := ℝ) (c := 4 * L * |t|) ?_).trans_eq (by ring)
+    rw [RCLike.re_to_real, real_inner_smul_right, abs_mul, real_inner_comm]
+    calc |t| * |⟪n, u⟫_ℝ| ≤ |t| * (L * (2 * p) ^ 2) := by gcongr; exact hun.trans (by gcongr)
+      _ = 4 * L * |t| * p ^ 2 := by ring
   -- The two distances are comparable.
   have hq : p / 2 ≤ q := by
     have := mul_le_mul_of_nonneg_right ht hp.le
@@ -232,8 +218,8 @@ private theorem integral_fderiv_divergenceKernel_sub_outerUnitNormal (hΩ : Ω.I
       rw [WithLp.finrank_prod, finrank_self, finrank_zero_of_subsingleton]
     simp [fderiv_divergenceKernel_of_finrank_eq_one hd]
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hb.isCompact_frontier
-  have h := hasGradientAt_doubleLayerPotential isClosed_frontier (boundaryMeasure_compl_frontier Ω)
-    (hΩ.integrable_smul_outerUnitNormal hb.isCompact_frontier (integrable_const 1)) hz
+  have h := isClosed_frontier.hasGradientAt_doubleLayerPotential (boundaryMeasure_compl_frontier Ω)
+    (hΩ.integrable_smul_outerUnitNormal (integrable_const 1)) hz
   obtain ⟨c, hconst⟩ : ∃ c, doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal
       (fun _ ↦ 1) =ᶠ[𝓝 z] fun _ ↦ c := by
     by_cases hzΩ : z ∈ Ω
@@ -246,52 +232,62 @@ private theorem integral_fderiv_divergenceKernel_sub_outerUnitNormal (hΩ : Ω.I
       simp [doubleLayerPotential_def, hΩ.integral_doubleLayerKernel_of_notMem_closure hb hw]
   simpa using h.unique ((hasGradientAt_const z c).congr_of_eventuallyEq hconst)
 
-/-- Off the boundary the derivative of the double-layer potential in a direction `n` does not
-change when a constant `a` is subtracted from the density. -/
-private theorem inner_gradient_doubleLayerPotential (hΩ : Ω.IsC2Domain)
-    (hb : Bornology.IsBounded Ω) (hφ : Integrable φ (boundaryMeasure Ω)) (hz : z ∉ frontier Ω)
+/-- For a density `φ` integrable over the compact boundary of a `C²` domain, a constant `a`, a
+direction `n` and a point `z` off the boundary, the integrand
+`(φ y - a) ⟪n, DG(z - y) (ν y)⟫` of `Set.IsC2Domain.inner_gradient_doubleLayerPotential` is
+integrable. -/
+theorem integrable_sub_mul_inner_fderiv_divergenceKernel_sub (hΩ : Ω.IsC2Domain)
+    (hc : IsCompact (frontier Ω)) (hφ : Integrable φ (boundaryMeasure Ω)) (hz : z ∉ frontier Ω)
     (a : ℝ) (n : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ (φ y - a) * ⟪n, fderiv ℝ (divergenceKernel volume) (z - y)
-      (Ω.outerUnitNormal y)⟫_ℝ) (boundaryMeasure Ω) ∧
+      (Ω.outerUnitNormal y)⟫_ℝ) (boundaryMeasure Ω) := by
+  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
+  simp only [← real_inner_smul_right]
+  exact (isClosed_frontier.integrable_smul_fderiv_divergenceKernel_sub
+    (boundaryMeasure_compl_frontier Ω)
+    (hΩ.integrable_smul_outerUnitNormal (hφ.sub (integrable_const a))) hz).const_inner n
+
+/-- **Subtracting a constant from the density.** On a bounded `C²` domain, for a density `φ`
+integrable over the boundary and a point `z` off the boundary, the derivative of the double-layer
+potential `D φ` at `z` in a direction `n` is `∫ (φ y - a) ⟪n, DG(z - y) (ν y)⟫ dσ(y)` for every
+constant `a`, where `G = TauCeti.divergenceKernel volume`: by Gauss's integral the potential of a
+constant density is locally constant off the boundary. With `a` the value of `φ` at a nearby
+boundary point, the factor `φ y - a` is small where the kernel is large. -/
+theorem inner_gradient_doubleLayerPotential (hΩ : Ω.IsC2Domain)
+    (hb : Bornology.IsBounded Ω) (hφ : Integrable φ (boundaryMeasure Ω)) (hz : z ∉ frontier Ω)
+    (a : ℝ) (n : WithLp 2 (ℝ × E)) :
     ⟪n, ∇ (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) z⟫_ℝ =
       ∫ y, (φ y - a) * ⟪n, fderiv ℝ (divergenceKernel volume) (z - y)
         (Ω.outerUnitNormal y)⟫_ℝ ∂boundaryMeasure Ω := by
-  have hc := hb.isCompact_frontier
-  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
+  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hb.isCompact_frontier
   have hσ := boundaryMeasure_compl_frontier Ω
   have hint {ψ : WithLp 2 (ℝ × E) → ℝ} (hψ : Integrable ψ (boundaryMeasure Ω)) :=
-    integrable_smul_fderiv_divergenceKernel_sub isClosed_frontier hσ
-      (hΩ.integrable_smul_outerUnitNormal hc hψ) hz
-  have hsub := hint (ψ := fun y ↦ φ y - a) (hφ.sub (integrable_const a))
+    isClosed_frontier.integrable_smul_fderiv_divergenceKernel_sub hσ
+      (hΩ.integrable_smul_outerUnitNormal hψ) hz
   simp only [← real_inner_smul_right]
-  refine ⟨hsub.const_inner n, ?_⟩
-  rw [integral_inner hsub, (hasGradientAt_doubleLayerPotential isClosed_frontier hσ
-    (hΩ.integrable_smul_outerUnitNormal hc hφ) hz).gradient]
+  rw [integral_inner (hint (ψ := fun y ↦ φ y - a) (hφ.sub (integrable_const a))),
+    (isClosed_frontier.hasGradientAt_doubleLayerPotential hσ
+      (hΩ.integrable_smul_outerUnitNormal hφ) hz).gradient]
   simp_rw [sub_smul]
   rw [integral_sub (hint hφ) (hint (integrable_const a)), integral_smul,
     hΩ.integral_fderiv_divergenceKernel_sub_outerUnitNormal hb hz, smul_zero, sub_zero]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- On the normal line at a boundary point `x`, the point at a small height `t ≠ 0` is off the
-boundary, at distance at least `|t| / 3`. -/
-private theorem exists_abs_le_three_mul_infDist (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
-    ∃ t₀ > 0, ∀ x ∈ frontier Ω, ∀ t : ℝ, |t| ≤ t₀ →
-      (∀ y ∈ frontier Ω, ‖x - y‖ ≤ 2 * ‖x + t • Ω.outerUnitNormal x - y‖) ∧
-      |t| ≤ 3 * infDist (x + t • Ω.outerUnitNormal x) (frontier Ω) ∧
-      (t ≠ 0 → x + t • Ω.outerUnitNormal x ∉ frontier Ω) := by
-  obtain ⟨t₀, ht₀, h⟩ := hΩ.exists_norm_sub_le_two_mul_norm_add_smul_sub hc
-  refine ⟨t₀, ht₀, fun x hx t ht ↦ ?_⟩
-  have hle : |t| ≤ 3 * infDist (x + t • Ω.outerUnitNormal x) (frontier Ω) := by
-    rw [← div_le_iff₀' three_pos, le_infDist ⟨x, hx⟩]
-    intro y hy
-    rw [dist_eq_norm, div_le_iff₀' three_pos]
-    calc |t| = ‖(x + t • Ω.outerUnitNormal x - y) - (x - y)‖ := by
-          rw [sub_sub_sub_cancel_right, add_sub_cancel_left, norm_smul, hΩ.norm_outerUnitNormal hx,
-            mul_one, Real.norm_eq_abs]
-      _ ≤ ‖x + t • Ω.outerUnitNormal x - y‖ + ‖x - y‖ := norm_sub_le _ _
-      _ ≤ 3 * ‖x + t • Ω.outerUnitNormal x - y‖ := by linarith [h x hx y hy t ht]
-  refine ⟨fun y hy ↦ h x hx y hy t ht, hle, fun ht0 hmem ↦ ht0 ?_⟩
-  rwa [infDist_zero_of_mem hmem, mul_zero, abs_nonpos_iff] at hle
+/-- The difference of the derivatives of the double-layer potential in a direction `n` at two points
+off the boundary, as a single integral. -/
+private theorem inner_gradient_doubleLayerPotential_sub (hΩ : Ω.IsC2Domain)
+    (hb : Bornology.IsBounded Ω) (hφ : Integrable φ (boundaryMeasure Ω)) (hz : z ∉ frontier Ω)
+    {w : WithLp 2 (ℝ × E)} (hw : w ∉ frontier Ω) (a : ℝ) (n : WithLp 2 (ℝ × E)) :
+    ⟪n, ∇ (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) z -
+      ∇ (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) w⟫_ℝ =
+      ∫ y, (φ y - a) *
+        (⟪n, fderiv ℝ (divergenceKernel volume) (z - y) (Ω.outerUnitNormal y)⟫_ℝ -
+          ⟪n, fderiv ℝ (divergenceKernel volume) (w - y) (Ω.outerUnitNormal y)⟫_ℝ)
+        ∂boundaryMeasure Ω := by
+  have hc := hb.isCompact_frontier
+  simp_rw [inner_sub_right, hΩ.inner_gradient_doubleLayerPotential hb hφ hz a n,
+    hΩ.inner_gradient_doubleLayerPotential hb hφ hw a n, mul_sub]
+  exact (integral_sub (hΩ.integrable_sub_mul_inner_fderiv_divergenceKernel_sub hc hφ hz a n)
+    (hΩ.integrable_sub_mul_inner_fderiv_divergenceKernel_sub hc hφ hw a n)).symm
 
 /-- The kernels of the normal derivatives of the double-layer potential at the points `x ± t ν x`
 of the normal line at a boundary point `x` differ by `O(|t| ‖x + t ν x - y‖ ^ (-d))`, uniformly in
@@ -323,31 +319,6 @@ private theorem exists_abs_inner_fderiv_outerUnitNormal_sub_le (hΩ : Ω.IsC2Dom
   rw [sub_right_comm]
   exact hker _ _ (x - y) t (hΩ.norm_outerUnitNormal hx) (hΩ.norm_outerUnitNormal hy)
     ((hL x hx y hy).1.trans hLL) hyL hfar htL
-
-/-- The integrals of `dist(z, Γ) |z - y| ^ (-d)`, `d` the ambient dimension, over the boundary `Γ`
-are bounded uniformly in `z`. -/
-private theorem exists_integral_infDist_mul_rpow_le (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : WithLp 2 (ℝ × E),
-      Integrable (fun y ↦ infDist z (frontier Ω) *
-        ‖z - y‖ ^ (-(finrank ℝ (WithLp 2 (ℝ × E)) : ℝ))) (boundaryMeasure Ω) ∧
-      ∫ y, infDist z (frontier Ω) * ‖z - y‖ ^ (-(finrank ℝ (WithLp 2 (ℝ × E)) : ℝ))
-        ∂boundaryMeasure Ω ≤ C := by
-  have hL := hΩ.isLipschitzDomainWith one_pos
-  obtain ⟨C, hC⟩ := hL.exists_forall_lintegral_infDist_mul_rpow_le hc
-  have hd : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) = finrank ℝ E + 1 := by
-    rw [WithLp.finrank_prod, finrank_self, Nat.cast_add, Nat.cast_one, add_comm]
-  refine ⟨C, C.coe_nonneg, fun z ↦ ?_⟩
-  rw [hd]
-  have hmeas : AEStronglyMeasurable (fun y ↦ infDist z (frontier Ω) *
-      ‖z - y‖ ^ (-((finrank ℝ E : ℝ) + 1))) (boundaryMeasure Ω) :=
-    Measurable.aestronglyMeasurable (by fun_prop)
-  have hnn (y) : 0 ≤ infDist z (frontier Ω) * ‖z - y‖ ^ (-((finrank ℝ E : ℝ) + 1)) :=
-    mul_nonneg infDist_nonneg (by positivity)
-  refine ⟨⟨hmeas, (hasFiniteIntegral_iff_ofReal (.of_forall hnn)).2
-    ((hC z).trans_lt ENNReal.coe_lt_top)⟩, ?_⟩
-  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hnn) hmeas]
-  exact ENNReal.toReal_le_coe_of_le_coe (hC z)
 
 /-- The splitting into source points near to and far from `x`, for a single source point: `a` is
 the oscillation of the density, `ρ` the distance to `x` and `p` the distance to `x + t ν x`. -/
@@ -386,10 +357,15 @@ private theorem exists_abs_inner_gradient_doubleLayerPotential_sub_le (hΩ : Ω.
   have hae : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ frontier Ω := by
     simpa using measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)
   obtain ⟨C₁, hC₁, t₁, ht₁, hker⟩ := hΩ.exists_abs_inner_fderiv_outerUnitNormal_sub_le hc
-  obtain ⟨C₂, hC₂, hint⟩ := hΩ.exists_integral_infDist_mul_rpow_le hc
-  obtain ⟨t₂, ht₂, hdist⟩ := hΩ.exists_abs_le_three_mul_infDist hc
+  obtain ⟨C₂, hint⟩ :=
+    (hΩ.isLipschitzDomainWith one_pos).exists_forall_integral_infDist_mul_rpow_le hc
+  obtain ⟨t₂, ht₂, hdist⟩ := hΩ.exists_abs_le_three_mul_infDist_add_smul hc
+  obtain ⟨t₃, ht₃, hfar⟩ := hΩ.exists_norm_sub_le_two_mul_norm_add_smul_sub hc
+  have hd : (finrank ℝ E : ℝ) + 1 = finrank ℝ (WithLp 2 (ℝ × E)) := by
+    rw [WithLp.finrank_prod, finrank_self, Nat.cast_add, Nat.cast_one, add_comm]
+  rw [hd] at hint
   set d := finrank ℝ (WithLp 2 (ℝ × E))
-  refine ⟨C₁ * (3 * C₂ + 1), by positivity, min t₁ t₂, lt_min ht₁ ht₂,
+  refine ⟨C₁ * (3 * C₂ + 1), by positivity, min t₁ (min t₂ t₃), by positivity,
     fun {φ} hφ x hx {r ε} hr hε hnear t ht ↦ ?_⟩
   set I := ∫ y, |φ y - φ x| ∂boundaryMeasure Ω
   have hI : 0 ≤ I := integral_nonneg fun _ ↦ abs_nonneg _
@@ -399,13 +375,13 @@ private theorem exists_abs_inner_gradient_doubleLayerPotential_sub_le (hΩ : Ω.
   rcases eq_or_ne t 0 with rfl | ht0
   · simp only [zero_smul, add_zero, sub_zero, sub_self, inner_zero_right, abs_zero]
     positivity
-  obtain ⟨hfar, hδ, hplus⟩ := hdist x hx t (ht.trans (min_le_right _ _))
-  have hminus : x - t • n ∉ frontier Ω := by
-    simpa [sub_eq_add_neg] using
-      (hdist x hx (-t) ((abs_neg t).trans_le (ht.trans (min_le_right _ _)))).2.2 (neg_ne_zero.2 ht0)
-  obtain ⟨hi₁, he₁⟩ := hΩ.inner_gradient_doubleLayerPotential hb hφ (hplus ht0) (φ x) n
-  obtain ⟨hi₂, he₂⟩ := hΩ.inner_gradient_doubleLayerPotential hb hφ hminus (φ x) n
-  rw [inner_sub_right, he₁, he₂, ← integral_sub hi₁ hi₂, ← Real.norm_eq_abs]
+  obtain ⟨ht₁', ht₂', ht₃'⟩ : |t| ≤ t₁ ∧ |t| ≤ t₂ ∧ |t| ≤ t₃ := by simpa using ht
+  have hoff (s : ℝ) (hs : |s| = |t|) : x + s • n ∉ frontier Ω := fun h ↦ by
+    have hle := hdist x hx s (hs.trans_le ht₂')
+    exact ht0 (abs_nonpos_iff.1 (by rwa [infDist_zero_of_mem h, mul_zero, hs] at hle))
+  have hminus : x - t • n ∉ frontier Ω := by simpa [sub_eq_add_neg] using hoff (-t) (abs_neg t)
+  rw [hΩ.inner_gradient_doubleLayerPotential_sub hb hφ (hoff t rfl) hminus (φ x) n,
+    ← Real.norm_eq_abs]
   set z := x + t • n
   obtain ⟨hiδ, hδC⟩ := hint z
   set A := |t| * (r / 2) ^ (-(d : ℝ))
@@ -413,14 +389,15 @@ private theorem exists_abs_inner_gradient_doubleLayerPotential_sub_le (hΩ : Ω.
   refine (norm_integral_le_of_norm_le (g := fun y ↦ C₁ * (3 * ε) * (infDist z (frontier Ω) *
     ‖z - y‖ ^ (-(d : ℝ))) + C₁ * A * |φ y - φ x|)
     ((hiδ.const_mul _).add (hiφ.const_mul _)) (hae.mono fun y hy ↦ ?_)).trans ?_
-  · rw [← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact (mul_le_mul_of_nonneg_left (hker x hx t (ht.trans (min_le_left _ _)) y hy)
-      (abs_nonneg _)).trans <| mul_mul_rpow_le_add hC₁ hε hr (norm_nonneg _) (abs_nonneg _)
-        (by simp) (hnear y hy) (by rw [dist_comm, dist_eq_norm]; exact hfar y hy) (abs_nonneg t) hδ
+  · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+    exact (mul_le_mul_of_nonneg_left (hker x hx t ht₁' y hy) (abs_nonneg _)).trans <|
+      mul_mul_rpow_le_add hC₁ hε hr (norm_nonneg _) (abs_nonneg _) (by simp) (hnear y hy)
+        (by rw [dist_comm, dist_eq_norm]; exact hfar x hx y hy t ht₃') (abs_nonneg t)
+        (hdist x hx t ht₂')
   · rw [integral_add (hiδ.const_mul _) (hiφ.const_mul _), integral_const_mul (C₁ * (3 * ε)),
       integral_const_mul (C₁ * A)]
     calc _ ≤ C₁ * (3 * ε) * C₂ + C₁ * A * I := by gcongr
-      _ ≤ _ := by nlinarith [mul_nonneg hC₁ (mul_nonneg hC₂ (mul_nonneg hA hI)),
+      _ ≤ _ := by nlinarith [mul_nonneg hC₁ (mul_nonneg C₂.coe_nonneg (mul_nonneg hA hI)),
         mul_nonneg hC₁ hε]
 
 /-- The normal derivatives of `D φ` at `x ± h ν x` approach each other uniformly on a set `s` of
@@ -486,9 +463,8 @@ theorem tendstoUniformlyOn_normalDerivative_doubleLayerPotential_sub (hΩ : Ω.I
 `φ` continuous on the whole boundary). Let `Ω` be a bounded `C²` domain and let `φ` be integrable
 over its boundary. At a boundary point `x` at which `φ` is continuous along the boundary, the
 difference of the derivatives of the double-layer potential `D φ` in the direction of the outer
-unit normal `ν x`, at the points `x + h ν x` and `x - h ν x`, tends to zero as `h → 0`. At a point
-`x` off the boundary, where `D φ` is smooth, the continuity of `φ` is void and the limit holds as
-well. -/
+unit normal `ν x`, at the points `x + h ν x` and `x - h ν x`, tends to zero as `h → 0`. Off the
+boundary `Set.outerUnitNormal` is `0` and the statement is trivial. -/
 theorem tendsto_normalDerivative_doubleLayerPotential_sub (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hφ : Integrable φ (boundaryMeasure Ω))
     (hφx : ContinuousWithinAt φ (frontier Ω) x) :
@@ -503,18 +479,6 @@ theorem tendsto_normalDerivative_doubleLayerPotential_sub (hΩ : Ω.IsC2Domain)
       fun ε hε ↦ ?_).tendsto_at rfl
     obtain ⟨r, hr, h⟩ := Metric.continuousWithinAt_iff.1 hφx ε hε
     exact ⟨r, hr, by rintro _ rfl y hy hyx; exact (h hy hyx).le⟩
-  · -- Off the boundary the gradient of the potential is continuous.
-    have hc := hb.isCompact_frontier
-    have hgrad : ContinuousAt
-        (∇ (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ)) x :=
-      (toDual ℝ _).symm.continuous.continuousAt.comp
-        ((harmonicOnNhd_doubleLayerPotential hc (boundaryMeasure_compl_frontier Ω)
-          (hΩ.integrable_smul_outerUnitNormal hc hφ) x hx).1.continuousAt_fderiv two_ne_zero)
-    have hlim (c : ℝ) : Tendsto (fun h : ℝ ↦ x + (c * h) • Ω.outerUnitNormal x) (𝓝 0) (𝓝 x) :=
-      Continuous.tendsto' (by fun_prop) _ _ (by simp)
-    have h := (tendsto_const_nhds (x := Ω.outerUnitNormal x)).inner
-      ((hgrad.tendsto.comp (hlim 1)).sub (hgrad.tendsto.comp (hlim (-1)))) (𝕜 := ℝ)
-    simpa only [Function.comp_def, one_mul, neg_one_mul, neg_smul, ← sub_eq_add_neg, sub_self,
-      inner_zero_right] using h
+  · simp [outerUnitNormal_eq_zero_of_notMem_frontier hx]
 
 end Set.IsC2Domain

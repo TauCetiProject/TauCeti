@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Algebra.Support
+import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Balls, annuli, and convergence in pseudo-metric spaces
@@ -22,6 +23,9 @@ neighbourhood contains the spheres about it of all small enough positive radii
 
 Every positive-radius ball about a point in the closure of the interior of a set contains
 a positive-radius ball lying in that set (`TauCeti.exists_ball_subset_inter_ball`).
+
+A point off a closed set has a ball whose points are uniformly far from the set
+(`IsClosed.exists_pos_forall_mem_ball_le_dist`).
 
 For finitely many points with prescribed neighbourhoods, a single radius works for all the
 points. When the radius tends to zero along a filter, the parameter can be chosen from any set
@@ -70,6 +74,15 @@ theorem exists_pos_lt_closedBall_subset {U : Set X} {x : X} (hU : U ∈ 𝓝 x) 
   obtain ⟨δ, hδ, hδU⟩ := nhds_basis_closedBall.mem_iff.1 hU
   exact ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
     (closedBall_subset_closedBall (min_le_left _ _)).trans hδU⟩
+
+/-- A point `z` off a closed set `K` has a ball of some radius `ε > 0` all of whose points are at
+distance at least `ε` from every point of `K`. -/
+theorem _root_.IsClosed.exists_pos_forall_mem_ball_le_dist {K : Set X} (hK : IsClosed K) {z : X}
+    (hz : z ∉ K) : ∃ ε > 0, ∀ x ∈ ball z ε, ∀ y ∈ K, ε ≤ dist x y := by
+  obtain ⟨ε, hε, h⟩ := (disjoint_singleton_left.2 hz).exists_thickenings isCompact_singleton hK
+  rw [thickening_singleton] at h
+  exact ⟨ε, hε, fun x hx y hy ↦ not_lt.1 fun hxy ↦
+    disjoint_left.1 h hx (mem_thickening_iff.2 ⟨y, hy, hxy⟩)⟩
 
 /-- If the radius tends to zero along a filter and the parameter frequently lies in `s`, some
 parameter in `s` gives closed balls that fit inside the prescribed neighbourhoods of all the

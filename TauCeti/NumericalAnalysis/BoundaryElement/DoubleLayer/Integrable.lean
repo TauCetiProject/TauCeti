@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The integral of the double-layer kernel over a `C²` boundary is bounded
@@ -45,8 +44,6 @@ bounded independently of `δ` because balls of radius `r` have surface measure `
 * `Set.IsC2Domain.integrable_doubleLayerKernel`, `Set.IsC2Domain.integrable_doubleLayerKernel_mul`:
   the double-layer kernel, and its product with an essentially bounded density, are
   integrable for every `z`.
-* `Set.IsC2Domain.integrable_smul_outerUnitNormal`: the product of an integrable density with the
-  outer unit normal is integrable.
 
 ## References
 
@@ -167,15 +164,5 @@ theorem integrable_doubleLayerKernel_mul (hΩ : Ω.IsC2Domain)
     (z : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ doubleLayerKernel Ω.outerUnitNormal z y * φ y) (boundaryMeasure Ω) :=
   (hΩ.integrable_doubleLayerKernel hc z).mul_of_top_left hφ
-
-/-- On a `C²` domain with compact boundary, the dipole density `φ ν` of an integrable density `φ`
-and the outer unit normal `ν` is integrable over the boundary. -/
-theorem integrable_smul_outerUnitNormal (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω))
-    {φ : WithLp 2 (ℝ × E) → ℝ} (hφ : Integrable φ (boundaryMeasure Ω)) :
-    Integrable (fun y ↦ φ y • Ω.outerUnitNormal y) (boundaryMeasure Ω) := by
-  refine hφ.smul_of_top_left ?_
-  rw [boundaryMeasure_def]
-  exact hΩ.continuousOn_outerUnitNormal.memLp_top_restrict_of_subset_isCompact hc
-    isClosed_frontier.measurableSet subset_rfl
 
 end Set.IsC2Domain

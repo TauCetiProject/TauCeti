@@ -41,6 +41,8 @@ the cover glue the local constants; boundary points far apart are handled by `�
 * `Set.IsC2Domain.exists_norm_sub_le_two_mul_norm_add_smul_sub`: for a compact boundary, the
   points `x + t ν(x)` on the normal line through a boundary point `x` with `|t|` small satisfy
   `‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖` for every boundary point `y`.
+* `Set.IsC2Domain.exists_abs_le_three_mul_infDist_add_smul`: for a compact boundary, these points
+  satisfy `|t| ≤ 3 dist(x + t ν(x), ∂Ω)`.
 
 ## References
 
@@ -244,5 +246,28 @@ theorem exists_norm_sub_le_two_mul_norm_add_smul_sub {Ω : Set (WithLp 2 (ℝ ×
           nlinarith [sq_nonneg a, abs_nonneg L]
   have hw := norm_nonneg (x + t • Ω.outerUnitNormal x - y)
   nlinarith [abs_le.1 htp, sq_nonneg t, norm_nonneg (x - y)]
+
+/-- **A short normal segment leaves the boundary at a definite rate.** On a `C²` domain with
+compact frontier there is `t₀ > 0` such that, for every boundary point `x` and all `|t| ≤ t₀`, the
+point `x + t ν(x)` is at distance at least `|t| / 3` from the boundary, where `ν` is the outer unit
+normal. In particular it is off the boundary for `t ≠ 0`. -/
+theorem exists_abs_le_three_mul_infDist_add_smul {Ω : Set (WithLp 2 (ℝ × E))}
+    (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∃ t₀ > 0, ∀ x ∈ frontier Ω, ∀ t : ℝ, |t| ≤ t₀ →
+      |t| ≤ 3 * infDist (x + t • Ω.outerUnitNormal x) (frontier Ω) := by
+  obtain ⟨t₀, ht₀, h⟩ := hΩ.exists_norm_sub_le_two_mul_norm_add_smul_sub hc
+  refine ⟨t₀, ht₀, fun x hx t ht ↦ ?_⟩
+  -- A compact nonempty boundary forces the dimension to be finite.
+  have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+    |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  rw [← div_le_iff₀' three_pos, le_infDist ⟨x, hx⟩]
+  intro y hy
+  rw [dist_eq_norm, div_le_iff₀' three_pos]
+  calc |t| = ‖(x + t • Ω.outerUnitNormal x - y) - (x - y)‖ := by
+        rw [sub_sub_sub_cancel_right, add_sub_cancel_left, norm_smul, hΩ.norm_outerUnitNormal hx,
+          mul_one, Real.norm_eq_abs]
+    _ ≤ ‖x + t • Ω.outerUnitNormal x - y‖ + ‖x - y‖ := norm_sub_le _ _
+    _ ≤ 3 * ‖x + t • Ω.outerUnitNormal x - y‖ := by linarith [h x hx y hy t ht]
 
 end Set.IsC2Domain

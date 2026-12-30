@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -45,7 +46,9 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
 * `Set.IsLipschitzDomainWith.exists_forall_lintegral_rpow_sub_le`: for `0 < α ≤ m` the integral of
   `|x - y|^(α - m)` over the whole boundary is bounded uniformly in `x`.
 * `Set.IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le`: the integral of
-  `dist(x, ∂Ω) |x - y|^(-m - 1)` over the boundary is bounded uniformly in `x`.
+  `dist(x, ∂Ω) |x - y|^(-m - 1)` over the boundary is bounded uniformly in `x`, and
+  `Set.IsLipschitzDomainWith.exists_forall_integral_infDist_mul_rpow_le`: the same for the Bochner
+  integral, with the integrability of the integrand.
 -/
 
 public section
@@ -262,5 +265,26 @@ theorem IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le {F : T
     rw [sub_add_cancel_left, Real.rpow_neg_one, inv_div]
   have hB : δ * (B * (2 / δ)) = B * 2 := by field_simp
   rw [hpow, hB]
+
+/-- If `Ω` is a Lipschitz domain with compact frontier and `m = dim F` is the dimension of the
+boundary, the function `dist(x, ∂Ω) |x - y|^(-m - 1)` of the boundary point `y` is integrable for
+every point `x` of the ambient space, with an integral bounded uniformly in `x`. This is
+`Set.IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le` for the Bochner integral. -/
+theorem IsLipschitzDomainWith.exists_forall_integral_infDist_mul_rpow_le {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {Ω : Set (WithLp 2 (ℝ × F))}
+    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
+    ∃ C : ℝ≥0, ∀ x : WithLp 2 (ℝ × F),
+      Integrable (fun y ↦ infDist x (frontier Ω) * ‖x - y‖ ^ (-((finrank ℝ F : ℝ) + 1)))
+        (boundaryMeasure Ω) ∧
+      ∫ y, infDist x (frontier Ω) * ‖x - y‖ ^ (-((finrank ℝ F : ℝ) + 1)) ∂boundaryMeasure Ω ≤
+        C := by
+  rcases (frontier Ω).eq_empty_or_nonempty with hempty | hne
+  · exact ⟨0, by simp [boundaryMeasure_def, hempty]⟩
+  have := hΩ.isLipschitzDomain.finiteDimensional_of_isCompact_frontier hc hne
+  obtain ⟨C, hC⟩ := hΩ.exists_forall_lintegral_infDist_mul_rpow_le hc
+  exact ⟨C, fun x ↦ MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
+    (Measurable.aestronglyMeasurable (by fun_prop))
+    (.of_forall fun y ↦ mul_nonneg infDist_nonneg (by positivity)) (hC x)⟩
 
 end Set
