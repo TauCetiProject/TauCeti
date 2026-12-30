@@ -29,6 +29,9 @@ For `c = 1` the cube is explicit:
   `c • ℤ^ι`, for `c ≠ 0`.
 * `TauCeti.ae_summable_comp_add_smul_latticePoint`: an integrable function is summable over
   the translates `ω + c • latticePoint j` of almost every `ω`.
+* `TauCeti.setLIntegral_tsum_add_le_lintegral`: if countably many translates of a measurable set are
+  pairwise disjoint, the integral over the set of the sum over the translates is at most the
+  integral over the whole space, for a right invariant measure on a group.
 -/
 
 public section
@@ -92,5 +95,23 @@ theorem ae_summable_comp_add_smul_latticePoint (hc : c ≠ 0) {E : Type*}
   refine Summable.of_norm ?_
   simpa only [ENNReal.toReal_ofReal (norm_nonneg _)] using ENNReal.summable_toReal (f := fun j ↦
     ENNReal.ofReal ‖ψ (ω + c • latticePoint j)‖) hω
+
+/-- **Packing.** If the translates of a measurable set `s` by the vectors `v k`, for `k` in a
+countable type, are pairwise disjoint, then the integral over `s` of the sum of `φ ≥ 0` over these
+translates is at most the integral of `φ` over the whole space. -/
+theorem setLIntegral_tsum_add_le_lintegral {G κ : Type*} [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] [Countable κ] {s : Set G}
+    (hs : MeasurableSet s) {v : κ → G}
+    (hd : Pairwise fun k l ↦ Disjoint ((· + v k) '' s) ((· + v l) '' s)) {φ : G → ℝ≥0∞}
+    (hφ : AEMeasurable φ μ) :
+    ∫⁻ x in s, ∑' k, φ (x + v k) ∂μ ≤ ∫⁻ x, φ x ∂μ := by
+  have hemb (k : κ) : MeasurableEmbedding (· + v k) := measurableEmbedding_addRight (v k)
+  have hpres (k : κ) := measurePreserving_add_right μ (v k)
+  have hm (k : κ) : AEMeasurable (fun x ↦ φ (x + v k)) (μ.restrict s) :=
+    (hφ.comp_quasiMeasurePreserving (hpres k).quasiMeasurePreserving).restrict
+  rw [lintegral_tsum hm]
+  simp_rw [fun k ↦ (hpres k).setLIntegral_comp_emb (hemb k) φ s]
+  rw [← lintegral_iUnion (fun k ↦ (hemb k).measurableSet_image.2 hs) hd]
+  exact setLIntegral_le_lintegral _ _
 
 end TauCeti
