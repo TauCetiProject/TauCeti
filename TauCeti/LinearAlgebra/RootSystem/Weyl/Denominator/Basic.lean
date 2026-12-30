@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import Mathlib.Algebra.Regular.Pow
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector

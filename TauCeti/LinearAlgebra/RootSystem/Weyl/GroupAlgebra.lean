@@ -34,10 +34,9 @@ induces a map of group algebras, which is compatible with these actions.
   reindexing along `w` and then along the reflection `sᵢ` is reindexing along `sᵢ w`.
 * `TauCeti.twistedWeylReindex_mul_of_smul_eq`: the twisted reindexing at `w` is linear over the
   elements fixed by `w`.
-* `RootPairing.Hom.mapDomain_weylGroup_smul`: the map of group algebras induced by a morphism of
-  root pairings is equivariant for the induced isomorphism of Weyl groups.
-* `RootPairing.Hom.coeff_mapDomain_weightMap`: that map preserves the coefficients of an element
-  supported in one coset of the root lattice.
+* `RootPairing.Hom.mapDomain_weightMap_mapDomain_smul`: over any coefficient semiring, the map of
+  group algebras induced by a morphism of root pairings is equivariant for the induced isomorphism
+  of Weyl groups.
 -/
 
 public section
@@ -133,25 +132,13 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [IsDomain R]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
 
 /-- **The map `e^x ↦ e^{f x}` of group algebras induced by a morphism of root pairings is
-equivariant** for the induced isomorphism of Weyl groups. -/
-theorem mapDomain_weylGroup_smul [Fintype ι] [P.IsAnisotropic] (f : P.Hom Q) (w : P.weylGroup)
-    (g : AddMonoidAlgebra ℤ M) :
-    mapDomain f.weightMap (w • g) = f.weylGroupEquiv w • mapDomain f.weightMap g := by
-  simp only [comapSMul_eq_mapDomain, mapDomain_mapDomain, Function.comp_def,
-    weylGroupEquiv_smul_weightMap]
-
-/-- **The map `e^x ↦ e^{f x}` induced by a morphism of root pairings preserves the coefficients of
-an element supported in one coset of the root lattice**, for a finite crystallographic source over a
-domain of characteristic zero. The support condition cannot be dropped, since `f` may identify
-weights in different cosets. -/
-theorem coeff_mapDomain_weightMap {A : Type*} [Semiring A] [CharZero R] [Finite ι]
-    [P.IsCrystallographic] (f : P.Hom Q) {g : AddMonoidAlgebra A M} {ν : M}
-    (hg : ∀ x ∈ g.coeff.support, x - ν ∈ P.rootSpan ℤ) :
-    (mapDomain f.weightMap g).coeff (f.weightMap ν) = g.coeff ν := by
-  refine Finsupp.mapDomain_apply' {x | x - ν ∈ P.rootSpan ℤ} _ hg (fun x hx y hy hxy ↦ ?_) ?_
-  · refine f.eq_of_weightMap_eq_of_sub_mem_rootSpan ?_ hxy
-    rw [← sub_sub_sub_cancel_right x y ν]
-    exact sub_mem hx hy
-  · simp
+equivariant** for the induced isomorphism of Weyl groups, for a finite anisotropic source over a
+domain and any coefficient semiring. The Weyl groups act by reindexing along `w • ·`; on `ℤ[M]` this
+is the action `w • g`, by `AddMonoidAlgebra.comapSMul_eq_mapDomain`. -/
+theorem mapDomain_weightMap_mapDomain_smul {A : Type*} [Semiring A] [Fintype ι] [P.IsAnisotropic]
+    (f : P.Hom Q) (w : P.weylGroup) (g : AddMonoidAlgebra A M) :
+    mapDomain f.weightMap (mapDomain (w • ·) g) =
+      mapDomain (f.weylGroupEquiv w • ·) (mapDomain f.weightMap g) := by
+  simp only [mapDomain_mapDomain, Function.comp_def, weylGroupEquiv_smul_weightMap]
 
 end RootPairing.Hom

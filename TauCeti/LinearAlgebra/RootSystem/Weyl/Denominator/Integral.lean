@@ -429,15 +429,13 @@ theorem mapDomain_dotAlternatization [P.IsReduced] [Q.IsReduced] [Fintype P.weyl
     mapDomain f.weightMap (dotAlternatization P b g) =
       dotAlternatization Q b' (mapDomain f.weightMap g) := by
   let _ := Fintype.ofFinite ι
-  have hsmul (w : P.weylGroup) : mapDomain f.weightMap (mapDomain (w • ·) g) =
-      mapDomain (f.weylGroupEquiv w • ·) (mapDomain f.weightMap g) := by
-    simpa only [comapSMul_eq_mapDomain] using f.mapDomain_weylGroup_smul w g
   rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
     dotAlternatization_apply, dotAlternatization_apply, map_sum,
     ← f.weylGroupEquiv.bijective.sum_comp]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [map_zsmul, map_mul, mapDomainRingHom_apply, mapDomainRingHom_apply,
     LinearMap.toAddMonoidHom_coe, mapDomain_single, map_neg,
-    f.weightMap_sum_root_inversionsFinset hb, map_inv, hsmul, f.weylSign_weylGroupEquiv b b']
+    f.weightMap_sum_root_inversionsFinset hb, map_inv, f.mapDomain_weightMap_mapDomain_smul,
+    f.weylSign_weylGroupEquiv b b']
 
 end RootPairing.Hom

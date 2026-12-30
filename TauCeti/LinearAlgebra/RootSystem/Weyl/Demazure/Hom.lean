@@ -83,7 +83,8 @@ theorem coeff_dotAlternatization_weylCharacter_mul [Fintype P.weylGroup] [Fintyp
       (dotAlternatization P b (weylCharacter P b lam * weylCharacter P b mu)).coeff nu := by
   rw [← f.mapDomain_weylCharacter hb, ← f.mapDomain_weylCharacter hb, ← mapDomain_mul,
     ← f.mapDomain_dotAlternatization hb]
-  refine f.coeff_mapDomain_weightMap fun x hx ↦ ?_
+  let _ := Fintype.ofFinite ι
+  refine f.coeff_mapDomain_weightMap (S := ℤ) fun x hx ↦ ?_
   have hx' : lam + mu - x ∈ P.rootSpan ℤ := by
     by_contra hx'
     exact Finsupp.mem_support_iff.mp hx
