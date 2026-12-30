@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Affine.Topology
 public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Restriction
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.Topology.Sets.Clopens
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.QuotientTower
 
@@ -140,11 +141,8 @@ private theorem sum_ρ_φ_ψ_ρ_apply (z : M) :
       (D.φ (D.ψ (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ z))) = z := by
   have h := LinearMap.congr_fun D.sum_ρ_comp_φ_comp_ψ_comp_ρ z
   rw [LinearMap.sum_apply, LinearMap.id_apply] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_nbij' (fun i ↦ i.val) (fun n ↦ (n : ZMod p)) (fun i _ ↦ ?_) (fun _ _ ↦
-    Finset.mem_univ _) (fun i _ ↦ ZMod.natCast_zmod_val i) (fun n hn ↦ ?_) (fun _ _ ↦ rfl)
-  · exact Finset.mem_range.mpr (ZMod.val_lt i)
-  · exact ZMod.val_cast_of_lt (Finset.mem_range.mp hn)
+  exact (ZMod.sum_val_eq_sum_range (n := p) fun n ↦ D.ρ ⟨.ofAdd (n : ℤ_[p]), 1⟩
+    (D.φ (D.ψ (D.ρ ⟨.ofAdd (-(n : ℤ_[p])), 1⟩ z)))).trans h
 
 /-! ### The digit recursion -/
 
@@ -289,14 +287,10 @@ private theorem ρ_ρ_neg_digit_apply {g : AffineGroup ℤ_[p]} {i j : ZMod p} {
     (hc : g • (i.val : ℤ_[p]) = (j.val : ℤ_[p]) + p * c) (y : M) :
     D.ρ ⟨.ofAdd ((p : ℤ_[p]) * c), g.right⟩ (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ y) =
       D.ρ ⟨.ofAdd (-(j.val : ℤ_[p])), 1⟩ (D.ρ g y) := by
-  have hc' : g.left.toAdd + (g.right : ℤ_[p]) * i.val = j.val + p * c := by rw [← hc, smul_def]
-  have e : (⟨.ofAdd ((p : ℤ_[p]) * c), g.right⟩ : AffineGroup ℤ_[p]) *
-      ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ = ⟨.ofAdd (-(j.val : ℤ_[p])), 1⟩ * g := by
-    refine AffineGroup.ext ?_ (by simp)
-    rw [toAdd_mul_left, toAdd_mul_left]
-    simp only [toAdd_ofAdd, Units.val_one, one_mul]
-    linear_combination -hc'
-  simpa only [map_mul, mul_apply_eq_comp] using congrArg (fun k ↦ D.ρ k y) e
+  have h := congrArg (D.ρ ⟨.ofAdd (-(j.val : ℤ_[p])), 1⟩)
+    (D.ρ_ρ_digit_apply hc (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ y))
+  simp only [D.ρ_ρ_apply, add_neg_cancel, neg_add_cancel, D.ρ_zero_apply] at h
+  exact h.symm
 
 /-- If `g • i = j + p c` for `g = (b, a) ∈ P(ℤ_p)`, then `(c, a)` carries the digit of `W` at
 `i` to the digit of `g W` at `j`. -/
@@ -353,16 +347,6 @@ private theorem resClopen_eq_resLevel {N : ℕ} {V : Clopens ℤ_[p]} (h : IsSat
   have h' := (exists_isSat V).choose_spec
   rw [resClopen, ← D.resLevel_of_isSat_of_le h' (le_max_left _ N),
     D.resLevel_of_isSat_of_le h (le_max_right _ N)]
-
-private theorem coe_comap_mulLeft (V : Clopens ℤ_[p]) :
-    ((V.comap (ContinuousMap.mulLeft (p : ℤ_[p])) : Clopens ℤ_[p]) : Set ℤ_[p]) =
-      (fun z ↦ (p : ℤ_[p]) * z) ⁻¹' V := by
-  rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft]
-
-private theorem coe_comap_toContinuousMap (g : AffineGroup ℤ_[p]) (V : Clopens ℤ_[p]) :
-    ((V.comap g.toContinuousMap : Clopens ℤ_[p]) : Set ℤ_[p]) = (fun z ↦ g • z) ⁻¹' V := by
-  ext
-  simp
 
 private theorem isSat_inf {N : ℕ} {V W : Clopens ℤ_[p]} (hV : IsSat N (V : Set ℤ_[p]))
     (hW : IsSat N (W : Set ℤ_[p])) : IsSat N ((V ⊓ W : Clopens ℤ_[p]) : Set ℤ_[p]) := by
@@ -433,11 +417,12 @@ theorem resClopen_comp_φ (V : Clopens ℤ_[p]) :
   obtain ⟨N, hN⟩ := exists_isSat V
   have hN' : IsSat N ((V.comap (ContinuousMap.mulLeft (p : ℤ_[p])) : Clopens ℤ_[p]) :
       Set ℤ_[p]) := by
-    rw [coe_comap_mulLeft]
+    rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft]
     simpa [digit] using hN.succ.digit 0
   ext z
   rw [LinearMap.comp_apply, LinearMap.comp_apply, D.resClopen_eq_resLevel hN.succ,
-    D.resLevel_succ_φ_apply, D.resClopen_eq_resLevel hN', coe_comap_mulLeft]
+    D.resLevel_succ_φ_apply, D.resClopen_eq_resLevel hN', Clopens.coe_comap,
+    ContinuousMap.coe_mulLeft]
 
 /-- **`Res_V = φ Res_{p⁻¹V} ψ` for `V ⊆ pℤ_p`**, where `p⁻¹V = {z | p z ∈ V}`. -/
 theorem resClopen_eq_φ_comp_resClopen_comp_ψ {V : Clopens ℤ_[p]}
@@ -447,11 +432,12 @@ theorem resClopen_eq_φ_comp_resClopen_comp_ψ {V : Clopens ℤ_[p]}
   obtain ⟨N, hN⟩ := exists_isSat V
   have hN' : IsSat N ((V.comap (ContinuousMap.mulLeft (p : ℤ_[p])) : Clopens ℤ_[p]) :
       Set ℤ_[p]) := by
-    rw [coe_comap_mulLeft]
+    rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft]
     simpa [digit] using hN.succ.digit 0
   ext z
   rw [LinearMap.comp_apply, LinearMap.comp_apply, D.resClopen_eq_resLevel hN.succ,
-    D.resLevel_succ_of_dvd N hV, D.resClopen_eq_resLevel hN', coe_comap_mulLeft]
+    D.resLevel_succ_of_dvd N hV, D.resClopen_eq_resLevel hN', Clopens.coe_comap,
+    ContinuousMap.coe_mulLeft]
 
 /-- **`g Res_V = Res_{g V} g`** for `g ∈ P(ℤ_p)`, where `g V = {x | g⁻¹ • x ∈ V}` is the image of
 `V` under `x ↦ g • x`. -/
@@ -459,11 +445,15 @@ theorem ρ_comp_resClopen (g : AffineGroup ℤ_[p]) (V : Clopens ℤ_[p]) :
     D.ρ g ∘ₗ D.resClopen V = D.resClopen (V.comap g⁻¹.toContinuousMap) ∘ₗ D.ρ g := by
   obtain ⟨N, hN⟩ := exists_isSat V
   ext z
+  have hV : ((V.comap g⁻¹.toContinuousMap : Clopens ℤ_[p]) : Set ℤ_[p]) =
+      (fun x ↦ g⁻¹ • x) ⁻¹' V :=
+    Set.ext fun _ ↦ by
+      rw [Clopens.coe_comap, Set.mem_preimage, Set.mem_preimage, toContinuousMap_apply]
   have hN' : IsSat N ((V.comap g⁻¹.toContinuousMap : Clopens ℤ_[p]) : Set ℤ_[p]) := by
-    rw [coe_comap_toContinuousMap]
+    rw [hV]
     exact hN.preimage_smul g
   rw [LinearMap.comp_apply, LinearMap.comp_apply, D.resClopen_eq_resLevel hN,
-    D.resClopen_eq_resLevel hN', D.ρ_resLevel_apply hN, coe_comap_toContinuousMap]
+    D.resClopen_eq_resLevel hN', D.ρ_resLevel_apply hN, hV]
 
 /-- Restriction to `pⁿℤ_p` is `φⁿ ψⁿ`. -/
 theorem resClopen_residueClopen_zero (n : ℕ) :
@@ -483,8 +473,8 @@ theorem resClopen_residueClopen_zero (n : ℕ) :
     have hcomap : (PadicInt.residueClopen (n + 1) (0 : ZMod (p ^ (n + 1)))).comap
         (ContinuousMap.mulLeft (p : ℤ_[p])) = PadicInt.residueClopen n 0 := by
       refine Clopens.ext (Set.ext fun x ↦ ?_)
-      rw [coe_comap_mulLeft, Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe,
-        PadicInt.mem_residueClopen, PadicInt.mem_residueClopen,
+      rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft, Set.mem_preimage, SetLike.mem_coe,
+        SetLike.mem_coe, PadicInt.mem_residueClopen, PadicInt.mem_residueClopen,
         PadicInt.toZModPow_eq_zero_iff_dvd, PadicInt.toZModPow_eq_zero_iff_dvd, pow_succ']
       exact mul_dvd_mul_iff_left hp
     rw [D.resClopen_eq_φ_comp_resClopen_comp_ψ hV, hcomap, ih, pow_succ' D.φ, pow_succ D.ψ,
@@ -499,8 +489,8 @@ theorem resClopen_residueClopen (n : ℕ) (a : ZMod (p ^ n)) :
       (PadicInt.residueClopen n 0).comap u⁻¹.toContinuousMap := by
     refine Clopens.ext (Set.ext fun x ↦ ?_)
     have hx : u⁻¹ • x = x - (a.val : ℤ_[p]) := inv_smul_eq_iff.mpr (by simp [smul_def, u])
-    rw [coe_comap_toContinuousMap, Set.mem_preimage, hx, SetLike.mem_coe, SetLike.mem_coe,
-      PadicInt.mem_residueClopen, PadicInt.mem_residueClopen, map_sub, map_natCast,
+    rw [Clopens.coe_comap, Set.mem_preimage, toContinuousMap_apply, hx, SetLike.mem_coe,
+      SetLike.mem_coe, PadicInt.mem_residueClopen, PadicInt.mem_residueClopen, map_sub, map_natCast,
       ZMod.natCast_zmod_val, sub_eq_zero]
   have h := D.ρ_comp_resClopen u (PadicInt.residueClopen n 0)
   rw [← hball, resClopen_residueClopen_zero] at h

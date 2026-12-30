@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Clopen
+public import TauCeti.Topology.Algebra.Group.CompactOpens
 
 /-!
 # Restriction to compact open subsets of `ℚ_p` on `M ⊠ ℚ_p`
@@ -25,7 +26,7 @@ is the restriction of the measure to `p⁻ᵏℤ_p`, transported to `ℤ_p`. We 
 
 * `Res_∅ = 0` and `Res_{U ∩ V} = Res_U Res_V`, so the `Res_U` are commuting idempotents;
 * `Res_{U ∪ V} + Res_{U ∩ V} = Res_U + Res_V`, so `Res` is additive on disjoint compact opens;
-* `g Res_U = Res_{g U} g` for every `g ∈ P(ℚ_p)`;
+* `g Res_U = Res_{g • U} g` for every `g ∈ P(ℚ_p)`;
 * for `U ⊆ ℤ_p`, `Res_U x = ι(Res_U(x_0))`, and `Res_{ℤ_p}` is the projection
   `TauCeti.MirabolicPhiPsiModule.resZp` onto `M ⊠ ℤ_p`.
 
@@ -39,7 +40,7 @@ is the restriction of the measure to `p⁻ᵏℤ_p`, transported to `ℤ_p`. We 
 * `TauCeti.MirabolicPhiPsiModule.resCompactOpen_inf`: `Res_{U ∩ V} = Res_U Res_V`.
 * `TauCeti.MirabolicPhiPsiModule.resCompactOpen_sup_of_disjoint`: additivity on disjoint compact
   opens.
-* `TauCeti.MirabolicPhiPsiModule.boxtimesRep_comp_resCompactOpen`: `g Res_U = Res_{g U} g` for
+* `TauCeti.MirabolicPhiPsiModule.boxtimesRep_comp_resCompactOpen`: `g Res_U = Res_{g • U} g` for
   every `g ∈ P(ℚ_p)`.
 * `TauCeti.MirabolicPhiPsiModule.resCompactOpen_apply_of_norm_le_one`: for `U ⊆ ℤ_p`,
   `Res_U x = ι(Res_U(x_0))`.
@@ -59,6 +60,7 @@ namespace TauCeti
 namespace MirabolicPhiPsiModule
 
 open AffineGroup TopologicalSpace
+open scoped Pointwise
 
 variable {p : ℕ} [Fact p.Prime] {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 variable (D : MirabolicPhiPsiModule p R M)
@@ -124,20 +126,14 @@ private theorem mem_scaled {U : CompactOpens ℚ_[p]} {k : ℕ} {z : ℤ_[p]} :
 
 private theorem scaled_inf (U V : CompactOpens ℚ_[p]) (k : ℕ) :
     scaled (U ⊓ V) k = scaled U k ⊓ scaled V k :=
-  Clopens.ext (Set.ext fun z ↦ by
-    simp only [Clopens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe, mem_scaled]
-    rfl)
+  Clopens.comap_inf _ U.toClopens V.toClopens
 
 private theorem scaled_sup (U V : CompactOpens ℚ_[p]) (k : ℕ) :
     scaled (U ⊔ V) k = scaled U k ⊔ scaled V k :=
-  Clopens.ext (Set.ext fun z ↦ by
-    simp only [Clopens.coe_sup, Set.mem_union, SetLike.mem_coe, mem_scaled]
-    rfl)
+  Clopens.comap_sup _ U.toClopens V.toClopens
 
 private theorem scaled_bot (k : ℕ) : scaled (⊥ : CompactOpens ℚ_[p]) k = ⊥ :=
-  Clopens.ext (Set.ext fun z ↦ by
-    simp only [Clopens.coe_bot, Set.mem_empty_iff_false, SetLike.mem_coe, mem_scaled, iff_false]
-    exact id)
+  Clopens.comap_bot (X := ℚ_[p]) _
 
 /-- `p⁻¹(pᵏ⁺¹U) = pᵏU`. -/
 private theorem comap_scaled_succ (U : CompactOpens ℚ_[p]) (k : ℕ) :
@@ -300,43 +296,21 @@ theorem resCompactOpen_of_coe_eq_closedBall {U : CompactOpens ℚ_[p]}
 
 /-! ### Equivariance -/
 
-private theorem map_toContinuousMap_one (U : CompactOpens ℚ_[p]) :
-    U.map (1 : AffineGroup ℚ_[p]).toContinuousMap (1 : AffineGroup ℚ_[p]).toContinuousMap.continuous
-      (1 : AffineGroup ℚ_[p]).isOpenMap_toContinuousMap = U :=
-  CompactOpens.ext (Set.ext fun y ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_map_toContinuousMap_iff, inv_one, one_smul])
-
-private theorem map_toContinuousMap_mul (g g' : AffineGroup ℚ_[p]) (U : CompactOpens ℚ_[p]) :
-    (U.map g'.toContinuousMap g'.toContinuousMap.continuous g'.isOpenMap_toContinuousMap).map
-      g.toContinuousMap g.toContinuousMap.continuous g.isOpenMap_toContinuousMap =
-      U.map (g * g').toContinuousMap (g * g').toContinuousMap.continuous
-        (g * g').isOpenMap_toContinuousMap :=
-  CompactOpens.ext (Set.ext fun y ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_map_toContinuousMap_iff, mem_map_toContinuousMap_iff,
-      mem_map_toContinuousMap_iff, mul_inv_rev, mul_smul])
-
-private theorem map_toContinuousMap_map_inv (g : AffineGroup ℚ_[p]) (U : CompactOpens ℚ_[p]) :
-    (U.map g⁻¹.toContinuousMap g⁻¹.toContinuousMap.continuous g⁻¹.isOpenMap_toContinuousMap).map
-      g.toContinuousMap g.toContinuousMap.continuous g.isOpenMap_toContinuousMap = U := by
-  rw [map_toContinuousMap_mul, mul_inv_cancel, map_toContinuousMap_one]
-
 /-- `diag(p, 1) Res_U = Res_{p U} diag(p, 1)`. -/
 private theorem boxtimesRep_padicPhi_resCompactOpen_apply (U : CompactOpens ℚ_[p])
     (x : D.boxtimesQp) :
     D.boxtimesRep (padicPhi p) (D.resCompactOpen U x) =
-      D.resCompactOpen (U.map (padicPhi p).toContinuousMap
-        (padicPhi p).toContinuousMap.continuous (padicPhi p).isOpenMap_toContinuousMap)
-        (D.boxtimesRep (padicPhi p) x) := by
+      D.resCompactOpen (padicPhi p • U) (D.boxtimesRep (padicPhi p) x) := by
   obtain ⟨k, hU⟩ := exists_isBdd U
-  set V := U.map (padicPhi p).toContinuousMap (padicPhi p).toContinuousMap.continuous
-    (padicPhi p).isOpenMap_toContinuousMap
+  set V := padicPhi p • U
   have hV : IsBdd V k := fun y hy ↦ by
-    have h := hU.succ _ (mem_map_toContinuousMap_iff.mp hy)
+    have h := hU.succ _ (CompactOpens.mem_smul_iff_inv_smul_mem.mp hy)
     rwa [pow_succ, mul_smul, smul_inv_smul] at h
   have hscaled : scaled V k = scaled U (k + 1) :=
     Clopens.ext (Set.ext fun z ↦ by
-      rw [SetLike.mem_coe, SetLike.mem_coe, mem_scaled, mem_scaled, mem_map_toContinuousMap_iff,
-        smul_smul, show (padicPhi p)⁻¹ * (padicPhi p ^ k)⁻¹ = (padicPhi p ^ (k + 1))⁻¹ by group])
+      rw [SetLike.mem_coe, SetLike.mem_coe, mem_scaled, mem_scaled,
+        CompactOpens.mem_smul_iff_inv_smul_mem, smul_smul,
+        show (padicPhi p)⁻¹ * (padicPhi p ^ k)⁻¹ = (padicPhi p ^ (k + 1))⁻¹ by group])
   rw [D.resCompactOpen_eq_resAt hU.succ, D.resCompactOpen_eq_resAt hV, resAt_apply, resAt_apply,
     hscaled, MirabolicPsiModule.boxtimesRep_padicPhi_apply_coe, ← mul_apply_eq_comp,
     ← map_mul]
@@ -347,26 +321,18 @@ private theorem boxtimesRep_padicPhi_resCompactOpen_apply (U : CompactOpens ℚ_
 private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
     (U : CompactOpens ℚ_[p]) (x : D.boxtimesQp) :
     D.boxtimesRep (map PadicInt.Coe.ringHom h) (D.resCompactOpen U x) =
-      D.resCompactOpen (U.map (map PadicInt.Coe.ringHom h).toContinuousMap
-        (map PadicInt.Coe.ringHom h).toContinuousMap.continuous
-        (map PadicInt.Coe.ringHom h).isOpenMap_toContinuousMap)
+      D.resCompactOpen (map PadicInt.Coe.ringHom h • U)
         (D.boxtimesRep (map PadicInt.Coe.ringHom h) x) := by
   obtain ⟨k, hU⟩ := exists_isBdd U
   set g := map PadicInt.Coe.ringHom h
-  set V := U.map g.toContinuousMap g.toContinuousMap.continuous g.isOpenMap_toContinuousMap
+  set V := g • U
   -- `hₖ = diag(pᵏ, 1) h diag(p⁻ᵏ, 1)`
-  set hk : AffineGroup ℤ_[p] := ⟨.ofAdd ((p : ℤ_[p]) ^ k * h.left.toAdd), h.right⟩
-  have hp : (p : ℚ_[p]) ^ k ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-  have hhk : map PadicInt.Coe.ringHom hk = padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹ := by
-    ext
-    · rw [toAdd_padicPhi_pow_mul_mul_inv_pow_left]
-      simp [hk, g]
-    · rw [coe_padicPhi_pow_mul_mul_inv_pow_right]
-      simp only [coe_map_right, PadicInt.Coe.ringHom_apply, hk, g]
-      field_simp
+  set hk := (MirabolicPsiModule.raise^[k]) h
+  have hhk : map PadicInt.Coe.ringHom hk = padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹ :=
+    MirabolicPsiModule.map_raise_iterate h k
   have hV : IsBdd V k := fun y hy ↦ by
     have h := (norm_map_smul_le_one_iff hk (padicPhi p ^ k • g⁻¹ • y)).mpr
-      (hU _ (mem_map_toContinuousMap_iff.mp hy))
+      (hU _ (CompactOpens.mem_smul_iff_inv_smul_mem.mp hy))
     rwa [hhk, smul_smul, smul_smul, show padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹ *
       padicPhi p ^ k * g⁻¹ = padicPhi p ^ k by group] at h
   have hscaled : scaled V k = (scaled U k).comap hk⁻¹.toContinuousMap :=
@@ -375,11 +341,11 @@ private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
         rw [← map_inv]
         exact (AffineGroup.map_smul PadicInt.Coe.ringHom hk⁻¹ z).symm
       rw [SetLike.mem_coe, Clopens.coe_comap, Set.mem_preimage, SetLike.mem_coe, mem_scaled,
-        mem_scaled, mem_map_toContinuousMap_iff, toContinuousMap_apply, hz, hhk, smul_smul,
-        smul_smul, show g⁻¹ * (padicPhi p ^ k)⁻¹ =
+        mem_scaled, CompactOpens.mem_smul_iff_inv_smul_mem, toContinuousMap_apply, hz, hhk,
+        smul_smul, smul_smul, show g⁻¹ * (padicPhi p ^ k)⁻¹ =
         (padicPhi p ^ k)⁻¹ * (padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹)⁻¹ by group])
   have hcoord : (D.boxtimesRep g x : ℕ → M) k = D.ρ hk ((x : ℕ → M) k) :=
-    D.boxtimesRep_map_apply_coe h.left.toAdd h.right x k
+    D.boxtimesRep_apply_coe_of_eq g x hhk
   rw [D.resCompactOpen_eq_resAt hU, D.resCompactOpen_eq_resAt hV, resAt_apply, resAt_apply,
     hscaled, hcoord, ← LinearMap.comp_apply (D.resClopen _), ← ρ_comp_resClopen,
     LinearMap.comp_apply, ← boxtimesRep_map_toBoxtimesQp, hhk, ← mul_apply_eq_comp,
@@ -387,25 +353,21 @@ private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
   congr 2
   group
 
-/-- **`g Res_U = Res_{g U} g` for every `g ∈ P(ℚ_p)`**, where `g U` is the image of `U` under
+/-- **`g Res_U = Res_{g • U} g` for every `g ∈ P(ℚ_p)`**, where `g • U` is the image of `U` under
 `x ↦ g • x`. -/
 theorem boxtimesRep_comp_resCompactOpen (g : AffineGroup ℚ_[p]) (U : CompactOpens ℚ_[p]) :
-    D.boxtimesRep g ∘ₗ D.resCompactOpen U =
-      D.resCompactOpen (U.map g.toContinuousMap g.toContinuousMap.continuous
-        g.isOpenMap_toContinuousMap) ∘ₗ D.boxtimesRep g := by
+    D.boxtimesRep g ∘ₗ D.resCompactOpen U = D.resCompactOpen (g • U) ∘ₗ D.boxtimesRep g := by
   -- The elements of `P(ℚ_p)` with this property form a subgroup.
   let S : Subgroup (AffineGroup ℚ_[p]) :=
     { carrier := {g | ∀ (U : CompactOpens ℚ_[p]) (x : D.boxtimesQp),
-        D.boxtimesRep g (D.resCompactOpen U x) = D.resCompactOpen (U.map g.toContinuousMap
-          g.toContinuousMap.continuous g.isOpenMap_toContinuousMap) (D.boxtimesRep g x)}
+        D.boxtimesRep g (D.resCompactOpen U x) = D.resCompactOpen (g • U) (D.boxtimesRep g x)}
       mul_mem' := fun {g g'} hg hg' U x ↦ by
-        rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hg', hg, map_toContinuousMap_mul]
+        rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hg', hg, smul_smul]
       one_mem' := fun U x ↦ by
-        rw [map_one, one_apply_eq_self, one_apply_eq_self, map_toContinuousMap_one]
+        rw [map_one, one_apply_eq_self, one_apply_eq_self, one_smul]
       inv_mem' := fun {g} hg U x ↦ by
-        have h := hg (U.map g⁻¹.toContinuousMap g⁻¹.toContinuousMap.continuous
-          g⁻¹.isOpenMap_toContinuousMap) (D.boxtimesRep g⁻¹ x)
-        rw [map_toContinuousMap_map_inv, Representation.self_inv_apply] at h
+        have h := hg (g⁻¹ • U) (D.boxtimesRep g⁻¹ x)
+        rw [smul_inv_smul, Representation.self_inv_apply] at h
         rw [← h, Representation.inv_self_apply] }
   have hφ : padicPhi p ∈ S := D.boxtimesRep_padicPhi_resCompactOpen_apply
   have hmap (h : AffineGroup ℤ_[p]) : map PadicInt.Coe.ringHom h ∈ S :=

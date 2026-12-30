@@ -43,6 +43,8 @@ statements that use them.
   `ψ ∘ (p b, a) = (b, a) ∘ ψ`.
 * `TauCeti.MirabolicPsiModule.boxtimesQp`: the module `M ⊠ ℚ_p` of `ψ`-compatible sequences.
 * `TauCeti.MirabolicPsiModule.boxtimesRep`: the representation of `P(ℚ_p)` on `M ⊠ ℚ_p`.
+* `TauCeti.MirabolicPsiModule.raise`: raising the level `(b, a) ↦ (p b, a)` on `P(ℤ_p)`, which is
+  conjugation by `φ` (`TauCeti.MirabolicPsiModule.map_raise_iterate`).
 
 ## Main results
 
@@ -154,7 +156,7 @@ theorem boxtimesQp_coe_zero_surjective (hψ : Function.Surjective D.ψ) :
 
 /-- Raising the level: if `φ^m g φ^{-l}` is `h = (b, a)`, then `φ^(m + 1) g φ^(-(l + 1))` is
 `(p b, a)`. -/
-private def raise (h : AffineGroup ℤ_[p]) : AffineGroup ℤ_[p] :=
+def raise (h : AffineGroup ℤ_[p]) : AffineGroup ℤ_[p] :=
   ⟨.ofAdd ((p : ℤ_[p]) * h.left.toAdd), h.right⟩
 
 /-- Raising the level is conjugation by `φ`. -/
@@ -163,7 +165,9 @@ private theorem map_raise (h : AffineGroup ℤ_[p]) :
       padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ := by
   ext <;> simp [raise]
 
-private theorem map_raise_iterate (h : AffineGroup ℤ_[p]) (k : ℕ) :
+/-- Raising the level `k` times is conjugation by `φ^k`: in `P(ℚ_p)`,
+`raise^[k] h = φ^k h φ^{-k}`. -/
+theorem map_raise_iterate (h : AffineGroup ℤ_[p]) (k : ℕ) :
     map PadicInt.Coe.ringHom ((raise^[k]) h) =
       padicPhi p ^ k * map PadicInt.Coe.ringHom h * (padicPhi p ^ k)⁻¹ := by
   induction k with

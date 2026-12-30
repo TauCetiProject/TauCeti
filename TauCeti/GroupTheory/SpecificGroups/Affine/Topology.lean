@@ -5,27 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
-public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 
 /-!
 # Affine maps of a topological ring
 
 For a topological ring `F`, each element `(b, a)` of the affine group `TauCeti.AffineGroup F`
-acts on `F` by the continuous map `x ↦ b + a x`, which is open since its inverse is again
-affine.
+acts on `F` by the continuous map `x ↦ b + a x`, so `TauCeti.AffineGroup F` acts on `F` by
+homeomorphisms.
 
 ## Main definitions
 
 * `TauCeti.AffineGroup.toContinuousMap`: the affine map `x ↦ b + a x` of a topological ring.
-
-## Main results
-
-* `TauCeti.AffineGroup.isOpenMap_toContinuousMap`: the affine map `x ↦ b + a x` is open.
-* `TauCeti.AffineGroup.mem_map_toContinuousMap_iff`: the image of a compact open subset `U` under
-  `x ↦ g • x` consists of the `x` with `g⁻¹ • x ∈ U`.
+* `TauCeti.AffineGroup.instContinuousConstSMul`: the affine group acts on `F` by homeomorphisms.
 -/
 
 public section
@@ -46,21 +41,8 @@ def toContinuousMap (g : AffineGroup F) : C(F, F) where
 theorem toContinuousMap_apply (g : AffineGroup F) (x : F) : g.toContinuousMap x = g • x :=
   (rfl)
 
-/-- The affine map `x ↦ b + a x` is open: its inverse is the affine map attached to `(b, a)⁻¹`. -/
-theorem isOpenMap_toContinuousMap (g : AffineGroup F) : IsOpenMap g.toContinuousMap :=
-  IsOpenMap.of_inverse g⁻¹.toContinuousMap.continuous (fun x ↦ smul_inv_smul g x)
-    (fun x ↦ inv_smul_smul g x)
-
-/-- A point lies in the image of a compact open subset `U` under `x ↦ g • x` exactly when
-`g⁻¹ • x ∈ U`. -/
-theorem mem_map_toContinuousMap_iff {g : AffineGroup F} {U : TopologicalSpace.CompactOpens F}
-    {x : F} :
-    x ∈ U.map g.toContinuousMap g.toContinuousMap.continuous g.isOpenMap_toContinuousMap ↔
-      g⁻¹ • x ∈ U := by
-  rw [← SetLike.mem_coe, TopologicalSpace.CompactOpens.coe_map]
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    simpa using hy
-  · exact fun h ↦ ⟨g⁻¹ • x, h, by simp⟩
+/-- The affine group of a topological ring acts on it by homeomorphisms. -/
+instance instContinuousConstSMul : ContinuousConstSMul (AffineGroup F) F :=
+  ⟨fun g ↦ g.toContinuousMap.continuous⟩
 
 end TauCeti.AffineGroup
