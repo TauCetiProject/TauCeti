@@ -12,9 +12,12 @@ public import TauCeti.SetTheory.ZFC.HereditarilyLT
 import Mathlib.ModelTheory.Skolem
 import Mathlib.SetTheory.Cardinal.Aleph
 import Mathlib.SetTheory.Cardinal.Regular
+import TauCeti.ModelTheory.ModelExistence.DirectedUnion
+import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
+import TauCeti.ModelTheory.SetTheory.Definable
 import TauCeti.ModelTheory.SetTheory.Function
 import TauCeti.ModelTheory.SetTheory.Ordinal
-import TauCeti.ModelTheory.Substructures
 
 /-!
 # Elementary substructures of `H_θ`
@@ -94,46 +97,6 @@ private theorem mem_of_unique_realize {k : ℕ} (X : Language.set.ElementarySubs
     rwa [hcomp] at h
   exact (huniq z.val hzv) ▸ z.prop
 
-/-- The formula expressing that its single bound variable is an inductive set: it contains an
-element with no elements and is closed under `y ↦ insert y y`. -/
-private def isInductiveFormula : Language.set.BoundedFormula Empty 1 :=
-  (∃' (mem.boundedFormula₂ &1 &0 ⊓ ∀' ∼(mem.boundedFormula₂ &2 &1))) ⊓
-    ∀' (mem.boundedFormula₂ &1 &0 ⟹ ∃' (mem.boundedFormula₂ &2 &0 ⊓
-      ∀' (mem.boundedFormula₂ &3 &2 ⇔ (mem.boundedFormula₂ &3 &1 ⊔ &3 =' &1))))
-
-/-- In `H_θ`, `isInductiveFormula` holds of `z` exactly when `∅ ∈ z` and `z` is closed under the
-ordinal successor `y ↦ insert y y`. -/
-private theorem realize_isInductiveFormula {z : H_ θ} :
-    isInductiveFormula.Realize Empty.elim ![z] ↔
-      ∅ ∈ (z : ZFSet.{u}) ∧ ∀ y ∈ (z : ZFSet.{u}), insert y y ∈ (z : ZFSet.{u}) := by
-  have hT := isTransitive_hereditarilyLT θ
-  simp only [isInductiveFormula, realize_inf, realize_ex, realize_all, realize_imp, realize_not,
-    realize_iff, realize_sup, realize_rel₂, realize_bdEqual, relMap_mem_coe,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Subtype.forall, Subtype.exists, Term.realize_var,
-    Function.comp_apply, Sum.elim_inr, Fin.snoc]
-  refine and_congr ?_ ?_
-  · constructor
-    · rintro ⟨e, he, hez, hne⟩
-      rwa [← (eq_empty e).2 fun t ht ↦ hne t (hT.mem_trans ht he) ht]
-    · intro h0
-      exact ⟨∅, hT.mem_trans h0 z.prop, h0, fun t _ ↦ notMem_empty t⟩
-  · constructor
-    · intro h y hy
-      have hyH := hT.mem_trans hy z.prop
-      obtain ⟨s, hsH, hsz, hs⟩ := h y hyH hy
-      have hsz' : s ∈ z.val := hsz
-      have hs_eq : s = insert y y := by
-        ext t
-        rw [mem_insert_iff, or_comm]
-        refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
-        · simpa [Subtype.ext_iff] using (hs t (hT.mem_trans ht hsH)).1 ht
-        · have htH : t ∈ H_ θ := ht.elim (hT.mem_trans · hyH) (· ▸ hyH)
-          simpa [Subtype.ext_iff] using (hs t htH).2 (by simpa [Subtype.ext_iff] using ht)
-      exact hs_eq ▸ hsz'
-    · intro h y _ hy
-      exact ⟨insert y y, hT.mem_trans (h y hy) z.prop, h y hy,
-        fun t _ ↦ by simp [mem_insert_iff, or_comm, Subtype.ext_iff]⟩
-
 /-- For an infinite cardinal `θ` and `x, y ∈ H_θ`, the graph of any function `g : x → y` belongs
 to `H_θ`. -/
 private theorem range_pair_mem_hereditarilyLT (hθ : ℵ₀ ≤ θ) {x y : ZFSet.{u}}
@@ -176,17 +139,6 @@ private theorem range_pair_mem_hereditarilyLT (hθ : ℵ₀ ≤ θ) {x y : ZFSet
     card_union_le.trans_lt (Cardinal.add_lt_of_lt hθ hS2 (mem_hereditarilyLT.1 hx))
   exact card_union_le.trans_lt (Cardinal.add_lt_of_lt hθ hTx (mem_hereditarilyLT.1 hy))
 
-/-- The graph of a function `g : x → y` satisfies `IsFunc x y`. -/
-private theorem isFunc_range_pair_sub {x y : ZFSet.{u}} (g : x → y) :
-    IsFunc x y (range fun a : x ↦ pair a.val (g a).val) :=
-  ⟨fun w hw ↦ by
-      obtain ⟨a, rfl⟩ := mem_range.1 hw
-      exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩,
-    fun a ha ↦ ⟨(g ⟨a, ha⟩).val, mem_range_self (⟨a, ha⟩ : x), fun b hb ↦ by
-      obtain ⟨a', h⟩ := mem_range.1 hb
-      obtain ⟨rfl, rfl⟩ := pair_injective h
-      rfl⟩⟩
-
 /-! ### Basic closure properties -/
 
 /-- Every elementary substructure of `H_θ` contains `∅` (whenever `∅ ∈ H_θ`). -/
@@ -206,29 +158,20 @@ theorem empty_mem_elementarySubstructure (X : Language.set.ElementarySubstructur
 theorem insert_mem_elementarySubstructure (X : Language.set.ElementarySubstructure (H_ θ))
     {a b : H_ θ} (ha : a ∈ X) (hb : b ∈ X) (hab : insert (a : ZFSet.{u}) (b : ZFSet.{u}) ∈ H_ θ) :
     (⟨insert (a : ZFSet.{u}) (b : ZFSet.{u}), hab⟩ : H_ θ) ∈ X := by
-  have hT := isTransitive_hereditarilyLT θ
-  let φ : Language.set.BoundedFormula (Fin 2) 1 :=
-    ∀' (mem.boundedFormula₂ &1 &0 ⇔
-      (&1 =' var (Sum.inl 0) ⊔ mem.boundedFormula₂ &1 (var (Sum.inl 1))))
-  have hφ (z : H_ θ) : φ.Realize (Subtype.val ∘ ![⟨a, ha⟩, ⟨b, hb⟩]) ![z] ↔
-      ∀ t : H_ θ, t.val ∈ z.val ↔ t.val = a.val ∨ t.val ∈ b.val := by
-    simp only [φ, realize_all, realize_iff, realize_sup, realize_rel₂, realize_bdEqual,
-      relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Sum.elim_inl, Fin.snoc, Subtype.ext_iff]
-    refine forall_congr' fun t ↦ ?_
-    rfl
-  refine mem_of_unique_realize X φ ![⟨a, ha⟩, ⟨b, hb⟩] ?_ ?_
-  · rw [hφ]
-    intro t
-    exact mem_insert_iff
-  · intro z hz
-    rw [hφ] at hz
-    apply Subtype.ext
-    refine (hT.coe_eq_iff_forall_mem z fun t ht ↦ ?_).2 fun t ↦ ?_
-    · rcases mem_insert_iff.1 ht with rfl | ht
-      · exact a.prop
-      · exact hT.mem_trans ht b.prop
-    · exact (hz t).trans mem_insert_iff.symm
+  have hdef : (X : Set (H_ θ)).Definable₁ Language.set
+      {z : H_ θ | (z : ZFSet.{u}) = insert (a : ZFSet.{u}) (b : ZFSet.{u})} := by
+    have h0 := (isTransitive_hereditarilyLT θ).definable_eq_insert (X : Set (H_ θ))
+      (α := (Fin 1 ⊕ Unit) ⊕ Unit) (.inl (.inr ())) (.inr ()) (.inl (.inl 0))
+    have h1 := Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : Fin 1 ⊕ Unit → H_ θ) (b' : H_ θ) ↦
+        (v (.inl 0) : ZFSet.{u}) = insert (v (.inr ()) : ZFSet.{u}) (b' : ZFSet.{u})) h0 hb
+    have h2 := Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : Fin 1 → H_ θ) (a' : H_ θ) ↦
+        (v 0 : ZFSet.{u}) = insert (a' : ZFSet.{u}) (b : ZFSet.{u})) h1 ha
+    exact h2
+  obtain ⟨z, hz, hzX⟩ := X.meetsDefinable _ ⟨⟨insert a.val b.val, hab⟩, rfl⟩ hdef
+  have hzeq : z = ⟨insert a.val b.val, hab⟩ := Subtype.ext hz
+  exact hzeq ▸ hzX
 
 /-- Every natural number (as a von Neumann ordinal) belonging to `H_θ` belongs to every elementary
 substructure of `H_θ`. -/
@@ -257,23 +200,16 @@ theorem omega_subset_elementarySubstructure (hθ : ℵ₀ ≤ θ)
   obtain ⟨n, rfl⟩ := mem_omega_iff.1 hx
   have hn : (n : Ordinal.{u}).toZFSet ∈ H_ θ := by
     rw [toZFSet_mem_hereditarilyLT_iff]
-    exact (Ordinal.lt_omega0.2 ⟨n, rfl⟩).trans_le (Cardinal.omega0_le_ord.2 hθ)
+    exact (Ordinal.natCast_lt_omega0 n).trans_le (Cardinal.omega0_le_ord.2 hθ)
   exact ⟨⟨_, hn⟩, toZFSet_nat_mem_elementarySubstructure X n hn, rfl⟩
 
 /-- Whenever `ω ∈ H_θ`, every elementary substructure of `H_θ` contains `ω`. -/
 theorem omega_mem_elementarySubstructure (X : Language.set.ElementarySubstructure (H_ θ))
     (hω : omega ∈ H_ θ) : (⟨omega, hω⟩ : H_ θ) ∈ X := by
   have hT := isTransitive_hereditarilyLT θ
-  have homega_sub : ∀ z : H_ θ, (∅ ∈ (z : ZFSet.{u}) ∧ ∀ y ∈ z.val, insert y y ∈ z.val) →
-      omega ⊆ z.val := fun z ⟨h0, hs⟩ x hx ↦ by
-    obtain ⟨n, rfl⟩ := mem_omega_iff.1 hx
-    clear hx
-    induction n with
-    | zero => simpa [Ordinal.toZFSet_zero] using h0
-    | succ n ih => simpa [Nat.cast_succ, Ordinal.toZFSet_add_one] using hs _ ih
   let φ : Language.set.BoundedFormula (Fin 0) 1 :=
-    isInductiveFormula.relabel Empty.elim ⊓
-      ∀' ((isInductiveFormula.relabel (fun _ ↦ Sum.inr 1)) ⟹
+    set.isInductiveFormula.relabel Empty.elim ⊓
+      ∀' ((set.isInductiveFormula.relabel (fun _ ↦ Sum.inr 1)) ⟹
         ∀' (mem.boundedFormula₂ &2 &0 ⟹ mem.boundedFormula₂ &2 &1))
   have hφ (z : H_ θ) : φ.Realize (Subtype.val ∘ (Fin.elim0 : Fin 0 → X)) ![z] ↔
       (∅ ∈ z.val ∧ ∀ y ∈ z.val, insert y y ∈ z.val) ∧
@@ -282,18 +218,19 @@ theorem omega_mem_elementarySubstructure (X : Language.set.ElementarySubstructur
       Matrix.cons_val_zero, Matrix.cons_val_one, realize_relabel, Function.comp_def,
       Term.realize_var, Sum.elim_inr, Fin.snoc]
     refine and_congr ?_ (forall_congr' fun w ↦ imp_congr ?_ ?_)
-    · rw [← realize_isInductiveFormula]
-      exact Iff.of_eq (congrArg₂ _ (Subsingleton.elim _ _) (by funext i; fin_cases i; rfl))
-    · rw [← realize_isInductiveFormula]
-      exact Iff.of_eq (congrArg₂ _ (Subsingleton.elim _ _) (by funext i; fin_cases i; rfl))
+    · rw [hT.realize_isInductiveFormula]
+      rfl
+    · rw [hT.realize_isInductiveFormula]
+      rfl
     · exact ⟨fun h t ht ↦ h ⟨t, hT.mem_trans ht z.prop⟩ ht, fun h t ht ↦ h ht⟩
   refine mem_of_unique_realize X φ Fin.elim0 ?_ ?_
   · rw [hφ]
-    exact ⟨⟨omega_zero, fun _ ↦ omega_succ⟩, fun w hw ↦ homega_sub w hw⟩
+    exact ⟨⟨omega_zero, fun _ ↦ omega_succ⟩,
+      fun w ⟨h0, hs⟩ ↦ omega_subset_of_empty_mem_of_insert_self h0 hs⟩
   · intro z hz
     rw [hφ] at hz
     exact Subtype.ext (subset_antisymm (hz.2 ⟨omega, hω⟩ ⟨omega_zero, fun _ ↦ omega_succ⟩)
-      (homega_sub z hz.1))
+      (omega_subset_of_empty_mem_of_insert_self hz.1.1 hz.1.2))
 
 /-- For an uncountable cardinal `θ`, `ω` belongs to the image of every elementary substructure of
 `H_θ`. -/
@@ -311,38 +248,19 @@ theorem mem_elementarySubstructure_of_finite_of_mem
     (X : Language.set.ElementarySubstructure (H_ θ)) {s : ZFSet.{u}}
     (hsH : s ∈ H_ θ) (hs : (s : Set ZFSet.{u}).Finite)
     (hsub : (s : Set ZFSet.{u}) ⊆ Subtype.val '' (X : Set (H_ θ))) :
-    (⟨s, hsH⟩ : H_ θ) ∈ X := by
-  suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S →
-      ∀ hsH : s ∈ H_ θ, (s : Set ZFSet.{u}) ⊆ Subtype.val '' (X : Set (H_ θ)) →
-      (⟨s, hsH⟩ : H_ θ) ∈ X from h _ hs s rfl hsH hsub
-  intro S hS
-  induction S, hS using Set.Finite.induction_on with
-  | empty =>
-    intro s hs hsH _
-    rw [← coe_empty, SetLike.coe_set_eq] at hs
-    have h0 : (∅ : ZFSet.{u}) ∈ H_ θ := hs ▸ hsH
-    convert empty_mem_elementarySubstructure X h0 using 1
-    exact Subtype.ext hs
-  | @insert a T ha _ ih =>
-    intro s hs hsH hsub
-    have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
-    obtain ⟨a', ha'X, ha'eq⟩ := hsub has
-    have ht_sub : s.sep (· ≠ a) ⊆ s := sep_subset
-    have htH : s.sep (· ≠ a) ∈ H_ θ := mem_hereditarilyLT_of_subset ht_sub hsH
-    have ht_eq : ((s.sep (· ≠ a) : ZFSet.{u}) : Set ZFSet.{u}) = T := by
-      ext z
-      simp only [SetLike.mem_coe, mem_sep]
-      rw [← SetLike.mem_coe, hs, Set.mem_insert_iff]
-      exact ⟨fun ⟨h, hne⟩ ↦ h.resolve_left hne, fun h ↦ ⟨.inr h, ne_of_mem_of_not_mem h ha⟩⟩
-    have htX := ih _ ht_eq htH (fun z hz ↦ hsub (ht_sub hz))
-    have hseq : insert (a' : ZFSet.{u}) (s.sep (· ≠ a)) = s := by
-      ext z
-      simp only [ha'eq, mem_insert_iff, mem_sep]
-      by_cases hz : z = a
-      · simp [hz, has]
-      · simp [hz]
-    convert insert_mem_elementarySubstructure X ha'X htX (hseq.symm ▸ hsH) using 1
-    exact Subtype.ext hseq.symm
+    (⟨s, hsH⟩ : H_ θ) ∈ X :=
+  induction_on_finite
+    (p := fun s ↦ ∀ hsH : s ∈ H_ θ,
+      (s : Set ZFSet.{u}) ⊆ Subtype.val '' (X : Set (H_ θ)) → (⟨s, hsH⟩ : H_ θ) ∈ X)
+    hs (fun h0 _ ↦ empty_mem_elementarySubstructure X h0)
+    (fun a t _ _ ih hmem hsub ↦ by
+      obtain ⟨a', ha'X, ha'eq⟩ := hsub (mem_insert a t)
+      have htH : t ∈ H_ θ := mem_hereditarilyLT_of_subset (fun _ hz ↦ mem_insert_of_mem a hz) hmem
+      have htX := ih htH fun _ hz ↦ hsub (mem_insert_of_mem a hz)
+      have hres := insert_mem_elementarySubstructure X ha'X htX (ha'eq.symm ▸ hmem)
+      exact (Subtype.ext (congrArg (insert · t) ha'eq) :
+        (⟨insert a'.val t, _⟩ : H_ θ) = ⟨insert a t, hmem⟩) ▸ hres)
+    hsH hsub
 
 /-- For an infinite cardinal `θ`, every finite subset of an elementary substructure `X` of `H_θ`
 belongs to the image of `X`. -/
@@ -351,38 +269,21 @@ theorem mem_elementarySubstructure_of_finite (hθ : ℵ₀ ≤ θ)
     (hs : (s : Set ZFSet.{u}).Finite)
     (hsub : (s : Set ZFSet.{u}) ⊆ Subtype.val '' (X : Set (H_ θ))) :
     s ∈ Subtype.val '' (X : Set (H_ θ)) := by
-  have hsH : s ∈ H_ θ := by
-    suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S →
-        (s : Set ZFSet.{u}) ⊆ Subtype.val '' (X : Set (H_ θ)) → s ∈ H_ θ from h _ hs s rfl hsub
-    intro S hS
-    induction S, hS using Set.Finite.induction_on with
-    | empty =>
-      intro s hs _
-      rw [← coe_empty, SetLike.coe_set_eq] at hs
-      exact hs ▸ by
+  have hsH : s ∈ H_ θ :=
+    induction_on_finite
+      (p := fun s ↦ (s : Set ZFSet.{u}) ⊆ Subtype.val '' (X : Set (H_ θ)) → s ∈ H_ θ)
+      hs (fun _ ↦ by
         rw [mem_hereditarilyLT, transitiveClosure_empty, card_empty]
-        exact Cardinal.aleph0_pos.trans_le hθ
-    | @insert a T ha _ ih =>
-      intro s hs hsub
-      have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
-      obtain ⟨a', -, ha'eq⟩ := hsub has
-      have ht_eq : ((s.sep (· ≠ a) : ZFSet.{u}) : Set ZFSet.{u}) = T := by
-        ext z
-        simp only [SetLike.mem_coe, mem_sep]
-        rw [← SetLike.mem_coe, hs, Set.mem_insert_iff]
-        exact ⟨fun ⟨h, hne⟩ ↦ h.resolve_left hne, fun h ↦ ⟨.inr h, ne_of_mem_of_not_mem h ha⟩⟩
-      have htH := ih _ ht_eq fun z hz ↦ hsub (mem_sep.1 hz).1
-      have hseq : s = insert a (s.sep (· ≠ a)) := by
-        ext z
-        simp only [mem_insert_iff, mem_sep]
-        by_cases hz : z = a
-        · simp [hz, has]
-        · simp [hz]
-      rw [hseq, mem_hereditarilyLT, transitiveClosure_insert]
-      refine card_insert_le.trans_lt (Cardinal.add_lt_of_lt hθ ?_
-        (Cardinal.one_lt_aleph0.trans_le hθ))
-      exact card_union_le.trans_lt (Cardinal.add_lt_of_lt hθ
-        (mem_hereditarilyLT.1 (ha'eq ▸ a'.prop)) (mem_hereditarilyLT.1 htH))
+        exact Cardinal.aleph0_pos.trans_le hθ)
+      (fun a t _ _ ih hsub ↦ by
+        obtain ⟨a', -, ha'eq⟩ := hsub (mem_insert a t)
+        have htH := ih fun _ hz ↦ hsub (mem_insert_of_mem a hz)
+        rw [mem_hereditarilyLT, transitiveClosure_insert]
+        refine card_insert_le.trans_lt (Cardinal.add_lt_of_lt hθ ?_
+          (Cardinal.one_lt_aleph0.trans_le hθ))
+        exact card_union_le.trans_lt (Cardinal.add_lt_of_lt hθ
+          (mem_hereditarilyLT.1 (ha'eq ▸ a'.prop)) (mem_hereditarilyLT.1 htH)))
+      hsub
   exact ⟨⟨s, hsH⟩, mem_elementarySubstructure_of_finite_of_mem X hsH hs hsub, rfl⟩
 
 /-- When `θ < ℵ₀`, every elementary substructure of `H_θ` is the whole structure `H_θ`. -/
@@ -418,14 +319,6 @@ private def hasSurjFormula : Language.set.BoundedFormula (Fin 1) 1 :=
 private def hasInjFormula : Language.set.BoundedFormula (Fin 1) 1 :=
   (relabel3 set.isInjFuncFormula).ex
 
-/-- The formula `∃ f, isSurjFuncFormula(w, x, f)` with `w = &1` and parameter `x`. -/
-private def hasSurjAt1Formula : Language.set.BoundedFormula (Fin 1) 2 :=
-  (BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inl 0, Sum.inr 2] set.isSurjFuncFormula).ex
-
-/-- The formula `∃ f, isInjFuncFormula(w, y, f)` with `w = &1` and parameter `y`. -/
-private def hasInjAt1Formula : Language.set.BoundedFormula (Fin 1) 2 :=
-  (BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inl 0, Sum.inr 2] set.isInjFuncFormula).ex
-
 private theorem realize_relabel3_iff (φ : Language.set.Formula (Fin 3)) (x w f : H_ θ) :
     (relabel3 φ).Realize ![x] ![w, f] ↔ φ.Realize ![w, x, f] := by
   rw [relabel3, Formula.boundedFormula_realize_relabel]
@@ -433,67 +326,13 @@ private theorem realize_relabel3_iff (φ : Language.set.Formula (Fin 3)) (x w f 
 
 private theorem realize_hasSurjFormula {x w : H_ θ} :
     hasSurjFormula.Realize ![x] ![w] ↔ ∃ f ∈ H_ θ, IsSurjFunc w.val x.val f := by
-  have hT := isTransitive_hereditarilyLT θ
-  simp only [hasSurjFormula, realize_ex]
-  constructor
-  · rintro ⟨f, hf⟩
-    have hsnoc : Fin.snoc ![w] f = ![w, f] := by funext i; fin_cases i <;> rfl
-    rw [hsnoc, realize_relabel3_iff, hT.realize_isSurjFuncFormula] at hf
-    exact ⟨f.val, f.prop, hf⟩
-  · rintro ⟨f, hfH, hf⟩
-    refine ⟨⟨f, hfH⟩, ?_⟩
-    have hsnoc : Fin.snoc ![w] (⟨f, hfH⟩ : H_ θ) = ![w, ⟨f, hfH⟩] := by
-      funext i; fin_cases i <;> rfl
-    rw [hsnoc, realize_relabel3_iff, hT.realize_isSurjFuncFormula]
-    exact hf
-
-private theorem realize_hasSurjAt1Formula {x z w : H_ θ} :
-    hasSurjAt1Formula.Realize ![x] ![z, w] ↔ ∃ f ∈ H_ θ, IsSurjFunc w.val x.val f := by
-  have hT := isTransitive_hereditarilyLT θ
-  simp only [hasSurjAt1Formula, realize_ex]
-  constructor
-  · rintro ⟨f, hf⟩
-    rw [Formula.boundedFormula_realize_relabel] at hf
-    refine ⟨f.val, f.prop, (hT.realize_isSurjFuncFormula ![w, x, f]).1 ?_⟩
-    convert hf using 1
-    funext i; fin_cases i <;> rfl
-  · rintro ⟨f, hfH, hf⟩
-    refine ⟨⟨f, hfH⟩, ?_⟩
-    rw [Formula.boundedFormula_realize_relabel]
-    convert (hT.realize_isSurjFuncFormula ![w, x, ⟨f, hfH⟩]).2 hf using 1
-    funext i; fin_cases i <;> rfl
+  simp [hasSurjFormula, realize_relabel3_iff,
+    (isTransitive_hereditarilyLT θ).realize_isSurjFuncFormula]
 
 private theorem realize_hasInjFormula {y w : H_ θ} :
     hasInjFormula.Realize ![y] ![w] ↔ ∃ f ∈ H_ θ, IsInjFunc w.val y.val f := by
-  have hT := isTransitive_hereditarilyLT θ
-  simp only [hasInjFormula, realize_ex]
-  constructor
-  · rintro ⟨f, hf⟩
-    have hsnoc : Fin.snoc ![w] f = ![w, f] := by funext i; fin_cases i <;> rfl
-    rw [hsnoc, realize_relabel3_iff, hT.realize_isInjFuncFormula] at hf
-    exact ⟨f.val, f.prop, hf⟩
-  · rintro ⟨f, hfH, hf⟩
-    refine ⟨⟨f, hfH⟩, ?_⟩
-    have hsnoc : Fin.snoc ![w] (⟨f, hfH⟩ : H_ θ) = ![w, ⟨f, hfH⟩] := by
-      funext i; fin_cases i <;> rfl
-    rw [hsnoc, realize_relabel3_iff, hT.realize_isInjFuncFormula]
-    exact hf
-
-private theorem realize_hasInjAt1Formula {y z w : H_ θ} :
-    hasInjAt1Formula.Realize ![y] ![z, w] ↔ ∃ f ∈ H_ θ, IsInjFunc w.val y.val f := by
-  have hT := isTransitive_hereditarilyLT θ
-  simp only [hasInjAt1Formula, realize_ex]
-  constructor
-  · rintro ⟨f, hf⟩
-    rw [Formula.boundedFormula_realize_relabel] at hf
-    refine ⟨f.val, f.prop, (hT.realize_isInjFuncFormula ![w, y, f]).1 ?_⟩
-    convert hf using 1
-    funext i; fin_cases i <;> rfl
-  · rintro ⟨f, hfH, hf⟩
-    refine ⟨⟨f, hfH⟩, ?_⟩
-    rw [Formula.boundedFormula_realize_relabel]
-    convert (hT.realize_isInjFuncFormula ![w, y, ⟨f, hfH⟩]).2 hf using 1
-    funext i; fin_cases i <;> rfl
+  simp [hasInjFormula, realize_relabel3_iff,
+    (isTransitive_hereditarilyLT θ).realize_isInjFuncFormula]
 
 private theorem realize_relabel1_isOrdinal {x w : H_ θ} :
     (relabel1 set.isOrdinalFormula).Realize ![x] ![w] ↔ w.val.IsOrdinal := by
@@ -507,7 +346,7 @@ private theorem realize_relabel1_isOrdinal {x w : H_ θ} :
 /-- A formula asserting `z` is the least ordinal admitting a surjection onto `x` in `H_θ`. -/
 private def isLeastSurjCardFormula : Language.set.BoundedFormula (Fin 1) 1 :=
   relabel1 set.isOrdinalFormula ⊓ hasSurjFormula ⊓
-    ∀' (mem.boundedFormula₂ &1 &0 ⟹ ∼hasSurjAt1Formula)
+    ∀' (mem.boundedFormula₂ &1 &0 ⟹ ∼(hasSurjFormula.liftAt 1 0))
 
 private theorem realize_isLeastSurjCardFormula {X : Language.set.ElementarySubstructure (H_ θ)}
     {x : H_ θ} (hx : x ∈ X) (z : H_ θ) :
@@ -518,10 +357,13 @@ private theorem realize_isLeastSurjCardFormula {X : Language.set.ElementarySubst
   rw [hcomp]
   simp only [isLeastSurjCardFormula, realize_inf, realize_all, realize_imp, realize_not,
     realize_rel₂, relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one,
-    realize_relabel1_isOrdinal, realize_hasSurjFormula, and_assoc]
+    realize_relabel1_isOrdinal, realize_hasSurjFormula,
+    BoundedFormula.realize_liftAt_one (Nat.zero_le 1),
+    Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, and_assoc]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦ ?_
-  have hsnoc : Fin.snoc ![z] w = ![z, w] := by funext i; fin_cases i <;> rfl
-  rw [hsnoc, realize_hasSurjAt1Formula]
+  have hidx : (![z, w] ∘ fun i : Fin 1 ↦ if (i : ℕ) < 0 then Fin.castSucc i else i.succ) = ![w] :=
+    by funext i; fin_cases i; rfl
+  rw [hidx, realize_hasSurjFormula]
   rfl
 
 /-- When `θ` is infinite and `x ∈ X`, the cardinal ordinal `(card x).ord` belongs to `X` and
@@ -540,7 +382,7 @@ private theorem ord_card_mem_elementarySubstructure (hθ : ℵ₀ ≤ θ)
   have hf₀H : range (fun a : α.toZFSet ↦ pair a.val (e a).val) ∈ H_ θ :=
     range_pair_mem_hereditarilyLT hθ hαH x.prop e
   have hf₀_surj : IsSurjFunc α.toZFSet x (range fun a : α.toZFSet ↦ pair a.val (e a).val) :=
-    isSurjFunc_iff.2 ⟨isFunc_range_pair_sub e, fun b hb ↦ ⟨(e.symm ⟨b, hb⟩).val, by simp⟩⟩
+    isSurjFunc_iff.2 ⟨isFunc_range_pair e, fun b hb ↦ ⟨(e.symm ⟨b, hb⟩).val, by simp⟩⟩
   refine ⟨hαH, mem_of_unique_realize X isLeastSurjCardFormula ![⟨x, hx⟩] ?_ ?_, _, hf₀H, hf₀_surj⟩
   · rw [realize_isLeastSurjCardFormula hx]
     refine ⟨isOrdinal_toZFSet α, ⟨_, hf₀H, hf₀_surj⟩, fun w hw hf_ex ↦ ?_⟩
@@ -553,7 +395,7 @@ private theorem ord_card_mem_elementarySubstructure (hθ : ℵ₀ ≤ θ)
     apply Subtype.ext
     have hz_eq : z.val = β.toZFSet := hβeq.symm
     obtain ⟨f, -, hf⟩ := hz.2.1
-    have hαle : α ≤ β := (ord_le_ord.2 (by simpa [hz_eq] using hf.card_le)).trans (ord_card_le β)
+    have hαle : α ≤ β := Cardinal.ord_le.2 (by simpa [hz_eq] using hf.card_le)
     rcases hαle.eq_or_lt with h | h
     · exact hz_eq.trans (congrArg Ordinal.toZFSet h.symm)
     · exact (hz.2.2 ⟨α.toZFSet, hαH⟩
@@ -589,20 +431,19 @@ theorem subset_elementarySubstructure_of_forall_toZFSet_mem
     obtain ⟨a, haα, hay⟩ := hf_surj.exists_mem hy
     obtain ⟨β, hβα, rfl⟩ := Ordinal.mem_toZFSet_iff.1 haα
     obtain ⟨b, hbX, hbeq⟩ := hord β hβα
-    let ψ : Language.set.BoundedFormula (Fin 2) 1 :=
-      BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 0, Sum.inl 1] set.pairMemFormula
-    have hψ (z : H_ θ) :
-        ψ.Realize (Subtype.val ∘ ![⟨b, hbX⟩, f]) ![z] ↔ pair β.toZFSet z.val ∈ f.val.val := by
-      have h : ψ.Realize (Subtype.val ∘ ![⟨b, hbX⟩, f]) ![z] ↔
-          set.pairMemFormula.Realize ![b, z, f.val] := by
-        dsimp only [ψ]
-        rw [Formula.boundedFormula_realize_relabel]
-        exact Iff.of_eq (congrArg set.pairMemFormula.Realize (by funext i; fin_cases i <;> rfl))
-      rw [h, hT.realize_pairMemFormula]
-      simp [hbeq]
-    have hyH : y ∈ H_ θ := hT.mem_trans hy x.prop
-    exact ⟨⟨y, hyH⟩, mem_of_unique_realize X ψ ![⟨b, hbX⟩, f] ((hψ ⟨y, hyH⟩).2 hay)
-      (fun z hz ↦ Subtype.ext (hf_surj.isFunc.eq_of_pair_mem ((hψ z).1 hz) hay)), rfl⟩
+    have hdef : (X : Set (H_ θ)).Definable₁ Language.set
+        {z : H_ θ | pair b (z : ZFSet.{u}) ∈ f.val.val} := by
+      have h0 := hT.definable_pair_mem (X : Set (H_ θ))
+        (α := (Fin 1 ⊕ Unit) ⊕ Unit) (.inl (.inr ())) (.inl (.inl 0)) (.inr ())
+      have h1 := Set.Definable.ofPred_const (L := Language.set)
+        (p := fun (v : Fin 1 ⊕ Unit → H_ θ) (g : H_ θ) ↦
+          pair (v (.inr ()) : ZFSet.{u}) (v (.inl 0) : ZFSet.{u}) ∈ (g : ZFSet.{u})) h0 f.prop
+      have h2 := Set.Definable.ofPred_const (L := Language.set)
+        (p := fun (v : Fin 1 → H_ θ) (b' : H_ θ) ↦
+          pair (b' : ZFSet.{u}) (v 0 : ZFSet.{u}) ∈ f.val.val) h1 hbX
+      exact h2
+    obtain ⟨z, hz, hzX⟩ := X.meetsDefinable _ ⟨⟨y, hT.mem_trans hy x.prop⟩, hbeq.symm ▸ hay⟩ hdef
+    exact ⟨z, hzX, hf_surj.isFunc.eq_of_pair_mem (hbeq ▸ hz) hay⟩
   · rw [elementarySubstructure_eq_top_of_lt_aleph0 (lt_of_not_ge hθ) X]
     intro y hy
     exact ⟨⟨y, hT.mem_trans hy x.prop⟩, ElementarySubstructure.mem_top _, rfl⟩
@@ -617,7 +458,7 @@ theorem subset_elementarySubstructure_of_countable
     have hle : card (x : ZFSet.{u}) ≤ ℵ₀ := by
       rw [← lift_le.{u + 1}, ← cardinalMk_coe_sort, lift_aleph0]
       exact mk_le_aleph0_iff.2 hxc
-    have hβω : β < ω := hβ.trans_le ((ord_le_ord.2 hle).trans_eq ord_aleph0)
+    have hβω : β < ω := hβ.trans_le (Cardinal.ord_le_omega0.2 hle)
     exact omega_subset_elementarySubstructure hθ X
       (Ordinal.toZFSet_omega0 ▸ Ordinal.toZFSet_mem_toZFSet_iff.2 hβω)
   · rw [elementarySubstructure_eq_top_of_lt_aleph0 (lt_of_not_ge hθ) X]
@@ -639,7 +480,7 @@ theorem isLowerSet_ordinals_lt_succ_elementarySubstructure
   · obtain ⟨x, hxX, hxeq⟩ := hα₂X
     have hcard : card (x : ZFSet.{u}) ≤ μ := by
       rw [hxeq, Ordinal.card_toZFSet]
-      exact Order.lt_succ_iff.1 (lt_ord.1 hα₂)
+      exact Ordinal.card_le_iff.2 hα₂
     refine subset_elementarySubstructure_of_forall_toZFSet_mem X hxX
       (fun β hβ ↦ hμ β (hβ.trans_le (ord_le_ord.2 hcard))) ?_
     rw [SetLike.mem_coe, hxeq, Ordinal.toZFSet_mem_toZFSet_iff]
@@ -677,22 +518,16 @@ private theorem exists_mem_hereditarilyLT_isInjFunc_omega (hθ : (ℵ₁ : Cardi
     exact Cardinal.omega0_lt_ord.2 hθ0
   have hcard : card β.toZFSet ≤ card omega := by
     rw [Ordinal.card_toZFSet, ← Ordinal.toZFSet_omega0, Ordinal.card_toZFSet, Ordinal.card_omega0]
-    exact Order.lt_succ_iff.1 (by rwa [Cardinal.succ_aleph0, ← lt_ord])
+    exact Cardinal.lt_aleph_one_iff.1 (Cardinal.lt_ord.1 hβ)
   rw [card_le_card_iff_mk_le, Cardinal.le_def] at hcard
   obtain ⟨g⟩ := hcard
   have hβH : β.toZFSet ∈ H_ θ := toZFSet_mem_hereditarilyLT_iff.2 (hβ.trans (ord_lt_ord.2 hθ))
-  refine ⟨_, range_pair_mem_hereditarilyLT hθ0.le hβH hωH g,
-    isInjFunc_iff.2 ⟨isFunc_range_pair_sub g, fun a a' b ha ha' ↦ ?_⟩⟩
-  obtain ⟨c, hc⟩ := mem_range.1 ha
-  obtain ⟨c', hc'⟩ := mem_range.1 ha'
-  obtain ⟨rfl, hcb⟩ := pair_injective hc
-  obtain ⟨rfl, hcb'⟩ := pair_injective hc'
-  exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+  exact ⟨_, range_pair_mem_hereditarilyLT hθ0.le hβH hωH g, isInjFunc_range_pair g.injective⟩
 
 /-- A formula asserting `z` is the least ordinal not injecting into parameter `y` in `H_θ`. -/
 private def isLeastNotInjFormula : Language.set.BoundedFormula (Fin 1) 1 :=
   relabel1 set.isOrdinalFormula ⊓ ∼hasInjFormula ⊓
-    ∀' (mem.boundedFormula₂ &1 &0 ⟹ hasInjAt1Formula)
+    ∀' (mem.boundedFormula₂ &1 &0 ⟹ hasInjFormula.liftAt 1 0)
 
 private theorem realize_isLeastNotInjFormula {X : Language.set.ElementarySubstructure (H_ θ)}
     {y : H_ θ} (hy : y ∈ X) (z : H_ θ) :
@@ -703,10 +538,13 @@ private theorem realize_isLeastNotInjFormula {X : Language.set.ElementarySubstru
   rw [hcomp]
   simp only [isLeastNotInjFormula, realize_inf, realize_not, realize_all, realize_imp,
     realize_rel₂, relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one,
-    realize_relabel1_isOrdinal, realize_hasInjFormula, and_assoc]
+    realize_relabel1_isOrdinal, realize_hasInjFormula,
+    BoundedFormula.realize_liftAt_one (Nat.zero_le 1),
+    Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, and_assoc]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦ ?_
-  have hsnoc : Fin.snoc ![z] w = ![z, w] := by funext i; fin_cases i <;> rfl
-  rw [hsnoc, realize_hasInjAt1Formula]
+  have hidx : (![z, w] ∘ fun i : Fin 1 ↦ if (i : ℕ) < 0 then Fin.castSucc i else i.succ) = ![w] :=
+    by funext i; fin_cases i; rfl
+  rw [hidx, realize_hasInjFormula]
   rfl
 
 /-- Whenever `ℵ₁ < θ`, every elementary substructure of `H_θ` contains `ℵ₁.ord`. -/
@@ -758,18 +596,9 @@ theorem exists_elementarySubstructure_hereditarilyLT_card_le (θ : Cardinal.{u})
       rwa [Ordinal.cardinalMk_Iio, card_ord] at hcard
     have hle : max #A ℵ₀ ≤ #(H_ θ) :=
       max_le (mk_set_le A) ((aleph0_le_lift.2 hθ).trans hθ_le)
-    have hset_card : Language.set.card ≤ ℵ₀ := by
-      have : Subsingleton Language.set.Symbols := ⟨by
-        rintro (⟨_, f⟩ | ⟨_, r⟩) (⟨_, g⟩ | ⟨_, s⟩)
-        · exact Empty.elim f
-        · exact Empty.elim f
-        · exact Empty.elim g
-        · cases r; cases s; rfl⟩
-      exact mk_le_aleph0_iff.2 inferInstance
-    have hL : Cardinal.lift.{u + 1} Language.set.card ≤ Cardinal.lift.{0} (max #A ℵ₀) := by
-      have h := Cardinal.lift_le.{u + 1, 0}.2 hset_card
-      rw [Cardinal.lift_aleph0] at h
-      exact h.trans (by simp)
+    have hset_card : Language.set.card ≤ ℵ₀ := Cardinal.mk_le_aleph0 (α := Language.set.Symbols)
+    have hL : Cardinal.lift.{u + 1} Language.set.card ≤ Cardinal.lift.{0} (max #A ℵ₀) :=
+      (Cardinal.lift_le_aleph0.2 hset_card).trans (by simp)
     obtain ⟨X, hAX, hX⟩ := Language.exists_elementarySubstructure_card_eq Language.set A
       (max #A ℵ₀) (le_max_right _ _) (by simp) hL (by simpa using hle)
     exact ⟨X, hAX, (by simpa using hX : #X = max #A ℵ₀).le⟩
@@ -818,24 +647,9 @@ private noncomputable def iSupElementary {ι : Type*} [Nonempty ι]
     (S : ι → Language.set.ElementarySubstructure (H_ θ))
     (hdir : Directed (· ≤ ·) (fun i ↦ (S i : Language.set.Substructure (H_ θ)))) :
     Language.set.ElementarySubstructure (H_ θ) :=
-  Substructure.toElementarySubstructure (⨆ i, (S i : Language.set.Substructure (H_ θ)))
-    fun n φ x a h ↦ by
-      obtain ⟨k, hk⟩ := Substructure.exists_forall_mem_of_directed hdir x
-      let xk : Fin n → S k := fun j ↦ ⟨(x j).val, hk j⟩
-      have hxk : (S k).subtype ∘ xk = Subtype.val ∘ x := rfl
-      have hdef : (default : Empty → H_ θ) = (S k).subtype ∘ default := Subsingleton.elim _ _
-      have hex : φ.ex.Realize ((S k).subtype ∘ default) ((S k).subtype ∘ xk) :=
-        realize_ex.2 ⟨a, by rwa [← hdef, hxk]⟩
-      obtain ⟨b, hb⟩ := realize_ex.1 (((S k).subtype.map_boundedFormula φ.ex default xk).1 hex)
-      refine ⟨⟨b.val, (Substructure.mem_iSup_of_directed hdir).2 ⟨k, b.prop⟩⟩, ?_⟩
-      have hmap := ((S k).subtype.map_boundedFormula φ default (Fin.snoc xk b)).2 hb
-      rwa [← hdef, Fin.comp_snoc, hxk] at hmap
-
-private theorem mem_iSupElementary {ι : Type*} [Nonempty ι]
-    {S : ι → Language.set.ElementarySubstructure (H_ θ)}
-    {hdir : Directed (· ≤ ·) (fun i ↦ (S i : Language.set.Substructure (H_ θ)))} {x : H_ θ} :
-    x ∈ iSupElementary S hdir ↔ ∃ i, x ∈ S i := by
-  exact Substructure.mem_iSup_of_directed hdir
+  ⟨⨆ i, (S i : Language.set.Substructure (H_ θ)),
+    aElementary_firstOrder_iff.1 (aElementary_iSup hdir fun i ↦
+      aElementary_firstOrder_iff.2 (S i).isElementary)⟩
 
 private theorem mk_iSupElementary_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {ι : Type (u + 1)} [Nonempty ι]
@@ -846,7 +660,7 @@ private theorem mk_iSupElementary_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     #(iSupElementary S hdir) < Cardinal.lift.{u + 1} κ := by
   have hset : (iSupElementary S hdir : Set (H_ θ)) = ⋃ i, (S i : Set (H_ θ)) := by
     ext x
-    simp [mem_iSupElementary]
+    exact (Substructure.mem_iSup_of_directed hdir).trans Set.mem_iUnion.symm
   rw [← SetLike.coe_sort_coe, hset]
   exact (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ.lift hι).2 hS
 
@@ -881,10 +695,7 @@ private noncomputable def nextElementaryStep {κ : Cardinal.{u}} (hκ : κ.IsReg
   let X' := Classical.choose hex
   have hX' := Classical.choose_spec hex
   refine ⟨X', fun x hx ↦ hX'.1 (.inl hx), ?_, fun β hβ ↦ ?_⟩
-  · have hωκ : (ℵ₀ : Cardinal.{u + 1}) < Cardinal.lift.{u + 1} κ := by
-      rw [← Cardinal.lift_aleph0.{u + 1, u}]
-      exact Cardinal.lift_lt.2 hκ'
-    exact hX'.2.trans_lt (max_lt hA_card hωκ)
+  · exact hX'.2.trans_lt (max_lt hA_card (Cardinal.aleph0_lt_lift.2 hκ'))
   · have hβH : β.toZFSet ∈ H_ θ :=
       toZFSet_mem_hereditarilyLT_iff.2 (hβ.trans (hγ_lt.trans_le (ord_le_ord.2 hκθ)))
     exact ⟨⟨β.toZFSet, hβH⟩, hX'.1 (.inr ⟨β, hβ, rfl⟩), rfl⟩
@@ -932,16 +743,9 @@ private theorem elemChain_limit {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' :
 private theorem directed_elemChain {o : Ordinal.{u}}
     (C : Ordinal.{u} → Language.set.ElementarySubstructure (H_ θ))
     (hmono : ∀ η < o, ∀ ξ < η, C ξ ≤ C η) :
-    Directed (· ≤ ·) (fun i : Set.Iio o ↦ (C i.val : Language.set.Substructure (H_ θ))) := by
-  intro i j
-  have hmax : max i.val j.val < o := max_lt i.property j.property
-  refine ⟨⟨max i.val j.val, hmax⟩, ?_, ?_⟩
-  · rcases (le_max_left i.val j.val).eq_or_lt with h | h
-    · exact (congrArg C h).le
-    · exact hmono _ hmax i.val h
-  · rcases (le_max_right i.val j.val).eq_or_lt with h | h
-    · exact (congrArg C h).le
-    · exact hmono _ hmax j.val h
+    Directed (· ≤ ·) (fun i : Set.Iio o ↦ (C i.val : Language.set.Substructure (H_ θ))) :=
+  (monotone_iff_forall_lt (f := fun i : Set.Iio o ↦ (C i.val : Language.set.Substructure (H_ θ)))
+    |>.2 fun _ j hij ↦ hmono _ j.property _ hij).directed_le
 
 private theorem elemChain_spec {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
     (hκθ : κ ≤ θ) {a : H_ θ} {X₀ : Language.set.ElementarySubstructure (H_ θ)}
@@ -965,8 +769,9 @@ private theorem elemChain_spec {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : 
     have : Nonempty (Set.Iio o) := ⟨⟨0, hlim.pos⟩⟩
     have hdir := directed_elemChain (elemChain hκ hκ' hκθ X₀) fun η hη ↦ (ih η hη (hη.trans ho)).2.2
     rw [elemChain_limit hκ hκ' hκθ X₀ hlim hdir]
-    refine ⟨mem_iSupElementary.2 ⟨⟨0, hlim.pos⟩, (ih 0 hlim.pos (hlim.pos.trans ho)).1⟩, ?_,
-      fun η hη x hx ↦ mem_iSupElementary.2 ⟨⟨η, hη⟩, hx⟩⟩
+    refine ⟨(Substructure.mem_iSup_of_directed hdir).2
+        ⟨⟨0, hlim.pos⟩, (ih 0 hlim.pos (hlim.pos.trans ho)).1⟩, ?_,
+      fun η hη x hx ↦ (Substructure.mem_iSup_of_directed hdir).2 ⟨⟨η, hη⟩, hx⟩⟩
     refine mk_iSupElementary_lt hκ _ hdir ?_ fun i ↦ (ih i.val i.property (i.property.trans ho)).2.1
     rw [Ordinal.cardinalMk_Iio]
     exact Cardinal.lift_lt.2 (lt_ord.1 ho)
@@ -980,8 +785,8 @@ private theorem mem_elemChain_of_isSuccLimit {κ : Cardinal.{u}} (hκ : κ.IsReg
   have : Nonempty (Set.Iio o) := ⟨⟨0, hlim.pos⟩⟩
   have hdir := directed_elemChain (elemChain hκ hκ' hκθ X₀) fun η hη ↦
     (elemChain_spec hκ hκ' hκθ ha₀ hX₀ (hη.trans ho)).2.2
-  rw [elemChain_limit hκ hκ' hκθ X₀ hlim hdir, mem_iSupElementary] at hx
-  obtain ⟨⟨η, hη⟩, hηx⟩ := hx
+  rw [elemChain_limit hκ hκ' hκθ X₀ hlim hdir] at hx
+  obtain ⟨⟨η, hη⟩, hηx⟩ := (Substructure.mem_iSup_of_directed hdir).1 hx
   exact ⟨η, hη, hηx⟩
 
 private theorem isNormal_supOrdBelow_elemChain {κ : Cardinal.{u}} (hκ : κ.IsRegular)
@@ -993,8 +798,7 @@ private theorem isNormal_supOrdBelow_elemChain {κ : Cardinal.{u}} (hκ : κ.IsR
           Set.Iio κ.ord)) := by
   let chain := elemChain hκ hκ' hκθ X₀
   have hmono : ∀ {η ξ : Ordinal.{u}}, η ≤ ξ → ξ < κ.ord → chain η ≤ chain ξ := fun hle hξ ↦
-    hle.eq_or_lt.elim (fun h ↦ (congrArg chain h).le)
-      ((elemChain_spec hκ hκ' hκθ ha₀ hX₀ hξ).2.2 _)
+    map_le_of_lt_imp_le_of_le ((elemChain_spec hκ hκ' hκθ ha₀ hX₀ hξ).2.2 _) hle
   rw [Order.isNormal_iff]
   refine ⟨fun η ξ hlt ↦ ?_, fun o ho b hb ↦ ?_⟩
   · have hcardη := (elemChain_spec hκ hκ' hκθ ha₀ hX₀ η.property).2.1
@@ -1008,15 +812,11 @@ private theorem isNormal_supOrdBelow_elemChain {κ : Cardinal.{u}} (hκ : κ.IsR
       rwa [hstep]
     exact lt_supOrdBelow (supOrdBelow_lt hκ hcardη)
       ⟨y, hmono (Order.succ_le_of_lt hlt) ξ.property hy', hyeq⟩
-  · have ho_lim : Order.IsSuccLimit o.val :=
-      ⟨fun hmin ↦ ho.not_isMin fun y hy ↦ hmin hy,
-        fun x hx ↦ ho.isSuccPrelimit ⟨x, hx.lt.trans o.property⟩
-          ⟨hx.lt, fun y hy1 hy2 ↦ hx.2 hy1 hy2⟩⟩
-    have : Nonempty (chain o.val) :=
+  · have : Nonempty (chain o.val) :=
       ⟨⟨a, (elemChain_spec hκ hκ' hκθ ha₀ hX₀ o.property).1⟩⟩
     refine Subtype.mk_le_mk.2 (ciSup_le fun x ↦ ?_)
     obtain ⟨η, hηo, hηx⟩ :=
-      mem_elemChain_of_isSuccLimit hκ hκ' hκθ ha₀ hX₀ o.property ho_lim x.prop
+      mem_elemChain_of_isSuccLimit hκ hκ' hκθ ha₀ hX₀ o.property (ho.subtypeVal (.Iio _)) x.prop
     exact (le_ciSup Ordinal.bddAbove_of_small (⟨x.val, hηx⟩ : chain η)).trans
       (Subtype.mk_le_mk.1 (hb ⟨η, hηo.trans o.property⟩ hηo))
 
@@ -1034,9 +834,8 @@ theorem exists_isClub_elementarySubstructure_hereditarilyLT {κ : Cardinal.{u}}
   let X₀ : Language.set.ElementarySubstructure (H_ θ) := Classical.choose h0_ex
   have hX₀ := Classical.choose_spec h0_ex
   have ha₀ : a ∈ X₀ := hX₀.1 (Set.mem_singleton a)
-  have hω_lt : (ℵ₀ : Cardinal.{u + 1}) < Cardinal.lift.{u + 1} κ := by
-    rw [← Cardinal.lift_aleph0.{u + 1, u}]
-    exact Cardinal.lift_lt.2 hκ'
+  have hω_lt : (ℵ₀ : Cardinal.{u + 1}) < Cardinal.lift.{u + 1} κ :=
+    Cardinal.aleph0_lt_lift.2 hκ'
   have h1_lt : (1 : Cardinal.{u + 1}) < Cardinal.lift.{u + 1} κ :=
     Cardinal.one_lt_aleph0.trans hω_lt
   have hX₀_card : #X₀ < Cardinal.lift.{u + 1} κ :=
@@ -1063,8 +862,8 @@ theorem exists_isClub_elementarySubstructure_hereditarilyLT {κ : Cardinal.{u}}
     (nextElementaryStep hκ hκ' hκθ (chain β) hcardβ β hβκ).prop.2.2
       β (lt_of_lt_of_le (Order.lt_succ β) (le_max_right _ _))
   have hmono : chain (β + 1) ≤ chain α.val :=
-    (Order.succ_le_of_lt hβα).eq_or_lt.elim (fun h ↦ (congrArg chain h).le)
-      ((elemChain_spec hκ hκ' hκθ ha₀ hX₀_card α.property).2.2 _)
+    map_le_of_lt_imp_le_of_le ((elemChain_spec hκ hκ' hκθ ha₀ hX₀_card α.property).2.2 _)
+      (Order.succ_le_of_lt hβα)
   have hy' : y ∈ chain (β + 1) := by
     dsimp only [chain]
     rwa [hstep]

@@ -46,6 +46,8 @@ wherever the relation relates an element to something.
   smaller ordinals.
 * `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
   comparison with cardinalities.
+* `ZFSet.isFunc_range_pair`, `ZFSet.isInjFunc_range_pair`: the graph of a function (or an
+  injection) of types.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
   natural number.
 * `FirstOrder.Language.set.isFuncFormula`, `FirstOrder.Language.set.isInjFuncFormula`,
@@ -182,26 +184,33 @@ theorem IsSurjFunc.card_le (hf : IsSurjFunc x y f) : card y ≤ card x := by
   obtain ⟨a, hax, hab⟩ := hf.exists_mem b.prop
   exact ⟨⟨a, hax⟩, Subtype.ext <| hf.isFunc.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
 
+/-- The graph of a function `g : x → y` is a function from `x` to `y`. -/
+theorem isFunc_range_pair (g : x → y) :
+    IsFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := mem_range.1 hc
+    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
+  · refine ⟨g ⟨a, ha⟩, mem_range_self (⟨a, ha⟩ : x), fun b hb ↦ ?_⟩
+    obtain ⟨a', h⟩ := mem_range.1 hb
+    obtain ⟨rfl, rfl⟩ := pair_injective h
+    rfl
+
+/-- The graph of an injective function `g : x → y` is an injective function from `x` to `y`. -/
+theorem isInjFunc_range_pair {g : x → y} (hg : Function.Injective g) :
+    IsInjFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨isFunc_range_pair g, fun a a' b ha ha' ↦ ?_⟩
+  obtain ⟨c, hc⟩ := mem_range.1 ha
+  obtain ⟨c', hc'⟩ := mem_range.1 ha'
+  obtain ⟨rfl, hcb⟩ := pair_injective hc
+  obtain ⟨rfl, hcb'⟩ := pair_injective hc'
+  exact congrArg Subtype.val (hg (Subtype.ext (hcb.trans hcb'.symm)))
+
 /-- An injection from `x` to `y` exists exactly when `x` has cardinality at most that of `y`. -/
 theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ card y := by
   refine ⟨fun ⟨f, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
   rw [card_le_card_iff_mk_le, le_def] at h
   obtain ⟨g⟩ := h
-  have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (g a)) ↔ ∃ a : x, pair a (g a) = c :=
-    mem_range
-  refine ⟨range fun a : x ↦ pair a (g a), ⟨⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩, ?_⟩⟩
-  · obtain ⟨a, rfl⟩ := hmem.1 hc
-    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
-  · refine ⟨g ⟨a, ha⟩, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
-    obtain ⟨a', h⟩ := hmem.1 hb
-    obtain ⟨rfl, rfl⟩ := pair_injective h
-    rfl
-  · intro a a' b ha ha'
-    obtain ⟨c, hc⟩ := hmem.1 ha
-    obtain ⟨c', hc'⟩ := hmem.1 ha'
-    obtain ⟨rfl, hcb⟩ := pair_injective hc
-    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
-    exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+  exact ⟨_, isInjFunc_range_pair g.injective⟩
 
 /-- A set is finite exactly when it injects into a natural number, written as a von Neumann
 ordinal. -/

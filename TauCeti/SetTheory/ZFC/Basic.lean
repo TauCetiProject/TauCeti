@@ -27,6 +27,7 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 * `ZFSet.finite_coe_iff_card_lt_aleph0`: a set is finite exactly when its cardinality is less
   than `ℵ₀`.
 * `ZFSet.insert_self_injective`: the successor operation `x ↦ insert x x` is injective.
+* `ZFSet.induction_on_finite`: induction on finite sets.
 -/
 
 public section
@@ -105,5 +106,30 @@ theorem insert_self_injective : Function.Injective fun x : ZFSet.{u} ↦ insert 
   rcases mem_insert_iff.1 hm with hm | hm
   · exact hm.symm
   exact (mem_asymm hn hm).elim
+
+/-- **Induction on finite sets.** A property `p` holding of `∅` and preserved by inserting an
+element not already present holds of every finite set. -/
+@[elab_as_elim]
+theorem induction_on_finite {p : ZFSet.{u} → Prop} {s : ZFSet.{u}}
+    (hs : (s : Set ZFSet.{u}).Finite) (hempty : p ∅)
+    (hinsert : ∀ ⦃a t : ZFSet.{u}⦄, a ∉ t → (t : Set ZFSet.{u}).Finite → p t → p (insert a t)) :
+    p s := by
+  suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S → p s
+    from h _ hs s rfl
+  intro S hS
+  induction S, hS using Set.Finite.induction_on with
+  | empty =>
+    intro s hs
+    rw [← coe_empty, SetLike.coe_set_eq] at hs
+    exact hs ▸ hempty
+  | @insert a T ha hT ih =>
+    intro s hs
+    have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
+    have hdiff : ((s \ {a} : ZFSet.{u}) : Set ZFSet.{u}) = T := by
+      rw [coe_sdiff, coe_singleton, hs, Set.insert_sdiff_self_of_notMem ha]
+    have hseq : insert a (s \ {a}) = s := by
+      rw [← SetLike.coe_set_eq, coe_insert, coe_sdiff, coe_singleton]
+      exact Set.insert_sdiff_self_of_mem has
+    exact hseq ▸ hinsert (by simp [← SetLike.mem_coe, hdiff, ha]) (hdiff ▸ hT) (ih _ hdiff)
 
 end ZFSet
