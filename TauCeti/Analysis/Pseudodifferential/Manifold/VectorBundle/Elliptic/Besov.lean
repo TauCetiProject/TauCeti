@@ -38,6 +38,11 @@ an elliptic `P` loses exactly `m` orders, near every point, for every real `s` a
 * `TauCeti.SquareChartPartition.memBesov_sectionPseudodifferentialDualCLM_iff`: the global
   form, `T ∘ P ∈ B^{s - m}_{p,q}(E)` exactly when `T ∈ B^s_{p,q}(F)`, for the Besov spaces of
   square chart partitions (`TauCeti.SquareChartPartition.MemBesov`).
+* `isLocallyMemLittleBesovAt_sectionPseudodifferentialDualCLM_iff`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`, and
+  `TauCeti.SquareChartPartition.memLittleBesov_sectionPseudodifferentialDualCLM_iff`: the same for
+  the little Besov spaces `b^s_{p,∞}`, locally and globally. For `p = ∞` these are the little
+  Hölder–Zygmund spaces.
 
 No a priori regularity of `T` is assumed.
 
@@ -133,6 +138,41 @@ theorem isLocallyMemBesovAt_sectionPseudodifferentialDualCLM_iff
   ⟨hPe.isLocallyMemBesovAt_of_sectionPseudodifferentialDualCLM hP,
     fun h ↦ h.sectionPseudodifferentialDualCLM hP⟩
 
+omit [Fact (1 ≤ q)] in
+/-- **Local little Besov elliptic regularity between bundles.** On a σ-compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`. If the
+transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is `b^{s - m}_{p,∞}` near `x`, then
+`T` is `b^s_{p,∞}` near `x`, for every real `s` and `1 ≤ p ≤ ∞`. For `p = ∞` this is elliptic
+regularity on the local little Hölder–Zygmund spaces. -/
+theorem isLocallyMemLittleBesovAt_of_sectionPseudodifferentialDualCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    (h : IsLocallyMemLittleBesovAt φ (s - m) p (sectionPseudodifferentialDualCLM P hP T) x) :
+    IsLocallyMemLittleBesovAt φ s p T x := by
+  obtain ⟨Q, hQ, hRs, -⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hRs
+  -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`, where the second term is smooth.
+  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T]
+  refine .sub ?_ (isLocallyMemLittleBesovAt_of_notMem_singularSupport ?_)
+  · simpa using h.sectionPseudodifferentialDualCLM hQ
+  · rw [singularSupport_sectionPseudodifferentialDualCLM_eq_empty hR hRs T]
+    exact notMem_empty x
+
+omit [Fact (1 ≤ q)] in
+/-- **Elliptic operators between bundles shift local little Besov regularity exactly.** On a
+σ-compact manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order
+`m`, the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is `b^{s - m}_{p,∞}` near
+`x` exactly when `T` is `b^s_{p,∞}` near `x`. -/
+theorem isLocallyMemLittleBesovAt_sectionPseudodifferentialDualCLM_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M} :
+    IsLocallyMemLittleBesovAt φ (s - m) p (sectionPseudodifferentialDualCLM P hP T) x ↔
+      IsLocallyMemLittleBesovAt φ s p T x :=
+  ⟨hPe.isLocallyMemLittleBesovAt_of_sectionPseudodifferentialDualCLM hP,
+    fun h ↦ h.sectionPseudodifferentialDualCLM hP⟩
+
 /-- **The local Schauder theorem between bundles.** On a σ-compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of integer order
 `m = j - k`, properly supported like every operator of this class. For `0 < α < 1`, if the
@@ -188,6 +228,23 @@ theorem memBesov_sectionPseudodifferentialDualCLM_iff
       A.MemBesov φ s p q T := by
   rw [B.memBesov_iff_forall_isLocallyMemBesovAt φ, A.memBesov_iff_forall_isLocallyMemBesovAt φ]
   exact forall_congr' fun _ ↦ hPe.isLocallyMemBesovAt_sectionPseudodifferentialDualCLM_iff hP
+
+omit [Fact (1 ≤ q)] in
+/-- **Little Besov elliptic regularity between bundles.** On a σ-compact manifold, let `A` and `B`
+be square chart partitions of `F` and `E`, and let `P : Γ(E) → Γ(F)` be an elliptic classical
+pseudodifferential operator of order `m`. The transpose `T ∘ P` of a functional `T` on the bundle
+tests of `F` is `b^{s - m}_{p,∞}` with respect to `B` exactly when `T` is `b^s_{p,∞}` with respect
+to `A`, for every real `s` and `1 ≤ p ≤ ∞`. For `p = ∞` this is elliptic regularity on the little
+Hölder–Zygmund spaces of distributional sections. -/
+theorem memLittleBesov_sectionPseudodifferentialDualCLM_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} :
+    B.MemLittleBesov φ (s - m) p (sectionPseudodifferentialDualCLM P hP T) ↔
+      A.MemLittleBesov φ s p T := by
+  rw [B.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ,
+    A.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ]
+  exact forall_congr' fun _ ↦
+    hPe.isLocallyMemLittleBesovAt_sectionPseudodifferentialDualCLM_iff hP
 
 end SquareChartPartition
 
