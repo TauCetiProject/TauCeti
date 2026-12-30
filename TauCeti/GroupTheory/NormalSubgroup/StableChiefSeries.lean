@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.JordanHolder
 public import TauCeti.GroupTheory.Commutator.Basic
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
@@ -172,20 +173,10 @@ When `M ≤ N` this is the quotient of `N` by `M`. -/
 abbrev Factor (M N : StableNormalSubgroup Γ G) : Type _ :=
   (N : Subgroup G) ⧸ (M : Subgroup G).subgroupOf N
 
-/-- `Γ` acts on the factor `N ⧸ M` through its action on `N`. -/
-instance (M N : StableNormalSubgroup Γ G) : MulDistribMulAction Γ (M.Factor N) where
-  smul γ := QuotientGroup.map _ _ (MulDistribMulAction.toMonoidHom (N : Subgroup G) γ)
-    fun _ hx ↦ M.smul_mem γ hx
-  one_smul q := QuotientGroup.induction_on q fun x ↦ congrArg QuotientGroup.mk (one_smul Γ x)
-  mul_smul γ δ q :=
-    QuotientGroup.induction_on q fun x ↦ congrArg QuotientGroup.mk (mul_smul γ δ x)
-  smul_mul _ := map_mul _
-  smul_one _ := map_one _
-
-@[simp]
-theorem smul_mk {M N : StableNormalSubgroup Γ G} (γ : Γ) (x : (N : Subgroup G)) :
-    γ • (x : M.Factor N) = ((γ • x : (N : Subgroup G)) : M.Factor N) :=
-  rfl
+/-- Stability of `M` under `Γ` lets the action on `N` descend to the factor `N ⧸ M`. -/
+instance (M N : StableNormalSubgroup Γ G) :
+    MulAction.QuotientAction Γ ((M : Subgroup G).subgroupOf N) :=
+  MulAction.quotientAction_of_smul_mem fun γ _ hx ↦ M.smul_mem γ hx
 
 /-- The factor `N ⧸ M` is nontrivial when `M < N`. -/
 theorem nontrivial_factor_of_lt {M N : StableNormalSubgroup Γ G} (h : M < N) :
@@ -233,12 +224,15 @@ theorem factorIso_sup_left (x y : StableNormalSubgroup Γ G) : FactorIso (x, x �
   let e : (x ⊓ y).Factor y ≃* x.Factor (y ⊔ x) :=
     (QuotientGroup.quotientMulEquivOfEq (by rw [coe_inf, inf_subgroupOf_right])).trans
       (QuotientGroup.quotientInfEquivProdNormalQuotient (y : Subgroup G) x)
+  have hy : (y : Subgroup G) ≤ ↑(y ⊔ x : StableNormalSubgroup Γ G) := le_sup_left
   have he (b : (y : Subgroup G)) :
-      e b = (inclusion (le_sup_left : (y : Subgroup G) ≤ y ⊔ x) b : x.Factor (y ⊔ x)) := by
+      e b = (inclusion hy b : x.Factor (y ⊔ x)) := by
     rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
     exact QuotientGroup.quotientInfEquivProdNormalQuotient_mk _ _ b
   refine FactorIso.symm ⟨e, fun γ a ↦ QuotientGroup.induction_on a fun b ↦ ?_⟩
-  rw [smul_mk, he, he, smul_mk]
+  rw [MulAction.Quotient.smul_mk
+      ((↑(x ⊓ y : StableNormalSubgroup Γ G) : Subgroup G).subgroupOf y), he, he,
+    MulAction.Quotient.smul_mk ((x : Subgroup G).subgroupOf ↑(y ⊔ x : StableNormalSubgroup Γ G))]
   exact congrArg QuotientGroup.mk (Subtype.ext rfl)
 
 /-- Intervals that are isomorphic in the sense of the Jordan–Hölder lattice of `Γ`-stable normal
@@ -295,7 +289,8 @@ theorem factorIso_mapEquiv (e : G ≃* G') (he : ∀ (γ : Γ) (x : G), e (γ �
         (mapEquiv e he p.1).Factor (mapEquiv e he p.2)) :=
     QuotientGroup.congr_mk _ _ _ _ _
   refine ⟨f, fun γ a ↦ QuotientGroup.induction_on a fun x ↦ ?_⟩
-  rw [smul_mk, hf, hf, smul_mk]
+  rw [MulAction.Quotient.smul_mk ((p.1 : Subgroup G).subgroupOf p.2), hf, hf,
+    MulAction.Quotient.smul_mk ((mapEquiv e he p.1 : Subgroup G').subgroupOf (mapEquiv e he p.2))]
   exact congrArg QuotientGroup.mk (Subtype.ext ((congrArg e (coe_smul p.2 γ x)).trans (he γ x)))
 
 end Map
