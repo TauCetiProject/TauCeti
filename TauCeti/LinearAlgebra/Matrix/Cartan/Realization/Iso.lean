@@ -181,6 +181,7 @@ theorem ext_toLinearEquiv {e g : Iso R S} (h : e.toLinearEquiv = g.toLinearEquiv
   obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective x
   rw [e.root_map, h, g.root_map]
 
+-- This is not a `simp` lemma, because the head symbol of its left-hand side is the variable `B`.
 /-- Isomorphic realizations have the same matrix, up to the numbering of the nodes. -/
 theorem matrix_apply (e : Iso R S) (i j : I) : B (e.indexEquiv i) (e.indexEquiv j) = A i j := by
   rw [← S.root_coroot, ← e.map_coroot, e.root_map, R.root_coroot]
