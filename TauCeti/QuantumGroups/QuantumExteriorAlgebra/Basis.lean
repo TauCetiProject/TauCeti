@@ -8,10 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.QuantumGroups.QuantumExteriorAlgebra.Basic
-import Mathlib.Data.Fintype.Powerset
-import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # The monomial basis of the quantum exterior algebra
@@ -19,13 +16,14 @@ import Mathlib.LinearAlgebra.StdBasis
 The ordered monomials `x_S`, for `S` a finite subset of `ι`, form a basis of the quantum exterior
 algebra `Λ_q(R^ι)` over every commutative ring `R` and for every `q : R`
 (`TauCeti.QuantumExteriorAlgebra.basis`). In particular `Λ_q(R^ι)` is a free `R`-module, of
-rank `2 ^ n` when `ι` has `n` elements.
+rank `2 ^ n` when `ι` has `n` elements and `R` is nontrivial.
 
 ## Implementation notes
 
-The monomials span because they are closed under multiplication
-(`TauCeti.QuantumExteriorAlgebra.monomial_mul_monomial`) and contain `1` and the generators. They
-are linearly independent because the formula for left multiplication by a generator
+The monomials span because their span contains `1` and the generators and is closed under
+multiplication: a product of two monomials is `0` or a scalar multiple of a monomial
+(`TauCeti.QuantumExteriorAlgebra.monomial_mul_monomial`). They are linearly independent because
+the formula for left multiplication by a generator
 (`TauCeti.QuantumExteriorAlgebra.x_mul_monomial_of_notMem`) defines a representation of
 `Λ_q(R^ι)` on the free module `Finset ι →₀ R`, in which `x_S` sends the basis vector of `∅` to the
 basis vector of `S`.
@@ -39,7 +37,8 @@ basis vector of `S`.
 * `TauCeti.QuantumExteriorAlgebra.linearIndependent_monomial`: the monomials are linearly
   independent.
 * `TauCeti.QuantumExteriorAlgebra.span_range_monomial`: the monomials span.
-* `TauCeti.QuantumExteriorAlgebra.finrank_eq`: on `n` generators, the rank is `2 ^ n`.
+* `TauCeti.QuantumExteriorAlgebra.finrank_eq`: on `n` generators, over a nontrivial ring, the
+  rank is `2 ^ n`.
 -/
 
 public section
@@ -128,9 +127,10 @@ private theorem model_monomial (S : Finset ι) :
   | empty => simp
   | insert a S ha ih =>
     have haS : a ∉ S := fun h ↦ lt_irrefl a (ha a h)
+    have hcount : #{j ∈ S | j < a} = 0 := by simpa using fun j hj ↦ (ha j hj).le
     rw [monomial_insert_of_forall_lt q ha, map_mul, mul_apply_eq_comp, ih, model, lift_x,
-      leftMulModel_single, ite_eq_right haS, Finset.filter_false_of_mem
-        (fun j hj ↦ not_lt.2 (ha j hj).le), Finset.card_empty, pow_zero, one_mul]
+      leftMulModel_single]
+    simp [haS, hcount]
 
 /-- The ordered monomials of the quantum exterior algebra are linearly independent. -/
 theorem linearIndependent_monomial : LinearIndependent R (monomial q : Finset ι → _) := by

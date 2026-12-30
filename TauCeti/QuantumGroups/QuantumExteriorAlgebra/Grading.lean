@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumExteriorAlgebra.Basis
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # The grading of the quantum exterior algebra
@@ -18,13 +19,13 @@ algebra spanned by the products of `k` generators, the `k`-th power of the span 
 `ExteriorAlgebra R M`. This file proves:
 
 * `Λ^k_q(R^ι)` is spanned by the ordered monomials `x_S` with `#S = k`, and these form a basis of
-  it (`TauCeti.QuantumExteriorAlgebra.exteriorPower.basis`), so it is free of rank
-  `(Nat.card ι).choose k` over any nontrivial `R`
-  (`TauCeti.QuantumExteriorAlgebra.exteriorPower.finrank_eq`);
+  it (`TauCeti.QuantumExteriorAlgebra.exteriorPower.basis`), so it is a free module whose
+  `Module.finrank` over any nontrivial `R` is `(Nat.card ι).choose k`
+  (`TauCeti.QuantumExteriorAlgebra.exteriorPower.finrank_eq`); for finite `ι` this is its rank;
 * the quantum exterior algebra is the internal direct sum of the `Λ^k_q(R^ι)`, and these form an
   `ℕ`-grading of it as an algebra (`TauCeti.QuantumExteriorAlgebra.gradedAlgebra`).
 
-For `ι = Fin n` and `R = ℤ[v, v⁻¹]` these are the integral quantum exterior powers of the
+For `ι = Fin n`, `R = ℤ[v, v⁻¹]` and `q = v` these are the integral quantum exterior powers of the
 standard representation of quantum `GL_n`, the free modules of rank `n.choose k` that label the
 edges of `SL_n` webs.
 
@@ -67,16 +68,20 @@ instance : SetLike.GradedMonoid (exteriorPower q ι) :=
 variable {ι}
 
 /-- The ordered monomial `x_S` lies in the quantum exterior power of degree `#S`. -/
+@[simp]
 theorem monomial_mem_exteriorPower (S : Finset ι) : monomial q S ∈ exteriorPower q ι #S := by
   induction S using Finset.induction_on_min with
-  | empty => exact Submodule.mem_one.2 ⟨1, by simp⟩
+  | empty =>
+    rw [Finset.card_empty, exteriorPower_def, pow_zero]
+    exact Submodule.mem_one.2 ⟨1, by simp⟩
   | insert a S ha ih =>
     have haS : a ∉ S := fun h ↦ lt_irrefl a (ha a h)
-    rw [monomial_insert_of_forall_lt q ha, Finset.card_insert_of_notMem haS, exteriorPower,
+    rw [monomial_insert_of_forall_lt q ha, Finset.card_insert_of_notMem haS, exteriorPower_def,
       pow_succ']
     exact Submodule.mul_mem_mul (Submodule.subset_span ⟨a, rfl⟩) ih
 
 /-- Each generator lies in the first quantum exterior power. -/
+@[simp]
 theorem x_mem_exteriorPower (i : ι) : x q i ∈ exteriorPower q ι 1 := by
   simpa using monomial_mem_exteriorPower q {i}
 
@@ -88,11 +93,11 @@ theorem exteriorPower_eq_span (k : ℕ) :
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   · induction k with
     | zero =>
-      rw [exteriorPower, pow_zero, Submodule.one_eq_span, Submodule.span_le,
+      rw [exteriorPower_def, pow_zero, Submodule.one_eq_span, Submodule.span_le,
         Set.singleton_subset_iff, ← monomial_empty q]
       exact Submodule.subset_span ⟨∅, by simp, rfl⟩
     | succ k ih =>
-      rw [exteriorPower, pow_succ']
+      rw [exteriorPower_def, pow_succ']
       refine (mul_le_mul_right ih _).trans ?_
       rw [Submodule.span_mul_span, Submodule.span_le]
       rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨S, hS, rfl⟩, rfl⟩
@@ -108,26 +113,24 @@ theorem exteriorPower_eq_span (k : ℕ) :
     rw [Set.powersetCard.mem_iff] at hS
     exact hS ▸ monomial_mem_exteriorPower q S
 
-/-- The `k`-th quantum exterior power is contained in the span of the ordered monomials `x_S` with
-`#S ≠ k`. -/
-private theorem iSup_exteriorPower_ne_le (k : ℕ) :
-    ⨆ (l : ℕ) (_ : l ≠ k), exteriorPower q ι l ≤
-      Submodule.span R (monomial q '' {S | #S ≠ k}) :=
-  iSup₂_le fun l hl ↦ (exteriorPower_eq_span q ι l).le.trans <| Submodule.span_mono <|
-    Set.image_mono fun S hS ↦ by
-      rw [Set.powersetCard.mem_iff] at hS
-      simpa [hS] using hl
+/-- The `k`-th quantum exterior power is the span of the vectors of the monomial basis in the
+fiber of `Finset.card` over `k`. -/
+private theorem exteriorPower_eq_span_basis (k : ℕ) :
+    exteriorPower q ι k = Submodule.span R (basis q ι '' {S | #S = k}) := by
+  rw [exteriorPower_eq_span, coe_basis]
+  rfl
+
+/-- **Membership in a quantum exterior power**: an element lies in `Λ^k_q(R^ι)` if and only if
+every monomial `x_S` occurring in it has `#S = k`. -/
+theorem mem_exteriorPower_iff {k : ℕ} {a : QuantumExteriorAlgebra q ι} :
+    a ∈ exteriorPower q ι k ↔ ∀ S ∈ ((basis q ι).repr a).support, #S = k := by
+  rw [exteriorPower_eq_span_basis, Module.Basis.mem_span_image]
+  rfl
 
 /-- The quantum exterior algebra is the internal direct sum of its quantum exterior powers. -/
 theorem isInternal_exteriorPower : DirectSum.IsInternal (exteriorPower q ι) := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun k ↦ ?_) ?_
-  · refine Disjoint.mono_right (iSup_exteriorPower_ne_le q ι k) ?_
-    rw [exteriorPower_eq_span]
-    exact (linearIndependent_monomial q).disjoint_span_image
-      (Set.disjoint_left.2 fun S hS hS' ↦ hS' (Set.powersetCard.mem_iff.1 hS))
-  · refine eq_top_iff.2 ((span_range_monomial q).ge.trans (Submodule.span_le.2 ?_))
-    rintro _ ⟨S, rfl⟩
-    exact Submodule.mem_iSup_of_mem #S (monomial_mem_exteriorPower q S)
+  rw [funext (exteriorPower_eq_span_basis q ι)]
+  exact (basis q ι).isInternal_span_image_fiber Finset.card
 
 /-- The quantum exterior powers grade the quantum exterior algebra. -/
 instance gradedAlgebra : GradedAlgebra (exteriorPower q ι) :=
@@ -138,15 +141,16 @@ namespace exteriorPower
 /-- The **basis of ordered monomials** of the `k`-th quantum exterior power: the monomials `x_S`
 with `#S = k`, indexed by the `k`-element subsets of `ι`. -/
 def basis (k : ℕ) : Module.Basis (Set.powersetCard ι k) R (exteriorPower q ι k) :=
-  (Module.Basis.span ((linearIndependent_monomial q).comp _ Subtype.val_injective)).map
-    (LinearEquiv.ofEq _ _ (by rw [exteriorPower_eq_span, Set.image_eq_range]; rfl))
+  ((QuantumExteriorAlgebra.basis q ι).spanImageFiber Finset.card k).map
+    (LinearEquiv.ofEq _ _ (exteriorPower_eq_span_basis q ι k).symm)
 
 /-- The basis vector of the `k`-th quantum exterior power indexed by `S` is the ordered monomial
 `x_S`. -/
 @[simp]
 theorem coe_basis_apply (k : ℕ) (S : Set.powersetCard ι k) :
-    (basis q ι k S : QuantumExteriorAlgebra q ι) = monomial q S := by
-  simp [basis]
+    (basis q ι k S : QuantumExteriorAlgebra q ι) = monomial q S :=
+  ((QuantumExteriorAlgebra.basis q ι).spanImageFiber_apply Finset.card k S).trans
+    (congrFun (coe_basis q ι) _)
 
 /-- Each quantum exterior power is a free module. -/
 instance (k : ℕ) : Module.Free R (exteriorPower q ι k) :=
@@ -157,8 +161,9 @@ instance [Finite ι] (k : ℕ) : Module.Finite R (exteriorPower q ι k) :=
   have := Fintype.ofFinite ι
   .of_basis (basis q ι k)
 
-/-- **Rank of the quantum exterior powers**: over a nontrivial ring, the `k`-th quantum exterior
-power `Λ^k_q(R^ι)` is free of rank `(Nat.card ι).choose k`. -/
+/-- **Rank of the quantum exterior powers**: over a nontrivial ring, the `Module.finrank` of the
+`k`-th quantum exterior power `Λ^k_q(R^ι)` is `(Nat.card ι).choose k`. For finite `ι` this is the
+rank of the free module `Λ^k_q(R^ι)`; for infinite `ι` both sides are `0` when `k ≠ 0`. -/
 theorem finrank_eq [Nontrivial R] (k : ℕ) :
     Module.finrank R (exteriorPower q ι k) = (Nat.card ι).choose k := by
   rw [Module.finrank_eq_nat_card_basis (basis q ι k), Set.powersetCard.card]

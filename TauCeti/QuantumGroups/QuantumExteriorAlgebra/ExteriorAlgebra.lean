@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.QuadraticForm.Basis
 At `q = 1` the relations `xᵢ² = 0` and `xⱼ xᵢ = -xᵢ xⱼ` of the quantum exterior algebra are those
 of the exterior algebra: for a free `R`-module `M` with basis `b` indexed by `ι`, the quantum
 exterior algebra `Λ_1(R^ι)` is isomorphic to Mathlib's `ExteriorAlgebra R M`, with `xᵢ ↦ b i`
-(`TauCeti.QuantumExteriorAlgebra.equivExteriorAlgebra`). For `M = Fin n → ℤ` with its standard
+(`Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra`). For `M = Fin n → ℤ` with its standard
 basis this is the specialization `v ↦ 1` of the integral quantum exterior algebra over
 `ℤ[v, v⁻¹]`.
 
@@ -63,10 +63,19 @@ private theorem constr_mul_self (b : Module.Basis ι R M) (m : M) :
   simp only [hpolar, hsq, Finsupp.linearCombination_zero, LinearMap.zero_apply, sub_self] at this
   simpa [Q] using this.symm
 
+end TauCeti.QuantumExteriorAlgebra
+
+namespace Module.Basis
+
+open TauCeti TauCeti.QuantumExteriorAlgebra
+
+variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι]
+  {M : Type*} [AddCommGroup M] [Module R M]
+
 /-- **The quantum exterior algebra at `q = 1` is the exterior algebra**: for a basis `b` of `M`
 indexed by `ι`, the quantum exterior algebra `Λ_1(R^ι)` is isomorphic to `ExteriorAlgebra R M` by
 the algebra map sending `xᵢ` to `b i`. -/
-def equivExteriorAlgebra (b : Module.Basis ι R M) :
+def quantumExteriorAlgebraEquivExteriorAlgebra (b : Module.Basis ι R M) :
     QuantumExteriorAlgebra (1 : R) ι ≃ₐ[R] ExteriorAlgebra R M :=
   AlgEquiv.ofAlgHom
     (lift (fun i ↦ ExteriorAlgebra.ι R (b i)) (fun i ↦ ExteriorAlgebra.ι_sq_zero _)
@@ -77,16 +86,17 @@ def equivExteriorAlgebra (b : Module.Basis ι R M) :
     (ExteriorAlgebra.hom_ext <| b.ext fun i ↦ by simp)
     (algHom_ext fun i ↦ by simp)
 
-/-- `TauCeti.QuantumExteriorAlgebra.equivExteriorAlgebra` sends `xᵢ` to `b i`. -/
+/-- `Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra` sends `xᵢ` to `b i`. -/
 @[simp]
-theorem equivExteriorAlgebra_x (b : Module.Basis ι R M) (i : ι) :
-    equivExteriorAlgebra b (x 1 i) = ExteriorAlgebra.ι R (b i) := by
-  simp [equivExteriorAlgebra]
+theorem quantumExteriorAlgebraEquivExteriorAlgebra_x (b : Module.Basis ι R M) (i : ι) :
+    b.quantumExteriorAlgebraEquivExteriorAlgebra (x 1 i) = ExteriorAlgebra.ι R (b i) := by
+  simp [quantumExteriorAlgebraEquivExteriorAlgebra]
 
-/-- The inverse of `TauCeti.QuantumExteriorAlgebra.equivExteriorAlgebra` sends `b i` to `xᵢ`. -/
+/-- The inverse of `Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra` sends `b i` to
+`xᵢ`. -/
 @[simp]
-theorem equivExteriorAlgebra_symm_ι (b : Module.Basis ι R M) (i : ι) :
-    (equivExteriorAlgebra b).symm (ExteriorAlgebra.ι R (b i)) = x 1 i := by
-  rw [AlgEquiv.symm_apply_eq, equivExteriorAlgebra_x]
+theorem quantumExteriorAlgebraEquivExteriorAlgebra_symm_ι (b : Module.Basis ι R M) (i : ι) :
+    b.quantumExteriorAlgebraEquivExteriorAlgebra.symm (ExteriorAlgebra.ι R (b i)) = x 1 i := by
+  rw [AlgEquiv.symm_apply_eq, quantumExteriorAlgebraEquivExteriorAlgebra_x]
 
-end TauCeti.QuantumExteriorAlgebra
+end Module.Basis
