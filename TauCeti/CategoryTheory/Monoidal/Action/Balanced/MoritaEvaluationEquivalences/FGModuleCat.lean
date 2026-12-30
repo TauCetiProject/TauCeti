@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
-/- AI assistance: aided by Muse Spark, Codex, and Claude -/
+/- AI assistance: aided by Muse Spark and Codex; Claude also assisted. -/
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 public import Mathlib.CategoryTheory.Bicategory.SingleObj
-public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.MoritaEvaluationEquivalences
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.MoritaEvaluationEquivalences.Basic
 
 /-!
 # The regular finite-module consumer of Morita evaluation cancellation
@@ -19,7 +19,7 @@ of categories this is the identity 1-cell.  This file applies both Morita evalua
 to finite-dimensional modules and checks their components on ranks two and three.  The same
 nonidentity diagonal `k ⟶ k²` is used in both naturality directions.
 
-Author: jcguu95@gmail.com; aided by Muse Spark, Codex, and Claude.
+Author: jcguu95@gmail.com; aided by Muse Spark and Codex; Claude also assisted.
 -/
 
 public section
@@ -92,7 +92,7 @@ theorem dualComparison_rankTwo :
     bicategory
   simpa using congr($(h).toNatTrans.app (rankTwo k))
 
-/-- The route through both evaluation inverses gives the same comparison on the distinct
+/-- The route through the returned evaluations gives the same comparison on the distinct
 rank-three elementary input. -/
 theorem dualComparisonViaEvaluations_rankThree :
     (regularData k).dualComparisonViaEvaluations.hom.toNatTrans.app (rankThree k) =
@@ -183,14 +183,14 @@ theorem tensorLeftEvaluation_scalarDiagonal :
         (𝟙 (tensorStar k) ◁ scalarDiagonalCell k) := by
   exact Bicategory.whisker_exchange (tensorData k).leftEvaluation.hom (scalarDiagonalCell k)
 
-/-- The same diagonal commutes with the second actual evaluation, giving the mirrored
-whiskering calculation. -/
+/-- The same diagonal, now tensored on the left, commutes with the second actual evaluation
+left-whiskered by the rank-one and rank-two objects: the mirrored tensor action. -/
 theorem tensorRightEvaluation_scalarDiagonal :
-    ((𝟙 (tensorStar k) ≫ 𝟙 (tensorStar k)) ◁ scalarDiagonalCell k) ≫
-        ((tensorData k).rightEvaluation.hom ▷ rankTwoCell k) =
-      ((tensorData k).rightEvaluation.hom ▷ rankOneCell k) ≫
-        (𝟙 (tensorStar k) ◁ scalarDiagonalCell k) := by
-  exact Bicategory.whisker_exchange (tensorData k).rightEvaluation.hom (scalarDiagonalCell k)
+    (rankOneCell k ◁ (tensorData k).rightEvaluation.hom) ≫
+        (scalarDiagonalCell k ▷ 𝟙 (tensorStar k)) =
+      (scalarDiagonalCell k ▷ (𝟙 (tensorStar k) ≫ 𝟙 (tensorStar k))) ≫
+        (rankTwoCell k ◁ (tensorData k).rightEvaluation.hom) := by
+  exact Bicategory.whisker_exchange (scalarDiagonalCell k) (tensorData k).rightEvaluation.hom
 
 /-- In the actual tensor bicategory, the dual comparison commutes with the second evaluation
 and the inverse first unit. -/

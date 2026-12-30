@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
-/- AI assistance: aided by Muse Spark, Codex, and Claude -/
+/- AI assistance: aided by Muse Spark and Codex; Claude also assisted. -/
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.IsIso
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
@@ -28,7 +28,7 @@ finite bimodule categories, the two counits are the actual balanced evaluation f
 * P. Etingof, S. Gelaki, D. Nikshych and V. Ostrik, *Tensor Categories*,
   Theorem 7.12.11.
 
-Author: jcguu95@gmail.com; aided by Muse Spark, Codex, and Claude.
+Author: jcguu95@gmail.com; aided by Muse Spark and Codex; Claude also assisted.
 -/
 
 public section
@@ -116,9 +116,9 @@ theorem rightEvaluation_isIso (adj : m ⊣ r) (u : 𝟙 b ≅ l ≫ m)
   rw [← recover_of_whiskerLeft l m u adj.counit]
   infer_instance
 
-/-- The first evaluation equivalence as the full recovery pasting.  Its middle is the inverse of
-the evaluation after whiskering by `m`; every other factor is an actual associator, unitor, or
-component of the second unit. -/
+/-- The first evaluation equivalence as the full recovery pasting.  Its middle factor is the
+first counit right-whiskered by `m` and then by `r`; every other factor is an actual
+associator, unitor, or component of the second unit or its inverse. -/
 @[expose] noncomputable def leftEvaluationPastingIso (adj : l ⊣ m) (u : 𝟙 a ≅ m ≫ r)
     [IsIso adj.unit] : m ≫ l ≅ 𝟙 a := by
   let _ := leftEvaluation_whisker_isIso adj
@@ -126,8 +126,9 @@ component of the second unit. -/
     (α_ (m ≫ l) m r).symm ≪≫ whiskerRightIso (asIso (adj.counit ▷ m)) r ≪≫
     α_ (𝟙 a) m r ≪≫ whiskerLeftIso (𝟙 a) u.symm ≪≫ ρ_ (𝟙 a)
 
-/-- The second evaluation equivalence as the mirrored recovery pasting.  Its middle is the
-inverse of the evaluation after left-whiskering by `m`. -/
+/-- The second evaluation equivalence as the mirrored recovery pasting.  Its middle factor is the
+second counit left-whiskered by `m` and then by `l`; every other factor is an actual
+associator, unitor, or component of the first unit or its inverse. -/
 @[expose] noncomputable def rightEvaluationPastingIso (adj : m ⊣ r) (u : 𝟙 b ≅ l ≫ m)
     [IsIso adj.unit] : r ≫ m ≅ 𝟙 b := by
   let _ := rightEvaluation_whisker_isIso adj
@@ -181,7 +182,7 @@ theorem rightEvaluationIso_hom (adj : m ⊣ r) (u : 𝟙 b ≅ l ≫ m)
     recover_of_whiskerLeft l m u adj.counit
 
 /-- The two functor-dual 1-cells are canonically isomorphic once both units are equivalences.
-The formula inserts the second unit and contracts with the first evaluation. -/
+The formula inserts the second unit and removes the first unit with its inverse. -/
 noncomputable def functorDualComparison (adj₁ : l ⊣ m) (adj₂ : m ⊣ r)
     [IsIso adj₁.unit] [IsIso adj₂.unit] : l ≅ r := by
   exact (ρ_ l).symm ≪≫ whiskerLeftIso l (asIso adj₂.unit) ≪≫
@@ -362,11 +363,12 @@ noncomputable def rightEvaluation : r ≫ m ≅ 𝟙 b :=
 noncomputable def dualComparison : l ≅ r :=
   functorDualComparison X.leftAdjunction X.rightAdjunction
 
-/-- The same dual comparison constructed by inserting the two returned evaluation inverses. -/
+/-- The same dual comparison constructed from the returned evaluations: the inverse second
+evaluation, followed by the first evaluation. -/
 noncomputable def dualComparisonViaEvaluations : l ≅ r :=
   functorDualComparisonViaEvaluations X.leftAdjunction X.rightAdjunction
 
-/-- The comparison through the two evaluation inverses is the same chosen dual comparison. -/
+/-- The comparison through the returned evaluations is the same chosen dual comparison. -/
 theorem dualComparison_eq_viaEvaluations :
     X.dualComparison = X.dualComparisonViaEvaluations := by
   exact functorDualComparisons_agree X.leftAdjunction X.rightAdjunction
