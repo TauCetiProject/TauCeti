@@ -35,12 +35,19 @@ The range of a composite `g ≫ x` lies in the range of `x`
 an open immersion `f` and are dense in it lift to points of the source that are dense there
 (`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`).
 
+The base change of a morphism `f` along an open immersion `g` is an isomorphism on functions over an
+open `V` when `f` is one over the image of `V` under `g`
+(`CategoryTheory.IsPullback.isIso_app_of_isOpenImmersion`).
+
 Changing the second factor of a fibre product by an open immersion induces an open immersion
 (`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
 
 For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
 morphisms `T ⟶ X` over `S` landing in the range of `f`
-(`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
+(`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`). Hence a morphism over `S` from an open
+`V` of a scheme `T` over `S` factors through an open immersion `W ⟶ R` over `S` on an open
+neighbourhood of every point it sends into the range of `W`
+(`TauCeti.AlgebraicGeometry.exists_opens_comp_eq_of_isOpenImmersion`).
 
 An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
 opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
@@ -75,6 +82,22 @@ lemma preimage_opensRange_of_isPullback {P X Y S : Scheme.{u}}
     [IsOpenImmersion g] [IsOpenImmersion g'] (h : IsPullback c g' g b) :
     b ⁻¹ᵁ g.opensRange = g'.opensRange := by
   simpa using (IsOpenImmersion.image_preimage_eq_preimage_image_of_isPullback h ⊤).symm
+
+/-- The base change `π` of `f` along an open immersion `g` is an isomorphism on functions over an
+open `V` when `f` is one over the image of `V` under `g`. No finiteness condition on `f` is
+needed. -/
+theorem _root_.CategoryTheory.IsPullback.isIso_app_of_isOpenImmersion {P X Y Z : Scheme.{u}}
+    {p : P ⟶ X} {π : P ⟶ Z} {f : X ⟶ Y} {g : Z ⟶ Y} (H : IsPullback p π f g) [IsOpenImmersion g]
+    (V : Z.Opens) (h : IsIso (f.app (g ''ᵁ V))) : IsIso (π.app V) := by
+  have : IsOpenImmersion p := MorphismProperty.of_isPullback H.flip ‹_›
+  rw [← g.preimage_image_eq V]
+  have hV : IsIso ((π ≫ g).app (g ''ᵁ V)) := by
+    rw [← H.w, Hom.comp_app]
+    exact h.comp_isIso' (p.isIso_app _ (by
+      rw [← preimage_opensRange_of_isPullback H.flip]
+      exact f.preimage_mono (g.image_le_opensRange V)))
+  rw [Hom.comp_app] at hV
+  exact (isIso_comp_left_iff _ _).mp hV
 
 /-- For an open immersion `j : U ⟶ X`, the stalk of `U` at `u` is a unique factorization monoid
 whenever the stalk of `X` at `j u` is. -/
@@ -183,6 +206,29 @@ theorem overHomEquivOfIsOpenImmersion_symm_comp
     (x : { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left }) :
     (overHomEquivOfIsOpenImmersion f).symm x ≫ f = x.val :=
   congrArg Subtype.val ((overHomEquivOfIsOpenImmersion f).apply_symm_apply x)
+
+/-- Let `j : V ⟶ T` be an open immersion into a scheme `T` over `S`, and `a` a morphism over `S`
+from `V` to a scheme `R` over `S`. Near every point `j v` such that `a v` lies in the range of an
+open immersion `c : W ⟶ R` over `S`, the morphism `a` factors through `c`: there are an open `U` of
+`T` containing `j v`, a morphism `m` from `U` to `V` over `T`, and a morphism `c'` from `U` to `W`
+over `S` with `c' ≫ c = m ≫ a`. -/
+theorem exists_opens_comp_eq_of_isOpenImmersion {S : Scheme.{u}} {T R W : Over S}
+    {V : Scheme.{u}} (j : V ⟶ T.left) [IsOpenImmersion j] (a : Over.mk (j ≫ T.hom) ⟶ R)
+    (c : W ⟶ R) [IsOpenImmersion c.left] {v : V} (hv : a.left v ∈ Set.range c.left) :
+    ∃ (U : T.left.Opens) (m : Over.mk (U.ι ≫ T.hom) ⟶ Over.mk (j ≫ T.hom))
+      (c' : Over.mk (U.ι ≫ T.hom) ⟶ W), j v ∈ U ∧ c' ≫ c = m ≫ a ∧
+        m ≫ Over.homMk j = (Over.homMk U.ι : Over.mk (U.ι ≫ T.hom) ⟶ T) := by
+  let U₁ : V.Opens := a.left ⁻¹ᵁ c.left.opensRange
+  let U : T.left.Opens := j ''ᵁ U₁
+  let m : Over.mk (U.ι ≫ T.hom) ⟶ Over.mk (j ≫ T.hom) :=
+    Over.homMk ((j.isoImage U₁).inv ≫ U₁.ι) (by simp [U])
+  have hmc : Set.range (m ≫ a).left ⊆ Set.range c.left := by
+    rintro _ ⟨z, rfl⟩
+    exact ((j.isoImage U₁).inv z).property
+  refine ⟨U, m, (overHomEquivOfIsOpenImmersion c).symm ⟨m ≫ a, hmc⟩, ⟨v, hv, rfl⟩,
+    overHomEquivOfIsOpenImmersion_symm_comp c _, ?_⟩
+  ext1
+  simp [m, U]
 
 end TauCeti.AlgebraicGeometry
 

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Quotient
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Isotypic
 public import TauCeti.RepresentationTheory.LieHom
+import TauCeti.RepresentationTheory.Tensor.GFinite
 
 /-!
 # `(𝔤, K)`-modules
@@ -87,21 +88,14 @@ structure GKModule (Ad : Representation k K 𝔤) [IsLieAction Ad] (V : Type v) 
 
 /-- **`K`-finite vectors are stable under `𝔤`.** Let `𝔤` be finite-dimensional and `ρ` a
 representation of `K` on a `𝔤`-module `V`, covariant for `Ad`. If `v` is `K`-finite then so is
-`⁅x, v⁆`: its orbit lies in the span of the brackets of a basis of `𝔤` with the orbit of `v`. -/
+`⁅x, v⁆`, because the bracket is an equivariant bilinear map `𝔤 × V → V`. -/
 theorem _root_.Representation.IsGFinite.lie [FiniteDimensional k 𝔤] {Ad : Representation k K 𝔤}
     {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
     {ρ : Representation k K V} (h : ∀ g x v, ρ g ⁅x, v⁆ = ⁅Ad g x, ρ g v⁆) {v : V}
     (hv : ρ.IsGFinite v) (x : 𝔤) : ρ.IsGFinite ⁅x, v⁆ := by
-  let b := Module.finBasis k 𝔤
-  let O := Submodule.span k (Set.range fun g : K ↦ ρ g v)
-  -- The orbit span `O` is finite-dimensional, hence so is the supremum of its images below.
-  have : FiniteDimensional k O := (isGFinite_iff _ _).1 hv
-  refine IsGFinite.of_forall_apply_mem (W := ⨆ j, O.map (LieModule.toEnd k 𝔤 V (b j))) fun g ↦ ?_
-  rw [h, ← b.sum_repr (Ad g x), sum_lie]
-  refine Submodule.sum_mem _ fun j _ ↦ ?_
-  rw [smul_lie]
-  exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem j
-    (Submodule.mem_map_of_mem (Submodule.subset_span ⟨g, rfl⟩)))
+  let _ : LieRing (Module.End k V) := .ofAssociativeRing
+  simpa using IsGFinite.map₂ (LieModule.toEnd k 𝔤 V : 𝔤 →ₗ[k] Module.End k V)
+    (fun g x v ↦ by simp [h]) (IsGFinite.of_finiteDimensional (ρ := Ad) x) hv
 
 variable {Ad : Representation k K 𝔤} [IsLieAction Ad] {V : Type v} [AddCommGroup V]
   [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
@@ -227,6 +221,13 @@ def submodule : GKModule Ad N.toLieSubmodule where
 theorem submodule_ρ_apply_coe (g : K) (v : N.toLieSubmodule) :
     (((M.submodule N).ρ g v : N.toLieSubmodule) : V) = M.ρ g v :=
   (rfl)
+
+/-- A `(𝔤, K)`-submodule is admissible exactly when the subrepresentation of `K` underlying it has
+finite multiplicities. -/
+theorem hasFiniteMultiplicities_submodule_iff :
+    (M.submodule N).ρ.HasFiniteMultiplicities ↔
+      N.toSubrepresentation.toRepresentation.HasFiniteMultiplicities :=
+  Iff.rfl
 
 /-- The `(𝔤, K)`-module structure on the quotient by a `(𝔤, K)`-submodule. -/
 def quotient : GKModule Ad (V ⧸ N.toLieSubmodule) where

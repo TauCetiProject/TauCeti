@@ -94,8 +94,7 @@ theorem exists_isFiniteType_mono_sections {I : Type u} [Finite I] {N : X.Modules
 /-- The finite-type quasi-coherent submodules of a quasi-coherent module form a directed family:
 any two of them lie in a third, namely the image of their direct sum. -/
 theorem exists_isFiniteType_mono_factors {N N₁ N₂ : X.Modules} [N.IsQuasicoherent]
-    [N₁.IsQuasicoherent] [N₁.IsFiniteType] [N₂.IsQuasicoherent] [N₂.IsFiniteType]
-    (i₁ : N₁ ⟶ N) (i₂ : N₂ ⟶ N) :
+    [N₁.IsFiniteType] [N₂.IsFiniteType] (i₁ : N₁ ⟶ N) (i₂ : N₂ ⟶ N) :
     ∃ (N' : X.Modules) (_ : N'.IsQuasicoherent) (_ : N'.IsFiniteType) (i : N' ⟶ N) (_ : Mono i)
       (g₁ : N₁ ⟶ N') (g₂ : N₂ ⟶ N'), g₁ ≫ i = i₁ ∧ g₂ ≫ i = i₂ :=
   ⟨image (biprod.desc i₁ i₂), inferInstance, inferInstance, image.ι _, inferInstance,

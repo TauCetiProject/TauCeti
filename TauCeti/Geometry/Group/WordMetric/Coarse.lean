@@ -27,6 +27,8 @@ coarse equivalence.
 * `Group.Generators.isCoarseEmbedding_map`: homomorphisms with finite kernel are coarse embeddings.
 * `Group.Generators.isCoarseEquivalence_map`: homomorphisms with finite kernel and image of finite
   index are coarse equivalences.
+* `Group.Generators.isCoarseEquivalence_toWithWordMetric`: a proper discrete left-invariant metric
+  on a group is coarsely equivalent to the word metric of any finite generating family.
 -/
 
 public section
@@ -107,5 +109,32 @@ theorem isCoarseEquivalence_map [Finite ι] [Finite κ] (Q : Generators H κ) {f
   refine ⟨P.toWithWordMetric g, ?_⟩
   rw [dist_comm, Q.dist_eq_wordLength]
   simpa using (Nat.cast_le (α := ℝ)).2 hg
+
+/-- **Proper discrete left-invariant metrics are coarsely equivalent to word metrics.** If the group
+`G` carries a norm for which it is discrete and proper, so that balls are finite, then the
+identity of `G` is a coarse equivalence from the metric of the norm to the word metric of any finite
+generating family. -/
+@[to_additive /-- **Proper discrete left-invariant metrics are coarsely equivalent to word
+metrics.** If the additive group `G` carries a norm for which it is discrete and proper, so that
+balls are finite, then the identity of `G` is a coarse equivalence from the metric of the norm to
+the word metric of any finite generating family. -/]
+theorem isCoarseEquivalence_toWithWordMetric {G : Type*} [SeminormedGroup G] [ProperSpace G]
+    [DiscreteTopology G] [Finite ι] (P : Generators G ι) :
+    IsCoarseEquivalence P.toWithWordMetric := by
+  refine isCoarseEquivalence_def.2 ⟨bornologous_iff.2 fun R ↦ ?_, P.toWithWordMetric.symm,
+    bornologous_iff.2 fun R ↦ ?_, coarselyClose_iff.2 ⟨0, closeWith_iff.2 fun x ↦ by simp⟩,
+    coarselyClose_iff.2 ⟨0, closeWith_iff.2 fun x ↦ by simp⟩⟩
+  · -- Finitely many elements have norm at most `R`, so their word lengths are bounded.
+    obtain ⟨S, hS⟩ := (((isCompact_closedBall (1 : G) R).finite_of_discrete).image
+      fun g ↦ (P.wordLength g : ℝ)).bddAbove
+    refine ⟨S, fun x y hxy ↦ ?_⟩
+    rw [P.dist_toWithWordMetric]
+    exact hS ⟨_, by rwa [mem_closedBall, dist_one_right, ← dist_eq_norm_inv_mul], rfl⟩
+  · -- Finitely many elements have word length at most `R`, so their norms are bounded.
+    obtain ⟨S, hS⟩ := ((P.finite_setOf_wordLength_le ⌊R⌋₊).image fun g ↦ ‖g‖).bddAbove
+    refine ⟨S, fun x y hxy ↦ ?_⟩
+    rw [dist_eq_norm_inv_mul]
+    rw [P.dist_eq_wordLength] at hxy
+    exact hS ⟨_, Nat.le_floor hxy, rfl⟩
 
 end Group.Generators
