@@ -24,14 +24,14 @@ presented partial function.
 
 ## Main results
 
-* `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: a single oracle program applies any
-  computable function to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
+* `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: for each computable function `g`, there
+  is an oracle program applying `g` to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
   uniformly for every total oracle `O`.
-* `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: a single oracle program evaluates to
-  the option-valued least search `Nat.rfindOpt` of a computable function on `(n, k)` and
-  `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
-* `TauCeti.Oracle.Single.Code.exists_code_rfind_answers`: a single oracle program evaluates to the
-  least witness `k` satisfying a computable predicate on `(n, k)` and
+* `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: for each computable function `g`,
+  there is an oracle program evaluating to the option-valued least search `Nat.rfindOpt` of `g` on
+  `(n, k)` and `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
+* `TauCeti.Oracle.Single.Code.exists_code_rfind_answers`: for each computable predicate `p`, there
+  is an oracle program evaluating to the least witness `k` satisfying `p` on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_dom_iff_exists_answers`: domain characterization of
   `exists_code_rfind_answers`.

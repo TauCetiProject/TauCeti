@@ -120,7 +120,7 @@ theorem getElem?_map_range_indicator_eq_some_one_iff {M : Type*} [Zero M] [One M
     simp [hm]
 
 /-- Bounded search over `List.range m` for an address `a j` belonging to `A` returns `some v`
-exactly when `v` equals the unique positive witness `t`, with `a t < k` and `t < m`. -/
+exactly when `v` equals the unique index `t` satisfying `a t ∈ A`, with `a t < k` and `t < m`. -/
 theorem find?_range_map_indicator_eq_some_iff {M : Type*} [Zero M] [One M] [NeZero (1 : M)]
     [DecidableEq M] {A : Set ℕ} {a : ℕ → ℕ} {t m k v : ℕ}
     (ha : ∀ j, a j ∈ A ↔ j = t) :
