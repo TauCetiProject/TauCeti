@@ -142,12 +142,9 @@ example {n N : ℕ} (hN : 0 < N) :
 points the label `0`. Only `(0, 0, 2)` violates the Sperner condition. -/
 example : ∀ x ∈ simplexGrid 2 2, x (Function.update leastNonzeroLabel ![0, 0, 2] 0 x) = 0 ↔
     x = ![0, 0, 2] := by
-  intro x hx
-  by_cases h : x = ![0, 0, 2]
-  · simp [h]
-  · rw [Function.update_of_ne h]
-    exact iff_of_false
-      (isSpernerLabelling_iff.1 (isSpernerLabelling_leastNonzeroLabel two_pos) x hx) h
+  refine (Function.forall_update_iff _ fun x j => x ∈ simplexGrid 2 2 →
+    (x j = 0 ↔ x = ![0, 0, 2])).2 ⟨by simp, fun x h hx => iff_of_false ?_ h⟩
+  exact isSpernerLabelling_iff.1 (isSpernerLabelling_leastNonzeroLabel two_pos) x hx
 
 /-- With these labels no cell is fully labelled. -/
 example : fullyLabelledCells 2 2 (Function.update leastNonzeroLabel ![0, 0, 2] 0) = ∅ := by

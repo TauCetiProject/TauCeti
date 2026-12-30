@@ -9,6 +9,8 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Order.Pi
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 
@@ -211,10 +213,10 @@ theorem single_last_mem_kuhnCellVertices_iff {n N : ℕ}
 a cell of the subdivision. -/
 theorem single_last_revPerm_mem_kuhnCells {n N : ℕ} (hN : 0 < N) :
     (Pi.single (Fin.last n) (N : ℤ), Fin.revPerm) ∈ kuhnCells n N := by
-  refine mem_kuhnCells.2 ⟨fun t i => ?_, by simp⟩
+  refine mem_kuhnCells.2 ⟨fun t => Pi.le_def.1 (?_ : 0 ≤ kuhnVertex _ _ t), by simp⟩
   rw [kuhnVertex_revPerm]
-  simp only [Pi.add_apply, Pi.sub_apply, Pi.single_apply]
-  split_ifs <;> omega
+  exact add_nonneg (sub_nonneg.2 (Pi.single_le_single.2 (by omega)))
+    (Pi.single_nonneg.2 zero_le_one)
 
 -- Only the first step can make every vertex after the base lie on the last-coordinate hyperplane.
 private theorem forall_kuhnVertex_apply_last_eq_zero_except_iff {n : ℕ} {v : Fin (n + 2) → ℤ}

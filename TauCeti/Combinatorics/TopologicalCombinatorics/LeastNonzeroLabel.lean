@@ -139,10 +139,9 @@ leaves the label `n` unused, so that no cell is fully labelled. -/
 theorem fullyLabelledCells_update_leastNonzeroLabel {i : Fin (n + 1)} (hi : i ≠ Fin.last n) :
     fullyLabelledCells n N
       (Function.update leastNonzeroLabel (Pi.single (Fin.last n) (N : ℤ)) i) = ∅ := by
-  refine fullyLabelledCells_eq_empty_of_forall_ne (i := Fin.last n) fun x hx => ?_
-  by_cases h : x = Pi.single (Fin.last n) (N : ℤ)
-  · simpa [h] using hi
-  · rw [Function.update_of_ne h]
-    exact mt (leastNonzeroLabel_eq_last_iff_eq_single (mem_simplexGrid.1 hx).2).1 h
+  refine fullyLabelledCells_eq_empty_of_forall_ne (i := Fin.last n) ?_
+  exact (Function.forall_update_iff _ fun x j => x ∈ simplexGrid n N → j ≠ Fin.last n).2
+    ⟨fun _ => hi, fun _ h hx =>
+      mt (leastNonzeroLabel_eq_last_iff_eq_single (mem_simplexGrid.1 hx).2).1 h⟩
 
 end TauCeti.TopologicalCombinatorics
