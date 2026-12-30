@@ -7,10 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Siegel.FourierIndex
 public import Mathlib.Data.Finsupp.SMul
-import TauCeti.Data.Rat.NumDenDvd
 import Mathlib.Data.Int.Interval
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
 
 /-!
 # Laurent slices of genus-two Fourier expansions
@@ -32,49 +29,6 @@ namespace TauCeti.SiegelModularForm
 
 variable (D : ℕ+)
 
-/-- Rational form corresponding to the monomial with exponents `(m,r,n)` in the
-coordinates scaled to denominator `D`. The middle exponent can have either sign. -/
-def fourierTriple (t : ℕ × ℤ × ℕ) : BinaryQuadraticForm ℚ :=
-  ⟨t.1 / ((D : ℕ) : ℚ), t.2.1 / ((D : ℕ) : ℚ), t.2.2 / ((D : ℕ) : ℚ)⟩
-
-/-- The three rational coefficients in terms of the scaled exponents. -/
-theorem fourierTriple_eq (m n : ℕ) (r : ℤ) :
-    fourierTriple D (m, r, n) =
-      ⟨m / ((D : ℕ) : ℚ), r / ((D : ℕ) : ℚ), n / ((D : ℕ) : ℚ)⟩ := (rfl)
-
-/-- Distinct monomials at a fixed denominator give distinct forms. -/
-theorem fourierTriple_injective : Function.Injective (fourierTriple D) := by
-  have hd : ((D : ℕ) : ℚ) ≠ 0 := by exact_mod_cast D.ne_zero
-  rintro ⟨m, r, n⟩ ⟨a, b, c⟩
-  simp [fourierTriple_eq, BinaryQuadraticForm.ext_iff, div_left_inj₀ hd]
-
-/-- The discriminant inequality is the only restriction on the scaled exponents. -/
-@[simp] theorem fourierTriple_mem_fourierIndices (m n : ℕ) (r : ℤ) :
-    fourierTriple D (m, r, n) ∈ fourierIndices D ↔ r ^ 2 ≤ 4 * (m : ℤ) * n := by
-  have hd : 0 < ((D : ℕ) : ℚ) := by exact_mod_cast D.pos
-  have den (z : ℤ) : ((z : ℚ) / (D : ℕ)).den ∣ (D : ℕ) :=
-    (Rat.den_dvd_iff_exists_eq_intCast_div D.ne_zero).mpr ⟨z, rfl⟩
-  have denNat (a : ℕ) : ((a : ℚ) / (D : ℕ)).den ∣ (D : ℕ) := by
-    simpa using den a
-  simp only [mem_fourierIndices, fourierTriple_eq, BinaryQuadraticForm.discrim_def,
-    discrim, den, denNat, div_nonneg (Nat.cast_nonneg _) hd.le, true_and, and_true,
-    sub_nonpos]
-  field_simp
-  norm_cast
-
-/-- Every admissible rational index has a triple of integral exponents. -/
-theorem exists_fourierTriple_of_mem_fourierIndices {Q : BinaryQuadraticForm ℚ}
-    (hQ : Q ∈ fourierIndices D) : ∃ t, fourierTriple D t = Q := by
-  obtain ⟨⟨ha, hc, _⟩, h₁, h₂, h₃⟩ := mem_fourierIndices.mp hQ
-  obtain ⟨m, hm⟩ := (Rat.den_dvd_iff_exists_mul_natCast_eq ha _).mp h₁
-  obtain ⟨r, hr⟩ := (Rat.den_dvd_iff_exists_eq_intCast_div D.ne_zero).mp h₂
-  obtain ⟨n, hn⟩ := (Rat.den_dvd_iff_exists_mul_natCast_eq hc _).mp h₃
-  have hd : ((D : ℕ) : ℚ) ≠ 0 := by exact_mod_cast D.ne_zero
-  refine ⟨(m, r, n), ?_⟩
-  rw [fourierTriple_eq]
-  exact BinaryQuadraticForm.ext ((div_eq_iff hd).mpr hm.symm) hr.symm
-    ((div_eq_iff hd).mpr hn.symm)
-
 variable (R : Type*) [Semiring R] (M : Type*) [AddCommMonoid M] [Module R M]
 
 /-- The Laurent exponents in one slice lie between `-(m+n)` and `m+n`. -/
@@ -85,9 +39,7 @@ theorem fourier_support_subset_Icc (f : fourierCoefficientSubmodule R M D) (m n 
   have h := (fourierTriple_mem_fourierIndices D m n r).mp
     (by_contra fun h ↦ hr ((mem_fourierCoefficientSubmodule R M D).mp f.property _ h))
   apply Set.mem_Icc.mpr
-  apply abs_le.mp
-  apply abs_le_of_sq_le_sq _ (by omega)
-  nlinarith [sq_nonneg ((m : ℤ) - n)]
+  exact abs_le_of_sq_le_sq' (h.trans (four_mul_le_sq_add _ _)) (by omega)
 
 /-- The `q^m q'^n` coefficient as a Laurent polynomial in `ζ`, represented by a finitely
 supported family so that the values need only form a module. -/
@@ -111,13 +63,11 @@ noncomputable def laurentSlices :
 /-- The Laurent slices determine the entire supported expansion. -/
 theorem laurentSlices_injective : Function.Injective (laurentSlices D R M) := by
   intro f g h
-  apply Subtype.ext
+  apply (extendFourierCoefficients R M D).symm.injective
   funext Q
-  by_cases hQ : Q ∈ fourierIndices D
-  · obtain ⟨⟨m, r, n⟩, rfl⟩ := exists_fourierTriple_of_mem_fourierIndices D hQ
-    rw [← laurentSlices_apply, ← laurentSlices_apply, h]
-  · exact ((mem_fourierCoefficientSubmodule R M D).mp f.property Q hQ).trans
-      ((mem_fourierCoefficientSubmodule R M D).mp g.property Q hQ).symm
+  obtain ⟨⟨m, r, n⟩, ht⟩ := exists_fourierTriple_of_mem_fourierIndices D Q.property
+  rw [extendFourierCoefficients_symm_apply, extendFourierCoefficients_symm_apply,
+    ← ht, ← laurentSlices_apply, ← laurentSlices_apply, h]
 
 /-- A family of Laurent polynomials comes from an expansion exactly when each slice
 vanishes outside the discriminant bound. -/
@@ -137,11 +87,10 @@ theorem mem_range_laurentSlices (a : ℕ → ℕ → ℤ →₀ M) :
     have hs : g ∈ fourierCoefficientSubmodule R M D := by
       refine (mem_fourierCoefficientSubmodule R M D).mpr ?_
       intro Q hQ
-      by_cases h : ∃ t, fourierTriple D t = Q
-      · obtain ⟨⟨m, r, n⟩, rfl⟩ := h
-        rw [hg]
-        exact ha m n r (by simpa using hQ)
-      · exact Function.extend_apply' _ _ _ h
+      by_contra hne
+      obtain ⟨⟨m, r, n⟩, hb, rfl⟩ :=
+        Function.support_extend_zero_subset (f := fourierTriple D) (g := b) hne
+      exact hb (ha m n r (by simpa using hQ))
     refine ⟨⟨g, hs⟩, ?_⟩
     ext m n r
     rw [laurentSlices_apply]
