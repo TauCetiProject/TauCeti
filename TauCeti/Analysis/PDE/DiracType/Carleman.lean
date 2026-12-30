@@ -97,16 +97,16 @@ private def crossForm (c : ι → E → F →L[ℝ] F') (e : ι → E → E) (h 
 private theorem crossForm_apply (j : ι) (x : E) (a b : F) :
     crossForm c e h j x a b =
       ⟪symbolAt c e h x a, c j x b⟫ - fderiv ℝ h x (e j x) * ⟪a, b⟫ := by
-  rw [crossForm, _root_.sub_apply, _root_.sub_apply, _root_.smul_apply, _root_.smul_apply,
-    ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply, innerSL_apply_apply, smul_eq_mul]
+  have hab : (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ) a b = ⟪a, b⟫ := innerSL_apply_apply ℝ a b
+  simp [crossForm, hab]
 
 private theorem inner_symbolAt_add (H : IsCliffordFrameOn c e K) {x : E} (hx : x ∈ K) (j : ι)
     (a b : F) : ⟪symbolAt c e h x a, c j x b⟫ + ⟪symbolAt c e h x b, c j x a⟫ =
       2 * fderiv ℝ h x (e j x) * ⟪a, b⟫ := by
   classical
   simp only [symbolAt, _root_.sum_apply, _root_.smul_apply, sum_inner, real_inner_smul_left,
-    ← Finset.sum_add_distrib, ← mul_add, H.inner_add_inner hx]
-  simp
+    ← Finset.sum_add_distrib, ← mul_add, H.inner_add_inner hx, mul_ite, mul_zero,
+    Fintype.sum_ite_eq']
   ring
 
 private theorem crossForm_skew (H : IsCliffordFrameOn c e K) {x : E} (hx : x ∈ K) (j : ι)
@@ -160,12 +160,10 @@ private theorem two_mul_sum_crossForm_sub_le (H : IsCliffordFrameOn c e K) {x : 
   nlinarith [sq_nonneg (M * ‖y‖ - 2 * ‖z‖)]
 
 /-- `N > 0` where `dh ≠ 0`. -/
-private theorem gradSq_pos (H : IsCliffordFrameOn c e K) {x : E} (hx : x ∈ K)
-    (hdh : fderiv ℝ h x ≠ 0) : 0 < gradSq e h x := by
-  refine (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).lt_of_ne' fun h0 ↦ hdh ?_
-  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _] at h0
-  exact ContinuousLinearMap.coe_injective <| LinearMap.ext_on_range (H.span_eq_top x hx) fun i ↦ by
-    simpa using h0 i (Finset.mem_univ i)
+private theorem gradSq_pos {x : E} (hspan : Submodule.span ℝ (range fun i ↦ e i x) = ⊤)
+    (hdh : fderiv ℝ h x ≠ 0) : 0 < gradSq e h x :=
+  sum_sq_pos_of_span_eq_top (ξ := (fderiv ℝ h x : E →ₗ[ℝ] ℝ)) hspan
+    (ContinuousLinearMap.coe_injective.ne hdh)
 
 omit [Fintype ι] [NormedSpace ℝ E] in
 /-- `‖p‖² ≤ 2 ‖p - R s A b‖² + 2 (R T M)² ‖b‖²` when `|s| ≤ T` and `‖A‖ ≤ M`. -/
@@ -291,7 +289,8 @@ private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (
   choose S hS hSle using fun j ↦ exists_abs_integral_bilinear_fderiv_le_of_skew (μ := μ)
     (contDiff_crossForm hc he hh j) hK (fun x hx a b ↦ crossForm_skew H hx j a b)
     (contDiff_frameGrad he hh) (he j)
-  obtain ⟨G, hG, hGle⟩ := H.exists_integral_norm_fderiv_sq_le (μ := μ) hK hc he
+  obtain ⟨G, hG, hGle⟩ := H.exists_integral_norm_fderiv_sq_le (μ := μ) hK isOpen_univ
+    (subset_univ K) (fun i ↦ (hc i).contDiffOn) fun i ↦ (he i).contDiffOn
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
     (contDiff_symbolAt hc he hh).continuous.continuousOn
   have hs : 0 ≤ ∑ j, S j := Finset.sum_nonneg fun j _ ↦ hS j
@@ -351,7 +350,7 @@ private theorem exists_mul_integral_norm_sq_le (H : IsCliffordFrameOn c e K) (hK
     ((LinearMap.trace ℝ E ∘ₗ ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional).comp
       (hZ.continuous_fderiv one_ne_zero)
   obtain ⟨n, hn, hnle⟩ := hK.exists_forall_le' (hNc.continuous.pow 2).continuousOn
-    fun x hx ↦ pow_pos (gradSq_pos H hx (hdh x hx)) 2
+    fun x hx ↦ pow_pos (gradSq_pos (H.span_eq_top x hx) (hdh x hx)) 2
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (htr hYd).continuousOn
   refine ⟨n, hn, max C 0, le_max_right _ _, fun w hw hwK a T ha ↦ ?_⟩
   have hwc : HasCompactSupport w := hK.of_isClosed_subset (isClosed_tsupport w) hwK
@@ -452,7 +451,6 @@ private theorem diracFrameOperator_exp_smul (hh : ContDiff ℝ 2 h) {v : E → F
     smul_eq_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   congr 1
-  simp
   ring
 
 /-- **A Carleman estimate for operators of Dirac type.** Let `K` be a compact subset of an open set

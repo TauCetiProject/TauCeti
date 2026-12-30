@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.Bilinear
-import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.LineDeriv.VariableBilinear
 
 /-!
@@ -46,10 +46,13 @@ skew in the two derivatives and so integrate to a quantity of first order
 
 ## Main results
 
-* `TauCeti.IsCliffordFrameOn.inner_add_inner`: the polarized Clifford relations.
-* `TauCeti.isCliffordFrameOn_orthonormalBasis`: a Clifford multiplication on a Euclidean space
+* `TauCeti.IsCliffordFrameOn.inner_add_inner`, `TauCeti.IsCliffordFrameOn.of_inner_add_inner`: the
+  polarized Clifford relations, and a Clifford frame from them.
+* `OrthonormalBasis.isCliffordFrameOn`: a Clifford multiplication on a Euclidean space
   satisfies the relations in every orthonormal basis.
 * `TauCeti.diracFrameOperator_smul`: the Leibniz rule `P (χ u) = χ P u + ∑ i, (∂_{e i} χ) c i u`.
+* `TauCeti.exists_norm_sq_le_sum_of_span_eq_top`: a continuous spanning frame controls operators,
+  uniformly on compact sets.
 * `TauCeti.IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le`: the a priori estimate.
 
 ## References
@@ -91,15 +94,15 @@ structure IsCliffordFrameOn (c : ι → E → F →L[ℝ] F') (e : ι → E → 
   /-- The frame spans the tangent space at every point. -/
   span_eq_top : ∀ x ∈ U, Submodule.span ℝ (range fun i ↦ e i x) = ⊤
   /-- The coefficients preserve norms. -/
-  norm_apply : ∀ x ∈ U, ∀ i v, ‖c i x v‖ = ‖v‖
+  norm_map : ∀ x ∈ U, ∀ i v, ‖c i x v‖ = ‖v‖
   /-- Different coefficients map a vector to orthogonal vectors. -/
-  inner_apply_of_ne : ∀ x ∈ U, ∀ i j, i ≠ j → ∀ v, ⟪c i x v, c j x v⟫ = 0
+  inner_eq_zero : ∀ x ∈ U, ∀ i j, i ≠ j → ∀ v, ⟪c i x v, c j x v⟫ = 0
 
 omit [Fintype ι] in
 theorem IsCliffordFrameOn.mono (h : IsCliffordFrameOn c e U) (hK : K ⊆ U) :
     IsCliffordFrameOn c e K :=
-  ⟨fun x hx ↦ h.span_eq_top x (hK hx), fun x hx ↦ h.norm_apply x (hK hx),
-    fun x hx ↦ h.inner_apply_of_ne x (hK hx)⟩
+  ⟨fun x hx ↦ h.span_eq_top x (hK hx), fun x hx ↦ h.norm_map x (hK hx),
+    fun x hx ↦ h.inner_eq_zero x (hK hx)⟩
 
 omit [Fintype ι] in
 /-- The Clifford relations depend only on the values of the frame on the set. -/
@@ -107,8 +110,8 @@ theorem IsCliffordFrameOn.congr (h : IsCliffordFrameOn c e U) {c' : ι → E →
     {e' : ι → E → E} (hc : ∀ i, EqOn (c' i) (c i) U) (he : ∀ i, EqOn (e' i) (e i) U) :
     IsCliffordFrameOn c' e' U :=
   ⟨fun x hx ↦ by simpa only [he _ hx] using h.span_eq_top x hx,
-    fun x hx i v ↦ by rw [hc i hx, h.norm_apply x hx],
-    fun x hx i j hij v ↦ by rw [hc i hx, hc j hx, h.inner_apply_of_ne x hx i j hij]⟩
+    fun x hx i v ↦ by rw [hc i hx, h.norm_map x hx],
+    fun x hx i j hij v ↦ by rw [hc i hx, hc j hx, h.inner_eq_zero x hx i j hij]⟩
 
 omit [Fintype ι] in
 /-- **The polarized Clifford relations** `c i* c j + c j* c i = 2 δ_ij`. -/
@@ -118,28 +121,48 @@ theorem IsCliffordFrameOn.inner_add_inner [DecidableEq ι] (h : IsCliffordFrameO
   split_ifs with hij
   · subst hij
     have h1 := norm_add_sq_real (c i x v) (c i x w)
-    rw [← map_add, h.norm_apply x hx, h.norm_apply x hx, h.norm_apply x hx, norm_add_sq_real] at h1
+    rw [← map_add, h.norm_map x hx, h.norm_map x hx, h.norm_map x hx, norm_add_sq_real] at h1
     rw [real_inner_comm (c i x v) (c i x w)]
     linarith
-  · have h1 := h.inner_apply_of_ne x hx i j hij (v + w)
-    simp only [map_add, inner_add_left, inner_add_right, h.inner_apply_of_ne x hx i j hij] at h1
+  · have h1 := h.inner_eq_zero x hx i j hij (v + w)
+    simp only [map_add, inner_add_left, inner_add_right, h.inner_eq_zero x hx i j hij] at h1
+    linarith
+
+omit [Fintype ι] in
+/-- A spanning frame whose coefficients satisfy the polarized Clifford relations
+`c i* c j + c j* c i = 2 δ_ij` is a Clifford frame. The converse is
+`TauCeti.IsCliffordFrameOn.inner_add_inner`. -/
+theorem IsCliffordFrameOn.of_inner_add_inner [DecidableEq ι]
+    (hspan : ∀ x ∈ U, Submodule.span ℝ (range fun i ↦ e i x) = ⊤)
+    (hinner : ∀ x ∈ U, ∀ i j v w,
+      ⟪c i x v, c j x w⟫ + ⟪c i x w, c j x v⟫ = if i = j then 2 * ⟪v, w⟫ else 0) :
+    IsCliffordFrameOn c e U where
+  span_eq_top := hspan
+  norm_map x hx i v := by
+    have h1 := hinner x hx i i v v
+    simp only [ite_true, real_inner_self_eq_norm_sq] at h1
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith)
+  inner_eq_zero x hx i j hij v := by
+    have h1 := hinner x hx i j v v
+    simp only [hij, ite_false] at h1
     linarith
 
 /-- **Clifford multiplication on a Euclidean space.** If `γ : E → Hom(F, F')` is a Clifford
 multiplication, `‖γ v w‖ = ‖v‖ ‖w‖`, then the coefficients `γ (b i)` in an orthonormal basis `b`
 satisfy the Clifford relations everywhere. -/
-theorem isCliffordFrameOn_orthonormalBasis {E : Type*} [NormedAddCommGroup E]
+theorem _root_.OrthonormalBasis.isCliffordFrameOn {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (b : OrthonormalBasis ι ℝ E) {γ : E →L[ℝ] F →L[ℝ] F'}
     (hγ : ∀ v w, ‖γ v w‖ = ‖v‖ * ‖w‖) :
     IsCliffordFrameOn (fun i _ ↦ γ (b i)) (fun i (_ : E) ↦ b i) univ where
   span_eq_top _ _ := by simpa using b.toBasis.span_eq
-  norm_apply _ _ i v := by simp [hγ]
-  inner_apply_of_ne _ _ i j hij v := by
+  norm_map _ _ i v := by simp [hγ]
+  inner_eq_zero _ _ i j hij v := by
+    have hadd : γ (b i) v + γ (b j) v = γ (b i + b j) v := by simp
     have h1 := norm_add_sq_real (γ (b i) v) (γ (b j) v)
-    have h2 := norm_add_sq_real (b i) (b j)
-    rw [b.inner_eq_zero hij] at h2
-    rw [← _root_.add_apply, ← map_add, hγ, hγ, hγ, mul_pow, h2] at h1
-    simp only [b.norm_eq_one] at h1
+    have h2 : ‖b i + b j‖ ^ 2 = 2 := by
+      rw [norm_add_sq_real, b.inner_eq_zero hij, b.norm_eq_one, b.norm_eq_one]
+      norm_num
+    simp only [hadd, hγ, mul_pow, h2, b.norm_eq_one] at h1
     linarith
 
 /-- The operator depends only on the germ of the map and the values of the coefficients. -/
@@ -147,6 +170,35 @@ theorem diracFrameOperator_congr {c' : ι → E → F →L[ℝ] F'} {e' : ι →
     (hc : ∀ i, c' i x = c i x) (he : ∀ i, e' i x = e i x) (hu : u' =ᶠ[nhds x] u) :
     diracFrameOperator c' e' u' x = diracFrameOperator c e u x := by
   simp only [diracFrameOperator_def, hc, he, hu.fderiv_eq]
+
+@[simp]
+theorem diracFrameOperator_const (a : F) : diracFrameOperator c e (fun _ ↦ a) = 0 := by
+  ext x
+  simp [diracFrameOperator_def]
+
+@[simp]
+theorem diracFrameOperator_zero : diracFrameOperator c e (0 : E → F) = 0 :=
+  diracFrameOperator_const 0
+
+theorem diracFrameOperator_add {u w : E → F} {x : E} (hu : DifferentiableAt ℝ u x)
+    (hw : DifferentiableAt ℝ w x) :
+    diracFrameOperator c e (u + w) x = diracFrameOperator c e u x + diracFrameOperator c e w x := by
+  simp [diracFrameOperator_def, fderiv_add hu hw, Finset.sum_add_distrib]
+
+@[simp]
+theorem diracFrameOperator_neg (u : E → F) :
+    diracFrameOperator c e (-u) = -diracFrameOperator c e u := by
+  ext x
+  simp [diracFrameOperator_def, fderiv_neg]
+
+theorem diracFrameOperator_sub {u w : E → F} {x : E} (hu : DifferentiableAt ℝ u x)
+    (hw : DifferentiableAt ℝ w x) :
+    diracFrameOperator c e (u - w) x = diracFrameOperator c e u x - diracFrameOperator c e w x := by
+  simp [diracFrameOperator_def, fderiv_sub hu hw]
+
+theorem diracFrameOperator_const_smul {u : E → F} {x : E} (hu : DifferentiableAt ℝ u x) (a : ℝ) :
+    diracFrameOperator c e (a • u) x = a • diracFrameOperator c e u x := by
+  simp [diracFrameOperator_def, fderiv_const_smul hu, Finset.smul_sum]
 
 /-- **The Leibniz rule** `P (χ u) = χ P u + ∑ i, (∂_{e i} χ) c i u`. -/
 theorem diracFrameOperator_smul {χ : E → ℝ} {u : E → F} {x : E} (hχ : DifferentiableAt ℝ χ x)
@@ -165,13 +217,23 @@ theorem diracFrameOperator_of_notMem_tsupport {u : E → F} {x : E} (hx : x ∉ 
     diracFrameOperator c e u x = 0 := by
   simp [diracFrameOperator_def, fderiv_of_notMem_tsupport ℝ hx]
 
+/-- A nonzero linear form has a nonzero value on some member of a spanning family, so the sum of the
+squares of its values is positive. -/
+theorem sum_sq_pos_of_span_eq_top {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [AddCommGroup M] [Module R M] {b : ι → M} (hb : Submodule.span R (range b) = ⊤)
+    {ξ : M →ₗ[R] R} (hξ : ξ ≠ 0) : 0 < ∑ i, ξ (b i) ^ 2 := by
+  refine (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).lt_of_ne' fun h0 ↦ hξ ?_
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _] at h0
+  exact LinearMap.ext_on_range hb fun i ↦ by simpa using h0 i (Finset.mem_univ i)
+
 variable [FiniteDimensional ℝ E]
 
 /-- **A spanning frame controls operators**, uniformly on compact sets:
 `‖A‖² ≤ C ∑ i, ‖A (e i x)‖²` for all `x ∈ K` and all operators `A`. -/
-theorem IsCliffordFrameOn.exists_norm_sq_le_sum (h : IsCliffordFrameOn c e K) (hK : IsCompact K)
+theorem exists_norm_sq_le_sum_of_span_eq_top {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (hspan : ∀ x ∈ K, Submodule.span ℝ (range fun i ↦ e i x) = ⊤) (hK : IsCompact K)
     (he : ∀ i, ContinuousOn (e i) K) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ A : E →L[ℝ] F, ‖A‖ ^ 2 ≤ C * ∑ i, ‖A (e i x)‖ ^ 2 := by
+    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ A : E →L[ℝ] G, ‖A‖ ^ 2 ≤ C * ∑ i, ‖A (e i x)‖ ^ 2 := by
   -- It suffices to bound linear forms, and these by compactness of their unit sphere.
   suffices hdual : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ : E →L[ℝ] ℝ, ‖ξ‖ ^ 2 ≤ C * ∑ i, ξ (e i x) ^ 2 by
     obtain ⟨C, hC, hξ⟩ := hdual
@@ -196,12 +258,8 @@ theorem IsCliffordFrameOn.exists_norm_sq_le_sum (h : IsCliffordFrameOn c e K) (h
       ((he i).comp continuousOn_fst fun _ hz ↦ (mem_prod.1 hz).1)).pow 2
   have hpos : ∀ z ∈ K ×ˢ Metric.sphere (0 : E →L[ℝ] ℝ) 1, 0 < ∑ i, z.2 (e i z.1) ^ 2 := by
     rintro ⟨x, ξ⟩ ⟨hx, hξ⟩
-    refine (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).lt_of_ne' fun h0 ↦ ?_
-    rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _] at h0
-    have hzero : ξ = 0 := ContinuousLinearMap.coe_injective <|
-      LinearMap.ext_on_range (h.span_eq_top x hx) fun i ↦ by
-        simpa using h0 i (Finset.mem_univ i)
-    simp [hzero] at hξ
+    exact sum_sq_pos_of_span_eq_top (ξ := (ξ : E →ₗ[ℝ] ℝ)) (hspan x hx)
+      (ContinuousLinearMap.coe_injective.ne (ne_zero_of_mem_unit_sphere ⟨ξ, hξ⟩))
   obtain ⟨m, hm, hmle⟩ := hcomp.exists_forall_le' hcont hpos
   refine ⟨m⁻¹, by positivity, fun x hx ξ ↦ ?_⟩
   rcases eq_or_ne ξ 0 with rfl | hξ
@@ -221,13 +279,16 @@ theorem IsCliffordFrameOn.norm_sq_diracFrameOperator [DecidableEq ι] (h : IsCli
     ‖diracFrameOperator c e u x‖ ^ 2 = ∑ i, ‖fderiv ℝ u x (e i x)‖ ^ 2 +
       ∑ i, ∑ j, if i = j then 0 else
         ⟪c i x (fderiv ℝ u x (e i x)), c j x (fderiv ℝ u x (e j x))⟫ := by
+  have hsplit (i j : ι) : ⟪c i x (fderiv ℝ u x (e i x)), c j x (fderiv ℝ u x (e j x))⟫ =
+      (if i = j then ‖fderiv ℝ u x (e i x)‖ ^ 2 else 0) + if i = j then 0 else
+        ⟪c i x (fderiv ℝ u x (e i x)), c j x (fderiv ℝ u x (e j x))⟫ := by
+    split_ifs with hij
+    · rw [← hij, real_inner_self_eq_norm_sq, h.norm_map x hx, add_zero]
+    · rw [zero_add]
   rw [← real_inner_self_eq_norm_sq, diracFrameOperator_def, sum_inner, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [inner_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-    ← Finset.add_sum_erase (a := i) _ (fun j ↦ if i = j then (0 : ℝ) else _) (Finset.mem_univ i),
-    real_inner_self_eq_norm_sq, h.norm_apply x hx, ite_eq_left rfl, zero_add]
-  exact congrArg _ (Finset.sum_congr rfl fun j hj ↦
-    (ite_eq_right (Finset.ne_of_mem_erase hj).symm).symm)
+  rw [inner_sum, Finset.sum_congr rfl fun j _ ↦ hsplit i j, Finset.sum_add_distrib,
+    Fintype.sum_ite_eq]
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [CompleteSpace F]
@@ -294,15 +355,15 @@ private theorem IsCliffordFrameOn.exists_sum_integral_norm_sq_le (h : IsClifford
       (abs_le.1 (hSle i j v hv hvK)).1
   linarith
 
-/-- **The a priori estimate for operators of Dirac type.** Let `K` be compact and let the `C¹`
-frame `(c, e)` satisfy the Clifford relations on `K`. Then there is a constant `C` with
-`∫ ‖Dv‖² ≤ C (∫ ‖P v‖² + ∫ ‖v‖²)` for all `C¹` maps `v` supported in `K`. -/
-theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le (h : IsCliffordFrameOn c e K)
-    (hK : IsCompact K) (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ i, ContDiff ℝ 1 (e i)) :
+/-- The a priori estimate for globally defined coefficients. -/
+private theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le_of_contDiff
+    (h : IsCliffordFrameOn c e K) (hK : IsCompact K) (hc : ∀ i, ContDiff ℝ 1 (c i))
+    (he : ∀ i, ContDiff ℝ 1 (e i)) :
     ∃ C, 0 ≤ C ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
       ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂μ ≤
         C * (∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ + ∫ x, ‖v x‖ ^ 2 ∂μ) := by
-  obtain ⟨κ, hκ, hκle⟩ := h.exists_norm_sq_le_sum (F := F) hK fun i ↦ (he i).continuous.continuousOn
+  obtain ⟨κ, hκ, hκle⟩ := exists_norm_sq_le_sum_of_span_eq_top (G := F) h.span_eq_top hK
+    fun i ↦ (he i).continuous.continuousOn
   obtain ⟨s, hs⟩ := h.exists_sum_integral_norm_sq_le (μ := μ) hK hc he
   refine ⟨2 * κ + (κ * s) ^ 2, by positivity, fun v hv hvK ↦ ?_⟩
   have hsum := hs v hv hvK
@@ -328,5 +389,32 @@ theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le (h : IsCliffordFrame
   have hv0' : 0 ≤ ∫ x, ‖v x‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
   nlinarith [mul_le_mul_of_nonneg_left hsum hκ, mul_nonneg hκ hv0',
     mul_nonneg (sq_nonneg (κ * s)) hP0]
+
+/-- **The a priori estimate for operators of Dirac type.** Let `K` be a compact subset of an open
+set `U`, and let the frame `(c, e)` be `C¹` on `U` and satisfy the Clifford relations on `K`. Then
+there is a constant `C` with `∫ ‖Dv‖² ≤ C (∫ ‖P v‖² + ∫ ‖v‖²)` for all `C¹` maps `v` supported
+in `K`. -/
+theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le (h : IsCliffordFrameOn c e K)
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hc : ∀ i, ContDiffOn ℝ 1 (c i) U)
+    (he : ∀ i, ContDiffOn ℝ 1 (e i) U) :
+    ∃ C, 0 ≤ C ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
+      ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂μ ≤
+        C * (∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ + ∫ x, ‖v x‖ ^ 2 ∂μ) := by
+  choose c' hc' _ _ _ hcc' using fun i ↦
+    (hc i).exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
+  choose e' he' _ _ _ hee' using fun i ↦
+    (he i).exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
+  have h' : IsCliffordFrameOn c' e' K :=
+    h.congr (fun i x hx ↦ (hcc' i x hx).eq_of_nhds) fun i x hx ↦ (hee' i x hx).eq_of_nhds
+  obtain ⟨C, hC, hle⟩ := h'.exists_integral_norm_fderiv_sq_le_of_contDiff (μ := μ) hK hc' he'
+  refine ⟨C, hC, fun v hv hvK ↦ ?_⟩
+  have hP : diracFrameOperator c e v = diracFrameOperator c' e' v := by
+    ext x
+    by_cases hx : x ∈ K
+    · exact diracFrameOperator_congr (fun i ↦ (hcc' i x hx).eq_of_nhds.symm)
+        (fun i ↦ (hee' i x hx).eq_of_nhds.symm) .rfl
+    · simp [diracFrameOperator_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
+  rw [hP]
+  exact hle v hv hvK
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -33,6 +32,8 @@ be of first order, and how the cross terms in the energy of a Dirac operator are
 
 ## Main results
 
+* `TauCeti.tendsto_integral_bilinear_of_tendstoUniformly`: integrals of a variable bilinear form
+  pass to uniform limits of maps supported in a fixed compact set.
 * `TauCeti.integral_bilinear_fderiv_sub_swap`: the integral identity for constant directions.
 * `TauCeti.exists_abs_integral_bilinear_fderiv_le_of_skew`: for skew `B` and vector fields `p`, `q`,
   `|∫ B(∂_p v, ∂_q v)| ≤ C ∫ ‖v‖ ‖Dv‖`, uniformly for `v` supported in a compact set.
@@ -51,6 +52,53 @@ open MeasureTheory Filter Module Set
 open scoped Topology ContDiff
 
 namespace TauCeti
+
+/-- **Integrals of a variable bilinear form pass to uniform limits.** Let `B` be a continuous family
+of bilinear forms, and let the continuous maps `f n`, which vanish off a fixed compact set, and
+`g n` converge uniformly to `f₀` and `g₀`. Then `∫ B(f n, g n) → ∫ B(f₀, g₀)`. -/
+theorem tendsto_integral_bilinear_of_tendstoUniformly {X α F G H : Type*} [TopologicalSpace X]
+    [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] [SecondCountableTopologyEither X H]
+    {l : Filter α} [l.IsCountablyGenerated] {B : X → F →L[ℝ] G →L[ℝ] H} (hB : Continuous B)
+    {f : α → X → F} {g : α → X → G} {f₀ : X → F} {g₀ : X → G} {K : Set X} (hK : IsCompact K)
+    (hf : ∀ n, Continuous (f n)) (hg : ∀ n, Continuous (g n)) (hf0 : ∀ n, ∀ x ∉ K, f n x = 0)
+    (hlf : TendstoUniformly f f₀ l) (hlg : TendstoUniformly g g₀ l) :
+    Tendsto (fun n ↦ ∫ x, B x (f n x) (g n x) ∂μ) l (𝓝 (∫ x, B x (f₀ x) (g₀ x) ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  obtain ⟨CB, hCB⟩ := hK.exists_bound_of_continuousOn (f := B) hB.continuousOn
+  obtain ⟨Cf, hCf⟩ := hK.exists_bound_of_continuousOn
+    (hlf.continuous (.of_forall hf)).continuousOn
+  obtain ⟨Cg, hCg⟩ := hK.exists_bound_of_continuousOn
+    (hlg.continuous (.of_forall hg)).continuousOn
+  have hnear {k : α → X → ℝ} {k₀ : X → ℝ} (h : TendstoUniformly k k₀ l) :
+      ∀ᶠ n in l, ∀ x, k n x ≤ k₀ x + 1 := by
+    filter_upwards [Metric.tendstoUniformly_iff.1 h 1 one_pos] with n hn x
+    have h1 := hn x
+    rw [Real.dist_eq, abs_lt] at h1
+    linarith
+  refine tendsto_integral_filter_of_dominated_convergence
+    (K.indicator fun _ ↦ CB * (Cf + 1) * (Cg + 1))
+    (.of_forall fun n ↦ ((hB.clm_apply (hf n)).clm_apply (hg n)).aestronglyMeasurable) ?_
+    ((integrableOn_const hK.measure_lt_top.ne).integrable_indicator hK.measurableSet)
+    (.of_forall fun x ↦ ?_)
+  · filter_upwards [hnear (uniformContinuous_norm.comp_tendstoUniformly hlf),
+      hnear (uniformContinuous_norm.comp_tendstoUniformly hlg)] with n h1 h2
+    refine .of_forall fun x ↦ ?_
+    by_cases hx : x ∈ K
+    · rw [indicator_of_mem hx]
+      have hCB0 := (norm_nonneg _).trans (hCB x hx)
+      have h1' : ‖f n x‖ ≤ Cf + 1 := (h1 x).trans (add_le_add_left (hCf x hx) 1)
+      have h2' : ‖g n x‖ ≤ Cg + 1 := (h2 x).trans (add_le_add_left (hCg x hx) 1)
+      calc ‖B x (f n x) (g n x)‖ ≤ ‖B x‖ * ‖f n x‖ * ‖g n x‖ := (B x).le_opNorm₂ _ _
+        _ ≤ CB * (Cf + 1) * (Cg + 1) := by
+          have := (norm_nonneg _).trans h1'
+          gcongr
+          exact hCB x hx
+    · simp [hx, hf0 n x hx]
+  · have hc : Continuous fun z : F × G ↦ B x z.1 z.2 := by fun_prop
+    exact (hc.tendsto (f₀ x, g₀ x)).comp ((hlf.tendsto_at x).prodMk_nhds (hlg.tendsto_at x))
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -79,8 +127,7 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
     have h2 := (hv1.differentiable one_ne_zero x).hasFDerivAt
     have h3 := ((hv.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero x).hasFDerivAt
     rw [((h1.clm_apply h2).clm_apply (h3.clm_apply (hasFDerivAt_const r x))).fderiv]
-    simp
-    abel
+    simp [add_comm]
   have hint (r s : E) := (integrable_fderiv_apply_of_hasCompactSupport (μ := μ) (hf r) (hfc r) s)
   have h0 := integral_sub (hint q p) (hint p q)
   rw [integral_fderiv_apply_eq_zero_of_hasCompactSupport (hf q) (hfc q) p,
@@ -104,47 +151,6 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
       (hcont B hB.continuous _ _ (hdv q).continuous (hdv p).continuous (hz p))
   · exact (hcont _ (hB' q) _ _ hv.continuous (hdv p).continuous (hz p)).sub
       (hcont _ (hB' p) _ _ hv.continuous (hdv q).continuous (hz q))
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- Passage to the limit in the integral of a variable bilinear form along maps converging
-uniformly with supports in a fixed compact set. -/
-private theorem tendsto_integral_bilinear [IsFiniteMeasureOnCompacts μ]
-    {B : E → F →L[ℝ] F →L[ℝ] ℝ} (hB : Continuous B) {f g : ℕ → E → F} {f₀ g₀ : E → F}
-    {K : Set E} (hK : IsCompact K) (hf : ∀ n, Continuous (f n)) (hg : ∀ n, Continuous (g n))
-    (hf0 : ∀ n, ∀ x ∉ K, f n x = 0)
-    (hf₀ : Continuous f₀) (hg₀ : Continuous g₀)
-    (hlf : TendstoUniformly f f₀ atTop) (hlg : TendstoUniformly g g₀ atTop) :
-    Tendsto (fun n ↦ ∫ x, B x (f n x) (g n x) ∂μ) atTop (𝓝 (∫ x, B x (f₀ x) (g₀ x) ∂μ)) := by
-  obtain ⟨CB, hCB⟩ := hK.exists_bound_of_continuousOn (f := B) hB.continuousOn
-  obtain ⟨Cf, hCf⟩ := hK.exists_bound_of_continuousOn hf₀.continuousOn
-  obtain ⟨Cg, hCg⟩ := hK.exists_bound_of_continuousOn hg₀.continuousOn
-  have hnear {k : ℕ → E → F} {k₀ : E → F} (h : TendstoUniformly k k₀ atTop) :
-      ∀ᶠ n in atTop, ∀ x, ‖k n x‖ ≤ ‖k₀ x‖ + 1 := by
-    filter_upwards [Metric.tendstoUniformly_iff.1 h 1 one_pos] with n hn x
-    have := norm_le_norm_add_norm_sub (k₀ x) (k n x)
-    have h1 := hn x
-    rw [dist_eq_norm] at h1
-    linarith
-  refine tendsto_integral_filter_of_dominated_convergence
-    (K.indicator fun _ ↦ CB * (Cf + 1) * (Cg + 1))
-    (.of_forall fun n ↦ ((hB.clm_apply (hf n)).clm_apply (hg n)).aestronglyMeasurable) ?_
-    ((integrableOn_const hK.measure_lt_top.ne).integrable_indicator hK.measurableSet)
-    (.of_forall fun x ↦ ?_)
-  · filter_upwards [hnear hlf, hnear hlg] with n h1 h2
-    refine .of_forall fun x ↦ ?_
-    by_cases hx : x ∈ K
-    · rw [indicator_of_mem hx]
-      have hCB0 := (norm_nonneg _).trans (hCB x hx)
-      have h1' := (h1 x).trans (add_le_add_left (hCf x hx) 1)
-      have h2' := (h2 x).trans (add_le_add_left (hCg x hx) 1)
-      calc ‖B x (f n x) (g n x)‖ ≤ ‖B x‖ * ‖f n x‖ * ‖g n x‖ := (B x).le_opNorm₂ _ _
-        _ ≤ CB * (Cf + 1) * (Cg + 1) := by
-          have := (norm_nonneg _).trans h1'
-          gcongr
-          exact hCB x hx
-    · simp [hx, hf0 n x hx]
-  · have hc : Continuous fun z : F × F ↦ B x z.1 z.2 := by fun_prop
-    exact (hc.tendsto (f₀ x, g₀ x)).comp ((hlf.tendsto_at x).prodMk_nhds (hlg.tendsto_at x))
 
 variable [CompleteSpace F]
 
@@ -178,14 +184,14 @@ theorem integral_bilinear_fderiv_sub_swap {B : E → F →L[ℝ] F →L[ℝ] ℝ
       (.intro hkc.isCompact fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ hx])
   have hgc (n : ℕ) : HasCompactSupport (g n) :=
     hK.of_isClosed_subset (isClosed_tsupport _) (hg n).2
-  have hL := (tendsto_integral_bilinear (μ := μ) hB.continuous hK (fun n ↦ hc (hgn n) p)
-    (fun n ↦ hc (hgn n) q) (hz p) (hc hv p) (hc hv q) (hdir p) (hdir q)).sub
-    (tendsto_integral_bilinear (μ := μ) hB.continuous hK (fun n ↦ hc (hgn n) q)
-    (fun n ↦ hc (hgn n) p) (hz q) (hc hv q) (hc hv p) (hdir q) (hdir p))
-  have hR := (tendsto_integral_bilinear (μ := μ) (hB' q) hK (fun n ↦ (hgn n).continuous)
-    (fun n ↦ hc (hgn n) p) hz0 hv.continuous (hc hv p) hg0 (hdir p)).sub
-    (tendsto_integral_bilinear (μ := μ) (hB' p) hK (fun n ↦ (hgn n).continuous)
-    (fun n ↦ hc (hgn n) q) hz0 hv.continuous (hc hv q) hg0 (hdir q))
+  have hL := (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) hB.continuous hK
+    (fun n ↦ hc (hgn n) p) (fun n ↦ hc (hgn n) q) (hz p) (hdir p) (hdir q)).sub
+    (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) hB.continuous hK
+      (fun n ↦ hc (hgn n) q) (fun n ↦ hc (hgn n) p) (hz q) (hdir q) (hdir p))
+  have hR := (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) (hB' q) hK
+    (fun n ↦ (hgn n).continuous) (fun n ↦ hc (hgn n) p) hz0 hg0 (hdir p)).sub
+    (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) (hB' p) hK
+      (fun n ↦ (hgn n).continuous) (fun n ↦ hc (hgn n) q) hz0 hg0 (hdir q))
   rw [integral_sub (hint hv hvc hB.continuous (hc hv p) q)
       (hint hv hvc hB.continuous (hc hv q) p),
     integral_sub (hint hv hvc (hB' q) hv.continuous p) (hint hv hvc (hB' p) hv.continuous q)]
