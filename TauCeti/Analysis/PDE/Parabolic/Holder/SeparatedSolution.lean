@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Solvability
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Bilinear
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.SpaceIndependent
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.TimeIndependent
+public import TauCeti.Analysis.PDE.Ellipticity.Holder
 
 /-!
 # Separated solutions in parabolic Hölder spaces

@@ -8,10 +8,8 @@ module
 public import TauCeti.Analysis.Holder.Normed
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Normed.Operator.Holder
-import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -23,7 +21,6 @@ the vector `∑ᵢ bⁱ(p) eᵢ`. This file bounds the trace of that matrix and 
 by the supremum-plus-Hölder norms of the coefficients, uniformly in `p`, and bounds each
 coefficient entrywise in the same way. Along the segment from constant coefficients `M` to `a`,
 the coefficient matrix at `p` is the corresponding point of the segment from `M` to `(aⁱʲ(p))`.
-The constant scalar coefficients `θ I` have quadratic form `θ ‖ξ‖²` at every point.
 It also bounds the Hölder constant of the pairing `∑ᵢⱼ aⁱʲ H(eᵢ, eⱼ)` of a Hölder coefficient
 matrix with a Hölder field `H` of bilinear maps, such as a Hessian.
 
@@ -33,11 +30,9 @@ matrix with a Hölder field `H` of bilinear maps, such as a Hessian.
 * `TauCeti.HolderSpace.norm_sum_apply_smul_single_le_sum_norm`: `‖∑ᵢ bⁱ(p) eᵢ‖ ≤ ∑ᵢ ‖bⁱ‖`.
 * `TauCeti.HolderSpace.abs_apply_le_sum_sum_norm`, `TauCeti.HolderSpace.abs_apply_le_sum_norm`:
   the entrywise bounds `|aⁱʲ(p)| ≤ ∑ᵢ ∑ⱼ ‖aⁱʲ‖` and `|bⁱ(p)| ≤ ∑ᵢ ‖bⁱ‖`.
-* `TauCeti.HolderSpace.of_const_apply`: the matrix at `p` of constant coefficients `M` is `M`.
+* `Matrix.of_holderSpaceConst_apply`: the matrix at `p` of constant coefficients `M` is `M`.
 * `TauCeti.HolderSpace.of_lineMap_const_apply`: the matrix of `(1 - t) M + t a` at `p` is
   `(1 - t) M + t (aⁱʲ(p))`.
-* `TauCeti.HolderSpace.toQuadraticForm'_const_smul_one`: the quadratic form of the constant
-  coefficient matrix `θ I` is `θ ‖ξ‖²`.
 * `TauCeti.holderOnWith_sum_sum_mul_apply_single`: the Hölder bound for `∑ᵢⱼ aⁱʲ H(eᵢ, eⱼ)` on a
   set, from Hölder constants and bounds of `a` and `H`.
 -/
@@ -79,7 +74,9 @@ theorem abs_apply_le_sum_sum_norm (a : ι → ι → HolderSpace α X ℝ) (p : 
 
 omit [Fintype ι] in
 /-- The matrix at `p` of the constant coefficients with values `M` is `M`. -/
-theorem of_const_apply (M : Matrix ι ι ℝ) (p : X) :
+@[simp]
+theorem _root_.Matrix.of_holderSpaceConst_apply {κ Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] (M : Matrix ι κ Y) (p : X) :
     (Matrix.of fun i j ↦ const (α := α) (M i j) p) = M := by
   ext i j
   simp
@@ -94,14 +91,6 @@ theorem of_lineMap_const_apply (M : Matrix ι ι ℝ) (a : ι → ι → HolderS
       AffineMap.lineMap M (Matrix.of fun i j ↦ a i j p) t := by
   ext i j
   simp [AffineMap.lineMap_apply_module]
-
-/-- The scalar coefficient matrix `θ I` has quadratic form `θ ‖ξ‖²` at every point. So for `θ > 0`
-it is uniformly elliptic, and both ellipticity bounds hold with constant `θ`. -/
-theorem toQuadraticForm'_const_smul_one [DecidableEq ι] (θ : ℝ) (p : X)
-    (ξ : EuclideanSpace ℝ ι) :
-    (Matrix.of fun i j ↦
-      const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p).toQuadraticForm' ξ = θ * ‖ξ‖ ^ 2 := by
-  rw [of_const_apply, PDE.toQuadraticForm'_smul_one]
 
 end TauCeti.HolderSpace
 
