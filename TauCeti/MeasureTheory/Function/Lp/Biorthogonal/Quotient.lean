@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
-public import TauCeti.Basic.Real.ConjExponents
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Bochner representatives modulo the common moment kernel
@@ -42,39 +40,7 @@ variable {Ω ι 𝕜 X : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {μ : Measure Ω} {p : ℝ≥0∞}
   [Fact (1 ≤ p)] {a b : ι → Ω → 𝕜}
 
-/-- The Bochner pairing takes the density exponent first. -/
-private local instance : p.conjExponent.HolderConjugate p :=
-  (inferInstance : p.HolderConjugate _).symm
-
-/-- The Bochner pairing restricted to finite coefficient sums with scalar coordinates `a`. -/
-def finiteDualRestriction (ha : ∀ i, MemLp (a i) p μ) :
-    Lp (StrongDual 𝕜 X) p.conjExponent μ →L[𝕜]
-      StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) ha)) :=
-  (ContinuousLinearMap.precomp 𝕜 (LinearMap.range (synthesisLp ha)).subtypeL).comp
-    (bochnerDualMap 𝕜 X μ p p.conjExponent)
-
 variable (ha : ∀ i, MemLp (a i) p μ)
-
-/-- A density acts on a coefficient sum by the integral pairing. -/
-@[simp]
-theorem finiteDualRestriction_apply (F : Lp (StrongDual 𝕜 X) p.conjExponent μ)
-    (u : LinearMap.range (synthesisLp (X := X) ha)) :
-    finiteDualRestriction ha F u = ∫ ω, F ω (u.val ω) ∂μ :=
-  bochnerDualMap_apply F u.val
-
-/-- The coordinates of the restricted functional are the moments of its density. -/
-@[simp]
-theorem finiteDualCoordinates_finiteDualRestriction
-    (F : Lp (StrongDual 𝕜 X) p.conjExponent μ) (i : ι) :
-    finiteDualCoordinates ha (finiteDualRestriction ha F) i = ∫ ω, a i ω • F ω ∂μ := by
-  classical
-  ext x
-  simp only [finiteDualCoordinates_apply, synthesisLpSingle_apply, finiteDualRestriction,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply, Submodule.subtypeL_apply,
-    LinearMap.rangeRestrict, LinearMap.codRestrict_apply, synthesisLp_single]
-  rw [bochnerDualMap_apply_of_ae_eq .rfl ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp,
-    ContinuousLinearMap.integral_apply ((ha i).integrable_smul (Lp.memLp F))]
-  simp
 
 /-- A density represents a given functional exactly when its moments are the coordinates
 of that functional. -/
@@ -108,9 +74,8 @@ theorem finiteDualRestriction_toLp_eq_iff {F : Ω → StrongDual 𝕜 X}
     (Φ : StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) ha))) :
     finiteDualRestriction ha (hF.toLp F) = Φ ↔
       ∀ i, ∫ ω, a i ω • F ω ∂μ = finiteDualCoordinates ha Φ i := by
-  rw [finiteDualRestriction_eq_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [integral_congr_ae (hF.coeFn_toLp.mono fun ω hω ↦ congrArg (a i ω • ·) hω)]
+  rw [← (finiteDualCoordinates_injective ha).eq_iff, funext_iff]
+  simp only [finiteDualCoordinates_finiteDualRestriction_toLp]
 
 namespace BiorthogonalAt
 
