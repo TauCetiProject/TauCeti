@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.WeakBialgebra.CounitalSubalgebra
+public import TauCeti.RingTheory.SeparabilityIdempotent
 import Mathlib.Algebra.Module.BigOperators
 
 /-!
@@ -16,9 +17,11 @@ and `tᵢ` in the target base. The pairing `ε(s t)` recovers each base from thi
 Contracting in the opposite order gives the inverse of each restricted counital map.
 For example, the inverse of `ε_t` on the source base sends `a` to `∑ᵢ ε(tᵢ a) sᵢ`.
 These formulas let us work inside the tensor squares of the bases without any flatness assumption.
+Their products are one by multiplicativity of the coproduct, so both bases are separable
+already for a weak bialgebra.
 
 See G. Böhm, F. Nill and K. Szlachányi, *Weak Hopf algebras I: Integral theory and
-C*-structure*, §2.2 and Theorem 2.10.
+C*-structure*, §2.2, Theorem 2.10 and Proposition 2.11.
 -/
 
 public section
@@ -28,74 +31,6 @@ open Coalgebra TensorProduct
 namespace TauCeti.WeakBialgebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
-
-/-- A target projection at the right end of a product disappears under the counit. -/
-@[simp]
-theorem counit_mul_targetCounit (a b : A) :
-    counit (R := R) (a * targetCounit R b) = counit (a * b) := by
-  simpa [targetCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.mul_sum, Finset.sum_mul,
-    mul_smul_comm] using (counit_mul_mul_swap (R := R) a 1 b).symm
-
-/-- A source projection at the left end of a product disappears under the counit. -/
-@[simp]
-theorem counit_sourceCounit_mul (a b : A) :
-    counit (R := R) (sourceCounit R a * b) = counit (a * b) := by
-  simpa [sourceCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.mul_sum, Finset.sum_mul,
-    smul_mul_assoc, mul_comm] using (counit_mul_mul_swap (R := R) a 1 b).symm
-
-/-- The target projection defines the action on the target base. -/
-@[simp]
-theorem targetCounit_mul_targetCounit (a b : A) :
-    targetCounit R (a * targetCounit R b) = targetCounit R (a * b) := by
-  rw [targetCounit_apply, targetCounit_apply (a * b)]
-  simp [← (ℛ R (1 : A)).eq, Finset.sum_mul, ← mul_assoc]
-
-/-- The source projection defines the right action on the source base. -/
-@[simp]
-theorem sourceCounit_sourceCounit_mul (a b : A) :
-    sourceCounit R (sourceCounit R a * b) = sourceCounit R (a * b) := by
-  rw [sourceCounit_apply, sourceCounit_apply (a * b)]
-  simp [← (ℛ R (1 : A)).eq, Finset.mul_sum, mul_assoc]
-
-/-- The target projection is linear for left multiplication by the target base. -/
-@[simp]
-theorem targetCounit_targetCounit_mul (a b : A) :
-    targetCounit R (targetCounit R a * b) = targetCounit R a * targetCounit R b := by
-  rw [← targetCounit_mul_targetCounit]
-  exact mem_targetSubalgebra_iff.mp ((targetSubalgebra R A).mul_mem (by simp) (by simp))
-
-/-- The source projection is linear for right multiplication by the source base. -/
-@[simp]
-theorem sourceCounit_mul_sourceCounit (a b : A) :
-    sourceCounit R (a * sourceCounit R b) = sourceCounit R a * sourceCounit R b := by
-  rw [← sourceCounit_sourceCounit_mul]
-  exact mem_sourceSubalgebra_iff.mp ((sourceSubalgebra R A).mul_mem (by simp) (by simp))
-
-variable (R A) in
-/-- The target projection with codomain restricted to the target base. -/
-def targetProjection : A →ₗ[R] targetSubalgebra R A :=
-  (targetCounit R).codRestrict (targetSubalgebra R A).toSubmodule fun x ↦
-    mem_targetSubalgebra_iff.mpr (targetCounit_targetCounit x)
-
-variable (R A) in
-/-- The source projection with codomain restricted to the source base. -/
-def sourceProjection : A →ₗ[R] sourceSubalgebra R A :=
-  (sourceCounit R).codRestrict (sourceSubalgebra R A).toSubmodule fun x ↦
-    mem_sourceSubalgebra_iff.mpr (sourceCounit_sourceCounit x)
-
-@[simp]
-theorem coe_targetProjection (a : A) : (targetProjection R A a : A) = targetCounit R a := (rfl)
-
-@[simp]
-theorem coe_sourceProjection (a : A) : (sourceProjection R A a : A) = sourceCounit R a := (rfl)
-
-@[simp]
-theorem targetProjection_coe (a : targetSubalgebra R A) : targetProjection R A a = a :=
-  Subtype.ext (targetCounit_coe a)
-
-@[simp]
-theorem sourceProjection_coe (a : sourceSubalgebra R A) : sourceProjection R A a = a :=
-  Subtype.ext (sourceCounit_coe a)
 
 variable (R A) in
 /-- The coproduct of the unit admits an expansion with the two legs in their respective
@@ -175,34 +110,26 @@ theorem bijOn_targetCounit :
     Set.BijOn (targetCounit R) (↑(sourceSubalgebra R A) : Set A)
       (↑(targetSubalgebra R A) : Set A) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
-  refine ⟨fun a _ ↦ mem_targetSubalgebra_iff.mpr (by simp), ?_, ?_⟩
-  · intro a ha b hb h
-    have e := sum_counit_mul_targetCounit_smul hd ⟨a, ha⟩
-    rw [h, sum_counit_mul_targetCounit_smul hd ⟨b, hb⟩] at e
-    exact (congrArg Subtype.val e).symm
+  let g (a : A) := ∑ i ∈ I, counit (R := R) ((t i : A) * a) • s i
+  refine Set.InvOn.bijOn (f' := fun a ↦ (g a : A)) ⟨?_, ?_⟩
+    (fun _ _ ↦ mem_targetSubalgebra_iff.mpr (by simp)) (fun a _ ↦ (g a).property)
+  · exact fun a ha ↦ congrArg Subtype.val (sum_counit_mul_targetCounit_smul hd ⟨a, ha⟩)
   · intro a ha
-    let b := ∑ i ∈ I, counit (R := R) ((t i : A) * a) • s i
-    refine ⟨b, b.property, ?_⟩
-    have e : targetProjection R A b = targetProjection R A a := by
-      simp [b, sum_counit_mul_smul_targetProjection hd]
-    simpa only [coe_targetProjection, mem_targetSubalgebra_iff.mp ha] using congrArg Subtype.val e
+    simpa [g, mem_targetSubalgebra_iff.mp ha] using
+      congrArg Subtype.val (sum_counit_mul_smul_targetProjection hd a)
 
 /-- The source counital map restricts to a bijection from the target base to the source. -/
 theorem bijOn_sourceCounit :
     Set.BijOn (sourceCounit R) (↑(targetSubalgebra R A) : Set A)
       (↑(sourceSubalgebra R A) : Set A) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
-  refine ⟨fun a _ ↦ mem_sourceSubalgebra_iff.mpr (by simp), ?_, ?_⟩
-  · intro a ha b hb h
-    have e := sum_counit_sourceCounit_mul_smul hd ⟨a, ha⟩
-    rw [h, sum_counit_sourceCounit_mul_smul hd ⟨b, hb⟩] at e
-    exact (congrArg Subtype.val e).symm
+  let g (a : A) := ∑ i ∈ I, counit (R := R) (a * (s i : A)) • t i
+  refine Set.InvOn.bijOn (f' := fun a ↦ (g a : A)) ⟨?_, ?_⟩
+    (fun _ _ ↦ mem_sourceSubalgebra_iff.mpr (by simp)) (fun a _ ↦ (g a).property)
+  · exact fun a ha ↦ congrArg Subtype.val (sum_counit_sourceCounit_mul_smul hd ⟨a, ha⟩)
   · intro a ha
-    let b := ∑ i ∈ I, counit (R := R) (a * (s i : A)) • t i
-    refine ⟨b, b.property, ?_⟩
-    have e : sourceProjection R A b = sourceProjection R A a := by
-      simp [b, sum_counit_mul_smul_sourceProjection hd]
-    simpa only [coe_sourceProjection, mem_sourceSubalgebra_iff.mp ha] using congrArg Subtype.val e
+    simpa [g, mem_sourceSubalgebra_iff.mp ha] using
+      congrArg Subtype.val (sum_counit_mul_smul_sourceProjection hd a)
 
 variable (R A) in
 /-- The dual tensor of the counit pairing on the target base. -/
@@ -239,33 +166,64 @@ theorem sourceTensor_eq_sum :
 
 end Expansion
 
+-- Both bases use the same two reconstructions for the restriction of the counit.
+private theorem tmul_one_mul_sum_of_counit {B : Subalgebra R A} {ι : Type*}
+    (I : Finset ι) (x y : ι → B)
+    (hx : ∀ b : B, ∑ i ∈ I, counit (R := R) ((y i : A) * b) • x i = b)
+    (hy : ∀ b : B, ∑ i ∈ I, counit (R := R) ((b : A) * x i) • y i = b) (a : B) :
+    (a ⊗ₜ[R] 1) * (∑ i ∈ I, x i ⊗ₜ[R] y i) =
+      (∑ i ∈ I, x i ⊗ₜ[R] y i) * (1 ⊗ₜ[R] a) := by
+  rw [Finset.mul_sum, Finset.sum_mul]
+  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+  conv_lhs => arg 2; ext i; rw [← hx (a * x i), sum_tmul]
+  conv_rhs => arg 2; ext i; rw [← hy (y i * a), tmul_sum]
+  rw [Finset.sum_comm]
+  simp only [smul_tmul, Subalgebra.coe_mul, mul_assoc]
+
 /-- The target tensor commutes with the target base in the bimodule sense. -/
 theorem tmul_one_mul_targetTensor (a : targetSubalgebra R A) :
     (a ⊗ₜ[R] 1) * targetTensor R A = targetTensor R A * (1 ⊗ₜ[R] a) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
-  rw [targetTensor_eq_sum hd, Finset.mul_sum, Finset.sum_mul]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  -- Expand the first leg on the left and the second leg on the right.
-  have hx (b : targetSubalgebra R A) := (sum_counit_mul_smul_targetProjection hd (b : A)).trans
-    (targetProjection_coe b)
-  conv_lhs => arg 2; ext i; rw [← hx (a * _), sum_tmul]
-  conv_rhs => arg 2; ext j; rw [← sum_counit_sourceCounit_mul_smul hd (t j * a), tmul_sum]
-  rw [Finset.sum_comm]
-  simp only [smul_tmul, Subalgebra.coe_mul, coe_targetProjection, ← mul_assoc,
-    counit_mul_targetCounit, counit_sourceCounit_mul]
+  rw [targetTensor_eq_sum hd]
+  apply tmul_one_mul_sum_of_counit
+  · intro b
+    rw [sum_counit_mul_smul_targetProjection hd, targetProjection_coe]
+  · intro b
+    simpa using sum_counit_sourceCounit_mul_smul hd b
 
 /-- The source tensor commutes with the source base in the bimodule sense. -/
 theorem tmul_one_mul_sourceTensor (a : sourceSubalgebra R A) :
     (a ⊗ₜ[R] 1) * sourceTensor R A = sourceTensor R A * (1 ⊗ₜ[R] a) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
-  rw [sourceTensor_eq_sum hd, Finset.mul_sum, Finset.sum_mul]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  have hy (b : sourceSubalgebra R A) := (sum_counit_mul_smul_sourceProjection hd (b : A)).trans
-    (sourceProjection_coe b)
-  conv_lhs => arg 2; ext i; rw [← sum_counit_mul_targetCounit_smul hd (a * s i), sum_tmul]
-  conv_rhs => arg 2; ext j; rw [← hy (_ * a), tmul_sum]
-  rw [Finset.sum_comm]
-  simp only [smul_tmul, Subalgebra.coe_mul, coe_sourceProjection, mul_assoc,
-    counit_mul_targetCounit, counit_sourceCounit_mul]
+  rw [sourceTensor_eq_sum hd]
+  apply tmul_one_mul_sum_of_counit
+  · intro b
+    simpa using sum_counit_mul_targetCounit_smul hd b
+  · intro b
+    rw [sum_counit_mul_smul_sourceProjection hd, sourceProjection_coe]
+
+/-- The target base is separable with the dual tensor of its counit pairing. -/
+theorem isSeparabilityIdempotent_targetTensor :
+    IsSeparabilityIdempotent R (targetSubalgebra R A) (targetTensor R A) where
+  mul'_eq_one := by
+    obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
+    apply Subtype.ext
+    have h := congrArg (TensorProduct.lid R A) (rTensor_counit_comul (R := R) ((1 : A) * 1))
+    rw [comul_mul, mul_one, ← hd, Finset.mul_sum] at h
+    simpa [targetTensor_eq_sum hd, ← sum_counit_mul_smul_eq_targetProjection hd,
+      Finset.sum_mul, smul_mul_assoc] using h
+  tmul_one_mul_eq_mul_one_tmul := tmul_one_mul_targetTensor
+
+/-- The source base is separable with the dual tensor of its counit pairing. -/
+theorem isSeparabilityIdempotent_sourceTensor :
+    IsSeparabilityIdempotent R (sourceSubalgebra R A) (sourceTensor R A) where
+  mul'_eq_one := by
+    obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
+    apply Subtype.ext
+    have h := congrArg (TensorProduct.rid R A) (lTensor_counit_comul (R := R) ((1 : A) * 1))
+    rw [comul_mul, mul_one, ← hd, Finset.sum_mul] at h
+    simpa [sourceTensor_eq_sum hd, ← sum_counit_mul_smul_eq_sourceProjection hd,
+      Finset.mul_sum, mul_smul_comm] using h
+  tmul_one_mul_eq_mul_one_tmul := tmul_one_mul_sourceTensor
 
 end TauCeti.WeakBialgebra

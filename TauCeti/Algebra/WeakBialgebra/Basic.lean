@@ -178,6 +178,34 @@ theorem counit_sourceCounit (a : A) : counit (R := R) (sourceCounit R a) = couni
     | add x y hx hy => simp [mul_add, hx, hy]
   rw [sourceCounit_apply, h, ← counit_mul_mul_swap, mul_one, mul_one]
 
+/-- A target projection at the right end of a product disappears under the counit. -/
+@[simp]
+theorem counit_mul_targetCounit (a b : A) :
+    counit (R := R) (a * targetCounit R b) = counit (a * b) := by
+  simpa [targetCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.mul_sum, Finset.sum_mul,
+    mul_smul_comm] using (counit_mul_mul_swap (R := R) a 1 b).symm
+
+/-- A source projection at the left end of a product disappears under the counit. -/
+@[simp]
+theorem counit_sourceCounit_mul (a b : A) :
+    counit (R := R) (sourceCounit R a * b) = counit (a * b) := by
+  simpa [sourceCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.mul_sum, Finset.sum_mul,
+    smul_mul_assoc, mul_comm] using (counit_mul_mul_swap (R := R) a 1 b).symm
+
+/-- The target projection defines the action on the target base. -/
+@[simp]
+theorem targetCounit_mul_targetCounit (a b : A) :
+    targetCounit R (a * targetCounit R b) = targetCounit R (a * b) := by
+  rw [targetCounit_apply, targetCounit_apply (a * b)]
+  simp [← (ℛ R (1 : A)).eq, Finset.sum_mul, ← mul_assoc]
+
+/-- The source projection defines the right action on the source base. -/
+@[simp]
+theorem sourceCounit_sourceCounit_mul (a b : A) :
+    sourceCounit R (sourceCounit R a * b) = sourceCounit R (a * b) := by
+  rw [sourceCounit_apply, sourceCounit_apply (a * b)]
+  simp [← (ℛ R (1 : A)).eq, Finset.mul_sum, mul_assoc]
+
 /-- The second tensor factor of `Δ(1)` lies in the image of the target counital map:
 `1₁ ⊗ ε_t(1₂) = 1₁ ⊗ 1₂`. -/
 theorem lTensor_targetCounit_comul_one :

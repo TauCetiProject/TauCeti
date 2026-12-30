@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.WeakBialgebra.BasePairing
 public import TauCeti.Algebra.WeakHopfAlgebra.Basic
-public import TauCeti.RingTheory.SeparabilityIdempotent
-import Mathlib.RingTheory.Coalgebra.Convolution
 
 /-!
 # Separability of the bases of a weak Hopf algebra
@@ -32,19 +30,6 @@ namespace TauCeti.WeakHopfAlgebra
 open WeakBialgebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakHopfAlgebra R A]
-
-open WithConv in
-/-- The third antipode axiom in the form `S(a₁) ε_t(a₂) = S(a)`. -/
-theorem mul_map_antipode_targetCounit_comul_apply (a : A) :
-    LinearMap.mul' R A (map (antipode R) (targetCounit R) (comul a)) = antipode R a := by
-  have h := mul_assoc (toConv (antipode R (A := A))) (toConv LinearMap.id)
-    (toConv (antipode R))
-  rw [LinearMap.convMul_def (toConv (antipode R (A := A))) (toConv LinearMap.id),
-    LinearMap.convMul_def (toConv LinearMap.id)] at h
-  simp only [← LinearMap.lTensor_def, ← LinearMap.rTensor_def,
-    mul_antipode_rTensor_comul, mul_antipode_lTensor_comul] at h
-  simpa only [LinearMap.convMul_apply, ofConv_toConv, mul_map_sourceCounit_antipode_comul_apply]
-    using (congr($h a)).symm
 
 /-- On the source base the antipode is the target counital map. -/
 @[simp]
@@ -99,21 +84,48 @@ theorem bijOn_antipode_targetSubalgebra :
 theorem antipode_mul_of_mem_sourceSubalgebra {a b : A}
     (ha : a ∈ sourceSubalgebra R A) (hb : b ∈ sourceSubalgebra R A) :
     antipode R (a * b) = antipode R b * antipode R a := by
-  have hc := commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra ha
-    (show targetCounit R b ∈ targetSubalgebra R A by simp)
   rw [antipode_coe_sourceSubalgebra ⟨a * b, (sourceSubalgebra R A).mul_mem ha hb⟩,
-    antipode_coe_sourceSubalgebra ⟨a, ha⟩, antipode_coe_sourceSubalgebra ⟨b, hb⟩]
-  rw [← targetCounit_mul_targetCounit, hc.eq, targetCounit_targetCounit_mul]
+    antipode_coe_sourceSubalgebra ⟨a, ha⟩, antipode_coe_sourceSubalgebra ⟨b, hb⟩,
+    targetCounit_mul_of_mem_sourceSubalgebra ha]
 
 /-- The antipode reverses multiplication on the target base. -/
 theorem antipode_mul_of_mem_targetSubalgebra {a b : A}
     (ha : a ∈ targetSubalgebra R A) (hb : b ∈ targetSubalgebra R A) :
     antipode R (a * b) = antipode R b * antipode R a := by
-  have hc := commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra
-    (show sourceCounit R a ∈ sourceSubalgebra R A by simp) hb
   rw [antipode_coe_targetSubalgebra ⟨a * b, (targetSubalgebra R A).mul_mem ha hb⟩,
-    antipode_coe_targetSubalgebra ⟨a, ha⟩, antipode_coe_targetSubalgebra ⟨b, hb⟩]
-  rw [← sourceCounit_sourceCounit_mul, hc.eq, sourceCounit_mul_sourceCounit]
+    antipode_coe_targetSubalgebra ⟨a, ha⟩, antipode_coe_targetSubalgebra ⟨b, hb⟩,
+    sourceCounit_mul_of_mem_targetSubalgebra hb]
+
+open MulOpposite
+
+private noncomputable def antipodeRestrict (B C : Subalgebra R A)
+    (h : Set.BijOn (antipode R) (↑B : Set A) (↑C : Set A))
+    (hmul : ∀ {a b : A}, a ∈ B → b ∈ B → antipode R (a * b) = antipode R b * antipode R a) :
+    B ≃ₐ[R] Cᵐᵒᵖ :=
+  let f : B →ₗ[R] C := (antipode R).restrict (p := B.toSubmodule) (q := C.toSubmodule)
+    fun _ ha ↦ h.mapsTo ha
+  AlgEquiv.ofLinearEquiv ((LinearEquiv.ofBijective f h.bijective).trans (opLinearEquiv R))
+    fun a b ↦ congrArg op (Subtype.ext (hmul a.property b.property))
+
+variable (R A) in
+/-- The antipode as an anti-isomorphism from the source base to the target base. -/
+noncomputable def antipodeSourceAlgEquiv :
+    sourceSubalgebra R A ≃ₐ[R] (↥(targetSubalgebra R A))ᵐᵒᵖ :=
+  antipodeRestrict _ _ bijOn_antipode_sourceSubalgebra antipode_mul_of_mem_sourceSubalgebra
+
+@[simp]
+theorem coe_unop_antipodeSourceAlgEquiv_apply (a : sourceSubalgebra R A) :
+    (↑(unop (antipodeSourceAlgEquiv R A a)) : A) = antipode R (a : A) := (rfl)
+
+variable (R A) in
+/-- The antipode as an anti-isomorphism from the target base to the source base. -/
+noncomputable def antipodeTargetAlgEquiv :
+    targetSubalgebra R A ≃ₐ[R] (↥(sourceSubalgebra R A))ᵐᵒᵖ :=
+  antipodeRestrict _ _ bijOn_antipode_targetSubalgebra antipode_mul_of_mem_targetSubalgebra
+
+@[simp]
+theorem coe_unop_antipodeTargetAlgEquiv_apply (a : targetSubalgebra R A) :
+    (↑(unop (antipodeTargetAlgEquiv R A a)) : A) = antipode R (a : A) := (rfl)
 
 /-- In the ambient tensor square the target tensor is `S(1₁) ⊗ 1₂`. -/
 @[simp]
@@ -130,21 +142,5 @@ theorem map_val_sourceTensor :
       (sourceTensor R A) = (antipode R).lTensor A (comul (R := R) (1 : A)) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
   simp [sourceTensor_eq_sum hd, ← hd]
-
-/-- The target base is separable, with separability tensor `S(1₁) ⊗ 1₂`. -/
-theorem isSeparabilityIdempotent_targetTensor :
-    IsSeparabilityIdempotent R (targetSubalgebra R A) (targetTensor R A) where
-  mul'_eq_one := by
-    apply Subtype.ext
-    simpa using LinearMap.congr_fun (targetSubalgebra R A).val.comp_mul' (targetTensor R A)
-  tmul_one_mul_eq_mul_one_tmul := tmul_one_mul_targetTensor
-
-/-- The source base is separable, with separability tensor `1₁ ⊗ S(1₂)`. -/
-theorem isSeparabilityIdempotent_sourceTensor :
-    IsSeparabilityIdempotent R (sourceSubalgebra R A) (sourceTensor R A) where
-  mul'_eq_one := by
-    apply Subtype.ext
-    simpa using LinearMap.congr_fun (sourceSubalgebra R A).val.comp_mul' (sourceTensor R A)
-  tmul_one_mul_eq_mul_one_tmul := tmul_one_mul_sourceTensor
 
 end TauCeti.WeakHopfAlgebra

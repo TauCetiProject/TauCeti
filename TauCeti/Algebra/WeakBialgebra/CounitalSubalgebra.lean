@@ -158,6 +158,46 @@ theorem targetCounit_coe (x : targetSubalgebra R A) :
 theorem sourceCounit_coe (x : sourceSubalgebra R A) :
     sourceCounit R (x : A) = x := mem_sourceSubalgebra_iff.mp x.property
 
+/-- The target projection is linear for left multiplication by the target base. -/
+@[simp]
+theorem targetCounit_targetCounit_mul (a b : A) :
+    targetCounit R (targetCounit R a * b) = targetCounit R a * targetCounit R b := by
+  rw [← targetCounit_mul_targetCounit]
+  exact mem_targetSubalgebra_iff.mp ((targetSubalgebra R A).mul_mem (by simp) (by simp))
+
+/-- The source projection is linear for right multiplication by the source base. -/
+@[simp]
+theorem sourceCounit_mul_sourceCounit (a b : A) :
+    sourceCounit R (a * sourceCounit R b) = sourceCounit R a * sourceCounit R b := by
+  rw [← sourceCounit_sourceCounit_mul]
+  exact mem_sourceSubalgebra_iff.mp ((sourceSubalgebra R A).mul_mem (by simp) (by simp))
+
+variable (R A) in
+/-- The target projection with codomain restricted to the target base. -/
+def targetProjection : A →ₗ[R] targetSubalgebra R A :=
+  (targetCounit R).codRestrict (targetSubalgebra R A).toSubmodule fun x ↦
+    mem_targetSubalgebra_iff.mpr (targetCounit_targetCounit x)
+
+variable (R A) in
+/-- The source projection with codomain restricted to the source base. -/
+def sourceProjection : A →ₗ[R] sourceSubalgebra R A :=
+  (sourceCounit R).codRestrict (sourceSubalgebra R A).toSubmodule fun x ↦
+    mem_sourceSubalgebra_iff.mpr (sourceCounit_sourceCounit x)
+
+@[simp]
+theorem coe_targetProjection (a : A) : (targetProjection R A a : A) = targetCounit R a := (rfl)
+
+@[simp]
+theorem coe_sourceProjection (a : A) : (sourceProjection R A a : A) = sourceCounit R a := (rfl)
+
+@[simp]
+theorem targetProjection_coe (a : targetSubalgebra R A) : targetProjection R A a = a :=
+  Subtype.ext (targetCounit_coe a)
+
+@[simp]
+theorem sourceProjection_coe (a : sourceSubalgebra R A) : sourceProjection R A a = a :=
+  Subtype.ext (sourceCounit_coe a)
+
 /-- Source and target counital elements commute. -/
 theorem commute_sourceCounit_targetCounit (a b : A) :
     Commute (sourceCounit R a) (targetCounit R b) := by
@@ -173,5 +213,19 @@ theorem commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra {x y : A}
     (hx : x ∈ sourceSubalgebra R A) (hy : y ∈ targetSubalgebra R A) : Commute x y := by
   simpa only [mem_sourceSubalgebra_iff.mp hx, mem_targetSubalgebra_iff.mp hy] using
     commute_sourceCounit_targetCounit (R := R) x y
+
+/-- The target counital map reverses products with a source element on the left. -/
+theorem targetCounit_mul_of_mem_sourceSubalgebra {a b : A} (ha : a ∈ sourceSubalgebra R A) :
+    targetCounit R (a * b) = targetCounit R b * targetCounit R a := by
+  have hc := commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra ha
+    (show targetCounit R b ∈ targetSubalgebra R A by simp)
+  rw [← targetCounit_mul_targetCounit, hc.eq, targetCounit_targetCounit_mul]
+
+/-- The source counital map reverses products with a target element on the right. -/
+theorem sourceCounit_mul_of_mem_targetSubalgebra {a b : A} (hb : b ∈ targetSubalgebra R A) :
+    sourceCounit R (a * b) = sourceCounit R b * sourceCounit R a := by
+  have hc := commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra
+    (show sourceCounit R a ∈ sourceSubalgebra R A by simp) hb
+  rw [← sourceCounit_sourceCounit_mul, hc.eq, sourceCounit_mul_sourceCounit]
 
 end TauCeti.WeakBialgebra

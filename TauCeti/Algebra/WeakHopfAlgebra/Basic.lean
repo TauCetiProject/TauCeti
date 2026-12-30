@@ -121,6 +121,19 @@ theorem mul_map_sourceCounit_antipode_comul_apply (a : A) :
     LinearMap.mul' R A (map (sourceCounit R) (antipode R) (comul a)) = antipode R a := by
   rw [← mul_antipode_rTensor_comul, antipode_mul_mul_antipode_apply]
 
+open WithConv in
+/-- The third antipode axiom in the form `S(a₁) ε_t(a₂) = S(a)`. -/
+theorem mul_map_antipode_targetCounit_comul_apply (a : A) :
+    LinearMap.mul' R A (map (antipode R) (targetCounit R) (comul a)) = antipode R a := by
+  have h := mul_assoc (toConv (antipode R (A := A))) (toConv LinearMap.id)
+    (toConv (antipode R))
+  rw [LinearMap.convMul_def (toConv (antipode R (A := A))) (toConv LinearMap.id),
+    LinearMap.convMul_def (toConv LinearMap.id)] at h
+  simp only [← LinearMap.lTensor_def, ← LinearMap.rTensor_def,
+    mul_antipode_rTensor_comul, mul_antipode_lTensor_comul] at h
+  simpa only [LinearMap.convMul_apply, ofConv_toConv, mul_map_sourceCounit_antipode_comul_apply]
+    using (congr($h a)).symm
+
 /-- A weak Hopf algebra whose comultiplication and counit are unital is a Hopf algebra, with the
 same algebra, coalgebra and antipode. -/
 @[instance_reducible, expose]
