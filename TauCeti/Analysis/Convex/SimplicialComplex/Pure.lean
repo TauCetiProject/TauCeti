@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
-import Mathlib.Algebra.Order.Field.Pi
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 
@@ -56,14 +56,12 @@ private theorem exists_mem_faces_add_smul_mem (hK : K.faces.Finite) (hconv : Con
     by_cases hxu : x ∈ convexHull 𝕜 (u : Set E)
     · exact ⟨1, one_pos, fun ε hε _ ↦ h u u.property hxu ε hε⟩
     · exact u.val.finite_toSet.exists_pos_forall_add_smul_notMem_convexHull hxu _
-  choose δ hδ hδu using hstep
   have := hK.to_subtype
-  obtain ⟨η, hη, hηδ⟩ := Pi.exists_forall_pos_add_lt (x := fun _ ↦ 0) hδ
-  obtain ⟨ε, hε, hεη⟩ := exists_between (lt_min hη one_pos)
+  obtain ⟨δ, hδ, hδu⟩ := TauCeti.exists_pos_forall_of_forall_exists_pos hstep
+  obtain ⟨ε, hε, hεδ⟩ := exists_between (lt_min hδ one_pos)
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.1
-    (hconv.add_smul_sub_mem hx hy ⟨hε.le, (hεη.trans_le (min_le_right _ _)).le⟩)
-  refine hδu ⟨u, hu⟩ ε hε ?_ hxu
-  simpa using (hεη.trans_le (min_le_left _ _)).trans (by simpa using hηδ ⟨u, hu⟩)
+    (hconv.add_smul_sub_mem hx hy ⟨hε.le, (hεδ.trans_le (min_le_right _ _)).le⟩)
+  exact hδu ε hε (hεδ.trans_le (min_le_left _ _)) ⟨u, hu⟩ hxu
 
 /-- **A facet of a triangulation of a convex set spans the set.** In a complex with finitely many
 faces and convex underlying space, the affine span of a facet is that of the underlying space. -/
@@ -72,10 +70,15 @@ theorem affineSpan_eq_affineSpan_space_of_mem_facets (hK : K.faces.Finite)
     affineSpan 𝕜 (s : Set E) = affineSpan 𝕜 K.space := by
   refine (affineSpan_mono 𝕜 (K.subset_space hs.1)).antisymm (affineSpan_le.2 fun y hy ↦ ?_)
   -- Near its centroid `x`, the facet `s` contains the segment from `x` to `y`.
-  have hx := s.centroid_mem_convexHull (R := 𝕜) (K.nonempty_of_mem_faces hs.1)
+  have hne := K.nonempty_of_mem_faces hs.1
+  have hx := s.centroid_mem_convexHull (R := 𝕜) hne
   obtain ⟨u, hu, hxu, ε, hε, hεu⟩ :=
     exists_mem_faces_add_smul_mem hK hconv (K.convexHull_subset_space hs.1 hx) hy
-  obtain rfl := hs.2 hu (subset_of_centroid_mem_convexHull hs.1 hu hxu)
+  have hsu : s ⊆ u := fun v hv ↦ by
+    have hw := s.sum_centroidWeights_eq_one_of_nonempty 𝕜 hne
+    rw [Finset.centroid_def, s.affineCombination_eq_linear_combination _ _ hw] at hxu
+    exact mem_of_sum_smul_mem_convexHull hs.1 hu (by simp) hw hxu hv (by simp [hne.ne_empty])
+  obtain rfl := hs.2 hu hsu
   convert AffineMap.lineMap_mem ε⁻¹ (convexHull_subset_affineSpan _ hx)
     (convexHull_subset_affineSpan _ hεu) using 1
   simp [AffineMap.lineMap_apply, smul_smul, hε.ne']
