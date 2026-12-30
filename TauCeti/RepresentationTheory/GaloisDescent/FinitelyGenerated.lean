@@ -324,14 +324,12 @@ private theorem mem_span_of_adj_algebraic
     rw [Subgroup.comap_subtype, ← Subgroup.relIndex,
       relIndex_fixingSubgroup_eq_index_extendScalars hle, hadj]
     exact Subgroup.FiniteIndex.index_ne_zero
-  refine mem_span_invariants_of_finiteIndex (F := Ω) (τ := ρ.comp K.fixingSubgroup.subtype)
-    K.fixingSubgroup.subtype (adj K x).fixingSubgroup (fun g hg ↦ ?_)
+  exact mem_span_invariants_of_finiteIndex (F := Ω) (τ := ρ.comp K.fixingSubgroup.subtype)
+    K.fixingSubgroup.subtype (adj K x).fixingSubgroup
+    -- `IntermediateField.fixingSubgroup` and `fixedField` are by definition the fixing subgroup and
+    -- the fixed points of the action on `Ω`.
+    (fixingSubgroup_le ((le_fixedField_iff_le_fixingSubgroup _ _).2 le_rfl))
     (fun g a v ↦ by simpa [AlgEquiv.smul_def] using hsemi g a v) fun g hg ↦ mem_fixedBy.1 hw g hg
-  refine (mem_fixingSubgroup_iff _ g).2 fun a ha ↦ ?_
-  rw [← AlgEquiv.smul_def]
-  refine (_root_.mem_fixingSubgroup_iff _).1 hg a fun h ↦ ?_
-  rw [Subgroup.smul_def, AlgEquiv.smul_def]
-  exact (mem_fixingSubgroup_iff _ _).1 h.property a ha
 
 /-- **Semilinear descent from a finitely generated extension.** Let `E` be a field of characteristic
 zero, `Ω` an algebraically closed extension of `E` of infinite transcendence degree and `ρ` a
