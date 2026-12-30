@@ -256,9 +256,8 @@ private theorem heckeMellinKernel_sub_eq_integral (χ : Grossencharacter K 𝔪)
     simp only [mellinFactor, hdeg, χ.harmonicExponent_eq_zero_of_harmonicDegree_eq_zero hdeg,
       Nat.cast_zero, Finset.sum_const_zero, neg_zero, zero_div, Real.rpow_zero, Complex.ofReal_one,
       mul_one, h, one_mul]
-    simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_ofNat,
-      Complex.ofReal_natCast] using
-      congrArg Complex.ofReal (mellinConstant_eq_mul_surfaceHaar_real hD).symm
+    simpa only [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_ofNat,
+      Complex.ofReal_natCast] using (ofReal_mellinConstant_eq_mul_surfaceHaar_real hD).symm
   have hfin := surfaceHaar_preimage_lt_top hD.isBounded
   have hInt := integrableOn_surfaceIntegrand χ J hD.measurableSet hD.isBounded
     (div_pos hu (χ.heckeScale_pos J))
