@@ -183,10 +183,6 @@ theorem IsLeftMirabolicInvariant.upperUnitriangularGroupMap_mul (h : IsLeftMirab
   rw [UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_lastColumnEquiv]
   exact h v ξ g
 
-/-- The coordinates `i ≤ k` form an initial segment. -/
-private theorem le_of_le_of_le (k : Fin (n + 1)) : ∀ i j, i ≤ j → j ≤ k → i ≤ k :=
-  fun _ _ ↦ le_trans
-
 /-- **Periodicity of the constant term integrands.** For a function `φ` invariant under the
 upper-unitriangular matrices over `K`, the function `X ↦ φ ([[1, X], [0, 1]] g)` on the unipotent
 radical of a standard maximal parabolic subgroup is invariant under translation by rational
@@ -201,7 +197,7 @@ theorem apply_reindexGL_upperBlockGL_add_mul
       φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g) := by
   obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hR
   have h := hφ ⟨_, reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup
-    (le_of_le_of_le k.castSucc) T⟩ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K]
+    (fun _ _ ↦ le_trans) T⟩ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K]
       (upperBlockGL X) * g)
   rwa [UpperUnitriangularGroup.coe_map, GeneralLinearGroup.map_reindexGL,
     GeneralLinearGroup.map_upperBlockGL, ← mul_assoc, ← map_mul, ← upperBlockGL_add,
@@ -231,7 +227,8 @@ theorem lastColumnCoefficient_leftCornerGL_map_zero_mul (hK : ∀ ξ : K, ψ (al
     (hφ : IsLeftMirabolicInvariant φ) (γ : GL (Fin (n + 1)) K) (g : GL (Fin (n + 2)) 𝔸[K]) :
     lastColumnCoefficient ψ φ
         (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g) =
-      (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
+      (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
+        AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun x ↦
         (ψ ((algebraMap K 𝔸[K] ∘
           (γ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).row (Fin.last n)) ⬝ᵥ x) : ℂ)⁻¹ *
             φ (leftCornerGL 1 x * g) := by
@@ -239,7 +236,7 @@ theorem lastColumnCoefficient_leftCornerGL_map_zero_mul (hK : ∀ ξ : K, ψ (al
   rw [lastColumnCoefficient_def, ← quotientMean_comp_map_mulVec γ
     (F := fun x ↦ (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x *
       (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g)))
-    (fun x y hy ↦ by rw [addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+    (fun x y hy ↦ by rw [addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
       apply_leftCornerGL_add_mul hcol _ _ hy])]
   congr with x
   have h0 : algebraMap K 𝔸[K] ∘ (0 : Fin (n + 1) → K) = 0 := funext fun _ ↦ map_zero _
@@ -302,13 +299,13 @@ private theorem map_lastBlockEquiv_principalMatrixSubgroup :
     (principalMatrixSubgroup K {i // i ≤ (Fin.last n).castSucc}
       {i // ¬ i ≤ (Fin.last n).castSucc}).map (lastBlockEquiv (n := n) (A := 𝔸[K]) :
         Matrix _ _ 𝔸[K] →+ (Fin (n + 1) → 𝔸[K])) =
-        principalVectorSubgroup K (Fin (n + 1)) := by
+        AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K := by
   refine le_antisymm ?_ fun x hx ↦ ?_
   · rintro _ ⟨X, hX, rfl⟩
     obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hX
-    exact (mem_principalVectorSubgroup K).2 ⟨fun i ↦ T ⟨i.castSucc, castSucc_le_last i⟩
+    exact (mem_pi_principalSubgroup_iff K).2 ⟨fun i ↦ T ⟨i.castSucc, castSucc_le_last i⟩
       ⟨Fin.last (n + 1), not_last_le _⟩, funext fun i ↦ by simp [lastBlockEquiv_apply]⟩
-  · obtain ⟨ξ, rfl⟩ := (mem_principalVectorSubgroup K).1 hx
+  · obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
     refine ⟨_, (mem_principalMatrixSubgroup K).2
       ⟨.of fun i _ ↦ ξ (i.val.castPred (val_ne_last i)), rfl⟩, funext fun i ↦ ?_⟩
     simp [lastBlockEquiv_apply]
@@ -321,13 +318,14 @@ rational translations of the last column, vanishes: it is the constant term for 
 theorem quotientMean_leftCornerGL_one_mul_eq_zero (hcusp : HasVanishingConstantTerms φ)
     (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
     (g : GL (Fin (n + 2)) 𝔸[K]) :
-    (principalVectorSubgroup K (Fin (n + 1))).quotientMean
+    (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
       (fun x ↦ φ (leftCornerGL 1 x * g)) = 0 := by
   rw [← hcusp (Fin.last n) g]
   simp only [reindexGL_upperBlockGL_eq_leftCornerGL_one]
   have h := AddSubgroup.quotientMean_comp_continuousAddEquiv
     (principalMatrixSubgroup K {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc})
-    (principalVectorSubgroup K (Fin (n + 1))) (lastBlockEquiv (n := n) (A := 𝔸[K]))
+    (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K)
+    (lastBlockEquiv (n := n) (A := 𝔸[K]))
     map_lastBlockEquiv_principalMatrixSubgroup (F := fun x ↦ φ (leftCornerGL 1 x * g))
     fun x y hy ↦ apply_leftCornerGL_add_mul hφ 1 x hy g
   exact h.symm
@@ -378,7 +376,8 @@ private theorem continuous_blockGL [TopologicalSpace A] [ContinuousNeg A] :
 the part of the last column in the first block. -/
 private def columnMean (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) (g : GL (Fin (n + 2)) 𝔸[K])
     (X : Matrix {i // p i} {i // ¬ p i} 𝔸[K]) (x : Fin (n + 1) → 𝔸[K]) : ℂ :=
-  (principalVectorSubgroup K {i // p i}).quotientMean fun z ↦
+  (AddSubgroup.pi Set.univ fun _ : {i // p i} ↦
+    AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun z ↦
     φ (leftCornerGL (blockGL p X) (x + zeroExtend p z) * g)
 
 end Block
@@ -392,12 +391,12 @@ omit [DecidablePred p] in
 private theorem periodic_zeroExtend (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) (a : GL (Fin (n + 1)) 𝔸[K])
     (z : {i // p i} → 𝔸[K]) {y : {i // p i} → 𝔸[K]}
-    (hy : y ∈ principalVectorSubgroup K {i // p i}) :
+    (hy : y ∈ AddSubgroup.pi Set.univ fun _ : {i // p i} ↦ AdeleRing.principalSubgroup (𝓞 K) K) :
     φ (leftCornerGL a (x + zeroExtend p (z + y)) * g) =
       φ (leftCornerGL a (x + zeroExtend p z) * g) := by
   rw [map_add, ← add_assoc,
     apply_leftCornerGL_add_mul (apply_leftCornerGL_one_mul hφ) a _
-      (extendByZero_mem_principalVectorSubgroup _ hy)]
+      (extendByZero_mem_pi_principalSubgroup _ hy)]
 
 private theorem continuous_columnMean (hc : Continuous φ)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
@@ -413,7 +412,7 @@ private theorem continuous_columnMean (hc : Continuous φ)
 
 private theorem columnMean_add_right (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) {y : Fin (n + 1) → 𝔸[K]}
-    (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) :
+    (hy : y ∈ AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K) :
     columnMean p φ g X (x + y) = columnMean p φ g X x := by
   rw [columnMean, columnMean]
   congr with z
@@ -422,8 +421,10 @@ private theorem columnMean_add_right (hφ : ∀ (γ : upperUnitriangularGroup (F
 /-- Translating the variable `z` moves the column `x` to the right of the block. -/
 private theorem columnMean_eq (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) :
-    columnMean p φ g X x = (principalVectorSubgroup K {i // p i}).quotientMean fun z ↦
-      φ (leftCornerGL (blockGL p X) (zeroExtend p z) * (leftCornerGL 1 x * g)) := by
+    columnMean p φ g X x =
+      (AddSubgroup.pi Set.univ fun _ : {i // p i} ↦
+        AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun z ↦
+        φ (leftCornerGL (blockGL p X) (zeroExtend p z) * (leftCornerGL 1 x * g)) := by
   refine (AddSubgroup.quotientMean_comp_add_right _
     (fun z y ↦ periodic_zeroExtend p g x hφ (blockGL p X) z) (X *ᵥ fun j ↦ x j)).symm.trans ?_
   congr with z
@@ -468,29 +469,31 @@ private theorem lastColumnCoefficient_blockGL (hψ : Continuous ψ)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) (hlast : ¬ p (Fin.last n)) :
     lastColumnCoefficient ψ φ (leftCornerGL (blockGL p X) 0 * g) =
-      (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
+      (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
+        AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun x ↦
         (ψ (x (Fin.last n)) : ℂ)⁻¹ * columnMean p φ g X x := by
-  set H := principalVectorSubgroup K {i // p i}
+  set H := AddSubgroup.pi Set.univ fun _ : {i // p i} ↦ AdeleRing.principalSubgroup (𝓞 K) K
+  set Λ := AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K
   let F (x : Fin (n + 1) → 𝔸[K]) : ℂ :=
     (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL (blockGL p X) x * g)
-  have hF (x y) (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) : F (x + y) = F x := by
-    simp only [F, addChar_add_apply_of_mem_principalVectorSubgroup hK _ x hy,
+  have hF (x y) (hy : y ∈ Λ) : F (x + y) = F x := by
+    simp only [F, addChar_add_apply_of_mem_pi_principalSubgroup hK _ x hy,
       apply_leftCornerGL_add_mul (apply_leftCornerGL_one_mul hφ) _ x hy]
   have hFc : Continuous F := (continuous_char_inv hψ (continuous_apply _)).mul
     (hc.comp ((continuous_const.leftCornerGL continuous_id).mul continuous_const))
   calc lastColumnCoefficient ψ φ (leftCornerGL (blockGL p X) 0 * g)
-      = (principalVectorSubgroup K (Fin (n + 1))).quotientMean F := by
+      = Λ.quotientMean F := by
         rw [lastColumnCoefficient_def]
         congr with x
         simp [F, ← mul_assoc]
-    _ = H.quotientMean fun z ↦ (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
+    _ = H.quotientMean fun z ↦ Λ.quotientMean fun x ↦
           F (x + zeroExtend p z) := by
         simp only [AddSubgroup.quotientMean_comp_add_right _ hF, AddSubgroup.quotientMean_const]
-    _ = (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦ H.quotientMean fun z ↦
+    _ = Λ.quotientMean fun x ↦ H.quotientMean fun z ↦
           F (x + zeroExtend p z) :=
         AddSubgroup.quotientMean_quotientMean_swap _ _
           (fun z x y hy ↦ by
-            rw [map_add, ← add_assoc, hF _ _ (extendByZero_mem_principalVectorSubgroup _ hy)])
+            rw [map_add, ← add_assoc, hF _ _ (extendByZero_mem_pi_principalSubgroup _ hy)])
           (fun z x y hy ↦ by rw [add_right_comm, hF _ _ hy])
           (hFc.comp (continuous_snd.add
             ((Function.ExtendByZero.continuous_linearMap 𝔸[K] _).comp continuous_fst)))
@@ -526,10 +529,10 @@ private theorem blockSplit_mem
     {Y : Matrix {i // i ≤ k.castSucc.castSucc} {i // ¬ i ≤ k.castSucc.castSucc} 𝔸[K]}
     (hY : Y ∈ principalMatrixSubgroup K _ _) :
     blockSplit k Y ∈ (principalMatrixSubgroup K {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc}).prod
-      (principalVectorSubgroup K {i // i ≤ k.castSucc}) := by
+      (AddSubgroup.pi Set.univ fun _ ↦ AdeleRing.principalSubgroup (𝓞 K) K) := by
   obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hY
   exact ⟨(mem_principalMatrixSubgroup K).2 ⟨(blockSplit k T).1, by ext; simp [blockSplit_apply]⟩,
-    (mem_principalVectorSubgroup K).2 ⟨(blockSplit k T).2, by ext; simp [blockSplit_apply]⟩⟩
+    (mem_pi_principalSubgroup_iff K).2 ⟨(blockSplit k T).2, by ext; simp [blockSplit_apply]⟩⟩
 
 private theorem continuous_blockSplit [TopologicalSpace A] :
     Continuous (blockSplit (A := A) k) := by
@@ -577,12 +580,13 @@ private theorem quotientMean_columnMean (hc : Continuous φ)
       ((Function.ExtendByZero.continuous_linearMap 𝔸[K] _).comp continuous_snd)).mul
         continuous_const)
   have hGper (q r) (hr : r ∈ (principalMatrixSubgroup K {i // i ≤ k.castSucc}
-      {i // ¬ i ≤ k.castSucc}).prod (principalVectorSubgroup K {i // i ≤ k.castSucc})) :
+      {i // ¬ i ≤ k.castSucc}).prod
+        (AddSubgroup.pi Set.univ fun _ ↦ AdeleRing.principalSubgroup (𝓞 K) K)) :
       G (q + r) = G q := by
     simp only [G, Prod.fst_add, Prod.snd_add]
-    rw [blockGL_add_left _ g' q.1 (le_of_le_of_le _) hφ hr.1, map_add,
+    rw [blockGL_add_left _ g' q.1 (fun _ _ ↦ le_trans) hφ hr.1, map_add,
       apply_leftCornerGL_add_mul (apply_leftCornerGL_one_mul hφ) _ _
-        (extendByZero_mem_principalVectorSubgroup _ hr.2)]
+        (extendByZero_mem_pi_principalSubgroup _ hr.2)]
   refine (AddSubgroup.quotientMean_prod _ _ hGper hG).symm.trans ?_
   rw [← hcusp k.castSucc g']
   simp only [reindexGL_upperBlockGL_eq_leftCornerGL]
@@ -606,15 +610,16 @@ theorem hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul (h
   intro k h
   have hstep (X) : lastColumnCoefficient ψ φ (leftCornerGL
       ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * h) 0 * g) =
-      (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦ (ψ (x (Fin.last n)) : ℂ)⁻¹ *
-        columnMean (· ≤ k.castSucc) φ (leftCornerGL h 0 * g) X x := by
+      (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
+        AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun x ↦
+        (ψ (x (Fin.last n)) : ℂ)⁻¹ * columnMean (· ≤ k.castSucc) φ (leftCornerGL h 0 * g) X x := by
     rw [← lastColumnCoefficient_blockGL (· ≤ k.castSucc) _ X hψ hK hc hφ
       (Fin.castSucc_lt_last k).not_ge, ← mul_assoc, leftCornerGL_mul_leftCornerGL, mulVec_zero,
       add_zero, blockGL]
   simp only [hstep]
   rw [AddSubgroup.quotientMean_quotientMean_swap _ _
-    (fun X x R hR ↦ by rw [columnMean_add_left _ _ X x (le_of_le_of_le _) hφ hR])
-    (fun X x y hy ↦ by rw [addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+    (fun X x R hR ↦ by rw [columnMean_add_left _ _ X x (fun _ _ ↦ le_trans) hφ hR])
+    (fun X x y hy ↦ by rw [addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
       columnMean_add_right _ _ X x hφ hy])
     ((continuous_char_inv hψ ((continuous_apply _).comp continuous_snd)).mul
       (continuous_columnMean _ _ hc hφ))]

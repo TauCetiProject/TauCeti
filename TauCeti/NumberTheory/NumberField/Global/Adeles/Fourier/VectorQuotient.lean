@@ -48,15 +48,17 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 
 private theorem addChar_dotProduct_eq_one {ψ : AddChar 𝔸[K] Circle}
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (ξ : ι → K) {x : ι → 𝔸[K]}
-    (hx : x ∈ principalVectorSubgroup K ι) : ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) = 1 := by
-  obtain ⟨η, rfl⟩ := (mem_principalVectorSubgroup K).1 hx
+    (hx : x ∈ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) :
+    ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) = 1 := by
+  obtain ⟨η, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
   rw [← RingHom.map_dotProduct, hK]
 
 /-- The characters `x ↦ ψ (ξ ⬝ᵥ x)` of the compact group `𝔸^ι / K^ι`, indexed by the vectors `ξ`
 over `K`. -/
 noncomputable def vectorQuotientChar (ψ : AddChar 𝔸[K] Circle)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
-    AddChar (ι → K) (AddChar ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) Circle) where
+    AddChar (ι → K) (AddChar ((ι → 𝔸[K]) ⧸
+      AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) Circle) where
   toFun ξ := (ψ.compAddMonoidHom
     (dotProductBilin 𝔸[K] 𝔸[K] (algebraMap K 𝔸[K] ∘ ξ)).toAddMonoidHom).quotientLift _
       fun _ ↦ addChar_dotProduct_eq_one hK ξ
@@ -74,7 +76,8 @@ noncomputable def vectorQuotientChar (ψ : AddChar 𝔸[K] Circle)
 @[simp]
 theorem vectorQuotientChar_mk (ψ : AddChar 𝔸[K] Circle)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (ξ : ι → K) (x : ι → 𝔸[K]) :
-    vectorQuotientChar ψ hK ξ (x : _ ⧸ principalVectorSubgroup K ι) =
+    vectorQuotientChar ψ hK ξ
+        (x : _ ⧸ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) =
       ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) :=
   AddChar.quotientLift_mk _ _ (fun _ ↦ addChar_dotProduct_eq_one hK ξ) x
 
@@ -93,9 +96,11 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
     [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {ψ : AddChar 𝔸[K] Circle}
     (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {F : (ι → 𝔸[K]) → E} (hF : Continuous F)
-    (hper : ∀ x, ∀ h ∈ principalVectorSubgroup K ι, F (x + h) = F x)
-    (hmean : ∀ ξ : ι → K, (principalVectorSubgroup K ι).quotientMean
-      (fun x ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ • F x) = 0) : F = 0 := by
+    (hper : ∀ x, ∀ h ∈ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K,
+      F (x + h) = F x)
+    (hmean : ∀ ξ : ι → K,
+      (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
+        (fun x ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ • F x) = 0) : F = 0 := by
   have hχ := vectorQuotientChar_mk (ι := ι) ψ hK
   refine (vectorQuotientChar ψ hK).eq_zero_of_forall_quotientMean_addChar_smul_eq_zero
     (continuous_vectorQuotientChar hψ hK) (fun q hq ↦ ?_) hF hper fun ξ ↦ ?_
@@ -107,7 +112,7 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
       rwa [hχ, Function.comp_def, funext (Pi.apply_single (fun _ ↦ algebraMap K 𝔸[K])
         (fun _ ↦ map_zero _) i ξ), single_dotProduct] at h
     choose η hη using hx
-    exact (QuotientAddGroup.eq_zero_iff x).2 ((mem_principalVectorSubgroup K).2 ⟨η, funext hη⟩)
+    exact (QuotientAddGroup.eq_zero_iff x).2 ((mem_pi_principalSubgroup_iff K).2 ⟨η, funext hη⟩)
   · rw [← hmean (-ξ)]
     congr with x
     rw [hχ]

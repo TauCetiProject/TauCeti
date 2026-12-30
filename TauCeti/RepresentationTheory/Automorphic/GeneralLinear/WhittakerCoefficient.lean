@@ -252,14 +252,17 @@ theorem whittakerCoefficient_fin_one (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin
 of `x ↦ ψ(xₙ)⁻¹ φ([[1, x], [0, 1]] g)` over `𝔸ⁿ⁺¹ / Kⁿ⁺¹`, where `xₙ` is the last entry of `x`. -/
 def lastColumnCoefficient (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ)
     (g : GL (Fin (n + 2)) 𝔸[K]) : ℂ :=
-  (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
+  (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
+    AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun x ↦
     (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g)
 
 /-- The definition of the last column coefficient. -/
 theorem lastColumnCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ)
     (g : GL (Fin (n + 2)) 𝔸[K]) :
-    lastColumnCoefficient ψ φ g = (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
-      (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) :=
+    lastColumnCoefficient ψ φ g =
+      (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
+        AdeleRing.principalSubgroup (𝓞 K) K).quotientMean fun x ↦
+        (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) :=
   (rfl)
 
 /-- A function on `GL (n + 1)` over the adeles invariant under `N(K)` is invariant under rational
@@ -276,9 +279,10 @@ column, evaluated at `[[a, x], [0, 1]] g`, is invariant under translation of `x`
 theorem apply_leftCornerGL_add_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
     (hφ : ∀ (ξ : Fin n → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
     (a : GL (Fin n) 𝔸[K]) (x : Fin n → 𝔸[K]) {y : Fin n → 𝔸[K]}
-    (hy : y ∈ principalVectorSubgroup K (Fin n)) (g : GL (Fin (n + 1)) 𝔸[K]) :
+    (hy : y ∈ AddSubgroup.pi Set.univ fun _ : Fin n ↦ AdeleRing.principalSubgroup (𝓞 K) K)
+    (g : GL (Fin (n + 1)) 𝔸[K]) :
     φ (leftCornerGL a (x + y) * g) = φ (leftCornerGL a x * g) := by
-  obtain ⟨ξ, rfl⟩ := (mem_principalVectorSubgroup K).1 hy
+  obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
   rw [← hφ ξ (leftCornerGL a x * g), ← mul_assoc]
   simp
 
@@ -289,10 +293,10 @@ variable {φ φ₁ φ₂ : GL (Fin (n + 2)) 𝔸[K] → ℂ}
 private theorem lastColumnIntegrand_periodic (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
     (g : GL (Fin (n + 2)) 𝔸[K]) (x y : Fin (n + 1) → 𝔸[K])
-    (hy : y ∈ principalVectorSubgroup K (Fin (n + 1))) :
+    (hy : y ∈ AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K) :
     (ψ ((x + y) (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 (x + y) * g) =
       (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) := by
-  rw [addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+  rw [addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
     apply_leftCornerGL_add_mul hφ _ _ hy]
 
 private theorem continuous_uncurry_lastColumnIntegrand (hψ : Continuous ψ) (hc : Continuous φ) :
@@ -421,7 +425,7 @@ theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
     congr with v
     rw [AddSubgroup.quotientMean_const_mul]
   · intro v x y hy
-    rw [hsplit, hsplit, addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
+    rw [hsplit, hsplit, addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
       apply_leftCornerGL_add_mul hφ _ _ hy]
 
 end TauCeti.GlobalNumberFields

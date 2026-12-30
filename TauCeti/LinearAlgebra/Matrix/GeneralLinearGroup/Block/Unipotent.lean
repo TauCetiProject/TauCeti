@@ -111,7 +111,9 @@ variable {R S m k n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq 
   [DecidableEq k] [Fintype n] [DecidableEq n]
 
 /-- Applying a ring homomorphism to the entries of an invertible matrix commutes with relabelling
-its rows and columns along an equivalence `e`. -/
+its rows and columns along an equivalence `e`. This is `Matrix.GeneralLinearGroup.reindex_map` for
+`Equiv.reindexGL` instead of `Matrix.GeneralLinearGroup.reindex`; the body of `Equiv.reindexGL` is
+not exposed, so the two maps are not definitionally equal here. -/
 @[simp]
 theorem GeneralLinearGroup.map_reindexGL (f : R →+* S) (e : m ≃ n) (u : GL m R) :
     map f (e.reindexGL R u) = e.reindexGL S (map f u) := by

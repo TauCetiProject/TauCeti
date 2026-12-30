@@ -251,12 +251,12 @@ theorem setAverage_upperUnitriangularFundamentalDomain_succ {n : ℕ} {E : Type*
     (μ : Measure (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])) [μ.IsHaarMeasure]
     (ν : Measure (upperUnitriangularGroup (Fin n) 𝔸[K])) [ν.IsHaarMeasure]
     {f : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K] → E} (hc : Continuous f)
-    (hf : ∀ v x, ∀ h ∈ principalVectorSubgroup K (Fin n),
+    (hf : ∀ v x, ∀ h ∈ AddSubgroup.pi Set.univ fun _ : Fin n ↦ AdeleRing.principalSubgroup (𝓞 K) K,
       f (UpperUnitriangularGroup.lastColumnEquiv (v, x + h)) =
         f (UpperUnitriangularGroup.lastColumnEquiv (v, x))) :
     ⨍ u in upperUnitriangularFundamentalDomain K (Fin (n + 1)), f u ∂μ =
       ⨍ v in upperUnitriangularFundamentalDomain K (Fin n),
-        (principalVectorSubgroup K (Fin n)).quotientMean
+        (AddSubgroup.pi Set.univ fun _ : Fin n ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
           (fun x ↦ f (UpperUnitriangularGroup.lastColumnEquiv (v, x))) ∂ν := by
   set Φ := UpperUnitriangularGroup.lastColumnHomeomorph (R := 𝔸[K]) (n := n)
   have hΦ : ⇑Φ = UpperUnitriangularGroup.lastColumnEquiv :=
@@ -289,7 +289,7 @@ theorem setAverage_upperUnitriangularFundamentalDomain_succ {n : ℕ} {E : Type*
       (hρ ▸ ENNReal.mul_ne_top hν1 hl1) f,
     setAverage_map Φ.measurable.aemeasurable hc.aestronglyMeasurable hmeas, hpre, setAverage_prod]
   · congr with v
-    exact (quotientMean_principalVectorSubgroup_eq_setAverage lam
+    exact (quotientMean_pi_principalSubgroup_eq_setAverage lam
       (hc.comp (Φ.continuous.comp (.prodMk_right v))) (hf v)).symm
   · obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K n
     exact ((hc.comp Φ.continuous).continuousOn.integrableOn_compact (hC.prod h𝓓c)).mono_set
