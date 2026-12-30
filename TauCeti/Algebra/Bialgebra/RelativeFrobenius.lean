@@ -82,7 +82,7 @@ theorem relativeFrobeniusBialgHom_apply (x : TensorAlong (powRingHom k p hk) H) 
     relativeFrobeniusBialgHom hk H x = relativeFrobeniusAlgHom hk H x :=
   (rfl)
 
-@[simp]
+@[simp, grind =]
 theorem relativeFrobeniusBialgHom_tmul (c : k) (h : H) :
     relativeFrobeniusBialgHom hk H (tmul c h) = c • h ^ p :=
   relativeFrobeniusAlgHom_tmul hk c h

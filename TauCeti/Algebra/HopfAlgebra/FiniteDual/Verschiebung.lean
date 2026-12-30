@@ -82,7 +82,7 @@ variable {H}
 
 /-- The Verschiebung is the transpose of the relative Frobenius of the finite dual, for the pairing
 of `(H*)^(p)` with `H^(p)`. -/
-@[simp]
+@[simp, grind =]
 theorem tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom
     (x : TensorAlong (powRingHom k p hk) (ConvolutionDual k H)) (h : H) :
     ((powRingHom k p hk).tensorAlongConvolutionDualBialgEquiv H x).ofConv

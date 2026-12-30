@@ -61,7 +61,7 @@ def relativeFrobeniusAlgHom : TensorAlong (powRingHom k p hk) A →ₐ[k] A wher
 
 variable {A}
 
-@[simp]
+@[simp, grind =]
 theorem relativeFrobeniusAlgHom_tmul (c : k) (a : A) :
     relativeFrobeniusAlgHom hk A (tmul c a) = c • a ^ p := by
   rw [Algebra.smul_def, ← powRingHom_apply (natCast_eq_zero_of_algebra hk A)]

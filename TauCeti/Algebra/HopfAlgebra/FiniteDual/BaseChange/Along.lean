@@ -53,7 +53,7 @@ def _root_.RingHom.tensorAlongConvolutionDualBialgEquiv :
 
 variable {H}
 
-@[simp]
+@[simp, grind =]
 theorem _root_.RingHom.tensorAlongConvolutionDualBialgEquiv_tmul_apply_tmul (b c : B)
     (φ : ConvolutionDual A H) (h : H) :
     (f.tensorAlongConvolutionDualBialgEquiv H (tmul b φ)).ofConv (tmul c h) =
