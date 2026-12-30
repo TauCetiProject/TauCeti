@@ -288,7 +288,7 @@ theorem quasiIso_unstableCochainMap_of_isRepresenting [Countable ι] (h : hX.IsM
       simp)
   rw [augmentedPairingCochainMap_def] at key
   -- The critical points in the region `M` are the critical points, with the same matrix and chains.
-  have hcomp := gradedMatrixComplexReindexIso_hom_comp_gradedMatrixComplexToCubicalChains
+  have hcomp := gradedMatrixComplexIsoOfEquiv_hom_comp_gradedMatrixComplexToCubicalChains
     (m.augmentedMatrix (cubicalChainAugmentation (MooreLoopSpace PUnit.{u + 1} PUnit.unit) R))
     (fun _ _ ↦ m.augmentedMatrix_degree _) (m.augmentedMatrix_mul_self _)
     (fun x ↦ cubicalChainModuleLinearMap_mem _
@@ -303,7 +303,7 @@ theorem quasiIso_unstableCochainMap_of_isRepresenting [Countable ι] (h : hX.IsM
     (hX.unstableChain_mem hc Γ)
     (hX.cubicalChainModuleDifferential_unstableChain_eq_sum_augmentedMatrix hf hdense hθ hc Γ)
     (Equiv.subtypeUnivEquiv mem_univ) (fun _ ↦ rfl)
-    (hX.augmentedMatrix_barraudCorneaCocycle_eq_region hf hdense hθ hc)
+    (Matrix.ext (hX.augmentedMatrix_barraudCorneaCocycle_eq_region hf hdense hθ hc))
     (hX.unstableChain_eq_region hf hdense hc Γ h)
   rw [← hcomp] at key
   exact (quasiIso_iff_comp_left _ _).1 key

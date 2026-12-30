@@ -68,8 +68,9 @@ def mapTwistedCochainComplexIsoAugmentedCochainComplex :
     (m.map e).twistedCochainComplex (0 : R →ₗ[R] R)
         (isDGAlgebra_trivialGrading R).isDGRightModule ≅ m.augmentedCochainComplex e :=
   (m.map e).twistedCochainComplexIsoGradedMatrixComplex (fun _ ↦ rfl) ≪≫
-    gradedMatrixComplexReindexIso _ _ _ _ _ _ (.refl P) (fun _ ↦ rfl) fun x y ↦ by
-      rw [Equiv.refl_apply, Equiv.refl_apply, augmentedMatrix_apply, Matrix.of_apply, map_m]
+    gradedMatrixComplexIsoOfEquiv (.refl P) (fun _ ↦ rfl) (Matrix.ext fun x y ↦ by
+      rw [Matrix.submatrix_apply, Equiv.refl_apply, Equiv.refl_apply, augmentedMatrix_apply,
+        Matrix.of_apply, map_m])
 
 /-- The identification of the twisted complex of `ε ∘ m` with the augmented complex sends the
 generator `x` of the twisted complex to the generator `x` of the augmented complex. -/
@@ -86,7 +87,7 @@ theorem mapTwistedCochainComplexIsoAugmentedCochainComplex_hom_f_generatorBasis 
   -- The hypotheses on the matrix `Matrix.of (m.map e).m` are stated for the entries of
   -- `(m.map e).m`. The two agree only up to unfolding `Matrix.of`, which blocks `rw`, so the lemma
   -- is applied as a term.
-  exact gradedMatrixComplexReindexIso_hom_f_basis _ _ _ n x
+  exact gradedMatrixComplexIsoOfEquiv_hom_f_basis _ _ _ n x
 
 /-- The inverse identification of the augmented complex with the twisted complex of `ε ∘ m` sends
 the generator `x` of the augmented complex to the generator `x` of the twisted complex. -/
@@ -100,7 +101,7 @@ theorem mapTwistedCochainComplexIsoAugmentedCochainComplex_inv_f_gradedMatrixCom
   rw [mapTwistedCochainComplexIsoAugmentedCochainComplex, Iso.trans_inv, HomologicalComplex.comp_f,
     ModuleCat.hom_comp, LinearMap.comp_apply]
   -- As for `hom`, the evaluation lemmas are applied as terms.
-  refine (congrArg _ (gradedMatrixComplexReindexIso_inv_f_basis _ _ _ n x)).trans ?_
+  refine (congrArg _ (gradedMatrixComplexIsoOfEquiv_inv_f_basis _ _ _ n x)).trans ?_
   exact twistedCochainComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis _ _ n x
 
 /-- The identification of the twisted complex of `ε ∘ m` with the augmented complex sends a vector

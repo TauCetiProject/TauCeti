@@ -27,7 +27,7 @@ generator `x` to `c x`.
 * `TauCeti.cubicalChainModuleLof_gradedMatrixComplexToCubicalChains_f_basis`,
   `TauCeti.cubicalChainModuleLof_gradedMatrixComplexToCubicalChains_f_sum`: its values on the
   generators and on their combinations.
-* `TauCeti.gradedMatrixComplexReindexIso_hom_comp_gradedMatrixComplexToCubicalChains`: its
+* `TauCeti.gradedMatrixComplexIsoOfEquiv_hom_comp_gradedMatrixComplexToCubicalChains`: its
   compatibility with relabellings of the generators.
 * `TauCeti.gradedMatrixComplexToCubicalChains_comp_extendMap`: its naturality in the space.
 -/
@@ -126,19 +126,19 @@ theorem cubicalChainModuleLof_gradedMatrixComplexToCubicalChains_f_sum {n : ℕ}
 
 /-- **Relabelling the generators**: the map given by the chains `c' (σ x)` is the relabelling of the
 generators along `σ` followed by the map given by the chains `c'`. -/
-theorem gradedMatrixComplexReindexIso_hom_comp_gradedMatrixComplexToCubicalChains
+theorem gradedMatrixComplexIsoOfEquiv_hom_comp_gradedMatrixComplexToCubicalChains
     {Q : Type u} [Fintype Q] {e' : Q → ℤ} {D' : Matrix Q Q R}
     (hD' : ∀ x y, D' x y ≠ 0 → e' y = e' x + 1) (hDD' : D' * D' = 0)
     {c' : Q → cubicalChainModule Z K R}
     (hdeg' : ∀ x, c' x ∈ cubicalChainModuleGrading Z K R (e' x))
     (hc' : ∀ x, cubicalChainModuleDifferential Z K R (c' x) = ∑ y, D' x y • c' y)
-    (σ : P ≃ Q) (he : ∀ x, e' (σ x) = e x) (hσ : ∀ x y, D' (σ x) (σ y) = D x y)
+    (σ : P ≃ Q) (he : ∀ x, e' (σ x) = e x) (hσD : D'.submatrix σ σ = D)
     (hcσ : ∀ x, c' (σ x) = c x) :
-    (gradedMatrixComplexReindexIso D hD hDD D' hD' hDD' σ he hσ).hom ≫
-        gradedMatrixComplexToCubicalChains D' hD' hDD' hdeg' hc' =
+    (gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).hom ≫ gradedMatrixComplexToCubicalChains D' hD' hDD' hdeg' hc' =
       gradedMatrixComplexToCubicalChains D hD hDD hdeg hc := by
   rw [gradedMatrixComplexToCubicalChains, gradedMatrixComplexToCubicalChains,
-    gradedMatrixComplexReindexIso_hom_comp_desc_assoc σ he hσ (d_cubicalChainTerm D hD hdeg hc)]
+    gradedMatrixComplexIsoOfEquiv_hom_comp_desc_assoc σ he hσD (d_cubicalChainTerm D hD hdeg hc)]
   intro a x
   refine (gradedCochainComplexXEquiv a).injective (Subtype.ext ?_)
   rw [gradedCochainComplexXEquiv_cubicalChainTerm, gradedCochainComplexXEquiv_cubicalChainTerm, hcσ]
