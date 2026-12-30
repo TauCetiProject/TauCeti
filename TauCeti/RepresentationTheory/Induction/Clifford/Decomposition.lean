@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.Induction.Inertia
+import Mathlib.GroupTheory.Complement
+import TauCeti.RepresentationTheory.Character.Translation
 import TauCeti.RepresentationTheory.CharacterTable.Automorphism
 import TauCeti.RepresentationTheory.Induction.Clifford.Equivalence
-import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # The character form of Clifford's theorem
@@ -21,15 +22,15 @@ restriction of `W` to `N` is a direct sum of `e` copies of each conjugate of a s
 
 `W.character n = (e : k) * ∑ g ∈ reps, (conjNormalFDRep g V).character n`
 
-for a finite left transversal `reps` of `inertia V`. Only the inertia quotient needs to be
-finite, and this follows from finite dimensionality. The multiplicity `e` counts copies over `k`,
-not dimensions of Hom spaces, and its image in `k` can vanish.
+for a finite left transversal `reps` of `inertia V`. The inertia quotient is finite by finite
+dimensionality. The character identity alone need not recover the decomposition: in positive
+characteristic even a positive number of copies can contribute zero to the character.
 
 ## Main results
 
-* `TauCeti.clifford_restrict_character`: **Clifford's theorem, character form**. It supplies a
-  simple constituent, its positive common multiplicity, a finite inertia-group transversal, and
-  the restriction-character formula indexed by that transversal.
+* `FDRep.clifford_restrict_character`: **Clifford's theorem, character form**. It supplies a
+  simple representation `V`, a positive natural coefficient `e` and a finite left transversal
+  of `inertia V` satisfying the character identity.
 * `TauCeti.exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver`: **the invariant
   case**. An irreducible character of `G` lying over a `G`-invariant irreducible character `θ` of
   `N` restricts to `N` as a positive integral multiple of `θ`.
@@ -53,12 +54,13 @@ variable {k : Type u} {G : Type v} [Field k] [Group G]
   {N : Subgroup G} [N.Normal]
 
 /-- **Clifford's theorem, character form.** Over any field, the character of the restriction of
-an irreducible representation to a normal subgroup is the common multiplicity `e` times the sum
-of the characters of the conjugates of a simple constituent `V`. The finite set `reps` contains
-exactly one representative of each left coset of `inertia V`, even when `G` is infinite.
+an irreducible representation to a normal subgroup is a positive integral multiple of a sum of
+characters of conjugates of a simple representation `V`. The finite set `reps` contains exactly
+one representative of each left coset of `inertia V`, even when `G` is infinite.
 
-The multiplicity is nonzero as a natural number, not necessarily as an element of `k`. -/
-theorem clifford_restrict_character (W : FDRep k G) [Simple W] :
+The coefficient `e` need not be nonzero in `k`. For a constituent and its actual multiplicity
+in the restriction, use `FDRep.exists_resFDRep_iso_cliffordSum`. -/
+theorem _root_.FDRep.clifford_restrict_character (W : FDRep k G) [Simple W] :
     ∃ (V : FDRep k N) (_ : Simple V) (e : ℕ) (reps : Finset G),
       e ≠ 0 ∧
       (∀ g : G, ∃! r, r ∈ reps ∧ g⁻¹ * r ∈ inertia V) ∧
@@ -69,12 +71,15 @@ theorem clifford_restrict_character (W : FDRep k G) [Simple W] :
   let rep : (G ⧸ inertia V) ↪ G := ⟨Quotient.out, Quotient.out_injective⟩
   refine ⟨V, hV, e, Finset.univ.map rep, he, ?_, fun n ↦ ?_⟩
   · intro g
-    have hrep (q : G ⧸ inertia V) : QuotientGroup.mk (rep q) = q := QuotientGroup.out_eq' q
-    refine ⟨rep g, ⟨Finset.mem_map.mpr ⟨g, Finset.mem_univ _, rfl⟩,
-      QuotientGroup.eq.mp (hrep g).symm⟩, ?_⟩
-    rintro r ⟨hr, hgr⟩
-    obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hr
-    exact congrArg rep ((QuotientGroup.eq.mpr hgr).trans (hrep q)).symm
+    have hrep : Subgroup.IsComplement (Finset.univ.map rep : Set G) (inertia V) := by
+      rw [Finset.coe_map, Finset.coe_univ, Set.image_univ]
+      exact Subgroup.isComplement_range_left (f := rep) QuotientGroup.out_eq'
+    obtain ⟨r, hr, hu⟩ :=
+      Subgroup.isComplement_subgroup_right_iff_existsUnique_quotientGroupMk.mp hrep
+        (QuotientGroup.mk g)
+    refine ⟨r.val, ⟨r.property, QuotientGroup.eq.mp hr.symm⟩, ?_⟩
+    rintro s ⟨hs, hgs⟩
+    exact congrArg Subtype.val (hu ⟨s, hs⟩ (QuotientGroup.eq.mpr hgs).symm)
   · have h := congrFun (FDRep.char_iso iso) n
     rw [FDRep.character_actionRes, FDRep.character_cliffordSum, finsum_eq_sum_of_fintype] at h
     rw [Finset.sum_map]
@@ -93,36 +98,17 @@ theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver
     (hχ : χ ∈ irreducibleCharactersOver k N θ) :
     ∃ e : ℕ, e ≠ 0 ∧ ∀ n : N, χ n = e * θ n := by
   obtain ⟨hχirr, hsum⟩ := mem_irreducibleCharactersOver.mp hχ
-  obtain ⟨d, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
-  -- The summand is a character with finite support. Finitely many evaluations detect whether
-  -- a translate vanishes, so every translate of that finite test set meets the support.
+  obtain ⟨_, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
   have : Finite N := by
-    obtain ⟨m, σ, -, rfl⟩ := mem_irreducibleCharacters_iff.mp hθ
+    obtain ⟨_, σ, -, rfl⟩ := mem_irreducibleCharacters_iff.mp hθ
     let τ := Representation.linHom σ (ρ.comp N.subtype)
-    have hτ : ∑ᶠ n, τ.character n ≠ 0 := by
-      simpa only [τ, Representation.char_linHom, Representation.character_comp,
-        Function.comp_apply, Subgroup.subtype_apply, mul_comm] using hsum
-    have hfin : (Function.support τ.character).Finite := hasFiniteSupport_of_finsum_ne_zero hτ
-    let U := (Fin m → k) →ₗ[k] Fin d → k
-    let test (x : N) : Module.End k U →ₗ[k] k :=
-      LinearMap.trace k U ∘ₗ LinearMap.mulLeft k (τ x)
-    obtain ⟨S, hS⟩ := exists_finset_iInf_ker_eq
-      (R := k) (N := Module.End k U) (M := k) (ι := N) test
-    have htest (y : N) : (∀ x ∈ S, τ.character (x * y) = 0) ↔
-        ∀ x, τ.character (x * y) = 0 := by
-      simpa only [test, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
-        LinearMap.mulLeft_apply, Representation.character, map_mul] using
-        SetLike.ext_iff.mp hS (τ y)
-    refine Set.finite_univ_iff.mp
-      ((S.finite_toSet.image2 (fun x y ↦ x⁻¹ * y) hfin).subset fun y _ ↦ ?_)
-    obtain ⟨x, hx, hne⟩ : ∃ x ∈ S, τ.character (x * y) ≠ 0 := by
-      by_contra! h
-      refine hτ (finsum_eq_zero_of_forall_eq_zero fun n ↦ ?_)
-      simpa only [inv_mul_cancel_right] using (htest y).mp h (n * y⁻¹)
-    exact ⟨x, hx, x * y, hne, inv_mul_cancel_left x y⟩
+    apply τ.finite_of_finsum_character_ne_zero
+    simpa only [τ, Representation.char_linHom, Representation.character_comp,
+      Function.comp_apply, Subgroup.subtype_apply, mul_comm] using hsum
   let _ : Fintype N := Fintype.ofFinite _
   rw [finsum_eq_sum_of_fintype] at hsum
-  obtain ⟨V, _, e, reps, he, hreps, hW⟩ := clifford_restrict_character (N := N) (FDRep.of ρ)
+  obtain ⟨V, _, e, reps, he, hreps, hW⟩ :=
+    (FDRep.of ρ).clifford_restrict_character (N := N)
   simp only [FDRep.character_of, char_conjNormalFDRep] at hW
   -- Otherwise all the conjugates of `V` would be orthogonal to `θ`.
   have hVθ : V.character = θ := by

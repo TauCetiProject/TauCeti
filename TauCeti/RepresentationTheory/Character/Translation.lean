@@ -5,17 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
-# Translates of character differences
+# Translates of characters and their differences
 
 Left translates of the difference of two characters lie in a space of dimension
 at most the sum of the squares of the two dimensions. This also applies after
 division by a fixed scalar, as used to normalize a nonzero difference.
+
+For a group, the finite-dimensional space containing the translates of a single character
+shows that a nonzero `finsum` of its values forces the group to be finite
+(`Representation.finite_of_finsum_character_ne_zero`).
 -/
 
 public section
@@ -73,5 +79,23 @@ theorem exists_submodule_translate_sub_character_div (c : K) :
   simp_rw [div_eq_inv_mul]
   exact (U ⊔ S).smul_mem c⁻¹ ((U ⊔ S).sub_mem
     (Submodule.mem_sup_left (hρ g)) (Submodule.mem_sup_right (hσ g)))
+
+/-- A group is finite if the `finsum` of the character of one of its representations is nonzero.
+The character then has finite support, and finitely many evaluations detect whether a translate
+vanishes. Every left translate of this finite test set must therefore meet the support. -/
+theorem finite_of_finsum_character_ne_zero {H : Type*} [Group H] (τ : Representation K H V)
+    (h : ∑ᶠ g, τ.character g ≠ 0) : Finite H := by
+  have hfin : (Function.support τ.character).Finite := hasFiniteSupport_of_finsum_ne_zero h
+  obtain ⟨U, hU, -, hτ⟩ := τ.exists_submodule_translate_character
+  obtain ⟨S, hS⟩ :=
+    Submodule.exists_finset_eq_zero_of_apply_eq_zero (R := K) (M := K) (ι := H) U
+  refine Set.finite_univ_iff.mp
+    ((hfin.image2 (fun y x ↦ y * x⁻¹) S.finite_toSet).subset fun g _ ↦ ?_)
+  obtain ⟨x, hx, hne⟩ : ∃ x ∈ S, τ.character (g * x) ≠ 0 := by
+    by_contra! hall
+    have hz := hS _ (hτ g) hall
+    refine h (finsum_eq_zero_of_forall_eq_zero fun y ↦ ?_)
+    simpa only [mul_inv_cancel_left, Pi.zero_apply] using congrFun hz (g⁻¹ * y)
+  exact ⟨g * x, hne, x, hx, mul_inv_cancel_right g x⟩
 
 end Representation
