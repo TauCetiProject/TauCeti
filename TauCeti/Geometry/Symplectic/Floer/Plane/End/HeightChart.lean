@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.CylindricalEnds
+public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Complex.EquivRealProd

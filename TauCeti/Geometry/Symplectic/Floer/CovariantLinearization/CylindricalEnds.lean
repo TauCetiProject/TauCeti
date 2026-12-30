@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Frame.Ch
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ParametrizedChart
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Coefficient

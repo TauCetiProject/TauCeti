@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
@@ -66,8 +66,6 @@ plane is counted
 
 ## Main definitions
 
-* `TauCeti.Floer.PSSPlane.heightChart`: the parametrisation `(s, t) ↦ φ(ε s + i t)` of the end by
-  the height `s` and the angle `t`.
 * `TauCeti.Floer.PSSPlane.endLoopMap`: the end loops of a map of the plane, as a map of the
   cylinder.
 * `TauCeti.Floer.PSSPlane.endLoopHomotopy`: the free homotopy of loops traced by the end loops of
@@ -115,35 +113,6 @@ open scoped Topology.Homotopy
 
 namespace TauCeti.Floer.PSSPlane
 
-/-! ### The end of a plane by height and angle -/
-
-/-- The **height chart** of the end of a PSS plane: the parametrisation `(r, t) ↦ φ(ε r + i t)` of
-the end by the height `r` and the angle `t`, in real coordinates, for the end lift `φ` and the sign
-`ε` of the plane. For both planes `r → ∞` along the end. -/
-def heightChart (p : PSSPlane) (ζ : ℝ × ℝ) : ℝ × ℝ :=
-  realChart p.cylindricalEndLift (p.endSign * ζ.1, ζ.2)
-
-theorem heightChart_apply (p : PSSPlane) (ζ : ℝ × ℝ) :
-    p.heightChart ζ = realChart p.cylindricalEndLift (p.endSign * ζ.1, ζ.2) :=
-  (rfl)
-
-/-- The height chart at the height `ε s` is the end lift at the longitudinal coordinate `s`. -/
-@[simp]
-theorem heightChart_endSign_mul (p : PSSPlane) (s t : ℝ) :
-    p.heightChart (p.endSign * s, t) = realChart p.cylindricalEndLift (s, t) := by
-  rw [heightChart_apply, ← mul_assoc, endSign_mul_endSign, one_mul]
-
-/-- The height chart is smooth. -/
-theorem contDiff_heightChart (p : PSSPlane) {n : WithTop ℕ∞} : ContDiff ℝ n p.heightChart :=
-  (contDiff_realChart p.contDiff_cylindricalEndLift).comp
-    ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)
-
-/-- The point at height `r` has the norm `exp (2π r)`. -/
-theorem norm_symm_heightChart (p : PSSPlane) (ζ : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (p.heightChart ζ)‖ = Real.exp (2 * Real.pi * ζ.1) := by
-  rw [heightChart_apply, norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign,
-    endSign_mul_endSign, one_mul]
-
 section Raw
 
 variable {X : Type*} [TopologicalSpace X] {y : X} {u : ℝ × ℝ → X} {γ : Path y y}
@@ -167,7 +136,7 @@ omit [TopologicalSpace X] in
 theorem endLoopMap_apply (p : PSSPlane) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
     p.endLoopMap u z =
       u (Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I))) :=
-  congrArg u (realChart_mk _ _ _)
+  congrArg u ((p.heightChart_apply z).trans (realChart_mk _ _ _))
 
 omit [TopologicalSpace X] in
 /-- The end loops of a constant map of the plane are constant. -/
@@ -194,8 +163,9 @@ omit [TopologicalSpace X] in
 /-- The end loops of a map of the plane have period one in the angle, so they are loops on
 `[0, 1]`. -/
 theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
-    Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 :=
-  p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s)
+    Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 := fun t ↦ by
+  simpa only [endLoopMap_eq_comp_heightChart, Function.comp_apply, heightChart_apply] using
+    p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s) t
 
 /-- As the height `s` tends to `-∞`, the points `φ(ε s + i t)` of the end lift shrink to the pole
 `0`, jointly with the angular coordinate. -/
@@ -385,8 +355,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 the angle. -/
 theorem contMDiff_endLoopMap (p : PSSPlane) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (p.endLoopMap u) :=
-  hu.comp ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
-    ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)).contMDiff
+  hu.comp p.contDiff_heightChart.contMDiff
 
 /-- **A plane converging along its end caps its asymptotic loop smoothly.** If the end loops of a
 continuous plane `u` converge to `γ`, and converge pointwise through a chart `Φ` to a smooth
