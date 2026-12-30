@@ -11,12 +11,13 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.Group.Units.Basic
 
 /-!
-# Borel points of a Chevalley group with integral entries
+# Torus and Borel points of a Chevalley group with integral entries
 
 Let `D` be a Chevalley datum with group scheme `𝒢` over `ℤ`, torus `T`, positive unipotent subgroup
 `U` and `B = U T`, and let `f : O → A` be a homomorphism of commutative rings, for instance the
 inclusion of a valuation ring in its fraction field. This file shows for injective `f` that the
-elements of `B(A)` that come from `𝒢(O)` come from `B(O)`.
+elements of `T(A)` that come from `𝒢(O)` come from `T(O)`, and the elements of `B(A)` that come from
+`𝒢(O)` come from `B(O)`.
 
 For `U(A)` this is `TauCeti.DynkinType.ChevalleyDatum.positivePoints_inf_range_map`. The values of
 the weights at the torus part of an element of `B(A)` are its diagonal entries, and the weights span
@@ -27,6 +28,7 @@ a valued field with valuation ring `O`, these are the cells of the Iwasawa decom
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.range_torusPoints_inf_range_map`: `T(A) ∩ 𝒢(O) = T(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_range_map`: `B(A) ∩ 𝒢(O) = B(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_mul_torusPoints_mul_map_eq_iff`: `T(s')` lies in
   `U(A) T(s) 𝒢(O)` exactly when `s` and `s'` differ by units of `O`.
@@ -90,6 +92,19 @@ private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injecti
         (by simpa [torusCharacter_inv] using h' j)) i
   choose r hr using hmem
   exact ⟨r, funext hr⟩
+
+/-- **`T(A) ∩ 𝒢(O) = T(O)`** for an injective ring homomorphism `f : O →+* A`: a torus point over `A`
+that comes from a point over `O` comes from a torus point over `O`. -/
+theorem range_torusPoints_inf_range_map (hf : Function.Injective f) :
+    (D.torusPoints A).range ⊓ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range =
+      (D.torusPoints O).range.map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
+  refine le_antisymm ?_ (le_inf ?_ (Subgroup.map_le_range _ _))
+  · rintro _ ⟨⟨s, rfl⟩, hs⟩
+    obtain ⟨r, rfl⟩ := D.exists_units_of_mul_torusPoints_mem_range hf (one_mem _)
+      (by rwa [one_mul])
+    exact ⟨_, ⟨r, rfl⟩, D.map_torusPoints f r⟩
+  · rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩
+    exact ⟨_, (D.map_torusPoints f r).symm⟩
 
 /-- **`B(A) ∩ 𝒢(O) = B(O)`** for an injective ring homomorphism `f : O →+* A`: an element of `B(A)`
 that comes from a point over `O` comes from an element of `B(O)`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.FixedPoints
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
-import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 
 /-!
 # Frobenius-fixed points of the torus of a Chevalley datum
@@ -16,7 +16,9 @@ Let `D` be a Chevalley datum and `A` a commutative ring of exponential character
 torus point of the points of `D` over `A` with parameter `s` is fixed by the `p ^ k`-Frobenius
 exactly when `s ^ p ^ k = s`. Consequently, if `f : B →+* A` is injective with range the
 Frobenius-fixed subring of `A`, the Frobenius-fixed points of the torus over `A` are the image
-of the torus of the points over `B`.
+of the torus of the points over `B`. The Frobenius-fixed points over `A` are the points that come
+from `B`, so this is the case of
+`TauCeti.DynkinType.ChevalleyDatum.range_torusPoints_inf_range_map` for this `f`.
 
 For `p` prime, `k ≠ 0`, `A` an algebraic closure of `ZMod p` and `B` a field with `q = p ^ k`
 elements, this says that the torus of the finite untwisted group of Lie type is the torus over
@@ -64,20 +66,6 @@ theorem map_range_torusPoints_eq_inf_fixedSubgroup_frobenius (hinj : Function.In
     (hf : f.range = frobeniusFixedSubring A p k) :
     (D.torusPoints B).range.map ((D.pointsPresentation B).map (D.pointsPresentation A) f) =
       (D.torusPoints A).range ⊓ fixedSubgroup (D.frobenius p k A) := by
-  ext x
-  constructor
-  · rintro ⟨_, ⟨s, rfl⟩, rfl⟩
-    exact ⟨⟨_, (D.map_torusPoints f s).symm⟩, D.map_mem_fixedSubgroup_frobenius hf.le _⟩
-  · rintro ⟨⟨s, rfl⟩, hs⟩
-    have hs' : s ^ p ^ k = s := (D.torusPoints_mem_fixedSubgroup_frobenius_iff p k A).mp hs
-    -- A Frobenius-fixed unit and its inverse both lie in the range of `f`, so the unit comes
-    -- from a unit of `B`.
-    have hfix : ∀ u : Aˣ, u ^ p ^ k = u → (u : A) ∈ Set.range f := fun u hu =>
-      hf.ge (mem_frobeniusFixedSubring.mpr (by rw [← Units.val_pow_eq_pow_val, hu]))
-    have hlift : ∀ i, ∃ b : Bˣ, Units.map f.toMonoidHom b = s i := fun i =>
-      have hi : s i ^ p ^ k = s i := congrFun hs' i
-      exists_units_map_eq_of_mem_range hinj (hfix _ hi) (hfix _ (by rw [inv_pow, hi]))
-    choose b hb using hlift
-    exact ⟨_, ⟨b, rfl⟩, (D.map_torusPoints f b).trans (congrArg (D.torusPoints A) (funext hb))⟩
+  rw [← D.range_map_eq_fixedSubgroup_frobenius hinj hf, D.range_torusPoints_inf_range_map hinj]
 
 end TauCeti.DynkinType.ChevalleyDatum
