@@ -129,8 +129,7 @@ private def injectiveδ :
       ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
         S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ) where
   app K := inv (S.X₃.rightDerivedFunctorPlusUnit.app _) ≫
-    -- the terms of the underlying complex in `C` are the objects `(K.obj.X n).obj` by definition
-    S.mapCochainComplexPlusδ _ (fun n ↦ hS _ (inferInstanceAs (Injective (K.obj.X n).obj))) ≫
+    S.mapCochainComplexPlusδ _ (fun _ ↦ hS _ inferInstance) ≫
     (S.X₁.rightDerivedFunctorPlusUnit.app _)⟦(1 : ℤ)⟧'
   naturality K L φ := by
     have h₃ := S.X₃.rightDerivedFunctorPlusUnit.naturality
@@ -140,7 +139,7 @@ private def injectiveδ :
     simp only [Functor.comp_map] at h₁ h₃ ⊢
     simp only [assoc, ← Functor.map_comp, ← h₁]
     rw [Functor.map_comp, S.mapCochainComplexPlusδ_naturality_assoc _
-      (fun n ↦ hS _ (inferInstanceAs (Injective (L.obj.X n).obj))),
+      (fun _ ↦ hS _ inferInstance),
       IsIso.eq_inv_comp, ← reassoc_of% h₃, IsIso.hom_inv_id_assoc]
 
 /-- The connecting transformation `RF₃ ⟶ RF₁⟦1⟧` of bounded below right derived functors, for a
@@ -261,8 +260,7 @@ theorem rightDerivedFunctorPlusTriangle_distinguished (X : DerivedCategory.Plus 
   let K := (InjectiveObject.ι C).mapCochainComplexPlus.obj K'
   let e : DerivedCategory.Plus.Q.obj K ≅ X := Functor.objObjPreimageIso
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X
-  -- the terms of `K` are the objects `(K'.obj.X n).obj` by definition
-  have hK (n : ℤ) : Injective (K.obj.X n) := inferInstanceAs (Injective (K'.obj.X n).obj)
+  have hK (n : ℤ) : Injective (K.obj.X n) := inferInstance
   let u₁ := asIso (S.X₁.rightDerivedFunctorPlusUnit.app K)
   let u₂ := asIso (S.X₂.rightDerivedFunctorPlusUnit.app K)
   let u₃ := asIso (S.X₃.rightDerivedFunctorPlusUnit.app K)

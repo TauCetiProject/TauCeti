@@ -33,6 +33,14 @@ variable {C : Type*} [Category* C] [Abelian C]
 
 namespace CochainComplex.Plus
 
+/-- The terms of the complex in `C` underlying a bounded below complex of injective objects are
+injective. -/
+instance injective_mapCochainComplexPlus_injectiveObjectι_obj_X
+    (K : CochainComplex.Plus (InjectiveObject C)) (n : ℤ) :
+    Injective (((InjectiveObject.ι C).mapCochainComplexPlus.obj K).obj.X n) :=
+  -- this term is `(K.obj.X n).obj`, because `mapCochainComplexPlus` applies the functor termwise
+  inferInstanceAs (Injective (K.obj.X n).obj)
+
 /-- The bounded below derived category of a category with enough injectives is the localization of
 the category of bounded below complexes of injective objects at the quasi-isomorphisms. -/
 instance isLocalization_mapCochainComplexPlus_injectiveObjectι_comp_Q [EnoughInjectives C]
@@ -61,7 +69,6 @@ lemma natTrans_ext_of_injective [EnoughInjectives C] [HasDerivedCategory C]
       τ.app (DerivedCategory.Plus.Q.obj K) = τ'.app (DerivedCategory.Plus.Q.obj K)) : τ = τ' :=
   Localization.natTrans_ext ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
     ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-    -- the terms of the underlying complex in `C` are the objects `(K.obj.X n).obj` by definition
-    fun K ↦ h _ fun n ↦ inferInstanceAs (Injective (K.obj.X n).obj)
+    fun _ ↦ h _ inferInstance
 
 end DerivedCategory.Plus

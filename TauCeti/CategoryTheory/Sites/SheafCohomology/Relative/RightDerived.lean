@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Corepresentable
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.ShortExact
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
 
 /-!
@@ -19,16 +18,9 @@ of a closed subset, these are the sections supported in that subset. This file d
 `Γ(V, U; -)`.
 
 Let `Φ` be a functor of free abelian sheaves on the site: morphisms `Φ U ⟶ F` are the sections of
-`F` over `U` (`TauCeti.CategoryTheory.FreeSheafSections`). If `Φ i` is a monomorphism, the complex
-`Γ(V, U; -) ⟶ Γ(V, -) ⟶ Γ(U, -)` is short exact on injective sheaves
-(`TauCeti.CategoryTheory.FreeSheafSections.shortExact_sectionsVanishingAlongShortComplex`), so the
-triangle of derived functors `CategoryTheory.ShortComplex.rightDerivedFunctorPlusTriangle` is a
-distinguished triangle
-
-`RΓ(V, U; F) ⟶ RΓ(V, F) ⟶ RΓ(U, F) ⟶ RΓ(V, U; F)⟦1⟧`.
-
-The cohomology of `RΓ(V, U; F)` for a sheaf `F` is the relative cohomology `Extⁿ(coker (Φ i), F)` of
-`TauCeti.RelativeExt`, naturally in `F` and in commutative squares.
+`F` over `U` (`TauCeti.CategoryTheory.FreeSheafSections`). The cohomology of `RΓ(V, U; F)` for a
+sheaf `F` is the relative cohomology `Extⁿ(coker (Φ i), F)` of `TauCeti.RelativeExt`, naturally in
+`F` and in commutative squares.
 
 ## Main declarations
 
@@ -38,8 +30,8 @@ The cohomology of `RΓ(V, U; F)` for a sheaf `F` is the relative cohomology `Ext
 * `TauCeti.CategoryTheory.FreeSheafSections.homologyAddEquivRelativeExt`: the cohomology of
   `RΓ(V, U; F)` is relative cohomology;
 * `TauCeti.CategoryTheory.FreeSheafSections.extAddEquivRightDerived_toExt` and
-  `TauCeti.CategoryTheory.FreeSheafSections.homologyAddEquivExt_sectionsVanishingAlongι`: under
-  these identifications the map `TauCeti.RelativeExt.toExt` from relative cohomology to the
+  `TauCeti.CategoryTheory.FreeSheafSections.rightDerivedFunctorPlusHomologyAddEquivExt_toExt`:
+  under these identifications the map `TauCeti.RelativeExt.toExt` from relative cohomology to the
   cohomology of `V` is derived from the inclusion `Γ(V, U; -) ⟶ Γ(V, -)`.
 -/
 
@@ -188,7 +180,7 @@ theorem homologyAddEquivRelativeExt_map {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶
 /-- The identifications of the cohomology of `RΓ(V, U; F)` with relative cohomology and of that of
 `RΓ(V, F)` with the cohomology of `V` carry the map derived from the inclusion
 `Γ(V, U; -) ⟶ Γ(V, -)` to `TauCeti.RelativeExt.toExt`. -/
-theorem homologyAddEquivExt_sectionsVanishingAlongι (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ)
+theorem rightDerivedFunctorPlusHomologyAddEquivExt_toExt (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ)
     (x : (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{w} n).obj
       ((sectionsVanishingAlong J i).rightDerivedFunctorPlus.obj
         ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :

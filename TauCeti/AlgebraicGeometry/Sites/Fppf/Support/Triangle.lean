@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.ShortExact
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.DerivedSections
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.RightDerived
@@ -302,9 +303,10 @@ theorem derivedFppfSectionsHomologyAddEquiv_mor₁ (n : ℕ)
             ((DerivedCategory.Plus.singleFunctor _ 0).obj F)).mor₁ x) =
       fppfCohomologyWithSupport.toFppfCohomology F T Z n
         (derivedFppfSectionsWithSupportHomologyAddEquiv T Z F n x) := by
-  rw [fppfCohomologyWithSupport.toFppfCohomology_apply, ← RelativeExt.toExt_apply,
+  rw [ShortComplex.rightDerivedFunctorPlusTriangle_obj_mor₁, sectionsVanishingAlongShortComplex_f,
+    fppfCohomologyWithSupport.toFppfCohomology_apply, ← RelativeExt.toExt_apply,
     derivedFppfSectionsHomologyAddEquiv_def]
-  exact FreeSheafSections.homologyAddEquivExt_sectionsVanishingAlongι _ _ F n x
+  exact FreeSheafSections.rightDerivedFunctorPlusHomologyAddEquivExt_toExt _ _ F n x
 
 variable {F T Z} in
 /-- On cohomology, the second map `RΓ(T, F) ⟶ RΓ(T ∖ Z, F)` of the triangle of supports is the
@@ -317,8 +319,9 @@ theorem derivedFppfSectionsHomologyAddEquiv_mor₂ (n : ℕ)
           ((derivedFppfSectionsWithSupportTriangle T Z).obj
             ((DerivedCategory.Plus.singleFunctor _ 0).obj F)).mor₂ x) =
       fppfCohomology.restrict F (overOpensι T Z.compl) n
-        (derivedFppfSectionsHomologyAddEquiv T F n x) :=
-  derivedFppfSectionsHomologyAddEquiv_restrict (overOpensι T Z.compl) n x
+        (derivedFppfSectionsHomologyAddEquiv T F n x) := by
+  rw [ShortComplex.rightDerivedFunctorPlusTriangle_obj_mor₂, sectionsVanishingAlongShortComplex_g]
+  exact derivedFppfSectionsHomologyAddEquiv_restrict (overOpensι T Z.compl) n x
 
 end Homology
 
