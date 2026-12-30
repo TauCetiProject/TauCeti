@@ -182,8 +182,7 @@ place this compares the conditions that the two L-homomorphisms are unramified t
 theorem baseChange_cocycle_apply_eq_one_iff [FaithfulSMul E E'] {φ : LHom σ τ}
     {h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)} {w : W} :
     (φ.baseChange E' h).cocycle w = 1 ↔ φ.cocycle w = 1 := by
-  rw [baseChange_cocycle_apply]
-  exact (AlgHom.pointsBaseChange_injective E').eq_iff' (map_one _)
+  rw [baseChange_cocycle_apply, AlgHom.pointsBaseChange_eq_one_iff]
 
 /-- Base change along an injective map preserves and detects locally constant crossed cocycles. -/
 theorem isLocallyConstant_baseChange_cocycle_iff [FaithfulSMul E E'] {φ : LHom σ τ}
@@ -306,13 +305,9 @@ theorem baseChange_mem_orbit_iff (hE : Function.Bijective (algebraMap E E'))
   have : FaithfulSMul E E' := (faithfulSMul_iff_algebraMap_injective E E').mpr hE.1
   simp only [MulAction.mem_orbit_iff]
   refine ⟨fun ⟨g', hg'⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ⟨AlgHom.pointsBaseChange E' g, ?_⟩⟩
-  · obtain ⟨x, hx⟩ := (LGroup.baseChange_bijective τ E' hE).2 (inl g')
-    have hx' : AlgHom.pointsBaseChange E' x.left = g' := by
-      simpa using congrArg SemidirectProduct.left hx
-    refine ⟨x.left, eq_of_baseChange_eq E'
-      (Algebra.TensorProduct.includeRight_bijective hE).1 (hφ := ?_) (hψ := hφ) ?_⟩
-    · exact continuous_pointsBaseChange_smul_cocycle E' x.left hψ
-    · rw [baseChange_smul E' x.left ψ hψ, hx', hg']
+  · obtain ⟨g, rfl⟩ := (AlgHom.pointsBaseChange_bijective E' hE).2 g'
+    exact ⟨g, eq_of_baseChange_eq E' (Algebra.TensorProduct.includeRight_bijective hE).1
+      ((baseChange_smul E' g ψ hψ).trans hg')⟩
   · subst hg
     exact (baseChange_smul E' g ψ hψ).symm
 

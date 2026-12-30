@@ -57,6 +57,6 @@ example (G : Type*) [Group G] [TopologicalSpace G] [NonarchimedeanGroup G] :
     (G →ₜ* ℂˣ) ≃* openKerHom G (PadicAlgCl ℓ)ˣ :=
   (openKerHom.continuousMonoidHomEquiv fun χ ↦
     χ.isOpen_ker_of_nonarchimedean (hasNoSmallSubgroups_units ℂ)).trans
-      (openKerHom.congrRight (Units.mapEquiv ι.toMulEquiv))
+      (Units.mapEquiv ι.toMulEquiv).openKerHomCongrRight
 
 end TauCeti.Langlands

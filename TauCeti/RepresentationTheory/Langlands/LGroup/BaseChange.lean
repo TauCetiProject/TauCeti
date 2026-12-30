@@ -23,15 +23,15 @@ group over `E`.
 * `TauCeti.Langlands.LGroup.baseChangeMulEquiv`: the isomorphism of `G(R) ⋊ W` with
   `G_K(R) ⋊ W`.
 * `TauCeti.Langlands.LGroup.baseChange`: the homomorphism from `G(k) ⋊ W` to `G_K(K) ⋊ W`.
+* `TauCeti.Langlands.LGroup.baseChangeMulEquivOfBijective`: along an isomorphism `k → K`, the
+  homomorphism `baseChange` as an isomorphism over `W`. The isomorphism `k → K` need not be
+  continuous, for example for an isomorphism of fields from `ℂ` to an algebraic closure of `ℚ_ℓ`.
 
 ## Main results
 
 * `TauCeti.Langlands.LGroup.baseChangeMulEquiv_map`, `TauCeti.Langlands.LGroup.baseChange_map` and
   `TauCeti.Langlands.LGroup.baseChangeMulEquiv_mapValue`: naturality in the affine group, in `W` and
   in the coefficients.
-* `TauCeti.Langlands.LGroup.baseChange_bijective`: base change along an isomorphism `k → K` is an
-  isomorphism of L-groups over `W`. The isomorphism `k → K` need not be continuous, for example for
-  an isomorphism of fields from `ℂ` to an algebraic closure of `ℚ_ℓ`.
 * `TauCeti.Langlands.LGroup.exists_conj_inl_baseChange_iff`: base change along an isomorphism
   `k → K` preserves and detects conjugacy under the points of the affine group.
 
@@ -185,17 +185,32 @@ theorem baseChange_injective [FaithfulSMul k K] : Function.Injective (baseChange
     (AlgHom.pointsBaseChange_injective K <| by simpa using congrArg SemidirectProduct.left h)
     (by simpa using congrArg SemidirectProduct.right h)
 
-/-- **Base change of the L-group along an isomorphism `k → K` is an isomorphism** from `G(k) ⋊ W` to
-`G_K(K) ⋊ W`. It lies over `W` by `baseChange_right`. No continuity is assumed. -/
+/-- **Base change of the L-group along an isomorphism `k → K`**, as an isomorphism from `G(k) ⋊ W`
+to `G_K(K) ⋊ W`. It lies over `W` by `baseChange_right`. No continuity is assumed. -/
+def baseChangeMulEquivOfBijective (hK : Function.Bijective (algebraMap k K)) :
+    LGroup σ k ≃* LGroup (baseChangeAction K σ) K :=
+  (mapValueMulEquiv σ (AlgEquiv.ofBijective (Algebra.ofId k K) hK)).trans (baseChangeMulEquiv σ K K)
+
+@[simp]
+theorem baseChangeMulEquivOfBijective_apply (hK : Function.Bijective (algebraMap k K))
+    (x : LGroup σ k) : baseChangeMulEquivOfBijective σ K hK x = baseChange σ K x := by
+  rw [baseChangeMulEquivOfBijective, MulEquiv.trans_apply, mapValueMulEquiv_apply, baseChange_apply]
+  exact congrArg (fun f ↦ baseChangeMulEquiv σ K K (mapValue σ f x)) (Subsingleton.elim _ _)
+
+@[simp]
+theorem baseChangeMulEquivOfBijective_symm_apply (hK : Function.Bijective (algebraMap k K))
+    (y : LGroup (baseChangeAction K σ) K) :
+    (baseChangeMulEquivOfBijective σ K hK).symm y =
+      mapValue σ ((AlgEquiv.ofBijective (Algebra.ofId k K) hK).symm : K →ₐ[k] k)
+        ((baseChangeMulEquiv σ K K).symm y) := by
+  rw [baseChangeMulEquivOfBijective, MulEquiv.symm_trans_apply, mapValueMulEquiv_symm_apply]
+
+/-- Base change of the L-group along an isomorphism `k → K` is bijective. The isomorphism is
+`baseChangeMulEquivOfBijective`. -/
 theorem baseChange_bijective (hK : Function.Bijective (algebraMap k K)) :
     Function.Bijective (baseChange σ K) := by
-  have : FaithfulSMul k K := (faithfulSMul_iff_algebraMap_injective k K).mpr hK.1
-  refine ⟨baseChange_injective σ K, fun y ↦ ?_⟩
-  let e : k ≃ₐ[k] K := AlgEquiv.ofBijective (Algebra.ofId k K) hK
-  refine ⟨mapValue σ (e.symm : K →ₐ[k] k) ((baseChangeMulEquiv σ K K).symm y), ?_⟩
-  have he : (Algebra.ofId k K).comp (e.symm : K →ₐ[k] k) = AlgHom.id k K := e.comp_symm
-  rw [baseChange_apply, ← MonoidHom.comp_apply, ← mapValue_comp, he, mapValue_id,
-    MonoidHom.id_apply, MulEquiv.apply_symm_apply]
+  rw [← funext (baseChangeMulEquivOfBijective_apply σ K hK)]
+  exact (baseChangeMulEquivOfBijective σ K hK).bijective
 
 /-- **Conjugacy under `G(k)` can be tested after base change along an isomorphism `k → K`.** By
 `baseChange_bijective` and `baseChange_right`, the classes of elements over `w` under conjugation by
@@ -205,10 +220,8 @@ theorem exists_conj_inl_baseChange_iff (hK : Function.Bijective (algebraMap k K)
     (∃ g, inl g * baseChange σ K x * (inl g)⁻¹ = baseChange σ K y) ↔
       ∃ g, inl g * x * (inl g)⁻¹ = y := by
   refine ⟨fun ⟨g', hg'⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ⟨AlgHom.pointsBaseChange K g, by simp [← hg]⟩⟩
-  obtain ⟨z, hz⟩ := (baseChange_bijective σ K hK).2 (inl g')
-  have hg : AlgHom.pointsBaseChange K z.left = g' := by
-    simpa using congrArg SemidirectProduct.left hz
-  exact ⟨z.left, (baseChange_bijective σ K hK).1 (by simpa [hg] using hg')⟩
+  obtain ⟨g, rfl⟩ := (AlgHom.pointsBaseChange_bijective K hK).2 g'
+  exact ⟨g, (baseChange_bijective σ K hK).1 (by simpa using hg')⟩
 
 /-- Base change of the L-group is natural in the affine group and in `W`. -/
 theorem baseChange_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
@@ -264,12 +277,12 @@ omit [PerfectField K] in
 of the L-group, if `G` is of finite type and `k` is perfect. -/
 theorem isSemisimple_baseChange_iff [PerfectField k] (hK : Function.Bijective (algebraMap k K))
     {x : LGroup σ k} : IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
-  let e : k ≃ₐ[k] K := AlgEquiv.ofBijective (Algebra.ofId k K) hK
-  have : PerfectField K := .of_ringEquiv e.toRingEquiv
+  have : PerfectField K := .of_ringEquiv (RingEquiv.ofBijective (algebraMap k K) hK)
   refine ⟨fun hx ↦ ?_, .baseChange⟩
-  have h := (isSemisimple_baseChangeMulEquiv_iff.mp hx).mapValue (e.symm : K →ₐ[k] k)
-  have he : (e.symm : K →ₐ[k] k).comp (Algebra.ofId k K) = AlgHom.id k k := e.symm_comp
-  rwa [← MonoidHom.comp_apply, ← mapValue_comp, he, mapValue_id, MonoidHom.id_apply] at h
+  rw [← (baseChangeMulEquivOfBijective σ K hK).symm_apply_apply x,
+    baseChangeMulEquivOfBijective_apply, baseChangeMulEquivOfBijective_symm_apply]
+  refine (isSemisimple_baseChangeMulEquiv_iff.mp ?_).mapValue _
+  rwa [MulEquiv.apply_symm_apply]
 
 end Field
 

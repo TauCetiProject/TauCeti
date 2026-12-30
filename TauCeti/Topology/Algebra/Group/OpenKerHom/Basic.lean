@@ -18,7 +18,7 @@ For compact `G`, the `TauCeti.Group.IsLocallyFinite` instance makes every finite
 subgroup finite, since each open-kernel homomorphism has finite order.
 
 The definition does not use a topology on `A`, so an isomorphism `A ≃* B` induces an isomorphism
-`openKerHom G A ≃* openKerHom G B` (`TauCeti.openKerHom.congrRight`). If all continuous
+`openKerHom G A ≃* openKerHom G B` (`MulEquiv.openKerHomCongrRight`). If all continuous
 homomorphisms from `G` to the topological groups `A` and `B` have open kernel, it follows that the
 continuous homomorphisms correspond, even if the isomorphism `A ≃* B` is not continuous
 (`MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer`).
@@ -54,11 +54,11 @@ instance [CompactSpace G] : TauCeti.Group.IsLocallyFinite (openKerHom G A) :=
 
 namespace openKerHom
 
-variable {B : Type*} [CommGroup B]
+variable {B C : Type*} [CommGroup B] [CommGroup C]
 
 /-- An isomorphism `e : A ≃* B` induces an isomorphism from the homomorphisms `G →* A` with open
 kernel to the homomorphisms `G →* B` with open kernel. No topology on `A` or `B` is involved. -/
-def congrRight (e : A ≃* B) : openKerHom G A ≃* openKerHom G B :=
+def _root_.MulEquiv.openKerHomCongrRight (e : A ≃* B) : openKerHom G A ≃* openKerHom G B :=
   (e.monoidHomCongrRight.subgroupMap (openKerHom G A)).trans <| .subgroupCongr <| by
     ext χ
     refine (Subgroup.mem_map_equiv (f := e.monoidHomCongrRight)).trans ?_
@@ -66,18 +66,31 @@ def congrRight (e : A ≃* B) : openKerHom G A ≃* openKerHom G B :=
       MulEquiv.monoidHomCongrRight_apply, χ.ker_mulEquiv_comp e.symm]
 
 @[simp]
-theorem congrRight_apply_apply (e : A ≃* B) (χ : openKerHom G A) (g : G) :
-    (congrRight e χ).val g = e (χ.val g) :=
+theorem _root_.MulEquiv.openKerHomCongrRight_apply_apply (e : A ≃* B) (χ : openKerHom G A)
+    (g : G) : (e.openKerHomCongrRight χ).val g = e (χ.val g) :=
   (rfl)
 
 @[simp]
-theorem congrRight_symm (e : A ≃* B) :
-    (congrRight e : openKerHom G A ≃* openKerHom G B).symm = congrRight e.symm :=
+theorem _root_.MulEquiv.openKerHomCongrRight_refl :
+    (MulEquiv.refl A).openKerHomCongrRight = MulEquiv.refl (openKerHom G A) :=
+  (rfl)
+
+@[simp]
+theorem _root_.MulEquiv.openKerHomCongrRight_symm (e : A ≃* B) :
+    (e.openKerHomCongrRight : openKerHom G A ≃* openKerHom G B).symm =
+      e.symm.openKerHomCongrRight :=
+  (rfl)
+
+@[simp]
+theorem _root_.MulEquiv.openKerHomCongrRight_trans (e₁ : A ≃* B) (e₂ : B ≃* C) :
+    ((e₁.trans e₂).openKerHomCongrRight : openKerHom G A ≃* openKerHom G C) =
+      e₁.openKerHomCongrRight.trans e₂.openKerHomCongrRight :=
   (rfl)
 
 section Topology
 
 variable [TopologicalSpace A] [IsTopologicalGroup A] [TopologicalSpace B] [IsTopologicalGroup B]
+  [TopologicalSpace C] [IsTopologicalGroup C]
 
 /-- If all continuous homomorphisms `G →ₜ* A` have open kernel, then they are the homomorphisms with
 open kernel. The hypothesis holds if `G` is nonarchimedean and `A` has no small subgroups, by
@@ -107,7 +120,8 @@ come from an isomorphism of fields from an algebraic closure of `ℚ_ℓ` to `�
 def _root_.MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer (e : A ≃* B)
     (hA : ∀ χ : G →ₜ* A, IsOpen (χ.ker : Set G)) (hB : ∀ χ : G →ₜ* B, IsOpen (χ.ker : Set G)) :
     (G →ₜ* A) ≃* (G →ₜ* B) :=
-  (continuousMonoidHomEquiv hA).trans <| (congrRight e).trans (continuousMonoidHomEquiv hB).symm
+  (continuousMonoidHomEquiv hA).trans <|
+    e.openKerHomCongrRight.trans (continuousMonoidHomEquiv hB).symm
 
 @[simp]
 theorem _root_.MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer_apply_apply (e : A ≃* B)
@@ -116,10 +130,26 @@ theorem _root_.MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer_apply_apply (e 
   (rfl)
 
 @[simp]
+theorem _root_.MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer_refl
+    (hA : ∀ χ : G →ₜ* A, IsOpen (χ.ker : Set G)) :
+    (MulEquiv.refl A).continuousMonoidHomCongrRightOfIsOpenKer hA hA = MulEquiv.refl (G →ₜ* A) :=
+  (rfl)
+
+@[simp]
 theorem _root_.MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer_symm (e : A ≃* B)
     (hA : ∀ χ : G →ₜ* A, IsOpen (χ.ker : Set G)) (hB : ∀ χ : G →ₜ* B, IsOpen (χ.ker : Set G)) :
     (e.continuousMonoidHomCongrRightOfIsOpenKer hA hB).symm =
       e.symm.continuousMonoidHomCongrRightOfIsOpenKer hB hA :=
+  (rfl)
+
+/-- Transport along `e₁` and then along `e₂` is transport along the composite. The hypothesis on the
+group `B` in the middle does not occur in the transport along the composite. -/
+theorem _root_.MulEquiv.continuousMonoidHomCongrRightOfIsOpenKer_trans (e₁ : A ≃* B) (e₂ : B ≃* C)
+    (hA : ∀ χ : G →ₜ* A, IsOpen (χ.ker : Set G)) (hB : ∀ χ : G →ₜ* B, IsOpen (χ.ker : Set G))
+    (hC : ∀ χ : G →ₜ* C, IsOpen (χ.ker : Set G)) :
+    (e₁.trans e₂).continuousMonoidHomCongrRightOfIsOpenKer hA hC =
+      (e₁.continuousMonoidHomCongrRightOfIsOpenKer hA hB).trans
+        (e₂.continuousMonoidHomCongrRightOfIsOpenKer hB hC) :=
   (rfl)
 
 end Topology
