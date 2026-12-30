@@ -127,11 +127,14 @@ theorem comp_perm_mem_saturatedSet_iff {n : ℕ} {b : (diagonalRootDatum.{u} n).
 by sorting the coordinates in decreasing order. -/
 theorem dominantRepresentative_flip_diagonalRootBase {n : ℕ} (x : ULift.{u} (Fin (n + 1)) → ℤ) :
     (diagonalRootDatum.{u} (n + 1)).flip.dominantRepresentative (diagonalRootBase n).flip x =
-      fun i ↦ x (.up (Tuple.sortDesc (fun j ↦ x (.up j)) i.down)) :=
-  (eq_dominantRepresentative_iff.mpr
-    ⟨comp_perm_mem_orbit x (Equiv.ulift.symm.permCongr (Tuple.sortDesc fun j ↦ x (.up j))),
-      mem_dominantChamber_flip_diagonalRootBase_iff.mpr
-        (Tuple.antitone_sortDesc fun j ↦ x (.up j))⟩).symm
+      fun i ↦ x (.up (Tuple.sortDesc (fun j ↦ x (.up j)) i.down)) := by
+  have h : (fun i ↦ x (.up (Tuple.sortDesc (fun j ↦ x (.up j)) i.down))) =
+      x ∘ Equiv.ulift.symm.permCongr (Tuple.sortDesc fun j ↦ x (.up j)) := by
+    ext i
+    simp [Equiv.permCongr_apply]
+  refine (eq_dominantRepresentative_iff.mpr ⟨h ▸ comp_perm_mem_orbit x _, ?_⟩).symm
+  rw [mem_dominantChamber_flip_diagonalRootBase_iff]
+  simpa only [Function.comp_def] using Tuple.antitone_sortDesc fun j ↦ x (.up j)
 
 /-- **Majorization is the dominance order of the dominant representatives**: a cocharacter `y` of
 `GL_(n+1)` majorizes `x` exactly when the difference of their dominant representatives is a
@@ -144,7 +147,7 @@ theorem majorizes_iff_ratLE_dominantRepresentative {n : ℕ} {x y : ULift.{u} (F
           (diagonalRootBase n).flip y) := by
   rw [← Base.rootLE_iff_ratLE, ← dominates_iff_rootLE_flip, majorizes_iff_dominates,
     dominantRepresentative_flip_diagonalRootBase, dominantRepresentative_flip_diagonalRootBase]
-  rfl
+  simp only [Function.comp_def]
 
 /-- **The dominance order on the characters of the diagonal torus of `GLₙ` is detected by the
 cocharacters with weakly increasing exponents.** Let `x = (x₀, …, xₙ₋₁)` and `y` be characters

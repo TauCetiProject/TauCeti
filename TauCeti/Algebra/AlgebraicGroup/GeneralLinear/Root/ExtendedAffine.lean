@@ -828,7 +828,7 @@ theorem exists_mem_doubleCoset_iwahoriWeylLift {ϖ : R} (hϖ : Irreducible ϖ) {
   let A : ValuationSubring K := (ValuationRing.valuation R K).valuationSubring
   have hA : (iwahori ι A).map (GeneralLinearGroup.map (algebraMap A K)) =
       (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) :=
-    map_algebraMap_iwahori_valuationSubring (ValuationRing.integers R K)
+    (ValuationRing.integers R K).map_algebraMap_iwahori_valuationSubring
   have hle : (iwahoriOne ι A).map (GeneralLinearGroup.map (algebraMap A K)) ≤
       (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) :=
     hA ▸ Subgroup.map_mono iwahoriOne_le_iwahori

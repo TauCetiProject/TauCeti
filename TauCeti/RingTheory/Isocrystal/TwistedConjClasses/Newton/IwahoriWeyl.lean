@@ -158,7 +158,7 @@ theorem newtonLE_mk_iwahoriWeylLift_iff {n : ℕ} {L : Type*} [Field L] {σ : L 
       (m : ℚ)⁻¹ • -(Int.castAddHom ℚ ∘ fun i ↦ z (.up i)) := by
     ext i
     simp [div_eq_inv_mul]
-  rw [key, key, ← majorizes_comp_iff_of_strictMono (f := Int.castAddHom ℚ) Int.cast_strictMono,
+  rw [key, key, ← StrictMono.majorizes_comp_iff (f := Int.castAddHom ℚ) Int.cast_strictMono,
     ← majorizes_neg_iff (a := Int.castAddHom ℚ ∘ _)]
   refine ⟨fun h ↦ ?_, fun h ↦
     Majorizes.smul (R := ℚ) h (inv_nonneg.2 (Nat.cast_nonneg _))⟩

@@ -57,8 +57,8 @@ transvection membership properties:
   (in particular each entry `t i` of `GeneralLinearGroup.diagonal t ∈ I₁`) has valuation `1`.
 * `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
   lies in `A.valuation.dominantDiagSubmonoid m`.
-* `TauCeti.map_algebraMap_iwahori_valuationSubring`: inside `GL_m` of a valued field, the Iwahori
-  subgroup of a ring of integers is the one of the valuation subring.
+* `Valuation.Integers.map_algebraMap_iwahori_valuationSubring`: inside `GL_m` of a valued field, the
+  Iwahori subgroup of a ring of integers is the one of the valuation subring.
 * `TauCeti.map_map_algebraMap_iwahori_valuationSubring`: inside `GL_m` of a valued field, the
   Iwahori subgroup is stable under a surjective endomorphism which preserves the valuation.
 * `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
@@ -186,8 +186,9 @@ variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] 
 
 /-- Let `R` be a ring of integers of a valuation `v` on a field `K`. The Iwahori subgroups of
 `GL_m(R)` and of `GL_m` of the valuation subring of `v` are the same subgroup of `GL_m(K)`. -/
-theorem map_algebraMap_iwahori_valuationSubring {R Γ₀ : Type*} [CommRing R] [IsLocalRing R]
-    [Algebra R K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} (hv : v.Integers R) :
+theorem _root_.Valuation.Integers.map_algebraMap_iwahori_valuationSubring {R Γ₀ : Type*}
+    [CommRing R] [IsLocalRing R] [Algebra R K] [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation K Γ₀} (hv : v.Integers R) :
     (iwahori m v.valuationSubring).map (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) =
       (iwahori m R).map (GeneralLinearGroup.map (algebraMap R K)) := by
   simpa using (map_map_algebraMap_iwahori_of_surjective (m := m) (K := K) (L := K)

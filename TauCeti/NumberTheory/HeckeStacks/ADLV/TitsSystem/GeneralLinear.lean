@@ -208,7 +208,7 @@ theorem occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq (s : Option (Fin n
   have key := T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_eq σ' hB hN hσ' hτ b
     hr ((hrk.trans hw).trans hk.symm)
   rw [hTB, hrt, hkw, map_iwahoriWeylLift_of_apply_eq hσu, ← map_mul, ← map_mul,
-    map_algebraMap_iwahori_valuationSubring hO] at key
+    hO.map_algebraMap_iwahori_valuationSubring] at key
   rw [mk_mem_occurringClasses_iff, mk_mem_occurringClasses_iff, key]
 
 /-- **The Deligne–Lusztig reduction**: if conjugation by a simple reflection `t` of the affine Weyl
@@ -237,7 +237,7 @@ theorem occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (s : Option 
   have key := T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_add_two σ' hB hN hσ' hτ b
     hr ((congrArg (· + 2) hrk).trans (hw.trans hk.symm))
   rw [hTB, hrt, hkw, map_iwahoriWeylLift_of_apply_eq hσu, ← map_mul, ← map_mul,
-    map_algebraMap_iwahori_valuationSubring hO] at key
+    hO.map_algebraMap_iwahori_valuationSubring] at key
   rw [Set.mem_union, mk_mem_occurringClasses_iff, mk_mem_occurringClasses_iff,
     mk_mem_occurringClasses_iff, key]
 
