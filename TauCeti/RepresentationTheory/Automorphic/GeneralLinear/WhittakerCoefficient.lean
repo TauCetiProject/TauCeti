@@ -39,6 +39,9 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_unipotent_mul`: `W_φ(v g) = ψ_N(v) W_φ(g)`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
   translation.
+* `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
+  `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: `φ ↦ W_φ` is linear on continuous
+  functions.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_zero_mul`: `W_φ` on `GLₙ₋₁` in terms
   of the last column coefficient.
 
@@ -85,8 +88,8 @@ private theorem adjacentChar_one_map (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] 
       (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ) = 1 := by
   have h := UpperUnitriangularGroup.adjacentChar_map (algebraMap K 𝔸[K]) ψ 1 γ
   rw [show algebraMap K 𝔸[K] ∘ (1 : Fin n → K) = 1 from funext fun _ ↦ map_one _] at h
-  rw [h, UpperUnitriangularGroup.adjacentChar_apply]
-  exact hK _
+  rw [h, UpperUnitriangularGroup.adjacentChar_apply, AddChar.compAddMonoidHom_apply,
+    AddMonoidHom.coe_ofClass, hK]
 
 /-- **The Whittaker coefficient does not depend on the choices**: it is the average over any
 fundamental domain for `N(K)` in `N(𝔸)`, for any Haar measure. -/
@@ -117,16 +120,15 @@ theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K �
       fun γ x ↦ smul_mul_assoc γ x v⁻¹
   have hmap : (haar : Measure (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])).map
       (MeasurableEquiv.mulRight v) = (1 : ENNReal) • haar := by
-    rw [one_smul]; exact map_mul_right_eq_self haar v
+    rw [one_smul, MeasurableEquiv.coe_mulRight, map_mul_right_eq_self]
   rw [whittakerCoefficient_eq_setAverage hK hφ haar hs g,
     ← setAverage_comp_preimage_of_map_eq_smul hmap one_ne_zero ENNReal.one_ne_top,
     ← average_const_mul, whittakerCoefficient]
   have : MeasurableEquiv.mulRight v ⁻¹' ((· * v⁻¹) ⁻¹' 𝓕) = 𝓕 := by ext; simp
   rw [this]
   congr with u
-  rw [MeasurableEquiv.coe_mulRight, map_mul, Circle.coe_mul, Subgroup.coe_mul, mul_assoc,
-    mul_comm (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ), mul_inv, mul_assoc,
-    mul_inv_cancel_left₀ (Circle.coe_ne_zero _)]
+  rw [MeasurableEquiv.coe_mulRight, map_mul, Circle.coe_mul, Subgroup.coe_mul, mul_assoc]
+  field_simp [Circle.coe_ne_zero]
 
 /-- **Right translation**: the Whittaker coefficient of `x ↦ φ(x h)` at `g` is `W_φ(g h)`. -/
 theorem whittakerCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
@@ -151,16 +153,29 @@ private theorem continuous_integrand (hψ : Continuous ψ) (hφ : Continuous φ)
   exact (continuous_subtypeVal.comp (UpperUnitriangularGroup.continuous_adjacentChar hψ 1)).inv₀
     fun u ↦ Circle.coe_ne_zero _
 
-/-- The Whittaker coefficient of a difference of continuous functions. -/
-theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
+/-- The Whittaker coefficient of the zero function is zero. -/
+@[simp]
+theorem whittakerCoefficient_zero (ψ : AddChar 𝔸[K] Circle) :
+    whittakerCoefficient ψ (0 : GL (Fin (n + 1)) 𝔸[K] → ℂ) = 0 := by
+  simpa using whittakerCoefficient_smul ψ 0 (0 : GL (Fin (n + 1)) 𝔸[K] → ℂ)
+
+/-- The Whittaker coefficient of a sum of continuous functions. -/
+theorem whittakerCoefficient_add (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
     (h₁ : Continuous φ₁) (h₂ : Continuous φ₂) :
-    whittakerCoefficient ψ (φ₁ - φ₂) = whittakerCoefficient ψ φ₁ - whittakerCoefficient ψ φ₂ := by
+    whittakerCoefficient ψ (φ₁ + φ₂) = whittakerCoefficient ψ φ₁ + whittakerCoefficient ψ φ₂ := by
   obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K (n + 1)
   ext g
   have hint {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ} (h : Continuous φ) :=
     ((continuous_integrand hψ h g).continuousOn.integrableOn_compact (μ := haar) hC).mono_set hsub
-  simp only [whittakerCoefficient, Pi.sub_apply, mul_sub, setAverage_eq,
-    integral_sub (hint h₁) (hint h₂), smul_sub]
+  simp only [whittakerCoefficient, Pi.add_apply, mul_add, setAverage_eq,
+    integral_add (hint h₁) (hint h₂), smul_add]
+
+/-- The Whittaker coefficient of a difference of continuous functions. -/
+theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
+    (h₁ : Continuous φ₁) (h₂ : Continuous φ₂) :
+    whittakerCoefficient ψ (φ₁ - φ₂) = whittakerCoefficient ψ φ₁ - whittakerCoefficient ψ φ₂ := by
+  rw [sub_eq_add_neg, ← neg_one_smul ℂ φ₂, whittakerCoefficient_add hψ h₁ (h₂.const_smul _),
+    whittakerCoefficient_smul, neg_one_smul, sub_eq_add_neg]
 
 /-- On `GL₁` the group `N` is trivial, and the Whittaker coefficient of `φ` is `φ`. -/
 @[simp]
@@ -215,11 +230,11 @@ theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
       mulVec_zero, zero_add, ← mul_assoc]
   rw [whittakerCoefficient, setAverage_upperUnitriangularFundamentalDomain_succ haar haar
     (continuous_integrand hψ hc _), whittakerCoefficient]
-  · simp only [hsplit, lastColumnCoefficient,
-      ← smul_eq_mul (a := (UpperUnitriangularGroup.adjacentChar ψ 1 _ : ℂ)⁻¹)]
+  · simp only [hsplit, lastColumnCoefficient]
     congr with v
-    rw [← AddSubgroup.quotientMean_smul]
-    rfl
+    rw [← smul_eq_mul (a := (UpperUnitriangularGroup.adjacentChar ψ 1 v : ℂ)⁻¹),
+      ← AddSubgroup.quotientMean_smul]
+    simp only [Pi.smul_def, smul_eq_mul]
   · intro v x y hy
     obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
     have hL : leftCornerGL (1 : GL (Fin (n + 1)) 𝔸[K]) (x + algebraMap K 𝔸[K] ∘ ξ) =

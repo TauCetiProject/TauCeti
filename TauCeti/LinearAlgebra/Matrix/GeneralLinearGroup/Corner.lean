@@ -53,6 +53,7 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.coe_leftCornerGL_fin_three`, `TauCeti.coe_rightCornerGL_fin_three`: the corner matrices
   of size three, by their entries.
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`.
+* `TauCeti.leftCornerGL_eq_leftCornerGL_one_mul`: the factorization `L(a, y) = L(1, y) L(a, 0)`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
@@ -182,6 +183,11 @@ theorem leftCornerGL_mul_leftCornerGL (a b : GL (Fin n) A) (y z : Fin n → A) :
   congr 1
   ext : 1
   simp [fromBlocks_multiply, replicateCol_mulVec, replicateCol_add, add_comm]
+
+/-- `L(a, y)` is the product of the unipotent matrix `L(1, y)` and of `L(a, 0) = a ⊕ 1`. -/
+theorem leftCornerGL_eq_leftCornerGL_one_mul (a : GL (Fin n) A) (y : Fin n → A) :
+    leftCornerGL a y = leftCornerGL 1 y * leftCornerGL a 0 := by
+  simp
 
 /-- **Inverse of a left corner matrix:** `L(a, y)⁻¹ = L(a⁻¹, -a⁻¹ y)`. -/
 @[simp]
@@ -543,14 +549,14 @@ theorem leftCornerGL_map (f : A →+* B) (a : GL (Fin n) A) (y : Fin n → A) :
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
 
 /-- Over commutative rings, `L(f a, f y)` is the image of `L(a, y)` under
-`Matrix.GeneralLinearGroup.map f`. -/
+`Matrix.GeneralLinearGroup.map f`: this is `leftCornerGL_map`, stated with
+`Matrix.GeneralLinearGroup.map`. -/
 @[simp]
 theorem generalLinearGroupMap_leftCornerGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (a : GL (Fin n) R) (y : Fin n → R) :
     GeneralLinearGroup.map f (leftCornerGL a y) =
-      leftCornerGL (GeneralLinearGroup.map f a) (f ∘ y) := by
-  ext i j
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
+      leftCornerGL (GeneralLinearGroup.map f a) (f ∘ y) :=
+  (leftCornerGL_map f a y).symm
 
 /-- Applying a ring homomorphism to the entries of `R(b, p)` gives `R(f b, f p)`. -/
 theorem rightCornerGL_map (f : A →+* B) (b : GL (Fin n) A) (p : Fin n → A) :

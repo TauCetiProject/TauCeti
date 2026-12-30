@@ -1,0 +1,74 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+
+/-!
+# Block unipotent matrices in the original coordinates
+
+A predicate `p` on a finite index type `n` splits the coordinates into those with `p i` and those
+with `¬ p i`. For a matrix `X` with rows in the first and columns in the second set, the block
+unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`), relabelled along
+`{i // p i} ⊕ {i // ¬ p i} ≃ n`, is an element of `GL n R`. For `n = Fin m` and an initial segment
+`p` these are the elements of the unipotent radical of a standard maximal parabolic subgroup. This
+file describes them without reference to the blocks.
+
+## Main results
+
+* `Matrix.coe_reindexGL_sumCompl_upperBlockGL_apply`: the entries.
+* `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec`: the action on column vectors.
+* `Matrix.GeneralLinearGroup.map_reindexGL_upperBlockGL`: compatibility with ring homomorphisms.
+-/
+
+public section
+
+namespace Matrix
+
+section Ring
+
+variable {R n : Type*} [Ring R] [Fintype n] [DecidableEq n] (p : n → Prop) [DecidablePred p]
+  (X : Matrix {i // p i} {i // ¬ p i} R)
+
+/-- The entries of the block unipotent matrix `fromBlocks 1 X 0 1`, relabelled along
+`{i // p i} ⊕ {i // ¬ p i} ≃ n`: those of `X` in the rows with `p i` and the columns with `¬ p j`,
+and those of the identity matrix elsewhere. -/
+theorem coe_reindexGL_sumCompl_upperBlockGL_apply (i j : n) :
+    ((Equiv.sumCompl p).reindexGL R (upperBlockGL X) : Matrix n n R) i j =
+      if h : p i ∧ ¬ p j then X ⟨i, h.1⟩ ⟨j, h.2⟩ else (1 : Matrix n n R) i j := by
+  rw [Equiv.coe_reindexGL, coe_upperBlockGL]
+  by_cases hi : p i <;> by_cases hj : p j
+  · simp [hi, hj, Matrix.one_apply]
+  · simp [hi, hj]
+  · have hij : i ≠ j := by rintro rfl; exact hi hj
+    simp [hi, hj, hij]
+  · simp [hi, hj, Matrix.one_apply]
+
+/-- The block unipotent matrix `fromBlocks 1 X 0 1`, relabelled along
+`{i // p i} ⊕ {i // ¬ p i} ≃ n`, adds `X v₂` to the coordinates with `p i` of a vector `v`, where
+`v₂` consists of the coordinates of `v` with `¬ p i`. -/
+theorem reindexGL_sumCompl_upperBlockGL_mulVec (v : n → R) :
+    ((Equiv.sumCompl p).reindexGL R (upperBlockGL X) : Matrix n n R) *ᵥ v =
+      v + Function.extend Subtype.val (X *ᵥ fun j ↦ v j) 0 := by
+  rw [Equiv.coe_reindexGL, coe_upperBlockGL, submatrix_mulVec_equiv]
+  ext i
+  by_cases h : p i <;>
+    simp [h, Function.extend_val_apply, fromBlocks_mulVec, Function.comp_def]
+
+end Ring
+
+/-- Applying a ring homomorphism `f` to the entries of the block unipotent matrix
+`fromBlocks 1 X 0 1`, relabelled along `e`, gives the relabelled block unipotent matrix of `f X`. -/
+@[simp]
+theorem GeneralLinearGroup.map_reindexGL_upperBlockGL {R S m k n : Type*} [CommRing R] [CommRing S]
+    [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k] [Fintype n] [DecidableEq n]
+    (f : R →+* S) (e : m ⊕ k ≃ n) (X : Matrix m k R) :
+    map f (e.reindexGL R (upperBlockGL X)) = e.reindexGL S (upperBlockGL (X.map f)) := by
+  ext i j
+  obtain ⟨i | i, rfl⟩ := e.surjective i <;> obtain ⟨j | j, rfl⟩ := e.surjective j <;>
+    simp [Matrix.one_apply, apply_ite f]
+
+end Matrix

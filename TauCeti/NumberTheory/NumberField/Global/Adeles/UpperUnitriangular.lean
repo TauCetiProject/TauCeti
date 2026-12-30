@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.VectorQuotient
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Vector
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+public import TauCeti.Topology.Instances.Matrix
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # The adelic upper-unitriangular group modulo its rational points
@@ -186,11 +189,6 @@ theorem exists_isCompact_upperUnitriangularFundamentalDomain_subset (n : ℕ) :
       UpperUnitriangularGroup.lastColumnHomeomorph.surjective,
       preimage_lastColumnHomeomorph_upperUnitriangularFundamentalDomain]
     exact Set.image_mono (Set.prod_mono hsub (Set.pi_mono fun _ _ ↦ subset_closure))
-
-/-- The adelic upper-unitriangular group is locally compact. -/
-instance locallyCompactSpace_upperUnitriangularGroup (m : Type*) [Fintype m] [LinearOrder m] :
-    LocallyCompactSpace (upperUnitriangularGroup m 𝔸[K]) :=
-  (isClosed_upperUnitriangularGroup m 𝔸[K]).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 /-- The fundamental domain of `Uₙ(K)` in `Uₙ(𝔸)` has finite measure. -/
 theorem measure_upperUnitriangularFundamentalDomain_ne_top {n : ℕ}

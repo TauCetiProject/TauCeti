@@ -25,6 +25,9 @@ instance to compute an integral over `Uₙ₊₁` as an iterated integral over t
 
 * `TauCeti.leftCornerGL_mem_upperUnitriangularGroup_iff`: `L(a, y)` is upper unitriangular exactly
   when `a` is.
+* `TauCeti.UpperUnitriangularGroup.coe_lastColumnEquiv_symm_fst_apply`,
+  `TauCeti.UpperUnitriangularGroup.lastColumnEquiv_symm_snd_apply`: the entries of `v` and `y` in
+  terms of those of `L(v, y)`.
 * `TauCeti.UpperUnitriangularGroup.lastColumnEquiv_mul`: the product formula.
 * `TauCeti.UpperUnitriangularGroup.map_lastColumnEquiv`: compatibility with base change.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_lastColumnEquiv`: an adjacent character of `Uₙ₊₂`
@@ -81,6 +84,34 @@ noncomputable def lastColumnEquiv : upperUnitriangularGroup (Fin n) R × (Fin n 
 theorem coe_lastColumnEquiv (p : upperUnitriangularGroup (Fin n) R × (Fin n → R)) :
     (lastColumnEquiv p : GL (Fin (n + 1)) R) = leftCornerGL p.1 p.2 :=
   (rfl)
+
+/-- The block `v` of `u = L(v, y)` consists of the entries of `u` outside the last row and
+column. -/
+@[simp]
+theorem coe_lastColumnEquiv_symm_fst_apply (u : upperUnitriangularGroup (Fin (n + 1)) R)
+    (i j : Fin n) :
+    (((lastColumnEquiv.symm u).1 : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) i j =
+      ((u : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i.castSucc j.castSucc := by
+  obtain ⟨p, rfl⟩ := lastColumnEquiv.surjective u
+  simp
+
+/-- The column `y` of `u = L(v, y)` consists of the entries of the last column of `u` above the
+diagonal. -/
+@[simp]
+theorem lastColumnEquiv_symm_snd_apply (u : upperUnitriangularGroup (Fin (n + 1)) R) (i : Fin n) :
+    (lastColumnEquiv.symm u).2 i =
+      ((u : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i.castSucc
+        (Fin.last n) := by
+  obtain ⟨p, rfl⟩ := lastColumnEquiv.surjective u
+  simp
+
+/-- The block `v` of the inverse of `L(v, y)` is the inverse of `v`. -/
+@[simp]
+theorem lastColumnEquiv_symm_inv_fst (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    (lastColumnEquiv.symm u⁻¹).1 = (lastColumnEquiv.symm u).1⁻¹ := by
+  obtain ⟨p, rfl⟩ := lastColumnEquiv.surjective u
+  ext
+  simp
 
 /-- The product of two upper-unitriangular matrices split along the last column:
 `L(v, x) L(w, y) = L(v w, v y + x)`. -/
