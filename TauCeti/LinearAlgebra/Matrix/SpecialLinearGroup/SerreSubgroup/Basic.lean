@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Index
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
@@ -294,6 +295,21 @@ theorem exists_serreElementarySubgroup_le (H : Subgroup (SpecialLinearGroup (Fin
     [H.FiniteIndex] : ∃ I : Ideal A, I ≠ ⊥ ∧ I.serreElementarySubgroup ≤ H := by
   obtain ⟨m, hm, hH⟩ := H.exists_normalClosure_transvection_span_le zero_ne_one
   exact ⟨_, by simpa [Ideal.span_singleton_eq_bot] using hm, hH⟩
+
+omit [CharZero A] in
+/-- When the natural number `p` is invertible, every finite-index subgroup of `SL₂(A)`
+contains Serre's elementary subgroup at a positive integer level prime to `p`. -/
+theorem exists_serreElementarySubgroup_le_of_isUnit_natCast
+    (H : Subgroup (SpecialLinearGroup (Fin 2) A)) [H.FiniteIndex] {p : ℕ}
+    (hu : IsUnit (p : A)) :
+    ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ (Ideal.span {(m : A)}).serreElementarySubgroup ≤ H := by
+  obtain ⟨n, hn, hH⟩ := H.exists_normalClosure_transvection_span_le zero_ne_one
+  obtain ⟨a, m, rfl, ha, hm⟩ := Nat.exists_eq_mul_dvd_pow_coprime hn p
+  have hau : IsUnit (a : A) := isUnit_of_dvd_unit (Nat.cast_dvd_cast ha)
+    (by rw [Nat.cast_pow]; exact hu.pow _)
+  refine ⟨m, Nat.pos_of_ne_zero (right_ne_zero_of_mul hn), hm, ?_⟩
+  rw [Nat.cast_mul, Ideal.span_singleton_mul_left_unit hau] at hH
+  rwa [Ideal.serreElementarySubgroup_def]
 
 omit [CharZero A] in
 /-- **Levels of finite-index subgroups from units.** If `A` has a unit of infinite order, then, in

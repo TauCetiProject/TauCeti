@@ -96,6 +96,12 @@ def congruenceKernel :
   ProfiniteCompletion.familyKernel _
     (Set.range fun I : {I : Ideal A // I ≠ ⊥} ↦ principalCongruenceSubgroup n A I.property)
 
+/-- The congruence kernel is the comparison kernel for the family of nonzero levels. -/
+theorem congruenceKernel_def :
+    congruenceKernel n A = ProfiniteCompletion.familyKernel _
+      (Set.range fun I : {I : Ideal A // I ≠ ⊥} ↦ principalCongruenceSubgroup n A I.property) :=
+  (rfl)
+
 instance congruenceKernel_normal : (congruenceKernel n A).Normal :=
   ProfiniteCompletion.familyKernel_normal _
 
@@ -112,7 +118,26 @@ theorem congruenceKernel_eq_iInf_topologicalClosure :
   simp only [congruenceKernel, ProfiniteCompletion.familyKernel_eq_iInf_topologicalClosure,
     iInf_range, iInf_subtype, toSubgroup_principalCongruenceSubgroup]
 
+/-- Principal congruence subgroups of nonzero level are downward directed over a domain. -/
+theorem directedOn_range_principalCongruenceSubgroup [IsDomain A] :
+    DirectedOn (· ≥ ·)
+      (Set.range fun I : {I : Ideal A // I ≠ ⊥} ↦ principalCongruenceSubgroup n A I.property) := by
+  rintro _ ⟨⟨I, hI⟩, rfl⟩ _ ⟨⟨J, hJ⟩, rfl⟩
+  exact ⟨_, ⟨⟨I * J, mul_ne_zero hI hJ⟩, rfl⟩, ker_map_quotientMk_mono Ideal.mul_le_left,
+    ker_map_quotientMk_mono Ideal.mul_le_right⟩
+
 variable {n A}
+
+open ProfiniteCompletion in
+/-- The projection of the congruence kernel to a finite quotient is the intersection of
+the images of the principal congruence subgroups of nonzero level. -/
+theorem _root_.FiniteIndexNormalSubgroup.map_congruenceKernel_coordinateHom [IsDomain A]
+    (H : FiniteIndexNormalSubgroup (SpecialLinearGroup n A)) :
+    (congruenceKernel n A).map (coordinateHom _ H) = ⨅ (I : Ideal A) (_ : I ≠ ⊥),
+      (map (n := n) (Ideal.Quotient.mk I)).ker.map (QuotientGroup.mk' H.toSubgroup) := by
+  rw [congruenceKernel_def, map_familyKernel_coordinateHom
+    (directedOn_range_principalCongruenceSubgroup n A)]
+  simp only [iInf_range, iInf_subtype, toSubgroup_principalCongruenceSubgroup]
 
 theorem mem_congruenceKernel_iff {x : ProfiniteGrp.ProfiniteCompletion.completion
       (GrpCat.of (SpecialLinearGroup n A))} :
@@ -151,12 +176,9 @@ subgroup of `SL(n, A)` contains the principal congruence subgroup of some nonzer
 theorem congruenceKernel_eq_bot_iff [IsDomain A] :
     congruenceKernel n A = ⊥ ↔ ∀ H : Subgroup (SpecialLinearGroup n A), H.FiniteIndex →
       ∃ I : Ideal A, I ≠ ⊥ ∧ (map (Ideal.Quotient.mk I)).ker ≤ H := by
-  rw [congruenceKernel, ProfiniteCompletion.familyKernel_eq_bot_iff_forall_finiteIndex
-    ⟨_, Set.mem_range_self (⟨⊤, top_ne_bot⟩ : {I : Ideal A // I ≠ ⊥})⟩ ?_]
-  · simp
-  · -- the levels are directed: `Γ(I * J) ≤ Γ(I) ⊓ Γ(J)`, and `I * J ≠ 0` in a domain
-    rintro _ ⟨⟨I, hI⟩, rfl⟩ _ ⟨⟨J, hJ⟩, rfl⟩
-    exact ⟨_, ⟨⟨I * J, mul_ne_zero hI hJ⟩, rfl⟩, ker_map_quotientMk_mono Ideal.mul_le_left,
-      ker_map_quotientMk_mono Ideal.mul_le_right⟩
+  rw [congruenceKernel_def, ProfiniteCompletion.familyKernel_eq_bot_iff_forall_finiteIndex
+    ⟨_, Set.mem_range_self (⟨⊤, top_ne_bot⟩ : {I : Ideal A // I ≠ ⊥})⟩
+    (directedOn_range_principalCongruenceSubgroup n A)]
+  simp
 
 end TauCeti.SpecialLinearGroup

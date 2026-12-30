@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.Topology.Algebra.Group.DirectedIntersection
 
 /-!
 # The universal property of profinite completion
@@ -46,6 +47,11 @@ comparison is `familyKernel G 𝒩`, a closed normal subgroup which is the inter
 closures of the members of `𝒩` (`familyKernel_eq_iInf_topologicalClosure`). For a nonempty
 downward directed family it is trivial exactly when every finite-index subgroup of `G` contains a
 member of `𝒩` (`familyKernel_eq_bot_iff_forall_finiteIndex`).
+
+For a downward directed family, `map_familyKernel_coordinateHom` computes the image of the
+kernel in each finite quotient. The image of each closure is computed by
+`topologicalClosure_map_eta` and `MonoidHom.map_topologicalClosure`, and compactness lets us
+pass to the intersection by `MonoidHom.map_iInf_of_isClosed`.
 
 ## References
 
@@ -128,6 +134,41 @@ theorem coordinateHom_etaFn (H : FiniteIndexNormalSubgroup G) (g : G) :
   rw [coordinateHom_apply]
   -- `etaFn g` is the constant family of cosets of `g`.
   rfl
+
+/-- The coordinate projection composed with the canonical map is the quotient map. -/
+-- Specify the domain so simp matches the composite produced by Subgroup.map_map.
+@[simp]
+theorem coordinateHom_comp_eta (H : FiniteIndexNormalSubgroup G) :
+    MonoidHom.comp (M := G) (coordinateHom G H)
+      (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom =
+      QuotientGroup.mk' H.toSubgroup := by
+  refine MonoidHom.ext fun g ↦ ?_
+  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  -- The underlying function of the bundled unit is `etaFn`.
+  change coordinateHom G H (ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G) g) = _
+  exact coordinateHom_etaFn G H g
+
+variable {G} in
+/-- Every coordinate of the profinite completion maps onto its finite quotient. -/
+theorem _root_.FiniteIndexNormalSubgroup.coordinateHom_surjective
+    (H : FiniteIndexNormalSubgroup G) :
+    Function.Surjective (coordinateHom G H) := by
+  intro x
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  exact ⟨_, coordinateHom_etaFn G H g⟩
+
+variable {G} in
+/-- A subgroup of a profinite completion is central precisely when its image in each finite
+quotient of the original group is central. -/
+theorem le_center_iff_map_coordinateHom
+    {S : Subgroup (ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G))} :
+    S ≤ Subgroup.center _ ↔ ∀ H : FiniteIndexNormalSubgroup G,
+      S.map (coordinateHom G H) ≤ Subgroup.center _ := by
+  refine ⟨fun h H ↦ (Subgroup.map_mono h).trans
+    (Subgroup.map_center_le_center H.coordinateHom_surjective), fun h x hx ↦ ?_⟩
+  refine Subgroup.mem_center_iff.2 fun y ↦ ProfiniteGrp.limit_ext _ _ _ fun H ↦ ?_
+  rw [← coordinateHom_apply G H, ← coordinateHom_apply G H, map_mul, map_mul]
+  exact Subgroup.mem_center_iff.1 (h H (Subgroup.mem_map_of_mem _ hx)) _
 
 /-- The projection onto a finite quotient is continuous, that quotient carrying the discrete
 topology. -/
@@ -400,6 +441,11 @@ def familyKernel (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
 
 variable {G}
 
+/-- The family kernel is the intersection of the coordinate kernels of its members. -/
+theorem familyKernel_eq_iInf_ker_coordinateHom (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
+    familyKernel G 𝒩 = ⨅ H ∈ 𝒩, (coordinateHom G H).ker :=
+  MonoidHom.kerOn_eq_iInf _ _
+
 theorem mem_familyKernel_iff {𝒩 : Set (FiniteIndexNormalSubgroup G)}
     {x : ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G)} :
     x ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, coordinateHom G H x = 1 :=
@@ -429,6 +475,42 @@ theorem familyKernel_eq_iInf_topologicalClosure (𝒩 : Set (FiniteIndexNormalSu
       (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom).topologicalClosure := by
   rw [familyKernel, MonoidHom.kerOn_eq_iInf]
   exact iInf_congr fun H ↦ iInf_congr fun _ ↦ (topologicalClosure_map_eta G H).symm
+
+/-- The image of the kernel of the `N`-coordinate in the quotient by `H` is the image of `N`. -/
+@[simp]
+theorem _root_.FiniteIndexNormalSubgroup.map_ker_coordinateHom
+    (N H : FiniteIndexNormalSubgroup G) :
+    (coordinateHom G N).ker.map (coordinateHom G H) =
+      N.toSubgroup.map (QuotientGroup.mk' H.toSubgroup) := by
+  let : TopologicalSpace (G ⧸ H.toSubgroup) := ⊥
+  have : DiscreteTopology (G ⧸ H.toSubgroup) := ⟨rfl⟩
+  rw [← topologicalClosure_map_eta, MonoidHom.map_topologicalClosure _
+    (continuous_coordinateHom G H) _ (Subgroup.isClosed_topologicalClosure _).isCompact,
+    Subgroup.map_map, coordinateHom_comp_eta,
+    (isClosed_discrete _).subgroup_topologicalClosure_eq]
+
+/-- In any finite quotient, the image of the comparison kernel for a downward
+directed family is the intersection of the images of its members. -/
+theorem map_familyKernel_coordinateHom {𝒩 : Set (FiniteIndexNormalSubgroup G)}
+    (hdir : DirectedOn (· ≥ ·) 𝒩) (H : FiniteIndexNormalSubgroup G) :
+    (familyKernel G 𝒩).map (coordinateHom G H) =
+      ⨅ N ∈ 𝒩, N.toSubgroup.map (QuotientGroup.mk' H.toSubgroup) := by
+  rcases 𝒩.eq_empty_or_nonempty with rfl | hne
+  · rw [familyKernel, MonoidHom.kerOn_empty, Subgroup.map_top_of_surjective _
+      H.coordinateHom_surjective]
+    simp
+  have : Nonempty 𝒩 := hne.to_subtype
+  let : TopologicalSpace (G ⧸ H.toSubgroup) := ⊥
+  have : DiscreteTopology (G ⧸ H.toSubgroup) := ⟨rfl⟩
+  have hd : Directed (· ≥ ·) fun N : 𝒩 ↦ (coordinateHom G N).ker :=
+    hdir.directed_val.mono_comp (g := fun N ↦ (coordinateHom G N).ker) (· ≥ ·)
+      (fun _ _ h ↦ ker_coordinateHom_mono G h)
+  have hker : familyKernel G 𝒩 = ⨅ N : 𝒩, (coordinateHom G N).ker := by
+    rw [familyKernel_eq_iInf_ker_coordinateHom, iInf_subtype]
+  rw [hker,
+    MonoidHom.map_iInf_of_isClosed _ (continuous_coordinateHom G H) _
+      (fun N : 𝒩 ↦ isClosed_ker_coordinateHom G N) hd]
+  simp only [FiniteIndexNormalSubgroup.map_ker_coordinateHom, iInf_subtype]
 
 /-- Passing to a cofinal family can only shrink the family kernel: if every member of `𝒩`
 contains a member of `𝒩'`, the kernel of `𝒩'` lies in that of `𝒩`. In particular mutually
