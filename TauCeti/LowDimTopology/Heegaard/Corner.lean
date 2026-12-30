@@ -293,7 +293,7 @@ theorem pointMeasure_eq_zero_iff_regionAt {D : Region → ℤ} (hD : 0 ≤ D) (p
   · simpa [regionAt_eq_cornerRegion] using h (equivProd.symm (p, k)) rfl
 
 /-- At a point of point measure `1 / 4` the multiplicities of the four quadrants sum to one. -/
-theorem sum_regionAt_eq_one_of_pointMeasure_eq {D : Region → ℤ} {c : Corner Point}
+theorem sum_regionAt_eq_one_of_pointMeasure_eq_inv_four {D : Region → ℤ} {c : Corner Point}
     (h : H.pointMeasure D c.point = 4⁻¹) :
     D (H.regionAt c) + D (H.regionAt c.crossAlpha) +
       (D (H.regionAt c.crossBeta) + D (H.regionAt c.opposite)) = 1 := by
@@ -301,10 +301,10 @@ theorem sum_regionAt_eq_one_of_pointMeasure_eq {D : Region → ℤ} {c : Corner 
   exact_mod_cast h
 
 /-- A nonnegative domain covers only one quadrant at a point of point measure `1 / 4`. -/
-theorem eq_of_pointMeasure_eq {D : Region → ℤ} (hD : 0 ≤ D) {c d : Corner Point}
+theorem eq_of_pointMeasure_eq_inv_four {D : Region → ℤ} (hD : 0 ≤ D) {c d : Corner Point}
     (h : H.pointMeasure D c.point = 4⁻¹) (hdc : d.point = c.point) (hc : 1 ≤ D (H.regionAt c))
     (hd : 1 ≤ D (H.regionAt d)) : d = c := by
-  have h₀ := H.sum_regionAt_eq_one_of_pointMeasure_eq h
+  have h₀ := H.sum_regionAt_eq_one_of_pointMeasure_eq_inv_four h
   have h₁ : 0 ≤ D (H.regionAt c.crossAlpha) := hD _
   have h₂ : 0 ≤ D (H.regionAt c.crossBeta) := hD _
   have h₃ : 0 ≤ D (H.regionAt c.opposite) := hD _
@@ -335,8 +335,9 @@ theorem exists_four_mul_pointMeasure_eq (D : Region → ℤ) (p : Point) :
   push_cast
   ring
 
-/-- Where the boundary of the `α`-part of the boundary of a nonnegative domain has a corner whose
-coefficient has the sign of the quadrant `c`, the domain covers `c` or the opposite quadrant. -/
+/-- Suppose that the boundary of the `α`-part of the boundary of a nonnegative domain has a negative
+coefficient at the point of `c` if `c` is positive, and a positive coefficient otherwise. Then the
+domain covers `c` or the opposite quadrant. -/
 theorem one_le_regionAt_or_one_le_regionAt_opposite {D : Region → ℤ} (hD : 0 ≤ D)
     (c : Corner Point)
     (h : 0 < (if c.IsPositive then -1 else 1) * H.alphaArcBoundary (H.alphaBoundary D) c.point) :

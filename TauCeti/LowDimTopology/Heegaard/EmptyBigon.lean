@@ -8,7 +8,6 @@ module
 public import TauCeti.LowDimTopology.Heegaard.Rectangle
 import TauCeti.LowDimTopology.Heegaard.Nice.NonSquareRegion
 import TauCeti.InformationTheory.Hamming
-import Mathlib.Tactic.Linarith
 
 /-!
 # Empty embedded bigons in a nice Heegaard diagram

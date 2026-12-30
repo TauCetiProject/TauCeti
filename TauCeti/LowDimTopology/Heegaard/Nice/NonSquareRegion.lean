@@ -75,8 +75,9 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {D : Region → ℤ} {x y : H.Generator}
 
 /-- **Leaving a domain across the `β`-curves.** Among the quadrants of the sign of `c` at the points
-of the generator `x`, let `c` be the only one which `D` covers and the only one from which an
-`α`-step enters `D` backwards, and let `D` have no corner of the sign of `c` elsewhere. If an
+of the generator `x`, let `c` be the only one which `D` covers, let the quadrant opposite to `c` be
+the only one at which the multiplicity of `D` is smaller than across the `β`-curve (where an
+`α`-step can leave `D`), and let `D` have no corner of the sign of `c` elsewhere. If an
 `α`-step leaves `D`, then the quadrant opposite to its end is reached from `c` along the `β`-curve,
 without leaving `D` before. -/
 private theorem exists_opposite_eq_betaStep_pow [Finite Point] (hσ : H.IsCrossingSign σ)
@@ -254,7 +255,7 @@ private theorem exists_not_isSquareAt_of_pointMeasure_eq (hσ : H.IsCrossingSign
     obtain ⟨i, hi⟩ := hd
     by_cases hia : i = a
     · subst hia
-      exact H.eq_of_pointMeasure_eq hD0 (by rwa [hca]) (hi.symm.trans hca.symm) hc₁ hd₁
+      exact H.eq_of_pointMeasure_eq_inv_four hD0 (by rwa [hca]) (hi.symm.trans hca.symm) hc₁ hd₁
     · have := (H.pointMeasure_eq_zero_iff_regionAt hD0 _).mp (hzero i hia) d hi.symm
       omega
   refine exists_not_isSquareAt (x := x) hσ hD0 hc₁ (le_antisymm ?_ (hD0 _))

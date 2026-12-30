@@ -65,7 +65,7 @@ structure HasConvexCorners : Prop where
   /-- The domain is nonnegative. -/
   nonneg : 0 ≤ D
   /-- The corners of the domain have the least possible point measure. -/
-  pointMeasure_eq (p : Point) (hp : H.alphaArcBoundary (H.alphaBoundary D) p ≠ 0) :
+  pointMeasure_eq_inv_four (p : Point) (hp : H.alphaArcBoundary (H.alphaBoundary D) p ≠ 0) :
     H.pointMeasure D p = 4⁻¹
 
 /-- A nonnegative domain in the equality case of the index estimate has convex corners. -/
@@ -98,14 +98,14 @@ theorem sum_regionAt_eq_one (hD : HasConvexCorners H D) {d : Corner Point}
     (h : H.alphaArcBoundary (H.alphaBoundary D) d.point ≠ 0) :
     D (H.regionAt d) + D (H.regionAt d.crossAlpha) +
       (D (H.regionAt d.crossBeta) + D (H.regionAt d.opposite)) = 1 :=
-  H.sum_regionAt_eq_one_of_pointMeasure_eq (hD.pointMeasure_eq _ h)
+  H.sum_regionAt_eq_one_of_pointMeasure_eq_inv_four (hD.pointMeasure_eq_inv_four _ h)
 
 /-- Two different quadrants of nonzero multiplicity at a point exclude a corner there. -/
 theorem alphaArcBoundary_alphaBoundary_eq_zero (hD : HasConvexCorners H D) {d e : Corner Point}
     (hde : e.point = d.point) (hne : e ≠ d) (hd : 1 ≤ D (H.regionAt d))
     (he : 1 ≤ D (H.regionAt e)) : H.alphaArcBoundary (H.alphaBoundary D) d.point = 0 := by
   by_contra h
-  exact hne (H.eq_of_pointMeasure_eq hD.nonneg (hD.pointMeasure_eq _ h) hde hd he)
+  exact hne (H.eq_of_pointMeasure_eq_inv_four hD.nonneg (hD.pointMeasure_eq_inv_four _ h) hde hd he)
 
 /-- At a corner, a quadrant of nonzero multiplicity has multiplicity one and the three others
 multiplicity zero. -/
@@ -200,7 +200,7 @@ private theorem exists_side [Finite Point] (hD : HasConvexCorners H D)
       omega
     · have h₂ := H.abs_alphaArcBoundary_alphaBoundary_le_four_mul_pointMeasure hD.nonneg
         ((T ^ Nat.find hex) c).point
-      rw [hD.pointMeasure_eq _ hm₀, mul_inv_cancel₀ (by norm_num)] at h₂
+      rw [hD.pointMeasure_eq_inv_four _ hm₀, mul_inv_cancel₀ (by norm_num)] at h₂
       have h₂ := (abs_le.mp h₂).2
       norm_cast at h₂
       omega
