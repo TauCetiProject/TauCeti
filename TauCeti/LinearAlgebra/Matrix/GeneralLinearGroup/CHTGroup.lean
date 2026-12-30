@@ -307,6 +307,10 @@ theorem squareGL_one : squareGL (1 : CHTGroup n R) = 1 := by
 theorem squareGL_pow (x : CHTGroup n R) (k : ℕ) : squareGL (x ^ k) = squareGL x ^ k := by
   rw [squareGL, pow_right_comm, sq_eq_inl, ← map_pow, left_inl, Prod.pow_fst]
 
+/-- The order of `h_γ` divides that of `γ`: the power of `h_γ` by the order of `γ` is `1`. -/
+theorem squareGL_pow_orderOf (x : CHTGroup n R) : squareGL x ^ orderOf x = 1 := by
+  rw [← squareGL_pow, pow_orderOf_eq_one, squareGL_one]
+
 /-- For `γ` outside the identity component, a conjugate of `γ` in `𝒢_n(R)` has square with
 `GL_n(R)`-component conjugate to that of `γ²` in `GL_n(R)`. This fails in the identity component,
 where conjugation by `j` replaces `g²` by a multiple of its inverse transpose. -/
@@ -386,17 +390,14 @@ characteristic `p`, of an Artinian local ring `R`, then the kernel of `𝒢_n(R)
 `p`-group. -/
 theorem isPGroup_ker_map {p : ℕ} (f : R →+* S) (hf : RingHom.ker f ≤ nilradical R)
     (hp : IsNilpotent (p : R)) : IsPGroup p (map f : CHTGroup n R →* CHTGroup n S).ker := by
-  rintro ⟨x, hx⟩
-  obtain ⟨hr, hg, hu⟩ := (mem_ker_map_iff f).1 hx
   have hker := (GeneralLinearGroup.isPGroup_ker_map (n := n) f hf hp).ker_prodMap
     (f.isPGroup_ker_unitsMap (fun _ h ↦ mem_nilradical.1 (hf (RingHom.mem_ker.2 h))) hp)
-  obtain ⟨a, ha⟩ := hker ⟨x.left, MonoidHom.mem_ker.2 (Prod.ext hg hu)⟩
-  have hl : x.left ^ p ^ a = 1 := by
-    simpa only [Subgroup.coe_pow, Subgroup.coe_one] using congrArg Subtype.val ha
-  have hxl : x = inl x.left := by ext <;> simp [hr]
-  refine ⟨a, Subtype.ext ?_⟩
-  calc x ^ p ^ a = inl x.left ^ p ^ a := by rw [← hxl]
-    _ = 1 := by rw [← map_pow, hl, map_one]
+  -- The kernel lies in the identity component, where it is the kernel on `GL_n(R) × Rˣ`.
+  refine (hker.map inl).to_le fun x hx ↦ ?_
+  obtain ⟨hr, hg, hu⟩ := (mem_ker_map_iff f).1 hx
+  refine Subgroup.mem_map.2 ⟨x.left, MonoidHom.mem_ker.2 ?_, ?_⟩
+  · rw [MonoidHom.coe_prodMap, Prod.map_apply, hg, hu, Prod.mk_one_one]
+  · ext <;> simp [hr]
 
 /-- The component of the square in `GL_n` is natural in the coefficient ring. -/
 @[simp]

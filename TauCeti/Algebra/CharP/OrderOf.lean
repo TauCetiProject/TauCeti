@@ -7,16 +7,19 @@ module
 
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.RingTheory.Nilpotent.Defs
+public import Mathlib.GroupTheory.Torsion
+import TauCeti.Algebra.CharP.Unipotent
 
 /-!
 # Multiplicative orders in characteristic `p`
 
 A reduced ring of prime characteristic `p`, commutative or not, has no nontrivial `p`-th roots of
-unity, since `(x - 1) ^ p = x ^ p - 1`. So every element of finite multiplicative order has order
-prime to `p` (`IsOfFinOrder.coprime_orderOf_of_charP`); in a finite field this applies to every
-nonzero element.
+unity (`TauCeti.eq_one_of_pow_expChar_pow_eq_one`). So every element of finite multiplicative order
+has order prime to `p` (`IsOfFinOrder.coprime_orderOf_of_charP`); in a finite field this applies to
+every nonzero element.
+
+A division ring all of whose units have finite order, such as an algebraic extension of a finite
+field, has prime characteristic (`CharP.prime_of_isMulTorsion_units`).
 -/
 
 public section
@@ -27,9 +30,20 @@ theorem IsOfFinOrder.coprime_orderOf_of_charP {R : Type*} [Ring R] [IsReduced R]
     (hp : p.Prime) [CharP R p] {x : R} (hx : IsOfFinOrder x) : (orderOf x).Coprime p := by
   have := Fact.mk hp
   refine ((Nat.Prime.coprime_iff_not_dvd hp).2 fun hdvd ↦ ?_).symm
-  have hpow : (x ^ (orderOf x / p) - 1) ^ p = 0 := by
-    rw [sub_pow_char_of_commute _ (Commute.one_right _), one_pow, ← pow_mul,
-      Nat.div_mul_cancel hdvd, pow_orderOf_eq_one, sub_self]
+  have hpow : x ^ (orderOf x / p) = 1 :=
+    TauCeti.eq_one_of_pow_expChar_pow_eq_one (p := p) (n := 1) (by
+      rw [pow_one, ← pow_mul, Nat.div_mul_cancel hdvd, pow_orderOf_eq_one])
   exact pow_ne_one_of_lt_orderOf
     (Nat.div_pos (Nat.le_of_dvd hx.orderOf_pos hdvd) hp.pos).ne'
-    (Nat.div_lt_self hx.orderOf_pos hp.one_lt) (sub_eq_zero.1 (eq_zero_of_pow_eq_zero hpow))
+    (Nat.div_lt_self hx.orderOf_pos hp.one_lt) hpow
+
+/-- A division ring all of whose units have finite order has prime characteristic: otherwise `2`
+would be a unit of infinite order. -/
+theorem CharP.prime_of_isMulTorsion_units {k : Type*} [DivisionRing k] {p : ℕ} [CharP k p]
+    (ht : IsMulTorsion kˣ) : p.Prime := by
+  refine (CharP.char_is_prime_or_zero k p).resolve_right ?_
+  rintro rfl
+  have := CharP.charP_to_charZero k
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (ht (Units.mk0 (2 : k) two_ne_zero))
+  have h2 : (2 : k) ^ n = 1 := by simpa [Units.ext_iff] using h
+  exact (Nat.one_lt_two_pow hn.ne').ne' (by exact_mod_cast h2)

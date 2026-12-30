@@ -43,8 +43,8 @@ theorem isPGroup_ker_map {p : ℕ} (f : R →+* S) (hf : RingHom.ker f ≤ nilra
     rw [Ideal.FG.isNilpotent_iff_le_nilradical (Submodule.fg_span (Set.finite_range _)),
       Ideal.span_le]
     rintro _ ⟨ij, rfl⟩
-    refine hf (RingHom.mem_ker.2 ?_)
-    rw [← map_apply (f := f), ← RingHom.mapMatrix_apply, hM, Matrix.zero_apply]
+    rw [RingHom.mapMatrix_apply] at hM
+    exact hf (forall_mem_ker_iff_map_eq_zero.mpr hM ij.1 ij.2)
   exact isNilpotent_of_forall_apply_mem hI fun i k ↦ Ideal.subset_span ⟨(i, k), rfl⟩
 
 end Matrix.GeneralLinearGroup

@@ -20,6 +20,7 @@ import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Eigenspace.RootProjection
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RootLifting
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CHTGroup.Charpoly
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
@@ -229,27 +230,6 @@ theorem isRankinSelbergWitness_conj_iff (z₀ : CHTGroup n₀ A) (z₁ : CHTGrou
   refine ⟨fun h ↦ ?_, fun h ↦ h.conj z₀ z₁⟩
   simpa [mul_assoc] using h.conj z₀⁻¹ z₁⁻¹
 
-/-- The matrix `h_γ` is killed by `X ^ m - 1` for `m` the order of `γ`. -/
-private theorem squareGL_pow_orderOf {n : Type*} [Fintype n] [DecidableEq n] (γ : CHTGroup n A) :
-    (squareGL γ : Matrix n n A) ^ orderOf γ = 1 := by
-  rw [← Units.val_pow_eq_pow_val, ← squareGL_pow, pow_orderOf_eq_one, squareGL_one, Units.val_one]
-
-/-- The characteristic polynomial of `h_γ` is natural in the coefficient ring. -/
-private theorem charpoly_squareGL_map {n : Type*} [Fintype n] [DecidableEq n] (f : A →+* B)
-    (γ : CHTGroup n A) :
-    (squareGL (CHTGroup.map f γ) : Matrix n n B).charpoly =
-      (squareGL γ : Matrix n n A).charpoly.map f := by
-  rw [squareGL_map, GeneralLinearGroup.val_map_apply, charpoly_map]
-
-/-- The characteristic polynomial of `h_{γ₀} ⊗ h_{γ₁}` is natural in the coefficient ring. -/
-private theorem charpoly_squareGL_kronecker_map (f : A →+* B) (γ₀ : CHTGroup n₀ A)
-    (γ₁ : CHTGroup n₁ A) :
-    ((squareGL (CHTGroup.map f γ₀) : Matrix n₀ n₀ B) ⊗ₖ
-      (squareGL (CHTGroup.map f γ₁) : Matrix n₁ n₁ B)).charpoly =
-        ((squareGL γ₀ : Matrix n₀ n₀ A) ⊗ₖ (squareGL γ₁ : Matrix n₁ n₁ A)).charpoly.map f := by
-  rw [squareGL_map, squareGL_map, GeneralLinearGroup.val_map_apply,
-    GeneralLinearGroup.val_map_apply, ← map_kronecker, charpoly_map]
-
 namespace IsRankinSelbergWitness
 
 /-- **Change of coefficients** preserves Rankin–Selberg witnesses. -/
@@ -319,23 +299,27 @@ theorem of_map (f : A →+* B) [IsLocalHom f] (hℓ : (ℓ : A) ∈ Ring.jacobso
     IsRankinSelbergWitness ℓ γ₀ γ₁ ξ := by
   have hunit {m : ℕ} (hm : m.Coprime ℓ) : IsUnit (m : A) :=
     TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson hℓ hm.symm
+  have p₀ : (squareGL γ₀ : Matrix n₀ n₀ A) ^ orderOf γ₀ = 1 := by
+    rw [← Units.val_pow_eq_pow_val, squareGL_pow_orderOf, Units.val_one]
+  have p₁ : (squareGL γ₁ : Matrix n₁ n₁ A) ^ orderOf γ₁ = 1 := by
+    rw [← Units.val_pow_eq_pow_val, squareGL_pow_orderOf, Units.val_one]
   have p₂ : ((squareGL γ₀ : Matrix n₀ n₀ A) ⊗ₖ (squareGL γ₁ : Matrix n₁ n₁ A)) ^
       (orderOf γ₀ * orderOf γ₁) = 1 := by
     have h₀ : (squareGL γ₀ : Matrix n₀ n₀ A) ^ (orderOf γ₀ * orderOf γ₁) = 1 := by
-      rw [pow_mul, squareGL_pow_orderOf, one_pow]
+      rw [pow_mul, p₀, one_pow]
     have h₁ : (squareGL γ₁ : Matrix n₁ n₁ A) ^ (orderOf γ₀ * orderOf γ₁) = 1 := by
-      rw [pow_mul', squareGL_pow_orderOf, one_pow]
+      rw [pow_mul', p₁, one_pow]
     rw [kronecker_pow, h₀, h₁, one_kronecker_one]
   have c₀ := charpoly_squareGL_map f γ₀
   have c₁ := charpoly_squareGL_map f γ₁
   have c₂ := charpoly_squareGL_kronecker_map f γ₀ γ₁
   -- The simple root `1` of each characteristic polynomial over `B` comes from one over `A`.
   have q₀ := isRoot_charpoly_and_isUnit_eval_derivative_of_map f (hunit o₀)
-    (squareGL_pow_orderOf γ₀) (one_pow _)
+    p₀ (one_pow _)
     (by rw [charpoly_map, map_one, ← c₀]; exact h.isRoot_left)
     (by rw [charpoly_map, map_one, ← c₀]; exact h.isUnit_derivative_left)
   have q₁ := isRoot_charpoly_and_isUnit_eval_derivative_of_map f (hunit o₁)
-    (squareGL_pow_orderOf γ₁) (one_pow _)
+    p₁ (one_pow _)
     (by rw [charpoly_map, map_one, ← c₁]; exact h.isRoot_right)
     (by rw [charpoly_map, map_one, ← c₁]; exact h.isUnit_derivative_right)
   have q₂ := isRoot_charpoly_and_isUnit_eval_derivative_of_map f (hunit (o₀.mul_left o₁))
@@ -349,18 +333,7 @@ theorem of_map (f : A →+* B) [IsLocalHom f] (hℓ : (ℓ : A) ∈ Ring.jacobso
   · rw [← eval_map_apply, ← c₀, map_neg, map_one]
     exact h.isUnit_eval_neg_one
   · rw [← eval_map_apply, ← c₁, map_neg]
-    exact h.isUnit_eval_neg_unit
-
-/-- A field all of whose units have finite order has prime characteristic: otherwise `2` would be a
-unit of infinite order. -/
-private theorem prime_of_isMulTorsion_units {k : Type*} [Field k] [CharP k ℓ]
-    (ht : IsMulTorsion kˣ) : ℓ.Prime := by
-  refine (CharP.char_is_prime_or_zero k ℓ).resolve_right ?_
-  rintro rfl
-  have := CharP.charP_to_charZero k
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (ht (Units.mk0 (2 : k) two_ne_zero))
-  have h2 : (2 : k) ^ n = 1 := by simpa [Units.ext_iff] using h
-  exact (Nat.one_lt_two_pow hn.ne').ne' (by exact_mod_cast h2)
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass] using h.isUnit_eval_neg_unit
 
 /-- **Lifting a witness.** Let `k` be a field of characteristic `ℓ` all of whose units have finite
 order, such as a finite field or an algebraic extension of one, and let `f : A →+* k` be a
@@ -383,7 +356,7 @@ theorem exists_pow_of_map {k : Type*} [Field k] [CharP k ℓ] (ht : IsMulTorsion
   have hξ : (orderOf (Units.map (f : A →* k) ξ)).Coprime ℓ := by
     rw [← orderOf_units]
     exact (Units.isOfFinOrder_val.2 (ht _)).coprime_orderOf_of_charP
-      (prime_of_isMulTorsion_units ht)
+      (CharP.prime_of_isMulTorsion_units ht)
   obtain ⟨N, ⟨e₀, e₁, eξ⟩, o₀, o₁, -⟩ := IsPGroup.exists_pow_map_eq_and_coprime_orderOf
     (isPGroup_ker_map f hf hℓ) (isPGroup_ker_map f hf hℓ) (f.isPGroup_ker_unitsMap hnil hℓ)
     h.coprime_orderOf_left h.coprime_orderOf_right hξ
@@ -395,15 +368,16 @@ end Lifting
 
 /-- **Lifting a residual image element modulo powers of the maximal ideal.** Let `r₀`, `r₁` and `χ`
 be homomorphisms from a monoid `Γ`, such as the absolute Galois group of an extension of `F⁺`, to
-`𝒢_{n₀}(𝒪)`, `𝒢_{n₁}(𝒪)` and `𝒪ˣ`, where `𝒪` is a local ring with finite residue field of
-characteristic `ℓ`. If the values at `σ` form a Rankin–Selberg witness over the residue field, then
-for every `m ≠ 0` the values at some power of `σ` form a Rankin–Selberg witness over `𝒪 / 𝔪 ^ m`,
-with the same images over the residue field. In particular, if the residual image of `(r₀, r₁, χ)`
-contains a witness, so does its image modulo `𝔪 ^ m`. The ring `𝒪 / 𝔪 ^ m` is local
-(`Ideal.isLocalRing_quotient_pow`), so the three fixed spaces of the lifted witness are free of rank
-one over it. -/
+`𝒢_{n₀}(𝒪)`, `𝒢_{n₁}(𝒪)` and `𝒪ˣ`, where `𝒪` is a local ring whose residue field has
+characteristic `ℓ` and only units of finite order, such as a finite field
+(`isMulTorsion_of_finite`) or an algebraic extension of one. If the values at `σ` form a
+Rankin–Selberg witness over the residue field, then for every `m ≠ 0` the values at some power of
+`σ` form a Rankin–Selberg witness over `𝒪 / 𝔪 ^ m`, with the same images over the residue field. In
+particular, if the residual image of `(r₀, r₁, χ)` contains a witness, so does its image modulo
+`𝔪 ^ m`. The ring `𝒪 / 𝔪 ^ m` is local (`Ideal.isLocalRing_quotient_pow`), so the three fixed spaces
+of the lifted witness are free of rank one over it. -/
 theorem exists_pow_quotient_pow {Γ 𝒪 : Type*} [Monoid Γ] [CommRing 𝒪] [IsLocalRing 𝒪]
-    [Finite (IsLocalRing.ResidueField 𝒪)] [CharP (IsLocalRing.ResidueField 𝒪) ℓ]
+    [CharP (IsLocalRing.ResidueField 𝒪) ℓ] (ht : IsMulTorsion (IsLocalRing.ResidueField 𝒪)ˣ)
     (r₀ : Γ →* CHTGroup n₀ 𝒪) (r₁ : Γ →* CHTGroup n₁ 𝒪) (χ : Γ →* 𝒪ˣ) {σ : Γ}
     (h : IsRankinSelbergWitness ℓ (CHTGroup.map (IsLocalRing.residue 𝒪) (r₀ σ))
       (CHTGroup.map (IsLocalRing.residue 𝒪) (r₁ σ))
@@ -440,7 +414,7 @@ theorem exists_pow_quotient_pow {Γ 𝒪 : Type*} [Monoid Γ] [CommRing 𝒪] [I
     ext
     simp [← hfq]
   rw [hG₀, hG₁, hU] at h
-  obtain ⟨N, hN, e₀, e₁, eχ⟩ := h.exists_pow_of_map isMulTorsion_of_finite f hf
+  obtain ⟨N, hN, e₀, e₁, eχ⟩ := h.exists_pow_of_map ht f hf
   exact ⟨N, by simpa only [map_pow] using hN, by simpa only [hG₀, map_pow] using e₀,
     by simpa only [hG₁, map_pow] using e₁, by simpa only [hU, map_pow] using eχ⟩
 

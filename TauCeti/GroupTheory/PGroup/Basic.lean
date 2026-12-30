@@ -162,9 +162,8 @@ theorem _root_.IsPGroup.prod (hG : IsPGroup p G) (hH : IsPGroup p H) :
 theorem _root_.IsPGroup.ker_prodMap {G' H' : Type*} [Monoid G'] [Monoid H'] {f : G →* G'}
     {g : H →* H'} (hf : IsPGroup p f.ker) (hg : IsPGroup p g.ker) :
     IsPGroup p (f.prodMap g).ker := by
-  have hker : (f.prodMap g).ker = f.ker.prod g.ker := by
-    ext x
-    simp [MonoidHom.mem_ker, Subgroup.mem_prod, Prod.ext_iff]
+  have hker : (f.prodMap g).ker = f.ker.prod g.ker :=
+    Subgroup.toSubmonoid_injective (MonoidHom.mker_prod_map f g)
   rw [hker]
   exact (hf.prod hg).of_equiv (Subgroup.prodEquiv _ _).symm
 
@@ -174,15 +173,15 @@ same order as that image. -/
 theorem _root_.IsPGroup.exists_pow_map_eq_and_orderOf_eq {G' : Type*} [Monoid G'] {f : G →* G'}
     (hf : IsPGroup p f.ker) {g : G} (hg : (orderOf (f g)).Coprime p) :
     ∃ k : ℕ, f (g ^ k) = f g ∧ orderOf (g ^ k) = orderOf (f g) := by
-  obtain ⟨j, hj⟩ := hf ⟨g ^ orderOf (f g), by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]⟩
-  have hj' : (g ^ orderOf (f g)) ^ p ^ j = 1 := by
-    simpa only [Subgroup.coe_pow, Subgroup.coe_one] using congrArg Subtype.val hj
+  obtain ⟨j, hj⟩ := hf.exists_pow_pow_eq_one_map f.ker.subtype
+    ⟨g ^ orderOf (f g), by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]⟩
+  rw [Subgroup.subtype_apply] at hj
   -- The power map by `p ^ j` is inverted on the powers of the image by the power map by some `c`.
   obtain ⟨c, hc⟩ := exists_pow_eq_self_of_coprime (hg.pow_right j).symm
   have hfk : f (g ^ (p ^ j * c)) = f g := by rw [map_pow, pow_mul, hc]
   refine ⟨p ^ j * c, hfk,
     Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one ?_) (hfk ▸ orderOf_map_dvd f _)⟩
-  rw [pow_right_comm, pow_mul, hj', one_pow]
+  rw [pow_right_comm, pow_mul, hj, one_pow]
 
 /-- **Lifting three elements of order prime to `p` by a common power.** Let `f₀`, `f₁` and `f₂` be
 homomorphisms with `p`-group kernels, and let `x₀`, `x₁` and `x₂` have images of order prime to `p`.
