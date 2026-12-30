@@ -101,10 +101,10 @@ theorem isPiSystem_cylinder :
 
 /-- The cylinder sets of a fixed configuration form a π-system. -/
 theorem isPiSystem_cylinder_fixed (x : G → A) :
-    IsPiSystem {C : Set (G → A) | ∃ U : Finset G, C = FullShift.cylinder U x} := by
+    IsPiSystem (range fun U : Finset G => FullShift.cylinder U x) := by
   classical
   rintro _ ⟨U, rfl⟩ _ ⟨V, rfl⟩ -
-  exact ⟨U ∪ V, (cylinder_union U V x).symm⟩
+  exact ⟨U ∪ V, cylinder_union U V x⟩
 
 /-- A cylinder on `V \ Λ` is the union of the cylinders on `V` obtained by prescribing the
 coordinates in `Λ`; see `SymbolicDynamics.FullShift.pairwise_disjoint_cylinder_updateFinset` for
@@ -205,12 +205,10 @@ equal to `1` on `F`, for every finite set `F` of indices, are equal. -/
 theorem measure_ext_of_cylinder_true {μ ν : Measure (I → Bool)} [IsFiniteMeasure μ]
     (h : ∀ F : Finset I,
       μ (FullShift.cylinder F fun _ => true) = ν (FullShift.cylinder F fun _ => true)) :
-    μ = ν := by
-  refine ext_of_generate_finite _ measurableSpace_pi_eq_generateFrom_cylinder_true ?_
-    (fun _ ⟨F, hF⟩ => hF ▸ h F) (by simpa [FullShift.cylinder] using h ∅)
-  convert FullShift.isPiSystem_cylinder_fixed fun _ : I => true using 1
-  ext
-  simp [eq_comm]
+    μ = ν :=
+  ext_of_generate_finite _ measurableSpace_pi_eq_generateFrom_cylinder_true
+    (FullShift.isPiSystem_cylinder_fixed _) (fun _ ⟨F, hF⟩ => hF ▸ h F)
+    (by simpa [FullShift.cylinder] using h ∅)
 
 /-- **The traces of the cylinder sets of the constant `1` determine a finite measure.** Two
 measures on a set of `Bool`-valued configurations, the first finite, that give equal mass to the

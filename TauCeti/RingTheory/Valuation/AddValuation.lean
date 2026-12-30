@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
@@ -55,7 +56,12 @@ they induce on the ring.
   of finite valuations adding up to `k`.
 * `AddValuation.map_neg_one_pow`, `AddValuation.map_units_intCast`: `v ((-1) ^ k) = 0`, and
   `v (±1) = 0` for the units `±1` of `ℤ`.
-* `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`.
+* `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`; so `AddValuation.le_map_of_mem_zmultiples`:
+  `v x ≤ v y` for an integral multiple `y` of `x`.
+* `AddValuation.nsmul_add_nsmul_le_map_of_mem_zmultiples`: lower bounds `a ≤ v x` and `b ≤ v y` give
+  the bound `m • a + n • b` for the integral multiples of `x ^ m * y ^ n`.
+* `AddValuation.three_le_encard_range`: an additive valuation with a finite nonzero value takes at
+  least three values.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
   valuation.
@@ -207,6 +213,34 @@ theorem le_map_nsmul {R : Type*} [Ring R] (v : AddValuation R Γ₀) (n : ℕ) (
   induction n with
   | zero => simp
   | succ n ih => rw [succ_nsmul]; exact v.map_le_add ih le_rfl
+
+/-- An integral multiple of `x` has at least the valuation of `x`. -/
+theorem le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R}
+    (hy : y ∈ AddSubgroup.zmultiples x) : v x ≤ v y := by
+  obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hy
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [natCast_zsmul]
+    exact v.le_map_nsmul m x
+  · rw [neg_zsmul, natCast_zsmul, v.map_neg]
+    exact v.le_map_nsmul m x
+
+/-- An integral multiple of `x ^ m * y ^ n` has valuation at least `m • a + n • b` if `x` and `y`
+have valuation at least `a` and `b`. -/
+theorem nsmul_add_nsmul_le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀)
+    {x y z : R} {m n : ℕ} {a b : Γ₀} (hx : a ≤ v x) (hy : b ≤ v y)
+    (hz : z ∈ AddSubgroup.zmultiples (x ^ m * y ^ n)) : m • a + n • b ≤ v z := by
+  refine le_trans ?_ (v.le_map_of_mem_zmultiples hz)
+  rw [v.map_mul, v.map_pow, v.map_pow]
+  gcongr
+
+/-- An additive valuation with a value `v x` different from `0` and `⊤` takes at least three values,
+namely `v 0 = ⊤`, `v 1 = 0` and `v x`. -/
+theorem three_le_encard_range {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x : R}
+    (hx : v x ≠ 0) (hx' : v x ≠ ⊤) : 3 ≤ (Set.range v).encard := by
+  have h0 : (⊤ : Γ₀) ≠ 0 := fun h ↦ hx' (by rw [← add_zero (v x), ← h, add_top])
+  rw [← Set.encard_eq_three.mpr ⟨⊤, 0, v x, h0, hx'.symm, hx.symm, rfl⟩]
+  exact Set.encard_le_encard (Set.insert_subset ⟨0, v.map_zero⟩
+    (Set.pair_subset ⟨1, v.map_one⟩ ⟨x, rfl⟩))
 
 /-- For an additive valuation which is nonnegative on the whole ring, units have valuation `0`. -/
 theorem map_eq_zero_of_isUnit {R : Type*} [Ring R] {v : AddValuation R Γ₀}

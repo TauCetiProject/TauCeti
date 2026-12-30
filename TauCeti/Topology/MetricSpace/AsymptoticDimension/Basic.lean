@@ -40,6 +40,8 @@ equivalence, and so defined for finitely generated groups through their word met
   dimension zero at scale `r + 2 * δ` has dimension zero at scale `r`.
 * `Metric.asdim_le_iff`: `asdim X ≤ n` if and only if `AsdimLE X n`.
 * `Metric.asdim_eq_zero_of_boundedSpace`: a bounded space has asymptotic dimension `0`.
+* `Metric.asdim_eq_zero_iff_boundedSpace`: a space whose points are all joined by chains of steps
+  of length at most some fixed `r` has asymptotic dimension `0` if and only if it is bounded.
 * `Metric.hasDimZeroAtScale_univ_int_iff`: the integers have dimension zero at scale `r` exactly
   when `r < 1`.
 * `Metric.asdim_int`: the integers have asymptotic dimension `1`.
@@ -314,6 +316,18 @@ theorem asdim_eq_top_iff : asdim X = ⊤ ↔ ∀ n, ¬AsdimLE X n := by
 @[simp]
 theorem asdim_eq_zero_of_boundedSpace [BoundedSpace X] : asdim X = 0 :=
   asdim_eq_zero_iff.2 <| asdimLE_zero_iff.2 (isBounded_univ.2 ‹_›).hasDimZeroAtScale
+
+/-- If any two points of a space are joined by a finite sequence of points with consecutive
+distances at most `r`, for one fixed `r`, then the space has asymptotic dimension `0` if and only if
+it is bounded. -/
+theorem asdim_eq_zero_iff_boundedSpace
+    (h : ∀ x y : X, ReflTransGen (fun a b ↦ dist a b ≤ r) x y) :
+    asdim X = 0 ↔ BoundedSpace X := by
+  refine ⟨fun h₀ ↦ ?_, fun _ ↦ asdim_eq_zero_of_boundedSpace⟩
+  obtain ⟨D, hD⟩ :=
+    hasDimZeroAtScale_iff_reflTransGen.1 (asdimLE_zero_iff.1 (asdim_eq_zero_iff.1 h₀) r)
+  exact boundedSpace_iff.2 ⟨D, fun x y ↦ hD x (mem_univ x) y (mem_univ y) <|
+    ReflTransGen.mono (fun a b hab ↦ ⟨mem_univ a, mem_univ b, hab⟩) x y (h x y)⟩
 
 /-- The integers have dimension zero at scale `r` exactly when `r < 1`: below `1` the singletons
 are `r`-disjoint, and from `1` on every integer is joined to `0` by a chain of unit steps. -/

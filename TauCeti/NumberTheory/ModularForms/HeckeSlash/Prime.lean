@@ -38,8 +38,10 @@ agree exactly when `χ(p) = 1`.
 
 ## Main results
 
-* `HeckeRing.GL2.heckeSlashSum_diagCosetGamma1_of_coprime`: the slash sum of the double coset at
-  a prime `p ∤ N`, over the `p + 1` representatives.
+* `HeckeRing.GL2.heckeSlashSum_diagCosetGamma1_eq_sum_primeRep`: the slash sum of the double coset
+  at a prime `p ∤ N`, over the `p + 1` representatives.
+* `HeckeRing.GL2.heckeSlashSum_diagCosetGamma1_of_coprime`: the same sum, as the upper-triangular
+  sum and the slash by the twisted diagonal representative.
 * `HeckeRing.GL2.coe_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_prime`,
   `HeckeRing.GL2.coe_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_prime`: **the classical `Tₚ`,
   at every prime**, on `M_k(Γ₁(N))` and on `S_k(Γ₁(N))`.
@@ -76,20 +78,27 @@ variable {N p : ℕ} (k : ℤ)
 
 variable [NeZero N]
 
-/-- **The slash sum of the `Tₚ` double coset at a prime `p ∤ N`.** This is
-`heckeSlashSum_coe_eq_sum_of_rightCosets` fed with the `p + 1`-fold decomposition of
-`HeckeRing/GL2/Gamma1/CoprimeCosets.lean`; slash-invariance of `f`, the one hypothesis that lemma
-needs, is carried by the form class. -/
+/-- **The slash sum of the `Tₚ` double coset at a prime `p ∤ N`**, over the `p + 1` representatives
+`primeRep`. This is `heckeSlashSum_coe_eq_sum_of_rightCosets` fed with the `p + 1`-fold
+decomposition of `HeckeRing/GL2/Gamma1/CoprimeCosets.lean`; slash-invariance of `f`, the one
+hypothesis that lemma needs, is carried by the form class. -/
+theorem heckeSlashSum_diagCosetGamma1_eq_sum_primeRep (hp : p.Prime) (h : Nat.Coprime p N)
+    {F : Type*} [FunLike F ℍ ℂ] [SlashInvariantFormClass F ((Gamma1 N).map (mapGL ℝ)) k] (f : F) :
+    heckeSlashSum k (diagCosetGamma1 N p) ⇑f =
+      ∑ o : Option (Fin p), ⇑f ∣[k] primeRep (gamma0Twist N p h) p o :=
+  heckeSlashSum_coe_eq_sum_of_rightCosets k (diagCosetGamma1 N p) (primeRep (gamma0Twist N p h) p)
+    (doubleCoset_out_diagCosetGamma1_eq_iUnion_rightCosets_of_prime hp
+      (gamma0Twist_apply_one_zero h) (gamma0Twist_apply_one_one h))
+    (op_primeRep_smul_injective (G := Gamma1 N) hp.one_lt) f
+
+/-- The slash sum of the `Tₚ` double coset at a prime `p ∤ N`, as the upper-triangular sum and the
+slash by the twisted diagonal representative. -/
 theorem heckeSlashSum_diagCosetGamma1_of_coprime (hp : p.Prime) (h : Nat.Coprime p N)
     {F : Type*} [FunLike F ℍ ℂ] [SlashInvariantFormClass F ((Gamma1 N).map (mapGL ℝ)) k] (f : F) :
     heckeSlashSum k (diagCosetGamma1 N p) ⇑f =
       heckeSlashUpperTri k p ⇑f + ⇑f ∣[k] (mapGL ℚ (gamma0Twist N p h) * scaleRep p) := by
-  rw [heckeSlashSum_coe_eq_sum_of_rightCosets k (diagCosetGamma1 N p)
-      (primeRep (gamma0Twist N p h) p)
-      (doubleCoset_out_diagCosetGamma1_eq_iUnion_rightCosets_of_prime hp
-        (gamma0Twist_apply_one_zero h) (gamma0Twist_apply_one_one h))
-      (op_primeRep_smul_injective (G := Gamma1 N) hp.one_lt) f,
-    Fintype.sum_option, heckeSlashUpperTri_def]
+  rw [heckeSlashSum_diagCosetGamma1_eq_sum_primeRep k hp h f, Fintype.sum_option,
+    heckeSlashUpperTri_def]
   simp only [primeRep_some, primeRep_none]
   exact add_comm _ _
 

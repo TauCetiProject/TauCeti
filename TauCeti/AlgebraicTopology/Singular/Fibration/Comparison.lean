@@ -336,13 +336,10 @@ private theorem isoModSerre_singularHomologyMap_of_commSq_of_cwComplex
   have h := isoModSerre_singularHomologyMap_preimage_of_commSq (C := univ) hp hp' R P Q hQP sq k
     (fun b _ ↦ hfib b)
   -- The parts of the total spaces over the whole base are the total spaces.
-  let ι (X : _root_.TopCat.{u}) (q : X ⟶ B) : _root_.TopCat.of (q ⁻¹' univ) ≅ X :=
-    _root_.TopCat.isoOfHomeo (Homeomorph.Set.univ X)
-  have hcomm : f.preimageMap hf univ ≫ (ι E' p').hom = (ι E p).hom ≫ f := by
-    ext x
-    exact f.coe_preimageMap_apply hf univ x
-  refine P.isoModSerre.of_precomp (H.map (ι E p).hom) _ (P.isoModSerre_of_isIso _) ?_
-  rw [← H.map_comp, ← hcomm, H.map_comp]
+  refine P.isoModSerre.of_precomp (H.map (p.preimageIsoOfEqUniv preimage_univ).hom) _
+    (P.isoModSerre_of_isIso _) ?_
+  rw [← H.map_comp, ← f.preimageMap_comp_preimageIsoOfEqUniv_hom hf preimage_univ preimage_univ,
+    H.map_comp]
   exact P.isoModSerre.comp_mem _ _ h (P.isoModSerre_of_isIso _)
 
 end Base

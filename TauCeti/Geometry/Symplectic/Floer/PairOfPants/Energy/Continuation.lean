@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Truncation
 
 /-!
 # The energy of pairs of pants with continuation necks
@@ -594,29 +595,16 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
             pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
               Complex.I)
           z (u z) := by
-  set T := Complex.equivRealProdCLM.symm ⁻¹' truncation R
-  have hT : IsCompact T :=
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_truncation R)
-  have hTS : T ⊆ thricePuncturedSphereReal := preimage_truncation_subset_thricePuncturedSphereReal R
   have hKc := contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt
     (K := pairOfPantsContinuationPerturbation G H L) fun w x ↦
       contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x
-  have hKp := contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt
-    (contMDiffAt_pairOfPantsPerturbation hH hHs)
-  have hRc := (integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation ω hG hH hGs
-    hHs L hu.continuousOn).mono_set hTS
-  have hRp := (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs
-    hu.continuousOn).mono_set hTS
-  -- Outside `S_R` the datum is the pair-of-pants datum of `H`, so the energy plus the integrated
-  -- curvature over `S_R` is the same for both data.
-  have hcomp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
-    isOpen_thricePuncturedSphereReal hu (hKc 1) (hKc Complex.I) (hKp 1) (hKp Complex.I) hT hTS
-    (eqOn_pairOfPantsContinuationPerturbation hR hRL 1)
-    (eqOn_pairOfPantsContinuationPerturbation hR hRL Complex.I)
-    (hω.integrableOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu (hKc 1)
-      (hKc Complex.I) hT hTS hRc) hRc
-    (hω.integrableOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu (hKp 1)
-      (hKp Complex.I) hT hTS hRp) hRp
+  -- Beyond the height `R` the datum is `H_q(t) dt`, so the energy identity over `S_R` holds.
+  have h := hω.integral_floerEnergyDensity_truncation_of_eq_smul_endAngularForm (T₀ := R)
+    (fun z hz x v ↦ (hKc v).contMDiffAt
+      ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, mem_univ x⟩))
+    (fun q w x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le
+      (Λ := R - 1) (by linarith [hRL q]) (max_le (hR.trans hw) (by linarith)) x)
+    hH hHs hu (max_le le_rfl hR)
   -- The curvature of the datum with continuation necks vanishes on `S` outside `S_R`.
   have hRS := setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation (R := R)
     (f := fun z ↦ ω.hamiltonianCurvature
@@ -626,12 +614,9 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
     z (u z)) fun z hz q hq ↦
       hamiltonianCurvature_pairOfPantsContinuationPerturbation_eq_zero_of_lt ω hH hHs hz
         (by linarith) (by linarith [hRL q]) _
-  have hP := hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation hH hHs
-    isOpen_thricePuncturedSphereReal (preimage_truncation_subset_thricePuncturedSphereReal R) hu
-    (by linarith : 1 ≤ R)
-  rw [smoothTransition.one_of_one_le (by linarith), one_mul] at hP
-  rw [hRS]
-  linarith
+  simp only [endChart_mk] at h
+  simp only [eval₂_mfderiv_stdComplexLine ω, hRS]
+  exact h
 
 /-- **The energy bound on a truncated pair of pants with continuation necks, for a manifold
 target.** If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`, then for every `R ≥ 2` with

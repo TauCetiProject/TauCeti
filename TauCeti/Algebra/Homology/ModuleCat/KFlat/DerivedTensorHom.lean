@@ -140,8 +140,8 @@ def derivedTensorHomAdjOfQuasiIso (L : DerivedCategory (ModuleCat.{u} A))
     (p : P ⟶ ((kInjectiveReplacement _).obj L).as) [QuasiIso p] :
     T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L) :=
   ((derivedTensorHomAdjOfIsKFlat T α P).ofNatIsoLeft
-    (T.flip.mapIso (((asIso (kInjectiveReplacementAdjunction _).counit).app L).symm ≪≫
-      (quotientCompQhIso _).app _ ≪≫ (asIso (Q.map p)).symm)).symm).ofNatIsoRight
+    (T.flip.mapIso (L.QObjKInjectiveReplacementIso.symm ≪≫
+      (asIso (Q.map p)).symm)).symm).ofNatIsoRight
     (derivedHomObjIsoOfQuasiIso A L p).symm
 
 /-- The bijection of `derivedTensorHomAdjOfQuasiIso` is that of `derivedTensorHomAdjOfIsKFlat`,
