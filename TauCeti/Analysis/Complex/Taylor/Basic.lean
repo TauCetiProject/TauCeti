@@ -30,7 +30,9 @@ that sums to `f` near `0` sums to `f` on every disc about `0` on which `f` is ho
 (`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). The termwise `j`-th derivative of the Taylor
 series on an open disc sums to the `j`-th derivative of the function
 (`Complex.hasSum_iteratedDeriv_taylorSeries_on_ball`).
-For a tower of derivatives, `Complex.hasSum_of_derivative_tower` needs no completeness.
+If `(F n)′ = F (n + 1)` on an open disc about `c`, then `Complex.hasSum_of_derivative_tower`
+gives `F 0 z = ∑ₙ ((z − c)ⁿ / n!) • F n c` throughout the disc, without assuming completeness
+of the target space.
 We also record
 uniqueness of entire functions from their formal Taylor series at a point
 (`Differentiable.eq_of_taylorSeries_eq`, adapted from

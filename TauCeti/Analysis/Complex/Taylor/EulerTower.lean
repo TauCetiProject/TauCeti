@@ -11,11 +11,11 @@ import Mathlib.Tactic.Module
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
-# Taylor expansions from towers of derivatives
+# Taylor expansions from Euler-operator towers
 
-If functions `F n` satisfy `(F n)′ = F (n + 1)` on an open disc about `c`, then `F 0` is the sum
-of its Taylor series `∑ₙ F n c (z − c)ⁿ / n!` on that disc. Two changes of variable turn a tower
-of Euler-operator relations into such a tower. Write `θ = z d/dz`.
+Write `θ = z d/dz` for the Euler operator. Two changes of variable turn the following
+Euler-operator recurrences into derivative towers. In each case we apply
+`Complex.hasSum_of_derivative_tower` from `TauCeti.Analysis.Complex.Taylor.Basic`.
 
 * If `(θ + σ − n) H n = H (n + 1)` on the disc `‖w − x‖ < ‖x‖`, the Taylor expansion of
   `(1 + t)^σ H 0 (x (1 + t))` in `t` gives
@@ -28,8 +28,6 @@ The powers are principal since `1 + t` and `1 − v` lie in the slit plane on th
 
 ## Main results
 
-* `Complex.hasSum_of_derivative_tower`: the Taylor expansion of the zeroth member of a tower of
-  derivatives on an open disc.
 * `Complex.hasSum_one_add_div_cpow_smul_of_euler_tower`,
   `Complex.hasSum_div_add_cpow_smul_of_euler_tower`: the two expansions above.
 

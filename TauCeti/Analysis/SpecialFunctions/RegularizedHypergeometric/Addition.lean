@@ -24,7 +24,9 @@ open Polynomial
 
 namespace Complex
 
-/-- Expand at `x + y` in powers of `y/x`, lowering the parameter `b` in each step. -/
+/-- If there are at most as many upper as lower parameters and `‖y‖ < ‖x‖`, then
+`𝐅(A; b, B; x + y) = (1 + y/x)^{1−b} ∑ₙ (y/x)ⁿ / n! 𝐅(A; b − n, B; x)`,
+where `𝐅` is the regularized hypergeometric function and the prefactor uses the principal power. -/
 theorem hasSum_regularizedHGFun_add_lower_sub {A B : Multiset ℂ} {b x y : ℂ}
     (hc : A.card ≤ (b ::ₘ B).card) (hy : ‖y‖ < ‖x‖) :
     HasSum (fun n : ℕ => (1 + y / x) ^ (1 - b) * ((y / x) ^ n / n ! *
@@ -44,7 +46,10 @@ theorem hasSum_regularizedHGFun_add_lower_sub {A B : Multiset ℂ} {b x y : ℂ}
   convert h using 2 with n
   ring
 
-/-- Expand at `x + y` in powers of `y/(x + y)`, raising the parameter `a` in each step. -/
+/-- If there are at most as many upper as lower parameters and `‖y‖ < ‖x + y‖`, then
+`𝐅(a, A; B; x + y) = (x/(x + y))^a ∑ₙ (a)ₙ / n! (y/(x + y))ⁿ 𝐅(a + n, A; B; x)`,
+where `𝐅` is the regularized hypergeometric function, `(a)ₙ` is the rising factorial,
+and the prefactor uses the principal power. -/
 theorem hasSum_regularizedHGFun_add_upper_add {A B : Multiset ℂ} {a x y : ℂ}
     (hc : (a ::ₘ A).card ≤ B.card) (hy : ‖y‖ < ‖x + y‖) :
     HasSum (fun n : ℕ => (x / (x + y)) ^ a * ((ascPochhammer ℂ n).eval a / n ! *
