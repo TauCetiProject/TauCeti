@@ -20,7 +20,8 @@ and their moduli space is the space of the cylinders themselves.
 
 * `TauCeti.SymplecticForm.connectingCylinderSpace` is the space of the Floer cylinders in `B` from
   `x₋` to `x₊`, a subspace of `C(ℝ × ℝ, V)` with the compact-open topology. As such it is Hausdorff
-  and second countable.
+  and second countable. Its elements are those of `TauCeti.SymplecticForm.connectingCylinderSet`
+  (`TauCeti.SymplecticForm.connectingCylinderSpaceEquiv`).
 * **Uniform closeness.** For a homotopy of Hamiltonians which is cylindrical near the ends, with
   `J` tamed by `ω` on the compact set `B`, with the one-periodic orbits of the Hamiltonians `H₋` and
   `H₊` of the ends in `B` nondegenerate and their suspended vector fields globally Lipschitz, the
@@ -62,6 +63,32 @@ theorem mem_connectingCylinderSpace {ω : SymplecticForm V}
     {u : C(ℝ × ℝ, V)} :
     u ∈ ω.connectingCylinderSpace J Ks Kt B xm xp ↔ ⇑u ∈ ω.connectingCylinderSet J Ks Kt B xm xp :=
   Iff.rfl
+
+/-- The elements of the moduli space are the Floer cylinders from `x₋` to `x₊`, which are
+continuous. -/
+def connectingCylinderSpaceEquiv {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {B : Set V}
+    {xm xp : ℝ → V} :
+    ω.connectingCylinderSpace J Ks Kt B xm xp ≃ ω.connectingCylinderSet J Ks Kt B xm xp where
+  toFun u := ⟨u.val, mem_connectingCylinderSpace.1 u.property⟩
+  invFun u := ⟨⟨u.val, by
+    obtain ⟨E, hu⟩ := (mem_connectingCylinderSet.1 u.property).1
+    exact (contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous⟩,
+    mem_connectingCylinderSpace.2 u.property⟩
+
+@[simp]
+theorem coe_connectingCylinderSpaceEquiv {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {B : Set V}
+    {xm xp : ℝ → V} (u : ω.connectingCylinderSpace J Ks Kt B xm xp) :
+    (connectingCylinderSpaceEquiv u : ℝ × ℝ → V) = u.val :=
+  (rfl)
+
+@[simp]
+theorem coe_connectingCylinderSpaceEquiv_symm {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {B : Set V}
+    {xm xp : ℝ → V} (u : ω.connectingCylinderSet J Ks Kt B xm xp) :
+    ⇑(connectingCylinderSpaceEquiv.symm u).val = u :=
+  (rfl)
 
 end Defs
 
@@ -111,10 +138,13 @@ theorem eventually_nhds_connectingCylinderSpace_forall_norm_sub_le
     (TendstoLocallyUniformly.tendsto_at hlim z)
     ((TendstoLocallyUniformly.tendsto_at hvu z).comp hφ.tendsto_atTop)
   subst hfu
-  -- The ends of the cylinders are those of `u`, so the convergence is uniform.
-  obtain ⟨-, -, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl contDiff_const
-    hH hJ (fun _ _ ↦ rfl) hHper hJper hB hJt (fun n ↦ hE (hmem (φ n))) hf hlim hdlim hLm hLp hndm
-    hndp hxm hxp hxm hxp (fun n ↦ (mem_connectingCylinderSet.1 (hmem (φ n))).2.1)
+  -- The ends of the cylinders are those of `u`, so the convergence is uniform. The lemma on limits
+  -- is for families of data; here the family is constant.
+  obtain ⟨-, -, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq
+    (c := fun _ ↦ ()) (c₀ := ()) (fun _ : Unit ↦ hcyl) (fun _ ↦ contDiff_const) (fun _ ↦ hH)
+    (fun _ ↦ hJ) (fun _ _ _ ↦ rfl) (fun _ ↦ hHper) (fun _ ↦ hJper) hB (fun _ ↦ hJt)
+    (fun n ↦ hE (hmem (φ n))) hf hlim hdlim hLm hLp hndm hndp hxm hxp hxm hxp
+    (fun n ↦ (mem_connectingCylinderSet.1 (hmem (φ n))).2.1)
     (fun n ↦ (mem_connectingCylinderSet.1 (hmem (φ n))).2.2) (mem_connectingCylinderSet.1 hu).2.1
     (mem_connectingCylinderSet.1 hu).2.2 rfl rfl
   obtain ⟨n, hn⟩ := (Metric.tendstoUniformly_iff.1 hunif ε hε).exists

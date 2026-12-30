@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Instances.ENNReal
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Diameter bounds from Hausdorff distance
@@ -55,9 +55,8 @@ theorem ediam_le_ediam_add_two_mul_hausdorffEDist [PseudoEMetricSpace X] :
   let η := (hausdorffEDist s t).toNNReal
   have hη : (η : ℝ≥0∞) = hausdorffEDist s t := ENNReal.coe_toNNReal h
   have hst : s ⊆ cthickening η t := by
-    intro x hx
-    rw [mem_cthickening_iff, ENNReal.ofReal_coe_nnreal, hη]
-    exact infEDist_le_hausdorffEDist_of_mem hx
+    apply TauCeti.subset_cthickening_of_hausdorffEDist_le
+    rw [ENNReal.ofReal_coe_nnreal, hη]
   calc
     ediam s ≤ ediam (cthickening η t) := ediam_mono hst
     _ ≤ ediam t + 2 * η := ediam_cthickening_le η

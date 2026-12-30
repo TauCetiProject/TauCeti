@@ -85,6 +85,8 @@ theorem exists_isPullback_over_localizationAway_of_smooth_of_isProper [Smooth p]
       have := hq.2
       have hc := M.localizationAwaySpecConeIsLimit K
       exact MorphismProperty.exists_inf_pullback_snd_of_cofiltered q
+        (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+        (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
         (hc.exists_smooth_pullback_snd q) (hc.exists_isProper_pullback_snd q)) ⟨‹_›, ‹_›⟩
   exact ⟨f, Y, q, k, a, hk, hq.1, hq.2, h⟩
 

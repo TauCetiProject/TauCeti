@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
+public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Monoidal
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import TauCeti.CategoryTheory.Sites.Descent.Representation.Cohomologous
+public import TauCeti.CategoryTheory.Sites.Descent.Representation.Monoidal
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
+import TauCeti.CategoryTheory.Sites.Descent.Representation.Associated.Monoidal
 
 /-!
 # The quasi-coherent module associated with a torsor and a representation
@@ -27,8 +30,8 @@ and descends it to `S`. A section of `P` makes this cocycle cohomologous to the 
 then `V` itself.
 
 There is no hypothesis on `G`: it need not be affine or flat. There is no finiteness hypothesis on
-`V`. The associated module is finite locally free if and only if `V` is, and then it has the same
-rank.
+`V`. The associated module of a tensor product is the tensor product of the associated modules. The
+associated module is finite locally free if and only if `V` is, and then it has the same rank.
 
 ## Conventions
 
@@ -54,6 +57,11 @@ even when `P` has no point over `T`, since `P ⟶ S` is a covering.
 
 ## Main results
 
+* `TauCeti.GroupScheme.monoidalAssociatedModule` and
+  `TauCeti.GroupScheme.isMonoidal_associatedModulePullbackIso_hom`: the associated module functor is
+  strong monoidal, compatibly with its identification on `P`.
+* `TauCeti.GroupScheme.associatedModule_hom_ext`: morphisms into the associated module are equal if
+  they agree on `P`.
 * `TauCeti.GroupScheme.isFiniteLocallyFree_associatedModule_iff` and
   `TauCeti.GroupScheme.rank_associatedModule`: finite local freeness and rank.
 
@@ -108,6 +116,71 @@ def associatedModulePullbackIso :
   haveI := h.isIso_leftSMul
   haveI := isEquivalence_toDescentData_of_isTorsor h hJ
   (G.tautologicalCocycle P).associatedCompMapIso ()
+
+-- The next five declarations are those for the functor `(G.tautologicalCocycle P).associated`.
+-- By definition it is `associatedModule h hJ`, and its `associatedCompMapIso ()` is
+-- `associatedModulePullbackIso h hJ`. The tensor product of `QuasicoherentSheaf S` is that of
+-- `qcohPseudofunctor.obj (.mk (op S))`, also by definition.
+
+/-- Morphisms into the associated module are equal if they agree on `P`. -/
+theorem associatedModule_hom_ext {V : qcohPseudofunctor.{u}.Representation (yonedaGrp.obj G)}
+    {E : AlgebraicGeometry.QuasicoherentSheaf S} {φ ψ : E ⟶ (associatedModule h hJ).obj V}
+    (hφψ : (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor.map φ ≫
+        (associatedModulePullbackIso h hJ).hom.app V =
+      (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor.map ψ ≫
+        (associatedModulePullbackIso h hJ).hom.app V) : φ = ψ :=
+  haveI := h.isIso_leftSMul
+  haveI := isEquivalence_toDescentData_of_isTorsor h hJ
+  (G.tautologicalCocycle P).associated_hom_ext fun _ ↦ hφψ
+
+/-- **The module associated with a tensor product.** The associated module functor is strong
+monoidal: the module associated with `V ⊗ W` is the tensor product of the modules associated with
+`V` and `W`, and the module associated with the unit is the structure sheaf. -/
+-- Use `ε_comp_map_ε_comp_associatedModulePullbackIso_hom_app` and its analogue for `μ`, which
+-- determine the comparison morphisms.
+@[no_expose]
+instance monoidalAssociatedModule : (associatedModule h hJ).Monoidal :=
+  haveI := h.isIso_leftSMul
+  haveI := isEquivalence_toDescentData_of_isTorsor h hJ
+  (G.tautologicalCocycle P).monoidalAssociated
+
+/-- The identification of the pullback of the associated module to `P` with the pullback of `V` is
+compatible with tensor products. -/
+instance isMonoidal_associatedModulePullbackIso_hom :
+    NatTrans.IsMonoidal (associatedModulePullbackIso h hJ).hom :=
+  haveI := h.isIso_leftSMul
+  haveI := isEquivalence_toDescentData_of_isTorsor h hJ
+  (G.tautologicalCocycle P).isMonoidal_associatedCompMapIso_hom ()
+
+/-- On `P` the unit comparison of the associated module functor is that of the pullback functor.
+This determines it, by `associatedModule_hom_ext`. -/
+@[reassoc (attr := simp)]
+theorem ε_comp_map_ε_comp_associatedModulePullbackIso_hom_app :
+    Functor.LaxMonoidal.ε (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor ≫
+      (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor.map
+          (Functor.LaxMonoidal.ε (associatedModule h hJ)) ≫
+        (associatedModulePullbackIso h hJ).hom.app (𝟙_ _) =
+      Functor.LaxMonoidal.ε (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor :=
+  haveI := h.isIso_leftSMul
+  haveI := isEquivalence_toDescentData_of_isTorsor h hJ
+  (G.tautologicalCocycle P).ε_comp_map_ε_comp_associatedCompMapIso_hom_app ()
+
+/-- On `P` the tensor comparison of the associated module functor is that of the pullback functor.
+This determines it, by `associatedModule_hom_ext`. -/
+@[reassoc (attr := simp)]
+theorem μ_comp_map_μ_comp_associatedModulePullbackIso_hom_app
+    (V W : qcohPseudofunctor.{u}.Representation (yonedaGrp.obj G)) :
+    Functor.LaxMonoidal.μ (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor
+        ((associatedModule h hJ).obj V) ((associatedModule h hJ).obj W) ≫
+      (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor.map
+          (Functor.LaxMonoidal.μ (associatedModule h hJ) V W) ≫
+        (associatedModulePullbackIso h hJ).hom.app (V ⊗ W) =
+      ((associatedModulePullbackIso h hJ).hom.app V ⊗ₘ
+          (associatedModulePullbackIso h hJ).hom.app W) ≫
+        Functor.LaxMonoidal.μ (qcohPseudofunctor.map P.hom.op.toLoc).toFunctor V.obj W.obj :=
+  haveI := h.isIso_leftSMul
+  haveI := isEquivalence_toDescentData_of_isTorsor h hJ
+  (G.tautologicalCocycle P).μ_comp_map_μ_comp_associatedCompMapIso_hom_app V W ()
 
 variable (V : qcohPseudofunctor.{u}.Representation (yonedaGrp.obj G))
 

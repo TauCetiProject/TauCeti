@@ -50,6 +50,8 @@ inverse on cohomology.
 * `TauCeti.PolynomialInterval.tensorEval_cohomologyMap_bijective`: every evaluation
   `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a quasi-isomorphism in characteristic zero; it is surjective
   by `TauCeti.PolynomialInterval.tensorEval_surjective`.
+* `TauCeti.PolynomialInterval.dgTensorMap_id_cohomologyMap_bijective`: tensoring a
+  quasi-isomorphism with `Λ(t, dt)` gives a quasi-isomorphism, in characteristic zero.
 
 ## References
 
@@ -244,6 +246,19 @@ theorem dgTensorIncludeLeft_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgeb
   have hinv := leftInverse_cohomologyMap_tensorEval_dgTensorIncludeLeft hA (0 : K)
   exact ⟨hinv.injective,
     (hinv.rightInverse_of_injective (tensorEval_cohomologyMap_bijective hA 0).1).surjective⟩
+
+/-- In characteristic zero, if `ψ : A → B` is a quasi-isomorphism, then so is
+`ψ ⊗ id : A ⊗ Λ(t, dt) → B ⊗ Λ(t, dt)`. Over an arbitrary field the Künneth theorem gives the
+same conclusion in the language of cochain complexes
+(`TauCeti.quasiIso_toCochainMap_dgTensorMap`). -/
+theorem dgTensorMap_id_cohomologyMap_bijective [CharZero K] {B : Type*} [Ring B] [Algebra K B]
+    {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] {dB : B →ₗ[K] B} {hA : IsDGAlgebra 𝒜 dA}
+    {hB : IsDGAlgebra ℬ dB} {ψ : DGAlgHom hA hB} (hψ : Function.Bijective ψ.cohomologyMap) :
+    Function.Bijective (dgTensorMap ψ (DGAlgHom.id (isDGAlgebra K))).cohomologyMap := by
+  -- Both evaluations at `0` are quasi-isomorphisms.
+  rwa [← DGAlgHom.bijective_cohomologyMap_comp_iff' (tensorEval_cohomologyMap_bijective hB 0),
+    tensorEval_comp_dgTensorMap_id,
+    DGAlgHom.bijective_cohomologyMap_comp_iff _ (tensorEval_cohomologyMap_bijective hA 0)]
 
 end PolynomialInterval
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Integral
 
 /-!
@@ -28,6 +29,10 @@ For parameter-independent integrands `g : β → ℝ≥0∞` or `g : β → F`, 
 measurable on every measurable set `t`, then `y ↦ ∫⁻ x, g x ∂κ y` is `ν`-almost everywhere
 measurable and `y ↦ ∫ x, g x ∂κ y` is `ν`-almost everywhere strongly measurable.
 
+When the measure itself is the parameter, the integral of a jointly measurable function is jointly
+measurable in the measure and in a further parameter on the measures that are finite on each set of
+a fixed countable cover.
+
 ## Main results
 
 * `Measurable.aemeasurable_lintegral_measure`: measurability of nonnegative integrals against a
@@ -39,6 +44,8 @@ measurable and `y ↦ ∫ x, g x ∂κ y` is `ν`-almost everywhere strongly mea
   almost-everywhere (strong) measurability of integrals of fixed integrands against families of
   measures with almost-everywhere measurable set evaluations, without finiteness or σ-finiteness
   hypotheses.
+* `Measurable.indicator_lintegral_measure`: joint measurability of `(a, μ) ↦ ∫⁻ y, f a y ∂μ` on
+  the measures `μ` that are finite on each set of a countable measurable cover.
 -/
 
 public section
@@ -60,6 +67,31 @@ theorem Measurable.aemeasurable_lintegral_measure
   filter_upwards [hμfin] with a ha
   simpa only [Pi.mul_apply, Kernel.coe_mk] using
     ((Kernel.mk μ hμ).lintegral_eq_mul_normalize ha (f a)).symm
+
+/-- The integral `∫⁻ y, f a y ∂μ` of a jointly measurable nonnegative function is jointly measurable
+in `a` and in the measure `μ`, where `μ` ranges over the measures that are finite on each set of a
+fixed countable measurable cover. -/
+theorem Measurable.indicator_lintegral_measure {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β → ℝ≥0∞} (hf : Measurable (uncurry f)) {S : ℕ → Set β}
+    (hS : ∀ n, MeasurableSet (S n)) (hcover : ⋃ n, S n = univ) :
+    Measurable ({p : α × Measure β | ∀ n, p.2 (S n) ≠ ∞}.indicator
+      fun p ↦ ∫⁻ y, f p.1 y ∂p.2) := by
+  classical
+  have hG : MeasurableSet {p : α × Measure β | ∀ n, p.2 (S n) ≠ ∞} :=
+    measurable_snd (Measure.measurableSet_setOf_forall_ne_top hS)
+  let κ : Kernel (α × Measure β) β := Kernel.piecewise hG ⟨Prod.snd, measurable_snd⟩ 0
+  have : IsSFiniteKernel κ := by
+    refine κ.isSFiniteKernel_of_iUnion_eq_univ hS hcover fun p n ↦ ?_
+    rw [Kernel.piecewise_apply']
+    split
+    · rename_i hp
+      exact hp n
+    · simp
+  have hf' : Measurable (uncurry fun (p : α × Measure β) y ↦ f p.1 y) :=
+    hf.comp (by fun_prop : Measurable fun q : (α × Measure β) × β ↦ (q.1.1, q.2))
+  convert hf'.lintegral_kernel_prod_right (κ := κ) using 1
+  funext p
+  simp [κ, Kernel.lintegral_piecewise, indicator_apply]
 
 /-- Integrating a jointly strongly measurable function against a measurable family of measures
 with almost everywhere finite slices gives an almost everywhere strongly measurable function.

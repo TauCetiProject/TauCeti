@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -20,6 +21,10 @@ pointwise. This file records the resulting integral identity
 integrals by taking `μ` to be a restricted measure. Likewise the representative of the zero class
 vanishes only almost everywhere, so its integral (`MeasureTheory.Lp.integral_coeFn_zero`) and its
 integral against any function (`MeasureTheory.Lp.integral_zero_mul`) are recorded as well.
+
+For a scalar class `f` and a vector `x` of a Banach space, the integral of the tensor `f ⊗ x`
+against a scalar function `g` is `(∫ f g) x`
+(`MeasureTheory.Lp.integral_smul_toSpanSingleton_compLp`).
 
 For an essentially bounded function `F : α → E` (`MemLp F ∞ μ`), pairing with `F` via
 `k ↦ ∫ u, k u • F u ∂μ` is Lipschitz on `Lp 𝕜 1 μ` with constant `lpNorm F ∞ μ`
@@ -59,6 +64,16 @@ variable {α E : Type*} {_ : MeasurableSpace α} {μ : Measure α} [NormedAddCom
 /-- The zero `Lᵖ` class has integral zero. -/
 theorem integral_coeFn_zero : ∫ x, (0 : Lp E p μ) x ∂μ = 0 :=
   integral_eq_zero_of_ae (Lp.coeFn_zero E p μ)
+
+/-- The integral of `g • (f ⊗ x)` is the scalar integral of `f * g` times the vector `x`. -/
+theorem integral_smul_toSpanSingleton_compLp {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    [CompleteSpace E] (g : α → 𝕜) (f : Lp 𝕜 p μ) (x : E) :
+    ∫ a, g a • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp f) a ∂μ =
+      (∫ a, f a * g a ∂μ) • x := by
+  rw [← integral_smul_const]
+  refine integral_congr_ae ?_
+  filter_upwards [(ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp f] with a ha
+  rw [ha, ContinuousLinearMap.toSpanSingleton_apply, smul_smul, mul_comm]
 
 end MeasureTheory.Lp
 

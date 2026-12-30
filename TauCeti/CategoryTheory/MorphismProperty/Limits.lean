@@ -93,8 +93,8 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.diagonal_iff_diag`: for `f : X ⟶ Y` with `Y` terminal, `P Δ_f`
   says that `P` holds for the diagonal `X ⟶ X ⨯ X`.
 * `CategoryTheory.MorphismProperty.exists_inf_pullback_snd_of_cofiltered`: two properties stable
-  under base change, each holding at some later stage of a cofiltered diagram, hold together at a
-  common later stage.
+  under base change along transitions of a cofiltered diagram, each holding at some later stage,
+  hold together at a common later stage.
 * `CategoryTheory.MorphismProperty.mem_iff_diagonal_mem_of_isPullback`: a morphism to a pullback
   whose two components are isomorphisms satisfies `P` exactly when the diagonal does.
 * `CategoryTheory.MorphismProperty.diagonal_mem_of_hasOfPostcompProperty`: right cancellation gives
@@ -380,10 +380,9 @@ theorem pullback_snd_pullback_fst_comp {S T T' : C} (f : X ⟶ Y) (g : Y ⟶ S) 
 from `pullback.snd f k` every property stable under base change. -/
 theorem pullback_snd_pullback_snd {Y' T : C} (f : X ⟶ Y) (v : Y' ⟶ Y) (a : T ⟶ Y')
     (k : W ⟶ Y) (e : T ⟶ W) [HasPullback f v] [HasPullback (pullback.snd f v) a] [HasPullback f k]
-    (hfac : a ≫ v = e ≫ k) (h : P (pullback.snd f k)) : P (pullback.snd (pullback.snd f v) a) := by
-  have hpb := (IsPullback.of_hasPullback (pullback.snd f v) a).paste_horiz (.of_hasPullback f v)
-  rw [hfac] at hpb
-  exact P.of_isPullback (hpb.of_right' (.of_hasPullback f k)) h
+    (hfac : a ≫ v = e ≫ k) (h : P (pullback.snd f k)) : P (pullback.snd (pullback.snd f v) a) :=
+  P.of_isPullback (.lift_of_comp_eq (.of_hasPullback _ a) (.of_hasPullback f v)
+    (.of_hasPullback f k) hfac.symm) h
 
 /-- If the map induced by `f` between chosen pullbacks over `T` has `P`, then the base change
 of `f` along `Y ×_S T' ⟶ Y` has `P` for any morphism `T' ⟶ T` over `S`. -/
@@ -477,21 +476,31 @@ theorem diagonal_iff_diag [P.RespectsIso] [HasPullbacks C] [HasBinaryProduct X X
     apply prod.hom_ext <;> simp
   rw [diagonal_iff, ← he, P.cancel_right_of_respectsIso]
 
-/-- If two base-change-stable properties each hold for the base change of `q` to some later stage
-of a cofiltered diagram, then their conjunction holds at a common later stage. -/
+/-- If two properties stable under base change along transitions of a cofiltered diagram each
+hold for the base change of `q` to some later stage, then they hold at a common later stage. -/
 theorem exists_inf_pullback_snd_of_cofiltered {C : Type*} [Category* C]
     {I : Type*} [Category* I] [IsCofilteredOrEmpty I] {D : I ⥤ C} {i : I} {Y : C}
     (q : Y ⟶ D.obj i) [∀ {j : I} (a : j ⟶ i), HasPullback q (D.map a)]
-    {P Q : MorphismProperty C} [P.IsStableUnderBaseChange]
-    [Q.IsStableUnderBaseChange]
+    {P Q : MorphismProperty C}
+    (hPbc : ∀ {j k : I} (b : k ⟶ j), P.IsStableUnderBaseChangeAlong (D.map b))
+    (hQbc : ∀ {j k : I} (b : k ⟶ j), Q.IsStableUnderBaseChangeAlong (D.map b))
     (hP : ∃ (j : I) (a : j ⟶ i), P (pullback.snd q (D.map a)))
     (hQ : ∃ (j : I) (a : j ⟶ i), Q (pullback.snd q (D.map a))) :
     ∃ (j : I) (a : j ⟶ i), (P ⊓ Q) (pullback.snd q (D.map a)) := by
-  have hstage (R : MorphismProperty C) [R.IsStableUnderBaseChange]
+  have hstage (R : MorphismProperty C)
+      (hRbc : ∀ {j k : I} (b : k ⟶ j), R.IsStableUnderBaseChangeAlong (D.map b))
       {j k : I} {a : j ⟶ i} (b : k ⟶ j) (hR : R (pullback.snd q (D.map a))) :
       R (pullback.snd q (D.map (b ≫ a))) := by
-    exact pullback_snd_of_comp_eq q (D.map a) (D.map b) (D.map_comp b a).symm hR
-  exact IsCofiltered.exists_and_of_stable (hstage P) (hstage Q) hP hQ
+    have hcomp {W : C} (e : W ⟶ D.obj j) {v : W ⟶ D.obj i} [HasPullback q v]
+        [R.IsStableUnderBaseChangeAlong e] (he : e ≫ D.map a = v) :
+        R (pullback.snd q v) := by
+      subst he
+      exact IsStableUnderBaseChangeAlong.of_isPullback
+        ((IsPullback.of_hasPullback q (e ≫ D.map a)).of_right'
+          (IsPullback.of_hasPullback q (D.map a))) hR
+    have := hRbc b
+    exact hcomp (D.map b) (D.map_comp b a).symm
+  exact IsCofiltered.exists_and_of_stable (hstage P hPbc) (hstage Q hQbc) hP hQ
 
 omit [P.IsStableUnderBaseChange] in
 /-- Let `Z` be a pullback of `f : X ⟶ Y` and `g : X' ⟶ Y`. A morphism `l : W ⟶ Z` whose components
