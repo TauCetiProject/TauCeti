@@ -59,7 +59,9 @@ Postcomposition with an isometry keeps the constant and the exponent, and postco
 `K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
 `K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
 by `M` is Hölder of exponent zero with constant `2 M`. A function that is Hölder on the closure of a
-bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`.
+bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`,
+and a function that is Hölder on a bounded set stays within its constant times `(diam s) ^ r` of a
+constant.
 
 Finally, on a pseudo-emetric space Mathlib's extended Hölder seminorm `eHolderNorm r f` is the
 supremum of the difference quotients `edist (f x) (f y) / edist x y ^ r` over pairs of distinct
@@ -495,6 +497,18 @@ theorem HolderOnWith.norm_le_add_mul_diam_rpow {X Y : Type*} [PseudoMetricSpace 
   have htri : ‖f x‖ ≤ dist (f x) (f z) + ‖f z‖ := by
     simpa only [dist_zero_right] using dist_triangle (f x) (f z) 0
   nlinarith [htri, hK z hz, C.coe_nonneg]
+
+/-- A function that is Hölder continuous with constant `C` and exponent `r` on a bounded set `s`
+stays within `C (diam s) ^ r` of a constant on `s`: of its value at any point of `s`, or of any
+vector if `s` is empty. -/
+theorem HolderOnWith.exists_forall_norm_sub_le {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} (hf : HolderOnWith C r f s)
+    (hs : Bornology.IsBounded s) : ∃ e : Y, ∀ x ∈ s, ‖f x - e‖ ≤ C * Metric.diam s ^ (r : ℝ) := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+  · exact ⟨0, by simp⟩
+  · exact ⟨f y, fun x hx => by
+      rw [← dist_eq_norm]
+      exact hf.dist_le_of_le hx hy (Metric.dist_le_diam_of_mem hs hx hy)⟩
 
 /-- A bounded Lipschitz map is Hölder for every exponent at most one, without a bounded-domain
 assumption. The scale-one estimate uses the Lipschitz constant plus twice the value bound. -/

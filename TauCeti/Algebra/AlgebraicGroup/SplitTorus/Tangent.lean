@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 
 /-!
 # Tangent coordinates of a split torus
@@ -29,6 +30,8 @@ The coordinate vectors are the differentials of its coordinate cocharacters.
   characteristic zero some tangent vector does not kill a given nontrivial character, or separates
   a given finite set of characters.
 * `tangentLinearEquiv_symm_apply`: the finite coordinate decomposition.
+* `algEquivSelf_tangentLinearEquiv_symm_single`: the value on a character of the tangent vector with
+  given coordinates.
 * `range_derivationCompLieHom`: the tangent image is spanned by the cocharacter differentials.
 * `linearIndependent_derivationCompLieHom_cocharacter`: independence under injective differentials.
 -/
@@ -50,15 +53,8 @@ private def monomialDerivative (d : Derivation R A C) : (I →₀ ℤ) →+ C wh
   toFun m := d (MonoidAlgebra.single (Multiplicative.ofAdd m) 1)
   map_zero' := by
     simpa only [ofAdd_zero, ← MonoidAlgebra.one_def] using d.map_one_eq_zero
-  map_add' m n := by
-    rw [ofAdd_add, ← mul_one (1 : R), ← MonoidAlgebra.single_mul_single,
-      Derivation.leibniz]
-    simp only [Algebra.smul_def, CounitAlgebra.algebraMap_apply,
-      MonoidAlgebra.counit_single, _root_.Bialgebra.counit_one, map_one]
-    -- The counit calculation leaves `1 : B`, while derivation values lie in the synonym `C`.
-    -- Display its identical multiplication on `C` so that `one_mul` applies.
-    change (1 : C) * d _ + (1 : C) * d _ = d _ + d _
-    simp only [one_mul, add_comm]
+  map_add' m n := (CounitAlgebra.algEquivSelf R A B).injective <| by
+    rw [ofAdd_add, d.algEquivSelf_apply_single_mul, map_add]
 
 /-- A tangent derivation of a split torus is determined by its coordinate monomials.
 The index type need not be finite for this generator test. -/
@@ -234,6 +230,27 @@ theorem tangentLinearEquiv_symm_apply [Fintype I] (b : I → B) :
       ∑ i, b i • tangentBasis (R := R) (B := B) i := by
   simpa only [tangentBasis_equivFun] using
     (tangentBasis (R := R) (B := B) (I := I)).equivFun_symm_apply b
+
+/-- The tangent vector of a split torus with coordinates `v` takes the character `x` to
+`∑ᵢ xᵢ vᵢ`. -/
+@[simp↓]
+theorem algEquivSelf_tangentLinearEquiv_symm_single [Finite I] (v : I → B)
+    (x : Multiplicative (I →₀ ℤ)) :
+    CounitAlgebra.algEquivSelf R A B
+      ((tangentLinearEquiv (R := R) (B := B)).symm v (MonoidAlgebra.single x 1)) =
+        x.toAdd.sum fun i c ↦ c • v i := by
+  classical
+  let := Fintype.ofFinite I
+  let ev : Derivation R A C →ₗ[B] B :=
+    { toFun d := CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1))
+      map_add' _ _ := map_add _ _ _
+      map_smul' b d := algEquivSelf_derivation_smul_apply b d _ }
+  have hev (d : Derivation R A C) :
+      CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) = ev d := rfl
+  rw [hev, tangentLinearEquiv_symm_apply, map_sum,
+    Finsupp.sum_fintype _ _ fun i ↦ zero_smul ℤ (v i)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, ← hev, algEquivSelf_tangentBasis_single, smul_eq_mul, zsmul_eq_mul, mul_comm]
 
 variable {H : Type*} [CommRing H] [Bialgebra R H]
 
