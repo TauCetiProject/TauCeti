@@ -209,14 +209,6 @@ private instance [IsDomain k] : IsDomain (GenericNodeRing k) :=
 private instance [IsDomain k] : IsIntegrallyClosed (GenericNodeRing k) :=
   .of_equiv (genericNodeRingEquiv k).symm
 
-private theorem algebraMap_genericNodeRing_injective [IsDomain k] :
-    Function.Injective (algebraMap (nodeRing k) (GenericNodeRing k)) := by
-  refine IsLocalization.injective (M := constants k) (GenericNodeRing k) ?_
-  rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩
-  refine mem_nonZeroDivisors_of_ne_zero fun h ↦ nonZeroDivisors.ne_zero hc ?_
-  simpa using congrArg (lift (k := k) (0 : k) 0 0 0 (by simp))
-    (show algebraMap k (nodeRing k) c = 0 from h)
-
 variable {k} in
 private theorem disjoint_constants [Nontrivial k] {Q : Ideal (nodeRing k)}
     (hQ : ∀ c : k, algebraMap k (nodeRing k) c ∈ Q → c = 0) :
@@ -242,9 +234,8 @@ theorem isIntegrallyClosed_of_isLocalization_atPrime (Q : Ideal (nodeRing k)) [Q
   have := IsLocalization.isLocalization_of_submonoid_le (GenericNodeRing k) S _ _ hle
   refine isIntegrallyClosed_of_isLocalization (R := GenericNodeRing k) S
     (Q.primeCompl.map (algebraMap (nodeRing k) (GenericNodeRing k))) ?_
-  exact Submonoid.map_le_of_le_comap _ fun c hc ↦ mem_nonZeroDivisors_of_ne_zero
-    ((map_ne_zero_iff _ (algebraMap_genericNodeRing_injective k)).mpr
-      fun h ↦ hc (h.symm ▸ Q.zero_mem : c ∈ Q))
+  exact Submonoid.map_le_of_le_comap _ (Q.primeCompl_le_nonZeroDivisors.trans
+    (IsLocalization.nonZeroDivisors_le_comap (constants k) (GenericNodeRing k)))
 
 end GenericFibre
 
@@ -359,8 +350,9 @@ theorem height_planeIdeal [IsDomain k] {j : Fin 4} (hj : j = 2 ∨ j = 3) :
   rw [← IsLocalization.height_map_of_disjoint (S := GenericNodeRing k) (constants k) _ hdisj]
   refine Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
     (f := algebraMap _ (GenericNodeRing k) (coord k 0)) (fun _ hq h ↦
-      notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq (mem_nonZeroDivisors_of_ne_zero
-        ((map_ne_zero_iff _ (algebraMap_genericNodeRing_injective k)).mpr (coord_ne_zero 0)))) ?_
+      notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq
+        (IsLocalization.nonZeroDivisors_le_comap (constants k) (GenericNodeRing k)
+          (mem_nonZeroDivisors_of_ne_zero (coord_ne_zero 0)))) ?_
   rw [← hspan, IsLocalization.minimalPrimes_map (constants k), Set.mem_preimage]
   exact (IsLocalization.under_map_of_isPrime_disjoint (constants k) (GenericNodeRing k) ‹_›
     hdisj).symm ▸ planeIdeal_mem_minimalPrimes hj

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.CartierDivisor.QFactorial.Basic
 public import TauCeti.RingTheory.Node.Threefold
 import Mathlib.Algebra.MvPolynomial.Division
+import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
@@ -81,10 +82,11 @@ private theorem prime_algebraMap_X [IsDomain k] {σ : Type*} (S : Type*) [CommRi
     [Algebra (MvPolynomial σ k) S] [(idealOfVars σ k).IsPrime]
     [IsLocalization.AtPrime S (idealOfVars σ k)] (i : σ) :
     Prime (algebraMap (MvPolynomial σ k) S (X i)) :=
-  IsLocalization.prime_algebraMap (idealOfVars σ k).primeCompl prime_X
+  (IsLocalization.toLocalizationMap (idealOfVars σ k).primeCompl S).map_prime prime_X
     ((map_ne_zero_iff _ (IsLocalization.injective S
       (idealOfVars σ k).primeCompl_le_nonZeroDivisors)).mpr (X_ne_zero i))
-    fun _ hm h ↦ hm (Ideal.mem_of_dvd _ h (Ideal.subset_span (Set.mem_range_self i)))
+    ((IsLocalization.AtPrime.isUnit_to_map_iff S (idealOfVars σ k) (X i)).not.mpr
+      (not_not.mpr Ideal.mem_span_range_self))
 
 /-- In the local ring of an affine space at the origin, a variable divides no other variable. -/
 private theorem not_algebraMap_X_dvd [IsDomain k] {σ : Type*} (S : Type*) [CommRing S]
@@ -94,7 +96,7 @@ private theorem not_algebraMap_X_dvd [IsDomain k] {σ : Type*} (S : Type*) [Comm
   rw [IsLocalization.algebraMap_dvd_algebraMap_iff (idealOfVars σ k).primeCompl]
   rintro ⟨m, hm, h⟩
   refine (prime_X.dvd_or_dvd h).elim (fun h ↦ hm ?_) fun h ↦ hij (X_dvd_X.mp h)
-  exact Ideal.mem_of_dvd _ h (Ideal.subset_span ⟨i, rfl⟩)
+  exact Ideal.mem_of_dvd _ h Ideal.mem_span_range_self
 
 /-- **The planes in the threefold node are not ℚ-Cartier**: over a Noetherian domain, no
 positive multiple of the plane `V(x, z)` or `V(x, w)` is a Cartier divisor. -/
@@ -107,7 +109,7 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   -- the origin of the plane on which we restrict; its image is the vertex of the node
   have ho := isPrime_idealOfVars (Fin 2) k
   let o : Spec B := ⟨idealOfVars (Fin 2) k, ho⟩
-  have hX (l : Fin 2) : X l ∈ idealOfVars (Fin 2) k := Ideal.subset_span ⟨l, rfl⟩
+  have hX (l : Fin 2) : X l ∈ idealOfVars (Fin 2) k := Ideal.mem_span_range_self
   have h : (plane k hj : Spec R) ⤳ Spec.map r' o := by
     refine (PrimeSpectrum.le_iff_specializes _ _).mp (?_ : planeIdeal k j ≤ Ideal.comap r o.asIdeal)
     rw [planeIdeal_def, Ideal.span_le]

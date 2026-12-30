@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.CartierDivisor.WeilComparison
+public import TauCeti.AlgebraicGeometry.CartierDivisor.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
-public import Mathlib.GroupTheory.Torsion
-import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
@@ -34,6 +32,8 @@ no common factor exclude this
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.one_tmul_mem_qCartierSubmodule_iff`: a Weil divisor
+  is ℚ-Cartier if and only if it is so as a Weil divisor with rational coefficients.
 * `TauCeti.AlgebraicGeometry.isQFactorial_iff_forall_ofPoint`: it is enough to test prime divisors.
 * `TauCeti.AlgebraicGeometry.IsQFactorial.of_uniqueFactorizationMonoid_stalk`: a scheme with
   factorial local rings is ℚ-factorial.
@@ -48,7 +48,7 @@ no common factor exclude this
 
 public section
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory TensorProduct
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -71,20 +71,30 @@ lemma isQCartier_iff {D : SchemeWeilDivisor X} : IsQCartier D ↔
     ∃ m : ℕ, 0 < m ∧ m • D ∈ (Scheme.CartierDivisor.toWeilDivisorHom (X := X)).range :=
   .rfl
 
+/-- A Weil divisor is ℚ-Cartier if and only if it is ℚ-Cartier as a Weil divisor with rational
+coefficients. -/
+@[simp]
+lemma one_tmul_mem_qCartierSubmodule_iff {D : SchemeWeilDivisor X} :
+    (1 : ℚ) ⊗ₜ[ℤ] D ∈ Scheme.CartierDivisor.qCartierSubmodule X ↔ IsQCartier D := by
+  rw [Scheme.CartierDivisor.mem_qCartierSubmodule_iff, isQCartier_iff]
+  refine exists_congr fun m ↦ and_congr_right fun _ ↦ exists_congr fun A ↦ ?_
+  rw [Nat.cast_smul_eq_nsmul, ← tmul_smul, Scheme.CartierDivisor.toWeilDivisorHom_apply, eq_comm]
+  exact (Module.Flat.tensorProduct_mk_injective ℤ (SchemeWeilDivisor X) ℚ).eq_iff
+
 variable (X) in
-/-- The subgroup of ℚ-Cartier Weil divisors: those that are torsion modulo Cartier divisors. -/
+/-- The subgroup of ℚ-Cartier Weil divisors: those that lie in the ℚ-vector space
+`TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.qCartierSubmodule X` of ℚ-Cartier Weil divisors
+with rational coefficients. -/
 def qCartierSubgroup : AddSubgroup (SchemeWeilDivisor X) :=
-  (AddCommGroup.torsion _).comap
-    (QuotientAddGroup.mk' (Scheme.CartierDivisor.toWeilDivisorHom (X := X)).range)
+  (Scheme.CartierDivisor.qCartierSubmodule X).toAddSubgroup.comap
+    (TensorProduct.mk ℤ ℚ (SchemeWeilDivisor X) 1).toAddMonoidHom
 
 /-- The members of `qCartierSubgroup X` are the ℚ-Cartier Weil divisors. -/
 @[simp]
 lemma mem_qCartierSubgroup_iff {D : SchemeWeilDivisor X} :
     D ∈ qCartierSubgroup X ↔ IsQCartier D := by
-  rw [qCartierSubgroup, AddSubgroup.mem_comap, AddCommGroup.mem_torsion,
-    isOfFinAddOrder_iff_nsmul_eq_zero, isQCartier_iff]
-  exact exists_congr fun m ↦ and_congr_right fun _ ↦ by
-    rw [← map_nsmul, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
+  rw [qCartierSubgroup, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, mk_apply,
+    Submodule.mem_toAddSubgroup, one_tmul_mem_qCartierSubmodule_iff]
 
 /-- The Weil divisor of a Cartier divisor is ℚ-Cartier. -/
 lemma _root_.TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.isQCartier_toWeilDivisor
@@ -198,12 +208,8 @@ theorem isQFactorial_iff_forall_ofPoint :
       SchemeWeilDivisor.IsQCartier (WeilDivisor.ofPoint η) := by
   refine ⟨fun h η ↦ h _, fun h ↦ isQFactorial_iff_forall_isQCartier.mpr fun D ↦ ?_⟩
   rw [← SchemeWeilDivisor.mem_qCartierSubgroup_iff]
-  induction D using Finsupp.induction_linear with
-  | zero => exact zero_mem _
-  | add _ _ h₁ h₂ => exact add_mem h₁ h₂
-  | single η n =>
-    rw [WeilDivisor.single_eq_zsmul_ofPoint]
-    exact zsmul_mem (SchemeWeilDivisor.mem_qCartierSubgroup_iff.mpr (h η)) n
+  exact WeilDivisor.induction_add_ofPoint (zero_mem _) (fun _ η ↦ add_mem_cancel_right
+    (SchemeWeilDivisor.mem_qCartierSubgroup_iff.mpr (h η))) D
 
 /-- A Noetherian integral scheme whose local rings are unique factorization domains is
 ℚ-factorial: every Weil divisor on it is already Cartier. -/
