@@ -74,7 +74,8 @@ theorem comap_descend :
 theorem descend_comap (K : AutomorphyFactor Q X H)
     (h : ∀ g ∈ q.ker, ∀ x, K.comap q id (fun g x ↦ (hact g x).symm) g x = 1) :
     (K.comap q id (fun g x ↦ (hact g x).symm)).descend q hq hact h = K :=
-  comap_injective q hact hq (comap_descend _ _ _ _ _)
+  comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
+    (comap_descend _ _ _ _ _)
 
 include hq in
 /-- **Descent criterion.** A unique factor on the quotient induces the given factor
@@ -82,7 +83,8 @@ if and only if the kernel acts trivially on every fibre. -/
 theorem existsUnique_comap_eq_iff :
     (∃! K : AutomorphyFactor Q X H, K.comap q id (fun g x ↦ (hact g x).symm) = J) ↔
       ∀ g ∈ q.ker, ∀ x, J g x = 1 := by
-  rw [(comap_injective (H := H) q hact hq).existsUnique_iff_exists]
+  rw [(comap_injective (H := H) q id (fun g x ↦ (hact g x).symm) hq
+    Function.surjective_id).existsUnique_iff_exists]
   refine ⟨fun ⟨K, hK⟩ g hg x ↦ ?_, fun h ↦ ⟨J.descend q hq hact h, J.comap_descend q hq hact h⟩⟩
   rw [← hK, comap_apply, MonoidHom.mem_ker.mp hg, K.map_one]
 
@@ -110,7 +112,7 @@ theorem map_descend {H' : Type*} [Monoid H'] (φ : H →* H') :
 @[simp]
 theorem descend_one :
     (1 : AutomorphyFactor G X H).descend q hq hact (fun _ _ _ ↦ rfl) = 1 := by
-  apply comap_injective q hact hq
+  apply comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
   simp only [comap_descend, one_comap]
 
 @[simp]
@@ -118,7 +120,7 @@ theorem descend_mul {C : Type*} [CommMonoid C] (J K : AutomorphyFactor G X C)
     (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (hK : ∀ g ∈ q.ker, ∀ x, K g x = 1) :
     (J * K).descend q hq hact (fun g hg x ↦ by simp [hJ g hg, hK g hg]) =
       J.descend q hq hact hJ * K.descend q hq hact hK := by
-  apply comap_injective q hact hq
+  apply comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
   simp only [mul_comap, comap_descend]
 
 @[simp]
@@ -126,7 +128,7 @@ theorem descend_pow {C : Type*} [CommMonoid C] (J : AutomorphyFactor G X C)
     (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (n : ℕ) :
     (J ^ n).descend q hq hact (fun g hg x ↦ by simp [hJ g hg]) =
       J.descend q hq hact hJ ^ n := by
-  apply comap_injective q hact hq
+  apply comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
   simp only [pow_comap, comap_descend]
 
 @[simp]
@@ -134,7 +136,7 @@ theorem descend_inv {C : Type*} [CommGroup C] (J : AutomorphyFactor G X C)
     (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) :
     (J⁻¹).descend q hq hact (fun g hg x ↦ by simp [hJ g hg]) =
       (J.descend q hq hact hJ)⁻¹ := by
-  apply comap_injective q hact hq
+  apply comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
   simp only [inv_comap, comap_descend]
 
 @[simp]
@@ -142,7 +144,7 @@ theorem descend_div {C : Type*} [CommGroup C] (J K : AutomorphyFactor G X C)
     (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (hK : ∀ g ∈ q.ker, ∀ x, K g x = 1) :
     (J / K).descend q hq hact (fun g hg x ↦ by simp [hJ g hg, hK g hg]) =
       J.descend q hq hact hJ / K.descend q hq hact hK := by
-  apply comap_injective q hact hq
+  apply comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
   simp only [div_comap, comap_descend]
 
 @[simp]
@@ -150,7 +152,7 @@ theorem descend_zpow {C : Type*} [CommGroup C] (J : AutomorphyFactor G X C)
     (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (k : ℤ) :
     (J ^ k).descend q hq hact (fun g hg x ↦ by simp [hJ g hg]) =
       J.descend q hq hact hJ ^ k := by
-  apply comap_injective q hact hq
+  apply comap_injective q id (fun g x ↦ (hact g x).symm) hq Function.surjective_id
   simp only [zpow_comap, comap_descend]
 
 end Descent

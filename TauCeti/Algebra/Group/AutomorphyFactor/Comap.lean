@@ -102,10 +102,25 @@ theorem zpow_comap [CommGroup H] (J : AutomorphyFactor G' X' H) (k : ℤ) :
 
 /-- A frame change pulls back by precomposing the frame with the base map. -/
 @[simp]
-theorem changeFrame_comap [Group H] (J : AutomorphyFactor G' X' H) (u : X' → H) :
+theorem comap_changeFrame [Group H] (J : AutomorphyFactor G' X' H) (u : X' → H) :
     (J.changeFrame u).comap ρ F hF = (J.comap ρ F hF).changeFrame (u ∘ F) := by
   ext g x
   simp [hF]
+
+/-- Pull-back detects equality of factors when both maps are surjective. -/
+theorem comap_injective [Monoid H] (hρ : Function.Surjective ρ) (hF' : Function.Surjective F) :
+    Function.Injective (fun J : AutomorphyFactor G' X' H ↦ J.comap ρ F hF) := by
+  intro J K h
+  apply ext
+  simp only [hρ.forall, hF'.forall]
+  exact fun g x ↦ congrArg (fun L : AutomorphyFactor G X H ↦ L g x) h
+
+/-- A function is a section exactly when its pull-back along two surjections is a section. -/
+theorem comp_mem_sections_comap_iff [Monoid H] (J : AutomorphyFactor G' X' H)
+    (hρ : Function.Surjective ρ) (hF' : Function.Surjective F) {R V : Type*} [Semiring R]
+    [AddCommMonoid V] [Module R V] [DistribMulAction H V] [SMulCommClass H R V] {f : X' → V} :
+    f ∘ F ∈ (J.comap ρ F hF).sections R V ↔ f ∈ J.sections R V := by
+  simp only [mem_sections_iff, Function.comp_apply, hF, comap_apply, hρ.forall, hF'.forall]
 
 end Comap
 
@@ -114,21 +129,14 @@ section Restriction
 variable {G Q X H : Type*} [Monoid G] [Monoid Q] [MulAction G X] [MulAction Q X] [Monoid H]
   (K : AutomorphyFactor Q X H) (q : G →* Q) (hact : ∀ g (x : X), q g • x = g • x)
 
-/-- Restriction along a surjection detects equality of factors. -/
-theorem comap_injective (hq : Function.Surjective q) :
-    Function.Injective
-      (fun K : AutomorphyFactor Q X H ↦ K.comap q id (fun g x ↦ (hact g x).symm)) := by
-  intro K K' h
-  apply DFunLike.coe_injective
-  exact hq.injective_comp_right (congrArg DFunLike.coe h)
-
 /-- Restriction along a surjection does not change the transformation law on functions. -/
 @[simp]
 theorem sections_comap (hq : Function.Surjective q) (R V : Type*) [Semiring R]
     [AddCommMonoid V] [Module R V] [DistribMulAction H V] [SMulCommClass H R V] :
     (K.comap q id (fun g x ↦ (hact g x).symm)).sections R V = K.sections R V := by
   ext f
-  simp only [mem_sections_iff, hq.forall, comap_apply, id_eq, hact]
+  exact comp_mem_sections_comap_iff q id (fun g x ↦ (hact g x).symm) K hq
+    Function.surjective_id (f := f)
 
 end Restriction
 
