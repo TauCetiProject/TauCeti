@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteDifference.Amplification
 public import TauCeti.NumericalAnalysis.FiniteDifference.Stencil
-import TauCeti.NumericalAnalysis.FiniteDifference.VonNeumann
+import TauCeti.NumericalAnalysis.FiniteDifference.VonNeumann.Basic
 
 /-!
 # Stability of three-point schemes for the heat and transport equations

@@ -31,7 +31,9 @@ covariance is `p⁵ - p⁶`; with itself the covariance is `q (1 - q)`.
 
 * `SimpleGraph.integral_triangleCount`: the mean of the triangle count;
 * `SimpleGraph.variance_triangleCount`: the variance of the triangle count, and
-  `SimpleGraph.variance_triangleCount_pos`: it is positive for `n ≥ 3` and `0 < p < 1`.
+  `SimpleGraph.variance_triangleCount_pos`: it is positive for `n ≥ 3` and `0 < p < 1`;
+* `SimpleGraph.choose_three_mul_le_variance_triangleCount`: the lower bound
+  `C(n, 3) (3 n - 8) p⁵ (1 - p)` on the variance.
 
 ## References
 
@@ -129,5 +131,17 @@ theorem variance_triangleCount_pos (hn : 3 ≤ Fintype.card V) (hp₀ : 0 < (p :
   have hn' : (0 : ℝ) ≤ (Fintype.card V : ℝ) - 3 := sub_nonneg.2 (by exact_mod_cast hn)
   have := sub_pos.2 hp₁
   positivity
+
+/-- A lower bound on the variance of the triangle count of `G(V, p)`, of order `n⁴ p⁵ (1 - p)`:
+`C(n, 3) (3 n - 8) p⁵ (1 - p) ≤ Var T`. -/
+theorem choose_three_mul_le_variance_triangleCount :
+    ((Fintype.card V).choose 3 : ℝ) * (3 * Fintype.card V - 8) * (p : ℝ) ^ 5 * (1 - p) ≤
+      Var[fun G ↦ (G.triangleCount : ℝ); G(V, p)] := by
+  rw [variance_triangleCount]
+  have hp₀ : 0 ≤ (p : ℝ) := unitInterval.nonneg p
+  have hp₁ : 0 ≤ 1 - (p : ℝ) := one_sub_nonneg p
+  have h : 0 ≤ ((Fintype.card V).choose 3 : ℝ) * (p : ℝ) ^ 3 * ((1 - p) * (1 + p)) := by
+    positivity
+  linear_combination h
 
 end SimpleGraph

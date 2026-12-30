@@ -25,7 +25,7 @@ the exponential. Write `A = |q| = e^{-2π Im τ}`.
   `|g_{(0, 1/2)}(τ) g_{(1/2, b)}(τ)|` are less than one, through the bound
   `2 A^{1/24} exp ((2A + 2A^{1/2}) / (1 - A)) < 1`.
 * For `Im τ ≥ √51 / 2`, that is `A ≤ e^{-π √51}`, the product
-  `|g_{(0, 1/3)}(τ) g_{(a, b)}(τ) g_{(a', b')}(τ)|` with `a, a' ∈ {1/3, 2/3}` is less than one,
+  `|g_{(0, c)}(τ) g_{(a, b)}(τ) g_{(a', b')}(τ)|` with `c, a, a' ∈ {1/3, 2/3}` is less than one,
   through the bound `√3 A^{1/36} exp ((2A + 4A^{1/3}) / (1 - A)) < 1`.
 
 ## Main results
@@ -204,20 +204,27 @@ private theorem norm_siegelFunction_le_of_third {r : Fin 2 → ℝ} (hr : r 0 = 
     gcongr
     linarith
 
-/-- **The level-three estimate.** If `Im τ ≥ √51 / 2` and `a, a' ∈ {1/3, 2/3}`, then
-`|g_{(0, 1/3)}(τ) g_{(a, b)}(τ) g_{(a', b')}(τ)| < 1`. -/
+/-- **The level-three estimate.** If `Im τ ≥ √51 / 2`, `c ∈ {1/3, 2/3}` and
+`a, a' ∈ {1/3, 2/3}`, then `|g_{(0, c)}(τ) g_{(a, b)}(τ) g_{(a', b')}(τ)| < 1`. -/
 theorem norm_siegelFunction_zero_third_mul_mul_lt_one {τ : ℂ} (hτ : √51 / 2 ≤ τ.im)
-    {r r' : Fin 2 → ℝ} (hr : r 0 = 1 / 3 ∨ r 0 = 2 / 3) (hr' : r' 0 = 1 / 3 ∨ r' 0 = 2 / 3) :
-    ‖siegelFunction ![0, 1 / 3] τ * siegelFunction r τ * siegelFunction r' τ‖ < 1 := by
+    {c : ℝ} (hc : c = 1 / 3 ∨ c = 2 / 3) {r r' : Fin 2 → ℝ} (hr : r 0 = 1 / 3 ∨ r 0 = 2 / 3)
+    (hr' : r' 0 = 1 / 3 ∨ r' 0 = 2 / 3) :
+    ‖siegelFunction ![0, c] τ * siegelFunction r τ * siegelFunction r' τ‖ < 1 := by
   have hτ₀ : 0 < τ.im := lt_of_lt_of_le (by positivity) hτ
   have hA : 0 < ‖cexp (2 * π * I * τ)‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
-  have h₀ : ‖siegelFunction ![0, 1 / 3] τ‖ ≤ √3 * ‖cexp (2 * π * I * τ)‖ ^ (1 / 12 : ℝ) *
+  -- `|1 - e^{2π i c}| = 2 |sin (π c)| = √3` for `c ∈ {1/3, 2/3}`.
+  have hsin : |2 * Real.sin (π * c)| = √3 := by
+    have h3 : Real.sin (π * c) = Real.sin (π / 3) := by
+      rcases hc with rfl | rfl
+      · rw [show π * (1 / 3) = π / 3 by ring]
+      · rw [show π * (2 / 3) = π - π / 3 by ring, Real.sin_pi_sub]
+    rw [h3, Real.sin_pi_div_three, show 2 * (√3 / 2) = √3 by ring,
+      abs_of_nonneg (Real.sqrt_nonneg 3)]
+  have h₀ : ‖siegelFunction ![0, c] τ‖ ≤ √3 * ‖cexp (2 * π * I * τ)‖ ^ (1 / 12 : ℝ) *
       Real.exp (2 * ‖cexp (2 * π * I * τ)‖ / (1 - ‖cexp (2 * π * I * τ)‖)) := by
     refine (norm_siegelFunction_le_of_apply_zero_eq_zero (by simp) hτ₀).trans_eq ?_
     simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal]
-    rw [show π * (1 / 3 : ℝ) = π / 3 by ring, Real.sin_pi_div_three,
-      show 2 * (√3 / 2) = √3 by ring, abs_of_nonneg (Real.sqrt_nonneg 3)]
+      Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal, hsin]
     ring
   have h₁ := norm_siegelFunction_le_of_third hr hτ₀
   have h₂ := norm_siegelFunction_le_of_third hr' hτ₀

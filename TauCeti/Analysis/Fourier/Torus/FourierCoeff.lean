@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -47,6 +48,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.norm_mFourierCoeff_le_norm`: `‖f̂(n)‖ ≤ ‖f‖` in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`.
 * `TauCeti.UnitAddTorus.mFourierCoeffCLM`: the `n`-th Fourier coefficient as a continuous linear
   functional on `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.mFourierCoeffLpₗ`: all Fourier coefficients on `Lᵖ(𝕋ᵈ)` together, as a
+  linear map to the formal Fourier series `ℤᵈ → ℂ`.
 * `TauCeti.UnitAddTorus.mFourierCoeffContinuousMapCLM`: the `n`-th Fourier coefficient as a
   continuous linear functional of norm at most one on `C(𝕋ᵈ, ℂ)` with the supremum norm.
 * `TauCeti.UnitAddTorus.hasSum_mFourierCoeff_mul`: the Fourier coefficients of the product of a
@@ -55,6 +58,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.coeFn_sum_smul_mFourierLp` and
   `TauCeti.UnitAddTorus.mFourierCoeff_sum_smul_mFourierLp`: a trigonometric polynomial in
   `Lᵖ(𝕋ᵈ)` as a function, and its Fourier coefficients.
+* `TauCeti.UnitAddTorus.exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span`: every element of the
+  span of the vector-valued modes `t ↦ eₙ(t) x` in `Lᵖ(𝕋ᵈ; E)` is a trigonometric polynomial.
 * `TauCeti.UnitAddTorus.norm_sum_smul_mFourierLp_add`: multiplying a trigonometric polynomial by
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
@@ -331,6 +336,17 @@ theorem mFourierCoeffCLM_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) (n : d → ℤ) :
     mFourierCoeffCLM p n f = mFourierCoeff f n := (rfl)
 
+/-- The Fourier coefficients of functions in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`, as a linear map to the formal
+Fourier series `ℤᵈ → ℂ`. -/
+noncomputable def mFourierCoeffLpₗ (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Lp ℂ p (volume : Measure (UnitAddTorus d)) →ₗ[ℂ] (d → ℤ) → ℂ :=
+  LinearMap.pi fun n ↦ (mFourierCoeffCLM p n).toLinearMap
+
+@[simp]
+theorem mFourierCoeffLpₗ_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) : mFourierCoeffLpₗ p f = mFourierCoeff f :=
+  (rfl)
+
 /-- The `n`-th Fourier coefficient of a continuous function on the torus, as a continuous linear
 functional for the supremum norm. -/
 noncomputable def mFourierCoeffContinuousMapCLM (n : d → ℤ) : C(UnitAddTorus d, ℂ) →L[ℂ] ℂ :=
@@ -368,6 +384,33 @@ theorem coeFn_sum_smul_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (s : Finset 
     (Filter.eventually_all_finset s).2 h] with x hx hx'
   rw [hx, Finset.sum_apply]
   exact Finset.sum_congr rfl hx'
+
+omit [CompleteSpace E] in
+/-- **Vector-valued trigonometric polynomials.** Every element of the span of the classes
+`t ↦ eₙ(t) x`, for `n ∈ ℤᵈ` and `x ∈ E`, in `Lᵖ(𝕋ᵈ; E)` is the class of a trigonometric polynomial
+`t ↦ ∑ₙ eₙ(t) c n` with finitely supported coefficients `c : ℤᵈ →₀ E`. The measure is written as
+the product of the Haar measures, as in Mathlib's `mFourierLp`. -/
+theorem exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {g : Lp E p (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle)}
+    (hg : g ∈ Submodule.span ℂ {f | ∃ φ ∈ Set.range (mFourierLp p), ∃ x : E,
+      (ContinuousLinearMap.toSpanSingleton ℂ x).compLp φ = f}) :
+    ∃ c : (d → ℤ) →₀ E, g =ᵐ[Measure.pi fun _ ↦ AddCircle.haarAddCircle]
+      fun t ↦ c.sum fun n x ↦ mFourier n t • x := by
+  -- The synthesis map `c ↦ ∑ₙ eₙ ⊗ c n`, whose range contains the generators.
+  let S : ((d → ℤ) →₀ E) →ₗ[ℂ] Lp E p (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle) :=
+    Finsupp.lsum ℂ fun n ↦ (Lp.tensorToLp ℂ E p _).comp (TensorProduct.mk ℂ _ E (mFourierLp p n))
+  have hS (c : (d → ℤ) →₀ E) : S c =
+      ∑ n ∈ c.support, (ContinuousLinearMap.toSpanSingleton ℂ (c n)).compLp (mFourierLp p n) := by
+    simp [S, Finsupp.sum]
+  obtain ⟨c, rfl⟩ : g ∈ LinearMap.range S := by
+    refine Submodule.span_le.2 ?_ hg
+    rintro _ ⟨_, ⟨n, rfl⟩, x, rfl⟩
+    exact ⟨Finsupp.single n x, by simp [S]⟩
+  refine ⟨c, ?_⟩
+  filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp c.support (mFourierLp p) c,
+    ae_all_iff.2 fun n ↦ coeFn_mFourierLp p n] with t h₁ h₂
+  rw [hS, h₁, Finsupp.sum]
+  simp only [h₂]
 
 /-- The Fourier coefficients of a trigonometric polynomial `∑ n ∈ s, a n • eₙ` in `Lᵖ(𝕋ᵈ)` are `a`
 on `s` and zero elsewhere. -/

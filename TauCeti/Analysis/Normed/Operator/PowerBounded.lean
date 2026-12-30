@@ -192,13 +192,8 @@ private theorem eq_zero_of_norm_pow_le_of_apply_eq {𝕜 E : Type*} [RCLike 𝕜
   have hz0 : 0 < ‖z‖ := one_pos.trans_le hz
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
   have hpow (k : ℕ) : z • (T ^ k) v = z ^ (k + 1) • v + ((k : 𝕜) * z ^ k) • w := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hstep : z • (T ^ (k + 1)) v = T (z • (T ^ k) v) := by simp [pow_succ']
-      simp only [hstep, ih, map_add, map_smul, hTv, hTw]
-      push_cast
-      module
+    simpa only [← toLinearMap_pow, coe_coe] using
+      Module.End.smul_pow_apply_of_apply_eq_smul_add (f := (T : E →ₗ[𝕜] E)) hTv hTw k
   have hbound (k : ℕ) : k * ‖w‖ ≤ ‖z‖ * (C + 1) * ‖v‖ := by
     have hk : ((k : 𝕜) * z ^ k) • w = z • (T ^ k) v - z ^ (k + 1) • v := by
       rw [hpow]

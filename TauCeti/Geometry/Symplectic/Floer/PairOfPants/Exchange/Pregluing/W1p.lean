@@ -253,7 +253,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_recenteredEndGluing_w1p
           (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M').comp
             (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).comp
               Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   have ha := ((positiveEndBandChart inf).translate (c, 0)).isLpScale_areaScale
     isWeight_cylindricalWeight (zero_lt_one.trans_le Fact.out).ne' hpt
   exact ha.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
@@ -261,8 +260,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_recenteredEndGluing_w1p
     (fun x ↦ by rw [coe_recenteredFarEndTransferW1p, ConformalBandChart.areaTransfer_apply,
       ConformalBandChart.areaLpEquiv_def])
     (memLp_areaTransferCoeff_translate_endCutoff hc₀ hc₁ hp)
-    (fun ζ ↦ (norm_areaTransferCoeff_translate_endCutoff_le
-      ((abs_of_nonneg hc₀).trans_le hc₁) hp ζ).trans (hτ ζ))
     (fun _ hζ ↦ areaTransferCoeff_translate_endCutoff_of_three_le hζ) hM hN hMG hNG hQ₁ hQ₂ B
 
 end Floer

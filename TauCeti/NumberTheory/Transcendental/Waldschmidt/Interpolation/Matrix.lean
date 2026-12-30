@@ -37,7 +37,8 @@ columns span a space of dimension at most
 
 when `|t| ≤ T₁`. This file proves only this upper bound on the rank, for arbitrary families of
 rows and columns. That the bound `L_d` is attained, for the monomial rows and under the additional
-hypotheses of Waldschmidt's zero estimate, is a separate result not proved here.
+hypotheses of Waldschmidt's zero estimate, is
+`TauCeti.rank_waldschmidtInterpolationMatrix_eq_of_isWaldschmidtResidual`.
 
 ## Main definitions
 
@@ -84,8 +85,8 @@ theorem waldschmidtInterpolationMatrix_apply {ι κ : Type*} (α b : Fin (n + 1)
   (rfl)
 
 /-- On columns whose grid points lie in a subspace `W` containing `e₀`, the row of the interpolation
-matrix with polynomial `F` and exponent `t'` is the image under a linear map `Φ t'` of the
-restriction of `F` to `W`, a polynomial of total degree at most `T₀` in `dim W` coordinates. -/
+matrix with polynomial `F` and exponent `t'` is the image under a linear map `Φ t'` of some
+polynomial of total degree at most `T₀` in `dim W` coordinates. -/
 private theorem exists_row_waldschmidtInterpolationMatrix_mem_map {ι κ : Type*}
     (α b : Fin (n + 1) → K) {F : ι → MvPolynomial (Fin (n + 1)) K} (t : ι → ℤ)
     (P : κ → Polynomial K) {s : κ → Fin (n + 1) → ℤ} {T₀ : ℕ}

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
+import TauCeti.Algebra.Group.Exponent
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # Change of field and change of level on the cohomology of `μₙ^{⊗h}`
@@ -46,6 +48,7 @@ invertibility of `n` in `K` is needed for any of this.
 
 ## Main results
 
+* `TauCeti.nsmul_kummerTensor_eq_zero`: `n` kills `H^q(G_K, μₙ^{⊗h})` for `h ≥ 1`.
 * `TauCeti.kummerTensorBaseChange_eq_resMap`: every embedding `Kˢ → Lˢ` computes the change of
   field.
 * `TauCeti.kummerTensorBaseChange_self`, `TauCeti.kummerTensorBaseChange_comp`,
@@ -73,6 +76,25 @@ the diagonal action of `G_K`. -/
 local notation "μ⊗[" K ", " n ", " h "]" =>
   ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
+
+/-! ### The exponent -/
+
+section Exponent
+
+variable {K : Type u} [Field K] {n h : ℕ}
+
+/-- **`n` kills `H^q(G_K, μₙ^{⊗h})`** for `h ≥ 1`, in every degree `q`. -/
+theorem nsmul_kummerTensor_eq_zero (hh : h ≠ 0) (q : ℕ)
+    (x : continuousCohomology.{0, u, u} q μ⊗[K, n, h]) : n • x = 0 :=
+  ContinuousCohomology.nsmul_continuousCohomology_eq_zero
+    (nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero n) hh) q x
+
+/-- Multiplication by a number `d` prime to `n` is bijective on `H^q(G_K, μₙ^{⊗h})` for `h ≥ 1`. -/
+theorem nsmul_kummerTensor_bijective_of_coprime (hh : h ≠ 0) (q : ℕ) {d : ℕ} (hd : d.Coprime n) :
+    Function.Bijective fun x : continuousCohomology.{0, u, u} q μ⊗[K, n, h] ↦ d • x :=
+  nsmul_right_bijective_of_coprime (nsmul_kummerTensor_eq_zero hh q) hd
+
+end Exponent
 
 /-! ### Change of field -/
 
@@ -171,6 +193,21 @@ theorem kummerTensorPow_def (h q : ℕ) :
       resMap (ContinuousMonoidHom.id _) (kummerCoeffPow K hmn : KummerCoeff K n →+ KummerCoeff K m)
         (kummerCoeffPow_id_smul hmn) h q :=
   (rfl)
+
+/-- The change of level is the map induced by the morphism of discrete `G_K`-modules
+`μₙ^{⊗h} → μₘ^{⊗h}`. -/
+theorem kummerTensorPow_eq_continuousCohomologyFunctor_map (h q : ℕ) :
+    kummerTensorPow K hmn h q = (continuousCohomologyFunctor.{0, u, u} _ _ q).map
+      (ofDiscreteModuleMap (DiagonalTensorPower.map (AbsoluteGaloisGroup K)
+        (AbsoluteGaloisGroup K) h
+        (kummerCoeffPow K hmn : KummerCoeff K n →+ KummerCoeff K m)).toIntLinearMap
+        (DiagonalTensorPower.map_smul id _ (kummerCoeffPow_id_smul hmn))) := by
+  rw [kummerTensorPow_def, resMap_def, continuousCohomologyFunctor_map]
+  refine ContinuousCohomology.map_congr_of_hom_apply rfl _ _
+    (fun t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ↦ ?_) q
+  exact (mapPair_hom_apply _ _ _ h t).trans (ofDiscreteModuleMap_hom_apply
+    (DiagonalTensorPower.map (AbsoluteGaloisGroup K) (AbsoluteGaloisGroup K) h
+      (kummerCoeffPow K hmn : KummerCoeff K n →+ KummerCoeff K m)).toIntLinearMap _ t).symm
 
 variable (n) in
 /-- For `n ≠ 0` the change of level from `n` to `n` is the identity. -/

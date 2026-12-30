@@ -30,6 +30,8 @@ direction of `⊥`.
 * `Finset.map_coeWithBot_ne_insertBot`: the two kinds of finite sets are distinct.
 * `Finset.card_filter_lt_coe_map_coeWithBot` and `Finset.card_filter_lt_coe_insertBot` count their
   elements below a given element of `α`.
+* `Finset.card_filter_le_unbot`: dropping the entries `⊥` of a finite family in `WithBot α` does not
+  change the number of entries that are at least a given element of `α`.
 * `Finset.optionComplEquivComplMapCoeWithBot` and `Finset.complEquivComplInsertBot` identify their
   complements with `Option ↥Sᶜ` and `↥Sᶜ`.
 -/
@@ -124,6 +126,17 @@ theorem coe_complEquivComplInsertBot (S : Finset α) (a : ↥Sᶜ) :
   (rfl)
 
 end Compl
+
+/-- Dropping the entries `⊥` of a finite family `c` in `WithBot α` does not change the number of
+entries that are at least `a : α`. -/
+theorem card_filter_le_unbot {ι : Type*} [Fintype ι] [LE α] [DecidableLE α] (c : ι → WithBot α)
+    [Fintype {i // c i ≠ ⊥}] (a : α) :
+    #{i : {i // c i ≠ ⊥} | a ≤ (c i).unbot i.property} = #{i | (a : WithBot α) ≤ c i} := by
+  refine card_nbij Subtype.val (fun i hi ↦ ?_) Subtype.val_injective.injOn fun i hi ↦ ?_
+  · simpa [WithBot.le_unbot_iff] using hi
+  · have hi' : (a : WithBot α) ≤ c i := by simpa using hi
+    have hbot : c i ≠ ⊥ := fun h ↦ WithBot.not_coe_le_bot a (h ▸ hi')
+    exact ⟨⟨i, hbot⟩, by simpa [WithBot.le_unbot_iff] using hi', rfl⟩
 
 variable [LT α] [DecidableLT α]
 

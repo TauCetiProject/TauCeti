@@ -47,11 +47,8 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
   refine L.nonvanishingLocus_eq_top_of_isClosed s hs
     (Scheme.Opens.isClosed_of_preimage_eq_bot_or_top f hc hcover
       (L.obj.nonvanishingLocus s) fun i ↦ ?_)
-  rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
-  -- pullback_obj_obj holds by rfl. Rewriting the module alone would leave the dependent
-  -- section in the old module, so we use the definitional equality here.
-  exact ((pullback (f i)).obj L).nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k
-    (hd i) ((f i).pullbackSectionsLE L.obj ⊤ ⊤ (f i).preimage_top.ge s)
+  exact L.preimage_nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_pullback_nonpos k (f i)
+    (hd i) s
 
 /-- A nonzero global section trivializes a line bundle on a reduced preconnected scheme
 covered by proper integral curves on which the line bundle has nonpositive degree. The morphisms

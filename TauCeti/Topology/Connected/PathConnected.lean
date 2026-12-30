@@ -52,6 +52,8 @@ points joined inside some neighbourhood of each point.
   is covered by two path-connected subsets, each of them is one of its path components.
 * `PathConnectedSpace.pathComponent_eq_univ`: in a path-connected space, every path component
   is `Set.univ`.
+* `TauCeti.mem_of_joined_of_forall_pathComponentIn_subset`: a path in `S ⊆ T` starting in a union
+  of path components of `T` ends in it.
 * `TauCeti.exists_pathComponent_representative`: a choice of base point in each path component.
 * `Path.eq_of_eventually_eq`: a function locally constant along a path takes the same value at its
   two ends.
@@ -139,6 +141,14 @@ theorem _root_.IsPathConnected.pathComponentIn_eq_of_not_isPathConnected {A B : 
 theorem _root_.PathConnectedSpace.pathComponent_eq_univ [PathConnectedSpace X] (x : X) :
     pathComponent x = Set.univ :=
   Set.eq_univ_of_forall (PathConnectedSpace.joined x)
+
+/-- **Paths in a subset stay in a union of path components of a larger set.** Let `S ⊆ T`, and let
+`W` contain the path component in `T` of each of its points. Then a point of `S` joined in `S` to a
+point of `W` lies in `W`. -/
+theorem mem_of_joined_of_forall_pathComponentIn_subset {S T W : Set X} (hST : S ⊆ T)
+    (hW : ∀ x ∈ W, pathComponentIn T x ⊆ W) ⦃y z : S⦄ (hy : (y : X) ∈ W) (hyz : Joined y z) :
+    (z : X) ∈ W :=
+  hW y hy ⟨hyz.somePath.map continuous_subtypeVal, fun t ↦ hST (hyz.somePath t).property⟩
 
 /-- **Base points of path components.** There is a map sending each point to a point joined to
 it, constant on path components. -/
