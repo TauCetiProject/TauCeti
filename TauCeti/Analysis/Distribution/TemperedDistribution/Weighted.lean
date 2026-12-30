@@ -87,6 +87,24 @@ theorem ofIntegrableWeighted_zero (k : ℕ) :
   rw [ofIntegrableWeighted_apply (by simp)]
   simp
 
+/-- The distribution of `c • g` is `c` times that of `g`, with no condition on `g`. -/
+@[simp]
+theorem ofIntegrableWeighted_const_smul (c : ℂ) (g : E → F) (k : ℕ) :
+    ofIntegrableWeighted (c • g) k μ = c • ofIntegrableWeighted g k μ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hi : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • (c • g) x) μ ↔
+      Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ := by
+    simp only [Pi.smul_apply, smul_comm _ c]
+    exact integrable_fun_smul_iff hc _
+  by_cases hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ
+  · ext φ
+    rw [ofIntegrableWeighted_apply (hi.mpr hg), smul_apply, ofIntegrableWeighted_apply hg,
+      ← integral_smul]
+    simp only [Pi.smul_apply, smul_comm c]
+  · rw [ofIntegrableWeighted_of_not_integrable hg,
+      ofIntegrableWeighted_of_not_integrable (hi.not.mpr hg), smul_zero]
+
 /-- Almost everywhere equal functions give the same distribution for any admissible exponents. -/
 theorem ofIntegrableWeighted_congr_ae
     (hf : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • f x) μ)

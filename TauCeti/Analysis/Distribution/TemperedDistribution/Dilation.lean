@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Weighted
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -44,7 +46,8 @@ bijection `x ↦ a • x` (`TemperedDistribution.dilate`), equivalently the pull
 `TemperedDistribution.compCLMOfContinuousLinearEquiv` along the linear equivalence `a • id`
 (`TemperedDistribution.dilate_eq`). It acts on test functions by
 `u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`, `n = dim E` (`TemperedDistribution.dilate_apply_apply`), so
-that on a function of temperate growth it is composition with `x ↦ a • x`; at `a = -1` it is the
+that on a function of temperate growth, or integrable against a power of `(1 + ‖x‖²)⁻¹`, it is
+composition with `x ↦ a • x`; at `a = -1` it is the
 reflection (`TemperedDistribution.dilate_neg_one`). The Fourier rule for linear changes of
 variables gives the **dilation rule** `𝓕 (u (a ·)) = |a|^{-n} (𝓕 u) (a⁻¹ ·)`
 (`TemperedDistribution.fourier_dilate`).
@@ -74,6 +77,8 @@ The proofs follow B. Braams, `lean-SFIT`, files `SFIT/Fourier/Basic/Distribution
   `a • id`.
 * `TemperedDistribution.dilate_apply_apply`: `u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`.
 * `TemperedDistribution.dilate_neg_one`: the dilation by `-1` is the reflection.
+* `TemperedDistribution.dilate_ofIntegrableWeighted`: on the distribution of a function `g` that is
+  integrable against a power of `(1 + ‖x‖²)⁻¹`, the dilation is composition with `x ↦ a • x`.
 * `TemperedDistribution.dilate_delta`: `δ_x (a ·) = |a|^{-n} δ_{a⁻¹ x}`.
 * `TemperedDistribution.fourier_dilate`: the dilation rule `𝓕 (u (a ·)) = |a|^{-n} (𝓕 u) (a⁻¹ ·)`.
 * `TemperedDistribution.contragredientSMul_delta`: `r'(a) δₓ = δ_{a⁻¹ • x}`, so `r'(a) δ₀ = δ₀`.
@@ -311,6 +316,31 @@ theorem reflect_toTemperedDistribution {g : E → F} (hg : g.HasTemperateGrowth)
   exact compCLM_toTemperedDistribution (φ := Equiv.neg E) μ _ _ hg
 
 end Dilation
+
+section Weighted
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- Dilation of the distribution of a function that is integrable against a power of
+`(1 + ‖x‖²)⁻¹` is composition with scalar multiplication. If `g` is not integrable against the
+given power, both sides are zero. -/
+@[simp]
+theorem dilate_ofIntegrableWeighted {a : ℝ} (ha : a ≠ 0) (g : E → F) (k : ℕ) :
+    dilate F ha (ofIntegrableWeighted g k μ) = ofIntegrableWeighted (fun x ↦ g (a • x)) k μ := by
+  have hi := integrable_inv_one_add_norm_sq_pow_smul_comp_smul_iff (μ := μ) (g := g) (k := k) ha
+  by_cases hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ
+  · ext f
+    have h := Measure.integral_comp_smul μ (fun x ↦ f (a⁻¹ • x) • g x) a
+    simp only [inv_smul_smul₀ ha] at h
+    rw [dilate_apply_apply, ofIntegrableWeighted_apply hg, ofIntegrableWeighted_apply (hi.mpr hg),
+      h, Complex.coe_smul, abs_inv, abs_pow]
+    simp only [SchwartzMap.dilate_apply]
+  · rw [ofIntegrableWeighted_of_not_integrable hg,
+      ofIntegrableWeighted_of_not_integrable (hi.not.mpr hg), map_zero]
+
+end Weighted
 
 section Fourier
 

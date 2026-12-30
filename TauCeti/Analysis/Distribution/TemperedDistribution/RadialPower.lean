@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Homogeneous
 public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
@@ -22,7 +21,8 @@ import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
 The Riesz family normalizes the locally integrable powers `‖x‖ ^ z` so that the Fourier
 transform interchanges parameters `z` and `-n - z`, where `n` is the real dimension.
 In particular the family continues across the boundary of local integrability and gives
-a multiple of the Dirac mass at `-n`.
+a multiple of the Dirac mass at `-n`. For every `z` the distribution of parameter `z` is
+homogeneous of degree `z` (`Complex.isHomogeneous_rieszDistribution`).
 
 On the common strip the two formulas agree by analytic continuation from the real
 Riesz kernel formula `TauCeti.integral_rpow_mul_eq_integral_fourier`. Holomorphy of the
@@ -56,6 +56,14 @@ theorem _root_.Complex.rieszFun_apply (z : ℂ) (x : V) :
     rieszFun V z x =
       (π : ℂ) ^ ((z + finrank ℝ V) / 2) / Complex.Gamma ((z + finrank ℝ V) / 2) * (‖x‖ : ℂ) ^ z :=
   (rfl)
+
+variable {V} in
+/-- The Riesz kernel of degree `z` scales by `‖c‖ ^ z` under multiplication by `c`. -/
+theorem _root_.Complex.rieszFun_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V]
+    (z : ℂ) (c : 𝕜) (x : V) :
+    rieszFun V z (c • x) = (‖c‖ : ℂ) ^ z * rieszFun V z x := by
+  simp only [Complex.rieszFun_apply, ← normCpow_def, normCpow_smul]
+  ring
 
 variable {V} [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   {μ : Measure V} [μ.IsAddHaarMeasure] {z : ℂ}
@@ -288,6 +296,27 @@ theorem _root_.Complex.fourier_rieszDistribution (z : ℂ) :
   intro t ht
   have hw : (-(finrank ℝ V : ℂ) - t).re ≤ -(finrank ℝ V : ℝ) := by simp [ht.le]
   rw [rieszDistribution_eq_fourier_of_re_le hw, sub_sub_cancel, TemperedDistribution.fourier_apply]
+
+/-- **Homogeneity of the Riesz family**: `u_z` is homogeneous of degree `z` for every complex
+`z`. -/
+theorem _root_.Complex.isHomogeneous_rieszDistribution (z : ℂ) :
+    IsHomogeneous (rieszDistribution V z) z := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp
+  have hn : 0 < (finrank ℝ V : ℝ) := Nat.cast_pos.mpr (finrank_pos (R := ℝ) (M := V))
+  -- For `re z > -n` the distribution is that of a homogeneous function.
+  have h {w : ℂ} (hw : -(finrank ℝ V : ℝ) < w.re) : IsHomogeneous (rieszDistribution V w) w := by
+    rw [rieszDistribution_eq_of_lt_re hw]
+    refine isHomogeneous_ofIntegrableWeighted fun a ha ↦ .of_forall fun x ↦ ?_
+    rw [Complex.rieszFun_smul, Real.norm_of_nonneg ha.le, smul_eq_mul]
+  rcases lt_or_ge (-(finrank ℝ V : ℝ)) z.re with hz | hz
+  · exact h hz
+  -- Otherwise `u_z` is the transform of `u_{-n-z}`.
+  · rw [rieszDistribution_eq_fourier_of_re_le hz]
+    have hw : -(finrank ℝ V : ℝ) < (-(finrank ℝ V : ℂ) - z).re := by
+      simp only [Complex.sub_re, Complex.neg_re, Complex.natCast_re]
+      linarith
+    simpa only [sub_sub_cancel] using isHomogeneous_fourier_iff.mpr (h hw)
 
 /-! ## Unnormalized powers -/
 
