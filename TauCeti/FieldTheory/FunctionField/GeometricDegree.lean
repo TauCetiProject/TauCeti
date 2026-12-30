@@ -63,6 +63,8 @@ closure of `k`, this is Stichtenoth's splitting `[F' : F] = [F' · K : F · K] �
   intermediate field `E` of `F' / F`.
 * `TauCeti.constantCompositum_tower_eq_top`: if `F' = F · k'` and `F'' = F' · k''` in a compatible
   square of extensions, then `F'' = F · k''`.
+* `TauCeti.constantCompositum_eq_top_of_adjoin_image_eq_top`: if `F' = F · k'` and `E` is generated
+  over `F'` by elements of an extension `L` of `F`, then `E = L · k'`.
 * `TauCeti.constantCompositum_eq_top_iff_adjoin_range_eq_top`: `F'` is the compositum `F · k'`
   exactly when the image of `F` generates `F'` over `k'`.
 * `TauCeti.algHom_ext_of_constantCompositum_eq_top`: algebra maps out of a compositum `F' = F · k'`
@@ -362,6 +364,21 @@ theorem constantCompositum_eq_top_iff_adjoin_range_eq_top (F k' F' : Type*) [Fie
   rw [← IntermediateField.toSubfield_inj, ← IntermediateField.toSubfield_inj,
     IntermediateField.top_toSubfield, IntermediateField.top_toSubfield,
     constantCompositum_toSubfield_eq_adjoin_toSubfield]
+
+/-- **Extending constants passes to extensions generated downstairs**: let `F' = F · k'`, and let
+`E` be an extension of `F'` and of an extension `L` of `F`, compatibly. If `E` is generated over
+`F'` by the image of a subset of `L`, then `E = L · k'`. -/
+theorem constantCompositum_eq_top_of_adjoin_image_eq_top {F k' F' L E : Type*} [Field F] [Field k']
+    [Field F'] [Field L] [Field E] [Algebra F F'] [Algebra k' F'] [Algebra F L] [Algebra L E]
+    [Algebra F E] [Algebra F' E] [Algebra k' E] [IsScalarTower F L E] [IsScalarTower F F' E]
+    [IsScalarTower k' F' E] {s : Set L} (h : constantCompositum F k' F' = ⊤)
+    (hs : IntermediateField.adjoin F' (algebraMap L E '' s) = ⊤) :
+    constantCompositum L k' E = ⊤ := by
+  -- With the factors of each compositum swapped, this is transitivity in the tower `k'`, `F'`, `E`.
+  rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, ← constantCompositum_def] at h ⊢
+  refine constantCompositum_tower_eq_top h (top_le_iff.1 ?_)
+  rw [← hs, constantCompositum_def]
+  exact IntermediateField.adjoin.mono _ _ _ (Set.image_subset_range _ _)
 
 /-- **Maps out of a constant compositum are determined on the original field.** Algebra maps
 `E' →ₐ[R] B` over an `L`-algebra `R` (for instance `L(t)`) out of `E' = E · L` are equal once they

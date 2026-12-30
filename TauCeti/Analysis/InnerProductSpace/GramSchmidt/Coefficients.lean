@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Analysis.InnerProductSpace.Gram.Basic
+import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Change of coordinates for Gram–Schmidt
@@ -15,12 +19,16 @@ import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 The projection coefficients express each input in its unnormalized Gram–Schmidt residuals.
 For an independent family they form an upper unitriangular matrix. This matrix varies
 continuously in an independent family, so it can be used to change frames continuously.
+
+In these coordinates the Gram matrix of a finite family `f` is `Gᴴ * D * G`, where `G` is the matrix
+of coefficients and `D` is the diagonal matrix of the squared lengths of the residuals
+(`InnerProductSpace.gram_eq_conjTranspose_gramSchmidtCoeffs_mul`).
 -/
 
 public section
 
 open Finset
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix
 
 namespace InnerProductSpace
 
@@ -37,13 +45,18 @@ theorem gramSchmidtCoeffs_apply (f : ι → E) (j i : ι) :
     gramSchmidtCoeffs (𝕜 := 𝕜) f j i =
       ⟪gramSchmidt 𝕜 f j, f i⟫_𝕜 / (‖gramSchmidt 𝕜 f j‖ : 𝕜) ^ 2 := (rfl)
 
+/-- An input has no component along the later residuals, even for dependent inputs. -/
+theorem isUpperTriangular_gramSchmidtCoeffs (f : ι → E) :
+    (gramSchmidtCoeffs (𝕜 := 𝕜) f).IsUpperTriangular := fun j i (h : i < j) ↦ by
+  rw [gramSchmidtCoeffs_apply, gramSchmidt_inv_triangular 𝕜 f h, zero_div]
+
 /-- The coefficient matrix of an independent family is upper unitriangular. -/
 theorem isUpperUnitriangular_gramSchmidtCoeffs {f : ι → E} (hf : LinearIndependent 𝕜 f) :
     (gramSchmidtCoeffs (𝕜 := 𝕜) f).IsUpperUnitriangular := by
-  refine (Matrix.isUpperUnitriangular_iff _).mpr ⟨fun {i j} h ↦ ?_, fun i ↦ ?_⟩
-  · simp [gramSchmidtCoeffs_apply, gramSchmidt_inv_triangular 𝕜 f h]
-  · rw [gramSchmidtCoeffs_apply, inner_gramSchmidt_eq_norm_sq]
-    exact div_self (pow_ne_zero _ (by simp [gramSchmidt_ne_zero i hf]))
+  refine (Matrix.isUpperUnitriangular_def _).mpr
+    ⟨isUpperTriangular_gramSchmidtCoeffs f, fun i ↦ ?_⟩
+  rw [gramSchmidtCoeffs_apply, inner_gramSchmidt_eq_norm_sq]
+  exact div_self (pow_ne_zero _ (by simp [gramSchmidt_ne_zero i hf]))
 
 /-- Reconstruct each input from the residuals up to its index, even for dependent inputs. -/
 theorem eq_sum_gramSchmidtCoeffs_smul (f : ι → E) (i : ι) :
@@ -57,6 +70,21 @@ theorem eq_sum_gramSchmidtCoeffs_smul (f : ι → E) (i : ι) :
         div_self (pow_ne_zero _ (by simp [h])), one_smul]
   rw [hdiag]
   exact gramSchmidt_def'' 𝕜 f i
+
+/-- **The Gram matrix in Gram–Schmidt coordinates.** The Gram matrix of a finite ordered family is
+`Gᴴ * D * G`, where `G` is the matrix of its Gram–Schmidt coefficients and `D` is the diagonal
+matrix of the squared lengths of its residuals. The family may be dependent. -/
+theorem gram_eq_conjTranspose_gramSchmidtCoeffs_mul [Fintype ι] (f : ι → E) :
+    Matrix.gram 𝕜 f = (gramSchmidtCoeffs (𝕜 := 𝕜) f)ᴴ *
+      Matrix.diagonal (fun i ↦ (‖gramSchmidt 𝕜 f i‖ : 𝕜) ^ 2) * gramSchmidtCoeffs (𝕜 := 𝕜) f := by
+  have hsum : f = fun i ↦ ∑ j, (gramSchmidtCoeffs (𝕜 := 𝕜) f)ᵀ i j • gramSchmidt 𝕜 f j := by
+    funext i
+    conv_lhs => rw [eq_sum_gramSchmidtCoeffs_smul (𝕜 := 𝕜) f i]
+    refine sum_subset (subset_univ _) fun j _ hj ↦ ?_
+    rw [isUpperTriangular_gramSchmidtCoeffs f (not_le.mp (by simpa using hj)), zero_smul]
+  conv_lhs => rw [hsum, Matrix.gram_sum_smul,
+    Matrix.gram_eq_diagonal_iff_pairwise_inner_eq_zero.2 (gramSchmidt_pairwise_orthogonal 𝕜 f),
+    Matrix.transpose_map, Matrix.transpose_map_starRingEnd, Matrix.transpose_transpose]
 
 end InnerProductSpace
 
