@@ -681,7 +681,7 @@ theorem doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul {g g' :
     · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg]
     · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg']
   obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ)
-    fun _ ↦ DoubleCoset.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul h₀ hdeg
+    fun _ ↦ Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul h₀ hdeg
   rw [hmul v hv, Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero h₀)
     (hm.trans (hdeg.symm.trans (one_mul _).symm)), one_nsmul]
 
