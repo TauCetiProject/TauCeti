@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # The function field of an integral scheme
@@ -67,24 +68,19 @@ theorem exists_isAffineOpen_isUnit_germ_eq (X : Scheme.{u}) [IsIntegral X] (V : 
     [Nonempty V] {ι : Type*} [Finite ι] (b : ι → X.functionField) (hb : ∀ i, b i ≠ 0) :
     ∃ (U : X.Opens) (_ : IsAffineOpen U) (_ : Nonempty U), U ≤ V ∧
       ∃ a : ι → Γ(X, U), ∀ i, X.germToFunctionField U (a i) = b i ∧ IsUnit (a i) := by
-  have hex (i : ι) : ∃ (W : X.Opens) (hW : Nonempty W) (a : Γ(X, W)),
-      X.germToFunctionField W a = b i ∧ IsUnit a := by
-    obtain ⟨W, _, a, hW, ha⟩ := exists_isUnit_germ_eq X (b i) (hb i)
-    exact ⟨W, hW, a, ha⟩
-  choose W hW a ha using hex
-  let := Fintype.ofFinite ι
-  have hη : genericPoint X ∈ V ⊓ ⨅ i, W i := by
-    refine ⟨TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V, ?_⟩
-    rw [TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
-    intro i
-    let : Nonempty (W i) := hW i
-    exact TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem (W i)
-  obtain ⟨U, hU, hηU, hle⟩ := exists_isAffineOpen_mem_and_subset hη
+  let g : ι ⊕ ι → X.functionField := Sum.elim b fun i ↦ (b i)⁻¹
+  obtain ⟨W, hWV, hηW, c, hc⟩ := X.presheaf.exists_le_germ_eq_family g
+    (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V)
+  obtain ⟨U, hU, hηU, hUW⟩ := exists_isAffineOpen_mem_and_subset hηW
   let : Nonempty U := ⟨⟨_, hηU⟩⟩
-  let j (i : ι) : U ⟶ W i := homOfLE (hle.trans (inf_le_right.trans (iInf_le W i)))
-  refine ⟨U, hU, inferInstance, hle.trans inf_le_left, fun i ↦
-    X.presheaf.map (j i).op (a i), fun i ↦ ⟨?_, (ha i).2.map (X.presheaf.map (j i).op).hom⟩⟩
-  exact (X.presheaf.germ_res_apply (j i) _ hηU (a i)).trans (ha i).1
+  let j : U ⟶ W := homOfLE hUW
+  let a (k : ι ⊕ ι) : Γ(X, U) := X.presheaf.map j.op (c k)
+  have ha (k : ι ⊕ ι) : X.germToFunctionField U (a k) = g k :=
+    (X.presheaf.germ_res_apply j _ hηU (c k)).trans (hc k)
+  refine ⟨U, hU, inferInstance, hUW.trans hWV, fun i ↦ a (.inl i), fun i ↦ ⟨ha _, ?_⟩⟩
+  refine isUnit_iff_exists_inv.mpr ⟨a (.inr i), X.germToFunctionField_injective U ?_⟩
+  rw [map_mul, map_one, ha, ha]
+  exact mul_inv_cancel₀ (hb i)
 
 end AlgebraicGeometry.Scheme
 

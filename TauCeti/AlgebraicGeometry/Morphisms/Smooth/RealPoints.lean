@@ -71,9 +71,9 @@ theorem exists_section_pos_of_isAffineOpen {U : X.Opens} (hU : IsAffineOpen U) [
     exact hy i
 
 /-- A finite family of rational functions positive at an ordering can be realized by a
-smooth rational section in any nonempty open. The functions extend to units on a common
-affine neighbourhood and take strictly positive values at the chosen section. -/
-theorem exists_smooth_section_pos (P : TauCeti.OrderingSpace X.functionField)
+rational section through the smooth locus in any nonempty open. The functions extend to units
+on a common affine neighbourhood and take strictly positive values at the chosen section. -/
+theorem exists_section_mem_smoothLocus_pos (P : TauCeti.OrderingSpace X.functionField)
     {V : X.Opens} (hV : Nonempty V) {ι : Type*} [Finite ι] (b : ι → X.functionField)
     (hb : ∀ i, b i ∈ P.cone ∧ b i ≠ 0) :
     ∃ (U : X.Opens) (_ : IsAffineOpen U), U ≤ V ⊓ f.smoothLocus ∧
@@ -92,15 +92,17 @@ theorem exists_smooth_section_pos (P : TauCeti.OrderingSpace X.functionField)
   exact ⟨U, hU, hUV, hne, a, s, hs, hsU, fun i ↦ ⟨(ha i).1, (ha i).2, hpos i⟩⟩
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- Smooth rational sections are Zariski dense if the function field is formally real. -/
-theorem denseRange_smoothSections_of_isSemireal (h : IsSemireal X.functionField) :
+/-- The images of rational sections through the smooth locus are Zariski dense if the function
+field is formally real. -/
+theorem denseRange_sections_mem_smoothLocus_of_isSemireal_functionField
+    (h : IsSemireal X.functionField) :
     DenseRange fun s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 _ ∧
       s default ∈ f.smoothLocus} ↦ s.val default := by
   obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := R)
   obtain ⟨P⟩ := TauCeti.OrderingSpace.nonempty_iff_isSemireal.mpr h
   refine dense_iff_inter_open.mpr fun V hV hne ↦ ?_
   obtain ⟨U, _, hUV, _, _, s, hs, hsU, _⟩ :=
-    f.exists_smooth_section_pos P (V := ⟨V, hV⟩) (Set.nonempty_coe_sort.mpr hne)
+    f.exists_section_mem_smoothLocus_pos P (V := ⟨V, hV⟩) (Set.nonempty_coe_sort.mpr hne)
       (isEmptyElim : Empty → X.functionField) (fun i ↦ i.elim)
   exact ⟨s default, (hUV hsU).1, ⟨⟨s, hs, (hUV hsU).2⟩, rfl⟩⟩
 
@@ -126,12 +128,12 @@ variable {R : Type u} [Field R] [IsRealClosed R]
   {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of R)) [LocallyOfFiniteType f]
 
 /-- Over a real closed field, the function field is formally real exactly when
-the scheme has a smooth rational section. -/
-theorem isSemireal_functionField_iff_exists_smooth_section :
+the scheme has a rational section through the smooth locus. -/
+theorem isSemireal_functionField_iff_exists_section_mem_smoothLocus :
     IsSemireal X.functionField ↔
       ∃ s : Spec (.of R) ⟶ X, s ≫ f = 𝟙 _ ∧ s default ∈ f.smoothLocus := by
   refine ⟨fun h ↦ ?_, fun ⟨s, _, hs⟩ ↦ f.isSemireal_functionField_of_mem_smoothLocus s hs⟩
-  obtain ⟨⟨s, hs⟩⟩ := (f.denseRange_smoothSections_of_isSemireal h).nonempty
+  obtain ⟨⟨s, hs⟩⟩ := (f.denseRange_sections_mem_smoothLocus_of_isSemireal_functionField h).nonempty
   exact ⟨s, hs⟩
 
 /-- Over a real closed field, rational sections are Zariski dense exactly when the function
@@ -139,7 +141,8 @@ field is formally real. -/
 theorem isSemireal_functionField_iff_denseRange_sections :
     IsSemireal X.functionField ↔
       DenseRange fun s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default := by
-  refine ⟨fun h ↦ (f.denseRange_smoothSections_of_isSemireal h).mono ?_, fun hd ↦ ?_⟩
+  refine ⟨fun h ↦ (f.denseRange_sections_mem_smoothLocus_of_isSemireal_functionField h).mono ?_,
+    fun hd ↦ ?_⟩
   · rintro _ ⟨⟨s, hs, _⟩, rfl⟩
     exact ⟨⟨s, hs⟩, rfl⟩
   · obtain ⟨s, hs⟩ := hd.exists_mem_open f.smoothLocus.isOpen

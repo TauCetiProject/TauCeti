@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Ring.Semireal.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 import TauCeti.RingTheory.RegularLocalRing.DiagonalForm
 
 /-!
@@ -36,10 +36,10 @@ theorem isFormallyReal_of_residueField (R : Type u) [CommRing R] [IsRegularLocal
   refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ ?_
   obtain ⟨m, b, rfl⟩ := isSumSq_iff_exists_eq_sum_sq.mp hs
   have hres : (map (residue R) (diagonalForm 2 (fun _ : Fin (m + 1) ↦ (1 : R)))).Anisotropic := by
-    refine anisotropic_iff.mpr fun x hx ↦ funext fun i ↦ ?_
-    have hsum : ∑ j, x j ^ 2 = 0 := by
-      simpa only [RingHom.map_diagonalForm, map_one, eval_diagonalForm, one_mul] using hx
-    exact (Finset.sum_sq_eq_zero_iff Finset.univ x).mp hsum i (Finset.mem_univ _)
+    rw [RingHom.map_diagonalForm, anisotropic_diagonalForm_two_iff]
+    exact ((QuadraticMap.posDef_weightedSumSquares_iff _).mpr fun _ ↦ by
+      rw [map_one]
+      exact zero_lt_one).anisotropic
   have han := (isHomogeneous_diagonalForm 2 _).anisotropic_of_map_residue hres
   have hz : Fin.cons a b = 0 := han.eq_zero (by
     simpa only [eval_diagonalForm, one_mul, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, sq]
