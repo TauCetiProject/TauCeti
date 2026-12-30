@@ -75,6 +75,11 @@ local notation "E" => P.hostField (22 * D.e)
 
 section GoodForms
 
+-- Raise the priority of `AlgebraicClosure.instAlgebra` locally: synthesizing
+-- `∀ w, Algebra (ResidueField …) (AlgebraicClosure (ResidueField …))` from scratch hits
+-- `synthInstance.maxHeartbeats` inside the proofs below.
+attribute [local instance 1100] AlgebraicClosure.instAlgebra
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace (P.hostField (22 * D.e)) s)
   [MeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s)]
@@ -147,10 +152,6 @@ theorem goodProjTranslate_surjective
       MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
     (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     Function.Surjective (D.goodProjTranslate V μ e T g) := by
-  let : ∀ w : D.auxiliaryPrimePlaces,
-      Algebra (ResidueField (w.val.adicCompletionIntegers E))
-        (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) :=
-    fun _ ↦ AlgebraicClosure.instAlgebra _
   exact (LinearEquiv.ofEq _ _
     (by rw [D.goodForms_def, V.goodForms_def, D.goodIdempotent_def])).surjective.comp
     (V.goodProjTranslate_surjective μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) g)
@@ -174,10 +175,6 @@ theorem lift_goodProjTranslate_apply {G' W : Type*} [Mul G'] [AddCommMonoid W] [
       ∑ t, ((Nat.card (∀ w : D.auxiliaryPrimePlaces,
           GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) *
         (D.goodIdempotent T ι).coeff t) • lift z (y * γ (t * g)) := by
-  let : ∀ w : D.auxiliaryPrimePlaces,
-      Algebra (ResidueField (w.val.adicCompletionIntegers E))
-        (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) :=
-    fun _ ↦ AlgebraicClosure.instAlgebra _
   rw [coe_goodProjTranslate_eq_framed, D.goodIdempotent_def]
   exact V.lift_goodProjTranslate_apply μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)
     T (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) lift g z hlift y
@@ -208,10 +205,6 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
     (hz : lift z ∈ Φ.integralFormsOfLevel μ' e' p j L χ)
     (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     lift (D.goodProjTranslate V μ e T g z).val ∈ Φ.integralFormsOfLevel μ' e' p j L χ := by
-  let : ∀ w : D.auxiliaryPrimePlaces,
-      Algebra (ResidueField (w.val.adicCompletionIntegers E))
-        (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) :=
-    fun _ ↦ AlgebraicClosure.instAlgebra _
   rw [coe_goodProjTranslate_eq_framed]
   exact V.lift_goodProjTranslate_mem_integralFormsOfLevel μ e
     (D.residuePi_auxiliaryPrimePlaces_surjective ι) Φ μ' e' p j lift hγ hlift hz g

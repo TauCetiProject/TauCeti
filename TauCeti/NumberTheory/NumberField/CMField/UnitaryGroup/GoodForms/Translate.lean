@@ -94,10 +94,12 @@ theorem coe_goodProjTranslate_apply (T : ∀ i, MulChar (K i) ℂ) (π : σ → 
       (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) •
         (principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)
           (principalRep V μ e hsurj g F) := by
-  let e₀ := IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
-    (SecondMoment.goodIdempotent_mem_center T ι π M)
-  exact (e₀.coe_normalizedProjectedTranslate_apply LinearMap.id
-    (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) g F).trans rfl
+  exact ((IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
+      (SecondMoment.goodIdempotent_mem_center T ι π M)).coe_normalizedProjectedTranslate_apply
+    LinearMap.id
+    (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) g F).trans
+    (congrArg _ <| (IntertwiningMap.centralAlgebraMul_apply (principalRep V μ e hsurj)
+      (SecondMoment.goodIdempotent_mem_center T ι π M) _).trans (by rw [LinearMap.id_apply]))
 
 /-- Because the good idempotent is central, the good-projected translate at `g` is `principalRep g`
 applied to the good-projected translate at `1`. -/
@@ -192,11 +194,10 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
           ((FramedHermitianSpace.standard E (Fin n)).coefficientRep (Φ.schurWeightRep n μ' e'))
           (γ (t * g)) (lift z).val := by
     refine Subtype.ext (funext fun x => ?_)
-    rw [show (lift (V.goodProjTranslate μ e hsurj T π M g z).val).val.val x =
-          ∑ t, ((Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) *
-            (SecondMoment.goodIdempotent T ι π M).coeff t) • (lift z).val.val (x * γ (t * g)) from
-        V.lift_goodProjTranslate_apply μ e hsurj T π M
-          (((Submodule.subtype _).comp (Submodule.subtype _)).comp lift) g z hlift x]
+    have h := V.lift_goodProjTranslate_apply μ e hsurj T π M
+      (((Submodule.subtype _).comp (Submodule.subtype _)).comp lift) g z hlift x
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply] at h
+    rw [h]
     simp only [Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul, Pi.smul_apply,
       coe_coind_apply]
   -- Each summand is an integral scalar times an integral translate of `lift z`.
