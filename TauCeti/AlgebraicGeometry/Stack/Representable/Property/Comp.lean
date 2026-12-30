@@ -53,6 +53,23 @@ universe u
 
 variable {P : MorphismProperty SchemePresheaf.{u}} {X Y Z : SchPseudofunctor.{u}}
 
+/-- If the morphism of stacks induced by a morphism `g` of fppf sheaves to a scheme has the
+representable property `P`, then `g` has `P`. -/
+theorem StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+    {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {T : Scheme.{u}}
+    {g : F ⟶ Scheme.fppfTopology.yoneda.obj T} (h : RepresentableProperty P (ofSheafMap g)) :
+    P g.hom := by
+  -- The sheaf `F` presents the base change of `g` along `𝟙 T`, with projection `g` to `T`.
+  let q : (ofSheaf F).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor := ofSheafMap g
+  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q q (𝟙 _) (ρ_ _ ≪≫ (λ_ _).symm)
+  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
+    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
+      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
+  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
+  exact ((representableProperty_iff _ _).1 h).2 (𝟙 _) s g hs
+    (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+
 /-- **Representable properties are tested on schemes over the target.** A morphism `f : X ⟶ Y` has
 the representable property `P` exactly when the projection `T ×_Y X ⟶ T` has it for every scheme
 `T` over `Y`. -/
@@ -64,28 +81,8 @@ theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
     ⟨(isRepresentableBySpaces_iff _).2 fun T y ↦
       (h y).isRepresentableBySpaces.isRepresentableBySpace (isRepresentableBySpace_ofScheme T),
     fun T y F φ α hφ hα ↦ ?_⟩⟩
-  -- A presentation `φ` of `T ×_Y X` gives the presentation `s` of its base change along `𝟙 T`,
-  -- with the same projection to `T`.
-  let q := twoFiberProduct.fst.{u + 1, u} y f
-  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q (φ ≫ q) φ (ρ_ _)
-  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
-      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
-  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
-  exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
-
-/-- If the morphism of stacks induced by a morphism `g` of fppf sheaves to a scheme has the
-representable property `P`, then `g` has `P`. -/
-theorem StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap [P.RespectsIso]
-    {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {T : Scheme.{u}}
-    {g : F ⟶ Scheme.fppfTopology.yoneda.obj T} (h : RepresentableProperty P (ofSheafMap g)) :
-    P g.hom := by
-  -- The base change of `g` along the identity of `T` is isomorphic to `g`.
-  have h' := ((representableProperty_ofSheafMap_iff g).1 h (𝟙 (yoneda.obj T))).2
-  have w := Limits.pullback.condition (f := g.hom) (g := 𝟙 (yoneda.obj T))
-  rw [Category.comp_id] at w
-  rwa [← w, P.cancel_left_of_respectsIso] at h'
+  exact StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+    ((representableProperty_iff_of_sourceEquiv φ (eqToIso hα.symm)).2 (h y))
 
 section Comp
 
@@ -178,7 +175,7 @@ theorem RepresentableProperty.of_comp_ofSheafMap [P.RespectsIso] [Spaces.IsTeste
   have hH' : IsRepresentableBySpace (StackInGroupoids.ofSheaf H).toSchPseudofunctor := by
     rwa [StackInGroupoids.ofSheaf_toSchPseudofunctor, isRepresentableBySpace_ofPresheaf_iff]
   -- In a presentation `F` of `X`, the morphism `f` is a morphism `α` of sheaves.
-  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1
     (h.isRepresentableBySpaces.isRepresentableBySpace hH')
   obtain ⟨α, hα⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ f)
   -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations.

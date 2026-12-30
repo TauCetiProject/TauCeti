@@ -43,8 +43,8 @@ universe u
 
 namespace RepresentableProperty
 
-/-- **Lifting to an atlas after a cover.** Let `P` be stable under composition and satisfied by every
-étale atlas `h_W ⟶ F` of a presheaf `F`. Let `a : U ⟶ X` be a morphism from a scheme with the
+/-- **Lifting to an atlas after a cover.** Let `P` be stable under composition and satisfied by
+every étale atlas `h_W ⟶ F` of a presheaf `F`. Let `a : U ⟶ X` be a morphism from a scheme with the
 representable property `P`, for instance a smooth atlas. For every morphism `y : T ⟶ X` from a
 scheme there are morphisms of schemes `q : W ⟶ T` with `P` and `r : W ⟶ U` such that
 `q ≫ y ≅ r ≫ a`. -/

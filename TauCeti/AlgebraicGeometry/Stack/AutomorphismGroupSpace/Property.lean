@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace
-public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
+public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 
 /-!
 # Properties of the diagonal pass to the inertia and to automorphism group spaces
@@ -42,21 +42,20 @@ theorem inertia_π (h : RepresentableProperty P (diagonal X)) :
     RepresentableProperty P (inertia.π X) :=
   inertia.π_eq X ▸ h.baseChange (diagonal X)
 
-/-- Let `P` respect isomorphisms and be tested on schemes over the target. If the diagonal of `X`
-has the representable property `P`, then the structure morphism `G_x ⟶ T` of the automorphism group
-space of every object `x` of `X` over a scheme `T` has `P`. -/
-theorem automorphismGroupSpace_toBase [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
-    (h : RepresentableProperty P (diagonal X)) {T : Scheme.{u}}
+/-- If the diagonal of `X` has the representable property `P`, then the structure morphism `G_x ⟶ T`
+of the automorphism group space of every object `x` of `X` over a scheme `T` has `P`. -/
+theorem automorphismGroupSpace_toBase (h : RepresentableProperty P (diagonal X)) {T : Scheme.{u}}
     (x : X.toSchPseudofunctor.obj (.mk (.op T))) : P (automorphismGroupSpace.toBase x).hom := by
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+  have hφ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       ((automorphismGroupSpace.toTwoFiberProduct x).app S).toFunctor.IsEquivalence :=
     (Hom.isFiberwiseEquiv_iff _).1 (automorphismGroupSpace.isFiberwiseEquiv_toTwoFiberProduct x)
       S.as.unop
-  refine (representableProperty_ofSheafMap_iff_of_isAlgebraicSpace
-    (automorphismGroupSpace.isAlgebraicSpace x h.isRepresentableBySpaces) (.yoneda_obj T) _).1 ?_
+  -- `G_x` presents `T ×_X I_X`. Isomorphic morphisms to the stack of a scheme are equal, since its
+  -- fibres are discrete.
+  refine ((representableProperty_iff _ _).1 h.inertia_π).2 (yonedaPoint x)
+    (automorphismGroupSpace.toTwoFiberProduct x) _ hφ ?_
   rw [ofSheafMap_def]
-  exact (representableProperty_iff_of_sourceEquiv (automorphismGroupSpace.toTwoFiberProduct x)
-    (automorphismGroupSpace.toTwoFiberProductCompFst x).symm).2
-      (h.inertia_π.baseChange (yonedaPoint x))
+  exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+    (automorphismGroupSpace.toTwoFiberProductCompFst x)
 
 end TauCeti.AlgebraicGeometry.RepresentableProperty
