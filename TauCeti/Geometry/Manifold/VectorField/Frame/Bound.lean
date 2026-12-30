@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
@@ -213,14 +214,16 @@ theorem _root_.IsLocalFrameOn.contMDiffOn_succ_of_frameDeriv [Finite ι]
     hf.mdifferentiableAt (hU.mem_nhds hy.2)
   have hs : ContDiffOn ℝ (n + 1) (f ∘ (extChartAt I x).symm) T := by
     rw [contDiffOn_succ_iff_fderiv_of_isOpen hT]
-    refine ⟨fun y hy ↦ ((hf' y hy).comp_mdifferentiableWithinAt y
-      ((hψ y hy).mdifferentiableWithinAt (by simp))).differentiableWithinAt, by simp, ?_⟩
+    refine ⟨fun y hy ↦ DifferentiableAt.differentiableWithinAt ?_, by simp, ?_⟩
+    · simpa only [(extChartAt I x).right_inv hy.1] using
+        (hf' y hy).differentiableAt_comp_extChartAt_symm_of_mem_source
+          ((extChartAt I x).map_target hy.1)
     have hj (j : ι) : ContDiffOn ℝ n (frameDeriv I V j f ∘ (extChartAt I x).symm) T :=
       ((h j).comp (hψ.of_le (by simp)) fun _ hy ↦ hy.2).contDiffOn
     exact (ContDiffOn.sum (s := Finset.univ) fun j _ ↦ ((hA j).of_le (by simp)).smulRight
       (hj j)).congr fun y hy ↦ hfA f y hy (hf' y hy)
-  exact (contMDiffAt_iff_source.2 (hs.contMDiffOn.contMDiffAt (hT.mem_nhds
-    ⟨mem_extChartAt_target x, by simpa using hx⟩)).contMDiffWithinAt).contMDiffWithinAt
+  exact (contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.2 (hs.contDiffAt (hT.mem_nhds
+    ⟨mem_extChartAt_target x, by simpa using hx⟩))).contMDiffWithinAt
 
 /-- **One step of the chart-derivative bound.** The derivative of order `k + 1` of `f ∘ ψ⁻¹` is
 bounded through the Leibniz rule by the derivatives of order at most `k` of the functions

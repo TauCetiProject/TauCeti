@@ -151,9 +151,9 @@ theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E
 
 open Filter in
 open scoped Topology in
-/-- The directional derivative `t ↦ fderiv 𝕜 (f t) x v` at a fixed point `x` of a family of functions
-on a normed space is almost everywhere strongly measurable in the parameter, when `t ↦ f t y` is for
-every `y` near `x` and almost every `f t` is differentiable at `x`. -/
+/-- The directional derivative `t ↦ fderiv 𝕜 (f t) x v` at a fixed point `x` of a family of
+functions on a normed space is almost everywhere strongly measurable in the parameter, when
+`t ↦ f t y` is for every `y` near `x` and almost every `f t` is differentiable at `x`. -/
 theorem aestronglyMeasurable_fderiv_apply_of_ae_differentiableAt {𝕜 α E F : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure α} {f : α → E → F} {x : E}

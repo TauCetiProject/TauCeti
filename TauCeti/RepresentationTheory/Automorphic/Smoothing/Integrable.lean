@@ -16,7 +16,8 @@ import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
 Let `K` be a height on `G × Gf`, where `G` is a real Lie group and `Gf` a locally profinite group,
 and let `Φ` be an adelic Schwartz function: compactly supported and locally constant in the finite
 variable, and with all its archimedean derivatives of rapid decay relative to `K (·, 1)`. Then `Φ`
-decays faster than every power of `K` on `G × Gf`.
+decays faster than every power of `K` on `G × Gf`
+(`TauCeti.AdelicSchwartzFunction.exists_forall_pow_mul_norm_le`).
 
 Suppose that some negative power of `K (·, 1)` is integrable for the measure `μ` on `G`, and let `ν`
 be an s-finite measure on `Gf`, finite on compact sets, for instance a Haar measure on a second
@@ -28,7 +29,6 @@ integral sign.
 
 ## Main results
 
-* `TauCeti.AdelicSchwartzFunction.exists_forall_pow_mul_norm_le`: `K ^ r * ‖Φ‖` is bounded.
 * `TauCeti.AdelicSchwartzFunction.exists_integrable_forall_norm_mul_le`: the locally uniform
   domination.
 * `TauCeti.AdelicSchwartzFunction.integrable_mul`: absolute convergence.
@@ -53,16 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {Gf : Type*} [Group Gf] [TopologicalSpace Gf] [IsTopologicalGroup Gf] {K : GroupHeight (G × Gf)}
-
-/-- **Decay on the product.** An adelic Schwartz function decays faster than every power of the
-height `K` on `G × Gf`, not only of its restriction to `G`. -/
-theorem exists_forall_pow_mul_norm_le (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (r : ℕ) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ p, K p ^ r * ‖Φ p‖ ≤ B := by
-  obtain ⟨-, -, -, h⟩ := (exists_coe_eq_iff_height_prod K).1 ⟨Φ, rfl⟩
-  obtain ⟨B, hB⟩ := h r [] []
-  simp only [invariantDeriv_nil_nil] at hB
-  exact ⟨B, (mul_nonneg (pow_nonneg (K.nonneg _) r) (norm_nonneg _)).trans (hB 1 1),
-    fun p ↦ hB p.1 p.2⟩
 
 variable [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   (hK : K.restrictFst.HasIntegrableInvPow μ)

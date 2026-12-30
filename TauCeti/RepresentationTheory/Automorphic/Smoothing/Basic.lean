@@ -229,13 +229,14 @@ theorem smoothing_apply (x : G × Gf) :
 /-- `(R(Φ) φ) x = ∫ p, Φ (x⁻¹ * p) * φ p ∂(μ.prod m)`. -/
 theorem smoothing_apply' (x : G × Gf) :
     (smoothing hK Φ φ).val x = ∫ p, Φ (x⁻¹ * p) * φ.val p ∂μ.prod m :=
-  integral_mul_comp_mul_left hK Φ φ.val x
+  (smoothing_apply hK Φ φ x).trans (integral_mul_comp_mul_left hK Φ φ.val x)
 
 /-- **The level of `R(Φ) φ`.** If `Φ` is left invariant in the finite variable under a subgroup `J`,
 then `R(Φ) φ` has level `J`, whatever `φ` is. -/
 theorem smoothing_mem_level {J : Subgroup Gf} (hJ : ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h)) :
-    (smoothing hK Φ φ).val ∈ adelicSmoothFunctions.level I G J :=
-  integral_mem_level hK Φ φ.property hJ
+    (smoothing hK Φ φ).val ∈ adelicSmoothFunctions.level I G J := by
+  rw [funext (smoothing_apply hK Φ φ)]
+  exact integral_mem_level hK Φ φ.property hJ
 
 /-- `R(Φ)` maps the constant function `c` to the constant function `(∫ Φ) c`. -/
 theorem smoothing_const (c : ℂ) :
