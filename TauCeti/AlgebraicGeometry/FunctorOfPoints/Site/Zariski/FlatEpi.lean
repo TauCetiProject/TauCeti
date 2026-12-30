@@ -24,6 +24,10 @@ topology as principal localizations (`flatEpiPrecoverage_toGrothendieck`). In pa
 Zariski topology is coarser than the fppf and fpqc topologies
 (`zariskiTopology_le_fppfTopologyAlgebraic`, `zariskiTopology_le_fpqcTopology`).
 
+Since these families are fppf covering families, every Zariski cover is an algebraic fppf
+cover (`zariskiTopology_le_fppfTopologyAlgebraic`), and hence an fpqc cover
+(`zariskiTopology_le_fpqcTopology`).
+
 The key refinement uses `RingHom.exists_bijective_awayMap_of_flat_epi`. Each prime lies under
 a prime of some member, so on a principal neighbourhood of it that member becomes an
 isomorphism. Finitely many such neighbourhoods suffice. This is the algebraic content of the
@@ -215,5 +219,21 @@ theorem flatEpiPrecoverage_toGrothendieck :
   exact mem_zariskiTopology_iff_flat_epi.mpr ⟨n, B, f, hff,
     fun i ↦ (finitePresentation_iff _).mp (hfp (hf i)), fun i ↦ hepi (hf i),
     fun i ↦ Sieve.le_generate S _ _ (hf i)⟩
+
+/-! ### Comparison with the fppf and fpqc topologies -/
+
+variable (R) in
+/-- **Every Zariski cover is an fppf cover.** Principal localizations are flat and of finite
+presentation, so the finitely presented flat epimorphisms generating the Zariski topology are
+in particular algebraic fppf covering families. -/
+theorem zariskiTopology_le_fppfTopologyAlgebraic :
+    zariskiTopology R ≤ fppfTopologyAlgebraic R := by
+  rw [← flatEpiPrecoverage_toGrothendieck, fppfTopologyAlgebraic_def]
+  exact Precoverage.toGrothendieck_mono fun _ _ hS ↦ (mem_flatEpiPrecoverage_iff.mp hS).1
+
+variable (R) in
+/-- **Every Zariski cover is an fpqc cover.** -/
+theorem zariskiTopology_le_fpqcTopology : zariskiTopology R ≤ fpqcTopology R :=
+  (zariskiTopology_le_fppfTopologyAlgebraic R).trans (fppfTopologyAlgebraic_le_fpqcTopology R)
 
 end TauCeti.CommAlgCat
