@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.NumberField.FiniteGaloisIntermediateField
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.NumberField.Cyclotomic.LocalDegree
 
 /-!
@@ -25,12 +26,14 @@ This permits control of local indices while retaining the original field.
   [arXiv:2205.06510](https://arxiv.org/abs/2205.06510), for the application.
 * `IsCyclotomicExtension.exists_forall_dvd_ramificationIdx_mul_inertiaDeg` for the
   cyclotomic level and the divisibility argument in a tower.
+* `HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension` for the
+  intermediate field at that level.
 -/
 
 public section
 
 open IsDedekindDomain NumberField
-open scoped AdicCompletionExtension IntermediateField
+open scoped AdicCompletionExtension
 
 namespace FiniteGaloisIntermediateField
 
@@ -50,9 +53,8 @@ theorem exists_le_forall_dvd_finrank_adicCompletion
   obtain ⟨m, hm, h⟩ :=
     IsCyclotomicExtension.exists_forall_dvd_ramificationIdx_mul_inertiaDeg.{u} hn S
   have : NeZero m := ⟨hm⟩
-  obtain ⟨ζ, hζ⟩ := (hΩ m).prim
-  let L := F⟮ζ⟯
-  have : IsCyclotomicExtension {m} F L := hζ.intermediateField_adjoin_isCyclotomicExtension F
+  obtain ⟨L, -, _, -⟩ :=
+    HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension F (M := Ω) m
   have : NumberField L := IsCyclotomicExtension.numberField {m} F L
   have : IsGalois F L := IsCyclotomicExtension.isGalois {m} F L
   let C : FiniteGaloisIntermediateField F Ω := ⟨L⟩
