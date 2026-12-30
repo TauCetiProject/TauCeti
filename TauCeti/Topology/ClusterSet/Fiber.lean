@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import TauCeti.Topology.ClusterSet
-public import TauCeti.Topology.MapClusterPt.Composition
 
 /-!
 # Cluster sets in fibers
