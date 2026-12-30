@@ -56,6 +56,9 @@ topological space.
   dominant, that is, its coordinate map is injective.
 * `TauCeti.HopfIdeal.eq_zero_of_forall_mapValue_mul_apply_eq_zero`: a function vanishing at all the
   translates of an `A`-valued point by a Zariski dense subgroup of the rational points is zero.
+* `TauCeti.HopfIdeal.algHom_ext_of_vanishingIdeal_eq_bot` and
+  `TauCeti.HopfIdeal.bialgHom_ext_of_vanishingIdeal_eq_bot`: morphisms out of an affine group are
+  determined on a schematically dense subgroup of the rational points.
 * `TauCeti.HopfIdeal.commutator_quotientPointsSubgroup_vanishingIdeal_le`: commutators of
   `k`-points of closures lie in the closure of the commutator.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_vanishingIdeal_bot`: the group of `k`-points of the
@@ -437,6 +440,24 @@ theorem quotientPointsSubgroup_vanishingIdeal_bot :
     exact ((le_vanishingIdeal_iff S (augmentation k H)).mp h.ge) hg
   · rintro rfl
     exact vanishingIdeal_bot
+
+/-- **Morphisms are determined on a schematically dense subgroup.** Let `S` be a schematically dense
+subgroup of the rational points of an affine group `G`. Two morphisms from `G` to an affine scheme
+that agree on `S` are equal. -/
+theorem algHom_ext_of_vanishingIdeal_eq_bot {B : Type*} [Semiring B] [Algebra k B]
+    {S : Subgroup (WithConv (H →ₐ[k] k))} (hS : vanishingIdeal S = ⊥) {f g : B →ₐ[k] H}
+    (h : ∀ x ∈ S, x.ofConv.comp f = x.ofConv.comp g) : f = g :=
+  AlgHom.ext fun b ↦ sub_eq_zero.mp <| HopfIdeal.mem_bot.mp <| by
+    rw [← hS, mem_vanishingIdeal]
+    exact fun x ↦ by simpa [sub_eq_zero] using DFunLike.congr_fun (h x.val x.property) b
+
+/-- Two homomorphisms of affine groups that agree on a schematically dense subgroup of the rational
+points of the source are equal. -/
+theorem bialgHom_ext_of_vanishingIdeal_eq_bot {B : Type*} [Semiring B] [Bialgebra k B]
+    {S : Subgroup (WithConv (H →ₐ[k] k))} (hS : vanishingIdeal S = ⊥) {f g : B →ₐc[k] H}
+    (h : ∀ x ∈ S, BialgHom.mapDomain f x = BialgHom.mapDomain g x) : f = g :=
+  BialgHom.coe_toAlgHom_injective <| algHom_ext_of_vanishingIdeal_eq_bot hS fun x hx ↦
+    toConv_injective (by simpa using h x hx)
 
 /-- Rational points are schematically dense in a reduced finite-type affine group over an
 algebraically closed field. -/

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.Probability.Distributions.Sibuya.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
-import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 import TauCeti.Probability.GeneratingFunction.Laplace
 
 /-!

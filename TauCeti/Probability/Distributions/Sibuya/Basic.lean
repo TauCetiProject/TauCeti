@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Probability.GeneratingFunction
-import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.RingTheory.Binomial
