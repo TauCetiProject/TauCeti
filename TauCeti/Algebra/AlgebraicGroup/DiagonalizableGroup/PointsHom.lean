@@ -38,6 +38,8 @@ which there are several such structures.
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.mapValue_pointsHomOfBaseChange`: naturality in `B`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom`: change of the base
+  `L` along a homomorphism `L → L'`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange`: if `ν` is defined
   over `E`, then `D(X)(B) → G(B)` is the map which it induces on points.
 * `TauCeti.DiagonalizableGroup.mapDomain_pointsHomOfBaseChange`: functoriality in `G`.
@@ -97,6 +99,18 @@ theorem pointsHomOfBaseChange_toAlgHom [Algebra L B] [IsScalarTower E L B]
         (BialgHom.mapDomain ν ((pointsMulEquiv (R := L)).symm (pointsMulEquiv (R := E) z))) := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply, point_apply]
+
+/-- **Change of the base.** Let `ν'` be a homomorphism over `L'` which is obtained from `ν` along
+`f : L → L'`, in the sense that its coefficients are the images under `f` of those of `ν`. Then the
+homomorphism `D(X)(B) → G(B)` given by `ν'` and `φ : L' → B` is the one given by `ν` and
+`φ ∘ f`. -/
+theorem pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom {L' : Type*} [CommSemiring L']
+    [Algebra E L'] (ν' : L' ⊗[E] H →ₐc[L'] MonoidAlgebra L' X) (f : L →ₐ[E] L')
+    (hf : ∀ h, ν' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom X f (ν (1 ⊗ₜ h))) (φ : L' →ₐ[E] B) :
+    pointsHomOfBaseChange ν' φ = pointsHomOfBaseChange ν (φ.comp f) := by
+  refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  rw [pointsHomOfBaseChange_apply, pointsHomOfBaseChange_apply, hf]
+  exact Finsupp.sum_mapRange_index (hf := map_zero f) fun _ ↦ by simp
 
 /-- If `ν` is the base change of a homomorphism `ν₀ : D(X) → G` over `E`, then `D(X)(B) → G(B)` is
 the map induced by `ν₀`, whatever `φ` is. -/

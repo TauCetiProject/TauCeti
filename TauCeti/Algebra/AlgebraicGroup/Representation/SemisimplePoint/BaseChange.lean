@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseCha
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
 # Semisimple points under base change
@@ -19,6 +20,9 @@ points preserves and reflects semisimplicity. Reflection tests the base-changed 
 comodules; preservation uses a faithful finite-dimensional comodule, whose base change is
 faithful. This identifies the geometric-point predicate with semisimplicity of points on the
 geometric fibre without requiring the original field to be perfect.
+
+Semisimplicity also does not depend on the field in which the values of a point are considered: it
+descends along every extension of value fields, and it is preserved if the smaller one is perfect.
 
 ## References
 
@@ -31,6 +35,38 @@ open WithConv
 open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
+
+section ValueField
+
+universe u v w
+
+variable {k : Type u} {H : Type v} {K L : Type w} [CommSemiring k] [Semiring H]
+  [_root_.HopfAlgebra k H] [Field K] [Algebra k K] [Field L] [Algebra k L]
+
+/-- **Semisimplicity descends along an extension of value fields**: a point with values in `K` is
+semisimple if it is semisimple as a point with values in an extension `L` of `K`. -/
+theorem IsSemisimplePoint.of_mapValue {g : WithConv (H →ₐ[k] K)} (f : K →ₐ[k] L)
+    (hg : IsSemisimplePoint (AlgHom.mapValue f g)) : IsSemisimplePoint g := by
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower k K L := .of_algebraMap_eq' f.comp_algebraMap.symm
+  rw [isSemisimplePoint_iff_forall_isSemisimple_endOfPoint] at hg ⊢
+  intro M
+  refine Module.End.IsSemisimple.of_baseChange L ?_
+  refine (LinearEquiv.isSemisimple_iff _ (Comodule.endOfPoint M (AlgHom.mapValue f g).ofConv)
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange k K L L M) ?_).mpr (hg M)
+  -- The structure map of the algebra structure given by `f` is `f`.
+  have hf : IsScalarTower.toAlgHom k K L = f := AlgHom.ext fun _ ↦ rfl
+  exact LinearMap.ext fun z ↦ by
+    simpa [hf] using Comodule.cancelBaseChange_baseChange_endOfPoint (A' := L) (V := M) g.ofConv z
+
+/-- Over a perfect value field, a point is semisimple exactly when it is semisimple as a point with
+values in an extension field. -/
+theorem isSemisimplePoint_mapValue_iff [PerfectField K] (f : K →ₐ[k] L)
+    (g : WithConv (H →ₐ[k] K)) :
+    IsSemisimplePoint (AlgHom.mapValue f g) ↔ IsSemisimplePoint g :=
+  ⟨.of_mapValue f, fun hg ↦ hg.mapValue f⟩
+
+end ValueField
 
 universe u
 

@@ -36,6 +36,8 @@ extension of algebraically closed fields.
 
 ## Main declarations
 
+* `TauCeti.DiagonalizableGroup.exists_fg_subalgebra_descent`: a split diagonalizable closed
+  subgroup over `K` is defined over a finitely generated `k`-subalgebra of `K`.
 * `TauCeti.DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange`: the
   specialization of a split diagonalizable closed subgroup from `K` to `k`.
 
@@ -161,7 +163,7 @@ private theorem exists_descent
 /-- A surjection of Hopf algebras `K ⊗[k] H → K[G]` is defined over a finitely generated
 subalgebra `A` of `K`: some surjection of Hopf algebras `A ⊗[k] H → A[G]` becomes it after
 extension to `K`. -/
-private theorem exists_fg_descent [Algebra.FiniteType k H]
+theorem exists_fg_subalgebra_descent [Algebra.FiniteType k H]
     (φ : CommHopfAlgCat.baseChange (K := K) H ⟶ (coordinateRing K G).obj)
     (hφ : Function.Surjective φ.hom) :
     ∃ (A : Subalgebra k K) (_ : A.FG)
@@ -216,7 +218,7 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
     (hle : HopfIdeal.kerOfSurjective φ.hom hφ ≤ CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) :
     ∃ (ψ : H ⟶ (coordinateRing k G).obj) (hψ : Function.Surjective ψ.hom),
       HopfIdeal.kerOfSurjective ψ.hom hψ ≤ I := by
-  obtain ⟨A, hAfg, φA, hφA, hbase⟩ := exists_fg_descent φ hφ
+  obtain ⟨A, hAfg, φA, hφA, hbase⟩ := exists_fg_subalgebra_descent φ hφ
   -- Over `A`, the kernel of the descended surjection lies in the base change of `I`.
   have hKle : CommHopfAlgCat.baseChangeHopfIdeal (K := K) (HopfIdeal.kerOfSurjective φA.hom hφA) ≤
       CommHopfAlgCat.baseChangeHopfIdeal (K := K)

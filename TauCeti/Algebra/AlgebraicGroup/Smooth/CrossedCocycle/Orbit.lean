@@ -9,11 +9,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Basic
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
+import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.GroupTheory.CrossedCocycle.Corepresentable
+import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 import TauCeti.RingTheory.Idempotents.Clopen.Basic
+import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.Topology.JacobsonSpace
 import TauCeti.Topology.Sets.Opens
 
@@ -49,6 +54,12 @@ The names without a namespace are in `CategoryTheory.Functor.CorepresentableBy`.
 * `exists_completeOrthogonalIdempotents_crossedCocycle`: the orbits are the open sets of a
   complete family of orthogonal idempotents.
 * `faithfullyFlat_lift_crossedCocycleOrbitHom`: the orbit map is faithfully flat over its orbit.
+* `TauCeti.CrossedCocycle.exists_forall_exists_smul_mapCocycle_eq_map`: in a family of crossed
+  cocycles with a connected base, all members at points of the base with values in an algebraically
+  closed field are gauge equivalent to one crossed cocycle over `k`.
+* `TauCeti.HopfAlgebra.exists_forall_mul_mapValue_mul_inv_eq`: in a family of homomorphisms from a
+  finite group to a group of finite type, not necessarily smooth, with a connected base, the members
+  at two such points are conjugate.
 
 ## References
 
@@ -246,6 +257,28 @@ theorem isClopen_range_comap_crossedCocycleOrbitHom (c : CrossedCocycle (pointsA
     (fun _ _ h ↦ TopologicalSpace.Opens.coe_disjoint.1
       (disjoint_range_comap_crossedCocycleOrbitHom_out e h)) (Quotient.mk'' c)
 
+/-- **A family of crossed cocycles with a connected base stays in one orbit.** Let the spectrum of
+`R` be connected, and let `f : A → R` be a family of crossed cocycles of the finite group `Γ` with
+base `Spec R`. Then one orbit map `G → Z¹(Γ, G)` lifts the member of the family at each point of
+`Spec R` with values in an algebraically closed field. -/
+theorem exists_forall_exists_comp_crossedCocycleOrbitHom_eq {R : Type*} [CommRing R] [Algebra k R]
+    [ConnectedSpace (PrimeSpectrum R)] (f : A →ₐ[k] R) :
+    ∃ c : CrossedCocycle (pointsAction ρ k), ∀ {K : Type*} [Field K] [IsAlgClosed K] [Algebra k K]
+      (s : R →ₐ[k] K), ∃ g : H →ₐ[k] K, g.comp (e.crossedCocycleOrbitHom c) = s.comp f := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty (PrimeSpectrum R))
+  obtain ⟨c, hc⟩ := Set.mem_iUnion.1 <|
+    (iUnion_range_comap_crossedCocycleOrbitHom e hΓ).ge (Set.mem_univ (comap (f : A →+* R) x))
+  refine ⟨c, fun {K} _ _ _ s ↦ ?_⟩
+  -- The preimage of the orbit in `Spec R` is open, closed and nonempty.
+  have hU := (isClopen_range_comap_crossedCocycleOrbitHom e hΓ c).preimage
+    (continuous_comap (f : A →+* R))
+  obtain ⟨P, hP⟩ := (hU.eq_univ ⟨x, Set.mem_preimage.2 hc⟩).ge
+    (Set.mem_univ ⟨RingHom.ker (s : R →+* K), RingHom.ker_isPrime _⟩)
+  refine AlgHom.exists_comp_eq_of_comap_eq_ker _
+    (RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A) ?_) (s.comp f) P hP
+  exact (AlgHom.comp_algebraMap (e.crossedCocycleOrbitHom c)).symm ▸
+    RingHom.finiteType_algebraMap.2 inferInstance
+
 /-- **The orbit decomposition by idempotents.** Let `G` be a smooth affine group over an
 algebraically closed field `k` with an action of a finite group `Γ` whose order is invertible in
 `k`, and let `A` represent the crossed cocycles of `Γ` with values in `G`. Then `A` has a complete
@@ -311,4 +344,93 @@ theorem finite_gaugeClass_pointsAction (ρ : Γ →* Aut H) :
   exact ⟨⟨c, hc⟩, Quotient.sound'
     (MulAction.mem_orbit_symm.1 ((kernelPoint_mem_range_comap_crossedCocycleOrbitHom_iff e).1 hc'))⟩
 
+/-- **Rigidity of crossed cocycles of a finite group.** Let the spectrum of `R` be connected, and
+let `c` be a crossed cocycle of `Γ` with values in `G(R)`. Then there is a crossed cocycle `c₀` with
+values in `G(k)` such that, for each point `s : R → K` with values in an algebraically closed field,
+the image of `c` in `G(K)` is a gauge transform of `c₀`. -/
+theorem exists_forall_exists_smul_mapCocycle_eq_map {ρ : Γ →* Aut H} {R : Type u} [CommRing R]
+    [Algebra k R] [ConnectedSpace (PrimeSpectrum R)] (c : CrossedCocycle (pointsAction ρ R)) :
+    ∃ c₀ : CrossedCocycle (pointsAction ρ k), ∀ {K : Type u} [Field K] [IsAlgClosed K]
+      [Algebra k K] (s : R →ₐ[k] K), ∃ g : WithConv (H →ₐ[k] K),
+        g • mapCocycle c₀ K = c.map (AlgHom.mapValue s) (mapValue_pointsAction ρ s) := by
+  have : Finite Γ := Nat.finite_of_card_ne_zero fun h ↦ hΓ (by rw [h, Nat.cast_zero])
+  let e := crossedCocycleFunctor.corepresentableByCoequalizer (pointsFunctor (R := k) (H := H))
+    (fun S ↦ pointsAction ρ S) (fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x)
+    (pointsCorepresentableBy (R := k) H)
+  obtain ⟨c₀, hc₀⟩ := e.exists_forall_exists_comp_crossedCocycleOrbitHom_eq hΓ
+    ((e.homEquiv (Y := .of k R)).symm c).hom
+  refine ⟨c₀, fun {K} _ _ _ s ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hc₀ s
+  have hs := e.homEquiv_symm_comp (Y := .of k R) (Y' := .of k K) c (CommAlgCat.ofHom s)
+  exact ⟨toConv g, (e.homEquiv (Y := .of k K)).symm.injective <| CommAlgCat.hom_ext <|
+    (e.comp_crossedCocycleOrbitHom c₀ g).symm.trans <| hg.trans <|
+      congrArg CommAlgCat.Hom.hom hs⟩
+
 end TauCeti.CrossedCocycle
+
+namespace TauCeti.HopfAlgebra
+
+open TauCeti.CommHopfAlgCat WithConv
+
+universe u
+
+/-- The case of a smooth group of `exists_forall_mul_mapValue_mul_inv_eq`. -/
+private theorem exists_forall_mul_mapValue_mul_inv_eq_of_smooth {k H R K : Type u} [Field k]
+    [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.Smooth k H] [CommRing R]
+    [Algebra k R] [ConnectedSpace (PrimeSpectrum R)] [Field K] [IsAlgClosed K] [Algebra k K]
+    {Γ : Type*} [Group Γ] (hΓ : (Nat.card Γ : k) ≠ 0) (φ : Γ →* WithConv (H →ₐ[k] R))
+    (s t : R →ₐ[k] K) : ∃ g : WithConv (H →ₐ[k] K),
+      ∀ γ, g * AlgHom.mapValue s (φ γ) * g⁻¹ = AlgHom.mapValue t (φ γ) := by
+  let c : CrossedCocycle (pointsAction (1 : Γ →* CategoryTheory.Aut (.of k H)) R) :=
+    ⟨φ, fun γ δ ↦ by simp⟩
+  obtain ⟨c₀, hc₀⟩ := CrossedCocycle.exists_forall_exists_smul_mapCocycle_eq_map hΓ c
+  obtain ⟨g, hg⟩ := hc₀ s
+  obtain ⟨g', hg'⟩ := hc₀ t
+  refine ⟨g' * g⁻¹, fun γ ↦ ?_⟩
+  have h : (g' * g⁻¹) • c.map (AlgHom.mapValue s) (mapValue_pointsAction 1 s) =
+      c.map (AlgHom.mapValue t) (mapValue_pointsAction 1 t) := by
+    rw [mul_smul, ← hg, inv_smul_smul, hg']
+  simpa [c] using DFunLike.congr_fun h γ
+
+/-- **Rigidity of homomorphisms from a finite group.** Let `G = Spec H` be an affine group of finite
+type over an algebraically closed field `k`, and let `Γ` be a finite group whose order is invertible
+in `k`. Let the spectrum of `R` be connected, and let `φ : Γ →* G(R)` be a homomorphism. Then the
+images of `φ` in `G(K)` at two points `s` and `t` of `Spec R` with values in an algebraically closed
+field `K` are conjugate. -/
+theorem exists_forall_mul_mapValue_mul_inv_eq {k H R K : Type u} [Field k] [IsAlgClosed k]
+    [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing R] [Algebra k R]
+    [ConnectedSpace (PrimeSpectrum R)] [Field K] [IsAlgClosed K] [Algebra k K] {Γ : Type*} [Group Γ]
+    (hΓ : (Nat.card Γ : k) ≠ 0) (φ : Γ →* WithConv (H →ₐ[k] R)) (s t : R →ₐ[k] K) :
+    ∃ g : WithConv (H →ₐ[k] K),
+      ∀ γ, g * AlgHom.mapValue s (φ γ) * g⁻¹ = AlgHom.mapValue t (φ γ) := by
+  -- The reduction `G_red` of `G` is smooth, and the homomorphism to `G(R_red)` lifts to `G_red`.
+  let H' := _root_.CommHopfAlgCat.of k H
+  let I := HopfIdeal.reduction k H
+  let N := nilradical R
+  have : Algebra.Smooth k (H ⧸ I.toIdeal) :=
+    (smoothCommHopfAlgProperty_iff _).mp <| smoothCommHopfAlgProperty_of_perfectField_of_isReduced
+      k (_root_.CommHopfAlgCat.of k (H ⧸ I.toIdeal))
+  have : IsReduced (R ⧸ N) := inferInstance
+  have : ConnectedSpace (PrimeSpectrum (R ⧸ N)) :=
+    (PrimeSpectrum.isHomeomorph_comap (Ideal.Quotient.mk N)
+      (fun x ↦ ⟨1, one_pos, by simpa [RingHom.mem_range] using Ideal.Quotient.mk_surjective x⟩)
+      (by simp [N])).homeomorph.connectedSpace_iff.mpr ‹_›
+  let q : H →ₐc[k] H ⧸ I.toIdeal := (CommHopfAlgCat.mkQuotient H' I).hom
+  let φ₀ : Γ →* WithConv (H ⧸ I.toIdeal →ₐ[k] R ⧸ N) :=
+    (H'.reductionPointsMulEquiv (R ⧸ N)).symm.toMonoidHom.comp
+      ((AlgHom.mapValue (Ideal.Quotient.mkₐ k N)).comp φ)
+  have hφ₀ (γ : Γ) : BialgHom.mapDomain q (φ₀ γ) =
+      AlgHom.mapValue (Ideal.Quotient.mkₐ k N) (φ γ) :=
+    H'.quotientPointsHom_reductionPointsMulEquiv_symm_apply (R ⧸ N)
+      (AlgHom.mapValue (Ideal.Quotient.mkₐ k N) (φ γ))
+  let r (s : R →ₐ[k] K) : R ⧸ N →ₐ[k] K := Ideal.Quotient.liftₐ N s fun a ha ↦
+    ((mem_nilradical.mp ha).map s).eq_zero
+  have hr (s : R →ₐ[k] K) (γ : Γ) :
+      BialgHom.mapDomain q (AlgHom.mapValue (r s) (φ₀ γ)) = AlgHom.mapValue s (φ γ) := by
+    rw [BialgHom.mapDomain_mapValue_apply, hφ₀, AlgHom.mapValue_mapValue,
+      Ideal.Quotient.liftₐ_comp]
+  obtain ⟨g, hg⟩ := exists_forall_mul_mapValue_mul_inv_eq_of_smooth hΓ φ₀ (r s) (r t)
+  refine ⟨BialgHom.mapDomain q g, fun γ ↦ ?_⟩
+  rw [← hr s, ← hr t, ← hg, map_mul, map_mul, map_inv]
+
+end TauCeti.HopfAlgebra
