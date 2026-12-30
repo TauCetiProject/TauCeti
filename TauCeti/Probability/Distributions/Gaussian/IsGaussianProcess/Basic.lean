@@ -27,8 +27,9 @@ independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum
 are independent Gaussian random variables indexed by any type
 (`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`);
 `IsGaussianProcess` is preserved by finite continuous linear combinations, by taking differences
-`X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), and by measure
-completion,
+`X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), by
+subtracting a deterministic function (`ProbabilityTheory.IsGaussianProcess.sub_const`), and by
+measure completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
@@ -256,6 +257,21 @@ theorem sub_comp [NormedSpace ℝ E] {S : Type*} {X : T → Ω → E} (hX : IsGa
       map_add' x y := by simp only [Pi.add_apply]; abel
       map_smul' a x := by simp only [Pi.smul_apply, RingHom.id_apply, smul_sub]
       cont := by fun_prop }, by simp⟩
+
+/-- Subtracting a deterministic function `c` from a Gaussian process gives a Gaussian process. -/
+theorem sub_const [NormedSpace ℝ E] {X : T → Ω → E} (hX : IsGaussianProcess X P) (c : T → E) :
+    IsGaussianProcess (fun t ω ↦ X t ω - c t) P := by
+  refine ⟨fun I ↦ ?_⟩
+  have h := hX.hasGaussianLaw I
+  have := h.isGaussian_map
+  -- The restriction to `I` is the translate by `-c` of the restriction of `X`.
+  have hmap : P.map (fun ω ↦ I.restrict (fun t ↦ X t ω - c t)) =
+      (P.map fun ω ↦ I.restrict (X · ω)).map (fun x ↦ x - I.restrict c) := by
+    rw [AEMeasurable.map_map_of_aemeasurable (continuous_sub_right _).aemeasurable h.aemeasurable]
+    rfl
+  have : IsGaussian (P.map fun ω ↦ I.restrict (fun t ↦ X t ω - c t)) := hmap ▸ inferInstance
+  exact IsGaussian.hasGaussianLaw
+    ((continuous_sub_right (I.restrict c)).measurable.comp_aemeasurable h.aemeasurable)
 
 /-- Finite pointwise linear combinations of jointly Gaussian scalar processes are Gaussian. -/
 theorem sum_smul {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]

@@ -16,6 +16,10 @@ import TauCeti.Topology.Order.Monotone.Convergence
 For real processes with continuous paths and an integrable envelope, a bound on the expected
 maximum over every finite sample passes to the expected supremum. The parameter space need not
 be compact, nor does the supremum have to be attained. The dual result treats minima.
+
+The expected maximum of finitely many integrable real functions is at least the integral of
+each of them (`TauCeti.integral_le_integral_finset_sup'`); in particular it is nonnegative when
+one of them has nonnegative integral.
 -/
 
 public section
@@ -63,3 +67,14 @@ theorem DenseRange.tendsto_integral_inf'_ciInf {T Ω : Type*} [TopologicalSpace 
     (hc.mono fun _ hx ↦ hx.neg) hb (by simpa only [norm_neg] using hbound)
   simpa only [sup'_univ_eq_ciSup, inf'_univ_eq_ciInf, ← sSup_range, ← sInf_range,
     ← Set.neg_range, Real.sSup_neg, integral_neg, neg_neg] using h.neg
+
+namespace TauCeti
+
+/-- The expected maximum of finitely many integrable real functions is at least the integral of
+each of them. -/
+theorem integral_le_integral_finset_sup' {X κ : Type*} [MeasurableSpace X] {μ : Measure X}
+    {s : Finset κ} (hs : s.Nonempty) {f : κ → X → ℝ} (hf : ∀ i ∈ s, Integrable (f i) μ) {i : κ}
+    (hi : i ∈ s) : ∫ x, f i x ∂μ ≤ ∫ x, s.sup' hs (fun j ↦ f j x) ∂μ :=
+  integral_mono (hf i hi) (integrable_finset_sup' hs hf) fun x ↦ le_sup' (fun j ↦ f j x) hi
+
+end TauCeti
