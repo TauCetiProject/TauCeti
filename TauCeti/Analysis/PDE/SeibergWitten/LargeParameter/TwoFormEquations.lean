@@ -12,11 +12,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.C
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.CoarseAntiSelfDual
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
-import TauCeti.Topology.VectorBundle.ContinuousSection
-import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
 # The coarse bounds for solutions of the Seiberg–Witten equations of two-forms
@@ -343,9 +340,7 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
       hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
       hΩ hΩ₂ oM hδ hΩω hC hr,
     fun hr1 hr32 hrC x ↦ ⟨?_, ?_⟩⟩
-  · rw [SmoothForm.coe_selfDualPart, mextDerivₗ_apply,
-      RoughForm.alternatingFormInner_selfDualPart_of_inner_eq (k := 2) o oM (hτo x)
-        (forall_inner_ιMulti_two_comp_iff.2 (hG x)),
+  · rw [alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG,
       Real.sqrt_sq (norm_nonneg _)]
     exact norm_smul_add_hodgeStar_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
@@ -390,16 +385,9 @@ theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0
           r / (4 * √2) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + S ∧
         |alternatingFormInner (TangentSpace I x) 2 ((mextDerivₗ I 1 θ).val x) (ω₀.val x) / 2 +
           r / 8 * max (1 - ‖P x (χ x)‖ ^ 2) 0| ≤ S := by
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   -- On the compact `M` the derivatives of the projection field `P` are bounded.
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  obtain ⟨p₁, _, hP₁⟩ := isCompact_univ.exists_forall_norm_section_le
-    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
-      (by simpa using hP)).continuous.continuousOn
-  obtain ⟨p₂, _, hP₂⟩ := isCompact_univ.exists_forall_norm_section_le
-    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
-  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  obtain ⟨p₁, _, p₂, _, C_V, hC_V₀, hP₁, hP₂, hC_V⟩ :=
+    cov.exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le hP
   set L := 8 * C_V + √2 / 2 * (√6 * Λ)
   have hL : 0 ≤ L := by positivity
   set C := 2 * finrank ℝ E * p₁ + p₂ + L
@@ -416,8 +404,7 @@ theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0
   obtain ⟨hr1, hr32, hrC⟩ := by simpa only [max_le_iff] using hr
   obtain ⟨hχ₁, hβ, hW, hint, hF⟩ := coarse_bounds_of_diracOperator_eq_zero (C := C) o hQ hρ h₂ oM
     hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
-    (fun x ↦ hP₁ x (Set.mem_univ x)) (fun x ↦ hP₂ x (Set.mem_univ x))
-    (fun x ↦ hC_V x (Set.mem_univ x)) le_rfl (zero_lt_one.trans_le hr1) hχ hχ₀ hD hF hη
+    hP₁ hP₂ hC_V le_rfl (zero_lt_one.trans_le hr1) hχ hχ₀ hD hF hη
   have hLS : L ≤ L + A + S₁ + S₂ := by linarith
   have hAS : A ≤ L + A + S₁ + S₂ := by linarith
   have hS₂S : S₂ ≤ L + A + S₁ + S₂ := by linarith
