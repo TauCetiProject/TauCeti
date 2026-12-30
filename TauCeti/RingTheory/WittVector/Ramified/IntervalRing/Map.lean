@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.RingTheory.Localization.Away.Basic
 
@@ -58,6 +59,13 @@ identification is not proved here.
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
   commute.
+* `TauCeti.RamifiedWittVector.intervalRingRestrict_toIntervalRing`,
+  `TauCeti.RamifiedWittVector.intervalRingFrobenius_toIntervalRing`,
+  `TauCeti.RamifiedWittVector.intervalRingMap_toIntervalRing`: the three kinds of maps on the image
+  of integral Witt vectors.
+* `TauCeti.RamifiedWittVector.map_intervalRingUniformizer_zpow`,
+  `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`: these maps
+  preserve the integer powers of `π`.
 
 ## References
 
@@ -104,6 +112,42 @@ private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ 
   have := intervalRing_ringHom_ext hpow hπ hc hr hs (g := (g₂ : T →+* S).comp (g₁ : B →+* T))
     (h := (h₂ : T' →+* S).comp (h₁ : B →+* T')) (hg₂.comp hg₁) (hh₂.comp hh₁) H
   exact congr($this x)
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' s' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1} {hr' : 0 < r'} {hs' : 0 < s'}
+
+local notation "B'" => IntervalRing hpow' hπ' hc' hr' hs'
+
+/-- `O`-algebra maps between interval rings preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n : B'ˣ) : B') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between interval rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_intervalRingUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n)⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_neg] using map_intervalRingUniformizer_zpow hpow hπ hc hr hs g (-n)
+
+/-- `O`-algebra maps between interval rings preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs')⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_one] using map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs g 1
+
+end Uniformizer
 
 /-! ### Extension of contractive maps -/
 
@@ -268,6 +312,14 @@ private theorem coe_intervalRingRestrict :
         (max_gaussNorm_le hpow hπ hc hr h₁ h₁₂ h₂) :=
   rfl
 
+/-- Restriction to a subinterval is the identity on integral Witt vectors. -/
+@[simp]
+theorem intervalRingRestrict_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (toIntervalRing hpow hπ hc hr hs hA' x) =
+      toIntervalRing hpow hπ hc _ _ hA' x := by
+  rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
+
 @[fun_prop]
 theorem continuous_intervalRingRestrict :
     Continuous (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
@@ -313,6 +365,37 @@ theorem norm_eq_max_norm_intervalRingRestrict {a b : ℝ} (hra : r ≤ a) (has :
     have := pow_pos hc.1 n
     rw [max_div_div_right this.le]
     exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
+
+/-- Restriction to a subinterval preserves the integer powers of `π`. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_zpow (n : ℤ) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow hπ hc _ _ ^ n : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_zpow hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
+
+/-- Restriction to a subinterval preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `intervalRingRestrict_intervalRingUniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_zpow_inv (n : ℤ) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow hπ hc _ _ ^ n)⁻¹ : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
+
+/-- Restriction to a subinterval preserves the inverse of `π`. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_inv :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow hπ hc _ _)⁻¹ : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_inv hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O)
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
@@ -362,6 +445,15 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
     intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
       algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem intervalRingFrobenius_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingFrobenius hpow hπ hc hr hs (toIntervalRing hpow hπ hc _ _ hA' x) =
+      toIntervalRing hpow hπ hc hr hs hA' (frobenius x) := by
+  rw [toIntervalRing_apply, intervalRingFrobenius_algebraMap, toIntervalRing_apply]
+  exact congrArg _ (Subtype.ext (by simp [map_frobenius]))
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :
@@ -469,6 +561,19 @@ theorem intervalRingMap_algebraMap (x : Wᵇ) :
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (algebraMap Wᵇ B x) =
       algebraMap _ (IntervalRing hpow' hπ' hc hr hs) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- **Functoriality of the map `W(A⁺) → B_[r,s]`.** On integral Witt vectors, the map induced by `g`
+is the map of ramified Witt vectors induced by the restriction `g₀` of `g` to subalgebras on which
+the seminorms are at most `1`. -/
+theorem intervalRingMap_toIntervalRing {S : Subalgebra O A} {S' : Subalgebra O A'}
+    {hS : ∀ a ∈ S, f a ≤ 1} {hS' : ∀ a ∈ S', f' a ≤ 1} (g₀ : S →ₐ[O] S')
+    (h : ∀ a, (g₀ a : A') = g a) (x : W S) :
+    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (toIntervalRing hpow hπ hc hr hs hS x) =
+      toIntervalRing hpow' hπ' hc hr hs hS' (map g₀ x) := by
+  rw [toIntervalRing_apply, intervalRingMap_algebraMap, toIntervalRing_apply]
+  refine congrArg _ (Subtype.ext ?_)
+  ext n
+  simp [h]
 
 @[fun_prop]
 theorem continuous_intervalRingMap :

@@ -51,6 +51,10 @@ eventually isomorphisms. None of this uses exactness of products.
 * `CategoryTheory.Functor.IsEventuallyConstantTo.isSplitEpi_map_towerDifference`: an additive
   functor `H` that preserves the product sends the product–difference map of `F` to a split
   epimorphism when `F ⋙ H` is eventually constant.
+* `CategoryTheory.Functor.towerLimComparisonIso` and
+  `CategoryTheory.Functor.towerLimOneComparisonIso`: for an additive functor with invertible
+  product comparison, identify the kernel and cokernel of the mapped difference with the limit
+  and lim¹ of the image tower, when the respective kernels and cokernels exist.
 * `CategoryTheory.Functor.towerLimConstIso`, `CategoryTheory.Functor.isZero_towerLimOne_const`:
   the constant tower on `A` has `lim ≅ A` and `lim¹ = 0`.
 * `CategoryTheory.Functor.towerLimFunctor`, `CategoryTheory.Functor.towerLimOneFunctor`: `lim`
@@ -92,6 +96,68 @@ abbrev towerLim [HasKernel F.towerDifference] : C :=
 /-- `lim¹ F` of a tower `F`: the cokernel of its product–difference map `1 - s` on `∏ₙ Fₙ`. -/
 abbrev towerLimOne [HasCokernel F.towerDifference] : C :=
   cokernel F.towerDifference
+
+section Comparison
+
+attribute [local instance] Limits.hasProduct_comp
+
+variable {D : Type*} [Category* D] [Preadditive D] (H : C ⥤ D) [H.Additive]
+  [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))]
+  [IsIso (piComparison H (fun n : ℕ ↦ F.obj (op n)))]
+
+local notation "cF" => piComparison H (fun n : ℕ ↦ F.obj (op n))
+
+section Cokernel
+
+variable [HasCokernel (H.map F.towerDifference)] [HasCokernel (F ⋙ H).towerDifference]
+
+/-- An invertible product comparison for an additive functor identifies the cokernel of
+the mapped tower difference with lim¹ of the image tower. -/
+def towerLimOneComparisonIso :
+    cokernel (H.map F.towerDifference) ≅ (F ⋙ H).towerLimOne :=
+  cokernel.mapIso (H.map F.towerDifference) (F ⋙ H).towerDifference
+    (asIso cF) (asIso cF) (map_towerDifference_comp_piComparison H F)
+
+@[reassoc (attr := simp)]
+lemma cokernel_π_towerLimOneComparisonIso_hom :
+    cokernel.π (H.map F.towerDifference) ≫ (F.towerLimOneComparisonIso H).hom =
+      cF ≫ cokernel.π (F ⋙ H).towerDifference := by
+  simp [towerLimOneComparisonIso]
+
+@[reassoc (attr := simp)]
+lemma cokernel_π_towerLimOneComparisonIso_inv :
+    cokernel.π (F ⋙ H).towerDifference ≫ (F.towerLimOneComparisonIso H).inv =
+      CategoryTheory.inv cF ≫ cokernel.π (H.map F.towerDifference) := by
+  simp [towerLimOneComparisonIso]
+
+end Cokernel
+
+section Kernel
+
+variable [HasKernel (H.map F.towerDifference)] [HasKernel (F ⋙ H).towerDifference]
+
+/-- An invertible product comparison for an additive functor identifies the kernel of
+the mapped tower difference with the limit of the image tower. -/
+def towerLimComparisonIso :
+    Limits.kernel (H.map F.towerDifference) ≅ (F ⋙ H).towerLim :=
+  kernel.mapIso (H.map F.towerDifference) (F ⋙ H).towerDifference
+    (asIso cF) (asIso cF) (map_towerDifference_comp_piComparison H F)
+
+@[reassoc (attr := simp)]
+lemma towerLimComparisonIso_hom_kernel_ι :
+    (F.towerLimComparisonIso H).hom ≫ kernel.ι (F ⋙ H).towerDifference =
+      kernel.ι (H.map F.towerDifference) ≫ cF := by
+  simp [towerLimComparisonIso]
+
+@[reassoc (attr := simp)]
+lemma towerLimComparisonIso_inv_kernel_ι :
+    (F.towerLimComparisonIso H).inv ≫ kernel.ι (H.map F.towerDifference) =
+      kernel.ι (F ⋙ H).towerDifference ≫ CategoryTheory.inv cF := by
+  simp [towerLimComparisonIso]
+
+end Kernel
+
+end Comparison
 
 variable [HasKernel F.towerDifference]
 

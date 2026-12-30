@@ -183,6 +183,12 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
 (`TauCeti.abs_div_le_one_of_abs_le`).
+
+It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
+(`TauCeti.div_le_add_div_add`).
+
+It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
+least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
 -/
 
 public section
@@ -858,6 +864,35 @@ theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
   have hb : 0 ≤ b := (abs_nonneg a).trans h
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ h hb
+
+/-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
+`a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
+decrease the ratio. -/
+theorem div_le_add_div_add {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a b a' b' c : α} (hb : 0 < b) (hb' : 0 ≤ b') (h : a ≤ c * b) (h' : c * b' ≤ a') :
+    a / b ≤ (a + a') / (b + b') := by
+  rw [div_le_div_iff₀ hb (add_pos_of_pos_of_nonneg hb hb'), mul_add, add_mul]
+  refine add_le_add_right ?_ _
+  exact (mul_le_mul_of_nonneg_right h hb').trans
+    ((mul_right_comm c b b').le.trans (mul_le_mul_of_nonneg_right h' hb.le))
+
+/-- The distance from `1 / (n + 1)` to every other number `1 / (m + 1)` with `m` a natural number is
+at least `1 / ((n + 1) (n + 2))`. -/
+theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m n : ℕ} (h : m ≠ n) :
+    1 / (((n : K) + 1) * ((n : K) + 2)) ≤ |1 / ((m : K) + 1) - 1 / ((n : K) + 1)| := by
+  have hm : (0 : K) < (m : K) + 1 := by positivity
+  have hn : (0 : K) < (n : K) + 1 := by positivity
+  rcases h.lt_or_gt with h | h
+  · have h1 : (m : K) + 1 ≤ n := by exact_mod_cast h
+    refine le_trans ?_ (le_abs_self _)
+    rw [div_sub_div _ _ hm.ne' hn.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_nonneg (by positivity : (0 : K) ≤ ((n : K) + 1) * ((n : K) + 2))
+      (sub_nonneg.2 h1), mul_nonneg hn.le (sub_nonneg.2 h1)]
+  · have h1 : (n : K) + 1 ≤ m := by exact_mod_cast h
+    refine le_trans ?_ (neg_le_abs _)
+    rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
 
 end TauCeti
 

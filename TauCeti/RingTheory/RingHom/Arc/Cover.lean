@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.LocalProperties.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.RingHom.VCover
 
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Algebra.Prod
+import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.Valuation.Extension
@@ -247,9 +247,7 @@ since every homomorphism to a domain kills nilpotent elements. For instance the 
 theorem of_surjective_of_ker_le_nilradical {f : A →+* B}
     (hf : Function.Surjective f) (hker : RingHom.ker f ≤ nilradical A) : f.IsArcCover := by
   refine of_forall_exists_comp_eq fun V _ _ _ _ φ => ?_
-  have hle : RingHom.ker f ≤ RingHom.ker φ := fun a ha =>
-    (RingHom.mem_ker).mpr ((mem_nilradical.mp (hker ha)).map φ).eq_zero
-  exact ⟨f.liftOfSurjective hf ⟨φ, hle⟩, f.liftOfSurjective_comp hf ⟨φ, hle⟩⟩
+  exact (RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical hf hker).2 φ
 
 /-- An arc-cover is surjective on prime spectra: test it against the residue field of a prime. -/
 theorem comap_surjective {f : A →+* B} (h : f.IsArcCover) :

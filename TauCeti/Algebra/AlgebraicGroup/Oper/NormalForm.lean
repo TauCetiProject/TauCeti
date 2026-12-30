@@ -185,7 +185,7 @@ theorem _root_.IsSl2Triple.hasOperSymbol_one_operOfCoords {κ : Type*} [Fintype 
     {p : κ → 𝔤} (hp : ∀ j, p j ∈ (ad k 𝔤 e₀).ker) (q : κ → B) :
     HasOperSymbol e (operOfCoords e p q) 1 := by
   rw [hasOperSymbol_one_iff_sub_mem_layer_zero, tangentScalarExtensionEquiv_symm_operOfCoords]
-  exact sliceConnection_sub_mem_baseChange _ (fun j ↦ t.ker_ad_e_le_layer_zero (hp j)) q
+  exact t.sliceConnection_sub_mem_layer_zero hp q
 
 /-- The connection with coordinates `q` is an oper, when the vectors `pⱼ` commute with `e₀`. -/
 theorem _root_.IsSl2Triple.isOper_operOfCoords {κ : Type*} [Fintype κ]

@@ -24,6 +24,9 @@ the defect is `0` when `r` is not of type `(m, n)`.
 * `RatFunc.rationalDefect_zero`, `RatFunc.rationalDefect_of_ne_zero`: the two cases of the
   definition.
 * `RatFunc.rationalDefect_le`: the defect is at most `n`.
+* `RatFunc.natDegree_mul_denom_sub_num_mul_le`: for `r` of type `(m, n)` and polynomials `p`, `q`
+  of degrees at most `m` and `n`, the cross difference `p q̂ - p̂ q` with the numerator `p̂` and
+  denominator `q̂` of `r` has degree at most `m + n - d`, `d` the defect of `r`.
 
 ## References
 
@@ -34,6 +37,8 @@ the defect is `0` when `r` is not of type `(m, n)`.
 public section
 
 noncomputable section
+
+open Polynomial
 
 namespace RatFunc
 
@@ -66,5 +71,18 @@ theorem rationalDefect_le (m n : ℕ) (r : RatFunc K) : rationalDefect m n r ≤
   · simp
   · rw [rationalDefect_of_ne_zero m n hr]
     omega
+
+/-- Let `r` be of type `(m, n)`, with numerator `p̂` and denominator `q̂`, and let `p`, `q` have
+degrees at most `m` and `n`. Then `p q̂ - p̂ q`, the numerator of `p / q - r` over `q q̂`, has
+degree at most `m + n - d`, `d` the defect of `r` in `R_{mn}`. -/
+theorem natDegree_mul_denom_sub_num_mul_le {m n : ℕ} {r : RatFunc K}
+    (hnum : r.num.natDegree ≤ m) (hden : r.denom.natDegree ≤ n) {p q : K[X]}
+    (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ n) :
+    (p * r.denom - r.num * q).natDegree ≤ m + n - rationalDefect m n r := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simpa using hp
+  · rw [rationalDefect_of_ne_zero m n hr]
+    refine (natDegree_sub_le _ _).trans (max_le ?_ ?_) <;>
+      refine natDegree_mul_le.trans ?_ <;> omega
 
 end RatFunc

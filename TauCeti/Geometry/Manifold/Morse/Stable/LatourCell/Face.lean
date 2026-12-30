@@ -9,7 +9,9 @@ public import TauCeti.Data.Set.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
 public import TauCeti.Topology.Maps.IsEmbedding
+import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
+import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -100,6 +102,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eq_of_fst_eq_of_notMem_morseLatourCellBoundary`: so they are determined by their end points.
 * `nonempty_chartedSpace_compl_morseLatourCellBoundary`: so they form a manifold of dimension
   `ind x`.
+* `contractibleSpace_compl_morseLatourCellBoundary`: and a contractible space.
 * `IsMorseSmale.isClosed_range_morseLatourCellComp`,
   `IsMorseSmale.isClosed_morseLatourCellBoundary`: the faces and the boundary are closed.
 * `IsMorseSmale.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero`,
@@ -258,6 +261,16 @@ theorem nonempty_chartedSpace_compl_morseLatourCellBoundary (hf : IsMorse 𝓘(�
     (E' := EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
     (hX.flow.unstableSet (x : M)) hdL
   exact ⟨Φ.symm.chartedSpace⟩
+
+/-- **The unbroken half-trajectories leaving a critical point form a contractible space.** -/
+theorem contractibleSpace_compl_morseLatourCellBoundary (hf : IsMorse 𝓘(ℝ, E) f)
+    (x : criticalPoints 𝓘(ℝ, E) f) :
+    ContractibleSpace ↥(hX.morseLatourCellBoundary c x)ᶜ := by
+  obtain ⟨Φ, -⟩ := hX.exists_homeomorph_compl_morseLatourCellBoundary (c := c) (x : M)
+  obtain ⟨L, -, j, hj, hrange, -⟩ := hX.exists_isSmoothEmbedding_unstableSet hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+  exact ((Φ.trans (Homeomorph.setCongr hrange.symm)).trans
+    hj.isEmbedding.toHomeomorph.symm).contractibleSpace
 
 /-! ### The faces of the boundary -/
 

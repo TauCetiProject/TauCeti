@@ -47,6 +47,8 @@ reduction-of-order criterion is stated over a normed field.
 * `TauCeti.tendsto_convs_of_isMinimalSolution`: a minimal solution with `f(0) ≠ 0` gives the value
   `-f(1)/f(0)`.
 * `TauCeti.pincherle`: Pincherle's theorem.
+* `TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_convs`: conversely, a solution with
+  `f(0) ≠ 0` for which the fraction converges to `-f(1)/f(0)` is minimal.
 
 ## References
 
@@ -363,6 +365,19 @@ theorem pincherle :
   refine hlim.congr' ?_
   filter_upwards [hBne] with n hn
   exact div_div_div_cancel_right₀ hn _ _
+
+/-- **A solution that gives the value of the continued fraction is minimal**: the converse of
+`TauCeti.tendsto_convs_of_isMinimalSolution`. If `f(0) ≠ 0` and `contFrac a b` converges, with
+eventually nonzero denominators, to `-f(1)/f(0)`, then the solution `f` is minimal. -/
+theorem IsRecurrenceSolution.isMinimalSolution_of_tendsto_convs (hf : IsRecurrenceSolution a b f)
+    (hf0 : f 0 ≠ 0) (hdens : ∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0)
+    (hconvs : Tendsto (contFrac a b).convs atTop (𝓝 (-f 1 / f 0))) : IsMinimalSolution a b f := by
+  obtain ⟨g, hg, hg0⟩ := pincherle.1 ⟨_, hdens, hconvs⟩
+  have h := tendsto_nhds_unique hconvs (tendsto_convs_of_isMinimalSolution hg hg0).2
+  rw [neg_div, neg_inj, div_eq_div_iff hf0 hg0] at h
+  obtain ⟨c, rfl⟩ := hg.isRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero hg.ne_zero hf
+    (by linear_combination h)
+  exact hg.smul fun hc => hf0 (by simp [hc])
 
 end TopologicalField
 

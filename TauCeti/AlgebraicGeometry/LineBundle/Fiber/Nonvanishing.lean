@@ -156,21 +156,10 @@ theorem pullback_map_homEquiv_ne_zero_of_isRelativeEffectiveCartier
     |>.injective h₁
   have hzero : (Scheme.Modules.pullback (q.fiberι t)).map a = 0 :=
     (comp_eq_zero_iff_of_epi _).mp h₂
-  let a' : pulledLine ⟶ B := ObjectProperty.homMk a
-  have hm : ((InvertibleSheaf.pullback (q.fiberι t)).map a').hom = 0 := by
-    rw [InvertibleSheaf.pullback_map]
-    -- The full-subcategory morphism `homMk a` has underlying map `a`.
-    have hzero' : (Scheme.Modules.pullback (q.fiberι t)).map a'.hom = 0 := hzero
-    simp only [hzero', zero_comp, comp_zero]
   have hcartier : ((φ).imageIdealSheaf.comap (q.fiberι t)).IsEffectiveCartier :=
     hI.isEffectiveCartier_comap_of_field (T.fromSpecResidueField t)
-  have hbot : ((φ).imageIdealSheaf.comap (q.fiberι t)) = ⊥ := by
-    -- Use the underlying hom of `a'` to make the line-bundle pullback type explicit.
-    change (InvertibleSheaf.twistedToUnit pulledLine B a'.hom).imageIdealSheaf.comap
-      (q.fiberι t) = ⊥
-    rw [InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit pulledLine (q.fiberι t) B a'.hom]
-    exact (Scheme.Modules.Hom.imageIdealSheaf_eq_bot_iff _).mpr
-      ((InvertibleSheaf.twistedToUnit_eq_zero_iff _ _ _).mpr hm)
+  have hbot := (InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit_eq_bot_iff
+    pulledLine (q.fiberι t) B a).mpr hzero
   rw [hbot] at hcartier
   exact hcartier.stalkIdeal_ne_bot (Classical.choice ‹Nonempty (q.fiber t)›)
     (Scheme.IdealSheafData.stalkIdeal_bot _)

@@ -229,26 +229,15 @@ theorem isPullback_map_of_forall_inertia_eq_bot {X' S S' : Scheme.{u}} {σ' : G 
     IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g := by
   have hσ' : HasInvariantAffineCover σ' := hσ.of_isPullback sq hf hπ'
   have := etale_projection_of_forall_inertia_eq_bot hσ h
-  have w : map σ' hσ f hf ≫ desc σ π hπ = desc σ' π' hπ' ≫ g :=
-    hom_ext hσ' (by simp [sq.w])
+  refine isPullback_map_of_isIso_desc hσ sq hf hπ' hπ fun q hqσ hq ↦ ?_
   -- The base change `q` of the projection of `X` is an effective epimorphism from `X'`.
-  let q : X' ⟶ pullback (desc σ π hπ) g :=
-    pullback.lift (f ≫ projection σ hσ) π' (by simp [sq.w])
-  have hq : IsPullback f q (projection σ hσ) (pullback.fst (desc σ π hπ) g) :=
-    .of_bot (by simpa [q] using sq) (by simp [q]) (IsPullback.of_hasPullback _ g)
   have : Etale q := MorphismProperty.of_isPullback (P := @Etale) hq ‹_›
   have : Surjective q := MorphismProperty.of_isPullback (P := @Surjective) hq inferInstance
   -- The projection of `X'` is `G`-invariant, so it descends along `q`.
   obtain ⟨e, he, -⟩ := Scheme.existsUnique_comp_eq_of_isPullback_sigmaDesc
     (isPullback_projection_of_forall_inertia_eq_bot hσ h) hq.flip (fun a ↦ (σ' a).asIso.hom)
-    (fun a ↦ by ext <;> simp [q, reassoc_of% hf a, hπ' a]) hf (projection σ' hσ')
-    (asIso_hom_projection hσ')
-  refine .of_iso_pullback ⟨w⟩ ⟨pullback.lift _ _ w, e, ?_, ?_⟩ (by simp) (by simp)
-  · refine hom_ext hσ' ?_
-    rw [← Category.assoc, show projection σ' hσ' ≫ pullback.lift _ _ w = q by
-      ext <;> simp [q], he, Category.comp_id]
-  · rw [← cancel_epi q, reassoc_of% he]
-    ext <;> simp [q]
+    hqσ hf (projection σ' hσ') (asIso_hom_projection hσ')
+  exact ⟨e, hom_ext hσ' (by simp [he]), by rw [← cancel_epi q, reassoc_of% he]; simp⟩
 
 end TrivialInertia
 

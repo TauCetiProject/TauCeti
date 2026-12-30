@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.WeightSpace
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Semilinear
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Separation
 
 /-!
 # Kashiwara's map from the half algebra to `V(λ)`
@@ -42,6 +43,9 @@ preserve the left ideal which defines `V(λ)`, so they induce maps of `V(λ)` fi
   statements for the linear map `π_λ` (`kashiwaraEmbeddingSMul`).
 
 The weights of `κ(P) u_λ` are given by `kashiwaraEmbedding_smul_mem_weightSpace`.
+For generic `q`, the image of each graded piece under `π_λ` is the corresponding weight space.
+This is an instance of `map_kashiwaraEmbeddingSMul_halfGradedPiece`.
+The projection is injective for nonzero `q` in degrees `ν` with `νᵢ ≤ ⟨λ, hᵢ⟩`.
 
 ## References
 
@@ -175,5 +179,17 @@ theorem ker_kashiwaraEmbeddingSMul_highestVector (hq : q ≠ 0) (hlam : D.IsDomi
 theorem kashiwaraEmbeddingSMul_highestVector_surjective (hq : q ≠ 0) :
     Function.Surjective (kashiwaraEmbeddingSMul D hq (highestVector D q lam)) := fun v => by
   simpa using exists_kashiwaraEmbedding_smul_highestVector_eq D hq v
+
+local notation "Hₖ" => Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
+local notation "𝒢ₖ" => halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
+local notation "u" => highestVector D q lam
+
+/-- In the stable range `νᵢ ≤ ⟨λ, hᵢ⟩`, the projection is injective on the degree-`ν` piece. -/
+theorem injOn_kashiwaraEmbeddingSMul_highestVector_halfGradedPiece (hq : q ≠ 0)
+    {ν : ι →₀ ℕ} (hν : ∀ i, (ν i : ℤ) ≤ D.coweight lam i) :
+    Set.InjOn (kashiwaraEmbeddingSMul D hq u) (𝒢ₖ ν : Set Hₖ) := by
+  have hlam := D.isDominant_iff.mpr fun i => (Int.natCast_nonneg _).trans (hν i)
+  rw [← LinearMap.disjoint_ker_iff_injOn, ker_kashiwaraEmbeddingSMul_highestVector D hq hlam]
+  exact disjoint_halfGradedPiece_integrableKernel fun i => by have := hν i; omega
 
 end TauCeti.QuantizedEnvelopingAlgebra

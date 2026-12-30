@@ -38,6 +38,8 @@ directed.
   suffices to dominate nonnegative elements.
 * `TauCeti.isNatOrderUnit_iff_pos`: in a nontrivial Archimedean partially ordered abelian group,
   `IsNatOrderUnit u ↔ 0 < u`.
+* `TauCeti.exists_ge_isNatOrderUnit`: in an Archimedean linearly ordered additive commutative
+  monoid, every element lies below an order unit.
 * `TauCeti.IsNatOrderUnit.map`: surjective monotone homomorphisms preserve order units.
 * `TauCeti.isNatOrderUnit_int_iff` and `TauCeti.isNatOrderUnit_pi_iff`: characterizations on `ℤ`
   and finite products.
@@ -186,6 +188,21 @@ theorem _root_.TauCeti.isNatOrderUnit_iff_pos [Archimedean G] [Nontrivial G] {u 
   ⟨IsNatOrderUnit.pos, fun h ↦ ⟨h.le, fun g ↦ Archimedean.arch g h⟩⟩
 
 end PartialOrder
+
+section LinearOrder
+
+/-- In an Archimedean linearly ordered additive commutative monoid, every element lies below an
+order unit. -/
+theorem _root_.TauCeti.exists_ge_isNatOrderUnit {M : Type*} [AddCommMonoid M] [LinearOrder M]
+    [Archimedean M] (T : M) : ∃ S, T ≤ S ∧ IsNatOrderUnit S := by
+  by_cases h : ∃ P : M, 0 < P
+  · obtain ⟨P, hP⟩ := h
+    exact ⟨T ⊔ P, le_sup_left, hP.le.trans le_sup_right,
+      fun d ↦ Archimedean.arch d (hP.trans_le le_sup_right)⟩
+  · push Not at h
+    exact ⟨0, h T, le_rfl, fun d ↦ ⟨0, by simpa using h d⟩⟩
+
+end LinearOrder
 
 section Hom
 

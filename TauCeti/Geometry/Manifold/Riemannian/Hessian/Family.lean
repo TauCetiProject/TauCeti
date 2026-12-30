@@ -57,15 +57,8 @@ theorem contMDiffOn_hessian_family
       (fun p : P × M ↦
         let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
         hessian I f p.2 (X p.2) (Y p.2)) (univ ×ˢ U) := by
-  have hmetric (p : P) (x : M) :
-      (g p).toNondegenerateMetric x = (g p).inner x := by
-    ext v w
-    exact ContMDiffRiemannianMetric.toNondegenerateMetric_apply (g p) x v w
-  have hC := TauCeti.Manifold.contMDiffOn_covariantDerivative_of_isLeviCivitaConnection
-    (IP := IP) (g := fun p ↦ (g p).toNondegenerateMetric)
-    (cov := fun p ↦ (g p).leviCivitaConnection)
-    (fun p ↦ (g p).isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection (by simp))
-    (n := 0) (by simp) hU (by simpa [hmetric] using hg) (by simpa using hY)
+  have hC := ContMDiffRiemannianMetric.contMDiffOn_uncurry_leviCivitaConnection (n := 0)
+    (by simp) hU (by simpa using hg) (by simpa using hY)
   have hXP : ContMDiffOn (IP.prod I) I.tangent 0
       (fun p : P × M ↦ TotalSpace.mk' E p.2 (X p.2)) (univ ×ˢ U) :=
     (hX.of_le (by norm_num)).comp contMDiffOn_snd (fun _ hp ↦ hp.2)

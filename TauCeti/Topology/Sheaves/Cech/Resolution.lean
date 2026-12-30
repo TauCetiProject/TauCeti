@@ -241,11 +241,11 @@ theorem epi_resolutionCechδ (n : ℕ) {m : ℕ} (h : 0 + n + 1 = m) :
   | zero =>
     subst h
     have := hK 0
-    exact (shortExact_zero ι).epi_cechCohomologyδ_zero_of_isFlasque
+    exact (shortExact_zero ι).epi_cechCohomologyδ_of_isFlasque 0
   | succ n =>
     have := hK (n + 1)
     have := isIso_resolutionCechδ ι hK n (k := 0) (m := m) (by omega)
-    have := (shortExact_succ ι n).epi_cechCohomologyδ_zero_of_isFlasque
+    have := (shortExact_succ ι n).epi_cechCohomologyδ_of_isFlasque 0
     rw [resolutionCechδ_succ ι n h (shortExact_succ ι n)]
     infer_instance
 

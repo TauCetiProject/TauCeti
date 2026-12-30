@@ -110,7 +110,7 @@ theorem trace_mul_hadamard_eq_kreinParam (h : IsAssocScheme rel)
       dualEigenmatrix rel E (rel x y) i * dualEigenmatrix rel E (rel x y) j *
         dualEigenmatrix rel E (rel x y) k := by
     simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, hadamard_apply,
-      hE.apply_eq_dualEigenmatrix h, mul_sum]
+      hE.apply_eq_dualEigenmatrix, mul_sum]
     refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
     rw [h.rel_comm y x]
     ring
@@ -144,7 +144,7 @@ theorem dualEigenmatrix_apply_mul_dualEigenmatrix_apply (h : IsAssocScheme rel)
   obtain ⟨x, y, rfl⟩ := h.exists_rel_eq l
   have he := congrArg (fun M : Matrix X X ℝ ↦ M x y) (hadamard_eq_sum_kreinParam h hE i j)
   simp only [hadamard_apply, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul,
-    hE.apply_eq_dualEigenmatrix h] at he
+    hE.apply_eq_dualEigenmatrix] at he
   simp_rw [mul_left_comm (kreinParam rel E i j _) (Fintype.card X : ℝ)⁻¹,
     ← Finset.mul_sum] at he
   rw [mul_mul_mul_comm, mul_assoc] at he
