@@ -187,4 +187,23 @@ theorem baseChangeMap_smul
     _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
     BialgHom.comp_apply, hS, baseChangeMap_apply_tmul]
 
+/-- The scalar extension of conjugation by a rational point is conjugation by its scalar
+extension. -/
+theorem baseChangeMap_innerConjugationIso_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    baseChangeMap (K := S) (H.innerConjugationIso g).hom =
+      ((baseChange (K := S) H).innerConjugationIso (AlgHom.pointsBaseChange S g)).hom := by
+  have h := baseChangeMap_smul (S := S) g (𝟙 H)
+  rwa [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, baseChangeMap_id,
+    Category.comp_id] at h
+
+/-- The scalar extension of conjugation by a rational point, as an isomorphism, is conjugation by
+its scalar extension. -/
+theorem baseChangeFunctor_mapIso_innerConjugationIso
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (baseChangeFunctor (K := S)).mapIso (H.innerConjugationIso g) =
+      (baseChange (K := S) H).innerConjugationIso (AlgHom.pointsBaseChange S g) := by
+  ext1
+  rw [Functor.mapIso_hom, baseChangeFunctor_map, baseChangeMap_innerConjugationIso_hom]
+
 end TauCeti.CommHopfAlgCat

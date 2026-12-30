@@ -312,10 +312,7 @@ theorem scalarConj_refl_hom_of_isCentralPoint {σ : L ≃ₐ[k] L} {b : WithConv
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
     (conjIso (ofRational k H L g)).hom = baseChangeMap (K := L) (H.innerConjugationIso g).hom := by
-  have h := baseChangeMap_smul (S := L) g (𝟙 H)
-  rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
-    CategoryTheory.Functor.map_id, Category.comp_id] at h
-  rw [h, conjIso, baseChangeEquiv_ofRational]
+  rw [baseChangeMap_innerConjugationIso_hom, conjIso, baseChangeEquiv_ofRational]
 
 /-- Let `ψ₁ : G_L ≅ G'₁_L` and `ψ₂ : G_L ≅ G'₂_L` satisfy `σ(ψ₁) = ψ₁ ∘ Ad(z₁)` and
 `σ(ψ₂) = ψ₂ ∘ Ad(z₂)`. If `z₂ = g z₁ σ(g)⁻¹`, then a homomorphism `F` over `L` with
