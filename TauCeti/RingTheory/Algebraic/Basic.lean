@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Algebraic.Integral
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.Algebra.Polynomial.Roots
 
 /-!
@@ -17,7 +18,8 @@ Adding a base-ring constant does not change transcendence, over an arbitrary com
 in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
 of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
-(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`).
+(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`). A transcendental element over a nontrivial
+ring is not a root of unity (`Transcendental.pow_ne_one`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -40,6 +42,12 @@ infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
 Over a domain, a finite sum of algebraic elements is algebraic (`IsAlgebraic.sum`).
 A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
 `A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
+If `x` is a root of a polynomial `P` of degree `d` whose leading coefficient is a nonzerodivisor,
+then every element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of
+`1, x, …, x ^ (d - 1)` (`Submodule.adjoin_le_saturation_span_range_natDegree`), the
+counterpart for non-monic `P` of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`. The same
+holds for the `R[x]`-span of a family `v` in a module and the `R`-span of the elements `x ^ i • v j`
+(`Submodule.span_adjoin_le_saturation_span_range_natDegree`).
 -/
 
 public section
@@ -109,6 +117,11 @@ namespace Transcendental
 theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y) :
     Transcendental R y⁻¹ :=
   TauCeti.transcendental_inv_iff.mpr hy
+
+/-- **A transcendental element is not a root of unity**: if `x` is transcendental over a nontrivial
+commutative ring `R`, then `x ^ n ≠ 1` for every `n > 0`. -/
+theorem pow_ne_one [Nontrivial R] (hx : Transcendental R x) {n : ℕ} (hn : 0 < n) : x ^ n ≠ 1 :=
+  fun h ↦ hx.pow hn (h ▸ isAlgebraic_one)
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/
@@ -270,3 +283,59 @@ theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
   let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
   have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact htr ((halg.isAlgebraic u).algebraMap (A := M))
+
+open scoped nonZeroDivisors in
+/-- If `x` is a root of a polynomial `P` whose leading coefficient is a nonzerodivisor, then every
+element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of the powers `x ^ i`,
+`i < P.natDegree`. This is the counterpart for non-monic `P` of
+`Submodule.span_range_natDegree_eq_adjoin`. -/
+theorem Submodule.adjoin_le_saturation_span_range_natDegree {R A : Type*} [CommRing R]
+    [Ring A] [Algebra R A] {x : A} {P : R[X]} (hP : P.leadingCoeff ∈ R⁰)
+    (hPx : aeval x P = 0) :
+    Subalgebra.toSubmodule (Algebra.adjoin R {x}) ≤
+      saturation R⁰ (span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ))) := by
+  set T := saturation R⁰ (span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ)))
+  have hpow (n : ℕ) : x ^ n ∈ T := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+    by_cases hn : n < P.natDegree
+    · exact mem_saturation_of_mem (subset_span ⟨⟨n, hn⟩, rfl⟩)
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
+    -- Multiplying `P(x) = 0` by `x ^ m` expresses `c • x ^ (d + m)` through lower powers.
+    have key : P.leadingCoeff • x ^ (P.natDegree + m) =
+        -∑ i ∈ Finset.range P.natDegree, P.coeff i • x ^ (m + i) := by
+      have h := congrArg (x ^ m * ·) hPx
+      simp only [aeval_eq_sum_range, Finset.sum_range_succ, coeff_natDegree, mul_zero] at h
+      rw [eq_neg_iff_add_eq_zero, add_comm, ← h, mul_add, Finset.mul_sum]
+      congr 1
+      · exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_smul_comm, pow_add]
+      · rw [mul_smul_comm, ← pow_add, add_comm]
+    refine mem_saturation_of_smul_mem (dvd_refl _) hP ?_
+    rw [key]
+    exact T.neg_mem (T.sum_mem fun i hi ↦
+      T.smul_mem _ (ih _ (by have := Finset.mem_range.mp hi; omega)))
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  rintro _ ⟨Q, rfl⟩
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_sum_range]
+  exact T.sum_mem fun i _ ↦ T.smul_mem _ (hpow i)
+
+open scoped nonZeroDivisors in
+/-- If `x` is a root of a polynomial `P` whose leading coefficient is a nonzerodivisor, then every
+element of the `R[x]`-span of a family `v` in an `A`-module has a multiple by a nonzerodivisor of
+`R` in the `R`-span of the elements `x ^ i • v j`, `i < P.natDegree`. -/
+theorem Submodule.span_adjoin_le_saturation_span_range_natDegree {R A M ι : Type*} [CommRing R]
+    [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    {x : A} {P : R[X]} (hP : P.leadingCoeff ∈ R⁰) (hPx : aeval x P = 0) (v : ι → M) :
+    (span (Algebra.adjoin R {x}) (Set.range v)).restrictScalars R ≤
+      saturation R⁰
+        (span R (Set.range fun ij : Fin P.natDegree × ι ↦ x ^ (ij.1 : ℕ) • v ij.2)) := by
+  intro y hy
+  obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hy
+  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  obtain ⟨r, hr, hra⟩ := mem_saturation_iff.mp
+    (adjoin_le_saturation_span_range_natDegree hP hPx (a j).property)
+  refine mem_saturation_iff.mpr ⟨r, hr, ?_⟩
+  dsimp only
+  rw [Subalgebra.smul_def, ← smul_assoc]
+  simpa only [Set.range_smul_range] using
+    smul_mem_span_smul_of_mem hra (Set.mem_range_self (f := v) j)

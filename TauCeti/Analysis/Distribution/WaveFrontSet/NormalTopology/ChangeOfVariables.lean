@@ -16,7 +16,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Fourier.NonstationaryPhase.Basic
 import TauCeti.Analysis.LocallyConvex.DominatedSeries
-import TauCeti.Analysis.Normed.Module.Cone
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Continuity of changes of variables in the normal topology
@@ -601,7 +601,7 @@ private theorem exists_seminorm_localFourier_le
         u.toDistribution).localFourier j.cutoff ξ‖ ≤ p u := by
   rcases j.cone.eq_empty_or_nonempty with hV | ⟨ξ₀, hξ₀⟩
   · exact ⟨0, continuous_const, fun u ξ hξ ↦ by simp [hV] at hξ⟩
-  have hV0 := j.isClosed_cone.zero_mem_of_smul_mem j.smul_mem_cone hξ₀
+  have hV0 := (TauCeti.isConic_iff.2 j.smul_mem_cone).zero_mem j.isClosed_cone ⟨_, hξ₀⟩
   -- Around each point of the support of the cutoff, a neighbourhood with the local estimate.
   have hloc (x : tsupport (j.cutoff : E → ℂ)) := exists_mem_nhds_forall_exists_seminorm_le
     (he := he) (he' := he') (hU := hU) (hUΩ := hUΩ) hΓ hcone hΓ0 j.isClosed_cone hV0 j.smul_mem_cone

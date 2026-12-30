@@ -125,8 +125,8 @@ section ArtinMap
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- **The Weil norm of an Artin symbol is the inverse absolute value**: `‖Art(x)‖ = |x|_K⁻¹` for
-every `x ∈ Kˣ`, in every characteristic. In characteristic zero `localWeilArtinEquiv K x` is
-`weilArtinMap K x` (`localWeilArtinEquiv_apply`), so the same formula holds for it. -/
+every `x ∈ Kˣ`, in every characteristic. As `localWeilArtinEquiv K x` is `weilArtinMap K x`
+(`localWeilArtinEquiv_apply`), the same formula holds for it. -/
 theorem coe_weilAbsNormAbelianization_weilArtinMap (x : Kˣ) :
     ((weilAbsNormAbelianization K (weilArtinMap K x) : ℝˣ) : ℝ) =
       ((normalizedAbsoluteValue K (x : K) : ℚ≥0) : ℝ)⁻¹ := by

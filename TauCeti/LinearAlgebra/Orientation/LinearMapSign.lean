@@ -24,6 +24,8 @@ carrying `o` to `o'`, `-1` when it is an isomorphism not carrying `o` to `o'` (t
   transported orientation.
 * `Orientation.linearMapSign_neg_left`, `Orientation.linearMapSign_neg_right`: reversing either
   orientation reverses the sign.
+* `Orientation.linearMapSign_eq_ite_mul_ite_mul`: changing either orientation multiplies the sign
+  by the sign comparing the two orientations.
 * `Orientation.linearMapSign_units_smul_right`: scaling the target orientation by a unit sign
   scales the sign.
 * `Orientation.linearMapSign_map_map`: the sign is unchanged when the map is conjugated by linear
@@ -44,6 +46,8 @@ carrying `o` to `o'`, `-1` when it is an isomorphism not carrying `o` to `o'` (t
 * `Orientation.linearMapSign_comp_of_det_pos`: composing with an endomorphism of the target of
   positive determinant does not change the sign; `Orientation.linearMapSign_prod_smul_smul_of_pos`:
   neither do positive multiples of the components of a map to a product.
+* `Orientation.linearMapSign_mul_abs_det`: the sign of an endomorphism times the absolute value of
+  its determinant is its determinant.
 -/
 
 public section
@@ -203,6 +207,18 @@ theorem linearMapSign_neg_right (hι : Fintype.card ι = finrank R W) :
     exact ite_eq_neg_eq_neg_ite hι
   · rw [linearMapSign_of_not_bijective h, linearMapSign_of_not_bijective h, neg_zero]
 
+/-- **Changing both orientations.** The sign of a map for orientations `o₁` and `o₂` is its sign
+for `o` and `o'`, multiplied by the signs comparing `o₁` with `o` and `o₂` with `o'`, when the index
+type has the dimension of both spaces. -/
+theorem linearMapSign_eq_ite_mul_ite_mul (hW : Fintype.card ι = finrank R W)
+    (hV : Fintype.card ι = finrank R V) (o₁ o : Orientation R V ι) (o₂ o' : Orientation R W ι)
+    (L : V →ₗ[R] W) [Decidable (o₁ = o)] [Decidable (o₂ = o')] :
+    linearMapSign o₁ o₂ L =
+      (if o₁ = o then 1 else -1) * (if o₂ = o' then 1 else -1) * linearMapSign o o' L := by
+  rcases o₁.eq_or_eq_neg_of_card_eq_finrank o hV with rfl | rfl <;>
+    rcases o₂.eq_or_eq_neg_of_card_eq_finrank o' hW with rfl | rfl <;>
+    simp [linearMapSign_neg_left hW, linearMapSign_neg_right hW, (Module.Ray.ne_neg_self _).symm]
+
 /-- **Scaling the target orientation by a unit sign scales the sign**, when the index type has the
 dimension of the target. -/
 theorem linearMapSign_units_smul_right (hι : Fintype.card ι = finrank R W) (u : ℤˣ) :
@@ -269,6 +285,28 @@ theorem linearMapSign_comp_of_det_pos [FiniteDimensional R W] (hι : Fintype.car
   have h := linearMapSign_map_map (o := o) (o' := o') (L := L) (L' := A ∘ₗ L)
     (LinearEquiv.refl R V) (A.equivOfDetNeZero hA.ne') fun _ ↦ rfl
   rwa [Orientation.map_refl, (o'.map_eq_iff_det_pos _ hι).2 hA] at h
+
+/-- **The sign of an endomorphism and its determinant.** When the index type has the dimension of
+`V`, the sign of an endomorphism `L` of `V` relative to a single orientation, times the absolute
+value of its determinant, is its determinant. -/
+theorem linearMapSign_mul_abs_det [FiniteDimensional R V] (hι : Fintype.card ι = finrank R V)
+    (o : Orientation R V ι) (L : V →ₗ[R] V) :
+    (linearMapSign o o L : R) * |LinearMap.det L| = LinearMap.det L := by
+  by_cases hL : Bijective L
+  · have h := o.map_eq_iff_det_pos (LinearEquiv.ofBijective L hL) hι
+    rw [show ((LinearEquiv.ofBijective L hL : V ≃ₗ[R] V) : V →ₗ[R] V) = L from
+      LinearMap.ext (LinearEquiv.ofBijective_apply L)] at h
+    have hdet : LinearMap.det L ≠ 0 := (LinearEquiv.ofBijective L hL).isUnit_det'.ne_zero
+    rw [linearMapSign_of_bijective hL]
+    split_ifs with h'
+    · rw [abs_of_pos (h.1 h')]
+      simp
+    · rw [abs_of_neg (lt_of_le_of_ne (not_lt.1 fun h0 ↦ h' (h.2 h0)) hdet)]
+      simp
+  · have hdet : LinearMap.det L = 0 := by
+      by_contra hdet
+      exact hL (L.equivOfDetNeZero hdet).bijective
+    simp [hdet]
 
 /-- **Positive multiples of the components do not change the sign**: when the index type has the
 dimension of the target, the sign of `v ↦ (a L v, b L' v)` for `a, b > 0` is that of

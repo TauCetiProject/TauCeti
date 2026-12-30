@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Frobenius.Twist
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Frobenius morphisms are integral universal homeomorphisms
@@ -30,6 +33,10 @@ change `X' ⟶ Y'` of `f`, the morphism `Y' ⟶ X'` induced by `F^n_{Y'}` and `g
 up to Frobenius on both sides; since Frobenius is the identity on points, the two maps are mutually
 inverse continuous maps of underlying spaces.
 
+An integral morphism which is locally of finite type is finite. So the relative Frobenius of a
+scheme `X` locally of finite type over `S`, and its iterates, are finite; they are moreover locally
+of finite presentation if `X` is so over `S`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.universally_isHomeomorph_of_comp_eq_iterateFrobenius`: a morphism
@@ -48,6 +55,13 @@ inverse continuous maps of underlying spaces.
 * `AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_relativeFrobenius` and
   `AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_iterateRelativeFrobenius`: class
   instances for relative Frobenius and its iterates.
+* `AlgebraicGeometry.Scheme.Hom.isFinite_relativeFrobenius` and
+  `AlgebraicGeometry.Scheme.Hom.isFinite_iterateRelativeFrobenius`: the relative Frobenius of a
+  morphism locally of finite type and its iterates are finite.
+* `AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_relativeFrobenius` and
+  `AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_iterateRelativeFrobenius`: the relative
+  Frobenius of a morphism locally of finite presentation and its iterates are locally of finite
+  presentation.
 
 ## References
 
@@ -78,17 +92,7 @@ theorem universally_isHomeomorph_of_comp_eq_iterateFrobenius {f : X ⟶ Y} (g : 
     (hgf : g ≫ f = Y.iterateFrobenius p hY n) :
     (topologically @IsHomeomorph).universally f := by
   intro X' Y' i₁ i₂ f' h
-  have hY' : (p : Γ(Y', ⊤)) = 0 := natCast_eq_zero_of_hom i₂ hY
-  have hX' : (p : Γ(X', ⊤)) = 0 := natCast_eq_zero_of_hom f' hY'
-  -- the morphism `Y' ⟶ X'` with components `F^n_{Y'}` and `i₂ ≫ g` inverts `f'` up to Frobenius
-  let s : Y' ⟶ X' := h.lift (Y'.iterateFrobenius p hY' n) (i₂ ≫ g) <| by
-    rw [Category.assoc, hgf, iterateFrobenius_naturality hY' hY]
-  have hsf : s ≫ f' = Y'.iterateFrobenius p hY' n := h.lift_fst _ _ _
-  have hfs : f' ≫ s = X'.iterateFrobenius p hX' n := by
-    refine h.hom_ext ?_ ?_
-    · rw [Category.assoc, hsf, iterateFrobenius_naturality hX' hY']
-    · rw [Category.assoc, h.lift_snd, ← Category.assoc, h.w, Category.assoc, hfg,
-        iterateFrobenius_naturality hX' (natCast_eq_zero_of_hom f hY)]
+  obtain ⟨s, hfs, hsf⟩ := h.exists_comp_eq_iterateFrobenius hfg hgf
   refine isHomeomorph_iff_exists_inverse.2 ⟨f'.continuous, s, fun x ↦ ?_, fun y ↦ ?_,
     s.continuous⟩
   · rw [← Scheme.Hom.comp_apply, hfs, iterateFrobenius_apply]
@@ -154,6 +158,35 @@ perfectness hypothesis on the base. -/
 instance isUniversalHomeomorphism_relativeFrobenius :
     IsUniversalHomeomorphism (π.relativeFrobenius p hS) :=
   ⟨universally_isHomeomorph_relativeFrobenius π p hS⟩
+
+/-- **The iterated relative Frobenius of a morphism locally of finite type is finite.** -/
+instance isFinite_iterateRelativeFrobenius [LocallyOfFiniteType π] (n : ℕ) :
+    IsFinite (π.iterateRelativeFrobenius p hS n) := by
+  refine (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr ⟨inferInstance, ?_⟩
+  have : LocallyOfFiniteType (π.iterateRelativeFrobenius p hS n ≫ pullback.snd _ _) := by
+    rwa [iterateRelativeFrobenius_snd]
+  exact locallyOfFiniteType_of_comp _ (pullback.snd _ _)
+
+/-- **The relative Frobenius of a morphism locally of finite type is finite.** -/
+instance isFinite_relativeFrobenius [LocallyOfFiniteType π] :
+    IsFinite (π.relativeFrobenius p hS) := by
+  rw [← iterateRelativeFrobenius_one]
+  infer_instance
+
+/-- The iterated relative Frobenius of a morphism locally of finite presentation is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_iterateRelativeFrobenius [LocallyOfFinitePresentation π]
+    (n : ℕ) : LocallyOfFinitePresentation (π.iterateRelativeFrobenius p hS n) := by
+  have : LocallyOfFinitePresentation (π.iterateRelativeFrobenius p hS n ≫ pullback.snd _ _) := by
+    rwa [iterateRelativeFrobenius_snd]
+  exact locallyOfFinitePresentation_of_comp _ (pullback.snd _ _)
+
+/-- The relative Frobenius of a morphism locally of finite presentation is locally of finite
+presentation. -/
+instance locallyOfFinitePresentation_relativeFrobenius [LocallyOfFinitePresentation π] :
+    LocallyOfFinitePresentation (π.relativeFrobenius p hS) := by
+  rw [← iterateRelativeFrobenius_one]
+  infer_instance
 
 end Hom
 

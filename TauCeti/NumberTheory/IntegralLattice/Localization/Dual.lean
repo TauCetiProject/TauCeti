@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Dual.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # Localization commutes with integral lattice duality
@@ -95,9 +96,7 @@ theorem isBaseChange_localizationDualToCompletion :
 theorem localizationDualToCompletion_injective :
     Function.Injective (L.localizationDualToCompletion p) := by
   let : HasUniqueDiv V := .of_module_rat V
-  exact (LinearMap.injective_iff_tensorProduct_mk_injective
-    (L.isBaseChange_localizationDualToCompletion p).liftBaseChange_injective).mpr
-    (Module.Flat.tensorProduct_mk_injective ℤ_[p] (L.LocalDualCarrier p) ℚ_[p])
+  exact (L.isBaseChange_localizationDualToCompletion p).injective_of_flat
 
 /-- The localization at `p` of the inclusion of the carrier of `L` in its dual carrier. -/
 noncomputable def localCarrierToDual : L.LocalCarrier p →ₗ[ℤ_[p]] L.LocalDualCarrier p :=

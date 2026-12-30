@@ -55,7 +55,9 @@ almost everywhere, for a constant `a` depending on the ball. The main results:
   most `B ‖f‖_∞` by Hörmander's condition in the first variable
   (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_left_le`). In particular, for `f ∈ L²` that is
   also essentially bounded, `T f` has bounded mean oscillation
-  (`TauCeti.HasStandardKernel.bmoSeminorm_le`, `TauCeti.HasStandardKernel.memBMO`).
+  (`TauCeti.HasStandardKernel.bmoSeminorm_le`, `TauCeti.HasStandardKernel.memBMO`). When
+  `‖T‖ ≤ A` and the kernel constant is `C A`, the bound reads `‖g‖_{BMO} ≤ D A ‖f‖_∞` with `D`
+  depending only on `C`, `δ` and `V` (`TauCeti.exists_bmoSeminorm_le_mul_of_isApplyModConst`).
 
 ## References
 
@@ -548,6 +550,32 @@ theorem memBMO (hg : IsApplyModConst T K f g) (h : HasStandardKernel T K C δ)
       hf.eLpNorm_lt_top⟩
 
 end IsApplyModConst
+
+variable [CompleteSpace F] in
+/-- **Calderón–Zygmund operators map `L^∞` to BMO, linearly in the constants.** Given `C` and `δ`,
+there is a constant `D` with the following property. Let `T` be an operator with `‖T‖ ≤ A` and a
+standard kernel `K` with constant `C A` and exponent `δ`, let `f` be essentially bounded, and let
+`g` represent `T f` modulo constants. Then `‖g‖_{BMO} ≤ D A ‖f‖_∞`. -/
+theorem exists_bmoSeminorm_le_mul_of_isApplyModConst (C : ℝ≥0) (δ : ℝ) :
+    ∃ D : ℝ≥0, ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+      (K : V → V → ℂ) {A : ℝ≥0}, ‖T‖ ≤ A → HasStandardKernel T K (C * A) δ →
+      ∀ {f g : V → F}, MemLp f ∞ volume → IsApplyModConst T K f g →
+        bmoSeminorm g volume ≤ D * A * eLpNorm f ∞ volume := by
+  set D : ℝ≥0∞ := 2 * ((2 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) +
+    C * volume (ball (0 : V) 1) * ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)))
+  have hD : D ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.add_ne_top.2
+    ⟨ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top),
+      HasStandardKernel.coe_mul_volume_ball_mul_ofReal_ne_top V C δ⟩)
+  refine ⟨D.toNNReal, fun T K {A} hTA hTK {f g} hf hg ↦ ?_⟩
+  have hT : ‖T‖ₑ ≤ A := by
+    rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal hTA
+  refine (hg.bmoSeminorm_le hTK hf).trans ?_
+  rw [ENNReal.coe_toNNReal hD, ENNReal.coe_mul]
+  gcongr ?_ * _
+  calc _ ≤ 2 * ((2 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * A + C * A * volume (ball (0 : V) 1) *
+        ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1))) := by gcongr
+    _ = D * A := by simp only [D]; ring
 
 namespace HasStandardKernel
 

@@ -53,6 +53,11 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 
 ## Main results
 
+* `MvPowerSeries.mapLinearMap_zero`, `MvPowerSeries.mapLinearMap_add`,
+  `MvPowerSeries.mapLinearMap_smul`, `MvPowerSeries.mapLinearMap_comp`: `mapLinearMap σ g` is linear
+  and functorial in `g`.
+* `PowerSeries.coeff_mapLinearMap`: the coefficients of `mapLinearMap Unit g F` for a power series
+  `F` in one variable.
 * `MvPowerSeries.instModuleFinite` and `PowerSeries.instModuleFinite`: if `S` is finite over `R`,
   then `S⟦σ⟧` is finite over `R⟦σ⟧` and `S⟦X⟧` is finite over `R⟦X⟧`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
@@ -121,6 +126,36 @@ theorem coeff_mapLinearMap {A B : Type*} [Semiring A] [Module R A] [Semiring B] 
     (g : A →ₗ[R] B) (F : MvPowerSeries σ A) (n : σ →₀ ℕ) :
     coeff n (mapLinearMap σ g F) = g (coeff n F) :=
   (rfl)
+
+section MapLinearMap
+
+variable {A B D : Type*} [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B]
+  [AddCommMonoid D] [Module R D]
+
+/-- Applying the zero map to every coefficient gives the zero series. -/
+@[simp]
+theorem mapLinearMap_zero : mapLinearMap σ (0 : A →ₗ[R] B) = 0 :=
+  (rfl)
+
+/-- Applying a linear map to every coefficient is additive in the map. -/
+@[simp]
+theorem mapLinearMap_add (g h : A →ₗ[R] B) :
+    mapLinearMap σ (g + h) = mapLinearMap σ g + mapLinearMap σ h :=
+  (rfl)
+
+/-- Applying a linear map to every coefficient commutes with scalar multiplication of the map. -/
+@[simp]
+theorem mapLinearMap_smul {T : Type*} [Semiring T] [Module T B] [SMulCommClass R T B] (c : T)
+    (g : A →ₗ[R] B) (F : MvPowerSeries σ A) :
+    mapLinearMap σ (c • g) F = c • mapLinearMap σ g F :=
+  (rfl)
+
+/-- Applying a composition of linear maps to every coefficient is applying one after the other. -/
+theorem mapLinearMap_comp (h : B →ₗ[R] D) (g : A →ₗ[R] B) :
+    mapLinearMap σ (h ∘ₗ g) = mapLinearMap σ h ∘ₗ mapLinearMap σ g :=
+  (rfl)
+
+end MapLinearMap
 
 /-- If `S` is finite over `R`, then `S⟦σ⟧` is finite over `R⟦σ⟧`. -/
 instance instModuleFinite [Module.Finite R S] :
@@ -269,6 +304,15 @@ variable {R : Type*} [CommSemiring R] {S : Type*} [CommSemiring S] [Algebra R S]
 /-- If `S` is finite over `R`, then `S⟦X⟧` is finite over `R⟦X⟧`. -/
 instance instModuleFinite [Module.Finite R S] : Module.Finite R⟦X⟧ S⟦X⟧ :=
   MvPowerSeries.instModuleFinite (σ := Unit)
+
+/-- The coefficients of `mapLinearMap Unit g F` are the images under `g` of those of the power
+series `F` in one variable. -/
+@[simp]
+theorem coeff_mapLinearMap {A B : Type*} [Semiring A] [Module R A] [Semiring B] [Module R B]
+    (g : A →ₗ[R] B) (F : A⟦X⟧) (n : ℕ) :
+    coeff n (MvPowerSeries.mapLinearMap Unit g F) = g (coeff n F) := by
+  have h : Finsupp.single () n () = n := Finsupp.single_eq_same
+  rw [coeff_def h, coeff_def h, MvPowerSeries.coeff_mapLinearMap]
 
 section FiniteFree
 

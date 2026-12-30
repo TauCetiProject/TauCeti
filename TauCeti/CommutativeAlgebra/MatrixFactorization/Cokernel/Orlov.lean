@@ -161,7 +161,7 @@ theorem singularityEquivalenceQuotient_functor (hw : w ∈ nonZeroDivisors S) (d
       toSingularityCategory.{v, u} (S ⧸ Ideal.span {w}) :=
   (rfl)
 
-/-- **Buchweitz's equivalence is triangulated**, for Happel's triangulation of
+/-- **Buchweitz's equivalence is triangulated**, for the triangulation of
 `stable(Gproj-S/(w))` and the Verdier-quotient triangulation of `D_sg(mod-S/(w))`. -/
 theorem singularityEquivalenceQuotient_isTriangulated (hw : w ∈ nonZeroDivisors S) (d : ℕ)
     (hd : ∀ N : ModuleCat.{u} S, HasProjectiveDimensionLE N d) :

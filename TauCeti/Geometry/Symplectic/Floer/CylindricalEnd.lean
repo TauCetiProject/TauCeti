@@ -439,9 +439,7 @@ theorem exists_pos_forall_norm_fderiv_le_of_setLIntegral_le
   have hE' : ∫⁻ y in Ioo (z₀.re - r) (z₀.re + r) ×ℂ Icc 0 1,
       ENNReal.ofReal (‖fderiv ℝ u y 1‖ ^ 2) ≤ ENNReal.ofReal (δ / 4) := by
     simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using hE
-  have hEb := hper'.setIntegral_ball_le_two_mul (fun _ ↦ sq_nonneg _) hr2 subset_rfl
-    (by linarith) ((hcont.mono ball_subset_closedBall).norm.pow 2 |>.aestronglyMeasurable
-      measurableSet_ball) hE'
+  have hEb := hper'.setIntegral_ball_le_two_mul hr2 subset_rfl (by linarith) hE'
   -- The mean-value inequality bounds `∂ₛu`, and the equation bounds `du`.
   have hmv := hmean hr.le (by linarith) (hu.mono (ball_subset_closedBall.trans hball)) hcont
     (fun y hy ↦ hCR y (hball (ball_subset_closedBall hy)))
@@ -555,6 +553,46 @@ theorem exists_pos_forall_mul_norm_sq_le_and_norm_le (hK : IsCompact K)
     ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, hx⟩
   rw [← hJper.apply_fract t]
   exact ⟨by simpa [Jc] using hJc _ hp v, by simpa [Jc] using (Jc _).le_of_opNorm_le (hM _ hp) v⟩
+
+/-- **The energy density of a Floer solution is at most a multiple of `‖∂_s u‖²`.** For a
+`1`-periodic family `J_t(x)`, continuous on `ℝ × K` for a compact `K`, there is a constant `c` such
+that at every point `z` where a map `u` has its value in `K` and solves the Floer equation
+`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0`, its energy density is at most `c ‖∂_s u(z)‖²`. -/
+theorem exists_forall_ofReal_floerEnergyDensity_le (hK : IsCompact K)
+    (hJ : ContinuousOn (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (univ ×ˢ K))
+    (hJper : Periodic J 1) :
+    ∃ c : ℝ≥0, ∀ (H : ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ), u z ∈ K →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V) →
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
+        c * ‖fderiv ℝ u z (1, 0)‖ₑ ^ 2 := by
+  -- By periodicity, `J` is bounded on `ℝ × K` by its bound on the compact set `[0, 1] × K`.
+  obtain ⟨C, hC⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
+    (hJ.mono (prod_mono (subset_univ (Icc (0 : ℝ) 1)) le_rfl))
+  set c : ℝ≥0 := ‖ω.toBilinForm.toContinuousBilinearMap‖₊ * C.toNNReal
+  refine ⟨c, fun H u z huK hufl ↦ ?_⟩
+  set v := fderiv ℝ u z (1, 0)
+  have hv : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = ω v (J z.2 (u z) v) := by
+    rw [floerEnergyDensity_eq_of_isComplexLinearMap ω hufl,
+      perturbedFDeriv_apply_stdComplexLineReal, hamiltonianVectorField_const, Pi.zero_apply,
+      sub_zero, stdComplexLineReal_eq]
+  have hle : ω v (J z.2 (u z) v) ≤ c * ‖v‖ ^ 2 := by
+    have h₁ := (le_abs_self _).trans (ω.abs_apply_le_opNorm_mul_norm_mul_norm v (J z.2 (u z) v))
+    have hp : (Int.fract z.2, u z) ∈ Icc (0 : ℝ) 1 ×ˢ K :=
+      ⟨⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, huK⟩
+    have h₂ : ‖J z.2 (u z) v‖ ≤ C.toNNReal * ‖v‖ := by
+      rw [← hJper.apply_fract z.2]
+      refine le_trans ?_ (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg v))
+      simpa using (LinearMap.toContinuousLinearMap
+        (J (Int.fract z.2) (u z)).toLinearMap).le_of_opNorm_le (hC _ hp) v
+    calc _ ≤ ‖ω.toBilinForm.toContinuousBilinearMap‖ * ‖v‖ * (C.toNNReal * ‖v‖) :=
+          h₁.trans (by gcongr)
+      _ = c * ‖v‖ ^ 2 := by simp only [c, NNReal.coe_mul, coe_nnNorm]; ring
+  rw [hv]
+  refine (ENNReal.ofReal_le_ofReal hle).trans_eq ?_
+  rw [ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+    ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]
 
 /-- With `1`-periodic data, the Floer equation over one period `S × [0, 1]` of a part `S × ℝ` of
 the cylinder, for an open set `S` of `s`-values, holds on all of `S × ℝ`. -/

@@ -310,6 +310,12 @@ abbrev grading (m : M) : Submodule ℤ (GradedCentralRing φ) :=
 noncomputable instance : GradedRing (grading φ) :=
   DirectSum.instGradedAlgebraSummand
 
+omit [AddMonoid M] [φ.LaxMonoidal] in
+/-- The morphisms `𝟙_ C ⟶ φ m` are homogeneous elements of the graded central ring. -/
+lemma isHomogeneousElem_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
+    SetLike.IsHomogeneousElem (grading φ) (of φ m f) :=
+  ⟨m, DirectSum.of_mem_summand (R := ℤ) (M := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) m f⟩
+
 end Ring
 
 section GradeZero
@@ -336,6 +342,11 @@ noncomputable def gradeZeroRingEquiv : End (𝟙_ C) ≃+* grading φ 0 :=
 @[simp]
 lemma coe_gradeZeroRingEquiv (r : End (𝟙_ C)) :
     (gradeZeroRingEquiv φ r : GradedCentralRing φ) = scalarRingHom φ r := (rfl)
+
+/-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the degree-zero part of the graded central ring
+is commutative, like the central ring. -/
+instance isMulCommutative_grading_zero : IsMulCommutative (grading φ 0) :=
+  (gradeZeroRingEquiv φ).surjective.isMulCommutative
 
 /-- The scalar of a morphism `f : 𝟙_ C ⟶ φ 0`, as an element of degree zero, is `f` followed by the
 inverse of the unit map. -/

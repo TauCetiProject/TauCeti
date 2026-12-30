@@ -62,8 +62,9 @@ which carries the Jacobian `|det Dκ⁻¹|` (`TestFunction.pushforwardCLM`), giv
   in a field `𝕜` between `ℝ` and `ℂ`, and the components are those of `T` read as a complex
   functional (`Bundle.Trivialization.chartComponent_algebraMap_postcomp`). The components of the
   conjugate of `T` are the conjugates of those of `T`
-  (`Bundle.Trivialization.chartComponent_conj_postcomp`), so for real `T` they are fixed by complex
-  conjugation (`Bundle.Trivialization.mapCLM_conj_chartComponent`).
+  (`Bundle.Trivialization.chartComponent_conj_postcomp`), so when conjugation fixes the values of
+  `T`, for instance for real `T`, they are fixed by complex conjugation
+  (`Bundle.Trivialization.mapCLM_conj_chartComponent`).
 * `Bundle.Trivialization.isVanishingOn_chartComponent`,
   `Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: the components of `T`
   vanish where `T` does, so over the chart target they are supported in the chart image of the
@@ -94,7 +95,7 @@ public section
 noncomputable section
 
 open Set Filter Function TopologicalSpace Complex Distribution ContinuousLinearMap
-open scoped Manifold ContDiff Distributions Topology CompactConvergenceCLM
+open scoped Manifold ContDiff Distributions Topology CompactConvergenceCLM ComplexConjugate
 
 /-! ### Changes of chart and frame for test functions -/
 
@@ -252,24 +253,28 @@ theorem chartComponent_sub (T T' : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
   ext φ
   simp
 
-/-- The components of a real functional are real distributions: complex conjugation fixes
-them. -/
+/-- If complex conjugation fixes the values of `T`, for instance those of a real functional, then
+it fixes the components of `T`: they are real distributions when `T` is real. -/
 @[simp]
-theorem mapCLM_conj_chartComponent (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem mapCLM_conj_chartComponent (h𝕜 : ∀ a : 𝕜, conj (algebraMap 𝕜 ℂ a) = algebraMap 𝕜 ℂ a)
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     mapCLM conjCLE.toContinuousLinearMap (t.chartComponent c hc hct T v) =
       t.chartComponent c hc hct T v := by
   ext φ
-  simp
+  simp [h𝕜]
 
-/-- The components of `T` do not depend on the field `T` is taken to have values in: they are
-those of `T` read as a complex functional. -/
-theorem chartComponent_algebraMap_postcomp (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
+/-- The components of `T` do not depend on the field `T` is taken to have values in: they do not
+change when `T` is read with values in a larger field `𝕜'`, for instance as a complex
+functional. -/
+theorem chartComponent_algebraMap_postcomp {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜']
+    [NormedAlgebra 𝕜' ℂ] [IsScalarTower ℝ 𝕜' ℂ] [NormedAlgebra 𝕜 𝕜'] [IsScalarTower ℝ 𝕜 𝕜']
+    [IsScalarTower 𝕜 𝕜' ℂ] (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct
-        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) v =
+        (((algebraMapCLM 𝕜 𝕜').restrictScalars ℝ).postcompCompactConvergenceCLM _ T) v =
       t.chartComponent c hc hct T v := by
   ext φ
   simp only [chartComponent_apply, postcompCompactConvergenceCLM_apply_apply,
-    coe_restrictScalars', algebraMapCLM_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    coe_restrictScalars', algebraMapCLM_apply, ← IsScalarTower.algebraMap_apply 𝕜 𝕜' ℂ]
 
 /-- The components of the conjugate `s ↦ conj (T s)` of a complex functional are the conjugates of
 its components. -/
@@ -610,7 +615,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 
 /-- For a bundle with model fibre `ℝ`, the component of `T` along `v` is `v` times its component
 along `1`: `Bundle.Trivialization.chartComponent_eq_sum` for the basis `1` of `ℝ`. -/
-theorem chartComponent_eq_smul_chartComponent_one (T : BundleTest I ℝ V →L_c[ℝ] ℝ) (v : ℝ) :
+theorem chartComponent_eq_smul_chartComponent_one {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (T : BundleTest I ℝ V →L_c[ℝ] 𝕜) (v : ℝ) :
     t.chartComponent c hc hct T v = (v : ℂ) • t.chartComponent c hc hct T 1 := by
   simpa using t.chartComponent_eq_sum c hc hct (Module.Basis.singleton (Fin 1) ℝ) T v
 

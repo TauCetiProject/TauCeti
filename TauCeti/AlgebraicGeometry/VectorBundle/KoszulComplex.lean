@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic

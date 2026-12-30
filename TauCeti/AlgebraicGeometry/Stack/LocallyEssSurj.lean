@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.Stack.PointSet
+public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
@@ -34,6 +35,8 @@ in the fpqc topology, for instance the fppf topology, is surjective on points.
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective`: such a
   morphism is fppf-locally essentially surjective.
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.isLocallyEssSurj`: a smooth atlas is fppf-locally
+  essentially surjective.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_of_isLocallyEssSurj`: a
   morphism which is locally essentially surjective for a topology contained in the fpqc topology is
   surjective on points.
@@ -71,18 +74,15 @@ private lemma exists_fiber_of_surjective (g : Y' ⟶ Y)
   let q : Spec (CommRingCat.of (T.residueField t)) ⟶ T := T.fromSpecResidueField t
   let x : Y.FieldValuedObject :=
     ⟨T.residueField t, (Y.map q.op.toLoc).toFunctor.obj z⟩
-  obtain ⟨p, hp⟩ := hs x.toPoint
-  obtain ⟨x', rfl⟩ := FieldValuedObject.toPoint_surjective _ p
-  rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff] at hp
-  obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 hp
+  obtain ⟨L, _, j, x', ⟨e⟩⟩ :=
+    (toPoint_mem_range_pointSetMap_iff_exists_essImage g x).mp (hs x.toPoint)
   let ℓ : Spec (CommRingCat.of L) ⟶ T := Spec.map (CommRingCat.ofHom j) ≫ q
   -- An object of the 2-fibre product over `Spec L` is by definition one of a categorical pullback.
-  refine ⟨L, inferInstance, ℓ, ⟨⟨⟨ℓ⟩⟩, x'.restrict i, ?_⟩, rfl, ?_⟩
+  refine ⟨L, inferInstance, ℓ, ⟨⟨⟨ℓ⟩⟩, x', ?_⟩, rfl, ?_⟩
   · -- The morphism `h_T ⟶ Y` given by `z` sends `ℓ` to the pullback of `z` along `ℓ`.
     rw [Pseudofunctor.yonedaPullbackObj_app]
     exact eqToIso (Pseudofunctor.yonedaPullbackApp_toFunctor_obj _ _ _ _ _) ≪≫
-      Y.compIso q.op (Spec.map (CommRingCat.ofHom j)).op ℓ.op rfl z ≪≫ e.symm ≪≫
-        (g.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x'.obj).symm
+      Y.compIso q.op (Spec.map (CommRingCat.ofHom j)).op ℓ.op rfl z ≪≫ e.symm
   · have h : ℓ default ∈ Set.range q := ⟨_, (Scheme.Hom.comp_apply _ _ _).symm⟩
     rw [T.range_fromSpecResidueField] at h
     rw [Set.range_unique, Set.mem_singleton_iff.1 h]
@@ -207,17 +207,32 @@ theorem pointSetMap_surjective_of_isLocallyEssSurj {J : GrothendieckTopology Sch
   obtain ⟨y, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
   obtain ⟨S, hS, h⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
     (η := g) (J := J) y.obj
-  -- The object lifts over some member of a covering of the spectrum of the field, and hence
-  -- over the residue field of a point of that member.
-  obtain ⟨V, f, hf, v, -⟩ := Scheme.exists_mem_range_of_mem_fpqcTopology (hJ _ hS) default
-  obtain ⟨x, ⟨a⟩⟩ := h (V.fromSpecResidueField v ≫ f) (S.downward_closed hf _)
-  let k : y.K →+* V.residueField v := (Spec.preimage (V.fromSpecResidueField v ≫ f)).hom
-  have hk : V.fromSpecResidueField v ≫ f = Spec.map (CommRingCat.ofHom k) :=
-    (Spec.map_preimage _).symm
-  let x' : Y'.FieldValuedObject := ⟨V.residueField v, x⟩
+  -- The covering contains the spectrum of an extension of the field, over which the object lifts.
+  obtain ⟨L, _, k, hk⟩ := Scheme.exists_field_of_mem_fpqcTopology (hJ _ hS)
+  obtain ⟨x, ⟨a⟩⟩ := h _ hk
+  let x' : Y'.FieldValuedObject := ⟨L, x⟩
   refine ⟨x'.toPoint, ?_⟩
   rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff, FieldValuedObject.related_iff]
-  exact ⟨V.residueField v, inferInstance, RingHom.id _, k, ⟨(x'.map g).restrictIdIso ≪≫ a ≪≫
-    eqToIso (congrArg (fun q ↦ (Y.map q.op.toLoc).toFunctor.obj y.obj) hk)⟩⟩
+  exact ⟨L, inferInstance, RingHom.id _, k, ⟨(x'.map g).restrictIdIso ≪≫ a⟩⟩
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- **Smooth atlases are locally essentially surjective**: every object of a stack `X` with a smooth
+atlas `U ⟶ X` comes from a morphism to `U` locally for the fppf topology. -/
+theorem SmoothAtlas.isLocallyEssSurj
+    {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
+    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
+    a.IsLocallyEssSurj Scheme.fppfTopology :=
+  SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective a
+    (ha.smooth.of_le (Spaces.EtaleLocal.mono fun _ _ g (_ : Smooth g) ↦
+      ⟨inferInstance, inferInstance⟩))
+    ((SchPseudofunctor.pointSetMap_surjective_iff ha.surjective.isRepresentableBySpaces).2
+      ha.surjective)
+
+end TauCeti.AlgebraicGeometry

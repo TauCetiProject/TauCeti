@@ -44,6 +44,8 @@ point `κ = ℶ_κ` of the beth function of uncountable cofinality is a cutoff c
 * `Cardinal.exists_isCutoff_gt`: above every cardinal there is a cutoff cardinal.
 * `Cardinal.not_isCutoff_aleph0`, `Cardinal.not_isCutoff_beth_omega0`: `ℵ₀` and `ℶ_ω` are strong
   limit cardinals that are not cutoff cardinals.
+* `Cardinal.not_exists_isStrongLimit_lt_cof_beth_omega0`: no strong limit below `ℶ_ω` has cofinality
+  above an infinite cardinal.
 
 ## References
 
@@ -133,6 +135,14 @@ theorem not_isCutoff_beth_omega0 : ¬ IsCutoff (ℶ_ ω) := by
   have := h.aleph0_lt_cof_ord
   rw [cof_ord_beth isSuccLimit_omega0, cof_omega0] at this
   exact this.false
+
+/-- For every infinite cardinal `c`, no strong limit cardinal below `ℶ_ω` has cofinality
+greater than `c`. -/
+theorem not_exists_isStrongLimit_lt_cof_beth_omega0 {c : Cardinal.{u}} (hc : ℵ₀ ≤ c) :
+    ¬ ∃ μ < ℶ_ ω, IsStrongLimit μ ∧ c < μ.ord.cof := by
+  rintro ⟨μ, h, hμ, hcof⟩
+  rw [hμ.eq_aleph0_of_lt_beth_omega0 h, ord_aleph0, cof_omega0] at hcof
+  exact hcof.not_ge hc
 
 /-- **Beth fixed points of uncountable cofinality are cutoff cardinals.** If `κ = ℶ_κ`, where `κ`
 indexes the beth function through its initial ordinal, and `κ` has uncountable cofinality, then

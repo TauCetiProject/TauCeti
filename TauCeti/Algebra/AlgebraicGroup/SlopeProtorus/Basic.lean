@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.TypeTags.Hom
 
@@ -47,9 +49,11 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
 * `TauCeti.SlopeProtorus.toConv_scale_natCast_comp`: for a natural number `n`, the homomorphism
-  `n ν` is the `n`-th power of `ν`.
+  `n ν` is the `n`-th power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is the version
+  for a point of `D`.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
-  by `r ≠ 0` is an automorphism.
+  by `r ≠ 0` is an automorphism. So `ν` is determined by `r ν`
+  (`TauCeti.SlopeProtorus.scale_comp_injective`).
 * `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
 * `TauCeti.SlopeProtorus.val_pointsMulEquiv_apply_eq_character`: the `n`-th root in the system of a
   point is its value under the character of slope `1 / n`.
@@ -202,11 +206,32 @@ theorem toConv_scale_natCast_comp {H : Type*} [Semiring H] [Bialgebra R H]
   rw [scale_natCast, DiagonalizableGroup.toConv_mapDomainBialgHom_pow_comp,
     MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_comp]
 
+/-- The multiple `n z` of a point `z` of the slope protorus by a natural number `n` is the `n`-th
+power of `z` in the group of points. -/
+theorem mapDomain_scale_natCast {A : Type*} [CommSemiring A] [Algebra R A] (n : ℕ)
+    (z : WithConv (CoordinateRing R →ₐ[R] A)) :
+    BialgHom.mapDomain (scale R n) z = z ^ n := by
+  rw [← BialgHom.mapDomain_id_pow, ← toConv_scale_natCast, ofConv_toConv]
+
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/
 theorem scale_apply_bijective {r : ℚ} (hr : r ≠ 0) : Function.Bijective (scale R r) := by
   refine Function.bijective_iff_has_inverse.mpr ⟨scale R r⁻¹, fun x ↦ ?_, fun x ↦ ?_⟩ <;>
     rw [← BialgHom.comp_apply, scale_comp_scale] <;> simp [hr]
+
+/-- A homomorphism `ν` from the slope protorus is determined by its multiple `r ν` with `r ≠ 0`. -/
+theorem scale_comp_injective {r : ℚ} (hr : r ≠ 0) {H : Type*} [Semiring H] [Bialgebra R H] :
+    Function.Injective fun ν : H →ₐc[R] CoordinateRing R ↦ (scale R r).comp ν := fun _ _ h ↦
+  BialgHom.ext fun x ↦ (scale_apply_bijective R hr).1 (DFunLike.congr_fun h x)
+
+/-- For `r ≠ 0`, a homomorphism `ν` from the slope protorus is trivial exactly when `r ν` is. -/
+@[simp]
+theorem scale_comp_eq_unitBialgHom_comp_counitBialgHom_iff {r : ℚ} (hr : r ≠ 0) {H : Type*}
+    [Semiring H] [Bialgebra R H] {ν : H →ₐc[R] CoordinateRing R} :
+    (scale R r).comp ν =
+        (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) ↔
+      ν = (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) :=
+  (scale_comp_injective R hr).eq_iff' (BialgHom.comp_unitBialgHom_comp_counitBialgHom _)
 
 /-! ### Characters -/
 
@@ -243,7 +268,7 @@ theorem character_zero : character R 0 =
     (Bialgebra.unitBialgHom R (CoordinateRing R)).comp
       (Bialgebra.counitBialgHom R R[T;T⁻¹]) := by
   refine AddMonoidAlgebra.bialgHom_ext (fun n ↦ ?_) (Subsingleton.elim _ _)
-  simp [MonoidAlgebra.one_def]
+  simp
 
 /-- Multiplication by `r` on the slope protorus multiplies the slope of a character by `r`. -/
 @[simp]
@@ -272,6 +297,21 @@ a nonzero slope. -/
 theorem character_comp_injective {q : ℚ} (hq : q ≠ 0) {H : Type*} [Semiring H] [Bialgebra R H] :
     Function.Injective fun l : H →ₐc[R] R[T;T⁻¹] ↦ (character R q).comp l := fun _ _ h ↦
   BialgHom.ext fun x ↦ character_apply_injective R hq (DFunLike.congr_fun h x)
+
+/-- The coordinate map of a character of nonzero slope has a linear left inverse. -/
+theorem exists_comp_character_eq_id {q : ℚ} (hq : q ≠ 0) :
+    ∃ ρ : CoordinateRing R →ₗ[R] R[T;T⁻¹],
+      ρ ∘ₗ (character R q : R[T;T⁻¹] →ₐ[R] CoordinateRing R).toLinearMap = .id := by
+  have hinj := (AddMonoidHom.toMultiplicative_injective_iff (zmultiplesHom ℚ q)).mpr
+    (smul_left_injective ℤ hq)
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  refine ⟨(e.symm : _ ≃ₐ[R] _).toLinearMap ∘ₗ MonoidAlgebra.comapDomainLinearMap _ hinj,
+    LinearMap.ext fun x ↦ ?_⟩
+  have h := LinearMap.congr_fun
+    (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom _ hinj) (e x)
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom,
+    LinearMap.id_apply] at h
+  simp [character_def, toDiagonalizable_def, e, h]
 
 /-- Characters of different slopes are different. In particular a character whose slope is not an
 integer differs from every character of integral slope. -/
@@ -380,6 +420,15 @@ theorem val_pointsMulEquiv_apply_eq_character (f : WithConv (CoordinateRing R �
       f.ofConv (character R ((n : ℕ) : ℚ)⁻¹ (LaurentPolynomial.T 1)) := by
   simp
 
+/-- The character of slope `q` sends a point `z` of `D` to the unit `z([q])`. -/
+theorem multiplicativeGroupPointsMulEquiv_mapDomain_character (q : ℚ)
+    (z : WithConv (CoordinateRing R →ₐ[R] A)) :
+    MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain (character R q) z) =
+      DiagonalizableGroup.pointsMulEquiv (R := R) z (ofAdd q) := by
+  refine Units.ext ?_
+  rw [← MultiplicativeGroup.ofConv_T_one, BialgHom.mapDomain_apply_apply]
+  simp
+
 /-- The point of `D` of a compatible system of roots `u` takes the value `uₙ ^ k` at `[k / n]`. -/
 @[simp]
 theorem ofConv_pointsMulEquiv_symm_single (u : compatibleRoots Aˣ) (n : ℕ+) (k : ℤ) :
@@ -393,6 +442,31 @@ theorem val_pointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra R B] (
     ((pointsMulEquiv R B (AlgHom.mapValue φ f) : ℕ+ → Bˣ) n : B) =
       φ ((pointsMulEquiv R A f : ℕ+ → Aˣ) n : A) := by
   simp
+
+variable (R) in
+/-- If the units of `A` form a divisible group, then the values of `[1]` and `[1 / n]`
+at an `A`-point can be prescribed precisely when the latter is a unit whose `n`-th power
+is the former. -/
+theorem exists_algHom_apply_single_inv_natCast_iff
+    [IsRootableBy Aˣ ℕ] (n : ℕ+) (q a : A) :
+    (∃ f : CoordinateRing R →ₐ[R] A, f (MonoidAlgebra.single (ofAdd 1) 1) = q ∧
+      f (MonoidAlgebra.single (ofAdd ((n : ℕ) : ℚ)⁻¹) 1) = a) ↔
+      IsUnit a ∧ a ^ (n : ℕ) = q := by
+  constructor
+  · rintro ⟨f, rfl, rfl⟩
+    let s := pointsMulEquiv R A (toConv f)
+    exact ⟨by simpa [s] using (s.val n).isUnit,
+      by simpa [s] using compatibleRoots.coe_val_pow_eq_val_one s n⟩
+  · rintro ⟨ha, rfl⟩
+    obtain ⟨s, hs⟩ := compatibleRoots.surjective_eval n ha.unit
+    let F := (pointsMulEquiv R A).symm s
+    have hF (i : ℕ+) :
+        F.ofConv (MonoidAlgebra.single (ofAdd ((i : ℕ) : ℚ)⁻¹) 1) = (s.val i : A) := by
+      rw [← val_pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+    have hsn : (s.val n : A) = a := (congrArg Units.val hs).trans ha.unit_spec
+    refine ⟨F.ofConv, ?_, (hF n).trans hsn⟩
+    rw [← hsn, compatibleRoots.coe_val_pow_eq_val_one]
+    simpa using hF 1
 
 end Points
 

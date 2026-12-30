@@ -21,6 +21,8 @@ generation of ample twists `L^{⊗n} ⊗ K`.
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.IsGloballyGenerated.tensorProduct`: `L ⊗ K` is
   globally generated when `L` and `K` are;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.iSup_nonvanishingLocus_tensorProduct_eq_top`: the
+  products `s i ⊗ t j` of two families of sections without common zero have no common zero;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.IsGloballyGenerated.tensorPow`: `L^{⊗n}` is globally
   generated when `L` is.
 
@@ -50,6 +52,20 @@ theorem IsGloballyGenerated.tensorProduct {L K : InvertibleSheaf X} (hL : L.IsGl
   have : Epi e.hom := @IsIso.epi_of_iso _ _ _ _ _ (Iso.isIso_hom e)
   exact isGloballyGenerated_iff_nonempty_generatingSections.mpr
     ⟨(σ.tensor (R := X.sheaf) τ).ofEpi e.hom⟩
+
+/-- If the sections `s i` of `L` have no common zero and the sections `t j` of `M` have none, then
+the products `s i ⊗ t j` have none. -/
+theorem iSup_nonvanishingLocus_tensorProduct_eq_top {ι κ : Type*}
+    {L M : InvertibleSheaf X} {s : ι → Γ(L.obj, ⊤)} {t : κ → Γ(M.obj, ⊤)}
+    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (ht : ⨆ j, M.obj.nonvanishingLocus (t j) = ⊤) :
+    ⨆ p : ι × κ, (L.tensorProduct M).obj.nonvanishingLocus ((tensorProductObjIso L M).inv.app ⊤
+      (Scheme.Modules.tmulRight L.obj (t p.2) (s p.1))) = ⊤ := by
+  have h (p : ι × κ) : (L.tensorProduct M).obj.nonvanishingLocus
+      ((tensorProductObjIso L M).inv.app ⊤ (Scheme.Modules.tmulRight L.obj (t p.2) (s p.1))) =
+        L.obj.nonvanishingLocus (s p.1) ⊓ M.obj.nonvanishingLocus (t p.2) :=
+    (Scheme.Modules.nonvanishingLocus_hom_app (tensorProductObjIso L M).symm _).trans
+      (Scheme.Modules.nonvanishingLocus_tmulRight _ _)
+  simp_rw [h, iSup_prod, ← inf_iSup_eq, ht, inf_top_eq, hs]
 
 /-- Every tensor power of a globally generated line bundle is globally generated. -/
 theorem IsGloballyGenerated.tensorPow {L : InvertibleSheaf X} (hL : L.IsGloballyGenerated)

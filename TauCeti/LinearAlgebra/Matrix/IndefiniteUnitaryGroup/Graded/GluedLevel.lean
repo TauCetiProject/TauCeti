@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGluedBasis
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.GluedBasis
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
-# Extensions of unitary matrices in the odd glued basis
+# Extensions of unitary matrices in the glued basis
 
 Let `H` be a matrix on `X ⊕ Unit` whose last column, last row and last diagonal defect are
 divisible by `star p`, `p` and `p * star p`: `H (inl i) (inr ()) = star p * c i`,
@@ -24,6 +24,9 @@ the identity on the string then has an integral matrix in the odd glued basis, w
 (`TauCeti.det_oddGluedExtension`), so for unitary `H` whose last row is congruent to that of `1`
 modulo `p`, with `p` coprime to `star p`, the integral matrix lies in `GL` over the coefficient
 ring (`TauCeti.exists_oddGluedBasis_mul_map_eq`): the extension stabilises the glued lattice.
+The same holds for the glued basis `TauCeti.gradedGluedBasis` of a string of either parity
+(`TauCeti.exists_gradedGluedBasis_mul_map_eq`); for an even string the extension commutes with the
+glued basis (`TauCeti.commute_fromBlocks_evenGluedBasis`) and serves as its own integral matrix.
 
 The construction follows the divided-entry argument behind `New.Grading.inclXFin_mem_stdLevel` in
 `grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of
@@ -97,7 +100,7 @@ theorem det_oddGluedExtension (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) {p : O}
   rw [← det_reindex_self (oddGluedSlotEquiv X), hblocks, det_fromBlocks_zero₂₁, det_one, one_mul,
     det_mul_offDiag_row_eq_det_mul_offDiag_col, ← hH]
 
-variable [CommRing R] [StarRing R]
+variable [CommRing R] [StarMul R]
 
 /-- The middle-block intertwining behind `oddGluedBasis_mul_map_oddGluedExtension`. -/
 private theorem oddGluedExtension_intertwine (f : O →+* R) (u : unitary R) (π : Rˣ) {p : O}
@@ -225,5 +228,61 @@ theorem exists_oddGluedBasis_mul_map_eq (f : O →+* R) (r : ℕ) (u : unitary R
       oddGluedExtension_map_eq_one g H hc ht hw hg hHg]
     simp only [Matrix.map_one _ g.map_zero g.map_one, Matrix.map_zero _ g.map_zero,
       fromBlocks_one]
+
+omit [Fintype X] [DecidableEq X] in
+/-- Read on the string of length `s`, the extension by the identity on the string of length
+`2 * (s / 2)` is the extension by the identity on the string of length `s`. -/
+private theorem fromBlocks_submatrix_gradedGluedEvenEquiv {S : Type*} [Zero S] [One S] {s : ℕ}
+    (hs : Even s) (A : Matrix (X ⊕ Unit) (X ⊕ Unit) S) :
+    (fromBlocks A 0 0 (1 : Matrix (Fin (2 * (s / 2))) (Fin (2 * (s / 2))) S)).submatrix
+      (gradedGluedEvenEquiv X s hs) (gradedGluedEvenEquiv X s hs) = fromBlocks A 0 0 1 := by
+  ext (i | i) (j | j) <;> simp [Matrix.one_apply, Fin.ext_iff]
+
+omit [Fintype X] [DecidableEq X] in
+/-- Read back from the odd gluing layout, the extension by the identity on the string of length
+`2 * (s / 2) + 1` is the extension by the identity on the string of length `s`. -/
+private theorem reindex_fromBlocks_submatrix_gradedGluedOddEquiv {S : Type*} [Zero S] [One S]
+    {s : ℕ} (hs : ¬ Even s) (A : Matrix (X ⊕ Unit) (X ⊕ Unit) S) :
+    (reindex (oddGluedIndexEquiv X (s / 2)) (oddGluedIndexEquiv X (s / 2))
+      (fromBlocks A 0 0 (1 : Matrix (Fin (2 * (s / 2) + 1)) (Fin (2 * (s / 2) + 1)) S))).submatrix
+      (gradedGluedOddEquiv X s hs) (gradedGluedOddEquiv X s hs) = fromBlocks A 0 0 1 := by
+  ext (i | i) (j | j) <;> simp [Matrix.one_apply, Fin.ext_iff]
+
+/-- **Unitary extensions stabilise the glued lattice, for a string of either parity.** If `H` is
+unitary and its last row is congruent to that of `1` modulo `p`, with `p` coprime to `star p`,
+`f p = π` and `f (star p) = star π`, then in the glued basis `gradedGluedBasis X s u a π` the
+extension of `H` by the identity on the string is the image under `f` of a matrix `B` in `GL`
+over `O`. In every reduction where `p * star p` becomes a unit and `H` becomes `1`, so does `B`.
+For even `s`, one can take `B` to be the extension of `H` itself. -/
+theorem exists_gradedGluedBasis_mul_map_eq (f : O →+* R) (s : ℕ) (u : unitary R) (a π : Rˣ)
+    {p : O} (hp : f p = π) (hs : f (star p) = star (π : R)) (hcop : IsCoprime p (star p))
+    {H : Matrix (X ⊕ Unit) (X ⊕ Unit) O} (hH : H ∈ unitaryGroup (X ⊕ Unit) O)
+    (hrow : ∀ j, p ∣ (H - 1) (.inr ()) j) :
+    ∃ B : GL ((X ⊕ Unit) ⊕ Fin s) O,
+      gradedGluedBasis X s u a π * B.val.map f =
+        fromBlocks (H.map f) 0 0 1 * gradedGluedBasis X s u a π ∧
+      ∀ {S : Type*} [CommRing S] (g : O →+* S), IsUnit (g (p * star p)) → H.map g = 1 →
+        B.val.map g = 1 := by
+  by_cases he : Even s
+  · -- The even glued basis commutes with the extension of `H`, which is integral.
+    refine ⟨fromBlocksGL (Unitary.toUnits ⟨H, hH⟩, 1), ?_, fun g _ hg ↦ ?_⟩
+    · -- Push `f` into the blocks, then read the even glued basis on the string of length `s`.
+      simp only [coe_fromBlocksGL, Unitary.val_toUnits_apply, Units.val_one, fromBlocks_map,
+        Matrix.map_zero _ f.map_zero, Matrix.map_one _ f.map_zero f.map_one,
+        gradedGluedBasis_of_even he]
+      simp only [← fromBlocks_submatrix_gradedGluedEvenEquiv he, submatrix_mul_equiv,
+        (commute_fromBlocks_evenGluedBasis (s / 2) u a (H.map f)).eq]
+    · simp [fromBlocks_map, hg]
+  · -- The odd case, read back from the odd gluing layout.
+    obtain ⟨B, hB, hred⟩ := exists_oddGluedBasis_mul_map_eq f (s / 2) u π hp hs hcop hH hrow
+    have hval : (GeneralLinearGroup.reindex O (gradedGluedOddEquiv X s he).symm B).val =
+        B.val.submatrix (gradedGluedOddEquiv X s he) (gradedGluedOddEquiv X s he) := by
+      simp [GeneralLinearGroup.reindex_apply]
+    refine ⟨GeneralLinearGroup.reindex O (gradedGluedOddEquiv X s he).symm B, ?_,
+      fun g hg hHg ↦ ?_⟩
+    · rw [hval, ← submatrix_map, gradedGluedBasis_of_not_even he, submatrix_mul_equiv, hB,
+        ← submatrix_mul_equiv _ _ _ (gradedGluedOddEquiv X s he),
+        reindex_fromBlocks_submatrix_gradedGluedOddEquiv]
+    · rw [hval, ← submatrix_map, hred g hg hHg, submatrix_one_equiv]
 
 end TauCeti

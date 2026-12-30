@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
@@ -25,6 +26,8 @@ modelled on a Banach space.
 
 ## Main results
 
+* `TauCeti.mfderivNorm_mfderiv_eq_norm_mvfderiv`: for a map `f` from a Riemannian manifold into a
+  normed space, `‖mfderiv f x‖` is the operator norm of `mvfderiv I f x`.
 * `TauCeti.apply_le_mfderivNorm_mul`, `TauCeti.mfderivNorm_le_bound`: for compatible continuous
   tangent norms (`TauCeti.IsContinuousTangentNorm`), `‖Df x‖` bounds `Df x`, and it is the least
   such constant.
@@ -43,6 +46,8 @@ modelled on a Banach space.
   `x ↦ ‖mfderiv f x‖` is continuous.
 * `ContMDiffAt.continuousAt_norm_mfderiv`, `ContMDiff.continuous_norm_mfderiv`: the same for the
   operator norms of continuous Riemannian metrics.
+* `ContMDiffAt.continuousAt_norm_mvfderiv`, `ContMDiff.continuous_norm_mvfderiv`: the same for the
+  differential `mvfderiv I f` of a map into a normed space.
 -/
 
 public section
@@ -93,6 +98,25 @@ theorem mfderivNorm_modelSpace (f : E → E')
     mfderivNorm (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E')) (fun _ ↦ normSeminorm ℝ E)
       (fun _ ↦ normSeminorm ℝ E') f Df x = ‖(show E →L[ℝ] E' from Df x)‖ :=
   Seminorm.opNorm_normSeminorm (V := E) (W := E') (Df x)
+
+/-- For a map `f` into a normed space, with the Riemannian norms on the source and the norm of `E'`
+on the target, the norm of the differential along `f` is the operator norm of `mvfderiv I f x`,
+which is `mfderiv I 𝓘(ℝ, E') f x` composed with `NormedSpace.fromTangentSpace`. -/
+theorem mfderivNorm_mfderiv_eq_norm_mvfderiv
+    [RiemannianBundle fun x : M ↦ TangentSpace I x] (f : M → E') (x : M) :
+    mfderivNorm (J := 𝓘(ℝ, E')) (fun x ↦ normSeminorm ℝ (TangentSpace I x))
+      (fun _ ↦ normSeminorm ℝ E') f (fun x ↦ mfderiv I 𝓘(ℝ, E') f x) x = ‖mvfderiv I f x‖ := by
+  refine (mfderivNorm_apply x).trans ?_
+  rw [← Seminorm.opNorm_normSeminorm]
+  -- Read the target through `fromTangentSpace (f x)`, which turns `mfderiv` into `mvfderiv`.
+  refine Eq.trans ?_ (Seminorm.opNorm_comp_comp (e := LinearMap.id) Function.surjective_id
+    (e' := (NormedSpace.fromTangentSpace (f x)).toLinearMap)
+    fun v ↦ (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x v).symm)
+  -- Composing the source norm with `id` and the target norm with `fromTangentSpace` changes
+  -- neither of them.
+  exact congrArg₂ (fun ν ν' ↦ Seminorm.opNorm ν ν' _) (Seminorm.comp_id _).symm
+    (Seminorm.ext fun v ↦ ((Seminorm.comp_apply _ _ v).trans
+      (congrArg _ (NormedSpace.fromTangentSpace_apply (f x) v))).symm)
 
 /-- If `Df x` preserves the norms of tangent vectors, as does the differential of a local isometry,
 then `‖Df x‖ = 1`, provided `ν x` is not zero. -/
@@ -313,6 +337,21 @@ continuous. -/
 theorem _root_.ContMDiff.continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
     Continuous fun x ↦ ‖mfderiv I J f x‖ :=
   continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mfderiv
+
+/-- For a continuous Riemannian metric on the source, the operator norm of the differential
+`mvfderiv I f` of a map `f` into a normed space is continuous at each point where `f` is `C¹`. The
+norm of the target need not come from an inner product. -/
+theorem _root_.ContMDiffAt.continuousAt_norm_mvfderiv {f : M → E'} {x₀ : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, E') 1 f x₀) : ContinuousAt (fun x ↦ ‖mvfderiv I f x‖) x₀ :=
+  (hf.continuousAt_mfderivNorm (isContinuousTangentNorm_norm I M)
+    (isContinuousTangentNorm_modelSpace E')).congr
+      (.of_forall (mfderivNorm_mfderiv_eq_norm_mvfderiv f))
+
+/-- For a continuous Riemannian metric on the source, the operator norm of the differential
+`mvfderiv I f` of a `C¹` map `f` into a normed space is continuous. -/
+theorem _root_.ContMDiff.continuous_norm_mvfderiv {f : M → E'} (hf : ContMDiff I 𝓘(ℝ, E') 1 f) :
+    Continuous fun x ↦ ‖mvfderiv I f x‖ :=
+  continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mvfderiv
 
 end Riemannian
 

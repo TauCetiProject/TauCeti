@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
 public import TauCeti.Analysis.Normed.Ring.IsBounded
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import Mathlib.Topology.ContinuousMap.Basic
@@ -39,6 +40,11 @@ it directly.
 * `TauCeti.Spectrum.eq_zero_of_isNilpotent`, `TauCeti.Spectrum.map_add_eq_left_of_isNilpotent`,
   `TauCeti.Spectrum.not_exists_apply_eq_norm_of_isNilpotent`: spectrum points vanish on
   nilpotents and are invariant under nilpotent perturbations.
+* `TauCeti.Spectrum.apply_le_gelfandRadius`: every point is at most the Gelfand radius.
+* `TauCeti.Spectrum.apply_le_of_forall_norm_pow_le`: a bound `‖aⁿ‖ ≤ C cⁿ` for all `n` bounds the
+  value at `a` of every point by `c`.
+* `TauCeti.Spectrum.apply_eq_of_forall_norm_pow_le`: such bounds for a unit with `c` and for its
+  inverse with `c⁻¹` give the unit the value `c` at every point.
 * `TauCeti.Spectrum.ofIsBoundedWrt`: a multiplicative seminorm bounded by a constant
   multiple of the norm is a point; by the power trick
   (`RingHom.isBoundedWrt_norm_iff`) the bounded points of Berkovich's definition are exactly
@@ -135,6 +141,32 @@ theorem toMulRingSeminorm_injective :
 /-- A point of the Berkovich spectrum is dominated by the norm. -/
 theorem apply_le_norm (x : Spectrum A) (a : A) : x a ≤ ‖a‖ :=
   x.apply_le_norm' a
+
+/-- Every point of the Berkovich spectrum is at most the Gelfand radius. -/
+theorem apply_le_gelfandRadius (x : Spectrum A) (a : A) : x a ≤ gelfandRadius a := by
+  refine ge_of_tendsto (tendsto_gelfandRadius a) ?_
+  filter_upwards [Filter.eventually_ne_atTop 0] with k hk
+  calc x a = (x a ^ k) ^ (k : ℝ)⁻¹ := (Real.pow_rpow_inv_natCast (apply_nonneg x a) hk).symm
+    _ ≤ ‖a ^ k‖ ^ (k : ℝ)⁻¹ := by
+      rw [← map_pow]
+      exact Real.rpow_le_rpow (apply_nonneg x _) (x.apply_le_norm _) (by positivity)
+
+/-- If the norms of the powers of `a` grow at most like `cⁿ`, every point is at most `c` at `a`. -/
+theorem apply_le_of_forall_norm_pow_le (x : Spectrum A) {a : A} {c C : ℝ}
+    (h : ∀ n : ℕ, ‖a ^ n‖ ≤ C * c ^ n) : x a ≤ c := by
+  have hC : 1 ≤ C := by simpa using (x.apply_le_norm _).trans (h 0)
+  have hle : x a ≤ C * c := by simpa using (x.apply_le_norm _).trans (h 1)
+  have hc : 0 ≤ c :=
+    (mul_nonneg_iff_of_pos_left (one_pos.trans_le hC)).mp ((apply_nonneg x a).trans hle)
+  exact (x.apply_le_gelfandRadius a).trans (gelfandRadius_le_of_bound hc h)
+
+/-- If the norms of the powers of a unit grow at most like `cⁿ`, and those of its inverse at most
+like `c⁻ⁿ`, the unit has the value `c` at every point. -/
+theorem apply_eq_of_forall_norm_pow_le (x : Spectrum A) {u : Aˣ} {c C D : ℝ}
+    (h : ∀ n : ℕ, ‖(u : A) ^ n‖ ≤ C * c ^ n)
+    (h' : ∀ n : ℕ, ‖((u⁻¹ : Aˣ) : A) ^ n‖ ≤ D * c⁻¹ ^ n) : x (u : A) = c :=
+  TauCeti.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_of_forall_norm_pow_le h)
+    (x.apply_le_of_forall_norm_pow_le h')
 
 /-- A ring with a point in its Berkovich spectrum has `1 ≤ ‖1‖`. -/
 theorem one_le_norm_one (x : Spectrum A) : 1 ≤ ‖(1 : A)‖ := by

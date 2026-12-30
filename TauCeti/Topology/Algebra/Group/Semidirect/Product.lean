@@ -8,7 +8,10 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Topology of semidirect products
@@ -191,6 +194,21 @@ theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
   rw [he]
   exact (hfn.prodMap hfg).comp homeomorphProd.isOpenQuotientMap
 
+/-- Compatible homomorphisms that are local homeomorphisms induce a local homeomorphism on
+semidirect products. -/
+theorem isLocalHomeomorph_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsLocalHomeomorph fn) (hfg : IsLocalHomeomorph fg) :
+    IsLocalHomeomorph (map fn fg h) := by
+  have he : ⇑(map fn fg h) = homeomorphProd.symm ∘ Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    ext <;> simp
+  rw [he]
+  exact homeomorphProd.symm.isLocalHomeomorph.comp
+    ((hfn.prodMap hfg).comp homeomorphProd.isLocalHomeomorph)
+
 /-- When multiplication in the target is continuous, a homomorphism defined by compatible
 maps out of a semidirect product is continuous exactly when both factor maps are continuous. -/
 theorem continuous_lift_iff {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
@@ -251,6 +269,14 @@ theorem continuous_action [ContinuousMul (N ⋊[φ] G)] :
   intro p
   simp
 
+/-- If the multiplication of a semidirect product is separately continuous, then the orbit map
+`g ↦ φ g n` of every element `n` of the normal factor is continuous. -/
+theorem continuous_action_const [SeparatelyContinuousMul (N ⋊[φ] G)] (n : N) :
+    Continuous fun g : G ↦ φ g n :=
+  (continuous_left.comp ((continuous_mul_const (inl n : N ⋊[φ] G)).comp continuous_inr)).congr
+    fun g ↦ by rw [Function.comp_apply, Function.comp_apply, mul_left, left_inr, right_inr,
+      left_inl, one_mul]
+
 /-- With continuous multiplication on both factors, multiplication on the semidirect product
 is continuous exactly when the action is jointly continuous. -/
 theorem continuousMul_iff [ContinuousMul N] [ContinuousMul G] :
@@ -277,5 +303,31 @@ theorem isTopologicalGroup_comp_of_discrete {D : Type*} [MulOne D] [TopologicalS
   have hc : Continuous (fun p : D × N ↦ ψ p.1 p.2) :=
     continuous_prod_of_discrete_left.mpr hψ
   exact hc.comp (hf.prodMap continuous_id)
+
+/-- The normalizer, in a topological semidirect product, of a closed subgroup of the normal factor
+is closed. The subgroup itself need not be closed in the semidirect product, as the normal factor is
+closed only if the identity of the acting group is (`SemidirectProduct.isClosedEmbedding_inl_iff`).
+-/
+theorem isClosed_normalizer_map_inl [IsTopologicalGroup (N ⋊[φ] G)] {T : Subgroup N}
+    (hT : IsClosed (T : Set N)) :
+    IsClosed (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
+      Set (N ⋊[φ] G)) := by
+  -- The normalizer of `T` is that of its closure, whose intersection with the normal factor is `T`.
+  set S : Subgroup (N ⋊[φ] G) := T.map inl
+  have hS : S.topologicalClosure ⊓ (rightHom : N ⋊[φ] G →* G).ker = S := by
+    rw [← range_inl_eq_ker_rightHom]
+    refine le_antisymm ?_ (le_inf S.le_topologicalClosure (Subgroup.map_le_range _ _))
+    rintro _ ⟨hx, n, rfl⟩
+    refine Subgroup.mem_map_of_mem _ ?_
+    rwa [← SetLike.mem_coe, ← hT.closure_eq,
+      (isEmbedding_inl (φ := φ)).closure_eq_preimage_closure_image]
+  have h : Subgroup.normalizer (S : Set (N ⋊[φ] G)) =
+      Subgroup.normalizer (S.topologicalClosure : Set (N ⋊[φ] G)) := by
+    refine le_antisymm (Subgroup.normalizer_le_normalizer_topologicalClosure _) ?_
+    conv_rhs => rw [← hS]
+    exact (le_inf le_rfl Subgroup.le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf
+  rw [h]
+  exact Subgroup.isClosed_normalizer S.isClosed_topologicalClosure
 
 end SemidirectProduct

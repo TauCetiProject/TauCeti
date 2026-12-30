@@ -24,12 +24,14 @@ and
 
 `Gamma α * sin (π * α / 2) / π * (1 - β)`.
 
-The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`, and is
-`1 / π` for `α = 1`.
+The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`. It is
+`1 / π` for `α = 1` and `1 / √(2 π)` for `α = 1 / 2`
+(`TauCeti.Probability.stableTailConstant_one`, `TauCeti.Probability.stableTailConstant_one_half`).
 
 These constants determine the range of the skewness: if `x ^ α P(A x)` and `x ^ α P(B x)` tend to
 `stableTailConstant α * s ^ α * (1 + β)` and `stableTailConstant α * s ^ α * (1 - β)`, with `s > 0`,
-then `|β| ≤ 1` (`TauCeti.Probability.abs_le_one_of_tendsto_tails`).
+then `|β| ≤ 1` (`TauCeti.Probability.abs_le_one_of_tendsto_tails`; for `α = 1`, with the limits
+`s * (1 + β) / π` and `s * (1 - β) / π`, `TauCeti.Probability.abs_le_one_of_tendsto_tails_one`).
 
 ## References
 
@@ -55,6 +57,14 @@ def stableTailConstant (α : ℝ) : ℝ :=
 /-- The stable tail constant in terms of the Gamma and sine functions. -/
 theorem stableTailConstant_def (α : ℝ) :
     stableTailConstant α = Gamma α * sin (π * α / 2) / π := (rfl)
+
+/-- The stable tail constant at shape one half, the shape of the Lévy laws, is `1 / √(2 π)`. -/
+@[simp]
+theorem stableTailConstant_one_half : stableTailConstant 2⁻¹ = (√(2 * π))⁻¹ := by
+  rw [stableTailConstant, ← one_div, Gamma_one_half_eq,
+    show π * (1 / 2) / 2 = π / 4 by ring, sin_pi_div_four, sqrt_mul zero_le_two]
+  field_simp
+  rw [sq_sqrt zero_le_two, sq_sqrt pi_pos.le, mul_comm]
 
 /-- At the Gaussian shape the stable tail constant vanishes. -/
 @[simp]
@@ -89,6 +99,18 @@ theorem abs_le_one_of_tendsto_tails {Ω : Type*} [MeasurableSpace Ω] {P : Measu
   exact abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub
     (mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α))
     (hnonneg A) (hnonneg B) hright hleft
+
+/-- If `x P(A x) → s (1 + β) / π` and `x P(B x) → s (1 - β) / π` as `x → ∞`, where `s > 0`, then
+`|β| ≤ 1`. This is `TauCeti.Probability.abs_le_one_of_tendsto_tails` at index one, where
+`stableTailConstant 1 = 1 / π`. -/
+theorem abs_le_one_of_tendsto_tails_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {A B : ℝ → Set Ω} {s : ℝ≥0} (hs : 0 < s)
+    (hright : Tendsto (fun x : ℝ ↦ x * P.real (A x)) atTop (𝓝 (s * (1 + β) / π)))
+    (hleft : Tendsto (fun x : ℝ ↦ x * P.real (B x)) atTop (𝓝 (s * (1 - β) / π))) : |β| ≤ 1 := by
+  refine abs_le_one_of_tendsto_tails (α := 1) (P := P) (A := A) (B := B)
+    ⟨one_pos, one_lt_two⟩ hs ?_ ?_
+  · simpa only [rpow_one, stableTailConstant_one, inv_mul_eq_div, div_mul_eq_mul_div] using hright
+  · simpa only [rpow_one, stableTailConstant_one, inv_mul_eq_div, div_mul_eq_mul_div] using hleft
 
 /-- The normalized right-tail mass of a stable Lévy measure is constant. -/
 theorem rpow_mul_toReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1)

@@ -217,7 +217,7 @@ theorem exists_contMDiff_annihilatorPairing_eq_iff [SigmaCompactSpace M]
   · -- `F` agrees with the smooth function `F_V` on the open set of nonzero covectors.
     refine (contMDiff_annihilatorPairing hξ.isContMDiffDistribution hξ.finrank_sub_one_add_one hV
       z).congr_of_eventuallyEq ?_
-    filter_upwards [(isOpen_zeroSectionCompl (Fin 1 → ℝ) _).mem_nhds
+    filter_upwards [(isOpen_zeroSectionCompl ℝ (Fin 1 → ℝ) _).mem_nhds
       (mem_zeroSectionCompl.2 hz)] with w hw
     exact hFV w (mem_zeroSectionCompl.1 hw)
   · rw [hFV _ (smul_ne_zero hc hq), hFV _ hq, annihilatorPairing_mk_smul]

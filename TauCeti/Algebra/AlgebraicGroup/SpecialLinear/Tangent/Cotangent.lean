@@ -17,6 +17,8 @@ both scalar multiplication and the Lie bracket. The equivalence includes `n = 0`
 
 The construction composes `Derivation.cotangentDualLieEquiv` with
 `TauCeti.SpecialLinear.tangentLieEquivSl`; its matrix is the existing tangent matrix.
+Over a nontrivial ring this Lie algebra is therefore a free module of dimension `n ^ 2 - 1`, and is
+nontrivial for `n ≥ 2`.
 -/
 
 public section
@@ -52,5 +54,25 @@ theorem cotangentDualLieEquivSl_symm_apply (X : LieAlgebra.SpecialLinear.sl (Fin
         (B := R)).symm ((tangentLieEquivSl (R := R) (B := R) n).symm X) := by
   simp only [cotangentDualLieEquivSl, LieEquiv.symm_trans, LieEquiv.trans_apply,
     Derivation.cotangentDualLieEquiv_symm_apply]
+
+section Nontrivial
+
+variable [Nontrivial R]
+
+/-- Over a nontrivial ring `R` the Lie algebra of `SLₙ`, in its cotangent-dual model, has dimension
+`n ^ 2 - 1`, as an `R`-module. For `n = 0` both sides are zero. -/
+@[simp]
+theorem finrank_dual_cotangentSpace :
+    Module.finrank R (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) =
+      n ^ 2 - 1 := by
+  rw [(cotangentDualLieEquivSl (R := R) n).toLinearEquiv.finrank_eq, finrank_sl, Fintype.card_fin]
+
+/-- Over a nontrivial ring the Lie algebra of `SLₙ`, in its cotangent-dual model, is nontrivial for
+`n ≥ 2`. -/
+instance [Nontrivial (Fin n)] :
+    Nontrivial (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :=
+  (cotangentDualLieEquivSl (R := R) n).toLinearEquiv.toEquiv.nontrivial
+
+end Nontrivial
 
 end TauCeti.SpecialLinear

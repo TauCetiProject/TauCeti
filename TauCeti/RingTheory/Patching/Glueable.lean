@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -33,11 +35,14 @@ Exactness in the middle also makes `M[f^∞] → (R' ⊗[R] M)[f^∞]` surjectiv
 `M` is glueable exactly when this map of torsion submodules is bijective (Stacks, Tag 0BNW).
 Flat modules are glueable (Stacks, Tag 0BNX), and so is every module without `f`-power
 torsion, for instance every module on which `f` acts injectively or every module over `R` when
-`f` is a unit.
+`f` is a unit. A submodule of a glueable module is glueable, so glueable modules form a full
+subcategory of `ModuleCat R` that is closed under subobjects, and hence under isomorphisms.
 
 ## Main definitions
 
 * `TauCeti.IsGlueable R' f M`: `M` is glueable for `(R → R', f)`.
+* `TauCeti.glueableModules R' f`: the glueable modules, as a property of objects of
+  `ModuleCat R`.
 
 ## Main results
 
@@ -49,6 +54,8 @@ torsion, for instance every module on which `f` acts injectively or every module
   `R_f`, `M` is glueable if and only if it is recovered from its canonical patching datum.
 * `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Tag 0BNX).
 * `TauCeti.isGlueable_of_isSMulRegular`: a module on which `f` acts injectively is glueable.
+* `TauCeti.IsGlueable.of_injective`: a module with an injective linear map to a glueable module is
+  glueable.
 
 ## References
 
@@ -92,7 +99,44 @@ when `f` is a unit. -/
 theorem isGlueable_of_isSMulRegular (hf : IsSMulRegular M f) : IsGlueable R' f M :=
   isGlueable_iff.mpr fun m hm _ ↦ by rwa [hf.torsion'_powers_eq_bot, Submodule.mem_bot] at hm
 
+/-- If `g : M → N` is injective and `N` is glueable for `(R → R', f)`, then so is `M`. In
+particular submodules of glueable modules, and modules isomorphic to glueable ones, are
+glueable. -/
+theorem IsGlueable.of_injective {N : Type*} [AddCommGroup N] [Module R N] (hN : IsGlueable R' f N)
+    {g : M →ₗ[R] N} (hg : Function.Injective g) : IsGlueable R' f M :=
+  isGlueable_iff.mpr fun m ⟨s, hs⟩ hm ↦ hg <| by
+    refine (isGlueable_iff.mp hN (g m) ⟨s, ?_⟩ ?_).trans (map_zero g).symm
+    · rw [Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, hs, map_zero]
+    · simpa using congr(g.baseChange R' $hm)
+
 end Definition
+
+section Category
+
+open CategoryTheory
+
+variable {R : Type u} (R' : Type*) [CommRing R] [CommRing R'] [Algebra R R'] (f : R)
+
+/-- The `R`-modules that are glueable for `(R → R', f)` (`TauCeti.IsGlueable`), as a property of
+objects of `ModuleCat R`. Its full subcategory is the source of the Beauville–Laszlo
+equivalence. -/
+def glueableModules : ObjectProperty (ModuleCat.{v} R) :=
+  fun M ↦ IsGlueable R' f M
+
+variable {R' f} in
+/-- An object of `ModuleCat R` satisfies `TauCeti.glueableModules R' f` exactly when it is
+glueable for `(R → R', f)`. -/
+@[simp]
+theorem glueableModules_iff {M : ModuleCat.{v} R} : glueableModules R' f M ↔ IsGlueable R' f M :=
+  (Iff.rfl)
+
+/-- A subobject of a glueable module is glueable. In particular the glueable modules are closed
+under isomorphisms. -/
+instance : (glueableModules R' f : ObjectProperty (ModuleCat.{v} R)).IsClosedUnderSubobjects where
+  prop_of_mono g _ hN := glueableModules_iff.mpr <|
+    (glueableModules_iff.mp hN).of_injective ((ModuleCat.mono_iff_injective g).mp ‹_›)
+
+end Category
 
 section Localization
 

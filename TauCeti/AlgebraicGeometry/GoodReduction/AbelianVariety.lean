@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 
 /-!
 # Good reduction of abelian varieties
@@ -25,7 +27,9 @@ Over a discrete valuation ring such an abelian scheme is the Néron model of `A`
 reduction from the degenerations measured by the special fibre of the Néron model. It is a
 property of the abelian variety only up to isomorphism of the underlying schemes over `Spec K`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.HasGoodModel.of_iso`): the marking is not required to
-respect the group laws.
+respect the group laws. It can always be chosen to respect them
+(`TauCeti.AlgebraicGeometry.AbelianVariety.hasGoodModel_iff_exists_baseChange_iso`), since by
+rigidity an isomorphism of the underlying schemes is a homomorphism followed by a translation.
 
 For elliptic curves, an integral Weierstrass equation whose discriminant is a unit gives such an
 abelian scheme, the projective model of the equation over `Spec R`
@@ -45,6 +49,11 @@ abelian scheme, the projective model of the equation over `Spec R`
   `TauCeti.AlgebraicGeometry.AbelianVariety.hasGoodModel_congr`: the predicate is invariant under
   isomorphisms of the underlying schemes over `Spec K`, in particular under isomorphisms of abelian
   varieties.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.hasGoodModel_iff_exists_baseChange_iso`: `A` has good
+  reduction over `R` exactly when it is isomorphic, as an abelian variety, to the base change of an
+  abelian scheme over `Spec R`.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.HasGoodModel.baseChange`: good reduction is stable under
+  base change along a map from `R → K` to `O → L`.
 
 ## References
 
@@ -107,5 +116,49 @@ theorem HasGoodModel.of_iso {A B : AbelianVariety K} (h : A.HasGoodModel R)
 theorem hasGoodModel_congr {A B : AbelianVariety K} (e : A ≅ B) :
     A.HasGoodModel R ↔ B.HasGoodModel R :=
   ⟨fun h ↦ h.of_iso (isoToOver e), fun h ↦ h.of_iso (isoToOver e).symm⟩
+
+/-- **The good model can be chosen compatibly with the group laws.** An abelian variety `A` over `K`
+has good reduction over `R` exactly when it is isomorphic, as a group scheme, to the base change of
+an abelian scheme over `Spec R`. -/
+theorem hasGoodModel_iff_exists_baseChange_iso {A : AbelianVariety K} :
+    A.HasGoodModel R ↔ ∃ 𝒜 : AbelianScheme (Spec (.of R)),
+      Nonempty (𝒜.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K))) ≅
+        AbelianScheme.ofAbelianVariety A) := by
+  -- the underlying objects over `Spec K` are the ones in the definition of good reduction, by
+  -- `AbelianScheme.baseChange_toOver` and `AbelianScheme.ofAbelianVariety_toOver`, which hold by
+  -- definition
+  refine ⟨fun ⟨𝒜, ⟨e⟩⟩ ↦ ⟨𝒜, ?_⟩, fun ⟨𝒜, ⟨e⟩⟩ ↦ ⟨𝒜, ⟨AbelianScheme.toOverFunctor.mapIso e⟩⟩⟩
+  let B := 𝒜.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  let C := AbelianScheme.ofAbelianVariety A
+  let i : C.toOver ≅ B.toOver := e.symm
+  -- `i` need not respect the group laws, but its translate `g` that preserves the unit does;
+  -- the structure morphism of `C` is that of `A`, again by `AbelianScheme.ofAbelianVariety_toOver`
+  obtain ⟨g, ⟨_, hg⟩, -⟩ := existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat
+    (fun V ↦ A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral V) i.hom
+  have : IsIso g := by
+    rw [(Iso.eq_comp_inv _).2 hg]
+    infer_instance
+  have : IsMonHom (asIso g).hom := by rwa [asIso_hom]
+  exact ⟨(AbelianScheme.isoMk (asIso g)).symm⟩
+
+/-- **Good reduction is stable under base change.** Let `A` be an abelian variety over `K` with good
+reduction over `R`. Let `L` be an extension of `K` and `O` a commutative `R`-algebra mapping to `L`
+over `R`. Then the base change of `A` to `L` has good reduction over `O`. -/
+theorem HasGoodModel.baseChange {A : AbelianVariety K} (h : A.HasGoodModel R) (O L : Type u)
+    [CommRing O] [Field L] [Algebra R O] [Algebra K L] [Algebra O L] [Algebra R L]
+    [IsScalarTower R K L] [IsScalarTower R O L] : (A.baseChange L).HasGoodModel O := by
+  obtain ⟨𝒜, ⟨e⟩⟩ := h
+  let s := Spec.map (CommRingCat.ofHom (algebraMap R O))
+  let t := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  have hcomm : Spec.map (CommRingCat.ofHom (algebraMap O L)) ≫ s =
+      t ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
+    rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  -- `toOverFunctor` sends an iterated base change of `𝒜` to the iterated pullback of `𝒜.toOver`, by
+  -- definition (`AbelianScheme.toOverFunctor_obj`, `AbelianScheme.baseChange_toOver`), so its value
+  -- on the comparison of base changes composes with the pullback of the marking `e` along `t`
+  exact ⟨𝒜.baseChange s, ⟨AbelianScheme.toOverFunctor.mapIso
+    (𝒜.baseChangeCompIsoOfEq _ hcomm ≪≫ (𝒜.baseChangeCompIsoOfEq t rfl).symm) ≪≫
+      (Over.pullback t).mapIso e ≪≫ eqToIso (A.baseChange_toOver L).symm⟩⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

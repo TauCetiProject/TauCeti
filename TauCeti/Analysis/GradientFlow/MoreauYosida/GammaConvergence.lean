@@ -107,9 +107,7 @@ theorem exists_tendsto_mem_moreauYosidaResolvent (h : TendstoGamma Φ φ)
   -- The limit `φ_τ(x₀)` is below `⊤`, so the penalized energies at the resolvent steps, which are
   -- the Moreau–Yosida approximations `(Φ n)_τ (x n)`, eventually lie below a real level `t`.
   obtain ⟨z, hz⟩ := hφ
-  have hlt : moreauYosida φ τ x₀ < ⊤ := (moreauYosida_le φ τ (edist_ne_top x₀ z)).trans_lt <| by
-    rw [coe_edist_sq_div_eq_coe_dist_sq_div hτ]
-    exact EReal.add_lt_top hz (EReal.coe_ne_top _)
+  have hlt : moreauYosida φ τ x₀ < ⊤ := (moreauYosida_ne_top hτ (edist_ne_top x₀ z) hz).lt_top
   obtain ⟨t, ht, -⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
   have hev : ∀ᶠ n in atTop, Φ n (y n) + (edist (x n) (y n) ^ 2 / (2 * τ) : ℝ≥0∞) ≤ t :=
     ((h.tendsto_moreauYosida hx hτ hc).eventually (gt_mem_nhds ht)).mono fun n hn ↦

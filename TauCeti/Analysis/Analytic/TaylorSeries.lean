@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
@@ -45,12 +46,15 @@ germs of analytic and meromorphic functions are compared with the functions them
 * `HasFPowerSeriesAt.coeff_mul`: the coefficients of the power series of `f * g` are the Cauchy
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
-* `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at zero.
+* `TauCeti.taylorCoeff`: the matrix of entrywise Taylor coefficients at an arbitrary point.
+* `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at any point.
+* `AnalyticAt.X_pow_dvd_taylorSeries_iff`: divisibility by a power of `X` detects analytic order.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
   `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
   constants, sums, products, scalar multiples, powers, and polynomial evaluation.
-* `TauCeti.taylorSeries_const_add_const_mul_zero`: the Taylor series at `0` of an affine function.
+* `TauCeti.taylorSeries_const_add_const_mul_zero`, `TauCeti.taylorSeries_aeval_zero`: the Taylor
+  series at `0` of an affine function and of a polynomial function.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
 * `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
   have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
@@ -160,6 +164,16 @@ iterated divided difference. -/
 theorem coeff_taylorSeries (n : ℕ) :
     PowerSeries.coeff n (taylorSeries f a) = (swap dslope a)^[n] f a :=
   PowerSeries.coeff_mk _ _
+
+/-- An analytic function vanishes to order at least `k` exactly when its Taylor series
+is divisible by `X ^ k`. -/
+theorem _root_.AnalyticAt.X_pow_dvd_taylorSeries_iff (hf : AnalyticAt 𝕜 f a) {k : ℕ} :
+    PowerSeries.X ^ k ∣ taylorSeries f a ↔ k ≤ analyticOrderAt f a := by
+  simp only [PowerSeries.X_pow_dvd_iff, coeff_taylorSeries]
+  refine ⟨fun h ↦ (natCast_le_analyticOrderAt hf).mpr
+    ⟨_, hf.iterate_dslope a k, Filter.Eventually.of_forall fun z ↦ ?_⟩,
+    fun h _ hi ↦ iterate_dslope_apply_eq_zero_of_lt h hi⟩
+  exact (pow_sub_smul_iterate_dslope_of_zero k h z).symm
 
 /-- The coefficients of the Taylor series of `f` at `a` are those of any power series of `f`
 at `a`. -/
@@ -489,6 +503,17 @@ theorem AnalyticAt.taylorSeries_eval {B : Type*} [NormedCommRing B] [NormedAlgeb
 
 namespace TauCeti
 
+/-- The Taylor series at `0` of the function defined by a polynomial is the polynomial itself, with
+its coefficients mapped to `𝕜`. -/
+@[simp]
+theorem taylorSeries_aeval_zero {K : Type*} [CommSemiring K] [Algebra K 𝕜] (P : Polynomial K) :
+    taylorSeries (fun z : 𝕜 ↦ Polynomial.aeval z P) 0 =
+      (P : PowerSeries K).map (algebraMap K 𝕜) := by
+  have h := (analyticAt_id (𝕜 := 𝕜) (z := 0)).taylorSeries_eval (P.map (algebraMap K 𝕜))
+  rw [Function.id_def, taylorSeries_id] at h
+  simpa [Polynomial.eval_map_algebraMap, Polynomial.aeval_def, PowerSeries.algebraMap_eq,
+    Polynomial.eval₂_C_X_eq_coe, Polynomial.polynomial_map_coe] using h
+
 /-- Formal differentiation of the Taylor series of an analytic function `f : 𝕜 → B` at `a` gives
 the Taylor series of `deriv f` at `a`. -/
 @[simp]
@@ -598,32 +623,64 @@ open Matrix PowerSeries
 
 variable {ι κ B : Type*} [NormedRing B] [NormedAlgebra 𝕜 B]
 
-/-- The matrix of entrywise Taylor series at the origin. -/
-def taylorMatrix (A : 𝕜 → Matrix ι κ B) : Matrix ι κ B⟦X⟧ :=
-  Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0
+/-- The matrix of entrywise Taylor series at `a`. -/
+def taylorMatrix (A : 𝕜 → Matrix ι κ B) (a : 𝕜) : Matrix ι κ B⟦X⟧ :=
+  Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) a
 
 /-- The Taylor matrix is obtained by taking a Taylor series in each entry. -/
-theorem taylorMatrix_def (A : 𝕜 → Matrix ι κ B) :
-    taylorMatrix A = Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0 := (rfl)
+theorem taylorMatrix_def (A : 𝕜 → Matrix ι κ B) (a : 𝕜) :
+    taylorMatrix A a = Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) a := (rfl)
 
 /-- The entries of the Taylor matrix are scalar-variable Taylor series. -/
 @[simp]
-theorem taylorMatrix_apply (A : 𝕜 → Matrix ι κ B) (i : ι) (j : κ) :
-    taylorMatrix A i j = taylorSeries (fun z ↦ A z i j) 0 := by
+theorem taylorMatrix_apply (A : 𝕜 → Matrix ι κ B) (a : 𝕜) (i : ι) (j : κ) :
+    taylorMatrix A a i j = taylorSeries (fun z ↦ A z i j) a := by
   rw [taylorMatrix_def, of_apply]
 
-/-- The leading term of the Taylor matrix is the value at the origin. -/
+/-- The leading term of the Taylor matrix is the value at `a`. -/
 @[simp]
-theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) :
-    (taylorMatrix A).map constantCoeff = A 0 := by
+theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) (a : 𝕜) :
+    (taylorMatrix A a).map constantCoeff = A a := by
   ext i j
   simp
 
 /-- The Taylor matrix of a constant matrix is constant. -/
 @[simp]
-theorem taylorMatrix_const (A : Matrix ι κ B) :
-    taylorMatrix (fun _ : 𝕜 ↦ A) = A.map C := by
+theorem taylorMatrix_const (A : Matrix ι κ B) (a : 𝕜) :
+    taylorMatrix (fun _ : 𝕜 ↦ A) a = A.map C := by
   ext i j
+  simp
+
+/-- The order-`j` Taylor coefficient of each entry at `a`. -/
+def taylorCoeff (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) : Matrix ι κ B :=
+  (taylorMatrix F a).map (coeff j)
+
+/-- The coefficient matrix is formed by taking the same coefficient in each entry. -/
+theorem taylorCoeff_def (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) :
+    taylorCoeff F a j = (taylorMatrix F a).map (coeff j) := (rfl)
+
+@[simp]
+theorem taylorCoeff_apply (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) (r : ι) (c : κ) :
+    taylorCoeff F a j r c = coeff j (taylorSeries (fun z ↦ F z r c) a) := by
+  rw [taylorCoeff_def, Matrix.map_apply, taylorMatrix_apply]
+
+/-- For an analytic entry in characteristic zero the coefficient is its normalized derivative. -/
+theorem taylorCoeff_apply_eq_iteratedDeriv_div {L : Type*} [NormedField L]
+    [NormedAlgebra 𝕜 L] [CompleteSpace L] [CharZero L]
+    (F : 𝕜 → Matrix ι κ L) {a : 𝕜} {r : ι} {c : κ}
+    (h : AnalyticAt 𝕜 (fun z ↦ F z r c) a) (j : ℕ) :
+    taylorCoeff F a j r c = iteratedDeriv j (fun z ↦ F z r c) a / (j.factorial : L) := by
+  rw [taylorCoeff_apply, h.coeff_taylorSeries_eq_iteratedDeriv_div]
+
+@[simp]
+theorem taylorCoeff_zero (F : 𝕜 → Matrix ι κ B) (a : 𝕜) : taylorCoeff F a 0 = F a := by
+  ext
+  rw [taylorCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries]
+
+@[simp]
+theorem taylorCoeff_transpose (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) :
+    taylorCoeff (fun z ↦ (F z)ᵀ) a j = (taylorCoeff F a j)ᵀ := by
+  ext
   simp
 
 end TaylorMatrix

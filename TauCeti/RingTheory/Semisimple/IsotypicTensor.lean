@@ -14,6 +14,8 @@ import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.FiniteDimensional.LinearMap
 -- Non-public: used only inside the proofs of injectivity.
 import TauCeti.Algebra.DirectSum.Module
+-- Non-public: used only inside the proof of the membership criterion for partial sums.
+import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.RingTheory.SimpleModule.IndependentMaps
 -- Non-public: faithful flatness of a vector space is used only inside the proof that a
 -- multiplicity space is simple for a commuting action.
@@ -101,6 +103,8 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 * `TauCeti.directSumIsotypicEval_comp`, `TauCeti.directSumIsotypicTensorEquiv_map` and
   `TauCeti.directSumIsotypicTensorEquiv_symm_apply_map`: naturality of the decomposition in the
   target, so that `A`-linear maps act on the multiplicity spaces alone.
+* `TauCeti.mem_iSup_isotypicComponent_iff`: an element lies in a partial sum of isotypic components
+  if and only if its other coordinates are zero.
 * `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and multiplicity spaces of `N`
   that are finite-dimensional wherever `M` has nonzero multiplicity,
   `dim (M →ₗ[A] N) = ∑ⱼ dim (S j →ₗ[A] M) · dim (S j →ₗ[A] N)`.
@@ -494,6 +498,26 @@ theorem directSumIsotypicTensorEquiv_symm_apply_apply [IsSemisimpleModule A M]
     (directSumIsotypicTensorEquiv k S hEnd hS hcover).symm (φ s) = DFinsupp.single j (s ⊗ₜ φ) := by
   rw [LinearEquiv.symm_apply_eq, directSumIsotypicTensorEquiv_apply, directSumIsotypicEval_single,
     isotypicEval_tmul]
+
+/-- An element of `M` lies in the sum of the isotypic components of the `S j` with `p j` if and only
+if its coordinates in the other summands of the isotypic decomposition are zero. -/
+theorem mem_iSup_isotypicComponent_iff [IsSemisimpleModule A M]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
+    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
+    (p : κ → Prop) {m : M} : m ∈ ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) ↔
+      ∀ j, ¬ p j → (directSumIsotypicTensorEquiv k S hEnd hS hcover).symm m j = 0 := by
+  let e := directSumIsotypicTensorEquiv k S hEnd hS hcover
+  have h : ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) = (DirectSum.piSubmodule fun j =>
+      ⨆ _ : p j, (⊤ : Submodule A (S j ⊗[k] (S j →ₗ[A] M)))).map e.toLinearMap := by
+    simp only [DirectSum.piSubmodule_eq_iSup_map_lof, Submodule.map_iSup, Submodule.map_top,
+      ← range_isotypicEval k, ← LinearMap.range_comp]
+    refine iSup_congr fun j => iSup_congr fun _ => congrArg LinearMap.range ?_
+    exact LinearMap.ext fun x => ((directSumIsotypicTensorEquiv_apply k S hEnd hS hcover _).trans
+      (directSumIsotypicEval_single ..)).symm
+  rw [h, Submodule.mem_map_equiv, DirectSum.mem_piSubmodule_iff]
+  refine forall_congr' fun j => ?_
+  by_cases hj : p j <;> simp [hj, e]
 
 end DirectSumEquiv
 

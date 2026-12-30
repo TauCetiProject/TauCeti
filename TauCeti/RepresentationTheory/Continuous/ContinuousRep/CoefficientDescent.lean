@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.Topology.Algebra.IntermediateField
 
 import TauCeti.Data.Matrix.Mul
+import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology
 
 /-!
@@ -88,19 +89,17 @@ theorem existsUnique_hom_framedMap [Monoid Γ] [IsTopologicalRing A] [IsTopologi
   have key (v : n → A) : φ (f ∘ v) = f ∘ (Matrix.of T *ᵥ v) := by
     rw [← map_mulVec_comp, hM, LinearMap.toMatrix'_mulVec]
     rfl
-  let L : (n → A) →L[A] (m → A) :=
-    ⟨(Matrix.of T).mulVecLin, continuous_const.matrix_mulVec continuous_id⟩
-  have hL (v : n → A) : L v = Matrix.of T *ᵥ v := rfl
-  refine ⟨Hom.ofContinuousLinearMap L fun g v ↦ hf'.comp_left ?_, fun v ↦ ?_, fun ψ hψ ↦ ?_⟩
+  refine ⟨Hom.ofContinuousLinearMap (Matrix.of T).mulVecCLM fun g v ↦ hf'.comp_left ?_,
+    fun v ↦ ?_, fun ψ hψ ↦ ?_⟩
   · have h := φ.isIntertwining g (f ∘ v)
     rw [ofFramed_apply, ofFramed_apply, coe_framedMap_apply, coe_framedMap_apply, map_mulVec_comp,
       key, key, map_mulVec_comp] at h
     dsimp only
-    rw [hL, hL, ofFramed_apply, ofFramed_apply, h]
-  · rw [key, Hom.ofContinuousLinearMap_apply, hL]
+    rw [Matrix.mulVecCLM_apply, Matrix.mulVecCLM_apply, ofFramed_apply, ofFramed_apply, h]
+  · rw [key, Hom.ofContinuousLinearMap_apply, Matrix.mulVecCLM_apply]
   · refine Hom.ext fun v ↦ hf'.comp_left ?_
     dsimp only
-    rw [← hψ v, key, Hom.ofContinuousLinearMap_apply, hL]
+    rw [← hψ v, key, Hom.ofContinuousLinearMap_apply, Matrix.mulVecCLM_apply]
 
 end Ring
 

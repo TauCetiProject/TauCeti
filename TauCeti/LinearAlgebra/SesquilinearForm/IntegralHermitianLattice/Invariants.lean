@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Index
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.LengthIndex
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -47,6 +49,11 @@ and local densities of Kudla–Rapoport theory.
 * `TauCeti.IntegralHermitianLattice.IsVertex`: all `aᵢ ≤ 1`.
 
 ## Main statements
+
+* `TauCeti.IntegralHermitianLattice.valuation_sub_valuation_eq_two_mul_lengthIndex`:
+  the signed index determines valuation differences for a nondegenerate form.
+* `TauCeti.IntegralHermitianLattice.IsVertex.odd_type_iff`: a vertex has odd type exactly
+  when any given integral lattice in the same nondegenerate space has odd valuation.
 
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_eq_of_linearEquiv`: uniqueness, every
   decomposition `L^∨ / L ≃ ∏ i, R ⧸ 𝔪 ^ aᵢ` into `n` factors computes the fundamental invariants.
@@ -135,6 +142,12 @@ theorem type_def (L : IntegralHermitianLattice R H) :
 theorem isVertex_iff (L : IntegralHermitianLattice R H) :
     L.IsVertex ↔ ∀ a ∈ L.fundamentalInvariants, a ≤ 1 :=
   Iff.rfl
+
+/-- On vertex lattices the type equals the valuation, since each positive invariant is one. -/
+theorem IsVertex.type_eq_valuation {L : IntegralHermitianLattice R H} (hL : L.IsVertex) :
+    L.type = L.valuation := by
+  rw [type_def, valuation_def, Multiset.sum_eq_sum_range_countP_lt (L.isVertex_iff.mp hL)]
+  simp
 
 /-- The valuation is the sum of the elementary divisors of `L^∨ / L`. -/
 theorem valuation_eq_sum_elementaryDivisors (L : IntegralHermitianLattice R H) :
@@ -304,6 +317,32 @@ theorem valuation_eq_lengthIndex : (L.valuation : ℤ) = Submodule.lengthIndex L
       Multiset.sum_zero]
 
 variable [IsFractionRing R K] {L}
+
+/-- The signed index measures the valuation difference even for incomparable lattices.
+In particular, valuation parity depends only on the ambient nondegenerate space. -/
+theorem valuation_sub_valuation_eq_two_mul_lengthIndex (hH : H.SeparatingLeft)
+    (L L' : IntegralHermitianLattice R H) :
+    (L.valuation : ℤ) - L'.valuation = 2 * Submodule.lengthIndex L'.carrier L.carrier := by
+  have := L.isFullLattice_dual hH
+  have := L'.isFullLattice_dual hH
+  have hdual :
+      Submodule.lengthIndex L.dual L'.dual = Submodule.lengthIndex L'.carrier L.carrier := by
+    rw [dual_def, dual_def]
+    exact LinearMap.lengthIndex_dualSubmodule (ε := 1) (fun v w ↦ by rw [one_smul, L.isSymm.eq]) hH
+      L.carrier L'.carrier
+  have hsum := Submodule.lengthIndex_add_lengthIndex K L.dual L'.dual L.carrier
+  have hsum' := Submodule.lengthIndex_add_lengthIndex K L'.dual L'.carrier L.carrier
+  have hL := L.valuation_eq_lengthIndex
+  have hL' := L'.valuation_eq_lengthIndex
+  omega
+
+/-- A vertex lattice has odd type exactly when any given integral lattice in the same space
+has odd valuation. No containment between the two lattices is needed. -/
+theorem IsVertex.odd_type_iff (hL : L.IsVertex) (hH : H.SeparatingLeft)
+    (M : IntegralHermitianLattice R H) : Odd L.type ↔ Odd M.valuation := by
+  have := valuation_sub_valuation_eq_two_mul_lengthIndex hH L M
+  rw [hL.type_eq_valuation, Nat.odd_iff, Nat.odd_iff]
+  omega
 
 /-- **Existence of the fundamental invariants.** For a nondegenerate form, `L^∨ / L` is a product
 `∏ i, R ⧸ 𝔪 ^ aᵢ` of `n = dim V` cyclic modules with `a₁ ≤ ⋯ ≤ aₙ`, and the `aᵢ` are the

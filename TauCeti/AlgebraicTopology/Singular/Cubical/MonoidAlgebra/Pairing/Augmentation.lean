@@ -21,6 +21,8 @@ the augmentations.
 ## Main results
 
 * `TauCeti.cubicalChainModuleAugmentation_cubicalChainPairing`: `ε(f_*(a × b)) = ε(a) ε(b)`.
+* `TauCeti.augment_cubicalChainSumPairing_apply_zero`: the same on the direct sums of the chains of
+  all dimensions, for the augmentations of the components of dimension zero.
 * `TauCeti.cubicalChainModuleAugmentation_op_smul`: `ε(m · a) = ε(m) ε(a)` for a right action.
 * `TauCeti.cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one_apply`: the
   augmentation of a combination, for a right action, of chains whose augmentations form a row of
@@ -67,6 +69,20 @@ theorem cubicalChainModuleAugmentation_cubicalChainPairing (f : C(X × Y, Z))
             cubicalChainAugmentLof_of_ne_zero (by omega), mul_zero]
       · rw [cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero p),
           cubicalChainAugmentLof_of_ne_zero (by omega), zero_mul]
+
+/-- **The augmentation of a pairing is the product of the augmentations**, read on the components of
+dimension zero of the direct sums of chains. -/
+@[simp]
+theorem augment_cubicalChainSumPairing_apply_zero (f : C(X × Y, Z))
+    (a : normalizedCubicalChainAlgebra X R) (b : normalizedCubicalChainAlgebra Y R) :
+    augment Z R (cubicalChainSumPairing R f a b 0) = augment X R (a 0) * augment Y R (b 0) := by
+  have h := cubicalChainModuleAugmentation_cubicalChainPairing (H := Unit) (K := Unit) f
+    ((cubicalChainModuleEquiv X Unit R).symm a) ((cubicalChainModuleEquiv Y Unit R).symm b)
+  rwa [cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment,
+    cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment,
+    ← (cubicalChainModuleEquiv Z Unit R).symm_apply_apply (cubicalChainPairing _ _ _ _ _ _),
+    cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment,
+    ← cubicalChainSumPairing_apply] at h
 
 /-- **The augmentation is linear over the augmentation of the chain algebra**, for the right action
 of the chains of `G`: `ε (m · a) = ε(m) ε(a)`. The left action is

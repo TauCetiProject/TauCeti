@@ -332,7 +332,7 @@ theorem adDerivation_eq_self_iff_commute_tangentPoint
 
 end Fixed
 
-variable {R : Type u} {H : Type v} {B : Type (max v w)} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R : Type u} {H : Type v} {B : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B]
 
 /-- A universally central point acts trivially on tangent vectors over its value algebra. -/
@@ -342,8 +342,7 @@ theorem adDerivation_eq_self_of_isCentralPoint
     (hg : HopfAlgebra.IsCentralPoint g) : adDerivation B g d = d := by
   let C := Bialgebra.CounitAlgebra R H B
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
-  rw [HopfAlgebra.isCentralPoint_def] at hg
   rw [adDerivation_eq_self_iff_commute_tangentPoint, dualNumberConstantPoint_def]
-  exact hg (inlAlgHom R C C) p
+  exact hg.commute_mapValue (inlAlgHom R C C) p
 
 end Derivation
