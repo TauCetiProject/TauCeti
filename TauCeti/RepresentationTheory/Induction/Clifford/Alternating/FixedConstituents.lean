@@ -142,8 +142,8 @@ theorem liesOver_res_alternatingGroup_iff (W B : FDRep k (Equiv.Perm α)) [Simpl
       let a : H := ⟨g, Equiv.Perm.mem_alternatingGroup.mpr hg⟩
       have ha := (Representation.linHom_apply (H.resFDRep B).ρ (H.resFDRep W).ρ a f).symm.trans
         ((Representation.mem_invariants _ _).mp (e φ).property a)
-      simp only [Subgroup.resFDRep_ρ, MonoidHom.comp_apply, Subgroup.subtype_apply,
-        Subgroup.coe_inv] at ha
+      simp only [Subgroup.resFDRep_ρ] at ha
+      -- The inclusion sends `a` and `a⁻¹` to `g` and `g⁻¹` by definition.
       exact (Representation.linHom_apply B.ρ W.ρ g f).trans ha
     have recover (X : FDRep k (Equiv.Perm α)) [Simple X] (t : X →ₗ[k] W) (ht : t ≠ 0)
         (hfix : t ∈ (Representation.linHom X.ρ W.ρ).invariants) : Nonempty (X ≅ W) := by
