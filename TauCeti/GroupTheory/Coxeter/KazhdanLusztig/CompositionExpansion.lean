@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.RtPolynomial
 public import TauCeti.Combinatorics.LatticePath.CompositionPolynomial
+import TauCeti.Algebra.BigOperators.Intervals.Total
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Combinatorics.Enumerative.Composition.FirstPart
 import TauCeti.Combinatorics.Enumerative.Composition.Refinement
@@ -162,13 +163,8 @@ private theorem length_of_prod_ne_zero (l : List ℕ) :
     obtain ⟨a, -, ha⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
     obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.1 ha
     rw [rtCoeffIncidence_apply] at h₁
-    have hua : cs.BruhatLE u a := by
-      by_contra hua
-      simp [hua] at h₁
-    have hk := le_natDegree_of_ne_zero h₁
-    rw [(cs.rtConditions_rtPolynomial.isMonicOfDegree hua).natDegree_eq] at hk
-    have hpar := not_imp_comm.1 cs.rtConditions_rtPolynomial.coeff_eq_zero_of_mod_two_ne h₁
-    have := hua.length_le
+    have := length_add_le_of_coeff_rtPolynomial_ne_zero h₁
+    have := length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero h₁
     have := ih h₂
     rw [List.sum_cons]
     omega
@@ -279,42 +275,7 @@ private theorem psiPolynomial_of_blocks_eq_cons {n k : ℕ} {α : Composition n}
     rw [← Composition.psiPolynomial_cast _ hsum, hβ, Composition.psiPolynomial_single, mul_one]
   · exact Composition.psiPolynomial_single_append hk β h0
 
-/-- Reindexing a double sum by the total `n = k + m`, when the terms with `k + m > N` vanish. -/
-private theorem sum_Icc_sum_range_eq {M : Type*} [AddCommMonoid M] {N : ℕ} (G : ℕ → ℕ → M)
-    (hG : ∀ k m, N < k + m → G k m = 0) :
-    ∑ k ∈ Finset.Icc 1 N, ∑ m ∈ Finset.range (N + 1), G k m =
-      ∑ n ∈ Finset.Icc 1 N, ∑ k ∈ Finset.Icc 1 n, G k (n - k) := by
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  symm
-  refine Finset.sum_of_injOn (fun x ↦ ⟨x.2, x.1 - x.2⟩) ?_ ?_ ?_ fun _ _ ↦ rfl
-  · rintro ⟨n, k⟩ h ⟨n', k'⟩ h' heq
-    simp only [Finset.coe_sigma, Set.mem_sigma_iff, Finset.coe_Icc, Set.mem_Icc] at h h'
-    simp only [Sigma.mk.injEq, heq_eq_eq] at heq ⊢
-    omega
-  · rintro ⟨n, k⟩ h
-    simp only [Finset.coe_sigma, Set.mem_sigma_iff, Finset.coe_Icc, Set.mem_Icc,
-      Finset.coe_range, Set.mem_Iio] at h ⊢
-    omega
-  · rintro ⟨k, m⟩ h h'
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_range] at h
-    refine hG k m (not_le.1 fun hkm ↦ h' ⟨⟨k + m, k⟩, ?_, by simp⟩)
-    simp only [Finset.coe_sigma, Set.mem_sigma_iff, Finset.coe_Icc, Set.mem_Icc]
-    omega
-
 variable {cs}
-
-/-- If the coefficient `c` vanishes unless `(d - n) / 2` is an exact half, that power of `q` can be
-pulled out of the truncation below half of `d`. -/
-private theorem smul_X_pow_mul_modByMonic {c : ℤ} {d n : ℕ}
-    (h : c ≠ 0 → n ≤ d ∧ n % 2 = d % 2) (p : ℤ[X]) :
-    (c • (X ^ ((d - n) / 2) * p)) %ₘ X ^ ((d + 1) / 2) =
-      c • (X ^ ((d - n) / 2) * (p %ₘ X ^ ((n + 1) / 2))) := by
-  by_cases hc : c = 0
-  · simp [hc]
-  have hd := h hc
-  rw [smul_modByMonic, ← X_pow_mul_modByMonic_X_pow_half]
-  congr 4
-  omega
 
 /-- The expansion of `P(u, v)` in truncated `Ψ` that follows from the expansion of
 `P(u, v) - q ^ d P(u, v)(1/q)` in `Ψ`. The summation range may be enlarged. -/
@@ -346,7 +307,7 @@ private theorem pPolynomial_eq_sum_truncPsi {u v : W} (huv : cs.BruhatLE u v) {N
     ← Finset.sum_subset hsub]
   · simp only [← modByMonicHom_apply, map_sum]
     refine Finset.sum_congr rfl fun m hm ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [modByMonicHom_apply, smul_X_pow_mul_modByMonic fun hc ↦ ?_, truncPsi,
+    rw [modByMonicHom_apply, smul_X_pow_mul_modByMonic_X_pow_half fun hc ↦ ?_, truncPsi,
       ite_eq_right (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hm).1)]
     have hb : cs.rtMonomialCoeff β u v ≠ 0 := by
       rintro hb
@@ -364,21 +325,18 @@ private theorem pPolynomial_eq_sum_truncPsi {u v : W} (huv : cs.BruhatLE u v) {N
 /-- If neither the coefficient of `qᵏ` in the tilde-R polynomial of `(u, a)` nor the monomial
 coefficient of `β` at `(a, v)` vanishes, then `k + |β|` is at most `ℓ(v) - ℓ(u)` and the halved
 defects add up. -/
-private theorem add_le_and_half_eq {u v a : W} (hua : cs.BruhatLE u a) {k m : ℕ}
-    {β : Composition m} (hk : (cs.rtPolynomial u a).coeff k ≠ 0)
-    (hm : cs.rtMonomialCoeff β a v ≠ 0) :
+private theorem add_le_and_half_eq {u v a : W} {k m : ℕ} {β : Composition m}
+    (hk : (cs.rtPolynomial u a).coeff k ≠ 0) (hm : cs.rtMonomialCoeff β a v ≠ 0) :
     k + m ≤ cs.length v - cs.length u ∧ (cs.length v - cs.length u - (k + m)) / 2 =
       (cs.length a - cs.length u - k) / 2 + (cs.length v - cs.length a - m) / 2 := by
-  have hkle := le_natDegree_of_ne_zero hk
-  rw [(cs.rtConditions_rtPolynomial.isMonicOfDegree hua).natDegree_eq] at hkle
-  have hpar := not_imp_comm.1 cs.rtConditions_rtPolynomial.coeff_eq_zero_of_mod_two_ne hk
-  have h₁ := length_add_le_of_rtMonomialCoeff_ne_zero hm
-  have h₂ := length_add_mod_two_eq_of_rtMonomialCoeff_ne_zero hm
-  have hle := hua.length_le
+  have h₁ := length_add_le_of_coeff_rtPolynomial_ne_zero hk
+  have h₂ := length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero hk
+  have h₃ := length_add_le_of_rtMonomialCoeff_ne_zero hm
+  have h₄ := length_add_mod_two_eq_of_rtMonomialCoeff_ne_zero hm
   omega
 
 /-- The product `R(u, a) P(a, v)`, expanded in both factors, for `u ≠ a`. -/
-private theorem rPolynomial_mul_eq_sum {u v a : W} (hua : cs.BruhatLE u a) (hne : a ≠ u)
+private theorem rPolynomial_mul_eq_sum {u v a : W} (hne : a ≠ u)
     {N : ℕ} (hN : cs.length a - cs.length u ≤ N) {P : ℤ[X]}
     (hP : P = ∑ m ∈ Finset.range (N + 1), ∑ β : Composition m,
       ((-1) ^ β.length * (cs.rtMonomialCoeff β a v : ℤ)) •
@@ -408,7 +366,7 @@ private theorem rPolynomial_mul_eq_sum {u v a : W} (hua : cs.BruhatLE u a) (hne 
   · simp [hk]
   by_cases hm : cs.rtMonomialCoeff β a v = 0
   · simp [hm]
-  rw [(add_le_and_half_eq hua hk hm).2, pow_add]
+  rw [(add_le_and_half_eq hk hm).2, pow_add]
   simp only [zsmul_eq_mul]
   push_cast
   ring
@@ -439,7 +397,7 @@ private theorem sum_psiPolynomial_eq_neg_sum (u v : W) :
           (cs.rtPolynomial u a).coeff k * cs.rtMonomialCoeff β a v : ℕ) : ℤ)) • p := by
     rw [Nat.cast_sum, Finset.mul_sum, Finset.sum_smul]
   simp only [hswap, hinner, ← Finset.sum_neg_distrib]
-  rw [sum_Icc_sum_range_eq]
+  rw [Finset.sum_Icc_sum_range_eq_sum_Icc_sum_Icc]
   · refine Finset.sum_congr rfl fun n hn ↦ ?_
     refine Composition.sum_eq_sum_Icc_sum (by rw [Finset.mem_Icc] at hn; omega) _ _
       fun α k β h ↦ ?_
@@ -451,11 +409,11 @@ private theorem sum_psiPolynomial_eq_neg_sum (u v : W) :
       pow_succ, mul_neg_one, neg_mul, neg_smul]
   · intro k m hkm
     refine Finset.sum_eq_zero fun β _ ↦ ?_
-    rw [Finset.sum_eq_zero fun a ha ↦ ?_]
+    rw [Finset.sum_eq_zero fun a _ ↦ ?_]
     · simp
     · by_contra h
       obtain ⟨hk, hm⟩ := mul_ne_zero_iff.1 h
-      have := (add_le_and_half_eq ((Set.Finite.mem_toFinset _).1 ha).1 hk hm).1
+      have := (add_le_and_half_eq hk hm).1
       omega
 
 variable (cs)
@@ -480,9 +438,9 @@ theorem pPolynomial_sub_reflect_eq_sum_psiPolynomial (u v : W) :
       simp [cs.pPolynomial_eq_zero_of_not_bruhatLE huv, hempty]
     rw [← neg_sub, cs.pConditions_pPolynomial.reflect_sub_self_eq_sum huv, neg_inj]
     refine (Finset.sum_congr rfl fun a ha ↦ ?_).trans (Finset.sum_erase _ ?_)
-    · obtain ⟨hua, hav, hlt⟩ := cs.bruhatLE_and_length_sub_lt_of_mem_interval_erase ha
+    · obtain ⟨-, hav, hlt⟩ := cs.bruhatLE_and_length_sub_lt_of_mem_interval_erase ha
       have hle := hav.length_le
-      exact rPolynomial_mul_eq_sum hua (Finset.ne_of_mem_erase ha) (by omega)
+      exact rPolynomial_mul_eq_sum (Finset.ne_of_mem_erase ha) (by omega)
         (pPolynomial_eq_sum_truncPsi hav hlt.le (ih _ hlt a rfl))
     · refine Finset.sum_eq_zero fun k hk ↦ Finset.sum_eq_zero fun m _ ↦
         Finset.sum_eq_zero fun β _ ↦ ?_
@@ -523,7 +481,7 @@ theorem pPolynomial_eq_sum_upsilonPolynomial_modByMonic {u v : W} (hne : u ≠ v
       cs.pPolynomial_sub_reflect_eq_sum_upsilonPolynomial]
     simp only [← modByMonicHom_apply, map_sum]
     refine Finset.sum_congr rfl fun n _ ↦ Finset.sum_congr rfl fun γ _ ↦
-      smul_X_pow_mul_modByMonic (fun hc ↦ ?_) _
+      smul_X_pow_mul_modByMonic_X_pow_half (fun hc ↦ ?_) _
     have h₁ := length_add_le_of_rtFundamentalCoeff_ne_zero hc
     have h₂ := length_add_mod_two_eq_of_rtFundamentalCoeff_ne_zero hc
     omega

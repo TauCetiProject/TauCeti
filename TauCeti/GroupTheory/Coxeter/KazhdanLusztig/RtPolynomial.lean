@@ -39,6 +39,9 @@ and `TauCeti.RConditions.isMonicOfDegree` to the positive recursion.
   coefficients of the tilde-R polynomial, without Laurent polynomials.
 * `TauCeti.RtConditions.isMonicOfDegree` and `TauCeti.RtConditions.coeff_eq_zero_of_mod_two_ne`
   give degree and parity for every solution.
+* `CoxeterSystem.length_add_le_of_coeff_rtPolynomial_ne_zero` and
+  `CoxeterSystem.length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero` bound the support of the
+  tilde-R polynomial and fix its parity.
 * `CoxeterSystem.rtPolynomial_one_simple_mul_simple_mul_simple` computes the polynomial
   from the identity to a reduced word of the form `s t s`.
 
@@ -333,6 +336,22 @@ theorem rtConditions_iff_rConditions {Rt : W → W → ℕ[X]} {R : W → W → 
     cs.rtPolynomial u w = 0 :=
   rtPolynomial_eq_zero_iff.mpr h
 
+/-- An exponent in the support of the tilde-R polynomial of `(u, w)` is at most the length
+difference. -/
+theorem length_add_le_of_coeff_rtPolynomial_ne_zero {u w : W} {k : ℕ}
+    (hk : (cs.rtPolynomial u w).coeff k ≠ 0) : cs.length u + k ≤ cs.length w := by
+  have huw : cs.BruhatLE u w := not_not.1 fun h ↦ hk (by simp [h])
+  have hkle := le_natDegree_of_ne_zero hk
+  rw [(cs.rtConditions_rtPolynomial.isMonicOfDegree huw).natDegree_eq] at hkle
+  have := huw.length_le
+  omega
+
+/-- An exponent in the support of the tilde-R polynomial of `(u, w)` has the parity of the length
+difference. -/
+theorem length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero {u w : W} {k : ℕ}
+    (hk : (cs.rtPolynomial u w).coeff k ≠ 0) : (cs.length u + k) % 2 = cs.length w % 2 :=
+  not_imp_comm.1 cs.rtConditions_rtPolynomial.coeff_eq_zero_of_mod_two_ne hk
+
 /-- The R-polynomial read off the coefficients of the tilde-R polynomial:
 `R(u, w) = ∑ₖ [qᵏ]Rt(u, w) q^((d - k) / 2) (q - 1)ᵏ`, where `d = ℓ(w) - ℓ(u)`. Only exponents
 `k ≤ d` of the parity of `d` contribute, so the halves are exact and the sum may run up to any
@@ -345,15 +364,15 @@ theorem rPolynomial_eq_sum_coeff_rtPolynomial {u w : W} {N : ℕ}
   by_cases huw : cs.BruhatLE u w
   swap
   · simp [huw, rPolynomial_eq_zero_iff.2 huw]
-  have hle := huw.length_le
+  have := huw.length_le
   have hdeg := (cs.rtConditions_rtPolynomial.isMonicOfDegree huw).natDegree_eq
   rw [rPolynomial_eq_iff_toLaurent_expand, eval₂_eq_sum_range' _ (n := N + 1) (by omega),
     map_sum, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   by_cases hk : (cs.rtPolynomial u w).coeff k = 0
   · simp [hk]
-  have hkle : k ≤ cs.length w - cs.length u := hdeg ▸ le_natDegree_of_ne_zero hk
-  have hpar := not_imp_comm.1 cs.rtConditions_rtPolynomial.coeff_eq_zero_of_mod_two_ne hk
+  have hkle := length_add_le_of_coeff_rtPolynomial_ne_zero hk
+  have hpar := length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero hk
   have hT : (T 1 : ℤ[T;T⁻¹]) ^ 2 - 1 = T 1 * (T 1 - T (-1)) := by
     rw [mul_sub, ← sq, ← T_add, add_neg_cancel, T_zero]
   have hexp : (T ((cs.length w : ℤ) - cs.length u) : ℤ[T;T⁻¹]) =

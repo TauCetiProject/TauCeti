@@ -19,6 +19,10 @@ middle coefficient, this candidate satisfies the equation in every degree, inclu
 those above the truncation bound. Over an additively torsion-free ring the middle
 coefficient and all coefficients above `d` vanish automatically.
 
+Truncation modulo `X ^ (j + n)` commutes with multiplication by `X ^ j`
+(`Polynomial.X_pow_mul_modByMonic_X_pow_add`), so a power of `X` can be pulled out of a
+truncation below half the reflection bound.
+
 This is the polynomial step in the truncation construction of Kazhdan–Lusztig
 polynomials: after establishing anti-reciprocity of the triangular interval sum,
 the full reciprocal identity follows, rather than only its lower coefficients.
@@ -43,13 +47,40 @@ theorem coeff_modByMonic_X_pow_half (f : R[X]) (d k : ℕ) :
   · exact coeff_modByMonic_X_pow f (by omega)
   · exact coeff_modByMonic_X_pow_of_le f (by omega)
 
+/-- Multiplying by `X ^ j` and raising the truncation bound by `j` commutes with truncation. -/
+theorem X_pow_mul_modByMonic_X_pow_add (f : R[X]) (j n : ℕ) :
+    (X ^ j * f) %ₘ X ^ (j + n) = X ^ j * (f %ₘ X ^ n) := by
+  ext k
+  rw [coeff_X_pow_mul']
+  by_cases hk : k < j + n
+  · rw [coeff_modByMonic_X_pow _ hk, coeff_X_pow_mul']
+    split_ifs with hjk
+    · rw [coeff_modByMonic_X_pow _ (by omega)]
+    · rfl
+  · rw [coeff_modByMonic_X_pow_of_le _ (by omega), ite_eq_left (by omega),
+      coeff_modByMonic_X_pow_of_le _ (by omega)]
+
 /-- Multiplying by `X ^ j` and raising the reflection bound by `2 * j` commutes with truncation
 below half the bound. -/
 theorem X_pow_mul_modByMonic_X_pow_half (f : R[X]) (j d : ℕ) :
     (X ^ j * f) %ₘ X ^ ((2 * j + d + 1) / 2) = X ^ j * (f %ₘ X ^ ((d + 1) / 2)) := by
+  rw [show (2 * j + d + 1) / 2 = j + (d + 1) / 2 by omega, X_pow_mul_modByMonic_X_pow_add]
+
+/-- If the coefficient `c` vanishes unless `n ≤ d` and `n` has the parity of `d`, then the factor
+`c • X ^ ((d - n) / 2)` can be pulled out of the truncation below half of `d`, leaving the
+truncation below half of `n`. -/
+theorem smul_X_pow_mul_modByMonic_X_pow_half {c : R} {d n : ℕ}
+    (h : c ≠ 0 → n ≤ d ∧ n % 2 = d % 2) (f : R[X]) :
+    (c • (X ^ ((d - n) / 2) * f)) %ₘ X ^ ((d + 1) / 2) =
+      c • (X ^ ((d - n) / 2) * (f %ₘ X ^ ((n + 1) / 2))) := by
+  by_cases hc : c = 0
+  · simp [hc]
+  have hd := h hc
+  rw [show (d + 1) / 2 = (d - n) / 2 + (n + 1) / 2 by omega, ← X_pow_mul_modByMonic_X_pow_add]
   ext k
-  simp only [coeff_modByMonic_X_pow_half, coeff_X_pow_mul']
-  grind
+  by_cases hk : k < (d - n) / 2 + (n + 1) / 2
+  · simp [coeff_modByMonic_X_pow _ hk]
+  · simp [coeff_modByMonic_X_pow_of_le _ (not_lt.1 hk)]
 
 /-- At a positive reflection bound, truncation has degree strictly below half that bound,
 including when the remainder is zero. -/
