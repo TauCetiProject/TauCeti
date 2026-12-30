@@ -31,19 +31,19 @@ A `σ`-zip is **ordinary** if `IsCompl (Submodule.span R (fr '' D (i - 1))) (C i
 `i : ℤ`. Suppose `σ` is surjective, `fr` is injective and `C i = (F i).map fr` for every `i`.
 Since some `C i` is the whole target, `fr` is also surjective. Thus
 ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
-(`TauCeti.FZip.isOrdinary_iff_isCompl_of_injective`, Wedhorn, Definition 1.12).
+(`LinearMap.FZip.isOrdinary_iff_isCompl_of_injective`, Wedhorn, Definition 1.12).
 
 ## Main definitions
 
-* `TauCeti.FZip`: a `σ`-zip `(C, D, φ)` on `(M, M', fr)`.
-* `TauCeti.FZip.Hom`: morphisms of `σ`-zips, with identity and composition. The map on pullbacks is
+* `LinearMap.FZip`: a `σ`-zip `(C, D, φ)` on `(M, M', fr)`.
+* `LinearMap.FZip.Hom`: morphisms of `σ`-zips, with identity and composition. Use
   the base change `Z₁.isSemilinearBaseChange.map fr₂ f.toLinearMap` of the underlying linear map,
   not extra data.
-* `TauCeti.FZip.IsOrdinary`: ordinarity `∀ i, IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)`.
+* `LinearMap.FZip.IsOrdinary`: ordinarity `∀ i, IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)`.
 
 ## Main results
 
-* `TauCeti.FZip.isOrdinary_iff_isCompl_of_injective`: for injective `fr` and surjective `σ`
+* `LinearMap.FZip.isOrdinary_iff_isCompl_of_injective`: for injective `fr` and surjective `σ`
   (such as Frobenius pullback over a perfect field), if `C i = (F i).map fr` for a filtration
   `F : ℤ → Submodule R M`, then ordinarity is equivalent to `∀ i, IsCompl (D (i - 1)) (F i)`.
 
@@ -55,7 +55,9 @@ ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
 
 public section
 
-namespace TauCeti
+open TauCeti (GradedPiece)
+
+namespace LinearMap
 
 section FZipDef
 
@@ -100,7 +102,7 @@ of `M'` for every `i : ℤ`. -/
 def IsOrdinary {fr : M →ₛₗ[σ] M'} (Z : FZip fr) : Prop :=
   ∀ i : ℤ, IsCompl (Submodule.span R (fr '' (Z.D (i - 1) : Set M))) (Z.C i)
 
-/-- Unfolding of `TauCeti.FZip.IsOrdinary`. -/
+/-- Unfolding of `LinearMap.FZip.IsOrdinary`. -/
 theorem isOrdinary_iff {fr : M →ₛₗ[σ] M'} (Z : FZip fr) :
     Z.IsOrdinary ↔ ∀ i : ℤ, IsCompl (Submodule.span R (fr '' (Z.D (i - 1) : Set M))) (Z.C i) :=
   Iff.rfl
@@ -128,7 +130,8 @@ structure Hom (Z₁ : FZip fr₁) (Z₂ : FZip fr₂) where
   map_C_le : ∀ i, (Z₁.C i).map (Z₁.isSemilinearBaseChange.map fr₂ toLinearMap) ≤ Z₂.C i
   /-- Compatibility with the graded isomorphisms `φ`. -/
   comm_φ : ∀ i,
-    (GradedPiece.map toLinearMap (fun j ↦ Submodule.map_le_iff_le_comap.mp (map_D_le j)) i).comp
+    (TauCeti.GradedPiece.map toLinearMap
+      (fun j ↦ Submodule.map_le_iff_le_comap.mp (map_D_le j)) i).comp
         (Z₁.φ i).toLinearMap =
       (Z₂.φ i).toLinearMap.comp
         (Submodule.Subquotient.map (Z₁.isSemilinearBaseChange.map fr₂ toLinearMap)
@@ -143,7 +146,7 @@ def id (Z : FZip fr₁) : Hom Z Z where
   map_D_le _ := by simp
   map_C_le _ := by simp
   comm_φ i := by
-    simp only [GradedPiece.map_id, Z.isSemilinearBaseChange.map_id,
+    simp only [TauCeti.GradedPiece.map_id, Z.isSemilinearBaseChange.map_id,
       Submodule.Subquotient.map_id, LinearMap.id_comp, LinearMap.comp_id]
 
 @[simp]
@@ -164,7 +167,7 @@ def comp (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) : Hom Z₁ Z₃ :=
     map_D_le := hD_le
     map_C_le := hC_le
     comm_φ := fun i ↦ by
-      have hD := GradedPiece.map_comp f.toLinearMap
+      have hD := TauCeti.GradedPiece.map_comp f.toLinearMap
         (fun j ↦ Submodule.map_le_iff_le_comap.mp (f.map_D_le j))
         g.toLinearMap (fun j ↦ Submodule.map_le_iff_le_comap.mp (g.map_D_le j)) (p := i)
       have hC := Submodule.Subquotient.map_comp
@@ -230,4 +233,4 @@ theorem FZip.isOrdinary_iff_isCompl_of_injective
 
 end Injective
 
-end TauCeti
+end LinearMap

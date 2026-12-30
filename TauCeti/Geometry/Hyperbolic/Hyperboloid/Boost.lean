@@ -19,7 +19,8 @@ Functions*, §11.2, pp. 394–395; Vilenkin–Klimyk, *Representation of Lie Gro
 Functions*, Vol. 2, §9.1.5, pp. 12–13). The boosts form a one-parameter subgroup,
 `a_{s + t} = a_s a_t`, and move the base point `o = e₀` along the geodesic
 `a_t o = (cosh t, sinh t, 0, …, 0)`, at hyperbolic distance `|t|` from `o`. They are the factor
-`A` of the Cartan decomposition `K A K` of `SO₀(n + 1, 1)`, which is not proved in this file.
+`A` of the Cartan decomposition `K A K` of `SO₀(n + 1, 1)`, which is proved in
+`TauCeti/Geometry/Hyperbolic/Hyperboloid/CartanDecomposition.lean`.
 
 ## Main definitions and results
 
@@ -107,6 +108,11 @@ theorem boostMatrix_apply_succ_succ (n : ℕ) (t : ℝ) (i : Fin n) (j : Fin (n 
   have h₀ : (0 : Fin (n + 1 + 1)) ≠ i.succ.succ := (Fin.succ_ne_zero _).symm
   have h₁ : (1 : Fin (n + 1 + 1)) ≠ i.succ.succ := (Fin.succ_succ_ne_one i).symm
   simp [boostMatrix_def, h₀, h₁]
+
+/-- The matrix of a boost is symmetric. -/
+@[simp]
+theorem transpose_boostMatrix (n : ℕ) (t : ℝ) : (boostMatrix n t)ᵀ = boostMatrix n t := by
+  simp [boostMatrix_def, add_comm]
 
 /-- The boost has determinant one. -/
 theorem det_boostMatrix (n : ℕ) (t : ℝ) : (boostMatrix n t).det = 1 := by

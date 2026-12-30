@@ -41,8 +41,14 @@ when the children of a vertex are reordered; so they descend to Butcher trees.
   representative of `mk τ` are those of `τ`.
 * `TauCeti.ButcherTree.stageWeight_out_node`, `TauCeti.ButcherTree.weight_node`: the weight
   recursions over the multiset of children of a Butcher tree.
+* `TauCeti.ButcherTree.stageWeight_out_node_zero`,
+  `TauCeti.ButcherTree.stageWeight_out_node_cons`: the vector of stage weights is `1` for the tree
+  with one vertex, and grafting `t` onto the root multiplies it by `A Φ(t)`.
 * `TauCeti.OrderedTree.stageWeight_congr`, `TauCeti.OrderedTree.weight_congr`,
   `TauCeti.ButcherTree.weight_congr`: the weights depend on `A` and `b` only, not on `c`.
+* `TauCeti.ButcherTree.stageWeight_out_iterate_unary`,
+  `TauCeti.ButcherTree.weight_iterate_unary`: adding `k` unary roots applies `A^k` to the vector
+  of stage weights.
 * `TauCeti.ButcherTree.weight_bushy`, `TauCeti.ButcherTree.weight_tall`: the bushy tree with `q`
   leaves has the weight `∑_j b_j (∑_l a_jl)^q`, and the tall tree with `k` edges the weight
   `bᵀ A^k 𝟙`.
@@ -175,6 +181,22 @@ theorem stageWeight_out_node {s : ℕ} (T : ButcherTableau s) (ts : Multiset But
   rw [← hs, ← mk_node, stageWeight_out_mk, OrderedTree.stageWeight_node]
   simp [Finset.prod_eq_multiset_prod, Function.comp_def]
 
+/-- The stage weights of the tree with one vertex are `1`. -/
+@[simp]
+theorem stageWeight_out_node_zero {s : ℕ} (T : ButcherTableau s) :
+    (node 0).out.stageWeight T = 1 := by
+  funext j
+  simp
+
+/-- Grafting a tree `t` onto the root multiplies the stage weights by the image under `A` of those
+of `t`. -/
+theorem stageWeight_out_node_cons {s : ℕ} (T : ButcherTableau s) (t : ButcherTree)
+    (ts : Multiset ButcherTree) :
+    (node (t ::ₘ ts)).out.stageWeight T =
+      T.A *ᵥ t.out.stageWeight T * (node ts).out.stageWeight T := by
+  funext j
+  simp [Matrix.mulVec_apply_eq_sum]
+
 /-- The elementary weight of a rooted tree is the weighted sum of its stage weights,
 each expressed as a product over its children. -/
 @[simp]
@@ -203,18 +225,36 @@ theorem weight_bushy {s : ℕ} (T : ButcherTableau s) (q : ℕ) :
     (bushy q).weight T = ∑ j, T.b j * (∑ l, T.A j l) ^ q := by
   simp only [weight_def, OrderedTree.weight_def, stageWeight_out_bushy]
 
+/-- The stage weights of a tree with a unary root are the image under `A` of those of its
+branch. -/
+@[simp]
+theorem stageWeight_out_unary {s : ℕ} (T : ButcherTableau s) (t : ButcherTree) :
+    (unary t).out.stageWeight T = T.A *ᵥ t.out.stageWeight T := by
+  funext j
+  simp [unary_def, Matrix.mulVec_apply_eq_sum]
+
+/-- Adding `k` unary roots applies `A ^ k` to the stage weights. -/
+@[simp]
+theorem stageWeight_out_iterate_unary {s : ℕ} (T : ButcherTableau s) (k : ℕ) (t : ButcherTree) :
+    (unary^[k] t).out.stageWeight T = T.A ^ k *ᵥ t.out.stageWeight T := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', stageWeight_out_unary, ih, Matrix.mulVec_mulVec, ← pow_succ']
+
+/-- The elementary weight of `t` with `k` unary roots added is `bᵀ A ^ k Φ(t)`, for `Φ(t)` the
+vector of stage weights of `t`. -/
+@[simp]
+theorem weight_iterate_unary {s : ℕ} (T : ButcherTableau s) (k : ℕ) (t : ButcherTree) :
+    (unary^[k] t).weight T = T.b ⬝ᵥ (T.A ^ k *ᵥ t.out.stageWeight T) := by
+  simp only [weight_def, OrderedTree.weight_def, stageWeight_out_iterate_unary, dotProduct]
+
 /-- The stage weights of the tall tree with `k` edges are the entries of `A ^ k 𝟙`. -/
 @[simp]
 theorem stageWeight_out_tall {s : ℕ} (T : ButcherTableau s) (k : ℕ) :
     (tall k).out.stageWeight T = T.A ^ k *ᵥ fun _ ↦ 1 := by
-  induction k with
-  | zero =>
-    funext j
-    simp
-  | succ k ih =>
-    funext j
-    rw [pow_succ', ← Matrix.mulVec_mulVec]
-    simp [tall_succ, unary_def, ih, Matrix.mulVec_apply_eq_sum]
+  rw [← iterate_unary_node_zero, stageWeight_out_iterate_unary, stageWeight_out_node_zero,
+    Pi.one_def]
 
 /-- The elementary weight of the tall tree with `k` edges is `bᵀ A ^ k 𝟙`. -/
 @[simp]

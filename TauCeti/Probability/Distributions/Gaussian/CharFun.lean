@@ -8,8 +8,9 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.Probability.Moments.Variance
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.ODE.ExpQuadratic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
@@ -66,10 +67,8 @@ namespace TauCeti.Probability
 @[simp]
 theorem norm_charFun_gaussianReal (μ : ℝ) (v : ℝ≥0) (t : ℝ) :
     ‖charFun (gaussianReal μ v) t‖ = Real.exp (-(v * t ^ 2 / 2)) := by
-  rw [charFun_gaussianReal, Complex.norm_exp]
-  congr 1
-  simp [sub_eq_add_neg, ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_ofNat,
-    ← Complex.ofReal_div]
+  rw [charFun_gaussianReal, mul_comm (v : ℂ), mul_comm (v : ℝ)]
+  exact norm_exp_ofReal_mul_I_sub_sq_mul_div_two μ v t
 
 /-- The characteristic function of a real Gaussian law with nonzero variance is integrable. -/
 theorem integrable_charFun_gaussianReal (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
@@ -86,38 +85,13 @@ are `0`. -/
 theorem gaussianPDFReal_eq_integral_cexp_mul_charFun (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     (gaussianPDFReal μ v x : ℂ) =
       (2 * π : ℂ)⁻¹ * ∫ t : ℝ, cexp (-(t * x * I)) * charFun (gaussianReal μ v) t := by
-  simp_rw [charFun_gaussianReal]
-  rcases eq_or_ne v 0 with rfl | hv
-  · -- The integrand has modulus one, so it is not integrable on the line.
-    have hint : ¬ Integrable fun t : ℝ ↦ cexp (-(t * x * I)) * cexp (t * μ * I) := fun h ↦ by
-      have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) := by
-        simpa [← Complex.exp_add, Complex.norm_exp] using h.norm
-      have := ((integrable_const_iff.1 h1).resolve_left one_ne_zero).measure_univ_lt_top
-      simp at this
-    simp [integral_undef hint]
-  have hv' : (0 : ℝ) < v := by positivity
-  have hb : 0 < ((v / 2 : ℝ) : ℂ).re := by simpa using hv'
-  have hfun : (fun t : ℝ ↦ cexp (-(t * x * I)) * cexp (t * μ * I - v * t ^ 2 / 2)) =
-      fun t : ℝ ↦ cexp (I * (μ - x : ℂ) * t) * cexp (-((v / 2 : ℝ) : ℂ) * t ^ 2) := by
-    ext t
-    rw [← Complex.exp_add, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  have hpow : ((π : ℂ) / ((v / 2 : ℝ) : ℂ)) ^ (1 / 2 : ℂ) = ((√(2 * π / v) : ℝ) : ℂ) := by
-    rw [Real.sqrt_eq_rpow, ← Complex.ofReal_div, Complex.ofReal_cpow (by positivity)]
-    push_cast
-    congr 1
-    field_simp
-  rw [hfun, fourierIntegral_gaussian hb, hpow, gaussianPDFReal, Real.sqrt_div' _ hv'.le]
-  have hs : (√(2 * π) : ℂ) ^ 2 = 2 * π := by
-    norm_cast
-    exact Real.sq_sqrt (by positivity)
-  have hs₀ : (√(2 * π) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 (by positivity)).ne'
-  have hv₀ : (√v : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hv').ne'
-  rw [Real.sqrt_mul (by positivity), ← hs]
-  push_cast
-  field_simp
-  ring_nf
+  have hint : ∫ t : ℝ, cexp (-(t * x * I)) * charFun (gaussianReal μ v) t =
+      2 * π * (Real.exp (-((μ - x) ^ 2 / (2 * v))) / √(2 * π * v) : ℝ) := by
+    rw [← integral_cexp_neg_mul_I_mul_cexp_sub_sq]
+    refine integral_congr_ae (.of_forall fun t ↦ ?_)
+    simp only [charFun_gaussianReal, mul_comm (t : ℂ) x, mul_comm ((t : ℂ) ^ 2)]
+  have hπ : (2 * π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  rw [hint, inv_mul_cancel_left₀ hπ, gaussianPDFReal, sub_sq_comm, neg_div, ← div_eq_inv_mul]
 
 /-- The inversion density of a real Gaussian law is its density. For `v = 0` both sides are
 `0`. -/
