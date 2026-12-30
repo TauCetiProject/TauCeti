@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.RestrictScalars
 
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
@@ -154,7 +155,8 @@ theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l
   exact eq_top_mono (Submodule.span_mono (ρ.periodInvariantsFilter_antitone hle)) h
 
 /-- If the images of maps `f i` from representations admissible along `l` span the target and
-each `f i` is equivariant at `l`-almost every `g`, the target is admissible along `l`. -/
+each `f i` is equivariant at `l`-almost every `g`, the target is admissible along `l`.
+See `Representation.periodComparison_surjective_of_span_eq_top` for `l = ⊤`. -/
 theorem periodComparisonFilter_surjective_of_span_eq_top {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommMonoid (V i)] [∀ i, Module F (V i)] {ρ : ∀ i, Representation F G (V i)}
     {W : Type*} [AddCommMonoid W] [Module F W] {σ : Representation F G W} {l : Filter G}
@@ -162,15 +164,11 @@ theorem periodComparisonFilter_surjective_of_span_eq_top {ι : Type*} {V : ι �
     (hspan : Submodule.span F (⋃ i, Set.range (f i)) = ⊤)
     (h : ∀ i, Function.Surjective ((ρ i).periodComparisonFilter B E l)) :
     Function.Surjective (σ.periodComparisonFilter B E l) := by
-  rw [← Set.range_sigma_eq_iUnion_range (fun x : Σ i, V i ↦ f x.1 x.2)] at hspan
-  rw [periodComparisonFilter_surjective_iff_span_eq_top, eq_top_iff,
-    ← TauCeti.span_one_tmul_eq_top (A := B) hspan, Submodule.span_le]
-  rintro _ ⟨⟨i, x⟩, rfl⟩
-  simp only [SetLike.mem_coe, ← LinearMap.baseChange_tmul (f i) (1 : B) x]
-  apply Submodule.mapsTo_span (f := (f i).baseChange B)
-    (fun _ hx ↦ baseChange_mem_periodInvariantsFilter (hf i) hx)
-  rw [(periodComparisonFilter_surjective_iff_span_eq_top (ρ i) l).1 (h i)]
-  exact Submodule.mem_top
+  rw [periodComparisonFilter_surjective_iff_span_eq_top]
+  exact TauCeti.span_eq_top_of_mapsTo_baseChange f hspan
+    (s := fun i ↦ (ρ i).periodInvariantsFilter B E l)
+    (fun i ↦ (periodComparisonFilter_surjective_iff_span_eq_top (ρ i) l).mp (h i))
+    (fun i _ hx ↦ baseChange_mem_periodInvariantsFilter (hf i) hx)
 
 /-- Admissibility along `l` passes to quotients: it is carried along a surjective linear map that
 intertwines `ρ₁` and `ρ₂` at `l`-almost every `g`. -/
