@@ -61,7 +61,7 @@ automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
 * `Subgroup.coeFn_integral_smul_lpRightTranslation`: for `Γ` discrete and cocompact, `R(f)` is the
   integral operator of the automorphic kernel of `f`.
 * `Subgroup.exists_ae_norm_integral_smul_lpRightTranslation_le`: `R(f) u` is bounded by a multiple
-  of `‖u‖₂` on compact subsets of `Γ \ G`.
+  of `‖u‖ₚ` on compact subsets of `Γ \ G`, for `u` in `Lᵖ(Γ \ G)` and `p < ∞`.
 * `Subgroup.isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le`: `R(f)` is compact on
   a subspace of `L²(Γ \ G)` on which such a bound holds outside a compact set, if `ν` is finite.
 * `Subgroup.isCompactOperator_integral_smul_lpRightTranslation`: the operators `R(f)` are compact on
@@ -186,11 +186,14 @@ variable [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFini
 variable (ν) in
 /-- **Right convolution operators are locally bounded.** Let `f` be continuous of compact support on
 `G`, and `Ω` a compact subset of `Γ \ G`. The values on `Ω` of
-`R(f) u = ∫ g, f g • R(g) u ∂μ` are bounded by a multiple of the `L²` norm of `u`. -/
-theorem exists_ae_norm_integral_smul_lpRightTranslation_le (hf : Continuous f)
-    (hc : HasCompactSupport f) {Ω : Set (orbitRel.Quotient Γ G)} (hΩ : IsCompact Ω) :
-    ∃ C : ℝ≥0, ∀ u : Lp ℂ 2 ν, ∀ᵐ x ∂ν, x ∈ Ω →
-      ‖(∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ : Lp ℂ 2 ν) x‖ ≤ C * ‖u‖ := by
+`R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)` with `p < ∞`, are bounded by a multiple of the
+`Lᵖ` norm of `u`. -/
+theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞) {f : G → 𝕜} (hf : Continuous f) (hc : HasCompactSupport f)
+    {Ω : Set (orbitRel.Quotient Γ G)} (hΩ : IsCompact Ω) :
+    ∃ C : ℝ≥0, ∀ u : Lp E p ν, ∀ᵐ x ∂ν, x ∈ Ω →
+      ‖(∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ : Lp E p ν) x‖ ≤ C * ‖u‖ := by
   obtain rfl | _ := eq_zero_or_neZero ν
   · exact ⟨0, fun _ ↦ by simp⟩
   obtain rfl | _ := eq_zero_or_neZero μ
@@ -204,18 +207,21 @@ theorem exists_ae_norm_integral_smul_lpRightTranslation_le (hf : Continuous f)
   have hq := isOpenQuotientMap_quotientMk (Γ := Γ) (T := G)
   obtain ⟨L, hL, hΩL⟩ := hq.isOpenMap.exists_isCompact_subset_image hΩ
     (hq.surjective.range_eq ▸ subset_univ Ω)
-  obtain ⟨c, hc'⟩ := Γ.exists_eLpNorm_two_comp_mk_mul_le (E := ℂ) μ ν hL hc
-  have hf2 : eLpNorm f 2 (μ.restrict (tsupport f)) ≠ ∞ :=
+  have := (ENNReal.HolderConjugate.conjExponent (Fact.out : 1 ≤ p)).symm
+  let q := ENNReal.conjExponent p
+  obtain ⟨c, hc'⟩ := Γ.exists_eLpNorm_comp_mk_mul_le (E := E) μ ν p hL hc
+  have hfq : eLpNorm f q (μ.restrict (tsupport f)) ≠ ∞ :=
     ((hf.memLp_of_hasCompactSupport hc).restrict _).eLpNorm_ne_top
-  refine ⟨(eLpNorm f 2 (μ.restrict (tsupport f))).toNNReal * c, fun u ↦ ?_⟩
+  refine ⟨(eLpNorm f q (μ.restrict (tsupport f))).toNNReal * c, fun u ↦ ?_⟩
   filter_upwards [coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul (μ := μ)
-    ENNReal.ofNat_ne_top hf hc u] with x hx hxΩ
+    hp hf hc u] with x hx hxΩ
   obtain ⟨y, hy, rfl⟩ := hΩL hxΩ
   simp only [orbitRel.Quotient.smul_mk, op_smul_eq_mul] at hx
   rw [hx, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport f) fun g hg ↦ by
     rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]]
-  have h := (enorm_integral_smul_le (μ := μ.restrict (tsupport f)) (p := 2) (q := 2) (a := f)
+  have h := (enorm_integral_smul_le (μ := μ.restrict (tsupport f)) (p := q) (q := p) (a := f)
     (f := fun g ↦ u (Quotient.mk (orbitRel Γ G) (y * g)))).trans (mul_le_mul_right (hc' u y hy) _)
+  rw [← Lp.eNorm_def] at h
   simpa [mul_assoc, ENNReal.coe_toNNReal_eq_toReal] using ENNReal.toReal_mono (by finiteness) h
 
 /-- Let `W` be a subspace of `L²(Γ \ G)`, for `ν` finite, and let `f` be continuous of
@@ -235,7 +241,8 @@ theorem isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le [IsFini
       Integrable (fun g ↦ (f g • lpRightTranslation G ℂ ℂ 2 ν g) u) μ :=
     (hf.smul (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
       |>.integrable_of_hasCompactSupport hc.smul_right
-  obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le ν μ hf hc hΩ
+  obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le (E := ℂ) (p := 2) ν μ
+    ENNReal.ofNat_ne_top hf hc hΩ
   have hT := ContinuousLinearMap.isCompactOperator_of_ae_norm_le (C := max C C')
     (T := (orbitIntegralCLM _ hint).comp W.subtypeL) fun u ↦ by
       rw [ContinuousLinearMap.comp_apply, orbitIntegralCLM_apply]

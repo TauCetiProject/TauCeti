@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
@@ -91,56 +92,42 @@ on constant terms along `N`. -/
 private theorem comp_mk_mul_of_mem_inf (N : Subgroup 𝒢) {W : Type*}
     (u : orbitRel.Quotient Γ 𝒢 → W) :
     ∀ γ ∈ Γ ⊓ N, ∀ g, u (Quotient.mk (orbitRel Γ 𝒢) (γ * g)) = u (Quotient.mk (orbitRel Γ 𝒢) g) :=
-  fun γ hγ _ ↦ by
-    simpa only [smul_def, smul_eq_mul] using
-      congrArg u (orbitRel.Quotient.quotient_smul_eq (g := (⟨γ, hγ.1⟩ : Γ)))
+  fun γ hγ g ↦ by rw [Γ.orbitRel_mk_mul_of_mem hγ.1]
 
 /-- The integral of the norm of the constant term of a class in `Lᵖ(Γ \ 𝒢)` over a compact subset of
 `𝒢` is bounded by a multiple of the `Lᵖ` norm. -/
 private theorem exists_setLIntegral_constantTerm_comp_mk_le (μ : Measure 𝒢) [μ.IsHaarMeasure]
     (N : Subgroup 𝒢) [LocallyCompactSpace N] [DiscreteTopology (Γ.subgroupOf N)]
     [CompactSpace (N ⧸ Γ.subgroupOf N)] {K : Set 𝒢} (hK : IsCompact K) :
-    ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ u : Lp V p ν,
+    ∃ c : ℝ≥0, ∀ u : Lp V p ν,
       ∫⁻ g in K, ‖Γ.constantTerm N (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) g‖ₑ ∂μ ≤
         c * ‖u‖ₑ := by
   obtain ⟨K', hK', h⟩ :=
     Γ.exists_isCompact_setLIntegral_eNorm_constantTerm_le (V := V) N μ hK
   obtain ⟨c, hc⟩ := Γ.exists_setLIntegral_comp_mk_le μ ν hK'
-  have hν : ν (Quotient.mk (orbitRel Γ 𝒢) '' K') < ∞ :=
-    (hK'.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top
-  have hp : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
-    obtain rfl | h := eq_or_ne p ∞
-    · simp
-    · have : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono h (Fact.out : 1 ≤ p)
-      simpa using inv_le_one_of_one_le₀ this
-  refine ⟨c * ν (Quotient.mk (orbitRel Γ 𝒢) '' K') ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal),
-    ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.rpow_ne_top_of_nonneg hp hν.ne), fun u ↦ ?_⟩
+  obtain ⟨c', hc'⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (E := V) (μ := ν)
+    (hK'.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top.ne (subset_univ _)
+    (Fact.out : 1 ≤ p)
+  refine ⟨c * c', fun u ↦ ?_⟩
   calc ∫⁻ g in K, ‖Γ.constantTerm N (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) g‖ₑ ∂μ
       ≤ ∫⁻ g in K', ‖u (Quotient.mk (orbitRel Γ 𝒢) g)‖ₑ ∂μ :=
         h (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u) (Γ.comp_mk_mul_of_mem_inf N u)
     _ ≤ c * eLpNorm u 1 (ν.restrict (Quotient.mk (orbitRel Γ 𝒢) '' K')) := by
         rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable u).restrict]
         exact hc (Lp.stronglyMeasurable u).eNorm
-    _ ≤ c * (eLpNorm u p ν * ν (Quotient.mk (orbitRel Γ 𝒢) '' K') ^
-          (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal)) := by
+    _ ≤ c * (c' * eLpNorm u p ν) := by
         gcongr
-        refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos (Fact.out : 1 ≤ p) one_pos).trans ?_
-        rw [Measure.restrict_apply_univ]
-        gcongr
-        exact Measure.restrict_le_self
-    _ = _ := by rw [← Lp.eNorm_def, mul_comm ‖u‖ₑ, mul_assoc]
+        simpa only [Measure.restrict_univ] using hc' u
+    _ = _ := by rw [← Lp.eNorm_def, ENNReal.coe_mul, mul_assoc]
 
 omit [Fact (1 ≤ p)] in
 /-- If a class `u` in `Lᵖ(Γ \ 𝒢)` is represented by `F`, then the constant term of the pullback of
 `u` to `𝒢` is almost everywhere that of the pullback of `F`. -/
 private theorem constantTerm_comp_mk_congr_ae (μ : Measure 𝒢) [μ.IsHaarMeasure] (N : Subgroup 𝒢)
-    [LocallyCompactSpace N] [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)]
-    {u : Lp V p ν} {F : orbitRel.Quotient Γ 𝒢 → V} (hF : StronglyMeasurable F) (h : u =ᵐ[ν] F) :
+    [LocallyCompactSpace N] {u : Lp V p ν} {F : orbitRel.Quotient Γ 𝒢 → V} (h : u =ᵐ[ν] F) :
     Γ.constantTerm N (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) =ᵐ[μ]
       Γ.constantTerm N fun g ↦ F (Quotient.mk (orbitRel Γ 𝒢) g) :=
-  Γ.constantTerm_congr_ae N (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u)
-    (Γ.comp_mk_mul_of_mem_inf N _) (hF.comp_measurable measurable_quotient_mk'')
-    (Γ.comp_mk_mul_of_mem_inf N _)
+  Γ.constantTerm_congr_ae N
     ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure μ ν).ae_eq_comp h)
 
 /-- The constant term of a sum of classes in `Lᵖ(Γ \ 𝒢)` is almost everywhere the sum of the
@@ -151,8 +138,7 @@ private theorem constantTerm_comp_mk_add_ae (μ : Measure 𝒢) [μ.IsHaarMeasur
     Γ.constantTerm N (fun g ↦ (u + w : Lp V p ν) (Quotient.mk (orbitRel Γ 𝒢) g)) =ᵐ[μ]
       Γ.constantTerm N (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) +
         Γ.constantTerm N (fun g ↦ w (Quotient.mk (orbitRel Γ 𝒢) g)) :=
-  (Γ.constantTerm_comp_mk_congr_ae μ N
-    ((Lp.stronglyMeasurable u).add (Lp.stronglyMeasurable w)) (Lp.coeFn_add u w)).trans
+  (Γ.constantTerm_comp_mk_congr_ae μ N (Lp.coeFn_add u w)).trans
   (Γ.constantTerm_add_ae N (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u)
     (Γ.comp_mk_mul_of_mem_inf N _)
     (Γ.locallyIntegrable_coeFn_Lp_comp_mk μ u) (Γ.stronglyMeasurable_coeFn_Lp_comp_mk w)
@@ -171,15 +157,13 @@ which `∫ u (n * g) dn`, over `(Γ ∩ N i) \ N i`, vanishes for every `i` and 
 def cuspidalLp : Submodule 𝕜 (Lp V p ν) where
   carrier := {u | ∀ i, Γ.constantTerm (N i) (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) =ᵐ[haar] 0}
   zero_mem' i := by
-    have h := Γ.constantTerm_comp_mk_congr_ae haar (N i) stronglyMeasurable_zero
-      (Lp.coeFn_zero V p ν)
+    have h := Γ.constantTerm_comp_mk_congr_ae haar (N i) (Lp.coeFn_zero V p ν)
     simpa only [Pi.zero_apply, ← Pi.zero_def, constantTerm_zero] using h
   add_mem' {u w} hu hw i :=
     (Γ.constantTerm_comp_mk_add_ae haar (N i) u w).trans (by simpa using (hu i).add (hw i))
   smul_mem' c u hu i := by
     have : SMulCommClass ℝ 𝕜 V := (ContinuousConstSMul.smulCommClass_real 𝕜 V).symm
-    refine (Γ.constantTerm_comp_mk_congr_ae haar (N i) ((Lp.stronglyMeasurable u).const_smul c)
-      (Lp.coeFn_smul c u)).trans ?_
+    refine (Γ.constantTerm_comp_mk_congr_ae haar (N i) (Lp.coeFn_smul c u)).trans ?_
     simp only [Pi.smul_apply, ← Pi.smul_def, constantTerm_smul]
     simpa using (hu i).const_smul c
 
@@ -192,27 +176,29 @@ theorem mem_cuspidalLp_iff (μ : Measure 𝒢) [μ.IsHaarMeasure] {u : Lp V p ν
   forall_congr' fun _ ↦ ⟨fun h ↦ (absolutelyContinuous_isHaarMeasure μ haar).ae_eq h,
     fun h ↦ (absolutelyContinuous_isHaarMeasure haar μ).ae_eq h⟩
 
-/-- Cuspidality of `u` can be tested on any strongly measurable left `Γ`-invariant function on `𝒢`
-that represents `u`. -/
+/-- Cuspidality of `u` can be tested on any function on `𝒢` that represents `u`, that is, agrees
+almost everywhere with the pullback of `u`. -/
 theorem mem_cuspidalLp_iff_of_ae_eq (μ : Measure 𝒢) [μ.IsHaarMeasure] {u : Lp V p ν} {f : 𝒢 → V}
-    (hf : StronglyMeasurable f) (hinv : ∀ γ ∈ Γ, ∀ x, f (γ * x) = f x)
     (h : (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) =ᵐ[μ] f) :
     u ∈ Γ.cuspidalLp V p ν N 𝕜 ↔ ∀ i, Γ.constantTerm (N i) f =ᵐ[μ] 0 := by
   rw [Γ.mem_cuspidalLp_iff μ]
-  exact forall_congr' fun i ↦ (Γ.constantTerm_congr_ae (N i)
-    (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u) (Γ.comp_mk_mul_of_mem_inf (N i) u) hf
-    (fun γ hγ ↦ hinv γ hγ.1) h).congr_left
+  exact forall_congr' fun i ↦ (Γ.constantTerm_congr_ae (N i) h).congr_left
 
-/-- If `u` is represented by a continuous left `Γ`-invariant function `f` on `𝒢`, then `u` is
-cuspidal exactly when all constant terms of `f` vanish identically. -/
+/-- If `u` is represented by a continuous function `f` on `𝒢`, then `u` is cuspidal exactly when all
+constant terms of `f` vanish identically. -/
 theorem mem_cuspidalLp_iff_of_continuous (μ : Measure 𝒢) [μ.IsHaarMeasure] {u : Lp V p ν}
-    {f : 𝒢 → V} (hf : Continuous f) (hinv : ∀ γ ∈ Γ, ∀ x, f (γ * x) = f x)
+    {f : 𝒢 → V} (hf : Continuous f)
     (h : (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) =ᵐ[μ] f) :
     u ∈ Γ.cuspidalLp V p ν N 𝕜 ↔ ∀ i, Γ.constantTerm (N i) f = 0 := by
-  rw [Γ.mem_cuspidalLp_iff_of_ae_eq μ hf.stronglyMeasurable hinv h]
+  -- The pullback of `u` is left invariant under `Γ`, hence so is the continuous function `f`.
+  have hinv (γ : 𝒢) (hγ : γ ∈ Γ) : (fun x ↦ f (γ * x)) = f := by
+    refine ((hf.comp (continuous_const_mul γ)).ae_eq_iff_eq μ hf).1 ?_
+    filter_upwards [h, (measurePreserving_mul_left μ γ).quasiMeasurePreserving.ae h] with x hx hγx
+    rw [Function.comp_apply, ← hγx, ← hx, Γ.orbitRel_mk_mul_of_mem hγ]
+  rw [Γ.mem_cuspidalLp_iff_of_ae_eq μ h]
   refine forall_congr' fun i ↦ ?_
   have : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _
-  exact (Γ.continuous_constantTerm (N i) hf fun γ hγ ↦ hinv γ hγ.1).ae_eq_iff_eq μ
+  exact (Γ.continuous_constantTerm (N i) hf fun γ hγ ↦ congrFun (hinv γ hγ.1)).ae_eq_iff_eq μ
     continuous_zero
 
 variable (N) in
@@ -220,18 +206,17 @@ variable (N) in
 theorem isClosed_cuspidalLp : IsClosed (Γ.cuspidalLp V p ν N 𝕜 : Set (Lp V p ν)) := by
   refine isClosed_of_closure_subset fun u hu ↦ (Γ.mem_cuspidalLp_iff (𝕜 := 𝕜) haar).2 fun i ↦ ?_
   have hum := Γ.stronglyMeasurable_constantTerm (N i) (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u)
-    (Γ.comp_mk_mul_of_mem_inf (N i) u)
   -- It suffices that the constant term of `u` has integral zero over every compact set.
   rw [Filter.EventuallyEq, ← Measure.restrict_univ (μ := haar), ← iUnion_compactCovering 𝒢,
     ae_restrict_iUnion_iff]
   intro k
-  obtain ⟨c, hc, h⟩ := Γ.exists_setLIntegral_constantTerm_comp_mk_le (V := V) (p := p) (ν := ν) haar
+  obtain ⟨c, h⟩ := Γ.exists_setLIntegral_constantTerm_comp_mk_le (V := V) (p := p) (ν := ν) haar
     (N i) (isCompact_compactCovering 𝒢 k)
   suffices h0 : ∫⁻ g in compactCovering 𝒢 k,
       ‖Γ.constantTerm (N i) (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) g‖ₑ ∂haar = 0 by
     filter_upwards [(lintegral_eq_zero_iff hum.eNorm).1 h0] with g hg using by simpa using hg
   by_contra hne
-  obtain ⟨δ, hδ, hlt⟩ := ENNReal.exists_pos_mul_lt hc hne
+  obtain ⟨δ, hδ, hlt⟩ := ENNReal.exists_pos_mul_lt ENNReal.coe_ne_top hne
   obtain ⟨w, hw, huw⟩ := EMetric.mem_closure_iff.1 hu δ hδ
   -- The constant terms of `u` and of `u - w` agree, since `w` is cuspidal.
   have huw' := Γ.constantTerm_comp_mk_add_ae haar (N i) (u - w) w
@@ -261,12 +246,7 @@ theorem lpRightTranslation_mem_cuspidalLp {u : Lp V p ν} (hu : u ∈ Γ.cuspida
     simpa only [Function.comp_def, orbitRel.Quotient.smul_mk, op_smul_eq_mul] using
       (Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure haar ν).ae_eq_comp
         (coeFn_lpRightTranslation (𝕜 := 𝕜) y u)
-  refine (Γ.mem_cuspidalLp_iff_of_ae_eq (f := fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) (g * y))) haar
-    ((Γ.stronglyMeasurable_coeFn_Lp_comp_mk u).comp_measurable (measurable_mul_const y))
-    (fun γ hγ x ↦ by
-      simpa only [smul_def, smul_eq_mul, mul_assoc] using
-        congrArg u (orbitRel.Quotient.quotient_smul_eq (g := (⟨γ, hγ⟩ : Γ)) (a := x * y))) h).2
-    fun i ↦ ?_
+  refine (Γ.mem_cuspidalLp_iff_of_ae_eq haar h).2 fun i ↦ ?_
   rw [constantTerm_comp_mul_right Γ (N i) (fun g ↦ u (Quotient.mk (orbitRel Γ 𝒢) g)) y]
   exact (quasiMeasurePreserving_mul_right haar y).ae_eq_comp ((Γ.mem_cuspidalLp_iff haar).1 hu i)
 
@@ -327,12 +307,9 @@ theorem cuspidalLp_le_of_conj {κ : Type*} {N' : κ → Subgroup 𝒢} [∀ k, L
   have : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _
   filter_upwards [(measurePreserving_mul_left haar γ⁻¹).quasiMeasurePreserving.ae
     ((Γ.mem_cuspidalLp_iff haar).1 hu i)] with g hg
-  have hinv (x : 𝒢) :
-      u (Quotient.mk (orbitRel Γ 𝒢) (γ * x)) = u (Quotient.mk (orbitRel Γ 𝒢) x) := by
-    simpa only [smul_def, smul_eq_mul] using
-      congrArg u (orbitRel.Quotient.quotient_smul_eq (g := (⟨γ, hγ⟩ : Γ)) (a := x))
   have hfg := Γ.constantTerm_mul_left_of_map_conj_eq (N i) hγ hN
-    (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u).measurable hinv
+    (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u).measurable
+    (fun x ↦ by rw [Γ.orbitRel_mk_mul_of_mem hγ])
     (Γ.comp_mk_mul_of_mem_inf (N' k) u) (γ⁻¹ * g)
   rw [mul_inv_cancel_left] at hfg
   exact hfg.trans hg
@@ -342,7 +319,7 @@ is cuspidal only if the constant is zero. -/
 @[simp]
 theorem const_mem_cuspidalLp_iff [Nonempty ι] [CompleteSpace V] [IsFiniteMeasure ν] {c : V} :
     Lp.const p ν c ∈ Γ.cuspidalLp V p ν N 𝕜 ↔ c = 0 := by
-  rw [Γ.mem_cuspidalLp_iff_of_continuous haar (continuous_const (y := c)) (fun _ _ _ ↦ rfl)
+  rw [Γ.mem_cuspidalLp_iff_of_continuous haar (continuous_const (y := c))
     ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure haar ν).ae_eq_comp
       (Lp.coeFn_const p ν c))]
   have (i : ι) : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _

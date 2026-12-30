@@ -50,41 +50,51 @@ namespace Subgroup
 
 variable {𝒢 V : Type*} [Group 𝒢] [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢]
   [SecondCountableTopology 𝒢] [MeasurableSpace 𝒢] [BorelSpace 𝒢] [NormedAddCommGroup V]
-  [NormedSpace ℝ V] (Γ N : Subgroup 𝒢) [LocallyCompactSpace N] [T2Space N]
-  [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)]
-  (μ : Measure 𝒢) [μ.IsMulLeftInvariant] [SFinite μ] {f f' : 𝒢 → V}
+  [NormedSpace ℝ V] (Γ N : Subgroup 𝒢) [LocallyCompactSpace N] {f f' : 𝒢 → V}
 
-/-- The constant term of a strongly measurable function that is left invariant under `Γ ∩ N` is
-strongly measurable. -/
-theorem stronglyMeasurable_constantTerm (hf : StronglyMeasurable f)
-    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) : StronglyMeasurable (Γ.constantTerm N f) := by
-  borelize 𝒢 ↥N V
+/-- The constant term of a strongly measurable function is strongly measurable. -/
+theorem stronglyMeasurable_constantTerm (hf : StronglyMeasurable f) :
+    StronglyMeasurable (Γ.constantTerm N f) := by
+  borelize ↥N
   have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
-  obtain ⟨C, ρ, -, _, -, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
-  rw [funext (hρ hf.measurable hinv)]
+  simp only [funext (Γ.constantTerm_def N f), average_eq]
   exact (hf.comp_measurable (g := fun p : 𝒢 × N ↦ (p.2 : 𝒢) * p.1)
-    (by fun_prop)).integral_prod_right'
+    (by fun_prop)).integral_prod_right'.const_smul _
+
+variable (μ : Measure 𝒢) [μ.IsMulLeftInvariant] [SFinite μ]
 
 variable {μ} in
-/-- Two strongly measurable functions that are left invariant under `Γ ∩ N` and agree almost
-everywhere have constant terms along `N` that agree almost everywhere. -/
-theorem constantTerm_congr_ae (hf : StronglyMeasurable f)
-    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (hf' : StronglyMeasurable f')
-    (hinv' : ∀ γ ∈ Γ ⊓ N, ∀ x, f' (γ * x) = f' x) (h : f =ᵐ[μ] f') :
+/-- Two functions that agree almost everywhere have constant terms along `N` that agree almost
+everywhere. -/
+theorem constantTerm_congr_ae (h : f =ᵐ[μ] f') :
     Γ.constantTerm N f =ᵐ[μ] Γ.constantTerm N f' := by
-  borelize 𝒢 ↥N V
+  borelize ↥N
   have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
-  obtain ⟨C, ρ, -, _, -, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
-  have hq : QuasiMeasurePreserving (fun p : 𝒢 × N ↦ (p.2 : 𝒢) * p.1) (μ.prod ρ) μ :=
+  have hq : QuasiMeasurePreserving (fun p : 𝒢 × N ↦ (p.2 : 𝒢) * p.1)
+      (μ.prod ((Γ.subgroupOf N).cutoffMeasure haar)) μ :=
     .prod_of_left (by fun_prop) (.of_forall fun n ↦
       (measurePreserving_mul_left μ (n : 𝒢)).quasiMeasurePreserving)
   filter_upwards [ae_ae_of_ae_prod (hq.ae h)] with g hg
-  rw [hρ hf.measurable hinv, hρ hf'.measurable hinv']
-  exact integral_congr_ae hg
+  rw [constantTerm_def, constantTerm_def]
+  exact average_congr hg
+
+omit [NormedSpace ℝ V] [LocallyCompactSpace N] in
+variable {N} in
+/-- For a probability measure `ρ` on `N` carried by `C`, the integral over `K` of the averages
+`g ↦ ∫ ‖f (n g)‖ dρ(n)` is at most the integral of `‖f‖` over `C K`. -/
+private theorem setLIntegral_lintegral_eNorm_coe_mul_le
+    [MeasurableSpace N] [BorelSpace N] {ρ : Measure N} [IsProbabilityMeasure ρ] {C : Set N}
+    (hρ : ∀ᵐ n ∂ρ, n ∈ C) (K : Set 𝒢) (hf : StronglyMeasurable f) :
+    ∫⁻ g in K, ∫⁻ n : N, ‖f (n * g)‖ₑ ∂ρ ∂μ ≤ ∫⁻ g in Subtype.val '' C * K, ‖f g‖ₑ ∂μ := by
+  simpa using setLIntegral_lintegral_mul_left_le (ρ := ρ) μ continuous_subtypeVal.measurable
+    (hρ.mono fun n hn ↦ mem_image_of_mem Subtype.val hn) K hf.eNorm
+
+variable [T2Space N] [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)]
 
 /-- **Constant terms are bounded in `L¹` over compact sets.** For every compact set `K` in `𝒢` there
-is a compact set `K'` such that the integral over `K` of the norm of a constant term along `N` is at
-most the integral over `K'` of the norm of the function. -/
+is a compact set `K'` such that, for every strongly measurable function `f` that is left invariant
+under `Γ ∩ N`, the integral over `K` of the norm of its constant term along `N` is at most the
+integral over `K'` of the norm of `f`. -/
 theorem exists_isCompact_setLIntegral_eNorm_constantTerm_le {K : Set 𝒢} (hK : IsCompact K) :
     ∃ K' : Set 𝒢, IsCompact K' ∧ ∀ {f : 𝒢 → V}, StronglyMeasurable f →
       (∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) →
@@ -93,10 +103,8 @@ theorem exists_isCompact_setLIntegral_eNorm_constantTerm_le {K : Set 𝒢} (hK :
   have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
   obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
   refine ⟨_, (hC.image continuous_subtypeVal).mul hK, fun hf hinv ↦ ?_⟩
-  have hle := setLIntegral_lintegral_mul_left_le (ρ := ρ) μ continuous_subtypeVal.measurable
-    (hρC.mono fun n hn ↦ mem_image_of_mem Subtype.val hn) K hf.eNorm
-  rw [measure_univ, one_mul] at hle
-  refine le_trans (lintegral_mono fun g ↦ ?_) hle
+  refine le_trans (lintegral_mono fun g ↦ ?_)
+    (setLIntegral_lintegral_eNorm_coe_mul_le μ hρC K hf)
   rw [hρ hf.measurable hinv]
   exact eNorm_integral_le_lintegral_eNorm _
 
@@ -119,10 +127,7 @@ theorem constantTerm_add_ae (hf : StronglyMeasurable f)
     rw [← Measure.restrict_univ (μ := μ), ← iUnion_compactCovering 𝒢, ae_restrict_iUnion_iff]
     intro k
     have hK := isCompact_compactCovering 𝒢 k
-    have hle := setLIntegral_lintegral_mul_left_le (ρ := ρ) μ continuous_subtypeVal.measurable
-      (hρC.mono fun n hn ↦ mem_image_of_mem Subtype.val hn) (compactCovering 𝒢 k) hf.eNorm
-    rw [measure_univ, one_mul] at hle
-    have hlt := hle.trans_lt
+    have hlt := (setLIntegral_lintegral_eNorm_coe_mul_le μ hρC _ hf).trans_lt
       (hfi.integrableOn_isCompact ((hC.image continuous_subtypeVal).mul hK)).hasFiniteIntegral
     filter_upwards [ae_lt_top (by fun_prop) hlt.ne] with g hg
     exact ⟨(hf.comp_measurable (by fun_prop)).aestronglyMeasurable, hg⟩
@@ -138,7 +143,7 @@ theorem locallyIntegrable_constantTerm (hf : StronglyMeasurable f)
     (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (hfi : LocallyIntegrable f μ) :
     LocallyIntegrable (Γ.constantTerm N f) μ := by
   refine locallyIntegrable_iff.2 fun K hK ↦
-    ⟨(Γ.stronglyMeasurable_constantTerm N hf hinv).aestronglyMeasurable, ?_⟩
+    ⟨(Γ.stronglyMeasurable_constantTerm N hf).aestronglyMeasurable, ?_⟩
   obtain ⟨K', hK', h⟩ :=
     Γ.exists_isCompact_setLIntegral_eNorm_constantTerm_le (V := V) N μ hK
   exact (h hf hinv).trans_lt (hfi.integrableOn_isCompact hK').hasFiniteIntegral
