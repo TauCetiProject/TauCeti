@@ -19,8 +19,10 @@ coordinate at `x` is the transversal word `r(x)⁻¹ g r(g⁻¹ • x)`, where
 `r = U.leftTransversalRep s` for `s : U.LeftTransversal`. Mathlib's bundled transversal supplies
 the representatives and their section property; the monomial maps consume that same choice.
 The cocycle law gives the homomorphism, and both the coset-indexed and finite-coordinate forms
-are injective. The public maps live in the `Subgroup` namespace and are called as
-`U.monomialHom s` and `U.monomialFinHom s e`, where `e` labels the cosets by `Fin U.index`.
+are injective. More generally, `Subgroup.ker_map_comp_monomialHom` computes the kernel after a
+homomorphism from `U` is applied in every coordinate. The public maps live in the `Subgroup`
+namespace and are called as `U.monomialHom s` and `U.monomialFinHom s e`, where `e` labels the
+cosets by `Fin U.index`.
 Continuity for an open subgroup is proved in
 `TauCeti.Topology.Algebra.Group.WreathProduct.Monomial`.
 
@@ -106,6 +108,41 @@ theorem monomialHom_injective (s : U.LeftTransversal) :
       _ = h * (leftTransversalRep U s) x :=
         transversal_smul_mul_lWord U (leftTransversalRep U s) x h
   exact mul_right_cancel heq'
+
+/-- **The kernel of a monomial representation.** Compose the monomial homomorphism of `U` with a
+homomorphism `f : U →* D` in every coordinate. The kernel is the normal core in `G` of the kernel
+of `f`, for every transversal. -/
+theorem ker_map_comp_monomialHom {D : Type*} [Group D] (f : U →* D) (s : U.LeftTransversal) :
+    ((WreathProduct.map f).comp (monomialHom U s)).ker = (f.ker.map U.subtype).normalCore := by
+  -- If all conjugates of `g` lie in `U`, the coordinates of `g` are conjugates of `g`.
+  have key {g : G} (hU : ∀ b : G, b⁻¹ * g * b ∈ U) (x : G ⧸ U) :
+      f ((monomialHom U s g).left x) = f ⟨_, hU (leftTransversalRep U s x)⟩ := by
+    simp only [monomialHom_left, lWord_eq_conj_of_forall_conj_mem U _ hU]
+  ext g
+  refine ⟨fun hg b ↦ ?_, fun hg ↦ ?_⟩
+  · have hU (b : G) : b⁻¹ * g * b ∈ U := by
+      have h : g • (b : G ⧸ U) = b := by
+        simpa using congr(($hg).right (b : G ⧸ U))
+      simpa [mul_assoc] using QuotientGroup.eq.1 h.symm
+    obtain ⟨u, hu⟩ : ∃ u : U, leftTransversalRep U s (b⁻¹ : G) = b⁻¹ * u :=
+      ⟨⟨_, QuotientGroup.eq.1 (leftTransversalRep_mk U s (b⁻¹ : G)).symm⟩, by simp⟩
+    have hf : f ⟨_, hU (leftTransversalRep U s (b⁻¹ : G))⟩ = 1 := by
+      rw [← key]
+      simpa using congr(($hg).left (b⁻¹ : G))
+    refine ⟨_, (MonoidHom.normal_ker f).conj_mem _ hf u, ?_⟩
+    simp [hu]
+    group
+  · have hU (b : G) : b⁻¹ * g * b ∈ U := by
+      obtain ⟨v, -, hv⟩ := hg b⁻¹
+      rw [inv_inv] at hv
+      exact hv ▸ v.property
+    refine SemidirectProduct.ext (funext fun x ↦ ?_) (Equiv.ext fun x ↦ ?_)
+    · obtain ⟨v, hv, h⟩ := hg (leftTransversalRep U s x)⁻¹
+      rw [MonoidHom.comp_apply, WreathProduct.map_left, key hU]
+      refine (congrArg f (Subtype.ext ?_)).trans hv
+      simpa using h.symm
+    · induction x using QuotientGroup.induction_on with
+      | H b => simpa [mul_assoc] using (QuotientGroup.eq.2 (by simpa [mul_assoc] using hU b)).symm
 
 section FiniteCoordinates
 

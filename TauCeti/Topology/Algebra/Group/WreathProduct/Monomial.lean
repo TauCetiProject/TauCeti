@@ -19,6 +19,8 @@ coordinate topology of the permutation wreath product when multiplication on the
 separately continuous.
 The finite-coordinate form is continuous after a chosen relabeling of the cosets by
 `Fin U.index`.
+If `U` has finite index, the kernel stays open after a homomorphism with open kernel is applied in
+every coordinate (`Subgroup.isOpen_ker_map_comp_monomialHom`).
 The public continuous maps are `Subgroup.monomialContinuousHom` and
 `Subgroup.monomialFinContinuousHom`, used as `U.monomialContinuousHom hU s`.
 -/
@@ -51,6 +53,22 @@ theorem continuous_monomialHom [TopologicalSpace G] [SeparatelyContinuousMul G]
   · intro x
     exact (U.continuous_smul_const x).congr fun g =>
       (monomialHom_right U s g x).symm
+
+/-- Let `U` be an open subgroup of finite index, and let `f : U →* D` have open kernel. Then the
+composite of the monomial homomorphism with `f` in every coordinate has open kernel. -/
+theorem isOpen_ker_map_comp_monomialHom [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [Finite (G ⧸ U)] (hU : IsOpen (U : Set G)) {D : Type*} [Group D] {f : U →* D}
+    (hf : IsOpen (f.ker : Set U)) (s : U.LeftTransversal) :
+    IsOpen (((WreathProduct.map f).comp (monomialHom U s)).ker : Set G) := by
+  have h : (((WreathProduct.map f).comp (monomialHom U s)).ker : Set G) =
+      ⋂ x, {g | (monomialHom U s g).left x ∈ f.ker} ∩ {g | g • x = x} := by
+    ext g
+    simp [SemidirectProduct.ext_iff, funext_iff, Equiv.ext_iff, forall_and]
+  rw [h]
+  have : DiscreteTopology (G ⧸ U) := QuotientGroup.discreteTopology hU
+  exact isOpen_iInter_of_finite fun x ↦
+    (hf.preimage ((WreathProduct.continuous_left x).comp (continuous_monomialHom U hU s))).inter
+      ((isOpen_discrete {x}).preimage (U.continuous_smul_const x))
 
 /-- The continuous monomial homomorphism for an open subgroup and a chosen transversal. -/
 noncomputable def monomialContinuousHom [TopologicalSpace G] [SeparatelyContinuousMul G]
