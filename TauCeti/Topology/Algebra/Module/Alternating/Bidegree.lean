@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Data.Finset.Basic
 import TauCeti.RingTheory.Idempotents.Module
 
 /-!
@@ -188,9 +189,7 @@ def bidegreeComponent (p : ℕ) :
             fun s _ ↦ by ext k; simp [mem_map_equiv]
           -- A set stable under the exchange contains both or neither of the two indices.
           refine φ.map_eq_zero_of_eq _ (i := i) (j := j) ?_ hij
-          have hmem : i ∈ s ↔ j ∈ s := by
-            conv_lhs => rw [← heq]
-            simp [mem_map_equiv]
+          have hmem : i ∈ s ↔ j ∈ s := (map_swap_eq_self_iff i j s).1 heq
           by_cases hj : j ∈ s <;> simp [hmem, hj, hv]
         simpa [ite_apply_eq_piecewise] using hsum }
   map_add' φ ψ := by

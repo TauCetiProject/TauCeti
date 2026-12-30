@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # The integral of a superform
@@ -160,8 +161,7 @@ theorem superformIntegral_superformPullback [MeasurableSpace E'] [BorelSpace E']
   have : FiniteDimensional ℝ E' := b'.finiteDimensional_of_finite
   -- Substitute `x = e y` for the map `e : E → E'` with `e ∘ b = b'`.
   let e : E ≃L[ℝ] E' := (b.equiv b' (Equiv.refl _)).toContinuousLinearEquiv
-  have he : b'.addHaar = b.addHaar.map e := by
-    rw [b.map_addHaar, show b.map e.toLinearEquiv = b' by simp [e]]
+  have he : MeasurePreserving e b.addHaar b'.addHaar := b.measurePreserving_equiv b' (.refl _)
   have hdet : ((f.contLinear : E' →ₗ[ℝ] E) ∘ₗ (e : E →ₗ[ℝ] E')).det = b.det (f.contLinear ∘ b') :=
     (b'.det_comp_basis b (f.contLinear : E' →ₗ[ℝ] E)).symm
   have hf (y : E) : f 0 + f.contLinear (e y) = f (e y) :=
@@ -171,11 +171,10 @@ theorem superformIntegral_superformPullback [MeasurableSpace E'] [BorelSpace E']
   simp only [Set.preimage_univ, Measure.restrict_univ, LinearMap.comp_apply,
     ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, hf, hdet] at hcv
-  have hmap := e.toHomeomorph.measurableEmbedding.integral_map (μ := b.addHaar)
+  have hmap := he.integral_comp e.toHomeomorph.measurableEmbedding
     fun x ↦ α (f x) (b.interleave h)
-  rw [ContinuousLinearEquiv.coe_toHomeomorph, ← he] at hmap
   simp only [superformIntegral_def, b.superformPullback_apply_interleave h b']
-  rw [integral_smul, hmap, hcv, smul_smul, ← sq_abs, sq, mul_self_mul_inv]
+  rw [integral_smul, ← hmap, hcv, smul_smul, ← sq_abs, sq, mul_self_mul_inv]
 
 /-- The integral of the pullback of a superform along an affine map `f` from a space to itself is
 `|det f|` times the integral of the superform. -/
