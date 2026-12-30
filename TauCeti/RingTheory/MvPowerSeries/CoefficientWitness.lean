@@ -30,12 +30,6 @@ degree obtained by adding the exponents of the copies of each variable. For inte
 in substituted coordinates, it suffices to test monomials of bounded combined degree
 (`MvPowerSeries.hasCoeffNormProductGE_iff_exists_monomials`).
 
-## Main results
-
-* `MvPowerSeries.HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_copySubst`: a witness from a
-  coefficient norm lower bound for the product of a nonempty family of copy substitutions
-  with entries of norm at most one over a seminormed ultrametric commutative ring.
-
 ## References
 
 The statements use the coefficient-witness formulation of `New.CMLattice.LeastValLE`,
