@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Perfect.Berge
 # The Roussel–Rubio lemma for stable sets
 
 An edge is complete to a set if both ends are adjacent to every vertex in the set.
-For an induced path in a Berge graph with both ends complete to a disjoint stable set,
+For an induced path in a Berge graph with both ends complete to a stable set,
 the number of complete edges has the parity of the length of the path, unless the path
 is odd and the stable set contains a leap. A leap records the two precise neighbourhoods
 on the path that can obstruct the parity conclusion.
@@ -185,6 +185,69 @@ theorem IsLeap.exists_isInducedPath_compl (h : p.IsLeap a b) (hp : p.IsPath)
     List.mem_cons, List.not_mem_nil, Set.mem_insert_iff, Set.mem_singleton_iff]
   grind
 
+/-- An indexed edge is complete exactly when both vertices see all of `X`. -/
+@[simp high]
+theorem mk_getVert_mem_completeEdges_iff {i : ℕ} (hi : i < p.length) :
+    s(p.getVert i, p.getVert (i + 1)) ∈ p.completeEdges X ↔
+      (∀ w ∈ X, G.Adj (p.getVert i) w) ∧ ∀ w ∈ X, G.Adj (p.getVert (i + 1)) w := by
+  rw [mem_completeEdges, and_iff_right (p.mk_mem_edges_iff_exists.mpr ⟨i, hi, rfl⟩)]
+  simp
+
+/-- A walk with a complete edge has consecutive positions that both see all of `X`. -/
+theorem exists_complete_positions (p : G.Walk u v) (he : (p.completeEdges X).Nonempty) :
+    ∃ i < p.length, (∀ w ∈ X, G.Adj (p.getVert i) w) ∧
+      ∀ w ∈ X, G.Adj (p.getVert (i + 1)) w := by
+  obtain ⟨e, he⟩ := he
+  induction e using Sym2.inductionOn with | _ x y =>
+  obtain ⟨i, hil, hei⟩ := p.mk_mem_edges_iff_exists.mp (mem_completeEdges.mp he).1
+  rw [← hei, mk_getVert_mem_completeEdges_iff hil] at he
+  exact ⟨i, hil, he⟩
+
+/-- If no internal vertex sees all of `X`, a path with a complete edge has length one
+and exactly one complete edge. -/
+theorem IsPath.length_eq_one_and_card_completeEdges_eq_one (hp : p.IsPath)
+    (hi : ∀ w ∈ p.interior, ¬∀ z ∈ X, G.Adj w z)
+    (he : (p.completeEdges X).Nonempty) :
+    p.length = 1 ∧ (p.completeEdges X).card = 1 := by
+  obtain ⟨i, hil, hiX, hiX'⟩ := p.exists_complete_positions he
+  have hl : p.length = 1 := by
+    by_contra hn
+    by_cases h : i = 0
+    · exact hi _ ((hp.getVert_mem_interior_iff (i := i + 1)).mpr (by omega)) hiX'
+    · exact hi _ ((hp.getVert_mem_interior_iff (i := i)).mpr (by omega)) hiX
+  have hle := Finset.card_le_card (p.completeEdges_anti (Set.empty_subset X))
+  classical
+  rw [completeEdges_empty, List.toFinset_card_of_nodup hp.isTrail.edges_nodup,
+    length_edges] at hle
+  have hpos := Finset.card_pos.mpr he
+  exact ⟨hl, by omega⟩
+
+/-- If the number of complete edges is even and the three deletion counts are odd,
+deleting both vertices makes some edge complete that neither deletion alone does. -/
+theorem exists_extra_completeEdge (p : G.Walk u v) (hab : a ≠ b)
+    (hem : Even (p.completeEdges X).card)
+    (ha : Odd (p.completeEdges (X \ {a})).card)
+    (hb : Odd (p.completeEdges (X \ {b})).card)
+    (hab' : Odd (p.completeEdges (X \ {a, b})).card) :
+    ∃ e ∈ p.completeEdges (X \ {a, b}), e ∉ p.completeEdges (X \ {a}) ∧
+      e ∉ p.completeEdges (X \ {b}) := by
+  classical
+  let A := p.completeEdges (X \ {a})
+  let B := p.completeEdges (X \ {b})
+  have hi : A ∩ B = p.completeEdges X := by
+    have he : (X \ {a}) ∪ (X \ {b}) = X := by grind
+    rw [← completeEdges_union, he]
+  have heven : Even (A ∪ B).card := by
+    have h := ha.add_odd hb
+    rw [← Finset.card_union_add_card_inter A B, hi, Nat.even_add] at h
+    exact h.mpr hem
+  have hsub : A ∪ B ⊆ p.completeEdges (X \ {a, b}) :=
+    Finset.union_subset (p.completeEdges_anti (by grind)) (p.completeEdges_anti (by grind))
+  have hlt := lt_of_le_of_ne (Finset.card_le_card hsub) fun h ↦
+    Nat.not_even_iff_odd.mpr hab' (h ▸ heven)
+  obtain ⟨e, he, hn⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  exact ⟨e, he, by simpa only [Finset.mem_union, not_or] using hn⟩
+
 end Walk
 
 open Walk
@@ -196,27 +259,15 @@ variable {p : G.Walk u v} {q : G.Walk s t}
 /-! ### Odd intervals between consecutive marks -/
 
 private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
-    (hsub : q.IsSubwalk p) (ho : Odd q.length) (ha : a ∉ p.support) (hb : b ∉ p.support)
+    (hsub : q.IsSubwalk p) (ho : Odd q.length)
     (hab : Gᶜ.Adj a b) (hua : G.Adj u a) (hub : G.Adj u b) (hva : G.Adj v a)
     (hvb : G.Adj v b) (hsa : G.Adj s a) (htb : G.Adj t b)
     (hna : ∀ w ∈ q.support, G.Adj w a → w = s)
     (hnb : ∀ w ∈ q.support, G.Adj w b → w = t) :
     Odd p.length ∧ 3 ≤ p.length ∧ p.IsLeap a b := by
-  have hq := hp.of_isSubwalk hsub
-  have hst := hq.isPath.nil_iff_eq.not.mp (not_nil_iff_lt_length.mpr ho.pos)
-  -- Extend the interval at both ends. Any common neighbour outside the
-  -- resulting odd path sees a vertex of the interval.
-  have hpath := hq.cons_concat hsa.symm htb hab
-    (fun h ↦ ha (hsub.support_subset h)) (fun h ↦ hb (hsub.support_subset h)) hna hnb
-  have sees {z : V} (hza : G.Adj z a) (hzb : G.Adj z b) :
-      z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
-    have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
-    obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
-      (by simpa [Nat.odd_add_one] using ho)
-      (by have := ho.pos; simp only [length_concat, length_cons]; omega)
-      (by simp [hz, hza.ne, hzb.ne]) hza.symm hzb.symm
-    rw [mem_interior] at hw
-    exact ⟨hz, w, by simpa [hw.2.1, hw.2.2] using hw.1, hadj⟩
+  have sees {z : V} (hza : G.Adj z a) (hzb : G.Adj z b) :=
+    hG.exists_mem_support_adj_of_odd_interval
+      (hp.of_isSubwalk hsub) ho hab hsa htb hna hnb hza hzb
   obtain ⟨hu, huq⟩ := sees hua hub
   obtain ⟨hv, hvq⟩ := sees hva hvb
   obtain ⟨hl, hs, ht, hi⟩ := hp.interior_eq_of_isSubwalk hsub hu hv huq hvq
@@ -224,7 +275,10 @@ private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
     rw [mem_support_iff_eq_or_mem_interior, hi, Set.mem_ofPred_eq] at hw
     exact hw.imp_right Or.symm
   have hlen : 3 ≤ p.length := by have := ho.pos; omega
-  refine ⟨hl ▸ ho.add_even even_two, hlen, by omega, ha, hb, hab, ?_, ?_⟩
+  have hne : p.length ≠ 2 := by omega
+  refine ⟨hl ▸ ho.add_even even_two, hlen, by omega,
+    fun h ↦ hne (hp.length_eq_two_of_mem_support h hua hva),
+    fun h ↦ hne (hp.length_eq_two_of_mem_support h hub hvb), hab, ?_, ?_⟩
   · intro w hw
     rw [← hs]
     exact ⟨fun h ↦ (hcover w hw).imp_right fun h' ↦ h'.imp_left fun hq ↦ hna w hq h,
@@ -235,7 +289,7 @@ private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
       by rintro (rfl | rfl | rfl) <;> assumption⟩
 
 private theorem exists_common_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
-    (hX : G.IsIndepSet X) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hX : G.IsIndepSet X)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x)
     (hn : ¬(Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b))
     (hsub : q.IsSubwalk p) (ho : Odd q.length)
@@ -247,7 +301,7 @@ private theorem exists_common_of_odd_interval (hG : G.IsBerge) (hp : p.IsInduced
   obtain ⟨b, hb, htb⟩ := ht
   have hab : a ≠ b := by rintro rfl; exact h a ha hsa htb
   obtain ⟨hodd, hlen, hleap⟩ := hG.leap_of_odd_interval hp hsub ho
-    (fun hw ↦ hdis _ hw ha) (fun hw ↦ hdis _ hw hb) ⟨hab, hX ha hb hab⟩
+    ⟨hab, hX ha hb hab⟩
     (hu _ ha) (hu _ hb) (hv _ ha) (hv _ hb) hsa htb (by
       intro w hw hwa
       by_contra hws
@@ -300,7 +354,7 @@ private theorem seenEdges_eq_empty_of_interval (hq : q.IsPath)
     | exact Sym2.eq_swap ▸ he
 
 private theorem even_card_seenEdges_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
-    (hX : G.IsIndepSet X) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hX : G.IsIndepSet X)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x)
     (hn : ¬(Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b))
     (hsub : q.IsSubwalk p) (hs : ∃ a ∈ X, G.Adj s a) (ht : ∃ b ∈ X, G.Adj t b)
@@ -311,12 +365,11 @@ private theorem even_card_seenEdges_interval (hG : G.IsBerge) (hp : p.IsInducedP
   · rw [seenEdges_eq_empty_of_interval hq.isPath hi (by rintro h; simp [h] at he)]
     simp [he]
   obtain ⟨x, hx, hsx, htx⟩ :=
-    hG.exists_common_of_odd_interval hp hX hdis hu hv hn hsub ho hs ht hi
+    hG.exists_common_of_odd_interval hp hX hu hv hn hsub ho hs ht hi
   have hl : q.length = 1 := by
     have hmod := Nat.odd_iff.mp ho
     by_contra hn
-    obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj hq ho (by omega)
-      (fun h ↦ hdis _ (hsub.support_subset h) hx) hsx htx
+    obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj hq ho (by omega) hsx htx
     exact hi w hw x hx h
   have hmem := hq.isChordless.mem_edges q.start_mem_support q.end_mem_support
     (adj_of_length_eq_one hl)
@@ -330,7 +383,7 @@ private theorem even_card_seenEdges_interval (hG : G.IsBerge) (hp : p.IsInducedP
   simp [hseen, hl]
 
 private theorem even_card_seenEdges_subwalk (hG : G.IsBerge) (hp : p.IsInducedPath)
-    (hX : G.IsIndepSet X) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hX : G.IsIndepSet X)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x)
     (hn : ¬(Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b))
     {s t : V} {q : G.Walk s t} (hsub : q.IsSubwalk p)
@@ -338,13 +391,13 @@ private theorem even_card_seenEdges_subwalk (hG : G.IsBerge) (hp : p.IsInducedPa
     Even (seenEdges q X).card ↔ Even q.length := by
   classical
   by_cases hi : ∀ w ∈ q.interior, ∀ x ∈ X, ¬G.Adj w x
-  · exact hG.even_card_seenEdges_interval hp hX hdis hu hv hn hsub hs ht hi
+  · exact hG.even_card_seenEdges_interval hp hX hu hv hn hsub hs ht hi
   push Not at hi
   obtain ⟨w, hw, hwX⟩ := hi
   obtain ⟨hw, _hws, _hwt⟩ := mem_interior.mp hw
-  have hl := hG.even_card_seenEdges_subwalk hp hX hdis hu hv hn
+  have hl := hG.even_card_seenEdges_subwalk hp hX hu hv hn
     ((q.isSubwalk_takeUntil hw).trans hsub) hs hwX
-  have hr := hG.even_card_seenEdges_subwalk hp hX hdis hu hv hn
+  have hr := hG.even_card_seenEdges_subwalk hp hX hu hv hn
     ((q.isSubwalk_dropUntil hw).trans hsub) hwX ht
   have htrail := (hp.of_isSubwalk hsub).isPath.isTrail
   rw [← q.take_spec hw] at htrail ⊢
@@ -395,11 +448,11 @@ private theorem even_card_inter_seenEdges
 end IsBerge
 
 /-- **Roussel–Rubio parity lemma for stable sets** (Trotignon, Lemma 7.1).
-In a Berge graph, let an induced path have both ends complete to a disjoint stable set.
+In a Berge graph, let an induced path have both ends complete to a stable set.
 The number of edges complete to the set has the parity of the path length unless
 the path is odd of length at least three and the set contains a leap. -/
 theorem IsBerge.rousselRubio_of_isIndepSet (hG : G.IsBerge) (hX : G.IsIndepSet X)
-    {p : G.Walk u v} (hp : p.IsInducedPath) (hdis : ∀ w ∈ p.support, w ∉ X)
+    {p : G.Walk u v} (hp : p.IsInducedPath)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x) :
     (Even (p.completeEdges X).card ↔ Even p.length) ∨
       (Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b) := by
@@ -412,7 +465,7 @@ theorem IsBerge.rousselRubio_of_isIndepSet (hG : G.IsBerge) (hX : G.IsIndepSet X
       Even (IsBerge.seenEdges p Y).card ↔ Even p.length := by
     obtain ⟨x, hx⟩ := hy
     refine hG.even_card_seenEdges_subwalk hp (hX.mono hY)
-      (fun w hw hwY ↦ hdis w hw (hY hwY)) (fun y h ↦ hu y (hY h)) (fun y h ↦ hv y (hY h))
+      (fun y h ↦ hu y (hY h)) (fun y h ↦ hv y (hY h))
       ?_ (isSubwalk_rfl p) ⟨x, hx, hu _ (hY hx)⟩ ⟨x, hx, hv _ (hY hx)⟩
     rintro ⟨ho, hl, a, ha, b, hb, h⟩
     exact hn ⟨ho, hl, a, hY ha, b, hY hb, h⟩
