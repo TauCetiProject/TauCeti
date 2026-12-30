@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed.Hull
+import TauCeti.LinearAlgebra.AffineSpace.Codimension
 
 /-!
 # Lower faces of sets in `K → ℝ`
@@ -164,16 +165,12 @@ theorem ker_negWeight_eq_vectorSpan (hν : ν ≠ 0) {F : Set (K → ℝ)}
     (hF : finrank ℝ (vectorSpan ℝ F) + 1 = Fintype.card K) {c : ℝ}
     (hc : ∀ y ∈ F, ∑ i, (ν i : ℝ) * y i = c) :
     LinearMap.ker (negWeight ν).toLinearMap = vectorSpan ℝ F := by
-  have hle : vectorSpan ℝ F ≤ LinearMap.ker (negWeight ν).toLinearMap := by
-    rw [vectorSpan_def, Submodule.span_le]
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    beta_reduce
-    rw [SetLike.mem_coe, LinearMap.mem_ker, vsub_eq_sub, map_sub, sub_eq_zero,
-      ContinuousLinearMap.coe_coe, negWeight_apply, negWeight_apply, hc x hx, hc y hy]
   have hne : (negWeight ν).toLinearMap ≠ 0 := fun h ↦
     hν (negWeight_eq_zero_iff.1 (ContinuousLinearMap.coe_injective h))
-  have h := Module.Dual.finrank_ker_add_one_of_ne_zero hne
-  rw [Module.finrank_fintype_fun_eq_card] at h
-  exact (Submodule.eq_of_le_of_finrank_eq hle (by omega)).symm
+  have h := ((negWeight ν).toLinearMap.toAffineMap +
+    AffineMap.const ℝ (K → ℝ) c).direction_affineSpan_eq_ker_linear (P := F) (by simpa using hne)
+    (fun y hy ↦ by simp [hc y hy])
+    (by rw [direction_affineSpan, hF, finrank_fintype_fun_eq_card])
+  simpa [direction_affineSpan] using h.symm
 
 end TauCeti

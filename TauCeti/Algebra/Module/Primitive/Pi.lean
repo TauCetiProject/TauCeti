@@ -71,7 +71,7 @@ theorem exists_isPrimitive_forall_dotProduct_eq_zero (k : Type*) [Field k] [Char
     have h := congrFun hw j
     rw [map_smul, Pi.smul_apply, Pi.zero_apply, smul_eq_zero_iff_right hd.ne'] at h
     rw [dotProduct_comm]
-    exact h
+    simpa only [Matrix.mulVecLin_apply, Matrix.mulVec_apply, Matrix.row_of] using h
   -- A vector orthogonal to the `t j` is orthogonal to their span over `k`.
   have hle : Submodule.span k ((fun v i ↦ (v i : k)) '' T) ≤
       LinearMap.ker (dotProductEquiv k n fun i ↦ (ν i : k)) := by

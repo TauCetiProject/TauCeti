@@ -74,7 +74,7 @@ times the lattice distance of the apex from its line.
   bounded polyhedron whose facets each have a point on no other facet is the sum of the volumes of
   the pyramids over its facets.
 * `TauCeti.Toric.volume_setOf_forall_le_eq_sum_volume_convexJoin`: the same decomposition for
-  Lebesgue measure on `ℝᴺ` and a polyhedron given by integer normals.
+  Lebesgue measure on `ℝᴷ` and a polyhedron given by integer normals.
 * `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`: the pyramid over a facet with
   apex at lattice distance `d` from its hyperplane has volume `d vol(F j) / (n + 1)` in rank
   `n + 1`, with `vol(F j)` the volume of the facet in the dual coordinates of its hyperplane.
@@ -280,27 +280,28 @@ theorem dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin [Fintype ι] [
 
 /-! ### Polytopes in coordinates -/
 
-/-- **The pyramid decomposition in `ℝᴺ`.** Let `P = {y | ∀ j, c j ≤ ⟨u j, y⟩}` be a bounded
-polyhedron in `ℝᴺ` with integer normals `u j`, each of whose facets `{y ∈ P | ⟨u j, y⟩ = c j}` has a
-point lying on no other facet, and let `p` be an interior point, with `c j < ⟨u j, p⟩` for every
-`j`. The volume of `P` is the sum over the facets of the volumes of the pyramids with apex `p`. This
-is `TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin` for the standard
-lattice, read in the coordinates of `ℝᴺ`. -/
-theorem volume_setOf_forall_le_eq_sum_volume_convexJoin {d : ℕ} [Fintype ι] [Nonempty ι]
-    {u : ι → Fin d → ℤ} {c : ι → ℝ} {P : Set (Fin d → ℝ)}
+/-- **The pyramid decomposition in `ℝᴷ`.** Let `P = {y | ∀ j, c j ≤ ⟨u j, y⟩}` be a bounded
+polyhedron in `ℝᴷ`, for a finite index type `K`, with integer normals `u j`, each of whose facets
+`{y ∈ P | ⟨u j, y⟩ = c j}` has a point lying on no other facet, and let `p` be an interior point,
+with `c j < ⟨u j, p⟩` for every `j`. The volume of `P` is the sum over the facets of the volumes of
+the pyramids with apex `p`. This is
+`TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin` for the standard lattice,
+read in the coordinates of `ℝᴷ`. -/
+theorem volume_setOf_forall_le_eq_sum_volume_convexJoin {K : Type*} [Fintype K] [Fintype ι]
+    [Nonempty ι] {u : ι → K → ℤ} {c : ι → ℝ} {P : Set (K → ℝ)}
     (hP : P = {y | ∀ j, c j ≤ ∑ k, (u j k : ℝ) * y k}) (hb : Bornology.IsBounded P)
     (hirr : ∀ j, ∃ q ∈ P, ∑ k, (u j k : ℝ) * q k = c j ∧
       ∀ l ≠ j, c l < ∑ k, (u l k : ℝ) * q k)
-    {p : Fin d → ℝ} (hp : ∀ j, c j < ∑ k, (u j k : ℝ) * p k) :
+    {p : K → ℝ} (hp : ∀ j, c j < ∑ k, (u j k : ℝ) * p k) :
     volume P = ∑ j, volume (convexJoin ℝ {p} {y ∈ P | ∑ k, (u j k : ℝ) * y k = c j}) := by
-  borelize (StrongDual ℝ (Fin d → ℝ))
-  have hi := isIntegralLattice_intCast d
-  set i := (Int.castAddHom ℝ).compLeft (Fin d)
-  set E := (hi.dualBasis (Pi.basisFun ℤ (Fin d))).equivFun
+  borelize (StrongDual ℝ (K → ℝ))
+  have hi := isIntegralLattice_intCast_compLeft K
+  set i := (Int.castAddHom ℝ).compLeft K
+  set E := (hi.dualBasis (Pi.basisFun ℤ K)).equivFun
   -- In the coordinates `E y`, the pairing of `y` with an integer vector is the dot product.
-  have hE (y : StrongDual ℝ (Fin d → ℝ)) (v : Fin d → ℤ) :
+  have hE (y : StrongDual ℝ (K → ℝ)) (v : K → ℤ) :
       y (i v) = ∑ k, (v k : ℝ) * E y k := by
-    conv_lhs => rw [← (Pi.basisFun ℤ (Fin d)).sum_repr v]
+    conv_lhs => rw [← (Pi.basisFun ℤ K).sum_repr v]
     simp [E, ← Int.cast_smul_eq_zsmul ℝ, -zsmul_eq_mul]
   have hPE : facetPolyhedron i u c = E ⁻¹' P := by
     ext y
@@ -309,7 +310,7 @@ theorem volume_setOf_forall_le_eq_sum_volume_convexJoin {d : ℕ} [Fintype ι] [
     ext y
     rw [mem_facetFace_singleton, hPE, hE]
     rfl
-  have hEJ (F : Set (StrongDual ℝ (Fin d → ℝ))) :
+  have hEJ (F : Set (StrongDual ℝ (K → ℝ))) :
       E '' convexJoin ℝ {E.symm p} F = convexJoin ℝ {p} (E '' F) := by
     simpa using AffineMap.image_convexJoin E.toLinearMap.toAffineMap {E.symm p} F
   have hJE (j : ι) : convexJoin ℝ {E.symm p} (facetFace i u c {j}) =
