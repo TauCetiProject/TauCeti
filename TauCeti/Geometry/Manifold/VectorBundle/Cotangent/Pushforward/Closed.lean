@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pushforward
-import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pushforward
+public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # Pushforwards of closed sets of covectors are closed
@@ -74,10 +75,7 @@ theorem isOpen_diff_covectorPushforward (hn : n ≠ 0)
   -- The restriction of `f` to `C` is a proper map, since `Y` is first countable.
   have : FirstCountableTopology H' := J.isClosedEmbedding.isInducing.firstCountableTopology
   have : FirstCountableTopology Y := ChartedSpace.firstCountableTopology (H := H')
-  have hfC : IsProperMap (C.domRestrict f) := isProperMap_iff_isCompact_preimage.2
-    ⟨hf.continuous.continuousOn.domRestrict, fun K hK ↦ by
-      rw [Subtype.isCompact_iff, domRestrict_eq, preimage_comp, Subtype.image_preimage_coe]
-      exact hC K hK⟩
+  have hfC := hf.continuous.continuousOn.isProperMap_domRestrict_of_isCompact_inter_preimage hC
   refine isOpen_iff_ultrafilter.2 fun q₀ ⟨hq₀, hq₀Γ⟩ 𝒰 h𝒰 ↦ ?_
   -- Otherwise there are points `x q ∈ C` over the base points of the covectors `q ∈ f_* (Γ, C)`
   -- converging to `q₀`.

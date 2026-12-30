@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.VectorBundle.Basic
+import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -81,17 +82,10 @@ theorem exists_pos_tendsto_and_eq_smul {l : Filter ι} [l.NeBot] {c : ι → ℝ
   have hinj : Function.Injective (e.continuousLinearMapAt ℝ x₀) :=
     Function.LeftInverse.injective (g := e.symmL ℝ x₀) (e.symmL_continuousLinearMapAt h₀)
   rw [e.tendsto_mk_nhds_mk_iff ℝ h₀] at hξ hcξ
-  have hu₀ : e.continuousLinearMapAt ℝ x₀ ξ₀ ≠ 0 := (map_ne_zero_iff _ hinj).2 hξ₀
-  have hw₀ : e.continuousLinearMapAt ℝ x₀ η₀ ≠ 0 := (map_ne_zero_iff _ hinj).2 hη₀
-  -- Where the coordinate of `ξ i` is nonzero, `c i` is the quotient of the norms.
-  have hlim : Tendsto c l (𝓝 (‖e.continuousLinearMapAt ℝ x₀ η₀‖ /
-      ‖e.continuousLinearMapAt ℝ x₀ ξ₀‖)) := by
-    refine (hcξ.2.norm.div hξ.2.norm (norm_ne_zero_iff.2 hu₀)).congr' ?_
-    filter_upwards [hc, hξ.2.eventually_ne hu₀] with i hi hui
-    rw [Pi.div_apply, map_smul, norm_smul, Real.norm_of_nonneg hi,
-      mul_div_cancel_right₀ _ (norm_ne_zero_iff.2 hui)]
-  refine ⟨_, by positivity, hlim, hinj ?_⟩
-  rw [map_smul]
-  exact tendsto_nhds_unique hcξ.2 (by simpa only [map_smul] using hlim.smul hξ.2)
+  simp only [map_smul] at hcξ
+  -- Apply the statement for normed spaces to the fibre coordinates.
+  obtain ⟨t, ht, hlim, h⟩ := hξ.2.exists_pos_tendsto_and_eq_smul hcξ.2 hc
+    ((map_ne_zero_iff _ hinj).2 hξ₀) ((map_ne_zero_iff _ hinj).2 hη₀)
+  exact ⟨t, ht, hlim, hinj (by rw [h, map_smul])⟩
 
 end Bundle

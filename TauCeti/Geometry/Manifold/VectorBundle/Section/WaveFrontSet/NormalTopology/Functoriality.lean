@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback.Closed
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pushforward.Closed
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.ProperPushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Pullback
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pushforward.Closed
+public import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # Functoriality of pullback and pushforward in the normal topologies
@@ -89,15 +90,11 @@ because the cone `f_* (Γ, C)` is closed in the complement of the zero section
 theorem inclusionCLM_comp_pushforwardCLM_comp (g : C^∞⟮J, Y; K, Z⟯)
     (f : C^∞⟮I, X; J, Y⟯) (hgfC : ∀ L : Set Z, IsCompact L → IsCompact (C ∩ g.comp f ⁻¹' L))
     (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
-    (hC : ∀ L : Set Y, IsCompact L → IsCompact (C ∩ f ⁻¹' L) := fun L hL ↦ by
-      -- `C ∩ f⁻¹(L)` is the closed part over `L` of the compact set `C ∩ (g ∘ f)⁻¹(g(L))`.
-      have h := (hgfC _ (hL.image g.contMDiff.continuous)).inter_right
-        (hL.isClosed.preimage f.contMDiff.continuous)
-      have hL' : f ⁻¹' L ⊆ g.comp f ⁻¹' (g '' L) := fun _ hx ↦ mem_image_of_mem g hx
-      rwa [inter_assoc, inter_eq_right.2 hL'] at h)
-    (hfC : ∀ L : Set Z, IsCompact L → IsCompact (f '' C ∩ g ⁻¹' L) := fun L hL ↦ by
-      rw [← image_inter_preimage]
-      exact (hgfC L hL).image f.contMDiff.continuous) :
+    (hC : ∀ L : Set Y, IsCompact L → IsCompact (C ∩ f ⁻¹' L) := fun _ ↦
+      f.contMDiff.continuous.continuousOn.isCompact_inter_preimage_of_comp
+        g.contMDiff.continuous hgfC)
+    (hfC : ∀ L : Set Z, IsCompact L → IsCompact (f '' C ∩ g ⁻¹' L) := fun _ ↦
+      f.contMDiff.continuous.continuousOn.isCompact_image_inter_preimage_of_comp hgfC) :
     inclusionCLM (ContMDiffMap.covectorPushforward_comp (by simp) g f C Γ).ge ∘L
       pushforwardCLM (𝕜 := 𝕜) (ContMDiffMap.isOpen_diff_covectorPushforward (by simp) hΓ hC)
         (fun _ hp _ ht ↦ ContMDiffMap.smul_mem_covectorPushforward hcone hp ht)
