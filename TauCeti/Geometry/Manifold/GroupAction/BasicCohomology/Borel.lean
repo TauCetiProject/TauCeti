@@ -47,7 +47,9 @@ them on a manifold. Two facts make the homomorphism useful.
   acts on `ℂ` through `χ`. When `G` and `M` are compact and the action on `M` is locally free, its
   rational image is the pullback to the Borel model of the rational first Chern class of the
   orbifold line bundle `M ×_χ ℂ` over `M ⧸ G`
-  (`TauCeti.ProperSMul.singularCohomologyMap_rationalFirstChernClass_eq_characterFirstChernClass`).
+  (`TauCeti.ProperSMul.singularCohomologyMap_rationalFirstChernClass_eq_characterFirstChernClass`,
+  and `singularCohomologyMap_orbitProjContinuousMap_orbitRationalFirstChernClass`, in the namespace
+  `TauCeti`, in `TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.OrbitChernClass`).
 
 The first section treats the case in which `G` acts freely on `M` itself, where the integrals are
 those of the descended forms over `H₂(M ⧸ G; ℤ)`.

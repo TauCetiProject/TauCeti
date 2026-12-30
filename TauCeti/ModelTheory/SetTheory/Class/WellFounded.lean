@@ -496,7 +496,7 @@ namespace ZFSet
 @[simp]
 theorem realize_isWellFoundedFormula (r : ZFSet.{u}) :
     set.isWellFoundedFormula.Realize ![r] ↔ WellFounded fun a b : ZFSet.{u} ↦ pair a b ∈ r := by
-  rw [ZFClass.realize_univ_iff]
+  rw [ZFSet.realize_univ_iff]
   have h := ZFClass.isTransitive_univ.realize_isWellFoundedFormula
     (⟨r, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))
   convert h using 1

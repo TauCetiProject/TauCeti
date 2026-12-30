@@ -38,7 +38,6 @@ same truth value at all elements of `M`, then `φ.recursion` has the same truth 
 * `ZFClass.IsTransitive.realize_recursion_inclusion_iff`,
   `ZFClass.IsTransitive.recursion_fun_inclusion_eq`: absoluteness of recursion between transitive
   classes satisfying ZF.
-* `ZFClass.realize_univ_iff`: bridge between formula realization in `ZFSet` and `Set.univ`.
 
 ## References
 
@@ -128,17 +127,6 @@ end FirstOrder.Language.Formula
 namespace ZFClass
 
 variable {M N : ZFClass.{u}} {α : Type*}
-
-/-- A formula holds in `ZFSet` at a valuation `v` exactly when it holds in the universe class
-`Set.univ` at the corresponding valuation. -/
-theorem realize_univ_iff (φ : Language.set.Formula α) (v : α → ZFSet.{u}) :
-    φ.Realize v ↔ φ.Realize (fun a ↦ (⟨v a, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) := by
-  let e : (Set.univ : ZFClass.{u}) ≃[Language.set] ZFSet.{u} :=
-    Substructure.topEquiv (L := Language.set) (M := ZFSet.{u})
-  have h := StrongHomClass.realize_formula e φ
-    (v := fun a ↦ (⟨v a, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u})))
-  have hcomp : e ∘ (fun a ↦ (⟨v a, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) = v := rfl
-  rwa [hcomp] at h
 
 private noncomputable def restrictGraph (g z : ZFSet.{u}) : ZFSet.{u} :=
   g.sep fun p ↦ ∃ a ∈ z, ∃ b, p = ZFSet.pair a b

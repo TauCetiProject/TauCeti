@@ -40,6 +40,10 @@ It is adapted to Mathlib's `Rep` and low-degree cohomology API from
 
 * `Rep.splittingModuleSES_shortExact`, `Rep.splittingModuleSES_res_shortExact`: the
   splitting-module sequence is short exact, also after restriction.
+* `Rep.exists_cochain_splittingModule`: a cocycle of class `u` is, in `A(u)`, the coboundary of a
+  cochain lifting `g ↦ [g] - [1]`.
+* `Rep.span_range_splittingModuleIncl_union_eq_top`, `Rep.exists_linearMap_splittingModule`: such
+  lifts span `A(u)` together with `A`, and linear maps out of `A(u)` can be prescribed on both.
 * `Rep.map_splittingModuleIncl_res_eq_zero`: after restriction along any group homomorphism, the
   defining class maps to zero in the splitting module's second cohomology.
 * `Rep.surjective_connecting_res_splittingModule`: the connecting map `H¹(H, I_G) → H²(H, A)` of
@@ -292,6 +296,90 @@ theorem splittingModuleCochain_coboundary (g h : G) :
         (groupCohomology.mem_cocycles₂_iff (h2Representative A u)).mp
           (h2Representative A u).property g 1 1
     simp [hone]
+
+/-- **Every cocycle representing `u` is a coboundary in the splitting module, of a cochain lifting
+`g ↦ [g] - [1]`.** For a cocycle `c` of class `u` there is `ψ : G → A(u)` with coboundary the image
+of `c`, such that the image of `ψ g` in `I_G` is `[g] - [1]`. -/
+theorem exists_cochain_splittingModule {u : groupCohomology A 2} (c : groupCohomology.cocycles₂ A)
+    (hc : groupCohomology.H2π A c = u) :
+    ∃ ψ : G → splittingModule A u,
+      (∀ g, splittingModuleProj A u (ψ g) = TauCeti.AugmentationIdeal.singleSub k G 1 g) ∧
+      ∀ g h, (splittingModule A u).ρ g (ψ h) - ψ (g * h) + ψ g =
+        splittingModuleIncl A u (c (g, h)) := by
+  -- `c` differs from the chosen representative by the coboundary of a cochain `b` of `A`.
+  obtain ⟨b, hb⟩ := (groupCohomology.H2π_eq_iff c (h2Representative A u)).1
+    (hc.trans (H2π_h2Representative A u).symm)
+  refine ⟨fun g ↦ splittingModuleCochain A u g + splittingModuleIncl A u (b g), fun g ↦ ?_,
+    fun g h ↦ ?_⟩
+  · simp [splittingModuleCochain]
+  · have hb' : A.ρ g (b h) - b (g * h) + b g = c (g, h) - h2Representative A u (g, h) := by
+      have := congrFun hb (g, h)
+      rwa [groupCohomology.d₁₂_hom_apply, Pi.sub_apply] at this
+    have hcomm : splittingModuleIncl A u (A.ρ g (b h)) =
+        (splittingModule A u).ρ g (splittingModuleIncl A u (b h)) := hom_comm_apply _ g _
+    have hsum : splittingModuleIncl A u (c (g, h)) =
+        splittingModuleIncl A u (A.ρ g (b h) - b (g * h) + b g) +
+          splittingModuleIncl A u (h2Representative A u (g, h)) := by
+      rw [hb', ← map_add, sub_add_cancel]
+    dsimp only
+    rw [hsum, ← splittingModuleCochain_coboundary, map_add (splittingModuleIncl A u).hom,
+      map_sub (splittingModuleIncl A u).hom, hcomm, map_add]
+    abel
+
+section Lift
+
+variable {A u} {ψ : G → splittingModule A u}
+  (hψ : ∀ g, splittingModuleProj A u (ψ g) = TauCeti.AugmentationIdeal.singleSub k G 1 g)
+
+include hψ in
+/-- The splitting module is spanned by `A` and by any lifts of the elements `[g] - [1]` of the
+augmentation ideal. -/
+theorem span_range_splittingModuleIncl_union_eq_top :
+    Submodule.span k (Set.range (splittingModuleIncl A u) ∪ Set.range ψ) = ⊤ := by
+  set N := Submodule.span k (Set.range (splittingModuleIncl A u) ∪ Set.range ψ)
+  -- `N` contains the kernel `A` of the projection to `I_G`, and its image contains the `[g] - [1]`.
+  have hker : LinearMap.ker (splittingModuleProj A u).hom.toLinearMap ≤ N := by
+    rw [ker_splittingModuleProj_eq_range]
+    rintro _ ⟨a, rfl⟩
+    exact Submodule.subset_span (Or.inl ⟨a, rfl⟩)
+  have hmap : N.map (splittingModuleProj A u).hom.toLinearMap = ⊤ := by
+    rw [eq_top_iff, ← TauCeti.AugmentationIdeal.span_range_singleSub_one_eq_top, Submodule.span_le]
+    rintro _ ⟨g, rfl⟩
+    exact ⟨ψ g, Submodule.subset_span (Or.inr ⟨g, rfl⟩),
+      (Representation.IntertwiningMap.toLinearMap_apply _ _ _ _).trans (hψ g)⟩
+  rw [← Submodule.comap_map_eq_self hker, hmap, Submodule.comap_top]
+
+include hψ in
+/-- **Linear maps out of the splitting module.** Given lifts `ψ g` of the elements `[g] - [1]` of
+the augmentation ideal with `ψ 1 = 0`, a linear map on `A` and values `w g` with `w 1 = 0`, there is
+a linear map on the splitting module that extends the map on `A` and takes `ψ g` to `w g`. It is
+unique by `span_range_splittingModuleIncl_union_eq_top`. -/
+theorem exists_linearMap_splittingModule (hψ₁ : ψ 1 = 0) {N : Type*} [AddCommGroup N] [Module k N]
+    (f : A →ₗ[k] N) {w : G → N} (hw : w 1 = 0) :
+    ∃ θ : splittingModule A u →ₗ[k] N,
+      (∀ a, θ (splittingModuleIncl A u a) = f a) ∧ ∀ g, θ (ψ g) = w g := by
+  -- In `I_G × A` write `ψ g = ([g] - [1], t g)`. The map is
+  -- `(x, a) ↦ f a + ∑ x_g • (w g - f (t g))`.
+  let t (g : G) : A := (splittingModuleEquiv A u (ψ g)).2
+  have ht : t 1 = 0 := by simp [t, hψ₁]
+  let L : MonoidAlgebra k G →ₗ[k] N :=
+    (Finsupp.linearCombination k fun g ↦ w g - f (t g)) ∘ₗ
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+  let θ : splittingModule A u →ₗ[k] N :=
+    (LinearMap.coprod (L ∘ₗ (augmentationι k G).hom.toLinearMap) f) ∘ₗ
+      (splittingModuleEquiv A u).toLinearMap
+  refine ⟨θ, fun a ↦ ?_, fun g ↦ ?_⟩
+  · simp [θ]
+  · have h1 : (splittingModuleEquiv A u (ψ g)).1 = TauCeti.AugmentationIdeal.singleSub k G 1 g :=
+      (splittingModuleProj_apply A u (ψ g)).symm.trans (hψ g)
+    have hθ : θ (ψ g) = Finsupp.linearCombination k (fun g ↦ w g - f (t g))
+        ((augmentationι k G).hom (TauCeti.AugmentationIdeal.singleSub k G 1 g)).coeff +
+          f (t g) := by
+      simp [θ, L, h1, t]
+    rw [hθ, TauCeti.AugmentationIdeal.ι_singleSub]
+    simp [ht, hw]
+
+end Lift
 
 /-- The composite of the chosen representative of `u` with the splitting-module inclusion is a
 coboundary. -/

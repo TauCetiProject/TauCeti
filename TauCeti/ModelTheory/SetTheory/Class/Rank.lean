@@ -455,21 +455,21 @@ namespace ZFSet
 @[simp]
 theorem realize_rankFormula (v : Fin 2 → ZFSet.{u}) :
     set.rankFormula.Realize v ↔ v 1 = (rank (v 0)).toZFSet := by
-  rw [ZFClass.realize_univ_iff, ZFClass.isTransitive_univ.realize_rankFormula]
+  rw [ZFSet.realize_univ_iff, ZFClass.isTransitive_univ.realize_rankFormula]
 
 /-- In the universe of sets, `set.transitiveClosureFormula` holds at `(x, y)` exactly when
 `y = ZFSet.transitiveClosure x`. -/
 @[simp]
 theorem realize_transitiveClosureFormula (v : Fin 2 → ZFSet.{u}) :
     set.transitiveClosureFormula.Realize v ↔ v 1 = transitiveClosure (v 0) := by
-  rw [ZFClass.realize_univ_iff, ZFClass.isTransitive_univ.realize_transitiveClosureFormula]
+  rw [ZFSet.realize_univ_iff, ZFClass.isTransitive_univ.realize_transitiveClosureFormula]
 
 /-- In the universe of sets, `set.vonNeumannFormula` holds at `(x, y)` exactly when
 `y = V_(rank x)`. -/
 @[simp]
 theorem realize_vonNeumannFormula_rank (v : Fin 2 → ZFSet.{u}) :
     set.vonNeumannFormula.Realize v ↔ v 1 = V_ (rank (v 0)) := by
-  rw [ZFClass.realize_univ_iff, ZFClass.isTransitive_univ.realize_vonNeumannFormula_rank]
+  rw [ZFSet.realize_univ_iff, ZFClass.isTransitive_univ.realize_vonNeumannFormula_rank]
   simp [ZFSet.ext_iff]
 
 /-- In the universe of sets, `set.vonNeumannFormula` holds at `(α.toZFSet, y)` exactly when
