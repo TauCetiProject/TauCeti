@@ -492,20 +492,18 @@ theorem tendsto_Gamma_mul_tricomiContFractSol_div {a z : ℂ} (ha : ∀ k : ℕ,
   have heven : Tendsto (fun k : ℕ =>
       Gamma (a + (2 * k : ℕ)) * regularizedHGFun {(((2 * k + 1) / 2 : ℕ) : ℂ)} {a + (2 * k : ℕ)} z)
       atTop (𝓝 (cexp (z / 2))) := by
-    refine (tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two a z).congr fun k => ?_
+    refine (tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two 0 a z).congr fun k => ?_
     have hdiv : (2 * k + 1) / 2 = k := by omega
     have hadd : 2 * (k : ℂ) + a = a + (2 * k : ℕ) := by push_cast; ring
-    rw [hdiv, hadd]
+    rw [hdiv, hadd, add_zero]
   have hodd : Tendsto (fun k : ℕ =>
       Gamma (a + (2 * k + 1 : ℕ)) *
         regularizedHGFun {(((2 * k + 1 + 1) / 2 : ℕ) : ℂ)} {a + (2 * k + 1 : ℕ)} z)
       atTop (𝓝 (cexp (z / 2))) := by
-    refine ((tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two (a - 1) z).comp
-      (tendsto_add_atTop_nat 1)).congr fun k => ?_
-    simp only [Function.comp_apply]
+    refine (tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two 1 (a + 1) z).congr fun k => ?_
     have hdiv : (2 * k + 1 + 1) / 2 = k + 1 := by omega
-    have hadd : 2 * ((k + 1 : ℕ) : ℂ) + (a - 1) = a + (2 * k + 1 : ℕ) := by push_cast; ring
-    rw [hdiv, hadd]
+    have hadd : 2 * (k : ℂ) + (a + 1) = a + (2 * k + 1 : ℕ) := by push_cast; ring
+    rw [hdiv, hadd, Nat.cast_add_one k]
   have hM : Tendsto (fun m : ℕ =>
       Gamma (a + m) * regularizedHGFun {(((m + 1) / 2 : ℕ) : ℂ)} {a + m} z)
       atTop (𝓝 (cexp (z / 2))) :=
