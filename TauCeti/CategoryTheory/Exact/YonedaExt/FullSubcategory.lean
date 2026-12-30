@@ -41,6 +41,16 @@ noncomputable def Extension.ambient (e : (E.fullSubcategory P hP).Extension Z X)
   ⟨e.obj.obj, e.f.hom, e.g.hom, congrArg (fun f : X ⟶ Z ↦ f.hom) e.zero,
     (fullSubcategory_conflation_iff hP _).mp e.conflation⟩
 
+/-- Forgetting membership preserves the middle object of the extension. -/
+@[simp]
+theorem Extension.ambient_obj (e : (E.fullSubcategory P hP).Extension Z X) :
+    (Extension.ambient hP e).obj = e.obj.obj := rfl
+
+/-- The underlying short complex of the ambient extension is its image under inclusion. -/
+@[simp]
+theorem Extension.ambient_shortComplex (e : (E.fullSubcategory P hP).Extension Z X) :
+    (Extension.ambient hP e).shortComplex = e.shortComplex.map P.ι := rfl
+
 /-- Yoneda equivalence between internal representatives can be checked in the ambient
 category, since the comparison of middle terms lifts by fullness. -/
 theorem Extension.ambient_rel_iff (e e' : (E.fullSubcategory P hP).Extension Z X) :
@@ -140,15 +150,14 @@ noncomputable def Ext1.fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
       Ext.{w} Z.obj X.obj 1 :=
   (Ext1.fullSubcategoryEquiv hP Z X).trans
-    { toEquiv := Equiv.ofBijective Ext1.toExt
-        ⟨Ext1.toExt_injective, Ext1.toExt_surjective _ _⟩
-      map_add' := Ext1.toExt_add }
+    (Ext1.abelianLinearEquiv ℤ Z.obj X.obj).toAddEquiv
 
 /-- The comparison to derived Ext takes the derived class of the ambient extension. -/
 @[simp]
 theorem Ext1.fullSubcategoryAddEquiv_apply {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    Ext1.fullSubcategoryAddEquiv hP Z X ξ = (Ext1.ambient hP ξ).toExt := (rfl)
+    Ext1.fullSubcategoryAddEquiv hP Z X ξ = (Ext1.ambient hP ξ).toExt := by
+  simp [Ext1.fullSubcategoryAddEquiv]
 
 /-- Vanishing of internal Yoneda classes can be tested in ambient degree-one Ext. -/
 theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
@@ -156,14 +165,7 @@ theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
       Subsingleton (Ext.{w} Z.obj X.obj 1) := by
   let e : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
       Ext.{w} Z.obj X.obj 1 := Ext1.fullSubcategoryAddEquiv hP Z X
-  constructor
-  · intro h
-    refine ⟨fun α β ↦ ?_⟩
-    obtain ⟨ξ, rfl⟩ := e.surjective α
-    obtain ⟨η, rfl⟩ := e.surjective β
-    rw [h ξ, h η]
-  · intro h ξ
-    exact e.injective (h.elim _ _)
+  exact (subsingleton_iff_forall_eq 0).symm.trans e.toEquiv.subsingleton_congr
 
 /-- Projectivity for the induced exact structure is detected by ambient extensions
 with kernel in the subcategory. -/
