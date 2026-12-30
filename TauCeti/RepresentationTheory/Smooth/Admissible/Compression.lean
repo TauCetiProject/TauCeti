@@ -29,6 +29,7 @@ operators are bounded for `g` in a compact set.
 public section
 
 open Module TauCeti
+open scoped NNReal
 
 namespace Representation
 
@@ -43,8 +44,8 @@ every `v ∈ V^C`, `‖φ v‖` is at most a constant times this last sum. -/
 theorem exists_forall_sum_norm_smoothAverage_le [IsAdmissible ρ] (C : OpenSubgroup G)
     [CompactSpace (C : Subgroup G)] (hC : HasUnitProOrder k (C : Subgroup G)) {K : Set G}
     (hK : IsCompact K) :
-    ∃ (d : ℕ) (x : Fin d → V) (B : ℝ), 0 ≤ B ∧ (∀ i, ∀ c ∈ C, ρ c (x i) = x i) ∧
-      (∀ v, (∀ c ∈ C, ρ c v = v) → ∃ A : ℝ, 0 ≤ A ∧ ∀ φ : Dual k V, ‖φ v‖ ≤ A * ∑ i, ‖φ (x i)‖) ∧
+    ∃ (d : ℕ) (x : Fin d → V) (B : ℝ≥0), (∀ i, ∀ c ∈ C, ρ c (x i) = x i) ∧
+      (∀ v, (∀ c ∈ C, ρ c v = v) → ∃ A : ℝ≥0, ∀ φ : Dual k V, ‖φ v‖ ≤ A * ∑ i, ‖φ (x i)‖) ∧
       ∀ φ : Dual k V, ∀ g ∈ K,
         ∑ i, ‖φ (smoothAverage (ρ.comp (C : Subgroup G).subtype) hC (ρ g (x i)))‖ ≤
           B * ∑ i, ‖φ (x i)‖ := by
@@ -53,11 +54,10 @@ theorem exists_forall_sum_norm_smoothAverage_le [IsAdmissible ρ] (C : OpenSubgr
     IsAdmissible.finite_invariants C (isCompact_iff_compactSpace.2 ‹_›)
   -- The sum `N w` of the coordinates of `w ∈ V^C` in a basis bounds every linear form at `w`.
   let e := finBasis k (invariants σ)
-  let N (w : invariants σ) : ℝ := ∑ j, ‖e.repr w j‖
-  have hN0 (w) : 0 ≤ N w := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  let N (w : invariants σ) : ℝ≥0 := ∑ j, ‖e.repr w j‖₊
   have hN (φ : Dual k V) (w : invariants σ) : ‖φ w‖ ≤ N w * ∑ j, ‖φ (e j)‖ := by
     conv_lhs => rw [← e.sum_repr w]
-    rw [Submodule.coe_sum, map_sum, Finset.sum_mul]
+    rw [Submodule.coe_sum, map_sum, NNReal.coe_sum, Finset.sum_mul]
     refine norm_sum_le_of_le _ fun j _ ↦ ?_
     rw [Submodule.coe_smul, map_smul, norm_smul]
     exact mul_le_mul_of_nonneg_left (Finset.single_le_sum (f := fun j ↦ ‖φ (e j)‖)
@@ -68,13 +68,13 @@ theorem exists_forall_sum_norm_smoothAverage_le [IsAdmissible ρ] (C : OpenSubgr
     continuous_finsetSum _ fun i _ ↦
       ((ρ.isLocallyConstant_orbit (e i : V)).comp fun w ↦
         N ⟨smoothAverage σ hC w, smoothAverage_apply_mem_invariants _ _ _⟩).continuous
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
-  refine ⟨_, fun i ↦ e i, max B 0, le_max_right _ _, fun i c hc ↦ (e i).property ⟨c, hc⟩,
-    fun v hv ↦ ⟨N ⟨v, fun c ↦ hv c c.property⟩, hN0 _, fun φ ↦ hN φ ⟨v, _⟩⟩, fun φ g hg ↦ ?_⟩
-  calc _ ≤ (∑ i, N (P g i)) * ∑ j, ‖φ (e j)‖ := by
-        rw [Finset.sum_mul]
+  obtain ⟨B, hB⟩ := (hK.image hcont).bddAbove
+  refine ⟨_, fun i ↦ e i, B, fun i c hc ↦ (e i).property ⟨c, hc⟩,
+    fun v hv ↦ ⟨N ⟨v, fun c ↦ hv c c.property⟩, fun φ ↦ hN φ ⟨v, _⟩⟩, fun φ g hg ↦ ?_⟩
+  calc _ ≤ (∑ i, N (P g i) : ℝ≥0) * ∑ j, ‖φ (e j)‖ := by
+        rw [NNReal.coe_sum, Finset.sum_mul]
         exact Finset.sum_le_sum fun i _ ↦ hN φ (P g i)
-    _ ≤ _ := mul_le_mul_of_nonneg_right ((le_abs_self _).trans ((hB g hg).trans (le_max_left _ _)))
+    _ ≤ _ := mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (hB ⟨g, hg, rfl⟩))
         (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
 
 end Representation

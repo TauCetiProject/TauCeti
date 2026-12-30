@@ -143,7 +143,7 @@ theorem blockEmbedding_mul_blockEmbedding_one (h : m + j ≤ n) (g : GL (Fin m) 
 
 /-- For `g = diag(t₁, …, t_m) k` the diagonal factor extends to `diag(t₁, …, t_m, 1, …, 1)`, on the
 left of the block matrix of `k`. -/
-theorem blockEmbedding_diagonal_mul {R : Type*} [CommRing R] (h : m + j ≤ n) (t : Fin m → Rˣ)
+theorem blockEmbedding_diagGL_mul (h : m + j ≤ n) (t : Fin m → Rˣ)
     (k : GL (Fin m) R) (x : Matrix (Fin j) (Fin m) R) :
     blockEmbedding h (GeneralLinearGroup.diagonal t * k) x =
       GeneralLinearGroup.diagonal (fun i : Fin n ↦ if hi : (i : ℕ) < m then t ⟨i, hi⟩ else 1) *
@@ -228,7 +228,7 @@ theorem exists_mul_blockEmbedding_eq_mul_transvectionUnit (h : m + j < n + 1) (g
 end BlockEmbedding
 
 /-- The block matrix depends continuously on `(g, x)`. -/
-theorem continuous_blockEmbedding {R : Type*} [CommRing R] [TopologicalSpace R]
+theorem continuous_blockEmbedding {R : Type*} [Ring R] [TopologicalSpace R]
     [IsTopologicalRing R] {m j n : ℕ} (h : m + j ≤ n) :
     Continuous fun p : GL (Fin m) R × Matrix (Fin j) (Fin m) R ↦ blockEmbedding h p.1 p.2 := by
   have hent : Continuous fun x : Matrix (Fin j) (Fin m) R ↦

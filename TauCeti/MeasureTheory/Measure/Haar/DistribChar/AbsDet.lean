@@ -58,7 +58,7 @@ theorem absDet_coe_upperUnitriangularGroup {ι : Type*} [Fintype ι] [LinearOrde
   rw [absDet_apply, UpperUnitriangularGroup.det_coe, map_one]
 
 @[simp]
-theorem absDet_diagonal (t : ι → Rˣ) :
+theorem absDet_diagGL (t : ι → Rˣ) :
     absDet (GeneralLinearGroup.diagonal t) = ∏ i, distribHaarChar R (t i) := by
   rw [absDet_apply, det_diagGL, map_prod]
 

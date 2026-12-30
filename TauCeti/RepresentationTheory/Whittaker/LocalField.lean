@@ -140,8 +140,9 @@ theorem exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero {F : Type*} [Fi
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F]
 
-/-- On the support of a Whittaker function `W_v` on the torus, the orders of the diagonal entries
-decrease up to a constant: `c + ord tᵢ₊₁ ≤ ord tᵢ`. -/
+/-- Let `ψ` be a nontrivial additive character. For a vector `v` of a smooth representation there is
+an integer `c` such that, for every Whittaker functional, `c + ord tᵢ₊₁ ≤ ord tᵢ` on the support of
+the Whittaker function `W_v` on the torus. -/
 theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero
     (ρ : Representation k (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F kˣ} (hψ : ψ ≠ 1)
     (v : V) :
@@ -160,8 +161,9 @@ theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero
   rw [← Units.val_div_eq_div_val, valuation_le_uniformizer_zpow_iff, map_div, toAdd_div] at this
   lia
 
-/-- For `g` in a compact set, the orders of the diagonal entries of `t` decrease up to a common
-constant on the support of `t ↦ W_v(t g)`: `c + ord tᵢ₊₁ ≤ ord tᵢ`. -/
+/-- Let `ψ` be a nontrivial additive character and `Ω` a compact subset of the group. For a vector
+`v` of a smooth representation there is an integer `c` such that, for every Whittaker functional and
+every `g ∈ Ω`, `c + ord tᵢ₊₁ ≤ ord tᵢ` on the support of `t ↦ W_v(t g)`. -/
 theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero
     (ρ : Representation k (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F kˣ} (hψ : ψ ≠ 1)
     {Ω : Set (GL (Fin (n + 1)) F)} (hΩ : IsCompact Ω) (v : V) :

@@ -56,15 +56,15 @@ open scoped NNReal Topology
 
 namespace TauCeti.RankinSelberg
 
-variable {F V V' : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] [AddCommGroup V] [Module ℂ V] [AddCommGroup V'] [Module ℂ V']
-  {m j n : ℕ}
+variable {F V : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F] [AddCommGroup V] {m j n : ℕ}
 
 /-! ### The support in the auxiliary variable -/
 
 section Support
 
-variable (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F ℂˣ}
+variable {k : Type*} [CommRing k] [NoZeroDivisors k] [Module k V]
+  (ρ : Representation k (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F kˣ}
 
 /-- If the rows of `x` after the row `r` vanish, then the row `r` is bounded on the support of
 `(g, x) ↦ W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])`, uniformly in `g`. -/
@@ -93,9 +93,10 @@ private theorem exists_forall_valuation_le_of_forall_row_eq_zero (h : m + j < n 
   refine hW (whittakerMap_apply_eq_zero ℓ (hδ hy a) (by rwa [hconj]) ?_)
   rwa [hconj, hsum, mul_div_cancel₀ _ ((valuation F).ne_zero_iff.1 hx0.ne')]
 
-/-- **Compact support in the auxiliary variable.** On the support of
-`(g, x) ↦ W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])` the entries of `x` are bounded, uniformly
-in `g`. -/
+/-- **Compact support in the auxiliary variable.** Let `v` be a vector of a smooth representation
+and `ψ` a nontrivial additive character. On the support of
+`(g, x) ↦ W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])` the entries of `x` are bounded, uniformly in `g`
+and in the Whittaker functional. -/
 theorem exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero (h : m + j < n + 1)
     (hψ : ψ ≠ 1) (v : V) : ∃ γ : ValueGroupWithZero F, ∀ (ℓ : ρ.whittakerFunctionals ψ)
       (g : GL (Fin m) F) (x : Matrix (Fin j) (Fin m) F),
@@ -157,10 +158,12 @@ end Support
 
 section Estimates
 
-variable {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [IsSmooth ρ] {ψ : AddChar F Circle}
+variable [Module ℂ V] {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [IsSmooth ρ]
+  {ψ : AddChar F Circle}
 
-/-- **The Whittaker function on the block matrices.** Let `ℓ` be a Whittaker functional for a
-unitary character whose Whittaker functions satisfy a common bound on the torus. For
+/-- **The Whittaker function on the block matrices.** Let `ℓ` be a Whittaker functional of
+a smooth representation, for a nontrivial unitary character, whose Whittaker functions satisfy a
+bound on the torus with a common base `B`. For
 `g = diag(t₁, …, t_m) k` with `k ∈ GL_m(𝒪[F])`, the value `W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])`
 vanishes unless `x` lies in a compact set and the orders of the `tᵢ` are bounded below, and it
 satisfies the same bound. -/
@@ -191,7 +194,7 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
   let t' (i : Fin (n + 1)) : Fˣ := if hi : (i : ℕ) < m then t ⟨i, hi⟩ else 1
   have ht' : blockEmbedding h.le (GeneralLinearGroup.diagonal t * k) x =
       GeneralLinearGroup.diagonal t' * blockEmbedding h.le k x :=
-    blockEmbedding_diagonal_mul h.le t k x
+    blockEmbedding_diagGL_mul h.le t k x
   have hcast (i : Fin m) : t' (i.castLE (by omega)) = t i := by simp [t']
   have hsum : ∑ i, (normalizedValuation F (t' i)).toAdd.natAbs =
       ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by

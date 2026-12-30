@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
-import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient
 import TauCeti.NumberTheory.LocalField.RankinSelberg.Support
 import TauCeti.NumberTheory.LocalField.Topology
@@ -22,6 +21,7 @@ import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Convergence of the local Rankin–Selberg integrals on a half-plane
@@ -181,7 +181,9 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
   · exact (hW x hx).2.2
 
 /-- **Holomorphy of the local Rankin–Selberg integrals for `m < n`** on a right half-plane that does
-not depend on the Whittaker functions or on `j`. -/
+not depend on the Whittaker functions or on `j`. As for
+`exists_forall_integrable_unequalRankIntegrand`, the representations are finitely generated and
+admissible, with Whittaker functionals for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. -/
 theorem exists_forall_differentiableOn_unequalRankIntegral (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹))
@@ -260,7 +262,9 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   exact hC _
 
 /-- **Holomorphy of the local Rankin–Selberg integrals for `m = n`** on a right half-plane that does
-not depend on the Whittaker functions or on `Φ`. -/
+not depend on the Whittaker functions or on the continuous function `Φ` with compact support. As for
+`exists_forall_integrable_equalRankIntegrand`, the representations are finitely generated and
+admissible, with Whittaker functionals for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. -/
 theorem exists_forall_differentiableOn_equalRankIntegral (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹))

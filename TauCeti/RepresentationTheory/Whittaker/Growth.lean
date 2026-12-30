@@ -32,9 +32,10 @@ admissible smooth representation of `GLₙ₊₁(F)` and `ℓ` a Whittaker funct
 
 `‖W_v(t)‖ ≤ A * B ^ |t|`
 
-for constants `A` and `B`. If `ρ` is finitely generated, for instance irreducible, then `B` does not
-depend on `v`, and the bound holds for `W_v(t k)` uniformly for `k` in a compact set. These bounds
-are the input for the convergence of the local Rankin–Selberg integrals on a half-plane.
+for constants `A` and `B`. If `ψ` is unitary and `ρ` is finitely generated, for instance
+irreducible, then `B` does not depend on `v`, and the bound holds for `W_v(t k)` uniformly for `k`
+in a compact set. These bounds are the input for the convergence of the local Rankin–Selberg
+integrals on a half-plane.
 
 The proof does not use the asymptotic expansion of `W_v` by finite functions. Let `C` be a small
 compact open subgroup with an Iwahori factorization, fixing `v`, and let `e_C` be the projector onto
@@ -80,26 +81,27 @@ variable {ψ : AddChar F ℂˣ}
 /-- Let `C` be a congruence subgroup, `w` a vector fixed by `C`, `t` a dominant diagonal matrix, and
 `b` a diagonal matrix such that `ψ` is trivial on the superdiagonal entries of `b u b⁻¹` for
 `u ∈ C`. Then `W_w(b t)` is the value at `b` of the Whittaker function of `e_C ρ(t) w`. -/
-theorem whittakerFunctionals_apply_smoothAverage_diagonal [IsSmooth ρ]
-    (ℓ : ρ.whittakerFunctionals ψ) {a : F} (ha : a ≠ 0) (ha1 : valuation F a < 1)
+theorem whittakerFunctionals_apply_smoothAverage_diagonal {k V : Type*} [CommRing k]
+    [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) F) V} [IsSmooth ρ]
+    {ψ : AddChar F kˣ} (ℓ : ρ.whittakerFunctionals ψ) {a : F} (ha : a ≠ 0) (ha1 : valuation F a < 1)
     [CompactSpace (subringCongruenceSubgroup (Fin (n + 1)) 𝒪[F] a⁻¹)]
-    (hC : HasUnitProOrder ℂ (subringCongruenceSubgroup (Fin (n + 1)) 𝒪[F] a⁻¹))
+    (hC : HasUnitProOrder k (subringCongruenceSubgroup (Fin (n + 1)) 𝒪[F] a⁻¹))
     {b t : Fin (n + 1) → Fˣ}
     (hb : ∀ (i : Fin n) (x : F), valuation F x ≤ valuation F a →
       ψ (b i.castSucc * x * (b i.succ)⁻¹) = 1)
     (ht : Monotone fun i ↦ valuation F (t i : F)) {w : V}
     (hw : ∀ c ∈ subringCongruenceSubgroup (Fin (n + 1)) 𝒪[F] a⁻¹, ρ c w = w) :
-    (ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal b) (smoothAverage (ρ.comp
+    (ℓ : Dual k V) (ρ (GeneralLinearGroup.diagonal b) (smoothAverage (ρ.comp
       (subringCongruenceSubgroup (Fin (n + 1)) 𝒪[F] a⁻¹).subtype) hC
         (ρ (GeneralLinearGroup.diagonal t) w))) =
-      (ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal (b * t)) w) := by
+      (ℓ : Dual k V) (ρ (GeneralLinearGroup.diagonal (b * t)) w) := by
   rw [map_mul, map_mul, mul_apply_eq_comp]
-  refine map_smoothAverage_of_forall_apply_eq _ hC ((ℓ : Dual ℂ V) ∘ₗ ρ _) fun c ↦ ?_
+  refine map_smoothAverage_of_forall_apply_eq _ hC ((ℓ : Dual k V) ∘ₗ ρ _) fun c ↦ ?_
   obtain ⟨u, hu, huC, l, hl, hlow, hc⟩ :=
     exists_eq_mul_of_mem_subringCongruenceSubgroup ha ha1 c.property
   -- The lower triangular factor fixes `ρ(t) w`.
   have hfix : ρ l (ρ (GeneralLinearGroup.diagonal t) w) = ρ (GeneralLinearGroup.diagonal t) w := by
-    have h := hw _ (inv_diagonal_mul_mul_diagonal_mem_subringCongruenceSubgroup hl hlow ht)
+    have h := hw _ (inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup hl hlow ht)
     nth_rw 2 [← h]
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
     congr 2
@@ -160,26 +162,16 @@ private theorem exists_forall_sum_norm_diagonal_mul_le (ρ : Representation ℂ 
       ⋃ k ∈ Set.Icc (-1 : ℤ) 1, valuationShell F k) :=
     isCompact_univ_pi fun _ ↦ (Set.finite_Icc _ _).isCompact_biUnion fun k _ ↦
       isCompact_valuationShell k
-  obtain ⟨d, x, B, hB0, hx, hA, hB⟩ :=
+  obtain ⟨d, x, B, hx, hA, hB⟩ :=
     exists_forall_sum_norm_smoothAverage_le ρ C hC (hK.image continuous_diagGL)
-  obtain ⟨A, hA0, hA⟩ := hA v haC
-  refine ⟨d, x, A, B, hA0, hB0, fun ℓ b ↦ ⟨hA ((ℓ : Dual ℂ V) ∘ₗ ρ _), fun hb t ht ht' ↦ ?_⟩⟩
+  obtain ⟨A, hA⟩ := hA v haC
+  refine ⟨d, x, A, B, A.coe_nonneg, B.coe_nonneg, fun ℓ b ↦
+    ⟨hA ((ℓ : Dual ℂ V) ∘ₗ ρ _), fun hb t ht ht' ↦ ?_⟩⟩
   refine le_trans (Finset.sum_congr rfl fun i _ ↦ congr_arg _ ?_).le
     (hB ((ℓ : Dual ℂ V) ∘ₗ ρ (GeneralLinearGroup.diagonal b)) (GeneralLinearGroup.diagonal t)
       ⟨t, Set.mem_univ_pi.2 fun i ↦ Set.mem_iUnion₂.2 ⟨_, ht' i, mem_valuationShell.2 rfl⟩, rfl⟩)
   exact (whittakerFunctionals_apply_smoothAverage_diagonal ℓ ha ha1 hC
     (fun i y hy ↦ hb i y (hδ (hy.trans_lt haδ))) ht (hx i)).symm
-
-/-- If a smooth representation of `GLₙ₊₁(F)`, `n ≥ 1`, has a nonzero Whittaker functional for `ψ`,
-then `ψ` is trivial on a neighbourhood of `0`. -/
-private theorem exists_mem_nhds_zero_forall_apply_eq_one [IsSmooth ρ]
-    {ℓ : ρ.whittakerFunctionals ψ} (hℓ : ℓ ≠ 0) :
-    ∃ U ∈ 𝓝 (0 : F), ∀ _ : Fin n, ∀ y ∈ U, ψ y = 1 := by
-  obtain ⟨w, hw⟩ : ∃ w, (ℓ : Dual ℂ V) w ≠ 0 := by
-    by_contra! h
-    exact hℓ (Subtype.ext (LinearMap.ext h))
-  obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
-  exact ⟨U, hU, fun i y hy ↦ by simpa using hψU ℓ 1 (by simpa using hw) i y hy⟩
 
 /-- Let `ψ` be trivial on a neighbourhood of `0`, `v` a vector and `c` an integer. There are
 vectors `x i` and constants `A`, `B` such that `S(b) = ∑ᵢ ‖W_{x i}(b)‖` bounds `‖W_v(b)‖ / A`, and
@@ -270,22 +262,29 @@ private theorem exists_forall_sum_norm_uniformizer_zpow_le_pow
       rcases Int.sign_trichotomy (k i) with h | h | h <;> simp [h]
 
 /-- **Growth of a Whittaker function on the torus.** For an admissible smooth representation of
-`GLₙ₊₁(F)` and a vector `v`, `‖W_v(diag(t₀, …, tₙ))‖ ≤ A * B ^ (∑ᵢ |ord tᵢ|)` for constants `A` and
-`B`. -/
+`GLₙ₊₁(F)`, a Whittaker functional for a nontrivial additive character and a vector `v`,
+`‖W_v(diag(t₀, …, tₙ))‖ ≤ A * B ^ (∑ᵢ |ord tᵢ|)` for constants `A` and `B`. -/
 theorem exists_forall_norm_whittakerMap_diagonal_le_pow [IsAdmissible ρ] (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
-    ∃ A B : ℝ, 0 ≤ A ∧ 1 ≤ B ∧ ∀ t : Fin (n + 1) → Fˣ,
+    ∃ A B : ℝ≥0, ∀ t : Fin (n + 1) → Fˣ,
       ‖(whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t)‖ ≤
         A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by
   rcases eq_or_ne ℓ 0 with rfl | hℓ
-  · exact ⟨0, 1, le_rfl, le_rfl, fun t ↦ by simp⟩
-  obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_forall_apply_eq_one hℓ
+  · exact ⟨0, 1, fun t ↦ by simp⟩
+  obtain ⟨U, hU, hψU⟩ : ∃ U ∈ 𝓝 (0 : F), ∀ _ : Fin n, ∀ y ∈ U, ψ y = 1 := by
+    rcases eq_zero_or_neZero n with rfl | _
+    · exact ⟨_, Filter.univ_mem, fun i ↦ i.elim0⟩
+    · have hgen : ρ.IsWhittakerGeneric ψ :=
+        isWhittakerGeneric_iff_exists.2 ⟨ℓ, ℓ.property, Submodule.coe_eq_zero.not.2 hℓ⟩
+      exact ⟨_, hgen.eventually_apply_eq_one, fun _ _ h ↦ h⟩
   obtain ⟨π, hπ⟩ := exists_isUniformizer F
   obtain ⟨c, hc⟩ := exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero ρ hψ v
   obtain ⟨d, x, A, B, hA, hB, h⟩ := exists_forall_sum_norm_uniformizer_zpow_le_pow ρ hπ hU hψU v c
+  lift A to ℝ≥0 using hA
+  lift B to ℝ≥0 using zero_le_one.trans hB
   refine ⟨A * (B ^ (∑ i : Fin (n + 1), (c * (n - (i : ℕ))).natAbs + 1) *
     ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal
-      fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)))) (x i))‖), B, by positivity, hB, fun t ↦ ?_⟩
+      fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)))) (x i))‖₊), B, fun t ↦ ?_⟩
   by_cases ht : (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) = 0
   · rw [ht, norm_zero]
     positivity
@@ -311,8 +310,9 @@ theorem exists_forall_norm_whittakerMap_diagonal_le_pow [IsAdmissible ρ] (hψ :
   rw [show (fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)) + k i)) *
     (fun i ↦ t i / π ^ (c * (n - (i : ℕ)) + k i)) = t from funext fun i ↦ mul_div_cancel _ _] at h₁
   rw [whittakerMap_apply_apply]
-  refine ((h ℓ).1 t).trans ((mul_le_mul_of_nonneg_left h₁ hA).trans_eq ?_)
+  refine ((h ℓ).1 t).trans ((mul_le_mul_of_nonneg_left h₁ A.coe_nonneg).trans_eq ?_)
   rw [add_assoc, _root_.pow_add]
+  push_cast
   ring
 
 end Dominant
@@ -324,15 +324,16 @@ section Uniform
 variable {ψ : AddChar F Circle}
 
 /-- **A uniform exponent.** For a finitely generated admissible smooth representation of `GLₙ₊₁(F)`
-there is one `B` such that every Whittaker function `W_v` satisfies
-`‖W_v(diag(t₀, …, tₙ))‖ ≤ A * B ^ (∑ᵢ |ord tᵢ|)`, with `A` depending on `v`. -/
+and a Whittaker functional for a nontrivial unitary character there is one `B` such that every
+Whittaker function `W_v` satisfies `‖W_v(diag(t₀, …, tₙ))‖ ≤ A * B ^ (∑ᵢ |ord tᵢ|)`, with `A`
+depending on `v`. -/
 theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     [Module.Finite (MonoidAlgebra ℂ (GL (Fin (n + 1)) F)) ρ.asModule] (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)) :
     ∃ B : ℝ≥0, ∀ v, ∃ A : ℝ≥0, ∀ t : Fin (n + 1) → Fˣ,
       ‖(whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t)‖ ≤
         A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by
-  choose A B hA hB h using exists_forall_norm_whittakerMap_diagonal_le_pow
+  choose A B h using exists_forall_norm_whittakerMap_diagonal_le_pow
     (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) ℓ
   obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := MonoidAlgebra ℂ (GL (Fin (n + 1)) F))
     (M := ρ.asModule)
@@ -341,25 +342,21 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     ((ρ.isLocallyConstant_orbit v).comp_continuous continuous_subtypeVal).range_finite
   classical
   let S : Finset V := T.biUnion fun v ↦ (hfin (ρ.asModuleEquiv v)).toFinset
-  let B₀ : ℝ := 1 + ∑ w ∈ S, B w
-  have hB0 (w) : 0 ≤ B w := zero_le_one.trans (hB w)
-  have hB₀ : 1 ≤ B₀ := le_add_of_nonneg_right <| Finset.sum_nonneg fun w _ ↦ hB0 w
-  refine ⟨.mk B₀ (zero_le_one.trans hB₀), fun v ↦ ?_⟩
+  let B₀ : ℝ≥0 := 1 + ∑ w ∈ S, B w
+  have hB₀ : 1 ≤ B₀ := le_self_add
+  refine ⟨B₀, fun v ↦ ?_⟩
   have hv := (ρ.span_biUnion_range_apply_eq_top hT).ge (Submodule.mem_top (x := v))
   induction hv using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨v₀, hv₀, g, rfl⟩ : ∃ v₀ ∈ T, ∃ g, ρ g (ρ.asModuleEquiv v₀) = w := by simpa using hw
-    obtain ⟨u, hu, s, k, hk, rfl⟩ := exists_eq_mul_diagonal_mul_mem_integralGL g
+    obtain ⟨u, hu, s, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL g
     set w := ρ k (ρ.asModuleEquiv v₀)
     have hwS : w ∈ S := Finset.mem_biUnion.2 ⟨v₀, hv₀, (hfin _).mem_toFinset.2 ⟨⟨k, hk⟩, rfl⟩⟩
-    refine ⟨.mk (A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs)
-      (mul_nonneg (hA w) (by positivity)), fun t ↦ ?_⟩
+    refine ⟨A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs, fun t ↦ ?_⟩
     rw [norm_whittakerMap_mul_diagonal_mul_apply_diagonal ℓ _ hu]
-    have hBw : B w ≤ B₀ := (Finset.single_le_sum (fun w _ ↦ hB0 w) hwS).trans
-      (le_add_of_nonneg_left zero_le_one)
-    have hAw := hA w
-    have hBw0 := hB0 w
-    calc _ ≤ A w * B₀ ^ ∑ i, (normalizedValuation F ((t * s) i)).toAdd.natAbs :=
+    have hBw : B w ≤ B₀ :=
+      (Finset.single_le_sum_of_canonicallyOrdered hwS).trans le_add_self
+    calc _ ≤ (A w * B₀ ^ ∑ i, (normalizedValuation F ((t * s) i)).toAdd.natAbs : ℝ) :=
           (h w _).trans (by gcongr)
       _ ≤ A w * B₀ ^ (∑ i, (normalizedValuation F (s i)).toAdd.natAbs +
             ∑ i, (normalizedValuation F (t i)).toAdd.natAbs) := by
@@ -368,7 +365,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
           refine Finset.sum_le_sum fun i _ ↦ ?_
           rw [Pi.mul_apply, map_mul, toAdd_mul, add_comm]
           exact Int.natAbs_add_le _ _
-      _ = _ := by rw [_root_.pow_add, ← mul_assoc, NNReal.coe_mk, NNReal.coe_mk]
+      _ = _ := by rw [_root_.pow_add, ← mul_assoc, NNReal.coe_mul, NNReal.coe_pow]
   | zero => exact ⟨0, fun t ↦ by simp⟩
   | add v w _ _ hv hw =>
     obtain ⟨A₁, h₁⟩ := hv
@@ -382,8 +379,9 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     rw [map_smul, NNReal.coe_mul, coe_nnNorm, mul_assoc]
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (h₁ t) (norm_nonneg c))
 
-/-- A bound for all Whittaker functions on the torus gives a bound for `W_v(t k)` that is uniform
-for `k` in a compact set. -/
+/-- For a smooth representation and a Whittaker functional for a unitary character, a bound for all
+Whittaker functions on the torus gives a bound for `W_v(t k)` that is uniform for `k` in a compact
+set. -/
 theorem exists_forall_mem_norm_whittakerMap_diagonal_mul_le [IsSmooth ρ]
     {ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)} {B : ℝ≥0}
     (h : ∀ v, ∃ A : ℝ≥0, ∀ t : Fin (n + 1) → Fˣ,

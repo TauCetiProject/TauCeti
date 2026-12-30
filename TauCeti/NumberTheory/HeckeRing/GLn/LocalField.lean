@@ -29,9 +29,9 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
 * `HeckeRing.GLn.isOpen_integralGL_integer`: `GL_n(𝒪[F])` is open in `GL_n(F)`.
 * `HeckeRing.GLn.compactSpace_integralGL_integer`, `HeckeRing.GLn.isCompact_integralGL_integer`:
   `GL_n(𝒪[F])` is compact.
-* `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagonal_mem_integralGL_integer_iff`:
+* `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `GL_n(𝒪[F])` in terms of the entries.
-* `HeckeRing.GLn.exists_eq_mul_diagonal_mul_mem_integralGL`: the Iwasawa decomposition.
+* `HeckeRing.GLn.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition.
 -/
 
 public section
@@ -67,7 +67,7 @@ theorem mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Fi
   exact GeneralLinearGroup.mem_range_map_subtype_iff _
 
 /-- A diagonal matrix lies in `GL_m(𝒪[F])` exactly when its diagonal entries have valuation `1`. -/
-theorem diagonal_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
+theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
     [ValuativeRel F] {t : m → Fˣ} :
     GeneralLinearGroup.diagonal t ∈ integralGL 𝒪[F] F m ↔ ∀ i, valuation F (t i : F) = 1 := by
   have hent (r : m → Fˣ) : (∀ i j, (GeneralLinearGroup.diagonal r : Matrix m m F) i j ∈ 𝒪[F]) ↔
@@ -84,7 +84,7 @@ theorem diagonal_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [Decidable
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪[F])` over a field with a valuative relation:
 every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and `k ∈ GL_m(𝒪[F])`. -/
-theorem exists_eq_mul_diagonal_mul_mem_integralGL {m F : Type*} [Fintype m] [LinearOrder m]
+theorem exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [Fintype m] [LinearOrder m]
     [Field F] [ValuativeRel F] (g : GL m F) :
     ∃ u ∈ upperUnitriangularGroup m F, ∃ t : m → Fˣ, ∃ k ∈ integralGL 𝒪[F] F m,
       g = u * GeneralLinearGroup.diagonal t * k := by

@@ -41,6 +41,7 @@ translates `K g`, so the measure of `N π^{a + e} K` is at most a constant times
 ## Main results
 
 * `TauCeti.UpperUnitriangularQuotient.iUnion_iwasawaCell`: the cells cover `N \ GL_m(F)`.
+* `TauCeti.UpperUnitriangularQuotient.pairwise_disjoint_iwasawaCell`: different cells are disjoint.
 * `TauCeti.UpperUnitriangularQuotient.exists_forall_measure_iwasawaCell_le`: the growth of the
   measure of the cells.
 * `TauCeti.UpperUnitriangularQuotient.exists_forall_lintegral_lt_top_of_lt`: a function on
@@ -85,12 +86,12 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
     ⋃ a : m → ℤ, iwasawaCell π a = Set.univ := by
   refine Set.eq_univ_of_forall fun q ↦ ?_
   induction q using Quotient.inductionOn with | _ g
-  obtain ⟨u, hu, t, k, hk, rfl⟩ := exists_eq_mul_diagonal_mul_mem_integralGL g
+  obtain ⟨u, hu, t, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL g
   -- Move the unit parts of the diagonal entries into `k`.
   let a (i : m) : ℤ := (normalizedValuation F (t i)).toAdd
   let s (i : m) : Fˣ := t i / π ^ a i
   have hs : GeneralLinearGroup.diagonal s ∈ integralGL 𝒪[F] F m := by
-    refine diagonal_mem_integralGL_integer_iff.2 fun i ↦ ?_
+    refine diagGL_mem_integralGL_integer_iff.2 fun i ↦ ?_
     have hv : (normalizedValuation F (s i)).toAdd = 0 := by
       rw [map_div, normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ)]
       simp [a]
@@ -100,6 +101,33 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
   rw [← this, map_mul]
   simp only [Subgroup.smul_def, smul_eq_mul, Subgroup.coe_inv]
   group
+
+/-- **Uniqueness of the exponents in the Iwasawa decomposition**: different cells are disjoint. -/
+theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
+    Pairwise (Function.onFun Disjoint (iwasawaCell (m := m) π)) := by
+  have key {a b : m → ℤ} {q : UpperUnitriangularQuotient m F} (ha : q ∈ iwasawaCell π a)
+      (hb : q ∈ iwasawaCell π b) : b ≤ a := fun i ↦ by
+    obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
+    obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
+    obtain ⟨u, hu⟩ := Quotient.exact h
+    -- The matrix `π^(-b) u π^a` lies in `GL_m(𝒪[F])` and has the diagonal entries `π^(aᵢ - bᵢ)`.
+    have hmem : (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)⁻¹ * (u : GL m F) *
+        GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) ∈ integralGL 𝒪[F] F m := by
+      convert mul_mem hk' (inv_mem hk) using 1
+      rw [eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, inv_mul_eq_iff_eq_mul]
+      exact hu
+    have hent := (mem_integralGL_integer_iff.1 hmem).1 i i
+    have hui : (u : GL m F) i i = 1 :=
+      ((isUpperUnitriangular_iff _).1 (UpperUnitriangularGroup.mem_iff.1 u.property)).2 i
+    rw [← map_inv, Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
+      GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui, mul_one,
+      Pi.inv_apply, ← Units.val_mul, Valuation.mem_integer_iff,
+      ← zpow_zero (uniformizer F), valuation_le_uniformizer_zpow_iff, map_mul, map_inv, toAdd_mul,
+      toAdd_inv, normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ),
+      normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd,
+      toAdd_ofAdd] at hent
+    lia
+  exact fun a b hab ↦ Set.disjoint_left.2 fun q ha hb ↦ hab (le_antisymm (key hb ha) (key ha hb))
 
 variable [MeasurableSpace (GL m F)]
 
@@ -134,8 +162,9 @@ theorem exists_forall_measure_iwasawaCell_le {π : Fˣ} (hπ : IsUniformizer F �
       have : (fun i ↦ π ^ a i) = (fun i ↦ π ^ (a i - (a i).sign)) * fun i ↦ π ^ (a i).sign :=
         funext fun i ↦ by rw [Pi.mul_apply, ← _root_.zpow_add, sub_add_cancel]
       rw [this, map_mul]
-      refine congr_arg (Quotient.mk _) ?_
-      simp only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+      beta_reduce
+      rw [MulAction.orbitRel.Quotient.smul_mk, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+      congr 1
       group
     · rcases Int.sign_trichotomy (a i) with h | h | h <;> simp [h]
     · rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
@@ -225,7 +254,7 @@ theorem exists_forall_lintegral_lt_top_of_lt {π : Fˣ}
   obtain ⟨hc, hle⟩ := hf a k hk h0
   have hdet : GeneralLinearGroup.absDet (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ^ σ =
       ∏ i, (w ^ σ) ^ a i := by
-    simp only [GeneralLinearGroup.absDet_diagonal, map_zpow, ← hw, ← NNReal.finsetProd_rpow]
+    simp only [GeneralLinearGroup.absDet_diagGL, map_zpow, ← hw, ← NNReal.finsetProd_rpow]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [← NNReal.rpow_intCast_mul, ← NNReal.rpow_mul_intCast, mul_comm]
   refine hle.trans_eq ?_

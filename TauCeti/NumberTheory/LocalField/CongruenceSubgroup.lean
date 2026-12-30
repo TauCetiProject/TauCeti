@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SubringCongruen
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -22,8 +21,8 @@ valuation ring `𝒪`. For `a ≠ 0` in `𝒪`, the matrices `g ∈ GL_m(F)` suc
 congruent to `1` modulo `a 𝒪` form the subgroup `TauCeti.subringCongruenceSubgroup m 𝒪[F] a⁻¹`. For
 `a` in the maximal ideal this subgroup `C` has an *Iwahori factorization* `C = (C ∩ N) (C ∩ B⁻)`,
 with `N` the upper unitriangular and `B⁻` the lower triangular matrices. The second factor is
-contracted by `l ↦ t⁻¹ l t` for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`. Over a
-nonarchimedean local field these subgroups are a basis of neighbourhoods of `1`.
+contracted by `l ↦ t⁻¹ l t` for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`. If `F`
+has the valuative topology, every neighbourhood of `1` contains these subgroups for small `a`.
 
 `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology` treats the points
 of a smooth affine group scheme and one cocharacter. The results here are about matrices.
@@ -33,7 +32,7 @@ of a smooth affine group scheme and one cocharacter. The results here are about 
 * `TauCeti.mem_subringCongruenceSubgroup_inv_iff`: membership in terms of the valuation of the
   entries.
 * `TauCeti.exists_eq_mul_of_mem_subringCongruenceSubgroup`: the Iwahori factorization.
-* `TauCeti.inv_diagonal_mul_mul_diagonal_mem_subringCongruenceSubgroup`: the contraction of the
+* `TauCeti.inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup`: the contraction of the
   lower triangular factor.
 * `TauCeti.eventually_subringCongruenceSubgroup_subset`: the subgroups are arbitrarily small.
 
@@ -117,7 +116,7 @@ theorem exists_eq_mul_of_mem_subringCongruenceSubgroup [LinearOrder m] {a : F} (
 
 /-- Conjugation by `t⁻¹`, for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`, maps the lower
 triangular matrices in a congruence subgroup into this subgroup. -/
-theorem inv_diagonal_mul_mul_diagonal_mem_subringCongruenceSubgroup [LinearOrder m] {c : F}
+theorem inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup [LinearOrder m] {c : F}
     {l : GL m F} (hl : l ∈ subringCongruenceSubgroup m 𝒪[F] c)
     (hlow : (l : Matrix m m F).IsLowerTriangular) {t : m → Fˣ}
     (ht : Monotone fun i ↦ valuation F (t i : F)) :
@@ -155,10 +154,11 @@ theorem inv_diagonal_mul_mul_diagonal_mem_subringCongruenceSubgroup [LinearOrder
 
 end Valuation
 
-/-- Every neighbourhood of `1` in `GL_m(F)`, for a nonarchimedean local field `F`, contains the
-congruence subgroups of level `a⁻¹` for all sufficiently small `a ≠ 0`. -/
+/-- Every neighbourhood of `1` in `GL_m(F)`, for a field `F` with a valuative topology, for instance
+a nonarchimedean local field, contains the congruence subgroups of level `a⁻¹` for all sufficiently
+small `a ≠ 0`. -/
 theorem eventually_subringCongruenceSubgroup_subset {m F : Type*} [Fintype m] [DecidableEq m]
-    [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+    [Field F] [ValuativeRel F] [TopologicalSpace F] [IsValuativeTopology F]
     {U : Set (GL m F)} (hU : U ∈ 𝓝 1) :
     ∀ᶠ a in 𝓝[≠] (0 : F), (subringCongruenceSubgroup m 𝒪[F] a⁻¹ : Set (GL m F)) ⊆ U := by
   let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F

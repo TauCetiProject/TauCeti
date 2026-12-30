@@ -70,6 +70,8 @@ character `ψ`.
   representation are locally constant.
 * `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`: the constraint on the
   support of a Whittaker function of a smooth representation on the diagonal torus.
+* `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
+  can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
 
 ## References
 
@@ -541,6 +543,16 @@ theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero [ContinuousNeg R]
   · rw [hconj]
     exact Subtype.property _
   · rwa [hconj, hψ]
+
+/-- If a smooth representation of `GLₙ₊₁(R)`, `n ≥ 1`, has a nonzero Whittaker functional for `ψ`,
+then `ψ` is trivial on a neighbourhood of `0`. -/
+theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivisors k] [NeZero n]
+    (h : ρ.IsWhittakerGeneric ψ) : ∀ᶠ y in 𝓝 (0 : R), ψ y = 1 := by
+  obtain ⟨ℓ, hℓ, hne⟩ := isWhittakerGeneric_iff_exists.1 h
+  obtain ⟨w, hw⟩ := DFunLike.exists_ne hne
+  obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
+  filter_upwards [hU] with y hy
+  simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
 
 variable [IsTopologicalRing R]
 
