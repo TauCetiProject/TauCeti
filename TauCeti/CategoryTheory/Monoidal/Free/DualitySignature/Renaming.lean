@@ -96,7 +96,8 @@ def toSubstitution : Substitution S T where
 theorem normalize_subst_toSubstitution_obj (X : RigidObject S.Obj) :
     (X.subst r.toSubstitution.obj).normalize =
       X.normalize.map (Prod.map r.obj _root_.id) := by
-  simp [WindingWord.subst_def, List.map_eq_flatMap, Prod.map]
+  rw [toSubstitution_obj]
+  exact RigidObject.normalize_subst_of_comp r.obj X
 
 /-- Renaming a coupon gives the new coupon across the two boundary equalities. -/
 theorem toSubstitution_coupon_heq (g : S.Coupon) :
@@ -147,8 +148,7 @@ theorem subst_toSubstitution_subst_heq_of_comm (σ : Substitution S U) (τ : Sub
   have h : r.toSubstitution.comp τ = σ.comp υ :=
     (r.toSubstitution_comp_eq_iff _ _).mpr
       ⟨fun a ↦ by simp [ho], fun g ↦ (hc g).trans (Substitution.comp_coupon_heq _ _ g).symm⟩
-  have he : f.subst (r.toSubstitution.comp τ) ≍ f.subst (σ.comp υ) := by rw [h]
-  exact (f.subst_subst_heq _ τ).trans (he.trans (f.subst_subst_heq σ υ).symm)
+  exact f.subst_subst_heq_of_comm r.toSubstitution τ σ υ h
 
 end Renaming
 
