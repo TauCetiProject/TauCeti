@@ -53,6 +53,8 @@ converge on a punctured disc: there is no variable here.
   of inner exponents `u i` arbitrarily close to `0`.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval_injective`: restriction to a single annulus is
   injective.
+* `TauCeti.RamifiedWittVector.norm_puncturedDiscToInterval_eq_max`: the norm on an annulus is the
+  maximum of the norms on the two boundary circles.
 * `TauCeti.RamifiedWittVector.isUnit_puncturedPeriodDiscRing_iff`: a function is invertible if and
   only if its restrictions to the annuli with exponents in `[s, r]` are.
 * `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
@@ -227,6 +229,15 @@ theorem puncturedDiscToInterval_injective (hs : 0 < s) (hst : s ≤ t) (htr : t 
     rw [intervalRingRestrict_puncturedDiscToInterval, hx, map_zero]
   rw [← intervalRingRestrict_puncturedDiscToInterval hm hmr le_rfl (min_le_left _ _) hur le_rfl,
     h0, map_zero, map_zero]
+
+/-- The norm of a function on an annulus is the maximum of its norms on the two boundary circles. -/
+theorem norm_puncturedDiscToInterval_eq_max {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
+    (x : D r) :
+    ‖puncturedDiscToInterval hs hst htr x‖ =
+      max ‖puncturedDiscToInterval hs le_rfl (hst.trans htr) x‖
+        ‖puncturedDiscToInterval (hs.trans_le hst) le_rfl htr x‖ := by
+  rw [norm_eq_max_norm_intervalRingRestrict le_rfl hst hst le_rfl]
+  simp only [intervalRingRestrict_puncturedDiscToInterval]
 
 /-- **The universal property of `B_(0,r]`**: compatible ring homomorphisms to the rings `B_[s,r]`
 come from a ring homomorphism to `B_(0,r]`. -/

@@ -47,6 +47,8 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
   exponents by `q`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
   from an exponent of the form `q r`, to which the previous result applies.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec`:
+  solutions of a linear Frobenius equation over `B_(0,r]` extend to `B_(0,q r]`.
 
 ## References
 
@@ -60,7 +62,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing OrderDual Set
+open IsLocalRing Matrix OrderDual Set
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -306,6 +308,54 @@ theorem frobeniusEquiv_algebraMap (x : Wᵇ) :
     frobeniusEquiv hpow hπ hc (algebraMap Wᵇ R x) =
       algebraMap Wᵇ R (boundedFrobenius _ _ hπ x) :=
   (frobeniusEquiv_apply _).trans (frobeniusRingHom_algebraMap x)
+
+/-- The Frobenius of `ℛ` fixes the image of the localization `O[1/π]`, for instance the
+nonarchimedean local field with ring of integers `O`. This is stated for the Frobenius as a ring
+homomorphism, which is the form used for the coefficients of Frobenius modules over `ℛ`. -/
+theorem frobeniusEquiv_awayLift {E : Type*} [CommRing E] [Algebra O E] [IsLocalization.Away π E]
+    (a : E) :
+    (frobeniusEquiv hpow hπ hc : R →+* R) (IsLocalization.Away.lift π isUnit_algebraMap_self a) =
+      IsLocalization.Away.lift π isUnit_algebraMap_self a :=
+  RingHom.congr_fun (IsLocalization.ringHom_ext (.powers π) (RingHom.ext fun x ↦ by simp) :
+    (frobeniusEquiv hpow hπ hc : R →+* R).comp (IsLocalization.Away.lift π isUnit_algebraMap_self) =
+      IsLocalization.Away.lift π isUnit_algebraMap_self) a
+
+/-- **Solutions of a Frobenius equation extend to a larger punctured disc.** If the entries of `v`
+satisfy a linear system `φ(v) = N v` whose matrix `N` is defined on the punctured disc with
+exponents in `(0, r]`, then `v` is defined on the one with exponents in `(0, q r]`. -/
+theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype κ] (hr : 0 < r)
+    (N : Matrix κ κ (D r)) {v : κ → R}
+    (hv : frobeniusEquiv hpow hπ hc ∘ v = N.map (of hpow hπ hc hr) *ᵥ v) :
+    ∃ y : κ → D (q * r), of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) ∘ y = v := by
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have hq₀ : (0 : ℝ) < q := one_pos.trans hq
+  let P (u : ℝ) : Prop := ∃ (hu : 0 < u) (y : κ → D u), of hpow hπ hc hu ∘ y = v
+  -- One application of `φ⁻¹` to the equation multiplies the exponent by `q`.
+  have step {u : ℝ} (hur : u ≤ r) : P u → P (q * u) := by
+    rintro ⟨hu, y, rfl⟩
+    refine ⟨mul_pos hq₀ hu, (puncturedDiscFrobeniusEquiv hpow hπ hc u).symm ∘
+      (N.map (puncturedDiscRestrict hpow hπ hc hur) *ᵥ y), funext fun k ↦ ?_⟩
+    rw [Function.comp_apply, Function.comp_apply, ← frobeniusEquiv_symm_of hu,
+      AlgEquiv.symm_apply_eq]
+    refine Eq.trans ?_ (congrFun hv k).symm
+    simp [Matrix.mulVec, dotProduct]
+  have iter (n : ℕ) : P (q * r / q ^ n) → P (q * r) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      intro h
+      refine ih ?_
+      have := step ?_ h
+      · rwa [pow_succ', mul_div_mul_left _ _ hq₀.ne', ← mul_div_assoc] at this
+      · rw [pow_succ', mul_div_mul_left _ _ hq₀.ne']
+        exact div_le_self hr.le (one_le_pow₀ hq.le)
+  obtain ⟨s, hs, y, hy⟩ := exists_lift v
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (q * r / s) hq
+  have hsn : q * r / q ^ n ≤ s :=
+    (div_le_iff₀ (pow_pos hq₀ n)).2 ((div_lt_iff₀' hs).1 hn).le
+  obtain ⟨_, z, hz⟩ := iter n ⟨div_pos (mul_pos hq₀ hr) (pow_pos hq₀ n),
+    puncturedDiscRestrict hpow hπ hc hsn ∘ y, funext fun k ↦ by simp [hy]⟩
+  exact ⟨z, hz⟩
 
 /-! ### Functoriality in the coefficient algebra -/
 
