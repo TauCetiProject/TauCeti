@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.CategoryTheory.Sites.Continuous
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Grothendieck
@@ -300,13 +301,6 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   {R S T : Type w} [Ring R] [Ring S] [Ring T]
   [HasWeakSheafify J (ModuleCat.{w} R)] [HasWeakSheafify J (ModuleCat.{w} S)]
 
-/-- The underlying linear map on regular modules, with the target scalars restricted. -/
-private noncomputable def regularModuleMap (f : R →+* S) :
-    ModuleCat.of R R ⟶ (ModuleCat.restrictScalars.{w} f).obj (ModuleCat.of S S) :=
-  ModuleCat.homMk (AddCommGrpCat.ofHom f.toAddMonoidHom) (fun r ↦ by
-    ext x
-    exact (f.map_mul r x).symm)
-
 /-- A ring homomorphism induces a map of constant sheaves of regular modules, with the
 target viewed over the source ring. This is the coefficient map of HodgeConjecture PR #184,
 `Definitions/AlgebraicGeometry/Hodge/Filtration.lean`. -/
@@ -316,7 +310,7 @@ noncomputable def constantModuleSheafMap (f : R →+* S)
     (constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R) ⟶
       (sheafCompose J (ModuleCat.restrictScalars.{w} f)).obj
         ((constantSheaf J (ModuleCat S)).obj (ModuleCat.of S S)) :=
-  (constantSheaf J (ModuleCat R)).map (regularModuleMap f) ≫
+  (constantSheaf J (ModuleCat R)).map (ModuleCat.unitToRestrictScalars f) ≫
     (constantCommuteCompose J (ModuleCat.restrictScalars.{w} f)).inv.app (ModuleCat.of S S)
 
 /-- A constant section with value `r` is sent to the constant section with value `f r`. -/
@@ -326,10 +320,16 @@ lemma constantModuleSheafMap_app_const (f : R →+* S)
     (f.constantModuleSheafMap J).hom.app U
         ((toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of R R))).app U r) =
       (toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of S S))).app U (f r) := by
-  have h := toSheafify_comp_constantSheaf_map_hom_assoc J (regularModuleMap f)
+  have h := toSheafify_comp_constantSheaf_map_hom_assoc J (ModuleCat.unitToRestrictScalars f)
     ((constantCommuteCompose J (ModuleCat.restrictScalars.{w} f)).inv.app (ModuleCat.of S S)).hom
   rw [toSheafify_comp_constantCommuteCompose_inv_app_hom] at h
-  exact congr($(h).app U r)
+  have hApp := congr($(h).app U r)
+  change (f.constantModuleSheafMap J).hom.app U
+      ((toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of R R))).app U r) =
+    (toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of S S))).app U
+      (ModuleCat.unitToRestrictScalars f r) at hApp
+  rw [ModuleCat.unitToRestrictScalars_apply] at hApp
+  exact hApp
 
 /-- For the identity coefficient map the comparison is the identity after identifying
 restriction of scalars along the identity with the identity functor. -/
@@ -373,18 +373,5 @@ lemma constantModuleSheafMap_comp (f : R →+* S) (g : S →+* T)
   have hf := constantModuleSheafMap_app_const J f U r
   have hg := constantModuleSheafMap_app_const J g U (f r)
   exact h.trans (hg.symm.trans (congrArg ((g.constantModuleSheafMap J).hom.app U) hf.symm))
-
-/-- In the underlying abelian sheaf the coefficient map still acts on constant sections
-by the additive homomorphism underlying the ring map. -/
-lemma constantModuleSheafMap_forget_app_const (f : R →+* S)
-    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} f)]
-    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} f)]
-    [J.HasSheafCompose (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})]
-    (U : Cᵒᵖ) (r : R) :
-    let F := forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}
-    ((sheafCompose J F).map (f.constantModuleSheafMap J)).hom.app U
-        (F.map ((toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of R R))).app U) r) =
-      (toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of S S))).app U (f r) :=
-  constantModuleSheafMap_app_const J f U r
 
 end RingHom
