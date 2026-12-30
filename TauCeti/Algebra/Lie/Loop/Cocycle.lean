@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.Algebra.Lie.Cochain
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Killing.Perfect
+import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.Whitehead
 
 /-!
@@ -68,8 +69,8 @@ class of the Killing form.
 * `TauCeti.LieAlgebra.LoopAlgebra.residuePairing_single_tmul`: the residue pairing on modes.
 * `TauCeti.LieAlgebra.LoopAlgebra.residuePairing_one_tmul`: the residue pairing vanishes when its
   first argument is a constant loop.
-* `TauCeti.LieAlgebra.LoopAlgebra.single_add_tmul_mem_span_lie`: for a perfect Lie algebra, every
-  mode `x_{a + b}` is a linear combination of brackets `⁅y_a, z_b⁆`.
+* `TauCeti.LieAlgebra.LoopAlgebra.single_add_tmul_mem_span_lie`: for `x` in the derived ideal
+  `⁅L, L⁆`, every mode `x_{a + b}` is a linear combination of brackets `⁅y_a, z_b⁆`.
 * `TauCeti.LieAlgebra.LoopAlgebra.twoCochainOfBilinear_smul`: rescaling the form rescales the
   residue 2-cochain.
 * `TauCeti.LieAlgebra.LoopAlgebra.exists_eq_twoCocycleOfBilinear_iff`: **for a perfect Lie algebra,
@@ -168,16 +169,16 @@ section Perfect
 
 variable {R A L : Type*} [CommRing R] [AddCommMonoid A] [LieRing L] [LieAlgebra R L]
 
-/-- **Modes of a perfect Lie algebra are sums of brackets of modes.** If `L` is perfect, then for
-all exponents `a` and `b` every mode `x_{a + b}` is a linear combination of brackets
-`⁅y_a, z_b⁆` of modes `y_a = t^a ⊗ y` and `z_b = t^b ⊗ z`. -/
-theorem single_add_tmul_mem_span_lie (hL : derivedSeries R L 1 = ⊤) (a b : A) (x : L) :
+/-- **Modes from the derived ideal are sums of brackets of modes.** For any `x ∈ ⁅L, L⁆` and all
+exponents `a` and `b`, the mode `x_{a + b}` is a linear combination of brackets `⁅y_a, z_b⁆` of
+modes `y_a = t^a ⊗ y` and `z_b = t^b ⊗ z`. -/
+theorem single_add_tmul_mem_span_lie (a b : A) {x : L} (hx : x ∈ derivedSeries R L 1) :
     (AddMonoidAlgebra.single (a + b) 1 ⊗ₜ x : loopAlgebra R A L) ∈ Submodule.span R
       {u | ∃ y z : L, ⁅(AddMonoidAlgebra.single a 1 ⊗ₜ y : loopAlgebra R A L),
         AddMonoidAlgebra.single b 1 ⊗ₜ z⁆ = u} := by
   simpa only [AddMonoidAlgebra.single_mul_single, mul_one] using
-    ExtendScalars.mul_tmul_mem_span_lie hL (AddMonoidAlgebra.single a (1 : R))
-      (AddMonoidAlgebra.single b 1) x
+    ExtendScalars.mul_tmul_mem_span_lie (AddMonoidAlgebra.single a (1 : R))
+      (AddMonoidAlgebra.single b 1) hx
 
 end Perfect
 
@@ -238,8 +239,7 @@ private theorem modeForm_add_left (hL : derivedSeries K L 1 = ⊤)
     (hc : ∀ (x : L) (a : loopAlgebra K A L), c.val (1 ⊗ₜ x) a = 0) (k m n : A) :
     modeForm c.val (k + m) n = modeForm c.val k (m + n) + modeForm c.val m (k + n) := by
   have hinv := modeForm_lieInvariant c hc
-  refine LinearMap.ext_on (s := {⁅y, z⁆ | (y : L) (z : L)})
-    (eq_top_iff.mpr fun x _ ↦ mem_span_lie_of_derivedSeries_one_eq_top hL x) ?_
+  refine LinearMap.ext_on (TauCeti.derivedSeries_one_eq_top_iff_span_eq_top.mp hL) ?_
   rintro _ ⟨x, y, rfl⟩
   ext z
   have h := cocycle_single_tmul c k m n x y z
