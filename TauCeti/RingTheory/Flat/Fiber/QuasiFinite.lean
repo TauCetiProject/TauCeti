@@ -42,11 +42,11 @@ ring `B_q ⧸ p B_q` is that Cohen–Macaulay local ring (`Ideal.Fiber.algEquivA
 
 public section
 
-universe u
+universe u v
 
 namespace Ideal
 
-variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
 
 /-- **A quasi-finite slice over every point of the image** (Stacks, Lemma 37.23.6 (0571), on
 affine pieces). Let `B` be a flat finitely presented `A`-algebra and `q₀` a prime of `B`. Then
@@ -57,7 +57,7 @@ not be `q₀`. -/
 @[stacks 0571 "affine form"]
 theorem exists_algHom_quasiFiniteAt_under_eq [Module.Flat A B] [Algebra.FinitePresentation A B]
     (q₀ : Ideal B) [q₀.IsPrime] :
-    ∃ (C : Type u) (_ : CommRing C) (_ : Algebra A C) (_ : B →ₐ[A] C) (Q : Ideal C)
+    ∃ (C : Type v) (_ : CommRing C) (_ : Algebra A C) (_ : B →ₐ[A] C) (Q : Ideal C)
       (_ : Q.IsPrime), Q.under A = q₀.under A ∧ Module.Flat A C ∧
         Algebra.FinitePresentation A C ∧ Algebra.QuasiFiniteAt A Q := by
   set p := q₀.under A

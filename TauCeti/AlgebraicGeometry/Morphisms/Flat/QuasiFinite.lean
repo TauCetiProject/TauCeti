@@ -31,8 +31,9 @@ Cohen–Macaulay closed point of the fibre over `f x` (Stacks, Lemma 37.23.5 (05
 (`AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_spec_iff`). Restricting to the open locus where it is
 quasi-finite (`AlgebraicGeometry.Scheme.Hom.quasiFiniteLocus`) makes it locally quasi-finite.
 
-Combined with the quasi-finite case of Stacks, Lemma 37.48.1 (0DET), this gives the étale-local
-refinement of every fppf covering by surjective finite locally free morphisms,
+Combined with the local step of Stacks, Lemma 37.48.1 (0DET) at a quasi-finite point
+(`AlgebraicGeometry.Scheme.Hom.exists_elementaryEtale_isFinite_flat_surjective`), this gives the
+étale-local refinement of every fppf covering by surjective finite locally free morphisms,
 `AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective`, in
 `TauCeti/AlgebraicGeometry/Morphisms/ElementaryEtale/FiniteLocallyFree.lean`.
 
@@ -69,53 +70,44 @@ private theorem Scheme.Hom.exists_quasiFiniteAt_comp (f : X ⟶ S) [Flat f]
     [LocallyOfFinitePresentation f] (x : X) :
     ∃ (Z : Scheme.{u}) (g : Z ⟶ X) (z : Z), Flat (g ≫ f) ∧ LocallyOfFinitePresentation (g ≫ f) ∧
       (g ≫ f).QuasiFiniteAt z ∧ f (g z) = f x := by
-  obtain ⟨_, ⟨U : S.Opens, hU, rfl⟩, hxU, -⟩ :=
-    S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, hVU'⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
-  have hVU : V ≤ f ⁻¹ᵁ U := hVU'
-  have hU' : IsAffineOpen U := hU
-  have hV' : IsAffineOpen V := hV
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := f x) (U := ⊤) trivial
+  obtain ⟨V, hV, hxV, hVU⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := f ⁻¹ᵁ U) hxU
+  replace hVU : V ≤ f ⁻¹ᵁ U := hVU
   have hflat := HasRingHomProperty.appLE @Flat f ‹_› ⟨U, hU⟩ ⟨V, hV⟩ hVU
   have hfp := HasRingHomProperty.appLE @LocallyOfFinitePresentation f ‹_› ⟨U, hU⟩ ⟨V, hV⟩ hVU
   algebraize [(f.appLE U V hVU).hom]
   obtain ⟨C, _, _, φ, Q, _, hQ, _, _, hqf⟩ :=
-    Ideal.exists_algHom_quasiFiniteAt_under_eq (A := Γ(S, U)) (hV'.primeIdealOf ⟨x, hxV⟩).asIdeal
+    Ideal.exists_algHom_quasiFiniteAt_under_eq (A := Γ(S, U)) (hV.primeIdealOf ⟨x, hxV⟩).asIdeal
   let ψ : Γ(S, U) ⟶ CommRingCat.of C := CommRingCat.ofHom (algebraMap Γ(S, U) C)
   have hψ : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ Spec.map (f.appLE U V hVU) = Spec.map ψ := by
     rw [← Spec.map_comp]
     congr 1
     ext a
     exact φ.commutes a
-  have hgf : (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV'.fromSpec) ≫ f =
-      Spec.map ψ ≫ hU'.fromSpec := by
-    rw [Category.assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec f hU' hV' hVU, ← Category.assoc, hψ]
+  have hgf : (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV.fromSpec) ≫ f =
+      Spec.map ψ ≫ hU.fromSpec := by
+    rw [Category.assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec f hU hV hVU, ← Category.assoc, hψ]
   have : Flat (Spec.map ψ) := HasRingHomProperty.Spec_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
   have : LocallyOfFinitePresentation (Spec.map ψ) :=
     HasRingHomProperty.Spec_iff.mpr (RingHom.finitePresentation_algebraMap.mpr ‹_›)
   let z : Spec (.of C) := ⟨Q, ‹_›⟩
-  refine ⟨Spec (.of C), Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV'.fromSpec, z,
+  refine ⟨Spec (.of C), Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV.fromSpec, z,
     hgf ▸ inferInstance, hgf ▸ inferInstance, ?_, ?_⟩
   · rw [hgf, Scheme.Hom.quasiFiniteAt_comp_iff]
     exact (Scheme.Hom.quasiFiniteAt_spec_iff z).mpr hqf
-  · let y : Spec Γ(X, V) := hV'.primeIdealOf ⟨x, hxV⟩
-    have hy : Spec.map ψ z = Spec.map (f.appLE U V hVU) y := PrimeSpectrum.ext hQ
-    have h₁ : f ((Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV'.fromSpec) z) =
-        hU'.fromSpec (Spec.map ψ z) := by
+  · -- `Q` lies over the prime of `f x` in `Γ(S, U)`.
+    have hz : Spec.map ψ z = hU.primeIdealOf ⟨f x, hVU hxV⟩ :=
+      (PrimeSpectrum.ext hQ).trans (IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV)
+    have h₁ : f ((Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV.fromSpec) z) =
+        hU.fromSpec (Spec.map ψ z) := by
       rw [← Scheme.Hom.comp_apply, hgf, Scheme.Hom.comp_apply]
-    have h₂ : f x = hU'.fromSpec (Spec.map (f.appLE U V hVU) y) := by
-      rw [← Scheme.Hom.comp_apply, IsAffineOpen.SpecMap_appLE_fromSpec f hU' hV' hVU,
-        Scheme.Hom.comp_apply]
-      exact congrArg f (hV'.fromSpec_primeIdealOf ⟨x, hxV⟩).symm
-    rw [h₁, h₂, hy]
+    rw [h₁, hz, hU.fromSpec_primeIdealOf]
 
 /-- **A locally quasi-finite slice over every point of the image** (Stacks, Lemma 37.23.6 (0571)).
 Let `f : X ⟶ S` be flat and locally of finite presentation, and `x ∈ X`. Then there is a morphism
 `g : Z ⟶ X` such that `g ≫ f` is flat, locally of finite presentation and locally quasi-finite,
-and `f x` is in the image of `g ≫ f`. On an affine chart `g` slices `X` at a closed point of the
-fibre over `f x` at which the fibre is Cohen–Macaulay
-(`Ideal.exists_algHom_quasiFiniteAt_under_eq`); restricting to the open locus where the slice is
-quasi-finite (`AlgebraicGeometry.Scheme.Hom.quasiFiniteLocus`) makes it locally quasi-finite. -/
+and some `z ∈ Z` has `g z` over `f x`, so `f x` is in the image of `g ≫ f`; the point `g z` need
+not be `x`. -/
 @[stacks 0571]
 theorem Scheme.Hom.exists_locallyQuasiFinite_comp (f : X ⟶ S) [Flat f]
     [LocallyOfFinitePresentation f] (x : X) :
@@ -127,8 +119,7 @@ theorem Scheme.Hom.exists_locallyQuasiFinite_comp (f : X ⟶ S) [Flat f]
 
 /-- **Fppf coverings are refined by locally quasi-finite ones** (Stacks, Lemma 37.23.7 (0572)).
 Every fppf covering `𝒰` of a scheme `S` is refined by an fppf covering `𝒱` whose members are
-locally quasi-finite: over each point `s ∈ S`, slice a member of `𝒰` whose image contains `s`
-(`AlgebraicGeometry.Scheme.Hom.exists_locallyQuasiFinite_comp`). -/
+locally quasi-finite, each member of `𝒱` factoring through a member of `𝒰`. -/
 @[stacks 0572]
 theorem Scheme.Cover.exists_locallyQuasiFinite_refinement (𝒰 : S.Cover fppfPrecoverage) :
     ∃ 𝒱 : S.Cover.{u} fppfPrecoverage, ∀ j : 𝒱.I₀, LocallyQuasiFinite (𝒱.f j) ∧
