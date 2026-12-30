@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Products
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
@@ -18,11 +18,11 @@ sheaf `𝒪_X^I` are the `I`-indexed families of functions on `U`:
 
 `Γ(𝒪_X^I, U) ≃ₗ[Γ(X, U)] (I → Γ(X, U))`
 
-(`FiniteLocallyFreeSheaf.freeSectionsLinearEquiv`). It is the comparison of two limits: the
-additive sections functor carries the biproduct `𝒪_X^I` (`FiniteLocallyFreeSheaf.freeBicone`) to
-a biproduct of `Γ(X, U)`-modules, and `I → Γ(X, U)` is the product in `ModuleCat`. A section `s`
-goes to the family of its components `π_i s`, and a family `v` to `∑ i, ι_i (v i)`, where `ι_i`
-and `π_i` are the basis inclusions and coordinate projections of `𝒪_X^I`.
+(`FiniteLocallyFreeSheaf.freeSectionsLinearEquiv`). This is the description of the sections of a
+finite biproduct (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`), for the biproduct
+`𝒪_X^I` (`FiniteLocallyFreeSheaf.freeBicone`). A section `s` goes to the family of its components
+`π_i s`, and a family `v` to `∑ i, ι_i (v i)`, where `ι_i` and `π_i` are the basis inclusions and
+coordinate projections of `𝒪_X^I`.
 So `Γ(𝒪_X^I, U)` is a finite free `Γ(X, U)`-module, of rank `#I` when `Γ(X, U)` is nontrivial
 (that is, when `U` is nonempty), and of rank `#I` at every prime of `Γ(X, U)`.
 
@@ -98,23 +98,20 @@ lemma freeSectionsπ_freeSectionsι_of_ne {i j : I} (h : i ≠ j) (r : Γ(X, U))
 
 /-- **Sections of a finite free sheaf over an open.** For a finite type `I` and an open `U` of
 `X`, the sections of `𝒪_X^I` over `U` are the `I`-indexed families of sections of `𝒪_X` over `U`:
-a section goes to its coordinates, and a family `v` to `∑ i, ι_i (v i)`. It compares the image of
-the biproduct `freeBicone` under the additive sections functor with the product in `ModuleCat`. -/
+a section goes to its coordinates, and a family `v` to `∑ i, ι_i (v i)`. It is the case of the
+biproduct `freeBicone` of `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`. -/
 def freeSectionsLinearEquiv : Γ((free X I).obj, U) ≃ₗ[Γ(X, U)] (I → Γ(X, U)) :=
-  (IsLimit.conePointUniqueUpToIso
-    (isBilimitOfPreserves (Scheme.Modules.sectionsFunctor U) (isBilimitFreeBicone X I)).isLimit
-    (ModuleCat.HasLimit.productLimitCone fun _ : I ↦ ModuleCat.of Γ(X, U) Γ(X, U)).isLimit)
-    |>.toLinearEquiv
+  -- `sectionsLinearEquivPi` is stated for the sections of the point of `freeBicone X I` and of its
+  -- summands `𝟙_ X.Modules`. The point is `(free X I).obj` by definition, and the sections of
+  -- `𝟙_ X.Modules` over `U`, with their module structure, are `Γ(X, U)` by definition.
+  sectionsLinearEquivPi (isBilimitFreeBicone X I) U
 
 @[simp]
 lemma freeSectionsLinearEquiv_apply (s : Γ((free X I).obj, U)) (i : I) :
     freeSectionsLinearEquiv I U s i = freeSectionsπ I U i s :=
-  -- The comparison triangle at `i`, evaluated at `s`: the `i`-th leg of `productLimitCone` is
-  -- `LinearMap.proj i`, and that of the image of `freeBicone` is `freeSectionsπ I U i`.
-  congr(ModuleCat.Hom.hom $(IsLimit.conePointUniqueUpToIso_hom_comp
-    (isBilimitOfPreserves (Scheme.Modules.sectionsFunctor U) (isBilimitFreeBicone X I)).isLimit
-    (ModuleCat.HasLimit.productLimitCone fun _ : I ↦ ModuleCat.of Γ(X, U) Γ(X, U)).isLimit
-    ⟨i⟩) s)
+  -- The sections are identified by definition as in `freeSectionsLinearEquiv`.
+  (sectionsLinearEquivPi_apply (isBilimitFreeBicone X I) U s i).trans
+    (sectionsFunctor_map_hom_apply U _ s).symm
 
 /-- The equivalence sends the `i`-th basis inclusion of `r` to the family `Pi.single i r`. -/
 @[simp]
@@ -126,10 +123,10 @@ lemma freeSectionsLinearEquiv_freeSectionsι [DecidableEq I] (i : I) (r : Γ(X, 
   · simp [h]
 
 lemma freeSectionsLinearEquiv_symm_apply (v : I → Γ(X, U)) :
-    (freeSectionsLinearEquiv I U).symm v = ∑ i, freeSectionsι I U i (v i) := by
-  classical
-  rw [LinearEquiv.symm_apply_eq, map_sum]
-  simp only [freeSectionsLinearEquiv_freeSectionsι, Finset.univ_sum_single]
+    (freeSectionsLinearEquiv I U).symm v = ∑ i, freeSectionsι I U i (v i) :=
+  -- The sections are identified by definition as in `freeSectionsLinearEquiv`.
+  (sectionsLinearEquivPi_symm_apply (isBilimitFreeBicone X I) U v).trans
+    (Finset.sum_congr rfl fun _ _ ↦ (sectionsFunctor_map_hom_apply U _ _).symm)
 
 /-- The inverse equivalence sends the family `Pi.single i r` to the `i`-th basis inclusion of `r`.
 -/

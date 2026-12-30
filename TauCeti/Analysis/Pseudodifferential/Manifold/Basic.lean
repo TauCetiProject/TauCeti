@@ -14,7 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
@@ -102,6 +102,9 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_isCompact`: a properly supported
   operator which agrees on every compact set with a classical pseudodifferential operator of
   order `m` is one.
+* `TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_apply_eq`: a properly supported
+  assignment of functions `T u` to smooth functions `u`, given over every compact set by a classical
+  pseudodifferential operator of order `m`, is given by a single one.
 * `TauCeti.conj_mem_classicalPseudodifferentialOperators_iff`: invariance under diffeomorphisms.
   For a diffeomorphism `Φ : N → M`, the transport `f ↦ (P (f ∘ Φ⁻¹)) ∘ Φ` of `P` to `N` is a
   classical pseudodifferential operator of order `m` exactly when `P` is one; proper support is
@@ -288,8 +291,9 @@ theorem IsProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_e
     ∃ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport θ ∧
       LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ θ = LinearMap.mulLeft ℂ f ∘ₗ P := by
   obtain ⟨K', hK', hPK'⟩ := hP.exists_isCompact_forall_eqOn hf.isCompact
-  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  refine ⟨ContMDiffMap.ofReal θ, ContMDiffMap.hasCompactSupport_ofReal.2 hθc, ?_⟩
+  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
+    𝓘(ℝ, CoordinateSpace n)
+  refine ⟨θ, hθc, ?_⟩
   ext u x
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
   by_cases hx : x ∈ tsupport f
@@ -719,6 +723,51 @@ theorem mem_classicalPseudodifferentialOperators_of_forall_isCompact {m : ℝ}
   · simp [hx]
   · rw [hPQ _ _ ⟨x, subset_tsupport _ hx, rfl⟩]
 
+/-- **Patching classical operators along compact sets.** Let `T` assign to every smooth function `u`
+on `M` a function `T u` on `M`, and suppose that on every compact set `K` it is given by a classical
+pseudodifferential operator of order `m`: there is such an operator `Q` with `Q u = T u` on `K` for
+all `u`. If moreover `T` is properly supported, then `T` is itself a classical pseudodifferential
+operator of order `m`. The operators on the different compact sets need not be compatible in any
+other way than through `T`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_forall_apply_eq {m : ℝ}
+    {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ → M → ℂ}
+    (hT : ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
+      (∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        tsupport u ⊆ K → ∀ x ∉ K', T u x = 0) ∧
+        ∀ u, (∀ᶠ y in 𝓝ˢ K', u y = 0) → ∀ x ∈ K, T u x = 0)
+    (h : ∀ K : Set M, IsCompact K → ∃ Q ∈ classicalPseudodifferentialOperators m,
+      ∀ u, ∀ x ∈ K, Q u x = T u x) :
+    ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x, Q u x = T u x := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  -- `T u` is smooth, and `T` is linear, since both hold near and at every point.
+  have hsmooth (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ (T u) := fun x ↦ by
+    obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+    obtain ⟨Q, -, hQ⟩ := h K hK
+    exact (Q u).contMDiff.contMDiffAt.congr_of_eventuallyEq
+      (Filter.mem_of_superset hKx fun y hy ↦ (hQ u y hy).symm)
+  have hadd (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+      T (u + v) x = T u x + T v x := by
+    obtain ⟨Q, -, hQ⟩ := h {x} isCompact_singleton
+    simp [← hQ _ x rfl]
+  have hsmul (c : ℂ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+      T (c • u) x = c * T u x := by
+    obtain ⟨Q, -, hQ⟩ := h {x} isCompact_singleton
+    simp [← hQ _ x rfl, ContMDiffMap.complex_smul_apply]
+  let Q₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    { toFun u := ⟨T u, hsmooth u⟩
+      map_add' u v := ContMDiffMap.ext (hadd u v)
+      map_smul' c u := ContMDiffMap.ext fun x ↦ (hsmul c u x).trans
+        (ContMDiffMap.complex_smul_apply c ⟨T u, hsmooth u⟩ x).symm }
+  refine ⟨Q₀, mem_classicalPseudodifferentialOperators_of_forall_isCompact
+    (isProperlySupported_iff.2 fun K hK ↦ ?_) fun K hK ↦ ?_, fun _ _ ↦ rfl⟩
+  · obtain ⟨K', hK', hT₁, hT₂⟩ := hT K hK
+    exact ⟨K', hK', fun u hu ↦ closure_minimal
+      (fun x hx ↦ by_contra fun hxK' ↦ hx (hT₁ u hu x hxK')) hK'.isClosed, hT₂⟩
+  · obtain ⟨Q, hQ, hQT⟩ := h K hK
+    exact ⟨Q, hQ, fun u x hx ↦ (hQT u x hx).symm⟩
+
 /-! ### Invariance under diffeomorphisms -/
 
 section Diffeomorph
@@ -1117,6 +1166,16 @@ theorem quantizeSchwartzValue_chartCompressionSymbol
       e.complexChartCompression he φ ψ P.val
         (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
   ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose_spec u x
+
+/-- The symbol of the chart compression by `φ` and `ψ` vanishes at the positions where `φ` does. -/
+theorem coefficient_chartCompressionSymbol_eq_zero
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) {x : CoordinateSpace n}
+    (hx : φ x = 0) (ξ : CoordinateSpace n) :
+    (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient (x, ξ) = 0 := by
+  obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he φ ψ P).toSymbol.exists_norm_coefficient_le {x}
+    isCompact_singleton
+  exact eq_zero_of_forall_quantizeSchwartzValue_eq_zero (Symbol.continuous_coefficient_slice _ x)
+    (hC x rfl) (fun u _ ↦ by simp [hx]) ξ
 
 /-- The symbol of the chart compression of `P` is the only classical symbol whose quantization is
 this compression. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.RingTheory.Prismatic.Hom
 
 /-!
@@ -20,10 +21,14 @@ A map of prisms is an isomorphism exactly when its underlying ring homomorphism 
 inverse ring isomorphism commutes with `δ`, and it carries the target ideal into the source ideal
 because, by rigidity, the source ideal generates the target ideal.
 
+The bounded prisms form the full subcategory `TauCeti.BoundedPrismCat p`.
+
 ## Main definitions
 
 * `TauCeti.PrismCat p`: prisms over the prime `p`, with `TauCeti.PrismCat.of`.
 * `TauCeti.PrismCat.forgetToCommRingCat`: the faithful forgetful functor to commutative rings.
+* `TauCeti.BoundedPrismCat p`: the category of bounded prisms, with `TauCeti.BoundedPrismCat.of`
+  and `TauCeti.BoundedPrismCat.ofHom`.
 
 ## Main results
 
@@ -133,20 +138,19 @@ private theorem toRingHom_comp_symm :
 
 /-- The inverse of a map of prisms whose underlying ring homomorphism is bijective. It carries
 the target ideal into the source ideal by rigidity, `I B = J`. -/
-noncomputable def invOfBijective : Y ⟶ X where
-  toRingHom := (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom
-  isDeltaMap := (f.isDeltaMap.comp_iff_of_surjective hf.2).1 <| by
-    rw [symm_comp_toRingHom]
-    exact DeltaRing.isDeltaMap_id p X
-  map_ideal_le := by
-    rw [← Prism.Hom.map_ideal_eq f, Ideal.map_map, symm_comp_toRingHom, Ideal.map_id]
+noncomputable def invOfBijective : Y ⟶ X :=
+  Prism.Hom.ofComp f (𝟙 X) (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom
+    ((f.isDeltaMap.comp_iff_of_surjective hf.2).1 <| by
+      rw [symm_comp_toRingHom]
+      exact DeltaRing.isDeltaMap_id p X)
+    (by rw [symm_comp_toRingHom, id_toRingHom])
 
 /-- The ring homomorphism underlying `invOfBijective f hf` is the inverse ring isomorphism. -/
 @[simp]
 theorem invOfBijective_toRingHom :
     Prism.Hom.toRingHom (invOfBijective f hf) =
       (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom :=
-  (rfl)
+  Prism.Hom.ofComp_toRingHom ..
 
 /-- A bijective map of prisms, followed by its inverse, is the identity. -/
 @[simp]
@@ -170,5 +174,42 @@ theorem isIso_iff_bijective (f : X ⟶ Y) :
   exact ConcreteCategory.bijective_of_isIso (forgetToCommRingCat.map f)
 
 end PrismCat
+
+section Bounded
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- The property of a prism `(A, I)` of being bounded: `A ⧸ I` has bounded `p`-power torsion. -/
+@[expose] def PrismCat.isBounded : ObjectProperty (PrismCat.{u} p) :=
+  fun X ↦ X.prism.IsBounded
+
+@[simp]
+theorem PrismCat.isBounded_iff (X : PrismCat.{u} p) :
+    PrismCat.isBounded p X ↔ X.prism.IsBounded :=
+  Iff.rfl
+
+/-- The **category of bounded prisms** over the prime `p`, a full subcategory of the category of
+prisms. -/
+abbrev BoundedPrismCat : Type (u + 1) :=
+  (PrismCat.isBounded.{u} p).FullSubcategory
+
+namespace BoundedPrismCat
+
+variable {p}
+
+/-- The bounded prism given by a bounded prism structure on a `δ`-ring. -/
+abbrev of {A : Type u} [CommRing A] [DeltaRing p A] (P : Prism p A) (hP : P.IsBounded) :
+    BoundedPrismCat.{u} p :=
+  ⟨.of P, hP⟩
+
+/-- The map of bounded prisms given by a map of prisms. -/
+abbrev ofHom {A B : Type u} [CommRing A] [DeltaRing p A] [CommRing B] [DeltaRing p B]
+    {P : Prism p A} {Q : Prism p B} {hP : P.IsBounded} {hQ : Q.IsBounded} (f : Prism.Hom P Q) :
+    of P hP ⟶ of Q hQ :=
+  ObjectProperty.homMk f
+
+end BoundedPrismCat
+
+end Bounded
 
 end TauCeti

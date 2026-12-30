@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The Dieudonné ring
@@ -41,6 +42,8 @@ Since `p` is a non-zero-divisor on `W`, this ring is spanned freely as a left `W
   elements `f v : R` satisfying the defining relations extends uniquely
   (`TauCeti.DieudonneRing.ringHom_ext`) to a ring homomorphism `E → R`.
 * `TauCeti.DieudonneRing.induction_on`: `E` is generated as a ring by the scalars, `F` and `V`.
+* `AddMonoidHom.toDieudonneRingLinearMap`: an additive map between `E`-modules is `E`-linear once
+  it commutes with the scalars, `F` and `V`.
 
 ## References
 
@@ -322,29 +325,18 @@ private lemma zpowFV_mul_zpowFV {f v : R} (hfv : f * v = p) (hvf : v * f = p) (m
       zpowFV_neg_natCast, zpowFV_neg_natCast, ← pow_add,
       show wordExp (-a) (-b) = 0 by unfold wordExp; omega, pow_zero, one_mul]
 
-omit [CharP k p] [PerfectRing k p] in
-private lemma pow_mul_map {g : 𝕎 k →+* R} {x : R} {τ : RingAut (𝕎 k)}
-    (h : ∀ ξ : 𝕎 k, x * g ξ = g (τ ξ) * x) (n : ℕ) (ξ : 𝕎 k) :
-    x ^ n * g ξ = g ((τ ^ n) ξ) * x ^ n := by
-  induction n generalizing ξ with
-  | zero => simp
-  | succ n ih =>
-    simp only [pow_succ, ← mul_assoc]
-    rw [mul_assoc, h, ← mul_assoc, ih]
-    simp [mul_assoc]
-
 private lemma zpowFV_mul_map {g : 𝕎 k →+* R} {f v : R}
     (hF : ∀ ξ : 𝕎 k, f * g ξ = g (frobenius ξ) * f)
     (hV : ∀ ξ : 𝕎 k, v * g (frobenius ξ) = g ξ * v) (m : ℤ) (ξ : 𝕎 k) :
     zpowFV f v m * g ξ = g (((frobeniusEquiv p k : RingAut (𝕎 k)) ^ m) ξ) * zpowFV f v m := by
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
-  · rw [zpowFV_natCast, zpow_natCast]
-    exact pow_mul_map hF n ξ
+  · rw [zpowFV_natCast, zpow_natCast, RingAut.coe_pow]
+    exact (SemiconjBy.pow_left_iterate (f := g) hF n ξ).eq
   · have hV' (ξ : 𝕎 k) : v * g ξ = g ((frobeniusEquiv p k)⁻¹ ξ) * v := by
       rw [← hV, RingAut.inv_apply, frobenius_frobeniusEquiv_symm]
     rw [zpowFV_neg_natCast, zpow_neg, zpow_natCast,
-      ← inv_pow (frobeniusEquiv p k : RingAut (𝕎 k))]
-    exact pow_mul_map hV' n ξ
+      ← inv_pow (frobeniusEquiv p k : RingAut (𝕎 k)), RingAut.coe_pow]
+    exact (SemiconjBy.pow_left_iterate (f := g) hV' n ξ).eq
 
 private lemma zpowFV_mul_map_mul_zpowFV {g : 𝕎 k →+* R} {f v : R}
     (hF : ∀ ξ : 𝕎 k, f * g ξ = g (frobenius ξ) * f)
@@ -612,6 +604,32 @@ theorem induction_on {P : DieudonneRing p k → Prop} (x : DieudonneRing p k)
   | zero => simpa using hC 0
   | add y z _ _ hy hz => exact hadd y z hy hz
   | smul ξ y _ hy => simpa [smul_def] using hmul _ _ (hC ξ) hy
+
+/-- An additive map between modules over the Dieudonné ring is linear as soon as it commutes with
+the scalars `C ξ` and with the generators `F` and `V`. -/
+def _root_.AddMonoidHom.toDieudonneRingLinearMap {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+    [Module (DieudonneRing p k) M] [Module (DieudonneRing p k) N] (f : M →+ N)
+    (hC : ∀ (ξ : 𝕎 k) x, f (C p k ξ • x) = C p k ξ • f x)
+    (hF : ∀ x, f (F p k • x) = F p k • f x) (hV : ∀ x, f (V p k • x) = V p k • f x) :
+    M →ₗ[DieudonneRing p k] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' a x := by
+    simp only [RingHom.id_apply]
+    induction a using induction_on generalizing x with
+    | hC ξ => exact hC ξ x
+    | hF => exact hF x
+    | hV => exact hV x
+    | hadd a b ha hb => simp only [add_smul, map_add, ha, hb]
+    | hmul a b ha hb => simp only [mul_smul, ha, hb]
+
+@[simp]
+theorem _root_.AddMonoidHom.toDieudonneRingLinearMap_apply {M N : Type*} [AddCommMonoid M]
+    [AddCommMonoid N] [Module (DieudonneRing p k) M] [Module (DieudonneRing p k) N] (f : M →+ N)
+    (hC : ∀ (ξ : 𝕎 k) x, f (C p k ξ • x) = C p k ξ • f x)
+    (hF : ∀ x, f (F p k • x) = F p k • f x) (hV : ∀ x, f (V p k • x) = V p k • f x) (x : M) :
+    f.toDieudonneRingLinearMap hC hF hV x = f x :=
+  (rfl)
 
 end DieudonneRing
 

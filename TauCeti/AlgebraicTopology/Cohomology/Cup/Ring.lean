@@ -106,6 +106,13 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   cohomology ring, `of i aⁱ = (of 1 a)ⁱ`.
 * `TopCat.singularCohomologyPow_smul`, `TopCat.singularCohomologyPow_neg`: `(c • a)ᵈ = cᵈ • aᵈ`
   and `(-a)ᵈ = (-1)ᵈ • aᵈ`.
+* `TopCat.singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul`,
+  `TopCat.singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul`: if `f^* a' = -a`, then
+  `f^*(a'ᵈ) = (-1)ᵈ • aᵈ` and `⟨a'ᵈ, f_* z⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`.
+* `TopCat.smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul`,
+  `TopCat.singularKronecker_singularCohomologyPow_ne_zero_iff`: if moreover `f_* z = ε • z'`, then
+  `ε • ⟨a'ᵈ, z'⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`, and for `ε` regular on `k` one pairing vanishes exactly when
+  the other does.
 
 ## References
 
@@ -118,7 +125,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory DirectSum
+open CategoryTheory MonoidalCategory DirectSum AlgebraicTopology
 
 universe w
 
@@ -147,60 +154,6 @@ private theorem singularCohomologyOne_apply (r : k) :
     X.singularCohomologyOne r = r • X.singularCohomologyZeroOne :=
   rfl
 
-/-- The cup product morphism sends `a ⊗ b` to `a ⌣ b`. -/
-private theorem singularCupHom_tmul {p q n : ℕ} (h : p + q = n)
-    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
-    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
-    (X.singularCupHom p q n h).hom (a ⊗ₜ b) =
-      X.singularCup k (λ_ _).inv (λ_ _).hom p q n h a b :=
-  rfl
-
-/-- Transporting a cup product along an identification of degrees `n = n'` gives the cup product
-in degree `n'`. -/
-private theorem eqToHom_singularCup {p q n n' : ℕ} (h : p + q = n) (h' : p + q = n')
-    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n =
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n')
-    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
-    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
-    (eqToHom e).hom (X.singularCup k (λ_ _).inv (λ_ _).hom p q n h a b) =
-      X.singularCup k (λ_ _).inv (λ_ _).hom p q n' h' a b := by
-  obtain rfl : n = n' := h.symm.trans h'
-  rfl
-
-/-- The left unit law of the cup product, as morphisms. -/
-private theorem singularCohomologyOne_whiskerRight_singularCupHom {q n : ℕ} (h : 0 + q = n)
-    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q =
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
-    (X.singularCohomologyOne ▷ _) ≫ X.singularCupHom 0 q n h = (λ_ _).hom ≫ eqToHom e :=
-  ModuleCat.MonoidalCategory.tensor_ext fun r b ↦ by
-    simp [singularCohomologyOne_apply, singularCupHom_tmul,
-      ← X.eqToHom_singularCup (zero_add q) h e]
-
-/-- The right unit law of the cup product, as morphisms. -/
-private theorem whiskerLeft_singularCohomologyOne_singularCupHom {p n : ℕ} (h : p + 0 = n)
-    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p =
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
-    (_ ◁ X.singularCohomologyOne) ≫ X.singularCupHom p 0 n h = (ρ_ _).hom ≫ eqToHom e :=
-  ModuleCat.MonoidalCategory.tensor_ext fun a r ↦ by
-    simp [singularCohomologyOne_apply, singularCupHom_tmul,
-      ← X.eqToHom_singularCup (add_zero p) h e]
-
-/-- The associativity of the cup product, as morphisms. -/
-private theorem singularCupHom_assoc {p q r m m' n n' : ℕ} (h₁₂ : p + q = m) (h : m + r = n)
-    (h₂₃ : q + r = m') (h' : p + m' = n')
-    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n' =
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
-    (X.singularCupHom p q m h₁₂ ▷ _) ≫ X.singularCupHom m r n h =
-      (α_ _ _ _).hom ≫ (_ ◁ X.singularCupHom q r m' h₂₃) ≫ X.singularCupHom p m' n' h' ≫
-        eqToHom e :=
-  ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ by
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.associator_hom_apply]
-    -- `simp` does not fire `whiskerLeft_apply` on the nested tensor `a ⊗ₜ (b ⊗ₜ c)`; `rw` does.
-    rw [ModuleCat.MonoidalCategory.whiskerLeft_apply]
-    simpa [singularCupHom_tmul, X.eqToHom_singularCup h' (by omega) e] using
-      X.singularCup_assoc_unit k h₁₂ h h₂₃ (by omega) a b c
-
 end Laws
 
 section Ring
@@ -214,10 +167,15 @@ instance singularCohomologyGRing :
     (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
     (fun p q ↦ ModuleCat.ofHom
       (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
-    -- The laws are tactic blocks so that they may use this file's private lemmas.
-    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
-    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
-    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
+    (fun _ ↦ TauCeti.ModuleCat.one_mul_of_bilinear _
+      (X.singularCup k (λ_ _).inv (λ_ _).hom)
+      fun b ↦ by simp [singularCohomologyOne_apply])
+    (fun _ ↦ TauCeti.ModuleCat.mul_one_of_bilinear _
+      (X.singularCup k (λ_ _).inv (λ_ _).hom)
+      fun a ↦ by simp [singularCohomologyOne_apply])
+    (fun _ _ _ ↦ TauCeti.ModuleCat.mul_assoc_of_bilinear
+      (X.singularCup k (λ_ _).inv (λ_ _).hom)
+      (X.singularCup_assoc_unit k _ _ _ _))
 
 /-- In the cohomology ring the product of homogeneous classes is their cup product. -/
 @[simp]
@@ -229,7 +187,8 @@ theorem singularCohomologyGRing_gMul {p q : ℕ}
         a b =
       X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl a b :=
   (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ a b).trans (X.singularCupHom_tmul rfl a b)
+    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ a b).trans
+    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ a b)
 
 /-- In the cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -250,9 +209,7 @@ instance singularCohomologyGAlgebra :
     (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
     (fun p q ↦ ModuleCat.ofHom
       (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
-    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
-    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
-    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
+    _ _ _
 
 /-- The structure map `k → H⁰(X; k)` of the cohomology ring sends `r` to `r • 1`. -/
 @[simp]
@@ -348,18 +305,6 @@ end Ring
 
 section EvenRing
 
-/-- The graded commutativity of the cup product, as morphisms, for classes whose degrees have
-even product. -/
-private theorem braiding_singularCupHom {p q n n' : ℕ} (hpq : Even (p * q)) (h : p + q = n)
-    (h' : q + p = n')
-    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n =
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n') :
-    (β_ _ _).hom ≫ X.singularCupHom q p n' h' = X.singularCupHom p q n h ≫ eqToHom e :=
-  ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ by
-    simp [singularCupHom_tmul, X.eqToHom_singularCup h (by omega) e,
-      X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom) (by simp [unitors_inv_equal])
-        (by omega : p + q = n') a b, hpq.neg_one_pow]
-
 /-- **The even singular cohomology ring** `⨁ i, H²ⁱ(X; k)`, graded by `i`, is a graded commutative
 ring: the cup product makes the singular cohomology groups of even degree with coefficients in a
 commutative ring `k` a graded ring, with unit the class `1 ∈ H⁰(X; k)` of the constant cocycle. It
@@ -374,10 +319,21 @@ instance evenSingularCohomologyGCommRing :
     (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
     (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift
       (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm)))
-    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
-    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
-    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
-    (fun i j ↦ by exact X.braiding_singularCupHom ⟨2 * i * j, by ring⟩ _ _ _)
+    (fun _ ↦ TauCeti.ModuleCat.one_mul_of_bilinear _
+      (fun i j n h ↦ X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * n) (by omega))
+      fun b ↦ by simp [singularCohomologyOne_apply])
+    (fun _ ↦ TauCeti.ModuleCat.mul_one_of_bilinear _
+      (fun i j n h ↦ X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * n) (by omega))
+      fun a ↦ by simp [singularCohomologyOne_apply])
+    (fun _ _ _ ↦ TauCeti.ModuleCat.mul_assoc_of_bilinear
+      (fun i j n h ↦ X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * n) (by omega))
+      (X.singularCup_assoc_unit k _ _ _ _))
+    (fun i j ↦ TauCeti.ModuleCat.mul_comm_of_bilinear
+      (fun i j n h ↦ X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * n) (by omega))
+      fun a b ↦ by
+        simp [X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom)
+          (by simp [unitors_inv_equal]) (by omega : 2 * i + 2 * j = 2 * (j + i)) a b,
+          (even_two_mul i).mul_right (2 * j)])
 
 /-- In the even cohomology ring the product of homogeneous classes is their cup product. -/
 @[simp]
@@ -392,7 +348,7 @@ theorem evenSingularCohomologyGCommRing_gMul {i j : ℕ}
     (fun i ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
     X.singularCohomologyOne
     (fun i j ↦ X.singularCupHom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm) _ _ _ a b).trans
-    (X.singularCupHom_tmul _ a b)
+    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ a b)
 
 /-- In the even cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -416,9 +372,7 @@ instance evenSingularCohomologyGAlgebra :
     (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
     (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift
       (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm)))
-    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
-    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
-    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
+    _ _ _
 
 /-- The structure map `k → H⁰(X; k)` of the even cohomology ring sends `r` to `r • 1`. -/
 theorem evenSingularCohomologyGAlgebra_toFun (r : k) :
@@ -790,6 +744,73 @@ theorem singularCohomologyPow_neg {m : ℕ}
     (h : d * m = n) :
     singularCohomologyPow (-a) d h = (-1 : k) ^ d • singularCohomologyPow a d h := by
   rw [← singularCohomologyPow_smul, neg_one_smul]
+
+/-- **Cup powers of a class that pulls back to a negative**: if `f^* a' = -a`, then
+`f^*(a'ᵈ) = (-1)ᵈ • aᵈ`. -/
+theorem singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n) :
+    TopCat.singularCohomologyMap f n (singularCohomologyPow a' d hn) =
+      (-1 : ℤ) ^ d • singularCohomologyPow a d hn := by
+  rw [singularCohomologyMap_singularCohomologyPow, h, singularCohomologyPow_neg,
+    ← Int.cast_smul_eq_zsmul k, Int.cast_pow, Int.cast_neg, Int.cast_one]
+
+/-- **Pairings of cup powers of a class that pulls back to a negative**: if `f^* a' = -a`, then
+`⟨a'ᵈ, f_* z⟩ = (-1)ᵈ • ⟨aᵈ, z⟩` for every homology class `z` of degree `n = d * m`. -/
+theorem singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n)
+    (z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X) :
+    (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom
+        ((((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map f).hom
+          z) =
+      (-1 : ℤ) ^ d • (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z := by
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← singularKronecker_naturality,
+    singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul h, map_zsmul,
+    ModuleCat.hom_zsmul, LinearMap.smul_apply]
+
+/-- **Comparison of the pairings of cup powers**: if `f^* a' = -a` and homology classes `z` and
+`z'` of degree `n = d * m` satisfy `f_* z = ε • z'`, then `ε • ⟨a'ᵈ, z'⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`. For
+fundamental classes of compact oriented manifolds with `Y` preconnected, `ε` is the degree of `f`
+(`TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_degree_smul`). -/
+theorem smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n) {ε : ℤ}
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X}
+    {z' : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj Y}
+    (hz : (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map f).hom
+      z = ε • z') :
+    ε • (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom z' =
+      (-1 : ℤ) ^ d • (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z := by
+  rw [← map_zsmul, ← hz, singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul h]
+
+/-- **Nonvanishing of the pairings of cup powers**: if `f^* a' = -a` and homology classes `z` and
+`z'` of degree `n = d * m` satisfy `f_* z = ε • z'`, where multiplication by the integer `ε` is
+injective on `k` (for `k = ℤ`, where `ε ≠ 0`), then `⟨a'ᵈ, z'⟩ ≠ 0` if and only if
+`⟨aᵈ, z⟩ ≠ 0`. -/
+theorem singularKronecker_singularCohomologyPow_ne_zero_iff {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n) {ε : ℤ}
+    (hε : IsSMulRegular k ε)
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X}
+    {z' : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj Y}
+    (hz : (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map f).hom
+      z = ε • z') :
+    (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom z' ≠ 0 ↔
+      (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z ≠ 0 := by
+  -- Both sides of the pairing formula are regular integer multiples of one of the two pairings.
+  -- The pairings take values in `𝟙_ (ModuleCat k)`, which is `ModuleCat.of k k` by definition, with
+  -- the same action of `ℤ`, so `hε` applies to them.
+  have hε' : IsSMulRegular (𝟙_ (ModuleCat.{w} k) : ModuleCat.{w} k) ε := hε
+  have hd : IsSMulRegular (𝟙_ (ModuleCat.{w} k) : ModuleCat.{w} k) ((-1 : ℤ) ^ d) :=
+    (isUnit_one.neg.pow d).isSMulRegular _
+  have hεd := smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul h d hn hz
+  exact (hε'.ne_iff' (smul_zero ε)).symm.trans
+    (hεd.congr_left.not.trans (hd.ne_iff' (smul_zero _)))
 
 end Pow
 

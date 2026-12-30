@@ -53,7 +53,8 @@ symplectic cross-section along `𝔪_p`, a Hamiltonian space of the coadjoint st
 * On all of `Y_p` the torus momentum map `y ↦ μ y ∘ dι` does not determine `μ₊`, where `dι` is the
   differential of the inclusion of `T`. It does near `z`. The points `y ∈ Y_p` with
   `μ (k • y) = B q` for some `k ∈ G_p` and some `q ∈ C` in the open star of `p` form an open subset
-  of `Y_p` (`isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`). If moreover `q` lies on the face
+  of `Y_p` (`isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`), which contains the points of `Y_p`
+  near `z` (`eventually_exists_mem_stabilizer_apply_smul_eq`). If moreover `q` lies on the face
   of `p`, then `G_p` fixes `B q` (`stabilizer_coadjointRepresentation_apply_le_iff`), so
   `μ y = B q = B (μ₊ y)`.
 * So `z` has a `T`-invariant open neighbourhood `N` in `M` whose cross-section
@@ -187,26 +188,18 @@ theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMomentMap �
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have hK := forall_adjointContinuousLinearMap_mem_range_ad hB hsep (p : GroupLieAlgebra I G)
   have hTp := le_stabilizer_coadjointRepresentation_apply hB ht p
-  -- The points of `Y_p` lying over the open star of `p` form an open subset of `Y_p`.
-  have hopen := hD.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h (by
-    -- The charts of the balanced product `G ×_{G_p} Y_p` and of `G_p` are not instances: the local
-    -- diffeomorphism supplies them, as in `isOpenMap_liftRightTranslation_crossSection_range_ad`.
-    apply +allowSynthFailures IsLocalHomeomorph.isLocallyInjective
-    apply +allowSynthFailures IsLocalDiffeomorph.isLocalHomeomorph
-    exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
-      (EmbeddedLieSubgroupData.ofIsClosed (I := I)
-        (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl)
-  obtain ⟨O, hO, hOo, hzO⟩ := eventually_nhds_iff.mp hface
-  obtain ⟨N₀, hN₀o, hN₀⟩ :=
-    isOpen_induced_iff.mp (hopen.inter (hOo.preimage continuous_subtypeVal))
   have hzK := h.toIsMomentMap.mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq
     hD (lieInvariant_of_isInvariantForm_adjointRepresentation hB) (fun _ hi ↦ hi) hz
+  -- An open neighbourhood `Y` of `z` in `Y_p` lying over the open star of `p`.
+  obtain ⟨Y, hY, hYo, hzY⟩ := eventually_nhds_iff.mp
+    (hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h hσ hp ⟨z, hzK⟩ hz)
+  obtain ⟨O, hO, hOo, hzO⟩ := eventually_nhds_iff.mp hface
+  obtain ⟨N₀, hN₀o, hN₀⟩ :=
+    isOpen_induced_iff.mp (hYo.inter (hOo.preimage continuous_subtypeVal))
   refine ⟨⟨(T : Set G) • (N₀ ∩ h.kirillovOpens _),
       (hN₀o.inter (h.kirillovOpens _).isOpen).smul_left⟩,
     ⟨1, T.one_mem, z, ⟨?_, hzK.1⟩, one_smul G z⟩, ?_, ?_, ?_⟩
-  · refine (Set.ext_iff.mp hN₀ ⟨z, hzK⟩).mpr
-      ⟨⟨1, Subgroup.one_mem _, p, hp, fun _ hi ↦ hi, ?_⟩, hzO⟩
-    rwa [one_smul]
+  · exact (Set.ext_iff.mp hN₀ ⟨z, hzK⟩).mpr ⟨hzY, hzO⟩
   · rintro g hg _ ⟨τ, hτ, w, hw, rfl⟩
     exact ⟨g * τ, T.mul_mem hg hτ, w, hw, mul_smul g τ w⟩
   · rintro _ ⟨τ, hτ, w, hw, rfl⟩
@@ -215,7 +208,8 @@ theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMomentMap �
     have hwS := h.apply_smul_mem_dualAnnihilator hK (hTp (T.inv_mem hτ)) hμS
     rw [inv_smul_smul] at hwS
     -- `w` lies over a point `q` of the face of `p`, and `G_p` fixes `B q`.
-    obtain ⟨⟨k, hk, q, hq, -, hkw⟩, hwO⟩ := (Set.ext_iff.mp hN₀ ⟨w, hwK, hwS⟩).mp hw₀
+    obtain ⟨hwY, hwO⟩ := (Set.ext_iff.mp hN₀ ⟨w, hwK, hwS⟩).mp hw₀
+    obtain ⟨k, hk, q, hq, -, hkw⟩ := hY _ hwY
     have hwq : ((hD.chamberMap hT hB hsep hF ht hX μ w : closedChamber α X) : t) = q := by
       rw [← hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul k,
         hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hq hkw]

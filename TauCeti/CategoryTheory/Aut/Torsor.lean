@@ -52,6 +52,10 @@ endpoints on paths.
 * `CategoryTheory.Iso.existsUnique_op_smul_eq`: the action of `(Aut X)ᵐᵒᵖ` on `X ≅ Y` is simply
   transitive.
 * `CategoryTheory.Iso.conjAut_smul`: conjugation by `e` is compatible with the actions on `e`.
+* `CategoryTheory.Iso.conjAut_eq_conj`: conjugations by two isomorphisms `X ≅ Y` differ by an inner
+  automorphism of `Aut Y`.
+* `CategoryTheory.Iso.eq_smul_of_hom_eq_map`: the action of `Aut Y` on `X ≅ Y` is compatible with
+  functors, followed by composition on both sides.
 -/
 
 public section
@@ -246,12 +250,28 @@ theorem conjAut_smul_iso (σ : Aut Y) (e : X ≅ Y) (τ : Aut X) :
   ext
   simp [Iso.conjAut_apply]
 
+/-- Conjugations by two isomorphisms `e₁` and `e₂` from `X` to `Y` differ by conjugation by the
+automorphism `e₂ /ₛ e₁` of `Y`. -/
+theorem conjAut_eq_conj (e₁ e₂ : X ≅ Y) (τ : Aut X) :
+    e₂.conjAut τ = (e₂ /ₛ e₁) * e₁.conjAut τ * (e₂ /ₛ e₁)⁻¹ := by
+  rw [← conjAut_smul_iso, sdiv_smul]
+
 /-- Conjugation by `op σ • e` is conjugation by `σ` in `Aut X` followed by conjugation by `e`. -/
 theorem conjAut_op_smul_iso (σ : Aut X) (e : X ≅ Y) (τ : Aut X) :
     (MulOpposite.op σ • e).conjAut τ = e.conjAut (σ * τ * σ⁻¹) := by
   ext1
   ext
   simp [Iso.conjAut_apply]
+
+/-- **Functors and translates.** Let `ψ` and `ψ'` be the images under a functor `F` of `φ : X ≅ Y`
+and of its translate `σ • φ`, both composed with `κ` on the left and `c` on the right. Then `ψ'` is
+the translate of `ψ` by the conjugate `τ` along `c` of the image of `σ`. -/
+theorem eq_smul_of_hom_eq_map {D : Type*} [Category* D] (F : C ⥤ D) {φ : X ≅ Y} {σ : Aut Y}
+    {Z W : D} {κ : Z ⟶ F.obj X} {c : F.obj Y ≅ W} {ψ ψ' : Z ≅ W} {τ : Aut W}
+    (hψ : ψ.hom = κ ≫ F.map φ.hom ≫ c.hom) (hψ' : ψ'.hom = κ ≫ F.map (σ • φ).hom ≫ c.hom)
+    (hτ : τ.asIso = c.symm ≪≫ F.mapIso σ.asIso ≪≫ c) : ψ' = τ • ψ := by
+  ext
+  simp [hψ, hψ', hτ]
 
 end Iso
 

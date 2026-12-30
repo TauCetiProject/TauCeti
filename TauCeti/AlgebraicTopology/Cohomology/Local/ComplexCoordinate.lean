@@ -29,7 +29,7 @@ The main result is that **it generates** that group, which is free of rank one
 orientation of `ℂⁿ⁺¹` (`TauCeti.exists_complexCoordinateClass_eq_localCohomologyClass`). The proof
 is by induction on `n`: under `ℂⁿ⁺² ≅ ℂ × ℂⁿ⁺¹`, `κₙ₊₁` is the product `γ × κₙ` of local classes
 (`TauCeti.complexCoordinateClass_succ_eq_singularCohomologyMap_complZeroPairCross`), and the
-product of the generators selected by two orientations is, up to sign, the generator selected by
+product of the generators selected by two orientations is the generator selected by
 the product orientation (`Orientation.complZeroPairCross_localCohomologyClass_reindex`).
 
 For a continuous map `G : B → ℂⁿ⁺¹` nonzero off a set `Z`, the pull-back of `κₙ` along
@@ -183,15 +183,15 @@ theorem exists_complexCoordinateClass_eq_localCohomologyClass (n : ℕ) :
       (Fin.consEquivL ℝ fun _ : Fin (n + 2) ↦ ℂ).symm
     have h : 1 + 1 + (2 * n + 1 + 1) = 2 * (n + 1) + 1 + 1 := by ring
     -- The product of `γ` and the generator selected by `ω` is the generator selected by the
-    -- product orientation, up to sign.
+    -- product orientation.
     have hcross : complZeroPairCross ℤ ℂ (Fin (n + 1) → ℂ) (ModuleCat.uliftTensorSelfIso ℤ).inv
         (ModuleCat.uliftTensorSelfIso ℤ).hom 2 (2 * n + 2) (2 * (n + 1) + 2) (by ring) γ
-        (complexCoordinateClass n) = (-1 : ℤ) ^ ((1 + 1) * (2 * n + 1 + 1)) •
-          (Orientation.reindex ℝ (ℂ × (Fin (n + 1) → ℂ)) (finCongr h)
-            (Complex.orientation.prod ω Complex.finrank_real_complex
-              (finrank_real_fin_succ_complex n))).localCohomologyClass
-            (finrank_prod_eq_succ Complex.finrank_real_complex (finrank_real_fin_succ_complex n)
-              h) := by
+        (complexCoordinateClass n) =
+        (Orientation.reindex ℝ (ℂ × (Fin (n + 1) → ℂ)) (finCongr h)
+          (Complex.orientation.prod ω Complex.finrank_real_complex
+            (finrank_real_fin_succ_complex n))).localCohomologyClass
+          (finrank_prod_eq_succ Complex.finrank_real_complex (finrank_real_fin_succ_complex n)
+            h) := by
       rw [hω]
       exact Orientation.complZeroPairCross_localCohomologyClass_reindex Complex.orientation ω
         Complex.finrank_real_complex (finrank_real_fin_succ_complex n) h
@@ -200,13 +200,9 @@ theorem exists_complexCoordinateClass_eq_localCohomologyClass (n : ℕ) :
         (Complex.orientation.prod ω Complex.finrank_real_complex
           (finrank_real_fin_succ_complex n)))
     -- `κₙ₊₁` is the pull-back of that product along `e`.
-    rw [complexCoordinateClass_succ_eq_singularCohomologyMap_complZeroPairCross, hcross, map_zsmul,
-      ← hω', Orientation.singularCohomologyMap_localCohomologyClass e
-      ω' (finrank_real_fin_succ_complex (n + 1))]
-    -- The sign is absorbed by the choice of orientation.
-    rcases neg_one_pow_eq_or ℤ ((1 + 1) * (2 * n + 1 + 1)) with hs | hs
-    · exact ⟨ω', by rw [hs, one_zsmul]⟩
-    · exact ⟨-ω', by rw [hs, neg_one_zsmul, Orientation.localCohomologyClass_neg]⟩
+    exact ⟨ω', by rw [complexCoordinateClass_succ_eq_singularCohomologyMap_complZeroPairCross,
+      hcross, ← hω', Orientation.singularCohomologyMap_localCohomologyClass e ω'
+        (finrank_real_fin_succ_complex (n + 1))]⟩
 
 /-- **The product of the zero classes of the complex coordinates generates local cohomology.**
 The class `κₙ = w₀^* γ ⌣ ⋯ ⌣ wₙ^* γ` (`TauCeti.complexCoordinateClass`) generates

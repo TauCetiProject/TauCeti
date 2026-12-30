@@ -45,6 +45,10 @@ on unbounded complexes.
   (`DQCoh.homologyDerivedModuleSpecΓIso`) and are `t`-exact
   (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`, `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
 
+* `DQCoh.exists_iso_Q_obj_of_isAffine`: on an affine scheme, every object of `D_QCoh` is
+  represented by a complex with quasi-coherent terms, which may be taken to vanish in degrees `> n`
+  when the object has cohomology in degrees `≤ n` (`DQCoh.exists_iso_Q_obj_of_isAffine_of_isLE`).
+
 * `DQCoh.affineEquivOfIsAffine`: for an affine scheme `X`, which need not be of the form `Spec A`,
   the equivalence `D(Γ(X, ⊤)) ≌ D_QCoh(𝒪_X)`, composed of `DQCoh.affineEquiv` and derived
   restriction along `X ≅ Spec Γ(X, ⊤)`, which keeps `D_QCoh` in both directions
@@ -133,8 +137,7 @@ private lemma isZero_of_isZero_derivedModuleSpecΓFunctor_obj {K : DerivedCatego
     (hK : DQCoh (Spec A) K) (h : IsZero ((derivedModuleSpecΓFunctor A).obj K)) : IsZero K := by
   -- `K` is represented by its K-injective replacement `J`
   let J := ((kInjectiveReplacement _).obj K).as
-  let eK : Q.obj J ≅ K := ((quotientCompQhIso _).app J).symm ≪≫
-    (asIso (kInjectiveReplacementAdjunction _).counit).app K
+  let eK : Q.obj J ≅ K := K.QObjKInjectiveReplacementIso
   have hJ (i : ℤ) : (J.homology i).IsQuasicoherent :=
     (Scheme.Modules.isQuasicoherent _).prop_of_iso
       ((homologyFunctor _ i).mapIso eK.symm ≪≫ (homologyFunctorFactors _ i).app J)
@@ -457,6 +460,27 @@ theorem DQCoh.exists_iso_Q_obj_of_isAffine [IsAffine X] {K : DerivedCategory X.M
       (Functor.mapDerivedCategoryCompIso _ _).symm.app (Q.obj P) ≪≫
       F'.mapIso (Q.objObjPreimageIso M) ≪≫ e.hom.derivedRestrict.mapIso i ≪≫
       (Scheme.Modules.derivedRestrictEquivalence e).counitIso.app K
+
+/-- On an affine scheme, every derived object with quasi-coherent cohomology in degrees `≤ n` can be
+represented by a complex with quasi-coherent terms vanishing in degrees `> n`: the truncation
+`τ^{≤ n}` of a complex with quasi-coherent terms has quasi-coherent terms, its term in degree `n`
+being a kernel. -/
+theorem DQCoh.exists_iso_Q_obj_of_isAffine_of_isLE [IsAffine X] {K : DerivedCategory X.Modules}
+    (hK : DQCoh X K) (n : ℤ) [K.IsLE n] :
+    ∃ P : CochainComplex X.Modules ℤ, (∀ i, (P.X i).IsQuasicoherent) ∧ P.IsStrictlyLE n ∧
+      Nonempty (Q.obj P ≅ K) := by
+  obtain ⟨P, hP, ⟨e⟩⟩ := DQCoh.exists_iso_Q_obj_of_isAffine hK
+  have : P.IsLE n := by
+    rw [← isLE_Q_obj_iff]
+    exact TStructure.t.isLE_of_iso e.symm n
+  refine ⟨P.truncLE n, fun i ↦ ?_, inferInstance, ⟨asIso (Q.map (P.ιTruncLE n)) ≪≫ e⟩⟩
+  rcases lt_trichotomy i n with hi | rfl | hi
+  · exact (Scheme.Modules.isQuasicoherent X).prop_of_iso (P.truncLEXIso n i hi).symm (hP i)
+  · exact (Scheme.Modules.isQuasicoherent X).prop_of_iso (P.truncLEXIsoCycles i).symm
+      ((Scheme.Modules.isQuasicoherent X).prop_of_isLimit_kernelFork
+        (P.cyclesIsKernel i (i + 1) (by simp)) (hP i) (hP (i + 1)))
+  · exact (Scheme.Modules.isQuasicoherent X).prop_of_isZero
+      ((P.truncLE n).isZero_of_isStrictlyLE n i hi)
 
 variable (X) [IsAffine X] [HasDerivedCategory.{w'} (ModuleCat.{u} Γ(X, ⊤))]
 

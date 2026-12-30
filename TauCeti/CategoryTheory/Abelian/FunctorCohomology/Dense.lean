@@ -32,6 +32,8 @@ sections, and this coproduct must exist in the universe of `F`.
 
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor`: the inclusion of a dense subfunctor induces
   bijections `Extⁿ(ℤ[Y], F) ≃ Extⁿ(ℤ[U], F)` for all `n`.
+* `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_whiskerRight_of_range`: so does a map of
+  functors injective at every object whose range is dense.
 * `CategoryTheory.isExtEquivFor_of_isDenseFor_annihilatorSubfunctor`: a map whose kernel and
   cokernel have only locally zero sections (with annihilators dense for `F`) is an equivalence.
 * `CategoryTheory.Subfunctor.IsDenseFor.preimage`, `CategoryTheory.Subfunctor.IsDenseFor.mono`,
@@ -317,6 +319,17 @@ theorem Subfunctor.IsDenseFor.isExtEquivFor {Y : C ⥤ Type (max u v w)} {U : Su
   (isExtEquivFor_iff_of_shortExact U.shortExact_free).2 fun k ↦
     (localToGlobal_and_subsingleton_ext (k + 1)).1 U
       ((isDenseFor_iff_forall_denseBelow U).1 h _) k k.lt_succ_self
+
+/-- If `ι : Y' ⟶ Y` is injective at every object and its range is dense for `F`, then
+`ℤ[ι] : ℤ[Y'] ⟶ ℤ[Y]` induces bijections on `Ext(-, F)`. -/
+theorem Subfunctor.IsDenseFor.isExtEquivFor_whiskerRight_of_range {Y' Y : C ⥤ Type (max u v w)}
+    (ι : Y' ⟶ Y) (hι : ∀ A, Function.Injective (ι.app A))
+    (h : (Subfunctor.range ι).IsDenseFor.{t} F) :
+    IsExtEquivFor.{t} F (Functor.whiskerRight ι AddCommGrpCat.free) := by
+  have (A : C) : Mono (ι.app A) := (mono_iff_injective _).2 (hι A)
+  have : Mono ι := NatTrans.mono_of_mono_app ι
+  exact (isExtEquivFor_map_iff_of_range_eq
+    ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free) ι rfl).2 h.isExtEquivFor
 
 /-- If the annihilator of every section of `N` is dense for `F`, then `Extᵏ(N, F)` vanishes in
 every degree `k`. -/

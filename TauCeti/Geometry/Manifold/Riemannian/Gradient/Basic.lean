@@ -48,6 +48,8 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
 * `TauCeti.Manifold.sum_norm_mgradient_mul_sq_le`: localizing the energy density along a partition
   of unity by squares, `∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²` when
   `∑ᵢ gᵢ² = 1`.
+* `TauCeti.Manifold.neg_inner_mgradient_sq_mul_le`: the pointwise estimate
+  `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²` behind cutoff arguments.
 * `TauCeti.Manifold.mgradient_eq_zero_iff`: the gradient vanishes exactly where the
   differential does, and `TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv`: it has the same
   length as the differential.
@@ -79,6 +81,8 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   at `p`, of the coordinate differential, up to a factor arbitrarily close to `1`, and
   `TauCeti.Manifold.exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`, its
   coarser form bounding the gradient by a fixed multiple of the plain coordinate differential.
+* `exists_eventually_norm_mgradient_sub_le_mul_norm_fderiv_comp_extChartAt_symm_sub`: the same
+  bound for the difference of the gradients of two functions.
 * `TauCeti.Manifold.eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient`: the
   sharp form of the first comparison, bounding the length of the coordinate differential, for the
   metric at `p`, by the length of the gradient up to a factor arbitrarily close to `1`.
@@ -335,6 +339,26 @@ theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M →
         simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hsum]
         ring
 
+/-- **The pointwise estimate behind the cutoff argument**: `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²`. It is the
+inequality `0 ≤ |χ ∇a + a ∇χ|²`. -/
+theorem neg_inner_mgradient_sq_mul_le {χ a : M → ℝ} (hχ : MDifferentiableAt I 𝓘(ℝ) χ x) :
+    -inner ℝ (mgradient I ((fun y ↦ χ y ^ 2) * a) x) (mgradient I a x) ≤
+      ‖mgradient I χ x‖ ^ 2 * a x ^ 2 := by
+  by_cases ha : MDifferentiableAt I 𝓘(ℝ) a x
+  · have hsq := real_inner_self_nonneg (x := χ x • mgradient I a x + a x • mgradient I χ x)
+    have hgrad : mgradient I ((fun y ↦ χ y ^ 2) * a) x = χ x ^ 2 • mgradient I a x +
+        a x • (2 * χ x) • mgradient I χ x := by
+      rw [← hχ.mgradient_sq_apply]
+      exact mgradient_mul_apply (hχ.pow 2) ha
+    rw [hgrad]
+    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      real_inner_comm (mgradient I a x) (mgradient I χ x), real_inner_self_eq_norm_sq,
+      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at hsq ⊢
+    linarith
+  · rw [mgradient_eq_zero_iff.2 (mvfderiv_zero_of_not_mdifferentiableAt ha), inner_zero_right,
+      neg_zero]
+    positivity
+
 /-- The gradient commutes with multiplication by a real constant. -/
 @[simp]
 theorem mgradient_smul (c : ℝ) :
@@ -371,6 +395,26 @@ theorem mgradient_const_sub (a : ℝ) : mgradient I (fun y ↦ a - f y) x = -mgr
       hf (by simpa [Pi.sub_def] using (mdifferentiableAt_const (c := a)).sub h)
     simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hf,
       mfderiv_zero_of_not_mdifferentiableAt hf']
+
+/-- The gradient is subtractive at a point where both functions are differentiable. -/
+theorem _root_.MDifferentiableAt.mgradient_sub_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+    (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
+    mgradient I (f - g) x = mgradient I f x - mgradient I g x := by
+  rw [sub_eq_add_neg f g, mgradient_add_apply hf hg.neg, mgradient_neg, sub_eq_add_neg]
+
+/-- The gradient is subtractive on differentiable functions. -/
+theorem _root_.MDifferentiable.mgradient_sub {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
+    (hg : MDifferentiable I 𝓘(ℝ) g) :
+    mgradient I (f - g) = mgradient I f - mgradient I g :=
+  funext fun x ↦ (hf x).mgradient_sub_apply (hg x)
+
+/-- The gradient of a finite sum of functions differentiable at `x` is the sum of their
+gradients. -/
+theorem _root_.Finset.mgradient_sum {ι : Type*} (s : Finset ι) {u : ι → M → ℝ}
+    (hu : ∀ i ∈ s, MDifferentiableAt I 𝓘(ℝ) (u i) x) :
+    mgradient I (fun y ↦ ∑ i ∈ s, u i y) x = ∑ i ∈ s, mgradient I (u i) x := by
+  simp only [mgradient, TauCeti.mvfderiv_fun_sum hu]
+  exact map_sum (rieszDual (I := I) x).toLinearEquiv _ _
 
 /-- **Reversing time in a negative gradient trajectory.** If `γ` is an integral curve of `-grad f`,
 then `t ↦ γ (-t)` is an integral curve of `-grad (-f)`. -/
@@ -714,6 +758,29 @@ theorem exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm
   gcongr
   rw [mul_comm]
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; linarith)
+
+/-- **The difference of two gradients is controlled by the difference of the differentials in a
+chart.** For a continuous metric, near `p` the Riemannian distance between the gradients of `f` and
+`g` is at most a fixed multiple, independent of `f` and `g`, of the operator norm of the difference
+of their coordinate differentials in the extended chart at `p`. -/
+theorem exists_eventually_norm_mgradient_sub_le_mul_norm_fderiv_comp_extChartAt_symm_sub
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (p : M) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 p, ∀ f g : M → ℝ,
+      DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) →
+      DifferentiableAt ℝ (g ∘ (extChartAt I p).symm) (extChartAt I p y) →
+      ‖mgradient I f y - mgradient I g y‖ ≤
+        C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) -
+          fderiv ℝ (g ∘ (extChartAt I p).symm) (extChartAt I p y)‖ := by
+  obtain ⟨C, hC, h⟩ :=
+    exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [h, chart_source_mem_nhds H p] with y hy hys f g hf hg
+  have hmd {u : M → ℝ} (hu : DifferentiableAt ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p y)) :
+      MDifferentiableAt I 𝓘(ℝ) u y :=
+    (mdifferentiableAt_iff_source_of_mem_source hys).2
+      hu.mdifferentiableAt.mdifferentiableWithinAt
+  have hfg := hy (f - g) (hf.sub hg)
+  rwa [Pi.sub_comp, fderiv_sub hf hg, (hmd hf).mgradient_sub_apply (hmd hg)] at hfg
 
 /-- **Every tangent vector is a gradient.** On a finite-dimensional Hausdorff smooth manifold with a
 Riemannian metric, every tangent vector `w` at `x` is the gradient at `x` of a smooth function. -/

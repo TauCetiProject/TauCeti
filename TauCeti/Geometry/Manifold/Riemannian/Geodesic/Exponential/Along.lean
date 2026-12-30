@@ -17,14 +17,17 @@ import TauCeti.Topology.VectorBundle.Smul
 /-!
 # The exponential map along a vector field over a map
 
-Let `N` be a boundaryless Riemannian manifold, `f : M → N` a map and `ν` a vector field along `f`,
+Let `N` be a Riemannian manifold, `f : M → N` a map and `ν` a vector field along `f`,
 `ν x ∈ T_{f x} N`. This file studies the map
 
 `E (x, r) = exp_{f x} (r ν x)`, `(x, r) ∈ M × ℝ`
 
-(`TauCeti.Manifold.riemannianExpAlong`), defined on the open set of the `(x, r)` for which `r ν x`
-is in the domain of the exponential map (`TauCeti.Manifold.riemannianExpAlongDomain`), which
-contains `M × {0}`. When `f` is the inclusion of a hypersurface and `ν` a unit normal field, `E` is
+(`TauCeti.Manifold.riemannianExpAlong`). Its domain consists of those `(x, r)` for which `r ν x`
+is in the domain of the exponential map (`TauCeti.Manifold.riemannianExpAlongDomain`). It contains
+`M × {0}`, where `E (x, 0) = f x` even if `N` has boundary or is not Hausdorff.
+
+Now suppose `N` is Hausdorff and boundaryless. For a hypersurface with inclusion `f` and unit
+normal field `ν`, `E` is
 the normal exponential of the hypersurface, whose restriction to a neighbourhood of `M × {0}` gives
 the Fermi coordinates. When `f` is a curve, `E` is the exponential variation of the curve along `ν`
 (`TauCeti.Manifold.exponentialVariation`) with the parameters swapped.
@@ -119,6 +122,7 @@ theorem riemannianExpAlong_mk (x : M) :
     (fun r ↦ riemannianExpAlong J f ν (x, r)) = maximalGeodesic J N (f x) (ν x) :=
   funext fun r ↦ riemannianExp_smul (f x) (ν x) r
 
+omit [J.Boundaryless] [T2Space N] in
 @[simp]
 theorem riemannianExpAlong_mk_zero (x : M) : riemannianExpAlong J f ν (x, 0) = f x := by
   simp [riemannianExpAlong_def]

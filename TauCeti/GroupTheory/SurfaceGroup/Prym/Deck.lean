@@ -63,6 +63,19 @@ theorem coe_compactPrymDeckRepresentation_apply (hφ : Function.Surjective φ) (
     (compactPrymDeckRepresentation φ R hφ h f : φ.kerCharacters R) =
       φ.kerCharacterConjugationRepresentation R R hφ h f := (rfl)
 
+/-- The deck transformation `φ y` evaluates a compact character at the conjugate `y⁻¹ k y`. -/
+theorem compactPrymDeckRepresentation_apply_image_apply (hφ : Function.Surjective φ)
+    (y : Orientable g n) (f : compactPrymCohomology φ R) (k : φ.ker) :
+    (compactPrymDeckRepresentation φ R hφ (φ y) f : φ.kerCharacters R) (Additive.ofMul k) =
+      (f : φ.kerCharacters R)
+        (Additive.ofMul ⟨y⁻¹ * k * y, φ.normal_ker.conj_mem' _ k.property y⟩) := by
+  rw [coe_compactPrymDeckRepresentation_apply,
+    MonoidHom.kerCharacterConjugationRepresentation_apply_image,
+    Subgroup.characterConjugationRepresentation_apply]
+  congr 2
+  ext
+  simp
+
 /-- The Prym stabilizer action normalizes the deck action by target conjugation. -/
 theorem prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation
     (hφ : Function.Surjective φ) (γ : prymStabilizer φ) (h : H)

@@ -38,6 +38,8 @@ multiplicative.
 * `SimpleGraph.strongPow G k`: the `k`-th strong power, on `Fin k → V`.
 * `SimpleGraph.Iso.strongProdCongr`: isomorphisms of the factors give an isomorphism of strong
   products.
+* `SimpleGraph.Iso.strongPowCongr`: an isomorphism of graphs gives an isomorphism of their strong
+  powers.
 * `SimpleGraph.strongPowAddIso`, `SimpleGraph.strongPowOneIso`, `SimpleGraph.strongPowSuccIso`:
   `strongPow G (a + b) ≃g strongPow G a ⊠ strongPow G b`, `strongPow G 1 ≃g G` and
   `strongPow G (k + 1) ≃g strongPow G k ⊠ G` (splitting off the last letter).
@@ -55,10 +57,14 @@ multiplicative.
   edge.
 * `SimpleGraph.IsIndepSet.strongProd`, `SimpleGraph.indepNum_mul_le_indepNum_strongProd`:
   products of independent sets are independent, so `α(G) α(H) ≤ α(G ⊠ H)`.
+* `SimpleGraph.IsClique.strongProd`, `SimpleGraph.IsClique.image_fst_of_strongProd`,
+  `SimpleGraph.IsClique.image_snd_of_strongProd`: products of cliques are cliques, and the
+  projections of a clique of `G ⊠ H` are cliques.
 * `SimpleGraph.IsIndepSet.image2_append`,
   `SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`: concatenations of independent sets of
   strong powers are independent, so
   `α(strongPow G a) α(strongPow G b) ≤ α(strongPow G (a + b))`.
+* `SimpleGraph.indepNum_strongPow_le_natCard_pow`: `α(strongPow G k) ≤ nᵏ` on `n` vertices.
 
 ## References
 
@@ -214,6 +220,26 @@ theorem indepNum_mul_le_indepNum_strongProd [Finite V] [Finite W] :
   rw [coe_product]
   exact hs.isIndepSet.strongProd ht.isIndepSet
 
+/-! ### Cliques -/
+
+/-- The product of a clique of `G` and a clique of `H` is a clique of `G ⊠ H`. -/
+theorem IsClique.strongProd {s : Set V} {t : Set W} (hs : G.IsClique s) (ht : H.IsClique t) :
+    (G ⊠ H).IsClique (s ×ˢ t) := fun _ hx _ hy hxy =>
+  strongProd_adj.2
+    ⟨hxy, or_iff_not_imp_left.2 (hs hx.1 hy.1), or_iff_not_imp_left.2 (ht hx.2 hy.2)⟩
+
+/-- The first projection of a clique of `G ⊠ H` is a clique of `G`. -/
+theorem IsClique.image_fst_of_strongProd {s : Set (V × W)} (hs : (G ⊠ H).IsClique s) :
+    G.IsClique (Prod.fst '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  exact (strongProd_adj.1 (hs hx hy fun h => hxy (congrArg _ h))).2.1.resolve_left hxy
+
+/-- The second projection of a clique of `G ⊠ H` is a clique of `H`. -/
+theorem IsClique.image_snd_of_strongProd {s : Set (V × W)} (hs : (G ⊠ H).IsClique s) :
+    H.IsClique (Prod.snd '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  exact (strongProd_adj.1 (hs hx hy fun h => hxy (congrArg _ h))).2.2.resolve_left hxy
+
 /-! ### Strong powers -/
 
 /-- The `k`-th strong power of `G`, on words `Fin k → V`: distinct words `x` and `y` are adjacent
@@ -261,6 +287,24 @@ theorem strongPow_bot (k : ℕ) : (⊥ : SimpleGraph V).strongPow k = ⊥ := by
 /-- Each strong power is monotone in the graph. -/
 theorem strongPow_mono (hG : G ≤ G₂) (k : ℕ) : G.strongPow k ≤ G₂.strongPow k :=
   fun _ _ h => ⟨h.1, fun i => (h.2 i).imp_right (@hG _ _)⟩
+
+/-- An isomorphism of graphs gives an isomorphism of their strong powers, by applying it to every
+letter of a word. -/
+def Iso.strongPowCongr (e : G ≃g G') (k : ℕ) : G.strongPow k ≃g G'.strongPow k where
+  toEquiv := Equiv.piCongrRight fun _ => e.toEquiv
+  map_rel_iff' {x y} := by
+    simp only [strongPow_adj, (Equiv.injective _).ne_iff, Equiv.piCongrRight_apply, Pi.map_apply,
+      RelIso.coe_fn_toEquiv, Iso.map_adj_iff, EmbeddingLike.apply_eq_iff_eq]
+
+@[simp]
+theorem Iso.strongPowCongr_apply (e : G ≃g G') (k : ℕ) (x : Fin k → V) :
+    e.strongPowCongr k x = fun i => e (x i) :=
+  (rfl)
+
+@[simp]
+theorem Iso.strongPowCongr_symm_apply (e : G ≃g G') (k : ℕ) (x : Fin k → V') :
+    (e.strongPowCongr k).symm x = fun i => e.symm (x i) :=
+  (rfl)
 
 variable (G) in
 /-- The strong power `strongPow G (a + b)` is the strong product of `strongPow G a` and
@@ -337,5 +381,13 @@ products, transported along `strongPowAddIso`. -/
 theorem indepNum_mul_le_indepNum_strongPow_add [Finite V] (a b : ℕ) :
     (G.strongPow a).indepNum * (G.strongPow b).indepNum ≤ (G.strongPow (a + b)).indepNum :=
   indepNum_mul_le_indepNum_strongProd.trans_eq (indepNum_congr (G.strongPowAddIso a b)).symm
+
+variable (G) in
+/-- The independence number of the `k`-th strong power is at most `nᵏ`, with `n = Nat.card V`:
+there are `nᵏ` words of length `k`. -/
+theorem indepNum_strongPow_le_natCard_pow [Finite V] (k : ℕ) :
+    (G.strongPow k).indepNum ≤ Nat.card V ^ k := by
+  rw [← cliqueNum_compl]
+  exact (cliqueNum_le_natCard _).trans_eq (by rw [Nat.card_fun, Nat.card_fin])
 
 end SimpleGraph

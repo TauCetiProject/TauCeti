@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Artin.Map
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import Mathlib.Algebra.Order.Ring.Abs
 import TauCeti.RingTheory.Norm.Complex
@@ -22,7 +22,7 @@ through the reciprocity norm) send `x` to an element of Weil norm `|x|_v`, the n
 absolute value; they belong to the geometric normalization of reciprocity. The
 arithmetic normalization, the one of the nonarchimedean Artin map `weilArtinMap`, composes them
 with `x ↦ x⁻¹`: `WeilGroupComplex.localWeilArtinEquiv` and `WeilGroupReal.localWeilArtinEquiv`
-(in `TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap`). For these the Weil
+(in `TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Artin.Map`). For these the Weil
 norm of the Artin symbol of `x` is the inverse `|x|_v⁻¹` of the normalized absolute value, `|x|²`
 at `ℂ` and `|x|` at `ℝ`, as at every nonarchimedean place
 (`coe_weilAbsNormAbelianization_weilArtinMap`).

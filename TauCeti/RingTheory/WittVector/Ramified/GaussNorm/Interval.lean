@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
 
-import Mathlib.Analysis.Convex.Segment
+import Mathlib.Analysis.MeanInequalities
 
 /-!
 # Gauss norms on ramified Witt vectors for a compact interval of exponents
@@ -41,6 +42,11 @@ power-multiplicative.
 
 * `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_mul_rpow_of_add_eq_one`: log-convexity in the
   exponent.
+* `TauCeti.RamifiedWittVector.convexOn_gaussNorm`: convexity in the exponent, and hence continuity
+  on open sets of exponents.
+* `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
+  that is controlled at smaller exponents and one that is controlled at larger exponents. The
+  threshold `δ` between the coordinates of the two parts can be chosen.
 * `TauCeti.RamifiedWittVector.isGreatest_gaussSeminormIcc`: the seminorm for `[r, s]` is the
   largest of the Gauss norms for the exponents in `[r, s]`.
 * `TauCeti.RamifiedWittVector.gaussSeminormIcc_inclusion_le`: restriction to a smaller interval is
@@ -54,7 +60,7 @@ power-multiplicative.
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), Chapter 1.
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §5.1 and §5.2.
+  §5.1 and §5.2. Lemma 5.2.9 there splits by the size of the coordinates.
 -/
 
 public section
@@ -133,7 +139,85 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
     gaussNorm f c ρ x ≤ max (gaussNorm f c r x) (gaussNorm f c s x) :=
   gaussNorm_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
 
+/-- **The Gauss norm is convex in the exponent** on every convex set `S` of exponents `ρ ≥ 0` for
+which the Gauss norms of the vector are finite. The sign of `c` does not matter, because the terms
+in which `c ^ n` is negative do not contribute to the supremum. In particular, the Gauss norm is
+continuous in the exponent if `S` is open (`ConvexOn.continuousOn`). -/
+theorem convexOn_gaussNorm {S : Set ℝ} (hS : Convex ℝ S) (hS0 : S ⊆ Ici 0) (hf : ∀ a, 0 ≤ f a)
+    (hx : ∀ ρ ∈ S, HasGaussNorm f c ρ x) : ConvexOn ℝ S (gaussNorm f c · x) := by
+  refine ⟨hS, fun r hr s hs a b ha hb hab ↦ gaussNorm_le fun n ↦ ?_⟩
+  rcases lt_or_ge (c ^ n) 0 with hcn | hcn
+  · have hG (ρ : ℝ) : 0 ≤ gaussNorm f c ρ x := gaussNorm_nonneg hf x
+    rw [gaussTerm_def]
+    exact (mul_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg (hf _) _) hcn.le).trans
+      (add_nonneg (smul_nonneg ha (hG r)) (smul_nonneg hb (hG s)))
+  -- We may replace `c` by `|c|`. Then the terms are log-affine, hence convex.
+  have habs (ρ : ℝ) : gaussTerm f c ρ x n = gaussTerm f |c| ρ x n := by
+    rw [gaussTerm_def, gaussTerm_def, ← abs_pow, abs_of_nonneg hcn]
+  calc gaussTerm f c (a • r + b • s) x n
+      = gaussTerm f |c| r x n ^ a * gaussTerm f |c| s x n ^ b := by
+        rw [habs, smul_eq_mul, smul_eq_mul]
+        exact gaussTerm_eq_rpow_mul_rpow_of_add_eq_one hf (abs_nonneg c) (hS0 hr) (hS0 hs) ha hb
+          hab x n
+    _ ≤ a * gaussTerm f |c| r x n + b * gaussTerm f |c| s x n :=
+        Real.geom_mean_le_arith_mean2_weighted ha hb (gaussTerm_nonneg hf (abs_nonneg c) x n)
+          (gaussTerm_nonneg hf (abs_nonneg c) x n) hab
+    _ ≤ a • gaussNorm f c r x + b • gaussNorm f c s x := by
+        rw [← habs, ← habs, smul_eq_mul, smul_eq_mul]
+        gcongr
+        exacts [(hx r hr).gaussTerm_le n, (hx s hs).gaussTerm_le n]
+
 end Convexity
+
+/-! ### Splitting into parts for smaller and larger exponents -/
+
+/-- **Splitting a ramified Witt vector into parts for smaller and larger exponents.** Let `δ > 0`.
+Every `x` is a sum `u + v` such that for `0 < ρ ≤ σ` the terms of the Gauss norm of `u` for `ρ` are
+at most `δ ^ (ρ - σ)` times those of `x` for `σ`, and the terms for `v` and `σ` are at most
+`δ ^ (σ - ρ)` times those of `x` for `ρ`.
+
+For `δ = 1`, a vector that is small on the circle with exponent `s` is the sum of one that is small
+for all exponents at most `s` and one that is small for all exponents at least `s`. For `δ < 1`, the
+second part decays exponentially as the exponent grows, at the cost of a constant factor in the
+bound of the first part. -/
+theorem exists_add_eq_forall_gaussTerm_le [Finite (ResidueField O)]
+    [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] [CommRing A]
+    [Algebra O A] {f : A → ℝ} (hf : ∀ a, 0 ≤ f a) (hf0 : f 0 = 0) {δ : ℝ} (hδ : 0 < δ) (x : W A) :
+    ∃ u v : W A, u + v = x ∧ ∀ {c ρ σ : ℝ}, 0 ≤ c → 0 < ρ → ρ ≤ σ → ∀ n,
+      gaussTerm f c ρ u n ≤ δ ^ (ρ - σ) * gaussTerm f c σ x n ∧
+        gaussTerm f c σ v n ≤ δ ^ (σ - ρ) * gaussTerm f c ρ x n := by
+  classical
+  -- `u` has the coordinates of `x` with `f(xₙ) ≥ δ ^ qⁿ`, and `v` has the others.
+  refine ⟨mk fun n ↦ if δ ^ q ^ n ≤ f (x.coeff n) then x.coeff n else 0,
+    mk fun n ↦ if δ ^ q ^ n ≤ f (x.coeff n) then 0 else x.coeff n, ?_,
+    fun {c ρ σ} hc hρ hρσ n ↦ ?_⟩
+  · ext n
+    rw [coeff_add_of_disjoint _ _ fun n ↦ by simp only; split_ifs <;> simp]
+    simp only
+    split_ifs <;> simp
+  · have hq : (0 : ℝ) < (q : ℝ) ^ n := pow_pos (Nat.cast_pos.2 Nat.card_pos) n
+    have hzero {τ : ℝ} (hτ : 0 < τ) : f 0 ^ (τ / (q : ℝ) ^ n) = 0 := by
+      rw [hf0, Real.zero_rpow (by positivity)]
+    have h0 := hf (x.coeff n)
+    -- The factor is the power of the threshold `δ ^ qⁿ` for the difference of the exponents.
+    have hδq (τ : ℝ) : δ ^ τ = (δ ^ q ^ n) ^ (τ / (q : ℝ) ^ n) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hδ.le, Nat.cast_pow, mul_div_cancel₀ _ hq.ne']
+    have hdiv : 0 ≤ (σ - ρ) / (q : ℝ) ^ n := div_nonneg (sub_nonneg.2 hρσ) hq.le
+    simp only [gaussTerm_def, ← mul_assoc]
+    constructor <;> gcongr ?_ * _ <;> split_ifs with h
+    · have hx := (pow_pos hδ _).trans_le h
+      rw [hδq, show ρ / (q : ℝ) ^ n = (ρ - σ) / (q : ℝ) ^ n + σ / (q : ℝ) ^ n by ring,
+        Real.rpow_add hx]
+      gcongr ?_ * _
+      exact Real.rpow_le_rpow_of_nonpos (pow_pos hδ _) h (by rw [← neg_sub, neg_div]; linarith)
+    · rw [hzero hρ]
+      positivity
+    · rw [hzero (hρ.trans_le hρσ)]
+      positivity
+    · rw [hδq, show σ / (q : ℝ) ^ n = (σ - ρ) / (q : ℝ) ^ n + ρ / (q : ℝ) ^ n by ring,
+        Real.rpow_add_of_nonneg h0 hdiv (by positivity)]
+      gcongr
+      exact (not_le.1 h).le
 
 /-! ### The seminorm for a compact interval -/
 

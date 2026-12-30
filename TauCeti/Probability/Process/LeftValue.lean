@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 
 /-!
 # The left value of a process at a random time
@@ -43,11 +47,17 @@ also takes the value `0` of the empty suprema at the times `s ≥ t` into accoun
   `A_t ∨ 0`, `t < τ`.
 * `TauCeti.leftValue_mono`, `TauCeti.leftValue_mono_right`, `TauCeti.leftValue_const_mul`: `A_{τ-}`
   is monotone in `A` and in `τ`, and positively homogeneous in `A`.
+* `TauCeti.ofReal_le_leftValue_const_mul_one_add`: if `A_⊥ ≥ 0` and `c ≥ 0`, the left value of
+  `c (1 + A)` at a time `τ > ⊥` is at least `c`.
 * `Monotone.leftValue_eq_ofReal_leftLim`, `Monotone.leftValue_eq_ofReal_of_covBy`: for a
   nondecreasing path, the left value is the positive part of the left limit, or of the value at the
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.measurable_leftValue`: if `A` has measurable values and right-continuous paths and `τ` is
+  measurable, then `ω ↦ A_{τ-}(ω)` is measurable.
+* `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue`: the Stieltjes measure of a
+  path with `A_⊥ ≥ 0` gives mass at most `A_{τ-}` to `(⊥, τ)`.
 * `TauCeti.le_add_iSup_jump_of_le_hittingAfter`: up to and including the hitting time of `[c, ∞]`, a
   path is at most `c` plus its largest jump.
 * `Monotone.ofReal_sub_iSup_ofReal_le`: the jump of the positive part of a nondecreasing real path
@@ -64,6 +74,9 @@ The definition of `leftValue` and the statements of `le_leftValue`, `leftValue_l
 (https://github.com/RemyDegenne/brownian-motion, commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
 Apache 2.0, Copyright (c) 2026 Rémy Degenne): file `BrownianMotion/Integral/ControlProcess.lean`
 by Rémy Degenne. Here `leftValue_mono` only compares the processes before `τ`.
+The statement of `measurable_leftValue` is adapted from the file
+`BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne at the same commit, where `τ` is a
+stopping time; the proof is different.
 -/
 
 public section
@@ -116,6 +129,16 @@ theorem leftValue_const_mul {c : ℝ} (hc : 0 ≤ c) :
 @[simp]
 theorem leftValue_of_eq_bot [OrderBot ι] (h : τ ω = ⊥) : leftValue A τ ω = 0 := by
   simp [leftValue_def, h]
+
+/-- If `A_⊥ ≥ 0` and `c ≥ 0`, the left value of `c (1 + A)` at every time `τ > ⊥` is at least
+`c`. -/
+theorem ofReal_le_leftValue_const_mul_one_add [OrderBot ι] {c : ℝ} (hc : 0 ≤ c) (hA : 0 ≤ A ⊥ ω)
+    (hτ : ⊥ < τ ω) : ENNReal.ofReal c ≤ leftValue (fun t ω ↦ c * (1 + A t ω)) τ ω :=
+  calc ENNReal.ofReal c
+      ≤ ENNReal.ofReal (c * (1 + A ⊥ ω)) :=
+        ENNReal.ofReal_le_ofReal (le_mul_of_one_le_right hc (le_add_of_nonneg_right hA))
+    _ ≤ leftValue (fun t ω ↦ c * (1 + A t ω)) τ ω :=
+        le_leftValue (A := fun t ω ↦ c * (1 + A t ω)) hτ
 
 /-- The jump of the positive part of a nondecreasing real path is at most the positive part of its
 jump. -/
@@ -184,5 +207,39 @@ theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {c : ℝ≥0
       add_le_add (iSup₂_le hlt) (le_iSup₂_of_le u huT le_rfl)
 
 end HittingTime
+
+section Measurability
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {A : ι → Ω → ℝ} {τ : Ω → WithTop ι}
+
+/-- If `A` has measurable values and right-continuous paths, its left value at a measurable random
+time, for instance at a stopping time, is measurable. -/
+@[fun_prop]
+theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) :
+    Measurable (leftValue A τ) := by
+  simp_rw [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
+  exact MeasureTheory.measurable_iSup_lt (fun t ↦ (hA t).ennreal_ofReal)
+    (fun ω t _ ↦ ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt (hA_rc ω t))
+    fun _ ↦ measurableSet_lt measurable_const hτ
+
+end Measurability
+
+section Stieltjes
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {A : ι → Ω → ℝ} {ω : Ω}
+
+/-- If the path of `A` is nonnegative at `⊥`, its Stieltjes measure gives mass at most the left
+value `A_{τ-}` to the times strictly between `⊥` and `τ`. The path need not be monotone or
+right-continuous: its Stieltjes measure is `0` if it is not. -/
+theorem stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue (hA : 0 ≤ A ⊥ ω)
+    (τ : Ω → WithTop ι) :
+    stieltjesMeasureOfMono (A · ω) {s | ⊥ < s ∧ (s : WithTop ι) < τ ω} ≤ leftValue A τ ω :=
+  (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le (A · ω) (τ ω)).trans <| iSup₂_le fun _ ht ↦
+    (ENNReal.ofReal_le_ofReal (sub_le_self _ hA)).trans (le_leftValue ht)
+
+end Stieltjes
 
 end TauCeti

@@ -37,6 +37,14 @@ reversed flow.
   `TauCeti.MorseBottChart.negativeCoord`. The stable subspace of a Morse chart, where the
   coordinates of negative weight vanish, is `TauCeti.MorseBottChart.stableSubspace`, of dimension
   `n - k`.
+* `TauCeti.MorseChart.contMDiffAt_toChart_symm_negativeExtend` and
+  `TauCeti.MorseChart.mfderiv_toChart_mfderiv_toChart_symm_negativeExtend`: the parametrization
+  `c ↦ φ⁻¹ (φ.negativeExtend c)` of the disc of the coordinates of negative weight is smooth, and
+  its derivative read in the chart is `negativeExtend`.
+* `TauCeti.MorseChart.positivePart`: the projection onto the coordinates of positive weight, whose
+  kernel is the unstable disc.
+* `TauCeti.MorseChart.heightNegativeCoord`: the height and the coordinates of negative weight,
+  `z ↦ (Q z, z₋)`, for the quadratic normal form `Q`.
 * `TauCeti.MorseChart.exp_neg_smul_coord_symm_linearFlow`: the linear flow, rescaled by `e^{-s}`,
   is the projection onto the coordinates of negative weight plus `e^{-2s}` times its complement.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet_flow`: the slice charts of `W^s(x)`
@@ -45,6 +53,8 @@ reversed flow.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet` and
   `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_unstableSet`: slice charts for `W^s(x)` and,
   for a Morse function, `W^u(x)`, onto subspaces of dimensions `n - k` and `k`.
+* `TauCeti.IsAdaptedPseudoGradient.mem_unstableSet_iff_of_norm_coord_lt`: for a Morse function, on
+  a cube depending only on the chart, `W^u(x)` is the coordinate subspace of the negative weights.
 * `TauCeti.IsAdaptedPseudoGradient.isOpen_stableSet_of_manifoldMorseIndex_eq_zero` and
   `TauCeti.IsAdaptedPseudoGradient.isOpen_unstableSet_of_manifoldMorseIndex_eq_finrank`: `W^s(x)`
   is open when `x` has index `0`, and `W^u(x)` when `x` has index `n`.
@@ -165,6 +175,19 @@ theorem negativeCoord_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
   funext i
   rw [φ.negativeCoord_apply, coord_negativeExtend_of_weight_neg]
 
+/-- The coordinates of `φ.negativeExtend c` have the norm of `c`. -/
+@[simp]
+theorem norm_coord_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
+    ‖φ.coord (φ.negativeExtend c)‖ = ‖c‖ := by
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg c)).2 fun i ↦ ?_)
+    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
+  · by_cases hi : φ.weight i < 0
+    · rw [φ.coord_negativeExtend_of_weight_neg c ⟨i, hi⟩]
+      exact norm_le_pi_norm c _
+    · simp [φ.coord_negativeExtend_of_not_weight_neg c hi]
+  · rw [← φ.coord_negativeExtend_of_weight_neg c i]
+    exact norm_le_pi_norm (φ.coord (φ.negativeExtend c)) _
+
 /-- `negativeExtend` is injective. -/
 theorem injective_negativeExtend : Injective φ.negativeExtend :=
   LeftInverse.injective φ.negativeCoord_negativeExtend
@@ -177,6 +200,53 @@ theorem toChart_symm_negativeExtend_ne {c : {i // φ.weight i < 0} → ℝ} (hc 
   have h0 : φ.negativeExtend c = 0 := by
     rw [← φ.toChart.right_inv hT, h, φ.apply_self]
   exact hc (φ.injective_negativeExtend (h0.trans (map_zero _).symm))
+
+/-- A point of the disc of radius `ρ` belongs to the chart, if the coordinate cube of radius `ρ`
+does. -/
+theorem negativeExtend_mem_target {ρ : ℝ}
+    (hρ : ∀ z, ‖z‖ ≤ ρ → φ.coord.symm z ∈ φ.toChart.target) {c : {i // φ.weight i < 0} → ℝ}
+    (hc : ‖c‖ ≤ ρ) : φ.negativeExtend c ∈ φ.toChart.target := by
+  simpa using hρ (φ.coord (φ.negativeExtend c)) ((φ.norm_coord_negativeExtend c).trans_le hc)
+
+/-- The parametrization `c ↦ φ⁻¹ (φ.negativeExtend c)` of the disc of the coordinates of negative
+weight is smooth. -/
+theorem contMDiffAt_toChart_symm_negativeExtend {c : {i // φ.weight i < 0} → ℝ}
+    (hc : φ.negativeExtend c ∈ φ.toChart.target) :
+    ContMDiffAt 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) ∞
+      (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c := by
+  have := φ.finiteDimensional
+  exact ((contMDiffOn_symm_of_mem_maximalAtlas φ.mem_maximalAtlas).contMDiffAt
+    (φ.toChart.open_target.mem_nhds hc)).comp c
+      φ.negativeExtend.toContinuousLinearMap.contMDiff.contMDiffAt
+
+/-- Read in the chart, the derivative of the parametrization `c ↦ φ⁻¹ (φ.negativeExtend c)` of the
+disc is `negativeExtend`. -/
+theorem mfderiv_toChart_mfderiv_toChart_symm_negativeExtend {c : {i // φ.weight i < 0} → ℝ}
+    (hc : φ.negativeExtend c ∈ φ.toChart.target) (d : {i // φ.weight i < 0} → ℝ) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart (φ.toChart.symm (φ.negativeExtend c))
+      (mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
+        (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c d) = φ.negativeExtend d := by
+  have := φ.finiteDimensional
+  -- Both derivatives are maps between model spaces, whose tangent spaces are definitionally the
+  -- spaces themselves, so `A.comp B` is a derivative of `negativeExtend` in the sense of
+  -- `HasFDerivAt`.
+  let A : E →L[ℝ] E :=
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart (φ.toChart.symm (φ.negativeExtend c))
+  let B : ({i // φ.weight i < 0} → ℝ) →L[ℝ] E := mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
+    (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c
+  have hcomp : HasMFDerivAt 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) φ.negativeExtend c
+      (A.comp B) := by
+    refine ((φ.mdifferentiableAt_toChart (φ.toChart.map_target hc)).hasMFDerivAt.comp c
+      ((φ.contMDiffAt_toChart_symm_negativeExtend hc).mdifferentiableAt
+        (by simp)).hasMFDerivAt).congr_of_eventuallyEq ?_
+    filter_upwards [φ.negativeExtend.continuous_of_finiteDimensional.continuousAt.eventually_mem
+      (φ.toChart.open_target.mem_nhds hc)] with d hd
+    exact (φ.toChart.right_inv hd).symm
+  have hcomp' : HasFDerivAt φ.negativeExtend (A.comp B) c := hasMFDerivAt_iff_hasFDerivAt.1 hcomp
+  -- Evaluate the equality of derivatives at `d`; `rw` cannot see `A (B d)` as `(A.comp B) d`
+  -- through the retyping of the tangent spaces.
+  exact congrArg (fun L : ({i // φ.weight i < 0} → ℝ) →L[ℝ] E ↦ L d)
+    (hcomp'.unique φ.negativeExtend.toContinuousLinearMap.hasFDerivAt)
 
 /-- A vector whose coordinates of positive weight vanish is recovered from its coordinates of
 negative weight. -/
@@ -197,6 +267,17 @@ theorem linearFlow_coord_negativeExtend (t : ℝ) (c : {i // φ.weight i < 0} �
   · rw [φ.linearFlow_of_weight_eq_neg_one hi]
   · rw [MorseBottChart.linearFlow_apply,
       φ.coord_negativeExtend_of_not_weight_neg c (by rw [hi]; norm_num), mul_zero, mul_zero]
+
+/-- If the open coordinate cube of radius `r` lies in the chart, so does the linear backward orbit
+of a point `φ.negativeExtend c` with `‖c‖ < r`: it is the scaling by `e^{t} ≤ 1`. -/
+theorem coord_symm_linearFlow_coord_negativeExtend_mem_target {r : ℝ}
+    (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target) {c : {i // φ.weight i < 0} → ℝ}
+    (hc : ‖c‖ < r) {t : ℝ} (ht : t ≤ 0) :
+    φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈ φ.toChart.target := by
+  refine hrT _ ?_
+  rw [φ.linearFlow_coord_negativeExtend, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
+    φ.norm_coord_negativeExtend]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ht)).trans_lt hc
 
 /-- **The rescaled linear flow.** Read in the coordinates of a Morse chart, the linear flow for the
 time `s`, multiplied by `e^{-s}`, keeps the coordinates of negative weight and multiplies those of
@@ -275,6 +356,81 @@ theorem stableSubspace_sup_stableSubspace_neg
   intro i hi
   simp [not_lt.2 (neg_neg_iff_pos.1 hi).le]
 
+section Coordinates
+
+/-- The inclusion of the unstable disc is smooth. -/
+theorem contMDiff_negativeExtend :
+    ContMDiff 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) ∞ φ.negativeExtend :=
+  φ.negativeExtend.toContinuousLinearMap.contDiff.contMDiff
+
+variable [FiniteDimensional ℝ E]
+
+/-- The projection of `E` onto the coordinates of positive weight of a Morse chart. Its kernel, the
+space of coordinates of negative weight, is the unstable disc. -/
+noncomputable def positivePart : E →L[ℝ] E :=
+  LinearMap.toContinuousLinearMap (.id - φ.negativeExtend ∘ₗ φ.negativeCoord)
+
+/-- The projection onto the coordinates of positive weight in terms of the other coordinates. -/
+theorem positivePart_apply (z : E) :
+    φ.positivePart z = z - φ.negativeExtend (φ.negativeCoord z) := by
+  simp [positivePart]
+
+/-- The kernel of the projection is cut out by the coordinates of positive weight. -/
+theorem positivePart_eq_zero_iff {z : E} :
+    φ.positivePart z = 0 ↔ ∀ i, ¬φ.weight i < 0 → φ.coord z i = 0 := by
+  rw [φ.positivePart_apply, sub_eq_zero]
+  refine ⟨fun h i hi ↦ ?_, fun h ↦ (φ.negativeExtend_negativeCoord h).symm⟩
+  rw [h, φ.coord_negativeExtend_of_not_weight_neg _ hi]
+
+/-- The projection onto the coordinates of positive weight vanishes on the unstable disc. -/
+@[simp]
+theorem positivePart_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
+    φ.positivePart (φ.negativeExtend c) = 0 := by
+  rw [φ.positivePart_apply, φ.negativeCoord_negativeExtend, sub_self]
+
+/-- The projection onto the unstable disc is smooth. -/
+theorem contDiff_sub_positivePart : ContDiff ℝ ∞ fun z ↦ z - φ.positivePart z :=
+  contDiff_id.sub φ.positivePart.contDiff
+
+/-- On the unstable disc the quadratic normal form is at most `f x`. -/
+theorem quadratic_le_of_positivePart_eq_zero {z : E}
+    (hz : φ.positivePart z = 0) : φ.quadratic z ≤ f x := by
+  rw [φ.quadratic_apply]
+  have := Finset.sum_nonpos (s := Finset.univ) (f := fun i ↦ φ.weight i * φ.coord z i ^ 2)
+    fun i _ ↦ by
+      by_cases hi : φ.weight i < 0
+      · exact mul_nonpos_of_nonpos_of_nonneg hi.le (sq_nonneg _)
+      · simp [φ.positivePart_eq_zero_iff.1 hz i hi]
+  linarith
+
+/-- The coordinates of negative weight are smooth. -/
+theorem contMDiff_negativeCoord :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) ∞ φ.negativeCoord :=
+  φ.negativeCoord.toContinuousLinearMap.contDiff.contMDiff
+
+/-- The norm of a point of the unstable disc is controlled by its norm in `E`. -/
+theorem norm_le_mul_norm_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
+    ‖c‖ ≤ ‖φ.negativeCoord.toContinuousLinearMap‖ * ‖φ.negativeExtend c‖ := by
+  simpa using φ.negativeCoord.toContinuousLinearMap.le_opNorm (φ.negativeExtend c)
+
+/-- The height and the coordinates of negative weight, `z ↦ (Q z, z₋)`, where `Q` is the quadratic
+normal form of `f` in the Morse chart. Near `x`, the points of `W^s(x)` at height `s` are those with
+the value `(s, 0)`. -/
+noncomputable def heightNegativeCoord (z : E) : ℝ × ({i // φ.weight i < 0} → ℝ) :=
+  (φ.quadratic z, φ.negativeCoord z)
+
+/-- The height and the coordinates of negative weight are smooth. -/
+theorem contDiff_heightNegativeCoord : ContDiff ℝ ∞ φ.heightNegativeCoord :=
+  φ.contDiff_quadratic.prodMk (φ.negativeCoord.toContinuousLinearMap.contDiff)
+
+omit [FiniteDimensional ℝ E] in
+/-- The value of the height and the coordinates of negative weight. -/
+@[simp]
+theorem heightNegativeCoord_apply (z : E) :
+    φ.heightNegativeCoord z = (φ.quadratic z, φ.negativeCoord z) := (rfl)
+
+end Coordinates
+
 end MorseChart
 
 namespace IsAdaptedPseudoGradient
@@ -352,6 +508,25 @@ theorem exists_isSliceChart_unstableSet (hX : IsAdaptedPseudoGradient f X)
   have hidx := (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero hx
     ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   exact ⟨L, q, by omega, hpq, hq, hs⟩
+
+/-- **The local unstable set in a Morse chart, on an explicit cube.** Let `X` be linear in the
+Morse chart `φ` at `x`, for a Morse function `f`. A point with small coordinates lies in the
+unstable set `W^u(x)` exactly when its coordinates of positive weight vanish. It is the stable set
+of `-X`, which is linear in the negated chart. -/
+theorem mem_unstableSet_iff_of_norm_coord_lt (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {r : ℝ} (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target) (hf : IsMorse 𝓘(ℝ, E) f)
+    {y : M} (hy : y ∈ φ.toChart.source)
+    (hyr : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1))) :
+    y ∈ hX.flow.unstableSet x ↔ ∀ i, ¬φ.weight i < 0 → φ.coord (φ.toChart y) i = 0 := by
+  have hnd := hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    (mem_criticalPoints_iff_mfderiv_eq_zero.2 φ.mfderiv_self)
+  rw [hX.unstableSet_eq_stableSet_neg hf, (hX.neg hf).mem_stableSet_iff_of_norm_coord_lt
+    (φ.neg hnd) (φ.coord_mfderiv_neg hφ hnd) (r := r) (by simpa using hrT) (by simpa using hy)
+    (by simpa using hyr), ← φ.mem_neg_stableSubspace_iff hnd, MorseBottChart.mem_stableSubspace,
+    φ.neg_toChart]
 
 /-- **The stable manifold of a critical point of index `0` is open.** Its slice charts flatten it
 onto a subspace of full dimension, so it contains the source of a chart around each of its

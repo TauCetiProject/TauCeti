@@ -157,10 +157,8 @@ theorem isGevreyAsymp_unique {k α β ρ : ℝ} (hopen : π / k < β - α) (hρ 
   rw [one_div_one_div] at hflat
   obtain ⟨K, A, hA, hKA⟩ :=
     isExpFlat_iff.1 hflat θ (θ + π / k) (ρ / 2) hαθ hβ (half_pos hρ) (half_lt_self hρ)
-  have hlog : Real.log (ρ / 2) < Real.log ρ := Real.log_lt_log (half_pos hρ) (half_lt_self hρ)
-  have hsub : logSector θ (θ + π / k) (ρ / 2) ⊆ logSector α β ρ := fun ζ hζ ↦ by
-    rw [mem_logSector] at hζ ⊢
-    exact ⟨hζ.1.trans hlog, hαθ.trans hζ.2.1, hζ.2.2.trans hβ⟩
+  have hsub : logSector θ (θ + π / k) (ρ / 2) ⊆ logSector α β ρ :=
+    logSector_subset_logSector hαθ.le hβ.le (half_pos hρ) (half_le_self hρ.le)
   have hzero := watson_lemma hA (hfg.differentiableOn.mono hsub) fun ζ hζ ↦
     hKA ζ (mem_logSector.1 hζ).1.le (Ioo_subset_Icc_self (mem_logSector.1 hζ).2)
   refine hfg.differentiableOn.eqOn_zero_logSector (c := θ + π / k / 2) (T := Real.log (ρ / 2))

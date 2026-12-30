@@ -34,6 +34,7 @@ No inner product instance on the algebraic dual is installed.
 
 ## Main results
 
+* `InnerProductSpace.toDual_eq_innerSL`: `toDual 𝕜 E w = innerSL 𝕜 w`.
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
@@ -64,6 +65,8 @@ No inner product instance on the algebraic dual is installed.
   of that of `B`.
 * `InnerProductSpace.continuousLinearMapOfBilin_smul`: the Riesz operator of `w • B` is
   `conj w` times that of `B`.
+* `InnerProductSpace.adjoint_continuousLinearMapOfBilin_of_eq_star`: the adjoint of the Riesz
+  operator of `B` represents the adjoint form `(u, v) ↦ conj (B v u)`.
 * `InnerProductSpace.adjoint_continuousLinearMapOfBilin`: over `ℝ`, the adjoint of the Riesz
   operator represents the transposed form.
 * `InnerProductSpace.isSelfAdjoint_continuousLinearMapOfBilin` and
@@ -131,10 +134,16 @@ section Complete
 
 variable [CompleteSpace E]
 
+/-- The Riesz isomorphism sends `w` to the functional `innerSL 𝕜 w = ⟪w, ·⟫`. -/
+-- Not a simp lemma: simp lemmas such as `IsCoercive.solutionOfFunctional_toDual` have
+-- `toDual 𝕜 E w` in their left-hand sides.
+theorem toDual_eq_innerSL (w : E) : toDual 𝕜 E w = innerSL 𝕜 w :=
+  ContinuousLinearMap.ext fun v ↦ by rw [toDual_apply_apply, innerSL_apply_apply]
+
 /-- The inverse Riesz isomorphism sends the functional `innerSL 𝕜 w = ⟪w, ·⟫` back to `w`. -/
 @[simp]
 theorem toDual_symm_innerSL (w : E) : (toDual 𝕜 E).symm (innerSL 𝕜 w) = w :=
-  (toDual 𝕜 E).symm_apply_eq.2 (by ext; simp)
+  (toDual 𝕜 E).symm_apply_eq.2 (toDual_eq_innerSL w).symm
 
 /-- The functional `⟪(toDual 𝕜 E).symm q, ·⟫` represented by the inverse Riesz isomorphism is
 `q`. -/
@@ -201,6 +210,16 @@ theorem continuousLinearMapOfBilin_smul (w : 𝕜) (B : E →L⋆[𝕜] E →L[�
     continuousLinearMapOfBilin (w • B) = starRingEnd 𝕜 w • continuousLinearMapOfBilin B :=
   ContinuousLinearMap.comp_smulₛₗ _ _ _
 
+/-- The adjoint of the Fréchet–Riesz operator of a sesquilinear form `B` is the Fréchet–Riesz
+operator of the adjoint form of `B`, the form `B'` with `B' u v = conj (B v u)` for all `u v`. -/
+theorem adjoint_continuousLinearMapOfBilin_of_eq_star {B B' : E →L⋆[𝕜] E →L[𝕜] 𝕜}
+    (h : ∀ u v, B' u v = star (B v u)) :
+    ContinuousLinearMap.adjoint (continuousLinearMapOfBilin B) = continuousLinearMapOfBilin B' := by
+  ext u
+  refine unique_continuousLinearMapOfBilin (B := B') (v := u) fun v ↦ ?_
+  rw [ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm, continuousLinearMapOfBilin_apply,
+    h, RCLike.star_def]
+
 /-- Evaluating functionals at each other's Riesz representatives is conjugate-symmetric:
 `β(α♯) = conj (α(β♯))`. Over `ℝ` this says `β(α♯) = α(β♯)`. -/
 theorem apply_toDual_symm_eq_conj (α β : StrongDual 𝕜 E) :
@@ -254,10 +273,9 @@ form. -/
 @[simp]
 theorem adjoint_continuousLinearMapOfBilin (B : F →L[ℝ] F →L[ℝ] ℝ) :
     ContinuousLinearMap.adjoint (continuousLinearMapOfBilin B) =
-      continuousLinearMapOfBilin B.flip := by
-  refine ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun w v => ?_).symm
-  rw [continuousLinearMapOfBilin_apply, real_inner_comm, continuousLinearMapOfBilin_apply,
-    ContinuousLinearMap.flip_apply]
+      continuousLinearMapOfBilin B.flip :=
+  adjoint_continuousLinearMapOfBilin_of_eq_star fun u v ↦ by
+    rw [ContinuousLinearMap.flip_apply, star_trivial]
 
 /-- The Fréchet–Riesz operator of a symmetric real bilinear form is self-adjoint. -/
 theorem isSelfAdjoint_continuousLinearMapOfBilin {B : F →L[ℝ] F →L[ℝ] ℝ}

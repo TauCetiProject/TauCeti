@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ContinuousMap.CodRestrict
+public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 public import TauCeti.Topology.Homotopy.MappingPath.Fiber
 
 /-!
@@ -18,6 +20,9 @@ maps of mapping-path replacements under the literal endpoint-fibre comparison. T
 identification `TauCeti.MappingPathFiber.compPullbackHomeomorph`
 (`TauCeti.MappingPathFiber.map_eq_comp_compPullbackHomeomorph`), and its fibre over `x` is the
 fibre of `q` over the source point of `x` (`TauCeti.MappingPathFiber.mapFiberHomeomorph`).
+For a subspace `U` containing `k`, the map induced by the inclusions of `f⁻¹(U)` and `U` identifies
+the mapping-path fibre of the restriction `f⁻¹(U) → U` with the points of the mapping-path fibre of
+`f` whose paths stay in `U` (`TauCeti.MappingPathFiber.restrictPreimageHomeomorph`).
 
 A homotopy of commutative squares fixing the chosen target endpoint induces a homotopy of
 these fibre maps, continuous jointly in the homotopy parameter and the entire fibre. Thus the
@@ -92,6 +97,15 @@ theorem map_ofFiber (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a)
   refine Prod.ext rfl ?_
   ext _
   exact hk
+
+/-- Let `φ` be the map of ordinary fibres induced by a commutative square. The inclusions of the
+fibres by constant paths intertwine it with the map of mapping-path fibres. -/
+theorem map_comp_ofFiber (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a)
+    (hk : b k = k') {φ : C(f ⁻¹' {k}, f' ⁻¹' {k'})} (hφ : ∀ x, (φ x : B') = a x) :
+    (map a b h hk).comp (ofFiber f k) = (ofFiber f' k').comp φ := by
+  ext x : 1
+  rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, map_ofFiber]
+  exact congrArg _ (Subtype.ext (hφ x).symm)
 
 /-- The pullback comparison respects the induced map of fixed-end path spaces. -/
 @[simp]
@@ -190,6 +204,66 @@ theorem mapFiberHomeomorph_symm_val (q : C(E, B)) (x : MappingPathFiber f k)
       (Function.Pullback.fst_fstPreimageHomeomorph_symm_apply x e))
 
 end Comp
+
+/-! ### Restriction to a subspace of the target -/
+
+section RestrictPreimage
+
+/-- The homotopy fibre over `k` of the restriction `f⁻¹(U) → U` of `f` is the subspace of the
+homotopy fibre of `f` over `k` made of the points whose paths stay in `U`. The forward map is
+induced by the inclusions of `f⁻¹(U)` and `U`. -/
+def restrictPreimageHomeomorph (f : C(B, K)) {U : Set K} (hk : k ∈ U) :
+    MappingPathFiber (f.restrictPreimage U) ⟨k, hk⟩ ≃ₜ
+      {q : MappingPathFiber f k | ∀ t, q.val.2 t ∈ U} where
+  toFun q := ⟨map (.subtypeVal (f ⁻¹' U)) (.subtypeVal U)
+    (f.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage U).symm rfl q,
+    fun t ↦ (q.val.2 t).property⟩
+  invFun q := ⟨(⟨q.val.val.1, Set.mem_preimage.2 (q.val.property.1 ▸ q.property 0)⟩,
+    q.val.val.2.codRestrict U q.property), Subtype.ext (by simpa using q.val.property.1),
+    Subtype.ext (by simpa using q.val.property.2)⟩
+  left_inv q := Subtype.ext (Prod.ext rfl (ContinuousMap.ext fun t ↦
+    Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ t)))
+  right_inv q := Subtype.ext (Subtype.ext (Prod.ext rfl
+    (ContinuousMap.subtypeVal_comp_codRestrict _ _ _)))
+  continuous_toFun := (map _ _ _ _).continuous.subtype_mk _
+  continuous_invFun := by
+    refine (Continuous.prodMk ?_ ?_).subtype_mk _
+    · exact (continuous_subtypeVal.fst.comp continuous_subtypeVal).subtype_mk _
+    · refine ((ContinuousMap.isEmbedding_postcomp (.subtypeVal U)
+        (by exact Topology.IsEmbedding.subtypeVal)).continuous_iff).2 ?_
+      exact (continuous_subtypeVal.snd.comp continuous_subtypeVal).congr fun q ↦
+        (ContinuousMap.subtypeVal_comp_codRestrict _ _ _).symm
+
+@[simp]
+theorem restrictPreimageHomeomorph_apply_val (f : C(B, K)) {U : Set K} (hk : k ∈ U)
+    (q : MappingPathFiber (f.restrictPreimage U) ⟨k, hk⟩) :
+    (restrictPreimageHomeomorph f hk q).val.val =
+      (q.val.1.val, (ContinuousMap.subtypeVal U).comp q.val.2) :=
+  (rfl)
+
+@[simp]
+theorem coe_restrictPreimageHomeomorph_symm_apply_val_fst (f : C(B, K)) {U : Set K} (hk : k ∈ U)
+    (q : {q : MappingPathFiber f k | ∀ t, q.val.2 t ∈ U}) :
+    (((restrictPreimageHomeomorph f hk).symm q).val.1 : B) = q.val.val.1 :=
+  (rfl)
+
+@[simp]
+theorem coe_restrictPreimageHomeomorph_symm_apply_val_snd_apply (f : C(B, K)) {U : Set K}
+    (hk : k ∈ U) (q : {q : MappingPathFiber f k | ∀ t, q.val.2 t ∈ U}) (t : I) :
+    (((restrictPreimageHomeomorph f hk).symm q).val.2 t : K) = q.val.val.2 t :=
+  ContinuousMap.coe_codRestrict_apply _ _ _ t
+
+/-- The homeomorphism `restrictPreimageHomeomorph f hk` carries the constant-path inclusion of
+the fibre of `f⁻¹(U) → U` over `k` to that of the fibre of `f` over `k`, read through
+`ContinuousMap.preimageSingletonHomeomorphFiber`. -/
+@[simp]
+theorem restrictPreimageHomeomorph_ofFiber (f : C(B, K)) {U : Set K} (hk : k ∈ U)
+    (x : f.restrictPreimage U ⁻¹' {⟨k, hk⟩}) :
+    (restrictPreimageHomeomorph f hk (ofFiber (f.restrictPreimage U) ⟨k, hk⟩ x) :
+      MappingPathFiber f k) = ofFiber f k ((f.preimageSingletonHomeomorphFiber hk).symm x) :=
+  (map_ofFiber _ _ _ _ x).trans (congrArg _ (Subtype.ext (by simp)))
+
+end RestrictPreimage
 
 section Homotopy
 

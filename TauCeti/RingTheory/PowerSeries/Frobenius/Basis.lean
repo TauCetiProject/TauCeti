@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
-import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
@@ -52,6 +51,10 @@ and Hausdorffness for the same ideal.
 ## Main results
 
 * `PowerSeries.frobeniusSubst_eq_expand`: if `p = 0` in `S`, then `φ` is the expansion by `p`.
+* `PowerSeries.natCast_dvd_frobeniusSubst_sub_expand`: over every `R`, `φ` is congruent modulo `p`
+  to the expansion by `p`.
+* `PowerSeries.frobeniusSubst_frobeniusSubst`: the substitutions for `p` and `q` compose to the one
+  for `p * q`.
 * `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
   `R ⧸ p` is the identity.
 * `PowerSeries.map_frobeniusAssembly`: the Frobenius assembly commutes with change of
@@ -118,6 +121,21 @@ theorem frobeniusSubst_C (c : R) : frobeniusSubst R p (C c) = C c :=
 theorem frobeniusSubst_one_add_X : frobeniusSubst R p (1 + X) = (1 + X) ^ p := by
   simp
 
+variable (R) in
+/-- Substituting `(1 + X) ^ 1 - 1 = X` is the identity. -/
+@[simp]
+theorem frobeniusSubst_one : frobeniusSubst R 1 = AlgHom.id R R⟦X⟧ := by
+  ext1 f
+  simp [frobeniusSubst_apply]
+
+/-- The substitutions `X ↦ (1 + X) ^ p - 1` compose by multiplying the exponents. -/
+theorem frobeniusSubst_frobeniusSubst (q : ℕ) (f : R⟦X⟧) :
+    frobeniusSubst R p (frobeniusSubst R q f) = frobeniusSubst R (p * q) f := by
+  rw [frobeniusSubst_apply q, frobeniusSubst_apply p,
+    subst_comp_subst_apply (hasSubst_one_add_X_pow_sub_one q) (hasSubst_one_add_X_pow_sub_one p),
+    ← frobeniusSubst_apply p]
+  simp [frobeniusSubst_apply (p * q), pow_mul]
+
 @[simp]
 theorem constantCoeff_frobeniusSubst (f : R⟦X⟧) :
     constantCoeff (frobeniusSubst R p f) = constantCoeff f := by
@@ -142,23 +160,20 @@ theorem frobeniusSubst_eq_expand [hp : Fact p.Prime] {S : Type*} [CommRing S]
   rw [frobeniusSubst_apply, expand_apply, hr, hp']
   simp
 
+/-- Modulo `p`, the Frobenius substitution is the expansion `g ↦ g (X ^ p)`. -/
+theorem natCast_dvd_frobeniusSubst_sub_expand [hp : Fact p.Prime] (g : R⟦X⟧) :
+    (p : R⟦X⟧) ∣ frobeniusSubst R p g - expand p hp.out.ne_zero g := by
+  rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
+    frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self p), map_expand, sub_self]
+
 /-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
 Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
 theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
     (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
-  have hp := (Fact.out : p.Prime).ne_zero
-  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
-  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
-    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
-      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
-    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
-    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
-    exact h
-  -- Modulo `p`, `φ` is the expansion by `p`.
-  have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
-    rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
-      frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self p), map_expand, sub_self]
-  simpa using dvd_add h₁ h₂
+  have h := natCast_dvd_pow_sub_subst_map p (σ := RingHom.id R)
+    (fun r ↦ by simpa [dvd_sub_comm] using hF r) (hasSubst_one_add_X_pow_sub_one p)
+    (by simpa using natCast_dvd_frobeniusSubst_sub_expand p (X : R⟦X⟧)) g
+  rwa [map_id, id_eq, ← frobeniusSubst_apply] at h
 
 /-! ### The Frobenius scalar algebra -/
 

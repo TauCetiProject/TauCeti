@@ -43,6 +43,8 @@ formalised here.) In degree zero it is restriction of global sections:
   a morphism of short exact sequences.
 * `CategoryTheory.Sheaf.H.map_app_pullback`: a natural transformation `τ : pb ⟶ pb'` applied
   after the pullback along `pb` gives the pullback along `pb'`.
+* `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`: pullback along an endofunctor
+  isomorphic to the identity is the identity, up to the identification `u₀^* G ≅ G`.
 * `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback`: for a morphism of sites, the pullback
   in degree zero is restriction of global sections along the unit of `u^* ⊣ u_*`; before
   evaluation, `CategoryTheory.Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map` describes
@@ -151,6 +153,27 @@ lemma pullback_id (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
 lemma pullback_id_apply (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
     pullback (𝟭 _) (𝟙 _) G n x = x := by
   simp
+
+/-- Pullback along a continuous endofunctor `u₀` isomorphic to the identity, followed by the
+identification `u₀^* G ≅ G`, is the identity on cohomology. -/
+lemma map_sheafPullbackId'_hom_app_pullback {u₀ : C ⥤ C} (e : u₀ ≅ 𝟭 C) [u₀.IsContinuous J J]
+    [(u₀.sheafPushforwardContinuous AddCommGrpCat.{w} J J).IsRightAdjoint] [u₀.Final]
+    [PreservesFiniteLimits (u₀.sheafPullback AddCommGrpCat.{w} J J)]
+    (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
+    H.map ((Functor.sheafPullbackId' e AddCommGrpCat.{w} J).hom.app G) n
+      (pullback (u₀.sheafPullback AddCommGrpCat.{w} J J)
+        (u₀.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J J (of (ULift ℤ))).inv G n x) =
+      x := by
+  -- On the constant sheaf `ℤ`, the identification inverts the comparison used by the pullback.
+  have hc : (u₀.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J J (of (ULift ℤ))).inv ≫
+      (Functor.sheafPullbackId' e AddCommGrpCat.{w} J).hom.app _ = 𝟙 _ := by
+    have he := Functor.sheafPullbackId'_hom_app_constantSheaf e AddCommGrpCat.{w} J
+      (of (ULift ℤ))
+    -- `constantSheaf` is by definition the sheafification of the constant presheaf.
+    change (Functor.sheafPullbackId' e AddCommGrpCat.{w} J).hom.app
+      ((constantSheaf J AddCommGrpCat.{w}).obj _) = _ at he
+    rw [he, ← Functor.sheafPullbackConstantSheafIso_hom, Iso.inv_hom_id]
+  rw [map_app_pullback, hc, pullback_id_apply]
 
 /-- The pullback along a composite of exact functors is the composite of the pullbacks, for the
 composite comparison `ℤ ⟶ pb₂ ℤ ⟶ pb₂ (pb₁ ℤ)`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Closed.Types
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ConstantPoint
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Pullback
@@ -52,6 +53,9 @@ localization instance only propositionally.
 * `CommHopfAlgCat.Hom.loopGrassmannianMap`: the map `Gr_G ⟶ Gr_G'` induced by a homomorphism
   of affine groups `G ⟶ G'`, that is, by a morphism of Hopf algebras `H' ⟶ H`, with the
   equivariance for the actions of loops and its functoriality.
+* `TauCeti.HopfAlgebra.positiveLoopPerm`: the action of `L⁺G(R)` on `Gr_G(R)`.
+* `TauCeti.HopfAlgebra.loopGrassmannianClass x`: the point of `Gr_G` over `R` defined by
+  `x ∈ LG(R)`.
 
 ## Main results
 
@@ -60,11 +64,16 @@ localization instance only propositionally.
 * `TauCeti.HopfAlgebra.loopGrassmannianProjection_app_eq_iff`: two loops have the same class
   exactly when they differ on the right by a positive loop.
 * `TauCeti.HopfAlgebra.isPullback_loopGrassmannianProjection`: `LG × L⁺G ≅ LG ×_{Gr_G} LG`.
+* `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_iff`: a homomorphism of affine groups induces a
+  monomorphism of loop Grassmannians exactly when it detects positive loops.
+* `TauCeti.HopfAlgebra.loopGrassmannianClass_eq_iff`: two loops over `R` have the same class exactly
+  when they differ on the right by a positive loop.
 * `TauCeti.HopfAlgebra.isTerminalLoopGrassmannianSelf`: for the trivial group the quotient is
   terminal.
 
 The nonreduced points of the loop Grassmannian of `𝔾ₘ` are in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`. The compatibility with
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`, and the maps induced by
+isogenies in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny`. The compatibility with
 products of groups and with extension of the base ring is in
 `TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Product` and
 `TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BaseChange`.
@@ -84,7 +93,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.HopfAlgebra
 
-open TauCeti.CategoryTheory
+open TauCeti.CategoryTheory TauCeti.FunctorOfPoints
 
 universe u v
 
@@ -228,6 +237,149 @@ theorem loopGrassmannian_map_smul {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : 
       (loopGroup k H).map f.unop.unop x • (loopGrassmannian k H).obj.map f z :=
   cosetSheaf.map_smul.{u + 1} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) f x z
 
+section PositiveLoops
+
+open scoped LaurentSeries PowerSeries
+
+/-- **The action of positive loops on the loop Grassmannian.** The action of `L⁺G(R)` on `Gr_G(R)`,
+the restriction of the action of `LG(R)` by left translation, as a homomorphism to the
+permutations of `Gr_G(R)`. -/
+def positiveLoopPerm (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
+    WithConv (H →ₐ[k] A.unop.unop⟦X⟧) →* Equiv.Perm ((loopGrassmannian k H).obj.obj A) :=
+  (MulAction.toPermHom ((loopGroup k H).obj A.unop.unop) _).comp
+    ((positiveLoopToLoop k H).app A.unop.unop).hom
+
+variable {k H}
+
+/-- A positive loop acts through the loop it defines. -/
+theorem positiveLoopPerm_apply {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) (z : (loopGrassmannian k H).obj.obj A) :
+    positiveLoopPerm k H A g z = (positiveLoopToLoop k H).app A.unop.unop g • z :=
+  (rfl)
+
+/-- A positive loop `g` sends the class of a loop `x` to the class of `g x`. -/
+@[simp]
+theorem positiveLoopPerm_loopGrassmannianProjection_app {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) (x : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)) :
+    dsimp% positiveLoopPerm k H A g ((loopGrassmannianProjection k H).app A (ULift.up x)) =
+      (loopGrassmannianProjection k H).app A
+        (ULift.up (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * x)) := by
+  rw [← positiveLoopToLoop_app_apply k H A.unop.unop g, positiveLoopPerm_apply]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact smul_loopGrassmannianProjection_app k H A _ x
+
+/-- Positive loops fix the base point. -/
+@[simp]
+theorem positiveLoopPerm_loopGrassmannianBasePoint {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) :
+    positiveLoopPerm k H A g (loopGrassmannianBasePoint k H A) =
+      loopGrassmannianBasePoint k H A := by
+  rw [positiveLoopPerm_apply, smul_loopGrassmannianBasePoint,
+    loopGrassmannianProjection_app_eq_basePoint_iff]
+  exact ⟨g, rfl⟩
+
+/-- The action of positive loops is natural in the coefficient algebra. -/
+@[simp]
+theorem loopGrassmannian_map_positiveLoopPerm {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
+    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) (z : (loopGrassmannian k H).obj.obj A) :
+    (loopGrassmannian k H).obj.map f (positiveLoopPerm k H A g z) =
+      positiveLoopPerm k H B (AlgHom.mapValue (PowerSeries.mapAlgHom f.unop.unop.hom) g)
+        ((loopGrassmannian k H).obj.map f z) := by
+  have h : (loopGroup k H).map f.unop.unop ((positiveLoopToLoop k H).app A.unop.unop g) =
+      (positiveLoopToLoop k H).app B.unop.unop
+        (AlgHom.mapValue (PowerSeries.mapAlgHom f.unop.unop.hom) g) :=
+    -- A term, not `rw`: the group `(positiveLoopGroup k H).obj R` is `WithConv (H →ₐ[k] R⟦X⟧)`
+    -- only after unfolding.
+    (NatTrans.naturality_apply (positiveLoopToLoop k H) f.unop.unop g).symm.trans
+      (congrArg _ (positiveLoopGroup_map_apply k H f.unop.unop g))
+  rw [positiveLoopPerm_apply, positiveLoopPerm_apply, loopGrassmannian_map_smul, h]
+
+/-- Extension of points from the base ring is equivariant for positive loops. -/
+@[simp]
+theorem constPt_positiveLoopPerm (A : CommAlgCat.{u} k) (g : WithConv (H →ₐ[k] k⟦X⟧))
+    (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) :
+    constPt (positiveLoopPerm k H (op (op (.of k k))) g z) A =
+      positiveLoopPerm k H (op (op A))
+        (AlgHom.mapValue (PowerSeries.mapAlgHom (Algebra.ofId k A)) g) (constPt z A) := by
+  let φ : .of k k ⟶ A := CommAlgCat.ofHom (Algebra.ofId k A)
+  rw [constPt_eq_map _ φ, loopGrassmannian_map_positiveLoopPerm, ← constPt_eq_map,
+    Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
+
+variable {R : Type u} [CommRing R] [Algebra k R]
+
+/-- The point of the loop Grassmannian over a commutative `k`-algebra `R` given by a loop
+`x ∈ LG(R)`, the class of `x`. -/
+def loopGrassmannianClass (x : WithConv (H →ₐ[k] R⸨X⸩)) :
+    (loopGrassmannian k H).obj.obj (op (op (.of k R))) :=
+  (loopGrassmannianProjection k H).app (op (op (.of k R))) (ULift.up x)
+
+/-- The class of a loop is its image under the projection `LG ⟶ Gr_G`. -/
+theorem loopGrassmannianClass_def (x : WithConv (H →ₐ[k] R⸨X⸩)) :
+    loopGrassmannianClass x =
+      (loopGrassmannianProjection k H).app (op (op (.of k R))) (ULift.up x) :=
+  (rfl)
+
+/-- Two loops `x`, `y` over `R` have the same class exactly when `x⁻¹ y` is a positive loop, that
+is, its values have no polar part. -/
+theorem loopGrassmannianClass_eq_iff {x y : WithConv (H →ₐ[k] R⸨X⸩)} :
+    loopGrassmannianClass x = loopGrassmannianClass y ↔
+      ∀ h, ∀ n < 0, ((x⁻¹ * y).ofConv h).coeff n = 0 := by
+  rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact (loopGrassmannianProjection_app_eq_iff k H (op (op (.of k R))) x y).trans
+    mem_range_positiveLoopToLoop_app_iff
+
+/-- A positive loop `g` over `R` sends the class of a loop `x` to the class of `g x`. -/
+@[simp]
+theorem positiveLoopPerm_loopGrassmannianClass (g : WithConv (H →ₐ[k] R⟦X⟧))
+    (x : WithConv (H →ₐ[k] R⸨X⸩)) :
+    positiveLoopPerm k H (op (op (.of k R))) g (loopGrassmannianClass x) =
+      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * x) := by
+  rw [loopGrassmannianClass_def, positiveLoopPerm_loopGrassmannianProjection_app,
+    loopGrassmannianClass_def]
+
+/-- The class of the trivial loop is the base point. -/
+@[simp]
+theorem loopGrassmannianClass_one :
+    loopGrassmannianClass (1 : WithConv (H →ₐ[k] R⸨X⸩)) = loopGrassmannianBasePoint k H _ :=
+  -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  (loopGrassmannianClass_def 1).trans (loopGrassmannianProjection_app_one k H _)
+
+/-- The class of a loop over `R` is the base point exactly when the loop is positive. -/
+theorem loopGrassmannianClass_eq_basePoint_iff {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    loopGrassmannianClass g = loopGrassmannianBasePoint k H (op (op (.of k R))) ↔
+      g ∈ ((positiveLoopToLoop k H).app (.of k R)).hom.range := by
+  rw [loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact loopGrassmannianProjection_app_eq_basePoint_iff k H (op (op (.of k R))) g
+
+/-- The extension of the base point is the base point. -/
+@[simp]
+theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
+    constPt (loopGrassmannianBasePoint k H (op (op (.of k k)))) A =
+      loopGrassmannianBasePoint k H (op (op A)) := by
+  let φ : .of k k ⟶ A := CommAlgCat.ofHom (Algebra.ofId k A)
+  rw [constPt_eq_map _ φ, loopGrassmannian_map_basePoint]
+
+/-- The extension of the class of a loop `x` is the class of the image of `x`. -/
+theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    constPt (loopGrassmannianClass x) A =
+      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x) := by
+  -- Terms, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  have h : (loopGroup k H).map (CommAlgCat.ofHom (Algebra.ofId k A)) x =
+      AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
+    (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).trans
+      (by rw [CommAlgCat.hom_ofHom])
+  rw [constPt_def, loopGrassmannianClass_def, loopGrassmannianClass_def, ← h]
+  exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom (Algebra.ofId k A)).op.op x
+
+end PositiveLoops
+
 /-- **The loop Grassmannian of the trivial group is a point.** Every section of `Gr_G` for the
 trivial group, with coordinate Hopf algebra `k`, is the base point. -/
 theorem eq_loopGrassmannianBasePoint_self (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
@@ -319,6 +471,20 @@ theorem loopGrassmannianMap_app_smul (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒ�
         ((loopGrassmannianMap φ).hom.app A z) :=
   cosetSheaf.map_app_smul.{u + 1} (CommAlgCat.fpqcTopology k) (i := positiveLoopToLoopPresheaf k K)
     (i' := positiveLoopToLoopPresheaf k H) _ _ A x z
+
+/-- The induced map is a monomorphism exactly when the homomorphism of affine groups detects
+positive loops, over every coefficient algebra. -/
+theorem mono_loopGrassmannianMap_iff (φ : H ⟶ K) :
+    Mono (loopGrassmannianMap φ) ↔ ∀ (R : CommAlgCat.{u} k) (g : (loopGroup k K).obj R),
+      ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g ∈
+          ((positiveLoopToLoop k H).app R).hom.range →
+        g ∈ ((positiveLoopToLoop k K).app R).hom.range := by
+  have : (CommAlgCat.fpqcTopology k).WEqualsLocallyBijective (Type (max (u + 1) v)) :=
+    CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, v} k
+  exact (cosetSheaf.mono_map_iff.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+    (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H)
+    (isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf k K) _ _).trans
+      ⟨fun h R ↦ h (op (op R)), fun h X ↦ h X.unop.unop⟩
 
 /-- The identity homomorphism induces the identity. -/
 @[simp]

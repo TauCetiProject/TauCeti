@@ -35,6 +35,7 @@ The finite-group properties of the projection are developed in
 * `existsUnique_desc` and `hom_ext`: the affine-target universal property.
 * `projection_specAlgebraMap`: the projection lies over every invariant base ring.
 * `specComap_specAlgebraMap`: so do the contravariant spectrum maps of the action.
+* `specComap_algEquiv`: for the action of the automorphisms of an algebra, `specComap` is `Spec`.
 * `specComap_base_apply`: the point map of a group element is the inverse spectrum action.
 
 ## References
@@ -91,6 +92,14 @@ noncomputable def specComap (g : G) : Spec (CommRingCat.of A) ⟶ Spec (CommRing
 /-- The defining equation for the contravariant spectrum map. -/
 theorem specComap_def (g : G) :
     specComap A G g = Spec.map (CommRingCat.ofHom (MulSemiringAction.toRingHom G A g)) := (rfl)
+
+/-- For the tautological action of the automorphisms of an `R`-algebra `A`, the contravariant
+spectrum map of `g` is `Spec g`. -/
+theorem specComap_algEquiv (R : Type*) [CommSemiring R] [Algebra R A] (g : A ≃ₐ[R] A) :
+    specComap A (A ≃ₐ[R] A) g = Spec.map (CommRingCat.ofHom (g : A →+* A)) := by
+  rw [specComap_def]
+  -- The tautological action of `g` on `A` is evaluation of `g`, by definition.
+  exact congrArg Spec.map (by ext a; exact AlgEquiv.smul_def g a)
 
 /-- Pullback on global sections recovers the ring homomorphism of the action element. -/
 @[simp]

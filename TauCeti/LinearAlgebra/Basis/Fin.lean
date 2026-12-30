@@ -48,7 +48,9 @@ their order
 begin with a vector transverse to a hyperplane of one factor. Similarly, for the unit basis of `R`
 and the coordinate basis of `Fin m → R`, reindexed by `Fin (m + 1)`, prepending the first
 component of each vector to its second gives the coordinate basis of `Fin (m + 1) → R`
-(`Module.Basis.cons_singleton_prod_basisFun_reindex_finOneSumEquivFinSucc`).
+(`Module.Basis.cons_singleton_prod_basisFun_reindex_finOneSumEquivFinSucc`). The product of the
+unit basis of `R` and a basis `b` of `M`, reindexed in this way, is the basis
+`(1, 0), (0, b 0), …` of `R × M` (`Module.Basis.singletonProd`).
 
 A basis indexed by `Fin n × Fin 2`, reindexed by `Fin k` for `n * 2 = k`, lists its vectors in
 the interleaved order (`Module.Basis.coe_reindex_finProdFinEquiv`), as for Darboux bases
@@ -59,6 +61,7 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
 
 * `Module.Basis.mkFinConsOfNotMem`: the basis `v, b 0, …, b (k - 1)` of `V`.
 * `Module.Basis.reindexFinrank`: a basis indexed by `Fin n`, reindexed by `Fin (finrank R M)`.
+* `Module.Basis.singletonProd`: the basis `(1, 0), (0, b 0), …, (0, b (n - 1))` of `R × M`.
 
 ## Main results
 
@@ -66,8 +69,8 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
   respect to a basis beginning with `v` and continuing with `b`, is its determinant with respect
   to `b`.
 * `Module.Basis.det_finCons_ne_zero`: `v` followed by a basis of `W` has nonzero determinant.
-* `Module.Basis.exists_repr_zero_ne_zero`: a nonzero vector has nonzero zeroth coordinate in some
-  basis indexed by `Fin (k + 1)`.
+* `Module.Basis.exists_repr_zero_ne_zero`: a nonzero vector of a free module of rank `k + 1` has
+  nonzero zeroth coordinate in some basis indexed by `Fin (k + 1)`.
 * `Module.Basis.exists_basis_finCons_of_apply_eq_one`: if a linear functional takes the value one
   on `v`, then `v` followed by a basis of its kernel is a basis.
 * `Module.Basis.reindex_finCongr_comp_cast`: a basis reindexed along `finCongr` and precomposed
@@ -87,6 +90,7 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
 * `Module.Basis.cons_singleton_prod_basisFun_reindex_finOneSumEquivFinSucc`: prepending
   the first component of the product of the unit basis and a coordinate basis gives the coordinate
   basis.
+* `Module.Basis.coe_singletonProd`: the vectors of `Module.Basis.singletonProd`.
 * `Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr`,
   `Module.Basis.coe_prod_reindex_finSumFinEquiv_cycleRange`: the product basis beginning with the
   first vector of the first or of the second factor.
@@ -136,6 +140,15 @@ theorem reindexFinrank_apply (b : Basis (Fin n) R M) (i : Fin (finrank R M)) :
 theorem reindexFinrank_repr_apply (b : Basis (Fin n) R M) (v : M) (i : Fin (finrank R M)) :
     b.reindexFinrank.repr v i = b.repr v (finCongr b.finrank_eq_of_fin i) := by
   simp [reindexFinrank]
+
+/-- A nonzero vector of a free module of rank `k + 1` has nonzero zeroth coordinate in some
+basis indexed by `Fin (k + 1)`. -/
+theorem exists_repr_zero_ne_zero [Module.Free R M] {k : ℕ} (hk : finrank R M = k + 1) {v : M}
+    (hv : v ≠ 0) : ∃ b : Basis (Fin (k + 1)) R M, b.repr v 0 ≠ 0 := by
+  have := Module.finite_of_finrank_eq_succ hk
+  let b₀ := Module.finBasisOfFinrankEq R M hk
+  obtain ⟨i₀, hi₀⟩ := not_forall.mp (mt b₀.forall_coord_eq_zero_iff.mp hv)
+  exact ⟨b₀.reindex (Equiv.swap i₀ 0), by simpa using hi₀⟩
 
 end Finrank
 
@@ -206,6 +219,33 @@ theorem cons_singleton_prod_basisFun_reindex_finOneSumEquivFinSucc (i : Fin (m +
   rw [coe_prod_reindex_finOneSumEquivFinSucc]
   funext l
   induction i using Fin.cases <;> induction l using Fin.cases <;> simp [Pi.single_apply]
+
+/-- The basis of `R × M` made of `(1, 0)` followed by the vectors `(0, b i)` of a basis `b` of
+`M`. -/
+def singletonProd (b : Basis (Fin n) R M) : Basis (Fin (n + 1)) R (R × M) :=
+  ((Basis.singleton (Fin 1) R).prod b).reindex (TauCeti.finOneSumEquivFinSucc n)
+
+/-- The basis `b.singletonProd` is the product of the unit basis of `R` and `b`, reindexed. -/
+theorem singletonProd_def (b : Basis (Fin n) R M) :
+    b.singletonProd =
+      ((Basis.singleton (Fin 1) R).prod b).reindex (TauCeti.finOneSumEquivFinSucc n) :=
+  (rfl)
+
+/-- The basis `b.singletonProd` is `(1, 0), (0, b 0), …, (0, b (n - 1))`. -/
+theorem coe_singletonProd (b : Basis (Fin n) R M) :
+    ⇑b.singletonProd = Fin.cons (1, 0) fun j ↦ (0, b j) := by
+  rw [singletonProd_def, coe_prod_reindex_finOneSumEquivFinSucc, singleton_apply]
+
+/-- The first vector of `b.singletonProd` is `(1, 0)`. -/
+@[simp]
+theorem singletonProd_zero (b : Basis (Fin n) R M) : b.singletonProd 0 = (1, 0) := by
+  rw [coe_singletonProd, Fin.cons_zero]
+
+/-- The other vectors of `b.singletonProd` are those of `b`. -/
+@[simp]
+theorem singletonProd_succ (b : Basis (Fin n) R M) (i : Fin n) :
+    b.singletonProd i.succ = (0, b i) := by
+  rw [coe_singletonProd, Fin.cons_succ]
 
 /-- The product basis of `b` and `c` begins with `(b 0, 0)`: reindexed by `Fin (m + n + 1)`, it is
 `(b 0, 0)` followed by `(b 1, 0), …, (b m, 0), (0, c 0), …, (0, c (n - 1))`. -/
@@ -352,16 +392,6 @@ theorem det_finCons_ne_zero (e : Basis (Fin (k + 1)) K V) (b : Basis (Fin k) K W
   have hV : finrank K V = k + 1 := e.finrank_eq_of_fin
   rw [← coe_mkFinConsOfNotMem v b hv hV]
   exact (e.isUnit_det _).ne_zero
-
-/-- A nonzero vector of a finite-dimensional space of dimension `k + 1` has nonzero zeroth
-coordinate in some basis indexed by `Fin (k + 1)`. -/
-theorem exists_repr_zero_ne_zero [FiniteDimensional K V] (hk : finrank K V = k + 1) {v : V}
-    (hv : v ≠ 0) : ∃ b : Basis (Fin (k + 1)) K V, b.repr v 0 ≠ 0 := by
-  let b₀ := Module.finBasisOfFinrankEq K V hk
-  obtain ⟨i₀, hi₀⟩ : ∃ i, b₀.repr v i ≠ 0 := by
-    by_contra! h
-    exact hv (b₀.repr.injective (by ext i; simp [h i]))
-  exact ⟨b₀.reindex (Equiv.swap i₀ 0), by simpa using hi₀⟩
 
 end Field
 

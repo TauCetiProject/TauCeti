@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import Mathlib.Analysis.Complex.PhragmenLindelof
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 
@@ -169,20 +170,16 @@ theorem stirlingRemainder_re_pos {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
     have him : z.im ≠ 0 := by intro h; exact hz0 (by rw [heq, h]; simp)
     rw [heq, norm_inverseStirlingFactor_mul_I him]
     exact sub_lt_self _ (Real.exp_pos _)
-  · refine lt_of_le_of_ne (norm_inverseStirlingFactor_le_one hz) ?_
-    intro heq
-    have hconn : IsPreconnected {w : ℂ | 0 < w.re} :=
-      (convex_halfSpace_re_gt (0 : ℝ)).isPreconnected
-    have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hconn
-      (isOpen_lt continuous_const Complex.continuous_re)
-      diffContOnCl_inverseStirlingFactor.differentiableOn hre
-      (fun w hw ↦ (norm_inverseStirlingFactor_le_one hw.le).trans_eq heq.symm)
-    have h1 := hconst (x := (1 : ℂ)) (by simp)
-    have h1lt : ‖inverseStirlingFactor 1‖ < 1 := by
+  · have h1 : ‖inverseStirlingFactor 1‖ < 1 := by
       rw [norm_inverseStirlingFactor one_mem_slitPlane, Real.exp_lt_one_iff]
       have hpos := stirlingRemainder_ofReal_re_pos (x := 1) zero_lt_one
       norm_num only [Complex.ofReal_one] at hpos
       linarith
-    exact h1lt.ne (h1.trans heq)
+    exact mem_ball_zero_iff.mp <| Complex.mapsTo_ball_of_forall_norm_le
+      (convex_halfSpace_re_gt (0 : ℝ)).isPreconnected
+      (isOpen_lt continuous_const Complex.continuous_re)
+      diffContOnCl_inverseStirlingFactor.differentiableOn
+      (fun w hw ↦ norm_inverseStirlingFactor_le_one (mem_ofPred.mp hw).le) (c := 1) (by simp)
+      (mem_ball_zero_iff.mpr h1) hre
 
 end TauCeti

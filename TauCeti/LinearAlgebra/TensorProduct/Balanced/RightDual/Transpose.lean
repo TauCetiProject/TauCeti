@@ -125,6 +125,14 @@ theorem rightDualHomEquivBase_tmul (m : M) (x : X) (p : F) :
     congr_tmul _ _ (fun a m ↦ (unopDualEvalEquiv D M).map_smul (op a) m) (fun _ _ ↦ rfl)]
   simp
 
+/-- The ground-linear tensor–Hom comparison is natural in the left module. -/
+theorem rightDualHomEquivBase_naturality {X' : Type*} [AddCommGroup X'] [Module k X'] [Module D X']
+    [IsScalarTower k D X'] (a : X →ₗ[D] X') :
+    a.compRight k ∘ₗ (rightDualHomEquivBase k D M X).toLinearMap =
+      (rightDualHomEquivBase k D M X').toLinearMap ∘ₗ lTensor k M a := by
+  refine hom_ext fun m x ↦ LinearMap.ext fun p ↦ ?_
+  simp
+
 /-- For finite projective right modules, evaluation identifies the tensor product
 with maps out of the right dual. The equivalence respects the outer left action. -/
 def rightDualHomEquiv :

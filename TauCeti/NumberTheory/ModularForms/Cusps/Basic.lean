@@ -31,6 +31,8 @@ its slash action gives the weight-parity sign under translation.
   multiples of the width.
 * `TauCeti.Subgroup.quotient_T_pow_integerCuspWidth_injective`: the cosets of the first
   `integerCuspWidth 𝒢` powers of `T` are pairwise distinct.
+* `TauCeti.Subgroup.exists_pos_nat_eq_mul_strictWidthInfty`: every positive strict period
+  is a positive integer multiple of the strict width at `∞`.
 * `TauCeti.Subgroup.exists_pos_nat_integerCuspWidth_eq_mul_strictWidthInfty`: the integer cusp
   width is a positive integer multiple of the strict width at `∞`.
 * `TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex`: the strict width at `∞` is
@@ -229,19 +231,24 @@ lemma Subgroup.quotient_T_pow_integerCuspWidth_injective :
   exact Fin.ext (hinj (Set.mem_Iio.mpr j₁.isLt) (Set.mem_Iio.mpr j₂.isLt)
     (by simpa only [smul_iterate] using hj))
 
+/-- A positive strict period is a positive natural multiple of the strict width at `∞`. -/
+lemma Subgroup.exists_pos_nat_eq_mul_strictWidthInfty [DiscreteTopology 𝒢.strictPeriods]
+    {h : ℝ} (hh : 0 < h) (hmem : h ∈ 𝒢.strictPeriods) :
+    ∃ m : ℕ, 0 < m ∧ h = m * 𝒢.strictWidthInfty := by
+  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp <|
+    Subgroup.strictPeriods_eq_zmultiples_strictWidthInfty (𝒢 := 𝒢) ▸ hmem
+  rw [zsmul_eq_mul] at hm
+  have hm_pos : (0 : ℤ) < m := by
+    have : (0 : ℝ) < m := pos_of_mul_pos_left (hm ▸ hh) 𝒢.strictWidthInfty_nonneg
+    exact_mod_cast this
+  exact ⟨m.toNat, by lia, by rw [← hm, ← Int.cast_natCast, Int.toNat_of_nonneg hm_pos.le]⟩
+
 /-- The integer cusp width is a positive integer multiple of the strict width at `∞`. -/
 lemma Subgroup.exists_pos_nat_integerCuspWidth_eq_mul_strictWidthInfty
     [𝒢.IsFiniteRelIndex 𝒮ℒ] [DiscreteTopology 𝒢.strictPeriods] :
-    ∃ m : ℕ, 0 < m ∧ (Subgroup.integerCuspWidth 𝒢 : ℝ) = m * 𝒢.strictWidthInfty := by
-  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp <|
-    Subgroup.strictPeriods_eq_zmultiples_strictWidthInfty (𝒢 := 𝒢) ▸
-      Subgroup.integerCuspWidth_mem_strictPeriods
-  rw [zsmul_eq_mul] at hm
-  have hm_pos : (0 : ℤ) < m := by
-    have : (0 : ℝ) < m :=
-      pos_of_mul_pos_left (hm ▸ mod_cast Subgroup.integerCuspWidth_pos) 𝒢.strictWidthInfty_nonneg
-    exact_mod_cast this
-  exact ⟨m.toNat, by lia, by rw [← hm, ← Int.cast_natCast, Int.toNat_of_nonneg hm_pos.le]⟩
+    ∃ m : ℕ, 0 < m ∧ (Subgroup.integerCuspWidth 𝒢 : ℝ) = m * 𝒢.strictWidthInfty :=
+  Subgroup.exists_pos_nat_eq_mul_strictWidthInfty
+    (Nat.cast_pos.mpr Subgroup.integerCuspWidth_pos) Subgroup.integerCuspWidth_mem_strictPeriods
 
 /-- The strict width at `∞` of a subgroup of `GL(2, ℝ)` of finite relative index in `𝒮ℒ`
 with discrete strict periods is positive. -/

@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.Basis
-public import TauCeti.Analysis.Normed.Lp.Dual
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
 public import TauCeti.Analysis.Normed.Module.Bases.Reflexive
 public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basis
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bidual
 
 /-!
 # `c₀` is not reflexive
@@ -66,19 +65,8 @@ theorem tendsto_toWeakSpace_single_one_cofinite [DecidableEq ι] :
 
 /-- On an infinite discrete index type, `C₀(ι, 𝕜)` is not reflexive. -/
 theorem not_surjective_inclusionInDoubleDual [Infinite ι] :
-    ¬ Surjective (inclusionInDoubleDual 𝕜 C₀(ι, 𝕜)) := by
-  classical
-  -- The functional `Λ ↦ ∑' i, Λ (single i 1)` takes the value `1` on every evaluation.
-  let Φ : StrongDual 𝕜 (StrongDual 𝕜 C₀(ι, 𝕜)) :=
-    (lp.dualEquiv 𝕜 ι ∞ 1 ENNReal.one_ne_top 1).comp
-      (dualEquiv 𝕜 ι).symm.toContinuousLinearEquiv.toContinuousLinearMap
-  rintro hJ
-  obtain ⟨f, hf⟩ := hJ Φ
-  have hone (i : ι) : f i = 1 := by
-    simpa [Φ, FunLike.coe_one] using congrArg (fun Ψ ↦ Ψ (evalCLM 𝕜 i)) hf
-  have hlim := f.tendsto_cofinite
-  rw [(funext hone : ⇑f = fun _ ↦ 1)] at hlim
-  exact one_ne_zero (tendsto_const_nhds_iff.1 hlim)
+    ¬ Surjective (inclusionInDoubleDual 𝕜 C₀(ι, 𝕜)) :=
+  fun h ↦ bidualEquiv_one_notMem_range_inclusionInDoubleDual (h _)
 
 /-- The coordinate basis of `c₀` is shrinking: the coordinate evaluations span a dense subspace
 of the dual. -/

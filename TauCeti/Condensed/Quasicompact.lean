@@ -12,7 +12,7 @@ public import Mathlib.Topology.Category.Stonean.Basic
 public import TauCeti.CategoryTheory.EffectiveEpi.Extensive
 public import TauCeti.CategoryTheory.Sites.EpiMono
 public import TauCeti.CategoryTheory.Sites.Subcanonical
-public import TauCeti.CategoryTheory.Topos.Quasicompact
+public import TauCeti.CategoryTheory.Topos.Quasicompact.Sheaf
 public import TauCeti.Condensed.Colimits
 
 /-!
@@ -30,7 +30,7 @@ profinite sets, as in Paškūnas–Quast, Appendix A.
   space, hence every profinite set, gives a quasicompact condensed set
   (`CompHaus.isQuasicompact_toCondensed`, `Profinite.isQuasicompact_toCondensed`), and the image
   of a quasicompact condensed set under an epimorphism is quasicompact
-  (`CondensedSet.isQuasicompact_of_epi`).
+  (`TauCeti.Topos.IsQuasicompact.of_epi`).
 * A morphism `f : Y ⟶ X` of condensed sets is quasicompact if and only if its pullback along every
   map from a profinite set is quasicompact
   (`CondensedSet.quasicompact_iff_isQuasicompact_pullback`).
@@ -151,14 +151,6 @@ theorem isQuasicompact_iff_exists_epi_compHaus (X : CondensedSet.{u}) :
     exact ⟨profiniteToCompHaus.obj S, p, hp⟩,
     fun ⟨_, p, _⟩ ↦ isQuasicompact_of_epi_toCondensed p⟩
 
-/-- The image of a quasicompact condensed set under an epimorphism is quasicompact. -/
-theorem isQuasicompact_of_epi {X Y : CondensedSet.{u}} (hY : IsQuasicompact Y) (f : Y ⟶ X)
-    [Epi f] : IsQuasicompact X := by
-  obtain ⟨S, p, hp⟩ := exists_epi_of_isQuasicompact hY
-  -- View the profinite source of the composite as its underlying compact Hausdorff space.
-  exact isQuasicompact_of_epi_toCondensed (S := profiniteToCompHaus.obj S) (p ≫ f)
-    (hp := epi_comp' hp ‹Epi f›)
-
 end CondensedSet
 
 /-- The condensed set represented by a compact Hausdorff space is quasicompact. -/
@@ -187,7 +179,7 @@ private theorem isQuasicompact_of_isPullback_of_epi {W Y Z X Z' : CondensedSet.{
     IsPullback.of_right (by simpa [v] using (IsPullback.of_hasPullback (p ≫ g) f).flip)
       (by simp [v]) sq.flip
   have : Epi v := (MorphismProperty.epimorphisms _).of_isPullback hv.flip (.infer_property p)
-  exact isQuasicompact_of_epi h v
+  exact IsQuasicompact.of_epi v h
 
 /-- A morphism of condensed sets is quasicompact if and only if its pullback along every map from
 a profinite set is quasicompact. -/

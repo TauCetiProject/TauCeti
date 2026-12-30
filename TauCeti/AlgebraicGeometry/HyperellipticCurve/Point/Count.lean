@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.FrobeniusMoments
+public import TauCeti.AlgebraicGeometry.HyperellipticCurve.Point.Basic
 -- Proof-only: `N(N - 1)` and `N(N - 1)(N - 2)` as integer polynomials in `N`.
 import Mathlib.Data.Nat.Factorial.Cast
 import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -53,7 +54,9 @@ from those above.
 ## Main definitions
 
 * `TauCeti.hyperellipticPointCount g f`: the number of `K`-points of `y² = F(x, z)` in
-  `ℙ(1, g + 1, 1)`.
+  `ℙ(1, g + 1, 1)`. For a Weierstrass model without cross term it is the count
+  `TauCeti.HyperellipticCurve.Model.pointCount` of that model
+  (`TauCeti.HyperellipticCurve.Model.pointCount_of_h_eq_zero`).
 
 ## Main results
 
@@ -94,6 +97,20 @@ theorem hyperellipticPointCount_def (g : ℕ) (f : K[X]) :
     hyperellipticPointCount g f =
       Nat.card {p : K × K // p.2 ^ 2 = f.eval p.1} +
         Nat.card {y : K // y ^ 2 = f.coeff (2 * g + 2)} := (rfl)
+
+/-- For a Weierstrass model `y² = f(x)` without cross term, the number of points
+`HyperellipticCurve.Model.pointCount` of its weighted projective closure is
+`TauCeti.hyperellipticPointCount g f`. -/
+theorem HyperellipticCurve.Model.pointCount_of_h_eq_zero {g : ℕ}
+    {W : HyperellipticCurve.Model K g} (hW : W.h = 0) :
+    W.pointCount = hyperellipticPointCount g W.f := by
+  have hpt : W.AffinePoint ≃ {p : K × K // p.2 ^ 2 = W.f.eval p.1} :=
+    { toFun P := ⟨(P.x, P.y), by simpa [hW] using P.equation⟩
+      invFun p := ⟨p.val.1, p.val.2, by simpa [hW] using p.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  rw [pointCount_def, hyperellipticPointCount_def, Nat.card_congr hpt, hW]
+  simp
 
 end Field
 

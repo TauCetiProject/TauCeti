@@ -13,8 +13,9 @@ public import TauCeti.CategoryTheory.Exact.Stable.Triangulated
 # The Keller–Vossieck equivalence is a triangle equivalence
 
 Let `E` be a Frobenius exact structure. The functor `F : stable(E) ⥤ D_sg(E)` placing an object in
-degree zero commutes with the shifts and sends Happel's standard triangles to distinguished
-triangles, so the Keller–Vossieck equivalence is an equivalence of triangulated categories.
+degree zero commutes with the shifts and sends the standard triangles of conflations to
+distinguished triangles, so the Keller–Vossieck equivalence is an equivalence of triangulated
+categories.
 
 For an object `A` with suspension presentation `A ↣ I(A) ↠ ΣA`, the connecting morphism
 `ΣA ⟶ A⟦1⟧` of the triangle of this conflation in `Dᵇ(E)` becomes invertible in `D_sg(E)`, since
@@ -208,7 +209,7 @@ theorem stableToSingularity_map_connectingMap_comp {S : ShortComplex C} (hS : E.
   simp only [stableToSingularity_map_eq,
     stableToSingularitySuspensionMap, Category.assoc, Iso.inv_hom_id_assoc, h, Functor.map_comp]
 
-/-- **The Keller–Vossieck functor is a triangle functor**: `F : stable(E) ⥤ D_sg(E)` sends Happel's
+/-- **The Keller–Vossieck functor is a triangle functor**: `F : stable(E) ⥤ D_sg(E)` sends
 distinguished triangles to distinguished triangles. -/
 theorem stableToSingularity_isTriangulated :
     let := hF.stableHasShift

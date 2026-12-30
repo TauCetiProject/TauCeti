@@ -10,7 +10,9 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 
 /-!
 # Eulerian posets and reciprocity of the zeta polynomial
@@ -28,6 +30,10 @@ values `ζ^m(s, t)` at `x = m` and `μ^m(s, t)` at `x = -m`, it satisfies the re
 `Z(s, t; -x) = (-1)^(ρ(t) - ρ(s)) Z(s, t; x)`. Conversely, reciprocity on every interval
 evaluated at `x = 1` gives back the Eulerian condition.
 
+In Möbius inversion on an Eulerian poset, the Möbius function can be absorbed into weights that are
+powers of a ring element `a`: the lower sums weighted by powers of `a` are inverted by the lower
+sums weighted by powers of `-a`.
+
 ## Main definitions
 
 * `TauCeti.IsEulerian P`: the Möbius function of `P` is `μ(s, t) = (-1)^(ρ(t) - ρ(s))` for all
@@ -37,6 +43,11 @@ evaluated at `x = 1` gives back the Eulerian condition.
 
 * `TauCeti.isEulerian_iff_mu_eq_incidenceSignTwist_zeta`: `P` is Eulerian if and only if `μ` is
   the sign twist of `ζ`.
+* `TauCeti.sum_Icc_neg_one_pow_grade_smul_sum_Icc`: *Möbius inversion in an Eulerian interval*
+  `[a, x]`, `∑_{y ∈ [a, x]} (-1)^ρ(y) ∑_{z ∈ [a, y]} f(z) = (-1)^ρ(x) f(x)`; and
+  `TauCeti.IsEulerian.sum_Icc_neg_one_pow_grade_smul_sum_Icc`, its case for an Eulerian poset.
+* `TauCeti.sum_Iic_sum_Iic_mul_neg_pow`: *Möbius inversion with weights*, for lower sums weighted by
+  powers of a ring element.
 * `TauCeti.IsEulerian.mu_pow_eq_incidenceSignTwist_zeta_pow`: in an Eulerian poset `μ^m` is the
   sign twist of `ζ^m`, and `TauCeti.IsEulerian.mu_pow_apply`: in entries,
   `μ^m(s, t) = (-1)^(ρ(t) - ρ(s)) ζ^m(s, t)`.
@@ -52,6 +63,10 @@ evaluated at `x = 1` gives back the Eulerian condition.
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.16,
   Proposition 3.16.1.
+* `TauCeti.sum_Iic_sum_Iic_mul_neg_pow` is adapted from the file
+  `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
 
 public section
@@ -81,6 +96,54 @@ theorem IsEulerian.mu_eq (R : Type*) [Ring R] (hP : IsEulerian P) {s t : P} (hst
     mu R s t = (-1) ^ (grade ℕ t - grade ℕ s) := by
   rw [← map_mu (Int.castRingHom R) (map_one _), hP hst]
   simp
+
+/-- **Möbius inversion in an Eulerian interval**: if `μ(y, x) = (-1)^(ρ(x) - ρ(y))` for all
+`y ∈ [a, x]`, then twisting the partial sums of `f` over the intervals `[a, y]` by the signs
+`(-1)^ρ(y)` and summing again over `[a, x]` returns `(-1)^ρ(x) f(x)`. The poset need not be Eulerian
+outside `[a, x]`; `TauCeti.IsEulerian.sum_Icc_neg_one_pow_grade_smul_sum_Icc` is the case of an
+Eulerian poset. -/
+theorem sum_Icc_neg_one_pow_grade_smul_sum_Icc {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {a x : P} (hax : a ≤ x)
+    (hμ : ∀ y, a ≤ y → y ≤ x → mu R y x = (-1) ^ (grade ℕ x - grade ℕ y)) (f : P → M) :
+    ∑ y ∈ Icc a x, (-1 : R) ^ grade ℕ y • ∑ z ∈ Icc a y, f z = (-1 : R) ^ grade ℕ x • f x := by
+  have hsign : ∀ y ∈ Icc a x, (-1 : R) ^ grade ℕ y • ∑ z ∈ Icc a y, f z =
+      (-1 : R) ^ grade ℕ x • ∑ z ∈ Icc a y, mu R y x • f z := by
+    intro y hy
+    obtain ⟨hay, hyx⟩ := mem_Icc.1 hy
+    rw [← smul_sum, hμ y hay hyx, ← neg_one_pow_add_eq_sub (grade_mono hyx), add_comm, pow_add,
+      smul_smul, neg_one_pow_mul_neg_one_pow_mul]
+  rw [sum_congr rfl hsign, ← smul_sum,
+    sum_comm' (t' := Icc a x) (s' := fun z => Icc z x) (by grind [le_trans])]
+  simp [← sum_smul, sum_Icc_mu_left, hax]
+
+/-- **Möbius inversion in an Eulerian poset**: for `a ≤ x`,
+`∑_{y ∈ [a, x]} (-1)^ρ(y) ∑_{z ∈ [a, y]} f(z) = (-1)^ρ(x) f(x)`, for `f` with values in a module
+over any ring `R`. -/
+theorem IsEulerian.sum_Icc_neg_one_pow_grade_smul_sum_Icc (R : Type*) {M : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] (hP : IsEulerian P) {a x : P} (hax : a ≤ x) (f : P → M) :
+    ∑ y ∈ Icc a x, (-1 : R) ^ grade ℕ y • ∑ z ∈ Icc a y, f z = (-1 : R) ^ grade ℕ x • f x :=
+  TauCeti.sum_Icc_neg_one_pow_grade_smul_sum_Icc hax (fun _ _ hyx => hP.mu_eq R hyx) f
+
+/-- **Möbius inversion with weights** in an Eulerian poset with grade `ρ`: the sums
+`g u = ∑_{s ≤ u} G s * a ^ (ρ(u) - ρ(s))` satisfy `∑_{u ≤ t} g u * (-a) ^ (ρ(t) - ρ(u)) = G t`.
+The Eulerian condition `μ(u, t) = (-1) ^ (ρ(t) - ρ(u))` is only needed for the given `t`. -/
+theorem sum_Iic_sum_Iic_mul_neg_pow {A : Type*} [Ring A] [LocallyFiniteOrderBot P] {t : P}
+    (ht : ∀ u ≤ t, mu ℤ u t = (-1) ^ (grade ℕ t - grade ℕ u)) (a : A) (G : P → A) :
+    ∑ u ∈ Iic t, (∑ s ∈ Iic u, G s * a ^ (grade ℕ u - grade ℕ s)) *
+      (-a) ^ (grade ℕ t - grade ℕ u) = G t := by
+  have h := (sum_Iic_eq_iff (fun s => G s * a ^ (grade ℕ t - grade ℕ s)) _).1 (fun _ => rfl) t
+  rw [Nat.sub_self, pow_zero, mul_one] at h
+  rw [h]
+  refine sum_congr rfl fun u hu => ?_
+  have hut : grade ℕ u ≤ grade ℕ t := grade_mono (mem_Iic.1 hu)
+  rw [← map_mu (Int.castRingHom A) (map_one _), ht u (mem_Iic.1 hu), sum_mul, mul_sum]
+  refine sum_congr rfl fun s hs => ?_
+  have hsu : grade ℕ s ≤ grade ℕ u := grade_mono (mem_Iic.1 hs)
+  rw [neg_pow a, show grade ℕ t - grade ℕ s =
+    (grade ℕ u - grade ℕ s) + (grade ℕ t - grade ℕ u) by omega, pow_add, map_pow, map_neg, map_one,
+    ← mul_assoc (G s)]
+  -- The sign `(-1) ^ (ρ(t) - ρ(u))` is central.
+  exact ((Commute.neg_one_left _).pow_left _).symm.left_comm _
 
 /-- In an Eulerian poset the Möbius function is the sign twist
 `(s, t) ↦ (-1)^(ρ(s) + ρ(t)) ζ(s, t)` of the zeta function, with coefficients in any ring. -/

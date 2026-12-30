@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Descent of pairings of line bundle classes along fpqc covers
@@ -70,11 +69,12 @@ theorem eq_of_pullback_whiskerRight_eq
     (hcover : pullback (f ▷ A').left c = pullback (f ▷ A').left d)
     (hunit : pullback (CartesianMonoidalCategory.lift (𝟙 A₁) 1).left c =
       pullback (CartesianMonoidalCategory.lift (𝟙 A₁) 1).left d) : c = d := by
-  have hmap := Over.pullback_map_left_eq_whiskerRight_left A' f
+  have hmap := baseChangeMap_eq_whiskerRight_left A' f
   have hsec : baseChangeSection A'.hom η[A'].left (η[A'].w.trans Over.tensorUnit_hom) A₁ =
       (CartesianMonoidalCategory.lift (𝟙 A₁) (1 : A₁ ⟶ A')).left := by
     rw [baseChangeSection_eq_lift_left, Hom.one_def]
-  exact eq_of_pullback_map_eq _ _ _ hA' f (by rw [hmap]; exact hcover) (by rw [hsec]; exact hunit)
+  exact eq_of_pullback_baseChangeMap_eq _ _ _ hA' f (by rw [hmap]; exact hcover)
+    (by rw [hsec]; exact hunit)
 
 /-- Let `f : A ⟶ A₁` be an fpqc cover over `S`, and `A'` a monoid object over `S` for which
 rigidified line bundles have trivial automorphisms. A class `c` on `A₁ × A'` whose pullback to

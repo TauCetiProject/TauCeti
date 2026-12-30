@@ -51,7 +51,7 @@ def objAppMap {x y : P.obj a.as} (p : x = y) : objApp h x ⟶ objApp h y :=
   (h.app a).toFunctor.map (ofPresheaf.homMk (X := a.as) p)
 
 /-- The identification at `rfl` is the identity. -/
-@[simp]
+@[simp, reassoc]
 lemma objAppMap_rfl (x : P.obj a.as) : objAppMap h (rfl : x = x) = 𝟙 _ :=
   (congrArg (h.app a).toFunctor.map (Subsingleton.elim _ _)).trans
     (CategoryTheory.Functor.map_id _ _)

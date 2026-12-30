@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
@@ -70,11 +71,15 @@ first projection relates `y` to its translates by points of `X`.
   right translation.
 * `TauCeti.GrpObj.lift_comp_universalShift`: the universal shift on points with values in an
   object.
+* `TauCeti.GrpObj.isPullback_universalShift`: for a group object, the universal shift of `c` is the
+  base change of `c` along `(y, z) ↦ y⁻¹ * z`.
 * `TauCeti.GrpObj.map_universalShift_comp_prodComparison`: compatibility with monoidal functors.
 * `TauCeti.comp_rightTranslationAlong` and `TauCeti.lift_comp_rightTranslationAlong`: right
   translation along `c` on points with values in an object; it sends `(y, x)` to `y * c x`.
 * `TauCeti.rightTranslationAlong_comp_of_comp_eq_one`: a homomorphism that kills `c` is constant
   along translations by `c`.
+* `CategoryTheory.Functor.map_rightTranslationAlong`: compatibility of translation along `c` with
+  monoidal functors.
 
 ## References
 
@@ -420,6 +425,17 @@ theorem lift_comp_universalShift {T : C} (y : T ⟶ G) (x : T ⟶ X) (c : X ⟶ 
     lift y x ≫ universalShift c = lift y (y * x ≫ c) := by
   ext <;> simp
 
+/-- For a group object `G`, the universal shift `(y, x) ↦ (y, y * c x)` is the base change of `c`
+along `(y, z) ↦ y⁻¹ * z`. So it has every property of `c` that is stable under base change. -/
+theorem isPullback_universalShift {G : C} [GrpObj G] (c : X ⟶ G) :
+    IsPullback (universalShift c) (snd G X) ((fst G G)⁻¹ * snd G G) c := by
+  refine IsPullback.mk' ?_ (fun T f g h₁ h₂ ↦ ?_) fun T a b hab ↦ ⟨lift (a ≫ fst G G) b, ?_, ?_⟩
+  · simp [MonObj.comp_mul, GrpObj.comp_inv, rightTranslationAlong_def]
+  · exact CartesianMonoidalCategory.hom_ext _ _ (by simpa using h₁ =≫ fst G G) h₂
+  · rw [lift_comp_universalShift, ← hab]
+    ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv]
+  · exact lift_snd _ _
+
 /-- The universal shift of the trivial morphism is the diagonal shift `(y, x) ↦ (y, y)`. -/
 @[simp]
 theorem universalShift_one : universalShift (1 : X ⟶ G) = lift (fst G X) (fst G X) := by
@@ -437,3 +453,19 @@ theorem map_universalShift_comp_prodComparison {D : Type u'} [Category.{v'} D]
   ext <;> simp [Functor.map_mul]
 
 end TauCeti.GrpObj
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+open scoped Obj in
+/-- A monoidal functor carries right translation along `c` to right translation along `F.map c`,
+through the product comparison map, where `F.obj G` carries the image monoid structure. -/
+@[reassoc]
+theorem map_rightTranslationAlong {C D : Type*} [Category C] [CartesianMonoidalCategory C]
+    [Category D] [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal] {X G : C} [MonObj G]
+    (c : X ⟶ G) :
+    F.map (rightTranslationAlong c) = prodComparison F G X ≫ rightTranslationAlong (F.map c) := by
+  simp [rightTranslationAlong_def, Functor.map_mul, MonObj.comp_mul]
+
+end CategoryTheory.Functor

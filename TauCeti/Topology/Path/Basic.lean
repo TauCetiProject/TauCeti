@@ -10,15 +10,18 @@ public import Mathlib.Topology.Subpath
 import Mathlib.Data.Fintype.Pi
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Basic facts about paths
 
 ## Main declarations
 
+* `Path.toContinuousMap_cast`: rewriting the endpoints of a path does not change its continuous map.
 * `Path.trans_mem_of_mem`: a concatenation of two paths lying in a set lies in that set.
 * `Path.image_Ioo_eq_range_sdiff_endpoints`: an injective path carries `(0, 1)` onto its range
   minus its endpoints.
+* `Path.symmHomeomorph`: reversal of paths, as a homeomorphism `Path x y ≃ₜ Path y x`.
 * `Path.injective_symm_iff`: reversing a path preserves injectivity.
 * `Path.injective_trans`: concatenating two injective paths that meet only at their shared endpoint
   yields an injective path.
@@ -40,19 +43,27 @@ import TauCeti.Topology.UnitInterval.Basic
 * `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
   outside a closed set and meets it admits an injective path from the same source with range
   contained in the original range and meeting the closed set only at its endpoint.
+* `Path.isClosedEmbedding_of_isClosed_range`: in a space in which the range of every path is closed,
+  an injective path is a closed embedding.
 * `Path.exists_injective_path_range_subset_of_mem_range`: two distinct points of the range of an
   injective path are joined by an injective path inside that range.
 * `Path.exists_injective_path_of_chain`: a chain of injective paths in which consecutive ones meet
   only at their common end and the others do not meet concatenates to an injective path whose
   range is the union of their ranges. Mathlib's `Path.concat` starts with a constant path, so it
   is never injective, and the statement is existential.
+* `Path.exists_isOpen_forall_uIcc_subset`: near a point `x`, the points of finitely many paths are
+  joined to `x` along the paths inside a given neighbourhood of `x`.
 * `Homeomorph.exists_injective_path_range_eq`: a subset homeomorphic to the unit interval is the
   range of an injective path.
+* `Path.exists_injective_path_range_eq_iff_exists_homeomorph_of_isClosed_range`: in a space in
+  which the range of every path is closed, a subset is the range of an injective path from `x` to
+  `y` exactly when it is homeomorphic to the unit interval by a homeomorphism carrying `x` to `0`
+  and `y` to `1`.
 -/
 
 public section
 
-open Function Set
+open Function Set Topology
 
 namespace Path
 
@@ -65,6 +76,12 @@ theorem trans_mem_of_mem {x y z : X} (P : Path x y) (Q : Path y z) {s : Set X}
     union_subset (range_subset_iff.2 hP) (range_subset_iff.2 hQ)
 
 variable {x y : X}
+
+/-- Rewriting the endpoints of a path does not change the underlying continuous map. -/
+@[simp]
+theorem toContinuousMap_cast {x' y' : X} (γ : Path x y) (hx : x' = x) (hy : y' = y) :
+    (γ.cast hx hy).toContinuousMap = γ.toContinuousMap :=
+  ContinuousMap.ext (congrFun (γ.cast_coe hx hy))
 
 /-- The restriction of a map on the real line evaluates at the given unit interval parameter. -/
 @[simp]
@@ -80,6 +97,18 @@ theorem image_Ioo_eq_range_sdiff_endpoints {γ : Path x y} (hγ : Injective γ) 
     rw [unitInterval.univ_eq_Icc, Set.Icc_sdiff_both]
   rw [h, Set.image_sdiff hγ]
   simp
+
+variable (x y) in
+/-- **Reversal of paths** `γ ↦ γ.symm`, as a homeomorphism `Path x y ≃ₜ Path y x`; it is its own
+inverse. -/
+@[expose, simps]
+def symmHomeomorph : Path x y ≃ₜ Path y x where
+  toFun := Path.symm
+  invFun := Path.symm
+  left_inv := Path.symm_symm
+  right_inv := Path.symm_symm
+  continuous_toFun := Path.continuous_symm
+  continuous_invFun := Path.continuous_symm
 
 /-- Reversing a path preserves injectivity. -/
 @[simp]
@@ -304,6 +333,34 @@ theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (h
     have hrt : r = t := hr.2.eq_of_not_lt (fun h => hfirst r h hrs)
     exact congrArg γ hrt
 
+/-! ### Spaces in which path ranges are closed -/
+
+/-- If the range of every path in `X` is closed, a continuous map from the unit interval to `X`
+carries closed intervals to closed sets. -/
+theorem _root_.Continuous.isClosed_image_Icc_of_isClosed_range
+    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {f : unitInterval → X} (hf : Continuous f)
+    (s t : unitInterval) : IsClosed (f '' Icc s t) := by
+  rcases le_or_gt s t with hst | hst
+  · let γ : Path (f 0) (f 1) := ⟨⟨f, hf⟩, rfl, rfl⟩
+    exact γ.range_subpath_of_le s t hst ▸ hX _ _ (γ.subpath s t)
+  · simp [Icc_eq_empty_of_lt hst]
+
+/-- If the range of every path in `X` is closed, an injective path in `X` is a closed embedding of
+the unit interval. In a Hausdorff space this is `Continuous.isClosedEmbedding`. -/
+theorem isClosedEmbedding_of_isClosed_range
+    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {γ : Path x y} (hγ : Injective γ) :
+    IsClosedEmbedding γ := by
+  refine ⟨⟨⟨le_antisymm γ.continuous.le_induced ?_⟩, hγ⟩, hX _ _ γ⟩
+  rw [OrderTopology.topology_eq_generate_intervals (X := unitInterval)]
+  refine le_generateFrom ?_
+  -- An open ray is the preimage of the complement of the image of the complementary closed ray.
+  have key (s t : unitInterval) : IsOpen[.induced γ ‹_›] (Icc s t)ᶜ :=
+    ⟨_, (γ.continuous.isClosed_image_Icc_of_isClosed_range hX s t).isOpen_compl, by
+      rw [preimage_compl, hγ.preimage_image]⟩
+  rintro _ ⟨a, rfl | rfl⟩
+  · simpa [Icc_bot] using key ⊥ a
+  · simpa [Icc_top] using key a ⊤
+
 /-! ### Subarcs and chains of arcs
 
 An *arc* from `x` to `y` is given by an injective path `γ : Path x y`, and its underlying set is
@@ -360,6 +417,36 @@ theorem exists_injective_path_of_chain {n : ℕ} (c : Fin (n + 2) → X)
     rw [hδr, iUnion_fin_add_one_eq_iUnion_castSucc fun i ↦ range (γ i)]
     rfl
 
+/-- **Finitely many paths near a point.** Every neighbourhood `W` of a point `x` of a Hausdorff
+space contains an open neighbourhood `O` of `x` such that, whenever one of finitely many paths `γ a`
+is in `O` at a time `t`, it passes through `x` at some time `t₀` and stays in `W` between `t₀` and
+`t`. -/
+theorem exists_isOpen_forall_uIcc_subset {ι : Type*} [T2Space X] [Finite ι]
+    (γ : ι → C(unitInterval, X)) {x : X} {W : Set X} (hW : W ∈ 𝓝 x) :
+    ∃ O, IsOpen O ∧ x ∈ O ∧ O ⊆ W ∧
+      ∀ a t, γ a t ∈ O → ∃ t₀, γ a t₀ = x ∧ ∀ s ∈ uIcc t₀ t, γ a s ∈ W := by
+  let N (a : ι) : Set unitInterval :=
+    ⋃ t₀ ∈ γ a ⁻¹' {x}, connectedComponentIn (γ a ⁻¹' interior W) t₀
+  have hN (a) : IsOpen (N a) := isOpen_biUnion fun t₀ _ ↦
+    (isOpen_interior.preimage (γ a).continuous).connectedComponentIn
+  have hx : x ∈ interior W := mem_interior_iff_mem_nhds.2 hW
+  refine ⟨interior W ∩ ⋂ a, (γ a '' (N a)ᶜ)ᶜ, isOpen_interior.inter (isOpen_iInter_of_finite
+    fun a ↦ ((hN a).isClosed_compl.isCompact.image (γ a).continuous).isClosed.isOpen_compl),
+    ⟨hx, mem_iInter.2 ?_⟩, fun y hy ↦ interior_subset hy.1, fun a t ht ↦ ?_⟩
+  · rintro a ⟨s, hs, hsx⟩
+    exact hs (mem_biUnion (x := s) hsx (mem_connectedComponentIn (by
+      rw [mem_preimage, hsx]; exact hx)))
+  · have ht' : t ∈ N a := by
+      by_contra h
+      exact mem_iInter.1 ht.2 a ⟨t, h, rfl⟩
+    obtain ⟨t₀, ht₀, htc⟩ := mem_iUnion₂.1 ht'
+    have ht₀x : γ a t₀ = x := ht₀
+    refine ⟨t₀, ht₀x, fun s hs ↦ interior_subset (connectedComponentIn_subset
+      (γ a ⁻¹' interior W) t₀ (isPreconnected_connectedComponentIn.ordConnected.uIcc_subset
+        (mem_connectedComponentIn ?_) htc hs))⟩
+    rw [mem_preimage, ht₀x]
+    exact hx
+
 end Path
 
 /-- **A copy of the unit interval is an arc.** A subset `A` homeomorphic to the unit interval is
@@ -374,3 +461,20 @@ theorem Homeomorph.exists_injective_path_range_eq {X : Type*} [TopologicalSpace 
       refine ⟨?_, fun hz ↦ ⟨e ⟨z, hz⟩, by simp⟩⟩
       rintro ⟨t, rfl⟩
       exact (e.symm t).property⟩
+
+/-- **Arcs from `x` to `y` are the copies of the unit interval with ends `x` and `y`.** If the
+range of every path in `X` is closed, a subset `A` is the range of an injective path from `x` to `y`
+exactly when there is a homeomorphism from `A` onto the unit interval carrying `x` to `0` and `y` to
+`1`. In a Hausdorff space this is `Path.exists_injective_path_range_eq_iff_exists_homeomorph`. -/
+theorem Path.exists_injective_path_range_eq_iff_exists_homeomorph_of_isClosed_range
+    {X : Type*} [TopologicalSpace X] (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ))
+    {x y : X} {A : Set X} :
+    (∃ γ : Path x y, Injective γ ∧ range γ = A) ↔
+      ∃ e : A ≃ₜ unitInterval, (e.symm 0 : X) = x ∧ (e.symm 1 : X) = y := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    -- The inverse of the closed embedding `γ`, onto its range, carries `γ t` to `t`.
+    let e := (isClosedEmbedding_of_isClosed_range hX hγ).isEmbedding.toHomeomorph
+    exact ⟨e.symm, by simp [e], by simp [e]⟩
+  · rintro ⟨e, rfl, rfl⟩
+    exact e.exists_injective_path_range_eq

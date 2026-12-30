@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Deformation.Problem.Basic
+public import TauCeti.RingTheory.Deformation.Problem.Complete
 
 /-!
 # The deformation problem of lifts that are unipotent at an element
@@ -20,6 +20,13 @@ equal to two, this is the condition that inertia acts unipotently on a rank-two 
 
 * `TauCeti.Deformation.DeformationProblem.unipotentAt g m h`: the lifts `ρ` with
   `(ρ g - 1) ^ m = 0`.
+
+## Main results
+
+* `TauCeti.Deformation.DeformationProblem.comap_unipotentAt`: pulling back the lifts unipotent at
+  `x` along `ι` gives the lifts unipotent at `ι x`.
+* `TauCeti.Deformation.DeformationProblem.mem_unipotentAt_continuousLiftSubfunctor_obj_iff`: over a
+  complete coefficient ring the problem is again the condition `(ρ g - 1) ^ m = 0`.
 
 ## References
 
@@ -83,12 +90,7 @@ def unipotentAt (g : G) (m : ℕ) (h : ((ρbar g : Matrix n n k) - 1) ^ m = 0) :
     · simpa only [Matrix.map_apply, Matrix.zero_apply, map_zero] using h₂ i j
   smul_mem' {A} a ρ hρ := by
     rw [mem_unipotentAtSubfunctor_obj_iff] at hρ ⊢
-    have h : ((a • ρ) g : Matrix n n A.obj.left) - 1 =
-        ((a : GL n A.obj.left) : Matrix n n A.obj.left) *
-          ((ρ g : Matrix n n A.obj.left) - 1) *
-            (((a : GL n A.obj.left)⁻¹ : GL n A.obj.left) : Matrix n n A.obj.left) := by
-      rw [Lift.smul_apply, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one, Units.mul_inv]
-    rw [h, Units.conj_pow, hρ, mul_zero, zero_mul]
+    rw [Lift.coe_smul_apply_sub_one_pow, hρ, mul_zero, zero_mul]
 
 /-- A lift satisfies `unipotentAt g m h` exactly when `(ρ g - 1) ^ m = 0`. -/
 @[simp]
@@ -96,6 +98,31 @@ theorem mem_unipotentAt_obj_iff {g : G} {m : ℕ} {h : ((ρbar g : Matrix n n k)
     {ρ : Lift ρbar A} :
     ρ ∈ (unipotentAt Λ g m h).obj A ↔ ((ρ g : Matrix n n A.obj.left) - 1) ^ m = 0 :=
   mem_unipotentAtSubfunctor_obj_iff
+
+/-- Pulling back the lifts unipotent at `x` along `ι` gives the lifts unipotent at `ι x`. -/
+@[simp]
+theorem comap_unipotentAt {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G) (x : H)
+    (m : ℕ) (h : ((ρbar (ι x) : Matrix n n k) - 1) ^ m = 0) :
+    (unipotentAt Λ (ρbar := ρbar.comp (ι : H →* G)) x m h).comap ι = unipotentAt Λ (ι x) m h :=
+  ext fun _ _ ↦ by simp
+
+/-- A continuous lift to a complete coefficient ring satisfies `unipotentAt g m h` exactly when
+`(ρ g - 1) ^ m = 0`. -/
+@[simp high]
+theorem mem_unipotentAt_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg Λ k} {g : G} {m : ℕ}
+    {h : ((ρbar g : Matrix n n k) - 1) ^ m = 0} {ρ : ContinuousLift ρbar C} :
+    ρ ∈ (unipotentAt Λ g m h).continuousLiftSubfunctor.obj C ↔
+      ((ρ g : Matrix n n C.obj.left) - 1) ^ m = 0 := by
+  simp only [mem_continuousLiftSubfunctor_obj_iff, mem_unipotentAt_obj_iff]
+  refine ⟨fun hρ ↦ ?_, fun hρ l ↦ ?_⟩
+  · ext i j
+    refine CompleteLocalAlg.eq_of_forall_algHom_truncation_eq fun l f hf ↦ ?_
+    simpa using (congrFun₂ (ρ.coe_truncation_apply_sub_one_pow l g f hf m) i j).symm.trans
+      (congrFun₂ (hρ l) i j)
+  · obtain ⟨f, hf⟩ := C.exists_algHom_truncation_apply_eq_mk l
+    rw [ρ.coe_truncation_apply_sub_one_pow l g f hf m, hρ]
+    -- The carrier of the truncation is the quotient ring by definition.
+    exact Matrix.map_zero _ (map_zero _)
 
 end DeformationProblem
 

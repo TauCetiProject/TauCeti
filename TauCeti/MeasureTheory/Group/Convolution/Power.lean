@@ -18,14 +18,19 @@ This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive cou
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
 Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
 not s-finite.
-Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+Both powers preserve s-finiteness, finiteness, probability, and being zero or a probability measure.
+The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
-counterparts. The masses of sets are supermultiplicative along convolution powers
+counterparts. The type tag `Additive` carries multiplicative powers to additive ones
+(`map_ofMul_mconvolutionPower`). The masses of sets are supermultiplicative along convolution powers
 (`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
 particular the masses of points
 (`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
-`apply_singleton_pow_le_mconvolutionPower`). The file also records measure-theoretic, measurability,
+`apply_singleton_pow_le_mconvolutionPower`). Convolution powers are monotone in the measure
+(`mconvolutionPower_mono`), and on a commutative monoid the binomial bound
+`add_mconvolutionPower_succ_le` compares `(μ + ν)^{∗(n+1)}` with `μ^{∗(n+1)}` plus `n + 1`
+times `(μ + ν)^{∗n} ∗ ν`. The file also records measure-theoretic, measurability,
 and integration properties of additive powers, the distributivity of convolution over countable sums
 (`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
 (`conv_Iic_le`), the compatibility of mixtures of a convolution-additive family with convolution
@@ -64,6 +69,21 @@ theorem mconvolutionPower_zero (μ : Measure α) : μ.mconvolutionPower 0 = Meas
   /-- The successor additive convolution power appends one copy of the measure on the right. -/]
 theorem mconvolutionPower_succ (μ : Measure α) (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ.mconvolutionPower n ∗ₘ μ := (rfl)
+
+/-- The type tag `Additive.ofMul` carries the multiplicative convolution powers of a measure to the
+additive convolution powers of its pushforward. Theorems on additive convolution powers thus apply
+to products in a monoid, which need not be commutative. -/
+theorem map_ofMul_mconvolutionPower (μ : Measure α) (n : ℕ) :
+    (μ.mconvolutionPower n).map Additive.ofMul = (μ.map Additive.ofMul).convolutionPower n := by
+  -- `Additive α` is `α` with the same σ-algebra, and its addition is the multiplication of `α`. So
+  -- `Additive.ofMul` is the identity map, and the two recursions agree by definition.
+  have hid (ν : Measure α) : ν.map Additive.ofMul = (show Measure (Additive α) from ν) :=
+    Measure.map_id
+  rw [hid, hid]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    exact congrArg (fun ν : Measure (Additive α) ↦ ν ∗ (show Measure (Additive α) from μ)) ih
 
 /-- A successor convolution power vanishes when its measure is not s-finite. -/
 @[to_additive convolutionPower_succ_of_not_sfinite
@@ -104,6 +124,22 @@ instance isProbabilityMeasure_mconvolutionPower (μ : Measure α) [IsProbability
   induction n with
   | zero => simp only [mconvolutionPower_zero]; infer_instance
   | succ n ih => simp only [mconvolutionPower_succ]; infer_instance
+
+/-- Multiplicative convolution powers of a probability measure or of the zero measure are
+probability measures or the zero measure: the powers of positive order of the zero measure vanish,
+and its zeroth power is the point mass at `1`. -/
+@[to_additive isZeroOrProbabilityMeasure_convolutionPower
+  /-- Additive convolution powers of a probability measure or of the zero measure are probability
+  measures or the zero measure: the powers of positive order of the zero measure vanish, and its
+  zeroth power is the point mass at `0`. -/]
+instance isZeroOrProbabilityMeasure_mconvolutionPower (μ : Measure α)
+    [IsZeroOrProbabilityMeasure μ] (n : ℕ) :
+    IsZeroOrProbabilityMeasure (μ.mconvolutionPower n) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · cases n with
+    | zero => rw [mconvolutionPower_zero]; infer_instance
+    | succ n => rw [mconvolutionPower_succ, mconv_zero]; infer_instance
+  · infer_instance
 
 end
 
@@ -198,6 +234,17 @@ theorem mconvolutionPower_smul (μ : Measure α) [SFinite μ] (c : ℝ≥0∞) (
     rw [mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_smul_left, mconv_smul_right,
       smul_smul, pow_succ]
 
+/-- Multiplicative convolution powers are monotone in the measure. -/
+@[to_additive (attr := gcongr) convolutionPower_mono
+  /-- Convolution powers are monotone in the measure. -/]
+theorem mconvolutionPower_mono {μ ν : Measure α} [SFinite ν] (h : μ ≤ ν) (n : ℕ) :
+    μ.mconvolutionPower n ≤ ν.mconvolutionPower n := by
+  induction n with
+  | zero => exact le_rfl
+  | succ n ih =>
+    rw [mconvolutionPower_succ, mconvolutionPower_succ]
+    exact mconv_mono ih h
+
 end
 
 section CommMonoid
@@ -215,6 +262,41 @@ theorem mconvolutionPower_mconv (μ ν : Measure α) [SFinite μ] [SFinite ν] (
     simp only [mconvolutionPower_succ, ih]
     rw [mconv_assoc, ← mconv_assoc (ν.mconvolutionPower n),
       mconv_comm (ν.mconvolutionPower n) μ, mconv_assoc, ← mconv_assoc, ← mconv_assoc]
+
+/-- **A binomial bound for multiplicative convolution powers.**
+`(μ + ν)^{∗(n+1)} ≤ μ^{∗(n+1)} + (n + 1) • ((μ + ν)^{∗n} ∗ₘ ν)`: the part of the power with at least
+one factor `ν` is at most `n + 1` times `(μ + ν)^{∗n} ∗ₘ ν`. -/
+@[to_additive add_convolutionPower_succ_le
+  /-- **A binomial bound for convolution powers.**
+  `(μ + ν)^{∗(n+1)} ≤ μ^{∗(n+1)} + (n + 1) • ((μ + ν)^{∗n} ∗ ν)`: the part of the power with at
+  least one factor `ν` is at most `n + 1` times `(μ + ν)^{∗n} ∗ ν`. -/]
+theorem add_mconvolutionPower_succ_le (μ ν : Measure α) [SFinite μ] [SFinite ν] (n : ℕ) :
+    (μ + ν).mconvolutionPower (n + 1) ≤
+      μ.mconvolutionPower (n + 1) + ((n : ℝ≥0∞) + 1) • ((μ + ν).mconvolutionPower n ∗ₘ ν) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hμ : μ ≤ μ + ν := Measure.le_add_right le_rfl
+    calc (μ + ν).mconvolutionPower (n + 1 + 1)
+        = (μ + ν).mconvolutionPower (n + 1) ∗ₘ μ + (μ + ν).mconvolutionPower (n + 1) ∗ₘ ν := by
+          rw [mconvolutionPower_succ _ (n + 1), mconv_add]
+      _ ≤ (μ.mconvolutionPower (n + 1) + ((n : ℝ≥0∞) + 1) •
+            ((μ + ν).mconvolutionPower n ∗ₘ ν)) ∗ₘ μ +
+            (μ + ν).mconvolutionPower (n + 1) ∗ₘ ν := by
+          gcongr
+      _ = μ.mconvolutionPower (n + 1 + 1) + ((n : ℝ≥0∞) + 1) •
+            (((μ + ν).mconvolutionPower n ∗ₘ μ) ∗ₘ ν) +
+            (μ + ν).mconvolutionPower (n + 1) ∗ₘ ν := by
+          rw [add_mconv, mconv_smul_left, mconv_assoc, mconv_comm ν μ, ← mconv_assoc,
+            ← mconvolutionPower_succ]
+      _ ≤ μ.mconvolutionPower (n + 1 + 1) + ((n : ℝ≥0∞) + 1) •
+            (((μ + ν).mconvolutionPower n ∗ₘ (μ + ν)) ∗ₘ ν) +
+            (μ + ν).mconvolutionPower (n + 1) ∗ₘ ν := by
+          gcongr
+      _ = μ.mconvolutionPower (n + 1 + 1) + (((n + 1 : ℕ) : ℝ≥0∞) + 1) •
+            ((μ + ν).mconvolutionPower (n + 1) ∗ₘ ν) := by
+          rw [← mconvolutionPower_succ, Nat.cast_succ, add_smul ((n : ℝ≥0∞) + 1) 1, one_smul,
+            add_assoc]
 
 end CommMonoid
 

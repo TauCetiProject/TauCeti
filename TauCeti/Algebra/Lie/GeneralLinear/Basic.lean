@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Lie.Character
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.Semisimple.Basic
+public import TauCeti.Algebra.Lie.CharacterTwist
 public import TauCeti.Algebra.Lie.Matrix.Single
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The centre and the derived ideal of `gl n R`
@@ -61,6 +63,8 @@ sits *inside* the derived ideal and the two are not complementary.
   `TauCeti.derivedSeries_one_toLieSubalgebra_eq_sl` reads this as `LieAlgebra.SpecialLinear.sl n R`.
 * `LieAlgebra.SpecialLinear.mem_sl_iff`: membership in `LieAlgebra.SpecialLinear.sl n R` is the
   vanishing of the trace.
+* `LieAlgebra.SpecialLinear.sl_toSubmodule`: the underlying submodule of
+  `LieAlgebra.SpecialLinear.sl n R` is the kernel of `Matrix.traceLinearMap`.
 * `TauCeti.isCompl_center_derivedSeries_one_matrix`: when `Fintype.card n` is invertible in `R`,
   the centre and the derived ideal are complementary submodules of `gl n R`.
 * `TauCeti.exists_sl_add_smul_one_eq`: every matrix is a trace-zero matrix plus a scalar matrix
@@ -76,9 +80,10 @@ Every result about `gl n R` is stated over an arbitrary commutative ring `R`; no
 characteristic, or algebraic closure hypothesis is used. The bundled complement carries
 invertibility of `Fintype.card n` as an `Invertible` hypothesis, while its elementwise consequence
 asks only that the cardinality be a unit when the index type is nonempty. The spanning theorem
-for trace-zero matrices needs only a ring, and their decomposition into matrix units needs only an
-additive commutative group, no multiplication at all. The matrix-unit commutator identities
-used here are supplied by `TauCeti.Algebra.Lie.Matrix.Single` over an arbitrary ring.
+for trace-zero matrices needs only a ring, and their decomposition into matrix units,
+`Matrix.sub_single_trace_eq_sum_sum`, only an additive commutative group. The matrix-unit
+commutator identities used here are supplied by `TauCeti.Algebra.Lie.Matrix.Single` over an
+arbitrary ring.
 
 Mathlib does not register `LieRing.ofAssociativeRing` as a global instance, so, as in
 `Mathlib/Algebra/Lie/Matrix.lean`, it is a local instance here.
@@ -96,43 +101,11 @@ namespace TauCeti
 open Matrix LieAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] isLieAbelian_of_commRing
 
 variable {R : Type*} {n : Type*} [DecidableEq n] [Fintype n]
 
 /-! ### Trace-zero matrices as sums of matrix units -/
-
-section AddCommGroup
-
-variable [AddCommGroup R]
-
-/-- **A trace-zero matrix as a sum of commutator-shaped matrix units.** Every matrix is the sum of
-its matrix units `Eₚq (Aₚq)`; subtracting `E₀₀ (Aₚₚ)` from each diagonal one changes the total by
-`E₀₀ (trace A)`, so for a trace-zero `A` the corrected sum is still `A`.
-
-The correction is what puts each summand in commutator form: the membership helper below exhibits
-an explicit bracket for every one of them. Only the additive structure of `R` is involved here. -/
-private lemma eq_sum_sum_ite_single_sub_of_trace_eq_zero (i₀ : n) {A : Matrix n n R}
-    (hA : A.trace = 0) :
-    A = ∑ p : n, ∑ q : n,
-      (if p = q then single p p (A p q) - single i₀ i₀ (A p q) else single p q (A p q)) := by
-  have hsplit : ∀ p q : n,
-      (if p = q then single p p (A p q) - single i₀ i₀ (A p q) else single p q (A p q))
-        = single p q (A p q) - (if p = q then single i₀ i₀ (A p q) else 0) := fun p q => by
-    by_cases hpq : p = q <;> simp [hpq]
-  have hrow : ∀ p : n, (∑ q : n, if p = q then single i₀ i₀ (A p q) else (0 : Matrix n n R))
-      = single i₀ i₀ (A p p) := fun p => by simp
-  have hsingle_sum : ∀ f : n → R, ∑ p : n, single i₀ i₀ (f p) = single i₀ i₀ (∑ p : n, f p) :=
-    fun f => (map_sum (Matrix.singleAddMonoidHom i₀ i₀) f Finset.univ).symm
-  have hcorr : ∑ p : n, ∑ q : n, (if p = q then single i₀ i₀ (A p q) else 0)
-      = single i₀ i₀ A.trace := by
-    rw [Finset.sum_congr rfl fun p _ => hrow p, hsingle_sum]
-    -- `Matrix.trace` is by definition the sum of the diagonal entries.
-    rfl
-  rw [Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => hsplit p q]
-  simp only [Finset.sum_sub_distrib, hcorr, hA, Matrix.single_zero, sub_zero]
-  exact Matrix.matrix_eq_sum_single A
-
-end AddCommGroup
 
 section Ring
 
@@ -157,7 +130,9 @@ theorem mem_of_trace_eq_zero_of_single_mem {N : Submodule R (Matrix n n R)}
     rw [Subsingleton.elim A 0]
     exact zero_mem _
   obtain ⟨i₀⟩ := hne
-  rw [eq_sum_sum_ite_single_sub_of_trace_eq_zero i₀ hA]
+  have h := sub_single_trace_eq_sum_sum i₀ A
+  rw [hA, single_zero, sub_zero] at h
+  rw [h]
   refine Submodule.sum_mem _ fun p _ => Submodule.sum_mem _ fun q _ => ?_
   by_cases hpq : p = q
   · subst hpq
@@ -242,6 +217,13 @@ theorem _root_.LieAlgebra.SpecialLinear.mem_sl_iff {A : Matrix n n R} :
     A ∈ LieAlgebra.SpecialLinear.sl n R ↔ A.trace = 0 := by
   rw [← slIdeal_toLieSubalgebra_eq_sl R n]
   exact mem_slIdeal_iff
+
+variable (R n) in
+/-- The underlying submodule of Mathlib's special linear Lie algebra `sl n R` is the kernel of the
+trace. -/
+theorem _root_.LieAlgebra.SpecialLinear.sl_toSubmodule :
+    (LieAlgebra.SpecialLinear.sl n R).toSubmodule = LinearMap.ker (Matrix.traceLinearMap n R R) :=
+  rfl
 
 variable (R n) in
 /-- The trace `gl n R → R`, a Lie algebra homomorphism since the trace of a commutator vanishes.
@@ -388,27 +370,22 @@ theorem exists_sl_add_smul_one_eq
       exact ⟨⟨X, hXsl⟩, r, (add_comm X (r • 1)).trans hZX⟩
 
 /-- **The trace twist of a representation** `f : gl n → A` in an associative algebra by a scalar
-`c`: the map `X ↦ f X + c · tr(X) · 1`. It is again a Lie algebra homomorphism because the trace
-kills every commutator and `1` is central. -/
+`c`: the map `X ↦ f X + c · tr(X) · 1`, the twist of `f` by the character `c · tr`. -/
 def glTraceTwistHom {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A) (c : R) :
-    Matrix n n R →ₗ⁅R⁆ A where
-  toFun X := f X + (c * X.trace) • 1
-  map_add' X Y := by
-    simp only [map_add, trace_add, mul_add, add_smul]
-    abel
-  map_smul' r X := by
-    simp only [map_smul, trace_smul, smul_eq_mul, RingHom.id_apply, smul_add, smul_smul,
-      mul_left_comm r c]
-  map_lie' {X Y} := by
-    rw [LieAlgebra.matrix_trace_commutator_zero, mul_zero, zero_smul, add_zero, LieHom.map_lie]
-    simp only [LieRing.of_associative_ring_bracket, add_mul, mul_add, smul_mul_assoc,
-      mul_smul_comm, one_mul, mul_one]
-    module
+    Matrix n n R →ₗ⁅R⁆ A :=
+  f.charTwist (c • traceLieCharacter R n)
+
+/-- The trace twist by `c` is the twist by the character `c · tr`. This makes the lemmas on
+`LieHom.charTwist`, such as `LieHom.charTwist_charTwist`, available for trace twists. -/
+theorem glTraceTwistHom_eq_charTwist {A : Type*} [Ring A] [Algebra R A]
+    (f : Matrix n n R →ₗ⁅R⁆ A) (c : R) :
+    glTraceTwistHom f c = f.charTwist (c • traceLieCharacter R n) :=
+  (rfl)
 
 @[simp]
 theorem glTraceTwistHom_apply {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A)
-    (c : R) (X : Matrix n n R) : glTraceTwistHom f c X = f X + (c * X.trace) • 1 :=
-  (rfl)
+    (c : R) (X : Matrix n n R) : glTraceTwistHom f c X = f X + (c * X.trace) • 1 := by
+  simp [glTraceTwistHom_eq_charTwist]
 
 variable (R n) in
 /-- The projection `A ↦ A - (tr A / card n) • 1` of `gl n R` onto `sl n R` along the scalar

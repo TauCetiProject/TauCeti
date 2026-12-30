@@ -48,7 +48,7 @@ epimorphism.
 ## References
 
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
@@ -103,9 +103,8 @@ theorem nonempty_fiber_obj_iff_nonempty [PreconnectedSpace S] (x : Spec (.of Ω)
   rw [nonempty_fiber_obj_iff_range_subset_range]
   obtain ⟨p⟩ : Nonempty (Spec (.of Ω)) := inferInstance
   refine ⟨fun h ↦ ⟨(h ⟨p, rfl⟩).choose⟩, fun ⟨z⟩ ↦ ?_⟩
-  have : IsClopen (Set.range Z.obj.hom) :=
-    ⟨Z.obj.hom.isClosedMap.isClosed_range, Z.obj.hom.isOpenMap.isOpen_range⟩
-  rw [this.eq_univ ⟨_, z, rfl⟩]
+  have : Nonempty Z.obj.left := ⟨z⟩
+  rw [(surjective_hom Z).surj.range_eq]
   exact Set.subset_univ _
 
 /-- If the image of a lift `s` of a geometric point lies in the range of a morphism `f` of finite

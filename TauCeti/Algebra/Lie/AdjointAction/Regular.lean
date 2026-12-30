@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.Rank
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Closed
+import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.Matrix.Rank.Polynomial
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # Regular elements by minimal centralizer dimension
@@ -60,7 +64,9 @@ vanish. By density this polynomial cannot vanish at all regular elements, so som
 regular in both senses
 (`LieAlgebra.exists_isRegular_and_isCentralizerRegular`). Regularity is preserved by Lie algebra
 isomorphisms, hence by the adjoint action, and by nonzero scalars. In finite dimension the element
-`0` is regular only when `L` is abelian.
+`0` is regular only when `L` is abelian. Over an infinite field, regularity of an element of a
+finite-dimensional `L` is unchanged by extending the field, as the minors of `ad x` have
+coefficients in the ground field.
 
 ## Main definitions
 
@@ -78,6 +84,8 @@ isomorphisms, hence by the adjoint action, and by nonzero scalars. In finite dim
 * `LieEquiv.isCentralizerRegular_apply_iff`, `LieAlgebra.isCentralizerRegular_smul_iff` and
   `LieAlgebra.isCentralizerRegular_neg_iff`: invariance under Lie algebra isomorphisms, nonzero
   scalars and negation.
+* `LieAlgebra.isCentralizerRegular_one_tmul_iff`: over an infinite field, regularity is invariant
+  under extension of the field.
 * `LieAlgebra.isCentralizerRegular_zero_iff`: in finite dimension, `0` is regular exactly when `L`
   is abelian.
 * `Module.Basis.not_isCentralizerRegular_of_mem_zeroLocus_vanishingIdeal`: the nonregular
@@ -308,6 +316,47 @@ theorem lift_eval_eq_zero_of_forall_isCentralizerRegular_of_mem {V : Submodule K
 
 end LieAlgebra
 
+/-! ### Extension of the ground field -/
+
+namespace LieAlgebra
+
+open TensorProduct
+
+/-- **Regularity of an element is unchanged by extending the field.** For a finite-dimensional Lie
+algebra `L` over an infinite field `K` and an extension `A` of `K`, the centralizer of `1 ⊗ x` in
+`A ⊗[K] L` has minimal dimension exactly when the centralizer of `x` in `L` has. -/
+@[simp]
+theorem isCentralizerRegular_one_tmul_iff {K L : Type*} (A : Type*) [Field K] [Infinite K]
+    [Field A] [Algebra K A] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {x : L} :
+    IsCentralizerRegular A ((1 : A) ⊗ₜ[K] x) ↔ IsCentralizerRegular K x := by
+  classical
+  have hrank (y : L) : finrank A (range (ad A (A ⊗[K] L) (1 ⊗ₜ[K] y))) =
+      finrank K (range (ad K L y)) := by
+    rw [ad_eq_toEnd, LieModule.toEnd_baseChange, LinearMap.range_baseChange, ad_eq_toEnd,
+      Submodule.finrank_baseChange_of_isComplemented _ (exists_isCompl _)]
+  rw [isCentralizerRegular_iff_forall_finrank_range_le,
+    isCentralizerRegular_iff_forall_finrank_range_le]
+  refine ⟨fun h y ↦ by simpa only [hrank] using h (1 ⊗ₜ[K] y), fun h z ↦ ?_⟩
+  -- With `z = ∑ aᵢ ⊗ vᵢ`, the matrix of `ad z` is the value at `a` of a matrix of polynomials whose
+  -- value at a point `k` over `K` is the matrix of `ad (∑ kᵢ vᵢ)`.
+  obtain ⟨S, rfl⟩ := TensorProduct.exists_finset z
+  let b := Module.finBasis K L
+  let P : Matrix _ _ (MvPolynomial (A × L) K) :=
+    Matrix.of fun r c ↦ ∑ i ∈ S, C (toMatrix b b (ad K L i.2) r c) * X i
+  have hA : toMatrix (b.baseChange A) (b.baseChange A)
+      (ad A (A ⊗[K] L) (∑ i ∈ S, i.1 ⊗ₜ i.2)) = P.map (aeval Prod.fst) := by
+    ext r c
+    simp [P, toMatrix_apply, Algebra.smul_def, mul_comm]
+  have hK (k : A × L → K) :
+      toMatrix b b (ad K L (∑ i ∈ S, k i • i.2)) = P.map (eval k) := by
+    ext r c
+    simp [P, toMatrix_apply, mul_comm]
+  obtain ⟨k, hk⟩ := P.exists_rank_map_aeval_le (Prod.fst : A × L → A)
+  rw [← hA, ← hK, rank_toMatrix, rank_toMatrix] at hk
+  exact hk.trans ((h _).trans (hrank x).ge)
+
+end LieAlgebra
+
 /-! ### Invariance under Lie algebra isomorphisms -/
 
 namespace LieEquiv
@@ -326,6 +375,15 @@ theorem finrank_range_ad_apply (e : L ≃ₗ⁅K⁆ L') (x : L) :
     finrank K (range (ad K L' (e x))) = finrank K (range (ad K L x)) := by
   rw [← conj_ad_apply, LinearEquiv.conj_apply, LinearEquiv.range_comp,
     LinearMap.range_comp, LinearEquiv.finrank_map_eq]
+
+/-- The adjoint endomorphisms of corresponding elements under a Lie algebra isomorphism have
+eigenspaces of the same dimension, even for infinite-dimensional Lie algebras. -/
+@[simp]
+theorem finrank_eigenspace_ad_apply (e : L ≃ₗ⁅K⁆ L') (x : L) (μ : K) :
+    finrank K ((ad K L' (e x)).eigenspace μ) = finrank K ((ad K L x).eigenspace μ) := by
+  rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv) (f := ad K L x)
+    (g := ad K L' (e x)) (fun y ↦ e.map_lie x y) μ]
+  exact (e.toLinearEquiv.ofSubmodule' _).finrank_eq.symm
 
 /-- **Regularity is invariant under Lie algebra isomorphisms**, in particular under the adjoint
 action of a group acting by Lie algebra automorphisms. -/

@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Generator.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Norm.Projective
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Generators of an extension of finite flat group schemes
@@ -37,17 +39,16 @@ The converse is false in general (Katz–Mazur 1.11.4–1.11.5,
 
 The proof is transitivity of the norm. The quotient map `G → G₂` is finite and faithfully flat,
 hence finite locally free (`TauCeti.CommHopfAlgCat.IsShortExact.moduleProjective`), and
-`Norm_{G/R} = Norm_{G₂/R} ∘ Norm_{G/G₂}`
-(`Algebra.norm_projectiveNorm`). The full set of sections `φ₂` evaluates `Norm_{G₂/R}`. Pulled
-back to `G`, the norm `Norm_{G/G₂}(b)` is the norm along the first projection of the kernel pair
-`G ×_{G₂} G ≅ G × G₁` (`TauCeti.CommHopfAlgCat.kernelPairTensorEquiv`) of the pullback of `b` by
-the second projection, which the full set of sections `φ₁` evaluates as the product of the
-translates of `b` by the points `φ₁ a₁`. Taking
-values at `φ a` for one `a` above each element of `A₂` gives the product of `b` over all the points
-`φ (a * j a₁)`, that is over all of `A`. Since a full set of sections is defined by this identity
-after every base change, the argument is run after an arbitrary base change `R → T`, using
-`TauCeti.CommHopfAlgCat.IsShortExact.baseChange`. Localizing `T` at its maximal ideals makes the
-finite flat coordinate algebras free, so the result does not require global bases. In fact only
+`Norm_{G/R} = Norm_{G₂/R} ∘ Norm_{G/G₂}` (`Algebra.projectiveNorm_projectiveNorm`). The full set of
+sections `φ₂` evaluates `Norm_{G₂/R}`. Pulled back to `G`, the norm `Norm_{G/G₂}(b)` is the norm
+along the first projection of the kernel pair `G ×_{G₂} G ≅ G × G₁`
+(`TauCeti.CommHopfAlgCat.kernelPairTensorEquiv`) of the pullback of `b` by the second projection,
+which the full set of sections `φ₁` evaluates as the product of the translates of `b` by the points
+`φ₁ a₁`. Taking values at `φ a` for one `a` above each element of `A₂` gives the product of `b` over
+all the points `φ (a * j a₁)`, that is over all of `A`. Since a full set of sections is defined by
+this identity after every base change, the argument is run after an arbitrary base change `R → T`,
+using `TauCeti.CommHopfAlgCat.IsShortExact.baseChange`. Localizing `T` at its maximal ideals makes
+the finite flat coordinate algebras free, so the result does not require global bases. In fact only
 the finiteness of `G` and the finite flatness of `G₁` and `G₂` are needed in the statement.
 
 ## References
@@ -74,10 +75,11 @@ private theorem apply_sectionBaseChange_map_comul (f : G →ₐ[R] R) (s : N →
     f (s.sectionBaseChange G
         (Algebra.TensorProduct.map (AlgHom.id R G) i.hom.toAlgHom (Coalgebra.comul (R := R) b))) =
       (toConv f * toConv (s.comp i.hom.toAlgHom)).ofConv b := by
-  rw [AlgHom.convMul_apply]
-  induction Coalgebra.comul (R := R) b using TensorProduct.inductionOn with
-  | tmul x y => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have h : f.comp ((s.sectionBaseChange G).restrictScalars R) =
+      Algebra.TensorProduct.lift f s (fun _ _ ↦ .all _ _) :=
+    Algebra.TensorProduct.ext' fun x y ↦ by simp
+  rw [AlgHom.convMul_toConv_comp_apply, ← h, AlgHom.lTensor_toLinearMap_apply, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply]
 
 variable {A₁ A A₂ : Type*} [Group A₁] [Group A] [Group A₂] [Fintype A₁] [Fintype A] [Fintype A₂]
   {j : A₁ →* A} {q : A →* A₂} {φ₁ : A₁ →* WithConv (N →ₐ[R] R)} {φ : A →* WithConv (G →ₐ[R] R)}
@@ -129,8 +131,9 @@ private theorem norm_eq_prod_of_isShortExact [Module.Free R Q] [Module.Finite R 
     rw [apply_sectionBaseChange_map_comul, map_mul, ha₁, toConv_ofConv]
   -- sum over `A` as a double sum over `A₂` and the cosets of `A₁`
   classical
-  rw [← Algebra.projectiveNorm_eq_norm, ← Algebra.norm_projectiveNorm (S := Q),
-    (isAGenerator_iff.mp hφ₂).norm_eq_prod, ← Fintype.prod_fiberwise q]
+  rw [← Algebra.projectiveNorm_eq_norm, ← Algebra.projectiveNorm_projectiveNorm (S := Q),
+    Algebra.projectiveNorm_eq_norm, (isAGenerator_iff.mp hφ₂).norm_eq_prod,
+    ← Fintype.prod_fiberwise q]
   refine Finset.prod_congr rfl fun a₂ _ ↦ ?_
   obtain ⟨a, rfl⟩ := hq a₂
   rw [hnorm, q.prod_fiber_eq_prod_ker_mul_left rfl fun x ↦ (φ x).ofConv b]

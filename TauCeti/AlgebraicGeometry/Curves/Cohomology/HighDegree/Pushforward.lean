@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Universal
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
@@ -22,7 +23,8 @@ Let `f : X ⟶ S` be a smooth proper geometrically connected curve over a locall
 scheme. A line bundle of degree greater than `2g - 2` on each residue fibre, with `g` the genus
 of that fibre, has vanishing positive higher direct images. Its ordinary pushforward is finite
 locally free, commutes with arbitrary base change, and has rank `d + 1 - g` on a fibre of degree
-`d`. When this rank is constant, the pushforward gives a fixed-rank vector bundle. For base
+`d`. The formation of every higher direct image commutes with arbitrary base change as well. When
+this rank is constant, the pushforward gives a fixed-rank vector bundle. For base
 changes of a fixed curve over a field, the rank and degree bound can use the original genus.
 -/
 
@@ -80,6 +82,28 @@ private theorem
   exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
     (f := f) L x.val hx).1
 
+/-- On a residue fibre where the line bundle has degree greater than `2g - 2`, with `g` the
+genus of that fibre, every positive-degree cohomology vanishes: in degree one by Riemann–Roch, and
+above because the fibre is a curve. The base need not be locally Noetherian. -/
+theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt
+    (s : S) (h : letI := f.fiberOverSpecResidueField s
+      2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
+        L[s].eulerDegree (S.residueField s))
+    (n : ℕ) (hn : 0 < n) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) n) := by
+  by_cases h₁ : n = 1
+  · subst n
+    exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
+      (f := f) L s h).1
+  · let := f.fiberOverSpecResidueField s
+    have : IsProper (f.fiber s ↘ Spec (S.residueField s)) :=
+      f.isProper_fiberToSpecResidueField s
+    have : SmoothOfRelativeDimension 1 (f.fiber s ↘ Spec (S.residueField s)) :=
+      f.smoothOfRelativeDimension_fiberToSpecResidueField 1 s
+    let e := eqToIso (pullback_obj_obj (f.fiberι s) L)
+    exact (subsingleton_cohomology_congr e n).mp
+      (subsingleton_cohomology_of_two_le_of_smooth (S.residueField s) L[s].obj n (by omega))
+
 variable [IsLocallyNoetherian S]
 
 /-- Every positive higher direct image vanishes when the degree of the line bundle is greater
@@ -90,23 +114,9 @@ theorem isZero_higherDirectImage_of_forall_two_mul_genus_sub_two_lt_eulerDegree
         L[s].eulerDegree (S.residueField s))
     (n : ℕ) (hn : 0 < n) : IsZero ((f.higherDirectImage n).obj L.obj) := by
   have := SmoothOfRelativeDimension.smooth 1 f
-  refine f.isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber L.obj
-    (fun x ↦ L.obj.flat_stalk_over_target f x) n (fun s ↦ ?_)
-  by_cases h₁ : n = 1
-  · subst n
-    have hd := h s
-    have hf :=
-      subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
-        (f := f) L s hd
-    exact hf.1
-  · let := f.fiberOverSpecResidueField s
-    have : IsProper (f.fiber s ↘ Spec (S.residueField s)) :=
-      f.isProper_fiberToSpecResidueField s
-    have : SmoothOfRelativeDimension 1 (f.fiber s ↘ Spec (S.residueField s)) :=
-      f.smoothOfRelativeDimension_fiberToSpecResidueField 1 s
-    let e := eqToIso (pullback_obj_obj (f.fiberι s) L)
-    exact (subsingleton_cohomology_congr e n).mp
-      (subsingleton_cohomology_of_two_le_of_smooth (S.residueField s) L[s].obj n (by omega))
+  exact f.isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber L.obj
+    (fun x ↦ L.obj.flat_stalk_over_target f x) n
+    (fun s ↦ L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt s (h s) n hn)
 
 /-- The ordinary direct image of a fibrewise high-degree line bundle is finite locally free.
 The base need not be reduced. -/
@@ -162,10 +172,30 @@ theorem isIso_pushforwardBaseChange_app_of_forall_two_mul_genus_sub_two_lt_euler
     IsIso ((Scheme.Modules.pushforwardBaseChange G.toCommSq).app L.obj) := by
   have := SmoothOfRelativeDimension.smooth 1 f
   exact f.isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints L.obj
-    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S)
-    (fun x ↦ L.obj.flat_stalk_over_target f x)
+    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
+    (fun _ x _ ↦ L.obj.flat_stalk_over_target f x)
     (L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
-      (f := f) h) G
+      (f := f) h) (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) G
+
+/-- **Cohomology and base change in every degree.** If the degree of the line bundle is greater
+than `2g - 2` on each residue fibre of the relative curve, the formation of every higher direct
+image `Rⁿ f_* L` commutes with every base change: for every cartesian square over `f` the base
+change map `g^* Rⁿ f_* L ⟶ Rⁿ f'_* g'^* L` is an isomorphism. The receiving base need not be
+locally Noetherian and the base map need not be flat. -/
+theorem higherDirectImageCommutesWithBaseChange_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+    (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
+      2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
+        L[s].eulerDegree (S.residueField s))
+    (n : ℕ) : f.HigherDirectImageCommutesWithBaseChange L.obj n := by
+  have := SmoothOfRelativeDimension.smooth 1 f
+  -- The base change map in degree `n` is bijective, as `Hⁿ⁺¹` vanishes on the fibres.
+  exact (f.higherDirectImageCommutesWithBaseChange_iff _ n).2 fun _ _ _ _ g G ↦
+    f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ L.obj
+      (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
+      (fun _ x _ ↦ L.obj.flat_stalk_over_target f x) n
+      (fun _ _ _ ↦ L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt _ (h _) (n + 1)
+        n.succ_pos)
+      (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) G
 
 /-- If the degree plus one minus the genus is `r` on each fibre, the section bundle has fixed
 rank `r`. -/

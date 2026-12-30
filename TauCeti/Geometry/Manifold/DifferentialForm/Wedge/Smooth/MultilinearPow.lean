@@ -36,6 +36,8 @@ principal connection `dφ` vanishes on horizontal vectors by the Bianchi identit
 ## Main results
 
 * `TauCeti.SmoothForm.multilinearWedgePow_succ`: the recursion in the number of arguments of `f`.
+* `TauCeti.SmoothForm.multilinearWedgePow_one`: `f(φ)` is a coefficient map for linear `f`.
+* `TauCeti.SmoothForm.multilinearWedgePow_zero_right`: `f(0 ∧ ⋯ ∧ 0) = 0` in positive degree.
 * `TauCeti.SmoothForm.wedgePow_eq_multilinearWedgePow`: the wedge powers of a real form are the
   case of the product map.
 * `TauCeti.SmoothForm.multilinearWedgePow_pairFinAdd`,
@@ -152,6 +154,25 @@ theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : SmoothForm
   Subtype.ext <| (roughPow_succ f φ.val).trans
     (coe_wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
       (multilinearWedgePow (k := k) f.curryRight φ) φ).symm
+
+/-- **Degree one.** If `f` has one argument and is given by a linear map `L`, `f(X) = L X`, then the
+form `f(φ)` of degree `m * 1` is the coefficient map `L` applied to `φ`. -/
+theorem multilinearWedgePow_one {f : V [×1]→L[ℝ] W} {L : V →L[ℝ] W} (hf : ∀ v, f v = L (v 0))
+    (φ : SmoothForm I M V m) :
+    multilinearWedgePow f φ = LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M W q)
+      (mul_one m).symm (mapCoeff L φ) := by
+  refine SmoothBundleForm.ext fun x v ↦ ?_
+  rw [multilinearWedgePow_apply, cast_apply, coe_mapCoeff, RoughForm.mapCoeff_apply]
+  -- The tangent space of `M` at `x` is the model space `E` only by definition, so the lemma about
+  -- forms on `E` is applied as a term.
+  exact (f.multilinearWedgePow_one_apply (E := E) (φ.val x) v).trans (hf _)
+
+/-- For `k ≠ 0`, the form `f(φ ∧ ⋯ ∧ φ)` vanishes for `φ = 0`. -/
+@[simp]
+theorem multilinearWedgePow_zero_right (hk : k ≠ 0) (f : V [×k]→L[ℝ] W) :
+    multilinearWedgePow f (0 : SmoothForm I M V m) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [multilinearWedgePow_succ, map_zero]
 
 /-- The wedge power of a smooth real form is the case of the product map
 `(a₁, …, a_k) ↦ a₁ ⋯ a_k`. -/

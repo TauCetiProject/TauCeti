@@ -61,6 +61,11 @@ of `F` to the lax ones of `G` (`CategoryTheory.Adjunction.homEquiv_η_comp` and
 `CategoryTheory.Adjunction.homEquiv_δ_comp_tensorHom_comp`). These are the equations by which
 transposition preserves morphisms of monoid objects.
 
+The counit specialization `CategoryTheory.Adjunction.homEquiv_δ_comp_whiskerLeft_counit`
+identifies the projection comparison without requiring an exact pairing. Its lax-product formula
+is natural in the first factor
+(`CategoryTheory.Adjunction.unit_app_whiskerRight_comp_μ_naturality_left`).
+
 **Doctrinal adjunction** for tensorators: if `F ⊣ G` is an adjunction between lax monoidal
 functors whose unit and counit are compatible with the tensorators, then the tensorator of the
 left adjoint `F` is invertible (`CategoryTheory.Adjunction.isIso_μ_of_unit_of_counit`), and its
@@ -88,6 +93,11 @@ unit is a monoidal natural transformation
 (`CategoryTheory.Adjunction.isMonoidal_of_isMonoidal_unit`). So an equivalence is a monoidal
 equivalence once its unit is monoidal, and its counit is then monoidal too; this is how an
 equivalence built from given monoidal functors and a monoidal unit is shown to be monoidal.
+
+For a monoidal equivalence `e`, the oplax comparisons of `e.inverse` have closed forms in terms of
+the lax comparisons of `e.functor` (`CategoryTheory.Equivalence.η_inverse_eq` and
+`CategoryTheory.Equivalence.δ_inverse_eq`). Mathlib states these only after applying
+`e.functor.map`.
 
 Precomposition by a monoidal equivalence also identifies the categories of lax monoidal
 functors and therefore their tensor-automorphism groups. The construction
@@ -574,6 +584,32 @@ theorem homEquiv_δ_comp_tensorHom_comp {M₁ M₂ : C} {N₁ N₂ N : D} (φ₁
   simp [homEquiv_unit, unit_app_tensor_comp_map_δ_assoc, ← μ_natural_assoc,
     tensorHom_comp_tensorHom_assoc]
 
+/-- Along a monoidal adjunction, the transpose of the oplax tensor comparison followed by
+the counit on the second factor is the unit followed by the right adjoint's lax product.
+No exact pairing or dualizability is required. -/
+theorem homEquiv_δ_comp_whiskerLeft_counit (M : C) (N : D) :
+    adj.homEquiv _ _ (δ F M (G.obj N) ≫ F.obj M ◁ adj.counit.app N) =
+      adj.unit.app M ▷ G.obj N ≫ μ G (F.obj M) N := by
+  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 (F.obj M)) (adj.counit.app N)
+    (𝟙 (F.obj M ⊗ N))
+  dsimp only [Functor.id_obj] at h
+  have hc : adj.homEquiv (G.obj N) N (adj.counit.app N) = 𝟙 _ := by
+    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
+  rw [G.map_id, Category.comp_id] at h
+  simpa only [Functor.id_obj, id_tensorHom, Category.comp_id, adj.homEquiv_id, hc,
+    tensorHom_id] using h
+
+omit [F.OplaxMonoidal] [adj.IsMonoidal] in
+/-- Right-whiskering the adjunction unit and then applying the right adjoint's lax product
+is natural in the first factor.
+This requires only the lax monoidal structure on the right adjoint. -/
+@[reassoc]
+theorem unit_app_whiskerRight_comp_μ_naturality_left {M M' : C} (f : M ⟶ M') (N : D) :
+    f ▷ G.obj N ≫ (adj.unit.app M' ▷ G.obj N ≫ μ G (F.obj M') N) =
+      (adj.unit.app M ▷ G.obj N ≫ μ G (F.obj M) N) ≫ G.map (F.map f ▷ N) := by
+  rw [Category.assoc, ← comp_whiskerRight_assoc, ← adj.unit_naturality f,
+    comp_whiskerRight_assoc, μ_natural_left]
+
 end Transpose
 
 section Doctrinal
@@ -664,6 +700,33 @@ theorem Equivalence.isMonoidal_of_isMonoidal_unit (e : C ≌ D) [e.functor.Monoi
   e.toAdjunction.isMonoidal_of_isMonoidal_unit
 
 end MonoidalUnit
+
+section InverseComparisons
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+
+/-- The inverse of the unit comparison of the inverse of a monoidal equivalence, in terms of the
+unit comparison of its functor. -/
+theorem Equivalence.η_inverse_eq :
+    η e.inverse = e.inverse.map (ε e.functor) ≫ e.unitInv.app (𝟙_ C) := by
+  simp [← cancel_epi (ε e.inverse)]
+
+/-- The inverse of the tensorator of the inverse of a monoidal equivalence, in terms of the
+tensorator of its functor. -/
+theorem Equivalence.δ_inverse_eq (X Y : D) :
+    δ e.inverse X Y =
+      e.inverse.map ((e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _) ≫
+        e.unitInv.app (e.inverse.obj X ⊗ e.inverse.obj Y) := by
+  have h : e.counitInv.app (X ⊗ Y) ≫ e.functor.map (δ e.inverse X Y) =
+      (e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _ := by
+    rw [← cancel_epi (e.counit.app (X ⊗ Y)), ← cancel_epi (e.functor.map (μ e.inverse X Y))]
+    simp [e.functor_map_μ_inverse_comp_counit_app_tensor_assoc]
+  rw [← h]
+  simp
+
+end InverseComparisons
 
 /-- Precomposition by a lax monoidal functor, on bundled lax monoidal functors and
 monoidal natural transformations. -/

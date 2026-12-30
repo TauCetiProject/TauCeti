@@ -51,7 +51,9 @@ A square-summable real family is eventually small: `b i * C ≤ 1` for all but f
 
 A nonnegative sequence obeying the renewal inequality `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, driven by a
 summable `u` and a nonnegative summable `w` with `∑ w < 1`, is summable with
-`∑ v ≤ ∑ u / (1 - ∑ w)`; the proof bounds partial sums, so no termwise estimate is needed.
+`∑ v ≤ ∑ u / (1 - ∑ w)`; the proof bounds partial sums, so no termwise estimate is needed. In
+particular a nonnegative sequence with `v (n + 1) ≤ c v n + uₙ`, `c < 1` and `u` summable, is
+summable.
 
 Countably many continuous real functions on a `σ`-compact space admit positive weights making
 their weighted series summable at every point.
@@ -112,6 +114,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
 * `Filter.Tendsto.exists_summable_mul_div_pow`: if `r : ι → ℝ` tends to infinity along
   `Filter.cofinite`, then for any natural multiplicities `m : ι → ℕ` there exist exponents
   `p : ι → ℕ` such that `∑' i, m i * (R / r i) ^ (p i + 1) < ∞` for every `R > 0`.
+* `Filter.Tendsto.summable_div_pow_succ`: for a sequence `r : ℕ → ℝ` tending to infinity, the
+  exponents `p n = n` work without multiplicities: `∑' n, (R / r n) ^ (n + 1) < ∞` for every
+  real `R`.
 * `TauCeti.summable_pow_natAbs`, `TauCeti.tsum_pow_natAbs`,
   `TauCeti.tsum_ite_eq_zero_pow_natAbs`, `TauCeti.tendsto_tsum_ite_eq_zero_pow_natAbs`: summability,
   sum `(1 + r) * (1 - r)⁻¹`, nonzero-mode sum `2 * (r * (1 - r)⁻¹)`, and limit along `𝓝[≥] 0` of
@@ -129,6 +134,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   the renewal inequality. A nonnegative sequence `v` with `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ` for
   summable `u` and nonnegative summable `w` with `∑ w < 1` is summable, with
   `∑ v ≤ ∑ u / (1 - ∑ w)`.
+* `TauCeti.summable_of_le_mul_add`: a nonnegative sequence with `v (n + 1) ≤ c v n + uₙ` for
+  `c < 1` and summable `u` is summable.
 
 ## References
 
@@ -455,6 +462,25 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
 
+/-- If the terms `a i` have a uniform positive lower bound, then `a i / (a i ^ 2 + 1)`
+and `1 / a i` are summable together. -/
+theorem summable_div_sq_add_one_iff {ι : Type*} {a : ι → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (ha : ∀ i, δ ≤ a i) :
+    Summable (fun i ↦ a i / (a i ^ 2 + 1)) ↔ Summable fun i ↦ 1 / a i := by
+  have hpos (i : ι) := hδ.trans_le (ha i)
+  constructor
+  · intro h
+    refine (h.mul_left (1 + (δ ^ 2)⁻¹)).of_nonneg_of_le
+      (fun i ↦ one_div_nonneg.mpr (hpos i).le) fun i ↦ ?_
+    have := hpos i
+    field_simp
+    nlinarith [ha i]
+  · intro h
+    refine h.of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_ <;> have := hpos i
+    · positivity
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+
 /-- For nonnegative `a i` and any `b > 0`, the terms `a i / (a i + b) ^ 2` and
 `a i / (a i ^ 2 + 1)` are bounded by constant multiples of each other, so they are summable
 together. -/
@@ -678,6 +704,31 @@ theorem tsum_le_div_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n
   rw [le_div_iff₀' hpos]
   exact one_sub_tsum_mul_sum_range_le hv hw hws h N
 
+/-- If `v ≥ 0` satisfies `v (n + 1) ≤ c * v n + uₙ`, where `c < 1` and `u` is summable, then `v`
+is summable. The constant `c` may be negative. -/
+theorem summable_of_le_mul_add {u v : ℕ → ℝ} {c : ℝ} (hv : ∀ n, 0 ≤ v n) (hus : Summable u)
+    (hc : c < 1) (h : ∀ n, v (n + 1) ≤ c * v n + u n) : Summable v := by
+  -- This is the renewal inequality with the single weight `max c 0` at lag one.
+  let w : ℕ → ℝ := fun n ↦ if n = 1 then max c 0 else 0
+  have hws : HasSum w (max c 0) := hasSum_ite_eq 1 (max c 0)
+  have hu : Summable fun n ↦ if n = 0 then v 0 else u (n - 1) :=
+    (summable_nat_add_iff 1).1 (by simpa using hus)
+  refine summable_of_le_add_sum_antidiagonal hv (fun n ↦ ?_) hu hws.summable
+    (hws.tsum_eq ▸ max_lt hc one_pos) fun n ↦ ?_
+  · by_cases hn : n = 1 <;> simp [w, hn]
+  cases n with
+  | zero => simp [w]
+  | succ n =>
+    rw [sum_eq_single (n, 1)]
+    · have := mul_le_mul_of_nonneg_right (le_max_left c 0) (hv n)
+      simp only [w, ite_true, Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel]
+      linarith [h n]
+    · rintro ⟨i, j⟩ hij hne
+      rw [mem_antidiagonal] at hij
+      have hj : j ≠ 1 := by rintro rfl; exact hne (by simp; omega)
+      simp [w, hj]
+    · simp
+
 end Renewal
 
 section MonotoneSeries
@@ -748,3 +799,18 @@ theorem Filter.Tendsto.exists_summable_mul_div_pow {ι : Type*} {r : ι → ℝ}
         rw [add_right_comm, add_assoc, pow_add]; ring
     _ ≤ 1 * (1 / 2 : ℝ) ^ (idx i + 1) := by gcongr
     _ = (1 / 2 : ℝ) ^ (idx i + 1) := one_mul _
+
+/-- If a real sequence `r` tends to infinity, then `∑' n, (R / r n) ^ (n + 1)` converges for every
+real `R`. For `r n = ‖a n‖`, this says that the variable genera `p n = n` are admissible for the
+canonical product with zeros `a n`. -/
+theorem Filter.Tendsto.summable_div_pow_succ {r : ℕ → ℝ} (hr : Tendsto r atTop atTop) (R : ℝ) :
+    Summable fun n ↦ (R / r n) ^ (n + 1) := by
+  -- Eventually `|R| / r n ≤ 1 / 2`, so the terms are eventually at most `2 ^ -(n + 1)`.
+  refine .of_norm_bounded_eventually
+    ((summable_nat_add_iff 1).mpr summable_geometric_two) ?_
+  filter_upwards [Nat.cofinite_eq_atTop ▸ hr.eventually_gt_atTop (2 * |R|)] with n hn
+  have hpos : 0 < r n := lt_of_le_of_lt (by positivity) hn
+  rw [Real.norm_eq_abs, abs_pow, abs_div, abs_of_pos hpos]
+  refine pow_le_pow_left₀ (by positivity) ?_ _
+  rw [div_le_iff₀ hpos]
+  linarith

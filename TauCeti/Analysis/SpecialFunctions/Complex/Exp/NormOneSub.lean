@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 
 /-!
@@ -22,8 +24,11 @@ absolute angle is at least the radial decay parameter. The proof follows B. Braa
 At `q = e^{-(t + iθ)}` with `0 < t ≤ 1 / 11` and `t ≤ |θ| ≤ π` it gives
 `‖(1 - q)⁻¹‖ ≤ 10 / (11 t)` (`Complex.norm_inv_one_sub_exp_le`) and, since
 `q / (1 - q²) = (1 / (1 - q) - 1 / (1 + q)) / 2` with `Re (1 / (1 + q)) ≥ 0`,
-`Re (q / (1 - q²)) ≤ 5 / (11 t)` (`Complex.re_exp_div_one_sub_exp_sq_le`). These are the
-estimates on the minor arcs in the circle method for partitions.
+`Re (q / (1 - q²)) ≤ 5 / (11 t)` (`Complex.re_exp_div_one_sub_exp_sq_le`). Subtracting the value at
+`θ = 0` gives the minor-arc estimate `Complex.re_exp_div_one_sub_exp_sq_sub_le` for partitions.
+
+For factors `1 + w` of products over the closed unit disc, `Complex.norm_one_add_le_mul_exp`
+bounds `‖1 + w‖` by `(1 + ‖w‖) exp ((Re w - ‖w‖) / 4)`.
 -/
 
 public section
@@ -92,5 +97,35 @@ theorem re_exp_div_one_sub_exp_sq_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 
   have : 10 / (11 * t) / 2 = 5 / (11 * t) := by field_simp; norm_num
   rw [hsplit, div_ofNat_re, sub_re]
   linarith
+
+/-- On minor arcs, the real part of `q / (1 - q²)` minus its value at `‖q‖` is at most
+`1/2 - 1/(22t)` for `q = e^{-(t + iθ)}`. -/
+theorem re_exp_div_one_sub_exp_sq_sub_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 11)
+    (hθ1 : t ≤ |θ|) (hθ2 : |θ| ≤ π) :
+    (cexp (-(t + θ * I)) / (1 - cexp (-(t + θ * I)) ^ 2)).re -
+      Real.exp (-t) / (1 - Real.exp (-t) ^ 2) ≤ 1 / 2 - 1 / (22 * t) := by
+  refine (sub_le_sub (re_exp_div_one_sub_exp_sq_le ht0 ht hθ1 hθ2)
+    (TauCeti.one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq t)).trans_eq ?_
+  field_simp
+  ring
+
+/-- On the closed unit disc, `‖1 + w‖ ≤ (1 + ‖w‖) exp ((Re w - ‖w‖) / 4)`. -/
+theorem norm_one_add_le_mul_exp {w : ℂ} (hw : ‖w‖ ≤ 1) :
+    ‖1 + w‖ ≤ (1 + ‖w‖) * Real.exp ((w.re - ‖w‖) / 4) := by
+  -- With `d = ‖w‖ - Re w ≥ 0`, `‖1 + w‖² = (1 + ‖w‖)² - 2d`, while `(1 + ‖w‖)² ≤ 4` and
+  -- `exp (-d / 2) ≥ 1 - d / 2`.
+  have hd : 0 ≤ ‖w‖ - w.re := sub_nonneg.2 (re_le_norm w)
+  have hsq : ‖1 + w‖ ^ 2 = (1 + ‖w‖) ^ 2 - 2 * (‖w‖ - w.re) := by
+    have h := norm_one_add_ofReal_mul_sq w 1
+    rw [ofReal_one, one_mul] at h
+    linear_combination h
+  have hexp : Real.exp ((w.re - ‖w‖) / 4) ^ 2 = Real.exp (-((‖w‖ - w.re) / 2)) := by
+    rw [← Real.exp_natCast_mul]
+    ring_nf
+  have h1 := Real.add_one_le_exp (-((‖w‖ - w.re) / 2))
+  have h4 : (1 + ‖w‖) ^ 2 ≤ 4 := by nlinarith [norm_nonneg w]
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [mul_pow, hexp, hsq]
+  nlinarith [sq_nonneg (1 + ‖w‖)]
 
 end Complex

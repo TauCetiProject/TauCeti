@@ -63,16 +63,13 @@ private theorem lawNorm_two_const_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν 
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
   have := Fact.mk hp
   have hpos : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  have h2 := PiLp.norm_toLp_const' (p := 2) (ι := Fin n) v
   have hp' := PiLp.norm_toLp_const' (p := p) (ι := Fin n) v
-  simp only [Fintype.card_fin, one_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
-    NNReal.coe_natCast] at h2 hp'
-  rw [← Function.const_def] at h2 hp'
-  rw [lawNorm_two_const hν h0, mul_assoc]
-  congr 1
-  rw [h2, hp',
-    ← ENNReal.ofReal_natCast, ENNReal.ofReal_rpow_of_pos hpos, ← ENNReal.ofReal_mul
-    (Real.rpow_nonneg hpos.le _), ← mul_assoc, ← Real.rpow_add hpos, sub_add_cancel]
+  simp only [Fintype.card_fin, one_div, ENNReal.toReal_inv, NNReal.coe_natCast] at hp'
+  rw [← Function.const_def] at hp'
+  rw [lawNorm_two_const_eq_card_rpow hν h0, Fintype.card_fin, hp',
+    ENNReal.ofReal_mul (Real.rpow_nonneg hpos.le _), ofReal_norm,
+    ← ENNReal.ofReal_rpow_of_pos hpos, ENNReal.ofReal_natCast, mul_assoc, ← mul_assoc (_ ^ _),
+    ← ENNReal.rpow_add _ _ (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n), sub_add_cancel]
 
 /-- **Repetition bound for type.** On a nonzero normed space, for a sequence exponent `1 ≤ p`,
 a repeated vector forces the type constant at every positive length `n` and every moment `s ≥ 2`
@@ -189,6 +186,20 @@ theorem cotypeAt_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
   · simp [hx]
   · simpa using (ENNReal.mul_div_mul_right 1 _ hx ENNReal.ofReal_ne_top).le
 
+/-- At exponent and moment two, an inner product space has uniform type constant at most
+the scalar `L²` norm of a centered law. The zero space is allowed. -/
+theorem tau_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
+    tau H ν 2 2 ≤ eLpNorm id 2 ν := by
+  rw [tau_def]
+  exact iSup_le fun _ ↦ typeAt_two_two_le hν h0
+
+/-- At exponent and moment two, an inner product space has uniform cotype constant at most
+the reciprocal scalar `L²` norm of a centered law. The zero space is allowed. -/
+theorem cot_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
+    cot H ν 2 2 ≤ (eLpNorm id 2 ν)⁻¹ := by
+  rw [cot_def]
+  exact iSup_le fun _ ↦ cotypeAt_two_two_le hν h0
+
 /-- On a nonzero inner product space, the fixed-length type constant at exponent and moment two
 is the `L²` norm `eLpNorm id 2 ν` of a centered law, at every positive length. -/
 theorem typeAt_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hn : n ≠ 0) :
@@ -208,17 +219,13 @@ theorem cotypeAt_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂
 exponent and moment two is the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem tau_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     tau H ν 2 2 = eLpNorm id 2 ν := by
-  refine le_antisymm ?_ (eLpNorm_le_tau two_ne_zero)
-  rw [tau_def]
-  exact iSup_le fun _ ↦ typeAt_two_two_le hν h0
+  exact le_antisymm (tau_two_two_le hν h0) (eLpNorm_le_tau two_ne_zero)
 
 /-- **Hilbert cotype constant.** On a nonzero inner product space, the optimal cotype constant at
 exponent and moment two is the reciprocal of the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem cot_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     cot H ν 2 2 = (eLpNorm id 2 ν)⁻¹ := by
-  refine le_antisymm ?_ (inv_eLpNorm_le_cot two_ne_zero)
-  rw [cot_def]
-  exact iSup_le fun _ ↦ cotypeAt_two_two_le hν h0
+  exact le_antisymm (cot_two_two_le hν h0) (inv_eLpNorm_le_cot two_ne_zero)
 
 end Hilbert
 

@@ -28,14 +28,15 @@ If `S h` is finite-dimensional, the Crank–Nicolson method in `S h` with step `
 `  + (k² / 8) ∫₀^{nk} ‖u'''‖ + (k² / 4) ∫₀^{nk} ‖w''‖`.
 
 The norms are those of `L²(Ω)`, `|·|_s` is the seminorm of the derivatives of order `s`, and `C`
-does not depend on `h`, `k`, `s`, `u` or `f`. In the smooth case `w = -Δu` and `w'' = -Δu''`, so the
-last integral is that of `‖Δu''‖`. If the initial error is of order `h^s + k²`, and the seminorms
-`|u(t)|_s` and the three integrals are bounded on a fixed time interval, then the error on that
-interval is of order `h^s + k²`.
+does not depend on `h`, `k`, `s`, `u` or `f`, and depends on `S` only through `r` and the constant
+of the approximation order. In the smooth case `w = -Δu` and `w'' = -Δu''`, so the last integral is
+that of `‖Δu''‖`. If the initial error is of order `h^s + k²`, and the seminorms `|u(t)|_s` and the
+three integrals are bounded on a fixed time interval, then the error on that interval is of order
+`h^s + k²`.
 
 This is the abstract bound `TauCeti.crankNicolson_error_le`, with the defects of the Ritz
-projection estimated by `TauCeti.exists_ritz_error_le`. It is stated in `ℝ≥0∞`, so that no
-integrability of `|u'|_s`, `‖u'''‖` or `‖w''‖` is assumed.
+projection estimated by `TauCeti.exists_continuousLinearMap_isRitzProjection_eNorm_sub_le`. It is
+stated in `ℝ≥0∞`, so that no integrability of `|u'|_s`, `‖u'''‖` or `‖w''‖` is assumed.
 
 ## Main results
 
@@ -57,19 +58,20 @@ namespace TauCeti
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
 /-- **Crank–Nicolson Galerkin method for the heat equation.** Under `H²` regularity of the
-Dirichlet problem and approximation order `r ≥ 2` there is `C'` such that the following holds for
-`1 ≤ s ≤ r`, `0 < h < 1` with `S h` finite-dimensional, and every step `k ≥ 0`. Let `u` be a strong
-solution of the heat equation whose values `u(t)` and derivatives `u'(t)` lie in `H^s(Ω)` (through
-`us t` and `ust t`) and whose second and third time derivatives in `L²(Ω)` are `u2` and `u3`. Let
-`w`, with first and second time derivatives `w1` and `w2`, represent the Dirichlet form on the trial
-space, `∫_Ω ∇u(t) · ∇χ = ⟪w t, χ⟫` for `χ ∈ S h`; `w = -Δu` does so when `Δu(t) ∈ L²(Ω)`. Then for
+Dirichlet problem and approximation order `r ≥ 2` with constant `C` there is `C'`, the same for all
+such families `S`, such that the following holds for `1 ≤ s ≤ r`, `0 < h < 1` with `S h`
+finite-dimensional, and every step `k ≥ 0`. Let `u` be a strong solution of the heat equation
+whose values `u(t)` and derivatives `u'(t)` lie in `H^s(Ω)` (through `us t` and `ust t`) and whose
+second and third time derivatives in `L²(Ω)` are `u2` and `u3`. Let `w`, with first and second time
+derivatives `w1` and `w2`, represent the Dirichlet form on the trial space,
+`∫_Ω ∇u(t) · ∇χ = ⟪w t, χ⟫` for `χ ∈ S h`; `w = -Δu` does so when `Δu(t) ∈ L²(Ω)`. Then for
 every solution `U` of the Crank–Nicolson method in `S h` with forcing `f((n + 1/2) k)`,
 `‖U n - u(nk)‖` is at most `‖U 0 - u(0)‖ + C' h^s (|u(0)|_s + |u(nk)|_s + ∫₀^{nk} |u'|_s)`
 `+ (k² / 8) ∫₀^{nk} ‖u3‖ + (k² / 4) ∫₀^{nk} ‖w2‖`. Thomée, Theorem 1.6, is the case `s = r`. -/
-theorem exists_crankNicolson_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
+theorem exists_crankNicolson_error_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ) {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω r C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
       ∀ s, 1 ≤ s → s ≤ r → ∀ k : ℝ, 0 ≤ k →
       ∀ (f : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
         (u : ℝ → W1p0 volume Ω 2) (U : ℕ → W1p0 volume Ω 2)
@@ -94,26 +96,13 @@ theorem exists_crankNicolson_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
           ∫⁻ τ in Icc 0 (n * k), ENNReal.ofReal (Wkp.seminorm s s le_rfl (ust τ))) +
         ENNReal.ofReal (k ^ 2 / 8) * (∫⁻ τ in Icc 0 (n * k), ‖u3 τ‖ₑ) +
         ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ τ in Icc 0 (n * k), ‖w2 τ‖ₑ := by
-  obtain ⟨C', hC', hC⟩ := exists_ritz_error_le hr hreg hS
-  refine ⟨C', hC', fun h hh _ s hs1 hsr k hk f u U u2 u3 w w1 w2 us ust hu hu2 hu3 hw hw1 hw2 hU
-    hus hust n ↦ ?_⟩
-  -- The form is nondegenerate on `S h`: if `a(v, ·) = 0` there, `v` is a Ritz projection of `0`.
-  have hnd (v) (hv : v ∈ S h) (h0 : ∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) : v = 0 := by
-    have hle := hC h hh s hs1 hsr 0 0 (by simp) v ⟨hv, fun χ hχ ↦ by simpa using h0 χ hχ⟩
-    rw [map_zero, mul_zero, ZeroMemClass.coe_zero, sub_zero] at hle
-    have hv0 := norm_le_zero_iff.1
-      ((le_add_of_nonneg_right (mul_nonneg hh.1.le (norm_nonneg _))).trans hle)
-    exact W1p0.valueL_injective (by rw [W1p0.valueL_apply, hv0, map_zero])
-  obtain ⟨R, hR⟩ := exists_continuousLinearMap_isRitzProjection (dirichletFormH1L0 Ω) (S h) hnd
-  -- The `L²` part of the Ritz projection error.
-  have hRle (v : W1p0 volume Ω 2) (vs : Wkp volume Ω 2 s)
-      (hv : Wkp.value s vs = W1p.value (v : W1p volume Ω 2)) : ‖W1p0.valueL (R v - v)‖ₑ ≤
-        ENNReal.ofReal (C' * h ^ s) * ENNReal.ofReal (Wkp.seminorm s s le_rfl vs) := by
-    rw [← ENNReal.ofReal_mul (mul_nonneg hC' (pow_nonneg hh.1.le s)), ← ofReal_norm,
-      W1p0.valueL_apply, Submodule.coe_sub]
-    exact ENNReal.ofReal_le_ofReal <| (le_add_of_nonneg_right
-      (mul_nonneg hh.1.le (norm_nonneg _))).trans
-        (hC h hh s hs1 hsr v vs hv (R v) (hR v))
+  obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr C hreg
+  refine ⟨C', hC', fun S hS h hh hfin s hs1 hsr k hk f u U u2 u3 w w1 w2 us ust hu hu2 hu3 hw hw1
+    hw2 hU hus hust n ↦ ?_⟩
+  obtain ⟨R, hR, hRs⟩ := hC S hS h hh hfin
+  have hRle := hRs s hs1 hsr
+  have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
+    fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have h0 : ‖W1p0.valueL (U 0 - R (u 0))‖ₑ ≤ ‖W1p0.valueL (U 0 - u 0)‖ₑ +
       ENNReal.ofReal (C' * h ^ s) * ENNReal.ofReal (Wkp.seminorm s s le_rfl (us 0)) := by
     rw [← sub_sub_sub_cancel_right (U 0) (R (u 0)) (u 0), map_sub]

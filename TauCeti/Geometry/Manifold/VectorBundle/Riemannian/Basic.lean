@@ -26,7 +26,9 @@ metric reads as a `C^n` family of bilinear forms on the model fibre
 
 For a `C^n` metric `g`, the inner product `y ↦ g y (a y, b y)` of two `C^n` sections is a `C^n`
 function, within a set, at a point, on a set and globally
-(`Bundle.ContMDiffRiemannianMetric.contMDiffWithinAt_inner` and its variants). Mathlib states this
+(`Bundle.ContMDiffRiemannianMetric.contMDiffWithinAt_inner` and its variants), and for `n ≠ 0` the
+inner product of two differentiable sections is differentiable
+(`Bundle.ContMDiffRiemannianMetric.mdifferentiableAt_inner`). Mathlib states this
 for the metric of an `IsContMDiffRiemannianBundle` instance (`ContMDiffWithinAt.inner_bundle`);
 here the metric is a term, so several metrics on the same bundle can be compared.
 
@@ -48,6 +50,7 @@ section.
   fibrewise inner products of regular maps are regular on a normed parameter space.
 * `TauCeti.contDiffAt_sum_inner_tangent_smul`: the corresponding result for tangent vectors
   along a map, using the Riemannian fibre norm.
+* `ContMDiff.inner_tangent`: the inner product of two `C^n` tangent sections is `C^n`.
 -/
 
 public section
@@ -107,6 +110,11 @@ theorem toContinuousRiemannianMetric_ofLE (g : ContMDiffRiemannianMetric IB n F 
 @[simp]
 theorem ofLE_refl (g : ContMDiffRiemannianMetric IB n F E) (h : n ≤ n) :
     g.ofLE h = g := (rfl)
+
+/-- Lowering the smoothness of a metric in two steps is lowering it in one step. -/
+@[simp]
+theorem ofLE_ofLE {l : ℕ∞ω} (g : ContMDiffRiemannianMetric IB n F E) (hmn : m ≤ n) (hlm : l ≤ m) :
+    (g.ofLE hmn).ofLE hlm = g.ofLE (hlm.trans hmn) := (rfl)
 
 /-- On an empty base manifold, `C^n` Riemannian metrics form a subsingleton. -/
 instance subsingleton_of_isEmpty [IsEmpty B] : Subsingleton (ContMDiffRiemannianMetric IB n F E) :=
@@ -178,6 +186,14 @@ theorem contMDiff_inner
     ContMDiff IB 𝓘(ℝ) n (fun y ↦ g.inner y (a y) (b y)) :=
   fun y ↦ g.contMDiffAt_inner (ha y) (hb y)
 
+/-- The inner product of two differentiable sections for a `C^n` metric, `n ≠ 0`, is
+differentiable at a point. -/
+theorem mdifferentiableAt_inner (hn : n ≠ 0)
+    (ha : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (a y)) x)
+    (hb : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (b y)) x) :
+    MDifferentiableAt IB 𝓘(ℝ) (fun y ↦ g.inner y (a y) (b y)) x :=
+  ((g.contMDiff x).mdifferentiableAt hn).clm_bundle_apply₂_trivial ha hb
+
 end Inner
 
 end Bundle.ContMDiffRiemannianMetric
@@ -234,6 +250,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] {n : ℕ∞ω}
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)]
+
+/-- The fibrewise inner product of two `C^n` tangent sections is `C^n`. -/
+theorem _root_.ContMDiff.inner_tangent {U V : Π y : M, TangentSpace I y}
+    (hU : CMDiff n (T% U)) (hV : CMDiff n (T% V)) :
+    ContMDiff I 𝓘(ℝ) n (fun y ↦ inner ℝ (U y) (V y)) :=
+  ContMDiff.inner_bundle (IB := I) (F := E) (E := (TangentSpace I : M → Type _))
+    (b := fun y : M ↦ y) hU hV
 
 /-- A sum of fixed vectors weighted by inner products of regular tangent vectors along the
 same map is regular at the parameter point. -/

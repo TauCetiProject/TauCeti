@@ -363,8 +363,8 @@ private lemma isContinuityEquation_map_of_forall {Ω : Type*} [MeasurableSpace �
 
 /-- **Lagrangian solutions of the continuity equation.** Let `P` be a finite measure on a parameter
 space `Ω` and `γ : Ω → ℝ → E` a jointly measurable family of curves. If `P`-almost every curve is
-absolutely continuous on `[a, b]` and follows the velocity field `v`, in the sense that
-`deriv γ_ω t = vₜ (γ_ω t)` for almost every `t ∈ (a, b)`, and the expected length
+absolutely continuous on `[a, b]` and follows the jointly measurable velocity field `v`, in the
+sense that `deriv γ_ω t = vₜ (γ_ω t)` for almost every `t ∈ (a, b)`, and the expected length
 `∫ ∫_a^b ‖vₜ (γ_ω t)‖ dt dP(ω)` is finite, then the laws `(γ · t)₊ P` of the positions at time `t`
 solve the continuity equation with velocity `v` on `(a, b)`. -/
 theorem isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)

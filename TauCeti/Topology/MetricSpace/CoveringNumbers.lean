@@ -25,9 +25,14 @@ theorem into a bound on the size of a net.
 ## Main results
 
 * `Metric.coveringNumber_union_le`: the covering number is subadditive under union.
+* `Isometry.coveringNumber_image_eq`: an isometry preserves covering numbers, also when it is not
+  injective.
 * `Metric.coveringNumber_le_encard_of_subset_biUnion`: a cover of a set by an indexed family of
   sets of diameter at most `ε` bounds its covering number at radius `ε` by the size of the index
   set.
+* `Metric.coveringNumber_inter_Iio_mul_le_encard`: the part of a set of nonnegative reals below
+  `M * δ` has covering number at radius `δ` at most the number of the first `M` consecutive
+  intervals of length `δ` that meet the set.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
 * `TauCeti.packingNumber_le_of_forall_finset_card_le`: a bound on the sizes of the finite
@@ -101,6 +106,21 @@ end TauCeti
 
 namespace Metric
 
+/-- An isometry between pseudo-emetric spaces preserves covering numbers. Unlike Mathlib's
+`Isometry.coveringNumber_image'`, this does not assume that the isometry is injective. -/
+theorem _root_.Isometry.coveringNumber_image_eq {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) (ε : ℝ≥0) (A : Set X) :
+    coveringNumber ε (f '' A) = coveringNumber ε A := by
+  refine le_antisymm (le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_)
+    (le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_)
+  · exact (((hf.isCover_image_iff C).2 hC).coveringNumber_le_encard (image_mono hCA)).trans
+      (encard_image_le f C)
+  · -- a cover of the image lifts to a cover of `A` with as many points
+    obtain ⟨D, hDA, hD⟩ := SurjOn.exists_bijOn_subset hCA
+    rw [← hD.image_eq] at hC ⊢
+    rw [hD.injOn.encard_image]
+    exact ((hf.isCover_image_iff D).1 hC).coveringNumber_le_encard hDA
+
 /-- The covering number of `A ∪ B` at radius `ε` is at most the sum of the covering numbers
 of `A` and `B` at the same radius. -/
 theorem coveringNumber_union_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0) (A B : Set X) :
@@ -142,6 +162,25 @@ theorem coveringNumber_le_encard_of_subset_biUnion {X ι : Type*} [PseudoEMetric
     have hne : (A ∩ t i).Nonempty := ⟨x, hx, hxi⟩
     exact ⟨c i, ⟨i, ⟨hi, hne⟩, rfl⟩,
       (edist_le_ediam_of_mem hxi (hc i hne).2).trans (ht i hi)⟩
+
+/-- The part of a set `A` of nonnegative reals below `M * δ` has covering number at radius `δ` at
+most the number of the intervals `[k * δ, k * δ + δ]`, `k < M`, that meet `A`. -/
+theorem coveringNumber_inter_Iio_mul_le_encard (A : Set ℝ≥0) (δ : ℝ≥0) (M : ℕ) :
+    coveringNumber δ (A ∩ Set.Iio (M * δ)) ≤
+      {k : ℕ | k < M ∧ (A ∩ Set.Icc (k * δ) (k * δ + δ)).Nonempty}.encard := by
+  obtain rfl | hδ' := eq_zero_or_pos δ
+  · simp
+  refine coveringNumber_le_encard_of_subset_biUnion (t := fun k : ℕ ↦ Set.Icc (k * δ) (k * δ + δ))
+    (fun t ⟨htA, htM⟩ ↦ ?_) fun k _ ↦ ediam_le fun x hx y hy ↦ ?_
+  · have hk₁ : (⌊t / δ⌋₊ : ℝ≥0) * δ ≤ t := (le_div_iff₀ hδ').1 (Nat.floor_le zero_le)
+    have hk₂ : t ≤ (⌊t / δ⌋₊ : ℝ≥0) * δ + δ := by
+      rw [← add_one_mul, ← div_le_iff₀ hδ']
+      exact (Nat.lt_floor_add_one _).le
+    have hk : ⌊t / δ⌋₊ < M := (Nat.floor_lt zero_le).2 ((div_lt_iff₀ hδ').2 htM)
+    exact Set.mem_iUnion₂.2 ⟨⌊t / δ⌋₊, ⟨hk, t, htA, hk₁, hk₂⟩, hk₁, hk₂⟩
+  · rw [eDist_nnDist, ENNReal.coe_le_coe, NNReal.nnDist_eq, max_le_iff, tsub_le_iff_left,
+      tsub_le_iff_left]
+    exact ⟨hx.2.trans (by gcongr; exact hy.1), hy.2.trans (by gcongr; exact hx.1)⟩
 
 /-- The closed balls of radius `ε / 2` around the points of an `ε`-separated set are pairwise
 disjoint. -/

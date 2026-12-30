@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import TauCeti.Analysis.Normed.Lp.L2Norm
-import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Lp.WeightedSum
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -270,16 +270,11 @@ theorem tsum_sq_mul_addRingConvolution_le [AddGroup G] {ω : G → ℝ≥0∞} {
           gcongr
           simpa using hω (x - y) y
       _ = c * (ω (x - y) * f (x - y) * g y + f (x - y) * (ω y * g y)) := by ring
-  -- `(a + b) ^ 2 ≤ 2 (a ^ 2 + b ^ 2)`, the power mean inequality with exponent `2`.
-  have hsq (a b : ℝ≥0∞) : (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := by
-    have h := ENNReal.rpow_add_le_mul_rpow_add_rpow a b one_le_two
-    norm_num [ENNReal.rpow_two] at h
-    exact h
   calc ∑' x, (ω x * (f ⋆ᵣ₊ g) x) ^ 2
       ≤ ∑' x, 2 * c ^ 2 * (((fun y ↦ ω y * f y) ⋆ᵣ₊ g) x ^ 2 +
           (f ⋆ᵣ₊ fun y ↦ ω y * g y) x ^ 2) := by
         refine _root_.tsum_le_tsum fun x ↦ ?_
-        grw [hpt x, mul_pow, hsq]
+        grw [hpt x, mul_pow, ENNReal.add_sq_le]
         exact le_of_eq (by ring)
     _ ≤ 2 * c ^ 2 * ((∑' x, g x) ^ 2 * (∑' x, (ω x * f x) ^ 2) +
           (∑' x, f x) ^ 2 * ∑' x, (ω x * g x) ^ 2) := by

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Graph
+public import TauCeti.Combinatorics.CombinatorialMap.Component
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 public import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
+import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.Logic.Equiv.Set
 
@@ -22,8 +24,9 @@ topology of rooted maps; a map on a finite type of darts is locally finite
 (`TauCeti.CombinatorialMap.toLocallyFiniteMap`).
 
 In a locally finite map the graph has finite neighbourhoods, so every ball of finite radius of the
-graph is finite, and so is the set `M.ballDarts ρ r` of darts of the edges meeting it
-(`TauCeti.LocallyFiniteMap.finite_ballDarts`).
+graph is finite: finitely many darts start at distance `< r` from a root
+(`TauCeti.LocallyFiniteMap.finite_setOf_rootDist_lt`), and the set `M.ballDarts ρ r` of darts of the
+edges meeting the ball is finite (`TauCeti.LocallyFiniteMap.finite_ballDarts`).
 
 A set `S` of darts closed under the edge involution `α` carries a *submap*: its edges are the
 edges of `M` with darts in `S`, and the rotation of a dart of `S` is the first return of `σ` to
@@ -50,14 +53,22 @@ of `M` that meet `S`, and a boundary walk of `M` that stays in `S` is a boundary
 
 * `TauCeti.LocallyFiniteMap.finite_preimage_vertexOf`: a vertex has finitely many darts.
 * `TauCeti.LocallyFiniteMap.finite_neighborSet_graph`: a vertex has finitely many neighbours.
+* `TauCeti.LocallyFiniteMap.finite_setOf_rootDist_lt`: finitely many darts start at distance `< r`
+  from a root.
 * `TauCeti.LocallyFiniteMap.finite_ballDarts`: the ball darts of every radius are finite.
 * `TauCeti.LocallyFiniteMap.isSubmapOn_submap`, `TauCeti.CombinatorialMap.IsSubmapOn.exists_equiv`:
   the submap exists and is unique up to isomorphism over `S`.
 * `TauCeti.CombinatorialMap.IsSubmapOn.vertexOf_eq_iff`,
   `TauCeti.CombinatorialMap.IsSubmapOn.edgeOf_eq_iff`: two darts of a submap start at the same
   vertex, or lie on the same edge, iff they do in the map.
+* `TauCeti.CombinatorialMap.IsSubmapOn.componentOf_eq`: a submap never joins distinct components.
 * `TauCeti.CombinatorialMap.IsSubmapOn.vertexCount_eq`: a submap that meets every vertex has as many
   vertices as the map.
+* `TauCeti.CombinatorialMap.IsSubmapOn.eq_of_apply_eq`: a presentation of a connected submap is
+  determined by its value at one dart.
+* `TauCeti.CombinatorialMap.isSubmapOn_transport_iff`,
+  `TauCeti.CombinatorialMap.isSubmapOn_transport_right_iff`: the submaps of a transported map, and
+  the presentations of a submap by a transported map.
 
 ## References
 
@@ -172,6 +183,16 @@ theorem edgeOf_eq_iff (h : M.IsSubmapOn S N e) {x y : E} :
   rw [edgeOf_eq_edgeOf_iff, edgeOf_eq_edgeOf_iff, ← h.apply_α, h.injective.eq_iff,
     h.injective.eq_iff]
 
+/-- Darts in the same component of a submap lie in the same component of the original map. -/
+theorem componentOf_eq (h : M.IsSubmapOn S N e) {x y : E}
+    (hxy : N.componentOf x = N.componentOf y) : M.componentOf (e x) = M.componentOf (e y) := by
+  obtain ⟨⟨g, hg⟩, rfl⟩ := N.componentOf_eq_componentOf_iff.mp hxy
+  rw [← closure_pair_eq_cartographicGroup] at hg
+  refine apply_eq_of_mem_closure (f := fun z ↦ M.componentOf (e z)) ?_ hg y
+  rintro _ (rfl | rfl) z
+  · exact M.componentOf_eq_of_vertexOf_eq (h.vertexOf_eq_iff.mp (N.vertexOf_σ z))
+  · simp only [Perm.smul_def, h.apply_α, componentOf_α]
+
 /-- If `S` contains a dart of every vertex of the map, then a submap on `S` has as many vertices as
 the map. When the map has infinitely many vertices, both numbers are `0`. -/
 theorem vertexCount_eq (h : M.IsSubmapOn S N e)
@@ -203,7 +224,44 @@ theorem comp_equiv {N' : CombinatorialMap E'} (h : M.IsSubmapOn S N e) (g : E' �
   ⟨h.injective.comp g.injective, by rw [range_comp, g.range_eq_univ, image_univ, h.range_eq],
     fun x ↦ ⟨by simp [hα, h.apply_α], by simp [hσ, h.apply_σ]⟩⟩
 
+/-- **A presentation of a connected submap is determined by one dart.** Two presentations of the
+submap on `S` by the same connected map that agree at one dart are equal. -/
+theorem eq_of_apply_eq {e' : E → D} (h : M.IsSubmapOn S N e) (h' : M.IsSubmapOn S N e')
+    (hN : N.IsConnected) {x : E} (hx : e x = e' x) : e = e' := by
+  obtain ⟨g, hg, hgN⟩ := h.exists_equiv h'
+  have hfix : g • N = N := by
+    rwa [smul_eq_transport, transport_eq_iff]
+  have hg1 : g = 1 := hN.eq_one_of_smul_eq_of_apply_eq hfix (h'.injective ((hg x).trans hx))
+  exact funext fun y ↦ by rw [← hg y, hg1, Perm.one_apply]
+
 end IsSubmapOn
+
+variable (M) in
+/-- The submap on the set of all darts is the map itself. -/
+theorem isSubmapOn_univ : M.IsSubmapOn univ M id :=
+  isSubmapOn_iff.2 ⟨injective_id, range_id, fun x ↦ by simp [inducedMap_of_apply_mem]⟩
+
+/-- A submap of a transported map is a submap of the original map, on the preimage of the set of
+darts. -/
+@[simp]
+theorem isSubmapOn_transport_iff {D' : Type*} (g : D ≃ D') {S : Set D'} {e : E → D'} :
+    (M.transport g).IsSubmapOn S N e ↔ M.IsSubmapOn (g ⁻¹' S) N (g.symm ∘ e) := by
+  have hσ : Function.Semiconj g M.σ (g.permCongr M.σ) := g.semiconj_conj M.σ
+  have hind (x : E) : inducedMap (g.permCongr M.σ) S (e x) =
+      g (inducedMap M.σ (g ⁻¹' S) (g.symm (e x))) := by
+    rw [(hσ.semiconj_inducedMap S).eq, g.apply_symm_apply]
+  simp only [isSubmapOn_iff, transport_σ, transport_α, permCongr_apply, comp_apply, hind,
+    g.symm_apply_eq, g.symm.injective.of_comp_iff, range_comp, g.symm.image_eq_preimage_symm,
+    symm_symm, g.surjective.preimage_injective.eq_iff]
+
+/-- The presentations of a submap by a transported map are those by the original map, composed with
+the bijection of the darts. -/
+@[simp]
+theorem isSubmapOn_transport_right_iff (g : E ≃ E') {e : E' → D} :
+    M.IsSubmapOn S (N.transport g) e ↔ M.IsSubmapOn S N (e ∘ g) := by
+  refine ⟨fun h ↦ h.comp_equiv g (by simp) (by simp), fun h ↦ ?_⟩
+  simpa [comp_assoc] using
+    h.comp_equiv (N' := N.transport g) g.symm (by simp) (by simp)
 
 end CombinatorialMap
 
@@ -223,15 +281,20 @@ theorem finite_preimage_vertexOf (v : M.Vertex) : (M.vertexOf ⁻¹' {v}).Finite
 theorem finite_neighborSet_graph (v : M.Vertex) : (M.graph.neighborSet v).Finite :=
   ((M.finite_preimage_vertexOf v).image _).subset (M.neighborSet_graph_subset v)
 
+/-- In a locally finite map, finitely many darts start at distance `< r` from the vertex of `ρ`. -/
+theorem finite_setOf_rootDist_lt (ρ : D) (r : ℕ) : {d | M.rootDist ρ d < r}.Finite := by
+  have hB : (M.graph.ball (M.vertexOf ρ) r).Finite :=
+    SimpleGraph.finite_ball M.finite_neighborSet_graph _ r
+  refine (hB.preimage' fun v _ ↦ M.finite_preimage_vertexOf v).subset fun d hd ↦ ?_
+  rwa [Set.mem_preimage, SimpleGraph.mem_ball, ← CombinatorialMap.rootDist_def,
+    CombinatorialMap.rootDist_comm]
+
 /-- **The balls of a locally finite map are finite**: the darts of the edges meeting the ball of
 radius `r` around the vertex of `ρ` form a finite set. -/
 theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
-  have hB : (M.graph.ball (M.vertexOf ρ) r).Finite :=
-    SimpleGraph.finite_ball M.finite_neighborSet_graph _ r
-  have hV : (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r).Finite :=
-    hB.preimage' fun v _ ↦ M.finite_preimage_vertexOf v
-  exact (hV.union (hV.preimage M.α.injective.injOn)).subset fun _ hd ↦
-    CombinatorialMap.mem_ballDarts.1 hd
+  have h := M.finite_setOf_rootDist_lt ρ r
+  exact (h.union (h.preimage M.α.injective.injOn)).subset fun _ hd ↦
+    CombinatorialMap.mem_ballDarts_iff_rootDist_lt.1 hd
 
 /-! ### The submap on a set of darts -/
 
@@ -239,9 +302,8 @@ variable (S : Set D) (hS : MapsTo M.α S S)
 
 /-- The first return of the rotation of a locally finite map to a set of darts is a bijection of
 the set. -/
-theorem bijOn_inducedMap_σ : BijOn (inducedMap M.σ S) S S := by
-  have h := bijOn_inducedMap_inter_periodicPts (T := M.σ) (A := S)
-  rwa [inter_eq_left.2 fun d _ ↦ M.σ_periodic d] at h
+theorem bijOn_inducedMap_σ : BijOn (inducedMap M.σ S) S S :=
+  bijOn_inducedMap_of_subset_periodicPts fun _ _ ↦ M.σ_periodic _
 
 /-- The submap of a locally finite map on a set `S` of darts closed under the edge involution: the
 edge involution restricted to `S`, and the first return of the rotation to `S`. -/

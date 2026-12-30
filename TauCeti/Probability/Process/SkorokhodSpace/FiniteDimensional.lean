@@ -30,7 +30,8 @@ Convergence in law of random càdlàg paths on the half-line, for the J1 topolog
 convergence of the finite-dimensional laws, the joint laws of the values at finitely many times.
 
 If `X i → Z` in law, then the finite-dimensional laws converge at all times at which `Z` is almost
-surely continuous (`MeasureTheory.TendstoInDistribution.cadlag_eval`); by
+surely continuous (`MeasureTheory.TendstoInDistribution.cadlag_eval`, and
+`MeasureTheory.TendstoInDistribution.cadlag_eval_apply` for the value at one time); by
 `TauCeti.Cadlag.countable_setOf_not_ae_continuousAt` these are all but countably many times. At a
 fixed jump time of `Z` they need not converge.
 
@@ -163,7 +164,7 @@ theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] (h : Tendsto P L (𝓝 R)) {
           ⟨hu t, .of_forall fun k ↦ (huS t k).1⟩))).tendsto
   have hlim : Tendsto (fun k ↦ Q.map fun x (t : J) ↦ x (u t k)) atTop
       (𝓝 (R.map fun x (t : J) ↦ x t)) :=
-    hjoint.tendsto_of_forall_tendsto' hfst
+    hjoint.tendsto_of_eventually_tendsto' (.of_forall hfst)
   simpa using congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hlim hsnd)
 
 /-- **Weak convergence from tightness and finite-dimensional laws**, for laws of càdlàg paths. If
@@ -231,6 +232,16 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval [PseudoEMetricSpa
   exact ae_all_iff.2 fun t ↦
     (ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt _)).2 (hJ t t.property)
 
+/-- If random càdlàg paths `X i` converge in distribution to `Z`, then so do their values at any
+time at which `Z` is almost surely continuous. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval_apply [PseudoEMetricSpace E]
+    [BorelSpace E] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
+    (h : TendstoInDistribution X L Z μ μ') {t : ℝ≥0} (ht : ∀ᵐ ω ∂μ', ContinuousAt (Z ω) t) :
+    TendstoInDistribution (fun i ω ↦ X i ω t) L (fun ω ↦ Z ω t) μ μ' :=
+  h.comp_of_ae_continuousAt (fun _ ↦ (measurable_eval t).aemeasurable) <| by
+    simpa only [continuousAt_eval_iff] using
+      (ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt t)).2 ht
+
 /-- **Convergence in law from tightness and finite-dimensional laws.** Random càdlàg paths `X i`
 whose laws are tight, and whose finite-dimensional laws at the times of a dense set `S` converge to
 those of `Z`, converge in distribution to `Z`. The convergence `hfdd` contains the almost
@@ -241,11 +252,9 @@ theorem tendstoInDistribution_of_isTight [PseudoEMetricSpace E] [SecondCountable
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S →
       TendstoInDistribution (fun i ω (t : J) ↦ X i ω t) L (fun ω (t : J) ↦ Z ω t) μ μ') :
     TendstoInDistribution X L Z μ μ' := by
-  have hfdd₁ (t : ℝ≥0) (ht : t ∈ S) := hfdd {t} (by simpa using ht)
-  have hX (i : ι) : AEMeasurable (X i) (μ i) := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
-    aemeasurable_pi_iff.1 ((hfdd₁ t ht).forall_aemeasurable i) ⟨t, by simp⟩
-  have hZ : AEMeasurable Z μ' := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
-    aemeasurable_pi_iff.1 (hfdd₁ t ht).aemeasurable_limit ⟨t, by simp⟩
+  have hX (i : ι) : AEMeasurable (X i) (μ i) :=
+    hS.cadlag_aemeasurable fun J hJ ↦ (hfdd J hJ).forall_aemeasurable i
+  have hZ : AEMeasurable Z μ' := hS.cadlag_aemeasurable fun J hJ ↦ (hfdd J hJ).aemeasurable_limit
   refine ⟨hX, hZ, tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ ?_⟩
   have hJm := measurable_finsetRestrict_eval (E := E) J
   simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),

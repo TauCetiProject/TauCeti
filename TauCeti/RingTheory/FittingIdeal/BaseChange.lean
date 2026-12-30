@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
@@ -53,6 +55,8 @@ compatible ring isomorphisms of the bases and of the algebras.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
+* `Ideal.fittingIdeal_map_of_injective`: `Fitt_k(I B) = Fitt_k(I) B` for an ideal `I` of `A` with
+  `B ⊗[A] I → B ⊗[A] A` injective.
 * `Submonoid.fittingIdeal_localizedModule`: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)`.
 * `TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank`: `Fitt_k(M) K = 0` for a field `K` exactly
   when `k < dim_K K ⊗[R] M`.
@@ -148,29 +152,18 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     choose v hv hvw using hw
     obtain rfl : w = fun i ↦ j (v i) := funext fun i ↦ (hvw i).symm
     -- Finitely many vectors `v i` of the projective module `F` factor through a finite free
-    -- module `T`: `v i = B (A (v i))`, where `T` is spanned by the coordinates of the `v i` in a
-    -- free module of which `F` is a direct summand.
-    classical
-    obtain ⟨σ, hσ⟩ := Module.projective_def'.1 ‹Projective R F›
-    let J : Finset F := Finset.univ.biUnion fun i ↦ (σ (v i)).support
-    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ FunLike.evalLinearMap R (F →₀ R) a.val ∘ₗ σ
-    let B : (J → R) →ₗ[R] F := Fintype.linearCombination R fun a : J ↦ (a : F)
+    -- module: `v i = B (A (v i))`, where `B ∘ A` is an endomorphism of `F` through `Rⁿ`.
+    obtain ⟨n, A, B, hBA'⟩ :=
+      (Fintype.linearCombination R v).exists_comp_comp_eq_self_of_projective
     have hBA (i : Fin p) : B (A (v i)) = v i := by
-      have h := congr($hσ (v i))
-      rw [LinearMap.comp_apply, LinearMap.id_apply,
-        Finsupp.linearCombination_apply_of_mem_supported R (s := J)
-          ((Finsupp.mem_supported R _).2 fun a ha ↦
-            Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ha⟩))] at h
-      refine Eq.trans ?_ h
-      simpa [B, A, Fintype.linearCombination_apply] using
-        Finset.sum_coe_sort J fun a ↦ σ (v i) a • a
-    have hj' := TensorProduct.isBaseChange R (J → R) S
-    let B' : S ⊗[R] (J → R) →ₗ[S] W := hj'.lift (j ∘ₗ B)
-    have hB' (t : J → R) : B' (1 ⊗ₜ t) = j (B t) := hj'.lift_eq _ t
+      simpa [Fintype.linearCombination_apply_single] using LinearMap.congr_fun hBA' (Pi.single i 1)
+    have hj' := TensorProduct.isBaseChange R (Fin n → R) S
+    let B' : S ⊗[R] (Fin n → R) →ₗ[S] W := hj'.lift (j ∘ₗ B)
+    have hB' (t : Fin n → R) : B' (1 ⊗ₜ t) = j (B t) := hj'.lift_eq _ t
     have hdet : (Matrix.of fun i k ↦ g k (j (v i))).det ∈
-        (Submodule.span S (TensorProduct.mk R S (J → R) 1 '' (N.map A))).minorsIdeal p := by
+        (Submodule.span S (TensorProduct.mk R S (Fin n → R) 1 '' (N.map A))).minorsIdeal p := by
       have hmem (i : Fin p) : (1 : S) ⊗ₜ[R] A (v i) ∈
-          Submodule.span S (TensorProduct.mk R S (J → R) 1 '' (N.map A)) :=
+          Submodule.span S (TensorProduct.mk R S (Fin n → R) 1 '' (N.map A)) :=
         Submodule.subset_span ⟨A (v i), Submodule.mem_map_of_mem (hv i), rfl⟩
       have := Submodule.det_mem_minorsIdeal (fun k ↦ g k ∘ₗ B') hmem
       simpa [hB', hBA] using this
@@ -336,6 +329,23 @@ theorem fittingIdeal_zero_ne_bot_iff_isTorsion [IsDomain R] :
     IsLocalizedModule.subsingleton_iff (nonZeroDivisors R) (LocalizedModule.mkLinearMap _ M)]
   exact ⟨fun h m ↦ let ⟨r, hr, h⟩ := h m; ⟨⟨r, hr⟩, h⟩,
     fun h m ↦ let ⟨r, h⟩ := h (x := m); ⟨r, r.property, h⟩⟩
+
+section Ideal
+
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- If an ideal `I` of `A` stays injective in `B ⊗[A] A` after extension of scalars to `B`, for
+instance if `B` is flat over `A`, then the Fitting ideals of the extended ideal `I B` are the
+extensions of those of `I`. -/
+theorem _root_.Ideal.fittingIdeal_map_of_injective (I : Ideal A) [Module.Finite A I]
+    [Module.Finite B (I.map (algebraMap A B))]
+    (h : Function.Injective (I.subtype.lTensor B)) (k : ℕ) :
+    fittingIdeal B (I.map (algebraMap A B)) k = (fittingIdeal A I k).map (algebraMap A B) := by
+  rw [← fittingIdeal_congr
+    (LinearEquiv.ofBijective _ (I.liftBaseChange_idealMap_bijective_of_injective B h)),
+    fittingIdeal_baseChange]
+
+end Ideal
 
 section Kaehler
 

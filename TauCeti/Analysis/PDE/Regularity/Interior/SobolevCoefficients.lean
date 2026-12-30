@@ -84,6 +84,9 @@ restricted to an open set between `V` and `Ω` with compact closure in `Ω`
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_locallyLipschitzOn_ae_eq_of_wkp_top`: a coefficient field with entries in
+  `W^{m+1,∞}(Ω)` agrees almost everywhere on `Ω` with one whose entries are locally Lipschitz, and
+  Lipschitz on convex subsets of `Ω` with constant the essential supremum of the weak gradient.
 * `TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`: for
   principal coefficients in `W^{k+2,∞}(Ω)`, `u ∈ H^{k+2}(Ω)` and data in `W^{k+1,2}(Ω)`, each first
   derivative of a weak solution of the principal equation solves one with data in `W^{k,2}(Ω)`.
@@ -231,25 +234,31 @@ private theorem integral_smul_value_add_sum_sum {k : ℕ} (φ : 𝓓(Omega, ℝ)
     integrable_finsetSum _ fun _ _ => hloc _]
   simp only [integral_finsetSum _ fun _ _ => hloc _]
 
-/-- The precise representatives of the entries of a coefficient field in `W^{m+1,∞}(Ω)` form a
-coefficient field with locally Lipschitz entries, equal almost everywhere on `Ω` to the given one,
-whose entries are again the values of the same elements of `W^{m+1,∞}(Ω)`. -/
-private theorem exists_locallyLipschitzOn_ae_eq_of_wkp_top {m : ℕ}
+/-- **Locally Lipschitz representatives of coefficients in `W^{m+1,∞}`.** The precise
+representatives of the entries of a coefficient field in `W^{m+1,∞}(Ω)` form a coefficient field
+with locally Lipschitz entries, equal almost everywhere on `Ω` to the given one, whose entries are
+again the values of the same elements of `W^{m+1,∞}(Ω)`. On every convex subset of `Ω` each entry is
+Lipschitz with constant the essential supremum of its weak gradient; on `Ω` itself, which need not
+be convex, it need not be. -/
+theorem exists_locallyLipschitzOn_ae_eq_of_wkp_top {m : ℕ}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (A : ι → ι → Wkp mu Omega ∞ (m + 1))
     (hA : ∀ i j, (Wkp.value (m + 1) (A i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
       fun x => a x i j) :
     ∃ a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
       (∀ i j, LocallyLipschitzOn (Omega : Set (EuclideanSpace ℝ ι)) fun x => a' x i j) ∧
         a' =ᵐ[mu.restrict Omega] a ∧
-        ∀ i j, (Wkp.value (m + 1) (A i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
-          fun x => a' x i j := by
+        (∀ i j, (Wkp.value (m + 1) (A i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+          fun x => a' x i j) ∧
+        ∀ i j ⦃s : Set (EuclideanSpace ℝ ι)⦄, Convex ℝ s → s ⊆ Omega →
+          LipschitzOnWith ‖W1p.gradient (Wkp.firstOrder m (A i j))‖₊ (fun x => a' x i j) s := by
   set a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => Matrix.of fun i j =>
     MeasureTheory.preciseRepresentative mu (W1p.value (Wkp.firstOrder m (A i j))) x
   have ha'a : ∀ i j, (fun x => a' x i j) =ᵐ[mu.restrict Omega] fun x => a x i j := fun i j =>
     (W1p.ae_eq_preciseRepresentative (Wkp.firstOrder m (A i j))).symm.trans
       (by rw [Wkp.value_firstOrder]; exact hA i j)
   refine ⟨a', fun i j => W1p.locallyLipschitzOn_preciseRepresentative _, ?_,
-    fun i j => (hA i j).trans (ha'a i j).symm⟩
+    fun i j => (hA i j).trans (ha'a i j).symm,
+    fun i j _ hs hsΩ => W1p.lipschitzOnWith_preciseRepresentative_of_convex _ hs hsΩ⟩
   filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 (ha'a i)] with x hx
   ext i j
   exact hx i j
@@ -411,7 +420,7 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_and_seminorm_l
           (Fintype.card ι : ℝ) ^ (m + 3) * ∑ l ∈ Finset.range (m + 2),
             ((m + 1).choose l : ℝ) * α (l + 1) * β (m + 2 - l)) := by
   -- The energy form only sees `a` almost everywhere: use the continuous precise representatives.
-  obtain ⟨a', hlip, ha'a, hA'⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top A hA
+  obtain ⟨a', hlip, ha'a, hA', -⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top A hA
   simp only [energyFormH1_congr_ae ha'a.symm .rfl .rfl] at hu ⊢
   exact exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_and_seminorm_le_of_continuousOn k
     (fun i j => (hlip i j).continuousOn) A hA' w hw hu e hα hβ
@@ -1013,7 +1022,7 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top [Decidabl
       W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)) u) := by
   -- Replace the entries of `a` by their precise representatives, which are locally Lipschitz.
   choose A hA using hA
-  obtain ⟨a', hlip, ha'a, hA'⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top A hA
+  obtain ⟨a', hlip, ha'a, hA', -⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top A hA
   have ha' : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a' lam Lam :=
     ha.of_ae_eq_of_continuousOn Omega.isOpen (continuousOn_pi.2 fun i => continuousOn_pi.2
       fun j => (hlip i j).continuousOn) ha'a

@@ -35,6 +35,8 @@ of the source introduces (`TauCeti.WeilData.pairWeilRep_negSource`).
 
 ## Main results
 
+* `TauCeti.WeilData.dataHeisenbergRep_fromCols_zero_doubledDatum`: the Heisenberg operator of a
+  map `(Y, 0)` vanishing on `V⁻` acts on the doubled datum by `ϱ(Y)` on `f`.
 * `TauCeti.WeilData.exists_norm_eq_one_apply_doubledDatum`: there is `c` with `‖c‖ = 1` and
   `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)`.
 * `TauCeti.WeilData.isLatticeInvariant_of_apply_doubledDatum`: a form with
@@ -56,6 +58,10 @@ from https://github.com/lsernau/grh-lean). There the constant is the canonical
 `New.SiegelWeil.negSourceFactor` and the theta functionals are the canonical ones; here the theta
 functionals are parameters, the constant `c` is an argument of the doubled datum, and its
 existence is a separate statement.
+
+`TauCeti.WeilData.dataHeisenbergRep_fromCols_zero_doubledDatum` is adapted from
+`New.SiegelWeil.rho_fromCols_zero_doubleDatum` in `grh/src/Lib/SiegelWeil/RallisInner/Doubling.lean`
+of https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0).
 -/
 
 public section
@@ -97,6 +103,23 @@ theorem doubledDatum_apply (c : ℂ) (f' f : W.spaceOfData (pairSigns s' s)) :
           (by simp)) f
         (c • (W.negSource hu (pairSigns_neg_right s' s)).map f') :=
   (rfl)
+
+/-- **Heisenberg operators supported on `V` at doubled data.** The Heisenberg operator of a map on
+`V ⊕ V⁻` that vanishes on `V⁻` moves only the factor `f` of the doubled datum:
+`ϱ(Y, 0)(f ⊠ c D f′) = ϱ(Y) f ⊠ c D f′`. -/
+theorem dataHeisenbergRep_fromCols_zero_doubledDatum (c : ℂ)
+    (Y : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E])
+    (f' f : W.spaceOfData (pairSigns s' s)) :
+    W.dataHeisenbergRep (pairSigns s' (Sum.elim s (-s))) (adelicUncurry E n' (n ⊕ n)
+        (fromCols Y.1 0, fromCols Y.2 0)) (W.doubledDatum hu c f' f) =
+      W.doubledDatum hu c f' (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n Y) f) := by
+  have h := adelicSplitEquiv_adelicUncurry (e := Equiv.refl (n ⊕ n)) (A := Y)
+    (C := (0 : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E]))
+  simp only [Equiv.refl_symm, Equiv.coe_refl, submatrix_id_id, Prod.fst_zero, Prod.snd_zero,
+    map_zero] at h
+  rw [doubledDatum_apply, doubledDatum_apply, dataHeisenbergRep_boxProd, ← h,
+    ContinuousAddEquiv.symm_apply_apply]
+  simp
 
 /-- **Theta functionals at doubled data**: for theta functionals `θ` of `Hom(V, T)` and `Θ` of
 `Hom(V ⊕ V⁻, T)`, for right-invariant probability measures on the quotients, there is a constant

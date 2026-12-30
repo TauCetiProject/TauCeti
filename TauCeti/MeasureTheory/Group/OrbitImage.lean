@@ -34,6 +34,10 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- For an open map `f` injective on `U`, integrate the volume of
 `f '' (U ∩ (g * ·) ⁻¹' W)` against a right invariant measure. The result is
 the product of the volumes of `W` and `f '' U`. -/
+@[to_additive
+/-- For an open map `f` injective on `U`, integrate the volume of
+`f '' (U ∩ (g + ·) ⁻¹' W)` against a right invariant measure. The result is
+the product of the volumes of `W` and `f '' U`. -/]
 theorem lintegral_measure_image_inter_preimage_mul_left (f : G → X)
     (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) (hi : InjOn f U) :
     (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) = m W * μ (f '' U) := by

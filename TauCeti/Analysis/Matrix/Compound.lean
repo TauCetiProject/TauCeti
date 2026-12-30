@@ -6,15 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 public import TauCeti.LinearAlgebra.Matrix.Compound
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Finset.Sort
 
 /-!
-# Euclidean operator norm of a compound matrix
+# Compound matrices over the real and complex numbers
+
+The compound matrices of a positive semidefinite matrix are positive semidefinite
+(`Matrix.PosSemidef.compound`), and the compound of a real power is the real power of the compound
+(`Matrix.PosSemidef.compound_rpow`).
 
 The operator norm of the matrix of all minors of size `r` is the product of the `r`
 largest singular values of the original matrix. This provides a norm bound for each
@@ -120,5 +127,57 @@ theorem prod_l2_opNorm_compound {ι : Type*} (A : Matrix m n 𝕜) (s : Finset �
       simp only [← mem_range, filter_mem_eq_inter, range_inter_range,
         min_eq_right (hk j hj), l2_opNorm_compound, σ]
     _ = _ := prod_prod_filter_eq_prod_pow_card s (range k) σ (fun i j ↦ i < h j)
+
+section PosSemidef
+
+open scoped MatrixOrder ComplexOrder
+
+variable {A : Matrix n n 𝕜}
+
+omit [Fintype n] in
+/-- The compound matrices of a positive semidefinite matrix are positive semidefinite. -/
+theorem PosSemidef.compound [Finite n] (hA : A.PosSemidef) (r : ℕ) :
+    (A.compound r).PosSemidef := by
+  have := Fintype.ofFinite n
+  obtain ⟨B, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hA.nonneg
+  rw [star_eq_conjTranspose, compound_mul, compound_conjTranspose]
+  exact posSemidef_conjTranspose_mul_self _
+
+/-- **Compounds commute with real powers.** For a positive semidefinite matrix `A` and every real
+`s`, the `r`-th compound of `A ^ s` is the `s`-th power of the `r`-th compound of `A`. -/
+theorem PosSemidef.compound_rpow (hA : A.PosSemidef) (r : ℕ) (s : ℝ) :
+    (A ^ s).compound r = A.compound r ^ s := by
+  let U := hA.isHermitian.eigenvectorUnitary
+  let d := hA.isHermitian.eigenvalues
+  let e : Set.powersetCard n r → ℝ := fun S ↦ ∏ i ∈ (S : Finset n), d i
+  -- The compound of the eigenvector unitary `U` diagonalizes both sides.
+  have hV : (U : Matrix n n 𝕜).compound r * ((U : Matrix n n 𝕜).compound r)ᴴ = 1 :=
+    mem_unitaryGroup_iff.1 (compound_mem_unitaryGroup U.property r)
+  have hAU : A * (U : Matrix n n 𝕜) = U * diagonal fun i ↦ (d i : 𝕜) := by
+    conv_lhs => rw [hA.isHermitian.spectral_theorem, Unitary.conjStarAlgAut_apply]
+    rw [Matrix.mul_assoc, Unitary.coe_star_mul_self, Matrix.mul_one, Function.comp_def]
+  have hdiag (f : n → ℝ) : (diagonal fun i ↦ (f i : 𝕜)).compound r =
+      diagonal fun S : Set.powersetCard n r ↦ ((∏ i ∈ (S : Finset n), f i : ℝ) : 𝕜) := by
+    simp [compound_diagonal]
+  have hAs : A ^ s * (U : Matrix n n 𝕜) = U * diagonal fun i ↦ ((d i ^ s : ℝ) : 𝕜) := by
+    rw [CFC.rpow_eq_cfc_real hA.nonneg,
+      hA.isHermitian.cfc_mul_eq_mul_cfc (isHermitian_diagonal_ofReal d) hAU, cfc_diagonal_ofReal]
+  have hcAs : A.compound r ^ s * (U : Matrix n n 𝕜).compound r =
+      (U : Matrix n n 𝕜).compound r * diagonal fun S ↦ ((e S ^ s : ℝ) : 𝕜) := by
+    rw [CFC.rpow_eq_cfc_real (hA.compound r).nonneg,
+      (hA.compound r).isHermitian.cfc_mul_eq_mul_cfc (isHermitian_diagonal_ofReal e)
+        (by rw [← compound_mul, hAU, compound_mul, hdiag]), cfc_diagonal_ofReal]
+  calc (A ^ s).compound r
+      = (A ^ s * (U : Matrix n n 𝕜)).compound r * ((U : Matrix n n 𝕜).compound r)ᴴ := by
+        rw [compound_mul, Matrix.mul_assoc, hV, Matrix.mul_one]
+    _ = A.compound r ^ s * (U : Matrix n n 𝕜).compound r *
+          ((U : Matrix n n 𝕜).compound r)ᴴ := by
+        rw [hAs, compound_mul, hdiag, hcAs]
+        have he (S : Set.powersetCard n r) : ∏ i ∈ (S : Finset n), d i ^ s = e S ^ s :=
+          Real.finsetProd_rpow _ _ (fun i _ ↦ hA.eigenvalues_nonneg i) s
+        simp only [he]
+    _ = A.compound r ^ s := by rw [Matrix.mul_assoc, hV, Matrix.mul_one]
+
+end PosSemidef
 
 end Matrix

@@ -5,17 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
+public import TauCeti.RingTheory.WittVector.Tensor.Map
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
+import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 
 /-!
 # Galois actions and scalar Frobenius on the localized period ring
 
 The absolute Galois group acts on `B_max` through its action on the tilt, and Frobenius fixes
-the `ℤ_ℓ` scalars. This file defines the algebra maps given by composing the two actions and
+the `ℤ_ℓ` scalars. This file defines the algebra maps given by composing the two actions,
+compares them with the corresponding maps on `W(𝓞_ℂ_ℓ♭) ⊗ O` for a coefficient ring `O`, and
 identifies the induced action on a tensor product with a representation.
 
 ## Provenance
@@ -23,6 +29,7 @@ identifies the induced action on a tensor product with a representation.
 Adapted from `src/Lib/PadicHodge/Crystalline/Basic.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+`periodTensorMap` is adapted from `toBmaxTensor` in `src/Lib/PadicHodge/Characters.lean` there.
 -/
 
 public section
@@ -47,6 +54,11 @@ theorem isPrimitiveRootSystem_periodRootSystem : (periodRootSystem ℓ).IsPrimit
 /-- Colmez's period ring `B_max = B⁺_max[1/t]` for `𝓞_ℂ_ℓ`, at the chosen `ε`. -/
 abbrev BMax : Type _ := BMaxAwayPeriod ℓ (periodRootSystem ℓ)
 
+/-- `B_max` is flat over `ℤ_ℓ`. -/
+instance flat_bMax : Module.Flat ℤ_[ℓ] (BMax ℓ) :=
+  have : Module.Flat ℤ_[ℓ] ℚ_[ℓ] := IsLocalization.flat ℚ_[ℓ] (nonZeroDivisors ℤ_[ℓ])
+  .trans ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ)
+
 /-- The action of `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` on `B_max`. -/
 def bMaxGaloisAction : (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) →* (BMax ℓ →+* BMax ℓ) :=
   BMaxAwayPeriod.mapMonoidHom _
@@ -59,6 +71,15 @@ theorem bMaxGaloisAction_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl 
       (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
         (isPrimitiveRootSystem_periodRootSystem ℓ)) s x :=
   (rfl)
+
+/-- On the image of `W(𝓞_ℂ_ℓ♭)`, the Galois action on `B_max` is the map induced on Witt vectors. -/
+@[simp]
+theorem bMaxGaloisAction_algebraMap (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
+    bMaxGaloisAction ℓ s (algebraMap _ (BMax ℓ) w) = algebraMap _ (BMax ℓ)
+      (WittVector.map (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom) w) := by
+  rw [bMaxGaloisAction_apply, BMaxAwayPeriod.mapMonoidHom_algebraMap_wittVector,
+    RingEquiv.toRingHom_eq_coe, PadicComplexInt.map_galoisEquiv_eq_smul]
 
 variable {ℓ} {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
@@ -124,6 +145,42 @@ theorem frobGal_apply (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl
         (funext (BMaxAwayPeriod.frobeniusAlgHom_apply ℓ (periodRootSystem ℓ)))) _
     _ = _ := (congrFun (RingHom.coe_pow f m) _).symm
 
+/-- `frobGal ℓ m s` on the image of `W(𝓞_ℂ_ℓ♭)`: the Witt vector Frobenius iterated `m` times after
+the map induced by `s`. -/
+theorem frobGal_algebraMap (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
+    frobGal ℓ m s (algebraMap _ (BMax ℓ) w) = algebraMap _ (BMax ℓ) (WittVector.frobenius^[m]
+      (WittVector.map (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom) w)) := by
+  rw [frobGal_apply, bMaxGaloisAction_algebraMap, RingHom.coe_pow,
+    BMaxAwayPeriod.iterate_frobenius_algebraMap_wittVector]
+
+/-- The map `W(𝓞_ℂ_ℓ♭) ⊗ O → B_max ⊗ ℚ_ℓᵃˡᵍ` for a coefficient ring `O`. -/
+def periodTensorMap (O : PadicAlgCl.CoeffRing ℓ) :
+    WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) ⊗[ℤ_[ℓ]] O.val →ₐ[ℤ_[ℓ]] BMax ℓ ⊗[ℤ_[ℓ]] PadicAlgCl ℓ :=
+  Algebra.TensorProduct.map (IsScalarTower.toAlgHom ℤ_[ℓ] _ (BMax ℓ)) O.val.val
+
+/-- `periodTensorMap` on pure tensors. -/
+@[simp]
+theorem periodTensorMap_tmul (O : PadicAlgCl.CoeffRing ℓ) (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ))
+    (t : O.val) :
+    periodTensorMap O (w ⊗ₜ t) = algebraMap _ (BMax ℓ) w ⊗ₜ[ℤ_[ℓ]] (t : PadicAlgCl ℓ) :=
+  Algebra.TensorProduct.map_tmul _ _ _ _
+
+/-- `periodTensorMap` intertwines `φ ^ m ∘ s` on Witt vectors with `frobGal ℓ m s`. -/
+theorem periodTensorMap_frobeniusTensor_pow_mapTensor (O : PadicAlgCl.CoeffRing ℓ) (m : ℕ)
+    (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (y : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) ⊗[ℤ_[ℓ]] O.val) :
+    periodTensorMap O ((TauCeti.WittVector.frobeniusTensor ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) O.val ^ m)
+        (TauCeti.WittVector.mapTensor ℓ O.val
+          (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom) y)) =
+      (frobGal ℓ m s).toLinearMap.rTensor (PadicAlgCl ℓ) (periodTensorMap O y) := by
+  induction y using TensorProduct.inductionOn with
+  | tmul w t =>
+    rw [TauCeti.WittVector.mapTensor_tmul, TauCeti.WittVector.frobeniusTensor_pow_tmul,
+      periodTensorMap_tmul, periodTensorMap_tmul, LinearMap.rTensor_tmul,
+      AlgHom.toLinearMap_apply, frobGal_algebraMap]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, map_add, map_add]
+
 variable (ℓ) in
 /-- The scalar-linear Galois action of `1` is the identity. -/
 theorem bMaxGaloisAlgHom_one : bMaxGaloisAlgHom ℓ 1 = 1 :=
@@ -173,6 +230,17 @@ theorem map_frobGal_map_frobGal (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[�
   rw [← frobGal_mul, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
   congr 2
 
+/-- With the action of `Γ` on `B_max` through `j`, `g` acts by `frobGal ℓ 0 (j g)`. -/
+theorem toAlgHom_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (g : Γ) :
+    letI := bMaxAction j
+    haveI := smulCommClass_bMaxAction j
+    MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g = frobGal ℓ 0 (j g) := by
+  let := bMaxAction j
+  have := smulCommClass_bMaxAction j
+  refine AlgHom.ext fun x ↦ ?_
+  rw [MulSemiringAction.toAlgHom_apply, bMaxAction_smul_def, frobGal_apply, pow_zero,
+    RingHom.one_def, RingHom.id_apply]
+
 /-- The action of `g` on `B_max ⊗ V` through `j` is `frobGal ℓ 0 (j g) ⊗ ρ g`. -/
 theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) (g : Γ) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
@@ -182,12 +250,6 @@ theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[�
       TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  rw [Representation.periodAction_apply]
-  have h : (MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g).toLinearMap =
-      (frobGal ℓ 0 (j g)).toLinearMap := LinearMap.ext fun b ↦ by
-    rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, MulSemiringAction.toAlgHom_apply,
-      bMaxAction_smul_def j g b, frobGal_apply 0 (j g) b, pow_zero]
-    exact (RingHom.id_apply _).symm
-  rw [h]
+  rw [Representation.periodAction_apply, toAlgHom_bMaxAction]
 
 end TauCeti.GaloisRep

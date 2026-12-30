@@ -40,7 +40,8 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
 * `BialgHom.map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot`: a central
   diagonalizable subgroup restricts the comultiplication symmetrically.
 * `TauCeti.DiagonalizableGroup.weightSubcomodule`: the weight spaces of a central diagonalizable
-  subgroup are subcomodules.
+  subgroup are subcomodules, and the representation is their internal direct sum
+  (`TauCeti.DiagonalizableGroup.isInternal_weightSubcomodule`).
 * `BialgHom.exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot`: a positive power of each
   occurring weight of a central diagonalizable subgroup extends to a character of the ambient
   group.
@@ -196,6 +197,14 @@ theorem mem_weightSubcomodule {x : X} {v : V} :
     v ∈ weightSubcomodule V π hπ x ↔ v ∈ weightSpace V π x :=
   (Iff.rfl)
 
+/-- **A representation is the internal direct sum of the weight subrepresentations of a central
+diagonalizable subgroup.** -/
+theorem isInternal_weightSubcomodule [DecidableEq X] :
+    DirectSum.IsInternal fun x : X ↦ (weightSubcomodule V π hπ x).toSubmodule := by
+  simp only [weightSubcomodule_toSubmodule]
+  -- `isInternal_weightSpace` is stated for the classical decidability instance on `X`.
+  convert isInternal_weightSpace V π
+
 end TauCeti.DiagonalizableGroup
 
 namespace BialgHom
@@ -225,8 +234,8 @@ theorem exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot
       ⟨(⟨v, hvN⟩ : N), fun h ↦ hv0 (congrArg Subtype.val h)⟩,
     ⟨(Comodule.coefficientMatrix (C := H) b).det,
       Comodule.isGroupLikeElem_det_coefficientMatrix b⟩, ?_⟩
-  simpa using map_det_coefficientMatrix_of_forall_mem_weightSpace π
-    (fun n ↦ by simpa using hNQ n.property) b
+  simpa using map_det_coefficientMatrix_of_forall_mem_weightSpace π b (x := fun _ ↦ x)
+    fun i ↦ by simpa using hNQ (b i).property
 
 /-- **Every character of a closed central diagonalizable subgroup has a power extending to the
 ambient group.** If `D(X)` is a closed central subgroup of `G`, then for every character `x` of

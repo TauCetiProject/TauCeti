@@ -60,6 +60,8 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
   transcendental over `K`.
 * `TauCeti.IsAlgClosed.finsum_apply_mem_range_algebraMap`: in characteristic zero, the sum of the
   values at a point of all ring maps into `Ω` is rational.
+* `TauCeti.IsAlgClosed.exists_eq_intCast_of_isIntegral_of_forall_algEquiv_apply_eq`: in
+  characteristic zero, an algebraic integer fixed by every automorphism of `Ω` is an integer.
 
 ## References
 
@@ -258,5 +260,16 @@ theorem finsum_apply_mem_range_algebraMap [CharZero Ω] {E : Type*} [CommRing E]
         AddEquivClass.map_finsum τ _
     _ = ∑ᶠ φ : E →+* Ω, e φ a := finsum_congr fun φ ↦ by simp [e]
     _ = ∑ᶠ φ : E →+* Ω, φ a := finsum_comp_equiv e (f := fun φ : E →+* Ω ↦ φ a)
+
+/-- An algebraic integer of an algebraically closed field `Ω` of characteristic zero that is fixed
+by every automorphism of `Ω` is an integer. For `Ω = ℂ`, an algebraic integer fixed by `Aut(ℂ)` lies
+in `ℤ`. -/
+theorem exists_eq_intCast_of_isIntegral_of_forall_algEquiv_apply_eq [CharZero Ω] {x : Ω}
+    (hx : IsIntegral ℤ x) (h : ∀ τ : Ω ≃ₐ[ℚ] Ω, τ x = x) : ∃ z : ℤ, x = z := by
+  -- `x` is rational, and an algebraic integer, hence an integer
+  obtain ⟨r, rfl⟩ := (mem_range_algebraMap_iff_fixed (K := ℚ) x).2 h
+  rw [isIntegral_algebraMap_iff] at hx
+  obtain ⟨z, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hx
+  exact ⟨z, by simp⟩
 
 end TauCeti.IsAlgClosed

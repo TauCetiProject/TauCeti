@@ -59,6 +59,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
+* `TauCeti.gaussianBinomial_add_sub_one_mul_qPochhammer`:
+  `[m + k - 1 m]_t (t;t)_m = (t^k;t)_m`, the coefficients of a q-binomial series.
 * `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
   `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
 * `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_add`,
@@ -249,6 +251,15 @@ theorem gaussianBinomial_mul_qPochhammer (t : R) (n k : ℕ) :
         rw [hzero] at e₁ e₂ ⊢
         linear_combination (1 - t ^ (k + 1)) * e₁ + t ^ (k + 1) * e₂
 
+/-- The coefficients of the q-binomial series at the parameter `t ^ k`, without division:
+`[m + k - 1 m]_t (t;t)_m = (t^k;t)_m`. For `k = 0` both sides vanish unless `m = 0`. -/
+theorem gaussianBinomial_add_sub_one_mul_qPochhammer (t : R) (m k : ℕ) :
+    gaussianBinomial t (m + k - 1) m * qPochhammer t t m = qPochhammer (t ^ k) t m := by
+  rw [gaussianBinomial_mul_qPochhammer, qPochhammer_def,
+    ← prod_range_reflect fun i ↦ 1 - t ^ k * t ^ i]
+  refine prod_congr rfl fun i hi ↦ ?_
+  rw [← pow_add, show m + k - 1 - i = k + (m - 1 - i) by have := mem_range.1 hi; omega]
+
 /-- The factorial form of the product formula: for `k ≤ n`,
 `[n k]_t (t;t)_k (t;t)_(n-k) = (t;t)_n`. -/
 theorem gaussianBinomial_mul_qPochhammer_mul_qPochhammer (t : R) {n k : ℕ} (h : k ≤ n) :
@@ -303,6 +314,22 @@ theorem gaussianBinomial_mul_prod_pow_sub_pow (t : R) (n k : ℕ) :
   have hreflect : ∏ i ∈ range k, (1 - t ^ (k - i)) = qPochhammer t t k := by
     simpa [qPochhammer_self] using prod_range_add_sub_eq (fun j ↦ 1 - t ^ j) 0 k
   rw [hfactor le_rfl, hfactor h, hreflect, mul_left_comm, gaussianBinomial_mul_qPochhammer]
+
+/-- The relative form of `TauCeti.gaussianBinomial_mul_prod_pow_sub_pow`: for `b ≤ n`,
+`[n-b a-b]_t ∏_{b≤j<a} (t^a - t^j) = ∏_{b≤j<a} (t^n - t^j)`. At the cardinality `t = q` of a finite
+field the products count the ways to extend a linearly independent `b`-tuple to a linearly
+independent `a`-tuple in spaces of dimensions `a` and `n`. -/
+theorem gaussianBinomial_sub_mul_prod_Ico_pow_sub_pow (t : R) {b n : ℕ} (hbn : b ≤ n) (a : ℕ) :
+    gaussianBinomial t (n - b) (a - b) * ∏ j ∈ Ico b a, (t ^ a - t ^ j) =
+      ∏ j ∈ Ico b a, (t ^ n - t ^ j) := by
+  rcases le_total a b with hab | hba
+  · simp [Ico_eq_empty_of_le hab, Nat.sub_eq_zero_of_le hab]
+  have hprod {m : ℕ} (hm : b ≤ m) : ∏ j ∈ Ico b a, (t ^ m - t ^ j) =
+      (∏ _i ∈ range (a - b), t ^ b) * ∏ i ∈ range (a - b), (t ^ (m - b) - t ^ i) := by
+    rw [prod_Ico_eq_prod_range, ← prod_mul_distrib]
+    refine prod_congr rfl fun i _ ↦ ?_
+    rw [mul_sub, pow_mul_pow_sub t hm, pow_add]
+  rw [hprod hba, hprod hbn, mul_left_comm, gaussianBinomial_mul_prod_pow_sub_pow]
 
 end CommRing
 

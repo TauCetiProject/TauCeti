@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Ideal.Pointwise
 public import TauCeti.AlgebraicGeometry.Restrict
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.AffineChart
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -71,6 +72,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   are determined by their effect on global sections, and for `f : V ⟶ U` affine with `U`
   quasi-affine, morphisms `S ⟶ V` over `U` are the ring maps `Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with
   the maps from `Γ(U, ⊤)`.
+* `CategoryTheory.IsPullback.isPushout_appTop_of_mono_toSpecΓ`: the global sections of the fibre
+  product of two affine schemes over a scheme `Z` with `Z ⟶ Spec Γ(Z, ⊤)` a monomorphism, for
+  instance a quasi-affine one, are the tensor product of the global sections.
 * `AlgebraicGeometry.Scheme.stalkFromSpecTopAlgEquiv`: on an affine scheme `Z`, the canonical
   `Γ(Z, ⊤)`-algebra isomorphism between `Localization.AtPrime M` and the stalk at a prime `M` of
   `Γ(Z, ⊤)`.
@@ -88,6 +92,8 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.IsAffineOpen.exists_SpecMap_comp_fromSpec_eq`: a morphism `Spec R ⟶ X` with
   image in an affine open `U` is the spectrum of a ring map `Γ(X, U) ⟶ R` followed by
   `Spec Γ(X, U) ⟶ X`.
+* `AlgebraicGeometry.IsAffineOpen.exists_SpecMap_comp_fromSpec_eq_of_comp_eq`: the same conclusion
+  when the morphism factors through `Spec Γ(X, U)` after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.Hom.toSpecΓ_SpecMap_appLE_fromSpec`: a morphism `f : Y ⟶ X` with image
   in an affine open `U` is `Y ⟶ Spec Γ(Y, ⊤) ⟶ Spec Γ(X, U) ⟶ X`, the middle map being induced by
   `f`.
@@ -108,6 +114,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage`: for
   `h : S'' ⟶ S'` and `g : S' ⟶ S`, the affine opens of `S''` lying over an affine open of `S'`
   which itself lies over an affine open of `S` form a basis.
+* `CategoryTheory.CommSq.isBasis_range_affineOpens_le_preimage`: for a commutative square
+  `t ≫ r = l ≫ b`, the affine opens lying over affine opens of both sides of the square, which lie
+  over a common affine open of its corner, form a basis.
 * `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
   preimage of an affine open `V` of `Y'` lying over an affine open `U` of `Y` is the base change of
   the preimage of `U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
@@ -155,9 +164,11 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   bijective after inverting `b`.
 * `TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom`: a commutative square of commutative rings
   gives a commutative square of their spectra.
-* `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for a morphism `f : T' ⟶ T` of affine
-  `S`-schemes, the affine `S`-scheme `Spec (Γ(T', 𝒪) ⊗[Γ(T, 𝒪)] Γ(T', 𝒪))` carries two maps to
-  `T'` that agree after composing with `f` and induce the two tensor factor inclusions.
+* `TauCeti.AlgebraicGeometry.exists_isAffine_isPullback_tensorProduct`: for morphisms
+  `f : X ⟶ T` and `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and `T ⟶ Spec Γ(T, 𝒪)` a
+  monomorphism, for instance `T` quasi-affine, the fibre product of `f` and `g` is affine, with
+  global sections isomorphic to `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)`, and its projections induce the
+  canonical ring maps `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`.
 -/
 
 public section
@@ -300,6 +311,18 @@ theorem Scheme.Hom.comp_precompEquivOfIsIsoAppTop_symm_apply {P Q : Scheme.{u}} 
 theorem ext_of_isQuasiAffine {X Y : Scheme.{u}} [Y.IsQuasiAffine] {f g : X ⟶ Y}
     (e : f.appTop = g.appTop) : f = g := by
   rw [← cancel_mono Y.toSpecΓ, Scheme.toSpecΓ_naturality, Scheme.toSpecΓ_naturality, e]
+
+/-- The global sections of the fibre product `P` of two affine schemes `X` and `Y` over a scheme
+`Z` are the tensor product of those of `X` and `Y` over those of `Z`, that is, they form a pushout
+square of commutative rings, as soon as `Z ⟶ Spec Γ(Z, ⊤)` is a monomorphism, for instance when
+`Z` is quasi-affine. For an affine base this is Mathlib's
+`AlgebraicGeometry.isPushout_appTop_of_isPullback`. -/
+theorem _root_.CategoryTheory.IsPullback.isPushout_appTop_of_mono_toSpecΓ {P X Y Z : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} [IsAffine X] [IsAffine Y] [Mono Z.toSpecΓ]
+    (h : IsPullback fst snd f g) : IsPushout f.appTop g.appTop fst.appTop snd.appTop := by
+  -- `P` is also the fibre product over `Spec Γ(Z, ⊤)`, which has the global sections of `Z`.
+  exact (isPushout_appTop_of_isPullback (h.comp_mono Z.toSpecΓ)).of_iso (asIso Z.toSpecΓ.appTop)
+    (.refl _) (.refl _) (.refl _) (Category.comp_id _) (Category.comp_id _) (by simp) (by simp)
 
 /-- Let `f : V ⟶ U` be an affine morphism to a quasi-affine scheme and `s : S ⟶ U` a morphism.
 Every ring map `ψ : Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with the maps from `Γ(U, ⊤)` is induced by a
@@ -479,6 +502,19 @@ theorem IsAffineOpen.exists_SpecMap_comp_fromSpec_eq {X : Scheme.{u}} {R : CommR
     IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp_assoc, Iso.inv_hom_id,
     Spec.map_id, Category.id_comp]
 
+/-- A morphism `l : Spec R ⟶ X` whose composition with a morphism `q : Z ⟶ Spec R`, surjective on
+points, factors through `Spec Γ(X, U)` for an affine open `U` of `X`, is itself the spectrum of a
+ring map `Γ(X, U) ⟶ R` followed by `Spec Γ(X, U) ⟶ X`. -/
+theorem IsAffineOpen.exists_SpecMap_comp_fromSpec_eq_of_comp_eq {X Z : Scheme.{u}}
+    {R : CommRingCat.{u}} {U : X.Opens} (hU : IsAffineOpen U) {q : Z ⟶ Spec R}
+    (hq : Function.Surjective q) {l : Spec R ⟶ X} {a : Z ⟶ Spec Γ(X, U)}
+    (h : q ≫ l = a ≫ hU.fromSpec) :
+    ∃ φ : Γ(X, U) ⟶ R, Spec.map φ ≫ hU.fromSpec = l := by
+  refine IsAffineOpen.exists_SpecMap_comp_fromSpec_eq l hU ?_
+  have h' : l ∘ q = hU.fromSpec ∘ a := congrArg (fun m : Z ⟶ X ↦ ⇑m) h
+  rw [← hU.range_fromSpec, ← hq.range_comp l, h']
+  exact Set.range_comp_subset_range _ _
+
 /-- The coordinate ring isomorphism induced by an open immersion from `Spec R` to `X`,
 from the sections over its image to `R`. -/
 noncomputable def Scheme.Hom.specChartRingHom {X : Scheme.{u}} {R : CommRingCat.{u}}
@@ -638,6 +674,30 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage {S S' S'' :
       (U ⊓ h ⁻¹ᵁ V).isOpen
   exact ⟨V', ⟨⟨(⟨V', hV'⟩, ⟨V, hV⟩, ⟨W, hW⟩), fun y hy ↦ (hV'U hy).2, hVW⟩, rfl⟩, hxV',
     fun y hy ↦ (hV'U hy).1⟩
+
+/-- For a commutative square `t ≫ r = l ≫ b` of schemes, the affine opens `O` of `X` with
+`O ≤ t⁻¹ V` and `O ≤ l⁻¹ V'` for affine opens `V` of `Y` and `V'` of `W` lying over a common
+affine open `U` of `Z` form a basis of the topology of `X`. -/
+theorem _root_.CategoryTheory.CommSq.isBasis_range_affineOpens_le_preimage {X Y W Z : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l r b) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun i :
+      {p : X.affineOpens × Y.affineOpens × W.affineOpens × Z.affineOpens //
+        (p.1 : X.Opens) ≤ t ⁻¹ᵁ p.2.1 ∧ (p.1 : X.Opens) ≤ l ⁻¹ᵁ p.2.2.1 ∧
+          (p.2.1 : Y.Opens) ≤ r ⁻¹ᵁ p.2.2.2 ∧ (p.2.2.1 : W.Opens) ≤ b ⁻¹ᵁ p.2.2.2} ↦
+        (i.val.1 : X.Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {O x} hx ↦ ?_
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    Z.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (r (t x))) isOpen_univ
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
+    Y.isBasis_affineOpens.exists_subset_of_mem_open hxU (r ⁻¹ᵁ U).isOpen
+  have hxU' : b (l x) ∈ U := by rwa [← Scheme.Hom.comp_apply, ← sq.w]
+  obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'U⟩ :=
+    W.isBasis_affineOpens.exists_subset_of_mem_open hxU' (b ⁻¹ᵁ U).isOpen
+  obtain ⟨_, ⟨O', hO', rfl⟩, hxO', hO'O⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open
+      (⟨⟨hx, hxV⟩, hxV'⟩ : x ∈ O ⊓ t ⁻¹ᵁ V ⊓ l ⁻¹ᵁ V') (O ⊓ t ⁻¹ᵁ V ⊓ l ⁻¹ᵁ V').isOpen
+  exact ⟨O', ⟨⟨(⟨O', hO'⟩, ⟨V, hV⟩, ⟨V', hV'⟩, ⟨U, hU⟩), fun y hy ↦ (hO'O hy).1.2,
+    fun y hy ↦ (hO'O hy).2, hVU, hV'U⟩, rfl⟩, hxO', fun y hy ↦ (hO'O hy).1.1⟩
 
 /-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
 the target form a basis for the source. -/
@@ -1152,45 +1212,43 @@ theorem Spec.bijective_awayMap_appTop_pullback_fst_ι {R : CommRingCat.{u}}
     congr(($(Scheme.Hom.comp_appTop i (Limits.pullback.fst p U.ι))).hom).symm).mpr this
 
 open TensorProduct in
-/-- For a morphism `f : T' ⟶ T` of affine `S`-schemes, the scheme `Spec (Γ(T', 𝒪) ⊗[Γ(T, 𝒪)]
-Γ(T', 𝒪))` is an affine `S`-scheme with two maps `g₁`, `g₂` to `T'` that agree after composing
-with `f`. Under the identification `κ` of its global sections with the tensor product, they induce
-the two inclusions of the factors. -/
-theorem exists_affine_pair_comp_eq {S : Scheme.{u}} {T T' : Over S} (f : T' ⟶ T) [IsAffine T.left]
-    [IsAffine T'.left] :
+/-- For morphisms `f : X ⟶ T` and `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and
+`T ⟶ Spec Γ(T, 𝒪)` a monomorphism, for instance `T` quasi-affine, there is an affine fibre product
+`Z` of `f` and `g`, with projections `p : Z ⟶ X` and `q : Z ⟶ Y`, and an isomorphism `κ` from its
+global sections to the tensor product `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)` under which `p` and `q` induce
+the canonical ring maps `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`. So `Z` is the spectrum of this tensor
+product. The pushout structure on the tensor product and its two maps is Mathlib's
+`CommRingCat.isPushout_tensorProduct`, and `κ` compares it with the pushout formed by the global
+sections. -/
+theorem exists_isAffine_isPullback_tensorProduct {S : Scheme.{u}} {T X Y : Over S}
+    (f : X ⟶ T) (g : Y ⟶ T) [Mono T.left.toSpecΓ] [IsAffine X.left] [IsAffine Y.left] :
     letI := f.left.appTop.hom.toAlgebra
-    ∃ (Z : Over S) (_ : IsAffine Z.left) (g₁ g₂ : Z ⟶ T')
-      (κ : Γ(Z.left, ⊤) →+* Γ(T'.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(T'.left, ⊤)),
-      g₁ ≫ f = g₂ ≫ f ∧ (∀ a, κ (g₁.left.appTop a) = a ⊗ₜ 1) ∧
-        ∀ a, κ (g₂.left.appTop a) = 1 ⊗ₜ a := by
-  algebraize [f.left.appTop.hom]
-  let A := Γ(T.left, ⊤)
-  let A' := Γ(T'.left, ⊤)
-  -- The test scheme `Z = Spec (A' ⊗[A] A')` over `S`, with the two maps `g₁`, `g₂ : Z ⟶ T'`
-  -- induced by the inclusions `χ₁`, `χ₂` of the two factors.
-  let B := CommRingCat.of (A' ⊗[A] A')
-  let χ₁ : A' ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom
-  let χ₂ : A' ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom
-  have hχ : f.left.appTop ≫ χ₁ = f.left.appTop ≫ χ₂ := by
-    ext a
-    exact (Algebra.TensorProduct.algebraMap_apply (R := A) (A := A') (B := A') a).symm.trans
-      (Algebra.TensorProduct.algebraMap_apply' a)
-  let ι (χ : A' ⟶ B) : Spec B ⟶ T'.left := Spec.map χ ≫ T'.left.isoSpec.inv
-  have hι : ι χ₁ ≫ f.left = ι χ₂ ≫ f.left := by
-    simp only [ι, Category.assoc, ← Scheme.isoSpec_inv_naturality, ← Spec.map_comp_assoc, hχ]
-  let κ := (Scheme.ΓSpecIso B).hom.hom
-  have hκ (χ : A' ⟶ B) (a : A') : κ ((ι χ).appTop a) = χ a := by
-    have h : (ι χ).appTop ≫ (Scheme.ΓSpecIso B).hom = χ := by
-      rw [Scheme.Hom.comp_appTop, Scheme.isoSpec_inv_appTop, Category.assoc,
-        Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-    exact congr(($h).hom a)
-  let Z : Over S := Over.mk (ι χ₁ ≫ T'.hom)
-  have : IsAffine Z.left := inferInstanceAs (IsAffine (Spec B))
-  let g₁ : Z ⟶ T' := Over.homMk (ι χ₁)
-  let g₂ : Z ⟶ T' := Over.homMk (ι χ₂) (by
-    dsimp only [Z, Over.mk_hom]
-    rw [← Over.w f, reassoc_of% hι])
-  exact ⟨Z, this, g₁, g₂, κ, Over.OverMorphism.ext hι, hκ χ₁, hκ χ₂⟩
+    letI := g.left.appTop.hom.toAlgebra
+    ∃ (Z : Over S) (_ : IsAffine Z.left) (p : Z ⟶ X) (q : Z ⟶ Y)
+      (κ : Γ(Z.left, ⊤) ≃+* Γ(X.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(Y.left, ⊤)),
+      IsPullback p q f g ∧ (∀ a, κ (p.left.appTop a) = a ⊗ₜ 1) ∧
+        ∀ b, κ (q.left.appTop b) = 1 ⊗ₜ b := by
+  algebraize [f.left.appTop.hom, g.left.appTop.hom]
+  -- `Z` is the fibre product over `S`; its underlying square of schemes is again a pullback.
+  have hZ := IsPullback.of_hasPullback f g
+  have hZ' : IsPullback (Limits.pullback.fst f g).left (Limits.pullback.snd f g).left
+      f.left g.left := hZ.map (Over.forget S)
+  have : IsAffineHom f.left := .of_comp f.left T.left.toSpecΓ
+  -- The global sections of `Z` and the tensor product are both the pushout of the global sections
+  -- of `X` and `Y`.
+  have h := hZ'.isPushout_appTop_of_mono_toSpecΓ
+  have h' := CommRingCat.isPushout_tensorProduct Γ(T.left, ⊤) Γ(X.left, ⊤) Γ(Y.left, ⊤)
+  refine ⟨Limits.pullback f g, .of_isPullback hZ'.flip, Limits.pullback.fst f g,
+    Limits.pullback.snd f g, (h.isoIsPushout _ _ h').commRingCatIsoToRingEquiv, hZ,
+    fun a ↦ ?_, fun b ↦ ?_⟩
+  · have ha := congr($(h.inl_isoIsPushout_hom _ _ h').hom a)
+    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      Algebra.TensorProduct.includeLeftRingHom_apply] at ha
+    rwa [← RingHom.coe_coe, Iso.commRingCatIsoToRingEquiv_toRingHom]
+  · have hb := congr($(h.inr_isoIsPushout_hom _ _ h').hom b)
+    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply] at hb
+    rwa [← RingHom.coe_coe, Iso.commRingCatIsoToRingEquiv_toRingHom]
 
 end TauCeti.AlgebraicGeometry
 
@@ -1261,3 +1319,14 @@ lemma Scheme.Hom.range_subset_compl_zeroLocus_iff {T W : Scheme.{u}} [IsAffine W
   exact PrimeSpectrum.zeroLocus_empty_iff_eq_top
 
 end AlgebraicGeometry
+
+/-- The inverse image of a closed subset `Z = V(I)` under an affine scheme map is the
+zero locus of the image ideal. -/
+lemma TopologicalSpace.Closeds.coe_preimage_specMap_eq_zeroLocus_map
+    {A B : CommRingCat.{u}} (Z : Closeds (Spec A)) (I : Ideal A)
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (φ : A ⟶ B) :
+    (Z.preimage (Spec.map φ).continuous : Set (Spec B)) =
+      PrimeSpectrum.zeroLocus (I.map φ.hom) := by
+  -- On prime spectra the underlying map is contraction of prime ideals.
+  exact (congrArg (fun s : Set (Spec A) ↦ PrimeSpectrum.comap φ.hom ⁻¹' s) hZ).trans
+    (by rw [PrimeSpectrum.preimage_comap_zeroLocus, Ideal.map, PrimeSpectrum.zeroLocus_span])

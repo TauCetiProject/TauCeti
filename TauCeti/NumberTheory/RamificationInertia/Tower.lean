@@ -34,6 +34,8 @@ the compositum is unramified over the quadratic base.
   rank of a finite flat extension.
 * `TauCeti.RamificationInertia.inertiaDeg_le_finrank`: an inertia degree is at most the rank of a
   finite flat extension.
+* `TauCeti.RamificationInertia.inertiaDeg_eq_one_of_ramificationIdx_eq_finrank`: a totally ramified
+  prime has inertia degree one.
 * `TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_eq_finrank_of_isLocalRing`: for a
   local ring `S`, the ramification index times the inertia degree of its maximal ideal is the rank.
 * `Ideal.ramificationIdx_eq_finrank_iff_tower`: total ramification in a finite flat tower
@@ -52,6 +54,8 @@ the compositum is unramified over the quadratic base.
   base descends from an integral extension to the subring below it, for `S` integral and
   torsion-free over the Dedekind domain `R`, with `R` and `S` both essentially of finite type over
   the base `A` and `A ≤ R ≤ S` a scalar tower. The base ring and the ideal are arbitrary.
+* `Algebra.IsUnramifiedIn.comp`: conversely, unramifiedness ascends through a tower: an ideal
+  unramified in `S`, all of whose primes in `S` are unramified in `T`, is unramified in `T`.
 -/
 
 public section
@@ -110,6 +114,15 @@ theorem inertiaDeg_le_finrank (q : Ideal S) [q.IsPrime] :
     q.inertiaDeg R ≤ finrank R S :=
   (Nat.le_mul_of_pos_left _ (q.ramificationIdx_pos R)).trans
     (ramificationIdx_mul_inertiaDeg_le_finrank R q)
+
+/-- **A totally ramified prime has inertia degree one.** If the ramification index of a prime `q` of
+`S` over `R` is the full rank `Module.finrank R S`, then `f(q / R) = 1`, since
+`e(q / R) f(q / R) ≤ Module.finrank R S`. -/
+theorem inertiaDeg_eq_one_of_ramificationIdx_eq_finrank (q : Ideal S) [q.IsPrime]
+    (h : q.ramificationIdx R = finrank R S) : q.inertiaDeg R = 1 :=
+  le_antisymm (Nat.le_of_mul_le_mul_left
+    (by simpa [h] using ramificationIdx_mul_inertiaDeg_le_finrank R q) (q.ramificationIdx_pos R))
+    (q.inertiaDeg_pos R)
 
 variable (R) in
 /-- **The fundamental identity for a local extension.** If `S` is local, its maximal ideal is the
@@ -238,3 +251,20 @@ theorem isUnramifiedAt_of_isUnramifiedIn {I : Ideal A} (hur : Algebra.IsUnramifi
 end Descent
 
 end TauCeti.RamificationInertia
+
+namespace Algebra.IsUnramifiedIn
+
+variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra S T]
+  [Algebra R T] [IsScalarTower R S T]
+
+/-- **Unramifiedness ascends through a tower.** If an ideal `p` of `R` is unramified in `S`, and
+every prime of `S` lying over `p` is unramified in `T`, then `p` is unramified in `T`. -/
+theorem comp {p : Ideal R} (hS : IsUnramifiedIn S p)
+    (hT : ∀ (q : Ideal S) (_ : q.IsPrime), q.LiesOver p → IsUnramifiedIn T q) :
+    IsUnramifiedIn T p := by
+  intro P _ hP
+  have : IsUnramifiedAt R (P.under S) := hS (P.under S) inferInstance inferInstance
+  have : IsUnramifiedAt S P := hT (P.under S) inferInstance inferInstance P ‹_› inferInstance
+  exact IsUnramifiedAt.comp (P.under S) P
+
+end Algebra.IsUnramifiedIn

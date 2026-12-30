@@ -5,20 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Perfect
+public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
-# Perfect valuation rings via subalgebra saturation
+# Perfect valuation rings
 
-Factors composites of homomorphisms of perfect algebras whose images have totally ordered
-divisibility through a perfect valuation domain, constructed via subalgebra saturation.
+The perfection of a valuation ring is a valuation ring. Composites of homomorphisms of perfect
+algebras whose images have totally ordered divisibility factor through a perfect valuation domain,
+constructed via subalgebra saturation.
 
 ## Main results
 
+* `IsPRadical.preValuationRing`: divisibility is total in a perfect ring with a `p`-radical map from
+  a ring in which divisibility is total.
+* `IsPRadical.valuationRing`: so a perfect domain with a `p`-radical map from a valuation ring is a
+  valuation ring.
 * `AlgHom.exists_perfect_valuationRing_factor`: factors a composite `k.comp ψ` of homomorphisms
   of perfect algebras with totally ordered divisibility through a perfect valuation domain `V`
   with an injective second factor.
@@ -38,6 +44,25 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 -/
 
 public section
+
+/-- If `i : K →+* L` is `p`-radical, divisibility in `K` is total and `L` is perfect, then
+divisibility in `L` is total. -/
+theorem IsPRadical.preValuationRing {K L : Type*} [CommRing K] [CommRing L] (i : K →+* L) (p : ℕ)
+    [IsPRadical i p] [PreValuationRing K] [PerfectRing L p] : PreValuationRing L := by
+  refine PreValuationRing.iff_dvd_total.2 ⟨fun a b ↦ ?_⟩
+  obtain ⟨n, y, hy⟩ := pow_mem_of_finite i p ![a, b]
+  have ha : i (y 0) = powMulEquiv L (p ^ n) a := hy 0
+  have hb : i (y 1) = powMulEquiv L (p ^ n) b := hy 1
+  -- Divisibility can be checked after the automorphism `x ↦ x ^ p ^ n`.
+  rw [← map_dvd_iff (powMulEquiv L (p ^ n)) (a := a), ← ha, ← hb,
+    ← map_dvd_iff (powMulEquiv L (p ^ n)) (a := b), ← ha, ← hb]
+  exact (ValuationRing.dvd_total (y 0) (y 1)).imp (map_dvd i) (map_dvd i)
+
+/-- If `i : K →+* L` is `p`-radical, divisibility in `K` is total and `L` is a perfect domain, then
+`L` is a valuation ring. In particular the perfection of a valuation ring is a valuation ring. -/
+theorem IsPRadical.valuationRing {K L : Type*} [CommRing K] [CommRing L] (i : K →+* L) (p : ℕ)
+    [IsPRadical i p] [PreValuationRing K] [IsDomain L] [PerfectRing L p] : ValuationRing L where
+  toPreValuationRing := IsPRadical.preValuationRing i p
 
 /-- If `ψ : A →ₐ[S] D` and `k : D →ₐ[S] B` are `S`-algebra homomorphisms with `A` and `D` perfect
 (of exponential characteristic `p` on `D`), `B` reduced and nontrivial, and totally ordered

@@ -62,6 +62,8 @@ recorded by the natural transformation `inflNatTrans`, matching the shape of Mat
 * `TauCeti.ContinuousCohomology.resolutionMap_injective` and
   `TauCeti.ContinuousCohomology.cochainsMap_f_injective`: a surjective group map paired with an
   injective coefficient map induces injective maps on resolutions and homogeneous cochains.
+* `Topology.IsInducing.resolutionMap_id`: an inducing coefficient map induces inducing maps on
+  resolutions.
 * `TauCeti.ContinuousCohomology.resolutionMap_id_apply_of_comp_eq` and
   `TauCeti.ContinuousCohomology.cochainsMap_id_apply_of_comp_eq`: elementwise composition of
   coefficient maps on resolutions and homogeneous cochains.
@@ -279,6 +281,26 @@ theorem cochainsMap_f_injective (hφ : Function.Surjective φ)
   Subtype.ext (resolutionMap_injective φ ι hφ hι (n + 1) (congrArg Subtype.val h))
 
 end InjectiveResolutionMap
+
+section InducingResolutionMap
+
+variable {k : Type u} [Ring k] [TopologicalSpace k]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {Y X : TopRep.{max v w} k G} {ι : Y ⟶ X}
+
+/-- The maps induced on the coinduced resolutions by an inducing morphism of representations are
+inducing in every degree: each term of the resolution of `Y` carries the topology induced from the
+corresponding term of the resolution of `X`. -/
+theorem _root_.Topology.IsInducing.resolutionMap_id (hι : Topology.IsInducing ι.hom) :
+    ∀ n : ℕ, Topology.IsInducing (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom
+  | 0 => hι
+  | n + 1 =>
+    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
+    ContinuousMap.isInducing_postcomp
+      ⟨_, map_continuous (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom⟩
+      (hι.resolutionMap_id n)
+
+end InducingResolutionMap
 
 section Composition
 
@@ -740,6 +762,38 @@ theorem coeffMap_eqToHom {X Y : TopRep R G} (e : X = Y) (n : ℕ) :
   exact (continuousCohomologyFunctor R G n).map_id X
 
 end Elementwise
+
+section ResMapZero
+
+/-- A class that restricts to zero also has image zero under a morphism of coefficients along the
+same group homomorphism. -/
+theorem resMap_hom_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpace k]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep k G} {W : TopRep k H}
+    (F : TopRep.res (φ : H →* G) X ⟶ W) (n : ℕ) {z : continuousCohomology n X}
+    (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
+    (_root_.ContinuousCohomology.resMap φ F n).hom z = 0 := by
+  rw [← _root_.ContinuousCohomology.resNatTrans_app_eq_resMap] at hz
+  rw [_root_.ContinuousCohomology.resMap_eq_comp, TopModuleCat.hom_comp,
+    ContinuousLinearMap.comp_apply, hz, map_zero]
+
+/-- **A morphism of coefficients preserves the classes that restrict to zero** along a group
+homomorphism `φ : H → G`: if `z ∈ Hⁿ(G, X)` restricts to zero in `Hⁿ(H, X)`, then its image under
+`a : X ⟶ X'` restricts to zero in `Hⁿ(H, X')`. -/
+theorem resMap_id_coeffMap_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpace k]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X X' : TopRep k G} (a : X ⟶ X') (n : ℕ)
+    {z : continuousCohomology n X}
+    (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
+    (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom
+      (((continuousCohomologyFunctor k G n).map a).hom z) = 0 := by
+  have h := congr(($(map_comp_coeffMap φ (𝟙 _) (𝟙 _) a ((TopRep.resFunctor (φ : H →* G)).map a)
+    ((Category.comp_id _).trans (Category.id_comp _).symm) n)).hom z)
+  rw [TopModuleCat.hom_comp, TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, hz, map_zero] at h
+  exact h.symm
+
+end ResMapZero
 
 end ContinuousCohomology
 

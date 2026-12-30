@@ -16,6 +16,7 @@ import TauCeti.Analysis.Contour.VerticalLineShift
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -46,6 +47,10 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
 * `TauCeti.rayLaplace_zero`, `TauCeti.rayLaplace_const_smul`, `TauCeti.rayLaplace_neg`,
   `TauCeti.rayLaplace_add`, `TauCeti.rayLaplace_sub`: `rayLaplace` is linear in `q` (additivity
   where the integrals along the ray converge).
+* `TauCeti.rayLaplace_congr`, `TauCeti.rayLaplace_add_angle`: `rayLaplace q θ` depends only on `q`
+  along the ray, and the substitution `t ↦ t e^{iφ}` turns the ray by the angle `φ`.
+* `TauCeti.rayLaplace_neg_im`: along the ray on which `z t` is positive, `rayLaplace` is
+  `z⁻¹ ∫₀^∞ e^{-t} q (t / z) dt`.
 * `TauCeti.differentiableOn_rayLaplace`: `rayLaplace q θ` is holomorphic on
   `rayLaplaceDomain σ θ` as soon as the integrals along the ray converge absolutely on the
   half-plane `σ < Re z`.
@@ -63,6 +68,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
   `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` on the closed subsectors, then
   `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
   `|Im ζ + θ| ≤ π / 2 - δ`.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow`: for `q (t) = t^{α - 1}` with `0 < Re α` the
+  integral converges along the ray of every direction `θ` with `0 < Re (exp (ζ + iθ))`.
 * `TauCeti.rayLaplace_cpow_sub_one`: for `q (t) = t^{α - 1}`, `rayLaplace q θ ζ = Γ(α) e^{-αζ}`
   on the strip of every direction `θ ∈ (-π, π]`.
 
@@ -116,6 +123,35 @@ theorem rayLaplace_zero_angle (q : ℂ → E) (ζ : ℂ) :
     rayLaplace q 0 ζ = ∫ t in Ioi (0 : ℝ), cexp (-(cexp ζ * t)) • q t := by
   simp [rayLaplace_def]
 
+/-- **The Laplace integral along the ray on which the exponent is real.** For `z = exp ζ` and the
+direction `-Im ζ`, along which `z t` is positive, the substitution `t ↦ t / z` gives
+`∫₀^{∞ e^{-i Im ζ}} e^{-z t} q (t) dt = z⁻¹ ∫₀^∞ e^{-t} q (t / z) dt`. -/
+theorem rayLaplace_neg_im (q : ℂ → E) (ζ : ℂ) :
+    rayLaplace q (-ζ.im) ζ =
+      cexp (-ζ) • ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) • q (cexp (-ζ) * t) := by
+  have hre : ζ + (-ζ.im : ℝ) * I = ζ.re := by
+    apply Complex.ext <;> simp
+  have hR : 0 < Real.exp ζ.re := Real.exp_pos _
+  have hexp : cexp (-ζ) = ((Real.exp ζ.re : ℝ) : ℂ)⁻¹ * cexp ((-ζ.im : ℝ) * I) := by
+    rw [ofReal_exp, ← Complex.exp_neg, ← Complex.exp_add, ← hre]
+    congr 1
+    ring
+  have hsub := integral_comp_mul_left_Ioi
+    (fun t : ℝ => (Real.exp (-t) : ℂ) • q (cexp (-ζ) * t)) 0 hR
+  rw [mul_zero] at hsub
+  have hint : (∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + (-ζ.im : ℝ) * I) * r)) •
+      q (r * cexp ((-ζ.im : ℝ) * I))) =
+      ∫ r in Ioi (0 : ℝ), (Real.exp (-(Real.exp ζ.re * r)) : ℂ) •
+        q (cexp (-ζ) * ((Real.exp ζ.re * r : ℝ) : ℂ)) := by
+    refine integral_congr_ae (Eventually.of_forall fun r => ?_)
+    have harg : cexp (-ζ) * ((Real.exp ζ.re * r : ℝ) : ℂ) = r * cexp ((-ζ.im : ℝ) * I) := by
+      rw [hexp, ofReal_mul]
+      field_simp [ofReal_ne_zero.2 hR.ne']
+    simp only [harg, hre]
+    push_cast
+    rfl
+  rw [rayLaplace_def, hint, hsub, ← Complex.coe_smul, smul_smul, ofReal_inv, mul_comm, ← hexp]
+
 /-- The Laplace integral of the zero function along any ray is `0`. -/
 @[simp]
 theorem rayLaplace_zero (θ : ℝ) (ζ : ℂ) : rayLaplace (0 : ℂ → E) θ ζ = 0 := by
@@ -152,6 +188,25 @@ theorem rayLaplace_sub {q₁ q₂ : ℂ → E} {θ : ℝ} {ζ : ℂ}
     rayLaplace (q₁ - q₂) θ ζ = rayLaplace q₁ θ ζ - rayLaplace q₂ θ ζ := by
   simp only [rayLaplace_def, Pi.sub_apply, smul_sub]
   rw [integral_sub h₁ h₂, smul_sub]
+
+/-- `rayLaplace q θ` depends only on the values of `q` along the open ray `arg t = θ`. -/
+theorem rayLaplace_congr {q₁ q₂ : ℂ → E} {θ : ℝ}
+    (h : ∀ r : ℝ, 0 < r → q₁ (r * cexp (θ * I)) = q₂ (r * cexp (θ * I))) (ζ : ℂ) :
+    rayLaplace q₁ θ ζ = rayLaplace q₂ θ ζ := by
+  rw [rayLaplace_def, rayLaplace_def]
+  exact congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun r hr => congrArg _ (h r hr))
+
+/-- **The substitution `t ↦ t e^{iφ}`** in a Laplace integral along a ray: the ray `θ + φ` at
+`ζ - iφ` becomes the ray `θ` at `ζ`. -/
+theorem rayLaplace_add_angle (q : ℂ → E) (θ φ : ℝ) (ζ : ℂ) :
+    rayLaplace q (θ + φ) (ζ - φ * I) =
+      cexp (φ * I) • rayLaplace (fun t => q (t * cexp (φ * I))) θ ζ := by
+  have h₁ : ζ - φ * I + (θ + φ : ℝ) * I = ζ + θ * I := by push_cast; ring
+  have h₂ : cexp ((θ + φ : ℝ) * I) = cexp (θ * I) * cexp (φ * I) := by
+    rw [← exp_add]
+    push_cast
+    ring_nf
+  simp only [rayLaplace_def, h₁, h₂, smul_smul, mul_assoc, mul_comm (cexp (φ * I))]
 
 /-- The strip `S_θ` of logarithmic coordinates `ζ` on which the Laplace integral along the ray
 `arg t = θ` is used: `|Im ζ + θ| < π / 2` and `σ < Re (exp (ζ + iθ))`. If `q` grows like
@@ -565,21 +620,6 @@ private theorem isBigO_cexp_mul_comp_ray_sub_sum {q : ℂ → ℂ} {α₁ α₂ 
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
     simp only [Function.comp_apply, norm_ofReal_mul_exp_mul_I hr.le]
 
-/-- On the strip `|Im ζ + θ| ≤ π / 2 - δ`, `exp (ζ + iθ)` tends to infinity in the sector
-`|arg z| ≤ π / 2 - δ` as `Re ζ → ∞`. -/
-private theorem tendsto_cexp_add_mul_I {θ δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun ζ : ℂ => cexp (ζ + θ * I)) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ π / 2 - δ})
-      (Bornology.cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}) := by
-  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-  · rw [← tendsto_norm_atTop_iff_cobounded]
-    refine (Real.tendsto_exp_atTop.comp (tendsto_comap.mono_left inf_le_left)).congr fun ζ => ?_
-    simp [norm_exp]
-  · filter_upwards [mem_inf_of_right (mem_principal_self _)] with ζ (hζ : |ζ.im + θ| ≤ π / 2 - δ)
-    have := abs_le.1 hζ
-    rw [arg_exp, (toIocMod_eq_self _).2 ⟨by simp; linarith [Real.pi_pos],
-      by simp; linarith [Real.pi_pos]⟩]
-    simpa using hζ
-
 /-- **Watson's lemma along a rotated ray, in logarithmic coordinates.** Let `q` be continuous on
 the open sector `α₁ < arg t < α₂` inside `[-π, π]`, with the expansion
 `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` (`0 < Re α_s`) and growth `O(exp (σ |t|))` at infinity on its
@@ -615,7 +655,7 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
   have hstrip : ∀ᶠ ζ in comap re atTop ⊓ 𝓟 {ζ : ℂ | |ζ.im + θ| ≤ π / 2 - δ},
       |ζ.im + θ| ≤ π / 2 - δ := mem_inf_of_right (mem_principal_self _)
   -- in the logarithmic coordinate, `z ^ (-α_s) = e^{-iθ α_s} exp (-α_s ζ)`
-  have h := (hW.comp_tendsto (tendsto_cexp_add_mul_I hδ)).smul_scale
+  have h := (hW.comp_tendsto (tendsto_exp_add_mul_I_cobounded_sector θ (π / 2 - δ))).smul_scale
     (ψ := fun s ζ => cexp (-(α s * ζ))) (κ := fun s => cexp (-(α s * (θ * I)))) fun s => by
       filter_upwards [hstrip] with ζ hζ
       have := abs_le.1 hζ
@@ -634,6 +674,16 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
           rw [smul_eq_mul]; ring
       _ = Gamma (α s) * c s := by rw [hκ, mul_one]
 
+/-- For `0 < Re α` and `0 < Re w`, the integrand `e^{-w r} q (r e^{iθ})` of `rayLaplace`, with
+`q (t) = t^{α - 1}`, is absolutely integrable on `(0, ∞)` in every direction `θ`. -/
+theorem integrableOn_cexp_neg_mul_smul_ray_cpow {α w : ℂ} (hα : 0 < α.re) (θ : ℝ)
+    (hw : 0 < w.re) :
+    IntegrableOn (fun r : ℝ => cexp (-(w * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1)) (Ioi 0) := by
+  refine IntegrableOn.congr_fun ((integrableOn_cpow_mul_exp_neg_mul_Ioi hα hw).mul_const
+    (cexp (θ * I) ^ (α - 1))) (fun r (hr : 0 < r) => ?_) measurableSet_Ioi
+  simp only [ofReal_mul_cpow hr.le, smul_eq_mul]
+  ring
+
 /-- For `q (t) = t^{α - 1}` with `0 < Re α`, the Laplace integral along every ray `θ ∈ (-π, π]` is
 `Γ(α) exp (-α ζ)` on the strip `|Im ζ + θ| < π / 2`: the value does not depend on `θ`, and the
 expansion of `hasAsymptoticExpansion_rayLaplace` has the single term `Γ(α) exp (-α ζ)`. -/
@@ -641,9 +691,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     (hζ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t => t ^ (α - 1)) θ ζ = Gamma α * cexp (-(α * ζ)) := by
   have him := abs_lt.1 hζ
-  have hre : 0 < (cexp (ζ + θ * I)).re := by
-    rw [exp_re]
-    refine mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩) <;> simp <;> linarith
+  have hre := re_exp_pos_of_abs_im_lt (x := ζ + θ * I) (by simpa using hζ)
   have hint :
       ∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + θ * I) * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1) =
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by

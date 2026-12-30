@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Colimit
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 public import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Invariant functions on tuples as invariant functions on crossed cocycles
@@ -35,6 +36,8 @@ depends only on the component at the image of `γ` in `Q`.
   case of a reindexing of the tuples.
 * `TauCeti.InvariantWordAlgebra.ιCocycle_invariantsEquivPiCocycleInvariants`: the class of `f` at
   `γ` in the invariant word algebra is the class of the component of `f` at the image of `γ`.
+* `TauCeti.InvariantWordAlgebra.exists_val_eq_ite_right_eq`: the indicator function of a component
+  is an invariant function on tuples.
 
 ## References
 
@@ -85,12 +88,12 @@ private theorem tupleValue_mem
   refine mem_invariants.mpr ⟨fun {R S} a x ↦ ?_, fun R g x ↦ ?_⟩ <;>
     obtain ⟨f, hf⟩ := toCocycleInvariants_surjective N φ hφ _ (F fun i ↦ (x i).right)
   · have h (i : Fin n) : ((points N φ hφ).map a (x i)).right = (x i).right :=
-      congrArg SemidirectProduct.right (GrpCat.semidirectProductFunctor_map_apply ..)
+      points_map_right N φ hφ a (x i)
     rw [tupleValue_eq N φ hφ hf x fun _ ↦ rfl,
       tupleValue_eq N φ hφ hf ((points N φ hφ).map a ∘ x) h]
     exact (mem_invariants.mp f.property).1 a x
-  · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right := by
-      simp
+  · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right :=
+      SemidirectProduct.conj_inl_right g y
     rw [tupleValue_eq N φ hφ hf x fun _ ↦ rfl,
       tupleValue_eq N φ hφ hf (MulAut.conj (SemidirectProduct.inl g) ∘ x) fun i ↦ h (x i)]
     exact (mem_invariants.mp f.property).2 R g x
@@ -132,6 +135,23 @@ theorem invariantsEquivPiCocycleInvariants_symm_apply
     ((invariantsEquivPiCocycleInvariants N φ hφ).symm F).val R x =
       (F fun i ↦ (x i).right).val R (CrossedCocycle.ofFreeGroup fun i ↦ (x i).left) :=
   (rfl)
+
+open scoped Classical in
+/-- **The indicator function of a component is invariant.** For `r : Fin n → Q`, the function on
+`n`-tuples in `N ⋊ Q` that is `1` at the tuples with second coordinates `r`, and `0` at the other
+tuples, is an invariant function. It is the idempotent of the component at `r`. -/
+theorem exists_val_eq_ite_right_eq (r : Fin n → Q) :
+    ∃ f : invariants N φ hφ n, ∀ (R : CommAlgCat.{a} k) (x : Fin n → (points N φ hφ).obj R),
+      f.val R x = if (fun i ↦ (x i).right) = r then 1 else 0 := by
+  refine ⟨(invariantsEquivPiCocycleInvariants N φ hφ).symm (Pi.single r 1), fun R x ↦ ?_⟩
+  rw [invariantsEquivPiCocycleInvariants_symm_apply]
+  -- The values of the invariant functions `1` and `0` are `1` and `0` by definition.
+  split_ifs with h
+  · subst h
+    rw [Pi.single_eq_same]
+    rfl
+  · rw [Pi.single_eq_of_ne h]
+    rfl
 
 /-- The substitution of words `t` in the tuples corresponds to the following operation on the
 products: the component at `q` is the pullback of the component at the values of the words `t` in

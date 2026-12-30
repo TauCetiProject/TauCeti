@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
@@ -68,7 +69,7 @@ theorem kroneckerPi_le_kroneckerPi {A B : ∀ s, Matrix (a s) (a s) 𝕜}
         have heval (s : S) : (if s ∈ t then A s else B s - A s) (i s) (j s) =
             if s ∈ t then A s (i s) (j s) else B s (i s) (j s) - A s (i s) (j s) := by
           by_cases hs : s ∈ t <;> simp [hs]
-        simp [heval, Finset.prod_ite, Finset.compl_eq_univ_sdiff, Finset.sdiff_eq_filter]
+        simp only [heval, Finset.prod_mul_prod_compl_eq_prod_ite]
       _ = _ := by rw [← Fintype.prod_add]; simp
   have hUniv : C Finset.univ = kroneckerPi A := by simp [C]
   rw [← hsum, ← hUniv]

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.TensorIdentity
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Regular
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
 
@@ -45,6 +45,8 @@ then `O(G/H)` is the regular representation of `G`.
 
 ## Main results
 
+* `TauCeti.Comodule.one_tmul_mem_inducedTrivial_iff_mem_leftWeightSubcomodule`: the elements of the
+  induced comodule are the functions of trivial left weight.
 * `TauCeti.Comodule.eq_tensorInducedTrivialLift_iff`: the morphism `W → M ⊗ O(G/H)` is the unique
   one which recovers `p` on evaluation at the identity of `G`.
 * `TauCeti.Comodule.tensorInducedTrivialLift_id_apply`: the lift `M → M ⊗ O(G/H)` of the identity
@@ -100,6 +102,14 @@ theorem one_tmul_mem_inducedTrivial_iff {c : C} :
   -- The trivial coaction is by definition the one attached to the group-like element `1`.
   (one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)).trans
     (GroupLike.mem_leftWeightSubcomodule.trans (by rw [GroupLike.val_one]))
+
+/-- The tensor `1 ⊗ c` lies in the comodule induced from the trivial comodule exactly when `c` has
+the trivial left weight, that is, the weight of the group-like element `1`. -/
+theorem one_tmul_mem_inducedTrivial_iff_mem_leftWeightSubcomodule {c : C} :
+    (1 : R) ⊗ₜ[R] c ∈ inducedTrivial f ↔
+      c ∈ (1 : GroupLike R D).leftWeightSubcomodule f.toCoalgHom :=
+  -- The trivial coaction is by definition the one attached to the group-like element `1`.
+  one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)
 
 /-- The inclusion `r ↦ r ⊗ 1` of the constant functions, as a morphism from the trivial comodule to
 the comodule `O(G/H)` induced from the trivial one. -/
