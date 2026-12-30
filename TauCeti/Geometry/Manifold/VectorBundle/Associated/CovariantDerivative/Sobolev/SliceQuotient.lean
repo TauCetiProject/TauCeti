@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Slice.Injectivity
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding.OneForm
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Slice.Injectivity
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding.OneForm
 
 /-!
 # The Coulomb slice modulo the stabilizer and the local gauge quotient
