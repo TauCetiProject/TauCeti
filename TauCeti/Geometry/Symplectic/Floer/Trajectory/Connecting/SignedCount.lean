@@ -244,13 +244,13 @@ omit hreg in
 /-- **Orientations exist.** If the one-periodic orbits in `K` are nondegenerate, the linearized
 Floer operators along the maps from `x` to `y` have a continuous orientation for all orbits `x`, `y`
 in `K`. -/
-theorem nonempty_floerOrientation_periodicOrbitsIn (hp : 2 < p) (hpt : p ≠ ∞) :
+theorem nonempty_floerOrientation_periodicOrbitsIn (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     Nonempty (∀ x y : ω.periodicOrbitsIn H K, AsymptoticMap.FloerOrientation ω H J x y p) := by
   have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
     (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
   exact ⟨fun x y ↦ (AsymptoticMap.FloerOrientation.nonempty hω hH hHper hJ hJper hJc hL
     (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.periodic x) (hndw x)
-    (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.periodic y) (hndw y) hp.le hpt).some⟩
+    (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.periodic y) (hndw y) hp hpt).some⟩
 
 /-- For regular data, replacing the orientation for the ends `x`, `y` by its opposite negates the
 entry of the integral Floer matrix at `(x, y)`. -/

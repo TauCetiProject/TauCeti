@@ -21,7 +21,7 @@ cylinder with fixed asymptotics, for Floer data that do not depend on `s`. A sol
 Floer equation can be translated in `s`, so its infinitesimal translation `∂s u` lies in the kernel
 of `D_u`. When `D_u` is surjective and `∂s u` spans its kernel, `u` is an isolated point of the
 space of trajectories modulo translation, and `∂s u` orients the determinant line of `D_u`
-(`TauCeti.SymplecticForm.AsymptoticMap.IsRigid.velocityOrientation`). The **sign** of `u`, for a
+(`TauCeti.SymplecticForm.AsymptoticMap.IsRigid.translationOrientation`). The **sign** of `u`, for a
 continuous orientation `o` of the operators along all maps with the same ends, is `1` if `o` agrees
 at `u` with the orientation given by `∂s u`, and `-1` if it does not
 (`TauCeti.SymplecticForm.AsymptoticMap.floerSign`).
@@ -85,38 +85,39 @@ namespace IsRigid
 
 /-- The infinitesimal translation `∂s u` of a rigid map, as an element of the kernel of the
 linearized operator. -/
-def velocity (h : u.IsRigid J p) : (ω.floerSobolevOperator p
+def infinitesimalTranslation (h : u.IsRigid J p) : (ω.floerSobolevOperator p
     (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker :=
   ⟨h.exists_mem_ker.choose, h.exists_mem_ker.choose_spec.1⟩
 
 /-- The continuous representative of the infinitesimal translation is `∂s u`. -/
 @[simp]
-theorem continuousValue_velocity (h : u.IsRigid J p) (z : ℝ × ℝ) :
-    CylinderSobolev.continuousValue p (h.velocity : CylinderSobolev.W1p V p) z =
+theorem continuousValue_infinitesimalTranslation (h : u.IsRigid J p) (z : ℝ × ℝ) :
+    CylinderSobolev.continuousValue p (h.infinitesimalTranslation : CylinderSobolev.W1p V p) z =
       fderiv ℝ u z (1, 0) :=
   h.exists_mem_ker.choose_spec.2 z
 
 /-- The infinitesimal translation of a rigid map is not zero. -/
-theorem velocity_ne_zero (h : u.IsRigid J p) : h.velocity ≠ 0 := by
+theorem infinitesimalTranslation_ne_zero (h : u.IsRigid J p) : h.infinitesimalTranslation ≠ 0 := by
   obtain ⟨z, hz⟩ := h.exists_fderiv_ne_zero
   intro h0
-  rw [← h.continuousValue_velocity, h0] at hz
+  rw [← h.continuousValue_infinitesimalTranslation, h0] at hz
   simp at hz
 
 /-- The orientation of the determinant line of `D_u` given by the infinitesimal translation `∂s u`
 of a rigid map `u`, which spans the kernel of the surjective operator `D_u`. -/
-def velocityOrientation (h : u.IsRigid J p) : (ω.floerSobolevOperator p
+def translationOrientation (h : u.IsRigid J p) : (ω.floerSobolevOperator p
     (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w ↦ H w.2) u).DetLineOrientation :=
-  rayOfNeZero ℝ (LinearMap.kerEquivDetLine h.surjective h.finrank_ker h.velocity)
-    ((LinearEquiv.map_ne_zero_iff _).2 h.velocity_ne_zero)
+  rayOfNeZero ℝ (LinearMap.kerEquivDetLine h.surjective h.finrank_ker h.infinitesimalTranslation)
+    ((LinearEquiv.map_ne_zero_iff _).2 h.infinitesimalTranslation_ne_zero)
 
 /-- The orientation given by the infinitesimal translation is the ray of the element of the
 determinant line that `LinearMap.kerEquivDetLine` attaches to it. -/
-theorem velocityOrientation_def (h : u.IsRigid J p) :
-    h.velocityOrientation =
-      rayOfNeZero ℝ (LinearMap.kerEquivDetLine h.surjective h.finrank_ker h.velocity)
-        ((LinearEquiv.map_ne_zero_iff _).2 h.velocity_ne_zero) :=
+theorem translationOrientation_def (h : u.IsRigid J p) :
+    h.translationOrientation =
+      rayOfNeZero ℝ
+        (LinearMap.kerEquivDetLine h.surjective h.finrank_ker h.infinitesimalTranslation)
+        ((LinearEquiv.map_ne_zero_iff _).2 h.infinitesimalTranslation_ne_zero) :=
   (rfl)
 
 end IsRigid
@@ -169,15 +170,15 @@ theorem IsRigid.translate (hp : 2 < p) (hpt : p ≠ ∞) (h : u.IsRigid J p) (c 
   · rw [CylinderSobolev.continuousValue_translate hp hpt, hξu, fderiv_translate]
   · rwa [fderiv_translate, sub_add_cancel]
 
-/-- **Agreement with the velocity is invariant under translation.** If a continuous orientation
-agrees at a rigid map `u` with the orientation given by `∂s u`, then it does so at every translate
-of `u`. -/
-theorem IsRigid.apply_translate_eq_velocityOrientation (hp : 2 < p) (hpt : p ≠ ∞)
+/-- **Agreement with the infinitesimal translation is invariant under translation.** If a
+continuous orientation agrees at a rigid map `u` with the orientation given by `∂s u`, then it does
+so at every translate of `u`. -/
+theorem IsRigid.apply_translate_eq_translationOrientation (hp : 2 < p) (hpt : p ≠ ∞)
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJ : ContDiff ℝ 1 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (h : u.IsRigid J p) {o : FloerOrientation ω H J x₀ x₁ p}
-    (ho : o u = h.velocityOrientation) (c : ℝ) :
-    o (u.translate c) = (h.translate hp hpt c).velocityOrientation := by
+    (ho : o u = h.translationOrientation) (c : ℝ) :
+    o (u.translate c) = (h.translate hp hpt c).translationOrientation := by
   have htr := u.continuous_translate hH
   have hT := (continuous_floerSobolevOperator (x₀ := x₀) (x₁ := x₁) p hH hJ).comp htr
   obtain ⟨v, hv, hov⟩ := (o.comp htr).exists_isDetLineCoherentOn
@@ -186,14 +187,17 @@ theorem IsRigid.apply_translate_eq_velocityOrientation (hp : 2 < p) (hpt : p ≠
   have hw : IsDetLineCoherentOn (fun c ↦ ω.floerSobolevOperator p
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
         (u.translate c))
-      (fun c ↦ LinearMap.kerEquivDetLine (hr c).surjective (hr c).finrank_ker (hr c).velocity)
+      (fun c ↦ LinearMap.kerEquivDetLine (hr c).surjective (hr c).finrank_ker
+        (hr c).infinitesimalTranslation)
       univ := by
     refine isDetLineCoherentOn_iff.2 fun c₀ _ ↦ ?_
     obtain ⟨z, hz⟩ := (hr c₀).exists_fderiv_ne_zero
     obtain ⟨g, -, hg⟩ := exists_dual_vector ℝ _ (norm_ne_zero_iff.2 hz)
     have hval (c : ℝ) : CylinderSobolev.pointConstraint p z g
-        ((hr c).velocity : CylinderSobolev.W1p V p) = g (fderiv ℝ u (z + (c, 0)) (1, 0)) := by
-      rw [CylinderSobolev.pointConstraint_apply, (hr c).continuousValue_velocity, fderiv_translate]
+        ((hr c).infinitesimalTranslation : CylinderSobolev.W1p V p) =
+          g (fderiv ℝ u (z + (c, 0)) (1, 0)) := by
+      rw [CylinderSobolev.pointConstraint_apply, (hr c).continuousValue_infinitesimalTranslation,
+        fderiv_translate]
     have h₀ : 0 < g (fderiv ℝ u (z + (c₀, 0)) (1, 0)) := by
       rw [← fderiv_translate, hg]
       simpa using hz
@@ -206,13 +210,13 @@ theorem IsRigid.apply_translate_eq_velocityOrientation (hp : 2 < p) (hpt : p ≠
       exact nhdsWithin_le_nhds (hcont.continuousAt.eventually_const_lt h₀)
   -- The two coherent families agree at `c = 0`, so they agree everywhere.
   have h0 (u' : AsymptoticMap ω H x₀ x₁) (h' : u'.IsRigid J p) (hu : u' = u) :
-      o u' = h'.velocityOrientation := by
+      o u' = h'.translationOrientation := by
     subst hu
     exact ho
   have hov' (c : ℝ) := (o.comp_apply htr c).symm.trans (hov c)
   have h0' := (hov' 0).symm.trans (h0 _ (hr 0) u.translate_zero)
-  rw [IsRigid.velocityOrientation_def, ray_eq_iff] at h0'
-  rw [hov', IsRigid.velocityOrientation_def, ray_eq_iff]
+  rw [IsRigid.translationOrientation_def, ray_eq_iff] at h0'
+  rw [hov', IsRigid.translationOrientation_def, ray_eq_iff]
   exact hv.sameRay hT.continuousOn isPreconnected_univ hw (mem_univ 0) (mem_univ c) h0'
 
 open Classical in
@@ -221,13 +225,13 @@ Floer operators: `1` if `v` is a rigid asymptotic map at which `o` is the orient
 `∂s v`, and `-1` otherwise. It is meant for rigid maps; for other maps it takes the junk value `-1`.
 -/
 def floerSign (o : FloerOrientation ω H J x₀ x₁ p) (v : ℝ × ℝ → V) : ℤˣ :=
-  if ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p), ⇑u = v ∧ o u = h.velocityOrientation
+  if ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p), ⇑u = v ∧ o u = h.translationOrientation
     then 1 else -1
 
 /-- The sign of a rigid map compares the orientation with the one given by `∂s u`. -/
 theorem floerSign_coe (o : FloerOrientation ω H J x₀ x₁ p) (h : u.IsRigid J p)
-    [Decidable (o u = h.velocityOrientation)] :
-    floerSign o u = if o u = h.velocityOrientation then 1 else -1 := by
+    [Decidable (o u = h.translationOrientation)] :
+    floerSign o u = if o u = h.translationOrientation then 1 else -1 := by
   classical
   rw [floerSign]
   refine if_congr ⟨?_, fun ho ↦ ⟨u, h, rfl, ho⟩⟩ rfl rfl
@@ -237,7 +241,7 @@ theorem floerSign_coe (o : FloerOrientation ω H J x₀ x₁ p) (h : u.IsRigid J
 
 /-- The sign of a rigid map is `1` exactly when the orientation is the one given by `∂s u`. -/
 theorem floerSign_eq_one_iff (o : FloerOrientation ω H J x₀ x₁ p) (h : u.IsRigid J p) :
-    floerSign o u = 1 ↔ o u = h.velocityOrientation := by
+    floerSign o u = 1 ↔ o u = h.translationOrientation := by
   classical
   rw [floerSign_coe o h]
   split_ifs with ho <;> simp [ho]
@@ -246,7 +250,7 @@ theorem floerSign_eq_one_iff (o : FloerOrientation ω H J x₀ x₁ p) (h : u.Is
 theorem floerSign_neg (o : FloerOrientation ω H J x₀ x₁ p) (h : u.IsRigid J p) :
     floerSign (-o) u = -floerSign o u := by
   classical
-  have hiff : (-o) u = h.velocityOrientation ↔ o u ≠ h.velocityOrientation := by
+  have hiff : (-o) u = h.translationOrientation ↔ o u ≠ h.translationOrientation := by
     rw [DetLineFamilyOrientation.neg_apply, neg_eq_iff_eq_neg]
     -- Negation of orientations of determinant lines is `Module.Ray`'s negation for the additive
     -- group structure of the tensor product (`LinearMap.instNegRayDetLine`).
@@ -264,12 +268,12 @@ theorem floerSign_comp_add_right (hp : 2 < p) (hpt : p ≠ ∞) (hH : ContDiff �
     (o : FloerOrientation ω H J x₀ x₁ p) (v : ℝ × ℝ → V) (c : ℝ) :
     floerSign o (fun z ↦ v (z + (c, 0))) = floerSign o v := by
   have key {v : ℝ × ℝ → V} (c : ℝ) (hv : ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p),
-      ⇑u = v ∧ o u = h.velocityOrientation) :
+      ⇑u = v ∧ o u = h.translationOrientation) :
       ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p),
-        ⇑u = (fun z ↦ v (z + (c, 0))) ∧ o u = h.velocityOrientation := by
+        ⇑u = (fun z ↦ v (z + (c, 0))) ∧ o u = h.translationOrientation := by
     obtain ⟨u, h, rfl, ho⟩ := hv
     exact ⟨u.translate c, h.translate hp hpt c, u.coe_translate c,
-      h.apply_translate_eq_velocityOrientation hp hpt hH hJ ho c⟩
+      h.apply_translate_eq_translationOrientation hp hpt hH hJ ho c⟩
   classical
   rw [floerSign, floerSign]
   refine if_congr ⟨fun hv ↦ ?_, key c⟩ rfl rfl
