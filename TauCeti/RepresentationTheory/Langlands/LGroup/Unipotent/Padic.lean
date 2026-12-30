@@ -17,9 +17,8 @@ import TauCeti.NumberTheory.Padics.UnitsDecomposition.Arithmetic
 Continuous crossed cocycles of a profinite group with values in a complex dual group have semisimple
 values in the L-group, by `TauCeti.CrossedCocycle.isSemisimple_lGroup_mk`. This file shows that the
 statement is false over `ℚ_p`, for the absolute Galois group of `ℚ_p` and its trivial action on
-`GL₂`. The logarithm of the cyclotomic character, up to a constant factor, is a nonzero continuous
-homomorphism `ν` from the Galois group to `ℚ_p`, and the crossed cocycle is
-`w ↦ !![1, ν w; 0, 1]`.
+`GL₂`. The logarithm of the cyclotomic character is a nonzero continuous homomorphism `ν` from the
+Galois group to `ℚ_p`, and the crossed cocycle is `w ↦ !![1, ν w; 0, 1]`.
 
 ## Main results
 
@@ -47,17 +46,12 @@ theorem exists_continuous_not_isSemisimple_padic (p : ℕ) [Fact p.Prime]
     [Finite σ.range] (hσ : σ = 1) :
     ∃ a : CrossedCocycle (pointsAction σ ℚ_[p]), Continuous a ∧
       ∃ w, ¬ IsSemisimple (⟨a w, w⟩ : LGroup σ ℚ_[p]) := by
-  let χ : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Multiplicative ℤ_[p] :=
-    (arithmeticAngularCoordinate p).comp (continuousLocalCyclotomicCharacter p ℚ_[p])
-  let ν : Field.absoluteGaloisGroup ℚ_[p] →* Multiplicative ℚ_[p] :=
-    (AddMonoidHom.toMultiplicative (algebraMap ℤ_[p] ℚ_[p]).toAddMonoidHom).comp χ
-  have hν : Continuous ν :=
-    (continuous_ofAdd.comp ((continuous_algebraMap ℤ_[p] ℚ_[p]).comp
-      (continuous_toAdd.comp χ.continuous))).congr fun w ↦ by simp [ν]
+  let ν : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Multiplicative ℚ_[p] :=
+    (padicUnitLogHom p).comp (continuousLocalCyclotomicCharacter p ℚ_[p])
   obtain ⟨w, hw⟩ := surjective_localCyclotomicCharacter_ratPadic p (arithmeticGenerator p)
   refine ⟨unipotentCocycle hσ (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) ν,
-    continuous_unipotentCocycle hσ _ hν, w, ?_⟩
+    continuous_unipotentCocycle hσ _ ν.continuous, w, ?_⟩
   rw [isSemisimple_unipotentCocycle_iff hσ (GeneralLinear.rootSubgroupCoordinateMap_surjective _)]
-  simp [ν, χ, hw]
+  simpa [ν, hw] using padicUnitLog_arithmeticGenerator_ne_zero p
 
 end TauCeti.Langlands.LGroup
