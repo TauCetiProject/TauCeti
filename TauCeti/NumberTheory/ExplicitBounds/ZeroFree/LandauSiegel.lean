@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Basic
+public import TauCeti.NumberTheory.ExplicitBounds.VerifiedZeros.LuZamanZhao
 public import TauCeti.NumberTheory.ExplicitBounds.VerifiedZeros.Platt
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refinement
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
@@ -166,32 +167,6 @@ theorem HasLandauSiegelGap.LFunction_ne_zero_in_mcCurley_region (h : HasLandauSi
 
 /-! ### Lu, Zaman and Zhao's finite verification -/
 
-/-- Lu, Zaman and Zhao, Theorem 1.1. For every nonprincipal quadratic character
-of modulus up to `10¹⁰`, including imprimitive characters, the L-function does not
-vanish on the real ray starting at `1 - 1 / (5 log q)`. -/
-def LuZamanZhaoRecord : Prop :=
-  ∀ (q : ℕ) [NeZero q], q ≤ 10 ^ 10 → ∀ χ : DirichletCharacter ℂ q,
-    χ.IsQuadratic → χ ≠ 1 → ∀ σ : ℝ, 1 - 1 / (5 * Real.log q) ≤ σ → χ.LFunction σ ≠ 0
-
-theorem luZamanZhaoRecord_def :
-    LuZamanZhaoRecord =
-      (∀ (q : ℕ) [NeZero q], q ≤ 10 ^ 10 → ∀ χ : DirichletCharacter ℂ q,
-        χ.IsQuadratic → χ ≠ 1 → ∀ σ : ℝ, 1 - 1 / (5 * Real.log q) ≤ σ → χ.LFunction σ ≠ 0) :=
-  (rfl)
-
-/-- Apply the verification at a specified real point, including the boundary. -/
-theorem LuZamanZhaoRecord.LFunction_ne_zero (h : LuZamanZhaoRecord)
-    (hq : q ≤ 10 ^ 10) (hχ : χ.IsQuadratic) (hn : χ ≠ 1)
-    (hβ : 1 - 1 / (5 * Real.log q) ≤ β) : χ.LFunction β ≠ 0 :=
-  h q hq χ hχ hn β hβ
-
-/-- The record gives a strict gap for every real zero at a covered modulus. -/
-theorem LuZamanZhaoRecord.lt_one_sub_mul_log (h : LuZamanZhaoRecord)
-    (hq : q ≤ 10 ^ 10) (hχ : χ.IsQuadratic) (hn : χ ≠ 1) (hz : χ.LFunction β = 0) :
-    1 / 5 < (1 - β) * Real.log q := by
-  rw [← div_lt_iff₀ (zero_lt_one.trans (one_lt_log_level_of_ne_one hn)), div_div, lt_sub_comm]
-  exact lt_of_not_ge fun hβ ↦ h.LFunction_ne_zero hq hχ hn hβ hz
-
 /-- All the finitely many boundary values remain nonzero on a common
 neighborhood of the normalized width `1 / 5`. -/
 private theorem LuZamanZhaoRecord.eventually_ne_zero (h : LuZamanZhaoRecord) :
@@ -229,7 +204,9 @@ theorem luZamanZhaoRecord_iff_exists_hasLandauSiegelGap :
     rw [mul_div_cancel_right₀ _ (zero_lt_one.trans (one_lt_log_level_of_ne_one hn)).ne',
       sub_sub_cancel] at hbound
     exact hbound hz
-  · rintro ⟨c, hc, h⟩ q _ hq χ hχ hn σ hσ
+  · rintro ⟨c, hc, h⟩
+    rw [luZamanZhaoRecord_def]
+    intro q _ hq χ hχ hn σ hσ
     have hcond : (χ.conductor : ℕ∞) ≤ 10 ^ 10 := by
       exact_mod_cast χ.conductor_le_level.trans hq
     rw [← div_div] at hσ
