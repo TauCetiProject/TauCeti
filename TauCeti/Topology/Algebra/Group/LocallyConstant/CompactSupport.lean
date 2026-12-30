@@ -112,15 +112,13 @@ variable [Semiring R] [AddCommMonoid M] [Module R M]
 compact open subgroup. -/
 theorem exists_isCompact_openSubgroup_of_ne_zero [IsTopologicalGroup G]
     {f : compactlySupported R G M} (hf : f ≠ 0) : ∃ U : OpenSubgroup G, IsCompact (U : Set G) := by
-  have hc := mem_compactlySupported.1 f.property
-  obtain ⟨U, hU⟩ := exists_openSubgroup_forall_mul_eq hc
+  have hc := hasCompactSupport_iff_isCompact_support.1 (mem_compactlySupported.1 f.property)
   obtain ⟨s, hs⟩ : ∃ s, (f : LocallyConstant G M) s ≠ 0 := by
     contrapose! hf
     exact Subtype.ext (LocallyConstant.ext hf)
-  -- The function does not vanish on the coset `s U`, which is therefore contained in its support.
-  refine ⟨U, (hc.isCompact.image (continuous_const_mul s⁻¹)).of_isClosed_subset U.isClosed
-    fun u hu ↦ ⟨s * u, subset_tsupport _ ?_, by simp⟩⟩
-  rwa [mem_support, (hU u hu s).2]
+  obtain ⟨U, hU, -⟩ := (hc.smul s⁻¹).exists_openSubgroup_subset
+    ((isClopen_support _).isOpen.smul s⁻¹) ⟨s, hs, by simp⟩
+  exact ⟨U, hU⟩
 
 variable (R M) in
 /-- The `R`-module `C_c^∞(G, M)^U` of locally constant functions with compact support that are

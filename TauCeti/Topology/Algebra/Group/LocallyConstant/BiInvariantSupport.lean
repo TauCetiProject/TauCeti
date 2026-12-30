@@ -10,8 +10,9 @@ public import Mathlib.Topology.Metrizable.Basic
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Functions with prescribed support and two-sided level
@@ -206,12 +207,13 @@ they all have the same value as at one of the chosen points. -/
 theorem exists_finset_forall_apply_eq (hC : IsCompact C) (hJ : IsOpen (J : Set G)) :
     ∃ t : Finset G, ∀ h, (∀ φ ∈ biInvariantSupportedIn R V C J, φ h = 0) ∨
       ∃ s ∈ t, ∀ φ ∈ biInvariantSupportedIn R V C J, φ h = φ s := by
-  obtain ⟨t, ht⟩ := hC.exists_finset_existsUnique_inv_mul_mem hJ
-  refine ⟨t, fun h ↦ ?_⟩
+  classical
+  have hfin := hC.finite_image_mk ⟨J, hJ⟩
+  refine ⟨hfin.toFinset.image Quotient.out, fun h ↦ ?_⟩
   by_cases hh : h ∈ C
-  · obtain ⟨s, ⟨hs, hsh⟩, -⟩ := ht h hh
-    exact .inr ⟨s, hs, fun φ hφ ↦ by
-      simpa using (mem_biInvariantSupportedIn.1 hφ).2.mul_right s hsh⟩
+  · have hsh : (h : G ⧸ J).out⁻¹ * h ∈ J := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
+    exact .inr ⟨_, Finset.mem_image_of_mem _ (hfin.mem_toFinset.2 (mem_image_of_mem _ hh)),
+      fun φ hφ ↦ by simpa using (mem_biInvariantSupportedIn.1 hφ).2.mul_right (h : G ⧸ J).out hsh⟩
   · exact .inl fun φ hφ ↦ (mem_biInvariantSupportedIn.1 hφ).1 h hh
 
 variable (R V) in
@@ -226,15 +228,15 @@ theorem exists_finset_forall_apply_eq_sum (hC : IsCompact C) (hJ : IsOpen (J : S
   classical
   have hclopen (s : G) : IsClopen (s • (J : Set G)) :=
     ⟨(OpenSubgroup.isClosed ⟨J, hJ⟩).smul s, hJ.smul s⟩
-  -- `t` represents the cosets of `J` that meet `C`, and `e s` is the indicator of `s J` if this
-  -- coset is contained in `C`. For the other cosets `φ s = 0`.
+  -- The points are representatives of the cosets of `J` that meet `C`, and `e s` is the indicator
+  -- of `s J` if this coset is contained in `C`. For the other cosets `φ s = 0`.
   let e (s : G) : compactlySupported R G R :=
     if hs : s • (J : Set G) ⊆ C then
       ⟨(LocallyConstant.const G 1).indicator (hclopen s), indicator_mem_compactlySupported _ _
         (hC.of_isClosed_subset (hclopen s).isClosed hs)⟩
     else 0
-  obtain ⟨t, ht⟩ := hC.exists_finset_existsUnique_inv_mul_mem hJ
-  refine ⟨t, e, fun φ hφ h ↦ ?_⟩
+  have hfin := hC.finite_image_mk ⟨J, hJ⟩
+  refine ⟨hfin.toFinset.image Quotient.out, e, fun φ hφ h ↦ ?_⟩
   rw [mem_biInvariantSupportedIn] at hφ
   have he (s : G) : (e s : LocallyConstant G R) h • φ s = if s⁻¹ * h ∈ J then φ h else 0 := by
     have hmem : h ∈ s • (J : Set G) ↔ s⁻¹ * h ∈ J := mem_smul_set_iff_inv_smul_mem
@@ -249,11 +251,9 @@ theorem exists_finset_forall_apply_eq_sum (hC : IsCompact C) (hJ : IsOpen (J : S
       · simp [e, hs, LocallyConstant.indicator_of_notMem _ (hclopen s) (mt hmem.1 hsh)]
       · simp [e, hs]
   simp only [he]
-  by_cases hh : h ∈ C
-  · obtain ⟨s, ⟨hs, hsh⟩, huniq⟩ := ht h hh
-    rw [Finset.sum_eq_single_of_mem s hs fun s' hs' hne ↦
-      ite_eq_right fun hsh' ↦ hne (huniq s' ⟨hs', hsh'⟩), ite_eq_left hsh]
-  · simp [hφ.1 h hh]
+  rw [Finset.sum_image Quotient.out_injective.injOn]
+  exact (QuotientGroup.sum_ite_out_inv_mul_mem (fun a ha ↦ hfin.mem_toFinset.2
+    (mem_image_of_mem _ (not_imp_comm.1 (hφ.1 a) ha))) h).symm
 
 end biInvariantSupportedIn
 

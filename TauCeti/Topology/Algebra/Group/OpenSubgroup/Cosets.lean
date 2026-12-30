@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Compactness.Compact
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Finite sets meeting cosets of open subgroups
@@ -15,32 +14,12 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 In a compact group with separately continuous multiplication, a finite subset of
 any given dense set meets every right coset of each member of a finite collection
 of open subgroups. The subgroups need not be normal.
-
-In a group that need not be compact, a compact set meets only finitely many left cosets of an open
-subgroup, so finitely many points represent these cosets, each of them once
-(`IsCompact.exists_finset_existsUnique_inv_mul_mem`).
 -/
 
 public section
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-
-/-- **Representatives of the cosets that meet a compact set.** For a compact set `C` and an open
-subgroup `J` there is a finite set that contains exactly one element of the left coset `h J`, for
-every `h ∈ C`. -/
-theorem IsCompact.exists_finset_existsUnique_inv_mul_mem {C : Set G} (hC : IsCompact C)
-    {J : Subgroup G} (hJ : IsOpen (J : Set G)) :
-    ∃ t : Finset G, ∀ h ∈ C, ∃! s, s ∈ t ∧ s⁻¹ * h ∈ J := by
-  classical
-  have hfin := hC.finite_image_mk ⟨J, hJ⟩
-  refine ⟨hfin.toFinset.image Quotient.out, fun h hh ↦ ⟨(h : G ⧸ J).out,
-    ⟨Finset.mem_image_of_mem _ (hfin.mem_toFinset.2 (Set.mem_image_of_mem _ hh)),
-      QuotientGroup.eq.1 (QuotientGroup.out_eq' _)⟩, ?_⟩⟩
-  rintro _ ⟨hs, hsh⟩
-  obtain ⟨q, -, rfl⟩ := Finset.mem_image.1 hs
-  rw [← QuotientGroup.eq.2 hsh, QuotientGroup.out_eq']
-
-variable [CompactSpace G] {D : Set G}
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace G]
+  {D : Set G}
 
 /-- A dense set contains a finite set meeting every right coset of an open subgroup. -/
 theorem Dense.exists_finset_mul_inv_mem (hD : Dense D)
