@@ -143,6 +143,7 @@ theorem lubinTateCharacter_artinMap_unitsMap (hπ : Irreducible π) (u : 𝒪[K]
 
 /-- **The explicit Lubin–Tate reciprocity law**: `χ_π(Art(π ^ n u)) = u⁻¹`, for an integer `n` and a
 unit `u`. -/
+@[simp↓]
 theorem lubinTateCharacter_artinMap_unitsProdHom (hπ : Irreducible π)
     (p : Multiplicative ℤ × 𝒪[K]ˣ) :
     lubinTateCharacter hπ (artinMap K (unitsProdHom hπ p)) = p.2⁻¹ := by
@@ -170,7 +171,8 @@ theorem artinMap_apply_lubinTate_root (hπ : Irreducible π)
   have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
   have hc : lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) = u⁻¹ := by
     obtain rfl : x = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hx
-    simpa [hσ] using lubinTateCharacter_artinMap_unitsProdHom hπ (.ofAdd r, u)
+    simpa only [hσ, unitsProdHom_apply, toAdd_ofAdd] using
+      lubinTateCharacter_artinMap_unitsProdHom hπ (.ofAdd r, u)
   rw [lubinTateCharacter_mk hπ hf] at hc
   have H := hf.isDistinguishedAt_iterate m
   refine (hf.apply_eq_aevalRoot_character hπ
