@@ -75,9 +75,10 @@ theorem smul_mem_filtration
     (θ : ModTwoSteenrodAlgebra) {v : SingerModule M} (hv : v ∈ filtration ℳ 1 n) :
     θ • v ∈ filtration ℳ 1 n := by
   refine (filtration ℳ 1 n).smul_mem_of_adjoin_zmod_eq_top adjoin_range_steenrodSq
-    (fun θ hθ ↦ filtration_le_iff (U := (filtration ℳ 1 n).comap
-      (DistribSMul.toAddMonoidHom (SingerModule M) θ)).2 fun r e hr a ha ↦ ?_) θ hv
-  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply]
+    (fun θ hθ w hw ↦ ?_) θ hv
+  rw [← DistribSMul.toAddMonoidHom_apply]
+  refine map_mem_of_mem_filtration _ (fun r e hr a ha ↦ ?_) hw
+  rw [DistribSMul.toAddMonoidHom_apply]
   obtain ⟨s, rfl⟩ := hθ
   exact steenrodSq_smul_single_mem_filtration hℳ s hr ha
 

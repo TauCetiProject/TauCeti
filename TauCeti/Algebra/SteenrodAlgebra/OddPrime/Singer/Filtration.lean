@@ -117,10 +117,10 @@ theorem smul_mem_filtration
     (θ : OddPrimeSteenrodAlgebra p) {v : SingerModule M} (hv : v ∈ filtration ℳ (p - 1) n) :
     θ • v ∈ filtration ℳ (p - 1) n := by
   refine (filtration ℳ (p - 1) n).smul_mem_of_adjoin_zmod_eq_top
-    adjoin_insert_bockstein_range_reducedPower
-    (fun θ hθ ↦ filtration_le_iff (U := (filtration ℳ (p - 1) n).comap
-      (DistribSMul.toAddMonoidHom (SingerModule M) θ)).2 fun t e ht a ha ↦ ?_) θ hv
-  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply]
+    adjoin_insert_bockstein_range_reducedPower (fun θ hθ w hw ↦ ?_) θ hv
+  rw [← DistribSMul.toAddMonoidHom_apply]
+  refine map_mem_of_mem_filtration _ (fun t e ht a ha ↦ ?_) hw
+  rw [DistribSMul.toAddMonoidHom_apply]
   obtain rfl | ⟨s, rfl⟩ := hθ
   · exact bockstein_smul_single_mem_filtration ht ha
   · exact reducedPower_smul_single_mem_filtration hβ hP s ht ha

@@ -84,6 +84,14 @@ theorem single_mem_filtration {r e : ℤ} (h : c * (e - n) ≤ r) {a : M} (ha : 
     single r a ∈ filtration ℳ c n :=
   filtration_le_iff.1 le_rfl r e h a ha
 
+/-- An additive map sends the filtration step `n` into a subgroup `U` if it sends the terms
+`t_r ⊗ a` with `a` homogeneous and `c (|a| - n) ≤ r` into `U`. -/
+theorem map_mem_of_mem_filtration {X : Type*} [AddGroup X] (g : SingerModule M →+ X)
+    {U : AddSubgroup X} (h : ∀ r e, c * (e - n) ≤ r → ∀ a ∈ ℳ e, g (single r a) ∈ U)
+    {v : SingerModule M} (hv : v ∈ filtration ℳ c n) : g v ∈ U :=
+  AddSubgroup.mem_comap.1 <| filtration_le_iff.2
+    (fun r e hr a ha ↦ AddSubgroup.mem_comap.2 (h r e hr a ha)) hv
+
 /-- The filtration is increasing. -/
 theorem monotone_filtration (hc : 0 ≤ c) : Monotone (filtration ℳ c) := fun m n hmn ↦
   filtration_le_iff.2 fun _ _ h _ ha ↦ single_mem_filtration
@@ -105,11 +113,9 @@ variable {N : Type*} [AddCommGroup N] {𝒩 : ℤ → AddSubgroup N} {f : M →+
 
 /-- The map induced by a degree-preserving additive map preserves the filtration. -/
 theorem mapAddHom_mem_filtration (hf : ∀ e, ∀ a ∈ ℳ e, f a ∈ 𝒩 e) {v : SingerModule M}
-    (hv : v ∈ filtration ℳ c n) : mapAddHom f v ∈ filtration 𝒩 c n := by
-  have h : filtration ℳ c n ≤ (filtration 𝒩 c n).comap (mapAddHom f) :=
-    filtration_le_iff.2 fun r e hr a ha ↦ by
-      simpa using single_mem_filtration hr (hf e a ha)
-  exact h hv
+    (hv : v ∈ filtration ℳ c n) : mapAddHom f v ∈ filtration 𝒩 c n :=
+  map_mem_of_mem_filtration _ (fun r e hr a ha ↦ by
+    simpa using single_mem_filtration hr (hf e a ha)) hv
 
 /-- If `f` maps the elements of degree `e` of `M` onto those of `N`, for every `e`, then `mapAddHom`
 maps each step of the filtration onto the corresponding one. -/
@@ -137,14 +143,14 @@ theorem mem_filtration_iff {v : SingerModule M} : v ∈ filtration ℳ c n ↔
   refine ⟨fun hv r e hr ↦ ?_, fun h ↦ ?_⟩
   · let g : SingerModule M →+ M :=
       .mk' (fun w ↦ (DirectSum.decompose ℳ (coeff r w) e : M)) fun _ _ ↦ by simp
-    have hg : filtration ℳ c n ≤ g.ker := filtration_le_iff.2 fun s d hs a ha ↦ by
-      rw [AddMonoidHom.mem_ker, AddMonoidHom.mk'_apply]
+    have hg : g v ∈ (⊥ : AddSubgroup M) := map_mem_of_mem_filtration g (fun s d hs a ha ↦ by
+      rw [AddSubgroup.mem_bot, AddMonoidHom.mk'_apply]
       obtain rfl | hsr := eq_or_ne s r
       · rw [coeff_single_self, DirectSum.decompose_of_mem_ne ℳ ha]
         rintro rfl
         exact hs.not_gt hr
-      · simp [hsr]
-    simpa only [AddMonoidHom.mem_ker, g, AddMonoidHom.mk'_apply] using hg hv
+      · simp [hsr]) hv
+    simpa only [AddSubgroup.mem_bot, g, AddMonoidHom.mk'_apply] using hg
   · refine mem_of_forall_single_decompose_mem (ℳ := ℳ) fun r e ↦ ?_
     obtain hr | hr := lt_or_ge r (c * (e - n))
     · simp [h r e hr]
@@ -213,15 +219,14 @@ theorem coeff_eq_zero_of_mem_filtration_of_mem_grading (hc : 0 ≤ c) {b d r : �
   obtain he | he := lt_or_ge (d - 1 - r) b
   · simpa [hb _ he] using mem_grading_iff.1 hvd r
   · have hr' : r < c * (b - n) := not_le.1 fun h ↦ hr ⟨h, by lia⟩
-    have h : filtration ℳ c n ≤ (coeff r).ker := filtration_le_iff.2 fun s e hs a ha ↦ by
-      rw [AddMonoidHom.mem_ker]
-      obtain rfl | hsr := eq_or_ne s r
-      · have heb : e < b := by
-          by_contra! h
-          linarith [mul_le_mul_of_nonneg_left (show b - n ≤ e - n by lia) hc]
-        simpa [hb e heb] using ha
-      · exact coeff_single_of_ne hsr a
-    exact AddMonoidHom.mem_ker.1 (h hv)
+    refine AddSubgroup.mem_bot.1 (map_mem_of_mem_filtration (coeff r) (fun s e hs a ha ↦ ?_) hv)
+    rw [AddSubgroup.mem_bot]
+    obtain rfl | hsr := eq_or_ne s r
+    · have heb : e < b := by
+        by_contra! h
+        linarith [mul_le_mul_of_nonneg_left (show b - n ≤ e - n by lia) hc]
+      simpa [hb e heb] using ha
+    · exact coeff_single_of_ne hsr a
 
 /-- If `M` vanishes in degrees below `b`, then the filtration step `n` vanishes in degrees below
 `1 + b + c (b - n)`. -/
