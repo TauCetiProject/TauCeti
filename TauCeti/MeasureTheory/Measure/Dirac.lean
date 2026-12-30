@@ -31,13 +31,13 @@ Finally, a probability measure carried by a finite set is a convex combination o
 at its points, with nonnegative real weights summing to `1`. Conversely, such a combination is a
 probability measure, and it is carried by the finite set when singletons are measurable. A real
 weight `f` on a finite set `S` which is nonnegative on `S` with positive sum gives such a
-combination, the finite Boltzmann measure with masses `f ω / Σ_{ω' ∈ S} f ω'`.
+combination, the finite Boltzmann measure, with Dirac coefficients `f ω / Σ_{ω' ∈ S} f ω'`.
 
 ## Main definitions
 
 * `TauCeti.IsDegenerate` — a measure is degenerate when it is a point mass.
-* `TauCeti.finiteBoltzmannMeasure` — the measure on a finite set with masses proportional to a
-  real weight.
+* `TauCeti.finiteBoltzmannMeasure` — the combination of the Dirac measures at the points of a
+  finite set whose coefficients are a real weight divided by its sum over the set.
 
 ## Main results
 
@@ -588,10 +588,11 @@ section FiniteBoltzmann
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- The finite Boltzmann measure of a finite set `S` for a weight `f : α → ℝ`: the measure giving
-each `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')`, which truncates a negative ratio
-to `0`. When `f` is nonnegative on `S` with positive sum, it is a probability measure
-(`TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`). -/
+/-- The finite Boltzmann measure of a finite set `S` for a weight `f : α → ℝ`: the sum over
+`ω ∈ S` of the Dirac measures at `ω` with coefficients `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')`,
+which truncates a negative ratio to `0`. When singletons are measurable, the coefficient of `ω` is
+its mass (`TauCeti.finiteBoltzmannMeasure_singleton`). When `f` is nonnegative on `S` with positive
+sum, it is a probability measure (`TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`). -/
 noncomputable def finiteBoltzmannMeasure {S : Set α} (hS : S.Finite) (f : α → ℝ) : Measure α :=
   ∑ ω ∈ hS.toFinset, ENNReal.ofReal (f ω / ∑ ω' ∈ hS.toFinset, f ω') • Measure.dirac ω
 
@@ -631,14 +632,14 @@ theorem finiteBoltzmannMeasure_const {S : Set α} (hS : S.Finite) {c : ℝ} (hc 
     ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω, hω⟩)), ENNReal.ofReal_natCast]
 
 /-- **The finite Boltzmann measure is unchanged when the weight is scaled** by a nonzero constant,
-which cancels between each mass and the normalising sum. -/
+which cancels between each weight and the normalising sum. -/
 theorem finiteBoltzmannMeasure_const_mul {S : Set α} (hS : S.Finite) (f : α → ℝ) {c : ℝ}
     (hc : c ≠ 0) : finiteBoltzmannMeasure hS (fun ω => c * f ω) = finiteBoltzmannMeasure hS f := by
   simp_rw [finiteBoltzmannMeasure_def, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
 
-/-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the masses
-of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set `A` when
-singletons are measurable. -/
+/-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the Dirac
+coefficients of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set
+`A` when singletons are measurable. -/
 theorem finiteBoltzmannMeasure_apply' {S : Set α} (hS : S.Finite) (f : α → ℝ) {A : Set α}
     (hA : MeasurableSet A) :
     finiteBoltzmannMeasure hS f A = ∑ ω ∈ hS.toFinset,
