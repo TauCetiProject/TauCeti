@@ -39,7 +39,7 @@ def projection (B : A.WeakModule M) {P Q : Submodule R M}
 @[simp]
 theorem toLinearMap_projection (B : A.WeakModule M) {P Q : Submodule R M}
     (hP : B.IsStable P) (hQ : B.IsStable Q) (hPQ : IsCompl P Q) :
-    (projection B hP hQ hPQ).toLinearMap = P.projection Q hPQ := rfl
+    (projection B hP hQ hPQ).toLinearMap = P.projection Q hPQ := (rfl)
 
 /-- The function underlying the weak-module projection. -/
 @[simp]

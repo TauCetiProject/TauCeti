@@ -79,7 +79,7 @@ theorem Hom.toLinearMap_levelDiagonal
     (f : Hom B B) :
     (Hom.levelDiagonal B states hstates levels shift f).toLinearMap =
       (InternalGrading.ofDecomposition levels).homogeneousPart
-        (InternalGrading.ofDecomposition levels) f.toLinearMap 0 := rfl
+        (InternalGrading.ofDecomposition levels) f.toLinearMap 0 := (rfl)
 
 /-- The function underlying the all-mode diagonal morphism. -/
 @[simp]
