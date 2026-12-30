@@ -31,8 +31,9 @@ at every party and both diagonal entries `1`. This file proves the normalisation
   (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_one_two_eq_zero`): a nonzero tensor `T` of
   tensor rank `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
 * *Spectral points.* With at least two parties, `H = δ · log₂ F` on nonzero tensors for a point `F`
-  of the asymptotic spectrum of restriction (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`). If
-  `δ = 0`, every spectral point will do. If `δ > 0`, take `F T = 2 ^ (H T / δ)` on nonzero tensors
+  of the asymptotic spectrum of restriction
+  (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum_eq_mul_logb`). If `δ = 0`, every spectral point
+  will do. If `δ > 0`, take `F T = 2 ^ (H T / δ)` on nonzero tensors
   and `F T = 0` at zero tensors. `F` is monotone and multiplicative, and `F ⟨n⟩ = n` by the value of
   labels. The sum constant `c` of `H`, which also bounds direct sums
   (`TauCeti.IsPrice.apply_add_le`), gives
@@ -49,8 +50,8 @@ here: its sum constant needs ordinary sums as restrictions of direct sums.
   `Δ(q)` for `q ≠ 0`.
 * `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_one_two_eq_zero`: with at least one party, a
   price vanishing at `Δ(2)` vanishes on nonzero tensors.
-* `TauCeti.IsPrice.exists_mem_asymptoticSpectrum`: with at least two parties, a price with
-  value `δ` at `Δ(2)` is `δ · log₂` of a spectral point on nonzero tensors.
+* `TauCeti.IsPrice.exists_mem_asymptoticSpectrum_eq_mul_logb`: with at least two parties, a price
+  with value `δ` at `Δ(2)` is `δ · log₂` of a spectral point on nonzero tensors.
 
 ## References
 
@@ -194,7 +195,7 @@ end SpectralPoint
 /-- **The normalisation lemma.** With at least two parties, a price `H` is `δ · log₂ F` on
 nonzero tensors, where `δ` is its value at the label `Δ(2)` and `F` is a point of the asymptotic
 spectrum of restriction. -/
-theorem exists_mem_asymptoticSpectrum [Nontrivial ι] (hH : IsPrice H) :
+theorem exists_mem_asymptoticSpectrum_eq_mul_logb [Nontrivial ι] (hH : IsPrice H) :
     ∃ F ∈ asymptoticSpectrum (restrictLE : CoordTensor K ι → CoordTensor K ι → Prop),
       ∀ T : CoordTensor K ι, T.coeff ≠ 0 →
         H T = H (diagonal (fun _ => 2) (1 : Fin 2 → K)) * Real.logb 2 (F T) := by

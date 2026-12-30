@@ -28,8 +28,8 @@ is `-∞` there, which is no real number.
 
 Over a field, with at least two parties, prices are the logarithms of the spectral points of
 tensors, up to a nonnegative factor. That every price has this form is
-`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`. The converse, that `c · log₂ F` is a price for
-every spectral point `F` and `c ≥ 0`, is proved neither here nor in
+`TauCeti.IsPrice.exists_mem_asymptoticSpectrum_eq_mul_logb`. The converse, that `c · log₂ F` is a
+price for every spectral point `F` and `c ≥ 0`, is proved neither here nor in
 `TauCeti.LinearAlgebra.CoordTensor.Price.SpectralPoint`.
 
 Local prices of tensors over a valued field, for the trivial absolute value, give prices on every
