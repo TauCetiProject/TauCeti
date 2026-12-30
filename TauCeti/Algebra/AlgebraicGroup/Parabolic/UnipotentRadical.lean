@@ -72,7 +72,8 @@ theorem IsParabolic.le_unipotentRadical_of_le (hI : IsParabolic k G.obj I) (hJI 
       CommHopfAlgCat.baseChangeHopfIdeal_map]
     exact (map_mono _ hIB).trans (hBQ.le_unipotentRadicalDefiningIdeal.trans
       (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_baseChange_le Q))
-  exact fun x hx ↦ (mem_unipotentRadical J x).mpr (hle (mem_map_of_mem _ hx))
+  rw [unipotentRadical_def]
+  exact (map_le_iff_le_comapOfSurjective (CommHopfAlgCat.mkQuotient_surjective _ _)).mp hle
 
 /-- **The unipotent radical reverses inclusions of parabolic subgroups.** If `P ⊆ Q` are closed
 subgroups and `P` is parabolic, then `R_u(Q) ⊆ R_u(P)`. Here `I` cuts out `P` and `J` cuts out

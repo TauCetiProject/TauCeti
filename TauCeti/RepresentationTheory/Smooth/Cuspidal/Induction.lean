@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical.Topology
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
-import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Induction.Coinvariants
 
 /-!

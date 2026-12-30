@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Group.Separation
 import TauCeti.Topology.Separation.Hausdorff
@@ -54,8 +55,9 @@ theorem Topology.IsClosedEmbedding.exists_monotone_compactSpace_hasUnitProOrder_
     ∃ K : ℕ → Subgroup Γ, Monotone K ∧ ⨆ i, K i = ⊤ ∧ ∀ i, CompactSpace (K i) ∧
       TauCeti.HasUnitProOrder A (K i) := by
   have : T2Space G := by
-    refine IsTopologicalGroup.t2Space_of_forall_mem_closure_exists_conj_mem
-      (totallyDisconnectedSpace_subtype_iff.mp ‹TotallyDisconnectedSpace J›) fun x hx ↦ ?_
+    have : T0Space (J : Set G) := inferInstanceAs (T0Space J)
+    refine IsTopologicalGroup.t2Space_of_forall_mem_closure_exists_conj_mem (J := (J : Set G))
+      fun x hx ↦ ?_
     -- The closed set `Set.range f` contains `1`, hence the closure of `1`.
     have h1 : (1 : G) ∈ Set.range f := ⟨1, map_one f⟩
     obtain ⟨u, rfl⟩ := closure_minimal (Set.singleton_subset_iff.mpr h1) hf.isClosed_range hx

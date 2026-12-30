@@ -192,10 +192,8 @@ theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Gr
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N P : Subgroup G} (h : N ≤ P) :
     Coinvariants.ker ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) =
       Coinvariants.ker (ρ.comp N.subtype) := by
-  have hN : P.subtype.comp (N.subgroupOf P).subtype =
-      N.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom := by ext; simp
-  rw [MonoidHom.comp_assoc, hN, ← MonoidHom.comp_assoc]
-  exact coinvariantsKer_comp_of_surjective _ _ (Subgroup.subgroupOfEquivOfLe h).surjective
+  rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
+    Subgroup.range_subtype, Subgroup.map_subgroupOf_eq_of_le h]
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
@@ -207,10 +205,10 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
   let e := ρ.compConjEquiv N.subtype g
   have he : e.toIntertwiningMap.toLinearMap = ρ g :=
     LinearMap.ext (ρ.compConjEquiv_apply N.subtype g)
-  have hN : (MulAut.conj g).toMonoidHom.comp N.subtype = (MulAut.conj g • N).subtype.comp
-      (Subgroup.equivSMul (MulAut.conj g) N).toMonoidHom := by ext; simp
-  rw [← he, e.toIntertwiningMap.map_coinvariantsKer_of_surjective e.surjective, hN,
-    ← MonoidHom.comp_assoc]
-  exact coinvariantsKer_comp_of_surjective _ _ (Subgroup.equivSMul _ N).surjective
+  rw [← he, e.toIntertwiningMap.map_coinvariantsKer_of_surjective e.surjective,
+    ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp, Subgroup.range_subtype,
+    Subgroup.pointwise_smul_def]
+  -- `MulDistribMulAction.toMonoidEnd` sends an automorphism to its underlying homomorphism.
+  rfl
 
 end Representation
