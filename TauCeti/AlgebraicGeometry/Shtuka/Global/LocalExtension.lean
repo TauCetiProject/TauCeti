@@ -29,7 +29,10 @@ on Hecke correspondences, see
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LocalExtension.id`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LocalExtension.comp`: those of the identity and of a
   composite;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.LocalExtension.baseChange`: that of base change.
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LocalExtension.baseChange`: that of base change;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeId_naturality_isoOver`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeComp_naturality_isoOver`: the comparisons for
+  base change along the identity and along a composite are natural for isomorphisms over opens.
 -/
 
 public section
@@ -130,6 +133,9 @@ section BaseChange
 variable {d : I' → Fin m} (φ : S' ⟶ S)
   (h : ∀ j, legsCompl d x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
 
+/-! By definition `GlobalShtuka.baseChange φ h` is `GlobalShtuka.pullback (baseChangeMap f φ) _ h`,
+so the statements about `IsoOver.pullback` apply to base change. -/
+
 /-- Base change along `φ : S' ⟶ S` acts on isomorphisms over `U` by pullback along `φ × id_X`. -/
 protected def baseChange : LocalExtension (baseChange (ha := ha) (n := n) φ h) where
   map {U _ _} e := e.pullback (baseChangeMap f φ) (partialFrobenius_comp_baseChangeMap ha φ) h
@@ -151,6 +157,39 @@ protected def baseChange : LocalExtension (baseChange (ha := ha) (n := n) φ h) 
 end BaseChange
 
 end LocalExtension
+
+section BaseChange
+
+variable {U : X.Opens} {E F : GlobalShtuka ha c n x}
+
+/-- The isomorphism between base change along the identity of `S`, with the same legs, and the
+identity functor is natural for isomorphisms over opens of `X`. -/
+theorem baseChangeId_naturality_isoOver (e : IsoOver U E F) :
+    ((LocalExtension.baseChange (𝟙 S) (fun _ ↦ by simp)).map e).trans
+        (.ofIso ((baseChangeId (fun _ ↦ le_rfl) ≪≫ restrictRefl).app F) U) =
+      (IsoOver.ofIso ((baseChangeId (fun _ ↦ le_rfl) ≪≫ restrictRefl).app E) U).trans
+        ((LocalExtension.id ha n c x).map e) := by
+  rw [baseChangeId_def]
+  -- base change along `φ` is by definition pullback along `φ × id_X`, here and in the next proof
+  exact pullbackIsoRestrictOfEq_naturality_isoOver (baseChangeMap_id f S) e
+
+variable {d : I' → Fin m} {d' : I'' → Fin m} (ψ : S'' ⟶ S') (φ : S' ⟶ S)
+  (h : ∀ j, legsCompl d x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
+  (h' : ∀ j, legsCompl d' x'' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl d x' j)
+
+/-- The isomorphism `baseChangeComp` between base change along `φ` and then along `ψ` and base
+change along `ψ ≫ φ` is natural for isomorphisms over opens of `X`. -/
+theorem baseChangeComp_naturality_isoOver (e : IsoOver U E F) :
+    (((LocalExtension.baseChange φ h).comp (.baseChange ψ h')).map e).trans
+        (.ofIso ((baseChangeComp ψ φ h h').app F) U) =
+      (IsoOver.ofIso ((baseChangeComp ψ φ h h').app E) U).trans
+        ((LocalExtension.baseChange (ψ ≫ φ) fun j ↦
+          ((h' j).trans ((baseChangeMap f ψ).preimage_mono (h j))).trans_eq
+            (by rw [baseChangeMap_comp, Scheme.Hom.comp_preimage])).map e) := by
+  rw [baseChangeComp_def]
+  exact pullbackCompIsoOfEq_naturality_isoOver (baseChangeMap_comp f ψ φ).symm h h' _ _ e
+
+end BaseChange
 
 end
 end TauCeti.AlgebraicGeometry.GlobalShtuka

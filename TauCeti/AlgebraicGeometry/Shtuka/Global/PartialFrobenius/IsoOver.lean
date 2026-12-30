@@ -67,18 +67,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 namespace IsoOver
 
-/-- Isomorphisms over `U` are equal if they agree on all bundles but the last one, since the last
-bundle is the Frobenius twist of the first one. -/
-theorem ext_of_app_castSucc {e e' : IsoOver U E F}
-    (h : ∀ j : Fin (m + 1), (e.app j.castSucc).hom = (e'.app j.castSucc).hom) : e = e' := by
-  refine ext_of_app fun j ↦ ?_
-  induction j using Fin.lastCases with
-  | cast j => exact h j
-  | last =>
-    refine (cancel_epi ((FiniteLocallyFreeSheaf.pullback _).map E.frobeniusIso.hom)).1 ?_
-    have h₀ : (e.app 0).hom = (e'.app 0).hom := h 0
-    rw [e.frobeniusIso_hom_comp_app_last, e'.frobeniusIso_hom_comp_app_last, h₀]
-
 /-- An isomorphism over `U` commutes with the isomorphisms `E_{m + 1} ≅ E₀^τ ⤳ E₁^τ` closing the
 rotated chains, over every open on which these are defined. -/
 theorem restrictOpenHom_app_last_comp_closingIso_hom (e : IsoOver U E F)
@@ -94,6 +82,9 @@ theorem restrictOpenHom_app_last_comp_closingIso_hom (e : IsoOver U E F)
   have h₂ := congrArg (pullbackOpenHom _ hW')
     (e.comm 0 inf_le_left inf_le_right inf_le_right)
   simp only [Scheme.Hom.pullbackOpenHom_comp, Scheme.Hom.pullbackOpenHom_restrictOpenHom] at h₂
+  -- The square `h₂` is stated at the indices `Fin.castSucc 0` and `Fin.succ 0`, which agree with
+  -- `0` and `1` only by unfolding. The types of the components depend on the index, so instead of
+  -- rewriting the indices we paste the squares as terms.
   exact CommSq.vert_comp_w_of_eq
     (CommSq.horiz_inv (f := (FiniteLocallyFreeSheaf.pullback W.ι).mapIso E.frobeniusIso)
       (i := (FiniteLocallyFreeSheaf.pullback W.ι).mapIso F.frobeniusIso) ⟨h₁⟩).w.symm
@@ -136,6 +127,10 @@ protected def partialFrobenius (e : IsoOver U E F) :
     IsoOver U ((GlobalShtuka.partialFrobenius h).obj E)
       ((GlobalShtuka.partialFrobenius h).obj F) where
   app := partialFrobeniusApp h e
+  -- In both fields the faces of the cubes agree with the given squares only by unfolding indices:
+  -- `j.castSucc.succ` is `j.succ.castSucc`, `(Fin.last m).succ` is `Fin.last (m + 1)`, and
+  -- `Fin.castSucc 0` and `Fin.succ 0` are `0` and `1`. The types of the components depend on the
+  -- index, so the cubes are composed as terms.
   comm j W hV hA _ := by
     induction j using Fin.lastCases with
     | cast j =>
@@ -314,6 +309,12 @@ protected def LocalExtension.iteratePartialFrobenius {I : ℕ → Type*} [∀ i,
 variable {I : ℕ → Type*} [∀ i, Fintype (I i)] {c : ∀ i, I i → Fin (m + 1)}
   {x : ∀ i, I i → (S ⟶ Over.mk f)} {E F : GlobalShtuka ha (c 0) n (x 0)}
 
+/-! The functor `GlobalShtuka.iteratePartialFrobenius` is by definition the identity for `r = 0`,
+and the first partial Frobenius followed by the `r`-fold one for `r + 1`. The bundles of an iterated
+partial Frobenius, and so the types of the morphisms below, agree with those of the identity and of
+the composite only by unfolding it. Rewriting the functor would change these types, so in this
+section the equations are composed as terms. -/
+
 theorem LocalExtension.iteratePartialFrobenius_zero_map
     (h : ∀ i < 0, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
     (e : IsoOver U E F) : (LocalExtension.iteratePartialFrobenius h).map e = e :=
@@ -399,6 +400,8 @@ theorem iteratePartialFrobeniusIso_naturality_isoOver
   simp only [IsoOver.trans_toIsoOver, ModificationChain.IsoOver.trans_app, Iso.trans_hom,
     IsoOver.ofIso_app_hom, Iso.app_hom, iteratePartialFrobeniusIso_hom_app_hom_hom_app,
     LocalExtension.baseChange_map_app_hom]
+  -- the bundles of a base change agree with the pulled back bundles only by unfolding `baseChange`,
+  -- so the squares are pasted as terms
   exact CommSq.vert_comp_w_of_eq
     (iterateBundleTwistIso_naturality_isoOver h e rfl j.isLt j.isLt)
     (FiniteLocallyFreeSheaf.pullbackOpenHom_comp_map_frobeniusTwistIso_hom_app _ _)

@@ -118,6 +118,11 @@ section Functoriality
 
 variable {U U' : X.Opens}
 
+/-! The two functors compared by `mapId`, `mapComp`, `restrictCompMap` and `diagonalCompMap` agree
+by definition on the sources and the targets of modifications, so the components of these
+isomorphisms are identities. The functor `map` applies `Φ.core` to the sources and the targets, also
+by definition, so `mapIso` is natural by the naturality of `α.core`. -/
+
 variable (ha c n x U) in
 /-- The identity functor of shtukas induces the identity functor of the Hecke correspondence. -/
 def mapId : map (.id ha n c x) U ≅ 𝟭 (HeckeCorrespondence ha c n x U) :=
