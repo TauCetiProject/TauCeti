@@ -57,9 +57,11 @@ writing `r = X₀ ^ k * q`, the section is `q / 1`
   degree `j` is bijective exactly when `j ≠ 0` or `R` is trivial.
 * `Module.Basis.bijective_toTwistingSheaf_top_iff`: the two cases together, for a basis
   indexed by any type `κ`.
-* `TauCeti.SymmetricAlgebra.homogeneousSubmoduleLinearEquivTwistingSheafTop`: the resulting
-  `R`-linear isomorphism `A_j ≃ₗ[R] Γ(Proj A, 𝒪(j))`; the base ring acts on global sections
-  through the constants `c / 1` (`TauCeti.SymmetricAlgebra.val_baseRingToGlobalSections_apply`).
+* `TauCeti.SymmetricAlgebra.val_baseRingToGlobalSections_apply`: the base ring acts on global
+  sections through the constants `c / 1`. As the structure morphism is the coefficient map
+  (`AlgebraicGeometry.Proj.over_eq_toSpecCoeff_homogeneousSubmodule`), the bijection is the
+  `R`-linear isomorphism `A_j ≃ₗ[R] Γ(Proj A, 𝒪(j))` of
+  `AlgebraicGeometry.Proj.linearEquivTwistingSheafTop`.
 * `TauCeti.SymmetricAlgebra.twistingSheaf_top_eq_zero_of_neg`: for `n < 0`, every global section
   of `𝒪(n)` vanishes, if `κ` has at least two elements.
 * `TauCeti.SymmetricAlgebra.surjective_sectionsFunctor_μ_twistingSheaf`: for `m, n : ℕ`, the
@@ -168,31 +170,6 @@ theorem val_baseRingToGlobalSections_apply (c : R) (x : (⊤ : (Proj 𝒜).Opens
   rw [Scheme.Modules.baseRingToGlobalSections_apply, over_eq_projToSpec, projToSpec_def,
     ← Proj.toSpecCoeff_def]
   exact Proj.val_toSpecCoeff_appTop_apply _ c x
-
-/-- The global sections `r / 1` of `𝒪(n)` on `Proj (Sym M)` are linear over the base ring. -/
-theorem toTwistingSheaf_top_smul {n : ℤ} {j : ℕ} (h : (j : ℤ) = n) (c : R) (r : 𝒜 j) :
-    Proj.toTwistingSheaf 𝒜 h ⊤ (c • r) = c • Proj.toTwistingSheaf 𝒜 h ⊤ r := by
-  rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.baseRingToGlobalSections_apply,
-    over_eq_projToSpec, projToSpec_def, ← Proj.toSpecCoeff_def,
-    Proj.toSpecCoeff_appTop_smul_toTwistingSheaf]
-
-/-- **The global sections of `𝒪(j)` on projective space are the forms of degree `j`**, as an
-`R`-linear isomorphism `A_j ≃ₗ[R] Γ(Proj A, 𝒪(j))` sending `r` to `r / 1`, for `A = Sym M` and `M`
-free with a nonempty basis. -/
-def homogeneousSubmoduleLinearEquivTwistingSheafTop (j : ℕ) (b : Module.Basis κ R M)
-    [Nonempty κ] : 𝒜 j ≃ₗ[R] Γ(Proj.twistingSheaf 𝒜 j, ⊤) :=
-  LinearEquiv.ofBijective
-    { toFun := Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤
-      map_add' := map_add _
-      map_smul' := toTwistingSheaf_top_smul rfl }
-    (bijective_toTwistingSheaf_top j b)
-
-@[simp]
-theorem homogeneousSubmoduleLinearEquivTwistingSheafTop_apply (j : ℕ) (b : Module.Basis κ R M)
-    [Nonempty κ] (r : 𝒜 j) :
-    homogeneousSubmoduleLinearEquivTwistingSheafTop j b r =
-      Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤ r :=
-  (rfl)
 
 open Functor.LaxMonoidal in
 /-- **Products of global sections of twisting sheaves.** For `M` free and `m, n : ℕ`, every

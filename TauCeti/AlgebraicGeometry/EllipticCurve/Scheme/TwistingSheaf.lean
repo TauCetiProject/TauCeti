@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Prime
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.BaseLinear
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.RegularPair
 
 /-!
@@ -21,9 +22,10 @@ Let `W` be a Weierstrass curve over a commutative ring `R`, with projective mode
 sections of the twisting sheaves `𝒪_E(m)` over any commutative ring `R` and for any `W`:
 
 * for `m : ℕ`, the map `A_m → Γ(E, 𝒪_E(m))`, `r ↦ r / 1`, is an `R`-linear bijection
-  (`WeierstrassCurve.bijective_toTwistingSheaf_top`,
-  `WeierstrassCurve.gradingLinearEquivTwistingSheafTop`), so the global sections of `𝒪_E(m)` are
-  the forms of degree `m` modulo the Weierstrass equation;
+  (`WeierstrassCurve.bijective_toTwistingSheaf_top`; as the structure morphism is the coefficient
+  map, `WeierstrassCurve.projModelOver_eq_toSpecCoeff`, the general
+  `AlgebraicGeometry.Proj.linearEquivTwistingSheafTop` applies), so the global sections of
+  `𝒪_E(m)` are the forms of degree `m` modulo the Weierstrass equation;
 * for `m < 0`, `𝒪_E(m)` has no nonzero global section
   (`WeierstrassCurve.twistingSheaf_top_eq_zero_of_neg`).
 
@@ -46,8 +48,6 @@ determined up to a unit, and no comparison of the form `X / Z` with the function
 
 * `WeierstrassCurve.bijective_toTwistingSheaf_top`: `A_m → Γ(E, 𝒪_E(m))` is bijective.
 * `WeierstrassCurve.twistingSheaf_top_eq_zero_of_neg`: `Γ(E, 𝒪_E(m)) = 0` for `m < 0`.
-* `WeierstrassCurve.gradingLinearEquivTwistingSheafTop`: the `R`-linear isomorphism
-  `A_m ≃ₗ[R] Γ(E, 𝒪_E(m))`.
 * `WeierstrassCurve.nonempty_linearEquiv_sectionDivisorLineBundle_three_mul`: for elliptic `W`,
   `Γ(E, 𝒪_E(3m[0])) ≅ A_m` as `R`-modules.
 
@@ -90,50 +90,6 @@ theorem twistingSheaf_top_eq_zero_of_neg {m : ℤ} (hm : m < 0)
     W.toProjective.coord_two_mem_nonZeroDivisors
     (fun _ ↦ W.toProjective.coord_two_dvd_of_dvd_coord_one_mul) hm s
 
-/-- The global sections `r / 1` of `𝒪(n)` on a projective Weierstrass model are linear over the
-base ring, which acts on global sections through the structure morphism `projModelOver`. -/
-theorem toTwistingSheaf_top_smul {n : ℤ} {m : ℕ} (h : (m : ℤ) = n) (c : R)
-    (r : W.toProjective.grading m) :
-    Proj.toTwistingSheaf W.toProjective.grading h ⊤ (c • r) =
-      c • Proj.toTwistingSheaf W.toProjective.grading h ⊤ r := by
-  rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.baseRingToGlobalSections_apply,
-    over_projModel, projModelOver_eq_toSpecCoeff, Proj.toSpecCoeff_appTop_smul_toTwistingSheaf]
-
-/-- **The global sections of `𝒪(m)` on a projective Weierstrass model are the forms of degree
-`m`**, as an `R`-linear isomorphism `A_m ≃ₗ[R] Γ(projModel W, 𝒪(m))` sending `r` to `r / 1`, where
-`A` is the homogeneous coordinate ring. -/
-def gradingLinearEquivTwistingSheafTop (m : ℕ) :
-    W.toProjective.grading m ≃ₗ[R] Γ(Proj.twistingSheaf W.toProjective.grading m, ⊤) :=
-  LinearEquiv.ofBijective
-    { toFun := Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤
-      map_add' := map_add _
-      map_smul' := W.toTwistingSheaf_top_smul rfl }
-    (W.bijective_toTwistingSheaf_top m)
-
-@[simp]
-theorem gradingLinearEquivTwistingSheafTop_apply (m : ℕ) (r : W.toProjective.grading m) :
-    W.gradingLinearEquivTwistingSheafTop m r =
-      Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤ r :=
-  (rfl)
-
-/-- The inverse of `gradingLinearEquivTwistingSheafTop` recovers the form `r` from the global
-section `r / 1`. -/
-@[simp]
-theorem gradingLinearEquivTwistingSheafTop_symm_toTwistingSheaf (m : ℕ)
-    (r : W.toProjective.grading m) :
-    (W.gradingLinearEquivTwistingSheafTop m).symm
-      (Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤ r) = r :=
-  (W.gradingLinearEquivTwistingSheafTop m).symm_apply_apply r
-
-/-- Every global section `s` of `𝒪(m)` is the section `r / 1` of the form `r` that the inverse of
-`gradingLinearEquivTwistingSheafTop` assigns to it. -/
-@[simp]
-theorem toTwistingSheaf_gradingLinearEquivTwistingSheafTop_symm (m : ℕ)
-    (s : Γ(Proj.twistingSheaf W.toProjective.grading m, ⊤)) :
-    Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤
-      ((W.gradingLinearEquivTwistingSheafTop m).symm s) = s :=
-  (W.gradingLinearEquivTwistingSheafTop m).apply_symm_apply s
-
 /-- **The sections of `𝒪(3m[0])` are the forms of degree `m`.** On the projective model of an
 elliptic Weierstrass curve, the global sections of the line bundle of the divisor `3m[0]` are, as
 an `R`-module, the degree-`m` part of the homogeneous coordinate ring: the line bundle has the class
@@ -149,6 +105,9 @@ theorem nonempty_linearEquiv_sectionDivisorLineBundle_three_mul [W.IsElliptic] (
     (Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop R _).trans
       (((Scheme.Modules.globalSectionsBaseFunctor R W.projModel).mapIso e).toLinearEquiv.trans
         (Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop R _).symm)
-  exact ⟨eR.trans (W.gradingLinearEquivTwistingSheafTop m).symm⟩
+  -- the structure morphism is the coefficient map, so `r ↦ r / 1` is `R`-linear
+  exact ⟨eR.trans (Proj.linearEquivTwistingSheafTop
+    (W.over_projModel.trans W.projModelOver_eq_toSpecCoeff)
+    (W.bijective_toTwistingSheaf_top m)).symm⟩
 
 end WeierstrassCurve
