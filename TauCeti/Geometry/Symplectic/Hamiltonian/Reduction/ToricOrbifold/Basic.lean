@@ -57,6 +57,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `apply_smul_eq`, `contMDiff_apply`, `contMDiff_toContinuousLinearMap`: `μ` is invariant under
   `G`, so it descends to `P / K`, and it is smooth.
 * `ker_bilinFormAt`: the null directions of `σ` are exactly the directions `ξ_P(x)`, `dπ ξ = 0`.
+  In particular they are orbit directions of `G` (`ker_bilinFormAt_le_orbitTangent`).
 * `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
   image of an element of the isotropy algebra `𝔤_x`.
 * `eq_zero_of_forall_apply_eq`: the component `⟨μ, τ⟩` is constant only for `τ = 0`.
@@ -198,6 +199,14 @@ theorem ker_bilinFormAt (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
   rw [h0] at hm
   rw [SmoothForm.bilinFormAt_apply, InfinitesimalAction.eval_apply, hm]
   simp [mvfderiv_const]
+
+omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
+/-- The null directions of the form of a toric orbifold presentation are orbit directions of `G`. -/
+theorem ker_bilinFormAt_le_orbitTangent (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+    LinearMap.ker (σ.bilinFormAt x) ≤
+      (InfinitesimalAction.fundamental I G IP P).orbitTangent x := by
+  rw [h.ker_bilinFormAt, InfinitesimalAction.orbitTangent_eq_range]
+  exact LinearMap.map_le_range
 
 omit [LieGroup IT ∞ T] in
 /-- The moment map of a toric orbifold presentation, read in the continuous dual of `𝔱`, is

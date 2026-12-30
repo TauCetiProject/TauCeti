@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Convex.LocalToGlobal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.Module.Complemented
+import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
@@ -127,9 +129,13 @@ the weight normal form at a fixed point.
   the annihilator of the image of `i` plus the cone of the `-βₖ ∘ r`; more generally, the
   annihilator of the image of `i` plus the cone of any weights `-αₖ ∈ 𝔱*` is the set of `ν` with
   `ν ∘ i` in the cone of the `-αₖ ∘ i` (`TauCeti.coe_ker_precomp_add_range_weightMomentMap_comp`).
+* `TauCeti.range_weightMomentMap_eq_of_nhdsWithin_eq`: for injective `i`, the germ of the local
+  cone at its vertex determines the cone of the weights.
 * `TauCeti.range_weightMomentMap_of_forall_notMem_eq_zero`: dropping zero weights does not change
   the moment image, and `TauCeti.stdSymplecticForm_extendFinsetCoord`: the extension by zero of
-  the coordinates in `s` is symplectic.
+  the coordinates in `s` is symplectic. It is the linear map
+  `TauCeti.extendFinsetCoordLinearMap`, and commutes with the rotations
+  (`TauCeti.extendFinsetCoord_weightRotation`).
 
 ## References
 
@@ -283,6 +289,31 @@ theorem stdSymplecticForm_extendFinsetCoord [DecidableEq ι]
   simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
     extendFinsetCoord_apply_fst, extendFinsetCoord_apply_snd, key]
 
+omit [Fintype ι] in
+/-- The extension by zero `ℂ^s → ℂ^ι` as a linear map. -/
+def extendFinsetCoordLinearMap [DecidableEq ι] :
+    (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι where
+  toFun := extendFinsetCoord s
+  map_add' z w := by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
+  map_smul' c z := by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
+
+omit [Fintype ι] in
+/-- `TauCeti.extendFinsetCoordLinearMap s` applies the extension by zero
+`TauCeti.extendFinsetCoord s`. -/
+@[simp]
+theorem extendFinsetCoordLinearMap_apply [DecidableEq ι]
+    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+    extendFinsetCoordLinearMap s z = extendFinsetCoord s z :=
+  (rfl)
+
+/-- **The extension by zero is equivariant**: rotating the coordinates `zₖ`, `k ∈ s`, by the angles
+`θₖ` and extending by zero is extending by zero and rotating by the angles `θ`. -/
+theorem extendFinsetCoord_weightRotation [DecidableEq ι] (θ : ι → ℝ)
+    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+    extendFinsetCoord s (weightRotation (fun k : s ↦ θ k) z) =
+      weightRotation θ (extendFinsetCoord s z) := by
+  ext k <;> by_cases hk : k ∈ s <;> simp [hk]
+
 /-- The weight model moment map only sees the coordinates of nonzero weight: if `βₖ = 0` for
 `k ∉ s`, then `μ_β` composed with a continuous linear map `r` is the weight model moment map of
 the weights `βₖ ∘ r`, `k ∈ s`, read in the coordinates `zₖ`, `k ∈ s`. -/
@@ -329,6 +360,13 @@ omit [Fintype ι] in
 theorem mem_coordSubmodule {s : Set ι} {c : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
     c ∈ coordSubmodule s ↔ ∀ k ∉ s, c.1 k = 0 ∧ c.2 k = 0 :=
   Iff.rfl
+
+/-- A vector supported in the finite set `s` is the extension by zero of its coordinates in `s`. -/
+theorem extendFinsetCoord_finsetCoord [DecidableEq ι] {s : Finset ι}
+    {c : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hc : c ∈ coordSubmodule (s : Set ι)) :
+    extendFinsetCoord s (finsetCoord s c) = c := by
+  rw [mem_coordSubmodule] at hc
+  ext k <;> by_cases hk : k ∈ s <;> simp [hk, hc k]
 
 omit [Fintype ι] in
 /-- **Complementary coordinate subspaces.** `ℂ^ι` is the direct sum of the vectors supported in
@@ -715,6 +753,33 @@ theorem coe_ker_precomp_add_range_weightMomentMap {i : 𝔥 →L[ℝ] 𝔱} {r :
   have hri : r.comp i = ContinuousLinearMap.id ℝ 𝔥 := ContinuousLinearMap.ext hr
   simp only [coe_ker_precomp_add_range_weightMomentMap_comp, ContinuousLinearMap.comp_assoc, hri,
     ContinuousLinearMap.comp_id]
+
+omit [FiniteDimensional ℝ 𝔱] in
+/-- The covectors `ν ∈ 𝔱*` with `ν ∘ i` in the cone of the negative weights `-βₖ ∈ 𝔥*` form a cone:
+they are closed under multiplication by nonnegative scalars. -/
+theorem smul_comp_mem_range_weightMomentMap {i : 𝔥 →L[ℝ] 𝔱} {β : ι → StrongDual ℝ 𝔥}
+    {ν : StrongDual ℝ 𝔱} (hν : ν.comp i ∈ range (weightMomentMap β)) {t : ℝ} (ht : 0 ≤ t) :
+    (t • ν).comp i ∈ range (weightMomentMap β) := by
+  obtain ⟨z, hz⟩ := hν
+  exact ⟨√t • z, by rw [weightMomentMap_smul, Real.sq_sqrt ht, hz, ContinuousLinearMap.smul_comp]⟩
+
+/-- **Local cones with the same germ have the same weight cone.** Let `i : 𝔥 → 𝔱` be injective. If
+the local cones `c + {ν | ν ∘ i ∈ cone{-βₖ}}` and `c + {ν | ν ∘ i ∈ cone{-β'ₖ}}` in `𝔱*` of two
+families of weights in `𝔥*` have the same germ at `c`, then the cones `cone{-βₖ}` and `cone{-β'ₖ}`
+in `𝔥*` are equal. -/
+theorem range_weightMomentMap_eq_of_nhdsWithin_eq {ι' : Type*} [Fintype ι']
+    {β : ι → StrongDual ℝ 𝔥} {β' : ι' → StrongDual ℝ 𝔥} {i : 𝔥 →L[ℝ] 𝔱} (hi : Injective i)
+    {c : StrongDual ℝ 𝔱} (h : 𝓝[c +ᵥ {ν | ν.comp i ∈ range (weightMomentMap β)}] c =
+      𝓝[c +ᵥ {ν | ν.comp i ∈ range (weightMomentMap β')}] c) :
+    range (weightMomentMap β) = range (weightMomentMap β') := by
+  have hC := eq_of_vadd_eventuallyEq (fun _ hν _ ht ↦ smul_comp_mem_range_weightMomentMap hν ht)
+    (fun _ hν _ ht ↦ smul_comp_mem_range_weightMomentMap hν ht)
+    (nhdsWithin_eq_iff_eventuallyEqSet.1 h)
+  -- Every covector on `𝔥` is the restriction along `i` of its composite with a left inverse.
+  obtain ⟨r, hr⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hi
+  ext ν
+  have hν : (ν.comp r).comp i = ν := ContinuousLinearMap.ext fun η ↦ congrArg ν (hr η)
+  simpa only [mem_ofPred_eq, hν] using Set.ext_iff.1 hC (ν.comp r)
 
 /-- **Slice coordinates from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which

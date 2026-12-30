@@ -246,10 +246,7 @@ private theorem finrank_normal_and_finrank_orbitTangent_inf
   -- The null directions and the orbit directions, as subspaces of the model space `EP` of `T_x P`.
   set A : Submodule ℝ EP := LinearMap.ker (σ.bilinFormAt x)
   set O : Submodule ℝ EP := (InfinitesimalAction.fundamental I G IP P).orbitTangent x
-  have hAO : A ≤ O := (h.ker_bilinFormAt x).trans_le <| by
-    rintro _ ⟨ξ, -, rfl⟩
-    rw [InfinitesimalAction.eval_apply]
-    exact InfinitesimalAction.mem_orbitTangent (InfinitesimalAction.fundamental I G IP P) x ξ
+  have hAO : A ≤ O := h.ker_bilinFormAt_le_orbitTangent x
   have hA : finrank ℝ A + finrank ℝ ET = finrank ℝ E := h.finrank_ker_bilinFormAt_add_finrank x
   have hO : finrank ℝ O + finrank ℝ ((InfinitesimalAction.fundamental I G IP P).isotropy x) =
       finrank ℝ E :=
