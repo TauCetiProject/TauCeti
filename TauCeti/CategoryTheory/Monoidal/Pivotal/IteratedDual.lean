@@ -198,7 +198,7 @@ private theorem parityIsoAt_succ (n r k : ℤ) (h : r + 2 * k = n)
 
 /-- A full turn followed by parity reduction is the original parity reduction, with the
 canonical transport between the two identical parity representatives. -/
-theorem iteratedDualPivotalIso_trans_parityIso (n : ℤ) (X : C) :
+theorem iteratedDualPivotalIso_trans_iteratedDualParityIso (n : ℤ) (X : C) :
     iteratedDualPivotalIso n X ≪≫ iteratedDualParityIso (n + 1 + 1) X =
       iteratedDualParityIso n X ≪≫ eqToIso (congrArg
         (fun p : ZMod 2 ↦ iteratedDual p.val X) (ZMod.intCast_add_one_add_one n).symm) := by
@@ -226,7 +226,7 @@ theorem iteratedDualPivotalIso_trans_parityIso (n : ℤ) (X : C) :
 theorem iteratedDualParityIso_two (X : C) :
     iteratedDualParityIso 2 X = (pivotalIsoApp X).symm := by
   have h : pivotalIsoApp X ≪≫ iteratedDualParityIso 2 X = Iso.refl X := by
-    have h := iteratedDualPivotalIso_trans_parityIso 0 X
+    have h := iteratedDualPivotalIso_trans_iteratedDualParityIso 0 X
     rw [iteratedDualPivotalIso_zero, iteratedDualParityIso_zero] at h
     exact h.trans ((Iso.refl_trans _).trans (eqToIso_refl _))
   exact Iso.ext ((pivotalIsoApp X).hom_comp_eq_id.mp (congrArg Iso.hom h))
