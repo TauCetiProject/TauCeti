@@ -43,7 +43,9 @@ of non-wandering points and proves its basic properties.
 * `Function.Semiconj.mapsTo_nonwanderingSet`: a continuous semiconjugacy from `g` to `f` sends
   non-wandering points of `g` to non-wandering points of `f`; with dense range, it transfers
   `nonwanderingSet g = univ` to `nonwanderingSet f = univ`
-  (`Function.Semiconj.nonwanderingSet_eq_univ`).
+  (`Function.Semiconj.nonwanderingSet_eq_univ`). An open embedding also reflects non-wandering
+  points (`Function.Semiconj.preimage_nonwanderingSet`): they can be tested in an open invariant
+  subspace.
 
 ## References
 
@@ -132,6 +134,18 @@ theorem Function.Semiconj.mapsTo_nonwanderingSet {Y : Type*} [TopologicalSpace Y
   obtain ⟨n, hn, y, hy, hny⟩ := hx _ (hφ.continuousAt hU)
   exact ⟨n, hn, φ y, hy, by rwa [← (h.iterate_right n).eq]⟩
 
+/-- If an open embedding `φ` semiconjugates `g` to `f`, the non-wandering points of `g` are exactly
+the points that `φ` sends to non-wandering points of `f`. In particular, the non-wandering set of
+the restriction of a map to an open invariant subspace is the trace of its non-wandering set. -/
+theorem Function.Semiconj.preimage_nonwanderingSet {Y : Type*} [TopologicalSpace Y] {φ : Y → X}
+    {g : Y → Y} (h : Semiconj φ g f) (hφ : Topology.IsOpenEmbedding φ) :
+    φ ⁻¹' nonwanderingSet f = nonwanderingSet g := by
+  refine Subset.antisymm (fun x hx ↦ ?_) (h.mapsTo_nonwanderingSet hφ.continuous)
+  rw [mem_preimage, mem_nonwanderingSet_iff_exists_iterate_mem] at hx
+  refine mem_nonwanderingSet_iff_exists_iterate_mem.2 fun U hU ↦ ?_
+  obtain ⟨n, hn, _, ⟨y, hy, rfl⟩, hny⟩ := hx _ (hφ.isOpenMap.image_mem_nhds hU)
+  exact ⟨n, hn, y, hy, by rwa [← (h.iterate_right n).eq, hφ.injective.mem_set_image] at hny⟩
+
 /-- If a continuous map `φ` with dense range semiconjugates `g` to `f` and every point is
 non-wandering for `g`, then every point is non-wandering for `f`. -/
 theorem Function.Semiconj.nonwanderingSet_eq_univ {Y : Type*} [TopologicalSpace Y] {φ : Y → X}
@@ -199,20 +213,14 @@ theorem image_nonwanderingSet (e : X ≃ₜ X) : e '' nonwanderingSet e = nonwan
 
 /-- The preimage of the non-wandering set under the homeomorphism is the set itself. -/
 @[simp]
-theorem preimage_nonwanderingSet (e : X ≃ₜ X) : e ⁻¹' nonwanderingSet e = nonwanderingSet e := by
-  calc e ⁻¹' nonwanderingSet e = e ⁻¹' (e '' nonwanderingSet e) := by
-        rw [image_nonwanderingSet]
-    _ = nonwanderingSet e := e.preimage_image _
+theorem preimage_nonwanderingSet (e : X ≃ₜ X) : e ⁻¹' nonwanderingSet e = nonwanderingSet e :=
+  (Function.Commute.refl e).preimage_nonwanderingSet e.isOpenEmbedding
 
 /-- Conjugating a self-map `g` by a homeomorphism `e` pulls back its non-wandering set: the
 non-wandering set of `e⁻¹ ∘ g ∘ e` is the preimage under `e` of the non-wandering set of `g`. -/
 theorem nonwanderingSet_symm_comp_comp {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
-    (g : Y → Y) : nonwanderingSet (e.symm ∘ g ∘ e) = e ⁻¹' nonwanderingSet g := by
-  refine Subset.antisymm (Semiconj.mapsTo_nonwanderingSet (fun x ↦ ?_) e.continuous)
-    fun x hx ↦ ?_
-  · simp
-  · simpa using Semiconj.mapsTo_nonwanderingSet (φ := e.symm) (f := e.symm ∘ g ∘ e)
-      (fun y ↦ by simp) e.symm.continuous hx
+    (g : Y → Y) : nonwanderingSet (e.symm ∘ g ∘ e) = e ⁻¹' nonwanderingSet g :=
+  (Semiconj.preimage_nonwanderingSet (fun x ↦ by simp) e.isOpenEmbedding).symm
 
 end Homeomorph
 

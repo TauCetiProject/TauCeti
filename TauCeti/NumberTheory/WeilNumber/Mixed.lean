@@ -72,6 +72,8 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
   mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
+* `TauCeti.IsMixed.le_iSup_inf_weightPart`: a stable subspace is the sum of its intersections with
+  the weight parts.
 * `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
@@ -195,6 +197,19 @@ mixed. -/
 theorem IsMixed.of_injective (h : IsMixed q F) {i : V₁ →ₗ[K] V} (hi : Function.Injective i)
     (hF : F ∘ₗ i = i ∘ₗ F₁) : IsMixed q F₁ :=
   h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp F₁ F i hi hF.symm)
+
+/-- A subspace stable under a mixed endomorphism `F` is the sum of its intersections with the weight
+parts of `F`. -/
+theorem IsMixed.le_iSup_inf_weightPart (h : IsMixed q F) {U : Submodule K V}
+    (hU : U ≤ U.comap F) : U ≤ ⨆ n, U ⊓ weightPart q n F := by
+  have hcomp : F ∘ₗ U.subtype = U.subtype ∘ₗ F.restrict hU := by ext; simp
+  have htop := iSup_weightPart_eq_top fun _ ↦
+    (h.of_injective U.injective_subtype hcomp).exists_isWeilNumber_of_mem_aroots
+  calc U = (⨆ n, weightPart q n (F.restrict hU)).map U.subtype := by
+        rw [htop, Submodule.map_top, Submodule.range_subtype]
+    _ ≤ ⨆ n, U ⊓ weightPart q n F := by
+        rw [Submodule.map_iSup]
+        exact iSup_mono fun n ↦ le_inf (U.map_subtype_le _) (U.subtype.map_weightPart_le hcomp)
 
 /-- If a surjective linear map `π` carries a mixed endomorphism `F` onto `F₂`, then `F₂` is
 mixed. -/

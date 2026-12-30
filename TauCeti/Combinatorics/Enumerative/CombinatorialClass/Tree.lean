@@ -7,46 +7,43 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
-public import TauCeti.Combinatorics.SimpleGraph.IsoSetoid
 import TauCeti.Combinatorics.SimpleGraph.Acyclic.Dissymmetry
 
 /-!
-# Classes of unlabelled trees and the dissymmetry theorem
+# Unlabelled trees and the dissymmetry theorem
 
-An unlabelled tree is an isomorphism class of trees. This file defines four combinatorial classes
-of unlabelled trees, sized by the number of vertices: rooted trees, free trees (with nothing
-distinguished), trees with a distinguished edge and trees with a distinguished oriented edge. An
-isomorphism has to preserve the distinguished element. The objects of size `n` are the classes of
-trees with vertex set `Fin n`; there is no tree of size `0`.
+This file defines the combinatorial classes of unlabelled trees with a distinguished vertex, with
+nothing distinguished, with a distinguished edge and with a distinguished oriented edge. The objects
+of size `n` are the trees on `Fin n` with the distinguished element, up to the isomorphisms of trees
+that preserve it.
 
-The dissymmetry theorem says that in every size the rooted and the edge-rooted trees together are as
-many as the free and the arc-rooted trees. It expresses the number of free trees by the numbers of
-trees with a distinguished vertex, edge or oriented edge, which can be cut into smaller rooted
-trees.
+The **dissymmetry theorem** relates their numbers: for every `n`, the rooted and the edge-rooted
+trees of size `n` together are as many as the free and the arc-rooted trees of size `n`. For a
+single tree, `SimpleGraph.IsTree.dissymmetryEquiv` is a bijection between the oriented edges
+together with one more element, which stands for the tree itself, and the vertices and edges. It
+commutes with isomorphisms, so it passes to the isomorphism classes.
 
 ## Main definitions
 
-* `TauCeti.RootedTreeRel`, `TauCeti.FreeTreeRel`, `TauCeti.EdgeRootedTreeRel`,
-  `TauCeti.ArcRootedTreeRel`: isomorphism of trees on `Fin n` with a distinguished vertex, nothing,
-  a distinguished edge or a distinguished oriented edge.
-* `TauCeti.rootedTrees`, `TauCeti.freeTrees`, `TauCeti.edgeRootedTrees`, `TauCeti.arcRootedTrees`:
-  the corresponding combinatorial classes.
+* `TauCeti.CombinatorialClass.rootedTrees`: trees with a distinguished vertex, the root.
+* `TauCeti.CombinatorialClass.freeTrees`: trees.
+* `TauCeti.CombinatorialClass.edgeRootedTrees`: trees with a distinguished edge.
+* `TauCeti.CombinatorialClass.arcRootedTrees`: trees with a distinguished oriented edge.
 
 ## Main results
 
-* `TauCeti.count_rootedTrees_add_count_edgeRootedTrees`: the dissymmetry theorem for trees.
+* `TauCeti.CombinatorialClass.finiteSizes_rootedTrees` and its three analogues: each of the four
+  classes has finitely many objects of each size.
+* `TauCeti.CombinatorialClass.count_rootedTrees_add_count_edgeRootedTrees`: the dissymmetry theorem.
+* `TauCeti.CombinatorialClass.ogf_rootedTrees_add_ogf_edgeRootedTrees`: the dissymmetry theorem for
+  the ordinary generating functions.
 
 ## References
 
-* F. Bergeron, G. Labelle, P. Leroux, *Combinatorial Species and Tree-like Structures*, Encyclopedia
-  of Mathematics and its Applications 67, Cambridge University Press, 1998, §4.1, Theorem 1, (7),
-  p. 280.
+* F. Bergeron, G. Labelle, P. Leroux, *Combinatorial Species and Tree-like Structures*, Cambridge
+  University Press, 1998, §4.1, Theorem 1, (7), p. 280.
 * P. Flajolet, R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   Note VII.26, (59), pp. 481–482.
-
-Isomorphism of rooted and of free trees is defined in the same way by `COMB.rootedTreeSetoid` and
-`COMB.freeTreeSetoid` in B. Braams, `lean-COMB`, `COMB/Catalan/UnlabelledTree.lean`
-(<https://github.com/bjbraams/lean-COMB>).
 -/
 
 public section
@@ -55,234 +52,267 @@ open SimpleGraph
 
 namespace TauCeti
 
-variable {n : ℕ}
+namespace CombinatorialClass
 
-/-! ### Isomorphism of trees with a distinguished element -/
+/-! ### The four classes -/
 
-/-- Isomorphism of rooted trees on `Fin n`: an isomorphism of trees that maps the root to the
-root. -/
+/-- Two trees on `Fin n` with a root are related when an isomorphism takes root to root. -/
 def RootedTreeRel (n : ℕ) (p q : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}) : Prop :=
-  ∃ e : p.val.1 ≃g q.val.1, e p.val.2 = q.val.2
+  ∃ φ : p.val.1 ≃g q.val.1, φ p.val.2 = q.val.2
 
-/-- Isomorphism of trees on `Fin n`. -/
+/-- Two trees on `Fin n` are related when they are isomorphic. -/
 def FreeTreeRel (n : ℕ) (G H : {G : SimpleGraph (Fin n) // G.IsTree}) : Prop :=
-  (isoSetoid (Fin n)).r G.val H.val
+  Nonempty (G.val ≃g H.val)
 
-/-- Isomorphism of trees on `Fin n` with a distinguished edge: an isomorphism of trees that maps the
-distinguished edge to the distinguished edge. -/
+/-- Two trees on `Fin n` with a distinguished edge are related when an isomorphism takes one
+distinguished edge to the other. -/
 def EdgeRootedTreeRel (n : ℕ)
     (p q : {p : SimpleGraph (Fin n) × Sym2 (Fin n) // p.1.IsTree ∧ p.2 ∈ p.1.edgeSet}) : Prop :=
-  ∃ e : p.val.1 ≃g q.val.1, p.val.2.map e = q.val.2
+  ∃ φ : p.val.1 ≃g q.val.1, Sym2.map φ p.val.2 = q.val.2
 
-/-- Isomorphism of trees on `Fin n` with a distinguished oriented edge: an isomorphism of trees that
-maps the source to the source and the target to the target. -/
+/-- Two trees on `Fin n` with a distinguished oriented edge are related when an isomorphism takes
+the source to the source and the target to the target. -/
 def ArcRootedTreeRel (n : ℕ)
     (p q : {p : SimpleGraph (Fin n) × (Fin n × Fin n) // p.1.IsTree ∧ p.1.Adj p.2.1 p.2.2}) :
     Prop :=
-  ∃ e : p.val.1 ≃g q.val.1, e p.val.2.1 = q.val.2.1 ∧ e p.val.2.2 = q.val.2.2
+  ∃ φ : p.val.1 ≃g q.val.1, φ p.val.2.1 = q.val.2.1 ∧ φ p.val.2.2 = q.val.2.2
+
+variable {n : ℕ}
 
 /-- Unfolding `RootedTreeRel`. -/
 theorem rootedTreeRel_iff {p q : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}} :
-    RootedTreeRel n p q ↔ ∃ e : p.val.1 ≃g q.val.1, e p.val.2 = q.val.2 :=
+    RootedTreeRel n p q ↔ ∃ φ : p.val.1 ≃g q.val.1, φ p.val.2 = q.val.2 :=
   Iff.rfl
 
 /-- Unfolding `FreeTreeRel`. -/
 theorem freeTreeRel_iff {G H : {G : SimpleGraph (Fin n) // G.IsTree}} :
     FreeTreeRel n G H ↔ Nonempty (G.val ≃g H.val) :=
-  isoSetoid_r
+  Iff.rfl
 
 /-- Unfolding `EdgeRootedTreeRel`. -/
 theorem edgeRootedTreeRel_iff
     {p q : {p : SimpleGraph (Fin n) × Sym2 (Fin n) // p.1.IsTree ∧ p.2 ∈ p.1.edgeSet}} :
-    EdgeRootedTreeRel n p q ↔ ∃ e : p.val.1 ≃g q.val.1, p.val.2.map e = q.val.2 :=
+    EdgeRootedTreeRel n p q ↔ ∃ φ : p.val.1 ≃g q.val.1, Sym2.map φ p.val.2 = q.val.2 :=
   Iff.rfl
 
 /-- Unfolding `ArcRootedTreeRel`. -/
 theorem arcRootedTreeRel_iff
     {p q : {p : SimpleGraph (Fin n) × (Fin n × Fin n) // p.1.IsTree ∧ p.1.Adj p.2.1 p.2.2}} :
     ArcRootedTreeRel n p q ↔
-      ∃ e : p.val.1 ≃g q.val.1, e p.val.2.1 = q.val.2.1 ∧ e p.val.2.2 = q.val.2.2 :=
+      ∃ φ : p.val.1 ≃g q.val.1, φ p.val.2.1 = q.val.2.1 ∧ φ p.val.2.2 = q.val.2.2 :=
   Iff.rfl
 
-/-- Isomorphism of rooted trees is an equivalence relation. -/
+/-- `RootedTreeRel n` is an equivalence relation. -/
 theorem equivalence_rootedTreeRel (n : ℕ) : Equivalence (RootedTreeRel n) where
-  refl _ := ⟨.refl, rfl⟩
-  symm := fun ⟨e, h⟩ ↦ ⟨e.symm, by simp [← h]⟩
-  trans := fun ⟨e, h⟩ ⟨f, h'⟩ ↦ ⟨e.trans f, by simp [h, h']⟩
+  refl _ := ⟨Iso.refl, rfl⟩
+  symm := fun ⟨φ, h⟩ ↦ ⟨φ.symm, φ.symm_apply_eq.2 h.symm⟩
+  trans := fun ⟨φ, h⟩ ⟨ψ, h'⟩ ↦ ⟨φ.trans ψ, by simp [h, h']⟩
 
-/-- Isomorphism of trees is an equivalence relation. -/
-theorem equivalence_freeTreeRel (n : ℕ) : Equivalence (FreeTreeRel n) :=
-  (isoSetoid (Fin n)).iseqv.comap Subtype.val
+/-- `FreeTreeRel n` is an equivalence relation. -/
+theorem equivalence_freeTreeRel (n : ℕ) : Equivalence (FreeTreeRel n) where
+  refl _ := ⟨Iso.refl⟩
+  symm := fun ⟨φ⟩ ↦ ⟨φ.symm⟩
+  trans := fun ⟨φ⟩ ⟨ψ⟩ ↦ ⟨φ.trans ψ⟩
 
-/-- Isomorphism of trees with a distinguished edge is an equivalence relation. -/
+/-- `EdgeRootedTreeRel n` is an equivalence relation. -/
 theorem equivalence_edgeRootedTreeRel (n : ℕ) : Equivalence (EdgeRootedTreeRel n) where
-  refl _ := ⟨.refl, by simp⟩
-  symm := fun ⟨e, h⟩ ↦ ⟨e.symm, by simp [← h, Sym2.map_map]⟩
-  trans := fun ⟨e, h⟩ ⟨f, h'⟩ ↦ ⟨e.trans f, by simp [← h', ← h, Sym2.map_map]⟩
+  refl _ := ⟨Iso.refl, congrFun Sym2.map_id _⟩
+  symm := fun ⟨φ, h⟩ ↦ ⟨φ.symm, by simp [← h, Sym2.map_map]⟩
+  trans := fun ⟨φ, h⟩ ⟨ψ, h'⟩ ↦ ⟨φ.trans ψ, by simp [← h', ← h, Sym2.map_map]⟩
 
-/-- Isomorphism of trees with a distinguished oriented edge is an equivalence relation. -/
+/-- `ArcRootedTreeRel n` is an equivalence relation. -/
 theorem equivalence_arcRootedTreeRel (n : ℕ) : Equivalence (ArcRootedTreeRel n) where
-  refl _ := ⟨.refl, rfl, rfl⟩
-  symm := fun ⟨e, h₁, h₂⟩ ↦ ⟨e.symm, by simp [← h₁], by simp [← h₂]⟩
-  trans := fun ⟨e, h₁, h₂⟩ ⟨f, h₁', h₂'⟩ ↦ ⟨e.trans f, by simp [h₁, h₁'], by simp [h₂, h₂']⟩
+  refl _ := ⟨Iso.refl, rfl, rfl⟩
+  symm := fun ⟨φ, h₁, h₂⟩ ↦ ⟨φ.symm, φ.symm_apply_eq.2 h₁.symm, φ.symm_apply_eq.2 h₂.symm⟩
+  trans := fun ⟨φ, h₁, h₂⟩ ⟨ψ, h₁', h₂'⟩ ↦ ⟨φ.trans ψ, by simp [h₁, h₁'], by simp [h₂, h₂']⟩
 
-/-! ### The classes -/
-
-/-- The class of unlabelled **rooted trees**, sized by the number of vertices. -/
+/-- The class of **rooted trees**: trees on `Fin n` with a distinguished vertex, up to isomorphisms
+that preserve it. -/
 @[expose] def rootedTrees : CombinatorialClass :=
-  .sigma fun n ↦ Quot (RootedTreeRel n)
+  sigma fun n ↦ Quot (RootedTreeRel n)
 
-/-- The class of unlabelled **free trees**, sized by the number of vertices. -/
+/-- The class of **free trees**: trees on `Fin n` up to isomorphism. -/
 @[expose] def freeTrees : CombinatorialClass :=
-  .sigma fun n ↦ Quot (FreeTreeRel n)
+  sigma fun n ↦ Quot (FreeTreeRel n)
 
-/-- The class of unlabelled trees with a distinguished edge, sized by the number of vertices. -/
+/-- The class of **edge-rooted trees**: trees on `Fin n` with a distinguished edge, up to
+isomorphisms that preserve it. -/
 @[expose] def edgeRootedTrees : CombinatorialClass :=
-  .sigma fun n ↦ Quot (EdgeRootedTreeRel n)
+  sigma fun n ↦ Quot (EdgeRootedTreeRel n)
 
-/-- The class of unlabelled trees with a distinguished oriented edge, sized by the number of
-vertices. -/
+/-- The class of **arc-rooted trees**: trees on `Fin n` with a distinguished oriented edge, up to
+isomorphisms that preserve the edge and its orientation. -/
 @[expose] def arcRootedTrees : CombinatorialClass :=
-  .sigma fun n ↦ Quot (ArcRootedTreeRel n)
+  sigma fun n ↦ Quot (ArcRootedTreeRel n)
 
-/-- The size of an unlabelled rooted tree is its number of vertices. -/
+/-! ### Sizes, counts and finiteness -/
+
+/-- The size of a rooted tree is its number of vertices. -/
 @[simp]
-theorem size_rootedTrees (t : Σ n, Quot (RootedTreeRel n)) : rootedTrees.size t = t.1 :=
+theorem size_rootedTrees (t : Σ n : ℕ, Quot (RootedTreeRel n)) : rootedTrees.size t = t.1 :=
   rfl
 
-/-- The size of an unlabelled free tree is its number of vertices. -/
+/-- The size of a free tree is its number of vertices. -/
 @[simp]
-theorem size_freeTrees (t : Σ n, Quot (FreeTreeRel n)) : freeTrees.size t = t.1 :=
+theorem size_freeTrees (t : Σ n : ℕ, Quot (FreeTreeRel n)) : freeTrees.size t = t.1 :=
   rfl
 
-/-- The size of an unlabelled tree with a distinguished edge is its number of vertices. -/
+/-- The size of an edge-rooted tree is its number of vertices. -/
 @[simp]
-theorem size_edgeRootedTrees (t : Σ n, Quot (EdgeRootedTreeRel n)) : edgeRootedTrees.size t = t.1 :=
+theorem size_edgeRootedTrees (t : Σ n : ℕ, Quot (EdgeRootedTreeRel n)) :
+    edgeRootedTrees.size t = t.1 :=
   rfl
 
-/-- The size of an unlabelled tree with a distinguished oriented edge is its number of vertices. -/
+/-- The size of an arc-rooted tree is its number of vertices. -/
 @[simp]
-theorem size_arcRootedTrees (t : Σ n, Quot (ArcRootedTreeRel n)) : arcRootedTrees.size t = t.1 :=
+theorem size_arcRootedTrees (t : Σ n : ℕ, Quot (ArcRootedTreeRel n)) :
+    arcRootedTrees.size t = t.1 :=
   rfl
 
-/-- The number of unlabelled rooted trees with `n` vertices is the number of isomorphism classes of
-rooted trees on `Fin n`. -/
+/-- The number of rooted trees of size `n` is the number of isomorphism classes of trees on `Fin n`
+with a root. -/
 theorem count_rootedTrees (n : ℕ) : rootedTrees.count n = Nat.card (Quot (RootedTreeRel n)) :=
-  CombinatorialClass.count_sigma _ n
+  count_sigma _ n
 
-/-- The number of unlabelled free trees with `n` vertices is the number of isomorphism classes of
-trees on `Fin n`. -/
+/-- The number of free trees of size `n` is the number of isomorphism classes of trees on
+`Fin n`. -/
 theorem count_freeTrees (n : ℕ) : freeTrees.count n = Nat.card (Quot (FreeTreeRel n)) :=
-  CombinatorialClass.count_sigma _ n
+  count_sigma _ n
 
-/-- The number of unlabelled edge-rooted trees with `n` vertices is the number of isomorphism
-classes of trees on `Fin n` with a distinguished edge. -/
+/-- The number of edge-rooted trees of size `n` is the number of isomorphism classes of trees on
+`Fin n` with a distinguished edge. -/
 theorem count_edgeRootedTrees (n : ℕ) :
     edgeRootedTrees.count n = Nat.card (Quot (EdgeRootedTreeRel n)) :=
-  CombinatorialClass.count_sigma _ n
+  count_sigma _ n
 
-/-- The number of unlabelled arc-rooted trees with `n` vertices is the number of isomorphism classes
-of trees on `Fin n` with a distinguished oriented edge. -/
+/-- The number of arc-rooted trees of size `n` is the number of isomorphism classes of trees on
+`Fin n` with a distinguished oriented edge. -/
 theorem count_arcRootedTrees (n : ℕ) :
     arcRootedTrees.count n = Nat.card (Quot (ArcRootedTreeRel n)) :=
-  CombinatorialClass.count_sigma _ n
+  count_sigma _ n
 
-/-- There are finitely many unlabelled rooted trees of each size. -/
+/-- There are finitely many rooted trees of each size. -/
 theorem finiteSizes_rootedTrees : rootedTrees.FiniteSizes :=
-  CombinatorialClass.finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
-/-- There are finitely many unlabelled free trees of each size. -/
+/-- There are finitely many free trees of each size. -/
 theorem finiteSizes_freeTrees : freeTrees.FiniteSizes :=
-  CombinatorialClass.finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
-/-- There are finitely many unlabelled edge-rooted trees of each size. -/
+/-- There are finitely many edge-rooted trees of each size. -/
 theorem finiteSizes_edgeRootedTrees : edgeRootedTrees.FiniteSizes :=
-  CombinatorialClass.finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
-/-- There are finitely many unlabelled arc-rooted trees of each size. -/
+/-- There are finitely many arc-rooted trees of each size. -/
 theorem finiteSizes_arcRootedTrees : arcRootedTrees.FiniteSizes :=
-  CombinatorialClass.finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
-/-- There is no rooted tree without vertices. -/
+/-- No rooted tree has size `0`. -/
 @[simp]
 theorem count_rootedTrees_zero : rootedTrees.count 0 = 0 := by
-  simp [count_rootedTrees]
+  have : IsEmpty (Quot (RootedTreeRel 0)) := ⟨Quot.ind fun p ↦ p.val.2.elim0⟩
+  rw [count_rootedTrees, Nat.card_of_isEmpty]
 
-/-- There is no free tree without vertices. -/
+/-- No free tree has size `0`: a tree has a vertex. -/
 @[simp]
 theorem count_freeTrees_zero : freeTrees.count 0 = 0 := by
-  have : IsEmpty {G : SimpleGraph (Fin 0) // G.IsTree} :=
-    ⟨fun G ↦ G.property.connected.nonempty.elim Fin.elim0⟩
-  simp [count_freeTrees]
+  have : IsEmpty (Quot (FreeTreeRel 0)) :=
+    ⟨Quot.ind fun G ↦ G.property.connected.nonempty.elim fun v ↦ v.elim0⟩
+  rw [count_freeTrees, Nat.card_of_isEmpty]
 
-/-- There is no edge-rooted tree without vertices. -/
+/-- No edge-rooted tree has size `0`. -/
 @[simp]
 theorem count_edgeRootedTrees_zero : edgeRootedTrees.count 0 = 0 := by
-  simp [count_edgeRootedTrees]
+  have : IsEmpty (Quot (EdgeRootedTreeRel 0)) :=
+    ⟨Quot.ind fun p ↦ p.property.1.connected.nonempty.elim fun v ↦ v.elim0⟩
+  rw [count_edgeRootedTrees, Nat.card_of_isEmpty]
 
-/-- There is no arc-rooted tree without vertices. -/
+/-- No arc-rooted tree has size `0`. -/
 @[simp]
 theorem count_arcRootedTrees_zero : arcRootedTrees.count 0 = 0 := by
-  simp [count_arcRootedTrees]
+  have : IsEmpty (Quot (ArcRootedTreeRel 0)) := ⟨Quot.ind fun p ↦ p.val.2.1.elim0⟩
+  rw [count_arcRootedTrees, Nat.card_of_isEmpty]
 
 /-! ### The dissymmetry theorem -/
 
-variable {T T' : {G : SimpleGraph (Fin n) // G.IsTree}}
+/-- The free or arc-rooted tree given by a tree on `Fin n` and either nothing or an oriented
+edge. -/
+private def freeOrArcRooted (n : ℕ) :
+    (Σ T : {G : SimpleGraph (Fin n) // G.IsTree}, Option T.val.Dart) →
+      Quot (FreeTreeRel n) ⊕ Quot (ArcRootedTreeRel n)
+  | ⟨T, none⟩ => .inl (Quot.mk _ T)
+  | ⟨T, some d⟩ => .inr (Quot.mk _ ⟨(T.val, d.toProd), T.property, d.adj⟩)
 
-/-- The isomorphism class of a tree with a distinguished vertex or edge. -/
-private def mkVertexOrEdge (T : {G : SimpleGraph (Fin n) // G.IsTree}) :
-    Fin n ⊕ T.val.edgeSet → Quot (RootedTreeRel n) ⊕ Quot (EdgeRootedTreeRel n) :=
-  Sum.map (fun v ↦ .mk _ ⟨(T.val, v), T.property⟩)
-    fun e ↦ .mk _ ⟨(T.val, e), T.property, e.property⟩
+/-- The rooted or edge-rooted tree given by a tree on `Fin n` and either a vertex or an edge. -/
+private def rootedOrEdgeRooted (n : ℕ) :
+    (Σ T : {G : SimpleGraph (Fin n) // G.IsTree}, Fin n ⊕ T.val.edgeSet) →
+      Quot (RootedTreeRel n) ⊕ Quot (EdgeRootedTreeRel n)
+  | ⟨T, .inl v⟩ => .inl (Quot.mk _ ⟨(T.val, v), T.property⟩)
+  | ⟨T, .inr e⟩ => .inr (Quot.mk _ ⟨(T.val, e), T.property, e.property⟩)
 
-/-- The isomorphism class of a tree with a distinguished oriented edge, or with nothing
-distinguished. -/
-private def mkOptionDart (T : {G : SimpleGraph (Fin n) // G.IsTree}) :
-    Option T.val.Dart → Quot (FreeTreeRel n) ⊕ Quot (ArcRootedTreeRel n)
-  | none => .inl (.mk _ T)
-  | some d => .inr (.mk _ ⟨(T.val, d.toProd), T.property, d.adj⟩)
+private theorem freeOrArcRooted_surjective (n : ℕ) : Function.Surjective (freeOrArcRooted n) := by
+  rintro (⟨⟨T⟩⟩ | ⟨⟨⟨⟨G, a⟩, hG, ha⟩⟩⟩)
+  · exact ⟨⟨T, none⟩, rfl⟩
+  · exact ⟨⟨⟨G, hG⟩, some ⟨a, ha⟩⟩, rfl⟩
 
-private theorem mkVertexOrEdge_eq_iff {x : Fin n ⊕ T.val.edgeSet} {y : Fin n ⊕ T'.val.edgeSet} :
-    mkVertexOrEdge T x = mkVertexOrEdge T' y ↔
-      ∃ e : T.val ≃g T'.val, x.map e e.mapEdgeSet = y := by
-  rcases x with v | a <;> rcases y with w | b <;>
-    simp [mkVertexOrEdge, (equivalence_rootedTreeRel n).quot_mk_eq_iff, rootedTreeRel_iff,
-      (equivalence_edgeRootedTreeRel n).quot_mk_eq_iff, edgeRootedTreeRel_iff, Subtype.ext_iff]
+private theorem rootedOrEdgeRooted_surjective (n : ℕ) :
+    Function.Surjective (rootedOrEdgeRooted n) := by
+  rintro (⟨⟨⟨⟨G, v⟩, hG⟩⟩⟩ | ⟨⟨⟨⟨G, e⟩, hG, he⟩⟩⟩)
+  · exact ⟨⟨⟨G, hG⟩, .inl v⟩, rfl⟩
+  · exact ⟨⟨⟨G, hG⟩, .inr ⟨e, he⟩⟩, rfl⟩
 
-private theorem mkOptionDart_eq_iff {x : Option T.val.Dart} {y : Option T'.val.Dart} :
-    mkOptionDart T x = mkOptionDart T' y ↔
-      ∃ e : T.val ≃g T'.val, x.map e.toHom.mapDart = y := by
-  rcases x with _ | c <;> rcases y with _ | d <;>
-    simp [mkOptionDart, (equivalence_freeTreeRel n).quot_mk_eq_iff, freeTreeRel_iff,
-      (equivalence_arcRootedTreeRel n).quot_mk_eq_iff, arcRootedTreeRel_iff, Dart.ext_iff,
-      Prod.ext_iff, exists_true_iff_nonempty]
+private theorem freeOrArcRooted_eq_iff {T T' : {G : SimpleGraph (Fin n) // G.IsTree}}
+    {o : Option T.val.Dart} {o' : Option T'.val.Dart} :
+    freeOrArcRooted n ⟨T, o⟩ = freeOrArcRooted n ⟨T', o'⟩ ↔
+      ∃ φ : T.val ≃g T'.val, o.map φ.toHom.mapDart = o' := by
+  rcases o with _ | d <;> rcases o' with _ | d'
+  · simp [freeOrArcRooted, (equivalence_freeTreeRel n).quot_mk_eq_iff, freeTreeRel_iff]
+  · simp [freeOrArcRooted]
+  · simp [freeOrArcRooted]
+  · simp [freeOrArcRooted, (equivalence_arcRootedTreeRel n).quot_mk_eq_iff, arcRootedTreeRel_iff,
+      SimpleGraph.Dart.ext_iff, Prod.ext_iff]
 
-/-- The **dissymmetry theorem for trees**: in every size, the rooted and the edge-rooted trees
-together are as many as the free and the arc-rooted trees. -/
+private theorem rootedOrEdgeRooted_eq_iff {T T' : {G : SimpleGraph (Fin n) // G.IsTree}}
+    {x : Fin n ⊕ T.val.edgeSet} {x' : Fin n ⊕ T'.val.edgeSet} :
+    rootedOrEdgeRooted n ⟨T, x⟩ = rootedOrEdgeRooted n ⟨T', x'⟩ ↔
+      ∃ φ : T.val ≃g T'.val, Sum.map φ φ.mapEdgeSet x = x' := by
+  rcases x with v | e <;> rcases x' with v' | e'
+  · simp [rootedOrEdgeRooted, (equivalence_rootedTreeRel n).quot_mk_eq_iff, rootedTreeRel_iff]
+  · simp [rootedOrEdgeRooted]
+  · simp [rootedOrEdgeRooted]
+  · simp [rootedOrEdgeRooted, (equivalence_edgeRootedTreeRel n).quot_mk_eq_iff,
+      edgeRootedTreeRel_iff, Subtype.ext_iff]
+
+/-- The dissymmetry bijection on isomorphism classes. -/
+private noncomputable def dissymmetryQuotEquiv (n : ℕ) :
+    Quot (FreeTreeRel n) ⊕ Quot (ArcRootedTreeRel n) ≃
+      Quot (RootedTreeRel n) ⊕ Quot (EdgeRootedTreeRel n) :=
+  let e := Equiv.sigmaCongrRight fun T : {G : SimpleGraph (Fin n) // G.IsTree} ↦
+    T.property.dissymmetryEquiv
+  have hker : Setoid.ker (freeOrArcRooted n) = Setoid.ker (rootedOrEdgeRooted n ∘ e) := by
+    ext ⟨T, o⟩ ⟨T', o'⟩
+    simp only [Setoid.ker_def, Function.comp_apply, e, Equiv.sigmaCongrRight_apply,
+      freeOrArcRooted_eq_iff, rootedOrEdgeRooted_eq_iff,
+      T.property.map_dissymmetryEquiv T'.property,
+      EmbeddingLike.apply_eq_iff_eq]
+  (Setoid.quotientKerEquivOfSurjective _ (freeOrArcRooted_surjective n)).symm.trans <|
+    (Quotient.congrRight fun _ _ ↦ by rw [hker]).trans <|
+      Setoid.quotientKerEquivOfSurjective _ ((rootedOrEdgeRooted_surjective n).comp e.surjective)
+
+/-- The **dissymmetry theorem** for trees: the rooted and the edge-rooted trees of size `n` together
+are as many as the free and the arc-rooted trees of size `n`. -/
 theorem count_rootedTrees_add_count_edgeRootedTrees (n : ℕ) :
     rootedTrees.count n + edgeRootedTrees.count n = freeTrees.count n + arcRootedTrees.count n := by
   rw [count_rootedTrees, count_edgeRootedTrees, count_freeTrees, count_arcRootedTrees,
-    ← Nat.card_sum, ← Nat.card_sum]
-  -- Both sides are quotients of the trees with a distinguished oriented edge or nothing
-  -- distinguished, and the dissymmetry equivalence identifies the two equivalence relations.
-  let a (t : Σ T : {G : SimpleGraph (Fin n) // G.IsTree}, Option T.val.Dart) :=
-    mkVertexOrEdge t.1 (t.1.property.dissymmetryEquiv t.2)
-  let b (t : Σ T : {G : SimpleGraph (Fin n) // G.IsTree}, Option T.val.Dart) :=
-    mkOptionDart t.1 t.2
-  have ha : Function.Surjective a := by
-    have h (T) (x) : ∃ t, a t = mkVertexOrEdge T x :=
-      ⟨⟨T, T.property.dissymmetryEquiv.symm x⟩, by simp [a]⟩
-    rintro (⟨⟨⟨G, v⟩, hG⟩⟩ | ⟨⟨⟨G, e⟩, hG, he⟩⟩)
-    · exact h ⟨G, hG⟩ (.inl v)
-    · exact h ⟨G, hG⟩ (.inr ⟨e, he⟩)
-  have hb : Function.Surjective b := by
-    rintro (⟨⟨G, hG⟩⟩ | ⟨⟨⟨G, d⟩, hG, hd⟩⟩)
-    · exact ⟨⟨⟨G, hG⟩, none⟩, rfl⟩
-    · exact ⟨⟨⟨G, hG⟩, some ⟨d, hd⟩⟩, rfl⟩
-  have hab (s t) : a s = a t ↔ b s = b t := by
-    simp only [a, b, mkVertexOrEdge_eq_iff, mkOptionDart_eq_iff,
-      ← s.1.property.dissymmetryEquiv_map t.1.property, EmbeddingLike.apply_eq_iff_eq]
-  exact Nat.card_congr ((Setoid.quotientKerEquivOfSurjective a ha).symm.trans
-    ((Quotient.congrRight hab).trans (Setoid.quotientKerEquivOfSurjective b hb)))
+    ← Nat.card_sum, ← Nat.card_sum, Nat.card_congr (dissymmetryQuotEquiv n)]
+
+/-- The **dissymmetry theorem** for the ordinary generating functions of the four classes of trees,
+over any semiring. -/
+theorem ogf_rootedTrees_add_ogf_edgeRootedTrees (R : Type*) [Semiring R] :
+    rootedTrees.ogf R + edgeRootedTrees.ogf R = freeTrees.ogf R + arcRootedTrees.ogf R := by
+  ext n
+  simpa using congrArg (Nat.cast (R := R)) (count_rootedTrees_add_count_edgeRootedTrees n)
+
+end CombinatorialClass
 
 end TauCeti

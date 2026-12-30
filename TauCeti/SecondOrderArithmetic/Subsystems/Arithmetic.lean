@@ -415,6 +415,16 @@ theorem le_add_left (x y : N) : le y (add x y) := by
   rw [add_comm hB hI]
   exact le_add_right hB hI y x
 
+/-- Two predicates bounded by `a` and `b` agree everywhere if they agree strictly below
+`a + b`. -/
+theorem iff_of_lt_add {P Q : N → Prop} {a b : N}
+    (hP : ∀ i, P i → lt i a) (hQ : ∀ i, Q i → lt i b)
+    (h : ∀ i, lt i (add a b) → (P i ↔ Q i)) (i : N) : P i ↔ Q i := by
+  by_cases hi : lt i (add a b)
+  · exact h i hi
+  · exact ⟨fun hp => absurd (lt_of_lt_of_le hB hI (hP i hp) (le_add_right hB hI a b)) hi,
+      fun hq => absurd (lt_of_lt_of_le hB hI (hQ i hq) (le_add_left hB hI a b)) hi⟩
+
 /-- Bounded subtraction: if `x < y` then `y = x + k + 1` for some `k < y`. -/
 theorem exists_eq_add_of_lt {x y : N} (h : lt x y) : ∃ k, lt k y ∧ y = add (add x k) one := by
   suffices ∀ y, lt x y → ∃ k, lt k y ∧ y = add (add x k) one from this y h

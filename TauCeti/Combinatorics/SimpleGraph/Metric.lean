@@ -77,8 +77,6 @@ steps form a path of length `n`.
   finite radius is finite.
 * `SimpleGraph.finite_ball_of_le`: in a subgraph of a graph whose vertices have finitely many
   neighbours, every ball of finite radius is finite.
-* `SimpleGraph.Iso.sum_dist_eq`: a graph isomorphism preserves the sum of the distances from a
-  vertex.
 * `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
   infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
   at `x`.
@@ -260,11 +258,11 @@ theorem Iso.bijOn_ball {W : Type*} {H : SimpleGraph W} (e : G ≃g H) (x : V) (r
   rw [h]
   exact e.bijective.bijOn_preimage
 
-/-- A graph isomorphism preserves the sum of the distances from a vertex. -/
-theorem Iso.sum_dist_eq {W : Type*} {H : SimpleGraph W} [Fintype V] [Fintype W] (e : G ≃g H)
-    (v : V) : ∑ w, H.dist (e v) w = ∑ w, G.dist v w := by
-  rw [← e.toEquiv.sum_comp]
-  exact Finset.sum_congr rfl fun w _ ↦ e.dist_eq v w
+/-- An isomorphism of finite graphs preserves the sum of the distances to all vertices. -/
+@[simp]
+theorem Iso.sum_dist_eq {W : Type*} [Fintype V] [Fintype W] {H : SimpleGraph W} (e : G ≃g H)
+    (v : V) : ∑ u, H.dist u (e v) = ∑ u, G.dist u v :=
+  (Fintype.sum_equiv e.toEquiv _ _ fun u ↦ (e.dist_eq u v).symm).symm
 
 /-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
 finite, then some path of length `n` starts at `x`. -/

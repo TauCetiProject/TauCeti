@@ -10,177 +10,177 @@ import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
-# The dissymmetry equivalence of a finite tree
+# The dissymmetry bijection of a finite tree
 
-A finite tree has one more vertex than it has edges, so its vertices and edges together are one more
-than its oriented edges. This file gives an equivalence between the oriented edges together with one
-extra element and the vertices and edges, which commutes with isomorphisms of trees. It therefore
-passes to isomorphism classes, where it compares the trees with a distinguished vertex or edge with
-those that have a distinguished oriented edge or nothing distinguished.
+A finite tree with `m` edges has `m + 1` vertices and `2 m` oriented edges, so its vertices and
+edges together are one more than its oriented edges. This file gives a bijection behind this count
+that commutes with isomorphisms of trees, `SimpleGraph.IsTree.dissymmetryEquiv`: the vertices and
+edges of the tree, with one of them left out, correspond to its oriented edges.
 
-The equivalence compares the sums `s v = ∑ w, G.dist v w` of the distances from a vertex. In a
-finite forest `s` is strictly convex along paths, so a vertex `v` has at most one neighbor `w` with
-`s w ≤ s v`. An oriented edge from `v` to `w` corresponds to the vertex `v` if `s w ≤ s v`, and to
-its underlying edge otherwise. The extra element corresponds to the centroid of the tree, in the
-sense of sums of distances (also called the median): either a vertex `v` with `s v < s w` for every
-neighbor `w` of `v`, or an edge whose two ends have the same sum of distances.
+Write `D v` for the sum of the distances from `v` to all vertices. Then `D` is strictly convex along
+the paths of the tree (`SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`), so a vertex `v` has at most one
+neighbour `w` with `D w ≤ D v`. The bijection sends the oriented edge from `v` to `w` to its source
+`v` when `D w ≤ D v`, and to the underlying edge otherwise. The element left out is a vertex all of
+whose neighbours have a larger `D`, or an edge whose endpoints have the same `D`; in this file it is
+called the *centroid* of the tree.
 
 ## Main definitions
 
-* `SimpleGraph.IsTree.dissymmetryEquiv`: the equivalence `Option G.Dart ≃ V ⊕ G.edgeSet` for a
-  finite tree `G`.
+* `SimpleGraph.IsTree.dissymmetryEquiv`: the bijection between the oriented edges of a finite tree
+  together with one more element, and its vertices and edges.
 
 ## Main results
 
-* `SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`: in a finite forest, the sum of the distances from a
-  vertex is strictly convex along paths of length two.
-* `SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inl_iff`,
-  `SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inr_iff`: the vertex or edge that corresponds to no
-  oriented edge is the centroid.
-* `SimpleGraph.IsTree.dissymmetryEquiv_map`: the equivalence commutes with isomorphisms of trees.
+* `SimpleGraph.IsTree.map_dissymmetryEquiv`: the bijection commutes with isomorphisms of trees.
+* `SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inl_iff` and
+  `SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inr_iff`: the vertex or edge left out by the
+  oriented edges, in terms of `D`.
 
 ## References
 
-* F. Bergeron, G. Labelle, P. Leroux, *Combinatorial Species and Tree-like Structures*, Encyclopedia
-  of Mathematics and its Applications 67, Cambridge University Press, 1998, §4.1, Theorem 1,
-  p. 280. The proof there uses the center of a tree; here the centroid takes its place.
+* F. Bergeron, G. Labelle, P. Leroux, *Combinatorial Species and Tree-like Structures*, Cambridge
+  University Press, 1998, §4.1, Theorem 1 and its proof, p. 280. There the vertex or edge left out
+  is the centre, defined by the largest distance from a vertex instead of the sum of the distances;
+  the oriented edges are matched in the same way.
 -/
 
 public section
 
-open Finset
-
 namespace SimpleGraph
 
-variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} [Fintype V]
-  [Fintype W]
+variable {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
 
-/-- In a finite forest, the sum of the distances from a vertex is strictly convex along a path
-`a - b - c`. -/
-theorem IsAcyclic.two_mul_sum_dist_lt (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj b a)
-    (hbc : G.Adj b c) (hac : a ≠ c) :
-    2 * ∑ w, G.dist b w < ∑ w, G.dist a w + ∑ w, G.dist c w := by
-  rw [mul_sum, ← sum_add_distrib]
-  refine sum_lt_sum (fun w _ ↦ hG.two_mul_dist_le hab hbc hac w) ⟨b, mem_univ b, ?_⟩
-  rw [dist_self, dist_eq_one_iff_adj.2 hab.symm, dist_eq_one_iff_adj.2 hbc.symm]
-  omega
+/-- The vertex or edge corresponding to an oriented edge: its source when the sum of the
+distances to all vertices is at most as large at the target, and the underlying edge otherwise. -/
+private noncomputable def dartToSum (G : SimpleGraph V) (d : G.Dart) : V ⊕ G.edgeSet :=
+  if ∑ u, G.dist u d.snd ≤ ∑ u, G.dist u d.fst then .inl d.fst else .inr ⟨d.edge, d.edge_mem⟩
 
-/-- The vertex or edge associated with an oriented edge: its source if the target has at most the
-same sum of distances, and the underlying edge otherwise. -/
-private noncomputable def dartVertexOrEdge (d : G.Dart) : V ⊕ G.edgeSet :=
-  if ∑ w, G.dist d.snd w ≤ ∑ w, G.dist d.fst w then .inl d.fst else .inr ⟨d.edge, d.edge_mem⟩
+private theorem dartToSum_eq_inl_iff {d : G.Dart} {v : V} :
+    G.dartToSum d = .inl v ↔ d.fst = v ∧ ∑ u, G.dist u d.snd ≤ ∑ u, G.dist u v := by
+  unfold dartToSum
+  split_ifs with h <;> aesop
 
-private theorem IsAcyclic.dartVertexOrEdge_injective (hG : G.IsAcyclic) :
-    Function.Injective (dartVertexOrEdge (G := G)) := by
+private theorem dartToSum_eq_inr_iff {d : G.Dart} {e : G.edgeSet} :
+    G.dartToSum d = .inr e ↔ d.edge = e ∧ ∑ u, G.dist u d.fst < ∑ u, G.dist u d.snd := by
+  unfold dartToSum
+  split_ifs with h
+  · simp [h]
+  · simp [Subtype.ext_iff, not_le.1 h]
+
+private theorem dartToSum_injective (hG : G.IsAcyclic) : Function.Injective G.dartToSum := by
   intro d d' h
-  unfold dartVertexOrEdge at h
-  split_ifs at h with hd hd' hd'
-  · have hfst : d.fst = d'.fst := Sum.inl_injective h
-    by_contra hne
-    have hsnd : d.snd ≠ d'.snd := fun hsnd ↦ hne (Dart.ext _ _ (Prod.ext hfst hsnd))
-    have := hG.two_mul_sum_dist_lt d.adj (hfst ▸ d'.adj) hsnd
-    rw [← hfst] at hd'
-    omega
-  · obtain rfl | rfl := (dart_edge_eq_iff d d').1 (congrArg Subtype.val (Sum.inr_injective h))
-    · rfl
-    · exact absurd (le_of_not_ge hd) hd'
+  rcases hd' : G.dartToSum d' with v | e
+  · obtain ⟨h₁, h₂⟩ := dartToSum_eq_inl_iff.1 (h.trans hd')
+    obtain ⟨h₁', h₂'⟩ := dartToSum_eq_inl_iff.1 hd'
+    refine Dart.ext _ _ (Prod.ext (h₁.trans h₁'.symm) ?_)
+    exact hG.eq_of_adj_of_sum_dist_le (h₁ ▸ d.adj) (h₁' ▸ d'.adj) h₂ h₂'
+  · obtain ⟨h₁, h₂⟩ := dartToSum_eq_inr_iff.1 (h.trans hd')
+    obtain ⟨h₁', h₂'⟩ := dartToSum_eq_inr_iff.1 hd'
+    refine ((dart_edge_eq_iff d d').1 (h₁.trans h₁'.symm)).resolve_right ?_
+    rintro rfl
+    exact h₂.asymm h₂'
 
-omit [Fintype V] in
-private theorem IsTree.card_vertex_sum_edge [Finite V] (hG : G.IsTree) :
-    Nat.card (V ⊕ G.edgeSet) = Nat.card (Option G.Dart) := by
+private theorem map_dartToSum (φ : G ≃g H) (d : G.Dart) :
+    Sum.map φ φ.mapEdgeSet (G.dartToSum d) = H.dartToSum (φ.toHom.mapDart d) := by
+  unfold dartToSum
+  simp only [Hom.mapDart_apply, Prod.map_fst, Prod.map_snd, RelEmbedding.coe_toRelHom,
+    RelIso.coe_toRelEmbedding, φ.sum_dist_eq]
+  split_ifs
+  · simp
+  · simp [Subtype.ext_iff, ← Dart.sym2Mk_fst_snd]
+
+private theorem exists_bijective_elim_dartToSum (hG : G.IsTree) :
+    ∃ c, Function.Bijective fun o : Option G.Dart ↦ o.elim c G.dartToSum := by
   classical
-  have := Fintype.ofFinite V
-  have hedge := hG.card_edgeFinset
-  have hdart := G.dart_card_eq_twice_card_edges
-  rw [Nat.card_sum, Finite.card_option, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card, ← edgeFinset_card]
-  omega
+  have hinj := dartToSum_injective hG.isAcyclic
+  have hcard : Nat.card (Option G.Dart) = Nat.card (V ⊕ G.edgeSet) := by
+    rw [Finite.card_option, Nat.card_sum, hG.card_dart_add_one]
+  obtain ⟨c, hc⟩ : ∃ c, c ∉ Set.range G.dartToSum := by
+    by_contra! h
+    have := Nat.card_congr (Equiv.ofBijective _ ⟨hinj, h⟩)
+    rw [← hcard, Finite.card_option] at this
+    omega
+  have h : Function.Injective fun o : Option G.Dart ↦ o.elim c G.dartToSum :=
+    Option.injective_iff.2 ⟨hinj, hc⟩
+  exact ⟨c, h.bijective_of_nat_card_le hcard.ge⟩
 
-private theorem IsTree.exists_notMem_range_dartVertexOrEdge (hG : G.IsTree) :
-    ∃ x, x ∉ Set.range (dartVertexOrEdge (G := G)) := by
-  by_contra! h
-  have := Nat.card_le_card_of_surjective _ h
-  have := hG.card_vertex_sum_edge
-  rw [Finite.card_option] at this
-  omega
-
-/-- The **dissymmetry equivalence** of a finite tree: the oriented edges and one extra element
-correspond to the vertices and the edges. An oriented edge corresponds to its source or to its
-underlying edge by `SimpleGraph.IsTree.dissymmetryEquiv_some`, and the extra element to the centroid
-of the tree. -/
+/-- The **dissymmetry bijection** of a finite tree: its oriented edges, together with one more
+element `none`, correspond to its vertices and edges. An oriented edge along which the sum of
+the distances to all vertices does not increase corresponds to its source, and any other to its
+underlying edge (`SimpleGraph.IsTree.dissymmetryEquiv_some`); `none` corresponds to the centroid
+(`SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inl_iff`,
+`SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inr_iff`). -/
 noncomputable def IsTree.dissymmetryEquiv (hG : G.IsTree) : Option G.Dart ≃ V ⊕ G.edgeSet :=
-  have : Finite (V ⊕ G.edgeSet) := by classical infer_instance
-  .ofBijective (Function.Embedding.optionElim ⟨_, hG.isAcyclic.dartVertexOrEdge_injective⟩ _
-    hG.exists_notMem_range_dartVertexOrEdge.choose_spec)
-    ((Function.Embedding.injective _).bijective_of_nat_card_le hG.card_vertex_sum_edge.le)
+  Equiv.ofBijective _ (exists_bijective_elim_dartToSum hG).choose_spec
 
-/-- An oriented edge corresponds to its source if the sum of the distances from its target is at
-most the sum of the distances from its source, and to its underlying edge otherwise. -/
+private theorem IsTree.dissymmetryEquiv_some_eq_dartToSum (hG : G.IsTree) (d : G.Dart) :
+    hG.dissymmetryEquiv (some d) = G.dartToSum d := by
+  simp [dissymmetryEquiv]
+
+/-- The vertex or edge corresponding to an oriented edge: the source, when the sum of the distances
+to all vertices is at most as large at the target, and the underlying edge otherwise. -/
+@[simp]
 theorem IsTree.dissymmetryEquiv_some (hG : G.IsTree) (d : G.Dart) :
     hG.dissymmetryEquiv (some d) =
-      if ∑ w, G.dist d.snd w ≤ ∑ w, G.dist d.fst w then .inl d.fst
-      else .inr ⟨d.edge, d.edge_mem⟩ :=
-  (rfl)
+      if ∑ u, G.dist u d.snd ≤ ∑ u, G.dist u d.fst then .inl d.fst
+      else .inr ⟨d.edge, d.edge_mem⟩ := by
+  rw [dissymmetryEquiv_some_eq_dartToSum, dartToSum]
 
-/-- The extra element corresponds to the vertex or edge that no oriented edge corresponds to. -/
-theorem IsTree.dissymmetryEquiv_none_eq_iff (hG : G.IsTree) {x : V ⊕ G.edgeSet} :
-    hG.dissymmetryEquiv none = x ↔ ∀ d, hG.dissymmetryEquiv (some d) ≠ x := by
-  rw [← hG.dissymmetryEquiv.eq_symm_apply]
-  simp only [ne_eq, ← hG.dissymmetryEquiv.eq_symm_apply]
-  cases hG.dissymmetryEquiv.symm x <;> simp
-
-/-- The extra element corresponds to the vertex `v` exactly when the sum of the distances from `v`
-is less than that from each neighbor of `v`. -/
+/-- The dissymmetry bijection leaves out the vertex `v` exactly when every neighbour of `v` has a
+larger sum of distances to all vertices. -/
 theorem IsTree.dissymmetryEquiv_none_eq_inl_iff (hG : G.IsTree) {v : V} :
     hG.dissymmetryEquiv none = .inl v ↔
-      ∀ u, G.Adj v u → ∑ w, G.dist v w < ∑ w, G.dist u w := by
-  rw [hG.dissymmetryEquiv_none_eq_iff]
-  refine ⟨fun h u hu ↦ ?_, fun h d hd ↦ ?_⟩
-  · simpa [dissymmetryEquiv_some] using h ⟨(v, u), hu⟩
-  · rw [dissymmetryEquiv_some] at hd
-    split_ifs at hd with hle
-    obtain rfl := Sum.inl_injective hd
-    exact hle.not_gt (h _ d.adj)
+      ∀ w, G.Adj v w → ∑ u, G.dist u v < ∑ u, G.dist u w := by
+  refine ⟨fun h w hvw ↦ ?_, fun h ↦ ?_⟩
+  · by_contra! hle
+    have : hG.dissymmetryEquiv (some ⟨(v, w), hvw⟩) = .inl v := by
+      rw [dissymmetryEquiv_some_eq_dartToSum, dartToSum_eq_inl_iff]
+      exact ⟨rfl, hle⟩
+    simpa using hG.dissymmetryEquiv.injective (h.trans this.symm)
+  · obtain ⟨_ | d, hd⟩ := hG.dissymmetryEquiv.surjective (.inl v)
+    · exact hd
+    · rw [dissymmetryEquiv_some_eq_dartToSum, dartToSum_eq_inl_iff] at hd
+      exact absurd hd.2 (h _ (hd.1 ▸ d.adj)).not_ge
 
-/-- The extra element corresponds to the edge between `u` and `v` exactly when the sums of the
-distances from `u` and from `v` agree. -/
-theorem IsTree.dissymmetryEquiv_none_eq_inr_iff (hG : G.IsTree) {u v : V} (huv : G.Adj u v) :
-    hG.dissymmetryEquiv none = .inr ⟨s(u, v), huv⟩ ↔ ∑ w, G.dist u w = ∑ w, G.dist v w := by
-  rw [hG.dissymmetryEquiv_none_eq_iff]
-  refine ⟨fun h ↦ ?_, fun h d hd ↦ ?_⟩
-  · have h₁ := h ⟨(u, v), huv⟩
-    have h₂ := h ⟨(v, u), huv.symm⟩
-    simp only [dissymmetryEquiv_some, Dart.edge_mk, Sym2.eq_swap (a := v)] at h₁ h₂
-    split_ifs at h₁ h₂ with hle hle'
-    · exact le_antisymm hle' hle
-    · exact absurd rfl h₂
-    all_goals exact absurd rfl h₁
-  · rw [dissymmetryEquiv_some] at hd
-    split_ifs at hd with hle
-    obtain h' | h' := dart_edge_eq_mk'_iff.1 (congrArg Subtype.val (Sum.inr_injective hd)) <;>
-      simp [h', h] at hle
+/-- The dissymmetry bijection leaves out the edge `s(v, w)` exactly when its endpoints have the
+same sum of distances to all vertices. -/
+theorem IsTree.dissymmetryEquiv_none_eq_inr_iff (hG : G.IsTree) {v w : V} (hvw : G.Adj v w) :
+    hG.dissymmetryEquiv none = .inr ⟨s(v, w), hvw⟩ ↔ ∑ u, G.dist u v = ∑ u, G.dist u w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have key {a b : V} (hab : G.Adj a b) (he : s(a, b) = s(v, w)) :
+        ∑ u, G.dist u b ≤ ∑ u, G.dist u a := by
+      by_contra! hlt
+      have : hG.dissymmetryEquiv (some ⟨(a, b), hab⟩) = .inr ⟨s(v, w), hvw⟩ := by
+        rw [dissymmetryEquiv_some_eq_dartToSum, dartToSum_eq_inr_iff]
+        exact ⟨he, hlt⟩
+      simpa using hG.dissymmetryEquiv.injective (h.trans this.symm)
+    exact (key hvw.symm Sym2.eq_swap).antisymm (key hvw rfl)
+  · obtain ⟨_ | d, hd⟩ := hG.dissymmetryEquiv.surjective (.inr ⟨s(v, w), hvw⟩)
+    · exact hd
+    · rw [dissymmetryEquiv_some_eq_dartToSum, dartToSum_eq_inr_iff] at hd
+      obtain ⟨he, hlt⟩ := hd
+      rcases dart_edge_eq_mk'_iff'.1 he with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rw [h₁, h₂] at hlt <;> omega
 
-/-- The dissymmetry equivalence commutes with isomorphisms of trees. -/
-theorem IsTree.dissymmetryEquiv_map (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H)
-    (x : Option G.Dart) :
-    hH.dissymmetryEquiv (x.map e.toHom.mapDart) =
-      (hG.dissymmetryEquiv x).map e e.mapEdgeSet := by
-  have hsome (d : G.Dart) : hH.dissymmetryEquiv (some (e.toHom.mapDart d)) =
-      (hG.dissymmetryEquiv (some d)).map e e.mapEdgeSet := by
-    rw [dissymmetryEquiv_some, dissymmetryEquiv_some, apply_ite (Sum.map e e.mapEdgeSet),
-      Sum.map_inl, Sum.map_inr]
-    refine if_congr ?_ ?_ (congrArg Sum.inr (Subtype.ext ?_)) <;>
-      simp only [Hom.mapDart_apply, Prod.map_fst, Prod.map_snd, Embedding.coe_toHom,
-        RelIso.coe_toRelEmbedding, e.sum_dist_eq, e.coe_mapEdgeSet, ← Dart.sym2Mk_fst_snd,
-        Sym2.map_mk]
-  cases x with
-  | some d => exact hsome d
-  | none =>
-    refine hH.dissymmetryEquiv_none_eq_iff.2 fun d hd ↦ ?_
-    obtain ⟨d, rfl⟩ : ∃ d', e.toHom.mapDart d' = d :=
-      ⟨e.symm.toHom.mapDart d, e.symm.symm_mapDart_mapDart d⟩
-    rw [hsome] at hd
-    exact Option.some_ne_none d (hG.dissymmetryEquiv.injective
-      ((e.injective.sumMap e.mapEdgeSet.injective) hd))
+/-- The dissymmetry bijection commutes with isomorphisms of trees. -/
+theorem IsTree.map_dissymmetryEquiv (hG : G.IsTree) (hH : H.IsTree) (φ : G ≃g H)
+    (o : Option G.Dart) :
+    Sum.map φ φ.mapEdgeSet (hG.dissymmetryEquiv o) =
+      hH.dissymmetryEquiv (o.map φ.toHom.mapDart) := by
+  have hsome (d : G.Dart) : Sum.map φ φ.mapEdgeSet (hG.dissymmetryEquiv (some d)) =
+      hH.dissymmetryEquiv (some (φ.toHom.mapDart d)) := by
+    simp only [dissymmetryEquiv_some_eq_dartToSum, map_dartToSum]
+  rcases o with _ | d
+  · -- The image of the element left out in `G` does not come from an oriented edge of `H`, because
+    -- that oriented edge would come from one of `G`.
+    obtain ⟨_ | d, hd⟩ := hH.dissymmetryEquiv.surjective
+      (Sum.map φ φ.mapEdgeSet (hG.dissymmetryEquiv none))
+    · exact hd.symm
+    · obtain ⟨d, rfl⟩ : ∃ d', φ.toHom.mapDart d' = d :=
+        ⟨φ.symm.toHom.mapDart d, by simpa using φ.symm.symm_mapDart_mapDart d⟩
+      rw [← hsome] at hd
+      have := hG.dissymmetryEquiv.injective
+        (Sum.map_injective.2 ⟨φ.injective, φ.mapEdgeSet.injective⟩ hd)
+      simp at this
+  · exact hsome d
 
 end SimpleGraph

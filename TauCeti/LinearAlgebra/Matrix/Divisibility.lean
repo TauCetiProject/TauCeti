@@ -23,7 +23,8 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 A common divisor of the entries of a matrix survives multiplication on either side: every
 entry of `P * A * Q` is an `S`-combination of entries of `A`, so anything dividing all of
 those divides all of these. Likewise a common divisor of the coordinates of a vector divides
-every coordinate of its product with a matrix, and a common divisor of the entries of a row
+every coordinate of its product with a matrix, so multiplying two vectors congruent modulo `c` by
+the same matrix gives vectors congruent modulo `c`, and a common divisor of the entries of a row
 vector times a matrix, `c ᵥ* M`, divides `c ⬝ᵥ (M *ᵥ a)` for every `a`; this last statement does
 not need commutativity.
 
@@ -51,6 +52,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
   `P * A * Q`.
 * `Matrix.dvd_mulVec_apply`: a common divisor of the coordinates of `v` divides every
   coordinate of `N *ᵥ v`.
+* `Matrix.dvd_mulVec_sub_mulVec_apply`: if `c` divides every coordinate of `v - w`, then it divides
+  every coordinate of `N *ᵥ v - N *ᵥ w`.
 * `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`: a common divisor of the entries of `c ᵥ* M`
   divides `c ⬝ᵥ (M *ᵥ a)` for every `a`.
 * `Matrix.pow_dvd_dotProduct_pow_of_dvd_sub_pow`: the Frobenius dot-product divisibility
@@ -104,6 +107,14 @@ every coordinate of `v`, then it divides every coordinate of `N *ᵥ v`. -/
 theorem dvd_mulVec_apply [Fintype n] {v : n → S} {c : S} (hc : ∀ j, c ∣ v j) (N : Matrix m n S)
     (i : m) : c ∣ (N *ᵥ v) i :=
   Finset.dvd_sum fun j _ ↦ (hc j).mul_left _
+
+/-- **Multiplication by a matrix preserves congruences.** If `c` divides `v j - w j` for every `j`,
+then it divides every coordinate of `N *ᵥ v - N *ᵥ w`. -/
+theorem dvd_mulVec_sub_mulVec_apply {R : Type*} [NonUnitalCommRing R] [Fintype n] {v w : n → R}
+    {c : R} (h : ∀ j, c ∣ v j - w j) (N : Matrix m n R) (i : m) :
+    c ∣ (N *ᵥ v) i - (N *ᵥ w) i := by
+  rw [← Pi.sub_apply, ← mulVec_sub]
+  exact dvd_mulVec_apply h N i
 
 /-- If `d` divides every entry of the row vector `c ᵥ* M`, it divides `c ⬝ᵥ (M *ᵥ a)` for every
 `a`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
-public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact
+public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Cylindrical
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
