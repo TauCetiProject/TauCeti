@@ -618,11 +618,7 @@ products of their values. -/
 theorem pointsHom_convMul [Coalgebra.IsCocomm R H]
     (l l' : WithConv (H →ₐc[R] LaurentPolynomial R)) (u : Aˣ) :
     pointsHom A (l * l').ofConv u = pointsHom A l.ofConv u * pointsHom A l'.ofConv u := by
-  have h (m : WithConv (H →ₐc[R] LaurentPolynomial R)) : pointsHom A m.ofConv u =
-      AlgHom.mapValue (laurentEval u) (toConv m.ofConv.toAlgHom) := by
-    ext
-    simp [pointsHom_apply, BialgHom.mapDomain_apply]
-  simp only [h, BialgHom.toAlgHom_convMul, map_mul]
+  simp only [pointsHom_apply, BialgHom.mapDomain_toConv, BialgHom.toAlgHom_convMul, map_mul]
 
 /-- For a cocommutative bialgebra, the opposite of a cocharacter is its inverse for the convolution
 product. -/

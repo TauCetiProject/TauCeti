@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.KottwitzSet.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisPoints
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RealTorus
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Kottwitz's set `B(F, T)` of a torus over an archimedean local field
@@ -308,9 +309,8 @@ noncomputable def torusNonabelianH1MulEquiv :
         (Multiplicative (cocharacterAut H conjAe).zpowersRepresentation.Coinvariants) :=
   (MonoidHom.ofInjective (show Function.Injective (AlgebraicH1.ofNonabelianH1Hom extension H) from
     fun _ _ h ↦ AlgebraicH1.ofNonabelianH1_injective extension H (by simpa using h))).trans <|
-  (MulEquiv.subgroupCongr (AlgebraicH1.range_ofNonabelianH1Hom_eq_torsion)).trans <|
-  ((torusKottwitzMulEquiv hsplit).subgroupMap _).trans <|
-  MulEquiv.subgroupCongr (torusKottwitzMulEquiv hsplit).map_torsion
+  Subgroup.congrOfMapEq (torusKottwitzMulEquiv hsplit) <| by
+    rw [AlgebraicH1.range_ofNonabelianH1Hom_eq_torsion, MulEquiv.map_torsion]
 
 /-- The isomorphism for `H¹(Gal(ℂ/ℝ), T(ℂ))` is the restriction of the isomorphism for `B(ℝ, T)`. -/
 @[simp]
