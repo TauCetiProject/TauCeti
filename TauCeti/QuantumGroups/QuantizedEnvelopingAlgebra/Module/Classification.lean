@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.SignComponent
 
+import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.FiniteWeights
@@ -20,8 +21,8 @@ Let `U = QuantizedEnvelopingAlgebra D q` with `q` generic, and let `M` be a fini
 `U`-module on which every `K_y` acts diagonalizably with eigenvalues in `±q^ℤ`. We prove that `M` is
 semisimple, and that it is a finite direct sum of sign twists `k_σ ⊗ V(λ)` of the modules `V(λ)`,
 with `λ` dominant and `σ` a character of `Y` with values in `{±1}`. The sign twist `k_σ ⊗ V(λ)` is
-`SignTwist D q σ (IrreducibleIntegrable D q λ)`, see `signTwistTensorEquiv`. The sum of the summands
-with sign `σ` is the sign component `M^σ`.
+`SignTwist D q σ (IrreducibleIntegrable D q λ)`, see `signTwistTensorEquiv`. In characteristic
+different from two, the sum of the summands with sign `σ` is the sign component `M^σ`.
 
 The modules `k_σ ⊗ V(λ)` and `k_τ ⊗ V(μ)` are isomorphic if and only if `λ = μ` and `σ` and `τ` have
 the same values in the field. In characteristic different from two this means `σ = τ`. In
@@ -36,18 +37,10 @@ For the proof, `M` is the sum of its sign components. The twist by `σ` makes `M
 finite-dimensional type-1 weight module. It has finitely many weights, so it lies in `O_int` and the
 positive half acts locally finitely, and complete reducibility applies.
 
-## Main definitions
-
-All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
-
-* `signTwistCongr`, `signTwistSignTwistEquiv`, `signTwistOneEquiv`, `signTwistEquivOfCastEq`: the
-  sign twist of an isomorphism, `k_σ ⊗ (k_σ ⊗ M) ≃ M`, `k_1 ⊗ M ≃ M`, and `k_σ ⊗ M ≃ k_τ ⊗ M` if
-  `σ` and `τ` have the same values in the field.
-
 ## Main results
 
-* `isSimpleModule_signTwist_iff`, `isSemisimpleModule_signTwist_iff`: the sign twist preserves
-  simple and semisimple modules.
+All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`, and `q` is generic.
+
 * `isSemisimpleModule_of_iSup_eigenspace_k_eq_top`: `M` is semisimple.
 * `isSemisimpleModule_of_closure_simpleTorus_eq_top`: if the `dᵢhᵢ` generate `Y` and the
   characteristic is not two, then every finite-dimensional module is semisimple.
@@ -74,147 +67,7 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K}
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-  {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
-
-/-! ### Sign twists -/
-
-section Twist
-
-variable (σ : Multiplicative Y →* ℤˣ)
-
-/-- The identity map from the sign twist of `M` to `M`, as a map that is semilinear for `τ_σ`. -/
-private noncomputable def ofSignTwist :
-    SignTwist D q σ M →ₛₗ[(signTwist D q σ).toRingEquiv.toRingHom] M where
-  toFun := (toSignTwist D q σ M).symm
-  map_add' := map_add _
-  map_smul' u m := by
-    obtain ⟨m, rfl⟩ := (toSignTwist D q σ M).surjective m
-    rw [smul_toSignTwist, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-    rfl
-
-private theorem bijective_ofSignTwist :
-    Function.Bijective (ofSignTwist (D := D) (q := q) (M := M) σ) :=
-  (toSignTwist D q σ M).symm.bijective
-
-/-- The sign twist of a module is simple if and only if the module is. -/
-@[simp]
-theorem isSimpleModule_signTwist_iff :
-    IsSimpleModule (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) ↔
-      IsSimpleModule (QuantizedEnvelopingAlgebra D q) M :=
-  have : RingHomSurjective (signTwist D q σ).toRingEquiv.toRingHom :=
-    ⟨(signTwist D q σ).surjective⟩
-  LinearMap.isSimpleModule_iff_of_bijective _ (bijective_ofSignTwist σ)
-
-/-- The sign twist of a module is semisimple if and only if the module is. -/
-@[simp]
-theorem isSemisimpleModule_signTwist_iff :
-    IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) ↔
-      IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M :=
-  have : RingHomSurjective (signTwist D q σ).toRingEquiv.toRingHom :=
-    ⟨(signTwist D q σ).surjective⟩
-  LinearMap.isSemisimpleModule_iff_of_bijective _ (bijective_ofSignTwist σ)
-
-instance [Module.Finite K M] : Module.Finite K (SignTwist D q σ M) :=
-  .equiv (toSignTwist D q σ M)
-
-/-- The sign twist of an isomorphism of modules. -/
-noncomputable def signTwistCongr (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) :
-    SignTwist D q σ M ≃ₗ[QuantizedEnvelopingAlgebra D q] SignTwist D q σ N where
-  __ := ((toSignTwist D q σ M).symm.toAddEquiv.trans g.toAddEquiv).trans
-    (toSignTwist D q σ N).toAddEquiv
-  map_smul' u m := by
-    obtain ⟨m, rfl⟩ := (toSignTwist D q σ M).surjective m
-    simp [smul_toSignTwist]
-
-@[simp]
-theorem signTwistCongr_toSignTwist (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
-    signTwistCongr σ g (toSignTwist D q σ M m) = toSignTwist D q σ N (g m) := by
-  simp [signTwistCongr]
-
-variable (D q M) in
-/-- The sign twist is an involution: `k_σ ⊗ (k_σ ⊗ M) ≃ M`. -/
-noncomputable def signTwistSignTwistEquiv :
-    SignTwist D q σ (SignTwist D q σ M) ≃ₗ[QuantizedEnvelopingAlgebra D q] M where
-  __ := ((toSignTwist D q σ (SignTwist D q σ M)).symm.trans (toSignTwist D q σ M).symm).toAddEquiv
-  map_smul' u m := by
-    obtain ⟨m, rfl⟩ := (toSignTwist D q σ _).surjective m
-    obtain ⟨m, rfl⟩ := (toSignTwist D q σ M).surjective m
-    simp [smul_toSignTwist]
-
-@[simp]
-theorem signTwistSignTwistEquiv_toSignTwist (m : M) :
-    signTwistSignTwistEquiv D q M σ (toSignTwist D q σ _ (toSignTwist D q σ M m)) = m := by
-  simp [signTwistSignTwistEquiv]
-
-variable (D q M) in
-/-- The twist by the trivial character is `M`. -/
-noncomputable def signTwistOneEquiv :
-    SignTwist D q 1 M ≃ₗ[QuantizedEnvelopingAlgebra D q] M where
-  __ := (toSignTwist D q 1 M).symm.toAddEquiv
-  map_smul' u m := by
-    obtain ⟨m, rfl⟩ := (toSignTwist D q 1 M).surjective m
-    simp [smul_toSignTwist]
-
-@[simp]
-theorem signTwistOneEquiv_toSignTwist (m : M) :
-    signTwistOneEquiv D q M (toSignTwist D q 1 M m) = m := by
-  simp [signTwistOneEquiv]
-
-variable {σ} {τ : Multiplicative Y →* ℤˣ}
-
-variable (M) in
-/-- The twists of `M` by two characters with the same values in the field are isomorphic. In
-characteristic two this applies to all pairs of characters. -/
-noncomputable def signTwistEquivOfCastEq
-    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) :
-    SignTwist D q σ M ≃ₗ[QuantizedEnvelopingAlgebra D q] SignTwist D q τ M where
-  __ := ((toSignTwist D q σ M).symm.trans (toSignTwist D q τ M)).toAddEquiv
-  map_smul' u m := by
-    have hστ : signTwist D q σ = signTwist D q τ :=
-      AlgEquiv.coe_toAlgHom_injective <| hom_ext (by simp [h]) (by simp) (by simp [h])
-    obtain ⟨m, rfl⟩ := (toSignTwist D q σ M).surjective m
-    simp [smul_toSignTwist, hστ]
-
-@[simp]
-theorem signTwistEquivOfCastEq_toSignTwist
-    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : M) :
-    signTwistEquivOfCastEq M h (toSignTwist D q σ M m) = toSignTwist D q τ M m := by
-  simp [signTwistEquivOfCastEq]
-
-end Twist
-
-variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
-
-/-! ### The condition on the torus -/
-
-/-- On a signed module every `K_y` acts diagonalizably with eigenvalues in `±q^ℤ`. -/
-theorem IsSignedWeightModule.iSup_eigenspace_k_eq_top {σ : Multiplicative Y →* ℤˣ}
-    (hM : IsSignedWeightModule D q M σ) (y : Y) :
-    ⨆ (ε : ℤˣ) (n : ℤ),
-      End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤ :=
-  top_le_iff.mp <| (isSignedWeightModule_iff.mp hM).ge.trans <| iSup_le fun lam _ hm =>
-    Submodule.mem_iSup_of_mem (σ (.ofAdd y)) <| Submodule.mem_iSup_of_mem (D.pairing lam y) <|
-      End.mem_eigenspace_iff.mpr (mem_signedWeightSpace.mp hm y)
-
-/-- If `K_y` acts diagonalizably on `M` with eigenvalues in `±q^ℤ`, then also on every quotient of
-`M`. -/
-theorem iSup_eigenspace_k_eq_top_of_surjective {g : M →ₗ[QuantizedEnvelopingAlgebra D q] N}
-    (hg : Function.Surjective g) {y : Y}
-    (h : ⨆ (ε : ℤˣ) (n : ℤ),
-      End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤) :
-    ⨆ (ε : ℤˣ) (n : ℤ),
-      End.eigenspace (DistribSMul.toLinearMap K N (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤ := by
-  have hle : ⨆ (ε : ℤˣ) (n : ℤ),
-      End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (((ε : ℤ) : K) * q ^ n) ≤
-        (⨆ (ε : ℤˣ) (n : ℤ), End.eigenspace (DistribSMul.toLinearMap K N (k D q y))
-          (((ε : ℤ) : K) * q ^ n)).comap (g.restrictScalars K) :=
-    iSup₂_le fun ε n m hm => Submodule.mem_iSup_of_mem ε <| Submodule.mem_iSup_of_mem n <|
-      End.mem_eigenspace_iff.mpr <| by
-        simpa using congrArg (g.restrictScalars K) (End.mem_eigenspace_iff.mp hm)
-  refine Submodule.eq_top_iff'.mpr fun x => ?_
-  obtain ⟨m, rfl⟩ := hg x
-  exact hle (h ▸ Submodule.mem_top : m ∈ _)
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-! ### Complete reducibility -/
 
@@ -285,7 +138,7 @@ theorem exists_nonempty_signTwist_linearEquiv
     (isSimpleModule_signTwist_iff σ).mpr inferInstance
   obtain ⟨lam, ⟨hlam, ⟨g⟩⟩, -⟩ := (hM.inOint_of_finite_of_isGenericQuantumParameter
     hq).existsUnique_nonempty_linearEquiv_of_isSimpleModule hq
-  exact ⟨σ, lam, hlam, ⟨(signTwistCongr σ g).trans (signTwistSignTwistEquiv D q M σ)⟩⟩
+  exact ⟨σ, lam, hlam, ⟨(signTwistCongr σ g).trans (signTwistSignTwistEquiv D q σ M)⟩⟩
 
 end Finite
 
@@ -321,11 +174,13 @@ theorem nonempty_signTwist_linearEquiv_signTwist_iff (hq : IsGenericQuantumParam
       _ = _ := by
           rw [hm, ← g.map_smul, k_smul_toSignTwist, k_smul_highestVector, smul_smul, map_smul]
           exact (g.restrictScalars K).map_smul _ _
-  have hlm : lam - mu = 0 := (zpow_pairing_eq_units_iff (D := D) hq).mp fun y =>
-    ⟨σ (.ofAdd y) * τ (.ofAdd y), by
-      rw [map_sub, LinearMap.sub_apply, zpow_sub₀ hq.ne_zero,
-        div_eq_iff (zpow_ne_zero _ hq.ne_zero),
-        Units.val_mul, Int.cast_mul, mul_assoc, hk, ← mul_assoc, Int.cast_units_mul_self, one_mul]⟩
+  have hlm : lam - mu = 0 := (zpow_pairing_eq_units_iff (D := D) hq).mp fun y => by
+    have hsub : q ^ D.pairing (lam - mu) y = q ^ D.pairing lam y / q ^ D.pairing mu y := by
+      rw [map_sub, LinearMap.sub_apply, zpow_sub₀ hq.ne_zero]
+    refine ⟨σ (.ofAdd y) * τ (.ofAdd y), ?_⟩
+    rw [hsub, div_eq_iff (zpow_ne_zero _ hq.ne_zero)]
+    simpa [← mul_assoc, Int.cast_units_mul_self] using
+      (congrArg (((σ (.ofAdd y) : ℤ) : K) * ·) (hk y)).symm
   obtain rfl := sub_eq_zero.mp hlm
   exact ⟨fun y => (mul_right_cancel₀ (zpow_ne_zero _ hq.ne_zero) (hk y)).symm, rfl⟩
 
@@ -358,13 +213,10 @@ theorem existsUnique_nonempty_linearEquiv_of_two_eq_zero (h2 : (2 : K) = 0)
       End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤) :
     ∃! lam : X, D.IsDominant lam ∧
       Nonempty (IrreducibleIntegrable D q lam ≃ₗ[QuantizedEnvelopingAlgebra D q] M) := by
-  have hcast (ε : ℤˣ) : ((ε : ℤ) : K) = 1 := by
-    rcases Int.units_eq_one_or ε with rfl | rfl
-    · simp
-    · simpa [neg_eq_iff_add_eq_zero, one_add_one_eq_two] using h2
+  have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
   obtain ⟨σ, lam, hlam, ⟨g⟩⟩ := exists_nonempty_signTwist_linearEquiv hq h
   have g₀ := ((signTwistOneEquiv D q _).symm.trans (signTwistEquivOfCastEq
-    (IrreducibleIntegrable D q lam) (σ := 1) (τ := σ) fun y => by simp [hcast])).trans g
+    (IrreducibleIntegrable D q lam) (σ := 1) (τ := σ) fun y => by simp)).trans g
   exact ⟨lam, ⟨hlam, ⟨g₀⟩⟩, fun mu ⟨hmu, ⟨g'⟩⟩ =>
     (IrreducibleIntegrable.nonempty_linearEquiv_iff hq hmu).mp ⟨g'.trans g₀.symm⟩⟩
 
