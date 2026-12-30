@@ -160,6 +160,7 @@ def precompAlong (f : K) (A : ∀ x, V x →L[𝕜] ((f : B' → B) *ᵖ E₂) x
 omit [TopologicalSpace B] [TopologicalSpace B'] [∀ x, IsTopologicalAddGroup (E₂ x)]
   [∀ x, ContinuousSMul 𝕜 (E₂ x)] [ContinuousMapClass K B' B] in
 /-- The transpose of `A x` sends a covector `τ` of `E₂` at `f x` to `v ↦ τ (A x v)`. -/
+@[simp]
 theorem precompAlong_apply (f : K) (A : ∀ x, V x →L[𝕜] ((f : B' → B) *ᵖ E₂) x) (x : B')
     (τ : E₂ (f x) →L[𝕜] Trivial B 𝕜 (f x)) (v : V x) :
     precompAlong f A x τ v = τ (A x v) :=

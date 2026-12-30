@@ -336,6 +336,13 @@ def smulSectionDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
     (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s)
 
 omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- The contraction with a smooth section `s` is the transpose of the bundle map `r ↦ r • s x`. -/
+theorem smulSectionDualCLM_eq_mapDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
+    smulSectionDualCLM (U := U) s = mapDualCLM (fun x ↦ LinearMap.toSpanSingleton ℝ (V x) (s x))
+      (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s) :=
+  (rfl)
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 @[simp]
 theorem smulSectionDualCLM_apply (s : Cₛ^∞⟮I; F, V⟯) (T : BundleTest I F V →L_c[ℝ] U)
     (φ : BundleTest I ℝ (Trivial M ℝ)) :

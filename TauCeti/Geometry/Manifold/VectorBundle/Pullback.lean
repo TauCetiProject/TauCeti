@@ -336,8 +336,12 @@ theorem contMDiff_fiberwise_comp_comp {V : B' → Type*} [∀ x, Nonempty (V x)]
     (ContinuousMap.ofClass f) f.contMDiff hφ (θ := fun x v ↦ φ x (ψ (f x) v)) fun _ _ ↦ rfl
   -- `compDiffeomorph` is stated for the coercions of `g`, `f` and `g ∘ f`, equal by definition to
   -- those of the underlying continuous maps.
-  (h.comp (compDiffeomorph (n := n) E g f).contMDiff).congr fun p ↦
-    congrArg (TotalSpace.mk' G p.proj) (hθ p.proj p.snd)
+  have hc : ContMDiff (I''.prod 𝓘(𝕜, F)) (I''.prod 𝓘(𝕜, F)) n
+      fun p : TotalSpace F ((ContinuousMap.ofClass (g.comp f)) *ᵖ E) ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace F
+          ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ E))) :=
+    (compDiffeomorph (n := n) E g f).contMDiff.congr fun p ↦ (compDiffeomorph_apply g f p).symm
+  (h.comp hc).congr fun p ↦ congrArg (TotalSpace.mk' G p.proj) (hθ p.proj p.snd)
 
 /-- If a family `φ x : (id *ᵖ E) x → U x` out of the pullback along the identity induces a `C^n` map
 of total spaces, then so does the same family `ψ x : E x → U x` out of `E`. -/
@@ -350,8 +354,13 @@ theorem contMDiff_fiberwise_of_pullback_id {U : B → Type*} [∀ x, Topological
     {ψ : ∀ x, E x → U x} (hψ : ∀ x v, ψ x v = φ x v) :
     ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, G)) n
       fun p : TotalSpace F E ↦ TotalSpace.mk' G p.proj (ψ p.proj p.snd) :=
-  (hφ.comp (idDiffeomorph (I := I) (m := m) (n := n) E).symm.contMDiff).congr fun p ↦
-    congrArg (TotalSpace.mk' G p.proj) (hψ p.proj p.snd)
+  -- The fibre of `id *ᵖ E` at `x` is `E x` by definition.
+  have h : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) n
+      fun p : TotalSpace F E ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E)) :=
+    (idDiffeomorph (I := I) (m := m) (n := n) E).symm.contMDiff.congr fun p ↦
+      (idDiffeomorph_symm_apply p).symm
+  (hφ.comp h).congr fun p ↦ congrArg (TotalSpace.mk' G p.proj) (hψ p.proj p.snd)
 
 end FiberwiseComp
 

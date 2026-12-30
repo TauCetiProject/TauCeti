@@ -164,8 +164,6 @@ theorem range_toFunctional :
 
 section Topology
 
-variable [LindelofSpace M]
-
 /-- The contraction with a smooth section `s` of `V`, as a linear map into `𝓓'_Γ(M)`. Its
 continuous version for the normal topology is
 `TauCeti.BundleTest.BundleDensityWaveFrontSpace.contractCLM`. -/
@@ -243,7 +241,7 @@ instance : ContinuousSMul ℝ (BundleDensityWaveFrontSpace F V 𝕜 Γ) :=
   continuousSMul_iInf fun s ↦ continuousSMul_induced ((contractₗ (Γ := Γ) s).restrictScalars ℝ)
 
 /-- A functional on the tests of `V` is determined by its contractions, so `𝓓'_Γ` is Hausdorff. -/
-instance : T2Space (BundleDensityWaveFrontSpace F V 𝕜 Γ) := by
+instance [LindelofSpace M] : T2Space (BundleDensityWaveFrontSpace F V 𝕜 Γ) := by
   refine .of_injective_continuous (f := fun u (s : Cₛ^∞⟮I; F, V⟯) ↦ contractCLM (Γ := Γ) s u)
     (fun u v huv ↦ ext (eq_of_forall_smulSectionCLM_eq fun s φ ↦ ?_))
     (continuous_pi fun s ↦ (contractCLM s).continuous)
