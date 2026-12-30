@@ -124,10 +124,11 @@ theorem exists_openPartialHomeomorph_mem_iff_of_mapsTo {n : ℕ∞ω} (hn : n �
   have hψf : ⇑(θ.restr (θ.source ∩ θ ⁻¹' W)) = f := by rw [OpenPartialHomeomorph.restr_apply, hθf]
   have hsource : (θ.restr (θ.source ∩ θ ⁻¹' W)).source = θ.source ∩ f ⁻¹' W := by
     rw [θ.restr_source' _ hθW, ← inter_assoc, inter_self, hθf]
-  refine ⟨θ.restr (θ.source ∩ θ ⁻¹' W), hψf, ?_, ?_, hθC.mono ?_, fun a ha ↦ ?_⟩
+  refine ⟨θ.restr (θ.source ∩ θ ⁻¹' W), hψf, ?_, ?_, ?_, fun a ha ↦ ?_⟩
   · exact hsource ▸ ⟨hθ0, by rwa [mem_preimage, hf0]⟩
   · exact hsource ▸ fun a ha ↦ (hθs ha.1).1
-  · exact fun y hy ↦ hy.1
+  · rw [θ.restr_symm_apply, θ.restr_target]
+    exact hθC.mono inter_subset_left
   · rw [hsource] at ha
     rw [hψf]
     refine ⟨fun h ↦ ?_, hV a (hθs ha.1).2⟩

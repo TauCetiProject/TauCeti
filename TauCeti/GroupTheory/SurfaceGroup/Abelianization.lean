@@ -120,8 +120,10 @@ theorem finrank_addMonoidHom_of_mulEquiv {R : Type*} [CommRing R] [StrongRankCon
   have hL : Function.Bijective L := by
     refine ⟨fun f f' h ↦ ?_, fun v ↦ ?_⟩
     · have h' : f.toMultiplicativeRight.comp e.toMonoidHom =
-          f'.toMultiplicativeRight.comp e.toMonoidHom :=
-        hom_ext (fun i ↦ congrFun h (.inl i)) (fun i ↦ congrFun h (.inr i)) fun j ↦ j.elim0
+          f'.toMultiplicativeRight.comp e.toMonoidHom := by
+        refine hom_ext (fun i ↦ ?_) (fun i ↦ ?_) fun j ↦ j.elim0
+        · simpa [L] using congrArg Multiplicative.ofAdd (congrFun h (.inl i))
+        · simpa [L] using congrArg Multiplicative.ofAdd (congrFun h (.inr i))
       refine AddMonoidHom.ext fun x ↦ ?_
       simpa using DFunLike.congr_fun h' (e.symm x.toMul)
     · let φ : Orientable g 0 →* Multiplicative R :=

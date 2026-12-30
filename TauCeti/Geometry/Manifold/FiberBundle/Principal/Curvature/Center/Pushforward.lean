@@ -108,6 +108,7 @@ theorem pushforwardForm_add_eq_iff_adCenterProjection_eq (hφ : ContMDiff IG IH 
     (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) hφ hfφ hker
     (hA.add_isAdTensorialForm (mem_adTensorialForms.1 c.property)),
     show (⟨_, _⟩ : adTensorialForms G P IB IG 1) = η - c from
-      Subtype.ext (add_sub_add_left_eq_sub _ _ _), map_sub, hc, sub_eq_zero]
+      Subtype.ext (by rw [Submodule.coe_sub, Submodule.coe_mk, add_sub_add_left_eq_sub]),
+    map_sub, hc, sub_eq_zero]
 
 end TauCeti.PrincipalBundle
