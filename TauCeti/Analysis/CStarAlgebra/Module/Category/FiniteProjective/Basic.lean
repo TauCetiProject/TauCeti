@@ -90,15 +90,15 @@ instance : (isFG.{v} A).IsClosedUnderIsomorphisms := by
   unfold isFG
   infer_instance
 
+instance : (isFG.{v} A).IsClosedUnderFiniteProducts := by
+  unfold isFG
+  infer_instance
+
 end IsFG
 
 variable {A : Type u} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
 instance : (isFG.{v} A).ContainsZero := by
-  unfold isFG
-  infer_instance
-
-instance : (isFG.{v} A).IsClosedUnderFiniteProducts := by
   unfold isFG
   infer_instance
 
