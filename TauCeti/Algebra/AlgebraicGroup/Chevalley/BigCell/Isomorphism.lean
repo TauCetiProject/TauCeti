@@ -197,9 +197,10 @@ theorem bigCellParametrization_surjective : Function.Surjective D.bigCellParamet
     (by simpa only [orderedWeightBlock_def] using
       D.isUnit_det_toSquareBlockProp_blockBigCellMatrix ρ)
     ?_
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_blockBigCellMatrix,
-    blockBigCellPointsEquiv_bigCellParametrization, genericBigCellPoint_def, Subgroup.coe_mul,
-    Subgroup.coe_mul, coe_torusPoints, kostantTorusMatrix_apply]
+  have hmatrix := D.map_blockBigCellMatrix ρ D.bigCellParametrization
+  rw [blockBigCellPointsEquiv_bigCellParametrization, genericBigCellPoint_def] at hmatrix
+  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subgroup.coe_mul, coe_torusPoints,
+    kostantTorusMatrix_apply] using hmatrix
 
 /-- **The integral big cell.** The parametrization of the open of a Chevalley group scheme where
 the leading weight-block minors are units by the ordered product `U⁻ × T × U` is bijective. -/

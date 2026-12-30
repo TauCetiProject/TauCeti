@@ -274,9 +274,13 @@ theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
     ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map f =
       ((P.mulEquiv (WithConv.toConv f) : Matrix.GeneralLinearGroup (Fin n) A) :
         Matrix (Fin n) (Fin n) A) := by
-  rw [coe_mulEquiv_apply, pointsMulEquiv_apply, CommHopfAlgCat.quotientPointsHom_apply,
-    ← map_genericMatrix_eq_coe_pointToGeneralLinear, WithConv.ofConv_toConv, Matrix.map_map,
-    AlgHom.coe_comp, CommHopfAlgCat.hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  -- As a point of `GLₙ`, the point `f` is its composite with the quotient map.
+  have h : CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra ℤ n) I A (WithConv.toConv f) =
+      WithConv.toConv (f.comp (Ideal.Quotient.mkₐ ℤ I.toIdeal)) := by
+    rw [CommHopfAlgCat.quotientPointsHom_apply, WithConv.ofConv_toConv,
+      CommHopfAlgCat.hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  rw [coe_mulEquiv_apply, h, pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear]
+  simp only [Matrix.map_map, AlgHom.coe_comp]
 
 /-- **Evaluation at a presented point kills the defining ideal**, for any `ℤ`-algebra structure on
 the value ring. -/
@@ -296,8 +300,9 @@ theorem ofConv_mulEquiv_symm_injective_of_ker_le (P : IntegralPointsPresentation
   refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
   refine Ideal.Quotient.eq_zero_iff_mem.mpr (hg (RingHom.mem_ker.mpr ?_))
-  rwa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← P.quotientPointsHom_mulEquiv_symm,
-    CommHopfAlgCat.quotientPointsHom_apply_apply, Ideal.Quotient.mkₐ_eq_mk]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rwa [← P.quotientPointsHom_mulEquiv_symm, CommHopfAlgCat.quotientPointsHom_apply_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
 
 /-- The representing equivalence is natural in the value algebra.
 

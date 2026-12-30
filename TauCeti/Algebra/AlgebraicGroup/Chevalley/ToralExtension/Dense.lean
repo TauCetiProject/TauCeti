@@ -104,9 +104,8 @@ theorem map_bigCellMul {A : Type v} {B : Type w} [CommRing A] [CommRing B] (f : 
     (E.pointsPresentation A).map (E.pointsPresentation B) f (E.bigCellMul A x) =
       E.bigCellMul B (D.mapNegativePoints f x.1, (fun i => Units.map (f : A →* B) (x.2.1 i)),
         D.mapPositivePoints f x.2.2) := by
-  rw [bigCellMul_apply, bigCellMul_apply, map_mul, map_mul, map_pointsInclusion,
-    map_pointsInclusion, map_torusPoints, D.coe_mapNegativePoints_apply,
-    D.coe_mapPositivePoints_apply]
+  simp only [bigCellMul_apply, map_mul, E.map_pointsInclusion f, E.map_torusPoints f,
+    D.coe_mapNegativePoints_apply, D.coe_mapPositivePoints_apply]
 
 /-- The torus moves past an ordered product of root subgroups, rescaling its parameters by the
 roots. -/
@@ -148,8 +147,10 @@ theorem map_genericBigCellPoint {A : Type v} [CommRing A] (a : Fin t.numRoots �
     funext fun γ => by simp
   have hs : (fun i => Units.map (bigCellCoordinateRingLift (t := t) a s : _ →* A)
       (t.bigCellTorusCoordinate i)) = s := funext fun i => Units.ext (by simp)
-  rw [genericBigCellPoint, map_mul, map_mul, map_pointsInclusion, map_pointsInclusion,
-    D.map_rootProd, D.map_rootProd, ha, map_torusPoints, hs]
+  simp only [genericBigCellPoint_def, map_mul,
+    E.map_pointsInclusion (bigCellCoordinateRingLift a s),
+    D.map_rootProd _ (bigCellCoordinateRingLift a s),
+    E.map_torusPoints (bigCellCoordinateRingLift a s), ha, hs]
 
 /-- **Every point of the big cell is a specialization of the generic point.** -/
 theorem exists_map_genericBigCellPoint_eq_bigCellMul {A : Type v} [CommRing A]
@@ -198,10 +199,14 @@ private theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRin
   obtain ⟨a, -, hp⟩ := D.exists_rootProd_eq y.1.property y.2.2.property
   refine ⟨(y.1, torusPointMap E.restrict y.2.1 * s,
     ⟨_, D.rootProd_mem_positivePoints A fun γ => (torusCharacter s⁻¹ (E.root γ) : A) * a γ⟩), ?_⟩
-  have h := E.torusPoints_mul_pointsInclusion_rootProd A s⁻¹ (t.posRootList ht) a
-  rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hp] at h
-  rw [bigCellMul_apply, D.bigCellMul_apply, map_mul, map_mul, map_mul,
-    ← pointsInclusion_torusPoints, mul_assoc, mul_assoc, mul_assoc, mul_assoc, ← h]
+  -- The torus element `s` moves past the positive factor, rescaling its parameters by `γ(s)⁻¹`.
+  have h : E.torusPoints A s * E.pointsInclusion A (D.rootProd (t.posRootList ht) A fun γ =>
+      (torusCharacter s⁻¹ (E.root γ) : A) * a γ) =
+        E.pointsInclusion A y.2.2 * E.torusPoints A s := by
+    rw [torusPoints_mul_pointsInclusion_rootProd, ← hp]
+    simp only [torusCharacter_inv, Units.mul_inv_cancel_left]
+  simp only [bigCellMul_apply, D.bigCellMul_apply, map_mul, pointsInclusion_torusPoints, mul_assoc,
+    h]
 
 private theorem map_coe_torusPoints {A : Type v} {B : Type w} [CommRing A] [CommRing B]
     (f : A →+* B) (s : κ → Aˣ) :
@@ -235,16 +240,15 @@ private theorem eval_mul_torusPoints_eq_zero {A : Type} [CommRing A] [Algebra �
     D.ofConv_symm_genericBigCellPoint_injective ?_
     (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv
     (bigCellCoordinateRingLift 0 s).toIntAlgHom'
-  · rwa [hp, WithConv.toConv_ofConv, GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
+  · simpa only [hp, WithConv.toConv_ofConv, GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
       ← GeneralLinear.generalLinearToPoint_mul, RingHom.toIntAlgHom'_toRingHom,
-      map_coe_torusPoints, hs] at h
+      map_coe_torusPoints, hs] using h
   · let i : t.BigCellCoordinateRing →ₐ[ℤ]
         t.BigCellCoordinateRing ⊗[ℤ] t.BigCellCoordinateRing κ := Algebra.TensorProduct.includeLeft
-    rw [hp, GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
-      GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
-      ← GeneralLinear.generalLinearToPoint_mul, map_coe_torusPoints,
-      ← GeneralLinear.IntegralPointsPresentation.coe_map
-        (D.pointsPresentation _) (D.pointsPresentation _)]
+    simp only [hp, GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
+      ← GeneralLinear.generalLinearToPoint_mul, map_coe_torusPoints]
+    rw [← GeneralLinear.IntegralPointsPresentation.coe_map
+      (D.pointsPresentation _) (D.pointsPresentation _)]
     obtain ⟨y, hy⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul (RingHomClass.toRingHom i)
     rw [← hy]
     obtain ⟨z, hz⟩ := E.pointsInclusion_bigCellMul_mul_torusPoints y _
@@ -344,8 +348,8 @@ private theorem genericKer_le_ker_torus :
   intro x hx
   have h := E.eval_mul_torusPoints_eq_zero 1 s hx
   rw [kostantTorusMatrix_apply, ← coe_torusPoints] at hs
-  rwa [OneMemClass.coe_one, one_mul, ← (GeneralLinear.map_genericMatrix_eq_coe_iff _).mp hs,
-    ← RingHom.coe_coe, ← AlgHom.toRingHom_eq_coe, ← RingHom.mem_ker] at h
+  rw [OneMemClass.coe_one, one_mul, ← (GeneralLinear.map_genericMatrix_eq_coe_iff _).mp hs] at h
+  simpa only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using h
 
 /-- **The big cell is schematically dense in the group scheme of a toral extension.** -/
 theorem ker_genericBigCellPoint :
@@ -393,8 +397,8 @@ theorem mulEquiv_comp_bigCellEval {A : Type v} [CommRing A] [Algebra ℤ A]
         E.genericBigCellPoint := by
   refine Subtype.ext (Units.ext ?_)
   rw [← map_coordinateMatrix, GeneralLinear.IntegralPointsPresentation.coe_map,
-    Matrix.GeneralLinearGroup.val_map_apply, ← map_coordinateMatrix_bigCellEval, Matrix.map_map,
-    AlgHom.coe_comp, RingHom.coe_coe]
+    Matrix.GeneralLinearGroup.val_map_apply, ← map_coordinateMatrix_bigCellEval]
+  simp only [Matrix.map_map, AlgHom.coe_comp, RingHom.coe_coe]
 
 /-- **The coordinate algebra of a toral extension embeds in that of its big cell.** -/
 theorem bigCellEval_injective : Function.Injective E.bigCellEval :=

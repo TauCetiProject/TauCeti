@@ -87,10 +87,8 @@ theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
         (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
         (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
-  rw [bigCellMul_apply, Subgroup.coe_mul, Subgroup.coe_mul, D.coe_torusPoints,
-    kostantTorusMatrix_apply]
-  exact D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property
-    _ a
+  simpa only [bigCellMul_apply, Subgroup.coe_mul, D.coe_torusPoints, kostantTorusMatrix_apply] using
+    D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property _ a
 
 end Ring
 

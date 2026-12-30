@@ -110,10 +110,8 @@ theorem isUnit_det_toBlock_of_mem_range_bigCellMul {A : Type v} [CommRing A] {g 
     IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).toBlock (fun j => β j ≤ β i) (fun j => β j ≤ β i)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
-  rw [bigCellMul_apply, Subgroup.coe_mul, Subgroup.coe_mul, coe_pointsInclusion,
-    coe_pointsInclusion, coe_torusPoints]
-  exact D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property
-    _ _
+  simpa only [bigCellMul_apply, Subgroup.coe_mul, coe_pointsInclusion, coe_torusPoints] using
+    D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property _ _
 
 /-! ### The open cell as a localization -/
 
@@ -165,9 +163,12 @@ theorem isLocalizationAway_bigCellEval :
       ((Matrix.isUnit_leadingBlockMinorProduct_iff _ _).mp ?_) ?_
     · rw [Matrix.leadingBlockMinorProduct_map, ← bigCellDenominator_def]
       exact IsLocalization.Away.algebraMap_isUnit _
-    · rw [Matrix.map_map, funext hφ (f := φ ∘ algebraMap _ _), map_coordinateMatrix_bigCellEval,
-        genericBigCellPoint_def, Subgroup.coe_mul, Subgroup.coe_mul, coe_pointsInclusion,
-        coe_pointsInclusion, coe_torusPoints]
+    · have hmatrix : (E.coordinateMatrix.map (algebraMap _ _)).map φ =
+          E.coordinateMatrix.map E.bigCellEval := by
+        ext i j
+        simp only [Matrix.map_apply, hφ]
+      rw [hmatrix, map_coordinateMatrix_bigCellEval, genericBigCellPoint_def]
+      simp only [Subgroup.coe_mul, coe_pointsInclusion, coe_torusPoints]
   let ψ : Localization.Away E.bigCellDenominator →ₐ[E.coordinateHopfAlgebra]
     t.BigCellCoordinateRing κ := { φ with
       commutes' := fun x => (hφ x).trans (by
@@ -288,8 +289,9 @@ noncomputable def bigCellMulEquiv (A : Type v) [CommRing A] :
 @[simp]
 theorem coe_bigCellMulEquiv_apply {A : Type v} [CommRing A]
     (x : D.negativePoints A × (κ → Aˣ) × D.positivePoints A) :
-    (E.bigCellMulEquiv A x : E.points A) = E.bigCellMul A x :=
-  (rfl)
+    (E.bigCellMulEquiv A x : E.points A) = E.bigCellMul A x := by
+  rw [bigCellMulEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
+    Equiv.ofInjective_apply]
 
 /-- The inverse of the bijection recovers the factorization of a point of the big cell. -/
 @[simp]

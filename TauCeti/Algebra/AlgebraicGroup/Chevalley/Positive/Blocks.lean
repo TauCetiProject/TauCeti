@@ -149,10 +149,10 @@ theorem isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints {v u :
         (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   have hL := D.blockUnitriangular_toDual_of_mem_negativePoints A hv
   have hU := D.blockUnitriangular_of_mem_positivePoints A hu
-  rw [Units.val_mul, Units.val_mul, Matrix.isUnit_det_toSquareBlockProp_mul_mul_iff
-    hL.blockTriangular hU.blockTriangular hL.isUnit_det hU.isUnit_det
-    fun _ _ hji hi => hji.trans hi,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.toBlock_diagonal_self, Matrix.det_diagonal]
+  simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  rw [Matrix.isUnit_det_toSquareBlockProp_mul_mul_iff hL.blockTriangular hU.blockTriangular
+    hL.isUnit_det hU.isUnit_det fun _ _ hji hi => hji.trans hi, Matrix.toBlock_diagonal_self,
+    Matrix.det_diagonal]
   exact IsUnit.prod_univ_iff.mpr fun j => (d j).isUnit
 
 end TauCeti.DynkinType.ChevalleyDatum

@@ -282,7 +282,7 @@ private theorem bigCellPoint_single (A : Type v) [CommRing A] (γ : Fin t.numRoo
 /-- A big-cell point with vanishing root parameters is a torus point. -/
 private theorem bigCellPoint_zero (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
     D.bigCellPoint A 0 s = D.torusPoints A s := by
-  rw [bigCellPoint, rootProd_zero, rootProd_zero, one_mul, mul_one]
+  simp only [bigCellPoint, rootProd_zero, one_mul, mul_one]
 
 private theorem bigCellPoint_eq_bigCellMul (A : Type v) [CommRing A] (a : Fin t.numRoots → A)
     (s : Fin t.rank → Aˣ) :

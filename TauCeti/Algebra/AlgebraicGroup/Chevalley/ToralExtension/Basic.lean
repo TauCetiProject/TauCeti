@@ -170,10 +170,10 @@ private theorem lie_cartan_rootGenerator (c : κ) (i : Fin t.rank ⊕ Fin t.rank
       ((Sum.elim E.simpleRoot (-E.simpleRoot) i c : ℤ) : ℚ) • D.representation
         (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).rootGenerator i)) := by
   refine D.rationalBasis.ext fun j => D.rationalBasis.repr.injective (Finsupp.ext fun k => ?_)
-  rw [rationalBasis_apply, repr_lie_cartan_basis, LinearMap.smul_apply, map_smul,
-    smul_apply, smul_eq_mul, ← coe_kostantRootOperator_apply (t.lieBasis ht).rootGenerator
-      (t.lieBasis ht).h D.representation D.lattice D.representation_mem_lattice i (D.basis j),
-    rationalBasis_repr_coe]
+  simp only [rationalBasis_apply, repr_lie_cartan_basis, LinearMap.smul_apply, map_smul,
+    smul_apply, smul_eq_mul]
+  rw [← coe_kostantRootOperator_apply (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+    D.representation D.lattice D.representation_mem_lattice i (D.basis j), rationalBasis_repr_coe]
   by_cases h : D.basis.repr (kostantRootOperator (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
       D.representation D.lattice D.representation_mem_lattice i (D.basis j)) k = 0
   · rw [h, Int.cast_zero, mul_zero, mul_zero]
@@ -216,11 +216,11 @@ private theorem exists_lie_cartan_eq (c : κ) :
     · simpa only [LieAlgebra.Basis.rootGenerator_inl] using hgen (.inl i)
     · simpa only [LieAlgebra.Basis.rootGenerator_inr] using hgen (.inr i)
   | zero => simp
-  | add _ _ _ _ h₁ h₂ => rw [map_add, lie_add, lie_add, map_add, h₁, h₂]
-  | smul a _ _ h => rw [map_smul, lie_smul, lie_smul, map_smul, h]
-  | lie _ _ _ _ h₁ h₂ =>
-    rw [LieHom.map_lie, leibniz_lie, h₁, h₂, ← LieHom.map_lie, ← LieHom.map_lie, ← map_add,
-      ← leibniz_lie]
+  | add _ _ _ _ h₁ h₂ => simp only [map_add, lie_add, h₁, h₂]
+  | smul a _ _ h => simp only [map_smul, lie_smul, h]
+  | lie y z _ _ h₁ h₂ =>
+    rw [leibniz_lie _ y z]
+    simp only [map_add, LieHom.map_lie, leibniz_lie (E.cartan c), h₁, h₂]
 
 /-- **Every root vector `e_γ` has weight `γ` under the larger torus.** -/
 theorem lie_cartan_chevalleySystem (c : κ) (γ : Fin t.numRoots) :
@@ -270,8 +270,8 @@ end Operator
 theorem restrict_root (γ : Fin t.numRoots) : E.restrict (E.root γ) = D.coordinateRoot γ := by
   obtain ⟨j, k, hjk⟩ := D.exists_repr_integralDividedPower_one_ne_zero γ
   have h := congrArg E.restrict (E.weight_eq_add_of_repr_integralDividedPower_ne_zero γ 1 j k hjk)
-  rw [one_smul, map_add, restrict_weight, restrict_weight,
-    D.coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero γ 1 j k hjk, one_smul] at h
+  simp only [map_add, restrict_weight, one_smul,
+    D.coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero γ 1 j k hjk] at h
   exact (add_left_cancel h).symm
 
 /-- The simple roots of the larger torus restrict to the simple roots of `D`. -/
@@ -429,12 +429,13 @@ theorem definingIdeal_le :
       D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight := by
   refine (le_kostantToralDefiningIdeal_iff _ _ _ _ _ _ _ _ _).mpr
     ⟨kostantToralDefiningIdeal_toIdeal_le_root_ker _ _ _ _ _ _ _ _, fun x hx => ?_⟩
-  have h := RingHom.mem_ker.mp (kostantToralDefiningIdeal_toIdeal_le_torus_ker _ _ _ _ _ _ _ _ hx)
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom] at h
-  rw [RingHom.mem_ker, ← funext E.restrict_weight,
-    GeneralLinear.weightTorusCoordinateMap_linearMap, _root_.CommHopfAlgCat.hom_comp,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom, BialgHom.comp_apply, h,
-    map_zero]
+  have h := kostantToralDefiningIdeal_toIdeal_le_torus_ker _ _ _ _ _ _ _ _ hx
+  -- The coordinate map of the torus of `D` factors through that of the larger torus.
+  have hfactor := GeneralLinear.weightTorusCoordinateMap_linearMap (R := ℤ) E.restrict E.weight
+  simp only [restrict_weight] at hfactor
+  simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    BialgHom.coe_toAlgHom] at h ⊢
+  rw [hfactor, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, h, map_zero]
 
 /-- **The group of `D` is contained in the group of the extension.** -/
 theorem le_points (A : Type v) [CommRing A] : D.points A ≤ E.points A := by
@@ -448,8 +449,8 @@ noncomputable def pointsInclusion (A : Type v) [CommRing A] : D.points A →* E.
 /-- The inclusion does not change matrices. -/
 @[simp]
 theorem coe_pointsInclusion (A : Type v) [CommRing A] (g : D.points A) :
-    (E.pointsInclusion A g : Matrix.GeneralLinearGroup (Fin D.dim) A) = g :=
-  (rfl)
+    (E.pointsInclusion A g : Matrix.GeneralLinearGroup (Fin D.dim) A) = g := by
+  rw [pointsInclusion, Subgroup.coe_inclusion]
 
 /-- The inclusion of the points of `D` is injective. -/
 theorem pointsInclusion_injective (A : Type v) [CommRing A] :
@@ -526,11 +527,9 @@ theorem torusPoints_mul_pointsInclusion_rootSubgroupPoints (A : Type v) [CommRin
       E.pointsInclusion A (D.rootSubgroupPoints γ A
         (Multiplicative.ofAdd ((torusCharacter s (E.root γ) : A) * u))) * E.torusPoints A s := by
   refine Subtype.ext ?_
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_pointsInclusion, coe_pointsInclusion,
-    coe_torusPoints_eq_kostantTorusMatrix, coe_rootSubgroupPoints, coe_rootSubgroupPoints,
-    ← basisMatrix_kostantTorusPoints, ← map_mul, ← map_mul,
-    D.kostantTorusPoints_mul_chevalleyRootSubgroup E.weight γ
-      (E.weight_eq_add_of_repr_integralDividedPower_ne_zero γ)]
+  simpa only [Subgroup.coe_mul, coe_pointsInclusion, coe_torusPoints_eq_kostantTorusMatrix] using
+    D.kostantTorusMatrix_mul_coe_rootSubgroupPoints E.weight γ
+      (E.weight_eq_add_of_repr_integralDividedPower_ne_zero γ) A s u
 
 /-- The larger torus normalizes the elementary subgroup of `D`. -/
 theorem range_torusPoints_le_normalizer_map_elementarySubgroup (A : Type v) [CommRing A] :

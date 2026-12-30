@@ -82,9 +82,8 @@ noncomputable def toralExtension : (chevalleyDatum r ht).ToralExtension (Fin (r 
     rw [chevalleyDatum_coordinateWeight]
     have h (i : Fin r) : (LinearMap.funLeft ℤ ℤ (Fin.castSucc : Fin r → _) -
         LinearMap.funLeft ℤ ℤ (Fin.succ : Fin r → _)) (Pi.single j 1) i = weight r j i := by
-      rw [weight_def, LinearMap.sub_apply, Pi.sub_apply, LinearMap.funLeft_apply,
-        LinearMap.funLeft_apply, Pi.single_apply, Pi.single_apply]
-      simp only [eq_comm]
+      simp only [weight_def, LinearMap.sub_apply, Pi.sub_apply, LinearMap.funLeft_apply,
+        Pi.single_apply, eq_comm]
     -- The index type `Fin (DynkinType.A r).rank` of the goal is `Fin r` by definition.
     exact funext h
   span_range_weight_eq_top := by
@@ -108,7 +107,11 @@ theorem toralExtension_simpleRoot (i : Fin r) :
 /-- Restriction to the diagonal torus of `SL_{r+1}`, in fundamental-weight coordinates. -/
 @[simp↓]
 theorem toralExtension_restrict_apply (μ : Fin (r + 1) → ℤ) (i : Fin r) :
-    (toralExtension r ht).restrict μ i = μ i.castSucc - μ i.succ :=
-  (rfl)
+    (toralExtension r ht).restrict μ i = μ i.castSucc - μ i.succ := by
+  -- The restriction map is this difference, and `Fin (DynkinType.A r).rank` is `Fin r`, by
+  -- definition.
+  change (LinearMap.funLeft ℤ ℤ (Fin.castSucc : Fin r → _) -
+    LinearMap.funLeft ℤ ℤ (Fin.succ : Fin r → _)) μ i = _
+  rw [LinearMap.sub_apply, Pi.sub_apply, LinearMap.funLeft_apply, LinearMap.funLeft_apply]
 
 end TauCeti.SlStd

@@ -102,7 +102,7 @@ theorem rootProd_cons (γ : Fin t.numRoots) (l : List (Fin t.numRoots)) (A : Typ
 theorem rootProd_append (l₁ l₂ : List (Fin t.numRoots)) (A : Type v) [CommRing A]
     (a : Fin t.numRoots → A) :
     D.rootProd (l₁ ++ l₂) A a = D.rootProd l₁ A a * D.rootProd l₂ A a := by
-  rw [rootProd_def, List.map_append, List.prod_append, rootProd_def, rootProd_def]
+  simp only [rootProd_def, List.map_append, List.prod_append]
 
 /-- An ordered product lies in every subgroup containing the root subgroups along the list. -/
 theorem rootProd_mem {l : List (Fin t.numRoots)} {A : Type v} [CommRing A]
