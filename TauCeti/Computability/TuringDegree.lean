@@ -97,6 +97,7 @@ the degrees of sets faithfully.
 * `Set.oracle_inter_pairColumn_turingEquivalent`,
   `Set.toAntisymmetrization_oracle_inter_pairColumn`: the part of a set in a column is Turing
   equivalent to the corresponding section, and has the same degree.
+* `Set.col_turingReducible`: every column `J.col a` of a set is Turing reducible to `J`.
 * `TauCeti.toAntisymmetrization_eq_bot_iff`: the least degree consists of the partial
   computable functions.
 * `Function.turingEquivalent_oracle_preimage_unpair_graph`: graph coding, a total function is
@@ -416,6 +417,14 @@ theorem toAntisymmetrization_oracle_inter_pairColumn (A : Set ℕ) (e : ℕ) :
     toAntisymmetrization TuringReducible (A ∩ e.pairColumn).oracle =
       toAntisymmetrization TuringReducible ((Nat.pair · e) ⁻¹' A).oracle :=
   (toAntisymmetrization_eq TuringReducible _ _).2 (A.oracle_inter_pairColumn_turingEquivalent e)
+
+/-- Every column `J.col a` is Turing reducible to `J`. -/
+theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
+    TuringReducible (J.col a).oracle J.oracle := by
+  have hcol : J.col a = Nat.pair a ⁻¹' J := Set.ext fun _ => mem_col
+  rw [hcol]
+  exact J.oracle_preimage_turingReducible
+    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
 
 end Set
 

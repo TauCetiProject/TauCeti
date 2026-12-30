@@ -18,7 +18,7 @@ import TauCeti.Computability.SingleOracle.Staged.Search
 # Jump hierarchies along computable linear orders
 
 This file specializes `TauCeti.JumpHierarchy.IsJumpHierarchy` (from
-`TauCeti.Computability.Jump.Hierarchy`, which also provides `Set.col`, `below`, and existence and
+`TauCeti.Computability.Jump.Hierarchy`, which also provides `below` and existence and
 uniqueness along arbitrary well-founded relations) to the effectively enumerated `Y`-computable
 linear orders `L_e^Y` of `TauCeti.ComputableLinearOrder`.
 

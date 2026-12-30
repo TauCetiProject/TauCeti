@@ -9,26 +9,26 @@ public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Basic
 
 /-!
-# Columns, initial segments, and jump hierarchies
+# Initial segments and jump hierarchies
 
-A set `J : Set ℕ` can encode a family of sets indexed by `ℕ` via Mathlib's pairing function
-`Nat.pair`. This file defines the `a`-th column `J.col a = {n | Nat.pair a n ∈ J}` and, for any
-binary relation `lt` on `ℕ`, the strict initial segment `below lt J a = {p ∈ J | lt p.unpair.1 a}`,
-together with the basic Turing reducibility of each column to `J`.
+Using the pairing-based column projection `J.col a = {n | Nat.pair a n ∈ J}` from
+`TauCeti.Data.Nat.Pairing`, this file defines for any binary relation `lt` on `ℕ` the strict
+initial segment `below lt J a = {p ∈ J | lt p.unpair.1 a}` and jump hierarchies relative to `Y`.
 
-Given an oracle `Y : Set ℕ` and a strict order `lt` on a domain `D : Set ℕ`, a **jump hierarchy**
-on `(D, lt)` relative to `Y` is a set `J : Set ℕ` supported on `D` (every `p ∈ J` has
+Given an oracle `Y : Set ℕ` and a binary relation `lt` on a domain `D : Set ℕ`, a **jump
+hierarchy** on `(D, lt)` relative to `Y` is a set `J : Set ℕ` supported on `D` (every `p ∈ J` has
 `p.unpair.1 ∈ D`) whose `a`-th column `J.col a` equals the Turing jump
-`(Y.join (below lt J a)).jump` for every `a ∈ D`. Joining `Y` at every level is slightly different
-from Montalbán's convention (Definition V.12 / Observation V.14), which injects `Y` only at the
-first level; the two hierarchies are Turing equivalent level by level.
+`(Y.join (below lt J a)).jump` for every `a ∈ D`. On a `Y`-computable well-order (which has a
+least element when nonempty), joining `Y` at every level differs from Montalbán's relativization
+convention (Definition V.12 / Observation V.14), which injects `Y` only at the first level
+(setting it to `Y'` and later levels to `(below lt J a).jump`); on such well-orders, the two
+hierarchies are Turing equivalent level by level.
 
 Along any well-founded relation on `D`, there is a unique jump hierarchy, constructed by
 well-founded recursion and proved unique by well-founded induction.
 
 ## Main definitions
 
-* `Set.col`: the `a`-th column `{n | Nat.pair a n ∈ J}` of a set `J : Set ℕ`.
 * `TauCeti.JumpHierarchy.below`: the part `{p ∈ J | lt p.unpair.1 a}` in columns strictly below
   `a`.
 * `TauCeti.JumpHierarchy.IsJumpHierarchy`: jump hierarchy on an arbitrary `(D, lt)` relative to
@@ -36,8 +36,7 @@ well-founded recursion and proved unique by well-founded induction.
 
 ## Main results
 
-* `Set.mem_col`, `TauCeti.JumpHierarchy.mem_below`: membership characterizations.
-* `Set.col_turingReducible`: every column of a set reduces to the set.
+* `TauCeti.JumpHierarchy.mem_below`: membership characterization.
 * `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_col`,
   `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_jump_col_of_lt`: each column `a ∈ D`
   computes `Y` and the jump of every strictly earlier column.
@@ -57,25 +56,6 @@ well-founded recursion and proved unique by well-founded induction.
 -/
 
 public section
-
-namespace Set
-
-/-- The `a`-th column `{n | Nat.pair a n ∈ J}` of a set `J : Set ℕ`. -/
-def col (J : Set ℕ) (a : ℕ) : Set ℕ :=
-  {n | Nat.pair a n ∈ J}
-
-/-- Membership in column `a` of `J`. -/
-@[simp]
-theorem mem_col {J : Set ℕ} {a n : ℕ} : n ∈ J.col a ↔ Nat.pair a n ∈ J :=
-  Iff.rfl
-
-/-- Every column `J.col a` is Turing reducible to `J`. -/
-theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
-    TuringReducible (J.col a).oracle J.oracle :=
-  J.oracle_preimage_turingReducible
-    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
-
-end Set
 
 namespace TauCeti.JumpHierarchy
 

@@ -781,33 +781,32 @@ theorem exists_orderIso_of_isLinearOrderCode (he : IsLinearOrderCode Y e)
     exact ⟨⟨s, hs_mem⟩, f.injective ((hfg ⟨s, hs_mem⟩).trans hfs)⟩
   exact ⟨OrderIso.ofSurjective (RelEmbedding.ofMapRelIff g hmap) hsurj⟩
 
-/-- Any total `{0, 1}`-valued program `c` relative to `Y` whose accepted pairs represent a
-linear order embedded via `f : α ↪ ℕ` encodes a valid `Y`-computable linear order `encode c`. -/
+/-- Any total `{0, 1}`-valued program `c` relative to `Y` whose diagonal accepts `Set.range f`
+and whose on-image comparisons agree with a linear order embedded via `f : α ↪ ℕ` encodes a
+valid `Y`-computable linear order `encode c`. -/
 theorem isLinearOrderCode_of_embedding {Y : Set ℕ} {c : Code}
     {α : Type*} [LinearOrder α] (f : α ↪ ℕ)
     (htot : ∀ i j, ∃ b : Bool, encode b ∈ Code.eval Y.oracle c (Nat.pair i j))
-    (hmem : ∀ i j, 1 ∈ Code.eval Y.oracle c (Nat.pair i j) ↔
-      Relation.Map (· ≤ ·) f f i j) :
+    (hrange : ∀ i, i ∈ Set.range f ↔ 1 ∈ Code.eval Y.oracle c (Nat.pair i i))
+    (hle : ∀ a b : α, a ≤ b ↔ 1 ∈ Code.eval Y.oracle c (Nat.pair (f a) (f b))) :
     IsLinearOrderCode Y (encode c) := by
   refine ⟨fun i j => by rw [ofNat_encode]; exact htot i j, ?_, ?_, ?_⟩
   · intro i j hi hj
     rw [ofNat_encode] at hi hj ⊢
-    obtain ⟨x, _, -, rfl, -⟩ := (hmem i i).1 hi
-    obtain ⟨y, _, -, rfl, -⟩ := (hmem j j).1 hj
-    rcases le_total x y with h | h
-    · exact Or.inl ((hmem _ _).2 ⟨x, y, h, rfl, rfl⟩)
-    · exact Or.inr ((hmem _ _).2 ⟨y, x, h, rfl, rfl⟩)
-  · intro i j _ _ hij hji
-    rw [ofNat_encode] at hij hji
-    obtain ⟨x, y, h1, rfl, rfl⟩ := (hmem i j).1 hij
-    have h2 : y ≤ x :=
-      (Relation.map_apply_apply f.injective f.injective _ y x).1 ((hmem _ _).1 hji)
-    exact congrArg f (_root_.le_antisymm h1 h2)
-  · intro i j t _ _ _ hij hjt
-    rw [ofNat_encode] at hij hjt ⊢
-    exact (hmem i t).2
-      ((IsTrans.map (f := f) fun x y h => (f.injective h).le).trans _ _ _
-        ((hmem i j).1 hij) ((hmem j t).1 hjt))
+    obtain ⟨x, rfl⟩ := (hrange i).2 hi
+    obtain ⟨y, rfl⟩ := (hrange j).2 hj
+    exact (le_total x y).imp (hle x y).1 (hle y x).1
+  · intro i j hi hj hij hji
+    rw [ofNat_encode] at hi hj hij hji
+    obtain ⟨x, rfl⟩ := (hrange i).2 hi
+    obtain ⟨y, rfl⟩ := (hrange j).2 hj
+    exact congrArg f (_root_.le_antisymm ((hle x y).2 hij) ((hle y x).2 hji))
+  · intro i j t hi hj ht hij hjt
+    rw [ofNat_encode] at hi hj ht hij hjt ⊢
+    obtain ⟨x, rfl⟩ := (hrange i).2 hi
+    obtain ⟨y, rfl⟩ := (hrange j).2 hj
+    obtain ⟨z, rfl⟩ := (hrange t).2 ht
+    exact (hle x z).1 (((hle x y).2 hij).trans ((hle y z).2 hjt))
 
 /-- **Relativized Montalbán, Lemma I.29.** Every `Y`-computable linear order presented by an
 embedding `f : α ↪ ℕ` is order-isomorphic to `Elem Y e` for some index `e : ℕ`. -/
@@ -825,14 +824,16 @@ theorem exists_index_orderIso (Y : Set ℕ) {α : Type*} [LinearOrder α] (f : �
     rw [hc]
     simp only [Nat.unpair_pair, Part.mem_some_iff, ← encode_true, encode_inj]
     exact ⟨fun h => (hbeq (i, j)).1 h.symm, fun h => ((hbeq (i, j)).2 h).symm⟩
-  have hcode := isLinearOrderCode_of_embedding f
-    (fun i j => ⟨b (i, j), by rw [hc]; simp⟩) hmem
-  refine ⟨encode c, exists_orderIso_of_isLinearOrderCode hcode f ?_ ?_⟩
-  · intro i
-    rw [ofNat_encode, hmem]
+  have hrange : ∀ i, i ∈ Set.range f ↔ 1 ∈ Code.eval Y.oracle c (Nat.pair i i) := fun i => by
+    rw [hmem]
     exact ⟨fun ⟨a, ha⟩ => ⟨a, a, le_rfl, ha, ha⟩, fun ⟨a, _, _, ha, _⟩ => ⟨a, ha⟩⟩
-  · intro x y
-    rw [ofNat_encode, hmem, Relation.map_apply_apply f.injective f.injective]
+  have hle : ∀ x y : α, x ≤ y ↔ 1 ∈ Code.eval Y.oracle c (Nat.pair (f x) (f y)) := fun x y => by
+    rw [hmem, Relation.map_apply_apply f.injective f.injective]
+  have hcode := isLinearOrderCode_of_embedding f
+    (fun i j => ⟨b (i, j), by rw [hc]; simp⟩) hrange hle
+  refine ⟨encode c, exists_orderIso_of_isLinearOrderCode hcode f ?_ ?_⟩
+  · intro i; rw [ofNat_encode]; exact hrange i
+  · intro x y; rw [ofNat_encode]; exact hle x y
 
 /-- There is a fixed index `e` and stage `a` such that `domain Y e = {a}` for every oracle `Y`. -/
 theorem exists_index_singleton : ∃ e a : ℕ, ∀ Y : Set ℕ, domain Y e = {a} := by
@@ -843,15 +844,18 @@ theorem exists_index_singleton : ∃ e a : ℕ, ∀ Y : Set ℕ, domain Y e = {a
   have hc : ∀ n, ∃ k, ∀ σ, Code.evaln σ k c n = some ⟨g n, 0⟩ := fun n =>
     Code.exists_forall_evaln_eq_some_of_mem_eval_none (hval _ n ▸ Part.mem_some (g n))
   let f0 : Fin 1 ↪ ℕ := ⟨fun _ => 0, fun _ _ _ => Subsingleton.elim _ _⟩
-  have hmem : ∀ i j, 1 ∈ Code.eval (∅ : Set ℕ).oracle c (Nat.pair i j) ↔
-      Relation.Map (· ≤ ·) f0 f0 i j := fun i j => by
-    rw [hval]; simp [g, f0, Relation.Map, Nat.pair_eq_pair]; tauto
+  have hrange : ∀ i, i ∈ Set.range f0 ↔
+      1 ∈ Code.eval (∅ : Set ℕ).oracle c (Nat.pair i i) := fun i => by
+    rw [hval]; simp [g, f0, Nat.pair_eq_pair, eq_comm]; rfl
+  have hle : ∀ x y : Fin 1, x ≤ y ↔
+      1 ∈ Code.eval (∅ : Set ℕ).oracle c (Nat.pair (f0 x) (f0 y)) := fun x y => by
+    rw [hval]; simp [g, f0, Subsingleton.elim x y]; rfl
   have hcode := isLinearOrderCode_of_embedding f0
     (fun i j => ⟨decide (Nat.pair i j = Nat.pair 0 0), by
-      rw [hval]; by_cases h : Nat.pair i j = Nat.pair 0 0 <;> simp [g, h]⟩) hmem
+      rw [hval]; by_cases h : Nat.pair i j = Nat.pair 0 0 <;> simp [g, h]⟩) hrange hle
   obtain ⟨iso⟩ := exists_orderIso_of_isLinearOrderCode hcode f0
-    (fun i => by rw [ofNat_encode, hmem]; simp [f0, Relation.Map, eq_comm])
-    (fun x y => by rw [ofNat_encode, hmem, Relation.map_apply_apply f0.injective f0.injective])
+    (fun i => by rw [ofNat_encode]; exact hrange i)
+    (fun x y => by rw [ofNat_encode]; exact hle x y)
   refine ⟨encode c, (iso.symm 0).val, fun Y => ?_⟩
   have hdom_eq : domain Y (encode c) = domain ∅ (encode c) := by
     ext t
