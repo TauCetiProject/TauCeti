@@ -930,10 +930,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
   choose hZq _ _ hper hconvq _ hintq _ hμ _ using fun q i ↦ hw q i
   -- The pieces carry no more than the energy of the solutions, by lower semicontinuity.
   have hEtot := not_lt.1 fun h ↦
-    have ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels hW hC hCW
+    have ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels hW hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) (fun α ↦ (hXs α).of_le (by norm_num))
       (fun α ↦ (hXt α).of_le (by norm_num)) hJtC hKH hH (fun q ↦ (hHs q).of_le (by norm_num)) hJe he
-      he_inj (fun _ ↦ hpC _) (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
+      he_inj (fun _ ↦ hpC _) hp₀ (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
       (fun y hy ↦ (he.continuous.tendsto _).comp (hptχ y hy)) hint_v
       (fun z hz ↦ ((hm z hz).mono fun _ h ↦ h.comp hχt).frequently) htop hσ hZq hper
       (fun q i y hy ↦ (hconvq q i).tendsto_at hy) hintq
