@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 
 /-!
 # Laplace transforms of complex powers times logarithms

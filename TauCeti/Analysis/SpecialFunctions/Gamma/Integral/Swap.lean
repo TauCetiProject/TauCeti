@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 
 /-!
 # Interchanging a Gamma integral with a half-line integral
@@ -18,15 +18,16 @@ For `Re s > 0`, `Re w ≥ 0` and a function `g` on `(0, ∞)`, the double integr
 ```
 
 holds as soon as `u ↦ (Re w + u)^{-Re s} ‖g(u)‖` is integrable on `(0, ∞)`: the inner Gamma
-integral with complex rate `w + u` is `Γ(s) (w + u)^{-s}`, and the integrability hypothesis is
-exactly the integrability of the double integrand by Tonelli, since the Gamma integral of the norm
-is `Γ(Re s) (Re w + u)^{-Re s}`. This is the step by which Laplace and Mellin transforms of
+integral with complex rate `w + u` is `Γ(s) (w + u)^{-s}`, and for a.e. strongly measurable `g`,
+Tonelli identifies the weighted norm condition with integrability of the double integrand.
+Indeed, the Gamma integral of the norm is `Γ(Re s) (Re w + u)^{-Re s}`.
+This is the step by which Laplace and Mellin transforms of
 functions given by Laplace integrals, such as Tricomi's function, are evaluated.
 
 ## Main results
 
 * `Complex.integrable_cpow_mul_exp_neg_mul_mul_prod`: the double integrand is integrable on
-  `(0, ∞) × (0, ∞)`.
+  `(0, ∞) × (0, ∞)` when `g` is a.e. strongly measurable on `(0, ∞)`.
 * `Complex.integral_integral_cpow_mul_exp_neg_mul_mul`: the value of the double integral, with
   the integrability of the outer integrand; it needs no measurability of `g`, since all its
   integrals vanish otherwise.
@@ -86,25 +87,21 @@ theorem integral_integral_cpow_mul_exp_neg_mul_mul {s w : ℂ} (hs : 0 < s.re) (
     rw [integral_integral_swap hi, ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) => ?_
     rw [integral_mul_const, integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs (hre u hu), mul_assoc]
-  -- otherwise neither `g` times a nonvanishing measurable factor is a.e. strongly measurable
+  -- Multiplying by either nonvanishing kernel preserves failure of a.e. strong measurability.
   have hK : ∀ t ∈ Ioi (0 : ℝ),
       ∫ u in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * exp (-((w + u) * t)) * g u = 0 := by
     intro t (ht : 0 < t)
-    refine integral_non_aestronglyMeasurable fun hm => hg ?_
-    have hc (u : ℝ) : (t : ℂ) ^ (s - 1) * exp (-((w + u) * t)) ≠ 0 :=
-      mul_ne_zero (cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 ht.ne'))) (exp_ne_zero _)
-    refine ((Measurable.aestronglyMeasurable (f := fun u : ℝ =>
-      ((t : ℂ) ^ (s - 1) * exp (-((w + u) * t)))⁻¹) (by fun_prop)).mul hm).congr
-      (Filter.Eventually.of_forall fun u => ?_)
-    simp only [Pi.mul_apply, ← mul_assoc, inv_mul_cancel₀ (hc u), one_mul]
+    refine integral_non_aestronglyMeasurable fun hm => hg
+      ((aestronglyMeasurable_fun_smul_iff₀
+        (c := fun u : ℝ => (t : ℂ) ^ (s - 1) * exp (-((w + u) * t)))
+        (by fun_prop) (Filter.Eventually.of_forall fun _ => ?_)).mp hm)
+    exact mul_ne_zero (cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 ht.ne'))) (exp_ne_zero _)
   have hR : ∫ u in Ioi (0 : ℝ), (w + u) ^ (-s) * g u = 0 := by
-    refine integral_non_aestronglyMeasurable fun hm => hg ?_
-    refine ((Measurable.aestronglyMeasurable (f := fun u : ℝ => ((w + u) ^ (-s))⁻¹)
-      (by fun_prop)).mul hm).congr ?_
+    refine integral_non_aestronglyMeasurable fun hm => hg
+      ((aestronglyMeasurable_fun_smul_iff₀ (c := fun u : ℝ => (w + u) ^ (-s))
+        (Measurable.aestronglyMeasurable (by fun_prop)) ?_).mp hm)
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u)
-    have hc : (w + u) ^ (-s) ≠ 0 :=
-      cpow_ne_zero_iff.2 (Or.inl fun h => (hre u hu).ne' (by rw [h, zero_re]))
-    simp only [Pi.mul_apply, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+    exact cpow_ne_zero_iff.2 (Or.inl fun h => (hre u hu).ne' (by rw [h, zero_re]))
   refine ⟨integrableOn_zero.congr_fun (fun t ht => (hK t ht).symm) measurableSet_Ioi, ?_⟩
   rw [setIntegral_congr_fun measurableSet_Ioi hK, hR, integral_zero, mul_zero]
 

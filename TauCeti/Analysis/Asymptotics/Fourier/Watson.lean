@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Asymptotics.Fourier.Endpoint
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!

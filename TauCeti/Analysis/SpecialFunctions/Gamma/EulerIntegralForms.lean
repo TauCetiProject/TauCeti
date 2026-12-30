@@ -11,7 +11,7 @@ import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Series
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex

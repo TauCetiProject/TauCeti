@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Growth
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -42,6 +42,11 @@ Inside the disk of convergence of the left side, the identity follows by integra
 from the unit disk to the half-plane.
 
 ## Main results
+
+For `a.card ≤ b.card`, `Re a₀ > 0` and `Re w > 0`, absolute convergence of the series with
+extra parameter `Re a₀` at `z / Re w` suffices for termwise integration, even on the boundary.
+This extension follows the Kummer case in B. Braams, `lean-DLMF`,
+`DLMF/Confluent/Integrals/Laplace.lean` (<https://github.com/bjbraams/lean-DLMF>).
 
 * `TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`: the Laplace transform of
   Mathlib's series with a complex rate `w`,
@@ -99,29 +104,33 @@ private theorem integrableOn_laplaceTerm {a₀ : ℂ} (ha₀ : 0 < a₀.re) (a b
   (integrableOn_cpow_mul_exp_neg_mul_Ioi
     (by simpa using add_pos_of_pos_of_nonneg ha₀ n.cast_nonneg) hw).const_mul _
 
+private theorem summable_laplace_majorant {a b : Multiset ℂ} (h : a.card ≤ b.card)
+    (σ : ℝ) {w z : ℂ} (hw : 0 < w.re) (hz : a.card = b.card → ‖z‖ < w.re) :
+    Summable fun n : ℕ => ‖regularizedHGFunCoeff ((σ : ℂ) ::ₘ a) b n * (z / w.re) ^ n‖ := by
+  refine summable_norm_regularizedHGFun_of_mem_eball
+    (mem_eball_radius_regularizedHGFunSeries_cons h (fun h' => ?_) σ)
+  rw [norm_div, norm_real, Real.norm_of_nonneg hw.le, div_lt_one hw]
+  exact hz h'
+
 /-- With `cₙ` the coefficients of `𝐅(𝐚; 𝐛; ·)` and `σ = Re a₀`, the integral of the norm of the
 `n`-th term is `‖cₙ‖ ‖z‖ⁿ (Re w)^{−σ−n} Γ(σ + n)`, the `n`-th term of `(Re w)^{−σ} Γ(σ)` times the
-absolutely convergent series of `𝐅(σ, 𝐚; 𝐛; ‖z‖ / Re w)`. -/
+series of norms of the terms of `𝐅(σ, 𝐚; 𝐛; z / Re w)`. -/
 private theorem summable_integral_norm_laplaceTerm {a₀ : ℂ} {a b : Multiset ℂ}
-    (h : a.card ≤ b.card) (ha₀ : 0 < a₀.re) {w z : ℂ} (hw : 0 < w.re)
-    (hz : a.card = b.card → ‖z‖ < w.re) :
+    (ha₀ : 0 < a₀.re) {w z : ℂ} (hw : 0 < w.re)
+    (hz : Summable fun n : ℕ =>
+      ‖regularizedHGFunCoeff ((a₀.re : ℂ) ::ₘ a) b n * (z / w.re) ^ n‖) :
     Summable fun n => ∫ t in Ioi (0 : ℝ), ‖laplaceTerm a₀ a b w z n t‖ := by
   set σ := a₀.re
   have hs (n : ℕ) : 0 < (a₀ + n).re := by
     simpa using add_pos_of_pos_of_nonneg ha₀ n.cast_nonneg
-  have hx : a.card = b.card → ‖((‖z‖ / w.re : ℝ) : ℂ)‖ < 1 := fun h' => by
-    rw [norm_real, Real.norm_of_nonneg (by positivity)]
-    exact (div_lt_one hw).2 (hz h')
-  refine ((summable_norm_regularizedHGFun_of_mem_eball
-    (mem_eball_radius_regularizedHGFunSeries_cons h hx σ)).mul_left
-      ((1 / w.re) ^ σ * Real.Gamma σ)).congr fun n => ?_
+  refine (hz.mul_left ((1 / w.re) ^ σ * Real.Gamma σ)).congr fun n => ?_
   simp only [laplaceTerm, norm_mul (regularizedHGFunCoeff a b n * z ^ n), integral_const_mul]
   rw [TauCeti.integral_norm_cpow_mul_exp_neg_mul_Ioi (hs n) hw, add_re, natCast_re,
     Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
       (fun m => by linarith [m.cast_nonneg (α := ℝ)]),
     regularizedHGFunCoeff_cons_left, Real.rpow_add (by positivity), Real.rpow_natCast]
   simp only [norm_mul, norm_pow, ← ascPochhammer_eval_ofReal, norm_real,
-    Real.norm_of_nonneg (ascPochhammer_pos n σ ha₀).le, norm_div, norm_norm,
+    Real.norm_of_nonneg (ascPochhammer_pos n σ ha₀).le, norm_div,
     Real.norm_of_nonneg hw.le]
   ring
 
@@ -131,6 +140,45 @@ namespace TauCeti
 
 open Complex
 
+/-- For `Re a₀ > 0` and `Re w > 0`, absolute convergence of the series with extra upper
+parameter `Re a₀` at `z / Re w` gives absolute convergence of the Laplace integral. -/
+theorem integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi_of_summable
+    {a₀ : ℂ} {a b : Multiset ℂ}
+    (h : a.card ≤ b.card) (ha₀ : 0 < a₀.re) {w z : ℂ} (hw : 0 < w.re)
+    (hz : Summable fun n : ℕ =>
+      ‖regularizedHGFunCoeff ((a₀.re : ℂ) ::ₘ a) b n * (z / w.re) ^ n‖) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ (a₀ - 1) * cexp (-(w * t)) * regularizedHGFun a b (z * t))
+      (Ioi 0) :=
+  TauCeti.integrable_of_hasSum_of_summable_integral_norm
+    (integrableOn_laplaceTerm ha₀ a b hw z) (summable_integral_norm_laplaceTerm ha₀ hw hz)
+    ((ae_restrict_iff' measurableSet_Ioi).2 <| Eventually.of_forall fun _ ht =>
+      hasSum_laplaceTerm a₀ h w z ht)
+
+/-- For `Re a₀ > 0` and `Re w > 0`, integrating the series against `t^{a₀-1} e^{-wt}`
+adds the upper parameter `a₀` and scales the argument to `z / w`, provided the series with
+extra upper parameter `Re a₀` converges absolutely at `z / Re w`. -/
+theorem hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi {a₀ : ℂ} {a b : Multiset ℂ}
+    (h : a.card ≤ b.card) (ha₀ : 0 < a₀.re) {w z : ℂ} (hw : 0 < w.re)
+    (hz : Summable fun n : ℕ =>
+      ‖regularizedHGFunCoeff ((a₀.re : ℂ) ::ₘ a) b n * (z / w.re) ^ n‖) :
+    HasSum (fun n : ℕ => Gamma a₀ * w ^ (-a₀) *
+      (regularizedHGFunCoeff (a₀ ::ₘ a) b n * (z / w) ^ n))
+      (∫ t in Ioi (0 : ℝ),
+        (t : ℂ) ^ (a₀ - 1) * cexp (-(w * t)) * regularizedHGFun a b (z * t)) := by
+  have hw0 : w ≠ 0 := ne_zero_of_re_pos hw
+  have hI := hasSum_integral_of_summable_integral_norm
+    (integrableOn_laplaceTerm ha₀ a b hw z) (summable_integral_norm_laplaceTerm ha₀ hw hz)
+  rw [setIntegral_congr_fun measurableSet_Ioi
+    fun t ht => (hasSum_laplaceTerm a₀ h w z ht).tsum_eq] at hI
+  -- Termwise, `cₙ zⁿ Γ(a₀ + n) w^{−a₀−n} = Γ(a₀) w^{−a₀} (a₀)ₙ cₙ (z / w)ⁿ`.
+  refine hI.congr_fun fun n => ?_
+  simp only [laplaceTerm, integral_const_mul]
+  rw [integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos
+      (by simpa using add_pos_of_pos_of_nonneg ha₀ n.cast_nonneg) hw,
+    Gamma_add_natCast_eq_ascPochhammer_eval_mul (fun m => ne_neg_natCast_of_re_pos ha₀ m),
+    regularizedHGFunCoeff_cons_left, neg_add, cpow_add _ _ hw0, cpow_neg w n, cpow_natCast, div_pow]
+  ring
+
 /-- The integrand of the Laplace transform with complex rate `w`,
 `TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`, is integrable. -/
 theorem integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi {a₀ : ℂ} {a b : Multiset ℂ}
@@ -138,10 +186,8 @@ theorem integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi {a₀ : ℂ} 
     (hz : a.card = b.card → ‖z‖ < w.re) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (a₀ - 1) * cexp (-(w * t)) * regularizedHGFun a b (z * t))
       (Ioi 0) :=
-  TauCeti.integrable_of_hasSum_of_summable_integral_norm
-    (integrableOn_laplaceTerm ha₀ a b hw z) (summable_integral_norm_laplaceTerm h ha₀ hw hz)
-    ((ae_restrict_iff' measurableSet_Ioi).2 <| Eventually.of_forall fun _ ht =>
-      hasSum_laplaceTerm a₀ h w z ht)
+  integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi_of_summable h ha₀ hw
+    (summable_laplace_majorant h a₀.re hw hz)
 
 /-- **The Laplace transform of Mathlib's series with a complex rate.** When there are at most as
 many upper as lower parameters (`a.card ≤ b.card`), `0 < Re a₀` and `0 < Re w`,
@@ -156,20 +202,10 @@ theorem integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi {a₀ : ℂ} {a b
   have hzw : a.card = b.card → ‖z / w‖ < 1 := fun h' => by
     rw [norm_div, div_lt_one (norm_pos_iff.2 hw0)]
     exact (hz h').trans_le (re_le_norm w)
-  have hI := hasSum_integral_of_summable_integral_norm
-    (integrableOn_laplaceTerm ha₀ a b hw z) (summable_integral_norm_laplaceTerm h ha₀ hw hz)
-  rw [setIntegral_congr_fun measurableSet_Ioi
-    fun t ht => (hasSum_laplaceTerm a₀ h w z ht).tsum_eq] at hI
-  -- Termwise, `cₙ zⁿ Γ(a₀ + n) w^{−a₀−n} = Γ(a₀) w^{−a₀} (a₀)ₙ cₙ (z / w)ⁿ`.
-  refine hI.unique (((hasSum_regularizedHGFun_of_mem_eball
-    (mem_eball_radius_regularizedHGFunSeries_cons h hzw a₀)).mul_left
-      (Gamma a₀ * w ^ (-a₀))).congr_fun fun n => ?_)
-  simp only [laplaceTerm, integral_const_mul]
-  rw [integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos
-      (by simpa using add_pos_of_pos_of_nonneg ha₀ n.cast_nonneg) hw,
-    Gamma_add_natCast_eq_ascPochhammer_eval_mul (fun m => ne_neg_natCast_of_re_pos ha₀ m),
-    regularizedHGFunCoeff_cons_left, neg_add, cpow_add _ _ hw0, cpow_neg w n, cpow_natCast, div_pow]
-  ring
+  have hI := hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi h ha₀ hw
+    (summable_laplace_majorant h a₀.re hw hz)
+  exact hI.unique ((hasSum_regularizedHGFun_of_mem_eball
+    (mem_eball_radius_regularizedHGFunSeries_cons h hzw a₀)).mul_left (Gamma a₀ * w ^ (-a₀)))
 
 end TauCeti
 

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Convolution
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 
 /-!

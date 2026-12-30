@@ -71,6 +71,9 @@ step, the derivative 13.3.22 rewritten by one of the contiguous relations.
   `Complex.iteratedDeriv_cpow_mul_exp_neg_mul_kummerU` (13.3.28), with their first steps
   `Complex.hasDerivAt_mul_cpow_mul_kummerU` and its companions.
 
+The primitive below is adapted from B. Braams, `lean-DLMF`, `DLMF/Confluent/Integrals/Laplace.lean`
+(<https://github.com/bjbraams/lean-DLMF>), DLMF §13.10(i).
+
 ## References
 
 * NIST Digital Library of Mathematical Functions, 13.3.8–13.3.12, 13.3.14 and 13.3.22–13.3.28,
@@ -287,6 +290,15 @@ theorem hasDerivAt_kummerU (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   refine ((hasDerivAt_kummerULog a b (log z)).comp z (hasDerivAt_log hz)).congr_deriv ?_
   rw [exp_log hz₀, kummerU_def]
   field_simp
+
+/-- **A primitive of `U`** (DLMF 13.10.2): for `a ≠ 1`, the function `-U(a - 1, b - 1, ·)/(a - 1)`
+has derivative `U(a, b, z)` at every `z` in the slit plane, for every `b`. -/
+theorem hasDerivAt_neg_kummerU_sub_one_div {a : ℂ} (ha : a ≠ 1) (b : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => -kummerU (a - 1) (b - 1) w / (a - 1)) (kummerU a b z) z := by
+  have h := (hasDerivAt_kummerU (a - 1) (b - 1) hz).neg.div_const (a - 1)
+  rwa [sub_add_cancel, sub_add_cancel, neg_mul, neg_neg,
+    mul_div_cancel_left₀ _ (sub_ne_zero.2 ha)] at h
 
 /-- The derivative of Tricomi's function (DLMF 13.3.22), as a value of `deriv`. -/
 theorem deriv_kummerU (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
