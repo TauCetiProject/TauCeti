@@ -153,10 +153,12 @@ theorem xmax_def : f.xmax = sSup {x | f x ≠ ∞} := (rfl)
 theorem eventually_apply_ne_top_nhds_one : ∀ᶠ x in 𝓝 1, f x ≠ ∞ :=
   f.continuous.continuousAt.eventually_ne (by simp)
 
+@[simp]
 theorem xmin_lt_one : f.xmin < 1 := by
   obtain ⟨a, ha, hfa⟩ := f.eventually_apply_ne_top_nhds_one.exists_lt
   exact sInf_lt_iff.2 ⟨a, hfa, ha⟩
 
+@[simp]
 theorem one_lt_xmax : 1 < f.xmax := by
   obtain ⟨a, ha, hfa⟩ := f.eventually_apply_ne_top_nhds_one.exists_gt
   exact lt_sSup_iff.2 ⟨a, hfa, ha⟩

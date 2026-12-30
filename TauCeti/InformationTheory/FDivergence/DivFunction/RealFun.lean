@@ -84,6 +84,7 @@ theorem realFun_zero : (0 : DivFunction).realFun = 0 := by
   ext x
   simp [realFun_def]
 
+@[simp]
 theorem realFun_nonneg (x : ℝ) : 0 ≤ f.realFun x := ENNReal.toReal_nonneg
 
 @[simp]
@@ -242,10 +243,10 @@ theorem rightDeriv_nonneg {x : ℝ} (hx1 : 1 ≤ x) (hx : ENNReal.ofReal x < f.x
     0 ≤ f.rightDeriv x := by
   -- the real function has its minimum at `1`
   have h1 : 0 ≤ f.rightDeriv 1 := by
-    have h := hasDerivWithinAt_rightDeriv (f := f) (x := 1) (by simpa using f.one_mem_Ioo)
-    have hm : IsMinOn f.realFun (Ici 1) 1 := fun y _ ↦ by simpa using f.realFun_nonneg y
+    have h := hasDerivWithinAt_rightDeriv (f := f) (x := 1) (by simp)
+    have hm : IsMinOn f.realFun (Ici 1) 1 := fun y _ ↦ by simp
     exact hm.isLocalMinOn.hasDerivWithinAt_Ici_nonneg (hasDerivWithinAt_Ioi_iff_Ici.1 h)
-  exact h1.trans (f.monotoneOn_rightDeriv (by simpa using f.one_mem_Ioo)
+  exact h1.trans (f.monotoneOn_rightDeriv (by simp)
     ⟨f.xmin_lt_one.trans_le (ENNReal.one_le_ofReal.2 hx1), hx⟩ hx1)
 
 /-- **At finite arguments, a divergence function is the supremum of its supporting lines at rational
@@ -347,7 +348,7 @@ theorem apply_eq_zero_iff {a b : ℝ} (ha : a < 1) (hb : 1 < b)
   -- strict convexity excludes a second zero `z` of the real function in `(a, b)`
   have key {z : ℝ} (hz : z ∈ Ioo a b) (hfz : f (ENNReal.ofReal z) = 0) : z = 1 :=
     hf.eq_of_isMinOn (fun y _ ↦ by simp [realFun_def, hfz])
-      (fun y _ ↦ by simp [f.realFun_nonneg y]) hz ⟨ha, hb⟩
+      (fun y _ ↦ by simp) hz ⟨ha, hb⟩
   -- and `f` vanishes between `x` and `1`
   rcases lt_trichotomy x 1 with hx | hx | hx
   · obtain ⟨z, hz, hz1⟩ := exists_between (max_lt ha ((ENNReal.toReal_lt_of_lt_ofReal

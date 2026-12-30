@@ -41,6 +41,8 @@ if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
   derivatives, where `φ` is nonnegative at the point and just to the right of it.
 * `TauCeti.DivFunction.ofReal_realFun_eq_self`: a divergence function which is finite on `(0, ∞)`
   comes from its real function.
+* `TauCeti.DivFunction.ofReal_comp_ae_eq`: along a function `g` finite a.e., `ofReal φ` is a.e. the
+  positive part of `φ`.
 * `TauCeti.DivFunction.lintegral_ofReal_ne_top_iff_integrable`,
   `TauCeti.DivFunction.lintegral_ofReal_eq_ennrealOfReal_integral`: comparison with the Bochner
   integral.
@@ -151,7 +153,11 @@ section Integral
 
 variable {X : Type*} {mX : MeasurableSpace X} {ν : Measure X} {g : X → ℝ≥0∞}
 
-private theorem ofReal_comp_ae_eq (hg_top : ∀ᵐ x ∂ν, g x ≠ ∞)
+/-- Let `g` be finite a.e. If `φ` is continuous at `0` on the right, or if `g` is positive a.e.,
+then `ofReal φ ∘ g` is a.e. equal to the positive part of `φ ∘ g`. The hypothesis at `0` is needed
+since the value of `ofReal φ` at `0` is a limit, which is unrelated to `φ 0` in general. Neither
+measurability of `g` nor nonnegativity of `φ ∘ g` is assumed. -/
+theorem ofReal_comp_ae_eq (hg_top : ∀ᵐ x ∂ν, g x ≠ ∞)
     (hg0 : ∀ᵐ x ∂ν, g x = 0 → ContinuousWithinAt φ (Ioi 0) 0) :
     (fun x ↦ ofReal φ hφ h1 (g x)) =ᵐ[ν] fun x ↦ ENNReal.ofReal (φ (g x).toReal) := by
   filter_upwards [hg_top, hg0] with x hx hx0
