@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Staged.Race.Family
 public import TauCeti.Computability.SingleOracle.Stage.Relative
+import TauCeti.Computability.SingleOracle.Relative
 
 /-!
 # Racing a finite family of fixed-oracle programs
@@ -109,12 +110,9 @@ tuple of programs, the input and the stage. The tuple is supplied as a vector of
 theorem computableIn_raceFamilyStage_setAnswers (Z : Set ℕ) :
     ComputableIn {Z.oracle} fun p : List.Vector Code k × ℕ × ℕ =>
       raceFamilyStage (setAnswers Z) p.1.get p.2.1 p.2.2 := by
-  have hZ : ComputableIn {Z.oracle} (setAnswers Z) :=
-    (Primrec.option_some.computableIn.comp Z.computableIn_indicator).of_eq fun z =>
-      congrArg Part.some (setAnswers_apply Z z).symm
   have hf : ComputableIn₂ {Z.oracle} fun (p : List.Vector Code k × ℕ) s =>
       raceFamilyStage (setAnswers Z) p.1.get p.2 s :=
-    computableIn₂_raceFamilyStage (hZ.comp ComputableIn.snd)
+    computableIn₂_raceFamilyStage ((computableIn_setAnswers Z).comp ComputableIn.snd)
       (Primrec.vector_get.computableIn.comp
         ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd))
       ComputableIn.snd
