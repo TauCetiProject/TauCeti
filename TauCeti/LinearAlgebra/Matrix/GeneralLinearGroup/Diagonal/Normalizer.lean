@@ -48,6 +48,7 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   preserves its double coset for the image of `GL ι R → GL ι S`.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
+* `TauCeti.det_diagGL_mul_permutationGL`: the determinant of a monomial matrix.
 * `TauCeti.vecMul_permutationGL_mul_diagGL`: the row action of a permutation matrix times a
   diagonal matrix permutes and rescales the coordinates.
 * `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`,
@@ -355,6 +356,14 @@ theorem det_permutationGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] [De
       Units.map (Int.castRingHom R) (Equiv.Perm.sign σ) := by
   ext
   simp [permutationGL_coe, Matrix.det_permutation]
+
+/-- The determinant of a monomial matrix is the sign of its permutation times the product of its
+nonzero entries. -/
+theorem det_diagGL_mul_permutationGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (d : ι → Rˣ) (σ : Equiv.Perm ι) :
+    (GeneralLinearGroup.diagonal d * permutationGL σ).val.det =
+      (Equiv.Perm.sign σ : ℤ) * ∏ i, (d i : R) := by
+  simp [permutationGL_coe, Matrix.det_permutation, mul_comm]
 
 /-- Conjugating a diagonal matrix by a monomial matrix
 `GeneralLinearGroup.diagonal d * permutationGL σ` relabels its

@@ -25,7 +25,9 @@ congruence subgroup modulo an ideal `I` as `i < j ∨ a ∈ I`; this underlies t
 transvection criterion in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`. The same
 condition characterizes membership in the upper-triangular congruence subgroup
-(`TauCeti.transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff`).
+(`TauCeti.transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff`). If `I` lies in the Jacobson
+radical, a transvection at any position off the diagonal splits off from an element of this subgroup
+(`TauCeti.exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup`).
 
 Conjugating `x_{ij}(c)` by an upper-triangular matrix multiplies its `(i, j)` entry by a ratio of
 diagonal entries (`TauCeti.UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply_same`).
@@ -101,5 +103,22 @@ theorem transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff [CommRing R]
       ((transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff hij a).2 h)⟩
   simpa [coe_transvectionUnit_apply_same] using
     mem_upperTriangularCongruenceSubgroup_iff.1 h hgt
+
+/-- Let `I` be an ideal in the Jacobson radical and let `a ≠ b`. An element of the upper-triangular
+congruence subgroup modulo `I` is the product of an element of this subgroup whose entry at
+`(a, b)` vanishes and a transvection `x_{ab}(c)`. -/
+theorem exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup [CommRing R]
+    {I : Ideal R} (hI : I ≤ Ring.jacobson R) {a b : m} (hab : a ≠ b) {g : GL m R}
+    (hg : g ∈ upperTriangularCongruenceSubgroup m I) :
+    ∃ y ∈ upperTriangularCongruenceSubgroup m I, y a b = 0 ∧
+      ∃ c, g = y * transvectionUnit hab c := by
+  obtain ⟨e, he⟩ := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hI hg a
+  refine ⟨g * transvectionUnit hab (-(↑e⁻¹ * g a b)), mul_mem hg ?_, ?_, ↑e⁻¹ * g a b, ?_⟩
+  · refine (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff hab _).2 ?_
+    exact hab.lt_or_gt.imp_right fun h ↦ neg_mem
+      (Ideal.mul_mem_left _ _ (mem_upperTriangularCongruenceSubgroup_iff.1 hg h))
+  · rw [coe_mul_transvectionUnit_apply, ite_eq_left rfl, ← he]
+    simp
+  · rw [← transvectionUnit_inv, inv_mul_cancel_right]
 
 end TauCeti
