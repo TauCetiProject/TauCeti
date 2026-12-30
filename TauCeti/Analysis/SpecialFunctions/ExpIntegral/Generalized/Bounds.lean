@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Inequalities.Upper
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -28,8 +29,6 @@ for `p = n ∈ {1, 2, …}`):
 
 ## Main results
 
-* `TauCeti.expIntegralE_ofReal_eq_ofReal_integral`: for real `p` and `x > 0`, `E_p(x)` is the real
-  integral `∫₁^∞ e^{−xt} t^{−p} dt`.
 * `TauCeti.re_expIntegralE_ofReal_pos`, `TauCeti.re_expIntegralE_ofReal_lt_of_lt`: positivity and
   strict decrease in the order.
 * `TauCeti.re_expIntegralE_ofReal_bounds`: DLMF 8.19.19.
@@ -61,32 +60,20 @@ namespace TauCeti
 
 /-! ### The real integral and its consequences -/
 
-/-- For real `p` and `x > 0`, `E_p(x) = ∫₁^∞ e^{−xt} t^{−p} dt` is real. -/
-theorem expIntegralE_ofReal_eq_ofReal_integral (p : ℝ) {x : ℝ} (hx : 0 < x) :
-    expIntegralE p x = ((∫ t in Ioi (1 : ℝ), Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
-  have he : ∀ t ∈ Ioi (1 : ℝ),
-      cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (-(p : ℂ)) =
-        ((Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
-    intro t ht
-    rw [ofReal_mul, ofReal_exp, ofReal_cpow (zero_lt_one.trans ht).le]
-    push_cast
-    rfl
-  rw [expIntegralE_eq_integral _ (by simpa using hx), ← integral_complex_ofReal]
-  exact setIntegral_congr_fun measurableSet_Ioi he
-
 /-- The real part of `E_p(x)` for real `p` and `x > 0` is `∫₁^∞ e^{−xt} t^{−p} dt`. -/
 private theorem re_expIntegralE_ofReal (p : ℝ) {x : ℝ} (hx : 0 < x) :
     (expIntegralE p x).re = ∫ t in Ioi (1 : ℝ), Real.exp (-(x * t)) * t ^ (-p) := by
   rw [expIntegralE_ofReal_eq_ofReal_integral p hx, ofReal_re]
 
+/-- The real part of the defining incomplete Gamma product at positive real arguments. -/
+private theorem re_expIntegralE_ofReal_eq_rpow_mul (p : ℝ) {x : ℝ} (hx : 0 < x) :
+    (expIntegralE p x).re = x ^ (p - 1) * (upperIncompleteGamma ((1 - p : ℝ) : ℂ) x).re := by
+  rw [expIntegralE_def, ← re_ofReal_mul, ofReal_cpow hx.le, ofReal_sub, ofReal_sub, ofReal_one]
+
 /-- `E_p(x) > 0` for real `p` and `x > 0`. -/
 theorem re_expIntegralE_ofReal_pos (p : ℝ) {x : ℝ} (hx : 0 < x) : 0 < (expIntegralE p x).re := by
-  rw [re_expIntegralE_ofReal p hx]
-  refine setIntegral_pos_of_ae_pos (by simp) ?_
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht =>
-      mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos (zero_lt_one.trans ht) _))
-  simpa only [neg_mul, mul_comm (Real.exp _)] using
-    integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos (s := -p) zero_lt_one (Or.inl hx)
+  rw [re_expIntegralE_ofReal_eq_rpow_mul p hx]
+  exact mul_pos (Real.rpow_pos_of_pos hx _) (upperIncompleteGamma_ofReal_re_pos (1 - p) hx)
 
 /-- `E_p(x)` is strictly decreasing in the real order `p`, for `x > 0`. -/
 theorem re_expIntegralE_ofReal_lt_of_lt {p q : ℝ} (hpq : p < q) {x : ℝ} (hx : 0 < x) :
@@ -189,21 +176,19 @@ theorem re_expIntegralE_ofReal_bounds {p : ℝ} (hp : 0 ≤ p) {x : ℝ} (hx : 0
 /-- **DLMF 8.19.21**, lower bound: `1/(x + p) < e^x E_p(x)` for real `p > 0` and `x > 0`. -/
 theorem one_div_add_lt_exp_mul_re_expIntegralE_ofReal {p : ℝ} (hp : 0 < p) {x : ℝ} (hx : 0 < x) :
     1 / (x + p) < Real.exp x * (expIntegralE p x).re := by
-  have hr := re_expIntegralE_ofReal_add_one p hx
-  have hlt := re_expIntegralE_ofReal_lt_of_lt (lt_add_one p) hx
-  rw [ofReal_add, ofReal_one] at hlt
-  have he : Real.exp x * Real.exp (-x) = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  rw [div_lt_iff₀ (by linarith)]
-  nlinarith [mul_lt_mul_of_pos_left hlt hp, Real.exp_pos x]
+  have h := (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo
+    (a := 1 - p) (by linarith) hx).1
+  rw [sub_sub_cancel, show x + 1 - (1 - p) = x + p by ring,
+    show x ^ p = x ^ (p - 1) * x by rw [← Real.rpow_add_one hx.ne', sub_add_cancel]] at h
+  rw [re_expIntegralE_ofReal_eq_rpow_mul p hx, ← mul_lt_mul_iff_right₀ hx, ← mul_div_assoc, mul_one]
+  exact h.trans_eq (by ring)
 
 /-- **DLMF 8.19.21**, upper bound: `e^x E_p(x) < 1/(x + p − 1)` for real `p` and `x` with
 `x + p > 1`. For `x ≤ 0` (then `p > 1`) the left side is the junk value `0`. -/
 theorem exp_mul_re_expIntegralE_ofReal_lt_one_div {p x : ℝ} (hxp : 0 < x + p - 1) :
     Real.exp x * (expIntegralE p x).re < 1 / (x + p - 1) := by
-  rcases lt_trichotomy x 0 with hx | rfl | hx
-  · rw [expIntegralE_ofReal_of_neg (by rw [ofReal_re]; linarith) hx, zero_re, mul_zero]
-    exact one_div_pos.2 hxp
-  · rw [ofReal_zero, expIntegralE_zero_right, zero_re, mul_zero]
+  rcases le_or_gt x 0 with hx | hx
+  · rw [expIntegralE_ofReal_of_nonpos (by rw [ofReal_re]; linarith) hx, zero_re, mul_zero]
     exact one_div_pos.2 hxp
   have hu := add_sub_one_mul_re_expIntegralE_ofReal_lt p hx
   have he : Real.exp x * Real.exp (-x) = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]

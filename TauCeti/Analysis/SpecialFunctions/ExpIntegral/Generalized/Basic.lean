@@ -27,7 +27,7 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
   at `z = 0` it takes the value `0` for every `p`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
   `Re p > 1`, and on the negative real axis it takes the junk value `0` for `Re p ≥ 1`
-  (`TauCeti.expIntegralE_ofReal_of_neg`).
+  (`TauCeti.expIntegralE_ofReal_of_nonpos`).
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
 
@@ -38,6 +38,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.expIntegralE_eq_integral`: DLMF 8.19.3, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt` for
   `Re z > 0`, and `TauCeti.expIntegralE_eq_exp_neg_mul_kummerLaplace`, its continuation to
   `slitPlane` by rotating the ray;
+* `TauCeti.expIntegralE_ofReal_eq_ofReal_integral`: for real `p` and `x > 0`, `E_p(x)` is the real
+  integral `∫₁^∞ e^{−xt} t^{−p} dt`.
 * `TauCeti.expIntegralE_eq_mul_integral_div_one_add`: DLMF 8.19.4 (equivalently 2.11.5),
   `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt` for `Re z > 0`, `Re p > 0`;
 * `TauCeti.exists_norm_expIntegralE_le`: `‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for `Re z > 0`,
@@ -70,7 +72,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
 * `TauCeti.norm_expIntegralE_one_le_exp_div_abs_im`: `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|` off the real
   axis.
-* `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
+* `TauCeti.tendsto_expIntegralE_one_mul_add`: `E₁(a (t + b)) → 0` as `t → +∞` for `Re a ≥ 0` and
+  `a ≠ 0`, with the case `E₁(x) → 0` as `x → +∞`, `TauCeti.tendsto_expIntegralE_one_atTop`.
 
 The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
 for `z` on the closed negative real axis these are junk values.
@@ -160,6 +163,19 @@ theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
   refine mul_left_cancel₀ (cpow_ne_zero_iff.2 (Or.inl hz0) : z ^ (1 - p) ≠ 0) ?_
   rw [cpow_one_sub_mul_expIntegralE p hz0,
     upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one _ hz, sub_sub_cancel_left]
+
+/-- For real `p` and `x > 0`, `E_p(x) = ∫₁^∞ e^{−xt} t^{−p} dt` is real. -/
+theorem expIntegralE_ofReal_eq_ofReal_integral (p : ℝ) {x : ℝ} (hx : 0 < x) :
+    expIntegralE p x = ((∫ t in Ioi (1 : ℝ), Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
+  have he : ∀ t ∈ Ioi (1 : ℝ),
+      cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (-(p : ℂ)) =
+        ((Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
+    intro t ht
+    rw [ofReal_mul, ofReal_exp, ofReal_cpow (zero_lt_one.trans ht).le]
+    push_cast
+    rfl
+  rw [expIntegralE_eq_integral _ (by simpa using hx), ← integral_complex_ofReal]
+  exact setIntegral_congr_fun measurableSet_Ioi he
 
 /-- **DLMF 8.19.4** (equivalently DLMF 2.11.5): for `Re z > 0` and `Re p > 0`,
 `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. This is DLMF 8.6.4
@@ -419,6 +435,18 @@ theorem expIntegralELog_one_left (w : ℂ) :
     expIntegralELog 1 w = upperIncompleteGammaLog 0 w := by
   rw [expIntegralELog_def, sub_self, zero_mul, Complex.exp_zero, one_mul]
 
+/-- The junk value `E_p(x) = 0` for `Re p ≥ 1` and `x ≤ 0`: the ray integral defining
+`Γ(1 − p, x)` diverges at `t = −x`, so its Bochner integral is zero. -/
+theorem expIntegralE_ofReal_of_nonpos {p : ℂ} {x : ℝ} (hp : 1 ≤ p.re) (hx : x ≤ 0) :
+    expIntegralE p x = 0 := by
+  rw [expIntegralE_ofReal, integral_undef, mul_zero]
+  intro h
+  have h0 := IntegrableOn.mono_set h (Ioi_subset_Ioi hx)
+  have hs := (integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff
+    (s := -p) 0 one_mem_slitPlane).mp (by simpa using h0)
+  simp only [neg_re] at hs
+  exact (not_lt_of_ge (neg_le_neg hp)) hs
+
 /-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
 limit of `E_p` at `0`, not its value there. -/
 @[simp]
@@ -426,33 +454,7 @@ theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   rcases ne_or_eq p 1 with hp | rfl
   -- For `p ≠ 1`, the factor `0^{p−1}` vanishes.
   · rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
-  -- For `p = 1`, the ray integral defining `Γ(0, 0)` diverges, so its Bochner integral is zero.
-  rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
-  -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
-  intro h
-  refine (intervalIntegrable_inv_iff (a := (0 : ℝ)) (b := 1)).not.2 (by simp) ?_
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine ((h.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)).norm.const_mul
-    (Real.exp 1)).mono' (by fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
-  have hexp : 1 ≤ Real.exp 1 * Real.exp (-t) := by
-    rw [← Real.exp_add]
-    exact Real.one_le_exp (by linarith)
-  simp only [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_real, norm_exp, neg_re,
-    ofReal_re, Real.norm_of_nonneg ht0.le]
-  nlinarith [inv_nonneg.2 ht0.le]
-
-/-- The junk value `E_p(x) = 0` for `Re p ≥ 1` and `x < 0`: the ray integral defining
-`Γ(1 − p, x)` diverges at `t = −x`, so its Bochner integral is zero. -/
-theorem expIntegralE_ofReal_of_neg {p : ℂ} {x : ℝ} (hp : 1 ≤ p.re) (hx : x < 0) :
-    expIntegralE p x = 0 := by
-  rw [expIntegralE_ofReal, integral_undef, mul_zero]
-  intro h
-  have h0 := IntegrableOn.mono_set h (Ioi_subset_Ioi hx.le)
-  have hs := (integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff
-    (s := -p) 0 one_mem_slitPlane).mp (by simpa using h0)
-  simp only [neg_re] at hs
-  exact (not_lt_of_ge (neg_le_neg hp)) hs
+  simpa using expIntegralE_ofReal_of_nonpos (p := 1) (x := 0) (by simp) le_rfl
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]
@@ -535,16 +537,36 @@ theorem expIntegralE_one_conj (z : ℂ) : expIntegralE 1 (conj z) = conj (expInt
   simp only [expIntegralE_one_eq_integral, ← integral_conj, map_div₀, ← Complex.exp_conj, map_neg,
     map_add, Complex.conj_ofReal]
 
+/-- `E₁(a (t + b)) → 0` as `t → ∞`, for `Re a ≥ 0` and `a ≠ 0`. -/
+theorem tendsto_expIntegralE_one_mul_add {a : ℂ} (ha0 : a ≠ 0) (ha : 0 ≤ a.re) (b : ℂ) :
+    Tendsto (fun t : ℝ ↦ expIntegralE 1 (a * (t + b))) atTop (𝓝 0) := by
+  have hre (t : ℝ) : (a * (t + b)).re = a.re * t + (a * b).re := by simp [mul_add]
+  have him (t : ℝ) : (a * (t + b)).im = a.im * t + (a * b).im := by simp [mul_add]
+  rcases ha.eq_or_lt with h0 | hpos
+  · -- `Re (a (t + b))` is constant and `|Im (a (t + b))| → ∞`
+    have him0 : a.im ≠ 0 := fun h ↦ ha0 (Complex.ext h0.symm h)
+    have hlim : Tendsto (fun t : ℝ ↦ |(a * (t + b)).im|) atTop atTop := by
+      simp only [him]
+      rcases him0.lt_or_gt with h | h
+      · exact tendsto_abs_atBot_atTop.comp
+          (tendsto_atBot_add_const_right _ _ (tendsto_id.const_mul_atTop_of_neg h))
+      · exact tendsto_abs_atTop_atTop.comp
+          (tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop h))
+    refine squeeze_zero_norm' ?_ (hlim.const_div_atTop (Real.exp (-(a * b).re)))
+    filter_upwards [hlim.eventually_gt_atTop 0] with t ht
+    simpa [hre, ← h0] using norm_expIntegralE_one_le_exp_div_abs_im (abs_pos.1 ht)
+  · -- `Re (a (t + b)) → ∞`
+    have hlim : Tendsto (fun t : ℝ ↦ (a * (t + b)).re) atTop atTop := by
+      simp only [hre]
+      exact tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop hpos)
+    refine squeeze_zero_norm' ?_ hlim.inv_tendsto_atTop
+    filter_upwards [hlim.eventually_gt_atTop 0] with t ht
+    exact (norm_expIntegralE_one_le ht.le).trans
+      (inv_anti₀ ht (Complex.re_le_norm _))
+
 /-- `E₁(x) → 0` as `x → +∞` along the real axis. -/
 theorem tendsto_expIntegralE_one_atTop :
     Tendsto (fun x : ℝ ↦ expIntegralE 1 x) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ Real.tendsto_exp_neg_atTop_nhds_zero
-  filter_upwards [eventually_ge_atTop 1] with x hx
-  rw [expIntegralE_one_ofReal, Complex.norm_real, ← integral_exp_neg_Ioi x]
-  refine norm_integral_le_of_norm_le (integrableOn_exp_neg_Ioi x) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht1 : 1 ≤ t := hx.trans (le_of_lt ht)
-  rw [norm_div, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (by linarith)]
-  exact div_le_self (Real.exp_pos _).le ht1
+  simpa using tendsto_expIntegralE_one_mul_add one_ne_zero (by simp) 0
 
 end TauCeti

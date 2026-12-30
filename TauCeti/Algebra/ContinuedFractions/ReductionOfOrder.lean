@@ -52,10 +52,10 @@ Minimal solutions, the converse direction and Pincherle's theorem are in
 * `TauCeti.contFrac_convs_stable_of_partNum_eq_zero` — if `a_N = 0` with `N ≥ 1`, the convergent
   of any index `n ≥ N - 1` with `Bₙ ≠ 0` equals the one of index `N - 1`.
 * `TauCeti.contFrac_contsAux_mul_mul`, `TauCeti.contFrac_nums_mul_mul`,
-  `TauCeti.contFrac_dens_mul_mul`,
-  `TauCeti.contFrac_convs_mul_mul` — the equivalence transformation `aₙ ↦ cₙ₋₁ cₙ aₙ`,
-  `bₙ ↦ cₙ bₙ` (`c₀ = 1`) scales the continuants by `c₀ ⋯ cₙ₋₁` and preserves the convergent
-  of index `n` when `cₖ ≠ 0` for every `k ≤ n`.
+  `TauCeti.contFrac_dens_mul_mul`, `TauCeti.contFrac_convs_mul_mul` — under the transformation
+  `aₙ ↦ cₙ₋₁ cₙ aₙ`, `bₙ ↦ cₙ bₙ`, the factors for `contsAux n` are `c₀ ⋯ cₙ₋₁` and `c₁ ⋯ cₙ₋₁`.
+  Thus `Aₙ` scales by `c₀ ⋯ cₙ`, `Bₙ` by `c₁ ⋯ cₙ`, and the convergent by `c₀` when
+  `c₁, …, cₙ` are nonzero.
 * `TauCeti.casoratian_of_recurrence`, `TauCeti.casoratian_contFrac_contsAux_b` — the Casoratian
   identities for general solutions and against the denominator continuants.
 * `TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum` — the reduction-of-order telescoping sum
@@ -313,55 +313,62 @@ theorem IsRecurrenceSolution.div_sub_div_eq_mul_sum {a b f u : ℕ → K}
   field_simp
   linear_combination hcas
 
-/-- **Equivalence transformation**, continuants: if `c₀ = 1`, multiplying each partial numerator
-`aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` multiplies the continuants `Aₙ₋₁` and
-`Bₙ₋₁` by `c₀ ⋯ cₙ₋₁`. -/
-theorem contFrac_contsAux_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) (n : ℕ) :
+/-- Scale a recurrence solution by successive products. The first factor is immaterial
+when the initial value vanishes, as it does for the denominator continuants. -/
+private theorem scaled_recurrence {R : Type*} [CommSemiring R] {a b c d f : ℕ → R}
+    (hf : IsRecurrenceSolution a b f)
+    (hd : ∀ n, 1 ≤ n → d (n + 1) = d n * c n) (h₀ : d 1 = d 0 * c 0 ∨ f 0 = 0) :
+    IsRecurrenceSolution (fun n => c (n - 1) * c n * a n) (fun n => c n * b n)
+      (fun n => d n * f n) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  have hprev : d n * f (n - 1) = d (n - 1) * c (n - 1) * f (n - 1) := by
+    rcases hn.eq_or_lt with rfl | h
+    · rcases h₀ with h | h <;> simp [h]
+    · rw [← hd _ (by omega : 1 ≤ n - 1), Nat.sub_add_cancel hn]
+  rw [hd n hn, isRecurrenceSolution_iff.1 hf n hn]
+  rw [mul_add, ← mul_assoc (d n * c n) (a n), mul_right_comm (d n * c n) (a n),
+    mul_right_comm (d n) (c n) (f (n - 1)), hprev]
+  ring
+
+/-- **Equivalence transformation**, continuants. Multiplying each partial numerator `aₙ` by
+`cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` scales `Aₙ₋₁` by `c₀ ⋯ cₙ₋₁` and
+`Bₙ₋₁` by `c₁ ⋯ cₙ₋₁`. -/
+theorem contFrac_contsAux_mul_mul {a b c : ℕ → K} (n : ℕ) :
     (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).contsAux n =
       ⟨(∏ k ∈ range n, c k) * ((contFrac a b).contsAux n).a,
-        (∏ k ∈ range n, c k) * ((contFrac a b).contsAux n).b⟩ := by
-  induction n using Nat.twoStepInduction with
-  | zero => simp
-  | one => simp [hc]
-  | more n ih0 ih1 =>
-    rw [GenContFract.contsAux_recurrence (contFrac_s_get? _ _ n) ih0 ih1,
-      GenContFract.contsAux_recurrence (contFrac_s_get? a b n) rfl rfl, Nat.add_sub_cancel]
-    simp only [prod_range_succ]
-    congr 1 <;> ring
+        (∏ k ∈ Ico 1 n, c k) * ((contFrac a b).contsAux n).b⟩ := by
+  have ha := scaled_recurrence (c := c) (d := fun m => ∏ k ∈ range m, c k)
+    (contFrac_contsAux_a_recurrence a b) (fun m _ => prod_range_succ c m) (Or.inl (by simp))
+  have hb := scaled_recurrence (c := c) (d := fun m => ∏ k ∈ Ico 1 m, c k)
+    (contFrac_contsAux_b_recurrence a b) (fun _ hm => prod_Ico_succ_top hm c) (Or.inr (by simp))
+  rw [eq_contsAux_of_recurrence ha n, eq_contsAux_of_recurrence hb n]
+  simp
 
-/-- The transformed numerator is scaled by `c₀ ⋯ cₙ`. Since the head is zero, this
-holds even when `c₀ ≠ 1`. -/
+/-- **Equivalence transformation**, numerators. Multiplying each partial numerator `aₙ` by
+`cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` scales `Aₙ` by `c₀ ⋯ cₙ` for any `c₀`. -/
 theorem contFrac_nums_mul_mul {a b c : ℕ → K} (n : ℕ) :
     (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).nums n =
       (∏ k ∈ range (n + 1), c k) * (contFrac a b).nums n := by
-  rw [contFrac_nums_eq, contFrac_nums_eq]
-  generalize n + 1 = m
-  induction m using Nat.twoStepInduction with
-  | zero => simp
-  | one => simp
-  | more m ih0 ih1 =>
-    rw [GenContFract.contsAux_recurrence (contFrac_s_get? _ _ m) rfl rfl,
-      GenContFract.contsAux_recurrence (contFrac_s_get? a b m) rfl rfl, Nat.add_sub_cancel]
-    simp only [ih0, ih1, prod_range_succ]
-    ring
+  rw [contFrac_nums_eq, contFrac_nums_eq, contFrac_contsAux_mul_mul]
 
-/-- **Equivalence transformation**, denominators: if `c₀ = 1`, multiplying each partial numerator
-`aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` multiplies the denominator `Bₙ` by
-`c₀ ⋯ cₙ`. -/
-theorem contFrac_dens_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) (n : ℕ) :
+/-- **Equivalence transformation**, denominators. Multiplying each partial numerator `aₙ` by
+`cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` scales `Bₙ` by `c₁ ⋯ cₙ`. -/
+theorem contFrac_dens_mul_mul {a b c : ℕ → K} (n : ℕ) :
     (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).dens n =
-      (∏ k ∈ range (n + 1), c k) * (contFrac a b).dens n := by
-  rw [contFrac_dens_eq, contFrac_dens_eq, contFrac_contsAux_mul_mul hc]
+      (∏ k ∈ Ico 1 (n + 1), c k) * (contFrac a b).dens n := by
+  rw [contFrac_dens_eq, contFrac_dens_eq, contFrac_contsAux_mul_mul]
 
-/-- **Equivalence transformation**, convergents: if `c₀ = 1` and no `cₙ` vanishes, multiplying
-each partial numerator `aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` leaves the
-convergent of index `n` unchanged. -/
-theorem contFrac_convs_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) {n : ℕ} (hc₀ : ∀ k ≤ n, c k ≠ 0) :
+/-- **Equivalence transformation**, convergents. Multiplying each partial numerator `aₙ` by
+`cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` scales convergent `n` by `c₀` provided
+`c₁, …, cₙ` are nonzero. -/
+theorem contFrac_convs_mul_mul {a b c : ℕ → K} {n : ℕ} (hc : ∀ k, 1 ≤ k → k ≤ n → c k ≠ 0) :
     (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).convs n =
-      (contFrac a b).convs n := by
-  rw [contFrac_convs_eq, contFrac_convs_eq, contFrac_contsAux_mul_mul hc]
-  exact mul_div_mul_left _ _
-    (prod_ne_zero_iff.2 fun k hk => hc₀ k (Nat.lt_succ_iff.1 (mem_range.1 hk)))
+      c 0 * (contFrac a b).convs n := by
+  have hp : (∏ k ∈ Ico 1 (n + 1), c k) ≠ 0 :=
+    prod_ne_zero_iff.2 fun k hk => hc k (mem_Ico.1 hk).1 (Nat.lt_succ_iff.1 (mem_Ico.1 hk).2)
+  rw [GenContFract.conv_eq_num_div_den, GenContFract.conv_eq_num_div_den,
+    contFrac_nums_mul_mul, contFrac_dens_mul_mul, prod_range_eq_mul_Ico c (Nat.succ_pos n),
+    mul_assoc, mul_div_assoc, mul_div_mul_left _ _ hp]
 
 end Field
 

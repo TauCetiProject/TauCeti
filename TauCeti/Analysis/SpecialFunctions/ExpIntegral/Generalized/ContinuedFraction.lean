@@ -30,12 +30,13 @@ the fraction converges for every `p`.
 
 * `TauCeti.expIntegralEContFracPartNum_one`, `TauCeti.expIntegralEContFracPartNum_two_mul_add_two`,
   `TauCeti.expIntegralEContFracPartNum_two_mul_add_three`: the values `1`, `p + k`, `k + 1`, and
-  `TauCeti.mul_upperIncompleteGammaContFracPartNum_one_sub`: they are `z` times the partial
-  numerators of Legendre's fraction at `a = 1 − p`.
+  `TauCeti.mul_upperIncompleteGammaContFracPartNum_one_sub`: for `z ≠ 0` they are `z` times the
+  partial numerators of Legendre's fraction at `a = 1 − p`.
 * `TauCeti.tendsto_convs_expIntegralE`, `TauCeti.tendsto_convs_expIntegralE_ofReal`: the continued
   fraction DLMF 8.19.17 on `slitPlane` for `p ∉ {0, −1, −2, …}`, and at `x > 0` for every `p`.
-* `TauCeti.contFrac_convs_expIntegralE_neg_natCast`: the finite identity at order `−m`.
-* `TauCeti.contFrac_dens_expIntegralE_neg_natCast` gives the denominator `z^{m+1}` at that index.
+* `TauCeti.contFrac_convs_expIntegralE_neg_natCast`: at order `−m`, convergent `2m + 1`
+  equals `e^z E_{−m}(z)` for every `z`.
+* `TauCeti.contFrac_dens_expIntegralE_neg_natCast` has denominator `z^{m+1}` at index `2m + 1`.
 
 ## References
 
@@ -89,8 +90,8 @@ theorem expIntegralEContFracPartNum_two_mul_add_three (p : ℂ) (k : ℕ) :
     expIntegralEContFracPartNum p (2 * k + 3) = k + 1 := by
   simp [expIntegralEContFracPartNum_def]
 
-/-- The partial numerators of DLMF 8.19.17 are `z` times those of Legendre's continued fraction
-for `z^{p−1} e^z Γ(1 − p, z)`. -/
+/-- For `z ≠ 0`, the partial numerators of DLMF 8.19.17 are `z` times those of Legendre's
+continued fraction for `z^{p−1} e^z Γ(1 − p, z)`. -/
 theorem mul_upperIncompleteGammaContFracPartNum_one_sub (p : ℂ) {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
     z * upperIncompleteGammaContFracPartNum (1 - p) z n = expIntegralEContFracPartNum p n := by
   rw [upperIncompleteGammaContFracPartNum_eq_mul_inv, expIntegralEContFracPartNum_def,
@@ -110,6 +111,7 @@ private theorem contFrac_expIntegralE_eq (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
   rw [Nat.add_sub_cancel, hc, mul_upperIncompleteGammaContFracPartNum_one_sub p hz]
 
 /-- At order `−m`, the denominator of convergent `2m + 1` is `z^{m+1}`. -/
+@[simp]
 theorem contFrac_dens_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
     (contFrac (expIntegralEContFracPartNum (-m)) fun n => if Odd n then z else 1).dens
       (2 * m + 1) = z ^ (m + 1) := by
@@ -123,13 +125,14 @@ theorem contFrac_dens_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
       rw [Nat.mul_succ, GenContFract.contsAux_recurrence (contFrac_s_get? a _ (2 * m + 2)) rfl rfl]
       simp [ih, Nat.odd_add_one]
   rw [contFrac_expIntegralE_eq _ hz,
-    contFrac_dens_mul_mul (b := fun _ => 1) (c := fun n => if Odd n then z else 1) (by simp),
+    contFrac_dens_mul_mul (b := fun _ => 1) (c := fun n => if Odd n then z else 1),
     sub_neg_eq_add, add_comm (1 : ℂ),
     contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one, mul_one]
   induction m with
-  | zero => simp [Finset.prod_range_succ]
+  | zero => simp
   | succ m ih =>
-    rw [Nat.mul_succ, Finset.prod_range_succ, Finset.prod_range_succ, pow_succ _ (m + 1)]
+    rw [Nat.mul_succ, Finset.prod_Ico_succ_top (by omega),
+      Finset.prod_Ico_succ_top (by omega), pow_succ _ (m + 1)]
     simp [ih, Nat.odd_add_one]
 
 /-- **DLMF 8.19.17** at order `−m`. For every `z`, the convergent of index `2m + 1`
@@ -140,10 +143,10 @@ theorem contFrac_convs_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
       (2 * m + 1) = cexp z * expIntegralE (-m) z := by
   by_cases hz : z = 0
   · subst z
-    simp [GenContFract.conv_eq_num_div_den, contFrac_dens_expIntegralE_neg_natCast]
+    simp [GenContFract.conv_eq_num_div_den]
   rw [contFrac_expIntegralE_eq _ hz,
     contFrac_convs_mul_mul (b := fun _ => 1) (c := fun n => if Odd n then z else 1)
-      (by simp) (fun k _ => by split_ifs <;> simp [hz]),
+      (fun k _ _ => by split_ifs <;> simp [hz]), ite_eq_right (by simp : ¬ Odd 0), one_mul,
     expIntegralE_def, sub_neg_eq_add, add_comm (1 : ℂ),
     contFrac_convs_upperIncompleteGammaContFracPartNum_natCast_add_one, neg_add, sub_eq_add_neg]
   ring
@@ -168,11 +171,12 @@ private theorem tendsto_convs_expIntegralE_of_upperIncompleteGamma {p z : ℂ} (
   rw [contFrac_expIntegralE_eq p hz, ← hv]
   refine ⟨h.1.mono fun n hn => ?_, h.2.congr fun n => ?_⟩
   · have hd := contFrac_dens_mul_mul (a := upperIncompleteGammaContFracPartNum (1 - p) z)
-      (b := fun _ => 1) (c := fun n => if Odd n then z else 1) hc0 n
+      (b := fun _ => 1) (c := fun n => if Odd n then z else 1) n
     rw [hd]
     exact mul_ne_zero (Finset.prod_ne_zero_iff.2 fun k _ => hc k) hn
-  · exact (contFrac_convs_mul_mul (a := upperIncompleteGammaContFracPartNum (1 - p) z)
-      (b := fun _ => 1) (c := fun n => if Odd n then z else 1) hc0 fun k _ => hc k).symm
+  · simpa only [hc0, one_mul] using
+      (contFrac_convs_mul_mul (a := upperIncompleteGammaContFracPartNum (1 - p) z)
+        (b := fun _ => 1) (c := fun n => if Odd n then z else 1) (n := n) fun k _ _ => hc k).symm
 
 /-- **DLMF 8.19.17**: for `z ∈ slitPlane` and `p ∉ {0, −1, −2, …}`, the continued fraction
 `1/(z + p/(1 + 1/(z + (p + 1)/(1 + 2/(z + ⋯)))))` has eventually nonzero denominators, and its

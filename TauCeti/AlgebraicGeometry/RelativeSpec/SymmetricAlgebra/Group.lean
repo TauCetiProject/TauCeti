@@ -65,7 +65,7 @@ these are the linear functionals `q^* F ⟶ 𝒪_T`. -/
 -- exposed so that its groups are seen to be groups of module maps `F ⟶ q_* 𝒪_T`
 @[expose]
 def linearFunctionalsPresheaf : (QuasicoherentSheaf X)ᵒᵖ ⥤ (Over X)ᵒᵖ ⥤ AddCommGrpCat.{u} :=
-  (ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules).op ⋙ preadditiveCoyoneda ⋙
+  (QuasicoherentSheaf.toModules X).op ⋙ preadditiveCoyoneda ⋙
     (Functor.whiskeringLeft _ _ _).obj (overFunctions X ⋙ CommMon.forget X.Modules)
 
 /-- The restriction maps of `linearFunctionalsPresheaf` compose a module map `F ⟶ q_* 𝒪_T` with
