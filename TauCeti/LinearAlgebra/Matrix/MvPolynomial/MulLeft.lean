@@ -93,30 +93,6 @@ theorem mvPolynomialMulLeft_X (z : Matrix m' m R) (p : m' × n) :
     mvPolynomialMulLeft z (X p) = ∑ a, C (z p.1 a) * X (a, p.2) := by
   simp [mvPolynomialMulLeft_def, Matrix.mul_apply]
 
-/-- In the chain rule for substituting `g * X`, differentiation with respect to the variable
-`X i` only uses derivatives of the input polynomial in column `i.2`. -/
-theorem pderiv_mvPolynomialMulLeft [Fintype m'] (g : Matrix m' m R) (i : m × n)
-    (q : MvPolynomial (m' × n) R) :
-    pderiv i (g.mvPolynomialMulLeft q) =
-      ∑ a, g a i.1 • g.mvPolynomialMulLeft (pderiv (a, i.2) q) := by
-  classical
-  induction q using MvPolynomial.induction_on with
-  | C r => simp
-  | add q r hq hr => simp [hq, hr, smul_add, Finset.sum_add_distrib]
-  | mul_X q j hq =>
-    -- Only the substituted variables in the differentiated column contribute.
-    have hX : pderiv i (g.mvPolynomialMulLeft (X j)) =
-        if j.2 = i.2 then C (g j.1 i.1) else 0 := by
-      by_cases h : j.2 = i.2 <;>
-        simp [mvPolynomialMulLeft_X, pderiv_X, Pi.single_apply, Prod.ext_iff, h, mul_ite]
-    simp only [map_mul, Derivation.leibniz, hq, map_add, smul_eq_mul, smul_add, hX,
-      Finset.sum_add_distrib, Finset.mul_sum]
-    congr 1
-    · by_cases h : j.2 = i.2 <;>
-        simp [pderiv_X, Pi.single_apply, Prod.ext_iff, h, eq_comm, smul_ite,
-          smul_eq_C_mul, mul_comm]
-    · exact Finset.sum_congr rfl fun a _ ↦ mul_smul_comm _ _ _
-
 /-- Evaluating `f (z * X)` at a matrix `Y` over an `R`-algebra evaluates `f` at `z * Y`. -/
 theorem aeval_mvPolynomialMulLeft {S : Type*} [CommSemiring S] [Algebra R S] (z : Matrix m' m R)
     (Y : Matrix m n S) (f : MvPolynomial (m' × n) R) :
@@ -346,13 +322,13 @@ namespace MvPolynomial
 
 open Matrix Finset
 
-/-- Partial derivative of a multi-place left matrix substitution `Matrix.prodMvPolynomialMulLeft z`
-along variable `⟨τ, a, j⟩`.
+/-- **Chain rule for multi-place left matrix multiplication**: the derivative of
+`Matrix.prodMvPolynomialMulLeft z q` in `X ⟨τ, a, j⟩` is the sum over rows `b` of
+`C (z τ b a)` times `Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ q)`; only place `τ` and
+column `j` contribute.
 
-Provenance: developed for the first-column coordinates port whose attribution is
-recorded in `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.FirstColsCoord`
-(grh-lean revision `72fead1`, Apache 2.0); moved here beside
-`Matrix.pderiv_mvPolynomialMulLeft` and the `Matrix.prodMvPolynomialMulLeft` family. -/
+Adapted from grh-lean revision `72fead1` (Apache 2.0); see the attribution in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.FirstColsCoord`. -/
 theorem pderiv_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
     [∀ τ, Fintype (m τ)] {R : Type*} [CommSemiring R] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
     (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) (τ : Φ) [Fintype (m' τ)] (a : m τ) (j : n τ) :
@@ -374,3 +350,26 @@ theorem pderiv_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
   · simp [e, pderiv_X, Pi.single_apply, mul_comm]
 
 end MvPolynomial
+
+namespace Matrix
+
+/-- In the chain rule for substituting `g * X`, differentiation with respect to the variable
+`X i` only uses derivatives of the input polynomial in column `i.2`. -/
+theorem pderiv_mvPolynomialMulLeft {R : Type*} [CommSemiring R] {m m' n : Type*}
+    [Fintype m] [Fintype m'] (g : Matrix m' m R) (i : m × n)
+    (q : MvPolynomial (m' × n) R) :
+    pderiv i (g.mvPolynomialMulLeft q) =
+      ∑ a, g a i.1 • g.mvPolynomialMulLeft (pderiv (a, i.2) q) := by
+  have hinj : Function.Injective (Sigma.mk (β := fun _ : Unit ↦ m × n) ()) :=
+    fun _ _ h ↦ by simpa using h
+  have hinj' : Function.Injective (Sigma.mk (β := fun _ : Unit ↦ m' × n) ()) :=
+    fun _ _ h ↦ by simpa using h
+  refine rename_injective _ hinj ?_
+  have h := pderiv_prodMvPolynomialMulLeft
+    (m := fun _ : Unit ↦ m) (m' := fun _ : Unit ↦ m') (n := fun _ : Unit ↦ n)
+    (fun _ ↦ g) (rename (Sigma.mk ()) q) () i.1 i.2
+  rw [prodMvPolynomialMulLeft_rename, pderiv_rename hinj] at h
+  simp only [pderiv_rename hinj', prodMvPolynomialMulLeft_rename] at h
+  simpa only [map_sum, map_smul, smul_eq_C_mul, map_mul, rename_C] using h
+
+end Matrix
