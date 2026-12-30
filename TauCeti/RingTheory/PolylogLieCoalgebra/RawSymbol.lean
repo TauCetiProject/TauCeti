@@ -257,8 +257,8 @@ end GroupWithZero
 
 section Reversal
 
-/-- Reversal on raw weight-four symbols: invert a single argument and swap double
-arguments. The sum of a symbol and its reversal is a correction in the facet identity. -/
+/-- Reversal inverts the argument of a raw weight-four single symbol and swaps the
+arguments of a double symbol. -/
 def weightFourReversal : RawPolylogSymbols F →ₗ[ℚ] RawPolylogSymbols F :=
   lift (fun x ↦ single x⁻¹) (fun x y ↦ double y x)
 

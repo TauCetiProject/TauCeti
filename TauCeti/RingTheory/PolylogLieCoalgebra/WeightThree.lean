@@ -133,7 +133,7 @@ theorem map_weightThreeGenericRelation (f : F →+* K) (x : Fin 6 → ℙ F (Fin
       weightThreeGenericRelation (f.mapProjective ∘ x) := by
   simp only [weightThreeGenericRelation, map_sub, map_sum, map_smul, map_weightThreeCyclicTerm,
     map_single₀ (f := (f : F →* K)) (map_zero f), sixPointRatio_mapProjective]
-  rfl
+  simp [Function.comp_def]
 
 end Generic
 
@@ -229,11 +229,12 @@ private theorem single_inv_of_infinite [Infinite F] (z : Fˣ) :
     PolylogPresentation.mk_single, sub_eq_zero] at h h'
   exact smul_right_injective _ (by norm_num : (4 : ℚ) ≠ 0) (h.symm.trans h')
 
-/-- Inversion of single symbols in the weight-three presentation, including over finite
-fields by specializing the identity on constant arguments over `F(t)`. -/
+/-- Single symbols are invariant under inversion in `L₃(F)` over every field `F`,
+including finite fields. Thus `S₃(z⁻¹) = S₃(z)` for every `z ∈ Fˣ`. -/
 @[simp]
 theorem single_inv (z : Fˣ) :
     (PolylogPresentation.single z⁻¹ : PolylogWeightThree F) = PolylogPresentation.single z := by
+  -- Specialize the identity for constant arguments over the infinite field F(t).
   let : Infinite (RatFunc F) := Infinite.of_injective _ (RatFunc.algebraMap_injective F)
   let f := ((RatFunc.C : F →+* RatFunc F) : F →* RatFunc F)
   have h := single_inv_of_infinite (Units.map f z)

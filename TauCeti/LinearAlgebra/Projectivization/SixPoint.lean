@@ -52,7 +52,7 @@ theorem sixPointRatio_mapProjective {K : Type*} [Field K] (f : F →+* K)
     sixPointRatio (f.mapProjective ∘ x) = f (sixPointRatio x) := by
   simp [sixPointRatio_def]
 
-/-- On six distinct points the argument of the single symbol is a unit. -/
+/-- The six-point function of six distinct points is nonzero. -/
 theorem sixPointRatio_ne_zero {x : Fin 6 → ℙ F (Fin 2 → F)} (hx : Injective x) :
     sixPointRatio x ≠ 0 := by
   rw [sixPointRatio_def]

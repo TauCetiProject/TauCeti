@@ -55,8 +55,12 @@ the map on raw symbols.
   `TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double`,
   `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_single` and
   `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_double`: the values on generators.
-* `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_double_swap`: the `Λ²B₂` component of
-  `δD₃₁(x, y) + δD₃₁(y, x)` vanishes.
+* `TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double_swap` and
+  `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_double_swap` show that swapping the
+  arguments of a double symbol negates both components of its cobracket.
+* `TauCeti.RawPolylogSymbols.weightFourCobracket_weightFourReversal` shows that reversal negates
+  the raw cobracket. In particular, `δ` vanishes on `S₄(x) + S₄(x⁻¹)` and
+  `D₃₁(x, y) + D₃₁(y, x)`.
 * `TauCeti.RawPolylogSymbols.weightFourCobracket_double_one_one`: `δD₃₁(1, 1) = 0`.
 * `TauCeti.RawPolylogSymbols.map_comp_weightFourCobracket`: the cobracket commutes with the maps
   induced by a field embedding.
