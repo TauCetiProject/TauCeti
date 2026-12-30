@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.ShortStrings
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Simple
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
 
@@ -170,23 +168,14 @@ theorem IsHighestWeightVector.loweringMap_surjective (hm : IsHighestWeightVector
   · rw [Submodule.mem_comap, homogeneousComponent_apply_of_mem_ne _ hm.mem hμ.symm]
     exact zero_mem _
   rintro _ ⟨x, rfl⟩
-  rw [Submodule.mem_comap, Algebra.lsmul_apply]
-  induction x using DirectSum.Decomposition.inductionOn G.piece with
-  | zero => simp
-  | @homogeneous ν x =>
-    have hx : specializedDividedF D k j 1 • (x : M) ∈ G.piece (ν - D.root j) := by
-      simpa using h.dividedF_smul_mem x.property j 1
-    by_cases hν : ν - D.root j = μ
-    · obtain rfl : ν = μ + D.root j := by rw [← hν, sub_add_cancel]
-      rw [hν] at hx
-      rw [homogeneousComponent_apply_of_mem _ hx]
-      exact ⟨_, ⟨DirectSum.lof k ι (fun j => G.piece (μ + D.root j)) j x, rfl⟩,
-        h.coe_loweringMap_lof j x⟩
-    · rw [homogeneousComponent_apply_of_mem_ne _ hx hν]
-      exact zero_mem _
-  | add x y hx hy =>
-    rw [smul_add, map_add]
-    exact add_mem hx hy
+  have hx := DirectSum.map_decompose_shift G.piece G.piece
+    (DistribSMul.toAddMonoidHom M (specializedDividedF D k j 1)) (fun ν => ν - D.root j)
+    sub_left_injective (fun ν y hy => by simpa using h.dividedF_smul_mem hy j 1) (μ + D.root j) x
+  dsimp only at hx
+  rw [add_sub_cancel_right] at hx
+  rw [Submodule.mem_comap, Algebra.lsmul_apply, homogeneousComponent_apply]
+  exact ⟨_, ⟨DirectSum.lof k ι (fun j => G.piece (μ + D.root j)) j
+    (DirectSum.decompose G.piece x (μ + D.root j)), rfl⟩, (h.coe_loweringMap_lof j _).trans hx⟩
 
 variable [IsSimpleModule (IntegralFormBaseChange D k) M]
 
