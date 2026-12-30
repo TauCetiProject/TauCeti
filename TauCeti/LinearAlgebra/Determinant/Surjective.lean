@@ -25,13 +25,46 @@ records how this identification interacts with the transports of determinant lin
 * `LinearMap.detLineEquivOfSurjective_detLineCongrOfEq`: the same for the identification of the
   determinant lines of equal maps. The transport along a commuting square is treated by
   `LinearMap.detLineEquivOfSurjective_detLineCongr` in `TauCeti.LinearAlgebra.Determinant.Line`.
+* `LinearMap.kerEquivDetLine`: the kernel of a surjective map is identified with its determinant
+  line when it has rank one, since a module of rank one is its own determinant line
+  (`TauCeti.detLineEquivOfFinrankEqOne`). So a nonzero kernel vector of such a map, for instance the
+  infinitesimal translation along a rigid trajectory, orients the map.
 
 These are the surjective counterparts of `LinearMap.detLineEquivOfBijective_detLineCongrKerCoker`.
 -/
 
 public section
 
+noncomputable section
+
 open Module TensorProduct
+
+namespace TauCeti
+
+variable {R : Type*} [CommRing R] {V W : Type*} [AddCommGroup V] [Module R V] [AddCommGroup W]
+  [Module R W]
+
+/-- A module of rank one is its own determinant line: the vector `v` goes to the exterior product
+of the one-term family `v`. -/
+def detLineEquivOfFinrankEqOne (h : finrank R V = 1) : V ≃ₗ[R] detLine R V :=
+  (exteriorPower.oneEquiv R V).symm.trans (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· V) h.symm))
+
+/-- In the exterior algebra, the element of the determinant line of a module of rank one given by
+`v` is the exterior product of the one-term family `v`. -/
+theorem coe_detLineEquivOfFinrankEqOne (h : finrank R V = 1) (v : V) :
+    (detLineEquivOfFinrankEqOne h v : ExteriorAlgebra R V) =
+      ExteriorAlgebra.ιMulti R 1 fun _ ↦ v := by
+  simp [detLineEquivOfFinrankEqOne, exteriorPower.oneEquiv_symm_apply]
+
+/-- Isomorphisms of modules of rank one are their own maps of determinant lines. -/
+@[simp]
+theorem detLineCongr_detLineEquivOfFinrankEqOne (hV : finrank R V = 1) (hW : finrank R W = 1)
+    (e : V ≃ₗ[R] W) (v : V) :
+    e.detLineCongr (detLineEquivOfFinrankEqOne hV v) = detLineEquivOfFinrankEqOne hW (e v) :=
+  Subtype.ext ((LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti e
+    (coe_detLineEquivOfFinrankEqOne hV v)).trans (coe_detLineEquivOfFinrankEqOne hW (e v)).symm)
+
+end TauCeti
 
 namespace LinearMap
 
@@ -91,5 +124,18 @@ theorem detLineCongrOfEq_detLineEquivOfSurjective_symm {g : M →ₗ[R] N}
         ((LinearEquiv.ofEq _ _ (congrArg ker h)).detLineCongr a) := by
   rw [LinearEquiv.eq_symm_apply, detLineEquivOfSurjective_detLineCongrOfEq hf hg,
     LinearEquiv.apply_symm_apply]
+
+/-- **The kernel of a surjective map, if of rank one, is its determinant line.** The vector `x` goes
+to the element of the determinant line given by the one-term exterior product of `x`. -/
+def kerEquivDetLine (hf : Function.Surjective f) (h : finrank R (ker f) = 1) :
+    ker f ≃ₗ[R] f.detLine :=
+  (TauCeti.detLineEquivOfFinrankEqOne h).trans (detLineEquivOfSurjective hf).symm
+
+/-- The element of the determinant line given by a kernel vector `x`, read through
+`LinearMap.detLineEquivOfSurjective`. -/
+theorem kerEquivDetLine_apply (hf : Function.Surjective f) (h : finrank R (ker f) = 1)
+    (x : ker f) : kerEquivDetLine hf h x =
+      (detLineEquivOfSurjective hf).symm (TauCeti.detLineEquivOfFinrankEqOne h x) :=
+  (rfl)
 
 end LinearMap
