@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Analysis.LaplaceTransform.BoundedVariation
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.TruncatedInversion
 import TauCeti.Topology.EMetricSpace.BoundedVariation.OneSidedLimits
 
 /-!
@@ -43,6 +44,8 @@ open scoped Topology
 
 namespace TauCeti
 
+variable {E : Type*} [NormedAddCommGroup E]
+
 /-- Near `-log x₀`, the map `u ↦ e^{-u}` sends left neighbourhoods to right neighbourhoods of
 `x₀`. -/
 private theorem tendsto_exp_neg_nhdsLT {x₀ : ℝ} (hx₀ : 0 < x₀) :
@@ -69,30 +72,18 @@ private theorem tendsto_exp_neg_nhdsGT {x₀ : ℝ} (hx₀ : 0 < x₀) :
 
 /-- Bounded variation of `f` near `x₀ > 0` gives bounded variation of `u ↦ f(e^{-u})` near
 `-log x₀`. -/
-private theorem exists_boundedVariationOn_comp_exp_neg {f : ℝ → ℂ} {x₀ δ : ℝ} (hx₀ : 0 < x₀)
+private theorem exists_boundedVariationOn_comp_exp_neg {f : ℝ → E} {x₀ δ : ℝ} (hx₀ : 0 < x₀)
     (hδ : 0 < δ) (hbv : BoundedVariationOn f (Icc (x₀ - δ) (x₀ + δ))) :
     ∃ δ' > 0, BoundedVariationOn (fun u ↦ f (Real.exp (-u)))
       (Icc (-Real.log x₀ - δ') (-Real.log x₀ + δ')) := by
-  -- a window around `-log x₀` that `u ↦ e^{-u}` maps into `[x₀ - δ, x₀ + δ]`
-  set δ' := Real.log ((x₀ + δ) / x₀)
-  have hδ' : 0 < δ' := Real.log_pos (by rw [one_lt_div hx₀]; linarith)
-  have hup : x₀ * Real.exp δ' = x₀ + δ := by
-    rw [Real.exp_log (by positivity)]
-    field_simp
-  have hlow : x₀ - δ ≤ x₀ * Real.exp (-δ') := by
-    rw [Real.exp_neg, Real.exp_log (by positivity), inv_div, ← mul_div_assoc,
-      le_div_iff₀ (by positivity)]
-    nlinarith
+  obtain ⟨δ', hδ', hwin⟩ := exists_pos_mapsTo_mul_exp_Icc x₀ hδ
   have hmaps : MapsTo (fun u ↦ Real.exp (-u)) (Icc (-Real.log x₀ - δ') (-Real.log x₀ + δ'))
-      (Icc (x₀ - δ) (x₀ + δ)) := by
-    intro u hu
-    have he (v : ℝ) : Real.exp (-(-Real.log x₀ + v)) = x₀ * Real.exp (-v) := by
-      rw [neg_add, neg_neg, Real.exp_add, Real.exp_log hx₀]
-    obtain ⟨v, hv, rfl⟩ : ∃ v ∈ Icc (-δ') δ', -Real.log x₀ + v = u :=
-      ⟨u + Real.log x₀, ⟨by linarith [hu.1], by linarith [hu.2]⟩, by ring⟩
-    simp only [he]
-    exact ⟨hlow.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hv.2]))
-      hx₀.le), hup ▸ mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hv.1])) hx₀.le⟩
+      (Icc (x₀ - δ) (x₀ + δ)) := fun u hu ↦ by
+    have he : x₀ * Real.exp (-(u + Real.log x₀)) = Real.exp (-u) := by
+      rw [neg_add, Real.exp_add, Real.exp_neg (Real.log x₀), Real.exp_log hx₀]
+      field_simp
+    have h := hwin (x := -(u + Real.log x₀)) ⟨by linarith [hu.2], by linarith [hu.1]⟩
+    simpa only [he] using h
   exact ⟨δ', hδ', ne_top_of_le_ne_top hbv <| eVariationOn.comp_le_of_antitoneOn f _
     (fun _ _ _ _ h ↦ Real.exp_le_exp.2 (neg_le_neg h)) hmaps⟩
 
@@ -100,38 +91,26 @@ private theorem exists_boundedVariationOn_comp_exp_neg {f : ℝ → ℂ} {x₀ �
 convergent on the line `Re s = σ` and has bounded variation near `x₀ > 0`, the symmetric
 truncations of its inverse Mellin integral converge to the mean of the one-sided limits of `f`
 at `x₀`. -/
-theorem tendsto_truncated_mellinInv_of_boundedVariationOn {f : ℝ → ℂ} {σ : ℝ}
-    (hf : MellinConvergent f σ) {x₀ δ : ℝ} (hx₀ : 0 < x₀) (hδ : 0 < δ)
+theorem tendsto_truncated_mellinInv_of_boundedVariationOn [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℝ → E} {σ : ℝ} (hf : MellinConvergent f σ) {x₀ δ : ℝ} (hx₀ : 0 < x₀) (hδ : 0 < δ)
     (hbv : BoundedVariationOn f (Icc (x₀ - δ) (x₀ + δ))) :
-    Tendsto (fun T : ℝ ↦ (1 / (2 * π) : ℂ) *
-        ∫ y in -T..T, (x₀ : ℂ) ^ (-((σ : ℂ) + y * I)) * mellin f ((σ : ℂ) + y * I))
-      atTop (𝓝 ((Function.leftLim f x₀ + Function.rightLim f x₀) / 2)) := by
+    Tendsto (fun T : ℝ ↦ (1 / (2 * π)) •
+        ∫ y in -T..T, (x₀ : ℂ) ^ (-(σ + y * I)) • mellin f (σ + y * I))
+      atTop (𝓝 ((2 : ℝ)⁻¹ • (Function.leftLim f x₀ + Function.rightLim f x₀))) := by
   obtain ⟨δ', hδ', hbvg⟩ := exists_boundedVariationOn_comp_exp_neg hx₀ hδ hbv
   -- left and right exchange under `u = -log t`
   have hleft : Function.leftLim (fun u ↦ f (Real.exp (-u))) (-Real.log x₀) =
       Function.rightLim f x₀ :=
-    leftLim_eq_of_tendsto ((hbv.tendsto_rightLim_of_mem_nhdsGT (mem_of_superset
-      (Ioo_mem_nhdsGT (lt_add_of_pos_right x₀ hδ))
-      (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left (by linarith))))).comp
-        (tendsto_exp_neg_nhdsLT hx₀))
+    leftLim_eq_of_tendsto ((hbv.tendsto_rightLim_of_mem_nhdsGT
+      (Icc_mem_nhdsGT_of_mem ⟨by linarith, by linarith⟩)).comp (tendsto_exp_neg_nhdsLT hx₀))
   have hright : Function.rightLim (fun u ↦ f (Real.exp (-u))) (-Real.log x₀) =
       Function.leftLim f x₀ :=
-    rightLim_eq_of_tendsto ((hbv.tendsto_leftLim_of_mem_nhdsLT (mem_of_superset
-      (Ioo_mem_nhdsLT (sub_lt_self x₀ hδ))
-      (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right (by linarith))))).comp
-        (tendsto_exp_neg_nhdsGT hx₀))
+    rightLim_eq_of_tendsto ((hbv.tendsto_leftLim_of_mem_nhdsLT
+      (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)).comp (tendsto_exp_neg_nhdsGT hx₀))
   -- the Laplace form for `g(u) = f(e^{-u})` at `u₀ = -log x₀`, with `c = σ`
-  have hg : Integrable fun u : ℝ ↦ (Real.exp (-σ * u) : ℂ) * f (Real.exp (-u)) := by
-    simpa [ofReal_exp, smul_eq_mul] using (mellinConvergent_iff_integrable_exp_smul f σ).mp hf
-  have H := tendsto_truncated_laplaceInv_of_boundedVariationOn hg hδ' hbvg
+  have H := tendsto_truncated_laplaceInv_of_boundedVariationOn
+    ((mellinConvergent_ofReal_iff_integrable_exp_smul f σ).mp hf) hδ' hbvg
   rw [hleft, hright, add_comm] at H
-  refine H.congr fun T ↦ ?_
-  congr 1
-  refine intervalIntegral.integral_congr fun y _ ↦ ?_
-  rw [mellin_eq_integral_exp_smul, mul_comm, cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx₀.ne'),
-    ← ofReal_log hx₀.le]
-  simp only [smul_eq_mul, neg_mul]
-  push_cast
-  ring_nf
+  simpa only [cpow_neg_smul_mellin_eq f hx₀] using H
 
 end TauCeti

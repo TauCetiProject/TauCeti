@@ -10,9 +10,11 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.MeasureTheory.VectorMeasure.IntegrationByParts
 import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
+import TauCeti.MeasureTheory.VectorMeasure.Primitive
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Integrals against functions of bounded variation
@@ -36,32 +38,6 @@ namespace BoundedVariationOn
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : ℝ → E} {k : ℝ → ℝ} {a b M : ℝ}
-
-/-- The Stieltjes measure on `(a, b]` of the primitive `x ↦ ∫_a^x k` of an integrable `k`,
-extended constantly outside `[a, b]`, is Lebesgue measure on `(a, b]` with density `k`. -/
-private theorem vectorMeasure_restrict_IccExtend_primitive (hab : a ≤ b)
-    (hk : IntervalIntegrable k volume a b)
-    (hK : BoundedVariationOn (IccExtend hab ((fun x ↦ ∫ t in a..x, k t) ∘ Subtype.val)) univ) :
-    hK.vectorMeasure.restrict (Ioc a b) = (volume.restrict (Ioc a b)).withDensityᵥ k := by
-  have hKac : AbsolutelyContinuousOnInterval (fun x ↦ ∫ t in a..x, k t) a b :=
-    hk.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
-  have hKbv : BoundedVariationOn (fun x ↦ ∫ t in a..x, k t) (Icc a b) := by
-    simpa only [uIcc_of_le hab] using hKac.boundedVariationOn
-  have hKc : ContinuousOn (fun x ↦ ∫ t in a..x, k t) (Icc a b) := by
-    simpa only [uIcc_of_le hab] using hKac.continuousOn
-  have hka : IntegrableOn k (Ioc a b) := (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hk
-  have h1 : hK.vectorMeasure.restrict (Ioc a b) = hKbv.vectorMeasureIcc hab := by
-    rw [vectorMeasureIcc_def, stieltjesMeasure_eq_vectorMeasure]
-  rw [h1]
-  symm
-  refine (hKbv.eq_vectorMeasureIcc_iff hab (fun x hx ↦ (hKc x hx).mono
-    (Icc_subset_Icc_left hx.1)) _).2 ⟨?_, fun x hx ↦ ?_⟩
-  · rw [restrict_withDensityᵥ hka measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
-      inter_self]
-  · rw [withDensityᵥ_apply hka measurableSet_Ioc,
-      Measure.restrict_restrict_of_subset (Ioc_subset_Ioc_right hx.2),
-      ← intervalIntegral.integral_of_le hx.1]
-    simp
 
 /-- Integrating the left limits of a function of bounded variation against Lebesgue measure with
 density `k` on `(a, b]` is the Lebesgue integral of `k f`. -/
@@ -104,16 +80,21 @@ private theorem exists_intervalIntegral_smul_eq [CompleteSpace E] (hab : a ≤ b
     hk.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
   set K' := IccExtend hab (K ∘ Subtype.val)
   set f' := IccExtend hab (f ∘ Subtype.val)
-  have hK' : BoundedVariationOn K' univ := (TauCeti.boundedVariationOn_IccExtend_iff hab).2
-    (by simpa only [uIcc_of_le hab] using hKac.boundedVariationOn)
+  have hKbv : BoundedVariationOn K (Icc a b) := by
+    simpa only [uIcc_of_le hab] using hKac.boundedVariationOn
+  have hK' : BoundedVariationOn K' univ := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hKbv
   have hf' : BoundedVariationOn f' univ := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
   have hK'c : Continuous K' := (by simpa only [uIcc_of_le hab] using hKac.continuousOn :
     ContinuousOn K (Icc a b)).domRestrict.Icc_extend'
   have hK'f : EqOn K' K (Icc a b) := fun x hx ↦ IccExtend_of_mem hab _ hx
-  have hf'bc : ContinuousWithinAt f' (Ici b) b := by
-    refine (continuousWithinAt_const (b := f b)).congr (fun x hx ↦ ?_) ?_
-    · exact (IccExtend_of_right_le hab _ hx).trans (by simp)
-    · exact (IccExtend_of_right_le hab _ le_rfl).trans (by simp)
+  have hf'bc : ContinuousWithinAt f' (Ici b) b :=
+    TauCeti.continuousWithinAt_IccExtend_Ici hab fun h ↦ (lt_irrefl _ h.2).elim
+  -- the Stieltjes measure of the primitive has density `k`
+  have hKm : hK'.vectorMeasure.restrict (Ioc a b) =
+      (volume.restrict (Ioc a b)).withDensityᵥ k := by
+    rw [← hKbv.vectorMeasureIcc_eq_withDensityᵥ hab
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hk) fun x _ ↦ by simp [K],
+      vectorMeasureIcc_def, stieltjesMeasure_eq_vectorMeasure]
   -- Mathlib's integration by parts for the two constant extensions
   have h := hK'.setIntegral_Ioc_rightLim_smul_vectorMeasure_eq_sub hf' hab
   have hKr (x : ℝ) : Function.rightLim K' x = K' x :=
@@ -123,7 +104,7 @@ private theorem exists_intervalIntegral_smul_eq [CompleteSpace E] (hab : a ≤ b
   rw [hf'bc.rightLim_eq, hK'f (right_mem_Icc.2 hab), hK'f (left_mem_Icc.2 hab), hfb,
     show K a = 0 from intervalIntegral.integral_same, zero_smul, sub_zero,
     VectorMeasure.setIntegral_congr_fun fun x hx ↦ hK'f (Ioc_subset_Icc_self hx),
-    vectorMeasure_restrict_IccExtend_primitive hab hk hK', integral_leftLim_withDensityᵥ hab hk hf']
+    hKm, integral_leftLim_withDensityᵥ hab hk hf']
     at h
   refine ⟨hf'.vectorMeasure, ?_, ?_⟩
   · rw [h]

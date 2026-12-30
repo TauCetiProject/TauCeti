@@ -80,20 +80,14 @@ theorem tendsto_truncated_laplaceInv_of_dini {g : ℝ → ℂ} {c : ℝ}
       atTop (𝓝 (g u₀)) := by
   have hh : Integrable fun u : ℝ ↦ Real.exp (-c * u) • g u := by
     simpa only [Complex.real_smul] using hg
-  -- Fourier inversion of `u ↦ e^{-cu} g(u)` at `u₀`, along the heights `T / 2π`
-  have hF := ((hh.tendsto_intervalIntegral_fourierInv_fourier (x := u₀) hδ
-    (intervalIntegrable_inv_smul_exp_mul_sub c hdini)).comp
-    (tendsto_id.atTop_div_const (by positivity : (0 : ℝ) < 2 * π))).const_smul
-      (Real.exp (c * u₀))
+  have hF := tendsto_truncated_laplaceInv_of_tendsto_fourierInv
+    (hh.tendsto_intervalIntegral_fourierInv_fourier (x := u₀) hδ
+      (intervalIntegrable_inv_smul_exp_mul_sub c hdini))
   rw [smul_smul, ← Real.exp_add, show c * u₀ + -c * u₀ = 0 by ring, Real.exp_zero,
     one_smul] at hF
   refine hF.congr fun T ↦ ?_
-  simp only [Function.comp_apply, id]
-  rw [← intervalIntegral_bilateralLaplace_eq_fourier, Complex.real_smul]
+  rw [Complex.real_smul]
   push_cast
-  congr 1
-  refine intervalIntegral.integral_congr fun y _ ↦ ?_
-  simp only [smul_eq_mul, neg_mul]
-  rw [mul_comm]
+  simp only [smul_eq_mul, neg_mul, mul_comm (cexp (((c : ℂ) + _ * I) * u₀))]
 
 end TauCeti

@@ -13,6 +13,8 @@ import Mathlib.Analysis.BoundedVariation
 import TauCeti.Analysis.BoundedVariation.OneDimensional.IntegrationByParts
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.RiemannLebesgue
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.OneSidedLimits
 
@@ -45,6 +47,11 @@ since the sine integral is bounded.
 * E. C. Titchmarsh, *Introduction to the Theory of Fourier Integrals*, Chapter I (Fourier's
   integral formula under Jordan's condition).
 * A. Zygmund, *Trigonometric Series*, Vol. I, Chapter II (the Dirichlet–Jordan test).
+* The reduction to the sinc kernel,
+  `MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral_sinc`, and the
+  treatment of its tail follow `TauCeti.Analysis.Fourier.Inversion`, which adapts the work of Robby
+  Sneiderman in
+  [PNT Laplace inversion](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/5754873e8dae73f3b50f8f2b7a4f0b15d4df58aa/PrimeNumberTheoremAnd/LaplaceInversion.lean).
 -/
 
 public section
@@ -53,46 +60,6 @@ open MeasureTheory Set Filter Real
 open scoped FourierTransform Topology
 
 variable {E : Type*} [NormedAddCommGroup E]
-
-/-- Away from `0`, the Dirichlet kernel `sin (T v) / v` agrees with the continuous function
-`T sinc (T v)`. -/
-private theorem sin_mul_div_eq_mul_sinc (T : ℝ) {v : ℝ} (hv : v ≠ 0) :
-    sin (T * v) / v = T * sinc (T * v) := by
-  rcases eq_or_ne T 0 with rfl | hT
-  · simp
-  rw [sinc_of_ne_zero (mul_ne_zero hT hv)]
-  field_simp
-
-private theorem intervalIntegrable_sin_mul_div_smul [NormedSpace ℝ E] {g : ℝ → E} {a b : ℝ}
-    (T : ℝ) (hg : IntervalIntegrable g volume a b) :
-    IntervalIntegrable (fun v ↦ (sin (T * v) / v) • g v) volume a b := by
-  refine (hg.continuousOn_smul (f := fun v ↦ T * sinc (T * v))
-    (by fun_prop : Continuous fun v ↦ T * sinc (T * v)).continuousOn).congr_ae ?_
-  filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ)))]
-    with v hv
-  rw [sin_mul_div_eq_mul_sinc T hv]
-
-/-- Replacing the value at `0` by the right limit `l` and subtracting `l` gives a function vanishing
-at `0` whose variation on `[0, η]` is that of `f` on `(0, η]`. -/
-private theorem eVariationOn_update_sub {g : ℝ → E} {η : ℝ} (hη : 0 < η) {l : E}
-    (hl : Tendsto g (𝓝[>] 0) (𝓝 l)) :
-    eVariationOn (fun v ↦ Function.update g 0 l v - l) (Icc 0 η) = eVariationOn g (Ioc 0 η) := by
-  set u : ℝ → E := fun v ↦ Function.update g 0 l v - l
-  have hIoc : Icc 0 η ∩ Ioi 0 = Ioc 0 η := by
-    ext x
-    simp only [mem_inter_iff, mem_Icc, mem_Ioi, mem_Ioc]
-    exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨h.1.le, h.2⟩, h.1⟩⟩
-  have hu (v : ℝ) (hv : 0 < v) : u v = g v - l := by simp [u, Function.update_of_ne hv.ne']
-  have hlim : Tendsto u (𝓝[Icc 0 η ∩ Ioi 0] 0) (𝓝 0) := by
-    rw [hIoc, nhdsWithin_Ioc_eq_nhdsGT hη]
-    refine (sub_self l ▸ hl.sub_const l).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with v hv using (hu v hv).symm
-  have hsplit := eVariationOn.eVariationOn_on_inter_Ici_eq_Ioi_add_edist
-    (by rw [hIoc, nhdsWithin_Ioc_eq_nhdsGT hη]; infer_instance) (left_mem_Icc.2 hη.le) hlim
-  rw [show Icc 0 η ∩ Ici 0 = Icc 0 η by ext; simp +contextual, hIoc] at hsplit
-  rw [hsplit, show u 0 = 0 by simp [u], edist_self, add_zero,
-    eVariationOn.eq_of_eqOn (f' := fun v ↦ g v - l) (fun v (hv : v ∈ Ioc 0 η) ↦ hu v hv.1)]
-  exact eVariationOn.comp_eq_of_edist_eq (g := fun x ↦ x - l) (fun _ _ _ _ ↦ edist_sub_right _ _ _)
 
 namespace BoundedVariationOn
 
@@ -108,29 +75,27 @@ theorem norm_integral_sin_mul_div_smul_sub_le [CompleteSpace E] {η : ℝ} (hη 
       4 * sineIntegral π * (eVariationOn f (Ioc 0 η)).toReal := by
   -- Compare `f` with `l` through `g`, which vanishes at `0` and varies as `f` does on `(0, η]`.
   set g : ℝ → E := fun v ↦ Function.update f 0 l v - l
-  have hgvar : eVariationOn g (Icc 0 η) = eVariationOn f (Ioc 0 η) := eVariationOn_update_sub hη hl
+  have hgvar : eVariationOn g (Icc 0 η) = eVariationOn f (Ioc 0 η) :=
+    (eVariationOn.comp_eq_of_edist_eq (g := fun x ↦ x - l) fun _ _ _ _ ↦
+      edist_sub_right _ _ _).trans (eVariationOn.update_Icc_eq_Ioc hη hl)
   have hg : BoundedVariationOn g (Icc 0 η) := by rwa [BoundedVariationOn, hgvar]
   have hgη : ‖g η‖ ≤ (eVariationOn f (Ioc 0 η)).toReal := by
     simpa [g, dist_eq_norm, hgvar] using hg.dist_le (right_mem_Icc.2 hη.le) (left_mem_Icc.2 hη.le)
-  have hk : IntervalIntegrable (fun v ↦ sin (T * v) / v) volume 0 η := by
-    simpa using intervalIntegrable_sin_mul_div_smul (g := fun _ ↦ (1 : ℝ)) (a := 0) (b := η) T
-      intervalIntegrable_const
   have heq : (∫ v in 0..η, (sin (T * v) / v) • f v) - sineIntegral (T * η) • l =
       ∫ v in 0..η, (sin (T * v) / v) • g v := by
     rw [show sineIntegral (T * η) • l = ∫ v in 0..η, (sin (T * v) / v) • l by
       rw [intervalIntegral.integral_smul_const, integral_sin_mul_div_eq_sub]; simp,
-      ← intervalIntegral.integral_sub _ (intervalIntegrable_sin_mul_div_smul (g := fun _ ↦ l) T
-        intervalIntegrable_const)]
+      ← intervalIntegral.integral_sub _ ((intervalIntegrable_const (c := l)).sin_mul_div_smul T)]
     · refine intervalIntegral.integral_congr_ae ?_
       filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with v hv _
       simp [g, Function.update_of_ne (show v ≠ 0 from hv), smul_sub]
-    · refine (intervalIntegrable_sin_mul_div_smul T (BoundedVariationOn.intervalIntegrable hg
-        (by rw [uIcc_of_le hη.le]))).add (intervalIntegrable_sin_mul_div_smul (g := fun _ ↦ l) T
-          intervalIntegrable_const) |>.congr_ae ?_
+    · refine ((BoundedVariationOn.intervalIntegrable hg
+        (by rw [uIcc_of_le hη.le])).sin_mul_div_smul T).add
+          ((intervalIntegrable_const (c := l)).sin_mul_div_smul T) |>.congr_ae ?_
       filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with v hv
       simp [g, Function.update_of_ne (show v ≠ 0 from hv), ← smul_add]
   rw [heq]
-  refine (hg.norm_intervalIntegral_smul_le hη.le hk
+  refine (hg.norm_intervalIntegral_smul_le hη.le (intervalIntegrable_sin_mul_div T 0 η)
     fun x _ ↦ abs_integral_sin_mul_div_le T 0 x).trans ?_
   rw [hgvar]
   have := sineIntegral_pi_nonneg
@@ -193,9 +158,9 @@ theorem tendsto_integral_sin_mul_div_smul [CompleteSpace E] {δ : ℝ} (hδ : 0 
       ∫ v in η..δ, sin (T * v) • (v⁻¹ • f v) :=
     intervalIntegral.integral_congr fun v _ ↦ by simp only [div_eq_mul_inv, mul_smul]
   rw [dist_eq_norm, ← intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_sin_mul_div_smul T (BoundedVariationOn.intervalIntegrable hf
-      (by rw [uIcc_of_le hη0.le]; exact Icc_subset_Icc_right hηδ)))
-    (intervalIntegrable_sin_mul_div_smul T hfi), hright,
+    ((BoundedVariationOn.intervalIntegrable hf
+      (by rw [uIcc_of_le hη0.le]; exact Icc_subset_Icc_right hηδ)).sin_mul_div_smul T)
+    (hfi.sin_mul_div_smul T), hright,
     show ∀ a b : E, a + b - (π / 2) • l =
       (a - sineIntegral (T * η) • l) + (sineIntegral (T * η) - π / 2) • l + b by
         intro a b; rw [sub_smul]; abel]
@@ -211,40 +176,21 @@ end BoundedVariationOn
 through `u ↦ f (x + u)` as `u → 0⁺`. -/
 private theorem BoundedVariationOn.tendsto_comp_add_rightLim [CompleteSpace E] {f : ℝ → E}
     {x δ : ℝ} (hδ : 0 < δ) (hf : BoundedVariationOn f (Icc (x - δ) (x + δ))) :
-    Tendsto (fun u ↦ f (x + u)) (𝓝[>] 0) (𝓝 (Function.rightLim f x)) := by
-  refine (hf.tendsto_rightLim_of_mem_nhdsGT (mem_of_superset (Ioo_mem_nhdsGT
-    (lt_add_of_pos_right x hδ)) (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left
-      (by linarith))))).comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-  · have h := (tendsto_const_nhds (x := x)).add (tendsto_id (x := 𝓝[>] (0 : ℝ)) |>.mono_right
-      nhdsWithin_le_nhds)
-    rwa [add_zero] at h
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    exact lt_add_of_pos_right x hu
+    Tendsto (fun u ↦ f (x + u)) (𝓝[>] 0) (𝓝 (Function.rightLim f x)) :=
+  (hf.tendsto_rightLim_of_mem_nhdsGT (Icc_mem_nhdsGT_of_mem ⟨by linarith, by linarith⟩)).comp
+    (TauCeti.tendsto_const_add_nhdsGT_zero x)
 
 /-- A function of bounded variation on `[x - δ, x + δ]` tends to its left limit at `x`, read
 through `u ↦ f (x - u)` as `u → 0⁺`. -/
 private theorem BoundedVariationOn.tendsto_comp_sub_leftLim [CompleteSpace E] {f : ℝ → E}
     {x δ : ℝ} (hδ : 0 < δ) (hf : BoundedVariationOn f (Icc (x - δ) (x + δ))) :
-    Tendsto (fun u ↦ f (x - u)) (𝓝[>] 0) (𝓝 (Function.leftLim f x)) := by
-  refine (hf.tendsto_leftLim_of_mem_nhdsLT (mem_of_superset (Ioo_mem_nhdsLT
-    (sub_lt_self x hδ)) (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right
-      (by linarith))))).comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-  · have h := (tendsto_const_nhds (x := x)).sub (tendsto_id (x := 𝓝[>] (0 : ℝ)) |>.mono_right
-      nhdsWithin_le_nhds)
-    rwa [sub_zero] at h
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    exact sub_lt_self x hu
+    Tendsto (fun u ↦ f (x - u)) (𝓝[>] 0) (𝓝 (Function.leftLim f x)) :=
+  (hf.tendsto_leftLim_of_mem_nhdsLT (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)).comp
+    (by rw [Tendsto, map_subLeft_nhdsGT, sub_zero] : Tendsto (x - ·) (𝓝[>] 0) (𝓝[<] x))
 
 section Kernel
 
 variable [NormedSpace ℝ E]
-
-/-- The sinc kernel is bounded, so it pairs with integrable functions. -/
-private theorem integrable_sinc_kernel_smul {f : ℝ → E} (hf : Integrable f) (x T : ℝ) :
-    Integrable fun u ↦ (2 * T * sinc (2 * π * T * u)) • f (x - u) := by
-  refine (hf.comp_sub_left x).bdd_smul (2 * |T|) (by fun_prop) (ae_of_all _ fun u ↦ ?_)
-  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_two]
-  exact mul_le_of_le_one_right (by positivity) (abs_sinc_le_one _)
 
 /-- On a symmetric window the sinc kernel folds onto `[0, δ]`, where it is `sin (2πTu) / (πu)`. -/
 private theorem intervalIntegral_sinc_kernel_smul {f : ℝ → E} (hf : Integrable f) (x T δ : ℝ) :
@@ -263,44 +209,29 @@ private theorem intervalIntegral_sinc_kernel_smul {f : ℝ → E} (hf : Integrab
     ← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu _
-  rw [sin_mul_div_eq_mul_sinc _ hu, ← smul_add, smul_smul]
+  rw [two_mul_mul_sinc_two_pi_mul hu, ← smul_add, smul_smul]
   congr 1
   field_simp
 
 /-- Off a window around `0`, the sinc-kernel integral tends to `0`, by the Riemann–Lebesgue
-lemma applied to `f (x - u) / (π u)`. -/
+lemma applied to `f (x - u) / u`. -/
 private theorem tendsto_setIntegral_compl_sinc_kernel_smul {f : ℝ → E} (hf : Integrable f)
     (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun T ↦ ∫ u in (Ioc (-δ) δ)ᶜ, (2 * T * sinc (2 * π * T * u)) • f (x - u))
       atTop (𝓝 0) := by
-  set q : ℝ → E := fun u ↦ (Ioc (-δ) δ)ᶜ.indicator (fun u ↦ (π * u)⁻¹) u • f (x - u)
-  have hq : Integrable q := by
-    refine (hf.comp_sub_left x).bdd_smul (π * δ)⁻¹
-      ((measurable_const.mul measurable_id).inv.indicator
-        measurableSet_Ioc.compl).aestronglyMeasurable (ae_of_all _ fun u ↦ ?_)
-    by_cases hu : u ∈ Ioc (-δ) δ
-    · simp only [hu, not_true_eq_false, not_false_eq_true, indicator_of_notMem, mem_compl_iff,
-        norm_zero]
-      positivity
-    rw [indicator_of_mem (show u ∈ (Ioc (-δ) δ)ᶜ from hu), norm_inv, norm_mul,
-      Real.norm_of_nonneg pi_pos.le, Real.norm_eq_abs]
-    have hδu : δ ≤ |u| := by
-      simp only [mem_Ioc, not_and_or, not_lt, not_le] at hu
-      rcases hu with hu | hu
-      · linarith [neg_le_abs u]
-      · exact hu.le.trans (le_abs_self u)
-    gcongr
-  refine (hq.tendsto_integral_sin_smul_atTop).congr fun T ↦ ?_
-  rw [← integral_indicator measurableSet_Ioc.compl]
+  have h := (((integrable_indicator_iff measurableSet_Ioc.compl).2
+    (hf.integrableOn_inv_smul_comp_sub_left x hδ)).tendsto_integral_sin_smul_atTop).const_smul π⁻¹
+  rw [smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  rw [← integral_smul, ← integral_indicator measurableSet_Ioc.compl]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   by_cases hu : u ∈ Ioc (-δ) δ
-  · simp [q, hu]
+  · simp [hu]
   have hu0 : u ≠ 0 := fun h ↦ hu (h ▸ ⟨by linarith, hδ.le⟩)
-  simp only [q, indicator_of_mem (show u ∈ (Ioc (-δ) δ)ᶜ from hu), smul_smul]
+  simp only [indicator_of_mem (show u ∈ (Ioc (-δ) δ)ᶜ from hu), smul_smul,
+    two_mul_mul_sinc_two_pi_mul hu0]
   congr 1
-  have h := sin_mul_div_eq_mul_sinc (2 * π * T) hu0
-  calc sin (2 * π * T * u) * (π * u)⁻¹ = π⁻¹ * (sin (2 * π * T * u) / u) := by field_simp
-    _ = _ := by rw [h]; field_simp
+  field_simp
 
 end Kernel
 
@@ -342,9 +273,9 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_
   rw [hf.intervalIntegral_fourierInv_fourier_eq_integral_sinc]
   simp_rw [hreal]
   rw [← integral_add_compl (s := Ioc (-δ) δ) measurableSet_Ioc
-      (integrable_sinc_kernel_smul hf x T),
+      (hf.sinc_kernel_smul_comp_sub_left x T),
     ← intervalIntegral.integral_of_le (by linarith), intervalIntegral_sinc_kernel_smul hf,
     Function.comp_apply, Function.comp_apply, ← intervalIntegral.integral_add
-      (intervalIntegrable_sin_mul_div_smul _ (hf.comp_add_left x).intervalIntegrable)
-      (intervalIntegrable_sin_mul_div_smul _ (hf.comp_sub_left x).intervalIntegrable)]
+      ((hf.comp_add_left x).intervalIntegrable.sin_mul_div_smul _)
+      ((hf.comp_sub_left x).intervalIntegrable.sin_mul_div_smul _)]
   simp only [smul_add]

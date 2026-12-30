@@ -51,16 +51,14 @@ namespace TauCeti
 integrable and `g` has bounded variation on `[u₀ - δ, u₀ + δ]` for some `δ > 0`, then the
 symmetric truncations of the inverse two-sided Laplace integral of `g` on the line `Re s = c`
 converge to the mean of the one-sided limits of `g` at `u₀`. -/
-theorem tendsto_truncated_laplaceInv_of_boundedVariationOn {g : ℝ → ℂ} {c : ℝ}
-    (hg : Integrable fun u : ℝ ↦ (Real.exp (-c * u) : ℂ) * g u) {u₀ δ : ℝ} (hδ : 0 < δ)
+theorem tendsto_truncated_laplaceInv_of_boundedVariationOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {g : ℝ → E} {c : ℝ}
+    (hg : Integrable fun u : ℝ ↦ Real.exp (-c * u) • g u) {u₀ δ : ℝ} (hδ : 0 < δ)
     (hbv : BoundedVariationOn g (Icc (u₀ - δ) (u₀ + δ))) :
-    Tendsto (fun T : ℝ ↦ (1 / (2 * π) : ℂ) *
-        ∫ y in -T..T, (∫ u : ℝ, cexp (-(((c : ℂ) + y * I) * u)) * g u) *
-          cexp (((c : ℂ) + y * I) * u₀))
-      atTop (𝓝 ((Function.leftLim g u₀ + Function.rightLim g u₀) / 2)) := by
+    Tendsto (fun T : ℝ ↦ (1 / (2 * π)) • ∫ y in -T..T, cexp ((c + y * I) * u₀) •
+        ∫ u : ℝ, cexp (-(c + y * I) * u) • g u)
+      atTop (𝓝 ((2 : ℝ)⁻¹ • (Function.leftLim g u₀ + Function.rightLim g u₀))) := by
   set w : ℝ → ℝ := fun u ↦ Real.exp (-c * u)
-  have hh : Integrable fun u : ℝ ↦ w u • g u := by
-    simpa only [Complex.real_smul] using hg
   have hw : BoundedVariationOn w (Icc (u₀ - δ) (u₀ + δ)) := by
     have := (show ContDiffOn ℝ 1 w (uIcc (u₀ - δ) (u₀ + δ)) by
       fun_prop).absolutelyContinuousOnInterval.boundedVariationOn
@@ -70,35 +68,17 @@ theorem tendsto_truncated_laplaceInv_of_boundedVariationOn {g : ℝ → ℂ} {c 
   have hwc : Continuous w := by fun_prop
   have hleft : Function.leftLim (fun u ↦ w u • g u) u₀ = w u₀ • Function.leftLim g u₀ :=
     leftLim_eq_of_tendsto (((hwc.tendsto u₀).mono_left nhdsWithin_le_nhds).smul
-      (hbv.tendsto_leftLim_of_mem_nhdsLT (mem_of_superset (Ioo_mem_nhdsLT (sub_lt_self u₀ hδ))
-        (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right (by linarith))))))
+      (hbv.tendsto_leftLim_of_mem_nhdsLT
+        (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)))
   have hright : Function.rightLim (fun u ↦ w u • g u) u₀ = w u₀ • Function.rightLim g u₀ :=
     rightLim_eq_of_tendsto (((hwc.tendsto u₀).mono_left nhdsWithin_le_nhds).smul
-      (hbv.tendsto_rightLim_of_mem_nhdsGT (mem_of_superset
-        (Ioo_mem_nhdsGT (lt_add_of_pos_right u₀ hδ))
-        (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left (by linarith))))))
-  -- Fourier inversion of `u ↦ e^{-cu} g(u)` at `u₀`, along the heights `T / 2π`
-  have hF := ((hh.tendsto_intervalIntegral_fourierInv_fourier_of_boundedVariationOn hδ
-    hbvh).comp (tendsto_id.atTop_div_const (by positivity : (0 : ℝ) < 2 * π))).const_smul
-      (Real.exp (c * u₀))
-  have hlim : Real.exp (c * u₀) • ((2 : ℝ)⁻¹ • (Function.leftLim (fun u ↦ w u • g u) u₀ +
-      Function.rightLim (fun u ↦ w u • g u) u₀)) =
-      (Function.leftLim g u₀ + Function.rightLim g u₀) / 2 := by
-    have hexp : Real.exp (c * u₀) * 2⁻¹ * w u₀ = 2⁻¹ := by
-      have h1 : Real.exp (c * u₀) * w u₀ = 1 := by
-        rw [← Real.exp_add, show c * u₀ + -c * u₀ = 0 by ring, Real.exp_zero]
-      rw [mul_right_comm, h1, one_mul]
-    rw [hleft, hright, ← smul_add, smul_smul, smul_smul, hexp, Complex.real_smul]
-    push_cast
-    ring
-  rw [hlim] at hF
-  refine hF.congr fun T ↦ ?_
-  simp only [Function.comp_apply, id]
-  rw [← intervalIntegral_bilateralLaplace_eq_fourier, Complex.real_smul]
-  push_cast
-  congr 1
-  refine intervalIntegral.integral_congr fun y _ ↦ ?_
-  simp only [smul_eq_mul, neg_mul]
-  rw [mul_comm]
+      (hbv.tendsto_rightLim_of_mem_nhdsGT
+        (Icc_mem_nhdsGT_of_mem ⟨by linarith, by linarith⟩)))
+  -- Fourier inversion of `u ↦ e^{-cu} g(u)` at `u₀`
+  have hF := tendsto_truncated_laplaceInv_of_tendsto_fourierInv
+    (hg.tendsto_intervalIntegral_fourierInv_fourier_of_boundedVariationOn hδ hbvh)
+  have hexp : Real.exp (c * u₀) * w u₀ = 1 := by
+    rw [← Real.exp_add, show c * u₀ + -c * u₀ = 0 by ring, Real.exp_zero]
+  rwa [hleft, hright, ← smul_add, smul_comm (2 : ℝ)⁻¹ (w u₀), smul_smul, hexp, one_smul] at hF
 
 end TauCeti
