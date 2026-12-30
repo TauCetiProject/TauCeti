@@ -13,6 +13,8 @@ public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.ModularLattice
 
+import TauCeti.Order.Chain
+
 
 /-!
 # The lattice of flats of a matroid
@@ -78,6 +80,8 @@ its lattice of flats.
   join exactly when finite bases of the two are disjoint with independent union.
 * `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
   only flat of rank zero, and the rank is subadditive on joins.
+* `Matroid.Flat.exists_isNonloop_forall_notMem`: a flat `G ≠ ⊥` has a nonloop lying in no flat of
+  a given finite chain strictly below `G`.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
   and the ranks read as natural numbers add up on a join whenever the extended ranks do.
@@ -524,6 +528,24 @@ instance instRankFinite [Finite M.Flat] : M.RankFinite := by
 /-- The lattice of flats of a finite matroid is locally finite. -/
 noncomputable instance instLocallyFiniteOrder [M.Finite] : LocallyFiniteOrder M.Flat :=
   .ofFiniteIcc fun _ _ ↦ Set.toFinite _
+
+/-- For a finite chain `C` of flats and a flat `G ≠ ⊥`, some nonloop of `G` lies in no flat of `C`
+strictly below `G`. -/
+theorem exists_isNonloop_forall_notMem {C : Finset M.Flat}
+    (hC : IsChain (· ≤ ·) (C : Set M.Flat)) {G : M.Flat} (hG : G ≠ ⊥) :
+    ∃ i ∈ G, M.IsNonloop i ∧ ∀ F ∈ C, F < G → i ∉ F := by
+  -- Take an element of `G` outside the largest flat of `C` below `G`, or outside the flat of loops.
+  have hS : IsChain (· ≤ ·) (insert ⊥ {F ∈ (C : Set M.Flat) | F < G}) :=
+    (hC.mono (Set.sep_subset _ _)).insert fun _ _ _ ↦ .inl bot_le
+  obtain ⟨g, hgS, hg⟩ := hS.exists_isGreatest ((C.finite_toSet.sep _).insert ⊥)
+    (Set.insert_nonempty _ _)
+  have hgG : g < G := by
+    rcases hgS with rfl | ⟨-, hgG⟩
+    exacts [bot_lt_iff_ne_bot.2 hG, hgG]
+  obtain ⟨i, hiG, hig⟩ := exists_mem_notMem_of_lt hgG
+  refine ⟨i, hiG, isNonloop_of_not_isLoop (G.coe_subset_ground hiG) fun hi ↦ ?_,
+    fun F hF hFG hiF ↦ hig (hg (Set.mem_insert_of_mem _ ⟨hF, hFG⟩) hiF)⟩
+  exact hig (hg (Set.mem_insert _ _) (mem_bot.2 hi))
 
 end Flat
 

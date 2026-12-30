@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Matroid.ChowRing.Basic
 
 import TauCeti.Order.Chain
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The top degree of the Chow ring of a matroid
@@ -17,14 +18,16 @@ graded piece of the Chow ring `A(M)` (`Matroid.ChowRing M R`) is spanned by prod
 monomial and a power of `α`: the degree-`d` piece is spanned by the classes
 `x_{F₁} ⋯ x_{F_k} α ^ (d - k)` for the chains `F₁ < ⋯ < F_k` of flats with `k ≤ d`.
 
-The point is that the span of these classes is stable under multiplication by every generator
-`x_G`. If `G` is not in the chain, then `x_G` either extends the chain or kills its monomial. If `G`
-is in the chain, pick an element `i ∈ G` lying in no flat of the chain below `G`, and write `α` as
-the sum of the classes `x_F` of the flats `F` containing `i`. In the product of `α` with the chain
-monomial, every flat `F ≠ G` with a nonzero contribution either lies outside the chain or lies in it
-strictly above `G`. This expresses `x_G` times the chain monomial through `α` times the same
-monomial, chain monomials with a flat inserted, and products with flats of the chain closer to its
-top, which are handled by descending induction on `G`.
+The point is that multiplication by every generator `x_G` sends the span of these classes in
+degree `d` into their span in degree `d + 1`. If `G` is not in the chain, then `x_G` either extends
+the chain or kills its monomial. If `G` is in the chain and `G = ⊥`, then `x_G = 0`. Otherwise
+pick a nonloop `i ∈ G` lying in no flat of the chain below `G`
+(`Matroid.Flat.exists_isNonloop_forall_notMem`), and write `α` as the sum of the classes `x_F` of
+the flats `F` containing `i`. In the product of `α` with the chain monomial, every flat `F ≠ G`
+with a nonzero contribution either lies outside the chain or lies in it strictly above `G`. This
+expresses `x_G` times the chain monomial through `α` times the same monomial, chain monomials with
+a flat inserted, and products with flats of the chain closer to its top, which are handled by
+descending induction on `G`.
 
 In a matroid of rank at most `r + 1`, Adiprasito–Huh–Katz Proposition 5.8
 (`Matroid.ChowRing.prod_x_mul_alpha_pow_eq_alpha_pow` and
@@ -100,24 +103,6 @@ private theorem prod_x_mul_x_mul_alpha_pow_mem_of_notMem {d : ℕ} {C : Finset M
       omega
     · rw [h, card_insert_of_notMem hG, show d + 1 - (#C + 1) = d - #C by omega]
 
-/-- For a chain `C` and a flat `G ≠ ⊥`, some nonloop of `G` lies in no flat of `C` strictly below
-`G`. -/
-private theorem exists_isNonloop_forall_notMem {C : Finset M.Flat}
-    (hC : IsChain (· ≤ ·) (C : Set M.Flat)) {G : M.Flat} (hG : G ≠ ⊥) :
-    ∃ i ∈ G, M.IsNonloop i ∧ ∀ F ∈ C, F < G → i ∉ F := by
-  -- Take an element of `G` outside the largest flat of `C` below `G`, or outside the flat of loops.
-  have hS : IsChain (· ≤ ·) (insert ⊥ {F ∈ (C : Set M.Flat) | F < G}) :=
-    (hC.mono (Set.sep_subset _ _)).insert fun _ _ _ ↦ .inl bot_le
-  obtain ⟨g, hgS, hg⟩ := hS.exists_isGreatest ((C.finite_toSet.sep _).insert ⊥)
-    (Set.insert_nonempty _ _)
-  have hgG : g < G := by
-    rcases hgS with rfl | ⟨-, hgG⟩
-    exacts [bot_lt_iff_ne_bot.2 hG, hgG]
-  obtain ⟨i, hiG, hig⟩ := exists_mem_notMem_of_lt hgG
-  refine ⟨i, hiG, isNonloop_of_not_isLoop (G.coe_subset_ground hiG) fun hi ↦ ?_,
-    fun F hF hFG hiF ↦ hig (hg (Set.mem_insert_of_mem _ ⟨hF, hFG⟩) hiF)⟩
-  exact hig (hg (Set.mem_insert _ _) (Flat.mem_bot.2 hi))
-
 /-- For a chain `C` of at most `d` flats and a flat `G` of `C`, the product of `x_G` with
 `x_C α ^ (d - |C|)` lies in the span of the degree-`(d + 1)` flag monomials. -/
 private theorem prod_x_mul_x_mul_alpha_pow_mem_of_mem [Finite M.Flat] {d : ℕ}
@@ -132,7 +117,7 @@ private theorem prod_x_mul_x_mul_alpha_pow_mem_of_mem [Finite M.Flat] {d : ℕ}
   by_cases hbot : G = ⊥
   · rw [hbot, x_bot, mul_zero, zero_mul]
     exact zero_mem _
-  obtain ⟨i, hiG, hi, hiC⟩ := exists_isNonloop_forall_notMem hC hbot
+  obtain ⟨i, hiG, hi, hiC⟩ := Flat.exists_isNonloop_forall_notMem hC hbot
   -- Split `α = ∑_{i ∈ F} x_F` as `x_G` plus the sum over the flats `F ≠ G` containing `i`.
   have hα : (alpha : M.ChowRing R) = x G + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ G}, x F := by
     rw [alpha_eq_finsum hi, ← finsum_mem_insert _ (by simp) (Set.toFinite _)]
@@ -160,45 +145,12 @@ monomials by multiplication by any generator `x_G`. -/
 private theorem x_mul_mem_span [Finite M.Flat] {d : ℕ} (G : M.Flat) {z : M.ChowRing R}
     (hz : z ∈ Submodule.span R (flagMonomials (M := M) (R := R) d)) :
     x G * z ∈ Submodule.span R (flagMonomials (M := M) (R := R) (d + 1)) := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨C, hC, hd, rfl⟩ := hz
-    rw [mul_left_comm, ← mul_assoc]
-    by_cases hG : G ∈ C
-    · exact prod_x_mul_x_mul_alpha_pow_mem_of_mem hC hd hG
-    · exact prod_x_mul_x_mul_alpha_pow_mem_of_notMem hC hd hG
-  | zero => simp
-  | add a b _ _ ha hb =>
-    rw [mul_add]
-    exact add_mem ha hb
-  | smul c a _ ha =>
-    rw [mul_smul_comm]
-    exact Submodule.smul_mem _ c ha
-
-/-- Multiplication by `x_G ^ n` maps the span of the degree-`d` flag monomials into the span of
-the degree-`(d + n)` flag monomials. -/
-private theorem x_pow_mul_mem_span [Finite M.Flat] (G : M.Flat) (n : ℕ) {d : ℕ}
-    {z : M.ChowRing R} (hz : z ∈ Submodule.span R (flagMonomials (M := M) (R := R) d)) :
-    x G ^ n * z ∈ Submodule.span R (flagMonomials (M := M) (R := R) (d + n)) := by
-  induction n with
-  | zero => simpa using hz
-  | succ n ih =>
-    rw [pow_succ', mul_assoc, ← add_assoc]
-    exact x_mul_mem_span G ih
-
-/-- Multiplication by the class of a monomial of degree `n` maps the span of the degree-`d` flag
-monomials into the span of the degree-`(d + n)` flag monomials. -/
-private theorem mk_monomial_mul_mem_span [Finite M.Flat]
-    (v : {F : M.Flat // F ≠ ⊥ ∧ F ≠ ⊤} →₀ ℕ) {d : ℕ} {z : M.ChowRing R}
-    (hz : z ∈ Submodule.span R (flagMonomials (M := M) (R := R) d)) :
-    Ideal.Quotient.mk (M.chowIdeal R).toIdeal (monomial v 1) * z ∈
-      Submodule.span R (flagMonomials (M := M) (R := R) (d + v.degree)) := by
-  induction v using Finsupp.induction generalizing d z with
-  | zero => simpa using hz
-  | single_add F n v _ _ ih =>
-    rw [monomial_single_add, map_mul, map_pow, mk_X, mul_assoc, map_add, Finsupp.degree_single,
-      add_comm n, ← add_assoc]
-    exact x_pow_mul_mem_span _ n (ih hz)
+  refine (Submodule.image_span_subset (LinearMap.mulLeft R (x G)) _ _).2 ?_ ⟨z, hz, rfl⟩
+  rintro _ ⟨C, hC, hd, rfl⟩
+  rw [LinearMap.mulLeft_apply, mul_left_comm, ← mul_assoc]
+  by_cases hG : G ∈ C
+  · exact prod_x_mul_x_mul_alpha_pow_mem_of_mem hC hd hG
+  · exact prod_x_mul_x_mul_alpha_pow_mem_of_notMem hC hd hG
 
 /-- Each graded piece of the Chow ring is contained in the span of the flag monomials of its
 degree. -/
@@ -208,15 +160,13 @@ private theorem chowGrading_le_span [Finite M.Flat] (d : ℕ) :
   obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).1 ha
   have h1 : (1 : M.ChowRing R) ∈ Submodule.span R (flagMonomials (M := M) (R := R) 0) :=
     Submodule.subset_span ⟨∅, by simp, by simp, by simp⟩
-  rw [p.as_sum, map_sum]
-  refine Submodule.sum_mem _ fun v hv ↦ ?_
-  have hv : v.degree = d := by
-    rw [Finsupp.degree_eq_weight_one]
-    exact hp (mem_support_iff.1 hv)
-  rw [← mul_one (p.coeff v), ← smul_eq_mul, ← smul_monomial, ← Ideal.Quotient.mkₐ_eq_mk R,
-    map_smul, Ideal.Quotient.mkₐ_eq_mk]
-  refine Submodule.smul_mem _ _ ?_
-  simpa [hv] using mk_monomial_mul_mem_span v h1
+  -- Evaluate the homogeneous polynomial `p` at the generators, acting on `1`.
+  have h := ((mem_homogeneousSubmodule _ _).1 hp).aeval_smul_mem
+    (ℳ := fun d ↦ Submodule.span R (flagMonomials (M := M) (R := R) d)) (r := 1)
+    (f := Ideal.Quotient.mkₐ R (M.chowIdeal R).toIdeal ∘ X)
+    (fun F _ _ hz ↦ by simpa using x_mul_mem_span F.val hz) h1
+  rw [← aeval_unique] at h
+  simpa using h
 
 /-- The flag monomials of degree `d` lie in the degree-`d` piece of the Chow ring. -/
 private theorem span_flagMonomials_le (d : ℕ) :
@@ -226,7 +176,7 @@ private theorem span_flagMonomials_le (d : ℕ) :
   have h := SetLike.mul_mem_graded
     (SetLike.prod_mem_graded (M.chowGrading R) (fun _ ↦ 1) x (F := C) fun F _ ↦ x_mem_chowGrading F)
     (SetLike.pow_mem_graded (d - #C) alpha_mem_chowGrading)
-  rwa [sum_const, smul_eq_mul, smul_eq_mul, mul_one, mul_one, Nat.add_sub_cancel' hd] at h
+  simpa [Nat.add_sub_cancel' hd] using h
 
 /-- **Flag monomials and powers of `α` span the Chow ring.** In a matroid with finitely many flats,
 the degree-`d` piece of the Chow ring is spanned by the products `x_{F₁} ⋯ x_{F_k} α ^ (d - k)` for
