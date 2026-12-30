@@ -66,8 +66,9 @@ theorem exists_pow_eq_of_natCast_ne_zero [IsSepClosed K] {n : ℕ} (hn : (n : K)
   have hn' : ((n : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
   have := etale_mulBy_of_intCast_ne_zero A hn'
   -- The unit of `Over (Spec K)` is `Spec K` over itself, whose structure morphism is
-  -- `Spec.algebraMap K K` by definition.
-  let e : 𝟙_ (Over (Spec (.of K))) ≅ Over.mk (Spec.algebraMap K K) :=
+  -- `Spec.map (CommRingCat.ofHom (algebraMap K K))` by definition. The type of `e` is written in
+  -- this form, that of the points of `A`, because unification is slow with `Spec.algebraMap K K`.
+  let e : 𝟙_ (Over (Spec (.of K))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K K))) :=
     eqToIso (Scheme.Spec_asOver_self_eq_tensorUnit K).symm
   obtain ⟨z, hz⟩ := exists_zpow_eq_of_isSepClosed A n (e.inv ≫ x)
   exact ⟨e.hom ≫ z, by rw [← MonObj.comp_pow, ← zpow_natCast, hz, Iso.hom_inv_id_assoc]⟩

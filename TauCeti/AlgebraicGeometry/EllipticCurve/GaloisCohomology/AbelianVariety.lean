@@ -171,8 +171,7 @@ theorem toAbelianVarietyPointCoeffEquivOver_pointCoeffBaseChange
   refine congrArg _ (Eq.trans (congrArg _ ?_)
     ((Points.map_congr (fun _ ↦ AlgHom.restrictScalars_apply ..) _).trans
       (W.map_toAbelianVarietyPointsEquiv τ P)).symm)
-  exact (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) ↦ V.toAffine.Point)
-    (W.baseChange_baseChange (A := L) (SeparableClosure L))).apply_symm_apply _
+  simp only [AddEquiv.cast_apply, cast_cast, cast_eq]
 
 end Extension
 

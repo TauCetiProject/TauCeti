@@ -193,19 +193,6 @@ theorem isoToOver_toAbelianVarietyBaseChangeIso :
   ext1
   simp [toAbelianVarietyBaseChangeIso, toOverBaseChangeIso]
 
-/-- The base change isomorphism, followed by the projection to `W.toAbelianVariety`, is the base
-change morphism of projective models. -/
-theorem toOverHom_toAbelianVarietyBaseChangeIso_hom_left_comp_baseChangeπ :
-    (AbelianVariety.Hom.toOverHom (W.toAbelianVarietyBaseChangeIso L).hom).left ≫
-        W.toAbelianVariety.baseChangeπ L =
-      eqToHom (W.map (algebraMap K L)).toAbelianVariety_toScheme ≫
-        W.projModelBaseChange (algebraMap K L) ≫ eqToHom W.toAbelianVariety_toScheme.symm := by
-  rw [← AbelianVariety.isoToOver_hom, isoToOver_toAbelianVarietyBaseChangeIso,
-    AbelianVariety.baseChangeπ_def]
-  simp only [Iso.trans_hom, Over.comp_left, eqToIso.hom, Over.eqToHom_left, Functor.mapIso_hom,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Over.pullback_map_left]
-  simp
-
 end BaseChange
 
 end WeierstrassCurve
