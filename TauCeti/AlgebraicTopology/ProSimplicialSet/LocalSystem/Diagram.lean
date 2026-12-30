@@ -325,6 +325,7 @@ omit [IsCofilteredOrEmpty I] in
     (congrArg SSet.toTopPoint (Vertices.map_val x a.unop)))
 
 /-- Evaluation at compatible vertices forms a cocone on the pullback diagram. -/
+-- The comparison and fibre equations need the legs to be definitionally evaluation functors.
 @[expose] def evaluationCocone :
     Cocone (diagram F D) D where
   app i := (CategoryTheory.evaluation _ D).obj (point x i)
@@ -342,6 +343,17 @@ omit [IsCofilteredOrEmpty I] in
     erw [eqToHom_map, eqToHom_map, eqToHom_map, eqToHom_trans, eqToHom_trans]
     rfl
 
+omit [IsCofilteredOrEmpty I] in
+/-- Each leg evaluates at the selected vertex of its stage. -/
+@[simp] theorem evaluationCocone_app (i : Iᵒᵖ) :
+    (evaluationCocone D x).app i = (CategoryTheory.evaluation _ D).obj (point x i) := (rfl)
+
+omit [IsCofilteredOrEmpty I] in
+/-- The cocone comparison transports evaluation along the equality of selected points. -/
+@[simp] theorem evaluationCocone_iso {i j : Iᵒᵖ} (a : i ⟶ j) :
+    (evaluationCocone D x).iso a =
+      (CategoryTheory.evaluation _ D).mapIso (eqToIso (map_point x a)) := (rfl)
+
 /-- The fibre of a local system at a compatible family of vertices. -/
 @[expose] def fiber : OnDiagram F D ⥤ D :=
   desc (evaluationCocone D x)
@@ -355,6 +367,20 @@ omit [IsCofilteredOrEmpty I] in
     (f : L ⟶ M) :
     (fiber D x).map ((ofStage F D i).map f) = f.app (point x (op i)) :=
   desc_map_ι_map (evaluationCocone D x) f
+
+/-- The fibre of a stage comparison transports along compatibility of the vertices. -/
+@[simp] theorem fiber_map_ιCompIso_hom_app {i j : Iᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |F.obj i.unop| ⥤ D) :
+    (fiber D x).map ((ιCompIso (F := diagram F D) a).hom.app L) =
+      L.map (eqToHom (map_point x a)) :=
+  desc_map_ιCompIso_hom_app (evaluationCocone D x) a L
+
+/-- The fibre of the inverse comparison transports along the reverse equality of points. -/
+@[simp] theorem fiber_map_ιCompIso_inv_app {i j : Iᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |F.obj i.unop| ⥤ D) :
+    (fiber D x).map ((ιCompIso (F := diagram F D) a).inv.app L) =
+      L.map (eqToHom (map_point x a).symm) :=
+  desc_map_ιCompIso_inv_app (evaluationCocone D x) a L
 
 /-- On a representative at a common refinement, the fibre map is evaluation there,
 with the two identifications coming from compatibility of the vertices. -/
@@ -371,10 +397,7 @@ omit [IsCofilteredOrEmpty I] in
 private theorem nonempty_point_iso (i : Iᵒᵖ) [(F.obj i.unop).IsPreconnected]
     (y : FundamentalGroupoid |F.obj i.unop|) :
     Nonempty (point x i ≅ y) := by
-  have : Subsingleton (ZerothHomotopy |F.obj i.unop|) :=
-    (SSet.π₀EquivZerothHomotopy _).symm.subsingleton
-  obtain ⟨p⟩ : Joined (point x i).as y.as := Quotient.exact
-    (Subsingleton.elim (ZerothHomotopy.mk _) (ZerothHomotopy.mk _))
+  obtain ⟨p⟩ := (F.obj i.unop).joined_toTop (point x i).as y.as
   exact ⟨asIso (Path.Homotopic.Quotient.mk p : point x i ⟶ y)⟩
 
 variable [∀ i, (F.obj i).IsPreconnected]
