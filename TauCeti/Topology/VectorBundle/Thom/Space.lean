@@ -23,9 +23,12 @@ the Thom space is `D(E)` with a disjoint basepoint
 (`TauCeti.thomSpaceHomeomorphOfSubsingleton`). Over an empty base the Thom space is a single point
 (`TauCeti.subsingleton_thomSpace`).
 
-A continuous map out of the Thom space is a continuous map out of `D(E)` which is constant on `S(E)`,
-together with the image of the basepoint (`TauCeti.thomSpaceDesc`, `TauCeti.thomSpace_hom_ext`). In
-particular the Thom space is functorial: a continuous map `f : E' → E` of total spaces which
+A continuous map out of the Thom space is a continuous map out of `D(E)` which is constant on
+`S(E)`, together with the image of the basepoint (`TauCeti.thomSpaceDesc`,
+`TauCeti.thomSpace_hom_ext`). Maps out of the product of the Thom space with a locally compact space
+are described in the same way, over any base (`TauCeti.continuous_thomSpace_prod_iff`).
+
+In particular the Thom space is functorial: a continuous map `f : E' → E` of total spaces which
 preserves the norms of vectors, such as a bundle map which is a linear isometry on every fibre,
 carries `D(E')` to `D(E)` and `S(E')` to `S(E)` and so induces a pointed map `Th(E') → Th(E)`
 (`TauCeti.thomSpaceMap`), compatibly with identities and composition. The ranks and the bases may
@@ -50,7 +53,7 @@ noncomputable section
 
 open Bundle CategoryTheory Limits Set Topology
 
-universe u v
+universe u v w
 
 namespace TauCeti
 
@@ -128,6 +131,29 @@ variable {F E}
 theorem continuous_thomSpace_iff {Y : Type v} [TopologicalSpace Y] {f : thomSpace F E → Y} :
     Continuous f ↔ Continuous (f ∘ thomSpaceπ F E) :=
   (discSpherePair F E).continuous_ordinaryPairQuotient_iff f
+
+/-- A map out of the product of a Thom space with a locally compact space `Y` is continuous exactly
+when it is continuous on `D(E) × Y` and on `{*} × Y`. The base need not be locally compact. -/
+theorem continuous_thomSpace_prod_iff {Y : Type v} [TopologicalSpace Y] [LocallyCompactSpace Y]
+    {Z : Type w} [TopologicalSpace Z] {f : thomSpace F E × Y → Z} :
+    Continuous f ↔ Continuous (fun p : discBundle F E × Y ↦ f (thomSpaceπ F E p.1, p.2)) ∧
+      Continuous fun y ↦ f (thomSpaceBasepoint F E, y) := by
+  refine ⟨fun h ↦ ⟨h.comp (((thomSpaceπ F E).hom.continuous.comp continuous_fst).prodMk
+    continuous_snd), h.comp (.prodMk_right _)⟩, fun ⟨hD, hpt⟩ ↦ ?_⟩
+  refine (isQuotientMap_sumElim_thomSpaceπ F E).continuous_lift_prod_left ?_
+  rw [← Homeomorph.sumProdDistrib.symm.comp_continuous_iff']
+  exact continuous_sum_dom.2 ⟨hD, hpt.comp continuous_snd⟩
+
+/-- A map out of the product of a locally compact space `Y` with a Thom space is continuous exactly
+when it is continuous on `Y × D(E)` and on `Y × {*}`. -/
+theorem continuous_prod_thomSpace_iff {Y : Type v} [TopologicalSpace Y] [LocallyCompactSpace Y]
+    {Z : Type w} [TopologicalSpace Z] {f : Y × thomSpace F E → Z} :
+    Continuous f ↔ Continuous (fun p : Y × discBundle F E ↦ f (p.1, thomSpaceπ F E p.2)) ∧
+      Continuous fun y ↦ f (y, thomSpaceBasepoint F E) := by
+  rw [← (Homeomorph.prodComm _ _).comp_continuous_iff', continuous_thomSpace_prod_iff,
+    ← (Homeomorph.prodComm Y (discBundle F E)).comp_continuous_iff']
+  -- The conditions are the same up to evaluating `Homeomorph.prodComm`.
+  rfl
 
 /-- Maps out of the Thom space are determined by their values on the disc bundle and at the
 basepoint. -/
