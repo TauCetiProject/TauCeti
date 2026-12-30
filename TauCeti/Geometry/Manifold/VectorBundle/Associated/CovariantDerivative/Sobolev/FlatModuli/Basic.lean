@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel
 
 /-!
 # The moduli space of weakly flat connections of Sobolev class
@@ -36,6 +36,8 @@ class `H^(s + 1)` is a remark not formalized here.
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.sobolevCurvatureLevel_eq_weaklyFlatConnections`: the weakly flat
+  connections are the level of the curvature `0`.
 * `TauCeti.AssociatedBundle.sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff`: a Sobolev
   gauge function sends a smooth flat connection to another one if and only if it is a smooth gauge
   function which does so.
@@ -126,8 +128,8 @@ def weaklyFlatConnections (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t
   carrier := {a | sobolevCurvature hβ hΘ B C hs ht a = 0}
   smul_mem' g a ha := by
     -- This is the level of the curvature form `0`.
-    have h := (sobolevCurvatureLevel hβ hΘ A B C hs ht (ζ := 0) fun g x v ↦ by
-      rw [ZeroMemClass.coe_zero, val_zero_apply]; exact map_zero _).smul_mem g (x := a)
+    have h := (sobolevCurvatureLevel hβ hΘ A B C hs ht (ζ := 0)
+      fun _ ↦ map_zero _).smul_mem g (x := a)
     rw [mem_sobolevCurvatureLevel_iff, mem_sobolevCurvatureLevel_iff, LinearEquiv.map_zero,
       zero_toContMDiffSection, LinearMap.map_zero] at h
     exact h ha
@@ -139,6 +141,15 @@ variable (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
 theorem mem_weaklyFlatConnections_iff {a : B.sobolevSpace s} :
     a ∈ weaklyFlatConnections hβ hΘ A B C hs ht ↔ sobolevCurvature hβ hΘ B C hs ht a = 0 :=
   Iff.rfl
+
+/-- The weakly flat connections are the connections of class `H^s` with curvature `0`. -/
+theorem sobolevCurvatureLevel_eq_weaklyFlatConnections {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, gaugePullback u ζ = ζ) (h0 : ζ = 0) :
+    sobolevCurvatureLevel hβ hΘ A B C hs ht hζ = weaklyFlatConnections hβ hΘ A B C hs ht := by
+  subst h0
+  refine SetLike.ext fun a ↦ ?_
+  rw [mem_sobolevCurvatureLevel_iff, mem_weaklyFlatConnections_iff, LinearEquiv.map_zero,
+    zero_toContMDiffSection, LinearMap.map_zero]
 
 /-- The action of `sobolevGaugeTransformationGroup` on the weakly flat connections, stated
 separately because its search is slow for Sobolev spaces. It is reducible, so that it agrees with

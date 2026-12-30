@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Stabilizer
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
 public import TauCeti.Topology.Algebra.GroupAction.Quotient.Subset
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient
 
@@ -34,11 +35,6 @@ nearby connections.
 
 * `exists_isSliceIn_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq`, in the namespace
   `TauCeti.AssociatedBundle`: the part `Z` of the Coulomb slice is a slice in `T`.
-* `image_ofContMDiffSection_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq`, in the namespace
-  `TauCeti.AssociatedBundle`: the connections of class `H^s` in Coulomb gauge with a given smooth
-  curvature are smooth.
-* `TauCeti.AssociatedBundle.mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff`: the stabilizer
-  of `Θ` in `𝒢` consists of smooth gauge transformations.
 
 ## Implementation notes
 
@@ -104,60 +100,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-- The action of the stabilizer of a connection in `sobolevGaugeTransformationGroup` on the space
-of `H^s` connections, stated separately because its search is slow for Sobolev spaces. It is
-reducible, so that it agrees with the action of a subgroup in instance search. -/
-@[reducible]
-instance instMulActionStabilizerSobolevGaugeTransformationGroup
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : B.sobolevSpace s) :
-    MulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a)
-      (B.sobolevSpace s) :=
-  Subgroup.instMulActionSubtypeMem
-
-/-- The scalar multiplication underlying `instMulActionStabilizerSobolevGaugeTransformationGroup`,
-as a shortcut for instance search. -/
-@[reducible]
-instance instSMulStabilizerSobolevGaugeTransformationGroup
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : B.sobolevSpace s) :
-    SMul (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a) (B.sobolevSpace s) :=
-  (instMulActionStabilizerSobolevGaugeTransformationGroup hΘ A B hs a).toSMul
-
-/-- The action of the stabilizer of a connection in `sobolevGaugeTransformationGroup` on an
-invariant subset of the space of `H^s` connections, as a shortcut for instance search. -/
-@[reducible]
-instance instMulActionStabilizerSobolevGaugeTransformationGroupSubMulAction
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : B.sobolevSpace s)
-    (Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a)
-      (B.sobolevSpace s)) :
-    MulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a) Z :=
-  Z.mulAction
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsIsometricSMul G (AdjointModule IG G)] in
-/-- **The stabilizer of `Θ` in the group of Sobolev gauge transformations** of the space of
-connections of class `H^s` consists of the smooth gauge transformations which fix `Θ`. -/
-theorem mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    {g : sobolevGaugeTransformationGroup hΘ A B hs} :
-    g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s) ↔
-      ∃ u ∈ gaugeStabilizer Θ, sobolevGaugeHomeomorph hΘ B s u = g.val := by
-  rw [MulAction.mem_stabilizer_iff, sobolevGaugeTransformationGroup_smul_def]
-  constructor
-  · intro hg
-    obtain ⟨u, rfl⟩ := sobolevGaugeAction_surjective hΘ A B hs g
-    have h0 : B.ofContMDiffSection s (adTensorialOneFormsEquivSection
-        (0 : adTensorialForms G P I₀ IG 1)) = 0 := by
-      rw [LinearEquiv.map_zero, LinearMap.map_zero]
-    rw [← h0, sobolevGaugeAction_apply_ofContMDiffSection_eq_iff] at hg
-    obtain ⟨hu, h⟩ := hg
-    exact ⟨⟨u.val, hu⟩, (gaugeTransform_zero_eq_zero_iff hΘ).1 h,
-      (congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs hu)).symm⟩
-  · rintro ⟨u, hu, hg⟩
-    rw [← hg, sobolevGaugeHomeomorph_apply,
-      sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu, map_zero]
-
 omit [IG.Boundaryless] in
 /-- **Gauge fixing near a point of the slice.** Near `0` in `H^s`, there is a map `ξ` to
 `H^(s + 1)(ad P)` which is continuous, puts `Θ + a` in Coulomb gauge relative to `Θ` by `exp(ξ(a))`,
@@ -220,67 +162,6 @@ private theorem eventually_forall_eventually_exists_smul_mem_ker
   rw [sobolevGaugeTransformationGroup_smul_def, CovariantDerivative.sobolevGaugeExpHomeomorph_apply]
   exact ⟨hy.2.1, hyO⟩
 
-omit [IsIsometricSMul G (AdjointModule IG G)] in
-/-- **Connections of class `H^s` in Coulomb gauge with smooth curvature are smooth**: for
-`dim M < 2 s` and a smooth tensorial two-form `ζ`, the connections `Θ + a` of
-class `H^s` with curvature `ζ` and `d_Θ^* a = 0` are the smooth connections with these
-properties. -/
-theorem image_ofContMDiffSection_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    (ζ : adTensorialForms G P I₀ IG 2) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (fun η : adTensorialForms G P I₀ IG 1 ↦
-        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ''
-      {η | (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
-          (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
-        gaugeCurvature β (Θ + η.val) = ζ.val} =
-      {a | (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointCLM A B
-          (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le a = 0 ∧
-        sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
-          (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection} := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  ext a
-  constructor
-  · rintro ⟨η, ⟨hη, hF⟩, rfl⟩
-    refine ⟨?_, (sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht η ζ).2 hF⟩
-    rw [CovariantDerivative.sobolevFormalAdjointCLM_ofContMDiffSection, hη, map_zero]
-  · rintro ⟨ha, hF⟩
-    have hadj := congrArg (A.inclusion (show t ≤ s - 1 by linarith)) ha
-    rw [CovariantDerivative.inclusion_sobolevFormalAdjointCLM, map_zero] at hadj
-    obtain ⟨η, hη, hη', hηF⟩ := exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero
-      hβ hΘ A B C hs ht hF hadj
-    exact ⟨η, ⟨hη', hηF⟩, hη⟩
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsIsometricSMul G (AdjointModule IG G)] [IG.Boundaryless] in
-/-- An element `u` of the stabilizer of `Θ` acts on smooth one-forms by `Φ_{u⁻¹}^*`. -/
-private theorem sobolevGaugeTransform_eq_ofContMDiffSection_gaugePullback
-    {u : gaugeGroup G P I₀ IG} (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P I₀ IG 1) :
-    sobolevGaugeTransform hΘ B s u (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η)) := by
-  rw [sobolevGaugeTransform_ofContMDiffSection, gaugeTransform_eq_gaugePullback_inv_add,
-    (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, add_zero]
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsIsometricSMul G (AdjointModule IG G)] in
-/-- An element of the stabilizer of `Θ` acts on smooth one-forms by `Φ_{u⁻¹}^*` for some smooth `u`
-which fixes `Θ`. -/
-private theorem exists_gaugeStabilizer_smul_eq (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    {g : sobolevGaugeTransformationGroup hΘ A B hs}
-    (hg : g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
-      (0 : B.sobolevSpace s)) :
-    ∃ u ∈ gaugeStabilizer Θ, ∀ η : adTensorialForms G P I₀ IG 1,
-      g • B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) =
-        B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η)) := by
-  obtain ⟨u, hu, hk⟩ := (mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff hΘ A B hs).1 hg
-  refine ⟨u, hu, fun η ↦ ?_⟩
-  rw [sobolevGaugeTransformationGroup_smul_def, ← hk, sobolevGaugeHomeomorph_apply,
-    sobolevGaugeTransform_eq_ofContMDiffSection_gaugePullback hΘ B hu]
-
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -307,12 +188,12 @@ private theorem mem_stabilizer_zero_of_smul_eq (hs : finrank ℝ (CoordinateSpac
     rw [← add_coe_gaugeTransform hΘ, hg]
   -- Some `v` in the stabilizer of `Θ` has the same effect on `Θ + η`, and `v⁻¹ w` fixes `Θ + η`.
   obtain ⟨v, hv⟩ := horb ⟨_, hwη⟩
+  have hv' : v.val • η.val = η'.val := by simpa only [Subgroup.smul_def] using hv
   have hvΘ : v.val • Θ = Θ :=
     MulAction.mem_stabilizer_iff.1 ((stabilizer_eq_gaugeStabilizer Θ).ge v.property)
   have hvw : v.val⁻¹ * ⟨w.val, hw⟩ ∈ gaugeStabilizer (Θ + η.val) := by
     rw [← stabilizer_eq_gaugeStabilizer, MulAction.mem_stabilizer_iff, mul_smul, hwη,
-      inv_smul_eq_iff, smul_add, hvΘ, ← hv]
-    rfl
+      inv_smul_eq_iff, smul_add, hvΘ, hv']
   rw [hstab] at hvw
   refine (mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff hΘ A B hs).2 ⟨⟨w.val, hw⟩, ?_, ?_⟩
   · simpa using mul_mem v.property hvw.1
@@ -341,7 +222,7 @@ private theorem exists_mem_nhds_forall_mem_stabilizer_zero [CompactSpace G]
   refine ⟨W, hW, fun S hS g a ha ↦ ?_⟩
   obtain ⟨η, hη, rfl⟩ := hS ha
   refine ⟨fun hg hη' ↦ ?_, fun hηW hga hη'W ↦ ?_⟩
-  · obtain ⟨u, hu, hgu⟩ := exists_gaugeStabilizer_smul_eq hΘ A B hs hg
+  · obtain ⟨u, hu, hgu⟩ := exists_gaugeStabilizer_smul_ofContMDiffSection_eq hΘ A B hs hg
     have h' := hWinv u hu _ (hgu η ▸ hη')
     rwa [← LinearMap.comp_apply, ← gaugePullback_mul, inv_mul_cancel, gaugePullback_one,
       LinearMap.id_apply] at h'
@@ -373,7 +254,7 @@ private theorem exists_subMulAction_coe_eq_image
   rw [coe_adCurvature] at h
   simp only [← hT] at h
   refine ⟨⟨_, fun k a ha ↦ ?_⟩, rfl, fun a ↦ Set.ext_iff.1 h a⟩
-  obtain ⟨u, hu, hk⟩ := exists_gaugeStabilizer_smul_eq hΘ A B hs k.property
+  obtain ⟨u, hu, hk⟩ := exists_gaugeStabilizer_smul_ofContMDiffSection_eq hΘ A B hs k.property
   refine h.ge ⟨?_, T.smul_mem k.val (h.le ha).2⟩
   obtain ⟨η, hη, rfl⟩ := ha
   exact (congrArg _ (hk η)).trans <| by

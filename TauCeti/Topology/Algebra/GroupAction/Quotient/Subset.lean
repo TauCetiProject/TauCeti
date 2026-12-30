@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Slices for an invariant subset
@@ -34,6 +35,8 @@ the part of the slice in the level is a local model of the quotient of the level
   a point is a slice, if the conditions hold near this point.
 * `SubMulAction.IsSliceIn.stabilizer_eq_map`: the stabilizer in `G` of a point of a slice for `H` is
   its stabilizer in `H`.
+* `SubMulAction.IsSliceIn.exists_isOpenEmbedding`: the orbit space of a slice in `T` as an open
+  subset of any space homeomorphic to `T / G`, with the formula on representatives.
 -/
 
 public section
@@ -56,8 +59,6 @@ theorem SubMulAction.isOpenEmbedding_orbitRelQuotientMap_inclusionOfSubset {H : 
     (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H)
     (hloc : ∀ s ∈ S, ∀ O ∈ 𝓝 s, ∀ᶠ y in 𝓝[(T : Set X)] s, ∃ g : G, g • y ∈ S ∧ g • y ∈ O) :
     IsOpenEmbedding (S.inclusionOfSubset hST).orbitRelQuotientMap := by
-  have : ContinuousConstSMul G T :=
-    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
   refine .of_continuous_injective_isOpenMap
     (MulActionHom.continuous_orbitRelQuotientMap _ <| IsInducing.subtypeVal.continuous_iff.2 <|
       continuous_subtypeVal.congr fun s ↦ (S.coe_inclusionOfSubset_apply hST s).symm)
@@ -104,11 +105,23 @@ stabilizer in `H`. -/
 theorem SubMulAction.IsSliceIn.stabilizer_eq_map {H : Subgroup G} {S : SubMulAction H X}
     {T : SubMulAction G X} (h : S.IsSliceIn T) {y : X} (hy : y ∈ S) :
     stabilizer G y = (stabilizer H y).map H.subtype := by
-  ext g
-  refine ⟨fun hg ↦ ⟨⟨g, h.mem_of_smul_mem g y hy ?_⟩, hg, rfl⟩, ?_⟩
-  · rwa [mem_stabilizer_iff.1 hg]
-  · rintro ⟨k, hk, rfl⟩
-    exact hk
+  have hle : stabilizer G y ≤ H := fun g hg ↦
+    h.mem_of_smul_mem g y hy (by rwa [mem_stabilizer_iff.1 hg])
+  rw [← stabilizer_subgroupOf, Subgroup.map_subgroupOf_eq_of_le hle]
+
+omit [ContinuousConstSMul G X] in
+/-- **A slice is a local model of any space homeomorphic to the orbit space.** Let `S` be a slice in
+`T` for `H`, and `e : T / G ≃ₜ Y` a homeomorphism. Then there is an open embedding of `S / H` into
+`Y` which sends the `H`-orbit of `a ∈ S` to the image under `e` of the `G`-orbit of `a`. -/
+theorem SubMulAction.IsSliceIn.exists_isOpenEmbedding {H : Subgroup G} {S : SubMulAction H X}
+    {T : SubMulAction G X} (h : S.IsSliceIn T) {Y : Type*} [TopologicalSpace Y]
+    (e : orbitRel.Quotient G T ≃ₜ Y) :
+    ∃ φ : orbitRel.Quotient H S → Y, IsOpenEmbedding φ ∧
+      ∀ (a : S) (b : T), (b : X) = a → φ (Quotient.mk'' a) = e (Quotient.mk'' b) := by
+  refine ⟨e ∘ (S.inclusionOfSubset h.subset).orbitRelQuotientMap,
+    e.isOpenEmbedding.comp h.isOpenEmbedding_orbitRelQuotientMap, fun a b hab ↦ congrArg e ?_⟩
+  refine ((S.inclusionOfSubset h.subset).orbitRelQuotientMap_mk a).trans (congrArg _ ?_)
+  exact Subtype.ext ((S.coe_inclusionOfSubset_apply h.subset a).trans hab.symm)
 
 /-- **Slices from the translates of an open set.** Let `T` be a `G`-invariant subset of `X`,
 `S ⊆ T` an `H`-invariant subset, `U` an open subset of `X`, `H • U` the union of the `H`-translates
@@ -167,6 +180,5 @@ theorem SubMulAction.exists_isOpen_inter_eq_and_isSliceIn {H : Subgroup G} (S : 
       ∀ᶠ y in 𝓝[(T : Set X)] s, ∃ g : G, g • y ∈ S ∧ g • y ∈ O) :
     ∃ U, IsOpen U ∧ x₀ ∈ U ∧ ∃ Z : SubMulAction H X, (Z : Set X) = U ∩ S ∧ Z.IsSliceIn T := by
   obtain ⟨U, hU, hUo, h₀⟩ := mem_nhds_iff.1 (hloc.and hx₀)
-  have : ContinuousConstSMul H X := ⟨fun h ↦ continuous_const_smul (h : G)⟩
   exact ⟨closure H U, isOpen_closure hUo, subset_closure h₀, closure H U ⊓ S, rfl,
     S.isSliceIn_closure_inf hST hUo (fun y hy ↦ (hU hy).2) hW hS fun s hs hsU ↦ (hU hsU).1 hs⟩

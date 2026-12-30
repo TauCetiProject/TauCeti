@@ -7,25 +7,28 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
-import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
-import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.InvariantForm
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Curvature
 
 /-!
-# Connections of Sobolev class with prescribed central curvature
+# Connections of Sobolev class with prescribed gauge-invariant curvature
 
 Let `P` be a principal `G`-bundle over a compact manifold `M`, with an `Ad`-invariant inner product
 on the Lie algebra of `G`, let `Θ` be a smooth connection form on `P` and `dim M < 2 s`. For a
-smooth tensorial two-form `ζ` whose values are fixed by the adjoint action of `G`, this file defines
+smooth tensorial two-form `ζ` which is fixed by all smooth gauge transformations, this file defines
 the set of connections `Θ + a` of class `H^s` with curvature `ζ`, with the action of the group
 `TauCeti.AssociatedBundle.sobolevGaugeTransformationGroup`. For `ζ = 0` these are the weakly flat
-connections. The quotient is the moduli space of connections of class `H^s` with curvature `ζ`.
+connections (`TauCeti.AssociatedBundle.sobolevCurvatureLevel_eq_weaklyFlatConnections`). The
+quotient is the moduli space of connections of class `H^s` with curvature `ζ`.
 
-The values of `ζ` are then central in the Lie algebra. Conversely, if `G` is connected, every `ζ`
-with central values is allowed
-(`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center`). If `G` is not connected, its
-adjoint action on the centre of the Lie algebra can be nontrivial, as for `O(2)`, and then a gauge
-transformation can change a central curvature form.
+The values of `ζ` are then central in the Lie algebra
+(`TauCeti.PrincipalBundle.apply_mem_center_of_forall_gaugePullback_eq_self`). Conversely, if `G` is
+connected, every `ζ` with central values is allowed
+(`TauCeti.PrincipalBundle.forall_gaugePullback_eq_self_iff_forall_apply_mem_center`). If `G` is not
+connected, its adjoint action on the centre of the Lie algebra can be nontrivial, as for `O(2)`, and
+then a gauge transformation can change a central curvature form. Over a closed oriented surface, the
+harmonic representative of the central curvature class is gauge invariant for every `G`
+(`TauCeti.PrincipalBundle.gaugePullback_eq_self_of_baseFormSMul_mem_adCenterCurvatureLevel`).
 
 ## Main definitions
 
@@ -85,31 +88,11 @@ variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-omit [PrincipalBundle G P] [IsIsometricSMul G (AdjointModule IG G)] [T2Space M] [CompactSpace M]
-  [IG.Boundaryless]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-include hβ in
-/-- A two-form whose values are fixed by the adjoint action of `G` has central values. -/
-theorem apply_apply_eq_zero_of_forall_adjointContinuousLinearMap_eq
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ (g : G) x v,
-      Lie.adjointContinuousLinearMap (I := IG) g (ζ.val.val x v) = ζ.val.val x v) (x v z) :
-    β (ζ.val.val x v) z = 0 := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have key (X Z : GroupLieAlgebra IG G)
-      (hX : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g X = X) : β X Z = 0 := by
-    have h : ⁅Z, X⁆ = 0 := (LieModule.mem_maxTrivSubmodule ℝ _ _ X).1
-      (Lie.invariants_adjointRepresentation_le_center
-        (Lie.mem_invariants_adjointRepresentation_iff.2 hX)) Z
-    have h' : ⁅X, Z⁆ = 0 := by rw [← lie_skew, h, neg_zero]
-    exact (hβ X Z).trans h'
-  exact key _ _ fun g ↦ hζ g x v
-
 /-- **Smooth gauge transformations preserve the connections of class `H^s` with curvature `ζ`**, for
-a smooth tensorial two-form `ζ` whose values are fixed by the adjoint action of `G`. -/
+a smooth tensorial two-form `ζ` fixed by all smooth gauge transformations. -/
 theorem sobolevCurvature_sobolevGaugeTransform_eq
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ (g : G) x v,
-      Lie.adjointContinuousLinearMap (I := IG) g (ζ.val.val x v) = ζ.val.val x v)
+    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, gaugePullback u ζ = ζ)
     (u : gaugeGroup G P I₀ IG) {a : B.sobolevSpace s}
     (ha : sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
       (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection) :
@@ -117,24 +100,22 @@ theorem sobolevCurvature_sobolevGaugeTransform_eq
       (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection := by
   -- The smooth connections with curvature `ζ` are dense in those of class `H^s`.
   have hcl := closure_ofContMDiffSection_gaugeCurvature_eq hβ hΘ B C hs ht
-    (apply_apply_eq_zero_of_forall_adjointContinuousLinearMap_eq hβ hζ)
+    fun x v ↦ (Lie.mem_center_iff_of_eq_lie hβ).1
+      (apply_mem_center_of_forall_gaugePullback_eq_self hζ x v)
   refine hcl.subset (map_mem_closure (continuous_sobolevGaugeTransform hΘ B s u) (hcl.superset ha)
     ?_)
   rintro _ ⟨η, hη, rfl⟩
   refine ⟨gaugeTransform hΘ u η, ?_, (sobolevGaugeTransform_ofContMDiffSection hΘ B s u η).symm⟩
   rw [mem_ofPred_eq] at hη ⊢
-  rw [add_coe_gaugeTransform, ← hη]
-  exact (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1
-    η.property)).gaugeCurvature_smul_eq_of_forall_adjointContinuousLinearMap_eq hβ
-      (fun g x v ↦ by rw [hη]; exact hζ g x v) u
+  rw [add_coe_gaugeTransform, gaugeGroup_smul_def, ← mpullback_gaugeCurvature, hη,
+    ← coe_gaugePullback, hζ]
 
 /-- **The connections of class `H^s` with curvature `ζ`**, `dim M < 2 s`: the one-forms `a` of class
 `H^s` with values in `ad P` for which the curvature of `Θ + a`, in a Sobolev space of order
-`t ≤ s - 1`, is a given smooth tensorial two-form `ζ` whose values are fixed by the adjoint action
-of `G`. They are preserved by the action of `sobolevGaugeTransformationGroup`. -/
+`t ≤ s - 1`, is a given smooth tensorial two-form `ζ` fixed by all smooth gauge transformations.
+They are preserved by the action of `sobolevGaugeTransformationGroup`. -/
 def sobolevCurvatureLevel (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ (g : G) x v,
-      Lie.adjointContinuousLinearMap (I := IG) g (ζ.val.val x v) = ζ.val.val x v) :
+    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, gaugePullback u ζ = ζ) :
     SubMulAction (sobolevGaugeTransformationGroup hΘ A B hs) (B.sobolevSpace s) where
   carrier := {a | sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
     (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection}
@@ -147,19 +128,46 @@ def sobolevCurvatureLevel (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t
       (fun ξ a ha ↦ ?_) (fun u a ha ↦ ?_) (fun _ _ hg hh _ ha ↦ hg (hh ha)) g.property
     · rw [CovariantDerivative.sobolevGaugeExpHomeomorph_apply]
       exact (sobolevCurvature_sobolevGaugeExp_eq_iff hβ hΘ A B C hs ht
-        (apply_apply_eq_zero_of_forall_adjointContinuousLinearMap_eq hβ hζ) ξ a).2 ha
+        (fun x v ↦ (Lie.mem_center_iff_of_eq_lie hβ).1
+          (apply_mem_center_of_forall_gaugePullback_eq_self hζ x v)) ξ a).2 ha
     · rw [sobolevGaugeHomeomorph_apply]
       exact sobolevCurvature_sobolevGaugeTransform_eq hβ hΘ B C hs ht hζ u ha
 
 /-- `Θ + a` belongs to the level of `ζ` if and only if its curvature is `ζ`. -/
 @[simp]
 theorem mem_sobolevCurvatureLevel_iff (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ (g : G) x v,
-      Lie.adjointContinuousLinearMap (I := IG) g (ζ.val.val x v) = ζ.val.val x v)
+    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, gaugePullback u ζ = ζ)
     {a : B.sobolevSpace s} :
     a ∈ sobolevCurvatureLevel hβ hΘ A B C hs ht hζ ↔
       sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
         (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection :=
   Iff.rfl
+
+variable (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+  {ζ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 2}
+  (hζ : ∀ u : gaugeGroup G P 𝓘(ℝ, CoordinateSpace n) IG, gaugePullback u ζ = ζ)
+
+/-- The action of `sobolevGaugeTransformationGroup` on the level of `ζ`, stated separately because
+its search is slow for Sobolev spaces. It is reducible, so that it agrees with
+`SubMulAction.mulAction` in instance search. -/
+@[reducible]
+instance instMulActionSobolevCurvatureLevel :
+    MulAction (sobolevGaugeTransformationGroup hΘ A B hs)
+      (sobolevCurvatureLevel hβ hΘ A B C hs ht hζ) :=
+  SubMulAction.mulAction _
+
+/-- The scalar multiplication underlying `instMulActionSobolevCurvatureLevel`, as a shortcut for
+instance search. -/
+@[reducible]
+instance instSMulSobolevCurvatureLevel :
+    SMul (sobolevGaugeTransformationGroup hΘ A B hs)
+      (sobolevCurvatureLevel hβ hΘ A B C hs ht hζ) :=
+  (instMulActionSobolevCurvatureLevel hβ hΘ A B C hs ht hζ).toSMul
+
+/-- Each element of `sobolevGaugeTransformationGroup` acts continuously on the level of `ζ`. -/
+instance instContinuousConstSMulSobolevCurvatureLevel :
+    ContinuousConstSMul (sobolevGaugeTransformationGroup hΘ A B hs)
+      (sobolevCurvatureLevel hβ hΘ A B C hs ht hζ) :=
+  ⟨fun g ↦ (g.val.continuous.comp continuous_subtypeVal).subtype_mk _⟩
 
 end TauCeti.AssociatedBundle

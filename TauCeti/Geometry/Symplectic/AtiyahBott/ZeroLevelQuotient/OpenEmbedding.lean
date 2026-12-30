@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient.FlatModuli
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.InvariantForm
 
 /-!
 # The zero-level stabilizer quotient is open in the gauge quotient
@@ -25,14 +26,19 @@ is flat and `Σ` is connected, it induces an open embedding of `Z / Z_Θ` into t
 smooth flat connections with the `C^∞` topology. So near the class of `Θ`, also if `Θ` is reducible,
 the moduli space is homeomorphic to the finite-dimensional singular symplectic quotient `Z / Z_Θ`.
 
-For the first statement the values of the curvature of `Θ` have to be fixed by the adjoint action of
-`G`, so that the curvature equation is gauge invariant. For connected `G` this means that they are
-central in the Lie algebra (`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center`).
+For the first statement the curvature form of `Θ` has to be fixed by all gauge transformations, so
+that the curvature equation is gauge invariant. For connected `G` this means that its values are
+central in the Lie algebra
+(`TauCeti.PrincipalBundle.forall_gaugePullback_eq_self_iff_forall_apply_mem_center`). For every
+compact `G`, connected or not, it holds if the curvature is the harmonic representative of the
+central curvature class of `P`
+(`TauCeti.PrincipalBundle.gaugePullback_eq_self_of_baseFormSMul_mem_adCenterCurvatureLevel`).
 
 ## Main results
 
-* `exists_isSliceIn_sobolevCurvatureLevel_eq_stabilizerMoment_eq_zero`, in the namespace
-  `TauCeti.AssociatedBundle`: the comparison for connections of class `H^s` with central curvature.
+* `exists_isSliceIn_sobolevCurvatureLevel_stabilizerMoment_eq_zero`, in the namespace
+  `TauCeti.AssociatedBundle`: the comparison for connections of class `H^s` with gauge-invariant
+  curvature.
 * `exists_isOpenEmbedding_flatModuli_stabilizerMoment_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: the comparison with the moduli space of flat connections.
 
@@ -89,14 +95,14 @@ attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 /-- **The zero-level stabilizer quotient is open in the gauge quotient.** Let `Θ` be a connection
-form whose curvature has values fixed by the adjoint action, on a principal bundle with compact
+form whose curvature is fixed by all gauge transformations, on a principal bundle with compact
 structure group over a closed oriented surface. There is an open neighbourhood `U` of `0` in `H^s`,
 `dim M < 2 s`, such that the smooth `η` in `U` which lie in Kuranishi's thickening and at which the
 moment map of the stabilizer of `Θ` vanishes form a slice, for the stabilizer of `Θ`, in the space
 of connections of class `H^s` with the curvature of `Θ`. In particular `η ↦ [Θ + η]` induces an open
 embedding of the quotient of this set by the stabilizer of `Θ` into the space of connections of
 class `H^s` with the curvature of `Θ` modulo Sobolev gauge transformations. -/
-theorem exists_isSliceIn_sobolevCurvatureLevel_eq_stabilizerMoment_eq_zero [CompactSpace G]
+theorem exists_isSliceIn_sobolevCurvatureLevel_stabilizerMoment_eq_zero [CompactSpace G]
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (A : SquareChartPartition ι I₀ (AdjointModule IG G →L[ℝ] ℝ)
       (fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle I₀ M x))
@@ -107,8 +113,7 @@ theorem exists_isSliceIn_sobolevCurvatureLevel_eq_stabilizerMoment_eq_zero [Comp
       (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x) →L[ℝ]
         DensityBundle I₀ M x))
     {s t : ℝ} (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((adCurvature hβ hΘ).val.val x v) = (adCurvature hβ hΘ).val.val x v) :
+    (hF : ∀ u : gaugeGroup G P I₀ IG, gaugePullback u (adCurvature hβ hΘ) = adCurvature hβ hΘ) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     ∃ U : Set (B.sobolevSpace s), IsOpen U ∧ 0 ∈ U ∧
       ∃ Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
@@ -124,7 +129,9 @@ theorem exists_isSliceIn_sobolevCurvatureLevel_eq_stabilizerMoment_eq_zero [Comp
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   simp_rw [← smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment
     (P := P) hβ hΘ hκ o hκs hκ' fun p v z ↦ by
-      simpa using apply_apply_eq_zero_of_forall_adjointContinuousLinearMap_eq hβ hF p v z]
+      rw [← coe_adCurvature hβ hΘ]
+      exact (Lie.mem_center_iff_of_eq_lie hβ).1
+        (apply_mem_center_of_forall_gaugePullback_eq_self hF p v) z]
   exact exists_isSliceIn_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq hβ hΘ A B C hs ht fun a ↦
     mem_sobolevCurvatureLevel_iff hβ hΘ A B C hs ht hF
 

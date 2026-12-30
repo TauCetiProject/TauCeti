@@ -43,18 +43,6 @@ open CovariantDerivative (leviCivitaConnection)
 
 namespace TauCeti.AssociatedBundle
 
-/-- The open embedding of the orbit space of a slice, composed with a homeomorphism. Stated for
-abstract actions, since unification is slow for Sobolev spaces. -/
-private theorem exists_isOpenEmbedding_of_isSliceIn {G X Y : Type*} [Group G] [MulAction G X]
-    [TopologicalSpace X] [TopologicalSpace Y] {H : Subgroup G} {S : SubMulAction H X}
-    {T : SubMulAction G X} (h : S.IsSliceIn T) (e : MulAction.orbitRel.Quotient G T ≃ₜ Y) :
-    ∃ φ : MulAction.orbitRel.Quotient H S → Y, IsOpenEmbedding φ ∧
-      ∀ (a : S) (b : T), (b : X) = a → φ (Quotient.mk'' a) = e (Quotient.mk'' b) := by
-  refine ⟨e ∘ (S.inclusionOfSubset h.subset).orbitRelQuotientMap,
-    e.isOpenEmbedding.comp h.isOpenEmbedding_orbitRelQuotientMap, fun a b hab ↦ congrArg e ?_⟩
-  refine ((S.inclusionOfSubset h.subset).orbitRelQuotientMap_mk a).trans (congrArg _ ?_)
-  exact Subtype.ext ((S.coe_inclusionOfSubset_apply h.subset a).trans hab.symm)
-
 open PrincipalBundle SmoothBundleForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -112,7 +100,7 @@ private theorem exists_isOpenEmbedding_flatModuli_of_isSliceIn
         (η : adTensorialForms G P I₀ IG 1), α.val = Θ + η.val →
         B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a →
         φ (Quotient.mk'' a) = Quotient.mk'' α := by
-  obtain ⟨φ, hφ, h⟩ := exists_isOpenEmbedding_of_isSliceIn hZ
+  obtain ⟨φ, hφ, h⟩ := hZ.exists_isOpenEmbedding
     (flatModuliHomeomorphSobolevFlatModuli hβ hΘ A B C hs ht).symm
   refine ⟨φ, hφ, fun a α η hα ha ↦
     (h a (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α) ?_).trans
@@ -157,8 +145,8 @@ theorem exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero [CompactSp
       sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection (s - 1)
         (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2
           (adCurvature hβ hΘ)).toContMDiffSection := by
-    rw [mem_weaklyFlatConnections_iff, h0, LinearEquiv.map_zero, zero_toContMDiffSection,
-      LinearMap.map_zero]
+    rw [← sobolevCurvatureLevel_eq_weaklyFlatConnections hβ hΘ A B C hs ht
+      (fun _ ↦ by rw [h0, map_zero]) h0, mem_sobolevCurvatureLevel_iff]
   obtain ⟨U, hU, h0U, Z, hZ, hslice⟩ :=
     exists_isSliceIn_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq hβ hΘ A B C hs ht hT
   rw [hF] at hZ
