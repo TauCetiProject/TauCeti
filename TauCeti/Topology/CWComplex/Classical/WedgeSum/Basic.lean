@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.CWComplex.Classical.Image
 public import TauCeti.Topology.CWComplex.Classical.Zero
 public import TauCeti.Topology.WedgeSum
+import TauCeti.Topology.CWComplex.Classical.Map
 
 /-!
 # The CW structure on a wedge sum of CW complexes
@@ -331,31 +332,20 @@ variable (x) in
 /-- **The summands are subcomplexes.** The `i`-th summand of the wedge sum, as a subcomplex: its
 cells are the cells of the wedge sum containing the cells of `X i`. -/
 def summandSubcomplex (i : ι) : CWComplex.Subcomplex (univ : Set (WedgeSum x)) :=
-  CWComplex.Subcomplex.mk' _ (range (incl x i)) (fun n => range (inclCell x i (n := n)))
-    (by
-      rintro n ⟨_, j, rfl⟩
-      rw [closedCell_inclCell]
-      exact image_subset_range _ _)
-    (by
-      have h := congrArg (incl x i '' ·)
-        (CWComplex.iUnion_openCell_eq_complex (C := (univ : Set (X i))))
-      simp only [image_iUnion, image_univ] at h
-      rw [← h]
-      refine iUnion_congr fun n => ?_
-      rw [iUnion_subtype, biUnion_range]
-      simp)
+  rangeSubcomplex (incl x i) (fun _ ↦ inclCell x i)
+    (fun _ j y _ ↦ (congrFun (coe_map_inclCell i j) y).symm) (image_empty _)
 
 /-- The subcomplex of the `i`-th summand is its image in the wedge sum. -/
 @[simp]
 theorem coe_summandSubcomplex (i : ι) :
     (summandSubcomplex x i : Set (WedgeSum x)) = range (incl x i) :=
-  (rfl)
+  coe_rangeSubcomplex _ _ _ _
 
 /-- The cells of the subcomplex of the `i`-th summand are those containing the cells of `X i`. -/
 @[simp]
 theorem summandSubcomplex_I (i : ι) (n : ℕ) :
     (summandSubcomplex x i).I n = range (inclCell x i (n := n)) :=
-  (rfl)
+  rangeSubcomplex_I _ _ _ _ n
 
 end WedgeSum
 

@@ -9,6 +9,7 @@ public import Mathlib.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
 public import TauCeti.Topology.Homotopy.Extension.Ball
+import TauCeti.Topology.CWComplex.Classical.Map
 import TauCeti.Topology.Homotopy.Extension.Segment
 
 /-!
@@ -198,28 +199,8 @@ theorem hasHomotopyExtensionProperty_range_of_coe_map_eq {W Y : Type*} [Topologi
     {g : W → Y} (ι : ∀ n, cell (univ : Set W) n → cell (univ : Set Y) n)
     (hι : ∀ n i, ⇑(map n (ι n i)) = g ∘ map n i) :
     HasHomotopyExtensionProperty (range g) := by
-  have himage (n : ℕ) (i : cell (univ : Set W) n) (s : Set (Fin n → ℝ)) :
-      map n (ι n i) '' s = g '' (map n i '' s) := by
-    rw [hι, image_comp]
-  -- The range of `g` is the subcomplex of `Y` whose cells are those in the range of `ι`.
-  let E : Subcomplex (univ : Set Y) :=
-    CWComplex.Subcomplex.mk' _ (range g) (fun n ↦ range (ι n))
-    (fun n j ↦ by
-      obtain ⟨_, i, rfl⟩ := j
-      rw [closedCell, himage]
-      exact image_subset_range _ _)
-    (by
-      refine Subset.antisymm (iUnion₂_subset fun n j ↦ ?_) ?_
-      · obtain ⟨_, i, rfl⟩ := j
-        rw [openCell, himage]
-        exact image_subset_range _ _
-      · rintro _ ⟨w, rfl⟩
-        obtain ⟨n, i, hw⟩ := mem_iUnion₂.1 <|
-          (CWComplex.iUnion_openCell_eq_complex (C := (univ : Set W))).symm ▸ mem_univ w
-        refine mem_iUnion₂.2 ⟨n, ⟨ι n i, i, rfl⟩, ?_⟩
-        rw [openCell, himage]
-        exact mem_image_of_mem g hw)
-  exact E.hasHomotopyExtensionProperty_of_univ
+  simpa using (rangeSubcomplex g ι (fun n i x _ ↦ (congrFun (hι n i) x).symm)
+    (image_empty g)).hasHomotopyExtensionProperty_of_univ
 
 /-- **A point of a relative CW complex outside its base has the homotopy extension property
 inside the complex.** -/

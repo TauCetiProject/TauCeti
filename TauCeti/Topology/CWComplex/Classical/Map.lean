@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
+public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 import TauCeti.Topology.Category.TopCat.Subspace
 
 /-!
@@ -20,6 +21,10 @@ restrictions (`TauCeti.skeletonMap_comm`, `TauCeti.skeletonMap_univ_comm`); it s
 the base into the base and the characteristic map of every cell onto the characteristic map of a
 cell of the same dimension is cellular (`TauCeti.isCellular_of_map_eq`,
 `TauCeti.isCellular_univ_of_map_eq`, `TauCeti.isCellular_univ_of_cwComplex_of_map_eq`).
+
+Such a map also reflects the skeleta (`TauCeti.mem_skeletonLT_iff_of_map_eq`), and its range is a
+subcomplex if it maps the base onto the base (`TauCeti.rangeSubcomplex`). This applies to the
+inclusion of a CW complex into a space obtained from it by gluing cells.
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
 -/
@@ -208,5 +213,76 @@ theorem skeletonMap_univ_comm {X₁ X₂ Y₁ Y₂ : Type w}
     TopCat.ofHom_restrictPreimage_univ_eq, TopCat.ofHom_restrictPreimage_univ_eq]
   refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
   simpa [TopCat.ofHom_apply] using hcomm x.val
+
+section Range
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y]
+  {D : Set X} {E : Set Y} [RelCWComplex (Set.univ : Set X) D] [RelCWComplex (Set.univ : Set Y) E]
+
+/-- The range of a map of relative CW complexes `f : X → Y` as a subcomplex of `Y`, when `f` maps
+the base onto the base and carries the characteristic map of every cell `i`, on the closed unit
+ball, onto that of a cell `ι n i` of the same dimension. Its cells are the cells `ι n i`. -/
+def rangeSubcomplex (f : X → Y)
+    (ι : ∀ n, cell (Set.univ : Set X) n → cell (Set.univ : Set Y) n)
+    (hι : ∀ n i, ∀ x ∈ closedBall (0 : Fin n → ℝ) 1, f (map n i x) = map n (ι n i) x)
+    (hD : f '' D = E) : Subcomplex (Set.univ : Set Y) :=
+  have himage {n : ℕ} (i : cell (Set.univ : Set X) n) {s : Set (Fin n → ℝ)}
+      (hs : s ⊆ closedBall 0 1) : map n (ι n i) '' s = f '' (map n i '' s) := by
+    rw [Set.image_image]
+    exact Set.image_congr fun x hx ↦ (hι n i x (hs hx)).symm
+  RelCWComplex.Subcomplex.mk' _ (Set.range f) (fun n ↦ Set.range (ι n))
+    (by
+      rintro n ⟨_, i, rfl⟩
+      rw [closedCell, himage i subset_rfl]
+      exact Set.image_subset_range _ _)
+    (by
+      refine .trans ?_ ((congrArg (f '' ·) (RelCWComplex.union_iUnion_openCell_eq_complex
+        (C := (Set.univ : Set X)))).trans Set.image_univ)
+      simp only [Set.image_union, hD, Set.iUnion_coe_set, Set.mem_range, Set.iUnion_exists,
+        Set.iUnion_iUnion_eq', Set.image_iUnion, openCell, himage _ ball_subset_closedBall])
+
+section
+
+variable (f : X → Y) (ι : ∀ n, cell (Set.univ : Set X) n → cell (Set.univ : Set Y) n)
+  (hι : ∀ n i, ∀ x ∈ closedBall (0 : Fin n → ℝ) 1, f (map n i x) = map n (ι n i) x)
+  (hD : f '' D = E)
+
+@[simp]
+theorem coe_rangeSubcomplex : (rangeSubcomplex f ι hι hD : Set Y) = Set.range f :=
+  (rfl)
+
+@[simp]
+theorem rangeSubcomplex_I (n : ℕ) : (rangeSubcomplex f ι hι hD).I n = Set.range (ι n) :=
+  (rfl)
+
+end
+
+/-- A map of relative CW complexes carrying the base into the base and each characteristic map onto
+one of the same dimension on the closed ball preserves and reflects the skeleta. -/
+theorem mem_skeletonLT_iff_of_map_eq [T2Space X] {f : X → Y} (hD : Set.MapsTo f D E)
+    (hf : ∀ (n : ℕ) (i : cell (Set.univ : Set X) n), ∃ i' : cell (Set.univ : Set Y) n,
+      ∀ x ∈ closedBall (0 : Fin n → ℝ) 1, f (map n i x) = map n i' x) {n : ℕ∞} {x : X} :
+    f x ∈ skeletonLT (Set.univ : Set Y) n ↔ x ∈ skeletonLT (Set.univ : Set X) n := by
+  simp only [RelCWComplex.mem_skeletonLT_iff]
+  constructor
+  · intro h
+    refine or_iff_not_imp_left.2 fun hx ↦ ?_
+    obtain ⟨m, i, y, hy, rfl⟩ : ∃ m, ∃ i : cell (Set.univ : Set X) m, x ∈ openCell m i := by
+      simpa [hx] using (RelCWComplex.union_iUnion_openCell_eq_complex
+        (C := (Set.univ : Set X))).superset (Set.mem_univ x)
+    -- The image of `x` lies in an open cell of the same dimension, so in no other one, and not in
+    -- the base.
+    obtain ⟨i', hi'⟩ := hf m i
+    have hy' : f (map m i y) ∈ openCell m i' := ⟨y, hy, (hi' y (ball_subset_closedBall hy)).symm⟩
+    obtain h | ⟨k, hk, j, hj⟩ := h
+    · exact (Set.disjoint_left.1 (disjointBase m i') hy' h).elim
+    · cases eq_of_not_disjoint_openCell (Set.not_disjoint_iff.2 ⟨_, hy', hj⟩)
+      exact ⟨_, hk, i, y, hy, rfl⟩
+  · refine Or.imp (@hD x) ?_
+    rintro ⟨k, hk, i, y, hy, rfl⟩
+    obtain ⟨i', hi'⟩ := hf k i
+    exact ⟨k, hk, i', y, hy, (hi' y (ball_subset_closedBall hy)).symm⟩
+
+end Range
 
 end TauCeti
