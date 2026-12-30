@@ -27,18 +27,20 @@ integral operator with a smooth kernel,
 `A s (x) = ∫ K(x, y) (s y) dμ(y)`,
 
 and it sends a compactly supported distributional section `T` of `E` to a smooth section `A T` of
-`F` (`TauCeti.testSectionSmoothingExtension`). This file proves that the same kernel computes `A T`:
+`F` (`TauCeti.testSectionSmoothingExtension`). Here `T` acts on dual-density tests, so the measure
+`μ` must come from a smooth density `ρ`: we assume `∫ f dμ = ∫ f ρ` for every compactly supported
+continuous function `f` (the hypothesis `hρ`). For a Riemannian metric on `M`, `ρ` is the
+Riemannian density and `μ` is the Riemannian volume
+(`TauCeti.integral_riemannianVolume_eq_integralDensity_riemannianDensitySection`). This file proves
+that the same kernel computes `A T`:
 
-`φ (A T x) = T (y ↦ g(y) φ(K(x, y) ·) μ)`
+`φ (A T x) = T (y ↦ g(y) φ(K(x, y) ·) ρ_y)`
 
 for every real linear functional `φ` on `F_x`, where `g` is any compactly supported smooth function
 equal to `1` near the support of `T`
 (`TauCeti.apply_testSectionSmoothingExtension_eq_kernelDualDensity`). The smooth section
-`y ↦ φ(K(x, y) ·) μ` of the dual-density bundle of `E` is `TauCeti.kernelDualDensity`. It represents
-`A` on tests (`TauCeti.apply_eq_integralDensity_kernelDualDensity`). Here `T` acts on dual-density
-tests, so `μ` enters as a smooth density. For a Riemannian metric on `M` it is the Riemannian
-density, and `μ` is the Riemannian volume
-(`TauCeti.integral_riemannianVolume_eq_integralDensity_riemannianDensitySection`).
+`y ↦ φ(K(x, y) ·) ρ_y` of the dual-density bundle of `E` is `TauCeti.kernelDualDensity`. It
+represents `A` on tests (`TauCeti.apply_eq_integralDensity_kernelDualDensity`).
 
 The formula does not depend on a choice of density. For every `x` and `φ` there is exactly one
 smooth section `κ` of the dual-density bundle of `E` with `φ (A s x) = ∫ κ(s)` for every test `s`
