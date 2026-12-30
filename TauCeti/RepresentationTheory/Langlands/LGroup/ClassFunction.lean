@@ -27,7 +27,7 @@ For the dual group `G` of an unramified reductive group over a local field and a
 
 * `TauCeti.Langlands.LGroup.mem_twistedClassFunctions_iff_forall_conj_inl`: twisted class functions
   are the functions on `G × {w}` that are invariant under conjugation by `G`.
-* `TauCeti.Langlands.LGroup.apply_left_conj_of_mem_twistedClassFunctions`: they are invariant under
+* `TauCeti.Langlands.LGroup.apply_conj_left_of_mem_twistedClassFunctions`: they are invariant under
   conjugation by `G ⋊ ⟨w⟩`.
 
 ## References
@@ -49,11 +49,11 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v
 
 /-- Conjugation by `g : G(K)` on the component of `w` in the L-group is twisted conjugation
 `x ↦ g x w(g)⁻¹` on `G(K)`. -/
-theorem _root_.WithConv.left_conj_inl {K : Type w} [CommRing K] [Algebra k K]
+theorem _root_.WithConv.conj_inl_left {K : Type w} [CommRing K] [Algebra k K]
     (g : WithConv (H →ₐ[k] K)) (x : LGroup σ K) :
     (inl g * x * (inl g)⁻¹).left =
       g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
-  rw [← MulAut.conj_apply, conj_inl_left, map_inv, pointsAction_apply]
+  rw [← MulAut.conj_apply, SemidirectProduct.conj_inl_left, map_inv, pointsAction_apply]
 
 /-- **Twisted class functions are the invariant functions on a component of the L-group.** A regular
 function `f` on `G` is a twisted class function for the automorphism by which `w` acts exactly when
@@ -66,15 +66,15 @@ theorem mem_twistedClassFunctions_iff_forall_conj_inl {w : W} {f : H} :
   rw [mem_twistedClassFunctions_iff_forall_commRing]
   constructor
   · rintro h A _ _ g x rfl
-    rw [left_conj_inl, h]
+    rw [WithConv.conj_inl_left, h]
   · intro h A _ _ g x
     have h' := h A g ⟨x, w⟩ rfl
-    rwa [left_conj_inl] at h'
+    rwa [WithConv.conj_inl_left] at h'
 
 /-- **Invariance under the whole L-group.** For a twisted class function `f` the function
 `(g, w) ↦ f(g)` on the component of `w` is invariant under conjugation by every element of the
 L-group whose `W`-coordinate is a power of `w`. If `w` generates `W`, these are all elements. -/
-theorem apply_left_conj_of_mem_twistedClassFunctions {K : Type w} [CommRing K] [Algebra k K]
+theorem apply_conj_left_of_mem_twistedClassFunctions {K : Type w} [CommRing K] [Algebra k K]
     {x y : LGroup σ K} (hy : y.right ∈ Subgroup.zpowers x.right) {f : H}
     (hf : f ∈ twistedClassFunctions ((σ x.right)⁻¹).asIso.hom.hom) :
     (y * x * y⁻¹).left.ofConv f = x.left.ofConv f := by
@@ -85,7 +85,7 @@ theorem apply_left_conj_of_mem_twistedClassFunctions {K : Type w} [CommRing K] [
     rw [mul_right, inv_right, ← rightHom_eq_right, map_zpow, rightHom_eq_right, hn, mul_inv_cancel]
   have h : y * x * y⁻¹ = (y * (x ^ n)⁻¹) * x * (y * (x ^ n)⁻¹)⁻¹ := by
     group
-  rw [h, hg, left_conj_inl]
+  rw [h, hg, WithConv.conj_inl_left]
   exact apply_mul_mul_inv_of_mem_twistedClassFunctions hf _ _
 
 end TauCeti.Langlands.LGroup
