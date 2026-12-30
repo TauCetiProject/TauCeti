@@ -154,6 +154,11 @@ convex body. -/
 def closedUnitBall : ConvexBody E :=
   closedBall 0 1 zero_le_one
 
+/-- The closed unit ball is the closed ball of radius `1` about the origin, as convex bodies. This
+transfers results about `ConvexBody.closedBall` to `ConvexBody.closedUnitBall`. -/
+theorem closedUnitBall_def {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [ProperSpace E] : closedUnitBall E = closedBall 0 1 zero_le_one := (rfl)
+
 @[simp, norm_cast]
 theorem coe_closedUnitBall {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [ProperSpace E] : (closedUnitBall E : Set E) = Metric.closedBall 0 1 := (rfl)

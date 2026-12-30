@@ -125,8 +125,6 @@ private theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le 
     [DiscreteTopology L] [IsZLattice ℝ L] (hn : 3 ≤ finrank ℝ E) (i : Fin (finrank ℝ E)) :
     successiveMin L (ConvexBody.closedUnitBall E) i *
       successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev < finrank ℝ E := by
-  have hB : ConvexBody.closedUnitBall E = ConvexBody.closedBall 0 1 zero_le_one :=
-    SetLike.coe_injective (by rw [ConvexBody.coe_closedUnitBall, ConvexBody.coe_closedBall])
   have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
     ConvexBody.zero_mem_interior_closedUnitBall
   set a := successiveMin L (ConvexBody.closedUnitBall E) i
@@ -142,8 +140,9 @@ private theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le 
     rw [div_mul_eq_mul_div, mul_self_sqrt (Nat.cast_nonneg _), div_le_iff₀ ha, mul_comm]
     exact hab
   obtain ⟨x, ⟨hxL, hxD⟩, hx⟩ := exists_mem_orthogonal_shortVectorSpan_dual L i
-    (r := a) (s := c * √(finrank ℝ E : ℝ)) (t := √(finrank ℝ E : ℝ) / 4 / c) (by rw [← hB])
-    (by rwa [← hB]) (by positivity)
+    (r := a) (s := c * √(finrank ℝ E : ℝ)) (t := √(finrank ℝ E : ℝ) / 4 / c)
+    (by rw [← ConvexBody.closedUnitBall_def]) (by rwa [← ConvexBody.closedUnitBall_def])
+    (by positivity)
   let : NeZero c := ⟨hc.ne'⟩
   set M := c • L
   set u := c • x

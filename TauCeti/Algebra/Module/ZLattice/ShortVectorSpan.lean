@@ -217,10 +217,7 @@ theorem successiveMin_last_le_two_mul_of_cover [FiniteDimensional ℝ E]
     rw [← top_le_iff, ← hU]
     exact shortVectorSpan_le_iff.mpr fun _ hx _ ↦ subset_span hx
   have hlt : finrank ℝ E - 1 < finrank ℝ U := by rw [hU, finrank_top]; omega
-  have hbody : ConvexBody.closedBall (0 : E) 1 zero_le_one = ConvexBody.closedUnitBall E := by
-    ext x
-    rw [ConvexBody.coe_closedBall, ConvexBody.coe_closedUnitBall]
-  rw [← hbody]
+  rw [ConvexBody.closedUnitBall_def]
   exact (successiveMin_closedBall_lt_iff L hspan ⟨finrank ℝ E - 1, by omega⟩ t).2 hlt
 
 end Orthogonal
