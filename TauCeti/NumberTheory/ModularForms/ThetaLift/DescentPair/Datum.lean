@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Circle.BigOperators
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
+public import TauCeti.Logic.Equiv.Set
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenAction
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Fock
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.LevelModulus
@@ -14,8 +15,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.ThetaLift.DescentBlock.Basic
 import TauCeti.LinearAlgebra.Matrix.Minor
-import TauCeti.LinearAlgebra.Matrix.Vec
-import TauCeti.Logic.Equiv.Set
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level.Basic
 
@@ -28,9 +27,8 @@ chosen places `C`, twist places `Q`, and character `μ` with tame part `ψ` at t
 
 This file assembles the theta-lift datum and kernel of `O`:
 
-* the automorphic characters `O.charWAut W` and `O.charVAut W` of `U(1)` (`ν_W = υ^{r₋}` and
-  `ν_V = μ υ^{⌊n/2⌋}`, read in `normOneAutomorphicCharacters E`), together with the pair theta
-  kernel `O.pairThetaKernel`;
+* the pair theta kernel `O.pairThetaKernel`, built from the automorphic characters `O.charWAut W`
+  and `O.charVAut W` (`DescentPair/Basic.lean`);
 * the residue block datum `O.residueBlockDatum` on `n × r` matrices over the residue fields at
   `C` and `Q` (via `TauCeti.ThetaLift.descentBlockDatum`), pulled back to a function
   `O.blockDatumFn` on matrices modulo `O.levelModulus c` (`c ≠ 0`);
@@ -46,8 +44,6 @@ action of an integral pair `(k, k')` whose reduction at the level places satisfi
 
 ## Main definitions
 
-* `TauCeti.ThetaLift.DescentPair.charWAut`, `TauCeti.ThetaLift.DescentPair.charVAut`: the
-  characters `ν_W` and `ν_V` as automorphic characters of `U(1)`.
 * `TauCeti.ThetaLift.DescentPair.pairThetaKernel`: the pair theta kernel of `O`.
 * `TauCeti.ThetaLift.DescentPair.residueBlockDatum`: the block datum on residue matrices at `C`
   and `Q`.
@@ -95,34 +91,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {r :
 local notation "E⁺" => maximalRealSubfield E
 local notation "𝔽" w => IsLocalRing.ResidueField (HeightOneSpectrum.adicCompletionIntegers E w)
 
-/-! ### Automorphic characters and pair theta kernel -/
-
-/-- The character `ν_W = υ^{r₋}` of `W`, read as an automorphic character of `U(1)`. -/
-def charWAut (W : WeilData Φ) : normOneAutomorphicCharacters E :=
-  W.υ.normOneAutomorphicRestriction ^ O.negCount
-
-/-- `charWAut` agrees with `O.charW W` as a complex-valued function on `normOneIdeles`. -/
-@[simp]
-theorem coe_charWAut_apply (W : WeilData Φ) (x : normOneIdeles E⁺ E) :
-    ((O.charWAut W).val x : ℂ) = O.charW W x := by
-  simp [charWAut, HeckeCharacter.normOneAutomorphicRestriction_apply]
-
-/-- The character `ν_V = μ υ^{⌊n/2⌋}` of `V`, read as an automorphic character of `U(1)`. -/
-def charVAut (W : WeilData Φ) : normOneAutomorphicCharacters E :=
-  circleNormOneAutomorphicCharacter
-      (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom)
-      (fun x hx ↦ show (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1
-        from O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)) *
-    W.υ.normOneAutomorphicRestriction ^ (n / 2)
-
-/-- `charVAut` agrees with `O.charV W` as a complex-valued function on `normOneIdeles`. -/
-@[simp]
-theorem coe_charVAut_apply (W : WeilData Φ) (x : normOneIdeles E⁺ E) :
-    ((O.charVAut W).val x : ℂ) = O.charV W x := by
-  rw [charVAut, Subgroup.coe_mul, _root_.mul_apply, Units.val_mul,
-    coe_circleNormOneAutomorphicCharacter_apply, Subgroup.coe_pow, _root_.pow_apply,
-    Units.val_pow_eq_pow_val, HeckeCharacter.normOneAutomorphicRestriction_apply]
-  simp [charV_apply]
+/-! ### Pair theta kernel and determinant evaluations -/
 
 /-- The pair theta kernel of `O`, for a lattice-invariant bounded functional `θ` on the space of
 data of `Hom(W, V)`. -/
@@ -164,8 +133,11 @@ theorem coe_charWAut_det_ofFinite (W : WeilData Φ) {k' : finiteAdelicUnitaryGro
   have hdet : adelicUnitaryGroup.det E 1 (adelicUnitaryGroup.ofFinite E 1 k') =
       detNormOne E (Fin n) k' :=
     Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite k')
-  rw [hdet, charWAut, Subgroup.coe_pow, _root_.pow_apply,
-    W.isSplitting.normOneAutomorphicRestriction_detNormOne hk', one_pow, Units.val_one]
+  have hυ : HeckeCharacter.normOneRestriction W.υ (detNormOne E (Fin n) k') = 1 := by
+    have h := W.isSplitting.normOneAutomorphicRestriction_detNormOne hk'
+    rw [HeckeCharacter.normOneAutomorphicRestriction_apply] at h
+    exact Subtype.ext (by simpa [Circle.toUnits_apply] using congrArg Units.val h)
+  simp [hdet, charW_apply, hυ]
 
 /-- On determinants of integral finite points of `U(W)`, `O.charVAut` is the product of the tame
 parts at the chosen and twist places applied to the determinants of the reductions. -/
@@ -195,11 +167,9 @@ theorem coe_charVAut_det_ofFinite (W : WeilData Φ) {k : finiteAdelicUnitaryGrou
     Fintype.prod_sum_type]
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [chosenTamePart_def]
-    rfl
+    rw [chosenTamePart_def, Equiv.Finset.disjUnionEquiv_inl]
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [twistTamePart_def]
-    rfl
+    rw [twistTamePart_def, Equiv.Finset.disjUnionEquiv_inr]
 
 /-! ### The block datum and the Fock datum -/
 
@@ -245,6 +215,17 @@ def residueBlockDatum (X : ∀ w : O.chosen, Matrix (Fin n) r (𝔽 w.val))
     (fun w ↦ (X w).submatrix O.splitEquiv id)
     (fun w ↦ (Y w).submatrix O.splitEquiv id)
 
+/-- Unfolding lemma for `residueBlockDatum` in terms of `descentBlockDatum`. -/
+theorem residueBlockDatum_def (X : ∀ w : O.chosen, Matrix (Fin n) r (𝔽 w.val))
+    (Y : ∀ w : O.twist, Matrix (Fin n) r (𝔽 w.val)) :
+    O.residueBlockDatum X Y =
+      descentBlockDatum
+        (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
+        (fun w ↦ (X w).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
+        (fun w ↦ (Y w).submatrix
+          (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id) :=
+  (rfl)
+
 open Classical in
 /-- Explicit formula for `residueBlockDatum`. -/
 theorem residueBlockDatum_eq (X : ∀ w : O.chosen, Matrix (Fin n) r (𝔽 w.val))
@@ -265,18 +246,6 @@ theorem residueBlockDatum_eq (X : ∀ w : O.chosen, Matrix (Fin n) r (𝔽 w.val
   refine Finset.prod_congr rfl fun w _ ↦ congrArg (O.twistMulChar w) (congrArg Matrix.det ?_)
   ext i j
   simp [Matrix.toRows₁]
-
-/-- Every chosen place divides `(O.levelModulus c).finitePart` when `c ≠ 0`. -/
-theorem levelModulus_finitePart_le_of_mem_chosen {c : ℕ} (hc : c ≠ 0) (w : O.chosen) :
-    (O.levelModulus c).finitePart ≤ w.val.asIdeal := by
-  rw [finitePart_levelModulus, ← Ideal.dvd_iff_le]
-  exact dvd_mul_of_dvd_left (dvd_pow (Finset.dvd_prod_of_mem _ w.property) hc) _
-
-/-- Every twist place divides `(O.levelModulus c).finitePart`. -/
-theorem levelModulus_finitePart_le_of_mem_twist (c : ℕ) (w : O.twist) :
-    (O.levelModulus c).finitePart ≤ w.val.asIdeal := by
-  rw [finitePart_levelModulus, ← Ideal.dvd_iff_le]
-  exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ w.property) _
 
 /-- The **block datum function** on matrices over `Ô / (O.levelModulus c) Ô` (for `c ≠ 0`):
 `O.residueBlockDatum` evaluated at the reductions of the matrix at the chosen and twist places. -/
@@ -314,9 +283,29 @@ theorem blockDatum_def (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : �
     O.blockDatum W c hc v = W.modDatum (O.isConjFree_levelModulus c) (O.blockDatumFn c hc) v :=
   (rfl)
 
+/-- `blockDatum` is additive in the Fock vector. -/
+theorem blockDatum_add (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0)
+    (v v' :
+      Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns (1 : Fin n → ℤˣ) O.signs))) :
+    O.blockDatum W c hc (v + v') = O.blockDatum W c hc v + O.blockDatum W c hc v' :=
+  W.modDatum_add_right (O.isConjFree_levelModulus c) (O.blockDatumFn c hc) v v'
+
+/-- `blockDatum` is homogeneous in the Fock vector. -/
+theorem blockDatum_smul (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0)
+    (a : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns (1 : Fin n → ℤˣ) O.signs))) :
+    O.blockDatum W c hc (a • v) = a • O.blockDatum W c hc v :=
+  W.modDatum_smul_right (O.isConjFree_levelModulus c) (O.blockDatumFn c hc) a v
+
+/-- `blockDatum` of the zero Fock vector is zero. -/
+@[simp]
+theorem blockDatum_zero (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0) :
+    O.blockDatum W c hc 0 = 0 :=
+  W.modDatum_zero_right (O.isConjFree_levelModulus c) (O.blockDatumFn c hc)
+
 open Classical in
-/-- The **Fock datum** `v_{P_ξ} ⊗ (lift Ψ_bl · vac)` of `O` for a weight vector `ξ` of the Weyl
-module of `c_O`. -/
+/-- The **Fock datum** `v_{P_ξ} ⊗ (lift Ψ_bl · vac)` of `O` for a vector `ξ` of the Weyl
+module of weight `c_O`. -/
 def fockDatum (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0)
     (ξ : (∀ τ, BoundedSSYT n (O.weightShape τ)) → ℂ) :
     W.spaceOfData (pairSigns (1 : Fin n → ℤˣ) O.signs) :=
@@ -333,6 +322,27 @@ theorem fockDatum_def (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ
         (O.fockPoly ξ)) :=
   (rfl)
 
+open Classical in
+/-- `fockDatum` is additive in `ξ`. -/
+theorem fockDatum_add (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0)
+    (ξ ξ' : (∀ τ, BoundedSSYT n (O.weightShape τ)) → ℂ) :
+    O.fockDatum W c hc (ξ + ξ') = O.fockDatum W c hc ξ + O.fockDatum W c hc ξ' := by
+  simp only [fockDatum_def, map_add, blockDatum_add]
+
+open Classical in
+/-- `fockDatum` is homogeneous in `ξ`. -/
+theorem fockDatum_smul (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0)
+    (a : ℂ) (ξ : (∀ τ, BoundedSSYT n (O.weightShape τ)) → ℂ) :
+    O.fockDatum W c hc (a • ξ) = a • O.fockDatum W c hc ξ := by
+  simp only [fockDatum_def, map_smul, blockDatum_smul]
+
+open Classical in
+/-- `fockDatum` of zero is zero. -/
+@[simp]
+theorem fockDatum_zero (W : WeilData Φ) [DecidableEq (InfinitePlace E)] (c : ℕ) (hc : c ≠ 0) :
+    O.fockDatum W c hc 0 = 0 := by
+  simp only [fockDatum_def, map_zero, blockDatum_zero]
+
 /-! ### Covariance of the block datum -/
 
 open Classical in
@@ -348,17 +358,9 @@ private theorem coe_residueLevelChosen_mul_submatrix_one (w : O.chosen)
     (O.residueLevelChosen w j : Matrix (Fin n) (Fin n) (𝔽 w.val)) *
         (1 : Matrix (Fin n) (Fin n) (𝔽 w.val)).submatrix id O.embedding =
       (1 : Matrix (Fin n) (Fin n) (𝔽 w.val)).submatrix id O.embedding := by
-  ext i a
-  have hcol := (mem_columnRowFixingSubgroup_iff.mp
-    ((mem_columnFixingResidueSubgroup_iff.mp j.property).1 w)).1
-    (O.embedding a) (Set.mem_range_self a)
-  rw [Matrix.mul_apply, Finset.sum_eq_single (O.embedding a)]
-  · rw [Matrix.submatrix_apply, Matrix.submatrix_apply, id_eq, id_eq, Matrix.one_apply_eq, mul_one]
-    exact hcol i
-  · intro x _ hx
-    rw [Matrix.submatrix_apply, id_eq, Matrix.one_apply_ne hx, mul_zero]
-  · intro hx
-    exact (hx (Finset.mem_univ _)).elim
+  have h := (mem_columnFixingResidueSubgroup_iff.mp j.property).1 w
+  rw [← columnsFixingSubgroup_submatrix_one O.embedding] at h
+  exact mem_columnsFixingSubgroup_iff.mp h
 
 open Classical in
 /-- At a twist place, reindexing the twist component `O.residueLevelGroupProj w j` of
@@ -369,10 +371,10 @@ private def reindexResidueLevelTwist (w : O.twist) (j : O.residueLevelGroup) :
       (Sum.isLeft : r ⊕ {i : Fin n // i ∉ Set.range O.embedding} → Bool) :=
   ⟨GeneralLinearGroup.reindex (𝔽 w.val) O.splitEquiv.symm (O.residueLevelGroupProj w j).val, by
     rw [mem_blockTriangularGroup_iff]
-    intro x y hxy
-    have hmem := (mem_blockTriangularGroup_iff.mp (O.residueLevelGroupProj w j).property)
-      (i := O.splitEquiv x) (j := O.splitEquiv y) (by simpa [descentLabel_splitEquiv] using hxy)
-    simpa [GeneralLinearGroup.reindex, -coe_residueLevelGroupProj_apply] using hmem⟩
+    have h := (mem_blockTriangularGroup_iff.mp (O.residueLevelGroupProj w j).property).submatrix
+      (f := ⇑O.splitEquiv)
+    rwa [show descentLabel (Set.range O.embedding) ∘ O.splitEquiv = Sum.isLeft from
+      funext O.descentLabel_splitEquiv] at h⟩
 
 open Classical in
 /-- The upper-left determinant of `reindexResidueLevelTwist` equals the determinant of the
@@ -388,6 +390,31 @@ private theorem det_toBlocks₁₁_reindexResidueLevelTwist (w : O.twist) (j : O
   ext a c
   simp [reindexResidueLevelTwist, GeneralLinearGroup.reindex, Matrix.toBlocks₁₁,
     -coe_residueLevelGroupProj_apply]
+
+open Classical in
+/-- At a chosen place `w`, if `k' = diag(k, 1) * j` for `j ∈ O.residueLevelGroup`, then
+reindexing `k'` along `O.splitEquiv.symm` intertwines `fromRows 1 0` with `k`. -/
+private theorem reindex_chosen_mul_fromRows_one_zero (w : O.chosen)
+    (k : GL r (𝔽 w.val)) (k' : GL (Fin n) (𝔽 w.val)) (j : O.residueLevelGroup)
+    (hC : k' = O.embedding.extendGL (𝔽 w.val) k * O.residueLevelChosen w j) :
+    ((GeneralLinearGroup.reindex (𝔽 w.val) O.splitEquiv.symm k' : GL _ (𝔽 w.val)) :
+        Matrix _ _ (𝔽 w.val)) *
+        Matrix.fromRows (1 : Matrix r r (𝔽 w.val))
+          (0 : Matrix {i : Fin n // i ∉ Set.range O.embedding} r (𝔽 w.val)) =
+      Matrix.fromRows (1 : Matrix r r (𝔽 w.val))
+          (0 : Matrix {i : Fin n // i ∉ Set.range O.embedding} r (𝔽 w.val)) *
+        (k : Matrix r r (𝔽 w.val)) := by
+  rw [← O.submatrix_one_submatrix_splitEquiv (𝔽 w.val)]
+  have hmul : (k' : Matrix (Fin n) (Fin n) (𝔽 w.val)) *
+      (1 : Matrix (Fin n) (Fin n) (𝔽 w.val)).submatrix id O.embedding =
+      (1 : Matrix (Fin n) (Fin n) (𝔽 w.val)).submatrix id O.embedding *
+        (k : Matrix r r (𝔽 w.val)) := by
+    rw [hC, Units.val_mul, Matrix.mul_assoc, O.coe_residueLevelChosen_mul_submatrix_one,
+      Function.Embedding.coe_extendGL_mul_submatrix_one]
+  have hsub := congrArg (fun M : Matrix (Fin n) r (𝔽 w.val) ↦ M.submatrix O.splitEquiv id) hmul
+  rw [Matrix.submatrix_mul (e₂ := O.splitEquiv) _ _ _ _ O.splitEquiv.bijective,
+    Matrix.submatrix_mul (e₂ := id) _ _ _ _ Function.bijective_id] at hsub
+  simpa [GeneralLinearGroup.reindex] using hsub
 
 open Classical in
 /-- Covariance of `residueBlockDatum`: if `k' = diag(k, 1) * j` at the chosen places and `k' = j`
@@ -409,24 +436,6 @@ private theorem residueBlockDatum_inv_mul_mul
         O.residueBlockDatum X Y := by
   let h : ∀ w : O.chosen, GL (r ⊕ {i : Fin n // i ∉ Set.range O.embedding}) (𝔽 w.val) :=
     fun w ↦ GeneralLinearGroup.reindex (𝔽 w.val) O.splitEquiv.symm (k'C w)
-  have hhg (w : O.chosen) :
-      (h w : Matrix _ _ (𝔽 w.val)) *
-          (Matrix.fromRows (1 : Matrix r r (𝔽 w.val))
-            (0 : Matrix {i : Fin n // i ∉ Set.range O.embedding} r (𝔽 w.val))) =
-        Matrix.fromRows (1 : Matrix r r (𝔽 w.val))
-            (0 : Matrix {i : Fin n // i ∉ Set.range O.embedding} r (𝔽 w.val)) *
-          (kC w : Matrix r r (𝔽 w.val)) := by
-    rw [← O.submatrix_one_submatrix_splitEquiv (𝔽 w.val)]
-    have hmul : (k'C w : Matrix (Fin n) (Fin n) (𝔽 w.val)) *
-        (1 : Matrix (Fin n) (Fin n) (𝔽 w.val)).submatrix id O.embedding =
-        (1 : Matrix (Fin n) (Fin n) (𝔽 w.val)).submatrix id O.embedding *
-          (kC w : Matrix r r (𝔽 w.val)) := by
-      rw [hC w, Units.val_mul, Matrix.mul_assoc, O.coe_residueLevelChosen_mul_submatrix_one,
-        Function.Embedding.coe_extendGL_mul_submatrix_one]
-    have hsub := congrArg (fun M : Matrix (Fin n) r (𝔽 w.val) ↦ M.submatrix O.splitEquiv id) hmul
-    rw [Matrix.submatrix_mul (e₂ := O.splitEquiv) _ _ _ _ O.splitEquiv.bijective,
-      Matrix.submatrix_mul (e₂ := id) _ _ _ _ Function.bijective_id] at hsub
-    simpa [h, GeneralLinearGroup.reindex] using hsub
   have hsub {R : Type} [CommRing R] (g : GL (Fin n) R) (M : Matrix (Fin n) r R) (a : GL r R) :
       ((↑g⁻¹ : Matrix (Fin n) (Fin n) R) * M * (a : Matrix r r R)).submatrix O.splitEquiv id =
       (↑(GeneralLinearGroup.reindex R O.splitEquiv.symm g)⁻¹ : Matrix _ _ R) *
@@ -436,7 +445,8 @@ private theorem residueBlockDatum_inv_mul_mul
     simp [GeneralLinearGroup.reindex]
   have hcov := descentBlockDatum_inv_mul_mul O.twistMulChar
     (fun w ↦ (X w).submatrix O.splitEquiv id) (fun w ↦ (Y w).submatrix O.splitEquiv id)
-    kC h hhg (fun w ↦ (kT w : Matrix r r (𝔽 w.val))) (fun w ↦ O.reindexResidueLevelTwist w j)
+    kC h (fun w ↦ O.reindex_chosen_mul_fromRows_one_zero w (kC w) (k'C w) j (hC w))
+    (fun w ↦ (kT w : Matrix r r (𝔽 w.val))) (fun w ↦ O.reindexResidueLevelTwist w j)
   rw [residueBlockDatum]
   have hL : (fun w ↦ ((↑(k'C w)⁻¹ : Matrix (Fin n) (Fin n) (𝔽 w.val)) * X w *
       (kC w : Matrix r r (𝔽 w.val))).submatrix O.splitEquiv id) =
@@ -460,38 +470,6 @@ private theorem residueBlockDatum_inv_mul_mul
     rw [residueLevelChar_apply, O.det_toBlocks₁₁_reindexResidueLevelTwist, twistMulChar,
       MulChar.inv_apply, Ring.inverse_unit, MulChar.ofUnitHom_coe]
     simp [Circle.toUnits_apply]
-
-/-- Reducing the Kronecker action `([k']⁻¹ ⊗ [k]ᵀ) *ᵥ y` at a place `w` dividing `N` gives
-`(k' mod w)⁻¹ * (y mod w) * (k mod w)`. -/
-private theorem map_quotientCompletedIdealResidue_kronecker_mulVec {N : Ideal (𝓞 E)}
-    {w : HeightOneSpectrum (𝓞 E)} (hw : N ≤ w.asIdeal)
-    {k : finiteAdelicUnitaryGroup E r} (hk : k ∈ integralAdelicUnitaryGroup E r)
-    {k' : finiteAdelicUnitaryGroup E (Fin n)} (hk' : k' ∈ integralAdelicUnitaryGroup E (Fin n))
-    (y : Fin n × r → integralAdeles (𝓞 E) E ⧸ completedIdeal E N) :
-    (Matrix.of (Function.curry
-        ((((integralAdelicUnitaryReduction E (Fin n) N ⟨k', hk'⟩)⁻¹ : GL (Fin n) _) :
-            Matrix (Fin n) (Fin n) _) ⊗ₖ
-          ((integralAdelicUnitaryReduction E r N ⟨k, hk⟩ : GL r _) :
-            Matrix r r _)ᵀ *ᵥ y))).map (w.quotientCompletedIdealResidue E hw) =
-      (↑(residueProj E (Fin n) w ⟨k', hk'⟩)⁻¹ : Matrix (Fin n) (Fin n) (𝔽 w)) *
-        (Matrix.of (Function.curry y)).map (w.quotientCompletedIdealResidue E hw) *
-        (residueProj E r w ⟨k, hk⟩ : Matrix r r (𝔽 w)) := by
-  have hmul : Matrix.of (Function.curry
-      ((((integralAdelicUnitaryReduction E (Fin n) N ⟨k', hk'⟩)⁻¹ : GL (Fin n) _) :
-          Matrix (Fin n) (Fin n) _) ⊗ₖ
-        ((integralAdelicUnitaryReduction E r N ⟨k, hk⟩ : GL r _) : Matrix r r _)ᵀ *ᵥ y)) =
-      (((integralAdelicUnitaryReduction E (Fin n) N ⟨k', hk'⟩)⁻¹ : GL (Fin n) _) :
-          Matrix (Fin n) (Fin n) _) *
-        Matrix.of (Function.curry y) *
-        ((integralAdelicUnitaryReduction E r N ⟨k, hk⟩ : GL r _) : Matrix r r _) := by
-    have hy : y = Function.uncurry (Matrix.of (Function.curry y)) := rfl
-    conv_lhs => rw [hy, Matrix.kronecker_mulVec_uncurry, Matrix.transpose_transpose]
-    rfl
-  rw [hmul, Matrix.map_mul, Matrix.map_mul,
-    residueProj_eq_map_integralAdelicUnitaryReduction hw,
-    residueProj_eq_map_integralAdelicUnitaryReduction hw,
-    ← (GeneralLinearGroup.map _).map_inv]
-  rfl
 
 open Classical in
 /-- **Covariance of the block datum.** Let `k ∈ K₀(r)` and `k' ∈ K₀(Fin n)` be integral points
@@ -560,13 +538,9 @@ theorem pairWeilRep_ofFinite_right_blockDatum_of_mem_levelGroup (W : WeilData Φ
         (1, adelicUnitaryGroup.ofFinite E 1 k'.val) (O.blockDatum W c hc v) =
       O.levelChar k' • O.blockDatum W c hc v := by
   rcases k' with ⟨k', hk'⟩
-  have hk'₀ : k' ∈ integralAdelicUnitaryGroup E (Fin n) :=
-    (isUnitaryLevel_columnFixingLevel _ _ _ _).le_integralAdelicUnitaryGroup hk'
-  have hj : residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) ⟨k', hk'₀⟩ ∈
-      O.residueLevelGroup := by
-    have hmem : k' ∈ O.levelGroup := hk'
-    rw [O.levelGroup_eq_residueLevel, mem_residueLevel_iff] at hmem
-    exact hmem.2
+  have hmem : k' ∈ O.levelGroup := hk'
+  rw [O.levelGroup_eq_residueLevel, mem_residueLevel_iff] at hmem
+  obtain ⟨hk'₀, hj⟩ := hmem
   have h1 : (⟨1, one_mem _⟩ : integralAdelicUnitaryGroup E r) = 1 := rfl
   have h := O.pairWeilRep_ofFinite_blockDatum W h₄ h₇ hc v (one_mem _) hk'₀ ⟨_, hj⟩ (by
     have hfun : (fun w : O.chosen ↦ residueProj E r w.val ⟨1, one_mem _⟩) = 1 :=

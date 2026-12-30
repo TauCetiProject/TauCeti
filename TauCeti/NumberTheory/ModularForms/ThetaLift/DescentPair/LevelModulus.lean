@@ -41,6 +41,8 @@ In the namespace `TauCeti.ThetaLift.DescentPair`:
 * `levelModulus`: the modulus `M ^ c · Q` of the chosen and twist places.
 * `finitePart_levelModulus`: its finite part (its infinite part is empty, as for every modulus of a
   CM field, by `TauCeti.GlobalNumberFields.Modulus.infinitePart_eq_empty`).
+* `levelModulus_finitePart_le_of_mem_chosen`, `levelModulus_finitePart_le_of_mem_twist`: every
+  chosen place (for `c ≠ 0`) and every twist place divides the finite part.
 * `mem_levelPlaces_of_finitePart_le`: a prime containing the finite part is a level place.
 * `isConjFree_levelModulus`: the level modulus is conjugation-free.
 * `support_levelModulus`: for `c ≠ 0` its support is the set of level places.
@@ -90,6 +92,18 @@ theorem finitePart_levelModulus (c : ℕ) :
     (O.levelModulus c).finitePart =
       (∏ w ∈ O.chosen, w.asIdeal) ^ c * ∏ w ∈ O.twist, w.asIdeal :=
   Modulus.ofIdeal_finitePart _ _
+
+/-- Every chosen place divides `(O.levelModulus c).finitePart` when `c ≠ 0`. -/
+theorem levelModulus_finitePart_le_of_mem_chosen {c : ℕ} (hc : c ≠ 0) (w : O.chosen) :
+    (O.levelModulus c).finitePart ≤ w.val.asIdeal := by
+  rw [finitePart_levelModulus, ← Ideal.dvd_iff_le]
+  exact dvd_mul_of_dvd_left (dvd_pow (Finset.dvd_prod_of_mem _ w.property) hc) _
+
+/-- Every twist place divides `(O.levelModulus c).finitePart`. -/
+theorem levelModulus_finitePart_le_of_mem_twist (c : ℕ) (w : O.twist) :
+    (O.levelModulus c).finitePart ≤ w.val.asIdeal := by
+  rw [finitePart_levelModulus, ← Ideal.dvd_iff_le]
+  exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ w.property) _
 
 /-- A finite place whose prime contains the finite part of the level modulus is a level place: a
 chosen place or a twist place. -/

@@ -43,7 +43,9 @@ the forms on `V` of this weight, of level `K_O` with this character
 doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); the parameters on
 `W` that fit the pair (`TauCeti.ThetaLift.DescentPair.FitsParams`); the characters
 `ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charW`,
-`TauCeti.ThetaLift.DescentPair.charV`), read through their values `χ(ϖ_w) q^{m/2}` at uniformisers
+`TauCeti.ThetaLift.DescentPair.charV`, and as automorphic characters of `U(1)`,
+`TauCeti.ThetaLift.DescentPair.charWAut` and `TauCeti.ThetaLift.DescentPair.charVAut`), read
+through their values `χ(ϖ_w) q^{m/2}` at uniformisers
 (`TauCeti.WeilData.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
 (`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`), indexed by the split places `w` such
 that neither `w` nor its conjugate is a level place
@@ -530,6 +532,30 @@ theorem charV_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
       HeckeCharacter.normOneRestriction D.υ x ^ (n / 2) := by
   simp only [charV, mul_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     ContinuousMulEquiv.coe_toContinuousMonoidHom, pow_apply]
+
+/-- The character `ν_W = υ^{r₋}` of `W`, read as an automorphic character of `U(1)`. -/
+def charWAut (W : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
+  W.υ.normOneAutomorphicRestriction ^ O.negCount
+
+/-- `charWAut` agrees with `O.charW W` as a complex-valued function on `normOneIdeles`. -/
+@[simp]
+theorem coe_charWAut_apply (W : WeilData Φ) (x : normOneIdeles E⁺ E) :
+    ((O.charWAut W).val x : ℂ) = O.charW W x := by
+  simp [charWAut, HeckeCharacter.normOneAutomorphicRestriction_apply]
+
+/-- The character `ν_V = μ υ^{⌊n/2⌋}` of `V`, read as an automorphic character of `U(1)`. -/
+def charVAut (W : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
+  HeckeCharacter.circleNormOneAutomorphicCharacter
+      (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom)
+      (fun x hx ↦ show (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1
+        from O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)) *
+    W.υ.normOneAutomorphicRestriction ^ (n / 2)
+
+/-- `charVAut` agrees with `O.charV W` as a complex-valued function on `normOneIdeles`. -/
+@[simp]
+theorem coe_charVAut_apply (W : WeilData Φ) (x : normOneIdeles E⁺ E) :
+    ((O.charVAut W).val x : ℂ) = O.charV W x := by
+  simp [charVAut, charV_apply, HeckeCharacter.normOneAutomorphicRestriction_apply]
 
 /-- The places at which the lift Hecke polynomials are read: the split places `w` such that
 neither `w` nor its conjugate is a level place. -/

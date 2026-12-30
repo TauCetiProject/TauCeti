@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
@@ -13,6 +14,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -54,6 +56,9 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 * `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction`: at a
   place `w` dividing `N`, the reduction at `w` is the reduction modulo `NÔ` followed by the residue
   map `Ô ⧸ NÔ → k_w`.
+* `TauCeti.integralAdelicUnitaryGroup.map_quotientCompletedIdealResidue_kronecker_mulVec`: at a
+  place `w` dividing `N`, reducing the Kronecker action `([k']⁻¹ ⊗ [k]ᵀ) *ᵥ y` gives
+  `(k' mod w)⁻¹ * (y mod w) * (k mod w)`.
 * `TauCeti.integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv`: the reduction
   of an integral unitary matrix in `K₀` is its reduction as a matrix over `Ô`.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq`,
@@ -98,7 +103,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField NumberField.IsCMField
 open IsLocalRing
-open scoped NumberField.AdeleRing WithZero
+open scoped Kronecker NumberField.AdeleRing WithZero
 
 namespace TauCeti
 
@@ -135,6 +140,35 @@ theorem residueProj_eq_map_integralAdelicUnitaryReduction {N : Ideal (𝓞 E)}
     integralAdelicUnitaryReduction_apply_apply, quotientCompletedIdealResidue_mk]
   exact congrArg _ (Subtype.ext (by
     rw [coe_integralProj_apply, FiniteAdeleRing.coe_integralProj_apply]))
+
+open FiniteAdeleRing in
+/-- Reducing the Kronecker action `([k']⁻¹ ⊗ [k]ᵀ) *ᵥ y` at a place `w` dividing `N` gives
+`(k' mod w)⁻¹ * (y mod w) * (k mod w)`. -/
+theorem map_quotientCompletedIdealResidue_kronecker_mulVec {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {N : Ideal (𝓞 E)} {w : HeightOneSpectrum (𝓞 E)} (hw : N ≤ w.asIdeal)
+    (k : integralAdelicUnitaryGroup E ι) (k' : integralAdelicUnitaryGroup E κ)
+    (y : κ × ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E N) :
+    (Matrix.of (Function.curry
+        ((((integralAdelicUnitaryReduction E κ N k')⁻¹ : GL κ _) : Matrix κ κ _) ⊗ₖ
+          ((integralAdelicUnitaryReduction E ι N k : GL ι _) : Matrix ι ι _)ᵀ *ᵥ y))).map
+        (w.quotientCompletedIdealResidue E hw) =
+      (↑(residueProj E κ w k')⁻¹ : Matrix κ κ (ResidueField (w.adicCompletionIntegers E))) *
+        (Matrix.of (Function.curry y)).map (w.quotientCompletedIdealResidue E hw) *
+        (residueProj E ι w k : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) := by
+  have hmul : Matrix.of (Function.curry
+      ((((integralAdelicUnitaryReduction E κ N k')⁻¹ : GL κ _) : Matrix κ κ _) ⊗ₖ
+        ((integralAdelicUnitaryReduction E ι N k : GL ι _) : Matrix ι ι _)ᵀ *ᵥ y)) =
+      (((integralAdelicUnitaryReduction E κ N k')⁻¹ : GL κ _) : Matrix κ κ _) *
+        Matrix.of (Function.curry y) *
+        ((integralAdelicUnitaryReduction E ι N k : GL ι _) : Matrix ι ι _) := by
+    have hy : y = Function.uncurry (Matrix.of (Function.curry y)) := rfl
+    conv_lhs => rw [hy, Matrix.kronecker_mulVec_uncurry, Matrix.transpose_transpose]
+    rfl
+  rw [hmul, Matrix.map_mul, Matrix.map_mul,
+    residueProj_eq_map_integralAdelicUnitaryReduction hw,
+    residueProj_eq_map_integralAdelicUnitaryReduction hw,
+    ← (GeneralLinearGroup.map _).map_inv,
+    GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
 
 open FiniteAdeleRing in
 /-- The residue of an integral scalar matrix is the scalar matrix of the reduced idele. -/
