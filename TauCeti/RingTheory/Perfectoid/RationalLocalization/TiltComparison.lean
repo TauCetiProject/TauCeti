@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Plus
 import Mathlib.Algebra.CharP.Subring
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.RationalLocalization.RootEval
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Quotient
