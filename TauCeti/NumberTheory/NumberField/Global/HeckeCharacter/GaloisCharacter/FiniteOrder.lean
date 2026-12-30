@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.IdentityComponent
 
@@ -48,7 +49,7 @@ The remaining results compute the invariants of the Hecke character of `χ` from
 
 * `HeckeCharacter.isFiniteOrder_iff_mem_range_ideleClassCharacter`: a
   Hecke character has finite order exactly when it comes from a continuous character `G_K → ℂˣ`.
-* `HeckeCharacter.comapWeilArtinMap_compWeilToAbsolute_eq`: the
+* `HeckeCharacter.comapWeilArtinMap_compWeilToAbsolute_eq_finiteComponent`: the
   component at a finite place is attached to the restriction of `χ` to the local Weil group.
 * `HeckeCharacter.finiteComponent_ideleClassCharacter_of_isUniformizer`,
   `HeckeCharacter.finiteComponent_inv_ideleClassCharacter_of_isUniformizer`:
@@ -174,12 +175,16 @@ local notation "ρ" => ContinuousMonoidHom.comp χ (Field.absoluteGaloisGroup.ma
 /-- **Restriction to the local Weil group.** The component at a finite place `v` of the Hecke
 character of `χ` is the character of `K_vˣ` attached, through the local Artin map, to the
 restriction of `χ` to the Weil group of `K_v`. -/
-theorem comapWeilArtinMap_compWeilToAbsolute_eq :
-    (comapWeilArtinMap (compWeilToAbsolute F ρ)).val =
+theorem comapWeilArtinMap_compWeilToAbsolute_eq_finiteComponent :
+    (comapWeilArtinMap (compWeilToAbsolute F ⟨(ρ : Field.absoluteGaloisGroup F →* ℂˣ),
+      mem_openKerHom.mpr (ρ).isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace⟩)).val =
       (finiteComponent χ.ideleClassCharacter v : Fˣ →* ℂˣ) := by
   ext x
-  rw [comapWeilArtinMap_compWeilToAbsolute_apply, MonoidHom.coe_ofClass, finiteComponent_apply,
-    ContinuousMonoidHom.ideleClassCharacter_ofAdicCompletion]
+  obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (weilArtinMap F x)
+  rw [comapWeilArtinMap_apply_of_mk_eq _ hw, compWeilToAbsolute_apply, MonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, finiteComponent_apply,
+    χ.ideleClassCharacter_ofAdicCompletion_of_mk_eq_weilArtinMap v hw,
+    ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-- **Unramified places.** The Hecke character of `χ` is unramified at a finite place `v` exactly
 when `χ` is trivial on the inertia group at `v`. -/
@@ -217,20 +222,30 @@ end Finite
 
 /-! ### Real places -/
 
-/-- **Parity at a real place.** The value of `χ` at a complex conjugation at the real place `w` is
-the sign given by the parity at `w` of the Hecke character of `χ`. -/
-theorem coe_apply_of_isComplexConjugation (χ : Field.absoluteGaloisGroup K →ₜ* ℂˣ)
-    {w : InfinitePlace K} {c : Field.absoluteGaloisGroup K} (hc : IsComplexConjugation w c) :
-    (χ c : ℂ) = (-1) ^ ((infinityType χ.ideleClassCharacter).realParity ⟨w, hc.isReal⟩).val := by
-  rw [← coe_infiniteComponent_neg_one, infiniteComponent_apply,
-    χ.ideleClassCharacter_ofCompletion_of_isComplexConjugation hc (by simp)]
-
 /-- The Hecke character of `χ` is even at the real place `w` exactly when `χ` is trivial on the
 complex conjugations at `w`. -/
-theorem realParity_ideleClassCharacter_eq_zero_iff (χ : Field.absoluteGaloisGroup K →ₜ* ℂˣ)
+theorem realParity_infinityType_ideleClassCharacter_eq_zero_iff
+    (χ : Field.absoluteGaloisGroup K →ₜ* ℂˣ)
     {w : InfinitePlace K} {c : Field.absoluteGaloisGroup K} (hc : IsComplexConjugation w c) :
     (infinityType χ.ideleClassCharacter).realParity ⟨w, hc.isReal⟩ = 0 ↔ χ c = 1 := by
   rw [← infiniteComponent_neg_one_eq_one_iff, infiniteComponent_apply,
     χ.ideleClassCharacter_ofCompletion_of_isComplexConjugation hc (by simp)]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
+
+namespace ContinuousMonoidHom
+
+open TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {K : Type} [Field K] [NumberField K]
+
+/-- **Parity at a real place.** The value of `χ` at a complex conjugation at the real place `w` is
+the sign given by the parity at `w` of the Hecke character of `χ`. -/
+theorem coe_apply_eq_neg_one_pow_realParity_of_isComplexConjugation
+    (χ : Field.absoluteGaloisGroup K →ₜ* ℂˣ)
+    {w : InfinitePlace K} {c : Field.absoluteGaloisGroup K} (hc : IsComplexConjugation w c) :
+    (χ c : ℂ) = (-1) ^ ((infinityType χ.ideleClassCharacter).realParity ⟨w, hc.isReal⟩).val := by
+  rw [← coe_infiniteComponent_neg_one, infiniteComponent_apply,
+    χ.ideleClassCharacter_ofCompletion_of_isComplexConjugation hc (by simp)]
+
+end ContinuousMonoidHom

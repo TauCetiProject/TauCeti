@@ -217,7 +217,7 @@ theorem mem_range_ideleClassCharacter_iff {ψ : IdeleClassGroup (𝓞 K) K →�
     exact χ.ideleClassCharacter_eq_one_of_mem_connectedComponent hc
   · intro h
     refine ⟨TopologicalAbelianization.lift.symm ((quotientLift ψ _ h).comp
-      (quotientConnectedComponentEquiv K).symm.toContinuousMonoidHom),
+      (absoluteGlobalArtinEquiv K).symm.toContinuousMonoidHom),
       ContinuousMonoidHom.ext fun c ↦ ?_⟩
     rw [ideleClassCharacter_apply, Equiv.apply_symm_apply]
     simp
@@ -405,18 +405,10 @@ theorem ideleClassCharacter_ofCompletion_of_isComplexConjugation
     {c : Field.absoluteGaloisGroup K} (hc : IsComplexConjugation w c) {x : w.Completionˣ}
     (hx : InfinitePlace.Completion.extensionEmbeddingOfIsReal hc.isReal x < 0) :
     χ.ideleClassCharacter (IdeleClassGroup.ofCompletion (𝓞 K) K w x) = χ c := by
-  let : Algebra (AlgebraicClosure K) (AlgebraicClosure w.Completion) :=
-    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure w.Completion).toAlgebra
-  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure w.Completion) :=
-    .of_algebraMap_eq fun a ↦ (AlgHom.commutes _ a).symm
-  -- The Artin symbol of a negative element is nontrivial, so it is a complex conjugation at `w`.
-  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (infiniteArtinAt w x)
-  have hτ1 : τ ≠ 1 := by
-    rintro rfl
-    exact hx.not_gt ((infiniteArtinAt_eq_one_iff_of_isReal w hc.isReal x).mp hτ.symm)
-  rw [ideleClassCharacter_ofCompletion, ← hτ, TopologicalAbelianization.lift_mk]
-  exact isConj_iff_eq.mp <| (χ : Field.absoluteGaloisGroup K →* A).map_isConj <|
-    (hc.isReal.isComplexConjugation_mapOfAlgebra hτ1).isConj hc
+  obtain ⟨c', hc', hc'x⟩ :=
+    exists_isComplexConjugation_mk_eq_absoluteGlobalArtinMap_ofCompletion hc.isReal hx
+  rw [ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ hc'x]
+  exact isConj_iff_eq.mp <| (χ : Field.absoluteGaloisGroup K →* A).map_isConj (hc'.isConj hc)
 
 end Infinite
 

@@ -26,7 +26,7 @@ field, so it lies in every ray subgroup, and the intersection of the ray subgrou
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.quotientConnectedComponentEquiv`: the isomorphism of topological groups
+* `TauCeti.ClassFieldTheory.absoluteGlobalArtinEquiv`: the isomorphism of topological groups
   `C_K / D_K ≃ G_K^ab` induced by the absolute global Artin map.
 
 ## Main results
@@ -76,7 +76,7 @@ theorem absoluteGlobalArtinMap_eq_one_iff {c : IdeleClassGroup (𝓞 K) K} :
 /-- **Global reciprocity.** The absolute global Artin map induces an isomorphism of topological
 groups from the quotient of the idele class group by its identity component to the topological
 abelianization of the absolute Galois group. -/
-def quotientConnectedComponentEquiv :
+def absoluteGlobalArtinEquiv :
     IdeleClassGroup (𝓞 K) K ⧸ Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K) ≃ₜ*
       Field.absoluteGaloisGroupAbelianization K :=
   ContinuousMulEquiv.ofBijectiveOfCompact
@@ -88,22 +88,22 @@ def quotientConnectedComponentEquiv :
 
 /-- The isomorphism `C_K / D_K ≃ G_K^ab` sends the coset of an idele class to its Artin symbol. -/
 @[simp]
-theorem quotientConnectedComponentEquiv_mk (c : IdeleClassGroup (𝓞 K) K) :
-    quotientConnectedComponentEquiv K c = absoluteGlobalArtinMap K c := by
-  simp [quotientConnectedComponentEquiv]
+theorem absoluteGlobalArtinEquiv_mk (c : IdeleClassGroup (𝓞 K) K) :
+    absoluteGlobalArtinEquiv K c = absoluteGlobalArtinMap K c := by
+  simp [absoluteGlobalArtinEquiv]
 
 /-- The inverse isomorphism `G_K^ab ≃ C_K / D_K` sends the Artin symbol of an idele class to its
 coset. -/
 @[simp]
-theorem quotientConnectedComponentEquiv_symm_absoluteGlobalArtinMap
+theorem absoluteGlobalArtinEquiv_symm_absoluteGlobalArtinMap
     (c : IdeleClassGroup (𝓞 K) K) :
-    (quotientConnectedComponentEquiv K).symm (absoluteGlobalArtinMap K c) = c := by
-  rw [← quotientConnectedComponentEquiv_mk, ContinuousMulEquiv.symm_apply_apply]
+    (absoluteGlobalArtinEquiv K).symm (absoluteGlobalArtinMap K c) = c := by
+  rw [← absoluteGlobalArtinEquiv_mk, ContinuousMulEquiv.symm_apply_apply]
 
 /-- The absolute global Artin map is an open quotient map. -/
 theorem isOpenQuotientMap_absoluteGlobalArtinMap :
     IsOpenQuotientMap (absoluteGlobalArtinMap K) := by
-  convert (quotientConnectedComponentEquiv K).toHomeomorph.isOpenQuotientMap.comp
+  convert (absoluteGlobalArtinEquiv K).toHomeomorph.isOpenQuotientMap.comp
     (QuotientGroup.isOpenQuotientMap_mk
       (N := Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K))) using 1
   ext c

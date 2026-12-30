@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.OpenKerHom
-public import Mathlib.Analysis.Normed.Ring.Lemmas
 
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character.Restriction
 import TauCeti.Topology.Algebra.Group.DenseExtension
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Extension
 
 /-!
@@ -33,11 +30,11 @@ The normalization is that of `weilArtinMap`, for which a uniformizer corresponds
 degree `1`, an arithmetic Frobenius lift. For the normalization by geometric Frobenius lifts,
 replace `ψ` by `ψ⁻¹`.
 
-Let `R` be a commutative normed ring whose norm is homogeneous under integer multiples, for instance
-`ℂ`. A continuous character `χ : G_K → Rˣ` of the absolute Galois group has open kernel, so it
-restricts to a smooth character of `W_K` of finite order, and `χ` is determined by this restriction
-since `W_K` is dense in `G_K`. Conversely every smooth character `ψ : W_K → Rˣ` of finite order
-extends to `G_K` (`TauCeti.ClassFieldTheory.mem_range_compWeilToAbsolute_iff`): it is trivial on
+A smooth character `χ : G_K → A` of the absolute Galois group, that is a homomorphism with open
+kernel, has finite order because `G_K` is compact. So it restricts to a smooth character of `W_K` of
+finite order, and `χ` is determined by this restriction since `W_K` is dense in `G_K`. Conversely
+every smooth character `ψ : W_K → A` of finite order extends to `G_K`
+(`TauCeti.ClassFieldTheory.mem_range_compWeilToAbsolute_iff`): it is trivial on
 `U ∩ I_K` for some open normal subgroup `U` of `G_K`, hence on the elements of `W_K ∩ U` whose
 degree is divisible by the order of `ψ` times the index of `U`, and these form the intersection of
 `W_K` with an open normal subgroup of `G_K`. The attached character of `Kˣ` evaluates `χ` on Artin
@@ -47,8 +44,8 @@ symbols.
 
 * `TauCeti.ClassFieldTheory.comapWeilArtinMap`: the smooth character of `Kˣ` attached to a smooth
   character of `W_K`.
-* `TauCeti.ClassFieldTheory.compWeilToAbsolute`: the restriction to `W_K` of a continuous character
-  `G_K → Rˣ`, as a smooth character.
+* `TauCeti.ClassFieldTheory.compWeilToAbsolute`: the restriction to `W_K` of a smooth character of
+  `G_K`.
 
 ## Main results
 
@@ -60,11 +57,9 @@ symbols.
 * `TauCeti.ClassFieldTheory.isOfFinOrder_comapWeilArtinMap_apply`: the values on units of `𝒪[K]`
   have finite order.
 * `TauCeti.ClassFieldTheory.injective_compWeilToAbsolute`,
-  `TauCeti.ClassFieldTheory.mem_range_compWeilToAbsolute_iff`: a continuous character `G_K → Rˣ` is
-  determined by its restriction to `W_K`, and the restrictions are the smooth characters `W_K → Rˣ`
-  of finite order.
-* `TauCeti.ClassFieldTheory.exists_mem_openKerHom_comp_weilToAbsolute_eq`: a smooth character of
-  `W_K` of finite order, with values in any commutative group, extends to `G_K`.
+  `TauCeti.ClassFieldTheory.mem_range_compWeilToAbsolute_iff`: a smooth character of `G_K` is
+  determined by its restriction to `W_K`, and the restrictions are the smooth characters of `W_K` of
+  finite order.
 * `TauCeti.ClassFieldTheory.comapWeilArtinMap_compWeilToAbsolute_apply`: the character of `Kˣ`
   attached to the restriction of `χ` evaluates `χ` on the local Artin symbol.
 
@@ -154,44 +149,37 @@ theorem isOfFinOrder_comapWeilArtinMap_apply (ψ : openKerHom (WeilGroup K) A) {
 
 /-! ### Characters of the absolute Galois group -/
 
-variable {R : Type*} [NormedCommRing R] [NormSMulClass ℤ R]
-
 variable (K) in
-/-- **Restriction of Galois characters to the Weil group.** Let `R` be a commutative
-normed ring whose norm is homogeneous under integer multiples, for instance `ℂ`. A continuous
-character `G_K → Rˣ` has open kernel, so its composite with the inclusion `W_K → G_K` is a smooth
-character of `W_K`. -/
+/-- **Restriction of Galois characters to the Weil group.** The composite of a homomorphism
+`G_K → A` with open kernel and the inclusion `W_K → G_K`, as a smooth character of `W_K`. -/
 def compWeilToAbsolute :
-    (Field.absoluteGaloisGroup K →ₜ* Rˣ) →* openKerHom (WeilGroup K) Rˣ where
-  toFun χ := ⟨(χ : Field.absoluteGaloisGroup K →* Rˣ).comp (weilToAbsolute K),
-    mem_openKerHom.mpr <| χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace.preimage
-      (continuous_weilToAbsolute K)⟩
+    openKerHom (Field.absoluteGaloisGroup K) A →* openKerHom (WeilGroup K) A where
+  toFun χ := ⟨χ.val.comp (weilToAbsolute K), mem_openKerHom.mpr <|
+    (mem_openKerHom.mp χ.property).preimage (continuous_weilToAbsolute K)⟩
   map_one' := by ext; simp
   map_mul' χ χ' := by ext; simp
 
 /-- The restriction of `χ` to the Weil group evaluates `χ` on the image in the absolute Galois
 group. -/
 @[simp]
-theorem compWeilToAbsolute_apply (χ : Field.absoluteGaloisGroup K →ₜ* Rˣ) (w : WeilGroup K) :
-    (compWeilToAbsolute K χ).val w = χ (weilToAbsolute K w) :=
+theorem compWeilToAbsolute_apply (χ : openKerHom (Field.absoluteGaloisGroup K) A)
+    (w : WeilGroup K) : (compWeilToAbsolute K χ).val w = χ.val (weilToAbsolute K w) :=
   (rfl)
 
 variable (K) in
-/-- A continuous character `G_K → Rˣ` is determined by its restriction to the Weil group, because
-`W_K` is dense in `G_K`. -/
-theorem injective_compWeilToAbsolute : Function.Injective (compWeilToAbsolute K (R := R)) :=
-  fun χ χ' h ↦ ContinuousMonoidHom.toMonoidHom_injective <|
-    (denseRange_weilToAbsolute K).monoidHom_eq_of_comp_eq
-      χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-      χ'.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace (congrArg Subtype.val h)
+/-- A smooth character of `G_K` is determined by its restriction to the Weil group, because `W_K` is
+dense in `G_K`. -/
+theorem injective_compWeilToAbsolute : Function.Injective (compWeilToAbsolute K (A := A)) :=
+  fun χ χ' h ↦ Subtype.ext <| (denseRange_weilToAbsolute K).monoidHom_eq_of_comp_eq
+    (mem_openKerHom.mp χ.property) (mem_openKerHom.mp χ'.property) <| MonoidHom.ext fun w ↦ by
+      simpa using congrArg (fun ψ ↦ ψ.val w) h
 
-/-- **The restriction of a continuous character `G_K → Rˣ` to the Weil group has finite order.**
-By contrast, unramified characters of `W_K` can have infinite order. -/
-theorem isOfFinOrder_compWeilToAbsolute (χ : Field.absoluteGaloisGroup K →ₜ* Rˣ) :
-    IsOfFinOrder (compWeilToAbsolute K χ) := by
-  have hχ : IsOfFinOrder χ := χ.isOfFinOrder_coe.mp <| MonoidHom.isOfFinOrder_of_isOpen_ker _
-    χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-  exact (compWeilToAbsolute K (R := R)).isOfFinOrder hχ
+/-- **The restriction of a smooth character of `G_K` to the Weil group has finite order.** By
+contrast, unramified characters of `W_K` can have infinite order. -/
+theorem isOfFinOrder_compWeilToAbsolute (χ : openKerHom (Field.absoluteGaloisGroup K) A) :
+    IsOfFinOrder (compWeilToAbsolute K χ) :=
+  (compWeilToAbsolute K).isOfFinOrder <| Submonoid.isOfFinOrder_coe.mp <|
+    χ.val.isOfFinOrder_of_isOpen_ker (mem_openKerHom.mp χ.property)
 
 variable (K) in
 /-- For every `N ≠ 0`, some open normal subgroup of `G_K` meets `W_K` in elements of degree
@@ -207,9 +195,10 @@ private theorem exists_openNormalSubgroup_forall_dvd_weilDegree (N : ℕ) [NeZer
   have hη : IsOpen (η.ker : Set (Field.absoluteGaloisGroup K)) :=
     (isOpen_discrete {1}).preimage η.continuous
   refine ⟨⟨⟨_, hη⟩, inferInstance⟩, fun w hw ↦ ?_⟩
+  -- Membership in this open normal subgroup is membership in `η.ker`.
   have hdeg : α ^ (weilDegree K w).toAdd = 1 := by
     rw [← GaloisRep.unramifiedCharacter_apply_weilToAbsolute α hα]
-    exact hw
+    exact MonoidHom.mem_ker.mp hw
   rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
   simpa [α, ← ofAdd_zsmul] using hdeg
 
@@ -242,8 +231,8 @@ private theorem exists_openNormalSubgroup_comap_weilToAbsolute_le_ker
   obtain ⟨φ, hφ⟩ := surjective_weilDegree K (.ofAdd 1)
   obtain ⟨σ, hσ⟩ := exists_eq_inertiaToWeil_mul_zpow hφ w
   rw [hk] at hσ
-  have hφψ : ψ.val φ ^ orderOf ψ = 1 :=
-    DFunLike.congr_fun (congrArg Subtype.val (pow_orderOf_eq_one ψ)) φ
+  have hφψ : ψ.val φ ^ orderOf ψ = 1 := by
+    rw [← pow_apply, ← Subgroup.coe_pow, pow_orderOf_eq_one, OneMemClass.coe_one, one_apply]
   have hφU : weilToAbsolute K φ ^ (N * k : ℤ) ∈ U := by
     rw [zpow_mul, zpow_natCast, pow_mul']
     exact zpow_mem (pow_mem (U.toSubgroup.pow_index_mem _) _) _
@@ -253,38 +242,29 @@ private theorem exists_openNormalSubgroup_comap_weilToAbsolute_le_ker
   rw [hσ, MonoidHom.mem_ker, map_mul, (hinertia σ).mp (hU hσU), map_zpow, one_mul]
   simp [N, zpow_mul, hφψ]
 
-/-- **Extension of characters of finite order to the absolute Galois group.** A smooth character of
-`W_K` of finite order, with values in any commutative group, is the restriction of a character of
-`G_K` with open kernel. -/
-theorem exists_mem_openKerHom_comp_weilToAbsolute_eq {ψ : openKerHom (WeilGroup K) A}
-    (hψ : IsOfFinOrder ψ) :
-    ∃ χ ∈ openKerHom (Field.absoluteGaloisGroup K) A, χ.comp (weilToAbsolute K) = ψ.val :=
-  let ⟨V, hV⟩ := exists_openNormalSubgroup_comap_weilToAbsolute_le_ker hψ
-  let ⟨χ, hχ, hχψ⟩ := (denseRange_weilToAbsolute K).exists_isOpen_ker_comp_eq ψ.val
-    (V.isOpen'.mem_nhds V.one_mem) fun _ hw ↦ hV hw
-  ⟨χ, mem_openKerHom.mpr hχ, hχψ⟩
-
 /-- **The characters of the Weil group which extend to the absolute Galois group.** A smooth
-character `W_K → Rˣ` is the restriction of a continuous character of `G_K` exactly when it has
-finite order. -/
-theorem mem_range_compWeilToAbsolute_iff {ψ : openKerHom (WeilGroup K) Rˣ} :
-    ψ ∈ (compWeilToAbsolute K (R := R)).range ↔ IsOfFinOrder ψ := by
+character of `W_K`, with values in any commutative group, is the restriction of a smooth character
+of `G_K` exactly when it has finite order. -/
+theorem mem_range_compWeilToAbsolute_iff {ψ : openKerHom (WeilGroup K) A} :
+    ψ ∈ (compWeilToAbsolute K (A := A)).range ↔ IsOfFinOrder ψ := by
   refine ⟨?_, fun hψ ↦ ?_⟩
   · rintro ⟨χ, rfl⟩
     exact isOfFinOrder_compWeilToAbsolute χ
-  · obtain ⟨χ, hχ, hχψ⟩ := exists_mem_openKerHom_comp_weilToAbsolute_eq hψ
-    exact ⟨⟨χ, χ.continuous_of_isOpen_ker (mem_openKerHom.mp hχ)⟩,
-      Subtype.ext (MonoidHom.ext fun w ↦ DFunLike.congr_fun hχψ w)⟩
+  · obtain ⟨V, hV⟩ := exists_openNormalSubgroup_comap_weilToAbsolute_le_ker hψ
+    obtain ⟨χ, hχ, hχψ⟩ := (denseRange_weilToAbsolute K).exists_isOpen_ker_comp_eq ψ.val
+      (V.isOpen'.mem_nhds V.one_mem) fun _ hw ↦
+        MonoidHom.mem_ker.mp (hV (Subgroup.mem_comap.mpr hw))
+    exact ⟨⟨χ, mem_openKerHom.mpr hχ⟩, Subtype.ext <| MonoidHom.ext fun w ↦ by
+      rw [compWeilToAbsolute_apply, ← hχψ, MonoidHom.comp_apply]⟩
 
 /-- The character of `Kˣ` attached to the restriction of `χ` to the Weil group evaluates `χ` on the
 local Artin symbol. -/
-theorem comapWeilArtinMap_compWeilToAbsolute_apply (χ : Field.absoluteGaloisGroup K →ₜ* Rˣ)
-    (x : Kˣ) :
-    (comapWeilArtinMap (compWeilToAbsolute K χ)).val x =
-      TopologicalAbelianization.lift χ (artinMap K x) := by
+theorem comapWeilArtinMap_compWeilToAbsolute_apply
+    (χ : openKerHom (Field.absoluteGaloisGroup K) A) (x : Kˣ) :
+    (comapWeilArtinMap (compWeilToAbsolute K χ)).val x = openKerHom.lift χ (artinMap K x) := by
   obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (weilArtinMap K x)
   rw [comapWeilArtinMap_apply_of_mk_eq _ hw, compWeilToAbsolute_apply,
     ← weilToAbsoluteAbelianization_weilArtinMap, ← hw, weilToAbsoluteAbelianization_mk,
-    TopologicalAbelianization.lift_mk]
+    openKerHom.lift_mk]
 
 end TauCeti.ClassFieldTheory
