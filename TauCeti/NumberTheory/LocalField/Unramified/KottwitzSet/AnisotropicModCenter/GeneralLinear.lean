@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.WeilRestriction
 import TauCeti.NumberTheory.LocalField.Unramified.Completion.Tower
 import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.AnisotropicModCenter.Basic
+import TauCeti.RingTheory.Norm.Units
 
 /-!
 # Basic classes of `GL_n` and the multiplicative group of a field extension
@@ -126,8 +127,7 @@ theorem exists_kottwitzInvariant_mapDomain_multiplicativeGroupComodule_eq (m : �
     simp [u, -map_zpow]
   have hN : Algebra.norm (Breve E) ((y ^ m : (Breve E ⊗[E] K)ˣ) : Breve E ⊗[E] K) =
       Algebra.norm (Breve E) (y : Breve E ⊗[E] K) ^ m := by
-    simpa only [Units.coe_map, Units.val_zpow_eq_zpow_val] using congrArg Units.val
-      (map_zpow (Units.map (Algebra.norm (S := Breve E ⊗[E] K) (Breve E))) y m)
+    rw [← Algebra.coe_normUnits, map_zpow, Units.val_zpow_eq_zpow_val, Algebra.coe_normUnits]
   refine ⟨.mk _ ((WeilRestriction.multiplicativeGroupPoints E K (Breve E)).symm u), ?_⟩
   rw [kottwitzInvariant_mapDomain_multiplicativeGroupComodule, MulEquiv.apply_symm_apply, hu, hN,
     Valuation.ord_zpow, Valuation.ord_def, hy.discreteNormalization_eq_exp_neg_one]

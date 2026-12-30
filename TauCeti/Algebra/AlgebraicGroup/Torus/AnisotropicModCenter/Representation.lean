@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
+import TauCeti.Order.SupIndep
 
 /-!
 # Representations and anisotropy modulo the center
@@ -64,10 +65,8 @@ theorem BialgHom.isAnisotropicModCenter_of_forall_isCompl {H' : Type u} {H : Typ
     have hstab (a : ℤ) (f : Comodule.Hom R H V V) :
         l.cocharacterWeightSpace V a ≤ (l.cocharacterWeightSpace V a).comap f.toLinearMap :=
       fun _ hv ↦ l.map_mem_cocharacterWeightSpace f hv
-    have hcompl (a : ℤ) : IsCompl (l.cocharacterWeightSpace V a)
-        (⨆ (b : ℤ) (_ : b ≠ a), l.cocharacterWeightSpace V b) :=
-      ⟨(l.isInternal_cocharacterWeightSpace V).submodule_iSupIndep a, codisjoint_iff.2 <| by
-        rw [← iSup_split_single, l.iSup_cocharacterWeightSpace_eq_top]⟩
+    have hcompl := (l.isInternal_cocharacterWeightSpace V).submodule_iSupIndep.isCompl_biSup_ne
+      (l.iSup_cocharacterWeightSpace_eq_top V)
     have hbot (a : ℤ) : l.cocharacterWeightSpace V a = ⊥ :=
       (h _ _ (hcompl a) (hstab a) fun f ↦ iSup₂_le fun b hb ↦ (hstab b f).trans <|
         Submodule.comap_mono (le_iSup₂_of_le b hb le_rfl)).resolve_right <| by

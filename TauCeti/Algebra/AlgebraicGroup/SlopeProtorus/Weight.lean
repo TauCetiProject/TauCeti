@@ -305,14 +305,13 @@ theorem isCentralPoint_scale_comp_iff {R H : Type*} [CommRing R] [CommRing H] [B
     (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (hr : r ≠ 0) :
     HopfAlgebra.IsCentralPoint (toConv ((scale R r).comp ν).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) := by
-  have key (s : ℚ) (ν' : H →ₐc[R] CoordinateRing R)
-      (h : HopfAlgebra.IsCentralPoint (toConv ν'.toAlgHom)) :
-      HopfAlgebra.IsCentralPoint (toConv ((scale R s).comp ν').toAlgHom) := by
-    simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
-      h.mapValue (scale R s : CoordinateRing R →ₐ[R] CoordinateRing R)
-  refine ⟨fun h ↦ ?_, key r ν⟩
-  have h' := key r⁻¹ _ h
-  rwa [scale_comp_scale_comp, mul_inv_cancel₀ hr, scale_one, BialgHom.id_comp] at h'
+  have hinv : (scale R r⁻¹ : CoordinateRing R →ₐ[R] CoordinateRing R).toLinearMap ∘ₗ
+      (scale R r : CoordinateRing R →ₐ[R] CoordinateRing R).toLinearMap = .id := by
+    rw [← AlgHom.comp_toLinearMap, ← BialgHom.comp_toAlgHom, scale_comp_scale, mul_inv_cancel₀ hr,
+      scale_one, BialgHom.id_toAlgHom, AlgHom.toLinearMap_id]
+  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
+    ((LinearMap.isPure_of_comp_eq_id hinv).rTensor_injective H) (g := toConv ν.toAlgHom),
+    AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom]
 
 /-- If a multiple `r ν` of a central homomorphism `ν : D → G` is a cocharacter `l`, then `l` is
 central. -/
