@@ -28,10 +28,9 @@ are `σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the I
   element of the Iwahori–Weyl group.
 * `TauCeti.GeneralLinear.dominantNewtonPoint_eq_of_hasNewtonSlopes`: elements whose lifts have the
   same Newton slopes have the same dominant Newton point.
-* `TauCeti.GeneralLinear.newtonLE_mk_iwahoriWeylLift_iff`: the lifts of `w` and `w'` are comparable
-  in the Newton order if and only if the dominant Newton points of `w` and `w'` are comparable.
-* `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`: conjugate elements have `σ`-conjugate
-  lifts.
+* `TauCeti.GeneralLinear.newtonLE_mk_iwahoriWeylLift_iff`: the class of the lift of `w` lies
+  below that of the lift of `w'` in the Newton order if and only if the dominant Newton point of `w`
+  is below that of `w'`.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight`: the lifts of
   straight elements are `σ`-conjugate if and only if the elements are conjugate.
 
@@ -113,17 +112,6 @@ theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
   rw [hlin] at ht
   rw [← b.dominantNewtonPoint_mul_mul_inv (e w') (g := e (.inr τ⁻¹)) (by simp),
     b.dominantNewtonPoint_eq_tmul hx, b.dominantNewtonPoint_eq_tmul ht]
-
-/-- **Conjugate elements of the Iwahori–Weyl group have `σ`-conjugate lifts.** Here `σ` fixes the
-element `u` which defines the lifts. -/
-theorem mk_iwahoriWeylLift_eq_of_mk_eq
-    (h : TwistedConjClasses.mk (.id _) (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) =
-      .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w')) :
-    TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
-      .mk _ (iwahoriWeylLift u w') := by
-  simpa using congrArg (TwistedConjClasses.map ((iwahoriWeylLift u).comp
-    (diagonalExtendedAffineWeylGroupMulEquiv.{v} n).symm.toMonoidHom) (by
-      ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])) h
 
 end Lift
 

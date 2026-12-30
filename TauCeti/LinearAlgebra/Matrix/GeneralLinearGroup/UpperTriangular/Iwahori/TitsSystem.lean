@@ -61,6 +61,8 @@ preserves `B` and `N`, and so it permutes the simple reflections, by
 * `Valuation.mk_mem_glAffineTitsSystem_simple_iff`: the simple reflections in coordinates.
 * `Valuation.wordLength_glAffineTitsSystem_mk`: the length in the Tits system is the Iwahori–Weyl
   length `RootPairing.Base.iwahoriWeylLength` of the coordinates.
+* `Valuation.wordLength_glAffineTitsSystem_mk_of_coe_eq_iwahoriWeylLift`: the class of a matrix
+  which is the lift of `w` has the length of `w`.
 * `Valuation.map_conjNormal_glAffineTitsSystem_subgroupB` and
   `Valuation.map_conjNormal_glAffineTitsSystem_subgroupN`: conjugation by a monomial matrix of
   length zero preserves `B` and `N`.
@@ -567,6 +569,20 @@ theorem wordLength_glAffineTitsSystem_mk (g : (v.glAffineTitsSystem hv n).subgro
     ← RootPairing.Base.iwahoriWeylLength_inclusion_affineWeylGroup]
   exact congrArg _ (Subtype.ext (coe_glAffineTitsSystemWeylGroupMulEquiv_mk v hv g))
 
+/-- If the matrix of an element `g` of the subgroup `N` of the affine Tits system is the lift of
+`w`, then the length of the class of `g` is the Iwahori–Weyl length of `w`. -/
+theorem wordLength_glAffineTitsSystem_mk_of_coe_eq_iwahoriWeylLift {u : Kˣ}
+    (hu : v.ord (u : K) = 1) {g : (v.glAffineTitsSystem hv n).subgroupN}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hg : (g : GL (Fin (n + 1)) K) = iwahoriWeylLift u w) :
+    (v.glAffineTitsSystem hv n).simpleGenerators.wordLength (QuotientGroup.mk g) =
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) := by
+  have hg : (⟨g, v.coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN hv g⟩ :
+      monomialGL K (n + 1)) = ⟨iwahoriWeylLift u w, u.iwahoriWeylLift_mem_monomialGL w⟩ :=
+    Subtype.ext hg
+  rw [wordLength_glAffineTitsSystem_mk, hg, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
+
 /-- The length in the affine Tits system of the class of the lift of `w` is the Iwahori–Weyl length
 of `w`. -/
 theorem wordLength_glAffineTitsSystem_mk_glAffineTitsSystemLift {u : Kˣ} (hu : v.ord (u : K) = 1)
@@ -575,11 +591,9 @@ theorem wordLength_glAffineTitsSystem_mk_glAffineTitsSystemLift {u : Kˣ} (hu : 
     (v.glAffineTitsSystem hv n).simpleGenerators.wordLength
         (QuotientGroup.mk (v.glAffineTitsSystemLift hv u w hw)) =
       (diagonalRootBase n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) := by
-  rw [← length_glAffineTitsSystemWeylGroupMulEquiv.{u},
-    ← RootPairing.Base.iwahoriWeylLength_inclusion_affineWeylGroup]
-  exact congrArg _ (Subtype.ext
-    (v.coe_glAffineTitsSystemWeylGroupMulEquiv_mk_glAffineTitsSystemLift hv hu w hw))
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) :=
+  v.wordLength_glAffineTitsSystem_mk_of_coe_eq_iwahoriWeylLift hv hu
+    (v.coe_glAffineTitsSystemLift hv u w hw)
 
 end Length
 

@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.Valuation.ZPow
 import TauCeti.RingTheory.WittVector.Complete

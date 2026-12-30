@@ -59,8 +59,8 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
   [DecidableEq ι]
 
 /-- Let `v ≤ w` in one component `C`, and let the image of `w` be terminal there. If the `n`-th
-powers of `v` and `w` are the translations by `x` and `y`, the dominant representatives of `x` and
-`y` are comparable in `C`. -/
+powers of `v` and `w` are the translations by `x` and `y`, the dominant representative of `x` is
+below that of `y` in `C`. -/
 private theorem rootConeLE_componentCoweight_dominantRepresentative [P.flip.IsReduced]
     {C : P.rationalRootSystem.Component} {v w : P.extendedAffineWeylGroup}
     {n : ℕ} {x y : N}

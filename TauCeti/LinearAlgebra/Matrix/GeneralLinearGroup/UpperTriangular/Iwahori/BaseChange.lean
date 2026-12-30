@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
@@ -29,6 +30,8 @@ cosets over `K` into the corresponding double cosets over `L`.
 * `Valuation.IsEquiv.map_mem_map_parahoricSubgroup_iff`: pullback characterization of parahoric
   subgroups under equivalent valuations.
 * `Valuation.IsEquiv.map_mem_map_iwahori_iff`: pullback characterization of Iwahori subgroups.
+* `Valuation.IsEquiv.map_map_iwahori_of_surjective`: a surjective homomorphism compatible with the
+  valuations maps the Iwahori subgroup onto the Iwahori subgroup.
 * `Valuation.IsEquiv.map_mem_map_iwahoriOne_iff`: pullback characterization of pro-`p` Iwahori
   subgroups for arbitrary valuation subrings.
 * `Valuation.IsEquiv.map_mem_doubleCoset_map_iwahoriOne`: functoriality of pro-`p` Iwahori double
@@ -81,6 +84,25 @@ theorem map_mem_map_iwahori_iff {m : Type*} [Fintype m] [LinearOrder m]
   rw [iwahori, iwahori, ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup,
     ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup]
   exact hι.map_mem_map_parahoricSubgroup_iff OrderDual.toDual
+
+/-- Let `R` and `S` be rings of integers of valuations `v` on `K` and `w` on `L`, and let
+`ι : K →+* L` be surjective with `(w.comap ι).IsEquiv v`. Then `GeneralLinearGroup.map ι` maps the
+Iwahori subgroup of `GL_m(R)` onto that of `GL_m(S)`. In particular a surjective endomorphism which
+preserves a valuation preserves the Iwahori subgroup of its ring of integers. -/
+theorem map_map_iwahori_of_surjective {m Γ₀ Γ₁ R S : Type*} [Fintype m] [LinearOrder m]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
+    {v : Valuation K Γ₀} {w : Valuation L Γ₁} [CommRing R] [IsLocalRing R] [Algebra R K]
+    [CommRing S] [IsLocalRing S] [Algebra S L] (hι : (w.comap ι).IsEquiv v)
+    (hs : Function.Surjective ι) (hv : v.Integers R) (hw : w.Integers S) :
+    ((iwahori m R).map (GeneralLinearGroup.map (algebraMap R K))).map (GeneralLinearGroup.map ι) =
+      (iwahori m S).map (GeneralLinearGroup.map (algebraMap S L)) := by
+  have hι' : (w.valuationSubring.valuation.comap ι).IsEquiv v.valuationSubring.valuation :=
+    (w.isEquiv_valuation_valuationSubring.symm.comap ι).trans
+      (hι.trans v.isEquiv_valuation_valuationSubring)
+  rw [← hv.map_algebraMap_iwahori_valuationSubring, ← hw.map_algebraMap_iwahori_valuationSubring,
+    ← Subgroup.map_comap_eq_self_of_surjective (GeneralLinearGroup.map_surjective ι hs)
+      (Subgroup.map _ (iwahori m w.valuationSubring))]
+  exact congrArg _ (Subgroup.ext fun _ ↦ hι'.map_mem_map_iwahori_iff.symm)
 
 /-- Under `ι : K →+* L` with `(B.valuation.comap ι).IsEquiv A.valuation`, `GeneralLinearGroup.map ι`
 preserves and reflects membership in the pro-`p` Iwahori subgroup. -/

@@ -439,17 +439,23 @@ theorem HasExtension.of_ord_algebraMap_eq_mul {L : Type*} [Field L] [Algebra F L
       mem_valuationSubring_iff_ord_nonneg, mem_valuationSubring_iff_ord_nonneg, h,
       mul_nonneg_iff_of_pos_left he]
 
+/-- For a ring of integers `R` of a `ℤᵐ⁰`-valued valuation, any element of `R` of valuation
+`exp (-1)` generates the maximal ideal of `R`. -/
+theorem Integers.maximalIdeal_eq_span_of_map_eq_exp_neg_one {R : Type*} [CommRing R]
+    [IsLocalRing R] [Algebra R F] {v : _root_.Valuation F ℤᵐ⁰} (hv : v.Integers R) {π : R}
+    (hπ : v (algebraMap R F π) = WithZero.exp (-1)) :
+    IsLocalRing.maximalIdeal R = Ideal.span {π} := by
+  ext x
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, hv.isUnit_iff_valuation_eq_one, ← ne_eq,
+    ← (hv.map_le_one x).lt_iff_ne, Ideal.mem_span_singleton, hv.dvd_iff_le, hπ,
+    TauCeti.lt_one_iff_le_exp_neg_one]
+
 /-- For a `ℤᵐ⁰`-valued valuation, any integer of valuation `exp (-1)` generates the maximal ideal
 of the valuation ring. -/
 theorem maximalIdeal_eq_span_of_map_eq_exp_neg_one (v : _root_.Valuation F ℤᵐ⁰)
     {π : v.valuationSubring} (hπ : v π = WithZero.exp (-1)) :
-    IsLocalRing.maximalIdeal v.valuationSubring = Ideal.span {π} := by
-  have : v.IsNontrivial := (isNontrivial_iff_exists_lt_one v).mpr
-    ⟨π, by simp [← v.ne_zero_iff, hπ], by simp [hπ]⟩
-  refine IsUniformizer.is_generator ?_
-  rw [IsUniformizer.iff,
-    IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range (v := v) ⟨(π : F), hπ⟩,
-    Units.val_mk0, hπ]
+    IsLocalRing.maximalIdeal v.valuationSubring = Ideal.span {π} :=
+  (valuationSubring.integers v).maximalIdeal_eq_span_of_map_eq_exp_neg_one hπ
 
 theorem isUnit_iff_ord_eq_zero (v : _root_.Valuation F ℤᵐ⁰) {x : v.valuationSubring}
     (hx : (x : F) ≠ 0) : IsUnit x ↔ ord v (x : F) = 0 := by

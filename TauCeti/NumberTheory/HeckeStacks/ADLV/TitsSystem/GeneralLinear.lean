@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.Basic
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.TitsSystem
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Terminal
@@ -82,16 +81,6 @@ local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap v.valuati
 /-- The matrices in `GL_(n+1)(L)` whose determinant is a unit. -/
 local notation "G₁" => MonoidHom.ker (GeneralLinearGroup.kottwitzHom (ι := Fin (n + 1)) v)
 
-omit [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component] in
-/-- An automorphism which preserves the valuation preserves the Iwahori subgroup. -/
-private theorem map_map_iwahori_eq (hσ : Surjective σ) (hv : ∀ x, v (σ x) = v x) :
-    (I).map (GeneralLinearGroup.map σ) = I := by
-  have hσv : (v.valuationSubring.valuation.comap σ).IsEquiv v.valuationSubring.valuation :=
-    Valuation.isEquiv_iff_val_le_one.2 (by simp [ValuationSubring.valuation_le_one_iff, hv])
-  exact Subgroup.map_equiv_eq_of_forall_mem_iff
-    (GeneralLinearGroup.mapEquiv _ (RingEquiv.ofBijective σ ⟨σ.injective, hσ⟩))
-    fun _ ↦ hσv.map_mem_map_iwahori_iff
-
 /-- Conjugation by the lift of an element `ω` of length zero, composed with `σ`, is an automorphism
 of the Tits system. -/
 private theorem exists_mulEquiv_of_length_eq_zero (hσ : Surjective σ) (hv : ∀ x, v (σ x) = v x)
@@ -121,7 +110,9 @@ private theorem exists_mulEquiv_of_length_eq_zero (hσ : Surjective σ) (hv : �
   have hM : (monomialGL L (n + 1)).map (F : _ →* _) = monomialGL L (n + 1) :=
     Subgroup.map_equiv_eq_of_forall_mem_iff F fun x ↦ by
       rw [hF', map_mem_monomialGL_iff σ.injective]
-  have hI : (I).map (F : _ →* _) = I := hF ▸ map_map_iwahori_eq hσ hv
+  have hI : (I).map (F : _ →* _) = I :=
+    hF ▸ (Valuation.IsEquiv.of_eq (Valuation.ext hv)).map_map_iwahori_of_surjective hσ
+      (Valuation.valuationSubring.integers v) (Valuation.valuationSubring.integers v)
   -- A subgroup which is stable under `σ` has a stable intersection with `G₁`.
   have key {A : Subgroup (GL (Fin (n + 1)) L)} (hA : A.map (F : _ →* _) = A) :
       (A.subgroupOf G₁).map (Subgroup.congrOfMapEq F hG : G₁ →* G₁) = A.subgroupOf G₁ := by
@@ -136,20 +127,6 @@ private theorem exists_mulEquiv_of_length_eq_zero (hσ : Surjective σ) (hv : �
   · rw [MulEquiv.toMonoidHom_trans, ← Subgroup.map_map]
     refine .trans ?_ (v.map_conjNormal_glAffineTitsSystem_subgroupN hvs n g)
     rw [v.glAffineTitsSystem_subgroupN hvs, key hM]
-
-/-- If the matrix of an element `g` of the subgroup `N` of the Tits system is the lift of `w`, then
-the length of the class of `g` is the length of `w`. -/
-private theorem wordLength_mk_eq_of_subtype_eq_iwahoriWeylLift (hvs : Surjective v)
-    (hu : v.ord (u : L) = 1) {g : (v.glAffineTitsSystem hvs n).subgroupN}
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
-    (hg : (G₁).subtype g = iwahoriWeylLift u w) :
-    (v.glAffineTitsSystem hvs n).simpleGenerators.wordLength (QuotientGroup.mk g) =
-      (diagonalRootBase n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) := by
-  have hg : (⟨g, v.coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN hvs g⟩ :
-      monomialGL L (n + 1)) = ⟨iwahoriWeylLift u w, u.iwahoriWeylLift_mem_monomialGL w⟩ :=
-    Subtype.ext hg
-  rw [v.wordLength_glAffineTitsSystem_mk hvs, hg, v.monomialToIwahoriWeyl_iwahoriWeylLift u hu]
 
 /-- The lift of `w` is the product of an element `k` of the Tits system and a matrix `τ` which
 normalizes the Iwahori subgroup. Conjugation by `τ`, composed with `σ`, is an automorphism `σ'` of
@@ -199,16 +176,17 @@ private theorem exists_titsSystem {O : Type*} [CommRing O] [IsLocalRing O] [Alge
     (v.mk_glAffineTitsSystemLift_mem_simple_iff hvs hu ht).2 ⟨hn, s, rfl⟩,
     by rw [hk, ← map_mul], by rw [hr, hk, ← map_mul, ← map_mul],
     by rw [hr, hk, map_iwahoriWeylLift_of_apply_eq hσu, ← map_mul, ← map_mul, ← map_mul],
-    (wordLength_mk_eq_of_subtype_eq_iwahoriWeylLift hvs hu hk).trans (hℓ y).symm, ?_⟩
+    (v.wordLength_glAffineTitsSystem_mk_glAffineTitsSystemLift hvs hu y hy).trans (hℓ y).symm, ?_⟩
   · rw [hTB]
     refine v.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero
       (g := ⟨iwahoriWeylLift u ω, u.iwahoriWeylLift_mem_monomialGL ω⟩) ?_
     rw [Valuation.monomialToIwahoriWeyl_iwahoriWeylLift v u hu ω, hω]
   · -- The matrix of `r k σ'(r)` is the lift of `t w t ω⁻¹`, which has the same length as `t w t`.
     rw [TitsSystem.weylEquiv_mk, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul,
-      wordLength_mk_eq_of_subtype_eq_iwahoriWeylLift hvs hu (w := affineSimpleReflection n s *
-        (y * ω) * affineSimpleReflection n s * ω⁻¹), ← hℓ, inv_mul_cancel_right]
-    rw [Subgroup.coe_mul, Subgroup.coe_mul, map_mul, map_mul, hσ', hr, hk,
+      v.wordLength_glAffineTitsSystem_mk_of_coe_eq_iwahoriWeylLift hvs hu
+        (w := affineSimpleReflection n s * (y * ω) * affineSimpleReflection n s * ω⁻¹),
+      ← hℓ, inv_mul_cancel_right]
+    rw [← Subgroup.subtype_apply, Subgroup.coe_mul, Subgroup.coe_mul, map_mul, map_mul, hσ', hr, hk,
       map_iwahoriWeylLift_of_apply_eq hσu]
     simp only [map_mul, map_inv, mul_assoc]
 
@@ -235,12 +213,8 @@ private theorem exists_maximalIdeal_eq_span : ∃ ϖ, IsLocalRing.maximalIdeal O
   have hvu : v u = WithZero.exp (-1) := by
     rw [← hu, ← Valuation.ord_eq_iff_valuation_eq_exp_neg v (v.ne_zero_iff.2 u.ne_zero)]
   obtain ⟨ϖ, hϖ⟩ := hO.exists_of_le_one (r := (u : L)) (by rw [hvu]; decide)
-  refine ⟨ϖ, Ideal.ext fun x ↦ ?_, hϖ.symm, ?_⟩
-  · rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, hO.isUnit_iff_valuation_eq_one, ← ne_eq,
-      ← (hO.map_le_one x).lt_iff_ne, Ideal.mem_span_singleton, hO.dvd_iff_le, hϖ, hvu]
-    exact lt_one_iff_le_exp_neg_one
-  · rw [← hO.map_algebraMap_iwahori_valuationSubring]
-    exact map_map_iwahori_eq hσ hv
+  exact ⟨ϖ, hO.maximalIdeal_eq_span_of_map_eq_exp_neg_one (by rw [hϖ, hvu]), hϖ.symm,
+    (Valuation.IsEquiv.of_eq (Valuation.ext hv)).map_map_iwahori_of_surjective hσ hO hO⟩
 
 /-- **Conjugation by a simple reflection** `t` of the affine Weyl group which preserves the length
 of `w` does not change the classes which occur for `w`. -/

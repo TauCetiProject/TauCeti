@@ -257,8 +257,8 @@ theorem dominantNewtonPoint_eq_dominantNewtonPoint_iff {v : P.extendedAffineWeyl
 
 /-- Let `n` be an admissible exponent for both `v` and `w`, so that their `n`-th twisted norms are
 the translations by some `x` and `y`. The dominant Newton point of `v` is below that of `w` in the
-rational cone of the simple coroots exactly when the dominant elements of the Weyl orbits of `x` and
-`y` are comparable in rational dominance. -/
+rational cone of the simple coroots exactly when the dominant element of the Weyl orbit of `x` is
+below that of `y` in rational dominance. -/
 theorem rootConeLE_dominantNewtonPoint_iff {v : P.extendedAffineWeylGroup}
     {n : ℕ} {x y : N}
     (hv : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ v n x)
