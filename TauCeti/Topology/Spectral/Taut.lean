@@ -28,8 +28,10 @@ a quasi-compact space along an open subset that is not quasi-compact.
 
 * `IsCompact.closure_of_tautSpace`, `TauCeti.tautSpace_iff_isCompact_closure`: on a prespectral
   space, tautness controls the closures of all quasi-compact subsets.
-* `TauCeti.tautSpace_of_locallyFinite_cover`: a quasiseparated space with a locally finite cover
-  by quasi-compact open subsets is taut.
+* `IsCompact.closure_of_locallyFinite_cover`: in a space with a locally finite cover by
+  quasi-compact open subsets, every quasi-compact subset has quasi-compact closure.
+* `LocallyFinite.tautSpace_of_cover`: under the same cover hypothesis, a quasiseparated space
+  is taut.
 * Quasi-compact quasiseparated spaces, Hausdorff spaces, and products of two taut spaces are taut.
 
 ## References
@@ -65,16 +67,22 @@ theorem tautSpace_iff_isCompact_closure [PrespectralSpace X] [QuasiSeparatedSpac
     TautSpace X ↔ ∀ K : Set X, IsCompact K → IsCompact (closure K) :=
   ⟨fun _ _ hK ↦ hK.closure_of_tautSpace, fun h ↦ ⟨fun _ hU ↦ h _ hU⟩⟩
 
+/-- In a space with a locally finite cover by quasi-compact open subsets, the closure of
+every quasi-compact subset is quasi-compact. -/
+theorem _root_.IsCompact.closure_of_locallyFinite_cover {K : Set X} (hK : IsCompact K)
+    {ι : Type*} {U : ι → Set X} (hfin : LocallyFinite U) (ho : ∀ i, IsOpen (U i))
+    (hc : ∀ i, IsCompact (U i)) (hcover : ⋃ i, U i = univ) : IsCompact (closure K) := by
+  refine ((hfin.finite_nonempty_inter_compact hK).isCompact_biUnion
+    (fun i _ ↦ hc i)).of_isClosed_subset isClosed_closure ?_
+  intro x hx
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover.symm ▸ mem_univ x)
+  exact mem_biUnion (mem_closure_iff.mp hx (U i) (ho i) hi) hi
+
 /-- A quasiseparated space with a locally finite cover by quasi-compact open subsets is taut. -/
-theorem tautSpace_of_locallyFinite_cover [QuasiSeparatedSpace X] {ι : Type*} {U : ι → Set X}
+theorem _root_.LocallyFinite.tautSpace_of_cover [QuasiSeparatedSpace X] {ι : Type*} {U : ι → Set X}
     (hfin : LocallyFinite U) (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsCompact (U i))
     (hcover : ⋃ i, U i = univ) : TautSpace X where
-  isCompact_closure_of_isOpen {K} _ hK := by
-    refine ((hfin.finite_nonempty_inter_compact hK).isCompact_biUnion
-      (fun i _ ↦ hc i)).of_isClosed_subset isClosed_closure ?_
-    intro x hx
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover.symm ▸ mem_univ x)
-    exact mem_biUnion (mem_closure_iff.mp hx (U i) (ho i) hi) hi
+  isCompact_closure_of_isOpen _ hK := hK.closure_of_locallyFinite_cover hfin ho hc hcover
 
 /-- A quasi-compact quasiseparated space is taut. -/
 instance (priority := 100) [CompactSpace X] [QuasiSeparatedSpace X] : TautSpace X :=
