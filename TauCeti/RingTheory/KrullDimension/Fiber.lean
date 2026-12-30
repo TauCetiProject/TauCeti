@@ -317,11 +317,8 @@ theorem height_le_height_of_mem_minimalPrimes_map (p : Ideal R) (P : Ideal S) [P
     (hP : P ∈ (p.map (algebraMap R S)).minimalPrimes) : P.height ≤ p.height := by
   have hmin : P.map (Quotient.mk (p.map (algebraMap R S))) ∈
       minimalPrimes (S ⧸ p.map (algebraMap R S)) := by
-    have : P.map (Quotient.mk (p.map (algebraMap R S))) ∈
-        ((⊥ : Ideal S).map (Quotient.mk (p.map (algebraMap R S)))).minimalPrimes := by
-      rw [minimalPrimes_map_of_surjective Quotient.mk_surjective, mk_ker, bot_sup_eq]
-      exact ⟨P, hP, rfl⟩
-    simpa [Ideal.minimalPrimes] using this
+    simpa [Ideal.minimalPrimes] using
+      map_quotientMk_mem_minimalPrimes_map (R := S) (I := ⊥) (by simpa using hP)
   simpa [height_eq_zero_iff.mpr hmin] using height_le_height_add_height_map_quotientMk p P
 
 /-- Let `S` be an `R`-algebra satisfying going down and `P` a prime of `S` lying over `p` with `S_P`
@@ -361,23 +358,20 @@ theorem height_le_height_add_ringKrullDim_fiber [IsNoetherianRing S] (p : Ideal 
 theorem ringKrullDim_localization_atPrime_quotient_map_eq_zero (p : Ideal R) (P : Ideal S)
     [P.IsPrime] [P.LiesOver p] [Algebra.QuasiFiniteAt R P] :
     ringKrullDim (Localization.AtPrime P ⧸ p.map (algebraMap R (Localization.AtPrime P))) = 0 := by
-  set I := p.map (algebraMap R S)
-  have hIP : I ≤ P := map_le_iff_le_comap.mpr (over_def P p).le
-  have hmap : p.map (algebraMap R (Localization.AtPrime P)) =
-      I.map (algebraMap S (Localization.AtPrime P)) := by
-    rw [map_map, ← IsScalarTower.algebraMap_eq]
-  rw [hmap, TauCeti.ringKrullDim_quotient_map_eq_height_map_quotientMk _ hIP]
-  have hmin : P.map (Quotient.mk I) ∈ minimalPrimes (S ⧸ I) := by
-    refine ⟨⟨isPrime_map_quotientMk_of_isPrime hIP, bot_le⟩, fun Q hQ hQP ↦ ?_⟩
-    have := hQ.1
-    have hle : Q.comap (Quotient.mk I) ≤ P := comap_map_mk hIP ▸ comap_mono hQP
-    have hQ' : Q.comap (Quotient.mk I) = P :=
-      Algebra.QuasiFiniteAt.eq_of_le_of_under_eq (R := R) hle <|
-        le_antisymm (comap_mono hle) <| by
-          rw [← over_def P p, under_def, ← map_le_iff_le_comap]
-          exact mk_ker.ge.trans (ker_le_comap _)
-    rw [← hQ', map_comap_of_surjective _ Quotient.mk_surjective]
-  simp [height_eq_zero_iff.mpr hmin]
+  have hle : p.map (algebraMap R S) ≤ P := map_le_iff_le_comap.mpr (over_def P p).le
+  -- `P` is minimal over `p S`, since a prime of the fibre over `p` below `P` equals `P`.
+  have hP : P ∈ (p.map (algebraMap R S)).minimalPrimes := by
+    refine ⟨⟨‹_›, hle⟩, fun Q ⟨_, hQ⟩ hQP ↦ ?_⟩
+    refine (Algebra.QuasiFiniteAt.eq_of_le_of_under_eq (R := R) hQP ?_).ge
+    exact le_antisymm (comap_mono hQP) ((over_def P p).ge.trans (map_le_iff_le_comap.mp hQ))
+  have hmin : P.map (Quotient.mk (p.map (algebraMap R S))) ∈
+      minimalPrimes (S ⧸ p.map (algebraMap R S)) := by
+    simpa [Ideal.minimalPrimes] using
+      map_quotientMk_mem_minimalPrimes_map (R := S) (I := ⊥) (by simpa using hP)
+  have := isPrime_map_quotientMk_of_isPrime hle
+  rw [IsScalarTower.algebraMap_eq R S, ← map_map,
+    TauCeti.ringKrullDim_quotient_map_eq_height_map_quotientMk _ hle,
+    height_eq_zero_iff.mpr hmin, WithBot.coe_zero]
 
 end Ideal
 
