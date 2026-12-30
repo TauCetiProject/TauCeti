@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import TauCeti.Algebra.Module.Projective.LinearMap
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 
@@ -24,6 +25,7 @@ extension of scalars `M ↦ B ⊗[A] M` (`TauCeti.ContinuousRep.baseChange`) com
   `TensorProduct.AlgebraTensorModule.distribBaseChange : B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗_B (B ⊗ N)`;
 * contragredients of finite projective modules, through
   `TauCeti.Module.Dual.baseChangeEvaluationEquiv : B ⊗ M^∨ ≃ (B ⊗ M)^∨`;
+* internal Hom, with its conjugation action, for a finite projective source;
 * continuous intertwiners, when `B` is free over `A`, via
   the algebraic comparison in
   `TauCeti.RepresentationTheory.BaseChange.Intertwiner`.
@@ -39,6 +41,7 @@ identifications.
 * `TauCeti.ContinuousRep.baseChange_twist`: `B ⊗ M(χ) = (B ⊗ M)(χ_B)`.
 * `TauCeti.ContinuousRep.baseChangeTprodIso`: `B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`.
 * `TauCeti.ContinuousRep.baseChangeDualIso`: `B ⊗ M^∨ ≅ (B ⊗ M)^∨` for finite projective `M`.
+* `TauCeti.ContinuousRep.baseChangeLinHomIso`: `B ⊗ Hom_A(M, N) ≅ Hom_B(B ⊗ M, B ⊗ N)`.
 * `TauCeti.ContinuousRep.baseChangeHomEquiv`: `B ⊗ Hom(ρ, σ) ≃ Hom(B ⊗ ρ, B ⊗ σ)`
   for `B` free over `A`.
 -/
@@ -195,6 +198,47 @@ theorem baseChangeDualIso_tmul_tmul (ρ : ContinuousRep Γ A M) (b c : B) (ψ : 
   simp [baseChangeDualIso]
 
 end Dual
+
+section LinHom
+
+variable {Γ A M N : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsModuleTopology A M]
+  [Module.Finite A M] [Module.Projective A M]
+  [AddCommGroup N] [Module A N] [TopologicalSpace N] [IsModuleTopology A N] [Module.Finite A N]
+  [TopologicalSpace (M →ₗ[A] N)] [IsModuleTopology A (M →ₗ[A] N)]
+
+variable (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [Algebra A B]
+  [ContinuousSMul A B] [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)]
+  [TopologicalSpace (B ⊗[A] N)] [IsModuleTopology B (B ⊗[A] N)]
+  [TopologicalSpace (B ⊗[A] (M →ₗ[A] N))] [IsModuleTopology B (B ⊗[A] (M →ₗ[A] N))]
+  [TopologicalSpace (B ⊗[A] M →ₗ[B] B ⊗[A] N)] [IsModuleTopology B (B ⊗[A] M →ₗ[B] B ⊗[A] N)]
+
+/-- Scalar extension commutes with the conjugation action on all linear maps from a finite
+projective source. This is the continuous form of `Representation.baseChangeLinHomEquiv`.
+It applies even to reduction modulo a maximal ideal, where taking invariants can fail to
+commute with scalar extension. -/
+def baseChangeLinHomIso (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
+    Iso ((ρ.linHom σ).baseChange B) ((ρ.baseChange B).linHom (σ.baseChange B)) :=
+  let e := Representation.baseChangeLinHomEquiv (L := B) ρ.toRepresentation σ.toRepresentation
+  Iso.ofEquiv <| .mk e.toLinearEquiv fun g ↦ by
+    simp only [toRepresentation_baseChange, toRepresentation_linHom]
+    exact e.toIntertwiningMap.isIntertwining' g
+
+@[simp]
+theorem baseChangeLinHomIso_tmul (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
+    (b : B) (f : M →ₗ[A] N) :
+    baseChangeLinHomIso B ρ σ (b ⊗ₜ[A] f) = b • f.baseChange B := by
+  simp [baseChangeLinHomIso]
+
+@[simp]
+theorem baseChangeLinHomIso_symm_baseChange (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
+    (f : M →ₗ[A] N) :
+    (baseChangeLinHomIso B ρ σ).symm (f.baseChange B) = 1 ⊗ₜ[A] f := by
+  apply (baseChangeLinHomIso B ρ σ).injective
+  simp
+
+end LinHom
 
 section IntertwiningMap
 

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 -- `not_integrableOn_Ioi_rpow`, used only inside the proof of
 -- `TauCeti.lintegral_ofReal_rpow_Ioi`.
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 -- `Mathlib.Analysis.SpecialFunctions.Integrals.Basic` is imported privately: it supplies the
 -- interval integral of `t ^ s`, used only inside the proof of
 -- `TauCeti.lintegral_ofReal_rpow_Ioo`.
@@ -96,6 +97,8 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
+* `TauCeti.lintegral_ofReal_rpow_Ioc` and `TauCeti.lintegral_ofReal_rpow_Ici_of_lt`: the same two
+  values over `(0, a]` and over `[c, ∞)`.
 * `TauCeti.eLpNorm_indicator_rpow`: the `L^r` norm of `t ^ a` on `(0, ∞)` restricted to a measurable
   set `S` is `(∫_{S ∩ (0, ∞)} t ^ (a r)) ^ (1 / r)`.
 * `TauCeti.lintegral_indicator_ofReal_rpow_Ioi`: the same integral truncated at the height where
@@ -131,6 +134,9 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow`: **Kolmogorov's inequality**
   `∫⁻ u ^ p ∂ν ≤ ε / (ε - p) W ^ (p / ε) ν(univ) ^ (1 - p / ε)` under the tail bound at every
   height.
+* `TauCeti.sum_rpow_le_of_forall_mul_card_rpow_le`: the counting-measure form of Kolmogorov's
+  inequality, `∑ i ∈ Λ, u i ^ p ≤ B^p (#Λ)^(1 - p/q) / (1 - p/q)` for a nonnegative family
+  with weak `ℓ^q` bound `B` and `0 ≤ p < q`.
 * `TauCeti.exists_contDiff_deriv_eq_rpow`: a `C¹` primitive of `γ (min (t⁺, K)) ^ (γ - 1)` with
   bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive
@@ -236,6 +242,18 @@ theorem lintegral_ofReal_rpow_Ioi_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt hs hc) hnn,
     integral_Ioi_rpow_of_lt hs hc]
 
+/-- The lower integral of `t ^ s` over `(0, a]`, for `-1 < s` and `0 ≤ a`: the half-open form of
+`TauCeti.lintegral_ofReal_rpow_Ioo`. -/
+theorem lintegral_ofReal_rpow_Ioc (hs : -1 < s) {a : ℝ} (ha : 0 ≤ a) :
+    ∫⁻ t in Ioc 0 a, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (a ^ (s + 1) / (s + 1)) := by
+  rw [← setLIntegral_congr Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo hs ha]
+
+/-- The lower integral of `t ^ s` over `[c, ∞)`, for `s < -1` and `0 < c`: the closed form of
+`TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`. -/
+theorem lintegral_ofReal_rpow_Ici_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
+    ∫⁻ t in Ici c, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (-c ^ (s + 1) / (s + 1)) := by
+  rw [← setLIntegral_congr Ioi_ae_eq_Ici, lintegral_ofReal_rpow_Ioi_of_lt hs hc]
+
 /-- If `f t ≤ C t ^ p` on `(0, a]`, then `t ^ s f t` has lower integral at most
 `C a ^ (s + p + 1) / (s + p + 1)` over `(0, a]`, for `-1 < s + p`. The function `f` need be neither
 measurable nor nonnegative: `ENNReal.ofReal` replaces negative values by `0`. -/
@@ -252,9 +270,8 @@ theorem setLIntegral_Ioc_ofReal_rpow_mul_le {p C a : ℝ} {f : ℝ → ℝ} (hsp
       exact ENNReal.ofReal_le_ofReal
         (mul_le_mul_of_nonneg_left (h t ht) (Real.rpow_nonneg ht.1.le _))
     _ = _ := by
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_congr Ioo_ae_eq_Ioc.symm,
-        lintegral_ofReal_rpow_Ioo hsp ha, ← ENNReal.ofReal_mul'
-          (div_nonneg (Real.rpow_nonneg ha _) (by linarith))]
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_ofReal_rpow_Ioc hsp ha,
+        ← ENNReal.ofReal_mul' (div_nonneg (Real.rpow_nonneg ha _) (by linarith))]
 
 /-- If `f t ≤ C t ^ p` on `(c, ∞)`, `c > 0`, then `t ^ s f t` has lower integral at most
 `-C c ^ (s + p + 1) / (s + p + 1)` over `(c, ∞)`, for `s + p < -1`. The function `f` need be neither
@@ -412,7 +429,7 @@ theorem lintegral_indicator_le_ofReal_rpow_Ioi (hs : s < -1) {c : ℝ} (hc : 0 <
     field_simp
   rw [lintegral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
     Set.inter_eq_self_of_subset_left (Set.Ici_subset_Ioi.2 hbc),
-    ← setLIntegral_congr Ioi_ae_eq_Ici, lintegral_ofReal_rpow_Ioi_of_lt hs hbc, hreal, hab,
+    lintegral_ofReal_rpow_Ici_of_lt hs hbc, hreal, hab,
     ENNReal.ofReal_rpow_of_pos hb0, ← ENNReal.ofReal_mul hconst.le]
 
 /-- At a positive `t`, the power threshold `c * t ^ γ` is the `γ`-th power of the linear threshold
@@ -979,6 +996,50 @@ theorem lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow (ν : Measure β) {u : 
     fun t ht => h t (hm.trans ht)).trans_eq ?_
   rw [hMM]
   exact balance_level_rpow hp hpε hw hM0
+
+/-- Let `u` be a nonnegative family on a finite set `Λ` that satisfies the weak `ℓ^q` bound
+`t (#S)^(1/q) ≤ B` whenever `u` is at least `t` on `S ⊆ Λ`. Then, for `0 ≤ p < q`, the sum of the
+`p`-th powers of `u` over `Λ` is at most `B^p (#Λ)^(1 - p/q) / (1 - p/q)`. -/
+theorem sum_rpow_le_of_forall_mul_card_rpow_le {ι : Type*} {u : ι → ℝ} {Λ : Finset ι} {B p q : ℝ}
+    (hu : ∀ i ∈ Λ, 0 ≤ u i) (hp : 0 ≤ p) (hpq : p < q)
+    (h : ∀ S ⊆ Λ, ∀ t : ℝ, (∀ i ∈ S, t ≤ u i) → t * (S.card : ℝ) ^ (1 / q) ≤ B) :
+    ∑ i ∈ Λ, u i ^ p ≤ B ^ p * ((Λ.card : ℝ) ^ (1 - p / q) / (1 - p / q)) := by
+  classical
+  have hq : 0 < q := hp.trans_lt hpq
+  have hB : 0 ≤ B := by simpa using h ∅ (Finset.empty_subset Λ) 0 (by simp)
+  let _ : MeasurableSpace ι := ⊤
+  let _ : MeasurableSingletonClass ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
+  have hθ : 0 < 1 - p / q := sub_pos.2 ((div_lt_one hq).2 hpq)
+  have key := lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow
+    (Measure.count.restrict (Λ : Set ι)) (u := fun i ↦ ENNReal.ofReal (u i))
+    hp hpq (W := ENNReal.ofReal (B ^ q)) (by
+      intro t ht
+      let S := Λ.filter fun i ↦ t < u i
+      have hS : {i | ENNReal.ofReal t < ENNReal.ofReal (u i)} ∩ (Λ : Set ι) = ↑S := by
+        ext i
+        simp [S, ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le, and_comm]
+      rw [Measure.restrict_apply' Λ.measurableSet, hS, Measure.count_apply_finset,
+        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast]
+      apply ENNReal.ofReal_le_ofReal
+      rw [Real.rpow_neg ht.le, ← div_eq_inv_mul, le_div_iff₀' (by positivity),
+        ← Real.rpow_inv_rpow (Nat.cast_nonneg (α := ℝ) S.card) hq.ne',
+        ← Real.mul_rpow ht.le (by positivity)]
+      exact Real.rpow_le_rpow (by positivity)
+        (by simpa only [one_div] using h S (Finset.filter_subset _ _) t <|
+              fun i hi ↦ (Finset.mem_filter.1 hi).2.le) hq.le)
+  rw [lintegral_finset, Measure.restrict_apply_univ, Measure.count_apply_finset] at key
+  simp only [Measure.count_singleton, mul_one] at key
+  refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp ?_
+  rw [ENNReal.ofReal_sum_of_nonneg fun i hi ↦ Real.rpow_nonneg (hu i hi) p]
+  refine le_trans (Finset.sum_le_sum fun i hi ↦
+    (ENNReal.ofReal_rpow_of_nonneg (hu i hi) hp).ge) (key.trans_eq ?_)
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (div_nonneg hp hq.le),
+    ← Real.rpow_mul hB, mul_div_cancel₀ _ hq.ne', ← ENNReal.ofReal_natCast,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) hθ.le,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [show 1 - p / q = (q - p) / q by field_simp, div_div_eq_mul_div]
+  ring
 
 /-! ### A `C¹` primitive of a truncated power -/
 

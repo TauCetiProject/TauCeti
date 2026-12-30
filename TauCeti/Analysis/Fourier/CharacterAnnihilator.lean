@@ -53,6 +53,8 @@ used.
   transform for `ψ⁻¹` has the positive kernel `ψ (x · y)`.
 * `Fourier.fourierIntegral_eq_vectorFourierIntegral`: the transform `Fourier.fourierIntegral` on
   the ring `R` itself is the case `L = LinearMap.mul R R`, so the results above apply to it.
+* `Fourier.fourierIntegral_inv_apply`: on `R`, the transform for `ψ⁻¹` has the positive kernel
+  `ψ (x y)`.
 * `TauCeti.integral_indicator_mul_addChar_star_mul`,
   `TauCeti.lintegral_enorm_integral_indicator_mul_addChar_star_mul`: in a ring with involution, the
   indicator of a self-dual subring `O` is, up to the factor `μ(O)`, its own transform for the kernel
@@ -288,6 +290,12 @@ theorem fourierIntegral_eq_vectorFourierIntegral (ψ : AddChar R Circle) (μ : M
     (f : R → E) :
     fourierIntegral ψ μ f = VectorFourier.fourierIntegral ψ μ (LinearMap.mul R R) f :=
   rfl
+
+/-- **The positive Fourier kernel on `R`.** For the character `ψ⁻¹`, the Fourier transform has
+kernel `ψ (x y)`: `f^ (x) = ∫ ψ (x y) f y dy`. -/
+theorem fourierIntegral_inv_apply (ψ : AddChar R Circle) (μ : Measure R) (f : R → E) (x : R) :
+    fourierIntegral ψ⁻¹ μ f x = ∫ y, ψ (x * y) • f y ∂μ := by
+  simp only [fourierIntegral_def, AddChar.inv_apply, neg_neg, mul_comm _ x]
 
 end Fourier
 

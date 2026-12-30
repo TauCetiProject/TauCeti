@@ -31,6 +31,8 @@ translations.
 * `TauCeti.lintegral_norm_rpow_neg_finrank_mul_comp_log_norm`: the formula above.
 * `TauCeti.lintegral_rpow_mul_comp_log_norm_rpow_mul`: the same formula for an integrand of the
   form `(‖x‖ ^ b G(log ‖x‖)) ^ p ‖x‖ ^ w` with `b p + w = -n`.
+* `TauCeti.finrank_mul_measure_ball_mul_lt_mul_iff`: the constant `n μ(B(0, 1))` in these formulas
+  cancels from strict inequalities.
 -/
 
 public section
@@ -42,6 +44,16 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
+
+omit [BorelSpace E] in
+/-- The constant `n μ(B(0, 1))` of integration in polar coordinates is neither `0` nor `∞`, so it
+cancels from strict inequalities. -/
+theorem finrank_mul_measure_ball_mul_lt_mul_iff (μ : Measure E) [μ.IsAddHaarMeasure]
+    {A B : ℝ≥0∞} :
+    finrank ℝ E * μ (ball 0 1) * A < finrank ℝ E * μ (ball 0 1) * B ↔ A < B :=
+  ENNReal.mul_lt_mul_iff_right
+    (mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne') (measure_ball_pos μ 0 one_pos).ne')
+    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne)
 
 /-- **Integration in logarithmic polar coordinates.** On a nontrivial space of dimension `n`, for
 measurable `G : ℝ → ℝ≥0∞`,

@@ -24,7 +24,8 @@ pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
 `CategoryTheory.Functor.FullyFaithful.nonempty_iso_obj_iff`: a fully faithful functor preserves and
 reflects whether two objects are isomorphic.
-`CategoryTheory.NatIso.naturality_conj_iff` transports a naturality square along isomorphisms.
+`CategoryTheory.NatIso.comp_map_conj_iff` transports a commutative square along natural
+isomorphisms, in particular a naturality square (`CategoryTheory.NatIso.naturality_conj_iff`).
 -/
 
 public section
@@ -106,18 +107,28 @@ end CategoryTheory.Functor
 
 namespace CategoryTheory
 
+/-- A square with horizontal sides `L₁.map f` and `L₂.map f'` commutes if and only if the square
+obtained from it along natural isomorphisms `K₁ ≅ L₁` and `L₂ ≅ K₂` does. -/
+lemma NatIso.comp_map_conj_iff {C C' D : Type*} [Category* C] [Category* C'] [Category* D]
+    {K₁ L₁ : C ⥤ D} {K₂ L₂ : C' ⥤ D} (α : K₁ ≅ L₁) (β : L₂ ≅ K₂) {E F : C} {E' F' : C'}
+    (φ : L₁.obj E ⟶ L₂.obj E') (ψ : L₁.obj F ⟶ L₂.obj F') (f : E ⟶ F) (f' : E' ⟶ F') :
+    (α.hom.app E ≫ φ ≫ β.hom.app E') ≫ K₂.map f' =
+        K₁.map f ≫ (α.hom.app F ≫ ψ ≫ β.hom.app F') ↔
+      φ ≫ L₂.map f' = L₁.map f ≫ ψ := by
+  simp only [Category.assoc]
+  rw [← β.hom.naturality f', α.hom.naturality_assoc f]
+  simp only [← Category.assoc]
+  rw [cancel_mono (β.hom.app F')]
+  simp only [Category.assoc]
+  rw [cancel_epi (α.hom.app E)]
+
 /-- Transporting two components along natural isomorphisms preserves their naturality square. -/
 lemma NatIso.naturality_conj_iff {C D : Type*} [Category C] [Category D]
     {K₁ K₂ L₁ L₂ : C ⥤ D} (α : K₁ ≅ L₁) (β : L₂ ≅ K₂) {E F : C}
     (φE : L₁.obj E ⟶ L₂.obj E) (φF : L₁.obj F ⟶ L₂.obj F) (f : E ⟶ F) :
     (α.hom.app E ≫ φE ≫ β.hom.app E) ≫ K₂.map f =
         K₁.map f ≫ (α.hom.app F ≫ φF ≫ β.hom.app F) ↔
-      φE ≫ L₂.map f = L₁.map f ≫ φF := by
-  simp only [Category.assoc]
-  rw [← β.hom.naturality f, α.hom.naturality_assoc f]
-  simp only [← Category.assoc]
-  rw [cancel_mono (β.hom.app F)]
-  simp only [Category.assoc]
-  rw [cancel_epi (α.hom.app E)]
+      φE ≫ L₂.map f = L₁.map f ≫ φF :=
+  comp_map_conj_iff α β φE φF f f
 
 end CategoryTheory

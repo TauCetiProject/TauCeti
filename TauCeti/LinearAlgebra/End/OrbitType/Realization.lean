@@ -22,6 +22,8 @@ families of partitions `Φ` occur, and realizes each of them by a matrix.
 * The orbit type of `g` is `Φ` exactly when the `K[X]`-module `Module.AEval' g`, on which `X` acts
   by `g`, is the direct sum of the modules `K[X] ⧸ (f ^ m)` over all `f` and all parts `m` of `Φ f`
   (`Module.End.orbitType_eq_iff_nonempty_linearEquiv`).
+* Two endomorphisms have the same orbit type exactly when a linear isomorphism intertwines them
+  (`Module.End.orbitType_eq_orbitType_iff`).
 * The family `Φ` is the orbit type of an endomorphism of `V` exactly when only finitely many `Φ f`
   are nonempty and `∑ f, deg f * |Φ f| = dim V` (`Module.End.exists_orbitType_eq_iff`). The matrix
   form is `Matrix.exists_orbitType_toLin'_eq_iff`.
@@ -116,6 +118,17 @@ theorem orbitType_eq_iff_nonempty_linearEquiv {g : End K V} :
       exact ⟨fun h ↦ by subst h; exact ⟨m, rfl⟩, fun ⟨_, h⟩ ↦ (congrArg Sigma.fst h).symm⟩
     rw [h, Finset.map_val, Multiset.map_map]
     exact Multiset.map_univ_coe _
+
+/-- **Endomorphisms with the same orbit type are similar.** Two endomorphisms of finite-dimensional
+vector spaces have the same orbit type exactly when a linear isomorphism of the spaces intertwines
+them. -/
+theorem orbitType_eq_orbitType_iff {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K W] {g : End K V} {h : End K W} :
+    orbitType g = orbitType h ↔ ∃ e : V ≃ₗ[K] W, ∀ v, e (g v) = h (e v) := by
+  refine ⟨fun hgh ↦ ?_, fun ⟨e, he⟩ ↦ orbitType_eq_of_apply_eq e he⟩
+  obtain ⟨φ⟩ := orbitType_eq_iff_nonempty_linearEquiv.1 hgh
+  obtain ⟨ψ⟩ := h.nonempty_linearEquiv_directSum_orbitType
+  exact AEval'.nonempty_linearEquiv_iff.1 ⟨φ ≪≫ₗ ψ.symm⟩
 
 /-- **Endomorphisms with a prescribed orbit type.** A family `Φ` of partitions, indexed by the monic
 irreducible polynomials over `K`, is the orbit type of an endomorphism of `V` exactly when all but

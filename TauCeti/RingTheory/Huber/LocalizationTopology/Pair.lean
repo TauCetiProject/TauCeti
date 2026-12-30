@@ -240,8 +240,8 @@ noncomputable def locPairLift (f : Pair.Hom U V) (hs : IsUnit (f.toRingHom s))
     map_divBy_eq_mul_inv t s (IsLocalization.Away.lift_eq s hs)
   { toRingHom := IsLocalization.Away.lift s hs
     continuous_toRingHom :=
-      continuous_of_continuous_algebraMap_of_isPowerBounded P T s S hden _
-        (by rw [IsLocalization.Away.lift_comp]; exact f.continuous_toRingHom)
+      continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden _
+        (by rw [IsLocalization.Away.lift_comp]; exact f.continuous_toRingHom.continuousAt)
         fun t ht ↦ by
           rw [hdiv]; exact V.isRingOfIntegralElements.isPowerBounded_of_mem (hT t ht)
     map_mem_plus :=

@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 
+import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
@@ -81,7 +82,9 @@ nowhere opposite.
   vectors continuous into the total space of `V` is continuous into that of `J.Fiber`, and
   `TauCeti.Bundle.ContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv` conversely.
 * `TauCeti.Bundle.ContinuousComplexStructure.exists_continuousOn_fiber_frame`: real frames of `V`
-  carrying multiplication by `i` to `J` are complex frames of `J.Fiber`, with the same continuity.
+  carrying multiplication by `i` to `J` are complex frames of `J.Fiber`, with the same continuity;
+  conversely, by `TauCeti.Bundle.ContinuousComplexStructure.exists_continuous_frame_of_fiber_frame`,
+  continuous complex frames of `J.Fiber` are continuous real frames of `V` carrying `i` to `J`.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberCongr`: the complex linear isomorphisms
   `J₀ b + J₁ b` between the fibres of nowhere opposite complex structures.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines` and
@@ -865,6 +868,25 @@ theorem exists_continuousOn_fiber_frame {X : Type*} [TopologicalSpace X] {g : X 
     fun p hp ↦ ?_, hφ⟩
   rw [Function.comp_apply, totalSpaceHomeomorph_symm_apply, ← hφ p.1 hp.1 p.2,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- **Complex frames as real frames.** A continuous frame `φ x : G ≃ J.Fiber (g x)` of the complex
+vector bundle `J.Fiber` along a map `g` gives the real frame `χ x = J.fiberEquiv (g x) ∘ φ x` of
+`V`, continuous into the total space of `V` and carrying multiplication by `i` on `G` to `J`. This
+is the converse of
+`TauCeti.Bundle.ContinuousComplexStructure.exists_continuousOn_fiber_frame`. -/
+theorem exists_continuous_frame_of_fiber_frame {X : Type*} [TopologicalSpace X] {g : X → B}
+    {φ : ∀ x, G ≃L[ℂ] J.Fiber (g x)}
+    (hφ : Continuous fun p : X × G ↦ TotalSpace.mk' G (g p.1) (φ p.1 p.2)) :
+    ∃ χ : ∀ x, G ≃L[ℝ] V (g x),
+      Continuous (fun p : X × G ↦ TotalSpace.mk' F (g p.1) (χ p.1 p.2)) ∧
+      (∀ x v, χ x (Complex.I • v) = J (g x) (χ x v)) ∧
+      ∀ x v, χ x v = J.fiberEquiv (g x) (φ x v) := by
+  let χ (x : X) : G ≃L[ℝ] V (g x) := ((φ x).restrictScalars' ℝ).trans (J.fiberEquiv (g x))
+  have hχ (x : X) (v : G) : χ x v = J.fiberEquiv (g x) (φ x v) := by
+    simp only [χ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
+  refine ⟨χ, (J.continuous_totalSpaceMk_fiberEquiv G (g := fun p : X × G ↦ g p.1) hφ).congr
+    fun p ↦ by rw [hχ], fun x v ↦ ?_, hχ⟩
+  rw [hχ, hχ, map_smul, fiberEquiv_I_smul]
 
 section FiberCongr
 
