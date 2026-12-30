@@ -114,6 +114,16 @@ lemma partialFrobenius_comp_levelMap (ha : Nat.card k = p ^ a) (i : N ⟶ Over.m
     rfl
   rw [h, partialFrobenius_comp_mapSnd]
 
+/-- `S × N` is mapped into an open `U` of `S × X` if and only if it is mapped into the preimage of
+`U` under the partial Frobenius `Frob_S × id_X`. -/
+theorem levelMap_preimage_partialFrobenius_preimage_eq_top_iff (ha : Nat.card k = p ^ a)
+    (i : N ⟶ Over.mk f) {U : (Limits.pullback S.hom f).Opens} :
+    levelMap S i ⁻¹ᵁ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ U = ⊤ ↔
+      levelMap S i ⁻¹ᵁ U = ⊤ := by
+  rw [← Scheme.Hom.comp_preimage, ← partialFrobenius_comp_levelMap,
+    Scheme.Hom.preimage_eq_top_iff_range_subset, Scheme.Hom.preimage_eq_top_iff_range_subset,
+    Scheme.Hom.comp_base, TopCat.coe_comp, (Scheme.Hom.surjective _).range_comp]
+
 end GlobalShtuka
 
 section LegsAvoid

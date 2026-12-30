@@ -20,8 +20,10 @@ Frobenius of the shtuka is `E₁ ⤳ ⋯ ⤳ E_{m + 1} ⤳ E₁^τ`, and `φ₁,
 structure on it. This file constructs it
 (`TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.partialFrobenius`) and proves that it is a
 bijection from the level structures of a shtuka to those of its partial Frobenius, which commutes
-with the action of `GL_n(Γ(N, 𝒪_N))`. So the partial Frobenius is defined on shtukas with level
-structure and is compatible with changing the level structure.
+with the action of the automorphisms of the trivial shtuka on `N`. Over `Spec Ω` with connected
+spectrum these form the group `GL_n(Γ(N, 𝒪_N))`, by
+`TauCeti.AlgebraicGeometry.GlobalShtuka.levelGroupMulEquiv`. So the partial Frobenius is defined on
+shtukas with level structure and is compatible with changing the level structure.
 
 The reason is that the restriction to `N` has no legs. The partial Frobenius of a shtuka without
 legs is isomorphic to the shtuka itself, by its modifications
@@ -84,17 +86,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 section LegsAvoid
 
-variable (ha i) in
-/-- `S × N` is mapped into an open `U` of `S × X` if and only if it is mapped into the preimage of
-`U` under the partial Frobenius `Frob_S × id_X`. -/
-theorem levelMap_preimage_partialFrobenius_preimage_eq_top_iff
-    {U : (Limits.pullback S.hom f).Opens} :
-    levelMap S i ⁻¹ᵁ Scheme.partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ U = ⊤ ↔
-      levelMap S i ⁻¹ᵁ U = ⊤ := by
-  rw [← Scheme.Hom.comp_preimage, ← partialFrobenius_comp_levelMap,
-    Scheme.Hom.preimage_eq_top_iff_range_subset, Scheme.Hom.preimage_eq_top_iff_range_subset,
-    Scheme.Hom.comp_base, TopCat.coe_comp, (Scheme.Hom.surjective _).range_comp]
-
 /-- If the legs of the partial Frobenius of a shtuka avoid `N`, so do the legs of the shtuka. -/
 theorem IsPartialFrobeniusAdmissible.legsAvoid (h : IsPartialFrobeniusAdmissible ha c x c' x')
     (h' : LegsAvoid c' x' i) : LegsAvoid c x i := by
@@ -116,92 +107,118 @@ end LegsAvoid
 
 section RestrictLevel
 
-variable (h : IsPartialFrobeniusAdmissible ha c x c' x') (hN : LegsAvoid c x i)
-  (hN' : LegsAvoid c' x' i)
+variable (h : IsPartialFrobeniusAdmissible ha c x c' x') (hN' : LegsAvoid c' x' i)
+
+/-- The restriction to `N` commutes with the partial Frobenius. This is `partialFrobeniusPullback`
+for `Φ = id_S × i`, since `restrictLevel` is the pullback along `id_S × i` by definition. -/
+private def partialFrobeniusCompRestrictLevel :
+    partialFrobenius (n := n) h ⋙ restrictLevel i hN' ≅
+      restrictLevel i (h.legsAvoid hN') ⋙ partialFrobenius
+        (.of_eq_top (fun _ ↦ legsCompl_eq_top _ isEmptyElim) PEmpty.elim PEmpty.elim) :=
+  partialFrobeniusPullback (levelMap S i) (partialFrobenius_comp_levelMap ha i) _ _ h _
 
 /-- **The restriction to `N` of the partial Frobenius of a shtuka is the restriction of the
 shtuka.** The restriction to `N` commutes with the partial Frobenius, and the partial Frobenius of
 the restriction, which has no legs, is identified with the restriction by its modifications. -/
 def partialFrobeniusRestrictLevel :
-    partialFrobenius (n := n) h ⋙ restrictLevel i hN' ≅ restrictLevel i hN :=
-  partialFrobeniusPullback (levelMap S i) (partialFrobenius_comp_levelMap ha i) _ _ h
-      (.of_eq_top (fun _ ↦ legsCompl_eq_top _ isEmptyElim) _ _) ≪≫
-    Functor.isoWhiskerLeft (restrictLevel i hN)
+    partialFrobenius (n := n) h ⋙ restrictLevel i hN' ≅ restrictLevel i (h.legsAvoid hN') :=
+  partialFrobeniusCompRestrictLevel h hN' ≪≫
+    Functor.isoWhiskerLeft (restrictLevel i (h.legsAvoid hN'))
       (isoPartialFrobeniusOfEqTop fun _ ↦ legsCompl_eq_top _ isEmptyElim).symm ≪≫
     Functor.rightUnitor _
 
-/-! Below, the bundles and morphisms of `(restrictLevel i hN).obj E` are matched with the pullbacks
-of those of `E` by unfolding `restrictLevel`, and the components of a composite of morphisms of
-shtukas with the composites of components by unfolding composition. Rewriting is not possible,
-because the types of the morphisms contain the bundles, so the equations are composed as terms. -/
+/-- On every bundle, `partialFrobeniusRestrictLevel` is the composite of the two isomorphisms from
+which it is constructed. -/
+private theorem partialFrobeniusRestrictLevel_hom_app_hom_hom_app (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 2)) :
+    ((partialFrobeniusRestrictLevel h hN').hom.app E).hom.hom.app j =
+      ((partialFrobeniusCompRestrictLevel h hN').hom.app E).hom.hom.app j ≫
+        ((isoPartialFrobeniusOfEqTop fun _ ↦ legsCompl_eq_top _ isEmptyElim).inv.app
+          ((restrictLevel i (h.legsAvoid hN')).obj E)).hom.hom.app j := by
+  simp only [partialFrobeniusRestrictLevel, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom, Functor.rightUnitor_hom_app,
+    Functor.id_obj, comp_hom_hom_app, ObjectProperty.FullSubcategory.id_hom, Inserter.id_hom,
+    ModificationChain.id_app]
+  -- The source of this identity is a value of the identity functor, so `rw` does not find it.
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
+
+/-! Below, the bundles and morphisms of the restriction of `E` to `N` are matched with the pullbacks
+of those of `E` by unfolding `restrictLevel`. Rewriting is not possible, because the types of the
+morphisms contain the bundles, so the equations are composed as terms. In the inverse forms, the
+component of an isomorphism of shtukas on a bundle is by definition its image under the functor that
+sends a shtuka to this bundle. -/
 
 /-- On the bundle `E_{j + 1}` of the partial Frobenius of a shtuka, `partialFrobeniusRestrictLevel`
 is the inverse of the restriction to `S × N` of the modification `E_j ⤳ E_{j + 1}`. -/
 @[simp]
 theorem partialFrobeniusRestrictLevel_hom_app_hom_hom_app_castSucc (E : GlobalShtuka ha c n x)
     (j : Fin (m + 1)) :
-    ((partialFrobeniusRestrictLevel h hN hN').hom.app E).hom.hom.app j.castSucc =
+    ((partialFrobeniusRestrictLevel h hN').hom.app E).hom.hom.app j.castSucc =
       (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map (partialFrobeniusCastSuccIso h E j).hom ≫
-        (((restrictLevel i hN).obj E).chain.globalModification j
-          (legsCompl_eq_top _ isEmptyElim)).inv :=
-  (congrArg (_ ≫ ·) ((Category.comp_id _).trans
-    (isoPartialFrobeniusOfEqTop_inv_app_hom_hom_app_castSucc _ ((restrictLevel i hN).obj E)
-      j))).trans (partialFrobeniusPullback_hom_app_hom_hom_app_castSucc_assoc _ _ _ _ h _ E j _)
+        (((restrictLevel i (h.legsAvoid hN')).obj E).chain.globalModification j
+          (legsCompl_eq_top _ isEmptyElim)).inv := by
+  rw [partialFrobeniusRestrictLevel_hom_app_hom_hom_app,
+    isoPartialFrobeniusOfEqTop_inv_app_hom_hom_app_castSucc]
+  exact partialFrobeniusPullback_hom_app_hom_hom_app_castSucc_assoc _ _ _ _ h _ E j _
 
 /-- On the last bundle `E₁^τ` of the partial Frobenius of a shtuka, `partialFrobeniusRestrictLevel`
 is the inverse of the restriction to `S × N` of the Frobenius twist of `E₀ ⤳ E₁`, followed by the
 Frobenius isomorphism `E₀^τ ≅ E_{m + 1}`. -/
 @[simp]
 theorem partialFrobeniusRestrictLevel_hom_app_hom_hom_app_last (E : GlobalShtuka ha c n x) :
-    ((partialFrobeniusRestrictLevel h hN hN').hom.app E).hom.hom.app (Fin.last (m + 1)) =
+    ((partialFrobeniusRestrictLevel h hN').hom.app E).hom.hom.app (Fin.last (m + 1)) =
       (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map (partialFrobeniusLastIso h E).hom ≫
         (pullbackCompIsoOfCommSq ⟨partialFrobenius_comp_levelMap ha i⟩).inv.app
             (E.chain.bundle 1).obj ≫
-          (frobeniusTwist N.hom S ha).map (((restrictLevel i hN).obj E).chain.globalModification 0
-            (legsCompl_eq_top _ isEmptyElim)).inv ≫
-              ((restrictLevel i hN).obj E).frobeniusIso.hom :=
-  (congrArg (_ ≫ ·) ((Category.comp_id _).trans
-    (isoPartialFrobeniusOfEqTop_inv_app_hom_hom_app_last _ ((restrictLevel i hN).obj E)))).trans
-      ((partialFrobeniusPullback_hom_app_hom_hom_app_last_assoc _ _ _ _ h _ E _).trans
-        (Category.assoc _ _ _))
+          (frobeniusTwist N.hom S ha).map
+            (((restrictLevel i (h.legsAvoid hN')).obj E).chain.globalModification 0
+              (legsCompl_eq_top _ isEmptyElim)).inv ≫
+              ((restrictLevel i (h.legsAvoid hN')).obj E).frobeniusIso.hom := by
+  rw [partialFrobeniusRestrictLevel_hom_app_hom_hom_app,
+    isoPartialFrobeniusOfEqTop_inv_app_hom_hom_app_last]
+  exact (partialFrobeniusPullback_hom_app_hom_hom_app_last_assoc _ _ _ _ h _ E _).trans
+    (Category.assoc _ _ _)
 
 /-- The inverse form of `partialFrobeniusRestrictLevel_hom_app_hom_hom_app_castSucc`. -/
 @[simp]
 theorem partialFrobeniusRestrictLevel_inv_app_hom_hom_app_castSucc (E : GlobalShtuka ha c n x)
     (j : Fin (m + 1)) :
-    ((partialFrobeniusRestrictLevel h hN hN').inv.app E).hom.hom.app j.castSucc =
-      (((restrictLevel i hN).obj E).chain.globalModification j (legsCompl_eq_top _
+    ((partialFrobeniusRestrictLevel h hN').inv.app E).hom.hom.app j.castSucc =
+      (((restrictLevel i (h.legsAvoid hN')).obj E).chain.globalModification j (legsCompl_eq_top _
         isEmptyElim)).hom ≫ (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map
           (partialFrobeniusCastSuccIso h E j).inv :=
   congrArg Iso.inv (Iso.ext
     (α := (forget _ _ _ _ ⋙ ModificationChain.bundleFunctor n _ j.castSucc ⋙
-      FixedRank.toFiniteLocallyFree _ n).mapIso ((partialFrobeniusRestrictLevel h hN hN').app E))
+      FixedRank.toFiniteLocallyFree _ n).mapIso ((partialFrobeniusRestrictLevel h hN').app E))
     (β := (FiniteLocallyFreeSheaf.pullback (levelMap S i)).mapIso
       (partialFrobeniusCastSuccIso h E j) ≪≫
-        (((restrictLevel i hN).obj E).chain.globalModification j
+        (((restrictLevel i (h.legsAvoid hN')).obj E).chain.globalModification j
           (legsCompl_eq_top _ isEmptyElim)).symm)
-    (partialFrobeniusRestrictLevel_hom_app_hom_hom_app_castSucc h hN hN' E j))
+    (partialFrobeniusRestrictLevel_hom_app_hom_hom_app_castSucc h hN' E j))
 
 /-- The inverse form of `partialFrobeniusRestrictLevel_hom_app_hom_hom_app_last`. -/
 @[simp]
 theorem partialFrobeniusRestrictLevel_inv_app_hom_hom_app_last (E : GlobalShtuka ha c n x) :
-    ((partialFrobeniusRestrictLevel h hN hN').inv.app E).hom.hom.app (Fin.last (m + 1)) =
-      ((restrictLevel i hN).obj E).frobeniusIso.inv ≫
-        (frobeniusTwist N.hom S ha).map (((restrictLevel i hN).obj E).chain.globalModification 0
-          (legsCompl_eq_top _ isEmptyElim)).hom ≫
+    ((partialFrobeniusRestrictLevel h hN').inv.app E).hom.hom.app (Fin.last (m + 1)) =
+      ((restrictLevel i (h.legsAvoid hN')).obj E).frobeniusIso.inv ≫
+        (frobeniusTwist N.hom S ha).map
+          (((restrictLevel i (h.legsAvoid hN')).obj E).chain.globalModification 0
+            (legsCompl_eq_top _ isEmptyElim)).hom ≫
             (pullbackCompIsoOfCommSq ⟨partialFrobenius_comp_levelMap ha i⟩).hom.app
               (E.chain.bundle 1).obj ≫
                 (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map
                   (partialFrobeniusLastIso h E).inv :=
   (congrArg Iso.inv (Iso.ext
     (α := (forget _ _ _ _ ⋙ ModificationChain.bundleFunctor n _ (Fin.last (m + 1)) ⋙
-      FixedRank.toFiniteLocallyFree _ n).mapIso ((partialFrobeniusRestrictLevel h hN hN').app E))
+      FixedRank.toFiniteLocallyFree _ n).mapIso ((partialFrobeniusRestrictLevel h hN').app E))
     (β := (FiniteLocallyFreeSheaf.pullback (levelMap S i)).mapIso (partialFrobeniusLastIso h E) ≪≫
       (pullbackCompIsoOfCommSq ⟨partialFrobenius_comp_levelMap ha i⟩).symm.app
           (E.chain.bundle 1).obj ≪≫
-        (frobeniusTwist N.hom S ha).mapIso (((restrictLevel i hN).obj E).chain.globalModification 0
-          (legsCompl_eq_top _ isEmptyElim)).symm ≪≫ ((restrictLevel i hN).obj E).frobeniusIso)
-    (partialFrobeniusRestrictLevel_hom_app_hom_hom_app_last h hN hN' E))).trans
+        (frobeniusTwist N.hom S ha).mapIso
+          (((restrictLevel i (h.legsAvoid hN')).obj E).chain.globalModification 0
+            (legsCompl_eq_top _ isEmptyElim)).symm ≪≫
+              ((restrictLevel i (h.legsAvoid hN')).obj E).frobeniusIso)
+    (partialFrobeniusRestrictLevel_hom_app_hom_hom_app_last h hN' E))).trans
       ((Category.assoc _ _ _).trans (Category.assoc _ _ _))
 
 end RestrictLevel
@@ -224,15 +241,15 @@ the level structure on `E₁ ⤳ ⋯ ⤳ E_{m + 1} ⤳ E₁^τ`, see
 `trivialization_partialFrobenius_castSucc_hom` and `trivialization_partialFrobenius_last_hom`. -/
 def partialFrobenius (φ : LevelStructure hN E) :
     LevelStructure hN' ((GlobalShtuka.partialFrobenius h).obj E) :=
-  (partialFrobeniusRestrictLevel h hN hN').app E ≪≫ φ
+  (partialFrobeniusRestrictLevel h hN').app E ≪≫ φ
 
 private theorem trivialization_partialFrobenius_hom (φ : LevelStructure hN E) (j : Fin (m + 2)) :
     (trivialization (φ.partialFrobenius h hN') j).hom =
-      ((partialFrobeniusRestrictLevel h hN hN').hom.app E).hom.hom.app j ≫
+      ((partialFrobeniusRestrictLevel h hN').hom.app E).hom.hom.app j ≫
         (trivialization φ j).hom := by
-  rw [trivialization_hom, trivialization_hom]
-  -- Components of a composite of morphisms of shtukas are composites of components, by definition.
-  rfl
+  rw [trivialization_hom, trivialization_hom, partialFrobenius, Iso.trans_hom, Iso.app_hom]
+  -- The bundles of the trivial shtuka on `N` are `𝒪^n` by definition, so `rw` does not apply.
+  exact comp_hom_hom_app _ φ.hom j
 
 /-- The trivialization of the bundle `E_{j + 1}` of the partial Frobenius of a shtuka is the given
 one. -/
@@ -289,26 +306,27 @@ theorem trivialization_partialFrobenius_last_inv (φ : LevelStructure hN E) :
           (frobeniusTwist N.hom S ha).mapIso (trivialization φ 1) ≪≫ pullbackFreeIso _ _)
       (trivialization_partialFrobenius_last_hom h hN' φ))).trans (by simp)
 
-variable (hN E) in
+variable (E) in
 /-- **The partial Frobenius is a bijection on level structures**: the level structures of a shtuka
 correspond to those of its partial Frobenius. -/
 def partialFrobeniusEquiv :
-    LevelStructure hN E ≃ LevelStructure hN' ((GlobalShtuka.partialFrobenius h).obj E) :=
-  Iso.isoCongrLeft ((partialFrobeniusRestrictLevel h hN hN').app E).symm
+    LevelStructure (h.legsAvoid hN') E ≃
+      LevelStructure hN' ((GlobalShtuka.partialFrobenius h).obj E) :=
+  Iso.isoCongrLeft ((partialFrobeniusRestrictLevel h hN').app E).symm
 
 @[simp]
-theorem partialFrobeniusEquiv_apply (φ : LevelStructure hN E) :
-    partialFrobeniusEquiv hN E h hN' φ = φ.partialFrobenius h hN' := (rfl)
+theorem partialFrobeniusEquiv_apply (φ : LevelStructure (h.legsAvoid hN') E) :
+    partialFrobeniusEquiv E h hN' φ = φ.partialFrobenius h hN' := (rfl)
 
 /-- For the level structure of a shtuka obtained from a level structure `ψ` of its partial
 Frobenius, the trivialization of the bundle `E_{j + 1}` is the one of `ψ`. -/
 @[simp]
 theorem trivialization_partialFrobeniusEquiv_symm_succ_hom
     (ψ : LevelStructure hN' ((GlobalShtuka.partialFrobenius h).obj E)) (j : Fin (m + 1)) :
-    (trivialization ((partialFrobeniusEquiv hN E h hN').symm ψ) j.succ).hom =
+    (trivialization ((partialFrobeniusEquiv E h hN').symm ψ) j.succ).hom =
       (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map
         (partialFrobeniusCastSuccIso h E j).inv ≫ (trivialization ψ j.castSucc).hom := by
-  obtain ⟨φ, rfl⟩ := (partialFrobeniusEquiv hN E h hN').surjective ψ
+  obtain ⟨φ, rfl⟩ := (partialFrobeniusEquiv E h hN').surjective ψ
   rw [Equiv.symm_apply_apply, partialFrobeniusEquiv_apply,
     trivialization_partialFrobenius_castSucc_hom, ← Functor.map_comp_assoc, Iso.inv_hom_id]
   simp
@@ -321,7 +339,9 @@ theorem partialFrobenius_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F)
     partialFrobenius (E := E) h hN' ((restrictLevel i hN).mapIso e ≪≫ φ) =
       (restrictLevel i hN').mapIso ((GlobalShtuka.partialFrobenius h).mapIso e) ≪≫
         φ.partialFrobenius h hN' :=
-  Iso.ext (((partialFrobeniusRestrictLevel h hN hN').hom.naturality_assoc e.hom φ.hom).symm)
+  Iso.ext (by
+    simp only [partialFrobenius, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
+    exact ((partialFrobeniusRestrictLevel h hN').hom.naturality_assoc e.hom φ.hom).symm)
 
 /-- **The partial Frobenius is equivariant for changes of the level structure**, that is, for the
 automorphisms of the trivial shtuka on `N`. Over a connected affine base these are the elements of
@@ -334,8 +354,9 @@ theorem partialFrobenius_smul (σ : Aut (trivial ha (PEmpty.elim : PEmpty.{1} �
 
 /-- The partial Frobenius of level structures commutes with restriction to a smaller level. -/
 theorem restrict_partialFrobenius (φ : LevelStructure hN E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
-    (hu : u ≫ i = i') (h₁ : LegsAvoid c x i') (h₁' : LegsAvoid c' x' i') :
-    (φ.partialFrobenius h hN').restrict u hu h₁' = (φ.restrict u hu h₁).partialFrobenius h h₁' := by
+    (hu : u ≫ i = i') (h₁' : LegsAvoid c' x' i') :
+    (φ.partialFrobenius h hN').restrict u hu h₁' =
+      (φ.restrict u hu (h.legsAvoid h₁')).partialFrobenius h h₁' := by
   have hn := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp (S := S) hu)).inv.naturality
     (partialFrobeniusCastSuccIso h E 0).hom
   simp only [Functor.comp_map] at hn
@@ -349,11 +370,10 @@ theorem baseChange_partialFrobenius {d : J → Fin (m + 1)} {d' : J' → Fin (m 
     {y : J → (S' ⟶ Over.mk f)} {y' : J' → (S' ⟶ Over.mk f)} (φ : LevelStructure hN E) (ψ : S' ⟶ S)
     (hψ : ∀ j, legsCompl d y j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
     (hψ' : ∀ j, legsCompl d' y' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c' x' j)
-    (h₁ : IsPartialFrobeniusAdmissible ha d y d' y') (hd : LegsAvoid d y i)
-    (hd' : LegsAvoid d' y' i) :
+    (h₁ : IsPartialFrobeniusAdmissible ha d y d' y') (hd' : LegsAvoid d' y' i) :
     (φ.partialFrobenius h hN').baseChange ψ hψ' hd' =
       (restrictLevel i hd').mapIso ((partialFrobeniusBaseChange ψ hψ hψ' h h₁).app E) ≪≫
-        (φ.baseChange ψ hψ hd).partialFrobenius h₁ hd' := by
+        (φ.baseChange ψ hψ (h₁.legsAvoid hd')).partialFrobenius h₁ hd' := by
   have hn := (pullbackCompIsoOfCommSq ⟨levelMap_comp_baseChangeMap i ψ⟩).hom.naturality
     (partialFrobeniusCastSuccIso h E 0).hom
   have hb := congrArg (FiniteLocallyFreeSheaf.pullback (levelMap S' i)).map
