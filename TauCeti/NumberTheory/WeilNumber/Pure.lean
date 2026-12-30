@@ -232,7 +232,8 @@ theorem isPure_iff_of_charpoly_eq_mul (h : F.charpoly = F₁.charpoly * F₂.cha
   simp only [IsPure, h, aroots_mul (F₁.charpoly_monic.mul F₂.charpoly_monic).ne_zero,
     Multiset.mem_add, or_imp, forall_and]
 
-/-- If the characteristic polynomial of `F` is the product of the characteristic
+/-- Suppose `q` is nonnegative and every exponent `d i` is positive.
+If the characteristic polynomial of `F` is the product of the characteristic
 polynomials of `A i` evaluated at `X ^ d i`, purity of `F` is equivalent to purity of
 each `A i` at the same weight with residue size raised to `d i`. -/
 theorem isPure_iff_of_charpoly_eq_prod_expand
