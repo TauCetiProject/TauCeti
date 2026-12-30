@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Channel.Basic
 public import TauCeti.InformationTheory.Channel.Code
 import TauCeti.Algebra.Order.BigOperators.Sum.Union
+import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 
 /-!
 # Feinstein's lemma
@@ -170,18 +171,16 @@ private theorem one_le_of_isDecodingFamily [DecidableEq X] [DecidableEq Y] {p : 
     (hstop : ∀ x, ∑ y ∈ goodOutputs p V γ x \ U, V x y < θ) :
     1 ≤ ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y + θ +
       (U.image d).card * γ⁻¹ := by
+  have hpS : p ∈ simplex X := mem_simplex_iff.mpr ⟨hp, hp1⟩
   have hsum : (1 : ℝ) ≤ ∑ x, p x * ∑ y with informationDensity p V x y < Real.log γ, V x y +
       ∑ x, p x * ∑ y ∈ goodOutputs p V γ x \ U, V x y + ∑ x, p x * ∑ y ∈ U, V x y := by
-    rw [← sum_add_distrib, ← sum_add_distrib, ← hp1]
-    refine sum_le_sum fun x _ => ?_
-    rw [← mul_add, ← mul_add]
-    exact le_mul_of_one_le_right (hp x) (one_le_sum_add_sum_add_sum hV γ U x)
+    simpa only [dotProduct, mul_add, sum_add_distrib] using
+      le_dotProduct_of_mem_simplex hpS (one_le_sum_add_sum_add_sum hV γ U)
   have ha : ∑ x, p x * ∑ y with informationDensity p V x y < Real.log γ, V x y =
       ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y := by
     simp only [mul_sum]
   have hb : ∑ x, p x * ∑ y ∈ goodOutputs p V γ x \ U, V x y ≤ θ :=
-    calc _ ≤ ∑ x, p x * θ := sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (hstop x).le (hp x)
-      _ = θ := by rw [← sum_mul, hp1, one_mul]
+    dotProduct_le_of_mem_simplex hpS fun x => (hstop x).le
   have hc : ∑ x, p x * ∑ y ∈ U, V x y ≤ (U.image d).card * γ⁻¹ :=
     calc _ = ∑ y ∈ U, outputLaw p V y := by
           simp only [outputLaw_apply, mul_sum]
@@ -217,21 +216,18 @@ theorem exists_errorProb_le_sum {p : X → ℝ} (hp : ∀ x, 0 ≤ p x) (hp1 : �
     have : (M : ℝ) * γ⁻¹ ≤ (U.image d).card * γ⁻¹ := by
       linarith
     exact_mod_cast le_of_mul_le_mul_right this (inv_pos.2 hγ)
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := Fin M) (β := U.image d)
-    (by rwa [Fintype.card_coe, Fintype.card_fin])
-  obtain ⟨enc, henc, hencU⟩ : ∃ enc : Fin M → X, Function.Injective enc ∧
-      ∀ m, enc m ∈ U.image d :=
-    ⟨fun m => e m, Subtype.val_injective.comp e.injective, fun m => (e m).property⟩
+  obtain ⟨enc, hencU⟩ := Function.Embedding.exists_of_card_le_finset (α := Fin M)
+    (s := U.image d) (by simpa using hcard)
   have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
   refine ⟨⟨enc, fun y => Function.invFun enc (d y)⟩, fun m => ?_⟩
-  obtain ⟨y, hyU, hyd⟩ := mem_image.1 (hencU m)
+  obtain ⟨y, hyU, hyd⟩ := mem_image.1 (Set.range_subset_iff.mp hencU m)
   have hmass := (hU y hyU).2
   rw [hyd] at hmass
   have hsub : ∑ y' ∈ U with d y' = enc m, V (enc m) y' ≤
       ∑ y' with Function.invFun enc (d y') = m, V (enc m) y' := by
     refine sum_le_sum_of_subset_of_nonneg (fun y' hy' => ?_) fun _ _ _ => hV.nonneg _ _
     obtain ⟨-, hy'd⟩ := mem_filter.1 hy'
-    exact mem_filter.2 ⟨mem_univ _, by simp [hy'd, Function.leftInverse_invFun henc m]⟩
+    exact mem_filter.2 ⟨mem_univ _, by simp [hy'd, Function.leftInverse_invFun enc.injective m]⟩
   have hsplit := sum_filter_add_sum_filter_not univ
     (fun y' => Function.invFun enc (d y') = m) (V (enc m))
   rw [hV.sum_eq_one] at hsplit

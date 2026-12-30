@@ -30,8 +30,6 @@ from the states to the actions.
 * `TauCeti.IsChannel.sum_mul_le`: the `W a`-mean of a function bounded above by `c` is at most `c`.
 * `TauCeti.isChannel_iff_forall_mem_simplex`: a table is a channel exactly when each row is a
   point of the probability simplex.
-* `TauCeti.isChannel_iff`: a table is a channel exactly when its entries are nonnegative and each
-  row sums to `1`.
 * `TauCeti.IsChannel.mem_simplex`: each row of a channel is a point of the probability simplex.
 -/
 
@@ -66,11 +64,6 @@ theorem isChannel_iff_forall_mem_simplex [Fintype B] {W : A → B → ℝ} :
     IsChannel W ↔ ∀ a, W a ∈ simplex B :=
   ⟨fun hW a ↦ mem_simplex_iff.2 ⟨hW.nonneg a, hW.sum_eq_one a⟩,
     fun h ↦ ⟨fun a ↦ (mem_simplex_iff.1 (h a)).1, fun a ↦ (mem_simplex_iff.1 (h a)).2⟩⟩
-
-/-- A table is a channel exactly when its entries are nonnegative and each row sums to `1`. -/
-theorem isChannel_iff [Fintype B] {W : A → B → ℝ} :
-    IsChannel W ↔ (∀ a b, 0 ≤ W a b) ∧ ∀ a, ∑ b, W a b = 1 :=
-  ⟨fun h ↦ ⟨h.nonneg, h.sum_eq_one⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Each row of a channel is a point of the probability simplex. -/
 theorem IsChannel.mem_simplex [Fintype B] {W : A → B → ℝ} (hW : IsChannel W) (a : A) :

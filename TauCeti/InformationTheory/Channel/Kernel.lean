@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Channel.Defs
 public import TauCeti.Probability.Kernel.Matrix.Basic
+import TauCeti.Probability.ProbabilityMassFunction.StdSimplex
 
 /-!
 # Channels and Markov kernels
@@ -40,11 +41,9 @@ namespace ProbabilityTheory.Kernel
 
 /-- The real singleton masses `κ a {b}` of a Markov kernel `κ` form a channel. -/
 theorem isChannel_toMatrix (κ : Kernel A B) [IsMarkovKernel κ] :
-    IsChannel fun a b => (κ.toMatrix a b : ℝ) where
-  nonneg _ _ := NNReal.coe_nonneg _
-  sum_eq_one a := by
-    simp only [Kernel.toMatrix_apply, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def,
-      sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
+    IsChannel fun a b => (κ.toMatrix a b : ℝ) := by
+  simpa only [Kernel.toMatrix_apply, Kernel.toPMF_apply, ENNReal.coe_toNNReal_eq_toReal] using
+    isChannel_toReal κ.toPMF
 
 end ProbabilityTheory.Kernel
 
@@ -55,12 +54,12 @@ kernel. -/
 theorem isChannel_iff_exists_toMatrix [DiscreteMeasurableSpace A] {W : A → B → ℝ} :
     IsChannel W ↔ ∃ κ : Kernel A B, IsMarkovKernel κ ∧ ∀ a b, (κ.toMatrix a b : ℝ) = W a b := by
   refine ⟨fun hW => ?_, fun ⟨κ, _, hκ⟩ => ?_⟩
-  · have h1 (a : A) : ∑ b, ENNReal.ofReal (W a b) = 1 := by
-      rw [← ENNReal.ofReal_sum_of_nonneg fun b _ => hW.nonneg a b, hW.sum_eq_one,
-        ENNReal.ofReal_one]
-    refine ⟨Kernel.ofPMF fun a => PMF.ofFintype _ (h1 a), inferInstance, fun a b => ?_⟩
-    rw [Kernel.toMatrix_apply, Kernel.ofPMF_apply_singleton, PMF.ofFintype_apply,
-      ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_ofReal (hW.nonneg a b)]
+  · have hrow := hW.mem_simplex
+    simp only [simplex_def, Set.mem_range] at hrow
+    choose w hw using hrow
+    refine ⟨Kernel.ofPMF fun a => (w a).toPMF, inferInstance, fun a b => ?_⟩
+    rw [Kernel.toMatrix_apply, Kernel.ofPMF_apply_singleton, ENNReal.coe_toNNReal_eq_toReal,
+      Convexity.StdSimplex.toReal_toPMF_apply, hw]
   · obtain rfl : W = fun a b => (κ.toMatrix a b : ℝ) := funext₂ fun a b => (hκ a b).symm
     exact κ.isChannel_toMatrix
 
