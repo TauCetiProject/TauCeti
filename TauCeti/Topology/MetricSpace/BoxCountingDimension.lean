@@ -316,8 +316,9 @@ private theorem exists_scale_rpow_orderIso_and_exponent {Y : Type*} [PseudoEMetr
     exact (ENNReal.div_lt_iff (.inl (ENNReal.coe_ne_zero.2 hr.ne')) (.inl ENNReal.coe_ne_top)).1 hd
   obtain ⟨d₀, hDd₀, hd₀⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hDd
   let φ : ℝ≥0 ≃o ℝ≥0 := (NNReal.orderIsoRpow r hr).trans (OrderIso.mulLeft₀ (C + 1) hC')
+  have hφ : φ 0 = 0 := φ.map_bot' (fun _ ↦ zero_le) (fun _ ↦ zero_le)
   have hmap : Filter.map φ (𝓝[>] 0) = 𝓝[>] 0 := by
-    simpa [OrderIso.image_Ioi, show φ 0 = 0 from φ.map_bot] using
+    simpa [OrderIso.image_Ioi, hφ] using
       φ.toHomeomorph.isEmbedding.map_nhdsWithin_eq (Set.Ioi 0) 0
   exact ⟨φ, d₀, hmap, hDd₀,
     Metric.eventually_coveringNumber_le_of_scale_rpow (ENNReal.coe_lt_coe.1 hd₀) h'⟩

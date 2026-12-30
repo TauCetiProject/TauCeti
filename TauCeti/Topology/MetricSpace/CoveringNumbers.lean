@@ -185,9 +185,8 @@ theorem eventually_coveringNumber_le_of_scale_rpow {X Y : Type*} [PseudoEMetricS
   calc (coveringNumber (C * ε ^ (r : ℝ)) B : ℝ≥0∞)
       ≤ coveringNumber ε A := ENat.toENNReal_le.2 hN
     _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hA
-    _ = ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * ((C : ℝ≥0∞) ^ (d : ℝ) * (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ)) := by
-      rw [← mul_assoc, ENNReal.inv_mul_cancel hc0 hc, one_mul]
-    _ ≤ ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * (ε : ℝ≥0∞)⁻¹ ^ ((r * d : ℝ≥0) : ℝ) := by gcongr
+    _ ≤ ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * (ε : ℝ≥0∞)⁻¹ ^ ((r * d : ℝ≥0) : ℝ) :=
+      (ENNReal.mul_le_iff_le_inv hc0 hc).1 hpow
     _ = ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hrhs.symm
 
 /-- The covering number of `A ∪ B` at radius `ε` is at most the sum of the covering numbers
@@ -309,8 +308,8 @@ theorem externalCoveringNumber_closure {X : Type*} [PseudoEMetricSpace X] (ε : 
   · simp [hA]
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hA
   obtain ⟨N, hcard, hN⟩ := externalCoveringNumber_le_natCast_iff.1 hk.ge
-  exact (hN.closure_of_finite N.finite_toSet).externalCoveringNumber_le_encard.trans
-    ((encard_coe_eq_coe_finsetCard N).trans_le (Nat.cast_le.2 hcard) |>.trans_eq hk)
+  exact (externalCoveringNumber_le_natCast_iff.2
+    ⟨N, hcard, hN.closure_of_finite N.finite_toSet⟩).trans_eq hk
 
 /-- If `A` contains a finite subset `s` of points at mutual distance at least `δ` and the external
 covering number of `A` at radius `ε` is strictly less than `s.card`, then `δ / 2 ≤ ε`. -/

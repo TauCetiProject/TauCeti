@@ -18,8 +18,7 @@ multiple of `ε ^ (-n)` balls of radius `ε ≤ 1`, by the volumetric bound
 `TauCeti.coveringNumber_le_of_subset_closedBall_mul_rpow`. Its box-counting dimensions are
 therefore at most `n`. In a normed space, if the set also has nonempty interior, its Hausdorff
 dimension already equals `n`, so both box-counting dimensions equal `n`. Continuous semilinear
-equivalences with mutually inverse isometric scalar homomorphisms preserve both box-counting
-dimensions.
+equivalences over isometric scalar homomorphisms preserve both box-counting dimensions.
 
 ## Main results
 
@@ -34,7 +33,7 @@ dimensions.
 * `ContinuousLinearEquiv.upperBoxDim_image`, `ContinuousLinearEquiv.lowerBoxDim_image`,
   `ContinuousLinearEquiv.upperBoxDim_preimage` and
   `ContinuousLinearEquiv.lowerBoxDim_preimage`: invariance under continuous semilinear
-  equivalences.
+  equivalences over isometric scalar homomorphisms.
 * `NNReal.upperBoxDim_le_one_of_isBounded`: a bounded set of nonnegative reals has upper
   box-counting dimension at most one.
 
@@ -105,32 +104,40 @@ section ContinuousLinearEquiv
 variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
   {σ₁₂ : 𝕜 →+* 𝕜₂} {σ₂₁ : 𝕜₂ →+* 𝕜} [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
-  [RingHomIsometric σ₁₂] [RingHomIsometric σ₂₁]
+  [RingHomIsometric σ₁₂]
 
-/-- A continuous semilinear equivalence preserves the upper box-counting dimension of images. -/
+/-- A continuous semilinear equivalence over isometric scalar homomorphisms preserves the upper
+box-counting dimension of images. -/
 @[simp]
 theorem ContinuousLinearEquiv.upperBoxDim_image (e : E ≃SL[σ₁₂] F) (A : Set E) :
-    upperBoxDim (e '' A) = upperBoxDim A :=
-  e.lipschitzWith.lipschitzOnWith.upperBoxDim_image_eq_of_leftInvOn
+    upperBoxDim (e '' A) = upperBoxDim A := by
+  have : RingHomIsometric σ₂₁ := RingHomIsometric.inv σ₁₂
+  exact e.lipschitzWith.lipschitzOnWith.upperBoxDim_image_eq_of_leftInvOn
     e.symm.lipschitzWith.lipschitzOnWith fun x _ ↦ e.symm_apply_apply x
 
-/-- A continuous semilinear equivalence preserves the lower box-counting dimension of images. -/
+/-- A continuous semilinear equivalence over isometric scalar homomorphisms preserves the lower
+box-counting dimension of images. -/
 @[simp]
 theorem ContinuousLinearEquiv.lowerBoxDim_image (e : E ≃SL[σ₁₂] F) (A : Set E) :
-    lowerBoxDim (e '' A) = lowerBoxDim A :=
-  e.lipschitzWith.lipschitzOnWith.lowerBoxDim_image_eq_of_leftInvOn
+    lowerBoxDim (e '' A) = lowerBoxDim A := by
+  have : RingHomIsometric σ₂₁ := RingHomIsometric.inv σ₁₂
+  exact e.lipschitzWith.lipschitzOnWith.lowerBoxDim_image_eq_of_leftInvOn
     e.symm.lipschitzWith.lipschitzOnWith fun x _ ↦ e.symm_apply_apply x
 
-/-- A continuous semilinear equivalence preserves the upper box-counting dimension of preimages. -/
+/-- A continuous semilinear equivalence over isometric scalar homomorphisms preserves the upper
+box-counting dimension of preimages. -/
 @[simp]
 theorem ContinuousLinearEquiv.upperBoxDim_preimage (e : E ≃SL[σ₁₂] F) (B : Set F) :
     upperBoxDim (e ⁻¹' B) = upperBoxDim B := by
+  have : RingHomIsometric σ₂₁ := RingHomIsometric.inv σ₁₂
   rw [← e.image_symm_eq_preimage, e.symm.upperBoxDim_image]
 
-/-- A continuous semilinear equivalence preserves the lower box-counting dimension of preimages. -/
+/-- A continuous semilinear equivalence over isometric scalar homomorphisms preserves the lower
+box-counting dimension of preimages. -/
 @[simp]
 theorem ContinuousLinearEquiv.lowerBoxDim_preimage (e : E ≃SL[σ₁₂] F) (B : Set F) :
     lowerBoxDim (e ⁻¹' B) = lowerBoxDim B := by
+  have : RingHomIsometric σ₂₁ := RingHomIsometric.inv σ₁₂
   rw [← e.image_symm_eq_preimage, e.symm.lowerBoxDim_image]
 
 end ContinuousLinearEquiv
