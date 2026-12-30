@@ -80,17 +80,20 @@ def IsCodedFun.graph {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f) 
   rw [IsCodedFun.graph, CodedSet.mem_mk, Set.mem_image]
   exact exists_congr fun _ => and_congr_right fun _ => eq_comm
 
+/-- Membership of `(x, y)` in `hf.graph` recovers both `x ∈ dom` and `y = f x`. -/
+theorem IsCodedFun.mem_dom_and_eq_of_pair_mem_graph (hB : M ⊨ basicAxioms)
+    (hI : M ⊨ sigma0kInd 0) {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f)
+    {x y : N} (h : L2.pair x y ∈ hf.graph) : x ∈ dom ∧ y = f x := by
+  obtain ⟨x', hx', hp⟩ := hf.mem_graph.mp h
+  obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hp
+  exact ⟨hx', rfl⟩
+
 /-- Characterization of pair membership in the graph of a unary coded function. -/
 theorem IsCodedFun.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f) {x y : N} (hx : x ∈ dom) :
-    L2.pair x y ∈ hf.graph ↔ y = f x := by
-  rw [hf.mem_graph]
-  constructor
-  · rintro ⟨x', -, hp⟩
-    obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hp
-    rfl
-  · rintro rfl
-    exact ⟨x, hx, rfl⟩
+    L2.pair x y ∈ hf.graph ↔ y = f x :=
+  ⟨fun h => (hf.mem_dom_and_eq_of_pair_mem_graph hB hI h).2,
+    fun h => hf.mem_graph.mpr ⟨x, hx, h ▸ rfl⟩⟩
 
 /-- The coded graph set of a binary coded function. -/
 def IsCodedFun2.graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
@@ -105,19 +108,23 @@ def IsCodedFun2.graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
   exact exists_congr fun _ => and_congr_right fun _ =>
     exists_congr fun _ => and_congr_right fun _ => eq_comm
 
+/-- Membership of `((x, y), z)` in `hf.graph` recovers domain membership and `z = f x y`. -/
+theorem IsCodedFun2.mem_dom_and_eq_of_pair_mem_graph (hB : M ⊨ basicAxioms)
+    (hI : M ⊨ sigma0kInd 0) {dom₁ dom₂ : CodedSet M} {f : N → N → N}
+    (hf : M.IsCodedFun2 dom₁ dom₂ f) {x y z : N}
+    (h : L2.pair (L2.pair x y) z ∈ hf.graph) : x ∈ dom₁ ∧ y ∈ dom₂ ∧ z = f x y := by
+  obtain ⟨x', hx', y', hy', hp⟩ := hf.mem_graph.mp h
+  obtain ⟨hxy, rfl⟩ := (L2.pair_inj hB hI).mp hp
+  obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hxy
+  exact ⟨hx', hy', rfl⟩
+
 /-- Characterization of pair membership in the graph of a binary coded function. -/
 theorem IsCodedFun2.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {dom₁ dom₂ : CodedSet M} {f : N → N → N} (hf : M.IsCodedFun2 dom₁ dom₂ f)
     {x y z : N} (hx : x ∈ dom₁) (hy : y ∈ dom₂) :
-    L2.pair (L2.pair x y) z ∈ hf.graph ↔ z = f x y := by
-  rw [hf.mem_graph]
-  constructor
-  · rintro ⟨x', -, y', -, hp⟩
-    obtain ⟨hxy, rfl⟩ := (L2.pair_inj hB hI).mp hp
-    obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hxy
-    rfl
-  · rintro rfl
-    exact ⟨x, hx, y, hy, rfl⟩
+    L2.pair (L2.pair x y) z ∈ hf.graph ↔ z = f x y :=
+  ⟨fun h => (hf.mem_dom_and_eq_of_pair_mem_graph hB hI h).2.2,
+    fun h => hf.mem_graph.mpr ⟨x, hx, y, hy, h ▸ rfl⟩⟩
 
 /-- Being coded depends only on the values of `f` on its domain `dom`. -/
 theorem IsCodedFun.congr {dom : CodedSet M} {f f' : N → N} (hf : M.IsCodedFun dom f)
@@ -133,8 +140,9 @@ theorem IsCodedFun2.congr {dom₁ dom₂ : CodedSet M} {f f' : N → N → N}
     congrArg (L2.pair (L2.pair x y)) (heq x hx y hy)]
   exact hf
 
-/-- A binary coded function `dom₁ × dom₂ → N` induces a unary coded function on the coded
-Cartesian product `dom₁ × dom₂`, provided that product is coded in `M`. -/
+/-- If `f` is a binary coded function on `dom₁ × dom₂` whose coded Cartesian product is in
+`M.sets`, then any unary function `F` satisfying `F (L2.pair x y) = f x y` for all `x ∈ dom₁`
+and `y ∈ dom₂` is coded on that coded product. -/
 theorem IsCodedFun2.isCodedFun_codedProd {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hprod : (dom₁ : Set N).codedProd (dom₂ : Set N) ∈ M.sets)
     (hf : M.IsCodedFun2 dom₁ dom₂ f) {F : N → N}
@@ -248,11 +256,8 @@ theorem isCodedFun2_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
         (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) =
       Fin.snoc (Fin.snoc (Fin.snoc ρ x) y) z := by
     intro p x y z
-    rw [show (fun i : Fin (n + 3) => (graph2Sub n i).realize (Sum.elim Empty.elim
-        (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) =
-      (FirstOrder.Language.Term.realize (Sum.elim Empty.elim
-        (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) ∘ graph2Sub n from rfl,
-      graph2Sub, Fin.comp_snoc, Fin.comp_snoc, Fin.comp_snoc]
+    rw [← Function.comp_def (g := graph2Sub n), graph2Sub, Fin.comp_snoc, Fin.comp_snoc,
+      Fin.comp_snoc]
     simp only [Function.comp_def, FirstOrder.Language.Term.realize_var, Sum.elim_inr,
       Fin.snoc_castSucc, Fin.snoc_last]
   have heq : (G : Set N) =
@@ -268,10 +273,11 @@ theorem isCodedFun2_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
       · rintro ⟨x, -, y, -, z, -, ⟨⟨hp, hx⟩, hy⟩, hrel⟩
         exact ⟨x, hx, y, hy, by rw [← (hdef x hx y hy z).mp hrel, hp]⟩
       · rintro ⟨x, hx, y, hy, rfl⟩
-        have hxy := L2.left_le_pair hB hI (L2.pair x y) (f x y)
-        exact ⟨x, (L2.lt_add_one_iff hB).mpr (L2.le_trans hB hI (L2.left_le_pair hB hI x y) hxy),
-          y, (L2.lt_add_one_iff hB).mpr (L2.le_trans hB hI (L2.right_le_pair hB hI x y) hxy),
-          f x y, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI _ _),
+        have htuple : L2.tuple ![x, y, f x y] = L2.pair (L2.pair x y) (f x y) := by
+          simp [L2.tuple_add_two, L2.tuple_one, Fin.init]
+        exact ⟨x, (L2.lt_add_one_iff hB).mpr (htuple ▸ L2.le_tuple hB hI ![x, y, f x y] 0),
+          y, (L2.lt_add_one_iff hB).mpr (htuple ▸ L2.le_tuple hB hI ![x, y, f x y] 1),
+          f x y, (L2.lt_add_one_iff hB).mpr (htuple ▸ L2.le_tuple hB hI ![x, y, f x y] 2),
           ⟨⟨rfl, hx⟩, hy⟩, (hdef x hx y hy (f x y)).mpr rfl⟩
   exact heq ▸ G.coe_mem_sets
 
@@ -476,12 +482,7 @@ theorem IsCodedFun2.comp (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (h₁ : Set.MapsTo f₁ X Y₁) (h₂ : Set.MapsTo f₂ X Y₂) :
     M.IsCodedFun X (fun x => g (f₁ x) (f₂ x)) := by
   have hCA0 := models_sigma0kCA_zero_of_models_delta0kCA hCA
-  have hinj : Function.Injective (Function.uncurry (L2.pair : N → N → N)) :=
-    Function.Injective2.uncurry fun _ _ _ _ h => (L2.pair_inj hB hI).mp h
-  let G : N → N :=
-    Function.extend (Function.uncurry L2.pair) (Function.uncurry g) (fun _ => L2.zero)
-  have hG : ∀ x y : N, G (L2.pair x y) = g x y := fun x y =>
-    hinj.extend_apply (Function.uncurry g) (fun _ => L2.zero) (x, y)
+  obtain ⟨G, hG⟩ := L2.exists_apply_pair hB hI g
   have hprod : (Y₁ : Set N).codedProd (Y₂ : Set N) ∈ M.sets :=
     L2.codedProd_mem_sets hB hI hCA0 Y₁ Y₂
   have hcomp := (hf₁.pair hB hI hCA0 hf₂).comp hB hI hCA

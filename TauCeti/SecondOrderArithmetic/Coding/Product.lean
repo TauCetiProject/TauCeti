@@ -45,7 +45,7 @@ closure of `M.sets` under Cartesian products and finite powers [S, §II.3.1].
 
 public section
 
-universe u' v' w
+universe u' u'' v' v'' w
 
 namespace TauCeti.SecondOrderArithmetic.L2
 
@@ -204,6 +204,43 @@ theorem codedProdFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
           ((.mem (&(Fin.last n).castSucc) X ⊓ .mem (&(Fin.last (n + 1))) Y) ⊓
             (p.liftAt 2 n =' pairTerm (&(Fin.last n).castSucc) (&(Fin.last (n + 1)))))) :=
   (rfl)
+
+/-- Free number-variable substitution commutes with `codedProdFormula`. -/
+@[simp] theorem subst_codedProdFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (p : L2.Term (α ⊕ Fin n)) (X Y : β ⊕ Fin s) :
+    (codedProdFormula p X Y).subst σ =
+      codedProdFormula
+        (p.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) X Y := by
+  simp [codedProdFormula_def, term_one_def, term_add_def, Term.subst_liftAt]
+
+/-- Bound number-variable substitution commutes with `codedProdFormula`. -/
+@[simp] theorem substBoundN_codedProdFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (p : L2.Term (α ⊕ Fin m)) (X Y : β ⊕ Fin s) :
+    (codedProdFormula p X Y).substBoundN σ =
+      codedProdFormula (p.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) X Y := by
+  simp [codedProdFormula_def, term_one_def, term_add_def, Term.liftAt_add_one 1,
+    Term.subst_liftAt_one_self_liftSubst]
+
+/-- Relabelling free variables commutes with `codedProdFormula`. -/
+@[simp] theorem relabel_codedProdFormula {α : Type u'} {α' : Type u''}
+    {β : Type v'} {β' : Type v''} {n s : ℕ} (f : α → α') (g : β → β')
+    (p : L2.Term (α ⊕ Fin n)) (X Y : β ⊕ Fin s) :
+    (codedProdFormula p X Y).relabel f g =
+      codedProdFormula (p.relabel (Sum.map f id)) (Sum.map g id X) (Sum.map g id Y) := by
+  simp only [codedProdFormula_def, relabel_exLtN, SecondOrder.BoundedFormula.relabel_inf,
+    SecondOrder.BoundedFormula.relabel_mem, SecondOrder.BoundedFormula.relabel_equal,
+    term_one_def, term_add_def, Term.relabel_eq_subst, Term.subst_functions_apply₂,
+    Term.subst_constants, Term.subst, Function.comp_apply, Sum.map_inr, id_eq]
+  simp only [← Term.relabel_eq_subst, relabel_pairTerm]
+  rw [Term.relabel_liftAt 1 n f p, Term.relabel_liftAt 2 n f p]
+  simp only [Term.relabel, Sum.map_inr, id_eq]
+
+/-- Renaming bound set variables commutes with `codedProdFormula`. -/
+@[simp] theorem renameS_codedProdFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (p : L2.Term (α ⊕ Fin n)) (X Y : β ⊕ Fin s) :
+    (codedProdFormula p X Y).renameS τ =
+      codedProdFormula p (Sum.map id τ X) (Sum.map id τ Y) := by
+  cases X <;> cases Y <;> simp [codedProdFormula_def]
 
 /-- `codedProdFormula` is a `Σ⁰₀` formula. -/
 @[simp] theorem isSigma00_codedProdFormula {α : Type u'} {β : Type v'} {n s : ℕ}

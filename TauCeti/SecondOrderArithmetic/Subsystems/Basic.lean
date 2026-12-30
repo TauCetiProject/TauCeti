@@ -538,11 +538,6 @@ def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
   rw [codedUniv, CodedSet.mem_mk]
   exact Set.mem_univ x
 
-/-- Any coded set containing every element of `N` equals `codedUniv`. -/
-theorem eq_codedUniv_of_forall_mem (hCA : M ⊨ sigma0kCA 0) {U : CodedSet M}
-    (hU : ∀ x : N, x ∈ U) : U = codedUniv hCA :=
-  CodedSet.ext fun x => ⟨fun _ => mem_codedUniv hCA x, fun _ => hU x⟩
-
 /-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
 that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
 `P` is preserved by successor, then `P` holds everywhere. -/
