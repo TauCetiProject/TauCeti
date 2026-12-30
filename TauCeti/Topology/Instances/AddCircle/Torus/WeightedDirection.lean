@@ -13,10 +13,17 @@ import TauCeti.LinearAlgebra.Determinant.Prod
 /-!
 # Weighted directions on the torus
 
-A weighted direction is a real vector modulo simultaneous negation, including the zero vector.
-Taking the absolute value of the determinant of two representatives gives a jointly continuous
-symmetric pairing. The pairing vanishes on equal directions and takes the value one on the
-meridian and longitude.
+On the standard torus `ℝ²/ℤ²`, a nonzero vector modulo simultaneous negation models an
+unoriented measured direction. Its line gives the direction, and rescaling the vector by a
+positive factor rescales the transverse measure by that factor. The zero class models the empty
+lamination. For a primitive integer pair `(p, q)` and `c > 0`, the class of `c(p, q)` models a
+simple closed curve in direction `(p, q)` with weight `c`. The primitive lattice vector has
+weight one regardless of its Euclidean length.
+
+The absolute determinant models geometric intersection. Here we prove that the coordinate pairing
+is symmetric and jointly continuous, vanishes on the diagonal, and takes the value one on the
+meridian `(1, 0)` and longitude `(0, 1)`. Identifying the sign quotient with measured laminations
+and comparing the pairing with their geometric intersection require further geometric results.
 
 ## Main declarations
 
@@ -35,8 +42,8 @@ public section
 
 namespace TauCeti
 
-/-- A weighted direction on the standard two-dimensional torus is a vector in `ℝ × ℝ` modulo
-negation. -/
+/-- The sign quotient of `ℝ × ℝ`, modeling unoriented directions with scale on the standard
+torus `ℝ²/ℤ²`. Its zero class models the empty lamination. -/
 abbrev TorusWeightedDirection : Type := MulAction.orbitRel.Quotient ℤˣ (ℝ × ℝ)
 
 namespace TorusWeightedDirection
@@ -88,7 +95,7 @@ theorem absDet_self (d : TorusWeightedDirection) : absDet d d = 0 := by
   obtain ⟨v, rfl⟩ := isOpenQuotientMap_ofVector.surjective d
   simp only [absDet_ofVector, mul_comm, sub_self, abs_zero]
 
-/-- The meridian and longitude have absolute determinant one. -/
+/-- The meridian `(1, 0)` and longitude `(0, 1)` have absolute determinant one. -/
 theorem absDet_meridian_longitude : absDet (ofVector (1, 0)) (ofVector (0, 1)) = 1 := by
   simp
 
