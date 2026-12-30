@@ -11,27 +11,26 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
-# The positivity and the mass of a curvature form with Taubes's coarse estimates
+# The positivity of a curvature form with Taubes's coarse estimates
 
 Let `F` be a closed two-form on an almost Hermitian four-manifold with Kähler form `ω`, which
 satisfies with the functions `α` and `β` Taubes's coarse estimates at parameter `r ≥ 1`, with
 constant `K` (`TauCeti.SeibergWitten.IsCoarselyBounded`). This is the situation of the real
 curvature form of a solution of the Seiberg–Witten equations perturbed by `r ω`. This file
-proves two consequences which concern `F` as a current.
+proves two consequences.
 
 * **Positivity.** The distance of `F` from the cone of positive `(1,1)`-forms is at most
   `(2 + 7 K) √r` at every point, although `F` itself may have size `r`. The estimates bound
   `|F⁺|` by the `ω`-component of `F` up to a constant. Since `|F⁺|² = ⟨ω, F⟩² / 2 + |F₀|²` for the
   anti-`J`-invariant part `F₀` of `F`, this gives `|F₀|² = O(r)`. Likewise the smallest eigenvalue
   `⟨ω, F⟩ / 2 - |F⁻| / √2` of the Hermitian part of `F` is at least `-3 K √r`.
-* **Mass.** The integral of the comass of `F` is at most `(2 + K) E + K (K + 4) Vol(M)`, where `E`
-  is the total defect energy `(r / 4) ∫ |1 - |α|² - |β|²|`. So a bound on the defect energy which
-  does not depend on `r` bounds the mass of the curvature current independently of `r`.
+* **Defect energy.** On a compact manifold, a bound on the total defect energy
+  `(r / 4) ∫ |1 - |α|² - |β|²|` which does not depend on `r` bounds `r ∫ max (1 - |α|²) 0`
+  independently of `r`.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.IsCoarselyBounded.infDist_positiveCone_le`: the distance to the cone.
-* `TauCeti.SeibergWitten.IsCoarselyBounded.lintegral_enorm_le`: the `L¹` bound.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mul_integral_max_le_of_defectMeasure_le`: a bound on
   the defect energy bounds `r ∫ max (1 - |α|²) 0`.
 
@@ -183,33 +182,6 @@ theorem IsCoarselyBounded.infDist_positiveCone_le (h : IsCoarselyBounded hJo F �
   rw [alternatingFormInner_apply, J.alternatingFormEquiv_symm_kahlerTwoForm] at hc
   exact infDist_positiveCone_le_mul_sqrt h₀ h₂ hdim.symm he hr hK (sq_nonneg _) (sq_nonneg _)
     (h.norm_sq_add_norm_sq_le x) hc hp hm
-
-/-- **The mass of a coarsely bounded curvature form.** Let `F` satisfy Taubes's coarse estimates at
-parameter `r ≥ 1` with constant `K ≥ 0`. Then
-
-`∫ |F| ≤ (2 + K) E + K (K + 4) Vol(M)`
-
-for the comass `|F|` and the total defect energy `E = (r / 4) ∫ |1 - |α|² - |β|²|`. -/
-theorem IsCoarselyBounded.lintegral_enorm_le [SigmaCompactSpace M] [MeasurableSpace M]
-    [BorelSpace M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r) (hK : 0 ≤ K) :
-    ∫⁻ x, ‖F.val x‖ₑ ∂riemannianVolume I M ≤
-      ENNReal.ofReal (2 + K) * defectMeasure (riemannianVolume I M) r α β univ +
-        ENNReal.ofReal (K * (K + 4)) * riemannianVolume I M univ := by
-  set δ : M → ℝ := fun y ↦ r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|
-  have hd := h.isCurvatureDensity hr hK
-  have hpt (x : M) : ‖F.val x‖ₑ ≤
-      ENNReal.ofReal (2 + K) * ENNReal.ofReal (δ x) + ENNReal.ofReal (K * (K + 4)) := by
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
-      ← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal
-      (ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_)
-    have := hd.abs_apply_le x (v 0) (v 1)
-    rw [Fin.prod_univ_two]
-    rwa [show ![v 0, v 1] = v from FinVec.etaExpand_eq v, mul_assoc, ← Real.norm_eq_abs] at this
-  refine (lintegral_mono hpt).trans_eq ?_
-  rw [lintegral_add_right _ measurable_const, lintegral_const, defectMeasure_apply,
-    setLIntegral_univ, lintegral_const_mul _ hd.continuous.measurable.ennreal_ofReal]
 
 /-- **The defect energy controls the integral of `max (1 - |α|²) 0`.** Let `F` satisfy Taubes's
 coarse estimates on a compact manifold at parameter `r` with constant `K ≥ 0`, and let the
