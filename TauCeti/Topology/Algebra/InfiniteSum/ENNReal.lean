@@ -134,6 +134,7 @@ infinite.
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+* `ENNReal.tsum_le_add_of_add_le`: if `xₙ + uₙ₊₂ ≤ uₙ` for every `n`, then `∑ₙ xₙ ≤ u₀ + u₁`.
 * `ENNReal.add_tsum_sub_eq_of_antitone`: the decrements of an antitone sequence `b : ℕ → ℝ≥0∞`,
   together with its limit `L`, add up to `b 0`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
@@ -714,6 +715,25 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
         gcongr
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
+
+/-- **Two interleaved telescoping sums.** If `x n + u (n + 2) ≤ u n` for every `n`, then
+`∑ₙ xₙ ≤ u₀ + u₁`. -/
+theorem ENNReal.tsum_le_add_of_add_le {x u : ℕ → ℝ≥0∞} (h : ∀ n, x n + u (n + 2) ≤ u n) :
+    ∑' n, x n ≤ u 0 + u 1 := by
+  -- The even and the odd terms each telescope.
+  have hpart (j : ℕ) : ∑' k, x (2 * k + j) ≤ u j := by
+    refine ENNReal.tsum_le_of_sum_range_le fun K ↦ ?_
+    have hK : ∑ k ∈ Finset.range K, x (2 * k + j) + u (2 * K + j) ≤ u j := by
+      induction K with
+      | zero => simp
+      | succ K ih =>
+        have hstep := h (2 * K + j)
+        rw [show 2 * K + j + 2 = 2 * (K + 1) + j by ring] at hstep
+        rw [Finset.sum_range_succ, add_assoc]
+        exact (add_le_add le_rfl hstep).trans ih
+    exact le_self_add.trans hK
+  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
+  exact add_le_add (by simpa using hpart 0) (hpart 1)
 
 /-- **Telescoping series.** If `b : ℕ → ℝ≥0∞` is antitone and tends to `L`, then `L` together with
 the decrements `b k - b (k + 1)` adds up to `b 0`. No term needs to be finite. -/
