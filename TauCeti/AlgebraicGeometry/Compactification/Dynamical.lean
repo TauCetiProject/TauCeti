@@ -104,12 +104,6 @@ universe u
 
 namespace TauCeti
 
-/-- Inverse image of ideal sheaves preserves inclusions between supports. -/
-private theorem support_comap_mono {X Y : Scheme.{u}} {I J : Y.IdealSheafData}
-    (h : I.support ≤ J.support) (f : X ⟶ Y) : (I.comap f).support ≤ (J.comap f).support := by
-  rw [support_comap, support_comap]
-  exact fun _ hx ↦ h hx
-
 /-- A dynamical compactification of the correspondence `(p₁, p₂)`: a compactification of the
 correspondence with ideal sheaves on the compactified space defining the positive and the
 negative boundary. Their supports may meet and together form the complement of the space. The
