@@ -11,7 +11,6 @@ import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.RingTheory.RamificationInertia.Bijective
-import Mathlib.FieldTheory.Galois.Profinite
 
 /-!
 # Local degrees below open subgroups of Galois groups
@@ -129,7 +128,10 @@ theorem inertiaDeg_under_fixedField_eq_one_of_stabilizer_le (Q : Ideal (𝓞 L))
         σ • algebraMap (𝓞 ↥(fixedField H)) (𝓞 L) x = algebraMap _ (𝓞 L) x := fun σ hσ ↦
       RingOfIntegers.ext <| (RingOfIntegers.coe_smul' _ _).trans <|
         (mem_fixedField_iff H _).1 (x : fixedField H).property σ (hD hσ)
-    obtain ⟨a, ha⟩ := Q.exists_algebraMap_sub_mem_of_stabilizer_smul_eq hfix
+    obtain ⟨a, ha⟩ := Q.exists_algebraMap_sub_mem_of_stabilizer_smul_sub_mem
+      (fun σ hσ ↦ by
+        rw [hfix σ hσ, sub_self]
+        exact Q.zero_mem)
     refine ⟨a, ?_⟩
     rwa [RingHom.comp_apply, Quotient.eq, mem_under, map_sub,
       ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 ↥(fixedField H)) (𝓞 L)]
