@@ -9,7 +9,6 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Comparison
 import TauCeti.Probability.Process.Predictable.Basic
 
@@ -46,7 +45,7 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `ae_eq_top_of_martingale_sub`, `indistinguishable_of_martingale_sub`, `doob_meyer_unique` and
 `doob_meyer_unique_of_integrable`. The bounded test function `x ^ 2 / (1 + x ^ 2)` and the exact
 increment formula of that file are replaced here by
-`MeasureTheory.Submartingale.ae_monotone_of_isStronglyPredictable_sub`.
+`MeasureTheory.Submartingale.ae_abs_sub_le_of_isStronglyPredictable`.
 
 ## References
 
@@ -78,23 +77,13 @@ theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltr
     (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
     (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
     A - B ≡ᵐ[P] fun _ ↦ (A - B) ⊥ := by
-  borelize ι
-  have hB (t : ι) : Measurable (B t) :=
-    (hAB.stronglyMeasurable_of_sub (fun t ↦ (hA t).stronglyMeasurable) t).measurable
-  have hB_int (t : ι) : Integrable (fun ω ↦ B t ω - B ⊥ ω) P :=
-    ((hA_int t).sub ((hAB.integrable t).sub (hAB.integrable ⊥))).congr
-      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply]; ring)
-  -- `A - B` and `B - A` are submartingales, so the paths of both are nondecreasing
-  have h₁ := hAB.submartingale.ae_monotone_of_isStronglyPredictable_sub hAB_pred hB hB_mono hB_rc
-    hB_int hA_mono hA_rc
-  have h₂ := Submartingale.ae_monotone_of_isStronglyPredictable_sub (P := P) (𝓕 := 𝓕)
-    (neg_sub A B ▸ hAB.neg.submartingale) (neg_sub A B ▸ hAB_pred.neg) hA hA_mono hA_rc hA_int
-    hB_mono hB_rc
-  filter_upwards [h₁, h₂] with ω h₁ h₂ t
-  have h₁ := h₁ (bot_le (a := t))
-  have h₂ := h₂ (bot_le (a := t))
-  simp only [Pi.sub_apply] at h₁ h₂ ⊢
-  linarith
+  -- `A - B` and `B - A` are submartingales, so the zero process dominates the increments of `A - B`
+  have h := Submartingale.ae_abs_sub_le_of_isStronglyPredictable (P := P) (𝓕 := 𝓕) (B := 0)
+    (by simpa using hAB.submartingale) (by simpa using hAB.neg.submartingale)
+    (isStronglyPredictable_const 𝓕 0) hAB_pred (fun _ ↦ monotone_const)
+    (fun _ _ ↦ continuousWithinAt_const) hA hA_mono hA_rc hA_int hB_mono hB_rc
+  filter_upwards [h] with ω hω t
+  simpa [sub_eq_zero] using hω (bot_le (a := t))
 
 /-- Let `A` and `B` be processes with nondecreasing right-continuous paths and with almost surely
 the same initial value, where the increments `A t - A ⊥` are integrable. If `A - B` is a predictable

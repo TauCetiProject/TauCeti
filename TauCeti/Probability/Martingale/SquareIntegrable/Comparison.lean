@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Probability.Process.Stieltjes.Doleans
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Comparison
 import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
@@ -119,10 +120,7 @@ theorem ae_monotone_sub_of_setIntegral_norm_sub_sq_le
   have hK_ab : Integrable (fun ω ↦ K b ω - K a ω) P :=
     ((hK_int b).sub (hK_int a)).congr (ae_of_all _ fun ω ↦ by simp)
   rw [Measure.doleansMeasureOfMono_Ioc_prod hK hK_mono hK_rc (𝓕.le a S hS) hK_ab.integrableOn]
-  refine le_of_eq_of_le ?_ (ENNReal.ofReal_le_ofReal (h hab S hS))
-  have hY_ab : Integrable (fun ω ↦ ‖Y b ω - Y a ω‖ ^ 2) P :=
-    ((hY_two b).sub (hY_two a)).norm.integrable_sq
-  rw [ofReal_integral_eq_lintegral_ofReal hY_ab.integrableOn (ae_of_all _ fun ω ↦ by positivity)]
-  simp [ENNReal.ofReal_pow]
+  exact setLIntegral_enorm_sq_le_ofReal
+    ((hY_two b).sub (hY_two a)).norm.integrable_sq.integrableOn (h hab S hS)
 
 end MeasureTheory.Martingale
