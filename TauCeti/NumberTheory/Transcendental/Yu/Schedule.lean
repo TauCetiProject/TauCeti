@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Yu.ValuationBound
 
-import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Data.Nat.Cast.Order.Field
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
@@ -68,13 +68,6 @@ namespace TauCeti.Yu
 private theorem natCast_div_pow_le (m q J : ℕ) : ((m / q ^ J : ℕ) : ℝ) ≤ m / (q : ℝ) ^ J := by
   simpa using Nat.cast_div_le (α := ℝ) (m := m) (n := q ^ J)
 
-/-- `m / q ^ J < ⌊m / q ^ J⌋ + 1`. -/
-private theorem div_pow_lt_natCast_div_pow_add_one (m q J : ℕ) :
-    (m : ℝ) / (q : ℝ) ^ J < ((m / q ^ J : ℕ) : ℝ) + 1 := by
-  have h := Nat.lt_floor_add_one ((m : ℝ) / (q ^ J : ℕ))
-  rw [Nat.floor_div_eq_div] at h
-  exact_mod_cast h
-
 /-- `J T / q ^ J ≤ T / q` for `q ≥ 2`. -/
 private theorem natCast_mul_div_pow_le {q : ℕ} (hq : 1 < q) (T J : ℕ) :
     (J : ℝ) * (T / (q : ℝ) ^ J) ≤ T / q := by
@@ -95,7 +88,8 @@ private theorem natCast_div_pow_add_one_sub_bounds {q : ℕ} (hq : 1 < q) (T J :
       (Nat.le_succ _)
   rw [Nat.cast_sub hle]
   push_cast
-  have h1 := div_pow_lt_natCast_div_pow_add_one T q J
+  have h1 := Nat.cast_div_lt_cast_div_add_one (α := ℝ) T (q ^ J)
+  rw [Nat.cast_pow] at h1
   have h2 : ((T / q ^ (J + 1) : ℕ) : ℝ) ≤ (T / (q : ℝ) ^ J) / q := by
     rw [div_div, ← pow_succ]
     exact natCast_div_pow_le T q (J + 1)
@@ -160,8 +154,8 @@ private theorem stage_gain_le {q : ℕ} (hq : 1 < q) (S T J : ℕ) :
     rwa [Nat.cast_mul, Nat.cast_pow] at h
   -- `(q - 1) m ≥ G - (q - 1)`, since `N'_J / q < m + 1`.
   have hm : G - ((q : ℝ) - 1) ≤ ((q : ℝ) - 1) * m := by
-    have h := div_pow_lt_natCast_div_pow_add_one (q ^ J * S + 1) q 1
-    simp only [pow_one, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_one] at h
+    have h := Nat.cast_div_lt_cast_div_add_one (α := ℝ) (q ^ J * S + 1) q
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_one] at h
     change _ < m + 1 at h
     have hG : G = ((q : ℝ) - 1) * (((q : ℝ) ^ J * S + 1) / q) - ((q : ℝ) - 1) / q := by
       simp only [G]
@@ -379,7 +373,8 @@ private theorem card_mul_lt_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < 
     push_cast
     rw [sum_div]
     exact sum_le_sum fun j _ ↦ natCast_div_pow_le (L j) q J₀
-  have hT₀ := div_pow_lt_natCast_div_pow_add_one T q J₀
+  have hT₀ := Nat.cast_div_lt_cast_div_add_one (α := ℝ) T (q ^ J₀)
+  rw [Nat.cast_pow] at hT₀
   -- So the natural subtraction `T_{J₀} + 1 - ∑ j, ⌊L_j / q ^ J₀⌋` does not truncate.
   have hle : ∑ j, L j / q ^ J₀ ≤ T / q ^ J₀ + 1 := by
     have : ((∑ j, L j / q ^ J₀ : ℕ) : ℝ) < ((T / q ^ J₀ + 1 : ℕ) : ℝ) := by
