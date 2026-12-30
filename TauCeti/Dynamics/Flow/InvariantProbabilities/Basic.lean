@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
+public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
@@ -68,6 +69,15 @@ theorem convex_flowInvariantProbabilities (ϕ : Flow τ X) :
     (x := (μ : Measure X)) ⟨mem_flowInvariantProbabilities.1 hμ t, inferInstance⟩
     (y := (ν : Measure X)) ⟨mem_flowInvariantProbabilities.1 hν t, inferInstance⟩ ha hb hab
   exact ⟨⟨_, (h 0).2⟩, mem_flowInvariantProbabilities.2 (fun t ↦ (h t).1), rfl⟩
+
+/-- A nonzero constant rescaling of time does not change the flow-invariant probabilities. -/
+@[simp]
+theorem flowInvariantProbabilities_timeChange (ϕ : Flow ℝ X) {c : ℝ} (hc : c ≠ 0) :
+    flowInvariantProbabilities (ϕ.timeChange c) = flowInvariantProbabilities ϕ := by
+  ext ν
+  simp only [mem_flowInvariantProbabilities, timeChange_apply]
+  refine ⟨fun h t ↦ ?_, fun h t ↦ h (c * t)⟩
+  simpa [mul_inv_cancel_left₀ hc] using h (c⁻¹ * t)
 
 end Invariant
 
@@ -133,6 +143,59 @@ theorem continuous_flowAverage : Continuous (flowAverage ϕ) := by
   exact ProbabilityMeasure.continuous_integral_of_compactSpace
     (⟨_, hF⟩ : C(X, ℝ))
 
+omit [CompactSpace X] in
+/-- A probability already invariant under the flow is unchanged by flow averaging. -/
+theorem flowAverage_eq_self_of_mem {ν : ProbabilityMeasure X}
+    (hν : ν ∈ flowInvariantProbabilities ϕ) : flowAverage ϕ ν = ν := by
+  apply ProbabilityMeasure.toMeasure_injective
+  ext s hs
+  rw [coe_flowAverage, Measure.map_apply ϕ.cont'.measurable hs,
+    Measure.prod_apply (ϕ.cont'.measurable hs)]
+  have happly (t : ℝ) :
+      (ν : Measure X) (Prod.mk t ⁻¹' (uncurry ϕ.toFun ⁻¹' s)) = (ν : Measure X) s :=
+    (mem_flowInvariantProbabilities.1 hν t).measure_preimage hs.nullMeasurableSet
+  simp only [happly, lintegral_const, measure_univ, mul_one]
+
+/-- For a flow-invariant probability `ν`, the integral of the orbit integral
+`x ↦ ∫ s in 0..t, F (ϕ s x)` equals `t` times the integral of `F`. -/
+theorem integral_intervalIntegral_eq_mul_integral (F : C(X, ℝ)) {ν : ProbabilityMeasure X}
+    (hν : ν ∈ flowInvariantProbabilities ϕ) (t : ℝ) :
+    (∫ x, (∫ s in (0 : ℝ)..t, F (ϕ s x)) ∂(ν : Measure X)) = t * ∫ x, F x ∂(ν : Measure X) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have hν' : ν ∈ flowInvariantProbabilities (ϕ.timeChange t) := by
+    rwa [flowInvariantProbabilities_timeChange ϕ ht]
+  have havg := integral_flowAverage_eq_integral_intervalIntegral (ϕ.timeChange t) (t • F) ν
+  rw [flowAverage_eq_self_of_mem _ hν'] at havg
+  have hpot (x : X) :
+      (∫ s in (0 : ℝ)..1, (t • F) (ϕ.timeChange t s x)) = ∫ s in (0 : ℝ)..t, F (ϕ s x) := by
+    simp only [smul_apply, Flow.timeChange_apply, intervalIntegral.integral_smul,
+      intervalIntegral.smul_integral_comp_mul_left (fun s ↦ F (ϕ s x)), mul_zero, mul_one]
+  calc (∫ x, (∫ s in (0 : ℝ)..t, F (ϕ s x)) ∂(ν : Measure X))
+      = ∫ x, (∫ s in (0 : ℝ)..1, (t • F) (ϕ.timeChange t s x)) ∂(ν : Measure X) := by
+        simp_rw [hpot]
+    _ = ∫ x, (t • F) x ∂(ν : Measure X) := havg.symm
+    _ = t * ∫ x, F x ∂(ν : Measure X) := by
+        simp only [smul_apply, smul_eq_mul, MeasureTheory.integral_const_mul]
+
+/-- If the orbit integral of a continuous `G` over `[0, t]`, `t ≠ 0`, is the increment
+`u (ϕ t x) - u x` of a continuous `u`, then `G` has zero integral against every flow-invariant
+probability. -/
+theorem integral_eq_zero_of_sub_eq_intervalIntegral {u G : C(X, ℝ)} {t : ℝ} (ht : t ≠ 0)
+    (h : ∀ x, u (ϕ t x) - u x = ∫ s in (0 : ℝ)..t, G (ϕ s x))
+    {ν : ProbabilityMeasure X} (hν : ν ∈ flowInvariantProbabilities ϕ) :
+    ∫ x, G x ∂(ν : Measure X) = 0 := by
+  have hm := integral_intervalIntegral_eq_mul_integral ϕ G hν t
+  have hmp := mem_flowInvariantProbabilities.1 hν t
+  have hu : Integrable u (ν : Measure X) := u.continuous.integrable_of_compactSpace
+  have hu' : Integrable (fun x ↦ u (ϕ t x)) (ν : Measure X) :=
+    hmp.integrable_comp_of_integrable hu
+  have hcomp : ∫ x, u (ϕ t x) ∂(ν : Measure X) = ∫ x, u x ∂(ν : Measure X) :=
+    hmp.hasLaw.integral_comp u.continuous.aestronglyMeasurable
+  simp_rw [← h] at hm
+  rw [integral_sub hu' hu, hcomp, sub_self] at hm
+  exact (mul_eq_zero.1 hm.symm).resolve_left ht
+
 variable [HasOuterApproxClosed X]
 
 /-- Averaging a time-one invariant probability gives a probability invariant under the whole
@@ -161,19 +224,6 @@ theorem flowAverage_mem_flowInvariantProbabilities {ν : ProbabilityMeasure X}
     simp only [G, F', g, ContinuousMap.comp_apply, ContinuousMap.coe_mk, add_comm s t, ϕ.map_add]
   simp_rw [hcomp, integral_comp_add_right, zero_add, add_comm (1 : ℝ) t]
   simpa only [zero_add] using hper.intervalIntegral_add_eq t 0
-
-omit [CompactSpace X] [HasOuterApproxClosed X] in
-/-- A probability already invariant under the flow is unchanged by flow averaging. -/
-theorem flowAverage_eq_self_of_mem {ν : ProbabilityMeasure X}
-    (hν : ν ∈ flowInvariantProbabilities ϕ) : flowAverage ϕ ν = ν := by
-  apply ProbabilityMeasure.toMeasure_injective
-  ext s hs
-  rw [coe_flowAverage, Measure.map_apply ϕ.cont'.measurable hs,
-    Measure.prod_apply (ϕ.cont'.measurable hs)]
-  have happly (t : ℝ) :
-      (ν : Measure X) (Prod.mk t ⁻¹' (uncurry ϕ.toFun ⁻¹' s)) = (ν : Measure X) s :=
-    (mem_flowInvariantProbabilities.1 hν t).measure_preimage hs.nullMeasurableSet
-  simp only [happly, lintegral_const, measure_univ, mul_one]
 
 /-- The flow averaging map takes the time-one invariant probabilities onto the flow-invariant
 probabilities. -/

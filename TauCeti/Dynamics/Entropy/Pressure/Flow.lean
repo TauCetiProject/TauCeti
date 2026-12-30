@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
@@ -12,6 +13,7 @@ public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
+import TauCeti.Dynamics.Flow.OrbitIntegral
 
 /-!
 # Topological pressure of continuous flows
@@ -205,6 +207,34 @@ theorem flowTopologicalPressure_add_coboundary [CompactSpace X] {ψ G : C(X, ℝ
   rw [flowTopologicalPressure_def, flowTimeOnePotential_add,
     flowTimeOnePotential_eq_of_coboundary ϕ hψ, topologicalPressure_add_coboundary_continuousMap,
     flowTopologicalPressure_def]
+
+variable {ϕ} in
+/-- Adding to the potential a continuous function `G` that is the derivative of a continuous `ψ`
+along the flow does not change the pressure of a flow on a compact space. -/
+theorem flowTopologicalPressure_add_of_hasDerivAt [CompactSpace X] {ψ G : C(X, ℝ)}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (ϕ t x)) (G x) 0) :
+    flowTopologicalPressure ϕ (F + G) = flowTopologicalPressure ϕ F :=
+  flowTopologicalPressure_add_coboundary F
+    (ϕ.sub_eq_intervalIntegral_of_hasDerivAt G.continuous hψ)
+
+variable {ϕ} in
+/-- Adding a flow coboundary and a constant `c` to the potential adds `c` to the pressure of a flow
+on a compact space. -/
+theorem flowTopologicalPressure_add_coboundary_add_const [CompactSpace X] {ψ G : C(X, ℝ)}
+    (hψ : ∀ (t : ℝ) (x : X), ψ (ϕ t x) - ψ x = ∫ s in (0 : ℝ)..t, G (ϕ s x)) (c : ℝ) :
+    flowTopologicalPressure ϕ (F + G + ContinuousMap.const X c) =
+      flowTopologicalPressure ϕ F + c := by
+  rw [flowTopologicalPressure_add_const, flowTopologicalPressure_add_coboundary F hψ]
+
+variable {ϕ} in
+/-- Adding a continuous derivative `G` of a continuous `ψ` along the flow and a constant `c` to the
+potential adds `c` to the pressure of a flow on a compact space. -/
+theorem flowTopologicalPressure_add_of_hasDerivAt_add_const [CompactSpace X] {ψ G : C(X, ℝ)}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (ϕ t x)) (G x) 0) (c : ℝ) :
+    flowTopologicalPressure ϕ (F + G + ContinuousMap.const X c) =
+      flowTopologicalPressure ϕ F + c :=
+  flowTopologicalPressure_add_coboundary_add_const F
+    (ϕ.sub_eq_intervalIntegral_of_hasDerivAt G.continuous hψ) c
 
 /-- For the trivial flow the time-`1` potential is `F` itself. -/
 @[simp]

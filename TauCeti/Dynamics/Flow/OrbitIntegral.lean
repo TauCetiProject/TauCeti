@@ -102,6 +102,13 @@ theorem sub_eq_intervalIntegral_of_hasDerivAt (hF : Continuous F) {ψ : X → �
     (fun t _ ↦ hasDerivAt_apply_flow_iff.2 (hψ (g t x))) (hc.intervalIntegrable _ _),
     g.map_zero_apply]
 
+/-- If the continuous function `F` is the derivative of `ψ` along the flow, then its orbit integral
+over a period of a periodic point vanishes. -/
+theorem intervalIntegral_eq_zero_of_apply_eq_self_of_hasDerivAt (hF : Continuous F) {ψ : X → ℝ}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (g t x)) (F x) 0) {p : ℝ} {x : X} (hp : g p x = x) :
+    ∫ t in (0 : ℝ)..p, F (g t x) = 0 := by
+  rw [← g.sub_eq_intervalIntegral_of_hasDerivAt hF hψ p x, hp, sub_self]
+
 variable {g} in
 /-- On a compact invariant set, the time change `t ↦ ∫₀ᵗ ds / h(g^s x)` by a positive function `h`
 takes every value, and takes nonnegative values `τ` at times `t ≥ 0` with `τ ≤ Q t`, for a uniform
