@@ -148,9 +148,11 @@ private lemma sub_mem_span_cross [PathConnectedSpace Y] (y : Y) {m : ℕ} (c : H
           TauCeti.singularCohomologyZeroEval_singularCohomologyZeroOne, smul_eq_mul, mul_one]
       rw [hs, ← h0, sub_self]
       exact zero_mem _
-    · have h0 : TopCat.singularCohomologyMap (TopCat.const (X := X) y) p (b p i) = 0 := by
+    · have hconst : (TopCat.const (X := X) y).hom = ContinuousMap.const X y :=
+        ContinuousMap.ext fun _ ↦ TopCat.const_apply _ _
+      have h0 : TopCat.singularCohomologyMap (TopCat.const (X := X) y) p (b p i) = 0 := by
         rw [singularCohomologyMap_eq_zero_of_nullhomotopic (f := TopCat.const (X := X) y)
-          ⟨y, .refl _⟩ hp]
+          (hconst ▸ ContinuousMap.nullhomotopic_of_constant y) hp]
         simp
       rw [hs, h0, cup, map_zero, map_zero, sub_zero]
       exact Submodule.subset_span ⟨q, p, h', α, b p i, hp, rfl⟩

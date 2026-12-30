@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.Regular
 public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
-import TauCeti.Topology.VectorBundle.Thom.Gysin
 import TauCeti.Topology.VectorBundle.Thom.Homology
 
 /-!

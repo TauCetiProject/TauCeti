@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus
 public import TauCeti.Topology.VectorBundle.Associated.EulerClass.Weight
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.CoefficientEulerClass
-public import TauCeti.Topology.VectorBundle.Thom.SelfCompleting
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.RegularEulerClass
 import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Cup
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Regular
 import TauCeti.RepresentationTheory.Compact.Commutative
@@ -40,8 +39,8 @@ to `BT × {y}`.
 
 Over a field `K`, a complex vector bundle also has Thom classes with coefficients in `K`, and each
 has an Euler class. If the Euler class of the bundle is regular, then so is that of every Thom class
-(`TauCeti.IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff`), since the former
-is a multiple of the latter by the exactness of the Gysin sequence.
+(`TauCeti.IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff`, in
+`TauCeti.Topology.VectorBundle.Orientation.Complex.RegularEulerClass`).
 
 By the self-completing principle this gives the **equivariant Morse exact sequences**. Let `(X, A)`
 be a pair with a map `(D(E), S(E)) ⟶ (X, A)` that is an isomorphism on relative cohomology over a
@@ -69,38 +68,6 @@ noncomputable section
 open AlgebraicTopology Bundle CategoryTheory DirectSum Limits Metric Module MonoidalCategory
 
 namespace TauCeti
-
-section ThomClass
-
-variable {B : Type} [TopologicalSpace B]
-  {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
-  [FiniteDimensional ℂ F]
-  {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)]
-  [∀ b, Module ℝ (E b)] [∀ b, Module ℂ (E b)] [∀ b, IsScalarTower ℝ ℂ (E b)]
-  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℂ F E]
-  {r : ℕ} (hF : finrank ℂ F = r + 1)
-
-local instance instVectorBundleRealThomClassEulerClass : VectorBundle ℝ F E :=
-  VectorBundle.restrictScalars ℝ ℂ F E
-
-/-- **Regularity does not depend on the Thom class.** Let `K` be a field, and suppose that the
-Euler class of a complex vector bundle `E` is a regular element of `H*(B; K)`. Then the Euler class
-of every Thom class of `E` with coefficients in `K` is regular. -/
-theorem IsThomClass.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff
-    {K : Type} [Field K]
-    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
-    (hu : IsThomClass F E u)
-    (hreg : IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) n : Type)) (2 * (r + 1))
-        (complexEulerClassCoeff F E hF K))) :
-    IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) n : Type)) (finrank ℝ F)
-        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (finrank ℝ F) u)) :=
-  hu.isRegular_eulerClass_of_isRegular (p := 0)
-    (by rw [finrank_real_eq_two_mul_finrank_complex, hF, zero_add])
-    (singularCohomologyMap_zeroSectionComplProjHom_complexEulerClassCoeff F E hF K) hreg
-
-end ThomClass
 
 namespace EquivariantCohomology
 
@@ -191,7 +158,9 @@ theorem isRegular_complexEulerClassCoeff_associatedBundle_torus
   obtain ⟨b, χ, hχ⟩ := Representation.exists_basis_apply_eq_smul_of_continuous
     (Representation.ofDistribMulAction ℂ (ι → sphere (0 : ℂ) 1) V) fun f v ↦
       (LinearMap.continuous_of_finiteDimensional f).comp (continuous_id.smul continuous_const)
+  simp only [Representation.ofDistribMulAction_apply_apply] at hχ
   let e := finCongr hV
+  -- A character in `PontryaginDual` is by definition a continuous homomorphism to `Circle`.
   have hb (t : ι → sphere (0 : ℂ) 1) (j : Fin (r + 1)) :
       t • b.reindex e j = ((χ (e.symm j) : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) t : ℂ) •
         b.reindex e j := by
@@ -241,7 +210,19 @@ theorem isRegular_complexEulerClassCoeff_of_fiberwise_slice
   have h := isRegular_complexEulerClassCoeff_associatedBundle_torus k hV hfix
   rw [complexEulerClassCoeff_eq_singularCohomologyMap_of_fiberwise hF k hV
     (g := ⟨fun b ↦ (b, y), by fun_prop⟩) hφ] at h
-  have : PathConnectedSpace (TopCat.of Y) := ‹_›
+  -- The slice map `b ↦ (b, y)` is the pairing `lift (𝟙 _) (TopCat.const y)`; this holds by
+  -- definition, since `TopCat.of B ⊗ TopCat.of Y` is `TopCat.of (B × Y)` in the cartesian
+  -- monoidal structure of `TopCat`.
+  have hslice : TopCat.ofHom (⟨fun b ↦ (b, y), by fun_prop⟩ :
+        C(MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1), MilnorClassifyingSpace
+          (ι → sphere (0 : ℂ) 1) × Y)) =
+      CartesianMonoidalCategory.lift
+        (𝟙 (TopCat.of (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1))))
+        (TopCat.const (X := TopCat.of (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1)))
+          (show TopCat.of Y from y)) :=
+    rfl
+  rw [hslice] at h
+  have : PathConnectedSpace (TopCat.of Y) := inferInstanceAs (PathConnectedSpace Y)
   exact TopCat.isRegular_of_isRegular_singularCohomologyMap_slice
     (X := TopCat.of (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1))) (Y := TopCat.of Y) y _ h
 
