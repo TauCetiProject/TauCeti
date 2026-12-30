@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
+import Mathlib.LinearAlgebra.Matrix.RowCol
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Elements of the general linear group acting on vectors
@@ -69,15 +69,11 @@ theorem span_range_map_mulVec {K L : Type*} [CommSemiring K] [Semiring L] [Algeb
     (g : GL n K) (v : n → L) :
     Submodule.span K (Set.range (g.val.map (algebraMap K L) *ᵥ v)) =
       Submodule.span K (Set.range v) := by
-  have h := congrArg (Submodule.map (Fintype.linearCombination K v)) g.span_range_row_eq_top
-  rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top,
-    Fintype.range_linearCombination] at h
-  have he : Fintype.linearCombination K v ∘ g.val.row =
-      g.val.map (algebraMap K L) *ᵥ v := by
-    funext i
-    simp only [Function.comp_apply, Fintype.linearCombination_apply, Algebra.smul_def,
-      mulVec, dotProduct, Matrix.map_apply, Matrix.row_apply]
-  rwa [he] at h
+  have h := congrArg (Submodule.map (LinearMap.proj (R := K) (φ := fun _ : Unit => L) ()))
+    (Matrix.span_row_map_algebraMap_mul g (replicateCol Unit v))
+  rw [← replicateCol_mulVec, Submodule.map_span, Submodule.map_span,
+    ← Set.range_comp, ← Set.range_comp] at h
+  simpa only [Function.comp_def, LinearMap.proj_apply, Matrix.row_apply, replicateCol_apply] using h
 
 /-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
 of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/

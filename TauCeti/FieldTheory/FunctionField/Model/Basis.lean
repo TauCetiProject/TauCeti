@@ -35,20 +35,27 @@ theorem isBasePointFree_divisor : (x.divisor hF).IsBasePointFree := by
   obtain ⟨i, hi, hord⟩ := x.exists_coord_ord_eq hF P
   exact ⟨_, x.coords_mem_riemannRochSpace hF i, hi, hord⟩
 
-/-- Among divisors with the same sections as the model divisor, equality with the
-model divisor is equivalent to base-point-freeness. -/
-theorem divisor_eq_iff_isBasePointFree
-    (h : riemannRochSpace (x.divisor hF) = riemannRochSpace D) :
-    x.divisor hF = D ↔ D.IsBasePointFree :=
-  (x.isBasePointFree_divisor hF).eq_iff_isBasePointFree h
+private theorem riemannRochSpace_divisor_of_coordSpan_eq
+    (h : x.coordSpan = riemannRochSpace D) :
+    riemannRochSpace (x.divisor hF) = riemannRochSpace D := by
+  rw [← (x.isComplete_iff hF).mp (x.isComplete_of_coordSpan_eq hF h), h]
 
-/-- The base divisor removed by the model is the fixed part of the complete linear system,
-the greatest divisor contained in every effective representative of the class. -/
+/-- When the coordinates span the sections of `D`, the model divisor equals `D` exactly
+when `D` is base-point-free. -/
+theorem divisor_eq_iff_isBasePointFree
+    (h : x.coordSpan = riemannRochSpace D) :
+    x.divisor hF = D ↔ D.IsBasePointFree :=
+  (x.isBasePointFree_divisor hF).eq_iff_isBasePointFree
+    (x.riemannRochSpace_divisor_of_coordSpan_eq hF h)
+
+/-- When the coordinates span the sections of `D`, the model removes exactly the fixed
+part of the complete linear system. -/
 theorem sub_divisor_eq_fixedPart
-    (h : riemannRochSpace (x.divisor hF) = riemannRochSpace D) :
+    (h : x.coordSpan = riemannRochSpace D) :
     D - x.divisor hF = WeilDivisor.fixedPart ((Place.orderSystem hF).completeLinearSystem D)
       (fun _ => (Place.orderSystem hF).nonneg_of_mem_completeLinearSystem) :=
-  (x.isBasePointFree_divisor hF).sub_eq_fixedPart hF h
+  (x.isBasePointFree_divisor hF).sub_eq_fixedPart hF
+    (x.riemannRochSpace_divisor_of_coordSpan_eq hF h)
 
 section Basis
 
