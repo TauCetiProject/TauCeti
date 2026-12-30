@@ -34,6 +34,8 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
 * If `P` is closed under kernels, cokernels and extensions, for instance if `P` is a Serre class,
   complexes with homology in `P` are closed under shifts, mapping cones and arbitrary extensions.
   If `P` is closed under isomorphisms, they are closed under quasi-isomorphisms.
+* If `P` contains zero and is closed under cokernels, complexes with terms in `P` are closed under
+  the canonical truncations `τ≥n` (`CochainComplex.termsIn_truncGE`).
 * If `P` is closed under kernels of epimorphisms between its objects, the cycles in degrees `≥ n` of
   a bounded above cochain complex which is exact in degrees `> n` satisfy `P` as soon as its terms
   in degrees `≥ n` do.
@@ -308,6 +310,18 @@ instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExt
 end HomologyAbelian
 
 end HomologicalComplex
+
+/-- The canonical truncation `τ≥n K` of a complex `K` with terms in a class containing zero and
+closed under cokernels has terms in that class. -/
+theorem CochainComplex.termsIn_truncGE {C : Type u} [Category.{v} C] [Abelian C]
+    {P : ObjectProperty C} [P.ContainsZero] [P.IsClosedUnderCokernels] {K : CochainComplex C ℤ}
+    (hK : HomologicalComplex.termsIn P (.up ℤ) K) (n : ℤ) :
+    HomologicalComplex.termsIn P (.up ℤ) (K.truncGE n) := fun i ↦ by
+  rcases lt_trichotomy n i with h | rfl | h
+  · exact P.prop_of_iso (K.truncGEXIso n i).symm (hK i)
+  · exact P.prop_of_iso (K.truncGEXIsoOpcycles n).symm
+      (P.prop_of_isColimit_cokernelCofork (K.opcyclesIsCokernel (n - 1) n (by simp)) (hK _) (hK _))
+  · exact P.prop_of_isZero ((K.truncGE n).isZero_of_isStrictlyGE n i)
 
 /-- Let `P` be a class of objects of an abelian category which is closed under kernels of
 epimorphisms between its objects. If a bounded above cochain complex `K` is exact in degrees `> n`

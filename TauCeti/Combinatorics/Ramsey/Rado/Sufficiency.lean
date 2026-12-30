@@ -165,10 +165,9 @@ open scoped Matrix
 theorem schur_mem_mpcSet (x : Fin 2 → ℤ) (i : Fin 3) :
     ![x 0 - x 1, x 1, x 0] i ∈ mpcSet 1 1 x := by
   fin_cases i
-  · refine mpcRow_subset_mpcSet x 0 (mem_mpcRow.2 ⟨![1, -1], by decide, rfl, by decide, ?_⟩)
-    simp [Fin.sum_univ_two, sub_eq_add_neg]
-  · simpa using natCast_mul_mem_mpcRow (p := 1) (c := 1) x 1 |> mpcRow_subset_mpcSet x 1
-  · simpa using natCast_mul_mem_mpcRow (p := 1) (c := 1) x 0 |> mpcRow_subset_mpcSet x 0
+  · exact mem_mpcSet_fin_two.2 (.inl ⟨-1, by simp, by simp [sub_eq_add_neg]⟩)
+  · exact mem_mpcSet_fin_two.2 (.inr (by simp))
+  · exact mem_mpcSet_fin_two.2 (.inl ⟨0, by simp, by simp⟩)
 
 /-- Check: `(x₀ - x₁, x₁, x₀)` solves Schur's equation `y₀ + y₁ - y₂ = 0`. -/
 theorem schur_mulVec_eq_zero (x : Fin 2 → ℤ) :

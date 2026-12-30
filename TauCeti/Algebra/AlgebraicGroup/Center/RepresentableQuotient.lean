@@ -111,6 +111,13 @@ theorem faithfullyFlat_centerQuotientι_comp {K : _root_.CommHopfAlgCat.{u} k} (
   RingHom.FaithfullyFlat.stableUnderComposition _ _ H.faithfullyFlat_centerQuotientι
     ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f).mpr hf)
 
+/-- The represented center-quotient projection is finitely presented. -/
+theorem finitePresentation_centerQuotientι :
+    H.centerQuotientι.hom.toAlgHom.toRingHom.FinitePresentation := by
+  let _ := H.finiteType
+  exact CommHopfAlgCat.finitePresentation_coinvariantsι
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
 /-- The represented center-quotient projection has the full scheme-theoretic center as its
 kernel, including any nonreduced structure. -/
 @[simp]
