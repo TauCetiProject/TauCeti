@@ -56,16 +56,12 @@ namespace TauCeti.UniversalCover
 variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [Group H] [TopologicalSpace H] {i : H →* G}
 
-/-- The range of an open embedding of groups is an open, hence closed, subgroup, so it contains the
-path components of its points. -/
-private theorem pathComponent_subset_range (hi : IsOpenEmbedding i) {x : G} (hx : x ∈ range i) :
-    pathComponent x ⊆ range i :=
-  IsClopen.pathComponent_subset ⟨i.range.isClosed_of_isOpen hi.isOpen_range, hi.isOpen_range⟩ x hx
-
-/-- A based path from `1` in `G` stays in the range of an open embedding `i : H → G` of groups. -/
+/-- A based path from `1` in `G` stays in the range of an open embedding `i : H → G` of groups:
+this range is an open, hence closed, subgroup. -/
 private theorem mem_range_of_isOpenEmbedding (hi : IsOpenEmbedding i) (β : BasedPath (1 : G))
     (t : I) : β t ∈ range i :=
-  pathComponent_subset_range hi ⟨1, map_one i⟩ (β.toPath.mem_pathComponent t)
+  OpenSubgroup.isClopen ⟨i.range, hi.isOpen_range⟩ |>.pathComponent_subset 1 (one_mem i.range)
+    (β.toPath.mem_pathComponent t)
 
 /-- The lift through an open embedding `i : H → G` of a based path from `1` in `G`: view it in the
 range of `i`, and apply the inverse of the homeomorphism of `H` onto this range. -/
@@ -88,20 +84,6 @@ private theorem continuous_liftBasedPath (hi : IsOpenEmbedding i) :
     Continuous (liftBasedPath hi) :=
   BasedPath.continuous_iff.2 <| hi.isEmbedding.toHomeomorph.symm.continuous.comp <|
     continuous_eval.subtype_mk fun q ↦ mem_range_of_isOpenEmbedding hi q.1 q.2
-
-/-- Paths from `1` in `H` with homotopic images in `G` are homotopic: the homotopy stays in the
-range of `i`, which contains the path component of `1`. -/
-private theorem homotopic_of_map_homotopic (hi : IsOpenEmbedding i) {x : H} {p q : Path 1 x}
-    (h : (p.map hi.continuous).Homotopic (q.map hi.continuous)) : p.Homotopic q := by
-  let e := hi.isEmbedding.toHomeomorph
-  have he : (p.map e.continuous).Homotopic (q.map e.continuous) :=
-    homotopic_of_map_subtypeVal_homotopic_of_pathComponent_subset
-      (pathComponent_subset_range hi (e 1).property) h
-  -- The images of `p` and `q` under `e.symm ∘ e` are `p` and `q`.
-  convert (he.map e.symm.toContinuousMap).pathCast
-    (e.symm_apply_apply 1).symm (e.symm_apply_apply x).symm using 1 <;>
-  · ext t
-    exact (e.symm_apply_apply _).symm
 
 variable [IsTopologicalGroup H]
 
@@ -132,8 +114,11 @@ private theorem bijective_mapHomOf (hi : IsOpenEmbedding i) :
     induction b using Path.Homotopic.Quotient.ind with | mk q
     rw [mapHom_mk, mapHom_mk] at hab
     have h := Path.Homotopic.Quotient.exact (eq_of_heq (UniversalCover.mk.inj hab).2)
+    -- The range of `i` is an open, hence closed, subgroup, so it contains this path component.
+    have hS : pathComponent (i 1) ⊆ range i :=
+      OpenSubgroup.isClopen ⟨i.range, hi.isOpen_range⟩ |>.pathComponent_subset _ ⟨1, rfl⟩
     exact congrArg (mk x) (Path.Homotopic.Quotient.eq.2
-      (homotopic_of_map_homotopic hi (h.pathCast (map_one i) rfl)))
+      (hi.isEmbedding.homotopic_of_map_homotopic hS (h.pathCast (map_one i) rfl)))
   · obtain ⟨β, rfl⟩ := surjective_ofBasedPath (1 : G) v
     exact ⟨_, mapHomOf_ofBasedPath_liftBasedPath hi β⟩
 
