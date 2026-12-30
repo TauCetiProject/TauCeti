@@ -269,6 +269,7 @@ theorem toMvPolynomial_proj (i j : ι) :
 /-- **Quadratic forms are the homogeneous polynomials of degree two**: over any commutative ring,
 the coordinate polynomials of the quadratic forms on `ι → R` are exactly the homogeneous
 polynomials of degree two. -/
+@[simp]
 theorem range_toMvPolynomialLinearMap :
     (toMvPolynomialLinearMap R ι).range = homogeneousSubmodule ι R 2 := by
   refine le_antisymm ?_ ?_

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.PurelyTranscendental
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Springer's theorem: anisotropic quadratic forms over extensions of odd degree
@@ -221,7 +222,7 @@ theorem MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_iff_of_odd_finrank
     (map (algebraMap K L) f).Anisotropic ↔ f.Anisotropic := by
   classical
   refine ⟨.of_map (algebraMap K L).injective, fun h ↦ ?_⟩
-  have := hf.finite_of_anisotropic two_ne_zero h
+  have := h.finite_of_constantCoeff_eq_zero (hf.constantCoeff_eq_zero two_ne_zero)
   have := Fintype.ofFinite σ
   obtain ⟨Q, rfl⟩ := hf.exists_toMvPolynomial_eq
   rw [← QuadraticForm.anisotropic_extendScalars_iff_map_toMvPolynomial]

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.FieldTheory.IsCi.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.FieldExtension
 
 /-!
@@ -56,7 +57,8 @@ theorem IsCi.not_anisotropic_of_isPurelyInseparable [Fintype σ] {i : ℕ} {E : 
 theorem _root_.MvPolynomial.IsHomogeneous.not_anisotropic_of_isSepClosed [IsSepClosed K]
     [Nontrivial σ] (hf : f.IsHomogeneous (if ringChar K = 2 then 3 else 2)) : ¬f.Anisotropic := by
   intro h
-  have := hf.finite_of_anisotropic (by split_ifs <;> simp) h
+  have := h.finite_of_constantCoeff_eq_zero
+    (hf.constantCoeff_eq_zero (by split_ifs <;> simp))
   have := Fintype.ofFinite σ
   exact (isCi_zero_of_isAlgClosed (F := AlgebraicClosure K)).not_anisotropic_of_isPurelyInseparable
     hf (by simpa using Fintype.one_lt_card) h

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 import Mathlib.Algebra.MvPolynomial.Variables
 import TauCeti.Algebra.Polynomial.SpecificDegree
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 import TauCeti.LinearAlgebra.QuadraticForm.OddExtension
@@ -67,8 +68,7 @@ theorem IsHomogeneous.anisotropic_map_algebraMap_iff_of_isQuadraticExtension
     [Algebra.IsQuadraticExtension K L] :
     (map (algebraMap K L) f).Anisotropic ↔ f.Anisotropic := by
   have h2 := Algebra.IsQuadraticExtension.finrank_eq_two K L
-  have : Nontrivial L := Module.nontrivial_of_finrank_pos (R := K) (by omega)
-  have : Module.Finite K L := Module.finite_of_finrank_pos (by omega)
+  have : Nontrivial L := Module.nontrivial_of_finrank_eq_succ h2
   have hinj : Function.Injective (algebraMap K L) := FaithfulSMul.algebraMap_injective K L
   refine ⟨.of_map hinj, fun h ↦ anisotropic_iff.mpr fun v hv ↦ ?_⟩
   -- write the zero as `v = a + θ b` with `a` and `b` defined over `K`
@@ -93,7 +93,7 @@ theorem IsHomogeneous.anisotropic_map_algebraMap_iff_of_isQuadraticExtension
     rw [Polynomial.aeval_def, ← Polynomial.eval_map, eval_map_aeval_C_add_C_mul_X, hv]
   have hdeg : p.natDegree = 3 := natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hf a hb
   -- a root `t` of `p` in `K` gives the zero `a + t b` over `K`, which vanishes, so `v = (θ - t) b`
-  obtain ⟨t, ht⟩ := Polynomial.exists_isRoot_of_aeval_eq_zero_of_finrank_lt hdeg.le (by omega) hroot
+  obtain ⟨t, ht⟩ := Polynomial.exists_isRoot_of_finrank_lt_of_aeval_eq_zero hdeg.le (by omega) hroot
   have hat : a + t • b = 0 := h.eq_zero <| by
     rw [← eval_aeval_C_add_C_mul_X, ← hp, ht.eq_zero]
   have hv' : algebraMap K L ∘ a + θ • algebraMap K L ∘ b =
@@ -127,15 +127,12 @@ theorem anisotropic_map_algebraMap_iff_forall_finiteDimensional [Algebra.IsAlgeb
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
   -- the coordinates outside the finite set `S` do not matter, so replace them by zero
   let S := insert i f.vars
-  let M := IntermediateField.adjoin K (x '' S)
-  have : FiniteDimensional K M :=
-    have := (S.finite_toSet.image x).to_subtype
-    IntermediateField.finiteDimensional_adjoin fun y _ ↦ Algebra.IsIntegral.isIntegral y
-  let y : σ → M := fun j ↦
-    if hj : j ∈ S then ⟨x j, IntermediateField.subset_adjoin K _ ⟨j, hj, rfl⟩⟩ else 0
+  obtain ⟨M, hM, z, hz⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K)
+    (fun j : S ↦ x j) fun _ ↦ Algebra.IsIntegral.isIntegral _
+  let y : σ → M := fun j ↦ if hj : j ∈ S then z ⟨j, hj⟩ else 0
   have hy (j : σ) (hj : j ∈ S) : algebraMap M L (y j) = x j := by
-    simp [y, hj, IntermediateField.algebraMap_apply]
-  have hy0 : y = 0 := (h M this).eq_zero <| (algebraMap M L).injective <| by
+    simpa [y, hj] using congrFun hz ⟨j, hj⟩
+  have hy0 : y = 0 := (h M hM).eq_zero <| (algebraMap M L).injective <| by
     rw [map_eval, hmap, map_zero, ← hx]
     exact eval₂Hom_congr' rfl
       (fun j hj _ ↦ hy j (Finset.mem_insert_of_mem (vars_map f _ hj))) rfl
@@ -152,8 +149,7 @@ private theorem IsHomogeneous.anisotropic_map_algebraMap_of_charP_two {L : Type 
   | _ n ih =>
     by_cases h1 : Module.finrank M L = 1
     · -- `L = M`
-      let e := AlgEquiv.ofBijective (Algebra.ofId M L)
-        (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h1)
+      obtain ⟨e⟩ := Module.nonempty_algEquiv_iff_finrank_eq_one.mpr h1
       exact e.anisotropic_map_algebraMap_iff.mpr (by rwa [Algebra.algebraMap_self, map_id])
     · -- `L` contains a quadratic extension `N` of `M`
       obtain ⟨N, -, hN⟩ :=
@@ -161,8 +157,7 @@ private theorem IsHomogeneous.anisotropic_map_algebraMap_of_charP_two {L : Type 
       have : Algebra.IsQuadraticExtension M N := ⟨hN⟩
       have : CharP N 2 := charP_of_injective_algebraMap (algebraMap M N).injective 2
       have hlt : Module.finrank N L < n := by
-        have hmul := Module.finrank_mul_finrank M N L
-        rw [hN, hn] at hmul
+        have hmul := Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank M N L
         have := Module.finrank_pos (R := N) (M := L)
         omega
       have := ih _ hlt N (hg.map _)
