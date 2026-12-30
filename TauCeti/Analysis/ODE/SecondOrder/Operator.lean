@@ -19,13 +19,15 @@ This file gives its linearity, constant and exponential evaluation rules, its in
 local equality of the solution (`Filter.EventuallyEq.bvpOperator_eq`), exponential
 change of variable, and the derivative of `u''` for a solution of `ε u'' + a u' + b u = f`
 (`TauCeti.hasDerivAt_iteratedDeriv_two_of_bvpOperator_eventuallyEq`), used in comparison
-principles and boundary-layer estimates.
+principles and boundary-layer estimates. A `C²` solution on `ℝ` with `ε ≠ 0` and data of class `Cⁿ`
+is of class `Cⁿ⁺²` (`TauCeti.contDiff_add_two_of_bvpOperator_eq`), and smooth for smooth data
+(`TauCeti.contDiff_infty_of_bvpOperator_eq`).
 -/
 
 public section
 
 open Set Filter
-open scoped Topology
+open scoped ContDiff Topology
 
 namespace TauCeti
 
@@ -143,5 +145,36 @@ theorem bvpOperator_exp_mul (k d : ℝ) {w : ℝ → ℝ} (x : ℝ) (hw : ContDi
     hid 2, deriv_fun_mul (he.differentiableAt (by norm_num))
       (hw.differentiableAt (by norm_num)), he']
   ring
+
+/-- **Regularity.** If `ε ≠ 0` and `a`, `b`, `f` are of class `Cⁿ`, then a `C²` solution of
+`ε u'' + a u' + b u = f` on `ℝ` is of class `Cⁿ⁺²`. -/
+theorem contDiff_add_two_of_bvpOperator_eq {f : ℝ → ℝ} {n : ℕ} (hε : ε ≠ 0) (ha : ContDiff ℝ n a)
+    (hb : ContDiff ℝ n b) (hf : ContDiff ℝ n f) (hu : ContDiff ℝ 2 u)
+    (h : ∀ x, bvpOperator ε a b u x = f x) : ContDiff ℝ (n + 2) u := by
+  induction n with
+  | zero => simpa using hu
+  | succ n ih =>
+    have hle : (n : WithTop ℕ∞) ≤ (n + 1 : ℕ) := by exact_mod_cast n.le_succ
+    have hu2 := ih (ha.of_le hle) (hb.of_le hle) (hf.of_le hle)
+    have hu1 : ContDiff ℝ (n + 1 : ℕ) (deriv u) :=
+      ContDiff.deriv' (by rw [Nat.cast_succ, add_assoc, one_add_one_eq_two]; exact hu2)
+    have heq : deriv (deriv u) = fun x ↦ (f x - a x * deriv u x - b x * u x) / ε := by
+      funext x
+      rw [← h x, bvpOperator_def, iteratedDeriv_succ, iteratedDeriv_one]
+      field_simp
+      ring
+    have hu' : ContDiff ℝ ((n + 1 : ℕ) + 1) (deriv u) := contDiff_succ_iff_deriv.2
+      ⟨hu.differentiable_deriv_two, by simp, heq ▸ ((hf.sub (ha.mul hu1)).sub (hb.mul
+        (hu2.of_le (by push_cast; gcongr; exact one_le_two)))).div_const ε⟩
+    rw [← one_add_one_eq_two, ← add_assoc]
+    exact contDiff_succ_iff_deriv.2 ⟨hu.differentiable two_ne_zero, by simp, hu'⟩
+
+/-- A `C²` solution of `ε u'' + a u' + b u = f` on `ℝ` with `ε ≠ 0` and smooth `a`, `b`, `f` is
+smooth. -/
+theorem contDiff_infty_of_bvpOperator_eq {f : ℝ → ℝ} (hε : ε ≠ 0) (ha : ContDiff ℝ ∞ a)
+    (hb : ContDiff ℝ ∞ b) (hf : ContDiff ℝ ∞ f) (hu : ContDiff ℝ 2 u)
+    (h : ∀ x, bvpOperator ε a b u x = f x) : ContDiff ℝ ∞ u := by
+  rw [contDiff_infty] at ha hb hf ⊢
+  exact fun n ↦ (contDiff_add_two_of_bvpOperator_eq hε (ha n) (hb n) (hf n) hu h).of_le le_self_add
 
 end TauCeti
