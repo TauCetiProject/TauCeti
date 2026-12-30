@@ -14,8 +14,8 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -99,12 +99,19 @@ theorem ModShortExact.uliftCoeff {G : C ⥤ AddCommGrpCat.{w}} {a : S}
     ModShortExact (Φ := Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a
       ((Functor.uliftCoeff.{w'} C).map q) := by
   obtain ⟨hzero, hexact⟩ := (modShortExact_iff a q).mp h
-  let T := (ShortComplex.mk (Functor.moduleScalarAction Φ a).asHom q hzero).map
-    (Functor.uliftCoeff.{w'} C)
-  apply (modShortExact_iff _ _).mpr
-  -- The rewrite uses the common source of the lifted reductions (uliftCoeff_obj_moduleCoeff).
-  erw [← Functor.uliftCoeff_map_moduleScalarAction Φ a]
-  exact ⟨T.zero, hexact.map_of_exact (Functor.uliftCoeff.{w'} C)⟩
+  -- The lifted sequence, with the lift of the scalar map as its first map. `ShortComplex.map` is
+  -- defined as the short complex of the two mapped morphisms, so `map_of_exact` applies.
+  have hlift : ∃ zero_comp :
+      (Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom ≫
+        (Functor.uliftCoeff.{w'} C).map q = 0,
+      (ShortComplex.mk ((Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom)
+        ((Functor.uliftCoeff.{w'} C).map q) zero_comp).ShortExact :=
+    ⟨by rw [← CategoryTheory.Functor.map_comp, hzero, CategoryTheory.Functor.map_zero],
+      hexact.map_of_exact (Functor.uliftCoeff.{w'} C)⟩
+  rw [Functor.uliftCoeff_map_moduleScalarAction Φ a] at hlift
+  -- `hlift` is typed over `(uliftCoeff C).obj (moduleCoeff Φ)`, which is the source
+  -- `moduleCoeff (Φ ⋙ ModuleCat.uliftFunctor S)` of the goal by definition.
+  exact (modShortExact_iff _ _).mpr hlift
 
 /-- If every `Φ A` is `b`-torsion-free and `q` is a reduction modulo `b` at every `A`, then
 `0 → Φ → Φ → G → 0` is short exact, the first map being multiplication by `b`.
