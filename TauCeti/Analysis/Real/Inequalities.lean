@@ -115,4 +115,31 @@ theorem exists_le_mul_iff_exists_sq_le_mul_sq {α : Type*} {f g : α → ℝ} (h
   · rw [← sqrt_sq (hf x), ← sqrt_sq (hg x), ← sqrt_mul' K (sq_nonneg _)]
     exact sqrt_le_sqrt (hK x)
 
+/-- The two-point problem on distances. If `D`, `a`, `b` satisfy the triangle inequalities, then
+`t (1 - t) D² ≤ (1 - t) a² + t b²` for `t` outside `[0, 1]`, and equality holds only for
+`a = |t| D` and `b = |1 - t| D`. -/
+theorem mul_one_sub_mul_sq_le_of_triangle_of_notMem_Icc {a b D t : ℝ}
+    (h₁ : D ≤ a + b) (h₂ : a ≤ D + b) (h₃ : b ≤ D + a) (ht : t ∉ Set.Icc (0 : ℝ) 1) :
+    t * (1 - t) * D ^ 2 ≤ (1 - t) * a ^ 2 + t * b ^ 2 ∧
+      ((1 - t) * a ^ 2 + t * b ^ 2 ≤ t * (1 - t) * D ^ 2 → a = |t| * D ∧ b = |1 - t| * D) := by
+  -- Exchanging `a` and `b` replaces `t` by `1 - t`.
+  wlog hneg : t < 0 generalizing a b t
+  · have hpos : 1 < t := lt_of_not_ge fun h ↦ ht ⟨le_of_not_gt hneg, h⟩
+    have hsub := sub_neg.mpr hpos
+    obtain ⟨h, h'⟩ := this (by linarith) h₃ h₂ (t := 1 - t) (fun h ↦ hsub.not_ge h.1) hsub
+    rw [sub_sub_cancel] at h h'
+    exact ⟨by linarith, fun hle ↦ (h' (by linarith)).symm⟩
+  have ha : 0 ≤ a := by linarith
+  have hb : 0 ≤ b := by linarith
+  have hD : 0 ≤ D := by linarith
+  have hsq : 0 ≤ -t * ((D + a) ^ 2 - b ^ 2) :=
+    mul_nonneg (by linarith) (sub_nonneg.2 (pow_le_pow_left₀ hb h₃ 2))
+  refine ⟨by linarith [sq_nonneg (a + t * D)], fun h ↦ ?_⟩
+  have ha' : a + t * D = 0 :=
+    pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
+  have hb' : b = D + a := (pow_left_inj₀ hb (by positivity) two_ne_zero).1 <|
+    le_antisymm (pow_le_pow_left₀ hb h₃ 2) (by nlinarith [sq_nonneg (a + t * D)])
+  rw [abs_of_neg hneg, abs_of_pos (by linarith)]
+  exact ⟨by linarith, by linarith⟩
+
 end Real

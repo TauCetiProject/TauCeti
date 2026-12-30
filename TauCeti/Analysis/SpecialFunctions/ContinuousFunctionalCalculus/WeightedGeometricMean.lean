@@ -83,17 +83,10 @@ theorem wgm_symm (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
 `a #ₜ (a #ₛ b) = a #_(s t) b` for strictly positive `a` and `b` and all real `s` and `t`. -/
 theorem wgm_wgm (s t : ℝ) {a b : A} (ha : IsStrictlyPositive a) (hb : IsStrictlyPositive b) :
     wgm t a (wgm s a b) = wgm (s * t) a b := by
-  have hs := spectrum_conjSqrt_ringInverse_subset_Ioi ha hb
-  have hcomp := cfc_comp' (fun x : ℝ ↦ x ^ t) (fun x : ℝ ↦ x ^ s) (conjSqrt a⁻¹ʳ b)
-    (by
-      rintro _ ⟨x, hx, rfl⟩
-      exact (Real.continuousAt_rpow_const _ t
-        (.inl (Real.rpow_pos_of_pos (hs hx) s).ne')).continuousWithinAt)
-    (fun x hx ↦ (Real.continuousAt_rpow_const x s (.inl (ne_of_gt (hs hx)))).continuousWithinAt)
-    (isStrictlyPositive_conjSqrt_ringInverse ha hb).isSelfAdjoint
-  rw [wgm_def s, opMean_def, wgm_def, opMean_def, conjSqrt_ringInverse_conjSqrt a _ ha, ← hcomp,
-    ← opMean_def, wgm_def]
-  exact opMean_congr_of_isStrictlyPositive (fun x hx ↦ (Real.rpow_mul (le_of_lt hx) s t).symm) ha hb
+  have hc := isStrictlyPositive_conjSqrt_ringInverse ha hb
+  simp only [wgm_def, opMean_def, conjSqrt_ringInverse_conjSqrt a _ ha]
+  rw [← rpow_eq_cfc_real hc.nonneg, ← rpow_eq_cfc_real rpow_nonneg,
+    rpow_rpow _ s t hc, rpow_eq_cfc_real hc.nonneg]
 
 /-- The weighted geometric mean of the totalized inverses equals the inverse of the mean.
 The second argument can be singular. -/
