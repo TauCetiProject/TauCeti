@@ -9,7 +9,10 @@ public import TauCeti.FieldTheory.FunctionField.Differential.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Hermitian.WeierstrassGaps
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.FunctionField.Automorphism.WeierstrassGaps
+import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
 # The automorphism orbit of the place at infinity of a Hermitian function field
@@ -81,12 +84,9 @@ theorem encard_setOf_pow_eq_self_and_pow_add_self_eq_pow_le {R : Type*} [CommRin
   have hA : (X ^ q ^ 2 - X : R[X]).natDegree = q ^ 2 := natDegree_X_pow_sub_X hq2
   have hA0 : (X ^ q ^ 2 - X : R[X]) ≠ 0 := X_pow_sub_X_ne_zero hq2
   have hB (c : R) : (X ^ q + X - C c : R[X]).natDegree = q := by
-    rw [add_sub_assoc, natDegree_add_eq_left_of_natDegree_lt] <;>
-      simp [hq]
-  have hB0 (c : R) : (X ^ q + X - C c : R[X]) ≠ 0 := fun h0 ↦ by
-    have := hB c
-    rw [h0, natDegree_zero] at this
-    omega
+    simpa [sub_eq_add_neg] using natDegree_X_pow_add_C_mul_X_add_C (1 : R) (-c) hq
+  have hB0 (c : R) : (X ^ q + X - C c : R[X]) ≠ 0 :=
+    ne_zero_of_natDegree_gt (n := 0) (by rw [hB c]; omega)
   let A := (X ^ q ^ 2 - X : R[X]).roots.toFinset
   let B (a : R) := ((X ^ q + X - C (a ^ (q + 1)) : R[X]).roots.toFinset).image (Prod.mk a)
   calc {u : R × R | u.1 ^ q ^ 2 = u.1 ∧ u.2 ^ q + u.2 = u.1 ^ (q + 1)}.encard
@@ -133,17 +133,10 @@ theorem pow_add_self_eq_pow_succ {Q : Place K F} {a b : K} (hxQ : 0 ≤ Q.ord x)
     refine Valuation.map_add_lt _ ?_ hb
     rw [map_pow]
     exact pow_lt_one₀ zero_le hb hn
-  · have e : y ^ p ^ n + y - algebraMap K F (a ^ (p ^ n + 1)) =
-        (x - algebraMap K F a) ^ p ^ n * x +
-          algebraMap K F (a ^ p ^ n) * (x - algebraMap K F a) := by
-      rw [h.equation, sub_pow_expChar_pow, map_pow, map_pow]; ring
-    rw [e]
-    refine Valuation.map_add_lt _ ?_ ?_
-    · rw [map_mul, map_pow]
-      exact lt_of_le_of_lt (mul_le_of_le_one_right' hx1) (pow_lt_one₀ zero_le ha hn)
-    · rw [map_mul]
-      exact lt_of_le_of_lt (mul_le_of_le_one_left' ((Q.mem_integers_iff).mp
-        (Q.algebraMap_mem_integers _))) ha
+  · rw [h.equation, map_pow]
+    refine lt_of_le_of_lt (Q.valuation.map_pow_sub_pow_le hx1
+      (Q.mem_integers_iff.mp (Q.algebraMap_mem_integers a)) (p ^ n + 1)) ?_
+    simpa using ha
 
 omit h in
 /-- **The tangent equation**: if `(a, b)` lies on `Y ^ q + Y = X ^ (q + 1)` and so do `x, y`, then
@@ -261,21 +254,17 @@ private theorem false_of_coeff_le_ord (hq : 1 < q) {P : Place K F} (hP : P.ord x
       h.degree_eq_one_of_ord_x_neg hq hP, hQ, hR])] at hmem
   exact hT0 ((Submodule.mem_bot K).mp hmem)
 
-/-- **The tangent has at most `q + 1` zeros at a rational place**. -/
+/-- **The tangent has at most `q + 1` zeros at a place**: the effective divisor
+`div T + (q + 1) P_∞` has degree `q + 1`. -/
 private theorem ord_le_of_ne_zero (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0)
     {a b c : K} (hT0 : y - algebraMap K F b - algebraMap K F c * (x - algebraMap K F a) ≠ 0)
-    {Q : Place K F} (hQP : Q ≠ P) (hQ : Q.degree = 1) :
+    {Q : Place K F} (hQP : Q ≠ P) :
     Q.ord (y - algebraMap K F b - algebraMap K F c * (x - algebraMap K F a)) ≤ (q : ℤ) + 1 := by
-  have hTR := ((mem_riemannRochSpace_zsmul_ofPoint_iff hT0).mp
-    (h.sub_sub_mul_sub_mem_riemannRochSpace hq hP a b c)).2
-  by_contra! hlt
-  refine h.false_of_coeff_le_ord hq hP hT0 hQP hQP hQ hQ fun S hSP ↦ ?_
-  simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_zsmul]
-  rcases eq_or_ne S Q with rfl | hSQ
-  · rw [WeilDivisor.coeff_ofPoint_self]
-    omega
-  · rw [WeilDivisor.coeff_ofPoint_of_ne hSQ]
-    simpa using hTR S hSP
+  have hD := (mem_riemannRochSpace_units_iff h.isFunctionField (z := Units.mk0 _ hT0)).mp
+    (h.sub_sub_mul_sub_mem_riemannRochSpace hq hP a b c)
+  simpa [Divisor.degree_add, Divisor.degree_zsmul, Divisor.degree_ofPoint,
+    h.degree_eq_one_of_ord_x_neg hq hP, WeilDivisor.coeff_ofPoint_of_ne hQP] using
+    Divisor.coeff_le_degree h.isFunctionField hD Q
 
 end Membership
 
@@ -283,13 +272,6 @@ section Orbit
 
 variable {p n : ℕ} [ExpChar K p] {x y : F} (h : IsHermitianCoordinates K (p ^ n) x y)
 include h
-
-omit h in
-private theorem natCast_pow_eq_zero (hq : 1 < p ^ n) : ((p ^ n : ℕ) : K) = 0 := by
-  rcases ‹ExpChar K p› with _ | ⟨hp⟩
-  · simp at hq
-  · have hn : n ≠ 0 := by rintro rfl; simp at hq
-    rw [Nat.cast_pow, CharP.cast_eq_zero, zero_pow hn]
 
 /-- The tangent at a point of the affine curve is nonzero. -/
 private theorem tangent_ne_zero {a b : K} (hab : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
@@ -301,7 +283,8 @@ private theorem tangent_ne_zero {a b : K} (hab : b ^ p ^ n + b = a ^ (p ^ n + 1)
     hTid.symm
 
 /-- At a place `Q` with `x(Q) = a` and `y(Q) = b`, the tangent `T` has order
-`q · ord_Q (x - a) + ord_Q (x - a ^ (q ^ 2))`, because `T ^ (q - 1) + 1` is a unit at `Q`. -/
+`q · ord_Q (x - a) + ord_Q (x - a ^ (q ^ 2))`, because `T` vanishes at `Q` and so
+`ord_Q (T ^ q + T) = ord_Q T`. -/
 private theorem ord_tangent_eq (hq : 1 < p ^ n) {Q : Place K F} {a b : K} (hxQ : 0 ≤ Q.ord x)
     (ha : Q.valuation (x - algebraMap K F a) < 1) (hb : Q.valuation (y - algebraMap K F b) < 1) :
     Q.ord (y - algebraMap K F b - algebraMap K F (a ^ p ^ n) * (x - algebraMap K F a)) =
@@ -317,16 +300,13 @@ private theorem ord_tangent_eq (hq : 1 < p ^ n) {Q : Place K F} {a b : K} (hxQ :
     rw [map_mul]
     exact lt_of_le_of_lt (mul_le_of_le_one_left' ((Q.mem_integers_iff).mp
       (Q.algebraMap_mem_integers _))) ha
-  have hfac : T ^ q + T = T * (T ^ (q - 1) + 1) := by
-    rw [mul_add, mul_one, ← pow_succ', Nat.sub_add_cancel hq.le]
-  have hRHS : (x - algebraMap K F a) ^ q * (x - algebraMap K F (a ^ q ^ 2)) ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ (h.sub_algebraMap_ne_zero a)) (h.sub_algebraMap_ne_zero _)
-  have hU0 : T ^ (q - 1) + 1 ≠ 0 := fun hU ↦ hRHS (by rw [← hTid, hfac, hU, mul_zero])
-  have hU : Q.ord (T ^ (q - 1) + 1) = 0 :=
-    Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 (by
-      simpa using pow_lt_one₀ zero_le hTv (by omega : q - 1 ≠ 0))
+  have hTpos : 0 < Q.ord T := (Q.valuation_lt_one_iff_ord_pos hT0).mp hTv
+  have hlt : Q.ord T < Q.ord (T ^ q) := by
+    have : (2 : ℤ) ≤ q := by exact_mod_cast hq
+    rw [Q.ord_pow]
+    nlinarith
   have := congrArg Q.ord hTid
-  rwa [hfac, Q.ord_mul hT0 hU0, hU, add_zero,
+  rwa [Q.ord_add_eq_min_of_ord_ne (pow_ne_zero _ hT0) hT0 hlt.ne', min_eq_right hlt.le,
     Q.ord_mul (pow_ne_zero _ (h.sub_algebraMap_ne_zero a)) (h.sub_algebraMap_ne_zero _),
     Q.ord_pow] at this
 
@@ -349,7 +329,8 @@ private theorem ord_tangent_ne_of_mem_orbit (hq : 3 ≤ p ^ n) {P : Place K F} (
     (h.sub_sub_mul_sub_mem_riemannRochSpace hq1 hP a b (a ^ q))
   -- the canonical divisors `(q - 2)(q + 1) P` and `(q - 2)(q + 1) Q` differ by `div z`
   set m : ℤ := ((q : ℤ) - 2) * (q + 1) with hmdef
-  have hcanP := h.divisorClass_zsmul_ofPoint_eq_canonicalClass hq1 (natCast_pow_eq_zero hq1) hP
+  have hcanP :=
+    h.divisorClass_zsmul_ofPoint_eq_canonicalClass hq1 (natCast_pow_expChar_eq_zero hq1) hP
   have hcanQ : (Place.orderSystem hF).divisorClass (m • WeilDivisor.ofPoint (σ • P)) =
       canonicalClass hF (h.isIntegrallyClosedIn hq1) := by
     rw [← WeilDivisor.smul_ofPoint, smul_comm, ← Divisor.smul_divisorClass, hcanP,
@@ -379,7 +360,7 @@ private theorem ord_tangent_ne_of_mem_orbit (hq : 3 ≤ p ^ n) {P : Place K F} (
     · simp [WeilDivisor.coeff_ofPoint_of_ne hRP, WeilDivisor.coeff_ofPoint_of_ne hRQ]
       nlinarith [hTR R hRP]
   rw [Place.isPoleNumber_smul_iff,
-    h.isPoleNumber_iff_mem_closure_of_ord_x_neg hq1 (natCast_pow_eq_zero hq1) hP,
+    h.isPoleNumber_iff_mem_closure_of_ord_x_neg hq1 (natCast_pow_expChar_eq_zero hq1) hP,
     AddSubmonoid.mem_closure_pair] at hpole
   obtain ⟨i, j, hij⟩ := hpole
   simp only [smul_eq_mul] at hij
@@ -396,12 +377,9 @@ private theorem pow_pow_sq_eq_self_and_ord_eq_of_mem_orbit (hq : 3 ≤ p ^ n) {P
         (p ^ n : ℕ) + 1 := by
   have hq1 : 1 < p ^ n := by omega
   have hxQ := h.ord_x_nonneg_of_ne hq1 hP hQP
-  have hQdeg : Q.degree = 1 := by
-    obtain ⟨σ, rfl⟩ := MulAction.mem_orbit_iff.mp hQ
-    rw [Place.degree_smul, h.degree_eq_one_of_ord_x_neg hq1 hP]
   have hab := h.pow_add_self_eq_pow_succ hxQ ha hb
   have hord := h.ord_tangent_eq hq1 hxQ ha hb
-  have hle := h.ord_le_of_ne_zero hq1 hP (h.tangent_ne_zero hab) hQP hQdeg
+  have hle := h.ord_le_of_ne_zero hq1 hP (h.tangent_ne_zero hab) hQP
   have hne := h.ord_tangent_ne_of_mem_orbit hq hP hQ hQP hab
   have hm : 0 < Q.ord (x - algebraMap K F a) :=
     (Q.valuation_lt_one_iff_ord_pos (h.sub_algebraMap_ne_zero a)).mp ha
