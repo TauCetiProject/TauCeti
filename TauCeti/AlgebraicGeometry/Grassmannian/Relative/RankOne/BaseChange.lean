@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Pullback
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.UniversalQuotient
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 
 /-!
 # Base change of the identification of `G(1, F)` with `P(F)`
@@ -74,7 +74,7 @@ theorem projectiveBundlePullbackHom_grassmannianOneIso_inv :
     projectiveBundle.pullbackHom g F ≫ (Modules.grassmannianOneIso F.obj).inv =
       (Modules.grassmannianOneIso ((QuasicoherentSheaf.pullback g).obj F).obj).inv ≫
         Modules.Hom.grassmannianPullbackHom (f := g) (E := F.obj)
-          (F := ((QuasicoherentSheaf.pullback g).obj F).obj)
+          (F := (QuasicoherentSheaf.toModules Y).obj ((QuasicoherentSheaf.pullback g).obj F))
           ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv 1 := by
   -- The tautological quotient of `P(g^* F)`, read as a quotient of the pullback of `F` along
   -- `P(g^* F) ⟶ Y ⟶ X`, is an epimorphism.
@@ -98,7 +98,8 @@ theorem projectiveBundlePullbackHom_grassmannianOneIso_inv :
   -- `rw` does not find the pattern of `grassmannianClassifyingHom_grassmannianPullbackHom` in
   -- the goal, whose terms mix `Y.Modules` with `SheafOfModules Y.ringCatSheaf`, so this step
   -- goes through `Eq.trans`.
-  refine Eq.trans ?_ (Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom _ _ _).symm
+  refine Eq.trans ?_ (Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom
+    (F := (QuasicoherentSheaf.toModules Y).obj ((QuasicoherentSheaf.pullback g).obj F)) _ _ _).symm
   exact Modules.Hom.comp_grassmannianOneIso_inv _ _ _ (projectiveBundle.pullbackHom_projection g F)
     (projectiveBundle.pullbackHomTwistingSheafIso g F 1)
     (by rw [projectiveBundle.pullbackHomTwistingSheafIso_hom]
@@ -109,7 +110,7 @@ is `G(1, g^* F) ≅ P(g^* F) ⟶ P(F)`. -/
 @[reassoc]
 theorem grassmannianPullbackHom_grassmannianOneIso_hom :
     Modules.Hom.grassmannianPullbackHom (f := g) (E := F.obj)
-          (F := ((QuasicoherentSheaf.pullback g).obj F).obj)
+          (F := (QuasicoherentSheaf.toModules Y).obj ((QuasicoherentSheaf.pullback g).obj F))
           ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv 1 ≫
         (Modules.grassmannianOneIso F.obj).hom =
       (Modules.grassmannianOneIso ((QuasicoherentSheaf.pullback g).obj F).obj).hom ≫
@@ -145,7 +146,8 @@ theorem Hom.comp_projectiveBundlePullbackHom_grassmannianOneIso_inv :
     reassoc_of% h]
   -- As in `Scheme.Hom.projectiveBundlePullbackHom_grassmannianOneIso_inv`, `rw` does not find
   -- this pattern because of the `Y.Modules` and `SheafOfModules Y.ringCatSheaf` mismatch.
-  exact Hom.grassmannianClassifyingHom_grassmannianPullbackHom _ _ _
+  exact Hom.grassmannianClassifyingHom_grassmannianPullbackHom
+    (F := (QuasicoherentSheaf.toModules Y).obj ((QuasicoherentSheaf.pullback g).obj F)) _ _ _
 
 /-- **The comparison of `𝒪(1)` with the classified quotient commutes with base change.** In the
 situation of `Hom.comp_projectiveBundlePullbackHom_grassmannianOneIso_inv`, the identification

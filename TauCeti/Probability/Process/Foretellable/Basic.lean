@@ -57,6 +57,8 @@ foretellable time `τ` is predictable: the stochastic interval `[[τ, ∞[[` is 
   a foretellable time is predictable.
 * `TauCeti.IsAnnouncingSequence.isForetellable`: a time on `ℝ≥0` with a pointwise announcing
   sequence is foretellable.
+* `MeasureTheory.IsPredictableTime.isForetellable_nat`: on `ℕ`, every predictable time is
+  foretellable.
 
 ## References
 
@@ -291,5 +293,12 @@ theorem IsAnnouncingSequence.isForetellable (h : IsAnnouncingSequence 𝓕 σ τ
     .of_forall (isAnnouncingSequence_iff_announces.1 h).2⟩
 
 end NNReal
+
+/-- **On `ℕ`, every predictable time is foretellable**, for every measure: `τ` is announced by the
+stopping times `min (τ - 1) n`. -/
+theorem _root_.MeasureTheory.IsPredictableTime.isForetellable_nat {𝓕 : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsPredictableTime 𝓕 τ) : IsForetellable 𝓕 τ P :=
+  ⟨hτ.isStoppingTime, fun n ω ↦ min (τ ω - 1) (WithTop.some n), hτ.isStoppingTime_min_sub_one,
+    .of_forall fun ω ↦ announces_min_sub_one (τ ω)⟩
 
 end TauCeti

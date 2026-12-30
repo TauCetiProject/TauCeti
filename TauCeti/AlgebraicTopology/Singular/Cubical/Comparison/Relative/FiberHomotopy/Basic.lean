@@ -17,7 +17,10 @@ closedness or cofibration assumption on that subset is needed: the inverse homot
 stay over the base and hence preserve its preimage.
 
 The maps are the relative chain maps of the specified maps of total spaces. This is
-useful for relative cell comparisons in a fibrewise homotopy trivialization.
+useful for relative cell comparisons in a fibrewise homotopy trivialization: a map of pairs
+`F × (D, S) ⟶ (T, q⁻¹(S))` whose map of total spaces is a fibre homotopy equivalence from the
+projection `F × D → D` to `q` induces isomorphisms on relative cubical homology
+(`TauCeti.FiberHomotopyEquiv.isIso_homologyMap_cubicalChainComplexMap_of_fst_eq`).
 -/
 
 public noncomputable section
@@ -89,5 +92,34 @@ theorem relativeCubicalChainHomotopyEquiv_inv_f_cubicalChainOfCube {n : ℕ}
         (Φ.invFun.comp σ) := by
   simpa only [relativeCubicalChainHomotopyEquiv_hom, relativeCubicalChainHomotopyEquiv_inv,
     symm_toFun] using Φ.symm.relativeCubicalChainHomotopyEquiv_hom_f_cubicalChainOfCube S R σ
+
+section Trivialization
+
+variable {F D T : Type u} [TopologicalSpace F] [TopologicalSpace D] [TopologicalSpace T]
+
+/-- **A fibrewise trivialization computes relative homology.** A map of pairs
+`F × (D, S) ⟶ (T, q⁻¹(S))` whose map of total spaces is a fibre homotopy equivalence `φ` over `D`,
+from the projection `F × D → D` to `q`, induces isomorphisms on relative cubical homology. -/
+theorem isIso_homologyMap_cubicalChainComplexMap_of_fst_eq {q : TopCat.of T ⟶ TopCat.of D}
+    (φ : FiberHomotopyEquiv (ContinuousMap.snd : C(F × D, D)) q.hom) (S : Set D)
+    (Φ : (TopPair.ofSubset (X := TopCat.of D) S).prodLeft (TopCat.of F) ⟶
+      TopPair.ofSubset (q ⁻¹' S))
+    (hΦ : ∀ z : F × D, TopPair.Hom.fst Φ z = φ.toFun z) (k : Type u) [Ring k] (n : ℕ) :
+    IsIso (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k Φ) n) := by
+  have h : Φ = (TopPair.ofSubsetProdLeftIso (Y := TopCat.of D) S (TopCat.of F)).hom ≫
+      φ.preimagePairMap S :=
+    TopPair.hom_ext_of_fst _ <| by
+      ext1 z
+      rw [TopPair.Hom.fst_comp, FiberHomotopyEquiv.preimagePairMap_fst]
+      exact (hΦ z).trans (congrArg φ.toFun
+        (TopPair.ofSubsetProdLeftIso_hom_fst_apply (Y := TopCat.of D) S (TopCat.of F) z)).symm
+  rw [h, TopPair.cubicalChainComplexMap_comp, HomologicalComplex.homologyMap_comp]
+  have : IsIso (HomologicalComplex.homologyMap
+      (TopPair.cubicalChainComplexMap k (φ.preimagePairMap S)) n) := by
+    rw [← FiberHomotopyEquiv.relativeCubicalChainHomotopyEquiv_hom]
+    infer_instance
+  infer_instance
+
+end Trivialization
 
 end TauCeti.FiberHomotopyEquiv

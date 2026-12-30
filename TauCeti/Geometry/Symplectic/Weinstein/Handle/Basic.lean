@@ -55,6 +55,8 @@ the inequality also makes the zero hyperbolic.
   Math. Soc. 37 (2024), arXiv:1809.03427, §5.2 (Weinstein handles).
 * K. Cieliebak, Y. Eliashberg, *From Stein to Weinstein and Back*, AMS Colloquium Publications 59,
   2012, Chapter 11.
+* K. Cieliebak, Y. Eliashberg, *Flexible Weinstein manifolds*, arXiv:1305.1635, §3.1
+  (gradient-like vector fields).
 -/
 
 public section
@@ -72,7 +74,15 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 `p`, for the Riemannian metric of the `Bundle.RiemannianBundle` instance: some function `φ`, smooth
 at `p` and with a nondegenerate critical point of index `k` there, satisfies
 `dφ(Z) ≥ δ (|Z|² + |dφ|²)` near `p` for some `δ > 0`, with `|dφ|` the dual norm. So `p` is a zero of
-`Z` (`TauCeti.IsWeinsteinHandleAt.eq_zero`). The metric is not assumed continuous. -/
+`Z` (`TauCeti.IsWeinsteinHandleAt.eq_zero`).
+
+The metric is not assumed continuous, and without continuity the zero of `Z` can be degenerate. On
+the plane with `σ = dx ∧ dy`, the field `Z = (x - 6xy², 2y³)` satisfies the inequality near `0` for
+`φ = x² + y²` and some metric that is not continuous, although the derivative of `Z` at `0` kills
+`∂_y`. The Weinstein handles of the literature (Ganatra–Pardon–Shende, §5.2, with the gradient-like
+condition of Cieliebak–Eliashberg for some Riemannian metric, understood to be smooth) are the case
+of a continuous metric, for which the zero is nondegenerate on a finite-dimensional manifold without
+boundary. Results that need hyperbolic zeros assume `IsContinuousRiemannianBundle`. -/
 structure IsWeinsteinHandleAt (σ : SmoothTwoForm I M) (α : SmoothForm I M ℝ 1)
     (Z : (x : M) → TangentSpace I x) (p : M) (k : ℕ) : Prop where
   /-- The two-form is nondegenerate. -/

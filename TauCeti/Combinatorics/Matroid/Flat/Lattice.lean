@@ -62,6 +62,8 @@ its lattice of flats.
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
   `Matroid.Flat.coe_iSup` describing its operations.
+* `Matroid.Flat.mem_Ioo_bot_top_iff`: the flats strictly between the least and the greatest one are
+  those other than `M.loops` and `M.E`.
 * `Matroid.Flat.covBy_iff`: `F ⋖ G` if and only if `G` is the closure of `insert e F` for some
   `e ∈ M.E \ F`.
 * `Matroid.Flat.instIsUpperModularLattice`: the lattice of flats is upper semimodular.
@@ -82,6 +84,7 @@ its lattice of flats.
   only flat of rank zero, and the rank is subadditive on joins.
 * `Matroid.Flat.exists_isNonloop_forall_notMem`: a flat `G ≠ ⊥` has a nonloop lying in no flat of
   a given finite chain strictly below `G`.
+* `Matroid.Flat.bot_eq_top_iff`: the lattice of flats is trivial exactly in rank zero.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
   and the ranks read as natural numbers add up on a join whenever the extended ranks do.
@@ -390,6 +393,10 @@ lemma covBy_iff_le_and_eRk_eq {F G : M.Flat} (hF : M.IsRkFinite F) :
 lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
   rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
 
+/-- The flat of loops is the whole ground set exactly when the matroid has rank zero. -/
+lemma bot_eq_top_iff : (⊥ : M.Flat) = ⊤ ↔ M.eRank = 0 := by
+  rw [eq_comm, ← eRk_eq_zero_iff, coe_top, eRk_ground]
+
 /-- The rank of the join of two flats is at most the sum of their ranks. -/
 lemma eRk_sup_le_eRk_add_eRk (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by
   rw [coe_sup, eRk_closure_eq]
@@ -546,6 +553,13 @@ theorem exists_isNonloop_forall_notMem {C : Finset M.Flat}
   refine ⟨i, hiG, isNonloop_of_not_isLoop (G.coe_subset_ground hiG) fun hi ↦ ?_,
     fun F hF hFG hiF ↦ hig (hg (Set.mem_insert_of_mem _ ⟨hF, hFG⟩) hiF)⟩
   exact hig (hg (Set.mem_insert _ _) (mem_bot.2 hi))
+
+/-- A flat lies strictly between the least and the greatest flat exactly when its underlying set is
+neither the set of loops nor the ground set. -/
+lemma mem_Ioo_bot_top_iff [LocallyFiniteOrder M.Flat] {F : M.Flat} :
+    F ∈ Finset.Ioo (⊥ : M.Flat) ⊤ ↔ (F : Set α) ≠ M.loops ∧ (F : Set α) ≠ M.E := by
+  simp only [Finset.mem_Ioo, bot_lt_iff_ne_bot, lt_top_iff_ne_top, ← coe_bot, ← coe_top, ne_eq,
+    SetLike.coe_set_eq]
 
 end Flat
 

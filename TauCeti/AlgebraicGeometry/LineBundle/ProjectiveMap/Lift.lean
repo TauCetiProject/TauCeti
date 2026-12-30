@@ -33,9 +33,6 @@ morphism of schemes that respects the two line bundles.
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_comp_projectiveMap_eq_of_dense`:
   the morphism `ψ`, from a dense family of pairs of points with common homogeneous coordinates.
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_projectiveMap`: the projective
-  map of the `s i` has a lift to sections from `𝒪(1)` to `L` that sends the coordinates to the
-  `s i`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_of_comp_projectiveMap_eq`: a
   morphism `ψ` whose composite with the projective map of the `s' i` is the projective map of the
   `s i` has a lift to sections that sends each `s' i` to `s i`; in particular `ψ^* L' ≅ L`.
@@ -64,17 +61,6 @@ variable {X Y : Scheme.{u}} (L : InvertibleSheaf X) (L' : InvertibleSheaf Y) {R 
   [CommRing R] {s : I → Γ(L.obj, ⊤)} {s' : I → Γ(L'.obj, ⊤)} (c : R →+* Γ(X, ⊤))
   (c' : R →+* Γ(Y, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
   (hcover' : ⨆ i, L'.obj.nonvanishingLocus (s' i) = ⊤)
-
-/-- The projective map of the sections `s i` of `L` has a lift to sections, from `𝒪(1)` to `L`,
-that sends the `i`-th coordinate to `s i`. -/
-theorem exists_isSectionLift_projectiveMap :
-    ∃ Φ, (L.projectiveMap s c hcover).IsSectionLift
-        (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1) L.obj Φ ∧
-      ∀ i, Φ (Proj.polynomialCoordinateSection (R := R) (I := I) ⊤ i) = s i :=
-  ⟨_, Scheme.Hom.isSectionLift_of_iso _ (L.projectiveMapPullbackTwistingSheafIso s c hcover),
-    fun i ↦ by
-      rw [Scheme.Hom.pullbackSectionsLE_top]
-      exact L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover i⟩
 
 /-- A morphism `ψ : X ⟶ Y` whose composite with the projective map of the sections `s' i` of `L'`
 is the projective map of the sections `s i` of `L` has a lift to sections, from `L'` to `L`, that
