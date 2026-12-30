@@ -10,11 +10,11 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -46,7 +46,8 @@ structure sheaves of the two closed subschemes, seen as modules on `Y`.
   `I.comap g`;
 * `Scheme.IdealSheafData.pullbackSheafHom`: the comparison morphism `g^* I ⟶ I.comap g`,
   characterized by `pullbackSheafHom_sheafι`, and computed on the images of sections of `I`
-  under the unit of the pullback–pushforward adjunction by `pullbackSheafHom_app_unit_app`;
+  under the unit of the pullback–pushforward adjunction by `pullbackSheafHom_app_unit_app`, and on
+  their pullbacks to smaller opens by `pullbackSheafHom_app_pullbackSectionsLE_sectionMk`;
 * `Scheme.IdealSheafData.epi_pullbackSheafHom`: the comparison is an epimorphism;
 * `Scheme.IdealSheafData.isIso_pullbackSheafHom_of_flat`: along a flat morphism the comparison is
   an isomorphism;
@@ -166,6 +167,21 @@ lemma pullbackSheafHom_app_unit_app (U : Y.Opens) (t : Γ(I.sheaf, U)) :
   exact (congrArg (fun φ ↦ Scheme.Modules.Hom.app φ (g ⁻¹ᵁ U)
     (((Scheme.Modules.pullbackPushforwardAdjunction g).unit.app I.sheaf).app U t))
       (pullbackSheafHom_sheafι I g)).trans (app_unit_app I g U t)
+
+/-- The morphism `pullbackSheafHom` sends the pullback to `V ⊆ g⁻¹ U` of the section of `I` given by
+a function `a` on `U` to the section of `I.comap g` given by the pullback of `a`. -/
+lemma pullbackSheafHom_app_pullbackSectionsLE_sectionMk {U : Y.Opens} {V : X.Opens}
+    (e : V ≤ g ⁻¹ᵁ U) {a : Γ(Y, U)} (ha : a ∈ I.sections U) :
+    (I.pullbackSheafHom g).app V (g.pullbackSectionsLE I.sheaf U V e (I.sectionMk a ha)) =
+      (I.comap g).sectionMk (g.appLE U V e a) (appLE_mem_sections_comap I g e ha) := by
+  apply (I.comap g).sheafι_app_injective
+  have hnat := (I.pullbackSheafHom g).mapPresheaf.naturality_apply (homOfLE e).op
+    (((Scheme.Modules.pullbackPushforwardAdjunction g).unit.app I.sheaf).app U (I.sectionMk a ha))
+  simp only [Scheme.Modules.mapPresheaf_app, Opposite.unop_op] at hnat
+  rw [Scheme.Hom.pullbackSectionsLE_apply, Scheme.Hom.pullbackSections_apply, hnat, sheafι_app_map,
+    pullbackSheafHom_app_unit_app, sheafι_app_sectionMk, sheafι_app_sectionMk, sheafι_app_sectionMk]
+  -- Restricting `g^♯ a` from `g ⁻¹ᵁ U` to `V` is `g.appLE U V`, by definition.
+  rfl
 
 /-- The comparison morphism `g^* I ⟶ I.comap g` is an epimorphism. Near every point, on an affine
 open `V` of `X` inside the preimage of an affine open `U` of `Y`, the ideal of `I.comap g` is

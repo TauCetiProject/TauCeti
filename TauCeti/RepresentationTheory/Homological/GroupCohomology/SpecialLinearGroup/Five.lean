@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.AdZero
 import TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
@@ -23,11 +25,13 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
-# Restriction of adjoint `H¹` of `SL₂(𝔽₅)` to subgroups of order five
+# Adjoint `H¹` of `SL₂(𝔽₅)` and restriction to subgroups of order five
 
 We prove that restriction from `SL₂(𝔽₅)` to any subgroup of order five induces a bijection on
 first cohomology with coefficients in the trace-zero adjoint representation over a commutative
-`𝔽₅`-algebra `k`.
+`𝔽₅`-algebra `k`. This cohomology is free of rank one over `k`, with coordinate given by
+the lower-left entry of a cocycle at the upper transvection. Over a field this gives the exceptional
+nonvanishing case for the trace-zero adjoint in characteristic five.
 
 Write `U = [[1, 1], [0, 1]]` for the upper transvection. Every trace-zero matrix `V` over `k` is
 the value at `U` of some one-cocycle of `SL₂(𝔽₅)`: we prescribe values on the generators of the
@@ -42,6 +46,9 @@ since the index is `24`.
   trace-zero matrix is the value at `U` of a one-cocycle.
 * `TauCeti.SLTwoZModFive.map_subtype_bijective_of_natCard_eq_five`: restriction
   to a subgroup of order five is bijective on `H¹`.
+* `TauCeti.SLTwoZModFive.H1AdZeroLinearEquiv`: the lower-left entry identifies `H¹` with `k`.
+* `TauCeti.SLTwoZModFive.finrank_H1_adZero`: the rank is one over any nontrivial
+  coefficient ring, so the dimension is one over a field.
 
 ## References
 
@@ -230,5 +237,59 @@ theorem map_subtype_bijective_of_natCard_eq_five
     rw [congrFun (cocycles₁.coe_add (d₀₁ToCocycles₁ (Rep.of ρ) (f s)) f) u, Pi.add_apply,
       d₀₁ToCocycles₁_apply]
     simpa [ρ] using hv.symm
+
+open Rep.FiniteCyclicGroup
+
+-- Record the coordinate formula together with the equivalence so that both transport
+-- along the equality between the restricted adjoint and the adjoint of the restriction.
+private noncomputable def transvectionCoordinate :=
+  let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
+  let ρ := SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k
+  let f := (Subgroup.zpowers U).subtype
+  let g : Subgroup.zpowers U := ⟨U, Subgroup.mem_zpowers U⟩
+  show {e : H1 (Rep.of ((adZeroRepresentation ρ).comp f)) ≃ₗ[k] k //
+    ∀ c : cocycles₁ (Rep.of ((adZeroRepresentation ρ).comp f)),
+      e (H1π _ c) = (c g : Matrix (Fin 2) (Fin 2) k) 1 0} from by
+    letI : CommGroup (Subgroup.zpowers U) := IsCyclic.commGroup
+    rw [← adZeroRepresentation_comp]
+    have hg : ∀ x, x ∈ Subgroup.zpowers g := by
+      rw [← Subgroup.eq_top_iff']
+      exact Subgroup.zpowers_mk_self_eq_top U
+    have hu : (ρ.comp f) g = GeneralLinearGroup.upperRightHom 1 := by
+      simp [ρ, f, g, U, SpecialLinearGroup.mapGL_transvection_zero_one]
+    have h2 : IsUnit (2 : k) := IsUnit.ofNat_of_algebra (K := ZMod 5) (by decide)
+    have h3 : IsUnit (3 : k) := IsUnit.ofNat_of_algebra (K := ZMod 5) (by decide)
+    exact ⟨groupCohomologyAdZeroLinearEquivOdd _ g hg hu h2 h3.mem_nonZeroDivisors 1 odd_one,
+      groupCohomologyAdZeroLinearEquivOdd_H1π _ g hg hu h2 h3.mem_nonZeroDivisors⟩
+
+/-- The trace-zero adjoint first cohomology of `SL₂(𝔽₅)` is free of rank one over
+any commutative `𝔽₅`-algebra. The coordinate is the lower-left entry at the upper transvection. -/
+noncomputable def H1AdZeroLinearEquiv :
+    H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))) ≃ₗ[k] k :=
+  let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
+  (LinearEquiv.ofBijective (groupCohomology.map (Subgroup.zpowers U).subtype (𝟙 _) 1).hom
+    (map_subtype_bijective_of_natCard_eq_five k _
+      (SpecialLinearGroup.natCard_zpowers_transvection _ one_ne_zero))).trans
+    (transvectionCoordinate k).val
+
+/-- Read the coordinate of a class from any cocycle representative. -/
+@[simp]
+theorem H1AdZeroLinearEquiv_H1π (c : cocycles₁ (Rep.of (adZeroRepresentation
+    (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) :
+    H1AdZeroLinearEquiv k (H1π _ c) =
+      (c (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) :
+        Matrix (Fin 2) (Fin 2) k) 1 0 := by
+  simp only [H1AdZeroLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply]
+  rw [H1π_comp_map_apply]
+  -- The restricted cocycle at the subgroup generator evaluates to c at the transvection.
+  exact (transvectionCoordinate k).property _
+
+/-- The trace-zero adjoint first cohomology of `SL₂(𝔽₅)` has rank one over any nontrivial
+commutative `𝔽₅`-algebra. In particular, it has dimension one over a field. -/
+theorem finrank_H1_adZero [Nontrivial k] :
+    Module.finrank k (H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) = 1 :=
+  (H1AdZeroLinearEquiv k).finrank_eq.trans (Module.finrank_self k)
 
 end TauCeti.SLTwoZModFive

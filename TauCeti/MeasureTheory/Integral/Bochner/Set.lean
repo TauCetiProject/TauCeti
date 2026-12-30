@@ -86,6 +86,8 @@ their `L¹` distance.
   `s` integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
+* `MeasureTheory.Integrable.integral_sub_indicator_div_mul_eq`: pairing a scaled difference
+  of a constant and an indicator with a mean-zero function gives a scaled set integral.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
   `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
@@ -571,6 +573,19 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
 
 namespace MeasureTheory
 
+/-- Pairing a scaled difference of a constant and an indicator with an integrable function
+of integral zero gives the negative of its set integral divided by the same denominator. -/
+theorem Integrable.integral_sub_indicator_div_mul_eq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {g : α → ℝ} {s : Set α} {p d : ℝ} (hg : Integrable g μ)
+    (hmean : ∫ x, g x ∂μ = 0) (hs : MeasurableSet s) :
+    ∫ x, (p - s.indicator 1 x) / d * g x ∂μ = -(∫ x in s, g x ∂μ) / d := by
+  have hi : Integrable (fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • g x) μ := by
+    simp_rw [← indicator_smul_apply_left, one_smul]
+    exact hg.indicator hs
+  simp_rw [div_mul_eq_mul_div₀, sub_mul, Pi.one_def, ← smul_eq_mul]
+  rw [integral_div, integral_sub (hg.fun_smul p) hi, MeasureTheory.integral_smul,
+    TauCeti.integral_indicator_one_smul hs, hmean, smul_zero, zero_sub]
+
 /-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
 signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
 theorem Measure.integral_sign_sub_sub_sign_sub_div_two (μ : Measure ℝ) {a b : ℝ} (hab : a < b)
@@ -779,3 +794,13 @@ theorem ContinuousOn.setIntegral_pos_of_mem_closure_interior {α : Type*} [Topol
   refine (((hf.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi).measure_pos μ
     ⟨z, hz, hUf ⟨hzU, interior_subset hz⟩⟩).trans_le (measure_mono fun y hy ↦ ?_)
   exact ⟨ne_of_gt hy.2, interior_subset hy.1⟩
+
+/-- A nonnegative integrable function with zero set integral vanishes on the interior
+if it is continuous there and the measure is positive on nonempty open sets.
+This generalizes the vanishing step of `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`. -/
+theorem ContinuousOn.eqOn_zero_of_setIntegral_eq_zero {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] {μ : Measure α} [μ.IsOpenPosMeasure] {s : Set α} {f : α → ℝ}
+    (hf : ContinuousOn f (interior s)) (hfi : IntegrableOn f s μ)
+    (h0 : 0 ≤ᵐ[μ.restrict s] f) (h : ∫ x in s, f x ∂μ = 0) : EqOn f 0 (interior s) :=
+  Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset interior_subset
+    ((integral_eq_zero_iff_of_nonneg_ae h0 hfi).mp h)) isOpen_interior hf continuousOn_const
