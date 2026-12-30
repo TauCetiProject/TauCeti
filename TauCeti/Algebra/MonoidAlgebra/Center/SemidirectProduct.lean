@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Torsion
 public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
 
@@ -16,6 +15,10 @@ For a torsion-free abelian group `L` and a faithful action of `W` on `L`,
 `MonoidAlgebra.mem_center_semidirectProduct_iff` characterizes the centre by coefficients.
 A translation moved by `w ≠ 1` gives infinitely many conjugates of `(v, w)`, so this
 element cannot occur in the finite support of a central element.
+
+The orbit argument generalizes the proof of
+`TauCeti.infinite_setOf_isConj_semidirectProduct_slTwo_of_map_right_ne_one`
+from the action on `ℤ²` to torsion-free abelian groups.
 -/
 
 @[expose] public section
@@ -32,7 +35,7 @@ private theorem coeff_eq_zero_of_moved [IsMulTorsionFree L]
     (v : L) (w : W) {u : L} (hu : φ w u ≠ u) : x.coeff ⟨v, w⟩ = 0 := by
   by_contra hn
   let d := u / φ w u
-  have hd : d ≠ 1 := fun h => hu (div_eq_one.mp h).symm
+  have hd : d ≠ 1 := div_ne_one.mpr hu.symm
   let f (n : ℕ) : L ⋊[φ] W := ⟨v * d ^ n, w⟩
   have hf (n : ℕ) : x.coeff (f n) = x.coeff ⟨v, w⟩ := by
     have hc := hx (inl (u ^ n)) ⟨v, w⟩
@@ -60,8 +63,7 @@ theorem mem_center_semidirectProduct_iff [IsMulTorsionFree L] (hφ : Function.In
     constructor
     · intro v w hw
       obtain ⟨u, hu⟩ : ∃ u, φ w u ≠ u := by
-        by_contra! h
-        exact hw (hφ (by rw [map_one]; ext u; exact h u))
+        simpa only [MulAut.one_apply] using DFunLike.exists_ne ((map_ne_one_iff φ hφ).mpr hw)
       exact coeff_eq_zero_of_moved (fun a => hx a (Subgroup.mem_top a)) v w hu
     · intro v w
       have h := hx (inr w) (Subgroup.mem_top _) (inl v)
@@ -72,9 +74,7 @@ theorem mem_center_semidirectProduct_iff [IsMulTorsionFree L] (hφ : Function.In
     · rw [← inl_left_of_right_eq_one h, mul_inl_mul_inv_of_comm]
       exact hinv _ _
     · have hc : (a * g * a⁻¹).right ≠ 1 := by
-        intro e
-        rw [mul_right, mul_right, inv_right] at e
-        exact h (mul_eq_left.mp (mul_inv_eq_one.mp e))
+        simpa only [mul_right, inv_right, ne_eq, conj_eq_one_iff] using h
       exact (hz _ _ hc).trans (hz _ _ h).symm
 
 end MonoidAlgebra
