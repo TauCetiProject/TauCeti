@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
-public import TauCeti.AlgebraicTopology.UniversalCover.Map
+public import TauCeti.AlgebraicTopology.UniversalCover.Map.Basic
 
 /-!
 # Homomorphisms of universal covering groups
