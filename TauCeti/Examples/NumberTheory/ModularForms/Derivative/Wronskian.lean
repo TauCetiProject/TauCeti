@@ -10,7 +10,6 @@ public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
 import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # A classical rank-two Serre Wronskian
@@ -48,21 +47,6 @@ example :
       normalizedDerivOfComplex_E₄, ModularForm.normalizedDerivOfComplex_discriminant]
     ring
   refine ⟨hW, ?_⟩
-  rw [qExpansionOrderAtCusp_def]
-  have h4 := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄
-    (by norm_num : (0 : ℝ) < 1) one_mem_strictPeriods_SL
-  have h6 := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₆
-    (by norm_num : (0 : ℝ) < 1) one_mem_strictPeriods_SL
-  have hΔ : AnalyticAt ℂ (cuspFunction 1 ModularForm.discriminant) 0 := by
-    simpa only [CuspForm.coe_discriminant] using (ModularFormClass.analyticAt_cuspFunction_zero
-      CuspForm.discriminant (by norm_num : (0 : ℝ) < 1) one_mem_strictPeriods_SL)
-  have h42 : AnalyticAt ℂ (cuspFunction 1 ((ModularForm.E₄ : ℍ → ℂ) ^ 2)) 0 := by
-    rw [TauCeti.UpperHalfPlane.cuspFunction_pow h4.continuousAt]
-    exact h4.pow 2
-  have h426 : AnalyticAt ℂ
-      (cuspFunction 1 ((ModularForm.E₄ : ℍ → ℂ) ^ 2 * ModularForm.E₆)) 0 := by
-    rw [cuspFunction_mul h42.continuousAt h6.continuousAt]
-    exact h42.mul h6
   have ho4 : (qExpansion 1 (ModularForm.E₄ : ℍ → ℂ)).order = 0 := by
     apply PowerSeries.order_eq_nat.mpr
     exact ⟨by simp [E_qExpansion_coeff_zero (by norm_num : 3 ≤ 4) (by norm_num)],
@@ -71,9 +55,12 @@ example :
     apply PowerSeries.order_eq_nat.mpr
     exact ⟨by simp [E_qExpansion_coeff_zero (by norm_num : 3 ≤ 6) (by norm_num)],
       by simp⟩
-  rw [hW, qExpansion_mul h426 hΔ,
-    qExpansion_mul h42 h6, TauCeti.UpperHalfPlane.qExpansion_pow h4 2, PowerSeries.order_mul,
-    PowerSeries.order_mul, PowerSeries.order_pow, ho4, ho6,
+  rw [qExpansionOrderAtCusp_def, hW, ← ModularForm.coe_pow, ← ModularForm.coe_mul,
+    ← CuspForm.coe_discriminant,
+    ModularForm.qExpansion_mul_coe one_pos one_mem_strictPeriods_SL,
+    ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
+    ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL, PowerSeries.order_mul,
+    PowerSeries.order_mul, PowerSeries.order_pow, ho4, ho6, CuspForm.coe_discriminant,
     ModularForm.discriminant_qExpansion_order]
   simp
 

@@ -64,9 +64,10 @@ function of nonzero width `h` factors through its cusp function along the parame
   `∑_{b < p} 𝕢 p b ^ m = if p ∣ m then p else 0` for `m ∈ ℤ`.
 * `TauCeti.Periodic.hasDerivAt_qParam` (with `deriv_qParam`): the `q`-parameter
   differentiates to itself times `2πi/h`.
-* `TauCeti.Periodic.logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam`: the chain rule
-  for the logarithmic derivative of a periodic function of nonzero width through its
-  cusp function.
+* `TauCeti.Periodic.deriv_eq_deriv_cuspFunction_mul_deriv_qParam`: the chain rule for the
+  derivative of a periodic function of nonzero width through its cusp function.
+* `TauCeti.Periodic.logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam`: the same chain rule
+  for the logarithmic derivative.
 
 ## References
 
@@ -285,26 +286,33 @@ theorem hasDerivAt_qParam (h : ℝ) (z : ℂ) :
 theorem deriv_qParam (h : ℝ) (z : ℂ) : deriv (𝕢 h) z = 𝕢 h z * (2 * π * I / h) :=
   (hasDerivAt_qParam h z).deriv
 
-/-- The chain rule for the logarithmic derivative of a periodic function through its
-cusp function: `logDeriv g` factors through `logDeriv (cuspFunction h g)` along the
-`q`-parameter, for nonzero width `h`. The statement needs no differentiability: where
-`g` is not differentiable, neither is the cusp function at `𝕢 h z` — the composition
-`cuspFunction h g ∘ 𝕢 h` is `g` — so both logarithmic derivatives take the junk
-value `0`. -/
-theorem logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam {g : ℂ → ℂ} (hh : h ≠ 0)
+/-- The chain rule for the derivative of a periodic function through its cusp function:
+`deriv g` factors through `deriv (cuspFunction h g)` along the `q`-parameter, for nonzero
+width `h`. The statement needs no differentiability: where `g` is not differentiable,
+neither is the cusp function at `𝕢 h z` — the composition `cuspFunction h g ∘ 𝕢 h` is `g` —
+so both derivatives take the junk value `0`. -/
+theorem deriv_eq_deriv_cuspFunction_mul_deriv_qParam {g : ℂ → ℂ} (hh : h ≠ 0)
     (hg : Function.Periodic g h) (z : ℂ) :
-    logDeriv g z = logDeriv (cuspFunction h g) (𝕢 h z) * deriv (𝕢 h) z := by
-  have hfun : g = fun w ↦ cuspFunction h g (𝕢 h w) :=
+    deriv g z = deriv (cuspFunction h g) (𝕢 h z) * deriv (𝕢 h) z := by
+  have hfun : g = cuspFunction h g ∘ 𝕢 h :=
     funext fun w ↦ (eq_cuspFunction hh hg w).symm
   rcases em (DifferentiableAt ℂ g z) with hd | hd
   · conv_lhs => rw [hfun]
-    exact logDeriv_comp (differentiableAt_cuspFunction hh hg hd)
+    exact deriv_comp z (differentiableAt_cuspFunction hh hg hd)
       (hasDerivAt_qParam h z).differentiableAt
   · have hnc : ¬DifferentiableAt ℂ (cuspFunction h g) (𝕢 h z) := fun hc ↦ hd <| by
       rw [hfun]
       exact hc.comp z (hasDerivAt_qParam h z).differentiableAt
-    rw [logDeriv_eq_zero_of_not_differentiableAt _ _ hd,
-      logDeriv_eq_zero_of_not_differentiableAt _ _ hnc, zero_mul]
+    rw [deriv_zero_of_not_differentiableAt hd, deriv_zero_of_not_differentiableAt hnc, zero_mul]
+
+/-- The chain rule for the logarithmic derivative of a periodic function through its
+cusp function, for nonzero width `h`. It follows from
+`deriv_eq_deriv_cuspFunction_mul_deriv_qParam` since `cuspFunction h g (𝕢 h z) = g z`. -/
+theorem logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam {g : ℂ → ℂ} (hh : h ≠ 0)
+    (hg : Function.Periodic g h) (z : ℂ) :
+    logDeriv g z = logDeriv (cuspFunction h g) (𝕢 h z) * deriv (𝕢 h) z := by
+  rw [logDeriv_apply, logDeriv_apply, deriv_eq_deriv_cuspFunction_mul_deriv_qParam hh hg,
+    eq_cuspFunction hh hg, mul_div_right_comm]
 
 /-- The logarithmic cusp coordinate is analytic off its branch cut. -/
 theorem analyticAt_invQParam {h : ℝ} {q : ℂ} (hq : q ∈ slitPlane) :

@@ -36,11 +36,12 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- A modular Wronskian has a finite principal part when its periodic components do. -/
+/-- A modular Wronskian of any complex weight has a finite principal part when its periodic
+components do. -/
 theorem meromorphicAt_cuspFunction_modularWronskian {s : ℕ} {h : ℝ}
     {F : Fin s → ℍ → ℂ}
     (hp : ∀ i, Periodic (F i ∘ ofComplex) h)
-    (hm : ∀ i, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℤ) :
+    (hm : ∀ i, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℂ) :
     MeromorphicAt (cuspFunction h (modularWronskian k F)) 0 := by
   rcases le_or_gt h 0 with hh | hh
   · exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos hh

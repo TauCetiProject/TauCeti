@@ -236,26 +236,10 @@ theorem normalizedDerivOfComplex_eq_mul_deriv_cuspFunction {h : ℝ} (hh : h ≠
     (hp : Function.Periodic (f ∘ ofComplex) h) (τ : ℍ) :
     normalizedDerivOfComplex f τ = (h : ℂ)⁻¹ *
       Function.Periodic.qParam h τ * deriv (cuspFunction h f) (Function.Periodic.qParam h τ) := by
-  simp only [_root_.UpperHalfPlane.cuspFunction]
-  have he : Function.Periodic.cuspFunction h (f ∘ ofComplex) ∘ Function.Periodic.qParam h =
-      f ∘ ofComplex :=
-    funext (Function.Periodic.eq_cuspFunction hh hp)
-  have hq := TauCeti.Periodic.hasDerivAt_qParam h (τ : ℂ)
-  by_cases hf : DifferentiableAt ℂ (f ∘ ofComplex) (τ : ℂ)
-  · have hc := Function.Periodic.differentiableAt_cuspFunction hh hp hf
-    have hd := (hc.hasDerivAt.comp (τ : ℂ) hq).deriv
-    rw [he] at hd
-    rw [normalizedDerivOfComplex, hd]
-    field_simp [Complex.two_pi_I_ne_zero, hh]
-  · have hc : ¬ DifferentiableAt ℂ (Function.Periodic.cuspFunction h (f ∘ ofComplex))
-        (Function.Periodic.qParam h τ) := by
-      intro hc
-      apply hf
-      rw [← he]
-      exact hc.comp (τ : ℂ) hq.differentiableAt
-    rw [normalizedDerivOfComplex, deriv_zero_of_not_differentiableAt hf,
-      deriv_zero_of_not_differentiableAt hc]
-    simp
+  rw [normalizedDerivOfComplex,
+    TauCeti.Periodic.deriv_eq_deriv_cuspFunction_mul_deriv_qParam hh hp,
+    TauCeti.Periodic.deriv_qParam, _root_.UpperHalfPlane.cuspFunction]
+  field_simp [Complex.two_pi_I_ne_zero, hh]
 
 /-- The normalized derivative preserves the period of any function. -/
 theorem periodic_normalizedDerivOfComplex_comp_ofComplex {h : ℝ} {f : ℍ → ℂ}
