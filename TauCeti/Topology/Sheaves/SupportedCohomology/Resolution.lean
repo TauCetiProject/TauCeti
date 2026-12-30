@@ -211,14 +211,6 @@ theorem shortExact_map_supportedSectionsOnOpenFunctor_of_isFlasque (W : Opens X)
   exact shortExact_map_sheafSections_of_surjective hE W
     ((AddCommGrpCat.epi_iff_surjective _).1 hg)
 
-private theorem abelianFlasque_X₃_of_shortExact
-    (T : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
-    (hT : T.ShortExact) (h₁ : isFlasque X _ T.X₁) (h₂ : isFlasque X _ T.X₂) :
-    isFlasque X _ T.X₃ := by
-  have : TopCat.Presheaf.IsFlasque T.X₁.obj := isFlasque_iff.mp h₁
-  have : TopCat.Presheaf.IsFlasque T.X₂.obj := isFlasque_iff.mp h₂
-  exact isFlasque_iff.mpr (TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hT)
-
 private theorem supportedSectionsOnOpen_exact_on_flasque (W : Opens X)
     (T : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
     (hT : T.ShortExact) (h₁ : isFlasque X _ T.X₁) (_ : isFlasque X _ T.X₂) :
@@ -239,7 +231,9 @@ theorem quasiIso_map_supportedSectionsOnOpenFunctor_of_isFlasque (W : Opens X)
     QuasiIso (((supportedSectionsOnOpenFunctor S W).mapHomologicalComplex _).map φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq (K := K) _ (isFlasque X _)
     (fun F hF => isFlasque_iff.mpr (@TauCeti.Topology.isFlasque_of_injective X F hF))
-    (abelianFlasque_X₃_of_shortExact (X := X))
+    (fun T hT h₁ h₂ ↦ isFlasque_iff.mpr (
+      @TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ X T hT
+        (isFlasque_iff.mp h₁) (isFlasque_iff.mp h₂)))
     (supportedSectionsOnOpen_exact_on_flasque S W) ι
     (fun n => isFlasque_iff.mpr (hK n)) I φ hφ
 
@@ -251,7 +245,9 @@ noncomputable def rightDerivedSupportedSectionsOnOpenObjIsoOfIsFlasque
         (((supportedSectionsOnOpenFunctor S W).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution _ (isFlasque X _)
     (fun F hF => isFlasque_iff.mpr (@TauCeti.Topology.isFlasque_of_injective X F hF))
-    (abelianFlasque_X₃_of_shortExact (X := X))
+    (fun T hT h₁ h₂ ↦ isFlasque_iff.mpr (
+      @TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ X T hT
+        (isFlasque_iff.mp h₁) (isFlasque_iff.mp h₂)))
     (supportedSectionsOnOpen_exact_on_flasque S W) ι
     (fun n => isFlasque_iff.mpr (hK n)) n
 
