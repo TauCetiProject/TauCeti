@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.AlgebraicTopology.Cellular.Comparison
 public import TauCeti.AlgebraicTopology.Cellular.Coproduct
+public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.Products
 
 /-!
 # Homology of a CW complex in a degree without neighbouring cells
@@ -30,6 +33,8 @@ CW model of a Morse function on it: `Hₙ(Y; R) ≅ ∐_{n-cells} R`. This needs
 the cells of every dimension to be exact, and the `(n + 1)`-skeleton comparison of `C` to induce an
 isomorphism on `Hₙ`, as it does when `C` is finite-dimensional or sequential colimits in `A` are
 exact. The complex projective spaces, with one cell in each even dimension, are the basic example.
+In particular the `n`-th Betti number of a CW complex is then its number of `n`-cells
+(`TauCeti.bettiNumber_univ_eq_natCard_cell`).
 
 ## Main declarations
 
@@ -39,6 +44,7 @@ exact. The complex projective spaces, with one cell in each even dimension, are 
   the coproduct of one copy of `R` for each cell of that degree.
 * `ContinuousMap.HomotopyEquiv.singularHomologyIsoSigma`: the same for the singular homology of a
   space homotopy equivalent to a CW complex.
+* `TauCeti.bettiNumber_univ_eq_natCard_cell`: the Betti number is the number of cells.
 
 ## References
 
@@ -147,3 +153,24 @@ lemma singularHomologyIsoSigma_hom (n : ℕ) [∀ m, HasExactColimitsOfShape (Di
   simp only [singularHomologyIsoSigma, Iso.trans_hom, Iso.symm_hom]
 
 end ContinuousMap.HomotopyEquiv
+
+namespace TauCeti
+
+open Module
+
+/-- **The lacunary principle for Betti numbers.** Let `X` be a CW complex. If of the dimensions `n`
+and `n + 1` one carries no cells, and likewise of `m` and `n` whenever `n = m + 1`, then the `n`-th
+Betti number of `X` over a ring with the strong rank condition is the number of `n`-cells, read as
+zero when there are infinitely many. -/
+theorem bettiNumber_univ_eq_natCard_cell (k : Type w) [Ring k] [StrongRankCondition k] (X : Type w)
+    [TopologicalSpace X] [T2Space X] [CWComplex (Set.univ : Set X)] {n : ℕ}
+    (hsucc : IsEmpty (cell (Set.univ : Set X) n) ∨ IsEmpty (cell (Set.univ : Set X) (n + 1)))
+    (hpred : ∀ m, m + 1 = n →
+      IsEmpty (cell (Set.univ : Set X) m) ∨ IsEmpty (cell (Set.univ : Set X) n)) :
+    bettiNumber k X n = Nat.card (cell (Set.univ : Set X) n) := by
+  rw [bettiNumber_def, (((Homeomorph.Set.univ X).symm.toHomotopyEquiv.singularHomologyIsoSigma
+    (ModuleCat.of k k) n hsucc hpred).toLinearEquiv ≪≫ₗ
+      ModuleCat.coprodLinearEquivFinsupp (ModuleCat.of k k) _).finrank_eq, finrank,
+    rank_finsupp_self', Cardinal.toNat_mk]
+
+end TauCeti

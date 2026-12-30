@@ -228,9 +228,7 @@ theorem epi_singularCohomologyMap_fiberι_of_evenCells [Subsingleton (cell (univ
     rw [hN (N + 1) (by lia), preimage_univ]
   -- The zero-skeleton is the point `χⱼ(0)`, since `j` is the only zero-cell.
   have h₁ : p ⁻¹' {map 0 j 0} = p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) := by
-    have hsub : (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B).Subsingleton :=
-      Set.subsingleton_coe _ |>.1 (zeroCellEquiv (univ : Set B)).symm.injective.subsingleton
-    rw [hsub.eq_singleton_of_mem (map_mem_skeletonLT_succ j (norm_zero.trans_le zero_le_one))]
+    rw [Nat.cast_one, skeletonLT_one_eq_singleton j]
   -- Restriction to the fibre is restriction from `E` to the stage `p⁻¹(skeletonLT univ (N + 1))`,
   -- which is all of `E`, then to the stage `p⁻¹(skeletonLT univ 1)`, which is the fibre.
   have hfac : p.fiberι (map 0 j 0) = (_root_.TopCat.isoOfHomeo (Homeomorph.setCongr h₁)).hom ≫
