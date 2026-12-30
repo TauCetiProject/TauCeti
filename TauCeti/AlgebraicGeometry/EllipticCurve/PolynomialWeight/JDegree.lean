@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Semistable
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PolynomialWeight.Basic
-import TauCeti.RingTheory.DedekindDomain.Ideal.Coprime
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The equality case of the bound on the degree of the functional `j`-invariant
