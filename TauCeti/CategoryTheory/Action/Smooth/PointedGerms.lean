@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Action.Smooth.Basic
+public import Mathlib.CategoryTheory.Sites.Point.OfIsCofiltered
+public import TauCeti.CategoryTheory.Action.Smooth.Site
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 
@@ -14,8 +15,10 @@ import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 
 For a group with a topology, assume the coset actions of open subgroups are smooth.
 The functor `Action.SmoothSet.openCosets` indexes these actions by inclusion.
-For presheaves of modules over a ring, `Action.SmoothSet.pointedGermFunctor` takes the
-filtered colimit of the sections on these cosets. Every element has a representative
+The point `Action.SmoothSet.openCosetsPoint` of the jointly surjective site has a fibre
+computed by the filtered colimit of sections on these cosets. For presheaves of modules
+over a ring, `Action.SmoothSet.pointedGermFunctor` is this presheaf fibre functor.
+Every element has a representative
 (`Action.SmoothSet.exists_pointedGerm`). Two representatives agree precisely when they
 agree after restriction to a common open subgroup (`Action.SmoothSet.pointedGerm_eq_iff`).
 
@@ -23,7 +26,7 @@ agree after restriction to a common open subgroup (`Action.SmoothSet.pointedGerm
 
 * Fargues and Scholze, *Geometrization of the local Langlands correspondence*, §V.1,
   for the comparison with smooth representations.
-* `CategoryTheory.Limits.colimit_eq_iff` and `TauCeti.ModuleCat.colimit_exists_rep`
+* `GrothendieckTopology.Point.ofIsCofiltered` and `Limits.IsColimit.eq_iff`
   for the filtered colimit presentation.
 -/
 
@@ -38,36 +41,65 @@ namespace Action.SmoothSet
 variable {G : Type u} [Group G] [TopologicalSpace G]
   (h : ∀ H : OpenSubgroup G, isSmooth G (ofMulAction G (G ⧸ (H : Subgroup G))))
 
+open GrothendieckTopology.Point
+
+-- The coset index is small in the universe of the group.
+local instance : InitiallySmall.{u} (OpenSubgroup G) :=
+  initiallySmall_of_essentiallySmall (OpenSubgroup G)
+
+/-- A map from an open coset action lifts through a covering sieve after restriction to
+a smaller open subgroup. -/
+private theorem openCosets_lift ⦃X : SmoothSet G⦄ (S : Sieve X)
+    (hS : S ∈ (jointlySurjectivePretopology G).toGrothendieck X)
+    ⦃U : OpenSubgroup G⦄ (f : (openCosets h).obj U ⟶ X) :
+    ∃ (Y : SmoothSet G) (g : Y ⟶ X) (_ : S g) (V : OpenSubgroup G) (q : V ⟶ U)
+      (a : (openCosets h).obj V ⟶ Y), a ≫ g = (openCosets h).map q ≫ f := by
+  obtain ⟨Y, g, hg, y₀, hy⟩ := (mem_toGrothendieck_jointlySurjectivePretopology_iff.mp hS)
+    ((forgetToType G).map f (QuotientGroup.mk 1))
+  let y : Y.obj.V := y₀
+  let K : OpenSubgroup G := ⟨MulAction.stabilizer G y, (isSmooth_iff _).mp Y.property y⟩
+  let V := U ⊓ K
+  have fixed : y ∈ MulAction.fixedPoints (V : Subgroup G) Y.obj.V :=
+    MulAction.mem_fixedPoints.mpr fun k ↦ by
+      have hk : (k : G) ∈ MulAction.stabilizer G y := (inf_le_right : V ≤ K) k.property
+      exact MulAction.mem_stabilizer_iff.mp hk
+  let a : (openCosets h).obj V ⟶ Y := ⟨Action.Hom.ofMulActionHom
+    (X := ofMulAction G (G ⧸ (V : Subgroup G))) ((V : Subgroup G).quotientLift y fixed)⟩
+  refine ⟨Y, g, hg, V, homOfLE inf_le_left, a, ?_⟩
+  apply ObjectProperty.hom_ext
+  apply Action.homEquivMulActionHom.injective
+  apply Subgroup.quotientHom_ext
+  simp only [Action.homEquivMulActionHom_apply, ObjectProperty.FullSubcategory.comp_hom]
+  have ha : a.hom.hom (QuotientGroup.mk 1) = y :=
+    (Action.Hom.ofMulActionHom_hom_apply _ _).trans
+      ((Subgroup.quotientLift_mk 1).trans (one_smul G y))
+  refine (congrArg (fun z ↦ g.hom.hom z) ha).trans (hy.trans ?_)
+  exact (congrArg (fun z ↦ f.hom.hom z) (openCosets_map_apply_mk h _ 1)).symm
+
+/-- The point of the jointly surjective smooth site given by the open coset diagram. -/
+noncomputable def openCosetsPoint :
+    GrothendieckTopology.Point.{u} (jointlySurjectivePretopology G).toGrothendieck :=
+  ofIsCofiltered.{u} (openCosets h) (openCosets_lift h)
+
 variable {R : Type v} [Ring R]
 
-/-- For smooth open coset actions, take the colimit of sections of a module presheaf
-under restriction along the coset projections. -/
--- The germ map has the colimit itself as its codomain.
-@[expose] noncomputable def pointedGermFunctor :
+/-- The presheaf fibre at the open coset point for module-valued presheaves. -/
+noncomputable def pointedGermFunctor :
     ((SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R) ⥤ ModuleCat.{u} R :=
-  (Functor.whiskeringLeft _ _ _).obj (openCosets h).op ⋙ colim
+  (openCosetsPoint h).presheafFiber
 
-/-- The module of pointed germs is the colimit over the opposite order on open subgroups. -/
-theorem pointedGermFunctor_obj (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R) :
-    (pointedGermFunctor h).obj F = colimit ((openCosets h).op ⋙ F) := (rfl)
-
-/-- The class of a section on a smooth open coset action in the pointed germ module. -/
+/-- A section on a smooth open coset action defines a germ at the open coset point. -/
 noncomputable def pointedGerm (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
     (H : OpenSubgroup G) :
     F.obj (op ((openCosets h).obj H)) ⟶ (pointedGermFunctor h).obj F :=
-  colimit.ι ((openCosets h).op ⋙ F) (op H)
-
-/-- A pointed germ is the canonical colimit image at the given open subgroup. -/
-theorem pointedGerm_eq_ι (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
-    (H : OpenSubgroup G) :
-    pointedGerm h F H = colimit.ι ((openCosets h).op ⋙ F) (op H) := (rfl)
+  toPresheafFiberOfIsCofiltered.{u} (openCosets h) (openCosets_lift h) H F
 
 /-- Restricting along a coset projection preserves the germ. -/
 @[reassoc (attr := simp)]
 theorem pointedGerm_restrict (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
     {H K : OpenSubgroup G} (f : H ⟶ K) :
     F.map ((openCosets h).map f).op ≫ pointedGerm h F H = pointedGerm h F K :=
-  colimit.w ((openCosets h).op ⋙ F) f.op
+  toPresheafFiberOfIsCofiltered_w.{u} (openCosets h) (openCosets_lift h) f F
 
 /-- A section and its restriction have the same pointed germ. -/
 @[simp]
@@ -76,14 +108,21 @@ theorem pointedGerm_restrict_apply (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
     pointedGerm h F H (F.map ((openCosets h).map f).op x) = pointedGerm h F K x :=
   ConcreteCategory.congr_hom (pointedGerm_restrict h F f) x
 
+/-- The germ maps are natural in the presheaf. -/
+@[reassoc (attr := simp)]
+theorem pointedGermFunctor_map_pointedGerm {F P : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R}
+    (α : F ⟶ P) (H : OpenSubgroup G) :
+    pointedGerm h F H ≫ (pointedGermFunctor h).map α =
+      α.app _ ≫ pointedGerm h P H :=
+  toPresheafFiberOfIsCofiltered_naturality.{u} (openCosets h) (openCosets_lift h) α H
+
 /-- A morphism of presheaves sends the germ of a section to the germ of its image. -/
 @[simp]
-theorem pointedGermFunctor_map {F P : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R}
+theorem pointedGermFunctor_map_pointedGerm_apply {F P : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R}
     (α : F ⟶ P) (H : OpenSubgroup G) (x : F.obj (op ((openCosets h).obj H))) :
     (pointedGermFunctor h).map α (pointedGerm h F H x) =
       pointedGerm h P H (α.app _ x) :=
-  ConcreteCategory.congr_hom
-    (colimit.ι_map (Functor.whiskerLeft (openCosets h).op α) (op H)) x
+  ConcreteCategory.congr_hom (pointedGermFunctor_map_pointedGerm h α H) x
 
 /-- Each pointed germ of a module presheaf on smooth sets has a representative on a
 smooth open coset action. -/
@@ -91,7 +130,9 @@ theorem exists_pointedGerm (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
     (x : (pointedGermFunctor h).obj F) :
     ∃ (H : OpenSubgroup G) (s : F.obj (op ((openCosets h).obj H))),
       pointedGerm h F H s = x := by
-  obtain ⟨H, s, hs⟩ := TauCeti.ModuleCat.colimit_exists_rep (F := (openCosets h).op ⋙ F) x
+  have hc := isColimitPresheafFiberOfIsCofilteredCocone.{u} (openCosets h) (openCosets_lift h) F
+  have : Nonempty (OpenSubgroup G)ᵒᵖ := IsFiltered.nonempty
+  obtain ⟨H, s, hs⟩ := hc.exists_ι_apply_eq_of_cocone_objs IsFilteredOrEmpty.cocone_objs x
   exact ⟨H.unop, s, hs⟩
 
 /-- Sections on two smooth open coset actions have equal pointed germs exactly when their
@@ -107,8 +148,8 @@ theorem pointedGerm_eq_iff (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
     ModuleCat.forget_preservesFilteredColimits R
   have : PreservesColimitsOfShape (OpenSubgroup G)ᵒᵖ
       (CategoryTheory.forget (ModuleCat.{u} R)) := inferInstance
-  rw [pointedGerm_eq_ι, pointedGerm_eq_ι]
-  refine (colimit_eq_iff ((openCosets h).op ⋙ F) (i := op H) (j := op K)
+  have hc := isColimitPresheafFiberOfIsCofilteredCocone.{u} (openCosets h) (openCosets_lift h) F
+  refine (hc.eq_iff ((openCosets h).op ⋙ F) (i := op H) (j := op K)
     (xi := s) (xj := t)).trans ?_
   constructor
   · rintro ⟨L, a, b, e⟩

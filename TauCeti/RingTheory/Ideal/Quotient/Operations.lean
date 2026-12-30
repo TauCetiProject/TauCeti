@@ -93,7 +93,8 @@ Left scalar multiplication on a residue class is multiplication of representativ
 (`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
 kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`). The classes in
 `R ⧸ (a ^ (n + 1))` that vanish in `R ⧸ (a ^ n)` are killed by `a`
-(`Ideal.Quotient.smul_eq_zero_of_factor_eq_zero`).
+(`Ideal.Quotient.smul_eq_zero_of_factor_eq_zero`). Additive maps out of `A ⧸ I` are determined on
+residue classes (`Ideal.Quotient.addMonoidHom_ext`).
 -/
 
 public section
@@ -551,5 +552,15 @@ theorem algHomEquivOfLeKer_symm_apply_mk (R : Type*) {A B : Type*} [CommSemiring
     (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) (f : A →ₐ[R] B) (x : A) :
     (algHomEquivOfLeKer R I h).symm f (Ideal.Quotient.mk I x) = f x := by
   simp [algHomEquivOfLeKer]
+
+/-- Extensionality for additive maps out of `A ⧸ I`: two additive maps agreeing on every residue
+class `Ideal.Quotient.mk I a` are equal. -/
+@[ext]
+theorem addMonoidHom_ext {A M : Type*} [Ring A] {I : Ideal A} [I.IsTwoSided] [AddMonoid M]
+    {φ ψ : (A ⧸ I) →+ M} (h : ∀ a : A, φ (Ideal.Quotient.mk I a) = ψ (Ideal.Quotient.mk I a)) :
+    φ = ψ := by
+  ext x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact h a
 
 end Ideal.Quotient

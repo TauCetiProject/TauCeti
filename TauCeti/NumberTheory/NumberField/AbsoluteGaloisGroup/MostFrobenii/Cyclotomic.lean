@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Inverse
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # The cyclotomic character at Frobenius data
@@ -24,6 +25,8 @@ takes the value `q_w` at the geometric Frobenius `s` of most Frobenius data.
 
 * `TauCeti.GaloisRep.FrobeniusDatum.coe_localCyclotomicCharacter_inv_frob`: the cyclotomic
   character at `s⁻¹` is `q_w` when `w ∤ ℓ`.
+* `TauCeti.GaloisRep.FrobeniusDatum.localCyclotomicCharacter_frob_eq_of_place_eq`: the cyclotomic
+  character at `s` depends only on `w` when `w ∤ ℓ`.
 * `RingHom.eventually_inverseCyclotomicCharacter_frob`: the inverse cyclotomic character, with
   values in `K` through `ι : ℚ_ℓ →+* K`, is `q_w` at most Frobenius data of a number field.
 
@@ -57,6 +60,15 @@ theorem coe_localCyclotomicCharacter_inv_frob [CharZero F] (y : FrobeniusDatum F
   have := y.isMaximal_primeAbove.isPrime
   rw [coe_localCyclotomicCharacter_eq_natCard ℓ y.isArithFrobAtIntegralPrime_inv_frob hℓ,
     y.under_primeAbove]
+
+/-- The `ℓ`-adic cyclotomic character takes the same value at the geometric Frobenii of two
+Frobenius data with the same place, if this place does not lie over `ℓ`. -/
+theorem localCyclotomicCharacter_frob_eq_of_place_eq {y z : FrobeniusDatum F}
+    (hy : (ℓ : 𝓞 F) ∉ y.place.asIdeal) (h : y.place = z.place) :
+    localCyclotomicCharacter ℓ F y.frob = localCyclotomicCharacter ℓ F z.frob := by
+  have : CharZero F := NumberField.RingOfIntegers.charZero_of_heightOneSpectrum y.place
+  rw [← inv_inj, ← map_inv, ← map_inv, Units.ext_iff, y.coe_localCyclotomicCharacter_inv_frob hy,
+    z.coe_localCyclotomicCharacter_inv_frob (h ▸ hy), h]
 
 end TauCeti.GaloisRep.FrobeniusDatum
 

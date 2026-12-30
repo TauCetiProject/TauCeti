@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Action.Basic
 public import TauCeti.Topology.Algebra.Group.Subgroup
+public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -88,32 +90,30 @@ variable (h : ∀ H : OpenSubgroup G, isSmooth G (ofMulAction G (G ⧸ (H : Subg
 @[expose] def openCosets : OpenSubgroup G ⥤ SmoothSet G := by
   let X : OpenSubgroup G → SmoothSet G := fun H ↦ ⟨_, h H⟩
   let proj {H K : OpenSubgroup G} (f : H ⟶ K) : X H ⟶ X K := by
-    let φ : (G ⧸ (H : Subgroup G)) →[G] (G ⧸ (K : Subgroup G)) :=
-      ⟨Subgroup.quotientMapOfLE (leOfHom f), fun g x ↦ by
-        obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-        exact Subgroup.quotientMapOfLE_apply_mk (leOfHom f) (g * a)⟩
+    have fixed : (QuotientGroup.mk 1 : G ⧸ (K : Subgroup G)) ∈
+        MulAction.fixedPoints (H : Subgroup G) (G ⧸ (K : Subgroup G)) :=
+      (Subgroup.mk_mem_fixedPoints_quotient_iff _ _ 1).2 fun k hk ↦ by
+        simpa using leOfHom f hk
     exact ⟨Action.Hom.ofMulActionHom (X := ofMulAction G (G ⧸ (H : Subgroup G)))
-      (Y := ofMulAction G (G ⧸ (K : Subgroup G))) φ⟩
+      (Y := ofMulAction G (G ⧸ (K : Subgroup G))) ((H : Subgroup G).quotientLift _ fixed)⟩
   have proj_mk {H K : OpenSubgroup G} (f : H ⟶ K) (a : G) :
-      (forgetToType G).map (proj f) (a : G ⧸ (H : Subgroup G)) =
-        (a : G ⧸ (K : Subgroup G)) :=
-    Subgroup.quotientMapOfLE_apply_mk (leOfHom f) a
+      (proj f).hom.hom (a : G ⧸ (H : Subgroup G)) = (a : G ⧸ (K : Subgroup G)) := by
+    exact (Action.Hom.ofMulActionHom_hom_apply _ _).trans <|
+      (Subgroup.quotientLift_mk a).trans (congrFun QuotientGroup.smul_mk_one_eq_mk a)
   refine { obj := X, map := fun f ↦ proj f, map_id := ?_, map_comp := ?_ }
   · intro H
-    apply (forgetToType G).map_injective
-    rw [(forgetToType G).map_id]
-    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective (x : G ⧸ (H : Subgroup G))
-    exact proj_mk (𝟙 H) a
+    apply ObjectProperty.hom_ext
+    apply Action.homEquivMulActionHom.injective
+    apply Subgroup.quotientHom_ext
+    simp only [Action.homEquivMulActionHom_apply, ObjectProperty.FullSubcategory.id_hom]
+    exact proj_mk (𝟙 H) 1
   · intro H K L f g
-    apply (forgetToType G).map_injective
-    rw [Functor.map_comp]
-    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective (x : G ⧸ (H : Subgroup G))
-    refine Eq.trans ?_ (types_comp_apply ((forgetToType G).map (proj f))
-      ((forgetToType G).map (proj g)) (a : G ⧸ (H : Subgroup G))).symm
-    simp only [proj_mk]
-    exact Eq.refl (a : G ⧸ (L : Subgroup G))
+    apply ObjectProperty.hom_ext
+    apply Action.homEquivMulActionHom.injective
+    apply Subgroup.quotientHom_ext
+    simp only [Action.homEquivMulActionHom_apply, ObjectProperty.FullSubcategory.comp_hom]
+    exact (proj_mk (f ≫ g) 1).trans
+      ((congrArg (fun z ↦ (proj g).hom.hom z) (proj_mk f 1)).trans (proj_mk g 1)).symm
 
 /-- At each open subgroup the coset diagram has the corresponding smooth coset action. -/
 theorem openCosets_obj (H : OpenSubgroup G) :
@@ -122,11 +122,12 @@ theorem openCosets_obj (H : OpenSubgroup G) :
 /-- The map of smooth coset actions for an inclusion sends a coset to the coset of the
 same representative. -/
 @[simp]
-theorem openCosets_map {H K : OpenSubgroup G} (f : H ⟶ K) (a : G) :
+theorem openCosets_map_apply_mk {H K : OpenSubgroup G} (f : H ⟶ K) (a : G) :
     ((openCosets h).map f).hom.hom (a : G ⧸ (H : Subgroup G)) =
       (a : G ⧸ (K : Subgroup G)) :=
-  (Action.Hom.ofMulActionHom_hom_apply _ _).trans
-    (Subgroup.quotientMapOfLE_apply_mk (leOfHom f) a)
+  by
+    exact (Action.Hom.ofMulActionHom_hom_apply _ _).trans <|
+      (Subgroup.quotientLift_mk a).trans (congrFun QuotientGroup.smul_mk_one_eq_mk a)
 
 end SmoothSet
 
