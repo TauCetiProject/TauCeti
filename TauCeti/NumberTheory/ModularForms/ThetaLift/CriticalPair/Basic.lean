@@ -35,6 +35,10 @@ from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
 lowers the point when it can and does nothing otherwise. The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
+`TauCeti.CriticalPair.ofWeightZero` constructs the empty-row pair at `0 < z`, `z ≤ t`, `z ≤ B`
+with character `υ₁ ^ (-z) * μ`, weight `-z` and tame part `ψ`. The twist must kill principal
+ideles, with `υ₁` of weight one and trivial tame part and `μ` of weight zero and tame part `ψ`.
+
 The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
 `New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
@@ -149,6 +153,52 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
     (h x hx).trans (p'.character_apply_of_toFiniteIdele_eq_one x hx)
   funext w
   exact_mod_cast neg_injective (congrFun hw w)
+
+section WeightZero
+
+variable {υ₁ μ : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle} {z : ℕ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ₁) (hμ : Φ.HasWeightTamePart 0 ψ μ)
+  (hprincipal : ∀ x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)),
+    ↑x ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (υ₁ ^ (-(z : ℤ)) * μ) x = 1)
+  (hz : 0 < z) (hzt : z ≤ t) (hzB : z ≤ B)
+
+/-- The empty-row pair at `0 < z`, `z ≤ t`, and `z ≤ B` for `υ₁` of weight one and trivial tame
+part and `μ` of weight zero and tame part `ψ`, when `υ₁ ^ (-z) * μ` kills the principal ideles. -/
+noncomputable def ofWeightZero : CriticalPair Φ Q t B where
+  character := υ₁ ^ (-(z : ℤ)) * μ
+  point := z
+  apply_principal := hprincipal
+  point_pos := hz
+  point_le := hzt
+  exists_presentation := ⟨fun _ ↦ z, ψ, fun _ ↦ ⟨le_rfl, hzB⟩,
+    by simpa only [Pi.zero_apply, add_zero] using hυ.zpow_mul_of_weight_one hμ (-(z : ℤ))⟩
+
+/-- At `0 < z`, `z ≤ t`, `z ≤ B`, the weight-one `υ₁` with trivial tame part and weight-zero `μ`
+with tame part `ψ` give point `z` and character `υ₁ ^ (-z) * μ` if it kills principal ideles. -/
+@[simp] theorem ofWeightZero_projections :
+    let p := ofWeightZero hυ hμ hprincipal hz hzt hzB
+    p.point = z ∧ p.character = υ₁ ^ (-(z : ℤ)) * μ := ⟨(rfl), (rfl)⟩
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has weight
+`-z` and tame part `ψ`. -/
+theorem ofWeightZero_hasWeightTamePart :
+    Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ
+      (ofWeightZero hυ hμ hprincipal hz hzt hzB).character := by
+  simpa only [ofWeightZero_projections, Pi.zero_apply, add_zero] using
+    hυ.zpow_mul_of_weight_one hμ (-(z : ℤ))
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has constant
+negative weight `z`. -/
+@[simp] theorem ofWeightZero_negWeight :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).negWeight = (fun _ ↦ z) :=
+  negWeight_eq_of_hasWeightTamePart _ (ofWeightZero_hasWeightTamePart hυ hμ hprincipal hz hzt hzB)
+
+end WeightZero
 
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :
