@@ -64,6 +64,13 @@ with shifts (`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso_hom_commShift`
 `AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIsoOfEq` is the variant for a morphism that
 factors as `f ≫ g` (`AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIsoOfEq_hom_app_fac`).
 
+The derived pullback is right t-exact: it sends objects with no cohomology in degrees `> n` to
+such objects (`AlgebraicGeometry.Scheme.Hom.rightTExact_derivedPullback`), because such an object
+has a K-flat resolution vanishing in degrees `> n`. Along an open immersion `j`, the derived
+pullback is derived restriction (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIsoDerivedRestrict`):
+restriction is exact, so derived restriction is also a left derived functor of `j^*`, with
+comparison the isomorphism `AlgebraicGeometry.Scheme.Hom.derivedRestrictFactorshPullback`.
+
 No hypothesis on `f` is needed, and the complexes are unbounded with arbitrary terms.
 
 ## References
@@ -296,6 +303,28 @@ instance derivedPullbackIdIso_hom_commShift :
   (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointIdIso_hom_commShift
     (totalDirectImageIdIso X) ℤ
 
+/-- **Derived pullback is right t-exact** for the canonical t-structures: if `E ∈ D(𝒪_Y)` has no
+cohomology in degrees `> n`, neither has `Lf^* E`. -/
+instance rightTExact_derivedPullback :
+    f.derivedPullback.RightTExact TStructure.t TStructure.t := .mk _ _ _ fun E _ ↦ by
+  -- `Lf^* E` is the termwise pullback of a K-flat resolution of `E` vanishing in degrees `> 0`.
+  obtain ⟨K, hK, ⟨e⟩⟩ := E.exists_iso_Q_obj_of_isLE 0
+  -- `Y.Modules` is by definition the category of sheaves of modules over `Y.sheaf`, so the
+  -- resolution is the one for sheaves of modules on a site.
+  obtain ⟨P, π, hπ, -, hP, hP₀⟩ :=
+    @CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE _ _ _ _ _ _ Y.sheaf K 0
+      hK
+  let P' : CochainComplex Y.Modules ℤ := P
+  let π' : P' ⟶ K := π
+  have : P'.IsKFlat := hP
+  have : P'.IsStrictlyLE 0 := hP₀
+  have : QuasiIso π' := hπ
+  have : CochainComplex.IsStrictlyLE (((pullback f).mapHomologicalComplex (.up ℤ)).obj P') 0 :=
+    (CochainComplex.isStrictlyLE_iff _ 0).2 fun i hi ↦
+      (pullback f).map_isZero (P'.isZero_of_isStrictlyLE 0 i hi)
+  exact TStructure.t.isLE_of_iso ((f.derivedPullbackKFlatIso P').symm ≪≫
+    f.derivedPullback.mapIso (asIso (Q.map π') ≪≫ e.symm)) 0
+
 section Comp
 
 variable {Z : Scheme.{u}} (g : Y ⟶ Z) [HasDerivedCategory.{w''} Z.Modules]
@@ -522,5 +551,41 @@ lemma totalDirectImageCompIsoOfEq_hom_app_fac {h : X ⟶ Z} (w : f ≫ g = h)
   rw [NatIso.comp_rightDerivedFunctor_hom_app_assoc]
 
 end Comp
+
+section OpenImmersion
+
+variable (j : X ⟶ Y) [IsOpenImmersion j]
+
+/-- The isomorphism `K|_X ≅ j^* K` of derived restriction along an open immersion `j` with termwise
+pullback, natural in complexes `K` up to homotopy: derived restriction is computed termwise, and
+restriction is identified with pullback by `Scheme.Modules.restrictFunctorIsoPullback`. -/
+def derivedRestrictFactorshPullback :
+    Qh ⋙ j.derivedRestrict ≅ (pullback j).mapHomotopyCategory (.up ℤ) ⋙ Qh :=
+  (Modules.restrictFunctor j).mapDerivedCategoryFactorsh ≪≫
+    Functor.isoWhiskerRight (NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)) Qh
+
+/-- Derived restriction along an open immersion `j` is a left derived functor of pullback along
+`j`, because restriction is exact. -/
+instance isLeftDerivedFunctor_derivedRestrict :
+    j.derivedRestrict.IsLeftDerivedFunctor (derivedRestrictFactorshPullback j).hom
+      (HomotopyCategory.quasiIso Y.Modules (.up ℤ)) :=
+  Functor.isLeftDerivedFunctor_of_inverts _ _ _
+
+/-- **Derived pullback along an open immersion is derived restriction.** For an open immersion
+`j : X ⟶ Y`, `Lj^* K ≅ K|_X`, naturally in `K ∈ D(𝒪_Y)`, compatibly with the comparisons of both
+functors with termwise pullback (`derivedPullbackIsoDerivedRestrict_hom_app_fac`). -/
+def derivedPullbackIsoDerivedRestrict : j.derivedPullback ≅ j.derivedRestrict :=
+  Functor.leftDerivedUnique _ _ j.derivedPullbackCounit (derivedRestrictFactorshPullback j).hom
+    (HomotopyCategory.quasiIso Y.Modules (.up ℤ))
+
+/-- On the class of a complex `K`, the isomorphism `Lj^* K ≅ K|_X` followed by the identification
+of `K|_X` with the termwise pullback `j^* K` is the comparison `Lj^* K ⟶ j^* K`. -/
+@[reassoc]
+lemma derivedPullbackIsoDerivedRestrict_hom_app_fac (K : HomotopyCategory Y.Modules (.up ℤ)) :
+    (derivedPullbackIsoDerivedRestrict j).hom.app (Qh.obj K) ≫
+        (derivedRestrictFactorshPullback j).hom.app K = j.derivedPullbackCounit.app K := by
+  simp [derivedPullbackIsoDerivedRestrict]
+
+end OpenImmersion
 
 end AlgebraicGeometry.Scheme.Hom
