@@ -73,13 +73,14 @@ theorem _root_.FDRep.indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep 
           (Representation.IndV.mk S.subtype _ g (a ⊗ₜ[k] b))) =
       (indFDRepForgetEquiv A).symm (Representation.IndV.mk S.subtype _ g a) ⊗ₜ[k] B.ρ g⁻¹ b := by
   dsimp only [indFDRepProjection]
-  -- `erw` matches the carried actions with those of the forgotten objects and the restriction
-  -- with the composite action on the same vectors.
+  -- The composite crosses from the forgotten action to the carried action at `tprodEquiv`.
+  -- These agree at the transparency of `erw`, but not at that of `simp`.
   erw [Representation.Equiv.toFDRepIso_hom_hom_hom]
-  simp only [Representation.Equiv.trans_apply, Representation.Equiv.apply_symm_apply,
-    FDRep.tprodEquiv_symm_apply]
-  erw [Representation.Equiv.ind_mk, FDRep.tprodEquiv_apply, indProjectionEquiv_apply,
-    indProjectionHom_apply_mk, Representation.Equiv.tprod_tmul, Representation.Equiv.refl_apply]
+  repeat erw [Representation.Equiv.trans_apply]
+  erw [FDRep.tprodEquiv_symm_apply, Representation.Equiv.apply_symm_apply,
+    Representation.Equiv.ind_mk, FDRep.tprodEquiv_apply, indProjectionEquiv_apply,
+    indProjectionHom_apply_mk]
+  exact Representation.Equiv.tprod_tmul (indFDRepForgetEquiv A).symm (.refl B.ρ) _ _
 
 end
 
