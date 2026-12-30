@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Ring.IsFormallyReal
-public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.Degree.SmallDegree
@@ -120,30 +119,29 @@ theorem degree_mul_add_mul_lt_of_degree_lt_of_natDegree_le {p q A B : R[X]} {m n
   apply (degree_add_le _ _).trans_lt
   apply max_lt
   · exact (degree_mul_lt_of_degree_lt_of_natDegree_le hA hn).trans_le
-      (WithBot.coe_le_coe.mpr (by omega : m - j + n ≤ (m - j) + (n - j) + j))
+      (Nat.cast_le.mpr (by omega : m - j + n ≤ (m - j) + (n - j) + j))
   · exact (degree_mul_lt_of_degree_lt_of_natDegree_le hB hm).trans_le
-      (WithBot.coe_le_coe.mpr (by omega : n - j + m ≤ (m - j) + (n - j) + j))
+      (Nat.cast_le.mpr (by omega : n - j + m ≤ (m - j) + (n - j) + j))
 
 /-- The binomial `C a * X ^ k + C b` has degree at most `k`. -/
 theorem degree_C_mul_X_pow_add_C_le (k : ℕ) (a b : R) :
     (C a * X ^ k + C b).degree ≤ (k : WithBot ℕ) :=
   degree_add_le_of_degree_le (degree_C_mul_X_pow_le k a)
-    (degree_C_le.trans (WithBot.coe_le_coe.mpr (Nat.zero_le k)))
+    (degree_C_le.trans Nat.WithBot.coe_nonneg)
 
 /-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` over a nontrivial semiring has degree `n`. -/
 theorem natDegree_X_pow_add_C_mul_X_pow_add_C [Nontrivial R] {n k : ℕ}
     (hkn : k < n) (a b : R) : (X ^ n + C a * X ^ k + C b).natDegree = n := by
   rw [add_assoc, natDegree_add_eq_left_of_degree_lt (by
     rw [degree_X_pow]
-    exact (degree_C_mul_X_pow_add_C_le k a b).trans_lt (WithBot.coe_lt_coe.mpr hkn)),
+    exact (degree_C_mul_X_pow_add_C_le k a b).trans_lt (Nat.cast_lt.mpr hkn)),
     natDegree_X_pow]
 
 /-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` is monic. -/
 theorem monic_X_pow_add_C_mul_X_pow_add_C {n k : ℕ} (hkn : k < n)
     (a b : R) : (X ^ n + C a * X ^ k + C b).Monic := by
   rw [add_assoc]
-  exact monic_X_pow_add
-    ((degree_C_mul_X_pow_add_C_le k a b).trans_lt (WithBot.coe_lt_coe.mpr hkn))
+  exact monic_X_pow_add ((degree_C_mul_X_pow_add_C_le k a b).trans_lt (Nat.cast_lt.mpr hkn))
 
 /-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
 theorem natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}
@@ -175,15 +173,14 @@ theorem natDegree_X_mul_mul_le [IsReduced R] (A B : R[X]) :
   · simp
   -- For `A ≠ 0` the degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no
   -- cancellation in their sum.
-  have hA_lc : A.leadingCoeff ^ 2 ≠ 0 :=
-    fun h ↦ hA (leadingCoeff_eq_zero.1 (IsReduced.eq_zero _ ⟨2, h⟩))
+  have hA_lc : A.leadingCoeff ^ 2 ≠ 0 := pow_ne_zero 2 (leadingCoeff_ne_zero.2 hA)
   have hA2 : A ^ 2 ≠ 0 := leadingCoeff_ne_zero.1 (by rwa [leadingCoeff_pow' hA_lc])
   have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
     rw [natDegree_X_mul hA2, natDegree_pow' hA_lc]
   have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := by
     rcases eq_or_ne B 0 with rfl | hB
     · simp
-    exact natDegree_pow' fun h ↦ hB (leadingCoeff_eq_zero.1 (IsReduced.eq_zero _ ⟨2, h⟩))
+    exact natDegree_pow' (pow_ne_zero 2 (leadingCoeff_ne_zero.2 hB))
   have h₃ : (X * A * B).natDegree ≤ A.natDegree + 1 + B.natDegree :=
     natDegree_mul_le.trans (by rw [natDegree_X_mul hA])
   rcases lt_or_gt_of_ne (by omega : 2 * A.natDegree + 1 ≠ 2 * B.natDegree) with h | h
@@ -259,7 +256,7 @@ theorem mul_add_mul_eq_zero_of_coeff_window [NoZeroDivisors R] {p q A B g : R[X]
     · have := hwin ⟨e - d, by omega⟩
       rwa [Nat.sub_add_cancel he] at this
     · apply coeff_eq_zero_of_degree_lt
-      exact hsumdeg.trans_le (WithBot.coe_le_coe.mpr
+      exact hsumdeg.trans_le (Nat.cast_le.mpr
         (by omega : (m - d) + (n - d) + d ≤ e))
   exact eq_zero_of_dvd_of_degree_lt
     (dvd_add (dvd_mul_of_dvd_right hgq _) (dvd_mul_of_dvd_right hgp _))
