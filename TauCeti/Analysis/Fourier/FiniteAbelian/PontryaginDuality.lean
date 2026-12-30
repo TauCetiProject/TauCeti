@@ -41,6 +41,9 @@ any fixed nontrivial one.
 * `AddChar.circleEquivComplex_apply`, `AddChar.coe_circleEquivComplex_symm_apply`: Mathlib's
   identification `AddChar.circleEquivComplex` of circle-valued and complex characters of a finite
   group preserves values.
+* `AddChar.image_apply_one_fin`: the nontrivial complex characters of `Fin n` take at `1` the
+  values `exp (2πik/n)` with `n ∤ k`; `AddChar.image_apply_one_add_apply_neg_one_fin` is the
+  corresponding statement for `ψ 1 + ψ (-1) = 2 cos (2πk/n)`.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
@@ -126,6 +129,55 @@ theorem coe_circleEquivComplex_symm_apply {G : Type*} [AddCommGroup G] [Finite G
     (ψ : AddChar G ℂ) (a : G) : ((circleEquivComplex.symm ψ) a : ℂ) = ψ a :=
   -- `AddChar.circleEquivComplex.symm ψ` sends `a` to `ψ a` with the proof that it has norm one.
   (rfl)
+
+/-- The values at `1` of the nontrivial complex characters `ψ` of `Fin n` are the `n`-th roots of
+unity `exp (2πik/n)` other than `1`, where `k` runs through the integers not divisible by `n`. Since
+`1` generates `Fin n`, the value `ψ 1` determines `ψ`. -/
+theorem image_apply_one_fin {n : ℕ} [NeZero n] :
+    (fun ψ : AddChar (Fin n) ℂ ↦ ψ 1) '' {0}ᶜ =
+      (fun k : ℤ ↦ Complex.exp ((2 * Real.pi * k / n : ℝ) * Complex.I)) ''
+        {k | ¬(n : ℤ) ∣ k} := by
+  -- Transport the characters of `ZMod n` along `ZMod.finEquiv n`.
+  let e : Fin n ≃+ ZMod n := (ZMod.finEquiv n).toAddEquiv
+  have he : e 1 = ((1 : ℤ) : ZMod n) := by simp [e]
+  let Φ (k : ℤ) : AddChar (Fin n) ℂ :=
+    (zmodAddEquiv (k : ZMod n)).compAddMonoidHom e.toAddMonoidHom
+  have hval (k : ℤ) : Φ k 1 = Complex.exp ((2 * Real.pi * k / n : ℝ) * Complex.I) := by
+    have h' : Φ k 1 = zmod n (k : ZMod n) (e 1) := by
+      simp [Φ, circleEquivComplex_apply]
+    rw [h', he, zmod_intCast, Circle.coe_exp, Int.cast_one, mul_one, mul_div_assoc]
+  have hzero (k : ℤ) : Φ k = 0 ↔ (n : ℤ) ∣ k := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    have h0 : (0 : AddChar (Fin n) ℂ) =
+        (0 : AddChar (ZMod n) ℂ).compAddMonoidHom e.toAddMonoidHom := by ext; simp
+    rw [h0, (compAddMonoidHom_injective_left _ e.surjective).eq_iff,
+      EmbeddingLike.map_eq_zero_iff]
+  have hsurj (ψ : AddChar (Fin n) ℂ) : ∃ k, Φ k = ψ := by
+    obtain ⟨k, hk⟩ := ZMod.intCast_surjective
+      (zmodAddEquiv.symm (ψ.compAddMonoidHom e.symm.toAddMonoidHom))
+    refine ⟨k, ?_⟩
+    ext a
+    simp [Φ, hk, -zmodAddEquiv_apply]
+  ext z
+  constructor
+  · rintro ⟨ψ, hψ, rfl⟩
+    obtain ⟨k, rfl⟩ := hsurj ψ
+    exact ⟨k, fun hk ↦ hψ ((hzero k).2 hk), (hval k).symm⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact ⟨Φ k, fun h ↦ hk ((hzero k).1 h), hval k⟩
+
+/-- The nontrivial complex characters `ψ` of `Fin n` have `ψ 1 + ψ (-1) = 2 cos (2πk/n)`, where
+`k` runs through the integers not divisible by `n`. -/
+theorem image_apply_one_add_apply_neg_one_fin {n : ℕ} [NeZero n] :
+    (fun ψ : AddChar (Fin n) ℂ ↦ ψ 1 + ψ (-1)) '' {0}ᶜ =
+      (fun k : ℤ ↦ ((2 * Real.cos (2 * Real.pi * k / n) : ℝ) : ℂ)) '' {k | ¬(n : ℤ) ∣ k} := by
+  have h : (fun ψ : AddChar (Fin n) ℂ ↦ ψ 1 + ψ (-1)) =
+      (fun z ↦ z + (starRingEnd ℂ) z) ∘ fun ψ ↦ ψ 1 := by
+    funext ψ
+    rw [Function.comp_apply, map_neg_eq_conj]
+  rw [h, Set.image_comp, image_apply_one_fin, ← Set.image_comp]
+  refine Set.image_congr fun k _ ↦ ?_
+  rw [Function.comp_apply, Complex.add_conj, Complex.exp_ofReal_mul_I_re]
 
 end AddChar
 

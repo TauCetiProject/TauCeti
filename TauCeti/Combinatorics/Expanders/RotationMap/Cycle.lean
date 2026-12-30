@@ -96,42 +96,6 @@ theorem adjCount_cycleRotation (hn : 3 ≤ n) :
 
 variable {n}
 
-/-- The nontrivial characters `ψ` of `Fin n` have `ψ 1 + ψ (-1) = 2 cos (2πk/n)`, where `k` runs
-through the integers not divisible by `n`. -/
-private theorem image_addChar_one_add_neg_one :
-    (fun ψ : AddChar (Fin n) ℂ ↦ ψ 1 + ψ (-1)) '' {0}ᶜ =
-      (fun k : ℤ ↦ ((2 * cos (2 * π * k / n) : ℝ) : ℂ)) '' {k | ¬(n : ℤ) ∣ k} := by
-  -- Transport the characters of `ZMod n` along `ZMod.finEquiv n`.
-  let e : Fin n ≃+ ZMod n := (ZMod.finEquiv n).toAddEquiv
-  have he : e 1 = ((1 : ℤ) : ZMod n) := by simp [e]
-  let Φ (k : ℤ) : AddChar (Fin n) ℂ :=
-    (AddChar.zmodAddEquiv (k : ZMod n)).compAddMonoidHom e.toAddMonoidHom
-  have hval (k : ℤ) : Φ k 1 + Φ k (-1) = ((2 * cos (2 * π * k / n) : ℝ) : ℂ) := by
-    have h : Φ k 1 = Complex.exp ((2 * π * k / n : ℝ) * Complex.I) := by
-      have h' : Φ k 1 = AddChar.zmod n (k : ZMod n) (e 1) := by
-        simp [Φ, AddChar.circleEquivComplex_apply]
-      rw [h', he, AddChar.zmod_intCast, Circle.coe_exp, Int.cast_one, mul_one, mul_div_assoc]
-    rw [AddChar.map_neg_eq_conj, Complex.add_conj, h, Complex.exp_ofReal_mul_I_re]
-  have hzero (k : ℤ) : Φ k = 0 ↔ (n : ℤ) ∣ k := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have h0 : (0 : AddChar (Fin n) ℂ) =
-        (0 : AddChar (ZMod n) ℂ).compAddMonoidHom e.toAddMonoidHom := by ext; simp
-    rw [h0, (AddChar.compAddMonoidHom_injective_left _ e.surjective).eq_iff,
-      EmbeddingLike.map_eq_zero_iff]
-  have hsurj (ψ : AddChar (Fin n) ℂ) : ∃ k, Φ k = ψ := by
-    obtain ⟨k, hk⟩ := ZMod.intCast_surjective
-      (AddChar.zmodAddEquiv.symm (ψ.compAddMonoidHom e.symm.toAddMonoidHom))
-    refine ⟨k, ?_⟩
-    ext a
-    simp [Φ, hk, -AddChar.zmodAddEquiv_apply]
-  ext z
-  constructor
-  · rintro ⟨ψ, hψ, rfl⟩
-    obtain ⟨k, rfl⟩ := hsurj ψ
-    exact ⟨k, fun hk ↦ hψ ((hzero k).2 hk), (hval k).symm⟩
-  · rintro ⟨k, hk, rfl⟩
-    exact ⟨Φ k, fun h ↦ hk ((hzero k).1 h), hval k⟩
-
 /-- For `n ≥ 2`, the spectral parameter of the cycle is the largest `|cos (2πk/n)|` over the
 integers `k` not divisible by `n`. -/
 private theorem isGreatest_secondEigenvalue_cycleRotation (hn : 2 ≤ n) :
@@ -144,7 +108,7 @@ private theorem isGreatest_secondEigenvalue_cycleRotation (hn : 2 ≤ n) :
       (fun z ↦ ‖z / 2‖) ∘ fun ψ ↦ ψ 1 + ψ (-1) := by
     funext ψ
     simp [Fintype.expect_eq_sum_div_card]
-  rw [hf, Set.image_comp, image_addChar_one_add_neg_one, ← Set.image_comp] at h
+  rw [hf, Set.image_comp, AddChar.image_apply_one_add_apply_neg_one_fin, ← Set.image_comp] at h
   convert h using 3 with k
   rw [Function.comp_apply, ← Complex.ofReal_ofNat, ← Complex.ofReal_div, Complex.norm_real,
     mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs]
@@ -163,7 +127,7 @@ private theorem isGreatest_secondEigenvalue_addHalfLoops_cycleRotation (hn : 2 �
       (fun z ↦ ‖(1 + z) / 3‖) ∘ fun ψ ↦ ψ 1 + ψ (-1) := by
     funext ψ
     norm_num [Fintype.expect_eq_sum_div_card, Fintype.sum_option]
-  rw [hf, Set.image_comp, image_addChar_one_add_neg_one, ← Set.image_comp] at h
+  rw [hf, Set.image_comp, AddChar.image_apply_one_add_apply_neg_one_fin, ← Set.image_comp] at h
   convert h using 3 with k
   rw [Function.comp_apply, ← Complex.ofReal_ofNat, ← Complex.ofReal_one, ← Complex.ofReal_add,
     ← Complex.ofReal_div, Complex.norm_real, Real.norm_eq_abs]
