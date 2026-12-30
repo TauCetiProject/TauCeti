@@ -347,6 +347,7 @@ theorem includeFactor_iteratedTensorProductDesc (H : ι → CommHopfAlgCat.{max 
   rwa [includeFactor_equivFin] at hj
 
 /-- On elements, the restriction of the induced morphism to the factor `i` is `f i`. -/
+@[simp]
 theorem includeFactor_iteratedTensorProductDesc_apply (H : ι → CommHopfAlgCat.{max u w} R)
     {L : CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ L) (i : ι) (x : H i) :
     (iteratedTensorProductDesc R H f).hom ((includeFactor R H i).hom x) = (f i).hom x :=

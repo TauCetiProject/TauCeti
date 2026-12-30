@@ -64,6 +64,7 @@ theorem includeFactor_diagonalHom (i : I) :
   includeFactor_iteratedTensorProductDesc R _ _ i
 
 /-- On elements, the restriction to the diagonal is `p` on each factor. -/
+@[simp]
 theorem diagonalHom_includeFactor_apply (i : I) (x : H) :
     (diagonalHom p I).hom ((includeFactor R (fun _ : I ↦ H) i).hom x) = p.hom x :=
   includeFactor_iteratedTensorProductDesc_apply R (fun _ ↦ H) (fun _ ↦ p) i x
