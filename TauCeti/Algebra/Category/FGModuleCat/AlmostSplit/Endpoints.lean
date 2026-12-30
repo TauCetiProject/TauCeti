@@ -37,8 +37,9 @@ variable (R : Type r) [CommRing R] [IsArtinianRing R] {A : Type u} [Ring A]
 
 include R
 
-/-- An indecomposable ends a relative almost split sequence precisely when it is
-not projective in the induced exact structure. -/
+/-- In a contravariantly finite, extension-closed and summand-closed subcategory of finitely
+generated modules over an Artin algebra, an indecomposable ends a relative almost split
+sequence precisely when it is not projective in the induced exact structure. -/
 theorem exists_isRelativeAlmostSplit_iff_not_isProjective
     (hP : P.IsContravariantlyFinite) {X : P.FullSubcategory} (hX : Indecomposable X.obj) :
     letI : IsArtinianRing A := IsArtinianRing.of_finite R A
@@ -63,8 +64,9 @@ theorem exists_isRelativeAlmostSplit_iff_not_isProjective
       (mt (ExactStructure.isProjective_fullSubcategory_iff.{_, _, v} h X).mpr hn)
     exact exists_isRelativeAlmostSplit_of_isContravariantlyFinite R hP hX (L := Y) he
 
-/-- An indecomposable begins a relative almost split sequence precisely when it is
-not injective in the induced exact structure. -/
+/-- In a covariantly finite, extension-closed and summand-closed subcategory of finitely
+generated modules over an Artin algebra, an indecomposable begins a relative almost split
+sequence precisely when it is not injective in the induced exact structure. -/
 theorem exists_isRelativeAlmostSplit_iff_not_isInjective
     (hP : P.IsCovariantlyFinite) {X : P.FullSubcategory} (hX : Indecomposable X.obj) :
     letI : IsArtinianRing A := IsArtinianRing.of_finite R A

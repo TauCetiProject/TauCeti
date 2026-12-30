@@ -44,7 +44,7 @@ theorem map_ι_eq_zero_iff (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
   map_eq_zero_iff (isConflationExact_ι hP) ξ
 
 /-- Each ambient class with endpoints in the subcategory lifts to a unique internal class. -/
-theorem map_bijective_ι (Z X : P.FullSubcategory) :
+theorem map_ι_bijective (Z X : P.FullSubcategory) :
     Function.Bijective (map (isConflationExact_ι hP) :
       (E.fullSubcategory P hP).Ext1 Z X → E.Ext1 Z.obj X.obj) := by
   refine ⟨map_injective (isConflationExact_ι hP) Z X, ?_⟩
@@ -62,34 +62,36 @@ theorem map_bijective_ι (Z X : P.FullSubcategory) :
     rfl
 
 /-- Inclusion identifies the internal and ambient Yoneda groups in degree one. -/
-noncomputable def fullSubcategoryEquiv (Z X : P.FullSubcategory) :
+noncomputable def fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
     (E.fullSubcategory P hP).Ext1 Z X ≃+ E.Ext1 Z.obj X.obj where
-  toEquiv := Equiv.ofBijective _ (map_bijective_ι hP Z X)
+  toEquiv := Equiv.ofBijective _ (map_ι_bijective hP Z X)
   map_add' := map_add (isConflationExact_ι hP)
 
 /-- The additive comparison acts by inclusion on extension classes. -/
 @[simp]
-theorem fullSubcategoryEquiv_apply (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
-    fullSubcategoryEquiv hP Z X ξ = map (isConflationExact_ι hP) ξ := (rfl)
+theorem fullSubcategoryAddEquiv_apply (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    fullSubcategoryAddEquiv hP Z X ξ = map (isConflationExact_ι hP) ξ := (rfl)
 
 /-- The inverse comparison recovers a class from its image under the inclusion. -/
 @[simp]
-theorem fullSubcategoryEquiv_symm_map (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
-    (fullSubcategoryEquiv hP Z X).symm (map (isConflationExact_ι hP) ξ) = ξ := by
-  simpa only [fullSubcategoryEquiv_apply] using (fullSubcategoryEquiv hP Z X).symm_apply_apply ξ
+theorem fullSubcategoryAddEquiv_symm_map (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    (fullSubcategoryAddEquiv hP Z X).symm (map (isConflationExact_ι hP) ξ) = ξ := by
+  simpa only [fullSubcategoryAddEquiv_apply] using
+    (fullSubcategoryAddEquiv hP Z X).symm_apply_apply ξ
 
 /-- An internal representative maps back to the original ambient class. -/
 @[simp]
-theorem map_fullSubcategoryEquiv_symm (ξ : E.Ext1 Z.obj X.obj) :
-    map (isConflationExact_ι hP) ((fullSubcategoryEquiv hP Z X).symm ξ) = ξ := by
-  simpa only [fullSubcategoryEquiv_apply] using (fullSubcategoryEquiv hP Z X).apply_symm_apply ξ
+theorem map_fullSubcategoryAddEquiv_symm (ξ : E.Ext1 Z.obj X.obj) :
+    map (isConflationExact_ι hP) ((fullSubcategoryAddEquiv hP Z X).symm ξ) = ξ := by
+  simpa only [fullSubcategoryAddEquiv_apply] using
+    (fullSubcategoryAddEquiv hP Z X).apply_symm_apply ξ
 
 variable (R : Type*) [Semiring R] [Linear R C]
 
 /-- Inclusion identifies the internal and ambient Yoneda modules in degree one. -/
 noncomputable def fullSubcategoryLinearEquiv (Z X : P.FullSubcategory) :
     (E.fullSubcategory P hP).Ext1 Z X ≃ₗ[R] E.Ext1 Z.obj X.obj :=
-  (fullSubcategoryEquiv hP Z X).toLinearEquiv (map_smul (isConflationExact_ι hP))
+  (fullSubcategoryAddEquiv hP Z X).toLinearEquiv (map_smul (isConflationExact_ι hP))
 
 /-- The linear comparison acts by inclusion on extension classes. -/
 @[simp]
@@ -100,7 +102,7 @@ theorem fullSubcategoryLinearEquiv_apply (ξ : (E.fullSubcategory P hP).Ext1 Z X
 @[simp]
 theorem fullSubcategoryLinearEquiv_symm_apply (ξ : E.Ext1 Z.obj X.obj) :
     (fullSubcategoryLinearEquiv hP R Z X).symm ξ =
-      (fullSubcategoryEquiv hP Z X).symm ξ := (rfl)
+      (fullSubcategoryAddEquiv hP Z X).symm ξ := (rfl)
 
 end Ext1
 
@@ -108,7 +110,7 @@ end Ext1
 theorem forall_ext1_eq_zero_fullSubcategory_iff_subsingleton_ext1 (Z X : P.FullSubcategory) :
     (∀ ξ : (E.fullSubcategory P hP).Ext1 Z X, ξ = 0) ↔ Subsingleton (E.Ext1 Z.obj X.obj) :=
   (subsingleton_iff_forall_eq 0).symm.trans
-    (Ext1.fullSubcategoryEquiv hP Z X).toEquiv.subsingleton_congr
+    (Ext1.fullSubcategoryAddEquiv hP Z X).toEquiv.subsingleton_congr
 
 /-- Relative projectivity is detected by ambient extensions with kernel in the subcategory. -/
 theorem isProjective_fullSubcategory_iff_subsingleton_ext1 (X : P.FullSubcategory) :

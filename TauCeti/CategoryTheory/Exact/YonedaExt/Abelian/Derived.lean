@@ -198,9 +198,8 @@ theorem toExt_abelianLinearEquiv_symm (α : Ext.{w} Z X 1) :
 
 /-- In the abelian exact structure Yoneda and derived extensions vanish together. -/
 theorem subsingleton_abelian_iff (Z X : C) :
-    Subsingleton ((ExactStructure.abelian C).Ext1 Z X) ↔ Subsingleton (Ext.{w} Z X 1) := by
-  let e (K : Type) [Ring K] [Linear K C] := (abelianLinearEquiv K Z X).toEquiv
-  exact (e ℤ).subsingleton_congr
+    Subsingleton ((ExactStructure.abelian C).Ext1 Z X) ↔ Subsingleton (Ext.{w} Z X 1) :=
+  (Equiv.ofBijective toExt ⟨toExt_injective, toExt_surjective Z X⟩).subsingleton_congr
 
 end Ext1
 

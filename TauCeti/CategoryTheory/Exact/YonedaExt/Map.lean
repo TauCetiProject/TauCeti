@@ -19,6 +19,10 @@ and, for a linear functor, compatibility with scalar multiplication.
 
 For a fully faithful functor the induced map on classes is injective, since every comparison
 of the mapped middle terms lifts to the source category.
+
+The middle term of `Extension.map hF e` must reduce to `F.obj e.obj` for the two dependent
+projection formulas `map_f` and `map_g` to typecheck without transports. This is why
+`Extension.map` is exposed and implicitly reducible. The map on classes stays opaque.
 -/
 
 public section
@@ -41,7 +45,7 @@ variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [HasZeroObject C]
 namespace Extension
 
 /-- Apply a conflation-exact functor to an extension with fixed endpoints. -/
-def map (e : E.Extension Z X) : E'.Extension (F.obj Z) (F.obj X) :=
+@[expose, implicit_reducible] def map (e : E.Extension Z X) : E'.Extension (F.obj Z) (F.obj X) :=
   ⟨F.obj e.obj, F.map e.f, F.map e.g, (e.shortComplex.map F).zero,
     hF.map_conflation e.conflation⟩
 
@@ -53,6 +57,14 @@ theorem map_def (e : E.Extension Z X) :
 /-- The middle term of the image extension is the image of the middle term. -/
 @[simp]
 theorem map_obj (e : E.Extension Z X) : (map hF e).obj = F.obj e.obj := (rfl)
+
+/-- The inflation of the image extension is the image of the inflation. -/
+@[simp]
+theorem map_f (e : E.Extension Z X) : (map hF e).f = F.map e.f := (rfl)
+
+/-- The deflation of the image extension is the image of the deflation. -/
+@[simp]
+theorem map_g (e : E.Extension Z X) : (map hF e).g = F.map e.g := (rfl)
 
 /-- Applying the functor to an extension maps its underlying short complex. -/
 @[simp]
@@ -78,24 +90,24 @@ theorem map_comp (e : E.Extension Z X) : map (hF.comp hG) e = map hG (map hF e) 
 theorem Rel.map {e e' : E.Extension Z X} (h : e.Rel e') :
     (Extension.map hF e).Rel (Extension.map hF e') := by
   obtain ⟨φ, h₁, h₂⟩ := (rel_def e e').mp h
-  rw [map_def, map_def, rel_def]
+  rw [rel_def]
   refine ⟨F.map φ, ?_, ?_⟩
-  · simpa only [F.map_comp] using congrArg F.map h₁
-  · simpa only [F.map_comp] using congrArg F.map h₂
+  · simpa only [map_f, F.map_comp] using congrArg F.map h₁
+  · simpa only [map_g, F.map_comp] using congrArg F.map h₂
 
 /-- A fully faithful functor also reflects Yoneda equivalence. -/
 @[simp]
 theorem map_rel_iff [F.Full] [F.Faithful] (e e' : E.Extension Z X) :
     (map hF e).Rel (map hF e') ↔ e.Rel e' := by
   refine ⟨fun h ↦ ?_, Rel.map hF⟩
-  rw [map_def, map_def, rel_def] at h
+  rw [rel_def] at h
   obtain ⟨φ, h₁, h₂⟩ := h
   rw [rel_def]
   refine ⟨F.preimage φ, F.map_injective ?_, F.map_injective ?_⟩
   · rw [F.map_comp, F.map_preimage]
-    exact h₁
+    simpa only [map_f] using h₁
   · rw [F.map_comp, F.map_preimage]
-    exact h₂
+    simpa only [map_g] using h₂
 
 end Extension
 
@@ -134,19 +146,19 @@ theorem map_injective [F.Full] [F.Faithful] (Z X : C) :
 @[simp]
 theorem mk_map_pushout (e : E.Extension Z X) (v : X ⟶ X') :
     mk (Extension.map hF (e.pushout v)) = mk ((Extension.map hF e).pushout (F.map v)) := by
-  rw [eq_comm, mk_eq_mk_iff, Extension.map_def, Extension.map_def]
+  rw [eq_comm, mk_eq_mk_iff]
   refine Extension.pushout_rel (F.map (e.pushoutInl v)) ?_ ?_
-  · simpa only [F.map_comp] using congrArg F.map (e.f_pushoutInl v)
-  · simpa only [F.map_comp] using congrArg F.map (e.pushoutInl_pushout_g v)
+  · simpa only [Extension.map_f, F.map_comp] using congrArg F.map (e.f_pushoutInl v)
+  · simpa only [Extension.map_g, F.map_comp] using congrArg F.map (e.pushoutInl_pushout_g v)
 
 /-- The image of a base change represents the base change of the image. -/
 @[simp]
 theorem mk_map_pullback (e : E.Extension Z X) (u : Z' ⟶ Z) :
     mk (Extension.map hF (e.pullback u)) = mk ((Extension.map hF e).pullback (F.map u)) := by
-  rw [mk_eq_mk_iff, Extension.map_def, Extension.map_def]
+  rw [mk_eq_mk_iff]
   refine Extension.rel_pullback (F.map (e.pullbackFst u)) ?_ ?_
-  · simpa only [F.map_comp] using congrArg F.map (e.pullback_f_pullbackFst u)
-  · simpa only [F.map_comp] using congrArg F.map (e.pullbackFst_g u)
+  · simpa only [Extension.map_f, F.map_comp] using congrArg F.map (e.pullback_f_pullbackFst u)
+  · simpa only [Extension.map_g, F.map_comp] using congrArg F.map (e.pullbackFst_g u)
 
 /-- The induced map commutes with cobase change in the second variable. -/
 @[simp↓] -- Move the functor inside nested changes before `pushout_mk` chooses a representative.
@@ -198,7 +210,7 @@ theorem map_sub (ξ η : E.Ext1 Z X) : map hF (ξ - η) = map hF ξ - map hF η 
 
 variable {R : Type*} [Semiring R] [Linear R C] [Linear R D] [F.Linear R]
 
-/-- A linear functor commutes with cobase change along a multiple of the identity. -/
+/-- A linear conflation-exact functor preserves scalar multiplication on Yoneda classes. -/
 @[simp]
 theorem map_smul (r : R) (ξ : E.Ext1 Z X) : map hF (r • ξ) = r • map hF ξ := by
   rw [smul_eq_pushout, map_pushout, F.map_smul, F.map_id, smul_eq_pushout]

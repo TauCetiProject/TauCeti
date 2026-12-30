@@ -69,7 +69,7 @@ theorem Ext1.toExt_map_fullSubcategoryExtLinearEquiv_symm {Z X : P.FullSubcatego
 end Linear
 
 /-- The internal Yoneda group identifies additively with ambient derived Ext. -/
-noncomputable def Ext1.fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
+noncomputable def Ext1.fullSubcategoryExtAddEquiv (Z X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
       Ext.{w} Z.obj X.obj 1 :=
   -- Forget scalars before specializing, since Ext has two integer module structures.
@@ -79,29 +79,29 @@ noncomputable def Ext1.fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
 
 /-- The comparison to derived Ext takes the derived class of the ambient extension. -/
 @[simp]
-theorem Ext1.fullSubcategoryAddEquiv_apply {Z X : P.FullSubcategory}
+theorem Ext1.fullSubcategoryExtAddEquiv_apply {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    Ext1.fullSubcategoryAddEquiv hP Z X ξ =
+    Ext1.fullSubcategoryExtAddEquiv hP Z X ξ =
       (Ext1.map (isConflationExact_ι hP) ξ).toExt := by
   exact Ext1.fullSubcategoryExtLinearEquiv_apply hP ℤ ξ
 
 /-- The inverse comparison recovers an internal class from its ambient derived class. -/
 @[simp]
-theorem Ext1.fullSubcategoryAddEquiv_symm_toExt_map {Z X : P.FullSubcategory}
+theorem Ext1.fullSubcategoryExtAddEquiv_symm_toExt_map {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    (Ext1.fullSubcategoryAddEquiv hP Z X).symm
+    (Ext1.fullSubcategoryExtAddEquiv hP Z X).symm
       (Ext1.map (isConflationExact_ι hP) ξ).toExt = ξ := by
-  simpa only [Ext1.fullSubcategoryAddEquiv_apply] using
-    (Ext1.fullSubcategoryAddEquiv hP Z X).symm_apply_apply ξ
+  simpa only [Ext1.fullSubcategoryExtAddEquiv_apply] using
+    (Ext1.fullSubcategoryExtAddEquiv hP Z X).symm_apply_apply ξ
 
 /-- The internal representative of a derived class gives back the original class. -/
 @[simp]
-theorem Ext1.toExt_map_fullSubcategoryAddEquiv_symm {Z X : P.FullSubcategory}
+theorem Ext1.toExt_map_fullSubcategoryExtAddEquiv_symm {Z X : P.FullSubcategory}
     (α : Ext.{w} Z.obj X.obj 1) :
     (Ext1.map (isConflationExact_ι hP)
-      ((Ext1.fullSubcategoryAddEquiv hP Z X).symm α)).toExt = α := by
-  simpa only [Ext1.fullSubcategoryAddEquiv_apply] using
-    (Ext1.fullSubcategoryAddEquiv hP Z X).apply_symm_apply α
+      ((Ext1.fullSubcategoryExtAddEquiv hP Z X).symm α)).toExt = α := by
+  simpa only [Ext1.fullSubcategoryExtAddEquiv_apply] using
+    (Ext1.fullSubcategoryExtAddEquiv hP Z X).apply_symm_apply α
 
 /-- Vanishing of internal Yoneda classes can be tested in ambient degree-one Ext. -/
 theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
