@@ -327,7 +327,7 @@ theorem hasAntitoneBasis_nhds_one_of_iInf_eq_bot [CompactSpace G] (hanti : Antit
   have hanti' : Antitone fun k ↦ (N k : Set G) := fun _ _ h ↦ SetLike.coe_subset_coe.mpr (hanti h)
   refine ⟨hasBasis_iff.mpr fun t ↦ ⟨fun ht ↦ ?_, ?_⟩, hanti'⟩
   · have hclosed (k : ℕ) := (N k).isClosed_of_isOpen (hopen k)
-    obtain ⟨k, hk⟩ := QuotientGroup.exists_subset_of_mem_nhds_one_of_directed
+    obtain ⟨k, hk⟩ := Subgroup.exists_subset_of_mem_nhds_one_of_directed
       hanti.directed_ge hclosed (hclosed 0).isCompact hN ht
     exact ⟨k, trivial, hk⟩
   · rintro ⟨k, -, hk⟩

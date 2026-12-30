@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.Group.Cocompact
-import TauCeti.Topology.Compactness.Compact.Directed
 
 /-!
 # A group as the projective limit of its quotients by compact subgroups
@@ -36,8 +35,6 @@ statements concern coset spaces.
   range is the set of compatible families if the `K i` are directed downwards.
 * `TauCeti.exists_forall_quotientGroupMk_eq`: compatibility can also be stated in terms of coset
   representatives over a codirected index order.
-* `QuotientGroup.exists_subset_of_mem_nhds_one_of_directed`: every neighbourhood of `1` contains
-  some `K i` if the family is directed downwards and has trivial intersection.
 * `QuotientGroup.isClosedEmbedding_pi_mk_of_directed`: the two statements for a directed family of
   compact subgroups of a Hausdorff group.
 
@@ -105,20 +102,6 @@ theorem range_pi_mk_of_directed [SeparatelyContinuousMul G] (hdir : Directed (·
     exact Subgroup.quotientMapOfLE_apply_mk h g
   · obtain ⟨g, hg⟩ := exists_forall_mk_eq_of_directed hdir hclosed hcomp y hy
     exact ⟨g, funext hg⟩
-
-/-- Every neighbourhood of `1` contains a member of a downward directed family of closed subgroups
-with trivial intersection if at least one member is compact. -/
-@[to_additive /-- Every neighbourhood of `0` contains a member of a downward directed family of
-closed additive subgroups with trivial intersection if at least one member is compact. -/]
-theorem exists_subset_of_mem_nhds_one_of_directed (hdir : Directed (· ≥ ·) K)
-    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
-    (hinf : ⨅ i, K i = ⊥) {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
-    ∃ i, (K i : Set G) ⊆ U := by
-  have hdirSet : Directed (· ⊇ ·) (fun i ↦ (K i : Set G)) := fun i j ↦ by
-    obtain ⟨k, hki, hkj⟩ := hdir i j
-    exact ⟨k, SetLike.coe_subset_coe.mpr hki, SetLike.coe_subset_coe.mpr hkj⟩
-  refine hcomp.exists_subset_of_directed (V := fun i ↦ (K i : Set G)) hclosed hdirSet ?_
-  rwa [← Subgroup.coe_iInf, hinf, Subgroup.coe_bot, nhdsSet_singleton]
 
 variable [IsTopologicalGroup G]
 
