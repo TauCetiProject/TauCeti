@@ -57,24 +57,22 @@ theorem graph_adj_neighbor_iff_lt_or_gt (L : fullLattices O K V)
     rw [← Subtype.coe_lt_coe, coe_neighborSubspaceEquiv_apply, coe_neighborSubspaceEquiv_apply,
       OrderIso.lt_iff_lt, ← Subtype.coe_lt_coe]
     exact Subtype.coe_lt_coe
-  rw [hlt, hlt, ← mk_neighborEquiv_apply L x, ← mk_neighborEquiv_apply L y]
+  rw [hlt, hlt]
   constructor
   · intro h
+    rw [← mk_neighborEquiv_apply L x, ← mk_neighborEquiv_apply L y] at h
     obtain ⟨a, h₁, h₂⟩ := graph_adj_mk_iff.mp h
-    rcases Submodule.le_smul_or_smul_le_maximalIdeal_smul a (neighborEquiv L y).val with h | h
+    rcases (neighborEquiv L y).val.le_smul_or_smul_le_maximalIdeal_smul a with h | h
     · exact Or.inr (h.trans_lt h₂)
     · left
       obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
       have hlt := h₁.trans_le h
       rw [h𝔪, h𝔪 (neighborEquiv L y).val] at hlt
       exact Submodule.pointwise_smul_lt_pointwise_smul_iff.mp hlt
-  · let rep (u : (graph O K V).neighborSet (mk L)) : fullLattices O K V :=
-      ⟨neighborEquiv L u, mem_fullLattices.2 (Submodule.IsFullLattice.of_maximalIdeal_smul_le K
-        (neighborEquiv L u).property.1.le (neighborEquiv L u).property.2.le)⟩
-    have adj (u v : (graph O K V).neighborSet (mk L))
-        (h : neighborEquiv L u < neighborEquiv L v) :
-        (graph O K V).Adj (mk (rep v)) (mk (rep u)) := by
-      refine graph_adj_mk_of_lt (L := rep v) (M := rep u) ?_ h
+  · have adj (u v : (graph O K V).neighborSet (mk L))
+        (h : neighborEquiv L u < neighborEquiv L v) : (graph O K V).Adj v.val u.val := by
+      rw [← mk_neighborEquiv_apply L v, ← mk_neighborEquiv_apply L u]
+      refine graph_adj_mk_of_lt ?_ h
       exact (smul_mono_right (maximalIdeal O) (neighborEquiv L v).property.2.le).trans_lt
         (neighborEquiv L u).property.1
     exact fun h ↦ h.elim (fun hxy ↦ (adj x y hxy).symm) (adj y x)
