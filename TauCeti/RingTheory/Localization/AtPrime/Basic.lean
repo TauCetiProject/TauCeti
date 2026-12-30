@@ -9,8 +9,9 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 
-import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.RingTheory.Spectrum.Maximal.Localization
+import TauCeti.RingTheory.Localization.Annihilator
 
 /-!
 # Localizations at prime ideals
@@ -30,6 +31,9 @@ algebra structure between the same localizations.
 
 * `Ideal.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
   a prime ideal to a localization over it factors through the maximal ideal at the prime.
+
+* `Ideal.annihilator_not_le_iff_isField_localization_atPrime`: the localization at a finitely
+  generated prime is a field exactly when some element outside the prime annihilates it.
 
 ## Powers of a principal prime
 
@@ -77,6 +81,20 @@ theorem under_maximalIdeal_pow_eq_span_pow {A : Type*} [CommRing A] [IsCancelMul
 end Localization.AtPrime
 
 namespace Ideal
+
+/-- The localization at a finitely generated prime ideal is a field exactly when the
+annihilator of the prime contains an element outside it. -/
+theorem annihilator_not_le_iff_isField_localization_atPrime {A : Type*} [CommSemiring A]
+    (P : Ideal A) [P.IsPrime] (hfg : P.FG) :
+    ¬ P.annihilator ≤ P ↔ IsField (Localization.AtPrime P) := by
+  have := Module.Finite.of_fg hfg
+  rw [IsLocalRing.isField_iff_maximalIdeal_eq, ← Localization.AtPrime.map_eq_maximalIdeal,
+    ← Submodule.annihilator_eq_top_iff]
+  unfold Submodule.annihilator
+  rw [IsLocalizedModule.annihilator_eq_map P.primeCompl (Localization.AtPrime P)
+      (Algebra.idealMap (Localization.AtPrime P) P), not_iff_comm]
+  exact (IsLocalization.map_algebraMap_ne_top_iff_disjoint P.primeCompl
+    (Localization.AtPrime P) P.annihilator).trans Set.disjoint_compl_left_iff_subset
 
 /-- Extending `p` to the localization at a prime lying over it is the same as extending the
 maximal ideal at `p` along the induced local ring homomorphism. -/
