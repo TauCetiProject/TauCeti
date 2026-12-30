@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Invariant.Defs
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -64,6 +65,9 @@ the identity and `f ∘ S` is the inverse.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
+* `AlgHom.mem_mrange_mapValue_toAlgHom_iff`: when `K` is the ring of invariants of `L`, for instance
+  when `L / K` is a Galois extension of fields, the points coming from `K` are those fixed by the
+  automorphisms of `L` over `K`.
 * `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
   periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
   of `φ`.
@@ -292,6 +296,23 @@ lemma mem_mrange_mapValue_iff_mapValue_eq {φ : A →ₐ[R] B} (hφ : Function.I
     f ∈ MonoidHom.mrange (mapValue (H := H) φ) ↔ mapValue τ f = f := by
   rw [mem_mrange_mapValue_iff_mapValue_eq_mapValue hφ (ψ₂ := AlgHom.id R B) hτ, mapValue_id,
     MonoidHom.id_apply]
+
+/-- Let `K` be the ring of invariants of `L`, for instance let `L / K` be a Galois extension of
+fields. A point valued in `L` comes from a point valued in `K` exactly when it is fixed by the
+automorphisms of `L` over `K`. -/
+lemma mem_mrange_mapValue_toAlgHom_iff (K : Type*) {L : Type*} [CommSemiring K] [CommSemiring L]
+    [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L] [FaithfulSMul K L]
+    [Algebra.IsInvariant K L (L ≃ₐ[K] L)] {t : WithConv (H →ₐ[R] L)} :
+    t ∈ MonoidHom.mrange (mapValue (H := H) (IsScalarTower.toAlgHom R K L)) ↔
+      ∀ γ : L ≃ₐ[K] L, mapValue ((γ : L →ₐ[K] L).restrictScalars R) t = t := by
+  refine (mem_mrange_mapValue_iff (FaithfulSMul.algebraMap_injective K L)).trans
+    ⟨fun h γ ↦ ?_, fun h x ↦ ?_⟩
+  · refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
+    obtain ⟨a, ha⟩ := h x
+    simp [← ha]
+  · refine Algebra.IsInvariant.isInvariant (self := ‹Algebra.IsInvariant K L (L ≃ₐ[K] L)›) _
+      fun γ ↦ ?_
+    simpa using congrArg (fun s : WithConv (H →ₐ[R] L) ↦ s.ofConv x) (h γ)
 
 /-- When the image of an injective `φ : A →ₐ[R] B` contains the periodic points of an endomorphism
 `τ` of `B`, every periodic point of `mapValue τ` comes from a point valued in `A`. -/
