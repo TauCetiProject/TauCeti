@@ -23,17 +23,15 @@ factor using `LinearIsometryEquiv.piLpCongrLeft`, `LinearIsometryEquiv.piLpCurry
 
 ## Main definitions
 
-* `LinearIsometryEquiv.conjEquiv`: the `𝕜`-linear isometry equivalence `v ↦ conj (B (conj v))`
-  associated to a linear isometry equivalence `B` of `EuclideanSpace 𝕜 J`.
 * `LinearIsometryEquiv.tensorLeft`: the linear isometry equivalence on `EuclideanSpace 𝕜 (I × J)`
   acting by `A` on the first coordinate.
 * `LinearIsometryEquiv.tensorRightConj`: the linear isometry equivalence on
-  `EuclideanSpace 𝕜 (I × J)` acting by `conjEquiv B` on the second coordinate.
+  `EuclideanSpace 𝕜 (I × J)` acting by `LinearIsometryEquiv.conjEquiv B` on the second coordinate.
 
 ## Main results
 
-* `LinearIsometryEquiv.conjEquiv_apply`, `LinearIsometryEquiv.tensorLeft_apply`,
-  `LinearIsometryEquiv.tensorRightConj_apply`: coordinate formulas.
+* `LinearIsometryEquiv.tensorLeft_apply`, `LinearIsometryEquiv.tensorRightConj_apply`: coordinate
+  formulas.
 * `LinearIsometryEquiv.tensorLeft_tensorRightConj_rankOne`: action on a rank-one tensor
   `(i, j) ↦ v i * star (w j)`.
 -/
@@ -44,26 +42,7 @@ open scoped InnerProductSpace
 
 namespace LinearIsometryEquiv
 
-variable {𝕜 : Type*} [RCLike 𝕜] {J : Type*} [Fintype J]
-
-/-- The `𝕜`-linear isometry equivalence `v ↦ conj (B (conj v))` associated to a linear isometry
-equivalence `B` of `EuclideanSpace 𝕜 J`. -/
-noncomputable def conjEquiv (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J) :
-    EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J :=
-  let C := (EuclideanSpace.basisFun J 𝕜).conjugation
-  (C.trans B).trans C
-
-/-- Coordinate formula for `LinearIsometryEquiv.conjEquiv`. -/
-@[simp]
-theorem conjEquiv_apply (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J)
-    (v : EuclideanSpace 𝕜 J) (j : J) :
-    B.conjEquiv v j = star (B (WithLp.toLp 2 fun j' ↦ star (v j')) j) := by
-  have h : (EuclideanSpace.basisFun J 𝕜).conjugation v = WithLp.toLp 2 fun j' ↦ star (v j') := by
-    ext j'
-    exact EuclideanSpace.basisFun_conjugation_apply v j'
-  simp [conjEquiv, h]
-
-variable {I : Type*} [Fintype I]
+variable {𝕜 : Type*} [RCLike 𝕜] {I J : Type*} [Fintype I] [Fintype J]
 
 /-- Linear isometry equivalence on `EuclideanSpace 𝕜 (I × J)` acting by `A` on the first
 coordinate. -/
