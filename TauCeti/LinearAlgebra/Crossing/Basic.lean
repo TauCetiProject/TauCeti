@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import TauCeti.Data.Matrix.ExtendByZero
 public import TauCeti.NumberTheory.Zsqrtd.PClose
 
 /-!
@@ -42,13 +43,21 @@ precision, the height, the load and the number of terms as parameters.
   (`TauCeti.SquareTerm.load`) and coordinates (`TauCeti.SquareTerm.coeff`). Coefficients act by
   scaling the first table, by a `MulAction` over a monoid.
 * `TauCeti.SquareTerm.IsOfHeight`: heights of integral square terms.
+* `TauCeti.SquareTerm.ofEmbedding`: the square term whose labels are elements of finite types,
+  read as bit labels through embeddings.
 * `TauCeti.HasCloseCrossingResolution`: the crossing tensor is `P`-close to a sum of at most `N`
   terms `2 ^ e τ` with `|e| ≤ H`, `τ` of height `H` and load at most `L`.
 * `TauCeti.TwoErrorCrossingRule`: the two-error crossing rule.
 
 ## Main results
 
+* `TauCeti.crossingCoeff_comp`: the crossing tensor is unchanged under an injective relabelling of
+  the indices.
 * `TauCeti.SquareTerm.coeff_smul`: scaling the first table scales the coordinates.
+* `TauCeti.SquareTerm.table_ofEmbedding`: the tables of `TauCeti.SquareTerm.ofEmbedding` are the
+  given tables, extended by `0` along the embeddings.
+* `TauCeti.SquareTerm.coeff_ofEmbedding`: the coordinates of `TauCeti.SquareTerm.ofEmbedding` are
+  the contraction of its tables over the finite label types.
 * `TauCeti.HasCloseCrossingResolution.mono`: resolutions survive a lower precision, a larger
   height, a larger load and more terms.
 -/
@@ -96,6 +105,12 @@ theorem crossingCoeff_eq_one [DecidableEq X] {x : Fin 4 → X} (h₀₂ : x 0 = 
 theorem crossingCoeff_eq_zero [DecidableEq X] {x : Fin 4 → X} (h : ¬(x 0 = x 2 ∧ x 1 = x 3)) :
     crossingCoeff x = 0 :=
   crossingCoeff_eq_zero_iff.2 h
+
+/-- The crossing tensor is unchanged under relabelling the indices by an injective map. -/
+@[simp]
+theorem crossingCoeff_comp [DecidableEq X] {Y : Type*} [DecidableEq Y] {f : X → Y}
+    (hf : Function.Injective f) (x : Fin 4 → X) : crossingCoeff (f ∘ x) = crossingCoeff x := by
+  simp only [crossingCoeff_def, Function.comp_apply, hf.eq_iff]
 
 /-! ### Square terms -/
 
@@ -269,6 +284,179 @@ theorem IsOfHeight.smul {τ : SquareTerm ℤ X} {h a : ℕ} (hτ : τ.IsOfHeight
     exact mul_le_mul hc (hτ 0 y i b) (abs_nonneg _) (by positivity)
   · rw [table_smul_apply_of_ne hk]
     exact (hτ k y i b).trans (le_mul_of_one_le_left (by positivity) (one_le_pow₀ one_le_two))
+
+/-! #### Square terms with labels in finite types -/
+
+section OfEmbedding
+
+variable {R I I' J J' : Type*} {u v : ℕ}
+
+/-- The square term of widths `(u, v)` whose labels `i`, `j`, `a` and `b` are elements of the
+types `I`, `I'`, `J` and `J'`, read as bit labels through the embeddings `eI`, `eI'`, `eJ` and
+`eJ'`. The table of each party is the given table at labels in the ranges of the embeddings, and
+`0` at the other labels. So its coordinates are the contraction
+`∑ i j a b, t₀ x₀ i b * t₁ x₁ i a * t₂ x₂ j a * t₃ x₃ j b` over `I`, `I'`, `J` and `J'`
+(`TauCeti.SquareTerm.coeff_ofEmbedding`). -/
+noncomputable def ofEmbedding [Zero R] (eI : I ↪ (Fin u → Fin 2)) (eI' : I' ↪ (Fin u → Fin 2))
+    (eJ : J ↪ (Fin v → Fin 2)) (eJ' : J' ↪ (Fin v → Fin 2)) (t₀ : X → I → J' → R)
+    (t₁ : X → I → J → R) (t₂ : X → I' → J → R) (t₃ : X → I' → J' → R) : SquareTerm R X :=
+  ⟨u, v, ![fun y i b => (Matrix.of (t₀ y)).extendByZero eI eJ' i b,
+    fun y i a => (Matrix.of (t₁ y)).extendByZero eI eJ i a,
+    fun y j a => (Matrix.of (t₂ y)).extendByZero eI' eJ j a,
+    fun y j b => (Matrix.of (t₃ y)).extendByZero eI' eJ' j b]⟩
+
+variable (eI : I ↪ (Fin u → Fin 2)) (eI' : I' ↪ (Fin u → Fin 2)) (eJ : J ↪ (Fin v → Fin 2))
+  (eJ' : J' ↪ (Fin v → Fin 2))
+
+section Zero
+
+variable [Zero R] (t₀ : X → I → J' → R) (t₁ : X → I → J → R) (t₂ : X → I' → J → R)
+  (t₃ : X → I' → J' → R)
+
+@[simp]
+theorem u_ofEmbedding : (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).u = u :=
+  (rfl)
+
+@[simp]
+theorem v_ofEmbedding : (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).v = v :=
+  (rfl)
+
+@[simp]
+theorem load_ofEmbedding : (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).load = u + v := by
+  simp [load_def]
+
+/-- The tables of `ofEmbedding`: the given tables, extended by `0` along the embeddings
+(`Matrix.extendByZero`). The labels are transported along `u_ofEmbedding` and `v_ofEmbedding`. -/
+theorem table_ofEmbedding (k : Fin 4) (y : X)
+    (i : Fin (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).u → Fin 2)
+    (a : Fin (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).v → Fin 2) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table k y i a =
+      (![fun y => (Matrix.of (t₀ y)).extendByZero eI eJ',
+        fun y => (Matrix.of (t₁ y)).extendByZero eI eJ,
+        fun y => (Matrix.of (t₂ y)).extendByZero eI' eJ,
+        fun y => (Matrix.of (t₃ y)).extendByZero eI' eJ'] :
+          Fin 4 → X → Matrix (Fin u → Fin 2) (Fin v → Fin 2) R) k y
+        (i ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).symm)
+        (a ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).symm) :=
+  (rfl)
+
+/-- The table of the party `0` of `ofEmbedding` at labels in the ranges of the embeddings. -/
+@[simp]
+theorem table_ofEmbedding_zero (y : X) (i : I) (b : J') :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 0 y
+      (eI i ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (eJ' b ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = t₀ y i b := by
+  simp [table_ofEmbedding, Function.comp_def]
+
+/-- The table of the party `1` of `ofEmbedding` at labels in the ranges of the embeddings. -/
+@[simp]
+theorem table_ofEmbedding_one (y : X) (i : I) (a : J) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 1 y
+      (eI i ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (eJ a ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = t₁ y i a := by
+  simp [table_ofEmbedding, Function.comp_def]
+
+/-- The table of the party `2` of `ofEmbedding` at labels in the ranges of the embeddings. -/
+@[simp]
+theorem table_ofEmbedding_two (y : X) (j : I') (a : J) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 2 y
+      (eI' j ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (eJ a ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = t₂ y j a := by
+  simp [table_ofEmbedding, Function.comp_def]
+
+/-- The table of the party `3` of `ofEmbedding` at labels in the ranges of the embeddings. -/
+@[simp]
+theorem table_ofEmbedding_three (y : X) (j : I') (b : J') :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 3 y
+      (eI' j ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (eJ' b ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = t₃ y j b := by
+  simp [table_ofEmbedding, Function.comp_def]
+
+/-- The table of the party `0` of `ofEmbedding` is `0` at labels outside the ranges of the
+embeddings. -/
+theorem table_ofEmbedding_zero_of_notMem (y : X) {i : Fin u → Fin 2} {b : Fin v → Fin 2}
+    (h : i ∉ Set.range eI ∨ b ∉ Set.range eJ') :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 0 y
+      (i ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (b ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = 0 := by
+  rcases h with h | h <;> simp [table_ofEmbedding, Function.comp_def, h]
+
+/-- The table of the party `1` of `ofEmbedding` is `0` at labels outside the ranges of the
+embeddings. -/
+theorem table_ofEmbedding_one_of_notMem (y : X) {i : Fin u → Fin 2} {a : Fin v → Fin 2}
+    (h : i ∉ Set.range eI ∨ a ∉ Set.range eJ) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 1 y
+      (i ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (a ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = 0 := by
+  rcases h with h | h <;> simp [table_ofEmbedding, Function.comp_def, h]
+
+/-- The table of the party `2` of `ofEmbedding` is `0` at labels outside the ranges of the
+embeddings. -/
+theorem table_ofEmbedding_two_of_notMem (y : X) {j : Fin u → Fin 2} {a : Fin v → Fin 2}
+    (h : j ∉ Set.range eI' ∨ a ∉ Set.range eJ) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 2 y
+      (j ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (a ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = 0 := by
+  rcases h with h | h <;> simp [table_ofEmbedding, Function.comp_def, h]
+
+/-- The table of the party `3` of `ofEmbedding` is `0` at labels outside the ranges of the
+embeddings. -/
+theorem table_ofEmbedding_three_of_notMem (y : X) {j : Fin u → Fin 2} {b : Fin v → Fin 2}
+    (h : j ∉ Set.range eI' ∨ b ∉ Set.range eJ') :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table 3 y
+      (j ∘ Fin.cast (u_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃))
+      (b ∘ Fin.cast (v_ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃)) = 0 := by
+  rcases h with h | h <;> simp [table_ofEmbedding, Function.comp_def, h]
+
+/-- Every entry of the tables of `ofEmbedding` is `0` or an entry of one of the given tables: a
+set of coefficients containing `0` and all entries of the given tables contains all entries. -/
+theorem table_ofEmbedding_mem {s : Set R} (h0 : 0 ∈ s) (h₀ : ∀ y i b, t₀ y i b ∈ s)
+    (h₁ : ∀ y i a, t₁ y i a ∈ s) (h₂ : ∀ y j a, t₂ y j a ∈ s) (h₃ : ∀ y j b, t₃ y j b ∈ s)
+    (k : Fin 4) (y : X) (i : Fin (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).u → Fin 2)
+    (a : Fin (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).v → Fin 2) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).table k y i a ∈ s := by
+  rw [table_ofEmbedding]
+  fin_cases k <;> refine Set.mem_matrix.1
+    ((Matrix.extendByZero_mem_matrix_iff _ _ _ h0).2 (Set.mem_matrix.2 fun _ _ => ?_)) _ _ <;>
+    simp [h₀, h₁, h₂, h₃]
+
+end Zero
+
+/-- The tables of `ofEmbedding` have height `h` if the given tables do. -/
+theorem isOfHeight_ofEmbedding {h : ℕ} {t₀ : X → I → J' → ℤ} {t₁ : X → I → J → ℤ}
+    {t₂ : X → I' → J → ℤ} {t₃ : X → I' → J' → ℤ} (h₀ : ∀ y i b, |t₀ y i b| ≤ 2 ^ h)
+    (h₁ : ∀ y i a, |t₁ y i a| ≤ 2 ^ h) (h₂ : ∀ y j a, |t₂ y j a| ≤ 2 ^ h)
+    (h₃ : ∀ y j b, |t₃ y j b| ≤ 2 ^ h) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).IsOfHeight h :=
+  table_ofEmbedding_mem (s := {c | |c| ≤ 2 ^ h}) eI eI' eJ eJ' t₀ t₁ t₂ t₃ (by simp) h₀ h₁ h₂ h₃
+
+/-- The coordinates of `ofEmbedding` are the contraction of the given tables over the label types
+`I`, `I'`, `J` and `J'`. -/
+@[simp]
+theorem coeff_ofEmbedding [NonUnitalNonAssocSemiring R] [Fintype I] [Fintype I']
+    [Fintype J] [Fintype J'] (t₀ : X → I → J' → R) (t₁ : X → I → J → R) (t₂ : X → I' → J → R)
+    (t₃ : X → I' → J' → R) (x : Fin 4 → X) :
+    (ofEmbedding eI eI' eJ eJ' t₀ t₁ t₂ t₃).coeff x =
+      ∑ i, ∑ j, ∑ a, ∑ b, t₀ (x 0) i b * t₁ (x 1) i a * t₂ (x 2) j a * t₃ (x 3) j b := by
+  simp only [coeff_def, ofEmbedding, Matrix.cons_val]
+  -- Reindex the four sums along the embeddings, one at a time: at a label outside the range of
+  -- an embedding, one of the tables vanishes.
+  symm
+  refine Fintype.sum_of_injective eI eI.injective _ _ (fun i hi => ?_) fun i => ?_
+  · refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero
+      fun b _ => ?_
+    simp [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hi]
+  refine Fintype.sum_of_injective eI' eI'.injective _ _ (fun j hj => ?_) fun j => ?_
+  · refine Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun b _ => ?_
+    simp [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hj]
+  refine Fintype.sum_of_injective eJ eJ.injective _ _ (fun a ha => ?_) fun a => ?_
+  · refine Finset.sum_eq_zero fun b _ => ?_
+    simp [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ ha]
+  refine Fintype.sum_of_injective eJ' eJ'.injective _ _ (fun b hb => ?_) fun b => ?_
+  · simp [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hb]
+  simp
+
+end OfEmbedding
 
 end SquareTerm
 
