@@ -56,6 +56,8 @@ function is the integral of their pointwise inner product (`MeasureTheory.L2.inn
 in the other order for an L² function given by an almost-everywhere representative
 (`MeasureTheory.L2.toLp_inner_of_ae_eq`), and it is bounded by the `L¹` seminorm of any function
 dominating the product of the pointwise norms (`MeasureTheory.L2.enorm_inner_le_eLpNorm_of_ae_le`).
+In particular, that integral is zero for representatives of orthogonal classes
+(`MeasureTheory.L2.integral_inner_eq_zero_of_forall_ae_eq`).
 Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
@@ -378,6 +380,15 @@ theorem L2.toLp_inner_of_ae_eq {g : α → E} (hg : MemLp g 2 μ) {f : Lp E 2 μ
   refine integral_congr_ae ?_
   filter_upwards [hg.coeFn_toLp, hfw] with x hx hx'
   rw [hx, hx']
+
+/-- Let `w` represent the `L²` function `v`, and let `φ` be a square-integrable function whose
+`L²` class is orthogonal to `v`. Then `∫ ⟪φ, w⟫ = 0`. The orthogonality is assumed for every `L²`
+function `c` represented by `φ`, which is the form given by membership of `c` in a set of `L²`
+functions described by representatives. -/
+theorem L2.integral_inner_eq_zero_of_forall_ae_eq {v : Lp E 2 μ} {φ w : α → E} (hvw : v =ᵐ[μ] w)
+    (hφ : MemLp φ 2 μ) (h : ∀ c : Lp E 2 μ, c =ᵐ[μ] φ → ⟪c, v⟫_𝕜 = 0) :
+    ∫ x, ⟪φ x, w x⟫_𝕜 ∂μ = 0 :=
+  (L2.toLp_inner_of_ae_eq hφ hvw).symm.trans (h _ hφ.coeFn_toLp)
 
 /-- The L² inner product of `u₁` and `u₂` is bounded by the `L¹` seminorm of any function `g`
 dominating almost everywhere the product `‖f₁‖ ‖f₂‖` of the norms of their representatives. -/
