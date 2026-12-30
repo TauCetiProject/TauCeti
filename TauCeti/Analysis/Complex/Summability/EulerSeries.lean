@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.Complex.Summability.KSummable
 public import TauCeti.Analysis.LaplaceTransform.Ray
-import Mathlib.Topology.Algebra.Order.Floor
+import Mathlib.Order.Filter.AtTopBot.Floor
 import TauCeti.Analysis.Asymptotics.Gevrey.Monodromy
 import TauCeti.Analysis.Asymptotics.Gevrey.Watson
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -74,6 +75,10 @@ namespace TauCeti
 def eulerCoeff (n : ℕ) : ℂ :=
   if n = 0 then 0 else (-1) ^ (n - 1) * ((n - 1)! : ℂ)
 
+/-- The coefficient formula at an arbitrary index. -/
+theorem eulerCoeff_def (n : ℕ) :
+    eulerCoeff n = if n = 0 then 0 else (-1) ^ (n - 1) * ((n - 1)! : ℂ) := (rfl)
+
 /-- The Euler series has no constant term. -/
 @[simp]
 theorem eulerCoeff_zero : eulerCoeff 0 = 0 := by simp [eulerCoeff]
@@ -82,40 +87,11 @@ theorem eulerCoeff_zero : eulerCoeff 0 = 0 := by simp [eulerCoeff]
 @[simp]
 theorem eulerCoeff_succ (n : ℕ) : eulerCoeff (n + 1) = (-1) ^ n * (n ! : ℂ) := by simp [eulerCoeff]
 
-/-- The coefficient of `xⁿ⁺¹` in the Euler series has modulus `n!`. -/
-theorem norm_eulerCoeff_succ (n : ℕ) : ‖eulerCoeff (n + 1)‖ = n ! := by simp
-
 /-! ### The Laplace integral of `1 / (1 + ξ)` -/
 
 section Ray
 
 variable {θ : ℝ} {z : ℂ}
-
-/-- On the ray of argument `θ`, `|1 + ξ|` is at least `|cos (θ / 2)|`. -/
-private theorem abs_cos_half_le_norm_one_add_mul_cexp {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) :
-    |Real.cos (θ / 2)| ≤ ‖1 + r * cexp (θ * I)‖ := by
-  have h : (cexp ((-(θ / 2) : ℝ) * I) * (1 + r * cexp (θ * I))).re =
-      (1 + r) * Real.cos (θ / 2) := by
-    rw [mul_add, mul_one, mul_left_comm, ← Complex.exp_add,
-      show ((-(θ / 2) : ℝ) : ℂ) * I + θ * I = (θ / 2 : ℝ) * I by push_cast; ring,
-      add_re, re_ofReal_mul, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_re, Real.cos_neg]
-    ring
-  calc |Real.cos (θ / 2)| ≤ (1 + r) * |Real.cos (θ / 2)| :=
-        le_mul_of_one_le_left (abs_nonneg _) (by linarith)
-    _ = |(1 + r) * Real.cos (θ / 2)| := by rw [abs_mul, abs_of_nonneg (by linarith : 0 ≤ 1 + r)]
-    _ ≤ ‖cexp ((-(θ / 2) : ℝ) * I) * (1 + r * cexp (θ * I))‖ := h ▸ abs_re_le_norm _
-    _ = ‖1 + r * cexp (θ * I)‖ := by rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-
-private theorem cos_half_le_norm_one_add_mul_cexp {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) :
-    Real.cos (θ / 2) ≤ ‖1 + r * cexp (θ * I)‖ :=
-  (le_abs_self _).trans (abs_cos_half_le_norm_one_add_mul_cexp hr θ)
-
-private theorem cos_half_pos (hθ : |θ| < π) : 0 < Real.cos (θ / 2) :=
-  Real.cos_pos_of_mem_Ioo (by constructor <;> linarith [abs_lt.1 hθ])
-
-private theorem one_add_mul_cexp_ne_zero {r : ℝ} (hr : 0 ≤ r) (hθ : |θ| < π) :
-    1 + r * cexp (θ * I) ≠ 0 :=
-  norm_pos_iff.1 ((cos_half_pos hθ).trans_le (cos_half_le_norm_one_add_mul_cexp hr θ))
 
 /-- The Laplace integral of a monomial along a ray. -/
 private theorem hasLaplace_neg_mul_cexp_pow {w : ℂ} (hw : 0 < w.re) (θ : ℝ) (n : ℕ) :
@@ -126,26 +102,28 @@ private theorem hasLaplace_neg_mul_cexp_pow {w : ℂ} (hw : 0 < w.re) (θ : ℝ)
   ring
 
 /-- The remainder integrand, with its bound. -/
-private theorem norm_remainder_le (hθ : |θ| < π) (w : ℂ) (n : ℕ) {r : ℝ} (hr : 0 < r) :
+private theorem norm_remainder_le (hθ : |θ| < π) (w : ℂ) (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
     ‖cexp (-w * r) • ((-(r * cexp (θ * I))) ^ n * (1 + r * cexp (θ * I))⁻¹)‖ ≤
       (Real.cos (θ / 2))⁻¹ * (r ^ n * Real.exp (-(w.re * r))) := by
-  have hc := cos_half_pos hθ
-  rw [norm_smul, norm_mul, norm_inv, norm_pow, norm_neg, norm_mul, Complex.norm_exp_ofReal_mul_I,
-    mul_one, Complex.norm_of_nonneg hr.le, Complex.norm_exp, mul_comm _ (‖_‖⁻¹), mul_left_comm]
-  simp only [neg_mul, neg_re, re_mul_ofReal]
-  rw [mul_comm (r ^ n)]
+  have hc : 0 < Real.cos (θ / 2) :=
+    Real.cos_pos_of_mem_Ioo (by constructor <;> linarith [abs_lt.1 hθ])
+  have hd := (le_mul_of_one_le_left hc.le (le_add_of_nonneg_right hr)).trans
+    (one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I θ r)
+  simp only [norm_smul, norm_mul, norm_inv, norm_pow, norm_neg, Complex.norm_exp_ofReal_mul_I,
+    mul_one, Complex.norm_of_nonneg hr]
+  simp only [Complex.norm_exp, neg_mul, neg_re, re_mul_ofReal]
+  refine le_trans (b := ‖1 + r * cexp (θ * I)‖⁻¹ * (r ^ n * Real.exp (-(w.re * r))))
+    (le_of_eq (by ring)) ?_
   gcongr
-  exact cos_half_le_norm_one_add_mul_cexp hr.le θ
 
 private theorem integrable_remainder (hθ : |θ| < π) {w : ℂ} (hw : 0 < w.re) (n : ℕ) :
     Integrable (fun r : ℝ ↦ cexp (-w * r) •
       ((-(r * cexp (θ * I))) ^ n * (1 + r * cexp (θ * I))⁻¹)) (volume.restrict (Ioi 0)) := by
-  refine Integrable.mono'
-    ((integrableOn_pow_mul_exp_neg_mul_Ioi n hw).const_mul (Real.cos (θ / 2))⁻¹) ?_
-    ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ norm_remainder_le hθ w n hr)
-  refine ContinuousOn.aestronglyMeasurable (fun r hr ↦ ?_) measurableSet_Ioi
-  have h := one_add_mul_cexp_ne_zero (le_of_lt hr) hθ
-  exact ContinuousAt.continuousWithinAt (by fun_prop (disch := exact h))
+  have h := integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := (n : ℂ) + 1)
+    (by simp only [add_re, natCast_re, one_re]; positivity) (-1) hθ hw
+  simp only [neg_pow (_ * cexp (θ * I)), neg_mul, smul_eq_mul, mul_assoc]
+  simpa only [add_sub_cancel_right, cpow_natCast, cpow_neg_one, smul_eq_mul, mul_left_comm,
+    mul_assoc] using h.const_mul ((-1 : ℂ) ^ n)
 
 private theorem cexp_mul_pow_div (θ : ℝ) (z : ℂ) (n : ℕ) (c : ℂ) :
     cexp (θ * I) * ((-cexp (θ * I)) ^ n * (c / cexp (z + θ * I) ^ (n + 1))) =
@@ -170,7 +148,7 @@ theorem rayLaplace_one_add_inv_sub_sum (hθ : |θ| < π) (hz : 0 < (cexp (z + θ
     have h1 := h0.congr_ae (g := fun r : ℝ ↦
       (-(r * cexp (θ * I))) ^ n * (1 + r * cexp (θ * I))⁻¹) (by
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-        have h := one_add_mul_cexp_ne_zero (le_of_lt hr) hθ
+        have h := slitPlane_ne_zero (one_add_ofReal_mul_exp_mul_I_mem_slitPlane hθ (le_of_lt hr))
         simp only [Pi.add_apply]
         field_simp
         ring)
@@ -191,7 +169,7 @@ theorem norm_rayLaplace_one_add_inv_sub_sum_le (hθ : |θ| < π) (hz : 0 < (cexp
     Complex.norm_exp_ofReal_mul_I, one_mul]
   refine (norm_integral_le_of_norm_le ((integrableOn_pow_mul_exp_neg_mul_Ioi n hz).const_mul
     (Real.cos (θ / 2))⁻¹) ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ ?_)).trans_eq ?_
-  · simpa only [neg_mul] using norm_remainder_le hθ (cexp (z + θ * I)) n hr
+  · simpa only [neg_mul] using norm_remainder_le hθ (cexp (z + θ * I)) n (le_of_lt hr)
   · rw [integral_const_mul, integral_pow_mul_exp_neg_mul_Ioi n hz]
     field_simp
 
@@ -264,7 +242,7 @@ theorem eulerSum_eq_rayLaplace {θ : ℝ} {ζ : ℂ} (hθ : |θ| < π) (hζ : |�
 theorem differentiableOn_eulerSum :
     DifferentiableOn ℂ eulerSum {ζ | |ζ.im| < 3 * π / 2} := by
   intro ζ hζ
-  have hζ' := abs_lt.1 (show |ζ.im| < 3 * π / 2 from hζ)
+  rw [mem_ofPred_eq, abs_lt] at hζ
   have hθ : |2 / 3 * ζ.im| < π := by rw [abs_lt]; constructor <;> linarith
   have hd := (differentiableOn_rayLaplace_cpow_mul_one_add_cpow 1 (-1)
     (2 / 3 * ζ.im)).differentiableAt (x := -ζ) ((isOpen_lt (by fun_prop) continuous_const).mem_nhds
@@ -314,26 +292,18 @@ theorem isGevreyAsymp_eulerSum (ρ : ℝ) :
     IsGevreyAsymp 1 eulerCoeff eulerSum (-(3 * π / 2)) (3 * π / 2) ρ := by
   refine isGevreyAsymp_iff.2 ⟨differentiableOn_eulerSum.mono fun ζ hζ ↦
     abs_lt.2 (mem_logSector.1 hζ).2, fun α' β' ρ' hα hβ hρ' _ ↦ ?_⟩
-  have hπ := Real.pi_pos
-  rcases lt_or_ge β' α' with hαβ | hαβ
-  · exact ⟨0, 0, fun N ζ _ h ↦ absurd (h.1.trans h.2) hαβ.not_ge⟩
-  set M := max |α'| |β'|
-  have hM : M < 3 * π / 2 :=
-    max_lt (abs_lt.2 ⟨hα, hαβ.trans_lt hβ⟩) (abs_lt.2 ⟨hα.trans_le hαβ, hβ⟩)
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (le_max_left _ _)
-  have hc : 0 < Real.cos (M / 3) := Real.cos_pos_of_mem_Ioo (by constructor <;> linarith)
-  set A := (Real.cos (M / 3))⁻¹
+  obtain ⟨c, hc, hbound⟩ := exists_pos_le_cos_mul_sub_sector_bisector (k := 1 / 3)
+    (by apply le_of_eq; ring) hα hβ
+  set A := c⁻¹
   have hA : 0 < A := inv_pos.2 hc
   refine ⟨A * (1 + A * ρ'), A, fun N ζ hre him ↦ ?_⟩
-  have hζM : |ζ.im| ≤ M := abs_le_max_abs_abs him.1 him.2
-  have hcos : (Real.cos (ζ.im / 3))⁻¹ ≤ A := by
-    refine inv_anti₀ hc ?_
-    rw [← Real.cos_abs (ζ.im / 3), abs_div, abs_of_pos (three_pos : (0 : ℝ) < 3)]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (by positivity) (by linarith) (by linarith)
-  have hcos0 : 0 ≤ (Real.cos (ζ.im / 3))⁻¹ := inv_nonneg.2 (Real.cos_nonneg_of_mem_Icc (by
-    constructor <;> linarith [abs_le.1 hζM]))
+  have hle : c ≤ Real.cos (ζ.im / 3) := by
+    simpa only [neg_add_cancel, zero_div, zero_sub, mul_neg, Real.cos_neg, one_div,
+      inv_mul_eq_div] using (hbound ζ.im him).2
+  have hcos : (Real.cos (ζ.im / 3))⁻¹ ≤ A := inv_anti₀ hc hle
+  have hcos0 := inv_nonneg.2 (hc.le.trans hle)
   have hx : Real.exp ζ.re ≤ ρ' := (Real.le_log_iff_exp_le hρ').1 hre
-  have hb := norm_eulerSum_sub_sum_le (hζM.trans_lt hM)
+  have hb := norm_eulerSum_sub_sum_le (abs_lt.2 ⟨hα.trans_le him.1, him.2.trans_lt hβ⟩)
   rw [Real.exp_natCast_mul, Real.rpow_one]
   cases N with
   | zero =>
@@ -358,13 +328,9 @@ theorem isGevreyAsymp_eulerSum (ρ : ℝ) :
 /-- The Euler series is not Gevrey of order `0`: it diverges for every `x ≠ 0`. -/
 theorem not_isGevrey_zero_eulerCoeff : ¬ IsGevrey 0 eulerCoeff := fun h ↦ by
   obtain ⟨C, A, hCA⟩ := isGevrey_zero_iff.1 h
-  have hlim := (FloorSemiring.tendsto_pow_div_factorial_atTop |A|).const_mul (|C| * |A|)
-  rw [mul_zero] at hlim
-  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const one_pos).exists
-  have h1 := (hCA (n + 1)).trans (le_abs_self _)
-  rw [norm_eulerCoeff_succ, abs_mul, abs_pow, pow_succ'] at h1
-  rw [mul_div_assoc', div_lt_one (by positivity)] at hn
-  linarith
+  obtain ⟨n, hn, hlt⟩ := ((eventually_gt_atTop 0).and
+    (FloorSemiring.eventually_mul_pow_lt_factorial_sub C A 1)).exists
+  exact hlt.not_ge (by simpa [eulerCoeff_def, hn.ne'] using hCA n)
 
 /-- The Euler series is `1`-summable in every direction `θ ∈ (-π, π)`, with sum `eulerSum`. -/
 theorem isKSumOn_eulerSum {θ : ℝ} (hθ : θ ∈ Ioo (-π) π) :

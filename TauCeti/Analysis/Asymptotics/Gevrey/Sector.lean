@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -418,5 +421,101 @@ theorem isGevreyAsymp_zero_iff {s α β ρ : ℝ} (hs : 0 < s) {f : ℂ → E} :
     simp only [smul_zero, Finset.sum_const_zero, sub_zero]
     exact hK.trans ((mul_le_mul_of_nonneg_left (exp_neg_mul_le_factorial_rpow_mul hs hA N ζ.re)
       hK0).trans_eq (by ring))
+
+open Filter
+open scoped Real Topology
+
+variable {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E}
+
+/-- **Rotation of the sector.** If `f` is Gevrey asymptotic to `∑ aₙ xⁿ`, `x = exp ζ`, then
+`f(e^{ic} x)` is Gevrey asymptotic of the same order to `∑ e^{inc} aₙ xⁿ` on the rotated sector. -/
+theorem IsGevreyAsymp.comp_add_ofReal_mul_I (h : IsGevreyAsymp s a f α β ρ) (c : ℝ) :
+    IsGevreyAsymp s (fun n ↦ cexp (n * (c * I)) • a n) (fun ζ ↦ f (ζ + c * I)) (α - c) (β - c)
+      ρ := by
+  have him (ζ : ℂ) : (ζ + c * I).im = ζ.im + c := by simp
+  have hre (ζ : ℂ) : (ζ + c * I).re = ζ.re := by simp
+  refine isGevreyAsymp_iff.2 ⟨h.differentiableOn.comp (by fun_prop) fun ζ hζ ↦ ?_,
+    fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  · obtain ⟨h1, h2, h3⟩ := mem_logSector.1 hζ
+    exact mem_logSector.2 ⟨by rwa [hre], by rw [him]; linarith, by rw [him]; linarith⟩
+  · obtain ⟨C, A, hCA⟩ := h.exists_bound (α' := α' + c) (β' := β' + c) (by linarith)
+      (by linarith) hρ' hρ
+    refine ⟨C, A, fun N ζ h1 h2 ↦ ?_⟩
+    have hb := hCA N (ζ + c * I) (by rwa [hre])
+      ⟨by rw [him]; linarith [h2.1], by rw [him]; linarith [h2.2]⟩
+    simpa only [mul_add, exp_add, mul_smul, hre] using hb
+
+/-- A turn about `x = 0`, `x = exp ζ`, moves the sector of a Gevrey asymptotic function but does not
+change the series. -/
+theorem IsGevreyAsymp.comp_sub_two_pi_mul_I (h : IsGevreyAsymp s a f α β ρ) :
+    IsGevreyAsymp s a (fun ζ ↦ f (ζ - 2 * π * I)) (α + 2 * π) (β + 2 * π) ρ := by
+  have hexp (n : ℕ) : cexp (-(n * (2 * π * I))) = 1 := by
+    rw [exp_neg, exp_nat_mul_two_pi_mul_I, inv_one]
+  simpa [hexp, sub_eq_add_neg] using h.comp_add_ofReal_mul_I (-(2 * π))
+
+/-- Gevrey asymptotics in the completion of the space of values. -/
+theorem IsGevreyAsymp.toCompletion (h : IsGevreyAsymp s a f α β ρ) :
+    IsGevreyAsymp s (fun n ↦ (a n : UniformSpace.Completion E))
+      (fun ζ ↦ (f ζ : UniformSpace.Completion E)) α β ρ := by
+  let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := E)
+  refine isGevreyAsymp_iff.2
+    ⟨J.toContinuousLinearMap.differentiable.comp_differentiableOn h.differentiableOn,
+      fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  obtain ⟨C, A, hCA⟩ := h.exists_bound hα hβ hρ' hρ
+  refine ⟨C, A, fun N ζ h1 h2 ↦ ?_⟩
+  have hJ : J (f ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • a n) =
+      J (f ζ) - ∑ n ∈ Finset.range N, cexp (n * ζ) • J (a n) := by
+    simp only [map_sub, map_sum, map_smul]
+  exact (congrArg norm hJ).symm.trans_le ((J.norm_map _).trans_le (hCA N ζ h1 h2))
+
+/-- A function on a sector containing `-π < arg x ≤ π` that is invariant under a turn about `x = 0`
+is a holomorphic function of `x` on a punctured disc. -/
+theorem _root_.DifferentiableOn.comp_log_of_logSector (hf : DifferentiableOn ℂ f (logSector α β ρ))
+    (hα : α ≤ -π) (hβ : π < β) (hper : ∀ ζ ∈ logSector α β ρ,
+      ζ + 2 * π * I ∈ logSector α β ρ → f (ζ + 2 * π * I) = f ζ) :
+    DifferentiableOn ℂ (fun x ↦ f (log x)) (Metric.ball 0 ρ \ {0}) := by
+  intro x ⟨hx, hx0⟩
+  have hx0' : 0 < ‖x‖ := norm_pos_iff.2 hx0
+  have hre : Real.log ‖x‖ < Real.log ρ := Real.log_lt_log hx0' (mem_ball_zero_iff.1 hx)
+  have hfd {ζ : ℂ} (hζ : ζ ∈ logSector α β ρ) : DifferentiableAt ℂ f ζ :=
+    hf.differentiableAt (isOpen_logSector.mem_nhds hζ)
+  refine DifferentiableAt.differentiableWithinAt ?_
+  by_cases hs : x ∈ slitPlane
+  · refine (hfd (mem_logSector.2 ⟨by rwa [log_re], ?_, ?_⟩)).comp x (differentiableAt_id.clog hs)
+    · rw [log_im]; linarith [neg_pi_lt_arg x]
+    · rw [log_im]; linarith [arg_le_pi x]
+  -- On the negative real axis use the branch of the logarithm that is continuous there.
+  have hs' := (mem_slitPlane_or_neg_mem_slitPlane hx0).resolve_left hs
+  have hxim := im_eq_zero_of_notMem_slitPlane hs
+  have hxre : 0 ≤ (-x).re := neg_re x ▸ neg_nonneg.2 (not_lt.1 fun h ↦
+    hs (mem_slitPlane_iff.2 (Or.inl h)))
+  let L (y : ℂ) : ℂ := log (-y) + π * I
+  have hLd : DifferentiableAt ℂ L x :=
+    (differentiableAt_fun_id.fun_neg.clog hs').add_const _
+  have hLim : (L x).im = π := by
+    have : arg (-x) = 0 := arg_eq_zero_iff.2 ⟨hxre, by simp [hxim]⟩
+    simp [L, log_im, this]
+  have hLre (y : ℂ) : (L y).re = Real.log ‖y‖ := by simp [L, log_re]
+  have hLmem : L x ∈ logSector α β ρ :=
+    mem_logSector.2 ⟨by rwa [hLre], by rw [hLim]; linarith [Real.pi_pos], by rwa [hLim]⟩
+  have heq : (fun y ↦ f (log y)) =ᶠ[𝓝 x] fun y ↦ f (L y) := by
+    filter_upwards [hLd.continuousAt.eventually (isOpen_logSector.mem_nhds hLmem),
+      isOpen_ne.mem_nhds hx0] with y hy hy0
+    rcases le_or_gt (arg (-y)) 0 with h | h
+    · have ha : arg (-y) + arg (-1) ∈ Ioc (-π) π := by
+        rw [arg_neg_one]
+        constructor <;> linarith [neg_pi_lt_arg (-y), Real.pi_pos]
+      apply congrArg f
+      simpa [log_neg_one, L] using log_mul (neg_ne_zero.2 hy0) (neg_ne_zero.2 one_ne_zero) ha
+    · have ha : π < arg (-y) + arg (-1) := by simpa [arg_neg_one] using h
+      have he : log y = L y - 2 * π * I := by
+        simpa [log_neg_one, L] using log_mul_of_pi_lt ha
+      have hy' : log y ∈ logSector α β ρ := by
+        refine mem_logSector.2 ⟨?_, by rw [log_im]; exact hα.trans_lt (neg_pi_lt_arg y),
+          by rw [log_im]; exact (arg_le_pi y).trans_lt hβ⟩
+        rw [log_re, ← hLre]
+        exact (mem_logSector.1 hy).1
+      rw [← hper _ hy' (by rwa [he, sub_add_cancel]), he, sub_add_cancel]
+  exact ((hfd hLmem).comp x hLd).congr_of_eventuallyEq heq
 
 end TauCeti
