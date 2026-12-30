@@ -69,7 +69,9 @@ theorem exists_isCoprime_mk_algebraMap_comp_eq (R : Type*) {K : Type*} [CommRing
   let := IsBezout.toGCDDomain R
   obtain ⟨z, -, rfl⟩ := exists_mk_algebraMap_comp_eq R P
   obtain ⟨a, b, ha, hb, hab⟩ := extract_gcd (z 0) (z 1)
-  have hab : IsCoprime (![a, b] 0) (![a, b] 1) := (gcd_isUnit_iff a b).mp hab
+  have hab : IsCoprime (![a, b] 0) (![a, b] 1) := by
+    rw [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    exact (gcd_isUnit_iff a b).mp hab
   generalize gcd (z 0) (z 1) = g at ha hb
   refine ⟨![a, b], hab, ((mk_eq_mk_iff' ..).2 ⟨algebraMap R K g, funext fun i ↦ ?_⟩).symm⟩
   fin_cases i <;> simp [ha, hb]

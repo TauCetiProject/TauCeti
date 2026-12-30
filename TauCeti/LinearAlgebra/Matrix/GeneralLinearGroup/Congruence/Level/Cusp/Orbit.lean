@@ -152,11 +152,12 @@ private theorem exists_matrix_mulVec_eq {v w : Fin 2 → A} (hv : IsCoprime (v 0
     convert hn using 1
     linear_combination -hβ
   · ext i
-    fin_cases i
-    · simp [mulVec, dotProduct, Fin.sum_univ_two]
-      linear_combination (α * w 0) * hxy
-    · simp [mulVec, dotProduct, Fin.sum_univ_two]
-      linear_combination (α * w 1) * hxy
+    fin_cases i <;>
+      simp only [mulVec, dotProduct, Fin.sum_univ_two, of_apply, cons_val', cons_val_zero,
+        cons_val_one, empty_val', cons_val_fin_one, Fin.zero_eta, Fin.mk_one, Fin.isValue,
+        Pi.smul_apply, smul_eq_mul]
+    · linear_combination (α * w 0) * hxy
+    · linear_combination (α * w 1) * hxy
 
 /-- **When `K₀(𝔫)` carries one coprime pair to another.** For coprime pairs `v = (a, b)` and
 `w = (a', b')`, some `γ ∈ K₀(𝔫)` satisfies `γ v = w` exactly when `(b) + 𝔫 = (b') + 𝔫 = 𝔡` and
