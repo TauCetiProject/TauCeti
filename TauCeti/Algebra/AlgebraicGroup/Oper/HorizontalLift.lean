@@ -214,7 +214,8 @@ theorem _root_.IsSl2Triple.unipotentReduction_injective (hA : IsOper e A) :
     Function.Injective (unipotentReduction π P b D A) :=
   (unipotentReduction_injective_iff D).mpr (t.disjoint_ker_adConnection D hA)
 
-/-- **Unique horizontal lifts for opers.** Let `A` be an oper, let `d` be a derivation of `B` that
+/-- **Unique horizontal lifts for opers.** Let `A` be an oper, with an `sl₂`-triple as in
+`IsSl2Triple.disjoint_ker_adConnection`, let `d` be a derivation of `B` that
 commutes with `D` and has `d A ∈ 𝔟 ⊗ B`, and let `q` be a class in the algebroid fibre at `A` whose
 anchor is the class of `d A`. Then there is exactly one element of the isomonodromy algebroid over
 `d` whose gauge label reduces to `q`. -/

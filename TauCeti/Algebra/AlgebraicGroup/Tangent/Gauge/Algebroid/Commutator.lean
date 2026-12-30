@@ -117,9 +117,10 @@ theorem commutatorElement_firstOrderPair (hzs : s * z.right s = 0) (hzt : s * z.
   group
 
 /-- **The mixed gauge product.** Let `x` and `y` be gauge labels over the derivations `d` and `d'`,
-so that the first steps are `1 + s x` over `σ = 1 + s d` and `1 + t y` over `τ = 1 + t d'`. The
-product of the labels of the four composable steps `x`, `y`, `-x`, `-y`, each transported to the
-target of the preceding one, is `1 + s t (-⁅x, y⁆ + d y - d' x)`. -/
+so that the first steps are `1 + s x` over `σ = 1 + s d` and `1 + t y` over `τ = 1 + t d'`. If `s d`
+and `t d'` kill the square-zero parameters `s` and `t`, then the product of the labels of the four
+composable steps `x`, `y`, `-x`, `-y`, each transported to the target of the preceding one, is
+`1 + s t (-⁅x, y⁆ + d y - d' x)`. -/
 theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
     (x y : Derivation R H (Bialgebra.CounitAlgebra R H B))
     {d d' : Derivation R B B} (hds : s * d s = 0) (hdt : s * d t = 0) (hds' : t * d' s = 0)
@@ -141,11 +142,12 @@ theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
     ← AlgEquiv.mapValueMulAut_apply_apply, firstOrderPoint_neg, mul_inv_rev,
     inv_inv, map_inv, map_mul, MulAut.mul_apply, mul_assoc]
 
-/-- **The commutator path of first-order symmetries.** Let `1 + s z` and `1 + t w` be symmetries of
-the connection `D + A`, for instance for `z` and `w` in the isomonodromy algebroid and
-`D s = D t = 0` (`Derivation.firstOrderPair_mem_symmetryGroup`). In the gauge groupoid the
+/-- **The commutator path of first-order symmetries.** Let `z = (X, ∂)` and `w = (Y, ∂')`, let `s ∂`
+and `t ∂'` kill the square-zero parameters `s` and `t`, and let `1 + s z` and `1 + t w` be
+symmetries of the connection `D + A`; if `D s = D t = 0`, they are symmetries for `z` and `w` in the
+isomonodromy algebroid (`Derivation.firstOrderPair_mem_symmetryGroup`). In the gauge groupoid the
 composite of the consecutive arrows of `1 + s z`, `1 + t w` and their inverses, starting at `A`, has
-the label `1 - s t X`, where `X` is the component of `⁅z, w⁆` in `Lie(G)(B)`. -/
+the label `1 - s t Z`, where `Z` is the component of `⁅z, w⁆` in `Lie(G)(B)`. -/
 theorem gauge_symmetryHom_commutatorElement_firstOrderPair {D : Derivation R B B}
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hzs : s * z.right s = 0) (hzt : s * z.right t = 0)

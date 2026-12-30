@@ -230,14 +230,16 @@ theorem firstOrderPair_zero :
     firstOrderPair s hs (⟨0, 0⟩ : _ ⋊⁅tangentLieHom R H B⁆ _) (by simp) = 1 :=
   SemidirectProduct.ext (by simp) (by simp)
 
-/-- Sums of pairs go to products: `1 + s (z + w) = (1 + s z) (1 + s w)`. -/
+/-- Sums of pairs go to products: `1 + s (z + w) = (1 + s z) (1 + s w)`. This is not a `simp` lemma
+because `simp` writes `z + w` as a pair (`LieAlgebra.SemiDirectSum.add_eq_mk`). -/
 theorem firstOrderPair_add (hz : s * z.right s = 0) (hw : s * w.right s = 0) :
     firstOrderPair s hs (z + w) (by simp [mul_add, hz, hw]) =
       firstOrderPair s hs z hz * firstOrderPair s hs w hw := by
   refine SemidirectProduct.ext ?_ (firstOrderAut_add s hs z.right w.right hz hw)
   simp [mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero s hs hs z.right hz hz hs]
 
-/-- The first-order pair of `-z` is the inverse of that of `z`. -/
+/-- The first-order pair of `-z` is the inverse of that of `z`. This is not a `simp` lemma because
+`simp` writes `-z` as a pair (`LieAlgebra.SemiDirectSum.neg_eq_mk`). -/
 theorem firstOrderPair_neg (hz : s * z.right s = 0) :
     firstOrderPair s hs (-z) (by simp [hz]) = (firstOrderPair s hs z hz)⁻¹ := by
   rw [eq_inv_iff_mul_eq_one, ← firstOrderPair_add]
@@ -260,7 +262,8 @@ theorem firstOrderPair_mem_symmetryGroup_iff {D : Derivation R B B} (hD : D s = 
   refine and_congr (forall_congr' fun _ ↦ eq_comm) ?_
   simp [hgauge, sub_eq_zero]
 
-/-- The first-order pairs of an element of the isomonodromy algebroid are symmetries. -/
+/-- If `D s = 0`, then the first-order pair `1 + s z` of an element `z` of the isomonodromy
+algebroid of `D + A` is a symmetry of `D + A`. -/
 theorem firstOrderPair_mem_symmetryGroup {D : Derivation R B B} (hD : D s = 0)
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hzA : z ∈ isomonodromyAlgebroid D A)
     (hz : s * z.right s = 0) : firstOrderPair s hs z hz ∈ symmetryGroup D A := by

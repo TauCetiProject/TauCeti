@@ -90,6 +90,7 @@ theorem firstOrderAut_zero :
   simp
 
 /-- Sums of derivations go to composites: `1 + s (d + d') = (1 + s d) (1 + s d')`. -/
+@[simp]
 theorem firstOrderAut_add (d d' : Derivation R A A) (hd : s * d s = 0) (hd' : s * d' s = 0) :
     firstOrderAut s hs (d + d') (by rw [add_apply, mul_add, hd, hd', add_zero]) =
       firstOrderAut s hs d hd * firstOrderAut s hs d' hd' := by
@@ -98,6 +99,7 @@ theorem firstOrderAut_add (d d' : Derivation R A A) (hd : s * d s = 0) (hd' : s 
   linear_combination (-d (d' a)) * hs - d' a * hd
 
 /-- The first-order automorphism of `-d` is the inverse of that of `d`. -/
+@[simp]
 theorem firstOrderAut_neg (d : Derivation R A A) (hd : s * d s = 0) :
     firstOrderAut s hs (-d) (by rw [neg_apply, mul_neg, hd, neg_zero]) =
       (firstOrderAut s hs d hd)⁻¹ := by
