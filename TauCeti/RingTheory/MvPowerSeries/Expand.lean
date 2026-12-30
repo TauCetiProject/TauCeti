@@ -61,6 +61,8 @@ power series defined by functional equations, as in Hazewinkel's functional equa
   product of the powers `(X i ^ s i) ^ d i`.
 * `MvPowerSeries.coeff_expandPi_pointwise_smul`, `MvPowerSeries.coeff_expandPi_of_not_dvd`: the
   coefficients of `f(X^s)`.
+* `MvPowerSeries.exists_expandPi_eq_iff`, `MvPowerSeries.exists_expand_eq_iff`: the power series of
+  the form `g(X^s)` and `g(X^p)`.
 * `MvPowerSeries.X_mul_pderiv_expandPi`, `MvPowerSeries.X_mul_pderiv_expand`: the Euler operator
   `Xᵢ ∂ᵢ` applied to `f(X^s)`.
 * `MvPowerSeries.prod_pow_pointwise_smul`: the weight of `s • μ` at `r` is the weight of `μ` at
@@ -164,6 +166,22 @@ theorem exists_pointwise_smul_eq_of_coeff_expandPi_ne_zero (f : MvPowerSeries σ
     {α : σ →₀ ℕ} (h : coeff α (expandPi s hs f) ≠ 0) : ∃ m, s • m = α :=
   Finsupp.exists_pointwise_smul_eq_of_forall_dvd fun _ ↦
     by_contra fun hi ↦ h (coeff_expandPi_of_not_dvd s hs f hi)
+
+/-- A power series is of the form `g(X^s)` exactly when its exponents `m` satisfy `s i ∣ m i` for
+every `i`. -/
+theorem exists_expandPi_eq_iff {f : MvPowerSeries σ R} :
+    (∃ g, expandPi s hs g = f) ↔ ∀ m i, ¬ s i ∣ m i → coeff m f = 0 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ m i hi
+    exact coeff_expandPi_of_not_dvd s hs g hi
+  obtain ⟨g, hg⟩ : ∃ g : MvPowerSeries σ R, ∀ m, coeff m g = coeff (s • m) f :=
+    ⟨fun m ↦ coeff (s • m) f, fun m ↦ coeff_apply _ m⟩
+  refine ⟨g, ext fun m ↦ ?_⟩
+  by_cases hm : ∀ i, s i ∣ m i
+  · obtain ⟨d, rfl⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd hm
+    rw [coeff_expandPi_pointwise_smul, hg]
+  · obtain ⟨i, hi⟩ := not_forall.1 hm
+    rw [coeff_expandPi_of_not_dvd s hs g hi, h m i hi]
 
 /-- The Euler operator `Xᵢ ∂ᵢ` applied to `f(X^s)` is `s i` times the expansion of `Xᵢ ∂ᵢ f`. -/
 theorem X_mul_pderiv_expandPi (i : σ) (f : MvPowerSeries σ R) :
@@ -271,6 +289,12 @@ theorem prod_pow_nsmul {M : Type*} [CommMonoid M] {r t : σ → M} (ht : ∀ i, 
   exact prod_pow_pointwise_smul _ ht μ
 
 variable (hp : p ≠ 0)
+
+/-- A power series is of the form `g(X^p)` exactly when `p` divides all its exponents. -/
+theorem exists_expand_eq_iff {R : Type*} [CommRing R] {f : MvPowerSeries σ R} :
+    (∃ g, expand p hp g = f) ↔ ∀ m i, ¬ p ∣ m i → coeff m f = 0 := by
+  rw [← expandPi_const p hp]
+  exact exists_expandPi_eq_iff (fun _ ↦ p) fun _ ↦ hp
 
 /-- The Euler operator `Xᵢ ∂ᵢ` applied to `f(X^p)` is `p` times the expansion of `Xᵢ ∂ᵢ f`. -/
 theorem X_mul_pderiv_expand {R : Type*} [CommRing R] (i : σ) (f : MvPowerSeries σ R) :
