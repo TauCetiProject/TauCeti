@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 public import TauCeti.Probability.RandomMeasure.FactorialMoment
-
-import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The intensity estimator of a point process
