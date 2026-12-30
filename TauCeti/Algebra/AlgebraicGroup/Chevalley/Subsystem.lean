@@ -36,7 +36,7 @@ An additive degree positive on the chosen roots makes either realization nilpote
 This uses the ordered-weight-basis construction and
 `isNilpotent_kostantSubsystemSubgroup_of_isPositive`; the two signs specialize it using
 opposite height degrees. Together with the torus, which normalizes it, the point subgroup then
-generates a solvable group (`isSolvable_subsystemPoints_sup_range_torusPoints`).
+generates a solvable group (`isSolvable_subsystemPoints_sup_range_torusPoints_of_degree_pos`).
 -/
 
 public section
@@ -467,7 +467,7 @@ theorem isNilpotent_subsystemPoints_of_degree_pos
 /-- **The torus and the root subgroups of a set of roots of positive degree generate a solvable
 group**, over every commutative ring: the root subgroups generate a nilpotent group, normalized by
 the commutative torus. -/
-theorem isSolvable_subsystemPoints_sup_range_torusPoints
+theorem isSolvable_subsystemPoints_sup_range_torusPoints_of_degree_pos
     {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
     (degree : (Fin t.rank → ℤ) →+ G) {S : Set (Fin t.numRoots)}
     (hS : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))

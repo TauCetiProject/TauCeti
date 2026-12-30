@@ -109,7 +109,7 @@ instance normal_positivePoints_subgroupOf_borelSubgroup :
 /-- **The group `B(A)` is solvable** over every commutative ring `A`. -/
 instance isSolvable_borelSubgroup : Group.IsSolvable (D.borelSubgroup A) := by
   rw [borelSubgroup_def, positivePoints_def]
-  exact D.isSolvable_subsystemPoints_sup_range_torusPoints (t.weightDegree ht)
+  exact D.isSolvable_subsystemPoints_sup_range_torusPoints_of_degree_pos (t.weightDegree ht)
     (fun _ ↦ (t.weightDegree_root_pos_iff ht).mpr) A
 
 /-- Membership in the Borel-type subgroup is precisely a product of a positive element followed

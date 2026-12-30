@@ -26,13 +26,13 @@ that no root vector of a negative root lies in the Lie algebra of `B`.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.unipotentTorusIdeal_le_definingIdeal_splitMaximalTorus`: the
-  closed subgroup scheme `U_degree T` contains the split maximal torus.
-* `TauCeti.DynkinType.ChevalleyDatum.rootVector_mem_lieSubalgebra_unipotentTorusIdeal_iff`: the
-  root vector of `γ` lies in the Lie algebra of `B` exactly when `γ` is positive.
-* `TauCeti.DynkinType.ChevalleyDatum.isPositiveRoot_unipotentTorusIdeal_iff` and
-  `TauCeti.DynkinType.ChevalleyDatum.isSimpleRoot_unipotentTorusIdeal_iff`: the positive and the
-  simple roots relative to `B`.
+* `ChevalleyDatum.unipotentTorusIdeal_le_definingIdeal_splitMaximalTorus`: the closed subgroup
+  scheme `U_degree T` contains the split maximal torus.
+* `ChevalleyDatum.rootVector_mem_lieSubalgebra_unipotentTorusIdeal_weightDegree_iff`: the root
+  vector of `γ` lies in the Lie algebra of `B` exactly when `γ` is positive.
+* `ChevalleyDatum.isPositiveRoot_unipotentTorusIdeal_weightDegree_iff` and
+  `ChevalleyDatum.isSimpleRoot_unipotentTorusIdeal_weightDegree_iff`: the positive and the simple
+  roots relative to `B`.
 
 ## References
 
@@ -60,7 +60,7 @@ theorem unipotentTorusIdeal_le_definingIdeal_splitMaximalTorus (degree : (Fin t.
 /-- **The root vector of `γ` lies in the Lie algebra of `B` exactly when `γ` is positive.** -/
 -- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
 @[simp↓]
-theorem rootVector_mem_lieSubalgebra_unipotentTorusIdeal_iff (γ : Fin t.numRoots) :
+theorem rootVector_mem_lieSubalgebra_unipotentTorusIdeal_weightDegree_iff (γ : Fin t.numRoots) :
     D.rootGroups.rootVector γ ∈ (D.unipotentTorusIdeal (t.weightDegree ht)).lieSubalgebra ↔
       D.coordinateRootDatumBase.IsPos γ := by
   rw [isPos_coordinateRootDatumBase_iff, ← mem_posRoots, ← t.posRoots_rationalRootSystem ht]
@@ -84,17 +84,18 @@ theorem rootVector_mem_lieSubalgebra_unipotentTorusIdeal_iff (γ : Fin t.numRoot
 
 /-- **The positive roots relative to `B` are the positive roots of `t`.** -/
 @[simp]
-theorem isPositiveRoot_unipotentTorusIdeal_iff (γ : Fin t.numRoots) :
+theorem isPositiveRoot_unipotentTorusIdeal_weightDegree_iff (γ : Fin t.numRoots) :
     D.splitMaximalTorus.IsPositiveRoot (D.unipotentTorusIdeal (t.weightDegree ht))
         (D.coordinateRootDatum.root γ) ↔ D.coordinateRootDatumBase.IsPos γ :=
   (D.rootGroups.isPositiveRoot_root_iff _ γ).trans
-    (D.rootVector_mem_lieSubalgebra_unipotentTorusIdeal_iff γ)
+    (D.rootVector_mem_lieSubalgebra_unipotentTorusIdeal_weightDegree_iff γ)
 
 /-- **The simple roots relative to `B` are the simple roots of `t`.** -/
 @[simp]
-theorem isSimpleRoot_unipotentTorusIdeal_iff (γ : Fin t.numRoots) :
+theorem isSimpleRoot_unipotentTorusIdeal_weightDegree_iff (γ : Fin t.numRoots) :
     D.splitMaximalTorus.IsSimpleRoot (D.unipotentTorusIdeal (t.weightDegree ht))
         (D.coordinateRootDatum.root γ) ↔ γ ∈ D.coordinateRootDatumBase.support :=
-  D.rootGroups.isSimpleRoot_root_iff D.rootVector_mem_lieSubalgebra_unipotentTorusIdeal_iff γ
+  D.rootGroups.isSimpleRoot_root_iff
+    D.rootVector_mem_lieSubalgebra_unipotentTorusIdeal_weightDegree_iff γ
 
 end TauCeti.DynkinType.ChevalleyDatum

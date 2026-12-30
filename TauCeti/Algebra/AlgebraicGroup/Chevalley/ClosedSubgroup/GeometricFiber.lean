@@ -119,7 +119,7 @@ theorem isSolvable_points_quotient_baseChangeHopfIdeal_unipotentTorusIdeal :
     Group.IsSolvable (WithConv (CommHopfAlgCat.quotient
       (CommHopfAlgCat.baseChange (K := K) D.coordinateHopfAlgebra)
       (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (D.unipotentTorusIdeal degree)) →ₐ[K] A)) := by
-  have := D.isSolvable_subsystemPoints_sup_range_torusPoints degree
+  have := D.isSolvable_subsystemPoints_sup_range_torusPoints_of_degree_pos degree
     (S := {γ | 0 < degree ((t.simplyConnectedRootDatum ht).root γ)}) (fun _ h ↦ h) A
   refine (CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ _ (A := CommAlgCat.of K A)
     (D.baseChangePointsMulEquiv K A).symm _ fun g ↦ ?_).isSolvable_congr.mpr this
