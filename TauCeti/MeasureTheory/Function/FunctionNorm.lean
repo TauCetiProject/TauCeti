@@ -53,8 +53,8 @@ The order instances on `ρ.space` follow `Mathlib/MeasureTheory/Function/LpOrder
   its `NormedAddCommGroup`, `NormedSpace ℝ`, `Lattice`, `IsOrderedAddMonoid`,
   `IsOrderedModule ℝ` and `HasSolidNorm` instances.
 * `TauCeti.FunctionNorm.ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero`: lattice-disjoint
-  elements of `ρ.space` have almost everywhere disjoint supports. For nonnegative elements,
-  `TauCeti.FunctionNorm.inf_eq_zero_of_ae_eq_zero_or_eq_zero` is the converse.
+  elements of `ρ.space` have almost everywhere disjoint supports, with converse
+  `TauCeti.FunctionNorm.abs_inf_abs_eq_zero_of_ae_eq_zero_or_eq_zero`.
 * `TauCeti.FunctionNorm.completeSpace_space`: completeness under the Fatou property.
 * `TauCeti.FunctionNorm.exists_between_of_forall_le`: countable interpolation.
 
@@ -400,6 +400,19 @@ theorem coeFn_abs (f : ρ.space) : ((|f| : ρ.space) : α → ℝ) =ᵐ[μ] fun 
   rw [coe_abs]
   exact AEEqFun.coeFn_abs _
 
+/-- A finite linear combination in `ρ.space` is almost everywhere the pointwise linear
+combination of representatives. -/
+theorem coeFn_finsetSum_smul {ι : Type*} (s : Finset ι) (c : ι → ℝ) (f : ι → ρ.space) :
+    ((∑ i ∈ s, c i • f i : ρ.space) : α → ℝ) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i * (f i : α → ℝ) x := by
+  have hcoe : ((∑ i ∈ s, c i • f i : ρ.space) : α →ₘ[μ] ℝ) =
+      ∑ i ∈ s, c i • ((f i : ρ.space) : α →ₘ[μ] ℝ) := by
+    simp
+  filter_upwards [AEEqFun.coeFn_finsetSum s fun i ↦ c i • ((f i : ρ.space) : α →ₘ[μ] ℝ),
+    (eventually_all_finset s).2 fun i _ ↦ AEEqFun.coeFn_smul (c i) ((f i : ρ.space) : α →ₘ[μ] ℝ)]
+    with x hsum hsmul
+  rw [hcoe, hsum, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hsmul i hi, Pi.smul_apply, smul_eq_mul]
+
 /-- Elements `f` and `g` of `ρ.space` with `|f| ⊓ |g| = 0` have almost everywhere disjoint
 supports. -/
 theorem ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero {f g : ρ.space} (hfg : |f| ⊓ |g| = 0) :
@@ -413,16 +426,6 @@ theorem ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero {f g : ρ.space} (hfg : |f|
   · exact Or.inl (abs_eq_zero.1 ((inf_eq_left.2 hle).symm.trans h0))
   · exact Or.inr (abs_eq_zero.1 ((inf_eq_right.2 hle).symm.trans h0))
 
-/-- Nonnegative elements of `ρ.space` with almost everywhere disjoint supports have infimum
-zero. -/
-theorem inf_eq_zero_of_ae_eq_zero_or_eq_zero {f g : ρ.space} (hf : 0 ≤ f) (hg : 0 ≤ g)
-    (h : ∀ᵐ x ∂μ, (f : α → ℝ) x = 0 ∨ (g : α → ℝ) x = 0) : f ⊓ g = 0 := by
-  refine le_antisymm ?_ (le_inf hf hg)
-  rw [← coeFn_le, Submodule.coe_zero]
-  filter_upwards [coeFn_inf f g, AEEqFun.coeFn_zero (μ := μ) (β := ℝ), h] with x hinf h0 hx
-  rw [hinf, h0, Pi.inf_apply, Pi.zero_apply]
-  exact hx.elim (fun hx ↦ inf_le_left.trans hx.le) fun hx ↦ inf_le_right.trans hx.le
-
 instance : IsOrderedAddMonoid ρ.space where
   add_le_add_left f g hfg h := by
     rw [← coeFn_le] at hfg ⊢
@@ -430,6 +433,19 @@ instance : IsOrderedAddMonoid ρ.space where
       AEEqFun.coeFn_add (g : α →ₘ[μ] ℝ) h] with x hx h₁ h₂
     simp only [Submodule.coe_add, h₁, h₂, Pi.add_apply]
     exact add_le_add_left hx _
+
+/-- Elements `f` and `g` of `ρ.space` with almost everywhere disjoint supports have
+`|f| ⊓ |g| = 0`. -/
+theorem abs_inf_abs_eq_zero_of_ae_eq_zero_or_eq_zero {f g : ρ.space}
+    (h : ∀ᵐ x ∂μ, (f : α → ℝ) x = 0 ∨ (g : α → ℝ) x = 0) : |f| ⊓ |g| = 0 := by
+  refine le_antisymm ?_ (le_inf (abs_nonneg f) (abs_nonneg g))
+  rw [← coeFn_le, Submodule.coe_zero]
+  filter_upwards [coeFn_inf |f| |g|, coeFn_abs f, coeFn_abs g,
+    AEEqFun.coeFn_zero (μ := μ) (β := ℝ), h] with x hinf hf hg h0 hx
+  rw [hinf, h0, Pi.inf_apply, hf, hg, Pi.zero_apply]
+  rcases hx with hx | hx
+  · exact inf_le_left.trans (by rw [hx, abs_zero])
+  · exact inf_le_right.trans (by rw [hx, abs_zero])
 
 instance : IsOrderedModule ℝ ρ.space where
   smul_le_smul_of_nonneg_left c hc f g hfg := by
