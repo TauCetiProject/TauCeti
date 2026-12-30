@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Monotone.OrbitClosure
-import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.OmegaLimit
 import TauCeti.Dynamics.OmegaLimit
@@ -42,38 +41,6 @@ namespace Flow.IsStronglyMonotoneWrt
 
 variable {X G : Type*} [TopologicalSpace X] [AddGroup G] [TopologicalSpace G] [ContinuousSub G]
   {φ : Flow (AddSubmonoid.nonneg ℝ) X} {e : X → G} {C : Set G} {x : X}
-
-/-- If a limit point outside a compact set is related to the entire set, and the time maps
-cover the set, then the late forward orbit is related to it too (Feng–Wang–Wu, Lemma 4.2).
-This does not require pseudo-order or precompactness. -/
-public theorem eventually_forall_sub_mem_of_mem_omegaLimit
-    (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e)
-    {A : Set X} (hA : IsCompact A) (hcov : ∀ t, A ⊆ φ t '' A)
-    {a : X} (ha : a ∈ ω atTop φ {x}) (haA : a ∉ A) (h : ∀ b ∈ A, e a - e b ∈ C) :
-    ∀ᶠ t in atTop, ∀ b ∈ A, e (φ t x) - e b ∈ C := by
-  let T : AddSubmonoid.nonneg ℝ := ⟨1, AddSubmonoid.mem_nonneg.2 zero_le_one⟩
-  obtain ⟨U, V, hU, -, haU, hAV, hUV⟩ := hφ.exists_isOpen_forall_sub_mem he
-    isCompact_singleton hA (disjoint_singleton_left.2 haA) (by simpa using h)
-    (T := T) (Subtype.coe_lt_coe.1 (by simp [T]))
-  obtain ⟨s, hs⟩ := (((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 ha).frequently
-    (hU.eventually_mem (singleton_subset_iff.1 haU))).exists
-  filter_upwards [eventually_ge_atTop (s + T)] with t ht b hb
-  obtain ⟨r, rfl⟩ := exists_add_of_le ht
-  obtain ⟨c, hc, rfl⟩ := hcov (T + r) hb
-  rw [add_assoc, add_comm s, map_add]
-  exact hUV _ hs _ (hAV hc) _ (le_add_of_nonneg_right (AddSubmonoid.mem_nonneg.1 r.property))
-
-/-- Under the hypotheses of Feng–Wang–Wu's Lemma 4.2, every limit point is related to
-the compact set if the relation is closed. -/
-public theorem forall_sub_mem_of_mem_omegaLimit
-    (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
-    {A : Set X} (hA : IsCompact A) (hcov : ∀ t, A ⊆ φ t '' A)
-    {a : X} (ha : a ∈ ω atTop φ {x}) (haA : a ∉ A) (h : ∀ b ∈ A, e a - e b ∈ C)
-    {p : X} (hp : p ∈ ω atTop φ {x}) (b : X) (hb : b ∈ A) : e p - e b ∈ C := by
-  have hc : IsClosed {y | e y - e b ∈ C} := hC.preimage (by fun_prop)
-  exact hc.mem_of_mapClusterPt ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hp)
-    ((hφ.eventually_forall_sub_mem_of_mem_omegaLimit he hA hcov ha haA h).mono
-      fun _ ht ↦ ht b hb)
 
 /-! ### Simultaneous limits
 
@@ -154,15 +121,17 @@ private theorem related_of_backward_limit (H : LimitOrder ψ D)
   rw [ψ.apply_comm s] at ht'
   simpa using H.later ht ht'
 
-/-- If the second limiting orbit avoids the first limit point, comparison with that
-orbit is constant. -/
+/-- Comparison of the first limit point with one point of the second limiting orbit
+extends to the whole orbit closure. -/
 private theorem all_or_none (H : LimitOrder ψ D) (hl : l = atTop ∨ l = atBot)
-    (h : MapClusterPt (p, q) l fun t ↦ (ψ t a, ψ t b)) (hne : p ∉ ψ.orbit q)
+    (h : MapClusterPt (p, q) l fun t ↦ (ψ t a, ψ t b))
     (hr : ∃ s, (p, ψ s q) ∈ D) : ∀ z ∈ closure (ψ.orbit q), (p, z) ∈ D := by
+  by_cases hp : p ∈ ψ.orbit q
+  · exact H.ordered q p (subset_closure hp)
   have hc : IsClosed {z | (p, z) ∈ D} := H.closed.preimage (by fun_prop)
   have hopen : IsOpen {s | (p, ψ s q) ∈ D} := by
     refine isOpen_iff_mem_nhds.2 fun s hs ↦ ?_
-    have hint := H.mem_interior_shift hl h s (fun e ↦ hne (e ▸ ψ.mem_orbit q s)) hs
+    have hint := H.mem_interior_shift hl h s (fun e ↦ hp (e ▸ ψ.mem_orbit q s)) hs
     exact (continuous_const.prodMk (ψ.continuous_eval_const q)).continuousAt
       (mem_interior_iff_mem_nhds.1 hint)
   have hcl : IsClopen {s | (p, ψ s q) ∈ D} := ⟨hc.preimage (ψ.continuous_eval_const q), hopen⟩
@@ -210,14 +179,12 @@ private theorem fixed_of_common_limit (H : LimitOrder ψ D) (hab : (a, b) ∉ D)
   have hn : ∀ᶠ s in 𝓝 (0 : ℝ), (a, ψ s b) ∉ D :=
     (continuous_const.prodMk (ψ.continuous_eval_const b)).continuousAt
       (H.closed.isOpen_compl.mem_nhds (by simpa using hab))
-  obtain ⟨ε, hε, hε'⟩ := exists_Ico_subset_of_mem_nhds hn (exists_gt _)
-  obtain ⟨δ, hδ, hd⟩ := exists_between hε
+  obtain ⟨δ, hδ, hd⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp (nhdsWithin_le_nhds hn)
   refine apply_eq_self_of_forall_le hδ fun s hs hsδ ↦ ?_
   by_contra hne
   have hr := H.ordered p _ (subset_closure (ψ.mem_orbit_self p))
     _ (subset_closure (ψ.mem_orbit p s))
-  exact hε' (mem_Ico.2 ⟨hs, hsδ.trans_lt hd⟩)
-    (H.related_of_backward_limit h s (Ne.symm hne) hr)
+  exact hd ⟨hs, hsδ⟩ (H.related_of_backward_limit h s (Ne.symm hne) hr)
 
 /-- A point of the core in the second orbit closure forces the two backward limits to
 coincide. Otherwise comparison would extend from near that point to the entire orbit. -/
@@ -228,8 +195,6 @@ private theorem eq_of_backward_limit (H : LimitOrder ψ D) (hne : (core ψ D).No
     intro hr
     apply hab
     simpa using H.related_of_backward_limit h 0 (by simpa using hpq) (by simpa using hr)
-  have ho : p ∉ ψ.orbit q := fun hp ↦ hn (H.ordered q p (subset_closure hp)
-    q (subset_closure (ψ.mem_orbit_self q)))
   obtain ⟨z, hz⟩ := hne
   have hzq := H.core_subset (a := q) (fun hq ↦ hn (H.symm (by simpa using hq 0 p))) hz
   have hpz : p ≠ z := fun he ↦ hn (by simpa [he] using hz 0 q)
@@ -238,12 +203,12 @@ private theorem eq_of_backward_limit (H : LimitOrder ψ D) (hne : (core ψ D).No
       (mem_interior_iff_mem_nhds.1 (H.interior_of_mem_core hz hpz))
   obtain ⟨y, hy, hyo⟩ := mem_closure_iff_nhds.1 hzq _ hnear
   obtain ⟨s, rfl⟩ := ψ.mem_orbit_iff.1 hyo
-  exact hn (H.all_or_none (.inr rfl) h ho ⟨s, hy⟩ q (subset_closure (ψ.mem_orbit_self q)))
+  exact hn (H.all_or_none (.inr rfl) h ⟨s, hy⟩ q (subset_closure (ψ.mem_orbit_self q)))
 
 private theorem related_of_mapClusterPt (H : LimitOrder ψ D)
     (h : MapClusterPt p l fun t ↦ ψ t a) : (a, p) ∈ D :=
   H.ordered a _ (subset_closure (ψ.mem_orbit_self a)) _
-    (h.clusterPt.mem_closure_of_mem _ (mem_map.2 (Eventually.of_forall (ψ.mem_orbit a))))
+    (h.clusterPt.mem_closure_of_mem _ range_mem_map)
 
 variable [CompactSpace Y] [T2Space Y]
 
@@ -316,9 +281,9 @@ private theorem mem_closure_of_related (H : LimitOrder ψ D) (hem : core ψ D = 
   obtain ⟨⟨p, q⟩, -, h⟩ := isCompact_univ.exists_mapClusterPt
     (u := fun t ↦ (ψ t a, ψ t b)) (f := atTop) (tendsto_principal.2 (by simp))
   have hp := (h.continuousAt_comp continuous_fst.continuousAt).clusterPt.mem_closure_of_mem
-    (ψ.orbit a) (mem_map.2 (Eventually.of_forall (ψ.mem_orbit a)))
+    (ψ.orbit a) range_mem_map
   have hq := (h.continuousAt_comp continuous_snd.continuousAt).clusterPt.mem_closure_of_mem
-    (ψ.orbit b) (mem_map.2 (Eventually.of_forall (ψ.mem_orbit b)))
+    (ψ.orbit b) range_mem_map
   have hi (z : Y) : IsInvariant ψ (closure (ψ.orbit z)) :=
     fun t ↦ (ψ.isInvariant_orbit z t).closure (ψ.continuous_toFun t)
   let := ψ.toAddAction
@@ -336,8 +301,7 @@ private theorem mem_closure_of_related (H : LimitOrder ψ D) (hem : core ψ D = 
     refine H.closed.mem_of_mapClusterPt h ?_
     filter_upwards [eventually_ge_atTop 0] with t ht
     exact H.later ht (by simpa using hab)
-  have hall := H.all_or_none (.inl rfl) h (fun h' ↦ hn (subset_closure h'))
-    ⟨0, by simpa using hpq⟩
+  have hall := H.all_or_none (.inl rfl) h ⟨0, by simpa using hpq⟩
   have hin := H.core_of_related isClosed_closure (hi q) hn hall
   exact (hem ▸ hin (subset_closure (ψ.mem_orbit_self q)) : q ∈ (∅ : Set Y))
 
@@ -430,8 +394,13 @@ public theorem omegaLimit_trichotomy (hφ : IsStronglyMonotoneWrt φ e C) (he : 
   right
   rcases (LimitOrder.core ψ D).eq_empty_or_nonempty with hem | hne
   · have hpre (s : AddSubmonoid.nonneg ℝ) : IsPreconnected (Ici s) := by
-      exact IsInducing.subtypeVal.isPreconnected_image.1
-        ((image_subtype_val_Ici_Ici (a := (0 : ℝ)) s).symm ▸ isPreconnected_Ici)
+      have hsub : Ici (s : ℝ) ⊆ (AddSubmonoid.nonneg ℝ : Set ℝ) :=
+        fun _ ht ↦ AddSubmonoid.mem_nonneg.2 ((AddSubmonoid.mem_nonneg.1 s.property).trans ht)
+      have himage : Subtype.val '' Ici s = Ici (s : ℝ) := by
+        rw [← preimage_subtypeVal_Ici s]
+        exact (Subtype.image_preimage_val _ _).trans (inter_eq_right.mpr hsub)
+      apply IsInducing.subtypeVal.isPreconnected_image.1
+      exact himage.symm ▸ isPreconnected_Ici
     have := isPreconnected_iff_preconnectedSpace.1
       (φ.isConnected_omegaLimit_of_hasBasis atTop_basis (fun i _ ↦ hpre i) hK hxK).2
     have hf : ∀ p t, ψ t p = p := fun p t ↦ by
