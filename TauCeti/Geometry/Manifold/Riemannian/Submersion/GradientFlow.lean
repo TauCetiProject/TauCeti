@@ -396,20 +396,31 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   set γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
   set c := maximalIntegralCurve (-mgradient J g) (f z)
+  have hV1 := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
+  have hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f)) := isMIntegralCurve_maximalIntegralCurve hV1
+  have hc : IsMIntegralCurve c (-mgradient J g) := by
+    have hfc : f ∘ γ = c :=
+      h.comp_maximalIntegralCurve hg (isCompleteVectorField_of_compactSpace hV1) z
+    rw [← hfc]
+    exact h.isMIntegralCurve_comp (hg.mdifferentiable (by norm_num)) hγ
   -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
   have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
-  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (- ·) :=
-    funext (maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) z)
-  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (- ·) :=
-    funext (maximalIntegralCurve_neg_mgradient_neg hg (f z))
+  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (· * -1) :=
+    maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) hγ
+  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (· * -1) :=
+    maximalIntegralCurve_neg_mgradient_neg hg hc
+  have htop : Tendsto (fun t : ℝ ↦ t * -1) atTop atBot := by
+    simpa only [mul_neg_one] using tendsto_neg_atTop_atBot
+  have hbot : Tendsto (fun t : ℝ ↦ t * -1) atBot atTop := by
+    simpa only [mul_neg_one] using tendsto_neg_atBot_atTop
   obtain ⟨z', -, hz', hlim, μ, hμ, C, hC, hrate⟩ :=
     h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-      hg' hx.neg (z := z) (by rw [hcrev]; exact hconv.comp tendsto_neg_atTop_atBot) isCompact_univ
+      hg' hx.neg (z := z) (by rw [hcrev]; exact hconv.comp htop) isCompact_univ
       (mapsTo_univ _ _)
   rw [hγrev] at hlim hrate
   refine ⟨z', hz', ?_, μ, hμ, C, hC, ?_⟩
-  · simpa [Function.comp_def] using hlim.comp tendsto_neg_atBot_atTop
-  · filter_upwards [tendsto_neg_atBot_atTop.eventually hrate] with t ht
+  · simpa [Function.comp_def] using hlim.comp hbot
+  · filter_upwards [hbot.eventually hrate] with t ht
     simpa [Function.comp_def, mul_comm μ t] using ht
 
 /-- **The stable set of a nondegenerate critical fibre.** On a compact manifold, the points whose
