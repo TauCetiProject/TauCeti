@@ -36,11 +36,11 @@ in terms of the punctured spectrum.
 * `TauCeti.localFppfCohomology.exact_toFppfCohomology_restrict`,
   `TauCeti.localFppfCohomology.exact_restrict_δ` and
   `TauCeti.localFppfCohomology.exact_δ_toFppfCohomology`: the long exact sequence;
-* `TauCeti.localFppfCohomology.toFppfCohomology_bijective`: in dimension zero the local groups are
-  the absolute ones;
-* `TauCeti.localFppfCohomology.subsingleton_zero_Ga` and
-  `TauCeti.localFppfCohomology.subsingleton_zero_Gm`: over a local domain of positive dimension,
-  `𝔾_a` and `𝔾_m` have no local cohomology in degree zero.
+* `TauCeti.localFppfCohomology.toFppfCohomology_bijective_of_ringKrullDim_eq_zero`: in dimension
+  zero the local groups are the absolute ones;
+* `TauCeti.localFppfCohomology.subsingleton_zero_Ga_of_ringKrullDim_ne_zero` and
+  `TauCeti.localFppfCohomology.subsingleton_zero_Gm_of_ringKrullDim_ne_zero`: over a local domain
+  of positive dimension, `𝔾_a` and `𝔾_m` have no local cohomology in degree zero.
 
 ## References
 
@@ -177,7 +177,7 @@ lemma map_δ {G : Sheaf (fppfTopology.over (Spec (.of R))) AddCommGrpCat.{u + 1}
 
 /-- For a local ring of dimension zero the punctured spectrum is empty, and local cohomology is the
 cohomology of `Spec R`. -/
-theorem toFppfCohomology_bijective (hR : ringKrullDim R = 0) (n : ℕ) :
+theorem toFppfCohomology_bijective_of_ringKrullDim_eq_zero (hR : ringKrullDim R = 0) (n : ℕ) :
     Function.Bijective
       (fppfCohomologyWithSupport.toFppfCohomology F (Over.mk (𝟙 (Spec (.of R))))
         (IsLocalRing.closedPointCloseds R) n) :=
@@ -187,14 +187,14 @@ theorem toFppfCohomology_bijective (hR : ringKrullDim R = 0) (n : ℕ) :
 variable (R) [IsDomain R]
 
 /-- Over a local domain of positive dimension, `H⁰_𝔪(R, 𝔾_a) = 0`. -/
-theorem subsingleton_zero_Ga (hR : ringKrullDim R ≠ 0) :
+theorem subsingleton_zero_Ga_of_ringKrullDim_ne_zero (hR : ringKrullDim R ≠ 0) :
     Subsingleton (localFppfCohomology R ((fppfSheafLift _).obj (Ga _)) 0) :=
   have : IsIntegral (Over.mk (𝟙 (Spec (.of R)))).left := inferInstanceAs (IsIntegral (Spec (.of R)))
   fppfCohomologyWithSupport.subsingleton_zero_Ga_of_ne_top _
     ((IsLocalRing.closedPointCloseds_eq_top_iff R).not.2 hR)
 
 /-- Over a local domain of positive dimension, `H⁰_𝔪(R, 𝔾_m) = 0`. -/
-theorem subsingleton_zero_Gm (hR : ringKrullDim R ≠ 0) :
+theorem subsingleton_zero_Gm_of_ringKrullDim_ne_zero (hR : ringKrullDim R ≠ 0) :
     Subsingleton (localFppfCohomology R ((fppfSheafLift _).obj (Gm _)) 0) :=
   have : IsIntegral (Over.mk (𝟙 (Spec (.of R)))).left := inferInstanceAs (IsIntegral (Spec (.of R)))
   fppfCohomologyWithSupport.subsingleton_zero_Gm_of_ne_top _

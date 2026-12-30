@@ -114,6 +114,9 @@ are the localization `R[1/r]`, through `specRestrict`. -/
 lemma isLocalization_away_specRestrict {r : R} (hZ : Z.compl = PrimeSpectrum.basicOpen r) :
     letI := (specRestrict f Z).toAlgebra
     IsLocalization.Away r Γ((overOpens (Over.mk f) Z.compl).left, ⊤) :=
+  -- `(overOpensι (Over.mk f) Z.compl).left` is by definition the inclusion `Z.compl.ι`, so
+  -- `specRestrict f Z` is by definition `(ΓSpecIso _).inv ≫ Z.compl.ι.appTop` and the algebra
+  -- structures of the two statements agree
   TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_eq_basicOpen hZ
 
 variable {f Z}
