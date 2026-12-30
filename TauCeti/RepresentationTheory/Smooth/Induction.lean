@@ -316,12 +316,6 @@ theorem resIndAdjunction_counit_app_hom_hom_apply (Y : SmoothRep.{max v w} A H)
   rw [resIndAdjunction_counit_app_hom]
   exact indEvalOne_hom_apply Y f
 
-/-- The unit of `resIndAdjunction` sends `x` to the function `g ↦ π g x`. -/
-theorem resIndAdjunction_unit_app_hom_hom_apply_val_val (X : SmoothRep.{max v w} A G) (x : X.obj)
-    (g : G) : (((resIndAdjunction A H).unit.app X).hom.hom x).val.val g = X.obj.ρ g x := by
-  rw [← Adjunction.homEquiv_id, resIndAdjunction_homEquiv_apply]
-  exact resIndHomEquiv_apply_hom_hom_apply_val_val _ x g
-
 end Frobenius
 
 end TauCeti.SmoothRep

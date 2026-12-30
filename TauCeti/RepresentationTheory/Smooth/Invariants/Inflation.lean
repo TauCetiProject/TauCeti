@@ -190,30 +190,30 @@ variable {G' : Type v''} [Group G'] [TopologicalSpace G'] {φ' : G' →ₜ* Q}
 
 /-- For a homomorphism `i : G' → G` over `Q`, the inclusion of the invariants `V^{ker φ}` of a
 smooth representation `V` of `G` into the invariants of the restriction of `V` to `G'` under the
-kernel of `G' → Q`, as a natural transformation of functors to smooth representations of `Q`. -/
+kernel of `G' → Q`, as a natural transformation of functors to smooth representations of `Q`. It
+corresponds under `resKerInvariantsAdjunction` to the restriction to `G'` of the inclusion
+`V^{ker φ} → V`. -/
 noncomputable def kerInvariantsFunctorToRes (h : φ.comp i = φ') :
     kerInvariantsFunctor.{w} A φ hφ ⟶ resFunctor A i ⋙ kerInvariantsFunctor A φ' hφ' where
-  app V := ObjectProperty.homMk <| Rep.ofHom
-    ⟨(Submodule.subtype (invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype))).codRestrict
-        (invariants (((resFunctor A i).obj V).obj.ρ.comp (φ' : G' →* Q).ker.subtype))
-        fun v u ↦ v.property ⟨i u, (DFunLike.congr_fun h u.val).trans u.property⟩, fun q ↦ by
-      obtain ⟨g, rfl⟩ := hφ'.surjective q
-      refine LinearMap.ext fun v ↦ Subtype.ext ?_
-      -- Both sides are `V.ρ (i g) v`, as `φ' g = φ (i g)`.
-      refine Eq.trans ?_ (Rep.coe_kerInvariants_ρ_apply (φ' : G' →* Q) hφ'.surjective
-        ((resFunctor A i).obj V).obj g _).symm
-      exact congr(Subtype.val ((Rep.kerInvariants (φ : G →* Q) hφ.surjective V.obj).ρ
-        $(DFunLike.congr_fun h.symm g) v)).trans
-          (Rep.coe_kerInvariants_ρ_apply (φ : G →* Q) hφ.surjective V.obj (i g) v)⟩
-  naturality _ _ _ := rfl
+  app V := (resKerInvariantsAdjunction A φ' hφ').homEquiv _ _ <|
+    ((resFunctorCompIso A φ i ≪≫ resFunctorCongr A h).inv.app _ ≫
+      (resFunctor A i).map ((resKerInvariantsAdjunction A φ hφ).counit.app V))
+  naturality V W f := by
+    rw [← Adjunction.homEquiv_naturality_left, Functor.comp_map,
+      ← Adjunction.homEquiv_naturality_right, NatTrans.naturality_assoc, Category.assoc,
+      Functor.comp_map, ← Functor.map_comp, ← Functor.map_comp, Adjunction.counit_naturality]
 
 /-- The map `kerInvariantsFunctorToRes` does not change vectors. -/
 theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V : SmoothRep.{w} A G)
     (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
     Subtype.val (p := (· ∈ invariants
         (((resFunctor A i).obj V).obj.ρ.comp (φ' : G' →* Q).ker.subtype)))
-      (((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V).hom.hom v) = (v : V.obj) :=
-  (rfl)
+      (((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V).hom.hom v) = (v : V.obj) := by
+  refine (coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A φ' hφ'
+    (M := (kerInvariantsFunctor A φ hφ).obj V) _ v).trans ?_
+  exact (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom
+    (resFunctorCongr_inv_app_hom_hom_apply A h ((kerInvariantsFunctor A φ hφ).obj V) v)).trans
+      (resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V v)
 
 /-- The map `kerInvariantsFunctorToRes` is injective. -/
 theorem kerInvariantsFunctorToRes_app_hom_hom_injective (h : φ.comp i = φ')
@@ -235,7 +235,8 @@ theorem isIso_kerInvariantsFunctorToRes (h : φ.comp i = φ')
   have (V : SmoothRep.{w} A G) : IsIso ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) := by
     refine (isIso_iff_of_reflects_iso _ (ι A Q)).1 <| (ConcreteCategory.isIso_iff_bijective _).2
       ⟨kerInvariantsFunctorToRes_app_hom_hom_injective A φ hφ hφ' i h V, fun v ↦
-        ⟨⟨v.val, fun u ↦ ?_⟩, Subtype.ext rfl⟩⟩
+        ⟨⟨v.val, fun u ↦ ?_⟩, Subtype.ext
+          (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ' i h V _)⟩⟩
     obtain ⟨k, hk, hku⟩ := hker u.property
     exact congr(V.obj.ρ $hku.symm v.val).trans (v.property ⟨k, hk⟩)
   exact NatIso.isIso_of_isIso_app _

@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Basic
 import TauCeti.RepresentationTheory.Smooth.NoetherianCohomology
 import TauCeti.RepresentationTheory.Smooth.Projective
 import TauCeti.RepresentationTheory.Smooth.Subobject
+import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Finiteness of the derived invariants of a subgroup of one factor of a product
@@ -82,32 +84,32 @@ theorem prop_rightDerived_prodInvariantsFunctor_obj (hNK : N ≤ K) (hN : IsOpen
     (P : ObjectProperty (SmoothRep.{max u v} A J)) [P.IsSerreClass]
     (V : SmoothRep.{max u v} A (G × J)) (hV : P ((prodInvariantsFunctor A N J).obj V)) (n : ℕ) :
     P (((prodInvariantsFunctor A K J).rightDerived n).obj V) := by
-  -- The subgroup `N × J` of `K × J`.
-  let q : K.prod (⊤ : Subgroup J) →* K :=
-    ((MonoidHom.fst G J).comp (K.prod ⊤).subtype).codRestrict K fun x ↦ x.property.1
-  let H : Subgroup (K.prod (⊤ : Subgroup J)) := (N.subgroupOf K).comap q
-  have hNK' : IsOpen (N.subgroupOf K : Set K) := hN.preimage continuous_subtypeVal
+  -- The subgroup `N × J` of `K × J`, which has finite index.
+  let H := (N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤)
+  have hNK' := K.subgroupOf_isOpen N hN
   have : Finite (K ⧸ N.subgroupOf K) := Subgroup.quotient_finite_of_isOpen _ hNK'
   have : (N.subgroupOf K).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_le
+    (H := (N.subgroupOf K).comap ((MonoidHom.fst K (⊤ : Subgroup J)).comp
+      (K.prodEquiv (⊤ : Subgroup J)).toMonoidHom))
+    fun x hx ↦ ⟨hx, trivial⟩
   have hH : IsOpen (H : Set (K.prod (⊤ : Subgroup J))) :=
-    hNK'.preimage ((continuous_fst.comp continuous_subtypeVal).subtype_mk _ : Continuous q)
-  -- The projection `N × J → J` factors through `i : N × J → H`, an isomorphism.
+    Subgroup.subgroupOf_isOpen _ _ (hN.prod isOpen_univ)
+  -- The projection `N × J → J` factors through the isomorphism `i : N × J → H`.
   let i : N.prod (⊤ : Subgroup J) →ₜ* H :=
-    { toFun x := ⟨⟨x.val, ⟨hNK x.property.1, trivial⟩⟩, x.property.1⟩
-      map_one' := rfl
-      map_mul' _ _ := rfl }
+    (Subgroup.subgroupOfContinuousMulEquivOfLe
+      (Subgroup.prod_mono hNK (le_refl (⊤ : Subgroup J)))).symm.toContinuousMonoidHom
   have hφH : IsOpenQuotientMap
       ((K.prodTopSnd J).comp (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* _)) :=
-    ⟨fun j ↦ ⟨i ⟨(1, j), ⟨N.one_mem, trivial⟩⟩, rfl⟩, map_continuous _,
+    ⟨fun j ↦ ⟨⟨⟨(1, j), ⟨K.one_mem, trivial⟩⟩, ⟨N.one_mem, trivial⟩⟩, rfl⟩, map_continuous _,
       (K.isOpenQuotientMap_prodTopSnd J).isOpenMap.comp hH.isOpenMap_subtypeVal⟩
   have hi : IsIso (kerInvariantsFunctorToRes.{max u v} A _ hφH (N.isOpenQuotientMap_prodTopSnd J)
       i rfl) := by
     refine isIso_kerInvariantsFunctorToRes A _ hφH _ i rfl fun x hx ↦ ?_
-    exact ⟨⟨x.val.val, ⟨x.property, trivial⟩⟩, hx, rfl⟩
+    exact ⟨⟨x.val.val, x.property⟩, hx, rfl⟩
   let e := asIso (kerInvariantsFunctorToRes.{max u v} A _ hφH (N.isOpenQuotientMap_prodTopSnd J)
     i rfl)
-  have : CompactSpace N := isCompact_iff_compactSpace.1 <|
-    (isCompact_iff_compactSpace.2 ‹_›).of_isClosed_subset (N.isClosed_of_isOpen hN) hNK
+  have : CompactSpace N := Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hNK hNK'
   have := preservesFiniteColimits_kerInvariantsFunctor_prodTopSnd.{max u v} (J := J) hU
   have := preservesFiniteColimits_of_natIso e.symm
   have hKJ : IsOpen (K.prod (⊤ : Subgroup J) : Set (G × J)) :=
@@ -133,8 +135,8 @@ theorem homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj
     {L : DerivedCategory (SmoothRep.{max u v} A (G × J))} (a : ℤ) [L.IsGE a]
     (hL : homologyIn P ((prodInvariantsFunctor A N J).rightDerivedFunctor.obj L)) :
     homologyIn P ((prodInvariantsFunctor A K J).rightDerivedFunctor.obj L) := by
-  have : CompactSpace N := isCompact_iff_compactSpace.1 <|
-    (isCompact_iff_compactSpace.2 ‹_›).of_isClosed_subset (N.isClosed_of_isOpen hN) hNK
+  have : CompactSpace N :=
+    Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hNK (K.subgroupOf_isOpen N hN)
   have := preservesFiniteColimits_prodInvariantsFunctor.{max u v} (J := J) hU
   refine Functor.homologyIn_rightDerivedFunctor_obj (P := P.inverseImage
     (prodInvariantsFunctor A N J)) _
@@ -202,15 +204,16 @@ theorem isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj
   have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hK
   -- An open normal subgroup `M` of `K` of invertible pro-order, and its image `N` in `G`.
   obtain ⟨M, hM⟩ := hG.exists_openNormalSubgroup hK
-  let N : OpenSubgroup G := ⟨M.toSubgroup.map (K : Subgroup G).subtype, by
-    exact K.isOpen.isOpenMap_subtypeVal _ M.isOpen⟩
-  have hNK : (N : Subgroup G) ≤ K := Subgroup.map_subtype_le M.toSubgroup
-  have hNM : (N : Subgroup G).subgroupOf K = M.toSubgroup :=
-    Subgroup.comap_map_eq_self_of_injective (K : Subgroup G).subtype_injective _
+  let K₀ : CompactOpenSubgroup G := ⟨K, hK⟩
+  let N := K₀.mapOpenSubgroup M.toOpenSubgroup
+  have hNK : N.toSubgroup ≤ K := K₀.mapOpenSubgroup_le _
+  have hNM : N.toSubgroup.subgroupOf K = M.toSubgroup := by
+    rw [K₀.toSubgroup_mapOpenSubgroup]
+    exact Subgroup.comap_map_eq_self_of_injective (K : Subgroup G).subtype_injective _
   have hN : HasUnitProOrder A N :=
     (Subgroup.hasUnitProOrder_subgroupOf_iff hNK).1 (by rwa [hNM])
-  have : ((N : Subgroup G).subgroupOf K).Normal := hNM ▸ M.isNormal'
+  have : (N.toSubgroup.subgroupOf K).Normal := hNM ▸ M.isNormal'
   exact isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj_of_le hNK N.isOpen hN hJ
-    hAJ a (hL N (hK.of_isClosed_subset N.isClosed hNK) hN) n
+    hAJ a (hL N.toOpenSubgroup N.isCompact hN) n
 
 end TauCeti.SmoothRep

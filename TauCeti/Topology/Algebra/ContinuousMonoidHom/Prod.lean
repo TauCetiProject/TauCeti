@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Monoid
 import TauCeti.Algebra.Group.Prod
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Products and coproducts of continuous monoid homomorphisms
@@ -228,18 +229,15 @@ abbrev prodTopSnd : K.prod (⊤ : Subgroup J) →ₜ* J :=
 /-- The projection `K × J → J` is an open quotient map, for every subgroup `K` of `G`. -/
 @[to_additive /-- The projection `K × J → J` is an open quotient map, for every additive subgroup
 `K` of `G`. -/]
-theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) where
-  surjective j := ⟨⟨(1, j), ⟨K.one_mem, trivial⟩⟩, rfl⟩
-  continuous := (K.prodTopSnd J).continuous
-  isOpenMap := by
-    rintro _ ⟨W, hW, rfl⟩
-    have h : K.prodTopSnd J '' (Subtype.val ⁻¹' W) = ⋃ k : K, (fun j ↦ ((k : G), j)) ⁻¹' W := by
-      ext j
-      simp only [Set.mem_image, Set.mem_preimage, Set.mem_iUnion]
-      exact ⟨fun ⟨x, hx, hj⟩ ↦ ⟨⟨x.val.1, x.property.1⟩, hj ▸ hx⟩,
-        fun ⟨k, hk⟩ ↦ ⟨⟨(k, j), ⟨k.property, trivial⟩⟩, hk, rfl⟩⟩
-    rw [h]
-    exact isOpen_iUnion fun k ↦ hW.preimage (by fun_prop)
+theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) := by
+  have h : ⇑(K.prodTopSnd J) =
+      (topContinuousMulEquiv (G := J)).toHomeomorph ∘ Prod.snd ∘
+        (K.prodContinuousMulEquiv ⊤).toHomeomorph :=
+    funext fun x ↦ ((topContinuousMulEquiv_apply _).trans
+      (coe_prodContinuousMulEquiv_apply_snd x)).symm
+  rw [h]
+  exact (Homeomorph.isOpenQuotientMap _).comp
+    (isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _))
 
 /-- The kernel of the projection `K × J → J` is `K`. -/
 @[to_additive /-- The kernel of the projection `K × J → J` is `K`. -/]

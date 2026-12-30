@@ -63,8 +63,6 @@ Exactness of a complex of smooth representations is computed on the underlying m
 ## Main results
 
 * `TauCeti.SmoothRep.preservesFiniteLimits_indFunctor`: smooth induction is left exact.
-* `TauCeti.SmoothRep.mono_resIndAdjunction_unit_app`: a smooth representation `V` of `G` embeds into
-  `Ind_H^G V`.
 * `TauCeti.SmoothRep.preservesFiniteColimits_indFunctor_of_isOpen`: smooth induction from an open
   cocompact subgroup is right exact, without a hypothesis of local profiniteness.
 * `TauCeti.SmoothRep.exact_map_cIndFunctor`, `TauCeti.SmoothRep.preservesHomology_cIndFunctor`:
@@ -317,15 +315,6 @@ variable (A) (H : Subgroup G) in
 instance preservesFiniteLimits_indFunctor : PreservesFiniteLimits (indFunctor.{u, v, w} A H) :=
   have := (resIndAdjunction A H).rightAdjoint_preservesLimits.{0, 0}
   PreservesLimitsOfSize.preservesFiniteLimits.{0, 0} _
-
-/-- The unit `V → Ind_H^G V` of Frobenius reciprocity is a monomorphism, since the function
-attached to a vector `v` has the value `v` at `1`. -/
-instance mono_resIndAdjunction_unit_app {H : Subgroup G} (V : SmoothRep.{max v w} A G) :
-    Mono ((resIndAdjunction A H).unit.app V) := by
-  refine (mono_iff_injective _).2 fun x y hxy ↦ ?_
-  have h (z : V.obj) : (((resIndAdjunction A H).unit.app V).hom.hom z).val.val 1 = z :=
-    (resIndAdjunction_unit_app_hom_hom_apply_val_val V z 1).trans congr($(map_one V.obj.ρ) z)
-  rw [← h x, ← h y, hxy]
 
 variable {H : Subgroup G} [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 

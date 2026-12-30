@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 import Mathlib.CategoryTheory.Adjunction.Unique
 import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 import TauCeti.RepresentationTheory.Smooth.Exact
@@ -159,20 +160,15 @@ private noncomputable def indInvariantsEval [H.Normal] (W : SmoothRep.{max u v} 
     (γ : (φ : G →* Q).ker) :
     (kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
       ((indFunctor.{u, v, u} A H).obj W)) ⟶ (kerInvariantsFunctor A _ hφH).obj W :=
-  ObjectProperty.homMk <| Rep.ofHom
-    ⟨{ toFun f := ⟨f.val.val.val γ, fun u ↦
-          (kerInvariantsFunctor_obj_indFunctor_ρ_apply hφH W f γ.property u).symm.trans
-            (kerInvariantsFunctor_obj_indFunctor_apply_mul hφH W f γ u.property)⟩
+  (resKerInvariantsAdjunction A _ hφH).homEquiv _ _ <| ObjectProperty.homMk <| Rep.ofHom
+    ⟨{ toFun f := f.val.val.val γ
        map_add' _ _ := rfl
-       map_smul' _ _ := rfl }, fun q ↦ by
-      obtain ⟨h, rfl⟩ := hφH.surjective q
-      refine LinearMap.ext fun f ↦ Subtype.ext ?_
-      refine Eq.trans ?_ (Rep.coe_kerInvariants_ρ_apply _ hφH.surjective W.obj h _).symm
-      refine Eq.trans ?_ (kerInvariantsFunctor_obj_indFunctor_ρ_apply hφH W f γ.property h)
-      refine Eq.trans ?_ (indFunctor_obj_ρ_apply_val_val W (h : G) f.val γ)
-      exact congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
+       map_smul' _ _ := rfl }, fun h ↦ LinearMap.ext fun f ↦
+      congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
         ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
-          ((indFunctor.{u, v, u} A H).obj W)).obj h f)).val.val γ)⟩
+          ((indFunctor.{u, v, u} A H).obj W)).obj h f)).val.val γ).trans <|
+        (indFunctor_obj_ρ_apply_val_val W (h : G) f.val γ).trans <|
+          kerInvariantsFunctor_obj_indFunctor_ρ_apply hφH W f γ.property h⟩
 
 private theorem coe_indInvariantsEval_hom_hom_apply [H.Normal] (W : SmoothRep.{max u v} A H)
     (γ : (φ : G →* Q).ker) (f : ((kerInvariantsFunctor A _ hφH).obj
@@ -181,7 +177,9 @@ private theorem coe_indInvariantsEval_hom_hom_apply [H.Normal] (W : SmoothRep.{m
     Subtype.val (p := (· ∈ invariants (W.obj.ρ.comp
         ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
       ((indInvariantsEval hφH W γ).hom.hom f) = f.val.val.val γ :=
-  (rfl)
+  coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
+    (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+      ((indFunctor.{u, v, u} A H).obj W))) _ f
 
 /-- Let `H` be a normal subgroup of finite index that `φ` maps onto `Q`. If the invariants of `W`
 under `H ∩ ker φ` are in a Serre class, then so are those of `Ind_H^G W`: they embed into a finite
