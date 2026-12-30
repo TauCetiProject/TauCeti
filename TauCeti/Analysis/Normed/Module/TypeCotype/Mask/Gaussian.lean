@@ -16,7 +16,6 @@ import TauCeti.MeasureTheory.Function.Lp.InfiniteDimensional
 import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.Norm.Comparison
 import TauCeti.Probability.RandomSums.Norm.Index
-import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Gaussian products and the contraction property
@@ -51,28 +50,16 @@ namespace TauCeti.TypeCotype
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {u g : Measure 𝕜} [IsProbabilityMeasure u]
 
-private theorem exists_unit_le_gaussian (hu : IsUnitLaw u) (hg : IsStandardGaussianLaw g) :
-    ∃ B : ℝ≥0∞, B < ∞ ∧ ∀ (n : ℕ) (x : Fin n → E), lawNorm u 2 x ≤ B * lawNorm g 2 x := by
-  have := hg.isProbabilityMeasure
-  have h₀ : eLpNorm id 1 g ≠ 0 := by
-    intro h
-    exact one_ne_zero (hg.eLpNorm_id_two.symm.trans
-      ((eLpNorm_eq_zero_iff two_ne_zero).2 ((eLpNorm_eq_zero_iff one_ne_zero).1 h)))
-  refine ⟨(eLpNorm id 1 g)⁻¹, ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr h₀), fun _ x ↦ ?_⟩
-  rw [← ENNReal.mul_le_mul_iff_right h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top,
-    ← mul_assoc, ENNReal.mul_inv_cancel h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top, one_mul]
-  exact eLpNorm_one_mul_lawNorm_le hu hg.symmetricLaw one_le_two x
-
 private theorem unit_mask_of_gaussian_mask (hu : IsUnitLaw u) (hg : IsStandardGaussianLaw g)
     {A : ℝ≥0∞} (hA : A < ∞)
     (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm g 2 x ≤ A * lawNorm u 2 x)
     (hm : maskConst E .full g 2 < ∞) : maskConst E .full u 2 < ∞ := by
   have := hg.isProbabilityMeasure
-  obtain ⟨B, hB, h'⟩ := exists_unit_le_gaussian (E := E) hu hg
+  obtain ⟨B, hB, h'⟩ := exists_unit_le_gaussian (E := E) hu hg one_le_two
   refine ((LinearMap.id (R := 𝕜) (M := E)).maskConst_le_mul_of_doubleNorm_le
     (A := B ^ 2) (B := A ^ 2) (ν := g) (p := 2) (by finiteness)
-    (fun _ x ↦ doubleNorm_le_sq_mul_of_lawNorm_le h' x)
-    (fun _ x ↦ doubleNorm_le_sq_mul_of_lawNorm_le h x)).trans_lt ?_
+    (fun _ x ↦ doubleNorm_le_sq_mul_of_lawNorm_le h' le_rfl x)
+    (fun _ x ↦ doubleNorm_le_sq_mul_of_lawNorm_le h le_rfl x)).trans_lt ?_
   finiteness
 
 private theorem gaussian_products_of_comparison (hu : IsUnitLaw u) (hg : IsStandardGaussianLaw g)
@@ -82,7 +69,7 @@ private theorem gaussian_products_of_comparison (hu : IsUnitLaw u) (hg : IsStand
     alphaPlus E g 2 < ∞ ∧ alphaMinus E g 2 < ∞ := by
   have := hg.isProbabilityMeasure
   have := hu.symmetricLaw.isNegInvariant
-  obtain ⟨B, hB, h'⟩ := exists_unit_le_gaussian (E := E) hu hg
+  obtain ⟨B, hB, h'⟩ := exists_unit_le_gaussian (E := E) hu hg one_le_two
   have hp := (alphaPlus_le_maskConst_full hu).trans_lt hm
   have hn := (alphaMinus_le_maskConst_full hu).trans_lt hm
   constructor
@@ -93,12 +80,12 @@ private theorem gaussian_products_of_comparison (hu : IsUnitLaw u) (hg : IsStand
       _ ≤ A * (alphaPlus E u 2 * doubleNorm u 2 x) :=
         mul_le_mul' le_rfl (lawNorm_le_alphaPlus_mul hu.ae_norm_eq_one x)
       _ ≤ A * (alphaPlus E u 2 * (B ^ 2 * doubleNorm g 2 x)) :=
-        mul_le_mul' le_rfl (mul_le_mul' le_rfl (doubleNorm_le_sq_mul_of_lawNorm_le h' x))
+        mul_le_mul' le_rfl (mul_le_mul' le_rfl (doubleNorm_le_sq_mul_of_lawNorm_le h' le_rfl x))
       _ = _ := by simp only [mul_assoc]
   · refine lt_of_le_of_lt (alphaMinus_le_of_forall fun k l x ↦ ?_)
       (show A ^ 2 * alphaMinus E u 2 * B < ∞ by finiteness)
     calc
-      _ ≤ A ^ 2 * doubleNorm u 2 x := doubleNorm_le_sq_mul_of_lawNorm_le h x
+      _ ≤ A ^ 2 * doubleNorm u 2 x := doubleNorm_le_sq_mul_of_lawNorm_le h le_rfl x
       _ ≤ A ^ 2 * (alphaMinus E u 2 * lawNorm u 2 x) :=
         mul_le_mul' le_rfl (doubleNorm_le_alphaMinus_mul hu.ae_norm_eq_one x)
       _ ≤ A ^ 2 * (alphaMinus E u 2 * (B * lawNorm g 2 x)) := by
@@ -153,7 +140,8 @@ private theorem real_alternative [NormedSpace ℝ E] {F : Type*} [NormedAddCommG
     have hqr : 0 < q.toReal := ENNReal.toReal_pos (two_pos.trans_le hq).ne' ht.ne
     have hK := momentBound_rademacherMeasure (E := E) two_pos hqr
     rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal ht.ne] at hK
-    exact .inl (exists_lawNorm_two_le_mul_of_cot_lt_top isUnitLaw_rademacherMeasure hγ hq ht hc hK)
+    exact .inl (exists_lawNorm_le_mul_of_cot_lt_top isUnitLaw_rademacherMeasure hγ
+      (one_le_two.trans hq) ht hc hq hK)
   exact .inr (finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top hc)
 
 private theorem complex_alternative [NormedSpace ℂ E] {F : Type*} [NormedAddCommGroup F]
@@ -165,7 +153,8 @@ private theorem complex_alternative [NormedSpace ℂ E] {F : Type*} [NormedAddCo
     have hK := momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E) (q := q.toReal)
       (.inl isUnitLaw_phaseLaw) two_pos (s := 1) le_rfl
     rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal ht.ne] at hK
-    exact .inl (exists_lawNorm_two_le_mul_of_cot_lt_top isUnitLaw_phaseLaw hγ hq ht hc hK)
+    exact .inl (exists_lawNorm_le_mul_of_cot_lt_top isUnitLaw_phaseLaw hγ
+      (one_le_two.trans hq) ht hc hq hK)
   exact .inr (finitelyRepresentable_of_not_exists_cot_phaseLaw_lt_top hc)
 
 /-- **Gaussian products over the reals.** The full contraction property for real signs is

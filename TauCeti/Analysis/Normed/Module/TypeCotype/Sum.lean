@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Distortion
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -246,25 +247,22 @@ theorem exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top
   have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
   have hpos : 0 < 1 - 1 / p :=
     sub_pos.mpr (by simpa using one_div_lt_one_div_of_lt zero_lt_one hp)
-  have hfin : 2 * tau E u (.ofReal p) (.ofReal s) * 2 ≠ ∞ := by finiteness
-  refine hfin (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hpos one_ne_zero fun n hn ↦ ?_)
+  refine ht.ne (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hpos one_ne_zero fun n hn ↦ ?_)
   have : NeZero n := ⟨hn⟩
   let X := PiLp 1 (fun _ : Fin n ↦ 𝕜)
-  obtain ⟨T, hT⟩ := (h n).exists_continuousLinearMap ⊤ (show (0 : ℝ) < 1 / 2 by norm_num)
   let e := (LinearIsometryEquiv.ofTop X (⊤ : Submodule 𝕜 X) rfl).symm
-  have hbound : tau X u (.ofReal p) (.ofReal s) ≤
-      (2 : ℝ≥0) * tau E u (.ofReal p) (.ofReal s) * (2 : ℝ≥0) := by
+  have hbound : tau X u (.ofReal p) (.ofReal s) ≤ tau E u (.ofReal p) (.ofReal s) := by
     rw [e.tau_eq]
-    refine T.toLinearMap.tau_le (fun x ↦ ?_) (fun x ↦ ?_)
-    · change ‖x‖ ≤ ((2 : ℝ≥0) : ℝ) * ‖T x‖
-      rw [NNReal.coe_ofNat]
-      linarith [(hT x).1]
-    · change ‖T x‖ ≤ ((2 : ℝ≥0) : ℝ) * ‖x‖
-      rw [NNReal.coe_ofNat]
-      linarith [(hT x).2, norm_nonneg x]
+    refine (h n).le_of_forall_antilipschitz ⊤ fun T K hT ↦ ?_
+    rw [eNorm_eq_nnNorm, mul_right_comm]
+    refine T.toLinearMap.tau_le ?_ ?_
+    · rw [ContinuousLinearMap.coe_coe]
+      exact hT.le_mul_norm (map_zero T)
+    · rw [ContinuousLinearMap.coe_coe, coe_nnNorm]
+      exact T.le_opNorm
   have hlow := ofReal_rpow_le_tau_piLp_one (κ := Fin n) (𝕜 := 𝕜) hu
     (zero_lt_one.trans hp) hs
-  simpa only [one_mul, ENNReal.coe_ofNat, Fintype.card_fin,
+  simpa only [one_mul, Fintype.card_fin,
     ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg _) hpos.le, ENNReal.ofReal_natCast] using
     hlow.trans hbound
 
