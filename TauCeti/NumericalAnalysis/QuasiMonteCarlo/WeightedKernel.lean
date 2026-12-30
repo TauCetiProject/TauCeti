@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.ZetaValues
 public import Mathlib.Topology.UnitInterval
+public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.L2Space
@@ -140,6 +142,81 @@ theorem posSemidef_anchoredKernel (s : ℕ) {γ : ℕ → ℝ} (hγ : ∀ j, 0 �
   refine Matrix.ext fun x y ↦ (Matrix.add_apply _ _ x y).trans ?_
   rw [Matrix.smul_apply, smul_eq_mul]
   exact congrArg (fun t ↦ 1 + γ j * t) (Matrix.submatrix_apply _ _ _ _ _)
+
+/-- On the diagonal the anchored kernel in one variable is the distance to the anchor. -/
+@[simp]
+theorem anchoredEta_self (c x : ℝ) : anchoredEta c x x = |x - c| := by
+  rw [anchoredEta_eq_volume_real, Set.inter_self, measureReal_def, Real.volume_uIoc,
+    ENNReal.toReal_ofReal (abs_nonneg _)]
+
+/-- The anchored kernel in one variable is
+`η_c(x, y) = max(min(x, y) - c, 0) + max(c - max(x, y), 0)` for all `x`, `y` and `c`. -/
+theorem anchoredEta_eq_max_add_max (c x y : ℝ) :
+    anchoredEta c x y = max (min x y - c) 0 + max (c - max x y) 0 := by
+  rw [anchoredEta_def]
+  grind
+
+/-- The anchored kernel in one variable is jointly continuous. -/
+theorem continuous_anchoredEta (c : ℝ) : Continuous fun p : ℝ × ℝ ↦ anchoredEta c p.1 p.2 := by
+  simp only [anchoredEta_eq_max_add_max]
+  fun_prop
+
+/-- The anchored kernel on the unit cube is jointly continuous, for all real weights. -/
+theorem continuous_anchoredKernel (s : ℕ) (γ : ℕ → ℝ) (c : ℝ) :
+    Continuous fun p : Cube s × Cube s ↦ anchoredKernel s γ c p.1 p.2 := by
+  simp only [anchoredKernel_def]
+  refine continuous_finsetProd _ fun j _ ↦ continuous_const.add (continuous_const.mul ?_)
+  exact (continuous_anchoredEta c).comp (f := fun p : Cube s × Cube s ↦ ((p.1 j : ℝ), (p.2 j : ℝ)))
+    (by fun_prop)
+
+/-- On the diagonal the anchored kernel with nonnegative weights is at most
+`exp (max |c| |1 - c| * ∑_{j < s} γⱼ)`. -/
+theorem anchoredKernel_self_le {s : ℕ} {γ : ℕ → ℝ} (hγ : ∀ j < s, 0 ≤ γ j) (c : ℝ) (x : Cube s) :
+    anchoredKernel s γ c x x ≤ Real.exp (max |c| |1 - c| * ∑ j ∈ Finset.range s, γ j) := by
+  have hdist (j : Fin s) : |(x j : ℝ) - c| ≤ max |c| |1 - c| := by
+    have := unitInterval.nonneg (x j)
+    have := unitInterval.le_one (x j)
+    grind
+  simp only [anchoredKernel_def, anchoredEta_self]
+  refine (Real.prod_one_add_le_exp_sum _ fun j : Fin s ↦
+    mul_nonneg (hγ j j.isLt) (abs_nonneg _)).trans (Real.exp_le_exp.mpr ?_)
+  rw [mul_sum, ← Fin.sum_univ_eq_sum_range]
+  exact sum_le_sum fun j _ ↦ (mul_comm _ _).trans_le
+    (mul_le_mul_of_nonneg_right (hdist j) (hγ j j.isLt))
+
+/-- If the anchored kernel reproduces in every positive dimension, all weights are nonnegative. -/
+theorem nonneg_of_kernel_eq_anchoredKernel {γ : ℕ → ℝ} {c : ℝ}
+    {H : ℕ → Type*} [∀ s, NormedAddCommGroup (H s)]
+    [∀ s, InnerProductSpace ℝ (H s)] [∀ s, CompleteSpace (H s)] [∀ s, RKHS ℝ (H s) (Cube s) ℝ]
+    (hK : ∀ s, 1 ≤ s →
+      RKHS.kernel (H s) = positiveDefiniteKernelOperator (anchoredKernel s γ c)) (j : ℕ) :
+    0 ≤ γ j := by
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+  -- Two points that differ by `1` in coordinate `j` have kernel vectors at squared distance
+  -- `γ j` times a positive product over the earlier coordinates.
+  let P : ℝ := ∏ i : Fin j, (1 + γ i * |0 - c|)
+  have hP : 0 < P := prod_pos fun i _ ↦
+    add_pos_of_pos_of_nonneg one_pos (mul_nonneg (ih i i.isLt) (abs_nonneg _))
+  let x (t : unitInterval) : Cube (j + 1) := Fin.snoc (α := fun _ ↦ unitInterval) 0 t
+  have hval (t u : unitInterval) : RKHS.kernel (H (j + 1)) (x t) (x u) 1 =
+      P * (1 + γ j * anchoredEta c t u) := by
+    simp [hK (j + 1) (Nat.succ_pos j), anchoredKernel_def, Fin.prod_univ_castSucc, x, P]
+  have h := real_inner_self_nonneg
+    (x := RKHS.kerFun (H (j + 1)) (x 1) (1 : ℝ) - RKHS.kerFun (H (j + 1)) (x 0) (1 : ℝ))
+  simp only [inner_sub_left, inner_sub_right, RKHS.inner_kerFun_one_kerFun_one, hval] at h
+  have h01 : anchoredEta c 1 1 - anchoredEta c 1 0 -
+      (anchoredEta c 0 1 - anchoredEta c 0 0) = 1 := by
+    simp only [anchoredEta_def]
+    grind
+  have hγP : 0 ≤ P * γ j := by
+    calc 0 ≤ _ := h
+      _ = P * γ j * (anchoredEta c 1 1 - anchoredEta c 1 0 -
+          (anchoredEta c 0 1 - anchoredEta c 0 0)) := by
+        simp only [Set.Icc.coe_one, Set.Icc.coe_zero]
+        ring
+      _ = P * γ j := by rw [h01, mul_one]
+  exact nonneg_of_mul_nonneg_right hγP hP
 
 /-! ### The unanchored kernel -/
 
