@@ -92,7 +92,7 @@ variable {ι R : Type*} [CommSemiring R]
 local notation "γ" => rename (R := R) (fun i : ι ↦ ((i, Sum.inr 0) : ι × (ℕ ⊕ ℕ)))
 
 /-- Only gamma variables of level zero contribute to the derivative of a function. -/
-theorem pderiv_inr_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
+@[simp] theorem pderiv_inr_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
     pderiv (a, Sum.inr n) (γ q) = if n = 0 then γ (pderiv a q) else 0 := by
   split_ifs with h
   · subst n
@@ -101,7 +101,7 @@ theorem pderiv_inr_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
   · exact pderiv_rename_eq_zero_of_notMem_range (by simp [Ne.symm h]) _
 
 /-- A function of the level-zero gamma variables is independent of every beta variable. -/
-theorem pderiv_inl_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
+@[simp] theorem pderiv_inl_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
     pderiv (a, Sum.inl n) (γ q) = 0 :=
   pderiv_rename_eq_zero_of_notMem_range (by simp) _
 
