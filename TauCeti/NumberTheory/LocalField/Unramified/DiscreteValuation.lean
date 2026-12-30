@@ -50,6 +50,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   of `E` have normalized valuation `1` in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algHom`: an embedding of an extension `E'/E` of
   nonarchimedean local fields into `Breve E` sends uniformizers to uniformizers.
+* `Units.normalizedValuation_algebraMap_breve`: the normalized valuation of `Breve E` extends that
+  of `E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -242,6 +244,18 @@ theorem isUniformizer_algHom {E' : Type*} [Field E'] [ValuativeRel E'] [Topologi
   exact hϖ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
     (ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
       mapValueGroupWithZero_breve_surjective)
+
+/-- The normalized valuation of `Breve E` extends the normalized valuation of `E`. -/
+@[simp]
+theorem _root_.Units.normalizedValuation_algebraMap_breve (x : Eˣ) :
+    (valuation (Breve E)).normalizedValuation
+      (Units.map (algebraMap E (Breve E) : E →* Breve E) x) = normalizedValuation E x := by
+  -- The uniformizers of `E` generate `Eˣ`, and both sides send each of them to `1`.
+  refine DFunLike.congr_fun (monoidHom_ext_of_isUniformizer
+    (f := (valuation (Breve E)).normalizedValuation.comp
+      (Units.map (algebraMap E (Breve E) : E →* Breve E))) fun π hπ ↦ ?_) x
+  rw [MonoidHom.comp_apply, normalizedValuation_algebraMap_of_isUniformizer hπ,
+    (isUniformizer_def π).mp hπ]
 
 end TauCeti.MaxUnramifiedCompletion
 
