@@ -58,26 +58,6 @@ theorem normAdj_map_mulVec_addChar (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : 
     Fintype.expect_eq_sum_div_card]
   ring
 
-end AddMonoid
-
-variable [AddCommGroup A]
-
-/-- The family of steps of an involutive rotation map of a Cayley graph is symmetric, so a character
-has the same sum over the family and over its negative. -/
-private theorem sum_addChar_neg_eq [Finite A] (hR : Function.Involutive R)
-    (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : AddChar A ℂ) :
-    ∑ i, ψ (-s i) = ∑ i, ψ (s i) := by
-  have := Fintype.ofFinite A
-  have hstep (x : A × P) : s x.2 = (R x).1 - x.1 := by rw [hs x.1 x.2, add_sub_cancel_left]
-  -- Reindex the sum over all vertices and ports by `R`, which reverses every step.
-  have h : ∑ x : A × P, ψ (-s x.2) = ∑ x : A × P, ψ (s x.2) := by
-    rw [← Equiv.sum_comp (hR.toPerm R) fun x : A × P ↦ ψ (s x.2)]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [hR.coe_toPerm, hstep (R x), hR x, hstep x, neg_sub]
-  simpa [Fintype.sum_prod_type, Fintype.card_ne_zero] using h
-
-variable [Fintype A] [DecidableEq A]
-
 /-- Pairing with a character `ψ` turns the normalized adjacency matrix of a Cayley graph into
 multiplication by the average of `ψ` over the steps. -/
 private theorem sum_addChar_mul_normAdj_mulVec (hR : Function.Involutive R)
@@ -91,6 +71,26 @@ private theorem sum_addChar_mul_normAdj_mulVec (hR : Function.Involutive R)
       ((normAdj R).map ((↑) : ℝ → ℂ) *ᵥ fun b ↦ (x b : ℂ)) a :=
     RingHom.map_mulVec Complex.ofRealHom _ _ a
   simpa only [hx, dotProduct] using h
+
+end AddMonoid
+
+/-- The family of steps of an involutive rotation map of a Cayley graph is symmetric, so a character
+has the same sum over the family and over its negative. -/
+private theorem sum_addChar_neg_eq [AddGroup A] (hR : Function.Involutive R)
+    (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : AddChar A ℂ) :
+    ∑ i, ψ (-s i) = ∑ i, ψ (s i) := by
+  -- The edge along the port `i` at `-s i` ends at `0`, at a port `φ i` with step `-s i`.
+  let φ (i : P) : P := (R (-s i, i)).2
+  have hφ (i : P) : R (-s i, i) = (0, φ i) := Prod.ext (by rw [hs, neg_add_cancel]) rfl
+  have hsφ (i : P) : s (φ i) = -s i := by
+    have h := hs 0 (φ i)
+    rwa [← hφ, hR, zero_add, eq_comm] at h
+  have hφinj : φ.Injective := fun i j h ↦
+    congrArg Prod.snd (hR.injective (by rw [hφ, hφ, h]) : ((-s i, i) : A × P) = (-s j, j))
+  exact Fintype.sum_bijective φ (Finite.injective_iff_bijective.1 hφinj) _ _ fun i ↦ by
+    rw [hsφ]
+
+variable [AddCommGroup A] [Fintype A] [DecidableEq A]
 
 /-- **The spectral parameter of a Cayley graph of a finite commutative group.** Let `R` be an
 involutive rotation map on a nontrivial finite commutative group `A` whose `i`-th edge at `a` leads

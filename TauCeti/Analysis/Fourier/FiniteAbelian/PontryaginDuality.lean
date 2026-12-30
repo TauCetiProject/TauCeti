@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Algebra.Group.AddChar.Equiv
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
@@ -143,25 +144,20 @@ theorem image_apply_of_forall_mem_zmultiples {A : Type*} [AddGroup A] [Finite A]
   -- Transport the characters of `ZMod (Nat.card A)` along the isomorphism sending `g` to `1`.
   let e : A ≃+ ZMod (Nat.card A) := (zmodAddEquivOfGenerator hg rfl).symm
   have he : e g = ((1 : ℤ) : ZMod (Nat.card A)) := by simp [e]
-  let Φ (k : ℤ) : AddChar A ℂ :=
-    (zmodAddEquiv (k : ZMod (Nat.card A))).compAddMonoidHom e.toAddMonoidHom
+  let Φ (k : ℤ) : AddChar A ℂ := congrLeft e (zmodAddEquiv (k : ZMod (Nat.card A)))
   have hval (k : ℤ) :
       Φ k g = Complex.exp ((2 * Real.pi * k / Nat.card A : ℝ) * Complex.I) := by
     have h' : Φ k g = zmod (Nat.card A) (k : ZMod (Nat.card A)) (e g) := by
       simp [Φ, circleEquivComplex_apply]
     rw [h', he, zmod_intCast, Circle.coe_exp, Int.cast_one, mul_one, mul_div_assoc]
   have hzero (k : ℤ) : Φ k = 0 ↔ (Nat.card A : ℤ) ∣ k := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have h0 : (0 : AddChar A ℂ) =
-        (0 : AddChar (ZMod (Nat.card A)) ℂ).compAddMonoidHom e.toAddMonoidHom := by ext; simp
-    rw [h0, (compAddMonoidHom_injective_left _ e.surjective).eq_iff,
-      EmbeddingLike.map_eq_zero_iff]
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← one_eq_zero,
+      map_eq_one_iff _ (congrLeft e).injective, one_eq_zero, EmbeddingLike.map_eq_zero_iff]
   have hsurj (ψ : AddChar A ℂ) : ∃ k, Φ k = ψ := by
-    obtain ⟨k, hk⟩ := ZMod.intCast_surjective
-      (zmodAddEquiv.symm (ψ.compAddMonoidHom e.symm.toAddMonoidHom))
-    refine ⟨k, ?_⟩
-    ext a
-    simp [Φ, hk, -zmodAddEquiv_apply]
+    obtain ⟨χ, rfl⟩ := (congrLeft e).surjective ψ
+    obtain ⟨a, rfl⟩ := zmodAddEquiv.surjective χ
+    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective a
+    exact ⟨k, rfl⟩
   ext z
   constructor
   · rintro ⟨ψ, hψ, rfl⟩
