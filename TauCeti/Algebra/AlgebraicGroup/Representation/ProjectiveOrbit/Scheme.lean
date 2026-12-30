@@ -5,15 +5,17 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.LocallyClosed
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.LocallyClosed
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Uniqueness
 
 /-!
 # Projective orbit schemes
 
-For a finite-dimensional representation of a finite-type affine group scheme over an
-algebraically closed field, the orbit of a line has a locally closed scheme structure.
+For a finite-dimensional representation of a finite-type affine group scheme over a
+field, the orbit of a line has a locally closed scheme structure.
 Construct it as the scheme-theoretic image of the projective orbit morphism inside the
 coborder of its topological image. The resulting immersion has exactly the full orbit
 image, including its nonclosed points. The map from the group to the orbit scheme is
@@ -31,6 +33,13 @@ scheme is proper over the base field
 `Comodule.isProper_projectiveOrbitToSpec_iff_isClosed`), without reducedness or connectedness
 assumptions on the group.
 
+The orbit scheme commutes with every extension `K / k` of the base field, including its nonreduced
+structure: the orbit scheme of the line of `1 ⊗ m` is the base change of the one of `m`, compatibly
+with the inclusions and with the maps from the group
+(`Comodule.projectiveOrbitBaseChangeProjection`,
+`Comodule.isPullback_toProjectiveOrbit_baseChange`). Surjectivity and schematic dominance of the map
+from the group survive this flat base change, and they characterize the locally closed image.
+
 The construction combines `Comodule.isLocallyClosed_range_projectiveOrbitMap` with
 `Scheme.Hom.locallyClosedImage` and its factorization API.
 
@@ -42,13 +51,14 @@ The construction combines `Comodule.isLocallyClosed_range_projectiveOrbitMap` wi
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
+open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
 universe u
 
-variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
+variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] [AddCommGroup M] [Module k M] [Comodule k H M]
   [Module.Finite k M]
 
@@ -190,7 +200,7 @@ theorem isProper_projectiveOrbitToSpec_iff_isClosedImmersion
     rw [projectiveOrbitToSpec_def]
     infer_instance⟩
 
-/-- **Properness criterion for projective orbits.** Over an algebraically closed field `k`, the
+/-- **Properness criterion for projective orbits.** Over any field `k`, the
 projective orbit scheme of a line under a finite-type affine group scheme is proper over `Spec k`
 if and only if the geometric orbit is closed in projective space. -/
 theorem isProper_projectiveOrbitToSpec_iff_isClosed (m : M) (hm : Module.IsUnimodular k m) :
@@ -239,5 +249,95 @@ instance instLocallyOfFiniteTypeProjectiveOrbitToSpec
 instance instJacobsonSpaceProjectiveOrbitScheme (m : M) (hm : Module.IsUnimodular k m) :
     JacobsonSpace (projectiveOrbitScheme (H := H) m hm) :=
   LocallyOfFiniteType.jacobsonSpace (projectiveOrbitToSpec (H := H) m hm)
+
+section BaseChange
+
+variable (K : Type u) [Field K] [Algebra k K]
+
+private theorem exists_projectiveOrbitBaseChangeProjection (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    ∃ π : projectiveOrbitScheme (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul ⟶
+        projectiveOrbitScheme (H := H) m hm,
+      IsPullback π (projectiveOrbitι (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
+          (projectiveOrbitι (H := H) m hm)
+          (Proj.symmetricAlgebraDualBaseChangeProjection k K M) ∧
+        IsPullback (toProjectiveOrbit (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
+          (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom)) π
+          (toProjectiveOrbit (H := H) m hm) := by
+  let := Comodule.baseChange (R := k) (H := H) (M := M) K
+  let ι := projectiveOrbitι (H := H) m hm
+  let p := Proj.symmetricAlgebraDualBaseChangeProjection k K M
+  have : Flat p := MorphismProperty.of_isPullback
+    (Proj.isPullback_symmetricAlgebraDualBaseChangeProjection k K M)
+    (inferInstanceAs (Flat (Spec.algebraMap k K)))
+  have hmap := isPullback_projectiveOrbitMap_baseChange (S := K) (H := H) m hm
+  -- The base change of the orbit scheme, with the base change `t` of the map from the group.
+  let t : Spec (.of (K ⊗[k] H)) ⟶ pullback ι p :=
+    pullback.lift (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom) ≫
+      toProjectiveOrbit (H := H) m hm) (projectiveOrbitMap (H := K ⊗[k] H) (1 ⊗ₜ[k] m) hm.one_tmul)
+      (by rw [Category.assoc, toProjectiveOrbit_projectiveOrbitι, hmap.w])
+  have ht : IsPullback t
+      (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom))
+      (pullback.fst ι p) (toProjectiveOrbit (H := H) m hm) := by
+    refine IsPullback.of_right ?_ (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback ι p).flip
+    simpa only [t, ι, pullback.lift_snd, toProjectiveOrbit_projectiveOrbitι] using hmap
+  have : Surjective t := MorphismProperty.of_isPullback ht.flip inferInstance
+  have : IsSchemeTheoreticallyDominant t := IsSchemeTheoreticallyDominant.of_isPullback ht.flip
+  -- Both factorizations of the scalar-extended orbit map present its locally closed image.
+  let e := Scheme.Hom.locallyClosedImageIsoOfFactorization
+    (projectiveOrbitMap (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
+    (isLocallyClosed_range_projectiveOrbitMap _ _) t (pullback.snd ι p) (pullback.lift_snd _ _ _)
+  refine ⟨e.hom ≫ pullback.fst ι p, ?_, ?_⟩
+  · refine (IsPullback.of_hasPullback ι p).of_iso e.symm (Iso.refl _) (Iso.refl _) (Iso.refl _)
+      (by simp) ?_ (by simp [ι]) (by simp [p])
+    rw [projectiveOrbitι_def]
+    simp [e]
+  · refine ht.of_iso (Iso.refl _) e.symm (Iso.refl _) (Iso.refl _) ?_ (by simp) (by simp) (by simp)
+    rw [toProjectiveOrbit_def, Iso.symm_hom, Iso.comp_inv_eq, Iso.refl_hom, Category.id_comp]
+    exact (Scheme.Hom.toLocallyClosedImage_isoOfFactorization_hom _ _ _ _ _).symm
+
+/-- The projection of the orbit scheme of `1 ⊗ m`, after extending the base field from `k` to `K`,
+onto the orbit scheme of `m`. -/
+noncomputable def projectiveOrbitBaseChangeProjection (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    projectiveOrbitScheme (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul ⟶
+      projectiveOrbitScheme (H := H) m hm :=
+  (exists_projectiveOrbitBaseChangeProjection K m hm).choose
+
+/-- **The orbit scheme commutes with extension of the base field.** The inclusion of the orbit
+scheme of `1 ⊗ m` is the base change of the inclusion of the orbit scheme of `m` along the
+projection of projective spaces. -/
+theorem isPullback_projectiveOrbitι_baseChange (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    IsPullback (projectiveOrbitBaseChangeProjection (H := H) K m hm)
+      (projectiveOrbitι (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
+      (projectiveOrbitι (H := H) m hm)
+      (Proj.symmetricAlgebraDualBaseChangeProjection k K M) :=
+  (exists_projectiveOrbitBaseChangeProjection K m hm).choose_spec.1
+
+/-- The map from the scalar-extended group onto the orbit scheme of `1 ⊗ m` is the base change of
+the map from the group onto the orbit scheme of `m`. -/
+theorem isPullback_toProjectiveOrbit_baseChange (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    IsPullback (toProjectiveOrbit (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
+      (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom))
+      (projectiveOrbitBaseChangeProjection (H := H) K m hm)
+      (toProjectiveOrbit (H := H) m hm) :=
+  (exists_projectiveOrbitBaseChangeProjection K m hm).choose_spec.2
+
+/-- The orbit scheme of `1 ⊗ m` over `K` is the base change of the orbit scheme of `m` along
+`Spec K ⟶ Spec k`. -/
+theorem isPullback_projectiveOrbitToSpec_baseChange (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    IsPullback (projectiveOrbitBaseChangeProjection (H := H) K m hm)
+      (projectiveOrbitToSpec (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
+      (projectiveOrbitToSpec (H := H) m hm)
+      (Spec.map (CommRingCat.ofHom (algebraMap k K))) := by
+  let := Comodule.baseChange (R := k) (H := H) (M := M) K
+  simpa only [projectiveOrbitToSpec_def] using
+    (isPullback_projectiveOrbitι_baseChange K m hm).paste_vert
+      (Proj.isPullback_symmetricAlgebraDualBaseChangeProjection k K M).flip
+
+end BaseChange
 
 end TauCeti.Comodule

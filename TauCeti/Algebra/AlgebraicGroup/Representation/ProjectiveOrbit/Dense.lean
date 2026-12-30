@@ -65,6 +65,7 @@ variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k 
   [Algebra.FiniteType k H] [AddCommGroup M] [Module k M] [Comodule k H M]
   [Module.Finite k M]
 
+omit [IsAlgClosed k] in
 /-- **An orbit of maximal dimension is dense.** If the orbit of a line in `M` has dimension
 `dim M - 1`, its closure is the whole projective space of lines in `M`. -/
 theorem closure_range_projectiveOrbitMap_eq_univ (m : M) (hm : Module.IsUnimodular k m)
@@ -86,6 +87,7 @@ theorem closure_range_projectiveOrbitMap_eq_univ (m : M) (hm : Module.IsUnimodul
   norm_cast at h
   omega
 
+omit [IsAlgClosed k] in
 /-- **An orbit of maximal dimension is open.** If the orbit of a line in `M` has dimension
 `dim M - 1`, it is an open subset of the projective space of lines in `M`. -/
 theorem isOpen_range_projectiveOrbitMap (m : M) (hm : Module.IsUnimodular k m)

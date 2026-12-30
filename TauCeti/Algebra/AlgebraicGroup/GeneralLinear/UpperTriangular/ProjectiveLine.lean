@@ -16,10 +16,11 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 # The flag variety of `GL₂` is the projective line
 
 For `GL₂` the Levi label `{0}ᶜ ⊆ Fin 1` is empty, so the maximal standard parabolic `P_({0}ᶜ)`
-is the upper-triangular Borel subgroup `B`, the stabilizer of the line `k e₀` of `k²`. Over an
-algebraically closed field, the representation of `GL_(n+2)/P_({0}ᶜ)` by projective space
+is the upper-triangular Borel subgroup `B`, the stabilizer of the line `k e₀` of `k²`. The
+representation of `GL_(n+2)/P_({0}ᶜ)` by the orbit scheme of `[e₀]`
 (`GeneralLinear.standardWeightComplZeroIsoProjectiveOrbitPoints`) specializes to the
-representation of `GL₂/B` by the projective line `ℙ¹ = P(k²)`, which is proper over `k`.
+representation of `GL₂/B` by the orbit scheme of `[e₀]` in `P(k²)`. Over an algebraically closed
+field this is the whole projective line `ℙ¹ = P(k²)`, which is proper over `k`.
 
 By the general criterion `TauCeti.HopfIdeal.isProper_overHom_iff_isParabolicOverAlgClosed`
 applied to the reduced group `GL₂`, every scheme representing `GL₂/H` for a smooth closed subgroup
@@ -35,7 +36,7 @@ characteristic-zero equivalence adapt the corresponding results of
 All declarations below are in the `TauCeti.GeneralLinear.UpperTriangular` namespace.
 
 * `fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: `GL₂/B` is represented by the projective
-  line.
+  line, for `k` algebraically closed, and by the orbit scheme of `[e₀]` in general.
 * `projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: the
   associated quotient projection of schemes is the orbit map of `[e₀]`.
 * `isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero`: in characteristic zero, given a
@@ -58,9 +59,8 @@ universe u
 
 attribute [local instance] standardComodule
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
-omit [IsAlgClosed k] in
 variable (k) in
 /-- For `GL₂` the upper-triangular subgroup is the maximal standard parabolic `P_({0}ᶜ)`: both are
 the stabilizer of the line `k e₀`. -/
@@ -72,9 +72,10 @@ private theorem definingHopfIdeal_two_eq :
       (n := 0) k)
 
 variable (k) in
-/-- **`GL₂/B` is the projective line.** Over an algebraically closed field, the fppf homogeneous
-quotient of `GL₂` by its upper-triangular subgroup is isomorphic to the sheaf of points of the
-projective orbit scheme of `[e₀]`, which is all of `ℙ¹ = P(k²)` by `isIso_projectiveOrbitι`. It is
+/-- **`GL₂/B` is the projective line.** Over a field, the fppf homogeneous quotient of `GL₂` by its
+upper-triangular subgroup is isomorphic to the sheaf of points of the projective orbit scheme of
+`[e₀]`. If the field is algebraically closed, this scheme is all of `ℙ¹ = P(k²)` by
+`isIso_projectiveOrbitι`. It is
 `standardWeightComplZeroIsoProjectiveOrbitPoints` in rank two, transported along the equality of
 `B` with `P_({0}ᶜ)`. -/
 noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
@@ -101,8 +102,8 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
     fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProjectiveOrbitPoints_hom]
 
 variable (k) in
-/-- The quotient projection of schemes `GL₂ ⟶ ℙ¹` attached to the representing isomorphism of
-`GL₂/B` is the orbit map of `[e₀]`. -/
+/-- The quotient projection of schemes from `GL₂` to the orbit scheme of `[e₀]`, attached to the
+representing isomorphism of `GL₂/B`, is the orbit map of `[e₀]`. -/
 @[simp]
 theorem projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
     Comodule.projectiveOrbitQuotientProjection (UpperTriangular.definingHopfIdeal k 2)
@@ -119,7 +120,7 @@ variable {X : Over (Spec (CommRingCat.of k))}
 of characteristic zero, let `H` be any closed subgroup of `GL₂`, cut out by `I`. Every scheme
 representing the fppf quotient `GL₂/H` is proper over `k` exactly when `H` is parabolic.
 Cartier's theorem supplies the smoothness of `H`. -/
-theorem isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero [CharZero k]
+theorem isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero [IsAlgClosed k] [CharZero k]
     (I : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k 2))
     (e : CommHopfAlgCat.fppfHomogeneousQuotient (GeneralLinear.coordinateHopfAlgebra k 2) I ≅
       CommAlgCat.pointsSheaf X) :

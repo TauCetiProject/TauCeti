@@ -51,6 +51,7 @@ theorem range_toProjectiveOrbit_kernelPoint_eq_closedPoints
   exact (ofConv_surjective (A := H →ₐ[k] k)).range_comp
     (⇑(toProjectiveOrbit (H := H) m hm) ∘ AlgHom.kernelPoint)
 
+omit [IsAlgClosed k] in
 /-- On rational orbit images, orbit translation is left multiplication of group points. -/
 @[simp]
 theorem projectiveOrbitTranslation_toProjectiveOrbit_kernelPoint

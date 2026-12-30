@@ -382,6 +382,7 @@ private theorem finrank_prod_le_of_finrank_le (v : M)
   rw [Module.finrank_prod, Module.finrank_self, Nat.cast_add, Nat.cast_one]
   gcongr
 
+omit [IsAlgClosed k] in
 /-- **An orbit of full dimension is dense.** If the orbit of `v` has dimension `dim M`, its
 closure is the whole projective completion `P(M × k)` of `M`. -/
 theorem closure_range_projectiveOrbitMap_mk_one_eq_univ (v : M)
@@ -392,6 +393,7 @@ theorem closure_range_projectiveOrbitMap_mk_one_eq_univ (v : M)
       (Module.isUnimodular_mk_one v))) = Set.univ :=
   closure_range_projectiveOrbitMap_eq_univ _ _ (finrank_prod_le_of_finrank_le v hv)
 
+omit [IsAlgClosed k] in
 /-- **An orbit of full dimension is open.** If the orbit of `v` has dimension `dim M`, it is an
 open subset of the projective completion `P(M × k)` of `M`. -/
 theorem isOpen_range_projectiveOrbitMap_mk_one (v : M)
