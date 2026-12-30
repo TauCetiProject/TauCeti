@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Diffeomorph.PolarCoord
+public import TauCeti.Analysis.Complex.SlitPlane
+public import TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
 # Angular and radial logarithmic forms
 
 The imaginary and real parts of the logarithmic differential of the inclusion of an open
 plane domain give the angular and logarithmic radial forms away from zero. Their polar
-pullbacks are independent of any choice of argument. On the branch of
-`polarCoordDiffeomorph`, `mextDeriv_angle_add_log_norm` exhibits a primitive for their sum.
+pullbacks are independent of any choice of argument. On the plane cut
+along the nonnegative real ray, `mextDeriv_angle_add_log_norm` exhibits a primitive for their sum.
 
 In the flat evaluations below, `erw` identifies the tangent space at a point of an open
 subset of a model space with the model space itself.
@@ -27,7 +27,9 @@ public noncomputable section
 open TopologicalSpace Complex
 open scoped Manifold Real ContDiff Topology
 
-namespace TauCeti
+open TauCeti
+
+namespace TopologicalSpace.Opens
 
 variable (V : Opens ℂ)
 
@@ -35,15 +37,24 @@ variable (V : Opens ℂ)
 def angularForm : RoughForm 𝓘(ℝ, ℂ) V ℝ 1 :=
   RoughForm.mapCoeff imCLM (mlogDeriv 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ))
 
+/-- The imaginary part of the logarithmic differential as a whole form. -/
+theorem angularForm_def :
+    angularForm V = RoughForm.mapCoeff imCLM (mlogDeriv 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ)) := (rfl)
+
 /-- The logarithmic radial form on a plane domain, meaningful away from zero. -/
 def logRadiusForm : RoughForm 𝓘(ℝ, ℂ) V ℝ 1 :=
   RoughForm.mapCoeff reCLM (mlogDeriv 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ))
+
+/-- The real part of the logarithmic differential as a whole form. -/
+theorem logRadiusForm_def :
+    logRadiusForm V = RoughForm.mapCoeff reCLM (mlogDeriv 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ)) := (rfl)
 
 /-- Cartesian coordinates of the angular form. -/
 @[simp] theorem angularForm_apply (z : V) (v : Fin 1 → ℂ) :
     angularForm V z v = (-(z : ℂ).im * (v 0).re + (z : ℂ).re * (v 0).im) /
       ((z : ℂ).re ^ 2 + (z : ℂ).im ^ 2) := by
-  erw [angularForm, RoughForm.mapCoeff_apply, mlogDeriv_apply, Manifold.mvfderiv_subtype_val_apply,
+  erw [angularForm_def, RoughForm.mapCoeff_apply, mlogDeriv_apply,
+    Manifold.mvfderiv_subtype_val_apply,
     imCLM_apply, inv_mul_eq_div, div_im, normSq_apply]
   ring
 
@@ -51,11 +62,17 @@ def logRadiusForm : RoughForm 𝓘(ℝ, ℂ) V ℝ 1 :=
 @[simp] theorem logRadiusForm_apply (z : V) (v : Fin 1 → ℂ) :
     logRadiusForm V z v = ((z : ℂ).re * (v 0).re + (z : ℂ).im * (v 0).im) /
       ((z : ℂ).re ^ 2 + (z : ℂ).im ^ 2) := by
-  erw [logRadiusForm, RoughForm.mapCoeff_apply, mlogDeriv_apply,
+  erw [logRadiusForm_def, RoughForm.mapCoeff_apply, mlogDeriv_apply,
     Manifold.mvfderiv_subtype_val_apply, reCLM_apply, inv_mul_eq_div, div_re, normSq_apply]
   ring
 
-variable {V} {U : Opens (ℝ × ℝ)} {φ : U → V}
+end TopologicalSpace.Opens
+
+namespace TauCeti
+
+open TopologicalSpace.Opens
+
+variable {V : Opens ℂ} {U : Opens (ℝ × ℝ)} {φ : U → V}
 
 /-- The angular form is smooth off the origin. -/
 theorem isSmoothForm_angularForm {n : WithTop ℕ∞} (h : (0 : ℂ) ∉ V) :
@@ -98,15 +115,14 @@ theorem mpullback_angularForm_polarCoord_symm
   apply ContinuousLinearMap.ext
   intro v
   rw [RoughForm.flatOneFormEquiv_mextDeriv_ofFunction Prod.snd, fderiv_snd,
-    RoughForm.flatOneFormEquiv_apply, angularForm, mpullback_mapCoeff]
+    RoughForm.flatOneFormEquiv_apply, angularForm_def, mpullback_mapCoeff]
   erw [RoughForm.mapCoeff_apply, mpullback_mlogDeriv_polarCoord_symm_apply hφ p (hp p)]
   simp
 
 /-- The polar pullback of the logarithmic radial form is the first coordinate
-differential divided by the radius. -/
+differential divided by the radius, with both sides zero at radius zero. -/
 theorem mpullback_logRadiusForm_polarCoord_symm
-    (hφ : Subtype.val ∘ φ = Complex.polarCoord.symm ∘ Subtype.val)
-    (hp : ∀ p : U, (p : ℝ × ℝ).1 ≠ 0) :
+    (hφ : Subtype.val ∘ φ = Complex.polarCoord.symm ∘ Subtype.val) :
     mpullback 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) φ (logRadiusForm V) =
       fun p : U ↦ (p : ℝ × ℝ).1⁻¹ •
         mextDeriv (RoughForm.ofFunction 𝓘(ℝ, ℝ × ℝ) fun q : U ↦ (q : ℝ × ℝ).1) p := by
@@ -117,11 +133,18 @@ theorem mpullback_logRadiusForm_polarCoord_symm
   have h := DFunLike.congr_fun
     (RoughForm.flatOneFormEquiv_mextDeriv_ofFunction Prod.fst p) v
   rw [RoughForm.flatOneFormEquiv_apply, fderiv_fst] at h
-  rw [logRadiusForm, mpullback_mapCoeff, RoughForm.flatOneFormEquiv_apply,
+  rw [logRadiusForm_def, mpullback_mapCoeff, RoughForm.flatOneFormEquiv_apply,
     RoughForm.flatOneFormEquiv_apply]
-  erw [RoughForm.mapCoeff_apply, mpullback_mlogDeriv_polarCoord_symm_apply hφ p (hp p),
-    _root_.smul_apply, h]
-  simp [-ofReal_div, inv_mul_eq_div]
+  erw [RoughForm.mapCoeff_apply, _root_.smul_apply, h]
+  by_cases hp : (p : ℝ × ℝ).1 = 0
+  · have hz : (φ p : ℂ) = 0 := by
+      rw [show (φ p : ℂ) = Complex.polarCoord.symm p from congrFun hφ p,
+        Complex.polarCoord_symm_apply, hp]
+      simp
+    erw [mpullback_apply, mlogDeriv_apply]
+    simp [hz, hp]
+  · erw [mpullback_mlogDeriv_polarCoord_symm_apply hφ p hp]
+    simp [-ofReal_div, inv_mul_eq_div]
 
 /-- On a domain avoiding the nonnegative real ray, any real-linear component of
 the logarithmic differential has the corresponding component of log(-z) as a primitive. -/
@@ -156,7 +179,7 @@ theorem mextDeriv_angle_add_log_norm (hV : V ≤ positiveRayCompl) :
       (imCLM + reCLM) (log (-(z : ℂ))) + π := by
     simp [log_re, add_right_comm]
   simp_rw [h]
-  rw [mextDeriv_ofFunction_log_neg hV, angularForm, logRadiusForm]
+  rw [mextDeriv_ofFunction_log_neg hV, angularForm_def, logRadiusForm_def]
   funext z
   ext v
   simp [RoughForm.mapCoeff_apply]

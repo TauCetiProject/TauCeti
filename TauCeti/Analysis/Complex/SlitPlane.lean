@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Exp
@@ -151,6 +152,8 @@ star-convex about every negative real, hence connected.
 * `Complex.isOpen_setOf_sub_one_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_sub_one_mem_slitPlane`,
   `Complex.isConnected_setOf_sub_one_mem_slitPlane`
+* `TauCeti.positiveRayCompl`, `TauCeti.mem_positiveRayCompl`: the plane cut along the
+  nonnegative real ray and its membership criterion.
 * `Complex.isOpen_setOf_neg_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_neg_mem_slitPlane`,
   `Complex.isConnected_setOf_neg_mem_slitPlane`
@@ -1266,5 +1269,20 @@ theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
 end Rotation
 
 end Complex
+
+namespace TauCeti
+
+open Complex TopologicalSpace
+
+/-- The complex plane cut along the nonnegative real ray. -/
+abbrev positiveRayCompl : Opens ℂ :=
+  ⟨{z : ℂ | -z ∈ slitPlane}, isOpen_setOf_neg_mem_slitPlane⟩
+
+/-- The removed ray consists of points with zero imaginary part and nonnegative real part. -/
+@[simp↓] theorem mem_positiveRayCompl {z : ℂ} :
+    z ∈ positiveRayCompl ↔ z.re < 0 ∨ z.im ≠ 0 := by
+  simp [positiveRayCompl, Complex.slitPlane]
+
+end TauCeti
 
 end
