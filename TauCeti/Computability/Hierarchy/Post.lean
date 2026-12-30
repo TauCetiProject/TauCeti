@@ -48,6 +48,7 @@ quantifier closure places their conjunction inside `Σ⁰₂(Z)`.
 ## Main results
 
 * `TauCeti.ArithmeticalHierarchy.isSigma_two_iff_isSigma_one_jump`,
+  `TauCeti.ArithmeticalHierarchy.isSigma_two_jump_of_turingReducible_jump`,
   `TauCeti.ArithmeticalHierarchy.isSigma_succ_succ_iff_jump`: trading an alternating quantifier
   for a Turing jump of the oracle.
 * `TauCeti.ArithmeticalHierarchy.isSigma_succ_iff_exists_recursiveIn_domain`: `Σ⁰_{n+1}(Z)`
@@ -151,6 +152,12 @@ theorem isSigma_two_iff_isSigma_one_jump : IsSigma Z 2 p ↔ IsSigma Z.jump 1 p 
     obtain ⟨c, hc⟩ := isSigma_one_iff_exists_code.1 hp
     exact ((isSigma_two_dom_eval_jump c).preimage Primrec.encode.computableIn).of_eq
       fun x => (hc x).symm
+
+/-- The jump of a set computable from `Z′` is `Σ⁰₂` relative to `Z`. -/
+theorem isSigma_two_jump_of_turingReducible_jump {B : Set ℕ}
+    (hB : TuringReducible B.oracle Z.jump.oracle) :
+    IsSigma Z 2 (· ∈ B.jump) :=
+  isSigma_two_iff_isSigma_one_jump.2 (isSigma_one_jump.mono_oracle hB)
 
 /-- A predicate is `Π⁰₂` relative to `Z` if and only if it is `Π⁰₁` relative to `Z'`. -/
 theorem isPi_two_iff_isPi_one_jump : IsPi Z 2 p ↔ IsPi Z.jump 1 p :=

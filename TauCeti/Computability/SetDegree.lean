@@ -67,9 +67,8 @@ of the pair have no greatest lower bound.
 * `TauCeti.SetDegree.of_turingJoin`, `TauCeti.SetDegree.of_empty`,
   `TauCeti.SetDegree.of_eq_bot_iff`: the join, the least degree, and the computable sets.
 * `TauCeti.SetDegree.jump_of`, `TauCeti.SetDegree.lt_jump`, `TauCeti.SetDegree.jump_mono`,
-  `TauCeti.SetDegree.zeroJump_le_jump`, `TauCeti.SetDegree.jump_ne_bot`: the jump of the degree
-  of a set is the degree of its jump; the jump is strictly inflationary and monotone, always lies
-  above `0′`, and is never `⊥`.
+  `TauCeti.SetDegree.zeroJump_le_jump`: the jump of the degree of a set is the degree of its jump;
+  the jump is strictly inflationary and monotone, and always lies above `0′`.
 * `TauCeti.SetDegree.countable_Iic`, `TauCeti.SetDegree.mk_eq_continuum`: every set degree has only
   countably many degrees below it, and there are continuum many set degrees.
 * `TauCeti.SetDegree.IsCE.le_zeroJump`, `TauCeti.SetDegree.isCE_bot`,
@@ -271,14 +270,9 @@ theorem jump_bot : jump ⊥ = zeroJump := by
   rw [← of_empty, jump_of, of_jump_empty]
 
 /-- Every jump lies above `0′`. -/
+@[simp]
 theorem zeroJump_le_jump (b : SetDegree) : zeroJump ≤ jump b :=
   jump_bot.symm.trans_le (jump_mono bot_le)
-
-/-- No jump is `⊥`. -/
-theorem jump_ne_bot (b : SetDegree) : jump b ≠ ⊥ := by
-  intro h
-  have := (zeroJump_le_jump b).trans_eq h
-  exact (jump_bot ▸ lt_jump (⊥ : SetDegree)).not_ge this
 
 /-- A set degree is **c.e.** when it is the degree of a c.e. set. -/
 def IsCE (d : SetDegree) : Prop :=
