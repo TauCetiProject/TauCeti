@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Logic.Equiv.Set
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -55,6 +56,8 @@ a combination of the gradients of the equations.
   column spans of `x` and `y`.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
   `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
+* `Matrix.submatrix_one_submatrix_ofInjectiveSumCompl`: splitting the inclusion matrix of an
+  injective map `f : α → β` along `Equiv.ofInjectiveSumCompl f hf` gives `fromRows 1 0`.
 * `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
   `L` with `P F = 0`, of complementary sizes, then every `u` with `P u = 0` is `F (L u)`.
 * `Matrix.exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks`: `F` has a left inverse if
@@ -179,6 +182,16 @@ theorem fromRows_zero_one_submatrix_equiv {R ι n₁ n₂ : Type*} [Zero R] [One
   ext i j
   obtain ⟨i, rfl⟩ := e.symm.surjective i
   rcases i with i | i <;> simp [Matrix.one_apply, Function.comp_def, id_eq]
+
+/-- Splitting the inclusion matrix `(1 : Matrix β β R).submatrix id f` of an injective map
+`f : α → β` along `Equiv.ofInjectiveSumCompl f hf` gives `fromRows 1 0`. -/
+theorem submatrix_one_submatrix_ofInjectiveSumCompl {R α β : Type*} [Zero R] [One R]
+    [DecidableEq α] [DecidableEq β] {f : α → β} (hf : f.Injective) :
+    ((1 : Matrix β β R).submatrix id f).submatrix (Equiv.ofInjectiveSumCompl f hf) id =
+      fromRows (1 : Matrix α α R) (0 : Matrix ↥(Set.range f)ᶜ α R) := by
+  ext (a | b) j
+  · simp [Matrix.one_apply, hf.eq_iff]
+  · simp [ne_of_mem_of_not_mem (Set.mem_range_self j) b.property |>.symm]
 
 /-- **The kernel of a split frame.** Let `P : β × ν` have a right inverse `B`, and let `F : ν × α`
 have a left inverse `L` with `P F = 0`, where `e : β ⊕ α ≃ ν`. Then every `u` with `P u = 0` is

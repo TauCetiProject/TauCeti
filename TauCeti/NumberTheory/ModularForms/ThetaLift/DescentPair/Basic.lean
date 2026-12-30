@@ -537,6 +537,11 @@ theorem charV_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
 def charWAut (W : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
   W.υ.normOneAutomorphicRestriction ^ O.negCount
 
+/-- Unfolding lemma for `charWAut`. -/
+theorem charWAut_def (W : WeilData Φ) :
+    O.charWAut W = W.υ.normOneAutomorphicRestriction ^ O.negCount :=
+  (rfl)
+
 /-- `charWAut` agrees with `O.charW W` as a complex-valued function on `normOneIdeles`. -/
 @[simp]
 theorem coe_charWAut_apply (W : WeilData Φ) (x : normOneIdeles E⁺ E) :
@@ -550,6 +555,17 @@ def charVAut (W : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :
       (fun x hx ↦ show (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1
         from O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)) *
     W.υ.normOneAutomorphicRestriction ^ (n / 2)
+
+/-- Unfolding lemma for `charVAut`. -/
+theorem charVAut_def (W : WeilData Φ) :
+    O.charVAut W =
+      HeckeCharacter.circleNormOneAutomorphicCharacter
+          (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom)
+          (fun x hx ↦
+            show (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1
+              from O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)) *
+        W.υ.normOneAutomorphicRestriction ^ (n / 2) :=
+  (rfl)
 
 /-- `charVAut` agrees with `O.charV W` as a complex-valued function on `normOneIdeles`. -/
 @[simp]
