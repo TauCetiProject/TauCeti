@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 public import TauCeti.Probability.RandomSums.Coordinates
-import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
-import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.Probability.RandomSums.LpC0
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
@@ -46,15 +44,6 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a b : ι → Ω → 𝕜}
   (h : BiorthogonalAt a b p μ)
-
-/-- A finite truncation acts on the scalar factor of an elementary tensor. -/
-theorem coe_truncation_toSpanSingleton_compLp (t : Finset ι) (φ : Lp 𝕜 p μ) (x : E) :
-    (h.truncation E t ((toSpanSingleton 𝕜 x).compLp φ) : Lp E p μ) =
-      (toSpanSingleton 𝕜 x).compLpL p μ
-        (∑ i ∈ t, (∫ ω, φ ω * conj (b i ω) ∂μ) • h.coord i) := by
-  rw [h.truncation_apply, Submodule.coe_sum, map_sum]
-  simp only [coe_chaosTerm, Lp.integral_smul_toSpanSingleton_compLp, map_smul,
-    SetLike.val_smul, compLpL_apply]
 
 private theorem exists_tendsto_truncation_tensor (hp : p ≠ ∞) {C : ℝ}
     (hC : ∀ t, ‖h.truncation E t‖ ≤ C) (φ : Lp 𝕜 p μ) (x : E) :
@@ -125,14 +114,10 @@ theorem exists_projection_of_iSup_eNorm_truncation_lt_top
     have ht := hQ F
     simp_rw [h.truncation_apply] at ht
     exact ht
-  refine ⟨P, ?_, ?_, le_antisymm ?_ ?_, hsum⟩
-  · ext1 F
-    simp only [P, mul_apply_eq_comp, comp_apply, Submodule.subtypeL_apply, hfix]
-  · apply le_antisymm
-    · rintro _ ⟨F, rfl⟩
-      exact (Q F).property
-    · intro F hF
-      exact ⟨F, congrArg Subtype.val (hfix ⟨F, hF⟩)⟩
+  have hproj : LinearMap.IsProj (firstChaos h.coord E) P.toLinearMap :=
+    ⟨fun F ↦ (Q F).property, fun F hF ↦ congrArg Subtype.val (hfix ⟨F, hF⟩)⟩
+  refine ⟨P, isIdempotentElem_toLinearMap_iff.mp hproj.isIdempotentElem, hproj.range,
+    le_antisymm ?_ ?_, hsum⟩
   · rw [← ofReal_norm, ENNReal.ofReal_le_iff_le_toReal hb.ne]
     exact (firstChaos h.coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp.trans_le hbound
   · have hi' : iIndepFun (fun i ↦ ⇑(h.coord i)) μ := hi.congr fun i ↦ (h.coeFn_coord i).symm
