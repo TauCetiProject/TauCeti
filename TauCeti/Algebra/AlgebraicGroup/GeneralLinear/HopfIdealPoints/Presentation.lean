@@ -266,6 +266,18 @@ theorem quotientPointsHom_mulEquiv_symm (P : IntegralPointsPresentation n I A)
   simp only [mulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
   rw [quotientPointsHom_hopfIdealPointsSubgroupMulEquiv_symm, MulEquiv.subgroupCongr_apply]
 
+/-- The representing equivalence is natural in the value algebra: composing a point with `φ : A → B`
+applies `φ` to its matrix. The two value algebras may lie in different universes. -/
+theorem mulEquiv_toConv_comp {B : CommAlgCat.{w} ℤ} (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (φ : A →ₐ[ℤ] B)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →ₐ[ℤ] A) :
+    Q.mulEquiv (WithConv.toConv (φ.comp f)) =
+      P.map Q φ.toRingHom (P.mulEquiv (WithConv.toConv f)) := by
+  apply Subtype.ext
+  rw [coe_map, coe_mulEquiv_apply, coe_mulEquiv_apply,
+    ← coe_hopfIdealPointsSubgroupMulEquiv_apply, ← coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  exact hopfIdealPointsSubgroupMulEquiv_comp n I φ f
+
 /-- The representing equivalence is natural in the value algebra.
 
 The source presentation occurs only on the right, so this is not a simplification rule. -/
@@ -276,12 +288,8 @@ theorem mulEquiv_mapPoints (P : IntegralPointsPresentation n I A)
     Q.mulEquiv
         (HopfAlgebra.mapPoints (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) f q) =
       P.map Q f.hom (P.mulEquiv q) := by
-  apply Subtype.ext
-  rw [coe_map]
-  simp only [mulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply]
-  exact (congrArg Subtype.val
-      (hopfIdealPointsSubgroupMulEquiv_mapPoints n I f q)).trans
-    (coe_mapHopfIdealPointsSubgroup n I f.hom _)
+  rw [HopfAlgebra.mapPoints_apply, mulEquiv_toConv_comp P Q, WithConv.toConv_ofConv,
+    AlgHom.toRingHom_eq_coe]
 
 end Representation
 
