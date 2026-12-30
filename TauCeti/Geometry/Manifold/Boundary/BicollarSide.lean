@@ -167,7 +167,7 @@ def collarChart (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hb : IsBicollar f b) (y : N
       (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).toHomeomorph.toOpenPartialHomeomorph)
 
 /-- A collar chart contains its base point and sends it to the boundary hyperplane. -/
-theorem collarChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N)
+private theorem collarChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N)
     {x : C} (hx : (x : M) = f y) :
     x ∈ (collarChart (n := n) hC hb y).source ∧ (collarChart (n := n) hC hb y x).val 0 = 0 := by
   have : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
@@ -184,6 +184,19 @@ theorem collarChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 
       OpenPartialHomeomorph.prod_apply, OpenPartialHomeomorph.refl_apply, id_eq,
       Homeomorph.toOpenPartialHomeomorph_apply, Diffeomorph.coe_toHomeomorph,
       EuclideanHalfSpace.collarDiffeomorph_apply_zero, EuclideanHalfSpace.val_zero_apply]
+
+/-- A point of the bicollared hypersurface is in the source of the collar chart at the
+corresponding base point. -/
+theorem mem_collarChart_source_of_eq (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
+    (y : N) {x : C} (hx : (x : M) = f y) :
+    x ∈ (collarChart (n := n) hC hb y).source :=
+  (collarChart_spec hb hC y hx).1
+
+/-- A collar chart sends the bicollared hypersurface to the boundary hyperplane. -/
+theorem collarChart_apply_zero_of_eq (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
+    (y : N) {x : C} (hx : (x : M) = f y) :
+    (collarChart (n := n) hC hb y x).val 0 = 0 :=
+  (collarChart_spec hb hC y hx).2
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 private theorem isOpenEmbedding_inclusion_sdiff (hCo : IsOpen (C \ range f)) :
@@ -245,7 +258,7 @@ theorem mem_offRangeChart_source_iff (hCo : IsOpen (C \ range f)) (x : C)
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- A point in the target of a chart off the image of `f` lies in the ambient target, and the
 inverse chart coerces to the inverse ambient partial homeomorphism. -/
-theorem mem_target_and_coe_symm_eq_of_mem_offRangeChart_target (hCo : IsOpen (C \ range f)) (x : C)
+private theorem mem_target_and_coe_symm_eq_of_mem_offRangeChart_target (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
     z ∈ e.target ∧ ((offRangeChart (n := n) hCo x hx e).symm z : M) = e.symm z := by
@@ -259,6 +272,24 @@ theorem mem_target_and_coe_symm_eq_of_mem_offRangeChart_target (hCo : IsOpen (C 
     OpenPartialHomeomorph.symm_symm, IsOpenEmbedding.toOpenPartialHomeomorph_apply,
     Function.comp_apply, coe_inclusion]
   exact hCo.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph_right_inv _ hval
+
+omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
+/-- A point in the target of a chart off the image of `f` lies in the ambient partial
+homeomorphism's target. -/
+theorem mem_target_of_mem_offRangeChart_target (hCo : IsOpen (C \ range f)) (x : C)
+    (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
+    {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
+    z ∈ e.target :=
+  (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hz).1
+
+omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
+/-- The inverse of a chart off the image of `f` agrees with the inverse ambient partial
+homeomorphism on its target. -/
+theorem coe_offRangeChart_symm_apply_of_mem_target (hCo : IsOpen (C \ range f)) (x : C)
+    (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
+    {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
+    ((offRangeChart (n := n) hCo x hx e).symm z : M) = e.symm z :=
+  (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hz).2
 
 open Classical in
 private def atlasChart (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
@@ -275,7 +306,7 @@ private theorem mem_atlasChart_source (hb : IsBicollar f b) (hC : b ⁻¹' C = u
     x ∈ (atlasChart (n := n) hb hC hCo e x).source := by
   by_cases h : (x : M) ∈ range f
   · rw [atlasChart, dite_eq_left h]
-    exact (collarChart_spec hb hC _ h.choose_spec.symm).1
+    exact mem_collarChart_source_of_eq hb hC _ h.choose_spec.symm
   · rw [atlasChart, dite_eq_right h]
     exact (mem_offRangeChart_source_iff hCo x h (e x h)).2 ⟨h, he x h⟩
 
@@ -289,7 +320,7 @@ private theorem atlasChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×
   refine ⟨mem_atlasChart_source hb hC hCo e he x, ?_⟩
   by_cases h : (x : M) ∈ range f
   · rw [atlasChart, dite_eq_left h]
-    exact iff_of_true (collarChart_spec hb hC _ h.choose_spec.symm).2 (mem_union_left _ h)
+    exact iff_of_true (collarChart_apply_zero_of_eq hb hC _ h.choose_spec.symm) (mem_union_left _ h)
   · rw [atlasChart, dite_eq_right h, offRangeChart_apply hCo x h (e x h) h, he0]
     exact (or_iff_right h).symm
 
@@ -582,11 +613,12 @@ theorem contMDiffOn_offRangeChart_symm_trans_offRangeChart
     obtain ⟨hwt, hw⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hw
     rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, offRangeChart_apply hCo x' hx' e'
       ((mem_offRangeChart_source_iff hCo x' hx' e').1 hw).1,
-      (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hwt).2]
+      coe_offRangeChart_symm_apply_of_mem_target hCo x hx e hwt]
   refine ContMDiffOn.congr ?_ hF
   intro z hz
   obtain ⟨hzt, hzs⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
-  obtain ⟨hzt', hzeq⟩ := mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hzt
+  have hzt' := mem_target_of_mem_offRangeChart_target hCo x hx e hzt
+  have hzeq := coe_offRangeChart_symm_apply_of_mem_target hCo x hx e hzt
   have hzs' := ((mem_offRangeChart_source_iff hCo x' hx' e').1 hzs).2
   rw [hzeq] at hzs'
   exact ((he'.contMDiffAt (e'.open_source.mem_nhds hzs')).comp z
@@ -616,7 +648,7 @@ private theorem exists_collarPiece_eq_offRangeChart_symm (hb : IsBicollar f b)
     rw [← collarPiece_mem_collarChart_source_iff hb hC y q, hq]
     exact hws
   refine ⟨q, hq, hq1, lt_of_le_of_ne q.2.property fun h ↦ ?_,
-    (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hwt).2.symm.trans
+    (coe_offRangeChart_symm_apply_of_mem_target hCo x hx e hwt).symm.trans
       (by rw [← hq, coe_collarPiece])⟩
   refine ((mem_offRangeChart_source_iff hCo x hx e).1
     ((offRangeChart (n := n) hCo x hx e).map_target hwt)).1 ⟨q.1, ?_⟩
@@ -650,7 +682,7 @@ theorem contMDiffOn_offRangeChart_symm_trans_collarChart [IsManifold (𝓡 n) k 
   intro z hz
   obtain ⟨q, -, hq1, hq2, hσz⟩ := exists_collarPiece_eq_offRangeChart_symm hb hC hCo x hx e y hz
   obtain ⟨hzt, -⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
-  have hzt' := (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hzt).1
+  have hzt' := mem_target_of_mem_offRangeChart_target hCo x hx e hzt
   have hB : ContMDiffAt (𝓡∂ (n + 1)) ((𝓡 n).prod 𝓘(ℝ)) k
       (fun w ↦ invFunOn b univ (e.symm w)) z := by
     refine ContMDiffAt.comp z ((IsLocalDiffeomorphOn.contMDiffOn_invFunOn
@@ -725,11 +757,11 @@ theorem contMDiff_subtypeVal_sideChartedSpaceOfCharts [IsManifold (𝓡 n) k N]
         (Filter.Eventually.of_forall fun z ↦ ?_)
       simp only [collarChart_symm_apply, coe_collarPiece]
     · intro hc
-      obtain ⟨hzt, -⟩ := mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo c _ (e c _) hc
+      have hzt := mem_target_of_mem_offRangeChart_target hCo c _ (e c _) hc
       refine ((hes c _).contMDiffAt ((e c _).open_target.mem_nhds hzt)).congr_of_eventuallyEq
         (Filter.eventually_of_mem ((OpenPartialHomeomorph.open_target _).mem_nhds hc)
           fun z hz ↦ ?_)
-      exact (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo c _ (e c _) hz).2
+      exact coe_offRangeChart_symm_apply_of_mem_target hCo c _ (e c _) hz
   rw [contMDiffAt_iff_source]
   exact key.comp_contMDiffWithinAt_of_eq ((𝓡∂ (n + 1)).contMDiffOn_symm _ (mem_range_self _))
     ((𝓡∂ (n + 1)).left_inv _)
