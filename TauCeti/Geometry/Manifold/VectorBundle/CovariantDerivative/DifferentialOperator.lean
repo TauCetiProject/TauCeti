@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.DiracType
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
+import TauCeti.Geometry.Manifold.VectorField.Derivation
 
 /-!
 # The covariant derivative is a first-order differential operator
@@ -34,6 +37,11 @@ covector `ξ`, so `∇_X` is of Dirac type for every fibre metric on `V`.
 
 * `CovariantDerivative.alongVectorField_mem_differentialOperators_one`: `∇_X` is a differential
   operator of order at most one.
+* `CovariantDerivative.alongVectorField_smulCommutator_pow_succ`: differentiating a commutator
+  of an operator with parallel values removes one factor.
+* `CovariantDerivative.smoothCovariantDerivative_comp_eq_zero_iff_of_exists_mvfderiv_ne_zero`:
+  an order-`k` operator with parallel values is zero if `(k + 1)!` is nonzero and smooth
+  functions and vector fields detect a direction at every point.
 * `CovariantDerivative.tsupport_alongVectorField_apply_subset`: `∇_X` does not enlarge supports.
 * `CovariantDerivative.sectionPrincipalSymbol_alongVectorField`: the principal symbol of `∇_X` is
   `ξ ↦ ξ(X) Id`.
@@ -58,6 +66,147 @@ open Bundle TauCeti Riemannian.Tensor
 open scoped ContDiff Manifold RealInnerProductSpace
 
 namespace CovariantDerivative
+
+section
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V]
+
+variable {S : Type*} [AddCommMonoid S] [Module 𝕜 S] [Module C^∞⟮I, M; 𝕜⟯ S]
+  [IsScalarTower 𝕜 C^∞⟮I, M; 𝕜⟯ S]
+  {Z : S →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯}
+
+section
+
+variable [IsManifold I 1 M]
+  (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+  (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+  (f : C^∞⟮I, M; 𝕜⟯)
+
+/-- The identity is a nonzero strict relation of order zero in dimension zero, provided
+the base is nonempty and the bundle has positive rank. -/
+theorem exists_ne_zero_smoothCovariantDerivative_comp_eq_zero_of_subsingleton
+    [Subsingleton E] [Nonempty M] [Nontrivial F] :
+    ∃ Z : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯,
+      Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ 0 ∧ Z ≠ 0 ∧
+        cov.smoothCovariantDerivative ∘ₗ Z = 0 := by
+  refine ⟨LinearMap.id, mem_differentialOperators_zero_iff.mpr fun _ _ ↦ rfl, ?_,
+    by rw [LinearMap.comp_id, smoothCovariantDerivative_eq_zero_of_subsingleton]⟩
+  have : Subsingleton H := I.injective.subsingleton
+  have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  let s : Cₛ^∞⟮I; F, V⟯ :=
+    ⟨fun y ↦ (VectorBundle.continuousLinearEquivAt 𝕜 F V y).symm v,
+      contMDiff_of_discreteTopology⟩
+  intro h
+  let x := Classical.arbitrary M
+  apply hv
+  apply (VectorBundle.continuousLinearEquivAt 𝕜 F V x).symm.injective
+  rw [map_zero]
+  have he := congrArg (fun t : Cₛ^∞⟮I; F, V⟯ ↦ t x) (DFunLike.congr_fun h s)
+  simpa only [LinearMap.id_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero,
+    Pi.zero_apply, s, ContMDiffSection.coeFn_mk] using he
+
+/-- For an operator with parallel values along `X`, differentiating the `(n + 1)`-fold
+commutator with `f` gives `-(n + 1) X(f)` times the `n`-fold commutator. -/
+theorem alongVectorField_smulCommutator_pow_succ
+    (h : ∀ s, cov.alongVectorField X (Z s) = 0) (n : ℕ) (s : S) (x : M) :
+    cov.alongVectorField X (((smulCommutator 𝕜 f) ^ (n + 1)) Z s) x =
+      (-((n : 𝕜) + 1) * mvfderiv I f x (X x)) •
+        (((smulCommutator 𝕜 f) ^ n) Z s x) := by
+  induction n generalizing s with
+  | zero =>
+    rw [pow_succ', pow_zero, mul_one]
+    simp only [Nat.cast_zero, smulCommutator_apply_apply, map_sub, alongVectorField_smul,
+      h, ContMDiffSection.coe_sub, Pi.sub_apply, ContMDiffSection.coe_zero, Pi.zero_apply,
+      one_apply_eq_self]
+    module
+  | succ n ih =>
+    rw [pow_succ' _ (n + 1), mul_apply_eq_comp]
+    simp only [smulCommutator_apply_apply, map_sub, ContMDiffSection.coe_sub, Pi.sub_apply,
+      alongVectorField_smul, ih]
+    rw [pow_succ' _ n, mul_apply_eq_comp]
+    simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+      ContMDiffSection.smul_apply, Nat.cast_succ]
+    module
+
+end
+
+variable [IsManifold I ∞ M]
+  (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+  (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+  (f : C^∞⟮I, M; 𝕜⟯)
+
+/-- A finite-order operator with parallel values along `X` vanishes wherever
+`X` differentiates a smooth function nontrivially. -/
+theorem apply_eq_zero_of_alongVectorField_eq_zero
+    {k : ℕ} [NeZero ((k + 1).factorial : 𝕜)]
+    (hZ : Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ k)
+    (h : ∀ s, cov.alongVectorField X (Z s) = 0)
+    (s : S) (x : M) (hx : mvfderiv I f x (X x) ≠ 0) :
+    Z s x = 0 := by
+  have aux (n : ℕ) (hf : (n.factorial : 𝕜) ≠ 0)
+      (hn : ∀ t y, mvfderiv I f y (X y) ≠ 0 →
+      ((smulCommutator 𝕜 f ^ n) Z t) y = 0) : Z s x = 0 := by
+    induction n with
+    | zero => simpa using hn s x hx
+    | succ n ih =>
+      rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ] at hf
+      obtain ⟨hn', hfac⟩ := mul_ne_zero_iff.mp hf
+      apply ih hfac
+      intro t y hy
+      let σ := ((smulCommutator 𝕜 f ^ (n + 1)) Z t)
+      have hz : vectorFieldDerivation X f • σ = 0 := by
+        refine ContMDiffSection.ext fun z ↦ ?_
+        rw [ContMDiffSection.smul_apply, ContMDiffSection.vectorFieldDerivation_apply_apply,
+          ContMDiffSection.coe_zero, Pi.zero_apply]
+        by_cases he : mvfderiv I f z (X z) = 0
+        · rw [he, zero_smul]
+        · rw [show σ z = 0 from hn t z he, smul_zero]
+      have hσ : σ y = 0 := hn t y hy
+      have h0 := congrArg (fun τ ↦ cov.alongVectorField X τ y) hz
+      simp only [alongVectorField_smul, hσ, smul_zero, add_zero, map_zero,
+        ContMDiffSection.coe_zero, Pi.zero_apply,
+        ContMDiffSection.vectorFieldDerivation_apply_apply] at h0
+      dsimp only [σ] at h0
+      rw [cov.alongVectorField_smulCommutator_pow_succ X f h] at h0
+      have ha : -((n : 𝕜) + 1) * mvfderiv I f y (X y) ≠ 0 :=
+        mul_ne_zero (neg_ne_zero.mpr hn') hy
+      exact (smul_eq_zero.mp ((smul_eq_zero.mp h0).resolve_left hy)).resolve_left ha
+  apply aux (k + 1) (NeZero.ne _)
+  intro t y _
+  rw [smulCommutator_pow_eq_zero hZ (Nat.lt_succ_self k), LinearMap.zero_apply,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
+
+/-- Strict irreducibility for the covariant derivative. An arbitrary module of
+parameters may be used, and neither the rank of the bundle nor the presence of a
+boundary is restricted. -/
+theorem smoothCovariantDerivative_comp_eq_zero_iff_of_exists_mvfderiv_ne_zero
+    (hsep : ∀ x : M, ∃ (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+      (f : C^∞⟮I, M; 𝕜⟯), mvfderiv I f x (X x) ≠ 0)
+    {k : ℕ} [NeZero ((k + 1).factorial : 𝕜)]
+    (hZ : Z ∈ differentialOperators 𝕜 C^∞⟮I, M; 𝕜⟯ _ _ k) :
+    cov.smoothCovariantDerivative ∘ₗ Z = 0 ↔ Z = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_, ?_⟩
+  · obtain ⟨X, f, hx⟩ := hsep x
+    refine cov.apply_eq_zero_of_alongVectorField_eq_zero X f hZ (fun t ↦ ?_) s x hx
+    apply ContMDiffSection.ext
+    intro y
+    have he := DFunLike.congr_fun h t
+    rw [LinearMap.comp_apply, LinearMap.zero_apply] at he
+    rw [alongVectorField_apply, ← smoothCovariantDerivative_apply, he]
+    simp
+  · rintro rfl
+    simp
+
+end
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -96,6 +245,22 @@ theorem smoothCovariantDerivative_mem_differentialOperators_one :
   module
 
 variable [FiniteDimensional ℝ E] [T2Space M]
+
+/-- On a positive-dimensional Hausdorff manifold with finite-dimensional model space,
+a differential operator with parallel values is zero. This includes manifolds with
+boundary and bundles of infinite rank. -/
+theorem smoothCovariantDerivative_comp_eq_zero_iff
+    [Nontrivial E] {S : Type*} [AddCommMonoid S] [Module ℝ S] [Module C^∞⟮I, M; ℝ⟯ S]
+    [IsScalarTower ℝ C^∞⟮I, M; ℝ⟯ S] {Z : S →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    {k : ℕ} (hZ : Z ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ k) :
+    cov.smoothCovariantDerivative ∘ₗ Z = 0 ↔ Z = 0 := by
+  have : NeZero ((k + 1).factorial : ℝ) := ⟨Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)⟩
+  refine cov.smoothCovariantDerivative_comp_eq_zero_iff_of_exists_mvfderiv_ne_zero (fun x ↦ ?_) hZ
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
+  obtain ⟨X, hX, hx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
+  obtain ⟨f, hf, hfx⟩ := exists_contMDiff_mvfderiv_apply_ne_zero (I := I) x (w := v) hv
+  refine ⟨⟨X, hX⟩, ⟨f, hf⟩, ?_⟩
+  simpa only [ContMDiffMap.coeFn_mk, ContMDiffSection.coeFn_mk, hx] using hfx
 
 /-- The covariant derivative along a smooth vector field does not enlarge supports. -/
 theorem tsupport_alongVectorField_apply_subset (σ : Cₛ^∞⟮I; F, V⟯) :
@@ -139,6 +304,20 @@ theorem sectionPrincipalSymbol_smoothCovariantDerivative_apply {x : M} (hx : I.I
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
     smoothCovariantDerivative_apply, smoothCovariantDerivative_apply, apply_smul,
     add_sub_cancel_left]
+
+/-- At an interior point the principal symbol of a connection is injective at every
+nonzero covector. -/
+theorem injective_sectionPrincipalSymbol_smoothCovariantDerivative {x : M}
+    (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Injective (sectionPrincipalSymbol I hx
+      ⟨cov.smoothCovariantDerivative, cov.smoothCovariantDerivative_mem_differentialOperators_one⟩
+      ξ) := by
+  obtain ⟨v, hv⟩ : ∃ v, ξ v ≠ 0 := not_forall.mp fun h ↦ hξ (ContinuousLinearMap.ext h)
+  intro s t h
+  rw [sectionPrincipalSymbol_smoothCovariantDerivative_apply,
+    sectionPrincipalSymbol_smoothCovariantDerivative_apply] at h
+  apply smul_right_injective (V x) hv
+  simpa only [ContinuousLinearMap.smulRight_apply] using DFunLike.congr_fun h v
 
 end CovariantDerivative
 

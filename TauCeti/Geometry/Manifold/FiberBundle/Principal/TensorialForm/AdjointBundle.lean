@@ -481,4 +481,24 @@ theorem coe_adTensorialFormsEquivAdjointBundleForms_symm
       ofAdjointBundleForm IB (α : RoughBundleForm IB B (AdjointBundle IG G P) k) :=
   (rfl)
 
+/-- An adjoint section vanishes at a base point exactly when its equivariant function
+vanishes at one chosen point of the fibre. -/
+theorem adTensorialFormsEquivAdjointBundleForms_apply_eq_zero_iff
+    {ξ : adTensorialForms G P IB IG 0} {b : B} (p : P b) :
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val b = 0 ↔
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
+        (homeomorph G P ⟨b, p⟩) 0 = 0 := by
+  rw [coe_adTensorialFormsEquivAdjointBundleForms]
+  have h := adjointBundleForm_apply_mfderiv (mem_adTensorialForms.mp ξ.property) p 0
+  constructor
+  · intro hz
+    rw [hz] at h
+    exact (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mp
+      ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mp h.symm)
+  · intro hz
+    have h₀ := (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mpr hz
+    have he := h.trans ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mpr h₀)
+    exact ContinuousAlternatingMap.ext fun v ↦
+      (congrArg _ (Subsingleton.elim v _)).trans he
+
 end TauCeti.PrincipalBundle
