@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
+public import TauCeti.Analysis.InnerProductSpace.Compression
+public import TauCeti.Analysis.Normed.Ring.IntegralScalars
 
 /-!
 # Orthogonal projections of full lattices over a valuation ring
@@ -18,11 +21,17 @@ orthogonal projection to `Z` of the part `L ∩ A` of `L` lying in `A` is a full
 It contains `L ∩ Z` (`Submodule.comap_subtype_le_map_inf_of_le` with
 `orthogonalProjectionOnto_mem_subspace_eq_self`).
 
+When an auxiliary endomorphism `Λ` of `Z` clears the orthogonal projection of `U z` into a full
+lattice `L` over `place.integralScalarSubring`, a lower bound `exp (-c) ≤ ‖place (det Λ)‖` gives
+the upper bound `‖place (det (Z.orthogonalCompression U))‖ ≤ exp c`.
+
 ## Main results
 
 * `Submodule.isFullLattice_map_orthogonalProjectionOnto_inf`: for subspaces `Z ≤ A` of an inner
   product space and a full lattice `L` over a valuation ring with fraction field `𝕜`, the
   orthogonal projection of `L ∩ A` to `Z` is a full lattice of `Z`.
+* `RingHom.norm_det_orthogonalCompression_le_of_isFullLattice`: determinant bound for an
+  orthogonal compression cleared into a full lattice over the integral scalars of a place.
 -/
 
 public section
@@ -42,3 +51,24 @@ theorem isFullLattice_map_orthogonalProjectionOnto_inf {R 𝕜 E : Type*} [CommR
     ⟨z, hZA z.property, orthogonalProjectionOnto_mem_subspace_eq_self z⟩
 
 end Submodule
+
+namespace RingHom
+
+/-- If applying `Λ` after compressing `U` to `Z` preserves a full lattice `L` over the integral
+scalars of `place`, then the lower bound `exp (-c) ≤ ‖place (det Λ)‖` gives the upper bound
+`exp c` for the determinant norm of the orthogonal compression `Z.orthogonalCompression U`. -/
+theorem norm_det_orthogonalCompression_le_of_isFullLattice {𝕜 E K : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [NormedField K] [IsUltrametricDist K] (place : 𝕜 →+* K)
+    (L : Submodule place.integralScalarSubring E) [L.IsFullLattice 𝕜]
+    (Z : Submodule 𝕜 E) [Z.HasOrthogonalProjection] (U : Module.End 𝕜 E) (Λ : Module.End 𝕜 Z)
+    (c : ℝ) (hdet : Real.exp (-c) ≤ ‖place (LinearMap.det Λ)‖)
+    (hΛ_projection : ∀ z : Z, (z : E) ∈ L →
+      ((Λ (Z.orthogonalProjectionOnto (U z)) : Z) : E) ∈ L) :
+    ‖place (LinearMap.det (Z.orthogonalCompression U))‖ ≤ Real.exp c := by
+  have hle := place.norm_det_le_inv_of_comp_preserves_isFullLattice L Z
+    (Z.orthogonalCompression U) Λ (Real.exp_pos (-c)) hdet fun z hz ↦ by
+      simpa only [Submodule.orthogonalCompression_apply] using hΛ_projection z hz
+  simpa [Real.exp_neg] using hle
+
+end RingHom
