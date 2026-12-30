@@ -33,19 +33,16 @@ namespace TauCeti.ProjectionFamily
 variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   (D : ProjectionFamily ι ℂ E) {p : ℝ} {A B : ℝ≥0}
 
-/-- Finite Steinhaus estimates tested on a dense range hold for every input and
-every finite selection of projections. -/
+/-- For a fixed finite selection of projections, Steinhaus estimates tested on a
+dense range hold for every input. -/
 theorem steinhausMoment_bounds_of_denseRange {U : Type*} {u : U → E}
-    (hu : DenseRange u) (hp : 1 ≤ p)
-    (h : ∀ {n : ℕ} (k : Fin n → ι), Function.Injective k → ∀ y,
-      steinhausMoment p (fun j ↦ D.component (k j) (u y)) ≤ A * ‖u y‖ ∧
-      ‖∑ j, D.component (k j) (u y)‖ ≤
-        B * steinhausMoment p (fun j ↦ D.component (k j) (u y)))
-    {s : Finset ι} {n : ℕ} (e : s ≃ Fin n) (x : E) :
+    {s : Finset ι} {n : ℕ} (e : s ≃ Fin n) (hu : DenseRange u) (hp : 1 ≤ p)
+    (h : ∀ y, steinhausMoment p (fun j ↦ D.component (e.symm j) (u y)) ≤ A * ‖u y‖ ∧
+      ‖∑ j, D.component (e.symm j) (u y)‖ ≤
+        B * steinhausMoment p (fun j ↦ D.component (e.symm j) (u y))) (x : E) :
     let M := steinhausMoment p (fun j ↦ D.component (e.symm j) x)
     M ≤ A * ‖x‖ ∧ ‖D.partialSum s x‖ ≤ B * M := by
   let k (j : Fin n) : ι := e.symm j
-  have hk : Function.Injective k := Subtype.val_injective.comp e.symm.injective
   have hc : Continuous (fun v ↦ steinhausMoment p (fun j ↦ D.component (k j) v)) :=
     (continuous_steinhausMoment hp _).comp (continuous_pi fun j ↦ (D.component (k j)).continuous)
   refine hu.induction_on x (IsClosed.inter (isClosed_le hc (continuous_const.mul continuous_norm))
@@ -54,11 +51,12 @@ theorem steinhausMoment_bounds_of_denseRange {U : Type*} {u : U → E}
     unfold k
     rw [Equiv.sum_comp e.symm (fun i : s ↦ D.component i (u y)),
       Finset.sum_coe_sort s (fun i ↦ D.component i (u y)), partialSum_apply]
-  exact ⟨(h k hk y).1, he ▸ (h k hk y).2⟩
+  exact ⟨(h y).1, he ▸ (h y).2⟩
 
-/-- Two-sided finite Steinhaus estimates on a dense test set imply unconditional
-reconstruction and convergence of the independently randomized series in Bochner
-`Lᵖ`, with the same constants on any realization of the phases. -/
+/-- For a projection family with densely spanning ranges, two-sided finite Steinhaus
+estimates on a dense test set imply unconditional reconstruction and convergence of
+the independently randomized series in Bochner `Lᵖ`, with the same constants on any
+realization of the phases. -/
 theorem unconditional_and_exists_hasSum_of_steinhausMoment_bounds [CompleteSpace E]
     {U Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
     {r : ι → Ω → Circle} (hr : IndependentPhases ν r)
@@ -76,8 +74,10 @@ theorem unconditional_and_exists_hasSum_of_steinhausMoment_bounds [CompleteSpace
   have hb (s : Finset ι) (x : E) :
       let M := ‖∑ i ∈ s, (toSpanSingleton ℂ (D.component i x)).compLp (a i)‖
       M ≤ A * ‖x‖ ∧ ‖D.partialSum s x‖ ≤ B * M := by
-    simp only [hr.norm_sum_toSpanSingleton_compLp ha (fun i ↦ D.component i x) s.equivFin]
-    exact D.steinhausMoment_bounds_of_denseRange hu hp h s.equivFin x
+    simp only [hr.norm_sum_toSpanSingleton_compLp s.equivFin (fun i _ ↦ ha i)
+      (fun i ↦ D.component i x)]
+    exact D.steinhausMoment_bounds_of_denseRange s.equivFin hu hp
+      (h _ (Subtype.val_injective.comp s.equivFin.symm.injective)) x
   have hD := D.unconditional_of_dense_of_two_sided_bound hd
     (A := A) (B := B) (fun s x ↦ (hb s x).1) (fun s x ↦ (hb s x).2)
   have := hr.independent.isProbabilityMeasure

@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction.ProjectionFamily
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Whitney
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.SteinhausSeries
+public import TauCeti.Probability.Distributions.Steinhaus.InfinitePi
 import TauCeti.Analysis.Fourier.Haar.UMDBound
-import TauCeti.MeasureTheory.Function.Lp.Uncurry
+import TauCeti.MeasureTheory.Function.Lp.Curry
 
 /-!
 # The homogeneous sharp shell series on Bochner spaces
