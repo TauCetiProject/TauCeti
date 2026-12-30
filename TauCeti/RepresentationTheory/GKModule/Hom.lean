@@ -264,6 +264,14 @@ theorem comp_sub (ψ : Hom N P) (φ φ' : Hom M N) : ψ.comp (φ - φ') = ψ.com
 theorem sub_comp (ψ ψ' : Hom N P) (φ : Hom M N) : (ψ - ψ').comp φ = ψ.comp φ - ψ'.comp φ :=
   ext fun _ ↦ by simp
 
+@[simp]
+theorem comp_neg (ψ : Hom N P) (φ : Hom M N) : ψ.comp (-φ) = -ψ.comp φ :=
+  ext fun _ ↦ by simp
+
+@[simp]
+theorem neg_comp (ψ : Hom N P) (φ : Hom M N) : (-ψ).comp φ = -ψ.comp φ :=
+  ext fun _ ↦ by simp
+
 theorem comp_smul (ψ : Hom N P) (c : k) (φ : Hom M N) : ψ.comp (c • φ) = c • ψ.comp φ :=
   ext fun _ ↦ by simp
 
