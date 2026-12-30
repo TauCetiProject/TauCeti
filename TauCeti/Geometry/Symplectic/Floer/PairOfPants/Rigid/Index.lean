@@ -159,7 +159,7 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
       (fun _ _ ↦ hJeq) hL hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ)
       (hJ.comp_prodMap_snd univ) (fun _ _ ↦ hJc) isCompact_univ subset_rfl
       (fun _ _ b u hu ↦ by
-        rw [floerPairOfPantsExtendedOperator_const]
+        rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
         exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
       (by rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, add_zero, hindex])
   refine (h.image Prod.snd).subset ?_
