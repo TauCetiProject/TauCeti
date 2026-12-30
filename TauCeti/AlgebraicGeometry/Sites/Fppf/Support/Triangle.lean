@@ -196,22 +196,6 @@ theorem rightDerivedAddEquiv_restrict {T' : Over S} (f : T' ⟶ T) {Z' : Closeds
   rw [restrict_apply]
   exact FreeSheafSections.relativeExtAddEquivRightDerived_map _ _ _ _ _ _ F x
 
-/-- Under the universal properties of `Γ_Z(T, -)` and `Γ(T, -)`, precomposition with the projection
-`ℤ_T ⟶ ℤ_T / ℤ_{T ∖ Z}` is the inclusion of the sections with support in `Z`. -/
-private lemma homEquiv_cokernel_π_comp {X : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}}
-    (g : relativeCokernel (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
-      (overOpensι T Z.compl) ⟶ X) :
-    (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T).homEquiv
-        (cokernel.π _ ≫ g) =
-      (sectionsVanishingAlongι (fppfTopology.over S) (overOpensι T Z.compl)).app X
-        (((uliftFreeYonedaSheafSections.{u + 1}
-          (fppfTopology.over S)).sectionsVanishingAlongCorepresentableBy _).homEquiv g) := by
-  rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
-    FreeSheafSections.sectionsVanishingAlongCorepresentableBy_homEquiv_apply,
-    ← uliftFreeYonedaSheafSections_equiv]
-  exact ((uliftFreeYonedaSheafSections.{u + 1}
-    (fppfTopology.over S)).coe_relativeHomEquiv_apply _ X g).symm
-
 variable {F T Z} in
 /-- The identifications of `Hⁿ_Z(T, F)` and `Hⁿ(T, F)` with derived functors carry forgetting the
 supports to the map derived from the inclusion `Γ_Z(T, -) ⟶ Γ(T, -)`. -/
@@ -221,8 +205,11 @@ theorem rightDerivedAddEquiv_toFppfCohomology {n : ℕ} (x : fppfCohomologyWithS
         (overOpensι T Z.compl)) n).app F (rightDerivedAddEquiv T Z F n x) := by
   rw [toFppfCohomology_apply, fppfCohomology.rightDerivedAddEquiv_def, rightDerivedAddEquiv,
     FreeSheafSections.relativeExtAddEquivRightDerived_def]
-  exact (fppfSectionsWithSupport T Z).extAddEquivRightDerived_mk₀_comp _ _ _ _
-    (homEquiv_cokernel_π_comp T Z) x
+  exact (fppfSectionsWithSupport T Z).extAddEquivRightDerived_mk₀_comp _ _ _
+    (sectionsVanishingAlongι _ _) (fun g ↦ by
+      rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
+        FreeSheafSections.sectionsVanishingAlongι_app_homEquiv,
+        uliftFreeYonedaSheafSections_equiv]) x
 
 end fppfCohomologyWithSupport
 
@@ -306,7 +293,10 @@ theorem derivedFppfSectionsHomologyAddEquiv_mor₁ (n : ℕ)
     derivedFppfSectionsWithSupportHomologyAddEquiv,
     FreeSheafSections.homologyAddEquivRelativeExt_def]
   exact (fppfSectionsWithSupport T Z).rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor
-    _ _ _ _ (fppfCohomologyWithSupport.homEquiv_cokernel_π_comp T Z) F n x
+    _ _ _ (sectionsVanishingAlongι _ _) (fun g ↦ by
+      rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
+        FreeSheafSections.sectionsVanishingAlongι_app_homEquiv,
+        uliftFreeYonedaSheafSections_equiv]) F n x
 
 variable {F T Z} in
 /-- On cohomology, the second map `RΓ(T, F) ⟶ RΓ(T ∖ Z, F)` of the triangle of supports is the

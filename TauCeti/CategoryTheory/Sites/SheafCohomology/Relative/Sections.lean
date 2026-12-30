@@ -286,6 +286,16 @@ lemma sectionsVanishingAlongCorepresentableBy_homEquiv_apply {F : Sheaf J AddCom
     (e.sectionsVanishingAlongCorepresentableBy i).homEquiv g = e.relativeHomEquiv i F g :=
   (rfl)
 
+/-- Under the universal property of `Γ(V, U; -)`, the inclusion `Γ(V, U; -) ⟶ Γ(V, -)` is
+precomposition with the projection `Φ V ⟶ coker (Φ i)`. -/
+lemma sectionsVanishingAlongι_app_homEquiv {F : Sheaf J AddCommGrpCat.{w}}
+    (g : relativeCokernel Φ i ⟶ F) :
+    (sectionsVanishingAlongι J i).app F
+        ((e.sectionsVanishingAlongCorepresentableBy i).homEquiv g) =
+      e.equiv V F (cokernel.π _ ≫ g) := by
+  rw [sectionsVanishingAlongCorepresentableBy_homEquiv_apply]
+  exact e.coe_relativeHomEquiv_apply i F g
+
 omit [HasSheafify J AddCommGrpCat.{w}] in
 include e in
 /-- If `Φ i` is a monomorphism, then sections of an injective sheaf extend along `i : U ⟶ V`, and

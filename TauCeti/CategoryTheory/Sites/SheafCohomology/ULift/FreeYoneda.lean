@@ -173,6 +173,19 @@ lemma uliftFreeYonedaSheafCorepresentableBy_homEquiv (U : C)
       uliftFreeYonedaSheafSectionsEquiv J U F f :=
   (rfl)
 
+/-- Under the universal properties of `Γ(V, -)` and `Γ(U, -)`, precomposition with the map of free
+abelian sheaves induced by `i : U ⟶ V` is the restriction of sections along `i`. -/
+lemma uliftFreeYonedaSheafCorepresentableBy_homEquiv_map_comp {U V : C} (i : U ⟶ V)
+    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}}
+    (f : (uliftFreeYonedaSheafFunctor.{w} J).obj V ⟶ F) :
+    (uliftFreeYonedaSheafCorepresentableBy J U).homEquiv
+        ((uliftFreeYonedaSheafFunctor.{w} J).map i ≫ f) =
+      ((sheafSections J AddCommGrpCat.{max w v}).map i.op).app F
+        ((uliftFreeYonedaSheafCorepresentableBy J V).homEquiv f) := by
+  rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
+    uliftFreeYonedaSheafCorepresentableBy_homEquiv]
+  exact uliftFreeYonedaSheafSectionsEquiv_naturality_left J i F f
+
 /-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
 are the sections over `U` of a sheaf, and these are trivial. -/
 lemma isZero_uliftFreeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :

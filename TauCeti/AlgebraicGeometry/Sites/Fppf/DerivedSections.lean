@@ -52,19 +52,6 @@ variable (F : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})
 
 namespace fppfCohomology
 
-/-- Under the universal properties of `Γ(T, -)` and `Γ(T', -)`, precomposition with the map
-`ℤ_{T'} ⟶ ℤ_T` induced by `f : T' ⟶ T` is the restriction of sections along `f`. -/
-private lemma homEquiv_map_comp {T T' : Over S} (f : T' ⟶ T)
-    {X : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}}
-    (g : (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).obj T ⟶ X) :
-    (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T').homEquiv
-        ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).map f ≫ g) =
-      ((sheafSections (fppfTopology.over S) AddCommGrpCat.{u + 1}).map f.op).app X
-        ((uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T).homEquiv g) := by
-  rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
-    uliftFreeYonedaSheafCorepresentableBy_homEquiv]
-  exact uliftFreeYonedaSheafSectionsEquiv_naturality_left _ f X g
-
 /-- **Fppf cohomology is a derived functor**: `Hⁿ(T, F)` is the `n`-th right derived functor of
 `Γ(T, -)` at `F`. -/
 def rightDerivedAddEquiv (n : ℕ) :
@@ -112,7 +99,8 @@ theorem rightDerivedAddEquiv_restrict {T' : Over S} (f : T' ⟶ T) {n : ℕ}
         ((sheafSections (fppfTopology.over S) AddCommGrpCat.{u + 1}).map f.op) n).app F
         (rightDerivedAddEquiv T F n x) := by
   rw [restrict_apply]
-  exact Functor.extAddEquivRightDerived_mk₀_comp _ _ _ _ _ (homEquiv_map_comp f) x
+  exact Functor.extAddEquivRightDerived_mk₀_comp _ _ _ _ _
+    (uliftFreeYonedaSheafCorepresentableBy_homEquiv_map_comp _ f) x
 
 end fppfCohomology
 
@@ -176,7 +164,7 @@ theorem derivedFppfSectionsHomologyAddEquiv_restrict {T' : Over S} (f : T' ⟶ T
       fppfCohomology.restrict F f n (derivedFppfSectionsHomologyAddEquiv T F n x) := by
   rw [fppfCohomology.restrict_apply]
   exact Functor.rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor _ _ _ _ _
-    (fppfCohomology.homEquiv_map_comp f) F n x
+    (uliftFreeYonedaSheafCorepresentableBy_homEquiv_map_comp _ f) F n x
 
 end
 
