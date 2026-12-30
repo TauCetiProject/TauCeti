@@ -216,6 +216,8 @@ theorem existsUnique_comp_eq_of_isPullback_projection_of_forall_mem_inertia
     have hP : AffineInvariantQuotient.projection Γ(X, U.val) G P ∈
         chartι σ U ⁻¹ᵁ (quotient σ).basicOpen s := by
       rw [Scheme.preimage_basicOpen_top, basicOpen_eq_of_affine', projection_def]
+      -- by definition, `Spec.map` sends `P` to the inverse image of `Q`, and the basic open subset
+      -- of `r` consists of the prime ideals not containing `r`
       exact hQ
     -- an element of `Q.inertia G` is in the inertia group of the point of `X` given by `Q`
     have h1 : σ g = 1 := by

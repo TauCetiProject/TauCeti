@@ -13,7 +13,6 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.KatzMazurQuotient
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.NaiveLevelInertia
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.BaseChange
-import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Smooth
 
 /-!
 # Base change of the coarse moduli schemes of `[Γ(N)]/H`

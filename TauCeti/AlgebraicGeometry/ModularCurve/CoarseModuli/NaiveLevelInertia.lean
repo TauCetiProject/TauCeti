@@ -74,13 +74,13 @@ private theorem forall_eq_or_forall_eq_inv {σ : (MulAut A)ᵐᵒᵖ}
   let e' : E.carrier ≅ E.carrier := ⟨e.hom.total, e.inv.total,
     by rw [← EllObj.comp_total, e.hom_inv_id, EllObj.id_total],
     by rw [← EllObj.comp_total, e.inv_hom_id, EllObj.id_total]⟩
+  let X : EllObj B := ⟨_, s, E⟩
   obtain h | h := EllipticCurveGeom.hom_eq_id_or_eq_neg h0 h1 e'
     (e.hom.total_structureMap.trans (by rw [he, Category.comp_id]))
     (e.hom.zero_total.trans (by rw [he, Category.id_comp]))
   · refine .inl fun a ↦ hinj ((hσ a).symm.trans ?_)
-    rw [show e.hom = 𝟙 _ from EllObj.hom_ext h, op_id, Functor.map_id_apply]
-  · let X : EllObj B := ⟨_, s, E⟩
-    have h' : e.hom = X.negIso.hom := EllObj.hom_ext (h.trans X.negIso_hom_total.symm)
+    rw [EllObj.hom_ext (h.trans X.id_total.symm), op_id, Functor.map_id_apply]
+  · have h' : e.hom = X.negIso.hom := EllObj.hom_ext (h.trans X.negIso_hom_total.symm)
     exact .inr fun a ↦ hinj ((hσ a).symm.trans (h' ▸ naiveLevelEquiv_map_negIso_hom X α a))
 
 /-- The case of `map_naiveLevelAction_eq_id_of_classify_eq` for an algebraically closed field. -/
@@ -141,6 +141,8 @@ theorem mapAut_naiveLevelAction_eq_one_of_mem_inertia {V : EllObj B}
     (h : σ ∈ inertia ((ofRepresentableBy r).mapAut.comp (naiveLevelAction B A)) x) :
     (ofRepresentableBy r).mapAut (naiveLevelAction B A σ) = 1 := by
   let C := ofRepresentableBy r
+  -- `y` is also a morphism to `C.M`, which is `V.base` by `ofRepresentableBy_M`; `hy` and `hc` use
+  -- this
   let y := V.base.fromSpecResidueField x
   let k := V.baseChangeFunctorHom (Over.mk y)
   have hy : y ≫ C.map C (naiveLevelAction B A σ).asIso.hom = y := by

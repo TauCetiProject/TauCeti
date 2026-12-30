@@ -238,12 +238,19 @@ theorem baseChange_of_forall_mem_inertia_smul_eq [Finite G] [Module.Flat R B] [F
   let := Fintype.ofFinite G'
   have : SMulCommClass G' R B := ⟨hπ.forall.mpr fun g s b ↦ by simp only [hsmul, smul_comm]⟩
   have : Algebra.IsInvariant R B G' :=
-    ⟨fun b hb ↦ Algebra.IsInvariant.isInvariant (G := G) b fun g ↦ hb (π g)⟩
+    ⟨fun b hb ↦ Algebra.IsInvariant.isInvariant (G := G) b fun g ↦
+      (hsmul g b).symm.trans (hb (π g))⟩
   obtain ⟨n, b, hb⟩ := exists_sum_smul_eq_algebraMap_pow (G := G') (r := r) fun Q _ hQ ↦
     (Subgroup.eq_bot_iff_forall _).mpr <| hπ.forall.mpr fun g hg ↦
-      Subtype.ext (RingEquiv.ext (h Q hQ g hg))
+      Subtype.ext <| RingEquiv.ext fun b ↦ (hsmul g b).trans <|
+        h Q hQ g (by simpa only [Ideal.mem_inertia, hsmul] using hg) b
   have := baseChange_of_sum_smul_eq (G := G') S hb (by rw [map_pow]; exact pow_mem hr n)
-  exact ⟨fun x hx ↦ Algebra.IsInvariant.isInvariant (G := G') x (hπ.forall.mpr hx)⟩
+  have hsmul' (g : G) (x : S ⊗[R] B) : π g • x = g • x := by
+    induction x with
+    | add x y hx hy => simp only [smul_add, hx, hy]
+    | tmul s b => simp only [Algebra.TensorProduct.rightMulSemiringAction_smul_tmul, hsmul]
+  exact ⟨fun x hx ↦ Algebra.IsInvariant.isInvariant (G := G') x <|
+    hπ.forall.mpr fun g ↦ (hsmul' g x).trans (hx g)⟩
 
 end TauCeti.Algebra.IsInvariant
 
