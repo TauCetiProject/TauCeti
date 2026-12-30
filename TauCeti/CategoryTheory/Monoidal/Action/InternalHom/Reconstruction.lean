@@ -155,19 +155,25 @@ private theorem obj_hom_ext {Y : (E.P j).FullSubcategory} {f g : E.obj j ⟶ Y}
 
 /-- The transition morphism for `j ≤ j` is the identity. -/
 @[simp]
-theorem transition_refl_hom (j : J) : (E.transition (le_refl j)).hom = 𝟙 (E.obj j).obj :=
-  congrArg (E.P j).ι.map (E.obj_hom_ext (f := E.transition (le_refl j)) (g := 𝟙 (E.obj j)) <| by
+theorem transition_refl_hom (j : J) : (E.transition (le_refl j)).hom = 𝟙 (E.obj j).obj := by
+  -- The inclusion of `E.P j` in itself is the identity on objects.
+  have : (E.transition (le_refl j) : E.obj j ⟶ E.obj j) = 𝟙 (E.obj j) := E.obj_hom_ext <| by
     rw [E.endOne_comp_map_transition, ObjectProperty.FullSubcategory.id_hom, F.map_id,
-      Category.comp_id])
+      Category.comp_id]
+  exact congrArg (fun f => f.hom) this
 
 /-- The transition morphisms compose. -/
 theorem transition_trans_hom {k : J} (h' : j ≤ k) :
-    (E.transition (h.trans h')).hom = (E.transition h').hom ≫ (E.transition h).hom :=
-  congrArg (E.P k).ι.map (E.obj_hom_ext (f := E.transition (h.trans h'))
-    (g := E.transition h' ≫ (ObjectProperty.ιOfLE (E.monotone h')).map (E.transition h)) <| by
+    (E.transition (h.trans h')).hom = (E.transition h').hom ≫ (E.transition h).hom := by
+  -- The composite of the inclusions of `E.P i` in `E.P j` and of `E.P j` in `E.P k` is, on objects,
+  -- the inclusion of `E.P i` in `E.P k`.
+  have : E.transition (h.trans h') =
+      E.transition h' ≫ (ObjectProperty.ιOfLE (E.monotone h')).map (E.transition h) :=
+    E.obj_hom_ext <| by
       rw [E.endOne_comp_map_transition, ObjectProperty.FullSubcategory.comp_hom, F.map_comp,
         E.endOne_comp_map_transition_assoc, ObjectProperty.ιOfLE_map, ObjectProperty.homMk_hom,
-        E.endOne_comp_map_transition])
+        E.endOne_comp_map_transition]
+  exact congrArg (fun f => f.hom) this
 
 /-- The transition morphism is the one for which the comparison of internal Homs is the identity: on
 `Y` in the `i`-th subcategory, both internal Homs are `F.obj Y.obj`. -/
@@ -222,12 +228,13 @@ noncomputable def endDual : J ⥤ Comon Aᴹᵒᵖ where
         (E.pairing i) (E.pairing j) }
   map_id j := by
     refine Comon.Hom.ext ((E.internalEndDualTransition_transition (le_refl j)).trans ?_)
-    rw [E.transition_refl_hom, F.map_id]
+    rw [E.transition_refl_hom, F.map_id, mop_id, Comon.id_hom']
     exact ExactPairing.leftMate_id _
   map_comp {i j k} f g := by
     refine Comon.Hom.ext ((E.internalEndDualTransition_transition
       ((leOfHom f).trans (leOfHom g))).trans ?_)
-    rw [E.transition_trans_hom (leOfHom f) (leOfHom g), F.map_comp, mop_comp]
+    rw [E.transition_trans_hom (leOfHom f) (leOfHom g), F.map_comp, mop_comp,
+      Comon.comp_hom']
     exact (ExactPairing.comp_leftMate _ (@MonoidalOpposite.exactPairing A _ _ _ _ (E.pairing j))
       _ _ _).trans (congrArg₂ (· ≫ ·) (E.internalEndDualTransition_transition (leOfHom f)).symm
         (E.internalEndDualTransition_transition (leOfHom g)).symm)
@@ -263,7 +270,9 @@ noncomputable def comodExhaustion : Comod.Exhaustion (F ⋙ mopFunctor A) E.endD
         𝟙 Y ≫ a ≫ Z ⊴ₗ 𝟙 Y = 𝟙 Y ≫ b ≫ Z ⊴ₗ 𝟙 Y := by
       rw [← h, MonoidalLeftAction.actionHomRight_id, Category.comp_id, Category.id_comp]
     -- The components of `pieceForgetIso` are identities, and the coaction of the source of `e` is
-    -- the corestriction along `E.endDual.map (homOfLE h)`, by `Comod.corestrict_obj_coact`.
+    -- the corestriction along `E.endDual.map (homOfLE h)`, by `Comod.corestrict_obj_coact`. The
+    -- objects are values of composite functors, so rewriting with these facts is not type correct;
+    -- `key` is stated for all objects instead.
     exact key h₁
 
 /-- The identification of the underlying functor of the `j`-th functor with `F` is the identity. -/
@@ -288,7 +297,8 @@ theorem comodExhaustion_coact {j : J} {X : M} (hX : E.comodExhaustion.P j X) :
       ((internalHomRightComodFunctor (E.adj j) (E.pairing j)).obj ⟨X, hX⟩).coact := by
   have key {Y Z : Aᴹᵒᵖ} (a : Y ⟶ Z ⊙ₗ Y) : 𝟙 Y ≫ a ≫ Z ⊴ₗ 𝟙 Y = a := by simp
   rw [Comod.Exhaustion.coact_def]
-  -- The components of `pieceForgetIso` are identities.
+  -- The components of `pieceForgetIso` are identities, by the two lemmas above. Their sources and
+  -- targets are values of composite functors, which prevents rewriting with these lemmas.
   exact key _
 
 variable {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D) [ι.Monoidal]
@@ -326,7 +336,7 @@ theorem toComod_obj_coact {j : J} {X : M} (hX : E.P j X) :
           (c.ι.app j).hom ⊵ₗ mop (ι.obj (F.obj X)) := by
   have hX' : (E.comodExhaustion.map ι.opMop).P j X := hX
   refine ((E.comodExhaustion.map ι.opMop).glue_obj_coact c hX').trans ?_
-  rw [Comod.Exhaustion.coact_map, comodExhaustion_coact]
+  rw [Comod.Exhaustion.map_coact, comodExhaustion_coact]
   -- Both sides are the same composite, with `mop (ι.obj (F.obj X))` written in two ways.
   rfl
 

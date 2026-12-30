@@ -63,6 +63,20 @@ private theorem hom_coact_self {M N : Comod C K} (f : M ⟶ N) :
     f.hom ≫ N.coact = M.coact ≫ K ◁ f.hom :=
   f.hom_coact
 
+/-- Comultiplying after the image under `F` of a morphism `c : X ⟶ K ⊗ X`. -/
+private theorem map_comp_comul {X : C} (c : X ⟶ K ⊗ X) :
+    (F.map c ≫ δ F K X) ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
+      F.map (c ≫ Δ[K] ▷ X) ≫ δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X := by
+  rw [comp_whiskerRight, Category.assoc, δ_natural_left_assoc, F.map_comp, Category.assoc]
+
+omit [ComonObj K] in
+/-- Applying twice the image under `F` of a morphism `c : X ⟶ K ⊗ X`. -/
+private theorem map_comp_whiskerLeft {X : C} (c : X ⟶ K ⊗ X) :
+    (F.map c ≫ δ F K X) ≫ F.obj K ◁ (F.map c ≫ δ F K X) ≫ (α_ _ _ _).inv =
+      F.map (c ≫ K ◁ c ≫ (α_ K K X).inv) ≫ δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X := by
+  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, Category.assoc, δ_natural_right_assoc,
+    associativity_inv, F.map_comp, F.map_comp, Category.assoc, Category.assoc]
+
 /-- An oplax monoidal functor `F` sends `K`-comodules to `F.obj K`-comodules. The coaction on
 `F.obj M.X` is the image of the coaction on `M.X` followed by the cotensorator. -/
 @[expose, simps]
@@ -73,14 +87,11 @@ def mapComod : Comod C K ⥤ Comod D (F.obj K) where
       coact_counit := by
         simp [← coact_counit_self M]
       coact_comul := by
-        -- The action of a monoidal category on itself is the tensor product.
+        -- The action is the tensor product, and `Δ[F.obj K]` is `F.map Δ[K] ≫ δ F K K`.
         change (F.map M.coact ≫ δ F K M.X) ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj M.X =
           (F.map M.coact ≫ δ F K M.X) ≫ F.obj K ◁ (F.map M.coact ≫ δ F K M.X) ≫
             (α_ (F.obj K) (F.obj K) (F.obj M.X)).inv
-        simp only [comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-          δ_natural_left_assoc, δ_natural_right_assoc, ← F.map_comp_assoc,
-          coact_comul_self]
-        simp [associativity_inv] }
+        rw [map_comp_comul, map_comp_whiskerLeft, coact_comul_self] }
   map {M N} f :=
     { hom := F.map f.hom
       hom_coact := by
@@ -166,9 +177,8 @@ theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
       coact_comul := F.map_injective <| by
         -- The action of a monoidal category on itself is the tensor product.
         change F.map (c ≫ Δ[K] ▷ X) = F.map (c ≫ K ◁ c ≫ (α_ K K X).inv)
-        rw [← cancel_mono (δ F (K ⊗ K) X), ← cancel_mono (δ F K K ▷ F.obj X)]
-        rw [← hc] at hd₂
-        simpa using hd₂ }
+        rw [← hc, map_comp_comul, map_comp_whiskerLeft] at hd₂
+        rwa [← cancel_mono (δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X)] }
   exact ⟨M, ⟨Comod.isoMk (M := (F.mapComod K).obj M) (N := N.transport e) (Iso.refl _) (by
     -- Write out the two coactions on `F.obj X` as morphisms into a tensor product.
     change 𝟙 _ ≫ d = (F.map c ≫ δ F K X) ≫ F.obj K ◁ 𝟙 _

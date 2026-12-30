@@ -22,13 +22,13 @@ functors on the pieces are.
 Suppose now that `H` is the colimit of `K`, that the functors on the pieces are full, that the
 objects `G.obj X` are finitely presentable, and that `- ⊙ₗ G.obj X` preserves colimits of shape `J`.
 Then the glued functor is full: a morphism of comodules over `H` is already a morphism over some
-`K j`. Suppose moreover that `J` is nonempty, that the action preserves colimits of shape `J` in each
-variable, and that every comodule over `K j` whose underlying object satisfies a property `Q` comes
-from the `j`-th piece, where `Q` holds for the objects `G.obj X` and implies finite presentability.
-If the functors on the pieces are also faithful, then `M` is equivalent to the category of comodules
-over `H` whose underlying object satisfies `Q`. This is the way in which a category with a fibre
-functor is reconstructed from its finite pieces in the relative reconstruction theorem of Fargues
-and Scholze.
+`K j`. Suppose moreover that `J` is nonempty, that the action preserves colimits of shape `J` in
+each variable, and that every comodule over `K j` whose underlying object satisfies a property `Q`
+comes from the `j`-th piece, where `Q` holds for the objects `G.obj X` and implies finite
+presentability. If the functors on the pieces are also faithful, then `M` is equivalent to the
+category of comodules over `H` whose underlying object satisfies `Q`. This is the way in which a
+category with a fibre functor is reconstructed from its finite pieces in the relative reconstruction
+theorem of Fargues and Scholze.
 
 ## Main definitions and results
 
@@ -134,6 +134,8 @@ theorem coact_comp_map {i j : J} (h : i ≤ j) {X : M} (hX : E.P i X) :
       (a ≫ b ≫ A ⊴ₗ e) ≫ f ⊵ₗ Z = a ≫ (b ≫ f ⊵ₗ Y) ≫ B ⊴ₗ e := by
     simp only [Category.assoc, MonoidalLeftAction.action_exchange]
   rw [coact_def, coact_def]
+  -- The sources and targets of the components of `pieceForgetIso` are values of composite functors.
+  -- They are `G.obj X` and underlying objects by definition, so `key` is stated for all objects.
   exact (key _ _ _ _).trans (E.coact_comp h hX)
 
 /-- Conjugating the image of `f` under the `j`-th functor by the identifications gives `G.map f`. -/
@@ -146,7 +148,7 @@ private theorem comodIso_conj_hom {j : J} {X Y : M} (hX : E.P j X) (hY : E.P j Y
 
 /-- For `f : X ⟶ Y` in the `j`-th subcategory, `G.map f` is a morphism of comodules over `K j`. -/
 @[reassoc]
-theorem map_coact {j : J} {X Y : M} (hX : E.P j X) (hY : E.P j Y) (f : X ⟶ Y) :
+theorem map_comp_coact {j : J} {X Y : M} (hX : E.P j X) (hY : E.P j Y) (f : X ⟶ Y) :
     G.map f ≫ E.coact hY = E.coact hX ≫ (K.obj j).X ⊴ₗ G.map f := by
   have h := ((E.comodIso hX).hom ≫ (E.piece j).map (ObjectProperty.homMk f) ≫
     (E.comodIso hY).inv).hom_coact
@@ -168,19 +170,21 @@ theorem glueCoact_eq {j : J} {X : M} (hX : E.P j X) :
       E.coact hi ≫ (c.ι.app i).hom ⊵ₗ G.obj X =
         E.coact (E.monotone h X hi) ≫ (c.ι.app k).hom ⊵ₗ G.obj X := by
     have hc : (K.map (homOfLE h)).hom ≫ (c.ι.app k).hom = (c.ι.app i).hom :=
+      -- Composition in `Comon C` is that of the underlying morphisms.
       congrArg Comon.Hom.hom (c.w (homOfLE h))
     rw [← E.coact_comp_map h hi, Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft, hc]
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge (E.exists_mem X).choose j
   exact (key hik _).trans (key hjk hX).symm
 
 /-- The functor `G` is compatible with the coactions of the point of a cocone. -/
-theorem map_glueCoact {X Y : M} (f : X ⟶ Y) :
+theorem map_comp_glueCoact {X Y : M} (f : X ⟶ Y) :
     G.map f ≫ E.glueCoact c Y = E.glueCoact c X ≫ c.pt.X ⊴ₗ G.map f := by
   obtain ⟨i, hX⟩ := E.exists_mem X
   obtain ⟨j, hY⟩ := E.exists_mem Y
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
   rw [E.glueCoact_eq c (E.monotone hik X hX), E.glueCoact_eq c (E.monotone hjk Y hY),
-    E.map_coact_assoc (E.monotone hik X hX), Category.assoc, MonoidalLeftAction.action_exchange]
+    E.map_comp_coact_assoc (E.monotone hik X hX), Category.assoc,
+    MonoidalLeftAction.action_exchange]
   -- The two sides now differ by the constant functor in the target of `c.ι`.
   rfl
 
@@ -197,7 +201,7 @@ noncomputable def glue : M ⥤ Comod D c.pt.X where
         (E.comod (E.exists_mem X).choose_spec)).coact_counit
       coact_comul := by exact ((corestrict (c.ι.app _).hom).obj
         (E.comod (E.exists_mem X).choose_spec)).coact_comul }
-  map f := { hom := G.map f, hom_coact := by exact E.map_glueCoact c f }
+  map f := { hom := G.map f, hom_coact := by exact E.map_comp_glueCoact c f }
   map_id X := hom_ext (G.map_id X)
   map_comp f g := hom_ext (G.map_comp f g)
 
@@ -275,6 +279,7 @@ theorem faithful_glue [∀ j, (E.piece j).Faithful] : (E.glue c).Faithful where
       ObjectProperty.homMk f
     let g' : (⟨X, E.monotone hik X hX⟩ : (E.P k).FullSubcategory) ⟶ ⟨Y, E.monotone hjk Y hY⟩ :=
       ObjectProperty.homMk g
+    -- The functor `(E.P k).ι ⋙ E.glue c` sends `f'` to `(E.glue c).map f`, and `g'` likewise.
     have h' : f' = g' := ((E.P k).ι ⋙ E.glue c).map_injective h
     exact congrArg (E.P k).ι.map h'
 
@@ -330,11 +335,11 @@ variable [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight 
 
 include hQ hG hE
 
-/-- Let `c` be a colimit cocone, where `J` is nonempty, and suppose that the action preserves colimits
-of shape `J` in each variable. Let `Q` be a property of finitely presentable objects of `D` which
-holds for all `G.obj X`. If every comodule over `K j` whose underlying object satisfies `Q` comes
-from the `j`-th subcategory, for all `j`, then every comodule over the colimit whose underlying
-object satisfies `Q` comes from `M`. -/
+/-- Let `c` be a colimit cocone, where `J` is nonempty, and suppose that the action preserves
+colimits of shape `J` in each variable. Let `Q` be a property of finitely presentable objects of `D`
+which holds for all `G.obj X`. If every comodule over `K j` whose underlying object satisfies `Q`
+comes from the `j`-th subcategory, for all `j`, then every comodule over the colimit whose
+underlying object satisfies `Q` comes from `M`. -/
 theorem essImage_glue_iff (N : Comod D c.pt.X) : (E.glue c).essImage N ↔ Q N.X := by
   refine ⟨fun ⟨X, ⟨e⟩⟩ => Q.prop_of_iso ((forget D c.pt.X).mapIso e) (hG X), fun hN => ?_⟩
   have : IsFinitelyPresentable.{w} N.X := hQ _ hN
@@ -413,7 +418,7 @@ theorem Exhaustion.map_pieceForgetIso_inv_app [F.OplaxMonoidal] (j : J)
 /-- The coaction for the image of an exhaustion under `F` is the image of the coaction, followed by
 the cotensorator of `F`. -/
 @[simp]
-theorem Exhaustion.coact_map [F.OplaxMonoidal] {j : J} {X : M} (hX : (E.map F).P j X) :
+theorem Exhaustion.map_coact [F.OplaxMonoidal] {j : J} {X : M} (hX : (E.map F).P j X) :
     (E.map F).coact hX = F.map (E.coact ((E.map_P F j X).mp hX)) ≫ δ F (K.obj j).X (G.obj X) := by
   rw [coact_def]
   -- The coaction is that of `Functor.mapComod`, and `C'` acts on itself by the tensor product.
