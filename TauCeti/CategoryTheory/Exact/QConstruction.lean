@@ -428,19 +428,17 @@ variable (E) in
 /-- The functor from the groupoid of isomorphisms of `C` to the Q-construction which is the identity
 on objects and sends an isomorphism `e` to the Q-isomorphism `ofIso e`. By `isIso_iff_exists_iso`,
 its morphisms are all the isomorphisms of the Q-construction. -/
-@[expose, simps]
+@[expose, simps!]
 -- Exposed since the type of `coreFunctor_map` is only correct up to unfolding objects.
-noncomputable def coreFunctor : Core C ⥤ E.QConstruction where
-  obj X := mk E X.of
-  map f := (ofIso f.iso).hom
-  map_id X := by simp
-  map_comp f g := by simp
+noncomputable def coreFunctor : Core C ⥤ E.QConstruction :=
+  CorrespondenceCat.ofHomFunctor (Wₗ := E.deflations) (Wᵣ := E.inflations)
+    (Core.inclusion C) fun _ _ f ↦ E.isInflation_of_isIso f.iso.hom
 
 /-- Distinct isomorphisms of `C` give distinct Q-morphisms. -/
-instance : (coreFunctor E).Faithful where
-  map_injective h := by
-    rw [coreFunctor_map, coreFunctor_map, ofIso_hom, ofIso_hom] at h
-    exact Core.hom_ext (ofInflation_inj.1 h)
+instance : (coreFunctor E).Faithful :=
+  inferInstanceAs (CorrespondenceCat.ofHomFunctor (Wₗ := E.deflations)
+    (Wᵣ := E.inflations) (Core.inclusion C)
+    (fun _ _ f ↦ E.isInflation_of_isIso f.iso.hom)).Faithful
 
 open ZeroObject
 
