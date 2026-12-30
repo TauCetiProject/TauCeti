@@ -122,6 +122,12 @@ theorem torusToForm_tmul (r : R) (x : integralFormTorus D K₀) :
       Subalgebra.inclusion (integralFormTorus_le_integralForm D) x := by
   simp [torusToForm, Algebra.ofId_apply]
 
+/-- For `S = R`, the map `R ⊗ U_A⁰ → R ⊗ U_A` is the base change of the inclusion
+`U_A⁰ → U_A`. -/
+theorem torusToForm_self : torusToForm D R R = Algebra.TensorProduct.map (.id R R)
+    (Subalgebra.inclusion (integralFormTorus_le_integralForm (K := K₀) D)) :=
+  Algebra.TensorProduct.ext' fun r x => by simp
+
 @[simp]
 theorem torusToForm_torusK (y : Y) : torusToForm D R S (torusK D R y) = specializedK D S y := by
   rw [torusK_def, torusToForm_tmul, map_one, specializedK_def, Subalgebra.inclusion_mk]

@@ -30,6 +30,9 @@ below the normal range it is at most `α`. The error bounds follow from these tw
 * `TauCeti.FloatingPointFormat.IsRounding.relativeError`: on the normal range the rounded value
   `y` of `x` is finite, `y = x (1 + δ)` with `|δ| < u`, `x = y (1 + ε)` with `|ε| ≤ u`, and
   `y = x (1 + δ)` with `|δ| ≤ u / (1 + u)` for rounding to nearest.
+* `TauCeti.FloatingPointFormat.IsRoundToNearest.hasRelativeError_div_one_add`: a real
+  round-to-nearest function has relative error at most `u / (1 + u)` on the format and on the
+  normal range.
 * `TauCeti.FloatingPointFormat.IsRoundToNearest.relativeError_one_add`: if `emin < p` and
   `0 ≤ emax`, every round-to-nearest function has relative error exactly `u / (1 + u)` at
   `1 + u`; for `emin ≤ 0` this is the midpoint of the adjacent numbers `1` and `1 + 2 u`.
@@ -141,6 +144,21 @@ theorem IsRounding.relativeError (h : F.IsRounding mode rnd) (hx : x ∈ F.norma
   · rw [hasRelativeError_iff_abs_sub_le hx0, div_mul_eq_mul_div, le_div_iff₀ (by linarith),
       mul_comm]
     exact (hsharp hmode).trans (mul_le_mul_of_nonneg_left hmx hu.le)
+
+/-- **Relative error `u / (1 + u)` of rounding to nearest.** A real round-to-nearest function,
+with any tie rule, returns `z (1 + δ)` with `|δ| ≤ u / (1 + u)` at every number `z` of the format,
+where it is exact, and at every `z` of the normal range; `u` is the unit roundoff of rounding to
+nearest. -/
+theorem IsRoundToNearest.hasRelativeError_div_one_add {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd)
+    (hx : x ∈ F.numbers ∨ x ∈ F.normalRange) :
+    HasRelativeError (F.unitRoundoff .nearest / (1 + F.unitRoundoff .nearest)) x (rnd x) := by
+  rcases hx with hx | hx
+  · have hu := F.unitRoundoff_pos .nearest
+    rw [h.eq_of_mem hx]
+    exact hasRelativeError_self (div_pos hu (by linarith)).le
+  · obtain ⟨y, hy, -, -, hsharp⟩ := (F.isRounding_nearest_coe h).relativeError hx
+    obtain rfl : rnd x = y := EReal.coe_eq_coe_iff.1 hy
+    exact hsharp rfl
 
 /-- **The bound `u / (1 + u)` is attained at `1 + u`.** If `emin < p` and `0 ≤ emax`, so that
 `1` is a number of the format, every round-to-nearest function has relative error exactly

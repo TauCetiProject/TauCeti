@@ -31,6 +31,9 @@ duality, as `(ker T)ᗮ` is then the range of `T†`.
 * `LinearPMap.exists_norm_le_mul_norm_of_isClosed_range`: a closed range gives a Poincaré
   inequality when `F` is complete, by the open mapping theorem on the graph space.
 * `LinearPMap.isClosed_range_iff_exists_norm_le_mul_norm`: the two together.
+* `LinearPMap.IsClosed.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range`: if `T` has
+  closed range and finite-dimensional kernel, a weakly null family `u i` with `T (u i) → 0` tends to
+  zero in norm.
 * `LinearPMap.exists_norm_le_mul_norm_of_isCompact_closure`: compactness gives a Poincaré
   inequality.
 * `LinearPMap.exists_apply_add_coe_ker_adjoint_eq`: for a closed range, every vector is a value of
@@ -51,6 +54,7 @@ public section
 noncomputable section
 
 open Filter Topology
+open scoped InnerProductSpace
 
 namespace LinearPMap
 
@@ -142,6 +146,30 @@ theorem isClosed_range_iff_exists_norm_le_mul_norm [CompleteSpace F] (hT : T.IsC
       ∃ c > 0, ∀ u : T.domain, (u : E) ∈ T.kerᗮ → ‖(u : E)‖ ≤ c * ‖T u‖ :=
   ⟨exists_norm_le_mul_norm_of_isClosed_range hT, fun ⟨_, _, hc⟩ ↦
     isClosed_range_of_norm_le_mul_norm hT hc⟩
+
+/-- **Weakly null sequences under an operator with closed range and finite-dimensional kernel.** Let
+`T` be a closed partial linear map from a Hilbert space to a Banach space, with finite-dimensional
+kernel and closed range. If the vectors `u i` of its domain tend weakly to zero and `T (u i) → 0`,
+then `u i → 0` in norm. -/
+theorem IsClosed.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range [CompleteSpace F]
+    (hT : T.IsClosed) [FiniteDimensional 𝕜 T.ker]
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F))
+    {ι : Type*} {l : Filter ι} {u : ι → T.domain}
+    (hu : ∀ y : E, Tendsto (fun i ↦ ⟪y, (u i : E)⟫_𝕜) l (𝓝 0))
+    (hTu : Tendsto (fun i ↦ T (u i)) l (𝓝 0)) : Tendsto (fun i ↦ (u i : E)) l (𝓝 0) := by
+  obtain ⟨c, -, hc⟩ := exists_norm_le_mul_norm_of_isClosed_range hT hR
+  -- The projections of `u i` to the finite-dimensional kernel tend to zero in norm.
+  have hP : Tendsto (fun i ↦ T.ker.starProjection (u i : E)) l (𝓝 0) := by
+    simpa [(stdOrthonormalBasis 𝕜 T.ker).starProjection_eq_sum_rankOne] using
+      tendsto_finsetSum Finset.univ fun k _ ↦
+        (hu (stdOrthonormalBasis 𝕜 T.ker k)).smul_const (stdOrthonormalBasis 𝕜 T.ker k : E)
+  -- The complementary parts tend to zero by the Poincaré inequality.
+  have hQ : Tendsto (fun i ↦ (u i : E) - T.ker.starProjection (u i : E)) l (𝓝 0) := by
+    refine squeeze_zero_norm (fun i ↦ ?_) (by simpa using hTu.norm.const_mul c)
+    obtain ⟨v, hv, hTv⟩ := exists_coe_eq_sub_starProjection (u i)
+    rw [← hv, ← hTv]
+    exact hc v (hv ▸ T.ker.sub_starProjection_mem_orthogonal _)
+  simpa using hQ.add hP
 
 omit [CompleteSpace E] in
 /-- **Compactness gives a Poincaré inequality.** Let `T` be a closed partial linear map from a

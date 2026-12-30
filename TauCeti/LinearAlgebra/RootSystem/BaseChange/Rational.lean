@@ -131,18 +131,25 @@ roots take the same values (`RootPairing.eq_rationalCoweight_iff`). -/
 noncomputable def rationalCoweight : N →ₗ[ℤ] P.RationalCorootSpace :=
   ((P.baseChange ℚ).flip.rootSpanProj.restrictScalars ℤ).comp (TensorProduct.mk ℤ ℚ N 1)
 
+/-- The roots of the rational root system take the same values on the rational coroot space as the
+roots of the base change to `ℚ`. -/
+theorem root'_rationalRootSystem_apply (i : ι) (y : P.RationalCorootSpace) :
+    P.rationalRootSystem.root' i y = (P.baseChange ℚ).root' i (y : ℚ ⊗[ℤ] N) := by
+  have h := (P.baseChange ℚ).restrictScalars_toLinearMap_apply_apply ℚ
+    (P.rationalRootSystem.root i) y
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, coe_rationalRootSystem_root] at h
+  rw [root', root', baseChange_root]
+  exact h
+
 /-- The roots take the same values on a cocharacter and on its projection to the rational coroot
 space. -/
 @[simp]
 theorem root'_rationalCoweight (i : ι) (x : N) :
     P.rationalRootSystem.root' i (P.rationalCoweight x) = P.root' i x := by
-  have h := (P.baseChange ℚ).restrictScalars_toLinearMap_apply_apply ℚ
-    (P.rationalRootSystem.root i) (P.rationalCoweight x)
-  simp only [Algebra.algebraMap_self, RingHom.id_apply, coe_rationalRootSystem_root] at h
-  refine h.trans ?_
+  refine (P.root'_rationalRootSystem_apply i _).trans ?_
   -- Evaluate the composite without rewriting across the two integer-module structures on tensors.
   have hx : P.rationalCoweight x = (P.baseChange ℚ).flip.rootSpanProj (1 ⊗ₜ x) := rfl
-  rw [hx]
+  rw [hx, root', baseChange_root]
   simpa using (P.baseChange ℚ).flip.toLinearMap_coe_rootSpanProj_coroot i (1 ⊗ₜ x)
 
 /-- **The projection of a cocharacter to the rational coroot space is determined by the values of

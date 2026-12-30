@@ -120,6 +120,10 @@ theorem mem_omega_iff {x : ZFSet.{u}} : x ∈ omega ↔ ∃ n : ℕ, (n : Ordina
   · rintro ⟨n, rfl⟩
     exact ⟨n, natCast_lt_omega0 n, rfl⟩
 
+@[simp]
+theorem omega_ne_empty : omega.{u} ≠ ∅ :=
+  fun h ↦ notMem_empty _ (h ▸ omega_zero)
+
 /-- The members of the product `ω × ω` of the von Neumann ordinal `ω` with itself are exactly the
 ordered pairs of von Neumann ordinals of natural numbers. -/
 theorem mem_prod_toZFSet_omega0_iff {p : ZFSet.{u}} :

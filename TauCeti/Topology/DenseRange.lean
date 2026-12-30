@@ -13,7 +13,8 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 Density of the range of a map is unchanged by composing with a homeomorphism, or by precomposing
 with a surjection. A product map into a
 product of nonempty spaces has dense range exactly when both factors do; this is the converse of
-Mathlib's `DenseRange.prodMap`.
+Mathlib's `DenseRange.prodMap`. A closed condition on families of points can be tested on the
+families in a dense range.
 
 ## Main results
 
@@ -21,6 +22,8 @@ Mathlib's `DenseRange.prodMap`.
   homeomorphism `e`.
 * `Function.Surjective.denseRange_comp_iff`: `f ∘ e` has dense range exactly when `f` has, for a
   surjection `e`.
+* `DenseRange.forall_of_forall_comp`: a closed condition on the families `ι → Y` holds if it holds
+  for the families `f ∘ x`, for a map `f` to `Y` with dense range.
 * `TauCeti.denseRange_prodMap_iff`: `Prod.map f g` has dense range exactly when `f` and `g` have.
 -/
 
@@ -38,6 +41,15 @@ when `f` has. -/
 theorem Function.Surjective.denseRange_comp_iff {X Y Z : Type*} [TopologicalSpace Z] {e : X → Y}
     (he : Function.Surjective e) (f : Y → Z) : DenseRange (f ∘ e) ↔ DenseRange f := by
   rw [DenseRange, DenseRange, he.range_comp]
+
+/-- Let `f : X → Y` have dense range. A closed condition on the families `ι → Y` holds for all
+families if it holds for the families `f ∘ x`. -/
+theorem DenseRange.forall_of_forall_comp {ι X Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : DenseRange f) {p : (ι → Y) → Prop} (hp : IsClosed {y | p y})
+    (h : ∀ x : ι → X, p (f ∘ x)) (y : ι → Y) : p y :=
+  (DenseRange.piMap fun _ ↦ hf).induction_on y hp fun x ↦ by
+    rw [show Pi.map (fun _ ↦ f) x = f ∘ x from funext (Pi.map_apply _ x)]
+    exact h x
 
 namespace TauCeti
 

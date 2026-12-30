@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import TauCeti.AlgebraicGeometry.Compactification.Closure
+import TauCeti.AlgebraicGeometry.Pullback.Immersion
 
 /-!
 # Common refinements of scheme compactifications
@@ -76,10 +77,7 @@ theorem toPullback_snd (C₁ C₂ : Compactification f) :
 
 /-- The source is an immersion into the fibre product of two compactifications. -/
 instance isImmersion_toPullback (C₁ C₂ : Compactification f) : IsImmersion (C₁.toPullback C₂) :=
-  have : IsImmersion (C₁.toPullback C₂ ≫ pullback.fst C₁.p C₂.p) := by
-    rw [toPullback_fst]
-    infer_instance
-  IsImmersion.of_comp _ (pullback.fst C₁.p C₂.p)
+  .pullbackLift_left _
 
 /-- The immersion of the source into the fibre product is quasi-compact, since the first
 projection is separated. -/

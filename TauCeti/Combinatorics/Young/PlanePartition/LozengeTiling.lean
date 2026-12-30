@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.Height
 public import TauCeti.Combinatorics.Young.PlanePartition.Solid
 import Mathlib.Order.Int.ConditionallyCompleteOrder
 import TauCeti.Combinatorics.Young.PlanePartition.Box
+import TauCeti.Data.Set.Card
 
 /-!
 # The lozenges seen on a plane partition
@@ -46,6 +47,8 @@ them of each type depends only on the box.
   `TauCeti.PlanePartition.ncard_boxTiling_inter_edgesOfDir_one`: there are `a * b` of them of type
   `e₃`, `b * c` of type `e₁` if `π` has at most `a` rows, and `a * c` of type `e₂` if `π` has at
   most `b` columns.
+* `TauCeti.PlanePartition.ncard_boxTiling`: so there are `a * b + b * c + c * a` of them in all if
+  `π` has at most `a` rows and at most `b` columns.
 * `TauCeti.PlanePartition.strictMono_sub_apply_diag`: the projections of the tops of the
   columns along a diagonal are in the order of the cells.
 * `TauCeti.PlanePartition.injOn_boxTiling`: a plane partition with at most `a` rows and at most `b`
@@ -166,6 +169,13 @@ and only if its height `k` is at least that of the surface over its projection. 
 theorem neg_le_lozengeHeight_iff {i j k : ℕ} :
     -(k : ℤ) ≤ π.lozengeHeight ((i : ℤ) - k, (j : ℤ) - k) ↔ π (i, j) ≤ k := by
   simp [le_lozengeHeight_iff]
+
+/-- The height function of the empty plane partition: the surface consists of the floor and the two
+back walls. -/
+@[simp]
+theorem lozengeHeight_zero (v : ℤ × ℤ) :
+    (0 : PlanePartition).lozengeHeight v = min (min v.1 v.2) 0 :=
+  eq_of_forall_le_iff fun m => by simp [le_lozengeHeight_iff]
 
 /-- Transposing the plane partition reflects its height function. -/
 @[simp]
@@ -329,6 +339,21 @@ theorem ncard_boxTiling_inter_edgesOfDir_one (h : π.numCols ≤ b) :
   ncard_inter_edgesOfDir_eq_mul π.rowConj (g := fun v => (latticeRot v - (1, 0)).swap)
     (Prod.swap_injective.comp (sub_left_injective.comp latticeRot.injective)) fun v => by
       simp [mk_one_mem_boxTiling_iff_rowConj h]
+
+/-- **The number of lozenges.** There are `a * b + b * c + c * a` lozenges seen on a plane partition
+with at most `a` rows and at most `b` columns in the `a × b × c` box. -/
+@[simp]
+theorem ncard_boxTiling (ha : π.numRows ≤ a) (hb : π.numCols ≤ b) :
+    (π.boxTiling a b c).ncard = a * b + b * c + c * a := by
+  have hdir (k : Fin 3) : TriEdge.k ⁻¹' {k} = edgesOfDir k := by
+    ext
+    simp
+  have := Set.ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton TriEdge.k
+    (π.boxTiling a b c) Set.finite_univ fun _ _ => (π.finite_boxTiling a b c).inter_of_left _
+  simp only [Set.preimage_univ, Set.inter_univ, Set.Finite.toFinset_univ, hdir, Fin.sum_univ_three,
+    ncard_boxTiling_inter_edgesOfDir_zero ha, ncard_boxTiling_inter_edgesOfDir_one hb,
+    ncard_boxTiling_inter_edgesOfDir_two] at this
+  linarith
 
 /-! ### The plane partition is determined by the lozenges -/
 

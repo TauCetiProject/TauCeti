@@ -46,6 +46,8 @@ compactness nor completeness is needed.
   product space, `n(ε) ≤ j` for every `ε ∈ (0, 1)` gives `a_j(S) = 0`.
 * `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: from an inner product space to
   a seminormed space, `e(n) = aₙ(S)`.
+* `ContinuousLinearMap.informationComplexity_closedBall_le_of_singularValue_lt`: between
+  seminormed spaces, with all continuous linear functionals, `aₙ(S) < ε` gives `n(ε) ≤ n`.
 
 ## References
 
@@ -128,6 +130,14 @@ theorem minimalError_closedBall_le_singularValue (S : E →L[ℝ] G) (n : ℕ) :
   have : Nonempty {R : E →L[ℝ] G // R.rank ≤ n} := ⟨⟨0, by simp⟩⟩
   rw [singularValue_def, ENNReal.coe_iInf]
   exact le_iInf fun R ↦ S.minimalError_closedBall_le_nnnorm_sub R.property
+
+/-- If `aₙ(S) < ε`, then `n` continuous linear functionals suffice for error `ε` on the unit
+ball: `n(ε) ≤ n`. -/
+theorem informationComplexity_closedBall_le_of_singularValue_lt (S : E →L[ℝ] G) {n : ℕ}
+    {ε : ℝ≥0∞} (h : (S.singularValue n : ℝ≥0∞) < ε) :
+    informationComplexity S (closedBall 0 1) Set.univ ε ≤ n :=
+  informationComplexity_le_of_minimalError_lt
+    ((S.minimalError_closedBall_le_singularValue n).trans_lt h)
 
 end Normed
 

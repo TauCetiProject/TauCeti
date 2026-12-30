@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.Spectral.Flow
 import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
+import TauCeti.Analysis.Normed.Algebra.OneAddSmulInverse
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -149,11 +150,8 @@ private theorem mul_ringInverse_one_add_smul_regular {s : Set ℝ} (hA : Continu
       (∀ t ∈ s, IsSelfAdjoint (A t * Ring.inverse (1 + k • A t))) ∧
       ∀ t ∈ s, (A t * Ring.inverse (1 + k • A t)).IsFredholm := by
   refine ⟨fun t ht ↦ ?_, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · obtain ⟨u, hu⟩ := hk t ht
-    have h₁ : ContinuousWithinAt (fun t ↦ 1 + k • A t) s t :=
-      continuousWithinAt_const.add ((hA t ht).const_smul k)
-    have h₂ : ContinuousAt Ring.inverse (1 + k • A t) := hu ▸ NormedRing.inverse_continuousAt u
-    exact (hA t ht).mul (ContinuousAt.comp_continuousWithinAt (f := fun t ↦ 1 + k • A t) h₂ h₁)
+  · exact ((hk t ht).tendsto_mul_ringInverse_one_add_smul_iff
+      (eventually_mem_nhdsWithin.mono hk)).2 (hA t ht)
   · rw [← cfc_div_one_add_mul (hk t ht) (hsa t ht)]
     exact cfc_predicate _ _
   · obtain ⟨u, hu⟩ := hk t ht

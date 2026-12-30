@@ -26,8 +26,9 @@ cochain identity `I_t (d_t g) = -(I_t g) ∘ ∂`
 connectedness of `M` is needed.
 
 The cocycle identity at a critical point `p` of index `2` is Stokes' theorem for the closed form
-`φ = e^{t f} α` on the unstable manifold of `p`. It is proved here without integrating over
-surfaces.
+`φ = e^{t f} α` on the unstable manifold of `p`, which holds in every degree
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.unstableIntegral_mextDerivₗ`). It is proved here
+without integrating over surfaces.
 
 * **Homotopy invariance.** Since `φ` is closed, its integral along a trajectory only depends on the
   homotopy class of the path the trajectory traces
