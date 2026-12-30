@@ -39,7 +39,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
   on constant vectors.
 * `TauCeti.maxSubsetSum_comp_equiv`, `TauCeti.maxSubsetSum_comp_perm`: invariance under
   reindexing.
-* `TauCeti.maxSubsetSum_smul`: `maxSubsetSum i` is positively homogeneous.
+* `Monotone.maxSubsetSum_comp`, `TauCeti.maxSubsetSum_smul`: `maxSubsetSum i` commutes with
+  monotone additive maps, and is positively homogeneous.
 * `TauCeti.le_of_sum_eq_maxSubsetSum`, `TauCeti.sum_eq_maxSubsetSum_of_forall_notMem_le`,
   `TauCeti.sum_eq_maxSubsetSum_iff`: in an ordered cancellative additive monoid, a set of size `i`
   attains `maxSubsetSum i a` exactly when it carries the largest coordinates of `a`; the converse
@@ -162,12 +163,21 @@ theorem maxSubsetSum_comp_perm (σ : Equiv.Perm ι) (i : Fin (Fintype.card ι)) 
     maxSubsetSum i (a ∘ σ) = maxSubsetSum i a := by
   simpa using maxSubsetSum_comp_equiv σ i a
 
+/-- `maxSubsetSum i` commutes with monotone additive maps. -/
+theorem _root_.Monotone.maxSubsetSum_comp {N : Type*} [AddCommMonoid N] [LinearOrder N]
+    {f : M →+ N} (hf : Monotone f) (i : Fin (Fintype.card ι)) (a : ι → M) :
+    maxSubsetSum i (f ∘ a) = f (maxSubsetSum i a) := by
+  simp only [maxSubsetSum_def, Function.comp_apply, ← map_sum]
+  exact (apply_sup'_eq_sup'_comp _ f fun _ _ ↦ hf.map_max).symm
+
 /-- `maxSubsetSum i` is positively homogeneous. -/
 theorem maxSubsetSum_smul {R : Type*} [Zero R] [Preorder R] [DistribSMul R M] [PosSMulMono R M]
     {c : R} (hc : 0 ≤ c) (i : Fin (Fintype.card ι)) (a : ι → M) :
     maxSubsetSum i (c • a) = c • maxSubsetSum i a := by
-  simp only [maxSubsetSum_def, Pi.smul_apply, ← smul_sum]
-  exact (apply_sup'_eq_sup'_comp _ (c • · : M → M) (smul_max_of_nonneg hc)).symm
+  have hf : Monotone (DistribSMul.toAddMonoidHom M c) := fun _ _ h ↦ by
+    simpa using smul_le_smul_of_nonneg_left h hc
+  have h : c • a = DistribSMul.toAddMonoidHom M c ∘ a := by ext; simp
+  rw [h, hf.maxSubsetSum_comp, DistribSMul.toAddMonoidHom_apply]
 
 /-- A set of indices attaining the largest sum of `i` coordinates of `a` contains the largest
 coordinates: every coordinate outside it is at most every coordinate inside it. -/
