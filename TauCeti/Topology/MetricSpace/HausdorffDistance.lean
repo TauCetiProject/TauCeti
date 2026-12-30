@@ -41,8 +41,10 @@ of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
-(`Metric.tendsto_hausdorffEDist_of_tendsto_of_tendsto`). It also passes from sets `B i` approaching
-a totally bounded set `Z` to subsets `A i ⊆ B i` that approach each point of `Z`
+(`Metric.tendsto_hausdorffEDist_of_tendsto_of_tendsto`). If the distance to `A i` tends to zero at
+each point of a totally bounded set, it does so uniformly on that set
+(`TotallyBounded.eventually_forall_infEDist_lt`). Hausdorff convergence also passes from sets `B i`
+approaching a totally bounded set `Z` to subsets `A i ⊆ B i` that approach each point of `Z`
 (`TotallyBounded.tendsto_hausdorffEDist_of_tendsto_infEDist`). If sets `A i` approach a closed set
 `Z`, every limit of points `y i ∈ A i` lies in `Z` (`Metric.mem_of_tendsto_hausdorffEDist`). If they
 approach a compact set `Z`, points `y i ∈ A i` have a cluster point in `Z`
@@ -228,6 +230,21 @@ theorem tendsto_hausdorffEDist_of_tendsto_of_tendsto {A B : ι → Set X} {Z : S
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using hAB.add hBZ)
     (fun _ ↦ zero_le) fun _ ↦ hausdorffEDist_triangle
 
+/-- If the extended distance from each single point of a totally bounded set `Z` to the sets `A i`
+tends to `0`, then it tends to `0` uniformly on `Z`. -/
+theorem _root_.TotallyBounded.eventually_forall_infEDist_lt {A : ι → Set X} {Z : Set X}
+    (hZ : TotallyBounded Z) (hA : ∀ z ∈ Z, Tendsto (fun i ↦ infEDist z (A i)) l (𝓝 0)) {ε : ℝ≥0∞}
+    (hε : 0 < ε) : ∀ᶠ i in l, ∀ z ∈ Z, infEDist z (A i) < ε := by
+  have hε2 := ENNReal.half_pos hε.ne'
+  -- `Z` is covered by finitely many balls about points of `Z`, which `A i` eventually approaches.
+  obtain ⟨t, htZ, ht, hZt⟩ := EMetric.totallyBounded_iff'.1 hZ _ hε2
+  filter_upwards [(eventually_all_finite ht).2 fun z hz ↦
+    (hA z (htZ hz)).eventually (gt_mem_nhds hε2)] with i hA z hz
+  obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.1 (hZt hz)
+  calc infEDist z (A i) ≤ infEDist y (A i) + edist z y := infEDist_le_infEDist_add_edist
+    _ < ε / 2 + ε / 2 := ENNReal.add_lt_add (hA y hy) (mem_eball.1 hzy)
+    _ = ε := ENNReal.add_halves ε
+
 /-- If sets `B i` approach a totally bounded set `Z` in the Hausdorff extended distance, then so do
 subsets `A i ⊆ B i` whose extended distance from each single point of `Z` tends to `0`. -/
 theorem _root_.TotallyBounded.tendsto_hausdorffEDist_of_tendsto_infEDist {A B : ι → Set X}
@@ -236,17 +253,10 @@ theorem _root_.TotallyBounded.tendsto_hausdorffEDist_of_tendsto_infEDist {A B : 
     (hA : ∀ z ∈ Z, Tendsto (fun i ↦ infEDist z (A i)) l (𝓝 0)) :
     Tendsto (fun i ↦ hausdorffEDist (A i) Z) l (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  have hε2 := ENNReal.half_pos hε.ne'
-  -- `Z` is covered by finitely many balls about points of `Z`, which `A i` eventually approaches.
-  obtain ⟨t, htZ, ht, hZt⟩ := EMetric.totallyBounded_iff'.1 hZ _ hε2
-  filter_upwards [hAB, hBZ.eventually (ge_mem_nhds hε), (eventually_all_finite ht).2 fun z hz ↦
-    (hA z (htZ hz)).eventually (ge_mem_nhds hε2)] with i hAB hBZ hA
-  refine hausdorffEDist_le_of_infEDist
-    (fun x hx ↦ (infEDist_le_hausdorffEDist_of_mem (hAB hx)).trans hBZ) fun z hz ↦ ?_
-  obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.1 (hZt hz)
-  calc infEDist z (A i) ≤ infEDist y (A i) + edist z y := infEDist_le_infEDist_add_edist
-    _ ≤ ε / 2 + ε / 2 := add_le_add (hA y hy) (mem_eball.1 hzy).le
-    _ = ε := ENNReal.add_halves ε
+  filter_upwards [hAB, hBZ.eventually (ge_mem_nhds hε), hZ.eventually_forall_infEDist_lt hA hε]
+    with i hAB hBZ hA
+  exact hausdorffEDist_le_of_infEDist
+    (fun x hx ↦ (infEDist_le_hausdorffEDist_of_mem (hAB hx)).trans hBZ) fun z hz ↦ (hA z hz).le
 
 /-- If sets `A i` approach a closed set `Z` in the Hausdorff extended distance, then every limit
 of points `y i ∈ A i` lies in `Z`. -/
