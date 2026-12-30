@@ -262,6 +262,13 @@ theorem isConsistent_levelEquivalenceClass {D : DirectedDiagram (d := d) h H ι}
   Iff.of_eq <| lift_levelEquivalenceClass_eq_of_forall fun _ _ hDE =>
     propext hDE.isLevelConsistent_iff.symm
 
+/-- Lowering the order preserves consistency. -/
+theorem IsConsistent.truncate (hkl : k ≤ l) {c : LevelEquivalenceClass (d := d) h H l}
+    (hc : c.IsConsistent) : (c.truncate hkl).IsConsistent := by
+  induction c with | mk D
+  rw [truncate_levelEquivalenceClass, isConsistent_levelEquivalenceClass]
+  exact (isConsistent_levelEquivalenceClass.mp hc).of_le hkl
+
 end LevelEquivalenceClass
 
 namespace EquivalenceClass
@@ -543,6 +550,20 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
   rw [image_equivalenceClass, image_equivalenceClass, image_equivalenceClass,
     DirectedDiagram.image_image]
 
+/-- Transporting a class forward and back recovers it. -/
+@[simp]
+theorem image_symm_image (c : EquivalenceClass (d := d) h H) :
+    (c.image e E hE).image e.symm E.symm (by simp [hE]) = c := by
+  induction c with | mk D
+  rw [image_equivalenceClass, image_equivalenceClass, DirectedDiagram.image_symm_image]
+
+/-- Transporting a class back to its original coordinates and forward again recovers it. -/
+@[simp]
+theorem image_image_symm (c : EquivalenceClass (d := d') h' H') :
+    (c.image e.symm E.symm (by simp [hE])).image e E hE = c := by
+  induction c with | mk D
+  rw [image_equivalenceClass, image_equivalenceClass, DirectedDiagram.image_image_symm]
+
 /-- A transported class is consistent exactly when the original class is. -/
 @[simp]
 theorem isConsistent_image_iff {c : EquivalenceClass (d := d) h H} :
@@ -599,6 +620,24 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
   rw [image_levelEquivalenceClass, image_levelEquivalenceClass, image_levelEquivalenceClass,
     DirectedDiagram.image_image]
 
+/-- At cutoffs covering one another, transporting an order-`l` class forward and back recovers
+it. -/
+@[simp]
+theorem image_symm_image (hl : E.degreeMap.modulus k ≤ l) (hk : E.symm.degreeMap.modulus l ≤ k)
+    (c : LevelEquivalenceClass (d := d) h H l) :
+    (c.image e E hE hl).image e.symm E.symm (by simp [hE]) hk = c := by
+  induction c with | mk D
+  rw [image_levelEquivalenceClass, image_levelEquivalenceClass, DirectedDiagram.image_symm_image]
+
+/-- At cutoffs covering one another, transporting an order-`k` class back to its original
+coordinates and forward again recovers it. -/
+@[simp]
+theorem image_image_symm (hl : E.degreeMap.modulus k ≤ l) (hk : E.symm.degreeMap.modulus l ≤ k)
+    (c : LevelEquivalenceClass (d := d') h' H' k) :
+    (c.image e.symm E.symm (by simp [hE]) hk).image e E hE hl = c := by
+  induction c with | mk D
+  rw [image_levelEquivalenceClass, image_levelEquivalenceClass, DirectedDiagram.image_image_symm]
+
 /-- Consistency at a source order covering the cutoff modulus passes to the transported class. -/
 theorem IsConsistent.image (hl : E.degreeMap.modulus k ≤ l)
     {c : LevelEquivalenceClass (d := d) h H l} (hc : c.IsConsistent) :
@@ -606,6 +645,16 @@ theorem IsConsistent.image (hl : E.degreeMap.modulus k ≤ l)
   induction c with | mk D
   rw [image_levelEquivalenceClass, isConsistent_levelEquivalenceClass]
   exact (isConsistent_levelEquivalenceClass.mp hc).image e E hE hl
+
+/-- At cutoffs covering one another, a transported class is consistent exactly when the original
+class is. -/
+theorem isConsistent_image_iff_of_modulus_le (hl : E.degreeMap.modulus k ≤ l)
+    (hk : E.symm.degreeMap.modulus l ≤ k) {c : LevelEquivalenceClass (d := d) h H l} :
+    (c.image e E hE hl).IsConsistent ↔ c.IsConsistent := by
+  induction c with | mk D
+  rw [image_levelEquivalenceClass, isConsistent_levelEquivalenceClass,
+    isConsistent_levelEquivalenceClass,
+    DirectedDiagram.isLevelConsistent_image_iff_of_modulus_le e E hE hl hk]
 
 end LevelEquivalenceClass
 

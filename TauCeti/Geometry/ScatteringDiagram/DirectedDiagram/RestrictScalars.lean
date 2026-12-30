@@ -151,6 +151,7 @@ theorem levelPathProduct_restrictScalars_eq (k : ℕ)
 variable {D}
 
 /-- Restriction of scalars preserves and reflects consistency at every order. -/
+@[simp]
 theorem isLevelConsistent_restrictScalars_iff {k : ℕ} :
     (D.restrictScalars K).IsLevelConsistent k ↔ D.IsLevelConsistent k := by
   rw [isLevelConsistent_iff, isLevelConsistent_iff]
@@ -161,11 +162,13 @@ theorem isLevelConsistent_restrictScalars_iff {k : ℕ} :
   · rw [levelPathProduct_restrictScalars_eq, levelPathProduct_restrictScalars_eq, hD]
 
 /-- Restriction of scalars preserves and reflects consistency. -/
+@[simp]
 theorem isConsistent_restrictScalars_iff : (D.restrictScalars K).IsConsistent ↔ D.IsConsistent :=
   (isConsistent_iff _).trans <| (forall_congr' fun _ => isLevelConsistent_restrictScalars_iff).trans
     (isConsistent_iff _).symm
 
 /-- Restriction of scalars preserves and reflects order-`k` equivalence. -/
+@[simp]
 theorem levelEquivalent_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
     {k : ℕ} :
     (D.restrictScalars K).LevelEquivalent (E.restrictScalars K) k ↔ D.LevelEquivalent E k := by
@@ -178,11 +181,13 @@ theorem levelEquivalent_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d
     exact congrArg _ (hDE _ _ (by simpa [Function.comp_def] using hpq))
 
 /-- Restriction of scalars preserves and reflects equivalence. -/
+@[simp]
 theorem equivalent_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ} :
     (D.restrictScalars K).Equivalent (E.restrictScalars K) ↔ D.Equivalent E := by
   simp only [equivalent_iff, levelEquivalent_restrictScalars_iff]
 
 /-- Restriction of scalars preserves and reflects finite-order transport equivalence. -/
+@[simp]
 theorem levelTransportEquiv_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
     {k : ℕ} :
     (D.restrictScalars K).LevelTransportEquiv (E.restrictScalars K) k ↔
@@ -191,11 +196,13 @@ theorem levelTransportEquiv_restrictScalars_iff {κ : Type*} {E : DirectedDiagra
     isLevelConsistent_restrictScalars_iff, levelEquivalent_restrictScalars_iff]
 
 /-- Restriction of scalars preserves and reflects transport equivalence. -/
+@[simp]
 theorem transportEquiv_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ} :
     (D.restrictScalars K).TransportEquiv (E.restrictScalars K) ↔ D.TransportEquiv E := by
   simp only [transportEquiv_iff, levelTransportEquiv_restrictScalars_iff]
 
 /-- Restriction of scalars preserves and reflects outgoing completions. -/
+@[simp]
 theorem isOutgoingCompletion_restrictScalars_iff {κ : Type*}
     {E : DirectedDiagram (d := d) h H (ι ⊕ κ)} :
     (D.restrictScalars K).IsOutgoingCompletion (E.restrictScalars K) ↔

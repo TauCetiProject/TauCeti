@@ -25,15 +25,17 @@ the target (`DirectedDiagram.IsLevelConsistent.of_embedding`). In particular, ad
 with no active walls at order `k` preserves consistency at order `k`
 (`DirectedDiagram.IsLevelConsistent.sum`).
 
-The active walls may also be embedded in any finite wall family whose other members carry identity
-labels: the path product is then computed there with a masked label family
+The active walls may also be embedded in any finite wall family, whatever labels its other members
+carry: the path product is then computed there with the masked label family that replaces the labels
+outside the range of the embedding by the identity
 (`DirectedDiagram.levelPathProduct_eq_wallPathProduct_subsetLabel`). This compares diagrams with
 different active walls inside one common family.
 
 Conversely, consistency at a cutoff can be tested on loops that also avoid finitely many extra
 codimension-one convex polyhedra, regarded as walls with identity labels
 (`DirectedDiagram.isLevelConsistent_iff_levelPathProduct_restrictPrefunctor_eq_one`). This lets
-the loops of a consistency argument be chosen generic with respect to auxiliary cells.
+the loops of a consistency argument be chosen generic with respect to auxiliary cells. In
+particular, consistency passes to every lower order (`DirectedDiagram.IsLevelConsistent.of_le`).
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Restriction.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -217,6 +219,23 @@ theorem isLevelConsistent_iff_levelPathProduct_restrictPrefunctor_eq_one {κ : T
   refine (D.isLevelConsistent_iff k).mpr fun y₁ y₂ P₁ P₂ => ?_
   rw [levelPathProduct_def, levelPathProduct_def]
   exact hres.wallPathProduct_eq P₁ P₂
+
+/-- A diagram consistent at order `l` is consistent at every lower order. -/
+theorem IsLevelConsistent.of_le {D : DirectedDiagram (d := d) h H ι} {k l : ℕ} (hkl : k ≤ l)
+    (hD : D.IsLevelConsistent l) : D.IsLevelConsistent k := by
+  refine (D.isLevelConsistent_iff_levelPathProduct_restrictPrefunctor_eq_one (D.levelSupport l)
+    (fun j => (D.wall j).isConvexPolyhedron) (fun j => (D.wall j).finrank_direction_add_one)
+    k).mpr fun y P => ?_
+  -- The loop also avoids the walls active at order `l`, so its product is a truncation of `1`.
+  let Q := (WallComplement.restrictPrefunctor (Sum.elim (D.levelSupport k) (D.levelSupport l))
+    Sum.inr).mapPath P
+  have hQ := D.truncationMap_levelPathProduct hkl Q
+  rw [(D.isLevelConsistent_iff_levelPathProduct_eq_one l).mp hD _ Q, map_one] at hQ
+  exact (levelPathProduct_eq_of_map_vertices_eq rfl _ _ <|
+    (WallComplement.vertices_restrictPrefunctor _ Sum.inl P).trans <|
+      ((WallComplement.vertices_restrictPrefunctor (D.levelSupport l)
+        (Set.inclusion (D.active_mono hkl)) Q).trans
+        (WallComplement.vertices_restrictPrefunctor _ Sum.inr P)).symm).trans hQ.symm
 
 /-- **Path products in a common wall family.** Let `e` embed the active walls of `D` at order `k`
 in a finite wall family `W`, preserving supports, projected labels, and normal characters up to

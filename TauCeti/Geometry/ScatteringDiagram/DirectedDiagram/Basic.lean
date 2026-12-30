@@ -425,7 +425,7 @@ theorem levelPathProduct_eq_of_map_vertices_eq {A B : DirectedDiagram (d := d) h
 
 /-- Two coincident endpoints can be moved off any finite family of proper affine spans
 while preserving both finite-order transports. -/
-theorem exists_levelTransportShift {κ μ : Type*} [Finite κ]
+private theorem exists_levelTransportShift {κ μ : Type*} [Finite κ]
     (W : κ → Set V) (hne : ∀ j, affineSpan ℝ (W j) ≠ ⊤)
     (F : DirectedDiagram (d := d) h H μ)
     (k : ℕ) (x : WallComplement (D.levelSupport k)) (x' : WallComplement (F.levelSupport k))
