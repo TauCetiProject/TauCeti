@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.ContDiff.Bilinear.Jet

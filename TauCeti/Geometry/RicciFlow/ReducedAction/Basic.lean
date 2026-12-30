@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.MovingMetric
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.LocalExtr.Basic

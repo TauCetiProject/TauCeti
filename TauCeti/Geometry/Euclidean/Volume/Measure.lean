@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
-public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace

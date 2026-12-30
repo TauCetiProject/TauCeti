@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sectional
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic

@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Covolume
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.SuccessiveMinima
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-import TauCeti.Geometry.Euclidean.Volume.UnitBall
+import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 
 /-!
 # Minkowski's theorems on the minima of a positive definite lattice

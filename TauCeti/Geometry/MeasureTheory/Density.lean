@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
-public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.Order.LiminfLimsup

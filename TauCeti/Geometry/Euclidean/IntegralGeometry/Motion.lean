@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Rotation
-public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 public import TauCeti.Topology.Algebra.Group.Shear
 
 /-!

@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.ScalarAverage
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Family
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 import Mathlib.Analysis.Calculus.ContDiff.Operations

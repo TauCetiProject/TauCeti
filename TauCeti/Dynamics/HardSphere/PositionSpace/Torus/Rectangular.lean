@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.TwoZTimesZ
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Torus
-import TauCeti.Geometry.Euclidean.Volume.UnitBall
+import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 
 /-!
 # The lattice torus of `2ℤ × ℤ`

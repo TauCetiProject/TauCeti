@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic

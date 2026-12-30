@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.ReducedAction.Coercivity
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 public import Mathlib.Data.EReal.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Real.Sqrt
@@ -183,6 +183,15 @@ theorem reducedDistance_congr
       reducedDistance_eq_iInf_of_pos_of_subset ht.1 ht.2]
     exact congrArg (fun A : Set ℝ ↦ ⨅ a : A, ((a.val / (2 * Real.sqrt τ) : ℝ) : EReal)) heq
   · simp only [reducedDistance, ite_eq_right ht]
+
+/-- Restricting the allowed time domain to the backward slab leaves the reduced distance
+unchanged when the original domain contains that slab. -/
+theorem reducedDistance_Icc_eq_of_subset {τ : ℝ} (hslab : Icc (T - τ) T ⊆ S) :
+    reducedDistance I g (Icc (T - τ) T) T p q τ = reducedDistance I g S T p q τ := by
+  rcases lt_or_ge 0 τ with hτ | hτ
+  · rw [reducedDistance_eq_iInf_of_pos_of_subset hτ Subset.rfl,
+      reducedDistance_eq_iInf_of_pos_of_subset hτ hslab]
+  · simp only [reducedDistance_eq_top_of_nonpos hτ]
 
 /-- An admissible path supplies an action value. -/
 theorem IsReducedActionPath.action_mem (hα : IsReducedActionPath I g T b p q α) :
@@ -540,10 +549,12 @@ local instance isContinuousRiemannianBundle_reducedGeometryDistance :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
 
 /-- A complete reference extended metric yields an admissible curve with constant reference
-speed between endpoints at finite distance. -/
+speed between endpoints at finite distance when the evolving metric and scalar curvature
+are jointly continuous on the closed slab. -/
 theorem exists_isReducedActionPath_norm_curveVelocity_eq
-    (hb : 0 < b) (hpq : edist p q < ⊤) {S : Set ℝ} (hg : IsSmoothMetricFamilyOn g S)
-    (hslab : Icc (T - b ^ 2) T ⊆ S) :
+    (hb : 0 < b) (hpq : edist p q < ⊤) (hg : IsContinuousMetricFamilyOn g (Icc (T - b ^ 2) T))
+    (hscalar : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2)
+      (Icc (T - b ^ 2) T ×ˢ univ)) :
     ∃ α : ℝ → M, IsReducedActionPath I g T b p q α ∧
       ∀ s : ℝ, ‖curveVelocity I α s‖ = (edist p q).toReal / b := by
   obtain ⟨α, hα0, hαb, hα, hn⟩ :=
@@ -551,14 +562,15 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
   refine ⟨α, ?_, by simpa only [sub_zero] using hn⟩
   simpa only [hα0, hαb] using isReducedActionPath_of_contMDiffAt (S := Icc (T - b ^ 2) T)
     hb.le subset_rfl
-    (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s))
-    (hg.mono hslab).isContinuousMetricFamilyOn (continuousOn_scalarCurvature_Icc g (hg.mono hslab))
+    (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s)) hg hscalar
 
 /-- For endpoints at finite reference distance `d`, scalar curvature at most `K` and kinetic
-metric at most `A` times the reference metric on the backward slab give the upper bound
-`A d² / (4τ) + Kτ / 3` for reduced distance. -/
+metric at most `A` times the reference metric at interior times give the upper bound
+`A d² / (4τ) + Kτ / 3` for reduced distance. The metric and scalar curvature are jointly
+continuous on the closed backward slab. -/
 theorem reducedDistance_le_of_kinetic_comparison {τ K A : ℝ} (hτ : 0 < τ) (hpq : edist p q < ⊤)
-    {S : Set ℝ} (hg : IsSmoothMetricFamilyOn g S)
+    {S : Set ℝ} (hg : IsContinuousMetricFamilyOn g (Icc (T - τ) T))
+    (hscalar : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2) (Icc (T - τ) T ×ˢ univ))
     (hslab : Icc (T - τ) T ⊆ S)
     (hR : ∀ s ∈ Ioo 0 (Real.sqrt τ), ∀ x : M, (g (T - s ^ 2)).scalarCurvature x ≤ K)
     (hkin : ∀ s ∈ Ioo 0 (Real.sqrt τ), ∀ x : M, ∀ v : TangentSpace I x,
@@ -568,8 +580,8 @@ theorem reducedDistance_le_of_kinetic_comparison {τ K A : ℝ} (hτ : 0 < τ) (
   set b := Real.sqrt τ
   have hb : 0 < b := Real.sqrt_pos.mpr hτ
   have hsq : b ^ 2 = τ := Real.sq_sqrt hτ.le
-  obtain ⟨α, hα, hnorm⟩ := exists_isReducedActionPath_norm_curveVelocity_eq
-    hb hpq hg (by simpa only [hsq] using hslab)
+  obtain ⟨α, hα, hnorm⟩ := exists_isReducedActionPath_norm_curveVelocity_eq hb hpq
+    (by simpa only [hsq] using hg) (by simpa only [hsq] using hscalar)
   let B : ℝ := A * ((edist p q).toReal / b) ^ 2 / 2
   have hpoly : IntervalIntegrable (fun s : ℝ ↦ (2 * K) * s ^ 2) volume 0 b :=
     (intervalIntegral.intervalIntegrable_pow 2).const_mul _
@@ -611,7 +623,9 @@ theorem reducedDistance_eq_edist_toReal_sq_div_of_static {τ : ℝ} (hτ : 0 < �
   have hRs := Real.forall_Ioo_sub_sq_of_forall_Icc hR
   have hkin' := Real.forall_Ioo_sub_sq_of_forall_Icc hkin
   apply le_antisymm
-  · have hu := reducedDistance_le_of_kinetic_comparison hτ hpq hg hslab
+  · have hgs := hg.mono hslab
+    have hu := reducedDistance_le_of_kinetic_comparison hτ hpq hgs.isContinuousMetricFamilyOn
+      (continuousOn_scalarCurvature_Icc g hgs) hslab
       (fun s hs x ↦ (hRs s hs x).le)
       (fun s hs x v ↦ ((hkin' s hs x v).trans (one_mul _).symm).le)
     simpa only [one_mul, zero_mul, zero_div, add_zero] using hu
@@ -647,7 +661,9 @@ theorem tendsto_four_mul_reducedDistance_of_kinetic_comparison {K : ℝ}
     have hRs := Real.forall_Ioo_sub_sq_of_forall_Icc hRτ
     have hl := le_reducedDistance_of_kinetic_comparison (p := p) (q := q) hτ hQτ hslabτ
       (fun s hs x ↦ (abs_le.mp (hRs s hs x)).1) (fun s hs x v ↦ (hkinτ s hs x v).1)
-    have hu := reducedDistance_le_of_kinetic_comparison hτ hpq hg hslabτ
+    have hgs := hg.mono hslabτ
+    have hu := reducedDistance_le_of_kinetic_comparison hτ hpq hgs.isContinuousMetricFamilyOn
+      (continuousOn_scalarCurvature_Icc g hgs) hslabτ
       (fun s hs x ↦ (abs_le.mp (hRs s hs x)).2) (fun s hs x v ↦ (hkinτ s hs x v).2)
     have hmul : 0 < 4 * τ := mul_pos (by norm_num) hτ
     have hl' := EReal.toReal_le_toReal hl (EReal.coe_ne_bot _)

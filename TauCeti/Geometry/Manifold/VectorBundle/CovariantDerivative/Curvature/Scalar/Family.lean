@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 import TauCeti.Analysis.Calculus.ContDiff.Bilinear.Jet
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet.Regularity

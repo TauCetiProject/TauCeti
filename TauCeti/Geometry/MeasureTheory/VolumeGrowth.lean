@@ -37,6 +37,8 @@ sets as `R → ∞`, so that tangent cones at infinity can be extracted.
 * `MeasureTheory.Measure.HasEuclideanVolumeGrowth.measure_lt_top_of_isBounded`: a measure with
   Euclidean volume growth is finite on bounded sets, in particular on compact sets
   (`MeasureTheory.Measure.HasEuclideanVolumeGrowth.isFiniteMeasureOnCompacts`).
+* `MeasureTheory.Measure.hasEuclideanVolumeGrowth_of_isFiniteMeasure`: a finite measure has
+  Euclidean volume growth in every dimension.
 * `MeasureTheory.Measure.exists_forall_measure_ball_le_iff`: there is `Λ < ∞` with
   `μ (B_R(x₀)) ≤ Λ Rᵏ` for every radius `R` exactly when `μ` has Euclidean volume growth and finite
   upper density `Θ^{*k}(μ, x₀)` at `x₀`; and every such `Λ` is at least
@@ -253,6 +255,19 @@ theorem HasDensityAtTop.hasEuclideanVolumeGrowth (h : μ.HasDensityAtTop k x θ)
     μ.HasEuclideanVolumeGrowth k :=
   (hasEuclideanVolumeGrowth_iff x).2 (h.upperDensityAtTop_eq ▸ hθ.lt_top)
 
+/-- A finite measure has Euclidean volume growth in every dimension, since for radii at least one
+the density ratio is bounded by the total mass divided by the unit ball volume. -/
+theorem hasEuclideanVolumeGrowth_of_isFiniteMeasure (μ : Measure X) [IsFiniteMeasure μ] (k : ℕ) :
+    μ.HasEuclideanVolumeGrowth k := by
+  intro x
+  refine lt_of_le_of_lt ?_ (ENNReal.div_lt_top (measure_ne_top μ univ) (unitBallVolume_ne_zero k))
+  rw [upperDensityAtTop_def]
+  apply limsup_le_of_le (by isBoundedDefault)
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with r hr
+  rw [densityRatio_eq_measure_ball_div]
+  have hpow : 1 ≤ ENNReal.ofReal r ^ k := one_le_pow₀ (by simpa using ENNReal.ofReal_le_ofReal hr)
+  exact ENNReal.div_le_div (measure_mono (subset_univ _)) (le_mul_of_one_le_right' hpow)
+
 theorem HasEuclideanVolumeGrowth.mono (h : ν.HasEuclideanVolumeGrowth k) (hμν : μ ≤ ν) :
     μ.HasEuclideanVolumeGrowth k := fun x ↦
   (upperDensityAtTop_mono hμν k x).trans_lt (h x)
@@ -364,6 +379,25 @@ theorem exists_forall_measure_ball_le_iff (x : X) :
     rw [ENNReal.coe_toNNReal hcω,
       ENNReal.mul_div_cancel_right (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)]
     exact hcR R
+
+/-- For a measure with Euclidean volume growth, a finite small-ball ratio at one center bounds
+the measure of all positive-radius balls about that center by a fixed multiple of the radius
+to the dimension. -/
+theorem HasEuclideanVolumeGrowth.exists_measure_ball_le_mul_pow_of_tendsto
+    (hμ : μ.HasEuclideanVolumeGrowth k) (x : X) {ω : ℝ≥0∞} (hω : ω ≠ ⊤)
+    (hlim : Tendsto (fun r : ℝ ↦ μ (ball x r) / ENNReal.ofReal r ^ k) (𝓝[>] 0) (𝓝 ω)) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ r > 0, μ (ball x r) ≤ C * ENNReal.ofReal r ^ k := by
+  have hωk := unitBallVolume_ne_zero k
+  have hfinite : ω / unitBallVolume k < ⊤ := ENNReal.div_lt_top hω hωk
+  have hd : μ.HasDensity k x (ω / unitBallVolume k) := by
+    rw [hasDensity_iff]
+    refine (ENNReal.Tendsto.div_const hlim (Or.inr hωk)).congr fun r ↦ ?_
+    rw [densityRatio_eq_measure_ball_div, div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv,
+      ENNReal.mul_inv (Or.inl hωk) (Or.inl (unitBallVolume_ne_top k)), mul_assoc, mul_comm _
+        (unitBallVolume k)⁻¹]
+  obtain ⟨C, hC⟩ := (exists_forall_measure_ball_le_iff x).2
+    ⟨hμ, hd.upperDensity_eq ▸ hfinite⟩
+  exact ⟨C, ENNReal.coe_ne_top, fun r _ ↦ hC r⟩
 
 end PseudoMetricSpace
 

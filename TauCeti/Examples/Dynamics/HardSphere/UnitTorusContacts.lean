@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.HardSphere.Configurations.Packing
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Normal
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus.Norm
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Euclidean.Volume.UnitBall
+import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 
 /-!
 # Examples: hard-core sets, contacts and packing on the unit torus
