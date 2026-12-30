@@ -71,7 +71,8 @@ smooth forms.
 * `TauCeti.SmoothAlmostComplexStructure.delBarType_mpullbackTypeEquiv`,
   `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangePullbackEquiv`: pullback along
   a pseudoholomorphic diffeomorphism commutes with `∂bar` on type forms and identifies the
-  cohomology of `∂bar` in each bidegree.
+  subquotients `ker ∂bar / (ker ∂bar ∩ range ∂bar)` in each bidegree; when `∂bar² = 0`, for
+  instance when `N_J = 0`, these are the cohomology groups of `∂bar`.
 * `TauCeti.SmoothAlmostComplexStructure.del_del_eq_zero_of_nijenhuis_eq_zero`,
   `TauCeti.SmoothAlmostComplexStructure.delBar_delBar_eq_zero_of_nijenhuis_eq_zero`,
   `TauCeti.SmoothAlmostComplexStructure.del_delBar_add_delBar_del_of_nijenhuis_eq_zero`:
@@ -346,8 +347,9 @@ theorem map_range_delBarType_mpullbackTypeEquiv (p q : ℕ) :
   LinearMap.map_range_eq_range_of_comp_eq _ (mpullbackTypeEquiv Φ hJ p q).surjective
     (LinearMap.ext (J.delBarType_mpullbackTypeEquiv Φ hJ p q))
 
-/-- Pullback along a pseudoholomorphic diffeomorphism identifies the cohomology of `∂bar` in
-bidegree `(p, q + 1)`. -/
+/-- Pullback along a pseudoholomorphic diffeomorphism identifies the subquotients
+`ker ∂bar / (ker ∂bar ∩ range ∂bar)` in bidegree `(p, q + 1)`. When `∂bar² = 0`, for instance
+when `N_J = 0`, the range lies in the kernel and these are the cohomology groups of `∂bar`. -/
 noncomputable def kerDelBarTypeQuotientRangePullbackEquiv (p q : ℕ) :
     (LinearMap.ker (J'.delBarType (F := F) p (q + 1))).Subquotient
         (LinearMap.range (J'.delBarType (F := F) p q)) ≃ₗ[ℂ]
@@ -364,8 +366,9 @@ local instance kerDelBarTypeAddCommGroup (p q : ℕ) :
     AddCommGroup (LinearMap.ker (J.delBarType (F := F) p q)) :=
   Submodule.addCommGroup (R := ℂ) _
 
-/-- The identification of `∂bar`-cohomology along a pseudoholomorphic diffeomorphism sends the
-class of a closed form to the class of its pullback. -/
+/-- The identification of the subquotients `ker ∂bar / (ker ∂bar ∩ range ∂bar)` along a
+pseudoholomorphic diffeomorphism sends the class of a closed form to the class of its
+pullback. -/
 @[simp]
 theorem kerDelBarTypeQuotientRangePullbackEquiv_mk (p q : ℕ)
     (φ : LinearMap.ker (J'.delBarType (F := F) p (q + 1))) :
