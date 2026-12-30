@@ -23,8 +23,10 @@ For `b ∉ {0, -1, …}`, `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. For all complex `a
 
 `𝐌(a, b, z) ∼ e^z z^{a - b} / Γ(a) ∑ (1 - a)ₛ (b - a)ₛ / s! z^{-s}`
 
-as `z → ∞` in the sector `|ph z| ≤ π/2 - δ` (DLMF 13.7.1). For `0 < re a < re b` this is Watson's
-lemma for Euler's integral, reflected in `t ↦ 1 - t`. The normalized function
+as `z → ∞` in the sector `|ph z| ≤ π/2 - δ`.
+This extends the positive-axis expansion of DLMF 13.7.1 for `a ∉ {0, -1, …}` to the sector
+and to all `a`. For `0 < re a < re b` it follows from Watson's lemma for Euler's integral,
+reflected in `t ↦ 1 - t`. The normalized function
 `f(a, b) = e^{-z} z^{b - a} 𝐌(a, b, z)` satisfies the contiguous relations
 
 `f(a, b - 1) = f(a, b) + z⁻¹ ((b - 1) f(a, b) - (b - a) f(a, b + 1))`,
@@ -34,8 +36,9 @@ which extend the expansion first to all `b` and then to all `a`. In the second r
 coefficients `1/Γ(a)` cancel.
 
 If `a` is a nonpositive integer, then `1/Γ(a) = 0`, all coefficients vanish, and the expansion only
-says that the polynomial `𝐌(a, b, z)` is smaller than every term. The equivalence with the leading
-term (DLMF 13.2.23) needs `a ∉ {0, -1, …}`: for `a = -1`, `b = 1` the function is `1 - z`.
+says that the polynomial `𝐌(a, b, z)` is `O(e^z z^{a - b - N})` for every `N`. The equivalence
+with the leading term (DLMF 13.2.23) needs `a ∉ {0, -1, …}`.
+For `a = -1`, `b = 1` the function is `1 - z`.
 
 ## Main results
 
@@ -220,8 +223,8 @@ private theorem hasAsymptoticExpansion_kummerLargeFun (a b : ℂ) {δ : ℝ} (h�
 
 /-! ### The expansion -/
 
-/-- **The large-argument expansion of Kummer's function** (DLMF 13.7.1, regularized): for all
-complex `a`, `b` and every `δ > 0`,
+/-- **The large-argument expansion of Kummer's function** (extending DLMF 13.7.1 to a sector)
+for all complex `a`, `b` and every `δ > 0`,
 `𝐌(a, b, z) ∼ e^z z^{a - b} / Γ(a) ∑ (1 - a)ₛ (b - a)ₛ / s! z^{-s}` as `z → ∞` in
 `|ph z| ≤ π/2 - δ`, with principal powers. If `a` is a nonpositive integer, all coefficients vanish
 and the statement is that the polynomial `𝐌(a, b, z)` is `O(e^z z^{a - b - N})` for every `N`. -/
@@ -256,8 +259,8 @@ theorem hasAsymptoticExpansion_regularizedHGFun_singleton_ofReal (a b : ℂ) :
   (hasAsymptoticExpansion_regularizedHGFun_singleton a b (half_pos Real.pi_pos)).comp_tendsto
     (by simpa only [sub_self] using tendsto_ofReal_atTop_cobounded_sector le_rfl)
 
-/-- **The remainder in the large-argument expansion of Kummer's function** (DLMF 13.7.1,
-regularized): `𝐌(a, b, z) = e^z z^{a - b} / Γ(a) ∑_{s < N} (1 - a)ₛ (b - a)ₛ / s! z^{-s}
+/-- **The remainder in the large-argument expansion of Kummer's function** (extending DLMF 13.7.1
+to a sector): `𝐌(a, b, z) = e^z z^{a - b} / Γ(a) ∑_{s < N} (1 - a)ₛ (b - a)ₛ / s! z^{-s}
 + O(e^z z^{a - b - N})` as `z → ∞` in `|ph z| ≤ π/2 - δ`, for all complex `a`, `b` and every `N`.
 For `b ∉ {0, -1, …}`, multiplication by `Γ(b)` gives the statement for `M(a, b, z)`. -/
 theorem isBigO_regularizedHGFun_singleton_sub_sum (a b : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :

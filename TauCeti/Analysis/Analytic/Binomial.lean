@@ -55,6 +55,11 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
+* `Complex.isBigO_cpow_mul_one_add_mul_cpow_sub_sum` — the remainder of
+  `t^(a - 1) (1 + j t)^c` after `N` terms is `O(‖t‖^(Re a + N - 1))` as `t → 0` through nonzero
+  complex values.
+* `Complex.isBigO_cpow_mul_one_sub_cpow_sub_sum` — the positive real specialization with
+  `j = -1` and Pochhammer coefficients.
 * `Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le` — the remainder of the series of
   `(1 + u) ^ c` after `N` terms is at most `C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re)`, with one
   constant `C` for all `u` in a sector `|arg u| ≤ π - δ`, also beyond the disc of convergence.
@@ -394,34 +399,49 @@ theorem hasSum_ringChoose_mul_pow (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
   simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
     smul_eq_mul] using h
 
+/-- For complex `a`, `c` and `j`, subtracting the first `N` terms
+`(c choose k) j^k t^(a + k - 1)` from `t^(a - 1) (1 + j t)^c` leaves a remainder of order
+`O(‖t‖^(Re a + N - 1))` as `t → 0` through nonzero complex values. -/
+theorem isBigO_cpow_mul_one_add_mul_cpow_sub_sum (a c j : ℂ) (N : ℕ) :
+    (fun t : ℂ ↦ t ^ (a - 1) * (1 + j * t) ^ c -
+        ∑ k ∈ Finset.range N, Ring.choose c k * j ^ k * t ^ (a + k - 1))
+      =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ ((a + N).re - 1) := by
+  have ha : (fun t : ℂ ↦ t ^ (a - 1)) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
+    simpa using isBigO_cpow_rpow (l := 𝓝[≠] 0) (f := fun t : ℂ ↦ t) (g := fun _ ↦ a - 1)
+      isBoundedUnder_const
+  have hj : Tendsto (fun t : ℂ ↦ j * t) (𝓝[≠] 0) (𝓝 0) := by
+    simpa using ((tendsto_id'.2 nhdsWithin_le_nhds).const_mul j :
+      Tendsto (fun t : ℂ ↦ j * t) (𝓝[≠] 0) (𝓝 (j * 0)))
+  have hN : (fun t : ℂ ↦ (j * t) ^ N) =O[𝓝[≠] 0] fun t ↦ t ^ N :=
+    (Asymptotics.isBigO_const_mul_self (j ^ N) _ _).congr_left fun t ↦ (mul_pow j t N).symm
+  have h := ((TauCeti.isBigO_one_add_cpow_sub_sum c N).comp_tendsto hj).trans hN
+  refine (ha.mul h.norm_right).congr' ?_ ?_ <;>
+    filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
+  · simp only [Function.comp_apply, mul_sub, Finset.mul_sum]
+    refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
+    rw [add_sub_right_comm, cpow_add _ _ ht, cpow_natCast, mul_pow]
+    ring
+  · rw [norm_pow, add_re, natCast_re, add_sub_right_comm,
+      Real.rpow_add_natCast (norm_ne_zero_iff.2 ht)]
+
 open scoped Nat in
-/-- The binomial expansion of `(1 - t)^β` weighted by `t^(α - 1)` as `t → 0⁺`. -/
+/-- For complex `α` and `β`, the remainder of `t^(α - 1) (1 - t)^β` after the first `N` terms
+`(-β)ₛ / s! t^(α + s - 1)` is `O(t^(Re α + N - 1))` as `t → 0⁺`. -/
 theorem isBigO_cpow_mul_one_sub_cpow_sub_sum (α β : ℂ) (N : ℕ) :
     (fun t : ℝ => (t : ℂ) ^ (α - 1) * (1 - (t : ℂ)) ^ β -
         ∑ s ∈ Finset.range N, (ascPochhammer ℂ s).eval (-β) / s ! * (t : ℂ) ^ (α + s - 1))
       =O[𝓝[>] 0] fun t => t ^ ((α + N).re - 1) := by
-  have h0 : Tendsto (fun t : ℝ => -(t : ℂ)) (𝓝[>] 0) (𝓝 0) := by
-    have h : Tendsto (fun t : ℝ => -(t : ℂ)) (𝓝 0) (𝓝 (-((0 : ℝ) : ℂ))) :=
-      (continuous_ofReal.neg).tendsto 0
-    simpa using h.mono_left nhdsWithin_le_nhds
-  have hpow : (fun t : ℝ => (t : ℂ) ^ (α - 1)) =O[𝓝[>] 0] fun t => t ^ (α.re - 1) := by
-    simpa using (TauCeti.isTheta_ofReal_cpow_rpow (l := 𝓝[>] 0) self_mem_nhdsWithin
-      (α - 1)).isBigO
-  refine (hpow.mul
-    ((TauCeti.isBigO_one_add_cpow_sub_sum β N).comp_tendsto h0).norm_right).congr' ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-    simp only [Function.comp_apply, ← sub_eq_add_neg, mul_sub, Finset.mul_sum]
-    refine congrArg _ (Finset.sum_congr rfl fun s _ => ?_)
+  have h0 : Tendsto ofReal (𝓝[>] 0) (𝓝[≠] 0) := by
+    simpa using tendsto_ofReal_nhdsGT_nhdsNE 0
+  refine ((isBigO_cpow_mul_one_add_mul_cpow_sub_sum α β (-1) N).comp_tendsto h0).congr' ?_ ?_
+  · filter_upwards with t
+    simp only [Function.comp_apply, neg_one_mul, ← sub_eq_add_neg]
+    refine congrArg _ (Finset.sum_congr rfl fun s _ ↦ ?_)
     have hs : (s ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 s.factorial_ne_zero
-    rw [show α + s - 1 = α - 1 + s by ring, cpow_add _ _ ht0, cpow_natCast, neg_pow,
-      ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow]
+    rw [← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow]
     field_simp
   · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    simp only [Function.comp_apply, norm_pow, norm_neg, norm_real, Real.norm_of_nonneg ht.le,
-      add_re, natCast_re]
-    rw [← Real.rpow_natCast, ← Real.rpow_add ht]
-    ring_nf
+    simp only [Function.comp_apply, norm_real, Real.norm_of_nonneg ht.le]
 
 /-- **The binomial remainder on a sector.** For `δ > 0`, the remainder of the binomial series of
 `(1 + u)^c` after `N` terms is at most a constant times `|u|^N (1 + |u|)^{max 0 (Re c)}`, for all
