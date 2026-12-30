@@ -394,13 +394,11 @@ theorem relDimAt_ofSheafMap_yoneda_map (h : W ⟶ T) [LocallyOfFiniteType h] (w 
     (relDimAt (X := (ofScheme W).toSchPseudofunctor) (Y := (ofScheme T).toSchPseudofunctor)
       (ofSheafMap (Scheme.fppfTopology.yoneda.map h)) (schemeEquivPointSet W w) : WithBot ℕ∞) =
         h.fiberDimAt w := by
-  have hid : RepresentableProperty Spaces.IsEtaleSpace (𝟙 (ofScheme W).toSchPseudofunctor) :=
-    .of_isEquivalence_of_respectsIso
-      (fun _ ↦ .id ⟨_, 𝟙 _, .of_isIso _⟩) _
   rw [← pointSetOfHom_id]
   exact (fiberDimAt_eq_relDimAt_of_comp_eq
     ((representableProperty_ofSheafMap_yoneda_map_iff h).2
-      (Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff.2 ‹_›)) hid
+      (Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff.2 ‹_›))
+    (representableProperty_isEtaleSpace_of_isEquivalence _)
     (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (λ_ _)) w).symm
 
 /-- A morphism of schemes smooth of relative dimension `n` has relative dimension `n` at every point
@@ -437,34 +435,6 @@ theorem relDimAt_fst (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
   rw [pointSetOfHom_eq_of_iso (α_ _ _ _ ≪≫
     whiskerLeftIso ψ (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g f z) ≪≫
       (α_ _ _ _).symm)] at h₃
-  exact_mod_cast h₃
-
-/-- **Relative dimension of a base change**, written as the second projection: the relative
-dimension of `X ×_Y Y' ⟶ Y'` at a point is that of `f : X ⟶ Y` at its image in `X`. -/
-theorem relDimAt_snd (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f) (g : Z ⟶ Y)
-    (r : pointSet (twoFiberProduct.{u + 1, u} f g)) :
-    relDimAt (twoFiberProduct.snd.{u + 1, u} f g) r =
-      relDimAt f (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g) r) := by
-  have hf' := hf.baseChange_snd g
-  obtain ⟨T, z, W, h, ψ, w, hψ, e, rfl⟩ :=
-    exists_isEtaleSpace_twoFiberProduct hf'.isRepresentableBySpaces r
-  -- Replace `X ×_Y Y'` by `Y' ×_Y X`.
-  let σ := twoFiberProduct.swap.{u + 1, u} f g
-  let G := twoFiberProduct.mapRight.{u + 1, u} z σ (twoFiberProduct.swapCompFst.{u + 1, u} f g).symm
-  have hG : (ψ ≫ G) ≫ twoFiberProduct.fst.{u + 1, u} z _ =
-      ofSheafMap (Scheme.fppfTopology.yoneda.map h) := by
-    rw [← e]
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-      whiskerLeftIso ψ (twoFiberProduct.mapRightCompFst.{u + 1, u} z σ _))
-  have h₁ := fiberDimAt_eq_relDimAt hf' hψ e w
-  have h₂ := fiberDimAt_eq_relDimAt (hf.baseChange g) (hψ.comp_of_isEquivalence G) hG w
-  have h₃ := h₁.symm.trans h₂
-  rw [relDimAt_fst hf, pointSetMap_pointSetOfHom, pointSetOfHom_eq_of_iso (whiskerRightIso
-    (α_ _ _ _ ≪≫ whiskerLeftIso ψ (twoFiberProduct.mapRightCompSnd.{u + 1, u} z σ _)) _ ≪≫
-      α_ _ _ _ ≪≫ whiskerLeftIso ψ (α_ _ _ _ ≪≫
-        whiskerLeftIso _ (twoFiberProduct.swapCompSnd.{u + 1, u} f g)) ≪≫
-          (α_ _ _ _).symm)] at h₃
-  rw [pointSetMap_pointSetOfHom]
   exact_mod_cast h₃
 
 /-- An étale morphism has relative dimension zero. -/
@@ -590,6 +560,19 @@ theorem relDimAt_comp_of_isEtaleSpace (hf : RepresentableProperty Spaces.IsEtale
     relDimAt (f ≫ g) p = relDimAt g (pointSetMap f p) := by
   rw [relDimAt_comp (hf.of_le fun _ _ _ h ↦ h.smoothSpace) hg,
     relDimAt_eq_zero_of_isEtaleSpace hf, zero_add]
+
+/-- **Relative dimension of a base change**, written as the second projection: the relative
+dimension of `X ×_Y Y' ⟶ Y'` at a point is that of `f : X ⟶ Y` at its image in `X`. -/
+theorem relDimAt_snd (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f) (g : Z ⟶ Y)
+    (r : pointSet (twoFiberProduct.{u + 1, u} f g)) :
+    relDimAt (twoFiberProduct.snd.{u + 1, u} f g) r =
+      relDimAt f (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g) r) := by
+  -- Replace `X ×_Y Y'` by `Y' ×_Y X`.
+  rw [← relDimAt_eq_of_iso (twoFiberProduct.swapCompFst.{u + 1, u} f g),
+    relDimAt_comp_of_isEtaleSpace (representableProperty_isEtaleSpace_of_isEquivalence _)
+      (hf.baseChange g), relDimAt_fst hf,
+    ← pointSetMap_eq_of_iso (twoFiberProduct.swapCompSnd.{u + 1, u} f g), pointSetMap_comp,
+    Function.comp_apply]
 
 /-- The relative dimension of a smooth morphism `f : X ⟶ Y` representable by algebraic spaces is
 locally constant on `|X|`. -/

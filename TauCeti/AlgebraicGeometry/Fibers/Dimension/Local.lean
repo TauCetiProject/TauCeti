@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 
@@ -81,6 +80,15 @@ theorem fiberDimAt_eq_topologicalKrullDimAt_preimage (f : X ⟶ Y) (x : X) :
     f.fiberDimAt x = topologicalKrullDimAt (f ⁻¹' {f x}) ⟨x, rfl⟩ := by
   rw [topologicalKrullDimAt_of_isHomeomorph _ (f.fiberHomeo (f x)).symm.isHomeomorph,
     topologicalKrullDimAt_fiber, fiberι_fiberHomeo_symm]
+
+/-- If the target of `f` has only one point, for instance if it is the spectrum of a field, the
+local fibre dimension of `f` at `x` is the local dimension of the source at `x`. -/
+theorem fiberDimAt_eq_topologicalKrullDimAt_of_subsingleton [Subsingleton Y] (f : X ⟶ Y) (x : X) :
+    f.fiberDimAt x = topologicalKrullDimAt X x := by
+  have huniv : f ⁻¹' {f x} = Set.univ := Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _
+  have h : IsOpen (f ⁻¹' {f x}) := huniv ▸ isOpen_univ
+  rw [fiberDimAt_eq_topologicalKrullDimAt_preimage]
+  exact h.isOpenEmbedding_subtypeVal.topologicalKrullDimAt_eq ⟨x, rfl⟩
 
 /-- Precomposition by a morphism inducing an open embedding on points preserves local fibre
 dimension. -/

@@ -51,6 +51,8 @@ private lemma eq_comp_of_comp_eq_id {D : Type*} [Category* D] {a b c : D} {l : a
 
 variable {α α' : F ⟶ H} (ε : α ≅ α') (β : G ⟶ H)
 
+-- The body is exposed because the statements of `mapLeft_app_obj_iso_hom` and of the component
+-- lemmas below compare morphisms whose sources and targets agree only after unfolding `mapLeft`.
 /-- The map of 2-fibre products induced by an isomorphism `ε : α ≅ α'` of left legs. It is the
 identity on both factors, and composes the structure isomorphism with the inverse of `ε`
 (`mapLeft_app_obj_iso_hom`). It is `mapRight` for the 2-fibre products with interchanged factors. -/
@@ -76,33 +78,64 @@ lemma mapLeft_app_obj_iso_hom (X : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduc
   -- The comparison 2-cell `μ` of `mapRight` at the image of `x` under the first `swap`.
   let μ := mapRightSquareIso β (𝟙 F) (ε ≪≫ (λ_ α').symm)
   let y := ((swap α β).app X).toFunctor.obj x
+  -- By definition, the structure isomorphism of `y` is the inverse of that of `x`, the components
+  -- of a composite 2-cell are the composites of the components, and those of `λ_ α'` are
+  -- identities.
   have hμ : (μ.hom.as.app X).toNatTrans.app y =
       x.iso.inv ≫ (ε.hom.as.app X).toNatTrans.app x.fst :=
     (mapRightSquareIso_hom_app β (𝟙 F) (ε ≪≫ (λ_ α').symm) X y).trans
       (congrArg (x.iso.inv ≫ ·) (Category.comp_id ((ε.hom.as.app X).toNatTrans.app x.fst)))
-  have hμ' : (μ.inv.as.app X).toNatTrans.app y ≫ (μ.hom.as.app X).toNatTrans.app y = 𝟙 _ :=
-    congrArg (fun m ↦ (m.as.app X).toNatTrans.app y) μ.inv_hom_id
-  have hε : (ε.hom.as.app X).toNatTrans.app x.fst ≫ (ε.inv.as.app X).toNatTrans.app x.fst = 𝟙 _ :=
-    congrArg (fun m ↦ (m.as.app X).toNatTrans.app x.fst) ε.hom_inv_id
-  -- The second `swap` replaces `μ` by its inverse, by definition.
-  change (μ.inv.as.app X).toNatTrans.app y = _
-  exact eq_comp_of_comp_eq_id (hμ ▸ hμ') hε x.iso.inv_hom_id
+  -- The second `swap` inverts the structure isomorphism of the image of `y`, by definition.
+  exact (mapRight_app_obj_iso_inv β (𝟙 F) (ε ≪≫ (λ_ α').symm) X y).trans <|
+    eq_comp_of_comp_eq_id
+      (hμ ▸ Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app μ X y)
+      (Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app ε X x.fst) x.iso.inv_hom_id
 
 /-- The components of `mapLeftCompFst` are identities. -/
-private lemma mapLeftCompFst_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+@[simp]
+lemma mapLeftCompFst_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
     (x : (twoFiberProduct α β).obj X) :
     ((mapLeftCompFst ε β).hom.as.app X).toNatTrans.app x = 𝟙 x.fst := by
-  -- All the 2-isomorphisms composed in `mapLeftCompFst` have identity components, by definition.
-  change 𝟙 x.fst ≫ (𝟙 x.fst ≫ 𝟙 x.fst ≫ 𝟙 x.fst ≫ 𝟙 x.fst) ≫ 𝟙 x.fst = 𝟙 x.fst
+  let y := ((swap α β).app X).toFunctor.obj x
+  have h : ((mapRightCompSnd β (𝟙 F) (ε ≪≫ (λ_ α').symm)).hom.as.app X).toNatTrans.app y =
+      𝟙 x.fst :=
+    mapRightCompSnd_hom_as_app_toNatTrans_app β (𝟙 F) _ X y
+  -- The other 2-isomorphisms composed in `mapLeftCompFst` have identity components, by definition.
+  refine (congrArg (fun m : x.fst ⟶ x.fst ↦
+    𝟙 x.fst ≫ (𝟙 x.fst ≫ 𝟙 x.fst ≫ m ≫ 𝟙 x.fst) ≫ 𝟙 x.fst) h).trans ?_
   simp only [Category.comp_id]
 
+/-- The components of the inverse of `mapLeftCompFst` are identities. -/
+@[simp]
+lemma mapLeftCompFst_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β).obj X) :
+    ((mapLeftCompFst ε β).inv.as.app X).toNatTrans.app x = 𝟙 x.fst := by
+  have h := Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app (mapLeftCompFst ε β) X x
+  rw [mapLeftCompFst_hom_as_app_toNatTrans_app] at h
+  exact (Category.id_comp _).symm.trans h
+
 /-- The components of `mapLeftCompSnd` are identities. -/
-private lemma mapLeftCompSnd_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+@[simp]
+lemma mapLeftCompSnd_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
     (x : (twoFiberProduct α β).obj X) :
     ((mapLeftCompSnd ε β).hom.as.app X).toNatTrans.app x = 𝟙 x.snd := by
+  let y := ((swap α β).app X).toFunctor.obj x
+  have h : ((mapRightCompFst β (𝟙 F) (ε ≪≫ (λ_ α').symm)).hom.as.app X).toNatTrans.app y =
+      𝟙 x.snd :=
+    mapRightCompFst_hom_as_app_toNatTrans_app β (𝟙 F) _ X y
   -- As for `mapLeftCompFst_hom_as_app_toNatTrans_app`.
-  change 𝟙 x.snd ≫ (𝟙 x.snd ≫ 𝟙 x.snd ≫ 𝟙 x.snd) ≫ 𝟙 x.snd = 𝟙 x.snd
+  refine (congrArg (fun m : x.snd ⟶ x.snd ↦
+    𝟙 x.snd ≫ (𝟙 x.snd ≫ 𝟙 x.snd ≫ m) ≫ 𝟙 x.snd) h).trans ?_
   simp only [Category.comp_id]
+
+/-- The components of the inverse of `mapLeftCompSnd` are identities. -/
+@[simp]
+lemma mapLeftCompSnd_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β).obj X) :
+    ((mapLeftCompSnd ε β).inv.as.app X).toNatTrans.app x = 𝟙 x.snd := by
+  have h := Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app (mapLeftCompSnd ε β) X x
+  rw [mapLeftCompSnd_hom_as_app_toNatTrans_app] at h
+  exact (Category.id_comp _).symm.trans h
 
 instance isEquivalence_mapLeft_app (X : LocallyDiscrete Cᵒᵖ) :
     ((mapLeft ε β).app X).toFunctor.IsEquivalence := by
@@ -195,14 +228,12 @@ theorem exists_nonempty_comp_mapLeft_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ two
       (sectionIso_inv_as_app_toNatTrans_app s₁ a₁ X k)).trans (Category.assoc _ _ _)
   have ha : (z₁.app X).toFunctor.map ((a₁.hom.as.app X).toNatTrans.app k) ≫
       (z₁.app X).toFunctor.map ((a₁.inv.as.app X).toNatTrans.app k) = 𝟙 _ := by
-    rw [← Functor.map_comp]
-    exact (congrArg (z₁.app X).toFunctor.map (congrArg (fun m ↦ (m.as.app X).toNatTrans.app k)
-      a₁.hom_inv_id)).trans (Functor.map_id _ _)
+    rw [← Functor.map_comp, Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app,
+      Functor.map_id]
   have hc : (β.app X).toFunctor.map ((c.inv.as.app X).toNatTrans.app k) ≫
       (β.app X).toFunctor.map ((c.hom.as.app X).toNatTrans.app k) = 𝟙 _ := by
-    rw [← Functor.map_comp]
-    exact (congrArg (β.app X).toFunctor.map (congrArg (fun m ↦ (m.as.app X).toNatTrans.app k)
-      c.inv_hom_id)).trans (Functor.map_id _ _)
+    rw [← Functor.map_comp, Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app,
+      Functor.map_id]
   have key := comp_eq_of_naturality
     ((ε.inv.as.app X).toNatTrans.naturality ((a₁.hom.as.app X).toNatTrans.app k)).symm hε ha
     (Iso.inv_hom_id ((s₁.app X).toFunctor.obj k).iso) hc

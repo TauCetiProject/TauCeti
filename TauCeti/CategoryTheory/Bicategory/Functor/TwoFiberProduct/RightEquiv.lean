@@ -35,21 +35,65 @@ triangle on the right. -/
 def mapRightSquareIso : fst α β' ≫ α ≅ (snd α β' ≫ κ) ≫ β :=
   iso α β' ≪≫ whiskerLeftIso (snd α β') e ≪≫ (α_ _ _ _).symm
 
+-- The body is exposed because the statements of `mapRight_app_obj_iso_hom` and of the component
+-- lemmas below compare morphisms whose sources and targets agree only after unfolding `mapRight`.
 /-- Change the right factor of the 2-fibre product using an invertible triangle. -/
 @[expose]
 def mapRight : twoFiberProduct α β' ⟶ twoFiberProduct α β :=
   lift α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
 /-- The left projection is preserved by the comparison. -/
-@[expose]
 def mapRightCompFst : mapRight α κ e ≫ fst α β ≅ fst α β' :=
   liftCompFst α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
 /-- The right projection of the comparison is the original right projection followed by
 the chosen map of right-hand factors. -/
-@[expose]
 def mapRightCompSnd : mapRight α κ e ≫ snd α β ≅ snd α β' ≫ κ :=
   liftCompSnd α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
+
+/-- The structure isomorphism of the image of `x` under the comparison is the component at `x` of
+the pasted 2-cell. -/
+lemma mapRight_app_obj_iso_hom (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α β').obj U) :
+    (((mapRight α κ e).app U).toFunctor.obj x).iso.hom =
+      ((mapRightSquareIso α κ e).hom.as.app U).toNatTrans.app x :=
+  (rfl)
+
+/-- The inverse of the structure isomorphism of the image of `x` under the comparison is the
+component at `x` of the inverse of the pasted 2-cell. -/
+lemma mapRight_app_obj_iso_inv (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α β').obj U) :
+    (((mapRight α κ e).app U).toFunctor.obj x).iso.inv =
+      ((mapRightSquareIso α κ e).inv.as.app U).toNatTrans.app x :=
+  (rfl)
+
+/-- The components of `mapRightCompFst` are identities. -/
+@[simp]
+lemma mapRightCompFst_hom_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β').obj U) :
+    ((mapRightCompFst α κ e).hom.as.app U).toNatTrans.app x = 𝟙 x.fst :=
+  (rfl)
+
+/-- The components of the inverse of `mapRightCompFst` are identities. -/
+@[simp]
+lemma mapRightCompFst_inv_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β').obj U) :
+    ((mapRightCompFst α κ e).inv.as.app U).toNatTrans.app x = 𝟙 x.fst :=
+  (rfl)
+
+/-- The components of `mapRightCompSnd` are identities. -/
+@[simp]
+lemma mapRightCompSnd_hom_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β').obj U) :
+    ((mapRightCompSnd α κ e).hom.as.app U).toNatTrans.app x =
+      𝟙 ((κ.app U).toFunctor.obj x.snd) :=
+  (rfl)
+
+/-- The components of the inverse of `mapRightCompSnd` are identities. -/
+@[simp]
+lemma mapRightCompSnd_inv_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β').obj U) :
+    ((mapRightCompSnd α κ e).inv.as.app U).toNatTrans.app x =
+      𝟙 ((κ.app U).toFunctor.obj x.snd) :=
+  (rfl)
 
 /-- On each fibre, the comparison 2-cell pastes the original structure isomorphism with the
 component of the invertible triangle. -/

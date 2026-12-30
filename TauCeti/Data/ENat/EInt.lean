@@ -21,6 +21,8 @@ take values in `EInt = WithBot (WithTop ℤ)`. This file embeds the first type i
 
 * `ENat.WithBot.toEInt`: the embedding `WithBot ℕ∞ → EInt`.
 * `ENat.WithBot.toEInt_add`, `ENat.WithBot.toEInt_le_toEInt`: it preserves sums and the order.
+* `ENat.WithBot.coe_add_intCast_natCast`: adding a natural number commutes with the coercion of
+  `ℤ ∪ {∞}` to the extended integers.
 * `ENat.WithBot.toEInt_iSup`: it preserves suprema.
 -/
 
@@ -44,6 +46,11 @@ theorem toEInt_top : toEInt ⊤ = ⊤ := (rfl)
 @[simp]
 theorem toEInt_natCast (n : ℕ) : toEInt n = ((n : ℤ) : EInt) := (rfl)
 
+/-- On natural numbers the embedding is the composite of the coercions to `ℤ`, `ℤ ∪ {∞}` and the
+extended integers. -/
+theorem toEInt_natCast_eq_coe_coe (n : ℕ) :
+    toEInt n = (((n : ℤ) : WithTop ℤ) : EInt) := (rfl)
+
 /-- On extended natural numbers the embedding is the map `ℕ∞ → ℤ ∪ {∞}`. -/
 @[simp]
 theorem toEInt_coe_enat (n : ℕ∞) :
@@ -60,22 +67,13 @@ theorem toEInt_ofNat (n : ℕ) [n.AtLeastTwo] : toEInt ofNat(n) = ofNat(n) := (r
 
 @[simp]
 theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e := by
-  induction d using WithBot.recBotCoe with
-  | bot => rfl
-  | coe d =>
-    induction e using WithBot.recBotCoe with
-    | bot => rfl
-    | coe e =>
-      induction d using ENat.recTopCoe with
-      | top => rfl
-      | coe d =>
-        induction e using ENat.recTopCoe with
-        | top => rfl
-        | coe e =>
-          have h : toEInt ((d + e : ℕ) : WithBot ℕ∞) = toEInt d + toEInt e := by
-            rw [toEInt_natCast, toEInt_natCast, toEInt_natCast, Nat.cast_add]
-            norm_cast
-          exact_mod_cast h
+  simp_rw [toEInt_def]
+  exact WithBot.map_add (Nat.castAddMonoidHom ℤ).withTopMap d e
+
+/-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
+theorem coe_add_intCast_natCast (d : WithTop ℤ) (n : ℕ) :
+    ((d + ((n : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt) = (d : EInt) + toEInt n := by
+  rw [toEInt_natCast_eq_coe_coe, WithBot.coe_add]
 
 @[simp]
 theorem toEInt_le_toEInt {d e : WithBot ℕ∞} : toEInt d ≤ toEInt e ↔ d ≤ e :=

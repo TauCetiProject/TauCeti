@@ -79,17 +79,6 @@ private def IsDimAt (p : X.pointSet) (d : WithTop ℤ) : Prop :=
       toEInt (topologicalKrullDimAt U u) =
         ((d + ((relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt)
 
-private theorem add_intCast_right_cancel {d d' : WithTop ℤ} {n : ℤ}
-    (h : d + (n : WithTop ℤ) = d' + (n : WithTop ℤ)) : d = d' :=
-  WithTop.add_right_cancel WithTop.coe_ne_top h
-
-/-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
-private theorem coe_add_natCast (d : WithTop ℤ) (n : ℕ) :
-    ((d + ((n : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt) = (d : EInt) + toEInt n := by
-  rw [toEInt_natCast]
-  -- `WithBotTop.coe` is the composite of the coercions to `WithTop ℤ` and `EInt` by definition.
-  exact WithBot.coe_add d _
-
 /-- The local dimension of a scheme is an extended natural number, so subtracting an integer from it
 makes sense in `ℤ ∪ {∞}`. -/
 private theorem exists_eq_add (u : U) (n : ℕ) : ∃ d : WithTop ℤ,
@@ -100,12 +89,11 @@ private theorem exists_eq_add (u : U) (n : ℕ) : ∃ d : WithTop ℤ,
   | bot => simp at h
   | coe e =>
     induction e using ENat.recTopCoe with
-    | top => exact ⟨⊤, by rw [top_add]; exact toEInt_top⟩
+    | top => exact ⟨⊤, by rw [WithBot.coe_top, toEInt_top, top_add, WithBot.coe_top]⟩
     | coe m =>
       refine ⟨((m - n : ℤ) : WithTop ℤ), ?_⟩
-      -- As in `coe_add_natCast`, `WithBotTop.coe` is a composite of coercions.
-      rw [← WithTop.coe_add, sub_add_cancel]
-      exact toEInt_natCast m
+      rw [← WithTop.coe_add, sub_add_cancel, ← toEInt_natCast_eq_coe_coe]
+      norm_cast
 
 /-- **Independence of the smooth chart** (Stacks, Lemma 100.12.1 (0AFM)): on an étale chart `W` of
 `U ×_X V`, both corrected dimensions become the dimension of `W` minus the sum of the two relative
@@ -137,9 +125,9 @@ private theorem IsDimAt.unique {p : X.pointSet} {d d' : WithTop ℤ} (hd : IsDim
     whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} a b)), hs,
     pointSetOfHom_ofSheafMap_yoneda_map, hsw, htw] at h₂
   have h := congrArg toEInt (h₁.symm.trans h₂)
-  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_natCast, ← coe_add_natCast, WithBot.coe_inj,
-    add_right_comm] at h
-  exact add_intCast_right_cancel (add_intCast_right_cancel h)
+  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_intCast_natCast, ← coe_add_intCast_natCast,
+    WithBot.coe_inj, add_right_comm] at h
+  exact WithTop.add_right_cancel WithTop.coe_ne_top (WithTop.add_right_cancel WithTop.coe_ne_top h)
 
 open Classical in
 /-- The *dimension* `dim_p X ∈ ℤ ∪ {∞}` of `X` at a point `p ∈ |X|` (Stacks, Definition 100.12.2
@@ -177,7 +165,7 @@ theorem dimAt_eq_sub [IsLocallyNoetherian U] {a : (ofScheme U).toSchPseudofuncto
     (hn : topologicalKrullDimAt U u = n) :
     dimAt X (pointSetOfHom a u) = ((n - relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) :=
   IsDimAt.dimAt_eq ⟨U, a, u, ha, ‹_›, rfl, by
-    rw [hn, ← WithTop.coe_add, sub_add_cancel]; exact toEInt_natCast n⟩
+    rw [hn, ← WithTop.coe_add, sub_add_cancel, toEInt_natCast_eq_coe_coe]⟩
 
 /-- If `U` has infinite dimension at `u`, then `X` has infinite dimension at the image of `u` under
 a smooth morphism `h_U ⟶ X`. -/
@@ -233,9 +221,9 @@ theorem dimAt_eq_add_relDimAt_of_pointSetOfHom_eq [IsLocallyNoetherian V]
       relDimAt_snd hb', pointSetMap_pointSetOfHom, hh, pointSetOfHom_ofSheafMap_yoneda_map, hhw]
   have h₁ := dimAt_add_relDimAt hc w
   rw [h.topologicalKrullDimAt_eq_add_fiberDimAt, hhw, toEInt_add, ← dimAt_add_relDimAt hb v, hv,
-    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_natCast, WithBot.coe_inj,
+    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_intCast_natCast, WithBot.coe_inj,
     add_right_comm] at h₁
-  exact add_intCast_right_cancel h₁
+  exact WithTop.add_right_cancel WithTop.coe_ne_top h₁
 
 /-- **Dimension along a smooth morphism** to a stack with a smooth atlas by a locally Noetherian
 scheme: the dimension of `X` at `p` is that of `Y` at the image of `p` plus the relative dimension
@@ -269,14 +257,8 @@ theorem dimAt_ne_top {K : Type u} [Field K] (g : U ⟶ Spec (.of K)) [LocallyOfF
     {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : RepresentableProperty Spaces.SmoothSpace a)
     (u : U) : dimAt X (pointSetOfHom a u) ≠ ⊤ := by
   have : IsLocallyNoetherian U := LocallyOfFiniteType.isLocallyNoetherian g
-  -- Over a field the local fibre dimension of `g` is the local dimension of `U`.
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, topologicalKrullDimAt U u = n := by
-    obtain ⟨n, hn⟩ := g.exists_fiberDimAt_eq_natCast u
-    refine ⟨n, .trans ?_ hn⟩
-    rw [g.fiberDimAt_eq_topologicalKrullDimAt_preimage]
-    have h : g ⁻¹' {g u} = Set.univ := Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _
-    exact ((h ▸ isOpen_univ : IsOpen (g ⁻¹' {g u})).isOpenEmbedding_subtypeVal
-      |>.topologicalKrullDimAt_eq ⟨u, rfl⟩).symm
+  obtain ⟨n, hn⟩ := g.exists_fiberDimAt_eq_natCast u
+  rw [g.fiberDimAt_eq_topologicalKrullDimAt_of_subsingleton] at hn
   rw [dimAt_eq_sub ha hn]
   exact WithTop.coe_ne_top
 

@@ -127,9 +127,7 @@ theorem smoothLocus_comp_le_preimage_smoothLocus [Flat p] [LocallyOfFinitePresen
   -- the image `V` of the smooth locus `W` is open, and `W ⟶ V` is flat and surjective
   let V : X.Opens := ⟨p '' W, p.isOpenMap _ W.isOpen⟩
   have hWV : W ≤ p ⁻¹ᵁ V := Set.subset_preimage_image p W
-  have : Surjective (p.resLE V W hWV) := ⟨by
-    rintro ⟨_, x, hx, rfl⟩
-    exact ⟨⟨x, hx⟩, Subtype.ext (p.coe_resLE_apply hWV ⟨x, hx⟩)⟩⟩
+  have : Surjective (p.resLE V W hWV) := p.surjective_resLE_of_subset_image hWV subset_rfl
   have : Smooth (p.resLE V W hWV ≫ V.ι ≫ f) := by
     rw [resLE_comp_ι_assoc]
     infer_instance

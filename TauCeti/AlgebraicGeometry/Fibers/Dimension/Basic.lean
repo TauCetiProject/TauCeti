@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
+import TauCeti.Data.ENat.Lattice
 import TauCeti.Topology.Sober
 
 /-!
@@ -39,6 +40,8 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
   `Spec A` inside `V(I)` is the height of its image in `A ⧸ I`.
 * `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`: the codimension of a point in its
   fibre over `Spec R` is the height of its image in `S ⧸ q S`.
+* `AlgebraicGeometry.Scheme.Hom.iSup_eq_iSup_add_iSup_fiber`: a supremum over `X` of values
+  `b (f x) + c x` as a supremum over `Y` of suprema over the fibres.
 * `AlgebraicGeometry.Scheme.Hom.coheight_preimage_eq_zero_iff_isFiberGenericPoint`: a point has
   codimension zero in its fibre exactly when it is a generic point of its fibre.
 * `Scheme.Hom.topologicalKrullDim_closure_singleton_asFiber_of_isFiberGenericPoint`:
@@ -120,6 +123,29 @@ namespace AlgebraicGeometry.Scheme.Hom
 open TauCeti TauCeti.AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
+
+/-- Let `a`, `b` and `c` be functions on `X`, on `Y` and on the fibres of `f : X ⟶ Y`, with
+`a x = b (f x) + c x` for all `x`. Then the supremum of `a` is the supremum over the points `y` of
+`b y` plus the supremum of `c` over the fibre of `y`. Empty fibres contribute bottom. -/
+theorem iSup_eq_iSup_add_iSup_fiber (f : X ⟶ Y) {a : X → ℕ∞} {b : Y → ℕ∞} {c : ∀ y, f.fiber y → ℕ∞}
+    (h : ∀ x, a x = b (f x) + c (f x) (f.asFiber x)) :
+    ⨆ x, (a x : WithBot ℕ∞) = ⨆ y, ((b y : WithBot ℕ∞) + ⨆ z, (c y z : WithBot ℕ∞)) := by
+  simp_rw [WithBot.add_iSup_enat, ← WithBot.coe_add]
+  apply le_antisymm
+  · exact iSup_le fun x ↦ le_iSup_of_le (f x) (le_iSup_of_le (f.asFiber x) (by rw [h x]))
+  · refine iSup_le fun y ↦ iSup_le fun z ↦ ?_
+    obtain ⟨⟨x, hxy⟩, rfl⟩ := (f.fiberHomeo y).symm.surjective z
+    obtain rfl : f x = y := hxy
+    exact le_iSup_of_le x (by rw [h x, asFiber])
+
+/-- In `iSup_eq_iSup_add_iSup_fiber`, if `c` has supremum `d` on every fibre, then the supremum of
+`a` is that of `b` plus `d`. -/
+theorem iSup_eq_iSup_add_of_iSup_fiber_eq (f : X ⟶ Y) {a : X → ℕ∞} {b : Y → ℕ∞}
+    {c : ∀ y, f.fiber y → ℕ∞} (h : ∀ x, a x = b (f x) + c (f x) (f.asFiber x)) {d : WithBot ℕ∞}
+    (hd : ∀ y, ⨆ z, (c y z : WithBot ℕ∞) = d) :
+    ⨆ x, (a x : WithBot ℕ∞) = (⨆ y, (b y : WithBot ℕ∞)) + d := by
+  rw [f.iSup_eq_iSup_add_iSup_fiber h, add_comm _ d, WithBot.add_iSup_enat]
+  simp_rw [hd, add_comm d]
 
 /-- The coheight of a point in the topological fibre equals its coheight in the
 scheme-theoretic fibre. -/
