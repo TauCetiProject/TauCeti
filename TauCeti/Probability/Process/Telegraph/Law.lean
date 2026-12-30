@@ -87,7 +87,7 @@ private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n,
   have havoid {d : ℝ} (hd : d ≠ 0) (n : ℕ) :=
     ae_telegraph_sum_notMem hT hindep n (hlaw n) hnull hd t
   apply measure_eq_zero_iff_ae_notMem.mpr
-  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw,
+  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl,
     ae_all_iff.mpr (havoid hc), ae_all_iff.mpr (havoid (neg_ne_zero.mpr hc)), hσ]
     with ω hω hp hm hs
   rintro ⟨hmem, hfirst⟩
@@ -178,9 +178,8 @@ theorem exists_map_telegraphPosition_eq (hindep : iIndepFun T P)
   let U (n : ℕ) := (hT n).mk (T n)
   have he (n : ℕ) : T n =ᵐ[P] U n := (hT n).ae_eq_mk
   have hs := hσm.ae_eq_mk
-  have hpos : telegraphPosition c σ T t =ᵐ[P] telegraphPosition c (hσm.mk σ) U t := by
-    filter_upwards [renewalCountNat_congr_ae he, hs] with ω hn hsign
-    simp only [telegraphPosition_def, telegraphVelocity_def, hn, hsign]
+  have hpos : telegraphPosition c σ T t =ᵐ[P] telegraphPosition c (hσm.mk σ) U t :=
+    (telegraphPosition_congr_ae he hs c).mono fun _ h ↦ h t
   have hmass (s : ℝ) : P.real {ω | σ ω = s} = P.real {ω | hσm.mk σ ω = s} :=
     measureReal_congr (hs.preimage {s})
   rw [Measure.map_congr hpos, hmass 1, hmass (-1)]

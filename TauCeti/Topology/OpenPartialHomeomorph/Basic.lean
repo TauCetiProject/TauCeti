@@ -34,6 +34,8 @@ or target are also sent to locally closed subsets of the ambient space.
 
 ## Main statements
 
+* `OpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff`: a neighbourhood in coordinates
+  whose image under the inverse chart avoids a closed set.
 * `OpenPartialHomeomorph.isClosed_image_symm_of_isCompact`: the inverse of an open partial
   homeomorphism from a Hausdorff space maps compact subsets of its target to closed sets.
 * `OpenPartialHomeomorph.isClosed_image_of_closure_subset_target`: the image of a closed subset
@@ -53,9 +55,8 @@ or target are also sent to locally closed subsets of the ambient space.
 * `OpenPartialHomeomorph.imageCompact`: the compact image of a compact subset of the source.
 * `OpenPartialHomeomorph.isOpenEmbedding_domRestrict`: its restriction to an open subset of the
   source is an open embedding.
-* `OpenPartialHomeomorph.exists_isOpenEmbedding_range_eq`: its inverse, on the image of an open
-  subset `U` of the source, is an open embedding of an open subset of the target space with range
-  `U`.
+* `OpenPartialHomeomorph.exists_isOpenEmbedding_range_eq`: the image of an open subset `U` of the
+  source is open, and the inverse restricts to an open embedding of this image with range `U`.
 * `Topology.IsOpenEmbedding.of_continuousOn_inverse`: a continuous map with a continuous inverse
   on an open set containing its range is an open embedding, being an open partial homeomorphism
   with source the whole space.
@@ -74,6 +75,19 @@ theorem isOpen_snd_image_source_inter {Z : Type*} [TopologicalSpace Z]
     IsOpen ((Prod.snd ∘ φ) '' (φ.source ∩ s)) := by
   rw [Set.image_comp]
   exact isOpenMap_snd _ (φ.isOpen_image_source_inter hs)
+
+/-- Suppose `z` maps `s` into the target of `e` over the interior of `N`, with `γ = e.symm ∘ z`
+on `s`. If `γ '' s` avoids a closed set `R`, then `z '' s` has an open neighbourhood in the
+target that `e.symm` maps into `N` away from `R`. -/
+theorem exists_isOpen_image_symm_subset_sdiff {ι : Type*} (z : ι → Y) (s : Set ι)
+    {γ : ι → X} {N R : Set X} (hR : IsClosed R) (hdisj : Disjoint (γ '' s) R)
+    (hz : Set.MapsTo z s (e.target ∩ e.symm ⁻¹' interior N))
+    (hγ : Set.EqOn γ (e.symm ∘ z) s) :
+    ∃ V : Set Y, IsOpen V ∧ Set.MapsTo z s V ∧ V ⊆ e.target ∧ e.symm '' V ⊆ N \ R :=
+  ⟨e.target ∩ e.symm ⁻¹' (interior N \ R),
+    e.isOpen_inter_preimage_symm (isOpen_interior.sdiff hR),
+    fun a ha ↦ ⟨(hz ha).1, (hz ha).2, Set.disjoint_left.1 hdisj ⟨a, ha, hγ ha⟩⟩,
+    Set.inter_subset_left, Set.image_subset_iff.mpr fun _ hy ↦ ⟨interior_subset hy.2.1, hy.2.2⟩⟩
 
 /-- The image under `e.symm` of a compact subset of `e.target` is closed when the source space
 is Hausdorff. -/
@@ -160,15 +174,16 @@ theorem preimage_singleton_subset_of_eq {U : Set X} (hU : U ⊆ e.source) {j : U
     j ⁻¹' {b} ⊆ {⟨a, ha⟩} := fun x hx ↦
   Subtype.ext (e.injOn (hU x.property) (hU ha) ((hj x).symm.trans (Eq.trans hx hb.symm)))
 
-/-- The inverse of an open partial homeomorphism, on the image of an open subset `U` of its source,
-is an open embedding of an open subset of the target space with range `U`. -/
+/-- The image `Ω` under an open partial homeomorphism `e` of an open subset `U` of its source is an
+open subset of the target space, and the restriction of the inverse `e.symm` to `Ω` is an open
+embedding with range `U`. -/
 theorem exists_isOpenEmbedding_range_eq {U : Set X} (hU : IsOpen U) (hUs : U ⊆ e.source) :
-    ∃ (Ω : TopologicalSpace.Opens Y) (ι : Ω → X), Topology.IsOpenEmbedding ι ∧
-      Set.range ι = U := by
-  let h := e.homeomorphOfImageSubsetSource hUs rfl
-  refine ⟨⟨e '' U, e.isOpen_image_of_subset_source hU hUs⟩, Subtype.val ∘ h.symm,
-    hU.isOpenEmbedding_subtypeVal.comp h.symm.isOpenEmbedding, ?_⟩
-  rw [Set.range_comp, h.symm.surjective.range_eq, Set.image_univ, Subtype.range_coe]
+    ∃ Ω : TopologicalSpace.Opens Y, (Ω : Set Y) = e '' U ∧
+      Topology.IsOpenEmbedding ((Ω : Set Y).domRestrict e.symm) ∧
+      Set.range ((Ω : Set Y).domRestrict e.symm) = U :=
+  have hΩ : IsOpen (e '' U) := e.isOpen_image_of_subset_source hU hUs
+  ⟨⟨e '' U, hΩ⟩, rfl, e.symm.isOpenEmbedding_domRestrict hΩ (e.mapsTo.mono_left hUs).image_subset,
+    (Set.range_domRestrict _ _).trans (e.toPartialEquiv.symm_image_image_of_subset_source hUs)⟩
 
 /-- The compact image of a compact subset of `e.source` under `e`. -/
 def imageCompact {K : TopologicalSpace.Compacts X} (hK : (K : Set X) ⊆ e.source) :

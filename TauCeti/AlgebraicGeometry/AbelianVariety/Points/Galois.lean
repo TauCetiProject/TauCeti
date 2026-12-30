@@ -45,6 +45,7 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 * `AbelianVariety.pointRepH1Equiv`: the comparison of its degree-one continuous cohomology with
   cocycle classes for the action of `Gal(Kˢ/K)` on `A(Kˢ)`.
 * `AbelianVariety.KerCoeff`: the discrete `G_L`-module `A(Lˢ)[φ]`.
+* `AbelianVariety.kerCoeffMap`: the map `A(Lˢ)[φ] → A'(Lˢ)[φ']` of a commutative square.
 
 ## Main results
 
@@ -72,7 +73,7 @@ open scoped Hom
 
 universe u
 
-variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
+variable {K : Type u} [Field K] (A : AbelianVariety K) {B C A' B' A'' B'' : AbelianVariety K}
   (L : Type u) [Field L] [Algebra K L] {M N : Type u} [Field M] [Algebra K M]
   [Field N] [Algebra K N]
 
@@ -209,6 +210,14 @@ theorem pointCoeffMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
       pointCoeffEquiv_symm_pointCoeffMap, pointCoeffEquiv_symm_pointCoeffMap,
       AddMonoidHom.comp_apply]
 
+/-- A commutative square of homomorphisms of abelian varieties induces a commutative square of maps
+on points over `Lˢ`. -/
+theorem pointCoeffMap_comm {φ : A ⟶ B} {φ' : A' ⟶ B'} {α : A ⟶ A'} {β : B ⟶ B'}
+    (h : φ ≫ β = α ≫ φ') (P : A.PointCoeff L) :
+    pointCoeffMap L β (pointCoeffMap L φ P) = pointCoeffMap L φ' (pointCoeffMap L α P) := by
+  rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, h, pointCoeffMap_comp,
+    DistribMulActionHom.comp_apply]
+
 /-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
 points over `Lˢ`. -/
 @[simp]
@@ -289,6 +298,12 @@ theorem pointCoeffMap_basePointCoeff (φ : A ⟶ B) (P : A.Points L) :
   rw [basePointCoeff_apply, basePointCoeff_apply, pointCoeffMap_pointCoeffEquiv,
     Points.map_mapHom]
 
+/-- The isomorphism `A(L) ≅ H⁰(G_L, A(Lˢ))` is natural in the abelian variety. -/
+theorem pointCoeffMap_coe_basePointEquivInvariants (φ : A ⟶ B) (P : A.Points L) :
+    pointCoeffMap L φ (A.basePointEquivInvariants L P : A.PointCoeff L) =
+      B.basePointEquivInvariants L (Points.mapHom L φ P) := by
+  rw [coe_basePointEquivInvariants, coe_basePointEquivInvariants, pointCoeffMap_basePointCoeff]
+
 /-! ### Change of field -/
 
 section Tower
@@ -317,6 +332,14 @@ theorem pointCoeffEquiv_symm_pointCoeffBaseChange_left (P : A.PointCoeff L) :
     ((A.pointCoeffEquiv M).symm (A.pointCoeffBaseChange τ P)).toMul.left =
       Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ ((A.pointCoeffEquiv L).symm P).toMul.left :=
   Points.toMul_map_left (τ.restrictScalars K) _
+
+/-- **`A(Lˢ) → A(Mˢ)` is injective.** -/
+theorem pointCoeffBaseChange_injective : Function.Injective (A.pointCoeffBaseChange τ) :=
+  fun P Q hPQ ↦ by
+    obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv L).surjective P
+    obtain ⟨Q, rfl⟩ := (A.pointCoeffEquiv L).surjective Q
+    rw [pointCoeffBaseChange_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv] at hPQ
+    rw [Points.map_injective _ ((A.pointCoeffEquiv M).injective hPQ)]
 
 /-- **`A(Lˢ) → A(Mˢ)` is equivariant** along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
@@ -369,6 +392,13 @@ theorem pointCoeffBaseChange_basePointCoeff (P : A.Points L) :
     pointCoeffBaseChange_pointCoeffEquiv, Points.map_map, Points.map_map]
   refine congrArg _ (Points.map_congr (fun x ↦ ?_) P)
   exact (τ.commutes x).trans (IsScalarTower.algebraMap_apply L M (SeparableClosure M) x)
+
+/-- The isomorphism `A(L) ≅ H⁰(G_L, A(Lˢ))` is natural in the field. -/
+theorem pointCoeffBaseChange_coe_basePointEquivInvariants (P : A.Points L) :
+    A.pointCoeffBaseChange τ (A.basePointEquivInvariants L P : A.PointCoeff L) =
+      A.basePointEquivInvariants M (Points.map (IsScalarTower.toAlgHom K L M) P) := by
+  rw [coe_basePointEquivInvariants, coe_basePointEquivInvariants,
+    pointCoeffBaseChange_basePointCoeff]
 
 end Tower
 
@@ -423,6 +453,13 @@ theorem ker_pointCoeffMap_mulBy (n : ℤ) :
   rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_mulBy]
   exact (Submodule.mem_torsionBy_iff n P).symm
 
+/-- If `φ ≫ ψ = [n]`, the kernel of `φ` on `A(Lˢ)` is killed by `n`. -/
+theorem zsmul_coe_kerCoeff_eq_zero {ψ : B ⟶ A} {n : ℤ} (h : φ ≫ ψ = mulBy A n)
+    (P : KerCoeff L φ) : n • (P : A.PointCoeff L) = 0 := by
+  have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
+  rw [← pointCoeffMap_mulBy, ← h, pointCoeffMap_comp, DistribMulActionHom.comp_apply, hP,
+    map_zero]
+
 variable [Algebra L M] [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M)
 
 variable (φ) in
@@ -439,6 +476,11 @@ theorem coe_kerCoeffBaseChange (P : KerCoeff L φ) :
     (kerCoeffBaseChange φ τ P : A.PointCoeff M) = A.pointCoeffBaseChange τ P :=
   (rfl)
 
+/-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is injective. -/
+theorem kerCoeffBaseChange_injective : Function.Injective (kerCoeffBaseChange φ τ) :=
+  fun P Q hPQ ↦ Subtype.ext <| A.pointCoeffBaseChange_injective τ <| by
+    rw [← coe_kerCoeffBaseChange, ← coe_kerCoeffBaseChange, hPQ]
+
 /-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is equivariant along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
 theorem kerCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : KerCoeff L φ) :
@@ -447,13 +489,64 @@ theorem kerCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : KerCoeff L φ) 
     rw [coe_kerCoeffBaseChange, DistribMulActionHom.coe_smul_ker,
       DistribMulActionHom.coe_smul_ker, coe_kerCoeffBaseChange, pointCoeffBaseChange_smul]
 
+variable (φ) in
+/-- Precomposing the embedding with a Galois automorphism precomposes the map `A(Lˢ)[φ] → A(Mˢ)[φ]`
+with its action. -/
+theorem kerCoeffBaseChange_comp (σ : AbsoluteGaloisGroup L) (P : KerCoeff L φ) :
+    kerCoeffBaseChange φ (τ.comp σ.toAlgHom) P = kerCoeffBaseChange φ τ (σ • P) :=
+  Subtype.ext <| by
+    rw [coe_kerCoeffBaseChange, coe_kerCoeffBaseChange, DistribMulActionHom.coe_smul_ker,
+      pointCoeffBaseChange_comp]
+
 end Kernel
+
+/-! ### The maps of kernels induced by commutative squares -/
+
+section KernelMap
+
+variable {φ : A ⟶ B} {φ' : A' ⟶ B'} {φ'' : A'' ⟶ B''}
+
+variable (L) in
+/-- **The map `A(Lˢ)[φ] → A'(Lˢ)[φ']`** induced by `α : A ⟶ A'`, for a commutative square
+`φ ≫ β = α ≫ φ'` of homomorphisms of abelian varieties. -/
+def kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ') :
+    KerCoeff L φ →+[AbsoluteGaloisGroup L] KerCoeff L φ' where
+  toAddMonoidHom := ((pointCoeffMap L α : A.PointCoeff L →+ A'.PointCoeff L).comp
+    (AddSubgroup.subtype _)).codRestrict _ fun P ↦ by
+      have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
+      exact (pointCoeffMap_comm h _).symm.trans ((congrArg _ hP).trans (map_zero _))
+  map_smul' σ P := Subtype.ext (map_smul (pointCoeffMap L α) σ (P : A.PointCoeff L))
+
+/-- `kerCoeffMap L α β h` is the restriction of the map induced by `α` on `A(Lˢ)`. -/
+@[simp]
+theorem coe_kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ') (P : KerCoeff L φ) :
+    (kerCoeffMap L α β h P : A'.PointCoeff L) = pointCoeffMap L α P :=
+  (rfl)
+
+@[simp]
+theorem kerCoeffMap_id :
+    kerCoeffMap L (𝟙 A) (𝟙 B) ((Category.comp_id φ).trans (Category.id_comp φ).symm) = .id _ :=
+  DistribMulActionHom.ext fun P ↦ Subtype.ext <| by
+    rw [coe_kerCoeffMap, pointCoeffMap_id, DistribMulActionHom.id_apply,
+      DistribMulActionHom.id_apply]
+
+/-- The maps of kernels compose along composable commutative squares. -/
+theorem kerCoeffMap_kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ')
+    (α' : A' ⟶ A'') (β' : B' ⟶ B'') (h' : φ' ≫ β' = α' ≫ φ'') (P : KerCoeff L φ) :
+    kerCoeffMap L α' β' h' (kerCoeffMap L α β h P) =
+      kerCoeffMap L (α ≫ α') (β ≫ β')
+        (by rw [← Category.assoc, h, Category.assoc, h', Category.assoc]) P :=
+  Subtype.ext <| by
+    rw [coe_kerCoeffMap, coe_kerCoeffMap, coe_kerCoeffMap, pointCoeffMap_comp,
+      DistribMulActionHom.comp_apply]
+
+end KernelMap
 
 /-! ### The points as a topological representation -/
 
 /-- **The discrete Galois module `A(Kˢ)`**, as a topological representation over `ℤ` of the
 absolute Galois group of `K`, acting through the restriction of automorphisms to `Kˢ`. -/
-def pointRep (A : AbelianVariety K) : TopRep.{u} ℤ (Field.absoluteGaloisGroup K) :=
+@[expose] def pointRep (A : AbelianVariety K) : TopRep.{u} ℤ (Field.absoluteGaloisGroup K) :=
   galRepOfModule ℤ K (A.PointCoeff K)
 
 variable (A) in
@@ -484,7 +577,7 @@ instance instContinuousSMulPointRep :
 
 variable (A) in
 /-- `H¹(K, A)` as classes of continuous cocycles on `Gal(Kˢ/K)` with values in `A(Kˢ)`. -/
-def pointRepH1Equiv :
+@[expose] def pointRepH1Equiv :
     H1 (AbsoluteGaloisGroup K) (A.PointCoeff K) ≃+ continuousCohomology 1 A.pointRep :=
   galRepOfModuleH1Equiv ℤ K (A.PointCoeff K)
 

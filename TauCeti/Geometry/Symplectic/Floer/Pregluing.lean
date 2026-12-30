@@ -59,9 +59,11 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   wherever `x`, `u` and `v` do at the points it reads (`TauCeti.Floer.preglue_mem`), so
   it keeps the linear boundary conditions of strips. Its distance from `x` and the distance of its
   derivative from that of the stationary cylinder are controlled by those of `u` and `v`
-  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`), which bounds
-  the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`), so that it is bounded when
-  those of `u` and `v` are and `w_R` is `C¹` and of period one in `t`
+  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`). So the
+  pre-glued maps converge to the stationary cylinder over `x` as `R → ∞`, uniformly on the neck
+  (`TauCeti.Floer.tendstoUniformlyOn_preglue_setOf_abs_fst_le`). The estimate for the derivative
+  bounds the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`), so that it is bounded
+  when those of `u` and `v` are and `w_R` is `C¹` and of period one in `t`
   (`TauCeti.Floer.exists_forall_norm_fderiv_preglue_le`); for the
   `t`-derivative no derivative of the cutoff enters
   (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so bounds on the `t`-derivatives of `x`, `u`
@@ -279,11 +281,6 @@ theorem preglue_mem {F : Submodule ℝ V} (hx : x z.2 ∈ F) (hu : u (z + (R, 0)
     (hv : v (z - (R, 0)) ∈ F) : preglue x u v R z ∈ F :=
   F.add_mem (F.add_mem hx (F.smul_mem _ (F.sub_mem hu hx))) (F.smul_mem _ (F.sub_mem hv hx))
 
-/-- The pre-glued map at `z` reads `u` only at the translate `z + (R, 0)`. -/
-theorem preglue_apply_eq_of_apply_eq {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
-    preglue x u v R z = preglue x u' v R z := by
-  rw [preglue, preglue, h]
-
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
   rw [preglue, pregluingCutoff_of_le_neg_one hz, pregluingCutoff_of_one_le (by linarith)]
@@ -332,16 +329,27 @@ theorem fderiv_preglue_of_one_lt (hz : 1 < z.1) :
     fderiv ℝ (preglue x u v R) z = fderiv ℝ v (z - (R, 0)) := by
   rw [(preglue_eventuallyEq_of_one_lt hz).fderiv_eq, fderiv_comp_sub]
 
+/-- The pre-glued map is `Cⁿ` in the gluing parameter `R` and the point `z = (s, t)` together, when
+`x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and `v` at `z - (R, 0)`. -/
+theorem contDiffAt_uncurry_preglue {n : ℕ∞} {p : ℝ × (ℝ × ℝ)} (hx : ContDiffAt ℝ n x p.2.2)
+    (hu : ContDiffAt ℝ n u (p.2 + (p.1, 0))) (hv : ContDiffAt ℝ n v (p.2 - (p.1, 0))) :
+    ContDiffAt ℝ n (uncurry (preglue x u v)) p := by
+  have hs : ContDiff ℝ n fun p : ℝ × (ℝ × ℝ) ↦ p.2.1 := contDiff_fst.comp contDiff_snd
+  have hR : ContDiff ℝ n fun p : ℝ × (ℝ × ℝ) ↦ (p.1, (0 : ℝ)) := contDiff_fst.prodMk contDiff_const
+  have hx' : ContDiffAt ℝ n (fun p : ℝ × (ℝ × ℝ) ↦ x p.2.2) p :=
+    hx.comp p (contDiff_snd.comp contDiff_snd).contDiffAt
+  exact (hx'.add ((contDiff_pregluingCutoff.comp hs).contDiffAt.smul
+    ((hu.comp p (contDiff_snd.add hR).contDiffAt).sub hx'))).add
+    ((contDiff_pregluingCutoff.comp hs.neg).contDiffAt.smul
+      ((hv.comp p (contDiff_snd.sub hR).contDiffAt).sub hx'))
+
 /-- The pre-glued map is `Cⁿ` at `z = (s, t)` when `x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and
 `v` at `z - (R, 0)`. -/
 theorem contDiffAt_preglue {n : ℕ∞} (hx : ContDiffAt ℝ n x z.2)
     (hu : ContDiffAt ℝ n u (z + (R, 0))) (hv : ContDiffAt ℝ n v (z - (R, 0))) :
-    ContDiffAt ℝ n (preglue x u v R) z := by
-  have hx' : ContDiffAt ℝ n (fun p : ℝ × ℝ ↦ x p.2) z := hx.comp z contDiffAt_snd
-  exact (hx'.add ((contDiff_pregluingCutoff.comp contDiff_fst).contDiffAt.smul
-    ((hu.comp z (contDiffAt_id.add contDiffAt_const)).sub hx'))).add
-    ((contDiff_pregluingCutoff.comp contDiff_fst.neg).contDiffAt.smul
-      ((hv.comp z (contDiffAt_id.sub contDiffAt_const)).sub hx'))
+    ContDiffAt ℝ n (preglue x u v R) z :=
+  (contDiffAt_uncurry_preglue (p := (R, z)) hx hu hv).comp z
+    (contDiffAt_const.prodMk contDiffAt_id)
 
 /-- The pre-glued map of `Cⁿ` maps is `Cⁿ`. -/
 theorem contDiff_preglue {n : ℕ∞} (hx : ContDiff ℝ n x) (hu : ContDiff ℝ n u)
@@ -415,6 +423,26 @@ theorem norm_preglue_sub_le :
     ‖preglue x u v R z - x z.2‖ ≤ ‖u (z + (R, 0)) - x z.2‖ + ‖v (z - (R, 0)) - x z.2‖ := by
   rw [preglue_sub]
   exact norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (norm_pregluingCutoff_smul_le _ _)
+
+/-- **On the neck the pre-glued maps converge to the stationary cylinder over `x`.** If the loops of
+`u` converge uniformly to `x` as `s → ∞` and those of `v` as `s → -∞`, then the pre-glued maps
+converge to `(s, t) ↦ x(t)` as `R → ∞`, uniformly on `|s| ≤ c` for every `c`. -/
+theorem tendstoUniformlyOn_preglue_setOf_abs_fst_le
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) (c : ℝ) :
+    TendstoUniformlyOn (fun R ↦ preglue x u v R) (fun z ↦ x z.2) atTop {z | |z.1| ≤ c} := by
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hux (ε / 2) (half_pos hε))
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (Metric.tendstoUniformly_iff.1 hvx (ε / 2) (half_pos hε))
+  filter_upwards [eventually_ge_atTop (s₁ + c), eventually_ge_atTop (c - s₂)] with R hR₁ hR₂ z hz
+  obtain ⟨hz₁, hz₂⟩ := abs_le.1 hz
+  have hu := hs₁ (z.1 + R) (by linarith) z.2
+  have hv := hs₂ (z.1 - R) (by linarith) z.2
+  rw [dist_eq_norm'] at hu hv ⊢
+  refine norm_preglue_sub_le.trans_lt ?_
+  rw [show z + (R, 0) = (z.1 + R, z.2) by ext <;> simp,
+    show z - (R, 0) = (z.1 - R, z.2) by ext <;> simp]
+  linarith
 
 /-- The derivative of `p ↦ f(p + (c, 0)) - x(p.2)` at `z`, for `f` differentiable at `z + (c, 0)`
 and `x` with derivative `x'` at `z.2`. -/

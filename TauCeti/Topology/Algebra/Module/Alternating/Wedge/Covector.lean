@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.Topology.Algebra.Module.Alternating.ExteriorPowerDual
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Assoc
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -39,11 +40,14 @@ hyperplane `ker α`.
 In every degree, wedging with a nonzero covector is exact. The homotopy formula
 `ι_r (a ∧ ψ) + a ∧ ι_r ψ = a(r) ψ`
 (`ContinuousAlternatingMap.curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological`)
-shows that if `a ∧ ψ = 0` and `a(r) = 1`, then `ψ = a ∧ ι_r ψ`
-(`ContinuousAlternatingMap.pairedWedge_curryLeftTopological_of_pairedWedge_eq_zero`); on `0`-forms
-the wedge with a nonzero covector is injective
-(`ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero`). This is the exactness of
-the symbol sequence of the de Rham complex at nonzero covectors.
+shows that if `a ∧ ψ = 0` and `a(r) ≠ 0`, then `ψ = a ∧ a(r)⁻¹ ι_r ψ`; on `0`-forms the wedge with a
+nonzero covector is injective
+(`ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero`). Conversely
+`a ∧ (a ∧ χ) = 0`, so the forms killed by a nonzero covector are exactly its multiples
+(`ContinuousAlternatingMap.pairedWedge_eq_zero_iff_exists_of_ne_zero`). These statements hold for
+forms with values in a real normed field such as `ℝ` or `ℂ`. For real covectors this is the
+exactness of the symbol sequence of the de Rham complex, and for the `(0,1)`-parts of real covectors
+that of the Dolbeault complex.
 
 In positive degree up to the dimension the wedge with a nonzero covector `a` is never injective:
 for `l < dim E` it kills a nonzero `(l + 1)`-form
@@ -166,52 +170,79 @@ theorem pairedWedge_congr_right_of_compContinuousLinearMap_subtypeL_eq
 
 /-! ### Exactness of the wedge with a covector -/
 
-/-- **The homotopy formula for a covector.** For a real covector `a`, a vector `r` and an
-`(l + 1)`-form `ψ`, the interior products `ι_r` (`ContinuousAlternatingMap.curryLeftTopological`)
-satisfy `ι_r (a ∧ ψ) + a ∧ ι_r ψ = a(r) ψ`, where the degree `l + 1` of `ψ` is identified with
-`1 + l`. -/
+section Exact
+
+/-- **The homotopy formula for a covector.** For a covector `a` with values in a real normed
+algebra `A`, a vector `r` and an `A`-valued `(l + 1)`-form `ψ`, the interior products `ι_r`
+(`ContinuousAlternatingMap.curryLeftTopological`) satisfy `ι_r (a ∧ ψ) + a ∧ ι_r ψ = a(r) ψ`, where
+the degree `l + 1` of `ψ` is identified with `1 + l`. -/
 theorem curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological
-    (a : E [⋀^Fin 1]→L[ℝ] ℝ) (ψ : E [⋀^Fin (l + 1)]→L[ℝ] ℝ) (r : E) (w : Fin (1 + l) → E) :
+    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
+    (a : E [⋀^Fin 1]→L[ℝ] A) (ψ : E [⋀^Fin (l + 1)]→L[ℝ] A) (r : E) (w : Fin (1 + l) → E) :
     curryLeftTopological (n := 1 + l)
-        (pairedWedge (k := 1) (l := l + 1) (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a ψ) r w +
-      pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a
+        (pairedWedge (k := 1) (l := l + 1) (ContinuousLinearMap.mul ℝ A)
+          (ContinuousLinearMap.mul ℝ A).continuous₂ a ψ) r w +
+      pairedWedge (ContinuousLinearMap.mul ℝ A) (ContinuousLinearMap.mul ℝ A).continuous₂ a
         (curryLeftTopological ψ r) w =
       a ![r] * ψ (w ∘ Fin.cast (Nat.add_comm l 1)) := by
-  have h := curryLeftTopological_pairedWedge (k := 0) (ContinuousLinearMap.mul ℝ ℝ)
-    (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a ψ r w
+  have h := curryLeftTopological_pairedWedge (k := 0) (ContinuousLinearMap.mul ℝ A)
+    (ContinuousLinearMap.mul ℝ A).continuous₂ a ψ r w
   rw [h, pairedWedge_apply_zero_left, curryLeftTopological_apply_apply, Matrix.zero_empty]
   simp [Function.comp_def]
 
-/-- **The wedge with a covector is exact.** If the wedge `a ∧ ψ` of a real covector `a` with an
-`(l + 1)`-form `ψ` vanishes and `a(r) = 1`, then `ψ = a ∧ ι_r ψ` is a wedge with `a`, where the
-degree `1 + l` of the wedge is identified with `l + 1`. -/
-theorem pairedWedge_curryLeftTopological_of_pairedWedge_eq_zero
-    {a : E [⋀^Fin 1]→L[ℝ] ℝ} {ψ : E [⋀^Fin (l + 1)]→L[ℝ] ℝ}
-    (h : pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a ψ =
-      0) {r : E} (hr : a ![r] = 1) (w : Fin (1 + l) → E) :
-    pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a
-        (curryLeftTopological ψ r) w =
-      ψ (w ∘ Fin.cast (Nat.add_comm l 1)) := by
-  have hc := curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological a ψ r w
-  rwa [h, curryLeftTopological_apply_apply, FunLike.coe_zero, Pi.zero_apply, zero_add, hr,
-      one_mul] at hc
+variable {K : Type*} [NormedField K] [NormedAlgebra ℝ K]
 
 /-- **The wedge with a nonzero covector is injective on functions.** The wedge `a ∧ c` of a nonzero
-real covector `a` with a `0`-form `c` vanishes only for `c = 0`. -/
-theorem pairedWedge_zeroForm_eq_zero_iff_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] ℝ} (ha : a ≠ 0)
-    {c : E [⋀^Fin 0]→L[ℝ] ℝ} :
-    pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a c = 0 ↔
+covector `a` with a `0`-form `c`, both with values in a real normed field such as `ℝ` or `ℂ`,
+vanishes only for `c = 0`. -/
+theorem pairedWedge_zeroForm_eq_zero_iff_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] K} (ha : a ≠ 0)
+    {c : E [⋀^Fin 0]→L[ℝ] K} :
+    pairedWedge (ContinuousLinearMap.mul ℝ K) (ContinuousLinearMap.mul ℝ K).continuous₂ a c = 0 ↔
       c = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, pairedWedge_zero_right]⟩
   obtain ⟨v, hv⟩ : ∃ v, a v ≠ 0 := by
     by_contra! hv
     exact ha (ext hv)
-  have hc := congrArg (fun φ : E [⋀^Fin (1 + 0)]→L[ℝ] ℝ ↦ φ v) h
+  have hc := congrArg (fun φ : E [⋀^Fin (1 + 0)]→L[ℝ] K ↦ φ v) h
   simp only [pairedWedge_apply_zero_right, ContinuousLinearMap.mul_apply', FunLike.coe_zero,
     Pi.zero_apply, mul_eq_zero, hv, false_or] at hc
   ext w
   rw [Subsingleton.elim w 0, hc, FunLike.coe_zero, Pi.zero_apply]
+
+/-- **The Koszul complex of a nonzero covector is exact.** Let `a` be a nonzero covector with values
+in a real normed field `K`, such as `ℝ` or `ℂ`. A `K`-valued `(l + 1)`-form `ψ` satisfies
+`a ∧ ψ = 0` exactly when `ψ = a ∧ χ` for some `l`-form `χ`, where the degree `1 + l` of the wedge is
+identified with `l + 1`. -/
+theorem pairedWedge_eq_zero_iff_exists_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] K} (ha : a ≠ 0)
+    {ψ : E [⋀^Fin (l + 1)]→L[ℝ] K} :
+    pairedWedge (ContinuousLinearMap.mul ℝ K) (ContinuousLinearMap.mul ℝ K).continuous₂ a ψ = 0 ↔
+      ∃ χ : E [⋀^Fin l]→L[ℝ] K, ∀ w : Fin (l + 1) → E,
+        ψ w = pairedWedge (ContinuousLinearMap.mul ℝ K) (ContinuousLinearMap.mul ℝ K).continuous₂
+          a χ (w ∘ Fin.cast (Nat.add_comm 1 l)) := by
+  constructor
+  · intro h
+    obtain ⟨v, hv⟩ := not_forall.1 (mt (eq_zero_iff_forall_apply_fin_one a).2 ha)
+    -- The homotopy formula gives `a(v) ψ = a ∧ ι_v ψ`; divide by `a(v)`.
+    refine ⟨(a ![v])⁻¹ • curryLeftTopological ψ v, fun w ↦ ?_⟩
+    have hc := curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological a ψ v
+      (w ∘ Fin.cast (Nat.add_comm 1 l))
+    rw [h, curryLeftTopological_apply_apply, FunLike.coe_zero, Pi.zero_apply, zero_add] at hc
+    rw [pairedWedge_smul_right_of_map_smul (d := (a ![v])⁻¹) _ _
+      (fun x y ↦ mul_smul_comm (a ![v])⁻¹ x y), smul_apply, hc, smul_eq_mul,
+      inv_mul_cancel_left₀ hv]
+    simp [Function.comp_def]
+  · rintro ⟨χ, hχ⟩
+    -- Associativity reduces `a ∧ (a ∧ χ) = 0` to `a ∧ a = 0`.
+    have hassoc := pairedWedge_mul_assoc a a χ
+    rw [pairedWedge_self_eq_zero_of_odd _ (fun x y ↦ mul_comm x y) odd_one, pairedWedge_zero_left]
+      at hassoc
+    ext w
+    rw [pairedWedge_apply_of_right_eq_smul_cast _ _ (Nat.add_comm 1 l) 1
+      (fun v ↦ by rw [one_smul, hχ v]) a w, one_smul]
+    have hl : 1 + 1 + l = 1 + (l + 1) := by omega
+    simpa [Function.comp_def] using (hassoc (w ∘ Fin.cast hl)).symm
+
+end Exact
 
 /-- **The wedge with a nonzero covector is not injective in degrees from `1` to the dimension.**
 If `a ≠ 0` and `l < dim E`, some nonzero `(l + 1)`-form `ψ` satisfies `a ∧ ψ = 0`. For instance

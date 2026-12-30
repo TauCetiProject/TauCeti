@@ -233,18 +233,17 @@ of `S` below the height `T + 2` on every end. -/
 private theorem exists_isOpen_preimage_truncation_subset (T : ℝ) :
     ∃ O, IsOpen O ∧ Complex.equivRealProdCLM.symm ⁻¹' truncation (T + 1) ⊆ O ∧
       O ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation (T + 2) := by
-  refine ⟨⋂ q, thricePuncturedSphereReal ∩
-      (fun z : ℝ × ℝ ↦ q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹'
-        Iio (T + 2), isOpen_iInter_of_finite fun q ↦ isOpen_endSign_mul_re_endCoord_lt q _,
-    fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+  refine ⟨⋂ q, thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Iio (T + 2),
+    isOpen_iInter_of_finite fun q ↦ isOpen_fst_positiveEndCoord_lt q _, fun z hz ↦ ?_,
+    fun z hz ↦ ?_⟩
   · rw [mem_preimage_truncation_iff] at hz
     exact mem_iInter.2 fun q ↦ ⟨hz.1, by
-      rw [mem_preimage, mem_Iio, ← fst_positiveEndCoord]
+      rw [mem_preimage, mem_Iio]
       linarith [hz.2 q]⟩
   · have hz := mem_iInter.1 hz
     refine mem_preimage_truncation_iff.2 ⟨(hz zero).1, fun q ↦ ?_⟩
     have hq := (hz q).2
-    rw [mem_preimage, mem_Iio, ← fst_positiveEndCoord] at hq
+    rw [mem_preimage, mem_Iio] at hq
     exact hq.le
 
 /-- Read in the positive end chart of the end at `0`, the truncation `S_{T+2}` lies over the

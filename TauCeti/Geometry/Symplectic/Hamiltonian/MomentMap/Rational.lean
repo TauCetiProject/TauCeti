@@ -61,7 +61,7 @@ Hamiltonian space of a torus. The local cone at `x` is the annihilator of the is
 
 * **The isotropy algebra is rational.** The stabilizer `G_x` is a compact commutative Lie group,
   so its Lie algebra `𝔤_x` is spanned by the period vectors of `G` it contains
-  (`TauCeti.Lie.EmbeddedLieSubgroupData.span_periodLattice_inf`), and as `i(N)` has finite index in
+  (`TauCeti.Lie.span_periodLatticeOfSubgroup_eq_top`), and as `i(N)` has finite index in
   the period lattice, `𝔤_x` is spanned by the lattice vectors `i n` it contains
   (`TauCeti.Lie.isotropy_fundamental_le_span_image`).
 * **The weights are integral on `𝔤_x`.** For a lattice vector `i n ∈ 𝔤_x`, the characters of `G_x`

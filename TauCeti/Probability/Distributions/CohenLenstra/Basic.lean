@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
@@ -36,7 +36,10 @@ outer sum is Euler's expansion `1 / (z; q)_∞ = ∑_n z ^ n / (q; q)_n`
 
 `∑_A 1 / (|A| ^ u |Aut A|) = ∑_n p ^ (-u n) p ^ (-n) / (p⁻¹; p⁻¹)_n = c_{p,u}⁻¹`.
 
-The same expansion of `c_{p,u}⁻¹` gives `0 < c_{p,u} < 1`.
+The same expansion of `c_{p,u}⁻¹` gives `0 < c_{p,u} < 1`. The Weierstrass product inequality
+gives the sharper `c_{p,u} > 1 / 2` unless `(p, u) = (2, 0)`, while `c_{2,0} < 1 / 2`; this
+decides whether `c_{p,u}⁻¹ - 1 < 1`, the contraction constant by which the moments of `μ_{p,u}`
+determine it.
 
 ## Main definitions
 
@@ -52,7 +55,11 @@ The same expansion of `c_{p,u}⁻¹` gives `0 < c_{p,u} < 1`.
   `c_{p,u}⁻¹ = ∑_n p ^ (-(u + 1) n) / (p⁻¹; p⁻¹)_n`.
 * `TauCeti.Probability.cohenLenstraConstant_pos`, `TauCeti.Probability.cohenLenstraConstant_lt_one`:
   `0 < c_{p,u} < 1`.
+* `TauCeti.Probability.half_lt_cohenLenstraConstant_iff`: for `p ≠ 1`, `c_{p,u} > 1 / 2` exactly
+  when `(p, u) ≠ (2, 0)`.
 * `TauCeti.Probability.cohenLenstraConstant_eq_mul`: `c_{p,u} = (1 - p ^ (-(u + 1))) c_{p,u+1}`.
+* `TauCeti.Probability.cohenLenstraConstant_eq_qPochhammer_mul`:
+  `c_{p,u} = ∏_{j = u + 1}^{u + k} (1 - p ^ (-j)) c_{p,u+k}`.
 * `TauCeti.Probability.hasSum_inv_natCard_pow_mul_natCard_addEquiv_toGroup`: the weighted inverse
   automorphism sum `∑_A 1 / (|A| ^ u |Aut A|) = c_{p,u}⁻¹`.
 * `TauCeti.Probability.hasSum_cohenLenstraWeight`: the Cohen–Lenstra mass formula.
@@ -162,6 +169,69 @@ theorem cohenLenstraConstant_eq_mul (p u : ℕ) :
   congr 1
   · simp
   · exact tprod_congr fun j ↦ by ring_nf
+
+/-- Splitting off the first `k` factors:
+`c_{p,u} = ∏_{j = u + 1}^{u + k} (1 - p ^ (-j)) c_{p,u+k}`. -/
+theorem cohenLenstraConstant_eq_qPochhammer_mul (p u k : ℕ) :
+    cohenLenstraConstant p u =
+      qPochhammer ((p : ℝ)⁻¹ ^ (u + 1)) (p : ℝ)⁻¹ k * cohenLenstraConstant p (u + k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ih, cohenLenstraConstant_eq_mul p (u + k), qPochhammer_succ, ← pow_add, ← mul_assoc,
+      Nat.add_right_comm u 1 k, Nat.add_assoc u k 1]
+
+/-- The Cohen–Lenstra constant exceeds one half, `c_{p,u} > 1 / 2`, unless `p = 1` or
+`(p, u) = (2, 0)`. For example `c_{3,0} ≈ 0.5601`. -/
+theorem half_lt_cohenLenstraConstant (hp : p ≠ 1) {u : ℕ} (h : p ≠ 2 ∨ u ≠ 0) :
+    2⁻¹ < cohenLenstraConstant p u := by
+  -- With `x = p ^ (-(u + 1))` and `q = p⁻¹`, the Weierstrass bound gives
+  -- `c_{p,u} ≥ (1 - x) (1 - x q / (1 - q))`, which exceeds `1 / 2` once `2 x ≤ 1 - q`.
+  rcases Nat.eq_zero_or_pos p with rfl | hp₀
+  · norm_num [cohenLenstraConstant_def]
+  set q : ℝ := (p : ℝ)⁻¹
+  set x : ℝ := q ^ (u + 1)
+  have hq₀ : 0 < q := by positivity
+  have hpq : (p : ℝ) * q = 1 := mul_inv_cancel₀ (by positivity)
+  have hp₂ : (2 : ℝ) ≤ p := by exact_mod_cast (show 2 ≤ p by omega)
+  have hq₁ : q < 1 := by nlinarith
+  have hx₀ : 0 < x := by positivity
+  -- The key inequality `2 x ≤ 1 - q`: for `p ≥ 3` because `x ≤ q ≤ 1 / 3`, and for `p = 2`,
+  -- `u ≥ 1` because `x ≤ 1 / 4`.
+  have hx : 2 * x ≤ 1 - q := by
+    rcases eq_or_ne p 2 with rfl | hp₂'
+    · have hu : 1 ≤ u := Nat.one_le_iff_ne_zero.2 (h.resolve_left fun h₂ ↦ h₂ rfl)
+      have : x ≤ q ^ 2 := pow_le_pow_of_le_one hq₀.le hq₁.le (by omega)
+      norm_num [q] at this ⊢
+      linarith
+    · have hp₃ : (3 : ℝ) ≤ p := by exact_mod_cast (show 3 ≤ p by omega)
+      have : x ≤ q := pow_le_of_le_one hq₀.le hq₁.le u.succ_ne_zero
+      nlinarith
+  have hc : cohenLenstraConstant p u = ∏' n : ℕ, (1 - x * q ^ n) := by
+    rw [cohenLenstraConstant_def]
+    exact tprod_congr fun n ↦ by simp only [x, q]; ring
+  rw [hc]
+  refine lt_of_lt_of_le ?_
+    (one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow (by linarith) hq₀.le hq₁)
+  rw [one_sub_div (by linarith), mul_div_assoc', lt_div_iff₀ (by linarith)]
+  nlinarith [mul_pos (mul_pos hx₀ hx₀) hq₀]
+
+/-- `c_{2,0} = ∏_{j ≥ 1} (1 - 2 ^ (-j)) < 1 / 2`: already `(1 - 1 / 2) (1 - 1 / 4) = 3 / 8`. -/
+theorem cohenLenstraConstant_two_zero_lt_half : cohenLenstraConstant 2 0 < 2⁻¹ := by
+  have h := cohenLenstraConstant_lt_one two_ne_zero 2
+  rw [cohenLenstraConstant_eq_qPochhammer_mul 2 0 2]
+  norm_num [qPochhammer_succ]
+  linarith
+
+/-- For `p ≠ 1`, `c_{p,u} > 1 / 2` exactly when `(p, u) ≠ (2, 0)`. Equivalently
+`c_{p,u}⁻¹ - 1 < 1`, the contraction constant of the moment problem of the Cohen–Lenstra
+distribution. -/
+theorem half_lt_cohenLenstraConstant_iff (hp : p ≠ 1) {u : ℕ} :
+    2⁻¹ < cohenLenstraConstant p u ↔ p ≠ 2 ∨ u ≠ 0 := by
+  refine ⟨fun h ↦ ?_, half_lt_cohenLenstraConstant hp⟩
+  by_contra! h'
+  obtain ⟨rfl, rfl⟩ := h'
+  exact h.not_gt cohenLenstraConstant_two_zero_lt_half
 
 end Constant
 

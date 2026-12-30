@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import TauCeti.FieldTheory.Galois.FixedField
+public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.FieldTheory.IntermediateField.Algebraic
 public import TauCeti.FieldTheory.IntermediateField.Lift
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -57,6 +58,8 @@ indexed by the separable closure.
   fixing subgroups of a separable intermediate field in the extension and its separable closure.
 * `TauCeti.absoluteGaloisGroupRestrictEquiv`: its specialisation comparing
   `Field.absoluteGaloisGroup K` with `TauCeti.AbsoluteGaloisGroup K`.
+* `TauCeti.restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv`: restricting along this
+  comparison to a Galois intermediate field `M` is restricting to `M`.
 * `IntermediateField.fixedField_fixingSubgroup_inf_separableClosure`: an intermediate field
   inside the separable closure is the separable part of the fixed field of its fixing subgroup.
 * `TauCeti.fixingSubgroup_fixedField`: every closed subgroup is a fixing subgroup.
@@ -403,6 +406,18 @@ theorem absoluteGaloisGroupRestrictEquiv_apply (σ : Gal(AlgebraicClosure K/K)) 
     absoluteGaloisGroupRestrictEquiv K σ =
       AlgEquiv.restrictNormalHom (separableClosure K (AlgebraicClosure K)) σ :=
   (rfl)
+
+/-- For a Galois intermediate field `M` of `AlgebraicClosure K / K`, restricting the image of `σ` in
+`AbsoluteGaloisGroup K` along the inclusion of `M` in the separable closure is restricting `σ` to
+`M`. -/
+@[simp]
+theorem restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv
+    (M : IntermediateField K (AlgebraicClosure K)) [IsGalois K M]
+    (σ : Gal(AlgebraicClosure K/K)) :
+    (IntermediateField.inclusion (le_separableClosure K (AlgebraicClosure K) M)).restrictNormalHom
+        (absoluteGaloisGroupRestrictEquiv K σ) = AlgEquiv.restrictNormalHom M σ := by
+  rw [absoluteGaloisGroupRestrictEquiv_apply K σ]
+  exact IntermediateField.restrictNormalHom_inclusion _ σ
 
 /-- An automorphism of an algebraic closure of `K` and its image in `AbsoluteGaloisGroup K` take
 the same value on an element of `SeparableClosure K`, computed in the algebraic closure. -/

@@ -14,20 +14,21 @@ public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 Let `P → B` be a smooth principal `G`-bundle whose structure group `G` is commutative, such as a
 circle or a torus. A gauge function `u : P → G` satisfies `u (x · g) = g⁻¹ u(x) g = u(x)`, so it
 is constant along the fibres, and it descends along the bundle projection `π` to a smooth map
-`B → G` (`Manifold.IsSubmersion.existsUnique_contMDiff_comp_eq`). Conversely every smooth map
-`f : B → G` gives the gauge function `f ∘ π`. So the gauge group is the group of smooth maps from
-the base to the structure group,
+`B → G` (`TauCeti.ManifoldTotalSpace.existsUnique_contMDiff_comp_proj_eq`). Conversely every
+smooth map `f : B → G` gives the gauge function `f ∘ π`. Thus the gauge group is the group of smooth
+maps from the base to the structure group,
 
 `𝒢 ≃* C^∞(B, G)`
 
 (`TauCeti.PrincipalBundle.gaugeGroupEquivContMDiffMap`), whatever the topology of `P`. In
 particular the gauge group of a principal circle bundle is the group of smooth circle-valued maps
-on the base, for nontrivial bundles as well as for the trivial one. For a noncommutative group the
-gauge functions are not constant along the fibres, and such an identification holds only for the
-trivial bundle, through `u(b, g) = g⁻¹ f(b) g` (`TauCeti.PrincipalBundle.trivialGaugeEquiv`).
+on the base. For the equivalence, transitivity on each fibre suffices in place of principality.
+For a noncommutative group, a gauge function need not be constant on fibres. On the trivial
+bundle, `u(b, g) = g⁻¹ f(b) g` still identifies gauge functions with smooth maps from the base
+(`TauCeti.PrincipalBundle.trivialGaugeEquiv`).
 
-Through this identification the gauge action on connection forms is a translation by a form from
-the base: for the left action `u • A = (Φ_{u⁻¹})^* A` of
+For a principal bundle with commutative group, the gauge action on connection forms is a
+translation by a form from the base: for the left action `u • A = (Φ_{u⁻¹})^* A` of
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action` and the map `ū : B → G` of `u`,
 
 `u • A = A + π^* ((ū⁻¹)^* θ)`
@@ -60,7 +61,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (proj)
+open TauCeti.ManifoldTotalSpace (homeomorph proj proj_homeomorph)
 
 namespace TauCeti.PrincipalBundle
 
@@ -87,34 +88,42 @@ private def compProjMonoidHom : C^∞⟮IB, B; IG, G⟯ →* gaugeGroup G P IB I
   map_one' := (rfl)
   map_mul' _ _ := (rfl)
 
+private theorem compProjMonoidHom_apply (f : C^∞⟮IB, B; IG, G⟯) (x : ManifoldTotalSpace G P) :
+    (compProjMonoidHom G P IB IG f : ManifoldTotalSpace G P → G) x = f (proj G P x) :=
+  (rfl)
+
 private theorem compProjMonoidHom_injective :
     Injective (compProjMonoidHom G P IB IG) := fun f f' h ↦
   ContMDiffMap.ext fun b ↦ by
     obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-    exact congrFun (congrArg Subtype.val h) x
+    simpa only [compProjMonoidHom_apply] using congrFun (congrArg Subtype.val h) x
 
-variable [PrincipalBundle G P] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
-  [IB.Boundaryless] [IG.Boundaryless]
+section
+
+variable [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)]
 
 /-- A gauge function of a commutative structure group is the composition of a smooth map on the
 base with the bundle projection: it is constant along the fibres, which are the orbits of the
-right action, and smooth maps constant on the fibres of the surjective submersion `π` descend. -/
+right action, and smooth maps constant on the fibres of the projection `π` descend. -/
 private theorem compProjMonoidHom_surjective :
     Surjective (compProjMonoidHom G P IB IG) := by
   rintro ⟨u, hu⟩
   have hfac : FactorsThrough u (proj G P) := fun x y hxy ↦ by
-    obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+    obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
     exact (apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative hu g x).symm
-  obtain ⟨f, ⟨hf, hfu⟩, -⟩ :=
-    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).existsUnique_contMDiff_comp_eq
-      (ManifoldTotalSpace.proj_surjective G P) le_rfl (contMDiff_of_mem_gaugeGroup hu) hfac
-  exact ⟨⟨f, hf⟩, Subtype.ext hfu⟩
+  obtain ⟨f, ⟨hf, hfu⟩, -⟩ := ManifoldTotalSpace.existsUnique_contMDiff_comp_proj_eq
+    (contMDiff_of_mem_gaugeGroup hu) fun x y hxy ↦ hfac (by rwa [proj_homeomorph, proj_homeomorph])
+  let f' : C^∞⟮IB, B; IG, G⟯ := ⟨f, hf⟩
+  refine ⟨f', Subtype.ext (funext fun x ↦ ?_)⟩
+  obtain ⟨x, rfl⟩ := (homeomorph G P).surjective x
+  rw [compProjMonoidHom_apply, proj_homeomorph]
+  simpa only [f', ContMDiffMap.coeFn_mk, Subtype.coe_mk] using hfu x
 
 variable (G P IB IG) in
 /-- **The gauge group of a commutative structure group is the group of smooth maps from the base
 to the structure group.** A gauge function `u` is constant along the fibres, since
 `u (x · g) = g⁻¹ u(x) g = u(x)`, so it is `ū ∘ π` for a unique smooth `ū : B → G`; conversely every
-such composition is a gauge function. This holds for every principal bundle, trivial or not. -/
+such composition is a gauge function. The action need only be transitive on each fibre. -/
 def gaugeGroupEquivContMDiffMap : gaugeGroup G P IB IG ≃* C^∞⟮IB, B; IG, G⟯ :=
   (MulEquiv.ofBijective (compProjMonoidHom G P IB IG)
     ⟨compProjMonoidHom_injective, compProjMonoidHom_surjective⟩).symm
@@ -143,7 +152,11 @@ theorem gaugeGroupEquivContMDiffMap_comp_proj (u : gaugeGroup G P IB IG) :
     gaugeGroupEquivContMDiffMap G P IB IG u ∘ proj G P = (u : ManifoldTotalSpace G P → G) :=
   funext (gaugeGroupEquivContMDiffMap_apply_proj u)
 
+end
+
 namespace IsConnectionForm
+
+variable [PrincipalBundle G P] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 

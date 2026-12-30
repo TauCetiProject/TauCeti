@@ -9,16 +9,12 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Algebra.Group.Submonoid.Units
-import TauCeti.Algebra.Ring.Idempotent.Basic
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Exponential.Mostow
+import TauCeti.Analysis.Matrix.Hermitian.SpectralCharacter
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.Unitary
@@ -46,7 +42,8 @@ subalgebra stable under `Y ↦ Yᴴ`.
   `X₁ ∈ 𝔥` and `Z ⊥ 𝔥` both Hermitian. The commutator of `Z` with `Y ∈ 𝔥` lies in `𝔥` and is
   orthogonal to `𝔥`, so `Z` commutes with `𝔥`; in particular `exp Z = exp (-X₁) * p ∈ H`.
 * Let `P_c = cfc ({c}.indicator 1) Z` be the spectral projections of `Z`. On the centralizer of
-  `Z` the function `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` is a homomorphism to `ℝ`, and
+  `Z` the function `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` is a homomorphism to `ℝ`
+  (`Matrix.IsHermitian.spectralCharacter`), and
   `Λ (exp (t Y)) = t * re (trace (Z * Y))` for `Y` commuting with `Z`. It vanishes on the
   exponential lines of `𝔥`, so its kernel, a subgroup whose Lie algebra contains `𝔥`, contains the
   closed connected group `H` (`Subgroup.le_of_linearLieSubalgebra_le`). Hence
@@ -121,80 +118,22 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRat
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-! ### A character of the centralizer of a Hermitian matrix -/
+/-! ### The kernel of the spectral character of a Hermitian matrix -/
 
 section Character
 
 variable {Z : Matrix n n 𝕜} (hZ : Z.IsHermitian)
 
-/-- A matrix commuting with `Z` commutes with its spectral projections. -/
-private theorem commute_cfc_indicator {g : Matrix n n 𝕜} (hg : Commute g Z) (c : ℝ) :
-    Commute g (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z) :=
-  (Commute.cfc_real hg.symm _).symm
-
-omit hZ in
-private theorem isIdempotentElem_cfc_indicator (c : ℝ) :
-    IsIdempotentElem (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z) :=
-  (TauCeti.isStarProjection_cfc_indicator Z {c}).isIdempotentElem
-
-omit hZ in
-/-- The character `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` of the centralizer of `Z`, where
-`P_c = cfc ({c}.indicator 1) Z` are the spectral projections of `Z`. -/
-private def charFun (g : Matrix n n 𝕜) : ℝ :=
-  ∑ c ∈ Finset.univ.image hZ.eigenvalues,
-    c * Real.log ‖(cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * g + 1 -
-      cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z).det‖
-
-private theorem det_cfc_indicator_mul_ne_zero {g : GL n 𝕜} (hg : Commute (g : Matrix n n 𝕜) Z)
-    (c : ℝ) :
-    (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * g + 1 -
-      cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z).det ≠ 0 :=
-  (isUnit_det_mul_add_one_sub (isIdempotentElem_cfc_indicator (Z := Z) c) g.isUnit
-    (commute_cfc_indicator hg c).symm).ne_zero
-
-private theorem charFun_mul {g h : GL n 𝕜} (hg : Commute (g : Matrix n n 𝕜) Z)
-    (hh : Commute (h : Matrix n n 𝕜) Z) :
-    charFun hZ ((g : Matrix n n 𝕜) * h) = charFun hZ g + charFun hZ h := by
-  simp only [charFun, ← Finset.sum_add_distrib, ← mul_add]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [← (isIdempotentElem_cfc_indicator c).mul_add_one_sub_mul_mul_add_one_sub
-      (commute_cfc_indicator hg c).symm, det_mul, norm_mul,
-    Real.log_mul (norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hg c))
-      (norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hh c))]
-
-private theorem charFun_exp {M : Matrix n n 𝕜} (hM : Commute M Z) :
-    charFun hZ (NormedSpace.exp M) = RCLike.re (Z * M).trace := by
-  have h (c : ℝ) : cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * NormedSpace.exp M + 1 -
-      cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z =
-      NormedSpace.exp (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * M) :=
-    ((isIdempotentElem_cfc_indicator c).exp_mul (commute_cfc_indicator hM c).symm).symm
-  simp only [charFun, h, det_exp, RCLike.norm_exp, Real.log_exp]
-  conv_rhs => rw [← hZ.sum_smul_cfc_indicator]
-  simp only [Finset.sum_mul, trace_sum, map_sum, smul_mul_assoc, trace_smul, RCLike.smul_re]
-
-/-- The character `charFun` vanishes at the identity. -/
-private theorem charFun_one : charFun hZ 1 = 0 := by
-  simp only [charFun, Matrix.mul_one, add_sub_cancel_left, det_one, norm_one, Real.log_one,
-    mul_zero, Finset.sum_const_zero]
-
-/-- The character `charFun` on the units of the centralizer of `Z`, as a homomorphism to
-`Multiplicative ℝ`. -/
-private def charHom : (Submonoid.centralizer {Z}).units →* Multiplicative ℝ where
-  toFun g := Multiplicative.ofAdd (charFun hZ (g : GL n 𝕜))
-  map_one' := by rw [OneMemClass.coe_one, Units.val_one, charFun_one, ofAdd_zero]
-  map_mul' g h := by
-    rw [← ofAdd_add, ← charFun_mul hZ (Submonoid.mem_units_centralizer_singleton_iff.1 g.property)
-      (Submonoid.mem_units_centralizer_singleton_iff.1 h.property), Subgroup.coe_mul, Units.val_mul]
-
-/-- The kernel of the character `charFun` on the centralizer of `Z`, as a subgroup of
-`GL n 𝕜`. -/
+/-- The kernel of the spectral character `Matrix.IsHermitian.spectralCharacter` of the centralizer
+of `Z`, as a subgroup of `GL n 𝕜`. -/
 private def charSubgroup : Subgroup (GL n 𝕜) :=
-  (charHom hZ).ker.map (Submonoid.centralizer {Z}).units.subtype
+  (hZ.spectralCharacter : (Submonoid.centralizer {Z}).units →* Multiplicative ℝ).ker.map
+    (Submonoid.centralizer {Z}).units.subtype
 
 private theorem mem_charSubgroup {g : GL n 𝕜} :
-    g ∈ charSubgroup hZ ↔ Commute (g : Matrix n n 𝕜) Z ∧ charFun hZ g = 0 := by
-  simp only [charSubgroup, Subgroup.mem_map, MonoidHom.mem_ker, charHom, MonoidHom.coe_mk,
-    OneHom.coe_mk, ofAdd_eq_one, Subgroup.coe_subtype]
+    g ∈ charSubgroup hZ ↔ Commute (g : Matrix n n 𝕜) Z ∧ hZ.spectralLogDet g = 0 := by
+  simp only [charSubgroup, Subgroup.mem_map, MonoidHom.mem_ker, MonoidHom.coe_ofClass,
+    ← toAdd_eq_zero, IsHermitian.toAdd_spectralCharacter_apply, Subgroup.coe_subtype]
   refine ⟨?_, fun h ↦ ⟨⟨g, Submonoid.mem_units_centralizer_singleton_iff.2 h.1⟩, h.2, rfl⟩⟩
   rintro ⟨x, hx, rfl⟩
   exact ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, hx⟩
@@ -234,10 +173,10 @@ private theorem eq_zero_of_expUnit_mem (hH : IsClosed (H : Set (GL n 𝕜)))
         Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
         (mem_charSubgroup hZ).2
           ⟨by rw [TauCeti.expUnit_coe]; exact ((hcomm Y hY).smul_left t).exp_left, by
-            rw [TauCeti.expUnit_coe, charFun_exp hZ ((hcomm Y hY).smul_left t), mul_smul_comm,
-              trace_smul, RCLike.smul_re, horth Y hY, mul_zero]⟩
+            rw [TauCeti.expUnit_coe, hZ.spectralLogDet_exp ((hcomm Y hY).smul_left t),
+              mul_smul_comm, trace_smul, RCLike.smul_re, horth Y hY, mul_zero]⟩
   have h := ((mem_charSubgroup hZ).1 (hle hZH)).2
-  rw [TauCeti.expUnit_coe, charFun_exp hZ (Commute.refl Z)] at h
+  rw [TauCeti.expUnit_coe, hZ.spectralLogDet_exp (Commute.refl Z)] at h
   refine re_trace_mul_conjTranspose_self_eq_zero_iff.1 ?_
   rwa [hZ.eq]
 
@@ -283,8 +222,8 @@ private theorem mem_lieAlg_of_isPreconnected (hH : IsClosed (H : Set (GL n 𝕜)
       rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_add_of_commute
         ((Commute.refl X₁).neg_left.add_right (hcomm X₁ hX₁).neg_left), neg_add_cancel_left]
     rw [this]
-    have hX₁H := Subgroup.mem_linearLieAlgebra_iff.1 (H.mem_linearLieSubalgebra_iff.1 hX₁) 1
-    rw [one_smul] at hX₁H
+    have hX₁H := Subgroup.expUnit_mem_of_mem_linearLieAlgebra
+      (H.mem_linearLieSubalgebra_iff.1 hX₁)
     exact H.mul_mem (H.inv_mem hX₁H) hXH
   rw [eq_zero_of_expUnit_mem hH hconn hZ hcomm horth hZH, add_zero]
   exact hX₁

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
@@ -21,7 +22,10 @@ in unit coefficients through `TopCat.uliftIntegralCohomologyEquiv`, it generates
 (`TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top`).
 So `c` and `-c`, the hyperplane class, are both admissible generators for the truncated polynomial
 presentation `H*(CPⁿ; ℤ) ≅ ℤ[X] / (Xⁿ⁺¹)` of
-`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`.
+`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`. Its image under the change of
+coefficients along `ℤ → k` (`TauCeti.ComplexProjectiveSpace.hopfLineClass`) generates `H²(CPⁿ; k)`
+for every commutative ring `k`
+(`TauCeti.ComplexProjectiveSpace.span_hopfLineClass_eq_top`).
 
 The Gysin argument of `TauCeti.ComplexProjectiveSpace.span_eulerClass_eq_top` shows that the Euler
 class of every Thom class of the Hopf line with coefficients in a commutative ring `K` generates
@@ -44,6 +48,8 @@ structure of `ModuleCat ℤ`, is an isomorphism, so generators go to generators
   `TauCeti.ComplexProjectiveSpace.zsmul_hopfLineFirstChernClass_injective`: every class of
   `H²(CPⁿ; ℤ)` is a multiple of the first Chern class of the Hopf line, which has infinite order
   for `1 ≤ n`.
+* `TauCeti.ComplexProjectiveSpace.span_hopfLineClass_eq_top`: with coefficients in any commutative
+  ring `k`, the first Chern class of the Hopf line generates `H²(CPⁿ; k)`.
 
 ## References
 
@@ -143,6 +149,35 @@ theorem zsmul_hopfLineFirstChernClass_injective (hn : 1 ≤ n) :
   have h := congrArg e hab
   simp only [map_zsmul] at h
   exact mul_right_cancel₀ h0 h
+
+/-- The first Chern class of the Hopf line with coefficients in a commutative ring `k`: the image
+in `H²(CPⁿ; k)` of the integral class `TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`
+under the change of coefficients along `ℤ → k`. -/
+def hopfLineClass (k : Type) [CommRing k] (n : ℕ) :
+    (TopCat.of (ComplexProjectiveSpace n)).singularCohomology (𝟙_ (ModuleCat.{0} k)) k
+      (𝟙_ (ModuleCat.{0} k)) (2 * 1) :=
+  (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
+    (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
+      (hopfLineFirstChernClass n))
+
+/-- `TauCeti.ComplexProjectiveSpace.hopfLineClass` is the change of coefficients of the integral
+first Chern class of the Hopf line. -/
+theorem hopfLineClass_def (k : Type) [CommRing k] (n : ℕ) : hopfLineClass k n =
+    (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
+      (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
+        (hopfLineFirstChernClass n)) :=
+  (rfl)
+
+/-- **The first Chern class of the Hopf line generates `H²(CPⁿ; k)`**, for every commutative ring
+`k`. For `n = 0` the module `H²(CP⁰; k)` is zero. -/
+theorem span_hopfLineClass_eq_top (k : Type) [CommRing k] :
+    Submodule.span k {hopfLineClass k n} = ⊤ := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_lt (n := 0)
+      (𝟙_ (ModuleCat.{0} k)) (𝟙_ (ModuleCat.{0} k)) (m := 2 * 1) (by omega))
+    exact Subsingleton.elim _ _
+  · exact span_singularCohomologyRingCoefficientMap_eq_top (Int.castRingHom k) hn
+      span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
 
 end ComplexProjectiveSpace
 

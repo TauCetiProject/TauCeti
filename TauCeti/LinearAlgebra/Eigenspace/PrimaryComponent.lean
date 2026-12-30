@@ -377,9 +377,8 @@ variable {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower 
 distinct characters `A →ₐ[R] S` are independent. -/
 theorem iSupIndep_maxGenEigenspace [IsDomain S] [IsTorsionFree S (S ⊗[R] M)] :
     iSupIndep fun χ : A →ₐ[R] S ↦ χ.maxGenEigenspace M :=
-  ((iSupIndep_maxGenCharSpace (TauCeti.CentralBaseChange.lsmul R S A M)
-    fun a b ↦ (Commute.all a b).map _).comp (liftEquiv R S A S).injective).mono
-      maxGenEigenspace_le_maxGenCharSpace
+  ((iSupIndep_maxGenCharSpace (TauCeti.CentralBaseChange.lsmul R S A M)).comp
+    (liftEquiv R S A S).injective).mono maxGenEigenspace_le_maxGenCharSpace
 
 /-- Let `K` be a field such that `K ⊗[R] M` is finite-dimensional. If the elements of a set of
 generators of `A` act triangularizably on `K ⊗[R] M`, then `K ⊗[R] M` is the internal direct sum of

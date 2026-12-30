@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Finset.Preimage
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
@@ -25,15 +26,16 @@ The matrix-tree theorems count spanning trees and rooted spanning forests of a f
   which `fromEdgeSet F` is acyclic and every vertex is joined in it to exactly one vertex of `R`:
   every component of the forest contains exactly one root.
 
-The forests rooted at a single vertex are the spanning trees; on a nonempty vertex type no forest
-is rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. On
-`n` vertices a forest rooted at `R` has `n - #R` edges, and conversely a set of `n - #R` edges in
-which every vertex is joined to some vertex of `R` is a forest rooted at `R`. A graph has a
-spanning tree exactly when it is connected, every spanning tree of a graph on `n` vertices has
-`n - 1` edges, a tree is its own only spanning tree, and the number of spanning trees
-is invariant under isomorphism and monotone under adding edges. Deleting an edge `s(a, z)` is a
-bijection from the spanning trees through it onto the forests rooted at `{a, z}`, with inverse
-adding the edge; this is how spanning trees through an edge are counted and weighted.
+The forests rooted at a single vertex are the spanning trees; on a nonempty vertex type no forest is
+rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. The
+forests rooted at all vertices but one are the single edges at that vertex. On `n` vertices a forest
+rooted at `R` has `n - #R` edges, and conversely a set of `n - #R` edges in which every vertex is
+joined to some vertex of `R` is a forest rooted at `R`. A graph has a spanning tree exactly when it
+is connected, every spanning tree of a graph on `n` vertices has `n - 1` edges, a tree is its own
+only spanning tree, and the number of spanning trees is invariant under isomorphism and monotone
+under adding edges. Deleting an edge `s(a, z)` is a bijection from the spanning trees through it
+onto the forests rooted at `{a, z}`, with inverse adding the edge; this is how spanning trees
+through an edge are counted and weighted.
 
 A forest rooted at two distinct vertices `a` and `z` has two trees, and every other vertex `x` lies
 in exactly one of them. The forests rooted at `{a, z}` with `x` in the tree of `a` are those rooted
@@ -67,6 +69,7 @@ current from `a` to `z` is the expected crossing of the path of a weighted rando
 
 * `SimpleGraph.spanningTrees`: the spanning trees of `G`, as edge sets.
 * `SimpleGraph.numSpanningTrees`: the number of spanning trees of `G`.
+* `SimpleGraph.forestWeight`: the weight of an edge set, the product of the weights of its edges.
 * `SimpleGraph.rootedForests`: the spanning forests of `G` rooted at a set of vertices.
 * `SimpleGraph.treeStep`: moving the root of a tree from `r` to `r'`.
 * `SimpleGraph.pathCrossing`: the signed crossing of a pair of vertices by the path between two
@@ -83,6 +86,8 @@ current from `a` to `z` is the expected crossing of the path of a weighted rando
   `n - #R` edges.
 * `SimpleGraph.mem_rootedForests_iff_card`: the forests rooted at `R` are the sets of `n - #R`
   edges in which every vertex is joined to some vertex of `R`.
+* `SimpleGraph.rootedForests_univ_erase`: the forests rooted at all vertices but `x` are the single
+  edges at `x`.
 * `SimpleGraph.numSpanningTrees_pos_iff`, `SimpleGraph.spanningTrees_nonempty_iff`: a graph has a
   spanning tree if and only if it is connected.
 * `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
@@ -126,8 +131,8 @@ current from `a` to `z` is the expected crossing of the path of a weighted rando
   `(x, y)` is the number of steps from `x` to `y` minus the number of steps from `y` to `x` of any
   walk of the tree from `a` to `z`; by `SimpleGraph.Walk.IsPath.pathCrossing_eq_one_iff_mem`, it is
   `1` exactly when the path steps from `x` to `y`.
-* `SimpleGraph.sum_prod_mul_pathCrossing`: the weighted sum over the spanning trees of the signed
-  crossings of an edge, as a difference of weights of forests rooted at `{a, z}`.
+* `SimpleGraph.sum_forestWeight_mul_pathCrossing`: the weighted sum over the spanning trees of the
+  signed crossings of an edge, as a difference of weights of forests rooted at `{a, z}`.
 * `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
 * `SimpleGraph.Iso.numSpanningTrees_eq`, `SimpleGraph.numSpanningTrees_mono`: the number of
   spanning trees is an isomorphism invariant, and it does not decrease when edges are added.
@@ -187,6 +192,95 @@ theorem mem_rootedForests {R : Finset V} {F : Finset (Sym2 V)} :
     F ∈ G.rootedForests R ↔ F ⊆ G.edgeFinset ∧ (fromEdgeSet (F : Set (Sym2 V))).IsAcyclic ∧
       ∀ v, ∃! r, r ∈ R ∧ (fromEdgeSet (F : Set (Sym2 V))).Reachable v r := by
   simp [rootedForests]
+
+section ForestWeight
+
+variable {M : Type*} [CommMonoid M]
+
+/-- The weight `∏_{e ∈ F} w e` of an edge set `F`, for weights `w` on the unordered pairs of
+vertices: the product of the weights of its edges. This is the weight of a spanning tree or of a
+rooted spanning forest in the weighted matrix-tree theorems; for an electrical network, with the
+conductances of the edges as weights, the weighted uniform spanning tree draws a spanning tree with
+probability proportional to it. -/
+def forestWeight (w : Sym2 V → M) (F : Finset (Sym2 V)) : M :=
+  ∏ e ∈ F, w e
+
+/-- The weight of an edge set is the product of the weights of its edges. -/
+theorem forestWeight_def (w : Sym2 V → M) (F : Finset (Sym2 V)) :
+    forestWeight w F = ∏ e ∈ F, w e :=
+  (rfl)
+
+/-- The empty edge set has weight `1`. -/
+@[simp]
+theorem forestWeight_empty (w : Sym2 V → M) : forestWeight w ∅ = 1 :=
+  prod_empty
+
+/-- With unit weights every edge set has weight `1`. -/
+@[simp]
+theorem forestWeight_one (F : Finset (Sym2 V)) : forestWeight (fun _ => (1 : M)) F = 1 :=
+  prod_const_one
+
+/-- A single edge has its own weight. -/
+@[simp]
+theorem forestWeight_singleton (w : Sym2 V → M) (e : Sym2 V) : forestWeight w {e} = w e :=
+  prod_singleton w e
+
+/-- Two distinct edges have the product of their weights as weight. -/
+theorem forestWeight_pair [DecidableEq V] (w : Sym2 V → M) {e e' : Sym2 V} (h : e ≠ e') :
+    forestWeight w {e, e'} = w e * w e' :=
+  prod_pair h
+
+/-- Adding a new edge multiplies the weight by the weight of that edge. -/
+@[simp]
+theorem forestWeight_insert [DecidableEq V] (w : Sym2 V → M) {e : Sym2 V} {F : Finset (Sym2 V)}
+    (he : e ∉ F) : forestWeight w (insert e F) = w e * forestWeight w F :=
+  prod_insert he
+
+/-- The weight of an edge set is the weight of an edge `e ∈ F` times the weight of `F` with `e`
+deleted. -/
+theorem mul_forestWeight_erase [DecidableEq V] (w : Sym2 V → M) {e : Sym2 V}
+    {F : Finset (Sym2 V)} (he : e ∈ F) : w e * forestWeight w (F.erase e) = forestWeight w F :=
+  mul_prod_erase F w he
+
+/-- The weight of an edge set only depends on the weights of its edges. -/
+theorem forestWeight_congr {w w' : Sym2 V → M} {F : Finset (Sym2 V)}
+    (h : ∀ e ∈ F, w e = w' e) : forestWeight w F = forestWeight w' F :=
+  prod_congr rfl h
+
+/-- An edge set whose edges all have weight `1` has weight `1`. -/
+theorem forestWeight_eq_one {w : Sym2 V → M} {F : Finset (Sym2 V)} (h : ∀ e ∈ F, w e = 1) :
+    forestWeight w F = 1 :=
+  prod_eq_one h
+
+/-- An edge set whose edges all have weight `b` has weight `b ^ #F`. -/
+theorem forestWeight_eq_pow_card {w : Sym2 V → M} {F : Finset (Sym2 V)} {b : M}
+    (h : ∀ e ∈ F, w e = b) : forestWeight w F = b ^ #F :=
+  prod_eq_pow_card h
+
+/-- The weight of the image of a set `s` under a map `g` that is injective on `s` is the product
+over `s` of the weights of the edges `g x`. -/
+theorem forestWeight_image [DecidableEq V] {α : Type*} (w : Sym2 V → M) {s : Finset α}
+    {g : α → Sym2 V} (hg : Set.InjOn g s) : forestWeight w (s.image g) = ∏ x ∈ s, w (g x) :=
+  prod_image hg
+
+/-- If the weights of the edges of `F` lie in a submonoid `S`, so does the weight of `F`. -/
+theorem forestWeight_mem {A : Type*} [SetLike A M] [SubmonoidClass A M] {S : A}
+    {w : Sym2 V → M} {F : Finset (Sym2 V)} (h : ∀ e ∈ F, w e ∈ S) : forestWeight w F ∈ S :=
+  prod_mem h
+
+/-- Nonnegative weights give a nonnegative weight. -/
+theorem forestWeight_nonneg {R : Type*} [CommMonoidWithZero R] [Preorder R] [ZeroLEOneClass R]
+    [PosMulMono R] {w : Sym2 V → R} {F : Finset (Sym2 V)} (h : ∀ e ∈ F, 0 ≤ w e) :
+    0 ≤ forestWeight w F :=
+  prod_nonneg h
+
+/-- Positive weights give a positive weight. -/
+theorem forestWeight_pos {R : Type*} [CommMonoidWithZero R] [PartialOrder R] [ZeroLEOneClass R]
+    [PosMulStrictMono R] [Nontrivial R] {w : Sym2 V → R} {F : Finset (Sym2 V)}
+    (h : ∀ e ∈ F, 0 < w e) : 0 < forestWeight w F :=
+  prod_pos h
+
+end ForestWeight
 
 /-- The edge set of a spanning tree of `G` is one of the spanning trees of `G`. -/
 theorem IsTree.edgeFinset_mem_spanningTrees {T : SimpleGraph V} [Fintype T.edgeSet]
@@ -300,6 +394,32 @@ theorem mem_rootedForests_iff_card [Fintype V] {R : Finset V} {F : Finset (Sym2 
   intro hF
   rw [isAcyclic_and_existsUnique_reachable_iff, edgeSet_fromEdgeSet_of_subset fun e he =>
     mem_edgeFinset.1 (hF he), Set.ncard_coe_finset, Nat.card_eq_fintype_card, and_comm]
+
+/-- **Forests with one vertex that is not a root.** The forests rooted at all vertices but `x` are
+the single edges of `G` at `x`. -/
+theorem rootedForests_univ_erase [Fintype V] [DecidableEq V] (x : V) [Fintype (G.neighborSet x)] :
+    G.rootedForests (univ.erase x) = (G.neighborFinset x).image fun y => {s(x, y)} := by
+  ext F
+  simp only [mem_rootedForests_iff_card, mem_image, mem_neighborFinset, mem_erase, mem_univ,
+    and_true]
+  constructor
+  · rintro ⟨hF, hcard, h⟩
+    rw [card_erase_of_mem (mem_univ x), card_univ] at hcard
+    have := Fintype.card_pos_iff.2 ⟨x⟩
+    obtain ⟨e, rfl⟩ := card_eq_one.1 (show #F = 1 by omega)
+    -- The first edge of a path from `x` to a root is the only edge of the forest.
+    obtain ⟨r, hr, ⟨p⟩⟩ := h x
+    cases p with
+    | nil => exact absurd rfl hr
+    | cons hadj _ =>
+      obtain rfl := mem_singleton.1 (mem_coe.1 ((fromEdgeSet_adj _).1 hadj).1)
+      exact ⟨_, G.mem_edgeSet.1 (mem_edgeFinset.1 (hF (mem_singleton_self _))), rfl⟩
+  · rintro ⟨y, hy, rfl⟩
+    refine ⟨by simpa using hy, ?_, fun v => ?_⟩
+    · rw [card_singleton, add_comm, card_erase_add_one (mem_univ x), card_univ]
+    · rcases eq_or_ne v x with rfl | hv
+      · exact ⟨y, hy.ne', ((fromEdgeSet_adj _).2 ⟨by simp, hy.ne⟩).reachable⟩
+      · exact ⟨v, hv, .rfl⟩
 
 /-- A spanning tree of a graph on `n` vertices has `n - 1` edges. -/
 theorem card_add_one_of_mem_spanningTrees [Fintype V] {T : Finset (Sym2 V)}
@@ -490,8 +610,8 @@ total weight of the forests rooted at `{a, z}` satisfying `p`: deleting `s(a, z)
 between the two. -/
 theorem sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests {K : Type*} [CommSemiring K]
     (w : Sym2 V → K) (h : G.Adj a z) (p : Finset (Sym2 V) → Prop) [DecidablePred p] :
-    ∑ T ∈ G.spanningTrees with s(a, z) ∈ T ∧ p (T.erase s(a, z)), ∏ e ∈ T, w e =
-      w s(a, z) * ∑ F ∈ G.rootedForests {a, z} with p F, ∏ e ∈ F, w e := by
+    ∑ T ∈ G.spanningTrees with s(a, z) ∈ T ∧ p (T.erase s(a, z)), forestWeight w T =
+      w s(a, z) * ∑ F ∈ G.rootedForests {a, z} with p F, forestWeight w F := by
   rw [mul_sum]
   refine sum_nbij' (fun T => T.erase s(a, z)) (insert s(a, z)) (fun T hT => ?_)
     (fun F hF => ?_) (fun T hT => ?_) (fun F hF => ?_) (fun T hT => ?_)
@@ -502,7 +622,7 @@ theorem sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests {K : Type*} [Co
     exact ⟨insert_mem_spanningTrees hF h, mem_insert_self _ _, hp⟩
   · exact insert_erase (mem_filter.1 hT).2.1
   · exact erase_insert (notMem_of_mem_rootedForests_pair (mem_filter.1 hF).1 h.ne)
-  · exact (mul_prod_erase _ w (mem_filter.1 hT).2.1).symm
+  · exact (mul_forestWeight_erase w (mem_filter.1 hT).2.1).symm
 
 /-- **Spanning trees through an edge.** For an edge `s(a, z)` of `G` and weights `w` in a
 commutative semiring, the total weight of the spanning trees containing `s(a, z)` is `w s(a, z)`
@@ -510,8 +630,8 @@ times the total weight of the forests rooted at `{a, z}`: deleting `s(a, z)` is 
 between the two. -/
 theorem sum_filter_spanningTrees_eq_mul_sum_rootedForests {K : Type*} [CommSemiring K]
     (w : Sym2 V → K) (h : G.Adj a z) :
-    ∑ T ∈ G.spanningTrees with s(a, z) ∈ T, ∏ e ∈ T, w e =
-      w s(a, z) * ∑ F ∈ G.rootedForests {a, z}, ∏ e ∈ F, w e := by
+    ∑ T ∈ G.spanningTrees with s(a, z) ∈ T, forestWeight w T =
+      w s(a, z) * ∑ F ∈ G.rootedForests {a, z}, forestWeight w F := by
   simpa using G.sum_filter_spanningTrees_eq_mul_sum_filter_rootedForests w h fun _ => True
 
 end EdgeDeletion
@@ -1108,15 +1228,16 @@ private theorem mul_pathCrossing_eq_ite_sub_ite {K : Type*} [CommRing K] (c : K)
 signed crossing of `(x, y)` by the path of `T` from `a` to `z` is `w s(x, y)` times the difference
 between the weights of the forests rooted at `{a, z}` that join `x` to `a` and of those that join
 `y` to `a`. For `a = z` both sides are `0`. -/
-theorem sum_prod_mul_pathCrossing {K : Type*} [CommRing K] (w : Sym2 V → K) (hxy : G.Adj x y)
-    (a z : V)
+theorem sum_forestWeight_mul_pathCrossing {K : Type*} [CommRing K] (w : Sym2 V → K)
+    (hxy : G.Adj x y) (a z : V)
     [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable x a]
     [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable y a] :
-    ∑ T ∈ G.spanningTrees, (∏ e ∈ T, w e) * pathCrossing T a z x y =
+    ∑ T ∈ G.spanningTrees, forestWeight w T * pathCrossing T a z x y =
       w s(x, y) * (∑ F ∈ G.rootedForests {a, z} with
-          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a, ∏ e ∈ F, w e -
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a, forestWeight w F -
         ∑ F ∈ G.rootedForests {a, z} with
-          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y a, ∏ e ∈ F, w e) := by
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y a,
+          forestWeight w F) := by
   rcases eq_or_ne a z with rfl | h
   · -- Every forest rooted at `{a}` joins every vertex to `a`, so the two sums agree.
     have hall (v : V) : ∀ F ∈ G.rootedForests {a, a},
