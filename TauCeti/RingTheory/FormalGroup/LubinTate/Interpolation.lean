@@ -23,7 +23,6 @@ import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Lubin–Tate series and Lubin–Tate interpolation

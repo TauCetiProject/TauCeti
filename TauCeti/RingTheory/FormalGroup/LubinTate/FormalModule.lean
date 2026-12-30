@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.Height.Basic
-import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 
