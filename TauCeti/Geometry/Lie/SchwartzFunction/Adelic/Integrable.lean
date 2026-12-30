@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Basic
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Seminorm
 public import TauCeti.MeasureTheory.Group.Height
+import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.TestFunction
 import TauCeti.Geometry.Lie.SchwartzFunction.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
@@ -17,8 +18,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 # Weighted integrability of adelic Schwartz functions
 
 Let `G` be a real Lie group with a height `H` and a measure `μ` for which some negative power of `H`
-is integrable (`TauCeti.GroupHeight.HasIntegrableInvPow`), and let `Gf` be a Hausdorff topological
-group with a measure `m` that is finite on compact sets. Then every invariant derivative of an
+is integrable (`TauCeti.GroupHeight.HasIntegrableInvPow`), and let `Gf` be a topological group
+with a measure `m` that is finite on compact sets. Then every invariant derivative of an
 adelic Schwartz function `Φ` in the archimedean variable is integrable on `G × Gf` against every
 power of the height, for the product measure `μ × m`. The weight may be the height `H` of the
 archimedean variable or a height `K` on `G × Gf` that restricts to `H` on `G`.
@@ -34,6 +35,8 @@ weighted integral of a derivative is at most a seminorm of the function times
 * `TauCeti.AdelicSchwartzFunction.integrable_height_prod_pow_mul_invariantDeriv`: the same with the
   weight `K (g, h) ^ r`.
 * `TauCeti.AdelicSchwartzFunction.integrable`: adelic Schwartz functions are integrable.
+* `TauCeti.AdelicSchwartzFunction.integrable_mul_inv_mul`: the convolution integrand
+  `q ↦ Φ q * Ψ (q⁻¹ * p)` is integrable.
 * `TauCeti.adelicSchwartzStage.integral_pow_mul_invariantDeriv_le`: the bound by a seminorm.
 
 ## References
@@ -55,7 +58,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   [MeasurableSpace G] [OpensMeasurableSpace G] {μ : Measure G} {H : GroupHeight G}
-  {Gf : Type*} [Group Gf] [TopologicalSpace Gf] [IsTopologicalGroup Gf] [T2Space Gf]
+  {Gf : Type*} [Group Gf] [TopologicalSpace Gf] [IsTopologicalGroup Gf]
   [MeasurableSpace Gf] [OpensMeasurableSpace Gf] {m : Measure Gf} [IsFiniteMeasureOnCompacts m]
 
 namespace AdelicSchwartzFunction
@@ -66,22 +69,29 @@ private theorem integrable_pow_smul_invariantDeriv (hH : H.HasIntegrableInvPow �
     (w v : List (GroupLieAlgebra I G)) (Φ : AdelicSchwartzFunction I H Gf) :
     Integrable (fun p ↦ (H p.1 ^ r : ℝ) • invariantDeriv w v (slice I H p.2 Φ) p.1)
       (μ.prod m) := by
-  induction Φ using induction_on_tmul with
-  | add Φ Ψ hΦ hΨ =>
-    refine (hΦ.add hΨ).congr (.of_forall fun p ↦ ?_)
-    rw [map_add, FunLike.coe_add, invariantDeriv_add (slice I H p.2 Φ).contMDiff
-      (slice I H p.2 Ψ).contMDiff, Pi.add_apply, Pi.add_apply, smul_add]
-  | tmul a f =>
+  classical
+  -- The slices of `Φ` take finitely many values `a`, and the nonzero ones on compact open sets.
+  have hF := mem_compactlySupported.1 (compactlySupportedEquiv I H Gf Φ).property
+  have hfin := finite_range_of_hasCompactSupport hF
+  have hi (a : LieSchwartzFunction I H) :
+      Integrable (fun p : G × Gf ↦ (H p.1 ^ r : ℝ) • invariantDeriv w v a p.1 *
+        if slice I H p.2 Φ = a then 1 else 0) (μ.prod m) := by
+    rcases eq_or_ne a 0 with rfl | h0
+    · simp [FunLike.coe_zero, invariantDeriv_zero]
     have ha : Integrable (fun g ↦ (H g ^ r : ℝ) • invariantDeriv w v a g) μ := by
       refine (integrable_norm_iff ((H.continuous.pow r).smul
         (a.contMDiff.invariantDeriv w v).continuous).aestronglyMeasurable).1 ?_
-      refine (LieSchwartzFunction.integrable_pow_mul_invariantDeriv hH r w v a).congr
-        (.of_forall fun g ↦ ?_)
-      rw [norm_smul, Real.norm_of_nonneg (pow_nonneg (H.nonneg g) r)]
-    refine (ha.mul_prod (compactlySupported.integrable m f)).congr (.of_forall fun p ↦ ?_)
-    dsimp only
-    rw [slice_tensorEquiv_tmul, FunLike.coe_smul, invariantDeriv_const_smul a.contMDiff,
-      Pi.smul_apply, smul_eq_mul, smul_mul_assoc, mul_comm (invariantDeriv w v a p.1)]
+      simpa [norm_smul, abs_of_nonneg (H.nonneg _)] using
+        LieSchwartzFunction.integrable_pow_mul_invariantDeriv hH r w v a
+    let f : compactlySupported ℂ Gf ℂ :=
+      ⟨(compactlySupportedEquiv I H Gf Φ).val.map fun b ↦ if b = a then 1 else 0,
+        mem_compactlySupported.2 <| hF.comp_left (g := fun b ↦ if b = a then 1 else 0) <| by
+          simp [h0.symm]⟩
+    exact (ha.mul_prod (compactlySupported.integrable m f)).congr (.of_forall fun p ↦ by simp [f])
+  refine (integrable_finsetSum hfin.toFinset fun a _ ↦ hi a).congr (.of_forall fun p ↦ ?_)
+  have hp : slice I H p.2 Φ ∈ hfin.toFinset :=
+    hfin.mem_toFinset.2 ⟨p.2, compactlySupportedEquiv_apply Φ p.2⟩
+  simp [Finset.sum_ite_eq, hp, -coe_slice, -Finite.mem_toFinset]
 
 /-- **Weighted integrability of derivatives.** If some negative power of the height `H` is
 integrable, every invariant derivative of an adelic Schwartz function in the archimedean variable is
@@ -91,7 +101,7 @@ theorem integrable_pow_mul_invariantDeriv (hH : H.HasIntegrableInvPow μ) (r : �
     Integrable (fun p ↦ H p.1 ^ r * ‖invariantDeriv w v (fun g ↦ Φ (g, p.2)) p.1‖)
       (μ.prod m) :=
   (integrable_pow_smul_invariantDeriv hH r w v Φ).norm.congr <| .of_forall fun p ↦ by
-    rw [norm_smul, Real.norm_of_nonneg (pow_nonneg (H.nonneg p.1) r), coe_slice]
+    simp only [norm_smul, Real.norm_of_nonneg (pow_nonneg (H.nonneg p.1) r), coe_slice]
 
 /-- **Adelic Schwartz functions are integrable** on `G × Gf` if some negative power of the height is
 integrable on `G`. -/
@@ -109,7 +119,7 @@ theorem integrable_height_prod_pow_mul_invariantDeriv [SecondCountableTopologyEi
     Integrable (fun p ↦ K p ^ r * ‖invariantDeriv w v (fun g ↦ Φ (g, p.2)) p.1‖)
       (μ.prod m) := by
   obtain ⟨C, hC⟩ := Φ.exists_compacts_forall_eq_zero
-  obtain ⟨c, hc, hle⟩ := K.exists_forall_mem_le_restrictFst C.isCompact
+  obtain ⟨c, -, hle⟩ := K.exists_forall_mem_le_restrictFst C.isCompact
   have hm := (integrable_pow_smul_invariantDeriv hK 0 w v Φ (m := m)).aestronglyMeasurable
   simp only [pow_zero, one_smul, coe_slice] at hm
   refine ((integrable_pow_mul_invariantDeriv hK r w v Φ).const_mul (c ^ r)).mono'
@@ -122,12 +132,34 @@ theorem integrable_height_prod_pow_mul_invariantDeriv [SecondCountableTopologyEi
   · have h0 : (fun g ↦ Φ (g, p.2)) = 0 := funext fun g ↦ hC g p.2 hp
     simp [h0]
 
+/-- **Integrability against powers of a height on the product.** If some negative power of
+`K (·, 1)` is integrable, then `K ^ k * ‖Φ‖` is integrable for every natural number `k`. -/
+theorem integrable_pow_mul_norm [SecondCountableTopologyEither G Gf] {K : GroupHeight (G × Gf)}
+    (hK : K.restrictFst.HasIntegrableInvPow μ) (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
+    (k : ℕ) : Integrable (fun p ↦ K p ^ k * ‖Φ p‖) (μ.prod m) := by
+  simpa using integrable_height_prod_pow_mul_invariantDeriv hK k [] [] Φ (m := m)
+
+/-- **The convolution integrand** `q ↦ Φ q * Ψ (q⁻¹ * p)` of two adelic Schwartz functions is
+integrable on `G × Gf`. -/
+theorem integrable_mul_inv_mul [CompleteSpace E] (hH : H.HasIntegrableInvPow μ)
+    (Φ Ψ : AdelicSchwartzFunction I H Gf) (p : G × Gf) :
+    Integrable (fun q ↦ Φ q * Ψ (q⁻¹ * p)) (μ.prod m) := by
+  let Ψ' := inversion (rightTranslate p Ψ)
+  have hΨ (q : G × Gf) : Ψ' q = Ψ (q⁻¹ * p) := by simp [Ψ']
+  obtain ⟨C, hC⟩ : ∃ C, ∀ q, ‖Ψ q‖ ≤ C := by
+    obtain ⟨C, hC⟩ := Ψ.exists_forall_le 0 [] []
+    exact ⟨C, fun q ↦ by simpa using hC q.1 q.2⟩
+  simp only [← hΨ]
+  exact (Φ.integrable hH).mul_bdd (Ψ'.integrable hH).aestronglyMeasurable
+    (.of_forall fun q ↦ (hΨ q).symm ▸ hC _)
+
 end AdelicSchwartzFunction
 
+omit [OpensMeasurableSpace G] in
 /-- **The weighted integrals of the derivatives are bounded by a seminorm**, for functions of a
 compact support `C` in the finite variable and an open level: the `L¹` norm of `H ^ r * L_w R_v Φ`
 is at most `p_{r + N, w, v} Φ * ∫ H ^ (-N) ∂μ * m C`. -/
-theorem adelicSchwartzStage.integral_pow_mul_invariantDeriv_le [SFinite m] {N : ℕ}
+theorem adelicSchwartzStage.integral_pow_mul_invariantDeriv_le [T2Space Gf] [SFinite m] {N : ℕ}
     (hN : Integrable (fun g ↦ (H g ^ N)⁻¹) μ) {C : Set Gf} {J : Subgroup Gf} (hC : IsCompact C)
     (hJ : IsOpen (J : Set Gf)) (r : ℕ) (w v : List (GroupLieAlgebra I G))
     (φ : adelicSchwartzStage I H C J) :
@@ -144,9 +176,9 @@ theorem adelicSchwartzStage.integral_pow_mul_invariantDeriv_le [SFinite m] {N : 
   refine integral_mono_of_nonneg (.of_forall fun p ↦ mul_nonneg (pow_nonneg (H.nonneg p.1) r)
     (norm_nonneg _)) ((hN.const_mul _).mul_prod hi) (.of_forall fun p ↦ ?_)
   by_cases hp : p.2 ∈ C
-  · simp only [indicator_of_mem hp, Pi.one_apply, mul_one]
+  · simp only [Set.indicator_of_mem hp, Pi.one_apply, mul_one]
     rw [← div_eq_mul_inv, le_div_iff₀ (pow_pos (H.pos p.1) N), mul_right_comm, ← pow_add]
     exact le_seminorm hC hJ (r + N) w v φ p.1 p.2
-  · simp [indicator_of_notMem hp, (mem_biInvariantSupportedIn.1 φ.property).1 p.2 hp]
+  · simp [Set.indicator_of_notMem hp, (mem_biInvariantSupportedIn.1 φ.property).1 p.2 hp]
 
 end TauCeti

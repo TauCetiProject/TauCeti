@@ -258,8 +258,8 @@ theorem changeHeight_convolution (hH' : H'.HasIntegrableInvPow μ) (h : HasModer
   ext_slice fun x ↦ by
     rw [slice_changeHeight]
     exact map_slice_convolution _ ν _ hH' 1 fun y ↦ by
-      simp only [inv_one, one_mul, slice_changeHeight,
-        LieSchwartzFunction.changeHeight_convolution]
+      simp only [inv_one, one_mul, slice_changeHeight]
+      exact LieSchwartzFunction.changeHeight_convolution hH' h _ _
 
 /-! ### Associativity and test functions -/
 
@@ -306,7 +306,7 @@ theorem slices_convolution_mem {Φ Ψ : AdelicSchwartzFunction I H Gf} {C C' : S
   simp only [Subgroup.biInvariant_iff_forall_mul_eq, ← slice_eq_slices] at hΦ hΨ ⊢
   refine ⟨fun h hh ↦ ?_, fun u hu h ↦ ⟨?_, ?_⟩⟩
   · rw [slice_convolution]
-    convert map_zero ν.integral
+    suffices h0 : convolutionIntegrand hH Φ Ψ h = 0 by rw [h0, map_zero]
     refine compactlySupported.ext fun y ↦ ?_
     by_cases hy : y ∈ C
     · have hy' : y⁻¹ * h ∉ C' := fun h' ↦ hh ⟨y, hy, _, h', mul_inv_cancel_left y h⟩
@@ -320,6 +320,14 @@ theorem slices_convolution_mem {Φ Ψ : AdelicSchwartzFunction I H Gf} {C C' : S
       simp [slice_rightTranslate, (hΨ.2 u hu.2 y).2]
     simpa [slice_rightTranslate, hu'] using
       congrArg (slice I H h) (rightTranslate_convolution hH ν (1, u) Φ Ψ)
+
+/-- **The functions supported in a subgroup `U` of `Gf` are closed under convolution**, at every
+level `J`. For a coset of `U` this fails, since the supports multiply. -/
+theorem slices_convolution_mem_of_subgroup {Φ Ψ : AdelicSchwartzFunction I H Gf}
+    {U J : Subgroup Gf} (hΦ : slices I H Gf Φ ∈ adelicSchwartzStage I H (U : Set Gf) J)
+    (hΨ : slices I H Gf Ψ ∈ adelicSchwartzStage I H (U : Set Gf) J) :
+    slices I H Gf (convolution hH ν Φ Ψ) ∈ adelicSchwartzStage I H (U : Set Gf) J := by
+  simpa only [coe_mul_coe, inf_idem] using slices_convolution_mem hH ν hΦ hΨ
 
 end Convolution
 
@@ -385,7 +393,7 @@ theorem exists_forall_seminorm_convolution_le (r : ℕ) :
         hφ.2.mul_right y hu.1, hψ.2.mul_left _ (inv_mem hu.2)],
     map_smul_eq_mul, mul_assoc, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg c)
-  refine (Finset.le_sum_of_subadditive _ (map_zero _) (map_add_le_add _) t _).trans ?_
+  refine (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) t _).trans ?_
   rw [mul_assoc, ← nsmul_eq_mul]
   refine Finset.sum_le_card_nsmul _ _ _ fun y _ ↦ ?_
   rw [convolutionIntegrand_apply, hS, hS']
@@ -422,9 +430,10 @@ theorem continuous_convolution_ofStage (C C' : Compacts Gf) (J J' : OpenSubgroup
     Continuous fun p : adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf) ×
       adelicSchwartzStage I H (C' : Set Gf) (J' : Subgroup Gf) ↦
         convolution hH ν (ofStage C J p.1) (ofStage C' J' p.2) :=
-  ((continuous_ofStage ⟨C * C', C.isCompact.mul C'.isCompact⟩ (J ⊓ J')).comp
+  ((continuous_ofStage ⟨(C * C' : Set Gf), C.isCompact.mul C'.isCompact⟩ (J ⊓ J')).comp
     (adelicSchwartzStage.continuous_convolution hH ν C C' J J')).congr fun p ↦
-      slices_injective (adelicSchwartzStage.coe_convolution hH ν p.1 p.2)
+      slices_injective <| by
+        rw [comp_apply, slices_ofStage, adelicSchwartzStage.coe_convolution]
 
 /-- With the second factor fixed, convolution of adelic Schwartz functions is continuous. -/
 theorem continuous_convolution_left (Ψ : AdelicSchwartzFunction I H Gf) :
@@ -446,44 +455,15 @@ end Continuity
 
 section Product
 
-variable [T2Space Gf] [MeasurableSpace Gf] {m : Measure Gf} [IsFiniteMeasureOnCompacts m]
-
-/-- The convolution integrand of two pure tensors on `G × Gf` is a product of functions of the two
-variables. -/
-private theorem tensorEquiv_tmul_mul_tensorEquiv_tmul (a b : LieSchwartzFunction I H)
-    (f k : compactlySupported ℂ Gf ℂ) (p q : G × Gf) :
-    tensorEquiv I H Gf (a ⊗ₜ[ℂ] f) q * tensorEquiv I H Gf (b ⊗ₜ[ℂ] k) (q⁻¹ * p) =
-      a q.1 * b (q.1⁻¹ * p.1) *
-        ((f : LocallyConstant Gf ℂ) q.2 * (k : LocallyConstant Gf ℂ) (q.2⁻¹ * p.2)) := by
-  simp only [tensorEquiv_tmul_apply, Prod.fst_mul, Prod.snd_mul, Prod.fst_inv, Prod.snd_inv]
-  ring
-
-include hH in
-/-- The convolution integrand `q ↦ Φ q * Ψ (q⁻¹ * p)` is integrable on `G × Gf`. -/
-theorem integrable_mul_inv_mul [OpensMeasurableSpace Gf] (Φ Ψ : AdelicSchwartzFunction I H Gf)
-    (p : G × Gf) : Integrable (fun q ↦ Φ q * Ψ (q⁻¹ * p)) (μ.prod m) := by
-  induction Φ using induction_on_tmul with
-  | add Φ Φ' h h' =>
-    simp only [add_apply, add_mul]
-    exact h.add h'
-  | tmul a f =>
-    induction Ψ using induction_on_tmul with
-    | add Ψ Ψ' h h' =>
-      simp only [add_apply, mul_add]
-      exact h.add h'
-    | tmul b k =>
-      simp only [tensorEquiv_tmul_mul_tensorEquiv_tmul]
-      exact (LieSchwartzFunction.integrable_mul_inv_mul hH a b p.1).mul_prod
-        (compactlySupported.integrable_mul_inv_mul m f k p.2)
-
-variable [BorelSpace Gf] [SFinite m] [m.IsMulLeftInvariant]
+variable [T2Space Gf] [MeasurableSpace Gf] [BorelSpace Gf] {m : Measure Gf}
+  [IsFiniteMeasureOnCompacts m] [SFinite m] [m.IsMulLeftInvariant]
 
 /-- **Convolution is convolution on the product group**: for the Haar measure on compact open sets
 defined by a measure `m` on `Gf`, `(Φ * Ψ) p = ∫ q, Φ q * Ψ (q⁻¹ * p) ∂(μ.prod m)`. -/
 theorem convolution_ofMeasureRCLike_apply (Φ Ψ : AdelicSchwartzFunction I H Gf) (p : G × Gf) :
     convolution hH (.ofMeasureRCLike ℂ m) Φ Ψ p = ∫ q, Φ q * Ψ (q⁻¹ * p) ∂μ.prod m := by
   have := hH.sigmaFinite
-  have hi (Φ Ψ : AdelicSchwartzFunction I H Gf) := integrable_mul_inv_mul hH Φ Ψ p (m := m)
+  have hi (Φ Ψ : AdelicSchwartzFunction I H Gf) := Φ.integrable_mul_inv_mul hH Ψ p (m := m)
   induction Φ using induction_on_tmul with
   | add Φ Φ' h h' =>
     simp only [map_add, LinearMap.add_apply, add_apply, add_mul, h, h']
@@ -494,7 +474,13 @@ theorem convolution_ofMeasureRCLike_apply (Φ Ψ : AdelicSchwartzFunction I H Gf
       simp only [map_add, add_apply, mul_add, h, h']
       exact (integral_add (hi _ Ψ) (hi _ Ψ')).symm
     | tmul b k =>
-      simp only [tensorEquiv_tmul_mul_tensorEquiv_tmul]
+      have h (q : G × Gf) :
+          tensorEquiv I H Gf (a ⊗ₜ[ℂ] f) q * tensorEquiv I H Gf (b ⊗ₜ[ℂ] k) (q⁻¹ * p) =
+            a q.1 * b (q.1⁻¹ * p.1) *
+              ((f : LocallyConstant Gf ℂ) q.2 * (k : LocallyConstant Gf ℂ) (q.2⁻¹ * p.2)) := by
+        simp only [tensorEquiv_tmul_apply, Prod.fst_mul, Prod.snd_mul, Prod.fst_inv, Prod.snd_inv,
+          mul_mul_mul_comm]
+      simp only [h]
       rw [integral_prod_mul (fun x ↦ a x * b (x⁻¹ * p.1)) fun y ↦
         (f : LocallyConstant Gf ℂ) y * (k : LocallyConstant Gf ℂ) (y⁻¹ * p.2),
         convolution_tensorEquiv_tmul, tensorEquiv_tmul_apply, LieSchwartzFunction.convolution_apply,
