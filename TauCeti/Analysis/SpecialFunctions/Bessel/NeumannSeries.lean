@@ -70,9 +70,12 @@ private theorem sum_range_neumannPowerCoeff (l : ℂ) {n K : ℕ} (hK : K ≤ n)
     have hΓ : (Gamma (l + (K + 1 + r : ℕ) + K))⁻¹ =
         (l + (K + 1 + r : ℕ) + K) * (Gamma (l + (K + 1 + r : ℕ) + K + 1))⁻¹ := by
       simpa only [one_div] using one_div_Gamma_eq_self_mul_one_div_Gamma_add_one _
-    rw [sum_range_succ, mul_add, ih (by omega), hΓ, show K + 1 + r - K = r + 1 by omega,
-      Nat.add_sub_cancel_left, ascPochhammer_succ_eval, Nat.factorial_succ, Nat.factorial_succ,
-      pow_succ (-1 : ℂ) (K + 1), pow_succ (-1 : ℂ) K, Nat.cast_succ K, ← add_assoc]
+    rw [sum_range_succ, mul_add, ih (by omega)]
+    rw [hΓ, show K + 1 + r - K = r + 1 by omega, Nat.add_sub_cancel_left]
+    simp only [ascPochhammer_succ_eval, Nat.factorial_succ, pow_succ]
+    have harg : l + (K + 1 + r : ℕ) + ((K + 1 : ℕ) : ℂ) =
+        l + (K + 1 + r : ℕ) + K + 1 := by rw [Nat.cast_succ, ← add_assoc]
+    rw [harg]
     have h1 : (K ! : ℂ) ≠ 0 := by exact_mod_cast K.factorial_ne_zero
     have h2 : (r ! : ℂ) ≠ 0 := by exact_mod_cast r.factorial_ne_zero
     have h3 : (K : ℂ) + 1 ≠ 0 := by exact_mod_cast K.succ_ne_zero
@@ -99,8 +102,11 @@ private theorem sum_antidiagonal_neumannPowerCoeff (l : ℂ) (n : ℕ) :
     intro k hk
     rw [regularizedHGFunCoeff_zero_singleton, mul_inv, Nat.cast_sub (mem_range_succ_iff.1 hk),
       show l + 2 * k + 1 + (n - k) = l + n + k + 1 by ring]
-  rw [sum_congr rfl hterm, ← mul_right_inj' hn0, mul_zero, sum_range_succ, mul_add,
-    sum_range_neumannPowerCoeff l le_rfl, hstep (l + n + n), pow_succ]
+  rw [sum_congr rfl hterm]
+  apply (mul_right_inj' hn0).mp
+  rw [mul_zero, sum_range_succ, mul_add, sum_range_neumannPowerCoeff l le_rfl]
+  apply eq_neg_iff_add_eq_zero.mp
+  rw [hstep (l + n + n), pow_succ]
   ring
 
 /-- The double series of `∑ₖ (λ + 2k) (λ)ₖ/k! (−u)ᵏ 𝐅(λ + 2k + 1, u)` converges. -/
@@ -176,6 +182,7 @@ private theorem hasSum_cpow_mul_regularizedHGFun_neumann_power (s l z : ℂ) :
       · simp [hl]
     simpa only [h, h0] using hasSum_zero
   · have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+    rw [div_eq_mul_inv _ (Gamma l)]
     refine ((hasSum_regularizedHGFun_neumann_power l (-(s * (z / 2) ^ 2))).mul_left
       ((z / 2) ^ l)).congr_fun fun k ↦ ?_
     rw [cpow_add _ _ hz2, neg_neg, mul_pow, ← pow_mul,
