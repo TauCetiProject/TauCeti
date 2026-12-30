@@ -160,7 +160,10 @@ private theorem measure_setOf_mul_eLpNorm_lt_le_rpow [IsProbabilityMeasure μ] (
     rw [closedBall_zero_eq]
     exact hp.nullMeasurableSet_preimage measurableSet_Iic
   set A := p.closedBall 0 (K * σ.toReal)
-  obtain ⟨hA0, hratio⟩ := measure_ne_zero_and_measure_compl_div_le ha ha1 (hball hσ)
+  obtain ⟨hA0, hratio⟩ :=
+    measure_ne_zero_and_measure_compl_div_le (ENNReal.ofReal_lt_one.2 ha1) (hball hσ)
+  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub 1 ha,
+    ← ENNReal.ofReal_div_of_pos (sub_pos.2 ha1)] at hratio
   -- Apply Borell's lemma to the dilate `(t / K) • A`, which is the `p`-ball of radius `t * σ`.
   have hu : 1 ≤ t / K := (one_le_div hK).2 hKt
   have hsmul : (t / K) • A = p.closedBall 0 (t * σ.toReal) := by

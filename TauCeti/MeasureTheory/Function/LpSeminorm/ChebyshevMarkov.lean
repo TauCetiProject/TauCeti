@@ -21,7 +21,7 @@ If `f ∈ Lᵖ` with `0 < p < ∞` takes values in a seminormed additive group a
 measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. The set need not be
 measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 
-Chebyshev's inequality normalized by the `Lᵖ` norm: if `0 < p < ∞` and `‖f‖_{Lᵖ}` is positive
+Chebyshev's inequality normalized by the `Lᵖ` norm: if `p ≠ ∞` and `‖f‖_{Lᵖ}` is positive
 and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c : ℝ≥0∞`
 (`MeasureTheory.meas_ge_mul_eLpNorm_le_inv_rpow`). Its closed-ball form for seminorms, which only
 needs the `Lᵖ` norm to be finite, is `Seminorm.measure_compl_closedBall_mul_le`.
@@ -56,13 +56,16 @@ theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpa
   intro x hx
   simpa only [Set.mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (h x hx)
 
-/-- **Chebyshev's inequality, normalized by the `Lᵖ` norm.** If `0 < p < ∞` and the `Lᵖ` norm of
-`f` is positive and finite, then the set where `‖f‖ₑ` is at least `c` times that norm has measure
-at most `c⁻¹ ^ p`, for every `c : ℝ≥0∞`. -/
+/-- **Chebyshev's inequality, normalized by the `Lᵖ` norm.** If `p ≠ ∞` and the `Lᵖ` norm of `f`
+is positive and finite (which forces `p ≠ 0`), then the set where `‖f‖ₑ` is at least `c` times that
+norm has measure at most `c⁻¹ ^ p`, for every `c : ℝ≥0∞`. -/
 theorem meas_ge_mul_eLpNorm_le_inv_rpow {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
-    [ContinuousENorm ε] (μ : Measure α) {p : ℝ≥0∞} (hp_ne_zero : p ≠ 0) (hp_ne_top : p ≠ ∞)
-    {f : α → ε} (hf0 : eLpNorm f p μ ≠ 0) (hf : eLpNorm f p μ ≠ ∞) (c : ℝ≥0∞) :
+    [ContinuousENorm ε] (μ : Measure α) {p : ℝ≥0∞} (hp_ne_top : p ≠ ∞) {f : α → ε}
+    (hf0 : eLpNorm f p μ ≠ 0) (hf : eLpNorm f p μ ≠ ∞) (c : ℝ≥0∞) :
     μ {x | c * eLpNorm f p μ ≤ ‖f x‖ₑ} ≤ c⁻¹ ^ p.toReal := by
+  have hp_ne_zero : p ≠ 0 := by
+    rintro rfl
+    exact hf0 (eLpNorm_exponent_zero (aestronglyMeasurable_of_eLpNorm_ne_top hf))
   have h := mul_meas_ge_le_pow_eLpNorm' μ hp_ne_zero hp_ne_top (f := f) (c * eLpNorm f p μ)
   rw [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, mul_comm (c ^ _), mul_assoc] at h
   have hσ0 : eLpNorm f p μ ^ p.toReal ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hf0) hf).ne'
@@ -100,7 +103,7 @@ theorem measure_compl_closedBall_mul_le (p : Seminorm 𝕜 E) {q : ℝ≥0∞} (
             ← ENNReal.ofReal_mul hr.le]
           exact ENNReal.ofReal_le_ofReal hx.le
     _ ≤ (ENNReal.ofReal r)⁻¹ ^ q.toReal :=
-        meas_ge_mul_eLpNorm_le_inv_rpow μ hq hq' hσ0 hσ (ENNReal.ofReal r)
+        meas_ge_mul_eLpNorm_le_inv_rpow μ hq' hσ0 hσ (ENNReal.ofReal r)
     _ = ENNReal.ofReal (r ^ (-q.toReal)) := by
         rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, ENNReal.ofReal_rpow_of_pos hr]
 

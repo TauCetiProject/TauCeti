@@ -106,14 +106,10 @@ theorem one_sub_measureReal_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Mea
 mass, and its complement has at most `a / (1 - a)` times its mass. No measurability assumption on
 `s` is needed. -/
 theorem measure_ne_zero_and_measure_compl_div_le {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {s : Set Ω} {a : ℝ} (ha : 0 ≤ a) (ha1 : a < 1)
-    (hsc : μ sᶜ ≤ ENNReal.ofReal a) : μ s ≠ 0 ∧ μ sᶜ / μ s ≤ ENNReal.ofReal (a / (1 - a)) := by
-  have hs : ENNReal.ofReal (1 - a) ≤ μ s := by
-    rw [ENNReal.ofReal_sub 1 ha, ENNReal.ofReal_one]
-    exact (tsub_le_tsub_left hsc 1).trans (one_sub_measure_compl_le μ s)
-  refine ⟨(lt_of_lt_of_le (ENNReal.ofReal_pos.2 (sub_pos.2 ha1)) hs).ne', ?_⟩
-  rw [ENNReal.ofReal_div_of_pos (sub_pos.2 ha1)]
-  exact ENNReal.div_le_div hsc hs
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {s : Set Ω} {a : ℝ≥0∞} (ha : a < 1)
+    (hsc : μ sᶜ ≤ a) : μ s ≠ 0 ∧ μ sᶜ / μ s ≤ a / (1 - a) := by
+  have hs : 1 - a ≤ μ s := (tsub_le_tsub_left hsc 1).trans (one_sub_measure_compl_le μ s)
+  exact ⟨((tsub_pos_of_lt ha).trans_le hs).ne', ENNReal.div_le_div hsc hs⟩
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/
