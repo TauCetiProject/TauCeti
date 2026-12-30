@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Module
@@ -75,6 +77,11 @@ ring, the same conclusions hold if the map is injective on the fibres at all max
 (`LinearMap.injective_of_forall_lTensor_residueField_injective` and
 `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`), since both can be
 checked after localizing at the maximal ideals.
+
+Over a Noetherian ring a family of maps out of a flat module can be tested on fibres without any
+finiteness of the modules (`Module.Flat.eq_zero_of_forall_lTensor_eq_zero`). If the maps
+`u_j : M → N_j` between flat modules are jointly injective after tensoring with the residue field of
+every prime ideal, then they are jointly injective after tensoring with every module.
 
 Two special cases of the local criterion for flatness are derived.
 
@@ -154,6 +161,9 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`: over any commutative
   ring, a map from a finite module to a flat module that is injective on the fibres at all maximal
   ideals is injective and has flat cokernel.
+* `Module.Flat.eq_zero_of_forall_lTensor_eq_zero`: over a Noetherian ring, a family of maps between
+  flat modules that is jointly injective on the fibres at all primes is jointly injective after
+  tensoring with every module.
 
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
@@ -346,6 +356,75 @@ theorem LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective (
   exact Module.Flat.trans R A _
 
 end FibreInjectionMaximal
+
+section JointFibreInjection
+
+universe v
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- If `u` kills `y` after tensoring with `Q`, then it kills the image of `y` under a map `Q → Q'`
+after tensoring with `Q'`. -/
+theorem LinearMap.lTensor_rTensor_eq_zero {R M N Q Q' : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
+    [AddCommMonoid Q'] [Module R Q'] (u : M →ₗ[R] N) (f : Q →ₗ[R] Q') {y : Q ⊗[R] M}
+    (hy : u.lTensor Q y = 0) : u.lTensor Q' (f.rTensor M y) = 0 := by
+  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, hy, map_zero]
+
+/-- Let `N` be flat and let `Q → Q'` be injective. If `u : M → N` kills the image of `y` in
+`Q' ⊗ M` after tensoring with `Q'`, then it kills `y` after tensoring with `Q`. -/
+theorem Module.Flat.lTensor_eq_zero_of_rTensor {N Q Q' : Type*} [AddCommGroup N] [Module R N]
+    [Module.Flat R N] [AddCommGroup Q] [Module R Q] [AddCommGroup Q'] [Module R Q']
+    (u : M →ₗ[R] N) {f : Q →ₗ[R] Q'} (hf : Function.Injective f) {y : Q ⊗[R] M}
+    (hy : u.lTensor Q' (f.rTensor M y) = 0) : u.lTensor Q y = 0 := by
+  refine (injective_iff_map_eq_zero _).mp
+    (Module.Flat.rTensor_preserves_injective_linearMap (M := N) f hf) _ ?_
+  rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.comp_apply, hy]
+
+/-- **Joint injectivity can be tested on the fibres.** Let `u_j : M → N_j` be maps between flat
+modules over a Noetherian ring `R`. If for every prime `p` the zero vector is the only element of
+`κ(p) ⊗ M` that all `u_j` kill, then the same holds in `Q ⊗ M` for every `R`-module `Q`. The modules
+need not be finite. For a finite `Q` this is an induction along a filtration of `Q` with quotients
+`R ⧸ p`, each of which embeds into `κ(p)`.
+
+The ring has to be Noetherian. Let `V` be a valuation ring of rank one whose maximal ideal `m` is
+idempotent, and let `x ∈ m` be nonzero. Over `V ⧸ (x)`, whose only prime ideal is `m ⧸ (x)`, the
+module `m ⧸ x m` is flat and nonzero, and its fibre is zero. So the zero map on it is injective on
+the only fibre. -/
+theorem Module.Flat.eq_zero_of_forall_lTensor_eq_zero [IsNoetherianRing R] [Module.Flat R M]
+    {J : Sort*} {N : J → Type*} [∀ j, AddCommGroup (N j)] [∀ j, Module R (N j)]
+    [∀ j, Module.Flat R (N j)] (u : ∀ j, M →ₗ[R] N j)
+    (h : ∀ (p : Ideal R) [p.IsPrime] (x : p.ResidueField ⊗[R] M),
+      (∀ j, (u j).lTensor p.ResidueField x = 0) → x = 0)
+    {Q : Type v} [AddCommGroup Q] [Module R Q] {x : Q ⊗[R] M}
+    (hx : ∀ j, (u j).lTensor Q x = 0) : x = 0 := by
+  have of_finite (Q₁ : Type v) [AddCommGroup Q₁] [Module R Q₁] (hfin : Module.Finite R Q₁) :
+      ∀ y : Q₁ ⊗[R] M, (∀ j, (u j).lTensor Q₁ y = 0) → y = 0 := by
+    refine IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime R hfin
+      (motive := fun N _ _ _ ↦ ∀ y : N ⊗[R] M, (∀ j, (u j).lTensor N y = 0) → y = 0) ?_ ?_ ?_
+    · exact fun N _ _ _ _ y _ ↦ Subsingleton.elim _ _
+    · intro Q _ _ _ p e y hy
+      let f : Q →ₗ[R] p.asIdeal.ResidueField :=
+        (IsScalarTower.toAlgHom R (R ⧸ p.asIdeal) p.asIdeal.ResidueField).toLinearMap ∘ₗ
+          e.toLinearMap
+      have hf : Function.Injective f :=
+        p.asIdeal.injective_algebraMap_quotient_residueField.comp e.injective
+      exact (injective_iff_map_eq_zero _).mp
+        (Module.Flat.rTensor_preserves_injective_linearMap (M := M) f hf) _
+        (h p.asIdeal _ fun j ↦ (u j).lTensor_rTensor_eq_zero f (hy j))
+    · intro N₁ _ _ _ N₂ _ _ _ N₃ _ _ _ f g hf hg hfg h₁ h₃ y hy
+      obtain ⟨z, rfl⟩ := (_root_.rTensor_exact M hfg hg y).mp
+        (h₃ _ fun j ↦ (u j).lTensor_rTensor_eq_zero g (hy j))
+      rw [h₁ z fun j ↦ lTensor_eq_zero_of_rTensor (u j) hf (hy j), map_zero]
+  obtain ⟨Q', hfin, hQ'⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {x}
+    (Set.finite_singleton x)
+  obtain ⟨y, rfl⟩ := hQ' rfl
+  rw [of_finite _ hfin y fun j ↦ lTensor_eq_zero_of_rTensor (u j) Q'.injective_subtype (hx j),
+    map_zero]
+
+end JointFibreInjection
 
 universe uTensorCriterion
 

@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.Group.OneParameterGauss
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
 # The relation of `SL₂` on points
@@ -20,6 +25,12 @@ For two maps `x`, `y` from `𝔾ₐ` and a cocharacter `l` of an affine monoid,
 `BialgHom.OppositeRootRelationAt` allows an extra factor on the last parameter for a single
 triple `(u, v, p)`. The equations make sense over commutative semirings of values.
 
+In an affine group over a commutative ring, `x` and `l` determine `y`
+(`BialgHom.HasOppositeRootRelation.right_unique`). Suppose that `y'` satisfies the same relation,
+and put `z(b) = y'(b) y(b)⁻¹`. For a unit `s = 1 + u` the relations for `v = 1` give
+`z(s⁻¹) = x(s - 1) z(1) x(s - 1)⁻¹`. The right side is a polynomial in `s`, so `z` extends to a
+morphism from the projective line to an affine scheme. Hence `z` is constant, and `z(0) = 1`.
+
 ## Main results
 
 * `BialgHom.hasOppositeRootRelation_one_iff`: the relation with constant `1`, as in `SL₂`.
@@ -27,11 +38,20 @@ triple `(u, v, p)`. The equations make sense over commutative semirings of value
   with `x` and `y` exchanged and `l` replaced by its opposite.
 * `BialgHom.HasOppositeRootRelation.of_localizationAway`: the relation over
   `B[U, V][(1 + a U V)⁻¹]` gives the relation over all `B`-algebras, in every universe.
+* `BialgHom.HasOppositeRootRelation.baseChange`: the relation is preserved by base change.
+* `BialgHom.HasOppositeRootRelation.right_unique`: for a homomorphism `x : 𝔾ₐ → G` and a
+  cocharacter `l` there is at most one `y : 𝔾ₐ → G` that satisfies the relation of `SL₂`.
+
+## References
+
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XX, Section 2 (the
+  duality between the root groups of opposite roots).
 -/
 
 public section
 
 open TauCeti.AdditiveGroup WithConv
+open scoped TensorProduct
 
 universe u v
 
@@ -196,5 +216,94 @@ theorem _root_.BialgHom.HasOppositeRootRelation.symm {a : A}
       congrArg Units.val key
 
 end Symm
+
+section BaseChange
+
+/-- **Base change of the relation of `SL₂`.** If `x`, `y` and `l` over `R` satisfy the relation for
+points with values in an algebra `A` over `S`, then so do their base changes to `S`. -/
+theorem _root_.BialgHom.HasOppositeRootRelation.baseChange {R H S A : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [CommSemiring S] [Algebra R S] [CommSemiring A] [Algebra R A]
+    [Algebra S A] [IsScalarTower R S A] {x y : H →ₐc[R] SymmetricAlgebra R R}
+    {l : H →ₐc[R] LaurentPolynomial R} {a : A} (h : x.HasOppositeRootRelation y l a) :
+    ((gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom.comp
+      (Bialgebra.TensorProduct.map (.id S S) x)).HasOppositeRootRelation
+        ((gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom.comp
+          (Bialgebra.TensorProduct.map (.id S S) y)) (l.baseChangeCocharacter S) a := by
+  refine BialgHom.hasOppositeRootRelation_iff.mpr fun u v p hp ↦ ?_
+  simp only [BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange,
+    ← baseChangePointsMulEquiv_pointsHom, ← map_mul,
+    BialgHom.hasOppositeRootRelation_iff.mp h u v p hp]
+
+end BaseChange
+
+section Unique
+
+open Polynomial
+open LaurentPolynomial (T invert)
+open scoped LaurentPolynomial
+
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+
+/-- Homomorphisms from `𝔾ₐ` are equal if they agree at the coordinate `X` of `𝔾ₐ`. -/
+theorem _root_.BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq
+    {y y' : H →ₐc[R] SymmetricAlgebra R R} (h : y⟪(X : R[X])⟫ = y'⟪X⟫) : y = y' := by
+  have hX : ((gaPointsMulEquiv (R := R)).symm (.ofAdd (X : R[X]))).ofConv =
+      SymmetricAlgebra.equivPolynomial.toAlgHom := by
+    ext
+    simp
+  ext a
+  apply (SymmetricAlgebra.equivPolynomial (R := R)).injective
+  simpa [hX] using congrArg (fun g ↦ g.ofConv a) h
+
+/-- **The opposite root group is determined by the root group.** In an affine group over a
+commutative ring, let `x : 𝔾ₐ → G` be a homomorphism and `l : 𝔾ₘ → G` a cocharacter. There is at
+most one homomorphism `y : 𝔾ₐ → G` with `x(u) y(v) = y(v / p) l(p) x(u / p)` whenever `p = 1 + u v`
+is a unit. It suffices to know the relation for points with values in `R[T, T⁻¹]`. -/
+theorem _root_.BialgHom.HasOppositeRootRelation.right_unique
+    {x y y' : H →ₐc[R] SymmetricAlgebra R R} {l : H →ₐc[R] LaurentPolynomial R}
+    (h : x.HasOppositeRootRelation y l (1 : R[T;T⁻¹]))
+    (h' : x.HasOppositeRootRelation y' l (1 : R[T;T⁻¹])) : y = y' := by
+  -- The homomorphisms on points with values in `R[X]` and in `R[T, T⁻¹]`.
+  let p (z : H →ₐc[R] SymmetricAlgebra R R) : Multiplicative R[X] →* WithConv (H →ₐ[R] R[X]) :=
+    z.mapDomain.comp (gaPointsMulEquiv (R := R)).symm.toMonoidHom
+  let q (z : H →ₐc[R] SymmetricAlgebra R R) :
+      Multiplicative R[T;T⁻¹] →* WithConv (H →ₐ[R] R[T;T⁻¹]) :=
+    z.mapDomain.comp (gaPointsMulEquiv (R := R)).symm.toMonoidHom
+  have hpq (φ : R[X] →ₐ[R] R[T;T⁻¹]) (z : H →ₐc[R] SymmetricAlgebra R R) (f : R[X]) :
+      AlgHom.mapValue φ (p z (.ofAdd f)) = q z (.ofAdd (φ f)) :=
+    BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm z φ f
+  -- `w(s) = x(s - 1) y'(1) y(1)⁻¹ x(s - 1)⁻¹` and `z(b) = y'(b) y(b)⁻¹` satisfy `w(s) = z(s⁻¹)`.
+  let w := p x (.ofAdd (X - 1)) * (p y' (.ofAdd 1) * (p y (.ofAdd 1))⁻¹) * (p x (.ofAdd (X - 1)))⁻¹
+  let z := p y' (.ofAdd X) * (p y (.ofAdd X))⁻¹
+  let u : R[T;T⁻¹]ˣ := ⟨T 1, T (-1), by rw [← LaurentPolynomial.T_add, add_neg_cancel,
+    LaurentPolynomial.T_zero], by rw [← LaurentPolynomial.T_add, neg_add_cancel,
+    LaurentPolynomial.T_zero]⟩
+  have hu : (u : R[T;T⁻¹]) = 1 + (T 1 - 1) * 1 := by simp [u]
+  have key : AlgHom.mapValue toLaurentAlg w =
+      AlgHom.mapValue ((invert (R := R)).toAlgHom.comp toLaurentAlg) z := by
+    have h₁ := map_ofAdd_mul_inv_eq_conj_of_map_ofAdd_mul_map_ofAdd_eq
+      (x := q x) (y := q y) (y' := q y') (t := pointsHom _ l u)
+      (BialgHom.hasOppositeRootRelation_one_iff.mp h (T 1 - 1) 1 u hu)
+      (BialgHom.hasOppositeRootRelation_one_iff.mp h' (T 1 - 1) 1 u hu)
+    simp only [w, z, map_mul, map_inv, hpq]
+    simpa [u] using h₁.symm
+  have hz₀ : AlgHom.mapValue (aeval (0 : R)) z = 1 := by
+    have h₀ (z : H →ₐc[R] SymmetricAlgebra R R) :
+        AlgHom.mapValue (aeval (0 : R)) (p z (.ofAdd X)) = 1 := by
+      refine (BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm z _ _).trans ?_
+      rw [aeval_X, ofAdd_zero, map_one, map_one]
+    rw [map_mul, map_inv, h₀, h₀, inv_one, mul_one]
+  -- Hence `z` is constant with value `z(0) = 1`.
+  have hz : z = 1 := by
+    rw [← map_one (AlgHom.mapValue (Algebra.ofId R R[X])), ← hz₀]
+    ext1
+    ext a : 1
+    have ha := congrArg (fun g ↦ g.ofConv a) key
+    simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, toLaurentAlg_apply] at ha
+    simpa [Polynomial.coeff_zero_eq_aeval_zero] using
+      LaurentPolynomial.eq_C_of_toLaurent_eq_invert_toLaurent (p := w.ofConv a) ha
+  exact BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq (mul_inv_eq_one.mp hz).symm
+
+end Unique
 
 end TauCeti

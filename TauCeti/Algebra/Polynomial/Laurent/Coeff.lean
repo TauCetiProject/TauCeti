@@ -35,6 +35,8 @@ over commutative semirings, need commutativity.
   `invert`, then `T n * f` is fixed by `invert` only for `n = 0`.
 * `LaurentPolynomial.eq_C_of_invert_eq_self_of_coeff_eq_zero`: a Laurent polynomial that is fixed by
   `invert` and has no positive exponents is a constant.
+* `LaurentPolynomial.eq_C_of_toLaurent_eq_invert_toLaurent`: if `p(T) = q(T⁻¹)` for polynomials `p`
+  and `q`, then `q` is constant.
 * `LaurentPolynomial.coeff_C_mul`: constants scale coefficients. For natural-number constants
   this is Mathlib's `AddMonoidAlgebra.coeff_natCast_mul`, which
   `TauCeti.Algebra.MonoidAlgebra.Basic` tags as a `simp` lemma.
@@ -193,6 +195,17 @@ theorem eq_C_of_invert_eq_self_of_coeff_eq_zero {p : R[T;T⁻¹]} (hp : invert p
   · rcases lt_or_gt_of_ne hn with hn | hn
     · rw [← hp, invert_apply, h _ (by omega)]
     · exact h _ hn
+
+/-- If `p(T) = q(T⁻¹)` for polynomials `p` and `q`, then `q` is constant: a function on the
+projective line is constant. -/
+theorem eq_C_of_toLaurent_eq_invert_toLaurent {p q : Polynomial R}
+    (h : p.toLaurent = invert q.toLaurent) : q = Polynomial.C (q.coeff 0) := by
+  ext n
+  obtain rfl | hn := eq_or_ne n 0
+  · rw [Polynomial.coeff_C_zero]
+  · have := congrArg (·.coeff (-(n : ℤ))) h
+    simp only [invert_apply, neg_neg, coeff_toLaurent_natCast] at this
+    rw [← this, coeff_toLaurent_eq_zero_of_neg _ (by lia), Polynomial.coeff_C_of_ne_zero hn]
 
 end CommSemiring
 

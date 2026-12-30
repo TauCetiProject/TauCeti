@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.Ring.Defs
 import Mathlib.Algebra.Group.Basic
+import Mathlib.Tactic.Group
 
 /-!
 # Reversing triangular factorizations of additive one-parameter maps
@@ -35,11 +36,17 @@ Keeping `v : A` and `m : M` arbitrary avoids assuming commutativity of `A` or fi
 convention on `1 ± r s`, and applies uniformly whether `t` is a single coroot cocharacter
 `Aˣ →* G` or a full split-torus homomorphism `(κ → Aˣ) →* G`.
 
+Two homomorphisms `y`, `y'` with the same factorizations
+`x(u) y(v) = y(w) t x(s)` and `x(u) y'(v) = y'(w) t x(s)` differ by a function
+`z(b) = y'(b) y(b)⁻¹` whose values at `w` and `v` are conjugate under `x(u)`.
+
 ## Main results
 
 * `TauCeti.map_ofAdd_mul_map_ofAdd_eq_of_map_ofAdd_neg_mul_map_ofAdd_neg_eq`: group inversion
   turns a triangular factorization of `x(-r) y(-s)` into the opposite-order factorization of
   `y(s) x(r)` with inverted middle factor.
+* `TauCeti.map_ofAdd_mul_inv_eq_conj_of_map_ofAdd_mul_map_ofAdd_eq`: the comparison of two
+  homomorphisms `y` and `y'` with the same triangular factorizations.
 
 ## References
 
@@ -63,5 +70,18 @@ theorem map_ofAdd_mul_map_ofAdd_eq_of_map_ofAdd_neg_mul_map_ofAdd_neg_eq {A M G 
       x (Multiplicative.ofAdd (r * v)) * t m⁻¹ * y (Multiplicative.ofAdd (s * v)) := by
   simpa only [mul_inv_rev, ← map_inv, ofAdd_neg, inv_inv, neg_mul, neg_neg, mul_assoc]
     using congrArg Inv.inv h
+
+/-- **Comparing two triangular factorizations.** If `x(u) y(v) = y(w) t x(s)` and
+`x(u) y'(v) = y'(w) t x(s)`, then `y'(w) y(w)⁻¹` is the conjugate of `y'(v) y(v)⁻¹` by `x(u)`. -/
+theorem map_ofAdd_mul_inv_eq_conj_of_map_ofAdd_mul_map_ofAdd_eq {A G : Type*} [Group G]
+    {x y y' : Multiplicative A → G} {t : G} {u v w s : A}
+    (h : x (.ofAdd u) * y (.ofAdd v) = y (.ofAdd w) * t * x (.ofAdd s))
+    (h' : x (.ofAdd u) * y' (.ofAdd v) = y' (.ofAdd w) * t * x (.ofAdd s)) :
+    y' (.ofAdd w) * (y (.ofAdd w))⁻¹ =
+      x (.ofAdd u) * (y' (.ofAdd v) * (y (.ofAdd v))⁻¹) * (x (.ofAdd u))⁻¹ := by
+  have hy : (y (.ofAdd w))⁻¹ = t * x (.ofAdd s) * (x (.ofAdd u) * y (.ofAdd v))⁻¹ := by
+    rw [h]; group
+  rw [hy, ← mul_assoc, ← mul_assoc, ← h']
+  group
 
 end TauCeti

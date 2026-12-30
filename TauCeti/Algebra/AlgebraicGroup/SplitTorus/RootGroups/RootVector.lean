@@ -23,6 +23,8 @@ exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply`: the equivalence `rootSpaceEquiv`
   in terms of `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap`:
+  the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 
@@ -72,6 +74,14 @@ theorem coe_rootSpaceEquiv_apply (i : ι) (c : R) :
     rw [← map_smul, smul_eq_mul, mul_one]
   rw [← h, Submodule.coe_smul, coe_rootSpaceEquiv_apply_eq_dualCotangentMap, rootVector_def,
     Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
+
+/-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
+theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (D : T.RootGroups P) (i : ι)
+    (a : H) :
+    Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =
+      coeff R 1 ((D.rootHom i).hom a) := by
+  have h := D.rootSpaceEquiv_apply_cotangentMap i 1 a
+  rwa [coe_rootSpaceEquiv_apply, one_smul, smul_eq_mul, mul_one] at h
 
 /-- **The root space of `α_i` lies in `Lie B` exactly when `X_i` does.** -/
 theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :

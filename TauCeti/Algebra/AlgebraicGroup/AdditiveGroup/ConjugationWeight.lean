@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
 /-!
@@ -62,6 +63,8 @@ picking out the coefficient of a character, this says how the weight projections
   with values in every commutative algebra, and can be checked on them.
 * `BialgHom.HasConjugationWeight.pointsHom_mul_mapDomain`: if `X` is a group, then a cocharacter `ψ`
   of `D(X)` acts on `x` through its pairing with `α`, by `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)`.
+* `BialgHom.HasConjugationWeight.comp_pointConjugationBialgEquiv`: if `n⁻¹` acts on `D(X)` through
+  `w`, then the conjugate of `x` by `n` is normalized through `w α`.
 * `BialgHom.HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff`: the commutation relation
   `φ * γₙ = γₙ * (αⁿ · φ)` in the convolution algebra.
 * `BialgHom.HasConjugationWeight.dividedPower_mem_weightSpace`: **the operator `E⁽ⁿ⁾` maps the
@@ -212,6 +215,34 @@ theorem HasConjugationWeight.pointsHom_mul_mapDomain {R H X A : Type*} [CommRing
   rw [pointsHom_cocharacter, h.mapDomain_mul_mapDomain, ← DiagonalizableGroup.charOfPoint_apply_coe,
     ← DiagonalizableGroup.pointsMulEquiv_apply,
     DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom]
+
+/-- **Conjugation of a homomorphism of weight `α`.** Suppose that `D(X)` normalizes `x : 𝔾ₐ → G`
+through `α`, and let `n` be a rational point of `G` such that `n⁻¹` acts on `D(X)` through `w`. Then
+`D(X)` normalizes `a ↦ n x(a) n⁻¹` through `w α`. For a root group `x` and a representative `n` of a
+Weyl group element this is a root group of the conjugate root. -/
+theorem HasConjugationWeight.comp_pointConjugationBialgEquiv {R H X : Type*} [CommSemiring R]
+    [CommSemiring H] [HopfAlgebra R H] [CommGroup X] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H →ₐc[R] MonoidAlgebra R X} {α : X} (hx : x.HasConjugationWeight π α)
+    {n : WithConv (H →ₐ[R] R)} {w : X →* X} (hn : π.ConjugatesBy n⁻¹ w) :
+    (x.comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom).HasConjugationWeight π
+      (w α) := by
+  refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
+  -- `t n x(a) n⁻¹ = n w(t) x(a) n⁻¹ = n x((w α)(t) a) w(t) n⁻¹ = n x((w α)(t) a) n⁻¹ t`.
+  have h := hn.mapValue_mul_mapDomain (Algebra.ofId R A) t
+  rw [map_inv] at h
+  have h' := hx.mapDomain_mul_mapDomain (DiagonalizableGroup.pointsMap w t) a
+  have hα : (DiagonalizableGroup.pointsMap w t).ofConv (MonoidAlgebra.single α 1) =
+      t.ofConv (MonoidAlgebra.single (w α) 1) := by
+    simp [DiagonalizableGroup.pointsMap_apply]
+  have ht : π.mapDomain t = AlgHom.mapValue (Algebra.ofId R A) n *
+      π.mapDomain (DiagonalizableGroup.pointsMap w t) *
+        (AlgHom.mapValue (Algebra.ofId R A) n)⁻¹ := by
+    rw [mul_assoc, ← h, mul_inv_cancel_left]
+  rw [mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    HopfAlgebra.mapDomain_pointConjugationBialgEquiv,
+    HopfAlgebra.mapDomain_pointConjugationBialgEquiv, ht, ← hα]
+  simp only [mul_assoc, inv_mul_cancel_left]
+  rw [← mul_assoc (π.mapDomain _), h', mul_assoc]
 
 section Distribution
 
