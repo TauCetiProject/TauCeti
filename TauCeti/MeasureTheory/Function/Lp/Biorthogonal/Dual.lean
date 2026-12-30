@@ -388,6 +388,15 @@ theorem sum_finiteDualCoordinates_apply (ha : ∀ i, MemLp (a i) p μ)
   simp only [finiteDualCoordinates_apply, synthesisLpSingle_apply, ← map_sum,
     LinearMap.sum_single_apply]
 
+/-- The coordinates determine a functional on the synthesis range, even when the scalar
+coordinates are linearly dependent. -/
+theorem finiteDualCoordinates_injective (ha : ∀ i, MemLp (a i) p μ) :
+    Function.Injective (finiteDualCoordinates ha (X := X)) := by
+  intro Φ Ψ h
+  ext u
+  obtain ⟨x, rfl⟩ := (synthesisLp ha).surjective_rangeRestrict u
+  rw [← sum_finiteDualCoordinates_apply, ← sum_finiteDualCoordinates_apply, h]
+
 /-- The dual-coordinate norm is the operator norm of the original functional. This does not
 require independence or biorthogonal tests. -/
 @[simp]
@@ -428,11 +437,7 @@ def BiorthogonalAt.finiteDualEquiv {b : ι → Ω → 𝕜} (hab : BiorthogonalA
     (E := StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) hab.memLp_left)))
     (F := ι → StrongDual 𝕜 X) (finiteDualCoordinates hab.memLp_left)
     (LinearMap.ker_eq_bot.mpr ?_) (LinearMap.range_eq_top.mpr ?_)
-  · intro Φ Ψ h
-    ext F
-    obtain ⟨x, rfl⟩ := (synthesisLp hab.memLp_left).surjective_rangeRestrict F
-    rw [← sum_finiteDualCoordinates_apply, ← sum_finiteDualCoordinates_apply]
-    exact congrArg (fun f : ι → StrongDual 𝕜 X ↦ ∑ i, f i (x i)) h
+  · exact finiteDualCoordinates_injective hab.memLp_left
   · intro f
     have hG := hab.memLp_sum_conj_smul f
     let ψ := bochnerDualMap 𝕜 X μ p p.conjExponent (hG.toLp _)

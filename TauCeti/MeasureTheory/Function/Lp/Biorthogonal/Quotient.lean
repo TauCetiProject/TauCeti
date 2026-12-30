@@ -69,12 +69,12 @@ theorem finiteDualCoordinates_finiteDualRestriction
     finiteDualCoordinates ha (finiteDualRestriction ha F) i = ∫ ω, a i ω • F ω ∂μ := by
   classical
   ext x
-  rw [finiteDualCoordinates_apply, synthesisLpSingle_apply, finiteDualRestriction_apply,
+  simp only [finiteDualCoordinates_apply, synthesisLpSingle_apply, finiteDualRestriction,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply, Submodule.subtypeL_apply,
+    LinearMap.rangeRestrict, LinearMap.codRestrict_apply, synthesisLp_single]
+  rw [bochnerDualMap_apply_of_ae_eq .rfl ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp,
     ContinuousLinearMap.integral_apply ((ha i).integrable_smul (Lp.memLp F))]
-  apply integral_congr_ae
-  filter_upwards [coeFn_synthesisLp ha (Pi.single i x)] with ω hω
-  simp only [LinearMap.rangeRestrict, LinearMap.codRestrict_apply, hω]
-  simp [Pi.single_apply]
+  simp
 
 /-- A density represents a given functional exactly when its moments are the coordinates
 of that functional. -/
@@ -83,10 +83,7 @@ theorem finiteDualRestriction_eq_iff (F : Lp (StrongDual 𝕜 X) p.conjExponent 
     finiteDualRestriction ha F = Φ ↔
       ∀ i, ∫ ω, a i ω • F ω ∂μ = finiteDualCoordinates ha Φ i := by
   simp only [← finiteDualCoordinates_finiteDualRestriction ha F]
-  refine ⟨fun h i ↦ by rw [h], fun h ↦ ?_⟩
-  ext u
-  obtain ⟨x, rfl⟩ := (synthesisLp ha).surjective_rangeRestrict u
-  rw [← sum_finiteDualCoordinates_apply, ← sum_finiteDualCoordinates_apply, funext h]
+  exact ⟨fun h i ↦ by rw [h], fun h ↦ finiteDualCoordinates_injective ha (funext h)⟩
 
 /-- The kernel of restriction is the common zero set of the coordinate moments. -/
 theorem mem_ker_finiteDualRestriction_iff (F : Lp (StrongDual 𝕜 X) p.conjExponent μ) :
@@ -99,8 +96,10 @@ theorem mk_eq_mk_ker_finiteDualRestriction_iff
     (F G : Lp (StrongDual 𝕜 X) p.conjExponent μ) :
     (Submodule.Quotient.mk F : _ ⧸ (finiteDualRestriction ha).ker) = Submodule.Quotient.mk G ↔
       ∀ i, ∫ ω, a i ω • F ω ∂μ = ∫ ω, a i ω • G ω ∂μ := by
-  rw [Submodule.Quotient.eq, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub,
-    sub_eq_zero, finiteDualRestriction_eq_iff]
+  let V := LinearMap.range (synthesisLp (X := X) ha)
+  let : NormedAddCommGroup (StrongDual 𝕜 V) := inferInstance
+  rw [Submodule.Quotient.eq, LinearMap.sub_mem_ker_iff (M₂ := StrongDual 𝕜 V),
+    ContinuousLinearMap.coe_coe, finiteDualRestriction_eq_iff]
   simp only [finiteDualCoordinates_finiteDualRestriction]
 
 /-- For an unbundled density one can check the moments before passing to the `Lp` class. -/
@@ -128,7 +127,7 @@ theorem finiteDualRestriction_sum_conj_smul
 
 /-- Biorthogonal tests give a Bochner representative of every continuous functional on
 the coefficient space, even for an arbitrary underlying measure. -/
-theorem surjective_finiteDualRestriction :
+theorem finiteDualRestriction_surjective :
     Function.Surjective (finiteDualRestriction hab.memLp_left (X := X)) :=
   fun Φ ↦ ⟨_, hab.finiteDualRestriction_sum_conj_smul Φ⟩
 
@@ -140,10 +139,11 @@ theorem norm_finiteDualRestriction (F : Lp (StrongDual 𝕜 X) p.conjExponent μ
     ‖finiteDualRestriction hab.memLp_left F‖ =
       ‖(Submodule.Quotient.mk F : _ ⧸ (finiteDualRestriction hab.memLp_left).ker)‖ := by
   let T := finiteDualRestriction hab.memLp_left (X := X)
+  let V := LinearMap.range (synthesisLp (X := X) hab.memLp_left)
+  let : NormedAddCommGroup (StrongDual 𝕜 V) := inferInstance
   have hclass (G : Lp (StrongDual 𝕜 X) p.conjExponent μ) :
-      (Submodule.Quotient.mk G : _ ⧸ T.ker) = Submodule.Quotient.mk F ↔ T G = T F := by
-    simp only [T, mk_eq_mk_ker_finiteDualRestriction_iff, finiteDualRestriction_eq_iff,
-      finiteDualCoordinates_finiteDualRestriction]
+      (Submodule.Quotient.mk G : _ ⧸ T.ker) = Submodule.Quotient.mk F ↔ T G = T F :=
+    (Submodule.Quotient.eq _).trans (LinearMap.sub_mem_ker_iff (f := T.toLinearMap))
   refine le_antisymm ?_ ?_
   · apply QuotientAddGroup.le_norm_iff.mpr
     intro G hG
@@ -151,9 +151,8 @@ theorem norm_finiteDualRestriction (F : Lp (StrongDual 𝕜 X) p.conjExponent μ
     have hle := jointDualNorm_le_eLpNorm hab.memLp_left (Lp.memLp G)
       ((finiteDualRestriction_eq_iff hab.memLp_left G (T F)).mp h)
     rw [jointDualNorm_finiteDualCoordinates, ← Lp.eNorm_def] at hle
-    simpa only [toReal_eNorm] using ENNReal.toReal_mono (by finiteness) hle
-  suffices h : ‖(Submodule.Quotient.mk F : _ ⧸ T.ker)‖ₑ ≤ ‖T F‖ₑ by
-    simpa only [toReal_eNorm] using ENNReal.toReal_mono (by finiteness) h
+    exact eNorm_le_iff_norm_le.mp hle
+  apply eNorm_le_iff_norm_le.mp
   rw [← jointDualNorm_finiteDualCoordinates hab.memLp_left (T F), hab.jointDualNorm_eq_iInf]
   refine le_iInf₂ fun G hG ↦ le_iInf fun h ↦ ?_
   have heq := (hclass (hG.toLp G)).mpr ((finiteDualRestriction_toLp_eq_iff
@@ -171,7 +170,7 @@ def quotientKerEquivFiniteDual :
   -- Fix the dual norm instance before elaborating the quotient equivalence.
   letI : NormedAddCommGroup (StrongDual 𝕜 V) := inferInstance
   let L : Lp (StrongDual 𝕜 X) p.conjExponent μ →ₗ[𝕜] StrongDual 𝕜 V := T.toLinearMap
-  have hL : Function.Surjective L := hab.surjective_finiteDualRestriction
+  have hL : Function.Surjective L := hab.finiteDualRestriction_surjective
   let e := LinearMap.quotKerEquivOfSurjective (M₂ := StrongDual 𝕜 V) L hL
   refine { e with norm_map' := fun u ↦ ?_ }
   obtain ⟨F, rfl⟩ := Submodule.mkQ_surjective _ u
@@ -182,8 +181,11 @@ def quotientKerEquivFiniteDual :
 @[simp]
 theorem quotientKerEquivFiniteDual_mk (F : Lp (StrongDual 𝕜 X) p.conjExponent μ) :
     hab.quotientKerEquivFiniteDual (Submodule.Quotient.mk F) =
-      finiteDualRestriction hab.memLp_left F :=
-  (rfl)
+      finiteDualRestriction hab.memLp_left F := by
+  let V := LinearMap.range (synthesisLp (X := X) hab.memLp_left)
+  let : NormedAddCommGroup (StrongDual 𝕜 V) := inferInstance
+  exact LinearMap.quotKerEquivOfSurjective_apply_mk (M₂ := StrongDual 𝕜 V)
+    (finiteDualRestriction hab.memLp_left).toLinearMap hab.finiteDualRestriction_surjective F
 
 /-- The inverse isometry recovers the class of any representing density. -/
 @[simp]
