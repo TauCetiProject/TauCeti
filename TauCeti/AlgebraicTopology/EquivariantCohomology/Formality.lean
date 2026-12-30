@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.TorusBorel
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Order.BigOperators.NatAntidiagonal
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.BettiNumber
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
@@ -87,14 +87,29 @@ namespace TauCeti.ComplexProjectiveSpace
 /-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model. -/
 local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1
 
-/-- The Betti numbers of the base `(CPⁿ)^ι`, a finite CW complex, vanish from some degree `L` on. -/
-private theorem exists_bettiNumber_eq_zero {ι : Type u} [Finite ι] (k : Type u) [Field k] (n : ℕ) :
-    ∃ L, ∀ j, L ≤ j → bettiNumber k (ι → ComplexProjectiveSpace n) j = 0 := by
-  obtain ⟨L, hL⟩ := Filter.eventually_atTop.1 (eventually_isZero_singularHomology_of_finiteCWType
-    (ι → ComplexProjectiveSpace n) (ModuleCat.of k k))
-  refine ⟨L, fun j hj ↦ ?_⟩
-  have := ModuleCat.subsingleton_of_isZero (hL j hj)
-  rw [bettiNumber_def, finrank_zero_of_subsingleton]
+/-! ### The torus `(S¹)^ι` with `S¹` read as `Circle`
+
+The Borel constructions use the unit sphere of `ℂ` as the group `S¹`, and Borel's inequality uses
+`Circle`, which is this sphere by definition. The following declarations carry an action and an
+equivariant map from one to the other, and are used only to apply Borel's inequality. -/
+
+/-- An action of `(S¹)^ι`, with `S¹` the unit sphere of `ℂ`, as an action of `ι → Circle`. -/
+private local instance mulActionCircle {ι X : Type*} [MulAction (ι → sphere (0 : ℂ) 1) X] :
+    MulAction (ι → Circle) X :=
+  inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) X)
+
+/-- A continuous action of `(S¹)^ι` is continuous as an action of `ι → Circle`. -/
+private local instance continuousSMulCircle {ι X : Type*} [TopologicalSpace X]
+    [MulAction (ι → sphere (0 : ℂ) 1) X] [ContinuousSMul (ι → sphere (0 : ℂ) 1) X] :
+    ContinuousSMul (ι → Circle) X :=
+  inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) X)
+
+/-- A map equivariant for `(S¹)^ι`, as a map equivariant for `ι → Circle`. -/
+private abbrev circleHom {ι X Y : Type*} [MulAction (ι → sphere (0 : ℂ) 1) X]
+    [MulAction (ι → sphere (0 : ℂ) 1) Y] (f : X →[ι → sphere (0 : ℂ) 1] Y) : X →[ι → Circle] Y :=
+  ⟨f, f.map_smul'⟩
+
+/-! ### Borel's inequality for the Borel construction -/
 
 variable {ι : Type u} [Finite ι] {M : Type u} [TopologicalSpace M]
   [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M]
@@ -119,16 +134,10 @@ for the torus `(S¹)^ι` with `S¹` read as the unit sphere of `ℂ`, which is d
 private theorem finite_singularHomology_retract (q : ℕ) :
     Module.Finite k (((singularHomologyFunctor (ModuleCat.{u} k) q).obj
       (ModuleCat.of k k)).obj (TopCat.of A)) := by
-  let _ : MulAction (ι → Circle) M := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) M)
-  let _ : MulAction (ι → Circle) A := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) A)
-  have : ContinuousSMul (ι → Circle) M :=
-    inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) M)
-  have : ContinuousSMul (ι → Circle) A :=
-    inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) A)
   let W : SubMulAction (ι → Circle) M := ⟨V, fun t _ hx ↦ V.smul_mem t hx⟩
   exact finite_singularHomology_of_torus_homotopy k (V := W) hV
     (fun x hx ↦ hfix (SubMulAction.mem_fixedPoints.2 (SubMulAction.mem_fixedPoints.1 hx))) hA
-    ⟨i, fun t v ↦ i.map_smul' t v⟩ ⟨r, fun t v ↦ r.map_smul' t v⟩ hi hr hri H hH hM q
+    (circleHom i) (circleHom r) hi hr hri H hH hM q
 
 omit [CompactSpace M] [T2Space M] [Small.{0} M] hV hfix hA hri hH hM in
 /-- Borel's inequality for an equivariant open embedding `j : Y → X` whose range contains the fixed
@@ -149,16 +158,8 @@ private theorem sum_bettiNumber_le_of_isOpenEmbedding {X Y : Type u} [Topologica
     (hH : ∀ (s : unitInterval) (t : ι → sphere (0 : ℂ) 1) (v : Y), H (s, t • v) = t • H (s, v))
     {D : Finset ℕ} (hD : ∀ q ∉ D, bettiNumber k X q = 0) (s : Finset ℕ) :
     ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k X q := by
-  let _ : MulAction (ι → Circle) X := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) X)
-  let _ : MulAction (ι → Circle) Y := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) Y)
-  let _ : MulAction (ι → Circle) A := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) A)
-  have : ContinuousSMul (ι → Circle) X :=
-    inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) X)
-  have : ContinuousSMul (ι → Circle) A :=
-    inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) A)
-  exact sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy k
-    (⟨j, fun t y ↦ j.map_smul' t y⟩ : Y →[ι → Circle] X) hj hfix hA
-    ⟨i, fun t v ↦ i.map_smul' t v⟩ ⟨r, fun t v ↦ r.map_smul' t v⟩ hi hr hri H hH hX hD s
+  exact sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy k (circleHom j) hj hfix hA
+    (circleHom i) (circleHom r) hi hr hri H hH hX hD s
 
 /-- Borel's inequality for the torus acting fibrewise on its finite Borel construction. -/
 private theorem sum_bettiNumber_torusBorel_le (n : ℕ) {D : Finset ℕ}
@@ -218,39 +219,24 @@ construction are those of the product: `bₘ(ETₙ ×_T M) = ∑_{i + q = m} b�
 theorem bettiNumber_torusBorel_eq_of_sum_bettiNumber_le (n m : ℕ) :
     bettiNumber k (TotalSpace M (TorusBorel ι n M)) m = ∑ x ∈ Finset.antidiagonal m,
       bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k M x.2 := by
-  obtain ⟨L, hc⟩ := exists_bettiNumber_eq_zero (ι := ι) k n
+  obtain ⟨L, hc⟩ := Filter.eventually_atTop.1
+    (eventually_bettiNumber_eq_zero_of_finiteCWType (ι → ComplexProjectiveSpace n) k)
   -- All degrees of `D` and `s` are less than `N`.
   let N := (D ∪ s).sup id + 1
   have hN {q : ℕ} (hq : q ∈ D ∪ s) : q < N := Nat.lt_succ_of_le (Finset.le_sup (f := id) hq)
+  have hN' (q : ℕ) (h : N ≤ q) : bettiNumber k M q = 0 :=
+    hD q fun hq ↦ (hN (Finset.mem_union_left s hq)).not_ge h
   have hb (j q : ℕ) (h : L ≤ j ∨ N ≤ q) :
-      bettiNumber k (ι → ComplexProjectiveSpace n) j * bettiNumber k M q = 0 := by
-    refine h.elim (fun h ↦ by rw [hc j h, zero_mul]) fun h ↦ ?_
-    rw [hD q fun hq ↦ (hN (Finset.mem_union_left s hq)).not_ge h, mul_zero]
+      bettiNumber k (ι → ComplexProjectiveSpace n) j * bettiNumber k M q = 0 :=
+    h.elim (fun h ↦ by rw [hc j h, zero_mul]) fun h ↦ by rw [hN' q h, mul_zero]
   -- The Betti numbers of `(CPⁿ)^ι × M` below `L + N` sum to at most those of `(CPⁿ)^ι × A`.
-  have hsum := calc
-    ∑ q ∈ Finset.range (L + N), ∑ x ∈ Finset.antidiagonal q,
-        bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k M x.2
-      = (∑ j ∈ Finset.range L, bettiNumber k (ι → ComplexProjectiveSpace n) j) *
-          ∑ q ∈ D, bettiNumber k M q := by
-        rw [sum_range_add_antidiagonal_of_support L N _ fun j q h ↦ hb j q h,
-          ← Finset.sum_mul_sum, Finset.sum_subset (fun q hq ↦ Finset.mem_range.2
-            (hN (Finset.mem_union_left s hq))) fun q _ hq ↦ hD q hq]
-    _ ≤ (∑ j ∈ Finset.range L, bettiNumber k (ι → ComplexProjectiveSpace n) j) *
-          ∑ q ∈ Finset.range N, bettiNumber k A q := Nat.mul_le_mul_left _ (hle.trans
-            (Finset.sum_le_sum_of_subset fun q hq ↦ Finset.mem_range.2
-              (hN (Finset.mem_union_right D hq))))
-    _ = ∑ q ∈ Finset.range (L + N), ∑ x ∈ Finset.antidiagonal q,
-          bettiNumber k (ι → ComplexProjectiveSpace n) x.1 *
-            if x.2 < N then bettiNumber k A x.2 else 0 := by
-        rw [sum_range_add_antidiagonal_of_support L N _ fun j q h ↦ h.elim
-          (fun h ↦ by rw [hc j h, zero_mul]) fun h ↦ by simp [h.not_gt],
-          Finset.sum_mul_sum]
-        exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun q hq ↦ by
-          simp [Finset.mem_range.1 hq]
-    _ ≤ ∑ q ∈ Finset.range (L + N), ∑ x ∈ Finset.antidiagonal q,
-          bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k A x.2 := by
-        refine Finset.sum_le_sum fun _ _ ↦ Finset.sum_le_sum fun x _ ↦ Nat.mul_le_mul_left _ ?_
-        split_ifs <;> omega
+  have hsum := Finset.Nat.sum_range_add_sum_antidiagonal_mul_le
+    (fun j ↦ Nat.zero_le (bettiNumber k (ι → ComplexProjectiveSpace n) j))
+    (fun q ↦ Nat.zero_le (bettiNumber k A q)) hc hN' (by
+      rw [← Finset.sum_subset (fun q hq ↦ Finset.mem_range.2 (hN (Finset.mem_union_left s hq)))
+        fun q _ hq ↦ hD q hq]
+      exact hle.trans (Finset.sum_le_sum_of_subset fun q hq ↦
+        Finset.mem_range.2 (hN (Finset.mem_union_right D hq))))
   have hY (q : ℕ) (hq : L + N ≤ q) : bettiNumber k (TotalSpace M (TorusBorel ι n M)) q = 0 :=
     Nat.eq_zero_of_le_zero ((bettiNumber_torusBorel_le k n fun q' _ ↦ hM q').trans_eq
       (Finset.sum_eq_zero fun x hx ↦ hb x.1 x.2 (by rw [Finset.mem_antidiagonal] at hx; omega)))

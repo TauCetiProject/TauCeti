@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
 public import Mathlib.Topology.CWComplex.Classical.Finite
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.LinearAlgebra.Dimension.Exact
-import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # The cohomology of a fibration over a finite CW complex is bounded by that of its fibres
@@ -253,18 +252,15 @@ theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
   obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
   have hE : p ⁻¹' (skeletonLT (univ : Set B) ((max N m + 1 : ℕ) : ℕ∞) : Set B) = univ := by
     rw [hN _ (by omega), preimage_univ]
-  have h₁ : p ⁻¹' {map 0 j 0} = p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) := by
-    rw [Nat.cast_one, skeletonLT_one_eq_singleton j]
   have := hfin 0 m (zero_add m) j
   have hlast : (p.preimageIsoOfEqUniv hE).hom = stageι p (max N m + 1) :=
     _root_.TopCat.ext fun x ↦ TopCat.Hom.preimageIsoOfEqUniv_hom_apply _ _ x
   have : IsIso (stageι p (max N m + 1)) := hlast ▸ inferInstance
-  let i : p.fiber (map 0 j 0) ≅
-      _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) : Set E) :=
-    _root_.TopCat.isoOfHomeo (Homeomorph.setCongr h₁)
-  have hfirst : p.fiberι (map 0 j 0) = i.hom ≫ stageι p 1 :=
-    _root_.TopCat.ext fun x ↦ TopCat.Hom.fiberι_apply _ _ x
   -- The first stage is the fibre, so it suffices to show that restriction to it is surjective.
+  let i := fiberIsoPreimageSkeletonLTOne p j
+  have hfirst : p.fiberι (map 0 j 0) = i.hom ≫ stageι p 1 :=
+    _root_.TopCat.ext fun x ↦ (TopCat.Hom.fiberι_apply _ _ x).trans
+      (coe_fiberIsoPreimageSkeletonLTOne_hom_apply p j x).symm
   let e := (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
     i.hom m)).toLinearEquiv
   have := Module.Finite.equiv e.symm
