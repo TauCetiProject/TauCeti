@@ -14,7 +14,6 @@ import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import TauCeti.Analysis.CStarAlgebra.State.Excision
 import TauCeti.Analysis.CStarAlgebra.State.Unitization
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
@@ -35,10 +34,8 @@ For functionals `φ` of `A` and `ψ` of `B`, the product functional `φ ⊗ ψ` 
 `φ a * ψ b`.
 
 * **Pure states.** Let `φ` and `ψ` be the restrictions to `A` and `B` of pure states of the
-  unitizations, both nonzero. A net excising a pure state `χ` of `Unitization ℂ A`
-  (`TauCeti.exists_tendsto_excision_of_mem_extremePoints_stateSpace`), used to compress some `e ≥ 0`
-  in `A` with `χ e ≠ 0`, gives a net `g` in `A` with `‖g‖ → 1` that excises `φ`; let `h` be such a
-  net for `ψ`. Then
+  unitizations, both nonzero. There is a net `g ≥ 0` in `A` with `‖g‖ → 1` that excises `φ`
+  (`TauCeti.exists_tendsto_excision_of_apply_inr_ne_zero`); let `h` be such a net for `ψ`. Then
   `(g ⊗ h) * y * (g ⊗ h) - (φ ⊗ ψ) y • (g * g ⊗ h * h)` tends to `0` in the C*-norm, and
   `‖Ψ (g * g ⊗ h * h)‖ = ‖g‖ ^ 2 * ‖h‖ ^ 2` tends to `1` because every C*-norm is a cross norm. So
   `|(φ ⊗ ψ) y| ≤ ‖Ψ y‖`.
@@ -78,75 +75,6 @@ variable {A : Type u} {B : Type v} {D : Type w} [NonUnitalCStarAlgebra A]
 section StateSpace
 
 variable [PartialOrder A] [StarOrderedRing A]
-
-/-- Let `χ` be a pure state of `Unitization ℂ A` that does not vanish on `A`. Compressing an element
-`e ≥ 0` of `A` with `χ e ≠ 0` by a net excising `χ` gives a net `g ≥ 0` in `A` whose norms tend to
-`‖χ e‖`, with `g * a * g - χ a • (g * g) → 0` for every `a : A`. -/
-private theorem exists_tendsto_norm_and_excision {χ : WeakDual ℂ (Unitization ℂ A)}
-    (hχ : χ ∈ (stateSpace (Unitization ℂ A)).extremePoints ℝ) {a₀ : A}
-    (ha₀ : χ (a₀ : Unitization ℂ A) ≠ 0) :
-    ∃ (g : Finset (Unitization ℂ A) × ℕ → A) (c : ℝ), c ≠ 0 ∧ (∀ i, 0 ≤ g i) ∧
-      Tendsto (fun i ↦ ‖g i‖) atTop (𝓝 c) ∧ ∀ a : A,
-        Tendsto (fun i ↦ g i * a * g i - χ (a : Unitization ℂ A) • (g i * g i)) atTop (𝓝 0) := by
-  obtain ⟨g, hg₀, hg₁, hgχ, hg⟩ := exists_tendsto_excision_of_mem_extremePoints_stateSpace hχ
-  obtain ⟨e, he₀, hχe⟩ : ∃ e : A, 0 ≤ e ∧ χ (e : Unitization ℂ A) ≠ 0 := by
-    refine ⟨star a₀ * a₀, star_mul_self_nonneg a₀, fun h ↦ ha₀ ?_⟩
-    have h' := norm_apply_sq_le_of_mem_stateSpace hχ.1 (a₀ : Unitization ℂ A)
-    have hstar : star (a₀ : Unitization ℂ A) * a₀ = (star a₀ * a₀ : A) := by simp
-    rw [hstar, h, norm_zero] at h'
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h' (sq_nonneg _)))
-  obtain ⟨G, hG⟩ : ∃ G : Finset (Unitization ℂ A) × ℕ → A,
-      ∀ i, (G i : Unitization ℂ A) = g i * e * g i :=
-    ⟨fun i ↦ (g i * e * g i).snd, fun i ↦ Unitization.ext (by simp) rfl⟩
-  refine ⟨G, ‖χ (e : Unitization ℂ A)‖, norm_ne_zero_iff.2 hχe, fun i ↦ ?_, ?_, fun a ↦ ?_⟩
-  · rw [← Unitization.inr_nonneg_iff ℂ, hG]
-    exact (IsSelfAdjoint.of_nonneg (hg₀ i)).conjugate_nonneg ((Unitization.inr_nonneg_iff ℂ).2 he₀)
-  · -- `g * e * g` is close to `χ e • (g * g)`, and `‖g‖ → 1`
-    have h₁ : Tendsto (fun i ↦ ‖g i‖) atTop (𝓝 1) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using hgχ.norm) tendsto_const_nhds
-        (fun i ↦ norm_apply_le_of_mem_stateSpace hχ.1 (g i)) hg₁
-    have h₂ : Tendsto (fun i ↦ ‖χ (e : Unitization ℂ A) • (g i * g i)‖) atTop
-        (𝓝 ‖χ (e : Unitization ℂ A)‖) := by
-      simpa [norm_smul, (IsSelfAdjoint.of_nonneg (hg₀ _)).norm_mul_self] using
-        (h₁.pow 2).const_mul ‖χ (e : Unitization ℂ A)‖
-    have h₃ : Tendsto (fun i ↦ ‖g i * e * g i‖ - ‖χ (e : Unitization ℂ A) • (g i * g i)‖) atTop
-        (𝓝 0) :=
-      squeeze_zero_norm (fun i ↦ (Real.norm_eq_abs _).trans_le (abs_norm_sub_norm_le _ _))
-        (by simpa using (hg e).norm)
-    refine (zero_add ‖χ (e : Unitization ℂ A)‖ ▸ h₃.add h₂).congr fun i ↦ ?_
-    rw [sub_add_cancel, ← hG, Unitization.norm_inr]
-  · refine squeeze_zero_norm (a := fun i ↦ ‖e‖ *
-      ‖g i * a * g i - χ (a : Unitization ℂ A) • (g i * g i)‖ * ‖e‖) (fun i ↦ ?_)
-      (by simpa using ((hg a).norm.const_mul ‖e‖).mul_const ‖e‖)
-    have hfac : ((G i * a * G i - χ (a : Unitization ℂ A) • (G i * G i) : A) : Unitization ℂ A) =
-        g i * e * (g i * a * g i - χ (a : Unitization ℂ A) • (g i * g i)) * (e * g i) := by
-      rw [Unitization.inr_sub, Unitization.inr_smul, Unitization.inr_mul, Unitization.inr_mul,
-        Unitization.inr_mul, hG]
-      simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_assoc]
-    rw [← Unitization.norm_inr (𝕜 := ℂ), hfac]
-    have he : ‖(e : Unitization ℂ A)‖ ≤ ‖e‖ := (Unitization.norm_inr e).le
-    exact norm_mul_le_of_le (norm_mul_le_of_le ((norm_mul_le_of_le (hg₁ i) he).trans_eq
-      (one_mul _)) le_rfl) ((norm_mul_le_of_le he (hg₁ i)).trans_eq (mul_one _))
-
-/-- **Excision of the restriction of a pure state of the unitization.** Let `χ` be a pure state of
-`Unitization ℂ A` that does not vanish on `A`. There is a net of elements `0 ≤ g ≤ 1` of `A` with
-`‖g‖ → 1` and `g * a * g - χ a • (g * g) → 0` for every `a : A`. -/
-private theorem exists_tendsto_excision_of_apply_inr_ne_zero {χ : WeakDual ℂ (Unitization ℂ A)}
-    (hχ : χ ∈ (stateSpace (Unitization ℂ A)).extremePoints ℝ) {a₀ : A}
-    (ha₀ : χ (a₀ : Unitization ℂ A) ≠ 0) :
-    ∃ g : Finset (Unitization ℂ A) × ℕ → A, (∀ i, 0 ≤ g i) ∧ (∀ i, ‖g i‖ ≤ 1) ∧
-      Tendsto (fun i ↦ ‖g i‖) atTop (𝓝 1) ∧ ∀ a : A,
-        Tendsto (fun i ↦ g i * a * g i - χ (a : Unitization ℂ A) • (g i * g i)) atTop (𝓝 0) := by
-  obtain ⟨G, c, hc, hG₀, hnorm, hlim⟩ := exists_tendsto_norm_and_excision hχ ha₀
-  refine ⟨fun i ↦ ‖G i‖⁻¹ • G i, fun i ↦ smul_nonneg (by positivity) (hG₀ i), fun i ↦ ?_, ?_,
-    fun a ↦ ?_⟩
-  · exact norm_inv_norm_smul_le_one (G i)
-  · simpa [norm_smul, hc] using (hnorm.inv₀ hc).mul hnorm
-  · have h := ((hnorm.inv₀ hc).pow 2).smul (hlim a)
-    rw [smul_zero] at h
-    refine h.congr fun i ↦ ?_
-    rw [smul_sub, smul_mul_assoc, smul_mul_smul_comm, smul_mul_smul_comm,
-      smul_comm (χ (a : Unitization ℂ A)), sq]
 
 /-- A bound for product functionals in the first variable passes from the restrictions to `A` of the
 pure states of `Unitization ℂ A` to all states of `A`. -/

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Star.TensorProduct
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.MaxTensor.Comparison
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -123,25 +125,32 @@ private theorem bump_mul_cutoff {t s : ℝ} (hts : t < s) (hs1 : s < 1) (x : ℝ
     rw [this, zero_mul]
   · rw [cutoff_eq_one hts hx.le, mul_one]
 
-private theorem bump_zero {s : ℝ} (hs₀ : 0 ≤ s) (hs1 : s < 1) : bump s 0 = 0 :=
+private theorem bump_zero {s : ℝ} (hs₀ : 0 ≤ s) (hs1 : s ≤ 1) : bump s 0 = 0 :=
   max_eq_left (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
 
-private theorem cutoffDiv_zero {t s : ℝ} (ht : 0 < t) (hts : t < s) : cutoffDiv t s 0 = 0 := by
-  rw [cutoffDiv, cutoff_eq_zero hts ht.le, zero_div]
+private theorem cutoffDiv_zero {t s : ℝ} (hts : t ≤ s) : cutoffDiv t s 0 = 0 := by
+  rcases le_or_gt t 0 with ht | ht
+  · rw [cutoffDiv, max_eq_left ht, div_zero]
+  have h : (0 - t) / (s - t) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  rw [cutoffDiv, cutoff, max_eq_left (min_le_of_right_le h), zero_div]
 
 private theorem cfcₙ_bump_mul_cfcₙ_cutoff {C : Type*} [NonUnitalCStarAlgebra C] {t s : ℝ}
     (ht0 : 0 < t) (hts : t < s) (hs1 : s < 1) (x : C) :
     cfcₙ (bump s) x * cfcₙ (cutoff t s) x = cfcₙ (bump s) x := by
   rw [← cfcₙ_mul (bump s) (cutoff t s) x (continuous_bump s).continuousOn
-    (bump_zero (ht0.trans hts).le hs1) (continuous_cutoff t s).continuousOn
+    (bump_zero (ht0.trans hts).le hs1.le) (continuous_cutoff t s).continuousOn
     (cutoff_eq_zero hts ht0.le)]
   exact cfcₙ_congr fun y _ ↦ bump_mul_cutoff hts hs1 y
 
 private theorem cfcₙ_cutoff_eq {C : Type*} [NonUnitalCStarAlgebra C] {t s : ℝ} (ht0 : 0 < t)
-    (hts : t < s) (x : C) (hx : IsSelfAdjoint x) :
-    cfcₙ (cutoff t s) x = cfcₙ (cutoffDiv t s) x * x := by
+    (hts : t < s) (x : C) : cfcₙ (cutoff t s) x = cfcₙ (cutoffDiv t s) x * x := by
+  by_cases hx : IsSelfAdjoint x
+  swap
+  · rw [cfcₙ_apply_of_not_predicate (R := ℝ) x hx, cfcₙ_apply_of_not_predicate (R := ℝ) x hx,
+      zero_mul]
   have h := cfcₙ_mul (cutoffDiv t s) (fun y : ℝ ↦ y) x (continuous_cutoffDiv ht0).continuousOn
-    (cutoffDiv_zero ht0 hts)
+    (cutoffDiv_zero hts.le)
   rw [cfcₙ_id' ℝ x] at h
   rw [← h]
   exact cfcₙ_congr fun y _ ↦ (cutoffDiv_mul ht0 hts y).symm
@@ -150,20 +159,12 @@ private theorem norm_cfcₙ_cutoffDiv_le {C : Type*} [NonUnitalCStarAlgebra C] {
     (ht0 : 0 < t) (x : C) : ‖cfcₙ (cutoffDiv t s) x‖ ≤ t⁻¹ :=
   norm_cfcₙ_le fun y _ ↦ norm_cutoffDiv_le ht0 y
 
-/-- The norm of a nonnegative element belongs to its quasispectrum. -/
-private theorem norm_mem_quasispectrum {C : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]
-    [StarOrderedRing C] {x : C} (hx : 0 ≤ x) : ‖x‖ ∈ quasispectrum ℝ x := by
-  obtain ⟨y, hy, h⟩ := (NonUnitalIsometricContinuousFunctionalCalculus.isGreatest_norm_quasispectrum
-    (𝕜 := ℝ) x (.of_nonneg hx)).1
-  dsimp only at h
-  rwa [← h, Real.norm_of_nonneg (quasispectrum_nonneg_of_nonneg x hx y hy)]
-
 private theorem cfcₙ_bump_ne_zero {C : Type*} [NonUnitalCStarAlgebra C] {s : ℝ} (hs₀ : 0 ≤ s)
     (hs1 : s < 1) (x : C) (hx : IsSelfAdjoint x) (h1 : (1 : ℝ) ∈ quasispectrum ℝ x) :
     cfcₙ (bump s) x ≠ 0 := by
   intro h0
   have := norm_apply_le_norm_cfcₙ (bump s) x h1 (continuous_bump s).continuousOn
-    (bump_zero hs₀ hs1) hx
+    (bump_zero hs₀ hs1.le) hx
   rw [h0, norm_zero, bump_one hs1, norm_one] at this
   exact absurd this (by norm_num)
 
@@ -188,13 +189,13 @@ private theorem one_le_norm_apply_tmul_of_injective [PartialOrder A] [StarOrdere
   by_contra hlt
   push Not at hlt
   obtain ⟨t, s, ht0, hts, hs1, hc⟩ := exists_cutoff_params (norm_nonneg _) hlt
-  have ha_mem : (1 : ℝ) ∈ quasispectrum ℝ a := ha1 ▸ norm_mem_quasispectrum ha
-  have hb_mem : (1 : ℝ) ∈ quasispectrum ℝ b := hb1 ▸ norm_mem_quasispectrum hb
+  have ha_mem : (1 : ℝ) ∈ quasispectrum ℝ a := ha1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg ha
+  have hb_mem : (1 : ℝ) ∈ quasispectrum ℝ b := hb1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg hb
   have hsa := IsSelfAdjoint.of_nonneg ha
   have hsb := IsSelfAdjoint.of_nonneg hb
   -- `w₂ = Ψ (g(a) ⊗ g(b))` has norm `< 1`.
   have hw₂ : ‖Ψ (cfcₙ (cutoff t s) a ⊗ₜ cfcₙ (cutoff t s) b)‖ < 1 := by
-    rw [cfcₙ_cutoff_eq ht0 hts a hsa, cfcₙ_cutoff_eq ht0 hts b hsb,
+    rw [cfcₙ_cutoff_eq ht0 hts a, cfcₙ_cutoff_eq ht0 hts b,
       ← Algebra.TensorProduct.tmul_mul_tmul, map_mul]
     refine lt_of_le_of_lt ((norm_mul_le _ _).trans ?_) hc
     refine mul_le_mul_of_nonneg_right ((Ψ.norm_apply_tmul_le _ _).trans ?_) (norm_nonneg _)
@@ -226,8 +227,8 @@ theorem norm_apply_tmul_of_injective {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D} (h�
   have ha' : 0 ≤ a' := smul_nonneg (by positivity) (star_mul_self_nonneg a)
   have hb' : 0 ≤ b' := smul_nonneg (by positivity) (star_mul_self_nonneg b)
   have key := one_le_norm_apply_tmul_of_injective hΨ ha' hb'
-    (by simp [a', norm_smul, CStarRing.norm_star_mul_self, ← sq, ha])
-    (by simp [b', norm_smul, CStarRing.norm_star_mul_self, ← sq, hb])
+    (CStarRing.norm_inv_norm_sq_smul_star_mul_self ha)
+    (CStarRing.norm_inv_norm_sq_smul_star_mul_self hb)
   have heq : Ψ (a' ⊗ₜ b') =
       (((‖a‖ ^ 2)⁻¹ * (‖b‖ ^ 2)⁻¹ : ℝ) : ℂ) • (star (Ψ (a ⊗ₜ b)) * Ψ (a ⊗ₜ b)) := by
     rw [← map_star, ← map_mul, TensorProduct.star_tmul, Algebra.TensorProduct.tmul_mul_tmul,

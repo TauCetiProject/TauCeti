@@ -9,10 +9,12 @@ public import TauCeti.Analysis.CStarAlgebra.MaxTensor.Norm
 public import TauCeti.Analysis.CStarAlgebra.Completion
 public import TauCeti.Analysis.Normed.Ring.Completion
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.MaxTensor.Map
+import TauCeti.Analysis.CStarAlgebra.TensorProduct.Positive
 
 /-!
-# C*-norms on the tensor product of C*-algebras are bounded by the maximal norm
+# Upper bounds for C*-norms on the tensor product of C*-algebras
 
 Let `A` and `B` be unital C*-algebras. A C*-norm on the algebraic tensor product `A ⊗[ℂ] B` is
 presented here as the norm of a normed star algebra `D` satisfying the C*-identity together with
@@ -104,22 +106,6 @@ section NonUnital
 
 variable {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- The square of `star a * a` is at most `‖a‖ ^ 2` times it. -/
-private theorem star_mul_self_mul_self_le [PartialOrder A] [StarOrderedRing A] (a : A) :
-    star a * a * (star a * a) ≤ ‖a‖ ^ 2 • (star a * a) := by
-  have h := CStarAlgebra.star_left_conjugate_le_norm_smul a (a * star a) (.mul_star_self a)
-  rw [CStarRing.norm_self_mul_star, ← sq] at h
-  simpa only [mul_assoc] using h
-
-/-- A star homomorphism sends the tensor of two nonnegative elements to a nonnegative element. -/
-private theorem map_tmul_nonneg {C : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]
-    [StarOrderedRing C] [PartialOrder A] [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
-    (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] C) {a : A} {b : B} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ Φ (a ⊗ₜ b) := by
-  obtain ⟨x, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp ha
-  obtain ⟨y, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hb
-  rw [← Algebra.TensorProduct.tmul_mul_tmul, ← TensorProduct.star_tmul, map_mul, map_star]
-  exact star_mul_self_nonneg _
-
 /-- `NonUnitalStarAlgHom.norm_apply_tmul_le` for star homomorphisms into a C*-algebra. -/
 private theorem norm_apply_tmul_le_aux {C : Type*} [NonUnitalCStarAlgebra C]
     (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] C) (a : A) (b : B) : ‖Φ (a ⊗ₜ b)‖ ≤ ‖a‖ * ‖b‖ := by
@@ -137,14 +123,14 @@ private theorem norm_apply_tmul_le_aux {C : Type*} [NonUnitalCStarAlgebra C]
     rw [← map_star, ← map_mul, TensorProduct.star_tmul, Algebra.TensorProduct.tmul_mul_tmul]
   have hT₀ : 0 ≤ Φ (p ⊗ₜ q) := map_tmul_nonneg Φ hp₀ hq₀
   have h₁ : Φ (p ⊗ₜ q) * Φ (p ⊗ₜ q) ≤ ‖a‖ ^ 2 • Φ (p ⊗ₜ (q * q)) := by
-    have h := map_tmul_nonneg Φ (sub_nonneg.2 (star_mul_self_mul_self_le a))
+    have h := map_tmul_nonneg Φ (sub_nonneg.2 (CStarAlgebra.star_mul_self_mul_self_le a))
       ((IsSelfAdjoint.of_nonneg hq₀).mul_self_nonneg)
     rw [sub_tmul, map_sub, sub_nonneg] at h
     rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul]
     refine h.trans_eq ?_
     rw [← Complex.coe_smul, ← smul_tmul', map_smul, Complex.coe_smul]
   have h₂ : Φ (p ⊗ₜ (q * q)) ≤ ‖b‖ ^ 2 • Φ (p ⊗ₜ q) := by
-    have h := map_tmul_nonneg Φ hp₀ (sub_nonneg.2 (star_mul_self_mul_self_le b))
+    have h := map_tmul_nonneg Φ hp₀ (sub_nonneg.2 (CStarAlgebra.star_mul_self_mul_self_le b))
     rw [tmul_sub, map_sub, sub_nonneg] at h
     refine h.trans_eq ?_
     rw [← Complex.coe_smul, tmul_smul, map_smul, Complex.coe_smul]
