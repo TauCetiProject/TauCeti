@@ -34,6 +34,9 @@ for global fields"*. This file supplies the finite-generation half.
   `RingTheory/DedekindDomain/SInteger.lean` records — "proof that `S`-units is the kernel of a map
   to a product" — but is not that statement: the map here is defined *on* the `S`-units and its
   kernel is the `∅`-units.
+* `Set.unit_eq_units_integer`: the `S`-units are the units of the submonoid of `S`-integers, as
+  subgroups of `Kˣ`. Mathlib's `Set.unitEquivUnitsInteger` is the isomorphism with the units of the
+  ring of `S`-integers.
 
 The argument is one application of Mathlib's `IsMulFG.of_ker_le`. Sending an `S`-unit to its
 tuple of valuations at the primes *in* `S` gives `Set.unitValuation`, a homomorphism to `ℤ^S`; its
@@ -65,16 +68,14 @@ DedekindDomain): dirichlet's s-unit theorem", by `vvvv-ops`, open since 2026-06-
 and its number-field specialisation). Following that PR rather than inventing a parallel API is
 deliberate — when Mathlib bumps past it, almost all of this file is deleted outright instead of
 being reconciled name by name. **`unit_fg_of_units` and
-`algebraMap_unitEmptyEquivUnits_apply` are the exceptions: they have no #40791 analogue, so at
-bump time they must be re-homed onto Mathlib's `Set.unit_fg`, not dropped with the rest.**
+`algebraMap_unitEmptyEquivUnits_apply` have no #40791 analogue, so at bump time they must be
+re-homed onto Mathlib's `Set.unit_fg`, not dropped.**
 
-**Five declarations here are not that PR's**, and are marked as such where they occur:
+**Four declarations of the finite-generation development are not that PR's**, and are marked as
+such where they occur:
 
 * `mem_unit_iff` is the membership lemma for `Set.unit`, which neither #40791 nor Mathlib states;
   it is the companion of `Set.mem_integer_iff` next door, and `@[simp]` for the same reason.
-* `unit_eq_units_integer` says that `Set.unit` is the group of units of the submonoid `S.integer K`,
-  as an equality of subgroups of `Kˣ`. Mathlib's `Set.unitEquivUnitsInteger` is the isomorphism with
-  the units of the ring `S.integer K`, which does not decide membership of a given unit of `K`.
 * `unit_mono` is stated for an arbitrary `S ⊆ S'`, of which #40791's `unit_empty_le` is the
   `S = ∅` case.
 * **`unit_fg_of_units` is new here**, with no counterpart in #40791: upstream gives
