@@ -39,6 +39,8 @@ acts through the `(⊥, ⊥)`-entry.
 * `Representation.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`:
   corresponding invariance for `[I₁ t I₁]` (deriving compactness and invertible pro-order of `I₁`
   from those of `P`).
+* `Representation.uOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace`:
+  the line-stabilizer `parahoricEigenspace` is preserved by `U_t`.
 * `Representation.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace`:
   the line-stabilizer `parahoricEigenspace` is preserved by `[I₁ t I₁]`.
 
@@ -215,6 +217,31 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
     (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hyI₁ hyP
     (fun _ hg ↦ exists_mem_iwahoriOne_conj_diagGL_mulSingle_bot_mem_parahoricSubgroup hϖ χ hg) hk
 
+/-- The line-stabilizer parahoric eigenspace is preserved by `U_{diag(ϖ, 1, …, 1)}`. -/
+theorem uOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace
+    (ρ : Representation A (GL m K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    [CompactSpace ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
+      (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hI₁ : TauCeti.HasUnitProOrder A
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    (hP : TauCeti.HasUnitProOrder A
+      ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
+        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) ≤ 1) (χ : K → A) {y : V}
+    (hy : y ∈ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+      (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥))) :
+    ρ.uOperator _ hI₁ (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y ∈
+      ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+        (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)) := by
+  rw [mem_parahoricEigenspace_iff] at hy ⊢
+  exact ⟨ρ.uOperator_apply_mem_invariants _ hI₁ _ _, fun k hk ↦
+    apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup ρ hI₁ hP hϖ χ hy.1 hy.2 hk⟩
+
 /-- The line-stabilizer parahoric eigenspace is preserved by `[I₁ diag(ϖ, 1, …, 1) I₁]`. -/
 theorem doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace
     (ρ : Representation A (GL m K) V) [IsSmooth ρ]
@@ -237,11 +264,7 @@ theorem doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace
   rw [mem_parahoricEigenspace_iff] at hy ⊢
   refine ⟨?_, fun k hk ↦
     apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup ρ hP hϖ χ hy.1 hy.2 hk⟩
-  have hmem := ρ.doubleCosetOperator_apply_mem_weightSpace
-    (K := (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K)))
-    (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))
-    (mem_weightSpace.mpr fun g ↦ by simpa using hy.1 g)
-  exact fun g ↦ by simpa using mem_weightSpace.mp hmem g
+  rw [← coe_invariantsDoubleCosetOperator_apply ρ _ _ ⟨y, hy.1⟩]
+  exact Subtype.property _
 
 end Representation

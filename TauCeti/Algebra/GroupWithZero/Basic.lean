@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.Ring.Defs
 import TauCeti.Algebra.Group.Coprime
 
@@ -16,11 +17,12 @@ import TauCeti.Algebra.Group.Coprime
 In a reduced commutative monoid with zero, powers can be cancelled from annihilation relations:
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
 `0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
-a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
-`if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
-branches agree under the condition, and conditions on the two factors of a product can be dropped
-when they hold as soon as the product is nonzero.
+a left-cancellative monoid with zero, a nonzero element whose `N !`-th power is not `1` has
+pairwise distinct powers on `Fin N`. In a group with zero, integer powers of an `n`-th root of
+unity depend only on the exponent modulo `n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`.
+In a `MulZeroClass`, two products with an `if _ then _ else 0` factor agree when the conditions are
+equivalent and the products of the branches agree under the condition, and conditions on the two
+factors of a product can be dropped when they hold as soon as the product is nonzero.
 
 ## Main results
 
@@ -46,6 +48,8 @@ when they hold as soon as the product is nonzero.
   `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
+* `TauCeti.injective_pow_fin_of_pow_factorial_ne_one`: in a left-cancellative monoid with zero,
+  if `ζ ≠ 0` and `ζ ^ N ! ≠ 1`, then `b ↦ ζ ^ b.val` is injective on `Fin N`.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
   when `p ↔ p'` and `p → a * b = c * d`.
 * `TauCeti.ite_zero_mul_ite_zero_eq_mul`: `(if p then a else 0) * (if q then b else 0) = a * b`
@@ -163,6 +167,26 @@ theorem eq_of_pow_eq_of_pow_succ_eq {M : Type*} [MonoidWithZero M] [IsLeftCancel
     exact h'.symm
   · rw [pow_succ, pow_succ, h] at h'
     exact mul_left_cancel₀ (h ▸ pow_ne_zero n hu) h'
+
+open scoped Nat in
+/-- In a left-cancellative monoid with zero, if `ζ ≠ 0` and `ζ ^ N ! ≠ 1`, then the first `N`
+powers `ζ ^ b` (`b : Fin N`) are pairwise distinct. -/
+theorem injective_pow_fin_of_pow_factorial_ne_one {M : Type*} [MonoidWithZero M]
+    [IsLeftCancelMulZero M] {ζ : M} {N : ℕ} (h0 : ζ ≠ 0) (h : ζ ^ N ! ≠ 1) :
+    Function.Injective fun b : Fin N ↦ ζ ^ b.val := by
+  intro a b hab
+  by_contra hne
+  wlog hlt : a.val < b.val generalizing a b
+  · exact this hab.symm (Ne.symm hne)
+      (Nat.lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hne).symm)
+  have hd_pos : 0 < b.val - a.val := Nat.sub_pos_of_lt hlt
+  have hd_le : b.val - a.val ≤ N := (Nat.sub_le _ _).trans b.isLt.le
+  have hpow : ζ ^ (b.val - a.val) = 1 := by
+    apply mul_left_cancel₀ (pow_ne_zero a.val h0)
+    rw [← pow_add, Nat.add_sub_of_le hlt.le, mul_one]
+    exact hab.symm
+  obtain ⟨k, hk⟩ := Nat.dvd_factorial hd_pos hd_le
+  exact h (by rw [hk, pow_mul, hpow, one_pow])
 
 /-- Two products `a * (if p then b else 0)` and `c * (if p' then d else 0)` agree when `p ↔ p'`
 and `a * b = c * d` under `p`. -/
