@@ -31,6 +31,9 @@ These operators commute, so for `c : σ → R` and a finite set `s` of variables
 * `RingHom.map_shiftedEulerProd`: the product commutes with a change of the coefficients.
 * `MvPolynomial.IsHomogeneous.shiftedEulerProd`: the product maps homogeneous polynomials of
   degree `n` to homogeneous polynomials of degree `n`.
+* `MvPolynomial.sum_X_mul_pderiv_eq_zero_iff`: over a semiring with torsion-free additive monoid,
+  the Euler operator `∑_{i ∈ s} xᵢ ∂ᵢ` annihilates exactly the polynomials not involving the
+  variables of `s`.
 -/
 
 public section
@@ -166,3 +169,20 @@ theorem MvPolynomial.IsHomogeneous.shiftedEulerProd {R σ : Type*} [CommSemiring
     {f : MvPolynomial σ R} {n : ℕ} (hf : f.IsHomogeneous n) (α : R) (c : σ → R) (s : Finset σ) :
     (TauCeti.shiftedEulerProd α c s f).IsHomogeneous n := fun a ha ↦
   hf (right_ne_zero_of_mul (TauCeti.coeff_shiftedEulerProd α c s f a ▸ ha))
+
+/-- Over a semiring with torsion-free additive monoid (`HasUniqueDiv`), the Euler operator
+`∑_{i ∈ s} xᵢ ∂ᵢ` of a finite set `s` of variables annihilates exactly the polynomials that do
+not involve the variables of `s`: it multiplies the coefficient of `xᵃ` by `∑_{i ∈ s} aᵢ`. -/
+theorem MvPolynomial.sum_X_mul_pderiv_eq_zero_iff {R σ : Type*} [CommSemiring R] [HasUniqueDiv R]
+    {s : Finset σ} {p : MvPolynomial σ R} :
+    ∑ i ∈ s, X i * pderiv i p = 0 ↔ ∀ i ∈ s, pderiv i p = 0 := by
+  refine ⟨fun h i hi ↦ pderiv_eq_zero_of_notMem_vars fun hmem ↦ ?_,
+    fun h ↦ Finset.sum_eq_zero fun i hi ↦ by rw [h i hi, mul_zero]⟩
+  obtain ⟨m, hm, hmi⟩ := (mem_vars_iff_mem_support i).mp hmem
+  have hcoeff (j : σ) : (X j * pderiv j p).coeff m = m j • p.coeff m := by
+    simpa [TauCeti.shiftedEuler_apply] using TauCeti.coeff_shiftedEuler 1 0 j p m
+  have hsum : (∑ j ∈ s, m j) • p.coeff m = 0 := by
+    simpa [coeff_sum, hcoeff, Finset.sum_smul] using
+      congrArg (fun q : MvPolynomial σ R ↦ q.coeff m) h
+  have hzero : ∑ j ∈ s, m j = 0 := (nsmul_eq_zero_iff_left (mem_support_iff.mp hm)).mp hsum
+  exact Finsupp.mem_support_iff.mp hmi (Finset.sum_eq_zero_iff.mp hzero i hi)
