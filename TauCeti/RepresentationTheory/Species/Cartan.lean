@@ -78,9 +78,9 @@ theorem mul_cartanMatrix_of_valuation_balance {d : ι → ℕ}
   by_cases hij : i = j
   · subst j
     rfl
-  rw [cartanMatrix_apply, cartanMatrix_apply, if_neg hij, if_neg (Ne.symm hij),
-    zero_sub, zero_sub, mul_neg, mul_neg, ← Nat.cast_mul, ← Nat.cast_mul,
-    Nat.mul_add, Nat.mul_add, h i j, h j i, Nat.add_comm]
+  simp only [cartanMatrix_apply, if_neg hij, if_neg (Ne.symm hij), zero_sub, mul_neg,
+    ← Nat.cast_mul, Nat.mul_add]
+  rw [h i j, h j i, Nat.add_comm]
 
 /-- Positive weights balancing the relative valuations give a positive symmetrizer. -/
 theorem isPosSymmetrizable_cartanMatrix_of_valuation_balance {d : ι → ℕ}
