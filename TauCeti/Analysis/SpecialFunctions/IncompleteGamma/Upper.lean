@@ -373,6 +373,34 @@ theorem upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral (a : ℂ) 
   simp only [ofReal_one, one_mul, ofReal_zero, zero_mul, add_zero]
   ring
 
+/-- The difference of upper incomplete Gamma values along a radial segment in the slit plane
+is a scaled integral over the real interval from `1` to `T`. -/
+theorem upperIncompleteGamma_sub_upperIncompleteGamma_mul_ofReal {c : ℂ} (hc : c ∈ slitPlane)
+    (w : ℂ) {T : ℝ} (hT : 0 < T) :
+    upperIncompleteGamma w c - upperIncompleteGamma w (c * T) =
+      c ^ w * ∫ u in (1 : ℝ)..T, (u : ℂ) ^ (w - 1) * cexp (-(c * u)) := by
+  let f (u : ℝ) := (u : ℂ) ^ (w - 1) * cexp (-(c * u))
+  have he (t : ℝ) : c + t * (c * (T - 1)) = c * (((T - 1) * t + 1 : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have hp (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : 0 < (T - 1) * t + 1 := by
+    exact (lt_min one_pos hT).trans_le (Set.sub_mul_add_mem_uIcc (a := 1) (b := T) ht).1
+  have hseg := upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral w
+    (z := c) (w := c * (T - 1)) fun t ht => by
+      rw [he, mul_comm]
+      exact TauCeti.ofReal_mul_mem_slitPlane (hp t ht) hc
+  rw [show c + c * (T - 1) = c * T by ring] at hseg
+  have hsub := intervalIntegral.smul_integral_comp_mul_add (a := 0) (b := 1) f (T - 1) 1
+  rw [mul_zero, zero_add, mul_one, sub_add_cancel, real_smul, ofReal_sub, ofReal_one] at hsub
+  -- Fold the integrand into f so the affine substitution hsub matches syntactically.
+  change _ = c ^ w * ∫ u in (1 : ℝ)..T, f u
+  rw [hseg, ← hsub, ← mul_assoc, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun t ht => ?_
+  rw [Set.uIcc_of_le zero_le_one] at ht
+  rw [he, mul_ofReal_cpow _ (hp t ht).le, ← Complex.mul_cpow_sub_one (slitPlane_ne_zero hc) w]
+  dsimp only [f]
+  ring_nf
+
 /-- `Γ(a, ·)` is analytic on the slit plane. -/
 theorem analyticOnNhd_upperIncompleteGamma (a : ℂ) :
     AnalyticOnNhd ℂ (upperIncompleteGamma a) slitPlane :=
@@ -557,33 +585,5 @@ theorem exp_mul_cpow_one_sub_mul_upperIncompleteGamma_ode (a : ℂ) {z : ℂ}
   rw [hd.deriv_eq, deriv_exp_mul_cpow_one_sub_mul_upperIncompleteGamma a hz, h.deriv]
   field_simp
   ring
-
-/-- The difference of upper incomplete Gamma values along a radial segment in the slit plane
-is a scaled integral over the real interval from `1` to `T`. -/
-theorem upperIncompleteGamma_sub_upperIncompleteGamma_mul_ofReal {c : ℂ} (hc : c ∈ slitPlane)
-    (w : ℂ) {T : ℝ} (hT : 0 < T) :
-    upperIncompleteGamma w c - upperIncompleteGamma w (c * T) =
-      c ^ w * ∫ u in (1 : ℝ)..T, (u : ℂ) ^ (w - 1) * cexp (-(c * u)) := by
-  let f (u : ℝ) := (u : ℂ) ^ (w - 1) * cexp (-(c * u))
-  have he (t : ℝ) : c + t * (c * (T - 1)) = c * (((T - 1) * t + 1 : ℝ) : ℂ) := by
-    push_cast
-    ring
-  have hp (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : 0 < (T - 1) * t + 1 := by
-    exact (lt_min one_pos hT).trans_le (Set.sub_mul_add_mem_uIcc (a := 1) (b := T) ht).1
-  have hseg := upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral w
-    (z := c) (w := c * (T - 1)) fun t ht => by
-      rw [he, mul_comm]
-      exact TauCeti.ofReal_mul_mem_slitPlane (hp t ht) hc
-  rw [show c + c * (T - 1) = c * T by ring] at hseg
-  have hsub := intervalIntegral.smul_integral_comp_mul_add (a := 0) (b := 1) f (T - 1) 1
-  rw [mul_zero, zero_add, mul_one, sub_add_cancel, real_smul, ofReal_sub, ofReal_one] at hsub
-  -- Fold the integrand into f so the affine substitution hsub matches syntactically.
-  change _ = c ^ w * ∫ u in (1 : ℝ)..T, f u
-  rw [hseg, ← hsub, ← mul_assoc, ← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_congr fun t ht => ?_
-  rw [Set.uIcc_of_le zero_le_one] at ht
-  rw [he, mul_ofReal_cpow _ (hp t ht).le, ← Complex.mul_cpow_sub_one (slitPlane_ne_zero hc) w]
-  dsimp only [f]
-  ring_nf
 
 end Complex
