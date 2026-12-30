@@ -262,6 +262,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Reindexing `GL` along `e : m ≃ n` carries `blockTriangularGroup R b` onto
 `blockTriangularGroup R (b ∘ e.symm)`. -/
+@[simp]
 theorem map_reindex (e : m ≃ n) (b : m → α) :
     (blockTriangularGroup R b).map (GeneralLinearGroup.reindex R e : _ →* _) =
       blockTriangularGroup R (b ∘ e.symm) := by
@@ -298,6 +299,7 @@ theorem reindex_mem_ker_diagBlocks_iff (e : m ≃ n) (p : blockTriangularGroup R
   simp [e.forall_congr_left, Matrix.one_apply]
 
 /-- Reindexing the indices along `e : m ≃ n` preserves the index of `blockTriangularGroup`. -/
+@[simp]
 theorem index_comp_symm (e : m ≃ n) (b : m → α) :
     (blockTriangularGroup R (b ∘ e.symm)).index = (blockTriangularGroup R b).index := by
   rw [← map_reindex e b, Subgroup.index_map_equiv]

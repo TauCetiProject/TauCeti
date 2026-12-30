@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice.Definite
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
 
 /-!
@@ -39,6 +41,8 @@ the box counts of `lastPathColumns`
 
 * `TauCeti.OneSidedBound.AdmissibleData.gridSign_lastPath_eq_one`: all nodes on the last path are
   positive definite.
+* `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_chainLevel_last`: every last-path node
+  `D.gridSpace W 0 z j (2 ^ D.e)` has finitely many double-coset classes at `D.chainLevel blocks ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_lastPathWeights`: existence of the common column
   multiplicities and determinant exponents along each half of the last path.
 * `TauCeti.OneSidedBound.AdmissibleData.lastPathColumns_zero`,
@@ -91,6 +95,24 @@ abbrev LastPathIndex (z : Bool) (j : ℕ) : Type :=
   rw [ThetaLift.gridSign_eq_one_iff, D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
   have := D.chainLength_le_rank
   cases z <;> simp <;> omega
+
+/-- On any last-path definite space `D.gridSpace W 0 z j (2 ^ D.e)`, every last level
+`D.chainLevel blocks ξ` has finitely many double-coset classes. -/
+instance finite_quotient_chainLevel_last [IsCMField E]
+    (W : WeilData (P.hostCMType (22 * D.e))) (z : Bool) (j : ℕ)
+    (blocks : D.GridIndex z j (2 ^ D.e) → ℕ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
+    Finite (DoubleCoset.Quotient
+      ((D.gridSpace W 0 z j (2 ^ D.e)).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
+      (D.chainLevel blocks ξ :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))) :=
+  (show ∀ {s : D.GridIndex z j (2 ^ D.e) → ℤˣ}, s = 1 →
+      ∀ (V : FramedHermitianSpace E s), Finite (DoubleCoset.Quotient
+        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
+        (D.chainLevel blocks ξ : Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e)))))
+    from fun hs V ↦ by subst hs; exact D.finite_quotient_chainLevel V blocks ξ)
+    (D.gridSign_lastPath_eq_one z j) (D.gridSpace W 0 z j (2 ^ D.e))
 
 /-- Moving one step along the half `z` of the last path increases the rank by `5 * 3 ^ D.e' + z`. -/
 theorem card_lastPathIndex_succ (z : Bool) (j : ℕ) :
