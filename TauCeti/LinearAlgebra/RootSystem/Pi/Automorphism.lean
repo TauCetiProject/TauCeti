@@ -180,6 +180,7 @@ end Equiv
 
 /-- An automorphism that comes from automorphisms of the factors preserves the base of the
 orthogonal sum exactly when each of them preserves the base of its factor. -/
+@[simp high] -- has to fire before `Base.mem_basedAut_iff`
 theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Aut} :
     Equiv.piAut P f ∈ (Base.pi b).basedAut ↔ ∀ k, f k ∈ (b k).basedAut := by
   simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut]
