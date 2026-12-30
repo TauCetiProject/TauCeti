@@ -29,6 +29,8 @@ The results on `(a i + b j)⁻¹` have the hypothesis `a i + b j ≠ 0` for all 
   (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
   `fun i ↦ a i.succ` and `fun j ↦ b j.succ`.
 * `Matrix.det_cauchy`: Cauchy's determinant formula.
+* `Matrix.det_cons_one_cauchy`: the determinant of the Cauchy matrix with one more row than columns,
+  bordered by a column of ones.
 * `Matrix.det_prod_erase_one_sub_mul`: Cauchy's determinant without denominators, over a
   commutative ring: the determinant of `of fun i k ↦ ∏ j ≠ k, (1 - x i * y j)` is
   `∏ i < j, (x j - x i) * (y j - y i)`.
@@ -103,6 +105,46 @@ theorem det_cauchy {K : Type*} [Field K] {n : ℕ} (a b : Fin n → K)
     simp only [Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, prod_mul_distrib,
       prod_inv_distrib, div_eq_mul_inv, mul_inv]
     ring
+
+/-- **The Cauchy determinant bordered by a column of ones**: over a field, if `a i + b j ≠ 0` for
+all `i` and `j`, then the determinant of the matrix with a first column of ones and the entries
+`(a i + b j)⁻¹` in row `j` and column `i + 1` is
+`(-1) ^ n * (∏ i, ∏ j ∈ Ioi i, (a j - a i)) * (∏ i, ∏ j ∈ Ioi i, (b j - b i)) /
+∏ i, ∏ j, (a i + b j)`. -/
+theorem det_cons_one_cauchy {K : Type*} [Field K] {n : ℕ} (a : Fin n → K) (b : Fin (n + 1) → K)
+    (h : ∀ i j, a i + b j ≠ 0) :
+    (of fun j ↦ (Fin.cons 1 fun i ↦ (a i + b j)⁻¹ : Fin (n + 1) → K)).det =
+      (-1) ^ n * (∏ i, ∏ j ∈ Ioi i, (a j - a i)) * (∏ i, ∏ j ∈ Ioi i, (b j - b i)) /
+        ∏ i, ∏ j, (a i + b j) := by
+  -- Subtract the first row from the others; what remains below it is a scaled Cauchy matrix.
+  set B : Matrix (Fin (n + 1)) (Fin (n + 1)) K :=
+    of (Fin.cons (Fin.cons 1 fun i ↦ (a i + b 0)⁻¹) fun j ↦
+      Fin.cons 0 fun i ↦ (b 0 - b j.succ) * ((a i + b 0)⁻¹ * (a i + b j.succ)⁻¹)) with hB
+  have hrow : (of fun j ↦ (Fin.cons 1 fun i ↦ (a i + b j)⁻¹ : Fin (n + 1) → K)).det = B.det := by
+    refine det_eq_of_forall_row_eq_smul_add_const (Fin.cons 0 fun _ ↦ 1) 0 (Fin.cons_zero _ _)
+      (Fin.cases (fun i ↦ by simp [hB]) fun j ↦ Fin.cases (by simp [hB]) fun i ↦ ?_)
+    have h₁ := h i 0
+    have h₂ := h i j.succ
+    simp only [hB, of_apply, Fin.cons_succ, Fin.cons_zero, one_mul]
+    field_simp
+    ring
+  have hsub : B.submatrix Fin.succ Fin.succ =
+      (of fun i j : Fin n ↦ (a i + b 0)⁻¹ * ((b 0 - b j.succ) * (a i + b j.succ)⁻¹))ᵀ := by
+    ext j i
+    simp only [hB, submatrix_apply, transpose_apply, of_apply, Fin.cons_succ]
+    ring
+  have h1 := det_mul_column (fun i : Fin n ↦ (a i + b 0)⁻¹)
+    (of fun i j : Fin n ↦ (b 0 - b j.succ) * (a i + b j.succ)⁻¹)
+  have h2 := det_mul_row (fun j : Fin n ↦ b 0 - b j.succ)
+    (of fun i j : Fin n ↦ (a i + b j.succ)⁻¹)
+  simp only [of_apply] at h1 h2
+  have hneg : ∏ j : Fin n, (b 0 - b j.succ) = (-1) ^ n * ∏ j : Fin n, (b j.succ - b 0) := by
+    simpa using Finset.prod_neg (s := univ) fun j : Fin n ↦ b j.succ - b 0
+  rw [hrow, det_succ_eq_mul_det_submatrix_of_column_zero B fun j ↦ by simp [hB], hsub,
+    det_transpose, h1, h2, det_cauchy a (fun j ↦ b j.succ) fun i j ↦ h i j.succ, hneg]
+  simp only [hB, of_apply, Fin.cons_zero, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ,
+    prod_mul_distrib, prod_inv_distrib, div_eq_mul_inv, mul_inv]
+  ring
 
 /-- The generic case of `Matrix.det_prod_erase_one_sub_mul`, where Cauchy's formula applies to the
 families `(x i)⁻¹` and `-y j`. -/
