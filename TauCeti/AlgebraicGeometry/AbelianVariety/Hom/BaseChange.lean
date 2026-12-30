@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
-import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -31,12 +30,10 @@ Base change also respects the pointwise group law on homomorphisms of
 `AbelianVariety.Hom.baseChange_one`, `baseChange_mul`, `baseChange_inv`, `baseChange_div` and
 `baseChange_zpow` its unbundled forms. It is injective (`AbelianVariety.Hom.baseChange_injective`,
 `AbelianVariety.Hom.baseChange_inj`), since pullback along the faithfully flat `Spec L ⟶ Spec K` is
-faithful.
+faithful. So `AbelianVariety.baseChangeFunctor` is faithful.
 
 A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite with the projection
 `B.baseChange L ⟶ B`; `AbelianVariety.compBaseChangeπMonoidHom` is this embedding of groups.
-Extension of scalars is faithful (`AbelianVariety.Hom.baseChange_inj`), since the projection
-`A.baseChange L ⟶ A` is an epimorphism of schemes.
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
@@ -324,6 +321,12 @@ lemma Hom.baseChangeMonoidHom_apply {A B : AbelianVariety K} (f : A ⟶ B)
     Hom.baseChangeMonoidHom A B L f = Hom.baseChange f L :=
   (rfl)
 
+/-- `AbelianVariety.Hom.baseChange_injective` for the bundled homomorphism
+`AbelianVariety.Hom.baseChangeMonoidHom`. -/
+lemma Hom.baseChangeMonoidHom_injective (A B : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] : Function.Injective (Hom.baseChangeMonoidHom A B L) :=
+  Hom.baseChange_injective A B L
+
 /-- Base change preserves pointwise inverses of homomorphisms. -/
 @[simp]
 lemma Hom.baseChange_inv {A B : AbelianVariety K} (f : A ⟶ B) (L : Type u) [Field L] [Algebra K L] :
@@ -463,11 +466,6 @@ lemma compBaseChangeπMonoidHom_injective {L : Type u} [Field L] [Algebra K L]
     Function.Injective (compBaseChangeπMonoidHom D B) :=
   (baseChangePointMulEquiv B L D.toOver).injective.comp fun _ _ h ↦ Hom.toOverHom_injective h
 
-/-! ### Descent of equalities
-
-The projection `A_L ⟶ A` is an epimorphism, so extension of scalars loses no information on
-homomorphisms. -/
-
 open MonoidalCategory in
 /-- The zero section of `A_L` lies over the zero section of `A`. -/
 @[reassoc (attr := simp)]
@@ -477,30 +475,11 @@ lemma zeroSection_comp_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L
   rw [map_one] at h
   simpa [CategoryTheory.Hom.one_def] using h.symm
 
-/-- The projection `A_L ⟶ A` is an epimorphism of schemes. -/
-instance epi_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
-    Epi (A.baseChangeπ L) :=
-  have := Scheme.effectiveEpi_of_isPullback_of_flat (A.isPullback_baseChangeπ L)
-  inferInstance
-
 /-- Homomorphisms into `B_L` are equal if their composites with the projection `B_L ⟶ B` are. -/
 lemma Hom.ext_of_comp_baseChangeπ {B : AbelianVariety K} {L : Type u} [Field L] [Algebra K L]
     {D : AbelianVariety L} {f g : D ⟶ B.baseChange L}
     (h : Hom.toSchemeHom f ≫ B.baseChangeπ L = Hom.toSchemeHom g ≫ B.baseChangeπ L) : f = g :=
   Hom.toOverHom_injective (Over.hom_ext_of_isPullback (B.isPullback_baseChangeπ L) h)
-
-/-- Two homomorphisms of abelian varieties are equal if and only if they are equal after extension
-of scalars. -/
-@[simp]
-lemma Hom.baseChange_inj {A B : AbelianVariety K} {L : Type u} [Field L] [Algebra K L]
-    {f g : A ⟶ B} : Hom.baseChange f L = Hom.baseChange g L ↔ f = g := by
-  refine ⟨fun h ↦ Hom.ext ((cancel_epi (A.baseChangeπ L)).mp ?_), fun h ↦ h ▸ rfl⟩
-  rw [← (isPullback_toSchemeHom_baseChange f L).w, ← (isPullback_toSchemeHom_baseChange g L).w, h]
-
-/-- Extension of scalars is injective on homomorphisms of abelian varieties. -/
-lemma Hom.baseChangeMonoidHom_injective (A B : AbelianVariety K) (L : Type u) [Field L]
-    [Algebra K L] : Function.Injective (Hom.baseChangeMonoidHom A B L) :=
-  fun _ _ h ↦ Hom.baseChange_inj.mp h
 
 /-- Extension of scalars is faithful on abelian varieties. -/
 instance faithful_baseChangeFunctor (L : Type u) [Field L] [Algebra K L] :

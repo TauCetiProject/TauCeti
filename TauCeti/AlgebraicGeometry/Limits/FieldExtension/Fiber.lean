@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # The fibre over an algebraic extension as a limit of fibres over finite extensions
@@ -54,12 +55,6 @@ finite subextensions `F`. -/
 def isLimitFiberCone [Algebra.IsAlgebraic k K] : IsLimit (fiberCone f g K) :=
   have : IsConnected (FiniteSubextension k K)ᵒᵖ := IsCofiltered.isConnected _
   isLimitOfPreserves (Over.pullback f ⋙ Over.forget X) (isLimitFiniteSubextensionSpecOverCone k K g)
-
-instance {i j : (FiniteSubextension k K)ᵒᵖ} (t : i ⟶ j) :
-    IsAffineHom ((fiberDiagram f g K).map t) :=
-  MorphismProperty.of_isPullback
-    (Over.isPullback_pullback_map_left f ((finiteSubextensionSpecOverDiagram k K g).map t)).flip
-    (isAffineHom_of_isAffine ((finiteSubextensionSpecOverDiagram k K g).map t).left)
 
 /-- The identification of the fibre `X_F` with the stage of `fiberDiagram` at `F`. -/
 def fiberDiagramObjIso (F : FiniteSubextension k K) :

@@ -14,7 +14,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
-import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
 import TauCeti.CategoryTheory.Functor.Basic
@@ -131,22 +130,6 @@ open CategoryTheory Limits TopologicalSpace AlgebraicGeometry
 open scoped TauCeti.AlgebraicGeometry
 
 universe u
-
-namespace TauCeti.AlgebraicGeometry
-
-/-- Forgetting the structure maps of a slice diagram preserves affine transition maps. -/
-scoped instance isAffineHom_comp_over_forget_map {I : Type*} [Category I] {S : Scheme.{u}}
-    (D : I ⥤ Over S) {i j : I} (g : i ⟶ j) [IsAffineHom (D.map g).left] :
-    IsAffineHom ((D ⋙ Over.forget S).map g) :=
-  inferInstanceAs (IsAffineHom (D.map g).left)
-
-/-- Base change followed by forgetting the structure maps preserves affine transition maps. -/
-scoped instance isAffineHom_comp_over_pullback_forget_map {I : Type*} [Category I]
-    {S X : Scheme.{u}} (f : X ⟶ S) (D : I ⥤ Over S) {i j : I} (g : i ⟶ j)
-    [IsAffineHom (D.map g).left] : IsAffineHom ((D ⋙ Over.pullback f ⋙ Over.forget X).map g) :=
-  inferInstanceAs (IsAffineHom ((Over.pullback f).map (D.map g)).left)
-
-end TauCeti.AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
