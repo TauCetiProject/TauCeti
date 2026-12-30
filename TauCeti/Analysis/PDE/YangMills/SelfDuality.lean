@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.VectorValued
 public import TauCeti.Analysis.PDE.YangMills.InvariantForm
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear.ExteriorPower
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
@@ -65,6 +67,9 @@ lemmas `Orientation.vectorFormHodgeStar_innerₗ`,
 * `TauCeti.CompactMatrixStructureGroup.bilinearWedgePow_negInner_eq_neg_wedgeDensity`,
   `TauCeti.CompactMatrixStructureGroup.abs_bilinearWedgePow_negInner_le`: the comparison and the
   inequality for the form `-⟨T ∧ T⟩` of a structure group.
+* the theorems `half_bilinearHilbertSchmidtEnergy_sub_bilinearWedgePow_negInner` and
+  `half_bilinearHilbertSchmidtEnergy_add_bilinearWedgePow_negInner` in the namespace
+  `TauCeti.CompactMatrixStructureGroup`: the Bogomol'nyi identities `|T|² ± ⋆⟨T ∧ T⟩ = 2 |T^±|²`.
 
 ## References
 
@@ -323,22 +328,54 @@ theorem bilinearWedgePow_negInner_eq_neg_wedgeDensity
     ContinuousMultilinearMap.bilinearWedgePow_eq_wedgeDensity neg_negInner_apply
       ⟨fun X Y ↦ real_inner_comm Y X⟩ hT]
 
+open TauCeti.ContinuousAlternatingMap in
 /-- **The pointwise Bogomol'nyi inequality for `-⟨T ∧ T⟩`**: in an orthonormal frame,
 `|⟨T ∧ T⟩| ≤ |T|²`, where `|T|² = ½ ∑_{i,j} |T(eᵢ, eⱼ)|²`. -/
 theorem abs_bilinearWedgePow_negInner_le {T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
     (hT : ∀ v w, T w v = -T v w) (e : OrthonormalBasis (Fin 4) ℝ E) :
     |S.negInner.bilinearWedgePow T e| ≤ 2⁻¹ * T.bilinearHilbertSchmidtEnergy := by
-  let φ : E [⋀^Fin 2]→L[ℝ] S.NormedLieAlgebra :=
-    (2⁻¹ : ℝ) • ContinuousAlternatingMap.alternatizeBilinCLM ℝ E S.NormedLieAlgebra T
-  have hT' (v w : E) :
-      alternatingMapLinearEquiv φ.toAlternatingMap (ιMulti ℝ 2 ![v, w]) = T v w := by
-    rw [alternatingMapLinearEquiv_apply_ιMulti, ContinuousAlternatingMap.coe_toAlternatingMap,
-      ContinuousAlternatingMap.inv_two_smul_alternatizeBilinCLM_apply_of_skew hT]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  have hT' :=
+    alternatingMapLinearEquiv_inv_two_smul_alternatizeBilinCLM_apply_ιMulti_of_skew hT
   rw [← neg_neg S.negInner, ContinuousMultilinearMap.neg_bilinearWedgePow, _root_.neg_apply,
     abs_neg, ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT',
     inv_mul_cancel_left₀ two_ne_zero]
   exact ContinuousMultilinearMap.abs_bilinearWedgePow_le neg_negInner_apply
     ⟨fun X Y ↦ real_inner_comm Y X⟩ ⟨fun _ ↦ real_inner_self_nonneg⟩ hT' e
+
+section Bogomolnyi
+
+variable [Fact (finrank ℝ E = 4)] {o : Orientation ℝ E (Fin 4)} (hkl : 2 + 2 = finrank ℝ E)
+  {e : OrthonormalBasis (Fin 4) ℝ E} (he : e.toBasis.orientation = o)
+  {T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} {T' : ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra}
+
+include he
+
+/-- **The Bogomol'nyi identity for the self-dual part at a point**: `|T|² + ⋆⟨T ∧ T⟩ = 2 |T⁺|²`,
+where `-⋆⟨T ∧ T⟩` is the density of the form `-⟨·,·⟩`. -/
+theorem half_bilinearHilbertSchmidtEnergy_sub_bilinearWedgePow_negInner
+    (hT : ∀ v w, T' (ιMulti ℝ 2 ![v, w]) = T v w) :
+    2⁻¹ * T.bilinearHilbertSchmidtEnergy - S.negInner.bilinearWedgePow T e =
+      2 * vectorFormInner (innerₗ S.NormedLieAlgebra) 2 (o.vectorFormSelfDualPart hkl T')
+        (o.vectorFormSelfDualPart hkl T') := by
+  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT,
+    bilinearWedgePow_negInner_eq_neg_wedgeDensity hT e,
+    Orientation.wedgeDensity_eq_sub hkl he isSymm_innerₗ T',
+    o.vectorFormInner_eq_add even_two hkl (innerₗ S.NormedLieAlgebra) T' T']
+  ring
+
+/-- **The Bogomol'nyi identity for the anti-self-dual part at a point**:
+`|T|² - ⋆⟨T ∧ T⟩ = 2 |T⁻|²`, where `-⋆⟨T ∧ T⟩` is the density of the form `-⟨·,·⟩`. -/
+theorem half_bilinearHilbertSchmidtEnergy_add_bilinearWedgePow_negInner
+    (hT : ∀ v w, T' (ιMulti ℝ 2 ![v, w]) = T v w) :
+    2⁻¹ * T.bilinearHilbertSchmidtEnergy + S.negInner.bilinearWedgePow T e =
+      2 * vectorFormInner (innerₗ S.NormedLieAlgebra) 2 (o.vectorFormAntiSelfDualPart hkl T')
+        (o.vectorFormAntiSelfDualPart hkl T') := by
+  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT,
+    bilinearWedgePow_negInner_eq_neg_wedgeDensity hT e,
+    Orientation.wedgeDensity_eq_sub hkl he isSymm_innerₗ T',
+    o.vectorFormInner_eq_add even_two hkl (innerₗ S.NormedLieAlgebra) T' T']
+  ring
+
+end Bogomolnyi
 
 end TauCeti.CompactMatrixStructureGroup

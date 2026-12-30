@@ -143,6 +143,11 @@ theorem exists_waldschmidtWeight_ne_zero (i : Option ι) : ∃ k, waldschmidtWei
   | none => exact ⟨1, by simp⟩
   | some i => exact ⟨0, by simp⟩
 
+/-- The torus coordinate `Y` is the only variable of the second entry of the bidegree. -/
+theorem waldschmidtWeight_one_ne_zero_iff (i : Option ι) :
+    waldschmidtWeight ι 1 i ≠ 0 ↔ i = none := by
+  cases i <;> simp
+
 /-- The first entry of the multidegree of a monomial is its total degree in the `zᵢ`. -/
 @[simp] theorem weight_waldschmidtWeight_zero (v : Option ι →₀ ℕ) :
     Finsupp.weight (waldschmidtWeight ι 0) v = v.some.degree := by

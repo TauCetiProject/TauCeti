@@ -281,12 +281,9 @@ theorem vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom {Y' : Sch
 bundles, is `GL_n(Γ(X, 𝒪_X))`. -/
 noncomputable def autFreeVectorBundleMulEquiv (X : Scheme.{u}) :
     Matrix.GeneralLinearGroup (Fin n) Γ(X, ⊤) ≃* Aut (freeVectorBundle n X) :=
-  (Matrix.GeneralLinearGroup.reindex _ Equiv.ulift.symm).trans <|
-    generalLinearGroupMulEquivAutFree.trans <|
-      ((ObjectProperty.fullyFaithfulι _).autMulEquivOfFullyFaithful
-        (FixedRank.free X n)).symm.trans <|
-      ((vectorBundlePseudofunctorEquiv n X).fullyFaithfulInverse.autMulEquivOfFullyFaithful
-        (FixedRank.free X n)).trans (Core.autMulEquiv _).symm
+  (FixedRank.generalLinearGroupMulEquivAutFree X n).trans <|
+    ((vectorBundlePseudofunctorEquiv n X).fullyFaithfulInverse.autMulEquivOfFullyFaithful
+      (FixedRank.free X n)).trans (Core.autMulEquiv _).symm
 
 /-- The automorphism of `𝒪_X^n` given by an invertible matrix `A` is the morphism with matrix
 `A`. -/
@@ -295,11 +292,11 @@ lemma autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom
     (A : Matrix.GeneralLinearGroup (Fin n) Γ(X, ⊤)) :
     (autFreeVectorBundleMulEquiv n X A).asIso.hom.iso.hom.hom.hom =
       (freeMatrixHom (A.val.submatrix ULift.down ULift.down)).hom := by
-  -- The equivalences composed after `generalLinearGroupMulEquivAutFree` keep the morphism.
+  -- The equivalences composed after `FixedRank.generalLinearGroupMulEquivAutFree` keep the
+  -- morphism.
   refine (congrArg (fun e : freeVectorBundle n X ≅ freeVectorBundle n X ↦ e.hom.iso.hom.hom.hom)
     (Core.autMulEquiv_symm_apply_asIso (freeVectorBundle n X) _)).trans ?_
-  exact congrArg (fun φ ↦ φ.hom) (generalLinearGroupMulEquivAutFree_apply_asIso_hom
-    (A.reindex _ Equiv.ulift.{u}.symm))
+  exact congrArg (fun φ ↦ φ.hom) (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom A)
 
 /-- The inverse of the automorphism of `𝒪_X^n` given by an invertible matrix `A` is the morphism
 with matrix `A⁻¹`. -/

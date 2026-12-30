@@ -71,6 +71,11 @@ theorem gaussMap_zero : gaussMap 0 = 0 := by
 theorem gaussMap_mem_Ico (x : ℝ) : gaussMap x ∈ Ico (0 : ℝ) 1 :=
   ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
 
+/-- The iterates of the Gauss map send `[0, 1)` into itself. -/
+theorem iterate_gaussMap_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) (n : ℕ) :
+    (gaussMap^[n]) x ∈ Ico (0 : ℝ) 1 :=
+  MapsTo.iterate (fun y _ => gaussMap_mem_Ico y) n hx
+
 /-- For an integer `a` and `x ∈ [0, 1)`, the Gauss map sends `(a + x)⁻¹` to `x`. For `a ≥ 1` the
 maps `x ↦ (a + x)⁻¹` are the inverse branches of the Gauss map on `(0, 1]`. -/
 theorem gaussMap_inv_intCast_add (a : ℤ) {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Algebra.GroupAction.Prod
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
 # Orbit spaces of independent product actions
@@ -14,6 +15,11 @@ public import TauCeti.Algebra.GroupAction.Prod
 The independent product of actions by homeomorphisms has orbit space homeomorphic to the product
 of the orbit spaces. The inverse is continuous because the product of the two open orbit
 projections is a quotient map. Proper discontinuity is also preserved by independent products.
+
+If `f : X × Y → Z` is an open embedding which is equivariant in the first variable, where the factor
+`Y` carries no action, and `G` acts on `Z` by homeomorphisms, then the induced map
+`(X / G) × Y → Z / G` (`TauCeti.MulAction.orbitRelQuotientMapOfProd`) is an open embedding
+(`TauCeti.MulAction.isOpenEmbedding_orbitRelQuotientMapOfProd`).
 
 Use `open scoped TauCeti.IndependentProd` for the coordinatewise action and its topological
 instances.
@@ -98,5 +104,48 @@ theorem MulAction.orbitRelQuotientProdHomeomorph_symm_mk (x : X) (y : Y) :
     (MulAction.orbitRelQuotientProdHomeomorph (G := G) (K := K)).symm
       (Quotient.mk _ x, Quotient.mk _ y) = Quotient.mk _ (x, y) :=
   MulAction.orbitRelQuotientProdEquiv_symm_mk x y
+
+section MapOfProd
+
+variable {G X Y Z : Type*} [Group G] [MulAction G X] [MulAction G Z] {f : X × Y → Z}
+
+/-- **An open embedding equivariant in one variable descends to an open embedding.** If
+`f : X × Y → Z` is an open embedding with `f (g • x, y) = g • f (x, y)`, and `G` acts on `Z` by
+homeomorphisms, then the induced map `(X / G) × Y → Z / G` is an open embedding. -/
+@[to_additive AddAction.isOpenEmbedding_orbitRelQuotientMapOfProd /-- **An open embedding
+equivariant in one variable descends to an open embedding.** If `f : X × Y → Z` is an open embedding
+with `f (g +ᵥ x, y) = g +ᵥ f (x, y)`, and `G` acts on `Z` by homeomorphisms, then the induced map
+`(X / G) × Y → Z / G` is an open embedding. -/]
+theorem MulAction.isOpenEmbedding_orbitRelQuotientMapOfProd [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] [ContinuousConstSMul G Z]
+    (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y)) (hf : Topology.IsOpenEmbedding f) :
+    Topology.IsOpenEmbedding (MulAction.orbitRelQuotientMapOfProd f hfG) := by
+  obtain _ | ⟨⟨y₀⟩⟩ := isEmpty_or_nonempty Y
+  · exact .of_isEmpty _
+  -- The action on `X` is by homeomorphisms, as `X` embeds equivariantly into `Z`.
+  have : ContinuousConstSMul G X :=
+    (hf.isEmbedding.comp (isEmbedding_prodMkLeft y₀)).isInducing.continuousConstSMul id
+      fun {g x} ↦ hfG g x y₀
+  -- `π` is the projection `X × Y → (X / G) × Y`, and `[f] ∘ π` is `f` followed by `Z → Z / G`.
+  have hπ : IsOpenQuotientMap
+      (Prod.map (Quotient.mk (MulAction.orbitRel G X)) id : X × Y → _ × Y) :=
+    MulAction.isOpenQuotientMap_quotientMk.prodMap .id
+  have hcomp : MulAction.orbitRelQuotientMapOfProd f hfG ∘
+      Prod.map (Quotient.mk (MulAction.orbitRel G X)) id =
+        Quotient.mk (MulAction.orbitRel G Z) ∘ f :=
+    funext fun z ↦ MulAction.orbitRelQuotientMapOfProd_mk hfG z.1 z.2
+  refine .of_continuous_injective_isOpenMap ?_ ?_ ?_
+  · exact hπ.isQuotientMap.continuous_iff.2 (hcomp ▸ continuous_quotient_mk'.comp hf.continuous)
+  · rintro ⟨q, y⟩ ⟨q', y'⟩ h
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
+    obtain ⟨x', rfl⟩ := Quotient.mk_surjective q'
+    rw [MulAction.orbitRelQuotientMapOfProd_mk, MulAction.orbitRelQuotientMapOfProd_mk] at h
+    obtain ⟨g, hg⟩ : ∃ g : G, g • f (x', y') = f (x, y) := Quotient.exact h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (hf.injective ((hfG g x' y').trans hg))
+    exact congrArg (·, y') (Quotient.sound ⟨g, rfl⟩)
+  · exact IsOpenMap.of_comp hπ.continuous hπ.surjective
+      (hcomp ▸ (isOpenMap_quotient_mk'_mul (Γ := G) (T := Z)).comp hf.isOpenMap)
+
+end MapOfProd
 
 end TauCeti

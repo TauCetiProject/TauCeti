@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
-public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer
+public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Central
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.ChangeOfRepresentative
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Product

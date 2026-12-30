@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Minimal
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -26,6 +27,8 @@ subgroup.
 * `TauCeti.isClosed_orbitClosure`: orbit closures are closed. In a compact space they are compact.
 * `TauCeti.orbitClosure_le_iff`: a closed invariant subset contains the orbit closure of `x` exactly
   when it contains `x`.
+* `TauCeti.isMinimal_orbitClosure_iff`: the action on the orbit closure of `x` is minimal exactly
+  when `x` lies in the orbit closure of each of its points.
 -/
 
 public section
@@ -70,5 +73,28 @@ theorem orbitClosure_le_iff {x : X} {S : SubMulAction G X} (hS : IsClosed (S : S
   refine ⟨fun h => h (self_mem_orbitClosure G x), fun hx => closure_minimal ?_ hS⟩
   rintro _ ⟨g, rfl⟩
   exact S.smul_mem g hx
+
+variable {G} in
+/-- The orbit of `y` in an invariant subset `S` is dense exactly when `S` lies in the orbit closure
+of `y`. -/
+theorem dense_orbit_subMulAction_iff {S : SubMulAction G X} {y : S} :
+    Dense (MulAction.orbit G y) ↔ S ≤ orbitClosure G (y : X) := by
+  rw [Subtype.dense_iff, SubMulAction.val_image_orbit, ← coe_orbitClosure]
+  exact SetLike.coe_subset_coe
+
+/-- The orbit of `x` is dense in its orbit closure. -/
+theorem dense_orbit_orbitClosure (x : X) :
+    Dense (MulAction.orbit G (⟨x, self_mem_orbitClosure G x⟩ : orbitClosure G x)) :=
+  dense_orbit_subMulAction_iff.2 le_rfl
+
+variable {G} in
+/-- **Minimal orbit closures.** The action on the orbit closure of `x` is minimal exactly when `x`
+lies in the orbit closure of each point of the orbit closure of `x`. -/
+theorem isMinimal_orbitClosure_iff {x : X} :
+    MulAction.IsMinimal G (orbitClosure G x) ↔ ∀ y ∈ orbitClosure G x, x ∈ orbitClosure G y :=
+  ⟨fun h y hy => dense_orbit_subMulAction_iff.1 (h.dense_orbit ⟨y, hy⟩)
+      (self_mem_orbitClosure G x),
+    fun h => ⟨fun y => dense_orbit_subMulAction_iff.2
+      ((orbitClosure_le_iff (isClosed_orbitClosure G _)).2 (h y y.property))⟩⟩
 
 end TauCeti

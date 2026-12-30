@@ -30,6 +30,14 @@ contains `v`: if `v ≠ 0`, then `M` is indecomposable.
 The results are stated for a module `M` with a given vector `v`. They apply to the Verma modules
 and to the modules `V(λ)`.
 
+In any `U`-module, the vectors of weight `λ` killed by every `Eᵢ` form a subspace, and
+`U`-linear maps preserve these subspaces.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.highestWeightSpace`: the vectors of weight `λ` killed by
+  every `Eᵢ`.
+
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_negativeHalf_smul_eq`,
@@ -53,6 +61,8 @@ and to the modules `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_add_eq_of_weightSpace_ne_bot`,
   `TauCeti.QuantizedEnvelopingAlgebra.finite_weightSpace_of_span_singleton_eq_top`: for generic
   `q`, a highest-weight module has weights in `λ - Q⁺` and finite-dimensional weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_weightSpace_add_root_ne_bot`: for generic `q`, a weight
+  `μ` of a highest-weight module other than the highest one has some `μ + αᵢ` that is a weight.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_self_of_span_singleton_eq_top`: `M_λ = K v` for
   generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_of_span_singleton_eq_top`,
@@ -81,6 +91,39 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 
 local notation "𝒢" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-! ### The space of highest-weight vectors -/
+
+section HighestWeightSpace
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+variable (D q M) in
+/-- The vectors of weight `λ` in `M` killed by every `Eᵢ`. -/
+noncomputable def highestWeightSpace (lam : X) : Submodule K M :=
+  weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
+
+theorem highestWeightSpace_def {lam : X} : highestWeightSpace D q M lam =
+    weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i)) := (rfl)
+
+@[simp]
+theorem mem_highestWeightSpace {lam : X} {m : M} : m ∈ highestWeightSpace D q M lam ↔
+    m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0 := by
+  simp [highestWeightSpace]
+
+theorem highestWeightSpace_le_weightSpace {lam : X} :
+    highestWeightSpace D q M lam ≤ weightSpace D q M lam := inf_le_left
+
+/-- A `U`-linear map sends highest-weight vectors to highest-weight vectors. -/
+theorem _root_.LinearMap.map_mem_highestWeightSpace {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
+    (hm : m ∈ highestWeightSpace D q M lam) : g m ∈ highestWeightSpace D q N lam := by
+  rw [mem_highestWeightSpace] at hm ⊢
+  exact ⟨map_mem_weightSpace g hm.1, fun i => by rw [← map_smul, hm.2 i, map_zero]⟩
+
+end HighestWeightSpace
 
 /-! ### Highest-weight modules -/
 
@@ -324,6 +367,32 @@ theorem exists_add_eq_of_weightSpace_ne_bot (hq : IsGenericQuantumParameter q)
       Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ⟨γ, sub_add_cancel lam _⟩
         (negativeHalf_smul_mem_weightSpace hv hx (sub_add_cancel lam _)))
   exact (iSupIndep_weightSpace hq).mem_of_biSup_eq_top htop h
+
+/-- For generic `q`, if `μ` is a weight of a module of highest weight `λ` and `μ ≠ λ`, then `μ + αᵢ`
+is a weight for some `i`. -/
+theorem exists_weightSpace_add_root_ne_bot (hq : IsGenericQuantumParameter q)
+    (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤)
+    (h : weightSpace D q M mu ≠ ⊥) (hne : mu ≠ lam) :
+    ∃ i, weightSpace D q M (mu + D.root i) ≠ ⊥ := by
+  -- The weight spaces with this property and `M_λ` contain all `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
+  have htop : ⨆ nu ∈ {nu : X | nu = lam ∨ ∃ i, weightSpace D q M (nu + D.root i) ≠ ⊥},
+      weightSpace D q M nu = ⊤ := by
+    rw [eq_top_iff, ← span_list_prod_f_smul_eq_top hv he hspan, Submodule.span_le]
+    rintro _ ⟨w, rfl⟩
+    cases w with
+    | nil =>
+      exact Submodule.mem_iSup_of_mem lam (Submodule.mem_iSup_of_mem (.inl rfl)
+        (by simpa only [List.map_nil, List.prod_nil, one_smul] using hv))
+    | cons i w =>
+      by_cases h0 : (w.map (f D q)).prod • v = 0
+      · simp [mul_smul, h0]
+      have hw := list_prod_f_smul_mem_weightSpace hv w
+      refine Submodule.mem_iSup_of_mem (lam - (w.map D.root).sum - D.root i)
+        (Submodule.mem_iSup_of_mem (.inr ⟨i, (Submodule.ne_bot_iff _).mpr
+          ⟨_, by rwa [sub_add_cancel], h0⟩⟩) ?_)
+      simpa only [List.map_cons, List.prod_cons, mul_smul] using f_smul_mem_weightSpace hw i
+  exact ((iSupIndep_weightSpace hq).mem_of_biSup_eq_top htop h).resolve_left hne
 
 /-- For generic `q`, the weight spaces of a highest-weight module are finite-dimensional. -/
 theorem finite_weightSpace_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)

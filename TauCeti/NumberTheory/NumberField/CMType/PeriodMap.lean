@@ -210,6 +210,12 @@ theorem matrixAction_add (z z' : Matrix n n E) :
   ext y φ i
   simp [Matrix.map_add, Matrix.add_mulVec]
 
+/-- The action of `Mₙ(E)` on `Φ → n → ℂ` is compatible with subtraction in the matrix. -/
+theorem matrixAction_sub (z z' : Matrix n n E) :
+    Φ.matrixAction (z - z') = Φ.matrixAction z - Φ.matrixAction z' := by
+  ext y φ i
+  simp [Matrix.map_sub, Matrix.sub_mulVec]
+
 /-- The action of `Mₙ(E)` on `Φ → n → ℂ` is multiplicative. -/
 theorem matrixAction_mul (z z' : Matrix n n E) :
     Φ.matrixAction (z * z') = Φ.matrixAction z ∘ₗ Φ.matrixAction z' := by

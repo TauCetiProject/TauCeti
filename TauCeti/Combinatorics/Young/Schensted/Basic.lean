@@ -679,46 +679,12 @@ theorem pairwise_rowInsert [PartialOrder β] (hf : Monotone f) {x : α} {rows : 
     (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
     (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
     (rowInsert x rows).Pairwise fun upper lower =>
-      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b := by
-  induction rows generalizing x with
-  | nil => simp
-  | cons row rows ih =>
-    rw [pairwise_cons] at hpw
-    cases hbump : (rowBump x row).2 with
-    | none =>
-      rw [rowInsert_cons_of_eq_none _ hbump,
-        rowBump_of_forall_le x row ((rowBump_snd_eq_none_iff x row).mp hbump), pairwise_cons]
-      refine ⟨fun r hr a ha b hb hab => ?_, hpw.2⟩
-      rcases mem_append.mp hb with hb | hb
-      · exact hpw.1 r hr a ha b hb hab
-      · obtain rfl := mem_singleton.mp hb
-        exact hx r (mem_cons_of_mem _ hr) a ha hab
-    | some y =>
-      have hy := mem_of_rowBump_snd_eq_some hbump
-      have hxy : f x < f y :=
-        (hf.lt_iff_lt_of_eq_imp_le (hx row mem_cons_self y hy)).mpr
-          (lt_of_rowBump_snd_eq_some hbump)
-      obtain ⟨before, after, hrow, hout, hle, -⟩ :=
-        (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl hbump)
-      rw [rowInsert_cons_of_eq_some _ hbump, hout, pairwise_cons]
-      refine ⟨fun r hr a ha b hb hab => ?_, ih (fun r hr => hsort r (mem_cons_of_mem _ hr)) hpw.2
-        fun r hr a ha => hpw.1 r hr a ha y hy⟩
-      -- An entry of `rowInsert y rows` is the bumped letter `y` or an entry of a lower row.
-      rcases mem_cons.mp ((flatten_rowInsert_perm y rows).subset (mem_flatten_of_mem hr ha))
-        with rfl | ha'
-      · have hsorted := hsort row mem_cons_self
-        rw [hrow, sortedLE_append, sortedLE_cons] at hsorted
-        rcases mem_append.mp hb with hb | hb
-        · exact absurd hab (((hf (hle b hb)).trans_lt hxy).ne')
-        rcases mem_cons.mp hb with rfl | hb
-        · exact absurd hab hxy.ne'
-        · exact hsorted.2.1.1 b hb
-      · obtain ⟨r', hr', ha'⟩ := mem_flatten.mp ha'
-        rcases mem_append.mp hb with hb | hb
-        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_left _ hb) hab
-        rcases mem_cons.mp hb with rfl | hb
-        · exact hx r' (mem_cons_of_mem _ hr') a ha' hab
-        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_right _ (mem_cons_of_mem _ hb)) hab
+      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b :=
+  -- If `x` passes `z` and bumps `y`, then `f z ≤ f x ≤ f y`, so `f y = f z` would give `y ≤ x`.
+  pairwise_rowInsertBy (fun _ _ _ hyx hxy hxz he => absurd
+      (hyx (le_antisymm (he.trans_le (hf (not_lt.mp hxz))) (hf hxy.le))) hxy.not_ge)
+    (fun row hrow => (hsort row hrow).pairwise.imp (S := fun a b => f a = f b → a ≤ b)
+      fun h _ => h) hpw hx
 
 end Map
 

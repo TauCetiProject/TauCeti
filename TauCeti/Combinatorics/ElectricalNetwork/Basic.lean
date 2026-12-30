@@ -53,6 +53,9 @@ function alone, which is what the random walk and the voltage problem depend on.
 
 * `TauCeti.ElectricalNetwork.reweight_reweight`: reweighting twice is reweighting by the product.
 * `TauCeti.ElectricalNetwork.graph_reweight_of_pos`: positive factors on edges preserve the graph.
+* `TauCeti.ElectricalNetwork.weight_reweight_const` and
+  `TauCeti.ElectricalNetwork.totalWeight_reweight_const`: a constant factor scales the weights and
+  the total weight.
 * `TauCeti.ElectricalNetwork.graph_induce`: the graph of an induced network is the induced
   subgraph.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex with summable conductances has weight
@@ -311,6 +314,12 @@ theorem weight_induce_of_forall_mem (S : Set V) (x : S)
   simp only [induce_cond]
   exact tsum_subtype_eq_of_support_subset fun y hy => h y ((N.nonneg x.val y).lt_of_ne' hy)
 
+/-- Scaling all conductances by `c` scales every weight by the same factor. -/
+@[simp]
+theorem weight_reweight_const (c : ℝ≥0) (x : V) :
+    (N.reweight fun _ => c).weight x = (c : ℝ) * N.weight x := by
+  simp only [weight_def, reweight_cond, ← smul_eq_mul, smul_finsum]
+
 /-- A network is locally finite when every vertex has finitely many vertices at positive
 conductance. -/
 def IsLocallyFiniteNetwork : Prop :=
@@ -378,6 +387,12 @@ theorem totalWeight_eq_zero_iff : N.totalWeight = 0 ↔ ∀ x, N.weight x = 0 :=
 /-- The total weight is positive exactly when some weight is. -/
 theorem totalWeight_pos_iff : 0 < N.totalWeight ↔ ∃ x, 0 < N.weight x := by
   simp [totalWeight_def, Finset.sum_pos_iff_of_nonneg fun x _ => N.weight_nonneg x]
+
+/-- Scaling all conductances by `c` scales the total weight by the same factor. -/
+@[simp]
+theorem totalWeight_reweight_const (c : ℝ≥0) :
+    (N.reweight fun _ => c).totalWeight = (c : ℝ) * N.totalWeight := by
+  simp only [totalWeight_def, weight_reweight_const, mul_sum]
 
 /-- A network with an edge has positive total weight. -/
 theorem totalWeight_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.totalWeight :=

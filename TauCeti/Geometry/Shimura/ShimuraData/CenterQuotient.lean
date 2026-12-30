@@ -36,6 +36,8 @@ homomorphism, for instance by a central isogeny, therefore have the same adjoint
 * `TauCeti.Shimura.PureDatum.toAdjoint`: the projection to the adjoint datum.
 * `TauCeti.Shimura.PureDatum.isIso_toAdjoint_iff`: the projection is an isomorphism exactly when
   the group has trivial center.
+* `TauCeti.Shimura.PureDatum.toAdjoint_mapRationalPoints_eq_one_iff`: the rational points killed by
+  the projection are the central ones.
 * `TauCeti.Shimura.PureDatum.adjointLift`: the universal property of the projection.
 * `TauCeti.Shimura.PureDatum.adjointMap`: functoriality for surjective homomorphisms.
 * `TauCeti.Shimura.PureDatum.isIso_adjointMap`: a homomorphism with central kernel induces an
@@ -122,6 +124,13 @@ def toAdjoint : D ⟶ D.adjoint where
 @[simp]
 theorem toAdjoint_comap : D.toAdjoint.comap = D.G.obj.centerQuotientι :=
   (rfl)
+
+/-- A rational point is killed by the projection to the adjoint datum exactly when it is central. -/
+@[simp]
+theorem toAdjoint_mapRationalPoints_eq_one_iff {γ : D.RationalPoints} :
+    D.toAdjoint.mapRationalPoints γ = 1 ↔ HopfAlgebra.IsCentralPoint γ := by
+  rw [Hom.mapRationalPoints_apply]
+  exact D.G.obj.mapDomain_centerQuotientι_eq_one_iff (A := ℚ)
 
 /-- The projection to the adjoint datum is an epimorphism. -/
 instance : Epi D.toAdjoint :=

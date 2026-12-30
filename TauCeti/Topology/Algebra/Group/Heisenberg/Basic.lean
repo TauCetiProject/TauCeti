@@ -39,6 +39,8 @@ topological ring, the closed lower central series of the Heisenberg group stops 
 
 * `TauCeti.HeisenbergGroup.continuous_x`, `continuous_y`, `continuous_z`: the coordinates are
   continuous.
+* `TauCeti.HeisenbergGroup.continuous_projXY`: the projection to the first two coordinates is
+  continuous.
 * `TauCeti.HeisenbergGroup.continuous_iff`: a map into the Heisenberg group is continuous exactly
   when its three coordinates are.
 * `TauCeti.HeisenbergGroup.continuous_map`: a continuous ring homomorphism induces a continuous
@@ -108,6 +110,14 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → HeisenbergGro
   exact homeomorphProd.isInducing.continuous_iff.mpr
     ((hx.prodMk (hy.prodMk hz)).congr fun _ ↦ by
       simp only [Function.comp_apply, homeomorphProd_apply])
+
+/-- The projection of the Heisenberg group to its first two coordinates is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_projXY [Ring R] :
+    Continuous (projXY : HeisenbergGroup R →* Multiplicative (R × R)) := by
+  simpa only [funext projXY_apply, Function.comp_def] using
+    continuous_ofAdd.comp (continuous_x.prodMk continuous_y :
+      Continuous fun a : HeisenbergGroup R ↦ (a.x, a.y))
 
 /-- The homomorphism of Heisenberg groups induced by a continuous ring homomorphism is
 continuous. -/
