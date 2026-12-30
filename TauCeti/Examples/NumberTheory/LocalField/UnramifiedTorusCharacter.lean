@@ -74,9 +74,9 @@ example : compactElements (WithConv (H →ₐ[E] E)) = ⊤ := by
   rw [compactElements_eq_ker_torusValuation hsplit]
   exact eq_top_iff.mpr fun t _ ↦ torusValuation_eq_one_of_smul_eq_inv hsplit hinv t
 
-example : torusUnramifiedCharacters E H Aˣ = ⊥ :=
+example : unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ = ⊥ :=
   (Subgroup.eq_bot_iff_forall _).mpr fun _ hθ ↦ MonoidHom.ext fun t ↦
-    apply_eq_one_of_mem_torusUnramifiedCharacters hsplit hθ
+    apply_eq_one_of_mem_unramifiedCharacters hsplit hθ
       (torusValuation_eq_one_of_smul_eq_inv hsplit hinv t)
 
 end Inversion
@@ -87,7 +87,7 @@ end Inversion
 noncomputable example (hsplit : SplitsOver E (Breve E) H)
     (c : CharacterGroup E (Breve E) H ≃* Multiplicative ℤ × Multiplicative ℤ)
     (hc : ∀ χ, c (frobenius E • χ) = (c χ).swap) :
-    torusUnramifiedCharacters E H Aˣ ≃* Aˣ :=
+    unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ ≃* Aˣ :=
   (torusUnramifiedCharactersEquiv (R := A) hsplit).symm.trans <|
     DiagonalizableGroup.pointsMulEquiv.trans <|
       (fixedCocharactersMulEquivOfSwap c hc).monoidHomCongrLeft.trans (zpowersMulHom Aˣ).symm
@@ -98,9 +98,8 @@ noncomputable example (hsplit : SplitsOver E (Breve E) H)
 example {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
     [IsNonarchimedeanLocalField E] {T : TorusCommHopfAlgCat E} (hT : T.IsUnramified) :
     IsOpen (compactElements (WithConv (T.obj.obj →ₐ[E] E)) :
-      Set (WithConv (T.obj.obj →ₐ[E] E))) := by
+      Set (WithConv (T.obj.obj →ₐ[E] E))) :=
   have : Algebra.FiniteType E T.obj.obj := T.obj.property
-  rw [compactElements_eq_ker_torusValuation hT.splitsOver_breve]
-  exact isOpen_ker_torusValuation hT.splitsOver_breve
+  isOpen_compactElements hT.splitsOver_breve
 
 end TauCeti.MaxUnramifiedCompletion

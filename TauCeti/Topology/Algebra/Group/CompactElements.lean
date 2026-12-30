@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Torsion
 public import TauCeti.Topology.Algebra.Group.Cocompact
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -20,6 +21,11 @@ Continuous homomorphisms preserve compact elements, and proper homomorphisms als
 them. In particular compact elements can be detected in the quotient by a compact subgroup.
 For discrete groups they are exactly the torsion elements. These facts identify the compact
 factor in decompositions of locally compact abelian groups.
+
+A character of a commutative group is unramified when it is trivial on the compact elements. For the
+multiplicative group of a nonarchimedean local field, or the group of rational points of a torus over
+it, these are the usual unramified characters. They form a subgroup of the character group,
+`TauCeti.unramifiedCharacters`, and they are smooth if the compact elements form an open subgroup.
 
 ## References
 
@@ -81,6 +87,29 @@ theorem compactElements_eq_torsion [DiscreteTopology G] :
   have hfin : Finite (Subgroup.zpowers x) := Set.finite_coe_iff.mpr
     (hK.finite_of_discrete.subset (Subgroup.zpowers_le.mpr hxK))
   exact (CommGroup.mem_torsion x).mpr (finite_zpowers.mp hfin)
+
+section UnramifiedCharacters
+
+variable {M : Type*} [CommGroup M]
+
+variable (G M) in
+/-- **The group of unramified characters** of a commutative topological group `G` with values in a
+commutative group `M`: the homomorphisms which are trivial on the compact elements of `G`. -/
+abbrev unramifiedCharacters : Subgroup (G →* M) :=
+  (MonoidHom.domRestrictHom (compactElements G) M).ker
+
+/-- A character is unramified exactly when it is trivial on the compact elements. -/
+theorem mem_unramifiedCharacters_iff {θ : G →* M} :
+    θ ∈ unramifiedCharacters G M ↔ ∀ x ∈ compactElements G, θ x = 1 := by
+  rw [MonoidHom.mem_ker, MonoidHom.domRestrictHom_apply, MonoidHom.domRestrict_eq_one_iff]
+
+/-- If the compact elements form an open subgroup, unramified characters are smooth. -/
+theorem isSmoothCharacter_of_mem_unramifiedCharacters {A : Type*} [CommMonoid A]
+    (hG : IsOpen (compactElements G : Set G)) {θ : G →* Aˣ}
+    (hθ : θ ∈ unramifiedCharacters G Aˣ) : IsSmoothCharacter θ :=
+  isSmoothCharacter_iff.mpr <| Subgroup.isOpen_mono (mem_unramifiedCharacters_iff.mp hθ) hG
+
+end UnramifiedCharacters
 
 end TauCeti
 
