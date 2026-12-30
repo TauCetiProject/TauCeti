@@ -164,6 +164,11 @@ section CompProdToKL
 private noncomputable def jumpApproxMatrix (U : Set ℕ) (p : ℕ × ℕ) : Bool :=
   decide (U.jumpApproximation p.2 p.1 = 1)
 
+private theorem witnessCode_jumpApproxMatrix_ne_zero_iff {U : Set ℕ} {i : ℕ} :
+    witnessCode (jumpApproxMatrix U) i ≠ 0 ↔ i ∈ U.jump := by
+  simp only [witnessCode_ne_zero_iff, jumpApproxMatrix, decide_eq_true_eq,
+    Set.mem_jump_iff_exists_jumpApproximation]
+
 private def witnessNodeCheck (l σ : List ℕ) : Bool :=
   (List.range σ.length).all fun i =>
     let a := σ.getD i 0
@@ -278,21 +283,10 @@ private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : �
         witnessCode (jumpApproxMatrix U) (z / 2) := by
       rw [List.getD_eq_getElem _ _ (by simpa using hlt),
         Descriptive.Tree.getElem_initialSegment, hf]
-    rw [hget]
-    by_cases h : z / 2 ∈ U.jump
-    · have hne : witnessCode (jumpApproxMatrix U) (z / 2) ≠ 0 :=
-        witnessCode_ne_zero_iff.2 <|
-          let ⟨s, hs⟩ := Set.mem_jump_iff_exists_jumpApproximation.1 h
-          ⟨s, by simpa [jumpApproxMatrix] using hs⟩
-      rw [ite_eq_left hne,
-        Set.indicator_of_mem (by rw [hz', Set.two_mul_add_one_mem_join]; exact h)]
-      rfl
-    · have heq0 : witnessCode (jumpApproxMatrix U) (z / 2) = 0 :=
-        witnessCode_eq_zero_iff.2 fun s =>
-          Bool.eq_false_iff.2 fun htr =>
-            h (Set.mem_jump_iff_exists_jumpApproximation.2 ⟨s, of_decide_eq_true htr⟩)
-      rw [ite_eq_right (not_not.2 heq0),
-        Set.indicator_of_notMem (by rw [hz', Set.two_mul_add_one_mem_join]; exact h)]
+    rw [hget, Set.indicator_apply, Pi.one_apply]
+    refine if_congr ?_ rfl rfl
+    rw [witnessCode_jumpApproxMatrix_ne_zero_iff]
+    conv_rhs => rw [hz', Set.two_mul_add_one_mem_join]
 
 private theorem approxJoinOracle_eqOn_append (ans : ℕ → Option ℕ) (σ : List ℕ) (x : ℕ) :
     Set.EqOn (approxJoinOracle ans σ) (approxJoinOracle ans (σ ++ [x])) (Set.Iio σ.length) := by
@@ -679,8 +673,7 @@ theorem wkl_compProd_tj_strongWeihrauchReducible_kl :
     rw [Set.mem_join]
     rcases Nat.mod_two_eq_zero_or_one m with hpar | hpar
     · simp only [hpar, ↓reduceIte, zero_ne_one, false_and, or_false, true_and, decide_eq_true_eq,
-        hf1, witnessCode_ne_zero_iff, jumpApproxMatrix,
-        ← Set.mem_jump_iff_exists_jumpApproximation]
+        hf1, witnessCode_jumpApproxMatrix_ne_zero_iff]
     · simp [hpar, mem_pathSet_iff, g]
 
 /-- **Exact strong Weihrauch degree of König's lemma**: `KL ≡_sW WKL * TJ`

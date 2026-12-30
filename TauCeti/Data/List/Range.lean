@@ -128,19 +128,13 @@ theorem find?_range_map_indicator_eq_some_iff {M : Type*} [Zero M] [One M] [NeZe
         decide (((range k).map (A.indicator (1 : ℕ → M)))[a j]? = some 1)) = some v ↔
       v = t ∧ a t < k ∧ t < m := by
   classical
-  rw [find?_eq_some_iff_getElem]
+  simp only [find?_range_eq_some, mem_range, decide_eq_true_eq,
+    getElem?_map_range_indicator_eq_some_one_iff, ha, Bool.not_eq_true',
+    decide_eq_false_iff_not]
   constructor
-  · rintro ⟨hsat, idx, hidx, hget, -⟩
-    have hv : idx = v := by simpa [getElem_range] using hget
-    rw [length_range] at hidx
-    simp only [decide_eq_true_eq, getElem?_map_range_indicator_eq_some_one_iff, ha] at hsat
-    obtain ⟨hlt, rfl⟩ := hsat
-    exact ⟨rfl, hlt, hv ▸ hidx⟩
+  · rintro ⟨⟨hlt, rfl⟩, htm, -⟩
+    exact ⟨rfl, hlt, htm⟩
   · rintro ⟨rfl, hat, htm⟩
-    refine ⟨?_, v, by simp [htm], by simp, fun j hj => ?_⟩
-    · simp [ha, hat]
-    · simp only [getElem_range, Bool.not_eq_true', decide_eq_false_iff_not,
-        getElem?_map_range_indicator_eq_some_one_iff, ha]
-      omega
+    exact ⟨⟨hat, rfl⟩, htm, fun j hj ⟨_, hjt⟩ => hj.ne hjt⟩
 
 end List
