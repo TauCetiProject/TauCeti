@@ -17,6 +17,7 @@ import TauCeti.Geometry.Lie.InvariantVectorField.Elliptic
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.TestFunction.MeanValue
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Functions finite under `K` and the centre are convolutions
@@ -100,10 +101,8 @@ private theorem exists_finiteDimensional_forall_sum_derivedAction_mem
   have hj (X Y) : j ⁅X, Y⁆ = ⁅j X, j Y⁆ := by
     rw [hjapp, hjapp, hjapp, LieEquiv.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
   have hspan : Submodule.span ℂ (Set.range j) = ⊤ := by
-    have h := Submodule.baseChange_top (R := ℝ) (A := ℂ) (M := GroupLieAlgebra I G)
-    rw [Submodule.baseChange_eq_span, Submodule.map_top, LinearMap.coe_range] at h
-    rw [← h, ← e.surjective.range_comp]
-    exact congrArg _ (congrArg _ (funext hjapp))
+    rw [funext hjapp]
+    exact span_one_tmul_eq_top (by rw [EquivLike.range_eq_univ e, Submodule.span_univ])
   -- `W` is the span of the translates of `f` by the fixed subgroup.
   set ρ : Representation ℂ C.fixedSubgroup (adelicSmoothFunctions I G D) :=
     (rightTranslate I G D).comp ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)

@@ -28,8 +28,9 @@ may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
 by elements outside the identity component.
 
-Over a field of positive characteristic, a finite-dimensional space of such vectors generates a
-finite-dimensional Lie submodule (`IsCenterFinite.finiteDimensional_lieSpan_of_charP`).
+For a finite-dimensional Lie algebra over a field of positive characteristic, a finite-dimensional
+space of such vectors generates a finite-dimensional Lie submodule
+(`IsCenterFinite.finiteDimensional_lieSpan_of_charP`).
 
 ## References
 
@@ -172,8 +173,9 @@ theorem fg_map₂_centralAction {W : Submodule R M} (hW : W.FG)
   rw [Submodule.map₂_span_singleton_eq_map_flip, Submodule.map_top]
   exact isCenterFinite_iff_fg_range.1 (hWc m (Submodule.subset_span hm))
 
-/-- In positive characteristic, a finite-dimensional space of vectors finite under the centre
-generates a finite-dimensional Lie submodule, because `U(L)` is finite over its centre. -/
+/-- For a finite-dimensional Lie algebra `L` over a field of positive characteristic, a
+finite-dimensional space of vectors finite under the centre generates a finite-dimensional Lie
+submodule, because `U(L)` is finite over its centre. -/
 theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     [FiniteDimensional K L] [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
     (p : ℕ) [Fact p.Prime] [CharP K p] {W : Submodule K M} [FiniteDimensional K W]

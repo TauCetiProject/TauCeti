@@ -12,10 +12,8 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.Ring
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.Polynomial.AlgebraMap
-import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Polynomials in intertwined endomorphisms
@@ -346,13 +344,15 @@ theorem exists_monic_forall_aeval_apply_eq_zero {k K M : Type*} [CommRing k] [Ri
     {T : End K M} {V : Submodule K M}
     [Module.Finite K V] (hV : ∀ v ∈ V, T v ∈ V) :
     ∃ q : k[X], q.Monic ∧ ∀ v ∈ V, aeval T q v = 0 := by
-  let ρ : End K M →ₐ[k] End k M :=
-    .ofLinearMap (LinearMap.restrictScalarsₗ k K M M k) rfl fun _ _ ↦ rfl
-  have hV' : ∀ v ∈ V.restrictScalars k, ρ T v ∈ V.restrictScalars k := hV
-  have hfin : Module.Finite k V := .trans K V
-  have : Module.Finite k (V.restrictScalars k) := hfin
+  let ρ : End K M →ₐ[k] End k M := Algebra.lsmul k k M
+  have hρ (S : End K M) (v : M) : ρ S v = S v := by simp [ρ]
+  have hV' : ∀ v ∈ V.restrictScalars k, ρ T v ∈ V.restrictScalars k := by
+    simpa only [Submodule.restrictScalars_mem, hρ] using hV
+  have : Module.Finite k (V.restrictScalars k) :=
+    Module.Finite.iff_fg.2 (Module.Finite.iff_fg.1 ‹_›).restrictScalars
   obtain ⟨q, hq, h⟩ := LinearMap.exists_monic_and_aeval_eq_zero k ((ρ T).restrict hV')
   rw [aeval_restrict_eq_zero_iff, aeval_algHom_apply] at h
-  exact ⟨q, hq, fun v hv ↦ h hv⟩
+  refine ⟨q, hq, fun v hv ↦ ?_⟩
+  simpa only [LinearMap.mem_ker, hρ] using h ((Submodule.restrictScalars_mem k V v).2 hv)
 
 end Module.End
