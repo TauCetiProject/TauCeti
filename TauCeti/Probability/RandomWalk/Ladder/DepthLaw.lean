@@ -155,25 +155,24 @@ theorem restrict_ladderDepthLaw_true_compl_zero
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤) :
     (μ.ladderDepthLaw true).restrict {0}ᶜ =
       μ.ladderDepthLaw true {0}ᶜ • μ.ladderDepthLaw false := by
-  by_cases hμ : IsProbabilityMeasure μ
-  swap
-  · simp [ladderDepthLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
   ext A hA
-  rw [restrict_apply hA, smul_apply, smul_eq_mul]
-  apply (ENNReal.add_right_inj
-    (ENNReal.mul_ne_top (measure_ne_top (μ.ladderDepthLaw true) {0})
-      (measure_ne_top (μ.ladderDepthLaw false) A))).mp
-  rw [← add_mul, prob_add_prob_compl (measurableSet_singleton _), one_mul,
-    ← measure_tie_inter_ladderDepth_false hfin hA, inter_comm,
-    ladderDepthLaw_apply false hA, ladderDepthLaw_apply true
-      (hA.inter (measurableSet_singleton 0).compl)]
-  refine Eq.trans (congrArg (_ + ·) ?_) (measure_inter_add_sdiff _
-    (measurable_ladderDepth true 1 (measurableSet_singleton 0)))
+  have htie := measure_tie_inter_ladderDepth_false hfin hA
+  rw [ladderDepthLaw_apply true (measurableSet_singleton _), ladderDepthLaw_apply false hA]
+    at htie
+  have hind := (indepSet_iff_measure_inter_eq_mul
+    (measurable_ladderDepth true 1 (measurableSet_singleton 0))
+    (measurable_ladderDepth false 1 hA) (infinitePi fun _ : ℕ ↦ μ)).2 htie
+  have hcompl := (IndepSet_iff _ _ _).1 hind _ _
+    (MeasurableSpace.measurableSet_generateFrom (Set.mem_singleton _)).compl
+    (MeasurableSpace.measurableSet_generateFrom (Set.mem_singleton _))
+  rw [restrict_apply hA, inter_comm A, smul_apply, smul_eq_mul]
+  rw [ladderDepthLaw_apply true ((measurableSet_singleton 0).compl.inter hA),
+    ladderDepthLaw_apply true (measurableSet_singleton 0).compl, ladderDepthLaw_apply false hA,
+    preimage_compl, ← hcompl]
   congr 1
   ext w
-  simp only [mem_preimage, mem_inter_iff, mem_compl_iff, mem_singleton_iff, mem_sdiff]
-  exact and_congr_left fun hz ↦ by rw [ladderDepth_false_one_of_ne_zero hz]
+  simp only [mem_preimage, mem_inter_iff, mem_compl_iff, mem_singleton_iff]
+  exact and_congr_right fun hz ↦ by rw [ladderDepth_false_one_of_ne_zero hz]
 
 /-- When the first weak epoch is almost surely finite, the weak depth law is a mixture
 of the point mass at zero and the strict depth law. -/

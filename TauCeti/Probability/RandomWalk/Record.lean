@@ -226,15 +226,6 @@ killed on leaving the other half-line `allowed (!weak)`. -/
 theorem map_restrict_record_eq_killedWalk (weak : Bool) (n : ℕ) :
     ((infinitePi fun _ : ℕ ↦ μ).restrict (record weak n)).map (fun w ↦ -position 0 n w) =
       μ.neg.killedWalk (!weak) 0 n := by
-  by_cases hμ : IsProbabilityMeasure μ
-  swap
-  · have hμ' : ¬ IsProbabilityMeasure μ.neg := fun h ↦ hμ ⟨by
-      simpa [neg_def, map_apply measurable_neg MeasurableSet.univ] using h.measure_univ⟩
-    rw [killedWalk_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0),
-      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : ℕ ↦ μ.neg) fun h ↦ hμ' (h 0)]
-    simp
   have hf : Measurable fun w : ℕ → ℝ ↦ -position 0 n w := (measurable_position_right 0 n).neg
   -- Reverse the first `n` increments.
   have hrev : ((infinitePi fun _ : ℕ ↦ μ).restrict (record weak n)).map
@@ -248,7 +239,8 @@ theorem map_restrict_record_eq_killedWalk (weak : Bool) (n : ℕ) :
   have hneg : infinitePi (fun _ : ℕ ↦ μ.neg) =
       (infinitePi fun _ : ℕ ↦ μ).map fun w i ↦ -w i := by
     simp_rw [neg_def]
-    exact (infinitePi_map_pi (fun _ ↦ μ) fun _ ↦ measurable_neg).symm
+    exact (TauCeti.MeasureTheory.Measure.infinitePi_map_pi' (fun _ : ℕ ↦ μ)
+      fun _ ↦ measurable_neg).symm
   rw [hrev, killedWalk_def, hneg, restrict_map (by fun_prop) (measurableSet_survives _ _ _),
     map_map (measurable_position_right 0 n) (by fun_prop)]
   have hset : (fun w i ↦ -w i) ⁻¹' survives (!weak) 0 n =

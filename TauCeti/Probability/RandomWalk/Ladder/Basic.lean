@@ -318,21 +318,20 @@ theorem ladderDepth_false_one_of_eq_zero (hn : ladderTime true 1 w = n)
   have hp (j : ℕ) : position 0 (j + n) w = position 0 j ((shift ℝ)^[n] w) := by
     rw [add_comm, ← position_add_sub_position 0, hz, sub_zero]
   have ht : ladderTime false 1 w = ladderTime false 1 ((shift ℝ)^[n] w) + n := by
-    rw [ladderTime_one, ← hittingAfter_eq_of_le_hittingAfter (Nat.le_add_left 1 n),
-      add_comm n, hittingAfter_coord_add, ladderTime_one]
-    · congr 2
-      ext j
-      rw [shift_iterate_apply, hp]
-    · apply Function.le_hittingAfter
-      intro j hj hj'
-      rw [WithTop.coe_le_coe]
-      simp only [allowed_false, mem_compl_iff, mem_Ici, not_le] at hj'
-      by_contra! hle
-      rcases (Nat.le_of_lt_succ hle).eq_or_lt with rfl | hlt
-      · exact hj'.ne hz
-      · have hpos := (ladderTime_one_eq_natCast_iff.1 hn).2.2 j ⟨hj, hlt⟩
-        rw [allowed_true, mem_Ioi] at hpos
-        exact hj'.not_ge hpos.le
+    have hle : (n : WithTop ℕ) ≤ ladderTime false 1 w := by
+      rw [← hn, ladderTime_one, ladderTime_one]
+      apply hittingAfter_set_antitone
+      rw [allowed_false]
+      exact compl_subset_compl.mpr (allowed_subset_Ici true)
+    have hmem : position 0 n w ∉ (allowed false)ᶜ := by simp [hz]
+    rw [ladderTime_one] at hle
+    rw [ladderTime_one, ← hittingAfter_eq_of_le_hittingAfter
+      (ladderTime_one_eq_natCast_iff.mp hn).1 hle,
+      ← hittingAfter_succ_of_notMem (u := position 0) hmem, add_comm n,
+      hittingAfter_coord_add, ladderTime_one]
+    congr 2
+    ext j
+    rw [shift_iterate_apply, hp]
   by_cases htop : ladderTime false 1 ((shift ℝ)^[n] w) = ⊤
   · rw [ladderDepth_of_eq_top htop, ladderDepth_of_eq_top (by rw [ht, htop, WithTop.top_add])]
   obtain ⟨j, hj⟩ := WithTop.exists_eq_natCast htop
