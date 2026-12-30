@@ -52,7 +52,7 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
   `L`-algebra and in the group.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue_semilinear`,
   `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_semilinear`: the isomorphism carries the
-  action of a semilinear endomorphism of `A` on `T(A)` to `MonoidHom.conjComp`.
+  map `T(A) → T(B)` given by a semilinear homomorphism `A → B` to `MonoidHom.conjComp`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue_algEquiv`,
   `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_algEquiv`: the special case of the action
   of an automorphism `σ` of `L` on `T(L)`.
@@ -128,19 +128,49 @@ theorem liftEquiv_splitPointsMulEquiv_symm_apply (f : CharacterGroup k L H →* 
     AlgHom.liftEquiv k L H A ((splitPointsMulEquiv A hsplit).symm f).ofConv χ.val = f χ := by
   rw [← val_splitPointsMulEquiv_apply A hsplit, MulEquiv.apply_symm_apply]
 
-variable {A} in
+section Algebra
+
+variable {A} {B : Type*} [CommSemiring B] [Algebra L B] [Algebra k B] [IsScalarTower k L B]
+
+/-- **Semilinear naturality in the algebra.** Let `σ` be an automorphism of `L` over `k` and `f` a
+`σ`-semilinear homomorphism of `L`-algebras from `A` to `B`. The map from the points of `H` in `A`
+to those in `B` given by `f`, viewed as a map between homomorphisms from the characters over `L`, is
+`b ↦ f ∘ b ∘ σ⁻¹`. -/
+theorem splitPointsMulEquiv_comp_mapValue_semilinear (σ : L ≃ₐ[k] L) (f : A →ₐ[k] B)
+    (hf : ∀ x, f (algebraMap L A x) = algebraMap L B (σ x)) :
+    ((splitPointsMulEquiv B hsplit : WithConv (H →ₐ[k] B) →* _)).comp (AlgHom.mapValue f) =
+      (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
+        (Units.map (f : A →* B))).comp (splitPointsMulEquiv A hsplit) := by
+  refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
+  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) f hf (σ⁻¹ • χ).val
+  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
+    val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
+    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul,
+    AlgEquiv.coe_toAlgHom] using h
+
+/-- Let `f` be a semilinear homomorphism from an `L`-algebra `A` to an `L`-algebra `B` over an
+automorphism `σ` of `L`. The homomorphism attached to the image `f(b)` of a point `b` with values in
+`A` is `f ∘ b ∘ σ⁻¹`. -/
+theorem splitPointsMulEquiv_mapValue_semilinear (σ : L ≃ₐ[k] L) (f : A →ₐ[k] B)
+    (hf : ∀ x, f (algebraMap L A x) = algebraMap L B (σ x)) (b : WithConv (H →ₐ[k] A)) :
+    splitPointsMulEquiv B hsplit (AlgHom.mapValue f b) =
+      MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
+        (Units.map (f : A →* B)) (splitPointsMulEquiv A hsplit b) := by
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass] using
+    DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue_semilinear hsplit σ f hf) b
+
 /-- **Naturality in the algebra.** Let `f : A →ₐ[L] B` be a homomorphism of `L`-algebras. The
 homomorphism attached to the image `f ∘ b` of a point `b` with values in `A` is the composite of the
 homomorphism attached to `b` with the map `Aˣ → Bˣ` induced by `f`. -/
-theorem splitPointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra L B] [Algebra k B]
-    [IsScalarTower k L B] (f : A →ₐ[L] B) (b : WithConv (H →ₐ[k] A)) :
+theorem splitPointsMulEquiv_mapValue (f : A →ₐ[L] B) (b : WithConv (H →ₐ[k] A)) :
     splitPointsMulEquiv B hsplit (AlgHom.mapValue (f.restrictScalars k) b) =
       (Units.map (f : A →* B)).comp (splitPointsMulEquiv A hsplit b) := by
+  rw [splitPointsMulEquiv_mapValue_semilinear hsplit 1 (f.restrictScalars k) f.commutes]
   refine MonoidHom.ext fun χ ↦ Units.ext ?_
-  rw [val_splitPointsMulEquiv_apply, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
-    ← AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv, MonoidHom.comp_apply,
-    Units.coe_map, MonoidHom.coe_ofClass, val_splitPointsMulEquiv_apply]
+  simp
+
+end Algebra
 
 /-- **Naturality in the group.** Let `φ : H →ₐc[k] H'` be a morphism of coordinate rings. The
 homomorphism attached to the image `b ∘ φ` of a point `b` of `Spec H'` is the composite of the map
@@ -163,34 +193,6 @@ section Frobenius
 variable {k L H : Type*} [CommSemiring k] [CommRing L] [NoZeroDivisors L] [Algebra k L]
   [CommSemiring H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
   (hsplit : SplitsOver k L H)
-
-/-- Let `σ` be an automorphism of `L` over `k` and `f` a `σ`-semilinear endomorphism of an
-`L`-algebra `A`. The action of `f` on the points of `H` in `A`, viewed as homomorphisms from the
-characters over `L` to `Aˣ`, is `b ↦ f ∘ b ∘ σ⁻¹`. -/
-theorem splitPointsMulEquiv_comp_mapValue_semilinear {A : Type*} [CommSemiring A] [Algebra L A]
-    [Algebra k A] [IsScalarTower k L A] (σ : L ≃ₐ[k] L) (f : A →ₐ[k] A)
-    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x)) :
-    ((splitPointsMulEquiv A hsplit : WithConv (H →ₐ[k] A) →* _)).comp (AlgHom.mapValue f) =
-      (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
-        (Units.map (f : A →* A))).comp (splitPointsMulEquiv A hsplit) := by
-  refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
-  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) f hf (σ⁻¹ • χ).val
-  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
-  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
-    val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
-    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul,
-    AlgEquiv.coe_toAlgHom] using h
-
-/-- Let `f` be a semilinear endomorphism of an `L`-algebra `A` over an automorphism `σ` of `L`. The
-homomorphism attached to the image `f(b)` of a point `b` with values in `A` is `f ∘ b ∘ σ⁻¹`. -/
-theorem splitPointsMulEquiv_mapValue_semilinear {A : Type*} [CommSemiring A] [Algebra L A]
-    [Algebra k A] [IsScalarTower k L A] (σ : L ≃ₐ[k] L) (f : A →ₐ[k] A)
-    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x)) (b : WithConv (H →ₐ[k] A)) :
-    splitPointsMulEquiv A hsplit (AlgHom.mapValue f b) =
-      MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
-        (Units.map (f : A →* A)) (splitPointsMulEquiv A hsplit b) := by
-  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass] using
-    DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue_semilinear hsplit σ f hf) b
 
 /-- An automorphism `σ` of `L` over `k` acts on the points of `H` in `L`, viewed as homomorphisms
 from the characters to `Lˣ`, by `b ↦ σ ∘ b ∘ σ⁻¹`. -/

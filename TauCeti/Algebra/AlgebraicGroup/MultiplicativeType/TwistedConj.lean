@@ -137,24 +137,28 @@ theorem cocharacterOfPoint_surjective (hsurj : Surjective o) :
     Surjective (cocharacterOfPoint hsplit o) :=
   (MonoidHom.toIntDual_surjective hsurj).comp (splitPointsMulEquiv A hsplit).surjective
 
-/-- If `o` is invariant under a semilinear endomorphism `f` of `A` over the automorphism `σ` of `L`,
-the cocharacter of `f(b)` is the image under `σ` of that of `b`. -/
-theorem toAdd_cocharacterOfPoint_mapValue_semilinear {σ : L ≃ₐ[k] L} {f : A →ₐ[k] A}
-    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x))
-    (ho : o.comp (Units.map (f : A →* A)) = o) (b : WithConv (H →ₐ[k] A)) :
-    (cocharacterOfPoint hsplit o (AlgHom.mapValue f b)).toAdd =
+variable {B : Type*} [CommSemiring B] [Algebra L B] [Algebra k B] [IsScalarTower k L B]
+  {σ : L ≃ₐ[k] L} {f : A →ₐ[k] B} (hf : ∀ x, f (algebraMap L A x) = algebraMap L B (σ x))
+
+include hf
+
+/-- Let `f` be a semilinear homomorphism from `A` to `B` over the automorphism `σ` of `L`. If
+`o' ∘ f = o` on `Aˣ`, for instance if `B = A` and `o' = o` is invariant under `f`, the cocharacter of
+`f(b)` for `o'` is the image under `σ` of the cocharacter of `b` for `o`. -/
+theorem toAdd_cocharacterOfPoint_mapValue_semilinear {o' : Bˣ →* Multiplicative ℤ}
+    (ho : o'.comp (Units.map (f : A →* B)) = o) (b : WithConv (H →ₐ[k] A)) :
+    (cocharacterOfPoint hsplit o' (AlgHom.mapValue f b)).toAdd =
       cocharacterAut H σ (cocharacterOfPoint hsplit o b).toAdd := by
   rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply,
     splitPointsMulEquiv_mapValue_semilinear hsplit σ f hf, MonoidHom.toAdd_toIntDual_conjComp ho,
     cocharacterAut_def]
 
-/-- Let `f` be a semilinear endomorphism of `A` over the automorphism `σ` of `L`. The image under
-`f` of the point `λ(u)` is the point `(σ λ)(f u)`. -/
-theorem mapValue_pointOfCocharacter_semilinear {σ : L ≃ₐ[k] L} {f : A →ₐ[k] A}
-    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x)) (u : Aˣ) (l : CocharacterGroup k L H) :
+/-- Let `f` be a semilinear homomorphism from `A` to `B` over the automorphism `σ` of `L`. The image
+under `f` of the point `λ(u)` is the point `(σ λ)(f u)`. -/
+theorem mapValue_pointOfCocharacter_semilinear (u : Aˣ) (l : CocharacterGroup k L H) :
     AlgHom.mapValue f (pointOfCocharacter hsplit u (.ofAdd l)) =
-      pointOfCocharacter hsplit (Units.map (f : A →* A) u) (.ofAdd (cocharacterAut H σ l)) := by
-  apply (splitPointsMulEquiv A hsplit).injective
+      pointOfCocharacter hsplit (Units.map (f : A →* B) u) (.ofAdd (cocharacterAut H σ l)) := by
+  apply (splitPointsMulEquiv B hsplit).injective
   rw [splitPointsMulEquiv_mapValue_semilinear hsplit σ f hf, splitPointsMulEquiv_pointOfCocharacter,
     splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut_def]
 

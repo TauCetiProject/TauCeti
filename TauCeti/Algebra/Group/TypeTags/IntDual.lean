@@ -33,7 +33,8 @@ two maps above are compatible with these actions.
 * `MonoidHom.ofIntDual u`: the homomorphism from `Hom(X, ℤ)` to `X →* U` sending `λ` to
   `x ↦ u ^ λ(x)`.
 * `MulEquiv.intDualAddEquiv s`: the automorphism `λ ↦ λ ∘ s⁻¹` of `Hom(X, ℤ)`.
-* `MonoidHom.conjComp s φ`: the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of `X →* U`.
+* `MonoidHom.conjComp s φ`: for `φ : U →* V`, the homomorphism `b ↦ φ ∘ b ∘ s⁻¹` from `X →* U` to
+  `X →* V`.
 
 ## Main results
 
@@ -43,8 +44,8 @@ two maps above are compatible with these actions.
   `MonoidHom.toIntDual_comp_apply`, `MonoidHom.comp_ofIntDual`: naturality in `U`.
 * `MulEquiv.dualMap_intDualAddEquiv`: the dual map of a homomorphism which intertwines two
   automorphisms intertwines their actions on the duals.
-* `MonoidHom.toAdd_toIntDual_conjComp`, `MonoidHom.conjComp_ofIntDual`: `toIntDual o`, for a
-  `φ`-invariant `o`, and `ofIntDual` carry `b ↦ φ ∘ b ∘ s⁻¹` and `λ ↦ λ ∘ s⁻¹` to each other.
+* `MonoidHom.toAdd_toIntDual_conjComp`, `MonoidHom.conjComp_ofIntDual`: `toIntDual` and `ofIntDual`
+  carry `b ↦ φ ∘ b ∘ s⁻¹` and `λ ↦ λ ∘ s⁻¹` to each other.
 -/
 
 public section
@@ -201,10 +202,11 @@ variable {X U : Type*} [CommGroup X] [CommGroup U]
 
 section ConjComp
 
-variable (s : X ≃* X) (φ : U →* U)
+variable {V : Type*} [CommGroup V] (s : X ≃* X) (φ : U →* V)
 
-/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of the group of homomorphisms from `X` to `U`. -/
-def conjComp : (X →* U) →* (X →* U) :=
+/-- The homomorphism `b ↦ φ ∘ b ∘ s⁻¹` from the group of homomorphisms from `X` to `U` to the group
+of those from `X` to `V`. For `V = U` it is an endomorphism. -/
+def conjComp : (X →* U) →* (X →* V) :=
   (compHom φ).comp (compHom' s.symm.toMonoidHom)
 
 @[simp]
@@ -213,7 +215,7 @@ theorem conjComp_apply_apply (b : X →* U) (x : X) : conjComp s φ b x = φ (b 
 
 /-- The iterates of `b ↦ φ ∘ b ∘ s⁻¹` are `b ↦ φⁿ ∘ b ∘ s⁻ⁿ`. -/
 @[simp]
-theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
+theorem iterate_conjComp_apply_apply (φ : U →* U) (n : ℕ) (b : X →* U) (x : X) :
     (conjComp s φ)^[n] b x = φ^[n] (b (s.symm^[n] x)) := by
   induction n generalizing x with
   | zero => rfl
@@ -221,18 +223,19 @@ theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
     rw [iterate_succ_apply', conjComp_apply_apply, ih, ← iterate_succ_apply' φ,
       ← iterate_succ_apply s.symm]
 
-variable {s φ} {o : U →* Multiplicative ℤ}
+variable {s φ} {o : U →* Multiplicative ℤ} {o' : V →* Multiplicative ℤ}
 
-/-- If `o` is `φ`-invariant, `b ↦ o ∘ b` intertwines `b ↦ φ ∘ b ∘ s⁻¹` with `λ ↦ λ ∘ s⁻¹`. -/
-theorem toAdd_toIntDual_conjComp (ho : o.comp φ = o) (b : X →* U) :
-    (toIntDual o (conjComp s φ b)).toAdd =
+/-- If `o' ∘ φ = o`, for instance if `V = U` and `o' = o` is `φ`-invariant, then `b ↦ o ∘ b` and
+`b ↦ o' ∘ b` intertwine `b ↦ φ ∘ b ∘ s⁻¹` with `λ ↦ λ ∘ s⁻¹`. -/
+theorem toAdd_toIntDual_conjComp (ho : o'.comp φ = o) (b : X →* U) :
+    (toIntDual o' (conjComp s φ b)).toAdd =
       s.intDualAddEquiv (toIntDual o b).toAdd :=
   LinearMap.ext fun x ↦ by
     rw [← ofMul_toMul x, toAdd_toIntDual_apply_ofMul, conjComp_apply_apply,
       ← MonoidHom.comp_apply, ho, MulEquiv.intDualAddEquiv_apply_ofMul,
       toAdd_toIntDual_apply_ofMul]
 
-/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` sends `x ↦ u ^ λ(x)` to `x ↦ φ(u) ^ (λ ∘ s⁻¹)(x)`. -/
+/-- The homomorphism `b ↦ φ ∘ b ∘ s⁻¹` sends `x ↦ u ^ λ(x)` to `x ↦ φ(u) ^ (λ ∘ s⁻¹)(x)`. -/
 theorem conjComp_ofIntDual (u : U) (l : Module.Dual ℤ (Additive X)) :
     conjComp s φ (ofIntDual u (.ofAdd l)) =
       ofIntDual (φ u) (.ofAdd (s.intDualAddEquiv l)) :=

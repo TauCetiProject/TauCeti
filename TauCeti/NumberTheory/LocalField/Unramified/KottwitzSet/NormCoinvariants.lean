@@ -132,18 +132,8 @@ theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra 
     [IsGalois (Breve E) L'] [Algebra M L'] [IsScalarTower E M L'] [Algebra L L']
     [IsScalarTower (Breve E) L L'] [IsScalarTower M L L'] (hφ' : ∃ φ : L' ≃ₐ[E] L',
       ∀ x, φ (algebraMap (Breve E) L' x) = algebraMap (Breve E) L' (frobenius E x)) :
-    torusNormKottwitzMulEquiv hsplit hφ' = torusNormKottwitzMulEquiv hsplit hφ := by
-  have : IsScalarTower E L L' := .to₁₃₄ E (Breve E) L L'
-  have : FiniteDimensional L L' := .right (Breve E) L L'
-  have : IsGalois L L' := .tower_top_of_isGalois (Breve E) L L'
-  refine MulEquiv.ext fun c ↦ ?_
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  obtain ⟨t, rfl⟩ := galoisNorm_surjective (L := L') hsplit
-    (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L') b
-  rw [torusNormKottwitzMulEquiv_mk_galoisNorm,
-    ← WithConv.galoisNorm_galoisNorm (K := Breve E) (L := L),
-    torusNormKottwitzMulEquiv_mk_galoisNorm, cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc,
-    Algebra.normUnits_comp_normUnits]
+    torusNormKottwitzMulEquiv hsplit hφ' = torusNormKottwitzMulEquiv hsplit hφ :=
+  twistedConjClassesNormMulEquivCoinvariants_eq_of_tower hsplit _ _ _ _ _ _ _ _ _
 
 /-- **Naturality in the torus.** For a morphism `ψ : H →ₐc[E] H'` of coordinate rings, that is, a
 homomorphism of tori from `Spec H'` to `Spec H`, the isomorphisms carry the induced map

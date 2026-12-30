@@ -59,6 +59,8 @@ degrees `0` and `-1`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm`,
   `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_symm_mk`: the values of the
   isomorphism and of its inverse.
+* `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_eq_of_tower`: the
+  isomorphism does not change if `L` is replaced by a larger field.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mapDomain`: naturality in
   the group.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_galoisNorm`,
@@ -111,6 +113,7 @@ theorem splitPointsMulEquiv_galoisNorm (t : WithConv (H →ₐ[k] L)) :
 
 /-- The cocharacter of the norm of a point `t` for `o` is the cocharacter of `t` for the composite
 of `o` and the norm of fields. -/
+@[simp]
 theorem cocharacterOfPoint_galoisNorm (o : Kˣ →* Multiplicative ℤ) (t : WithConv (H →ₐ[k] L)) :
     cocharacterOfPoint hsplit o (galoisNorm K t) =
       cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) t := by
@@ -437,6 +440,29 @@ theorem twistedConjClassesNormMulEquivCoinvariants_symm_mk {u : Lˣ}
       .mk _ (galoisNorm K (pointOfCocharacter hsplit u (.ofAdd l))) := by
   rw [MulEquiv.symm_apply_eq, twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm,
     cocharacterOfPoint_pointOfCocharacter hsplit (o := o.comp _) hu, toAdd_ofAdd]
+
+/-- **Independence of the auxiliary extension.** If the finite Galois extension `L` of `K` is
+replaced by a larger one `L'`, such that the embedding of `M` into `L'` is the one into `L` followed
+by the inclusion, the isomorphism does not change. -/
+theorem twistedConjClassesNormMulEquivCoinvariants_eq_of_tower {L' : Type u} [Field L']
+    [Algebra k L'] [Algebra K L'] [IsScalarTower k K L'] [FiniteDimensional K L'] [IsGalois K L']
+    [Algebra M L'] [IsScalarTower k M L'] [Algebra L L'] [IsScalarTower K L L']
+    [IsScalarTower M L L'] (hN' : ∀ F : IntermediateField K L', Surjective (Algebra.norm F : L' → F))
+    {φ' : L' ≃ₐ[k] L'} (hφ' : ∀ x, φ' (algebraMap K L' x) = algebraMap K L' (σ x))
+    (hlang' : ∀ n ≠ 0, ((o.comp (Algebra.normUnits K : L'ˣ →* Kˣ)).ker : Set L'ˣ) ⊆
+      Set.range (commutatorMap (Units.map (φ' : L' →* L'))^[n])) :
+    twistedConjClassesNormMulEquivCoinvariants hsplit hN' hφ' hσ ho hsurj hlang' =
+      twistedConjClassesNormMulEquivCoinvariants hsplit hN hφ hσ ho hsurj hlang := by
+  have : IsScalarTower k L L' := .to₁₃₄ k K L L'
+  have : FiniteDimensional L L' := .right K L L'
+  have : IsGalois L L' := .tower_top_of_isGalois K L L'
+  refine MulEquiv.ext fun c ↦ ?_
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
+  obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit hN' b
+  rw [twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm,
+    ← WithConv.galoisNorm_galoisNorm (K := K) (L := L),
+    twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm, cocharacterOfPoint_galoisNorm,
+    MonoidHom.comp_assoc, Algebra.normUnits_comp_normUnits]
 
 /-- **Naturality in the group.** For a morphism `ψ : H →ₐc[k] H'` of coordinate rings, the
 isomorphisms for `Spec H'` and `Spec H` carry the map on classes induced by `ψ` to the map on
