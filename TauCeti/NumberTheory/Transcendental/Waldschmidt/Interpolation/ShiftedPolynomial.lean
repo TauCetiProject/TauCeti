@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Rank
 import TauCeti.Algebra.MvPolynomial.Equiv
@@ -21,7 +22,9 @@ of `Yᵏ` as `∂/∂z₀ + k`. This identifies the interpolation conditions wit
 ordinary directional jet ideals in the ambient polynomial ring.
 
 For `T = [-T₁, T₁]` take `q = T₁`: the torus degree is then at most `2T₁`,
-and each coefficient retains its additive total-degree bound.
+and each coefficient retains its additive total-degree bound, so the shifted
+polynomial has bidegree at most `(T₀, 2T₁)`
+(`waldschmidtShiftedPolynomial_mem_multiWeightFiltration`).
 `rank_waldschmidtInterpolationMatrix_eq_iff_curveJet` connects the resulting
 jet conditions and vanishing on `W × 𝔾ₘ` to maximal matrix rank.
 
@@ -106,6 +109,44 @@ theorem totalDegree_coeff_optionEquivLeft_waldschmidtShiftedPolynomial_le
   apply totalDegree_finsetSum_le
   intro t _
   by_cases h : (t.val + q).toNat = k <;> simp [Polynomial.coeff_monomial, h, hG]
+
+/-- **The bidegree of a shifted Laurent family.** If the additive polynomials `G t` have total
+degree at most `T₀` and the shifted exponents `(t + q).toNat`, `t ∈ T`, are at most `B`, then
+`∑_t G_t(z) Y^(t + q)` has bidegree at most `(T₀, B)`. -/
+theorem waldschmidtShiftedPolynomial_mem_multiWeightFiltration (T : Finset ℤ) (q : ℤ)
+    {G : T → MvPolynomial (Fin (n + 1)) R} {T₀ B : ℕ}
+    (hG : ∀ t, G t ∈ restrictTotalDegree (Fin (n + 1)) R T₀)
+    (hB : ∀ t ∈ T, (t + q).toNat ≤ B) :
+    waldschmidtShiftedPolynomial T q G ∈
+      MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1))) ![T₀, B] := by
+  classical
+  rw [waldschmidtShiftedPolynomial_def]
+  refine Submodule.sum_mem _ fun t _ ↦ ?_
+  have h₁ : rename some (G t) ∈
+      MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1))) ![T₀, 0] := by
+    rw [MvPolynomial.mem_multiWeightFiltration_iff, support_rename_of_injective
+      (Option.some_injective _)]
+    intro u hu k
+    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hu
+    have hmap : Finsupp.mapDomain some v = v.embDomain .some :=
+      (Finsupp.embDomain_eq_mapDomain .some v).symm
+    rw [hmap]
+    fin_cases k
+    · simp only [Fin.zero_eta, weight_waldschmidtWeight_zero, Finsupp.some_embDomain_some,
+        Matrix.cons_val_zero]
+      exact (MvPolynomial.le_totalDegree hv).trans ((mem_restrictTotalDegree _ T₀ (G t)).1 (hG t))
+    · simp [Finsupp.embDomain_of_notMem_range]
+  have h₂ : (X none : MvPolynomial (Option (Fin (n + 1))) R) ^ (t.val + q).toNat ∈
+      MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1)))
+        ![0, (t.val + q).toNat] := by
+    rw [X_pow_eq_monomial, MvPolynomial.monomial_mem_multiWeightFiltration_iff]
+    left
+    intro k
+    fin_cases k <;> simp
+  refine MvPolynomial.multiWeightFiltration_mono (fun k ↦ ?_) (SetLike.GradedMul.mul_mem h₁ h₂)
+  fin_cases k
+  · simp
+  · simpa using hB t t.property
 
 end Semiring
 
