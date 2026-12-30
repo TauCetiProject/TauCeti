@@ -20,8 +20,9 @@ import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 Let `B` be an invariant form on a module `M` of a Lie algebra `L`, and let `f ∈ L`. Elements `x`
 commuting with `f` are skew-adjoint for each pairing `(u, v) ↦ B(u, fⁿ v)`
-(`LinearMap.BilinForm.apply_lie_toEnd_pow_apply_of_lie_eq_zero`). So two eigenvectors of `x` are
-orthogonal for it unless their eigenvalues add up to zero.
+(`LinearMap.BilinForm.apply_lie_toEnd_pow_apply_of_lie_eq_zero`). So, over a field, two eigenvectors
+of `x` are orthogonal for it unless their eigenvalues add up to zero. Over a commutative ring, they
+are orthogonal if the sum of their eigenvalues is a regular element.
 
 ## Inner products on the centralizer
 

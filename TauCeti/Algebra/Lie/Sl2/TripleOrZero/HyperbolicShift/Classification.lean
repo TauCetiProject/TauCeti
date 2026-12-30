@@ -58,10 +58,10 @@ For symmetric `γ_n` it leaves the eigenvalues `1` and `-1` once each, besides `
 `U_n` is a hyperbolic plane. In a hyperbolic plane, `𝔷` acts by the abelian Lie algebra `so(2)`, so
 the derived algebra acts by zero. This is why `dim U_n ≥ 3`.
 
-Conversely let `y` be a hyperbolic shift, and let `u` and `v` be eigenvectors for `1` and `-1` in
-`U_n`. If `dim U_n ≥ 3`, there is `w ∈ U_n` with `y w = 0` and `γ_n(w, w) ≠ 0`. Then
-`⁅T_n(u, w), T_n(w, v)⁆ = γ_n(w, w) T_n(u, v)` lies in the derived algebra, and `y` is a linear
-combination of these `T_n(u, v)`.
+Conversely let `y` be a hyperbolic shift for `J`, let `n ∈ J` be such that `γ_n` is symmetric, and
+let `u` and `v` be eigenvectors for `1` and `-1` in `U_n`. If `dim U_n ≥ 3`, there is `w ∈ U_n` with
+`y w = 0` and `γ_n(w, w) ≠ 0`. Then `⁅T_n(u, w), T_n(w, v)⁆ = γ_n(w, w) T_n(u, v)` lies in the
+derived algebra, and `y` is a linear combination of these `T_n(u, v)`.
 
 ## Main definitions
 
@@ -261,11 +261,11 @@ private theorem lie_eq_zero_of_le_span_pair (hB : B.lieInvariant L) (t : IsSl2Tr
 
 variable [FiniteDimensional K M] {J : Finset ℕ}
 
-/-- **The hyperbolic pairs of a hyperbolic shift.** Let `y` be a hyperbolic shift for `J`, and let
-`n ∈ J` be such that `γ_n` is nondegenerate. Then `U_n` has eigenvectors `u` and `v` of `y` for `1`
-and `-1` with `γ_n(u, u) = 0`, `γ_n(v, v) = 0` and `γ_n(u, v) = 1`, and every eigenvector of `y` in
-`U_n` for `1` or `-1` is a multiple of `u` or `v`, respectively. This is the converse of
-`TauCeti.IsSl2TripleOrZero.exists_isHyperbolicShift`. -/
+/-- **The hyperbolic pairs of a hyperbolic shift.** Let `B` be an invariant form, let `y` be a
+hyperbolic shift for `J`, and let `n ∈ J` be such that `γ_n` is nondegenerate. Then `U_n` has
+eigenvectors `u` and `v` of `y` for `1` and `-1` with `γ_n(u, u) = 0`, `γ_n(v, v) = 0` and
+`γ_n(u, v) = 1`, and every eigenvector of `y` in `U_n` for `1` or `-1` is a multiple of `u` or `v`,
+respectively. This is the converse of `TauCeti.IsSl2TripleOrZero.exists_isHyperbolicShift`. -/
 theorem IsHyperbolicShift.exists_primitiveForm_eq_one (s : IsHyperbolicShift K M h e f y J)
     (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (hn : n ∈ J) :
