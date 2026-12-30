@@ -123,7 +123,7 @@ theorem extendedAffineBruhatLE_inclusion_affineWeylGroup_iff (u w : P.affineWeyl
     SemidirectProduct.right_inl, SemidirectProduct.left_inl, true_and]
 
 /-- The extended affine Bruhat relation is reflexive. -/
-@[refl]
+@[simp, refl]
 theorem extendedAffineBruhatLE_refl (f : P.extendedAffineWeylGroup) :
     b.ExtendedAffineBruhatLE f f :=
   ⟨rfl, b.affineWeylCoxeterSystem.bruhatLE_refl _⟩
@@ -359,32 +359,7 @@ theorem ExtendedAffineBruhatLE.mul_extendedAffineSimple (h : b.ExtendedAffineBru
 
 /-! ### Two-sided multiplication by affine simple reflections -/
 
-variable {v w w' : P.extendedAffineWeylGroup} {l : Option b.support}
-
-/-- Let `s` and `t` be affine simple reflections, and let `a t ≤ w'` for all `a ≤ s w`. If `v ≤ w`,
-then `v ≤ w'`, or `s v t` is not longer than `v` and `s v t ≤ w'`. -/
-private lemma extendedAffineBruhatLE_or_simple_mul_mul_simple
-    (ht : ∀ a, b.ExtendedAffineBruhatLE a (b.extendedAffineSimple k * w) →
-      b.ExtendedAffineBruhatLE (a * b.extendedAffineSimple l) w')
-    (h : b.ExtendedAffineBruhatLE v w) :
-    b.ExtendedAffineBruhatLE v w' ∨
-      b.extendedAffineLength (b.extendedAffineSimple k * v * b.extendedAffineSimple l) ≤
-        b.extendedAffineLength v ∧
-      b.ExtendedAffineBruhatLE (b.extendedAffineSimple k * v * b.extendedAffineSimple l) w' := by
-  -- The hypothesis for `a = s w` or for `a = s w t` gives `s w ≤ w'`.
-  have hsw : b.ExtendedAffineBruhatLE (b.extendedAffineSimple k * w) w' := by
-    have hr := b.extendedAffineBruhatLE_refl (b.extendedAffineSimple k * w)
-    rcases lt_or_ge
-      (b.extendedAffineLength (b.extendedAffineSimple k * w * b.extendedAffineSimple l))
-      (b.extendedAffineLength (b.extendedAffineSimple k * w)) with hlt | hle
-    · simpa only [mul_assoc, extendedAffineSimple_mul_self, mul_one] using
-        ht _ (hr.mul_extendedAffineSimple hlt)
-    · exact (hr.extendedAffineBruhatLE_mul_extendedAffineSimple hle).trans (ht _ hr)
-  by_cases hv : b.extendedAffineLength (b.extendedAffineSimple k * v) < b.extendedAffineLength v
-  · refine .inr ⟨?_, ht _ (h.extendedAffineSimple_mul_extendedAffineSimple_mul hv)⟩
-    have := b.extendedAffineLength_mul_extendedAffineSimple (b.extendedAffineSimple k * v) l
-    omega
-  · exact .inl ((h.extendedAffineBruhatLE_extendedAffineSimple_mul (not_lt.mp hv)).trans hsw)
+variable {v w : P.extendedAffineWeylGroup} {l : Option b.support}
 
 /-- Let `s` and `t` be affine simple reflections with `ℓ(s w t) = ℓ(w)`. If `v ≤ w`, then
 `v ≤ s w t`, or `s v t` is not longer than `v` and `s v t ≤ s w t`. -/
@@ -397,34 +372,13 @@ theorem ExtendedAffineBruhatLE.extendedAffineBruhatLE_or_mul_mul_of_length_eq
         b.extendedAffineLength v ∧
       b.ExtendedAffineBruhatLE (b.extendedAffineSimple k * v * b.extendedAffineSimple l)
         (b.extendedAffineSimple k * w * b.extendedAffineSimple l) := by
-  have hsw := b.extendedAffineLength_extendedAffineSimple_mul w k
-  have hwt := b.extendedAffineLength_mul_extendedAffineSimple w l
-  rcases hsw with hsw | hsw
-  · rcases hwt with hwt | hwt
-    · -- Both `s` and `t` lengthen `w`, so `s w t = w`.
-      have hswt := (b.extendedAffineBruhatLE_refl
-        (b.extendedAffineSimple k * w)).mul_extendedAffineSimple (k := l) (by omega)
-      have hle := hswt.extendedAffineBruhatLE_extendedAffineSimple_mul (k := k) (by
-        rw [mul_assoc _ w] at hw ⊢
-        rw [b.extendedAffineSimple_mul_extendedAffineSimple_cancel_left]
-        omega)
-      rw [b.extendedAffineSimple_mul_extendedAffineSimple_cancel_left] at hle
-      exact .inl (by rwa [hle.eq_of_length_le hw.ge])
-    · -- `t` shortens `w`, and `s` lengthens `w t`.
-      rw [mul_assoc _ w] at hw ⊢
-      by_cases hv : b.extendedAffineLength (v * b.extendedAffineSimple l) < b.extendedAffineLength v
-      · have := b.extendedAffineLength_extendedAffineSimple_mul (v * b.extendedAffineSimple l) k
-        rw [mul_assoc _ v]
-        exact .inr ⟨by omega, (b.extendedAffineBruhatLE_refl _).mul_of_length_mul
-          (h.mul_extendedAffineSimple_mul_extendedAffineSimple hv)
-          (by rw [extendedAffineLength_extendedAffineSimple]; omega)⟩
-      · exact .inl ((h.extendedAffineBruhatLE_mul_extendedAffineSimple (not_lt.mp hv)).trans
-          ((b.extendedAffineBruhatLE_refl _).extendedAffineBruhatLE_extendedAffineSimple_mul
-            (by omega)))
-  · -- `s` shortens `w`, and `t` lengthens `s w`.
-    exact extendedAffineBruhatLE_or_simple_mul_mul_simple
-      (fun a ha ↦ ha.mul_of_length_mul (b.extendedAffineBruhatLE_refl _)
-        (by rw [extendedAffineLength_extendedAffineSimple]; omega)) h
+  obtain ⟨⟨x, ω⟩, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective v
+  obtain ⟨⟨y, τ⟩, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective w
+  obtain ⟨rfl, hxy⟩ := (b.extendedAffineBruhatLE_mulEquiv_iff _ _).mp h
+  obtain ⟨m, hm⟩ := b.exists_mulEquiv_mul_extendedAffineSimple_eq ω l
+  simp only [extendedAffineSimple_mul_mulEquiv, hm, extendedAffineLength_mulEquiv,
+    extendedAffineBruhatLE_mulEquiv_iff, true_and] at hw ⊢
+  exact hxy.bruhatLE_or_simple_mul_mul_simple_of_length_eq hw
 
 /-- Let `s` and `t` be affine simple reflections with `ℓ(s w t) < ℓ(w)`. If `v ≤ w`, then
 `v ≤ s w`, or `s v t` is not longer than `v` and `s v t ≤ s w`. -/
@@ -437,10 +391,13 @@ theorem ExtendedAffineBruhatLE.extendedAffineBruhatLE_or_mul_mul_of_length_lt
         b.extendedAffineLength v ∧
       b.ExtendedAffineBruhatLE (b.extendedAffineSimple k * v * b.extendedAffineSimple l)
         (b.extendedAffineSimple k * w) := by
-  have hsw := b.extendedAffineLength_extendedAffineSimple_mul w k
-  have hswt := b.extendedAffineLength_mul_extendedAffineSimple (b.extendedAffineSimple k * w) l
-  exact extendedAffineBruhatLE_or_simple_mul_mul_simple
-    (fun a ha ↦ ha.mul_extendedAffineSimple (by omega)) h
+  obtain ⟨⟨x, ω⟩, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective v
+  obtain ⟨⟨y, τ⟩, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective w
+  obtain ⟨rfl, hxy⟩ := (b.extendedAffineBruhatLE_mulEquiv_iff _ _).mp h
+  obtain ⟨m, hm⟩ := b.exists_mulEquiv_mul_extendedAffineSimple_eq ω l
+  simp only [extendedAffineSimple_mul_mulEquiv, hm, extendedAffineLength_mulEquiv,
+    extendedAffineBruhatLE_mulEquiv_iff, true_and] at hw ⊢
+  exact hxy.bruhatLE_or_simple_mul_mul_simple_of_length_lt hw
 
 end Simple
 
@@ -457,12 +414,7 @@ theorem apply_zero_mem_convexHull_orbit_of_eq_affineCoreflection_mul
   -- Replacing `αᵢ` by `-αᵢ` we may assume that the affine root `αᵢ - k` is positive on the alcove.
   wlog hik : (k : R) < P.root' i x generalizing i k
   · refine this (i := P.reflectionPerm i i) (k := -k) ?_ ?_
-    · rw [hf]
-      congr 1
-      ext y
-      simp only [affineCoreflection_apply_eq_sub, Int.cast_neg, root'_reflectionPerm_self,
-        LinearMap.neg_apply, coroot_reflectionPerm, coreflection_apply_self]
-      module
+    · rw [hf, Int.cast_neg, affineCoreflection_reflectionPerm_self_neg]
     · have := (not_lt.mp hik).lt_of_ne (root'_ne_intCast_of_mem_fundamentalAlcove hx i k)
       simpa using this
   have hfg : (g : N ≃ᵃ[R] N) = P.affineCoreflection i k * f := by

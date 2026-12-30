@@ -69,6 +69,8 @@ periodic under `σ` and the linear parts form a finite group
 * `MonoidHom.baseChange_newtonPoint_constVAddHom`: this average is invariant under `τ`.
 * `MonoidHom.IsNormTranslation.newtonVector_eq` and `MonoidHom.newtonVector_mul_mul_inv`: the first
   two results for actions on vector spaces.
+* `MonoidHom.map_newtonVector_eq_newtonVector_map`: functoriality for actions on vector spaces, for
+  elements with admissible exponents.
 * `MonoidHom.liftBaseChange_newtonPoint_eq_newtonVector_map`: a map from an abelian group to a
   vector space which is compatible with the actions carries the first Newton point to the second,
   for elements with admissible exponents.
@@ -191,13 +193,13 @@ theorem newtonPoint_one : ρ.newtonPoint σ 1 = 0 := by
   simpa using ρ.newtonPoint_of_eq_constVAdd (x := 0) (map_one σ) (by ext; simp)
 
 /-- **Common exponents along a homomorphism.** Let `φ : G →* H` intertwine `σ` with `σ'`, and let
-`f` be additive and carry the translation part `ρ g 0` of each `g : G` to the translation part
-`ρ' (φ g) 0` of `φ g`. If `w` and `φ w` have admissible exponents, they have a common one, for which
+the map `f` carry the translation part `ρ g 0` of each `g : G` to the translation part `ρ' (φ g) 0`
+of `φ g`. If `w` and `φ w` have admissible exponents, they have a common one, for which
 `f` carries the translation vector of `w` to that of `φ w`. -/
-theorem exists_isNormTranslation_and_map {R R' H N' F : Type*} [Ring R] [Module R N] [Ring R']
-    [Monoid H] [AddCommGroup N'] [Module R' N'] [FunLike F N N'] [AddMonoidHomClass F N N']
-    {ρ : G →* N ≃ᵃ[R] N} {ρ' : H →* N' ≃ᵃ[R'] N'} {σ' : H →* H} (φ : G →* H)
-    (hφ : ∀ g, φ (σ g) = σ' (φ g)) (f : F) (hf : ∀ g, f (ρ g 0) = ρ' (φ g) 0)
+theorem exists_isNormTranslation_and_map {R R' H N' : Type*} [Ring R] [Module R N] [Ring R']
+    [Monoid H] [AddCommGroup N'] [Module R' N'] {ρ : G →* N ≃ᵃ[R] N} {ρ' : H →* N' ≃ᵃ[R'] N'}
+    {σ' : H →* H} (φ : G →* H) (hφ : ∀ g, φ (σ g) = σ' (φ g)) (f : N → N')
+    (hf : ∀ g, f (ρ g 0) = ρ' (φ g) 0)
     (hw : ∃ n x, ρ.IsNormTranslation σ w n x) (hw' : ∃ n x, ρ'.IsNormTranslation σ' (φ w) n x) :
     ∃ n x, ρ.IsNormTranslation σ w n x ∧ ρ'.IsNormTranslation σ' (φ w) n (f x) := by
   obtain ⟨n, x, h⟩ := hw
@@ -266,31 +268,35 @@ theorem IsNormTranslation.baseChange_newtonPoint {B : Type*} [AddCommGroup B]
     newtonPoint_of_eq_constVAdd hid hw]
 
 /-- **Invariance under isomorphism.** Let the injective homomorphism `φ : G →* H` intertwine `σ`
-with `σ'`, and let `e : N ≃ N'` be equivariant for the affine actions `ρ` and `ρ'` along `φ`. Then
-`w` and `φ w` have the same admissible exponents, and `e` matches their translation vectors. -/
-theorem isNormTranslation_map_iff {R H N' : Type*} [Ring R] [Module R N] {ρ : G →* N ≃ᵃ[R] N}
-    [Monoid H] [AddCommGroup N'] [Module R N'] {ρ' : H →* N' ≃ᵃ[R] N'} {σ' : H →* H} {φ : G →* H}
-    (hinj : Injective φ) (hφ : ∀ g, φ (σ g) = σ' (φ g)) {e : N ≃ₗ[R] N'}
+with `σ'`, and let the additive equivalence `e : N ≃ N'` be equivariant for the affine actions `ρ`
+and `ρ'` along `φ`. Then `w` and `φ w` have the same admissible exponents, and `e` matches their
+translation vectors. The two actions may be affine over different rings. -/
+theorem isNormTranslation_map_iff {R R' H N' E : Type*} [Ring R] [Module R N] [Ring R']
+    {ρ : G →* N ≃ᵃ[R] N} [Monoid H] [AddCommGroup N'] [Module R' N'] [EquivLike E N N']
+    [AddEquivClass E N N'] {ρ' : H →* N' ≃ᵃ[R'] N'} {σ' : H →* H} {φ : G →* H}
+    (hinj : Injective φ) (hφ : ∀ g, φ (σ g) = σ' (φ g)) {e : E}
     (he : ∀ g y, e (ρ g y) = ρ' (φ g) (e y)) :
     ρ'.IsNormTranslation σ' (φ w) n (e x) ↔ ρ.IsNormTranslation σ w n x := by
   have hper : IsPeriodicPt σ' n (φ w) ↔ IsPeriodicPt σ n w := by
     rw [IsPeriodicPt, IsFixedPt, ← (Semiconj.iterate_right hφ n).eq, hinj.eq_iff, IsPeriodicPt,
       IsFixedPt]
-  have hnorm : ρ' (σ'.twistedNorm n (φ w)) = AffineEquiv.constVAdd R N' (e x) ↔
+  have hnorm : ρ' (σ'.twistedNorm n (φ w)) = AffineEquiv.constVAdd R' N' (e x) ↔
       ρ (σ.twistedNorm n w) = AffineEquiv.constVAdd R N x := by
-    rw [← map_twistedNorm φ hφ, AffineEquiv.ext_iff, AffineEquiv.ext_iff, e.surjective.forall]
+    rw [← map_twistedNorm φ hφ, AffineEquiv.ext_iff, AffineEquiv.ext_iff,
+      (EquivLike.surjective e).forall]
     simp [← he, ← map_add]
   exact ⟨fun h ↦ ⟨h.ne_zero, hper.mp h.isPeriodicPt, hnorm.mp h.map_twistedNorm_eq⟩,
     fun h ↦ ⟨h.ne_zero, hper.mpr h.isPeriodicPt, hnorm.mpr h.map_twistedNorm_eq⟩⟩
 
 /-- In the situation of `MonoidHom.isNormTranslation_map_iff`, the element `φ w` has an admissible
 exponent exactly when `w` has one. -/
-theorem exists_isNormTranslation_map_iff {R H N' : Type*} [Ring R] [Module R N]
-    {ρ : G →* N ≃ᵃ[R] N} [Monoid H] [AddCommGroup N'] [Module R N'] {ρ' : H →* N' ≃ᵃ[R] N'}
-    {σ' : H →* H} {φ : G →* H} (hinj : Injective φ) (hφ : ∀ g, φ (σ g) = σ' (φ g))
-    {e : N ≃ₗ[R] N'} (he : ∀ g y, e (ρ g y) = ρ' (φ g) (e y)) :
+theorem exists_isNormTranslation_map_iff {R R' H N' E : Type*} [Ring R] [Module R N] [Ring R']
+    {ρ : G →* N ≃ᵃ[R] N} [Monoid H] [AddCommGroup N'] [Module R' N'] [EquivLike E N N']
+    [AddEquivClass E N N'] {ρ' : H →* N' ≃ᵃ[R'] N'} {σ' : H →* H} {φ : G →* H}
+    (hinj : Injective φ) (hφ : ∀ g, φ (σ g) = σ' (φ g)) {e : E}
+    (he : ∀ g y, e (ρ g y) = ρ' (φ g) (e y)) :
     (∃ n x, ρ'.IsNormTranslation σ' (φ w) n x) ↔ ∃ n x, ρ.IsNormTranslation σ w n x := by
-  simp only [e.surjective.exists, isNormTranslation_map_iff hinj hφ he]
+  simp only [(EquivLike.surjective e).exists, isNormTranslation_map_iff hinj hφ he]
 
 variable (ρ σ w) in
 /-- **The Newton point under an isomorphism.** In the situation of
@@ -585,6 +591,19 @@ theorem newtonVector_eq_of_twistedNorm_eq {w' : G} (hw : ∃ n x, ρ.IsNormTrans
   obtain ⟨m, x, h₁, h₂⟩ := exists_isNormTranslation_and_of_twistedNorm_eq hw hw' hn h
   rw [h₁.newtonVector_eq, h₂.newtonVector_eq]
 
+/-- **Functoriality.** Let `φ : G →* H` intertwine `σ` with `σ'`, and let `f : V → V'` be an
+additive map between vector spaces, possibly over different division rings, which carries the
+translation part `ρ g 0` of each `g : G` to the translation part `ρ' (φ g) 0` of `φ g`. If `w` and
+`φ w` have admissible exponents, `f` carries the Newton point of `w` to that of `φ w`. -/
+theorem map_newtonVector_eq_newtonVector_map {K' H V' F : Type*} [DivisionRing K'] [CharZero K']
+    [Monoid H] [AddCommGroup V'] [Module K' V'] [FunLike F V V'] [AddMonoidHomClass F V V']
+    {ρ' : H →* V' ≃ᵃ[K'] V'} {σ' : H →* H} (φ : G →* H) (hφ : ∀ g, φ (σ g) = σ' (φ g)) (f : F)
+    (hf : ∀ g, f (ρ g 0) = ρ' (φ g) 0) (hw : ∃ n x, ρ.IsNormTranslation σ w n x)
+    (hw' : ∃ n x, ρ'.IsNormTranslation σ' (φ w) n x) :
+    f (ρ.newtonVector σ w) = ρ'.newtonVector σ' (φ w) := by
+  obtain ⟨n, x, h, h'⟩ := exists_isNormTranslation_and_map φ hφ f hf hw hw'
+  rw [h.newtonVector_eq, h'.newtonVector_eq, map_inv_natCast_smul f K K']
+
 /-- **Comparison with the Newton point of an action on an abelian group.** Let `φ : G →* H`
 intertwine `σ` with `σ'`, and let `f : N → V` be an additive map to a vector space which carries the
 translation part of `g` to that of `φ g` for all `g`. If `w` and `φ w` have admissible exponents,
@@ -606,13 +625,14 @@ variable (ρ σ w) in
 /-- **The Newton point under an isomorphism.** In the situation of
 `MonoidHom.isNormTranslation_map_iff`, the map `e` carries the Newton point of `w` to that
 of `φ w`. -/
-theorem newtonVector_map_of_injective {H V' : Type*} [Monoid H] [AddCommGroup V'] [Module K V']
-    {ρ' : H →* V' ≃ᵃ[K] V'} {σ' : H →* H} {φ : G →* H} (hinj : Injective φ)
-    (hφ : ∀ g, φ (σ g) = σ' (φ g)) {e : V ≃ₗ[K] V'} (he : ∀ g y, e (ρ g y) = ρ' (φ g) (e y)) :
+theorem newtonVector_map_of_injective {K' H V' E : Type*} [DivisionRing K'] [CharZero K'] [Monoid H]
+    [AddCommGroup V'] [Module K' V'] [EquivLike E V V'] [AddEquivClass E V V']
+    {ρ' : H →* V' ≃ᵃ[K'] V'} {σ' : H →* H} {φ : G →* H} (hinj : Injective φ)
+    (hφ : ∀ g, φ (σ g) = σ' (φ g)) {e : E} (he : ∀ g y, e (ρ g y) = ρ' (φ g) (e y)) :
     ρ'.newtonVector σ' (φ w) = e (ρ.newtonVector σ w) := by
   by_cases hw : ∃ n x, ρ.IsNormTranslation σ w n x
-  · obtain ⟨n, x, h⟩ := hw
-    rw [((isNormTranslation_map_iff hinj hφ he).mpr h).newtonVector_eq, h.newtonVector_eq, map_smul]
+  · exact (map_newtonVector_eq_newtonVector_map φ hφ e (fun g ↦ by rw [he, map_zero]) hw
+      ((exists_isNormTranslation_map_iff hinj hφ he).mpr hw)).symm
   · rw [newtonVector_of_not_exists hw, map_zero,
       newtonVector_of_not_exists ((exists_isNormTranslation_map_iff hinj hφ he).not.mpr hw)]
 

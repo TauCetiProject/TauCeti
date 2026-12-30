@@ -440,6 +440,31 @@ theorem extendedAffineSimple_mul_self (k : Option b.support) :
     b.extendedAffineSimple k * b.extendedAffineSimple k = 1 :=
   mul_eq_one_iff_eq_inv.mpr (b.inv_extendedAffineSimple k).symm
 
+/-- Multiplication by an affine simple reflection on the left acts on the affine factor. -/
+@[simp]
+theorem extendedAffineSimple_mul_mulEquiv (k : Option b.support)
+    (x : P.affineWeylGroup ⋊[(P.affineWeylGroup.normalizerMonoidHom).comp
+      (Subgroup.inclusion (fundamentalAlcoveStabilizer_le_normalizer_affineWeylGroup b))]
+      P.fundamentalAlcoveStabilizer b) :
+    b.extendedAffineSimple k * P.extendedAffineWeylGroupMulEquiv b x =
+      P.extendedAffineWeylGroupMulEquiv b
+        ⟨b.affineWeylCoxeterSystem.simple k * x.left, x.right⟩ := by
+  rw [extendedAffineSimple_def, inclusion_affineWeylGroup_eq_mulEquiv_inl b, ← map_mul]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+
+/-- Multiplication by the affine simple reflection at `k` on the right acts on the affine factor `w`
+of `w ω` as the affine simple reflection `ω sₖ ω⁻¹`, which depends only on `ω` and `k`. -/
+theorem exists_mulEquiv_mul_extendedAffineSimple_eq (ω : P.fundamentalAlcoveStabilizer b)
+    (k : Option b.support) :
+    ∃ l, ∀ w : P.affineWeylGroup,
+      P.extendedAffineWeylGroupMulEquiv b ⟨w, ω⟩ * b.extendedAffineSimple k =
+        P.extendedAffineWeylGroupMulEquiv b ⟨w * b.affineWeylCoxeterSystem.simple l, ω⟩ := by
+  obtain ⟨l, hl⟩ := (b.image_conj_range_affineWeylCoxeterSystem_simple ω).subset
+    (mem_image_of_mem _ (mem_range_self k))
+  refine ⟨l, fun w ↦ ?_⟩
+  rw [extendedAffineSimple_def, inclusion_affineWeylGroup_eq_mulEquiv_inl b, ← map_mul, hl]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+
 omit [Archimedean R] in
 /-- Multiplying twice on the left by an affine simple reflection changes nothing. -/
 @[simp]

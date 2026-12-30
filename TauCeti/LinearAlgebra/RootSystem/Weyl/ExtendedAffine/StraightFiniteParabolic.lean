@@ -428,7 +428,7 @@ theorem exists_mul_eq_twistedNorm {v : P.extendedAffineWeylGroup} (hδ : δ ∈ 
         ((P.conjExtendedAffineWeylGroup δ).toMonoidHom.twistedNorm n x) ∧
       q * y = (P.conjExtendedAffineWeylGroup δ).toMonoidHom.twistedNorm n v := by
   induction n with
-  | zero => exact ⟨1, one_mem _, 1, by simp [b.extendedAffineBruhatLE_refl], by simp⟩
+  | zero => exact ⟨1, one_mem _, 1, by simp, by simp⟩
   | succ n ih =>
     obtain ⟨q', hq', y', hy', hn⟩ := ih
     obtain ⟨q, hq, y, hy, rfl⟩ := hv.exists_mul_eq_of_mem_extendedAffineParabolic hu
