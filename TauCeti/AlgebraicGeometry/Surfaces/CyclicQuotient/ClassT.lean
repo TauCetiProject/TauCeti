@@ -16,6 +16,7 @@ A class T presentation expresses the order as `r = d * n ^ 2` and the second wei
 We characterize the weights admitting a class T presentation by a divisibility test
 and show that they are automatically coprime to the order. This is an arithmetic
 criterion for the presentation, without any assertion about smoothability.
+For a fixed ordered pair of weights we also recover `d`, `n` and the residue of `a`.
 
 ## References
 
@@ -62,5 +63,32 @@ theorem coprime_classT_weight {d n a : ℕ} (hp : 0 < d * n * a) :
   apply coprime_of_dvd_succ_sq
   rw [Nat.sub_add_cancel hp]
   exact order_dvd_sq d n a
+
+/-- The gcd of the weight sum and the order recovers the product `d * n`. -/
+theorem gcd_classT_weight_sum {d n a s : ℕ} (hc : n.Coprime a)
+    (hs : s ≡ d * n * a [MOD d * n ^ 2]) :
+    Nat.gcd s (d * n ^ 2) = d * n := by
+  rw [hs.gcd_eq, sq, ← mul_assoc d n n, Nat.gcd_mul_left, hc.symm.gcd_eq_one, mul_one]
+
+/-- Two class T presentations have the same order and congruent weight sums precisely
+when they agree in `d`, `n` and the residue of `a` modulo `n`. For weights `(1, w)`,
+the sum `w + 1` represents `d * n * a` modulo the order. -/
+theorem classT_parameters_iff {d n a d' n' a' : ℕ}
+    (hdn : 0 < d * n) (hc : n.Coprime a) (hc' : n'.Coprime a') :
+    (d * n ^ 2 = d' * n' ^ 2 ∧ d * n * a ≡ d' * n' * a' [MOD d * n ^ 2]) ↔
+      d = d' ∧ n = n' ∧ a ≡ a' [MOD n] := by
+  constructor
+  · rintro ⟨hr, hs⟩
+    have hg := gcd_classT_weight_sum hc hs.symm
+    rw [hr, gcd_classT_weight_sum hc' (Nat.ModEq.refl _)] at hg
+    rw [sq, sq, ← mul_assoc, ← mul_assoc, hg] at hr
+    obtain rfl := Nat.eq_of_mul_eq_mul_left hdn hr
+    obtain rfl := Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hdn) hg
+    rw [sq, ← mul_assoc] at hs
+    exact ⟨rfl, rfl, Nat.ModEq.mul_left_cancel' hdn.ne' hs⟩
+  · rintro ⟨rfl, rfl, ha⟩
+    refine ⟨rfl, ?_⟩
+    rw [sq, ← mul_assoc]
+    exact ha.mul_left' _
 
 end TauCeti.CyclicQuotient
