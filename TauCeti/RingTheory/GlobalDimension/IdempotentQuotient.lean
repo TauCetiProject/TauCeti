@@ -48,7 +48,8 @@ theorem ext_restrictScalars_quotient_eq_zero (hJ : IsIdempotentElem J.asIdeal)
   let eB := (Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)).symm
   let q : A →ₗ[A] B := LinearMap.toSpanSingleton A B (eB 1)
   have hq (a : A) : q a = eB (Quotient.mk J a) := by
-    change Quotient.mk J a • eB 1 = eB (Quotient.mk J a)
+    rw [show q a = a • (show B from eB 1) from LinearMap.toSpanSingleton_apply A B _ _,
+      ModuleCat.restrictScalars.smul_def (Quotient.mkRingHom J), Quotient.coe_mkRingHom]
     exact (map_smul eB (Quotient.mk J a) 1).symm.trans (congrArg eB (mul_one _))
   have hex : Function.Exact J.asIdeal.subtype q := by
     intro a
