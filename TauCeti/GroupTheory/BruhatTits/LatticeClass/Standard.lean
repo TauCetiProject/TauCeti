@@ -259,7 +259,7 @@ theorem exists_mem_smul_eq_of_adj_stdLattice {S : Subgroup SL(2, O)}
     (mt algebraMap_comp_mem_maximalIdeal_smul_stdLattice.1 hw0)
     (y := y') (z := ⟨z, hz⟩) ?_ hw)
   have hgv : algebraMap O K ∘ (g • v) ∈ (neighborEquiv L y' : Submodule O _) := by
-    rw [← SpecialLinearGroup.toLin'_map_comp, coe_neighborEquiv_smul g' hgL ⟨y, hy⟩ y' rfl]
+    rw [← SpecialLinearGroup.toLin'_map_comp, g'.coe_neighborEquiv_smul hgL ⟨y, hy⟩ y' rfl]
     exact Submodule.mem_map_of_mem hv
   have hdiff : algebraMap O K ∘ (w - g • v) ∈ maximalIdeal O • (L : Submodule O (Fin 2 → K)) := by
     refine algebraMap_comp_mem_maximalIdeal_smul_stdLattice.2 (funext fun i => ?_)

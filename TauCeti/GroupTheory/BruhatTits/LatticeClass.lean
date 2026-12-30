@@ -65,7 +65,9 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
   linear automorphisms act transitively on lattice classes.
 * `TauCeti.LatticeClass.graph_adj_mk_iff`: adjacency of two classes, read on a fixed
   representative of the first one.
-* `TauCeti.LatticeClass.coe_neighborEquiv_smul`: if a linear automorphism sends `L` to `L'`,
+* `LinearEquiv.map_restrictScalars_eq_of_smul_eq`: if a linear automorphism takes `L` to `L'`,
+  its restriction of scalars maps the underlying submodule onto that of `L'`.
+* `LinearEquiv.coe_neighborEquiv_smul`: if a linear automorphism sends `L` to `L'`,
   it sends the representative of each neighbour to that of the transported neighbour.
 * `TauCeti.LatticeClass.graph_adj_smul_iff`: linear automorphisms preserve adjacency.
 
@@ -126,7 +128,7 @@ theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLa
 
 /-- If a linear automorphism sends the full lattice `L` to `L'`, its restriction of scalars
 maps the underlying submodule of `L` onto that of `L'`. -/
-theorem fullLattices.map_restrictScalars_eq_of_smul_eq {L L' : fullLattices O K V}
+theorem _root_.LinearEquiv.map_restrictScalars_eq_of_smul_eq {L L' : fullLattices O K V}
     (g : V ≃ₗ[K] V) (h : g • L = L') :
     (L : Submodule O V).map (g.restrictScalars O).toLinearMap = L' := by
   rw [LinearEquiv.restrictScalars_toLinearMap, ← fullLattices.val_linearEquiv_smul_eq_map, h]
@@ -361,7 +363,8 @@ theorem coe_neighborEquiv_mk {L M : fullLattices O K V}
 /-- If `g` sends the full lattice `L` to `L'` and the neighbor `y` to `y'`, then the
 representative of `y'` between `𝔪 L'` and `L'` is the image under `g` of the representative
 of `y` between `𝔪 L` and `L`. -/
-theorem coe_neighborEquiv_smul {L L' : fullLattices O K V} (g : V ≃ₗ[K] V) (h : g • L = L')
+theorem _root_.LinearEquiv.coe_neighborEquiv_smul {L L' : fullLattices O K V}
+    (g : V ≃ₗ[K] V) (h : g • L = L')
     (y : (graph O K V).neighborSet (mk L)) (y' : (graph O K V).neighborSet (mk L'))
     (hy : g • y.val = y'.val) :
     (neighborEquiv L' y' : Submodule O V) =
