@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.Analysis.Matrix.InfiniteDeterminant
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.SumIntegralComparisons
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Hill's infinite determinant for Mathieu's equation
@@ -22,9 +23,10 @@ defined here as the sum of all principal minors of `B` (`TauCeti.mathieuInfinite
 proved to be the limit of the determinants of `1 + B` on `[-N, N]²` (`TauCeti.mathieuHillDet`).
 
 The entries of `B` are absolutely summable, locally uniformly in `(a, q)` away from the points
-`a = 4m²`, so `D(·, q)` is holomorphic there. If the finitely many rows with a pole at `a₀` are
-multiplied by `a - 4m²`, the same argument applies near `a₀`; this multiplies the determinant by
-the product of the factors `a - 4m²`, so `D(·, q)` is meromorphic at every point of `ℂ`.
+`a = 4m²`, so `D(·, q)` is holomorphic there. Near `a₀`, for `a ≠ a₀`, multiplying each row
+with a pole at `a₀` by `a - 4m²` multiplies the determinant by the product of those factors.
+The scaled rows extend holomorphically across `a₀`, so the same argument gives a holomorphic
+extension of the product and proves meromorphy of `D(·, q)`.
 
 At `a = 4m₀²` the convention `x / 0 = 0` makes the rows `±m₀` of `B` vanish. The determinants still
 converge there, to a value that has no meaning for Mathieu's equation.
@@ -55,7 +57,7 @@ public section
 noncomputable section
 
 open Filter Finset Matrix
-open scoped Topology
+open scoped Topology Asymptotics
 
 namespace TauCeti
 
@@ -65,6 +67,14 @@ elsewhere. The row `i` carries the index `m = i - N`. -/
 def mathieuHillDet (a q : ℂ) (N : ℕ) : ℂ :=
   det (of fun i j : Fin (2 * N + 1) ↦ (if i = j then 1 else 0) -
     (if (i : ℕ) = j + 1 ∨ (j : ℕ) = i + 1 then q / (a - 4 * (((i : ℤ) - N : ℤ) : ℂ) ^ 2) else 0))
+
+/-- The truncated determinant in its original finite indexing. -/
+theorem mathieuHillDet_def (a q : ℂ) (N : ℕ) :
+    mathieuHillDet a q N =
+      det (of fun i j : Fin (2 * N + 1) ↦ (if i = j then 1 else 0) -
+        (if (i : ℕ) = j + 1 ∨ (j : ℕ) = i + 1 then
+          q / (a - 4 * (((i : ℤ) - N : ℤ) : ℂ) ^ 2) else 0)) :=
+  (rfl)
 
 /-- The off-diagonal part of Hill's determinant for Mathieu's equation: the matrix on `ℤ × ℤ` with
 entries `-q / (a - 4m²)` at `(m, m ± 1)` and `0` elsewhere. For `a = 4m²` the row `m` is `0`. -/
@@ -112,76 +122,40 @@ theorem mathieuHillDet_eq_det_one_add_submatrix (a q : ℂ) (N : ℕ) :
 
 /-! ### Summability of the entries -/
 
-/-- If `u` is summable and nonnegative, then the family on `ℤ × ℤ` with the values `u m` at
-`(m, m ± 1)` and `0` elsewhere is summable. -/
-private theorem summable_ite_adjacent {u : ℤ → ℝ} (hu : Summable u) (hu₀ : ∀ m, 0 ≤ u m) :
-    Summable fun p : ℤ × ℤ ↦ if p.1 = p.2 + 1 ∨ p.2 = p.1 + 1 then u p.1 else 0 := by
-  have h (k : ℤ) : Summable fun p : ℤ × ℤ ↦ if p.2 = p.1 + k then u p.1 else 0 := by
-    have hinj : Function.Injective fun m : ℤ ↦ (m, m + k) := fun m n h ↦ congrArg Prod.fst h
-    refine (hinj.summable_iff fun p hp ↦ ite_eq_right fun h ↦ hp ⟨p.1, Prod.ext rfl h.symm⟩).1 ?_
-    simpa [Function.comp_def] using hu
-  refine .of_nonneg_of_le (fun p ↦ ?_) (fun p ↦ ?_) ((h 1).add (h (-1)))
-  · split_ifs
-    · exact hu₀ _
-    · rfl
-  · by_cases h₁ : p.2 = p.1 + 1
-    · have : ¬p.2 = p.1 + -1 := by omega
-      simp [h₁]
-    · by_cases h₂ : p.2 = p.1 + -1
-      · have : p.1 = p.2 + 1 := by omega
-        simp [h₂]
-      · have : ¬p.1 = p.2 + 1 := by omega
-        simp [h₁, h₂, this]
-
 /-- Locally uniformly in `a`, the distances `‖a - 4m²‖` grow at least like `m² + 1`. The integers
 `m` with `4m² = a₀` are left out. -/
 private theorem exists_eventually_mul_le_norm_sub (a₀ : ℂ) : ∃ c : ℝ, 0 < c ∧
     ∀ᶠ a in 𝓝 a₀, ∀ m : ℤ, a₀ ≠ 4 * (m : ℂ) ^ 2 →
       c * ((m : ℝ) ^ 2 + 1) ≤ ‖a - 4 * (m : ℂ) ^ 2‖ := by
   have hnorm (m : ℤ) : ‖4 * (m : ℂ) ^ 2‖ = 4 * (m : ℝ) ^ 2 := by simp
-  -- At `a₀` itself: the bound with constant `1` holds for large `m`, so only finitely many remain.
-  obtain ⟨c, hc, hcm⟩ : ∃ c : ℝ, 0 < c ∧ ∀ m : ℤ, a₀ ≠ 4 * (m : ℂ) ^ 2 →
+  have hO : (fun m : ℤ ↦ (m : ℝ) ^ 2 + 1) =O[cofinite] (fun m ↦ a₀ - 4 * (m : ℂ) ^ 2) := by
+    refine Asymptotics.isBigO_iff.2 ⟨1, ?_⟩
+    have ht := tendsto_norm_comp_cofinite_atTop_of_isClosedEmbedding Int.isClosedEmbedding_coe_real
+    filter_upwards [ht.eventually (eventually_ge_atTop (‖a₀‖ + 1))] with m hm
+    have h1 := norm_sub_norm_le (4 * (m : ℂ) ^ 2) a₀
+    rw [hnorm, norm_sub_rev] at h1
+    rw [Function.comp_apply, Real.norm_eq_abs] at hm
+    rw [Real.norm_of_nonneg (by positivity), one_mul]
+    nlinarith [sq_abs (m : ℝ), norm_nonneg a₀]
+  obtain ⟨B, hB, hbound⟩ := Asymptotics.bound_of_isBigO_cofinite hO
+  let c := B⁻¹
+  have hc : 0 < c := by positivity
+  have hcm (m : ℤ) (hm : a₀ ≠ 4 * (m : ℂ) ^ 2) :
       c * ((m : ℝ) ^ 2 + 1) ≤ ‖a₀ - 4 * (m : ℂ) ^ 2‖ := by
-    have hfin : {m : ℤ | (m : ℝ) ^ 2 < ‖a₀‖ + 1}.Finite := by
-      refine (Set.finite_Icc (-⌈‖a₀‖ + 1⌉) ⌈‖a₀‖ + 1⌉).subset fun m hm ↦ abs_le.1 ?_
-      have h1 : ((|m| : ℤ) : ℝ) ≤ (m : ℝ) ^ 2 := by
-        exact_mod_cast (Int.le_self_sq |m|).trans_eq (sq_abs m)
-      exact_mod_cast h1.trans (hm.le.trans (Int.le_ceil _))
-    obtain ⟨B, hB⟩ := (hfin.image fun m : ℤ ↦ ((m : ℝ) ^ 2 + 1) / ‖a₀ - 4 * (m : ℂ) ^ 2‖).bddAbove
-    refine ⟨(max 1 B)⁻¹, by positivity, fun m hm ↦ ?_⟩
-    have hpos : 0 < ‖a₀ - 4 * (m : ℂ) ^ 2‖ := norm_pos_iff.2 (sub_ne_zero.2 hm)
-    rw [inv_mul_le_iff₀ (by positivity)]
-    by_cases hlt : (m : ℝ) ^ 2 < ‖a₀‖ + 1
-    · exact (div_le_iff₀ hpos).1 ((hB ⟨m, hlt, rfl⟩).trans (le_max_right _ _))
-    · have h1 := norm_sub_norm_le (4 * (m : ℂ) ^ 2) a₀
-      rw [hnorm, norm_sub_rev] at h1
-      refine le_trans ?_ (le_mul_of_one_le_left hpos.le (le_max_left 1 B))
-      nlinarith [norm_nonneg a₀]
+    rw [show c = B⁻¹ from rfl, inv_mul_le_iff₀ hB]
+    simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ (m : ℝ) ^ 2 + 1)] using
+      hbound (x := m) (sub_ne_zero.2 hm)
   refine ⟨c / 2, half_pos hc, ?_⟩
   filter_upwards [Metric.ball_mem_nhds a₀ (half_pos hc)] with a ha m hm
   have h1 := norm_sub_le_norm_sub_add_norm_sub a₀ a (4 * (m : ℂ) ^ 2)
   rw [Metric.mem_ball, dist_comm, dist_eq_norm] at ha
   nlinarith [hcm m hm, sq_nonneg (m : ℝ)]
 
-/-- The bounds of the entries are summable. -/
-private theorem summable_div_sq_add_one (C : ℝ) :
-    Summable fun m : ℤ ↦ C / ((m : ℝ) ^ 2 + 1) := by
-  have h : Summable fun m : ℤ ↦ 1 / ((m : ℝ) ^ 2 + 1) :=
-    (Real.summable_one_div_int_pow.2 one_lt_two).of_norm_bounded_eventually <|
-      eventually_cofinite.2 <| (Set.finite_singleton 0).subset fun m hm ↦ by
-        by_contra h0
-        have : (0 : ℝ) < (m : ℝ) ^ 2 := by
-          have : (m : ℝ) ≠ 0 := by exact_mod_cast h0
-          positivity
-        refine hm ?_
-        rw [Real.norm_of_nonneg (by positivity)]
-        exact one_div_le_one_div_of_le this (by linarith)
-  simpa [div_eq_mul_inv] using h.mul_left C
-
 /-! ### Clearing the poles -/
 
-/-- The matrix `B'` for which `1 + B'` is `1 + mathieuHillMatrix a q` with every row `m ∈ S`
-multiplied by `a - 4m²`. -/
+/-- Away from the selected poles, `1 + clearedHillMatrix S a q` scales each row `m ∈ S` of
+`1 + mathieuHillMatrix a q` by `a - 4m²`. At a selected pole the row is defined by holomorphic
+extension, with adjacent entries `-q` even when the scaling factor vanishes. -/
 private def clearedHillMatrix (S : Finset ℤ) (a q : ℂ) : Matrix ℤ ℤ ℂ :=
   of fun m n ↦ (if m = n then (if m ∈ S then a - 4 * (m : ℂ) ^ 2 - 1 else 0) else 0) +
     if m = n + 1 ∨ n = m + 1 then -(if m ∈ S then q else q / (a - 4 * (m : ℂ) ^ 2)) else 0
@@ -200,15 +174,15 @@ private theorem exists_summable_forall_norm_clearedHillMatrix_le (S : Finset ℤ
       ‖clearedHillMatrix S a q m n‖ ≤ u (m, n) := by
   obtain ⟨c, hc, hca⟩ := exists_eventually_mul_le_norm_sub a₀
   let v : ℤ → ℝ := fun m ↦ (if m ∈ S then |Q| else 0) + |Q| / c / ((m : ℝ) ^ 2 + 1)
-  have hv₀ (m : ℤ) : 0 ≤ v m := by dsimp only [v]; split_ifs <;> positivity
-  have hv : Summable v :=
-    (summable_of_ne_finset_zero (s := S) fun m hm ↦ ite_eq_right hm).add
-      (summable_div_sq_add_one _)
+  have hv : Summable v := by
+    refine (summable_of_ne_finset_zero (s := S) fun m hm ↦ ite_eq_right hm).add ?_
+    simpa [Real.rpow_neg_one, div_eq_mul_inv] using
+      (summable_int_add_sq_add_sq_rpow_neg 0 1 (s := 1) (by norm_num)).mul_left (|Q| / c)
   let d : ℤ × ℤ → ℝ := fun p ↦
     if p.1 = p.2 ∧ p.1 ∈ S then ‖a₀ - 4 * (p.1 : ℂ) ^ 2 - 1‖ + 1 else 0
   have hd : Summable d := summable_of_ne_finset_zero (s := S ×ˢ S) fun p hp ↦
     ite_eq_right fun ⟨h₁, h₂⟩ ↦ hp (mem_product.2 ⟨h₂, h₁ ▸ h₂⟩)
-  refine ⟨_, hd.add (summable_ite_adjacent hv hv₀), ?_⟩
+  refine ⟨_, hd.add hv.ite_adjacent, ?_⟩
   filter_upwards [hca, Metric.ball_mem_nhds a₀ one_pos] with a ha hball q hq m n
   have hqQ : ‖q‖ ≤ |Q| := hq.trans (le_abs_self Q)
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
@@ -237,15 +211,47 @@ private theorem exists_summable_forall_norm_clearedHillMatrix_le (S : Finset ℤ
 private def clearedHillDet (S : Finset ℤ) (a q : ℂ) : ℂ :=
   ∑' s : Finset ℤ, (clearedHillMatrix S a q).principalMinor s
 
+/-- Only finitely many integers `m` satisfy `4m² = a`. -/
+private theorem finite_setOf_eq_four_mul_sq (a : ℂ) : {m : ℤ | a = 4 * (m : ℂ) ^ 2}.Finite := by
+  obtain h | ⟨m, hm⟩ := {m : ℤ | a = 4 * (m : ℂ) ^ 2}.eq_empty_or_nonempty
+  · simp [h]
+  refine (Set.toFinite {m, -m}).subset fun n hn ↦ sq_eq_sq_iff_eq_or_eq_neg.1 ?_
+  have h : (4 : ℂ) * (n : ℂ) ^ 2 = 4 * (m : ℂ) ^ 2 := hn.symm.trans hm
+  exact_mod_cast mul_left_cancel₀ (by norm_num : (4 : ℂ) ≠ 0) h
+
+/-- At fixed `a`, the entry norms admit a summable bound uniform for bounded `q`,
+even if a pole lies outside `S`. -/
+private theorem exists_summable_forall_norm_clearedHillMatrix_le_fixed (S : Finset ℤ)
+    (a : ℂ) (Q : ℝ) :
+    ∃ u : ℤ × ℤ → ℝ, Summable u ∧ ∀ q : ℂ, ‖q‖ ≤ Q → ∀ m n,
+      ‖clearedHillMatrix S a q m n‖ ≤ u (m, n) := by
+  let T := S ∪ (finite_setOf_eq_four_mul_sq a).toFinset
+  have hT (m : ℤ) : m ∈ T ↔ m ∈ S ∨ a = 4 * (m : ℂ) ^ 2 := by simp [T]
+  obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_clearedHillMatrix_le T
+    (a₀ := a) (fun m hm h ↦ hm ((hT m).2 (.inr h))) Q
+  refine ⟨u, hu, fun q hq m n ↦ le_trans ?_ (hle.self_of_nhds q hq m n)⟩
+  by_cases hm : m ∈ S
+  · simp [clearedHillMatrix, hT, hm]
+  by_cases he : a = 4 * (m : ℂ) ^ 2
+  · simp [clearedHillMatrix, hm, ← he]
+  · simp [clearedHillMatrix, hT, hm, he]
+
+private theorem summable_norm_clearedHillMatrix (S : Finset ℤ) (a q : ℂ) :
+    Summable fun p : ℤ × ℤ ↦ ‖clearedHillMatrix S a q p.1 p.2‖ := by
+  obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_clearedHillMatrix_le_fixed S a ‖q‖
+  exact .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun p ↦ hle q le_rfl p.1 p.2) hu
+
+/-- The entries of the Hill matrix are absolutely summable, including at the poles. -/
+theorem summable_norm_mathieuHillMatrix (a q : ℂ) :
+    Summable fun p : ℤ × ℤ ↦ ‖mathieuHillMatrix a q p.1 p.2‖ := by
+  simpa only [clearedHillMatrix_empty] using summable_norm_clearedHillMatrix ∅ a q
+
 /-- The determinants of `1 + clearedHillMatrix S a q` on `[-N, N]²` converge. -/
-private theorem tendsto_det_clearedHillMatrix (S : Finset ℤ) {a : ℂ}
-    (ha : ∀ m : ℤ, m ∉ S → a ≠ 4 * (m : ℂ) ^ 2) (q : ℂ) :
+private theorem tendsto_det_clearedHillMatrix (S : Finset ℤ) (a q : ℂ) :
     Tendsto (fun N : ℕ ↦ det (1 + (clearedHillMatrix S a q).submatrix
       (Subtype.val : Icc (-(N : ℤ)) N → ℤ) Subtype.val)) atTop (𝓝 (clearedHillDet S a q)) := by
-  obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_clearedHillMatrix_le S ha ‖q‖
-  exact (tendsto_det_one_add_submatrix_of_summable_norm _ (.of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) (fun p ↦ hle.self_of_nhds q le_rfl p.1 p.2) hu)).comp
-      Finset.tendsto_Icc_neg
+  exact (tendsto_det_one_add_submatrix_of_summable_norm _
+    (summable_norm_clearedHillMatrix S a q)).comp Finset.tendsto_Icc_neg
 
 /-- The complement of the points `4m²` with `m ∉ S` is open. -/
 private theorem isOpen_setOf_forall_notMem_ne (S : Finset ℤ) :
@@ -256,6 +262,11 @@ private theorem isOpen_setOf_forall_notMem_ne (S : Finset ℤ) :
   have := ha m (ha₀ m hm)
   rw [h, sub_self, norm_zero] at this
   exact absurd this (not_le.2 (by positivity))
+
+/-- The nonresonant domain of Hill's determinant is open. -/
+theorem isOpen_setOf_forall_ne_four_mul_sq :
+    IsOpen {a : ℂ | ∀ m : ℤ, a ≠ 4 * (m : ℂ) ^ 2} := by
+  simpa using isOpen_setOf_forall_notMem_ne ∅
 
 /-- `clearedHillDet S a q` is holomorphic in `a` off the points `4m²` with `m ∉ S`. -/
 private theorem differentiableOn_clearedHillDet (S : Finset ℤ) (q : ℂ) :
@@ -273,13 +284,13 @@ private theorem differentiableOn_clearedHillDet (S : Finset ℤ) (q : ℂ) :
   · obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_clearedHillMatrix_le S ha₀ ‖q‖
     exact ⟨u, hu, hle.mono fun a ha ↦ ha q le_rfl⟩
 
-/-- Multiplying the rows `m ∈ S` by `a - 4m²` multiplies the infinite determinant by the product
-of these factors. -/
+/-- When all selected factors are nonzero, clearing the rows in `S` multiplies the infinite
+determinant by their product. -/
 private theorem clearedHillDet_eq_prod_mul (S : Finset ℤ) {a : ℂ}
-    (ha : ∀ m : ℤ, a ≠ 4 * (m : ℂ) ^ 2) (q : ℂ) :
+    (ha : ∀ m ∈ S, a ≠ 4 * (m : ℂ) ^ 2) (q : ℂ) :
     clearedHillDet S a q = (∏ m ∈ S, (a - 4 * (m : ℂ) ^ 2)) * mathieuInfiniteHillDet a q := by
-  have h₀ := tendsto_det_clearedHillMatrix ∅ (fun m _ ↦ ha m) q
-  refine tendsto_nhds_unique (tendsto_det_clearedHillMatrix S (fun m _ ↦ ha m) q) ?_
+  have h₀ := tendsto_det_clearedHillMatrix ∅ a q
+  refine tendsto_nhds_unique (tendsto_det_clearedHillMatrix S a q) ?_
   have hD : clearedHillDet ∅ a q = mathieuInfiniteHillDet a q := by
     simp only [clearedHillDet, clearedHillMatrix_empty, mathieuInfiniteHillDet]
   rw [← hD]
@@ -292,44 +303,21 @@ private theorem clearedHillDet_eq_prod_mul (S : Finset ℤ) {a : ℂ}
   rw [hprod, ← det_mul_column]
   congr 1
   ext m n
-  have hm := sub_ne_zero.2 (ha m)
   simp only [of_apply, Matrix.add_apply, submatrix_apply, Matrix.one_apply, clearedHillMatrix,
     notMem_empty, ite_false, ← Subtype.ext_iff]
-  split_ifs <;> field_simp <;> ring
+  by_cases h : (m : ℤ) ∈ S
+  · have hm := sub_ne_zero.2 (ha m h)
+    split_ifs <;> field_simp <;> ring
+  · simp [h]
 
 /-! ### Convergence, holomorphy and meromorphy -/
-
-/-- Only finitely many integers `m` satisfy `4m² = a`. -/
-private theorem finite_setOf_eq_four_mul_sq (a : ℂ) : {m : ℤ | a = 4 * (m : ℂ) ^ 2}.Finite := by
-  obtain h | ⟨m, hm⟩ := {m : ℤ | a = 4 * (m : ℂ) ^ 2}.eq_empty_or_nonempty
-  · simp [h]
-  refine (Set.toFinite {m, -m}).subset fun n hn ↦ sq_eq_sq_iff_eq_or_eq_neg.1 ?_
-  have h : (4 : ℂ) * (n : ℂ) ^ 2 = 4 * (m : ℂ) ^ 2 := hn.symm.trans hm
-  exact_mod_cast mul_left_cancel₀ (by norm_num : (4 : ℂ) ≠ 0) h
-
-/-- For every `a`, the entries of `mathieuHillMatrix a q` are bounded, for `q` in a bounded set, by
-a summable family. -/
-private theorem exists_summable_forall_norm_mathieuHillMatrix_le (a : ℂ) (Q : ℝ) :
-    ∃ u : ℤ × ℤ → ℝ, Summable u ∧ ∀ q : ℂ, ‖q‖ ≤ Q → ∀ m n,
-      ‖mathieuHillMatrix a q m n‖ ≤ u (m, n) := by
-  set S := (finite_setOf_eq_four_mul_sq a).toFinset
-  have hS (m : ℤ) : m ∈ S ↔ a = 4 * (m : ℂ) ^ 2 := by simp [S]
-  obtain ⟨u, hu, hle⟩ :=
-    exists_summable_forall_norm_clearedHillMatrix_le S (fun m hm ↦ mt (hS m).2 hm) Q
-  refine ⟨u, hu, fun q hq m n ↦ le_trans ?_ (hle.self_of_nhds q hq m n)⟩
-  by_cases hm : m ∈ S
-  · -- The rows with a pole at `a` vanish, since `q / 0 = 0`.
-    simp [mathieuHillMatrix_apply, ← (hS m).1 hm]
-  · simp [mathieuHillMatrix_apply, clearedHillMatrix, hm]
 
 /-- **Convergence of Hill's determinant**: for all `a` and `q` the truncated determinants converge
 to `mathieuInfiniteHillDet a q`. -/
 theorem tendsto_mathieuHillDet_mathieuInfiniteHillDet (a q : ℂ) :
     Tendsto (mathieuHillDet a q) atTop (𝓝 (mathieuInfiniteHillDet a q)) := by
-  obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_mathieuHillMatrix_le a ‖q‖
-  simp only [funext (mathieuHillDet_eq_det_one_add_submatrix a q)]
-  exact (tendsto_det_one_add_submatrix_of_summable_norm _ (.of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) (fun p ↦ hle q le_rfl p.1 p.2) hu)).comp Finset.tendsto_Icc_neg
+  simpa only [funext (mathieuHillDet_eq_det_one_add_submatrix a q), clearedHillMatrix_empty,
+    clearedHillDet, mathieuInfiniteHillDet_def] using tendsto_det_clearedHillMatrix ∅ a q
 
 /-- Hill's determinant `D(a, q)` is holomorphic in `a` off the points `4m²`, `m ∈ ℤ`. -/
 theorem differentiableOn_mathieuInfiniteHillDet (q : ℂ) :
@@ -352,13 +340,11 @@ theorem meromorphic_mathieuInfiniteHillDet (q : ℂ) :
   have hP : MeromorphicAt (fun a : ℂ ↦ ∏ m ∈ S, (a - 4 * (m : ℂ) ^ 2)) a₀ := by
     fun_prop
   refine (hP.inv.mul hD).congr ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hopen] with a ha haS
-  have hne (m : ℤ) : a ≠ 4 * (m : ℂ) ^ 2 := by
-    by_cases hm : m ∈ S
-    · exact fun h ↦ ha (h.trans (hfin.mem_toFinset.1 hm).symm)
-    · exact haS m hm
+  filter_upwards [self_mem_nhdsWithin] with a ha
+  have hne (m : ℤ) (hm : m ∈ S) : a ≠ 4 * (m : ℂ) ^ 2 :=
+    fun h ↦ ha (h.trans (hfin.mem_toFinset.1 hm).symm)
   have hprod : ∏ m ∈ S, (a - 4 * (m : ℂ) ^ 2) ≠ 0 :=
-    prod_ne_zero_iff.2 fun m _ ↦ sub_ne_zero.2 (hne m)
+    prod_ne_zero_iff.2 fun m hm ↦ sub_ne_zero.2 (hne m hm)
   simp [clearedHillDet_eq_prod_mul S hne q, hprod]
 
 /-- Hill's determinant `D(a, q)` is entire in `q`, for every `a`. -/
@@ -368,7 +354,9 @@ theorem differentiable_mathieuInfiniteHillDet_right (a : ℂ) :
     (fun m n ↦ ?_) fun q₀ _ ↦ ?_)
   · simp only [mathieuHillMatrix_apply]
     split_ifs <;> fun_prop
-  · obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_mathieuHillMatrix_le a (‖q₀‖ + 1)
+  · obtain ⟨u, hu, hle⟩ :=
+      exists_summable_forall_norm_clearedHillMatrix_le_fixed ∅ a (‖q₀‖ + 1)
+    simp only [clearedHillMatrix_empty] at hle
     refine ⟨u, hu, ?_⟩
     filter_upwards [continuous_norm.continuousAt.eventually_lt continuousAt_const
       (lt_add_one ‖q₀‖)] with q hq using hle q hq.le

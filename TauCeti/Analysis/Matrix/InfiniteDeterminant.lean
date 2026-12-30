@@ -39,8 +39,6 @@ by the same bound.
 
 ## Main results
 
-* `Matrix.norm_principalMinor_le_prod_of_nonempty`: Hadamard's bound of a nonempty principal minor
-  by a product of bounds of the row sums.
 * `Matrix.summable_principalMinor_of_summable_norm`: the principal minors of a matrix with
   absolutely summable entries form a summable family.
 * `Matrix.det_one_add_submatrix_eq_sum_principalMinor`: for a finite set `S` of indices,
@@ -70,21 +68,6 @@ namespace Matrix
 
 variable {ι R : Type*} [DecidableEq ι]
 
-/-- **Hadamard's bound for principal minors.** If `r i` bounds the sums of the norms of finitely
-many entries in the row `i` of `A`, then a nonempty principal minor `A.principalMinor s` is at most
-`∏ i ∈ s, r i` in norm. -/
-theorem norm_principalMinor_le_prod_of_nonempty [SeminormedCommRing R] (A : Matrix ι ι R)
-    {r : ι → ℝ} (hr : ∀ i, ∀ t : Finset ι, ∑ j ∈ t, ‖A i j‖ ≤ r i) {s : Finset ι}
-    (hs : s.Nonempty) : ‖A.principalMinor s‖ ≤ ∏ i ∈ s, r i := by
-  have : Nonempty s := hs.to_subtype
-  rw [principalMinor_def]
-  refine (norm_det_le_prod_sum_norm_of_nonempty _).trans ?_
-  rw [← prod_coe_sort s r]
-  refine prod_le_prod₀ (fun i _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
-  simp only [submatrix_apply]
-  rw [sum_coe_sort s fun j ↦ ‖A i j‖]
-  exact hr i s
-
 /-- **Summability of principal minors.** Over a complete seminormed commutative ring, if the
 entries of a matrix `A` are absolutely summable, then its principal minors `A.principalMinor s`,
 indexed by the finite sets `s` of indices, form a summable family. -/
@@ -100,7 +83,7 @@ theorem summable_principalMinor_of_summable_norm [SeminormedCommRing R] [Complet
     eventually_cofinite.2 <| (Set.finite_singleton ∅).subset fun s hs ↦ ?_
   by_contra h
   exact hs (A.norm_principalMinor_le_prod_of_nonempty
-    (fun i t ↦ (hrow i).sum_le_tsum t fun _ _ ↦ norm_nonneg _) (ne_empty_iff_nonempty.1 h))
+    (fun i _ ↦ (hrow i).sum_le_tsum s fun _ _ ↦ norm_nonneg _) (ne_empty_iff_nonempty.1 h))
 
 /-- **Infinite determinants are holomorphic in parameters.** Let the entries of a matrix `A z` over
 a commutative Banach algebra depend holomorphically on `z` in an open set `U ⊆ ℂ`, and let them be
@@ -132,9 +115,9 @@ theorem differentiableOn_tsum_principalMinor [NormedCommRing R] [NormedAlgebra �
   · obtain rfl | hs := s.eq_empty_or_nonempty
     · simp
     · rw [ite_eq_right hs.ne_empty, add_zero]
-      exact (A w).norm_principalMinor_le_prod_of_nonempty (fun i t ↦
+      exact (A w).norm_principalMinor_le_prod_of_nonempty (fun i _ ↦
         (sum_le_sum fun j _ ↦ (hVsub hw).1 i j).trans
-          ((hrow i).sum_le_tsum t fun _ _ ↦ hu₀ _)) hs
+          ((hrow i).sum_le_tsum s fun _ _ ↦ hu₀ _)) hs
 
 /-- **Finite principal-minor expansion.** For a finite set `S` of indices, the determinant of
 `1 + A_S`, where `A_S` is the restriction of `A` to the rows and columns in `S`, is the sum of the
