@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.Pettis.InnerProduct
 import TauCeti.RepresentationTheory.Continuous.Unitary.Averaging
 
 /-!
@@ -83,7 +84,7 @@ theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
   have hcont : Continuous fun k ↦ (π.restrict K.subtype) k (π y v) := by
     simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul]
     exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y)
-  have hz := (hπ.restrict K.subtype).inner_pettisIntegral_orbit (μ := ν) hcont
+  have hz := ((hπ.restrict K.subtype).pettisIntegrable_orbit (μ := ν) hcont).inner_pettisIntegral
   have hzK := pettisIntegral_apply_mem_invariants ν (π.restrict K.subtype) (π y v)
   obtain ⟨c, hcavg⟩ := Submodule.mem_span_singleton.1 (hfix ▸ hzK)
   rw [← hcavg] at hz

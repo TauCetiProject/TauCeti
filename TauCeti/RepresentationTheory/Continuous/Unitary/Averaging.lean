@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.MeasureTheory.Integral.Pettis.Reflexive
 
@@ -21,7 +20,7 @@ without any separability assumption. Left invariant measures give fixed vectors.
 
 public section
 
-open InnerProductSpace MeasureTheory TauCeti
+open MeasureTheory TauCeti
 
 namespace ContRepresentation
 
@@ -50,10 +49,8 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G]
 /-- Every continuous unitary orbit is weakly integrable for a finite measure. -/
 theorem weaklyIntegrable_orbit (hπ : π.IsUnitary) (hc : Continuous fun g ↦ π g ξ) :
     WeaklyIntegrable 𝕜 (fun g ↦ π g ξ) μ := by
-  refine weaklyIntegrable_iff.2 fun f ↦ ?_
-  refine .of_bound (f.continuous.comp hc).measurable.aestronglyMeasurable (‖f‖ * ‖ξ‖)
-    (.of_forall fun g ↦ ?_)
-  simpa only [hπ.norm_map] using f.le_opNorm (π g ξ)
+  refine .of_bound (fun f ↦ (f.continuous.comp hc).measurable.aestronglyMeasurable) ‖ξ‖ ?_
+  exact .of_forall fun g ↦ (hπ.norm_map g ξ).le
 
 /-- In a Hilbert space the weak integral of a continuous unitary orbit is represented
 by a vector for every finite measure and all its restrictions. -/
@@ -61,13 +58,6 @@ theorem pettisIntegrable_orbit [CompleteSpace V] (hπ : π.IsUnitary)
     (hc : Continuous fun g ↦ π g ξ) : PettisIntegrable 𝕜 (fun g ↦ π g ξ) μ :=
   pettisIntegrable_of_surjective_inclusionInDoubleDual
     surjective_inclusionInDoubleDual_of_innerProductSpace (hπ.weaklyIntegrable_orbit hc)
-
-/-- Pairing the Pettis average of a continuous unitary orbit with a vector integrates
-the corresponding matrix coefficient. -/
-theorem inner_pettisIntegral_orbit [CompleteSpace V] (hπ : π.IsUnitary)
-    (hc : Continuous fun g ↦ π g ξ) (u : V) :
-    ⟪u, pettisIntegral 𝕜 μ (fun g ↦ π g ξ)⟫_𝕜 = ∫ g, ⟪u, π g ξ⟫_𝕜 ∂μ :=
-  (hπ.pettisIntegrable_orbit hc).strongDual_apply_pettisIntegral (innerSL 𝕜 u)
 
 end IsUnitary
 
