@@ -36,16 +36,16 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   {Z X Z' X' : P.FullSubcategory}
 
 /-- The ambient representative obtained by forgetting membership in the subcategory. -/
-def Extension.ambient (e : (E.fullSubcategory P hP).Extension Z X) :
+noncomputable def Extension.ambient (e : (E.fullSubcategory P hP).Extension Z X) :
     E.Extension Z.obj X.obj :=
-  ⟨e.obj.obj, e.f.hom, e.g.hom, by
-    simpa only [Functor.map_comp, Functor.map_zero] using congrArg P.ι.map e.zero,
-    e.conflation⟩
+  ⟨e.obj.obj, e.f.hom, e.g.hom, congrArg (fun f : X ⟶ Z ↦ f.hom) e.zero,
+    (fullSubcategory_conflation_iff hP _).mp e.conflation⟩
 
 /-- Yoneda equivalence between internal representatives can be checked in the ambient
 category, since the comparison of middle terms lifts by fullness. -/
 theorem Extension.ambient_rel_iff (e e' : (E.fullSubcategory P hP).Extension Z X) :
     (Extension.ambient hP e).Rel (Extension.ambient hP e') ↔ e.Rel e' := by
+  rw [Extension.rel_def, Extension.rel_def]
   constructor
   · rintro ⟨φ, h₁, h₂⟩
     exact ⟨ObjectProperty.homMk φ, P.hom_ext h₁, P.hom_ext h₂⟩
@@ -55,14 +55,15 @@ theorem Extension.ambient_rel_iff (e e' : (E.fullSubcategory P hP).Extension Z X
 namespace Ext1
 
 /-- The comparison from internal to ambient Yoneda classes. -/
-def ambient (ξ : (E.fullSubcategory P hP).Ext1 Z X) : E.Ext1 Z.obj X.obj :=
+noncomputable def ambient (ξ : (E.fullSubcategory P hP).Ext1 Z X) : E.Ext1 Z.obj X.obj :=
   lift (fun e ↦ mk (Extension.ambient hP e))
     (fun e e' h ↦ (mk_eq_mk_iff _ _).mpr ((Extension.ambient_rel_iff hP e e').mpr h)) ξ
 
 /-- The comparison on representatives forgets membership of the middle term. -/
 @[simp]
 theorem ambient_mk (e : (E.fullSubcategory P hP).Extension Z X) :
-    ambient hP (mk e) = mk (Extension.ambient hP e) := (rfl)
+    ambient hP (mk e) = mk (Extension.ambient hP e) := by
+  rw [ambient, lift_mk]
 
 /-- Every ambient class has a unique internal class with the given endpoints. -/
 theorem ambient_bijective (Z X : P.FullSubcategory) :
@@ -82,8 +83,9 @@ theorem ambient_bijective (Z X : P.FullSubcategory) :
       let i : X ⟶ M := ObjectProperty.homMk e.f
       let p : M ⟶ Z := ObjectProperty.homMk e.g
       have hip : i ≫ p = 0 := P.hom_ext e.zero
-      let a : (E.fullSubcategory P hP).Extension Z X := ⟨M, i, p, hip, e.conflation⟩
-      exact ⟨mk a, rfl⟩
+      let a : (E.fullSubcategory P hP).Extension Z X :=
+        ⟨M, i, p, hip, (fullSubcategory_conflation_iff hP _).mpr e.conflation⟩
+      exact ⟨mk a, ambient_mk hP a⟩
 
 /-- The comparison commutes with cobase change in the second variable. -/
 @[simp]
@@ -111,7 +113,8 @@ theorem ambient_add (ξ η : (E.fullSubcategory P hP).Ext1 Z X) :
     ambient hP (ξ + η) = ambient hP ξ + ambient hP η := by
   obtain ⟨θ, rfl, rfl⟩ := exists_pushout_fst_eq_and_pushout_snd_eq ξ η
   simp only [← pushout_add, ambient_pushout]
-  exact congrArg (ambient hP θ).pushout (P.ι.map_add Limits.biprod.fst Limits.biprod.snd)
+  exact congrArg (ambient hP θ).pushout
+    (P.ι.map_add (f := Limits.biprod.fst) (g := Limits.biprod.snd))
 
 /-- Inclusion identifies the internal and ambient Yoneda groups in degree one. -/
 noncomputable def fullSubcategoryEquiv (Z X : P.FullSubcategory) :

@@ -58,10 +58,12 @@ theorem exists_isRelativeAlmostSplit_iff_not_isProjective
   constructor
   · rintro ⟨K, M, i, p, w, hs⟩ hx
     let E := (ExactStructure.abelian _).fullSubcategory P h
-    have hc : E.Conflation (ShortComplex.mk i p w) := hs.shortExact_map
-    obtain ⟨s, hs'⟩ := hx (E.isDeflation_g hc) (𝟙 X)
+    have hc : E.Conflation (ShortComplex.mk i p w) := by
+      rw [ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
+      exact hs.shortExact_map
+    obtain ⟨s, hs'⟩ := ExactStructure.isProjective_iff.mp hx (E.isDeflation_g hc) (𝟙 X)
     exact hs.isRightAlmostSplit_g.not_isSplitEpi (IsSplitEpi.mk' ⟨s, hs'⟩)
-  · haveI : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
+  · have : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
     intro hn
     obtain ⟨Y, he⟩ := not_forall.mp
       (mt (ExactStructure.isProjective_fullSubcategory_iff.{_, _, v} h X).mpr hn)
@@ -87,10 +89,12 @@ theorem exists_isRelativeAlmostSplit_iff_not_isInjective
   constructor
   · rintro ⟨M, K, i, p, w, hs⟩ hx
     let E := (ExactStructure.abelian _).fullSubcategory P h
-    have hc : E.Conflation (ShortComplex.mk i p w) := hs.shortExact_map
-    obtain ⟨s, hs'⟩ := hx (E.isInflation_f hc) (𝟙 X)
+    have hc : E.Conflation (ShortComplex.mk i p w) := by
+      rw [ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
+      exact hs.shortExact_map
+    obtain ⟨s, hs'⟩ := ExactStructure.isInjective_iff.mp hx (E.isInflation_f hc) (𝟙 X)
     exact hs.isLeftAlmostSplit_f.not_isSplitMono (IsSplitMono.mk' ⟨s, hs'⟩)
-  · haveI : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
+  · have : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
     intro hn
     obtain ⟨Y, he⟩ := not_forall.mp
       (mt (ExactStructure.isInjective_fullSubcategory_iff.{_, _, v} h X).mpr hn)
