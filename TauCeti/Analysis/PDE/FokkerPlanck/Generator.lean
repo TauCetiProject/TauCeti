@@ -47,8 +47,10 @@ The identities hold whether or not `e^{-Φ}` is integrable: otherwise `μ_Φ` is
 
 ## Main results
 
-* `TauCeti.gibbsGenerator_add`, `TauCeti.gibbsGenerator_const_smul`,
-  `TauCeti.gibbsGenerator_add_const`: linearity, and constants are invisible.
+* `TauCeti.gibbsGenerator_add`, `TauCeti.gibbsGenerator_sub`, `TauCeti.gibbsGenerator_neg`,
+  `TauCeti.gibbsGenerator_const_smul`: linearity.
+* `TauCeti.gibbsGenerator_const`, `TauCeti.gibbsGenerator_add_const`,
+  `TauCeti.gibbsGenerator_sub_const`: constants are invisible.
 * `ContDiff.gibbsGenerator`, `HasCompactSupport.gibbsGenerator`: regularity and support.
 * `TauCeti.integral_mul_gibbsGenerator`: the Dirichlet form of `T` in `L²(μ_Φ)`.
 * `TauCeti.integral_gibbsGenerator_sq`: the Bochner identity.
@@ -94,6 +96,26 @@ theorem gibbsGenerator_add_const (Φ v : E → ℝ) (a : ℝ) :
     simp only [laplacian_eq_traceL, hD]
   simp only [gibbsGenerator_def, hΔ, gradient_add_const]
 
+/-- The generator of a Gibbs law does not see constants subtracted from the function. -/
+@[simp]
+theorem gibbsGenerator_sub_const (Φ v : E → ℝ) (a : ℝ) :
+    gibbsGenerator Φ (fun y ↦ v y - a) = gibbsGenerator Φ v := by
+  simpa only [sub_eq_add_neg] using gibbsGenerator_add_const Φ v (-a)
+
+/-- The generator of a Gibbs law vanishes on constants. -/
+@[simp]
+theorem gibbsGenerator_const (Φ : E → ℝ) (a : ℝ) : gibbsGenerator Φ (fun _ ↦ a) = 0 := by
+  ext x
+  simp only [gibbsGenerator_def, laplacian_const, (hasGradientAt_const x a).gradient,
+    inner_zero_right, Pi.zero_apply, sub_zero]
+
+/-- The generator of a Gibbs law commutes with negation. -/
+@[simp]
+theorem gibbsGenerator_neg (Φ v : E → ℝ) : gibbsGenerator Φ (-v) = -gibbsGenerator Φ v := by
+  ext x
+  simp only [gibbsGenerator_def, laplacian_neg, gradient_neg, inner_neg_right, Pi.neg_apply]
+  ring
+
 /-- The generator of a Gibbs law is additive at `x` on functions of class `C²` at `x`. -/
 theorem gibbsGenerator_add {Φ v w : E → ℝ} {x : E} (hv : ContDiffAt ℝ 2 v x)
     (hw : ContDiffAt ℝ 2 w x) :
@@ -101,6 +123,15 @@ theorem gibbsGenerator_add {Φ v w : E → ℝ} {x : E} (hv : ContDiffAt ℝ 2 v
   rw [gibbsGenerator_def, gibbsGenerator_def, gibbsGenerator_def, hv.laplacian_add hw,
     gradient_add (hv.differentiableAt two_ne_zero) (hw.differentiableAt two_ne_zero),
     inner_add_right]
+  ring
+
+/-- The generator of a Gibbs law is subtractive at `x` on functions of class `C²` at `x`. -/
+theorem gibbsGenerator_sub {Φ v w : E → ℝ} {x : E} (hv : ContDiffAt ℝ 2 v x)
+    (hw : ContDiffAt ℝ 2 w x) :
+    gibbsGenerator Φ (v - w) x = gibbsGenerator Φ v x - gibbsGenerator Φ w x := by
+  rw [gibbsGenerator_def, gibbsGenerator_def, gibbsGenerator_def, hv.laplacian_sub hw,
+    gradient_sub (hv.differentiableAt two_ne_zero) (hw.differentiableAt two_ne_zero),
+    inner_sub_right]
   ring
 
 /-- The generator of a Gibbs law commutes with multiplication by a constant. -/
@@ -151,20 +182,6 @@ private theorem fderiv_gibbsGenerator_apply {Φ u : E → ℝ} (hΦ : ContDiff �
 
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
-/-- The density `e^{-Φ} / Z` of the Gibbs law is `C¹` for `Φ` of class `C¹`, with derivative
-`-(e^{-Φ} / Z) DΦ`. -/
-private theorem hasFDerivAt_gibbsDensity {Φ : E → ℝ} (hΦ : ContDiff ℝ 1 Φ) (x : E) :
-    HasFDerivAt (fun y ↦ Real.exp (-Φ y) / ∫ z, Real.exp (-Φ z))
-      (-(Real.exp (-Φ x) / ∫ z, Real.exp (-Φ z)) • fderiv ℝ Φ x) x := by
-  have h := HasFDerivAt.mul_const ((hΦ.differentiable one_ne_zero x).hasFDerivAt.neg.exp)
-    (∫ z, Real.exp (-Φ z))⁻¹
-  convert h using 1
-  · simp only [div_eq_mul_inv, Pi.neg_apply]
-  · ext h
-    simp only [smul_apply, neg_apply, smul_eq_mul, Pi.neg_apply]
-    ring
-
 /-- **The Dirichlet form of the generator of a Gibbs law.** Let `Φ` be of class `C¹`, `v` of class
 `C²` with compact support, and `w` of class `C¹` near the support of `v`. Then
 `∫ w (Δ v - ⟪∇Φ, ∇v⟫) dμ_Φ = -∫ ⟪∇w, ∇v⟫ dμ_Φ`. In particular the generator is symmetric and
@@ -178,7 +195,8 @@ theorem integral_mul_gibbsGenerator {Φ v w : E → ℝ} (hΦ : ContDiff ℝ 1 �
     (fun x _ ↦ hρd.contDiffAt) hw hv hvc
   -- The gradient of the density is `-ρ ∇Φ`, so the integrand on the right is `ρ w T v`.
   have hgrad (x : E) : ⟪∇ ρ x, ∇ v x⟫ = -(ρ x * ⟪∇ Φ x, ∇ v x⟫) := by
-    rw [inner_gradient_left, (hasFDerivAt_gibbsDensity hΦ x).fderiv, smul_apply,
+    rw [inner_gradient_left,
+      (hasFDerivAt_gibbsDensity (hΦ.differentiable one_ne_zero x)).fderiv, smul_apply,
       ← inner_gradient_left, smul_eq_mul, neg_mul]
   simp only [integral_gibbsMeasure, smul_eq_mul]
   rw [h, neg_neg]
@@ -206,7 +224,7 @@ theorem integral_norm_gradient_sq_mul_sq_eq {Φ w : E → ℝ} (hΦ : ContDiff �
   -- Pointwise, `⟪∇Φ, ∇q⟫ = ρ (2 w ⟪∇Φ, ∇w⟫ - ‖∇Φ‖² w²)`.
   have hpt (x : E) : ⟪∇ Φ x, ∇ q x⟫ =
       ρ x * (2 * w x * ⟪∇ Φ x, ∇ w x⟫) - ρ x * (‖∇ Φ x‖ ^ 2 * w x ^ 2) := by
-    have hd : HasFDerivAt q _ x := (hasFDerivAt_gibbsDensity hΦ1 x).mul
+    have hd : HasFDerivAt q _ x := (hasFDerivAt_gibbsDensity (hΦ1.differentiable one_ne_zero x)).mul
       (((hw.differentiable one_ne_zero) x).hasFDerivAt.pow 2)
     rw [real_inner_comm, inner_gradient_left, hd.fderiv]
     simp only [add_apply, smul_apply, smul_eq_mul, ← inner_gradient_left,
