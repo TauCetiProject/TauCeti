@@ -22,7 +22,8 @@ effective: the vectors `x` of `S ⊗ P_Λ` with `g (x ⊗ 1) = 1 ⊗ x` form a p
 The conditions which define a chain of modules of type `𝓛` descend as well: if `S` is faithfully
 flat over `R` and `S ⊗ P` is a chain, then so is `P`, if the lattices are finitely presented over
 `O`, for instance if `O` is noetherian. This uses that being locally isomorphic descends for
-representations of a monoid by finitely many operators up to linear combinations. Here the operators come from `O_B`, which is finite over `O`.
+representations of a monoid by finitely many operators up to linear combinations. Here the
+operators come from `O_B`, which is finite over `O`.
 
 ## Main definitions
 
@@ -356,9 +357,10 @@ private def quotientₛₗ (P : PeriodicSystem.{u, w} D R) {Λ' Λ : D.Lattice} 
 /-- **The local conditions on a chain of modules descend along faithfully flat algebras**: if
 `S ⊗ P` is locally standard for a faithfully flat `R`-algebra `S`, then so is `P`. The lattices are
 assumed to be finitely presented over `O`. -/
-theorem IsLocallyStandard.of_baseChange [∀ Λ : D.Lattice, Module.FinitePresentation O Λ.toSubmodule]
-    (S : Type v) [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S]
-    [Module.FaithfullyFlat R S] (hP : (P.baseChange S).IsLocallyStandard) : P.IsLocallyStandard := by
+theorem IsLocallyStandard.of_baseChange
+    [∀ Λ : D.Lattice, Module.FinitePresentation O Λ.toSubmodule] (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] [Module.FaithfullyFlat R S]
+    (hP : (P.baseChange S).IsLocallyStandard) : P.IsLocallyStandard := by
   -- The representations of `P.baseChange S` are the base changes of those of `P`
   -- (`baseChange_rep`), and `repₛₗ` and `quotientₛₗ` are `rep` and `quotient` as functions. Both
   -- hold by definition.

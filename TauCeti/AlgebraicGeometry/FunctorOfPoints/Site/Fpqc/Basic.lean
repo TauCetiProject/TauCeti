@@ -240,7 +240,10 @@ theorem coversTop_fpqcTopology_of_faithfullyFlat (S : CommAlgCat.{u} R)
   · rw [Sieve.generate_le_iff]
     rintro _ _ ⟨⟩
     exact ⟨(), ⟨(CommAlgCat.ofHom Algebra.TensorProduct.includeRight).op⟩⟩
-  · exact (RingHom.faithfullyFlat_algebraMap_iff (R := X.unop) (S := X.unop ⊗[R] S)).2 inferInstance
+  · -- The algebra structure of `X ⊗ S` over `X` is given by `includeLeft`, by definition.
+    have hf : f.hom.toRingHom = algebraMap X.unop (X.unop ⊗[R] S) := rfl
+    rw [hf, RingHom.faithfullyFlat_algebraMap_iff]
+    infer_instance
 
 /-- The Zariski topology on affine test objects is coarser than the fpqc topology. -/
 theorem zariskiTopology_le_fpqcTopology : zariskiTopology R ≤ fpqcTopology R := by

@@ -28,6 +28,10 @@ extensions of scalars of an `R`-module `M` to `C` through `A` and through `B` ag
 * `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm_tmul`: it sends `c ⊗ (a ⊗ m)` to
   `(a • c) ⊗ (1 ⊗ m)`, and `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm_symm`: its
   inverse is the same isomorphism with `A` and `B` exchanged.
+* `LinearEquiv.baseChangeBaseChangeComm`: an isomorphism `B ⊗ M ≃ B ⊗ N`, extended to `C`, as an
+  isomorphism `C ⊗[A] (A ⊗[R] M) ≃ C ⊗[A] (A ⊗[R] N)`.
+* `LinearEquiv.baseChangeBaseChangeComm_comp_mem_span`: if composition with an isomorphism over `B`
+  maps a space of linear maps into the span of another one, the same holds for this extension.
 
 The associator can be linear over an algebra acting on the first factor.
 
@@ -114,3 +118,83 @@ theorem baseChangeBaseChangeComm_symm :
 end AlgebraTensorModule
 
 end TensorProduct
+
+namespace LinearEquiv
+
+open TensorProduct
+
+variable {R B M N : Type*} (A C : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [CommSemiring B] [Algebra R B] [CommSemiring C] [Algebra R C] [Algebra A C] [IsScalarTower R A C]
+  [Algebra B C] [IsScalarTower R B C] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- The extension to `C` of a `B`-linear isomorphism `φ : B ⊗ M ≃ B ⊗ N`, as an isomorphism between
+the extensions of scalars of `A ⊗ M` and `A ⊗ N`. -/
+noncomputable def baseChangeBaseChangeComm (φ : B ⊗[R] M ≃ₗ[B] B ⊗[R] N) :
+    C ⊗[A] (A ⊗[R] M) ≃ₗ[C] C ⊗[A] (A ⊗[R] N) :=
+  AlgebraTensorModule.baseChangeBaseChangeComm R A B C M ≪≫ₗ φ.baseChange B C _ _ ≪≫ₗ
+    AlgebraTensorModule.baseChangeBaseChangeComm R B A C N
+
+/-- The extension of `φ` sends `c ⊗ (a ⊗ m)` to the element of `C ⊗[A] (A ⊗[R] N)` which corresponds
+to `(a • c) ⊗ φ (1 ⊗ m)`. -/
+@[simp]
+theorem baseChangeBaseChangeComm_tmul (φ : B ⊗[R] M ≃ₗ[B] B ⊗[R] N) (c : C) (a : A) (m : M) :
+    φ.baseChangeBaseChangeComm A C (c ⊗ₜ[A] (a ⊗ₜ[R] m)) =
+      AlgebraTensorModule.baseChangeBaseChangeComm R B A C N ((a • c) ⊗ₜ[B] φ (1 ⊗ₜ[R] m)) := by
+  simp [baseChangeBaseChangeComm]
+
+/-- The inverse of the extension of `φ` is the extension of the inverse of `φ`. -/
+@[simp]
+theorem baseChangeBaseChangeComm_symm (φ : B ⊗[R] M ≃ₗ[B] B ⊗[R] N) :
+    (φ.baseChangeBaseChangeComm A C).symm = φ.symm.baseChangeBaseChangeComm A C := by
+  refine LinearEquiv.ext fun x ↦ ?_
+  simp only [baseChangeBaseChangeComm, trans_symm,
+    AlgebraTensorModule.baseChangeBaseChangeComm_symm, baseChange_symm, trans_apply]
+
+/-- Let `U` and `U'` be spaces of linear maps from `P` to `M` and to `N`. If composition with
+`φ : B ⊗ M ≃ B ⊗ N` maps the extensions of scalars of the maps in `U` into the span over `B` of
+those of the maps in `U'`, then composition with the extension of `φ` to `C` maps the extensions of
+scalars of the maps in the span of `U` over `A` into the span over `C` of those of the maps in the
+span of `U'` over `A`. -/
+theorem baseChangeBaseChangeComm_comp_mem_span {P : Type*} [AddCommMonoid P] [Module R P]
+    {U : Set (P →ₗ[R] M)} {U' : Set (P →ₗ[R] N)} (φ : B ⊗[R] M ≃ₗ[B] B ⊗[R] N)
+    (h : ∀ u ∈ U, φ.toLinearMap ∘ₗ u.baseChange B ∈
+      Submodule.span B (LinearMap.baseChangeHom R B P N '' U'))
+    {u : A ⊗[R] P →ₗ[A] A ⊗[R] M}
+    (hu : u ∈ Submodule.span A (LinearMap.baseChangeHom R A P M '' U)) :
+    (φ.baseChangeBaseChangeComm A C).toLinearMap ∘ₗ u.baseChange C ∈
+      Submodule.span C (LinearMap.baseChangeHom A C (A ⊗[R] P) (A ⊗[R] N) ''
+        Submodule.span A (LinearMap.baseChangeHom R A P N '' U')) := by
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨u, hu, rfl⟩ := hu
+    have key : (φ.baseChangeBaseChangeComm A C).toLinearMap ∘ₗ (u.baseChange A).baseChange C =
+        (AlgebraTensorModule.baseChangeBaseChangeComm R B A C N).toLinearMap ∘ₗ
+          (φ.toLinearMap ∘ₗ u.baseChange B).baseChange C ∘ₗ
+            (AlgebraTensorModule.baseChangeBaseChangeComm R A B C P).toLinearMap := by
+      ext x
+      simp
+    rw [LinearMap.baseChangeHom_apply, key]
+    generalize φ.toLinearMap ∘ₗ u.baseChange B = x, h u hu = hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨u, hu, rfl⟩ := hx
+      refine Submodule.subset_span ⟨_, Submodule.subset_span ⟨u, hu, rfl⟩, ?_⟩
+      ext w
+      simp
+    | zero => simp
+    | add x y _ _ hx hy =>
+      rw [LinearMap.baseChange_add, LinearMap.add_comp, LinearMap.comp_add]
+      exact add_mem hx hy
+    | smul c x _ hx =>
+      rw [LinearMap.baseChange_smul, ← algebraMap_smul C c, LinearMap.smul_comp,
+        LinearMap.comp_smul]
+      exact Submodule.smul_mem _ _ hx
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [LinearMap.baseChange_add, LinearMap.comp_add]
+    exact add_mem hx hy
+  | smul c x _ hx =>
+    rw [LinearMap.baseChange_smul, LinearMap.comp_smul, ← algebraMap_smul C c]
+    exact Submodule.smul_mem _ _ hx
+
+end LinearEquiv

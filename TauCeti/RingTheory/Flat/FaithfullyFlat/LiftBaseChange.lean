@@ -114,15 +114,9 @@ theorem surjective_of_mem_span_image_baseChangeHom {S : Type*} [CommRing S] [Alg
     (Submodule.mem_compatibleMaps _ _).1 h Submodule.mem_top
   refine Submodule.span_le.2 ?_ hφ
   rintro _ ⟨v, hv, rfl⟩
-  refine (Submodule.mem_compatibleMaps _ _).2 fun x hx ↦ ?_
-  clear hx
-  rw [Submodule.mem_comap, baseChangeHom_apply]
-  induction x with
-  | add x y hx hy =>
-    rw [map_add]
-    exact add_mem hx hy
-  | tmul a m =>
-    obtain ⟨n, hn⟩ := hs v hv ⟨m, rfl⟩
-    exact ⟨a ⊗ₜ n, by rw [baseChange_tmul, baseChange_tmul, hn]⟩
+  have h : range (v.baseChange S) ≤ range (u.baseChange S) := by
+    rw [range_baseChange, range_baseChange]
+    exact Submodule.baseChange_mono S (hs v hv)
+  exact (Submodule.mem_compatibleMaps _ _).2 fun x _ ↦ h (mem_range_self _ x)
 
 end LinearMap

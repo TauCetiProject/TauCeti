@@ -195,78 +195,7 @@ end IsLocallyIsomorphic
 
 /-! ### Faithfully flat descent -/
 
-/-- The span over `A` of the extensions of scalars of the maps in `U`. -/
-private abbrev baseChangeSpan {R X Y : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
-    [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y] (U : Submodule R (X →ₗ[R] Y)) :
-    Submodule A (A ⊗[R] X →ₗ[A] A ⊗[R] Y) :=
-  Submodule.span A (LinearMap.baseChangeHom R A X Y '' (U : Set (X →ₗ[R] Y)))
-
 section Descent
-
-section Tower
-
--- Two `R`-algebras `κ` and `S`, later a residue field and a faithfully flat algebra, and an algebra
--- `L` over both.
-variable (κ S L : Type*) [CommRing κ] [Algebra R κ] [CommRing S] [Algebra R S] [CommRing L]
-  [Algebra κ L] [Algebra S L] [Algebra R L] [IsScalarTower R κ L] [IsScalarTower R S L]
-  {X Y Z : Type*} [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y] [AddCommGroup Z]
-  [Module R Z]
-
-/-- An isomorphism `S ⊗ Y ≃ S ⊗ Z`, extended to `L` and read as an isomorphism between extensions of
-scalars through `κ`. -/
-private noncomputable def conj (φ : S ⊗[R] Y ≃ₗ[S] S ⊗[R] Z) :
-    L ⊗[κ] (κ ⊗[R] Y) ≃ₗ[L] L ⊗[κ] (κ ⊗[R] Z) :=
-  AlgebraTensorModule.baseChangeBaseChangeComm R κ S L Y ≪≫ₗ φ.baseChange S L _ _ ≪≫ₗ
-    AlgebraTensorModule.baseChangeBaseChangeComm R S κ L Z
-
-private theorem conj_symm (φ : S ⊗[R] Y ≃ₗ[S] S ⊗[R] Z) :
-    (conj κ S L φ).symm = conj κ S L φ.symm := by
-  refine LinearEquiv.ext fun x ↦ ?_
-  simp only [conj, LinearEquiv.trans_symm, AlgebraTensorModule.baseChangeBaseChangeComm_symm,
-    LinearEquiv.baseChange_symm, LinearEquiv.trans_apply]
-
-/-- If composition with `φ` maps `U` into the span of `U'` over `S`, then composition with `conj φ`
-maps the span of `U` over `κ` into the span of `U'` over `L`. -/
-private theorem conj_comp_mem_span {U : Submodule R (X →ₗ[R] Y)} {U' : Submodule R (X →ₗ[R] Z)}
-    (φ : S ⊗[R] Y ≃ₗ[S] S ⊗[R] Z)
-    (h : ∀ u ∈ U, φ.toLinearMap ∘ₗ u.baseChange S ∈ baseChangeSpan S U') :
-    ∀ u ∈ baseChangeSpan κ U,
-      (conj κ S L φ).toLinearMap ∘ₗ u.baseChange L ∈ baseChangeSpan L (baseChangeSpan κ U') := by
-  intro u hu
-  induction hu using Submodule.span_induction with
-  | mem u hu =>
-    obtain ⟨u, hu, rfl⟩ := hu
-    have key : (conj κ S L φ).toLinearMap ∘ₗ (u.baseChange κ).baseChange L =
-        (AlgebraTensorModule.baseChangeBaseChangeComm R S κ L Z).toLinearMap ∘ₗ
-          (φ.toLinearMap ∘ₗ u.baseChange S).baseChange L ∘ₗ
-            (AlgebraTensorModule.baseChangeBaseChangeComm R κ S L X).toLinearMap := by
-      ext x
-      simp [conj]
-    rw [LinearMap.baseChangeHom_apply, key]
-    generalize φ.toLinearMap ∘ₗ u.baseChange S = x, h u hu = hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨u, hu, rfl⟩ := hx
-      refine Submodule.subset_span ⟨_, Submodule.subset_span ⟨u, hu, rfl⟩, ?_⟩
-      ext w
-      simp
-    | zero => simp
-    | add x y _ _ hx hy =>
-      rw [LinearMap.baseChange_add, LinearMap.add_comp, LinearMap.comp_add]
-      exact add_mem hx hy
-    | smul c x _ hx =>
-      rw [LinearMap.baseChange_smul, ← algebraMap_smul L c, LinearMap.smul_comp,
-        LinearMap.comp_smul]
-      exact Submodule.smul_mem _ _ hx
-  | zero => simp
-  | add x y _ _ hx hy =>
-    rw [LinearMap.baseChange_add, LinearMap.comp_add]
-    exact add_mem hx hy
-  | smul c x _ hx =>
-    rw [LinearMap.baseChange_smul, LinearMap.comp_smul, ← algebraMap_smul L c]
-    exact Submodule.smul_mem _ _ hx
-
-end Tower
 
 /-- Representations which become isomorphic over a faithfully flat algebra have an intertwiner
 which is an isomorphism over the residue field of a given prime. -/
@@ -283,29 +212,35 @@ private theorem exists_bijective_baseChange_residueField (S : Type*) [CommRing S
       Submodule.mem_map_of_mem (f := (LinearMap.snd R _ _).prod (.snd R _ _)) (hG g)
   have he : e.symm.toLinearEquiv.symm = e.toLinearEquiv :=
     LinearEquiv.ext fun x ↦ (LinearEquiv.symm_apply_eq _).2 (by simp)
-  let κ := p.ResidueField
-  let L := κ ⊗[R] S
-  let : Algebra S L := Algebra.TensorProduct.rightAlgebra
-  -- The spaces of intertwiners `σ → σ` and `σ → ρ`, and their spans over the residue field.
+  -- The spaces of intertwiners `σ → σ` and `σ → ρ`. Composition with `e` exchanges their spans.
   let U := LinearMap.range (IntertwiningMap.toLinearMapl σ σ)
   let U' := LinearMap.range (IntertwiningMap.toLinearMapl σ ρ)
-  have hφ := conj_comp_mem_span κ S L e.symm.toLinearEquiv (U := U) (U' := U') (by
+  have hU : ∀ u ∈ U, e.symm.toLinearEquiv.toLinearMap ∘ₗ u.baseChange S ∈
+      Submodule.span S (LinearMap.baseChangeHom R S W V '' U') := by
     rintro _ ⟨u, rfl⟩
     have := toLinearMap_mem_span_image_baseChangeHom hT
       (isIntertwiningMap_of_forall_mem_span hσρ) (e.symm.toIntertwiningMap.comp (u.baseChange S))
-    rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this)
-    LinearMap.id (Submodule.subset_span ⟨_, ⟨.id σ, rfl⟩, LinearMap.baseChange_id⟩)
+    rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this
+  have hU' : ∀ u ∈ U', e.toLinearEquiv.toLinearMap ∘ₗ u.baseChange S ∈
+      Submodule.span S (LinearMap.baseChangeHom R S W W '' U) := by
+    rintro _ ⟨u, rfl⟩
+    have := toLinearMap_mem_span_image_baseChangeHom hT
+      (isIntertwiningMap_of_forall_mem_span hσσ) (e.toIntertwiningMap.comp (u.baseChange S))
+    rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this
+  let κ := p.ResidueField
+  let L := κ ⊗[R] S
+  let : Algebra S L := Algebra.TensorProduct.rightAlgebra
+  let E := Submodule.span κ (LinearMap.baseChangeHom R κ W W '' U)
+  let H := Submodule.span κ (LinearMap.baseChangeHom R κ W V '' U')
+  have hid : LinearMap.id ∈ E := Submodule.subset_span ⟨_, ⟨.id σ, rfl⟩, LinearMap.baseChange_id⟩
+  have hφ := e.symm.toLinearEquiv.baseChangeBaseChangeComm_comp_mem_span κ L hU hid
   rw [LinearMap.baseChange_id, LinearMap.comp_id] at hφ
-  obtain ⟨h, hh, hbij⟩ := (baseChangeSpan κ U').exists_bijective_of_equiv_baseChange
-    (E := baseChangeSpan κ U) (fun _ hh _ he ↦ LinearMap.comp_mem_span_image_baseChangeHom
+  obtain ⟨h, hh, hbij⟩ := H.exists_bijective_of_equiv_baseChange (E := E)
+    (fun _ hh _ he ↦ LinearMap.comp_mem_span_image_baseChangeHom
       (by rintro _ ⟨h, rfl⟩ _ ⟨e, rfl⟩; exact ⟨h.comp e, rfl⟩) hh he)
-    (conj κ S L e.symm.toLinearEquiv) hφ (by
-      rw [conj_symm, he]
-      refine conj_comp_mem_span κ S L e.toLinearEquiv ?_
-      rintro _ ⟨u, rfl⟩
-      have := toLinearMap_mem_span_image_baseChangeHom hT
-        (isIntertwiningMap_of_forall_mem_span hσσ) (e.toIntertwiningMap.comp (u.baseChange S))
-      rwa [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at this)
+    (e.symm.toLinearEquiv.baseChangeBaseChangeComm κ L) hφ fun h hh ↦ by
+      rw [LinearEquiv.baseChangeBaseChangeComm_symm, he]
+      exact e.toLinearEquiv.baseChangeBaseChangeComm_comp_mem_span κ L hU' hh
   -- Up to a scalar, `h` comes from an intertwiner over `R`.
   obtain ⟨s, hs, _, ⟨u, rfl⟩, hsu⟩ :=
     (LinearMap.mem_span_residueField_image_iff_exists_smul_eq _ p U').1 hh
@@ -339,7 +274,7 @@ theorem of_nonempty_equiv_baseChange (S : Type*) [CommRing S] [Algebra R S]
   refine ⟨f, hfp, ⟨((u.baseChange A).ofBijective ?_).symm⟩⟩
   rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange]
   exact LinearMap.bijective_of_surjective_of_surjective_baseChange B hf _
-    (conj A S B e.symm.toLinearEquiv).symm.surjective
+    (e.symm.toLinearEquiv.baseChangeBaseChangeComm A B).symm.surjective
 
 /-- Locally isomorphic representations become isomorphic over some faithfully flat `R`-algebra. -/
 theorem exists_faithfullyFlat_nonempty_equiv_baseChange {R : Type u} [CommRing R] [Module R V]

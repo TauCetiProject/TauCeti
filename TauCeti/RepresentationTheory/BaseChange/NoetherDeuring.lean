@@ -68,10 +68,9 @@ private theorem nonempty_equiv_of_equiv_baseChange_of_finite [FiniteDimensional 
     .mk (eV.symm ≪≫ₗ e.toLinearEquiv.restrictScalars K ≪≫ₗ eW) fun g ↦ LinearMap.ext fun x ↦ by
       obtain ⟨y, rfl⟩ := eV.surjective x
       have h := IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g y
-      simp only [Equiv.coe_toIntertwiningMap] at h
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, eV, eW,
-        ← equivFinsuppOfBasisLeft_baseChange, LinearEquiv.symm_apply_apply]
-      exact congrArg eW h
+        ← equivFinsuppOfBasisLeft_baseChange, LinearEquiv.symm_apply_apply,
+        LinearEquiv.restrictScalars_apply, Equiv.toLinearEquiv_apply, h]
   exact ((Finsupp.linearEquivFunOnFinite ..).symm ≪≫ₗ (ρ.finsuppAsModuleEquiv _).symm ≪≫ₗ
     TauCeti.Representation.asModuleLinearEquivOfEquiv f ≪≫ₗ σ.finsuppAsModuleEquiv _ ≪≫ₗ
       Finsupp.linearEquivFunOnFinite ..).nonempty_linearEquiv_of_fun_linearEquiv.map

@@ -362,8 +362,12 @@ theorem mem_zariskiTopology_of_bijective_pi {ι : Type*} [_root_.Finite ι] {A :
   let g := IsLocalization.algEquiv (.powers (e i)) (B i) (Localization.Away (e i))
   have hg : principalLocalizationMap A (e i) =
       π i ≫ ofHom (g.restrictScalars R : B i →ₐ[R] Localization.Away (e i)) :=
-    CommAlgCat.hom_ext <| AlgHom.ext fun x ↦
-      (principalLocalizationMap_apply A (e i) x).trans (g.commutes x).symm
+    CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
+      -- The algebra structure of `Bᵢ` over `A` is given by `πᵢ`, by definition.
+      have h : algebraMap A (B i) x = (π i).hom x := rfl
+      rw [principalLocalizationMap_apply, CommAlgCat.hom_comp, CommAlgCat.hom_ofHom,
+        AlgHom.comp_apply, ← h]
+      exact (g.commutes x).symm
   rw [hg, op_comp]
   exact S.downward_closed (hS i) _
 

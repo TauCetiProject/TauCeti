@@ -105,6 +105,7 @@ theorem exists_bijective_of_equiv_baseChange {k L V W : Type*} [Field k] [CommRi
     ∃ h ∈ H, Function.Bijective h := by
   have := Module.finitePresentation_of_projective k W
   -- The algebra `A` of all `e` with `H ∘ e ⊆ H` acts by composition on `A` and on `H`.
+  -- Membership in `A` is this condition by definition.
   let A : Subalgebra k (Module.End k W) :=
     { carrier := {e | ∀ h ∈ H, h ∘ₗ e ∈ H}
       mul_mem' := fun ha hb h hh ↦ hb _ (ha h hh)
