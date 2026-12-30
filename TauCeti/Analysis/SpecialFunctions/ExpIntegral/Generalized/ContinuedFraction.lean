@@ -34,9 +34,10 @@ the equivalence transformation that multiplies the odd levels by `z`.
   partial numerators of Legendre's fraction at `a = 1 − p`.
 * `TauCeti.tendsto_convs_expIntegralE`: the continued
   fraction DLMF 8.19.17 on `slitPlane` for every `p`.
-* `TauCeti.contFrac_convs_expIntegralE_neg_natCast`: at order `−m`, convergent `2m + 1`
-  equals `e^z E_{−m}(z)` for every `z`.
-* `TauCeti.contFrac_dens_expIntegralE_neg_natCast` has denominator `z^{m+1}` at index `2m + 1`.
+* `TauCeti.contFrac_convs_expIntegralEContFracPartNum_neg_natCast`: at order `−m`,
+  convergent `2m + 1` equals `e^z E_{−m}(z)` for every `z`.
+* `TauCeti.contFrac_dens_expIntegralEContFracPartNum_neg_natCast` gives the denominator
+  `z^{m+1}` at index `2m + 1`.
 
 ## References
 
@@ -112,7 +113,7 @@ private theorem contFrac_expIntegralE_eq (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
 
 /-- At order `−m`, the denominator of convergent `2m + 1` is `z^{m+1}`. -/
 @[simp]
-theorem contFrac_dens_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
+theorem contFrac_dens_expIntegralEContFracPartNum_neg_natCast (m : ℕ) (z : ℂ) :
     (contFrac (expIntegralEContFracPartNum (-m)) fun n => if Odd n then z else 1).dens
       (2 * m + 1) = z ^ (m + 1) := by
   by_cases hz : z = 0
@@ -134,7 +135,7 @@ theorem contFrac_dens_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
 /-- **DLMF 8.19.17** at order `−m`. For every `z`, the convergent of index `2m + 1`
 equals `e^z E_{−m}(z)`. At `z = 0` both sides have the junk value zero, since the denominator
 vanishes and `expIntegralE_zero_right` applies. -/
-theorem contFrac_convs_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
+theorem contFrac_convs_expIntegralEContFracPartNum_neg_natCast (m : ℕ) (z : ℂ) :
     (contFrac (expIntegralEContFracPartNum (-m)) fun n => if Odd n then z else 1).convs
       (2 * m + 1) = cexp z * expIntegralE (-m) z := by
   by_cases hz : z = 0

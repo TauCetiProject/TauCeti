@@ -959,14 +959,16 @@ theorem contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one_ne_zer
   have hB : TauCeti.IsRecurrenceSolution (upperIncompleteGammaContFracPartNum
       ((m : ℂ) + 1) z) (fun _ => 1) B := TauCeti.contFrac_contsAux_b_recurrence
     (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z) fun _ => 1
+  have hdens (k : ℕ) :
+      (TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z)
+        fun _ => 1).dens k = B (k + 1) := TauCeti.contFrac_dens_eq _ _ k
   have hw := (sqrt_re_pos_iff z).2 hz
   -- The scaled ratio starts at √z and the step R ↦ √z + r/R preserves Re R > 0.
   have hratio (k : ℕ) (hk : 2 * m + 2 ≤ k) : 0 < (sqrt z * B (k + 1) / B k).re := by
     induction k, hk using Nat.le_induction with
     | base =>
-      have h1 := contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one m z
-      rw [TauCeti.contFrac_dens_eq] at h1
-      change B (2 * m + 2) = 1 at h1
+      have h1 : B (2 * m + 2) = 1 := (hdens (2 * m + 1)).symm.trans
+        (contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one m z)
       have h2 : B (2 * m + 2 + 1) = 1 := by
         rw [show B (2 * m + 2 + 1) = _ from hB.eq (by omega), h1,
           upperIncompleteGammaContFracPartNum_two_mul_add_two]
@@ -985,10 +987,9 @@ theorem contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one_ne_zer
         field_simp
       rw [step, add_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
       exact add_pos_of_pos_of_nonneg hw (mul_nonneg hr (inv_re_nonneg.2 ih.le))
-  rw [TauCeti.contFrac_dens_eq]
+  rw [hdens]
   intro h
   have hpos := hratio (n + 1) (by omega)
-  change B (n + 1) = 0 at h
   simp [h] at hpos
 
 end Terminating

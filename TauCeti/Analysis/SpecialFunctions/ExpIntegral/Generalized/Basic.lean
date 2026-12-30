@@ -172,9 +172,7 @@ theorem expIntegralE_ofReal_eq_ofReal_integral (p : ℝ) {x : ℝ} (hx : 0 < x) 
       cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (-(p : ℂ)) =
         ((Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
     intro t ht
-    rw [ofReal_mul, ofReal_exp, ofReal_cpow (zero_lt_one.trans ht).le]
-    push_cast
-    rfl
+    simp only [ofReal_mul, ofReal_exp, ofReal_cpow (zero_lt_one.trans ht).le, ofReal_neg]
   rw [expIntegralE_eq_integral _ (by simpa using hx), ← integral_complex_ofReal]
   exact setIntegral_congr_fun measurableSet_Ioi he
 
@@ -436,8 +434,9 @@ theorem expIntegralELog_one_left (w : ℂ) :
     expIntegralELog 1 w = upperIncompleteGammaLog 0 w := by
   rw [expIntegralELog_def, sub_self, zero_mul, Complex.exp_zero, one_mul]
 
-/-- The junk value `E_p(x) = 0` for `Re p ≥ 1` and `x ≤ 0`: the ray integral defining
-`Γ(1 − p, x)` diverges at `t = −x`, so its Bochner integral is zero. -/
+/-- The junk value `E_p(x) = 0` for `Re p ≥ 1` and `x ≤ 0`. In `expIntegralE_ofReal`,
+the integrand `t^{−p} e^{−t}` on `(x, ∞)` is not integrable near `t = 0`, so its Bochner integral
+is zero. -/
 @[simp]
 theorem expIntegralE_ofReal_of_nonpos {p : ℂ} {x : ℝ} (hp : 1 ≤ p.re) (hx : x ≤ 0) :
     expIntegralE p x = 0 := by
