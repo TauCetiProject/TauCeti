@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.PruferDomain
 public import TauCeti.LinearAlgebra.BilinearForm.Localization
-import TauCeti.Algebra.DirectSum.BaseChange
 
 /-!
 # Descent of Lagrangians over Prüfer domains
@@ -28,16 +27,20 @@ open TensorProduct
 
 namespace LinearMap.BilinForm
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  {B : LinearMap.BilinForm R M}
-
 /-- Injective localization carries a bilinear Lagrangian to a Lagrangian. -/
-theorem IsLagrangian.baseChange_of_isLocalization (K : Type*) [CommRing K] [Algebra R K]
+theorem IsLagrangian.baseChange_of_isLocalization {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M}
+    (K : Type*) [CommSemiring K] [Algebra R K]
     [FaithfulSMul R K] (p : Submonoid R) [IsLocalization p K] {L : Submodule R M}
     (h : B.IsLagrangian L) : (B.baseChange K).IsLagrangian (L.baseChange K) := by
   obtain ⟨P, hP⟩ := h.isComplemented
-  exact ⟨⟨P.baseChange K, hP.baseChange K⟩, by
-    rw [orthogonal_baseChange_of_isLocalization K p, h.orthogonal_eq]⟩
+  refine ⟨⟨P.baseChange K, ?_⟩, ?_⟩
+  · rw [Submodule.baseChange_eq_localized' K p, Submodule.baseChange_eq_localized' K p]
+    exact hP.map (Submodule.localized'FrameHom K p (TensorProduct.mk R K M 1))
+  · rw [orthogonal_baseChange_of_isLocalization K p, h.orthogonal_eq]
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M}
 
 variable [IsDomain R] [TauCeti.IsPruferDomain R]
 
