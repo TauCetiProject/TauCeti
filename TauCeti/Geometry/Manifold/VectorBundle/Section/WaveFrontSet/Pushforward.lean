@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pushforward
 public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
-public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -80,11 +80,11 @@ the charts to the manifold only uses that the pushforwards `Q χ T` with cutoffs
   `x ∈ supp χ ∩ supp T` with `f x = y` the covector `η ∘ D f(x)` is nonzero and `T` is microlocally
   smooth at it, then `f_* (χ T)` is microlocally smooth at `(y, η)`.
 * `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset`: the wave front bound above.
-* `ContMDiffMap.covectorPushforward`: the cone
-  `f_* (Γ, K) = {(f x, η) | x ∈ K, (x, η ∘ D f(x)) ∈ Γ, or η ≠ 0 and η ∘ D f(x) = 0}`, and
-  `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`: the bound above
-  with the cone `f_* (Γ, supp χ)`, which does not depend on `T`, when the wave front set of `T` lies
-  in `Γ`.
+* `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`: the bound above
+  with the cone
+  `f_* (Γ, supp χ) = {(f x, η) | x ∈ supp χ, (x, η ∘ D f(x)) ∈ Γ, or η ≠ 0 and η ∘ D f(x) = 0}`
+  (`ContMDiffMap.covectorPushforward`), which does not depend on `T`, when the wave front set of `T`
+  lies in `Γ`.
 * `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_of_surjective`: when `D f(x)` is
   surjective on `supp χ ∩ supp T`, the bound
   `WF(f_* (χ T)) ⊆ {(f x, η) | x ∈ supp χ ∩ supp T, (x, η ∘ D f(x)) ∈ WF(T)}`.
@@ -119,86 +119,6 @@ noncomputable section
 
 open Set Filter Function TopologicalSpace Complex Distribution ContinuousLinearMap
 open scoped Manifold ContDiff Distributions Topology InnerProduct CompactConvergenceCLM
-
-/-! ### The pushforward of a set of covectors -/
-
-namespace ContMDiffMap
-
-open Bundle
-
-variable {E H X E' H' Y : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace X] [ChartedSpace H X]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace Y] [ChartedSpace H' Y]
-  {f : C^∞⟮I, X; J, Y⟯} {K : Set X} {Γ : Set (TauCeti.CotangentBundle I X)}
-
-variable (f K Γ) in
-/-- The **pushforward `f_* (Γ, K)` of a set `Γ` of covectors of `X` over a set `K`** along `f`: the
-covectors `η` at points `f x`, `x ∈ K`, whose pullback `η ∘ D f(x)` lies in `Γ`, together with the
-nonzero covectors `η` at such points with `η ∘ D f(x) = 0`. By Hörmander's bound it contains the
-wave front set of the pushforward `f_* (χ T)` whenever `supp χ ⊆ K` and the wave front set of `T`
-lies in `Γ` (`TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`).
-This is the manifold version of `TauCeti.covectorPushforward`. -/
-def covectorPushforward : Set (TauCeti.CotangentBundle J Y) :=
-  {p | ∃ x ∈ K, f x = p.proj ∧ (TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ Γ ∨
-    (p.snd ≠ 0 ∧ p.snd ∘L mfderiv I J f x = 0))}
-
-@[simp]
-theorem mem_covectorPushforward {p : TauCeti.CotangentBundle J Y} :
-    p ∈ f.covectorPushforward K Γ ↔ ∃ x ∈ K, f x = p.proj ∧
-      (TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ Γ ∨
-        (p.snd ≠ 0 ∧ p.snd ∘L mfderiv I J f x = 0)) :=
-  Iff.rfl
-
-/-- `f_* (Γ, K)` is monotone in `K` and in `Γ`. -/
-theorem covectorPushforward_mono {K' : Set X} {Γ' : Set (TauCeti.CotangentBundle I X)}
-    (hK : K ⊆ K') (hΓ : Γ ⊆ Γ') : f.covectorPushforward K Γ ⊆ f.covectorPushforward K' Γ' :=
-  fun _ ⟨x, hx, hxp, h⟩ ↦ ⟨x, hK hx, hxp, h.imp_left fun h ↦ hΓ h⟩
-
-/-- The pushforward of a cone of covectors is a cone. -/
-theorem smul_mem_covectorPushforward
-    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
-    {p : TauCeti.CotangentBundle J Y} (hp : p ∈ f.covectorPushforward K Γ) {t : ℝ} (ht : 0 < t) :
-    TotalSpace.mk p.proj (t • p.snd) ∈ f.covectorPushforward K Γ := by
-  obtain ⟨x, hx, hxp, h⟩ := hp
-  refine ⟨x, hx, hxp, h.imp (fun h ↦ ?_) fun h ↦ ⟨smul_ne_zero ht.ne' h.1, ?_⟩⟩
-  · exact hcone _ h t ht
-  · exact (congrArg (t • ·) h.2).trans (smul_zero t)
-
-/-- If `Γ` contains no zero covector, neither does `f_* (Γ, K)`. -/
-theorem ne_zero_of_mem_covectorPushforward (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
-    {p : TauCeti.CotangentBundle J Y} (hp : p ∈ f.covectorPushforward K Γ) : p.snd ≠ 0 := by
-  obtain ⟨x, -, -, h | h⟩ := hp
-  · intro hp0
-    exact hΓ0 _ h ((congrArg (· ∘L mfderiv I J f x) hp0).trans (ContinuousLinearMap.zero_comp _))
-  · exact h.1
-
-/-- The covectors of an open subset `U` whose image in `T*X` lies in `Γ`, pushed forward along the
-inclusion of `U`, lie in `Γ`. -/
-theorem covectorPushforward_subtypeVal_subset (U : Opens X) (C : Set U) :
-    covectorPushforward (subtypeVal U : C^∞⟮I, U; I, X⟯) C
-      (TauCeti.CotangentBundle.openInclusion U ⁻¹' Γ) ⊆ Γ := by
-  rintro ⟨y, η⟩ hp
-  obtain ⟨x, -, rfl, h⟩ := mem_covectorPushforward.1 hp
-  -- `subtypeVal U` coerces to `Subtype.val` by `rfl` (`coe_subtypeVal`); rewriting the coercion
-  -- itself would also rewrite the base point of the covector, on which `η`'s type depends.
-  rw [show mfderiv I I (subtypeVal U : U → X) x = _ from
-    TauCeti.Manifold.mfderiv_subtype_val x] at h
-  have hη : TauCeti.CotangentBundle.openInclusion U (TotalSpace.mk x
-      (η ∘L (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap)) =
-        TotalSpace.mk (x : X) η :=
-    TauCeti.CotangentBundle.ext (TauCeti.CotangentBundle.proj_openInclusion U _) fun v ↦
-      (TauCeti.CotangentBundle.openInclusion_snd_apply U _ v).trans
-        (congrArg η ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).apply_symm_apply v))
-  rcases h with h | ⟨h0, h⟩
-  · rwa [mem_preimage, hη] at h
-  · refine absurd ?_ h0
-    have := (TauCeti.CotangentBundle.openInclusion_snd_eq_zero_iff U (z := TotalSpace.mk x
-      (η ∘L (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap))).2 h
-    rwa [hη] at this
-
-end ContMDiffMap
 
 namespace TauCeti.BundleTest
 
@@ -586,7 +506,8 @@ theorem waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward {χ : C^∞
     waveFrontSet J (cutoffPushforwardCLM χ hχ f T) ⊆ f.covectorPushforward (tsupport χ) Γ := by
   intro p hp
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset hχ f T hp
-  exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
+  exact ContMDiffMap.mem_covectorPushforward.2 ⟨x, hx.1, hxp,
+    h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
 
 /-- **Hörmander's wave front bound for a pushforward along a map proper on the support.**
 If `f` is proper on the support of `T`, every covector `(y, η)` in the wave front set of the
@@ -621,7 +542,8 @@ theorem waveFrontSet_pushforward_subset_covectorPushforward (hT : IsProperOnSupp
     waveFrontSet J (pushforward T f hT) ⊆ f.covectorPushforward C Γ := by
   intro p hp
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset hT hp
-  exact ⟨x, hTC hx, hxp, h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
+  exact ContMDiffMap.mem_covectorPushforward.2 ⟨x, hTC hx, hxp,
+    h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
 
 end Scalar
 
@@ -725,7 +647,8 @@ theorem waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward {χ : C^∞
     waveFrontSet J (cutoffPushforwardCLM χ hχ f T) ⊆ f.covectorPushforward (tsupport χ) Γ := by
   intro p hp
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset hχ f T hp
-  exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
+  exact ContMDiffMap.mem_covectorPushforward.2 ⟨x, hx.1, hxp,
+    h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
 
 /-- **Hörmander's bound for bundle-valued densities along a map proper on the support, with a fixed
 cone.** If a functional `T` on the tests of `f*V` is supported in `C` and its wave front set lies
@@ -737,7 +660,8 @@ theorem waveFrontSet_pushforward_subset_covectorPushforward (hT : IsProperOnSupp
     waveFrontSet J (pushforward T hT) ⊆ f.covectorPushforward C Γ := by
   intro p hp
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset hT hp
-  exact ⟨x, hTC hx, hxp, h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
+  exact ContMDiffMap.mem_covectorPushforward.2 ⟨x, hTC hx, hxp,
+    h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
 
 end Pullback
 

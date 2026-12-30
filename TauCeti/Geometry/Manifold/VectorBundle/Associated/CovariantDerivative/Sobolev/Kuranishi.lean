@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Harmonic
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Coulomb.Kuranishi
 import TauCeti.Geometry.Lie.Tangent.Bracket
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Level
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
@@ -37,6 +40,12 @@ and `d_Θ^* (F_{Θ + η} - F_Θ) = 0` form, near `Θ`, an analytic submanifold o
 class `H^s` modelled on the finite-dimensional space of harmonic `ad(P)`-valued one-forms, and in it
 the connections with curvature `F_Θ` are cut out by the vanishing of the pairings of `½ [η ∧ η]`
 with the `ad(P)`-valued two-forms `ζ` with `d_Θ^* ζ = 0`.
+
+## Main definitions
+
+* `TauCeti.AssociatedBundle.sobolevHarmonicOneForms`,
+  `TauCeti.AssociatedBundle.sobolevKuranishiThickening`: the harmonic one-forms and the thickening
+  in `H^s`.
 
 ## Main results
 
@@ -412,7 +421,8 @@ homeomorphism `φ` of the space of `ad(P)`-valued one-forms of class `H^s` at `0
 analytic inverse and tangent to the identity, for which the preimage of the harmonic one-forms,
 those `η` with `d_Θ^* η = 0` and `d_Θ η = 0`, is the set of smooth `η` with `d_Θ^* η = 0` and
 `d_Θ^* (F_{Θ + η} - F_Θ) = 0`
-(`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff`). The map
+(`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff`). At these
+`η` it is `η ↦ η + d_Θ^* ζ` for some smooth `ad(P)`-valued two-form `ζ` depending on `η`. The map
 `φ` is equivariant for the stabilizer of `Θ` in the gauge group. -/
 theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
     (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
@@ -430,7 +440,12 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
       φ ⁻¹' (((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
           (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s)) =
         B.ofContMDiffSection s '' (covariantDerivative (F := AdjointModule IG G)
-          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) := by
+          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) ∧
+      ∀ α ∈ (covariantDerivative (F := AdjointModule IG G)
+          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M),
+        ∃ ζ, φ (B.ofContMDiffSection s α) = B.ofContMDiffSection s
+          (α + (covariantDerivative (F := AdjointModule IG G) Θ).smoothExteriorCodifferential
+            (leviCivitaConnection I₀ M) ζ) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hφτ, hφk⟩ := (isMetricCompatible_covariantDerivative
     hΘ).exists_openPartialHomeomorph_preimage_harmonicOneForms B Q₀
@@ -441,5 +456,133 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
   exact hφτ _ (kuranishiOperator_clmApply_gaugeActionOneForm_of_mem_gaugeStabilizer hΘ _ hu) a
 
 end Chart
+
+section SobolevThickening
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  {EG : Type*} [NormedAddCommGroup EG] [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
+  {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
+  (hΘ : IsConnectionForm Θ)
+  {ι : Type*} [Fintype ι]
+  (B : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
+    ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {s : ℝ}
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+  IsContMDiffRiemannianBundle.tangentOneOfInfty
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/- The quadratic term `(a, b) ↦ ½ [a ∧ b]` of the curvature, on `ad(P)`-valued one-forms. -/
+local notation "Q₀" => wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P I₀)
+
+variable (s) in
+/-- The space `ℋ¹_Θ` of harmonic `ad(P)`-valued one-forms, as a subspace of the Sobolev space
+`H^s(T^*M ⊗ ad P)`. -/
+def sobolevHarmonicOneForms : Submodule ℝ (B.sobolevSpace s) :=
+  (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)).map
+    (B.ofContMDiffSection s ∘ₗ adTensorialOneFormsEquivSection.toLinearMap)
+
+/-- The elements of `ℋ¹_Θ` in `H^s` are the classes of harmonic tensorial one-forms. -/
+theorem mem_sobolevHarmonicOneForms {a : B.sobolevSpace s} :
+    a ∈ sobolevHarmonicOneForms hΘ B s ↔ ∃ η ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M),
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a :=
+  Submodule.mem_map
+
+/-- The class in `H^s` of a tensorial one-form is in `ℋ¹_Θ` if and only if the form is harmonic. -/
+@[simp]
+theorem ofContMDiffSection_mem_sobolevHarmonicOneForms_iff {η : adTensorialForms G P I₀ IG 1} :
+    B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ sobolevHarmonicOneForms hΘ B s ↔
+      η ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) := by
+  rw [mem_sobolevHarmonicOneForms]
+  refine ⟨?_, fun h ↦ ⟨η, h, rfl⟩⟩
+  rintro ⟨η', hη', h⟩
+  rwa [← adTensorialOneFormsEquivSection.injective (B.ofContMDiffSection_injective s h)]
+
+/-- `ℋ¹_Θ` in `H^s` is the image of the harmonic sections of `T^*M ⊗ ad P`, the form in which it
+appears in Kuranishi's chart
+(`TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`). -/
+theorem sobolevHarmonicOneForms_eq_map_harmonicOneForms :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    sobolevHarmonicOneForms hΘ B s = ((covariantDerivative (F := AdjointModule IG G)
+      Θ).harmonicOneForms (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  ext a
+  simp only [mem_sobolevHarmonicOneForms, Submodule.mem_map,
+    ← adTensorialOneFormsEquivSection_mem_harmonicOneForms_iff,
+    adTensorialOneFormsEquivSection.surjective.exists]
+
+instance : FiniteDimensional ℝ (sobolevHarmonicOneForms hΘ B s) :=
+  have := finiteDimensional_adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)
+  Module.Finite.map _ _
+
+variable (s) in
+/-- Kuranishi's thickening at `Θ`, the set of smooth one-forms `η` with `d_Θ^* η = 0` and
+`d_Θ^* (F_{Θ + η} - F_Θ) = 0`, as a subset of the Sobolev space `H^s(T^*M ⊗ ad P)`. -/
+def sobolevKuranishiThickening : Set (B.sobolevSpace s) :=
+  haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  B.ofContMDiffSection s '' (covariantDerivative (F := AdjointModule IG G) Θ).kuranishiThickening Q₀
+    (leviCivitaConnection I₀ M)
+
+/-- The elements of the thickening in `H^s` are the classes of the smooth sections in the
+thickening. -/
+theorem mem_sobolevKuranishiThickening {a : B.sobolevSpace s} :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    a ∈ sobolevKuranishiThickening hΘ B s ↔ ∃ τ ∈ (covariantDerivative (F := AdjointModule IG G)
+      Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M), B.ofContMDiffSection s τ = a :=
+  .rfl
+
+/-- The class in `H^s` of a tensorial one-form is in the thickening if and only if the form is. -/
+@[simp]
+theorem ofContMDiffSection_mem_sobolevKuranishiThickening_iff {η : adTensorialForms G P I₀ IG 1} :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ sobolevKuranishiThickening hΘ B s ↔
+      adTensorialOneFormsEquivSection η ∈ (covariantDerivative (F := AdjointModule IG G)
+        Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) :=
+  (B.ofContMDiffSection_injective s).mem_set_image
+
+variable {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+
+variable [IG.Boundaryless] in
+/-- The one-parameter groups of gauge transformations generated by parallel sections preserve the
+thickening in `H^s`. -/
+theorem ofContMDiffSection_expGaugeTransform_smul_mem_sobolevKuranishiThickening
+    {ξ : adTensorialForms G P I₀ IG 0} (hξ : adCovariantDeriv hβ hΘ ξ = 0)
+    {η : adTensorialForms G P I₀ IG 1} (t : ℝ)
+    (hη : B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈
+      sobolevKuranishiThickening hΘ B s) :
+    B.ofContMDiffSection s (adTensorialOneFormsEquivSection (expGaugeTransform hΘ (t • ξ) η)) ∈
+      sobolevKuranishiThickening hΘ B s := by
+  rw [ofContMDiffSection_mem_sobolevKuranishiThickening_iff] at hη ⊢
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  let u : gaugeGroup G P I₀ IG :=
+    ⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (t • ξ).property)⟩
+  have hsmul (y : ManifoldTotalSpace G P) : (t • ξ).val.val y 0 = t • ξ.val.val y 0 := by
+    rw [Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply]
+  have hu' : u = ⟨_, mulInvariantExp_mem_gaugeGroup ((mem_adTensorialForms.1 ξ.property).smul t)⟩ :=
+    Subtype.ext (funext fun y ↦ congrArg (mulInvariantExp (I := IG) (G := G)) (hsmul y))
+  have hu : u ∈ gaugeStabilizer Θ := hu' ▸
+    (IsConnectionForm.forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
+      hβ hΘ ξ).2 (LinearMap.mem_ker.2 hξ) t
+  -- Since `u = exp (t ξ)` fixes `Θ`, the transform of `Θ + η` by `u` is `Θ + Φ_u^* η`.
+  have h : expGaugeTransform hΘ (t • ξ) η = gaugePullback u η := Subtype.ext <| by
+    rw [coe_expGaugeTransform, coe_gaugePullback, map_add, mem_gaugeStabilizer_iff.1 hu,
+      add_sub_cancel_left]
+  rw [h]
+  exact (gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer hΘ _ hu η).2 hη
+
+end SobolevThickening
 
 end TauCeti.AssociatedBundle

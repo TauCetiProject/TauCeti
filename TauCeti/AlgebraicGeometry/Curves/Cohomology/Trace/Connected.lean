@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.BaseTower
 public import TauCeti.AlgebraicGeometry.Scheme.GlobalFunctions
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 import Mathlib.RingTheory.Unramified.Field
 

@@ -5,19 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.AreaBound
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ProductRule
 
 /-!
-# Rigidity of the projected Seiberg–Witten equations on a label of nonpositive area
+# The projected Seiberg–Witten equations on a label: energy bound and rigidity
 
 On a symplectic four-manifold `(M, ω)` Taubes writes a solution of the Seiberg–Witten equations
 with parameter `r` on the twist `s_ω ⊗ E` of the canonical `Spinᶜ` structure as `√r χ` with
 `χ = u₀ ⊗ α + β`, where `u₀` is the canonical spinor, `α` a section of the line `E`, the label, and
-`β` a section of the complement `K⁻¹ E` of `u₀ ⊗ E`. This file proves that at large `r` a label of
-nonpositive area has only the vacuum solution `β = 0`, `|α| = 1`, `∇_a α = 0`, in the abstract
-setting of vector bundles with connections.
+`β` a section of the complement `K⁻¹ E` of `u₀ ⊗ E`. This file proves that at large `r` the energy
+of a solution is bounded by the area of the label, and that a label of nonpositive area has only the
+vacuum solution `β = 0`, `|α| = 1`, `∇_a α = 0`, in the abstract setting of vector bundles with
+connections.
 
 **The setting.** `S`, `L` and `V` are bundles over a Riemannian manifold `M` with connections `∇^S`,
 `∇^L` and `∇`, with `∇` metric, and `T_x : S x × L x → V x` is a smooth parallel family of bilinear
@@ -40,9 +42,11 @@ with no term in `α` alone. So `-Δ|β|² / 2 + |∇β|² + (r / 4) (|α|² + |�
 `(2 n c₀ + K) |β| (|∇α| + |β|)`, for bounds `|∇u| ≤ c₀` and `|R| ≤ K` and `n = dim M`. For the
 trivial line see `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine`.
 
-**Rigidity.** With the bound `|∂bar α| ≤ |∇β|` and the contracted curvature equation, the inequality
-gives the vacuum when `L` has nonpositive area, by
-`TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`.
+**The energy bound and rigidity.** With the bound `|∂bar α| ≤ |∇β|` and the contracted curvature
+equation, the inequality bounds `∫ |∇α|² + (r / 2) ∫ (1 - |α|²)²` and
+`r (∫ |∇β|² + (r / 8) ∫ |β|²)` by multiples of the area of `L`
+(`TauCeti.SeibergWitten.integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le`). When
+the area is nonpositive, the energy vanishes, and the solution is the vacuum.
 
 ## Main results
 
@@ -50,6 +54,8 @@ gives the vacuum when `L` has nonpositive area, by
   equation paired with `β`.
 * `TauCeti.SeibergWitten.neg_laplaceBeltrami_norm_sq_div_two_add_le_of_bilinear`: the
   inequality for `|β|²`.
+* `TauCeti.SeibergWitten.integral_innerCovariantDerivative_add_le_of_bilinear`: the energy bounds
+  on a Hermitian line of area at most `A`.
 * `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_bilinear`: rigidity on a Hermitian line
   of nonpositive area.
 
@@ -63,7 +69,7 @@ gives the vacuum when `L` has nonpositive area, by
 
 public section
 
-open Bundle CovariantDerivative Module TauCeti.Manifold
+open Bundle CovariantDerivative MeasureTheory Module TauCeti.Manifold
 open scoped ContDiff Manifold RealInnerProductSpace
 
 noncomputable section
@@ -86,7 +92,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V]
   {covS : _root_.CovariantDerivative I F₁ S} [ContMDiffCovariantDerivative covS ∞]
   {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
-  {r c₀ c K K₁ : ℝ}
+  {r c₀ c K K₁ 𝒜 : ℝ}
 
 section Inequality
 
@@ -204,6 +210,85 @@ variable [I.Boundaryless] [CompactSpace M]
   {covL : _root_.CovariantDerivative I F₂ L} [ContMDiffCovariantDerivative covL ∞]
   [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
 
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **The energy of a solution of the projected Seiberg–Witten equations is bounded by the area of
+its label.** Let `(M, g, j)` be a compact Riemannian four-manifold with an orthogonal almost complex
+structure, compatible with the orientation `o`, whose Kähler form `ω` is closed. Let `(L, J', ∇^L)`
+be a Hermitian line with real curvature `F = i F_{∇^L}` and `⟨[F], [ω]⟩ ≤ A`, let `∇` be a metric
+connection on `V`, and `T`, written `s ⊗ z`, a smooth parallel family of bilinear maps
+`S x × L x → V x` with `|s ⊗ z| ≤ |s| |z|`. Let `u` be a smooth section of `S` with
+`|u ⊗ z| = |z|`, `|∇u| ≤ c₀`, and `R` a field of endomorphisms of `V` with `|R| ≤ K`.
+
+Let `α` and `β` be smooth sections of `L` and `V` with `β ⟂ u ⊗ L`, write `χ = u ⊗ α + β`, and
+suppose that
+
+* `(∇*∇u) ⊗ α + R (u ⊗ α) = 0`;
+* `|α|² ≤ 1 + K₁ / r`;
+* `∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + R χ = 0`;
+* `|∂bar α| ≤ |∇β|`;
+* `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
+
+and that `r` is large against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then
+
+* `∫ |∇α|² + (r / 2) ∫ (1 - |α|²)² ≤ 2 A`;
+* `∫ |∇β|² + (r / 8) ∫ |β|² ≤ (8 c² / r) A`;
+* `r ∫ |1 - |α|² - |β|²| ≤ 4 A + 2 K₁ Vol(M)`,
+
+with Hilbert–Schmidt norms of `∇α` and `∇β` and the operator norm of `∂bar α`. -/
+theorem integral_innerCovariantDerivative_add_le_of_bilinear [MeasurableSpace M] [BorelSpace M]
+    {T : Π x : M, S x →ₗ[ℝ] L x →ₗ[ℝ] V x}
+    (hT : ∀ {s : Π x : M, S x} {t : Π x : M, L x}, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
+      CMDiff ∞ (T% fun y ↦ T y (s y) (t y)))
+    (hTcov : ∀ {s : Π x : M, S x} {t : Π x : M, L x}, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
+      ∀ x v, cov (fun y ↦ T y (s y) (t y)) x v = T x (covS s x v) (t x) + T x (s x) (covL t x v))
+    {J' : Π x : M, L x →L[ℝ] L x} (hL : covL.IsHermitianLine J') {G : SmoothForm I M ℝ 2}
+    (hG : G.val = -covL.lineCurvatureForm J')
+    (o : Manifold.Orientation I M (Fin (2 + 2))) {j : SmoothAlmostComplexStructure I M}
+    (hjo : j.IsCompatibleOrientation o)
+    (hω : (j.kahlerTwoForm hjo.inner_apply_apply).IsClosed)
+    (hcov : cov.IsMetricCompatible) {R : Π x : M, V x →L[ℝ] V x}
+    {u : Π x : M, S x} {α : Π x : M, L x} {β : Π x : M, V x}
+    (hu : CMDiff ∞ (T% u)) (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β))
+    (hTn : ∀ x s z, ‖T x s z‖ ≤ ‖s‖ * ‖z‖) (hTu : ∀ x z, ‖T x (u x) z‖ = ‖z‖)
+    (huβ : ∀ x z, ⟪T x (u x) z, β x⟫ = 0)
+    (hc₀ : ∀ x, ‖covS u x‖ ≤ c₀) (hR : ∀ x, ‖R x‖ ≤ K)
+    (hc : 2 * finrank ℝ E * c₀ + K ≤ c) (hcE : finrank ℝ E ≤ c)
+    (hK₁ : 0 ≤ K₁) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r)
+    (hcan : ∀ x, T x (covS.roughLaplacian (leviCivitaConnection I M) u x) (α x) +
+      R x (T x (u x) (α x)) = 0)
+    (hsup : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K₁ / r)
+    (heq : ∀ x, cov.roughLaplacian (leviCivitaConnection I M) (fun y ↦ T y (u y) (α y) + β y) x +
+        (r / 4 * (‖T x (u x) (α x) + β x‖ ^ 2 - 1)) • (T x (u x) (α x) + β x) +
+          (r / 2) • β x + R x (T x (u x) (α x) + β x) = 0)
+    (hdirac : ∀ x, ‖covL.covariantDBar J' j α x‖ ≤ √(cov.innerCovariantDerivative β β x))
+    (hcurv : ∀ x, alternatingFormInner (TangentSpace I x) 2
+        ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (G.val x) / 2 =
+      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
+    (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨G, (mem_closedForms I G).2 (by
+        rw [hG, mextDeriv_neg, hL.mextDeriv_lineCurvatureForm, neg_zero])⟩)
+      (compactlySupportedDeRhamCohomology.mk I 2 ⟨j.kahlerTwoForm hjo.inner_apply_apply,
+        (mem_compactlySupportedClosedForms I).2
+          ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
+            (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩⟩) ≤ 𝒜) :
+    ∫ x, covL.innerCovariantDerivative α α x ∂riemannianVolume I M +
+        r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂riemannianVolume I M ≤ 2 * 𝒜 ∧
+      ∫ x, cov.innerCovariantDerivative β β x ∂riemannianVolume I M +
+        r / 8 * ∫ x, ‖β x‖ ^ 2 ∂riemannianVolume I M ≤ 8 * c ^ 2 / r * 𝒜 ∧
+      r * ∫ x, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂riemannianVolume I M ≤
+        4 * 𝒜 + 2 * K₁ * riemannianTotalVolume I M := by
+  have hW (y : M) := (neg_laplaceBeltrami_norm_sq_div_two_add_le_of_bilinear hT hTcov hcov
+    hu hα hβ (hTn y) (hTu y _) (huβ y) (hc₀ y) (hR y) (hcan y) (heq y)).trans
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hc (norm_nonneg _)) (by positivity))
+  simpa only [Real.sq_sqrt (innerCovariantDerivative_self_nonneg _ β _)] using
+    integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le (β := β) hL hG o hjo
+      hω hcE hK₁ hrK hα
+      (by simpa only [real_inner_self_eq_norm_sq] using
+        (ContMDiff.inner_bundle hβ hβ).of_le (by simp))
+      (contMDiff_innerCovariantDerivative cov hβ hβ).continuous.sqrt hsup
+      (fun y ↦ by rw [Real.sq_sqrt (innerCovariantDerivative_self_nonneg _ β y)]; exact hW y)
+      hdirac hcurv hpair
+
 /-- **Rigidity of the projected Seiberg–Witten equations on a label of nonpositive area.** Let
 `(M, g, j)` be a compact Riemannian four-manifold with an orthogonal almost complex structure,
 compatible with the orientation `o`, whose Kähler form `ω` is closed. Let `(L, J', ∇^L)` be a
@@ -221,8 +306,8 @@ suppose that
 * `|∂bar α| ≤ |∇β|`;
 * `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
 
-and that `r` is large against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and
-`∇α = 0` everywhere. -/
+with the operator norm of `∂bar α` and the Hilbert–Schmidt norm of `∇β`, and that `r` is large
+against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and `∇α = 0` everywhere. -/
 theorem eq_zero_and_norm_eq_one_of_bilinear
     {T : Π x : M, S x →ₗ[ℝ] L x →ₗ[ℝ] V x}
     (hT : ∀ {s : Π x : M, S x} {t : Π x : M, L x}, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
@@ -259,17 +344,14 @@ theorem eq_zero_and_norm_eq_one_of_bilinear
           ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
             (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩⟩) ≤ 0) (x : M) :
     β x = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
-  have hW (y : M) := (neg_laplaceBeltrami_norm_sq_div_two_add_le_of_bilinear hT hTcov hcov
-    hu hα hβ (hTn y) (hTu y _) (huβ y) (hc₀ y) (hR y) (hcan y) (heq y)).trans
-      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hc (norm_nonneg _)) (by positivity))
-  obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le (β := β) hL hG o hjo
-    hω hcE hK₁ hrK hα
-    (by simpa only [real_inner_self_eq_norm_sq] using
-      (ContMDiff.inner_bundle hβ hβ).of_le (by simp))
-    (contMDiff_innerCovariantDerivative cov hβ hβ).continuous.sqrt hsup
-    (fun y ↦ by rw [Real.sq_sqrt (innerCovariantDerivative_self_nonneg _ β y)]; exact hW y)
-    hdirac hcurv hpair x
-  exact ⟨norm_eq_zero.1 h₁, h₂, h₃⟩
+  borelize M
+  have hc₁ : 0 < c := by
+    refine lt_of_lt_of_le ?_ hcE
+    simp [show finrank ℝ E = 4 by simpa using o.card_eq.symm]
+  obtain ⟨h₁, h₂, -⟩ := integral_innerCovariantDerivative_add_le_of_bilinear hT hTcov hL hG o hjo hω
+    hcov hu hα hβ hTn hTu huβ hc₀ hR hc hcE hK₁ hrK hcan hsup heq hdirac hcurv hpair
+  exact eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
+    (lt_of_lt_of_le (by positivity) hrK) hα hβ (by simpa using h₁) (by simpa using h₂) x
 
 end Rigidity
 

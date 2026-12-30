@@ -881,6 +881,17 @@ theorem hasDerivAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [C
   rw [Nat.descFactorial_one]
   ring
 
+/-- At a nonzero point inside the disc of convergence, the derivative of a scalar power
+series is the sum with each coefficient weighted by its index, multiplied by the inverse point. -/
+theorem hasDerivAt_tsum_mul_pow_of_ne_zero {L : Type*} [NontriviallyNormedField L]
+    [CompleteSpace L] (a : ℕ → L) {x : L} (hx : x ≠ 0)
+    (hr : ‖x‖ₑ < (FormalMultilinearSeries.ofScalars L a).radius) :
+    HasDerivAt (fun z ↦ ∑' n, a n * z ^ n)
+      ((∑' n : ℕ, (n : L) * a n * x ^ n) * x⁻¹) x := by
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow a (zero_le.trans_lt hr) le_rfl
+  rw [(hp.hasSum_mul_deriv_ofScalars hr).tsum_eq, mul_comm x, mul_inv_cancel_right₀ hx]
+  exact (hp.analyticAt_of_mem (mem_eball_zero_iff.mpr hr)).differentiableAt.hasDerivAt
+
 /-- **The iterated derivatives of the sum of a scalar power series.** Over a complete nontrivially
 normed field, inside the disc of convergence of `∑ cₙ zⁿ`, the `j`-th termwise derivative series
 `∑ cₙ (n (n - 1) ⋯ (n - j + 1) zⁿ⁻ʲ)` converges to the `j`-th derivative of

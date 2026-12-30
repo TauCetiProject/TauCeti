@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 public import TauCeti.Analysis.Complex.Conformal.LocalIndex
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
@@ -71,6 +72,9 @@ off from a single fibre near whose points the map is holomorphic and not constan
 * `TauCeti.RiemannSurface.exists_eventuallyEq_and_localIndex_complexHomologicalOrientation_eq`:
   the local index of a continuous complex function is the local index on `ℂ` of its coordinate
   expression in a chart.
+* `TauCeti.RiemannSurface.exists_eventuallyEq_and_localIndex_prod_eq`: the local index of a
+  continuous map from an open subset of a product of two Riemann surfaces to a four-dimensional
+  space is the local index on `ℂ²` of its coordinate expression in the charts.
 * `TauCeti.RiemannSurface.localDegree_complexHomologicalOrientation`: the local degree over a
   finite fibre is the fibre sum of local multiplicities.
 * `TauCeti.RiemannSurface.degree_complexHomologicalOrientation`: the degree of a proper map is
@@ -86,7 +90,7 @@ off from a single fibre near whose points the map is holomorphic and not constan
 
 public section
 
-open Filter IsManifold Set Topology TopologicalSpace
+open Filter IsManifold Module Set Topology TopologicalSpace
 
 open scoped Manifold
 
@@ -178,6 +182,61 @@ theorem exists_eventuallyEq_and_localIndex_complexHomologicalOrientation_eq (f :
     ← comap_complexHomologicalOrientation_of_mem_maximalAtlas (chart_mem_maximalAtlas x) hU,
     hGi] at h
   exact h.symm
+
+/-- **The local index of a map on a product of Riemann surfaces read in charts.** Let `δ : W → F` be
+a continuous map from an open subset `W` of the product `X × Y` of two Riemann surfaces to a real
+normed space `F` of dimension four, oriented by `o'`, and let `ψ : ℂ² → F` be a coordinate
+expression of `δ` near `(a, b)` in the charts at `a` and `b`. Then there is a continuous
+`G : ℂ² → F` agreeing with `ψ` near the chart image of `(a, b)` whose local index there, for the
+product of the canonical homological orientations of the two factors of `ℂ²`, is the local index of
+`δ` at `(a, b)`, for the product of the canonical homological orientations of `X` and `Y`. No
+regularity of `δ` is needed. -/
+theorem exists_eventuallyEq_and_localIndex_prod_eq [ChartedSpace (ℂ × ℂ) (X × Y)] {F : Type}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (o' : HomologicalOrientation F F (2 + 2)) (hF : finrank ℝ F = 2 + 2) {W : Opens (X × Y)} {a : X}
+    {b : Y} (hab : (a, b) ∈ W) (δ : C(W, F)) {ψ : ℂ × ℂ → F}
+    (hψ : ∀ᶠ q in 𝓝 (⟨(a, b), hab⟩ : W), ψ (chartAt ℂ a q.val.1, chartAt ℂ b q.val.2) = δ q) :
+    ∃ G : C(ℂ × ℂ, F), G =ᶠ[𝓝 (chartAt ℂ a a, chartAt ℂ b b)] ψ ∧
+      (((complexHomologicalOrientation X).prod Complex.finrank_real_complex
+        (complexHomologicalOrientation Y)).comap W.isOpenEmbedding').localIndex o' δ
+          ⟨(a, b), hab⟩ =
+        ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+          (complexHomologicalOrientation ℂ)).localIndex o' G (chartAt ℂ a a, chartAt ℂ b b) := by
+  -- A product of open subsets of the chart sources inside `W`.
+  obtain ⟨T₁, hT₁, T₂, hT₂, hT⟩ := mem_nhds_prod_iff.1 (W.isOpen.mem_nhds hab)
+  let U₁ : Opens X := ⟨interior T₁ ∩ (chartAt ℂ a).source,
+    isOpen_interior.inter (chartAt ℂ a).open_source⟩
+  let U₂ : Opens Y := ⟨interior T₂ ∩ (chartAt ℂ b).source,
+    isOpen_interior.inter (chartAt ℂ b).open_source⟩
+  let ha : U₁ := ⟨a, mem_interior_iff_mem_nhds.2 hT₁, mem_chart_source ℂ a⟩
+  let hb : U₂ := ⟨b, mem_interior_iff_mem_nhds.2 hT₂, mem_chart_source ℂ b⟩
+  let _ : ChartedSpace (ℂ × ℂ) (U₁ × U₂) := prodChartedSpace ℂ U₁ ℂ U₂
+  have hj : IsOpenEmbedding (Prod.map Subtype.val Subtype.val : U₁ × U₂ → X × Y) :=
+    U₁.isOpenEmbedding'.prodMap U₂.isOpenEmbedding'
+  have hU₁ : (U₁ : Set X) ⊆ (chartAt ℂ a).source := inter_subset_right
+  have hU₂ : (U₂ : Set Y) ⊆ (chartAt ℂ b).source := inter_subset_right
+  have hk₁ := (chartAt ℂ a).isOpenEmbedding_comp U₁.isOpenEmbedding' (by simpa using hU₁)
+  have hk₂ := (chartAt ℂ b).isOpenEmbedding_comp U₂.isOpenEmbedding' (by simpa using hU₂)
+  let i : C(U₁ × U₂, W) := ⟨fun q ↦ ⟨(q.1, q.2),
+    hT ⟨interior_subset q.1.property.1, interior_subset q.2.property.1⟩⟩, by fun_prop⟩
+  have hsource := HomologicalOrientation.localIndex_comap_opens
+    ((complexHomologicalOrientation X).prod Complex.finrank_real_complex
+      (complexHomologicalOrientation Y)) o' hF hj (i := i) (fun _ ↦ rfl) (f := δ)
+      (f' := δ.comp i) (fun _ ↦ rfl) (ha, hb)
+  obtain ⟨G, hG, hGi⟩ := HomologicalOrientation.exists_eventuallyEq_and_localIndex_comap_eq
+    ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+      (complexHomologicalOrientation ℂ)) o' hF (hk₁.prodMap hk₂) IsOpenEmbedding.id (f := δ.comp i)
+    (φ := ψ) (x := (ha, hb)) ((i.continuous.tendsto (ha, hb)).eventually hψ)
+  refine ⟨G, hG, hsource.symm.trans (Eq.trans ?_ hGi)⟩
+  -- The orientations of `U₁ × U₂` restricted from `X × Y` and read in the charts agree.
+  rw [HomologicalOrientation.comap_id,
+    HomologicalOrientation.comap_prodMap_prod U₁.isOpenEmbedding' U₂.isOpenEmbedding',
+    HomologicalOrientation.comap_prodMap_prod hk₁ hk₂,
+    comap_subtypeVal_complexHomologicalOrientation, comap_subtypeVal_complexHomologicalOrientation,
+    comap_complexHomologicalOrientation_of_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas a) hU₁,
+    comap_complexHomologicalOrientation_of_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas b) hU₂]
 
 /-- **The local degree of a holomorphic map is its fibre sum.** If the fibre of `f : X → Y` over
 `y` is finite and `f` is holomorphic near each of its points, the local degree of `f` at `y`, for
