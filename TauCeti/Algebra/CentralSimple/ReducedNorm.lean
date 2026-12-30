@@ -5,28 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- Imported publicly: `LinearMap.det` and `Algebra.norm` occur in exported statements, and the
+-- Imported publicly: `LinearMap.det` and `Algebra.norm` occur in exported statements, the reduced
+-- characteristic polynomial occurs in `TauCeti.Algebra.coeff_zero_reducedCharpoly`, and the
 -- reduced-trace module supplies `TauCeti.Algebra.deg`, `TauCeti.Algebra.reducedTrace` (used in the
 -- degree-two relation) and the instances making `L ⊗[K] A` and `Aᵐᵒᵖ` central simple.
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
+public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 public import TauCeti.Algebra.CentralSimple.ReducedTrace
--- Used only in proofs: the separable and algebraic closures and infinite Galois descent, the
--- Skolem-Noether theorem, splitting over a separably closed field, the Galois twist of a splitting
--- and tower base change, the determinant of a base-changed map and of left multiplication on
--- matrices, Cayley-Hamilton for 2 × 2 matrices, and Dedekind-finiteness of Artinian rings.
-import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.IsSepClosed
+-- Used only in proofs: the coefficients of the characteristic polynomial, the determinant of a
+-- base-changed map and of left multiplication on matrices, and Dedekind-finiteness of Artinian
+-- rings.
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Artinian.Module
-import TauCeti.Algebra.CentralSimple.SkolemNoether
-import TauCeti.Algebra.CentralSimple.Splitting
-import TauCeti.Algebra.CrossedProduct.Splitting.Basic
-import TauCeti.Algebra.Matrix.BaseChange
-import TauCeti.Algebra.Star.Opposite
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
-import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 -- Used only by the worked examples: the real numbers and the centrality of the real quaternions.
 import Mathlib.Basic.Real.Basic
 import TauCeti.Algebra.Central.Quaternion
@@ -35,7 +28,7 @@ import TauCeti.Algebra.Central.Quaternion
 # The reduced norm of a central simple algebra
 
 Let `A` be a finite-dimensional central simple algebra over a field `K`. This file defines its
-**reduced norm** `TauCeti.Algebra.reducedNorm K A : A →* K`: after extending scalars to any field
+**reduced norm** `TauCeti.Algebra.reducedNorm K A : A →*₀ K`: after extending scalars to any field
 `L` over which `A` splits, `L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced norm of `a` is the
 determinant of the image of `1 ⊗ a`. The units of reduced norm one form the norm-one group
 `SL₁(A)`. Left multiplication by `a` on `A`, a `K`-vector space of dimension `deg K A ^ 2`, has
@@ -44,22 +37,20 @@ regular representation sends `SL₁(A)` into the special linear group of `A`.
 
 ## The construction
 
-The construction is the multiplicative counterpart of that of the reduced trace
-(`TauCeti.Algebra.reducedTrace`). It uses the separable closure `SeparableClosure K`, which
-splits `A` (`TauCeti.Algebra.isSplittingField_of_isSepClosed`), and a chosen splitting over it.
-Two splittings over the same field differ by an automorphism of a matrix algebra, which is inner
-by Skolem-Noether, and the determinant is invariant under conjugation. Twisting a splitting by a
-Galois automorphism `σ` gives another splitting, so the determinant is `σ`-invariant, and infinite
-Galois theory (`InfiniteGalois.mem_range_algebraMap_iff_fixed`) puts it in `K`. An arbitrary
-splitting field `L` is compared with the separable closure inside an algebraic closure of `L`;
-this gives the characterization `TauCeti.Algebra.algebraMap_reducedNorm`, from which every other
-property is derived without unfolding the definition.
+Up to the sign `(-1) ^ deg K A`, the reduced norm is the constant coefficient of the reduced
+characteristic polynomial `TauCeti.Algebra.reducedCharpoly`, whose construction carries out the
+descent from a splitting field to `K`. The characterization
+`TauCeti.Algebra.algebraMap_reducedNorm` follows from `TauCeti.Algebra.map_reducedCharpoly`, and
+the other properties are derived from it or from those of the reduced characteristic polynomial.
 
 ## Main results
 
-* `TauCeti.Algebra.reducedNorm`: the reduced norm, a monoid homomorphism `A →* K`.
+* `TauCeti.Algebra.reducedNorm`: the reduced norm, a homomorphism `A →*₀ K` of monoids with zero.
 * `TauCeti.Algebra.algebraMap_reducedNorm`: for every field extension `L / K` and every splitting
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced norm of `a` is the determinant of `e (1 ⊗ a)`.
+* `TauCeti.Algebra.coeff_zero_reducedCharpoly`: the constant coefficient of the reduced
+  characteristic polynomial of `a` is `(-1) ^ deg K A` times the reduced norm; conversely
+  `TauCeti.Algebra.reducedNorm_eq_sign_mul_coeff_zero`.
 * `TauCeti.Algebra.reducedNorm_eq_det`, `TauCeti.Algebra.reducedNorm_matrix`: on a matrix algebra
   over `K` the reduced norm is the determinant.
 * `TauCeti.Algebra.reducedNorm_algebraMap`: the reduced norm of a scalar `c` is `c ^ deg K A`.
@@ -71,8 +62,8 @@ property is derived without unfolding the definition.
   the determinant of left multiplication by `a`, which is the algebra norm of `a`, is
   `reducedNorm K A a ^ deg K A`.
 * `TauCeti.Algebra.isUnit_iff_reducedNorm_ne_zero`: an element is invertible exactly when its
-  reduced norm is nonzero; on a central division algebra the reduced norm vanishes only at zero
-  (`TauCeti.Algebra.reducedNorm_eq_zero_iff`).
+  reduced norm is nonzero. On a central division algebra the reduced norm therefore vanishes only at
+  zero, which is Mathlib's `map_eq_zero`.
 * `TauCeti.Algebra.algebraMap_reducedNorm_eq_reducedTrace_smul_sub_mul_self`: in degree two every
   element is a root of its reduced characteristic polynomial `X² - Trd(a) X + Nrd(a)`.
 * `TauCeti.Algebra.reducedNorm_quaternionAlgebra`: on a central simple quaternion algebra the
@@ -95,125 +86,38 @@ open scoped TensorProduct
 
 namespace Algebra
 
-section Splitting
-
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-
-/-- Two splittings of `A` over the same field have the same determinant: they differ by an
-automorphism of a matrix algebra, which is inner by Skolem-Noether. -/
-private theorem det_splitting_eq [IsSimpleRing A] [FiniteDimensional K A]
-    {L : Type*} [Field L] [Algebra K L]
-    {m m' : Type*} [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
-    (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (e' : L ⊗[K] A ≃ₐ[L] Matrix m' m' L) (x : L ⊗[K] A) :
-    (e x).det = (e' x).det := by
-  -- Both matrix sizes square to `finrank K A`, which is positive.
-  have hm := finrank_eq_sq_of_algEquiv_matrix K A L
-    (e.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m)))
-  have hm' := finrank_eq_sq_of_algEquiv_matrix K A L
-    (e'.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m')))
-  have hcard : Fintype.card m' = Fintype.card m :=
-    Nat.pow_left_injective two_ne_zero (hm'.symm.trans hm)
-  have : Nonempty m := by
-    rw [← Fintype.card_pos_iff, Nat.pos_iff_ne_zero]
-    intro h0
-    exact Module.finrank_pos.ne' (by rw [hm, h0, zero_pow two_ne_zero])
-  let r : m' ≃ m := Fintype.equivOfCardEq hcard
-  obtain ⟨u, hu⟩ := exists_unit_conj_of_algEquiv L
-    (e.symm.trans (e'.trans (Matrix.reindexAlgEquiv L L r)))
-  have h := hu (e x)
-  simp only [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
-    Matrix.coe_reindexAlgEquiv] at h
-  rw [← Matrix.det_units_conj u (e x), ← h]
-  exact Matrix.det_reindex_self r (e' x)
-
-/-- A splitting over `L` extends to a splitting over any field `Ω` above `L`, and the determinant
-moves along `L → Ω`. -/
-private theorem exists_splitting_det_eq_algebraMap {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
-    (Ω : Type*) [Field Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω] :
-    ∃ e' : Ω ⊗[K] A ≃ₐ[Ω] Matrix m m Ω, ∀ a : A,
-      (e' (1 ⊗ₜ a)).det = algebraMap L Ω (e (1 ⊗ₜ a)).det := by
-  refine ⟨(TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans
-    ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans (matrixBaseChangeAlgEquiv L Ω m)),
-    fun a ↦ ?_⟩
-  simp [RingHom.map_det]
-
-end Splitting
-
-section Galois
-
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-  [IsSimpleRing A] [FiniteDimensional K A]
-
-/-- The determinant of a splitting over a Galois extension, evaluated on `1 ⊗ a`, is fixed by the
-Galois group: twisting the splitting by `σ` is another splitting, whose determinant is the
-`σ`-image. -/
-private theorem galois_det_splitting {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
-    (σ : L ≃ₐ[K] L) (a : A) :
-    σ (e (1 ⊗ₜ a)).det = (e (1 ⊗ₜ a)).det := by
-  -- The `σ`-twist of `e` by the `L`-algebra automorphism `splittingAut e σ` is again a splitting.
-  have h : (e.trans (splittingAut e σ).symm) (1 ⊗ₜ a) = (e (1 ⊗ₜ a)).map σ := by
-    rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq, splittingAut_map, AlgEquiv.symm_apply_apply]
-    simp
-  calc σ (e (1 ⊗ₜ a)).det = ((e (1 ⊗ₜ a)).map σ).det := by
-        simpa using RingHom.map_det (σ : L →+* L) (e (1 ⊗ₜ a))
-    _ = (e (1 ⊗ₜ a)).det := by rw [← h]; exact det_splitting_eq _ e _
-
-end Galois
-
 section Def
 
 variable (K A : Type*) [Field K] [Ring A] [Algebra K A]
   [Algebra.IsCentral K A] [IsSimpleRing A] [FiniteDimensional K A]
 
-/-- A fixed splitting of `A` over the separable closure of `K`. -/
-private noncomputable def sepClosureSplitting :
-    SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
-  (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg.some
-
-/-- The determinant through `sepClosureSplitting`, as a monoid homomorphism into the separable
-closure. -/
-private noncomputable def sepClosureNorm : A →* SeparableClosure K :=
-  Matrix.detMonoidHom.comp
-    (((sepClosureSplitting K A : SeparableClosure K ⊗[K] A →+*
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K)).comp
-      (Algebra.TensorProduct.includeRight (R := K) (A := SeparableClosure K) (B := A)).toRingHom
-      ).toMonoidHom)
-
-private theorem sepClosureNorm_apply (a : A) :
-    sepClosureNorm K A a = (sepClosureSplitting K A (1 ⊗ₜ a)).det :=
-  (rfl)
-
-private theorem sepClosureNorm_mem_range (a : A) :
-    sepClosureNorm K A a ∈ Set.range (algebraMap K (SeparableClosure K)) := by
-  rw [sepClosureNorm_apply]
-  exact (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ galois_det_splitting _ σ a
-
-/-- The underlying function of the reduced norm: the element of `K` whose image in the separable
-closure is `sepClosureNorm K A a`. -/
-private noncomputable def reducedNormAux (a : A) : K :=
-  (sepClosureNorm_mem_range K A a).choose
-
-private theorem algebraMap_reducedNormAux (a : A) :
-    algebraMap K (SeparableClosure K) (reducedNormAux K A a) = sepClosureNorm K A a :=
-  (sepClosureNorm_mem_range K A a).choose_spec
+variable {K A} in
+private theorem algebraMap_sign_mul_coeff_zero_reducedCharpoly {L : Type*} [Field L] [Algebra K L]
+    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
+    algebraMap K L ((-1) ^ deg K A * (reducedCharpoly K A a).coeff 0) = (e (1 ⊗ₜ a)).det := by
+  have hdeg : deg K A = Fintype.card m := by
+    rw [← natDegree_reducedCharpoly a, ← Polynomial.natDegree_map (algebraMap K L),
+      map_reducedCharpoly e, Matrix.charpoly_natDegree_eq_dim]
+  rw [Matrix.det_eq_sign_charpoly_coeff, ← map_reducedCharpoly e, Polynomial.coeff_map, hdeg]
+  simp
 
 /-- **The reduced norm** `Nrd : A → K` of a finite-dimensional central simple algebra `A` over a
-field `K`: the determinant of the image of `1 ⊗ a` under any splitting of `A` over a field
-extension of `K` (`TauCeti.Algebra.algebraMap_reducedNorm`). -/
-noncomputable def reducedNorm : A →* K where
-  toFun := reducedNormAux K A
+field `K`: up to the sign `(-1) ^ deg K A`, the constant coefficient of the reduced characteristic
+polynomial, which is the determinant under any splitting of `A` over a field extension of `K`
+(`TauCeti.Algebra.algebraMap_reducedNorm`). -/
+noncomputable def reducedNorm : A →*₀ K where
+  toFun a := (-1) ^ deg K A * (reducedCharpoly K A a).coeff 0
+  map_zero' := (algebraMap K (SeparableClosure K)).injective <| by
+    have : Nonempty (Fin (deg K A)) := ⟨0, deg_pos K A⟩
+    rw [algebraMap_sign_mul_coeff_zero_reducedCharpoly (sepClosureSplitting K A),
+      TensorProduct.tmul_zero, map_zero, map_zero, Matrix.det_zero]
   map_one' := (algebraMap K (SeparableClosure K)).injective <| by
-    rw [algebraMap_reducedNormAux, map_one, map_one]
+    rw [algebraMap_sign_mul_coeff_zero_reducedCharpoly (sepClosureSplitting K A),
+      ← Algebra.TensorProduct.one_def, map_one, map_one, Matrix.det_one]
   map_mul' a b := (algebraMap K (SeparableClosure K)).injective <| by
-    rw [algebraMap_reducedNormAux, map_mul, map_mul, algebraMap_reducedNormAux,
-      algebraMap_reducedNormAux]
-
-private theorem algebraMap_reducedNorm_sepClosure (a : A) :
-    algebraMap K (SeparableClosure K) (reducedNorm K A a) = sepClosureNorm K A a :=
-  algebraMap_reducedNormAux K A a
+    simp only [map_mul (algebraMap K (SeparableClosure K)) (_ * _) (_ * _),
+      algebraMap_sign_mul_coeff_zero_reducedCharpoly (sepClosureSplitting K A), ← Matrix.det_mul,
+      ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
 variable {K A}
 
@@ -222,20 +126,22 @@ and every `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the d
 `e (1 ⊗ a)` is the reduced norm of `a`, viewed in `L`. -/
 theorem algebraMap_reducedNorm {L : Type*} [Field L] [Algebra K L]
     {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
-    algebraMap K L (reducedNorm K A a) = (e (1 ⊗ₜ a)).det := by
-  -- Compare `e` with the separable-closure splitting in an algebraically closed field `Ω`
-  -- containing both `L` and a copy of the separable closure of `K`.
-  let Ω := AlgebraicClosure L
-  let φ : SeparableClosure K →ₐ[K] Ω := IsAlgClosed.lift
-  let : Algebra (SeparableClosure K) Ω := φ.toRingHom.toAlgebra
-  have : IsScalarTower K (SeparableClosure K) Ω :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  obtain ⟨e₁, he₁⟩ := exists_splitting_det_eq_algebraMap e Ω
-  obtain ⟨e₂, he₂⟩ := exists_splitting_det_eq_algebraMap (sepClosureSplitting K A) Ω
-  apply (algebraMap L Ω).injective
-  rw [← he₁, det_splitting_eq e₁ e₂, he₂, ← sepClosureNorm_apply,
-    ← algebraMap_reducedNorm_sepClosure, ← IsScalarTower.algebraMap_apply,
-    ← IsScalarTower.algebraMap_apply]
+    algebraMap K L (reducedNorm K A a) = (e (1 ⊗ₜ a)).det :=
+  algebraMap_sign_mul_coeff_zero_reducedCharpoly e a
+
+/-- The reduced norm is `(-1) ^ deg K A` times the constant coefficient of the reduced
+characteristic polynomial. -/
+theorem reducedNorm_eq_sign_mul_coeff_zero (a : A) :
+    reducedNorm K A a = (-1) ^ deg K A * (reducedCharpoly K A a).coeff 0 :=
+  (rfl)
+
+/-- The constant coefficient of the reduced characteristic polynomial is
+`(-1) ^ deg K A * Nrd a`. -/
+@[simp]
+theorem coeff_zero_reducedCharpoly (a : A) :
+    (reducedCharpoly K A a).coeff 0 = (-1) ^ deg K A * reducedNorm K A a := by
+  rw [reducedNorm_eq_sign_mul_coeff_zero, ← mul_assoc, ← mul_pow]
+  simp
 
 /-- Over the base field itself: if `f : A ≃ₐ[K] Matrix m m K` presents `A` as a matrix algebra, the
 reduced norm is the determinant. -/
@@ -248,10 +154,9 @@ theorem reducedNorm_eq_det {m : Type*} [Fintype m] [DecidableEq m]
 theorem reducedNorm_algebraMap (c : K) :
     reducedNorm K A (algebraMap K A c) = c ^ deg K A := by
   apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedNorm (sepClosureSplitting K A), Algebra.algebraMap_eq_smul_one,
-    TensorProduct.tmul_smul, ← Algebra.TensorProduct.one_def,
-    ← algebraMap_smul (SeparableClosure K) c (1 : SeparableClosure K ⊗[K] A), map_smul, map_one,
-    Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin, map_pow]
+  rw [algebraMap_reducedNorm (sepClosureSplitting K A), splitting_one_tmul_algebraMap,
+    Matrix.algebraMap_eq_diagonal, Matrix.det_diagonal]
+  simp
 
 /-- The reduced norm of the base field over itself is the identity. -/
 @[simp]
@@ -263,32 +168,21 @@ theorem reducedNorm_self (c : K) : reducedNorm K K c = c := by
 theorem reducedNorm_algEquiv {B : Type*} [Ring B] [Algebra K B] [Algebra.IsCentral K B]
     [IsSimpleRing B] [FiniteDimensional K B] (f : A ≃ₐ[K] B) (a : A) :
     reducedNorm K B (f a) = reducedNorm K A a := by
-  apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedNorm (sepClosureSplitting K B),
-    algebraMap_reducedNorm
-      ((Algebra.TensorProduct.congr (AlgEquiv.refl (R := SeparableClosure K)
-        (A₁ := SeparableClosure K)) f).trans (sepClosureSplitting K B))]
-  simp
+  rw [reducedNorm_eq_sign_mul_coeff_zero, ← natDegree_reducedCharpoly (f a),
+    reducedCharpoly_algEquiv, natDegree_reducedCharpoly, reducedNorm_eq_sign_mul_coeff_zero]
 
 /-- The reduced norm of the opposite algebra is the reduced norm: `Nrd (op a) = Nrd a`. -/
 @[simp]
 theorem reducedNorm_op (a : A) :
     reducedNorm K Aᵐᵒᵖ (MulOpposite.op a) = reducedNorm K A a := by
-  let e := sepClosureSplitting K A
-  -- Transposition turns the opposite of the matrix algebra back into the matrix algebra.
-  let eop : SeparableClosure K ⊗[K] Aᵐᵒᵖ ≃ₐ[SeparableClosure K]
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
-    (TensorProduct.baseChangeOpAlgEquiv K (SeparableClosure K) A).trans
-      ((AlgEquiv.op e).trans (Matrix.transposeAlgEquiv _ _ _).symm)
-  apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedNorm eop, algebraMap_reducedNorm e]
-  simp [eop]
+  rw [reducedNorm_eq_sign_mul_coeff_zero, ← natDegree_reducedCharpoly (MulOpposite.op a),
+    reducedCharpoly_op, natDegree_reducedCharpoly, reducedNorm_eq_sign_mul_coeff_zero]
 
 /-- **A `K`-linear involution preserves the reduced norm**: `Nrd (star a) = Nrd a`. -/
 @[simp]
 theorem reducedNorm_star [StarRing K] [TrivialStar K] [StarRing A] [StarModule K A] (a : A) :
     reducedNorm K A (star a) = reducedNorm K A a := by
-  rw [← reducedNorm_op, ← starOpAlgEquiv_apply K, reducedNorm_algEquiv]
+  rw [reducedNorm_eq_sign_mul_coeff_zero, reducedCharpoly_star, reducedNorm_eq_sign_mul_coeff_zero]
 
 /-- **The reduced norm is compatible with base change**: on `L ⊗[K] A`, central simple over `L`,
 the reduced norm of `l ⊗ a` is `l ^ deg K A` times the reduced norm of `a`. -/
@@ -298,14 +192,10 @@ theorem reducedNorm_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
   have h : l ⊗ₜ[K] a = algebraMap L (L ⊗[K] A) l * (1 ⊗ₜ a) := by
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
       Algebra.algebraMap_self, RingHom.id_apply, one_mul]
-  rw [h, map_mul, reducedNorm_algebraMap, deg_baseChange]
-  congr 1
-  let Ω := AlgebraicClosure L
-  obtain ⟨e⟩ := (isSplittingField_of_isSepClosed L (L ⊗[K] A) Ω).nonempty_algEquiv_matrix_deg
-  apply (algebraMap L Ω).injective
-  rw [algebraMap_reducedNorm e, ← IsScalarTower.algebraMap_apply,
-    algebraMap_reducedNorm ((TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans e)]
-  simp
+  rw [h, map_mul, reducedNorm_algebraMap, deg_baseChange, reducedNorm_eq_sign_mul_coeff_zero,
+    reducedNorm_eq_sign_mul_coeff_zero, deg_baseChange, reducedCharpoly_one_tmul,
+    Polynomial.coeff_map]
+  simp only [map_mul, map_pow, map_neg, map_one]
 
 /-- **The regular norm is a power of the reduced norm**: the determinant of left multiplication by
 `a` on `A` is `reducedNorm K A a ^ deg K A`. -/
@@ -313,22 +203,14 @@ theorem det_mulLeft_eq_reducedNorm_pow (a : A) :
     LinearMap.det (LinearMap.mulLeft K a) = reducedNorm K A a ^ deg K A := by
   let e := sepClosureSplitting K A
   apply (algebraMap K (SeparableClosure K)).injective
-  -- `Algebra.baseChange_lmul` is stated with `Algebra.lmul R B f`, whose underlying map is
-  -- `LinearMap.mulLeft R f` by definition, so the `show` restates it in the `LinearMap.mulLeft`
-  -- form in which `LinearMap.det_baseChange` leaves the goal.
-  have hconj : LinearMap.mulLeft (SeparableClosure K) (e (1 ⊗ₜ a)) =
-      (e.toLinearEquiv : SeparableClosure K ⊗[K] A →ₗ[SeparableClosure K] _) ∘ₗ
-        LinearMap.mulLeft (SeparableClosure K) (1 ⊗ₜ[K] a) ∘ₗ
-          (e.toLinearEquiv.symm : _ →ₗ[SeparableClosure K] SeparableClosure K ⊗[K] A) :=
-    LinearMap.ext fun x ↦ by simp
   -- Left multiplication by `M` on `n × n` matrices is two-sided multiplication by `M` and `1`.
   have hdet := Matrix.det_mulLeft_comp_mulRight (e (1 ⊗ₜ a)) 1
   rw [LinearMap.mulRight_one, LinearMap.comp_id, Matrix.det_one, one_pow, mul_one,
     Fintype.card_fin] at hdet
+  -- `LinearEquiv.conj` is the conjugation in `LinearMap.det_conj` by definition.
   rw [map_pow, algebraMap_reducedNorm e, ← LinearMap.det_baseChange,
-    show (LinearMap.mulLeft K a).baseChange (SeparableClosure K) =
-      LinearMap.mulLeft (SeparableClosure K) (1 ⊗ₜ a) from Algebra.baseChange_lmul a,
-    ← LinearMap.det_conj _ e.toLinearEquiv, ← hconj, hdet]
+    ← LinearMap.det_conj _ e.toLinearEquiv, ← hdet, ← splitting_conj_baseChange_mulLeft e]
+  rfl
 
 /-- **The algebra norm is a power of the reduced norm**: `Algebra.norm K a = Nrd a ^ deg K A`. -/
 theorem norm_eq_reducedNorm_pow (a : A) :
@@ -350,12 +232,6 @@ theorem isUnit_iff_reducedNorm_ne_zero {a : A} : IsUnit a ↔ reducedNorm K A a 
   have : IsArtinianRing A := .of_finite K A
   exact ⟨⟨a, b, hb, mul_eq_one_symm hb⟩, rfl⟩
 
-/-- **The reduced norm of a central division algebra vanishes only at zero.** -/
-@[simp]
-theorem reducedNorm_eq_zero_iff {D : Type*} [DivisionRing D] [Algebra K D] [Algebra.IsCentral K D]
-    [FiniteDimensional K D] {a : D} : reducedNorm K D a = 0 ↔ a = 0 := by
-  rw [← not_iff_not, ← ne_eq, ← isUnit_iff_reducedNorm_ne_zero, isUnit_iff_ne_zero]
-
 end Def
 
 /-- The reduced norm of a full matrix algebra is the determinant. -/
@@ -373,26 +249,18 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 degree two every element `a` is a root of `X² - Trd(a) X + Nrd(a)`. -/
 theorem algebraMap_reducedNorm_eq_reducedTrace_smul_sub_mul_self (h : deg K A = 2) (a : A) :
     algebraMap K A (reducedNorm K A a) = reducedTrace K A a • a - a * a := by
-  obtain ⟨e⟩ : Nonempty (SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
-      Matrix (Fin 2) (Fin 2) (SeparableClosure K)) :=
-    h ▸ (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg
-  -- Compare both sides after the injective map `x ↦ e (1 ⊗ x)` into `2 × 2` matrices.
-  have hinj : Function.Injective fun x : A ↦ e ((1 : SeparableClosure K) ⊗ₜ[K] x) :=
-    e.injective.comp (Algebra.TensorProduct.includeRight_injective
-      (algebraMap K (SeparableClosure K)).injective)
-  apply hinj
-  have hmul : (1 : SeparableClosure K) ⊗ₜ[K] (a * a) = (1 ⊗ₜ a) * (1 ⊗ₜ a) := by
-    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  -- Cayley–Hamilton for the `2 × 2` matrix `M = e (1 ⊗ a)`: `det M • 1 = trace M • M - M * M`.
-  have hCH := Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two (e (1 ⊗ₜ a))
-  rw [sq, eq_sub_iff_add_eq, add_comm, ← eq_sub_iff_add_eq] at hCH
-  dsimp only
-  rw [Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul, ← Algebra.TensorProduct.one_def,
-    ← algebraMap_smul (SeparableClosure K) _ (1 : SeparableClosure K ⊗[K] A), map_smul, map_one,
-    algebraMap_reducedNorm e, hCH, TensorProduct.tmul_sub,
-    TensorProduct.tmul_smul, hmul, map_sub, map_mul,
-    ← algebraMap_smul (SeparableClosure K) (reducedTrace K A a)
-      ((1 : SeparableClosure K) ⊗ₜ[K] a), map_smul, algebraMap_reducedTrace e]
+  have hdeg : (reducedCharpoly K A a).natDegree = 2 := (natDegree_reducedCharpoly a).trans h
+  have h₁ : (reducedCharpoly K A a).coeff 1 = -reducedTrace K A a := by
+    rw [← nextCoeff_reducedCharpoly, Polynomial.nextCoeff_of_natDegree_pos (by lia), hdeg]
+  have h₂ : (reducedCharpoly K A a).coeff 2 = 1 := hdeg ▸ monic_reducedCharpoly a
+  -- The reduced Cayley–Hamilton theorem reads `Nrd(a) - Trd(a) a + a² = 0`.
+  have hCH := aeval_self_reducedCharpoly (K := K) a
+  rw [Polynomial.aeval_eq_sum_range, hdeg, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_one, coeff_zero_reducedCharpoly, h, h₁, h₂,
+    neg_one_sq, one_mul] at hCH
+  rw [Algebra.algebraMap_eq_smul_one, ← sub_eq_zero, ← hCH]
+  simp only [pow_zero, pow_one, one_smul, neg_smul, sq]
+  abel
 
 end DegreeTwo
 
@@ -405,15 +273,12 @@ open scoped _root_.Quaternion
 variable {K : Type*} [Field K] {c₁ c₂ c₃ : K}
   [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [IsSimpleRing ℍ[K,c₁,c₂,c₃]]
 
-/-- On a central simple quaternion algebra over a field of characteristic other than two, the
-reduced norm is the quaternion norm form, `x * star x = Nrd x`. -/
-theorem reducedNorm_quaternionAlgebra [NeZero (2 : K)] (x : ℍ[K,c₁,c₂,c₃]) :
+/-- On a central simple quaternion algebra the reduced norm is the quaternion norm form,
+`x * star x = Nrd x`. -/
+theorem reducedNorm_quaternionAlgebra (x : ℍ[K,c₁,c₂,c₃]) :
     reducedNorm K ℍ[K,c₁,c₂,c₃] x = QuaternionAlgebra.normForm c₁ c₂ c₃ x := by
-  have h := algebraMap_reducedNorm_eq_reducedTrace_smul_sub_mul_self deg_quaternionAlgebra x
-  rw [reducedTrace_quaternionAlgebra, QuaternionAlgebra.coe_algebraMap,
-    ← QuaternionAlgebra.coe_mul_eq_smul, QuaternionAlgebra.coe_reducedTrace, add_mul,
-    add_sub_cancel_left, QuaternionAlgebra.star_mul_self] at h
-  exact QuaternionAlgebra.coe_injective h
+  rw [reducedNorm_eq_sign_mul_coeff_zero, reducedCharpoly_quaternionAlgebra, deg_quaternionAlgebra,
+    neg_one_sq, one_mul, QuaternionAlgebra.coeff_zero_reducedCharpoly]
 
 end Quaternion
 
