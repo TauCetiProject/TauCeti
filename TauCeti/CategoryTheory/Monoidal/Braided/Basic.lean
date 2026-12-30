@@ -41,6 +41,8 @@ the braided evaluation of a tensor product pairing, but no pairing is needed.
 
 It also records that the inverse tensorator `δ` of a braided functor commutes with the braiding
 (`CategoryTheory.Functor.δ_braiding`), the `δ`-form of `Functor.map_braiding`.
+A lax braided functor also intertwines the inverse braidings at swapped inputs
+(`CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv`).
 
 To construct a braiding from isomorphisms `σ X Y : X ⊗ Y ≅ Y ⊗ X`, the second hexagon identity can
 be proved as the first one for the inverse isomorphisms
@@ -236,5 +238,15 @@ theorem _root_.CategoryTheory.Functor.δ_braiding {D : Type*} [Category* D] [Mon
       F.map (β_ X Y).hom ≫ Functor.OplaxMonoidal.δ F Y X := by
   rw [← cancel_mono (Functor.LaxMonoidal.μ F Y X)]
   simp
+
+/-- A lax braided functor preserves the inverse braidings in the other order. -/
+@[reassoc]
+lemma _root_.CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv
+    {D : Type*} [Category* D] [MonoidalCategory D] [BraidedCategory D] (F : C ⥤ D)
+    [F.LaxBraided] (X Y : C) :
+    Functor.LaxMonoidal.μ F X Y ≫ F.map (β_ Y X).inv =
+      (β_ (F.obj Y) (F.obj X)).inv ≫ Functor.LaxMonoidal.μ F Y X := by
+  rw [Iso.eq_inv_comp, ← Functor.LaxBraided.braided_assoc, ← F.map_comp, Iso.hom_inv_id,
+    F.map_id, Category.comp_id]
 
 end TauCeti

@@ -38,6 +38,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
   order forces `y = x`.
 * `ConvexCone.Salient.le_of_sub_mem_of_sub_mem`: in a salient cone, `a • x ≤ y ≤ b • x` with `x`
   a nonzero element of the cone forces `a ≤ b`.
+* `ConvexCone.Salient.convex_sdiff_singleton_zero`: a salient cone stays convex when the origin
+  is removed.
 * `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
 * `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
@@ -121,6 +123,15 @@ theorem le_of_sub_mem_of_sub_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] 
     rw [sub_smul]
     abel
   exact sub_nonneg.1 (hC.nonneg_of_smul_mem hx hx₀ h)
+
+/-- Removing the origin from a salient convex cone leaves a convex set. -/
+theorem convex_sdiff_singleton_zero [IsDomain R] [Module.IsTorsionFree R V] {C : ConvexCone R V}
+    (hC : C.Salient) : Convex R ((C : Set V) \ {0}) := by
+  refine convex_iff_forall_pos.2 fun x hx y hy a b ha hb _ ↦
+    ⟨C.add_mem (C.smul_mem ha hx.1) (C.smul_mem hb hy.1), fun h ↦ ?_⟩
+  refine hC _ (C.smul_mem ha hx.1) (smul_ne_zero ha.ne' hx.2) ?_
+  rw [neg_eq_of_add_eq_zero_right h]
+  exact C.smul_mem hb hy.1
 
 end ConvexCone.Salient
 

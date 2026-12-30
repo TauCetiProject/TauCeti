@@ -112,6 +112,8 @@ scalar squares to the identity. In a derived category of modules with the Koszul
 * `CategoryTheory.ExactPairing.isInvertible_iff`: in an exact pairing, one object is invertible
   exactly when the other is; in particular for chosen duals
   (`CategoryTheory.MonoidalCategory.isInvertible_rightDual_iff`);
+* `CategoryTheory.MonoidalCategory.isIso_monoidalClosed_id`: for a closed object `D`,
+  the internal identity is an isomorphism if left tensoring by `D` is fully faithful;
 * `CategoryTheory.isIso_curry_of_iso`: in a closed monoidal category, an isomorphism
   `X ⊗ Y ≅ 𝟙_ C` with an invertible object `X` is a perfect pairing;
 * `CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`: uniqueness of the scalar acting as
@@ -328,6 +330,19 @@ instance IsInvertible.isEquivalence_tensorRight [IsInvertible X] :
 instance IsInvertible.isIso_ihom_ev_app (X : C) [Closed X] [IsInvertible X] (Y : C) :
     IsIso ((ihom.ev X).app Y) := by
   rw [← ihom.ihom_adjunction_counit]
+  infer_instance
+
+/-- The tensor adjunction unit is invertible when tensoring on the left is fully faithful. -/
+instance isIso_ihom_coev_app (D : C) [Closed D] [(tensorLeft D).Full]
+    [(tensorLeft D).Faithful] (X : C) : IsIso ((ihom.coev D).app X) := by
+  rw [← ihom.ihom_adjunction_unit]
+  infer_instance
+
+/-- If left tensoring by a closed object `D` is fully faithful, its internal identity
+`𝟙_ C ⟶ (D ⟶[C] D)` is an isomorphism. -/
+instance isIso_monoidalClosed_id (D : C) [Closed D] [(tensorLeft D).Full]
+    [(tensorLeft D).Faithful] : IsIso (MonoidalClosed.id D) := by
+  rw [MonoidalClosed.id_eq, MonoidalClosed.curry_eq]
   infer_instance
 
 /-- An object is invertible exactly when tensoring on the right with it is an equivalence. -/

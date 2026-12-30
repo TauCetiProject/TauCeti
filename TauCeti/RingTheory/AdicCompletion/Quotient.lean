@@ -47,6 +47,7 @@ no hypothesis on `I`: if `x` lies in `Iⁿ + R[I]` for every `n`, then `i x ∈ 
 * `AdicCompletion.quotientEquiv`: comparison of the two ways to complete a quotient
   of a Noetherian ring.
 
+* `IsPrecomplete.quotient`: every quotient ring of an `I`-adically precomplete ring is precomplete.
 * `IsHausdorff.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically separated.
 * `IsAdicComplete.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically complete.
 * `RingTheory.Sequence.IsWeaklyRegular.isAdicComplete_quotient_span_pow`: for a weakly regular
@@ -66,6 +67,13 @@ public section
 open AdicCompletion Ideal
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {ξ : R}
+
+/-- **Precompleteness passes to quotient rings.** If `R` is `I`-adically precomplete, then `R ⧸ J`
+is precomplete for the image of `I`, for every ideal `J`. -/
+theorem IsPrecomplete.quotient [IsPrecomplete I R] (J : Ideal R) :
+    IsPrecomplete (I.map (Ideal.Quotient.mk J)) (R ⧸ J) := by
+  have := IsPrecomplete.of_finite I (R ⧸ J)
+  rwa [← IsPrecomplete.map_algebraMap_iff (S := R ⧸ J), Ideal.Quotient.algebraMap_eq] at this
 
 /-- **The quotient by a regular element is separated.** If `R` is `I`-adically complete and
 separated and `ξ` is a nonzerodivisor modulo every power of `I`, then `R ⧸ (ξ)` is separated for
@@ -109,10 +117,7 @@ theorem IsAdicComplete.quotient_span_singleton [IsAdicComplete I R]
     (h : ∀ (n : ℕ) (x : R), ξ * x ∈ I ^ n → x ∈ I ^ n) :
     IsAdicComplete (I.map (Ideal.Quotient.mk (span {ξ}))) (R ⧸ span {ξ}) where
   toIsHausdorff := .quotient_span_singleton h
-  toIsPrecomplete := by
-    have := IsPrecomplete.of_finite I (R ⧸ span {ξ})
-    rwa [← IsPrecomplete.map_algebraMap_iff (S := R ⧸ span {ξ}),
-      Ideal.Quotient.algebraMap_eq] at this
+  toIsPrecomplete := .quotient _
 
 /-- **The quotient by a power of the second element of a weakly regular pair is complete.** If
 `(a, b)` is a weakly regular pair on `R` and `R` is `a`-adically complete and separated, then so is
@@ -144,10 +149,7 @@ theorem IsAdicComplete.quotient_torsionBySet [IsAdicComplete I R] :
     rw [SModEq.zero, smul_eq_mul, mul_top, smul_add,
       (Submodule.mem_torsionBySet_iff _ t).mp ht ⟨i, hi⟩, add_zero, smul_eq_mul]
     exact Ideal.mul_mem_left _ i hz
-  toIsPrecomplete := by
-    have := IsPrecomplete.of_finite I (R ⧸ Submodule.torsionBySet R R I)
-    rwa [← IsPrecomplete.map_algebraMap_iff (S := R ⧸ Submodule.torsionBySet R R I),
-      Ideal.Quotient.algebraMap_eq] at this
+  toIsPrecomplete := .quotient _
 
 /-- **The quotient by the `ϖ`-torsion is complete.** If `R` is `ϖ`-adically complete and
 separated, then so is the quotient `R ⧸ R[ϖ]` of `R` by the elements killed by `ϖ`, for the
