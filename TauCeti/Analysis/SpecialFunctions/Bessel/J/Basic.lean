@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -47,6 +48,8 @@ modified-Bessel development in
   `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`).
 * `Complex.sqrt_mul_besselJ_two_div_mul_rpow` gives the series form of
   `√x J_ν((2/m) x^{m/2})` for real `x > 0`, `m` and complex `ν`.
+  For positive `m` and real `ν`, `Complex.rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow`
+  cancels the inverse power of `m` against Smirnov's prefactor.
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -231,6 +234,21 @@ theorem sqrt_mul_besselJ_two_div_mul_rpow {m x : ℝ} (hx : 0 < x) (ν : ℂ) :
     show (1 + m * ν) / 2 = (1 / 2 : ℂ) + ((m / 2 : ℝ) : ℂ) * ν by push_cast; ring,
     cpow_add _ _ (ofReal_ne_zero.mpr hx.ne')]
   ring
+
+/-- For `m, x > 0` and real `ν, K`, Smirnov's prefactor cancels the inverse power of `m`,
+giving `m^ν K √x J_ν((2/m) x^{m/2}) = K x^{(1+mν)/2} 𝐅(ν + 1; −x^m/m²)`. -/
+theorem rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow
+    {m x : ℝ} (hm : 0 < m) (hx : 0 < x) (ν K : ℝ) :
+    ((m ^ ν * K * √x : ℝ) : ℂ) * besselJ ν ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
+      (K : ℂ) * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
+        regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ))) := by
+  rw [ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx, ofReal_mul,
+    ofReal_cpow hm.le]
+  calc
+    _ = ((m : ℂ) ^ (ν : ℂ) * ((m⁻¹ : ℝ) : ℂ) ^ (ν : ℂ)) *
+        (K * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
+          regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)))) := by ring
+    _ = _ := by rw [TauCeti.ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul]
 
 /-! ### The function `t ↦ J_ν(at)` of a real variable -/
 
