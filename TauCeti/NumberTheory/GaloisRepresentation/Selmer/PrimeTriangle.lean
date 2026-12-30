@@ -174,9 +174,9 @@ theorem IsTameGeneratorFamily.apply_inv_algAutCongr_eq_neg (hw : IsTameGenerator
       z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j))⁻¹ =
         -z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j)) :=
   ⟨apply_inv_eq_neg_of_mem_cocycleSelmerModule hz
-      fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).1,
+      fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j (z x)).1,
     apply_inv_eq_neg_of_mem_cocycleSelmerModule hz
-      fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).2⟩
+      fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j (z x)).2⟩
 
 omit [LinearOrder J] in
 /-- **Unramified outside `ℓ`.** In a tame generator family, a cocycle in `(O/ℓ^ν)(−e)` unramified

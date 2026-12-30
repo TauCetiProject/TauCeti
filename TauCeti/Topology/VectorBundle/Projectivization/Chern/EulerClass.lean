@@ -11,7 +11,7 @@ public import TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernCla
 /-!
 # The top Chern class is the Euler class
 
-Let `E` be a complex vector bundle of rank `r + 1` with fibre inner products over a compact base
+Let `E` be a complex vector bundle of rank `r + 1` with fibre inner products over a base
 `B`. Its top Chern class `c_{r+1}(E) = TauCeti.chernClass F E V (r + 1)`, the last coefficient of
 the projective relation
 
@@ -30,7 +30,7 @@ nowhere-zero continuous section (`TauCeti.chernClass_eq_zero_of_forall_ne_zero`)
 For a line, the class `c₁(E)` of the projective relation is the first Chern class of the determinant
 line (`TauCeti.chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass`), which for a line is
 the Euler class of `E_ℝ`. In rank at least `2`, by the splitting principle
-(`TauCeti.exists_isOrthogonalLineSplitting_complex`) there is a map `f : X → B` of compact spaces,
+(`TauCeti.exists_isOrthogonalLineSplitting_complex`) there is a proper surjection `f : X → B`,
 injective on integral cohomology, such that `f^* E` has a line subbundle `L`. Then
 `f^* E ≃ L ⊕ Lᗮ`. By the Whitney sum formula the top Chern class of `L ⊕ Lᗮ` is
 `c₁(L) c_r(Lᗮ)`, the other terms vanishing above the ranks, and by the Whitney product formula
@@ -69,7 +69,7 @@ attribute [local instance 1100] ModuleCat.instLinear
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
   (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
@@ -86,15 +86,14 @@ private theorem chernClass_one_eq_uliftIntegralCohomologyEquiv_complexEulerClass
   rw [chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass,
     firstChernClass_eq_lineFirstChernClass hF, lineFirstChernClass_def]
 
-omit [CompactSpace B] in
 /-- The top Chern class and the Euler class agree after pulling back along a map that splits off a
 line subbundle `L` of the pullback, provided they agree on bundles of rank one less than that of
 `E`: `f^* E ≃ L ⊕ Lᗮ`, the top Chern class of `L ⊕ Lᗮ` is `c₁(L) c_{m+1}(Lᗮ)` by the Whitney sum
 formula, and its Euler class is `e(L) e(Lᗮ)` by the Whitney product formula. -/
 private theorem chernClass_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
-    [TopologicalSpace X] [CompactSpace X] (f : C(X, B)) {m : ℕ} (hn : finrank ℂ F = m + 1 + 1)
+    [TopologicalSpace X] (f : C(X, B)) {m : ℕ} (hn : finrank ℂ F = m + 1 + 1)
     {L : Π x, Submodule ℂ (((f : X → B) *ᵖ E) x)} (hL : HasLocalSubbundleFrames F (Fin 1) L)
-    (ih : ∀ {B : Type} [TopologicalSpace B] [CompactSpace B] {F : Type} [NormedAddCommGroup F]
+    (ih : ∀ {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F]
       [NormedSpace ℂ F] [FiniteDimensional ℂ F] {E : B → Type} [∀ x, NormedAddCommGroup (E x)]
       [∀ x, InnerProductSpace ℂ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
       [VectorBundle ℂ F E] [ContinuousFiberNorm F E] {V : Type} [NormedAddCommGroup V]
@@ -132,7 +131,7 @@ private theorem chernClass_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
     exact absurd (Finset.mem_range.2 (by omega)) h1
 
 /-- **The top Chern class is the Euler class.** For a complex vector bundle `E` of rank `r + 1`
-with fibre inner products over a compact base, the top Chern class `c_{r+1}(E)` of the projective
+with fibre inner products over a base, the top Chern class `c_{r+1}(E)` of the projective
 relation is the Euler class `e(E_ℝ)` of the underlying real bundle with its canonical complex
 orientation (`TauCeti.complexEulerClass`), read with coefficients in `𝟙_ (ModuleCat ℤ)`. -/
 theorem chernClass_eq_uliftIntegralCohomologyEquiv_complexEulerClass {r : ℕ}
@@ -144,7 +143,7 @@ theorem chernClass_eq_uliftIntegralCohomologyEquiv_complexEulerClass {r : ℕ}
   | succ m ih =>
   -- Pull back along a map `f`, injective on integral cohomology, after which `E` splits off a
   -- line; the classes of `f^* E` agree by induction on the rank.
-  obtain ⟨X, _, _, f, -, hf, L, hL⟩ := exists_isOrthogonalLineSplitting_complex E hF
+  obtain ⟨X, _, f, -, -, hf, L, hL⟩ := exists_isOrthogonalLineSplitting_complex E hF
   refine (TopCat.singularCohomologyInjective_iff _).1 hf (2 * (m + 1 + 1)) ?_
   rw [← chernClass_pullback]
   refine (chernClass_pullback_eq_of_hasLocalSubbundleFrames f hF (hL.hasLocalSubbundleFrames 0)
@@ -153,7 +152,7 @@ theorem chernClass_eq_uliftIntegralCohomologyEquiv_complexEulerClass {r : ℕ}
   exact TopCat.uliftIntegralCohomologyEquiv_naturality _ (TopCat.ofHom f) _ _
 
 /-- **A nowhere-zero section kills the top Chern class.** If a complex vector bundle `E` of rank
-`r + 1` with fibre inner products over a compact base has a continuous section `s` with `s b ≠ 0`
+`r + 1` with fibre inner products over a base has a continuous section `s` with `s b ≠ 0`
 for every `b`, then `c_{r+1}(E) = 0`. -/
 theorem chernClass_eq_zero_of_forall_ne_zero {r : ℕ} (hF : finrank ℂ F = r + 1) {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (hs₀ : ∀ b, s b ≠ 0) :

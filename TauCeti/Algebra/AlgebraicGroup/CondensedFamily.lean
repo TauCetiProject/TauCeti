@@ -37,6 +37,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
 
 * `TauCeti.isCondensedFamily_iff_of_adjoin_eq_top`: it suffices to test the functions of a set that
   generates the coordinate ring.
+* `IsOpenQuotientMap.isCondensedFamily_iff`: for an open quotient map from a weakly locally compact
+  space, a family on the quotient is condensed exactly when its pullback is.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
@@ -99,6 +101,13 @@ theorem const (a : WithConv (H →ₐ[R] A)) : IsCondensedFamily fun _ : X ↦ a
   fun h ↦ .const (a.ofConv h)
 
 end IsCondensedFamily
+
+/-- A family of points on a quotient of a weakly locally compact space by an open quotient map is
+condensed exactly when its pullback is. -/
+theorem _root_.IsOpenQuotientMap.isCondensedFamily_iff [WeaklyLocallyCompactSpace Y] {π : Y → X}
+    (hπ : IsOpenQuotientMap π) {x : X → WithConv (H →ₐ[R] A)} :
+    IsCondensedFamily x ↔ IsCondensedFamily fun t ↦ x (π t) :=
+  forall_congr' fun _ ↦ hπ.fgContinuousOnCompacts_iff
 
 /-- A family that is chosen by a locally constant index among condensed families is condensed. -/
 theorem _root_.IsLocallyConstant.isCondensedFamily_apply {ι : Type*} {q : X → ι}

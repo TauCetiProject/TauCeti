@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.Vertex.Reconstruction
+import TauCeti.Algebra.MvPolynomial.EulerOperator
 
 /-!
 # The polynomial beta-gamma vertex algebra
@@ -42,9 +43,27 @@ with beta-beta and gamma-gamma products regular
 ## Main results
 
 * `TauCeti.BetaGamma.betaMode_gammaMode_sub_gammaMode_betaMode`: the Weyl relations.
+* `TauCeti.BetaGamma.ncoeff_natCast_betaField_apply`,
+  `TauCeti.BetaGamma.ncoeff_natCast_gammaField_apply` and their negative-mode companions: the
+  modes of the fields as derivations and multiplications.
+* `TauCeti.BetaGamma.ncoeff_normalOrder_gammaField_apply`: the modes of a normal-ordered product
+  with the gamma field.
+* `TauCeti.BetaGamma.ncoeff_natCast_normalOrder_gammaField_betaField_apply`: the nonnegative
+  modes of the current `:γ_a β_b:`.
+* `TauCeti.BetaGamma.exists_eq_C_iff_forall_ncoeff_apply_eq_zero`: over a ring with torsion-free
+  additive group, the scalar multiples of the vacuum are the states killed by the nonnegative beta
+  modes and by the zero modes of the currents `:γ_a β_a:`.
 * `TauCeti.BetaGamma.formalVertexAxioms_field_X_inl_zero`,
   `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero`: the creation states of a pair have
   the beta and gamma fields of that pair.
+* `TauCeti.BetaGamma.formalVertexAxioms_field_X_inl_mul`,
+  `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_mul`: multiplying by a creation variable is
+  an `n`-th product with the beta or gamma field.
+* `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero_mul`: multiplying by `γ_(a,0)` is the
+  normal-ordered product with the gamma field.
+* `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero`,
+  `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_one`: the states with fields `:γ_a β_b:` and
+  `∂γ_a`.
 * `TauCeti.BetaGamma.eq_formalVertexAxioms`: uniqueness of the beta-gamma vertex algebra.
 
 ## References
@@ -204,6 +223,43 @@ theorem ncoeff_gammaField (a : ι) (n : ℤ) :
   rw [gammaField, VertexOperator.ncoeff_of_coeff]
   congr 1
   omega
+
+/-- The negative beta mode `β_(a,-k-1)` multiplies by the creation variable of level `k`. -/
+theorem betaMode_neg_natCast_sub_one {R : Type*} [CommSemiring R] (a : ι) (k : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    betaMode a (-(k : ℤ) - 1) p = X (a, Sum.inl k) * p := by
+  rw [betaMode_apply_of_neg a (by omega), neg_sub, sub_neg_eq_add, add_sub_cancel_left,
+    Int.toNat_natCast]
+
+/-- The nonpositive gamma mode `γ_(a,-k)` multiplies by the creation variable of level `k`. -/
+theorem gammaMode_neg_natCast (a : ι) (k : ℕ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    gammaMode a (-(k : ℤ)) p = X (a, Sum.inr k) * p := by
+  rw [gammaMode_apply_of_nonpos a (by omega), neg_neg, Int.toNat_natCast]
+
+/-- The nonnegative beta-field mode `n` is the derivative in the gamma variable of level `n`. -/
+theorem ncoeff_natCast_betaField_apply (a : ι) (n : ℕ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    ((betaField (R := R) a)[[(n : ℤ)]]) p = pderiv (a, Sum.inr n) p := by
+  rw [ncoeff_betaField, betaMode_apply_of_nonneg a (by omega), Int.toNat_natCast]
+
+/-- The beta-field mode `-k - 1` multiplies by the beta creation variable of level `k`. -/
+theorem ncoeff_neg_natCast_sub_one_betaField_apply (a : ι) (k : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    ((betaField (R := R) a)[[-(k : ℤ) - 1]]) p = X (a, Sum.inl k) * p := by
+  rw [ncoeff_betaField, betaMode_neg_natCast_sub_one]
+
+/-- The nonnegative normalized gamma-field mode `n` is minus the derivative in the beta variable
+of level `n`. -/
+theorem ncoeff_natCast_gammaField_apply (a : ι) (n : ℕ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    ((gammaField (R := R) a)[[(n : ℤ)]]) p = -pderiv (a, Sum.inl n) p := by
+  rw [ncoeff_gammaField, gammaMode_apply_of_pos a (by omega), add_sub_cancel_right,
+    Int.toNat_natCast]
+
+/-- The normalized gamma-field mode `-k - 1` multiplies by the gamma creation variable of
+level `k`. -/
+theorem ncoeff_neg_natCast_sub_one_gammaField_apply (a : ι) (k : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    ((gammaField (R := R) a)[[-(k : ℤ) - 1]]) p = X (a, Sum.inr k) * p := by
+  rw [ncoeff_gammaField, sub_add_cancel, gammaMode_neg_natCast]
 
 /-- A submodule containing the vacuum and stable under all mode families is the whole Fock
 space. -/
@@ -484,6 +540,97 @@ theorem ncoeff_neg_one_gammaField_one (a : ι) :
   rw [ncoeff_gammaField, gammaMode_apply_of_nonpos a (by omega)]
   simp
 
+/-! ### Modes of normal-ordered products with the gamma field -/
+
+/-- The modes of the normal-ordered product `:γ_a(z) B(z):` on a state `v`, when the modes
+`B_(m+i)` with `i ≥ P` kill `v` and `v` does not involve the beta variables of `a` of levels
+`i ≥ Q`. -/
+theorem ncoeff_normalOrder_gammaField_apply (a : ι)
+    (B : VertexOperator R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) (m : ℤ)
+    (v : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) {P Q : ℕ} (hP : ∀ i : ℕ, P ≤ i → (B[[m + i]]) v = 0)
+    (hQ : ∀ i : ℕ, Q ≤ i → pderiv (a, Sum.inl i) v = 0) :
+    ((VertexOperator.normalOrder (gammaField a) B)[[m]]) v =
+      ∑ i ∈ Finset.range P, X (a, Sum.inr i) * (B[[m + i]]) v -
+        ∑ i ∈ Finset.range Q, (B[[m - i - 1]]) (pderiv (a, Sum.inl i) v) := by
+  rw [VertexOperator.ncoeff_normalOrder, VertexOperator.normalOrderCoeff_eq_sum _ B m v hP
+    (Q := Q) (fun i hi ↦ by rw [ncoeff_natCast_gammaField_apply, hQ i hi, neg_zero])]
+  simp only [ncoeff_neg_natCast_sub_one_gammaField_apply]
+  simp only [ncoeff_natCast_gammaField_apply, map_neg, Finset.sum_neg_distrib, sub_eq_add_neg]
+
+/-- The nonnegative modes of the normal-ordered product `:γ_a(z) β_b(z):` on a state `v` that
+does not involve the gamma variables of `b` of levels `n + i` with `i ≥ P`, nor the beta
+variables of `a` of levels `i ≥ Q`. -/
+theorem ncoeff_natCast_normalOrder_gammaField_betaField_apply (a b : ι) (n : ℕ)
+    (v : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) {P Q : ℕ}
+    (hP : ∀ i : ℕ, P ≤ i → pderiv (b, Sum.inr (n + i)) v = 0)
+    (hQ : ∀ i : ℕ, Q ≤ i → pderiv (a, Sum.inl i) v = 0) :
+    ((VertexOperator.normalOrder (gammaField a) (betaField b))[[(n : ℤ)]]) v =
+      ∑ i ∈ Finset.range P, X (a, Sum.inr i) * pderiv (b, Sum.inr (n + i)) v -
+        ∑ i ∈ Finset.range Q,
+          if i < n then pderiv (b, Sum.inr (n - 1 - i)) (pderiv (a, Sum.inl i) v)
+          else X (b, Sum.inl (i - n)) * pderiv (a, Sum.inl i) v := by
+  have hβ (i : ℕ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+      ((betaField (R := R) b)[[(n : ℤ) - i - 1]]) p =
+        if i < n then pderiv (b, Sum.inr (n - 1 - i)) p else X (b, Sum.inl (i - n)) * p := by
+    split_ifs with h
+    · rw [show (n : ℤ) - i - 1 = ((n - 1 - i : ℕ) : ℤ) by omega, ncoeff_natCast_betaField_apply]
+    · rw [show (n : ℤ) - i - 1 = -((i - n : ℕ) : ℤ) - 1 by omega,
+        ncoeff_neg_natCast_sub_one_betaField_apply]
+  rw [ncoeff_normalOrder_gammaField_apply a _ _ _
+    (fun i hi ↦ by rw [← Nat.cast_add, ncoeff_natCast_betaField_apply, hP i hi]) hQ]
+  simp only [← Nat.cast_add, ncoeff_natCast_betaField_apply, hβ]
+
+/-- The nonnegative modes of the derivative of the gamma field: the mode `n` is `n` times the
+derivative in the beta variable of level `n - 1`. -/
+theorem ncoeff_natCast_derivative_gammaField_apply (a : ι) (n : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    ((VertexOperator.derivative (gammaField (R := R) a))[[(n : ℤ)]]) p =
+      (n : R) • pderiv (a, Sum.inl (n - 1)) p := by
+  rcases n with _ | n
+  · simp [VertexOperator.ncoeff_derivative]
+  · rw [VertexOperator.ncoeff_derivative, show ((n + 1 : ℕ) : ℤ) - 1 = (n : ℤ) by push_cast; ring,
+      LinearMap.smul_apply, ncoeff_natCast_gammaField_apply, smul_neg, ← neg_smul,
+      ← Int.cast_smul_eq_zsmul R]
+    simp
+
+/-! ### The vacuum line -/
+
+/-- **The vacuum line of the beta-gamma system.** Over a ring with torsion-free additive group
+(`HasUniqueDiv`), a state is a scalar multiple of the vacuum exactly when it is annihilated by the
+nonnegative modes of every beta field and by the zero mode of every current `:γ_a(z) β_a(z):`.
+The nonnegative beta modes differentiate in the gamma variables, and on a state without gamma
+variables of the pair `a` the zero mode of `:γ_a β_a:` is minus the Euler operator of the beta
+variables of `a`. -/
+theorem exists_eq_C_iff_forall_ncoeff_apply_eq_zero [HasUniqueDiv R]
+    {p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R} :
+    (∃ c : R, p = C c) ↔
+      (∀ (a : ι) (n : ℕ), ((betaField (R := R) a)[[(n : ℤ)]]) p = 0) ∧
+        ∀ a : ι, ((VertexOperator.normalOrder (gammaField a) (betaField a))[[(0 : ℤ)]]) p = 0 := by
+  simp only [ncoeff_natCast_betaField_apply]
+  refine ⟨?_, fun ⟨hβ, hJ⟩ ↦ forall_pderiv_eq_zero_iff.mp ?_⟩
+  · rintro ⟨c, rfl⟩
+    refine ⟨fun a n ↦ pderiv_C, fun a ↦ ?_⟩
+    rw [← Nat.cast_zero, ncoeff_natCast_normalOrder_gammaField_betaField_apply a a 0 _ (P := 0)
+      (Q := 0) (fun i _ ↦ pderiv_C) (fun i _ ↦ pderiv_C)]
+    simp
+  · rintro ⟨a, k | k⟩
+    swap
+    · exact hβ a k
+    -- Only the beta variables of `a` below some level `Q` occur in `p`, and the zero mode of
+    -- `:γ_a β_a:` is minus their Euler operator, which kills no polynomial involving them.
+    obtain ⟨Q, hQ⟩ := exists_forall_pderiv_eq_zero p fun i ↦ Sum.elim id (fun _ ↦ 0) i.2
+    have hQ' (i : ℕ) (hi : Q ≤ i) : pderiv (a, Sum.inl i) p = 0 := hQ _ (by simpa using hi)
+    by_cases hk : Q ≤ k
+    · exact hQ' k hk
+    have h := hJ a
+    rw [← Nat.cast_zero, ncoeff_natCast_normalOrder_gammaField_betaField_apply a a 0 p (P := 0)
+      (fun i _ ↦ hβ a _) hQ'] at h
+    refine (sum_X_mul_pderiv_eq_zero_iff (s := (Finset.range Q).map
+      (Function.Embedding.inl.trans (Function.Embedding.sectR a (ℕ ⊕ ℕ))))).mp ?_ _
+        (by simpa using not_le.mp hk)
+    rw [Finset.sum_map]
+    simpa using h
+
 /-! ### The beta-gamma vertex algebra -/
 
 section VertexAlgebra
@@ -562,6 +709,50 @@ theorem formalVertexAxioms_field_gammaMode_apply (a : ι) (n : ℤ)
       VertexOperator.nthProduct n (gammaField a) ((formalVertexAxioms (R := R)).field b) := by
   rw [← ncoeff_gammaField]
   exact FormalVertexAxioms.ofGeneratingFields_field_ncoeff_apply _ _ _ _ (Sum.inr a) n b
+
+/-- Multiplying by a beta creation variable is a negative beta mode, so its field is an
+`n`-th product with the beta field. -/
+theorem formalVertexAxioms_field_X_inl_mul (a : ι) (k : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inl k) * p) =
+      VertexOperator.nthProduct (-(k : ℤ) - 1) (betaField a)
+        ((formalVertexAxioms (R := R)).field p) := by
+  rw [← formalVertexAxioms_field_betaMode_apply, betaMode_neg_natCast_sub_one]
+
+/-- Multiplying by a gamma creation variable is a nonpositive gamma mode, so its field is an
+`n`-th product with the gamma field. -/
+theorem formalVertexAxioms_field_X_inr_mul (a : ι) (k : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr k) * p) =
+      VertexOperator.nthProduct (-(k : ℤ) - 1) (gammaField a)
+        ((formalVertexAxioms (R := R)).field p) := by
+  rw [← formalVertexAxioms_field_gammaMode_apply, sub_add_cancel, gammaMode_neg_natCast]
+
+/-- Multiplying a state by the gamma creation variable `γ_(a,0)` takes its field to the
+normal-ordered product with the gamma field: `Y(γ_(a,0) p, z) = :γ_a(z) Y(p, z):`. -/
+theorem formalVertexAxioms_field_X_inr_zero_mul (a : ι) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 0) * p) =
+      VertexOperator.normalOrder (gammaField a) ((formalVertexAxioms (R := R)).field p) := by
+  rw [formalVertexAxioms_field_X_inr_mul, Nat.cast_zero, neg_zero, zero_sub,
+    VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply]
+
+/-- The field of the state `γ_(a,0) β_(b,-1)|0⟩` is the current `:γ_a(z) β_b(z):`. -/
+@[simp]
+theorem formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero (a b : ι) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 0) * X (b, Sum.inl 0)) =
+      VertexOperator.normalOrder (gammaField a) (betaField b) := by
+  rw [formalVertexAxioms_field_X_inr_zero_mul, formalVertexAxioms_field_X_inl_zero]
+
+/-- The gamma creation state of level one is the translate of the state of level zero, so its
+field is the derivative of the gamma field. -/
+@[simp]
+theorem formalVertexAxioms_field_X_inr_one (a : ι) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 1)) =
+      VertexOperator.derivative (gammaField a) := by
+  have h := (formalVertexAxioms (R := R) (ι := ι)).field_translation (X (a, Sum.inr 0))
+  simp only [formalVertexAxioms_translation, Derivation.coeFn_coe, translation_X,
+    formalVertexAxioms_field_X_inr_zero] at h
+  simpa using h
 
 /-- **Uniqueness of the beta-gamma vertex algebra.** A formal vertex algebra on the polynomial
 carrier with vacuum `1`, the polynomial translation and the beta and gamma fields as the fields

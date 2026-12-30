@@ -49,6 +49,10 @@ difference of the two skeleta.
   a given `n`-cell misses its open cell.
 * `TauCeti.isOpen_preimage_val_openCell`: each open `n`-cell is open in that union, and more
   generally in every subset of the `n`-skeleton.
+* `TauCeti.isOpen_inter_preimage_openCell`: the preimage of an open `n`-cell under a continuous map
+  of an open set into the `n`-skeleton is open.
+* `TauCeti.continuousOn_map_symm_comp`, `TauCeti.injOn_map_symm_comp`: reading a continuous or
+  injective map through the inverse of a characteristic map keeps it continuous or injective.
 * `TauCeti.cellRetractMap`: the characteristic map of a cell precomposed with the radial
   retraction onto the closed unit ball, a continuous map on all of `Fin n → ℝ`.
 * `TauCeti.openCellChart`: the inverse of the characteristic map of an `n`-cell, as a chart of the
@@ -95,6 +99,23 @@ a nonzero vector. -/
 lemma map_symm_ne_zero {i : cell C n} {x : X} (hx : x ∈ openCell (C := C) n i)
     (hb : x ≠ map n i 0) : (map n i).symm x ≠ 0 :=
   fun h ↦ hb (by rw [← map_map_symm n hx, h])
+
+/-- Where a continuous map `φ` takes values in an open cell, it stays continuous when read through
+the inverse of the characteristic map. -/
+lemma continuousOn_map_symm_comp {M : Type*} [TopologicalSpace M] {φ : M → X} {W : Set M}
+    (hφ : ContinuousOn φ W) (i : cell C n) :
+    ContinuousOn ((map n i).symm ∘ φ) (W ∩ φ ⁻¹' openCell n i) :=
+  (continuousOn_symm n i).comp (hφ.mono inter_subset_left) fun _ hy ↦ by
+    rw [target_map_eq_openCell]
+    exact hy.2
+
+/-- Where an injective map `φ` takes values in an open cell, it stays injective when read through
+the inverse of the characteristic map. -/
+lemma injOn_map_symm_comp {M : Type*} {φ : M → X} {W : Set M} (hφ : InjOn φ W) (i : cell C n) :
+    InjOn ((map n i).symm ∘ φ) (W ∩ φ ⁻¹' openCell n i) := fun y hy z hz h ↦
+  hφ hy.1 hz.1 <| by
+    rw [← map_map_symm n hy.2, ← map_map_symm n hz.2]
+    exact congrArg (map n i) h
 
 /-- **The characteristic map of a cell is a homeomorphism from the open unit ball onto the open
 cell.**  Its forward and inverse maps are described by `TauCeti.openCellHomeomorph_apply` and
@@ -277,6 +298,18 @@ lemma isOpen_preimage_val_openCell {S : Set X}
   rw [hcompl]
   exact ((isClosed_skeletonLT_union_iUnion_closedCell n _).preimage
     continuous_subtypeVal).isOpen_compl
+
+/-- The points of an open set `W` which a continuous map `φ` of `W` into the `n`-skeleton sends into
+an open `n`-cell form an open set. -/
+lemma isOpen_inter_preimage_openCell {M : Type*} [TopologicalSpace M] {φ : M → X} {W : Set M}
+    (hW : IsOpen W) (hφ : ContinuousOn φ W)
+    (hφW : MapsTo φ W (skeletonLT C ((n + 1 : ℕ) : ℕ∞))) (i : cell C n) :
+    IsOpen (W ∩ φ ⁻¹' openCell n i) := by
+  obtain ⟨O, hO, hOi⟩ := isOpen_induced_iff.1 (isOpen_preimage_val_openCell n Subset.rfl i)
+  convert hφ.isOpen_inter_preimage hW hO using 1
+  ext y
+  refine and_congr_right fun hy ↦ ?_
+  exact (Set.ext_iff.1 hOi ⟨φ y, hφW hy⟩).symm
 
 /-- The inverse of the characteristic map of an `n`-cell `i`, as a chart of the `n`-skeleton
 `skeletonLT C (n + 1)` whose source is the open cell and whose target is the open unit ball.

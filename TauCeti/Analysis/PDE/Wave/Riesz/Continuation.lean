@@ -39,11 +39,14 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `rieszPairing_eq_integral_iterate`: `R(α)[φ] = ∫ R(α + 2k) □ᵏφ` for every `k` with
   `Re α + 2k > n - 1`; in particular `rieszPairing_eq_integral`: `R(α)[φ] = ∫ R(α) φ` for
   `Re α > n - 1`.
+* `rieszPairing_eq_integral_of_finrank_le_re`: for `Re α ≥ n`, `R(α)[φ] = ∫ R(α) φ` for every `φ`.
 * `differentiable_rieszPairing`: `α ↦ R(α)[φ]` is entire.
 * `existsUnique_entire_rieszPairing`, `eq_rieszPairing_of_differentiable`: it is the only entire
   extension of `α ↦ ∫ R(α) φ` from the half-plane `Re α > n - 1`, or from any right half-plane.
-* `rieszPairing_add`, `rieszPairing_const_smul`: `R(α)` is linear in the test function.
-* `rieszPairing_add_two_dAlembertian`: `□R(α + 2) = R(α)` for every `α ∈ ℂ`.
+* `rieszPairing_add`, `rieszPairing_sum`, `rieszPairing_const_smul`: `R(α)` is linear in the
+  test function.
+* `rieszPairing_add_two_dAlembertian`: `□R(α + 2) = R(α)` for every `α ∈ ℂ`, and
+  `rieszPairing_add_two_mul_iterate_dAlembertian`: `□ᵏR(α + 2k) = R(α)`.
 * `rieszPairing_sq_sub_sq_norm_mul`: `γR(α) = α(α - n + 1)R(α + 2)` for every `α ∈ ℂ`,
   `γ(t, x) = t² - ‖x‖²`.
 * `mul_rieszPairing_add_two_fderiv`: `α R(α + 2)[∂ᵥφ] = R(α)[η(·, v) φ]` for every `α ∈ ℂ`, `η`
@@ -55,14 +58,15 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 
 ## Implementation notes
 
-The definition does not ask `φ` to be a test function: for other `φ` its value is meaningless,
-and the theorems about the continuation assume `φ` smooth with compact support. The choice
+The definition does not ask `φ` to be a test function: for other `φ` its value is meaningless
+unless `Re α ≥ n`, where it is `∫ R(α) φ`, and the theorems about the continuation assume `φ` smooth
+with compact support. The choice
 `k = ⌈n - Re α⌉₊` is immaterial: by the recursion, `∫ R(α + 2k) □ᵏφ` does not depend on `k` once
 `Re α + 2k > n - 1`. The identities for every `α` follow from the identity theorem, since both
 sides are entire in `α` and agree on a half-plane, where they are statements about locally
 integrable functions.
 
-The value `R(0) = δ₀` is not proved here.
+The value `R(0) = δ₀` is proved in `TauCeti.Analysis.PDE.Wave.Riesz.ValueAtZero`.
 
 ## References
 
@@ -98,7 +102,8 @@ is against Lebesgue measure in time times `μ` in space.
 
 For smooth compactly supported `φ` this is the analytic continuation of `α ↦ ∫ R(α) φ` from the
 half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`,
-`TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless. -/
+`TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless in
+general. -/
 def rieszPairing (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) : ℂ :=
   ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
     dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ)
@@ -110,6 +115,14 @@ theorem rieszPairing_def (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) :
     rieszPairing μ α φ = ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
       dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ) :=
   (rfl)
+
+/-- For `Re α ≥ n`, `n = dim E`, the definition of the Riesz distribution involves no derivative:
+`R(α)[φ] = ∫ R(α) φ` for every function `φ`. For smooth compactly supported `φ` this holds on the
+half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`). -/
+theorem rieszPairing_eq_integral_of_finrank_le_re (μ : Measure E) {α : ℂ}
+    (hα : (finrank ℝ E : ℝ) ≤ α.re) (φ : ℝ × E → ℂ) :
+    rieszPairing μ α φ = ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
+  simp [rieszPairing_def, Nat.ceil_eq_zero.2 (sub_nonpos.2 hα)]
 
 /-- **`R(α)` is supported in the closed future cone** `J⁺(0) = {‖x‖ ≤ t}`, for every `α ∈ ℂ`: it
 annihilates every function whose support misses `J⁺(0)`. -/
@@ -240,6 +253,24 @@ theorem rieszPairing_const_smul (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupp
   rw [rieszPairing_eq_integral hφ hc hz, ← integral_const_mul]
   simp [mul_left_comm]
 
+/-- The Riesz distribution is additive over finite sums of test functions. -/
+theorem rieszPairing_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ × E → ℂ}
+    (hf : ∀ i ∈ s, ContDiff ℝ ∞ (f i)) (hc : ∀ i ∈ s, HasCompactSupport (f i)) (α : ℂ) :
+    rieszPairing μ α (∑ i ∈ s, f i) = ∑ i ∈ s, rieszPairing μ α (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa using rieszPairing_const_smul (μ := μ) (φ := 0) contDiff_const
+      HasCompactSupport.zero 0 α
+  | insert i s hi ih =>
+    simp only [Finset.mem_insert, forall_eq_or_imp] at hf hc
+    have hs : ContDiff ℝ ∞ (∑ j ∈ s, f j) := by
+      rw [Finset.sum_fn]
+      exact ContDiff.sum fun j hj ↦ hf.2 j hj
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      rieszPairing_add hf.1 hc.1 hs (HasCompactSupport.finset_sum fun j hj ↦ hc.2 j hj),
+      ih hf.2 hc.2]
+
 /-- **The recursion `□R(α + 2) = R(α)` for every `α ∈ ℂ`**: for a smooth compactly supported `φ`,
 `R(α + 2)[□φ] = R(α)[φ]`, with `□ = ∂ₜ² - Δ` the d'Alembertian `TauCeti.dAlembertian`. -/
 theorem rieszPairing_add_two_dAlembertian (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
@@ -251,6 +282,19 @@ theorem rieszPairing_add_two_dAlembertian (hφ : ContDiff ℝ ∞ φ) (hc : HasC
     rieszPairing_eq_integral_iterate hφ hc (k := k + 1) (by push_cast; linarith),
     Function.iterate_succ_apply, show α + 2 + 2 * (k : ℂ) = α + 2 * ((k + 1 : ℕ) : ℂ) by
       push_cast; ring]
+
+/-- The iterated recursion `□ᵏR(α + 2k) = R(α)` for every `α ∈ ℂ` and `k ∈ ℕ`: for a smooth
+compactly supported `φ`, `R(α + 2k)[□ᵏφ] = R(α)[φ]`. -/
+theorem rieszPairing_add_two_mul_iterate_dAlembertian (hφ : ContDiff ℝ ∞ φ)
+    (hc : HasCompactSupport φ) (α : ℂ) (k : ℕ) :
+    rieszPairing μ (α + 2 * k) (dAlembertian^[k] φ) = rieszPairing μ α φ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', show α + 2 * ((k + 1 : ℕ) : ℂ) = α + 2 * k + 2 by
+        push_cast; ring,
+      rieszPairing_add_two_dAlembertian (hφ.iterate_dAlembertian k) (hc.iterate_dAlembertian k),
+      ih]
 
 /-- **The recursion `γR(α) = α(α - n + 1)R(α + 2)` for every `α ∈ ℂ`**, `γ(t, x) = t² - ‖x‖²`: for
 a smooth compactly supported `φ`, `R(α)[γφ] = α(α - n + 1) R(α + 2)[φ]`. -/

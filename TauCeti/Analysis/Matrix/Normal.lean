@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 
 /-!
 # Unitary diagonalization of commuting normal matrices
@@ -86,13 +87,7 @@ theorem exists_mem_unitaryGroup_forall_star_mul_mul_eq_diagonal
   have hU : s.toMatrix b.toBasis ∈ unitaryGroup n ℂ :=
     (EuclideanSpace.basisFun n ℂ).toMatrix_orthonormalBasis_mem_unitary b
   refine ⟨_, hU, d, fun k => ?_⟩
-  -- The inverse change of orthonormal basis is the conjugate transpose.
-  have hstar : star (s.toMatrix b.toBasis) = b.toBasis.toMatrix s := by
-    rw [← Matrix.mul_one (star _), ← s.toMatrix_mul_toMatrix_flip b.toBasis,
-      ← Matrix.mul_assoc, mem_unitaryGroup_iff'.mp hU, Matrix.one_mul]
-  have hAk : A k = LinearMap.toMatrix s s (toEuclideanLin (A k)) := by
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-  rw [hstar, hAk, basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
+  rw [star_eq_conjTranspose, conjTranspose_toMatrix_mul_mul_toMatrix]
   ext i j
   by_cases h : i = j <;> simp [LinearMap.toMatrix_apply, hb, h]
 

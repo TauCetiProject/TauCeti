@@ -14,6 +14,7 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!
@@ -75,6 +76,9 @@ sign appears: that is the dual Pieri rule.
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
 * `TauCeti.aeval_snoc_zero_alternant_fin_val`: setting the last of `n + 1` variables to `0` turns
   the alternant of `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of `0, 1, …, n - 1`.
+* `TauCeti.aeval_snoc_zero_alternant_add_rev`: restricting a staircase-shifted alternant
+  removes the last exponent and contributes a product of variables if that exponent is zero,
+  and gives zero otherwise.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
@@ -304,6 +308,28 @@ theorem aeval_snoc_zero_alternant_fin_val (n : ℕ) :
   simp only [alternant_fin_val_eq_vandermonde, map_prod, map_sub, aeval_X]
   rw [prod_prod_Ioi_snoc fun a b => b - a]
   simp [prod_neg, mul_comm]
+
+/-- Restricting the alternant with exponents `a + δ` to the first `N` variables.
+The surviving staircase exceeds the smaller staircase by one in each position. -/
+theorem aeval_snoc_zero_alternant_add_rev {R : Type*} [CommRing R] {N : ℕ}
+    (a : Fin (N + 1) → ℕ) :
+    aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
+        (alternant (Fin (N + 1)) R fun i ↦ a i + i.rev.val) =
+      (0 : MvPolynomial (Fin N) R) ^ a (Fin.last N) * ((∏ i, X i) *
+        alternant (Fin N) R fun i ↦ a i.castSucc + i.rev.val) := by
+  rw [← aeval_map_algebraMap (MvPolynomial (Fin N) R), map_alternant, aeval_eq_eval,
+    eval_alternant, Matrix.det_eq_mul_det_submatrix_castSucc_of_row]
+  · simp only [Matrix.of_apply, Fin.snoc_last, Fin.rev_last, Fin.val_zero, add_zero]
+    congr 1
+    rw [← pow_one (∏ i : Fin N, (X i : MvPolynomial (Fin N) R)), ← alternant_add_const,
+      alternant_def]
+    exact congrArg Matrix.det (Matrix.ext fun i j ↦ by
+      simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.snoc_castSucc, Fin.rev_castSucc,
+        Fin.val_succ, add_assoc])
+  · intro j hj
+    obtain ⟨i, rfl⟩ := Fin.eq_castSucc_of_ne_last hj
+    simp only [Matrix.of_apply, Fin.snoc_last, Fin.rev_castSucc, Fin.val_succ, ← add_assoc,
+      pow_succ, mul_zero]
 
 /-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
 the alternant of `α ∘ e.symm`. -/
