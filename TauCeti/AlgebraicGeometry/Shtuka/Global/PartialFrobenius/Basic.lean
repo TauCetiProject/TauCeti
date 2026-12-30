@@ -128,8 +128,8 @@ section RotateLegs
 
 variable (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f)))
 
-/-- For `j < m`, the `j`-th block of the legs `rotateLegs` is the `(j + 1)`-st block of the given
-legs. -/
+/-- For `j < m`, the complement of the `j`-th block of the legs `rotateLegs` is the complement of the
+`(j + 1)`-st block of the given legs. -/
 @[simp]
 theorem legsCompl_rotateLegs_castSucc (j : Fin m) :
     legsCompl (rotateLegs ha l).1 (rotateLegs ha l).2 j.castSucc = legsCompl l.1 l.2 j.succ := by
@@ -139,8 +139,8 @@ theorem legsCompl_rotateLegs_castSucc (j : Fin m) :
   refine forall₂_congr fun i hi ↦ ?_
   simp [hi]
 
-/-- The last block of the legs `rotateLegs` consists of the images under Frobenius of the first
-block of the given legs. -/
+/-- The complement of the last block of the legs `rotateLegs` is the preimage under the partial
+Frobenius `Frob_S × id_X` of the complement of the first block of the given legs. -/
 @[simp]
 theorem legsCompl_rotateLegs_last :
     legsCompl (rotateLegs ha l).1 (rotateLegs ha l).2 (Fin.last m) =

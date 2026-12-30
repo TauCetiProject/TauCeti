@@ -494,13 +494,16 @@ theorem pullback_map_frobeniusIso_inv_comp_trivialization_baseChange
       (trivialization (φ.baseChange (qPowerFrobeniusOver k a ha S) hx h') 0).hom =
         (trivialization φ (Fin.last m)).hom := by
   have h₀ := frobeniusIso_hom_comp_trivialization φ
-  rw [restrictLevel_obj_frobeniusIso] at h₀
+  rw [restrictLevel_obj_frobeniusIso, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom] at h₀
   have h₁ := pullback_map_frobeniusTwistIso_hom_app_comp_pullbackCompIsoOfCommSq_hom_app
     (partialFrobenius_comp_levelMap (S := S) ha i) (E.chain.bundle 0).obj
   have h₂ := (frobeniusTwistIso N.hom S ha).hom.naturality (trivialization φ 0).hom
   have h₃ := frobeniusTwistIso_hom_app_free_comp_pullbackFreeIso_hom
     (f := N.hom) (S := S) (ha := ha) (ULift.{u} (Fin n))
   rw [trivialization_baseChange_hom, Functor.map_comp, Category.assoc, reassoc_of% h₁]
+  -- This is `h₀` up to associativity. The composites in `h₀` are typed by the bundles of
+  -- `(restrictLevel i h).obj E`, which are the pulled-back bundles only by unfolding
+  -- `restrictLevel`, so `rw [Category.assoc]` does not apply.
   have h₄ : (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
         ⟨partialFrobenius_comp_levelMap ha i⟩).hom.app (E.chain.bundle 0).obj ≫
           (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map E.frobeniusIso.hom ≫
