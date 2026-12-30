@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.VacuumRigidity
+public import TauCeti.Analysis.PDE.SeibergWitten.AreaBound
 
 /-!
-# Rigidity of the projected Seiberg–Witten equations
+# The energy of a solution of the projected Seiberg–Witten equations
 
-This file proves that at large `r` the projected Seiberg–Witten equations have only the vacuum
-solution on a Hermitian line `L` of nonpositive area, in terms of the differential inequality for
-`|β|²` (`TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`).
+This file bounds the energy of a solution of the projected Seiberg–Witten equations on a Hermitian
+line `L`, at large `r`, by the area of `L`, in terms of the differential inequality for `|β|²`
+(`TauCeti.SeibergWitten.integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le`). It is
+`TauCeti.SeibergWitten.`
+`integral_innerCovariantDerivative_add_le_of_poincarePairing_kahlerTwoForm_le` with hypotheses in
+operator norms.
 
-The inequality is derived from the projected Weitzenböck equation, and the rigidity theorem stated
-in terms of the equations themselves, in
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label`. The case of the trivial line is
-in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine`.
+The inequality is derived from the projected Weitzenböck equation, and the bound stated in terms of
+the equations themselves, in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label`.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`: rigidity on a
-  Hermitian line of nonpositive area.
+* `TauCeti.SeibergWitten.integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le`: the
+  energy bounds on a Hermitian line of area at most `A`.
 
 ## References
 
@@ -32,7 +33,7 @@ in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine`.
 
 public section
 
-open Bundle CovariantDerivative Module TauCeti.Manifold
+open Bundle CovariantDerivative MeasureTheory Module TauCeti.Manifold
 open scoped ContDiff Manifold RealInnerProductSpace
 
 noncomputable section
@@ -42,15 +43,17 @@ namespace TauCeti.SeibergWitten
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  [CompactSpace M]
+  [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {V : M → Type*} [∀ x, NormedAddCommGroup (V x)] {β : Π x : M, V x} {r c K₁ : ℝ}
+  {V : M → Type*} [∀ x, NormedAddCommGroup (V x)] {β : Π x : M, V x} {r c K₁ 𝒜 : ℝ}
 
-/-- **Rigidity of the vacuum on a Hermitian line, in operator norms.** Let `(M, g, j)` be a compact
-Riemannian four-manifold with an orthogonal almost complex structure, compatible with the
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **The energy of a solution on a Hermitian line, in operator norms.** Let `(M, g, j)` be a
+compact Riemannian four-manifold with an orthogonal almost complex structure, compatible with the
 orientation `o`, whose Kähler form `ω` is closed, and `(L, J', ∇)` a Hermitian line with real
-curvature `F = i F_∇` and `⟨[F], [ω]⟩ ≤ 0`. Let `α` be a smooth section of `L`, `β` a field of
+curvature `F = i F_∇` and `⟨[F], [ω]⟩ ≤ A`. Let `α` be a smooth section of `L`, `β` a field of
 vectors and `Dβ` a function, standing for `|∇β|`, such that
 
 * `|α|² ≤ 1 + K₁ / r`;
@@ -59,10 +62,14 @@ vectors and `Dβ` a function, standing for `|∇β|`, such that
 * `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
 
 with operator norms on the right of the second line and in the third, and let `r` be large against
-`c ≥ dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and `∇α = 0` everywhere. This is
-`TauCeti.SeibergWitten.cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos`, whose
-hypotheses are stated in Hilbert–Schmidt norms and with further lower bounds on `r`. -/
-theorem norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le
+`c ≥ dim(M)` and `K₁`. Then
+
+* `∫ |∇α|² + (r / 2) ∫ (1 - |α|²)² ≤ 2 A`;
+* `∫ |∇β|² + (r / 8) ∫ |β|² ≤ (8 c² / r) A`;
+* `r ∫ |1 - |α|² - |β|²| ≤ 4 A + 2 K₁ Vol(M)`,
+
+with the Hilbert–Schmidt norm of `∇α` in the first line. -/
+theorem integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {L : M → Type*} [TopologicalSpace (TotalSpace G L)]
     [∀ x, NormedAddCommGroup (L x)] [∀ x, InnerProductSpace ℝ (L x)]
@@ -90,10 +97,13 @@ theorem norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le
       (compactlySupportedDeRhamCohomology.mk I 2 ⟨j.kahlerTwoForm hjo.inner_apply_apply,
         (mem_compactlySupportedClosedForms I).2
           ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
-            (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩⟩) ≤ 0) (x : M) :
-    ‖β x‖ = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
-  let _ : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
+            (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩⟩) ≤ 𝒜) :
+    ∫ x, covL.innerCovariantDerivative α α x ∂riemannianVolume I M +
+        r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂riemannianVolume I M ≤ 2 * 𝒜 ∧
+      ∫ x, Dβ x ^ 2 ∂riemannianVolume I M +
+        r / 8 * ∫ x, ‖β x‖ ^ 2 ∂riemannianVolume I M ≤ 8 * c ^ 2 / r * 𝒜 ∧
+      r * ∫ x, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂riemannianVolume I M ≤
+        4 * 𝒜 + 2 * K₁ * riemannianTotalVolume I M := by
   -- `c ≥ dim M = 4`, so the bound on `r` gives `r ≥ 32 c⁴`, above `8` and `16 c`.
   have hc4 : 4 ≤ c := by
     have h : finrank ℝ E = 4 := by simpa using o.card_eq.symm
@@ -101,7 +111,7 @@ theorem norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le
     exact_mod_cast hcE
   have hc3 : 64 ≤ c ^ 3 := by nlinarith [pow_le_pow_left₀ (by norm_num) hc4 3]
   have hr4 : 2048 * c ≤ r := by nlinarith [mul_nonneg (sq_nonneg c) hK₁]
-  -- The hypotheses bound operator norms, and the rigidity theorem reads Hilbert–Schmidt norms.
+  -- The hypotheses bound operator norms, and the energy bound reads Hilbert–Schmidt norms.
   have hW' (y : M) : -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) y / 2 + ‖Dβ y‖ ^ 2 +
       r / 4 * (‖α y‖ ^ 2 + ‖β y‖ ^ 2 + 1) * ‖β y‖ ^ 2 ≤
         c * ‖β y‖ * (√(covL.innerCovariantDerivative α α y) + ‖β y‖) := by
@@ -117,9 +127,9 @@ theorem norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le
       (E := TangentSpace I y) _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) (by linarith))
     · exact (Real.sqrt_le_self_iff.2 (by exact_mod_cast Nat.eq_zero_or_pos _)).trans hcE
     · exact (hdirac y).trans ((le_abs_self _).trans (le_add_of_nonneg_right (norm_nonneg _)))
-  obtain ⟨h₁, h₂, -, h₃⟩ := cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos
-    o hjo hL (by linarith) (by linarith) hK₁ hrK hα hβ (hDβ.norm.pow 2) hsup hW' hdirac' _ hG₂
-    hcurv hpair x
-  exact ⟨h₃, h₂, h₁⟩
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    integral_innerCovariantDerivative_add_le_of_poincarePairing_kahlerTwoForm_le
+      o hjo hL (by linarith) (by linarith) hK₁ hrK hα hβ (hDβ.norm.pow 2) hsup hW' hdirac' _ hG₂
+      hcurv hpair
 
 end TauCeti.SeibergWitten
