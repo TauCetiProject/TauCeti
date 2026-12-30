@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.RingTheory.Valuation.Integral
-import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.RingTheory.Huber.Normed
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.Norm
 
@@ -123,7 +123,12 @@ variable {K : Type*} [NormedField K] [ValuativeRel K] [IsValuativeTopology K]
 
 /-- A continuous isomorphism of normed extensions of `K` restricts to the rings of integers. -/
 def normedIntegersCongr (σ : L ≃A[K] L') : normedIntegers K L ≃A[𝒪[K]] normedIntegers K L' where
-  toHomeomorph := σ.toHomeomorph.subtype fun x ↦ by simp
+  toHomeomorph := σ.toHomeomorph.subtype fun x ↦ by
+    -- The closed unit balls are the sets of power-bounded elements, which `σ` preserves.
+    rw [mem_normedIntegers, mem_normedIntegers, ← Huber.isPowerBounded_iff_norm_le_one,
+      ← Huber.isPowerBounded_iff_norm_le_one]
+    -- The homeomorphism underlying `σ` has by definition the values of `σ`.
+    exact σ.isPowerBounded_apply_iff.symm
   map_add' _ _ := Subtype.ext <| map_add σ _ _
   map_mul' _ _ := Subtype.ext <| map_mul σ _ _
   map_smul' a x := Subtype.ext <| by simp [Subring.smul_def]

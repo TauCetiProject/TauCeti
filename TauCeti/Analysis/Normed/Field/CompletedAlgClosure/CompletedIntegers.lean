@@ -168,23 +168,27 @@ theorem val_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) (x : Com
 /-- The identity acts as the identity. -/
 @[simp]
 theorem toCompletedIntegersEquiv_one :
-    (1 : Field.absoluteGaloisGroup K).toCompletedIntegersEquiv = .refl 𝒪[K] (CompletedIntegers K) :=
-  ContinuousAlgEquiv.ext <| funext fun x ↦ val_injective K <| by simp
+    (1 : Field.absoluteGaloisGroup K).toCompletedIntegersEquiv =
+      .refl 𝒪[K] (CompletedIntegers K) := by
+  rw [toCompletedIntegersEquiv, toContinuousAlgEquiv_one]
+  -- `CompletedIntegers K` is by definition `normedIntegers K C`.
+  exact ContinuousAlgEquiv.normedIntegersCongr_refl
 
 /-- A product acts as the composite. -/
 @[simp]
 theorem toCompletedIntegersEquiv_mul (σ τ : Field.absoluteGaloisGroup K) :
     (σ * τ).toCompletedIntegersEquiv =
-      τ.toCompletedIntegersEquiv.trans σ.toCompletedIntegersEquiv :=
-  ContinuousAlgEquiv.ext <| funext fun x ↦ val_injective K <| by simp
+      τ.toCompletedIntegersEquiv.trans σ.toCompletedIntegersEquiv := by
+  rw [toCompletedIntegersEquiv, toContinuousAlgEquiv_mul]
+  -- `CompletedIntegers K` is by definition `normedIntegers K C`.
+  exact ContinuousAlgEquiv.normedIntegersCongr_trans _ _
 
 /-- The inverse of the action of `σ` is the action of `σ⁻¹`. -/
 @[simp]
 theorem toCompletedIntegersEquiv_symm (σ : Field.absoluteGaloisGroup K) :
-    σ.toCompletedIntegersEquiv.symm = σ⁻¹.toCompletedIntegersEquiv :=
-  ContinuousAlgEquiv.ext <| funext fun x ↦ by
-    rw [ContinuousAlgEquiv.symm_apply_eq, ← ContinuousAlgEquiv.trans_apply,
-      ← toCompletedIntegersEquiv_mul, mul_inv_cancel, toCompletedIntegersEquiv_one,
-      ContinuousAlgEquiv.refl_apply]
+    σ.toCompletedIntegersEquiv.symm = σ⁻¹.toCompletedIntegersEquiv := by
+  rw [toCompletedIntegersEquiv, toCompletedIntegersEquiv, ← toContinuousAlgEquiv_symm]
+  -- `CompletedIntegers K` is by definition `normedIntegers K C`.
+  exact ContinuousAlgEquiv.normedIntegersCongr_symm _
 
 end Field.absoluteGaloisGroup

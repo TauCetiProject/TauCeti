@@ -21,10 +21,9 @@ Let `K` be a nonarchimedean local field with uniformizer `π`, let `C` be the co
 algebraic closure, and let `g` be a Lubin–Tate series for `π`. Let `U` be the universal cover along
 `π` of the Lubin–Tate formal module of `g`. Its points `U(𝒪_C)` over the integers of `C` form a
 `K`-vector space on which the absolute Galois group of `K` acts linearly, and the action preserves
-the rational Tate module `V`, the points whose zeroth coordinate is torsion. The representation
-`U(𝒪_C)` with its subspace `V` depends only on `π`, up to isomorphism, so statements about it can be
-checked for a Lubin–Tate polynomial. The space `V` is a line in `U(𝒪_C)`. Hence `V ∖ {0}` is a
-torsor under `Kˣ`, and the orbits of `𝒪[K]ˣ` on it are distinguished by the normalized valuation.
+the rational Tate module `V`, the points whose zeroth coordinate is torsion. The space `V` is a line
+in `U(𝒪_C)`. Hence `V ∖ {0}` is a torsor under `Kˣ`, and the orbits of `𝒪[K]ˣ` on it are
+distinguished by the normalized valuation.
 
 The character through which the Galois group acts on the torsion points over `𝒪_C` is the
 Lubin–Tate character of local class field theory, so the Galois group acts on `V` through this
@@ -43,8 +42,6 @@ character.
   `𝒪_C` is the Lubin–Tate character.
 * `TauCeti.ClassFieldTheory.galoisUniversalCover_mem_completedRationalTateModule`: the Galois group
   preserves `V`.
-* `TauCeti.ClassFieldTheory.exists_linearEquiv_completedUniversalCover`: up to isomorphism,
-  `U(𝒪_C)` and `V` do not depend on the Lubin–Tate series.
 * `TauCeti.ClassFieldTheory.finrank_completedRationalTateModule`: `V` is one-dimensional.
 * `TauCeti.ClassFieldTheory.existsUnique_units_smul_eq_of_mem_completedRationalTateModule`:
   `V ∖ {0}` is a torsor under `Kˣ`.
@@ -135,28 +132,6 @@ theorem galoisUniversalCover_mem_completedRationalTateModule (σ : Field.absolut
   rw [galoisUniversalCover_apply]
   exact (hg.formalModule hπ).mapUniversalCover_mem_rationalTateModule _ hx
 
-/-- Up to isomorphism, the representation of the Galois group on the universal cover, with its
-subspace the rational Tate module, does not depend on the Lubin–Tate series for `π`. -/
-theorem exists_linearEquiv_completedUniversalCover {g' : PowerSeries 𝒪[K]}
-    (hg' : IsLubinTateSeries π (Nat.card 𝓀[K]) g') :
-    ∃ e : CompletedUniversalCover hπ hg ≃ₗ[K] CompletedUniversalCover hπ hg',
-      (∀ σ x, e (galoisUniversalCover hπ hg σ x) = galoisUniversalCover hπ hg' σ (e x)) ∧
-        ∀ x, e x ∈ completedRationalTateModule hπ hg' ↔ x ∈ completedRationalTateModule hπ hg := by
-  let _ := (hg.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
-  let _ := (hg'.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
-  have := hπ.isLocalizationAway_fractionRing (K := K)
-  have := isScalarTower_completedUniversalCover hπ hg
-  have := isScalarTower_completedUniversalCover hπ hg'
-  have he := (FormalModule.eq_conj_iff _ (hg'.formalGroupIso hg hπ 1) _).1
-    (hg'.formalModule_conj_formalGroupIso hg hπ 1).symm
-  refine ⟨(FormalModule.universalCoverContinuousLinearEquiv π (CompletedIntegers K)
-    (hg'.formalGroupIso hg hπ 1) he).toLinearEquiv.extendScalarsOfIsLocalization
-      (Submonoid.powers π) K, fun σ x ↦ ?_, fun x ↦ ?_⟩
-  · simpa using FormalModule.universalCoverContinuousLinearEquiv_mapUniversalCover π
-      (hg'.formalGroupIso hg hπ 1) he _ x
-  · simpa using FormalModule.universalCoverContinuousLinearEquiv_mem_rationalTateModule_iff
-      (E := K) (hg'.formalGroupIso hg hπ 1) he (x := x)
-
 /-! ### The torsor of nonzero elements of the rational Tate module -/
 
 /-- The rational Tate module is one-dimensional. -/
@@ -166,12 +141,7 @@ theorem finrank_completedRationalTateModule :
   -- Compare with the Lubin–Tate polynomial `X ^ q + π X`.
   have hf := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit
     (Finite.one_lt_card (α := 𝓀[K]))
-  obtain ⟨e, -, he⟩ := exists_linearEquiv_completedUniversalCover hπ hg hf.isLubinTateSeries
-  have hcomap : completedRationalTateModule hπ hg =
-      (completedRationalTateModule hπ hf.isLubinTateSeries).comap (e : _ →ₗ[K] _) :=
-    Submodule.ext fun x ↦ (he x).symm
-  rw [hcomap, (e.ofSubmodule' _).finrank_eq]
-  exact hf.finrank_rationalTateModule hπ K
+  exact hg.finrank_rationalTateModule hπ K hf
     (CompletedIntegers.isTopologicallyNilpotent_algebraMap hπ.not_isUnit)
     fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _)
 
@@ -233,13 +203,11 @@ theorem galoisUniversalCover_eq_lubinTateCharacter_smul {g : PowerSeries 𝒪[K]
   -- Compare with the Lubin–Tate polynomial `X ^ q + π X`.
   have hf := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit
     (Finite.one_lt_card (α := 𝓀[K]))
-  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
-  have := isScalarTower_completedUniversalCover hπ hf.isLubinTateSeries
-  obtain ⟨e, he, hmem⟩ := exists_linearEquiv_completedUniversalCover hπ hg hf.isLubinTateSeries
-  refine e.injective ?_
-  rw [he, map_smul, galoisUniversalCover_apply, hf.mapUniversalCover_eq_character_smul hπ
+  let _ := (hg.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
+  have := isScalarTower_completedUniversalCover hπ hg
+  rw [galoisUniversalCover_apply, hg.mapUniversalCover_eq_character_smul hπ hf
     (fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _)) K _
-      ((hmem x).2 hx), character_toCompletedIntegersEquiv, ← algebraMap_smul K (_ : 𝒪[K]) (e x),
+      hx, character_toCompletedIntegersEquiv, ← algebraMap_smul K (_ : 𝒪[K]) x,
     Algebra.algebraMap_ofSubsemiring_apply]
 
 end Character

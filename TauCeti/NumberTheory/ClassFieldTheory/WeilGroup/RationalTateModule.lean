@@ -147,12 +147,11 @@ theorem coe_universalCoverHomeomorphTopNilpotentPerfection_weilUniversalCover_po
         (π ^ n • y) : Perfection T p) =
       (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
         y : Perfection T p) ^ (p ^ r) ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_smul,
-        hg.coe_universalCoverHomeomorphTopNilpotentPerfection_smul, ih,
-        ← pow_mul, ← pow_succ]
+    have h : Function.Semiconj (fun y : CompletedUniversalCover hπ hg ↦
+        (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
+          y : Perfection T p)) (π • ·) (· ^ p ^ r) :=
+      hg.coe_universalCoverHomeomorphTopNilpotentPerfection_smul hπ hq φ hT hker hφ hφs
+    simpa only [smul_iterate, pow_iterate] using h.iterate_right n y
   obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π :=
     ⟨Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h), rfl⟩
   have hunits : ϖ ^ b * ϖ ^ (-((b : ℤ) - a)) = ϖ ^ a := by

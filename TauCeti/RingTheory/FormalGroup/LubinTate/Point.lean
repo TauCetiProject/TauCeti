@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.LubinTate.DivisionField
+public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.Point
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
 
 /-!
 # Torsion points of a Lubin–Tate formal module
@@ -17,29 +19,38 @@ Let `O` be a discrete valuation ring with uniformizer `π` and residue field of 
 `f` be a Lubin–Tate polynomial for `π`, and let `S` be a complete Hausdorff linearly topologised
 algebra over `O`. The points of the Lubin–Tate formal module of `f` over `S` killed by `π ^ m` are
 the topologically nilpotent roots in `S` of the `m`-th iterate of `f`; these are all its roots if
-`π` is topologically nilpotent in `S`. Over a domain in which the iterates split they form a cyclic
-`O`-module, and multiplication by `π` maps the points killed by `π ^ (m + 1)` onto those killed by
-`π ^ m`.
+`π` is topologically nilpotent in `S`.
+
+The formal module of an arbitrary Lubin–Tate series `g` for `π` is isomorphic to that of `f`, so its
+points killed by `π ^ m` correspond to the same roots. Over a domain in which the iterates of `f`
+split they form a cyclic `O`-module, and multiplication by `π` maps the points killed by
+`π ^ (m + 1)` onto those killed by `π ^ m`.
 
 The theory of the division fields evaluates `[a]_f` at a root of an iterate algebraically, by
 Weierstrass division (`Polynomial.IsDistinguishedAt.aevalRoot`), while the points of the formal
-module over `S` evaluate it as a convergent series. `val_smul_eq_aevalRoot` identifies the two.
+module over `S` evaluate it as a convergent series.
+`TauCeti.IsLubinTatePolynomial.val_smul_eq_aevalRoot` identifies the two.
 
 ## Main results
 
-All names are in the namespace `TauCeti.IsLubinTatePolynomial`.
+For a Lubin–Tate polynomial, in the namespace `TauCeti.IsLubinTatePolynomial`:
 
 * `isTopologicallyNilpotent_of_aeval_iterate_eq_zero`: roots of the iterates are topologically
   nilpotent if `π` is.
 * `pow_smul_topNilpotentPoint_eq_zero_iff`: torsion points are roots of the iterates.
 * `val_smul_eq_aevalRoot`: the two evaluations of `[a]_f` at a torsion point agree.
+
+For a Lubin–Tate series, in the namespace `TauCeti.IsLubinTateSeries`:
+
+* `pow_smul_topNilpotentPoint_eq_zero_iff`: torsion points correspond to roots of the iterates of a
+  Lubin–Tate polynomial.
 * `exists_smul_topNilpotentPoint_eq`: over a domain, a point of exact level `m` generates the points
   killed by `π ^ m`.
-* `exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero`:
-  points of exact level `m + 1` exist if `S` contains `O`, `π` is topologically nilpotent in `S` and
-  the iterate of index `m + 1` splits.
-* `exists_uniformizer_smul_topNilpotentPoint_eq`: over a domain in which the iterate of index
-  `m + 1` splits, the points killed by `π ^ m` are divisible by `π`.
+* `exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero`: points of exact level `m + 1` exist
+  if `S` contains `O`, `π` is topologically nilpotent in `S` and the iterate of index `m + 1` of a
+  Lubin–Tate polynomial splits.
+* `exists_uniformizer_smul_topNilpotentPoint_eq`: over a domain in which that iterate splits, the
+  points killed by `π ^ m` are divisible by `π`.
 
 ## References
 
@@ -62,16 +73,12 @@ theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero {O : Type*} [CommRing 
     [TopologicalSpace S] [IsLinearTopology S S] (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π q f) (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
     {s : S} (hs : aeval s (f.comp^[m] X) = 0) : IsTopologicallyNilpotent s := by
-  have hd := (hf.isDistinguishedAt_iterate m).toIsWeaklyEisensteinAt
-  rw [hπ.maximalIdeal_eq] at hd
-  -- `s ^ (q ^ m)` is a multiple of `π`, since the iterate reduces to `X ^ (q ^ m)`.
-  obtain ⟨y, -, hy⟩ := hd.exists_mem_adjoin_mul_eq_pow_natDegree_le hs
-    (hf.isMonicOfDegree_iterate m).monic (q ^ m)
-    (natDegree_map_le.trans (hf.isMonicOfDegree_iterate m).natDegree_eq.le)
-  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.2 fun J hJ ↦ ?_
-  obtain ⟨n, hn⟩ := (hS.mul_right y).exists_pow_mem_of_mem_nhds hJ
-  rw [hy, ← pow_mul] at hn
-  exact eventually_atTop.2 ⟨_, fun k hk ↦ J.pow_mem_of_pow_mem hn hk⟩
+  refine (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
+    (fun a ha ↦ ?_) hs
+  rw [hπ.maximalIdeal_eq, Ideal.mem_span_singleton'] at ha
+  obtain ⟨b, rfl⟩ := ha
+  rw [map_mul]
+  exact hS.mul_left _
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f : O[X]}
   {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
@@ -111,32 +118,78 @@ theorem val_smul_eq_aevalRoot [IsAdicComplete (maximalIdeal O) O] {m : ℕ}
       (φ := PowerSeries.aeval x.hasEval)
       (by rw [← Polynomial.coe_X, PowerSeries.aeval_coe, aeval_X])]
 
+end TauCeti.IsLubinTatePolynomial
+
+namespace TauCeti.IsLubinTateSeries
+
+open FormalGroup
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
+  {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
+  [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
+  (hπ : Irreducible π) {g : PowerSeries O}
+  (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
+
+/-- The isomorphism `[u]_(f, g)` between the Lubin–Tate modules of two series, evaluated on points,
+commutes with the scalars in `O`. -/
+theorem toTopNilpotentPointEquiv_formalGroupIso_smul {f : PowerSeries O}
+    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f) (u : Oˣ) (a : O)
+    (x : (hg.formalGroup hπ).TopNilpotentPoint S) :
+    letI := (hf.formalModule hπ).topNilpotentPointModule S
+    letI := (hg.formalModule hπ).topNilpotentPointModule S
+    (hf.formalGroupIso hg hπ u).toTopNilpotentPointEquiv S (a • x) =
+      a • (hf.formalGroupIso hg hπ u).toTopNilpotentPointEquiv S x := by
+  let _ := (hf.formalModule hπ).topNilpotentPointModule S
+  let _ := (hg.formalModule hπ).topNilpotentPointModule S
+  simpa only [FormalGroupIso.toTopNilpotentPointEquiv_apply, formalGroupIso_toHom,
+    FormalModule.Hom.toTopNilpotentPointContinuousLinearMap_apply] using
+      map_smul ((hf.formalModuleHom hg hπ u).toTopNilpotentPointContinuousLinearMap S) a x
+
+/-- A point of the Lubin–Tate module of the series `g` is killed by `π ^ m` exactly when the
+isomorphism `[1]_(f, g)` to the Lubin–Tate module of a polynomial `f` carries its coordinate to a
+root of the `m`-th iterate of `f`. -/
+theorem pow_smul_topNilpotentPoint_eq_zero_iff {f : O[X]}
+    (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f) {m : ℕ}
+    {x : (hg.formalGroup hπ).TopNilpotentPoint S} :
+    letI := (hg.formalModule hπ).topNilpotentPointModule S
+    π ^ m • x = 0 ↔ aeval ((hf.isLubinTateSeries.formalGroupIso hg hπ 1).toTopNilpotentPointEquiv S
+      x).val (f.comp^[m] X) = 0 := by
+  let _ := (hg.formalModule hπ).topNilpotentPointModule S
+  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+  rw [← hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ,
+    ← hg.toTopNilpotentPointEquiv_formalGroupIso_smul hπ hf.isLubinTateSeries,
+    EmbeddingLike.map_eq_zero_iff]
+
 /-- Over a domain, if `x` is killed by `π ^ m` but not by `π ^ (m - 1)`, then every point killed by
 `π ^ m` is a multiple of `x`. -/
 theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
-    {x y : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S}
-    (hx : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+    {x y : (hg.formalGroup hπ).TopNilpotentPoint S}
+    (hx : letI := (hg.formalModule hπ).topNilpotentPointModule S
       π ^ m • x = 0)
-    (hx' : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+    (hx' : letI := (hg.formalModule hπ).topNilpotentPointModule S
       π ^ (m - 1) • x ≠ 0)
-    (hy : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+    (hy : letI := (hg.formalModule hπ).topNilpotentPointModule S
       π ^ m • y = 0) :
-    letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+    letI := (hg.formalModule hπ).topNilpotentPointModule S
     ∃ a : O, a • x = y := by
-  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
-  -- The points killed by `π ^ m` are roots of a polynomial of degree `q ^ m`.
-  let R := (f.comp^[m] X).rootSet S
-  let T := Submodule.torsionBy O ((hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S) (π ^ m)
-  let ι (z : T) : R := ⟨z.val.val, (hf.isMonicOfDegree_iterate m).monic.mem_rootSet.2 <|
-    (hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ).1 <|
+  let _ := (hg.formalModule hπ).topNilpotentPointModule S
+  have := hg.finite_residueField
+  -- The points killed by `π ^ m` correspond to roots of a polynomial of degree `q ^ m`.
+  have hf := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit
+    (Finite.one_lt_card (α := ResidueField O))
+  let R := ((LubinTate.uniformizerPolynomial π (Nat.card (ResidueField O))).comp^[m] X).rootSet S
+  let T := Submodule.torsionBy O ((hg.formalGroup hπ).TopNilpotentPoint S) (π ^ m)
+  let ι (z : T) : R := ⟨_, (hf.isMonicOfDegree_iterate m).monic.mem_rootSet.2 <|
+    (hg.pow_smul_topNilpotentPoint_eq_zero_iff hπ hf).1 <|
       (Submodule.mem_torsionBy_iff _ _).1 z.property⟩
-  have hι : Function.Injective ι := fun z z' h ↦
-    Subtype.ext (TopNilpotentPoint.ext (congrArg Subtype.val h))
+  have hι : Function.Injective ι := fun z z' h ↦ Subtype.ext <|
+    (FormalGroupIso.toTopNilpotentPointEquiv _ S).injective <|
+      TopNilpotentPoint.ext (congrArg Subtype.val h)
   have : Finite T := .of_injective ι hι
   have hT : Nat.card T ≤ Nat.card (ResidueField O) ^ m :=
     calc Nat.card T ≤ Nat.card R := Nat.card_le_card_of_injective ι hι
       _ = R.ncard := Nat.card_coe_set_eq R
-      _ ≤ (f.comp^[m] X).natDegree := ncard_rootSet_le _ S
+      _ ≤ _ := ncard_rootSet_le _ S
       _ = _ := (hf.isMonicOfDegree_iterate m).natDegree_eq
   -- The submodule generated by `x` is `O ⧸ (π ^ m)`, which has `q ^ m` elements.
   have hspan : Nat.card (O ∙ x) = Nat.card (ResidueField O) ^ m := by
@@ -150,47 +203,53 @@ theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
   obtain rfl : (z : _) = y := congrArg Subtype.val hz
   exact Submodule.mem_span_singleton.1 z.property
 
-/-- If `S` contains `O`, `π` is topologically nilpotent in `S` and the iterate of index `m + 1`
-splits over `S`, then there is a point killed by `π ^ (m + 1)` but not by `π ^ m`. -/
-theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero [FaithfulSMul O S]
+/-- If `S` contains `O`, `π` is topologically nilpotent in `S` and the iterate of index `m + 1` of a
+Lubin–Tate polynomial for `π` splits over `S`, then there is a point killed by `π ^ (m + 1)` but not
+by `π ^ m`. -/
+theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero [FaithfulSMul O S] {f : O[X]}
+    (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
     (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
     (hsplit : ((f.comp^[m + 1] X).map (algebraMap O S)).Splits) :
-    letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
-    ∃ x : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S,
-      π ^ (m + 1) • x = 0 ∧ π ^ m • x ≠ 0 := by
-  obtain ⟨s, hs, hs'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf hsplit
-  refine ⟨⟨s, hf.isTopologicallyNilpotent_of_aeval_iterate_eq_zero hπ hS hs⟩, ?_⟩
-  rw [ne_eq, hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ,
-    hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ]
+    letI := (hg.formalModule hπ).topNilpotentPointModule S
+    ∃ x : (hg.formalGroup hπ).TopNilpotentPoint S, π ^ (m + 1) • x = 0 ∧ π ^ m • x ≠ 0 := by
+  obtain ⟨s, hs, hs'⟩ :=
+    IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf hsplit
+  refine ⟨((hf.isLubinTateSeries.formalGroupIso hg hπ 1).toTopNilpotentPointEquiv S).symm
+    ⟨s, hf.isTopologicallyNilpotent_of_aeval_iterate_eq_zero hπ hS hs⟩, ?_⟩
+  rw [ne_eq, hg.pow_smul_topNilpotentPoint_eq_zero_iff hπ hf,
+    hg.pow_smul_topNilpotentPoint_eq_zero_iff hπ hf, AddEquiv.apply_symm_apply]
   exact ⟨hs, hs'⟩
 
-/-- If the iterate of index `m + 1` splits over a domain `S`, then every point killed by `π ^ m` is
-divisible by `π`. -/
-theorem exists_uniformizer_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
+/-- If the iterate of index `m + 1` of a Lubin–Tate polynomial for `π` splits over a domain `S`,
+then every point killed by `π ^ m` is divisible by `π`. -/
+theorem exists_uniformizer_smul_topNilpotentPoint_eq [IsDomain S] {f : O[X]}
+    (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f) {m : ℕ}
     (hsplit : ((f.comp^[m + 1] X).map (algebraMap O S)).Splits)
-    {y : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S}
-    (hy : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+    {y : (hg.formalGroup hπ).TopNilpotentPoint S}
+    (hy : letI := (hg.formalModule hπ).topNilpotentPointModule S
       π ^ m • y = 0) :
-    letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
-    ∃ x : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S, π • x = y := by
-  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
+    letI := (hg.formalModule hπ).topNilpotentPointModule S
+    ∃ x : (hg.formalGroup hπ).TopNilpotentPoint S, π • x = y := by
+  let _ := (hg.formalModule hπ).topNilpotentPointModule S
   obtain rfl | hy₀ := eq_or_ne y 0
   · exact ⟨0, smul_zero π⟩
-  -- The coordinate of `y ≠ 0` is a primitive root of an iterate, so `S` contains `O`.
+  -- The point `y ≠ 0` corresponds to a primitive root of an iterate, so `S` contains `O`.
   obtain ⟨n, hk', hk⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero hy₀ ⟨m, hy⟩
-  rw [← mul_smul, ← pow_succ', hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ] at hk
-  rw [ne_eq, hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ] at hk'
+  rw [← mul_smul, ← pow_succ', hg.pow_smul_topNilpotentPoint_eq_zero_iff hπ hf] at hk
+  rw [ne_eq, hg.pow_smul_topNilpotentPoint_eq_zero_iff hπ hf] at hk'
   have := hf.faithfulSMul_of_aeval_iterate_ne_zero hk hk'
-  -- It is also a root of an Eisenstein polynomial, so it divides `π`, which is therefore
-  -- topologically nilpotent.
+  -- The root is topologically nilpotent and a root of an Eisenstein polynomial with constant
+  -- coefficient `π`, so `π` is topologically nilpotent.
   have hS : IsTopologicallyNilpotent (algebraMap O S π) := by
-    obtain ⟨g, -, -, hg₀, hg⟩ := exists_isEisensteinAt_aeval_eq_zero hπ hf hk hk'
-    rw [← X_mul_divX_add g, hg₀, map_add, map_mul, aeval_X, aeval_C] at hg
-    rw [eq_neg_of_add_eq_zero_right hg, ← mul_neg]
-    exact ((PowerSeries.hasEval_def _).1 y.hasEval).mul_right _
+    obtain ⟨h, -, -, hh₀, hh⟩ :=
+      IsLubinTatePolynomial.exists_isEisensteinAt_aeval_eq_zero hπ hf hk hk'
+    have hmem := Ideal.coeff_zero_mem_comap_of_root_mem
+      (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2
+        ((PowerSeries.hasEval_def _).1 (TopNilpotentPoint.hasEval _))) hh
+    rwa [hh₀, Ideal.mem_comap, IsTopologicallyNilpotent.mem_topologicalNilradical_iff] at hmem
   obtain ⟨t, ht, ht'⟩ :=
-    hf.exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero hπ hS hsplit
-  obtain ⟨a, ha⟩ := hf.exists_smul_topNilpotentPoint_eq hπ ht ht' (y := y)
+    hg.exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero hπ hf hS hsplit
+  obtain ⟨a, ha⟩ := hg.exists_smul_topNilpotentPoint_eq hπ ht ht' (y := y)
     (pow_smul_eq_zero_of_le m.le_succ hy)
   -- The scalar `a` is not a unit, since otherwise `t` would be killed by `π ^ m`.
   have ha' : a ∈ maximalIdeal O := fun hu ↦ ht' <| by
@@ -199,4 +258,4 @@ theorem exists_uniformizer_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
   obtain ⟨b, rfl⟩ := ha'
   exact ⟨b • t, by rw [smul_smul, mul_comm, ha]⟩
 
-end TauCeti.IsLubinTatePolynomial
+end TauCeti.IsLubinTateSeries
