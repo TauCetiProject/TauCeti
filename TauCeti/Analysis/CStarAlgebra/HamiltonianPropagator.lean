@@ -50,6 +50,7 @@ exponential of the Hamiltonian frozen at the start of the step.
   self-adjoint family.
 * `TauCeti.hamiltonianPropagator_neg_comp_neg`: the propagator of `r ↦ -H (-r)` at `s` equals
   the propagator of `H` at `-s`.
+* `TauCeti.map_hamiltonianPropagator`: naturality under continuous `ℂ`-algebra homomorphisms.
 * `TauCeti.hasDerivAt_star_hamiltonianPropagator`: for a self-adjoint family,
   `(U⋆)' s = U(s)⋆ * (iT H(s))`.
 * `TauCeti.norm_hamiltonianPropagator_sub_le`: `‖U₁ s - U₂ s‖ ≤ |T| ∫₀ˢ ‖H₁ - H₂‖` for `s ≥ 0`.
@@ -176,6 +177,24 @@ theorem hamiltonianPropagator_neg_comp_neg (hH : Continuous H) (T s : ℝ) :
     hamiltonianPropagator (fun r => -H (-r)) T s = hamiltonianPropagator H T (-s) := by
   simp only [hamiltonianPropagator_eq_dysonSeriesLeft, smul_neg]
   exact dysonSeriesLeft_neg_comp_neg (hH.const_smul _) s
+
+/-- The Schrödinger propagator is natural under continuous `ℂ`-algebra homomorphisms:
+`φ (U_H s) = U_{φ ∘ H} s`. -/
+theorem map_hamiltonianPropagator {C : Type*} [NormedRing C] [NormedAlgebra ℂ C]
+    [CompleteSpace C] (φ : B →ₐ[ℂ] C) (hφ : Continuous φ) (hH : Continuous H) (T s : ℝ) :
+    φ (hamiltonianPropagator H T s) = hamiltonianPropagator (fun r => φ (H r)) T s := by
+  let φL : B →L[ℝ] C := { toLinearMap := φ.toLinearMap.restrictScalars ℝ, cont := hφ }
+  have hφL : (φL : B → C) = φ :=
+    (ContinuousLinearMap.coe_mk' (φ.toLinearMap.restrictScalars ℝ) hφ).trans <| by
+      rw [LinearMap.coe_restrictScalars, AlgHom.coe_toLinearMap]
+  have hderiv (r : ℝ) : HasDerivAt (fun u => φ (hamiltonianPropagator H T u))
+      ((-(T * I) : ℂ) • (φ (H r) * φ (hamiltonianPropagator H T r))) r := by
+    have hc := φL.hasFDerivAt.comp_hasDerivAt r (hasDerivAt_hamiltonianPropagator hH T r)
+    rw [show (φL ∘ hamiltonianPropagator H T) = fun u => φ (hamiltonianPropagator H T u) from
+      congrArg (· ∘ hamiltonianPropagator H T) hφL] at hc
+    refine hc.congr_deriv ?_
+    rw [congrFun hφL, map_smul, map_mul]
+  exact congrFun (eq_hamiltonianPropagator (hφ.comp hH) (by simp) hderiv) s
 
 section Star
 

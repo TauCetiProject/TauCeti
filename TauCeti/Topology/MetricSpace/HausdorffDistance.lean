@@ -29,9 +29,10 @@ most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`).
 sets); this is how quasi-optimality estimates against every element of a
 subspace become estimates against the distance to it. If the points of two nonempty sets are at
 mutual distance at least `δ`, the distances from any point to the two sets add up to at least `δ`
-(`Metric.le_infDist_add_infDist`). On a bounded set the distance to the
-complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
-open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
+(`Metric.le_infDist_add_infDist`). For two points of a bounded set `s`, their distances to any set
+`t` differ by at most the diameter of `s` (`Metric.infDist_le_infDist_add_diam`). On a bounded set
+the distance to the complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`),
+and at a point of an open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
 (`Metric.infDist_center_sphere`). For an increasing family of sets `s i`, the distances from a point
 of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
@@ -194,6 +195,13 @@ theorem le_infDist_add_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s t : 
     δ ≤ infDist x s + infDist x t := by
   simpa using le_mul_infDist_add_mul_infDist (x' := x) (C := 1) (D := 1) hs ht
     fun y hy y' hy' ↦ by simpa using (h y hy y' hy').trans (dist_triangle_left y y' x)
+
+/-- For two points `x` and `z` of a bounded set `s`, the distance from `x` to any set `t`
+is at most the distance from `z` to `t` plus the diameter of `s`. -/
+theorem infDist_le_infDist_add_diam {X : Type*} [PseudoMetricSpace X] {s t : Set X}
+    (hs : Bornology.IsBounded s) {x z : X} (hx : x ∈ s) (hz : z ∈ s) :
+    infDist x t ≤ infDist z t + diam s :=
+  infDist_le_infDist_add_dist.trans (add_le_add le_rfl (dist_le_diam_of_mem hs hx hz))
 
 /-- On a bounded set the distance to the complement is bounded. If the complement is empty the
 distance is `0`; otherwise it is at most the distance to any point of the complement. -/

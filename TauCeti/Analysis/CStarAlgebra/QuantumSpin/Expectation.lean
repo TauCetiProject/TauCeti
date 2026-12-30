@@ -46,48 +46,6 @@ namespace TauCeti.QuantumSpin
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
 
-private def complSdiffEquiv (Λ Λ' : Finset L) : {i : Λ' // (i : L) ∉ Λ} ≃ ↥(Λ' \ Λ) :=
-  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Λ') (· ∉ Λ)).trans
-    (Equiv.subtypeEquivRight fun _ => Finset.mem_sdiff.symm)
-
-@[simp]
-private theorem complSdiffEquiv_symm_apply (Λ Λ' : Finset L) (i : ↥(Λ' \ Λ)) :
-    (complSdiffEquiv Λ Λ').symm i =
-      ⟨⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩, (Finset.mem_sdiff.1 i.property).2⟩ :=
-  (rfl)
-
-private theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
-    (U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) :
-    (inclusion Finset.sdiff_subset U).submatrix (configurationEquiv h).symm
-        (configurationEquiv h).symm =
-      (1 : Matrix (Λ → S) (Λ → S) ℂ) ⊗ₖ
-        U.submatrix (Equiv.arrowCongr (complSdiffEquiv Λ Λ') (.refl S))
-          (Equiv.arrowCongr (complSdiffEquiv Λ Λ') (.refl S)) := by
-  ext ⟨σ₀, ζ⟩ ⟨τ₀, η⟩
-  simp only [submatrix_apply, inclusion_apply, kronecker_apply, Matrix.one_apply]
-  have hagree : (∀ i : Λ', (i : L) ∉ Λ' \ Λ →
-      (configurationEquiv h).symm (σ₀, ζ) i = (configurationEquiv h).symm (τ₀, η) i) ↔
-      σ₀ = τ₀ := by
-    refine ⟨fun H => funext fun i => ?_, fun H i hi => ?_⟩
-    · have := H ⟨i.val, h i.property⟩ (by simp [i.property])
-      rwa [configurationEquiv_symm_apply_of_mem h (σ₀, ζ) i.property,
-        configurationEquiv_symm_apply_of_mem h (τ₀, η) i.property] at this
-    · subst H
-      have hiΛ : (i : L) ∈ Λ := by
-        by_contra hnot; exact hi (Finset.mem_sdiff.2 ⟨i.property, hnot⟩)
-      rw [configurationEquiv_symm_apply_of_mem h (σ₀, ζ) hiΛ,
-        configurationEquiv_symm_apply_of_mem h (σ₀, η) hiΛ]
-  rw [if_congr hagree rfl rfl]
-  split_ifs with hστ
-  · subst hστ
-    rw [one_mul]
-    congr 1 <;> ext i <;>
-      simp only [Finset.restrict₂, Equiv.arrowCongr_apply, Function.comp_apply, Equiv.refl_apply,
-        complSdiffEquiv_symm_apply] <;>
-      exact configurationEquiv_symm_apply_of_notMem h _
-        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2
-  · simp
-
 /-- The normalized partial trace `QuantumSpin.expectation` is contractive in the Euclidean (`ℓ²`)
 operator norm: `‖E X‖ ≤ ‖X‖`. -/
 theorem norm_expectation_le (h : Λ ⊆ Λ') (X : Matrix (Λ' → S) (Λ' → S) ℂ) :
@@ -104,7 +62,7 @@ theorem norm_sub_inclusion_expectation_le (h : Λ ⊆ Λ') (X : Matrix (Λ' → 
       ‖X * inclusion Finset.sdiff_subset (U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) -
         inclusion Finset.sdiff_subset (U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) * X‖ ≤ ε) :
     ‖X - inclusion h (expectation h X)‖ ≤ ε := by
-  let ec := Equiv.arrowCongr (complSdiffEquiv Λ Λ') (.refl S)
+  let ec := Equiv.arrowCongr (Equiv.Finset.subtypeNotMemEquivSdiff Λ' Λ) (.refl S)
   let Y := X.submatrix (configurationEquiv h).symm (configurationEquiv h).symm
   have hsub : (X - inclusion h (expectation h X)).submatrix
       (configurationEquiv h).symm (configurationEquiv h).symm =

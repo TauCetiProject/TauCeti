@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.Order.Monoid.Unbundled.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Data.Finset.Basic
 
@@ -54,9 +52,6 @@ level `m ≥ 1`.
   sums, is the product or sum over the indices in `[k, n]`.
 * `Finset.prod_filter_attach`, `Finset.sum_filter_attach`: filtering `s.attach` by a predicate on
   the underlying elements gives the same product or sum as filtering `s`.
-* `Finset.prod_filter_not_disjoint_le`, `Finset.sum_filter_not_disjoint_le`: a product or sum over
-  a family of finsets meeting `X` is bounded by the product or sum over `x ∈ X` of the fibers
-  containing `x`.
 * `Finset.prod_apply_min_min_eq_prod_filter_lt`, `Finset.sum_apply_min_min_eq_sum_filter_lt`: a
   product or sum over intervals `(s i, t i]` truncated at `T`, whose factors at degenerate intervals
   are trivial, only involves the intervals with `s i < min (t i) T`.
@@ -260,30 +255,5 @@ theorem prod_filter_attach {α M : Type*} [CommMonoid M] (s : Finset α)
     ∏ x ∈ s.attach.filter (fun x : s => p x.val), f x.val = ∏ x ∈ s.filter p, f x := by
   rw [Finset.prod_filter, Finset.prod_attach s (fun x => if p x then f x else 1),
     ← Finset.prod_filter]
-
-/-- A product over a family `F` of finsets meeting `X` of terms `≥ 1` on those sets is at most the
-product over `x ∈ X` of the products over sets in `F` containing `x`. -/
-@[to_additive /-- A sum over a family `F` of finsets meeting `X` of nonnegative terms on those sets
-is at most the sum over `x ∈ X` of the sums over sets in `F` containing `x`. -/]
-theorem prod_filter_not_disjoint_le {α M : Type*} [DecidableEq α] [CommMonoid M] [Preorder M]
-    [MulLeftMono M] (F : Finset (Finset α)) (X : Finset α) (g : Finset α → M)
-    (hg : ∀ Z ∈ F, ¬Disjoint Z X → 1 ≤ g Z) :
-    ∏ Z ∈ F.filter (fun Z => ¬Disjoint Z X), g Z ≤
-      ∏ x ∈ X, ∏ Z ∈ F.filter (x ∈ ·), g Z := by
-  rw [show ∏ x ∈ X, ∏ Z ∈ F.filter (x ∈ ·), g Z =
-      ∏ Z ∈ F, ∏ x ∈ X, if x ∈ Z then g Z else 1 by
-    simp_rw [Finset.prod_filter]; exact Finset.prod_comm]
-  refine (Finset.prod_le_prod fun Z hZ => ?_).trans
-    (Finset.prod_le_prod_of_subset_of_one_le (Finset.filter_subset _ _) fun Z hZ hnot => ?_)
-  · obtain ⟨x, hxZ, hxX⟩ := Finset.not_disjoint_iff.1 (Finset.mem_filter.1 hZ).2
-    have hsingle := Finset.single_le_prod (f := fun y => if y ∈ Z then g Z else 1)
-      (fun y _ => by
-        split_ifs
-        · exact hg Z (Finset.mem_filter.1 hZ).1 (Finset.mem_filter.1 hZ).2
-        · exact le_rfl) hxX
-    simpa [hxZ] using hsingle
-  · rw [Finset.mem_filter, not_and, not_not] at hnot
-    exact (Finset.prod_eq_one fun x hx =>
-      ite_eq_right (Finset.disjoint_right.1 (hnot hZ) hx)).ge
 
 end Finset

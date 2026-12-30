@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.HeisenbergEvolution
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.Interaction
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Time-dependent Heisenberg evolution and Duhamel identity for quantum spin systems
@@ -22,8 +23,9 @@ map on `Matrix (Λ → S) (Λ → S) ℂ` with the Euclidean (`ℓ²`) operator 
 
 This file specializes the general C⋆-algebra evolution and Duhamel API from
 `TauCeti.Analysis.CStarAlgebra.HeisenbergEvolution` to quantum spin interactions and adds the
-support-dependent restriction identity `timeEvolution_restrict`, showing that restricting `Φ` to
-`Λ₁ ⊆ Λ₂` preserves the evolution of observables localized in `Λ₁`.
+support-dependent restriction identity `timeEvolution_restrict`, showing that the evolution on
+`Λ₂` of `Φ.restrict Λ₁` agrees, on observables localized in `Λ₁`, with the included evolution of
+`Φ` on `Λ₁`.
 
 ## Main definitions
 
@@ -137,20 +139,15 @@ theorem timeEvolutionPropagator_restrict {Φ : ℝ → Interaction ℂ L S} {Λ�
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ₁) (h : Λ₁ ⊆ Λ₂) (s t : ℝ) :
     timeEvolutionPropagator (fun r => (Φ r).restrict Λ₁) Λ₂ s t =
       inclusion h (timeEvolutionPropagator Φ Λ₁ s t) := by
-  have hΦ₂ : Continuous fun r => ((Φ r).restrict Λ₁).localHamiltonian Λ₂ := by
-    simp_rw [localHamiltonian_restrict _ h]
-    exact (continuous_inclusion h).comp hΦ
-  let incL : Matrix (Λ₁ → S) (Λ₁ → S) ℂ →L[ℝ] Matrix (Λ₂ → S) (Λ₂ → S) ℂ :=
-    ((inclusion (S := S) (R := ℂ) h).toLinearMap.restrictScalars ℝ).toContinuousLinearMap
-  have hincL (M : Matrix (Λ₁ → S) (Λ₁ → S) ℂ) : incL M = inclusion h M := rfl
-  have hf : ∀ r, HasDerivAt (fun u => inclusion h (timeEvolutionPropagator Φ Λ₁ s u))
-      (((-Complex.I) • ((Φ r).restrict Λ₁).localHamiltonian Λ₂) *
-        inclusion h (timeEvolutionPropagator Φ Λ₁ s r)) r := fun r => by
-    have hc := incL.hasFDerivAt.comp_hasDerivAt r (hasDerivAt_timeEvolutionPropagator hΦ s r)
-    refine hc.congr_deriv ?_
-    rw [hincL, map_mul, localHamiltonian_restrict _ h, map_smul]
-  have heq := eq_timeEvolutionPropagator_mul hΦ₂ s hf t
-  simpa [timeEvolutionPropagator_self, map_one] using heq.symm
+  have hcont : Continuous (inclusion (S := S) (R := ℂ) h).toAlgHom := by
+    simpa only [StarAlgHom.coe_toAlgHom] using continuous_inclusion (R := ℂ) (S := S) h
+  have hmap := map_hamiltonianPropagator (inclusion (S := S) (R := ℂ) h).toAlgHom hcont
+    (H := fun r => (Φ (s + r)).localHamiltonian Λ₁)
+    (hΦ.comp (continuous_const_add s)) 1 (t - s)
+  simp only [StarAlgHom.coe_toAlgHom] at hmap
+  rw [timeEvolutionPropagator_def, timeEvolutionPropagator_def]
+  simp_rw [localHamiltonian_restrict _ h]
+  exact hmap.symm
 
 /-- For a constant interaction `Φ`, `timeEvolution` coincides with `Φ.localDynamics`. -/
 @[simp]
@@ -167,14 +164,14 @@ theorem timeEvolution_shift (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (
     timeEvolution Φ Λ s t X = timeEvolution (fun r => Φ (s + r)) Λ 0 (t - s) X :=
   heisenbergEvolution_shift (fun r => (Φ r).localHamiltonian Λ) s t X
 
-/-- Running the evolution of `r ↦ -(Φ (-r))` from `0` to `-t` equals running that of `Φ` from `0`
-to `t`. -/
+/-- Running the evolution of `r ↦ -(Φ (-r))` from `-s` to `-t` equals running that of `Φ` from
+`s` to `t`. -/
 theorem timeEvolution_neg_comp_neg {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (t : ℝ)
+    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution (fun r => -(Φ (-r))) Λ 0 (-t) X = timeEvolution Φ Λ 0 t X := by
+    timeEvolution (fun r => -(Φ (-r))) Λ (-s) (-t) X = timeEvolution Φ Λ s t X := by
   simp only [timeEvolution_def, localHamiltonian_neg]
-  exact heisenbergEvolution_neg_comp_neg hΦ t X
+  exact heisenbergEvolution_neg_comp_neg hΦ s t X
 
 /-- For a continuous local Hamiltonian path, the Heisenberg evolution is isometric in the
 Euclidean (`ℓ²`) operator norm. -/
@@ -184,6 +181,24 @@ theorem norm_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     ‖timeEvolution Φ Λ s t X‖ = ‖X‖ :=
   norm_heisenbergEvolution hΦ (fun r => ((Φ r).isHermitian_localHamiltonian Λ).isSelfAdjoint) s t X
+
+/-- Evolving an observable localized in `A ⊆ Λ` does not increase its operator norm. -/
+theorem norm_timeEvolution_inclusion_le {Φ : ℝ → Interaction ℂ L S} {Λ A : Finset L}
+    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (hA : A ⊆ Λ) (s t : ℝ)
+    (O_A : Matrix (A → S) (A → S) ℂ) :
+    ‖timeEvolution Φ Λ s t (inclusion hA O_A)‖ ≤ ‖O_A‖ :=
+  (norm_timeEvolution hΦ s t _).trans_le (NonUnitalStarAlgHom.norm_apply_le _ _)
+
+/-- A priori bound `‖[τ_{s,t}(ι_A O_A), ι_B O_B]‖ ≤ 2 ‖O_A‖ ‖O_B‖`. -/
+theorem norm_commutator_timeEvolution_le_two_mul {Φ : ℝ → Interaction ℂ L S} {Λ A B : Finset L}
+    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (hA : A ⊆ Λ) (hB : B ⊆ Λ) (s t : ℝ)
+    (O_A : Matrix (A → S) (A → S) ℂ) (O_B : Matrix (B → S) (B → S) ℂ) :
+    ‖timeEvolution Φ Λ s t (inclusion hA O_A) * inclusion hB O_B -
+      inclusion hB O_B * timeEvolution Φ Λ s t (inclusion hA O_A)‖ ≤
+      2 * ‖O_A‖ * ‖O_B‖ := by
+  have h1 := norm_timeEvolution_inclusion_le hΦ hA s t O_A
+  have h2 : ‖inclusion hB O_B‖ ≤ ‖O_B‖ := NonUnitalStarAlgHom.norm_apply_le _ _
+  exact (TauCeti.norm_commutator_le_two_mul _ _).trans (by gcongr)
 
 /-- For a continuous local Hamiltonian path, the Heisenberg evolution is multiplicative. -/
 theorem timeEvolution_mul {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
@@ -196,9 +211,9 @@ theorem timeEvolution_mul {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
 @[simp]
 theorem timeEvolution_conjTranspose (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
-    (timeEvolution Φ Λ s t X)ᴴ = timeEvolution Φ Λ s t Xᴴ := by
+    timeEvolution Φ Λ s t Xᴴ = (timeEvolution Φ Λ s t X)ᴴ := by
   simpa only [timeEvolution_def, star_eq_conjTranspose] using
-    star_heisenbergEvolution (fun r => (Φ r).localHamiltonian Λ) s t X
+    heisenbergEvolution_star (fun r => (Φ r).localHamiltonian Λ) s t X
 
 /-- **Heisenberg equation:** for a continuous local Hamiltonian path,
 `∂_t τ_{s,t}(X) = i τ_{s,t}([H_{Φ(t)}(Λ), X])`. -/
@@ -234,8 +249,9 @@ theorem timeEvolution_restrict {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ :
     (X : Matrix (Λ₁ → S) (Λ₁ → S) ℂ) :
     timeEvolution (fun r => (Φ r).restrict Λ₁) Λ₂ s t (inclusion h X) =
       inclusion h (timeEvolution Φ Λ₁ s t X) := by
-  simp only [timeEvolution_apply, timeEvolutionPropagator_restrict hΦ h s t,
-    ← star_eq_conjTranspose, ← map_star, ← map_mul]
+  rw [timeEvolution_def, timeEvolution_def]
+  simp_rw [localHamiltonian_restrict _ h]
+  exact (map_heisenbergEvolution (inclusion h) (continuous_inclusion h) hΦ s t X).symm
 
 /-- **Duhamel identity for finite-volume evolutions.** For continuous local Hamiltonian paths
 generated by `Φ` and `Ψ` on `Λ`,

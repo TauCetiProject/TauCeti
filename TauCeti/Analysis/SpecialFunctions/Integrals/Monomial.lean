@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
@@ -12,8 +13,10 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 # Integrals of factorial-normalized monomials
 
 `TauCeti.intervalIntegral.integral_pow_div_factorial` integrates `t^j / j!` from zero to
-any real endpoint, and `TauCeti.intervalIntegral.mul_integral_comp_mul_pow_div_factorial` gives
-its linearly scaled form `c * ∫ t in 0..z, (c * t)^j / j! = (c * z)^(j + 1) / (j + 1)!`.
+any real endpoint, `TauCeti.intervalIntegral.mul_integral_comp_mul_pow_div_factorial` gives
+its linearly scaled form `c * ∫ t in 0..z, (c * t)^j / j! = (c * z)^(j + 1) / (j + 1)!`, and
+`TauCeti.intervalIntegral.mul_integral_sum_range_comp_mul_pow_div_factorial` sums that identity
+over `k ∈ Finset.range N`.
 They give the kernel for repeated integration one order higher.
 
 ## References
@@ -43,5 +46,19 @@ theorem mul_integral_comp_mul_pow_div_factorial (c : ℝ) (j : ℕ) (z : ℝ) :
     (f := fun x : ℝ => x ^ j / (j.factorial : ℝ)) (a := 0) (b := z) c
   rw [smul_eq_mul, mul_zero, integral_pow_div_factorial] at h
   exact h
+
+/-- Integrating the `N`-th partial exponential sum `∑_{k < N} (c * t)^k / k!` from `0` to
+`z` and multiplying by `c` shifts each index up by one:
+`c * ∫ t in 0..z, ∑ k ∈ Finset.range N, (c * t) ^ k / k! =`
+`∑ k ∈ Finset.range N, (c * z) ^ (k + 1) / (k + 1)!`. -/
+theorem mul_integral_sum_range_comp_mul_pow_div_factorial (c z : ℝ) (N : ℕ) :
+    c * ∫ t in (0 : ℝ)..z, ∑ k ∈ Finset.range N, (c * t) ^ k / (k.factorial : ℝ) =
+      ∑ k ∈ Finset.range N, (c * z) ^ (k + 1) / ((k + 1).factorial : ℝ) := by
+  have hcont (k : ℕ) : Continuous fun t : ℝ => (c * t) ^ k / (k.factorial : ℝ) := by
+    fun_prop
+  rw [_root_.intervalIntegral.integral_finsetSum fun k _ => (hcont k).intervalIntegrable _ _,
+    Finset.mul_sum]
+  exact Finset.sum_congr rfl fun k _ =>
+    mul_integral_comp_mul_pow_div_factorial c k z
 
 end TauCeti.intervalIntegral

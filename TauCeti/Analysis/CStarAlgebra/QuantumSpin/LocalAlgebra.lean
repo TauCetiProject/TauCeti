@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
+public import TauCeti.Data.Finset.Equiv
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import TauCeti.Data.Finset.Pi
 
@@ -163,6 +164,41 @@ theorem inclusion_apply (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) R) (�
       ∀ i : Λ', (i : L) ∉ Λ → σ i = τ i := by
     simp [funext_iff]
   simp [inclusion, Matrix.one_apply, hagree]
+
+/-- In the splitting of configurations of `Λ'` induced by `Λ ⊆ Λ'`, the inclusion of an
+observable supported on `Λ' \ Λ` is `1 ⊗ U` (with `U` reindexed along
+`Equiv.Finset.subtypeNotMemEquivSdiff Λ' Λ`). -/
+theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
+    (U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) R) :
+    (inclusion Finset.sdiff_subset U).submatrix (configurationEquiv h).symm
+        (configurationEquiv h).symm =
+      (1 : Matrix (Λ → S) (Λ → S) R) ⊗ₖ
+        U.submatrix (Equiv.arrowCongr (Equiv.Finset.subtypeNotMemEquivSdiff Λ' Λ) (.refl S))
+          (Equiv.arrowCongr (Equiv.Finset.subtypeNotMemEquivSdiff Λ' Λ) (.refl S)) := by
+  ext ⟨σ₀, ζ⟩ ⟨τ₀, η⟩
+  simp only [submatrix_apply, inclusion_apply, kronecker_apply, Matrix.one_apply]
+  have hagree : (∀ i : Λ', (i : L) ∉ Λ' \ Λ →
+      (configurationEquiv h).symm (σ₀, ζ) i = (configurationEquiv h).symm (τ₀, η) i) ↔
+      σ₀ = τ₀ := by
+    refine ⟨fun H => funext fun i => ?_, fun H i hi => ?_⟩
+    · have := H ⟨i.val, h i.property⟩ (by simp [i.property])
+      rwa [configurationEquiv_symm_apply_of_mem h (σ₀, ζ) i.property,
+        configurationEquiv_symm_apply_of_mem h (τ₀, η) i.property] at this
+    · subst H
+      have hiΛ : (i : L) ∈ Λ := by
+        by_contra hnot; exact hi (Finset.mem_sdiff.2 ⟨i.property, hnot⟩)
+      rw [configurationEquiv_symm_apply_of_mem h (σ₀, ζ) hiΛ,
+        configurationEquiv_symm_apply_of_mem h (σ₀, η) hiΛ]
+  rw [if_congr hagree rfl rfl]
+  split_ifs with hστ
+  · subst hστ
+    rw [one_mul]
+    congr 1 <;> ext i <;>
+      simp only [Finset.restrict₂, Equiv.arrowCongr_apply, Function.comp_apply, Equiv.refl_apply,
+        Equiv.Finset.subtypeNotMemEquivSdiff_symm_apply] <;>
+      exact configurationEquiv_symm_apply_of_notMem h _
+        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2
+  · simp
 
 @[simp]
 theorem inclusion_self : inclusion (subset_refl Λ) = StarAlgHom.id R (Matrix (Λ → S) _ R) := by

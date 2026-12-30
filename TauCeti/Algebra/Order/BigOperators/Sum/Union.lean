@@ -20,6 +20,9 @@ is nonnegative on the overlap `s ∩ t`. This is the order consequence of
   `0 ≤ f i` for every `i ∈ s ∩ t`.
 * `Finset.sum_biUnion_le`: `∑ x ∈ s.biUnion t, f x ≤ ∑ i ∈ s, ∑ x ∈ t i, f x` when
   `0 ≤ f x` for every `x ∈ s.biUnion t`.
+* `Finset.sum_filter_not_disjoint_le`: for an indexed family `Z : ι → Finset α` and `X : Finset α`,
+  `∑ i ∈ s.filter (fun i => ¬Disjoint (Z i) X), g i ≤ ∑ x ∈ X, ∑ i ∈ s.filter (fun i => x ∈ Z i), g i`
+  when `0 ≤ g i` for every `i ∈ s` with `¬Disjoint (Z i) X`.
 -/
 
 public section
@@ -49,5 +52,25 @@ theorem sum_biUnion_le {ι α M : Type*} [DecidableEq α] [AddCommMonoid M] [Pre
     · exact mem_biUnion.2 ⟨i, mem_insert_self i s, (mem_inter.1 hx).1⟩
     · obtain ⟨j, hj, hxj⟩ := mem_biUnion.1 hx
       exact mem_biUnion.2 ⟨j, mem_insert_of_mem hj, hxj⟩
+
+/-- A sum of nonnegative terms over the indices `i ∈ s` whose finset `Z i` meets `X` is at
+most the sum over `x ∈ X` of the sums over `i ∈ s` with `x ∈ Z i`. -/
+theorem sum_filter_not_disjoint_le {ι α M : Type*} [DecidableEq α]
+    [AddCommMonoid M] [Preorder M] [IsOrderedAddMonoid M]
+    (s : Finset ι) (Z : ι → Finset α) (X : Finset α) (g : ι → M)
+    (hg : ∀ i ∈ s, ¬Disjoint (Z i) X → 0 ≤ g i) :
+    ∑ i ∈ s.filter (fun i => ¬Disjoint (Z i) X), g i ≤
+      ∑ x ∈ X, ∑ i ∈ s.filter (fun i => x ∈ Z i), g i := by
+  classical
+  have h : s.filter (fun i => ¬Disjoint (Z i) X) =
+      X.biUnion fun x => s.filter (fun i => x ∈ Z i) := by
+    ext i
+    simp only [mem_filter, mem_biUnion, Finset.not_disjoint_iff]
+    exact ⟨fun ⟨hi, x, hxi, hxX⟩ => ⟨x, hxX, hi, hxi⟩,
+      fun ⟨x, hxX, hi, hxi⟩ => ⟨hi, x, hxi, hxX⟩⟩
+  rw [h]
+  exact sum_biUnion_le fun i hi => by
+    rw [← h, mem_filter] at hi
+    exact hg i hi.1 hi.2
 
 end Finset

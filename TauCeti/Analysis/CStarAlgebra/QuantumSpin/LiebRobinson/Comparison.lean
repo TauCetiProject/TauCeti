@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LiebRobinson.Bound
-import TauCeti.Algebra.BigOperators.Finset.Filter
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 
 /-!
 # Duhamel comparison and finite-volume restriction estimates for quantum spin systems
@@ -79,13 +78,9 @@ private theorem norm_comm_timeEvolution_sub_le {Ψ : ℝ → Interaction ℂ L S
       exact heq ▸ Finset.single_le_sum (f := fun x => Real.exp (-μ * Metric.infDist x (Z : Set L)))
         (fun _ _ => (Real.exp_pos _).le) hx₀A
     have h1exp : 1 ≤ Real.exp (2 * a * |t - s|) := Real.one_le_exp (by positivity)
-    have hτ : ‖timeEvolution Ψ Λ r t (inclusion hA O_A)‖ ≤ ‖O_A‖ :=
-      (norm_timeEvolution (continuous_localHamiltonian hΨterm) r t _)
-        |>.trans_le (NonUnitalStarAlgHom.norm_apply_le _ _)
-    have hΔ : ‖inclusion hZ Δ‖ ≤ ‖Δ‖ := NonUnitalStarAlgHom.norm_apply_le _ _
-    have hcomm := TauCeti.norm_commutator_le_two_mul
-      (timeEvolution Ψ Λ r t (inclusion hA O_A)) (inclusion hZ Δ)
-    exact hcomm.trans <| (by gcongr : _ ≤ 2 * ‖O_A‖ * ‖Δ‖).trans <|
+    have hcomm := norm_commutator_timeEvolution_le_two_mul
+      (continuous_localHamiltonian hΨterm) hA hZ r t O_A Δ
+    exact hcomm.trans <|
       (calc 2 * ‖O_A‖ * ‖Δ‖ = 2 * ‖O_A‖ * 1 * (‖Δ‖ * 1) := by ring
         _ ≤ 2 * ‖O_A‖ * Real.exp (2 * a * |t - s|) * (‖Δ‖ * 1) := by gcongr).trans (by gcongr)
 
@@ -153,13 +148,6 @@ theorem norm_localDynamics_sub_localDynamics_le (Φ Ψ : Interaction ℂ L S) {�
       mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le))] at h
   exact h.trans_eq (by ring)
 
-omit [DecidableEq L] in
-private theorem neg_mul_infDist_le_neg_mul_add_diam {Z : Finset L} {x y : L} {μ d : ℝ}
-    (hμ : 0 ≤ μ) (hyZ : y ∈ Z) (hdy : d ≤ dist x y) :
-    -μ * Metric.infDist x (Z : Set L) ≤ -μ * d + μ * Metric.diam (Z : Set L) := by
-  have h := hdy.trans (Metric.dist_le_infDist_add_diam Z.finite_toSet.isBounded hyZ)
-  nlinarith
-
 private theorem norm_comm_boundary_term_le {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ A Z : Finset L}
     (hΦterm : ∀ W ∈ Λ₂.powerset, Continuous fun r => Φ r W)
     (hA : A ⊆ Λ₁) (h₁₂ : Λ₁ ⊆ Λ₂) (hZ : Z ⊆ Λ₂) (O_A : Matrix (A → S) (A → S) ℂ)
@@ -178,9 +166,12 @@ private theorem norm_comm_boundary_term_le {Φ : ℝ → Interaction ℂ L S} {�
   have hZcard : (1 : ℝ) ≤ Z.card := by exact_mod_cast Finset.card_pos.2 ⟨y, hyZ⟩
   have hsum_inf : ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L)) ≤
       A.card * (Real.exp (-μ * d) * Real.exp (μ * Metric.diam (Z : Set L))) :=
-    (Finset.sum_le_sum fun x hx =>
-      (Real.exp_le_exp.2 (neg_mul_infDist_le_neg_mul_add_diam hμ hyZ (hdist x hx y hyDiff)))
-        |>.trans_eq (Real.exp_add _ _)).trans_eq
+    (Finset.sum_le_sum (g := fun _ => Real.exp (-μ * d) * Real.exp (μ * Metric.diam (Z : Set L)))
+      fun x hx =>
+        (Real.exp_le_exp.2 (by
+          have h := (hdist x hx y hyDiff).trans
+            (Metric.dist_le_infDist_add_diam Z.finite_toSet.isBounded hyZ)
+          nlinarith)).trans_eq (Real.exp_add _ _)).trans_eq
       (by rw [Finset.sum_const, nsmul_eq_mul])
   refine (norm_comm_timeEvolution_sub_le (fun Z hZ => continuous_restrict_apply Λ₁ Z (hΦterm Z hZ))
     (hA.trans h₁₂) hZ O_A
@@ -206,7 +197,7 @@ private theorem sum_boundary_weighted_le (Φ : Interaction ℂ L S) {Λ₁ Λ₂
   refine (Finset.sum_le_sum_of_subset_of_nonneg
     (fun Z hZ => Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hZ).1, (Finset.mem_filter.1 hZ).2.2⟩)
     fun _ _ _ => by positivity).trans ?_
-  refine (Finset.sum_filter_not_disjoint_le Λ₂.powerset Λ₁ g fun _ _ _ => by positivity).trans ?_
+  refine (Finset.sum_filter_not_disjoint_le Λ₂.powerset id Λ₁ g fun _ _ _ => by positivity).trans ?_
   exact (Finset.sum_le_sum (g := fun _ => a) fun u hu => by
     have h := (Φ.siteWeightedNorm_le_weightedNorm μ (h₁₂ hu)).trans ha
     rwa [siteWeightedNorm_def] at h).trans_eq (by rw [Finset.sum_const, nsmul_eq_mul])

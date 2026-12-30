@@ -185,6 +185,44 @@ theorem restrict_apply [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
     Φ.restrict Λ₀ Z = if Z ⊆ Λ₀ then Φ Z else 0 :=
   (rfl)
 
+@[simp]
+theorem restrict_zero [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R] (Λ₀ : Finset L) :
+    (0 : Interaction R L S).restrict Λ₀ = 0 := by
+  ext Z; simp
+
+@[simp]
+theorem restrict_add [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
+    (Φ Ψ : Interaction R L S) (Λ₀ : Finset L) :
+    (Φ + Ψ).restrict Λ₀ = Φ.restrict Λ₀ + Ψ.restrict Λ₀ := by
+  ext Z; by_cases hZ : Z ⊆ Λ₀ <;> simp [hZ]
+
+@[simp]
+theorem restrict_neg [DecidableEq L] [AddCommGroup R] [StarAddMonoid R]
+    (Φ : Interaction R L S) (Λ₀ : Finset L) :
+    (-Φ).restrict Λ₀ = -(Φ.restrict Λ₀) := by
+  ext Z; by_cases hZ : Z ⊆ Λ₀ <;> simp [hZ]
+
+@[simp]
+theorem restrict_sub [DecidableEq L] [AddCommGroup R] [StarAddMonoid R]
+    (Φ Ψ : Interaction R L S) (Λ₀ : Finset L) :
+    (Φ - Ψ).restrict Λ₀ = Φ.restrict Λ₀ - Ψ.restrict Λ₀ := by
+  ext Z; by_cases hZ : Z ⊆ Λ₀ <;> simp [hZ]
+
+@[simp]
+theorem restrict_smul [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
+    [Star k] [TrivialStar k] [SMulZeroClass k R] [StarModule k R]
+    (c : k) (Φ : Interaction R L S) (Λ₀ : Finset L) :
+    (c • Φ).restrict Λ₀ = c • Φ.restrict Λ₀ := by
+  ext Z; by_cases hZ : Z ⊆ Λ₀ <;> simp [hZ]
+
+@[simp]
+theorem restrict_restrict [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
+    (Φ : Interaction R L S) (Λ₁ Λ₂ : Finset L) :
+    (Φ.restrict Λ₁).restrict Λ₂ = Φ.restrict (Λ₁ ∩ Λ₂) := by
+  ext Z
+  simp only [restrict_apply, Finset.subset_inter_iff]
+  split_ifs <;> simp_all
+
 /-- If a family of interaction terms `r ↦ Φ r Z` is continuous, then so is the restricted term
 `r ↦ (Φ r).restrict Λ₀ Z`. -/
 theorem continuous_restrict_apply {T : Type*} [TopologicalSpace T] [DecidableEq L]
@@ -322,6 +360,15 @@ theorem localHamiltonian_restrict (Φ : Interaction R L S) {Λ₁ Λ₂ : Finset
   rw [inclusion_localHamiltonian, localHamiltonian_def, Finset.sum_filter]
   refine Finset.sum_congr rfl fun Z _ => ?_
   by_cases hZ : Z.val ⊆ Λ₁ <;> simp [hZ]
+
+/-- For `Λ ⊆ Λ₀`, restricting `Φ` to `Λ₀` does not change the local Hamiltonian on `Λ`. -/
+@[simp]
+theorem localHamiltonian_restrict_of_subset (Φ : Interaction R L S) {Λ Λ₀ : Finset L}
+    (h : Λ ⊆ Λ₀) :
+    (Φ.restrict Λ₀).localHamiltonian Λ = Φ.localHamiltonian Λ := by
+  rw [localHamiltonian_def, localHamiltonian_def]
+  refine Finset.sum_congr rfl fun Z _ => ?_
+  simp [(Finset.mem_powerset.1 Z.property).trans h]
 
 /-- If every interaction term `r ↦ Φ r Z` supported in `Λ` is continuous, then the local
 Hamiltonian `r ↦ (Φ r).localHamiltonian Λ` is continuous. -/

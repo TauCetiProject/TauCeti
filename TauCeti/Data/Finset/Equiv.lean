@@ -15,7 +15,8 @@ import Mathlib.Data.Set.Finite.Basic
 Relabelling indices transports complements and the range of a family restricted to a finset.
 
 For `s ⊆ t ⊆ u`, the difference `u \ s` is the disjoint union of `u \ t` and `t \ s`
-(`Equiv.Finset.sdiffSum`).
+(`Equiv.Finset.sdiffSum`). Elements of `t` that do not lie in `s` correspond to `t \ s`
+(`Equiv.Finset.subtypeNotMemEquivSdiff`).
 
 The elements of a finset can be numbered by some `Fin m`, with maps defined on the whole types
 (`Finset.exists_fin_leftInvOn`).
@@ -75,6 +76,26 @@ theorem Finset.sdiffSum_symm_apply_of_notMem (hst : s ⊆ t) (htu : t ⊆ u) {x 
     (Finset.sdiffSum hst htu).symm x =
       .inl ⟨x, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 x.property).1, hx⟩⟩ := by
   simp [Equiv.symm_apply_eq]
+
+/-- Elements of a finset `t` that do not lie in `s` correspond to elements of `t \ s`. -/
+@[expose] def Finset.subtypeNotMemEquivSdiff (t s : Finset α) :
+    {i : t // (i : α) ∉ s} ≃ ↥(t \ s) :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ t) (· ∉ s)).trans
+    (Equiv.subtypeEquivRight fun _ => _root_.Finset.mem_sdiff.symm)
+
+@[simp]
+theorem Finset.subtypeNotMemEquivSdiff_apply (t s : Finset α)
+    (i : {i : t // (i : α) ∉ s}) :
+    Finset.subtypeNotMemEquivSdiff t s i =
+      ⟨i.val.val, _root_.Finset.mem_sdiff.2 ⟨i.val.property, i.property⟩⟩ :=
+  rfl
+
+@[simp]
+theorem Finset.subtypeNotMemEquivSdiff_symm_apply (t s : Finset α) (i : ↥(t \ s)) :
+    (Finset.subtypeNotMemEquivSdiff t s).symm i =
+      ⟨⟨i.val, (_root_.Finset.mem_sdiff.1 i.property).1⟩,
+        (_root_.Finset.mem_sdiff.1 i.property).2⟩ :=
+  rfl
 
 end Equiv
 

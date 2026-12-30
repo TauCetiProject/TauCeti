@@ -61,6 +61,12 @@ private noncomputable def weylUnitary [DecidableEq m] [DecidableEq n] [Nonempty 
   ⟨(1 : Matrix m m ℂ) ⊗ₖ (weylRightUnitary p : Matrix n n ℂ),
     Matrix.kronecker_mem_unitary (one_mem _) (weylRightUnitary p).property⟩
 
+private theorem coe_weylUnitary [DecidableEq m] [DecidableEq n] [Nonempty n]
+    (p : ZMod (Fintype.card n) × ZMod (Fintype.card n)) :
+    (weylUnitary (m := m) (n := n) p : Matrix (m × n) (m × n) ℂ) =
+      (1 : Matrix m m ℂ) ⊗ₖ (weylRightUnitary p : Matrix n n ℂ) :=
+  rfl
+
 private theorem inv_card_smul_partialTraceRight_kronecker_one_eq_weyl_avg
     [DecidableEq m] [DecidableEq n] [Nonempty n] (Y : Matrix (m × n) (m × n) ℂ) :
     ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) =
@@ -162,7 +168,7 @@ theorem l2_opNorm_sub_inv_card_smul_partialTraceRight_kronecker_one_le
     refine (mul_le_mul_of_nonneg_left (norm_sum_le_of_le I (n := fun _ => ε) fun p _ => ?_)
       (by positivity)).trans_eq ?_
     · rw [← Unitary.coe_star, CStarRing.norm_mul_coe_unitary _
-        (star (weylUnitary (m := m) (n := n) p))]
+        (star (weylUnitary (m := m) (n := n) p)), coe_weylUnitary]
       exact h (weylRightUnitary p)
     · simp only [I, Finset.sum_const, nsmul_eq_mul]
       field_simp [hcard_pos.ne']

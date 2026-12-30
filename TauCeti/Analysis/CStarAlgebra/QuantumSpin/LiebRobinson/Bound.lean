@@ -15,10 +15,12 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Monomial
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Finite-volume Lieb–Robinson bounds and localization of evolved observables
@@ -114,14 +116,7 @@ private theorem norm_commutatorCLM_le {Φ : ℝ → Interaction ℂ L S} {Λ : F
     ‖commutatorCLM Φ Λ hB O_B hX r‖ ≤ 2 * ‖O_B‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun O_X => ?_
   rw [commutatorCLM_apply]
-  have h1 : ‖timeEvolution Φ Λ 0 r (inclusion hX O_X)‖ ≤ ‖O_X‖ :=
-    (norm_timeEvolution hΦ 0 r _).trans_le (NonUnitalStarAlgHom.norm_apply_le _ _)
-  have h2 : ‖inclusion hB O_B‖ ≤ ‖O_B‖ := NonUnitalStarAlgHom.norm_apply_le _ _
-  calc
-    _ ≤ 2 * ‖timeEvolution Φ Λ 0 r (inclusion hX O_X)‖ * ‖inclusion hB O_B‖ :=
-      TauCeti.norm_commutator_le_two_mul _ _
-    _ ≤ 2 * ‖O_X‖ * ‖O_B‖ := by gcongr
-    _ = 2 * ‖O_B‖ * ‖O_X‖ := by ring
+  exact (norm_commutator_timeEvolution_le_two_mul hΦ hX hB 0 r O_X O_B).trans_eq (by ring)
 
 /-- At `r = 0`, `commutatorCLM` vanishes whenever `X` and `B` are disjoint. -/
 private theorem norm_commutatorCLM_zero_eq_zero (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L)
@@ -183,8 +178,8 @@ private theorem hasDerivAt_commutatorCLM_apply {Φ : ℝ → Interaction ℂ L S
         inclusion hB O_B * (Complex.I • timeEvolution Φ Λ 0 r
           ((Φ r).localHamiltonian Λ * inclusion hX O_X -
             inclusion hX O_X * (Φ r).localHamiltonian Λ))) r := by
-    have h := (hd.mul_const (inclusion hB O_B)).sub (hd.const_mul (inclusion hB O_B))
-    exact h
+    simp_rw [commutatorCLM_apply]
+    exact (hd.mul_const (inclusion hB O_B)).sub (hd.const_mul (inclusion hB O_B))
   refine hdiff.congr_deriv ?_
   rw [localHamiltonian_mul_inclusion_sub_inclusion_mul (Φ r) hX O_X, ← overlapFilter_def]
   have hsum_eq :
@@ -215,7 +210,7 @@ private theorem isHermitian_commutatorGen (Φ : ℝ → Interaction ℂ L S) (Λ
     (commutatorGen Φ Λ X r).IsHermitian := by
   rw [commutatorGen, isHermitian_iff_isSelfAdjoint]
   refine isSelfAdjoint_sum _ fun Z _ => ?_
-  rw [IsSelfAdjoint, star_eq_conjTranspose, timeEvolution_conjTranspose,
+  rw [IsSelfAdjoint, star_eq_conjTranspose, ← timeEvolution_conjTranspose,
     ← star_eq_conjTranspose, (((Φ r).isHermitian Z.val).isSelfAdjoint.map _).star_eq]
 
 /-- Step 2: pointwise norm estimate on the remainder `commutatorRem`. -/
@@ -231,7 +226,7 @@ private theorem norm_commutatorCLM_remainder_le {Φ : ℝ → Interaction ℂ L 
       ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖)) fun Z _ =>
     (TauCeti.norm_commutator_le_two_mul _ _).trans ?_).trans_eq (by rw [← Finset.mul_sum]; ring)
   have hτ : ‖timeEvolution Φ Λ 0 r (inclusion hX O_X)‖ ≤ ‖O_X‖ :=
-    (norm_timeEvolution hΦ 0 r _).trans_le (NonUnitalStarAlgHom.norm_apply_le _ _)
+    norm_timeEvolution_inclusion_le hΦ hX 0 r O_X
   have hC := ContinuousLinearMap.le_opNorm
     (commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r) (Φ r Z)
   calc
@@ -339,7 +334,7 @@ private theorem sum_weighted_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset
         Real.exp (-μ * Metric.infDist x (B : Set L))) :
     ∑ Z ∈ Λ.powerset.filter (fun Z => ¬Disjoint Z X), ‖Φ Z‖ * w Z ≤
       a * ∑ x ∈ X, Real.exp (-μ * Metric.infDist x (B : Set L)) := by
-  refine (Finset.sum_filter_not_disjoint_le Λ.powerset X (fun Z => ‖Φ Z‖ * w Z)
+  refine (Finset.sum_filter_not_disjoint_le Λ.powerset id X (fun Z => ‖Φ Z‖ * w Z)
     fun Z _ _ => mul_nonneg (norm_nonneg _) (hw Z)).trans ?_
   calc
     ∑ x ∈ X, ∑ Z ∈ Λ.powerset.filter (x ∈ ·), ‖Φ Z‖ * w Z
@@ -354,20 +349,6 @@ private theorem sum_weighted_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset
             ((Φ.siteWeightedNorm_le_weightedNorm μ (hX hx)).trans ha) (Real.exp_pos _).le
     _ = a * ∑ x ∈ X, Real.exp (-μ * Metric.infDist x (B : Set L)) := (Finset.mul_sum _ _ _).symm
 
-omit [DecidableEq L] in
-/-- Step 3: triangle-inequality estimate relating `exp(-μ d(z, B))` and `exp(-μ d(x, B))` in `Z`. -/
-private theorem exp_neg_mul_infDist_le_of_mem {Z B : Finset L} {μ : ℝ} (hμ : 0 ≤ μ)
-    {x z : L} (hx : x ∈ Z) (hz : z ∈ Z) :
-    Real.exp (-μ * Metric.infDist z (B : Set L)) ≤
-      Real.exp (μ * Metric.diam (Z : Set L)) * Real.exp (-μ * Metric.infDist x (B : Set L)) := by
-  rw [← Real.exp_add]
-  apply Real.exp_le_exp.2
-  have htri : Metric.infDist x (B : Set L) ≤ Metric.infDist z (B : Set L) + dist x z :=
-    Metric.infDist_le_infDist_add_dist
-  have hdiam : dist x z ≤ Metric.diam (Z : Set L) :=
-    Metric.dist_le_diam_of_mem Z.finite_toSet.isBounded hx hz
-  nlinarith
-
 /-- Step 3: one-step weighted-norm bound for the exponential distance weight. -/
 private theorem sum_exp_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset L}
     {μ a : ℝ} (hμ : 0 ≤ μ) (ha : Φ.weightedNorm Λ μ ≤ a) (hX : X ⊆ Λ) :
@@ -377,7 +358,14 @@ private theorem sum_exp_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset L}
   sum_weighted_step_le Φ ha hX
     (fun Z => ∑ z ∈ Z, Real.exp (-μ * Metric.infDist z (B : Set L)))
     (fun _ => Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)
-    fun Z x hx => (Finset.sum_le_sum fun z hz => exp_neg_mul_infDist_le_of_mem hμ hx hz).trans_eq
+    fun Z x hx => (Finset.sum_le_sum (g := fun _ =>
+        Real.exp (μ * Metric.diam (Z : Set L)) * Real.exp (-μ * Metric.infDist x (B : Set L)))
+      fun z hz => by
+        rw [← Real.exp_add]
+        refine Real.exp_le_exp.2 ?_
+        have htri := Metric.infDist_le_infDist_add_diam (t := (B : Set L))
+          Z.finite_toSet.isBounded hx hz
+        nlinarith).trans_eq
       (by rw [Finset.sum_const, nsmul_eq_mul, mul_assoc])
 
 /-- Step 3: one-step weighted-norm bound for the overlap indicator `Z ∩ B ≠ ∅`. -/
@@ -394,27 +382,16 @@ private theorem indicator_step_le (Φ : Interaction ℂ L S) {Λ X B : Finset L}
         have h1 : (1 : ℝ) ≤ Z.card := by exact_mod_cast Finset.card_pos.2 ⟨x, hx⟩
         have h0 : Real.exp (-μ * Metric.infDist z (B : Set L)) = 1 := by
           rw [Metric.infDist_zero_of_mem (Finset.mem_coe.2 hzB)]; simp
-        have hle := exp_neg_mul_infDist_le_of_mem (B := B) hμ hx hzZ
+        have hle : Real.exp (-μ * Metric.infDist z (B : Set L)) ≤
+            Real.exp (μ * Metric.diam (Z : Set L)) *
+              Real.exp (-μ * Metric.infDist x (B : Set L)) := by
+          rw [← Real.exp_add]
+          refine Real.exp_le_exp.2 ?_
+          have htri := Metric.infDist_le_infDist_add_diam (t := (B : Set L))
+            Z.finite_toSet.isBounded hx hzZ
+          nlinarith
         rw [h0] at hle
         exact (hle.trans (le_mul_of_one_le_left (by positivity) h1)).trans_eq (by ring)
-
-/-- Step 3: integrating `1 + ∑_{k < N} (c u)^(k+1) / (k+1)!` advances the partial sum to `N + 1`. -/
-private theorem sum_range_succ_eval (c r : ℝ) (N : ℕ) :
-    c * ∫ u in (0 : ℝ)..r,
-        (1 + ∑ k ∈ Finset.range N, (c * u) ^ (k + 1) / ((k + 1).factorial : ℝ)) =
-      ∑ k ∈ Finset.range (N + 1), (c * r) ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-  have hcont (k : ℕ) : Continuous fun u : ℝ => (c * u) ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-    fun_prop
-  rw [intervalIntegral.integral_add intervalIntegrable_const
-      ((continuous_finsetSum _ fun k _ => hcont k).intervalIntegrable _ _),
-    intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one,
-    intervalIntegral.integral_finsetSum fun k _ => (hcont k).intervalIntegrable _ _,
-    mul_add, Finset.mul_sum, Finset.sum_range_succ']
-  simp only [zero_add, pow_one, Nat.factorial_one, Nat.cast_one, div_one, add_comm]
-  congr 1
-  exact Finset.sum_congr rfl fun k _ => by
-    simpa [Nat.add_comm] using
-      TauCeti.intervalIntegral.mul_integral_comp_mul_pow_div_factorial c (k + 1) r
 
 /-- Step 3: pointwise integrand estimate in the `N`-fold Lieb–Robinson iteration step. -/
 private theorem norm_commutatorCLM_step_pointwise (Φ : Interaction ℂ L S) {Λ X B : Finset L}
@@ -490,9 +467,15 @@ private theorem norm_commutatorCLM_partial_step_eval (b S_X a M r : ℝ) (N : �
     ((continuous_const.add (continuous_finsetSum _ fun _ _ => by fun_prop)).const_mul _).const_mul _
   have hc2 : Continuous fun u : ℝ => b * (2 * M) * (2 * M * u) ^ N / (N.factorial : ℝ) := by
     fun_prop
+  have hsum : (fun u : ℝ =>
+      1 + ∑ k ∈ Finset.range N, (2 * a * u) ^ (k + 1) / ((k + 1).factorial : ℝ)) =
+      fun u => ∑ k ∈ Finset.range (N + 1), (2 * a * u) ^ k / (k.factorial : ℝ) := by
+    ext u
+    rw [Finset.sum_range_succ']
+    simp [add_comm]
   rw [intervalIntegral.integral_add (hc1.intervalIntegrable _ _) (hc2.intervalIntegrable _ _),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    sum_range_succ_eval (2 * a) r N,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hsum,
+    TauCeti.intervalIntegral.mul_integral_sum_range_comp_mul_pow_div_factorial (2 * a) r (N + 1),
     show (fun u : ℝ => b * (2 * M) * (2 * M * u) ^ N / (N.factorial : ℝ)) =
       fun u => b * ((2 * M) * ((2 * M * u) ^ N / (N.factorial : ℝ))) by ext u; ring,
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
@@ -661,9 +644,12 @@ theorem norm_commutator_timeEvolution_le_sum {Φ : ℝ → Interaction ℂ L S} 
         rw [Set.uIcc_of_le (by linarith : s ≤ t)]
         exact ⟨by linarith [hr.1], by linarith [hr.2]⟩)
   · rw [abs_of_nonpos hneg,
-      ← timeEvolution_neg_comp_neg (hΦ.comp (continuous_const_add s)) (t - s)]
+      ← timeEvolution_neg_comp_neg (hΦ.comp (continuous_const_add s)) 0 (t - s), neg_zero]
     exact haux (fun r => -(Φ (s + -r))) (-(t - s))
-      (fun Z hZ => ((hΦterm Z hZ).comp ((continuous_const_add s).comp continuous_neg)).neg)
+      (fun Z hZ => by
+        simp only [neg_apply]
+        exact continuous_neg.comp
+          ((hΦterm Z hZ).comp ((continuous_const_add s).comp continuous_neg)))
       (by linarith) fun r hr => by
         rw [weightedNorm_neg]
         exact ha (s + -r) (by
