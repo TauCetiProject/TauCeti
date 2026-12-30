@@ -9,7 +9,6 @@ public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.SchurMultiplie
 public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Finite
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Duality
-import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Pairing
 
 /-!
@@ -59,13 +58,6 @@ theorem coeFn_diagonalSymbol (k : ℕ) (z : ℕ × ℕ) :
     diagonalSymbol 𝕜 k z = if z = (k, k) then 1 else 0 := by
   rw [diagonalSymbol_def, ae_iff_of_countable.1 (coeFn_linftyIndicator _) z (by simp)]
   simp [Set.indicator_apply]
-
-theorem isIdempotentElem_diagonalSymbol (k : ℕ) : IsIdempotentElem (diagonalSymbol 𝕜 k) :=
-  isIdempotentElem_linftyIndicator _
-
-theorem diagonalSymbol_ne_zero (k : ℕ) : diagonalSymbol 𝕜 k ≠ 0 := by
-  rw [diagonalSymbol_def, Ne, linftyIndicator_eq_zero_iff]
-  simp
 
 /-- The symbols `1_{(k, k)}` are bounded by `1` in `L^∞`. -/
 theorem norm_diagonalSymbol_le (k : ℕ) : ‖diagonalSymbol 𝕜 k‖ ≤ 1 :=
