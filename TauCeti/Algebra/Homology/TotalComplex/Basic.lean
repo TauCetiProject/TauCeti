@@ -225,9 +225,8 @@ lemma ιTotal_total_d_succ_succ (p q n : ℕ) (h : p + q = n) :
           K.ιTotal (ComplexShape.down ℕ) p (q + 1) (n + 1) (by simp; omega) +
         (-1 : ℤ) ^ (p + 1) • (K.X (p + 1)).d (q + 1) q ≫
           K.ιTotal (ComplexShape.down ℕ) (p + 1) q (n + 1) (by simp; omega) := by
-  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-    d₁_eq K _ (ComplexShape.down_mk _ _ rfl) (q + 1) _ (by simp; omega),
-    d₂_eq K _ (p + 1) (ComplexShape.down_mk _ _ rfl) _ (by simp; omega)]
+  rw [K.ιTotal_total_d_of_rel _ (ComplexShape.down_mk _ _ rfl) (ComplexShape.down_mk _ _ rfl) _
+    (by simp; omega)]
   simp [Units.smul_def]
 
 /-- The components of `totalAugmentation`: `ε` on the column `0` and zero on the other columns. -/

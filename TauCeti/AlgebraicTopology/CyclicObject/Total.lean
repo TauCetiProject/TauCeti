@@ -212,22 +212,27 @@ variable {X Y Z : CyclicObject (ChainComplex C ℤ)}
 noncomputable def totalMixedComplexMap (f : X ⟶ Y) : X.totalMixedComplex ⟶ Y.totalMixedComplex :=
   MixedComplex.totalMap (mixedComplexMap f)
 
+/-- The induced morphism of total mixed complexes is that of the induced morphism of mixed complexes
+of chain complexes. -/
+lemma totalMixedComplexMap_def (f : X ⟶ Y) :
+    totalMixedComplexMap f = MixedComplex.totalMap (mixedComplexMap f) := (rfl)
+
 /-- On the summand `(X_r)_q`, the induced morphism is the component of the given one. -/
 @[reassoc (attr := simp)]
 lemma ιTotal_totalMixedComplexMap (f : X ⟶ Y) (r : ℕ) (q n : ℤ) (h : r + q = n) :
     X.ιTotal r q n h ≫ (totalMixedComplexMap f).hom.f n =
       ((toPrecyclicMap f).app r).f q ≫ Y.ιTotal r q n h := by
-  rw [totalMixedComplexMap, MixedComplex.totalMap_hom, ιTotal_def, ιTotal_def]
+  rw [totalMixedComplexMap_def, MixedComplex.totalMap_hom, ιTotal_def, ιTotal_def]
   exact inv_f_comp_ιTotal_map _ _ (mixedComplexMap_hom_f f r) q n h
 
 @[simp]
 lemma totalMixedComplexMap_id : totalMixedComplexMap (𝟙 X) = 𝟙 X.totalMixedComplex := by
-  rw [totalMixedComplexMap, mixedComplexMap_id, MixedComplex.totalMap_id]
+  rw [totalMixedComplexMap_def, mixedComplexMap_id, MixedComplex.totalMap_id]
 
 @[reassoc]
 lemma totalMixedComplexMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     totalMixedComplexMap (f ≫ g) = totalMixedComplexMap f ≫ totalMixedComplexMap g := by
-  simp only [totalMixedComplexMap, mixedComplexMap_comp, MixedComplex.totalMap_comp]
+  simp only [totalMixedComplexMap_def, mixedComplexMap_comp, MixedComplex.totalMap_comp]
 
 variable (C) in
 /-- The total mixed complex, as a functor on cyclic objects of chain complexes. -/
@@ -279,6 +284,16 @@ noncomputable def totalMixedComplexSingleIso :
     rw [Category.assoc, ← MixedComplex.totalMap_comp_assoc, Iso.hom_inv_id,
       MixedComplex.totalMap_id, Category.id_comp, Iso.inv_hom_id]
 
+/-- The isomorphism `totalMixedComplexSingleIso` is induced by the comparison `mapMixedComplexIso`
+for the functor `single C _ 0`, followed by `MixedComplex.totalSingleIso`. -/
+lemma totalMixedComplexSingleIso_hom : X.totalMixedComplexSingleIso.hom =
+    MixedComplex.totalMap (X.mapMixedComplexIso _).inv ≫ X.mixedComplex.totalSingleIso.hom := (rfl)
+
+/-- The inverse of `totalMixedComplexSingleIso` is that of `MixedComplex.totalSingleIso`, followed by
+the morphism induced by `mapMixedComplexIso`. -/
+lemma totalMixedComplexSingleIso_inv : X.totalMixedComplexSingleIso.inv =
+    X.mixedComplex.totalSingleIso.inv ≫ MixedComplex.totalMap (X.mapMixedComplexIso _).hom := (rfl)
+
 /-- On the only nonzero summand in degree `r`, `totalMixedComplexSingleIso` is the identity of
 `X_r`, up to the evaluation of the stalk at zero. -/
 @[reassoc (attr := simp)]
@@ -295,7 +310,7 @@ lemma ιTotal_totalMixedComplexSingleIso_hom (r : ℕ) :
         (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv := by
     rw [single_map_f_self (B := X.mixedComplex.complex.X r)]
     simp
-  simpa [totalMixedComplexSingleIso, ιTotal_def] using h
+  simpa [totalMixedComplexSingleIso_hom, ιTotal_def] using h
 
 /-- In degree `r`, the inverse of `totalMixedComplexSingleIso` is the inclusion of the only nonzero
 summand, up to the evaluation of the stalk at zero. -/
@@ -320,9 +335,10 @@ lemma totalMixedComplexSingleIso_hom_naturality {Y : CyclicObject C} (f : X ⟶ 
         (((whiskering C _).obj (single C (ComplexShape.down ℤ) 0)).map f) ≫
         Y.totalMixedComplexSingleIso.hom =
       X.totalMixedComplexSingleIso.hom ≫ mixedComplexMap f := by
-  rw [totalMixedComplexSingleIso, totalMixedComplexSingleIso, totalMixedComplexMap, Category.assoc,
-    ← MixedComplex.totalSingleIso_hom_naturality, ← MixedComplex.totalMap_comp_assoc,
-    ← MixedComplex.totalMap_comp_assoc, mapMixedComplexIso_inv_naturality]
+  rw [totalMixedComplexSingleIso_hom, totalMixedComplexSingleIso_hom, totalMixedComplexMap_def,
+    Category.assoc, ← MixedComplex.totalSingleIso_hom_naturality,
+    ← MixedComplex.totalMap_comp_assoc, ← MixedComplex.totalMap_comp_assoc,
+    mapMixedComplexIso_inv_naturality]
 
 end Single
 
@@ -412,6 +428,11 @@ noncomputable def normalizedTotalMixedComplexMap (f : X ⟶ Y) :
     X.normalizedTotalMixedComplex ⟶ Y.normalizedTotalMixedComplex :=
   MixedComplex.totalMap (normalizedMixedComplexMap f)
 
+/-- The induced morphism of normalized total mixed complexes is that of the induced morphism of
+normalized mixed complexes of chain complexes. -/
+lemma normalizedTotalMixedComplexMap_def (f : X ⟶ Y) :
+    normalizedTotalMixedComplexMap f = MixedComplex.totalMap (normalizedMixedComplexMap f) := (rfl)
+
 /-- On the summand `(N[X]_r)_q`, the induced morphism is the component of the induced morphism of
 normalized Moore complexes. -/
 @[reassoc (attr := simp)]
@@ -420,20 +441,20 @@ lemma ιNormalizedTotal_normalizedTotalMixedComplexMap (f : X ⟶ Y) (r : ℕ) (
     X.ιNormalizedTotal r q n h ≫ (normalizedTotalMixedComplexMap f).hom.f n =
       (((AlgebraicTopology.normalizedMooreComplex _).map f.toSimplicial).f r).f q ≫
         Y.ιNormalizedTotal r q n h := by
-  rw [normalizedTotalMixedComplexMap, MixedComplex.totalMap_hom, ιNormalizedTotal_def,
+  rw [normalizedTotalMixedComplexMap_def, MixedComplex.totalMap_hom, ιNormalizedTotal_def,
     ιNormalizedTotal_def]
   exact inv_f_comp_ιTotal_map _ _ (normalizedMixedComplexMap_hom_f f r) q n h
 
 @[simp]
 lemma normalizedTotalMixedComplexMap_id :
     normalizedTotalMixedComplexMap (𝟙 X) = 𝟙 X.normalizedTotalMixedComplex := by
-  rw [normalizedTotalMixedComplexMap, normalizedMixedComplexMap_id, MixedComplex.totalMap_id]
+  rw [normalizedTotalMixedComplexMap_def, normalizedMixedComplexMap_id, MixedComplex.totalMap_id]
 
 @[reassoc]
 lemma normalizedTotalMixedComplexMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     normalizedTotalMixedComplexMap (f ≫ g) =
       normalizedTotalMixedComplexMap f ≫ normalizedTotalMixedComplexMap g := by
-  simp only [normalizedTotalMixedComplexMap, normalizedMixedComplexMap_comp,
+  simp only [normalizedTotalMixedComplexMap_def, normalizedMixedComplexMap_comp,
     MixedComplex.totalMap_comp]
 
 variable (A) in
@@ -466,11 +487,16 @@ noncomputable def normalizedTotalMixedComplexπ :
     X.totalMixedComplex ⟶ X.normalizedTotalMixedComplex :=
   MixedComplex.totalMap X.normalizedMixedComplexπ
 
+/-- The projection onto the normalized total mixed complex is the morphism of total mixed complexes
+induced by `normalizedMixedComplexπ`. -/
+lemma normalizedTotalMixedComplexπ_def :
+    X.normalizedTotalMixedComplexπ = MixedComplex.totalMap X.normalizedMixedComplexπ := (rfl)
+
 /-- The chain map underlying the projection is the map of total complexes induced by
 `normalizedMixedComplexπ`. -/
 lemma normalizedTotalMixedComplexπ_hom : X.normalizedTotalMixedComplexπ.hom =
-    HomologicalComplex₂.total.map X.normalizedMixedComplexπ.hom (ComplexShape.down ℤ) :=
-  MixedComplex.totalMap_hom _
+    HomologicalComplex₂.total.map X.normalizedMixedComplexπ.hom (ComplexShape.down ℤ) := by
+  rw [normalizedTotalMixedComplexπ_def, MixedComplex.totalMap_hom]
 
 /-- On the summand `(X_r)_q`, the projection onto the normalized total mixed complex is that of
 `X_r` onto the term `N[X]_r` of the normalized Moore complex. -/
@@ -489,8 +515,8 @@ lemma normalizedTotalMixedComplexπ_naturality {Y : CyclicObject (ChainComplex A
     (f : X ⟶ Y) :
     X.normalizedTotalMixedComplexπ ≫ normalizedTotalMixedComplexMap f =
       totalMixedComplexMap f ≫ Y.normalizedTotalMixedComplexπ := by
-  rw [normalizedTotalMixedComplexπ, normalizedTotalMixedComplexπ, totalMixedComplexMap,
-    normalizedTotalMixedComplexMap, ← MixedComplex.totalMap_comp, ← MixedComplex.totalMap_comp,
+  simp only [normalizedTotalMixedComplexπ_def, totalMixedComplexMap_def,
+    normalizedTotalMixedComplexMap_def, ← MixedComplex.totalMap_comp,
     normalizedMixedComplexπ_naturality]
 
 /-- The projection onto the normalized total mixed complex is a homotopy equivalence of the
