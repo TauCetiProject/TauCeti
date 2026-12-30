@@ -37,7 +37,8 @@ Artin map, `χ` is replaced by `χ⁻¹`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_inl_eq_baseChange`: for Hecke characters,
   restriction to `C_L` is base change.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition`:
-  compatibility with the transition maps.
+  compatibility with the transition maps; the form for the inverse is
+  `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_ofArtin`: the quasicharacter of the Hecke
   character attached to a character of `Gal(L/K)`.
 
@@ -112,6 +113,30 @@ theorem relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition (M : Type) 
     (relativeGlobalWeilHomEquiv K L A χ).comp (relativeGlobalWeilTransition K L M) =
       relativeGlobalWeilHomEquiv K M A χ :=
   ContinuousMonoidHom.ext fun w ↦ by simp
+
+/-- For `w ∈ W_{M/K}`, the homomorphism `C_K → A` attached to `ψ : W_{L/K} → A` takes at the image
+of `w` the value of `ψ` at the image of `w` in `W_{L/K}`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_symm_apply_relativeGlobalWeilTransition (M : Type) [Field M]
+    [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    (ψ : RelativeGlobalWeilGroup K L →ₜ* A) (w : RelativeGlobalWeilGroup K M) :
+    (relativeGlobalWeilHomEquiv K L A).symm ψ (relativeGlobalWeilToIdeleClass K M w) =
+      ψ (relativeGlobalWeilTransition K L M w) := by
+  rw [← relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition (L := L),
+    relativeGlobalWeilHomEquiv_symm_apply]
+
+/-- **Inflation does not change the attached homomorphism on `C_K`**: `ψ : W_{L/K} → A` and its
+composite with the transition map `W_{M/K} → W_{L/K}` correspond to the same homomorphism
+`C_K → A`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition (M : Type) [Field M]
+    [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    (ψ : RelativeGlobalWeilGroup K L →ₜ* A) :
+    (relativeGlobalWeilHomEquiv K M A).symm (ψ.comp (relativeGlobalWeilTransition K L M)) =
+      (relativeGlobalWeilHomEquiv K L A).symm ψ := by
+  rw [MulEquiv.symm_apply_eq,
+    ← relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition (L := L),
+    MulEquiv.apply_symm_apply]
 
 open scoped IsMulCommutative in
 /-- **Characters of an abelian Galois group on the Weil group.** If `L/K` is abelian, the Hecke

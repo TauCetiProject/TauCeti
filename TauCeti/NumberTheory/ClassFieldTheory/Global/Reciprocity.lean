@@ -299,6 +299,9 @@ private theorem artinMap_groundEquivOfOpenNormal_of_eq_sum
   rw [NormalLayer.groundLevelEquiv_symm_apply_coe, NormalLayer.groundEquivOfOpenNormal_apply_coe,
     ← coe_ideleClassLevelEquiv_ideleClassExtension_eq_globalGroundEquiv hE]
   -- The extension of `c` to `E` is `∑ h, φ (a (h, g))`.
+  -- The carrier of `ideleClassRep K L` is `Additive (IdeleClassGroup (𝓞 L) L)` by definition.
+  have hc' : Additive.ofMul (ideleClassExtension K L c) =
+      ∑ h, (a (h, g) : Additive (IdeleClassGroup (𝓞 L) L)) := hc
   have hφ := ideleClassEquiv_ideleClassExtension K L (e := RingEquiv.refl K) (f := (φ : L ≃+* E))
     (fun x ↦ φ.commutes x) c
   rw [ideleClassEquiv_refl, MulEquiv.refl_apply] at hφ
@@ -307,7 +310,7 @@ private theorem artinMap_groundEquivOfOpenNormal_of_eq_sum
         (a (h, g) : Additive (IdeleClassGroup (𝓞 L) L)).toMul)) := by
     rw [← hφ, ← map_sum]
     exact congrArg (ideleClassLevelEquiv hE) <|
-      (congrArg (ideleClassEquiv (φ : L ≃+* E)).toAdditive hc).trans (map_sum _ _ _)
+      (congrArg (ideleClassEquiv (φ : L ≃+* E)).toAdditive hc').trans (map_sum _ _ _)
   rw [hsum]
   -- Reindexing along `φ` and `e` gives the sum of the values of the transported cocycle.
   refine congrArg Subtype.val (Fintype.sum_equiv (φ.autCongr.trans e.symm).toEquiv _ _ fun h ↦ ?_)

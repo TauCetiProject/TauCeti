@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Group.Hom.Lift
@@ -62,7 +63,8 @@ inversion on `C_K`.
 * `TauCeti.ClassFieldTheory.isClosed_commutator_relativeGlobalWeilGroup`: the commutator subgroup
   of `W_{L/K}` is closed.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition`:
-  compatibility with the transition maps.
+  compatibility with the transition maps; the form for the isomorphisms is
+  `relativeGlobalWeilTopologicalAbelianizationEquiv_map_relativeGlobalWeilTransition`.
 * `TauCeti.ClassFieldTheory.globalArtinMap_relativeGlobalWeilToIdeleClass`,
   `TauCeti.ClassFieldTheory.ideleClassArtinMap_relativeGlobalWeilToIdeleClass`: compatibility with
   the global Artin map, for Galois and for abelian extensions.
@@ -231,6 +233,32 @@ theorem relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition (M : Type) [
   exact (isTransferHom_relativeGlobalWeilTransition K L M).map_transfer
     (AlgEquiv.restrictNormalHom_surjective M) w
 
+/-- For `w ∈ W_{M/K}`, the inverse isomorphism of `L/K` sends the image of `w` in the idele class
+group of `K` to the class of the image of `w` in `W_{L/K}`. -/
+@[simp]
+theorem relativeGlobalWeilTopologicalAbelianizationEquiv_symm_apply_relativeGlobalWeilTransition
+    (M : Type) [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    [IsGalois K M] (w : RelativeGlobalWeilGroup K M) :
+    (relativeGlobalWeilTopologicalAbelianizationEquiv K L).symm
+      (relativeGlobalWeilToIdeleClass K M w) = relativeGlobalWeilTransition K L M w := by
+  rw [← relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition (L := L),
+    relativeGlobalWeilTopologicalAbelianizationEquiv_symm_apply]
+
+/-- **The isomorphisms with `C_K` are compatible in towers**: the isomorphism of `M/K` is the map of
+topological abelianizations induced by `W_{M/K} → W_{L/K}` followed by the isomorphism of `L/K`. -/
+@[simp]
+theorem relativeGlobalWeilTopologicalAbelianizationEquiv_map_relativeGlobalWeilTransition
+    (M : Type) [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    [IsGalois K M] (x : TopologicalAbelianization (RelativeGlobalWeilGroup K M)) :
+    relativeGlobalWeilTopologicalAbelianizationEquiv K L
+      (TopologicalAbelianization.map (relativeGlobalWeilTransition K L M : _ →* _)
+        (map_continuous (relativeGlobalWeilTransition K L M)) x) =
+      relativeGlobalWeilTopologicalAbelianizationEquiv K M x := by
+  induction x using QuotientGroup.induction_on with | H w => ?_
+  rw [TopologicalAbelianization.map_mk, relativeGlobalWeilTopologicalAbelianizationEquiv_mk,
+    relativeGlobalWeilTopologicalAbelianizationEquiv_mk, MonoidHom.coe_ofClass,
+    relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition]
+
 /-! ### Compatibility with the global Artin map -/
 
 /-- The Artin compatibility on the values of the normalization of a section, by the cocycle
@@ -247,6 +275,8 @@ private theorem globalArtinMap_relativeGlobalWeilToIdeleClass_section
     ((FactorSet.cohomologyClass_def _).symm.trans
       (cohomologyClass_factorSet_relativeGlobalWeilExtension K L σ hσ)) g ?_
   rw [ideleClassExtension_relativeGlobalWeilToIdeleClass]
+  -- The carrier of `ideleClassRep K L` is `Additive (IdeleClassGroup (𝓞 L) L)` by definition, so
+  -- the goal is read as an equation there.
   refine (congrArg Additive.ofMul (Section.transfer_section
     (M := IdeleClassGroup (𝓞 L) L) σ g)).trans ?_
   rw [ofMul_prod]
