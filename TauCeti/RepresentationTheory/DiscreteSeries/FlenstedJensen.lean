@@ -58,6 +58,9 @@ integrable.
 
 ## Main results
 
+* `TauCeti.DiscreteSeries.norm_flenstedJensenIntegral_le_inv`: for a factor in the maximal compact
+  subgroup and a positive uniform lower bound on the norms of the principal-minor denominators,
+  the norm of the normalized integral is at most the reciprocal of that bound.
 * `TauCeti.DiscreteSeries.flenstedJensen_one`: `c_λ(1) = 1`.
 * `TauCeti.DiscreteSeries.isHaarMeasure_compactDualMeasure_signMatrix`: for the Borel measurable
   structure on `G`, the compact-dual measure `μ^{cd}` is a Haar measure.
@@ -110,6 +113,42 @@ theorem flenstedJensenIntegral_def (l : ι → ℤ) (a z : Matrix ι ι ℂ) :
           ∂haarProb (maxCompact ε)) /
         kTypeNormSq ε (lowestKType ε l) :=
   (rfl)
+
+variable {ε} in
+/-- For a maximal compact factor `p`, a positive uniform lower bound `b` on the norms of the
+principal-minor denominators bounds the norm of the normalized integral by `b⁻¹`. -/
+theorem norm_flenstedJensenIntegral_le_inv {l : ι → ℤ}
+    (p : maxCompact ε) (z : Matrix ι ι ℂ)
+    {b : ℝ} (hb : 0 < b) (hden : ∀ u : maxCompact ε,
+      b ≤ ‖(star ((u : GL ι ℂ) : Matrix ι ι ℂ) * z * (u : GL ι ℂ)).principalMinorProd
+        (-paramAddRho l)‖) :
+    ‖flenstedJensenIntegral ε l p.val.val z‖ ≤ b⁻¹ := by
+  let w (u : maxCompact ε) := ‖u.val.val.principalMinorProd (lowestKType ε l)‖ ^ 2
+  have hw : Integrable w (haarProb (maxCompact ε)) :=
+    integrable_norm_principalMinorProd_sq_maxCompact ε (lowestKType ε l)
+  have hpw : Integrable (fun u ↦ w (p * u)) (haarProb (maxCompact ε)) :=
+    ((continuous_norm_principalMinorProd_sq_maxCompact ε (lowestKType ε l)).comp
+      (continuous_const.mul continuous_id)).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+  have hK := kTypeNormSq_pos ε (lowestKType ε l)
+  rw [flenstedJensenIntegral_def, norm_div, Complex.norm_real, Real.norm_of_nonneg hK.le,
+    div_le_iff₀ hK]
+  refine (norm_integral_le_of_norm_le (((hpw.add hw).div_const 2).div_const b)
+    (Filter.Eventually.of_forall fun u ↦ ?_)).trans_eq ?_
+  · rw [norm_div, norm_mul, Complex.norm_conj]
+    have hnum := mul_nonneg (norm_nonneg ((p.val.val * u.val.val).principalMinorProd
+      (lowestKType ε l))) (norm_nonneg (u.val.val.principalMinorProd (lowestKType ε l)))
+    refine (div_le_div_of_nonneg_left hnum hb (hden u)).trans
+      ((div_le_div_iff_of_pos_right hb).2 ?_)
+    simp only [Pi.add_apply, w, Subgroup.coe_mul, Units.val_mul]
+    linarith only [two_mul_le_add_sq
+      ‖(p.val.val * u.val.val).principalMinorProd (lowestKType ε l)‖
+      ‖u.val.val.principalMinorProd (lowestKType ε l)‖]
+  · have hw_int : (∫ u, w u ∂haarProb (maxCompact ε)) = kTypeNormSq ε (lowestKType ε l) := by
+      simp only [w, kTypeNormSq_def]
+    simp only [Pi.add_apply, integral_div]
+    rw [integral_add hpw hw, integral_mul_left_eq_self, hw_int]
+    ring
 
 /-- **Flensted-Jensen's function** `c_λ(g) = Ξ_l(a_g, a_g⁻¹ g)` of the doubled parameter
 `l = 2λ`, where `a_g = Matrix.compactPart ε g` is the block diagonal part of `g` for the signs `ε`,
