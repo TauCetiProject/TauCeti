@@ -41,6 +41,15 @@ from `pullbackGradedSymmetricAlgebraIso`). The comparison is natural in the inve
 (`InvertibleSheaf.sectionAlgebraBaseChangeNatIso`): it intertwines the algebra maps induced by
 morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_naturality`).
 
+Flat base change of section algebras is compatible with pasting cartesian squares
+(`InvertibleSheaf.sectionAlgebraBaseChangeIso_paste_horiz_hom`), through the composition
+comparisons of pullback. Consequently it is compatible with gluing data: for a morphism
+`g^* A_L ⟶ A_M` given by base change along a cartesian square and `e : g'^* L ⟶ M`, and two further
+cartesian squares over `k₁, k₂` with `k₁ ≫ g = k₂ ≫ g`, a gluing `ψ` of the two pullbacks of `M`
+that corresponds under `e` to the canonical one induces, by base change, the canonical gluing of the
+two pullbacks of `A_L` (`InvertibleSheaf.sectionAlgebraBaseChangeIso_gluing_comm`). This is the
+form in which the section algebra of a polarisation descends together with its descent datum.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebra`: the section algebra
@@ -58,7 +67,12 @@ morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_nat
   (`of_pushforwardTensorPowIsoSectionAlgebraObjX_pow`);
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso`: its flat base change,
   described by `sectionAlgebraBaseChangeIso_hom`, naturally in the invertible sheaf
-  (`sectionAlgebraBaseChangeNatIso`).
+  (`sectionAlgebraBaseChangeNatIso`);
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso_paste_horiz_hom`: flat
+  base change along a pasted square;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso_gluing_comm`: flat base
+  change of section algebras carries compatible gluings of invertible sheaves to the canonical
+  gluing of a pulled-back section algebra.
 
 ## References
 
@@ -374,6 +388,110 @@ theorem sectionAlgebraBaseChangeIso_hom_naturality (H : IsPullback g' f' f g) [F
       (sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map ((pullback g').map φ) := by
   simpa only [Functor.comp_map, sectionAlgebraBaseChangeNatIso_hom_app] using
     (sectionAlgebraBaseChangeNatIso H).hom.naturality φ
+
+/-- Flat base change of section algebras along two equal cartesian squares: transporting along
+`b = b'` before the base change along `b'` is the base change along `b`, followed by the section
+algebra of the transport along `t = t'`. -/
+@[reassoc]
+theorem eqToHom_app_comp_sectionAlgebraBaseChangeIso_hom {t t' : X' ⟶ X} {b b' : S' ⟶ S}
+    (H : IsPullback t f' f b) (H' : IsPullback t' f' f b') (ht : t = t') (hb : b = b') [Flat b]
+    [Flat b'] (L : InvertibleSheaf X) :
+    (eqToHom (congrArg GradedQuasicoherentAlgebra.pullback hb)).app ((sectionAlgebra f).obj L) ≫
+        (sectionAlgebraBaseChangeIso H' L).hom =
+      (sectionAlgebraBaseChangeIso H L).hom ≫
+        (sectionAlgebra f').map ((eqToHom (congrArg pullback ht)).app L) := by
+  subst ht hb
+  simp only [eqToHom_refl, NatTrans.id_app, CategoryTheory.Functor.map_id]
+  exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+section Paste
+
+variable {X'' S'' : Scheme.{u}} {f'' : X'' ⟶ S''} {k : S'' ⟶ S'} {g'' : X'' ⟶ X'}
+  [QuasiCompact f''] [QuasiSeparated f'']
+
+/-- **Flat base change of section algebras along a pasted square.** For cartesian squares
+`g' ≫ f = f' ≫ g` and `g'' ≫ f' = f'' ≫ k` with `g` and `k` flat, the base change along the
+pasted square is, through the composition comparisons of pullback, the pullback along `k` of the
+base change along the first square followed by the base change along the second. -/
+theorem sectionAlgebraBaseChangeIso_paste_horiz_hom (H₁ : IsPullback g' f' f g)
+    (H₂ : IsPullback g'' f'' f' k) [Flat g] [Flat k] (L : InvertibleSheaf X) :
+    (sectionAlgebraBaseChangeIso (H₂.paste_horiz H₁) L).hom =
+      (GradedQuasicoherentAlgebra.pullbackComp k g).inv.app _ ≫
+        (GradedQuasicoherentAlgebra.pullback k).map (sectionAlgebraBaseChangeIso H₁ L).hom ≫
+          (sectionAlgebraBaseChangeIso H₂ ((pullback g').obj L)).hom ≫
+            (sectionAlgebra f'').map ((pullbackComp g'' g').hom.app L) := by
+  -- Identify the two proofs of the pasted square before evaluating at an object: under
+  -- `NatTrans.app` the kernel would unfold the base change morphism instead.
+  rw [sectionAlgebraBaseChangeIso_hom, sectionAlgebraBaseChangeIso_hom,
+    sectionAlgebraBaseChangeIso_hom,
+    show GradedQuasicoherentAlgebra.pushforwardBaseChange (H₂.paste_horiz H₁).toCommSq =
+      GradedQuasicoherentAlgebra.pushforwardBaseChange (H₂.toCommSq.horiz_comp H₁.toCommSq)
+      from rfl,
+    GradedQuasicoherentAlgebra.pushforwardBaseChange_horiz_comp H₁.toCommSq H₂.toCommSq]
+  simp only [sectionAlgebra_obj, sectionAlgebra_map, CategoryTheory.Functor.map_comp,
+    Category.assoc]
+  have nat := (GradedQuasicoherentAlgebra.pushforwardBaseChange H₂.toCommSq).naturality
+    (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom
+  dsimp only [Functor.comp_map] at nat
+  rw [reassoc_of% nat, ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
+    ← CategoryTheory.Functor.map_comp,
+    pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom]
+
+/-- `sectionAlgebraBaseChangeIso_paste_horiz_hom`, read from the two successive base changes:
+the pullback along `k` of the base change along the first square, followed by the base change
+along the second, is the base change along the pasted square up to the composition comparisons. -/
+@[reassoc]
+theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom
+    (H₁ : IsPullback g' f' f g) (H₂ : IsPullback g'' f'' f' k) [Flat g] [Flat k]
+    (L : InvertibleSheaf X) :
+    (GradedQuasicoherentAlgebra.pullback k).map (sectionAlgebraBaseChangeIso H₁ L).hom ≫
+        (sectionAlgebraBaseChangeIso H₂ ((pullback g').obj L)).hom =
+      (GradedQuasicoherentAlgebra.pullbackComp k g).hom.app _ ≫
+        (sectionAlgebraBaseChangeIso (H₂.paste_horiz H₁) L).hom ≫
+          (sectionAlgebra f'').map ((pullbackComp g'' g').inv.app L) := by
+  rw [sectionAlgebraBaseChangeIso_paste_horiz_hom H₁ H₂]
+  simp only [Category.assoc, ← CategoryTheory.Functor.map_comp, Iso.hom_inv_id_app,
+    Iso.hom_inv_id_app_assoc]
+  dsimp only [Functor.comp_obj]
+  simp only [CategoryTheory.Functor.map_id, Category.comp_id]
+
+/-- **Flat base change of section algebras is compatible with gluing data.** Let
+`g' ≫ f = f' ≫ g` be a cartesian square with `g` flat, and let `e : g'^* L ⟶ M`, so that
+`Ψ : g^* A_L ⟶ A_M` is flat base change followed by the section algebra of `e` (an isomorphism
+when `e` is one). Let `a, c : X'' ⟶ X'` sit in cartesian squares over flat `k₁, k₂ : S'' ⟶ S'`
+with `k₁ ≫ g = k₂ ≫ g` and `a ≫ g' = c ≫ g'`, and let `ψ : a^* M ⟶ c^* M` correspond under `e`
+to the canonical identification `a^* g'^* L ≅ (a ≫ g')^* L = (c ≫ g')^* L ≅ c^* g'^* L`. Then
+`Ψ` intertwines the canonical identification `k₁^* g^* A_L ≅ k₂^* g^* A_L` with the morphism
+`k₁^* A_M ⟶ k₂^* A_M` induced by `ψ` through flat base change. -/
+theorem sectionAlgebraBaseChangeIso_gluing_comm {a c : X'' ⟶ X'}
+    {k₁ k₂ : S'' ⟶ S'} (H : IsPullback g' f' f g) (Ha : IsPullback a f'' f' k₁)
+    (Hb : IsPullback c f'' f' k₂) (sq : CommSq k₁ k₂ g g) [Flat g] [Flat k₁] [Flat k₂]
+    {L : InvertibleSheaf X} {M : InvertibleSheaf X'} (e : (pullback g').obj L ⟶ M)
+    (ψ : (pullback a).obj M ⟶ (pullback c).obj M) (hac : a ≫ g' = c ≫ g')
+    (hψ : (pullbackComp a g').inv.app L ≫ (pullback a).map e ≫ ψ =
+      (eqToHom (congrArg pullback hac)).app L ≫ (pullbackComp c g').inv.app L ≫
+        (pullback c).map e) :
+    (GradedQuasicoherentAlgebra.pullback k₁).map
+          ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e) ≫
+        (sectionAlgebraBaseChangeIso Ha M).hom ≫ (sectionAlgebra f'').map ψ =
+      (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq sq).hom.app _ ≫
+        (GradedQuasicoherentAlgebra.pullback k₂).map
+            ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e) ≫
+          (sectionAlgebraBaseChangeIso Hb M).hom := by
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, Category.assoc,
+    Category.assoc, sectionAlgebraBaseChangeIso_hom_naturality_assoc,
+    sectionAlgebraBaseChangeIso_hom_naturality,
+    pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom_assoc,
+    pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom_assoc,
+    GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq_hom_app, Category.assoc, Category.assoc,
+    Iso.inv_hom_id_app_assoc, cancel_epi,
+    eqToHom_app_comp_sectionAlgebraBaseChangeIso_hom_assoc (Ha.paste_horiz H) (Hb.paste_horiz H)
+      hac sq.w,
+    cancel_epi]
+  simp only [← CategoryTheory.Functor.map_comp]
+  rw [← hψ]
+
+end Paste
 
 end InvertibleSheaf
 
