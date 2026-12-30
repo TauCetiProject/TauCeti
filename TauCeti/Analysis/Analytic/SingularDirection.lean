@@ -11,10 +11,10 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
-import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 -- Proof-only: `Set.Finite.dense_sInter` for finite intersections of dense open sets.
 import Mathlib.Topology.Baire.Lemmas
+import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Uniqueness
 
 /-!
@@ -25,10 +25,11 @@ the line through `x` in the direction `v`, near `x`: `f (x + ξ • v) = 0` for 
 For an analytic function this is a countable family of equations in the pair `(x, v)`: if `f` has
 the power series `p` at `x`, then `f (x + ξ • v) = ∑ₙ ξ ^ n • p n (v, …, v)`, so `v` is singular
 exactly when every homogeneous term `p n (v, …, v)` vanishes
-(`HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`). Over a field of characteristic zero,
-these terms are the directional derivatives `Dⁿ f (x) (v, …, v) / n!`, and `v` is singular exactly
-when all the directional derivatives of `f` at `x` in the direction `v` vanish, starting with the
-value `f x` itself (`AnalyticAt.eventually_apply_add_smul_eq_zero_iff`).
+(`HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`, in
+`TauCeti.Analysis.Analytic.Uniqueness`). Over a field of characteristic zero, these terms are the
+directional derivatives `Dⁿ f (x) (v, …, v) / n!`, and `v` is singular exactly when all the
+directional derivatives of `f` at `x` in the direction `v` vanish, starting with the value `f x`
+itself (`AnalyticAt.eventually_apply_add_smul_eq_zero_iff`).
 
 At a fixed point `x`, the singular directions of any function analytic at `x` form a closed set
 (`AnalyticAt.isClosed_setOf_eventually_apply_add_smul_eq_zero`) invariant under multiplication by
@@ -65,8 +66,6 @@ directional derivatives `Dⁿ F (x) (v, …, v)` all vanish
 
 ## Main results
 
-* `HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`: `v` is singular for `f` at `x` if
-  and only if every term of the power series of `f` at `x` vanishes at `(v, …, v)`.
 * `AnalyticAt.isClosed_setOf_eventually_apply_add_smul_eq_zero`,
   `AnalyticAt.interior_setOf_eventually_apply_add_smul_eq_zero_eq_empty`: the singular directions
   at `x` form a closed set, with empty interior when `f` is not locally zero at `x`.
@@ -121,41 +120,6 @@ section NontriviallyNormedField
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {x v : E}
 
-namespace HasFPowerSeriesAt
-
-/-- **Singular directions and power series.** If `f` has the power series `p` at `x`, then `f`
-vanishes near `x` on the line through `x` in the direction `v` if and only if every homogeneous
-term `p n` of the series vanishes at `(v, …, v)`. -/
-theorem eventually_apply_add_smul_eq_zero_iff {p : FormalMultilinearSeries 𝕜 E F}
-    (hf : HasFPowerSeriesAt f p x) :
-    (∀ᶠ ξ in 𝓝 (0 : 𝕜), f (x + ξ • v) = 0) ↔ ∀ n, p n (fun _ ↦ v) = 0 := by
-  set u : 𝕜 →L[𝕜] E := (ContinuousLinearMap.id 𝕜 𝕜).smulRight v
-  -- the restriction of `f` to the line has the power series `p` composed with `ξ ↦ ξ • v`
-  have h0 : HasFPowerSeriesAt (fun z ↦ f (x + z)) p (u 0) := by
-    rw [map_zero]
-    convert hf.comp_sub (-x) using 1
-    · ext z
-      rw [sub_neg_eq_add, add_comm]
-    · rw [add_neg_cancel]
-  have hline : HasFPowerSeriesAt (fun ξ : 𝕜 ↦ f (x + ξ • v)) (p.compContinuousLinearMap u) 0 :=
-    h0.compContinuousLinearMap
-  have hcoeff (n : ℕ) : p.compContinuousLinearMap u n (fun _ ↦ 1) = p n (fun _ ↦ v) := by
-    rw [FormalMultilinearSeries.compContinuousLinearMap_apply]
-    congr 1
-    ext
-    simp [u]
-  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
-  · rw [← hcoeff, hline.eq_zero_of_eventually h]
-    simp
-  · have hzero : p.compContinuousLinearMap u = 0 := by
-      ext n : 1
-      rw [← ContinuousMultilinearMap.mkPiRing_apply_one_eq_self (p.compContinuousLinearMap u n)]
-      ext
-      simp [hcoeff, h]
-    exact (hzero ▸ hline).eventually_eq_zero
-
-end HasFPowerSeriesAt
-
 namespace AnalyticAt
 
 /-- The directions singular for a function analytic at `x` form a closed set. -/
@@ -183,12 +147,8 @@ theorem interior_setOf_eventually_apply_add_smul_eq_zero_eq_empty (hf : Analytic
     exact (hp.hasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff.1 hv)
   have hdiag (n : ℕ) (y : E) : p n (fun _ ↦ y) = 0 :=
     (p n).apply_diag_eq_zero_of_eventuallyEq (hmem.mono fun v hv ↦ hv n) y
-  filter_upwards [Metric.isOpen_eball.mem_nhds (Metric.mem_eball_self hp.r_pos)] with z hz
-  have hsum : HasSum (fun n ↦ p n fun _ ↦ z - x) 0 := by
-    convert hasSum_zero (α := F) using 1
-    ext n
-    exact hdiag n (z - x)
-  exact (hp.hasSum_sub hz).unique hsum
+  exact hp.analyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul.2 fun v ↦
+    hp.hasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff.2 fun n ↦ hdiag n v
 
 /-- If `f` is analytic at `x` and does not vanish on a neighbourhood of `x`, then its singular
 directions at `x` form a nowhere dense set. -/
@@ -408,9 +368,7 @@ theorem eventually_real_apply_add_smul_eq_zero_iff (hF : AnalyticAt ℂ F fun i 
     (∀ᶠ ξ in 𝓝 (0 : ℝ), f (x + ξ • v) = 0) ↔
       ∀ᶠ ζ in 𝓝 (0 : ℂ), F ((fun i ↦ (x i : ℂ)) + ζ • fun i ↦ (v i : ℂ)) = 0 := by
   set g : ℂ → G := fun ζ ↦ F ((fun i ↦ (x i : ℂ)) + ζ • fun i ↦ (v i : ℂ))
-  have hg : AnalyticAt ℂ g 0 := by
-    refine hF.comp_of_eq (analyticAt_const.add (analyticAt_id.smul analyticAt_const)) ?_
-    simp
+  have hg : AnalyticAt ℂ g 0 := hF.comp_add_smul fun i ↦ (v i : ℂ)
   -- on the real points of the complex line, `g` is the restriction of `f` to the real line
   have hline : Tendsto (fun ξ : ℝ ↦ x + ξ • v) (𝓝 0) (𝓝 x) := by
     have hcont : Continuous fun ξ : ℝ ↦ x + ξ • v := by fun_prop
