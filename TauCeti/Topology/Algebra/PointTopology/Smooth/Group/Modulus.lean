@@ -72,7 +72,7 @@ private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
   -- The structure morphism of `G` is `Spec.algebraMap K H` by definition.
   have hs : Smooth G.hom := smooth_Spec_algebraMap_iff.2 ‹Algebra.Smooth K H›
   obtain ⟨n, hn, -⟩ := GroupScheme.exists_smoothOfRelativeDimension G
-  let e := SchemePointTopology.affineContinuousMulEquiv K K H
+  let e := SchemePointTopology.affineContinuousMulEquiv (k := K) (R := K) H
   -- By definition `hopfSpec` sends `H` to the group object `G` (`TauCeti.hopfSpec_obj_eq_asOver`),
   -- so `g`, its multiplicativity and the formula `hg` for its scheme morphism typecheck for `G`.
   let g : G ⟶ G := ((hopfSpec (.of K)).map (CommHopfAlgCat.ofHom φ.toBialgHom).op).hom.hom
@@ -91,8 +91,8 @@ private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
     (n := n) φ.toBialgHom g hg ψ fun x ↦ by
       obtain ⟨x, rfl⟩ := e.surjective x
       rw [ContinuousAut.congr_apply_apply, e.symm_apply_apply,
-        BialgEquiv.mapDomainContinuousMulEquiv_apply]
-      exact φ.toBialgHom.affineContinuousMulEquiv_mapDomain g hg x
+        BialgEquiv.mapDomainContinuousMulEquiv_apply, SchemePointTopology.mapMonoidHom_apply,
+        SchemePointTopology.map_affineContinuousMulEquiv φ.toBialgHom g hg]
   rw [mulEquivHaarChar_eq_modulus] at h
   rw [← e.modulus_congr]
   exact_mod_cast h

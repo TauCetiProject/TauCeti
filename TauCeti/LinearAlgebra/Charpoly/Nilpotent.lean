@@ -160,6 +160,19 @@ theorem det_eq_one_of_isNilpotent_sub_one {R M : Type*} [CommRing R] [IsReduced 
   have hn : IsNilpotent (f - (1 : R) • 1) := by simpa using hf
   exact hd ((det_eq_pow_of_isNilpotent_sub_smul f 1 hn).trans (one_pow _))
 
+/-- Over a reduced commutative ring, a unipotent matrix has determinant one. -/
+theorem _root_.Matrix.det_eq_one_of_isNilpotent_sub_one {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [IsReduced R] {A : Matrix ι ι R} (hA : IsNilpotent (A - 1)) :
+    A.det = 1 := by
+  have hlin : Matrix.toLinAlgEquiv' A = A.mulVecLin := by
+    apply LinearMap.ext
+    intro v
+    simp only [Matrix.toLinAlgEquiv'_apply, Matrix.mulVecLin_apply]
+  have h := hA.map Matrix.toLinAlgEquiv'
+  rw [map_sub, map_one, hlin] at h
+  rw [← Matrix.det_mulVecLin]
+  exact LinearMap.det_eq_one_of_isNilpotent_sub_one h
+
 section Free
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
