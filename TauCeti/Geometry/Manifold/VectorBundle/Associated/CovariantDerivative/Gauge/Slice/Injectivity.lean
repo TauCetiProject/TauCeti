@@ -97,41 +97,6 @@ private theorem norm_sub_le_of_forall_norm_apply_le {T V : Type*} [NormedAddComm
     _ ≤ ε * ((c + ‖S‖) * ‖w‖) := by gcongr
     _ = ε * (c + ‖S‖) * ‖w‖ := by ring
 
-omit [T2Space M] [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-/-- For a parallel section `ρ`, the transform by `exp ρ` relative to `Θ` is linear. -/
-private theorem expGaugeTransform_eq_gaugePullback (ρ : adTensorialForms G P I₀ IG 0)
-    (hρ : adCovariantDeriv (GroupLieAlgebra.bracketCLM_apply IG G) hΘ ρ = 0)
-    (η : adTensorialForms G P I₀ IG 1) :
-    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
-    expGaugeTransform hΘ ρ η =
-      gaugePullback ⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ρ.property)⟩ η := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have h := mem_gaugeStabilizer_iff.1 (hΘ.mulInvariantExp_mem_gaugeStabilizer
-    (GroupLieAlgebra.bracketCLM_apply IG G) hρ)
-  refine Subtype.ext ?_
-  rw [coe_expGaugeTransform, coe_gaugePullback, map_add, h, add_sub_cancel_left]
-
-omit [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)] in
-/-- For a parallel section `ρ`, the transform by `exp ρ` relative to `Θ` preserves the Coulomb
-condition, because `exp ρ` fixes `Θ`. -/
-private theorem smoothFormalAdjoint_expGaugeTransform_eq_zero (ρ : adTensorialForms G P I₀ IG 0)
-    (hρ : adCovariantDeriv (GroupLieAlgebra.bracketCLM_apply IG G) hΘ ρ = 0)
-    {η : adTensorialForms G P I₀ IG 1} :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
-        (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 →
-      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
-        (leviCivitaConnection I₀ M)
-        (adTensorialOneFormsEquivSection (expGaugeTransform hΘ ρ η)) = 0 := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  rw [expGaugeTransform_eq_gaugePullback hΘ ρ hρ]
-  exact (smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer _ hΘ
-    (hΘ.mulInvariantExp_mem_gaugeStabilizer (GroupLieAlgebra.bracketCLM_apply IG G) hρ) η).2
-
 omit [T2Space M] [CompactSpace M] [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -186,7 +151,8 @@ private theorem exists_forall_adCovariantDeriv_eq_zero :
     refine (hQb _ _ (fun y ↦ ((hζ y).trans_le (min_le_left _ _)).le) x).trans_lt ?_
     rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
     nlinarith
-  have hcρ := smoothFormalAdjoint_expGaugeTransform_eq_zero hΘ ρ hρp hcη
+  have hcρ := (smoothFormalAdjoint_expGaugeTransform_eq_zero_iff_of_adCovariantDeriv_eq_zero
+    (leviCivitaConnection I₀ M) hβ hΘ hρp η).2 hcη
   refine hcov.apply_eq_zero_of_forall_norm_sub_le (ρ := Q (adTensorialZeroFormsEquivSection ζ))
     (α := adTensorialOneFormsEquivSection (expGaugeTransform hΘ ζ η - expGaugeTransform hΘ ρ η))
     (hQ _) ?_ hε.le ?_ fun x ↦ ?_
