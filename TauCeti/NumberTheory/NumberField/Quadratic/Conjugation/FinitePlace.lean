@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
@@ -18,22 +22,27 @@ import TauCeti.NumberTheory.RamificationInertia.Galois
 
 Let `L` be a quadratic number field and `τ` its nontrivial automorphism. The places of `L` above a
 rational prime `p` are `v` and `τ • v`, for any one place `v` above `p`. They are different exactly
-when `p` splits, that is, when `v` has ramification index and residue degree one.
+when `p` splits, that is, when `v` has ramification index and residue degree one. If a rational
+number of odd `p`-adic valuation is a norm `x · τ x` from `L`, then `p` is not inert.
 
 ## Main results
 
-* `TauCeti.NumberField.ramificationIdx_mul_inertiaDeg_eq_ite`: `e(v) f(v)` is `2` if `τ • v = v`,
-  and `1` otherwise.
-* `TauCeti.NumberField.natCast_mem_asIdeal_iff_eq_or_eq_smul`: the places above `p` are `v` and
-  `τ • v`.
+* `IsDedekindDomain.HeightOneSpectrum.ramificationIdx_mul_inertiaDeg_eq_ite`: `e(v) f(v)` is `2` if
+  `τ • v = v`, and `1` otherwise.
+* `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_iff_eq_or_eq_smul`: the places above `p`
+  are `v` and `τ • v`.
+* `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_one_of_odd_padicValRat`: if `x · τ x = q` is
+  rational of odd `p`-adic valuation, the places above `p` have residue degree one.
+* `IsDedekindDomain.HeightOneSpectrum.odd_log_valuation_of_smul_eq`: if moreover `τ • v = v`, then
+  `x` has odd valuation at `v`.
 -/
 
 public section
 
-open IsDedekindDomain NumberField
+open NumberField WithZero
 open scoped Pointwise
 
-namespace TauCeti.NumberField
+namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {L : Type*} [Field L] [NumberField L] {τ : L ≃ₐ[ℚ] L} (v : HeightOneSpectrum (𝓞 L))
 
@@ -64,7 +73,7 @@ theorem natCast_mem_asIdeal_iff_eq_or_eq_smul {p : ℕ} [Fact p.Prime]
     [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] (hL : Module.finrank ℚ L = 2) (hτ : τ ≠ 1)
     {v' : HeightOneSpectrum (𝓞 L)} : (p : 𝓞 L) ∈ v'.asIdeal ↔ v' = v ∨ v' = τ • v := by
   have : Algebra.IsQuadraticExtension ℚ L := ⟨hL⟩
-  rw [← liesOver_span_natCast_iff v'.isPrime.ne_top, Ideal.liesOver_iff,
+  rw [← TauCeti.NumberField.liesOver_span_natCast_iff v'.isPrime.ne_top, Ideal.liesOver_iff,
     Ideal.over_def v.asIdeal (Ideal.span {(p : ℤ)}), eq_comm,
     ← HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq (G := L ≃ₐ[ℚ] L)]
   constructor
@@ -76,4 +85,52 @@ theorem natCast_mem_asIdeal_iff_eq_or_eq_smul {p : ℕ} [Fact p.Prime]
     · exact MulAction.mem_orbit_self _
     · exact MulAction.mem_orbit _ _
 
-end TauCeti.NumberField
+section Norm
+
+variable {p : ℕ} [Fact p.Prime] [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] {q : ℚ} {x : L}
+
+/-- If `x · τ x = q` has odd valuation at `p` and the place `v` above `p` is stable under
+conjugation, then `v` is ramified, and twice the valuation of `x` at `v` is that of `q`. -/
+private theorem ramificationIdx_eq_two_and_two_mul_log (hL : Module.finrank ℚ L = 2) (hτ : τ ≠ 1)
+    (hq : Odd (padicValRat p q)) (hx : x * τ x = algebraMap ℚ L q) (hv : τ • v = v) :
+    v.asIdeal.ramificationIdx ℤ = 2 ∧
+      2 * log (v.valuation L x) = -(v.asIdeal.ramificationIdx ℤ * padicValRat p q) := by
+  classical
+  have hq0 : q ≠ 0 := by rintro rfl; simp at hq
+  have hτx : v.valuation L (τ x) = v.valuation L x :=
+    (eq_smul_iff_forall_valuation_eq τ).mp hv.symm x
+  have hlog : 2 * log (v.valuation L x) = -(v.asIdeal.ramificationIdx ℤ * padicValRat p q) := by
+    rw [← log_exp (-(_ * padicValRat p q)), ← v.valuation_algebraMap_rat (L := L) hq0, ← hx,
+      map_mul, hτx, ← sq, log_pow, nsmul_eq_mul, Nat.cast_ofNat]
+  refine ⟨?_, hlog⟩
+  have hef := ramificationIdx_mul_inertiaDeg_eq_ite v hL hτ
+  rw [ite_eq_left hv] at hef
+  refine ((Nat.dvd_prime Nat.prime_two).mp (Dvd.intro _ hef)).resolve_left fun h1 ↦ ?_
+  rw [h1] at hlog
+  grind
+
+/-- **Odd norms and residue degrees.** In a quadratic field with conjugation `τ`, if the rational
+number `x · τ x` has odd valuation at `p`, then the places above `p` have residue degree one. -/
+theorem inertiaDeg_eq_one_of_odd_padicValRat (hL : Module.finrank ℚ L = 2) (hτ : τ ≠ 1)
+    (hq : Odd (padicValRat p q)) (hx : x * τ x = algebraMap ℚ L q) :
+    v.asIdeal.inertiaDeg ℤ = 1 := by
+  classical
+  have hef := ramificationIdx_mul_inertiaDeg_eq_ite v hL hτ
+  split_ifs at hef with hv
+  · rw [(ramificationIdx_eq_two_and_two_mul_log v hL hτ hq hx hv).1] at hef
+    omega
+  · exact Nat.eq_one_of_mul_eq_one_left hef
+
+/-- **Odd norms at a nonsplit place.** In a quadratic field with conjugation `τ`, if the rational
+number `x · τ x` has odd valuation at `p`, then `x` has odd valuation at a place above `p` that is
+stable under conjugation. -/
+theorem odd_log_valuation_of_smul_eq (hL : Module.finrank ℚ L = 2) (hτ : τ ≠ 1)
+    (hq : Odd (padicValRat p q)) (hx : x * τ x = algebraMap ℚ L q) (hv : τ • v = v) :
+    Odd (log (v.valuation L x)) := by
+  obtain ⟨he, hlog⟩ := ramificationIdx_eq_two_and_two_mul_log v hL hτ hq hx hv
+  rw [he] at hlog
+  grind
+
+end Norm
+
+end IsDedekindDomain.HeightOneSpectrum

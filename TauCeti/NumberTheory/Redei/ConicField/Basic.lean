@@ -101,6 +101,13 @@ theorem exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero {a b
 
 /-! ### Square roots on the conic -/
 
+/-- **The norm equation.** At a point of the conic `x² - a y² - b z² = 0`, the elements `x + y s`
+and `x - y s`, for `s² = a`, have product `b z²`. -/
+theorem add_mul_mul_sub_mul_eq_of_sq_eq {R : Type*} [CommRing R] {a b x y z s : R}
+    (hs : s ^ 2 = a) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
+    (x + y * s) * (x - y * s) = b * z ^ 2 := by
+  linear_combination hpt - y ^ 2 * hs
+
 variable {sa sb r : F}
 
 /-- At a point of the conic `x² - a y² - b z² = 0` with `a` not a square and `b, z ≠ 0`, the element
@@ -130,8 +137,8 @@ theorem exists_sq_eq_sub_and_mul_eq (hsa : sa ^ 2 = algebraMap K F a)
   have hpt' := congrArg (algebraMap K F) hpt
   simp only [map_sub, map_mul, map_pow, map_zero] at hpt'
   have hmul : r ^ 2 * (algebraMap K F x - algebraMap K F y * sa) = (algebraMap K F z * sb) ^ 2 := by
-    rw [hr]
-    linear_combination hpt' - algebraMap K F y ^ 2 * hsa - algebraMap K F z ^ 2 * hsb
+    rw [hr, add_mul_mul_sub_mul_eq_of_sq_eq hsa hpt', ← hsb]
+    ring
   by_cases hr0 : r = 0
   · -- Then `x = y = 0`, and `r' = 0` works.
     have ha := h0.resolve_right (not_not.mpr hr0)

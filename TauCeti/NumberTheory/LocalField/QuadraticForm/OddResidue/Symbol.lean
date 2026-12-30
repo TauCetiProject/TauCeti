@@ -8,10 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.UnramifiedClass
 public import TauCeti.NumberTheory.LocalField.SquareClass
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
-import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
-import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The Hilbert symbol of a unit and a uniformizer
@@ -41,6 +38,21 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 /-- The residue field is finite for the quadratic character calculation. -/
 noncomputable local instance instFintypeResidueField : Fintype 𝓀[K] := Fintype.ofFinite _
 
+/-- **The Hilbert symbol of an element of even valuation.** In odd residue characteristic, if
+`v_K(a)` is even, then `(a, b) = 1` exactly when `a` is a square or `v_K(b)` is even. -/
+theorem hilbertSymbol_eq_one_iff_of_even (h2 : IsUnit (2 : 𝒪[K])) {a : Kˣ}
+    (ha : Even (normalizedValuation K a).toAdd) (b : Kˣ) :
+    hilbertSymbol a b = 1 ↔ IsSquare a ∨ Even (normalizedValuation K b).toAdd := by
+  have : Invertible (2 : K) := invertibleOfNonzero (two_ne_zero_of_isUnit_two h2)
+  by_cases hsq : IsSquare a
+  · simp [hsq, hilbertSymbol_eq_one_of_isSquare_left hsq b]
+  obtain ⟨Δ, hΔsq, hΔval, -, hΔ⟩ := exists_unramified_class (two_ne_zero_of_isUnit_two h2)
+  -- `a` lies in the square class of the unramified class `Δ`.
+  have haΔ : IsSquare (a * Δ) :=
+    (isSquare_or_isSquare_mul_of_isUnit_two h2 (by simp [hΔval]) hΔsq ha).resolve_left hsq
+  rw [hilbertSymbol_congr_sq a Δ b b haΔ ⟨b, rfl⟩, hilbertSymbol_eq_one_iff, hΔ]
+  simp [hsq]
+
 open Classical in
 /-- The symbol of a unit and an element of odd valuation is positive exactly when the unit has
 square residue, in odd residue characteristic. -/
@@ -48,30 +60,13 @@ theorem hilbertSymbol_unit_eq_ite_of_odd (h2 : IsUnit (2 : 𝒪[K]))
     (u : 𝒪[K]ˣ) {b : Kˣ} (hb : Odd (normalizedValuation K b).toAdd) :
     hilbertSymbol (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) b =
       if IsSquare (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u) then 1 else -1 := by
-  classical
-  have : Invertible (2 : K) := invertibleOfNonzero (two_ne_zero_of_isUnit_two h2)
-  let uK := Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u
-  have hsq : IsSquare uK ↔
-      IsSquare (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u) :=
-    isSquare_unitsMap_subtype_iff h2 u
-  by_cases hu : IsSquare uK
-  · simp only [(hsq.mp hu), ↓reduceIte]
-    exact hilbertSymbol_eq_one_of_isSquare_left hu b
-  · obtain ⟨Δ, hΔsq, hΔval, -, hΔ⟩ := exists_unramified_class (two_ne_zero_of_isUnit_two h2)
-    have hΔeven : Even (normalizedValuation K Δ).toAdd := by
-      rw [hΔval]
-      exact ⟨0, by simp⟩
-    have huval : Even (normalizedValuation K uK).toAdd := by
-      rw [normalizedValuation_integerUnits]
-      exact ⟨0, by simp⟩
-    have husq : IsSquare (uK * Δ) :=
-      (isSquare_or_isSquare_mul_of_isUnit_two h2 hΔeven hΔsq huval).resolve_left hu
-    have hsym : hilbertSymbol uK b = -1 := by
-      rw [hilbertSymbol_congr_sq uK Δ b b husq ⟨b, rfl⟩]
-      exact (hilbertSymbol_comm Δ b).trans
-        (hilbertSymbol_eq_neg_one_of_unramified_class_of_odd
-          (two_ne_zero_of_isUnit_two h2) hΔ hb)
-    simpa only [(hsq.not.mp hu), ↓reduceIte] using hsym
+  have hiff : hilbertSymbol (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) b = 1 ↔
+      IsSquare (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u) := by
+    rw [hilbertSymbol_eq_one_iff_of_even h2 (by simp [normalizedValuation_integerUnits]),
+      or_iff_left (Int.not_even_iff_odd.mpr hb), isSquare_unitsMap_subtype_iff h2 u]
+  split_ifs with hu
+  · exact hiff.mpr hu
+  · exact (Int.units_eq_one_or _).resolve_left (hiff.not.mpr hu)
 
 open Classical in
 /-- The unit–odd-valuation symbol equals the quadratic residue character of the reduced unit. -/
@@ -117,17 +112,8 @@ theorem hilbertSymbol_eq_one_iff_isSquare_of_valuation_zero_of_isUniformizer
     (h2 : IsUnit (2 : 𝒪[K])) {u π : Kˣ}
     (hu : (normalizedValuation K u).toAdd = 0) (hπ : IsUniformizer K π) :
     hilbertSymbol u π = 1 ↔ IsSquare u := by
-  have hu0 : u ∈ unitFiltration K 0 := by
-    apply (mem_unitFiltration_zero u).mpr
-    apply (normalizedValuation_eq_one_iff u).mp
-    exact Multiplicative.toAdd.injective (by simpa using hu)
-  let v : 𝒪[K]ˣ := unitFiltrationZeroEquivIntegerUnits ⟨u, hu0⟩
-  have hv : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) v = u := by
-    apply Units.ext
-    simp [v]
-  rw [← hv, hilbertSymbol_unit_uniformizer_eq_ite h2 v hπ,
-    isSquare_unitsMap_subtype_iff h2 v]
-  by_cases hs : IsSquare (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) v) <;> simp [hs]
+  rw [hilbertSymbol_eq_one_iff_of_even h2 (by simp [hu]), or_iff_left]
+  simp [(isUniformizer_def π).mp hπ]
 
 namespace Units
 
@@ -226,20 +212,5 @@ theorem oddResidueSign_neg_one (h2 : IsUnit (2 : 𝒪[K])) :
   rw [quadraticChar_neg_one hchar, ZMod.χ₄_eq_neg_one_pow hodd]
   congr 1
   omega
-
-/-- **The Hilbert symbol of an element of even valuation.** In odd residue characteristic, if
-`v_K(a)` is even, then `(a, b) = 1` exactly when `a` is a square or `v_K(b)` is even. -/
-theorem hilbertSymbol_eq_one_iff_of_even (h2 : IsUnit (2 : 𝒪[K])) {a : Kˣ}
-    (ha : Even (normalizedValuation K a).toAdd) (b : Kˣ) :
-    hilbertSymbol a b = 1 ↔ IsSquare a ∨ Even (normalizedValuation K b).toAdd := by
-  have : Invertible (2 : K) := invertibleOfNonzero (two_ne_zero_of_isUnit_two h2)
-  by_cases hsq : IsSquare a
-  · simp [hsq, hilbertSymbol_eq_one_of_isSquare_left hsq b]
-  obtain ⟨Δ, hΔsq, hΔval, -, hΔ⟩ := exists_unramified_class (two_ne_zero_of_isUnit_two h2)
-  -- `a` lies in the square class of the unramified class `Δ`.
-  have haΔ : IsSquare (a * Δ) :=
-    (isSquare_or_isSquare_mul_of_isUnit_two h2 (by simp [hΔval]) hΔsq ha).resolve_left hsq
-  rw [hilbertSymbol_congr_sq a Δ b b haΔ ⟨b, rfl⟩, hilbertSymbol_eq_one_iff, hΔ]
-  simp [hsq]
 
 end TauCeti

@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
-import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Symbol
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion

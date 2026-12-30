@@ -53,6 +53,8 @@ treats the odd primes.
   `b ≡ 1 mod 4`, being unramified over `ℚ(√(ab))` is the same as being unramified over `ℚ(√a)`.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_odd_padicValRat_mul`: the first statement above.
 * `TauCeti.IsConicFieldOf.ramificationIdxIn_eq_one_iff_even_log`: the criterion in terms of `β`.
+* `TauCeti.IsConicFieldOf.even_log_valuation_add_mul`: `β` has even valuation at the primes of
+  `ℚ(√a)` above `p` if `v_p(b)` is even and `F` is unramified at `p` whenever `v_p(a)` is even too.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_twist_iff`: the effect of a twist.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_dvd` and
   `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_iff_not_twist_oddPrimeDiscriminant`: for integers
@@ -360,6 +362,28 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
   rw [Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F)]
   have hβ := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs ha' hb0 hz hpt
   exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb hβ
+
+/-- **Even valuation of `x + y √a`.** Let `F` be a conic field of `(a, b)` at `(x, y, z)`, and `p`
+an odd prime at which `b ≠ 0` has even valuation. If `F` is unramified at `p` whenever `a` has even
+valuation too, then `x + y √a` has even valuation at the primes of `ℚ(√a)` above `p`. -/
+theorem even_log_valuation_add_mul (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
+    (ha : ¬IsSquare a) (hb0 : b ≠ 0) (hb : Even (padicValRat p b))
+    (hur : Even (padicValRat p a) → (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1)
+    {L : Type*} [Field L] [NumberField L] {s : L} (hs : s ^ 2 = algebraMap ℚ L a)
+    (hL : adjoin ℚ {s} = ⊤) (v : HeightOneSpectrum (𝓞 L))
+    [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
+    Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
+  by_cases hpa : Even (padicValRat p a)
+  · obtain ⟨φ⟩ := h.nonempty_algHom hs hL
+    let _ : Algebra L F := φ.toRingHom.toAlgebra
+    exact (h.ramificationIdxIn_eq_one_iff_even_log hp2 hpa hb ha hb0 hs hL v).mp (hur hpa)
+  -- Otherwise `x + y s` has the valuation of `x`, and the ramification index of `v` is even.
+  rw [Int.not_even_iff_odd] at hpa
+  obtain ⟨hx, hval⟩ := valuation_add_mul_eq v hs hpa hb hb0 (h.z_ne_zero ha)
+    (isConicFieldOf_iff.mp h).2.1
+  rw [hval, v.valuation_algebraMap_rat (p := p) hx, log_exp, even_neg]
+  exact ((even_iff_two_dvd.mpr (v.two_dvd_ramificationIdx_of_odd_padicValRat hs hpa)).natCast
+    (α := ℤ)).mul_right _
 
 /-- **Conic fields at the primes dividing one of `a`, `b`.** Let `a`, `b` be rational numbers such
 that `a` is not a square, and let `p` be an odd prime at which `ab` has odd valuation. Then every

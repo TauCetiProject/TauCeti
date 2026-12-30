@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.NumberTheory.Redei.ConicField.Basic
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
@@ -110,12 +111,8 @@ conic field of `(a, b)`. -/
 theorem nonempty_algHom {L : Type*} [Field L] [Algebra K L] (h : IsConicFieldOf a b x y z F)
     {s : L} (hs : s ^ 2 = algebraMap K L a) (hL : adjoin K {s} = ⊤) : Nonempty (L →ₐ[K] F) := by
   obtain ⟨-, -, sa, -, -, hsa, -⟩ := isConicFieldOf_iff.mp h
-  refine nonempty_algHom_of_minpoly_dvd hL (f := X ^ 2 - C a) (X_pow_sub_C_ne_zero two_pos a)
-    (minpoly.dvd _ _ (by simp [hs])) ?_
-  have hfac : (X ^ 2 - C a).map (algebraMap K F) = (X - C sa) * (X + C sa) := by
-    simp only [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, ← hsa, C_pow]
-    ring
-  exact hfac ▸ (Splits.X_sub_C sa).mul (Splits.X_add_C sa)
+  exact nonempty_algHom_of_minpoly_dvd hL (f := X ^ 2 - C a) (X_pow_sub_C_ne_zero two_pos a)
+    (minpoly.dvd _ _ (by simp [hs])) (splits_map_X_pow_two_sub_C hsa)
 
 /-- **Generators for a choice of square roots.** If `a` is not a square, then for any square roots
 `√a`, `√b` in a conic field of `(a, b)` there is a square root of `x + y √a` that generates the

@@ -53,7 +53,7 @@ the Artin symbol is not formalized here.
   invariant under all permutations of `(a, b, c)`.
 * `TauCeti.IsRedeiAdmissible.pos_of_neg`: if the last entry of an admissible triple is negative,
   the other two are positive; together with the swap lemmas, at most one entry is negative.
-* `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no odd prime divides all three entries of an
+* `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no prime divides all three entries of an
   admissible triple.
 
 ## References
@@ -317,15 +317,14 @@ theorem pos_of_neg (h : IsRedeiAdmissible a b c) (hc : c < 0) : 0 < a ∧ 0 < b 
     by exact_mod_cast
       (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃).resolve_right hc'⟩
 
-/-- No odd prime divides all entries of an admissible triple. -/
-theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
+/-- No prime divides all entries of an admissible triple. -/
+theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p.Prime)
     (hpb : (p : ℤ) ∣ b) (hpc : (p : ℤ) ∣ c) : ¬(p : ℤ) ∣ a := fun hpa ↦ by
-  have hcop : IsCoprime (p : ℤ) 2 :=
-    Nat.isCoprime_iff_coprime.mpr ((Nat.coprime_primes hp Nat.prime_two).mpr hp2)
-  have hdvd := Int.dvd_coe_gcd (Int.dvd_coe_gcd
-    ((Multiquadratic.dvd_fundamentalDiscriminant_iff hcop).mpr hpa)
-    ((Multiquadratic.dvd_fundamentalDiscriminant_iff hcop).mpr hpb))
-    ((Multiquadratic.dvd_fundamentalDiscriminant_iff hcop).mpr hpc)
+  -- An integer divides its fundamental discriminant.
+  have hdisc {d : ℤ} (hd : (p : ℤ) ∣ d) : (p : ℤ) ∣ Multiquadratic.fundamentalDiscriminant d := by
+    obtain ⟨m, -, hm⟩ := Multiquadratic.exists_sq_mul_eq_fundamentalDiscriminant d
+    exact hm ▸ hd.mul_left _
+  have hdvd := Int.dvd_coe_gcd (Int.dvd_coe_gcd (hdisc hpa) (hdisc hpb)) (hdisc hpc)
   rw [h.gcd_fundamentalDiscriminant_eq_one] at hdvd
   exact hp.one_lt.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hdvd)
 

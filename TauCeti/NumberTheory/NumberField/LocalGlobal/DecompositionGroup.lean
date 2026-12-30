@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The decomposition group acts on the completion
@@ -100,11 +101,13 @@ available in the `AdicCompletionExtension` scope.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_surjective` and
   `IsDedekindDomain.HeightOneSpectrum.decompositionEquiv`: for `L/K` Galois the decomposition
   group of `w` is the Galois group of `L_w/K_v`.
-* `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_range_adicCompletion_iff` and
-  `IsDedekindDomain.HeightOneSpectrum.isSquare_algebraMap_adicCompletion_iff`: for `L/K` Galois, an
-  element of `L` lies in `K_v` exactly when the decomposition group of `w` fixes it, and an element
-  of `K` with a square root in `L` is a square in `K_v` exactly when the decomposition group fixes
-  that root.
+* `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_range_adicCompletion_iff`: for `L/K` Galois, an
+  element of `L` lies in `K_v` exactly when the decomposition group of `w` fixes it.
+* `IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_algebraMap_adicCompletion_iff` and
+  `IsDedekindDomain.HeightOneSpectrum.isSquare_algebraMap_adicCompletion_iff`: for `L/K` Galois, if
+  `K` contains the `n`-th roots of unity, an element of `K` with an `n`-th root in `L` is an `n`-th
+  power in `K_v` exactly when the decomposition group of `w` fixes that root; for `n = 2` there is
+  no condition on `K`.
 * `IsDedekindDomain.HeightOneSpectrum.isGalois_adicCompletion`: for `L/K` Galois the local
   extension `L_w/K_v` is Galois, and
   `IsDedekindDomain.HeightOneSpectrum.isAbelianGalois_adicCompletion`: for `L/K` abelian it is
@@ -558,24 +561,29 @@ theorem algebraMap_mem_range_adicCompletion_iff {x : L} :
   obtain ⟨τ, rfl⟩ := decompositionHom_surjective v w f
   rw [decompositionHom_algebraMap, h τ τ.property]
 
+/-- **Local powers and the decomposition group.** Let `L/K` be Galois, and let `K` contain the
+`n`-th roots of unity. For `r ∈ L` with `r ^ n = a ∈ K`, the element `a` is an `n`-th power in `K_v`
+exactly when the decomposition group of `w` fixes `r`. -/
+theorem exists_pow_eq_algebraMap_adicCompletion_iff {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
+    {a : K} {r : L} (hr : r ^ n = algebraMap K L a) :
+    (∃ c : v.adicCompletion K, c ^ n = algebraMap K (v.adicCompletion K) a) ↔
+      ∀ τ ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, τ r = r := by
+  refine ⟨fun ⟨c, hc⟩ τ hτ ↦ by_contra fun h ↦
+    forall_pow_ne_algebraMap_adicCompletion_of_apply_ne (v := v) (w := w) ⟨τ, hτ⟩ hr h c hc,
+    fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := (algebraMap_mem_range_adicCompletion_iff v w).mpr h
+  refine ⟨c, (algebraMap (v.adicCompletion K) (w.adicCompletion L)).injective ?_⟩
+  rw [map_pow, hc, ← map_pow, hr, ← IsScalarTower.algebraMap_apply,
+    ← IsScalarTower.algebraMap_apply]
+
 /-- **Local squares and the decomposition group.** For `L/K` Galois and `r ∈ L` with
 `r ^ 2 = a ∈ K`, the element `a` is a square in `K_v` exactly when the decomposition group of `w`
 fixes `r`. -/
 theorem isSquare_algebraMap_adicCompletion_iff {a : K} {r : L} (hr : r ^ 2 = algebraMap K L a) :
     IsSquare (algebraMap K (v.adicCompletion K) a) ↔
       ∀ τ ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, τ r = r := by
-  have hr' : algebraMap L (w.adicCompletion L) r ^ 2 =
-      algebraMap (v.adicCompletion K) (w.adicCompletion L)
-        (algebraMap K (v.adicCompletion K) a) := by
-    rw [← map_pow, hr, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-  rw [← algebraMap_mem_range_adicCompletion_iff v w]
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩⟩
-  · rw [hc, ← sq, map_pow] at hr'
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hr' with h | h
-    · exact ⟨c, h.symm⟩
-    · exact ⟨-c, by rw [map_neg, h]⟩
-  · apply (algebraMap (v.adicCompletion K) (w.adicCompletion L)).injective
-    rw [← hr', ← hc, ← map_pow, sq]
+  rw [← exists_pow_eq_algebraMap_adicCompletion_iff v w hr, isSquare_iff_exists_sq]
+  simp only [eq_comm]
 
 variable {w}
 

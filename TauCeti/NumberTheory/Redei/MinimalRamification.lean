@@ -36,6 +36,8 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   point with no odd prime dividing all its coordinates, the conditions at odd primes hold
   automatically (`TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_squarefree`), so the conic field
   is minimally ramified exactly when the conditions at `2` hold.
+* `TauCeti.IsMinRamifiedOf.even_log_valuation_add_mul`: for a minimally ramified conic field,
+  `x + y √a` has even valuation at the primes of `ℚ(√a)` above the odd primes not dividing `b`.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
 
@@ -177,6 +179,27 @@ theorem isMinRamifiedOf_iff {a b x y z : ℤ} (h : IsConicFieldOf (a : ℚ) b x 
       hab, hba⟩⟩
 
 end IsConicFieldOf
+
+/-- **Even valuation of `x + y √a`.** For a minimally ramified conic field of `(a, b)` at
+`(x, y, z)`, the element `x + y √a` has even valuation at the primes of `ℚ(√a)` above the odd primes
+not dividing `b`. -/
+theorem IsMinRamifiedOf.even_log_valuation_add_mul [NumberField F] {a b : ℤ} {x y z : ℚ} {p : ℕ}
+    [Fact p.Prime] (hF : IsMinRamifiedOf a b x y z F) (hp2 : p ≠ 2) (ha : ¬IsSquare (a : ℚ))
+    (hpb : ¬(p : ℤ) ∣ b) {L : Type*} [Field L] [NumberField L] {s : L}
+    (hs : s ^ 2 = algebraMap ℚ L a) (hL : adjoin ℚ {s} = ⊤) (v : HeightOneSpectrum (𝓞 L))
+    [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
+    Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
+  have ha0 : (a : ℚ) ≠ 0 := fun h ↦ ha ⟨0, by simp [h]⟩
+  have hb0 : (b : ℚ) ≠ 0 := by
+    rintro h
+    simp [Int.cast_eq_zero.mp h] at hpb
+  have hb : Even (padicValRat p b) := by simp [padicValInt.eq_zero_of_not_dvd hpb]
+  refine hF.isConicFieldOf.even_log_valuation_add_mul hp2 ha hb0 hb (fun hpa ↦ ?_) hs hL v
+  have hur := hF.isUnramifiedOverQuadAt_of_ne_two p hp2 fun h ↦ hpb h.2
+  rwa [isUnramifiedOverQuadAt_squarefreePart_iff hp2 (mul_ne_zero ha0 hb0),
+    ite_eq_right (by
+      rw [padicValRat.mul ha0 hb0, Int.not_odd_iff_even]
+      exact hpa.add hb)] at hur
 
 /-! ### Examples -/
 

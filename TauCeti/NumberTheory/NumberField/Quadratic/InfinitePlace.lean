@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
@@ -26,7 +28,9 @@ when `d < 0`, both for a presented field and for the model `QuadraticAlgebra ℚ
 rational `a`.
 
 A field of degree two with two distinct real embeddings `v₁ ≠ v₂` has no further real
-embeddings, so an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
+embeddings, so an element is totally positive exactly when it is positive at `v₁` and at `v₂`. If
+`K` contains a square root `α` of a nonsquare rational number `a = s²` with `s` real, there are two
+real places, at which `α` is `s` and `-s`.
 
 An imaginary quadratic field, a totally complex field of degree `2`, has a single infinite place,
 the place of either of its two complex embeddings `σ`. Hence its norm and trace are read off `σ`:
@@ -45,6 +49,9 @@ the place of either of its two complex embeddings `σ`. Hence its norm and trace
 * `NumberField.eq_or_eq_of_finrank_eq_two`, `NumberField.isTotallyPositive_iff_of_finrank_eq_two`:
   a field of degree two with distinct real embeddings `v₁ ≠ v₂` has no other real embeddings, and
   an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
+* `TauCeti.NumberField.exists_realPlaces_of_sq_eq`,
+  `TauCeti.NumberField.prod_realPlace_eq_mul_of_finrank_eq_two`: the two real places of a real
+  quadratic field, and the product over them.
 * `TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two`: an imaginary quadratic field has a
   single infinite place. Hence (`NumberField.ComplexEmbedding.eq_or_eq_star_of_finrank_eq_two`)
   its complex embeddings are any one of them and its conjugate, with values as in
@@ -139,6 +146,56 @@ end NumberField
 open NumberField.InfinitePlace
 
 namespace TauCeti.NumberField
+
+section RealPlaces
+
+variable {K : Type*} [Field K] [NumberField K]
+
+open Classical in
+/-- In a number field of degree two with two distinct real places `w ≠ w'`, a product over the real
+places is the product of the factors at `w` and `w'`. -/
+theorem prod_realPlace_eq_mul_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {M : Type*}
+    [CommMonoid M] {w w' : {w : InfinitePlace K // w.IsReal}} (h : w ≠ w')
+    (f : {w : InfinitePlace K // w.IsReal} → M) : ∏ v, f v = f w * f w' := by
+  have hinj {u u' : {w : InfinitePlace K // w.IsReal}}
+      (hu : embedding_of_isReal u.property = embedding_of_isReal u'.property) : u = u' :=
+    Subtype.ext <| InfinitePlace.ext _ _ fun k ↦ by
+      rw [← norm_embedding_of_isReal u.property, ← norm_embedding_of_isReal u'.property, hu]
+  exact Fintype.prod_eq_mul _ _ h fun v hv ↦
+    absurd (NumberField.eq_or_eq_of_finrank_eq_two hK (mt hinj h) (embedding_of_isReal v.property))
+      (not_or.mpr ⟨mt hinj hv.1, mt hinj hv.2⟩)
+
+/-- **The real places of a real quadratic field.** Let `K` be a number field of degree two that
+contains a square root `α` of a nonsquare rational number `a`, and let `s` be a real square root of
+`a`. Then `K` has two distinct real places, at which `α` is `s` and `-s`. -/
+theorem exists_realPlaces_of_sq_eq (hK : Module.finrank ℚ K = 2) {a : ℚ} {α : K}
+    (hα : α ^ 2 = algebraMap ℚ K a) (ha : ¬IsSquare a) {s : ℝ} (hs : s ^ 2 = a) :
+    ∃ w w' : {w : InfinitePlace K // w.IsReal}, w ≠ w' ∧
+      embedding_of_isReal w.property α = s ∧ embedding_of_isReal w'.property α = -s := by
+  have htop := TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_eq_two_of_not_isSquare
+    hK hα ha
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    exact ha ⟨0, by simpa using hs.symm⟩
+  have : IsTotallyReal K := NumberField.isTotallyReal_of_sq_ratCast_of_nonneg hα
+    (IntermediateField.adjoin_eq_top_iff.mp htop) (Rat.cast_nonneg.mp (hs ▸ sq_nonneg s))
+  -- Composing a real embedding with the conjugation of `K` changes the sign of the image of `α`.
+  obtain ⟨φ, φ', hφ, hφ'⟩ : ∃ φ φ' : K →+* ℝ, φ α = s ∧ φ' α = -s := by
+    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+    let φ := embedding_of_isReal (IsTotallyReal.isReal w)
+    obtain ⟨τ, hτ⟩ := exists_algEquiv_apply_eq_neg_of_sq_eq hK htop hα
+    have hφτ : (φ.comp (τ : K →+* K)) α = -φ α := by simp [hτ]
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (show φ α ^ 2 = s ^ 2 by rw [← map_pow, hα, hs]; simp)
+      with h | h
+    · exact ⟨φ, _, h, by rw [hφτ, h]⟩
+    · exact ⟨_, φ, by rw [hφτ, h, neg_neg], h⟩
+  obtain ⟨w, hw, rfl⟩ := exists_embedding_of_isReal_eq φ
+  obtain ⟨w', hw', rfl⟩ := exists_embedding_of_isReal_eq φ'
+  refine ⟨⟨w, hw⟩, ⟨w', hw'⟩, fun h ↦ ?_, hφ, hφ'⟩
+  cases h
+  exact hs0 (self_eq_neg.mp (hφ.symm.trans hφ'))
+
+end RealPlaces
 
 variable {K : Type*} [Field K] [NumberField K] [IsTotallyComplex K]
 
