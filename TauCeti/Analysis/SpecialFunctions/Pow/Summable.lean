@@ -62,9 +62,8 @@ and `a` is positive outside a finite set (eventually positive along the cofinite
 `(c + a i) ^ r` is summable for every real `c`.
 
 Mathlib's `Real.summable_one_div_nat_add_rpow` is the analogous shift for `|n + a| ^ (-s)` over
-`n : ℕ`, where the base `n` visibly tends to infinity. For arbitrary index types we apply
-`Summable.norm_add_inv_rpow` and bound the absolute value of the power by the power of the
-absolute value. -/
+`n : ℕ`. Here the index type is arbitrary. See `Summable.norm_add_inv_rpow` for the analogous
+result for inverse powers of norms in a normed additive group. -/
 theorem _root_.Summable.const_add_rpow {ι : Type*} {a : ι → ℝ} {r : ℝ}
     (h : Summable fun i ↦ a i ^ r) (hr : r ≤ 0) (ha : ∀ᶠ i in Filter.cofinite, 0 < a i)
     (c : ℝ) : Summable fun i ↦ (c + a i) ^ r := by
