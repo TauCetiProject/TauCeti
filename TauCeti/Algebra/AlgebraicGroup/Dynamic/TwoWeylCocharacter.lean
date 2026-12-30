@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 
 /-!
 # Dynamic subgroups of the cocharacter `2ρ^∨`
@@ -35,9 +33,11 @@ Lie U_G(2ρ^∨) = ⊕_{α > 0} 𝔤_α,   Lie Z_G(2ρ^∨) = 𝔤_0,   Lie P_G(
 
 Here `𝔤_0` is the trivial weight space, the weight space `Derivation.adjointWeightSpace π 1` of the
 trivial character. These are statements about Lie algebras only: no comparison of `P_G(2ρ^∨)` with a
-Borel subgroup is made here. None of them needs a field, smoothness or reductivity. For a smooth
-connected group `G` over a field, the second one gives an equality of groups: the centralizer of
-`2ρ^∨` is the centralizer of `T`.
+Borel subgroup is made here. None of them needs a field, smoothness or reductivity. The second one
+holds for every cocharacter that pairs to a nonzero integer with every root
+(`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule_of_pairing_ne_zero`). For a
+smooth connected group `G` over a field, it gives an equality of groups: the centralizer of `2ρ^∨`
+is the centralizer of `T`.
 
 ## Main declarations
 
@@ -51,8 +51,6 @@ connected group `G` over a field, the second one gives an equality of groups: th
   `Lie U_G(2ρ^∨)` is the sum of the positive root spaces.
 * `BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule`:
   `Lie P_G(2ρ^∨)` is the trivial weight space plus the positive root spaces.
-* `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule`:
-  `Lie Z_G(2ρ^∨)` is the trivial weight space.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal`: the
   centralizer of `2ρ^∨` in a smooth connected group over a field is the centralizer of `T`.
 * `BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
@@ -248,30 +246,6 @@ theorem comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCochar
 
 end OddWeight
 
-section LeviTangent
-
-variable {R H M : Type u} {ι : Type v} {N : Type x} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  [AddCommGroup M] [AddCommGroup N] [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
-  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
-
-/-- **The Lie algebra of the dynamic Levi subgroup of `2ρ^∨` is the trivial weight space**, when
-every nontrivial adjoint weight is a root: no root pairs to `0` with `2ρ^∨`. -/
-theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule
-    (hroots : Derivation.nontrivialAdjointWeights π ⊆
-      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
-    ((Cocharacter.leviDefiningHopfIdeal
-        (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := R)).toSubmodule =
-      (Derivation.adjointWeightSpace π 1).map
-        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
-  rw [lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-    Derivation.iSup_adjointWeightSpace_eq_sup_iSup π hroots, DiagonalizableGroup.pairing_one_left]
-  simp only [P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b, iSup_true, iSup_false,
-    iSup_bot, sup_bot_eq]
-
-end LeviTangent
-
 /-! ### The centralizer of `2ρ^∨` -/
 
 section Centralizer
@@ -282,25 +256,16 @@ variable {k H M : Type u} {ι : Type v} {N : Type x} [Field k] [CommRing H]
   [Finite ι] {P : RootDatum ι M N} (b : P.Base)
 
 /-- **The centralizer of `2ρ^∨` is the centralizer of the whole torus**, for a smooth connected
-group over a field all of whose nontrivial adjoint weights are roots: the centralizer of `T` is
-smooth, that of `2ρ^∨` is connected, and both have the trivial weight space as Lie algebra. -/
+group over a field all of whose nontrivial adjoint weights are roots: no root pairs to `0`
+with `2ρ^∨`. -/
 theorem leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal
     (hroots : Derivation.nontrivialAdjointWeights π ⊆
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
     Cocharacter.leviDefiningHopfIdeal (π.cocharacter (P.twoWeylCocharacter b)) =
       centralizerHopfIdeal π := by
-  have hZ : Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp <|
-      smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
-        (H := FiniteTypeCommHopfAlgCat.of k H) π
-  have hLie := (lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule b
-    hroots).trans (lieSubalgebra_centralizerHopfIdeal_toSubmodule π).symm
-  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
-    (K := _root_.CommHopfAlgCat.of k H)
-    (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) ?_
-    (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mp hLie.le)
-  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, toMultiplicativeBialgEquiv_comp_cocharacter]
-  exact centralizerHopfIdeal_comp_le _ _
+  refine leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := hroots hχ
+  exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
 
 end Centralizer
 
