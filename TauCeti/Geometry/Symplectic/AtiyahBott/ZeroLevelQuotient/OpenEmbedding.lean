@@ -141,9 +141,10 @@ symplectic quotient.** Let `Θ` be a flat connection form on a principal bundle 
 structure group over a closed connected oriented surface. There is an open neighbourhood `U` of `0`
 in `H^s`, `dim M < 2 s`, such that the set `Z` of the smooth `η` in `U` which lie in Kuranishi's
 thickening and at which the moment map of the stabilizer of `Θ` vanishes is invariant under this
-stabilizer, and `η ↦ [Θ + η]` induces an open embedding of its quotient, with the topology of `H^s`,
-into the moduli space of smooth flat connections with the `C^∞` topology. Since `0 ∈ Z`, the image
-is an open neighbourhood of the class of `Θ`. -/
+stabilizer, only elements of this stabilizer carry points of `Z` into `Z`, and `η ↦ [Θ + η]` induces
+an open embedding of its quotient, with the topology of `H^s`, into the moduli space of smooth flat
+connections with the `C^∞` topology. Since `0 ∈ Z`, the image is an open neighbourhood of the class
+of `Θ`. -/
 theorem exists_isOpenEmbedding_flatModuli_stabilizerMoment_eq_zero [CompactSpace G]
     [PathConnectedSpace M] (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hF : gaugeCurvature β Θ = 0)
     (A : SquareChartPartition ι I₀ (AdjointModule IG G →L[ℝ] ℝ)
@@ -162,6 +163,9 @@ theorem exists_isOpenEmbedding_flatModuli_stabilizerMoment_eq_zero [CompactSpace
                   (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P I₀))
                     (leviCivitaConnection I₀ M) ∧
               stabilizerMoment hβ hΘ hκ o hκs η = 0} ∧
+        (∀ g : sobolevGaugeTransformationGroup hΘ A B hs, ∀ y ∈ Z, g • y ∈ Z →
+          g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+            (0 : B.sobolevSpace s)) ∧
         ∃ φ : MulAction.orbitRel.Quotient (MulAction.stabilizer
             (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s)) Z →
               flatModuli G P I₀ IG hβ,

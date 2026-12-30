@@ -166,14 +166,11 @@ omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) 
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsIsometricSMul G (AdjointModule IG G)] in
-/-- Let `Θ + η` have the stabilizer `Z_Θ ∩ Z_η`, and suppose that `Θ + η'` is in its gauge orbit
-only if `η'` is in the orbit of `η` under `Z_Θ`. Then a Sobolev gauge transformation carrying
-`Θ + η` to `Θ + η'` fixes `Θ`. -/
+/-- Suppose that every smooth gauge transformation carrying `Θ + η` to `Θ + η'` fixes `Θ`. Then so
+does every Sobolev gauge transformation carrying `Θ + η` to `Θ + η'`. -/
 private theorem mem_stabilizer_zero_of_smul_eq (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     {η η' : adTensorialForms G P I₀ IG 1}
-    (hstab : gaugeStabilizer (Θ + η.val) = gaugeStabilizer Θ ⊓ gaugeStabilizer η.val)
-    (horb : Θ + η'.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η.val) →
-      η'.val ∈ MulAction.orbit (gaugeStabilizer Θ) η.val)
+    (hηη' : ∀ u : gaugeGroup G P I₀ IG, u • (Θ + η.val) = Θ + η'.val → u ∈ gaugeStabilizer Θ)
     {g : sobolevGaugeTransformationGroup hΘ A B hs}
     (hg : g • B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) =
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection η')) :
@@ -186,18 +183,8 @@ private theorem mem_stabilizer_zero_of_smul_eq (hs : finrank ℝ (CoordinateSpac
   obtain ⟨hw, hg⟩ := hg
   have hwη : (⟨w.val, hw⟩ : gaugeGroup G P I₀ IG) • (Θ + η.val) = Θ + η'.val := by
     rw [← add_coe_gaugeTransform hΘ, hg]
-  -- Some `v` in the stabilizer of `Θ` has the same effect on `Θ + η`, and `v⁻¹ w` fixes `Θ + η`.
-  obtain ⟨v, hv⟩ := horb ⟨_, hwη⟩
-  have hv' : v.val • η.val = η'.val := by simpa only [Subgroup.smul_def] using hv
-  have hvΘ : v.val • Θ = Θ :=
-    MulAction.mem_stabilizer_iff.1 ((stabilizer_eq_gaugeStabilizer Θ).ge v.property)
-  have hvw : v.val⁻¹ * ⟨w.val, hw⟩ ∈ gaugeStabilizer (Θ + η.val) := by
-    rw [← stabilizer_eq_gaugeStabilizer, MulAction.mem_stabilizer_iff, mul_smul, hwη,
-      inv_smul_eq_iff, smul_add, hvΘ, hv']
-  rw [hstab] at hvw
-  refine (mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff hΘ A B hs).2 ⟨⟨w.val, hw⟩, ?_, ?_⟩
-  · simpa using mul_mem v.property hvw.1
-  · exact (congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs hw)).symm
+  exact (mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff hΘ A B hs).2 ⟨⟨w.val, hw⟩,
+    hηη' _ hwη, (congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs hw)).symm⟩
 
 /-- **Only the stabilizer of `Θ` carries points of the small slice into the small slice.** There is
 a neighbourhood `W` of `0` in `H^s` such that for every set `S` of smooth one-forms in Coulomb
@@ -227,8 +214,8 @@ private theorem exists_mem_nhds_forall_mem_stabilizer_zero [CompactSpace G]
     rwa [← LinearMap.comp_apply, ← gaugePullback_mul, inv_mul_cancel, gaugePullback_one,
       LinearMap.id_apply] at h'
   · obtain ⟨η', hη', hg⟩ := hS hga
-    exact mem_stabilizer_zero_of_smul_eq hΘ A B hs (h η hηW hη).1
-      ((h η hηW hη).2 η' (Set.mem_of_eq_of_mem hg hη'W) hη').1 hg.symm
+    exact mem_stabilizer_zero_of_smul_eq hΘ A B hs
+      ((h η hηW hη).2 η' (Set.mem_of_eq_of_mem hg hη'W) hη').2 hg.symm
 
 omit [IsIsometricSMul G (AdjointModule IG G)] in
 /-- The part of the slice in a level of the curvature, with the action of the stabilizer of `Θ`. -/

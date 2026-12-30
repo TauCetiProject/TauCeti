@@ -235,15 +235,6 @@ theorem mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff
   exact Eq.congr_left (congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs
     u.property))
 
-omit [IG.Boundaryless] in
-/-- An element `u` of the stabilizer of `Θ` acts on smooth one-forms by `Φ_{u⁻¹}^*`. -/
-theorem sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer
-    {u : gaugeGroup G P I₀ IG} (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P I₀ IG 1) :
-    sobolevGaugeTransform hΘ B s u (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η)) := by
-  rw [sobolevGaugeTransform_ofContMDiffSection, gaugeTransform_eq_gaugePullback_inv_add,
-    (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, add_zero]
-
 /-- An element of the stabilizer of `Θ` in the group of Sobolev gauge transformations acts on smooth
 one-forms by `Φ_{u⁻¹}^*` for some smooth `u` which fixes `Θ`. -/
 theorem exists_gaugeStabilizer_smul_ofContMDiffSection_eq
@@ -256,7 +247,7 @@ theorem exists_gaugeStabilizer_smul_ofContMDiffSection_eq
   obtain ⟨u, hu, hk⟩ := (mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff hΘ A B hs).1 hg
   refine ⟨u, hu, fun η ↦ ?_⟩
   rw [sobolevGaugeTransformationGroup_smul_def, ← hk, sobolevGaugeHomeomorph_apply,
-    sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B hu]
+    sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s hu]
 
 /-! ### Gauge functions which act trivially -/
 

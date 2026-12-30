@@ -22,6 +22,9 @@ need not be a manifold near its class.
 
 ## Main results
 
+* `exists_isOpenEmbedding_flatModuli_of_isSliceIn`, in the namespace `TauCeti.AssociatedBundle`: a
+  slice in the weakly flat connections of class `H^s` is a local model of the moduli space of smooth
+  flat connections.
 * `exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: the local model.
 
@@ -86,9 +89,12 @@ variable [PathConnectedSpace M]
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- A slice in the weakly flat connections is a local model of the moduli space of smooth flat
-connections. -/
-private theorem exists_isOpenEmbedding_flatModuli_of_isSliceIn
+/-- **A slice in the weakly flat connections is a local model of the moduli space of smooth flat
+connections.** Let `Z` be a slice, for the stabilizer of `Θ`, in the weakly flat connections of
+class `H^s`. Then the map of orbit spaces induces an open embedding of `Z` modulo the stabilizer of
+`Θ` into the moduli space of smooth flat connections with the `C^∞` topology, which sends the class
+of a smooth `η` with `Θ + η` flat to the class of `Θ + η`. -/
+theorem exists_isOpenEmbedding_flatModuli_of_isSliceIn
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
     {Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
       (0 : B.sobolevSpace s)) (B.sobolevSpace s)}
@@ -113,9 +119,10 @@ private theorem exists_isOpenEmbedding_flatModuli_of_isSliceIn
 flat connection form on a principal bundle with compact structure group over a compact connected
 Riemannian manifold `M`, and `dim M < 2 s`. There is an open neighbourhood `U` of `0` in `H^s` such
 that the set `Z` of the smooth `η` in `U` with `d_Θ^* η = 0` and `Θ + η` flat is invariant under the
-stabilizer of `Θ`, and `η ↦ [Θ + η]` induces an open embedding of its quotient, with the topology of
-`H^s`, into the moduli space of smooth flat connections with the `C^∞` topology. Since `0 ∈ Z`, the
-image is an open neighbourhood of the class of `Θ`. -/
+stabilizer of `Θ`, only elements of this stabilizer carry points of `Z` into `Z`, and `η ↦ [Θ + η]`
+induces an open embedding of its quotient, with the topology of `H^s`, into the moduli space of
+smooth flat connections with the `C^∞` topology. Since `0 ∈ Z`, the image is an open neighbourhood
+of the class of `Θ`. -/
 theorem exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero [CompactSpace G]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hF : gaugeCurvature β Θ = 0) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
@@ -127,6 +134,9 @@ theorem exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero [CompactSp
             {η | (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
                 (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
               gaugeCurvature β (Θ + η.val) = 0} ∧
+        (∀ g : sobolevGaugeTransformationGroup hΘ A B hs, ∀ y ∈ Z, g • y ∈ Z →
+          g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+            (0 : B.sobolevSpace s)) ∧
         ∃ φ : MulAction.orbitRel.Quotient (MulAction.stabilizer
             (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s)) Z →
               flatModuli G P I₀ IG hβ,
@@ -150,7 +160,7 @@ theorem exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero [CompactSp
   obtain ⟨U, hU, h0U, Z, hZ, hslice⟩ :=
     exists_isSliceIn_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq hβ hΘ A B C hs ht hT
   rw [hF] at hZ
-  exact ⟨U, hU, h0U, Z, hZ,
+  exact ⟨U, hU, h0U, Z, hZ, hslice.mem_of_smul_mem,
     exists_isOpenEmbedding_flatModuli_of_isSliceIn hβ hΘ A B C hs ht hslice⟩
 
 end TauCeti.AssociatedBundle
