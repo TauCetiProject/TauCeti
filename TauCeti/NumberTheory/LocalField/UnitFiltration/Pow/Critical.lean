@@ -20,7 +20,7 @@ Let `K` be a nonarchimedean local field, `p` a prime with `(p : K) ≠ 0`, and w
 `e < (p - 1) i`, the `p`-th power map carries `U(K,i)` isomorphically onto `U(K, i + e)`
 (`TauCeti.map_powMonoidHom_unitFiltration_of_prime`). This file treats the depths at and below
 the threshold, and in particular the *critical depth* `i ≥ 1` with `(p - 1) i = e`, which exists
-exactly when `p - 1` divides `e`.
+exactly when `e > 0` (that is, `𝓀[K]` has characteristic `p`) and `p - 1` divides `e`.
 
 For `x ∈ 𝓂[K] ^ i` the second-order expansion `(1 + x) ^ p = 1 + p x + x ^ p + p x ^ 2 w`
 (`TauCeti.exists_one_add_pow_prime_eq`) shows:
@@ -32,7 +32,8 @@ For `x ∈ 𝓂[K] ^ i` the second-order expansion `(1 + x) ^ p = 1 + p x + x ^ 
   `x = a π ^ i`, the class of `(1 + x) ^ p` in `U(K, p i) / U(K, p i + 1)` has residue coordinate
   `a₀ ^ p + θ₀ a₀`, where `a₀` and `θ₀` are the residues of `a` and `θ`.
 
-The critical graded map `a ↦ a ^ p + θ₀ a` of the residue field `𝓀[K]` is additive, and the deeper
+At a critical depth `i ≥ 1` we have `e > 0`, so `𝓀[K]` has characteristic `p` and the critical
+graded map `a ↦ a ^ p + θ₀ a` of `𝓀[K]` is additive; the deeper
 steps are reached by the bijection `U(K, i + 1) ^ p = U(K, p i + 1)`
 (`TauCeti.map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq`). Hence the index of
 `U(K,i) ^ p` in `U(K, p i)` is the number of roots of `X ^ p + θ₀ X` in `𝓀[K]`
@@ -43,8 +44,9 @@ In residue characteristic three these are the cubic power maps. If `e = v_K(3) =
 unramified extension of `ℚ_[3]`, depth `1` is already above the threshold and
 `U(K,1) ^ 3 = U(K,2)` is `TauCeti.map_powMonoidHom_unitFiltration_of_prime`. If `e = 2`, the
 critical depth is `i = 1`, and this file gives `U(K,1) ^ 3 ⊆ U(K,3)`,
-`U(K,4) = U(K,2) ^ 3 ⊆ U(K,1) ^ 3` and `[U(K,3) : U(K,1) ^ 3] ≤ 3`. For `p = 2` the critical depth
-is `i = e`, where the graded map is `a ↦ a ^ 2 + θ₀ a`.
+`U(K,4) = U(K,2) ^ 3 ⊆ U(K,1) ^ 3` and `[U(K,3) : U(K,1) ^ 3] ≤ 3`. In residue characteristic
+two, so that `e = v_K(2) > 0`, the critical depth for `p = 2` is `i = e`, where the graded map is
+the additive map `a ↦ a ^ 2 + θ₀ a`.
 
 ## Main results
 
