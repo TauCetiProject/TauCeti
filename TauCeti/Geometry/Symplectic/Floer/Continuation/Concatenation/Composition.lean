@@ -37,8 +37,8 @@ in `B`. The orbits `x` of `H₋` and `z` of `H₊` have the same degree.
   (`TauCeti.SymplecticForm.`
   `exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace`).
 * **Comparison.** So the entry at `(x, z)` of the continuation matrix of the concatenated data is
-  that of `Φ₁ Φ₂` plus the number modulo two of the cylinders that are not glued from a pair, if
-  there are finitely many cylinders (`TauCeti.SymplecticForm.`
+  that of `Φ₁ Φ₂` plus the number modulo two of its cylinders from `x` to `z` that are not glued
+  from a pair, if the set of all its cylinders from `x` to `z` is finite (`TauCeti.SymplecticForm.`
   `exists_tendstoLocallyUniformly_and_continuationMatrix_concatHomotopy_apply_eq_add`).
 
 That every cylinder is glued from a pair for large `R` is a compactness statement for long necks,
@@ -328,10 +328,11 @@ theorem exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace
 glued from the pairs `(u, v)` of cylinders from `x` to `z`, whose translates by `R` and by `-R`
 converge to `u` and to `v` as `R → ∞`, locally uniformly, such that for large `R` the maps `G_R` are
 pairwise distinct continuation cylinders in `B` from `x` to `z` for the concatenated data
-`(H₁ #_R H₂, J₁ #_R J₂)`. If moreover these cylinders are finite in number, the entry at `(x, z)` of
-their continuation matrix is that of the product of the continuation matrices of `(J₁, H₁)` and
-`(J₂, H₂)`, plus the number modulo two of the cylinders that are not glued, those outside the
-range of `G_R`. -/
+`(H₁ #_R H₂, J₁ #_R J₂)`. If moreover the set of all continuation cylinders in `B` from `x` to `z`
+for the concatenated data is finite, which is not proved here, the entry at `(x, z)` of the
+continuation matrix of these data is that of the product of the continuation matrices of `(J₁, H₁)`
+and `(J₂, H₂)`, plus the number modulo two of the cylinders in this set that are not glued, those
+outside the range of `G_R`. -/
 theorem exists_tendstoLocallyUniformly_and_continuationMatrix_concatHomotopy_apply_eq_add
     [Fintype (ω.periodicOrbitsIn H B)] (h : floerDegree hHm x = floerDegree hHp z) :
     ∃ G : ℝ → ω.CylinderPairSpace J₁ J₂ H₁ H₂ H x z → ℝ × ℝ → F,

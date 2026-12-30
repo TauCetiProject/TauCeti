@@ -171,8 +171,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {Jm J Jp : ℝ → V → AlmostComplexStructure V} {Hm H Hp : ℝ → V → ℝ} {R S : ℝ}
   {u₁ u₂ : ℝ × ℝ → V}
 
-/-- The concatenation of smooth homotopies of almost complex structures that are cylindrical near
-the ends, the first ending at the data `J` at which the second begins, is smooth. -/
+/-- The concatenation of `Cⁿ` homotopies of almost complex structures that are cylindrical near the
+ends with radius `S`, the first ending at the data `J` at which the second begins, is `Cⁿ` for
+`R > S`. -/
 theorem IsCylindricalNearEnds.contDiff_concatHomotopy_almostComplex {n : WithTop ℕ∞}
     (hcyl₁ : IsCylindricalNearEnds J₁ Ks₁ Kt₁ Jm J Hm H S u₁)
     (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ J Jp H Hp S u₂)
@@ -192,8 +193,9 @@ theorem IsCylindricalNearEnds.contDiff_concatHomotopy_almostComplex {n : WithTop
   rw [uncurry_apply_pair, ← apply_concatHomotopy
     (fun (j : V → AlmostComplexStructure V) y ↦ (j y).toLinearMap.toContinuousLinearMap)]
 
-/-- The concatenation of the `dt` parts of smooth Floer data that are cylindrical near the ends, the
-first ending at the Hamiltonian `H` at which the second begins, is smooth. -/
+/-- The concatenation of the `Cⁿ` `dt` parts of Floer data that are cylindrical near the ends with
+radius `S`, the first ending at the Hamiltonian `H` at which the second begins, is `Cⁿ` for
+`R > S`. -/
 theorem IsCylindricalNearEnds.contDiff_concatHomotopy_hamiltonianT {n : WithTop ℕ∞}
     (hcyl₁ : IsCylindricalNearEnds J₁ Ks₁ Kt₁ Jm J Hm H S u₁)
     (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ J Jp H Hp S u₂)

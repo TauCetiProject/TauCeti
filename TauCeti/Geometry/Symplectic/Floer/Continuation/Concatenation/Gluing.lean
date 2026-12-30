@@ -11,13 +11,14 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Rigid
+import TauCeti.Order.Filter.Group
 
 /-!
 # Gluing continuation cylinders of two consecutive homotopies
@@ -261,33 +262,6 @@ variable {L₀ L L₁ : ℝ≥0}
 include hcyl₁ hcyl₂ hH₁ hH₂ hH₁per hH₂per hJ₁ hJ₂ hJ₁per hJ₂per hx₀ hnd₀ hx hnd hx₁ hnd₁ hK₀ hJ₁t
   hJ₂t hu hv
 
-omit [Fact (1 ≤ q)] in
-/-- The two cylinders converge to the orbit between them exponentially, at a common rate. -/
-private theorem exists_pos_eventually_norm_sub_le_exp :
-    ∃ κ > 0, ∃ C,
-      (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s))) ∧
-      (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (-(κ * s))) ∧
-      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s)) ∧
-      ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ v (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (κ * s) := by
-  obtain ⟨κ₁, hκ₁, C₁, T₁, h₁⟩ :=
-    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl₁ hH₁ hH₁per
-      hJ₁ hJ₁per hK₀ hJ₁t hLm hL hx₀ hnd₀ hx hnd hu
-  obtain ⟨κ₂, hκ₂, C₂, T₂, h₂⟩ :=
-    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl₂ hH₂ hH₂per
-      hJ₂ hJ₂per hK₀ hJ₂t hL hLp hx hnd hx₁ hnd₁ hv
-  -- Weaken both estimates to a common rate and constant.
-  obtain ⟨κ, hκ, C, -, hue, hve, -⟩ :=
-    exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs hκ₁ hκ₂ h₁ h₂
-  exact ⟨κ, hκ, C,
-    hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),
-    hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _),
-    hve.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),
-    hve.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _)⟩
-
 /-- The truncated data of the two cylinders, with everything the gluing theorem asks of them: for
 large `R` there is exactly one weak solution of the truncated concatenated data near the pre-glued
 map. -/
@@ -310,8 +284,12 @@ private theorem exists_cutoff_exists_forall_ae_floer_preglue_add_iff
   obtain ⟨⟨E', hvE⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨χ, hχ, hχ1, A, ⟨hA₁, hA₂, hA₃, hA₄, hA₅⟩, hB₁, hB₂, hB₃, hB₄, hB₅⟩ :=
     exists_cutoff_isBoundedData (ω := ω) hcyl₁ hcyl₂ hH₁ hH₂ hH₁per hH₂per hJ₁ hJ₂ hJ₁per hJ₂per hK₀
-  obtain ⟨κ, hκ, C, hue, hdue, hve, hdve⟩ := exists_pos_eventually_norm_sub_le_exp hcyl₁ hcyl₂ hH₁
-    hH₂ hH₁per hH₂per hJ₁ hJ₂ hJ₁per hJ₂per hLm hL hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hK₀ hJ₁t hJ₂t hu hv
+  obtain ⟨κ, hκ, C, -, hue, hve, -⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl₂ hH₂
+      hH₂per hJ₂ hJ₂per hK₀ hJ₂t hL hLp hx hnd hx₁ hnd₁ hcyl₁ hH₁ hH₁per hJ₁ hJ₁per hJ₁t hLm hx₀
+      hnd₀ hu hv
+  obtain ⟨hue, hdue⟩ := hue.forall_mem_le_and_forall_mem_le_of_add_le (by simp) (by simp)
+  obtain ⟨hve, hdve⟩ := hve.forall_mem_le_and_forall_mem_le_of_add_le (by simp) (by simp)
   have hxK := mem_of_tendsto_of_mem_floerCylinderSet hK₀.isClosed huE hup.tendsto_at
   have hxper := periodic_of_tendsto_of_mem_floerCylinderSet huE hup.tendsto_at
   -- Along the orbit `x` the truncated Hamiltonian has the same vector field.
@@ -353,34 +331,6 @@ private theorem exists_cutoff_exists_forall_ae_floer_preglue_add_iff
       hA₁ hB₁ hA₂ hB₂ hA₃ hB₃ hA₄ hB₄ hA₅ hB₅
   exact ⟨χ, hχ1, C', r, κ, hr, hκ, hξ⟩
 
-omit hJ₁per hJ₂per hx₀ hnd₀ hnd hx₁ hnd₁ hLm hL hLp [Fact (1 ≤ q)] in
-/-- The pre-glued map is a smooth map with the ends `x₀` and `x₁` to which elements of `W^{1,q}` can
-be added. -/
-private theorem preglue_properties (R : ℝ) :
-    ContDiff ℝ (⊤ : ℕ∞) (preglue x u v R) ∧
-      (∀ s t, preglue x u v R (s, t + 1) = preglue x u v R (s, t)) ∧
-      (∃ B, ∀ z, ‖fderiv ℝ (preglue x u v R) z (1, 0)‖ ≤ B) ∧
-      TendstoUniformly (fun s t ↦ preglue x u v R (s, t)) x₀ atBot ∧
-      TendstoUniformly (fun s t ↦ preglue x u v R (s, t)) x₁ atTop := by
-  obtain ⟨⟨E, huE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
-  obtain ⟨⟨E', hvE⟩, -, hvp⟩ := mem_connectingCylinderSet.1 hv
-  have hxs : ContDiff ℝ (⊤ : ℕ∞) x :=
-    (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤)
-      (by simpa using (hcyl₁.contDiff_endData_pos hJ₁ hH₁).2) hx).of_le (by simp)
-  have hw : ContDiff ℝ (⊤ : ℕ∞) (preglue x u v R) := contDiff_preglue hxs
-    (contDiff_of_mem_floerCylinderSet huE) (contDiff_of_mem_floerCylinderSet hvE)
-  have hwper := periodic_preglue (R := R)
-    (periodic_of_tendsto_of_mem_floerCylinderSet huE hup.tendsto_at)
-    (periodic_of_mem_floerCylinderSet huE) (periodic_of_mem_floerCylinderSet hvE)
-  obtain ⟨Bu, hBu⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl₁ contDiff_const
-    (hH₁.of_le (by simp)) (hJ₁.of_le (by simp)) (fun _ _ ↦ rfl) hH₁per hK₀ hJ₁t E
-  obtain ⟨Bv, hBv⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl₂ contDiff_const
-    (hH₂.of_le (by simp)) (hJ₂.of_le (by simp)) (fun _ _ ↦ rfl) hH₂per hK₀ hJ₂t E'
-  obtain ⟨B, hB⟩ := exists_forall_norm_fderiv_preglue_le (hw.of_le (by simp)) hwper (hBu u huE)
-    (hBv v hvE)
-  exact ⟨hw, hwper, ⟨B, fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans
-    (hB z)⟩, tendstoUniformly_preglue_atBot hum, tendstoUniformly_preglue_atTop hvp⟩
-
 omit hJ₁t hJ₂t in
 /-- **The continuation cylinders glued from two rigid continuation cylinders.** Let `H₁` and `H₂` be
 smooth homotopies of Hamiltonians, from `H₋` to `H` and from `H` to `H₊`, and `J₁` and `J₂` smooth
@@ -409,11 +359,19 @@ theorem exists_tendsto_zero_eventually_forall_mem_connectingCylinderSet_concatHo
             x₀ x₁ ↔ η = ξ R) := by
   have hJ₁t (z : ℝ × ℝ) (y : V) (hy : y ∈ K₀) := hJ₁K z y (subset_of_mem_nhdsSet hK₀K hy)
   have hJ₂t (z : ℝ × ℝ) (y : V) (hy : y ∈ K₀) := hJ₂K z y (subset_of_mem_nhdsSet hK₀K hy)
-  obtain ⟨⟨E, huE⟩, -, hup⟩ := mem_connectingCylinderSet.1 hu
-  obtain ⟨⟨E', hvE⟩, hvm, -⟩ := mem_connectingCylinderSet.1 hv
+  obtain ⟨⟨E, huE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
+  obtain ⟨⟨E', hvE⟩, hvm, hvp⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨χ, hχ, C, r₁, κ, hr₁, hκ, hξ⟩ := exists_cutoff_exists_forall_ae_floer_preglue_add_iff
     hcyl₁ hcyl₂ hH₁ hH₂ hH₁per hH₂per hJ₁ hJ₂ hJ₁per hJ₂per hLm hL hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hK₀
     hJ₁t hJ₂t hu hv hq hqt hbu hbv
+  -- The pre-glued maps are smooth, of period one in `t`, and have bounded derivatives.
+  have hw := contDiff_uncurry_preglue_of_mem_connectingCylinderSet
+    (hcyl₁.contDiff_endData_pos hJ₁ hH₁).2 hx hu hv
+  have hwper := periodic_preglue_of_mem_connectingCylinderSet hu hv
+  obtain ⟨Bu, hBu⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl₁ contDiff_const
+    (hH₁.of_le (by simp)) (hJ₁.of_le (by simp)) (fun _ _ ↦ rfl) hH₁per hK₀ hJ₁t E
+  obtain ⟨Bv, hBv⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl₂ contDiff_const
+    (hH₂.of_le (by simp)) (hJ₂.of_le (by simp)) (fun _ _ ↦ rfl) hH₂per hK₀ hJ₂t E'
   -- Small corrections of `w_R` stay in `K` and where the truncated data are the original ones.
   obtain ⟨r₂, hr₂, hU⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK₀
     (mem_of_mem_floerCylinderSet huE) (mem_of_mem_floerCylinderSet hvE) hup hvm
@@ -425,8 +383,9 @@ theorem exists_tendsto_zero_eventually_forall_mem_connectingCylinderSet_concatHo
     with R ⟨hξe, h⟩ hRU hRC hRS
   refine ⟨hξe.trans hRC, fun η hη ↦ ?_⟩
   have hSR := (abs_lt.1 hRS).2
-  obtain ⟨hw, hwper, ⟨B, hB⟩, hwm, hwp⟩ := preglue_properties hcyl₁ hcyl₂ hH₁ hH₂ hH₁per hH₂per hJ₁
-    hJ₂ hx hK₀ hJ₁t hJ₂t hu hv R
+  have hwR : ContDiff ℝ (⊤ : ℕ∞) (preglue x u v R) := hw.comp (contDiff_prodMk_right R)
+  obtain ⟨B, hB⟩ := exists_forall_norm_fderiv_preglue_le (hwR.of_le (by simp)) (hwper R) (hBu u huE)
+    (hBv v hvE)
   have hcyl := hcyl₁.concat hcyl₂ (hJ₁.of_le (by simp)) contDiff_const (hH₁.of_le (by simp))
     (hJ₂.of_le (by simp)) contDiff_const (hH₂.of_le (by simp)) hRS u
   rw [concatHomotopy_const] at hcyl
@@ -437,7 +396,9 @@ theorem exists_tendsto_zero_eventually_forall_mem_connectingCylinderSet_concatHo
     (concatHomotopy_add_one hJ₁per hJ₂per) hK
     (concatHomotopy_induction (P := fun j : V → AlmostComplexStructure V ↦ ∀ y ∈ K, ω.Tames (j y))
       hJ₁K hJ₂K R)
-    (concatHomotopy_add_one hH₁per hH₂per) hx₀ hx₁ hq hqt hw hwper hB hwm hwp fun z ↦ (hηU z).1]
+    (concatHomotopy_add_one hH₁per hH₂per) hx₀ hx₁ hq hqt hwR (hwper R)
+    (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hB z))
+    (tendstoUniformly_preglue_atBot hum) (tendstoUniformly_preglue_atTop hvp) fun z ↦ (hηU z).1]
   refine (eventually_congr (.of_forall fun z ↦ ?_)).trans (h η (hη.trans (min_le_left _ _)))
   rw [(cutJ_eventuallyEq (hηU z).2 _).eq_of_nhds,
     ω.hamiltonianVectorField_congr_of_eventuallyEq (cutH_eventuallyEq (hηU z).2 _),

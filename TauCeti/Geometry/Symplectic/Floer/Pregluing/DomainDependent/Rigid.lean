@@ -57,12 +57,16 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {Jg : ℝ → ℝ × ℝ → V → V →L[ℝ] V} {Ksg Ktg : ℝ → ℝ × ℝ → V → ℝ} {C κ : ℝ}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Rigid Floer cylinders glue to a unique cylinder.** Let `2 < p < ∞`. Under the hypotheses of
+/-- **Rigid Floer cylinders glue to a unique cylinder.** Let `2 < p < ∞`. Let the data and the maps
+`u` and `v` be as in
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq`,
-suppose that the linearized operators `D_u, D_v : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` have bounded
-coefficients and are bijective. Then there are `C'` and `r > 0` such that for every large `R` there
-is `ξ ∈ W^{1,p}` of norm at most `C' e^{-κ R}` which is the only element of the ball of radius `r`
-for which `w_R + ξ` is a weak solution of the Floer equation of the data `(J_R, K_s^R, K_t^R)`. -/
+except that the exponential estimates for `u - x`, `v - x` and their derivatives are only needed for
+`t ∈ [0, 1]`. Suppose moreover that `u` and `v` have period one in `t`, and that the linearized
+operators `D_u, D_v : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` have bounded coefficients and are
+bijective, instead of only having bounded right inverses. Then there are `C'` and `r > 0` such that
+for every large `R` there is `ξ ∈ W^{1,p}` of norm at most `C' e^{-κ R}` which is the only element
+of the ball of radius `r` for which `w_R + ξ` is a weak solution of the Floer equation of the data
+`(J_R, K_s^R, K_t^R)`. -/
 theorem exists_pos_eventually_exists_forall_ae_floer_preglue_add_iff_of_eventually_eq
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) (hJp : Periodic J 1) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
