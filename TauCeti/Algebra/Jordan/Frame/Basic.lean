@@ -14,6 +14,7 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Refinement to a Jordan frame
@@ -29,6 +30,10 @@ integral domain of characteristic different from two. Then
 `IsCompleteSystem.exists_frame_refinement` expresses each member of a complete
 system as the sum over one fibre of a single Jordan frame. In a spectral resolution,
 all terms in a fibre can therefore keep the same coefficient.
+
+When such an algebra has a unit, it has a Jordan frame (`exists_isJordanFrame`), and every
+idempotent is the sum of the first members of one
+(`exists_isJordanFrame_sum_of_isIdempotentElem`).
 
 ## References
 
@@ -140,5 +145,67 @@ theorem exists_frame_refinement [Fintype ι] {p : ι → J} (hp : IsCompleteSyst
   exact (Nat.not_succ_le_self _) (le_csSup hb hsucc)
 
 end IsCompleteSystem
+
+/-- Reindexing along an equivalence preserves and reflects Jordan frames. -/
+@[simp]
+theorem _root_.Equiv.isJordanFrame_comp_iff {ι κ J : Type*} [Fintype ι] [Fintype κ]
+    [NonAssocSemiring J] {p : ι → J} (e : κ ≃ ι) :
+    IsJordanFrame (p ∘ e) ↔ IsJordanFrame p :=
+  have h := e.forall_congr_right (q := fun i ↦ IsPrimitiveIdempotent (p i))
+  ⟨fun hp ↦ ⟨(IsCompleteSystem.comp_equiv_iff e).mp hp.toIsCompleteSystem, h.mp hp.isPrimitive⟩,
+    fun hp ↦ ⟨(IsCompleteSystem.comp_equiv_iff e).mpr hp.toIsCompleteSystem, h.mpr hp.isPrimitive⟩⟩
+
+section Existence
+
+variable (K : Type*) [CommRing K] [IsDomain K] [NeZero (2 : K)] {J : Type*}
+  [NonAssocCommSemiring J] [IsCommJordan J] [Module K J] [SMulCommClass K J J]
+  [Module.IsTorsionFree K J] [Module.Finite K J]
+
+include K in
+/-- Let `J` be a commutative Jordan algebra, finitely generated and torsion-free as a module over
+an integral domain with `2 ≠ 0`. Every such algebra with a unit admits a Jordan frame, empty in
+the zero algebra. -/
+theorem exists_isJordanFrame : ∃ (n : ℕ) (p : Fin n → J), IsJordanFrame p := by
+  by_cases h1 : (1 : J) = 0
+  · exact ⟨0, Fin.elim0, ⟨⟨fun i ↦ i.elim0, Subsingleton.pairwise, by simp [h1]⟩, fun i ↦ i.elim0⟩⟩
+  · have hp : IsCompleteSystem (fun _ : Fin 1 ↦ (1 : J)) :=
+      ⟨fun _ ↦ h1, Subsingleton.pairwise, by simp⟩
+    obtain ⟨n, p, -, hp', -⟩ := hp.exists_frame_refinement K
+    exact ⟨n, p, hp'⟩
+
+include K in
+/-- Let `J` be a commutative Jordan algebra, finitely generated and torsion-free as a module over
+an integral domain with `2 ≠ 0`. In the unital case every idempotent is an initial sum of a
+Jordan frame. -/
+theorem exists_isJordanFrame_sum_of_isIdempotentElem {c : J} (hc : IsIdempotentElem c) :
+    ∃ (n₁ n₀ : ℕ) (p : Fin (n₁ + n₀) → J),
+      IsJordanFrame p ∧ ∑ i : Fin n₁, p (Fin.castAdd n₀ i) = c := by
+  by_cases hc0 : c = 0
+  · obtain ⟨n₀, q, hq⟩ := exists_isJordanFrame K (J := J)
+    exact ⟨0, n₀, q ∘ finCongr (Nat.zero_add n₀), (Equiv.isJordanFrame_comp_iff _).mpr hq,
+      by simp [hc0]⟩
+  by_cases hc1 : c = 1
+  · obtain ⟨n₁, q, hq⟩ := exists_isJordanFrame K (J := J)
+    exact ⟨n₁, 0, q, hq, by simp only [Fin.castAdd_zero, Fin.cast_eq_self, hq.sum_eq_one, hc1]⟩
+  -- The scalar ring supplies additive inverses for the complementary idempotent.
+  let : NonAssocCommRing J :=
+    { ‹NonAssocCommSemiring J›, Module.addCommMonoidToAddCommGroup K (M := J) with }
+  have hp : IsCompleteSystem (fun b : Bool ↦ cond b c (1 - c)) := by
+    refine ⟨Bool.forall_bool.mpr ⟨sub_ne_zero.mpr (Ne.symm hc1), hc0⟩, fun a b hab ↦ ?_, by simp⟩
+    cases a <;> cases b
+    · exact absurd rfl hab
+    · exact hc.one_sub_mul_self
+    · exact hc.mul_one_sub_self
+    · exact absurd rfl hab
+  obtain ⟨m, q, f, hq, hf⟩ := hp.exists_frame_refinement K
+  let S := Finset.univ.filter fun j ↦ f j = true
+  obtain ⟨σ, hσ⟩ := Fin.exists_equiv_comp_castAdd_eq (S.orderEmbOfFin rfl).toEmbedding
+  refine ⟨_, _, q ∘ σ, σ.isJordanFrame_comp_iff.mpr hq, ?_⟩
+  calc ∑ i, (q ∘ σ) (Fin.castAdd _ i) = ∑ i, q ((S.orderEmbOfFin rfl).toEmbedding i) :=
+        Finset.sum_congr rfl fun i _ ↦ congrArg q (congrFun hσ i)
+    _ = ∑ j ∈ S, q j := by rw [← Finset.sum_map, Finset.map_orderEmbOfFin_univ]
+    _ = c := (hf true).symm
+
+end Existence
 
 end TauCeti.Jordan

@@ -46,6 +46,11 @@ the Jordan identity, formal reality and finite generation. In a unital algebra t
 is the `1`-space of `1 - c` (`TauCeti.Jordan.peirceSpace_one_sub`), so it is the Peirce subalgebra
 of `1 - c`.
 
+The `1`-space of an idempotent `d` lies in that of `c` exactly when `c * d = d`
+(`IsIdempotentElem.peirceSpace_one_le_iff_mul_eq`). In a finite-dimensional unital algebra the
+space of eigenvalue `μ` is proper unless `c = μ • 1` (`TauCeti.Jordan.finrank_peirceSpace_lt`),
+which bounds the dimension of the `1`-space, the `0`-space and the Peirce subalgebra.
+
 The projection proofs are adapted from Bryan Ehrlich's euclidean-jordan,
 `EuclideanJordan/Peirce.lean`, `PeirceMul.lean` and `Orthogonal.lean` at a83407e4.
 The linearization already in Mathlib replaces the source's polarization argument.
@@ -522,6 +527,54 @@ instance [Module.Finite R J] : Module.Finite R (peirceOneSubalgebra R hc) :=
 end Subalgebra
 
 /-! ## Commutation of operators and projections for orthogonal idempotents -/
+
+/-- In a commutative Jordan algebra over a commutative ring `R` without `2`-torsion in the
+algebra, an idempotent `d` satisfies `peirceSpace R d 1 ≤ peirceSpace R c 1` iff `c * d = d`. -/
+theorem _root_.IsIdempotentElem.peirceSpace_one_le_iff_mul_eq {R J : Type*} [CommRing R]
+    [NonUnitalNonAssocCommRing J] [Module R J] [SMulCommClass R J J]
+    [IsCommJordan J] {c d : J} (hd : IsIdempotentElem d)
+    (h2 : IsSMulRegular J (2 : ℕ)) :
+    peirceSpace R d 1 ≤ peirceSpace R c 1 ↔ c * d = d := by
+  refine ⟨fun h ↦ ?_, fun hcd _ hx ↦ ?_⟩
+  · simpa only [mem_peirceSpace, one_smul] using
+      h (mem_peirceSpace.mpr (by rw [one_smul, hd.eq]))
+  · rw [mem_peirceSpace, one_smul] at hx ⊢
+    exact hd.mul_eq_self_of_mul_eq_self h2 hcd hx
+
+section Finrank
+
+variable {K J : Type*} [Field K] [NonAssocCommRing J] [Module K J] [SMulCommClass K J J]
+  [Module.Finite K J] {c : J}
+
+/-- In a finite-dimensional unital commutative algebra over a field, `peirceSpace K c μ` has smaller
+dimension than `J` unless `c = μ • 1`: it contains `1` only in that case. -/
+theorem finrank_peirceSpace_lt {μ : K} (hne : c ≠ μ • (1 : J)) :
+    Module.finrank K (peirceSpace K c μ) < Module.finrank K J := by
+  refine Submodule.finrank_lt fun htop ↦ hne ?_
+  have h1 : (1 : J) ∈ peirceSpace K c μ := htop.symm ▸ Submodule.mem_top
+  simpa only [mul_one] using mem_peirceSpace.mp h1
+
+/-- In a finite-dimensional unital commutative algebra over a field `K`, if `c ≠ 1`, then
+`peirceSpace K c 1` has smaller dimension than `J`. -/
+theorem finrank_peirceSpace_one_lt (hne : c ≠ 1) :
+    Module.finrank K (peirceSpace K c 1) < Module.finrank K J :=
+  finrank_peirceSpace_lt (by rwa [one_smul])
+
+/-- In a finite-dimensional unital commutative algebra over a field `K`, if `c ≠ 0`, then
+`peirceSpace K c 0` has smaller dimension than `J`. -/
+theorem finrank_peirceSpace_zero_lt (hne : c ≠ 0) :
+    Module.finrank K (peirceSpace K c 0) < Module.finrank K J :=
+  finrank_peirceSpace_lt (by rwa [zero_smul])
+
+/-- In a finite-dimensional unital commutative Jordan algebra over a field with `2` invertible,
+the Peirce subalgebra of an idempotent `c ≠ 1` has smaller dimension than `J`. -/
+theorem _root_.IsIdempotentElem.finrank_peirceOneSubalgebra_lt [Invertible (2 : K)] [IsCommJordan J]
+    (hc : IsIdempotentElem c) (hne : c ≠ 1) :
+    Module.finrank K (peirceOneSubalgebra K hc) < Module.finrank K J := by
+  rw [← (peirceOneSubalgebra K hc).toSubmoduleEquiv.finrank_eq, toSubmodule_peirceOneSubalgebra]
+  exact finrank_peirceSpace_one_lt hne
+
+end Finrank
 
 section CommuteProj
 

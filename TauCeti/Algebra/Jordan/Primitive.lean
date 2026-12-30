@@ -20,6 +20,12 @@ A nonzero idempotent `c` whose Peirce `1`-space is the line through `c` is primi
 is then a scalar multiple `t • c` with `t² = t`, so it is `0` or `c`. This direction needs no
 Jordan identity: only commutativity, and scalars without zero divisors acting without torsion.
 
+When `2` is invertible, a nonzero idempotent `c` of a commutative Jordan algebra is primitive
+exactly when its Peirce subalgebra has only the idempotents `0` and `1`
+(`IsIdempotentElem.isPrimitiveIdempotent_iff_forall_peirceOneSubalgebra`), and an element of the
+Peirce subalgebra of any idempotent is primitive there exactly when it is primitive in `J`
+(`TauCeti.isPrimitiveIdempotent_coe_peirceOneSubalgebra_iff`).
+
 Conversely, in a finite-dimensional formally real Jordan algebra over a real closed field, the
 Peirce `1`-space of a primitive idempotent `c` is the line through `c`
 (`TauCeti.IsPrimitiveIdempotent.peirceSpace_one_eq_span`). The Peirce `1`-space is again a
@@ -60,6 +66,49 @@ theorem isPrimitiveIdempotent_of_peirceSpace_one_eq_span {R J : Type*} [CommRing
   · exact .inl (zero_smul R c)
   · exact .inr (one_smul R c)
 
+section Subalgebra
+
+variable {R J : Type*} [CommRing R] [Invertible (2 : R)] [NonUnitalNonAssocCommRing J]
+  [Module R J] [SMulCommClass R J J] [IsCommJordan J]
+
+/-- In a commutative Jordan algebra over a commutative ring `R` with `2` invertible, for any
+idempotent `c`, an element of `peirceOneSubalgebra R hc` is primitive there iff it is primitive
+in the ambient algebra. -/
+@[simp]
+theorem _root_.TauCeti.isPrimitiveIdempotent_coe_peirceOneSubalgebra_iff {c : J}
+    {hc : IsIdempotentElem c} {d : peirceOneSubalgebra R hc} :
+    IsPrimitiveIdempotent (d : J) ↔ IsPrimitiveIdempotent d := by
+  constructor
+  · intro hd
+    refine isPrimitiveIdempotent_of_eq_zero_or_eq (Subtype.ext hd.isIdempotentElem.eq)
+      (fun h ↦ hd.ne_zero (congrArg Subtype.val h)) fun q hq hdq _ ↦ ?_
+    exact (hd.eq_zero_or_eq (congrArg Subtype.val hq.eq) (congrArg Subtype.val hdq)
+      (congrArg Subtype.val ((mul_comm _ _).trans hdq))).imp Subtype.ext Subtype.ext
+  · intro hd
+    refine isPrimitiveIdempotent_of_eq_zero_or_eq (congrArg Subtype.val hd.isIdempotentElem.eq)
+      (fun h ↦ hd.ne_zero (Subtype.ext h)) fun q hq hdq _ ↦ ?_
+    have hcq : c * q = q :=
+      IsIdempotentElem.mul_eq_self_of_mul_eq_self
+        (congrArg Subtype.val hd.isIdempotentElem.eq) (isSMulRegular_two R J)
+        ((mem_peirceOneSubalgebra hc).mp d.property) hdq
+    exact (hd.eq_zero_or_eq (f := ⟨q, (mem_peirceOneSubalgebra hc).mpr hcq⟩)
+      (Subtype.ext hq.eq) (Subtype.ext hdq) (Subtype.ext ((mul_comm _ _).trans hdq))).imp
+      (congrArg Subtype.val) (congrArg Subtype.val)
+
+/-- In a commutative Jordan algebra over a commutative ring `R` with `2` invertible, a nonzero
+idempotent `c` is primitive iff the only idempotents of `peirceOneSubalgebra R hc` are `0` and
+`1`. -/
+theorem _root_.IsIdempotentElem.isPrimitiveIdempotent_iff_forall_peirceOneSubalgebra {c : J}
+    (hc : IsIdempotentElem c) (hc0 : c ≠ 0) :
+    IsPrimitiveIdempotent c ↔
+      ∀ d : peirceOneSubalgebra R hc, IsIdempotentElem d → d = 0 ∨ d = 1 := by
+  have : Nontrivial (peirceOneSubalgebra R hc) :=
+    ⟨1, 0, fun h ↦ hc0 ((coe_one_peirceOneSubalgebra hc).symm.trans (congrArg Subtype.val h))⟩
+  rw [← isPrimitiveIdempotent_one_iff, ← isPrimitiveIdempotent_coe_peirceOneSubalgebra_iff,
+    coe_one_peirceOneSubalgebra]
+
+end Subalgebra
+
 end Jordan
 
 open Jordan
@@ -73,11 +122,7 @@ theorem IsPrimitiveIdempotent.peirceSpace_one_eq_span (K : Type*) [Field K] [IsR
   have hci := hc.isIdempotentElem
   -- The Peirce subalgebra has unit `c`, so primitivity says it has no idempotents but `0`, `1`.
   have htop := span_singleton_one_eq_top_of_forall_isIdempotentElem K
-    (A := peirceOneSubalgebra K hci) fun f hf ↦ by
-      have hcf := (mem_peirceOneSubalgebra hci).mp f.property
-      have hf' : IsIdempotentElem (f : J) := congrArg Subtype.val hf.eq
-      exact (hc.eq_zero_or_eq hf' hcf ((mul_comm _ _).trans hcf)).imp Subtype.ext
-        fun h ↦ Subtype.ext (h.trans (coe_one_peirceOneSubalgebra hci).symm)
+    (hci.isPrimitiveIdempotent_iff_forall_peirceOneSubalgebra (R := K) hc.ne_zero |>.mp hc)
   refine le_antisymm (fun y hy ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
   · rw [← toSubmodule_peirceOneSubalgebra hci, NonUnitalSubalgebra.mem_toSubmodule] at hy
     obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp (htop.ge (Submodule.mem_top (x := ⟨y, hy⟩)))

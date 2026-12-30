@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import TauCeti.Algebra.Group.Subsemigroup.Defs
 public import TauCeti.Algebra.Regular.SMul
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
@@ -25,6 +26,9 @@ The commutation and annihilation laws at an idempotent,
 `mul_left_comm_of_mul_eq_self_of_mul_eq_zero`, are adapted from Bryan Ehrlich's
 euclidean-jordan (https://github.com/ehrlich-b/euclidean-jordan),
 `EuclideanJordan/PeirceMul.lean` at a83407e4.
+
+If `c * d = d` for an idempotent `d`, then `c * x = x` whenever `d * x = x`
+(`IsIdempotentElem.mul_eq_self_of_mul_eq_self`), so the elements fixed by `d` are fixed by `c`.
 
 The Jordan identity on a commutative magma restricts to any multiplicatively closed subset
 (`MulMemClass.instIsCommJordan`). In particular, a subsemiring inherits the identity even
@@ -85,6 +89,19 @@ theorem mul_eq_zero_of_mul_eq_self_of_mul_eq_zero {J : Type*} [NonUnitalNonAssoc
   have h₁ : c * (x * y) = x * y := by
     rw [mul_comm x y, mul_left_comm_of_mul_eq_self_or_zero h2 hc (Or.inr hy), hx, mul_comm y x]
   exact h₁.symm.trans h₀
+
+/-- An element `c` that fixes an idempotent `d` fixes every `x` that `d` fixes: `c - d` lies in the
+`0`-eigenspace of `d`, which annihilates `x`. Idempotence of `c` is not required. -/
+theorem _root_.IsIdempotentElem.mul_eq_self_of_mul_eq_self {J : Type*}
+    [NonUnitalNonAssocCommRing J] [IsCommJordan J] {c d x : J} (hd : IsIdempotentElem d)
+    (h2 : IsSMulRegular J (2 : ℕ)) (hcd : c * d = d) (hx : d * x = x) : c * x = x := by
+  have h0 : (c - d) * x = 0 := by
+    rw [mul_comm]
+    exact mul_eq_zero_of_mul_eq_self_of_mul_eq_zero h2 hd.eq hx
+      (hd.mul_sub_eq_zero_of_mul_eq_self ((mul_comm d c).trans hcd))
+  calc c * x = (d + (c - d)) * x := by rw [add_sub_cancel]
+    _ = d * x + (c - d) * x := add_mul d (c - d) x
+    _ = x := by rw [hx, h0, add_zero]
 
 /-- The multiplication operators of `1`- and `0`-eigenvectors at an idempotent commute. -/
 theorem mul_left_comm_of_mul_eq_self_of_mul_eq_zero {J : Type*} [NonUnitalNonAssocCommRing J]
