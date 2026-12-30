@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.MeasureTheory.MeasurableSpace.Iterate
 
 /-!
 # K-systems
@@ -92,7 +93,7 @@ theorem IsKSigmaAlgebra.measure_zero_or_one_of_measurableSet_iInf_comap {e : X �
     (hK : IsKSigmaAlgebra e μ K) (s : Set X)
     (hs : MeasurableSet[⨅ n : ℕ, K.comap (e^[n])] s) : μ s = 0 ∨ μ s = 1 := by
   have hle : (⨅ n : ℕ, K.comap (e^[n])) ≤ mX :=
-    (iInf_le _ 0).trans (by simpa [MeasurableSpace.comap_id] using hK.le)
+    (MeasurableSpace.iInf_comap_iterate_le e).trans hK.le
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · exact Or.inl rfl
   rcases hK.tail_trivial s hs with h | h

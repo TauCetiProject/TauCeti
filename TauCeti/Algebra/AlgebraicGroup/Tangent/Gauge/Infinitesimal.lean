@@ -189,6 +189,16 @@ theorem mapValue_tangentDeriv {C : Type*} [CommRing C] [Algebra R C] (f : B →�
   simp only [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
     algEquivSelf_tangentDeriv_apply, hf]
 
+/-- **Naturality of the derivative of tangent vectors** in the group: the differential of a
+homomorphism of affine monoids commutes with the derivative along `D`. -/
+@[simp]
+theorem derivationComp_tangentDeriv {H' : Type*} [CommRing H'] [Bialgebra R H'] (φ : H' →ₐc[R] H)
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    derivationComp φ (D.tangentDeriv x) = D.tangentDeriv (derivationComp φ x) := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective ?_
+  rw [algEquivSelf_derivationComp_apply, algEquivSelf_tangentDeriv_apply,
+    algEquivSelf_tangentDeriv_apply, algEquivSelf_derivationComp_apply]
+
 /-- The derivative of a tangent vector, read in the coefficient algebra, is the composite with
 `D`. -/
 theorem toConv_algEquivSelf_comp_tangentDeriv
@@ -345,6 +355,16 @@ theorem adConnection_smul (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (
     (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     D.adConnection A (b • x) = D b • x + b • D.adConnection A x := by
   rw [adConnection_apply, adConnection_apply, tangentDeriv_smul, lie_smul, smul_add, add_assoc]
+
+/-- **Naturality of the adjoint connection** in the group: the differential of a homomorphism of
+affine monoids intertwines the adjoint connections of `D + A` and of its image. -/
+@[simp]
+theorem derivationComp_adConnection {H' : Type*} [CommRing H'] [Bialgebra R H'] (φ : H' →ₐc[R] H)
+    (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    derivationComp φ (D.adConnection A x) =
+      D.adConnection (derivationComp φ A) (derivationComp φ x) := by
+  rw [adConnection_apply, adConnection_apply, ← derivationComp_tangentDeriv]
+  simp only [← derivationCompLieHom_apply, map_add, LieHom.map_lie]
 
 /-- The adjoint connection, read in the coefficient algebra, is
 `∇_ad x = x′ + A ⋆ x - x ⋆ A` in the convolution algebra. -/

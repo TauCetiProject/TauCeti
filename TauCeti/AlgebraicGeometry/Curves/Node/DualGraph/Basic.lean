@@ -159,6 +159,13 @@ theorem blowupComponent_over (v : irreducibleComponents (X.singularLocus K).blow
       (X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K) :=
   (rfl)
 
+/-- The morphism to a prestable curve `X` over a field `K` from a component of the blowup of `X`
+along its singular subscheme is a morphism over `K`. -/
+instance isOver_blowupComponent_ι_comp_blowupToBase
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).IsOver (Spec (.of K)) :=
+  ⟨by rw [Category.assoc, X.blowupComponent_over]⟩
+
 /-- A component of the blowup is an integral scheme: it is irreducible, and reduced as an open
 subscheme of a regular scheme. -/
 instance isIntegral_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
