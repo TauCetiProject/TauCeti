@@ -16,6 +16,10 @@ Composition in the homotopy category of a functor quasicategory can be expressed
 simplicial cylinder with parameter the two-simplex. Evaluation at a vertex sends a
 composite of transformations to the composite of their component edges in the homotopy
 category; in particular it sends an identity composite to an identity composite.
+
+At the level of transformations, two composable ones `H` and `J` are the initial and final
+sides of a square, that is, of a homotopy from the cylinder of `H` to the cylinder of `J`
+(`SSet.Homotopy.exists_square_of_composable`).
 -/
 
 public section
