@@ -105,8 +105,11 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- For `p₀ ≤ p`, the part of `f` where `‖f‖` exceeds `‖f‖_p` has `L^{p₀}` norm at most
 `‖f‖_p`. For `p = ∞` this part vanishes almost everywhere. -/
 theorem eLpNorm_indicator_eLpNorm_lt_enorm_le {f : α → E} {p₀ p : ℝ≥0∞}
-    (hf : AEStronglyMeasurable f μ) (h₀ : p₀ ≤ p) :
+    (h₀ : p₀ ≤ p) :
     eLpNorm ({x | eLpNorm f p μ < ‖f x‖ₑ}.indicator f) p₀ μ ≤ eLpNorm f p μ := by
+  rcases eq_or_ne (eLpNorm f p μ) ∞ with ht | ht
+  · exact le_top.trans_eq ht.symm
+  have hf : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top ht
   rcases eq_or_ne p ∞ with rfl | hp
   · -- `‖f‖ ≤ ‖f‖_∞` almost everywhere, so the restriction vanishes almost everywhere.
     have h0 : {x | eLpNorm f ∞ μ < ‖f x‖ₑ}.indicator f =ᵐ[μ] 0 := by
@@ -127,8 +130,6 @@ theorem eLpNorm_indicator_eLpNorm_lt_enorm_le {f : α → E} {p₀ p : ℝ≥0�
   · -- `f` vanishes almost everywhere, hence so does its restriction.
     refine (eLpNorm_indicator_le f hs₀).trans_eq ?_
     rw [eLpNorm_congr_ae ((eLpNorm_eq_zero_iff hp0).1 ht0), eLpNorm_zero, ht0]
-  rcases eq_or_ne t ∞ with ht | ht
-  · exact ht ▸ le_top
   have hp₀ : 0 < p₀.toReal := ENNReal.toReal_pos hp₀0 (ne_top_of_le_ne_top hp h₀)
   refine eLpNorm_le_of_rpow_le_rpow_mul hp0 hp hp₀0 (ne_top_of_le_ne_top hp h₀) hf hs ht0 ht
     fun x => ?_
@@ -142,10 +143,13 @@ theorem eLpNorm_indicator_eLpNorm_lt_enorm_le {f : α → E} {p₀ p : ℝ≥0�
 /-- For `p ≤ p₁`, the part of `f` where `‖f‖` is at most `‖f‖_p` has `L^{p₁}` norm at most
 `‖f‖_p`. -/
 theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0∞}
-    (hf : AEStronglyMeasurable f μ) (h₁ : p ≤ p₁) :
+    (h₁ : p ≤ p₁) :
     eLpNorm ({x | ‖f x‖ₑ ≤ eLpNorm f p μ}.indicator f) p₁ μ ≤ eLpNorm f p μ := by
   set t := eLpNorm f p μ
   set s := {x | ‖f x‖ₑ ≤ t}
+  rcases eq_or_ne t ∞ with ht | ht
+  · exact ht ▸ le_top
+  have hf : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top ht
   have hs₀ : NullMeasurableSet s μ := nullMeasurableSet_le hf.eNorm aemeasurable_const
   have hst (x : α) : ‖s.indicator f x‖ₑ ≤ t := by
     by_cases hx : x ∈ s
@@ -210,9 +214,8 @@ theorem MemLp.exists_add_ae_eq_of_le_of_le {f : α → E} {p₀ p p₁ : ℝ≥0
     ∃ g h : α → E, MemLp g p₀ μ ∧ eLpNorm g p₀ μ ≤ eLpNorm f p μ ∧
       MemLp h p₁ μ ∧ eLpNorm h p₁ μ ≤ eLpNorm f p μ ∧ g + h =ᵐ[μ] f := by
   -- Split `f` at the level `‖f‖_p`.
-  have hf' := hf.aestronglyMeasurable
-  have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le hf' h₀
-  have hh := eLpNorm_indicator_enorm_le_eLpNorm_le hf' h₁
+  have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le (f := f) (μ := μ) h₀
+  have hh := eLpNorm_indicator_enorm_le_eLpNorm_le (f := f) (μ := μ) h₁
   have hp₁ : p₁ ≠ 0 := (hp₀.bot_lt.trans_le (h₀.trans h₁)).ne'
   refine ⟨_, _, (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hg.trans_lt hf.eLpNorm_lt_top), hg,
     (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (hh.trans_lt hf.eLpNorm_lt_top), hh,

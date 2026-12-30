@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
+import Mathlib.Algebra.Module.Torsion.Field
+import TauCeti.CategoryTheory.Linear.Endomorphism
+
+/-!
+# Pivotal transposition of self-dualities
+
+A monoidal isomorphism from the identity to the double right dual makes
+`f ↦ j_X ≫ fᘁ` an involution on morphisms from an object to its right dual.
+This follows from naturality and the Freyd–Yetter identity
+`CategoryTheory.Iso.hom_app_rightDual_of_doubleRightDual`.
+When endomorphisms are scalars over a field and tensoring is linear in both
+variables, every isomorphism to the right dual is therefore symmetric or
+skew-symmetric under this transposition.
+-/
+
+public section
+
+open CategoryTheory TauCeti
+
+namespace CategoryTheory.Iso
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C] {X : C}
+
+/-- Transposing a morphism to the right dual twice recovers the morphism. -/
+@[simp]
+theorem pivotalTranspose_pivotalTranspose (j : 𝟭 C ≅ doubleRightDualFunctor C)
+    [NatTrans.IsMonoidal j.hom] (f : X ⟶ Xᘁ) :
+    j.hom.app X ≫ (j.hom.app X ≫ fᘁ)ᘁ = f := by
+  have hn := j.hom.naturality f
+  rw [Functor.id_map, doubleRightDualFunctor_map] at hn
+  -- The functor object agrees with the iterated right dual after unfolding.
+  erw [comp_rightAdjointMate, ← Category.assoc, ← hn, Category.assoc,
+    j.hom_app_rightDual_of_doubleRightDual]
+  erw [← comp_rightAdjointMate, j.hom_inv_id_app, rightAdjointMate_id, Category.comp_id]
+
+variable [Preadditive C] [MonoidalPreadditive C]
+
+/-- In a monoidally linear category over a field, a self-duality of an object with
+scalar endomorphisms is fixed or negated by pivotal transposition. -/
+theorem exists_sign_pivotalTranspose_of_surjective {k : Type*} [Field k] [Linear k C]
+    [MonoidalLinear k C] (j : 𝟭 C ≅ doubleRightDualFunctor C) [NatTrans.IsMonoidal j.hom]
+    (r : X ≅ Xᘁ) (hX : Function.Surjective (algebraMap k (End X))) :
+    ∃ s : ℤˣ, j.hom.app X ≫ r.homᘁ = (s : ℤ) • r.hom := by
+  obtain ⟨a, ha⟩ := r.exists_smul_hom_eq_of_surjective hX (j.hom.app X ≫ r.homᘁ)
+  by_cases hz : r.hom = 0
+  · exact ⟨1, by rw [← ha, hz, smul_zero, smul_zero]⟩
+  have hsq : a ^ 2 = 1 := by
+    apply smul_left_injective k hz
+    calc
+      (a ^ 2) • r.hom = j.hom.app X ≫ (a • r.hom)ᘁ := by
+        -- As above, matching the source of the mate unfolds the double dual functor.
+        erw [sq, mul_smul, rightAdjointMate_smul, Linear.comp_smul, ← ha]
+      _ = r.hom := by rw [ha]; exact j.pivotalTranspose_pivotalTranspose r.hom
+      _ = (1 : k) • r.hom := (one_smul _ _).symm
+  rcases sq_eq_one_iff.mp hsq with h | h
+  · exact ⟨1, by simp [← ha, h]⟩
+  · exact ⟨-1, by simp [← ha, h]⟩
+
+end CategoryTheory.Iso

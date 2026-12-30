@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.GroupTheory.FiniteAbelian.Hall.Ring
 import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
 import TauCeti.Combinatorics.Young.Partitions.Dominance
 import TauCeti.LinearAlgebra.Finsupp.Unitriangular
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Steinitz's theorem
@@ -17,7 +19,8 @@ import TauCeti.LinearAlgebra.Finsupp.Unitriangular
 Let `p` be a prime. The Hall algebra of finite abelian `p`-groups, the free abelian group
 `TauCeti.FinAbPGroupClass →₀ ℤ` on the partition classes with the Hall product
 `TauCeti.hallMul p`, is the polynomial ring over `ℤ` in the classes `u_{(1^r)}`, `r ≥ 1`, of the
-elementary abelian groups (Steinitz, Hall).
+elementary abelian groups (Steinitz, Hall). The theorem is stated for the coefficient functions and
+`TauCeti.hallMul p`, and as an isomorphism with the ring `TauCeti.PGroupHallAlgebra p`.
 
 ## Main definitions
 
@@ -26,6 +29,8 @@ elementary abelian groups (Steinitz, Hall).
   of `r`, starting from the unit `u_∅`.
 * `TauCeti.steinitzMap p`: the `ℤ`-linear map `ℤ[X_0, X_1, …] → (FinAbPGroupClass →₀ ℤ)` sending
   each monomial to its `monomialProduct`, so that `X_r ↦ u_{(1^{r+1})}`.
+* `TauCeti.PGroupHallAlgebra.mvPolynomialEquiv p`: for `p` prime, the isomorphism of rings
+  `ℤ[X_0, X_1, …] ≃ₐ[ℤ] PGroupHallAlgebra p` sending `X_r` to `u_{(1^{r+1})}`.
 
 ## Main results
 
@@ -33,6 +38,13 @@ elementary abelian groups (Steinitz, Hall).
   product.
 * `TauCeti.steinitzMap_bijective`: for `p` prime, `steinitzMap p` is bijective.
 * `TauCeti.steinitzMap_bijective_mul`: **Steinitz's theorem**, the conjunction of the two.
+* `TauCeti.PGroupHallAlgebra.algebraicIndependent_basis_columnClass` and
+  `TauCeti.PGroupHallAlgebra.adjoin_range_basis_columnClass`: the classes `u_{(1^r)}`, `r ≥ 1`, are
+  algebraically independent over `ℤ` and generate the Hall algebra as a ring.
+* `TauCeti.PGroupHallAlgebra.mvPolynomialEquiv_mem_homogeneousSubmodule_iff`: when `X_r` has weight
+  `r + 1`, the isomorphism matches the weighted homogeneous polynomials of weight `n` with the
+  combinations of classes of size `n`.
+* The Hall algebra is an integral domain and a unique factorization domain.
 
 ## Proof
 
@@ -60,9 +72,9 @@ monomials, is unitriangular for a well-founded ranking, hence bijective
 
 public section
 
-namespace TauCeti
-
 open Finsupp MvPolynomial
+
+namespace TauCeti
 
 open FinAbPGroupClass
 
@@ -211,5 +223,107 @@ theorem steinitzMap_bijective_mul {p : ℕ} (hp : p.Prime) :
   ⟨steinitzMap_bijective hp, steinitzMap_mul hp⟩
 
 end Bijectivity
+
+/-! ### The Hall algebra as a polynomial ring -/
+
+namespace PGroupHallAlgebra
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- The value of a polynomial at the classes `u_{(1^{r+1})}`, computed in the ring
+`TauCeti.PGroupHallAlgebra p`, has the coefficients given by Steinitz's map. -/
+private theorem repr_aeval_columnClass (f : MvPolynomial ℕ ℤ) :
+    (basis p).repr (aeval (fun r ↦ basis p (columnClass (r + 1))) f) = steinitzMap p f := by
+  have hp : p.Prime := Fact.out
+  induction f using MvPolynomial.induction_on with
+  | C a => rw [C_eq_smul_one, map_smul, map_smul, map_smul, map_one, repr_one, steinitzMap_one]
+  | add f g hf hg => rw [map_add, map_add, map_add, hf, hg]
+  | mul_X f r hf =>
+    rw [map_mul, repr_mul, hf, aeval_X, Module.Basis.repr_self, steinitzMap_mul hp,
+      steinitzMap_X hp.one_lt]
+
+/-- Evaluation of polynomials at the classes `u_{(1^{r+1})}` is bijective. -/
+private theorem bijective_aeval_columnClass :
+    Function.Bijective (aeval (R := ℤ) fun r ↦ basis p (columnClass (r + 1))) := by
+  refine ((basis p).repr.bijective.of_comp_iff' _).1 ?_
+  convert steinitzMap_bijective (Fact.out : p.Prime) using 1
+  exact funext repr_aeval_columnClass
+
+/-- **Steinitz's theorem**, as an isomorphism of rings: for `p` prime, the Hall algebra of finite
+abelian `p`-groups is the polynomial ring `ℤ[X_0, X_1, …]`, the variable `X_r` corresponding to the
+class `u_{(1^{r+1})}` of the elementary abelian group of rank `r + 1`. -/
+noncomputable def mvPolynomialEquiv (p : ℕ) [Fact p.Prime] :
+    MvPolynomial ℕ ℤ ≃ₐ[ℤ] PGroupHallAlgebra p :=
+  AlgEquiv.ofBijective (aeval fun r ↦ basis p (columnClass (r + 1))) bijective_aeval_columnClass
+
+/-- The isomorphism `ℤ[X_0, X_1, …] ≃ₐ[ℤ] PGroupHallAlgebra p` is evaluation at the classes
+`u_{(1^{r+1})}`. -/
+theorem mvPolynomialEquiv_apply (f : MvPolynomial ℕ ℤ) :
+    mvPolynomialEquiv p f = aeval (fun r ↦ basis p (columnClass (r + 1))) f :=
+  (rfl)
+
+/-- The isomorphism `ℤ[X_0, X_1, …] ≃ₐ[ℤ] PGroupHallAlgebra p` sends `X_r` to `u_{(1^{r+1})}`. -/
+@[simp]
+theorem mvPolynomialEquiv_X (r : ℕ) :
+    mvPolynomialEquiv p (X r) = basis p (columnClass (r + 1)) := by
+  rw [mvPolynomialEquiv_apply, aeval_X]
+
+/-- The inverse isomorphism sends `u_{(1^{r+1})}` to `X_r`. -/
+@[simp]
+theorem mvPolynomialEquiv_symm_basis_columnClass (r : ℕ) :
+    (mvPolynomialEquiv p).symm (basis p (columnClass (r + 1))) = X r := by
+  rw [AlgEquiv.symm_apply_eq, mvPolynomialEquiv_X]
+
+/-- The coefficients of the element of the Hall algebra corresponding to a polynomial are given by
+Steinitz's map. -/
+@[simp]
+theorem repr_mvPolynomialEquiv (f : MvPolynomial ℕ ℤ) :
+    (basis p).repr (mvPolynomialEquiv p f) = steinitzMap p f := by
+  rw [mvPolynomialEquiv_apply, repr_aeval_columnClass]
+
+/-- The classes `u_{(1^r)}`, `r ≥ 1`, of the elementary abelian groups are algebraically independent
+over `ℤ` in the Hall algebra. -/
+theorem algebraicIndependent_basis_columnClass (p : ℕ) [Fact p.Prime] :
+    AlgebraicIndependent ℤ fun r ↦ basis p (columnClass (r + 1)) :=
+  algebraicIndependent_iff_injective_aeval.2 bijective_aeval_columnClass.injective
+
+/-- The classes `u_{(1^r)}`, `r ≥ 1`, of the elementary abelian groups generate the Hall algebra as
+a ring. -/
+theorem adjoin_range_basis_columnClass (p : ℕ) [Fact p.Prime] :
+    Algebra.adjoin ℤ (Set.range fun r ↦ basis p (columnClass (r + 1))) = ⊤ := by
+  rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top]
+  exact bijective_aeval_columnClass.surjective
+
+/-- A ring homomorphism out of the Hall algebra is determined by its values on the classes
+`u_{(1^r)}`, `r ≥ 1`, of the elementary abelian groups. -/
+@[ext]
+theorem ringHom_ext {R : Type*} [Semiring R] {φ ψ : PGroupHallAlgebra p →+* R}
+    (h : ∀ r, φ (basis p (columnClass (r + 1))) = ψ (basis p (columnClass (r + 1)))) : φ = ψ := by
+  refine (RingHom.cancel_right (f := (mvPolynomialEquiv p : MvPolynomial ℕ ℤ →+* _))
+    (mvPolynomialEquiv p).surjective).1 (ringHom_ext' (Subsingleton.elim _ _) fun r ↦ ?_)
+  simpa using h r
+
+/-- The Hall algebra of finite abelian `p`-groups is an integral domain. -/
+instance : IsDomain (PGroupHallAlgebra p) :=
+  (mvPolynomialEquiv p).symm.toMulEquiv.isDomain
+
+/-- The Hall algebra of finite abelian `p`-groups is a unique factorization domain. -/
+instance : UniqueFactorizationMonoid (PGroupHallAlgebra p) :=
+  (mvPolynomialEquiv p).toMulEquiv.uniqueFactorizationMonoid inferInstance
+
+/-- **Steinitz's theorem, graded**: give the variable `X_r` the weight `r + 1`. Then an element of
+the Hall algebra is a combination of classes of size `n` exactly when the corresponding polynomial
+is weighted homogeneous of weight `n`. -/
+@[simp]
+theorem mvPolynomialEquiv_mem_homogeneousSubmodule_iff {f : MvPolynomial ℕ ℤ} {n : ℕ} :
+    mvPolynomialEquiv p f ∈ homogeneousSubmodule p n ↔
+      f.IsWeightedHomogeneous (fun r ↦ r + 1) n := by
+  have hX (r : ℕ) : basis p (columnClass (r + 1)) ∈ homogeneousSubmodule p (r + 1) := by
+    simpa using basis_mem_homogeneousSubmodule p (columnClass (r + 1))
+  rw [mvPolynomialEquiv_apply]
+  exact ⟨isWeightedHomogeneous_of_aeval_mem (homogeneousSubmodule p) hX
+    bijective_aeval_columnClass.injective, fun h ↦ h.aeval_mem hX⟩
+
+end PGroupHallAlgebra
 
 end TauCeti

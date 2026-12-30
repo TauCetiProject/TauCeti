@@ -52,6 +52,8 @@ skew-adjoint everywhere without changing that value.
 ## Main declarations
 
 * `TauCeti.SmoothTwoForm.flat`: the flat map `v ↦ σ(v, ·)` at a point.
+* `TauCeti.SmoothTwoForm.Tames.flat_toEndomorphism_apply_neg`: if `σ` tames `J`, then `σ(J u, u)` is
+  negative for `u ≠ 0`.
 * `TauCeti.SmoothTwoForm.interior_apply_eq_ofSubsingleton_flat`: the interior product `ι_X σ` is
   the flat map applied to `X`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.interior_injective`: for a nondegenerate form,
@@ -63,6 +65,8 @@ skew-adjoint everywhere without changing that value.
 * `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flatL` and
   `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flat`: the flat maps of a smooth family of
   two-forms along a map depend smoothly on the parameter.
+* `TauCeti.SmoothTwoForm.mem_ker_bilinFormAt_iff_flat_eq_zero`: the null vectors of a two-form at a
+  point are the vectors killed by its flat map.
 * `TauCeti.SmoothTwoForm.isNondegenerate_iff_isInvertible_flat`,
   `TauCeti.SmoothTwoForm.isInvertible_flat_iff`: nondegeneracy is invertibility of the flat maps,
   globally and at each point, in finite dimensions.
@@ -130,6 +134,13 @@ theorem flat_apply (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
 theorem flat_apply_swap (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
     σ.flat x v w = -σ.flat x w v := by
   simpa only [flat_apply] using SmoothBundleForm.eval₂_swap σ x v w
+
+/-- If `σ` tames `J`, then `σ(J u, u)` is negative for `u ≠ 0`. -/
+theorem Tames.flat_toEndomorphism_apply_neg {σ : SmoothTwoForm I M}
+    {J : SmoothAlmostComplexStructure I M} (h : σ.Tames J) {x : M} {u : TangentSpace I x}
+    (hu : u ≠ 0) : σ.flat x (J.toEndomorphism x u) u < 0 := by
+  rw [σ.flat_apply_swap, neg_lt_zero, σ.flat_apply]
+  exact tames_iff.mp h x u hu
 
 /-- The interior product `ι_X σ` at a point is the flat map applied to `X`, read as a one-form. -/
 theorem interior_apply_eq_ofSubsingleton_flat (σ : SmoothTwoForm I M)
@@ -221,6 +232,11 @@ theorem toBilinForm_flat (σ : SmoothTwoForm I M) (x : M) :
     (σ.flat x).toBilinForm = σ.bilinFormAt x := by
   ext v w
   simp
+
+/-- A tangent vector is a null vector of a two-form exactly when the flat map kills it. -/
+theorem mem_ker_bilinFormAt_iff_flat_eq_zero {x : M} {v : TangentSpace I x} :
+    v ∈ LinearMap.ker (σ.bilinFormAt x) ↔ σ.flat x v = 0 := by
+  simp [LinearMap.ext_iff, ContinuousLinearMap.ext_iff]
 
 /-! ### Pulling a two-form back to a vector bundle -/
 

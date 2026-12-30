@@ -21,6 +21,7 @@ composes `totalExtComparison φ β α (DirectSum.of _ q x)` with `(DirectSum.of 
 
 * `weightedExtComparison_apply`, `weightedExtComparison_eq_of`: unfolding and degree-`(q + h • d)`
   homogeneity.
+* `weightedExtComparison_extComparison`: composition with a comparison map.
 * `mk₀_comp_weightedExtComparison`: source naturality.
 * `weightedExtComparison_scale_of_totalExtComparison_eq`, `weightedExtComparison_scale`,
   `weightedExtComparison_scale_whiskerRight`, `weightedExtComparison_comp_mk₀`: general weight-`h`
@@ -77,6 +78,16 @@ theorem weightedExtComparison_eq_of (α : N' ⟶ φ ⋙ N) (h q : ℕ) (x : Ext.
           ((GradedMonoid.GMonoid.gnpow h κ).comp (Ext.mk₀ π) rfl) (by rw [add_zero])) := by
   rw [weightedExtComparison_apply, totalExtComparison_of, TotalExt.comp_of_pow_of,
     TotalExt.comp_of_of _ _ (by rw [add_zero])]
+
+/-- Weighted Ext comparison maps compose with comparison maps: the weighted comparison along `φ` of
+the comparison image of `x` along `χ` is the weighted comparison of `x` along `φ ⋙ χ`. -/
+theorem weightedExtComparison_extComparison {B : Type u''} [Category.{v''} B]
+    [HasExt.{t''} (B ⥤ AddCommGrpCat.{w})] {F₀ N₀ : B ⥤ AddCommGrpCat.{w}} (χ : C ⥤ B)
+    (β₀ : χ ⋙ F₀ ⟶ F) (α₀ : N ⟶ χ ⋙ N₀) (α : N' ⟶ φ ⋙ N) (h q : ℕ) (x : Ext.{t''} N₀ F₀ q) :
+    weightedExtComparison φ β κ π α h q (extComparison χ β₀ α₀ q x) =
+      weightedExtComparison (φ ⋙ χ) (φ.whiskerLeft β₀ ≫ β) κ π (α ≫ φ.whiskerLeft α₀) h q x := by
+  rw [weightedExtComparison_apply, weightedExtComparison_apply, ← totalExtComparison_of,
+    totalExtComparison_totalExtComparison]
 
 /-- Weighted Ext comparison maps are natural in the source. -/
 theorem mk₀_comp_weightedExtComparison {a' : M' ⟶ N'} {a : N' ⟶ φ ⋙ N} {γ : M ⟶ N}

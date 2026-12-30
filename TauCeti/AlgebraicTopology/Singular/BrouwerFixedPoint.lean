@@ -272,56 +272,21 @@ private theorem hyperplaneReflectionAlong_mem_closedBall_inter (hv : ℓ v = 1) 
     _ = (1 + 4 * ‖ℓ‖ * ‖v‖) * ‖y - x₀‖ := by ring
     _ ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * r := by gcongr; exact mem_closedBall_iff_norm.mp hy
 
-/-- The extension of `h` from the closed half-space `{y | c ≤ ℓ y}` across the hyperplane `ℓ = c`,
-by conjugation with the reflection `TauCeti.hyperplaneReflectionAlong ℓ v c`. -/
-private noncomputable def reflectedExtension (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (h : E → E) (y : E) :
-    E :=
-  if c ≤ ℓ y then h y
-  else hyperplaneReflectionAlong ℓ v c (h (hyperplaneReflectionAlong ℓ v c y))
-
-private theorem reflectedExtension_of_le {h : E → E} {y : E} (hy : c ≤ ℓ y) :
-    reflectedExtension ℓ v c h y = h y := by
-  simp only [reflectedExtension, hy, ↓reduceIte]
-
-/-- Below the hyperplane `ℓ = c`, and on it when `h` keeps it, the reflected extension of `h` is
-the conjugate of `h` by the reflection. -/
-private theorem reflectedExtension_of_le' {h : E → E} {y : E} (hy : ℓ y ≤ c)
-    (hbd : ℓ y = c → ℓ (h y) = c) :
-    reflectedExtension ℓ v c h y =
-      hyperplaneReflectionAlong ℓ v c (h (hyperplaneReflectionAlong ℓ v c y)) := by
-  by_cases hc : c ≤ ℓ y
-  · have hyc : ℓ y = c := le_antisymm hy hc
-    rw [reflectedExtension_of_le hc, hyperplaneReflectionAlong_of_eq hyc,
-      hyperplaneReflectionAlong_of_eq (hbd hyc)]
-  · simp only [reflectedExtension, hc, ↓reduceIte]
-
 /-- Let `h` be continuous on `D = closedBall x₀ (κ * r) ∩ S` and keep the hyperplane `ℓ = c`, where
 `S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its reflected extension is
 continuous on `closedBall x₀ r`. -/
-private theorem continuousOn_reflectedExtension (hv : ℓ v = 1) {x₀ : E} (hx₀ : c ≤ ℓ x₀)
-    {h : E → E} {r : ℝ} (hr : 0 ≤ r)
+private theorem continuousOn_reflectedExtension_closedBall (hv : ℓ v = 1) {x₀ : E}
+    (hx₀ : c ≤ ℓ x₀) {h : E → E} {r : ℝ} (hr : 0 ≤ r)
     (hh : ContinuousOn h (closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}))
     (hbd : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r), ℓ z = c → ℓ (h z) = c) :
-    ContinuousOn (reflectedExtension ℓ v c h) (closedBall x₀ r) := by
+    ContinuousOn (reflectedExtension ℓ v c ℓ v c h) (closedBall x₀ r) := by
   have hball : closedBall x₀ r ⊆ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) :=
     closedBall_subset_closedBall (le_mul_of_one_le_left hr (by
       have : 0 ≤ 4 * ‖ℓ‖ * ‖v‖ := by positivity
       linarith))
-  have hsplit : closedBall x₀ r =
-      (closedBall x₀ r ∩ {y | c ≤ ℓ y}) ∪ (closedBall x₀ r ∩ {y | ℓ y ≤ c}) := by
-    rw [← inter_union_distrib_left]
-    exact (inter_eq_left.mpr fun y _ => le_total c (ℓ y)).symm
-  rw [hsplit]
-  refine ContinuousOn.union_of_isClosed ?_ ?_
-    (isClosed_closedBall.inter (isClosed_le continuous_const ℓ.continuous))
-    (isClosed_closedBall.inter (isClosed_le ℓ.continuous continuous_const))
-  · exact (hh.mono (inter_subset_inter_left _ hball)).congr fun y hy =>
-      reflectedExtension_of_le hy.2
-  · exact (continuous_hyperplaneReflectionAlong.comp_continuousOn (hh.comp
-      continuous_hyperplaneReflectionAlong.continuousOn
-      fun y (hy : y ∈ closedBall x₀ r ∩ {y | ℓ y ≤ c}) =>
-        hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hy.1 hy.2)).congr
-      fun y hy => reflectedExtension_of_le' hy.2 (hbd y (hball hy.1))
+  exact continuousOn_reflectedExtension hh (fun z hz hzc => ⟨hball hz, hzc⟩)
+    (fun z hz hzc => hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hz hzc)
+    fun z hz => hbd z hz.1
 
 /-- Let `h` move no point of `D = closedBall x₀ (κ * r) ∩ S` by more than `ε ≥ 0`, where
 `S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its reflected extension moves
@@ -330,7 +295,7 @@ private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : 
     {h : E → E} {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 ≤ ε)
     (hdist : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}, dist (h z) z ≤ ε)
     {y : E} (hy : y ∈ closedBall x₀ r) :
-    dist (reflectedExtension ℓ v c h y) y ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * ε := by
+    dist (reflectedExtension ℓ v c ℓ v c h y) y ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * ε := by
   have ha : 0 ≤ 4 * ‖ℓ‖ * ‖v‖ := by positivity
   have hball : closedBall x₀ r ⊆ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) :=
     closedBall_subset_closedBall (le_mul_of_one_le_left hr (by linarith))
@@ -342,7 +307,7 @@ private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : 
       (h (hyperplaneReflectionAlong ℓ v c y)) (hyperplaneReflectionAlong ℓ v c y)
     rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv, ← dist_eq_norm,
       ← dist_eq_norm] at hlip
-    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc]
+    rw [reflectedExtension_of_not_le hc]
     refine hlip.trans ?_
     refine (mul_le_mul_of_nonneg_left (hdist _ (hyperplaneReflectionAlong_mem_closedBall_inter hv
       hx₀ hy (le_of_not_ge hc))) (by positivity)).trans
@@ -373,7 +338,7 @@ theorem _root_.ContinuousOn.surjOn_closedBall_inter_setOf_le_of_dist_le [FiniteD
   -- Brouwer's theorem applies to the extension of `h` across the hyperplane by conjugation with
   -- the reflection.
   obtain ⟨y, hy, hpy⟩ :=
-    (continuousOn_reflectedExtension hv hx₀ hr hh hbd).surjOn_closedBall_of_dist_le hκε
+    (continuousOn_reflectedExtension_closedBall hv hx₀ hr hh hbd).surjOn_closedBall_of_dist_le hκε
       (fun y hy => dist_reflectedExtension_le hv hx₀ hr hε hdist hy) hp
   have hyD (hyc : ℓ y ≤ c) := hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hy hyc
   by_cases hc : c ≤ ℓ y
@@ -383,7 +348,7 @@ theorem _root_.ContinuousOn.surjOn_closedBall_inter_setOf_le_of_dist_le [FiniteD
     nlinarith
   · -- Below the hyperplane, `p` is the reflection of a point of `S`, so it lies on the
     -- hyperplane, where the reflection is the identity.
-    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc] at hpy
+    rw [reflectedExtension_of_not_le hc] at hpy
     have hpc : ℓ (h (hyperplaneReflectionAlong ℓ v c y)) = c := by
       have : ℓ p = 2 * c - ℓ (h (hyperplaneReflectionAlong ℓ v c y)) := by
         rw [← hpy, apply_hyperplaneReflectionAlong hv]

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.Lattice.Map
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.Lattice.Fiber
 
 /-!
 # A sheaf with a free action as the limit of its quotients by subgroups
@@ -81,54 +80,6 @@ lemma IsLatticeLimit.mono {r' : ι → ι → Prop} {X : MulActionSheaf G} (h : 
     (hr : ∀ j j', r j j' → r' j j') : IsLatticeLimit i r' X :=
   fun U L hL ↦ h U L fun j j' hj ↦ hL j j' (hr j j' hj)
 
-/-- For a free action of `G`, the lattice in the trivial torsor whose sections are the `g` with
-`g • p ∈ L`, for a lattice `L` and a section `p` which locally has a translate in `L`. -/
-private def Lattice.sdiv {K : Sheaf J GrpCat.{w}} {i : K ⟶ G} {X : MulActionSheaf G}
-    [∀ U, IsCancelSMul (G.obj.obj U) (X.sheaf.obj.obj U)] {U : C} (L : Lattice i X U)
-    (p : X.sheaf.obj.obj (op U))
-    (hp : ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ g : G.obj.obj (op V), g • X.sheaf.obj.map f.op p ∈ L.carrier f) :
-    Lattice i ((Torsor.toMulActionSheaf G).obj (Torsor.trivial G)) U where
-  -- The sections of `Torsor.trivial G` are, by its exposed definition, those of `G`, and the
-  -- binders `g` below read them in this way. The restrictions and the action are rewritten with
-  -- `Torsor.trivial_sheaf_obj_map_apply` and `Torsor.trivial_smul`.
-  carrier V f := {g : G.obj.obj (op V) | g • X.sheaf.obj.map f.op p ∈ L.carrier f}
-  map_mem := by
-    intro V W f a (g : G.obj.obj (op V)) hg
-    have h : G.obj.map a.op g • X.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) := by
-      simpa [X.map_smul] using L.map_mem f a hg
-    exact Set.mem_of_eq_of_mem (Torsor.trivial_sheaf_obj_map_apply a.op g) h
-  smul_mem := by
-    intro V f k (g : G.obj.obj (op V)) hg
-    have h : (i.hom.app (op V) k * g) • X.sheaf.obj.map f.op p ∈ L.carrier f := by
-      rw [mul_smul]
-      exact L.smul_mem f k hg
-    exact Set.mem_of_eq_of_mem (Torsor.trivial_smul _ g) h
-  exists_smul_eq := by
-    intro V f (g : G.obj.obj (op V)) (g' : G.obj.obj (op V)) hg hg'
-    obtain ⟨k, hk⟩ := L.exists_smul_eq f hg hg'
-    exact ⟨k, (Torsor.trivial_smul _ g).trans
-      (IsCancelSMul.right_cancel (_ : G.obj.obj (op V)) g' (X.sheaf.obj.map f.op p)
-        ((mul_smul _ _ _).trans hk))⟩
-  exists_mem_nonempty := hp
-  mem_of_locally := by
-    intro V f (g : G.obj.obj (op V)) S hS h
-    refine L.mem_of_locally f hS fun W a ha ↦ ?_
-    have h' : G.obj.map a.op g • X.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) :=
-      Set.mem_of_eq_of_mem (congrArg (fun b : G.obj.obj (op W) ↦ b • X.sheaf.obj.map (a ≫ f).op p)
-        (Torsor.trivial_sheaf_obj_map_apply a.op g).symm) (h a ha)
-    simpa [X.map_smul] using h'
-
-/-- A section `g` of `G` belongs to `L.sdiv p hp` if and only if `g • p` belongs to `L`. -/
-private lemma Lattice.mem_sdiv_carrier_iff {K : Sheaf J GrpCat.{w}} {i : K ⟶ G}
-    {X : MulActionSheaf G} [∀ U, IsCancelSMul (G.obj.obj U) (X.sheaf.obj.obj U)] {U : C}
-    {L : Lattice i X U} {p : X.sheaf.obj.obj (op U)}
-    {hp : ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ g : G.obj.obj (op V), g • X.sheaf.obj.map f.op p ∈ L.carrier f}
-    {V : C} {f : V ⟶ U} {g : G.obj.obj (op V)} :
-    g ∈ (L.sdiv p hp).carrier f ↔ g • X.sheaf.obj.map f.op p ∈ L.carrier f :=
-  .rfl
-
 /-- **Reduction to the trivial torsor.** Let the levels be nonempty and codirected for `r`. If
 compatible families of lattices in the trivial `G`-torsor come from unique sections, then so do
 those in every sheaf of sets `X` with a free action of `G`. -/
@@ -143,7 +94,9 @@ theorem IsLatticeLimit.of_trivial [Nonempty ι] (hr : ∀ j j', ∃ k, r k j ∧
   have key ⦃V : C⦄ (f : V ⟶ U) {p : X.sheaf.obj.obj (op V)} (hp : p ∈ (L j₀).carrier f) :
       ∃! g : G.obj.obj (op V), ∀ j, g • p ∈ (L j).carrier f := by
     have hloc (j : ι) : ∃ S ∈ J V, ∀ ⦃W : C⦄ (a : W ⟶ V), S a →
-        ∃ g : G.obj.obj (op W), g • X.sheaf.obj.map a.op p ∈ ((L j).restrict f).carrier a := by
+        ∃ g : G.obj.obj (op W),
+          (𝟙 G : G ⟶ G).hom.app (op W) g • X.sheaf.obj.map a.op p ∈
+            ((L j).restrict f).carrier a := by
       obtain ⟨k, hkj, hk₀⟩ := hr j j₀
       obtain ⟨S, hS, hne⟩ := ((L k).restrict f).exists_mem_nonempty
       simp only [Lattice.restrict_carrier] at hne ⊢
@@ -152,7 +105,8 @@ theorem IsLatticeLimit.of_trivial [Nonempty ι] (hr : ∀ j j', ∃ k, r k j ∧
       obtain ⟨g, rfl⟩ := (L j₀).exists_smul_eq (a ≫ f) ((L j₀).map_mem f a hp) (hL k j₀ hk₀ _ hq)
       exact ⟨_, hL k j hkj _ hq⟩
     have hmem (g : G.obj.obj (op V)) (j : ι) :
-        g ∈ (((L j).restrict f).sdiv p (hloc j)).carrier (𝟙 V) ↔ g • p ∈ (L j).carrier f :=
+        g ∈ (((L j).restrict f).sdiv (Category.comp_id (i j)) p (hloc j)).carrier (𝟙 V) ↔
+          g • p ∈ (L j).carrier f :=
       Lattice.mem_sdiv_carrier_iff.trans (by simp)
     refine (existsUnique_congr fun g ↦ forall_congr' (hmem g)).1 <| hG V _
       fun j j' hj W a g hg ↦ Lattice.mem_sdiv_carrier_iff.2 ?_

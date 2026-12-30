@@ -103,16 +103,11 @@ private theorem exists_isTotallyPositive_sub_mem_span {q : ℕ} (hq : q ≠ 0) {
     linear_combination hd - (q : A) * ht
   refine ⟨_, a', mul_ne_zero h𝔟 hq𝔣, mul_le_right, mul_le_left, ha'0, hpos,
     IsCoprime.mul_right ?_ ?_, ha'q, ha'b⟩
-  · -- An inverse of `a` modulo `b` is represented in `𝓞 K`.
-    obtain ⟨u, w, huw⟩ := hab
-    obtain ⟨y, hy⟩ := hrep hb0 u
+  · refine Ring.HasFiniteQuotients.isCoprime_under_of_isCoprime_map A M (by simpa using hb0) ?_
     obtain ⟨r, hr⟩ := mem_span_singleton'.mp ha'b
-    obtain ⟨s, hs⟩ := mem_span_singleton'.mp hy
-    refine isCoprime_iff_exists.mpr ⟨a' * y, mul_mem_right _ _ (mem_span_singleton_self a'),
-      1 - a' * y, mem_comap.mpr (mem_span_singleton'.mpr
-        ⟨w - r * algebraMap (𝓞 K) A y - a * s, ?_⟩), by ring⟩
-    rw [map_sub, map_mul, map_one]
-    linear_combination huw - algebraMap (𝓞 K) A y * hr - a * hs
+    rw [Ideal.map_span, Set.image_singleton, isCoprime_span_singleton_iff]
+    convert hab.add_mul_right_left r using 1
+    linear_combination -hr
   · exact (isCoprime_iff_exists.mpr ⟨a', mem_span_singleton_self a', 1 - a',
       neg_sub a' 1 ▸ neg_mem ha'q, by ring⟩)
 

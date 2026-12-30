@@ -375,6 +375,17 @@ theorem trajectory_zero_of_flightTime_pos {q : ℂ × Circle} (h : 0 < T.flightT
     T.trajectory q 0 = q := by
   simpa using trajectory_of_mem_Ico_flightTime (T := T) (q := q) ⟨le_rfl, h⟩
 
+/-- At a time `t < 0` no reflection is counted, so the trajectory is the straight line through the
+initial state. -/
+theorem trajectory_of_neg (q : ℂ × Circle) {t : ℝ} (ht : t < 0) :
+    T.trajectory q t = (q.1 + t * (q.2 : ℂ), q.2) := by
+  have h : T.reflectionCount q t = 0 := by
+    have h0 : {n | T.collisionTime q n ≤ t} = ∅ :=
+      eq_empty_of_forall_notMem fun n hn => (ht.trans_le (collisionTime_nonneg q n)).not_ge hn
+    rw [reflectionCount_def, h0, sSup_empty, Nat.bot_eq_zero]
+  rw [trajectory_def, h]
+  simp
+
 /-- At a time `t ≥ 0`, the reflections counted by `TauCeti.PolygonalTable.reflectionCount` have
 all happened by the time `t`. -/
 theorem collisionTime_reflectionCount_le (q : ℂ × Circle) {t : ℝ} (ht : 0 ≤ t) :

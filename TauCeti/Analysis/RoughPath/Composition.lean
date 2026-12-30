@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Remainder
-public import TauCeti.Analysis.RoughPath.RoughIntegral
+public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
 
 /-!
 # Composition of controlled paths with smooth functions

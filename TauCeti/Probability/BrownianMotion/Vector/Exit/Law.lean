@@ -10,11 +10,11 @@ import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Measure.Prod.NullMeasurable
 import TauCeti.Probability.BrownianMotion.Vector.Law
 import TauCeti.Probability.BrownianMotion.Vector.StrongFeller
+import TauCeti.Probability.BrownianMotion.Vector.Version
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Exit
-import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.Version
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Exit laws of Brownian motion near a regular boundary point
@@ -83,9 +83,7 @@ theorem IsBrownian.continuous_measureReal_forall_mem_Icc (hW : IsBrownian W P)
   · simpa [Icc_eq_empty hts.not_ge] using continuous_const
   -- `V` is a version of `W` with all paths continuous, and `Y` is its path after time `s`,
   -- recentred to start at zero.
-  obtain ⟨V, hVm, hVc, hVW⟩ := exists_stronglyMeasurable_continuous_indist
-    (fun t ↦ (hW.aemeasurable t).aestronglyMeasurable) hW.ae_continuous
-  have hV : IsPreBrownian V P := hW.toIsPreBrownian.congr_indist hVW.symm
+  obtain ⟨V, hVm, hVc, -, hV, hVW⟩ := hW.exists_stronglyMeasurable_continuous_indist
   let Y : Ω → {w : ℝ≥0 → E // Continuous w} := fun ω ↦
     ⟨fun r ↦ V (s + r) ω - V s ω, ((hVc ω).comp (continuous_const_add s)).sub continuous_const⟩
   have hY : Measurable Y := (Measurable.of_eval fun r ↦

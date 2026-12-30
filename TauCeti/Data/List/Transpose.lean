@@ -19,8 +19,9 @@ being skipped (`List.getD_transpose`). This file contains its first properties.
 
 When the row lengths weakly decrease, as in the rows of a tableau, no row is skipped before one that
 has an entry in column `j`. So the entry in row `j` and column `i` of the transpose is the one in
-row `i` and column `j` (`List.getElem?_getD_transpose`), and transposing twice gives back the rows,
-if none of them is empty (`List.transpose_transpose`).
+row `i` and column `j` (`List.getElem?_getD_transpose`), which determines the row lengths of the
+transpose (`List.lt_length_getD_transpose_iff`), and transposing twice gives back the rows, if none
+of them is empty (`List.transpose_transpose`).
 
 ## References
 
@@ -198,6 +199,14 @@ theorem getElem?_getD_transpose {L : List (List α)} (h : (L.map length).SortedG
       cases i with
       | zero => simp [hlj, hnil]
       | succ i => simpa [hnil] using ih hL.sortedGE i
+
+/-- **The row lengths of the transpose** of rows of weakly decreasing lengths: row `j` of the
+transpose is longer than `i` exactly when row `i` of the given rows is longer than `j`. Rows beyond
+the last one are read as empty. -/
+theorem lt_length_getD_transpose_iff {L : List (List α)} (h : (L.map length).SortedGE) {i j : ℕ} :
+    i < (L.transpose.getD j []).length ↔ j < (L.getD i []).length := by
+  rw [← not_le, ← not_le, ← getElem?_eq_none_iff, ← getElem?_eq_none_iff,
+    getElem?_getD_transpose h]
 
 /-- **Transposing twice** gives back a list of nonempty rows of weakly decreasing lengths. -/
 @[simp]

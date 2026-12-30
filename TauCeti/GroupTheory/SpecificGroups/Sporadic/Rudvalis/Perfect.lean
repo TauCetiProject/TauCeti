@@ -68,7 +68,9 @@ namespace Ru
 the `58` rows of `70` points of `finProdFinEquiv`. -/
 private theorem b_mul_a_mul_b_pow_two_pow_apply : ∀ (i : Fin 58) (j : Fin 70),
     ((b * (a * b) ^ 2) ^ 29) (finProdFinEquiv (i, j)) = finProdFinEquiv (i, j) := by
-  decide +kernel
+  -- One kernel check for each row, so that their memory does not add up.
+  intro i
+  fin_cases i <;> decide +kernel
 
 /-- The element `b * (a * b) ^ 2` has order twenty-nine. -/
 theorem orderOf_b_mul_a_mul_b_pow_two : orderOf (b * (a * b) ^ 2) = 29 :=

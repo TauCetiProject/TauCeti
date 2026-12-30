@@ -203,23 +203,9 @@ theorem floerPlanes_max_zero :
   rw [mem_floerPlanes, mem_floerPlanes, ENNReal.ofReal_max, ENNReal.ofReal_zero,
     max_eq_left zero_le]
 
-/-- **Solutions of the Floer equation on the plane are as regular as the data.** If `J(z, x)` is of
-class `C^ℓ` and the perturbation of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every `C¹` solution is of class
-`C^ℓ`. This is elliptic regularity,
-`TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`. -/
-private theorem contDiff_of_floer_plane {ℓ : ℕ∞} {Ks Kt : ℝ × ℝ → V → ℝ}
-    (hKs : ContDiff ℝ (ℓ + 1) (uncurry Ks)) (hKt : ContDiff ℝ (ℓ + 1) (uncurry Kt))
-    (hJ : ContDiff ℝ ℓ
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hu : ContDiff ℝ 1 u)
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiff ℝ ℓ u :=
-  contDiffOn_univ.1 (ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv isOpen_univ isOpen_univ
-    hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn (fun _ _ ↦ mem_univ _) hu.contDiffOn
-    fun z _ ↦ hfl z)
-
 /-- **Floer planes are as regular as the data.** If `J(z, x)` is of class `C^ℓ` and the perturbation
-of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every Floer plane is of class `C^ℓ`. -/
+of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every Floer plane is of class `C^ℓ`. This is elliptic
+regularity, `TauCeti.SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv`. -/
 theorem contDiff_of_mem_floerPlanes {ℓ : ℕ∞}
     (hKs : ContDiff ℝ (ℓ + 1) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
     (hKt : ContDiff ℝ (ℓ + 1)
@@ -227,7 +213,7 @@ theorem contDiff_of_mem_floerPlanes {ℓ : ℕ∞}
     (hJ : ContDiff ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hu : u ∈ ω.floerPlanes K J H B E a) : ContDiff ℝ ℓ u :=
-  contDiff_of_floer_plane hKs hKt hJ (contDiff_one_of_mem_floerPlanes hu)
+  ω.contDiff_of_isComplexLinearMap_perturbedFDeriv hJ hKs hKt (contDiff_one_of_mem_floerPlanes hu)
     (isComplexLinearMap_of_mem_floerPlanes hu)
 
 /-! ### The end of a solution -/
@@ -316,8 +302,7 @@ theorem eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_fl
       (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
       K (Complex.equivRealProdCLM.symm z) =
         positive.perturbation H (Complex.equivRealProdCLM.symm z) :=
-    positive.eq_perturbation_of_forall_eq_smul_endAngularForm (T₀ := T₀) (by simpa using hKH)
-      (by simpa using le_re_endCoord_positive_of_le_norm hz.le)
+    positive.eq_perturbation_of_exp_le_norm (T₀ := T₀) (by simpa using hKH) le_rfl hz.le
   refine ⟨hK, fun z hz ↦ ?_, ?_⟩
   · rw [ω.perturbedFDeriv_congr u
       (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -454,8 +439,9 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane
   have hHd (t : ℝ) : Differentiable ℝ (H t) :=
     (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   -- Read in the end lift, `u` is a Floer half-cylinder of finite energy.
-  have hvs := ((contDiff_of_floer_plane (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu hfl).comp
-    (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn (s := Ioi T₀ ×ˢ univ)
+  have hvs := ((ω.contDiff_of_isComplexLinearMap_perturbedFDeriv hJ (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) hu hfl).comp
+      (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn (s := Ioi T₀ ×ˢ univ)
   have hvfl (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :=
     isComplexLinearMap_comp_realChart_of_floer_plane hKH hH hHd hJeq hu hfl hζ
   have hvE := setLIntegral_floerEnergyDensity_comp_realChart_le (ω := ω) hKH hH hHd hu
@@ -546,8 +532,8 @@ theorem exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
     (by simpa using hKH) hH (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1)))
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   have huE (n : ℕ) := lintegral_floerEnergyDensity_le_of_mem_floerPlanes (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le

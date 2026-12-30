@@ -33,6 +33,8 @@ available for Weierstrass curves.
 * `WeierstrassCurve.isScalarTower_functionFieldBaseChangeAlgebra`: it extends the structure of a
   `k`-algebra.
 * `WeierstrassCurve.constantCompositum_functionField_eq_top`: `k'(W) = k(W) · k'`.
+* `WeierstrassCurve.constantCompositum_eq_top_of_adjoin_algebraMap_eq_top`: `E = L · k'` for `L`
+  over `k(W)` and `E` generated over `k'(W)` by the image of an element of `L`.
 * `WeierstrassCurve.finrank_functionFieldBaseChange`: `[k'(W) : k(W)] = [k' : k]`.
 * `WeierstrassCurve.finiteDimensional_functionFieldBaseChange` and
   `WeierstrassCurve.isGalois_functionFieldBaseChange`: `k'(W) / k(W)` is finite, respectively
@@ -45,7 +47,7 @@ public section
 
 open TauCeti
 
-open scoped RatFunc WeierstrassCurve
+open scoped IntermediateField RatFunc WeierstrassCurve
 
 namespace WeierstrassCurve
 
@@ -83,6 +85,37 @@ theorem constantCompositum_functionField_eq_top :
   exact IntermediateField.adjoin.mono _ _ _ <| Set.pair_subset
     ⟨_, Affine.FunctionField.map_genericX W.toAffine (algebraMap k k')⟩
     ⟨_, Affine.FunctionField.map_genericY W.toAffine (algebraMap k k')⟩
+
+variable {k' W} in
+/-- **Extensions of `k(W)` after extending constants**: let `L` be an extension of `k(W)` and `E` an
+extension of `L` and of `k'(W)`, compatible with the embedding `k(W) → k'(W)`. If `E` is generated
+over `k'(W)` by the image of an element `y` of `L`, then `E = L · k'`. -/
+theorem constantCompositum_eq_top_of_adjoin_algebraMap_eq_top {L E : Type*} [Field L] [Field E]
+    [Algebra W.toAffine.FunctionField L] [Algebra L E]
+    [Algebra (W.toAffine.map (algebraMap k k')).FunctionField E] [Algebra k' E]
+    [IsScalarTower k' (W.toAffine.map (algebraMap k k')).FunctionField E] {y : L}
+    (hLE : ∀ g, algebraMap L E (algebraMap W.toAffine.FunctionField L g) =
+      algebraMap (W.toAffine.map (algebraMap k k')).FunctionField E
+        (Affine.FunctionField.map W.toAffine (algebraMap k k') g))
+    (hgen : (W.toAffine.map (algebraMap k k')).FunctionField⟮algebraMap L E y⟯ = ⊤) :
+    constantCompositum L k' E = ⊤ := by
+  let : Algebra W.toAffine.FunctionField (W.toAffine.map (algebraMap k k')).FunctionField :=
+    functionFieldBaseChangeAlgebra k' W
+  let : Algebra W.toAffine.FunctionField E :=
+    Algebra.compHom E (algebraMap W.toAffine.FunctionField L)
+  have : IsScalarTower W.toAffine.FunctionField L E := .of_algebraMap_eq fun _ ↦ rfl
+  have hmap : algebraMap W.toAffine.FunctionField
+      (W.toAffine.map (algebraMap k k')).FunctionField =
+        Affine.FunctionField.map W.toAffine (algebraMap k k') :=
+    algebraMap_functionFieldBaseChangeAlgebra k' W
+  have : IsScalarTower W.toAffine.FunctionField
+      (W.toAffine.map (algebraMap k k')).FunctionField E := .of_algebraMap_eq fun g ↦ by
+    rw [hmap, ← hLE, IsScalarTower.algebraMap_apply W.toAffine.FunctionField L E]
+  have hW : constantCompositum W.toAffine.FunctionField k'
+      (W.toAffine.map (algebraMap k k')).FunctionField = ⊤ :=
+    constantCompositum_functionField_eq_top k' W
+  exact constantCompositum_eq_top_of_adjoin_image_eq_top hW
+    (s := {y}) (by rwa [Set.image_singleton])
 
 /-- **Extending the constants keeps the degree**: `[k'(W) : k(W)] = [k' : k]` for every field
 extension `k' / k`. -/

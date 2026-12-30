@@ -468,7 +468,8 @@ theorem isZero_singularHomology_preimage_skeletonDiffCenter (m : ℕ) :
   have hNS : skeletonNeighborhood C n ⊆ skeletonDiffCenter j :=
     skeletonDiffCore_eq_skeletonNeighborhood j ▸ skeletonDiffCore_subset_skeletonDiffCenter j
   -- The part over `N` is acyclic modulo the part over `Xⁿ⁻¹`.
-  have hinner := isZero_singularHomology_preimage_of_homotopyRel hp
+  have hinner := isZero_singularHomology_preimage_of_homotopyRel
+    (mem_serreFibrations_restrictPreimage hp _)
     (skeletonLT_subset_skeletonNeighborhood (C := C) n) (skeletonNeighborhoodHomotopyRel C n)
     (fun x ↦ skeletonNeighborhoodEndpoint_mem _ x.property) M m
   -- The part over `Xⁿ ∖ {b}` is acyclic modulo the part over `N`.
@@ -476,7 +477,7 @@ theorem isZero_singularHomology_preimage_skeletonDiffCenter (m : ℕ) :
     (preimage_mono (f := p) (skeletonDiffCore_subset_skeletonDiffCenter j))
     (preimage_mono (f := p) hNS) rfl
     (by rw [skeletonDiffCore_eq_skeletonNeighborhood j]) m).1
-    (isZero_singularHomology_preimage_of_homotopyRel hp
+    (isZero_singularHomology_preimage_of_homotopyRel (mem_serreFibrations_restrictPreimage hp _)
       (skeletonDiffCore_subset_skeletonDiffCenter j) (skeletonDiffCenterHomotopyRel j)
       (skeletonDiffCenterEndpoint_mem j) M m)
   exact TopTriple.isZero_singularHomology_totalPair

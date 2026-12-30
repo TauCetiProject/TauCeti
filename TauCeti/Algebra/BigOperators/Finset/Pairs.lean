@@ -60,8 +60,10 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   on the diagonal, as a sum over the increasing pairs of the term plus its transpose.
 * `TauCeti.sum_offDiag_eq_sum_lt_add_swap`: the same fold for a sum over the off-diagonal pairs
   of a finite set, with arbitrary values on the diagonal.
-* `TauCeti.sum_sum_filter_ne_max_eq`: the sum of `g (max a₁ a₂)` over the ordered pairs of
+* `Finset.sum_sum_filter_ne_max_eq`: the sum of `g (max a₁ a₂)` over the ordered pairs of
   distinct elements of `s` is `2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a`.
+* `Finset.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt`: a function symmetric on `s` sums over
+  the ordered pairs of distinct elements of `s` to twice its sum over the increasing pairs.
 * `TauCeti.sum_mul_sum_erase_eq_sum_sum_Ioi`: an off-diagonal pairing against an antisymmetric
   kernel, folded onto the strictly increasing pairs `i < j`.
 * `TauCeti.prod_prod_Ioi_comp_perm`: a product of a symmetric function over the increasing pairs is
@@ -179,15 +181,6 @@ theorem prod_erase_univ_eq_prod_Ioi_mul_prod_Iio {ι M : Type*} [Fintype ι] [Li
     [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [CommMonoid M] (i : ι) (f : ι → M) :
     (∏ j ∈ univ.erase i, f j) = (∏ j ∈ Ioi i, f j) * ∏ j ∈ Iio i, f j := by
   rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion]
-
-/-- A symmetric double sum over the off-diagonal pairs is twice its sum over the strictly
-increasing pairs. -/
-theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] [LinearOrder ι]
-    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → ι → M)
-    (hf : ∀ i j, f i j = f j i) :
-    ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
-  simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
-  rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
 
 /-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
 each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
@@ -506,31 +499,6 @@ theorem sum_offDiag_eq_sum_lt_add_swap {ι M : Type*} [LinearOrder ι] [AddCommM
   exact sum_nbij' Prod.swap Prod.swap (by simp +contextual) (by simp +contextual) (by simp)
     (by simp) (by simp)
 
-/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct elements of a finite set `s` in a
-linear order is twice the sum over `a ∈ s` of `g a`, taken once for each element of `s` below
-`a`. -/
-theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid M]
-    (s : Finset ι) (g : ι → M) :
-    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂) = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
-  have hoff : s.offDiag = {p ∈ s ×ˢ s | p.2 ≠ p.1} := by
-    ext ⟨a, b⟩
-    simp only [mem_offDiag, mem_filter, mem_product]
-    exact ⟨fun ⟨ha, hb, h⟩ ↦ ⟨⟨ha, hb⟩, h.symm⟩, fun ⟨⟨ha, hb⟩, h⟩ ↦ ⟨ha, hb, h.symm⟩⟩
-  calc ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂)
-      = ∑ p ∈ s.offDiag, g (max p.1 p.2) := by
-        rw [hoff, sum_filter, sum_product]
-        simp_rw [sum_filter]
-    _ = ∑ p ∈ s ×ˢ s with p.1 < p.2, 2 • g p.2 := by
-        rw [sum_offDiag_eq_sum_lt_add_swap]
-        refine sum_congr rfl fun p hp ↦ ?_
-        have h := (mem_filter.1 hp).2
-        simp only [Prod.fst_swap, Prod.snd_swap, max_eq_right h.le, max_eq_left h.le, two_nsmul]
-    _ = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
-        rw [sum_nsmul, sum_filter, sum_product_right]
-        refine congr_arg _ (sum_congr rfl fun a _ ↦ ?_)
-        dsimp only
-        rw [← sum_filter, sum_const]
-
 /-- **A sum over the ordered pairs of a finite set, split into the diagonal and the increasing
 pairs.** A function sums over `s ×ˢ s` to its sum over the diagonal, plus the sum over the
 increasing pairs of its value together with its value at the transposed pair. -/
@@ -833,6 +801,51 @@ theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [C
 end TauCeti
 
 namespace Finset
+
+/-- A function symmetric on a finite set `s` in a linear order sums over the ordered pairs of
+distinct elements of `s` to twice its sum over the increasing pairs. -/
+theorem sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt {ι M : Type*} [LinearOrder ι]
+    [AddCommMonoid M] (s : Finset ι) (f : ι → ι → M) (hf : ∀ i ∈ s, ∀ j ∈ s, f i j = f j i) :
+    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, f a₁ a₂ = 2 • ∑ b ∈ s, ∑ a ∈ s with a < b, f a b := by
+  have hoff : s.offDiag = {p ∈ s ×ˢ s | p.2 ≠ p.1} := by
+    ext ⟨a, b⟩
+    simp only [mem_offDiag, mem_filter, mem_product]
+    exact ⟨fun ⟨ha, hb, h⟩ ↦ ⟨⟨ha, hb⟩, h.symm⟩, fun ⟨⟨ha, hb⟩, h⟩ ↦ ⟨ha, hb, h.symm⟩⟩
+  calc ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, f a₁ a₂
+      = ∑ p ∈ s.offDiag, f p.1 p.2 := by
+        rw [hoff, sum_filter, sum_product]
+        simp_rw [sum_filter]
+    _ = ∑ p ∈ s ×ˢ s with p.1 < p.2, 2 • f p.1 p.2 := by
+        rw [TauCeti.sum_offDiag_eq_sum_lt_add_swap]
+        refine sum_congr rfl fun p hp ↦ ?_
+        obtain ⟨hp, -⟩ := mem_filter.1 hp
+        rw [mem_product] at hp
+        rw [Prod.fst_swap, Prod.snd_swap, ← hf _ hp.1 _ hp.2, two_nsmul]
+    _ = 2 • ∑ b ∈ s, ∑ a ∈ s with a < b, f a b := by
+        rw [sum_nsmul, sum_filter, sum_product_right]
+        simp_rw [sum_filter]
+
+/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct elements of a finite set `s` in a
+linear order is twice the sum over `a ∈ s` of `g a`, taken once for each element of `s` below
+`a`. -/
+theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid M]
+    (s : Finset ι) (g : ι → M) :
+    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂) = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
+  rw [sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt s (fun a b ↦ g (max a b))
+    fun i _ j _ ↦ by rw [max_comm]]
+  refine congr_arg _ (sum_congr rfl fun a _ ↦ ?_)
+  rw [← sum_const]
+  exact sum_congr rfl fun b hb ↦ by rw [max_eq_right (mem_filter.1 hb).2.le]
+
+/-- A symmetric double sum over the off-diagonal pairs is twice its sum over the strictly
+increasing pairs. -/
+theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → ι → M)
+    (hf : ∀ i j, f i j = f j i) :
+    ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
+  simp_rw [← filter_ne', sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt univ f
+    fun i _ j _ ↦ hf i j, filter_gt_eq_Iio]
+  rw [sum_sum_Iio_eq_sum_sum_Ioi fun i j ↦ f j i]
 
 /-- Expanding a product of two sums over the same finite set `s` in a linear order into the
 diagonal terms and the strictly increasing pairs `i < j`. -/

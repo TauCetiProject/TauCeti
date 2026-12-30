@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.Probability.Ruin.AdjustmentCoefficient
 import Mathlib.Probability.Martingale.OptionalSampling
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The overshoot identity
