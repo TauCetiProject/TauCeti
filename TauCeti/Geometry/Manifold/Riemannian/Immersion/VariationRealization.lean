@@ -74,7 +74,7 @@ theorem exists_contMDiff_immersionFamily_of_isCompact
     (F := G) (IP := 𝓘(ℝ)) (fun x _ ↦ hG 0 x (by simp)) hn (hG₀.symm ▸ hinj)
     hK hK.isClosed (.of_forall fun t x hx ↦ (hGK t x hx).trans (congr_fun hG₀ x).symm)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (hdom.and hnear)
-  obtain ⟨ρ, hρ, hρid, hρball⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := ℝ) hε
+  obtain ⟨ρ, hρ, hρid, hρball, -⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := ℝ) hε
   let Φ (t : ℝ) := G (ρ t)
   have hΦ₀ : Φ 0 = f := by simpa only [Φ, hρid.eq_of_nhds, id_eq] using hG₀
   refine ⟨Φ, hΦ₀, ?_, fun t ↦ (hball (hρball t)).2, fun t ↦ hGK (ρ t), ?_⟩

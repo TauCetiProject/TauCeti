@@ -45,6 +45,10 @@ pass from the fibres over `S` to the fibres over `Y`.
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
+* `AlgebraicGeometry.Scheme.Hom.isOpenImmersion_fiberCompMap`: an open immersion induces
+  open immersions on fibres.
+* `AlgebraicGeometry.Scheme.Hom.isIso_fiberCompMap_iff`: for an open immersion `j`, the fibre map
+  is an isomorphism exactly when the image of `j` contains the fibre.
 * `AlgebraicGeometry.Scheme.Hom.surjective_fiberCompMap` and
   `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberCompMap`: the map of fibres inherits
   surjectivity and integrality, respectively, from `j`.

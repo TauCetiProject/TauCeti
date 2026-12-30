@@ -57,6 +57,10 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.finrank_fiberToSpecResidueField`: for a finite flat morphism,
+  the rank of a fibre equals the rank at the base point.
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_of_specializes`: the rank of a finite flat morphism
+  is constant along specializations on any base.
 * `AlgebraicGeometry.Scheme.Hom.bijective_of_finrank_le_natCard`: over a bijectively
   labelled base, distinct labelled points in each fibre of a finite flat morphism
   enumerate the source when their number bounds the local rank from above.
@@ -136,6 +140,7 @@ universe u
 variable {X Y S : Scheme.{u}}
 
 /-- The rank of a finite flat morphism on a fibre equals its rank at the base point. -/
+@[simp]
 theorem Scheme.Hom.finrank_fiberToSpecResidueField (g : X ⟶ S) [IsFinite g] [Flat g]
     (y : S) (z : Spec (S.residueField y)) :
     (g.fiberToSpecResidueField y).finrank z = g.finrank y :=
@@ -181,10 +186,16 @@ lemma Scheme.Hom.finrank_eq_finrank_appTop {Y : Scheme.{u}} [IsAffine Y]
   rw [← finrank_comp_right_of_isIso f Y.isoSpec.hom, ← Scheme.isoSpec_hom_naturality,
     finrank_comp_left_of_isIso, finrank_SpecMap_eq_finrank f.finite_appTop f.flat_appTop]
 
-/-- On an affine base the rank of a finite flat morphism is constant along specializations,
+/-- The rank of a finite flat morphism is constant along specializations,
 even without finite presentation. -/
-theorem Scheme.Hom.finrank_eq_of_specializes [IsAffine Y] (f : X ⟶ Y) [Flat f] [IsFinite f]
+theorem Scheme.Hom.finrank_eq_of_specializes (f : X ⟶ Y) [Flat f] [IsFinite f]
     {y s : Y} (h : y ⤳ s) : f.finrank y = f.finrank s := by
+  wlog hY : IsAffine Y generalizing X Y
+  · obtain ⟨R, i, _, s, rfl⟩ := Scheme.exists_Spec_apply_eq (X := Y) s
+    obtain ⟨y, rfl⟩ : y ∈ Set.range i := h.mem_open i.isOpenEmbedding.isOpen_range ⟨s, rfl⟩
+    rw [← f.finrank_pullback_snd i y, ← f.finrank_pullback_snd i s]
+    refine this (pullback.snd f i) ?_ inferInstance
+    exact i.isOpenEmbedding.isInducing.specializes_iff.mp h
   have : IsAffine X := isAffine_of_isAffineHom f
   let := f.appTop.hom.toAlgebra
   have : Module.Finite Γ(Y, ⊤) Γ(X, ⊤) := RingHom.finite_algebraMap.mp f.finite_appTop
