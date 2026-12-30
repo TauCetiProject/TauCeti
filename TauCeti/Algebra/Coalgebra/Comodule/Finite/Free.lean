@@ -29,6 +29,7 @@ splits.
 * `TauCeti.FGComoduleCat.free`: the free comodule on a finite module, as a finite comodule.
 * `TauCeti.FGComoduleCat.freeOne`: the free comodule of rank one.
 * `TauCeti.FGComoduleCat.freeHomEquiv`: the universal property of the free comodule.
+* `TauCeti.FGComoduleCat.freeMap`: functoriality in the module.
 * `TauCeti.FGComoduleCat.freeIsoOfLinearEquiv`: linearly equivalent modules have isomorphic free
   comodules.
 * `TauCeti.FGComoduleCat.externalTensorFreeIso`: the external tensor product of free comodules is
@@ -96,32 +97,58 @@ instance moduleFree_free [Module.Free R C] [Module.Free R K] : Module.Free R (fr
   -- By `free_def`, the module `free R C K` is `WithConv (Module.Dual R C) ⊗[R] K` by definition.
   inferInstanceAs (Module.Free R (WithConv (Module.Dual R C) ⊗[R] K))
 
-variable {K} in
+section Map
+
+variable {K} {K' K'' : Type w} [AddCommMonoid K'] [Module R K'] [Module.Finite R K']
+  [AddCommMonoid K''] [Module R K''] [Module.Finite R K'']
+
+/-- The morphism of free comodules induced by a linear map `g`, `φ ⊗ k ↦ φ ⊗ g k`. -/
+def freeMap (g : K →ₗ[R] K') : free R C K ⟶ free R C K' :=
+  -- By `free_def`, both sides are the free comodules `Comodule.free`. The lemmas on `freeMap` and
+  -- `freeIsoOfLinearEquiv` use this as well.
+  ofHom (Comodule.Hom.freeMap g)
+
+/-- The morphism `freeMap R C g` is `id ⊗ g` on the underlying modules. -/
+@[simp]
+theorem freeMap_toLinearMap (g : K →ₗ[R] K') :
+    (freeMap R C g).hom.toLinearMap = g.lTensor _ :=
+  Comodule.Hom.freeMap_toLinearMap g
+
+/-- The value of `freeMap R C g` on a pure tensor. -/
+@[simp]
+theorem freeMap_tmul (g : K →ₗ[R] K') (φ : WithConv (Module.Dual R C)) (k : K) :
+    freeMap R C g (φ ⊗ₜ[R] k) = φ ⊗ₜ[R] g k :=
+  (Comodule.Hom.freeMap_apply g _).trans (LinearMap.lTensor_tmul _ g φ k)
+
+variable (K) in
+/-- The free comodule construction preserves identities. -/
+@[simp]
+theorem freeMap_id : freeMap R C (.id : K →ₗ[R] K) = 𝟙 (free R C K) :=
+  (congrArg ofHom Comodule.Hom.freeMap_id).trans ofHom_id
+
+/-- The free comodule construction preserves composition. -/
+@[simp]
+theorem freeMap_comp (h : K' →ₗ[R] K'') (g : K →ₗ[R] K') :
+    freeMap R C (h ∘ₗ g) = freeMap R C g ≫ freeMap R C h :=
+  (congrArg ofHom (Comodule.Hom.freeMap_comp h g)).trans (ofHom_comp _ _)
+
 /-- Linearly equivalent modules have isomorphic free comodules. -/
-def freeIsoOfLinearEquiv {K' : Type w} [AddCommMonoid K'] [Module R K'] [Module.Finite R K']
-    (e : K ≃ₗ[R] K') : free R C K ≅ free R C K' :=
-  -- By definition, the underlying comodule of `free R C K` is the free comodule of `ComoduleCat`.
+def freeIsoOfLinearEquiv (e : K ≃ₗ[R] K') : free R C K ≅ free R C K' :=
   (ComoduleCat.isFG (R := R) (C := C)).isoMk (ComoduleCat.freeIsoOfLinearEquiv R C e)
 
-variable {K} in
-/-- The isomorphism `freeIsoOfLinearEquiv R C e` is `id ⊗ e` on the underlying modules. -/
+/-- The forward map of `freeIsoOfLinearEquiv R C e` is `freeMap R C e`. -/
 @[simp]
-theorem freeIsoOfLinearEquiv_hom_toLinearMap {K' : Type w} [AddCommMonoid K'] [Module R K']
-    [Module.Finite R K'] (e : K ≃ₗ[R] K') :
-    (freeIsoOfLinearEquiv R C e).hom.hom.toLinearMap = e.toLinearMap.lTensor _ :=
-  -- By definition, this is the morphism of `ComoduleCat.freeIsoOfLinearEquiv R C e`.
-  (congrArg Comodule.Hom.toLinearMap (ComoduleCat.freeIsoOfLinearEquiv_hom R C e)).trans
-    (Comodule.Hom.freeMap_toLinearMap _)
+theorem freeIsoOfLinearEquiv_hom (e : K ≃ₗ[R] K') :
+    (freeIsoOfLinearEquiv R C e).hom = freeMap R C e.toLinearMap :=
+  congrArg ObjectProperty.homMk (ComoduleCat.freeIsoOfLinearEquiv_hom R C e)
 
-variable {K} in
-/-- The inverse of `freeIsoOfLinearEquiv R C e` is `id ⊗ e.symm` on the underlying modules. -/
+/-- The inverse map of `freeIsoOfLinearEquiv R C e` is `freeMap R C e.symm`. -/
 @[simp]
-theorem freeIsoOfLinearEquiv_inv_toLinearMap {K' : Type w} [AddCommMonoid K'] [Module R K']
-    [Module.Finite R K'] (e : K ≃ₗ[R] K') :
-    (freeIsoOfLinearEquiv R C e).inv.hom.toLinearMap = e.symm.toLinearMap.lTensor _ :=
-  -- By definition, this is the inverse of `ComoduleCat.freeIsoOfLinearEquiv R C e`.
-  (congrArg Comodule.Hom.toLinearMap (ComoduleCat.freeIsoOfLinearEquiv_inv R C e)).trans
-    (Comodule.Hom.freeMap_toLinearMap _)
+theorem freeIsoOfLinearEquiv_inv (e : K ≃ₗ[R] K') :
+    (freeIsoOfLinearEquiv R C e).inv = freeMap R C e.symm.toLinearMap :=
+  congrArg ObjectProperty.homMk (ComoduleCat.freeIsoOfLinearEquiv_inv R C e)
+
+end Map
 
 variable {R C K}
 
@@ -172,6 +199,14 @@ theorem freeHomEquiv_comp (f : free R C K ⟶ V) (p : V ⟶ W) :
     freeHomEquiv (f ≫ p) = p.hom.toLinearMap ∘ₗ freeHomEquiv f :=
   LinearMap.ext fun k ↦ (freeHomEquiv_apply (f ≫ p) k).trans <|
     (ConcreteCategory.comp_apply f p _).trans (congrArg p (freeHomEquiv_apply f k)).symm
+
+/-- The universal property is natural in the module of generators. -/
+theorem freeHomEquiv_freeMap_comp {K' : Type w} [AddCommMonoid K'] [Module R K']
+    [Module.Finite R K'] (g : K' →ₗ[R] K) (f : free R C K ⟶ V) :
+    freeHomEquiv (freeMap R C g ≫ f) = freeHomEquiv f ∘ₗ g :=
+  LinearMap.ext fun k ↦ (freeHomEquiv_apply (freeMap R C g ≫ f) k).trans <|
+    (ConcreteCategory.comp_apply (freeMap R C g) f _).trans <|
+      (congrArg f (freeMap_tmul R C g 1 k)).trans (freeHomEquiv_apply f (g k)).symm
 
 end HomEquiv
 

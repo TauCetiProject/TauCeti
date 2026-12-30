@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
-public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -53,10 +52,7 @@ def baseChangeFreeEquiv :
 @[simp]
 theorem baseChangeFreeEquiv_tmul (a : A) (φ : WithConv (Module.Dual R C)) (m : M) :
     baseChangeFreeEquiv R C M A (a ⊗ₜ (φ ⊗ₜ m)) = (a • baseChangeDual A φ) ⊗ₜ (1 ⊗ₜ m) := by
-  have h : ConvolutionDual.baseChangeLinearEquiv R A C (a ⊗ₜ φ) = a • baseChangeDual A φ := by
-    ext
-    simp [Algebra.smul_def, mul_comm]
-  simp [baseChangeFreeEquiv, h]
+  simp [baseChangeFreeEquiv, ConvolutionDual.baseChangeLinearEquiv_tmul]
 
 /-- The inverse of the comparison on the scalar extension of a functional. -/
 @[simp]
