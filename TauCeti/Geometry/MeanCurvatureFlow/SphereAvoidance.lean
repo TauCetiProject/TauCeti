@@ -27,7 +27,11 @@ namespace Set
 
 open Topology
 
-variable {E : Type*} [MetricSpace E] {K : Set E} {W : Set (E × ℝ)} {n : ℕ}
+variable {E : Type*} {K : Set E} {W : Set (E × ℝ)} {n : ℕ}
+
+section
+
+variable [Dist E]
 
 /-- Every shrinking sphere of dimension `n` meeting the track at positive time before
 extinction must have met `K` initially. This tests only spherical barriers. -/
@@ -57,6 +61,10 @@ theorem AvoidsShrinkingSpheres.mono {W' : Set (E × ℝ)} {K' : Set E}
   rintro h x t ⟨W, hw, hx⟩
   exact h W hw hx
 
+end
+
+variable [PseudoMetricSpace E]
+
 private theorem isClosed_sphereTest
     (hK : ∀ c r, IsCompact (K ∩ Metric.closedBall c r)) (n : ℕ) :
     IsClosed {p : (E × ℝ) × E | ∃ y ∈ K,
@@ -75,16 +83,15 @@ private theorem isClosed_sphereTest
   have hn := hc.isOpen_compl.mem_nhds (x := p) (by
     rintro ⟨y, hy, he⟩
     exact hp ⟨y, hy.1, he⟩)
-  filter_upwards [hn, (isOpen_lt hR continuous_const).mem_nhds
-    (show R p < R p + 1 by linarith),
+  filter_upwards [hn, (isOpen_lt hR (continuous_const (y := R p + 1))).mem_nhds
+    (x := p) (by simp),
     continuous_snd.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds p.2 zero_lt_one)]
       with q hq hr hd
   rintro ⟨y, hy, he⟩
   refine hq ⟨y, ⟨hy, ?_⟩, he⟩
-  change dist y p.2 ≤ R p + 3
-  change dist q.2 p.2 < 1 at hd
-  change R q < R p + 1 at hr
-  change dist y q.2 ^ 2 = R q at he
+  rw [Metric.mem_closedBall]
+  rw [mem_preimage, Metric.mem_ball] at hd
+  simp only [R] at hr ⊢
   nlinarith [dist_triangle y q.2 p.2, sq_nonneg (dist y q.2 - 1)]
 
 /-- The sphere tests pass to the closed track if closed balls cut out compact pieces of `K`. -/
@@ -92,14 +99,25 @@ theorem AvoidsShrinkingSpheres.closure (h : W.AvoidsShrinkingSpheres K n)
     (hK : ∀ c r, IsCompact (K ∩ Metric.closedBall c r)) :
     (closure W).AvoidsShrinkingSpheres K n := by
   intro x t hx ht d hd
-  have ho : IsOpen {p : E × ℝ | 0 < p.2 ∧ p.1 ≠ d} :=
-    (isOpen_lt continuous_const continuous_snd).inter
-      (isOpen_ne_fun continuous_fst continuous_const)
+  -- If x and d are inseparable, allow nearby points to equal d and test at x instead.
+  have ho : IsOpen {p : E × ℝ | 0 < p.2 ∧ (dist p.1 d = 0 → dist x d = 0)} := by
+    have ht' : IsOpen {p : E × ℝ | 0 < p.2} := isOpen_lt continuous_const continuous_snd
+    refine ht'.inter (t := {p : E × ℝ | dist p.1 d = 0 → dist x d = 0}) ?_
+    by_cases hxd : dist x d = 0
+    · simp [hxd]
+    · simp only [hxd, imp_false]
+      exact isOpen_ne_fun (continuous_fst.dist continuous_const) continuous_const
   refine closure_minimal ?_
     ((isClosed_sphereTest hK n).preimage (f := fun p => (p, d)) (by fun_prop))
-    (ho.inter_closure (t := W) ⟨⟨ht, hd⟩, hx⟩)
+    (ho.inter_closure (t := W) ⟨⟨ht, id⟩, hx⟩)
   rintro ⟨z, s⟩ ⟨⟨hs, hz⟩, hw⟩
-  exact h hw hs d hz
+  by_cases hzd : z = d
+  · subst z
+    have hi := Metric.inseparable_iff.mpr (hz (dist_self d))
+    have he (y : E) : dist y x = dist y d :=
+      (hi.map (continuous_const.dist continuous_id)).eq
+    simpa only [mem_preimage, mem_ofPred_eq, he] using h hw hs x hd.symm
+  exact h hw hs d hzd
 
 /-- When closed balls cut out compact pieces of `K`, even a sphere going extinct at a
 positive-time point of the closed track with non-isolated spatial coordinate has an
