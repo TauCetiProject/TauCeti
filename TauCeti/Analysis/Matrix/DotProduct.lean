@@ -128,7 +128,7 @@ theorem IsSymm.dotProduct_mulVec_sub_trace_eq_sum_lt [LinearOrder n] {A : Matrix
     _ = ∑ p ∈ (Finset.univ : Finset n).offDiag, A p.1 p.2 * (v p.1 * v p.2) := by
       simpa [Matrix.trace, hv] using A.star_dotProduct_mulVec_sub_sum_diag_eq v (fun _ ↦ 1)
     _ = _ := by
-      rw [TauCeti.sum_offDiag_eq_sum_lt_add_swap, Finset.univ_product_univ]
+      rw [Finset.sum_offDiag_eq_sum_lt_add_swap, Finset.univ_product_univ]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       calc
         _ = A p.1 p.2 * (v p.1 * v p.2) + A p.1 p.2 * (v p.1 * v p.2) := by
