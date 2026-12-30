@@ -175,14 +175,21 @@ theorem freeLoopRegionPullbackIso_hom_comp_map :
   have h := ContinuousMap.coe_mapPullbackFst_apply _
     (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr hc n S))
       (MooreReplacement.endpoint p) y
+  -- The types of the stages depend on the points, so the coordinates of the two identifications are
+  -- replaced by explicit steps rather than by rewriting.
   refine Subtype.ext ((Cocone.coe_pullbackFunctor_map_apply _ _ _ _).trans
     (Prod.ext (Subtype.ext ?_) ?_))
   · refine (coe_cyclicDiscreteEnergyFunctor_map_succ_apply (X := M) c n _).trans ?_
+    refine (congrArg (fun q : Fin (n + 1) → M ↦ (Fin.cons (q 0) q : Fin (n + 2) → M))
+      (coe_fst_freeLoopRegionPullbackIso_hom_apply hr hc n hS hp y)).trans ?_
+    refine Eq.trans ?_ (coe_fst_freeLoopRegionPullbackIso_hom_apply hr hc (n + 1) hS hp _).symm
     refine (homeomorph_symm_repeatFirstVertex I M y.fst.val).symm.trans ?_
     exact congrArg (BoundarylessModel.homeomorph _ _).symm
       ((ContinuousMap.coe_mapsToRestrict_apply _ _ _).symm.trans
         (congrArg (fun q ↦ q.1.val) h).symm)
-  · exact (congrArg Prod.snd h).symm
+  · exact (snd_freeLoopRegionPullbackIso_hom_apply hr hc n hS hp y).trans <|
+      (congrArg Prod.snd h).symm.trans
+        (snd_freeLoopRegionPullbackIso_hom_apply hr hc (n + 1) hS hp _).symm
 
 /-- The identification `freeLoopRegionPullbackIso`, followed by the projection of the homotopy
 pullback to the energy carrier onto the replacement of `p`, is the projection of the homotopy

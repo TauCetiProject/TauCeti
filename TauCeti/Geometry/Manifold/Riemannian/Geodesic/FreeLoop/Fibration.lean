@@ -201,6 +201,8 @@ theorem cyclicDiscreteEnergyCoconeEndpoint_apply (x : MooreReplacement q) :
 of closed broken geodesics. -/
 theorem serreFibrations_cyclicDiscreteEnergyCoconeEndpoint :
     TopCat.serreFibrations (cyclicDiscreteEnergyCoconeEndpoint hr hc q) :=
+  -- By definition, `cyclicDiscreteEnergyCoconeEndpoint` is `TopCat.ofHom (MooreReplacement.endpoint
+  -- q)`, and the apex of `cyclicDiscreteEnergyCocone` is the free loop space.
   MooreReplacement.mem_serreFibrations_endpoint q
 
 end TauCeti.Manifold

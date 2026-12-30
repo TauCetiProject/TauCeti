@@ -59,6 +59,11 @@ geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDisc
   is natural in maps over `𝓛M`.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_fibrationHomologyMap`: the comparison is an
   isomorphism when `p` maps to the path component of `γ₀`.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map_component`: the DG Morse
+  homology only depends on the part of `Z` over the path component of `γ₀`.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor_map_comp_fibrationHomologyIso_hom` and
+  `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor_map_fibrationHomologyIso_hom`: the
+  characterization of the isomorphism by the comparison map, and its naturality in maps over `𝓛M`.
 
 ## References
 
@@ -161,16 +166,15 @@ theorem homologyFunctor_map_fibrationHomologyMap {Z' : Type} [TopologicalSpace Z
   refine S.hom_ext fun n ↦ ?_
   have h := (S.toHomology n m).naturality_assoc (fibrationLocalSystemMap k (b := γ₀) l hl)
     (S.fibrationHomologyMap q m)
+  rw [Functor.comp_map, homologyFunctor_map] at h
   have hl' : ((MooreReplacement.proj q).comp (ContinuousMap.pullbackSnd _
       (MooreReplacement.endpoint q))).comp (MooreReplacementPullback.mapOver
         (freeLoopRegionMap hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)) l hl) =
       l.comp ((MooreReplacement.proj p).comp
         (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))) :=
     ContinuousMap.ext fun y ↦ by simp
-  refine h.symm.trans ?_
-  rw [toHomology_app_fibrationHomologyMap, toHomology_app_fibrationHomologyMap_assoc]
-  refine (DGMorseRegionDatum.homologyMap_complexFunctor_map_homotopyPullbackHomologyMap_assoc
-    _ l hl m _).trans ?_
+  rw [← h, toHomology_app_fibrationHomologyMap, toHomology_app_fibrationHomologyMap_assoc,
+    DGMorseRegionDatum.homologyMap_complexFunctor_map_homotopyPullbackHomologyMap_assoc]
   simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
   rw [hl']
 
@@ -243,8 +247,8 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
     -- The tracks of the constant homotopy can be left out.
     TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
       (MooreReplacementPullback.homotopic_mapTrack_mapPullbackFst p (.refl _) _ (fun x ↦ by
-        rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex]
-        rfl)).some m
+        rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex,
+          ContinuousMap.comp_apply, ContinuousMap.Homotopy.refl_apply])).some m
   rw [stageHomologyIso_hom, stageHomologyIso_hom,
     DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
     Category.assoc, ← cubicalHomology_map, Functor.comp_map _ (cubicalHomology k m), h,
@@ -258,6 +262,8 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
     IsIso (S.fibrationHomologyMap p m) := by
   classical
   have := quasiIso_normalizedCubicalChainComplex_map_proj k p
+  -- By definition, the apex of `Cocone.pullback` is the total space, here the replacement of `p`,
+  -- and that of `mapCocone` is its image. The type of `q` has this apex, as in the criterion.
   let q : ((cubicalHomology k m).mapCocone ((cyclicDiscreteEnergyCocone hr
       S.sqrt_two_mul_cutoff_lt).pullback (cyclicDiscreteEnergyCoconeEndpoint hr
         S.sqrt_two_mul_cutoff_lt p))).pt ≅
@@ -276,6 +282,8 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
       (TopCat.ofHom (MooreReplacement.proj p))) m := isoOfQuasiIsoAt_hom _ _
   rw [toHomology_app_fibrationHomologyMap, TopCat.ofHom_comp, Functor.map_comp, homologyMap_comp,
     ← Category.assoc, ← stageHomologyIso_hom_comp_ι, ← hq]
+  -- The object in the middle is the apex of the cocone in one factor and the homology of the
+  -- replacement in the other. They agree by definition only, so `rw [Category.assoc]` fails here.
   exact Category.assoc _ _ _
 
 end Component
@@ -290,7 +298,7 @@ private theorem isQuasiIso_fibrationLocalSystemMap_component :
 
 /-- The map of DG Morse homology induced by the inclusion of the part of `Z` over the path component
 of `γ₀` is an isomorphism. -/
-private instance isIso_homologyFunctor_map_component :
+instance isIso_homologyFunctor_map_component :
     IsIso ((S.homologyFunctor m).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)) :=
   S.isIso_homologyFunctor_map (isQuasiIso_fibrationLocalSystemMap_component p) m
@@ -311,7 +319,8 @@ def fibrationHomologyIso :
 
 /-- The isomorphism `fibrationHomologyIso`, after the map induced by the inclusion of the part of
 `Z` over the path component of `γ₀`, is the fibration comparison of the restriction of `p` to this
-part. As that map is an isomorphism, this determines `fibrationHomologyIso`. -/
+part. As that map is an isomorphism (`isIso_homologyFunctor_map_component`), this determines
+`fibrationHomologyIso`. -/
 @[reassoc (attr := simp)]
 theorem homologyFunctor_map_comp_fibrationHomologyIso_hom :
     (S.homologyFunctor m).map (fibrationLocalSystemMap k
@@ -330,6 +339,36 @@ theorem fibrationHomologyIso_hom_comp_homologyMap :
       S.fibrationHomologyMap p m := by
   rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)),
+    homologyFunctor_map_comp_fibrationHomologyIso_hom_assoc,
+    homologyFunctor_map_fibrationHomologyMap]
+
+/-- **Naturality in maps over `𝓛M`** of the isomorphism `fibrationHomologyIso`: for a map
+`l : Z → Z'` over `𝓛M`, the map of DG Morse homology induced by the morphism of DG local systems of
+`l` corresponds to the map which `l` induces on the homology of the parts of `Z` and `Z'` over the
+path component of `γ₀`. -/
+@[reassoc]
+theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpace Z']
+    {q : C(Z', MooreFreeLoopSpace M)} {p : C(Z, MooreFreeLoopSpace M)} (l : C(Z, Z'))
+    (hl : q.comp l = p) :
+    (S.homologyFunctor m).map (fibrationLocalSystemMap k l hl) ≫ (S.fibrationHomologyIso q m).hom =
+      (S.fibrationHomologyIso p m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom (l.mapsToRestrict (show MapsTo l (p ⁻¹' pathComponent γ₀)
+          (q ⁻¹' pathComponent γ₀) from fun z hz ↦
+            mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz))))) m := by
+  have h : MapsTo l (p ⁻¹' pathComponent γ₀) (q ⁻¹' pathComponent γ₀) := fun z hz ↦
+    mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz)
+  have hl' : (q.comp (ContinuousMap.subtypeVal _)).comp (l.mapsToRestrict h) =
+      p.comp (ContinuousMap.subtypeVal _) := by
+    rw [ContinuousMap.comp_assoc, ContinuousMap.subtypeVal_comp_mapsToRestrict,
+      ← ContinuousMap.comp_assoc, hl]
+  have hmap : fibrationLocalSystemMap k (b := γ₀) (ContinuousMap.subtypeVal _) rfl ≫
+        fibrationLocalSystemMap k l hl =
+      fibrationLocalSystemMap k (l.mapsToRestrict h) hl' ≫
+        fibrationLocalSystemMap k (ContinuousMap.subtypeVal _) rfl := by
+    simp only [← fibrationLocalSystemMap_comp, ContinuousMap.subtypeVal_comp_mapsToRestrict]
+  rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
+      (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)), ← Functor.map_comp_assoc, hmap,
+    Functor.map_comp_assoc, homologyFunctor_map_comp_fibrationHomologyIso_hom,
     homologyFunctor_map_comp_fibrationHomologyIso_hom_assoc,
     homologyFunctor_map_fibrationHomologyMap]
 

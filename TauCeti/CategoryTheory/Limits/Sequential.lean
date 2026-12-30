@@ -35,7 +35,7 @@ theorem isIso_of_isColimit_nat {C : Type*} [Category* C] {F : ℕ ⥤ C} {c : Co
   let d : Cocone F :=
     { pt := X
       ι := NatTrans.ofSequence (fun n ↦ (e n).inv ≫ t n) fun n ↦ by
-        refine Eq.trans ?_ (Category.comp_id _).symm
+        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id]
         rw [Iso.eq_inv_comp, ← reassoc_of% he, Iso.hom_inv_id_assoc, ht] }
   have hd (n : ℕ) : c.ι.app n ≫ hc.desc d = (e n).inv ≫ t n := hc.fac d n
   refine ⟨q.inv ≫ hc.desc d, hext fun n ↦ ?_, ?_⟩
