@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.Index.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -71,6 +72,8 @@ AINTLIB `LeanModularForms` project
   vanishes on a nonempty open subset of the upper half-plane is zero.
 * `ModularForm.slash_scalar`: a real scalar matrix acts by its scalar to the power `k - 2`
   under the weight-`k` slash action.
+* `ModularForm.slash_upperTriangular_eq`: the slash action of a positive-determinant real
+  upper-triangular matrix on an arbitrary function.
 * `SlashAction.slash_eq_of_rightCoset_eq`: slashing a `H₁`-invariant element by `x` depends
   only on the right coset `H₁ x`, for any slash action.
 * `SlashAction.finite_range_slash_iff`: finitely many translates means invariance under a subgroup
@@ -359,6 +362,20 @@ theorem _root_.ModularForm.slash_apply_of_det_pos (k : ℤ) {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (f : ℍ → ℂ) (τ : ℍ) :
     (f ∣[k] g) τ = f (g • τ) * |(g.det : ℝ)| ^ (k - 1) * denom g τ ^ (-k) :=
   congrFun (ModularForm.slash_def_of_det_pos k hg f) τ
+
+/-- Slashing by a real upper-triangular matrix with positive diagonal ratio acts by a positive
+rescaling followed by a translation, with a constant multiplier. -/
+theorem _root_.ModularForm.slash_upperTriangular_eq (k : ℤ) (f : ℍ → ℂ)
+    {u : GL (Fin 2) ℝ} (hu : u 1 0 = 0) (hc : 0 < u 0 0 / u 1 1) :
+    f ∣[k] u = (((|u.det.val| : ℝ) : ℂ) ^ (k - 1) * ((u 1 1 : ℝ) : ℂ) ^ (-k)) •
+      fun τ ↦ f ((u 0 1 / u 1 1 : ℝ) +ᵥ ((⟨u 0 0 / u 1 1, hc⟩ : {x : ℝ // 0 < x}) • τ)) := by
+  have hdet := Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos hu hc
+  funext τ
+  rw [ModularForm.slash_apply, UpperHalfPlane.σ_eq_refl_of_det_pos hdet,
+    UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero hu hc, denom, hu]
+  simp only [ContinuousAlgEquiv.refl_apply, Complex.ofReal_zero, zero_mul, zero_add,
+    Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- The slash of `f` by the inverse of `s ∈ SL(2, ℝ)`, read at `s • τ`, is
 `denom s τ ^ k * f τ`. -/
