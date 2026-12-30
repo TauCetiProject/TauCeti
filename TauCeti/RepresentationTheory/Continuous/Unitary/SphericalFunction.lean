@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.RepresentationTheory.Continuous.Unitary.Averaging
 
 /-!
 # Spherical functions and unitary representations
@@ -54,41 +56,21 @@ public section
 open InnerProductSpace MeasureTheory
 open scoped ComplexConjugate ComplexOrder
 
-variable {𝕜 : Type*} [RCLike 𝕜] {G : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G]
-  [MeasurableSpace G] [BorelSpace G] {K : Subgroup G} {ν : Measure K}
+variable {𝕜 : Type*} [RCLike 𝕜] {G : Type*} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
+  {K : Subgroup G} {ν : Measure K}
 
 namespace ContRepresentation.IsUnitary
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
-
-/-- The weak average over `K` of the translates `π (k * y) ξ` of a vector with continuous orbit. -/
-private theorem exists_forall_inner_eq_integral [CompleteSpace V] [IsFiniteMeasure ν]
-    (hπ : π.IsUnitary) {ξ : V} (hc : Continuous fun g ↦ π g ξ) (y : G) :
-    ∃ z : V, ∀ u, ⟪u, z⟫_𝕜 = ∫ k : K, ⟪u, π (k * y) ξ⟫_𝕜 ∂ν := by
-  have hcont (u : V) : Continuous fun k : K ↦ ⟪π (k * y) ξ, u⟫_𝕜 :=
-    (hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y)).inner continuous_const
-  have hint (u : V) : Integrable (fun k : K ↦ ⟪π (k * y) ξ, u⟫_𝕜) ν :=
-    .of_bound (hcont u).measurable.aestronglyMeasurable (‖ξ‖ * ‖u‖)
-      (.of_forall fun k ↦ hπ.norm_inner_map_le _ _ _)
-  let ℓ : V →L[𝕜] 𝕜 := LinearMap.mkContinuous
-    { toFun u := ∫ k : K, ⟪π (k * y) ξ, u⟫_𝕜 ∂ν
-      map_add' u w := by simp only [inner_add_right, integral_add (hint u) (hint w)]
-      map_smul' c u := by
-        simp only [inner_smul_right, integral_const_mul, RingHom.id_apply, smul_eq_mul] }
-    (‖ξ‖ * ν.real Set.univ) fun u ↦ by
-      refine (norm_integral_le_of_norm_le_const (C := ‖ξ‖ * ‖u‖)
-        (.of_forall fun k ↦ hπ.norm_inner_map_le _ _ _)).trans_eq (by ring)
-  refine ⟨(toDual 𝕜 V).symm ℓ, fun u ↦ ?_⟩
-  rw [← inner_conj_symm, toDual_symm_apply]
-  refine (integral_conj (f := fun k : K ↦ ⟪π (k * y) ξ, u⟫_𝕜)).symm.trans ?_
-  simp only [inner_conj_symm]
 
 /-- **Spherical functions from unitary representations.** If the `K`-fixed vectors of a unitary
 representation are the line through a unit vector `v`, and the orbit of `v` is continuous, then
 `g ↦ ⟪v, π g v⟫` is a spherical function. It is positive definite by
 `ContRepresentation.IsUnitary.posSemidef_inner_map_inv_mul`. -/
 theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
-    [ν.IsMulLeftInvariant] (hπ : π.IsUnitary) {v : V} (hc : Continuous fun g ↦ π g v)
+    [MeasurableMul G] [ν.IsMulLeftInvariant] (hπ : π.IsUnitary) {v : V}
+    (hc : Continuous fun g ↦ π g v)
     (hv : ‖v‖ = 1) (hfix : (π.restrict K.subtype).invariants = Submodule.span 𝕜 {v}) :
     K.IsSphericalFunction ν fun g ↦ ⟪v, π g v⟫_𝕜 := by
   have hvK : ∀ k ∈ K, π k v = v :=
@@ -98,7 +80,10 @@ theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
     fun x y ↦ ?_⟩
   · rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
       hvK b b.property, hπ.inner_map_right, hvK _ (inv_mem a.property)]
-  obtain ⟨z, hz⟩ := hπ.exists_forall_inner_eq_integral (ν := ν) hc y
+  obtain ⟨z, hz⟩ := hπ.exists_forall_inner_eq_integral (ν := ν) (ξ := π y v) (by
+    simp only [← mul_apply_eq_comp, ← map_mul]
+    exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y))
+  simp only [← mul_apply_eq_comp, ← map_mul] at hz
   -- the average `z` of `π k (π y v)` is fixed by `K`, so it is a multiple of `v`
   have hzK : z ∈ (π.restrict K.subtype).invariants := mem_invariants_restrict.2 fun k₀ hk₀ ↦ by
     refine ext_inner_left 𝕜 fun u ↦ ?_
@@ -135,17 +120,16 @@ theorem invariants_restrict_eq_span_singleton [CompleteSpace V] (hπ : π.IsUnit
       (hpos.continuous_gnsVector hφ.continuous.continuousAt)).congr
         (hpos.gnsIsometry_gnsVector hπ fun _ ↦ rfl)
   -- two vectors agree when they have the same inner products with the orbit of `ξ`
-  have hext {a b : V} (h : ∀ x, ⟪π x ξ, a⟫_𝕜 = ⟪π x ξ, b⟫_𝕜) : a = b := by
-    refine (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc).eq_of_inner_right 𝕜 fun u hu ↦ ?_
-    induction hu using Submodule.span_induction with
-    | mem _ hu => obtain ⟨x, rfl⟩ := hu; exact h x
-    | zero => simp
-    | add _ _ _ _ h₁ h₂ => rw [inner_add_left, inner_add_left, h₁, h₂]
-    | smul c _ _ h => rw [inner_smul_left, inner_smul_left, h]
+  have hext {a b : V} (h : ∀ x, ⟪π x ξ, a⟫_𝕜 = ⟪π x ξ, b⟫_𝕜) : a = b :=
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc).eq_of_inner_right_of_span
+      (Set.forall_mem_range.2 h)
   refine le_antisymm (fun w hw ↦ ?_) ?_
   · have hwK := mem_invariants_restrict.1 hw
     refine Submodule.mem_span_singleton.2 ⟨⟪ξ, w⟫_𝕜, hext fun y ↦ ?_⟩
-    obtain ⟨z, hz⟩ := hπ.exists_forall_inner_eq_integral (ν := ν) hc y
+    obtain ⟨z, hz⟩ := hπ.exists_forall_inner_eq_integral (ν := ν) (ξ := π y ξ) (by
+      simp only [← mul_apply_eq_comp, ← map_mul]
+      exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y))
+    simp only [← mul_apply_eq_comp, ← map_mul] at hz
     -- the average of `π k (π y ξ)` is a multiple of `ξ`, by the functional equation
     have hzξ : z = ⟪ξ, π y ξ⟫_𝕜 • ξ := hext fun x ↦ by
       have h := hφ.integral_eq_mul x⁻¹ y
@@ -173,8 +157,9 @@ namespace Subgroup
 
 universe u v
 
-variable {𝕜 : Type u} [RCLike 𝕜] {G : Type v} [Group G] [TopologicalSpace G] [ContinuousMul G]
-  [MeasurableSpace G] [BorelSpace G] {K : Subgroup G} {ν : Measure K} {φ : G → 𝕜}
+variable {𝕜 : Type u} [RCLike 𝕜] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
+  {K : Subgroup G} {ν : Measure K} {φ : G → 𝕜}
 
 /-- **Positive-definite spherical functions come from unitary representations**: a
 positive-definite spherical function `φ` is `g ↦ ⟪v, π g v⟫` for a strongly continuous unitary
@@ -199,7 +184,7 @@ probability measure `ν` on `K`, a function on `G` is spherical and positive def
 it is `g ↦ ⟪v, π g v⟫` for a strongly continuous unitary representation `π` on a Hilbert space
 whose `K`-fixed vectors are the line through the unit vector `v`. -/
 theorem isSphericalFunction_and_posSemidef_iff_exists_isUnitary [IsProbabilityMeasure ν]
-    [ν.IsMulLeftInvariant] :
+    [MeasurableMul G] [ν.IsMulLeftInvariant] :
     K.IsSphericalFunction ν φ ∧ (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef ↔
       ∃ (V : Type (max u v)) (_ : NormedAddCommGroup V) (_ : InnerProductSpace 𝕜 V)
         (_ : CompleteSpace V) (π : ContRepresentation 𝕜 G V) (v : V),
