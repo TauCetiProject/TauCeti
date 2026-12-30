@@ -163,13 +163,14 @@ section Reciprocity
 open IsLocalRing
 open scoped WithZero
 
-/-- **Tame symbols without poles at a point of codimension two.** Let `X` be a normal
-locally Noetherian integral scheme, `w` a point of codimension one, that is, whose local ring is a
-discrete valuation ring, and `z` a specialization of `w` of codimension at most two at which the closure of `w` is regular of dimension one: the local ring
-of the closure of `w` at `z`, the quotient of `𝒪_{X,z}` by the prime of `w`, given here as the
-target of a surjection `ψ`, is a discrete valuation ring. If the tame symbols of a class at the
-other points of codimension one through `z` have finite order, then its tame symbol at `w` is the
-residue of a germ at `z`. This is tame reciprocity in the two-dimensional ring `𝒪_{X,z}`. -/
+/-- **Tame symbols without poles at a point of codimension two.** Let `X` be a normal locally
+Noetherian integral scheme, `w` a point of codimension one, that is, whose local ring is a discrete
+valuation ring, and `z` a specialization of `w` of codimension at most two at which the closure of
+`w` is regular of dimension one: the local ring of the closure of `w` at `z`, the quotient of
+`𝒪_{X,z}` by the prime of `w`, given here as the target of a surjection `ψ`, is a discrete valuation
+ring. If the tame symbols of a class at the other points of codimension one through `z` have finite
+order, then its tame symbol at `w` is the residue of a germ at `z`. This is tame reciprocity in the
+two-dimensional ring `𝒪_{X,z}`. -/
 theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetherian X]
     [IsNormalScheme X] {w z : X} (h : w ⤳ z)
     (hz : Order.coheight z ≤ 2) [IsDiscreteValuationRing (X.presheaf.stalk w)]

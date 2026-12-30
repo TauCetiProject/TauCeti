@@ -126,7 +126,7 @@ private theorem isOfFinAddOrder_tameHom_blowupToBase [IsLocallyNoetherian X] {p 
     (TauCeti.MilnorK.degreeMap π.functionFieldMap.hom 2 c) fun z _ _ hne ↦
       isOfFinAddOrder_tameHom_blowupToBase_of_ne hp hc fun hzp ↦ hne <| congrArg Subtype.val <|
         (IdealSheafData.existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
-          hp hdim).unique 
+          hp hdim).unique
             (y₁ := ⟨z, coheight_eq_one_of_isDiscreteValuationRing⟩) (y₂ := ⟨_, hy⟩) hzp hyp
   let := (π.residueFieldMap (i (genericPoint (projectiveLine (X.residueField p))))).hom.toAlgebra
   have hκ' : IsMulTorsion
