@@ -97,13 +97,6 @@ theorem adicClosure_ideal_le_iff (hG : (G.adicClosure I).ideal n = G.ideal n) :
     (F.adicClosure I).ideal n ≤ G.ideal n ↔ F.ideal n ≤ G.ideal n :=
   ⟨(ideal_le_adicClosure_ideal n).trans, fun h ↦ (adicClosure_ideal_mono h).trans_eq hG⟩
 
-/-- An element lies in the closure of the extension of `F` along `f` with respect to the powers of
-a single element `r` exactly when it lies in `f(Fⁿ) B + rᵐ B` for all `m`. -/
-theorem mem_adicClosure_map_span_singleton_ideal {B : Type*} [CommRing B] {f : A →+* B} {r y : B} :
-    y ∈ ((F.map f).adicClosure (Ideal.span {r})).ideal n ↔
-      ∀ m : ℕ, y ∈ (F.ideal n).map f ⊔ Ideal.span {r ^ m} := by
-  simp only [mem_adicClosure_ideal, map_ideal, Ideal.span_singleton_pow]
-
 /-- The quotient by a closed ideal of a filtration is `I`-adically Hausdorff. -/
 theorem isHausdorff_quotient_ideal (hF : (F.adicClosure I).ideal n = F.ideal n) :
     IsHausdorff I (A ⧸ F.ideal n) := by
@@ -132,10 +125,12 @@ theorem completedBaseChange_def : F.completedBaseChange ϖ δ =
     (F.map ((δ : A' ⊗[A] D →+* D').comp includeRightRingHom)).adicClosure
       (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)}) := (rfl)
 
+@[simp]
 theorem mem_completedBaseChange_ideal {x : D'} : x ∈ (F.completedBaseChange ϖ δ).ideal n ↔
     ∀ m : ℕ, x ∈ ((F.ideal n).map (includeRightRingHom : D →+* A' ⊗[A] D)).map
       (δ : A' ⊗[A] D →+* D') ⊔ Ideal.span {algebraMap A' D' (algebraMap A A' ϖ) ^ m} := by
-  rw [completedBaseChange_def, mem_adicClosure_map_span_singleton_ideal, Ideal.map_map]
+  simp only [completedBaseChange_def, mem_adicClosure_ideal, map_ideal, Ideal.span_singleton_pow,
+    Ideal.map_map]
 
 /-- The base change map carries `Fⁿ` into the `n`-th ideal of the completed base change. -/
 theorem apply_one_tmul_mem_completedBaseChange_ideal {x : D} (hx : x ∈ F.ideal n) :

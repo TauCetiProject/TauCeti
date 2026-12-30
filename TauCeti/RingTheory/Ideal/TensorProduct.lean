@@ -16,8 +16,8 @@ public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Regular.SMul
-import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -221,13 +221,8 @@ theorem restrictScalars_map_includeRightRingHom_eq_baseChange {R A : Type*} [Com
     [Semiring A] [Algebra R A] (S : Type*) [CommSemiring S] [Algebra R S] (I : Ideal A) :
     (I.map (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A)).restrictScalars S =
       (I.restrictScalars R).baseChange S := by
-  have h : (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A) =
-      (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom := by
-    ext
-    simp
-  refine Submodule.restrictScalars_injective R S _ ?_
-  rw [h, ← rightTensorIdeal_def, ← restrictScalars_rightTensorIdeal_eq_baseChange,
-    Submodule.restrictScalars_restrictScalars]
+  rw [← AlgebraTensorModule.range_lTensor_idealMap, AlgebraTensorModule.lTensor_eq_baseChange,
+    LinearMap.range_baseChange, LinearMap.range_restrictScalars, Submodule.range_subtype]
 
 /-- The extension of `I + (r ^ m)` along `A → S ⊗[R] A → B`, for an `S`-algebra map
 `δ : S ⊗[R] A → B`. -/

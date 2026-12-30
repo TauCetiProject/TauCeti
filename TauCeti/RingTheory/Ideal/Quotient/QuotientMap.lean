@@ -87,15 +87,12 @@ theorem quotientMap_bijective_congr {φ φ' : R →+* S} (e : φ = φ') {I : Ide
 theorem comap_map_of_quotientMap_bijective {I J : Ideal R}
     (h : Function.Bijective (quotientMap (I.map f) f le_comap_map)) (hJ : I ≤ J) :
     (J.map f).comap f = J := by
-  have hsq : (Ideal.Quotient.mk (I.map f)).comp f =
-      (quotientMap (I.map f) f le_comap_map).comp (Ideal.Quotient.mk I) := by
-    ext; simp
   have hmap : (J.map f).map (Quotient.mk (I.map f)) =
       (J.map (Quotient.mk I)).map (quotientMap (I.map f) f le_comap_map) := by
-    rw [map_map, map_map, hsq]
+    rw [map_map, map_map, quotientMap_comp_mk]
   have hcomap (L : Ideal (S ⧸ I.map f)) : (L.comap (Quotient.mk (I.map f))).comap f =
       (L.comap (quotientMap (I.map f) f le_comap_map)).comap (Quotient.mk I) := by
-    rw [comap_comap, comap_comap, hsq]
+    rw [comap_comap, comap_comap, quotientMap_comp_mk]
   rw [← comap_map_mk (map_mono hJ), hcomap, hmap, comap_map_of_bijective _ h, comap_map_mk hJ]
 
 section Comp
