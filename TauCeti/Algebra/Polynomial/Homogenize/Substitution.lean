@@ -150,6 +150,14 @@ theorem homogSubst_eq_comp (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (a b : 
   rw [homogSubst_eq_sum, comp, eval₂_eq_sum_range' C (Nat.lt_succ_of_le hp)]
   simp
 
+/-- The homogeneous substitution of the monomial `X ^ i`, of degree at most the formal degree `n`,
+along `[[a, b], [c, d]]` is `(a X + b) ^ i (c X + d) ^ (n - i)`. -/
+theorem homogSubst_X_pow {i n : ℕ} (hi : i ≤ n) (M : Matrix (Fin 2) (Fin 2) R) :
+    (X ^ i : R[X]).homogSubst n M =
+      (C (M 0 0) * X + C (M 0 1)) ^ i * (C (M 1 0) * X + C (M 1 1)) ^ (n - i) := by
+  rw [homogSubst_eq_aeval, homogenize_X_pow hi]
+  simp
+
 /-- Substituting along a diagonal matrix `[[c, 0], [0, d]]` multiplies the coefficient of `X ^ k`
 by `c ^ k * d ^ (n - k)` for `k` up to the formal degree `n`, and drops the coefficients of
 higher degree. -/

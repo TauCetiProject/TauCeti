@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Polynomial.Binomial
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
@@ -1125,3 +1126,31 @@ theorem _root_.Nat.Prime.not_natCast_dvd_det_vandermonde_of_injective {p n : ℕ
   exact Matrix.det_vandermonde_ne_zero_iff.2 hγ hdvd
 
 end TauCeti
+
+namespace Matrix
+
+open Polynomial
+
+/-- The coefficient rows of `(1 + v i * X) ^ k` factor as the Vandermonde matrix of
+arbitrary nodes followed by the diagonal matrix of binomial coefficients. -/
+theorem coeff_one_add_C_mul_X_pow_eq_vandermonde_mul_diagonal {R : Type*} [CommRing R]
+    (k : ℕ) (v : Fin (k + 1) → R) :
+    (Matrix.of fun i j : Fin (k + 1) ↦ ((C 1 + C (v i) * X) ^ k).coeff j) =
+      vandermonde v * diagonal (fun j : Fin (k + 1) ↦ (k.choose (j : ℕ) : R)) := by
+  ext i j
+  rw [Matrix.of_apply, TauCeti.coeff_C_add_C_mul_X_pow]
+  simp [vandermonde, mul_comm]
+
+/-- The affine-power coefficient matrix is nonsingular exactly when its nodes are distinct
+and every relevant binomial coefficient is nonzero in the coefficient domain. -/
+theorem det_coeff_one_add_C_mul_X_pow_ne_zero_iff {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (k : ℕ) (v : Fin (k + 1) → R) :
+    (Matrix.of fun i j : Fin (k + 1) ↦ ((C 1 + C (v i) * X) ^ k).coeff j).det ≠ 0 ↔
+      Function.Injective v ∧ ∀ j : Fin (k + 1), (k.choose (j : ℕ) : R) ≠ 0 := by
+  nontriviality R
+  let : IsDomain R := { }
+  rw [coeff_one_add_C_mul_X_pow_eq_vandermonde_mul_diagonal, det_mul, det_diagonal,
+    mul_ne_zero_iff, det_vandermonde_ne_zero_iff]
+  simp [Finset.prod_ne_zero_iff]
+
+end Matrix
