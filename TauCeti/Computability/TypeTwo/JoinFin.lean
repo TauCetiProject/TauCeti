@@ -36,7 +36,6 @@ relating pairs of streams `(ℕ → ℕ) × (ℕ → ℕ)` to single streams `�
 
 ## Main results
 
-* `TauCeti.TypeTwo.join_even_odd`: recombining the even and odd addresses recovers a stream.
 * `TauCeti.TypeTwo.unjoinFin_joinFin` and `TauCeti.TypeTwo.joinFin_unjoinFin`: round-trip laws
   for `joinFin` and `unjoinFin`.
 * `TauCeti.TypeTwo.Type2Computable.comp`, `TauCeti.TypeTwo.type2Computable_join`,
@@ -53,17 +52,6 @@ public section
 open TauCeti.Oracle.Single
 
 namespace TauCeti.TypeTwo
-
-/-! ### Splitting and recombining binary joins -/
-
-/-- Joining the even- and odd-indexed substreams recovers the original stream. -/
-@[simp]
-theorem join_even_odd (x : ℕ → ℕ) :
-    join (fun k => x (2 * k)) (fun k => x (2 * k + 1)) = x := by
-  funext z
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
-  · exact join_two_mul _ _ k
-  · exact join_two_mul_add_one _ _ k
 
 /-! ### Iterated finite joins and unjoins -/
 
