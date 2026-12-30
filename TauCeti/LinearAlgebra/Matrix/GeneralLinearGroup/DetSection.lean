@@ -24,6 +24,10 @@ determinant is `t ^ n` (`Matrix.GeneralLinearGroup.det_scalar`).
 ## Main results
 
 * `Matrix.SpecialLinearGroup.toGLExtension`: the extension `1 → SL_n(R) → GL_n(R) → Rˣ → 1`.
+* `Matrix.SpecialLinearGroup.coe_toGLExtension_conjAct_apply`: `GL_n(R)` acts on `SL_n(R)` through
+  this extension by `A ↦ P A P⁻¹`. The action preserves the trace
+  (`Matrix.SpecialLinearGroup.trace_toGLExtension_conjAct`) and commutes with a change of
+  coefficients (`Matrix.SpecialLinearGroup.map_toGLExtension_conjAct`).
 * `Matrix.GeneralLinearGroup.detSection`: this diagonal matrix as a splitting of the extension.
 * `Matrix.GeneralLinearGroup.toGL_conjAct_detSection`: the induced action is conjugation by
   the diagonal matrix.
@@ -72,6 +76,38 @@ theorem toGLExtension_rightHom :
     (toGLExtension ι R).rightHom =
       (Matrix.GeneralLinearGroup.det : Matrix.GeneralLinearGroup ι R →* Rˣ) :=
   (rfl)
+
+/-- The matrix of the conjugate of `A ∈ SL_n(R)` by `P ∈ GL_n(R)` is `P A P⁻¹`. -/
+@[simp]
+theorem coe_toGLExtension_conjAct_apply (P : Matrix.GeneralLinearGroup ι R)
+    (A : Matrix.SpecialLinearGroup ι R) :
+    ((toGLExtension ι R).conjAct P A : Matrix ι ι R) =
+      P * A * (P⁻¹ : Matrix.GeneralLinearGroup ι R) := by
+  simpa using congrArg Units.val ((toGLExtension ι R).inl_conjAct_comm (e := P) (n := A))
+
+/-- Conjugation by an invertible matrix preserves the trace. -/
+theorem trace_toGLExtension_conjAct (P : Matrix.GeneralLinearGroup ι R)
+    (A : Matrix.SpecialLinearGroup ι R) :
+    ((toGLExtension ι R).conjAct P A : Matrix ι ι R).trace = (A : Matrix ι ι R).trace := by
+  rw [coe_toGLExtension_conjAct_apply, Matrix.trace_units_conj]
+
+/-- The conjugate of `A` by `P` is `B` exactly when `P A = B P`. -/
+theorem toGLExtension_conjAct_eq_iff {P : Matrix.GeneralLinearGroup ι R}
+    {A B : Matrix.SpecialLinearGroup ι R} :
+    (toGLExtension ι R).conjAct P A = B ↔ (P : Matrix ι ι R) * A = B * P := by
+  rw [← (toGLExtension ι R).inl_injective.eq_iff, GroupExtension.inl_conjAct_comm,
+    mul_inv_eq_iff_eq_mul, Units.ext_iff]
+  simp
+
+/-- Conjugation by an invertible matrix commutes with a change of coefficients. -/
+theorem map_toGLExtension_conjAct {S : Type*} [CommRing S] (f : R →+* S)
+    (P : Matrix.GeneralLinearGroup ι R) (A : Matrix.SpecialLinearGroup ι R) :
+    map f ((toGLExtension ι R).conjAct P A) =
+      (toGLExtension ι S).conjAct (Matrix.GeneralLinearGroup.map f P) (map f A) := by
+  refine (toGLExtension_conjAct_eq_iff.mpr ?_).symm
+  have h := congrArg f.mapMatrix (toGLExtension_conjAct_eq_iff (P := P) (A := A).mp rfl)
+  rw [map_mul, map_mul] at h
+  exact h
 
 end SpecialLinearGroup
 
