@@ -29,6 +29,8 @@ Vendored from mathlib4 PR
 
 ## Main results
 
+* `HeckeCosetModule.mul_single_one_single_one`: the convolution of two unit basis elements is
+  their sum of structure constants.
 * `HeckeCosetModule.single_mul_single`: the product of two basis elements.
 * `HeckeCosetModule.mul_apply_eq_sum`: the coefficients of a product, expanded along the support
   of the left factor.
@@ -125,6 +127,13 @@ lemma mul_single_single [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃
   · simp
   · rw [sum_single_index] <;> simp
 
+/-- The convolution of two basis elements with unit coefficients gives the structure constants. -/
+lemma mul_single_one_single_one [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) :
+    mul R (single R D₁ 1) (single R D₂ 1) =
+      structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep := by
+  rw [mul_single_single, one_smul, one_smul]
+
 /-- The coefficients of a convolution product, expanded along the support of the left factor:
 the coefficient of `E` in `f * g` is `∑_D f(D) · ([D] * g)(E)`. -/
 lemma mul_apply_eq_sum [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
@@ -178,17 +187,16 @@ lemma mul_single_single_eq_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsH
     mul R (single R D₁ 1) (single R D₂ 1) =
       single R D₃ (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) : R) := by
   classical
-  have hsc : structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep =
-      single R D₃ (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) : R) := by
-    rw [← structureConstants_apply R D₁.rep D₂.rep D₃]
-    refine (Finsupp.support_subset_singleton.mp
-      ((support_structureConstants_subset R D₁.rep D₂.rep).trans
-        (Finset.image_subset_iff.mpr fun p _ ↦ Finset.mem_singleton.mpr (hmulMap p)))).trans ?_
-    ext A
-    rw [Finsupp.single_apply]
-    exact (if_congr eq_comm rfl rfl).trans (single_apply R (D := D₃) (A := A)
-      (b := structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep D₃)).symm
-  rw [mul_single_single, hsc, one_smul, one_smul]
+  rw [mul_single_one_single_one]
+  ext A
+  rw [single_apply]
+  split_ifs with h
+  · rw [← h, structureConstants_apply]
+  · apply notMem_support_iff.mp
+    intro hA
+    obtain ⟨p, _, hp⟩ := Finset.mem_image.mp
+      (support_structureConstants_subset R D₁.rep D₂.rep hA)
+    exact h ((hmulMap p).symm.trans hp)
 
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity

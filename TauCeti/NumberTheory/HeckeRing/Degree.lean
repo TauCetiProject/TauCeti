@@ -39,6 +39,8 @@ AINTLIB's reversed scalar action.
   on a basis element is the degree of the double coset times the product of coefficients.
 * `LeftCosetModule.degree_smul`: acting by `t` multiplies the coefficient sum by `deg t`.
 * `LeftCosetModule.deg_single`, `RingHom` laws of `deg`: Proposition 3.3.
+* `HeckeCosetModule.multiplicity_degree_sum`: the multiplicity-weighted degrees of the outputs
+  sum to the product of the input degrees for two composable double cosets.
 * `HeckeCosetModule.mul_single_single_of_mulMap_eq_of_degree`: if one product lands in a
   double coset of product degree, the mixed convolution of the two unit basis elements is its
   unit basis element.
@@ -148,29 +150,23 @@ variable {H₁ H₂ H₃ : Subgroup G} [IsHeckeTriple Δ H₁ H₂] [IsHeckeTrip
 open Classical Representation in
 /-- The sum of multiplicity-weighted degrees for two composable double cosets equals the
 product of the two input degrees. -/
-private lemma multiplicity_degree_sum (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) :
+lemma multiplicity_degree_sum (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) :
     ∑ D ∈ Finset.univ.image (HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep),
       D.degree * multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D.rep : G) =
         D₁.degree * D₂.degree := by
   classical
-  -- Adapt the degree calculation in `HeckeRing.GL2.multiplicity_degree_sum_eq`
-  -- (GL2/MultiplicationTable.lean). At mixed levels, the trivial representation
-  -- replaces the degree homomorphism of a single Hecke ring.
+  -- On the trivial representation each double coset acts by its degree.
   have : IsHeckeTriple Δ H₁ H₃ := IsHeckeTriple.trans (H₂ := H₂)
   let ρ := Representation.trivial ℤ G ℤ
   let v : invariants (ρ.comp H₃.subtype) := ⟨1, (mem_invariants _ _).mpr fun g ↦
     trivial_apply ℤ (g : G) (1 : ℤ)⟩
   have hd := DFunLike.congr_fun (HeckeCoset.invariantsHecke_comp D₁ D₂ ρ) v
-  have hmul : mul ℤ (single ℤ D₁ 1) (single ℤ D₂ 1) =
-      structureConstants ℤ H₁ H₂ H₃ D₁.rep D₂.rep := by
-    rw [mul_single_single]
-    exact (one_smul ℤ _).trans (one_smul ℤ _)
   have hs : (structureConstants ℤ H₁ H₂ H₃ D₁.rep D₂.rep).support =
       Finset.univ.image (HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep) := by
     ext D
     rw [mem_support_iff, structureConstants_apply, HeckeCoset.mem_image_mulMap_iff]
     exact Nat.cast_ne_zero
-  rw [LinearMap.comp_apply, hmul, sum_def, hs] at hd
+  rw [LinearMap.comp_apply, mul_single_one_single_one, sum_def, hs] at hd
   have he := congrArg Subtype.val hd
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum, Submodule.coe_smul,
     HeckeCoset.invariantsHecke_apply, ρ, trivial_apply, Finset.sum_const, Finset.card_univ,
