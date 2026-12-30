@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RelativePosition
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # The part of the loop Grassmannian bounded by a coweight
@@ -134,8 +135,8 @@ variable (T b μ) in
 /-- **`Gr_{≤μ}` is a sheaf for the fpqc topology.** -/
 theorem isSheaf_schubertSubfunctor :
     Presieve.IsSheaf (CommAlgCat.fpqcTopology k) (T.schubertSubfunctor b μ).toFunctor := by
-  refine (Subfunctor.isSheaf_iff _ ((isSheaf_iff_isSheaf_of_type _ _).mp
-    (loopGrassmannian k H).property)).mpr fun A z hz K _ _ f ↦ ?_
+  have hF := (isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property
+  refine (Subfunctor.isSheaf_iff _ hF).mpr fun A z hz K _ _ f ↦ ?_
   -- The covering sieve on which `z` lies in `Gr_{≤μ}` induces a covering of `K`. One of its
   -- algebras `C i` is nonzero, and `z` lies in an orbit over a residue field `L` of `C i`.
   obtain ⟨n, C, g, hff, hmem⟩ := CommAlgCat.mem_fpqcTopology_iff.mp
@@ -148,7 +149,9 @@ theorem isSheaf_schubertSubfunctor :
   let q : C i ⟶ .of k (C i ⧸ m) := CommAlgCat.ofHom (Ideal.Quotient.mkₐ k m)
   obtain ⟨ν, hν, hle, h⟩ := hmem i q
   -- `K → L` is faithfully flat, so `z` lies in this orbit already over `K`.
-  refine ⟨ν, hν, hle, (map_mem_positiveLoopOrbit_iff_of_faithfullyFlat (g i ≫ q) ?_).mp ?_⟩
+  refine ⟨ν, hν, hle, (Subfunctor.mem_obj_iff_of_covering_singleton _ hF
+    (isSheaf_positiveLoopOrbit _) (g i ≫ q).op
+    (CommAlgCat.generate_singleton_op_mem_fpqcTopology _ ?_) _).mpr ?_⟩
   · let := (g i ≫ q).hom.toRingHom.toAlgebra
     exact RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
   · simpa using h
@@ -180,8 +183,10 @@ theorem eq_of_mem_positiveLoopOrbit_loopPoint_cocharacter
   have : IsScalarTower k K⟦X⟧ K⸨X⸩ := .of_algebraMap_eq fun x ↦ by
     simp [HahnSeries.algebraMap_apply, PowerSeries.algebraMap_apply, HahnSeries.C_apply]
   have hX : algebraMap K⟦X⟧ K⸨X⸩ PowerSeries.X = (unitX : K⸨X⸩ˣ) := by simp
-  -- `h` is stated with `HahnSeries.ofPowerSeriesAlg`. As functions this and the structure map of
-  -- `K⸨X⸩` over `K⟦X⟧`, which occurs in the relative position, agree by definition.
+  -- `h` is stated with `HahnSeries.ofPowerSeriesAlg`, and the relative position with the structure
+  -- map of `K⸨X⸩` over `K⟦X⟧`.
+  have hι : HahnSeries.ofPowerSeriesAlg ℤ k = IsScalarTower.toAlgHom k K⟦X⟧ K⸨X⸩ := by ext; simp
+  rw [hι] at h
   exact D.eq_of_hasRelativePosition_of_mem_dominantChamber (O := K⟦X⟧) hμ hν
     (hasRelativePosition_iff.mpr ⟨_, _, PowerSeries.irreducible_X, hX, h⟩)
     (hasRelativePosition_pointsHom _ PowerSeries.irreducible_X hX)

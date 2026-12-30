@@ -220,19 +220,6 @@ theorem positiveLoopOrbit_le_positiveLoopOrbit_iff {x y : WithConv (H →ₐ[k] 
   · rw [constPt_def]
     exact (positiveLoopOrbit x).map _ h
 
-/-- Membership in an orbit can be tested over a faithfully flat algebra. -/
-theorem map_mem_positiveLoopOrbit_iff_of_faithfullyFlat {x : WithConv (H →ₐ[k] k⸨X⸩)}
-    {A B : CommAlgCat.{u} k} (f : A ⟶ B) (hf : f.hom.toRingHom.FaithfullyFlat)
-    {z : (loopGrassmannian k H).obj.obj (op (op A))} :
-    (loopGrassmannian k H).obj.map f.op.op z ∈ (positiveLoopOrbit x).obj (op (op B)) ↔
-      z ∈ (positiveLoopOrbit x).obj (op (op A)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (positiveLoopOrbit x).map f.op.op h⟩
-  refine (Subfunctor.isSheaf_iff _ ((isSheaf_iff_isSheaf_of_type _ _).mp
-    (loopGrassmannian k H).property)).mp (isSheaf_positiveLoopOrbit x) _ z ?_
-  exact GrothendieckTopology.superset_covering _
-    ((Sieve.generate_le_iff _ _).mpr (by rintro _ _ ⟨⟩; exact h))
-    (CommAlgCat.generate_singleton_op_mem_fpqcTopology f hf)
-
 /-- **Points of an orbit become of the form `g x` over a field.** A point of the orbit of `x` over a
 nonzero algebra `A` is of the form `g x`, for a positive loop `g`, over some field over `A`. -/
 theorem exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit

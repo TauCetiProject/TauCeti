@@ -181,22 +181,17 @@ variable {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →�
 groups is smooth.** Over an algebraic closure the rational points are Zariski dense, so the group is
 geometrically reduced. -/
 theorem algebraSmooth (D : T.RootGroups P) : Algebra.Smooth k H := by
-  refine (smoothCommHopfAlgProperty_iff H).mp (smoothCommHopfAlgProperty_of_geometricallyReduced k H
-    ((geometricallyReducedCommHopfAlgProperty_iff k H).mpr fun K _ _ ↦ ?_))
-  let E := AlgebraicClosure K
+  let E := AlgebraicClosure k
   have : ConnectedSpace (PrimeSpectrum (E ⊗[k] H)) :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k E H).mp
       (.of_connectedSpace k H)
   have : IsReduced (E ⊗[k] H) := by
     have h := isRadical_vanishingIdeal (⊤ : Subgroup (WithConv (E ⊗[k] H →ₐ[E] E)))
     rwa [D.vanishingIdeal_top_baseChange E, HopfIdeal.bot_toIdeal, Ideal.isRadical_bot_iff] at h
-  -- `H ⊗ K` embeds into `H ⊗ E`.
-  exact isReduced_of_injective
-    ((Algebra.TensorProduct.comm k H E).toAlgHom.comp
-      (Algebra.TensorProduct.map (AlgHom.id k H) (IsScalarTower.toAlgHom k K E))).toRingHom
-    ((Algebra.TensorProduct.comm k H E).injective.comp
-      (Module.Flat.lTensor_preserves_injective_linearMap (IsScalarTower.toAlgHom k K E).toLinearMap
-        (algebraMap K E).injective))
+  have : Algebra.IsGeometricallyReduced k H :=
+    (Algebra.isGeometricallyReduced_field_iff k H).mpr this
+  exact (smoothCommHopfAlgProperty_iff H).mp
+    (smoothCommHopfAlgProperty_of_geometricallyReduced k H (.of_isGeometricallyReduced H))
 
 end Smooth
 
