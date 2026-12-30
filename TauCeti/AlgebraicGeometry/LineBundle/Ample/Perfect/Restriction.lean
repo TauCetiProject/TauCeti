@@ -33,10 +33,11 @@ absolute Frobenius of `X`. For all large `m`, a section of `L` over `Z` comes fr
 Since `Z` can be any finite set of closed points, the sections of `L` can be prescribed at finitely
 many closed points.
 
-Reducedness of `Z` cannot be dropped. Let `X^perf` be the perfection of `ℙ¹` with homogeneous
-coordinates `x` and `y`, let `L` be the pullback of `𝒪(1)`, and let `Z` be defined by `x ^ 2 = 0` on
-the open subset `y ≠ 0`. The sections of `L` over `Z` have as a basis the `x ^ a * y ^ (1 - a)` for
-`a ∈ ℤ[1/p]` with `0 ≤ a < 2`, and only those with `a ≤ 1` extend to `X^perf`.
+Reducedness of `Z` cannot be dropped. Let `X^perf` be the perfection of `ℙ¹` over a perfect field
+`k`, with homogeneous coordinates `x` and `y`, let `L` be the pullback of `𝒪(1)`, and let `Z` be
+defined by `x ^ 2 = 0` on the open subset `y ≠ 0`. The sections of `L` over `Z` have as a basis over
+`k` the `x ^ a * y ^ (1 - a)` for `a ∈ ℤ[1/p]` with `0 ≤ a < 2`, and only those with `a ≤ 1` extend
+to `X^perf`.
 
 ## References
 
@@ -78,6 +79,8 @@ theorem LineBundleClass.IsAmple.surjective_pullbackSections_perfection
           ⟨(SheafOfModules.isInvertible _).ι.mapIso φ⟩])
     rw [LineBundleClass.pullback_iterateFrobenius] at hm
     exact hm.of_pow (pow_pos (Fact.out : p.Prime).pos m)
+  have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace (j ≫ f)
+  have : QuasiSeparatedSpace Z := quasiSeparatedSpace_of_quasiSeparated (j ≫ f)
   have hsurj := j.surjective_pullbackSections_perfection_of_frequently (p := p) (hX := hX)
     K.obj n <| by
       refine (((tendsto_pow_atTop_atTop_of_one_lt (Fact.out : p.Prime).one_lt).eventually
@@ -85,7 +88,7 @@ theorem LineBundleClass.IsAmple.surjective_pullbackSections_perfection
       have h := hm ((InvertibleSheaf.pullback (X.iterateFrobenius p hX m)).obj K)
         (by rw [← LineBundleClass.pullback_mk, LineBundleClass.pullback_iterateFrobenius])
       rwa [InvertibleSheaf.pullback_obj_obj] at h
-  refine Scheme.Hom.surjective_pullbackSections_of_comp_eq _ _ e.hom rfl ?_
+  refine Scheme.Hom.surjective_pullbackSections_of_comp_eq _ _ ⊤ e.hom rfl ?_
     (e.hom.bijective_pullbackSections_of_le_opensRange _ ⊤ e.hom.opensRange_of_isIso.ge).2
   exact (Scheme.Hom.surjective_pullbackSections_iff_of_iso _ _ _
     (eqToIso (InvertibleSheaf.pullback_obj_obj _ K).symm ≪≫

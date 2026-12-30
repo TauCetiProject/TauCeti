@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Sections of line bundles on finite sets of points
@@ -29,8 +31,9 @@ Let `L` be a line bundle on a scheme `X` over a field `k`. If the nonvanishing l
 sections of `L` form a basis of the topology of `X`, then every finite set of points of `X` has at
 most `dim_k Γ(X, L)` elements (`InvertibleSheaf.card_le_finrank_of_isBasis_nonvanishingLocus`). So
 if `Γ(X, L)` is finite-dimensional, then `X` has finitely many points
-(`InvertibleSheaf.finite_of_isBasis_nonvanishingLocus`). In that case one section of `L` vanishes
-nowhere (`InvertibleSheaf.exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus`).
+(`InvertibleSheaf.finite_of_isBasis_nonvanishingLocus`). In that case, and more generally if `X` is
+quasi-compact with finitely many closed points, one section of `L` vanishes nowhere
+(`InvertibleSheaf.exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus`).
 
 For an ample line bundle one needs in general the sections of all its powers to obtain a basis. On a
 perfect scheme over `𝔽_p` those of the line bundle itself suffice, as sections of a `p ^ n`-th power
@@ -47,17 +50,6 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X)
 
-/-- The sections of a line bundle which vanish at a point form a submodule, the kernel of the
-evaluation in the fibre. -/
-private theorem exists_submodule_forall_mem_iff_notMem_nonvanishingLocus (R : Type*) [CommRing R]
-    {U : X.Opens} [Algebra R Γ(X, U)] [Module R Γ(L.obj, U)]
-    [IsScalarTower R Γ(X, U) Γ(L.obj, U)] {x : X} (hx : x ∈ U) :
-    ∃ P : Submodule R Γ(L.obj, U), ∀ s, s ∈ P ↔ x ∉ L.obj.nonvanishingLocus s := by
-  refine ⟨(LinearMap.ker ((X.fromSpecResidueField x).pullbackSectionsLE L.obj U ⊤
-    (Scheme.fromSpecResidueField_preimage_eq_top x hx).ge)).restrictScalars R, fun s ↦ ?_⟩
-  rw [mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero s hx, not_not,
-    Submodule.restrictScalars_mem, LinearMap.mem_ker]
-
 /-- **A section vanishing at no point of a finite set.** Let `L` be a line bundle on a scheme `X`,
 `U` an open whose functions `Γ(X, U)` form an algebra over a local ring `R` with infinite residue
 field, and `F` a finite set of points. If every point of `F` lies in the nonvanishing locus of some
@@ -66,16 +58,15 @@ theorem exists_subset_nonvanishingLocus_of_finite (R : Type*) [CommRing R] [IsLo
     [Infinite (IsLocalRing.ResidueField R)] {U : X.Opens} [Algebra R Γ(X, U)] {F : Set X}
     (hF : ∀ x ∈ F, ∃ s : Γ(L.obj, U), x ∈ L.obj.nonvanishingLocus s) (hfin : F.Finite) :
     ∃ s : Γ(L.obj, U), F ⊆ L.obj.nonvanishingLocus s := by
-  have hFU (x : F) : x.val ∈ U := (hF x x.property).elim fun s hs ↦ nonvanishingLocus_le s hs
   have := hfin.to_subtype
   let := Module.compHom Γ(L.obj, U) (algebraMap R Γ(X, U))
   have := IsScalarTower.of_compHom R Γ(X, U) Γ(L.obj, U)
-  choose p hp using fun x : F ↦
-    L.exists_submodule_forall_mem_iff_notMem_nonvanishingLocus R (hFU x)
-  obtain ⟨s, hs⟩ := Submodule.exists_forall_notMem_of_forall_ne_top_of_isLocalRing p fun x hx ↦ by
+  let P (x : F) := (L.obj.vanishingSubmodule U x.val).restrictScalars R
+  have hP (x : F) (s : Γ(L.obj, U)) : s ∈ P x ↔ x.val ∉ L.obj.nonvanishingLocus s := by simp [P]
+  obtain ⟨s, hs⟩ := Submodule.exists_forall_notMem_of_forall_ne_top_of_isLocalRing P fun x hx ↦ by
     obtain ⟨s, hs⟩ := hF x x.property
-    exact (hp x s).mp (hx ▸ Submodule.mem_top) hs
-  exact ⟨s, fun x hx ↦ not_not.mp fun h ↦ hs ⟨x, hx⟩ ((hp ⟨x, hx⟩ s).mpr h)⟩
+    exact (hP x s).mp (hx ▸ Submodule.mem_top) hs
+  exact ⟨s, fun x hx ↦ not_not.mp fun h ↦ hs ⟨x, hx⟩ ((hP ⟨x, hx⟩ s).mpr h)⟩
 
 section Basis
 
@@ -93,10 +84,9 @@ theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.o
   classical
   -- The base field acts on global sections through the global functions.
   let _ : Algebra k Γ(X, ⊤) := (baseRingToGlobalSections k X).toAlgebra
-  have : IsScalarTower k Γ(X, ⊤) Γ(L.obj, ⊤) :=
-    .of_algebraMap_smul fun r s ↦ (base_smul_globalSections k X L.obj r s).symm
-  choose P hP using fun x : X ↦
-    L.exists_submodule_forall_mem_iff_notMem_nonvanishingLocus k (Opens.mem_top x)
+  have := IsScalarTower.of_compHom k Γ(X, ⊤) Γ(L.obj, ⊤)
+  let P (x : X) := (L.obj.vanishingSubmodule ⊤ x).restrictScalars k
+  have hP (x : X) (s : Γ(L.obj, ⊤)) : s ∈ P x ↔ x ∉ L.obj.nonvanishingLocus s := by simp [P]
   -- Adding a point to `F` decreases the dimension of the space of sections vanishing on `F`, if the
   -- new point is not in the closure of `F`.
   suffices F.card + Module.finrank k (F.inf P : Submodule k _) ≤ Module.finrank k Γ(L.obj, ⊤) by
@@ -105,20 +95,19 @@ theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.o
   | H F ih =>
     obtain rfl | hF := F.eq_empty_or_nonempty
     · simpa using Submodule.finrank_le _
+    -- In this order `x ≤ y` means `y ⤳ x`, by definition.
     let := specializationOrder X
     obtain ⟨x, hx⟩ := F.exists_maximal hF
-    have hxF : x ∉ closure (F.erase x : Set X) := fun hxc ↦ by
-      rw [← Set.biUnion_of_singleton ((F.erase x : Finset X) : Set X),
-        (F.erase x).finite_toSet.closure_biUnion] at hxc
-      obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp hxc
-      obtain ⟨hyx, hyF⟩ := Finset.mem_erase.mp hy
-      exact hyx (hx.eq_of_le hyF (specializes_iff_mem_closure.mpr hxy)).symm
-    obtain ⟨_, ⟨s, rfl⟩, hxs, hs⟩ := Opens.isBasis_iff_nbhd.mp h
-      (U := ⟨(closure (F.erase x : Set X))ᶜ, isClosed_closure.isOpen_compl⟩) hxF
+    -- By maximality `x` has a neighbourhood `V` which contains no other point of `F`.
+    obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.mp
+      (F.finite_toSet.eventually_mem_imp_specializes x)
+    obtain ⟨_, ⟨s, rfl⟩, hxs, hs⟩ := Opens.isBasis_iff_nbhd.mp h (U := ⟨V, hVo⟩) hxV
     have hlt : F.inf P < (F.erase x).inf P := by
       refine lt_of_le_of_ne (Finset.inf_mono (F.erase_subset x)) fun he ↦ ?_
       have hsF : s ∈ (F.erase x).inf P := (Submodule.mem_finsetInf).mpr fun y hy ↦
-        (hP y s).mpr fun hys ↦ hs hys (subset_closure hy)
+        (hP y s).mpr fun hys ↦
+          have ⟨hyx, hyF⟩ := Finset.mem_erase.mp hy
+          hyx (hx.eq_of_le hyF (hV y (hs hys) hyF)).symm
       exact (hP x s).mp (Submodule.mem_finsetInf.mp (he ▸ hsF) x hx.prop) hxs
     have := Submodule.finrank_lt_finrank_of_lt hlt
     have := ih _ (Finset.erase_ssubset hx.prop)
@@ -128,23 +117,17 @@ theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.o
 /-- **Finitely many sections see finitely many points.** Let `L` be a line bundle on a scheme `X`
 over a field `k`, such that the nonvanishing loci of the global sections of `L` form a basis of the
 topology. If `Γ(X, L)` is finite-dimensional, then `X` has finitely many points. -/
-theorem finite_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.obj, ⊤)] : Finite X := by
-  by_contra hX
-  have := not_finite_iff_infinite.mp hX
-  obtain ⟨F, hF⟩ := Infinite.exists_subset_card_eq X (Module.finrank k Γ(L.obj, ⊤) + 1)
-  have := L.card_le_finrank_of_isBasis_nonvanishingLocus k h F
-  omega
+theorem finite_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.obj, ⊤)] : Finite X :=
+  (fintypeOfFinsetCardLe _ (L.card_le_finrank_of_isBasis_nonvanishingLocus k h)).finite
 
 omit k [Field k] [X.Over (Spec (.of k))] in
-/-- Let `L` be a line bundle on a scheme with finitely many points, such that the nonvanishing loci
-of the global sections of `L` form a basis of the topology. Then `L` has a global section which
-vanishes nowhere. -/
-theorem exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus [Finite X] :
-    ∃ s : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s = ⊤ := by
+/-- Let `L` be a line bundle on a quasi-compact scheme with finitely many closed points, such that
+the nonvanishing loci of the global sections of `L` form a basis of the topology. Then `L` has a
+global section which vanishes nowhere. -/
+theorem exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus [CompactSpace X]
+    [Finite {x : X // IsClosed {x}}] : ∃ s : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s = ⊤ := by
   classical
-  have := Fintype.ofFinite X
-  choose P hP using fun x : X ↦
-    L.exists_submodule_forall_mem_iff_notMem_nonvanishingLocus Γ(X, ⊤) (Opens.mem_top x)
+  have := Fintype.ofFinite {x : X // IsClosed {x}}
   -- For each closed point `y` choose a section which vanishes at all other closed points.
   have hs (y : {y : X // IsClosed {y}}) : ∃ s : Γ(L.obj, ⊤), y.val ∈ L.obj.nonvanishingLocus s ∧
       ∀ z : {y : X // IsClosed {y}}, z ≠ y → z.val ∉ L.obj.nonvanishingLocus s := by
@@ -155,16 +138,10 @@ theorem exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus [Finite X] 
     exact ⟨s, hy, fun z hz hzs ↦ hs hzs (Set.mem_iUnion.mpr ⟨⟨z, hz⟩, rfl⟩)⟩
   choose s hsy hsz using hs
   refine ⟨∑ y, s y, top_le_iff.mp fun x _ ↦ ?_⟩
-  -- Every point specializes to a closed point, and the sum does not vanish at closed points.
-  obtain ⟨y, hxy, hy⟩ := isClosed_closure.exists_closed_singleton
-    (Set.nonempty_of_mem (subset_closure (Set.mem_singleton x)))
-  refine (specializes_iff_mem_closure.mpr hxy).mem_open (L.obj.nonvanishingLocus _).isOpen ?_
-  by_contra hsum
-  refine (hP y (s ⟨y, hy⟩)).mp ?_ (hsy ⟨y, hy⟩)
-  rw [← Submodule.add_mem_iff_left (P y) (Submodule.sum_mem _ fun z hz ↦
-    (hP y (s z)).mpr (hsz z ⟨y, hy⟩ (Finset.ne_of_mem_erase hz).symm)),
-    Finset.add_sum_erase _ _ (Finset.mem_univ _)]
-  exact (hP y _).mpr hsum
+  -- It is enough that the sum does not vanish at closed points.
+  exact isCompact_univ.subset_of_isClosed_of_forall_isClosed_singleton isClosed_univ
+    (L.obj.nonvanishingLocus _).isOpen (fun y _ hy ↦ mem_nonvanishingLocus_sum
+      (Finset.mem_univ ⟨y, hy⟩) (hsy _) fun z _ hz ↦ hsz z ⟨y, hy⟩ hz.symm) (Set.mem_univ x)
 
 end Basis
 

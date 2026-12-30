@@ -504,18 +504,18 @@ lemma pullbackSections_comp_of_eq {gf : Z ⟶ X} (h : f ≫ g = gf) (s : Γ(M, �
   subst h
   exact pullbackSections_comp g M ⊤ f s
 
-/-- For `h : f ≫ g = gf`, if every global section of `g^* M` is pulled back from `M` and every
-global section of `f^* g^* M` is pulled back from `g^* M`, then every global section of `gf^* M` is
-pulled back from `M`. -/
+/-- For `h : f ≫ g = gf`, if every section of `g^* M` over `g⁻¹ U` is pulled back from `M` and every
+section of `f^* g^* M` over `f⁻¹ g⁻¹ U` is pulled back from `g^* M`, then every section of `gf^* M`
+over `gf⁻¹ U` is pulled back from `M`. -/
 theorem surjective_pullbackSections_of_comp_eq {gf : Z ⟶ X} (h : f ≫ g = gf)
-    (hg : Function.Surjective (pullbackSections g M ⊤))
-    (hf : Function.Surjective (pullbackSections f ((pullback g).obj M) ⊤)) :
-    Function.Surjective (pullbackSections gf M ⊤) := by
+    (hg : Function.Surjective (pullbackSections g M U))
+    (hf : Function.Surjective (pullbackSections f ((pullback g).obj M) (g ⁻¹ᵁ U))) :
+    Function.Surjective (pullbackSections gf M U) := by
   subst h
   refine (Function.Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso
-    (((pullbackComp f g).inv.app M).app ((f ≫ g) ⁻¹ᵁ ⊤))) _).mp ?_
+    (((pullbackComp f g).inv.app M).app ((f ≫ g) ⁻¹ᵁ U))) _).mp ?_
   exact (congrArg Function.Surjective
-    (funext fun s ↦ pullbackSections_comp g M ⊤ f s)).mpr (hf.comp hg)
+    (funext fun s ↦ pullbackSections_comp g M U f s)).mpr (hf.comp hg)
 
 /-- A morphism out of a pullback `g^* M` is determined by its values on the pullbacks of the
 sections of `M`. -/

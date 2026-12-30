@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Perfect.Restriction
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Perfect.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Checks for sections of ample line bundles on perfect schemes
 
 On the projective line over a field `k` the line bundle `𝒪(1)` has a two-dimensional space of
-sections. If `k` has characteristic `p`, the pullback of `𝒪(1)` to the perfection of the projective
-line has an infinite-dimensional space of sections, and its sections restrict onto the fibre at
-every closed point.
+sections (`ProjectiveLineCohomologyExample.finrank_cohomology_zero_twistingSheaf_one`). If `k` has
+characteristic `p`, the pullback of `𝒪(1)` to the perfection of the projective line has an
+infinite-dimensional space of sections, and its sections restrict onto the fibre at every closed
+point.
 -/
 
 open CategoryTheory AlgebraicGeometry AlgebraicGeometry.Scheme
@@ -28,12 +28,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable (k : Type u) [Field k]
-
-/-- `H⁰(ℙ¹, 𝒪(1))` has dimension two. -/
-example : Module.finrank k (TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology
-    (Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) (1 : ℕ)) 0) = 2 := by
-  rw [SymmetricAlgebra.finrank_cohomology_zero_twistingSheaf 1 (Pi.basisFun k (Fin 2))]
-  simp
 
 variable {p : ℕ} [Fact p.Prime] (hp : (p : Γ(projectiveLine k, ⊤)) = 0)
   {L : InvertibleSheaf ((projectiveLine k).perfection p hp)}
@@ -48,9 +42,7 @@ example [((projectiveLine k).perfection p hp).Over (Spec (.of k))] :
   have hdim : 0 < topologicalKrullDim ((projectiveLine k).perfection p hp) := by
     rw [← (IsUniversalHomeomorphism.homeomorph
       ((projectiveLine k).fromPerfection p hp)).symm.isHomeomorph.topologicalKrullDim_eq]
-    obtain ⟨x, hx⟩ := exists_ne (genericPoint (projectiveLine k))
-    exact zero_lt_one.trans_le
-      ((genericPoint_specializes x).one_le_topologicalKrullDim_of_ne hx.symm)
+    exact zero_lt_one.trans_eq (IsCurveOver.topologicalKrullDim_eq_one k).symm
   have hample : (LineBundleClass.mk L).IsAmple := by
     rw [hL, projectiveLine.twistingSheafClass_eq_mk]
     exact (SymmetricAlgebra.isAmple_twistingSheaf k (Fin 2 → k) one_pos).pullback _

@@ -8,9 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+import Mathlib.AlgebraicGeometry.Artinian
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
-import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 
 /-!
 # Affine morphisms from quasi-affine schemes
@@ -37,25 +39,32 @@ namespace AlgebraicGeometry
 /-- A quasi-affine scheme whose ring of global functions is Artinian is affine. -/
 theorem Scheme.IsQuasiAffine.isAffine_of_isArtinianRing {X : Scheme.{u}} [X.IsQuasiAffine]
     [IsArtinianRing Γ(X, ⊤)] : IsAffine X := by
-  -- The points of `Spec R` are by definition the prime ideals of `R`.
-  have : DiscreteTopology (Spec Γ(X, ⊤)) := inferInstanceAs (DiscreteTopology (PrimeSpectrum _))
-  have : Finite (Spec Γ(X, ⊤)) := inferInstanceAs (Finite (PrimeSpectrum _))
-  have : DiscreteTopology X := X.toSpecΓ.isEmbedding.discreteTopology
-  have : Finite X := .of_injective _ X.toSpecΓ.isEmbedding.injective
+  have : IsArtinianScheme X := { IsLocallyArtinian.of_isImmersion X.toSpecΓ with }
   infer_instance
 
-/-- A morphism from a quasi-affine scheme to an affine scheme with Artinian ring of functions, for
+/-- A morphism from a quasi-affine scheme to a scheme with Artinian ring of global functions, for
 instance the spectrum of a field, is finite if it makes the global functions of the source a finite
 module over those of the target. -/
-theorem IsFinite.of_isQuasiAffine_of_finite_appTop {X Y : Scheme.{u}} [X.IsQuasiAffine] [IsAffine Y]
+theorem IsFinite.of_isQuasiAffine_of_finite_appTop {X Y : Scheme.{u}} [X.IsQuasiAffine]
     [IsArtinianRing Γ(Y, ⊤)] (f : X ⟶ Y) (hf : f.appTop.hom.Finite) : IsFinite f := by
   algebraize [f.appTop.hom]
   have : IsArtinianRing Γ(X, ⊤) := .of_finite Γ(Y, ⊤) _
   have : IsAffine X := Scheme.IsQuasiAffine.isAffine_of_isArtinianRing
+  have : IsLocallyArtinian X := .of_isImmersion X.toSpecΓ
   have : IsFinite (Spec.map f.appTop) := (IsFinite.SpecMap_iff _).mpr hf
-  -- Under `X ≅ Spec Γ(X, ⊤)` and `Y ≅ Spec Γ(Y, ⊤)`, the morphism `f` is `Spec.map f.appTop`.
-  rw [← Category.comp_id f, ← IsIso.hom_inv_id Y.toSpecΓ, Scheme.toSpecΓ_naturality_assoc]
-  infer_instance
+  have : IsFinite (f ≫ Y.toSpecΓ) := by
+    rw [Scheme.toSpecΓ_naturality]
+    infer_instance
+  -- Over an affine open `V` of `Y`, the restriction of `f` is finite because its composite with the
+  -- separated morphism `V ⟶ Spec Γ(Y, ⊤)` is. Open immersions into `X` are finite.
+  refine (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := @IsFinite) _
+    (iSup_affineOpens_eq_top Y)).mpr fun V ↦ ?_
+  have : IsAffine V := V.property
+  have : IsFinite (f ⁻¹ᵁ V.val).ι := .of_locallyQuasiFinite _
+  have : IsFinite (f ∣_ V.val ≫ V.val.ι ≫ Y.toSpecΓ) := by
+    rw [morphismRestrict_ι_assoc]
+    infer_instance
+  exact .of_comp _ (V.val.ι ≫ Y.toSpecΓ)
 
 end AlgebraicGeometry
 

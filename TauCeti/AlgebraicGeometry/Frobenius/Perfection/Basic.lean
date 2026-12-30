@@ -881,11 +881,12 @@ theorem exists_isClosedImmersion_comp_perfection_eq {Z : Scheme.{u}} [IsReduced 
   -- The two closed immersions have the same image in `X`, so the same image in the perfection.
   refine ⟨g.image, g.imageι, inferInstance,
     i.exists_iso_comp_eq_of_range_eq (g.imageι.perfection p hg hX) (π.injective.image_injective ?_)⟩
-  rw [← Set.range_comp, ← Set.range_comp, ← TopCat.coe_comp, ← TopCat.coe_comp,
-    ← Scheme.Hom.comp_base, ← Scheme.Hom.comp_base, perfection_fromPerfection,
-    Scheme.Hom.comp_base (g.image.fromPerfection p hg), TopCat.coe_comp,
-    (g.image.fromPerfection p hg).surjective.range_comp, g.range_imageι_of_isReduced]
-  exact g.isClosedMap.isClosed_range.closure_eq.symm
+  have hrange : Set.range (g.image.fromPerfection p hg ≫ g.imageι) = Set.range g := by
+    rw [Scheme.Hom.comp_base, TopCat.coe_comp,
+      (g.image.fromPerfection p hg).surjective.range_comp, g.range_imageι_of_isReduced,
+      g.isClosedMap.isClosed_range.closure_eq]
+  simp_rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base]
+  rw [perfection_fromPerfection, hrange]
 
 /-! ### Properties reflected by the perfection -/
 

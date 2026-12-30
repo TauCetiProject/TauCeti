@@ -154,7 +154,7 @@ theorem IsAmple.eventually_surjective_pullbackSections {R : Type u} [CommRing R]
     ((InvertibleSheaf.toFiniteLocallyFree X).obj L) <|
       (subsingleton_cohomology_congr (whiskerRightIso e _ ≪≫ β_ _ i.ker.sheaf) 1).mpr (hn 1 one_pos)
   -- `Z` is the closed subscheme cut out by the ideal sheaf of `i`.
-  exact i.ker.subschemeι.surjective_pullbackSections_of_comp_eq L.obj i.toImage i.toImage_imageι
+  exact i.ker.subschemeι.surjective_pullbackSections_of_comp_eq L.obj ⊤ i.toImage i.toImage_imageι
     (fun t ↦ (h t).imp fun s hs ↦ (i.ker.subschemeι.pullbackSectionsLE_top _ s).symm.trans hs)
     (i.toImage.bijective_pullbackSections_of_le_opensRange _ ⊤
       i.toImage.opensRange_of_isIso.ge).2
