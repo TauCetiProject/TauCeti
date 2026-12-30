@@ -12,8 +12,9 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Tensor.Unit
 /-!
 # Unit isomorphisms for tensor products of gerb representations
 
-The inverse unitors insert one in weight zero. Homogeneity of the inverse
-linear equivalence then gives weight preservation in the forward direction.
+`leftUnitor` and `rightUnitor` lift the semilinear unit isomorphisms via `gradedIsoOfSymm`.
+Their forward maps act by scalar multiplication on pure tensors.
+Their inverses insert one in weight zero.
 
 ## References
 
@@ -36,29 +37,6 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
     [DecidableEq X] {ρ : Representation ℤ (K ≃ₐ[F] K) X}
     (V : GerbRep.{f, k, x, e, max k v} S ρ)
 
-/-- Lift an equivariant equivalence whose inverse preserves weights. -/
-private noncomputable def gradedIsoOfSymm {A B : GerbRep.{f, k, x, e, v} S ρ} :
-    letI := MulSemiringAction.compHom K S.rightHom
-    ∀ u : A.toEquivariant ≃ₗ[K] B.toEquivariant,
-      (∀ (g : E) (x : A.toEquivariant), u (g • x) = g • u x) →
-      LinearMap.IsHomogeneous u.symm.toLinearMap B.grading.piece A.grading.piece 0 → (A ≅ B) := by
-  letI := MulSemiringAction.compHom K S.rightHom
-  intro u hu h
-  let i := EquivariantModuleCat.isoMk (X := A.toEquivariant) (Y := B.toEquivariant) u hu
-  refine ⟨⟨i.hom, ?_⟩, ⟨i.inv, ?_⟩, hom_ext i.hom_inv_id, hom_ext i.inv_hom_id⟩
-  · intro n z hz
-    dsimp only [i]
-    rw [EquivariantModuleCat.isoMk_hom_hom]
-    have hm := h.linearEquiv_symm.map_mem hz
-    rw [add_zero] at hm
-    exact hm
-  · intro n z hz
-    dsimp only [i]
-    rw [EquivariantModuleCat.isoMk_inv_hom]
-    have hm := h.map_mem hz
-    rw [add_zero] at hm
-    exact hm
-
 /-- Multiplication by the scalar in the left tensor factor, as a graded isomorphism. -/
 noncomputable def leftUnitor : (tensorUnit S ρ).tensorProduct V ≅ V := by
   letI := MulSemiringAction.compHom K S.rightHom
@@ -79,9 +57,9 @@ noncomputable def leftUnitor : (tensorUnit S ρ).tensorProduct V ≅ V := by
     letI := MulSemiringAction.compHom K S.rightHom
     (V.leftUnitor).hom.hom.hom (tmul K a y) = a • y := by
   let := MulSemiringAction.compHom K S.rightHom
-  dsimp only [leftUnitor, gradedIsoOfSymm]
+  dsimp only [leftUnitor]
   -- Match the bundled tensor carrier with the semilinear tensor in the action proof.
-  erw [EquivariantModuleCat.isoMk_hom_hom]
+  erw [gradedIsoOfSymm_hom_hom_hom]
   exact lid_tmul (L := K) a y
 
 /-- The inverse inserts one on the left. -/
@@ -89,9 +67,9 @@ noncomputable def leftUnitor : (tensorUnit S ρ).tensorProduct V ≅ V := by
     letI := MulSemiringAction.compHom K S.rightHom
     (V.leftUnitor).inv.hom.hom y = tmul K (1 : K) y := by
   let := MulSemiringAction.compHom K S.rightHom
-  dsimp only [leftUnitor, gradedIsoOfSymm]
+  dsimp only [leftUnitor]
   -- Match the bundled tensor carrier with the semilinear tensor in the action proof.
-  erw [EquivariantModuleCat.isoMk_inv_hom]
+  erw [gradedIsoOfSymm_inv_hom_hom]
   exact lid_symm_apply (L := K) y
 
 /-- Multiplication by the scalar in the right tensor factor, as a graded isomorphism. -/
@@ -114,9 +92,9 @@ noncomputable def rightUnitor : V.tensorProduct (tensorUnit S ρ) ≅ V := by
     letI := MulSemiringAction.compHom K S.rightHom
     (V.rightUnitor).hom.hom.hom (tmul K y a) = a • y := by
   let := MulSemiringAction.compHom K S.rightHom
-  dsimp only [rightUnitor, gradedIsoOfSymm]
+  dsimp only [rightUnitor]
   -- Match the bundled tensor carrier with the semilinear tensor in the action proof.
-  erw [EquivariantModuleCat.isoMk_hom_hom]
+  erw [gradedIsoOfSymm_hom_hom_hom]
   exact rid_tmul (L := K) y a
 
 /-- The inverse inserts one on the right. -/
@@ -124,9 +102,9 @@ noncomputable def rightUnitor : V.tensorProduct (tensorUnit S ρ) ≅ V := by
     letI := MulSemiringAction.compHom K S.rightHom
     (V.rightUnitor).inv.hom.hom y = tmul K y (1 : K) := by
   let := MulSemiringAction.compHom K S.rightHom
-  dsimp only [rightUnitor, gradedIsoOfSymm]
+  dsimp only [rightUnitor]
   -- Match the bundled tensor carrier with the semilinear tensor in the action proof.
-  erw [EquivariantModuleCat.isoMk_inv_hom]
+  erw [gradedIsoOfSymm_inv_hom_hom]
   exact rid_symm_apply (L := K) y
 
 end GroupExtension.GerbRep
