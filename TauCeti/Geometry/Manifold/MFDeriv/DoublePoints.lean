@@ -93,6 +93,9 @@ theorem _root_.IsCompact.finite_doublePoints_of_injective_coprod_mfderiv (hK : I
     obtain ⟨x, y⟩ := q
     obtain ⟨⟨hx, hy, hxy⟩, hfxy⟩ : (x ∈ K ∧ y ∈ K ∧ x ≠ y) ∧ f x = f y := hq
     let φ := extChartAt J (f x)
+    -- By definition the tangent spaces of `M` and `N` are the model spaces `E` and `F`, and that of
+    -- `M × M` is `E × E`. So the derivatives of `f` at `x` and `y` are maps `A, B : E →L[𝕜] F`, to
+    -- which `ContinuousLinearMap.id_comp` and the lemmas on `A.coprod (-B)` apply.
     let A : E →L[𝕜] F := mfderiv I J f x
     let B : E →L[𝕜] F := mfderiv I J f y
     have hφ : HasMFDerivAt J 𝓘(𝕜, F) φ (f x) (ContinuousLinearMap.id 𝕜 F) :=

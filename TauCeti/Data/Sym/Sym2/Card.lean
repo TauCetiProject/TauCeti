@@ -62,7 +62,8 @@ form of `Sym2.cardinalMk_prod_eq_two_mul_cardinalMk_fromRel`. -/
 theorem two_mul_ncard_fromRel {r : α → α → Prop} [Std.Irrefl r] (sym : Std.Symm r) :
     2 * (fromRel sym).ncard = {p : α × α | r p.1 p.2}.ncard := by
   have h := congrArg Cardinal.toNat (cardinalMk_prod_eq_two_mul_cardinalMk_fromRel sym)
-  rw [Cardinal.toNat_mul, Cardinal.toNat_ofNat] at h
-  exact h.symm
+  rw [Cardinal.toNat_mul, Cardinal.toNat_ofNat, Cardinal.toNat_mk, Cardinal.toNat_mk,
+    Nat.card_coe_set_eq] at h
+  rw [← h, Set.ncard_ofPred]
 
 end Sym2

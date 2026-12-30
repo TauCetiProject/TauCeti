@@ -163,6 +163,9 @@ private theorem range_fderiv_comp_disc {S : Type*} [TopologicalSpace S] [Charted
     (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u (ψ 0)) (hψ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0)
     (hi : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0)) :
     (fderiv ℝ (Φ ∘ u ∘ ψ) 0).range = ((mfderiv 𝓘(ℝ, ℂ) I u (ψ 0)).range : Submodule ℝ E) := by
+  -- By definition the tangent spaces of `ℂ` and `S` are `ℂ`, and those of `X` and `E` are `E`. So
+  -- the derivatives of `u` and `ψ` are maps `u'` and `ψ'` of these spaces, to which
+  -- `ContinuousLinearMap.id_comp` and the lemmas on ranges apply.
   let u' : ℂ →L[ℝ] E := mfderiv 𝓘(ℝ, ℂ) I u (ψ 0)
   let ψ' : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0
   have h : HasFDerivAt (Φ ∘ u ∘ ψ) (u' ∘L ψ') 0 :=
