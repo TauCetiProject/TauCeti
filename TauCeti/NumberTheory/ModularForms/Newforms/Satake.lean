@@ -57,6 +57,8 @@ level) and under the Ramanujan–Deligne bound, both have absolute value `p^{(k-
   `p` exactly when `α + β = a_p` and `α β = χ(p) p^{k-1}`.
 * `HeckeRing.GL2.Newform.mem_satakeParameters_iff`: the Satake parameters are the roots of
   `X² - a_p X + χ(p) p^{k-1}`.
+* `HeckeRing.GL2.Newform.norm_prod_map_div_satakeParameters`: away from the level, the normalised
+  parameters `α / p^{(k-1)/2}` have product of modulus one.
 * `HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters`: they factor the Euler factor
   at `p`, and `HeckeRing.GL2.Newform.LSeries_eulerProduct_hasProd_satakeParameters` writes the
   Euler product of `L(s, f)` through them. At a prime dividing the level the Euler factor is
@@ -217,6 +219,18 @@ private theorem sq_ofReal_rpow (p : ℕ) (k : ℤ) :
     ring
   rw [← Complex.ofReal_pow, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg p), hk,
     Real.rpow_intCast, Complex.ofReal_zpow, Complex.ofReal_natCast]
+
+/-- **The normalised Satake parameters have product of modulus one.** At a nonzero `p` coprime to
+the level, the product of the numbers `α / p^{(k-1)/2}`, for the Satake parameters `α`, is `χ(p)`,
+a root of unity. -/
+theorem norm_prod_map_div_satakeParameters (f : Newform N k) {p : ℕ} (hp : p ≠ 0)
+    (hpN : p.Coprime N) :
+    ‖((f.satakeParameters p).map (· / (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ))).prod‖ = 1 := by
+  have hpk : (p : ℂ) ^ (k - 1) ≠ 0 := zpow_ne_zero _ (Nat.cast_ne_zero.mpr hp)
+  rw [Multiset.prod_map_div, Multiset.map_id', Multiset.map_const', Multiset.prod_replicate,
+    card_satakeParameters, sq_ofReal_rpow, prod_satakeParameters, mul_div_cancel_right₀ _ hpk,
+    dirichletLift_def, ← ZMod.coe_unitOfCoprime p hpN]
+  exact DirichletCharacter.unit_norm_eq_one _ _
 
 /-- For a natural number `p`, prime or not, when `a_p` is real and satisfies the bound
 `|a_p| ≤ 2 p^{(k-1)/2}`, there is an angle `θ ∈ [0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`. -/
