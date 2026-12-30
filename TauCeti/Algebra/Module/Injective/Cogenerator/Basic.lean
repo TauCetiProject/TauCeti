@@ -31,6 +31,10 @@ of finite length, an injective map between modules of the same finite length bei
   length.
 * `TauCeti.exists_apply_ne_zero_of_forall_isMaximal` and `TauCeti.exists_apply_ne_zero_of_notMem`:
   under the cogenerator hypothesis, `E` separates points, and points from submodules.
+* `TauCeti.bijective_of_bijective_comp_comp`: under the same hypothesis, a semilinear map `g` is
+  bijective if `ℓ ↦ e ∘ ℓ ∘ g` is a bijection of the duals, for a semilinear `e : E → E`; the two
+  halves are `TauCeti.injective_of_surjective_comp_comp` and
+  `TauCeti.surjective_of_injective_comp_comp`.
 * `TauCeti.injective_flip_of_surjective`: a surjective pairing into `E` is non-degenerate in the
   other variable.
 * `TauCeti.bijective_of_injective_of_injective_flip`: a pairing into `E` that is non-degenerate in
@@ -108,6 +112,63 @@ theorem exists_apply_ne_zero_of_notMem
     (m := N.mkQ m) (by rwa [ne_eq, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero])
   exact ⟨ψ ∘ₗ N.mkQ, hψ, fun x hx ↦ by
     simp [(Submodule.Quotient.mk_eq_zero N).mpr hx]⟩
+
+/-- Let `g : M → N` be `σ`-semilinear and `e : E → E` be `τ`-semilinear, for ring endomorphisms of
+`R` with `τ ∘ σ = 1`. Under the hypotheses of `TauCeti.exists_apply_ne_zero_of_forall_isMaximal`,
+if `ℓ ↦ e ∘ ℓ ∘ g` is a surjection `Hom_R(N, E) → Hom_R(M, E)`, then `g` is injective. -/
+theorem injective_of_surjective_comp_comp
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Nontrivial (R ⧸ 𝔪 →ₗ[R] E)) {σ τ : R →+* R}
+    [RingHomCompTriple σ τ (.id R)] {M N : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {g : M →ₛₗ[σ] N} {e : E →ₛₗ[τ] E}
+    (h : Function.Surjective fun ℓ : N →ₗ[R] E ↦ ((e ∘ₛₗ ℓ) ∘ₛₗ g : M →ₗ[R] E)) :
+    Function.Injective g := by
+  refine (injective_iff_map_eq_zero g).2 fun x hx ↦ ?_
+  by_contra hx0
+  obtain ⟨ψ, hψ⟩ := exists_apply_ne_zero_of_forall_isMaximal hE hx0
+  obtain ⟨ℓ, rfl⟩ := h ψ
+  exact hψ (by simp [hx])
+
+/-- Let `g : M → N` be `σ`-semilinear and `e : E → E` be `τ`-semilinear, for ring endomorphisms of
+`R` with `τ ∘ σ = 1`. Under the hypotheses of `TauCeti.exists_apply_ne_zero_of_forall_isMaximal`,
+if `ℓ ↦ e ∘ ℓ ∘ g` is an injection `Hom_R(N, E) → Hom_R(M, E)`, then `g` is surjective. -/
+theorem surjective_of_injective_comp_comp
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Nontrivial (R ⧸ 𝔪 →ₗ[R] E)) {σ τ : R →+* R}
+    [RingHomCompTriple σ τ (.id R)] {M N : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {g : M →ₛₗ[σ] N} {e : E →ₛₗ[τ] E}
+    (h : Function.Injective fun ℓ : N →ₗ[R] E ↦ ((e ∘ₛₗ ℓ) ∘ₛₗ g : M →ₗ[R] E)) :
+    Function.Surjective g := by
+  -- `σ ∘ τ` acts as the identity on `N`, so the range of `g` is a submodule although `σ` need not
+  -- be surjective.
+  have hr (r : R) (y : N) : σ (τ r) • y = r • y := by
+    by_contra hy
+    obtain ⟨ψ, hψ⟩ := exists_apply_ne_zero_of_forall_isMaximal hE (sub_ne_zero.2 hy)
+    have h0 : (σ (τ r) - r) • ψ = 0 := h <| LinearMap.ext fun x ↦ by
+      simp [map_smulₛₗ e, RingHomCompTriple.comp_apply (σ₁₂ := σ) (σ₂₃ := τ)]
+    exact hψ (by simpa [sub_smul] using LinearMap.congr_fun h0 y)
+  let P : Submodule R N :=
+    { AddMonoidHom.range g.toAddMonoidHom with
+      smul_mem' := by
+        rintro r _ ⟨x, rfl⟩
+        exact ⟨τ r • x, by simp [map_smulₛₗ g, hr]⟩ }
+  intro y
+  by_contra hy
+  obtain ⟨ψ, hψy, hψ⟩ := exists_apply_ne_zero_of_notMem hE (N := P) (m := y) hy
+  refine hψy (LinearMap.congr_fun (h (a₁ := ψ) (a₂ := 0) (LinearMap.ext fun x ↦ ?_)) y)
+  simp [hψ (g x) ⟨x, rfl⟩]
+
+/-- **An injective cogenerator detects bijectivity of semilinear maps.** Let `σ` and `τ` be ring
+endomorphisms of `R` with `τ ∘ σ = 1`, for instance inverse automorphisms, let `g : M → N` be
+`σ`-semilinear and let `e : E → E` be `τ`-semilinear. Under the hypotheses of
+`TauCeti.exists_apply_ne_zero_of_forall_isMaximal`, if `ℓ ↦ e ∘ ℓ ∘ g` is a bijection
+`Hom_R(N, E) → Hom_R(M, E)`, then `g` is bijective. For `σ = 1` and `e = 1` this says that
+`Hom_R(-, E)` reflects isomorphisms. -/
+theorem bijective_of_bijective_comp_comp
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Nontrivial (R ⧸ 𝔪 →ₗ[R] E)) {σ τ : R →+* R}
+    [RingHomCompTriple σ τ (.id R)] {M N : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {g : M →ₛₗ[σ] N} {e : E →ₛₗ[τ] E}
+    (h : Function.Bijective fun ℓ : N →ₗ[R] E ↦ ((e ∘ₛₗ ℓ) ∘ₛₗ g : M →ₗ[R] E)) :
+    Function.Bijective g :=
+  ⟨injective_of_surjective_comp_comp hE h.2, surjective_of_injective_comp_comp hE h.1⟩
 
 /-- **A surjective pairing is non-degenerate in the other variable.** Under the hypotheses of
 `TauCeti.exists_apply_ne_zero_of_forall_isMaximal`, if every linear form on `N` is of the form
