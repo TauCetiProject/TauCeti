@@ -23,6 +23,8 @@ which is the operation on Chow groups of the projective bundle formula and of th
 
 * `Chow.c1Pow κ a i`: the operation `c₁(L)^i ∩ - : CH_m(X) →+ CH_{m-i}(X)`, with `Chow.c1Pow_zero`,
   `Chow.c1Pow_succ` and `Chow.c1Pow_congr`;
+* `Chow.c1Pow_c1Pow`: `c₁(L)^j ∩ (c₁(L)^i ∩ α) = c₁(L)^{i+j} ∩ α`, and `Chow.c1Pow_c1`:
+  `c₁(L)^i ∩ -` commutes with `c₁(M) ∩ -`;
 * `Chow.properPushforward_c1Pow`: the projection formula
   `f_* (c₁(f^* L)^i ∩ α) = c₁(L)^i ∩ f_* α` for proper `f`;
 * `Chow.flatPullback_c1Pow`: the compatibility `f^* (c₁(L)^i ∩ α) = c₁(f^* L)^i ∩ f^* α` for flat
@@ -78,6 +80,33 @@ theorem c1Pow_congr (a : LineBundleClass X) (i : ℕ) {m m' : ℤ} (h : m = m') 
     c1Pow κ a i (ChowGroup.congr h α) = ChowGroup.congr (by rw [h]) (c1Pow κ a i α) := by
   subst h
   simp
+
+/-- **Composition of powers of the first Chern class**:
+`c₁(L)^j ∩ (c₁(L)^i ∩ α) = c₁(L)^{i+j} ∩ α`. -/
+theorem c1Pow_c1Pow (a : LineBundleClass X) (i j : ℕ) {m : ℤ} (α : ChowGroup X m) :
+    c1Pow κ a j (c1Pow κ a i α) = ChowGroup.congr (by push_cast; ring) (c1Pow κ a (i + j) α) := by
+  -- The closing `rfl`s unfold `i + 0` to `i` and `i + (j + 1)` to `i + j + 1`, as `c1Pow_succ`
+  -- needs.
+  induction j with
+  | zero => rw [c1Pow_zero]; rfl
+  | succ j ih =>
+    -- Route the identification in front of `c₁(L) ∩ -` through `CH_{(m-(i+j+1))+1}(X)`, so that
+    -- `Chow.c1_congr` moves it past `c₁(L) ∩ -`.
+    have h : m - (i + j : ℕ) = m - (i + j + 1 : ℕ) + 1 := by push_cast; ring
+    rw [c1Pow_succ, ih, ChowGroup.congr_congr,
+      ← ChowGroup.congr_congr h (by push_cast; ring), c1_congr]
+    rfl
+
+/-- `c₁(L)^i ∩ -` commutes with `c₁(M) ∩ -`: `c₁(L)^i ∩ (c₁(M) ∩ α) = c₁(M) ∩ (c₁(L)^i ∩ α)`. -/
+theorem c1Pow_c1 (a b : LineBundleClass X) (i : ℕ) {m : ℤ} (α : ChowGroup X (m + 1)) :
+    c1Pow κ a i (c1 κ m b α) = c1 κ (m - i) b (ChowGroup.congr (by ring) (c1Pow κ a i α)) := by
+  induction i with
+  | zero => rw [c1Pow_zero, c1Pow_zero, ChowGroup.congr_congr, c1_congr]
+  | succ i ih =>
+    rw [c1Pow_succ, c1Pow_succ, ih,
+      ← c1_congr κ (k' := m - (i + 1 : ℕ) + 1) (by push_cast; ring),
+      ← c1_congr κ (k' := m - (i + 1 : ℕ) + 1) (by push_cast; ring), c1_comm,
+      ChowGroup.congr_congr, ChowGroup.congr_congr]
 
 /-- **The projection formula for powers of the first Chern class**: for a proper morphism
 `f : X ⟶ Y` of schemes locally of finite type over a field,
