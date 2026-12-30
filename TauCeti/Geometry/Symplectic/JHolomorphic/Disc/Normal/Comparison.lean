@@ -67,30 +67,6 @@ variable {E V P H G S X : Type*}
 /-- The complex structure `J_N` induced by `J` on the normal bundle of `f`. -/
 local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 
-/-- If `J` is orthogonal along `f`, the lengths of the orthogonal representatives of normal classes
-are a continuous fibre norm on the complex normal bundle. -/
-private theorem exists_isContinuousFiberNorm
-    (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-    ∃ ν : ∀ x, Seminorm ℝ ((JN).Fiber x), IsContinuousFiberNorm ℂ (JN).Fiber ν ∧
-      ∀ x v, ν x v = ‖f.normalRepresentative x hn ((JN).fiberEquiv x v)‖ := by
-  let N : S → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
-  let : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
-  let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
-  have : IsContMDiffRiemannianBundle I ∞ P N :=
-    f.isContMDiffRiemannianBundle_normalRiemannianMetric hn (by simp) hdim
-  have : IsContinuousRiemannianBundle P N :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  have := (JN).isContinuousRiemannianBundle_fiber ℂ
-  exact ⟨_, isContinuousFiberNorm_norm ℂ (JN).Fiber, fun x v ↦
-    norm_eq_norm_normalRepresentative_fiberEquiv (hdim := hdim) (hJ := hJ) (hJg x) v⟩
-
 variable [I.Boundaryless] [CompactSpace S]
 
 /-- **Distances to the submanifold in two orthogonal tubes.** Let `Φ` and `Ψ` be orthogonal tubes
@@ -117,9 +93,9 @@ theorem exists_pos_forall_exists_apply_eq
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  obtain ⟨ν, hν, hνl⟩ := exists_isContinuousFiberNorm (hn := hn) (hdim := hdim) (hJ := hJ) hJg
   have : IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y) :=
     .of_le (n := ∞) (by simp)
+  have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ hJg
   obtain ⟨δ, hδ, hw⟩ := hν.exists_pos_forall_exists_apply_eq_of_firstJet_eq (I := I) (IX := I')
     isCompact_univ
     (fun x _ ↦ (hΦ.isLocalDiffeomorphAt_zeroSection x).contMDiffAt)
@@ -129,9 +105,9 @@ theorem exists_pos_forall_exists_apply_eq
     (fun x _ ↦ (isOpen_normalDiscBundle R').mem_nhds (mk_zero_mem_normalDiscBundle hΨ.pos x)) hε
   refine ⟨δ, hδ, fun v hv ↦ ?_⟩
   obtain ⟨w, hw', hwv, hle⟩ := hw v (mem_univ _) (by
-    rw [hνl]
+    rw [normalLengthSeminorm_apply]
     exact (mem_normalDiscBundle.1 hv).le)
-  rw [hνl, hνl] at hle
+  rw [normalLengthSeminorm_apply, normalLengthSeminorm_apply] at hle
   exact ⟨w, hw', hwv, hle⟩
 
 /-- **The largest distances to the submanifold in two orthogonal tubes are asymptotic.** Let `Φ` and
@@ -161,10 +137,10 @@ theorem tendsto_sSup_div_sSup
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   intro hZ ha hpos
-  obtain ⟨ν, hν, hνl⟩ := exists_isContinuousFiberNorm (hn := hn) (hdim := hdim) (hJ := hJ) hJg
   have : IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y) :=
     .of_le (n := ∞) (by simp)
-  simp only [← hνl] at ha hpos ⊢
+  have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ hJg
+  simp only [← normalLengthSeminorm_apply] at ha hpos ⊢
   have key := hν.tendsto_sSup_div_sSup_of_firstJet_eq (I := I) (IX := I') isCompact_univ
     (fun x _ ↦ (hΦ.isLocalDiffeomorphAt_zeroSection x).contMDiffAt)
     (fun x _ ↦ hΨ.isLocalDiffeomorphAt_zeroSection x)

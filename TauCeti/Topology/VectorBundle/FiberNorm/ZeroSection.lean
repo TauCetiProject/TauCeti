@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiberNorm
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Continuous fibre norms near the zero section
@@ -22,11 +21,9 @@ Let `ν` be a continuous fibre norm on a real vector bundle `E → B`
 * `TauCeti.IsContinuousFiberNorm.exists_pos_eventually_abs_sub_le`: vectors over nearby points whose
   fibre coordinates agree up to a small relative error have lengths that agree up to a small
   relative error.
-* `TauCeti.IsContinuousFiberNorm.exists_pos_eventually_forall_le_mem` and
-  `TauCeti.IsContinuousFiberNorm.exists_pos_forall_le_mem_of_isCompact`: a neighbourhood of the zero
-  section contains all vectors of length at most some `r > 0`, near a base point and over a compact
-  set of base points. For fibres that are normed spaces the corresponding results are in
-  `TauCeti.Topology.VectorBundle.Radius`.
+
+Consequently a neighbourhood of the zero section contains all sufficiently short vectors, locally
+uniformly in the base point; see `TauCeti.Topology.VectorBundle.Radius`.
 -/
 
 public section
@@ -101,42 +98,5 @@ theorem exists_pos_eventually_abs_sub_le (e : Trivialization F (π F E)) [MemTri
   calc |ν q.2 w - ν q.1 v| ≤ (3 + |C|) * η * (A * ν q.1 v) := h4.trans (by gcongr)
     _ = (3 + |C|) * η * A * ν q.1 v := by ring
     _ ≤ ε * ν q.1 v := by gcongr
-
-/-- A neighbourhood of the zero vector over `b` contains all vectors of length at most some `r > 0`
-over the base points near `b`. -/
-theorem exists_pos_eventually_forall_le_mem {U : Set (TotalSpace F E)} {b : B}
-    (hU : U ∈ 𝓝 (zeroSection F E b)) :
-    ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : E y, ν y v ≤ r → (⟨y, v⟩ : TotalSpace F E) ∈ U := by
-  set e := trivializationAt F E b
-  have hb : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
-  have hs : zeroSection F E b ∈ e.source := e.mem_source.2 hb
-  -- Read in the trivialization, `U` contains a product neighbourhood of `(b, 0)`.
-  have hUe : ∀ᶠ p in 𝓝 (b, (0 : F)), e.toOpenPartialHomeomorph.symm p ∈ U := by
-    have h := e.toOpenPartialHomeomorph.tendsto_symm hs
-    rw [e.coe_coe, e.zeroSection ℝ hb] at h
-    exact h hU
-  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.1 hUe
-  obtain ⟨δ, hδ, hδW⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hW
-  obtain ⟨C, hC, h⟩ := hν.exists_eventually_norm_snd_le e hb
-  refine ⟨δ / C, by positivity, ?_⟩
-  filter_upwards [hV, h, e.open_baseSet.mem_nhds hb] with y hyV hy hyb v hv
-  have hx : e ⟨y, v⟩ ∈ V ×ˢ W := by
-    refine ⟨by rwa [e.coe_fst' hyb], hδW ?_⟩
-    rw [mem_closedBall_zero_iff]
-    exact (hy v).trans ((le_div_iff₀' hC).1 hv)
-  have hmem : e.toOpenPartialHomeomorph.symm (e ⟨y, v⟩) ∈ U := hVW hx
-  rwa [← e.coe_coe, e.toOpenPartialHomeomorph.left_inv (e.mem_source.2 hyb)] at hmem
-
-/-- Over a compact set `K` of base points, a neighbourhood of the zero section contains all vectors
-of length at most some `r > 0`. -/
-theorem exists_pos_forall_le_mem_of_isCompact {U : Set (TotalSpace F E)} {K : Set B}
-    (hK : IsCompact K) (hU : ∀ b ∈ K, U ∈ 𝓝 (zeroSection F E b)) :
-    ∃ r > 0, ∀ b ∈ K, ∀ v : E b, ν b v ≤ r → (⟨b, v⟩ : TotalSpace F E) ∈ U := by
-  obtain ⟨⟨r, hr⟩, h⟩ := hK.exists_forall_of_forall_exists_eventually (α := Ioi (0 : ℝ))
-    (r := (· ≥ ·)) (p := fun r y ↦ ∀ v : E y, ν y v ≤ (r : ℝ) → (⟨y, v⟩ : TotalSpace F E) ∈ U)
-    (fun _ _ hab _ hy v hv ↦ hy v (hv.trans hab)) fun b hb ↦ by
-      obtain ⟨r, hr, h⟩ := hν.exists_pos_eventually_forall_le_mem (hU b hb)
-      exact ⟨⟨r, hr⟩, nhdsWithin_le_nhds h⟩
-  exact ⟨r, hr, h⟩
 
 end TauCeti.IsContinuousFiberNorm

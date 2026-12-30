@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 public import TauCeti.Topology.VectorBundle.Complex.Hermitian
+public import TauCeti.Topology.VectorBundle.FiberNorm
 import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Lengths in the complex normal bundle
@@ -20,6 +22,15 @@ compares it with the complex normal bundle `(N, J_N)`
 is the norm of the Hermitian fibre metric, and it is homogeneous for the complex scalar
 multiplication.
 
+As a function on the fibres of the complex normal bundle this length is the seminorm
+`TauCeti.SmoothEmbedding.normalLengthSeminorm`. If `J` is orthogonal along `f` and the metric is
+continuous, these seminorms are a continuous fibre norm (`TauCeti.IsContinuousFiberNorm`).
+
+## Main definitions
+
+* `TauCeti.SmoothEmbedding.normalLengthSeminorm`: the length of the orthogonal representative, as a
+  seminorm on a fibre of the complex normal bundle.
+
 ## Main results
 
 * `TauCeti.SmoothEmbedding.norm_eq_norm_normalRepresentative_fiberEquiv`: the norm of the complex
@@ -28,6 +39,8 @@ multiplication.
   for complex scalars.
 * `TauCeti.SmoothEmbedding.exists_norm_normalRepresentative_fiberEquiv_eq_one`: a normal bundle of
   positive rank has a unit normal class at every point, also as a vector of the complex bundle.
+* `TauCeti.SmoothEmbedding.isContinuousFiberNorm_normalLengthSeminorm`: the lengths of the
+  orthogonal representatives are a continuous fibre norm on the complex normal bundle.
 -/
 
 public section
@@ -121,5 +134,59 @@ theorem exists_norm_normalRepresentative_fiberEquiv_eq_one [Nontrivial P] :
     exact finrank_pos)
   obtain ⟨v, hv⟩ := f.exists_norm_normalRepresentative_eq_one hn x
   exact ⟨((JN).fiberEquiv x).symm v, by rwa [ContinuousLinearEquiv.apply_symm_apply]⟩
+
+variable (f J hn hdim hJ x) in
+/-- The length of normal classes, as a seminorm on the fibre at `x` of the complex normal bundle:
+the length of a class is that of its representative orthogonal to `f`. -/
+def normalLengthSeminorm :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    Seminorm ℝ ((JN).Fiber x) :=
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := f.normalSpaceVectorBundle hn hdim
+  (normSeminorm ℝ (TangentSpace I' (f x))).comp
+    ((f.normalRepresentative x hn).toLinearMap ∘ₗ ((JN).fiberEquiv x).toLinearEquiv.toLinearMap)
+
+/-- The normal length of a class is the length of its orthogonal representative. -/
+@[simp]
+theorem normalLengthSeminorm_apply :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ v : (JN).Fiber x, f.normalLengthSeminorm J hn hdim hJ x v =
+      ‖f.normalRepresentative x hn ((JN).fiberEquiv x v)‖ :=
+  fun _ ↦ (rfl)
+
+/-- If the Riemannian metric is continuous and `J` is orthogonal along `f`, the lengths of the
+orthogonal representatives of normal classes are a continuous fibre norm on the complex normal
+bundle. -/
+theorem isContinuousFiberNorm_normalLengthSeminorm (W : Type*) [NormedAddCommGroup W]
+    [NormedSpace ℂ W] [FiniteDimensional ℂ W] [Fact (finrank ℝ P = 2 * finrank ℂ W)]
+    [IsContMDiffRiemannianBundle I' 0 V (fun y : N ↦ TangentSpace I' y)]
+    (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ W (JN).Fiber
+    IsContinuousFiberNorm W (JN).Fiber (f.normalLengthSeminorm J hn hdim hJ) := by
+  let N' : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let : RiemannianBundle N' := ⟨f.normalRiemannianMetric hn⟩
+  let : ∀ x, NormedAddCommGroup (N' x) := fun _ ↦ inferInstance
+  let : ∀ x, InnerProductSpace ℝ (N' x) := fun _ ↦ inferInstance
+  have : IsManifold I (0 + 1) M := by rwa [zero_add]
+  have : IsManifold I' (0 + 1) N := .of_le (n := ∞) (by simp)
+  have : IsContMDiffRiemannianBundle I 0 P N' :=
+    f.isContMDiffRiemannianBundle_normalRiemannianMetric hn
+      (by simpa using ENat.one_le_iff_ne_zero_withTop.2 hn) hdim
+  have : IsContinuousRiemannianBundle P N' :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
+  let := VectorBundle.restrictScalars ℝ ℂ W (JN).Fiber
+  have := (JN).isContinuousRiemannianBundle_fiber W
+  -- The normal length is the norm of the Hermitian fibre metric.
+  have h : f.normalLengthSeminorm J hn hdim hJ = fun x ↦ normSeminorm ℝ ((JN).Fiber x) :=
+    funext fun x ↦ Seminorm.ext fun v ↦
+      (norm_eq_norm_normalRepresentative_fiberEquiv (hdim := hdim) (hJ := hJ) (hJg x) v).symm
+  rw [h]
+  exact isContinuousFiberNorm_norm W (JN).Fiber
 
 end TauCeti.SmoothEmbedding

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Maps with the same first jet along the zero section
@@ -43,17 +44,15 @@ theorem HasStrictFDerivAt.isLittleO_sub_snd {f g : E × N → G} {f' g' : E × N
     (h' : ∀ ξ, f' (0, ξ) = g' (0, ξ)) {l : Filter (E × N)} (hl : l ≤ 𝓝 (x, 0))
     (h₀ : ∀ᶠ p in l, f (p.1, 0) = g (p.1, 0)) :
     (fun p ↦ f p - g p) =o[l] fun p ↦ p.2 := by
-  have hc : Tendsto (fun p : E × N ↦ (p, ((p.1, 0) : E × N))) l (𝓝 ((x, 0), (x, 0))) := by
-    have h : Continuous fun p : E × N ↦ (p, ((p.1, 0) : E × N)) := by fun_prop
-    exact (h.tendsto (x, 0)).mono_left hl
-  have hsub (p : E × N) : p - (p.1, 0) = (0, p.2) := by ext <;> simp
-  have hn : (fun p : E × N ↦ p - (p.1, 0)) =O[l] fun p ↦ p.2 :=
-    .of_bound 1 (.of_forall fun p ↦ by rw [hsub, Prod.norm_mk]; simp)
-  refine (((hf.isLittleO.comp_tendsto hc).sub (hg.isLittleO.comp_tendsto hc)).trans_isBigO
-    hn).congr' ?_ .rfl
+  -- Subtracting from `h = f - g` its value at the foot `(z, 0)` gives a map vanishing on the whole
+  -- zero section, with the same normal derivative `0` as `h`.
+  have hfoot : HasStrictFDerivAt (fun p : E × N ↦ (p.1, (0 : N)))
+      ((ContinuousLinearMap.fst 𝕜 E N).prod 0) (x, 0) :=
+    hasStrictFDerivAt_fst.prodMk (hasStrictFDerivAt_const 0 _)
+  have h := (hf.sub hg).sub (HasStrictFDerivAt.comp (x, (0 : N)) (hf.sub hg) hfoot)
+  refine ((h.isLittleO_sub_apply_inr (.of_forall fun z ↦ by simp)).mono hl).congr' ?_ .rfl
   filter_upwards [h₀] with p hp
-  simp only [Function.comp_apply, hsub, h', hp]
-  abel
+  simp [h', hp]
 
 /-- **Coordinates for maps with the same first jet along the zero section.** Let `f` and `g` be
 strictly differentiable at `(x, 0)` with the same derivative in the normal directions, let them

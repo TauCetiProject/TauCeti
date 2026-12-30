@@ -14,12 +14,14 @@ import TauCeti.Data.Real.Supremum
 
 Let `u` and `v` be real functions with `v = u + o(u)` where `u` is small. If the suprema of `u` over
 sets `S i` tend to zero, then the suprema of `v` over the same sets are asymptotic to them: their
-ratio tends to one (`tendsto_sSup_image_div_sSup_image`).
+ratio tends to one (`TauCeti.tendsto_sSup_image_div_sSup_image`).
 -/
 
 public section
 
 open Filter Set Topology
+
+namespace TauCeti
 
 /-- **Suprema of asymptotic functions have ratio tending to one.** Suppose that for every `ε > 0`
 there is `δ > 0` such that `|v p - u p| ≤ ε * u p` for the points `p` of the sets `S i` with
@@ -45,3 +47,5 @@ theorem tendsto_sSup_image_div_sSup_image {ι P : Type*} {l : Filter ι} {S : ι
         (mul_le_mul_of_nonneg_left (hle p hp) (by positivity))
   rw [Real.dist_eq, div_sub_one hi.ne', abs_div, abs_of_pos hi, div_lt_iff₀ hi]
   exact hab.trans_lt (by gcongr; exact half_lt_self hε)
+
+end TauCeti

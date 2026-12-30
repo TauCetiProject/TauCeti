@@ -157,7 +157,7 @@ theorem IsCompact.exists_pos_forall_abs_norm_snd_sub_norm_le_mul {K : Set E} (hK
     ∃ δ > 0, ∀ z ∈ K, ∀ ξ : N, ‖ξ‖ < δ → |‖(g (z, ξ)).2‖ - ‖ξ‖| ≤ ε * ‖ξ‖ := by
   suffices h : ∀ x ∈ K, ∃ r > 0, ∀ᶠ z in 𝓝 x, ∀ ξ : N, ‖ξ‖ ≤ r → z ∈ K →
       |‖(g (z, ξ)).2‖ - ‖ξ‖| ≤ ε * ‖ξ‖ by
-    obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_norm_le_of_eventually h
+    obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_le_of_eventually h
     exact ⟨δ, hδ, fun z hz ξ hξ ↦ h z hz ξ hξ.le hz⟩
   intro x hx
   -- Near `(x, 0)`, over `K`, the change of tube differs from the identity by at most `ε ‖ξ‖`.
@@ -183,6 +183,6 @@ theorem IsCompact.tendsto_sSup_norm_snd_div_sSup_norm_snd {K : Set E} (hK : IsCo
     (hpos : ∀ᶠ i in l, 0 < sSup ((fun p ↦ ‖p.2‖) '' S i)) :
     Tendsto (fun i ↦ sSup ((fun p ↦ ‖(g p).2‖) '' S i) / sSup ((fun p ↦ ‖p.2‖) '' S i)) l
       (𝓝 1) := by
-  refine tendsto_sSup_image_div_sSup_image (fun ε hε ↦ ?_) hS hpos
+  refine TauCeti.tendsto_sSup_image_div_sSup_image (fun ε hε ↦ ?_) hS hpos
   obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_abs_norm_snd_sub_norm_le_mul hg hg₀ hg₁ hε
   exact ⟨δ, hδ, fun i p hp ↦ h p.1 (hSK i p hp) p.2⟩

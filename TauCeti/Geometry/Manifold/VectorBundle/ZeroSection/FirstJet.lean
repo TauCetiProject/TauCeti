@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Topology.Instances.Real.SupremumRatio
 import TauCeti.Topology.VectorBundle.FiberNorm.ZeroSection
+import TauCeti.Topology.VectorBundle.Radius
 
 /-!
 # Tubes with the same first jet along the zero section
@@ -31,8 +32,8 @@ The base has no boundary; the model fibre may be infinite-dimensional.
 
 ## Main results
 
-* `TauCeti.eventually_norm_extChartAt_sub_le_of_firstJet_eq`: the coordinates of `v` and `w` in the
-  chart at a zero vector differ by at most `ε` times the norm of the fibre coordinate of `v`.
+* `ContMDiffAt.eventually_norm_extChartAt_sub_le_of_firstJet_eq`: the coordinates of `v` and `w` in
+  the chart at a zero vector differ by at most `ε` times the norm of the fibre coordinate of `v`.
 * `TauCeti.IsContinuousFiberNorm.eventually_abs_sub_le_of_firstJet_eq`: the lengths satisfy
   `|ν w - ν v| ≤ ε * ν v` near a zero vector.
 * `TauCeti.IsContinuousFiberNorm.exists_pos_forall_exists_apply_eq_of_firstJet_eq`: over a compact
@@ -81,7 +82,7 @@ diffeomorphism at the zero vector over `b`, let them agree on the zero section n
 their differentials at the zero vector over `b` agree on fibre vectors. Then for every `ε > 0`,
 vectors `v` and `w` near this zero vector with `Φ v = Ψ w` have coordinates in the chart there that
 differ by at most `ε` times the norm of the fibre coordinate of `v`. -/
-theorem eventually_norm_extChartAt_sub_le_of_firstJet_eq {ε : ℝ} (hε : 0 < ε) :
+theorem _root_.ContMDiffAt.eventually_norm_extChartAt_sub_le_of_firstJet_eq {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ p : TotalSpace F V × TotalSpace F V in 𝓝 (zeroSection F V b, zeroSection F V b),
       Φ p.1 = Ψ p.2 →
         ‖extChartAt (I.prod 𝓘(ℝ, F)) (zeroSection F V b) p.2 -
@@ -97,17 +98,20 @@ theorem eventually_norm_extChartAt_sub_le_of_firstJet_eq {ε : ℝ} (hε : 0 < �
   rw [← hc] at hA hB
   have hA' := (hΦ.mdifferentiableAt one_ne_zero).mfderiv
   have hB' := (hΨ.contMDiffAt.mdifferentiableAt one_ne_zero).mfderiv
-  rw [ModelWithCorners.Boundaryless.range_eq_univ, fderivWithin_univ] at hA' hB'
+  rw [ModelWithCorners.Boundaryless.range_eq_univ, fderivWithin_univ,
+    writtenInExtChartAt] at hA' hB'
   -- The differential of `Ψ` is invertible.
   let L : (EB × F) ≃L[ℝ] EX := hΨ.mfderivToContinuousLinearEquiv one_ne_zero
+  have hLΨ := hΨ.mfderivToContinuousLinearEquiv_coe one_ne_zero
   have hL : (L : (EB × F) →L[ℝ] EX) = fderiv ℝ (extChartAt IX (Ψ (zeroSection F V b)) ∘ Ψ ∘ c.symm)
-      (c (zeroSection F V b)) := hB'
+      (c (zeroSection F V b)) := hLΨ.trans hB'
   -- In the chart, a fibre coordinate `ξ` is the tangent vector of the fibre vector `e.symmL b ξ`.
   have h' (ξ : F) : fderiv ℝ (extChartAt IX (Φ (zeroSection F V b)) ∘ Φ ∘ c.symm)
       (c (zeroSection F V b)) (0, ξ) = L (0, ξ) := by
     have h := h₁ (e.symmL ℝ b ξ)
     rw [Bundle.zeroSectionTangentEquiv_symm_apply, e.continuousLinearMapAt_symmL hb] at h
-    exact (DFunLike.congr_fun hA' ((0 : EB), ξ)).symm.trans h
+    exact (DFunLike.congr_fun hA' ((0 : EB), ξ)).symm.trans
+      (h.trans (DFunLike.congr_fun hLΨ ((0 : EB), ξ)).symm)
   rw [← hL] at hB
   rw [hx] at hA h'
   rw [hc0] at hA hB h'
@@ -153,7 +157,7 @@ theorem IsContinuousFiberNorm.eventually_abs_sub_le_of_firstJet_eq {ε : ℝ} (h
   have hbase := (hproj.tendsto (zeroSection F V b, zeroSection F V b)).eventually
     (((trivializationAt F V b).open_baseSet.prod (trivializationAt F V b).open_baseSet).mem_nhds
       (mk_mem_prod hb hb))
-  filter_upwards [eventually_norm_extChartAt_sub_le_of_firstJet_eq hΦ hΨ h₀ h₁ hη, hbase,
+  filter_upwards [hΦ.eventually_norm_extChartAt_sub_le_of_firstJet_eq hΨ h₀ h₁ hη, hbase,
     (hproj.tendsto (zeroSection F V b, zeroSection F V b)).eventually h] with p hp hpb hpν hΦΨ
   refine hpν p.1.snd p.2.snd ?_
   have h := hp hΦΨ
