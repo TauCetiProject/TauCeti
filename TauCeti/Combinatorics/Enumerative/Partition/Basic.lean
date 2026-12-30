@@ -202,6 +202,13 @@ theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ 
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
   simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
 
+/-- Complementing a selection of occurrences complements its sum in the total degree. -/
+theorem sum_parts_sub {n : ℕ} (μ : n.Partition) {u : Multiset ℕ} (hu : u ≤ μ.parts) :
+    (μ.parts - u).sum = n - u.sum := by
+  have h := congrArg Multiset.sum (Multiset.sub_add_cancel hu)
+  rw [Multiset.sum_add, μ.parts_sum] at h
+  exact Nat.eq_sub_of_add_eq h
+
 /-- **The first column of a partition has one cell for each part**: every part is at least `1`, so
 truncating the parts at `1` and summing counts them. -/
 @[simp]
