@@ -1,0 +1,235 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.DGLocalSystem.MooreEvaluation
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.LevelPath
+
+/-!
+# The Barraud–Cornea cocycle of Floer moduli spaces
+
+Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a one-periodic Hamiltonian whose
+one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame almost complex
+structures. Let `P` be the finite set of contractible one-periodic orbits of `H`. The compactified
+moduli spaces `L(x, y)` of Floer trajectories between orbits `x, y ∈ P`
+(`TauCeti.SmoothTwoForm.floerBrokenTrajectorySpace`), of every dimension, have strictly associative
+composition maps `L(x, y) × L(y, z) → L(x, z)`
+(`TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceOrbitComp`). This file evaluates them into loops
+and constructs the Barraud–Cornea twisting cocycle over the chains on the based loops of the free
+loop space.
+
+A broken trajectory from `x` to `y`, parametrized by the action, is a Moore path in the free loop
+space `C(AddCircle 1, M)` from the loop of `x` to the loop of `y`
+(`TauCeti.SmoothTwoForm.floerLevelPath`). To obtain loops, map it by a map
+`θ : C(AddCircle 1, M) → Y` sending the loops of all the orbits to one point `y₀`. In the source `θ`
+is the collapse of a tree through the orbits, in the component of contractible loops, followed by a
+homotopy inverse. Any `θ` with this property is allowed here. This gives evaluations
+`L(x, y) → Ω_{y₀} Y` into Moore loops (`TauCeti.SmoothTwoForm.floerLoopEvaluation`), multiplicative
+along the composition maps
+(`TauCeti.SmoothTwoForm.floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp`).
+
+A twisting chain system `S` on the spaces `L(x, y)` is a family of cubical chains `s x y` whose
+boundaries are given by the products `s x z × s z y`; the ones used in Floer theory represent the
+fundamental classes of the `L(x, y)` relative to their boundaries. The push-forwards of the chains
+of any such `S` form a twisting cocycle over `C^□_*(Ω_{y₀} Y; R)`
+(`TauCeti.SmoothTwoForm.floerBarraudCorneaCocycle`), and a homotopy between two chain systems gives
+a continuation cocycle between their twisting cocycles
+(`TauCeti.SmoothTwoForm.floerBarraudCorneaContinuationCocycle`). The existence of representing chain
+systems, which needs transversality and the corner structure of the spaces, is not proved here.
+
+The levels `c` have to avoid the actions of the orbits and to be dense between any two of them. As
+there are finitely many orbits, the inclusion into `ℝ` of the set of real numbers which are not the
+action of an orbit is such a family.
+
+## Main definitions
+
+In the namespace `TauCeti.SmoothTwoForm`:
+
+* `floerLoopEvaluation`: the evaluation of the compactified moduli spaces into Moore loops.
+* `floerBarraudCorneaCocycle`: the Barraud–Cornea cocycle of a twisting chain system on the
+  compactified moduli spaces.
+* `floerBarraudCorneaContinuationCocycle`: the continuation cocycle of a homotopy of chain systems.
+
+## Main results
+
+* `floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp`: composites are evaluated to products.
+* `floerBarraudCorneaCocycle_m`: the entries of the cocycle are the push-forwards of the chains.
+* `floerBarraudCorneaCocycle_m_eq_zero_of_le`: the entry from `x` to `y` vanishes unless the action
+  drops from `x` to `y`.
+
+## References
+
+* J.-F. Barraud, O. Cornea, *Lagrangian intersections and the Serre spectral sequence*, Ann. of
+  Math. (2) **166** (2007), 657–722.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, Definition 3.7, Propositions 3.8 and 3.9.
+-/
+
+public section
+
+open Function Set
+open scoped Manifold
+
+namespace TauCeti.SmoothTwoForm
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [CompactSpace M]
+  {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+  {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {ι : Type*} {c : ι → ℝ}
+  (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+  (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+  (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+    (univ ×ˢ (extChartAt I α).target))
+  (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+  (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+  (hc : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+    ∀ i, c i ≠ contractibleLoopAction ω.val H x)
+  (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
+  (hdense : ∀ x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+    Ioo (contractibleLoopAction ω.val H y) (contractibleLoopAction ω.val H x) ⊆
+      closure (range c))
+  {Y : Type*} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)} {y₀ : Y}
+  (hθ : ∀ x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+    θ (orbitCircleLoop x) = y₀)
+
+/-! ### The evaluation into Moore loops -/
+
+/-- **The evaluation of the compactified Floer moduli spaces into Moore loops.** A broken Floer
+trajectory from the orbit `x` to the orbit `y`, parametrized by the action, is a Moore path in the
+free loop space from the loop of `x` to the loop of `y`. Mapped by `θ`, which sends the loops of all
+the orbits to `y₀`, it is a Moore loop at `y₀`. -/
+noncomputable def floerLoopEvaluation
+    (x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    C(floerBrokenTrajectorySpace ω H J c x y, MooreLoopSpace Y y₀) :=
+  mooreLoopEvaluation (c := orbitCircleLoop)
+    (e := fun x y ↦ floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd (hdense x y))
+    (fun _ _ _ ↦ source_floerLevelPath ..) (fun _ _ _ ↦ target_floerLevelPath ..) hθ x y
+
+/-- The Moore loop of a broken trajectory is its Moore path, parametrized by the action, mapped by
+`θ`. -/
+@[simp]
+theorem toMoorePath_floerLoopEvaluation
+    (x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (w : floerBrokenTrajectorySpace ω H J c x y) :
+    (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x y w).toMoorePath =
+      (floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd (hdense x y) w).map θ :=
+  toMoorePath_mooreLoopEvaluation ..
+
+/-- **The evaluation into Moore loops is multiplicative**: the loop of the composite at `y` of
+broken trajectories from `x` to `y` and from `y` to `z` is the product of their loops. -/
+theorem floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp
+    (x y z : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (u : floerBrokenTrajectorySpace ω H J c x y) (v : floerBrokenTrajectorySpace ω H J c y z) :
+    floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x z
+        (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z (u, v)) =
+      floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x y u *
+        floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ y z v :=
+  mooreLoopEvaluation_mul _ _ hθ
+    (fun x z y ↦ floerLevelPath_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀
+      hc hnd (hdense x y) (hdense x z) (hdense z y)) x y z u v
+
+/-! ### The twisting cocycle -/
+
+variable {R : Type*} [CommRing R]
+  [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
+  {ind : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 → ℤ}
+
+/-- **The Barraud–Cornea cocycle of the Floer moduli spaces.** Let `S` be a twisting chain system on
+the compactified moduli spaces of Floer trajectories between the contractible one-periodic orbits,
+graded by `ind`. The push-forwards of its chains along the evaluations into the Moore loops at `y₀`
+form a twisting cocycle over `C^□_*(Ω_{y₀} Y; R)`. When `S` represents the fundamental classes of
+the moduli spaces and `ind` is the index of the orbits, this is the twisting cocycle from which the
+Floer complex with DG coefficients is built. -/
+noncomputable def floerBarraudCorneaCocycle
+    (S : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R) :
+    TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+      (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ind :=
+  S.twistingCocycle (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ)
+    (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+      hdense hθ)
+
+/-- The entry of the Barraud–Cornea cocycle at `(x, y)` is the push-forward of the chain of the
+compactified moduli space from `x` to `y` along its evaluation into Moore loops. -/
+@[simp]
+theorem floerBarraudCorneaCocycle_m
+    (S : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R)
+    (x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).m x y =
+      cubicalChainSumMap R
+        (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x y)
+        (S.chain x y) :=
+  S.twistingCocycle_m _ x y
+
+/-- The Barraud–Cornea cocycle of `S` is the twisting cocycle of `S` over the Moore loops for the
+evaluations into Moore paths in the free loop space,
+`TauCeti.TwistingChainSystem.mooreTwistingCocycle`, so that the naturality of the latter in the
+target of `θ` applies. -/
+theorem floerBarraudCorneaCocycle_eq_mooreTwistingCocycle
+    (S : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R) :
+    floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S =
+      S.mooreTwistingCocycle (c := orbitCircleLoop)
+        (e := fun x y ↦ floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd (hdense x y))
+        (fun _ _ _ ↦ source_floerLevelPath ..) (fun _ _ _ ↦ target_floerLevelPath ..) hθ
+        (fun x z y ↦ floerLevelPath_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt
+          hJ₀ hc hnd (hdense x y) (hdense x z) (hdense z y)) :=
+  (rfl)
+
+/-- **The Barraud–Cornea cocycle decreases the action**: its entry from `x` to `y` vanishes when the
+action of `x` is at most that of `y`, since there are no broken trajectories from `x` to `y`. -/
+theorem floerBarraudCorneaCocycle_m_eq_zero_of_le
+    (S : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R)
+    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    (hxy : contractibleLoopAction ω.val H x ≤ contractibleLoopAction ω.val H y) :
+    (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).m x y = 0 := by
+  have : IsEmpty (floerBrokenTrajectorySpace ω H J c x y) := by
+    rw [floerBrokenTrajectorySpace_eq_empty_of_le hω hωe hH hHper hJ hJper hJt hJ₀ hxy]
+    infer_instance
+  rw [floerBarraudCorneaCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]
+
+variable [DecidableEq (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
+
+/-- **The continuation cocycle of a homotopy of chain systems.** A homotopy `T` between two twisting
+chain systems `S` and `S'` on the compactified Floer moduli spaces gives a continuation cocycle from
+the Barraud–Cornea cocycle of `S` to that of `S'`. Two chain systems representing the same classes
+are homotopic by `TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`, whose associativity
+hypothesis is `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceOrbitComp_assoc`, provided that its
+injectivity hypothesis holds for the moduli spaces. -/
+noncomputable def floerBarraudCorneaContinuationCocycle
+    {S S' : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R}
+    (T : S.Homotopy S') :
+    ContinuationCocycle
+      (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S)
+      (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S') :=
+  T.continuationCocycle (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ)
+    (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+      hdense hθ)
+
+/-- The entries of the continuation cocycle of a homotopy are those of the identity matrix plus the
+push-forwards of the chains of the homotopy. -/
+@[simp]
+theorem floerBarraudCorneaContinuationCocycle_ν
+    {S S' : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R}
+    (T : S.Homotopy S')
+    (x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T).ν
+        x y =
+      (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y + cubicalChainSumMap R
+        (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x y)
+        (T.chain x y) :=
+  T.continuationCocycle_ν _ x y
+
+end TauCeti.SmoothTwoForm
