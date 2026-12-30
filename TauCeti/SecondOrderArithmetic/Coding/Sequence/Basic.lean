@@ -149,16 +149,6 @@ variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
-/-- A canonical `β`-code determines its triple `(k, m, n)` uniquely. -/
-theorem IsCanonBeta.eq_of_isCanonBeta {c k₁ m₁ n₁ k₂ m₂ n₂ : N}
-    (h₁ : IsCanonBeta c k₁ m₁ n₁) (h₂ : IsCanonBeta c k₂ m₂ n₂) :
-    k₁ = k₂ ∧ m₁ = m₂ ∧ n₁ = n₂ := by
-  have heq₁ := ((isCanonBeta_def c k₁ m₁ n₁).mp h₁).1
-  have heq₂ := ((isCanonBeta_def c k₂ m₂ n₂).mp h₂).1
-  obtain ⟨rfl, hp⟩ := (pair_inj hB hI).mp (heq₁.symm.trans heq₂)
-  obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hp
-  exact ⟨rfl, rfl, rfl⟩
-
 /-- Given a canonical decomposition `IsCanonBeta s k m n`, `SeqAt s i j` agrees with
 `BetaMem k m n (pair i j)`. -/
 theorem seqAt_iff_betaMem_of_isCanonBeta {s k m n i j : N} (hc : IsCanonBeta s k m n) :
@@ -281,6 +271,16 @@ variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
+/-- Characterization of `IsSeqPrefix s t` when the lengths of `s` and `t` are known. -/
+theorem isSeqPrefix_iff_of_isSeqCode {s l₁ t l₂ : N} (hs : IsSeqCode s l₁)
+    (ht : IsSeqCode t l₂) :
+    IsSeqPrefix s t ↔ le l₁ l₂ ∧ ∀ i j : N, lt i l₁ → (SeqAt s i j ↔ SeqAt t i j) := by
+  refine ⟨?_, fun ⟨hle, hagree⟩ => ⟨l₁, l₂, hs, ht, hle, hagree⟩⟩
+  rintro ⟨l₁', l₂', hs', ht', hle, hagree⟩
+  obtain rfl := hs.unique_length hB hI hs'
+  obtain rfl := ht.unique_length hB hI ht'
+  exact ⟨hle, hagree⟩
+
 /-- Transitivity of `IsSeqPrefix`. -/
 theorem IsSeqPrefix.trans {s t u : N} (hst : IsSeqPrefix s t) (htu : IsSeqPrefix t u) :
     IsSeqPrefix s u := by
@@ -322,6 +322,15 @@ theorem ExtendsSeq.unique {s l j s₁ s₂ : N} (h₁ : ExtendsSeq s l j s₁) (
   · exact ⟨fun h => by rw [h₁.2.1.eq_of_seqAt hB hI h h₁.2.2.2]; exact h₂.2.2.2,
       fun h => by rw [h₂.2.1.eq_of_seqAt hB hI h h₂.2.2.2]; exact h₁.2.2.2⟩
 
+/-- A single-element extension uniquely determines its predecessor, length, and appended entry. -/
+theorem ExtendsSeq.eq_of_extendsSeq {s₁ l₁ j₁ s₂ l₂ j₂ s' : N}
+    (h₁ : ExtendsSeq s₁ l₁ j₁ s') (h₂ : ExtendsSeq s₂ l₂ j₂ s') :
+    s₁ = s₂ ∧ l₁ = l₂ ∧ j₁ = j₂ := by
+  have hl : l₁ = l₂ := add_one_injective hB (h₁.2.1.unique_length hB hI h₂.2.1)
+  subst hl
+  exact ⟨h₁.1.ext hB hI h₂.1 fun i y hi => (h₁.2.2.1 i y hi).trans (h₂.2.2.1 i y hi).symm,
+    rfl, h₁.2.1.eq_of_seqAt hB hI h₁.2.2.2 h₂.2.2.2⟩
+
 /-- Extending a binary sequence by `0` or `1` yields a binary sequence. -/
 theorem ExtendsSeq.isBinarySeqCode {s l j s' : N} (hext : ExtendsSeq s l j s')
     (hbin : IsBinarySeqCode s l) (hj : j = zero ∨ j = one) :
@@ -340,30 +349,18 @@ theorem ConcatSeq.isSeqPrefix_left {s₁ l₁ s₂ l₂ t : N} (h : ConcatSeq s�
 theorem ConcatSeq.unique {s₁ l₁ s₂ l₂ t₁ t₂ : N} (h₁ : ConcatSeq s₁ l₁ s₂ l₂ t₁)
     (h₂ : ConcatSeq s₁ l₁ s₂ l₂ t₂) : t₁ = t₂ := by
   refine h₁.2.2.1.ext hB hI h₂.2.2.1 fun i y hi => ?_
-  rcases lt_trichotomy hB hI i l₁ with hlt | heq | hgt
+  rcases lt_or_exists_add_of_lt_add hB hI hi with hlt | ⟨k, hk, rfl⟩
   · exact (h₁.2.2.2.1 i y hlt).trans (h₂.2.2.2.1 i y hlt).symm
-  · subst heq
-    have hi' : lt (add i zero) (add i l₂) := by rwa [add_zero hB]
-    have hl₂ : lt zero l₂ := (add_lt_add_iff_left hB hI).mp hi'
-    simpa [add_zero hB] using (h₁.2.2.2.2 zero y hl₂).trans (h₂.2.2.2.2 zero y hl₂).symm
-  · obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI).mp (le_of_lt hgt)
-    have hk : lt k l₂ := (add_lt_add_iff_left hB hI).mp hi
-    exact (h₁.2.2.2.2 k y hk).trans (h₂.2.2.2.2 k y hk).symm
+  · exact (h₁.2.2.2.2 k y hk).trans (h₂.2.2.2.2 k y hk).symm
 
 /-- Concatenation of two binary sequences is binary. -/
 theorem ConcatSeq.isBinarySeqCode {s₁ l₁ s₂ l₂ t : N} (hc : ConcatSeq s₁ l₁ s₂ l₂ t)
     (h₁ : IsBinarySeqCode s₁ l₁) (h₂ : IsBinarySeqCode s₂ l₂) :
     IsBinarySeqCode t (add l₁ l₂) := by
   refine ⟨hc.2.2.1, fun i y hi hat => ?_⟩
-  rcases lt_trichotomy hB hI i l₁ with hlt | rfl | hgt
+  rcases lt_or_exists_add_of_lt_add hB hI hi with hlt | ⟨k, hk, rfl⟩
   · exact h₁.2 i y hlt ((hc.2.2.2.1 i y hlt).mp hat)
-  · have hi' : lt (add i zero) (add i l₂) := by rwa [add_zero hB]
-    have hl₂ : lt zero l₂ := (add_lt_add_iff_left hB hI).mp hi'
-    rw [← add_zero hB i] at hat
-    exact h₂.2 zero y hl₂ ((hc.2.2.2.2 zero y hl₂).mp hat)
-  · obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI).mp (le_of_lt hgt)
-    have hk : lt k l₂ := (add_lt_add_iff_left hB hI).mp hi
-    exact h₂.2 k y hk ((hc.2.2.2.2 k y hk).mp hat)
+  · exact h₂.2 k y hk ((hc.2.2.2.2 k y hk).mp hat)
 
 /-- Left identity law for concatenation with the empty sequence `0`. -/
 theorem concatSeq_zero_left {s l : N} (hs : IsSeqCode s l) :

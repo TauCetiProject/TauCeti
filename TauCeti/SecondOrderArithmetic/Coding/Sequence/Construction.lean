@@ -16,11 +16,10 @@ This file proves the closure and coding theorems for canonical Gödel `β`-seque
 * `L2.IsIncSeq.le_of_seqAt`: entries of a strictly increasing sequence dominate their index.
 * `L2.existsUnique_isSeqCode_of_bounded`: every bounded coded graph functional on `{i | i < l}`
   has a unique canonical sequence code.
-* `L2.existsUnique_extendsSeq`, `L2.existsUnique_prefix_of_isSeqCode`,
-  `L2.exists_extendsSeq_of_isSeqCode_add_one`, and `L2.existsUnique_concatSeq`: closure under
-  extension, truncation, deconstruction, and concatenation.
-* `L2.existsUnique_seqCode`: every coded function on `{i | i < l}` in a model of `basicAxioms`,
-  `Σ⁰₁` induction, and `Σ⁰₀` comprehension has a unique canonical sequence code of length `l`.
+* `L2.existsUnique_extendsSeq`, `L2.existsUnique_seqCode`, `L2.existsUnique_prefix_of_isSeqCode`,
+  `L2.existsUnique_extendsSeq_of_isSeqCode_add_one`, and `L2.existsUnique_concatSeq`: extension,
+  general coding of coded functions on `{i | i < l}` in models of `basicAxioms`, `Σ⁰₁` induction,
+  and `Σ⁰₀` comprehension, truncation, deconstruction, and concatenation.
 
 ## References
 
@@ -74,9 +73,7 @@ theorem existsUnique_isSeqCode_of_bounded (hB : M ⊨ basicAxioms) (hI : M ⊨ s
   obtain ⟨k, m, n, hc, hmem⟩ := codesFiniteSet_iff_exists_isCanonBeta.mp hs
   have hseq : IsSeqCode s l := (isSeqCode_def s l).mpr
     ⟨k, m, n, hc, fun p hp => hdom p ((hmem p).mpr hp),
-      fun i hi => by
-        obtain ⟨j, hj, hj_uniq⟩ := huniq i hi
-        exact ⟨j, (hmem (pair i j)).mp hj, fun j' hj' => hj_uniq j' ((hmem (pair i j')).mpr hj')⟩⟩
+      fun i hi => (existsUnique_congr fun j => hmem (pair i j)).mp (huniq i hi)⟩
   have heq : ∀ i j : N, lt i l → (SeqAt s i j ↔ pair i j ∈ S) := fun i j _ =>
     (seqAt_iff_betaMem_of_isCanonBeta hB hI0 hc).trans (hmem (pair i j)).symm
   refine ⟨s, ⟨hseq, heq⟩, fun s' ⟨hs', heq'⟩ => ?_⟩
@@ -88,7 +85,7 @@ theorem existsUnique_extendsSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 
     (hCA : M ⊨ sigma0kCA 0) {s l : N} (hs : IsSeqCode s l) (j : N) :
     ∃! s' : N, ExtendsSeq s l j s' := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨k, m, n, hc, hdom, huniq⟩ := (isSeqCode_def s l).mp hs
+  obtain ⟨k, m, n, hc, hdom, -⟩ := (isSeqCode_def s l).mp hs
   let φ : BareFormula L2 6 0 :=
     betaMemFormula (&0) (&1) (&2) (&5) ⊔ (&5 =' pairTerm (&3) (&4))
   obtain ⟨S, hS⟩ :=
@@ -105,187 +102,28 @@ theorem existsUnique_extendsSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 
     · obtain ⟨i, y, hi, rfl⟩ := hdom p hbm
       exact ⟨i, y, lt_trans hB hI0 hi (lt_add_one hB l), rfl⟩
     · exact ⟨l, j, lt_add_one hB l, rfl⟩
+  have hlt_mem : ∀ i y : N, lt i l → (pair i y ∈ S ↔ SeqAt s i y) := fun i y hi => by
+    rw [hS_iff, seqAt_iff_betaMem_of_isCanonBeta hB hI0 hc]
+    exact ⟨fun h => h.elim id fun heq =>
+      absurd ((pair_inj hB hI0).mp heq).1 (ne_of_lt hB hI0 hi), .inl⟩
+  have heq_mem : ∀ y : N, pair l y ∈ S ↔ y = j := fun y => by
+    rw [hS_iff]
+    refine ⟨fun h => h.elim (fun hbm => ?_) fun heq => ((pair_inj hB hI0).mp heq).2,
+      fun hy => .inr (by rw [hy])⟩
+    obtain ⟨i', _, hi', heq'⟩ := hdom _ hbm
+    exact absurd ((pair_inj hB hI0).mp heq').1 (ne_of_lt hB hI0 hi').symm
   have huniqS : ∀ i : N, lt i (add l one) → ∃! y : N, pair i y ∈ S := fun i hi => by
     rcases (le_def i l).mp ((lt_add_one_iff hB).mp hi) with hlt | rfl
-    · obtain ⟨y, hy, hy_uniq⟩ := huniq i hlt
-      refine ⟨y, (hS_iff _).mpr (.inl hy), fun y' hy' => ?_⟩
-      rcases (hS_iff _).mp hy' with hbm | heq
-      · exact hy_uniq y' hbm
-      · exact absurd ((pair_inj hB hI0).mp heq).1 (ne_of_lt hB hI0 hlt)
-    · refine ⟨j, (hS_iff _).mpr (.inr rfl), fun y' hy' => ?_⟩
-      rcases (hS_iff _).mp hy' with hbm | heq
-      · obtain ⟨i', y'', hi', heq'⟩ := hdom _ hbm
-        exact absurd ((pair_inj hB hI0).mp heq').1 (ne_of_lt hB hI0 hi').symm
-      · exact ((pair_inj hB hI0).mp heq).2
+    · exact (existsUnique_congr fun y => (hlt_mem i y hlt).symm).mp
+        (hs.existsUnique_seqAt hB hI0 hlt)
+    · exact (existsUnique_congr fun y => (heq_mem y).symm).mp existsUnique_eq
   obtain ⟨s', ⟨hs', hmem'⟩, -⟩ :=
     existsUnique_isSeqCode_of_bounded hB hI S hbdd hdomS huniqS
   have hext : ExtendsSeq s l j s' := (extendsSeq_def s l j s').mpr
-    ⟨(isSeqCode_def s l).mpr ⟨k, m, n, hc, hdom, huniq⟩, hs', fun i y hi => by
-      rw [seqAt_iff_betaMem_of_isCanonBeta hB hI0 hc,
-        hmem' i y (lt_trans hB hI0 hi (lt_add_one hB l)), hS_iff]
-      exact ⟨.inl, fun h => h.elim id fun heq =>
-        absurd ((pair_inj hB hI0).mp heq).1 (ne_of_lt hB hI0 hi)⟩,
-      (hmem' l j (lt_add_one hB l)).mpr ((hS_iff _).mpr (.inr rfl))⟩
+    ⟨hs, hs', fun i y hi =>
+      (hlt_mem i y hi).symm.trans (hmem' i y (lt_trans hB hI0 hi (lt_add_one hB l))).symm,
+      (hmem' l j (lt_add_one hB l)).mpr ((heq_mem j).mpr rfl)⟩
   exact ⟨s', hext, fun s'' hs'' => hs''.unique hB hI0 hext⟩
-
-/-- Every coded sequence `s` of length `l` has a unique prefix of any length `r ≤ l`. -/
-theorem existsUnique_prefix_of_isSeqCode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) {s l r : N} (hs : IsSeqCode s l) (hrl : le r l) :
-    ∃! s' : N, IsSeqCode s' r ∧ IsSeqPrefix s' s := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  let φ : BareFormula L2 3 0 :=
-    exLtN (&1) (exLtN (&0) ((&2 =' pairTerm (&3) (&4)) ⊓ seqAtFormula (&0) (&3) (&4)))
-  obtain ⟨S, hS⟩ :=
-    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 2 0 φ (.of_isSigma00 (by simp [φ])))
-      ![s, r] Fin.elim0
-  have hS_iff : ∀ p : N, p ∈ S ↔ ∃ i y : N, lt i r ∧ p = pair i y ∧ SeqAt s i y := fun p => by
-    simp only [φ, BareFormula.Realize, realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
-      SecondOrder.BoundedFormula.realize_equal, realize_pairTerm, realize_seqAtFormula hB hI0,
-      FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr] at hS
-    rw [hS p]
-    exact ⟨fun ⟨i, hi, y, _, hp, hat⟩ => ⟨i, y, hi, hp, hat⟩,
-      fun ⟨i, y, hi, hp, hat⟩ => ⟨i, hi, y, hat.lt_right hB hI0, hp, hat⟩⟩
-  have hbdd : Set.Bounded lt (S : Set N) := ⟨s, fun p hp => by
-    obtain ⟨i, y, -, rfl, hat⟩ := (hS_iff p).mp hp
-    exact hat.pair_lt hB hI0⟩
-  have hdomS : ∀ p ∈ S, ∃ i y : N, lt i r ∧ p = pair i y := fun p hp => by
-    obtain ⟨i, y, hi, hp, -⟩ := (hS_iff p).mp hp
-    exact ⟨i, y, hi, hp⟩
-  have huniqS : ∀ i : N, lt i r → ∃! y : N, pair i y ∈ S := fun i hi => by
-    obtain ⟨y, hy, hy_uniq⟩ := hs.existsUnique_seqAt hB hI0 (lt_of_lt_of_le hB hI0 hi hrl)
-    refine ⟨y, (hS_iff _).mpr ⟨i, y, hi, rfl, hy⟩, fun y' hy' => ?_⟩
-    obtain ⟨i', y'', -, heq, hat⟩ := (hS_iff _).mp hy'
-    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI0).mp heq
-    exact hy_uniq _ hat
-  obtain ⟨s', ⟨hs', hmem'⟩, -⟩ :=
-    existsUnique_isSeqCode_of_bounded hB hI S hbdd hdomS huniqS
-  have hpref : IsSeqPrefix s' s := (isSeqPrefix_def s' s).mpr ⟨r, l, hs', hs, hrl, fun i y hi => by
-    rw [hmem' i y hi, hS_iff]
-    refine ⟨?_, fun hat => ⟨i, y, hi, rfl, hat⟩⟩
-    rintro ⟨i', y', -, heq, hat⟩
-    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI0).mp heq
-    exact hat⟩
-  refine ⟨s', ⟨hs', hpref⟩, fun s'' ⟨hs'', hpref''⟩ => ?_⟩
-  obtain ⟨r₁, l₁, h1, h2, -, heq₁⟩ := (isSeqPrefix_def s' s).mp hpref
-  obtain ⟨r₂, l₂, h3, h4, -, heq₂⟩ := (isSeqPrefix_def s'' s).mp hpref''
-  obtain rfl := hs'.unique_length hB hI0 h1
-  obtain rfl := hs.unique_length hB hI0 h2
-  obtain rfl := hs''.unique_length hB hI0 h3
-  obtain rfl := hs.unique_length hB hI0 h4
-  exact hs''.ext hB hI0 hs' fun i y hi => (heq₂ i y hi).trans (heq₁ i y hi).symm
-
-/-- Every coded sequence of length `l + 1` arises by extending a unique sequence of length `l`
-by its last entry. -/
-theorem exists_extendsSeq_of_isSeqCode_add_one (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) {s l : N} (hs : IsSeqCode s (add l one)) :
-    ∃ s₀ j : N, ExtendsSeq s₀ l j s := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨s₀, ⟨hs₀, hpref⟩, -⟩ :=
-    existsUnique_prefix_of_isSeqCode hB hI hCA hs (le_of_lt (lt_add_one hB l))
-  obtain ⟨j, hj, -⟩ := hs.existsUnique_seqAt hB hI0 (lt_add_one hB l)
-  obtain ⟨l₁, l₂, h1, h2, -, heq⟩ := (isSeqPrefix_def s₀ s).mp hpref
-  obtain rfl := hs₀.unique_length hB hI0 h1
-  obtain rfl := hs.unique_length hB hI0 h2
-  exact ⟨s₀, j, (extendsSeq_def s₀ l j s).mpr ⟨hs₀, hs, heq, hj⟩⟩
-
-/-- Build the coded graph of the concatenation of two coded sequences `s₁` and `s₂`. -/
-private theorem exists_concatGraph (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ sigma0kCA 0) (s₁ l₁ s₂ l₂ : N) :
-    ∃ S : CodedSet M, ∀ p : N, p ∈ S ↔
-      (∃ i y : N, lt i l₁ ∧ p = pair i y ∧ SeqAt s₁ i y) ∨
-      (∃ i y : N, lt i l₂ ∧ p = pair (add l₁ i) y ∧ SeqAt s₂ i y) := by
-  let φ : BareFormula L2 5 0 :=
-    exLtN (&1) (exLtN (&0) ((&4 =' pairTerm (&5) (&6)) ⊓ seqAtFormula (&0) (&5) (&6))) ⊔
-    exLtN (&3) (exLtN (&2) ((&4 =' pairTerm (&1 + &5) (&6)) ⊓ seqAtFormula (&2) (&5) (&6)))
-  obtain ⟨S, hS⟩ :=
-    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 4 0 φ (.of_isSigma00 (by simp [φ])))
-      ![s₁, l₁, s₂, l₂] Fin.elim0
-  refine ⟨S, fun p => ?_⟩
-  simp only [φ, BareFormula.Realize, SecondOrder.BoundedFormula.realize_sup, realize_exLtN,
-    SecondOrder.BoundedFormula.realize_inf, SecondOrder.BoundedFormula.realize_equal,
-    realize_pairTerm, realize_seqAtFormula hB hI0, realize_add,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr] at hS
-  rw [hS p]
-  exact or_congr
-    ⟨fun ⟨i, hi, y, _, hp, hat⟩ => ⟨i, y, hi, hp, hat⟩,
-      fun ⟨i, y, hi, hp, hat⟩ => ⟨i, hi, y, hat.lt_right hB hI0, hp, hat⟩⟩
-    ⟨fun ⟨i, hi, y, _, hp, hat⟩ => ⟨i, y, hi, hp, hat⟩,
-      fun ⟨i, y, hi, hp, hat⟩ => ⟨i, hi, y, hat.lt_right hB hI0, hp, hat⟩⟩
-
-/-- Functionality on `{i | i < l₁ + l₂}` for the concatenation graph `S`. -/
-private theorem concatGraph_existsUnique (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    {s₁ l₁ s₂ l₂ : N} (h₁ : IsSeqCode s₁ l₁) (h₂ : IsSeqCode s₂ l₂) {S : CodedSet M}
-    (hS_iff : ∀ p : N, p ∈ S ↔
-      (∃ i y : N, lt i l₁ ∧ p = pair i y ∧ SeqAt s₁ i y) ∨
-      (∃ i y : N, lt i l₂ ∧ p = pair (add l₁ i) y ∧ SeqAt s₂ i y)) :
-    ∀ i : N, lt i (add l₁ l₂) → ∃! y : N, pair i y ∈ S := by
-  intro i hi
-  rcases lt_trichotomy hB hI0 i l₁ with hlt | rfl | hgt
-  · obtain ⟨y, hy, hy_uniq⟩ := h₁.existsUnique_seqAt hB hI0 hlt
-    refine ⟨y, (hS_iff _).mpr (.inl ⟨i, y, hlt, rfl, hy⟩), fun y' hy' => ?_⟩
-    rcases (hS_iff _).mp hy' with ⟨i', y'', -, heq, hat⟩ | ⟨i', _, -, heq, -⟩
-    · obtain ⟨rfl, rfl⟩ := (pair_inj hB hI0).mp heq; exact hy_uniq _ hat
-    · have hle : le l₁ i := ((pair_inj hB hI0).mp heq).1 ▸ le_add_right hB hI0 l₁ i'
-      exact absurd (lt_of_lt_of_le hB hI0 hlt hle) (lt_irrefl hB hI0 i)
-  · have hi' : lt (add i zero) (add i l₂) := by rwa [add_zero hB]
-    have hl₂ : lt zero l₂ := (add_lt_add_iff_left hB hI0).mp hi'
-    obtain ⟨y, hy, hy_uniq⟩ := h₂.existsUnique_seqAt hB hI0 hl₂
-    refine ⟨y, (hS_iff _).mpr (.inr ⟨zero, y, hl₂, by rw [add_zero hB], hy⟩), fun y' hy' => ?_⟩
-    rcases (hS_iff _).mp hy' with ⟨_, _, hi', heq, -⟩ | ⟨i', y'', -, heq, hat⟩
-    · exact absurd (((pair_inj hB hI0).mp heq).1 ▸ hi') (lt_irrefl hB hI0 i)
-    · obtain ⟨heqi, rfl⟩ := (pair_inj hB hI0).mp heq
-      have heqi' : add i zero = add i i' := by rwa [add_zero hB]
-      exact hy_uniq _ (add_left_cancel hB hI0 heqi' ▸ hat)
-  · obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI0).mp (le_of_lt hgt)
-    have hk : lt k l₂ := (add_lt_add_iff_left hB hI0).mp hi
-    obtain ⟨y, hy, hy_uniq⟩ := h₂.existsUnique_seqAt hB hI0 hk
-    refine ⟨y, (hS_iff _).mpr (.inr ⟨k, y, hk, rfl, hy⟩), fun y' hy' => ?_⟩
-    rcases (hS_iff _).mp hy' with ⟨_, _, hi', heq, -⟩ | ⟨i', y'', -, heq, hat⟩
-    · have heqi := ((pair_inj hB hI0).mp heq).1
-      exact absurd (lt_of_lt_of_le hB hI0 (heqi ▸ hi') (le_add_right hB hI0 l₁ k))
-        (lt_irrefl hB hI0 (add l₁ k))
-    · obtain ⟨heqi, rfl⟩ := (pair_inj hB hI0).mp heq
-      exact hy_uniq _ (add_left_cancel hB hI0 heqi ▸ hat)
-
-/-- Concatenation of any two coded sequences exists and is unique. -/
-theorem existsUnique_concatSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) {s₁ l₁ s₂ l₂ : N} (h₁ : IsSeqCode s₁ l₁) (h₂ : IsSeqCode s₂ l₂) :
-    ∃! t : N, ConcatSeq s₁ l₁ s₂ l₂ t := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨S, hS_iff⟩ := exists_concatGraph hB hI0 hCA s₁ l₁ s₂ l₂
-  have hbdd : Set.Bounded lt (S : Set N) := ⟨pair (add l₁ l₂) (add s₁ s₂), fun p hp => by
-    rcases (hS_iff p).mp hp with ⟨i, y, hi, rfl, hat⟩ | ⟨i, y, hi, rfl, hat⟩
-    · exact pair_lt_pair_of_add_lt_add hB hI0 (add_lt_add hB hI0
-        (lt_of_lt_of_le hB hI0 hi (le_add_right hB hI0 l₁ l₂))
-        (lt_of_lt_of_le hB hI0 (hat.lt_right hB hI0) (le_add_right hB hI0 s₁ s₂)))
-    · exact pair_lt_pair_of_add_lt_add hB hI0 (add_lt_add hB hI0
-        ((add_lt_add_iff_left hB hI0).mpr hi)
-        (lt_of_lt_of_le hB hI0 (hat.lt_right hB hI0) (le_add_left hB hI0 s₁ s₂)))⟩
-  have hdomS : ∀ p ∈ S, ∃ i y : N, lt i (add l₁ l₂) ∧ p = pair i y := fun p hp => by
-    rcases (hS_iff p).mp hp with ⟨i, y, hi, hp, -⟩ | ⟨i, y, hi, hp, -⟩
-    · exact ⟨i, y, lt_of_lt_of_le hB hI0 hi (le_add_right hB hI0 l₁ l₂), hp⟩
-    · exact ⟨add l₁ i, y, (add_lt_add_iff_left hB hI0).mpr hi, hp⟩
-  have huniqS := concatGraph_existsUnique hB hI0 h₁ h₂ hS_iff
-  obtain ⟨t, ⟨ht, hmem⟩, -⟩ := existsUnique_isSeqCode_of_bounded hB hI S hbdd hdomS huniqS
-  have hcat : ConcatSeq s₁ l₁ s₂ l₂ t := (concatSeq_def s₁ l₁ s₂ l₂ t).mpr
-    ⟨h₁, h₂, ht,
-      fun i y hi => by
-        rw [hmem i y (lt_of_lt_of_le hB hI0 hi (le_add_right hB hI0 l₁ l₂)), hS_iff]
-        refine ⟨?_, fun hat => .inl ⟨i, y, hi, rfl, hat⟩⟩
-        rintro (⟨i', y', -, heq, hat⟩ | ⟨i', _, -, heq, -⟩)
-        · obtain ⟨rfl, rfl⟩ := (pair_inj hB hI0).mp heq; exact hat
-        · have hle : le l₁ i := ((pair_inj hB hI0).mp heq).1 ▸ le_add_right hB hI0 l₁ i'
-          exact absurd (lt_of_lt_of_le hB hI0 hi hle) (lt_irrefl hB hI0 i),
-      fun i y hi => by
-        rw [hmem (add l₁ i) y ((add_lt_add_iff_left hB hI0).mpr hi), hS_iff]
-        refine ⟨?_, fun hat => .inr ⟨i, y, hi, rfl, hat⟩⟩
-        rintro (⟨_, _, hi', heq, -⟩ | ⟨i', y', -, heq, hat⟩)
-        · have heqi := ((pair_inj hB hI0).mp heq).1
-          exact absurd (lt_of_lt_of_le hB hI0 (heqi ▸ hi') (le_add_right hB hI0 l₁ i))
-            (lt_irrefl hB hI0 (add l₁ i))
-        · obtain ⟨heqi, rfl⟩ := (pair_inj hB hI0).mp heq
-          exact (add_left_cancel hB hI0 heqi) ▸ hat⟩
-  exact ⟨t, hcat, fun t' ht' => ht'.unique hB hI0 hcat⟩
 
 /-- Every coded function on `{i | i < l}` in a model of `basicAxioms`, `Σ⁰₁` induction, and
 `Σ⁰₀` comprehension has a unique canonical Gödel `β`-sequence code of length `l` [S, II.2.6]. -/
@@ -337,6 +175,102 @@ theorem existsUnique_seqCode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
       rwa [heq] at hj'⟩
   exact ⟨s, ⟨hseq, hiff⟩, fun s' ⟨hs', hiff'⟩ =>
     hs'.ext hB hI0 hseq fun i j hi => (hiff' i j hi).trans (hiff i j hi).symm⟩
+
+/-- Every coded sequence `s` of length `l` has a unique prefix of any length `r ≤ l`. -/
+theorem existsUnique_prefix_of_isSeqCode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    (hCA : M ⊨ sigma0kCA 0) {s l r : N} (hs : IsSeqCode s l) (hrl : le r l) :
+    ∃! s' : N, IsSeqCode s' r ∧ IsSeqPrefix s' s := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨k, m, n, hc, -, -⟩ := (isSeqCode_def s l).mp hs
+  obtain ⟨S, hS⟩ := exists_codedSet_betaMem hB hI0 hCA k m n
+  have hmemS : ∀ i j : N, pair i j ∈ S ↔ SeqAt s i j := fun i j =>
+    (hS (pair i j)).trans (seqAt_iff_betaMem_of_isCanonBeta hB hI0 hc).symm
+  have huniqS : ∀ i : N, lt i r → ∃! j : N, pair i j ∈ S := fun i hi =>
+    (existsUnique_congr fun j => (hmemS i j).symm).mp
+      (hs.existsUnique_seqAt hB hI0 (lt_of_lt_of_le hB hI0 hi hrl))
+  obtain ⟨s', ⟨hs', hagree'⟩, -⟩ := existsUnique_seqCode hB hI hCA r S huniqS
+  have hpref : IsSeqPrefix s' s := (isSeqPrefix_iff_of_isSeqCode hB hI0 hs' hs).mpr
+    ⟨hrl, fun i j hi => (hagree' i j hi).trans (hmemS i j)⟩
+  refine ⟨s', ⟨hs', hpref⟩, fun s'' ⟨hs'', hpref''⟩ => ?_⟩
+  have heq' := ((isSeqPrefix_iff_of_isSeqCode hB hI0 hs' hs).mp hpref).2
+  have heq'' := ((isSeqPrefix_iff_of_isSeqCode hB hI0 hs'' hs).mp hpref'').2
+  exact hs''.ext hB hI0 hs' fun i j hi => (heq'' i j hi).trans (heq' i j hi).symm
+
+/-- Every coded sequence of length `l + 1` arises by extending a unique predecessor sequence of
+length `l` by a unique last entry. -/
+theorem existsUnique_extendsSeq_of_isSeqCode_add_one (hB : M ⊨ basicAxioms)
+    (hI : M ⊨ sigma0kInd 1) (hCA : M ⊨ sigma0kCA 0) {s l : N} (hs : IsSeqCode s (add l one)) :
+    ∃! p : N × N, ExtendsSeq p.1 l p.2 s := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨s₀, ⟨hs₀, hpref⟩, -⟩ :=
+    existsUnique_prefix_of_isSeqCode hB hI hCA hs (le_of_lt (lt_add_one hB l))
+  obtain ⟨j, hj, -⟩ := hs.existsUnique_seqAt hB hI0 (lt_add_one hB l)
+  have hext : ExtendsSeq s₀ l j s := (extendsSeq_def s₀ l j s).mpr
+    ⟨hs₀, hs, ((isSeqPrefix_iff_of_isSeqCode hB hI0 hs₀ hs).mp hpref).2, hj⟩
+  refine ⟨(s₀, j), hext, fun ⟨s₁, j₁⟩ h₁ => ?_⟩
+  obtain ⟨rfl, -, rfl⟩ := h₁.eq_of_extendsSeq hB hI0 hext
+  rfl
+
+/-- Build the coded graph of the concatenation of two coded sequences `s₁` and `s₂`. -/
+private theorem exists_concatGraph (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
+    (hCA : M ⊨ sigma0kCA 0) (s₁ l₁ s₂ l₂ : N) :
+    ∃ S : CodedSet M, ∀ p : N, p ∈ S ↔
+      (∃ i y : N, lt i l₁ ∧ p = pair i y ∧ SeqAt s₁ i y) ∨
+      (∃ i y : N, lt i l₂ ∧ p = pair (add l₁ i) y ∧ SeqAt s₂ i y) := by
+  let φ : BareFormula L2 5 0 :=
+    exLtN (&1) (exLtN (&0) ((&4 =' pairTerm (&5) (&6)) ⊓ seqAtFormula (&0) (&5) (&6))) ⊔
+    exLtN (&3) (exLtN (&2) ((&4 =' pairTerm (&1 + &5) (&6)) ⊓ seqAtFormula (&2) (&5) (&6)))
+  obtain ⟨S, hS⟩ :=
+    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 4 0 φ (.of_isSigma00 (by simp [φ])))
+      ![s₁, l₁, s₂, l₂] Fin.elim0
+  refine ⟨S, fun p => ?_⟩
+  simp only [φ, BareFormula.Realize, SecondOrder.BoundedFormula.realize_sup, realize_exLtN,
+    SecondOrder.BoundedFormula.realize_inf, SecondOrder.BoundedFormula.realize_equal,
+    realize_pairTerm, realize_seqAtFormula hB hI0, realize_add,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr] at hS
+  rw [hS p]
+  exact or_congr
+    ⟨fun ⟨i, hi, y, _, hp, hat⟩ => ⟨i, y, hi, hp, hat⟩,
+      fun ⟨i, y, hi, hp, hat⟩ => ⟨i, hi, y, hat.lt_right hB hI0, hp, hat⟩⟩
+    ⟨fun ⟨i, hi, y, _, hp, hat⟩ => ⟨i, y, hi, hp, hat⟩,
+      fun ⟨i, y, hi, hp, hat⟩ => ⟨i, hi, y, hat.lt_right hB hI0, hp, hat⟩⟩
+
+/-- Concatenation of any two coded sequences exists and is unique. -/
+theorem existsUnique_concatSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    (hCA : M ⊨ sigma0kCA 0) {s₁ l₁ s₂ l₂ : N} (h₁ : IsSeqCode s₁ l₁) (h₂ : IsSeqCode s₂ l₂) :
+    ∃! t : N, ConcatSeq s₁ l₁ s₂ l₂ t := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨S, hS_iff⟩ := exists_concatGraph hB hI0 hCA s₁ l₁ s₂ l₂
+  have hleft : ∀ i y : N, lt i l₁ → (pair i y ∈ S ↔ SeqAt s₁ i y) := fun i y hi => by
+    rw [hS_iff]
+    refine ⟨?_, fun hat => .inl ⟨i, y, hi, rfl, hat⟩⟩
+    rintro (⟨_, _, -, heq, hat⟩ | ⟨i', _, -, heq, -⟩)
+    · obtain ⟨rfl, rfl⟩ := (pair_inj hB hI0).mp heq; exact hat
+    · have hle : le l₁ i := ((pair_inj hB hI0).mp heq).1 ▸ le_add_right hB hI0 l₁ i'
+      exact absurd (lt_of_lt_of_le hB hI0 hi hle) (lt_irrefl hB hI0 i)
+  have hright : ∀ k y : N, lt k l₂ → (pair (add l₁ k) y ∈ S ↔ SeqAt s₂ k y) := fun k y hk => by
+    rw [hS_iff]
+    refine ⟨?_, fun hat => .inr ⟨k, y, hk, rfl, hat⟩⟩
+    rintro (⟨_, _, hi', heq, -⟩ | ⟨_, _, -, heq, hat⟩)
+    · have heqi := ((pair_inj hB hI0).mp heq).1
+      exact absurd (lt_of_lt_of_le hB hI0 (heqi ▸ hi') (le_add_right hB hI0 l₁ k))
+        (lt_irrefl hB hI0 (add l₁ k))
+    · obtain ⟨heqi, rfl⟩ := (pair_inj hB hI0).mp heq
+      exact add_left_cancel hB hI0 heqi ▸ hat
+  have huniqS : ∀ i : N, lt i (add l₁ l₂) → ∃! y : N, pair i y ∈ S := fun i hi => by
+    rcases lt_or_exists_add_of_lt_add hB hI0 hi with hlt | ⟨k, hk, rfl⟩
+    · exact (existsUnique_congr fun y => (hleft i y hlt).symm).mp
+        (h₁.existsUnique_seqAt hB hI0 hlt)
+    · exact (existsUnique_congr fun y => (hright k y hk).symm).mp
+        (h₂.existsUnique_seqAt hB hI0 hk)
+  obtain ⟨t, ⟨ht, hmem⟩, -⟩ := existsUnique_seqCode hB hI hCA (add l₁ l₂) S huniqS
+  have hcat : ConcatSeq s₁ l₁ s₂ l₂ t := (concatSeq_def s₁ l₁ s₂ l₂ t).mpr
+    ⟨h₁, h₂, ht,
+      fun i y hi => (hmem i y (lt_of_lt_of_le hB hI0 hi (le_add_right hB hI0 l₁ l₂))).trans
+        (hleft i y hi),
+      fun k y hk => (hmem (add l₁ k) y ((add_lt_add_iff_left hB hI0).mpr hk)).trans
+        (hright k y hk)⟩
+  exact ⟨t, hcat, fun t' ht' => ht'.unique hB hI0 hcat⟩
 
 end Coding
 

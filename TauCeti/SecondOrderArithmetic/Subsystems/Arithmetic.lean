@@ -451,6 +451,15 @@ theorem le_iff_exists_add {x y : N} : le x y ↔ ∃ k, y = add x k := by
     exact ⟨add k one, by rw [hk, add_add_one hB]⟩
   · exact ⟨zero, (add_zero hB x).symm⟩
 
+/-- An element strictly below `a + b` either lies below `a` or has the form `a + k` with
+`k < b`. -/
+theorem lt_or_exists_add_of_lt_add {i a b : N} (h : lt i (add a b)) :
+    lt i a ∨ ∃ k, lt k b ∧ i = add a k := by
+  by_cases hlt : lt i a
+  · exact .inl hlt
+  · obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI).mp ((not_lt hB hI).mp hlt)
+    exact .inr ⟨k, (add_lt_add_iff_left hB hI).mp h, rfl⟩
+
 /-- Multiplication on the right by a positive element preserves `<`. -/
 theorem mul_lt_mul_of_pos_right {x y z : N} (h : lt x y) (hz : lt zero z) :
     lt (mul x z) (mul y z) := by

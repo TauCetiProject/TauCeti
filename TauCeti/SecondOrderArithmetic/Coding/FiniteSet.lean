@@ -231,6 +231,18 @@ theorem isCanonBeta_def {N : Type w} [L2.Structure N] (c k m n : N) :
           ¬ ∀ i : N, BetaMem k' m' n' i ↔ BetaMem k m n i :=
   (Iff.rfl)
 
+/-- A canonical `β`-code determines its triple `(k, m, n)` uniquely. -/
+theorem IsCanonBeta.eq_of_isCanonBeta {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {c k₁ m₁ n₁ k₂ m₂ n₂ : N}
+    (h₁ : IsCanonBeta c k₁ m₁ n₁) (h₂ : IsCanonBeta c k₂ m₂ n₂) :
+    k₁ = k₂ ∧ m₁ = m₂ ∧ n₁ = n₂ := by
+  have heq₁ := ((isCanonBeta_def c k₁ m₁ n₁).mp h₁).1
+  have heq₂ := ((isCanonBeta_def c k₂ m₂ n₂).mp h₂).1
+  obtain ⟨rfl, hp⟩ := (pair_inj hB hI).mp (heq₁.symm.trans heq₂)
+  obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hp
+  exact ⟨rfl, rfl, rfl⟩
+
 /-- A code `c` canonically codes `X` iff it satisfies `IsCanonBeta c k m n` for some triple
 `(k, m, n)` representing `X`. -/
 theorem codesFiniteSet_iff_exists_isCanonBeta {N : Type w} [L2.Structure N]
