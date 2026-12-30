@@ -7,7 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.RingTheory.Flat.Ideal
 import TauCeti.RingTheory.Flat.QuotientRegular
@@ -22,11 +26,19 @@ For a locally principal denominator, flatness of a closed subscheme and its inte
 the denominator implies flatness of the colon subscheme. The ideal sheaves need not be Cartier.
 The affine reduction adapts the product-flatness argument of the Tau Ceti contributors in
 `TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Sum`.
+
+Along a flat morphism that is surjective on stalks, such as the base change of
+`Spec 𝒪_{S,s} ⟶ S`, reduced closed subschemes pull back to reduced closed subschemes, so vanishing
+ideals pull back to vanishing ideals
+(`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_of_flat`). Along a flat
+preimmersion, the reduced closure of a point pulls back to the reduced closure of each of its
+preimages
+(`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply_of_flat`).
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TopologicalSpace
 
 universe u
 
@@ -73,5 +85,37 @@ theorem flat_colon_subschemeι_comp (D E : X.IdealSheafData) (f : X ⟶ S)
   have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ (D.ideal U ⊔ Ideal.span {v})) := hflat
   rw [ideal_colon D E (E.fg_ideal), hEv, Ideal.colon_span]
   exact Ideal.flat_quotient_colon_span_singleton (R := Γ(S, W)) (D.ideal U) v
+
+/-- **Vanishing ideals pull back to vanishing ideals along a flat morphism surjective on stalks.**
+For such a `g : Y ⟶ Y'`, the vanishing ideal of a closed subset `Z` of `Y'` pulls back along `g`
+to the vanishing ideal of `g ⁻¹' Z`. The closed subscheme it cuts out is the base change along `g`
+of the reduced closed subscheme on `Z`, so it is reduced. -/
+theorem comap_vanishingIdeal_of_flat {Y Y' : Scheme.{u}} (g : Y ⟶ Y') [Flat g]
+    [SurjectiveOnStalks g] (Z : Closeds Y') :
+    (vanishingIdeal Z).comap g = vanishingIdeal ⟨g ⁻¹' Z, Z.isClosed'.preimage g.continuous⟩ := by
+  set I := vanishingIdeal Z
+  have hI := I.isPullback_comap_subschemeι g
+  have : Flat (subschemeMap (I.comap g) I g (I.le_map_comap g)) :=
+    MorphismProperty.of_isPullback hI inferInstance
+  have : SurjectiveOnStalks (subschemeMap (I.comap g) I g (I.le_map_comap g)) :=
+    MorphismProperty.of_isPullback hI inferInstance
+  have : IsReduced (I.comap g).subscheme :=
+    (subschemeMap (I.comap g) I g (I.le_map_comap g)).isReduced_of_flat_of_surjectiveOnStalks
+  rw [← (I.comap g).vanishingIdeal_support_of_isReduced]
+  congr 1
+  ext z
+  simp [support_comap, I]
+
+/-- Along a flat preimmersion `g`, the vanishing ideal of the closure of `g y` pulls back to the
+vanishing ideal of the closure of `y`. -/
+theorem comap_vanishingIdeal_closure_singleton_apply_of_flat {Y Y' : Scheme.{u}} (g : Y ⟶ Y')
+    [Flat g] [IsPreimmersion g] (y : Y) :
+    (vanishingIdeal ⟨closure {g y}, isClosed_closure⟩).comap g =
+      vanishingIdeal ⟨closure {y}, isClosed_closure⟩ := by
+  rw [comap_vanishingIdeal_of_flat]
+  congr 1
+  ext z
+  simp only [Closeds.coe_mk, g.isEmbedding.isInducing.closure_eq_preimage_closure_image,
+    Set.image_singleton]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
