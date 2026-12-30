@@ -55,7 +55,8 @@ a positive gap has finite rank.
 * `TauCeti.PersistenceModule.map_hom_comp_map_hom`: two composable structure maps compose to the
   structure map across, with the elementwise forms `TauCeti.PersistenceModule.map_hom_map_hom_apply`
   and `TauCeti.PersistenceModule.map_hom_map_hom_apply_eq`.
-* `TauCeti.rankInv_self`: on the diagonal the rank invariant is the rank of `V_t`.
+* `TauCeti.rankInv_self`: on the diagonal the rank invariant is the rank of `V_t`; more generally
+  `TauCeti.rankInv_eq_rank_obj_left` computes it as the rank of `V_s` when `V_s → V_t` is injective.
 * `CategoryTheory.Iso.rankInv_congr`, `CategoryTheory.Iso.isPFD_congr`,
   `CategoryTheory.Iso.isQTame_congr`: the three notions are invariant under isomorphism of
   persistence modules.
@@ -162,6 +163,13 @@ theorem rankInv_self (V : PersistenceModule R) (t : ℝ) :
   -- the structure map `V_t → V_t` is the identity, so its range is all of `V_t`
   (rankInv_of_le V le_rfl).trans <| congrArg _ <|
     rank_range_of_surjective _ fun x => ⟨x, by simp⟩
+
+/-- If the structure map `V_s → V_t` is injective, the rank invariant at `(s, t)` is the rank of
+`V_s`. -/
+theorem rankInv_eq_rank_obj_left (V : PersistenceModule R) (h : s ≤ t)
+    (hV : Function.Injective (V.map (homOfLE h)).hom) :
+    rankInv V s t = Cardinal.toENat (Module.rank R (V.obj s)) := by
+  rw [rankInv_of_le V h, LinearMap.rank, rank_range_of_injective _ hV]
 
 /-- The rank invariant is at most the rank of the source module. -/
 theorem rankInv_le_rank_obj_left (V : PersistenceModule R) (s t : ℝ) :

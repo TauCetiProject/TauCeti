@@ -45,6 +45,8 @@ that are equal but not definitionally so.
   persistence modules; this is how filtrations that are nested up to a shift become interleaved.
 * `TauCeti.isInterleaved_zero_iff`: two modules are `0`-interleaved if and only if they are
   isomorphic.
+* `TauCeti.IsInterleaved.rankInv_le`: for `ε`-interleaved `V` and `W` and `s ≤ t`,
+  `rankInv V (s - ε) (t + ε) ≤ rankInv W s t`.
 * `TauCeti.interleavingDist_triangle`, `TauCeti.interleavingDist_comm`,
   `TauCeti.interleavingDist_self`: the interleaving distance is an extended pseudometric, and
   `CategoryTheory.Iso.interleavingDist_congr` makes it invariant under isomorphism.
@@ -284,6 +286,18 @@ theorem IsInterleaved.trans (h₁ : IsInterleaved U V ε) (h₂ : IsInterleaved 
     IsInterleaved U W (ε + δ) :=
   let ⟨I⟩ := h₁
   h₂.map I.trans
+
+/-- **Interleaved modules have interleaved rank invariants.** If `V` and `W` are `ε`-interleaved and
+`s ≤ t`, the structure map `V_{s-ε} → V_{t+ε}` factors through `W_s → W_t`, so its rank is at most
+that of the latter. -/
+theorem IsInterleaved.rankInv_le (h : IsInterleaved V W ε) {s t : ℝ} (hst : s ≤ t) :
+    rankInv V (s - ε) (t + ε) ≤ rankInv W s t := by
+  obtain ⟨I⟩ := h
+  have hs : s - ε + ε ≤ s := (sub_add_cancel s (ε : ℝ)).le
+  refine rankInv_le_rankInv_of_factorization (by linarith [ε.coe_nonneg]) hst
+    (I.φ (s - ε) ≫ W.map (homOfLE hs)) (I.ψ t) ?_
+  rw [Category.assoc, ← W.map_comp_assoc, I.map_comp_ψ, I.φ_comp_ψ_assoc, ← V.map_comp]
+  congr 1
 
 /-- Every persistence module is `ε`-interleaved with itself, for every `ε`. -/
 @[simp]
