@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.Probability.RandomMeasure.AeEq
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Poisson random measures have integer-valued realizations
@@ -96,17 +97,6 @@ theorem IsPoissonRandomMeasure.ae_isIntegerValued (h : IsPoissonRandomMeasure P 
   filter_upwards [ae_all_iff.2 hpiece] with ω hω
   exact Measure.isIntegerValued_of_restrict (iUnion_spanningSets Λ) hω
 
-/-- The sum of a sequence of natural numbers is a natural number if it is finite. -/
-private theorem exists_tsum_eq_natCast {a : ℕ → ℝ≥0∞} (ha : ∀ i, ∃ n : ℕ, a i = n)
-    (hfin : ∑' i, a i < ∞) : ∃ n : ℕ, ∑' i, a i = n := by
-  choose n hn using ha
-  have h := Measure.IsIntegerValued.sum fun i ↦
-    (Measure.isIntegerValued_dirac ()).nsmul (n i)
-  have hsum : Measure.sum (fun i ↦ n i • Measure.dirac ()) univ = ∑' i, a i := by
-    simp [Measure.sum_apply _ MeasurableSet.univ, hn]
-  rw [← hsum] at hfin ⊢
-  exact h.exists_eq_natCast .univ hfin
-
 /-- A Poisson random measure with σ-finite intensity almost surely gives a random measurable set,
 the section of a measurable set `C ⊆ Ω × X`, a mass which is a natural number or infinite. The null
 event depends on `C`. In contrast to
@@ -142,7 +132,8 @@ theorem IsPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast [Sigma
         exact measure_iUnion (fun i j hij ↦ (hd hij).preimage _)
           fun i ↦ measurable_prodMk_left (hs i)
       rw [hU]
-      refine exists_tsum_eq_natCast hω (hU ▸ (measure_mono (subset_univ _)).trans_lt ?_)
+      refine ENNReal.exists_tsum_eq_natCast hω
+        (hU ▸ ((measure_mono (subset_univ _)).trans_lt ?_).ne)
       simp [hm]
   -- Cut `X` into countably many pieces of finite intensity.
   let D := disjointed (spanningSets Λ)
@@ -151,10 +142,9 @@ theorem IsPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast [Sigma
     (measure_spanningSets_lt_top Λ k))] with ω hω hlt
   have hsum : N ω (Prod.mk ω ⁻¹' C) = ∑' k, (N ω).restrict (D k) (Prod.mk ω ⁻¹' C) := by
     rw [← Measure.sum_apply _ (measurable_prodMk_left hC),
-      ← Measure.restrict_iUnion (disjoint_disjointed _) hD, iUnion_disjointed,
-      iUnion_spanningSets, Measure.restrict_univ]
+      sum_restrict_disjointed_spanningSets (N ω) Λ]
   rw [hsum] at hlt ⊢
-  exact exists_tsum_eq_natCast hω hlt
+  exact ENNReal.exists_tsum_eq_natCast hω hlt.ne
 
 /-- On a countably generated measurable space, setwise almost-everywhere equality of a random
 measure `M` with a sigma-finite-intensity Poisson random measure `N` upgrades to almost-everywhere

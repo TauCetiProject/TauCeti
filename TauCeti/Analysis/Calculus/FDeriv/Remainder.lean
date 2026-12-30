@@ -50,7 +50,9 @@ For a family that is jointly `C²` at the graph of `x` the remainder is quadrati
 `K`, in the two-point form
 `‖F p (x p + a) - F p (x p + b) - fderiv ℝ (F p) (x p) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`
 (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`). This is the bound on the nonlinear
-part of a map that a Newton iteration needs.
+part of a map that a Newton iteration needs. For a single map that is `C²` at the points of a
+compact set `K`, the remainder truncated at `1` is at most `C ‖v‖²` for all base points in `K` and
+increments `v` of any size (`IsCompact.exists_min_eNorm_add_sub_sub_fderiv_le`).
 
 All of these compact-family results assume regularity only at the points `(p, x p)`, `p ∈ K`.
 Since `C^k` regularity at a point holds near it, it then holds on a neighbourhood of uniform radius
@@ -70,8 +72,7 @@ For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder
 globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
 (`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), and between two points
 of a convex set on which the derivative is `L`-Lipschitz the remainder is at most `L ‖y - x‖²`
-(`LipschitzOnWith.norm_sub_sub_fderiv_le`), as is the case, for some `L`, for a `C²` map and a
-compact convex set (`ContDiff.exists_norm_sub_sub_fderiv_le`). More generally, if
+(`LipschitzOnWith.norm_sub_sub_fderiv_le`). More generally, if
 `g` is differentiable on the closed ball of radius `‖b‖` about `a` and `‖Dg(a + w) - M‖ ≤ φ ‖w‖`
 for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
 `‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
@@ -330,6 +331,32 @@ theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G
     continuousOn_const
   exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
 
+/-- Let `f` be `C²` at every point of a compact set `K`. For base points in `K`, the first-order
+Taylor remainder of `f`, truncated at `1`, is at most a constant multiple of the squared increment,
+for increments of any size. -/
+theorem IsCompact.exists_min_eNorm_add_sub_sub_fderiv_le {f : E → G} {K : Set E} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, ContDiffAt ℝ 2 f x) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ∀ v, min ‖f (x + v) - f x - fderiv ℝ f x v‖ₑ 1 ≤ C * ‖v‖ₑ ^ 2 := by
+  -- The constant family `fun _ ↦ f`, with base points given by the identity of `K`.
+  obtain ⟨δ, hδ, L, hL⟩ := hK.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
+    (F := fun _ : E ↦ f) (x := id) (fun p hp ↦ (hf p hp).comp (p, p) contDiffAt_snd)
+    continuousOn_id
+  refine ⟨max L.toNNReal (δ⁻¹ ^ 2).toNNReal, fun x hx v ↦ ?_⟩
+  have key {c : ℝ} (hc : min ‖f (x + v) - f x - fderiv ℝ f x v‖ 1 ≤ c * ‖v‖ ^ 2) :
+      min ‖f (x + v) - f x - fderiv ℝ f x v‖ₑ 1 ≤ c.toNNReal * ‖v‖ₑ ^ 2 := by
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one, ← ENNReal.ofReal_min,
+      ← ENNReal.ofReal_pow (norm_nonneg v), ← ENNReal.ofReal, ← ENNReal.ofReal_mul' (by positivity)]
+    exact ENNReal.ofReal_le_ofReal hc
+  rcases le_total ‖v‖ δ with hv | hv
+  · -- Small increments: the quadratic bound at the points of `K`.
+    refine (key (c := L) ((min_le_left _ _).trans ?_)).trans (by gcongr; exact le_max_left _ _)
+    simpa [mul_assoc, sq] using hL x hx v 0 hv (by simpa using hδ.le)
+  · -- Large increments: `1 ≤ (‖v‖ / δ)²`.
+    refine (key (c := δ⁻¹ ^ 2) ((min_le_right _ _).trans ?_)).trans
+      (by gcongr; exact le_max_right _ _)
+    rw [← mul_pow]
+    exact one_le_pow₀ (by rwa [inv_mul_eq_div, one_le_div hδ])
+
 end CompactFamily
 
 section LipschitzDerivative
@@ -371,17 +398,6 @@ theorem LipschitzOnWith.norm_sub_sub_fderiv_le {s : Set E} (hL : LipschitzOnWith
     (fun z hz ↦ (hg z hz).hasFDerivAt.hasFDerivWithinAt) (x := x) (w := y - x)
     (by rw [add_sub_cancel]; exact hs.segment_subset hx hy)
   rwa [add_sub_cancel, NNReal.coe_one, one_add_one_eq_two, Real.rpow_two] at h
-
-/-- On a compact convex set `K`, the first-order Taylor remainder of a `C²` map is at most a
-constant multiple of the squared increment: `‖g y - g x - Dg(x) (y - x)‖ ≤ C ‖y - x‖²` for
-`x, y ∈ K`. -/
-theorem ContDiff.exists_norm_sub_sub_fderiv_le {K : Set E} (hg : ContDiff ℝ 2 g)
-    (hK : IsCompact K) (hKc : Convex ℝ K) :
-    ∃ C : ℝ≥0, ∀ x ∈ K, ∀ y ∈ K, ‖g y - g x - fderiv ℝ g x (y - x)‖ ≤ C * ‖y - x‖ ^ 2 := by
-  have hg' : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right one_add_one_eq_two.le
-  obtain ⟨C, hC⟩ := hg'.contDiffOn.exists_lipschitzOnWith one_ne_zero hKc hK
-  exact ⟨C, fun x hx y hy ↦
-    hC.norm_sub_sub_fderiv_le (fun z _ ↦ hg.differentiable two_ne_zero z) hKc hx hy⟩
 
 /-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
 `L ‖b‖²`. -/
