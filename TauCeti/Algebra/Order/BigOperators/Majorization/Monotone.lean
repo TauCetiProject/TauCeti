@@ -95,12 +95,7 @@ the entries of both vectors does not change whether one majorizes the other. -/
 theorem _root_.StrictMono.majorizes_comp_iff {ι N : Type*} [Fintype ι] [AddCommMonoid N]
     [LinearOrder N] {f : M →+ N} (hf : StrictMono f) {x y : ι → M} :
     Majorizes (f ∘ x) (f ∘ y) ↔ Majorizes x y := by
-  have key (i : Fin (Fintype.card ι)) (z : ι → M) :
-      maxSubsetSum i (f ∘ z) = f (maxSubsetSum i z) := by
-    refine le_antisymm (maxSubsetSum_le_iff.2 fun s hs ↦ ?_) ?_
-    · simpa using hf.monotone (sum_le_maxSubsetSum hs)
-    · obtain ⟨s, hs, h⟩ := exists_sum_eq_maxSubsetSum i z
-      exact le_maxSubsetSum_iff.2 ⟨s, hs, by simp [← h]⟩
-  simp only [majorizes_iff, key, hf.le_iff_le, Function.comp_apply, ← map_sum, hf.injective.eq_iff]
+  simp only [majorizes_iff, hf.monotone.maxSubsetSum_comp, hf.le_iff_le, Function.comp_apply,
+    ← map_sum, hf.injective.eq_iff]
 
 end TauCeti

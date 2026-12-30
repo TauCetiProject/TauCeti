@@ -109,7 +109,7 @@ theorem IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal
   have := P.finite_weylGroup_of_base b
   have := P.flip_isReduced
   have hex (f : P.extendedAffineWeylGroup) := exists_isNormTranslation (σ := .id _) (w := f)
-    ⟨1, one_pos, rfl⟩
+    (mk_mem_periodicPts one_pos (is_periodic_id 1 _))
   obtain ⟨n, x, y, hx, hy⟩ := MonoidHom.exists_isNormTranslation_and (hex v) (hex w)
   rw [rootConeLE_dominantNewtonPoint_iff b hx hy]
   obtain ⟨h0, hC⟩ := (b.iwahoriWeylBruhatLE_iff_forall v w).mp h

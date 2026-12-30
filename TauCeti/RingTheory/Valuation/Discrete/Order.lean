@@ -455,7 +455,8 @@ of the valuation ring. -/
 theorem maximalIdeal_eq_span_of_map_eq_exp_neg_one (v : _root_.Valuation F ℤᵐ⁰)
     {π : v.valuationSubring} (hπ : v π = WithZero.exp (-1)) :
     IsLocalRing.maximalIdeal v.valuationSubring = Ideal.span {π} :=
-  (valuationSubring.integers v).maximalIdeal_eq_span_of_map_eq_exp_neg_one hπ
+  (valuationSubring.integers v).maximalIdeal_eq_span_of_map_eq_exp_neg_one
+    (by rw [Algebra.algebraMap_ofSubsemiring_apply, hπ])
 
 theorem isUnit_iff_ord_eq_zero (v : _root_.Valuation F ℤᵐ⁰) {x : v.valuationSubring}
     (hx : (x : F) ≠ 0) : IsUnit x ↔ ord v (x : F) = 0 := by

@@ -84,7 +84,7 @@ variable (b : P.Base) [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
 
 /-- A reduction of the image of `f` in the extended affine Weyl group of a component `C` lifts to a
 reduction of `f` that does not change the images in the other components. -/
-theorem exists_twistedReduces_of_component {C : P.rationalRootSystem.Component}
+private theorem exists_twistedReduces_of_component {C : P.rationalRootSystem.Component}
     {f : P.extendedAffineWeylGroup}
     {g' : (P.rationalRootSystem.componentPairing C).extendedAffineWeylGroup}
     (h : (MonoidHom.id _).TwistedReduces (b.rationalBase.componentBase C).extendedAffineLength
@@ -298,11 +298,8 @@ theorem exists_twistedReduces_iwahoriWeylBruhatLE_of_hasReductionPath {n : ℕ}
   | @conj _ f _ s hs _ ih =>
     obtain ⟨g', hg, hle⟩ := ih
     -- Conjugating by `s` once more leads back to `f`.
-    have hf := σ.mul_mul_mul_inv_mul_inv_of_mul_self_eq_one (b.inclusion_simple_mul_self s) f
-    have hred := (MonoidHom.TwistedReduces.refl (τ := σ) (ℓ := b.iwahoriWeylLength)
-      (s := fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple s)) _).conj s ((congrArg _ hf).trans hs.symm).le
-    rw [hf] at hred
+    have hred := ((MonoidHom.TwistedReduces.refl f).conj s hs.le).symm_of_length_le
+      (fun s ↦ ⟨s, (b.inv_inclusion_simple s).symm⟩) hs.ge
     obtain ⟨g'', hg', hle'⟩ := hle.exists_twistedReduces_of_twistedReduces hσ hred hs.le
     exact ⟨g'', hg.trans hg', hle'⟩
   | mul s hs _ _ ih =>

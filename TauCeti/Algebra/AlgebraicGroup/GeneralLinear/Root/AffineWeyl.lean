@@ -91,7 +91,8 @@ theorem exists_eq_mul_and_iwahoriWeylLength_eq_zero
   · rw [map_mul, hy, hω, ← hx]
     exact Subtype.ext (by simp)
   · rw [← coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff.{u}]
-    exact congrArg Subtype.val hy ▸ x.left.property
+    rw [hy, Subgroup.coe_inclusion]
+    exact x.left.property
   · exact (congrArg _ hω).trans
       (RootPairing.Base.iwahoriWeylLength_inclusion_componentAlcoveStabilizer _ _)
 
@@ -303,7 +304,8 @@ theorem exists_affineSimpleReflection_eq_inclusion_simple
       diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t) =
         Subgroup.inclusion (diagonalRootDatum.{u} _).affineWeylGroup_le_extendedAffineWeylGroup
           ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) :=
-  (mem_range_componentAffineWeylCoxeterSystem_simple_iff.1 ⟨s, rfl⟩).2.imp fun _ ↦ Subtype.ext
+  (mem_range_componentAffineWeylCoxeterSystem_simple_iff.1 ⟨s, rfl⟩).2.imp
+    fun _ h ↦ Subtype.ext (by rw [h, Subgroup.coe_inclusion])
 
 /-- For `n ≠ 0`, every simple reflection `TauCeti.GeneralLinear.affineSimpleReflection` in
 coordinates is one of the simple reflections of the Coxeter system

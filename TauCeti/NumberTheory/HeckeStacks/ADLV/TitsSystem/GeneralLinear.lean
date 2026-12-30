@@ -29,7 +29,7 @@ The simple reflection `t` may be the affine one, so that all steps of the reduct
 `MonoidHom.HasReductionPath` in the Iwahori–Weyl group are covered. It follows that `B_x ⊆ B_w` if
 there is a reduction path from `w` to `x`.
 
-The first rule is a case of `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_eq_of_twistedReduces`.
+The first rule is `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq`.
 The proof of the second rule uses the Tits system `Valuation.glAffineTitsSystem` for the affine Weyl
 group in the subgroup of the matrices whose determinant is a unit. An element `w` is a product `y ω`
 with `y` in the affine Weyl group and `ℓ(ω) = 0`. The lift of `ω` normalizes `I`, and conjugation by
@@ -37,8 +37,6 @@ it, composed with `σ`, is an automorphism of the Tits system.
 
 ## Main results
 
-* `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq`: conjugation by a simple
-  reflection which preserves the length does not change the occurring classes.
 * `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two`: the recursion for a
   conjugation which lowers the length by two.
 * `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath`: the classes which
@@ -167,9 +165,10 @@ private theorem exists_titsSystem {O : Type*} [CommRing O] [IsLocalRing O] [Alge
     rw [v.glAffineTitsSystem_subgroupB hvs]
     exact Subgroup.map_subgroupOf_eq_of_le (v.map_iwahori_le_ker_kottwitzHom _)
   have hr : (G₁).subtype (v.glAffineTitsSystemLift hvs u _ ht) =
-      iwahoriWeylLift u (affineSimpleReflection n s) := v.coe_glAffineTitsSystemLift hvs u _ ht
-  have hk : (G₁).subtype (v.glAffineTitsSystemLift hvs u y hy) = iwahoriWeylLift u y :=
-    v.coe_glAffineTitsSystemLift hvs u y hy
+      iwahoriWeylLift u (affineSimpleReflection n s) := by
+    rw [Subgroup.subtype_apply, v.coe_glAffineTitsSystemLift]
+  have hk : (G₁).subtype (v.glAffineTitsSystemLift hvs u y hy) = iwahoriWeylLift u y := by
+    rw [Subgroup.subtype_apply, v.coe_glAffineTitsSystemLift]
   refine ⟨v.glAffineTitsSystem hvs n, σ', hB, hN, iwahoriWeylLift u ω,
     v.glAffineTitsSystemLift hvs u _ ht, v.glAffineTitsSystemLift hvs u y hy,
     hTB.trans hO.map_algebraMap_iwahori_valuationSubring, hσ', ?_,
@@ -215,35 +214,6 @@ private theorem exists_maximalIdeal_eq_span : ∃ ϖ, IsLocalRing.maximalIdeal O
   obtain ⟨ϖ, hϖ⟩ := hO.exists_of_le_one (r := (u : L)) (by rw [hvu]; decide)
   exact ⟨ϖ, hO.maximalIdeal_eq_span_of_map_eq_exp_neg_one (by rw [hϖ, hvu]), hϖ.symm,
     (Valuation.IsEquiv.of_eq (Valuation.ext hv)).map_map_iwahori_of_surjective hσ hO hO⟩
-
-/-- **Conjugation by a simple reflection** `t` of the affine Weyl group which preserves the length
-of `w` does not change the classes which occur for `w`. -/
-theorem occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq (s : Option (Fin n))
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
-    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{v} _
-        (affineSimpleReflection n s * w * affineSimpleReflection n s)) =
-      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)) :
-    occurringClasses (GeneralLinearGroup.map σ)
-        ((iwahori (Fin (n + 1)) O).map (GeneralLinearGroup.map (algebraMap O L)))
-        (iwahoriWeylLift u (affineSimpleReflection n s * w * affineSimpleReflection n s)) =
-      occurringClasses (GeneralLinearGroup.map σ)
-        ((iwahori (Fin (n + 1)) O).map (GeneralLinearGroup.map (algebraMap O L)))
-        (iwahoriWeylLift u w) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  obtain ⟨ϖ, hϖ, huϖ, hI⟩ := exists_maximalIdeal_eq_span (n := n) hO hσ hv hu
-  obtain ⟨t, ht⟩ := exists_inclusion_simple_eq_affineSimpleReflection.{v} hn s
-  have hconj : Subgroup.inclusion (affineWeylGroup_le_extendedAffineWeylGroup _)
-        ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple t) *
-      diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w *
-      (MonoidHom.id _ (Subgroup.inclusion (affineWeylGroup_le_extendedAffineWeylGroup _)
-        ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple t)))⁻¹ =
-      diagonalExtendedAffineWeylGroupMulEquiv _
-        (affineSimpleReflection n s * w * affineSimpleReflection n s) := by
-    rw [MonoidHom.id_apply, Base.inv_inclusion_simple, ht, ← map_mul, ← map_mul]
-  refine (occurringClasses_iwahoriWeylLift_eq_of_twistedReduces.{v} hI hϖ huϖ hσu ?_ hw.ge).symm
-  rw [← hconj] at hw ⊢
-  exact (TwistedReduces.refl _).conj t hw.le
 
 /-- **The Deligne–Lusztig reduction**: if conjugation by a simple reflection `t` of the affine Weyl
 group lowers the length of `w` by two, then the classes which occur for `w` are those which occur
@@ -296,8 +266,9 @@ theorem occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath
   | conj t hs _ ih =>
     subst hf
     simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs ih
-    exact (ih rfl hg).trans (occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq hO hσ hv hu
-      hσu t hs).subset
+    obtain ⟨ϖ, hϖ, huϖ, hI⟩ := exists_maximalIdeal_eq_span (n := n) hO hσ hv hu
+    exact (ih rfl hg).trans (occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq hI hϖ huϖ hσu t
+      hs).subset
   | mul t hs hs' _ ih | conj_of_lt t hs hs' _ ih =>
     subst hf
     simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs hs' ih

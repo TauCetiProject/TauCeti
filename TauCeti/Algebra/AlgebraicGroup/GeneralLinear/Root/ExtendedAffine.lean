@@ -68,8 +68,8 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), its action on transvections by conjugation
   (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), that
   conjugate elements have `σ`-conjugate lifts
-  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`), and a sufficient condition on the entries
-  of an integral matrix for conjugation by a lift to map it into the Iwahori subgroup
+  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`), and a sufficient condition on the
+  entries of an integral matrix for conjugation by a lift to map it into the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
