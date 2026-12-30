@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -220,11 +221,13 @@ theorem restrictScalars_map_includeRightRingHom_eq_baseChange {R A : Type*} [Com
     [Semiring A] [Algebra R A] (S : Type*) [CommSemiring S] [Algebra R S] (I : Ideal A) :
     (I.map (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A)).restrictScalars S =
       (I.restrictScalars R).baseChange S := by
-  ext x
-  rw [Submodule.restrictScalars_mem, ← Submodule.restrictScalars_mem R, map_includeRight_eq,
-    ← Submodule.range_subtype (I.restrictScalars R), ← LinearMap.range_baseChange,
-    Submodule.range_subtype, LinearMap.mem_range, LinearMap.mem_range,
-    LinearMap.baseChange_eq_lTensor]
+  have h : (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A) =
+      (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom := by
+    ext
+    simp
+  refine Submodule.restrictScalars_injective R S _ ?_
+  rw [h, ← rightTensorIdeal_def, ← restrictScalars_rightTensorIdeal_eq_baseChange,
+    Submodule.restrictScalars_restrictScalars]
 
 /-- For a nilpotent ideal `I` of an `R`-algebra `A` and a commutative `R`-algebra `S`, every element
 of the base change `S ⊗[R] I` is nilpotent. -/

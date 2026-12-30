@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.FilteredAlgebra.AdicClosure
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
-import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Principal
@@ -118,6 +117,13 @@ private theorem map_includeRight_sup_span_pow (δ : A' ⊗[A] D →ₐ[A'] D') (
   simp only [Ideal.map_sup, Ideal.map_span, Set.image_singleton, ← map_pow,
     includeRightRingHom_apply, ← Algebra.TensorProduct.algebraMap_apply',
     IsScalarTower.algebraMap_apply A A' (A' ⊗[A] D), RingHom.coe_coe, AlgHom.commutes]
+
+/-- The comparison map of `A`-algebras sends the image of `a : A` to a constant, as the lemmas on
+coefficientwise bounded denominators require of `r = a`. -/
+private theorem apply_algebraMap_eq_C [IsScalarTower A D K] (π : Q →ₐ[A] D) (c : Q →ₐ[A] K⟦X⟧)
+    (a : A) : (c : Q →+* K⟦X⟧) (algebraMap A Q a) =
+      C (algebraMap D K ((π : Q →+* D) (algebraMap A Q a))) := by
+  simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
 
 /-- The `A`-submodule of those `x : Q` for which `ϖ ^ N` times the coefficient of `X ^ k` in `c x`
 is the image of an element of `W`. -/
@@ -355,20 +361,14 @@ theorem comap_map_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (algebr
       Submodule.mem_comap]
     simpa using hu
   have hle : (W.restrictScalars A).comap (ϖ ^ s • LinearMap.id) ≤
-      (F.ideal n ⊔ Ideal.span {algebraMap A D ϖ ^ m}).restrictScalars A := by
-    intro d hd
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hd
-    obtain ⟨t, rfl⟩ := Ideal.mem_span_singleton.1 hb
-    rw [Submodule.restrictScalars_mem, ← sub_add_cancel d (algebraMap A D ϖ ^ m * t)]
+      (F.ideal n ⊔ Ideal.span {algebraMap A D ϖ ^ m}).restrictScalars A := fun d hd ↦ by
     have hs : IsUnit (algebraMap D K (algebraMap A D ϖ ^ s)) := by
       rw [map_pow, ← IsScalarTower.algebraMap_apply]
       exact hK.pow s
-    refine add_mem (Ideal.mem_sup_left
-        ((AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap hF hs).1 ?_))
-      (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
-    rw [LinearMap.smul_apply, LinearMap.id_apply, Algebra.smul_def, map_pow] at hab
-    convert ha using 1
-    linear_combination -hab
+    rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply, Algebra.smul_def, map_pow,
+      Submodule.restrictScalars_mem] at hd
+    rwa [Submodule.restrictScalars_mem,
+      ← AlgFiltration.mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap hF hs, ← pow_add]
   refine add_mem ?_
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   rw [← map_includeRight_sup_span_pow]
@@ -386,8 +386,7 @@ theorem adicClosure_naiveFiltration_completedBaseChange {F : AlgFiltration D}
     (naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧)).adicClosure
         (Ideal.span {algebraMap A' Q' (algebraMap A A' ϖ)}) =
       naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧) := by
-  refine adicClosure_naiveFiltration (π := (π' : Q' →+* D'))
-    (by simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]) ?_ ?_
+  refine adicClosure_naiveFiltration (π := (π' : Q' →+* D')) (apply_algebraMap_eq_C π' c' _) ?_ ?_
     (B.comap_map_completedBaseChange H H' hflat hK hF) ?_ <;>
   rw [RingHom.coe_coe, π'.commutes]
   · exact IsLocalization.Away.algebraMap_isUnit _
@@ -431,9 +430,8 @@ private theorem mem_baseChange_coeffSubmodule {F : AlgFiltration D} (hK : IsUnit
       simpa [Algebra.smul_def, ← IsScalarTower.algebraMap_apply] using hu
     have hϖ : c' (algebraMap A' Q' (algebraMap A A' ϖ)) =
         C (algebraMap D' K' (algebraMap A' D' (algebraMap A A' ϖ))) := by
-      simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-    rw [map_add, map_mul, hu', ht, map_add c', map_mul c', map_pow c', hϖ, map_add, ← map_pow C,
-      coeff_C_mul, map_pow]
+      simpa using apply_algebraMap_eq_C π' c' (algebraMap A A' ϖ)
+    rw [map_add, map_mul, hu', ht, map_add c', map_add, coeff_apply_pow_mul hϖ, map_pow]
     ring
 
 /-- Modulo `(ϖ ^ m)` the naive filtration of `Q'` is extended from that of `Q`. -/
@@ -454,7 +452,7 @@ theorem naiveFiltration_ideal_le_sup {F : AlgFiltration D} (hK : IsUnit (algebra
   generalize max N₁ N₂ = N at hN₁ hN₂
   have hπϖ : (π : Q →+* D) (algebraMap A Q ϖ) = algebraMap A D ϖ := π.commutes ϖ
   obtain ⟨e, he⟩ := H.exists_forall_mem_naiveFiltration_sup (F := F) (r := algebraMap A Q ϖ)
-    (by simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply])
+    (apply_algebraMap_eq_C π c ϖ)
     (by rwa [hπϖ, ← IsScalarTower.algebraMap_apply])
     (by rwa [hπϖ]) n N
   rw [hπϖ] at he
@@ -495,7 +493,7 @@ theorem naiveFiltration_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (
     AlgFiltration.mem_completedBaseChange_ideal.2 fun m ↦
       B.naiveFiltration_ideal_le_sup H H' hflat hK hF hc hc' n m hx) ?_)
   rw [AlgFiltration.completedBaseChange_ideal_le_iff
-    (B.adicClosure_naiveFiltration_completedBaseChange H H' hflat hK hF hc')]
+    congr($(B.adicClosure_naiveFiltration_completedBaseChange H H' hflat hK hF hc').ideal n)]
   exact B.map_naiveFiltration_ideal_le F n
 
 /-- **Ascent**: if the naive filtration of `Q` maps onto `F`, that of `Q'` maps onto the completed
@@ -521,7 +519,7 @@ theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
       ((naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧)).ideal n) :=
     have := B.isAdicComplete_span_singleton
     have := AlgFiltration.isHausdorff_quotient_ideal
-      (B.adicClosure_naiveFiltration_completedBaseChange H H' hflat hK hF hc') n
+      congr($(B.adicClosure_naiveFiltration_completedBaseChange H H' hflat hK hF hc').ideal n)
     IsDerivedComplete.of_isAdicComplete.of_isHausdorff_quotient _
   have : IsHausdorff (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)})
       ((F.completedBaseChange ϖ δ).ideal n) :=
@@ -620,7 +618,7 @@ theorem map_naiveFiltration_eq_of_completedBaseChange
         by ring⟩
   intro f hf
   obtain ⟨e, he⟩ := H.exists_forall_pow_mul_mem_map (F := F) (r := algebraMap A Q ϖ)
-    (by simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]) (by rwa [hπϖ]) n
+    (apply_algebraMap_eq_C π c ϖ) (by rwa [hπϖ]) n
   obtain ⟨w, hw, f₁, hf₁, rfl⟩ := hiter e f hf
   rw [hπϖ] at he
   exact add_mem hw (he f₁ hf₁)

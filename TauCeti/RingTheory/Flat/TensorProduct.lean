@@ -332,7 +332,7 @@ namespace Submodule
 
 variable {R N P : Type*} [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
-variable {A : Type*} [CommRing A] [Algebra R A] (I : Ideal R)
+variable {A : Type*} [Ring A] [Algebra R A] (I : Ideal R)
 
 /-- If `A ⧸ I A` is flat over `R ⧸ I`, extension of scalars from `R` to `A` commutes with preimages
 of submodules `W ⊇ I P` under linear maps to `P`. The version for flat `A` and arbitrary `W` is

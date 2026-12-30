@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Ideal
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Filtrations and localization
@@ -19,7 +20,8 @@ when the denominators act injectively on the quotients `Fⁿ / Fⁿ⁺¹`
 A filtration of `A` is *saturated* if it is the preimage of its extension to an `A`-algebra `B`.
 Membership in its terms can be tested in `B` (`TauCeti.AlgFiltration.algebraMap_mem_map_ideal_iff`),
 and elements of `A` that become units in `B` can be cancelled
-(`TauCeti.AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap`).
+(`TauCeti.AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap`,
+`TauCeti.AlgFiltration.mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap`).
 -/
 
 public section
@@ -44,6 +46,24 @@ theorem mul_mem_ideal_iff_of_isUnit_algebraMap {s a : A} (hs : IsUnit (algebraMa
     s * a ∈ F.ideal n ↔ a ∈ F.ideal n := by
   rw [← algebraMap_mem_map_ideal_iff hF, map_mul, Ideal.unit_mul_mem_iff_mem _ hs,
     algebraMap_mem_map_ideal_iff hF]
+
+omit hF in
+/-- An element `s` that becomes a unit in `B` can be cancelled from membership in a term of a
+saturated filtration modulo a multiple of `s`. -/
+theorem mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap {A B : Type*} [CommRing A]
+    [CommSemiring B] [Algebra A B] {F : AlgFiltration A}
+    (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {s a b : A}
+    (hs : IsUnit (algebraMap A B s)) :
+    s * a ∈ F.ideal n ⊔ Ideal.span {s * b} ↔ a ∈ F.ideal n ⊔ Ideal.span {b} := by
+  simp only [Submodule.mem_sup, Ideal.mem_span_singleton]
+  constructor
+  · rintro ⟨x, hx, _, ⟨t, rfl⟩, h⟩
+    refine ⟨a - b * t, (mul_mem_ideal_iff_of_isUnit_algebraMap hF hs).1 ?_, b * t, ⟨t, rfl⟩,
+      by ring⟩
+    convert hx using 1
+    linear_combination -h
+  · rintro ⟨x, hx, _, ⟨t, rfl⟩, rfl⟩
+    exact ⟨s * x, Ideal.mul_mem_left _ _ hx, s * b * t, ⟨t, rfl⟩, by ring⟩
 
 end Saturated
 

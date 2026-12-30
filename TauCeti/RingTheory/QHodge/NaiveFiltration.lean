@@ -71,8 +71,9 @@ up to a bounded power of `r`, by the image of an element of `Q`.
   and `F¹ = 0`, the naive filtration is the `h`-adic one.
 * `TauCeti.QHodge.IsRationalComparison.exists_forall_coeff_eq_pow_mul`: approximation of power
   series over `D` up to a bounded power of `r`.
-* `TauCeti.QHodge.adicClosure_naiveFiltration`: if `F` is saturated and closed for the powers of
-  `r`, so is the naive filtration.
+* `TauCeti.QHodge.adicClosure_naiveFiltration`: if in this situation `r` is a unit in `K`, and `F`
+  is saturated and closed for the powers of `r`, then the naive filtration is closed for the powers
+  of the lift of `r`.
 
 ## References
 
@@ -399,6 +400,13 @@ theorem hasCoeffwiseBoundedDenominators_iff {r : D} {c : Q → K⟦X⟧} :
       ∀ k, ∃ N : ℕ, ∀ x, algebraMap D K r ^ N * coeff k (c x) ∈ (algebraMap D K).range :=
   (Iff.rfl)
 
+/-- If a multiplicative map `c` to a power series ring sends `r` to a constant `a`, the
+coefficients of `c (r ^ m * x)` are `a ^ m` times those of `c x`. -/
+theorem coeff_apply_pow_mul {M G : Type*} [Monoid M] [FunLike G M K⟦X⟧]
+    [MonoidHomClass G M K⟦X⟧] {c : G} {r : M} {a : K} (hr : c r = C a) (m k : ℕ) (x : M) :
+    coeff k (c (r ^ m * x)) = a ^ m * coeff k (c x) := by
+  rw [map_mul, map_pow, hr, ← map_pow, coeff_C_mul]
+
 /-- The coefficients of `X ^ k` for `k < n` have a common bound, and every larger exponent is again
 a bound. -/
 theorem HasCoeffwiseBoundedDenominators.exists_forall_lt {r : D} {c : Q → K⟦X⟧}
@@ -438,7 +446,7 @@ theorem IsRationalComparison.exists_forall_coeff_eq_pow_mul (H : IsRationalCompa
     choose! d hd using fun k (hk : k < n) ↦ hN N le_rfl (k + 1) (by lia) x
     obtain ⟨y, -, hy⟩ := he (.mk fun k ↦ π r ^ N * coeff (k + 1) g - d k)
     refine ⟨r ^ (N + e) * x + h * y, by simp [hx, H.proj_self_eq_zero], fun k hk ↦ ?_⟩
-    rw [map_add, map_mul, map_mul, map_pow, hr, H.map_self, map_add, ← map_pow, coeff_C_mul]
+    rw [map_add, map_add, coeff_apply_pow_mul hr, map_mul, H.map_self]
     cases k with
     | zero => simp [H.constantCoeff_apply, hx]
     | succ k =>
@@ -487,13 +495,13 @@ theorem IsRationalComparison.exists_forall_mem_naiveFiltration_sup
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   rw [← Ideal.unit_mul_mem_iff_mem _ (hK.pow N)]
   convert Ideal.mem_map_of_mem (algebraMap D K) (hb k hk) using 1
-  rw [map_sub, map_sub, map_mul c, map_pow c, hr, ← map_pow C, coeff_C_mul, hy k hk, coeff_mk,
-    map_sub (algebraMap D K), hdx k hk]
+  rw [map_sub, map_sub, coeff_apply_pow_mul hr, hy k hk, coeff_mk, map_sub, hdx k hk]
   simp only [map_mul, map_pow]
   ring
 
-/-- If `F` is saturated and closed for the powers of `r`, the naive filtration is closed for the
-powers of `r`. -/
+/-- Let `r : Q` be such that `c r` is the constant `π r`, that `π r` is a unit in `K` and that `c`
+has denominators coefficientwise bounded by `π r`. If `F` is saturated and closed for the powers of
+`π r`, the naive filtration is closed for the powers of `r`. -/
 theorem adicClosure_naiveFiltration (hr : c r = C (algebraMap D K (π r)))
     (hK : IsUnit (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c)
     (hF : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
@@ -517,8 +525,7 @@ theorem adicClosure_naiveFiltration (hr : c r = C (algebraMap D K (π r)))
   refine add_mem (Ideal.mem_sup_left ((AlgFiltration.algebraMap_mem_map_ideal_iff hF).1 ?_))
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   convert Ideal.mul_mem_left _ (algebraMap D K (π r) ^ N) (mem_naiveFiltration_ideal.1 hy k) using 1
-  rw [map_sub, map_mul, hd, ht, map_add, map_mul c, map_pow c, hr, ← map_pow C, map_add,
-    coeff_C_mul]
+  rw [map_sub, map_mul, hd, ht, map_add, map_add, coeff_apply_pow_mul hr]
   simp only [map_pow]
   ring
 

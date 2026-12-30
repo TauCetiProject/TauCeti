@@ -354,7 +354,7 @@ theorem of_linearEquiv (h : IsDerivedComplete I M) (e : M ≃ₗ[R] N) : IsDeriv
 
 /-- The kernel of a map from a derived complete module to a module on which the telescope maps are
 injective is derived complete. -/
-theorem ker_of_injective_telescope (hM : IsDerivedComplete I M)
+theorem ker_of_telescope_injective (hM : IsDerivedComplete I M)
     (hN : ∀ f ∈ I, Injective (telescope N f)) (g : M →ₗ[R] N) :
     IsDerivedComplete I (LinearMap.ker g) := fun f hf ↦
   LinearMap.bijective_of_bijective_of_injective_of_left_exact
@@ -370,13 +370,13 @@ theorem ker_of_injective_telescope (hM : IsDerivedComplete I M)
 /-- Kernels of maps between derived complete modules are derived complete. -/
 theorem ker (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) (g : M →ₗ[R] N) :
     IsDerivedComplete I (LinearMap.ker g) :=
-  hM.ker_of_injective_telescope (fun _ hf ↦ (hN.bijective hf).1) g
+  hM.ker_of_telescope_injective (fun _ hf ↦ (hN.bijective hf).1) g
 
 /-- A submodule of a derived `I`-complete module is derived `I`-complete if the quotient by it is
 `I`-adically Hausdorff. -/
 theorem of_isHausdorff_quotient (hM : IsDerivedComplete I M) (P : Submodule R M)
     [IsHausdorff I (M ⧸ P)] : IsDerivedComplete I P := by
-  have h := hM.ker_of_injective_telescope (fun f hf ↦
+  have h := hM.ker_of_telescope_injective (fun f hf ↦
     have : IsHausdorff (Ideal.span {f}) (M ⧸ P) := .of_le (I.span_singleton_le_iff_mem.2 hf)
     telescope_injective_of_isHausdorff) P.mkQ
   rwa [P.ker_mkQ] at h
