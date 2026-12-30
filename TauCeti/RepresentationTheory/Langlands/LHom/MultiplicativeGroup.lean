@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CrossedCocycle
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 import TauCeti.RepresentationTheory.Langlands.LHom.Diagonalizable
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -63,47 +63,18 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E
 /-- The coordinate ring of `GL₁`, as the diagonalizable group with character group `ℤ`. -/
 local notation "𝒪(𝔾ₘ," E ")" => _root_.CommHopfAlgCat.of E (MonoidAlgebra E (Multiplicative ℤ))
 
-variable (E W) in
-/-- For the trivial action on `GL₁`, the continuous crossed cocycles are the continuous characters
-`W → Eˣ`. -/
-def characterCocycleEquiv :
-    {a : CrossedCocycle (pointsAction (1 : W →* Aut 𝒪(𝔾ₘ,E)) E) // Continuous a} ≃ (W →ₜ* Eˣ) :=
-  ((CrossedCocycle.mapEquiv (α := pointsAction (1 : W →* Aut 𝒪(𝔾ₘ,E)) E)
-    (α' := (1 : W →* MulAut Eˣ)) (unitsContinuousMulEquiv E E).toMulEquiv
-      fun _ _ ↦ by simp only [pointsAction_one, _root_.one_apply, MulAut.one_apply]).subtypeEquiv
-        fun _ ↦ by
-          refine (CrossedCocycle.continuous_mapEquiv_iff _ ?_ ?_).symm
-          exacts [(unitsContinuousMulEquiv E E).continuous,
-            (unitsContinuousMulEquiv E E).symm.continuous]).trans
-    CrossedCocycle.equivContinuousMonoidHom
-
-/-- The character of a cocycle takes the units of its values. -/
-@[simp]
-theorem characterCocycleEquiv_apply
-    (a : {a : CrossedCocycle (pointsAction (1 : W →* Aut 𝒪(𝔾ₘ,E)) E) // Continuous a}) (w : W) :
-    characterCocycleEquiv E W a w = unitsContinuousMulEquiv E E (a.val w) := by
-  rw [characterCocycleEquiv, Equiv.trans_apply, CrossedCocycle.equivContinuousMonoidHom_apply,
-    Equiv.subtypeEquiv_apply, CrossedCocycle.mapEquiv_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
-    ContinuousMulEquiv.coe_toMulEquiv]
-
-/-- The cocycle of a character takes the points of its values. -/
-@[simp]
-theorem characterCocycleEquiv_symm_apply (χ : W →ₜ* Eˣ) (w : W) :
-    ((characterCocycleEquiv E W).symm χ).val w = (unitsContinuousMulEquiv E E).symm (χ w) := by
-  rw [ContinuousMulEquiv.eq_symm_apply, ← characterCocycleEquiv_apply, Equiv.apply_symm_apply]
-
 /-- **The L-homomorphisms from the L-group of the trivial group to that of `GL₁`** are the
 continuous characters `W → Eˣ`. The trivial group is given by a terminal object `A` of the category
 of commutative Hopf algebras, for example the base ring by `CommHopfAlgCat.isTerminalSelf`. -/
 def characterEquiv (hA : Limits.IsTerminal A) :
     LHom σ (1 : W →* Aut 𝒪(𝔾ₘ,E)) ≃ (W →ₜ* Eˣ) :=
-  (equivCocycle hA).trans (characterCocycleEquiv E W)
+  (equivCocycle hA).trans (unitsContinuousCocycleEquiv E E W)
 
 /-- The character of an L-homomorphism takes the units of the values of the cocycle. -/
 @[simp]
 theorem characterEquiv_apply (hA : Limits.IsTerminal A) (φ : LHom σ (1 : W →* Aut 𝒪(𝔾ₘ,E)))
     (w : W) : characterEquiv hA φ w = unitsContinuousMulEquiv E E (φ.cocycle w) := by
-  rw [characterEquiv, Equiv.trans_apply, characterCocycleEquiv_apply, coe_equivCocycle_apply]
+  rw [characterEquiv, Equiv.trans_apply, unitsContinuousCocycleEquiv_apply, coe_equivCocycle_apply]
 
 /-- The homomorphism of groups in the L-homomorphism of a character is trivial. -/
 @[simp]
@@ -124,7 +95,7 @@ theorem pointHom_characterEquiv_symm_apply (hA : Limits.IsTerminal A) (χ : W �
     (x : LGroup σ E) : ((characterEquiv (σ := σ) hA).symm χ).pointHom x =
       ⟨(unitsContinuousMulEquiv E E).symm (χ x.right), x.right⟩ := by
   rw [characterEquiv, Equiv.symm_trans_apply, equivCocycle_symm_apply, pointHom_ofCocycle_apply,
-    characterCocycleEquiv_symm_apply]
+    unitsContinuousCocycleEquiv_symm_apply]
 
 /-- **Only the trivial character comes from an equivariant homomorphism of groups.** So the cocycle
 is not redundant in the definition of an L-homomorphism. -/
@@ -149,7 +120,7 @@ def multiplicativeGroupEquiv :
   equivMapDomain.trans <| .prodCongr
     ((Equiv.subtypeUnivEquiv fun _ _ ↦ by simp).trans <|
       (zpowersHom (Multiplicative ℤ)).symm.trans Multiplicative.toAdd)
-    (characterCocycleEquiv E W)
+    (unitsContinuousCocycleEquiv E E W)
 
 /-- The exponent `n` of an L-homomorphism is the image of the generator `1` under the homomorphism
 of character groups. -/
@@ -157,9 +128,8 @@ theorem ofAdd_multiplicativeGroupEquiv_fst
     (φ : LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E))) :
     Multiplicative.ofAdd (multiplicativeGroupEquiv φ).fst =
       MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom (.ofAdd 1) := by
-  rw [multiplicativeGroupEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst,
-    Equiv.trans_apply, Equiv.trans_apply, ofAdd_toAdd, zpowersHom_symm_apply,
-    Equiv.subtypeUnivEquiv_apply, coe_equivMapDomain_fst]
+  rw [← coe_equivMapDomain_fst φ]
+  simp [multiplicativeGroupEquiv]
 
 /-- The homomorphism of character groups of an L-homomorphism is multiplication by its exponent. -/
 theorem mapDomainOfBialgHom_eq_zpowersHom_multiplicativeGroupEquiv_fst
@@ -173,8 +143,8 @@ theorem mapDomainOfBialgHom_eq_zpowersHom_multiplicativeGroupEquiv_fst
 theorem multiplicativeGroupEquiv_snd_apply
     (φ : LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E))) (w : W) :
     (multiplicativeGroupEquiv φ).snd w = unitsContinuousMulEquiv E E (φ.cocycle w) := by
-  rw [multiplicativeGroupEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_snd,
-    characterCocycleEquiv_apply, coe_equivMapDomain_snd]
+  rw [← coe_equivMapDomain_snd φ, ← unitsContinuousCocycleEquiv_apply]
+  simp [multiplicativeGroupEquiv]
 
 /-- The homomorphism of groups in the L-homomorphism of `(n, χ)` is multiplication by `n` on the
 character group. -/
@@ -202,10 +172,12 @@ theorem unitsContinuousMulEquiv_pointHom_left
     unitsContinuousMulEquiv E E (φ.pointHom x).left =
       unitsContinuousMulEquiv E E x.left ^ (multiplicativeGroupEquiv φ).fst *
         (multiplicativeGroupEquiv φ).snd x.right := by
-  rw [multiplicativeGroupEquiv_snd_apply, unitsContinuousMulEquiv_apply,
+  have h (y : WithConv (MonoidAlgebra E (Multiplicative ℤ) →ₐ[E] E)) (n : ℤ) :
+      pointsMulEquiv y (.ofAdd n) = pointsMulEquiv y (.ofAdd 1) ^ n := by
+    rw [← map_zpow, ← ofAdd_zsmul, smul_eq_mul, mul_one]
+  simp only [unitsContinuousMulEquiv_apply, multiplicativeGroupEquiv_snd_apply,
     pointsMulEquiv_pointHom_left, _root_.mul_apply, MonoidHom.comp_apply,
-    ← ofAdd_multiplicativeGroupEquiv_fst, unitsContinuousMulEquiv_apply,
-    unitsContinuousMulEquiv_apply, ← map_zpow, ← ofAdd_zsmul, zsmul_one, Int.cast_id]
+    ← ofAdd_multiplicativeGroupEquiv_fst, h _ (multiplicativeGroupEquiv φ).fst]
 
 /-- The identity is the pair `(1, 1)`. -/
 @[simp]

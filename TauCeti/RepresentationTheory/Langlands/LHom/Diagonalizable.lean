@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CrossedCocycle
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.RepresentationTheory.Langlands.LHom.Commutative
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 
 /-!
 # L-homomorphisms between diagonalizable groups
@@ -32,8 +32,6 @@ L-homomorphism to its L-group is admissible. This applies to the dual group of a
 * `TauCeti.Langlands.LHom.equivMapDomain`: the L-homomorphisms between diagonalizable groups with
   arbitrary actions of `W` are the pairs of a homomorphism of character groups that induces an
   equivariant homomorphism, and a continuous crossed cocycle.
-* `TauCeti.Langlands.LHom.diagonalizableCocycleEquiv`: continuous crossed cocycles with values in
-  the points of a diagonalizable group, in terms of characters.
 * `TauCeti.Langlands.LHom.diagonalizableEquiv`: the classification of the L-homomorphisms between
   diagonalizable groups, if `W` acts through its actions on the character groups.
 
@@ -135,33 +133,6 @@ section Cocycle
 
 variable [ContinuousAdd E] [ContinuousConstSMul E E]
 
-variable (E β') in
-/-- **Continuous crossed cocycles with values in a diagonalizable group.** They are the crossed
-cocycles `c` with values in the homomorphisms `G' →* Eˣ`, such that `w ↦ c w g` is continuous for
-every `g`. -/
-def diagonalizableCocycleEquiv :
-    {a : CrossedCocycle (pointsAction (β'.diagonalizableAction E) E) // Continuous a} ≃
-      {c : CrossedCocycle (β'.dualAction Eˣ) // ∀ g, Continuous fun w ↦ c w g} :=
-  (CrossedCocycle.mapEquiv pointsMulEquiv
-      (β'.pointsMulEquiv_pointsAction_diagonalizableAction E)).subtypeEquiv fun a ↦ by
-    simp only [continuous_iff_pointsMulEquiv, CrossedCocycle.mapEquiv_apply]
-
-/-- The cocycle of characters is the pointwise character of the cocycle of points. -/
-@[simp]
-theorem diagonalizableCocycleEquiv_apply
-    (a : {a : CrossedCocycle (pointsAction (β'.diagonalizableAction E) E) // Continuous a})
-    (w : W) :
-    (diagonalizableCocycleEquiv E β' a).val w = pointsMulEquiv (a.val w) := by
-  rw [diagonalizableCocycleEquiv, Equiv.subtypeEquiv_apply, CrossedCocycle.mapEquiv_apply]
-
-/-- The cocycle of points is the pointwise point of the cocycle of characters. -/
-@[simp]
-theorem diagonalizableCocycleEquiv_symm_apply
-    (c : {c : CrossedCocycle (β'.dualAction Eˣ) // ∀ g, Continuous fun w ↦ c w g}) (w : W) :
-    ((diagonalizableCocycleEquiv E β').symm c).val w =
-      (pointsMulEquiv (R := E)).symm (c.val w) := by
-  rw [MulEquiv.eq_symm_apply, ← diagonalizableCocycleEquiv_apply, Equiv.apply_symm_apply]
-
 variable [IsDomain E]
 
 /-- **L-homomorphisms between diagonalizable groups.** Over a topological domain they are the pairs
@@ -173,22 +144,22 @@ def diagonalizableEquiv : LHom (β.diagonalizableAction E) (β'.diagonalizableAc
   equivMapDomain.trans <| .prodCongr
     (.subtypeEquivRight fun _ ↦ forall_congr' fun _ ↦
       MonoidHom.diagonalizableAction_hom_comp_mapDomain_iff)
-    (diagonalizableCocycleEquiv E β')
+    (continuousCocycleEquiv E E β')
 
 /-- The first component is the homomorphism of character groups. -/
 @[simp]
 theorem diagonalizableEquiv_fst (φ : LHom (β.diagonalizableAction E) (β'.diagonalizableAction E)) :
     (diagonalizableEquiv φ).fst.val = MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom := by
-  rw [diagonalizableEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst,
-    Equiv.subtypeEquivRight_apply_coe, coe_equivMapDomain_fst]
+  rw [← coe_equivMapDomain_fst φ]
+  simp [diagonalizableEquiv]
 
 /-- The second component is the cocycle, read in characters. -/
 @[simp]
 theorem diagonalizableEquiv_snd_apply
     (φ : LHom (β.diagonalizableAction E) (β'.diagonalizableAction E)) (w : W) :
     (diagonalizableEquiv φ).snd.val w = pointsMulEquiv (φ.cocycle w) := by
-  rw [diagonalizableEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_snd,
-    diagonalizableCocycleEquiv_apply, coe_equivMapDomain_snd]
+  rw [← coe_equivMapDomain_snd φ, ← continuousCocycleEquiv_apply]
+  simp [diagonalizableEquiv]
 
 /-- The homomorphism of groups in the L-homomorphism of `(f, c)` is induced by `f`. -/
 @[simp]

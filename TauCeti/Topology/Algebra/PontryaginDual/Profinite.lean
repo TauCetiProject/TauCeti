@@ -116,9 +116,7 @@ theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalS
 /-- The Pontryagin dual of a compact nonarchimedean group is a torsion group. -/
 theorem isMulTorsion_of_compactSpace_of_nonarchimedean {K : Type*} [Group K] [TopologicalSpace K]
     [CompactSpace K] [NonarchimedeanGroup K] : IsMulTorsion (PontryaginDual K) :=
-  fun χ ↦ (ContinuousMonoidHom.isOfFinOrder_coe χ).mp
-    (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker
-      (χ.isOpen_ker_of_nonarchimedean Circle.hasNoSmallSubgroups))
+  fun χ ↦ χ.isOfFinOrder_of_nonarchimedean Circle.hasNoSmallSubgroups
 
 section Compact
 

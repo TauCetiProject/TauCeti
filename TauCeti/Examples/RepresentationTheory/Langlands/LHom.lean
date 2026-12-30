@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Langlands.LHom.BaseChange
 import TauCeti.RepresentationTheory.Langlands.LHom.Diagonalizable
 import TauCeti.RepresentationTheory.Langlands.LHom.MultiplicativeGroup
-import TauCeti.Topology.Algebra.Group.Compact.FiniteOrderCharacter
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
 # Checks for L-homomorphisms
@@ -58,13 +58,13 @@ example {E : Type u} [Field E] [CharZero E] [TopologicalSpace E] [IsTopologicalS
     (χ : W →ₜ* Eˣ) : ((characterEquiv (σ := σ) hA).symm χ).IsAdmissible :=
   isAdmissible_of_diagonalizable _
 
-/-- For a profinite group `W`, for example an absolute Galois group, and complex coefficients, the
-characters have finite order. -/
-example [IsTopologicalGroup W] [CompactSpace W] [TotallyDisconnectedSpace W]
+/-- For a compact nonarchimedean group `W`, for example a profinite group such as an absolute Galois
+group, and complex coefficients, the characters have finite order. -/
+example [CompactSpace W] [NonarchimedeanGroup W]
     {A : _root_.CommHopfAlgCat ℂ} {σ : W →* Aut A} (hA : Limits.IsTerminal A)
     (φ : LHom σ (1 : W →* Aut (of ℂ (MonoidAlgebra ℂ (Multiplicative ℤ))))) :
     IsOfFinOrder (characterEquiv hA φ) :=
-  (characterEquiv hA φ).isOfFinOrder_of_compactSpace_of_totallyDisconnectedSpace
+  (characterEquiv hA φ).isOfFinOrder_of_nonarchimedean (hasNoSmallSubgroups_units ℂ)
 
 /-- For `p`-adic coefficients the characters of a profinite group need not have finite order: the
 `p`-adic cyclotomic character of `ℚ` does not. -/
