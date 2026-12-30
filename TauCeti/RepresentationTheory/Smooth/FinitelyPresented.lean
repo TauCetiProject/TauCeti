@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Torsion

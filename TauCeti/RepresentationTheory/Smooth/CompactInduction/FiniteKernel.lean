@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
-import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
@@ -53,17 +51,17 @@ open scoped MonoidAlgebra DirectSum
 
 namespace Representation
 
-section NestedSubgroups
+section Equivariance
 
-variable {A G W W' : Type*} [CommRing A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W']
+variable {A G W W' : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommMonoid W] [Module A W] [AddCommMonoid W'] [Module A W']
   {H H' : Subgroup G} {τ : Representation A H W} {τ' : Representation A H' W'}
 
 /-- Equivariance of a linear map out of `τ` under `H` can be tested on generators over `A[H']` and
 on representatives of the right cosets of `H'`, the inverses of those of `H ⧸ H'`, when equivariance
 under `H'` comes from an intertwiner `m` out of `c-Ind_{H'}^G τ'` through which `ψ` factors along a
 surjection `π`. -/
-private theorem map_apply_of_forall_out {X : Type*} [AddCommGroup X] [Module A X] [IsSmooth τ']
+private theorem map_apply_of_forall_out {X : Type*} [AddCommMonoid X] [Module A X] [IsSmooth τ']
     (hH' : IsOpen (H' : Set G)) (hle : H' ≤ H)
     {π : IntertwiningMap τ' (τ.comp (Subgroup.inclusion hle))} (hπ : Function.Surjective π)
     {n : ℕ} {x : Fin n → W'}
@@ -101,6 +99,14 @@ private theorem map_apply_of_forall_out {X : Type*} [AddCommGroup X] [Module A X
   have hπh : π (τ' h' (x i)) = τ (Subgroup.inclusion hle h') (π (x i)) := π.isIntertwining _ _ _ _
   simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply]
   rw [hπh, ← mul_apply_eq_comp, ← map_mul, hx', hx', hHmul]
+
+end Equivariance
+
+section NestedSubgroups
+
+variable {A G W W' : Type*} [CommRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W']
+  {H H' : Subgroup G} {τ : Representation A H W} {τ' : Representation A H' W'}
 
 /-- **Descent along compact induction from a smaller subgroup.** Let
 `F : c-Ind_{H'}^G τ' → c-Ind_H^G τ` send the identity-coset vector of `w` to that of `π w`. An
