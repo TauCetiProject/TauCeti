@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Class
+import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Formulas for singletons, pairs and ordered pairs, and their absoluteness
@@ -13,15 +14,17 @@ public import TauCeti.ModelTheory.SetTheory.Class
 This file writes the basic set-forming assertions of set theory as `Δ₀` formulas of the
 first-order language of set theory `FirstOrder.Language.set`: that a set is the singleton of a set,
 that it is the unordered pair of two sets, that it is their Kuratowski ordered pair
-`⟨x, y⟩ = {{x}, {x, y}}` (Mathlib's `ZFSet.pair`), and that the ordered pair of two sets belongs
-to a set. Each formula is stated with explicit variables indexed by `Fin 2` or `Fin 3`, the set
-being described coming last, so that it can be placed in a larger formula by relabelling.
+`⟨x, y⟩ = {{x}, {x, y}}` (Mathlib's `ZFSet.pair`), that the ordered pair of two sets belongs
+to a set, that a set is a Kuratowski ordered pair, and that every element of a set is a Kuratowski
+ordered pair. The first four formulas are stated with explicit variables indexed by `Fin 2` or
+`Fin 3`, the set being described coming last, so that they can be placed in a larger formula by
+relabelling.
 
-All four formulas have every quantifier bounded by membership, so they are `Δ₀`. In an arbitrary
+All six formulas have every quantifier bounded by membership, so they are `Δ₀`. In an arbitrary
 structure for the language of set theory the singleton and unordered-pair formulas are
 characterized through the interpretation `RelMap mem ![x, y]` of membership. In the universe of
 sets, and hence by absoluteness of `Δ₀` formulas in every transitive set and every transitive
-class with the inherited membership, all four formulas hold exactly when the assertion they express
+class with the inherited membership, all six formulas hold exactly when the assertion they express
 holds in the universe of sets.
 
 These formulas are how a structure coded inside a transitive set or class by sets of ordered pairs,
@@ -31,23 +34,30 @@ set theory.
 ## Main declarations
 
 * `FirstOrder.Language.set.singletonFormula`, `FirstOrder.Language.set.upairFormula`,
-  `FirstOrder.Language.set.pairFormula`, `FirstOrder.Language.set.pairMemFormula`: the `Δ₀`
-  formulas `y = {x}`, `z = {x, y}`, `z = ⟨x, y⟩` and `⟨x, y⟩ ∈ r`.
+  `FirstOrder.Language.set.pairFormula`, `FirstOrder.Language.set.pairMemFormula`,
+  `FirstOrder.Language.set.isPairFormula`, `FirstOrder.Language.set.isPairSetFormula`: the `Δ₀`
+  formulas `y = {x}`, `z = {x, y}`, `z = ⟨x, y⟩`, `⟨x, y⟩ ∈ r`, `p` is an ordered pair, and `x` is
+  a set of ordered pairs.
 * `FirstOrder.Language.set.isDeltaZero_singletonFormula`,
   `FirstOrder.Language.set.isDeltaZero_upairFormula`,
   `FirstOrder.Language.set.isDeltaZero_pairFormula`,
-  `FirstOrder.Language.set.isDeltaZero_pairMemFormula`: they are `Δ₀`.
+  `FirstOrder.Language.set.isDeltaZero_pairMemFormula`,
+  `FirstOrder.Language.set.isDeltaZero_isPairFormula`,
+  `FirstOrder.Language.set.isDeltaZero_isPairSetFormula`: they are `Δ₀`.
 * `FirstOrder.Language.set.realize_singletonFormula`,
   `FirstOrder.Language.set.realize_upairFormula`: their satisfaction in any structure.
 * `ZFSet.realize_singletonFormula`, `ZFSet.realize_upairFormula`,
-  `ZFSet.realize_pairFormula`, `ZFSet.realize_pairMemFormula`: their satisfaction in the universe
-  of sets.
+  `ZFSet.realize_pairFormula`, `ZFSet.realize_pairMemFormula`,
+  `ZFSet.realize_isPairFormula`, `ZFSet.realize_isPairSetFormula`: their satisfaction in the
+  universe of sets.
 * `ZFSet.IsTransitive.realize_singletonFormula`, `ZFSet.IsTransitive.realize_upairFormula`,
-  `ZFSet.IsTransitive.realize_pairFormula`, `ZFSet.IsTransitive.realize_pairMemFormula`:
-  absoluteness of the four formulas for a transitive set.
+  `ZFSet.IsTransitive.realize_pairFormula`, `ZFSet.IsTransitive.realize_pairMemFormula`,
+  `ZFSet.IsTransitive.realize_isPairFormula`, `ZFSet.IsTransitive.realize_isPairSetFormula`:
+  absoluteness of the six formulas for a transitive set.
 * `ZFClass.IsTransitive.realize_singletonFormula`, `ZFClass.IsTransitive.realize_upairFormula`,
-  `ZFClass.IsTransitive.realize_pairFormula`, `ZFClass.IsTransitive.realize_pairMemFormula`:
-  absoluteness of the four formulas for a transitive class.
+  `ZFClass.IsTransitive.realize_pairFormula`, `ZFClass.IsTransitive.realize_pairMemFormula`,
+  `ZFClass.IsTransitive.realize_isPairFormula`, `ZFClass.IsTransitive.realize_isPairSetFormula`:
+  absoluteness of the six formulas for a transitive class.
 
 ## References
 
@@ -98,6 +108,15 @@ def pairMemFormula : Language.set.Formula (Fin 3) :=
   (BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inl 1, Sum.inr 0] pairFormula).exMem
     (var (Sum.inl 2))
 
+/-- The `Δ₀` formula saying that `p` (variable `0`) is a Kuratowski ordered pair. -/
+def isPairFormula : Language.set.Formula (Fin 1) :=
+  ((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inl 0] pairFormula).exMem
+    &2).exMem (var (Sum.inl 0))).exMem &0).exMem (var (Sum.inl 0))
+
+/-- The `Δ₀` formula saying that `x` (variable `0`) is a set of Kuratowski ordered pairs. -/
+def isPairSetFormula : Language.set.Formula (Fin 1) :=
+  (BoundedFormula.relabel (k := 0) ![Sum.inr 0] isPairFormula).allMem (var (Sum.inl 0))
+
 @[simp]
 theorem isDeltaZero_singletonFormula : singletonFormula.IsDeltaZero := by
   simp [singletonFormula]
@@ -116,6 +135,14 @@ theorem isDeltaZero_pairFormula : pairFormula.IsDeltaZero :=
 @[simp]
 theorem isDeltaZero_pairMemFormula : pairMemFormula.IsDeltaZero :=
   (isDeltaZero_pairFormula.relabel _).exMem _
+
+@[simp]
+theorem isDeltaZero_isPairFormula : isPairFormula.IsDeltaZero := by
+  simp [isPairFormula, IsDeltaZero.relabel]
+
+@[simp]
+theorem isDeltaZero_isPairSetFormula : isPairSetFormula.IsDeltaZero := by
+  simp [isPairSetFormula, IsDeltaZero.relabel]
 
 variable {M : Type*} [Language.set.Structure M]
 
@@ -197,6 +224,28 @@ theorem realize_pairMemFormula (v : Fin 3 → ZFSet.{u}) :
   rw [set.pairMemFormula, Formula.Realize]
   simp [Formula.boundedFormula_realize_relabel, relMap_mem, Fin.snoc_zero]
 
+/-- In the universe of sets, `isPairFormula` holds of `p` exactly when `p` is a Kuratowski
+ordered pair. -/
+@[simp]
+theorem realize_isPairFormula (v : Fin 1 → ZFSet.{u}) :
+    set.isPairFormula.Realize v ↔ ∃ a b, v 0 = pair a b := by
+  have hr : set.isPairFormula.Realize v ↔
+      ∃ s ∈ v 0, ∃ a ∈ s, ∃ t ∈ v 0, ∃ b ∈ t, v 0 = pair a b := by
+    rw [set.isPairFormula, Formula.Realize]
+    simp [relMap_mem, Fin.snoc]
+  rw [hr]
+  exact ⟨fun ⟨_, _, a, _, _, _, b, _, h⟩ ↦ ⟨a, b, h⟩,
+    fun ⟨a, b, h⟩ ↦ ⟨_, h ▸ singleton_mem_pair a b, a, mem_singleton.2 rfl,
+      _, h ▸ pair_mem_pair a b, b, mem_pair.2 (.inr rfl), h⟩⟩
+
+/-- In the universe of sets, `isPairSetFormula` holds of `x` exactly when every element of `x` is
+a Kuratowski ordered pair. -/
+@[simp]
+theorem realize_isPairSetFormula (v : Fin 1 → ZFSet.{u}) :
+    set.isPairSetFormula.Realize v ↔ ∀ p ∈ v 0, ∃ a b, p = pair a b := by
+  rw [set.isPairSetFormula, Formula.Realize]
+  simp [relMap_mem, Fin.snoc]
+
 /-- In a transitive set, `y = {x}` holds exactly when `y` is the singleton of `x`. -/
 theorem IsTransitive.realize_singletonFormula (hM : M.IsTransitive) (v : Fin 2 → M) :
     set.singletonFormula.Realize v ↔ (v 1 : ZFSet.{u}) = {(v 0 : ZFSet.{u})} := by
@@ -224,6 +273,21 @@ theorem IsTransitive.realize_pairMemFormula (hM : M.IsTransitive) (v : Fin 3 →
       pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) := by
   rw [← set.isDeltaZero_pairMemFormula.formula_realize_val_comp hM,
     ZFSet.realize_pairMemFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
+
+/-- In a transitive set, `isPairFormula` holds of `p` exactly when `p` is a Kuratowski ordered
+pair. -/
+theorem IsTransitive.realize_isPairFormula (hM : M.IsTransitive) (v : Fin 1 → M) :
+    set.isPairFormula.Realize v ↔ ∃ a b, (v 0 : ZFSet.{u}) = pair a b := by
+  rw [← set.isDeltaZero_isPairFormula.formula_realize_val_comp hM, ZFSet.realize_isPairFormula]
+  rfl
+
+/-- In a transitive set, `isPairSetFormula` holds of `x` exactly when every element of `x` is a
+Kuratowski ordered pair. -/
+theorem IsTransitive.realize_isPairSetFormula (hM : M.IsTransitive) (v : Fin 1 → M) :
+    set.isPairSetFormula.Realize v ↔ ∀ p ∈ (v 0 : ZFSet.{u}), ∃ a b, p = pair a b := by
+  rw [← set.isDeltaZero_isPairSetFormula.formula_realize_val_comp hM,
+    ZFSet.realize_isPairSetFormula]
+  rfl
 
 end ZFSet
 
@@ -260,5 +324,19 @@ theorem IsTransitive.realize_pairMemFormula (hC : C.IsTransitive) (v : Fin 3 →
       ZFSet.pair (v 0 : ZFSet.{u}) (v 1) ∈ (v 2 : ZFSet.{u}) := by
   rw [← hC.formula_realize_val_comp set.isDeltaZero_pairMemFormula,
     ZFSet.realize_pairMemFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
+
+/-- Absoluteness of being a Kuratowski ordered pair for transitive classes. -/
+theorem IsTransitive.realize_isPairFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
+    set.isPairFormula.Realize v ↔ ∃ a b, (v 0 : ZFSet.{u}) = ZFSet.pair a b := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isPairFormula, ZFSet.realize_isPairFormula]
+  rfl
+
+/-- Absoluteness of being a set of ordered pairs for transitive classes. -/
+theorem IsTransitive.realize_isPairSetFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
+    set.isPairSetFormula.Realize v ↔
+      ∀ p ∈ (v 0 : ZFSet.{u}), ∃ a b, p = ZFSet.pair a b := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isPairSetFormula,
+    ZFSet.realize_isPairSetFormula]
+  rfl
 
 end ZFClass

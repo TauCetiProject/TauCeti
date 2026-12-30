@@ -7,37 +7,34 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Function
 public import TauCeti.ModelTheory.SetTheory.Ordinal
-public import TauCeti.SetTheory.ZFC.Ordinal
 
 /-!
 # `Δ₀` formulas for the standard notions of set theory
 
 This file defines `Δ₀` formulas of the language of set theory `FirstOrder.Language.set` for the
-standard set-theoretic operations and predicates, proves that each formula is `Δ₀`, and computes
-its truth value in the universe of sets and in every transitive class `C` with the inherited
-membership:
+standard set-theoretic operations and predicates on relations, products, and functions, proves that
+each formula is `Δ₀`, and computes its truth value in the universe of sets and in every transitive
+class `C` with the inherited membership:
 
-* Boolean and basic set-forming operations: `x = ∅`, `z = x ∪ y`, `z = x ∩ y`, `y = ⋃₀ x`,
-  `y = x ∪ {x}`, and `z = x × y`.
-* Ordinals and `ω`: successor ordinals, limit ordinals, natural numbers (`x ∈ ω`), and `x = ω`.
-* Ordered pairs and functions: being an ordered pair, being a set of ordered pairs, being a
-  function graph (`ZFSet.IsFunction`), domain, range, restriction of a relation to a set, image of
-  a set under a relation, function application `f(x) = y`, and injecting a set into the power set
-  of another set.
+* Boolean and basic set-forming operations: `z = x ∪ y`, `z = x ∩ y`, `y = ⋃₀ x`, and
+  `z = x × y`.
+* Relations and functions: membership in the domain or range of a set, being a function graph
+  (`ZFSet.IsFunction`), domain, range, restriction of a relation to a set, image of a set under a
+  relation, function application `f(x) = y`, and injecting a set into the power set of another set.
 
-Because every quantifier in each formula is bounded by membership, absoluteness of `Δ₀` formulas
-(`ZFClass.IsTransitive.formula_realize_val_comp`) transfers every universe characterization
-directly to every transitive class.
+The formulas for emptiness, successor, ordinal classification, and `ω` live in
+`TauCeti.ModelTheory.SetTheory.Ordinal`; the formulas for ordered pairs and sets of ordered pairs
+live in `TauCeti.ModelTheory.SetTheory.Pair`. Because every quantifier in each formula is bounded
+by membership, absoluteness of `Δ₀` formulas (`ZFClass.IsTransitive.formula_realize_val_comp`)
+transfers every universe characterization directly to every transitive class.
 
 ## Main declarations
 
-* `FirstOrder.Language.set.emptyFormula`, `unionFormula`, `interFormula`, `sUnionFormula`,
-  `succFormula`, `prodFormula`: `Δ₀` formulas for basic set operations.
-* `FirstOrder.Language.set.isSuccOrdinalFormula`, `isLimitOrdinalFormula`, `isNatFormula`,
-  `omegaFormula`: `Δ₀` formulas for ordinal classification and `ω`.
-* `FirstOrder.Language.set.isPairFormula`, `isPairSetFormula`, `isFunctionFormula`, `domFormula`,
+* `FirstOrder.Language.set.unionFormula`, `interFormula`, `sUnionFormula`, `prodFormula`:
+  `Δ₀` formulas for basic set operations.
+* `FirstOrder.Language.set.memDomFormula`, `memRanFormula`, `isFunctionFormula`, `domFormula`,
   `ranFormula`, `restrictFormula`, `imageFormula`, `applyFormula`, `isInjToPowersetFormula`: `Δ₀`
-  formulas for ordered pairs, relations, and functions.
+  formulas for relations and functions.
 * `ZFSet.realize_*` and `ZFClass.IsTransitive.realize_*`: realization lemmas in the universe and
   in transitive classes.
 
@@ -59,10 +56,6 @@ open BoundedFormula
 
 /-! ### `Δ₀` formulas for basic set operations -/
 
-/-- The `Δ₀` formula `x = ∅` in the variable `x = 0`: `∀ t ∈ x, ⊥`. -/
-def emptyFormula : Language.set.Formula (Fin 1) :=
-  (⊥ : Language.set.BoundedFormula (Fin 1) 1).allMem (var (Sum.inl 0))
-
 /-- The `Δ₀` formula `z = x ∪ y` in the variables `x = 0`, `y = 1`, and `z = 2`. -/
 def unionFormula : Language.set.Formula (Fin 3) :=
   subsetFormula 0 2 ⊓ subsetFormula 1 2 ⊓
@@ -80,15 +73,6 @@ def sUnionFormula : Language.set.Formula (Fin 2) :=
   ((mem.boundedFormula₂ &1 (var (Sum.inl 1))).allMem &0).allMem (var (Sum.inl 0)) ⊓
     ((mem.boundedFormula₂ &0 &1).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 1))
 
-/-- The `Δ₀` formula `y = x ∪ {x}` in the variables `x = 0` and `y = 1`. -/
-def succFormula : Language.set.Formula (Fin 2) :=
-  mem.boundedFormula₂ (var (Sum.inl 0)) (var (Sum.inl 1)) ⊓ subsetFormula 0 1 ⊓
-    (&0 =' var (Sum.inl 0) ⊔ mem.boundedFormula₂ &0 (var (Sum.inl 0))).allMem (var (Sum.inl 1))
-
-@[simp]
-theorem isDeltaZero_emptyFormula : emptyFormula.IsDeltaZero := by
-  simp [emptyFormula]
-
 @[simp]
 theorem isDeltaZero_unionFormula : unionFormula.IsDeltaZero := by
   simp [unionFormula]
@@ -101,67 +85,22 @@ theorem isDeltaZero_interFormula : interFormula.IsDeltaZero := by
 theorem isDeltaZero_sUnionFormula : sUnionFormula.IsDeltaZero := by
   simp [sUnionFormula]
 
-@[simp]
-theorem isDeltaZero_succFormula : succFormula.IsDeltaZero := by
-  simp [succFormula]
-
-/-! ### `Δ₀` formulas for ordinals and `ω` -/
-
-/-- The `Δ₀` formula saying that `x` (variable `0`) is a successor ordinal. -/
-def isSuccOrdinalFormula : Language.set.Formula (Fin 1) :=
-  isOrdinalFormula ⊓
-    (BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl 0] succFormula).exMem (var (Sum.inl 0))
-
-/-- The `Δ₀` formula saying that `x` (variable `0`) is a limit ordinal: a nonempty ordinal with no
-largest element. -/
-def isLimitOrdinalFormula : Language.set.Formula (Fin 1) :=
-  isOrdinalFormula ⊓ emptyFormula.not ⊓
-    ((mem.boundedFormula₂ &0 &1).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 0))
-
-/-- The `Δ₀` formula saying that `x` (variable `0`) is a natural number (a member of `ω`): an
-ordinal that is neither a limit ordinal nor contains a limit ordinal. -/
-def isNatFormula : Language.set.Formula (Fin 1) :=
-  isOrdinalFormula ⊓ isLimitOrdinalFormula.not ⊓
-    (BoundedFormula.relabel (k := 0) ![Sum.inr 0] isLimitOrdinalFormula.not).allMem
-      (var (Sum.inl 0))
-
-/-- The `Δ₀` formula saying that `x` (variable `0`) equals `ω`: a limit ordinal all of whose
-elements are natural numbers. -/
-def omegaFormula : Language.set.Formula (Fin 1) :=
-  isLimitOrdinalFormula ⊓
-    (BoundedFormula.relabel (k := 0) ![Sum.inr 0] isNatFormula).allMem (var (Sum.inl 0))
-
-@[simp]
-theorem isDeltaZero_isSuccOrdinalFormula : isSuccOrdinalFormula.IsDeltaZero :=
-  isDeltaZero_isOrdinalFormula.inf ((isDeltaZero_succFormula.relabel _).exMem _)
-
-@[simp]
-theorem isDeltaZero_isLimitOrdinalFormula : isLimitOrdinalFormula.IsDeltaZero := by
-  simp [isLimitOrdinalFormula]
-
-@[simp]
-theorem isDeltaZero_isNatFormula : isNatFormula.IsDeltaZero :=
-  (isDeltaZero_isOrdinalFormula.inf isDeltaZero_isLimitOrdinalFormula.not).inf
-    ((isDeltaZero_isLimitOrdinalFormula.not.relabel _).allMem _)
-
-@[simp]
-theorem isDeltaZero_omegaFormula : omegaFormula.IsDeltaZero :=
-  isDeltaZero_isLimitOrdinalFormula.inf ((isDeltaZero_isNatFormula.relabel _).allMem _)
-
-/-! ### `Δ₀` formulas for ordered pairs, relations, products, and functions -/
+/-! ### `Δ₀` formulas for relations, products, and functions -/
 
 /-- Helper `Δ₀` formula in `f = 0`, `a = 1`, `b = 2`: `∀ b', ⟨a, b'⟩ ∈ f → b' = b`. -/
 private def uniqueValAtFormula : Language.set.Formula (Fin 3) :=
   (((BoundedFormula.relabel (k := 0) ![Sum.inl 1, Sum.inr 2, Sum.inr 0] pairFormula ⟹
     &2 =' var (Sum.inl 2)).allMem &1).allMem &0).allMem (var (Sum.inl 0))
 
-/-- Helper `Δ₀` formula in `x = 0`, `a = 1`: `∃ b, ⟨a, b⟩ ∈ x`. -/
-private def memDomFormula : Language.set.Formula (Fin 2) :=
+/-- The `Δ₀` formula in `x = 0`, `a = 1` saying that `a` belongs to the domain of `x`:
+`∃ b, ⟨a, b⟩ ∈ x`. -/
+def memDomFormula : Language.set.Formula (Fin 2) :=
   (((BoundedFormula.relabel (k := 0) ![Sum.inl 1, Sum.inr 2, Sum.inr 0] pairFormula).exMem
     &1).exMem &0).exMem (var (Sum.inl 0))
 
-/-- Helper `Δ₀` formula in `x = 0`, `b = 1`: `∃ a, ⟨a, b⟩ ∈ x`. -/
-private def memRanFormula : Language.set.Formula (Fin 2) :=
+/-- The `Δ₀` formula in `x = 0`, `b = 1` saying that `b` belongs to the range of `x`:
+`∃ a, ⟨a, b⟩ ∈ x`. -/
+def memRanFormula : Language.set.Formula (Fin 2) :=
   (((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inl 1, Sum.inr 0] pairFormula).exMem
     &1).exMem &0).exMem (var (Sum.inl 0))
 
@@ -174,23 +113,16 @@ private def uniqueArgAtFormula : Language.set.Formula (Fin 4) :=
 private theorem isDeltaZero_uniqueValAtFormula : uniqueValAtFormula.IsDeltaZero :=
   ((((isDeltaZero_pairFormula.relabel _).imp (isDeltaZero_equal _ _)).allMem _).allMem _).allMem _
 
-private theorem isDeltaZero_memDomFormula : memDomFormula.IsDeltaZero :=
+@[simp]
+theorem isDeltaZero_memDomFormula : memDomFormula.IsDeltaZero :=
   (((isDeltaZero_pairFormula.relabel _).exMem _).exMem _).exMem _
 
-private theorem isDeltaZero_memRanFormula : memRanFormula.IsDeltaZero :=
+@[simp]
+theorem isDeltaZero_memRanFormula : memRanFormula.IsDeltaZero :=
   (((isDeltaZero_pairFormula.relabel _).exMem _).exMem _).exMem _
 
 private theorem isDeltaZero_uniqueArgAtFormula : uniqueArgAtFormula.IsDeltaZero :=
   ((isDeltaZero_pairMemFormula.relabel _).imp (isDeltaZero_equal _ _)).allMem _
-
-/-- The `Δ₀` formula saying that `p` (variable `0`) is a Kuratowski ordered pair. -/
-def isPairFormula : Language.set.Formula (Fin 1) :=
-  ((((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 3, Sum.inl 0] pairFormula).exMem
-    &2).exMem (var (Sum.inl 0))).exMem &0).exMem (var (Sum.inl 0))
-
-/-- The `Δ₀` formula saying that `x` (variable `0`) is a set of Kuratowski ordered pairs. -/
-def isPairSetFormula : Language.set.Formula (Fin 1) :=
-  (BoundedFormula.relabel (k := 0) ![Sum.inr 0] isPairFormula).allMem (var (Sum.inl 0))
 
 /-- The `Δ₀` formula saying that `f` (variable `0`) is the graph of a function
 (`ZFSet.IsFunction`). -/
@@ -261,24 +193,16 @@ def isInjToPowersetFormula : Language.set.Formula (Fin 3) :=
       (var (Sum.inl 2))
 
 @[simp]
-theorem isDeltaZero_isPairFormula : isPairFormula.IsDeltaZero := by
-  simp [isPairFormula, IsDeltaZero.relabel]
-
-@[simp]
-theorem isDeltaZero_isPairSetFormula : isPairSetFormula.IsDeltaZero := by
-  simp [isPairSetFormula, IsDeltaZero.relabel]
-
-@[simp]
 theorem isDeltaZero_isFunctionFormula : isFunctionFormula.IsDeltaZero := by
   simp [isFunctionFormula, IsDeltaZero.relabel, isDeltaZero_uniqueValAtFormula]
 
 @[simp]
 theorem isDeltaZero_domFormula : domFormula.IsDeltaZero := by
-  simp [domFormula, IsDeltaZero.relabel, isDeltaZero_memDomFormula]
+  simp [domFormula, IsDeltaZero.relabel]
 
 @[simp]
 theorem isDeltaZero_ranFormula : ranFormula.IsDeltaZero := by
-  simp [ranFormula, IsDeltaZero.relabel, isDeltaZero_memRanFormula]
+  simp [ranFormula, IsDeltaZero.relabel]
 
 @[simp]
 theorem isDeltaZero_prodFormula : prodFormula.IsDeltaZero := by
@@ -298,7 +222,7 @@ theorem isDeltaZero_applyFormula : applyFormula.IsDeltaZero := by
 
 @[simp]
 theorem isDeltaZero_isInjToPowersetFormula : isInjToPowersetFormula.IsDeltaZero := by
-  simp [isInjToPowersetFormula, Formula.relabel, IsDeltaZero.relabel, isDeltaZero_memDomFormula,
+  simp [isInjToPowersetFormula, Formula.relabel, IsDeltaZero.relabel,
     isDeltaZero_uniqueArgAtFormula]
 
 end FirstOrder.Language.set
@@ -308,16 +232,8 @@ end FirstOrder.Language.set
 namespace ZFSet
 
 open FirstOrder Language BoundedFormula
-open scoped Ordinal
 
 /-! #### Basic set operations -/
-
-/-- In the universe of sets, `emptyFormula` holds of `x` exactly when `x = ∅`. -/
-@[simp]
-theorem realize_emptyFormula (v : Fin 1 → ZFSet.{u}) :
-    set.emptyFormula.Realize v ↔ v 0 = ∅ := by
-  rw [set.emptyFormula, Formula.Realize, ZFSet.eq_empty]
-  simp [relMap_mem]
 
 /-- In the universe of sets, `unionFormula` holds of `(x, y, z)` exactly when `z = x ∪ y`. -/
 @[simp]
@@ -356,150 +272,14 @@ theorem realize_sUnionFormula (v : Fin 2 → ZFSet.{u}) :
   exact ⟨fun ⟨hsub, hall⟩ t ↦ ⟨hall t, fun ⟨z, hz, htz⟩ ↦ hsub z hz t htz⟩,
     fun h ↦ ⟨fun z hz t htz ↦ (h t).2 ⟨z, hz, htz⟩, fun t ht ↦ (h t).1 ht⟩⟩
 
-/-- In the universe of sets, `succFormula` holds of `(x, y)` exactly when `y = insert x x`. -/
-@[simp]
-theorem realize_succFormula (v : Fin 2 → ZFSet.{u}) :
-    set.succFormula.Realize v ↔ v 1 = insert (v 0) (v 0) := by
-  rw [set.succFormula, Formula.realize_inf, Formula.realize_inf,
-    realize_subsetFormula, ZFSet.ext_iff]
-  suffices h : (v 0 ∈ v 1 ∧ v 0 ⊆ v 1) ∧ (∀ t ∈ v 1, t = v 0 ∨ t ∈ v 0) ↔
-      ∀ t, t ∈ v 1 ↔ t = v 0 ∨ t ∈ v 0 by
-    simpa [Formula.Realize, relMap_mem, subset_def, mem_insert_iff, Fin.snoc] using h
-  refine ⟨fun ⟨⟨h0, hsub⟩, hall⟩ t ↦ ⟨hall t, fun h ↦ h.elim (· ▸ h0) (hsub ·)⟩,
-    fun h ↦ ⟨⟨(h (v 0)).2 (.inl rfl), fun t ht ↦ (h t).2 (.inr ht)⟩, fun t ht ↦ (h t).1 ht⟩⟩
+/-! #### Relations, products, and functions -/
 
-/-! #### Ordinals and `ω` -/
-
-/-- In the universe of sets, `isSuccOrdinalFormula` holds of `x` exactly when `x` is the von
-Neumann ordinal of a successor ordinal. -/
-@[simp]
-theorem realize_isSuccOrdinalFormula (v : Fin 1 → ZFSet.{u}) :
-    set.isSuccOrdinalFormula.Realize v ↔ ∃ o : Ordinal.{u}, v 0 = (o + 1).toZFSet := by
-  rw [set.isSuccOrdinalFormula, Formula.realize_inf, realize_isOrdinalFormula]
-  have hr : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl 0] set.succFormula).exMem
-        (var (Sum.inl 0))) v ↔ ∃ y ∈ v 0, v 0 = insert y y := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [hr]
-  constructor
-  · rintro ⟨hord, y, hy, hsucc⟩
-    have hyord : y.IsOrdinal := hord.mem hy
-    exact ⟨rank y, by rw [Ordinal.toZFSet_add_one, hyord.toZFSet_rank_eq, hsucc]⟩
-  · rintro ⟨o, ho⟩
-    refine ⟨ho ▸ isOrdinal_toZFSet _, o.toZFSet, ?_, by rw [ho, Ordinal.toZFSet_add_one]⟩
-    rw [ho]
-    exact Ordinal.toZFSet_mem_toZFSet_iff.2 (Order.lt_succ o)
-
-/-- In the universe of sets, `isLimitOrdinalFormula` holds of `x` exactly when `x` is the von
-Neumann ordinal of a limit ordinal. -/
-@[simp]
-theorem realize_isLimitOrdinalFormula (v : Fin 1 → ZFSet.{u}) :
-    set.isLimitOrdinalFormula.Realize v ↔
-      ∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ v 0 = o.toZFSet := by
-  rw [set.isLimitOrdinalFormula, Formula.realize_inf, Formula.realize_inf,
-    realize_isOrdinalFormula, Formula.realize_not, realize_emptyFormula]
-  have hr : Formula.Realize
-      (((mem.boundedFormula₂ &0 &1).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 0))) v ↔
-      ∀ y ∈ v 0, ∃ z ∈ v 0, y ∈ z := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [hr]
-  constructor
-  · rintro ⟨⟨hord, hne⟩, hall⟩
-    refine ⟨rank (v 0), ?_, hord.toZFSet_rank_eq.symm⟩
-    rw [Order.isSuccLimit_iff, Order.isSuccPrelimit_iff_forall_lt_nonempty_Ioo]
-    refine ⟨?_, fun a ha ↦ ?_⟩
-    · intro hmin
-      have hr : rank (v 0) = 0 := le_bot_iff.1 (hmin (bot_le : ⊥ ≤ rank (v 0)))
-      exact hne (by rw [← hord.toZFSet_rank_eq, hr, Ordinal.toZFSet_zero])
-    · have ha' : a.toZFSet ∈ v 0 := by
-        rw [← hord.toZFSet_rank_eq]
-        exact Ordinal.toZFSet_mem_toZFSet_iff.2 ha
-      obtain ⟨z, hz, haz⟩ := hall a.toZFSet ha'
-      exact ⟨rank z, ⟨by simpa [Ordinal.rank_toZFSet] using rank_lt_of_mem haz, rank_lt_of_mem hz⟩⟩
-  · rintro ⟨o, ho, hvo⟩
-    rw [hvo]
-    refine ⟨⟨isOrdinal_toZFSet o, ?_⟩, fun y hy ↦ ?_⟩
-    · intro h
-      have := congrArg rank h
-      rw [Ordinal.rank_toZFSet, rank_empty] at this
-      exact ho.ne_bot this
-    · obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hy
-      exact ⟨(Order.succ a).toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.2 (ho.succ_lt ha),
-        Ordinal.toZFSet_mem_toZFSet_iff.2 (Order.lt_succ a)⟩
-
-private theorem not_exists_isSuccLimit_toZFSet_natCast (m : ℕ) :
-    ¬∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ (m : Ordinal).toZFSet = o.toZFSet := by
-  rintro ⟨o, ho, heq⟩
-  have hmo : (m : Ordinal.{u}) = o := Ordinal.toZFSet_injective heq
-  rw [← hmo] at ho
-  cases m with
-  | zero => exact Order.not_isSuccLimit_bot ho
-  | succ k =>
-    rw [Nat.cast_succ, ← Order.succ_eq_add_one] at ho
-    exact Order.not_isSuccLimit_succ _ ho
-
-/-- In the universe of sets, `isNatFormula` holds of `x` exactly when `x ∈ ZFSet.omega`. -/
-@[simp]
-theorem realize_isNatFormula (v : Fin 1 → ZFSet.{u}) :
-    set.isNatFormula.Realize v ↔ v 0 ∈ omega := by
-  rw [set.isNatFormula, Formula.realize_inf, Formula.realize_inf,
-    realize_isOrdinalFormula, Formula.realize_not, realize_isLimitOrdinalFormula]
-  have hr : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inr 0] set.isLimitOrdinalFormula.not).allMem
-        (var (Sum.inl 0))) v ↔
-      ∀ y ∈ v 0, ¬∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ y = o.toZFSet := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [hr]
-  constructor
-  · rintro ⟨⟨hord, hnotlim⟩, hall⟩
-    have hlt : rank (v 0) < (ω : Ordinal.{u}) := by
-      by_contra hge
-      rcases eq_or_lt_of_le (not_lt.1 hge) with heq | hgt
-      · exact hnotlim ⟨ω, Ordinal.isSuccLimit_omega0, by rw [← hord.toZFSet_rank_eq, heq]⟩
-      · have hmem : (ω : Ordinal.{u}).toZFSet ∈ v 0 := by
-          rw [← hord.toZFSet_rank_eq]
-          exact Ordinal.toZFSet_mem_toZFSet_iff.2 hgt
-        exact hall _ hmem ⟨ω, Ordinal.isSuccLimit_omega0, rfl⟩
-    rw [← Ordinal.toZFSet_omega0, ← hord.toZFSet_rank_eq]
-    exact Ordinal.toZFSet_mem_toZFSet_iff.2 hlt
-  · intro h
-    obtain ⟨n, hn⟩ := mem_omega_iff.1 h
-    rw [← hn]
-    refine ⟨⟨isOrdinal_toZFSet _, not_exists_isSuccLimit_toZFSet_natCast n⟩, fun y hy ↦ ?_⟩
-    obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hy
-    obtain ⟨m, rfl⟩ := Ordinal.lt_omega0.1 (ha.trans (Ordinal.natCast_lt_omega0 n))
-    exact not_exists_isSuccLimit_toZFSet_natCast m
-
-/-- In the universe of sets, `omegaFormula` holds of `x` exactly when `x = ZFSet.omega`. -/
-@[simp]
-theorem realize_omegaFormula (v : Fin 1 → ZFSet.{u}) :
-    set.omegaFormula.Realize v ↔ v 0 = omega := by
-  rw [set.omegaFormula, Formula.realize_inf, realize_isLimitOrdinalFormula]
-  have hr : Formula.Realize
-      ((BoundedFormula.relabel (k := 0) ![Sum.inr 0] set.isNatFormula).allMem
-        (var (Sum.inl 0))) v ↔ ∀ y ∈ v 0, y ∈ omega := by
-    rw [Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [hr]
-  constructor
-  · rintro ⟨⟨o, ho, hvo⟩, hall⟩
-    rw [hvo] at hall ⊢
-    have hle : o ≤ ω := by
-      rw [← Ordinal.toZFSet_subset_toZFSet_iff, Ordinal.toZFSet_omega0]
-      exact hall
-    have hge : ω ≤ o := by
-      by_contra hlt
-      obtain ⟨n, hn⟩ := Ordinal.lt_omega0.1 (not_le.1 hlt)
-      exact not_exists_isSuccLimit_toZFSet_natCast n ⟨o, ho, by rw [hn]⟩
-    rw [le_antisymm hle hge, Ordinal.toZFSet_omega0]
-  · intro h
-    rw [h, ← Ordinal.toZFSet_omega0]
-    exact ⟨⟨ω, Ordinal.isSuccLimit_omega0, rfl⟩, fun y hy ↦ hy⟩
-
-/-! #### Ordered pairs, relations, products, and functions -/
+private theorem forall_pair_mem_iff {f : ZFSet.{u}} {P : ZFSet.{u} → ZFSet.{u} → Prop} :
+    (∀ p ∈ f, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → P a b) ↔
+      ∀ a b, pair a b ∈ f → P a b :=
+  ⟨fun h a b hab ↦ h _ hab _ (singleton_mem_pair a b) a (mem_singleton.2 rfl)
+      _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl,
+    fun h _ hp _ _ a _ _ _ b _ heq ↦ h a b (heq ▸ hp)⟩
 
 private theorem realize_uniqueValAtFormula (v : Fin 3 → ZFSet.{u}) :
     set.uniqueValAtFormula.Realize v ↔ ∀ b', pair (v 1) b' ∈ v 0 → b' = v 2 := by
@@ -511,7 +291,10 @@ private theorem realize_uniqueValAtFormula (v : Fin 3 → ZFSet.{u}) :
   refine ⟨fun h b' hb' ↦ h _ hb' _ (pair_mem_pair _ _) b' (mem_pair.2 (.inr rfl)) rfl,
     fun h _ hq _ _ b' _ heq ↦ h b' (heq ▸ hq)⟩
 
-private theorem realize_memDomFormula (v : Fin 2 → ZFSet.{u}) :
+/-- In the universe of sets, `memDomFormula` holds of `(x, a)` exactly when `a` belongs to the
+domain of `x`. -/
+@[simp]
+theorem realize_memDomFormula (v : Fin 2 → ZFSet.{u}) :
     set.memDomFormula.Realize v ↔ ∃ b, pair (v 1) b ∈ v 0 := by
   have hr : set.memDomFormula.Realize v ↔
       ∃ p ∈ v 0, ∃ t ∈ p, ∃ b ∈ t, p = pair (v 1) b := by
@@ -521,7 +304,10 @@ private theorem realize_memDomFormula (v : Fin 2 → ZFSet.{u}) :
   exact ⟨fun ⟨_, hp, _, _, b, _, heq⟩ ↦ ⟨b, heq ▸ hp⟩,
     fun ⟨b, hb⟩ ↦ ⟨_, hb, _, pair_mem_pair _ _, b, mem_pair.2 (.inr rfl), rfl⟩⟩
 
-private theorem realize_memRanFormula (v : Fin 2 → ZFSet.{u}) :
+/-- In the universe of sets, `memRanFormula` holds of `(x, b)` exactly when `b` belongs to the
+range of `x`. -/
+@[simp]
+theorem realize_memRanFormula (v : Fin 2 → ZFSet.{u}) :
     set.memRanFormula.Realize v ↔ ∃ a, pair a (v 1) ∈ v 0 := by
   have hr : set.memRanFormula.Realize v ↔
       ∃ p ∈ v 0, ∃ s ∈ p, ∃ a ∈ s, p = pair a (v 1) := by
@@ -534,28 +320,6 @@ private theorem realize_memRanFormula (v : Fin 2 → ZFSet.{u}) :
 private theorem realize_uniqueArgAtFormula (v : Fin 4 → ZFSet.{u}) :
     set.uniqueArgAtFormula.Realize v ↔ ∀ a' ∈ v 0, pair a' (v 3) ∈ v 1 → a' = v 2 := by
   rw [set.uniqueArgAtFormula, Formula.Realize]
-  simp [relMap_mem, Fin.snoc]
-
-/-- In the universe of sets, `isPairFormula` holds of `p` exactly when `p` is a Kuratowski
-ordered pair. -/
-@[simp]
-theorem realize_isPairFormula (v : Fin 1 → ZFSet.{u}) :
-    set.isPairFormula.Realize v ↔ ∃ a b, v 0 = pair a b := by
-  have hr : set.isPairFormula.Realize v ↔
-      ∃ s ∈ v 0, ∃ a ∈ s, ∃ t ∈ v 0, ∃ b ∈ t, v 0 = pair a b := by
-    rw [set.isPairFormula, Formula.Realize]
-    simp [relMap_mem, Fin.snoc]
-  rw [hr]
-  exact ⟨fun ⟨_, _, a, _, _, _, b, _, h⟩ ↦ ⟨a, b, h⟩,
-    fun ⟨a, b, h⟩ ↦ ⟨_, h ▸ singleton_mem_pair a b, a, mem_singleton.2 rfl,
-      _, h ▸ pair_mem_pair a b, b, mem_pair.2 (.inr rfl), h⟩⟩
-
-/-- In the universe of sets, `isPairSetFormula` holds of `x` exactly when every element of `x` is
-a Kuratowski ordered pair. -/
-@[simp]
-theorem realize_isPairSetFormula (v : Fin 1 → ZFSet.{u}) :
-    set.isPairSetFormula.Realize v ↔ ∀ p ∈ v 0, ∃ a b, p = pair a b := by
-  rw [set.isPairSetFormula, Formula.Realize]
   simp [relMap_mem, Fin.snoc]
 
 /-- In the universe of sets, `isFunctionFormula` holds of `f` exactly when `f` is a function
@@ -573,11 +337,10 @@ theorem realize_isFunctionFormula (v : Fin 1 → ZFSet.{u}) :
         ∀ b', pair a b' ∈ v 0 → b' = b := by
     rw [Formula.Realize]
     simp [realize_uniqueValAtFormula, relMap_mem, Fin.snoc]
-  rw [hr]
-  refine and_congr_right fun _ ↦ ⟨fun h a b b' hab hab' ↦
-    (h _ hab _ (singleton_mem_pair a b) a (mem_singleton.2 rfl)
-      _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl b' hab').symm,
-    fun h _ hp _ _ a _ _ _ b _ heq b' hb' ↦ (h a b b' (heq ▸ hp) hb').symm⟩
+  rw [hr, forall_pair_mem_iff]
+  exact and_congr_right fun _ ↦
+    ⟨fun h a b b' hab hab' ↦ (h a b hab b' hab').symm,
+      fun h a b hab b' hab' ↦ (h a b b' hab hab').symm⟩
 
 /-- In the universe of sets, `domFormula` holds of `(x, y)` exactly when `y` is the domain of
 `x`. -/
@@ -589,7 +352,7 @@ theorem realize_domFormula (v : Fin 2 → ZFSet.{u}) :
       ((BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 0] set.memDomFormula).allMem
         (var (Sum.inl 1))) v ↔ ∀ a ∈ v 1, ∃ b, pair a b ∈ v 0 := by
     rw [Formula.Realize]
-    simp [realize_memDomFormula, relMap_mem, Fin.snoc]
+    simp [relMap_mem, Fin.snoc]
   have h2 : Formula.Realize
       ((((((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 4, Sum.inr 0] set.pairFormula ⟹
         mem.boundedFormula₂ &2 (var (Sum.inl 1))).allMem &3).allMem &0).allMem &1).allMem &0).allMem
@@ -597,11 +360,9 @@ theorem realize_domFormula (v : Fin 2 → ZFSet.{u}) :
       ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → a ∈ v 1 := by
     rw [Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  rw [h1, h2]
-  exact ⟨fun ⟨hsub, hsup⟩ a ↦ ⟨hsub a, fun ⟨b, hb⟩ ↦
-      hsup _ hb _ (singleton_mem_pair a b) a (mem_singleton.2 rfl)
-        _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl⟩,
-    fun h ↦ ⟨fun a ha ↦ (h a).1 ha, fun _ hp _ _ a _ _ _ b _ heq ↦ (h a).2 ⟨b, heq ▸ hp⟩⟩⟩
+  rw [h1, h2, forall_pair_mem_iff]
+  exact ⟨fun ⟨hsub, hsup⟩ a ↦ ⟨hsub a, fun ⟨b, hb⟩ ↦ hsup a b hb⟩,
+    fun h ↦ ⟨fun a ha ↦ (h a).1 ha, fun a b hb ↦ (h a).2 ⟨b, hb⟩⟩⟩
 
 /-- In the universe of sets, `ranFormula` holds of `(x, y)` exactly when `y` is the range of
 `x`. -/
@@ -613,7 +374,7 @@ theorem realize_ranFormula (v : Fin 2 → ZFSet.{u}) :
       ((BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 0] set.memRanFormula).allMem
         (var (Sum.inl 1))) v ↔ ∀ b ∈ v 1, ∃ a, pair a b ∈ v 0 := by
     rw [Formula.Realize]
-    simp [realize_memRanFormula, relMap_mem, Fin.snoc]
+    simp [relMap_mem, Fin.snoc]
   have h2 : Formula.Realize
       ((((((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 4, Sum.inr 0] set.pairFormula ⟹
         mem.boundedFormula₂ &4 (var (Sum.inl 1))).allMem &3).allMem &0).allMem &1).allMem &0).allMem
@@ -621,11 +382,9 @@ theorem realize_ranFormula (v : Fin 2 → ZFSet.{u}) :
       ∀ p ∈ v 0, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → b ∈ v 1 := by
     rw [Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  rw [h1, h2]
-  exact ⟨fun ⟨hsub, hsup⟩ b ↦ ⟨hsub b, fun ⟨a, ha⟩ ↦
-      hsup _ ha _ (singleton_mem_pair a b) a (mem_singleton.2 rfl)
-        _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl⟩,
-    fun h ↦ ⟨fun b hb ↦ (h b).1 hb, fun _ hp _ _ a _ _ _ b _ heq ↦ (h b).2 ⟨a, heq ▸ hp⟩⟩⟩
+  rw [h1, h2, forall_pair_mem_iff]
+  exact ⟨fun ⟨hsub, hsup⟩ b ↦ ⟨hsub b, fun ⟨a, ha⟩ ↦ hsup a b ha⟩,
+    fun h ↦ ⟨fun b hb ↦ (h b).1 hb, fun a b ha ↦ (h b).2 ⟨a, ha⟩⟩⟩
 
 /-- In the universe of sets, `prodFormula` holds of `(x, y, z)` exactly when `z = x × y`. -/
 @[simp]
@@ -735,22 +494,19 @@ theorem realize_isInjToPowersetFormula (v : Fin 3 → ZFSet.{u}) :
         ∀ a' ∈ v 0, pair a' y ∈ v 2 → a' = a := by
     rw [Formula.Realize]; simp [realize_uniqueArgAtFormula, relMap_mem, Fin.snoc]
   rw [set.isInjToPowersetFormula, Formula.realize_inf, Formula.realize_inf, Formula.realize_inf,
-    isInjFunc_iff, h0, h1, h2, h3]
+    isInjFunc_iff_forall_mem, h0, h1, h2, h3]
   constructor
   · rintro ⟨⟨⟨hfun, hsub⟩, hdom⟩, hinj⟩
-    refine ⟨⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩, fun a a' y ha ha' ↦ ?_⟩
+    refine ⟨⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩, fun a ha a' ha' y _ hay ha'y ↦ ?_⟩
     · obtain ⟨a, ha, _, _, y, _, hpy, hyb⟩ := hsub p hp
       exact hpy ▸ pair_mem_prod.2 ⟨ha, mem_powerset.2 hyb⟩
     · obtain ⟨y, hy⟩ := hdom a ha
       exact ⟨y, hy, fun y' hy' ↦ hfun.eq_of_pair_mem hy' hy⟩
-    · obtain ⟨_, ha₁, _, _, _, _, h₁, -⟩ := hsub _ ha
-      obtain ⟨rfl, rfl⟩ := pair_inj.1 h₁
-      obtain ⟨_, ha₂, _, _, _, _, h₂, -⟩ := hsub _ ha'
-      obtain ⟨rfl, -⟩ := pair_inj.1 h₂
-      exact (hinj _ ha a ha₁ _ (pair_mem_pair a y) y (mem_pair.2 (.inr rfl)) rfl a' ha₂ ha').symm
+    · exact (hinj _ hay a ha _ (pair_mem_pair a y) y (mem_pair.2 (.inr rfl)) rfl a' ha' ha'y).symm
   · rintro ⟨hf, hinj⟩
     refine ⟨⟨⟨hf.isFunction, fun p hp ↦ ?_⟩, fun a ha ↦ ?_⟩,
-      fun p hp a _ _ _ y _ heq a' _ ha'y ↦ hinj a' a y ha'y (heq ▸ hp)⟩
+      fun p hp a ha _ _ y _ heq a' ha' ha'y ↦
+        hinj a' ha' a ha y (pair_mem_prod.1 (hf.1 (heq ▸ hp))).2 ha'y (heq ▸ hp)⟩
     · obtain ⟨a, ha, y, hy, rfl⟩ := mem_prod.1 (hf.1 hp)
       exact ⟨a, ha, _, pair_mem_pair a y, y, mem_pair.2 (.inr rfl), rfl, mem_powerset.1 hy⟩
     · obtain ⟨y, -, hy⟩ := hf.exists_mem ha
@@ -765,12 +521,6 @@ namespace ZFClass
 open FirstOrder Language
 
 variable {C : ZFClass.{u}}
-
-/-- Absoluteness of `x = ∅` for transitive classes. -/
-theorem IsTransitive.realize_emptyFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.emptyFormula.Realize v ↔ (v 0 : ZFSet.{u}) = ∅ := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_emptyFormula, ZFSet.realize_emptyFormula]
-  rfl
 
 /-- Absoluteness of `z = x ∪ y` for transitive classes. -/
 theorem IsTransitive.realize_unionFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
@@ -790,53 +540,16 @@ theorem IsTransitive.realize_sUnionFormula (hC : C.IsTransitive) (v : Fin 2 → 
   rw [← hC.formula_realize_val_comp set.isDeltaZero_sUnionFormula, ZFSet.realize_sUnionFormula]
   simp only [Function.comp_apply]
 
-/-- Absoluteness of `y = x ∪ {x}` for transitive classes. -/
-theorem IsTransitive.realize_succFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
-    set.succFormula.Realize v ↔
-      (v 1 : ZFSet.{u}) = insert (v 0 : ZFSet.{u}) (v 0 : ZFSet.{u}) := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_succFormula, ZFSet.realize_succFormula]
+/-- Absoluteness of membership in the domain of a set for transitive classes. -/
+theorem IsTransitive.realize_memDomFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
+    set.memDomFormula.Realize v ↔ ∃ b, ZFSet.pair (v 1 : ZFSet.{u}) b ∈ (v 0 : ZFSet.{u}) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_memDomFormula, ZFSet.realize_memDomFormula]
   rfl
 
-/-- Absoluteness of being a successor ordinal for transitive classes. -/
-theorem IsTransitive.realize_isSuccOrdinalFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.isSuccOrdinalFormula.Realize v ↔
-      ∃ o : Ordinal.{u}, (v 0 : ZFSet.{u}) = (o + 1).toZFSet := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_isSuccOrdinalFormula,
-    ZFSet.realize_isSuccOrdinalFormula]
-  rfl
-
-/-- Absoluteness of being a limit ordinal for transitive classes. -/
-theorem IsTransitive.realize_isLimitOrdinalFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.isLimitOrdinalFormula.Realize v ↔
-      ∃ o : Ordinal.{u}, Order.IsSuccLimit o ∧ (v 0 : ZFSet.{u}) = o.toZFSet := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_isLimitOrdinalFormula,
-    ZFSet.realize_isLimitOrdinalFormula]
-  rfl
-
-/-- Absoluteness of being a natural number (`x ∈ ω`) for transitive classes. -/
-theorem IsTransitive.realize_isNatFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.isNatFormula.Realize v ↔ (v 0 : ZFSet.{u}) ∈ ZFSet.omega := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_isNatFormula, ZFSet.realize_isNatFormula]
-  rfl
-
-/-- Absoluteness of `x = ω` for transitive classes. -/
-theorem IsTransitive.realize_omegaFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.omegaFormula.Realize v ↔ (v 0 : ZFSet.{u}) = ZFSet.omega := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_omegaFormula, ZFSet.realize_omegaFormula]
-  rfl
-
-/-- Absoluteness of being a Kuratowski ordered pair for transitive classes. -/
-theorem IsTransitive.realize_isPairFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.isPairFormula.Realize v ↔ ∃ a b, (v 0 : ZFSet.{u}) = ZFSet.pair a b := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_isPairFormula, ZFSet.realize_isPairFormula]
-  rfl
-
-/-- Absoluteness of being a set of ordered pairs for transitive classes. -/
-theorem IsTransitive.realize_isPairSetFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
-    set.isPairSetFormula.Realize v ↔
-      ∀ p ∈ (v 0 : ZFSet.{u}), ∃ a b, p = ZFSet.pair a b := by
-  rw [← hC.formula_realize_val_comp set.isDeltaZero_isPairSetFormula,
-    ZFSet.realize_isPairSetFormula]
+/-- Absoluteness of membership in the range of a set for transitive classes. -/
+theorem IsTransitive.realize_memRanFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
+    set.memRanFormula.Realize v ↔ ∃ a, ZFSet.pair a (v 1 : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_memRanFormula, ZFSet.realize_memRanFormula]
   rfl
 
 /-- Absoluteness of being a function graph for transitive classes. -/

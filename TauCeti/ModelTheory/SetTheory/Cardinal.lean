@@ -13,14 +13,15 @@ public import TauCeti.SetTheory.ZFC.Class.Cardinal
 # `Π₁` and `Σ₁` formulas for power set, cardinals, and countability
 
 This file defines first-order formulas of the language of set theory `FirstOrder.Language.set`
-for power set, cardinals, regular cardinals, strong limit cardinals, inaccessible cardinals, and
-countability, places them in the Lévy hierarchy, and computes their truth values in transitive
-classes and in the universe of sets:
+for power set, cardinals, regular cardinals, the relative strong limit property (which allows `0`,
+unlike Mathlib's `Cardinal.IsStrongLimit`), inaccessible cardinals, and countability, places them
+in the Lévy hierarchy, and computes their truth values in transitive classes and in the universe of
+sets:
 
 * `y` is the power set of `x` (`Π₁`): `(y : Set ZFSet) = (ZFSet.powerset x : Set ZFSet) ∩ C`.
-* `x` is a cardinal, regular, a strong limit, or inaccessible (`Π₁`): the relative predicates
-  `ZFClass.IsCardinalIn`, `ZFClass.IsRegularIn`, `ZFClass.IsStrongLimitIn`, and
-  `ZFClass.IsInaccessibleIn`.
+* `x` is a cardinal, regular, has the strong limit property (allowing `0`), or is inaccessible
+  (`Π₁`): the relative predicates `ZFClass.IsCardinalIn`, `ZFClass.IsRegularIn`,
+  `ZFClass.IsStrongLimitIn`, and `ZFClass.IsInaccessibleIn`.
 * `x` is countable (`Σ₁`): `ω ∈ C` and `C` contains an injection of `x` into `ω`.
 
 Each `Π₁` formula is written with a single outer universal quantifier so that it belongs to
@@ -34,8 +35,12 @@ existential quantifiers so that it belongs to `IsLevySigma 1`.
   formulas.
 * `FirstOrder.Language.set.isLevyPi_*`, `FirstOrder.Language.set.isLevySigma_isCountableFormula`:
   their complexity in the Lévy hierarchy.
-* `ZFClass.IsTransitive.realize_*` and `ZFSet.realize_*`: realization lemmas in transitive classes
-  and in the universe of sets.
+* `ZFClass.IsTransitive.realize_*` (and `*_toZFSet` for the four cardinal predicates):
+  characterizations in every transitive class.
+* `ZFSet.realize_powersetFormula`, `ZFSet.realize_isCardinalFormula`,
+  `ZFSet.realize_isRegularFormula`, `ZFSet.realize_isStrongLimitFormula`,
+  `ZFSet.realize_isInaccessibleFormula`, `ZFSet.realize_isCountableFormula`: characterizations in
+  the universe of sets.
 
 ## References
 
@@ -102,8 +107,9 @@ def isRegularFormula : Language.set.Formula (Fin 1) :=
   (isCardinalBody ⊓ (BoundedFormula.relabel (k := 0) ![Sum.inl 0] isNatFormula).not ⊓
     isRegularRangeBody).all
 
-/-- The `Π₁` formula saying that `x` (variable `0`) is a strong limit cardinal: an ordinal with no
-injection into the power set of any smaller ordinal. -/
+/-- The `Π₁` formula saying that `x` (variable `0`) has the relative strong limit property: an
+ordinal with no injection into the power set of any smaller ordinal. This formula accepts `∅`
+(the ordinal `0`), unlike Mathlib's `Cardinal.IsStrongLimit`. -/
 def isStrongLimitFormula : Language.set.Formula (Fin 1) :=
   isStrongLimitBody.all
 
@@ -184,15 +190,7 @@ private theorem IsTransitive.realize_isCardinalBody (hC : C.IsTransitive) (v : F
     rw [← hC.realize_val_comp set.isDeltaZero_isCardinalBody, set.isCardinalBody]
     simp [Fin.snoc]
   rw [hr]
-  refine and_congr_right fun hord ↦ ?_
-  constructor
-  · intro h b hb
-    have hmem : b.toZFSet ∈ (v 0 : ZFSet.{u}) := by
-      rw [← hord.toZFSet_rank_eq]
-      exact Ordinal.toZFSet_mem_toZFSet_iff.2 hb
-    exact h b.toZFSet hmem
-  · intro h y hy
-    simpa only [(hord.mem hy).toZFSet_rank_eq] using h (ZFSet.rank y) (ZFSet.rank_lt_of_mem hy)
+  exact and_congr_right fun hord ↦ hord.forall_mem_iff
 
 private theorem IsTransitive.realize_isRegularRangeBody (hC : C.IsTransitive) (v : Fin 1 → C)
     (hord : (v 0 : ZFSet.{u}).IsOrdinal) (f : C) :
@@ -208,23 +206,8 @@ private theorem IsTransitive.realize_isRegularRangeBody (hC : C.IsTransitive) (v
           ∀ x ∈ z, ∀ y ∈ (v 0 : ZFSet.{u}), ZFSet.pair x y ∈ (f : ZFSet.{u}) → y ⊆ c := by
     rw [← hC.realize_val_comp set.isDeltaZero_isRegularRangeBody, set.isRegularRangeBody]
     simp [Fin.snoc]
-  rw [hr]
-  constructor
-  · intro h b hb hf
-    have hbmem : b.toZFSet ∈ (v 0 : ZFSet.{u}) := by
-      rw [← hord.toZFSet_rank_eq]
-      exact Ordinal.toZFSet_mem_toZFSet_iff.2 hb
-    obtain ⟨z, hz, hbound⟩ := h b.toZFSet hbmem hf
-    exact ⟨ZFSet.rank z, ZFSet.rank_lt_of_mem hz, by
-      simpa only [(hord.mem hz).toZFSet_rank_eq] using hbound⟩
-  · intro h z hz hf
-    obtain ⟨c, hc, hbound⟩ := h (ZFSet.rank z) (ZFSet.rank_lt_of_mem hz)
-      (by rwa [(hord.mem hz).toZFSet_rank_eq])
-    have hcmem : c.toZFSet ∈ (v 0 : ZFSet.{u}) := by
-      rw [← hord.toZFSet_rank_eq]
-      exact Ordinal.toZFSet_mem_toZFSet_iff.2 hc
-    exact ⟨c.toZFSet, hcmem, fun x hx y hy hxy ↦
-      hbound x (by rwa [(hord.mem hz).toZFSet_rank_eq]) y hy hxy⟩
+  rw [hr, hord.forall_mem_iff]
+  exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦ hord.exists_mem_iff
 
 private theorem IsTransitive.realize_isStrongLimitBody (hC : C.IsTransitive) (v : Fin 1 → C)
     (f : C) :
@@ -238,15 +221,7 @@ private theorem IsTransitive.realize_isStrongLimitBody (hC : C.IsTransitive) (v 
     rw [← hC.realize_val_comp set.isDeltaZero_isStrongLimitBody, set.isStrongLimitBody]
     simp [Fin.snoc]
   rw [hr]
-  refine and_congr_right fun hord ↦ ?_
-  constructor
-  · intro h b hb
-    have hmem : b.toZFSet ∈ (v 0 : ZFSet.{u}) := by
-      rw [← hord.toZFSet_rank_eq]
-      exact Ordinal.toZFSet_mem_toZFSet_iff.2 hb
-    exact h b.toZFSet hmem
-  · intro h y hy
-    simpa only [(hord.mem hy).toZFSet_rank_eq] using h (ZFSet.rank y) (ZFSet.rank_lt_of_mem hy)
+  exact and_congr_right fun hord ↦ hord.forall_mem_iff
 
 /-- In a transitive class `C`, `isCardinalFormula` holds of `x` exactly when `x` is a von Neumann
 ordinal that is a cardinal relative to `C`. -/
@@ -404,6 +379,12 @@ namespace ZFSet
 
 open FirstOrder Language
 
+private theorem realize_univ_iff {α : Type*} {φ : Language.set.Formula α}
+    (v : α → ZFSet.{u}) :
+    φ.Realize v ↔ φ.Realize (fun i ↦ (⟨v i, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) :=
+  (Substructure.realize_formula_top (L := Language.set) (M := ZFSet.{u})
+    (φ := φ) (v := fun i ↦ ⟨v i, Set.mem_univ _⟩)).symm
+
 /-- In the universe of sets, `powersetFormula` holds of `(x, y)` exactly when
 `y = ZFSet.powerset x`. -/
 @[simp]
@@ -411,6 +392,42 @@ theorem realize_powersetFormula (v : Fin 2 → ZFSet.{u}) :
     set.powersetFormula.Realize v ↔ v 1 = powerset (v 0) := by
   rw [set.powersetFormula, Formula.Realize, ZFSet.ext_iff]
   simp [Formula.boundedFormula_realize_relabel, relMap_mem, Fin.snoc]
+
+/-- In the universe of sets, `isCardinalFormula` holds of `x` exactly when `x` is a von Neumann
+ordinal equal to the initial ordinal of its cardinality. -/
+@[simp]
+theorem realize_isCardinalFormula (v : Fin 1 → ZFSet.{u}) :
+    set.isCardinalFormula.Realize v ↔
+      (v 0).IsOrdinal ∧ (v 0).rank = (v 0).rank.card.ord := by
+  rw [realize_univ_iff, ZFClass.isTransitive_univ.realize_isCardinalFormula,
+    ZFClass.isCardinalIn_univ_iff]
+
+/-- In the universe of sets, `isRegularFormula` holds of `x` exactly when `x` is the von Neumann
+ordinal of an initial ordinal of a regular cardinal. -/
+@[simp]
+theorem realize_isRegularFormula (v : Fin 1 → ZFSet.{u}) :
+    set.isRegularFormula.Realize v ↔
+      (v 0).IsOrdinal ∧ (v 0).rank.card.IsRegular ∧ (v 0).rank = (v 0).rank.card.ord := by
+  rw [realize_univ_iff, ZFClass.isTransitive_univ.realize_isRegularFormula,
+    ZFClass.isRegularIn_univ_iff]
+
+/-- In the universe of sets, `isStrongLimitFormula` holds of `x` exactly when `x` is a von Neumann
+ordinal satisfying `2 ^ b.card < x.rank.card` for all `b < x.rank` (this includes `x = ∅`). -/
+@[simp]
+theorem realize_isStrongLimitFormula (v : Fin 1 → ZFSet.{u}) :
+    set.isStrongLimitFormula.Realize v ↔
+      (v 0).IsOrdinal ∧ ∀ b < (v 0).rank, 2 ^ b.card < (v 0).rank.card := by
+  rw [realize_univ_iff, ZFClass.isTransitive_univ.realize_isStrongLimitFormula,
+    ZFClass.isStrongLimitIn_univ_iff]
+
+/-- In the universe of sets, `isInaccessibleFormula` holds of `x` exactly when `x` is the von
+Neumann ordinal of an initial ordinal of an inaccessible cardinal. -/
+@[simp]
+theorem realize_isInaccessibleFormula (v : Fin 1 → ZFSet.{u}) :
+    set.isInaccessibleFormula.Realize v ↔
+      (v 0).IsOrdinal ∧ (v 0).rank.card.IsInaccessible ∧ (v 0).rank = (v 0).rank.card.ord := by
+  rw [realize_univ_iff, ZFClass.isTransitive_univ.realize_isInaccessibleFormula,
+    ZFClass.isInaccessibleIn_univ_iff]
 
 /-- In the universe of sets, `isCountableFormula` holds of `x` exactly when `x` is countable. -/
 @[simp]
@@ -422,8 +439,7 @@ theorem realize_isCountableFormula (v : Fin 1 → ZFSet.{u}) :
     simp [Fin.snoc]
   have h : (∃ w f, w = omega ∧ IsInjFunc (v 0) w f) ↔ ∃ f, IsInjFunc (v 0) omega f :=
     ⟨fun ⟨_, f, rfl, hf⟩ ↦ ⟨f, hf⟩, fun ⟨f, hf⟩ ↦ ⟨omega, f, rfl, hf⟩⟩
-  rw [hr, h, exists_isInjFunc_iff_card_le, ← Ordinal.toZFSet_omega0, Ordinal.card_toZFSet,
-    Ordinal.card_omega0, ← Set.countable_coe_iff, ← Cardinal.mk_le_aleph0_iff,
-    SetLike.coe_sort_coe, cardinalMk_coe_sort, Cardinal.lift_le_aleph0]
+  rw [hr, h, exists_isInjFunc_iff_card_le, countable_coe_iff_card_le_aleph0,
+    ← Ordinal.toZFSet_omega0, Ordinal.card_toZFSet, Ordinal.card_omega0]
 
 end ZFSet

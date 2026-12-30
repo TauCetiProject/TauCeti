@@ -41,8 +41,7 @@ wherever the relation relates an element to something.
 ## Main declarations
 
 * `ZFSet.isFunc_iff_forall_mem`: functions with bounded quantifiers.
-* `ZFSet.IsFunction`, `ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`: functions (without fixed domain and
-  codomain), injective functions and surjective functions between sets.
+* `ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`: injective functions and surjective functions between sets.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
   smaller ordinals.
@@ -102,11 +101,6 @@ theorem isFunc_iff_forall_mem : IsFunc x y f ↔ f ⊆ prod x y ∧ (∀ a ∈ x
 theorem IsFunc.exists_mem (hf : IsFunc x y f) {a : ZFSet.{u}} (ha : a ∈ x) :
     ∃ b ∈ y, pair a b ∈ f :=
   (isFunc_iff_forall_mem.1 hf).2.1 a ha
-
-/-- The graph of a function relates each element of its domain to at most one element. -/
-theorem IsFunc.eq_of_pair_mem (hf : IsFunc x y f) {a b b' : ZFSet.{u}} (hb : pair a b ∈ f)
-    (hb' : pair a b' ∈ f) : b = b' :=
-  (hf.2 a (pair_mem_prod.1 (hf.1 hb)).1).unique hb hb'
 
 /-- A function from `x` to `y`, coded by its graph, has an underlying function of types from the
 elements of `x` to the elements of `y`. -/
@@ -171,43 +165,6 @@ theorem isSurjFunc_iff_forall_mem :
 theorem IsSurjFunc.exists_mem (hf : IsSurjFunc x y f) {b : ZFSet.{u}} (hb : b ∈ y) :
     ∃ a ∈ x, pair a b ∈ f :=
   (isSurjFunc_iff_forall_mem.1 hf).2 b hb
-
-/-- `IsFunction f` is the assertion that `f` is the graph of a function: every element of `f` is a
-Kuratowski ordered pair, and no two pairs in `f` share the same first entry with distinct second
-entries. -/
-def IsFunction (f : ZFSet.{u}) : Prop :=
-  (∀ p ∈ f, ∃ a b, p = pair a b) ∧ ∀ a b b', pair a b ∈ f → pair a b' ∈ f → b = b'
-
-/-- A function graph, restated. -/
-theorem isFunction_iff : IsFunction f ↔
-    (∀ p ∈ f, ∃ a b, p = pair a b) ∧ ∀ a b b', pair a b ∈ f → pair a b' ∈ f → b = b' :=
-  Iff.rfl
-
-/-- Every element of a function graph is a Kuratowski ordered pair. -/
-theorem IsFunction.exists_pair_eq (hf : IsFunction f) {p : ZFSet.{u}} (hp : p ∈ f) :
-    ∃ a b, p = pair a b :=
-  hf.1 p hp
-
-/-- A function graph relates each element to at most one value. -/
-theorem IsFunction.eq_of_pair_mem (hf : IsFunction f) {a b b' : ZFSet.{u}} (hb : pair a b ∈ f)
-    (hb' : pair a b' ∈ f) : b = b' :=
-  hf.2 a b b' hb hb'
-
-/-- A function from `x` to `y` is a function graph. -/
-theorem IsFunc.isFunction (hf : IsFunc x y f) : IsFunction f :=
-  ⟨fun _ hp ↦ let ⟨a, _, b, _, h⟩ := mem_prod.1 (hf.1 hp); ⟨a, b, h⟩,
-    fun _ _ _ hb hb' ↦ hf.eq_of_pair_mem hb hb'⟩
-
-/-- A set is a function graph exactly when it is a function from some set to some set. -/
-theorem isFunction_iff_exists_isFunc : IsFunction f ↔ ∃ x y, IsFunc x y f := by
-  refine ⟨fun hf ↦ ?_, fun ⟨_, _, h⟩ ↦ h.isFunction⟩
-  refine ⟨(⋃₀ ⋃₀ f).sep fun a ↦ ∃ b, pair a b ∈ f, (⋃₀ ⋃₀ f).sep fun b ↦ ∃ a, pair a b ∈ f,
-    ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩⟩
-  · obtain ⟨a, b, rfl⟩ := hf.exists_pair_eq hp
-    exact pair_mem_prod.2 ⟨mem_sep.2 ⟨mem_sUnion_sUnion_of_pair_mem_left hp, b, hp⟩,
-      mem_sep.2 ⟨mem_sUnion_sUnion_of_pair_mem_right hp, a, hp⟩⟩
-  · obtain ⟨-, b, hab⟩ := mem_sep.1 ha
-    exact ⟨b, hab, fun b' hb' ↦ hf.eq_of_pair_mem hb' hab⟩
 
 /-- Cardinalities of sets compare as the cardinalities of their types of elements. -/
 theorem card_le_card_iff_mk_le : card x ≤ card y ↔ #x ≤ #y := by
