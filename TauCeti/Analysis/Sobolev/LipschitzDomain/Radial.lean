@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Spectrum.Box
+public import TauCeti.Analysis.Convex.Gauge.BoxDomain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.StarConvex
 

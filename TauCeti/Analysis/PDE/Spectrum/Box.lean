@@ -12,8 +12,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import TauCeti.Analysis.Convex.Gauge.Lipschitz
-import TauCeti.Analysis.InnerProductSpace.Cube
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -122,38 +120,6 @@ theorem nonempty_boxDomain {a b : ι → ℝ} (hab : ∀ j, a j < b j) :
     (boxDomain a b : Set (EuclideanSpace ℝ ι)).Nonempty :=
   ⟨WithLp.toLp 2 fun j ↦ (a j + b j) / 2, mem_boxDomain.2 fun j ↦
     ⟨by simp; linarith [hab j], by simp; linarith [hab j]⟩⟩
-
-open Metric in
-open scoped NNReal in
-/-- A nonempty open patch with a ball of star centres of positive radius `r` and outer radius
-`R` is an ambient bi-Lipschitz image of the unit cube. The cube contains the open ball of
-radius `1/2` about its centre and fits inside the closed ball of radius `√(card ι)/2`. -/
-theorem _root_.IsOpen.exists_homeomorph_image_boxDomain_zero_one
-    {Ω : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
-    {r R : ℝ≥0} (hΩ : IsOpen Ω) (hne : Ω.Nonempty) (hr : 0 < r)
-    (hstar : ∀ z ∈ ball p r, StarConvex ℝ z Ω) (hb : Ω ⊆ closedBall p R) :
-    ∃ e : EuclideanSpace ℝ ι ≃ₜ EuclideanSpace ℝ ι,
-      e '' (boxDomain (0 : ι → ℝ) 1 : Set _) = Ω ∧ LipschitzWith (2 * R * (2 + R * r⁻¹)) e ∧
-      LipschitzWith (r⁻¹ * (NNReal.sqrt (Fintype.card ι) / 2) *
-        (2 + NNReal.sqrt (Fintype.card ι))) e.symm := by
-  let c : EuclideanSpace ℝ ι := WithLp.toLp 2 fun _ ↦ (1 : ℝ) / 2
-  let Q := boxDomain (0 : ι → ℝ) 1
-  let B := EuclideanSpace.basisFun ι ℝ
-  have hcube : (Q : Set _) = B.cube c (1 / 2) := by
-    ext x
-    simp only [Q, SetLike.mem_coe, mem_boxDomain, B.mem_cube]
-    norm_num [B, EuclideanSpace.basisFun_inner, c, mem_Ioo, abs_lt]
-    exact forall_congr' fun i ↦ by constructor <;> intro h <;> constructor <;> linarith
-  have hs : ∀ z ∈ ball c ((1 / 2 : ℝ≥0) : ℝ), StarConvex ℝ z (Q : Set _) := by
-    rw [hcube]
-    push_cast
-    exact fun z hz ↦ (B.convex_cube _ _).starConvex (B.ball_subset_cube _ _ hz)
-  have hQ : (Q : Set _) ⊆ closedBall c ((NNReal.sqrt (Fintype.card ι) / 2 : ℝ≥0) : ℝ) := by
-    rw [hcube]
-    simpa [div_eq_mul_inv] using B.cube_subset_closedBall c (1 / 2)
-  obtain ⟨e, -, he, hf, hg⟩ := Q.isOpen.exists_homeomorph_image_eq_of_forall_starConvex
-    hΩ (nonempty_boxDomain (by simp)) hne (by norm_num : (0 : ℝ≥0) < 1 / 2) hr hs hstar hQ hb
-  exact ⟨e, he, by simpa using hf, by simpa using hg⟩
 
 /-- A function continuous on the closure of a box is integrable on the box, for every measure
 that is finite on compact sets. -/
