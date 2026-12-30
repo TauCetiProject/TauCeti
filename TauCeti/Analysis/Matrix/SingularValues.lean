@@ -89,6 +89,13 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
 
+/-- The singular values of a square matrix with nonzero determinant are positive up to the size of
+the matrix. They are numbered from zero. -/
+theorem singularValues_toEuclideanLin_pos {A : Matrix ι ι 𝕜} (hA : A.det ≠ 0) {i : ℕ}
+    (hi : i < Fintype.card ι) : 0 < (toEuclideanLin A).singularValues i :=
+  (LinearMap.singularValues_pos_iff_ne_zero _ i).2
+    (A.det_ne_zero_iff_forall_singularValues_ne_zero.1 hA ⟨i, hi⟩)
+
 /-- A `k × k` minor of a matrix is at most the product of its `k` largest singular values. The
 selected rows and columns may repeat; the minor is then zero. -/
 theorem norm_det_submatrix_le_prod_singularValues {m : Type*} [Fintype m] (A : Matrix m κ 𝕜)
