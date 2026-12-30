@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Weyl
+public import TauCeti.LinearAlgebra.RootSystem.Dominance.Monoid
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
@@ -17,8 +19,9 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 Let `D` be a Chevalley datum with torus `T` and character lattice `Λ(D)`. The chosen basis of `Λ(D)`
 identifies the cocharacters of `T` with `Fin t.rank → ℤ`, in such a way that the pairing of a
 cocharacter with a character is the dot product. The cocharacter `l` sends `z` to the point of `T`
-with coordinates `z ^ l i`. This file defines the submonoid `X_*(T)⁺` of dominant cocharacters,
-those that are nonnegative on the simple roots, and proves the comparison `⟨l, w μ⟩ ≤ ⟨l, μ⟩` for a
+with coordinates `z ^ l i`. This file defines the submonoid `X_*(T)⁺` of dominant cocharacters, the
+dominant coweights of the root datum of `D` in these coordinates. They are the cocharacters that are
+nonnegative on the simple roots. It also proves the comparison `⟨l, w μ⟩ ≤ ⟨l, μ⟩` for a
 dominant cocharacter `l`, a dominant character `μ` and a Weyl-group element `w`.
 
 ## Main definitions
@@ -44,19 +47,34 @@ namespace TauCeti.DynkinType.ChevalleyDatum
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 /-- The **dominant cocharacters** `X_*(T)⁺` of the torus of a Chevalley datum, in the coordinates
-dual to the chosen basis of its character lattice: the cocharacters whose pairing with every simple
-root is nonnegative. -/
-noncomputable def dominantCocharacters : AddSubmonoid (Fin t.rank → ℤ) where
-  carrier := {l | ∀ i, 0 ≤ l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)}
-  zero_mem' i := by simp
-  add_mem' hl hl' i := by
-    rw [add_dotProduct]
-    exact add_nonneg (hl i) (hl' i)
+dual to the chosen basis of its character lattice: the cocharacters `l` for which the coweight
+`μ ↦ ⟨l, μ⟩` is dominant for the root datum of `D`. -/
+noncomputable def dominantCocharacters : AddSubmonoid (Fin t.rank → ℤ) :=
+  (D.rootDatum.flip.dominantWeights D.rootDatumBase.flip).comap
+    (D.weightLatticeBasis.equivFun.toLinearMap.dualMap ∘ₗ (dotProductEquiv ℤ _).toLinearMap)
+
+/-- A cocharacter `l` is dominant exactly when the coweight `μ ↦ ⟨l, μ⟩` is a dominant coweight of
+the root datum of `D`. -/
+theorem mem_dominantCocharacters_iff_mem_dominantWeights {l : Fin t.rank → ℤ} :
+    l ∈ D.dominantCocharacters ↔
+      dotProductEquiv ℤ _ l ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap ∈
+        D.rootDatum.flip.dominantWeights D.rootDatumBase.flip :=
+  AddSubmonoid.mem_comap
 
 /-- A cocharacter is dominant exactly when its pairing with every simple root is nonnegative. -/
+@[simp]
 theorem mem_dominantCocharacters_iff {l : Fin t.rank → ℤ} :
-    l ∈ D.dominantCocharacters ↔ ∀ i, 0 ≤ l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i) :=
-  Iff.rfl
+    l ∈ D.dominantCocharacters ↔ ∀ i, 0 ≤ l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i) := by
+  have h (γ : Fin t.numRoots) : D.rootDatum.root' γ
+      (dotProductEquiv ℤ _ l ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap) =
+        l ⬝ᵥ D.coordinateRoot γ := by
+    simp [RootPairing.root']
+  rw [mem_dominantCocharacters_iff_mem_dominantWeights, ← SetLike.mem_coe,
+    RootPairing.coe_dominantWeights, RootPairing.mem_dominantChamber_flip_iff]
+  simp only [h, rootDatumBase_support, ← support_rationalBase]
+  refine ⟨fun hl i ↦ hl _ (simpleIndex_mem_support i), fun hl γ hγ ↦ ?_⟩
+  obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hγ
+  exact hl i
 
 /-- A dominant cocharacter is nonnegative on every character in the cone of the positive roots. -/
 theorem dotProduct_nonneg_of_mem_dominantCocharacters {l χ : Fin t.rank → ℤ}

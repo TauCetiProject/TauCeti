@@ -87,18 +87,17 @@ theorem isCharacterMap_conj_inv_weylWord (l : List (Fin t.rank)) (A : Type v) [C
   induction l with
   | nil => exact isCharacterMap_iff.mpr fun s => by simp
   | cons i l ih =>
-    refine isCharacterMap_iff.mpr fun s => ?_
     -- The simple reflection is an involution, so `n_i⁻¹` acts on the torus as `n_i` does.
-    have hi : (D.weylElement (t.simpleIndex ht i) A 1)⁻¹ * D.torusPoints A s *
-        D.weylElement (t.simpleIndex ht i) A 1 =
-          D.torusPoints A (torusPointMap (D.simpleReflectionCharacterMap i) s) := by
+    have hi : IsCharacterMap (D.torusPoints A)
+        (MulAut.conj (D.weylElement (t.simpleIndex ht i) A 1)⁻¹ : D.points A →* D.points A)
+        (D.simpleReflectionCharacterMap i) := isCharacterMap_iff.mpr fun s => by
       have h := D.weylElement_conj_torusPoints i A (D.simpleReflectionTorusParameter i A s)
       rw [simpleReflectionTorusParameter_simpleReflectionTorusParameter] at h
       rw [torusPointMap_simpleReflectionCharacterMap, ← h]
-      group
-    have h := ih.map_apply (torusPointMap (D.simpleReflectionCharacterMap i) s)
-    rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, torusPointMap_mul,
-      MonoidHom.comp_apply, ← h, ← hi]
+      simp [mul_assoc]
+    rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons]
+    convert ih.comp hi using 1
+    ext1 g
     simp [mul_assoc]
 
 end TauCeti.DynkinType.ChevalleyDatum

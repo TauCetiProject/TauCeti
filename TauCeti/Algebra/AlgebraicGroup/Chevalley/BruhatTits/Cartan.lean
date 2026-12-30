@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Dominant
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Minor
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
@@ -27,11 +28,13 @@ Completeness of `O` and finiteness of the residue field are not needed.
 The proof uses the leading weight-block minors `Δ_a`, the regular functions on `𝒢` that are units
 exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`.
 
-* *Existence.* Write `F = ∏ Δ_a`. The values of `F` on the double coset `𝒢(O) g 𝒢(O)` have bounded
-  denominators, and by the Iwasawa decomposition they are not all zero. Take a point where `F` has
-  the least valuation. It lies in the big cell, so it is a product `v t u`. By minimality and the
-  two Iwasawa decompositions, for `U` and `U⁻`, the factors `v` and `u` are integral. So `t` lies in
-  the double coset, and minimality for the simple reflections makes `t⁻¹` dominant up to a unit.
+* *Existence.* Let `F` be the product of the minors `Δ_a`, each taken once for every weight vector
+  whose weight has number `a` (`Matrix.leadingBlockMinorProduct`). The values of `F` on the double
+  coset `𝒢(O) g 𝒢(O)` have bounded denominators, and by the Iwasawa decomposition they are not all
+  zero. Take a point where `F` has the least valuation. It lies in the big cell, so it is a product
+  `v t u`. By minimality and the two Iwasawa decompositions, for `U` and `U⁻`, the factors `v` and
+  `u` are integral. So `t` lies in the double coset, and minimality for the simple reflections makes
+  `t⁻¹` dominant up to a unit.
 * *Uniqueness.* Suppose `π^l' = k π^l k'`. Localize, so that `O` is local. A Weyl
   translate of the big cell of `𝒢(O)` contains `k'⁻¹`, and comparing the values of `Δ_a` gives
   `⟨l, μ_a⟩ ≤ ⟨l', w μ_a⟩ ≤ ⟨l', μ_a⟩` for a Weyl-group element `w`. By symmetry
@@ -70,63 +73,57 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 /-! ### The product of the leading weight-block minors -/
 
+/-- The product of the leading weight-block minors of a point, one for each basis vector. -/
+local notation "Δ(" g ")" => Matrix.leadingBlockMinorProduct
+  (orderedWeightBlock (DynkinType.weightDegree t ht) (ChevalleyDatum.weight D))
+  (Units.val (Subtype.val g))
+
 section MinorProd
 
 variable {A : Type v} [CommRing A]
 
-/-- The product of all leading weight-block minors. -/
-private noncomputable def minorProd (g : D.points A) : A := ∏ a, D.leadingBlockMinor a g
-
-/-- The weight of the product of all leading weight-block minors, as a character of the torus. -/
+/-- The weight of the product of the leading weight-block minors, as a character of the torus. -/
 private noncomputable def minorChar (s : Fin t.rank → Aˣ) : Aˣ :=
-  ∏ a, torusCharacter s (D.weightLatticeBasis.repr (D.leadingBlockWeight a))
+  ∏ j, torusCharacter s (D.weightLatticeBasis.repr
+    (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j)))
 
 private theorem minorChar_inv (s : Fin t.rank → Aˣ) : D.minorChar s⁻¹ = (D.minorChar s)⁻¹ := by
   simp [minorChar, torusCharacter_inv]
 
-private theorem isUnit_minorProd_iff {g : D.points A} :
-    IsUnit (D.minorProd g) ↔ g ∈ Set.range (D.bigCellMul A) := by
-  rw [minorProd, IsUnit.prod_univ_iff, mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor]
-
-private theorem minorProd_one : D.minorProd (1 : D.points A) = 1 :=
-  Finset.prod_eq_one fun a _ ↦ D.leadingBlockMinor_one a
-
 private theorem minorProd_negativePoints_mul {v : D.points A} (hv : v ∈ D.negativePoints A)
-    (g : D.points A) : D.minorProd (v * g) = D.minorProd g :=
-  Finset.prod_congr rfl fun a _ ↦ D.leadingBlockMinor_mul_of_mem_negativePoints a hv g
+    (g : D.points A) : Δ(v * g) = Δ(g) := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor,
+    D.leadingBlockMinor_mul_of_mem_negativePoints _ hv]
 
 private theorem minorProd_mul_positivePoints (g : D.points A) {u : D.points A}
-    (hu : u ∈ D.positivePoints A) : D.minorProd (g * u) = D.minorProd g :=
-  Finset.prod_congr rfl fun a _ ↦ D.leadingBlockMinor_mul_of_mem_positivePoints a g hu
+    (hu : u ∈ D.positivePoints A) : Δ(g * u) = Δ(g) := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor,
+    D.leadingBlockMinor_mul_of_mem_positivePoints _ _ hu]
 
 private theorem minorProd_torusPoints_mul (s : Fin t.rank → Aˣ) (g : D.points A) :
-    D.minorProd (D.torusPoints A s * g) = D.minorChar s * D.minorProd g := by
-  rw [minorProd, minorProd, minorChar, Units.coe_prod, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun a _ ↦ D.leadingBlockMinor_torusPoints_mul a s g
+    Δ(D.torusPoints A s * g) = D.minorChar s * Δ(g) := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor, minorChar,
+    leadingBlockMinor_torusPoints_mul, Units.coe_prod, Finset.prod_mul_distrib]
 
 private theorem minorProd_mul_torusPoints (g : D.points A) (s : Fin t.rank → Aˣ) :
-    D.minorProd (g * D.torusPoints A s) = D.minorProd g * D.minorChar s := by
-  rw [minorProd, minorProd, minorChar, Units.coe_prod, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun a _ ↦ D.leadingBlockMinor_mul_torusPoints a g s
+    Δ(g * D.torusPoints A s) = Δ(g) * D.minorChar s := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor, minorChar,
+    leadingBlockMinor_mul_torusPoints, Units.coe_prod, Finset.prod_mul_distrib]
 
 private theorem minorProd_torusPoints (s : Fin t.rank → Aˣ) :
-    D.minorProd (D.torusPoints A s) = D.minorChar s := by
-  rw [minorProd, minorChar, Units.coe_prod]
-  exact Finset.prod_congr rfl fun a _ ↦ D.leadingBlockMinor_torusPoints a s
+    Δ(D.torusPoints A s) = D.minorChar s := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor, minorChar,
+    leadingBlockMinor_torusPoints, Units.coe_prod]
 
 private theorem minorProd_of_mem_negativePoints {v : D.points A} (hv : v ∈ D.negativePoints A) :
-    D.minorProd v = 1 := by
-  rw [← mul_one v, D.minorProd_negativePoints_mul hv, minorProd_one]
+    Δ(v) = 1 := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor,
+    D.leadingBlockMinor_of_mem_negativePoints _ hv, Finset.prod_const_one]
 
 private theorem minorProd_of_mem_positivePoints {u : D.points A} (hu : u ∈ D.positivePoints A) :
-    D.minorProd u = 1 := by
-  rw [← one_mul u, D.minorProd_mul_positivePoints _ hu, minorProd_one]
-
-private theorem minorProd_map {B : Type w} [CommRing B] (f : A →+* B) (g : D.points A) :
-    D.minorProd ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
-      f (D.minorProd g) := by
-  rw [minorProd, minorProd, map_prod]
-  exact Finset.prod_congr rfl fun a _ ↦ D.leadingBlockMinor_map a f g
+    Δ(u) = 1 := by
+  simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor,
+    D.leadingBlockMinor_of_mem_positivePoints _ hu, Finset.prod_const_one]
 
 /-- Moving a torus point across a positive point. -/
 private theorem exists_positivePoints_mul_torusPoints_eq {u : D.points A}
@@ -187,7 +184,8 @@ private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.
   have key := congrArg (D.leadingBlockMinor a) hmul
   rw [leadingBlockMinor_torusPoints_mul, leadingBlockMinor_mul_torusPoints, leadingBlockMinor_map,
     leadingBlockMinor_map, torusCharacter_torusPointMap, torusCharacter_zpow,
-    torusCharacter_zpow] at key
+    torusCharacter_zpow, ← dotProduct, ← dotProduct, Units.val_zpow_eq_zpow_val,
+    Units.val_zpow_eq_zpow_val] at key
   obtain ⟨u, hu⟩ := D.mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor.mp hw a
   refine le_trans ?_
     (D.dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters hl'
@@ -200,10 +198,12 @@ private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.
     refine ⟨D.leadingBlockMinor a (n⁻¹ * k) * ↑u⁻¹, ?_⟩
     have hu' : f u * f ↑u⁻¹ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
     rw [← hu] at key
-    push_cast at key
-    rw [RingHom.algebraMap_toAlgebra, ← hπ, zpow_sub₀ π.ne_zero, eq_div_iff (by simp), map_mul]
-    simp only [dotProduct]
-    linear_combination -f ↑u⁻¹ * key + (π : K) ^ (∑ i, l' i * _) * hu'
+    set m := l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a)
+    set m' := l' ⬝ᵥ (w.map D.simpleReflectionCharacterMap).prod
+      (D.weightLatticeBasis.repr (D.leadingBlockWeight a))
+    rw [RingHom.algebraMap_toAlgebra, ← hπ, zpow_sub₀ π.ne_zero,
+      eq_div_iff (zpow_ne_zero _ π.ne_zero), map_mul]
+    linear_combination -f ↑u⁻¹ * key + (π : K) ^ m' * hu'
   · simpa only [weightLatticeEmbedding_repr, t.coroot'_simpleIndex_apply ht] using
       D.coroot'_leadingBlockWeight_nonneg a (simpleIndex_mem_posRoots i)
 
@@ -260,13 +260,15 @@ private theorem mem_range_of_map_eq_mul {k : D.points O} {v u : D.points K}
     (hk : φ k = v * D.torusPoints K s * u) {c : O}
     (hc : algebraMap O K c = ((D.minorChar s)⁻¹ : Kˣ)) :
     v ∈ (φ).range ∧ u ∈ (φ).range := by
-  have hF : D.minorProd (φ k) = D.minorChar s := by
+  have hF : Δ(φ k) = D.minorChar s := by
     rw [hk, D.minorProd_mul_positivePoints _ hu, D.minorProd_negativePoints_mul hv,
       minorProd_torusPoints]
-  have hunit : IsUnit (D.minorProd k) := .of_mul_eq_one c (IsFractionRing.injective O K (by
-    rw [map_mul, ← minorProd_map, hF, hc, Units.mul_inv, map_one]))
-  obtain ⟨v₀, hv₀, r, u₀, hu₀, rfl⟩ :=
-    D.mem_range_bigCellMul_iff.mp (D.isUnit_minorProd_iff.mp hunit)
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
+    Matrix.leadingBlockMinorProduct_map] at hF
+  have hunit : IsUnit Δ(k) := .of_mul_eq_one c (IsFractionRing.injective O K (by
+    rw [map_mul, hF, hc, Units.mul_inv, map_one]))
+  obtain ⟨v₀, hv₀, r, u₀, hu₀, rfl⟩ := D.mem_range_bigCellMul_iff.mp
+    (D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.mpr hunit)
   rw [map_mul, map_mul, map_torusPoints] at hk
   obtain ⟨rfl, -, rfl⟩ := D.eq_of_negativePoints_mul_torusPoints_mul_positivePoints_eq
     (D.map_negativePoints_le _ ⟨v₀, hv₀, rfl⟩) hv (D.map_positivePoints_le _ ⟨u₀, hu₀, rfl⟩) hu hk
@@ -275,43 +277,46 @@ private theorem mem_range_of_map_eq_mul {k : D.points O} {v u : D.points K}
 /-- The values of the product of the minors on `𝒢(O) g 𝒢(O)` have a common denominator. -/
 private theorem exists_forall_algebraMap_eq_mul_minorProd (g : D.points K) :
     ∃ b : O, b ≠ 0 ∧ ∀ k k' : D.points O, ∃ c : O,
-      algebraMap O K c = algebraMap O K b * D.minorProd (φ k * g * φ k') := by
+      algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k') := by
   obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors O)
     fun p : Fin D.dim × Fin D.dim ↦ g.val.val p.1 p.2
   choose M hM using hb
   let N : Matrix (Fin D.dim) (Fin D.dim) O := .of fun i j ↦ M (i, j)
   have hN : N.map (algebraMap O K) = algebraMap O K b • g.val.val :=
     Matrix.ext fun i j ↦ (hM (i, j)).trans (Algebra.smul_def _ _)
-  let q (a : Fin (Nat.card (Set.range D.weight))) (j : Fin D.dim) : Prop :=
-    orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a
-  refine ⟨∏ a, (b : O) ^ Fintype.card {j // q a j},
-    Finset.prod_ne_zero_iff.mpr fun a _ ↦ pow_ne_zero _ (nonZeroDivisors.coe_ne_zero b),
-    fun k k' ↦ ⟨∏ a, (((k.val.val * N * k'.val.val).toBlock (q a) (q a))).det, ?_⟩⟩
-  have hφ (k : D.points O) : (φ k).val.val = k.val.val.map (algebraMap O K) :=
-    Matrix.ext fun i j ↦ (D.pointsPresentation O).coe_map_apply (D.pointsPresentation K) _ k i j
+  let q (j i : Fin D.dim) : Prop := orderedWeightBlock (t.weightDegree ht) D.weight i ≤
+    orderedWeightBlock (t.weightDegree ht) D.weight j
+  refine ⟨∏ j, (b : O) ^ Fintype.card {i // q j i},
+    Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (nonZeroDivisors.coe_ne_zero b),
+    fun k k' ↦ ⟨Matrix.leadingBlockMinorProduct (orderedWeightBlock (t.weightDegree ht) D.weight)
+      (k.val.val * N * k'.val.val), ?_⟩⟩
+  have hφ (k : D.points O) : (φ k).val.val = k.val.val.map (algebraMap O K) := by
+    rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply]
   have h : (k.val.val * N * k'.val.val).map (algebraMap O K) =
       algebraMap O K b • (φ k * g * φ k').val.val := by
     simp only [Matrix.map_mul, hN, Subgroup.coe_mul, Units.val_mul, hφ, Matrix.mul_smul,
       Matrix.smul_mul]
-  rw [map_prod, map_prod, minorProd, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun a _ ↦ ?_
-  rw [leadingBlockMinor_def, RingHom.map_det, RingHom.mapMatrix_apply, map_pow, ← Matrix.det_smul]
-  exact congrArg Matrix.det (Matrix.ext fun i j ↦ congrFun₂ h i j)
+  rw [← Matrix.leadingBlockMinorProduct_map, h, Matrix.leadingBlockMinorProduct_def,
+    Matrix.leadingBlockMinorProduct_def, map_prod, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [map_pow, ← Matrix.det_smul]
+  exact congrArg Matrix.det (Matrix.ext fun _ _ ↦ by
+    simp only [Matrix.toBlock_apply, Matrix.smul_apply])
 
 /-- In every double coset of `𝒢(O)` in `𝒢(K)` the product of the minors takes a nonzero value that
 divides all its other values. -/
 private theorem exists_minorProd_ne_zero_forall_dvd (g : D.points K) :
-    ∃ k k' : D.points O, D.minorProd (φ k * g * φ k') ≠ 0 ∧
-      ∀ e e' : D.points O, ∃ c : O, D.minorProd (φ e * (φ k * g * φ k') * φ e') =
-        algebraMap O K c * D.minorProd (φ k * g * φ k') := by
+    ∃ k k' : D.points O, Δ(φ k * g * φ k') ≠ 0 ∧
+      ∀ e e' : D.points O, ∃ c : O, Δ(φ e * (φ k * g * φ k') * φ e') =
+        algebraMap O K c * Δ(φ k * g * φ k') := by
   obtain ⟨b, hb, hint⟩ := D.exists_forall_algebraMap_eq_mul_minorProd (O := O) g
   have hb' : algebraMap O K b ≠ 0 := by simpa using hb
   -- Take a value of least valuation.
   obtain ⟨c, ⟨k, k', hc⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun c : O ↦
-    ∃ k k' : D.points O, algebraMap O K c = algebraMap O K b * D.minorProd (φ k * g * φ k'))
+    ∃ k k' : D.points O, algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k'))
     (IsDiscreteValuationRing.addVal O) ((hint 1 1).imp fun c hc ↦ ⟨1, 1, hc⟩)
-  have hmul (e e' : D.points O) : ∃ d : O, D.minorProd (φ e * g * φ e') =
-        algebraMap O K d * D.minorProd (φ k * g * φ k') := by
+  have hmul (e e' : D.points O) : ∃ d : O, Δ(φ e * g * φ e') =
+        algebraMap O K d * Δ(φ k * g * φ k') := by
     obtain ⟨c', hc'⟩ := hint e e'
     obtain ⟨d, rfl⟩ := IsDiscreteValuationRing.addVal_le_iff_dvd.mp
       ((le_total _ _).elim id (hmin ⟨e, e', hc'⟩))
@@ -331,7 +336,7 @@ on the double coset. Then `v` is integral, by the Iwasawa decomposition of `v⁻
 private theorem negativePoints_mem_range_of_forall_dvd {v u : D.points K} {s : Fin t.rank → Kˣ}
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K)
     (hdvd : ∀ e e' : D.points O, ∃ c : O,
-      D.minorProd (φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
+      Δ(φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
     v ∈ (φ).range := by
   obtain ⟨b, hb, e, -, h⟩ := D.exists_mem_borelSubgroup_mul_map_eq O v⁻¹
   obtain ⟨u₁, hu₁, s₁, rfl⟩ := (D.mem_borelSubgroup_iff K).mp hb
@@ -357,7 +362,7 @@ on the double coset. Then `u` is integral, by the opposite Iwasawa decomposition
 private theorem positivePoints_mem_range_of_forall_dvd {v u : D.points K} {s : Fin t.rank → Kˣ}
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K)
     (hdvd : ∀ e e' : D.points O, ∃ c : O,
-      D.minorProd (φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
+      Δ(φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
     u ∈ (φ).range := by
   obtain ⟨v₁, hv₁, s₁, e, -, h⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O u
   obtain ⟨c, hc⟩ := hdvd 1 e⁻¹
@@ -380,11 +385,11 @@ divides all its other values on the double coset. -/
 private theorem exists_eq_map_mul_torusPoints_mul_map_forall_dvd (g : D.points K) :
     ∃ s : Fin t.rank → Kˣ, (∃ k k' : D.points O, g = φ k * D.torusPoints K s * φ k') ∧
       ∀ e e' : D.points O, ∃ c : O,
-        D.minorProd (φ e * D.torusPoints K s * φ e') = algebraMap O K c * D.minorChar s := by
+        Δ(φ e * D.torusPoints K s * φ e') = algebraMap O K c * D.minorChar s := by
   obtain ⟨k, k', hne, hdvd⟩ := D.exists_minorProd_ne_zero_forall_dvd (O := O) g
-  obtain ⟨v, hv, s, u, hu, hvu⟩ :=
-    D.mem_range_bigCellMul_iff.mp (D.isUnit_minorProd_iff.mp hne.isUnit)
-  have hF : D.minorProd (v * D.torusPoints K s * u) = D.minorChar s := by
+  obtain ⟨v, hv, s, u, hu, hvu⟩ := D.mem_range_bigCellMul_iff.mp
+    (D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.mpr hne.isUnit)
+  have hF : Δ(v * D.torusPoints K s * u) = D.minorChar s := by
     rw [D.minorProd_mul_positivePoints _ hu, D.minorProd_negativePoints_mul hv,
       minorProd_torusPoints]
   rw [← hvu, hF] at hdvd
@@ -402,24 +407,27 @@ omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
 negative power of every simple root is integral at this torus point. -/
 private theorem exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin t.rank → Kˣ}
     (hdvd : ∀ e e' : D.points O, ∃ c : O,
-      D.minorProd (φ e * D.torusPoints K s * φ e') = algebraMap O K c * D.minorChar s)
+      Δ(φ e * D.torusPoints K s * φ e') = algebraMap O K c * D.minorChar s)
     (i : Fin t.rank) : ∃ n : ℤ, 0 < n ∧ ∃ c : O, algebraMap O K c =
       (torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^ (-n) : Kˣ) := by
   have hchar : D.minorChar (D.simpleReflectionTorusParameter i K s) = D.minorChar s /
       torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^
-        ∑ a, (D.leadingBlockWeight a : Fin t.rank → ℤ) i := by
+        ∑ j, (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j) :
+          Fin t.rank → ℤ) i := by
     simp only [minorChar, torusCharacter_simpleReflectionTorusParameter, Finset.prod_div_distrib,
       Finset.prod_zpow_eq_zpow_sum]
   obtain ⟨c, hc⟩ := hdvd (D.weylElement (t.simpleIndex ht i) O 1)
     (D.weylElement (t.simpleIndex ht i) O 1)⁻¹
   rw [map_inv, D.pointsPresentation_map_weylElement, map_one, weylElement_conj_torusPoints,
     minorProd_torusPoints, hchar] at hc
-  refine ⟨∑ a, (D.leadingBlockWeight a : Fin t.rank → ℤ) i, ?_, c, ?_⟩
+  refine ⟨∑ j, (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j) :
+    Fin t.rank → ℤ) i, ?_, c, ?_⟩
   · -- All `μ_a` are nonnegative on the simple coroot, and one of them is positive.
     simp only [← t.coroot'_simpleIndex_apply ht i]
     obtain ⟨a, ha⟩ := D.exists_coroot'_leadingBlockWeight_pos (simpleIndex_mem_posRoots i)
-    exact Finset.sum_pos' (fun a _ ↦ D.coroot'_leadingBlockWeight_nonneg a
-      (simpleIndex_mem_posRoots i)) ⟨a, Finset.mem_univ a, ha⟩
+    obtain ⟨j, rfl⟩ := orderedWeightBlock_surjective (t.weightDegree ht) D.weight a
+    exact Finset.sum_pos' (fun j _ ↦ D.coroot'_leadingBlockWeight_nonneg _
+      (simpleIndex_mem_posRoots i)) ⟨j, Finset.mem_univ j, ha⟩
   · refine (mul_right_cancel₀ (D.minorChar s).ne_zero ?_).symm
     simp [← hc, div_eq_mul_inv, mul_comm]
 
@@ -444,14 +452,20 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
     have h : 0 ≤ (l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)) * -n := by
       rw [← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp.ne_zero hp.not_isUnit,
         Submodule.mem_one]
-      -- Cancel the unit part of the character.
-      lift n to ℕ using hn.le
-      have hr0 := ((torusCharacter r (D.coordinateRoot (t.simpleIndex ht i))).isUnit.map
-        (algebraMap O K)).ne_zero
-      refine ⟨c * (torusCharacter r (D.coordinateRoot (t.simpleIndex ht i)) : O) ^ n, ?_⟩
-      rw [map_mul, map_pow, hc, torusCharacter_mul, torusCharacter_zpow, ← map_torusCharacter, ← hπ]
-      simp [dotProduct, zpow_mul, mul_pow]
-      field_simp
+      -- Cancel the unit part `u` of the character.
+      set m := l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)
+      let u := torusCharacter r (D.coordinateRoot (t.simpleIndex ht i))
+      let U : Kˣ := Units.map (algebraMap O K : O →* K) u
+      have hχ : torusCharacter
+          ((fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K : O →* K) (r i))
+          (D.coordinateRoot (t.simpleIndex ht i)) = π ^ m * U := by
+        rw [torusCharacter_mul, torusCharacter_zpow, ← map_torusCharacter, ← dotProduct]
+      have hU : algebraMap O K ↑(u ^ n) = (U ^ n : Kˣ) := by
+        rw [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+      have hcancel : (π ^ m * U) ^ (-n) * U ^ n = π ^ (m * -n) := by
+        rw [mul_zpow, zpow_mul, mul_assoc, ← zpow_add, neg_add_cancel, zpow_zero, mul_one]
+      refine ⟨c * ↑(u ^ n), ?_⟩
+      rw [map_mul, hc, hχ, hU, ← hπ, ← Units.val_mul, hcancel, Units.val_zpow_eq_zpow_val]
     rw [neg_dotProduct]
     nlinarith
   · have hT : D.torusPoints K (fun i ↦ π ^ (-l) i) * φ (D.torusPoints O r⁻¹) =
@@ -503,6 +517,8 @@ noncomputable def dominantCocharactersEquivDoubleCosetQuotient {p : O} (hp : Irr
     rw [DoubleCoset.mem_doubleCoset]
     exact (DoubleCoset.eq (H := (φ).range) (K := (φ).range)).symm
 
+-- Not a `simp` lemma: the left-hand side is not in simp normal form, since `MonoidHom.coe_range`
+-- rewrites the subgroups in its type.
 /-- The bijection of the Cartan decomposition sends `l` to the double coset of `π^l`. -/
 theorem dominantCocharactersEquivDoubleCosetQuotient_apply {p : O} (hp : Irreducible p)
     {π : Kˣ} (hπ : (π : K) = algebraMap O K p) (l : D.dominantCocharacters) :

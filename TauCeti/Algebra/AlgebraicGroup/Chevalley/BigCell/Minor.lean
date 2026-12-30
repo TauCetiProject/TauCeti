@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Blocks
+public import TauCeti.LinearAlgebra.Matrix.LDU.Coordinates
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Gauss
@@ -83,6 +84,15 @@ theorem leadingBlockMinor_def (g : D.points A) :
         (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det :=
   (rfl)
 
+/-- The product `Matrix.leadingBlockMinorProduct` of the leading block minors, for the numbering of
+the weights by decreasing height, is the product of the functions `Δ_a`. Each `Δ_a` occurs once for
+every basis vector whose weight has number `a`. -/
+theorem leadingBlockMinorProduct_eq_prod_leadingBlockMinor (g : D.points A) :
+    Matrix.leadingBlockMinorProduct (orderedWeightBlock (t.weightDegree ht) D.weight)
+        ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A) =
+      ∏ j, D.leadingBlockMinor (orderedWeightBlock (t.weightDegree ht) D.weight j) g := by
+  simp only [Matrix.leadingBlockMinorProduct_def, leadingBlockMinor_def]
+
 /-- The leading weight-block minors commute with ring homomorphisms. -/
 @[simp]
 theorem leadingBlockMinor_map {B : Type w} [CommRing B] (f : A →+* B) (g : D.points A) :
@@ -113,25 +123,23 @@ private theorem leadingBlockMinor_mul_mul {l g r : D.points A}
   simp only [leadingBlockMinor_def, Subgroup.coe_mul, Units.val_mul]
   exact Matrix.det_toSquareBlockProp_mul_mul hl hr fun _ _ hji hi ↦ hji.trans hi
 
-@[simp]
-theorem leadingBlockMinor_one : D.leadingBlockMinor a (1 : D.points A) = 1 := by
-  rw [leadingBlockMinor_def, Subgroup.coe_one, Units.val_one, Matrix.toBlock_one_self,
-    Matrix.det_one]
-
 /-- The leading weight-block minors are `1` on the negative unipotent subgroup. -/
-private theorem leadingBlockMinor_of_mem_negativePoints {v : D.points A}
+@[simp]
+theorem leadingBlockMinor_of_mem_negativePoints {v : D.points A}
     (hv : v ∈ D.negativePoints A) : D.leadingBlockMinor a v = 1 := by
   rw [leadingBlockMinor_def]
   exact ((D.blockUnitriangular_toDual_of_mem_negativePoints A hv).toSquareBlockProp _).det_eq_one
 
 /-- The leading weight-block minors are `1` on the positive unipotent subgroup. -/
-private theorem leadingBlockMinor_of_mem_positivePoints {u : D.points A}
+@[simp]
+theorem leadingBlockMinor_of_mem_positivePoints {u : D.points A}
     (hu : u ∈ D.positivePoints A) : D.leadingBlockMinor a u = 1 := by
   rw [leadingBlockMinor_def]
   exact ((D.blockUnitriangular_of_mem_positivePoints A hu).toSquareBlockProp _).det_eq_one
 
 /-- The leading weight-block minors are invariant under the negative unipotent subgroup on the
 left. -/
+@[simp]
 theorem leadingBlockMinor_mul_of_mem_negativePoints {v : D.points A}
     (hv : v ∈ D.negativePoints A) (g : D.points A) :
     D.leadingBlockMinor a (v * g) = D.leadingBlockMinor a g := by
@@ -142,6 +150,7 @@ theorem leadingBlockMinor_mul_of_mem_negativePoints {v : D.points A}
 
 /-- The leading weight-block minors are invariant under the positive unipotent subgroup on the
 right. -/
+@[simp]
 theorem leadingBlockMinor_mul_of_mem_positivePoints (g : D.points A) {u : D.points A}
     (hu : u ∈ D.positivePoints A) :
     D.leadingBlockMinor a (g * u) = D.leadingBlockMinor a g := by

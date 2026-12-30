@@ -145,6 +145,7 @@ theorem map_list_prod_simpleWeylLift (A : Type v) [CommRing A]
 
 /-- Scalar extension along a ring homomorphism preserves words in the pinned simple Weyl
 representatives. -/
+@[simp]
 theorem map_list_prod_weylElement {A : Type*} {B : Type*} [CommRing A] [CommRing B]
     (f : A →+* B) (l : List (Fin t.rank)) :
     (D.pointsPresentation A).map (D.pointsPresentation B) f
