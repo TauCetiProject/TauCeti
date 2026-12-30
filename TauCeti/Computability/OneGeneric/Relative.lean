@@ -47,7 +47,7 @@ computable from `Z′` produces a `Σ⁰₁(Z)`-avoiding set `G ⊕ Z` strictly 
 
 * `Set.isOneGenericRelative_def`, `Set.isOneGenericRelative_empty_iff`: unfolding and
   specialization to `Set.IsOneGeneric` at `Z = ∅`.
-* `Set.IsOneGenericRelative.antimono_oracle`, `Set.IsOneGenericRelative.isOneGeneric`:
+* `Set.IsOneGenericRelative.anti_oracle`, `Set.IsOneGenericRelative.isOneGeneric`:
   oracle-weakening along Turing reducibility and implication to ordinary `1`-genericity.
 * `Set.exists_isOneGenericRelative_turingReducible_of_prefix`: an oracle `g` computing `Z′` and a
   sequence of extension steps `ext n` computes a `Z`-relative `1`-generic set `G` extending
@@ -98,7 +98,7 @@ theorem isOneGenericRelative_empty_iff {G : Set ℕ} :
 
 /-- Relative `1`-genericity is antitone in the oracle under Turing reducibility: if `A ≤ᵀ B`
 and `G` is `1`-generic relative to `B`, then `G` is `1`-generic relative to `A`. -/
-theorem IsOneGenericRelative.antimono_oracle {G A B : Set ℕ}
+theorem IsOneGenericRelative.anti_oracle {G A B : Set ℕ}
     (hG : G.IsOneGenericRelative B) (hAB : TuringReducible A.oracle B.oracle) :
     G.IsOneGenericRelative A :=
   fun _ hW => hG (hW.mono_oracle hAB)
@@ -106,7 +106,7 @@ theorem IsOneGenericRelative.antimono_oracle {G A B : Set ℕ}
 /-- Every set `1`-generic relative to any oracle `Z` is `1`-generic. -/
 theorem IsOneGenericRelative.isOneGeneric {G Z : Set ℕ} (hG : G.IsOneGenericRelative Z) :
     G.IsOneGeneric :=
-  isOneGenericRelative_empty_iff.1 (hG.antimono_oracle (Set.empty_turingReducible Z.oracle))
+  isOneGenericRelative_empty_iff.1 (hG.anti_oracle (Set.empty_turingReducible Z.oracle))
 
 /-! ### Finite-extension construction -/
 

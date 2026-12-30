@@ -16,7 +16,6 @@ import TauCeti.Computability.OneGeneric.Existence
 import TauCeti.Computability.OneGeneric.Jump
 import TauCeti.Computability.OneGeneric.Relative
 import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.RE
 import TauCeti.Data.List.Range
 
 /-!
@@ -32,14 +31,15 @@ so it suffices to code a set of degree `d` into `G` so that `G ⊕ ∅′` recov
 
 **Shoenfield's theorem** characterizes the jumps of the degrees *below* `0′`: a degree `d ≥ 0′` is
 the jump of a degree `b ≤ 0′` if and only if `d` contains a `Σ⁰₂` set (equivalently, a set c.e. in
-`∅′`). Relativized to any oracle `Z`, every degree `d ≥ Z′` containing a `Σ⁰₂(Z)` set is the jump
-of a degree `b ≤ Z′`. The construction runs computably in `Z′` along a monotone `Z′`-computable
-enumeration `J_s` of `J`: column `i` of `B` follows `i ∈ J_s` on the coordinates added past the
-settling time of the earlier requirements, while each stage tries to force the least unsatisfied
-jump condition `e ∈ B′` using an extension that respects the columns below `e`. Because `J_s` is
-monotone, `J` computes a settling time for each initial segment of `J_s`, which lets `J` decide
-`B′`; conversely, column `i` of `B` is eventually constant with value `i ∈ J`, so the Limit Lemma
-recovers `J` from `B′`.
+`∅′`). Relativized to any oracle `Z`, every degree `d ≥ (of Z)′` containing a `Σ⁰₂(Z)` set is the
+jump of a degree `b` in `[of Z, (of Z)′]`. The construction builds a set `C ≤ᵀ Z′` computably in
+`Z′` along a monotone `Z′`-computable enumeration `J_s` of `J` and takes `B = C ⊕ Z`: column `i` of
+`C` follows `i ∈ J_s` on the coordinates added past the settling time of the earlier requirements,
+while each stage uses a `Z`-relative search to force the least unsatisfied jump condition
+`e ∈ (C ⊕ Z)′` with a column-respecting extension `τ` on which `Φ_e^{Z.joinBits τ}(e)` halts.
+Because `J_s` is monotone, `J` computes a settling time for each initial segment of `J_s`, which
+lets `J` decide `B′`; conversely, column `i` of `C` is eventually constant with value `i ∈ J`, so
+the Limit Lemma recovers `J` from `C′` and hence from `B′`.
 
 Both hypotheses of Shoenfield's theorem are sharp. Every jump lies above `0′`
 (`TauCeti.SetDegree.zeroJump_le_jump`), so `0 = of ∅` is `Σ⁰₂` yet not a jump. Moreover, `Σ⁰₂`
@@ -56,11 +56,13 @@ outside `jump '' Set.Iic zeroJump`.
   degree `b` with `b ⊔ 0′ = d`.
 * `TauCeti.SetDegree.range_jump`: the range of the jump is the cone above `0′`.
 * `Set.exists_turingReducible_jump_jump_turingEquivalent`: relativized Shoenfield jump inversion
-  for sets (specializing at `Z = ∅` to the unrelativized statement).
-* `TauCeti.SetDegree.exists_le_jump_jump_eq`,
+  for sets (`Z ≤ᵀ B ≤ᵀ Z′` and `B′ ≡ᵀ J`, specializing at `Z = ∅` to the unrelativized statement).
+* `TauCeti.SetDegree.exists_mem_Icc_jump_eq`,
   `TauCeti.SetDegree.exists_le_zeroJump_jump_eq`,
-  `TauCeti.SetDegree.image_jump_Iic_zeroJump`: Shoenfield jump inversion for set degrees and the
-  characterization of `jump '' Set.Iic zeroJump`.
+  `TauCeti.SetDegree.image_jump_Icc`,
+  `TauCeti.SetDegree.image_jump_Iic_zeroJump`: relativized and unrelativized Shoenfield jump
+  inversion for set degrees and the characterizations of `jump '' Set.Icc (of Z) (jump (of Z))`
+  and `jump '' Set.Iic zeroJump`.
 * `TauCeti.SetDegree.exists_isDelta_three_notMem_image_jump_Iic_zeroJump`: a `Δ⁰₃` degree between
   `0′` and `0′′` outside `jump '' Set.Iic zeroJump`.
 
@@ -183,71 +185,88 @@ private theorem Respects.concat_decide (σ : List Bool) (F k : ℕ) :
   subst hz
   simp
 
-/-- Relation selecting a column-respecting extension `τ` on which `e` converges at `e` in some
-fuel. -/
-private theorem rePred_extRel :
-    REPred fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
-      Respects p.1.1.2 p.1.2 p.1.1.1 p.2 ∧
-        ∃ fuel, (Code.evaln (Code.bitAnswers p.2) fuel
+/-- Relation selecting a column-respecting extension `τ` on which `e` converges at `e` against
+`Z.joinBits τ` in some fuel. -/
+private theorem isSigma_one_extRel (Z : Set ℕ) :
+    TauCeti.ArithmeticalHierarchy.IsSigma Z 1
+      fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
+        Respects p.1.1.2 p.1.2 p.1.1.1 p.2 ∧
+          ∃ fuel, (Code.evaln (Code.bitAnswers (Z.joinBits p.2)) fuel
+            (ofNat Code p.1.1.1) p.1.1.1).isSome := by
+  have hresp : TauCeti.ArithmeticalHierarchy.IsSigma Z 1
+      fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
+        Respects p.1.1.2 p.1.2 p.1.1.1 p.2 :=
+    ((TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2
+      primrecPred_respects.computablePred).of_empty).one_of_zero
+  have harg : ComputableIn {Z.oracle}
+      fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
+        (ofNat Code p.1.1.1, p.1.1.1, Z.joinBits p.2) :=
+    ((Primrec.ofNat Code).comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))).computableIn.pair
+      ((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).computableIn.pair
+        (Z.computableIn_joinBits.comp ComputableIn.snd))
+  have hhalt : TauCeti.ArithmeticalHierarchy.IsSigma Z 1
+      fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
+        ∃ fuel, (Code.evaln (Code.bitAnswers (Z.joinBits p.2)) fuel
           (ofNat Code p.1.1.1) p.1.1.1).isSome :=
-  REPred.and primrecPred_respects.computablePred.to_re <|
-    Code.rePred_exists_isSome_evaln_bitAnswers.comp <|
-      (((Primrec.ofNat Code).comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))).pair <|
-        (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair Primrec.snd).to_comp
+    ((TauCeti.ArithmeticalHierarchy.isSigma_one_empty_iff_rePred.2
+      Code.rePred_exists_isSome_evaln_bitAnswers).of_empty).preimage harg
+  exact hresp.and hhalt
 
-private noncomputable def findExt (e : ℕ) (σ : List Bool) (F : ℕ) : Part (List Bool) :=
-  rePred_extRel.exists_partrec_choice.choose ((e, σ), F)
+private noncomputable def findExt (Z : Set ℕ) (e : ℕ) (σ : List Bool) (F : ℕ) :
+    Part (List Bool) :=
+  (isSigma_one_extRel Z).exists_recursiveIn_choice.choose ((e, σ), F)
 
 open Classical in
-private noncomputable def tryForce (e : ℕ) (σ : List Bool) (F : ℕ) : Option (List Bool) :=
-  (findExt e σ F).toOption
+private noncomputable def tryForce (Z : Set ℕ) (e : ℕ) (σ : List Bool) (F : ℕ) :
+    Option (List Bool) :=
+  (findExt Z e σ F).toOption
 
-private theorem partrec_findExt :
-    Partrec fun q : (ℕ × List Bool) × ℕ => findExt q.1.1 q.1.2 q.2 :=
-  rePred_extRel.exists_partrec_choice.choose_spec.1
+private theorem recursiveIn_findExt (Z : Set ℕ) :
+    RecursiveIn {Z.oracle} fun q : (ℕ × List Bool) × ℕ => findExt Z q.1.1 q.1.2 q.2 :=
+  (isSigma_one_extRel Z).exists_recursiveIn_choice.choose_spec.1
 
 private theorem computableIn_tryForce (Z : Set ℕ) :
-    ComputableIn {Z.jump.oracle} fun q : (ℕ × List Bool) × ℕ => tryForce q.1.1 q.1.2 q.2 := by
+    ComputableIn {Z.jump.oracle} fun q : (ℕ × List Bool) × ℕ => tryForce Z q.1.1 q.1.2 q.2 := by
   classical
-  exact partrec_findExt.computableIn_jump_toOption Z
+  exact (recursiveIn_findExt Z).computableIn_jump_toOption
 
-private theorem respects_and_exists_evaln_of_tryForce_eq_some {e : ℕ} {σ τ : List Bool} {F : ℕ}
-    (h : tryForce e σ F = some τ) :
+private theorem respects_and_exists_evaln_of_tryForce_eq_some {Z : Set ℕ} {e : ℕ}
+    {σ τ : List Bool} {F : ℕ} (h : tryForce Z e σ F = some τ) :
     Respects σ F e τ ∧
-      ∃ fuel d, Code.evaln (Code.bitAnswers τ) fuel (ofNat Code e) e = some d := by
+      ∃ fuel d, Code.evaln (Code.bitAnswers (Z.joinBits τ)) fuel (ofNat Code e) e = some d := by
   classical
-  have hτ : τ ∈ findExt e σ F := Part.toOption_eq_some_iff.1 (by simpa [tryForce] using h)
+  have hτ : τ ∈ findExt Z e σ F := Part.toOption_eq_some_iff.1 (by simpa [tryForce] using h)
   obtain ⟨hr, fuel, hs⟩ :=
-    rePred_extRel.exists_partrec_choice.choose_spec.2.2 ((e, σ), F) τ hτ
+    (isSigma_one_extRel Z).exists_recursiveIn_choice.choose_spec.2.2 ((e, σ), F) τ hτ
   obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hs
   exact ⟨hr, fuel, d, hd⟩
 
-private theorem respects_and_mem_jump_of_tryForce_eq_some {e : ℕ} {σ τ : List Bool} {F : ℕ}
-    (h : tryForce e σ F = some τ) :
-    Respects σ F e τ ∧ ∀ B : Set ℕ, B.ExtendsBits τ → e ∈ B.jump := by
+private theorem respects_and_mem_jump_of_tryForce_eq_some {Z : Set ℕ} {e : ℕ}
+    {σ τ : List Bool} {F : ℕ} (h : tryForce Z e σ F = some τ) :
+    Respects σ F e τ ∧ ∀ C : Set ℕ, C.ExtendsBits τ → e ∈ (C.join Z).jump := by
   obtain ⟨hresp, _fuel, d, hd⟩ := respects_and_exists_evaln_of_tryForce_eq_some h
-  exact ⟨hresp, fun B hB => mem_jump.2 <|
-    Part.dom_iff_mem.2 ⟨d.output, Code.mem_eval_oracle_of_evaln_bitAnswers hB hd⟩⟩
+  exact ⟨hresp, fun C hC => mem_jump.2 <|
+    Part.dom_iff_mem.2 ⟨d.output, Code.mem_eval_oracle_of_evaln_bitAnswers hC.join_joinBits hd⟩⟩
 
-private theorem evaln_eq_none_of_tryForce_eq_none {e : ℕ} {σ : List Bool} {F : ℕ}
-    (h : tryForce e σ F = none) {τ : List Bool} (hτ : Respects σ F e τ) (fuel : ℕ) :
-    Code.evaln (Code.bitAnswers τ) fuel (ofNat Code e) e = none := by
+private theorem evaln_eq_none_of_tryForce_eq_none {Z : Set ℕ} {e : ℕ} {σ : List Bool} {F : ℕ}
+    (h : tryForce Z e σ F = none) {τ : List Bool} (hτ : Respects σ F e τ) (fuel : ℕ) :
+    Code.evaln (Code.bitAnswers (Z.joinBits τ)) fuel (ofNat Code e) e = none := by
   classical
   by_contra hne
   obtain ⟨d, hd⟩ := Option.ne_none_iff_exists'.1 hne
-  have hdom : (findExt e σ F).Dom :=
-    (rePred_extRel.exists_partrec_choice.choose_spec.2.1 ((e, σ), F)).2
+  have hdom : (findExt Z e σ F).Dom :=
+    ((isSigma_one_extRel Z).exists_recursiveIn_choice.choose_spec.2.1 ((e, σ), F)).2
       ⟨τ, hτ, fuel, by simp [hd]⟩
   exact Part.toOption_eq_none_iff.1 (by simpa [tryForce] using h) hdom
 
-/-- Search for the least unsatisfied `e < k` for which `tryForce e σ F` succeeds. -/
-private noncomputable def findReq (σ : List Bool) (sat : List ℕ) (F k : ℕ) :
+/-- Search for the least unsatisfied `e < k` for which `tryForce Z e σ F` succeeds. -/
+private noncomputable def findReq (Z : Set ℕ) (σ : List Bool) (sat : List ℕ) (F k : ℕ) :
     Option (ℕ × List Bool) :=
-  (List.range k).findSome? fun e => (if e ∈ sat then none else tryForce e σ F).map (e, ·)
+  (List.range k).findSome? fun e => (if e ∈ sat then none else tryForce Z e σ F).map (e, ·)
 
 private theorem computableIn_findReq (Z : Set ℕ) :
     ComputableIn {Z.jump.oracle} fun p : ((List Bool × List ℕ) × ℕ) × ℕ =>
-      findReq p.1.1.1 p.1.1.2 p.1.2 p.2 := by
+      findReq Z p.1.1.1 p.1.1.2 p.1.2 p.2 := by
   let A := (List Bool × List ℕ) × ℕ
   have hmem : ComputableIn {Z.jump.oracle} fun q : A × ℕ => decide (q.2 ∈ q.1.1.2) :=
     (List.primrecRel_mem.decide.comp
@@ -256,7 +275,7 @@ private theorem computableIn_findReq (Z : Set ℕ) :
     (ComputableIn.snd.pair (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))).pair
       (ComputableIn.snd.comp ComputableIn.fst)
   have hcand : ComputableIn₂ {Z.jump.oracle} fun (a : A) (e : ℕ) =>
-      (if e ∈ a.1.2 then none else tryForce e a.1.1 a.2).map (e, ·) := by
+      (if e ∈ a.1.2 then none else tryForce Z e a.1.1 a.2).map (e, ·) := by
     have hstep : Primrec fun r : (Bool × Option (List Bool)) × ℕ =>
         (cond r.1.1 none r.1.2).map (r.2, ·) :=
       Primrec.option_map
@@ -270,18 +289,18 @@ private theorem computableIn_findReq (Z : Set ℕ) :
         by_cases h : q.2 ∈ q.1.1.2 <;> simp [h]
   exact hcand.list_range_findSome?
 
-private theorem mem_or_tryForce_eq_none_of_findReq_eq_none {σ : List Bool} {sat : List ℕ} {F k : ℕ}
-    (h : findReq σ sat F k = none) {e : ℕ} (he : e < k) :
-    e ∈ sat ∨ tryForce e σ F = none := by
+private theorem mem_or_tryForce_eq_none_of_findReq_eq_none {Z : Set ℕ} {σ : List Bool}
+    {sat : List ℕ} {F k : ℕ} (h : findReq Z σ sat F k = none) {e : ℕ} (he : e < k) :
+    e ∈ sat ∨ tryForce Z e σ F = none := by
   simp only [findReq, List.findSome?_eq_none_iff, List.mem_range, Option.map_eq_none_iff] at h
   by_cases hm : e ∈ sat
   · exact Or.inl hm
   · exact Or.inr (by simpa [hm] using h e he)
 
-private theorem spec_of_findReq_eq_some {σ : List Bool} {sat : List ℕ} {F k e : ℕ} {τ : List Bool}
-    (h : findReq σ sat F k = some (e, τ)) :
-    e < k ∧ e ∉ sat ∧ tryForce e σ F = some τ ∧
-      ∀ e' < e, e' ∈ sat ∨ tryForce e' σ F = none := by
+private theorem spec_of_findReq_eq_some {Z : Set ℕ} {σ : List Bool} {sat : List ℕ}
+    {F k e : ℕ} {τ : List Bool} (h : findReq Z σ sat F k = some (e, τ)) :
+    e < k ∧ e ∉ sat ∧ tryForce Z e σ F = some τ ∧
+      ∀ e' < e, e' ∈ sat ∨ tryForce Z e' σ F = none := by
   simp only [findReq, List.findSome?_range_eq_some, Option.map_eq_some_iff, Prod.mk.injEq,
     Option.map_eq_none_iff] at h
   obtain ⟨_, he, ⟨_, hcand, heq1, heq2⟩, hmin⟩ := h
@@ -294,21 +313,22 @@ private theorem spec_of_findReq_eq_some {σ : List Bool} {sat : List ℕ} {F k e
 
 /-- One step of the Shoenfield construction: try to satisfy the least eligible jump requirement
 `e ≤ s`, then append the column bit from the current approximation `F s`. -/
-private noncomputable def shoenfieldStep (F : ℕ → ℕ) (s : ℕ) (st : List Bool × List ℕ) :
-    List Bool × List ℕ :=
-  match findReq st.1 st.2 (F s) (s + 1) with
+private noncomputable def shoenfieldStep (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ)
+    (st : List Bool × List ℕ) : List Bool × List ℕ :=
+  match findReq Z st.1 st.2 (F s) (s + 1) with
   | some (e, τ) => (τ ++ [decide (τ.length.unpair.1 ∈ Finset.equivBitIndices (F s))], e :: st.2)
   | none => (st.1 ++ [decide (st.1.length.unpair.1 ∈ Finset.equivBitIndices (F s))], st.2)
 
-private noncomputable def shoenfieldState (F : ℕ → ℕ) (s : ℕ) : List Bool × List ℕ :=
-  Nat.rec ([], []) (shoenfieldStep F) s
+private noncomputable def shoenfieldState (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ) :
+    List Bool × List ℕ :=
+  Nat.rec ([], []) (shoenfieldStep Z F) s
 
-private theorem shoenfieldState_succ (F : ℕ → ℕ) (s : ℕ) :
-    shoenfieldState F (s + 1) = shoenfieldStep F s (shoenfieldState F s) := rfl
+private theorem shoenfieldState_succ (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ) :
+    shoenfieldState Z F (s + 1) = shoenfieldStep Z F s (shoenfieldState Z F s) := rfl
 
 private theorem computableIn_shoenfieldState {Z : Set ℕ} {F : ℕ → ℕ}
     (hF : ComputableIn {Z.jump.oracle} F) :
-    ComputableIn {Z.jump.oracle} (shoenfieldState F) := by
+    ComputableIn {Z.jump.oracle} (shoenfieldState Z F) := by
   have hcolbit : Primrec fun p : ℕ × List Bool =>
       p.2 ++ [decide (p.2.length.unpair.1 ∈ Finset.equivBitIndices p.1)] :=
     Primrec.list_concat.comp Primrec.snd (Primrec.mem_equivBitIndices.decide.comp
@@ -352,18 +372,18 @@ private theorem computableIn_shoenfieldState {Z : Set ℕ} {F : ℕ → ℕ}
   have hstep := ComputableIn.comp hstep_comb.computableIn hcombArgs
   unfold shoenfieldState
   refine ComputableIn.nat_rec ComputableIn.id (ComputableIn.const ([], []))
-    (h := fun (_ : ℕ) (q : ℕ × (List Bool × List ℕ)) => shoenfieldStep F q.1 q.2) ?_
+    (h := fun (_ : ℕ) (q : ℕ × (List Bool × List ℕ)) => shoenfieldStep Z F q.1 q.2) ?_
   exact hstep
 
-private def actsAt (F : ℕ → ℕ) (s e : ℕ) : Prop :=
-  ∃ τ, findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) = some (e, τ)
+private def actsAt (Z : Set ℕ) (F : ℕ → ℕ) (s e : ℕ) : Prop :=
+  ∃ τ, findReq Z (shoenfieldState Z F s).1 (shoenfieldState Z F s).2 (F s) (s + 1) = some (e, τ)
 
-private theorem respects_of_forall_not_actsAt {F : ℕ → ℕ} {s k : ℕ}
-    (h : ∀ e < k, ¬actsAt F s e) :
-    Respects (shoenfieldState F s).1 (F s) k (shoenfieldState F (s + 1)).1 := by
+private theorem respects_of_forall_not_actsAt {Z : Set ℕ} {F : ℕ → ℕ} {s k : ℕ}
+    (h : ∀ e < k, ¬actsAt Z F s e) :
+    Respects (shoenfieldState Z F s).1 (F s) k (shoenfieldState Z F (s + 1)).1 := by
   rw [shoenfieldState_succ]
   unfold shoenfieldStep
-  cases hr : findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
+  cases hr : findReq Z (shoenfieldState Z F s).1 (shoenfieldState Z F s).2 (F s) (s + 1) with
   | none => exact Respects.concat_decide _ _ _
   | some p =>
     have hke : k ≤ p.1 := not_lt.1 fun hlt => h p.1 hlt ⟨p.2, hr⟩
@@ -372,75 +392,75 @@ private theorem respects_of_forall_not_actsAt {F : ℕ → ℕ} {s k : ℕ}
     have h₂ := Respects.concat_decide p.2 (F s) k
     exact h₁.trans h₂ le_rfl (fun _ _ => Iff.rfl)
 
-private theorem shoenfield_prefix (F : ℕ → ℕ) (s : ℕ) :
-    (shoenfieldState F s).1 <+: (shoenfieldState F (s + 1)).1 :=
-  (respects_of_forall_not_actsAt (F := F) (s := s) (k := 0)
+private theorem shoenfield_prefix (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ) :
+    (shoenfieldState Z F s).1 <+: (shoenfieldState Z F (s + 1)).1 :=
+  (respects_of_forall_not_actsAt (Z := Z) (F := F) (s := s) (k := 0)
     fun _ h => absurd h (Nat.not_lt_zero _)).1
 
-private theorem shoenfield_length_lt (F : ℕ → ℕ) (s : ℕ) :
-    (shoenfieldState F s).1.length < (shoenfieldState F (s + 1)).1.length := by
+private theorem shoenfield_length_lt (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ) :
+    (shoenfieldState Z F s).1.length < (shoenfieldState Z F (s + 1)).1.length := by
   rw [shoenfieldState_succ]
   unfold shoenfieldStep
-  cases h : findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
+  cases h : findReq Z (shoenfieldState Z F s).1 (shoenfieldState Z F s).2 (F s) (s + 1) with
   | none => simp
   | some p =>
     have hle :=
       (respects_and_mem_jump_of_tryForce_eq_some (spec_of_findReq_eq_some h).2.2.1).1.1.length_le
     simp; omega
 
-private theorem shoenfield_le_length (F : ℕ → ℕ) (s : ℕ) :
-    s ≤ (shoenfieldState F s).1.length :=
-  (strictMono_nat_of_lt_succ (shoenfield_length_lt F)).id_le s
+private theorem shoenfield_le_length (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ) :
+    s ≤ (shoenfieldState Z F s).1.length :=
+  (strictMono_nat_of_lt_succ (shoenfield_length_lt Z F)).id_le s
 
-private theorem shoenfield_sat_subset (F : ℕ → ℕ) (s : ℕ) :
-    (shoenfieldState F s).2 ⊆ (shoenfieldState F (s + 1)).2 := by
+private theorem shoenfield_sat_subset (Z : Set ℕ) (F : ℕ → ℕ) (s : ℕ) :
+    (shoenfieldState Z F s).2 ⊆ (shoenfieldState Z F (s + 1)).2 := by
   rw [shoenfieldState_succ]
   unfold shoenfieldStep
-  cases findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
+  cases findReq Z (shoenfieldState Z F s).1 (shoenfieldState Z F s).2 (F s) (s + 1) with
   | none => exact fun _ h => h
   | some p => exact fun _ h => List.mem_cons_of_mem _ h
 
-private theorem shoenfield_sat_mono (F : ℕ → ℕ) {s t : ℕ} (hst : s ≤ t) :
-    (shoenfieldState F s).2 ⊆ (shoenfieldState F t).2 := by
+private theorem shoenfield_sat_mono (Z : Set ℕ) (F : ℕ → ℕ) {s t : ℕ} (hst : s ≤ t) :
+    (shoenfieldState Z F s).2 ⊆ (shoenfieldState Z F t).2 := by
   induction hst with
   | refl => exact fun _ h => h
-  | step _ ih => exact ih.trans (shoenfield_sat_subset F _)
+  | step _ ih => exact ih.trans (shoenfield_sat_subset Z F _)
 
-private theorem shoenfield_sat_sound (F : ℕ → ℕ) (s e : ℕ)
-    (he : e ∈ (shoenfieldState F s).2) :
-    e ∈ (TauCeti.bitLimit fun t => (shoenfieldState F t).1).jump := by
+private theorem shoenfield_sat_sound (Z : Set ℕ) (F : ℕ → ℕ) (s e : ℕ)
+    (he : e ∈ (shoenfieldState Z F s).2) :
+    e ∈ ((TauCeti.bitLimit fun t => (shoenfieldState Z F t).1).join Z).jump := by
   induction s with
   | zero => simp [shoenfieldState] at he
   | succ s ih =>
     rw [shoenfieldState_succ] at he
     unfold shoenfieldStep at he
-    cases h : findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
+    cases h : findReq Z (shoenfieldState Z F s).1 (shoenfieldState Z F s).2 (F s) (s + 1) with
     | none => exact ih (by simpa [h] using he)
     | some p =>
       simp only [h, List.mem_cons] at he
       rcases he with rfl | he'
       · have hτ :=
           (respects_and_mem_jump_of_tryForce_eq_some (spec_of_findReq_eq_some h).2.2.1).2
-        have hB := TauCeti.extendsBits_bitLimit (shoenfield_prefix F) (s + 1)
-        have hstep : (shoenfieldState F (s + 1)).1 =
+        have hC := TauCeti.extendsBits_bitLimit (shoenfield_prefix Z F) (s + 1)
+        have hstep : (shoenfieldState Z F (s + 1)).1 =
             p.2 ++ [decide (p.2.length.unpair.1 ∈ Finset.equivBitIndices (F s))] := by
           rw [shoenfieldState_succ]; simp [shoenfieldStep, h]
-        rw [hstep] at hB
-        exact hτ _ (hB.of_prefix (List.prefix_append _ _))
+        rw [hstep] at hC
+        exact hτ _ (hC.of_prefix (List.prefix_append _ _))
       · exact ih he'
 
 /-- If `n` is not satisfied at stage `s₁ + 1`, with `n ≤ s₁` and no requirement below `n` acting
-at `s₁`, then `tryForce n` fails at stage `s₁`. -/
-private theorem tryForce_eq_none_of_not_sat {F : ℕ → ℕ} {n s₁ : ℕ}
-    (hn : n ≤ s₁) (hno : ∀ e < n, ¬actsAt F s₁ e)
-    (hsat : n ∉ (shoenfieldState F (s₁ + 1)).2) :
-    tryForce n (shoenfieldState F s₁).1 (F s₁) = none := by
+at `s₁`, then `tryForce Z n` fails at stage `s₁`. -/
+private theorem tryForce_eq_none_of_not_sat {Z : Set ℕ} {F : ℕ → ℕ} {n s₁ : ℕ}
+    (hn : n ≤ s₁) (hno : ∀ e < n, ¬actsAt Z F s₁ e)
+    (hsat : n ∉ (shoenfieldState Z F (s₁ + 1)).2) :
+    tryForce Z n (shoenfieldState Z F s₁).1 (F s₁) = none := by
   by_contra hne
   obtain ⟨τ, hτ⟩ := Option.ne_none_iff_exists'.1 hne
-  cases hr : findReq (shoenfieldState F s₁).1 (shoenfieldState F s₁).2 (F s₁) (s₁ + 1) with
+  cases hr : findReq Z (shoenfieldState Z F s₁).1 (shoenfieldState Z F s₁).2 (F s₁) (s₁ + 1) with
   | none =>
     rcases mem_or_tryForce_eq_none_of_findReq_eq_none hr (e := n) (by omega) with hm | hno'
-    · exact hsat (shoenfield_sat_subset F s₁ hm)
+    · exact hsat (shoenfield_sat_subset Z F s₁ hm)
     · simp [hτ] at hno'
   | some p =>
     rcases lt_trichotomy p.1 n with hlt | heq | hgt
@@ -449,43 +469,43 @@ private theorem tryForce_eq_none_of_not_sat {F : ℕ → ℕ} {n s₁ : ℕ}
       rw [shoenfieldState_succ]
       simp [shoenfieldStep, hr, heq]
     · rcases (spec_of_findReq_eq_some hr).2.2.2 n hgt with hm | hno'
-      · exact hsat (shoenfield_sat_subset F s₁ hm)
+      · exact hsat (shoenfield_sat_subset Z F s₁ hm)
       · simp [hτ] at hno'
 
 /-- If `n ≤ s₁`, no requirement below `n` acts from stage `s₁` onward, the enumeration below `n`
 has settled by `s₁`, and `n` is not satisfied at `s₁ + 1`, then `n` never acts and every later
 stage respects `(σ s₁, F s₁, n)`. -/
-private theorem shoenfield_unsat_persist {F : ℕ → ℕ} {n s₁ : ℕ}
-    (hn : n ≤ s₁) (hno : ∀ t ≥ s₁, ∀ e < n, ¬actsAt F t e)
+private theorem shoenfield_unsat_persist {Z : Set ℕ} {F : ℕ → ℕ} {n s₁ : ℕ}
+    (hn : n ≤ s₁) (hno : ∀ t ≥ s₁, ∀ e < n, ¬actsAt Z F t e)
     (hF : ∀ t ≥ s₁, ∀ i < n, i ∈ Finset.equivBitIndices (F t) ↔ i ∈ Finset.equivBitIndices (F s₁))
-    (hsat : n ∉ (shoenfieldState F (s₁ + 1)).2) :
-    tryForce n (shoenfieldState F s₁).1 (F s₁) = none ∧
-      ∀ t ≥ s₁, Respects (shoenfieldState F s₁).1 (F s₁) n (shoenfieldState F t).1 ∧
-        n ∉ (shoenfieldState F t).2 ∧ ¬actsAt F t n := by
+    (hsat : n ∉ (shoenfieldState Z F (s₁ + 1)).2) :
+    tryForce Z n (shoenfieldState Z F s₁).1 (F s₁) = none ∧
+      ∀ t ≥ s₁, Respects (shoenfieldState Z F s₁).1 (F s₁) n (shoenfieldState Z F t).1 ∧
+        n ∉ (shoenfieldState Z F t).2 ∧ ¬actsAt Z F t n := by
   have hnone := tryForce_eq_none_of_not_sat hn (hno s₁ le_rfl) hsat
   refine ⟨hnone, fun t ht => ?_⟩
   induction t, ht using Nat.le_induction with
   | base =>
-    refine ⟨Respects.refl _ _ _, fun h => hsat (shoenfield_sat_subset F s₁ h), ?_⟩
+    refine ⟨Respects.refl _ _ _, fun h => hsat (shoenfield_sat_subset Z F s₁ h), ?_⟩
     rintro ⟨τ, hr⟩
     refine hsat ?_
     rw [shoenfieldState_succ]
     simp [shoenfieldStep, hr]
   | succ t ht iht =>
-    have hstep := respects_of_forall_not_actsAt (F := F) (s := t) (k := n) (hno t ht)
-    have hresp' : Respects (shoenfieldState F s₁).1 (F s₁) n (shoenfieldState F (t + 1)).1 :=
+    have hstep := respects_of_forall_not_actsAt (Z := Z) (F := F) (s := t) (k := n) (hno t ht)
+    have hresp' : Respects (shoenfieldState Z F s₁).1 (F s₁) n (shoenfieldState Z F (t + 1)).1 :=
       iht.1.trans hstep le_rfl fun i hi => (hF t ht i hi).symm
-    have hna' : ¬actsAt F (t + 1) n := by
+    have hna' : ¬actsAt Z F (t + 1) n := by
       rintro ⟨τ, hr⟩
       obtain ⟨hτ, fuel, d, hd⟩ :=
         respects_and_exists_evaln_of_tryForce_eq_some (spec_of_findReq_eq_some hr).2.2.1
-      have hτ' : Respects (shoenfieldState F s₁).1 (F s₁) n τ :=
+      have hτ' : Respects (shoenfieldState Z F s₁).1 (F s₁) n τ :=
         hresp'.trans hτ le_rfl fun i hi => (hF (t + 1) (by omega) i hi).symm
       simp [evaln_eq_none_of_tryForce_eq_none hnone hτ' fuel] at hd
-    have hns' : n ∉ (shoenfieldState F (t + 1)).2 := by
+    have hns' : n ∉ (shoenfieldState Z F (t + 1)).2 := by
       rw [shoenfieldState_succ]
       unfold shoenfieldStep
-      cases hr : findReq (shoenfieldState F t).1 (shoenfieldState F t).2 (F t) (t + 1) with
+      cases hr : findReq Z (shoenfieldState Z F t).1 (shoenfieldState Z F t).2 (F t) (t + 1) with
       | none => exact iht.2.1
       | some p =>
         simp only [List.mem_cons, not_or]
@@ -499,17 +519,17 @@ private def shoenfieldSettle (f : ℕ → ℕ) : ℕ → ℕ :=
 private theorem shoenfieldSettle_succ (f : ℕ → ℕ) (n : ℕ) :
     shoenfieldSettle f (n + 1) = max (max (shoenfieldSettle f n) n) (f n) + 1 := rfl
 
-private theorem shoenfield_settle_unsat_persist {J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
+private theorem shoenfield_settle_unsat_persist {Z J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
     (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J) {n : ℕ}
     (hno : ∀ t ≥ max (max (shoenfieldSettle f n) n) (f n),
-      ∀ e < n, ¬actsAt (fun s => Finset.equivBitIndices.symm (J_s s)) t e)
-    (hnsat : n ∉ (shoenfieldState (fun s => Finset.equivBitIndices.symm (J_s s))
+      ∀ e < n, ¬actsAt Z (fun s => Finset.equivBitIndices.symm (J_s s)) t e)
+    (hnsat : n ∉ (shoenfieldState Z (fun s => Finset.equivBitIndices.symm (J_s s))
       (shoenfieldSettle f (n + 1))).2) :
     let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
     let s₁ := max (max (shoenfieldSettle f n) n) (f n)
-    tryForce n (shoenfieldState F s₁).1 (F s₁) = none ∧
-      ∀ t ≥ s₁, Respects (shoenfieldState F s₁).1 (F s₁) n (shoenfieldState F t).1 ∧
-        n ∉ (shoenfieldState F t).2 ∧ ¬actsAt F t n := by
+    tryForce Z n (shoenfieldState Z F s₁).1 (F s₁) = none ∧
+      ∀ t ≥ s₁, Respects (shoenfieldState Z F s₁).1 (F s₁) n (shoenfieldState Z F t).1 ∧
+        n ∉ (shoenfieldState Z F t).2 ∧ ¬actsAt Z F t n := by
   intro F s₁
   rw [shoenfieldSettle_succ] at hnsat
   have hF : ∀ t ≥ s₁, ∀ i < n,
@@ -517,24 +537,24 @@ private theorem shoenfield_settle_unsat_persist {J : Set ℕ} {J_s : ℕ → Fin
     fun t ht i hi => by
       simp only [F, Equiv.apply_symm_apply]
       exact (hf n t (by omega) i hi).trans (hf n s₁ (by omega) i hi).symm
-  exact shoenfield_unsat_persist (F := F) (n := n) (s₁ := s₁) (by omega) hno hF hnsat
+  exact shoenfield_unsat_persist (Z := Z) (F := F) (n := n) (s₁ := s₁) (by omega) hno hF hnsat
 
-private theorem shoenfield_settle_no_actsAt {J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
+private theorem shoenfield_settle_no_actsAt {Z J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
     (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J) :
     let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
-    ∀ n s, shoenfieldSettle f n ≤ s → ∀ e < n, ¬actsAt F s e := by
+    ∀ n s, shoenfieldSettle f n ≤ s → ∀ e < n, ¬actsAt Z F s e := by
   intro F n
   induction n with
   | zero => intro _ _ _ he; exact absurd he (Nat.not_lt_zero _)
   | succ n ih =>
-    by_cases hsat : n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2
+    by_cases hsat : n ∈ (shoenfieldState Z F (shoenfieldSettle f (n + 1))).2
     · intro s hs e he
       rcases Nat.lt_succ_iff_lt_or_eq.1 he with he | rfl
       · rw [shoenfieldSettle_succ] at hs
         exact ih s (by omega) e he
       · exact fun ⟨_, hr⟩ => (spec_of_findReq_eq_some hr).2.1
-          (shoenfield_sat_mono F hs hsat)
-    · have hpers := (shoenfield_settle_unsat_persist hf
+          (shoenfield_sat_mono Z F hs hsat)
+    · have hpers := (shoenfield_settle_unsat_persist (Z := Z) hf
         (fun t ht => ih t (by omega)) hsat).2
       intro s hs e he
       rw [shoenfieldSettle_succ] at hs
@@ -542,23 +562,29 @@ private theorem shoenfield_settle_no_actsAt {J : Set ℕ} {J_s : ℕ → Finset 
       · exact ih s (by omega) e he
       · exact (hpers s (by omega)).2.2
 
-private theorem shoenfield_mem_jump_iff {J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
+private theorem shoenfield_mem_jump_iff {Z J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
     (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J) (n : ℕ) :
     let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
-    n ∈ (TauCeti.bitLimit fun t => (shoenfieldState F t).1).jump ↔
-      n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2 := by
+    n ∈ ((TauCeti.bitLimit fun t => (shoenfieldState Z F t).1).join Z).jump ↔
+      n ∈ (shoenfieldState Z F (shoenfieldSettle f (n + 1))).2 := by
   intro F
-  refine ⟨fun hmem => ?_, shoenfield_sat_sound F _ n⟩
+  refine ⟨fun hmem => ?_, shoenfield_sat_sound Z F _ n⟩
   by_contra hnsat
   set s₁ := max (max (shoenfieldSettle f n) n) (f n)
-  obtain ⟨hnone, hpers⟩ := shoenfield_settle_unsat_persist hf
-    (fun t ht => shoenfield_settle_no_actsAt hf n t (by omega)) hnsat
+  obtain ⟨hnone, hpers⟩ := shoenfield_settle_unsat_persist (Z := Z) hf
+    (fun t ht => shoenfield_settle_no_actsAt (Z := Z) hf n t (by omega)) hnsat
   obtain ⟨_, hy⟩ := Part.dom_iff_mem.1 (mem_jump.1 hmem)
   obtain ⟨k, d, -, hrun⟩ := Code.exists_evaln_bitAnswers_of_mem_eval_oracle hy
   set s := max s₁ k
-  have hbit : Code.evaln (Code.bitAnswers (shoenfieldState F s).1) k (ofNat Code n) n = some d :=
-    hrun (TauCeti.extendsBits_bitLimit (shoenfield_prefix F) s)
-      ((le_max_right s₁ k).trans (shoenfield_le_length F s))
+  have hlen : k ≤ (Z.joinBits (shoenfieldState Z F s).1).length := by
+    have hks : k ≤ s := le_max_right s₁ k
+    have hslen : s ≤ (shoenfieldState Z F s).1.length := shoenfield_le_length Z F s
+    rw [Set.length_joinBits]
+    omega
+  have hbit :
+      Code.evaln (Code.bitAnswers (Z.joinBits (shoenfieldState Z F s).1)) k
+        (ofNat Code n) n = some d :=
+    hrun (TauCeti.extendsBits_bitLimit (shoenfield_prefix Z F) s).join_joinBits hlen
   have hno_run := evaln_eq_none_of_tryForce_eq_none hnone (hpers s (le_max_left s₁ k)).1 k
   exact Option.some_ne_none d (hbit.symm.trans hno_run)
 
@@ -581,48 +607,49 @@ private theorem shoenfield_jump_turingReducible {Z J : Set ℕ}
     (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J)
     (hJ' : TuringReducible Z.jump.oracle J.oracle) :
     let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
-    TuringReducible (TauCeti.bitLimit fun s => (shoenfieldState F s).1).jump.oracle J.oracle := by
+    TuringReducible ((TauCeti.bitLimit fun s => (shoenfieldState Z F s).1).join Z).jump.oracle
+      J.oracle := by
   classical
   intro F
-  set B := TauCeti.bitLimit fun s => (shoenfieldState F s).1
+  set B := (TauCeti.bitLimit fun s => (shoenfieldState Z F s).1).join Z
   refine (B.jump.turingReducible_iff_computableIn_decide_mem J.oracle).2 ?_
-  have hstJ : ComputableIn {J.oracle} (shoenfieldState F) :=
+  have hstJ : ComputableIn {J.oracle} (shoenfieldState Z F) :=
     (computableIn_shoenfieldState hF).subst fun _ h => (Set.mem_singleton_iff.1 h) ▸ hJ'
   have hsettle := shoenfield_computableIn_settle hf_comp
   have hdec : ComputableIn {J.oracle} fun n =>
-      decide (n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2) :=
+      decide (n ∈ (shoenfieldState Z F (shoenfieldSettle f (n + 1))).2) :=
     List.primrecRel_mem.decide.computableIn.comp <|
       (ComputableIn.snd.comp (hstJ.comp (hsettle.comp Primrec.succ.computableIn))).pair
         ComputableIn.id
   exact hdec.of_eq fun n => congrArg Part.some <| Bool.eq_iff_iff.2 <| by
-    have hiff : n ∈ B.jump ↔ n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2 :=
-      shoenfield_mem_jump_iff hf n
+    have hiff : n ∈ B.jump ↔ n ∈ (shoenfieldState Z F (shoenfieldSettle f (n + 1))).2 :=
+      shoenfield_mem_jump_iff (Z := Z) hf n
     dsimp only
     rw [decide_eq_true_eq, decide_eq_true_eq, hiff]
 
-private theorem shoenfield_turingReducible_jump {J : Set ℕ}
+private theorem shoenfield_turingReducible_jump {Z J : Set ℕ}
     {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
     (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J) :
     let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
-    TuringReducible J.oracle (TauCeti.bitLimit fun s => (shoenfieldState F s).1).jump.oracle := by
+    TuringReducible J.oracle (TauCeti.bitLimit fun s => (shoenfieldState Z F s).1).jump.oracle := by
   classical
   intro F
-  set B := TauCeti.bitLimit fun s => (shoenfieldState F s).1
+  set C := TauCeti.bitLimit fun s => (shoenfieldState Z F s).1
   set settle := shoenfieldSettle f
   refine TauCeti.Approximation.turingReducible_jump_iff_exists_converges.2
-    ⟨fun y i => B.indicator 1 (Nat.pair i y),
-      B.computableIn_indicator.comp (Primrec₂.natPair.comp Primrec.snd Primrec.fst).computableIn,
+    ⟨fun y i => C.indicator 1 (Nat.pair i y),
+      C.computableIn_indicator.comp (Primrec₂.natPair.comp Primrec.snd Primrec.fst).computableIn,
       TauCeti.Approximation.converges_iff_eventually.2 fun i =>
         Filter.eventually_atTop.2
-          ⟨(shoenfieldState F (settle (i + 1 + 1))).1.length, fun y hy => ?_⟩⟩
+          ⟨(shoenfieldState Z F (settle (i + 1 + 1))).1.length, fun y hy => ?_⟩⟩
   set s₀ := settle (i + 1 + 1)
   set z := Nat.pair i y
-  have hz_ge : (shoenfieldState F s₀).1.length ≤ z := hy.trans (Nat.right_le_pair i y)
+  have hz_ge : (shoenfieldState Z F s₀).1.length ≤ z := hy.trans (Nat.right_le_pair i y)
   obtain ⟨s, hs₀_le, hs_lo, hs_hi⟩ :=
-    (strictMono_nat_of_lt_succ (shoenfield_length_lt F)).tendsto_atTop.exists_le_lt_succ hz_ge
-  have hresp := respects_of_forall_not_actsAt (F := F) (s := s) (k := i + 1)
-    fun e he => shoenfield_settle_no_actsAt hf (i + 1 + 1) s hs₀_le e (by omega)
-  have hget : (shoenfieldState F (s + 1)).1[z]? = some (decide (i ∈ J_s s)) := by
+    (strictMono_nat_of_lt_succ (shoenfield_length_lt Z F)).tendsto_atTop.exists_le_lt_succ hz_ge
+  have hresp := respects_of_forall_not_actsAt (Z := Z) (F := F) (s := s) (k := i + 1)
+    fun e he => shoenfield_settle_no_actsAt (Z := Z) hf (i + 1 + 1) s hs₀_le e (by omega)
+  have hget : (shoenfieldState Z F (s + 1)).1[z]? = some (decide (i ∈ J_s s)) := by
     simpa [z, F] using hresp.2 z hs_lo hs_hi (by simp [z])
   have hJeq : i ∈ J_s s ↔ i ∈ J := by
     have hf_le : f (i + 1) ≤ s := by
@@ -632,17 +659,18 @@ private theorem shoenfield_turingReducible_jump {J : Set ℕ}
         omega
       omega
     exact hf (i + 1) s hf_le i (Nat.lt_succ_self i)
-  have hmemB : z ∈ B ↔ i ∈ J :=
-    ((TauCeti.extendsBits_bitLimit (shoenfield_prefix F) (s + 1)).mem_iff hget).trans
+  have hmemC : z ∈ C ↔ i ∈ J :=
+    ((TauCeti.extendsBits_bitLimit (shoenfield_prefix Z F) (s + 1)).mem_iff hget).trans
       (by simp [hJeq])
-  by_cases hiJ : i ∈ J <;> simp [hiJ, hmemB.2, hmemB]
+  by_cases hiJ : i ∈ J <;> simp [hiJ, hmemC.2, hmemC]
 
 /-- **Relativized Shoenfield jump inversion.** For every oracle `Z` and every `Σ⁰₂(Z)` set `J`
-computing `Z′`, there is a set `B ≤ᵀ Z′` with `B′ ≡ᵀ J`. -/
+computing `Z′`, there is a set `B` with `Z ≤ᵀ B ≤ᵀ Z′` and `B′ ≡ᵀ J`. -/
 theorem exists_turingReducible_jump_jump_turingEquivalent {Z J : Set ℕ}
     (hJ : TauCeti.ArithmeticalHierarchy.IsSigma Z 2 (· ∈ J))
     (hJ' : TuringReducible Z.jump.oracle J.oracle) :
-    ∃ B : Set ℕ, TuringReducible B.oracle Z.jump.oracle ∧
+    ∃ B : Set ℕ, TuringReducible Z.oracle B.oracle ∧
+      TuringReducible B.oracle Z.jump.oracle ∧
       TuringEquivalent B.jump.oracle J.oracle := by
   classical
   have hJ1 : TauCeti.ArithmeticalHierarchy.IsSigma Z.jump 1 (· ∈ J) :=
@@ -653,12 +681,16 @@ theorem exists_turingReducible_jump_jump_turingEquivalent {Z J : Set ℕ}
   obtain ⟨f, hf_comp, hf⟩ := TauCeti.Enumeration.exists_computableIn_stabilizes hmono
     (TauCeti.computableIn_mem_of_computableIn_equivBitIndices hFJ) hlim
   let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
-  refine ⟨TauCeti.bitLimit fun s => (shoenfieldState F s).1, ?_,
+  let C : Set ℕ := TauCeti.bitLimit fun s => (shoenfieldState Z F s).1
+  have hC : TuringReducible C.oracle Z.jump.oracle :=
+    TauCeti.turingReducible_bitLimit_of_computableIn (shoenfield_prefix Z F)
+      (fun x => ⟨x + 1, (Nat.lt_succ_self x).trans_le (shoenfield_le_length Z F (x + 1))⟩)
+      (Primrec.fst.computableIn.comp (computableIn_shoenfieldState hF))
+  exact ⟨C.join Z, Set.turingReducible_join_right,
+    Set.join_turingReducible hC Z.turingReducible_jump,
     shoenfield_jump_turingReducible hF hf_comp hf hJ',
-    shoenfield_turingReducible_jump hf⟩
-  exact TauCeti.turingReducible_bitLimit_of_computableIn (shoenfield_prefix F)
-    (fun x => ⟨x + 1, (Nat.lt_succ_self x).trans_le (shoenfield_le_length F (x + 1))⟩)
-    (Primrec.fst.computableIn.comp (computableIn_shoenfieldState hF))
+    (shoenfield_turingReducible_jump (Z := Z) hf).trans
+      (Set.turingReducible_jump_jump Set.turingReducible_join_left)⟩
 
 end Shoenfield
 
@@ -667,38 +699,46 @@ end Set
 namespace TauCeti.SetDegree
 
 /-- **Relativized Shoenfield jump inversion.** For every oracle `Z` and every `Σ⁰₂(Z)` set `J` with
-`jump (of Z) ≤ of J`, there is a degree `b ≤ jump (of Z)` with `jump b = of J`. -/
-theorem exists_le_jump_jump_eq {Z J : Set ℕ}
+`jump (of Z) ≤ of J`, there is a degree `b ∈ Set.Icc (of Z) (jump (of Z))` with `jump b = of J`. -/
+theorem exists_mem_Icc_jump_eq {Z J : Set ℕ}
     (hJ : ArithmeticalHierarchy.IsSigma Z 2 (· ∈ J)) (hJ' : jump (of Z) ≤ of J) :
-    ∃ b ≤ jump (of Z), jump b = of J := by
-  obtain ⟨B, hB, hBJ⟩ := Set.exists_turingReducible_jump_jump_turingEquivalent hJ
+    ∃ b ∈ Set.Icc (of Z) (jump (of Z)), jump b = of J := by
+  obtain ⟨B, hZB, hBZ', hBJ⟩ := Set.exists_turingReducible_jump_jump_turingEquivalent hJ
     (of_le_of.1 ((jump_of Z).symm.trans_le hJ'))
-  exact ⟨of B, (of_le_of.2 hB).trans_eq (jump_of Z).symm, (jump_of B).trans (of_eq_of.2 hBJ)⟩
+  exact ⟨of B, ⟨of_le_of.2 hZB, (of_le_of.2 hBZ').trans_eq (jump_of Z).symm⟩,
+    (jump_of B).trans (of_eq_of.2 hBJ)⟩
 
 /-- **Shoenfield jump inversion.** Every `Σ⁰₂` set `J` with `0′ ≤ of J` has the same degree as the
 jump of some degree `b ≤ 0′`. -/
 theorem exists_le_zeroJump_jump_eq {J : Set ℕ}
     (hJ : ArithmeticalHierarchy.IsSigma ∅ 2 (· ∈ J)) (hJ' : zeroJump ≤ of J) :
     ∃ b ≤ zeroJump, jump b = of J := by
-  have := exists_le_jump_jump_eq (Z := ∅) hJ (by rwa [of_empty, jump_bot])
-  rwa [of_empty, jump_bot] at this
+  obtain ⟨b, ⟨-, hb⟩, hjb⟩ := exists_mem_Icc_jump_eq (Z := ∅) hJ (by rwa [of_empty, jump_bot])
+  exact ⟨b, by rwa [of_empty, jump_bot] at hb, hjb⟩
+
+/-- **The jumps of the degrees in `[of Z, (of Z)′]`** are exactly the degrees `d ≥ (of Z)′`
+containing a `Σ⁰₂(Z)` set. -/
+theorem image_jump_Icc (Z : Set ℕ) :
+    jump '' Set.Icc (of Z) (jump (of Z)) =
+      {d | jump (of Z) ≤ d ∧
+        ∃ J : Set ℕ, ArithmeticalHierarchy.IsSigma Z 2 (· ∈ J) ∧ of J = d} := by
+  ext d
+  constructor
+  · rintro ⟨b, hb, rfl⟩
+    induction b using ind with | h B
+    refine ⟨jump_mono hb.1, B.jump,
+      ArithmeticalHierarchy.isSigma_two_jump_of_turingReducible_jump
+        (of_le_of.1 (hb.2.trans_eq (jump_of Z))),
+      (jump_of B).symm⟩
+  · rintro ⟨hd, J, hJ, rfl⟩
+    exact exists_mem_Icc_jump_eq hJ hd
 
 /-- **The jumps of the degrees below `0′`** are exactly the degrees `d ≥ 0′` containing a `Σ⁰₂`
 set. -/
 theorem image_jump_Iic_zeroJump :
     jump '' Set.Iic zeroJump =
       {d | zeroJump ≤ d ∧ ∃ J : Set ℕ, ArithmeticalHierarchy.IsSigma ∅ 2 (· ∈ J) ∧ of J = d} := by
-  ext d
-  constructor
-  · rintro ⟨b, hb, rfl⟩
-    induction b using ind with | h B
-    refine ⟨zeroJump_le_jump (of B), B.jump,
-      ArithmeticalHierarchy.isSigma_two_jump_of_turingReducible_jump
-        (of_le_of.1 (hb.trans_eq of_jump_empty.symm)),
-      (jump_of B).symm⟩
-  · rintro ⟨hd, J, hJ, rfl⟩
-    obtain ⟨b, hb, hjb⟩ := exists_le_zeroJump_jump_eq hJ hd
-    exact ⟨b, hb, hjb⟩
+  simpa [of_empty, jump_bot] using image_jump_Icc ∅
 
 /-- **`Σ⁰₂` cannot be weakened to `Δ⁰₃` in Shoenfield jump inversion.** There is a `Δ⁰₃` set `D`
 with `0′ < of D ≤ 0′′` such that no `Σ⁰₂` set has degree `of D`, so `of D ∉ jump '' Set.Iic 0′`. -/
