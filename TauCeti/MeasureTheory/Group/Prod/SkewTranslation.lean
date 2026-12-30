@@ -55,7 +55,8 @@ theorem map_skew_add_prod_withDensity [MeasurableSub₂ G] (μ : Measure α)
 /-- **The law of `η + f x`.** Assume measurable subtraction, `μ`-a.e. measurable `f` and
 `ν`-a.e. measurable `ρ`. For a right-invariant s-finite measure `ν` and an s-finite `μ`, the
 image of `μ.prod (ν.withDensity ρ)` under `(x, z) ↦ z + f x` is `ν` weighted by
-`y ↦ ∫ ρ (y - f x) dμ(x)`. -/
+`y ↦ ∫ ρ (y - f x) dμ(x)`. For the commutative case with `f = id`, see
+`MeasureTheory.conv_withDensity_eq_withDensity_lintegral`. -/
 theorem map_add_prod_withDensity [MeasurableSub₂ G] (μ : Measure α)
     [SFinite μ] {f : α → G} (hf : AEMeasurable f μ) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν) :
     (μ.prod (ν.withDensity ρ)).map (fun p ↦ p.2 + f p.1) =

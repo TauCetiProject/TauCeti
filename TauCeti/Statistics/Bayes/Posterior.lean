@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
 # Likelihood, evidence and posterior of a Bayesian inverse problem
@@ -31,9 +32,6 @@ every `ε > 0`: with `ε = α`, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
 * `TauCeti.evidence μ₀ Φ y`: the evidence `Z(y)`.
 * `TauCeti.bayesPosterior μ₀ Φ y`: the posterior `μʸ`.
 
-For likelihoods proportional to a weight almost everywhere, the evidence scales by the
-same factor and the posterior is the normalized weighted prior.
-
 ## Main results
 
 * `TauCeti.evidence_pos`: the evidence is positive.
@@ -47,6 +45,20 @@ same factor and the posterior is the normalized weighted prior.
   prior and a quadratic lower bound on the potential.
 * `TauCeti.evidence_le_measure_univ`: a nonnegative potential has evidence at most the mass of
   the prior.
+
+For likelihoods proportional to a weight almost everywhere, the evidence scales by the
+same factor and the posterior is the normalized weighted prior.
+
+* `TauCeti.evidence_eq_mul_lintegral_of_likelihood_eq` gives the scaling formula,
+  `TauCeti.evidence_ne_top_iff_of_likelihood_eq` transfers finiteness and
+  `TauCeti.evidence_ne_top_of_likelihood_eq` handles bounded weights.
+* `TauCeti.bayesPosterior_eq_smul_withDensity_of_likelihood_eq` normalizes the weighted prior.
+  `TauCeti.bayesPosterior_apply_of_likelihood_eq` and
+  `TauCeti.bayesPosterior_apply_of_likelihood_eq'`
+  compute its mass on measurable sets and, for s-finite priors, arbitrary sets.
+* `TauCeti.measurable_bayesPosterior_apply_of_likelihood_eq` gives measurable posterior masses.
+* `TauCeti.setLIntegral_bayesPosterior_withDensity_of_likelihood_eq` integrates these masses
+  against the data marginal to recover the joint measure on rectangles.
 
 ## References
 
@@ -317,6 +329,29 @@ theorem measurable_bayesPosterior_apply_of_likelihood_eq [SFinite μ₀]
     (A : Set X) : Measurable fun y ↦ bayesPosterior μ₀ Φ y A := by
   simp_rw [bayesPosterior_apply_of_likelihood_eq' (hw _) A]
   exact hm.lintegral_prod_left'.inv.mul (hm.lintegral_prod_left' (μ := μ₀.restrict A))
+
+/-- For a joint density with almost everywhere finite data density, a likelihood proportional
+to its sections gives the rectangle disintegration identity under the data marginal. -/
+theorem setLIntegral_bayesPosterior_withDensity_of_likelihood_eq [SFinite μ₀]
+    {ν : Measure E} [SFinite ν] {w : X × E → ℝ≥0∞} (hm : AEMeasurable w (μ₀.prod ν))
+    (hfin : ∀ᵐ y ∂ν, ∫⁻ u, w (u, y) ∂μ₀ ≠ ∞) {c : E → ℝ≥0∞}
+    (hw : ∀ᵐ y ∂((μ₀.prod ν).withDensity w).snd,
+      ∀ᵐ u ∂μ₀, likelihood Φ y u = c y * w (u, y))
+    (A : Set X) (B : Set E) :
+    ∫⁻ y in B, bayesPosterior μ₀ Φ y A ∂((μ₀.prod ν).withDensity w).snd =
+      (μ₀.prod ν).withDensity w (A ×ˢ B) := by
+  rw [lintegral_congr_ae (ae_restrict_of_ae
+    (hw.mono fun y hy ↦ bayesPosterior_apply_of_likelihood_eq' hy A))]
+  rw [snd_withDensity_prod hm,
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' ν B
+      hm.lintegral_prod_left'.restrict _ (ae_restrict_of_ae (hfin.mono fun y hy ↦ hy.lt_top)),
+    withDensity_apply' _ (A ×ˢ B), setLIntegral_prod_symm _ hm.restrict]
+  refine lintegral_congr_ae (ae_restrict_of_ae (hfin.mono fun y hy ↦ ?_))
+  dsimp only
+  rw [Pi.mul_apply]
+  exact ENNReal.mul_inv_cancel_left'
+    (fun h0 ↦ le_antisymm ((setLIntegral_le_lintegral A _).trans_eq h0) zero_le)
+    (fun ht ↦ (hy ht).elim)
 
 end Proportional
 

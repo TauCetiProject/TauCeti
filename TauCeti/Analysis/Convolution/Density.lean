@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convolution.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Group.Prod.SkewTranslation
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -94,21 +95,13 @@ theorem _root_.Measurable.lintegral_sub_left {E : Type*} [MeasurableSpace E] [Su
   (hk.comp measurable_sub).lintegral_prod_right'
 
 /-- Convolving an s-finite measure `ν` with `μ.withDensity k`, for a left invariant `μ`, gives the
-measure with density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`; `ν` need not have a density. -/
+measure with density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`; `ν` need not have a density.
+This is `Measure.map_add_prod_withDensity` with the identity map. -/
 theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] {k : G → ℝ≥0∞}
     (hk : Measurable k) :
     ν ∗ μ.withDensity k = μ.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂ν := by
-  refine Measure.ext_of_lintegral _ fun φ hφ ↦ ?_
-  rw [Measure.lintegral_conv hφ,
-    lintegral_withDensity_eq_lintegral_mul _ (hk.lintegral_sub_left (ν := ν)) hφ]
-  calc ∫⁻ y, ∫⁻ z, φ (y + z) ∂μ.withDensity k ∂ν
-      = ∫⁻ y, ∫⁻ x, k (x - y) * φ x ∂μ ∂ν := lintegral_congr fun y ↦ by
-        rw [lintegral_withDensity_eq_lintegral_mul _ hk (by fun_prop),
-          ← lintegral_add_left_eq_self (fun x ↦ k (x - y) * φ x) y]
-        simp only [Pi.mul_apply, add_sub_cancel_left]
-    _ = ∫⁻ x, ∫⁻ y, k (x - y) * φ x ∂ν ∂μ := lintegral_lintegral_swap (by fun_prop)
-    _ = ∫⁻ x, ((fun x ↦ ∫⁻ y, k (x - y) ∂ν) * φ) x ∂μ :=
-        lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+  simpa only [Measure.conv, id_eq, add_comm] using
+    Measure.map_add_prod_withDensity ν aemeasurable_id (hk.aemeasurable (μ := μ))
 
 /-- **The continuous density of a weighted sum with an independent variable.** Let `μ` be a
 σ-finite translation-invariant measure that is positive on nonempty open sets. Let `ξ` have the

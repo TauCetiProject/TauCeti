@@ -52,8 +52,7 @@ theorem _root_.AEMeasurable.comp_sub_comp_fst [MeasurableSub₂ G] (μ : Measure
 
 /-- Assume measurable subtraction, `μ`-a.e. measurable `f` and `ν`-a.e. measurable `ρ`.
 If `μ` is finite and `ρ` has finite integral, then `y ↦ ∫ ρ (y - f x) dμ(x)` is finite
-for `ν`-almost every `y`. Its integral
-is `μ univ * ∫ ρ dν`. -/
+for `ν`-almost every `y`. For its integral see `TauCeti.lintegral_lintegral_sub_right`. -/
 theorem ae_lintegral_sub_ne_top [MeasurableSub₂ G] {μ : Measure α}
     [IsFiniteMeasure μ] {f : α → G} (hf : AEMeasurable f μ) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν)
     (hρ₁ : ∫⁻ z, ρ z ∂ν ≠ ∞) : ∀ᵐ y ∂ν, ∫⁻ x, ρ (y - f x) ∂μ ≠ ∞ := by
