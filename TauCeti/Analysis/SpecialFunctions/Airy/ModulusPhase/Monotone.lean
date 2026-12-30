@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument.Real
 import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase.Identities

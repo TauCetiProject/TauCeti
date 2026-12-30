@@ -41,9 +41,9 @@ the two weighted bounds, which need only `λ ≤ √2` on `[c, ∞)`.
   `Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_le_airyEnvConstant`: `λ` is the least upper bound of
   the values `π |x|^{1/2} M(x)²`, in particular an upper bound.
 * `TauCeti.one_le_airyEnvConstant`, `TauCeti.airyEnvConstant_le`: `1 ≤ λ ≤ 4/3`.
-* `Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_abs_airyAi_le_one`,
-  `Real.pi_mul_inv_airyWeight_mul_airyEnvModulus_mul_abs_airyBi_le_one`: the two weighted bounds
-  above.
+* `Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_sqrt_abs_mul_abs_airyAi_le_one`,
+  `Real.pi_mul_inv_airyWeight_mul_airyEnvModulus_mul_sqrt_abs_mul_abs_airyBi_le_one`:
+  the two weighted bounds above.
 
 ## References
 
@@ -139,7 +139,8 @@ private theorem pi_mul_sqrt_abs_mul_sqrt_two_mul_le_one (hx : airyCrossing ≤ x
   nlinarith [mul_le_mul_of_nonneg_right Real.sqrt_two_lt_three_halves.le h0]
 
 /-- `π E M |x|^{1/2} |Ai| ≤ 1` on the real line (Olver, Chapter 11, (2.14)). -/
-theorem _root_.Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_abs_airyAi_le_one (x : ℝ) :
+theorem _root_.Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_sqrt_abs_mul_abs_airyAi_le_one
+    (x : ℝ) :
     π * airyWeight x * airyEnvModulus x * √|x| * |Real.airyAi x| ≤ 1 := by
   rcases le_total x airyCrossing with hx | hx
   · have h := pi_mul_sqrt_abs_mul_airyEnvModulus_sq_lt_one (hx.trans airyCrossing_neg.le)
@@ -156,7 +157,8 @@ theorem _root_.Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_abs_airyAi_le_one (
     linarith
 
 /-- `π E⁻¹ M |x|^{1/2} |Bi| ≤ 1` on the real line (Olver, Chapter 11, (2.15)). -/
-theorem _root_.Real.pi_mul_inv_airyWeight_mul_airyEnvModulus_mul_abs_airyBi_le_one (x : ℝ) :
+theorem _root_.Real.pi_mul_inv_airyWeight_mul_airyEnvModulus_mul_sqrt_abs_mul_abs_airyBi_le_one
+    (x : ℝ) :
     π * (airyWeight x)⁻¹ * airyEnvModulus x * √|x| * |Real.airyBi x| ≤ 1 := by
   rcases le_total x airyCrossing with hx | hx
   · have h := pi_mul_sqrt_abs_mul_airyEnvModulus_sq_lt_one (hx.trans airyCrossing_neg.le)
