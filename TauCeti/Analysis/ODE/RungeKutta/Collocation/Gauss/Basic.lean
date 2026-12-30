@@ -37,6 +37,8 @@ algebraically stable.
   `[0, 1]` to the polynomials of degree `< s`.
 * `TauCeti.gauss_sum_collocationTableau_b_mul_eval`, `TauCeti.gauss_simplifyingB`: the Gauss
   quadrature rule is exact on the polynomials of degree `< 2s`.
+* `TauCeti.ButcherTableau.SimplifyingB.isRoot_gaussNodePoly`: the nodes of a tableau with `B(2 s)`
+  are roots of the node polynomial of the Gauss methods.
 * `TauCeti.gauss_algStabMatrix_eq_zero`, `TauCeti.gauss_isAlgebraicallyStable`: the Gauss methods
   have `M = 0` and are algebraically stable.
 
@@ -90,6 +92,31 @@ theorem gauss_simplifyingB (hc : Injective c) (hroot : ∀ i, (gaussNodePoly s).
   rw [two_mul]
   exact (simplifyingB_collocationTableau hc).of_orthogonal (degree_gaussNodePoly s)
     (fun _ ↦ integral_eval_mul_eval_gaussNodePoly_eq_zero) (by simpa using hroot)
+
+namespace ButcherTableau
+
+variable {T : ButcherTableau s}
+
+/-- The nodes of an `s`-stage tableau that satisfies the quadrature conditions `B(2 s)` are roots of
+the node polynomial of the Gauss methods. -/
+theorem SimplifyingB.isRoot_gaussNodePoly (hB : T.SimplifyingB (2 * s)) (i : Fin s) :
+    (gaussNodePoly s).IsRoot (T.c i) := by
+  have hB' : T.SimplifyingB (2 * s - 1) := hB.mono (Nat.sub_le _ _)
+  have hinj : Set.InjOn T.c (univ : Finset (Fin s)) := hB'.injective_c.injOn
+  -- Integrate the product with the Lagrange basis polynomial of the node `c i`.
+  have hdeg : (Lagrange.basis univ T.c i).degree < s := by
+    rw [Lagrange.degree_basis hinj (mem_univ i), card_univ, Fintype.card_fin]
+    exact_mod_cast Nat.sub_lt i.pos one_pos
+  have h := hB.sum_b_mul_eval (p := Lagrange.basis univ T.c i * gaussNodePoly s) (by
+    rw [degree_mul, degree_gaussNodePoly, two_mul, Nat.cast_add]
+    exact WithBot.add_lt_add_right (WithBot.natCast_ne_bot s) hdeg)
+  simp only [eval_mul] at h
+  rw [integral_eval_mul_eval_gaussNodePoly_eq_zero hdeg, sum_eq_single i
+    (fun j _ hj ↦ by rw [Lagrange.eval_basis_of_ne hj.symm (mem_univ j), zero_mul, mul_zero])
+    (fun hi ↦ absurd (mem_univ i) hi), Lagrange.eval_basis_self hinj (mem_univ i), one_mul] at h
+  exact (mul_eq_zero.1 h).resolve_left (hB'.b_pos i).ne'
+
+end ButcherTableau
 
 /-- **The Gauss quadrature rule.** For distinct roots `c` of the node polynomial of the Gauss
 methods, the weights of the collocation tableau integrate the polynomials of degree `< 2s`
