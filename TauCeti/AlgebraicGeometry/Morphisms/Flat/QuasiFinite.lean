@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.Flat.Fiber.QuasiFinite
 
 /-!
@@ -72,6 +73,7 @@ private theorem Scheme.Hom.exists_quasiFiniteAt_comp (f : X ⟶ S) [Flat f]
       (g ≫ f).QuasiFiniteAt z ∧ f (g z) = f x := by
   obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := f x) (U := ⊤) trivial
   obtain ⟨V, hV, hxV, hVU⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := f ⁻¹ᵁ U) hxU
+  -- The chart lemma gives the inclusion of underlying sets.
   replace hVU : V ≤ f ⁻¹ᵁ U := hVU
   have hflat := HasRingHomProperty.appLE @Flat f ‹_› ⟨U, hU⟩ ⟨V, hV⟩ hVU
   have hfp := HasRingHomProperty.appLE @LocallyOfFinitePresentation f ‹_› ⟨U, hU⟩ ⟨V, hV⟩ hVU
@@ -79,11 +81,8 @@ private theorem Scheme.Hom.exists_quasiFiniteAt_comp (f : X ⟶ S) [Flat f]
   obtain ⟨C, _, _, φ, Q, _, hQ, _, _, hqf⟩ :=
     Ideal.exists_algHom_quasiFiniteAt_under_eq (A := Γ(S, U)) (hV.primeIdealOf ⟨x, hxV⟩).asIdeal
   let ψ : Γ(S, U) ⟶ CommRingCat.of C := CommRingCat.ofHom (algebraMap Γ(S, U) C)
-  have hψ : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ Spec.map (f.appLE U V hVU) = Spec.map ψ := by
-    rw [← Spec.map_comp]
-    congr 1
-    ext a
-    exact φ.commutes a
+  have hψ : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ Spec.map (f.appLE U V hVU) = Spec.map ψ :=
+    Spec.map_algHom_comp_map_algebraMap φ
   have hgf : (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV.fromSpec) ≫ f =
       Spec.map ψ ≫ hU.fromSpec := by
     rw [Category.assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec f hU hV hVU, ← Category.assoc, hψ]
@@ -95,13 +94,12 @@ private theorem Scheme.Hom.exists_quasiFiniteAt_comp (f : X ⟶ S) [Flat f]
     hgf ▸ inferInstance, hgf ▸ inferInstance, ?_, ?_⟩
   · rw [hgf, Scheme.Hom.quasiFiniteAt_comp_iff]
     exact (Scheme.Hom.quasiFiniteAt_spec_iff z).mpr hqf
-  · -- `Q` lies over the prime of `f x` in `Γ(S, U)`.
-    have hz : Spec.map ψ z = hU.primeIdealOf ⟨f x, hVU hxV⟩ :=
-      (PrimeSpectrum.ext hQ).trans (IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV)
-    have h₁ : f ((Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hV.fromSpec) z) =
-        hU.fromSpec (Spec.map ψ z) := by
-      rw [← Scheme.Hom.comp_apply, hgf, Scheme.Hom.comp_apply]
-    rw [h₁, hz, hU.fromSpec_primeIdealOf]
+  · -- `Q` lies over the prime of `f x` in `Γ(S, U)`: after `algebraize`, contraction to
+    -- `Γ(S, U)` is contraction along `f.appLE U V hVU`.
+    have : Q.LiesOver (hU.primeIdealOf ⟨f x, hVU hxV⟩).asIdeal :=
+      ⟨(hQ.trans congr(($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV)).asIdeal)).symm⟩
+    rw [← Scheme.Hom.comp_apply, hgf]
+    exact hU.spec_algebraMap_comp_fromSpec_apply (hVU hxV) C z
 
 /-- **A locally quasi-finite slice over every point of the image** (Stacks, Lemma 37.23.6 (0571)).
 Let `f : X ⟶ S` be flat and locally of finite presentation, and `x ∈ X`. Then there is a morphism
@@ -115,7 +113,10 @@ theorem Scheme.Hom.exists_locallyQuasiFinite_comp (f : X ⟶ S) [Flat f]
       LocallyQuasiFinite (g ≫ f) ∧ f (g z) = f x := by
   obtain ⟨Z, g, z, _, _, hz, hgz⟩ := f.exists_quasiFiniteAt_comp x
   let W := (g ≫ f).quasiFiniteLocus
-  refine ⟨W, W.ι ≫ g, ⟨z, hz⟩, ?_, ?_, ?_, hgz⟩ <;> rw [Category.assoc] <;> infer_instance
+  let w : W.toScheme := ⟨z, Scheme.Hom.mem_quasiFiniteLocus.mpr hz⟩
+  refine ⟨W, W.ι ≫ g, w, ?_, ?_, ?_, ?_⟩
+  any_goals rw [Category.assoc]; infer_instance
+  rw [Scheme.Hom.comp_apply, Scheme.Opens.ι_apply, hgz]
 
 /-- **Fppf coverings are refined by locally quasi-finite ones** (Stacks, Lemma 37.23.7 (0572)).
 Every fppf covering `𝒰` of a scheme `S` is refined by an fppf covering `𝒱` whose members are

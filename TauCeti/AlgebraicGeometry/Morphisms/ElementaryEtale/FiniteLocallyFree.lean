@@ -23,8 +23,8 @@ Lemma 37.41.1 (02LK)). That neighbourhood is also flat and locally of finite pre
 `U`, so it is finite locally free over `U`; in particular its image is open, and shrinking `U` to
 this image makes it surjective.
 
-Stacks, Lemma 37.48.1 (0DET) first replaces each member of an arbitrary fppf covering, over
-each point of the base, by a locally quasi-finite slice of it
+Stacks, Lemma 37.48.1 (0DET) first chooses, for each point of the base, a member of an arbitrary
+fppf covering whose image contains it, and takes a locally quasi-finite slice of that member
 (`AlgebraicGeometry.Scheme.Hom.exists_locallyQuasiFinite_comp`, Stacks, Lemma 37.23.6 (0571),
 which also gives Lemma 37.23.7 (0572)). So every jointly surjective family of flat, locally
 finitely presented morphisms is refined, étale locally on the base, by surjective finite locally

@@ -29,9 +29,9 @@ ring `B_q ⧸ p B_q` is that Cohen–Macaulay local ring (`Ideal.Fiber.algEquivA
 
 ## Main results
 
-* `Ideal.exists_algHom_quasiFiniteAt_under_eq`: a flat finitely presented algebra admits, over
-  every prime in its image, a flat finitely presented algebra over it which is quasi-finite at
-  some prime over that point.
+* `Ideal.exists_algHom_quasiFiniteAt_under_eq`: for a flat finitely presented `A`-algebra `B` and
+  every prime `p` of `A` in its image, there is a flat finitely presented `A`-algebra `C` with an
+  `A`-algebra map `B → C`, quasi-finite over `A` at some prime over `p`.
 
 ## References
 
@@ -52,8 +52,7 @@ variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
 affine pieces). Let `B` be a flat finitely presented `A`-algebra and `q₀` a prime of `B`. Then
 there are a flat finitely presented `A`-algebra `C`, an `A`-algebra map `B → C` and a prime `Q`
 of `C` lying over the same prime of `A` as `q₀`, such that `C` is quasi-finite over `A` at `Q`.
-The slice is taken at a closed point of the fibre at which the fibre is Cohen–Macaulay, which need
-not be `q₀`. -/
+The contraction of `Q` to `B` need not be `q₀`. -/
 @[stacks 0571 "affine form"]
 theorem exists_algHom_quasiFiniteAt_under_eq [Module.Flat A B] [Algebra.FinitePresentation A B]
     (q₀ : Ideal B) [q₀.IsPrime] :
@@ -69,8 +68,8 @@ theorem exists_algHom_quasiFiniteAt_under_eq [Module.Flat A B] [Algebra.FinitePr
     Algebra.FiniteType.exists_isMaximal_isCohenMacaulay_localization p.ResidueField (A := p.Fiber B)
   -- The prime `q` of `B` below `M` is a closed point of the fibre over `p`.
   let q : Ideal B := M.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight)
-  have hq : q.LiesOver p :=
-    ((PrimeSpectrum.primesOverOrderIsoFiber A B p).symm ⟨M, hM.isPrime⟩).property.2
+  have := hM.isPrime
+  have hq : q.LiesOver p := M.comap_liesOver p Algebra.TensorProduct.includeRight
   have hqp : q.under A = p := hq.over.symm
   -- Its fibre local ring `B_q ⧸ p B_q` is the Cohen–Macaulay local ring of `κ(p) ⊗[A] B` at `M`.
   have hCM' : Module.IsCohenMacaulay
@@ -82,6 +81,6 @@ theorem exists_algHom_quasiFiniteAt_under_eq [Module.Flat A B] [Algebra.FinitePr
   obtain ⟨C, _, _, φ, Q, _, hQ, -, hflat, hfp, hqf⟩ := exists_algHom_quasiFiniteAt q hCM'
     fun q' _ hle h ↦ eq_of_le_of_under_eq_of_isMaximal_fiber p M rfl hle h
   refine ⟨C, _, _, φ, Q, ‹_›, ?_, hflat, hfp, hqf⟩
-  rw [← hqp, ← hQ, under, under, comap_comap, AlgHom.toRingHom_eq_coe, φ.comp_algebraMap]
+  exact (LiesOver.of_eq_comap (Q.under A) φ hQ.symm).over.trans hqp
 
 end Ideal
