@@ -21,8 +21,9 @@ Such a vector makes the Fourier phase constant on the short lattice vectors whil
 short dual-lattice vectors in a direction orthogonal to them.
 In a real seminormed space, if every point has distance at most `r` from some point of `L`,
 then the vectors of `L` of norm less than any `s > 2r` span the real span of `L`. In particular,
-a basis of the span can be selected from these short vectors. In a finite-dimensional real normed
-space this bounds the last successive minimum by twice the covering radius.
+a basis of the span can be selected from these short vectors. The real span of such an `L` is dense,
+so in a finite-dimensional real normed space it is everything, and the last successive minimum is at
+most twice the covering radius.
 
 The use of the two short-vector spans is from W. Banaszczyk, *New bounds in some transference
 theorems in the geometry of numbers*, Math. Ann. 296 (1993), proof of Theorem 2.1.
@@ -91,6 +92,23 @@ theorem shortVectorSpan_smul (L : Submodule ℤ E) {c : ℝ} (hc : c ≠ 0) (r :
       simpa only [norm_smul, Real.norm_eq_abs, mul_lt_mul_iff_right₀ (abs_pos.mpr hc)] using hyr
   rw [shortVectorSpan_def, shortVectorSpan_def, hs, span_smul_eq_of_isUnit _ _ hc.isUnit]
 
+/-- If closed balls of a fixed radius centered at the points of `L` cover the space, the real span
+of `L` is dense. -/
+theorem dense_span_of_exists_dist_le (L : Submodule ℤ E) {r : ℝ}
+    (hcover : ∀ x : E, ∃ y ∈ L, dist x y ≤ r) : Dense (span ℝ (L : Set E) : Set E) := by
+  refine Metric.dense_iff.mpr fun x ε hε ↦ ?_
+  -- Approximate a large multiple `t • x` by a point of `L`, then scale back.
+  obtain ⟨t, ht, htr⟩ : ∃ t : ℝ, 0 < t ∧ r < t * ε :=
+    ⟨(|r| + 1) / ε, by positivity, by rw [div_mul_cancel₀ _ hε.ne']; linarith [le_abs_self r]⟩
+  obtain ⟨y, hy, hxy⟩ := hcover (t • x)
+  refine ⟨t⁻¹ • y, ?_, smul_mem _ _ (subset_span hy)⟩
+  rw [Metric.mem_ball', ← mul_lt_mul_iff_right₀ ht]
+  calc
+    t * dist x (t⁻¹ • y) = dist (t • x) y := by
+      rw [← Real.norm_of_nonneg ht.le, ← dist_smul₀, Real.norm_of_nonneg ht.le,
+        smul_inv_smul₀ ht.ne']
+    _ < t * ε := hxy.trans_lt htr
+
 /-- If closed balls of radius `r` centered at the points of `L` cover the space, the vectors of
 `L` strictly shorter than any `s > 2r` span the real span of `L`.
 
@@ -156,26 +174,19 @@ theorem successiveMin_closedBall_lt_iff (L : Submodule ℤ E)
       (hj k (Finset.mem_univ _))
 
 /-- If every point lies within distance `r` of a vector of `L`, then the last successive minimum of
-`L` for the norm is at most `2 * r`. The subgroup need not be discrete or span. -/
+`L` for the norm is at most `2 * r`. The subgroup need not be discrete; that it spans follows from
+the covering hypothesis. -/
 theorem successiveMin_last_le_two_mul_of_cover {L : Submodule ℤ E} {r : ℝ} (hn : 0 < finrank ℝ E)
     (hcover : ∀ u : E, ∃ x ∈ L, ‖u - x‖ ≤ r) :
     successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ ≤ 2 * r := by
-  by_cases hspan : span ℝ (L : Set E) = ⊤
-  · refine le_of_forall_gt fun t ht ↦ ?_
-    rw [ConvexBody.closedUnitBall_def, successiveMin_closedBall_lt_iff L hspan,
-      shortVectorSpan_eq_span_of_exists_dist_le L ht (by simpa only [dist_eq_norm] using hcover),
-      hspan, finrank_top]
-    omega
-  · -- The real rank of `L` is at most `finrank ℝ E - 1`, so its last minimum vanishes.
-    obtain ⟨x, _, hx⟩ := hcover 0
-    have hr : 0 ≤ r := (norm_nonneg _).trans hx
-    have h : Set.finrank ℝ (L : Set E) ≤ finrank ℝ E - 1 := by
-      have := Submodule.finrank_lt hspan
-      rw [Set.finrank]
-      omega
-    rw [← MeasureTheory.coe_successiveMin, MeasureTheory.successiveMin_of_setFinrank_le h,
-      NNReal.coe_zero]
-    positivity
+  simp only [← dist_eq_norm] at hcover
+  have hspan : span ℝ (L : Set E) = ⊤ := by
+    rw [← (isClosed_of_finiteDimensional (span ℝ (L : Set E))).submodule_topologicalClosure_eq]
+    exact dense_iff_topologicalClosure_eq_top.mp (dense_span_of_exists_dist_le L hcover)
+  refine le_of_forall_gt fun t ht ↦ ?_
+  rw [ConvexBody.closedUnitBall_def, successiveMin_closedBall_lt_iff L hspan,
+    shortVectorSpan_eq_span_of_exists_dist_le L ht hcover, hspan, finrank_top]
+  omega
 
 end Minima
 
