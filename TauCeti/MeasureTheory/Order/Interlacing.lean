@@ -12,9 +12,9 @@ public import TauCeti.Order.Fin.Interlacing
 # Measurability of strict interlacing
 
 Let `α` be a linear order with a second countable topology in which `≤` is closed, and with a
-σ-algebra that contains the open sets. The pairs `(η, θ)` with `θᵢ₊₁ < ηᵢ < θᵢ` for every `i < n` form a
-measurable set, and so do the tuples `η` that strictly interlace a fixed `θ` and the tuples `θ` that
-a fixed `η` strictly interlaces.
+σ-algebra that contains the open sets. The pairs `(η, θ)` with `θᵢ₊₁ < ηᵢ < θᵢ` for every `i < n`
+form a measurable set, and so do the tuples `η` that strictly interlace a fixed `θ` and the tuples
+`θ` that a fixed `η` strictly interlaces.
 
 ## Main results
 
