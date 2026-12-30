@@ -223,12 +223,12 @@ theorem mk_bijective {b : B} (p : P b) : Function.Bijective (mk χ p) :=
   letI := χ.distribMulActionComplex
   AssociatedBundle.mk_bijective p
 
+variable {χ}
+
 /-- Every point of `P ×_χ ℂ` is a class `[p, w]`. -/
 theorem exists_mk {b : B} (v : CharacterLineBundle P χ b) : ∃ (p : P b) (w : ℂ), mk χ p w = v :=
   letI := χ.distribMulActionComplex
   AssociatedBundle.exists_mk v
-
-variable {χ}
 
 /-- The coordinate changes of `P ×_χ ℂ` are multiplication by `χ` of those of `P`. -/
 theorem coordChange_trivializationAt {b b' x : B} (hb : x ∈ (trivializationAt G P b).baseSet)

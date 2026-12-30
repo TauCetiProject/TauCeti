@@ -29,7 +29,7 @@ continuous and is isometric.
 * `ContinuousMonoidHom.isIsometricSMul_distribMulActionComplex`: the action is isometric.
 -/
 
-public section
+public noncomputable section
 
 namespace ContinuousMonoidHom
 
