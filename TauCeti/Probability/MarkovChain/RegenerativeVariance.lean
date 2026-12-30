@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.PoissonEquation.FirstEntrance
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
@@ -313,23 +315,16 @@ square integrable. In particular this holds for every observable on a finite sta
 theorem IsRecurrent.memLp_two_cycleSum_of_finite_support {E : Type*} [NormedAddCommGroup E]
     (hx : κ.IsRecurrent x) {f : α → E} (hf : (Function.support f).Finite) :
     MemLp (cycleSum x f) 2 (markovChainLaw (Measure.dirac x) κ) := by
-  have hfmeas : StronglyMeasurable f := by
-    have := hf.countable.to_subtype
-    refine stronglyMeasurable_of_restrict_of_restrict_compl hf.measurableSet .of_discrete ?_
-    have hzero : (Function.support f)ᶜ.domRestrict f = fun _ => 0 :=
-      funext fun y => Function.notMem_support.mp y.property
-    rw [hzero]
-    exact stronglyMeasurable_const
+  have hfmeas := StronglyMeasurable.of_countable_support hf.countable
   have hm := stronglyMeasurable_cycleSum x hfmeas
-  rw [memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable]
-  refine ⟨(hm.norm.measurable.pow_const 2).aestronglyMeasurable, ?_⟩
+  refine hm.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mpr ?_
   have hs : (Function.support fun y => ‖f y‖ₑ).Finite := by
     rwa [Function.support_eNorm]
   refine (lintegral_mono_ae ?_).trans_lt
     (lintegral_cycleBound_lt_top hx hfmeas.eNorm (fun y => by simp) hs)
   filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
-  rw [← hn, WithTop.untopD_coe, eNorm_pow, eNorm_norm]
+  rw [← hn, WithTop.untopD_coe]
   calc
     ‖cycleSum x f w‖ₑ ^ 2 ≤ ‖cycleSum x (fun y => ‖f y‖) w ^ 2‖ₑ := by
       rw [eNorm_pow, eNorm_cycleSum_norm]

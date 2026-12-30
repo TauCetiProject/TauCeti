@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Examples.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.CentralLimitTheorem.Regenerative
-public import TauCeti.Combinatorics.Enumerative.SuccessorArray
-public import Mathlib.Probability.Moments.Covariance
 import TauCeti.Probability.MarkovChain.Examples.TwoState.Autocovariance
 import TauCeti.Probability.MarkovChain.Examples.TwoState.PoissonEquation
 import TauCeti.Probability.MarkovChain.RegenerativeVariance.Finite
@@ -56,9 +54,7 @@ theorem twoStateChain_third_half_regenerativeVariance (x : Bool) :
     (twoStateChain third half).regenerativeVariance (twoStateEquilibrium third half)
       (fun z => bif z then 0 else 1) x = 42 / 125 := by
   have hπ := twoStateChain_invariant_twoStateEquilibrium third half
-  rw [hπ.regenerativeVariance_eq_asymptoticVariance,
-    twoStateChain_asymptoticVariance, coe_third, coe_half]
-  norm_num
+  rw [hπ.regenerativeVariance_eq_asymptoticVariance, twoStateChain_third_half_asymptoticVariance]
 
 /-- The stationary lag-`k` covariance of the indicator of `false` is `(1/6)^k · 6/25`. -/
 theorem covariance_twoStateChain_third_half (k : ℕ) :
