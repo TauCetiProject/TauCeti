@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
-import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -108,13 +108,12 @@ theorem map_add_of_forall_toLpTop_eq
     rw [map_add, Lp.toTemperedDistribution_add, hR, hR, toDistr_add]
 
 /-- A map sending every element of `B^s_{p,q}` to a bounded continuous function representing it is
-homogeneous. -/
+homogeneous over `ℂ`. -/
 theorem map_smul_of_forall_toLpTop_eq
-    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) (c : ℝ)
+    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) (c : ℂ)
     (u : BesovSpace F φ s p q) : R (c • u) = c • R u :=
   apply_eq_of_forall_toLpTop_eq hR <| by
-    rw [← Complex.coe_smul c (R u), map_smul, Lp.toTemperedDistribution_smul, hR,
-      ← Complex.coe_smul c u, toDistr_smul]
+    rw [map_smul, Lp.toTemperedDistribution_smul, hR, toDistr_smul]
 
 end Representative
 
@@ -241,7 +240,7 @@ def toCkHolderSpaceExponentZero (h : k ≤ s - finrank ℝ E / p.toReal) :
         (map_add_of_forall_toLpTop_eq hR u v).trans
           (CkHolderSpace.toBoundedContinuousFunction_add _ _).symm
       map_smul' c u := CkHolderSpace.toBoundedContinuousFunction_injective <|
-        (map_smul_of_forall_toLpTop_eq hR c u).trans
+        (map_smul_of_forall_toLpTop_eq hR (c : ℂ) u).trans
           (CkHolderSpace.toBoundedContinuousFunction_smul _ _).symm }
     (exists_ckHolderSpace_exponent_zero_eq (F := F) φ h).choose fun u ↦ (hf u).choose_spec.2
 

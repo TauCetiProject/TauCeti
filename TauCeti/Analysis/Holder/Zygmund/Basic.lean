@@ -23,11 +23,12 @@ derivatives through order `k` are bounded and whose `k`-th derivative is `α`-H�
 
 `‖D^i f‖_∞ ≤ C ‖u‖` for `i ≤ k` and `‖D^k f(x) - D^k f(y)‖ ≤ C ‖u‖ ‖x - y‖^α`,
 
-where `C` does not depend on `u`; it is built from `k`, `α` and the kernel of the bump function
-`φ` of the partition. This is the inclusion `𝒞^{k+α} ⊆ C_b^{k,α}` of the identification of the
-Hölder–Zygmund scale with the classical Hölder spaces at non-integer order; it is the form in
-which `𝒞^s` regularity of a distribution yields pointwise bounds on its derivatives. For `k = 0`
-it is the inclusion `𝒞^α ⊆ C^{0,α}` into the bounded Hölder functions.
+where `C` does not depend on `u`; it is built from the Bernstein constants `C_m` of the blocks,
+`m ≤ k + 1`, which depend on the bump function `φ` of the partition, and from `α`. This is the
+inclusion `𝒞^{k+α} ⊆ C_b^{k,α}` of the identification of the Hölder–Zygmund scale with the
+classical Hölder spaces at non-integer order; it is the form in which `𝒞^s` regularity of a
+distribution yields pointwise bounds on its derivatives. For `k = 0` it is the inclusion
+`𝒞^α ⊆ C^{0,α}` into the bounded Hölder functions.
 
 Conversely, for every `α ≥ 0` a bounded `C^k` function `f` whose derivatives through order `k` are
 bounded by `M` and whose `k`-th derivative is `α`-Hölder with constant `H` lies in `𝒞^{k+α}`, with
@@ -177,8 +178,8 @@ open BoundedContinuousFunction
 
 variable (φ : ContDiffBump (0 : E)) {α : ℝ≥0}
 
-/-- **The derivatives of the smoothed blocks.** For `u ∈ 𝒞^{k+α}`, a representative `G` of the block
-`Δⱼ u` with `‖D^m G‖ ≤ B 2^{jm} ‖Δⱼ u‖` satisfies `2^{jk} 2^{jα} ‖D^m G‖ ≤ 2^{jm} B ‖u‖`. -/
+/-- **Derivative bounds at the scale of a block.** Let `u ∈ 𝒞^{k+α}` and let `G` be a function with
+`‖D^m G‖ ≤ B 2^{jm} ‖Δⱼ u‖`. Then `2^{jk} 2^{jα} ‖D^m G‖ ≤ 2^{jm} B ‖u‖`. -/
 private theorem pow_mul_rpow_mul_norm_iteratedFDeriv_le {k m j : ℕ} {B : ℝ≥0}
     {u : BesovSpace F φ (k + α) ∞ ∞} {G : E → F}
     (hG : ∀ x, ‖iteratedFDeriv ℝ m G x‖ ≤ B * ((2 : ℝ) ^ j) ^ m * ‖u.block j‖) (x : E) :
@@ -198,7 +199,8 @@ private theorem pow_mul_rpow_mul_norm_iteratedFDeriv_le {k m j : ℕ} {B : ℝ�
         exact u.rpow_mul_norm_block_le j
     _ = _ := mul_assoc _ _ _
 
-/-- Through order `k`, the smoothed blocks of `u ∈ 𝒞^{k+α}` satisfy `2^{jα} ‖D^m G‖ ≤ B ‖u‖`. -/
+/-- Let `u ∈ 𝒞^{k+α}`, let `m ≤ k` and let `G` be a function with `‖D^m G‖ ≤ B 2^{jm} ‖Δⱼ u‖`.
+Then `2^{jα} ‖D^m G‖ ≤ B ‖u‖`. -/
 private theorem rpow_mul_norm_iteratedFDeriv_le {k m j : ℕ} (hm : m ≤ k) {B : ℝ≥0}
     {u : BesovSpace F φ (k + α) ∞ ∞} {G : E → F}
     (hG : ∀ x, ‖iteratedFDeriv ℝ m G x‖ ≤ B * ((2 : ℝ) ^ j) ^ m * ‖u.block j‖) (x : E) :
@@ -207,8 +209,9 @@ private theorem rpow_mul_norm_iteratedFDeriv_le {k m j : ℕ} (hm : m ≤ k) {B 
     (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (one_le_pow₀ one_le_two) hm)
       (by positivity))) (by positivity : (0 : ℝ) < ((2 : ℝ) ^ j) ^ k)
 
-/-- The `k`-th derivatives of the smoothed blocks of `u ∈ 𝒞^{k+α}` are Lipschitz, by the bound of
-order `k + 1`: `2^{jα} ‖D^k G x - D^k G y‖ ≤ B 2^j ‖u‖ ‖x - y‖`. -/
+/-- Let `u ∈ 𝒞^{k+α}` and let `G` be a smooth function with
+`‖D^{k+1} G‖ ≤ B 2^{j(k+1)} ‖Δⱼ u‖`. Then the `k`-th derivative of `G` is Lipschitz, with
+`2^{jα} ‖D^k G x - D^k G y‖ ≤ B 2^j ‖u‖ ‖x - y‖`. -/
 private theorem rpow_mul_dist_iteratedFDeriv_le {k j : ℕ} {B : ℝ≥0}
     {u : BesovSpace F φ (k + α) ∞ ∞} {G : E → F} (hGs : ContDiff ℝ ∞ G)
     (hG : ∀ x, ‖iteratedFDeriv ℝ (k + 1) G x‖ ≤ B * ((2 : ℝ) ^ j) ^ (k + 1) * ‖u.block j‖)
@@ -245,8 +248,8 @@ theorem exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le_and_holderWith
   obtain ⟨B, hB⟩ :=
     exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq φ
   obtain ⟨C₀, hC₀⟩ := exists_holderWith_tsum_of_rpow_mul_le (X := E) (Y := E [×k]→L[ℝ] F) hα0 hα1
-  -- `B m` bounds the `m`-th derivatives of the smoothed blocks, and `q = 2^{-α}` is the ratio of
-  -- the geometric series they form.
+  -- `B m` is the constant in the bound for the `m`-th derivatives of the smooth representatives of
+  -- the blocks, and `q = 2^{-α}` is the ratio of the geometric series these bounds form.
   set q : ℝ≥0 := ((2 : ℝ≥0) ^ (α : ℝ))⁻¹ with hq_def
   have hq1 : q < 1 := inv_lt_one_of_one_lt₀ (NNReal.one_lt_rpow one_lt_two hα0)
   have hq1' : (q : ℝ) < 1 := by exact_mod_cast hq1
@@ -346,7 +349,7 @@ def toHolderSpace (hα0 : 0 < α) (hα1 : α < 1) :
         rw [RingHom.id_apply, HolderSpace.toBoundedContinuousFunction_smul,
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction,
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction]
-        exact map_smul_of_forall_toLpTop_eq (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) c u }
+        exact map_smul_of_forall_toLpTop_eq (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) (c : ℂ) u }
     (2 * holderConst (F := F) φ hα0 hα1) fun u ↦ by
       obtain ⟨-, hnorm, hH⟩ := holderRepr_spec φ hα0 hα1 u
       rw [LinearMap.coe_mk, AddHom.coe_mk]
@@ -445,6 +448,7 @@ def toCkHolderSpace (k : ℕ) (hα0 : 0 < α) (hα1 : α < 1) :
           map_add_of_forall_toLpTop_eq (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1), FunLike.coe_add]
       map_smul' c u := CkHolderSpace.ext fun x ↦ by
         simp only [RingHom.id_apply, CkHolderSpace.coe_smul, Pi.smul_apply, coe_ckHolderRepr,
+          ← Complex.coe_smul c u, ← Complex.coe_smul c (ckRepr φ k hα0 hα1 u x),
           map_smul_of_forall_toLpTop_eq (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1), FunLike.coe_smul] }
     ((k + 2) * ckConst (F := F) φ k hα0 hα1) fun u ↦ by
       obtain ⟨-, -, hbd, hH⟩ := ckRepr_spec φ k hα0 hα1 u
