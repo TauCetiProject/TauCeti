@@ -9,10 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
-public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
+public import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
+public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.Sober
 
@@ -66,8 +67,8 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
   the smooth locus is dense and `X` is pure of dimension `d`, minimal primes of stalks come from
   generic points in `X_sm^{(d)}`.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_smoothLocus_vanishingIdeal_closure_singleton`:
-  the smooth locus of a reduced point closure has relative dimension the ambient dimension
-  minus the codimension of the point.
+  for a scheme pure of dimension `d` and locally of finite type over a field, the smooth locus
+  of the reduced closure of a codimension-`p` point has relative dimension `d - p`.
 * `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_iff`: over a field, `X_sm^{(d)}` is dense
   exactly when `X` is pure of dimension `d` and `X_sm` is dense.
 
@@ -404,70 +405,39 @@ This dimension calculation adapts HodgeConjecture,
 Lemmas/AlgebraicGeometry/Cycle/Component/SmoothClosedLift.lean, by the Formal Conjectures authors.
 -/
 
-open Scheme.IdealSheafData in
-/-- The reduced closure of a codimension-`p` point is pure of dimension `d - p` in an
-irreducible scheme of dimension `d` locally of finite type over a field. -/
-theorem isPureDimensional_vanishingIdeal_closure_singleton
-    (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] [IrreducibleSpace X] {d p : ℕ}
-    (hd : topologicalKrullDim X = d) (ξ : X) (hp : Order.coheight ξ = p) :
-    p ≤ d ∧ IsPureDimensional (d - p)
-      (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme := by
-  obtain ⟨c, n, hc, hn, hcn⟩ := exists_coheight_height k hd ξ
-  rw [hp] at hc
-  have hcp : c = p := by exact_mod_cast hc.symm
-  subst c
-  have hnd : n = d - p := by omega
-  let I := Scheme.IdealSheafData.vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-  refine ⟨by omega, ?_⟩
-  rw [isPureDimensional_iff_topologicalKrullDim_eq,
-    ← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, range_subschemeι,
-    coe_support_vanishingIdeal]
-  change topologicalKrullDim (closure ({ξ} : Set X)) = _
-  rw [← height_eq_topologicalKrullDim_closure_singleton, hn, hnd]
-  norm_cast
-
-/-- For a point of codimension `p` in an irreducible scheme of dimension `d` locally of
+/-- For a point of codimension `p` in a scheme pure of dimension `d` locally of
 finite type over a field, the smooth locus of its reduced closure has relative dimension
 `d - p`. In particular `p ≤ d`. -/
 theorem smoothOfRelativeDimension_smoothLocus_vanishingIdeal_closure_singleton
     (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] [IrreducibleSpace X] {d p : ℕ}
-    (hd : topologicalKrullDim X = d) (ξ : X) (hp : Order.coheight ξ = p) :
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] {d p : ℕ}
+    (hd : IsPureDimensional d X) (ξ : X) (hp : Order.coheight ξ = p) :
     let I := Scheme.IdealSheafData.vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩
-    let f := I.subschemeι ≫ (X ↘ Spec (.of k))
+    let _ := I.subschemeι.locallyOfFiniteType_over_of_isOver (Spec (.of k))
+    let f := I.subscheme ↘ Spec (.of k)
     p ≤ d ∧ SmoothOfRelativeDimension (d - p) (f.smoothLocus.ι ≫ f) := by
   obtain ⟨hpd, hI⟩ := isPureDimensional_vanishingIdeal_closure_singleton k X hd ξ hp
   let I := Scheme.IdealSheafData.vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-  let f := I.subschemeι ≫ (X ↘ Spec (.of k))
-  let : I.subscheme.Over (Spec (.of k)) := ⟨f⟩
-  have : LocallyOfFiniteType (I.subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType f)
+  have := I.subschemeι.locallyOfFiniteType_over_of_isOver (Spec (.of k))
   refine ⟨hpd, ?_⟩
   have hle : (I.subscheme ↘ Spec (.of k)).smoothLocus ≤ smoothLocusOfDim k I.subscheme (d - p) :=
     le_of_eq (smoothLocusOfDim_eq_smoothLocus (k := k) hI).symm
   exact smoothOfRelativeDimension_iff_le_smoothLocusOfDim.mpr hle
 
-/-- On the smooth locus of the reduced closure, the rank of the relative differentials
-falls by exactly the codimension of the point. -/
+/-- At each smooth point of the reduced closure, the rank of its relative differentials
+plus the codimension `p` of the original point equals the ambient dimension `d`. -/
 theorem rank_relativeDifferentials_smoothLocus_vanishingIdeal_closure_singleton
     (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] [IrreducibleSpace X] {d p : ℕ}
-    (hd : topologicalKrullDim X = d) (ξ : X) (hp : Order.coheight ξ = p) :
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] {d p : ℕ}
+    (hd : IsPureDimensional d X) (ξ : X) (hp : Order.coheight ξ = p) :
     let I := Scheme.IdealSheafData.vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩
-    let f := I.subschemeι ≫ (X ↘ Spec (.of k))
-    let _ : I.subscheme.Over (Spec (.of k)) := ⟨f⟩
-    let _ : LocallyOfFiniteType (I.subscheme ↘ Spec (.of k)) :=
-      inferInstanceAs (LocallyOfFiniteType f)
+    let _ := I.subschemeι.locallyOfFiniteType_over_of_isOver (Spec (.of k))
     ∀ x : (I.subscheme ↘ Spec (.of k)).smoothLocus.toScheme,
       (FiniteLocallyFreeSheaf.relativeDifferentials k
         (I.subscheme ↘ Spec (.of k)).smoothLocus).rank x + p = d := by
   obtain ⟨hpd, hI⟩ := isPureDimensional_vanishingIdeal_closure_singleton k X hd ξ hp
   let I := Scheme.IdealSheafData.vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-  let f := I.subschemeι ≫ (X ↘ Spec (.of k))
-  let : I.subscheme.Over (Spec (.of k)) := ⟨f⟩
-  have : LocallyOfFiniteType (I.subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType f)
+  have := I.subschemeι.locallyOfFiniteType_over_of_isOver (Spec (.of k))
   dsimp only
   intro x
   exact (congrArg (· + p) (rank_relativeDifferentials_smoothLocus_of_isPureDimensional

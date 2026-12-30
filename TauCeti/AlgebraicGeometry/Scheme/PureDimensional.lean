@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 public import TauCeti.Topology.PureDimension
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.Sober
@@ -41,10 +42,15 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
   are the points with `trdeg_k κ(x) = d`.
 * `mem_minimalPrimes_stalk_of_le_trdeg`: a prime of `𝒪_{X,x}` whose residue field has
   transcendence degree at least `d` over `k` is a minimal prime.
+* `isPureDimensional_vanishingIdeal_closure_singleton`: the reduced closure of a point of
+  codimension `p` is pure of dimension `d - p`.
 * `ringKrullDim_stalk_eq_of_isPureDimensional_of_isClosed`: at a closed point `x`,
   `dim 𝒪_{X,x} = d`.
 
 ## References
+
+* HodgeConjecture, Lemmas/AlgebraicGeometry/Cycle/Component/SmoothClosedLift.lean, by the
+  Formal Conjectures authors, for the dimension of the reduced closure.
 
 * A. Nobile, *Notes on Nash modification*, arXiv:2404.09102, Section 2, proof of Proposition 2.3
   (the dimension count at a minimal prime over the annihilator of the differentials).
@@ -155,6 +161,26 @@ theorem coheight_add_trdeg_eq_of_isPureDimensional (h : IsPureDimensional d X) (
   have hdim := topologicalKrullDimAt_eq_ringKrullDim_stalk_add_toNat_trdeg_residueField k x
   rw [topologicalKrullDimAt_eq_of_isPureDimensional k h x, ringKrullDim_stalk_eq_coheight] at hdim
   exact_mod_cast hdim.symm
+
+open Scheme.IdealSheafData in
+/-- In a scheme pure of dimension `d` and locally of finite type over a field, the reduced
+closure of a point of codimension `p` is pure of dimension `d - p`. -/
+theorem isPureDimensional_vanishingIdeal_closure_singleton
+    (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] {d p : ℕ}
+    (hd : IsPureDimensional d X) (ξ : X) (hp : Order.coheight ξ = p) :
+    p ≤ d ∧ IsPureDimensional (d - p)
+      (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme := by
+  have h := coheight_add_trdeg_eq_of_isPureDimensional k hd ξ
+  rw [hp] at h
+  have hdim : p + (Algebra.trdeg k (X.residueField ξ)).toNat = d := by exact_mod_cast h
+  let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+  refine ⟨by omega, ?_⟩
+  rw [isPureDimensional_iff_topologicalKrullDim_eq, I.topologicalKrullDim_subscheme,
+    coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk,
+    ← height_eq_topologicalKrullDim_closure_singleton, height_eq_toNat_trdeg_residueField k]
+  rw [show (Algebra.trdeg k (X.residueField ξ)).toNat = d - p by omega]
+  norm_cast
 
 include k in
 /-- **Local rings at closed points of a pure-dimensional scheme.** On a scheme locally of finite
