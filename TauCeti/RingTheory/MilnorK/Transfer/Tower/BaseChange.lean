@@ -277,8 +277,11 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
     have : Algebra.IsPushout K E q.asIdeal.ResidueField (q.asIdeal.Fiber A) := .symm ‹_›
     .of_isPushout K E _ _
   have : Module.Finite F' (q.asIdeal.Fiber A) := .trans q.asIdeal.ResidueField _
+  -- `κ(P)` is a quotient of the fibre. `Module.Finite.trans` does not apply, as the scalar actions of
+  -- `F'` on the tensor product that it compares are not reducibly equal.
   have (P : PrimeSpectrum (q.asIdeal.Fiber A)) : FiniteDimensional F' P.asIdeal.ResidueField :=
-    .residueField_of_isMaximal _
+    .of_surjective (IsScalarTower.toAlgHom F' (q.asIdeal.Fiber A) _).toLinearMap
+      (by simpa using P.asIdeal.algebraMap_residueField_surjective)
   rw [towerTransfer_degreeMap_towerTransfer_eq_finsum hl H₂ _ (T := q.asIdeal.Fiber A),
     smul_finsum' _ (Set.toFinite _),
     ← finsum_comp_equiv (PrimeSpectrum.primesOverOrderIsoFiber B A q.asIdeal).toEquiv]

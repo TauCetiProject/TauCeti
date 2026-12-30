@@ -32,8 +32,6 @@ is finite over `O`, for instance at its finitely many primes, are finite over `O
   residue field finite over `O` is finite over `O`.
 * `Module.Finite.of_isArtinianRing_of_isLocalization`: a localization of an Artinian `O`-algebra
   that is finite over `O` is finite over `O`.
-* `Module.Finite.residueField_of_isMaximal`: the residue field of a finite `O`-algebra at a maximal
-  ideal is finite over `O`.
 * `IsArtinianRing.of_isPushout`, `Module.Finite.residueField_of_isPushout`: the base change to an
   Artinian ring `R'` of a finite algebra is Artinian, and its residue fields are finite over `R'`.
 -/
@@ -50,13 +48,6 @@ theorem Module.Finite.of_isArtinianRing_of_isLocalization {O R : Type*} [CommSem
     [IsScalarTower O R L] : Module.Finite O L :=
   .of_surjective (IsScalarTower.toAlgHom O R L).toLinearMap
     (IsArtinianRing.localization_surjective S L)
-
-/-- The residue fields of a finite `O`-algebra `R` at its maximal ideals are finite over `O`. If `R`
-is Artinian, these are the residue fields at all its primes. -/
-theorem Module.Finite.residueField_of_isMaximal {O R : Type*} [CommRing O] [CommRing R]
-    [Algebra O R] [Module.Finite O R] (P : Ideal R) [P.IsMaximal] :
-    Module.Finite O P.ResidueField :=
-  .trans R _
 
 section Pushout
 
@@ -81,7 +72,7 @@ theorem Module.Finite.residueField_of_isPushout (P : Ideal S') [P.IsPrime] :
   have : Algebra.IsPushout R S R' S' := .symm ‹_›
   have : Module.Finite R' S' := .of_isPushout R S R' S'
   have : IsArtinianRing S' := .of_finite R' S'
-  .residueField_of_isMaximal P
+  .trans S' _
 
 end Pushout
 
