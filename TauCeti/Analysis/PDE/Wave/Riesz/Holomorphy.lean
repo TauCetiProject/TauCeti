@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
@@ -110,13 +111,7 @@ function: `∫ R(α)(-t, x) φ(t, x) = ∫ R(α)(t, x) φ(-t, x)` for the produc
 theorem integral_rieszFunction_neg_fst_mul (α : ℂ) (φ : ℝ × E → ℂ) (μ : Measure E) :
     ∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ) =
       ∫ p : ℝ × E, rieszFunction α p * φ (-p.1, p.2) ∂(volume.prod μ) := by
-  have he := LinearIsometryEquiv.measurePreserving_negFst (R := ℝ) (volume : Measure ℝ) μ
-  have hemb : MeasurableEmbedding (LinearIsometryEquiv.negFst ℝ ℝ E) := by
-    rw [LinearIsometryEquiv.coe_negFst]
-    exact (MeasurableEquiv.prodCongr (MeasurableEquiv.neg ℝ)
-      (MeasurableEquiv.refl E)).measurableEmbedding
-  simpa [LinearIsometryEquiv.negFst_apply] using
-    he.integral_comp hemb fun p ↦ rieszFunction α p * φ (-p.1, p.2)
+  simpa using integral_comp_neg_fst volume μ fun p : ℝ × E ↦ rieszFunction α p * φ (-p.1, p.2)
 
 section HalfPlane
 

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
+public import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
+public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
-public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.CategoryTheory.Triangulated.Yoneda
 import TauCeti.CategoryTheory.Preadditive.Yoneda
 
@@ -27,28 +28,30 @@ noncomputable section
 
 open CategoryTheory Limits Opposite DerivedCategory
 
-universe u
+universe w v u
 
 open SheafOfModules
 
 namespace CategoryTheory.Sheaf
 
-variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-  (R : Sheaf J RingCat.{u}) (U : C)
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  (R : Sheaf J RingCat.{v}) [HasSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+  [HasDerivedCategory.{w} (SheafOfModules.{v} R)] (U : C)
 
 local notation "S" => DerivedCategory.singleFunctor (SheafOfModules R) 0
 local notation "P" X:arg => Functor.obj (freeYonedaFunctor R) X
 
 /-- Degree-zero derived morphisms from the free sheaf on `U` to a sheaf `M` in degree
 zero are the sections of `M` over `U`, as an additive group. -/
-def derivedSectionsZeroAddEquiv (M : SheafOfModules.{u} R) :
+def derivedSectionsZeroAddEquiv (M : SheafOfModules.{v} R) :
     ((S).obj (P U) ⟶ (S).obj M) ≃+ M.val.obj (op U) := by
   let e : M.val.obj (op U) ≃+ ((S).obj (P U) ⟶ (S).obj M) :=
     { toEquiv := (freeYonedaEquiv R U M).symm.trans
         (Functor.FullyFaithful.ofFullyFaithful S).homEquiv
       map_add' := fun x y ↦ by
-        have : (SheafOfModules.evaluation.{u} R (op U)).Additive :=
-          inferInstanceAs (SheafOfModules.forget.{u} R ⋙
+        have : (SheafOfModules.evaluation.{v} R (op U)).Additive :=
+          inferInstanceAs (SheafOfModules.forget.{v} R ⋙
             PresheafOfModules.evaluation R.obj (op U)).Additive
         have h := Functor.CorepresentableBy.homEquiv_symm_add
           (G := SheafOfModules.evaluation R (op U) ⋙ forget₂ _ AddCommGrpCat)
@@ -59,18 +62,18 @@ def derivedSectionsZeroAddEquiv (M : SheafOfModules.{u} R) :
 
 /-- Evaluate a derived morphism by taking its preimage in the category of sheaves. -/
 @[simp]
-lemma derivedSectionsZeroAddEquiv_apply (M : SheafOfModules.{u} R) (f : (S).obj (P U) ⟶ (S).obj M) :
+lemma derivedSectionsZeroAddEquiv_apply (M : SheafOfModules.{v} R) (f : (S).obj (P U) ⟶ (S).obj M) :
     derivedSectionsZeroAddEquiv R U M f = freeYonedaEquiv R U M ((S).preimage f) :=
   (rfl)
 
 /-- A section gives the image of its representing morphism in the derived category. -/
 @[simp]
-lemma derivedSectionsZeroAddEquiv_symm_apply (M : SheafOfModules.{u} R) (x : M.val.obj (op U)) :
+lemma derivedSectionsZeroAddEquiv_symm_apply (M : SheafOfModules.{v} R) (x : M.val.obj (op U)) :
     (derivedSectionsZeroAddEquiv R U M).symm x = (S).map ((freeYonedaEquiv R U M).symm x) :=
   (rfl)
 
 /-- Precomposition along a map of site objects acts by restriction of sections. -/
-lemma derivedSectionsZeroAddEquiv_naturality {V : C} (i : U ⟶ V) (M : SheafOfModules.{u} R)
+lemma derivedSectionsZeroAddEquiv_naturality {V : C} (i : U ⟶ V) (M : SheafOfModules.{v} R)
     (f : (S).obj (P V) ⟶ (S).obj M) :
     derivedSectionsZeroAddEquiv R U M ((S).map ((freeYonedaFunctor R).map i) ≫ f) =
       M.val.map i.op (derivedSectionsZeroAddEquiv R V M f) := by
@@ -79,7 +82,7 @@ lemma derivedSectionsZeroAddEquiv_naturality {V : C} (i : U ⟶ V) (M : SheafOfM
 
 /-- The degree-zero derived sections functor over `U`, represented by the free module
 sheaf on `U` placed in degree zero. -/
-def derivedSectionsFunctor : DerivedCategory (SheafOfModules.{u} R) ⥤ AddCommGrpCat.{u} :=
+def derivedSectionsFunctor : DerivedCategory (SheafOfModules.{v} R) ⥤ AddCommGrpCat.{w} :=
   preadditiveCoyoneda.obj (op ((S).obj (P U)))
 
 local notation "H" => derivedSectionsFunctor R U
@@ -108,6 +111,6 @@ lemma derivedSectionsFunctor_shift (q : ℤ) :
 instance derivedSectionsFunctor_preservesLimits_shift (q : ℤ) :
     PreservesLimits ((H).shift q) := by
   rw [derivedSectionsFunctor_shift]
-  exact preservesLimits_shift_preadditiveCoyoneda_obj (op ((S).obj (P U))) q
+  exact Functor.preservesLimits_shift (preadditiveCoyoneda.obj (op ((S).obj (P U)))) q
 
 end CategoryTheory.Sheaf

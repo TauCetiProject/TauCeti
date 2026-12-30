@@ -5,27 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
-public import Mathlib.CategoryTheory.Triangulated.Yoneda
+public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.Shift.ShiftSequence
 
 /-!
-# Limits of shifted additive coyoneda functors
+# Limits of shifted functors
 
-`CategoryTheory.preservesLimits_shift_preadditiveCoyoneda_obj` gives preservation of limits
-by each shift of the additive functor represented by an object of a category with shifts.
+`CategoryTheory.Functor.preservesLimits_shift` transfers preservation of small limits
+along the natural isomorphism from precomposition by a shift to the given shifted functor.
 -/
 
 public section
 
-namespace CategoryTheory
+namespace CategoryTheory.Functor
 
 open Limits
 
-/-- Each integer shift of additive coyoneda preserves small limits, including countable
-products. -/
-theorem preservesLimits_shift_preadditiveCoyoneda_obj {D : Type*} [Category* D] [Preadditive D]
-    [HasShift D ℤ] (X : Dᵒᵖ) (q : ℤ) :
-    PreservesLimits ((preadditiveCoyoneda.obj X).shift q) := by
-  exact preservesLimits_of_natIso ((preadditiveCoyoneda.obj X).isoShift q)
+/-- Each integer shift of a functor with a shift sequence preserves small limits
+if the functor preserves small limits. -/
+theorem preservesLimits_shift {D A : Type*} [Category* D] [Category* A] [HasShift D ℤ]
+    (F : D ⥤ A) [F.ShiftSequence ℤ] [PreservesLimits F] (q : ℤ) :
+    PreservesLimits (F.shift q) :=
+  preservesLimits_of_natIso (F.isoShift q)
 
-end CategoryTheory
+end CategoryTheory.Functor

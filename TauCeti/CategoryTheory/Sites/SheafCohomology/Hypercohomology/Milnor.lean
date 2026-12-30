@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Triangulated.Milnor
 /-!
 # Milnor sequences for derived sections on a ringed site
 
-On a small ringed site, write `Hᵐ(U, K)` for the additive group of morphisms from the
+On a ringed site, write `Hᵐ(U, K)` for the additive group of morphisms from the
 free module sheaf on `U` in degree zero to `K⟦m⟧` in the derived category.
 This is degree `m` of `CategoryTheory.Sheaf.derivedSectionsFunctor`.
 
@@ -38,32 +38,34 @@ noncomputable section
 
 open CategoryTheory Limits Opposite Pretriangulated DerivedCategory
 
-universe u
+universe w v u
 
 namespace CategoryTheory.Sheaf
 
-variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-  (R : Sheaf J RingCat.{u}) (U : C)
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  (R : Sheaf J RingCat.{v}) [HasSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+  [HasDerivedCategory.{w} (SheafOfModules.{v} R)] (U : C)
 
 local notation "H" => derivedSectionsFunctor R U
 
 attribute [local instance] Limits.hasProduct_comp
 
 /-- Resolve kernels before unfolding the mapped tower difference. -/
-private local instance hasKernel_groupMap {X Y : AddCommGrpCat.{u}} (f : X ⟶ Y) : HasKernel f :=
+private local instance hasKernel_groupMap {X Y : AddCommGrpCat.{w}} (f : X ⟶ Y) : HasKernel f :=
   HasKernels.has_limit f
 
 /-- Resolve cokernels before unfolding the mapped tower difference. -/
-private local instance hasCokernel_groupMap {X Y : AddCommGrpCat.{u}} (f : X ⟶ Y) : HasCokernel f :=
+private local instance hasCokernel_groupMap {X Y : AddCommGrpCat.{w}} (f : X ⟶ Y) : HasCokernel f :=
   HasCokernels.has_colimit f
 
 /-- Use the products of abelian groups directly for the values of shifted sections. -/
-private local instance hasProduct_shiftedSections (F : ℕᵒᵖ ⥤ DerivedCategory (SheafOfModules.{u} R))
+private local instance hasProduct_shiftedSections (F : ℕᵒᵖ ⥤ DerivedCategory (SheafOfModules.{v} R))
     (q : ℤ) : HasProduct (fun n : ℕ ↦ ((H).shift q).obj (F.obj (op n))) :=
   HasLimitsOfShape.has_limit _
 
-variable (K : ℕᵒᵖ ⥤ DerivedCategory (SheafOfModules.{u} R))
-  [HasProduct fun n : ℕ ↦ K.obj (op n)] {L : DerivedCategory (SheafOfModules.{u} R)}
+variable (K : ℕᵒᵖ ⥤ DerivedCategory (SheafOfModules.{v} R))
+  [HasProduct fun n : ℕ ↦ K.obj (op n)] {L : DerivedCategory (SheafOfModules.{v} R)}
   (i : L ⟶ ∏ᶜ fun n : ℕ ↦ K.obj (op n))
   (p : (∏ᶜ fun n : ℕ ↦ K.obj (op n)) ⟶ L⟦(1 : ℤ)⟧)
   (hT : Triangle.mk i K.towerDifference p ∈ distTriang _) (m : ℤ)

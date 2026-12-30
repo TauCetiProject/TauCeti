@@ -172,13 +172,9 @@ theorem mono_map_π_of_isZero_towerLimOne [Mono (cmp F H q)] (N : ℕ)
   have : IsIso (Triangle.homologyπ T H hT q) :=
     (Triangle.homologyShortExactSequence_shortExact T H hT q).isIso_g_iff.mpr
       (hz.of_iso (F.towerLimOneComparisonIso (H.shift (q - 1))))
-  have : Mono ((H.shift q).map i) := by
-    have e : Triangle.homologyπ T H hT q ≫ kernel.ι ((H.shift q).map F.towerDifference) =
-        (H.shift q).map i := Triangle.homologyπ_kernel_ι T H hT q
-    rw [← e]
+  have : Mono (F.milnorπ H i p hT q) := by
+    unfold milnorπ
     infer_instance
-  have : Mono (F.milnorπ H i p hT q) :=
-    mono_of_mono_fac (F.milnorπ_kernel_ι H i p hT q)
   have := (F ⋙ H.shift q).isLimitTowerLimCone.mono_π_app_of_exists_mono_map (op N)
     (fun j ↦ ⟨op (max N j.unop), (homOfLE (le_max_left N j.unop)).op,
       (homOfLE (le_max_right N j.unop)).op, hm _ (le_max_left N j.unop)⟩)
