@@ -16,7 +16,16 @@ Parallel composition evolves two coordinates independently. Its powers are the p
 compositions of the coordinate powers, and pushing a product measure through it gives the
 product of the pushed-forward measures. In particular, products of invariant measures are
 invariant. These identities supply the transition and stationary laws of independent product
-chains without introducing a second product-kernel construction.
+chains without introducing a second product-kernel construction. For a joint measure that is not a
+product, the two marginals still evolve by the two kernels.
+
+## Provenance
+
+The marginals of a parallel composition, `MeasureTheory.Measure.fst_parallelComp_comp` and
+`MeasureTheory.Measure.snd_parallelComp_comp`, are adapted from Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`Statlib/ForMathlib/Probability/Kernel/Composition/Lemmas.lean` by Rémy Degenne.
 -/
 
 public section
@@ -73,6 +82,26 @@ theorem parallelComp_comp_prod (μ : Measure α) (ν : Measure β) [SFinite ν]
   congr 1
   funext x
   rw [← prod_eq_of_sfinite (κ x) (η ∘ₘ ν), ← key x, hprod]
+
+/-- The first marginal of the image of a joint measure by `κ ∥ₖ η` is the image of its first
+marginal by `κ`, when `η` is a Markov kernel. -/
+@[simp]
+theorem fst_parallelComp_comp (ρ : Measure (α × β)) (κ : Kernel α γ) [IsSFiniteKernel κ]
+    (η : Kernel β δ) [IsMarkovKernel η] : ((κ ∥ₖ η) ∘ₘ ρ).fst = κ ∘ₘ ρ.fst := by
+  ext s hs
+  rw [fst_apply hs, bind_apply (measurable_fst hs) (Kernel.aemeasurable _),
+    bind_apply hs (Kernel.aemeasurable _), fst, lintegral_map (κ.measurable_coe hs) measurable_fst]
+  simp [← Set.prod_univ, Kernel.parallelComp_apply_prod]
+
+/-- The second marginal of the image of a joint measure by `κ ∥ₖ η` is the image of its second
+marginal by `η`, when `κ` is a Markov kernel. -/
+@[simp]
+theorem snd_parallelComp_comp (ρ : Measure (α × β)) (κ : Kernel α γ) [IsMarkovKernel κ]
+    (η : Kernel β δ) [IsSFiniteKernel η] : ((κ ∥ₖ η) ∘ₘ ρ).snd = η ∘ₘ ρ.snd := by
+  ext s hs
+  rw [snd_apply hs, bind_apply (measurable_snd hs) (Kernel.aemeasurable _),
+    bind_apply hs (Kernel.aemeasurable _), snd, lintegral_map (η.measurable_coe hs) measurable_snd]
+  simp [← Set.univ_prod, Kernel.parallelComp_apply_prod]
 
 end MeasureTheory.Measure
 
