@@ -237,11 +237,17 @@ def eval (f : α → C) (L : ParityWord α) : C :=
 @[simp] theorem eval_cons (f : α → C) (p : α × ZMod 2) (L : ParityWord α) :
     eval f (p :: L) = iteratedRightDual p.2.val (f p.1) ⊗ eval f L := (rfl)
 
-variable {f g : α → C}
+variable {f g h : α → C}
 
 /-- The ordered tensor of the isomorphisms induced on the parity representatives. -/
 def evalIso (e : ∀ a, f a ≅ g a) (L : ParityWord α) : eval f L ≅ eval g L :=
   listTensorMapIso (fun p : α × ZMod 2 ↦ iteratedRightDualMapIso p.2.val (e p.1)) L
+
+/-- Generator transport is the ordered tensor of the isomorphisms on each parity representative. -/
+theorem evalIso_eq_listTensorMapIso (e : ∀ a, f a ≅ g a) (L : ParityWord α) :
+    evalIso e L =
+      listTensorMapIso (fun p : α × ZMod 2 ↦ iteratedRightDualMapIso p.2.val (e p.1)) L :=
+  (rfl)
 
 @[simp] theorem evalIso_nil (e : ∀ a, f a ≅ g a) : evalIso e [] = Iso.refl (𝟙_ C) :=
   listTensorMapIso_nil _
@@ -249,6 +255,21 @@ def evalIso (e : ∀ a, f a ≅ g a) (L : ParityWord α) : eval f L ≅ eval g L
 @[simp] theorem evalIso_cons (e : ∀ a, f a ≅ g a) (p : α × ZMod 2) (L : ParityWord α) :
     evalIso e (p :: L) = iteratedRightDualMapIso p.2.val (e p.1) ⊗ᵢ evalIso e L :=
   listTensorMapIso_cons _ p L
+
+/-- Transport along identity isomorphisms fixes the evaluation of a parity word. -/
+@[simp] theorem evalIso_refl (L : ParityWord α) :
+    evalIso (fun a ↦ Iso.refl (f a)) L = Iso.refl (eval f L) := by
+  simp only [evalIso_eq_listTensorMapIso, iteratedRightDualMapIso_refl, listTensorMapIso_refl, eval]
+
+/-- Transport along composite isomorphisms composes the two parity-word transports. -/
+@[simp] theorem evalIso_trans (e : ∀ a, f a ≅ g a) (e' : ∀ a, g a ≅ h a) (L : ParityWord α) :
+    evalIso (fun a ↦ e a ≪≫ e' a) L = evalIso e L ≪≫ evalIso e' L := by
+  simp only [evalIso_eq_listTensorMapIso, iteratedRightDualMapIso_trans, listTensorMapIso_trans]
+
+/-- Transport along inverse isomorphisms inverts the parity-word transport. -/
+@[simp] theorem evalIso_symm (e : ∀ a, f a ≅ g a) (L : ParityWord α) :
+    evalIso (fun a ↦ (e a).symm) L = (evalIso e L).symm := by
+  simp only [evalIso_eq_listTensorMapIso, iteratedRightDualMapIso_symm, listTensorMapIso_symm]
 
 /-- The tensor comparison for concatenation of evaluated parity words. -/
 def evalAppendIso (f : α → C) (L M : ParityWord α) :
@@ -282,6 +303,12 @@ noncomputable def evalParityIso (f : α → C) :
     (L : WindingWord α) → eval f L ≅ ParityWord.eval f L.toParity :=
   listTensorMapIsoReindex (fun p : α × ℤ ↦ (p.1, (p.2 : ZMod 2)))
     (fun p ↦ iteratedDualParityIso p.2 (f p.1))
+
+/-- The pivotal boundary comparison tensors the level comparisons and reindexes by parity. -/
+theorem evalParityIso_eq_listTensorMapIsoReindex (f : α → C) (L : WindingWord α) :
+    evalParityIso f L = listTensorMapIsoReindex (fun p : α × ℤ ↦ (p.1, (p.2 : ZMod 2)))
+      (fun p ↦ iteratedDualParityIso p.2 (f p.1)) L :=
+  (rfl)
 
 @[simp] theorem evalParityIso_nil (f : α → C) :
     evalParityIso f [] = Iso.refl (𝟙_ C) :=
