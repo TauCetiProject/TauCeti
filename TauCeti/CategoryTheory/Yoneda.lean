@@ -95,9 +95,6 @@ corepresented by its algebra.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
   shrunken values back to the original presheaf, with computation rule
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
-* `CategoryTheory.Functor.RepresentableBy.ofBijectiveMapComp`: a morphism `q : P.obj X' ⟶ X` through
-  which the points of `X'` over `T` are the points of `X` over `P.obj T` represents by `X'` the
-  restriction along `P` of the presheaf represented by `X`.
 * `CategoryTheory.Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply`:
   a representation of `F`, viewed as one of the universe-lifted presheaf, on points.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
@@ -248,26 +245,6 @@ def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X 
 @[simp↓]
 theorem uliftYoneda_homEquiv_apply {X T : C} (f : T ⟶ X) :
     (uliftYoneda X).homEquiv f = ULift.up.{w} f :=
-  (rfl)
-
-/-- Let `P : D ⥤ C` be a functor and `q : P.obj X' ⟶ X` a morphism. If the points of `X'` over `T`
-are the points of `X` over `P.obj T`, by `x ↦ P.map x ≫ q`, then `X'` represents the restriction
-along `P` of the presheaf represented by `X`. -/
-noncomputable def ofBijectiveMapComp {D : Type*} [Category* D] {P : D ⥤ C} {X' : D} {X : C}
-    (q : P.obj X' ⟶ X) (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) :
-    (P.op ⋙ yoneda.obj X).RepresentableBy X' where
-  homEquiv {T} := Equiv.ofBijective (fun x : T ⟶ X' ↦ P.map x ≫ q) (hq T)
-  homEquiv_comp f x := by
-    -- the presheaf `P.op ⋙ yoneda.obj X` sends `f` to precomposition with `P.map f` by definition
-    change P.map (f ≫ x) ≫ q = P.map f ≫ P.map x ≫ q
-    rw [P.map_comp, Category.assoc]
-
-/-- The representation `ofBijectiveMapComp q hq` sends a point `x` of `X'` to `P.map x ≫ q`. -/
--- Simplify the value before the presheaf's object type is rewritten by `Functor.comp_obj`.
-@[simp↓]
-theorem ofBijectiveMapComp_homEquiv_apply {D : Type*} [Category* D] {P : D ⥤ C} {X' : D} {X : C}
-    (q : P.obj X' ⟶ X) (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) {T : D}
-    (x : T ⟶ X') : (ofBijectiveMapComp q hq).homEquiv x = P.map x ≫ q :=
   (rfl)
 
 /-- A representation of the shrunken presheaf represents the original presheaf. -/

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.RepresentedBy
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.SMulVAddDistrib
-public import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Actions which are compatible along a functor
@@ -107,19 +107,17 @@ lemma map_one_comp_of_map_mul_comp [MonObj G'] [GrpObj G] {p : P.obj G' ⟶ G}
     P.map (1 : T ⟶ G') ≫ p = 1 := by
   simpa using hp (1 : T ⟶ G') 1
 
-/-- Compatible morphisms to a group object and an object it acts on send the unit point to the unit
-point. -/
-@[to_additive
-/-- Compatible morphisms to an additive group object and an object it acts on send the zero point to
-the zero point. -/]
-lemma IsCompatibleAlong.map_one [MonObj G'] [ModObj G' X'] [GrpObj G] [ModObj G X]
-    {p : P.obj G' ⟶ G} {q : P.obj X' ⟶ X} (h : IsCompatibleAlong p q) {T : D} :
-    P.map (1 : T ⟶ G') ≫ p = 1 :=
-  map_one_comp_of_map_mul_comp h.map_mul
-
 section OfBijective
 
 variable [MonObj G'] [MonObj G] [ModObj G X] {p : P.obj G' ⟶ G} {q : P.obj X' ⟶ X}
+
+/-- If the points of `X'` over `T` are the points of `X` over `P.obj T`, by `x ↦ P.map x ≫ q`, then
+`X'` represents the restriction along `P` of the presheaf represented by `X`. -/
+private lemma isRepresentedBy_of_bijective
+    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) :
+    (P.op ⋙ yoneda.obj X).IsRepresentedBy (X := X') q where
+  -- the presheaf `P.op ⋙ yoneda.obj X` sends `x` to precomposition with `P.map x` by definition
+  map_bijective := hq _
 
 /-- The homomorphism from the points of `G'` over `T` to the points of `G` over `P.obj T` given by a
 morphism `p : P.obj G' ⟶ G` which is unital and multiplicative on points. -/
@@ -185,7 +183,7 @@ noncomputable def ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
     (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) : ModObj G' X' :=
   letI (T : D) := pointsMulAction (X := X) h1 hp T
   TauCeti.ModObj.ofRepresentableBy G' (map_pointsMulAction_smul h1 hp)
-    (.ofBijectiveMapComp q hq)
+    (isRepresentedBy_of_bijective hq).representableBy
 
 /-- The morphisms `p` and `q` are compatible with the action of `G` on `X` and the pulled-back
 action `ofBijective h1 hp hq` of `G'` on `X'`. -/
@@ -202,9 +200,10 @@ lemma isCompatibleAlong_ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ 
     map_smul a x := by
       let (T : D) := pointsMulAction (X := X) h1 hp T
       have h := TauCeti.ModObj.homEquiv_smul_ofRepresentableBy (map_pointsMulAction_smul h1 hp)
-        (Functor.RepresentableBy.ofBijectiveMapComp q hq) a x
-      rw [Functor.RepresentableBy.ofBijectiveMapComp_homEquiv_apply,
-        Functor.RepresentableBy.ofBijectiveMapComp_homEquiv_apply] at h
+        (isRepresentedBy_of_bijective hq).representableBy a x
+      rw [Functor.IsRepresentedBy.representableBy_homEquiv_apply,
+        Functor.IsRepresentedBy.representableBy_homEquiv_apply] at h
+      -- the presheaf `P.op ⋙ yoneda.obj X` sends `x` to precomposition with `P.map x` by definition
       exact h.trans (pointsMulAction_smul h1 hp a (P.map x ≫ q)) }
 
 end OfBijective
