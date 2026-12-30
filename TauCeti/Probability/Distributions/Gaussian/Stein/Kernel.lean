@@ -27,11 +27,11 @@ No relation between `v` and the variance of `X` is assumed.
 
 ## Main results
 
-* `TauCeti.Probability.abs_integral_stein_map_le_of_integral_mul_comp_eq`: the Stein operator
+* `AEMeasurable.abs_integral_stein_map_le_of_integral_mul_comp_eq`: the Stein operator
   `v f′(x) - x f(x)` integrated against the law of `X` is at most `B E|v - T|` if `|f′(X)| ≤ B`.
-* `TauCeti.Probability.tvDist_map_le_of_integral_mul_comp_eq`: the total variation bound.
-* `TauCeti.Probability.kolmogorovDist_map_le_of_integral_mul_comp_eq`: the Kolmogorov bound.
-* `TauCeti.Probability.wassersteinEDist_map_le_of_integral_mul_comp_eq`: the Wasserstein bound.
+* `AEMeasurable.tvDist_map_le_of_integral_mul_comp_eq`: the total variation bound.
+* `AEMeasurable.kolmogorovDist_map_le_of_integral_mul_comp_eq`: the Kolmogorov bound.
+* `AEMeasurable.wassersteinEDist_map_le_of_integral_mul_comp_eq`: the Wasserstein bound.
 
 ## References
 
@@ -43,10 +43,10 @@ No relation between `v` and the variance of `X` is assumed.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory Real TauCeti TauCeti.Probability
 open scoped NNReal ENNReal
 
-namespace TauCeti.Probability
+namespace AEMeasurable
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X T : Ω → ℝ}
 
@@ -97,7 +97,7 @@ theorem tvDist_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P) (hT : Inte
       ENNReal.ofReal |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂P.map X| ≤
         ENNReal.ofReal (2 / v * ∫ ω, |(v : ℝ) - T ω| ∂P) :=
     iSup₂_le fun f hf ↦ ENNReal.ofReal_le_ofReal
-      (abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT
+      (hX.abs_integral_stein_map_le_of_integral_mul_comp_eq hT
         (.of_forall fun ω ↦ (mem_tvSteinClass.1 hf).2.2 (X ω)) (h f hf) v)
   refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ((tvDist_le_iSup_tvSteinClass _ hv).trans
     ((mul_le_mul_right hsup 2).trans_eq ?_))
@@ -114,7 +114,7 @@ theorem kolmogorovDist_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P)
     kolmogorovDist (P.map X) (gaussianReal 0 v) ≤ 1 / v * ∫ ω, |(v : ℝ) - T ω| ∂P := by
   refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1
     ((kolmogorovDist_le_iSup_kolSteinClass _ hv).trans (iSup₂_le fun f hf ↦ ?_))
-  exact ENNReal.ofReal_le_ofReal (abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT
+  exact ENNReal.ofReal_le_ofReal (hX.abs_integral_stein_map_le_of_integral_mul_comp_eq hT
     (.of_forall fun ω ↦ (mem_kolSteinClass.1 hf).2.2 (X ω)) (h f hf) v)
 
 /-- **Wasserstein distance to the standard normal law through a Stein kernel.** If `T` is
@@ -128,7 +128,7 @@ theorem wassersteinEDist_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P)
   refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf ↦ ?_)
   rw [Real.eNorm_eq_ofReal_abs]
   refine ENNReal.ofReal_le_ofReal ?_
-  simpa only [one_mul] using abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT
+  simpa only [one_mul] using hX.abs_integral_stein_map_le_of_integral_mul_comp_eq hT
     (.of_forall fun ω ↦ (mem_steinClass.1 hf).2.2.1 (X ω)) (h f hf) 1
 
-end TauCeti.Probability
+end AEMeasurable

@@ -80,7 +80,7 @@ theorem _root_.ContDiff.abs_integral_stein_map_stdGaussian_le {g : E → ℝ} (h
     (hB : ∀ y, |deriv f y| ≤ B) :
     |∫ y, (v * deriv f y - y * f y) ∂(stdGaussian E).map g| ≤
       B * ∫ x, |v - gaussianSteinFactor g x| ∂stdGaussian E := by
-  exact abs_integral_stein_map_le_of_integral_mul_comp_eq hg.continuous.aemeasurable
+  exact hg.continuous.aemeasurable.abs_integral_stein_map_le_of_integral_mul_comp_eq
     (integrable_gaussianSteinFactor hg') (.of_forall fun x ↦ hB (g x))
     (hg.integral_mul_comp_stdGaussian hg' hg0 hf ⟨B, hB⟩) v
 
@@ -93,7 +93,7 @@ theorem _root_.ContDiff.tvDist_map_stdGaussian_le_integral_gaussianSteinFactor {
     (hg0 : ∫ x, g x ∂stdGaussian E = 0) {v : ℝ≥0} (hv : v ≠ 0) :
     tvDist ((stdGaussian E).map g) (gaussianReal 0 v) ≤
       4 / v * ∫ x, |v - gaussianSteinFactor g x| ∂stdGaussian E := by
-  refine tvDist_map_le_of_integral_mul_comp_eq hg.continuous.aemeasurable
+  refine hg.continuous.aemeasurable.tvDist_map_le_of_integral_mul_comp_eq
     (integrable_gaussianSteinFactor hg') hv fun f hf ↦ ?_
   have hf := mem_tvSteinClass.1 hf
   exact hg.integral_mul_comp_stdGaussian hg' hg0 hf.1 ⟨_, hf.2.2⟩
@@ -108,7 +108,7 @@ theorem _root_.ContDiff.wassersteinEDist_map_stdGaussian_le_integral_gaussianSte
     (hg0 : ∫ x, g x ∂stdGaussian E = 0) :
     wassersteinEDist 1 ((stdGaussian E).map g) (gaussianReal 0 1) ≤
       ENNReal.ofReal (√(2 / π) * ∫ x, |1 - gaussianSteinFactor g x| ∂stdGaussian E) := by
-  refine wassersteinEDist_map_le_of_integral_mul_comp_eq hg.continuous.aemeasurable
+  refine hg.continuous.aemeasurable.wassersteinEDist_map_le_of_integral_mul_comp_eq
     (integrable_gaussianSteinFactor hg') fun f hf ↦ ?_
   obtain ⟨hfd, -, hf', hlip⟩ := mem_steinClass.1 hf
   -- a function in the Stein class has a Lipschitz, hence continuous, derivative

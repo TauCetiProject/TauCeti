@@ -68,10 +68,10 @@ theorem tvDist_map_le_of_isDivergence (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
   have := hW.isProbabilityMeasure
   have hFm : AEMeasurable F P := (Lp.aestronglyMeasurable F).aemeasurable
   have hT : Integrable (fun ω ↦ ⟪malliavinDeriv W P F ω, u ω⟫) P := L2.integrable_inner (𝕜 := ℝ) _ _
-  refine ⟨tvDist_map_le_of_integral_mul_comp_eq hFm hT hv fun f hf ↦ ?_, fun z ↦
+  refine ⟨hFm.tvDist_map_le_of_integral_mul_comp_eq hT hv fun f hf ↦ ?_, fun z ↦
     (abs_cdf_sub_cdf_le_kolmogorovDist _ _ z).trans <|
-      kolmogorovDist_map_le_of_integral_mul_comp_eq hFm hT hv fun f hf ↦ ?_,
-    wassersteinEDist_map_le_of_integral_mul_comp_eq hFm hT fun f hf ↦ ?_⟩
+      hFm.kolmogorovDist_map_le_of_integral_mul_comp_eq hT hv fun f hf ↦ ?_,
+    hFm.wassersteinEDist_map_le_of_integral_mul_comp_eq hT fun f hf ↦ ?_⟩
   · have hf := mem_tvSteinClass.1 hf
     exact hu.integral_mul_comp hW hF hf.1 ⟨_, hf.2.2⟩
   · have hf := mem_kolSteinClass.1 hf
