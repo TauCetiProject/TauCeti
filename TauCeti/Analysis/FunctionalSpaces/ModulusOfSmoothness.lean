@@ -198,7 +198,7 @@ theorem eLpNorm_fwdDiff_iter_nsmul_le (f : G → F) (h : G) (m r : ℕ) :
 
 /-- Every nonnegative real dilation admits a positive integer majorant whose subdivision
 factor is at most `r ^ e * (1 + a) ^ (r + e)` for positive order `r` and `e ≥ 0`. -/
-theorem exists_nat_ge_with_dilation_bound {r : ℕ} (hr : r ≠ 0) {e : ℝ} (he : 0 ≤ e)
+theorem exists_nat_ge_and_rpow_mul_pow_le {r : ℕ} (hr : r ≠ 0) {e : ℝ} (he : 0 ≤ e)
     (a : ℝ≥0) :
     ∃ m : ℕ, m ≠ 0 ∧ (a : ℝ) ≤ m ∧
       ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ^ e * m ^ r ≤
@@ -466,7 +466,7 @@ theorem modulusOfSmoothness_mul_le_of_forall_exists_nsmul_eq {r : ℕ} (hr : r �
   · rw [modulusOfSmoothness_of_nonpos hr (mul_nonpos_of_nonneg_of_nonpos a.coe_nonneg ht)]
     exact bot_le
   obtain ⟨m, hm, ham, hbound⟩ :=
-    TauCeti.exists_nat_ge_with_dilation_bound hr (ENNReal.toReal_nonneg (a := p⁻¹ - 1)) a
+    TauCeti.exists_nat_ge_and_rpow_mul_pow_le hr (ENNReal.toReal_nonneg (a := p⁻¹ - 1)) a
   refine (modulusOfSmoothness_mono (mul_le_mul_of_nonneg_right ham ht)).trans ?_
   refine (modulusOfSmoothness_mul_le_of_exists_nsmul_eq f r m t fun _ ↦
     exists_nsmul_eq_of_norm_le_mul hm (hdiv m hm)).trans ?_

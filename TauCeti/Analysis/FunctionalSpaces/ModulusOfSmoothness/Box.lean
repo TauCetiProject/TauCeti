@@ -488,7 +488,7 @@ theorem boxModulus_mul_le (f : (ι → ℝ) → F) (hr : r ≠ 0) (c : ℝ≥0) 
   · rw [boxModulus_of_nonpos hr (mul_nonpos_of_nonneg_of_nonpos c.coe_nonneg ht)]
     exact bot_le
   obtain ⟨m, hm, hcm, hbound⟩ :=
-    exists_nat_ge_with_dilation_bound hr (ENNReal.toReal_nonneg (a := p⁻¹ - 1)) c
+    exists_nat_ge_and_rpow_mul_pow_le hr (ENNReal.toReal_nonneg (a := p⁻¹ - 1)) c
   refine (boxModulus_mono (mul_le_mul_of_nonneg_right hcm ht)).trans ?_
   refine boxModulus_mul_le_of_sum_le hm fun v hs hv ↦ ?_
   -- Count distinct translates of the shorter difference extended by zero.
