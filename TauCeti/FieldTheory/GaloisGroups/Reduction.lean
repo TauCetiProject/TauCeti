@@ -17,6 +17,7 @@ import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.GroupTheory.Perm.MultipleTransitivity
 import TauCeti.GroupTheory.Perm.Recognition
 import TauCeti.RingTheory.Polynomial.Resultant.Trinomial
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # Galois groups over `ℚ` from factorizations modulo primes
@@ -151,23 +152,24 @@ theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime]
   exact Gal.lcm_dvd_natCard_of_mem_cycleTypes _ (factorDegrees_mem_cycleTypes p hlc hp)
 
 open scoped Classical in
-/-- **An irreducible reduction exhibits a full cycle.** If a monic integral polynomial `f` of
-degree at least two is irreducible modulo a prime `p`, then the Galois image of `f` over `ℚ`
-contains a cycle moving every complex root of `f`.
+/-- **An irreducible reduction exhibits a full cycle.** If an integral polynomial `f` of degree
+at least two is irreducible modulo a prime `p` preserving its degree, then the Galois image of
+`f` over `ℚ` contains a cycle moving every complex root of `f`.
 
 No hypothesis on the discriminant is needed: an irreducible polynomial over the perfect field
 `ZMod p` is separable, so `p` does not divide `disc f`. -/
-theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map (hf : f.Monic)
-    (hdeg : 2 ≤ f.natDegree) (p : ℕ) [Fact p.Prime]
+theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map
+    (hdeg : 2 ≤ f.natDegree) (p : ℕ) [Fact p.Prime] (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff)
     (hirr : Irreducible (f.map (Int.castRingHom (ZMod p)))) :
     ∃ σ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       σ.IsCycle ∧ σ.supportFinset = Finset.univ := by
   have hp : ¬ (p : ℤ) ∣ f.discr :=
-    (hf.separable_map_zmod_iff_not_dvd_discr p).mp (PerfectField.separable_of_irreducible hirr)
+    (f.separable_map_zmod_iff_not_dvd_discr p hlc).mp (PerfectField.separable_of_irreducible hirr)
   obtain ⟨σ, hσG, hσ⟩ :=
-    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
-      (hf.not_natCast_dvd_leadingCoeff p) hp
-  rw [(hf.factorDegrees_eq_singleton_iff_irreducible p).mpr hirr] at hσ
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
+  have hdegp : (f.map (Int.castRingHom (ZMod p))).natDegree = f.natDegree :=
+    natDegree_map_eq_iff.mpr (.inl (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc))
+  rw [factorDegrees_eq_singleton_iff.mpr ⟨hirr, hdegp⟩] at hσ
   have hcyc : σ.cycleType = {f.natDegree} := by
     rw [← filter_fullCycleType_eq_cycleType, hσ]
     simp [hdeg]
@@ -176,21 +178,21 @@ theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map (hf : f.Monic)
   rw [hsupp, ← Nat.card_eq_fintype_card,
     natCard_rootSet_complex_eq_natDegree fun h => hp (h ▸ dvd_zero _)]
 
-/-- If a monic integral polynomial has even degree at least two and its Galois action on the
-complex roots consists of even permutations, then its reduction modulo any prime is reducible.
-An irreducible reduction would exhibit a cycle through all the roots, which is odd in even
-degree. -/
-theorem not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup (hf : f.Monic)
+/-- If an integral polynomial has even degree at least two and its Galois action on the complex
+roots consists of even permutations, then its reduction modulo any prime preserving its degree is
+reducible. An irreducible reduction would exhibit a cycle through all the roots, which is odd in
+even degree. -/
+theorem not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup
     (hdeg : 2 ≤ f.natDegree) (heven : Even f.natDegree)
     (hA : (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range ≤
       alternatingGroup ((f.map (Int.castRingHom ℚ)).rootSet ℂ))
-    (p : ℕ) [Fact p.Prime] :
+    (p : ℕ) [Fact p.Prime] (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ¬ Irreducible (f.map (Int.castRingHom (ZMod p))) := by
   intro hirr
   obtain ⟨σ, hσG, hcyc, hsupp⟩ :=
-    exists_isCycle_mem_range_galActionHom_of_irreducible_map hf hdeg p hirr
+    exists_isCycle_mem_range_galActionHom_of_irreducible_map hdeg p hlc hirr
   have hp : ¬ (p : ℤ) ∣ f.discr :=
-    (hf.separable_map_zmod_iff_not_dvd_discr p).mp
+    (f.separable_map_zmod_iff_not_dvd_discr p hlc).mp
       (PerfectField.separable_of_irreducible hirr)
   have hcard : Fintype.card ((f.map (Int.castRingHom ℚ)).rootSet ℂ) = f.natDegree := by
     rw [← Nat.card_eq_fintype_card]
@@ -202,17 +204,17 @@ theorem not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup (hf :
   exact (show (-1 : ℤˣ) ≠ 1 by decide) (hsign.symm.trans hsign')
 
 open scoped Classical in
-/-- **A single quadratic factor exhibits a transposition.** Let `f` be a monic integral
-polynomial and `p` a prime not dividing `disc f`. If exactly one irreducible factor of `f`
-modulo `p` is quadratic and all the others have odd degree, then the Galois image of `f` over
-`ℚ` contains a transposition of the complex roots of `f`. -/
-theorem exists_isSwap_mem_range_galActionHom (hf : f.Monic) (p : ℕ) [Fact p.Prime]
+/-- **A single quadratic factor exhibits a transposition.** Let `f` be an integral polynomial and
+`p` a prime dividing neither the leading coefficient nor `disc f`. If exactly one irreducible
+factor of `f` modulo `p` is quadratic and all the others have odd degree, then the Galois image
+of `f` over `ℚ` contains a transposition of the complex roots of `f`. -/
+theorem exists_isSwap_mem_range_galActionHom (p : ℕ) [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff)
     (hp : ¬ (p : ℤ) ∣ f.discr) (htwo : (f.factorDegrees p).count 2 = 1)
     (hodd : ∀ k ∈ f.factorDegrees p, k ≠ 2 → Odd k) :
     ∃ τ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range, τ.IsSwap := by
   obtain ⟨σ, hσG, hσ⟩ :=
-    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
-      (hf.not_natCast_dvd_leadingCoeff p) hp
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
   rw [← hσ] at htwo hodd
   obtain ⟨k, -, hk⟩ := σ.exists_odd_isSwap_pow
     (by rwa [← count_fullCycleType_of_ne_one σ (by decide)])
@@ -221,84 +223,96 @@ theorem exists_isSwap_mem_range_galActionHom (hf : f.Monic) (p : ℕ) [Fact p.Pr
   exact ⟨σ ^ k, pow_mem hσG k, hk⟩
 
 open scoped Classical in
-/-- **A single cubic factor exhibits a `3`-cycle.** Let `f` be a monic integral polynomial and
-let `p` be a prime not dividing `disc f`. If the only irreducible factor of `f` modulo `p` of
-degree at least two is a cubic, then the Galois image contains a `3`-cycle. -/
-theorem exists_isThreeCycle_mem_range_galActionHom (hf : f.Monic)
-    (p : ℕ) [Fact p.Prime] (hp : ¬ (p : ℤ) ∣ f.discr)
+/-- **A single cubic factor exhibits a `3`-cycle.** Let `f` be an integral polynomial and let `p`
+be a prime dividing neither the leading coefficient nor `disc f`. If the only irreducible factor
+of `f` modulo `p` of degree at least two is a cubic, then the Galois image contains a `3`-cycle.
+-/
+theorem exists_isThreeCycle_mem_range_galActionHom
+    (p : ℕ) [Fact p.Prime] (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff)
+    (hp : ¬ (p : ℤ) ∣ f.discr)
     (hthree : (f.factorDegrees p).filter (2 ≤ ·) = {3}) :
     ∃ σ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range, σ.IsThreeCycle := by
   obtain ⟨σ, hσG, hσ⟩ :=
-    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
-      (hf.not_natCast_dvd_leadingCoeff p) hp
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
   refine ⟨σ, hσG, ?_⟩
   rw [IsThreeCycle, ← filter_fullCycleType_eq_cycleType, hσ, hthree]
 
 open scoped Classical in
-/-- **A cubic factor forces the alternating group.** Let `f` be a monic integral polynomial whose
-Galois image over `ℚ` acts primitively on the complex roots of `f`, and let `p` be a prime not
-dividing `disc f`. If the only irreducible factor of `f` modulo `p` of degree at least two is a
-cubic, then the Galois image contains the alternating group of the roots. -/
-theorem alternatingGroup_le_range_galActionHom (hf : f.Monic)
+/-- **A cubic factor forces the alternating group.** Let `f` be an integral polynomial whose
+Galois image over `ℚ` acts primitively on the complex roots of `f`, and let `p` be a prime
+dividing neither the leading coefficient nor `disc f`. If the only irreducible factor of `f`
+modulo `p` of degree at least two is a cubic, then the Galois image contains the alternating
+group of the roots. -/
+theorem alternatingGroup_le_range_galActionHom
     (hprim : IsPreprimitive (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range
       ((f.map (Int.castRingHom ℚ)).rootSet ℂ))
-    (p : ℕ) [Fact p.Prime] (hp : ¬ (p : ℤ) ∣ f.discr)
+    (p : ℕ) [Fact p.Prime] (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff)
+    (hp : ¬ (p : ℤ) ∣ f.discr)
     (hthree : (f.factorDegrees p).filter (2 ≤ ·) = {3}) :
     alternatingGroup ((f.map (Int.castRingHom ℚ)).rootSet ℂ) ≤
       (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range := by
-  obtain ⟨σ, hσG, hσ⟩ := exists_isThreeCycle_mem_range_galActionHom hf p hp hthree
+  obtain ⟨σ, hσG, hσ⟩ := exists_isThreeCycle_mem_range_galActionHom p hlc hp hthree
   exact alternatingGroup_le_of_isPreprimitive_of_isThreeCycle_mem hprim hσ hσG
 
 open scoped Classical in
-/-- **The full symmetric group in prime degree.** Let `f` be a monic integral polynomial of
-prime degree, irreducible over `ℚ`, and let `p` be a prime not dividing `disc f`. If exactly one
-irreducible factor of `f` modulo `p` is quadratic and all the others have odd degree, then the
-Galois group of `f` over `ℚ` induces every permutation of the complex roots of `f`. -/
-theorem surjective_galActionHom_of_prime_natDegree (hf : f.Monic)
+/-- **The full symmetric group in prime degree.** Let `f` be an integral polynomial of prime
+degree, irreducible over `ℚ`, and let `p` be a prime dividing neither the leading coefficient nor
+`disc f`. If exactly one irreducible factor of `f` modulo `p` is quadratic and all the others
+have odd degree, then the Galois group of `f` over `ℚ` induces every permutation of the complex
+roots of `f`. -/
+theorem surjective_galActionHom_of_prime_natDegree
     (hirr : Irreducible (f.map (Int.castRingHom ℚ))) (hprime : f.natDegree.Prime)
-    (p : ℕ) [Fact p.Prime] (hp : ¬ (p : ℤ) ∣ f.discr) (htwo : (f.factorDegrees p).count 2 = 1)
+    (p : ℕ) [Fact p.Prime] (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff)
+    (hp : ¬ (p : ℤ) ∣ f.discr) (htwo : (f.factorDegrees p).count 2 = 1)
     (hodd : ∀ k ∈ f.factorDegrees p, k ≠ 2 → Odd k) :
     Function.Surjective (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ) := by
-  obtain ⟨τ, hτG, hτ⟩ := exists_isSwap_mem_range_galActionHom hf p hp htwo hodd
+  obtain ⟨τ, hτG, hτ⟩ := exists_isSwap_mem_range_galActionHom p hlc hp htwo hodd
   rw [← MonoidHom.range_eq_top]
   refine subgroup_eq_top_of_isPretransitive_of_prime_card_of_isSwap_mem
     (isPretransitive_range_galActionHom ℂ hirr) ?_ τ hτ hτG
   rwa [natCard_rootSet_complex_eq_natDegree fun h => hp (h ▸ dvd_zero _)]
 
 open scoped Classical in
-/-- **The full symmetric group from two reductions.** Let `f` be a monic integral polynomial of
-degree `n`, irreducible over `ℚ`, and let `q` and `r` be primes. Suppose that `f` modulo `q` is the
+/-- **The full symmetric group from two reductions.** Let `f` be an integral polynomial of degree
+`n`, irreducible over `ℚ`, and let `q` and `r` be primes. Suppose that `f` modulo `q` is the
 product of an irreducible factor of degree `n - 1` and a linear factor, and that `r` does not
-divide `disc f`, with exactly one irreducible factor of `f` modulo `r` quadratic and all the
-others of odd degree. Then the Galois group of `f` over `ℚ` induces every permutation of the
-complex roots of `f`.
+divide the leading coefficient or `disc f`, with exactly one irreducible factor of `f` modulo `r`
+quadratic and all the others of odd degree. Then the Galois group of `f` over `ℚ` induces every
+permutation of the complex roots of `f`.
 
 Irreducibility over `ℚ` may itself come from a third prime, modulo which `f` is irreducible. -/
-theorem surjective_galActionHom_of_factorDegrees (hf : f.Monic)
+theorem surjective_galActionHom_of_factorDegrees
     (hirr : Irreducible (f.map (Int.castRingHom ℚ)))
     (q : ℕ) [Fact q.Prime] (hqdeg : f.factorDegrees q = {1, f.natDegree - 1})
-    (r : ℕ) [Fact r.Prime] (hr : ¬ (r : ℤ) ∣ f.discr) (htwo : (f.factorDegrees r).count 2 = 1)
+    (r : ℕ) [Fact r.Prime] (hlc : ¬ (r : ℤ) ∣ f.leadingCoeff)
+    (hr : ¬ (r : ℤ) ∣ f.discr) (htwo : (f.factorDegrees r).count 2 = 1)
     (hodd : ∀ k ∈ f.factorDegrees r, k ≠ 2 → Odd k) :
     Function.Surjective (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ) := by
   have hcard := natCard_rootSet_complex_eq_natDegree fun h => hr (h ▸ dvd_zero _)
-  obtain ⟨τ, hτG, hτ⟩ := exists_isSwap_mem_range_galActionHom hf r hr htwo hodd
+  obtain ⟨τ, hτG, hτ⟩ := exists_isSwap_mem_range_galActionHom r hlc hr htwo hodd
   -- A transposition moves two roots, so the degree is at least two; degree two is prime.
   have h2 : 2 ≤ f.natDegree := by
     rw [← hcard, Nat.card_eq_fintype_card, ← card_supportFinset_eq_two.mpr hτ]
     exact Finset.card_le_univ _
   rcases h2.eq_or_lt with h2 | h3
-  · exact surjective_galActionHom_of_prime_natDegree hf hirr (h2 ▸ Nat.prime_two) r hr htwo hodd
+  · exact surjective_galActionHom_of_prime_natDegree hirr (h2 ▸ Nat.prime_two) r hlc hr htwo hodd
   -- In degree at least three, the type `(1, n - 1)` exhibits a cycle fixing exactly one root,
   -- which makes the transitive Galois image primitive.
-  have hq : ¬ (q : ℤ) ∣ f.discr := (hf.separable_map_zmod_iff_not_dvd_discr q).mp <| by
+  have hdegq : (f.map (Int.castRingHom (ZMod q))).natDegree = f.natDegree := by
+    rw [← sum_factorDegrees_eq_natDegree_map, hqdeg]
+    simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton]
+    omega
+  have hlcq : ¬ (q : ℤ) ∣ f.leadingCoeff := by
+    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using
+      (natDegree_map_eq_iff.mp hdegq).resolve_right (by omega)
+  have hq : ¬ (q : ℤ) ∣ f.discr := (f.separable_map_zmod_iff_not_dvd_discr q hlcq).mp <| by
     rw [PerfectField.separable_iff_squarefree]
-    apply squarefree_map_of_nodup_factorDegrees (hf.map _).ne_zero
+    apply squarefree_map_of_nodup_factorDegrees (ne_zero_of_natDegree_gt (n := 0) (by omega))
     rw [hqdeg]
     have hne : 1 ≠ f.natDegree - 1 := by omega
     simpa using hne
   obtain ⟨σ, hσG, hσ⟩ :=
-    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees q
-      (hf.not_natCast_dvd_leadingCoeff q) hq
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees q hlcq hq
   have hcyc : σ.cycleType = {f.natDegree - 1} := by
     rw [← filter_fullCycleType_eq_cycleType, hσ, hqdeg]
     have hn : 2 ≤ f.natDegree - 1 := by omega
@@ -343,7 +357,8 @@ theorem surjective_galActionHom_X_pow_five_sub_X_sub_one :
   have hdeg : (X ^ 5 - X - 1 : ℤ[X]).natDegree = 5 := by
     rw [sub_sub]
     compute_degree!
-  refine surjective_galActionHom_of_prime_natDegree hf hirr (by rw [hdeg]; exact Nat.prime_five) 2
+  refine surjective_galActionHom_of_prime_natDegree hirr (by rw [hdeg]; exact Nat.prime_five) 2
+    (hf.not_natCast_dvd_leadingCoeff 2)
     not_two_dvd_discr_X_pow_five_sub_X_sub_one ?_ ?_ <;>
     rw [factorDegrees_X_pow_five_sub_X_sub_one_two]
   · decide

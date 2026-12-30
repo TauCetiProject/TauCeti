@@ -12,6 +12,7 @@ import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Tactic.ReduceModChar
 import TauCeti.Algebra.Polynomial.SpecificDegree
 import TauCeti.FieldTheory.GaloisGroups.Quintic
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # The Galois group of the weight-sixty Hecke polynomial
@@ -252,8 +253,8 @@ its five complex roots. -/
 theorem surjective_galActionHom_heckeCharpolySixtyTwo :
     Function.Surjective (Gal.galActionHom (heckeCharpolySixtyTwo.map (Int.castRingHom ℚ)) ℂ) := by
   have h := monic_heckeCharpolySixtyTwo
-  refine surjective_galActionHom_of_prime_natDegree h irreducible_heckeCharpolySixtyTwo
-    (by rw [natDegree_heckeCharpolySixtyTwo]; decide) 37
+  refine surjective_galActionHom_of_prime_natDegree irreducible_heckeCharpolySixtyTwo
+    (by rw [natDegree_heckeCharpolySixtyTwo]; decide) 37 (h.not_natCast_dvd_leadingCoeff 37)
     ((h.separable_map_zmod_iff_not_dvd_discr 37).mp separable_heckeCharpolySixtyTwo_thirtySeven)
     ?_ ?_ <;> rw [factorDegrees_heckeCharpolySixtyTwo_thirtySeven] <;> decide
 

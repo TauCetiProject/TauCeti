@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import TauCeti.Algebra.Polynomial.ChineseRemainder
 import TauCeti.FieldTheory.Finite.FactorizationPattern
 import TauCeti.FieldTheory.GaloisGroups.Reduction
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # Symmetric groups as Galois groups over the rationals
@@ -69,7 +70,8 @@ theorem exists_monic_int_polynomial_hasFullSymmetricGaloisGroup (n : ℕ) (hn : 
     refine ⟨f, hf, hd, hi,
       (hasFullSymmetricGaloisGroup_iff_separable_and_surjective_galActionHom ℂ).mpr
       ⟨PerfectField.separable_of_irreducible hi,
-        surjective_galActionHom_of_factorDegrees hf hi 3 ?_ 5 ?_ ?_ ?_⟩⟩
+        surjective_galActionHom_of_factorDegrees hi 3 ?_ 5
+          (hf.not_natCast_dvd_leadingCoeff 5) ?_ ?_ ?_⟩⟩
     · simpa only [factorDegrees_def, he3, hd] using ht3
     · apply (hf.separable_map_zmod_iff_not_dvd_discr 5).mp
       rw [he5, PerfectField.separable_iff_squarefree]

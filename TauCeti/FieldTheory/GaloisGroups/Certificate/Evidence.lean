@@ -90,52 +90,51 @@ theorem HasFactorDegrees.sum_eq_natDegree {f : ℤ[X]} {p : ℕ} {t : Multiset �
 /-- Factor-degree evidence produces an element of the Galois image whose full cycle type is the
 specified multiset. -/
 theorem HasFactorDegrees.exists_fullCycleType {f : ℤ[X]} {p : ℕ} {t : Multiset ℕ}
-    (h : HasFactorDegrees f p t) (hf : f.Monic) :
+    (h : HasFactorDegrees f p t) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ∃ σ ∈ (Polynomial.Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       σ.fullCycleType = t := by
   obtain ⟨hp, hgood, hfac⟩ := h.exists_fact
   let _ := hp
   obtain ⟨σ, hσ, htype⟩ :=
-    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
-      (hf.not_natCast_dvd_leadingCoeff p)
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc
       ((isGoodPrime_iff f p).mp hgood)
   exact ⟨σ, hσ, htype.trans hfac⟩
 
 /-- Factor-degree evidence exhibits an element of the Galois image whose order is the least common
 multiple of the specified factor degrees. -/
 theorem HasFactorDegrees.exists_orderOf_eq_lcm {f : ℤ[X]} {p : ℕ} {t : Multiset ℕ}
-    (h : HasFactorDegrees f p t) (hf : f.Monic) :
+    (h : HasFactorDegrees f p t) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ∃ σ ∈ (Polynomial.Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       orderOf σ = t.lcm := by
-  obtain ⟨σ, hσ, htype⟩ := h.exists_fullCycleType hf
+  obtain ⟨σ, hσ, htype⟩ := h.exists_fullCycleType hlc
   refine ⟨σ, hσ, ?_⟩
   rw [← htype, Equiv.Perm.fullCycleType_def, Equiv.Perm.lcm_parts_partition]
 
 /-- Factor degrees `(1,2,2)` exhibit an element of order two in the Galois image. This is the
 lower-bound evidence that distinguishes the dihedral quintic label from the cyclic one. -/
 theorem HasFactorDegrees.exists_orderOf_eq_two {f : ℤ[X]} {p : ℕ}
-    (h : HasFactorDegrees f p {1, 2, 2}) (hf : f.Monic) :
+    (h : HasFactorDegrees f p {1, 2, 2}) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ∃ σ ∈ (Polynomial.Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       orderOf σ = 2 := by
-  obtain ⟨σ, hσ, horder⟩ := h.exists_orderOf_eq_lcm hf
+  obtain ⟨σ, hσ, horder⟩ := h.exists_orderOf_eq_lcm hlc
   exact ⟨σ, hσ, horder.trans (by decide)⟩
 
 /-- Factor degrees `(2,3)` exhibit an element of order six in the Galois image. In degree five,
 this is the lower-bound evidence for the full symmetric label. -/
 theorem HasFactorDegrees.exists_orderOf_eq_six {f : ℤ[X]} {p : ℕ}
-    (h : HasFactorDegrees f p {2, 3}) (hf : f.Monic) :
+    (h : HasFactorDegrees f p {2, 3}) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ∃ σ ∈ (Polynomial.Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       orderOf σ = 6 := by
-  obtain ⟨σ, hσ, horder⟩ := h.exists_orderOf_eq_lcm hf
+  obtain ⟨σ, hσ, horder⟩ := h.exists_orderOf_eq_lcm hlc
   exact ⟨σ, hσ, horder.trans (by decide)⟩
 
 /-- Factor degrees `(1,1,3)` exhibit an element of order three in the Galois image. In degree
 five, this is the lower-bound evidence for the alternating label. -/
 theorem HasFactorDegrees.exists_orderOf_eq_three {f : ℤ[X]} {p : ℕ}
-    (h : HasFactorDegrees f p {1, 1, 3}) (hf : f.Monic) :
+    (h : HasFactorDegrees f p {1, 1, 3}) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ∃ σ ∈ (Polynomial.Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       orderOf σ = 3 := by
-  obtain ⟨σ, hσ, horder⟩ := h.exists_orderOf_eq_lcm hf
+  obtain ⟨σ, hσ, horder⟩ := h.exists_orderOf_eq_lcm hlc
   exact ⟨σ, hσ, horder.trans (by decide)⟩
 
 /-- Singleton factor-degree evidence proves that the reduction is irreducible and records its

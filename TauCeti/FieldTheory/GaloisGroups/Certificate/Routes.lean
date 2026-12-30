@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.GaloisGroups.Label
 
 import TauCeti.FieldTheory.GaloisGroups.Quintic
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # Soundness of the quintic certificate routes
@@ -132,7 +133,8 @@ theorem hasGaloisLabel_five_one_of_isSquare_discr_of_hasSexticRoot_of_hasFactorD
     (natDegree_map_rat_eq_five hf hdeg) ((isSquare_discr_map_rat_iff _).mpr hdisc)
     ha.resolventSeparationEvidence_rat ha.isRoot_specialize_rat).resolve_left fun h0 => ?_
   -- The cyclic group of order five has no element of order two.
-  obtain ⟨σ, hσ, h2⟩ := hq.exists_orderOf_eq_two hf
+  obtain ⟨_, -, -⟩ := hq.exists_fact
+  obtain ⟨σ, hσ, h2⟩ := hq.exists_orderOf_eq_two (hf.not_natCast_dvd_leadingCoeff q)
   have h := h0.orderOf_dvd_natCard_referenceSubgroup hσ
   rw [h2, natCard_referenceSubgroup_five_zero] at h
   norm_num at h
@@ -164,7 +166,8 @@ theorem hasGaloisLabel_five_three_of_isSquare_discr_of_hasFactorDegrees (hf : f.
   have hpar := (hj.isSquare_discr_iff_five (by simp)).mp
     ((isSquare_discr_map_rat_iff _).mpr hdisc)
   -- An element of order three rules out `5T1` and `5T2`, of orders `5` and `10`.
-  obtain ⟨σ, hσ, h3⟩ := hq.exists_orderOf_eq_three hf
+  obtain ⟨_, -, -⟩ := hq.exists_fact
+  obtain ⟨σ, hσ, h3⟩ := hq.exists_orderOf_eq_three (hf.not_natCast_dvd_leadingCoeff q)
   have h := hj.orderOf_dvd_natCard_referenceSubgroup hσ
   rw [h3] at h
   obtain ⟨b, hb⟩ := j
@@ -193,8 +196,8 @@ theorem hasGaloisLabel_five_four_of_hasFactorDegrees (hf : f.Monic)
   let _ := hq'
   have hgood' := (isGoodPrime_iff f q).mp hgood
   -- The factor degrees `(2,3)` exhibit a transposition, so the Galois image is everything.
-  have hsurj := surjective_galActionHom_of_prime_natDegree hf hirr (hdeg ▸ Nat.prime_five) q
-    hgood' (by rw [hfac]; decide) (by rw [hfac]; decide)
+  have hsurj := surjective_galActionHom_of_prime_natDegree hirr (hdeg ▸ Nat.prime_five) q
+    (hf.not_natCast_dvd_leadingCoeff q) hgood' (by rw [hfac]; decide) (by rw [hfac]; decide)
   exact hasGaloisLabel_five_four_of_surjective_galActionHom
     (PerfectField.separable_of_irreducible hirr) hirr (natDegree_map_rat_eq_five hf hdeg) hsurj
 

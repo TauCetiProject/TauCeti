@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.Polynomial.IntegralNormalization
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.ScaleRoots
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+public import TauCeti.RingTheory.UniqueFactorizationDomain.MaxFactorMultiplicity
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
 # Integral normalization in coefficient coordinates
@@ -36,6 +39,9 @@ an irreducible polynomial of degree other than one has no root
 factorization, including repeated roots, to the normalized polynomial over any commutative ring.
 `Polynomial.Monic.integralNormalization_C_mul` gives the underlying scalar-multiple identity
 over a commutative semiring, even for a nonzero scalar that is a zero divisor.
+Over a field, `Polynomial.normalizedFactors_integralNormalization` describes the change of
+irreducible factors and `Polynomial.maxFactorMultiplicity_integralNormalization` shows that
+their largest multiplicity is preserved.
 -/
 
 public section
@@ -217,6 +223,35 @@ theorem coe_rootSetIntegralNormalizationEquiv_symm_apply (p : F[X])
     ((rootSetIntegralNormalizationEquiv E p).symm y : E) =
       algebraMap F E p.leadingCoeff⁻¹ * y :=
   (rfl)
+
+open UniqueFactorizationMonoid
+
+/-- Integral normalization scales each irreducible factor by the same change of roots. -/
+theorem normalizedFactors_integralNormalization [DecidableEq F]
+    (g : F[X]) (hg : g.leadingCoeff ≠ 0) :
+    normalizedFactors g.integralNormalization =
+      (normalizedFactors g).map (scaleRootsMulEquiv (Units.mk0 _ hg)) := by
+  -- Up to a constant, the normalization is the image of `g` under a multiplicative equivalence.
+  have hassoc : Associated g.integralNormalization (scaleRootsMulEquiv (Units.mk0 _ hg) g) := by
+    rw [scaleRootsMulEquiv_apply, Units.val_mk0, ← integralNormalization_mul_C_leadingCoeff]
+    exact associated_mul_unit_right _ _ (isUnit_C.mpr hg.isUnit)
+  rw [hassoc.normalizedFactors_eq, normalizedFactors_map_mulEquiv]
+  intro q
+  simp [normalize_apply, mul_scaleRoots_of_noZeroDivisors]
+
+/-- Integral normalization preserves the largest multiplicity of an irreducible factor. -/
+theorem maxFactorMultiplicity_integralNormalization [DecidableEq F] (g : F[X]) :
+    maxFactorMultiplicity g.integralNormalization = maxFactorMultiplicity g := by
+  classical
+  by_cases hg : g = 0
+  · simp [hg]
+  have hc := leadingCoeff_ne_zero.mpr hg
+  apply eq_of_forall_ge_iff
+  intro m
+  rw [maxFactorMultiplicity_le_iff, maxFactorMultiplicity_le_iff,
+    normalizedFactors_integralNormalization g hc]
+  simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
+    Multiset.count_map_eq_count' _ _ (scaleRootsMulEquiv (Units.mk0 _ hc)).injective]
 
 end Field
 

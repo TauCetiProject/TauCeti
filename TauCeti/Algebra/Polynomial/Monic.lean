@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Prime
@@ -33,6 +34,12 @@ For monic `p` and `q` of the same degree `g`,
 public section
 
 namespace Polynomial
+
+/-- No prime number divides the leading coefficient of a monic integral polynomial. -/
+theorem Monic.not_natCast_dvd_leadingCoeff {f : ℤ[X]} (hf : f.Monic) (p : ℕ) [Fact p.Prime] :
+    ¬ (p : ℤ) ∣ f.leadingCoeff := by
+  rw [hf.leadingCoeff]
+  exact_mod_cast (Fact.out : p.Prime).not_dvd_one
 
 /-- The leading coefficient of `X ^ n - X - C a` is one for `1 < n`. -/
 theorem monic_X_pow_sub_X_sub_C {R : Type*} [Ring R] (a : R) {n : ℕ} (hn : 1 < n) :

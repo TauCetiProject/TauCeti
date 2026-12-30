@@ -23,6 +23,7 @@ soon as `p.Gal` is.
 
 ## Main results
 
+* `Polynomial.Gal.restrict_bijective` identifies splitting field automorphisms with `p.Gal`.
 * `Polynomial.IsSplittingField.of_adjoin_eq_top`: a field generated over `K` by some of the roots of
   a polynomial that splits in it is a splitting field of that polynomial.
 * `Polynomial.IsSplittingField.subfield_eq_top`: a subfield of a splitting field containing the
@@ -38,6 +39,25 @@ soon as `p.Gal` is.
 public section
 
 open Polynomial
+
+namespace Polynomial.Gal
+
+/-- Restriction identifies the automorphisms of any splitting field with the polynomial
+Galois group. -/
+theorem restrict_bijective {F : Type*} [Field F] (p : F[X]) (E : Type*) [Field E]
+    [Algebra F E] [Fact ((p.map (algebraMap F E)).Splits)] [p.IsSplittingField F E] :
+    Function.Bijective (Gal.restrict p E) := by
+  let : Normal F E := Normal.of_isSplittingField p
+  refine ⟨?_, Gal.restrict_surjective p E⟩
+  intro φ ψ h
+  have heq := AlgHom.ext_of_adjoin_eq_top (φ₁ := φ.toAlgHom) (φ₂ := ψ.toAlgHom)
+    (IsSplittingField.adjoin_rootSet (L := E) p) (by
+      intro x hx
+      exact (galActionHom_restrict p E φ ⟨x, hx⟩).symm.trans
+        (by rw [h, galActionHom_restrict]; rfl))
+  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun heq x
+
+end Polynomial.Gal
 
 namespace Polynomial.IsSplittingField
 

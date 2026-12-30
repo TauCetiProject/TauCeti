@@ -22,6 +22,7 @@ import TauCeti.RingTheory.Polynomial.Localization
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.PowerBasis
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # The discriminant of a polynomial as a product over pairs of roots
@@ -830,12 +831,6 @@ theorem squarefree_of_discr_ne_zero [IsDomain R] {f : R[X]} (hf : f.Monic) (hd :
   have hlc := congrArg Polynomial.leadingCoeff hh
   rw [hf.leadingCoeff, leadingCoeff_mul, leadingCoeff_mul, leadingCoeff_C, mul_assoc] at hlc
   exact isUnit_C.mpr (IsUnit.of_mul_eq_one _ hlc.symm)
-
-/-- No prime number divides the leading coefficient of a monic integral polynomial. -/
-theorem not_natCast_dvd_leadingCoeff {f : ℤ[X]} (hf : f.Monic) (p : ℕ) [Fact p.Prime] :
-    ¬ (p : ℤ) ∣ f.leadingCoeff := by
-  rw [hf.leadingCoeff]
-  exact_mod_cast (Fact.out : p.Prime).not_dvd_one
 
 /-- A monic integral polynomial has separable reduction modulo a prime exactly when that prime
 does not divide its discriminant. -/

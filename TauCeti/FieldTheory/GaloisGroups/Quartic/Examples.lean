@@ -14,6 +14,7 @@ import TauCeti.Algebra.Polynomial.SpecificDegree
 import TauCeti.FieldTheory.GaloisGroups.Reduction
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Monic.Irreducible
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # The five quartic labels over `ℚ`
@@ -408,7 +409,8 @@ theorem not_hasGaloisLabel_four_zero_X_pow_four_sub_two :
   intro h
   rw [← map_X_pow_four_sub_two] at h
   have hd : (X ^ 4 - 2 : ℤ[X]).discr ≠ 0 := by rw [discr_X_pow_four_sub_two_int]; norm_num
-  obtain ⟨τ, ⟨σ, rfl⟩, hτ⟩ := exists_isSwap_mem_range_galActionHom monic_X_pow_four_sub_two_int 7
+  obtain ⟨τ, ⟨σ, rfl⟩, hτ⟩ := exists_isSwap_mem_range_galActionHom 7
+    (monic_X_pow_four_sub_two_int.not_natCast_dvd_leadingCoeff 7)
     (by rw [discr_X_pow_four_sub_two_int]; decide)
     (by rw [factorDegrees_X_pow_four_sub_two_seven]; decide)
     (by rw [factorDegrees_X_pow_four_sub_two_seven]; decide)

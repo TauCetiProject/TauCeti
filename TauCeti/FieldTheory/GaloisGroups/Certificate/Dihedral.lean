@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Polynomial.Resultant.Trinomial
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.ReduceModChar
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # A dihedral quintic certificate

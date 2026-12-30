@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Perm.BadTransitive
 public import TauCeti.NumberTheory.NumberField.Frobenius.CycleType
 import TauCeti.GroupTheory.Perm.PermCongr
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # A merging certificate for Galois images that are neither alternating nor symmetric
@@ -65,7 +66,7 @@ theorem _root_.Polynomial.Monic.galois_merging_certificate {f : ℤ[X]} (hf : f.
   have : IsPretransitive G (g.rootSet g.SplittingField) :=
     (isPretransitive_range_toPermHom_iff _ _).mpr (Gal.galActionAux_isPretransitive hirr)
   obtain ⟨τ, hτ⟩ := NumberField.exists_gal_equalPartMerging_factorDegrees_fullCycleType
-    f hf hirr.separable p
+    f hirr.separable p (hf.not_natCast_dvd_leadingCoeff p)
   have hmem : toPermHom g.Gal (g.rootSet g.SplittingField) τ ∈ G := ⟨τ, rfl⟩
   exact ⟨_, hmem, hτ.mono hy, coe_subset_badTransitive G hA hS hmem⟩
 

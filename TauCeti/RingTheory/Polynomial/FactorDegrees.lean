@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-import TauCeti.RingTheory.Polynomial.ScaleRoots
+import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -142,14 +142,8 @@ theorem factorDegrees_integralNormalization (f : ℤ[X]) (p : ℕ) [Fact p.Prime
   rw [factorDegrees_def, factorDegrees_def, ← integralNormalization_map _ f hc]
   set g := f.map (Int.castRingHom (ZMod p))
   have hg : g.leadingCoeff ≠ 0 := by rwa [leadingCoeff_map_of_leadingCoeff_ne_zero _ hc]
-  -- Up to a constant, the normalization is the image of `g` under a multiplicative equivalence.
-  have hassoc : Associated g.integralNormalization (scaleRootsMulEquiv (Units.mk0 _ hg) g) := by
-    rw [scaleRootsMulEquiv_apply, Units.val_mk0, ← integralNormalization_mul_C_leadingCoeff]
-    exact associated_mul_unit_right _ _ (isUnit_C.mpr hg.isUnit)
-  rw [hassoc.normalizedFactors_eq, normalizedFactors_map_mulEquiv, Multiset.map_map]
-  · exact Multiset.map_congr rfl fun q _ ↦ by simp
-  · intro q
-    simp [normalize_apply, mul_scaleRoots_of_noZeroDivisors]
+  rw [normalizedFactors_integralNormalization g hg, Multiset.map_map]
+  exact Multiset.map_congr rfl fun q _ ↦ by simp
 
 /-- The sum of the factor degrees is the degree of the polynomial after reduction. -/
 @[simp]

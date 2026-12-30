@@ -22,7 +22,6 @@ import TauCeti.FieldTheory.Hilbertian.RootFree
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Number fields are Hilbertian

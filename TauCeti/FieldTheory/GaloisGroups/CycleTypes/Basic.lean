@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisGroups.Orbits
 public import TauCeti.GroupTheory.Perm.Partition
+import TauCeti.FieldTheory.SplittingField.Basic
 
 /-!
 # Intrinsic cycle types of a polynomial Galois group
@@ -57,20 +58,6 @@ theorem cycleTypes_eq :
     rw [Gal.galActionHom_eq_permCongr p p.SplittingField E,
       Equiv.Perm.fullCycleType_permCongr]
   exact congrArg Set.range h
-
-/-- Restriction identifies the automorphisms of any splitting field with the polynomial
-Galois group. -/
-theorem restrict_bijective [p.IsSplittingField F E] :
-    Function.Bijective (Gal.restrict p E) := by
-  let : Normal F E := Normal.of_isSplittingField p
-  refine ⟨?_, Gal.restrict_surjective p E⟩
-  intro φ ψ h
-  have heq := AlgHom.ext_of_adjoin_eq_top (φ₁ := φ.toAlgHom) (φ₂ := ψ.toAlgHom)
-    (IsSplittingField.adjoin_rootSet (L := E) p) (by
-      intro x hx
-      exact (galActionHom_restrict p E φ ⟨x, hx⟩).symm.trans
-        (by rw [h, galActionHom_restrict]; rfl))
-  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun heq x
 
 open scoped Classical in
 /-- Counting automorphisms of a splitting field by full cycle type gives the same counts

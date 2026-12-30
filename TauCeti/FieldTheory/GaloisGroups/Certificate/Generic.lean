@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisGroups.Certificate.Evidence
 public import TauCeti.FieldTheory.GaloisGroups.Quintic
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # A generic symmetric quintic from two factorizations
@@ -50,8 +51,9 @@ theorem hasGaloisLabel_five_four_of_factorDegrees_five_and_one_one_one_two
     rw [hfac]
     intro k hk hne
     simp_all
-  have hsurj := surjective_galActionHom_of_prime_natDegree hf hirr
-    (hdeg ▸ Nat.prime_five) q ((isGoodPrime_iff f q).mp hgood) htwo hodd
+  have hsurj := surjective_galActionHom_of_prime_natDegree hirr
+    (hdeg ▸ Nat.prime_five) q (hf.not_natCast_dvd_leadingCoeff q)
+    ((isGoodPrime_iff f q).mp hgood) htwo hodd
   exact hasGaloisLabel_five_four_of_surjective_galActionHom
     (PerfectField.separable_of_irreducible hirr) hirr
     (by rw [hf.natDegree_map (Int.castRingHom ℚ)]; exact hdeg) hsurj

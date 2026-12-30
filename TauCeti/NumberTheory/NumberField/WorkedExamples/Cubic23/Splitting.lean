@@ -15,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.SpecificDegree
 import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
 import TauCeti.NumberTheory.NumberField.Index.Exponent
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # Splitting of small primes in the cubic field of discriminant −23
