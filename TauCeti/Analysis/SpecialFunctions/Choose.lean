@@ -26,6 +26,7 @@ import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Analysis.Normed.Group.Int
 
 /-!
 # Limits and exponential bounds for binomial coefficients
@@ -141,7 +142,7 @@ theorem tendsto_choose_mul_pow_of_tendsto_mul {α 𝕜 : Type*} [NormedField �
     Tendsto (fun i ↦ ((n i).choose k : 𝕜) * p i ^ k) l (𝓝 (c ^ k / k.factorial)) := by
   have hp : Tendsto p l (𝓝 0) := tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
     (f := fun i ↦ (n i : 𝕜)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
-  have : CharZero 𝕜 := ⟨fun a b hab ↦ by simpa using congrArg norm hab⟩
+  have := charZero_of_normSMulClass_int 𝕜
   simpa using tendsto_choose_div_pow_of_tendsto_div (a := n) (b := fun i ↦ (p i)⁻¹)
     (by simpa using h) (by simpa using hp) k
 

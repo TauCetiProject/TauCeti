@@ -85,10 +85,8 @@ private theorem integral_min_intervalExit_eq_integral_sq (a b : ℝ) (T : ℝ≥
       ((min (T : WithTop ℝ≥0) (τ ω)).untopA : ℝ) := funext fun _ ↦ by
     simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue, M]; ring
   have hMrc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω) := .of_forall fun ω ↦ (hMc ω).isRightContinuous
-  have hint : Integrable (stoppedProcess M τ T) P := by
-    rw [stoppedProcess_eq_stoppedValue]
-    exact hWF.martingale_sq_sub.integrable_stoppedValue hMrc ((isStoppingTime_const _ T).min hτ)
-      fun _ ↦ min_le_left _ _
+  have hint : Integrable (stoppedProcess M τ T) P :=
+    hWF.martingale_sq_sub.integrable_stoppedProcess hMrc hτ T
   rw [hsq, integral_add hint (integrable_untopA_const_min hτ.measurable'.aemeasurable T),
     hWF.martingale_sq_sub.integral_stoppedProcess_eq hMrc hτ T]
   simp [hW0, τ]

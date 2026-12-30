@@ -27,7 +27,8 @@ The algebraic maps connecting the matrix groups of the modular theory to `PSL(2,
   (`Subgroup.relIndex_map_sl2zToPSL2R`), and it is the image of `±H`
   (`Subgroup.map_withCenter_sl2zToPSL2R`) and the projection of the image of `H` in `SL(2, ℝ)`
   (`Subgroup.map_mk'_map_specialLinearGroupMap`), which contains `-1` only if `H` does
-  (`Subgroup.neg_one_notMem_map_specialLinearGroupMap`). When `H` is normal, its image is
+  (`Subgroup.neg_one_notMem_map_specialLinearGroupMap`). It is also the image of the projection of
+  `H` to `PSL(2, ℤ)` (`Subgroup.map_psl2zToPSL2R_map_mk'`). When `H` is normal, its image is
   normalized by the image of `SL(2, ℤ)` (`Subgroup.conjAct_sl2zToPSL2R_smul_map`), so it is a
   normal subgroup of the level-one group (`Subgroup.normal_subgroupOf_map_sl2zToPSL2R`).
 * `TauCeti.pslS : PSL(2, ℝ)` — the image of `ModularGroup.S` (`pslS_eq_mk`), squaring to the
@@ -205,6 +206,12 @@ theorem map_mk'_map_specialLinearGroupMap :
     (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))).map
         (QuotientGroup.mk' (center SL(2, ℝ))) = H.map sl2zToPSL2R :=
   map_map _ _ _
+
+/-- The image of `H` in `PSL(2, ℝ)` is the image of its projection to `PSL(2, ℤ)`, since
+`sl2zToPSL2R` factors through `psl2zToPSL2R`. -/
+theorem map_psl2zToPSL2R_map_mk' :
+    (H.map (QuotientGroup.mk' (center SL(2, ℤ)))).map psl2zToPSL2R = H.map sl2zToPSL2R :=
+  (map_map _ _ _).trans <| congrArg H.map <| MonoidHom.ext psl2zToPSL2R_mk
 
 /-- If `-1 ∉ H`, then `-1` is not in the image of `H` in `SL(2, ℝ)`, since casting the entries to
 `ℝ` is injective. -/

@@ -42,6 +42,8 @@ product: it holds on a normed space for a symmetric bilinear form `B` with `B (A
 * `ContinuousLinearMap.isSymmetric_neg_and_forall_le_inner_neg_apply_neg_apply`: `-S` is a
   Lyapunov form of `-A` whenever `S` is one of `A`, with the same constant;
   `ContinuousLinearMap.HasLyapunovForm.neg` is the corresponding statement for `HasLyapunovForm`.
+* `ContinuousLinearMap.HasLyapunovForm.of_comp_eq`: having a Lyapunov form is invariant under
+  conjugation by a continuous linear equivalence.
 * `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric`: a symmetric operator bounded below has a
   Lyapunov form; `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective` applies this to
   an injective symmetric operator on a finite-dimensional space,
@@ -137,6 +139,28 @@ theorem HasLyapunovForm.neg (h : A.HasLyapunovForm) : (-A).HasLyapunovForm := by
   obtain ⟨S, hS, c, hc, hcS⟩ := h
   obtain ⟨hS', hcS'⟩ := isSymmetric_neg_and_forall_le_inner_neg_apply_neg_apply hS hcS
   exact ⟨-S, hS', c, hc, hcS'⟩
+
+/-- **Lyapunov forms of conjugate operators.** If a continuous linear equivalence `e` intertwines
+`A` with `B` and `B` has a Lyapunov form, then so does `A`. -/
+theorem HasLyapunovForm.of_comp_eq [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] {B : F →L[ℝ] F} (hB : B.HasLyapunovForm)
+    (e : E ≃L[ℝ] F) (h : (e : E →L[ℝ] F) ∘L A = B ∘L (e : E →L[ℝ] F)) : A.HasLyapunovForm := by
+  obtain ⟨S, hS, c, hc, hcS⟩ := hB
+  have : 0 < ‖(e.symm : F →L[ℝ] E)‖ + 1 := by positivity
+  refine ⟨adjoint (e : E →L[ℝ] F) ∘L S ∘L (e : E →L[ℝ] F), fun v w ↦ ?_,
+    c / (‖(e.symm : F →L[ℝ] E)‖ + 1) ^ 2, by positivity, fun v ↦ ?_⟩
+  · simpa [adjoint_inner_left, adjoint_inner_right] using hS (e v) (e w)
+  · have hv : ‖v‖ ≤ (‖(e.symm : F →L[ℝ] E)‖ + 1) * ‖e v‖ := by
+      calc ‖v‖ = ‖(e.symm : F →L[ℝ] E) (e v)‖ := by simp
+        _ ≤ ‖(e.symm : F →L[ℝ] E)‖ * ‖e v‖ := le_opNorm _ _
+        _ ≤ _ := by gcongr; linarith
+    have hAv : e (A v) = B (e v) := DFunLike.congr_fun h v
+    calc c / (‖(e.symm : F →L[ℝ] E)‖ + 1) ^ 2 * ‖v‖ ^ 2
+        ≤ c / (‖(e.symm : F →L[ℝ] E)‖ + 1) ^ 2 *
+          ((‖(e.symm : F →L[ℝ] E)‖ + 1) * ‖e v‖) ^ 2 := by gcongr
+      _ = c * ‖e v‖ ^ 2 := by field_simp
+      _ ≤ ⟪S (B (e v)), e v⟫_ℝ := hcS (e v)
+      _ = _ := by simp [adjoint_inner_left, hAv]
 
 /-- **The Lyapunov inequality for a composite `K ∘ H`.** If the quadratic form of `K` is bounded
 below by `κ ‖w‖²` with `κ ≥ 0`, and `H` is symmetric with `α ‖v‖ ≤ ‖H v‖` for some `α ≥ 0`, then

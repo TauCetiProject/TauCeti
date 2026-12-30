@@ -52,6 +52,14 @@ of power-bounded elements.
   `A⟨f/g⟩` in terms of classical points.
 * `TauCeti.RationalFraction.isAffinoidSubdomainMap`: `A → A⟨f/g⟩` represents `R(f/g)` as an
   affinoid subdomain.
+* `TauCeti.IsAffinoidAlgebra.rationalDomain_one_eq_univ_iff`: for an affinoid algebra, the domain
+  with denominator one is all of `Sp A` exactly when every numerator has supremum at most one.
+* `TauCeti.RationalFraction.oneAlgEquiv`: under this bound, if `A` has a complete ultrametric
+  algebra norm, the fraction algebra with denominator one is canonically isomorphic to `A`.
+  Under the same hypotheses, `TauCeti.RationalFraction.oneAlgEquiv_algebraMap` and
+  `TauCeti.RationalFraction.oneAlgEquiv_ratio` give its values on the image of `A` and the ratios.
+  `TauCeti.RationalFraction.oneAlgEquiv_symm_apply` identifies its inverse with the structure map
+  on elements.
 
 ## References
 
@@ -92,6 +100,15 @@ namespace IsAffinoidAlgebra
 
 variable {A : Type*} [CommRing A] [Algebra K A] {m : ℕ}
   {B : Type*} [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
+
+/-- For an affinoid algebra, the rational domain with denominator one is the whole classical
+spectrum exactly when every numerator has supremum at most one. -/
+@[simp]
+theorem rationalDomain_one_eq_univ_iff (hA : IsAffinoidAlgebra K A) {f : Fin m → A} :
+    rationalDomain K 1 f = Set.univ ↔ ∀ i, supSeminorm K (f i) ≤ 1 := by
+  simp only [Set.eq_univ_iff_forall, mem_rationalDomain, pointNorm_one,
+    hA.supSeminorm_le_iff zero_le_one]
+  exact ⟨fun h i x ↦ (h x).2 i, fun h x ↦ ⟨one_ne_zero, fun i ↦ h i x⟩⟩
 
 /-- **Maps landing in a rational domain.** For a `K`-algebra map `φ : A → B` into an affinoid
 algebra with a complete ultrametric algebra norm, the induced map `Sp B → Sp A` takes values in
@@ -176,6 +193,38 @@ theorem isAffinoidSubdomainMap (h : Ideal.span (insert g (Set.range f)) = ⊤) :
     rw [← this]
     ext
     simp
+
+variable (hf : ∀ i, supSeminorm K (f i) ≤ 1)
+
+/-- For an affinoid algebra with a complete ultrametric algebra norm, if every numerator has
+supremum at most one, the fraction algebra with denominator one is canonically isomorphic to
+the original algebra. -/
+noncomputable def oneAlgEquiv : RationalFraction 1 f ≃ₐ[K] A :=
+  (isAffinoidSubdomainMap hA
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert _ _)) isUnit_one)).algEquiv
+      (by
+        rw [(hA.rationalDomain_one_eq_univ_iff).mpr hf]
+        exact IsAffinoidSubdomainMap.id hA)
+
+/-- Under the supremum bound, the comparison with the original algebra sends the image of
+each element under the structure map to that element. -/
+@[simp]
+theorem oneAlgEquiv_algebraMap (a : A) :
+    oneAlgEquiv hA hf (algebraMap A _ a) = a := by
+  rw [oneAlgEquiv, ← IsScalarTower.toAlgHom_apply K, IsAffinoidSubdomainMap.algEquiv_apply,
+    AlgHom.id_apply]
+
+/-- Under the supremum bound, the comparison sends each ratio to its numerator. -/
+@[simp]
+theorem oneAlgEquiv_ratio (i : Fin m) : oneAlgEquiv hA hf (ratio 1 f i) = f i := by
+  rw [← oneAlgEquiv_algebraMap hA hf (f i), ← algebraMap_mul_ratio, map_one, one_mul]
+
+/-- Under the supremum bound, the inverse comparison is the structure map on elements. -/
+@[simp]
+theorem oneAlgEquiv_symm_apply (a : A) :
+    (oneAlgEquiv hA hf).symm a = algebraMap A _ a := by
+  apply (oneAlgEquiv hA hf).injective
+  rw [AlgEquiv.apply_symm_apply, oneAlgEquiv_algebraMap]
 
 end RationalFraction
 
