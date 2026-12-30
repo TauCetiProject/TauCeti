@@ -255,21 +255,22 @@ theorem conv_Icc_le_add_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) [SFin
           (.of_forall fun p ↦ hA (x - p))
 
 /-- **Splitting a convolution power into two halves.** Let `G` be a finite measure on `ℝ≥0`. If,
-for `j ≤ n ≤ 2 j + 1`, the `j`-th convolution power of `G` gives every window of length `h` a mass
-at most `w` and `[x / 2, ∞)` a mass at most `M`, then the `n`-th gives `[x, x + h]` a mass at most
-`2 M w`. -/
+for `j = ⌊n / 2⌋` and for `j = ⌈n / 2⌉`, that is for `2 j ≤ n + 1` and `n ≤ 2 j + 1`, the `j`-th
+convolution power of `G` gives every window of length `h` a mass at most `w` and `[x / 2, ∞)` a mass
+at most `M`, then the `n`-th gives `[x, x + h]` a mass at most `2 M w`. -/
 theorem measureReal_convolutionPower_Icc_le_two_mul (G : Measure ℝ≥0) [IsFiniteMeasure G]
     {h x : ℝ≥0} {w M : ℝ} {n : ℕ}
-    (hw : ∀ j ≤ n, n ≤ 2 * j + 1 → ∀ z, (G.convolutionPower j).real (Icc z (z + h)) ≤ w)
-    (hM : ∀ j ≤ n, n ≤ 2 * j + 1 → (G.convolutionPower j).real (Ici (x / 2)) ≤ M) :
+    (hw : ∀ j, 2 * j ≤ n + 1 → n ≤ 2 * j + 1 →
+      ∀ z, (G.convolutionPower j).real (Icc z (z + h)) ≤ w)
+    (hM : ∀ j, 2 * j ≤ n + 1 → n ≤ 2 * j + 1 → (G.convolutionPower j).real (Ici (x / 2)) ≤ M) :
     (G.convolutionPower n).real (Icc x (x + h)) ≤ 2 * (M * w) := by
-  have hw0 : 0 ≤ w := measureReal_nonneg.trans (hw n le_rfl (by omega) 0)
-  have hM0 : 0 ≤ M := measureReal_nonneg.trans (hM n le_rfl (by omega))
-  have hwe (j : ℕ) (hj : j ≤ n) (hj' : n ≤ 2 * j + 1) (z : ℝ≥0) :
+  have hw0 : 0 ≤ w := measureReal_nonneg.trans (hw (n / 2) (by omega) (by omega) 0)
+  have hM0 : 0 ≤ M := measureReal_nonneg.trans (hM (n / 2) (by omega) (by omega))
+  have hwe (j : ℕ) (hj : 2 * j ≤ n + 1) (hj' : n ≤ 2 * j + 1) (z : ℝ≥0) :
       G.convolutionPower j (Icc z (z + h)) ≤ ENNReal.ofReal w := by
     rw [← ofReal_measureReal]
     exact ENNReal.ofReal_le_ofReal (hw j hj hj' z)
-  have hMe (j : ℕ) (hj : j ≤ n) (hj' : n ≤ 2 * j + 1) :
+  have hMe (j : ℕ) (hj : 2 * j ≤ n + 1) (hj' : n ≤ 2 * j + 1) :
       G.convolutionPower j (Ici (x / 2)) ≤ ENNReal.ofReal M := by
     rw [← ofReal_measureReal]
     exact ENNReal.ofReal_le_ofReal (hM j hj hj')

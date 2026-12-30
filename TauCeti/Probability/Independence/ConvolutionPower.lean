@@ -28,9 +28,9 @@ and zero counts select the empty sum.
 
 On the event that every summand lies in a set `B`, the law of a sum of `n` independent variables
 with common law `μ` is the `n`-th convolution power of the restriction of `μ` to `B`
-(`ProbabilityTheory.iIndepFun.measure_sum_mem_and_forall_mem`). For real summands and `B` a
-half-line, this is the joint probability of a value of the sum and an upper bound for the largest
-summand.
+(`ProbabilityTheory.iIndepFun.measure_sum_mem_and_forall_mem`). For real summands and
+`B = (-∞, u]`, this is the probability that the sum lies in a given set while the largest summand is
+at most `u`.
 
 For independent variables of common law `μ`, realized as the coordinates of an infinite product, the
 file also computes the probability of prescribing some of them together with the sum of a finite
