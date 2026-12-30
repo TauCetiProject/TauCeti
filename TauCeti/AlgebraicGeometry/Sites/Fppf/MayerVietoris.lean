@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Relative.MayerVietoris
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Excision
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
-import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
 
 /-!
 # The Mayer–Vietoris sequence of fppf cohomology
@@ -24,17 +24,17 @@ whose maps are `x ↦ (x|_{T₁}, x|_{T₂})` and `(x, y) ↦ x|_{T₁₂} - y|_
 `V₂` covering `T`, the square is `AlgebraicGeometry.Scheme.isPullback_overOpensι`.
 
 The sequence comes from excision: the pairs `(T₁, T₁₂)` and `(T, T₂)` have the same relative
-cohomology (`isIso_relativeCokernelMap_of_opensRange_sup_eq_top`).
+cohomology (`AlgebraicGeometry.Scheme.isIso_relativeCokernelMap_of_isPullback`).
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.isIso_relativeCokernelMap_of_opensRange_sup_eq_top`: the excision
-  isomorphism of relative free sheaves for a cover by two open immersions;
 * `AlgebraicGeometry.Scheme.fppfCohomology.mayerVietorisδ`: the connecting map
-  `Hⁿ(T₁₂, F) ⟶ Hⁿ⁺¹(T, F)`;
-* `AlgebraicGeometry.Scheme.fppfCohomology.exact_restrict_prod_restrict`,
-  `AlgebraicGeometry.Scheme.fppfCohomology.exact_restrict_sub_restrict` and
-  `AlgebraicGeometry.Scheme.fppfCohomology.exact_mayerVietorisδ`: exactness at the three terms;
+  `Hⁿ(T₁₂, F) ⟶ Hⁿ⁺¹(T, F)`, which `mayerVietorisδ_apply` expresses through the relative `Ext`
+  groups of the square;
+* `AlgebraicGeometry.Scheme.fppfCohomology.exact_prod_restrict_sub`,
+  `AlgebraicGeometry.Scheme.fppfCohomology.exact_sub_mayerVietorisδ` and
+  `AlgebraicGeometry.Scheme.fppfCohomology.exact_mayerVietorisδ_prod_restrict`: exactness at the
+  three terms;
 * `AlgebraicGeometry.Scheme.fppfCohomology.map_mayerVietorisδ` and
   `AlgebraicGeometry.Scheme.fppfCohomology.restrict_mayerVietorisδ`: naturality of the connecting
   map in the sheaf and in the square;
@@ -53,38 +53,6 @@ namespace AlgebraicGeometry.Scheme
 
 variable {S : Scheme.{u}}
 
-/-- **Excision for a cover by two open immersions.** Consider a commutative square of `S`-schemes
-
-```text
-U' --i'--> V'
-|a         |b
-U  --i-->  V
-```
-
-in which `i` and `b` are open immersions covering `V`, and every pair of morphisms to `U` and `V'`
-that agree in `V` factors through `U'`. Then the map `ℤ_{V'} / ℤ_{U'} ⟶ ℤ_V / ℤ_U` of quotients of
-free abelian fppf sheaves is an isomorphism. -/
-theorem isIso_relativeCokernelMap_of_opensRange_sup_eq_top {U' V' U V : Over S} {i' : U' ⟶ V'}
-    {i : U ⟶ V} {a : U' ⟶ U} {b : V' ⟶ V} (w : i' ≫ b = a ≫ i) [IsOpenImmersion i.left]
-    [IsOpenImmersion b.left] (hV : i.left.opensRange ⊔ b.left.opensRange = ⊤)
-    (h : ∀ ⦃Y : Over S⦄ (k₁ : Y ⟶ U) (k₂ : Y ⟶ V'), k₁ ≫ i = k₂ ≫ b → ∃ c : Y ⟶ U', c ≫ i' = k₂) :
-    IsIso (relativeCokernelMap (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
-      i' i a b w) := by
-  refine ((uliftFreeYonedaSheafSections.{u + 1}
-    (fppfTopology.over S)).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun G s hs ↦ ?_
-  have hG : Presieve.IsSheaf (fppfTopology.over S) (G.obj ⋙ CategoryTheory.forget _) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((Presheaf.isSheaf_iff_isSheaf_forget _ G.obj _).1 G.property)
-  obtain ⟨t, ht, huniq⟩ := existsUnique_map_eq_of_opensRange_sup_eq_top
-    zariskiTopology_le_fppfTopology hG i b hV (0 : G.obj.obj _) s fun Y k₁ k₂ hk ↦ by
-      obtain ⟨c, rfl⟩ := h k₁ k₂ hk
-      simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, map_zero, op_comp,
-        Functor.map_comp, AddCommGrpCat.hom_comp, AddMonoidHom.coe_comp, Function.comp_apply,
-        (AddMonoidHom.mem_ker).1 hs]
-  simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] at ht huniq
-  exact ⟨t, ⟨(AddMonoidHom.mem_ker).2 ht.1, ht.2⟩,
-    fun t' ht' ↦ huniq t' ⟨(AddMonoidHom.mem_ker).1 ht'.1, ht'.2⟩⟩
-
 namespace fppfCohomology
 
 noncomputable section
@@ -93,14 +61,6 @@ variable {F G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} {T₁₂ T₁
   {p₁ : T₁₂ ⟶ T₁} {p₂ : T₁₂ ⟶ T₂} {g₁ : T₁ ⟶ T} {g₂ : T₂ ⟶ T} (sq : IsPullback p₁ p₂ g₁ g₂)
   [IsOpenImmersion g₁.left] [IsOpenImmersion g₂.left]
   (hT : g₁.left.opensRange ⊔ g₂.left.opensRange = ⊤)
-
-include sq hT in
-/-- The pairs `(T₁, T₁₂)` and `(T, T₂)` have the same relative free sheaf. -/
-private lemma isIso_relativeCokernelMap_of_isPullback :
-    IsIso (relativeCokernelMap (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
-      p₁ g₂ p₂ g₁ sq.w) :=
-  isIso_relativeCokernelMap_of_opensRange_sup_eq_top sq.w (sup_comm _ _ |>.trans hT)
-    fun _ k₁ k₂ hk ↦ ⟨sq.lift k₂ k₁ hk.symm, sq.lift_fst _ _ _⟩
 
 omit [IsOpenImmersion g₁.left] in
 include sq in
@@ -117,12 +77,23 @@ def mayerVietorisδ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
   haveI := mono_fst_of_isPullback sq
   RelativeExt.mayerVietorisδ (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)) F sq.w h
 
+/-- The Mayer–Vietoris connecting map is the connecting map `TauCeti.RelativeExt.mayerVietorisδ` of
+the square of free abelian fppf sheaves: the connecting map of the pair `(T₁, T₁₂)`, followed by
+excision and by the map from the relative cohomology of `(T, T₂)` to the cohomology of `T`. -/
+lemma mayerVietorisδ_apply {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : fppfCohomology F T₁₂ n₀) :
+    haveI := isIso_relativeCokernelMap_of_isPullback sq hT
+    haveI : Mono p₁ := sq.mono_fst_of_mono (Over.mono_of_mono_left g₂)
+    mayerVietorisδ F sq hT h x =
+      RelativeExt.mayerVietorisδ (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)) F
+        sq.w h x :=
+  (rfl)
+
 /-- The Mayer–Vietoris connecting map commutes with change of coefficients. -/
 lemma map_mayerVietorisδ (φ : F ⟶ G) {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : fppfCohomology F T₁₂ n₀) :
     map φ T n₁ (mayerVietorisδ F sq hT h x) = mayerVietorisδ G sq hT h (map φ T₁₂ n₀ x) := by
   have := isIso_relativeCokernelMap_of_isPullback sq hT
   have := mono_fst_of_isPullback sq
-  rw [map_apply, map_apply, mayerVietorisδ, mayerVietorisδ,
+  rw [map_apply, map_apply, mayerVietorisδ_apply, mayerVietorisδ_apply,
     RelativeExt.mayerVietorisδ_comp _ _ h x _ (add_zero n₀) (add_zero n₁)]
 
 /-- The Mayer–Vietoris connecting maps commute with restriction along a morphism of squares. -/
@@ -138,7 +109,7 @@ lemma restrict_mayerVietorisδ {T₁₂' T₁' T₂' T' : Over S} {p₁' : T₁�
   have := isIso_relativeCokernelMap_of_isPullback sq' hT'
   have := mono_fst_of_isPullback sq
   have := mono_fst_of_isPullback sq'
-  rw [restrict_apply, restrict_apply, mayerVietorisδ, mayerVietorisδ]
+  rw [restrict_apply, restrict_apply, mayerVietorisδ_apply, mayerVietorisδ_apply]
   exact RelativeExt.precomp_mayerVietorisδ _ F sq.w sq'.w f₁₂ f₁ f₂ f h₁ hf₂ h₂ hf₁ h x
 
 include hT in
@@ -165,7 +136,7 @@ include sq hT
 variable (F) in
 /-- The Mayer–Vietoris sequence is exact at `Hⁿ(T₁, F) × Hⁿ(T₂, F)`: classes on `T₁` and `T₂` come
 from a class on `T` exactly when they agree on the intersection. -/
-theorem exact_restrict_prod_restrict (n : ℕ) :
+theorem exact_prod_restrict_sub (n : ℕ) :
     Function.Exact ((restrict F g₁ n).prod (restrict F g₂ n))
       ((restrict F p₁ n).comp
         (AddMonoidHom.fst (fppfCohomology F T₁ n) (fppfCohomology F T₂ n)) -
@@ -179,7 +150,7 @@ theorem exact_restrict_prod_restrict (n : ℕ) :
 
 variable (F) in
 /-- The Mayer–Vietoris sequence is exact at `Hⁿ(T₁₂, F)`. -/
-theorem exact_restrict_sub_restrict {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
+theorem exact_sub_mayerVietorisδ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact ((restrict F p₁ n₀).comp
         (AddMonoidHom.fst (fppfCohomology F T₁ n₀) (fppfCohomology F T₂ n₀)) -
       (restrict F p₂ n₀).comp
@@ -193,7 +164,7 @@ theorem exact_restrict_sub_restrict {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
 
 variable (F) in
 /-- The Mayer–Vietoris sequence is exact at `Hⁿ⁺¹(T, F)`. -/
-theorem exact_mayerVietorisδ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
+theorem exact_mayerVietorisδ_prod_restrict {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact (mayerVietorisδ F sq hT h) ((restrict F g₁ n₁).prod (restrict F g₂ n₁)) := by
   have := isIso_relativeCokernelMap_of_isPullback sq hT
   have := mono_fst_of_isPullback sq
@@ -207,7 +178,7 @@ theorem subsingleton_of_isPullback {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
     [Subsingleton (fppfCohomology F T₁₂ n₀)] [Subsingleton (fppfCohomology F T₁ n₁)]
     [Subsingleton (fppfCohomology F T₂ n₁)] : Subsingleton (fppfCohomology F T n₁) := by
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := (exact_mayerVietorisδ F sq hT h x).1 (Subsingleton.elim _ _)
+  obtain ⟨y, rfl⟩ := (exact_mayerVietorisδ_prod_restrict F sq hT h x).1 (Subsingleton.elim _ _)
   rw [Subsingleton.elim y 0, map_zero]
 
 end
