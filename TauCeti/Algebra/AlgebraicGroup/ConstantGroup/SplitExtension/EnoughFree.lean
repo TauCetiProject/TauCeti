@@ -14,7 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProductResolution
 Let `L` be a split extension of a finite group `Γ` by the diagonalizable group `D(G)` of a
 commutative group `G`, over a commutative ring `R`; for example `L = D(G) ⋊ Γ`. We show that the
 tensor powers of a representation `U` of `L` give enough free comodules
-(`CategoryTheory.ObjectProperty.ContainsEnoughFree`), under the conditions on `U` of
+(`CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules`), under the conditions on `U` of
 `TauCeti.ConstantGroup.IsSplitExtension.exists_isLeftResolution_tensorPowRetractHull`. That property
 passes to finite products of groups and to extensions of scalars. So for every `R`-algebra `A` in
 the universe of `R`, we obtain resolutions of the representations of the powers `L^I` over `A` on
@@ -32,10 +32,10 @@ that the weights of `E` occur in `F`. So `E` is also a `D`-comodule, and `F` is 
 
 ## Main results
 
-* `TauCeti.ConstantGroup.IsSplitExtension.containsEnoughFree_tensorPowRetractHull`: the criterion
-  for the tensor powers of `U` to give enough free comodules.
-* `TauCeti.ConstantGroup.IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull`: the
-  existence of such a `U` on a finite projective module, if `G` is finitely generated.
+* `TauCeti.ConstantGroup.IsSplitExtension.containsEnoughFreeComodules_tensorPowRetractHull`: the
+  criterion for the tensor powers of `U` to give enough free comodules.
+* `TauCeti.ConstantGroup.IsSplitExtension.exists_containsEnoughFreeComodules_tensorPowRetractHull`:
+  the existence of such a `U` on a finite projective module, if `G` is finitely generated.
 * `ConstantGroup.IsSplitExtension.exists_forall_exists_isLeftResolution_sumsOfExternalTensors`:
   resolutions for the powers of `L` by finite sums of exterior products, if `G` is finitely
   generated.
@@ -71,10 +71,11 @@ include h
 of `L`, such that the weights which split off `U` generate `G` as a monoid, and such that the
 `Γ`-orbit of one weight vector is split off `U` freely. Then the retracts of finite sums of tensor
 powers of `U` contain enough free comodules. -/
-theorem IsSplitExtension.containsEnoughFree_tensorPowRetractHull (U : FGComoduleCat.{u, u, u} R C)
-    {S : Set G} (hS : ∀ g ∈ S, HasSplitWeight R G ((corestrict f.toCoalgHom).obj U) g)
+theorem IsSplitExtension.containsEnoughFreeComodules_tensorPowRetractHull
+    (U : FGComoduleCat.{u, u, u} R C) {S : Set G}
+    (hS : ∀ g ∈ S, HasSplitWeight R G ((corestrict f.toCoalgHom).obj U) g)
     (hS' : Submonoid.closure S = ⊤) {g₀ : G} (hg₀ : HasSplitOrbitWeight f s U g₀) :
-    (tensorPowRetractHull U).ContainsEnoughFree := by
+    (tensorPowRetractHull U).ContainsEnoughFreeComodules := by
   have : Module.Free R C := h.free
   refine .of_exists_surjective fun N hN ↦ ?_
   obtain ⟨T, hT, hNT⟩ := f.toCoalgHom.exists_finset_le_range_convolutionAction_weightSum Γ hN
@@ -106,11 +107,11 @@ theorem IsSplitExtension.containsEnoughFree_tensorPowRetractHull (U : FGComodule
 /-- If `G` is finitely generated, then there is a representation `U` of `L` on a finite projective
 module, such that the retracts of finite sums of tensor powers of `U` contain enough free
 comodules. -/
-theorem IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull [IsMulFG G] :
+theorem IsSplitExtension.exists_containsEnoughFreeComodules_tensorPowRetractHull [IsMulFG G] :
     ∃ U : FGComoduleCat.{u, u, u} R C, isProjective R C U ∧
-      (tensorPowRetractHull U).ContainsEnoughFree := by
+      (tensorPowRetractHull U).ContainsEnoughFreeComodules := by
   obtain ⟨U, hU, n, wt, hwt, hUwt⟩ := h.exists_isProjective_forall_hasSplitOrbitWeight
-  exact ⟨U, hU, h.containsEnoughFree_tensorPowRetractHull U (S := Set.range wt)
+  exact ⟨U, hU, h.containsEnoughFreeComodules_tensorPowRetractHull U (S := Set.range wt)
     (Set.forall_mem_range.mpr fun i ↦ (hUwt i).hasSplitWeight_corestrict_obj) hwt (hUwt 0)⟩
 
 /-- **Resolutions by exterior products for powers of a split extension.** Let `L` be a split
@@ -139,7 +140,7 @@ theorem IsSplitExtension.exists_forall_exists_isLeftResolution_sumsOfExternalTen
                 (K.X n)) ∧
             ∀ {X : Type*} (f : A ⊗[R] L →ₗc[A] MonoidAlgebra A X),
               ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ := by
-  obtain ⟨U, hU, hU'⟩ := h.exists_containsEnoughFree_tensorPowRetractHull
+  obtain ⟨U, hU, hU'⟩ := h.exists_containsEnoughFreeComodules_tensorPowRetractHull
   exact ⟨U, hU, fun A _ _ V hV ↦
     exists_isLeftResolution_sumsOfExternalTensors (H := fun _ ↦ .of R C) (fun _ ↦ hU') A V hV⟩
 

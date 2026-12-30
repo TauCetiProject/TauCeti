@@ -24,16 +24,17 @@ import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 
 Let `G i` be a finite family of affine group schemes over a commutative ring `R`, and let `𝒰 i` be a
 class of representations of `G i` which contains enough free comodules
-(`CategoryTheory.ObjectProperty.ContainsEnoughFree`). Then the finite sums of exterior products
-`⊠ i, M i` with `M i` in `𝒰 i` contain enough free comodules for the product of the `G i`. For, if
-`D i` is a finite projective coalgebra for each `i` and the family is not empty, then a finite free
-comodule over the tensor product of the `D i` is an exterior product of finite free comodules over
-the `D i`. The sums are needed for the empty family, where the only exterior product is the unit.
+(`CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules`). Then the finite sums of exterior
+products `⊠ i, M i` with `M i` in `𝒰 i` contain enough free comodules for the product of the `G i`.
+For, if `D i` is a finite projective coalgebra for each `i` and the family is not empty, then a
+finite free comodule over the tensor product of the `D i` is an exterior product of finite free
+comodules over the `D i`. The sums are needed for the empty family, where the only exterior product
+is the unit.
 
 So over every `R`-algebra `A`, every representation of the product on a finite projective module has
 a left resolution by extensions of scalars to `A` of finite sums of exterior products over `R`, in
 which only finitely many weights occur. This is
-`CategoryTheory.ObjectProperty.ContainsEnoughFree.exists_isLeftResolution_baseChange`.
+`CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.exists_isLeftResolution_baseChange`.
 
 If the objects of `𝒰 i` are retracts of finite sums of tensor powers of a representation `U i`, then
 the finite sums of exterior products are retracts of finite sums of tensor powers of `⨁ i, U i`,
@@ -49,7 +50,7 @@ stated in `TauCeti.FGComoduleCat.exists_isLeftResolution_sumsOfExternalTensors`.
 
 * `TauCeti.FGComoduleCat.sumsOfExternalTensors_le`: the finite sums of exterior products, a class
   which is closed under finite sums, lie in every such class which contains the exterior products.
-* `CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExternalTensors`: finite sums of
+* `CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfExternalTensors`: finite sums of
   exterior products contain enough free comodules, if the classes of the factors do.
 * `TauCeti.FGComoduleCat.sumsOfExternalTensors_le_tensorPowRetractHull`: comparison with the tensor
   powers of `⨁ i, U i`.
@@ -191,12 +192,14 @@ theorem sumsOfExternalTensors_le_tensorPowRetractHull {U : ∀ i, FGComoduleCat.
 /-- **Enough free comodules for a finite product.** If for each `i` the class `𝒰 i` of
 representations of `G i` contains enough free comodules, then so does the class of finite sums of
 exterior products of objects of the `𝒰 i`, for the product of the `G i`. -/
-theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExternalTensors
-    (h : ∀ i, (𝒰 i).ContainsEnoughFree) : (sumsOfExternalTensors 𝒰).ContainsEnoughFree := by
+theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfExternalTensors
+    (h : ∀ i, (𝒰 i).ContainsEnoughFreeComodules) :
+    (sumsOfExternalTensors 𝒰).ContainsEnoughFreeComodules := by
   classical
   have key := iteratedTensorProductDesc_induction R H (includeFactor R H)
     (P := fun l X g ↦
-      ((sumsOfListTensor 𝒰 l).inverseImage (corestrict g.hom.toCoalgHom)).ContainsEnoughFree)
+      ((sumsOfListTensor 𝒰 l).inverseImage
+        (corestrict g.hom.toCoalgHom)).ContainsEnoughFreeComodules)
     (fun X g e ↦ ?_) (fun i l Y g hi hY ↦ ?_)
   · obtain ⟨l, hl, hl', key⟩ := key
     rw [iteratedTensorProductDesc_includeFactor,
@@ -238,7 +241,7 @@ resolution `K` by representations on finite projective modules, such that:
   direct sum over `i` of the inflations of the `U i`.
 * Along every coalgebra map to a monoid algebra only finitely many weights occur in `K`. -/
 theorem exists_isLeftResolution_sumsOfExternalTensors {U : ∀ i, FGComoduleCat.{u, u, u} R (H i)}
-    (h : ∀ i, (tensorPowRetractHull (U i)).ContainsEnoughFree) (A : Type u) [CommRing A]
+    (h : ∀ i, (tensorPowRetractHull (U i)).ContainsEnoughFreeComodules) (A : Type u) [CommRing A]
     [Algebra R A] (V : FGComoduleCat.{u, u, u} A (A ⊗[R] iteratedTensorProduct R H))
     (hV : isProjective A _ V) :
     ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} A (A ⊗[R] iteratedTensorProduct R H)) ℕ)
@@ -251,7 +254,7 @@ theorem exists_isLeftResolution_sumsOfExternalTensors {U : ∀ i, FGComoduleCat.
               (⨁ fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (U i))) (K.X n)) ∧
         ∀ {X : Type*} (f : A ⊗[R] iteratedTensorProduct R H →ₗc[A] MonoidAlgebra A X),
           ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ := by
-  have hI := ObjectProperty.ContainsEnoughFree.sumsOfExternalTensors fun i ↦
+  have hI := ObjectProperty.ContainsEnoughFreeComodules.sumsOfExternalTensors fun i ↦
     (h i).inf_isProjective
   obtain ⟨K, ε, hε, hK, hKf⟩ := hI.exists_isLeftResolution_baseChange A V hV
   refine ⟨K, ε, hε, fun n ↦ ⟨(hK n).2, (hK n).1, ?_⟩, hKf⟩

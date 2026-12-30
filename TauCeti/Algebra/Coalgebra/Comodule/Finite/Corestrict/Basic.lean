@@ -171,6 +171,8 @@ an equality of objects, so it is not a `simp` lemma. -/
 theorem corestrict_id_obj (M : FGComoduleCat.{u, v, x} R C) :
     (corestrict (CoalgHom.id R C)).obj M = M := by
   obtain ⟨⟨X, ρ⟩, hX⟩ := M
+  -- By `corestrict_obj_obj` and `ComoduleCat.corestrict_obj`, which hold by definition, the
+  -- comodule on the left is `X` with the structure `Comodule.Corestrict (CoalgHom.id R C)`.
   exact ObjectProperty.FullSubcategory.ext <| congrArg (ComoduleCat.mk X) <|
     Comodule.ext (Comodule.corestrictCoact_id (R := R) (C := C) (M := X))
 

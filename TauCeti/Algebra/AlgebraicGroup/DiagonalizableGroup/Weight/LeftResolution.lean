@@ -13,16 +13,16 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Bounded
 # Weights in resolutions by classes with enough free comodules
 
 Let `𝒲` be a class of finite comodules over a coalgebra `C` which contains enough free comodules
-(`CategoryTheory.ObjectProperty.ContainsEnoughFree`). A comodule on a finite projective module has a
-left resolution by objects of `𝒲` whose matrix coefficients lie in one finitely generated submodule
-of `C`. So along every coalgebra map from `C` to a monoid algebra only finitely many weights occur
-in the resolution. The same holds after every extension of scalars.
+(`CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules`). A comodule on a finite projective
+module has a left resolution by objects of `𝒲` whose matrix coefficients lie in one finitely
+generated submodule of `C`. So along every coalgebra map from `C` to a monoid algebra only finitely
+many weights occur in the resolution. The same holds after every extension of scalars.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.ContainsEnoughFree.exists_isLeftResolution_weightSpace_eq_bot`:
+* `ObjectProperty.ContainsEnoughFreeComodules.exists_isLeftResolution_weightSpace_eq_bot`:
   resolutions with finitely many weights.
-* `CategoryTheory.ObjectProperty.ContainsEnoughFree.exists_isLeftResolution_baseChange`: resolutions
+* `ObjectProperty.ContainsEnoughFreeComodules.exists_isLeftResolution_baseChange`: resolutions
   over all `R`-algebras by extensions of scalars of objects of `𝒲`.
 
 ## References
@@ -37,7 +37,7 @@ public section
 open TauCeti TauCeti.FGComoduleCat
 open scoped TensorProduct
 
-namespace CategoryTheory.ObjectProperty.ContainsEnoughFree
+namespace CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules
 
 universe u v x
 
@@ -47,7 +47,7 @@ projective modules, such that for every coalgebra map from `C` to a monoid algeb
 many weights occur in the resolution. -/
 theorem exists_isLeftResolution_weightSpace_eq_bot {R : Type u} [CommRing R] {C : Type v}
     [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)} (h : 𝒲.ContainsEnoughFree)
+    {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)} (h : 𝒲.ContainsEnoughFreeComodules)
     (V : FGComoduleCat.{u, v, max u v} R C) (hV : FGComoduleCat.isProjective R C V) :
     ∃ (K : ChainComplex (FGComoduleCat.{u, v, max u v} R C) ℕ) (ε : K.X 0 ⟶ V),
       IsLeftResolution ε ∧ (∀ n, 𝒲 (K.X n) ∧ FGComoduleCat.isProjective R C (K.X n)) ∧
@@ -69,7 +69,7 @@ to a diagonalizable group over `A`, only finitely many weights occur in the reso
 theorem exists_isLeftResolution_baseChange {R : Type u} [CommSemiring R] {C : Type v}
     [AddCommMonoid C] [Module R C] [Coalgebra R C]
     {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
-    (h : 𝒲.ContainsEnoughFree) (A : Type (max u x)) [CommRing A] [Algebra R A]
+    (h : 𝒲.ContainsEnoughFreeComodules) (A : Type (max u x)) [CommRing A] [Algebra R A]
     (V : FGComoduleCat.{max u x, max u v x, max u v x} A (A ⊗[R] C))
     (hV : FGComoduleCat.isProjective A _ V) :
     ∃ (K : ChainComplex (FGComoduleCat.{max u x, max u v x, max u v x} A (A ⊗[R] C)) ℕ)
@@ -82,4 +82,4 @@ theorem exists_isLeftResolution_baseChange {R : Type u} [CommSemiring R] {C : Ty
   (h.baseChange (A := A) fun _ ↦ 𝒲.prop_map_obj _).exists_isLeftResolution_weightSpace_eq_bot
     V hV
 
-end CategoryTheory.ObjectProperty.ContainsEnoughFree
+end CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules

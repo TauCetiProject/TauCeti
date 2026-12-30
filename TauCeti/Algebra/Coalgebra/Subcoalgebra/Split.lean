@@ -112,6 +112,8 @@ theorem _root_.IsIdempotentElem.exists_coalgHom_comp_eq {R : Type u} {B : Type v
       (LinearMap.range P).range_subtype.ge
     refine TensorProduct.range_map_mono h h ⟨Coalgebra.comul x, ?_⟩
     rw [← hP', hl, hr, ← LinearMap.comp_apply (P.rTensor B), LinearMap.rTensor_comp_lTensor]
+  -- By definition `D.toSubmodule` is `LinearMap.range P` (`Subcoalgebra.ofSubmodule_carrier`). The
+  -- facts on the range of `P` are used for `D` in this way below.
   have : Module.Projective R D.toSubmodule := LinearMap.IsIdempotentElem.projective_range hP
   have hr' := LinearMap.IsIdempotentElem.isProj_range P hP
   let := D.coalgebra

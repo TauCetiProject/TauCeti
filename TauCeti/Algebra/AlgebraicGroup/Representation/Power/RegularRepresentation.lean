@@ -117,7 +117,7 @@ private theorem mapDomain_diagonalHom_apply {H : CommHopfAlgCat.{u} R}
     ((BialgHom.mapDomain (diagonalHom (𝟙 H) Unit).hom).comp s y).ofConv
       ((includeFactor R (fun _ : Unit ↦ H) ()).hom x) = (s y).ofConv x :=
   (BialgHom.mapDomain_apply_apply _ (s y) _).trans
-    (congrArg (s y).ofConv (diagonalHom_includeFactor_apply (𝟙 H) () x))
+    (congrArg (s y).ofConv (includeFactor_diagonalHom_apply (𝟙 H) () x))
 
 private theorem bijective_apply_one (M : PowerRep R (.of R (coordinateRing R Q)) Unit) :
     Function.Bijective fun f : regularRep R Q ⟶ M ↦
@@ -131,7 +131,7 @@ private theorem bijective_apply_one (M : PowerRep R (.of R (coordinateRing R Q))
   have hn (x : coordinateRing R Q) : (diagonalHom n Unit).hom
       ((includeFactor R (fun _ : Unit ↦ .of R (coordinateRing R Q)) ()).hom x) =
         algebraMap R R (eval R Q 1 x) :=
-    (diagonalHom_includeFactor_apply n () x).trans
+    (includeFactor_diagonalHom_apply n () x).trans
       (DFunLike.congr_fun (eval_one_eq_counitAlgHom R Q) x).symm
   have hb := ((isSplitExtension_counitBialgHom R Q).tensorPower_unit
     (n := n)).isRepresentingPoint_point hC (fun y x ↦ (mapDomain_diagonalHom_apply
@@ -261,7 +261,7 @@ include hn in
 private theorem diagonalHom_includeFactor_eq (x : coordinateRing R Q) :
     (diagonalHom n Unit).hom ((p ≫ includeFactor R (fun _ : Unit ↦ H) ()).hom x) =
       algebraMap R N (eval R Q 1 x) :=
-  (diagonalHom_includeFactor_apply n () (p.hom x)).trans (hn x)
+  (includeFactor_diagonalHom_apply n () (p.hom x)).trans (hn x)
 
 /-- The element `1` of the group algebra of `Q`, as a morphism from the unit to the restriction of
 the regular representation of `Q` to `N`. The hypothesis `hn` says that `N` has the image `1` in
