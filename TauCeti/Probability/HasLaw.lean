@@ -67,6 +67,8 @@ characterizations pass to other representations.
   law lies in a measurable box with probability the product of the masses of its sides;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
+* `TauCeti.Probability.identDistrib_prodMk_iff_hasLaw_fin_two` — a pair `(X, Y)` has the joint law
+  of the two coordinates under a law on `Fin 2 → α` exactly when the vector `![X, Y]` has that law;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
   variable with that law, without requiring the property to be measurable;
 * `ProbabilityTheory.HasLaw.integral_eq'` — the integral of a random
@@ -196,6 +198,22 @@ theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}
   · intro hX
     have h := (hasLaw_map e.measurable.aemeasurable).comp hX
     simpa only [Function.comp_def, e.apply_symm_apply] using h
+
+/-- A pair `(X, Y)` has the joint law of the two coordinates under a law `ρ` on `Fin 2 → α` exactly
+when the vector `![X, Y]` has law `ρ`. -/
+theorem identDistrib_prodMk_iff_hasLaw_fin_two {Ω α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {ρ : Measure (Fin 2 → α)} {X Y : Ω → α} :
+    IdentDistrib (fun ω ↦ (X ω, Y ω)) (fun z ↦ (z 0, z 1)) P ρ ↔
+      HasLaw (fun ω ↦ ![X ω, Y ω]) ρ P := by
+  let e : (Fin 2 → α) ≃ᵐ α × α := MeasurableEquiv.finTwoArrow
+  have he : ⇑e = fun z ↦ (z 0, z 1) := MeasurableEquiv.finTwoArrow_apply
+  have hsymm (ω : Ω) : e.symm (X ω, Y ω) = ![X ω, Y ω] :=
+    e.injective (by simp [he])
+  have hρ : HasLaw e (ρ.map e) ρ := hasLaw_map e.measurable.aemeasurable
+  rw [← he]
+  simp_rw [← hsymm]
+  rw [← e.hasLaw_map_iff]
+  exact ⟨fun h ↦ h.symm.hasLaw hρ, fun h ↦ h.identDistrib hρ⟩
 
 /-- A property holding almost everywhere under a law holds almost surely for any random
 variable with that law, without a measurability assumption on the property. -/
