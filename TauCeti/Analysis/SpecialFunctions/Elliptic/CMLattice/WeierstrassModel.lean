@@ -84,8 +84,9 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
 
-* `PeriodPair.IsNormalizedPointed.xCoord_yCoord_weierstrassPointEquiv_mk`: for `z + t ∉ Λ`,
-  the coordinates of `φ_C(z)` are `1 / x(z)` and `-(y(z) + a₁ x(z)) / x(z)²`.
+* `PeriodPair.IsNormalizedPointed.xCoord_weierstrassPointEquiv_mk` and
+  `PeriodPair.IsNormalizedPointed.yCoord_weierstrassPointEquiv_mk`: for `z + t ∉ Λ`, the
+  coordinates of `φ_C(z)` are `x(z)⁻¹` and `-(y(z) + a₁ x(z)) / x(z)²`.
 * `PeriodPair.IsNormalizedPointed.neg_xCoord_div_yCoord_weierstrassPointEquiv_mk`: for
   `z + t ∉ Λ`, the parameter `-X / Y` of `φ_C(z)` is `x(z) / (y(z) + a₁ x(z))`.
 * `PeriodPair.IsNormalizedPointed.yCoord_weierstrassPointEquiv_mk_add_orderTwoFormPoint`:
@@ -471,17 +472,24 @@ private theorem weierstrassPointEquiv_mk_add_orderTwoFormPoint
   rw [← h.weierstrassPointEquiv_mk_self, ← map_add, ← QuotientAddGroup.mk_add,
     h.weierstrassPointEquiv_mk_add hzt]
 
-/-- For a normalised pointed lattice and `z + t ∉ Λ`, the coordinates of the uniformized
-point `φ(z)` are `1 / x(z)` and `-(y(z) + a₁ x(z)) / x(z)²`. The two formulas also
-give the coordinate projections at infinity by the zero conventions. -/
-theorem xCoord_yCoord_weierstrassPointEquiv_mk (h : L.IsNormalizedPointed t a₁)
+/-- For a normalised pointed lattice and `z + t ∉ Λ`, the X-coordinate of `φ(z)` is
+`x(z)⁻¹`, using the zero coordinate projection at infinity. -/
+@[simp]
+theorem xCoord_weierstrassPointEquiv_mk (h : L.IsNormalizedPointed t a₁)
     {z : ℂ} (hzt : z + t ∉ L.lattice) :
-    (h.weierstrassPointEquiv (QuotientAddGroup.mk z)).xCoord = 1 / L.translatedX t z ∧
+    (h.weierstrassPointEquiv (QuotientAddGroup.mk z)).xCoord = (L.translatedX t z)⁻¹ := by
+  rw [eq_sub_of_add_eq (h.weierstrassPointEquiv_mk_add_orderTwoFormPoint hzt),
+    sub_eq_add_neg, neg_orderTwoFormPoint, xCoord_some_add_orderTwoFormPoint]
+
+/-- For a normalised pointed lattice and `z + t ∉ Λ`, the Y-coordinate of `φ(z)` is
+`-(y(z) + a₁ x(z)) / x(z)²`, using the zero coordinate projection at infinity. -/
+@[simp]
+theorem yCoord_weierstrassPointEquiv_mk (h : L.IsNormalizedPointed t a₁)
+    {z : ℂ} (hzt : z + t ∉ L.lattice) :
     (h.weierstrassPointEquiv (QuotientAddGroup.mk z)).yCoord =
       -(L.translatedY t a₁ z + a₁ * L.translatedX t z) / L.translatedX t z ^ 2 := by
   rw [eq_sub_of_add_eq (h.weierstrassPointEquiv_mk_add_orderTwoFormPoint hzt),
-    sub_eq_add_neg, neg_orderTwoFormPoint]
-  exact xCoord_yCoord_some_add_orderTwoFormPoint a₁ (h.nonsingular_orderTwoForm hzt)
+    sub_eq_add_neg, neg_orderTwoFormPoint, yCoord_some_add_orderTwoFormPoint]
 
 /-- For a normalised pointed lattice and `z + t ∉ Λ`, the parameter `-X / Y` of the
 uniformized point `φ(z)` equals `x(z) / (y(z) + a₁ x(z))`. -/
@@ -490,11 +498,11 @@ theorem neg_xCoord_div_yCoord_weierstrassPointEquiv_mk (h : L.IsNormalizedPointe
     -(h.weierstrassPointEquiv (QuotientAddGroup.mk z)).xCoord /
         (h.weierstrassPointEquiv (QuotientAddGroup.mk z)).yCoord =
       L.translatedX t z / (L.translatedY t a₁ z + a₁ * L.translatedX t z) := by
-  obtain ⟨hX, hY⟩ := h.xCoord_yCoord_weierstrassPointEquiv_mk hzt
-  rw [hX, hY, div_div_eq_mul_div, neg_mul, neg_div_neg_eq]
+  rw [h.xCoord_weierstrassPointEquiv_mk hzt, h.yCoord_weierstrassPointEquiv_mk hzt,
+    div_div_eq_mul_div, neg_mul, neg_div_neg_eq]
   by_cases hx : L.translatedX t z = 0
-  · simp only [hx, div_zero, zero_mul, zero_div]
-  · rw [pow_two, ← mul_assoc, one_div_mul_cancel hx, one_mul]
+  · simp only [hx, inv_zero, zero_mul, zero_div]
+  · rw [pow_two, ← mul_assoc, inv_mul_cancel₀ hx, one_mul]
 
 /-- For a normalised pointed lattice and `z + t ∉ Λ`, the `Y`-coordinate of the
 uniformized point `φ(z)` translated by `(0, 0)` is `y(z)`. -/
