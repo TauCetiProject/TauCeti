@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Polynomial.Norm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
 
 /-!
 # Representations attached to a system of polynomials along most Frobenii
@@ -50,6 +51,10 @@ topological ring and `M` carries the module topology.
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
   proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
 * `TauCeti.ContinuousRep.IsAttached.trace_eq`: under the same hypotheses, the traces agree.
+* `TauCeti.ContinuousRep.IsAttached.nonempty_iso`: two representations attached to the same system
+  through the same map are continuously isomorphic over a Hausdorff topological field, if the
+  representation spaces have their module topologies and most Frobenii is proper at every point
+  in the image of the map.
 
 ## Implementation notes
 
@@ -211,6 +216,17 @@ theorem trace_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     LinearMap.trace K M (ρ x) = LinearMap.trace K N (σ x') :=
   LinearMap.trace_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
+
+/-- Two finite-dimensional continuous representations attached to the same system through the same
+map are continuously isomorphic if most Frobenii is proper at every point in the image of the map.
+The coefficient field is Hausdorff and the representation spaces have their module topologies. -/
+theorem nonempty_iso {τ : ContinuousRep H K N} (hρ : ρ.IsAttached P j) (hτ : τ.IsAttached P j)
+    (hproper : ∀ x : H, NeBot (mostFrobeniiAt F (j x))) : Nonempty (Iso ρ τ) := by
+  have := hρ.isSemisimple
+  have := hτ.isSemisimple
+  refine ρ.nonempty_iso_of_charpoly_eq τ fun x ↦ ?_
+  have := hproper x
+  exact hρ.charpoly_eq hτ (x := x) (x' := x) rfl
 
 end IsAttached
 
