@@ -187,13 +187,12 @@ permuted index. -/
   apply (t.rationalBase ht).toCoweightBasis.ext
   intro i
   obtain ⟨i, rfl⟩ := (t.simpleSupportEquiv ht).surjective i
-  rw [RootPairing.Base.toCoweightBasis_apply, LinearEquiv.coe_toLinearMap,
-    RootPairing.Equiv.coweightEquiv_symm_coroot, rationalDiagramAut_indexEquiv,
-    coe_simpleSupportEquiv, diagramRootPerm_simpleIndex, coroot_rationalRootSystem_simpleIndex,
-    coroot_rationalRootSystem_simpleIndex]
+  -- permute the root index first: `simp` rewrites the simple coroots to standard basis vectors
+  simp only [RootPairing.Base.toCoweightBasis_apply, LinearEquiv.coe_toLinearMap,
+    RootPairing.Equiv.coweightEquiv_symm_coroot]
   ext k
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
-  exact (congrFun (Pi.single_comp_equiv σ.symm i (1 : ℚ)) k).symm
+  simpa [-coroot_rationalRootSystem] using
+    (congrFun (Pi.single_comp_equiv σ.symm i (1 : ℚ)) k).symm
 
 /-- The coweight map of the rational automorphism is precomposition with `σ`, the transpose of the
 weight map, so it permutes the simple coroots by `σ⁻¹`. -/
@@ -214,12 +213,9 @@ the Cartan matrix. -/
     (t.simplyConnectedRootDatum ht).coroot (diagramRootPerm ht hσ k) =
       fun j => (t.simplyConnectedRootDatum ht).coroot k (σ.symm j) := by
   ext j
-  have h : (t.rationalRootSystem ht).coroot (diagramRootPerm ht hσ k) j =
-      (t.rationalRootSystem ht).coroot k (σ.symm j) := by
-    rw [← rationalDiagramAut_indexEquiv, ← RootPairing.Equiv.coweightEquiv_symm_coroot,
-      rationalDiagramAut_coweightEquiv_symm, LinearEquiv.funCongrLeft_apply,
-      LinearMap.funLeft_apply]
-  simpa only [coroot_rationalRootSystem, Int.cast_injective.eq_iff] using h
+  have h := congrFun (RootPairing.Equiv.coweightEquiv_symm_coroot (rationalDiagramAut ht hσ) k) j
+  rw [rationalDiagramAut_coweightEquiv_symm] at h
+  simpa using h.symm
 
 /-! ## The automorphism of the pinned integral datum -/
 
