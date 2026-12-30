@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.DoubleCoset.Finite
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent

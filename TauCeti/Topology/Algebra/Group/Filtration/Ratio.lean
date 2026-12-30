@@ -50,6 +50,11 @@ def IsStrictlyArithmeticallyProfinite : Prop :=
 
 variable {F H} {A B : Subgroup G} {u : ℝ}
 
+/-- For a strictly APF subgroup, adjoining any filtration step gives a subgroup of finite index. -/
+theorem IsStrictlyArithmeticallyProfinite.finiteIndex_sup
+    (ha : F.IsStrictlyArithmeticallyProfinite H) : ∀ t, (F t ⊔ H).FiniteIndex :=
+  ha.1
+
 /-- Strict APF in terms of an eventual positive lower bound. -/
 theorem isStrictlyArithmeticallyProfinite_iff :
     F.IsStrictlyArithmeticallyProfinite H ↔
