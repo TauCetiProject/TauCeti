@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Operator
 import Mathlib.Analysis.Complex.Tietze
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Algebra
 import TauCeti.Analysis.Holder.C2HolderBoundary.Extension
 import TauCeti.Analysis.Holder.Coefficient
@@ -17,6 +16,7 @@ import TauCeti.Analysis.Holder.LipschitzApproximation
 import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation.Regularity
+import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.LowerOrder
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Solvability
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.Morrey.Exponent
@@ -268,12 +268,11 @@ private theorem sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_sub_extend {E' 
           (EuclideanSpace.single j 1) + ∑ i, b i x * fderiv ℝ v x (EuclideanSpace.single i 1) +
         c x * v x - nonDivergenceOperatorL hΩ hb hα a b c w x := by
   have hx := Ω.isOpen.mem_nhds x.property
-  rw [nonDivergenceOperatorL_apply hΩ hb hα w w.extend_apply,
-    fderiv_fderiv_sub (hv.contDiffAt hx) (w.contDiffOn_extend.contDiffAt hx),
-    fderiv_sub ((hv.contDiffAt hx).differentiableAt (by norm_num))
-      (w.differentiableAt_extend x.property)]
-  simp only [_root_.sub_apply, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
-  ring
+  rw [nonDivergenceOperatorL_apply hΩ hb hα w w.extend_apply]
+  have h := PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub
+    (a := fun _ ↦ Matrix.of fun i j ↦ a i j x) (b := fun _ ↦ ∑ i, b i x • EuclideanSpace.single i 1)
+    (c := fun _ ↦ c x) (hv.contDiffAt hx) (w.contDiffOn_extend.contDiffAt hx)
+  simpa only [Matrix.of_apply, map_sum, map_smul, smul_eq_mul] using h
 
 /-- **Comparison of a classical solution with an element of `C^{2,α}(Ω)`.** For an operator without
 zeroth-order term, a function `v` that is `C²` in `Ω` and tends to `0` at `∂Ω` differs from an
