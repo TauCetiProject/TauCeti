@@ -26,7 +26,8 @@ file describes them without reference to the blocks.
   are fixed.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
   second block, the matrix is a left corner matrix.
-* `Matrix.GeneralLinearGroup.map_reindexGL_upperBlockGL`: compatibility with ring homomorphisms.
+* `Matrix.GeneralLinearGroup.map_reindexGL`, `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring
+  homomorphisms commute with relabelling and with forming block unipotent matrices.
 -/
 
 public section
@@ -89,15 +90,26 @@ theorem reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL {m : ℕ} {p : Fin (m + 
 
 end Ring
 
-/-- Applying a ring homomorphism `f` to the entries of the block unipotent matrix
-`fromBlocks 1 X 0 1`, relabelled along `e`, gives the relabelled block unipotent matrix of `f X`. -/
+section Map
+
+variable {R S m k n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m] [Fintype k]
+  [DecidableEq k] [Fintype n] [DecidableEq n]
+
+/-- Applying a ring homomorphism to the entries of an invertible matrix commutes with relabelling
+its rows and columns along an equivalence `e`. -/
 @[simp]
-theorem GeneralLinearGroup.map_reindexGL_upperBlockGL {R S m k n : Type*} [CommRing R] [CommRing S]
-    [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k] [Fintype n] [DecidableEq n]
-    (f : R →+* S) (e : m ⊕ k ≃ n) (X : Matrix m k R) :
-    map f (e.reindexGL R (upperBlockGL X)) = e.reindexGL S (upperBlockGL (X.map f)) := by
-  ext i j
-  obtain ⟨i | i, rfl⟩ := e.surjective i <;> obtain ⟨j | j, rfl⟩ := e.surjective j <;>
-    simp [Matrix.one_apply, apply_ite f]
+theorem GeneralLinearGroup.map_reindexGL (f : R →+* S) (e : m ≃ n) (u : GL m R) :
+    map f (e.reindexGL R u) = e.reindexGL S (map f u) := by
+  ext
+  simp
+
+/-- Applying a ring homomorphism `f` to the entries of the block unipotent matrix
+`fromBlocks 1 X 0 1` gives the block unipotent matrix of `f X`. -/
+@[simp]
+theorem GeneralLinearGroup.map_upperBlockGL (f : R →+* S) (X : Matrix m k R) :
+    map f (upperBlockGL X) = upperBlockGL (X.map f) := by
+  ext (i | i) (j | j) <;> simp [Matrix.one_apply, apply_ite f]
+
+end Map
 
 end Matrix

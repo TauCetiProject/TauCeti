@@ -55,8 +55,8 @@ Only the invariance under the mirabolic subgroup passes to `GLₙ₋₁`, not th
 * `TauCeti.GlobalNumberFields.eq_of_whittakerCoefficient_eq`: `W_φ₁ = W_φ₂` implies `φ₁ = φ₂`.
 * `TauCeti.GlobalNumberFields.exists_whittakerCoefficient_ne_zero`: genericity.
 * `TauCeti.GlobalNumberFields.HasVanishingConstantTerms.add`,
-  `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.add` and the lemmas for `0`, differences and
-  scalar multiples: the hypotheses on `φ` are linear.
+  `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.add` and the lemmas for `0`, negatives,
+  differences and scalar multiples: the hypotheses on `φ` are linear.
 * `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.reindexGL_upperBlockGL_add_mul`: the
   integrands of the constant terms are invariant under rational translations.
 * `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul`:
@@ -143,6 +143,11 @@ theorem HasVanishingConstantTerms.smul (h : HasVanishingConstantTerms φ) (c : �
     HasVanishingConstantTerms (c • φ) := fun k g ↦ by
   simp only [Pi.smul_apply, smul_eq_mul, AddSubgroup.quotientMean_const_mul, h k g, mul_zero]
 
+/-- Negatives of functions with vanishing constant terms have vanishing constant terms. -/
+theorem HasVanishingConstantTerms.neg (h : HasVanishingConstantTerms φ) :
+    HasVanishingConstantTerms (-φ) := by
+  simpa only [neg_one_smul] using h.smul (-1)
+
 /-- The zero function is mirabolic invariant. -/
 @[simp]
 theorem isLeftMirabolicInvariant_zero :
@@ -154,6 +159,11 @@ theorem IsLeftMirabolicInvariant.smul (h : IsLeftMirabolicInvariant φ) (c : ℂ
     IsLeftMirabolicInvariant (c • φ) := fun γ ξ g ↦ by
   rw [Pi.smul_apply, Pi.smul_apply, h]
 
+/-- Negatives of mirabolic invariant functions are mirabolic invariant. -/
+theorem IsLeftMirabolicInvariant.neg (h : IsLeftMirabolicInvariant φ) :
+    IsLeftMirabolicInvariant (-φ) := by
+  simpa only [neg_one_smul] using h.smul (-1)
+
 /-- Sums of mirabolic invariant functions are mirabolic invariant. -/
 theorem IsLeftMirabolicInvariant.add (h₁ : IsLeftMirabolicInvariant φ₁)
     (h₂ : IsLeftMirabolicInvariant φ₂) : IsLeftMirabolicInvariant (φ₁ + φ₂) := fun γ ξ g ↦ by
@@ -162,8 +172,8 @@ theorem IsLeftMirabolicInvariant.add (h₁ : IsLeftMirabolicInvariant φ₁)
 /-- Differences of mirabolic invariant functions are mirabolic invariant. -/
 theorem IsLeftMirabolicInvariant.sub (h₁ : IsLeftMirabolicInvariant φ₁)
     (h₂ : IsLeftMirabolicInvariant φ₂) : IsLeftMirabolicInvariant (φ₁ - φ₂) := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℂ φ₂]
-  exact h₁.add (h₂.smul _)
+  rw [sub_eq_add_neg]
+  exact h₁.add h₂.neg
 
 /-- A mirabolic invariant function is invariant under the upper-unitriangular matrices over `K`. -/
 theorem IsLeftMirabolicInvariant.map_upperUnitriangularGroup_mul (h : IsLeftMirabolicInvariant φ)
@@ -188,8 +198,8 @@ theorem IsLeftMirabolicInvariant.reindexGL_upperBlockGL_add_mul (h : IsLeftMirab
       rw [coe_reindexGL_sumCompl_upperBlockGL_apply,
         dite_eq_right fun h ↦ (Fin.castSucc_lt_last k).not_ge h.1]
   rw [Function.uncurry_apply_pair] at hT
-  rw [add_comm X, upperBlockGL_add, map_mul, ← GeneralLinearGroup.map_reindexGL_upperBlockGL,
-    ← hT, mul_assoc, h]
+  rw [add_comm X, upperBlockGL_add, map_mul, ← GeneralLinearGroup.map_upperBlockGL,
+    ← GeneralLinearGroup.map_reindexGL, ← hT, mul_assoc, h]
 
 end Hypotheses
 
@@ -423,7 +433,8 @@ private theorem blockGL_add_left (hφ : IsLeftMirabolicInvariant φ)
   have hz : zeroExtend p z = Function.extend Subtype.val z 0 :=
     funext (Function.ExtendByZero.linearMap_apply _ _ _ z)
   rw [hz, ← hφ (blockGL p T) 0 (leftCornerGL (blockGL p X) _ * _), ← mul_assoc,
-    generalLinearGroupMap_leftCornerGL, GeneralLinearGroup.map_reindexGL_upperBlockGL,
+    generalLinearGroupMap_leftCornerGL, GeneralLinearGroup.map_reindexGL,
+    GeneralLinearGroup.map_upperBlockGL,
     leftCornerGL_mul_leftCornerGL, reindexGL_sumCompl_upperBlockGL_mulVec_extend, ← blockGL_add,
     h0, add_zero, add_comm X]
 
@@ -633,8 +644,8 @@ theorem HasVanishingConstantTerms.sub {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] �
     (hφ₁ : IsLeftMirabolicInvariant φ₁) (hφ₂ : IsLeftMirabolicInvariant φ₂)
     (hc₁ : Continuous φ₁) (hc₂ : Continuous φ₂) :
     HasVanishingConstantTerms (φ₁ - φ₂) := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℂ φ₂]
-  exact h₁.add (h₂.smul _) hφ₁ (hφ₂.smul _) hc₁ (hc₂.const_smul _)
+  rw [sub_eq_add_neg]
+  exact h₁.add h₂.neg hφ₁ hφ₂.neg hc₁ hc₂.neg
 
 variable {ψ : AddChar 𝔸[K] Circle}
 

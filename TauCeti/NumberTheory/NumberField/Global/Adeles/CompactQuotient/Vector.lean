@@ -30,7 +30,8 @@ quotient of matrices.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.mem_principalVectorSubgroup`: membership in `K^ι`.
+* `TauCeti.GlobalNumberFields.principalVectorSubgroup_def`: `K^ι` as a product of subgroups, and
+  `TauCeti.GlobalNumberFields.mem_principalVectorSubgroup`: membership in it.
 * `TauCeti.GlobalNumberFields.compactSpace_quotient_principalVectorSubgroup`: `𝔸^ι / K^ι` is
   compact.
 * `TauCeti.GlobalNumberFields.addChar_add_apply_of_mem_principalVectorSubgroup`: periodicity of a
@@ -55,16 +56,22 @@ variable (K : Type*) [Field K] [NumberField K] (ι : Type*)
 noncomputable def principalVectorSubgroup : AddSubgroup (ι → 𝔸[K]) :=
   AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
 
+/-- The subgroup `K^ι` of `𝔸^ι` is the product over `ι` of copies of the subgroup `K` of `𝔸`. -/
+theorem principalVectorSubgroup_def :
+    principalVectorSubgroup K ι =
+      AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K :=
+  (rfl)
+
 /-- The quotient of the adelic vectors by the vectors over `K` is compact. -/
 instance compactSpace_quotient_principalVectorSubgroup :
     CompactSpace ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) := by
-  unfold principalVectorSubgroup
+  rw [principalVectorSubgroup_def]
   exact AddSubgroup.compactSpace_quotient_pi fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
 
 /-- For finite `ι`, the subgroup `K^ι` of `𝔸^ι` is countable. -/
 instance countable_principalVectorSubgroup [Finite ι] :
     Countable (principalVectorSubgroup K ι) := by
-  unfold principalVectorSubgroup
+  rw [principalVectorSubgroup_def]
   infer_instance
 
 variable {K ι}
@@ -74,7 +81,7 @@ variable (K) in
 @[simp]
 theorem mem_principalVectorSubgroup {x : ι → 𝔸[K]} :
     x ∈ principalVectorSubgroup K ι ↔ ∃ ξ : ι → K, algebraMap K 𝔸[K] ∘ ξ = x := by
-  rw [principalVectorSubgroup, mem_pi_principalSubgroup_iff]
+  rw [principalVectorSubgroup_def, mem_pi_principalSubgroup_iff]
 
 /-- A character `ψ` of `𝔸` trivial on `K`, evaluated at a coordinate of a vector in `𝔸^ι`, is
 invariant under translation by `K^ι`. -/
@@ -103,7 +110,7 @@ theorem quotientMean_principalVectorSubgroup_eq_setAverage [Finite ι] {E : Type
       ⨍ x in Set.univ.pi fun _ ↦ adeleFundamentalDomain K, F x ∂μ := by
   have h : IsAddFundamentalDomain (principalVectorSubgroup K ι).op
       (Set.univ.pi fun _ ↦ adeleFundamentalDomain K) μ := by
-    unfold principalVectorSubgroup
+    rw [principalVectorSubgroup_def]
     exact isAddFundamentalDomain_op_iff.2 (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ)
   exact AddSubgroup.quotientMean_eq_setAverage _ μ h hper hF
 

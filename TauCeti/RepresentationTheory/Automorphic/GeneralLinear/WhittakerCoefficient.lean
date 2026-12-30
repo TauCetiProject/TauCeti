@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
-import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 
 /-!
@@ -87,6 +87,21 @@ theorem whittakerCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n 
 
 variable {ψ : AddChar 𝔸[K] Circle} {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
 
+/-- The function `u ↦ ψ_N(u)⁻¹ φ(u g)` averaged in the Whittaker coefficient is invariant under left
+multiplication by `N(K)`. -/
+private theorem integrand_map_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (γ : upperUnitriangularGroup (Fin (n + 1)) K) (u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])
+    (g : GL (Fin (n + 1)) 𝔸[K]) :
+    (UpperUnitriangularGroup.adjacentChar ψ 1
+        (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * u) : ℂ)⁻¹ *
+          φ ((UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * u :
+            upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) * g) =
+      (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g) := by
+  rw [map_mul, UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
+    one_mul, Subgroup.coe_mul, mul_assoc, hφ]
+
 /-- **The Whittaker coefficient does not depend on the choices**: for `φ` left invariant
 under `N(K)`, it is the average over any fundamental domain for `N(K)` in `N(𝔸)`, for any Haar
 measure. -/
@@ -99,9 +114,8 @@ theorem whittakerCoefficient_eq_setAverage (hK : ∀ ξ : K, ψ (algebraMap K �
     (g : GL (Fin (n + 1)) 𝔸[K]) :
     whittakerCoefficient ψ φ g =
       ⨍ u in s, (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g) ∂μ :=
-  .symm <| hs.setAverage_eq_upperUnitriangularFundamentalDomain μ haar fun γ u ↦ by
-    rw [map_mul, UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
-      one_mul, Subgroup.coe_mul, mul_assoc, hφ]
+  .symm <| hs.setAverage_eq_upperUnitriangularFundamentalDomain μ haar fun γ u ↦
+    integrand_map_mul hK hφ γ u g
 
 /-- **The Whittaker transformation law** `W_φ(v g) = ψ_N(v) W_φ(g)` for `v ∈ N(𝔸)`, when `φ` is left
 invariant under `N(K)`. -/
@@ -111,23 +125,21 @@ theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K �
     (v : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) (g : GL (Fin (n + 1)) 𝔸[K]) :
     whittakerCoefficient ψ φ (v * g) =
       UpperUnitriangularGroup.adjacentChar ψ 1 v * whittakerCoefficient ψ φ g := by
-  set 𝓕 := upperUnitriangularFundamentalDomain K (Fin (n + 1))
-  have hs : IsFundamentalDomain (principalUpperUnitriangularSubgroup K (Fin (n + 1)))
-      ((· * v⁻¹) ⁻¹' 𝓕) haar :=
-    (isFundamentalDomain_upperUnitriangularFundamentalDomain K haar).preimage_of_equiv
-      (measurePreserving_mul_right haar v⁻¹).quasiMeasurePreserving Function.bijective_id
-      fun γ x ↦ smul_mul_assoc γ x v⁻¹
-  have hmap : (haar : Measure (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])).map
-      (MeasurableEquiv.mulRight v) = (1 : ENNReal) • haar := by
-    rw [one_smul, MeasurableEquiv.coe_mulRight, map_mul_right_eq_self]
-  rw [whittakerCoefficient_eq_setAverage hK hφ haar hs g,
-    ← setAverage_comp_preimage_of_map_eq_smul hmap one_ne_zero ENNReal.one_ne_top,
-    ← average_const_mul, whittakerCoefficient]
-  have : MeasurableEquiv.mulRight v ⁻¹' ((· * v⁻¹) ⁻¹' 𝓕) = 𝓕 := by ext; simp
-  rw [this]
-  congr with u
-  rw [MeasurableEquiv.coe_mulRight, map_mul, Circle.coe_mul, Subgroup.coe_mul, mul_assoc]
-  field_simp [Circle.coe_ne_zero]
+  let f (u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) : ℂ :=
+    (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g)
+  have hf (γ : principalUpperUnitriangularSubgroup K (Fin (n + 1))) (u) : f (γ • u) = f u := by
+    obtain ⟨_, γ, rfl⟩ := γ
+    rw [principalUpperUnitriangularSubgroup_smul_def]
+    exact integrand_map_mul hK hφ γ u g
+  have hv (u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) :
+      (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * (v * g)) =
+        UpperUnitriangularGroup.adjacentChar ψ 1 v * f (MulOpposite.op v • u) := by
+    simp only [f, op_smul_eq_mul, map_mul, Circle.coe_mul, Subgroup.coe_mul, mul_assoc]
+    field_simp [Circle.coe_ne_zero]
+  simp only [whittakerCoefficient_def, hv, average_const_mul]
+  rw [setAverage_eq, setAverage_eq,
+    (isFundamentalDomain_upperUnitriangularFundamentalDomain K haar).setIntegral_comp_smul_of_comm
+      (fun γ ↦ .of_forall (hf γ)) (MulOpposite.op v)]
 
 /-- If `φ` is left invariant under `N(K)`, then so is its Whittaker coefficient. -/
 theorem whittakerCoefficient_map_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
@@ -187,6 +199,12 @@ theorem continuous_whittakerCoefficient (hψ : Continuous ψ) (hφ : Continuous 
     fun g ↦ ?_
   rw [whittakerCoefficient_def, setAverage_eq, Pi.smul_apply]
 
+/-- The Whittaker coefficient commutes with negation. -/
+@[simp]
+theorem whittakerCoefficient_neg (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) :
+    whittakerCoefficient ψ (-φ) = -whittakerCoefficient ψ φ := by
+  simpa only [neg_one_smul] using whittakerCoefficient_smul ψ (-1) φ
+
 /-- The Whittaker coefficient of the zero function is zero. -/
 @[simp]
 theorem whittakerCoefficient_zero (ψ : AddChar 𝔸[K] Circle) :
@@ -208,8 +226,8 @@ theorem whittakerCoefficient_add (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n
 theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
     (h₁ : Continuous φ₁) (h₂ : Continuous φ₂) :
     whittakerCoefficient ψ (φ₁ - φ₂) = whittakerCoefficient ψ φ₁ - whittakerCoefficient ψ φ₂ := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℂ φ₂, whittakerCoefficient_add hψ h₁ (h₂.const_smul _),
-    whittakerCoefficient_smul, neg_one_smul, sub_eq_add_neg]
+  rw [sub_eq_add_neg, whittakerCoefficient_add hψ h₁ h₂.neg, whittakerCoefficient_neg,
+    ← sub_eq_add_neg]
 
 /-- On `GL₁` the group `N` is trivial, and the Whittaker coefficient of `φ` is `φ`. -/
 @[simp]
@@ -310,6 +328,12 @@ theorem lastColumnCoefficient_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ)
   congr with x
   rw [Pi.smul_apply, smul_eq_mul, mul_left_comm]
 
+/-- The last column coefficient commutes with negation. -/
+@[simp]
+theorem lastColumnCoefficient_neg (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) :
+    lastColumnCoefficient ψ (-φ) = -lastColumnCoefficient ψ φ := by
+  simpa only [neg_one_smul] using lastColumnCoefficient_smul ψ (-1) φ
+
 /-- The last column coefficient of the zero function is zero. -/
 @[simp]
 theorem lastColumnCoefficient_zero (ψ : AddChar 𝔸[K] Circle) :
@@ -340,9 +364,8 @@ theorem lastColumnCoefficient_sub (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (al
     (hφ₂ : ∀ (ξ : Fin (n + 1) → K) g, φ₂ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₂ g) :
     lastColumnCoefficient ψ (φ₁ - φ₂) =
       lastColumnCoefficient ψ φ₁ - lastColumnCoefficient ψ φ₂ := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℂ φ₂, lastColumnCoefficient_add hψ hK h₁ (h₂.const_smul _) hφ₁
-    fun ξ g ↦ by rw [Pi.smul_apply, Pi.smul_apply, hφ₂], lastColumnCoefficient_smul, neg_one_smul,
-    sub_eq_add_neg]
+  rw [sub_eq_add_neg, lastColumnCoefficient_add hψ hK h₁ h₂.neg hφ₁
+    fun ξ g ↦ by rw [Pi.neg_apply, Pi.neg_apply, hφ₂], lastColumnCoefficient_neg, ← sub_eq_add_neg]
 
 /-- The last column coefficient of a continuous function invariant under rational translations of
 the last column is continuous. -/
