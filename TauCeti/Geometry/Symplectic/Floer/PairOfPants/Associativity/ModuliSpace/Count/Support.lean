@@ -30,13 +30,14 @@ the classes of `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityClass`
 operations with the composed products `(x₁ x₂) x₃` and `x₁ (x₂ x₃)` needs the limit of long necks
 `L → ∞` and is not treated here.
 
-This file proves the two properties of the set of these classes which make such a count a series in
-the completed coefficient ring of Floer homology, uniformly in `τ ∈ P`:
+This file proves that, if the one-periodic orbits of the `H_i` and of `Hout` are nondegenerate, only
+finitely many of these classes have area less than a given `Λ`, for all `τ ∈ P` together. This makes
+such a count a series in the completed coefficient ring of Floer homology. The proof has two steps:
 
-* the areas of the classes are bounded below, since the energy is nonnegative and the integrated
-  curvatures of the `K_τ` are bounded by one constant for all `τ ∈ P`;
-* if the one-periodic orbits of the `H_i` and of `Hout` are nondegenerate, only finitely many
-  classes have area less than a given `Λ`.
+* the integrated curvatures of the `K_τ` are bounded by one constant for all `τ ∈ P`, so that by the
+  energy identity a bound for the area of a class is a bound for the energy of the solutions which
+  represent it;
+* solutions of bounded energy represent only finitely many classes.
 
 The perturbation `K_τ` over the core of `S_τ` is arbitrary, so that it may carry the data of a neck
 and a perturbation chosen for transversality. No monotonicity is assumed, and nothing is assumed of

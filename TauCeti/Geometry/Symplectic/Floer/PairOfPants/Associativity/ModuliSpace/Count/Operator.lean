@@ -58,6 +58,7 @@ one-dimensional spaces of pairs, is not proved here.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `associativityInputs`: three capped input orbits as a family over the inputs.
 * `associativityKernel`: the coefficient of a capped output orbit at three capped input orbits.
 * `associativityOperator`: the operator on the completed triple tensor product.
 
@@ -65,6 +66,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `associativityKernel_def`: the coefficients as counts of rigid pairs.
 * `associativityKernel_vadd`: the recapping law of the coefficients, and
   `associativityKernel_vadd_left`, `associativityKernel_vadd_middle` and
   `associativityKernel_vadd_right` for one input at a time.
@@ -118,8 +120,10 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (P : Set ℝ) (K : ℝ → ℂ → M → ℂ →L[ℝ] ℝ)
   (J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
 
-/-- Three capped orbits as a family over the three inputs. -/
-private def inputs (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
+/-- **The three capped input orbits as a family.** The capped orbits `q = ((p₀, p₁), p₂)` of `H₀`,
+`H₁` and `H₂` as a family over the three inputs, the form in which
+`TauCeti.SmoothTwoForm.associativityCount` takes them. -/
+def associativityInputs (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t))) :
     ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t)
@@ -128,28 +132,31 @@ private def inputs (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (
   | 2 => q.2
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The first of the three capped orbits, as a member of the family. -/
 @[simp]
-private theorem inputs_zero (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
+theorem associativityInputs_zero (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t))) :
-    inputs q 0 = q.1.1 :=
-  rfl
+    associativityInputs q 0 = q.1.1 :=
+  (rfl)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The second of the three capped orbits, as a member of the family. -/
 @[simp]
-private theorem inputs_one (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
+theorem associativityInputs_one (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t))) :
-    inputs q 1 = q.1.2 :=
-  rfl
+    associativityInputs q 1 = q.1.2 :=
+  (rfl)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The third of the three capped orbits, as a member of the family. -/
 @[simp]
-private theorem inputs_two (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
+theorem associativityInputs_two (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t))) :
-    inputs q 2 = q.2 :=
-  rfl
+    associativityInputs q 2 = q.2 :=
+  (rfl)
 
 /-- **The coefficients of the associativity operator.** The coefficient of the capped orbit `p'` of
 `Hout` at the capped orbits `q = ((p₀, p₁), p₂)` of `H₀`, `H₁` and `H₂` is the number modulo two of
@@ -161,20 +168,21 @@ def associativityKernel (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorFi
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t)))
     (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) : ZMod 2 :=
-  associativityCount hL hσ hc hHs hHouts P K J (x := fun i ↦ (inputs q i).1)
-    (fun i ↦ (inputs q i).2) p'.2 0
+  associativityCount hL hσ hc hHs hHouts P K J (x := fun i ↦ (associativityInputs q i).1)
+    (fun i ↦ (associativityInputs q i).2) p'.2 0
 
-/-- The coefficients of the associativity operator are counts in the class `0`, read at the input
-orbits of `q` as a family over the three inputs. -/
-private theorem associativityKernel_eq
+/-- The coefficients of the associativity operator at arbitrary capped orbits `q` and `p'` are the
+counts of `TauCeti.SmoothTwoForm.associativityCount` in the class `0`, modulo two, at the family
+`TauCeti.SmoothTwoForm.associativityInputs` of the three inputs. -/
+theorem associativityKernel_def
     (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t)))
     (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
     associativityKernel hL hσ hc hHs hHouts P K J q p' =
-      associativityCount hL hσ hc hHs hHouts P K J (x := fun i ↦ (inputs q i).1)
-        (fun i ↦ (inputs q i).2) p'.2 0 :=
-  rfl
+      associativityCount hL hσ hc hHs hHouts P K J (x := fun i ↦ (associativityInputs q i).1)
+        (fun i ↦ (associativityInputs q i).2) p'.2 0 :=
+  (rfl)
 
 /-- The coefficients of the associativity operator at orbits `x i` and `y` with cap classes `κ i`
 and `κ'` are the counts of `TauCeti.SmoothTwoForm.associativityCount` in the class `0`, modulo
@@ -185,7 +193,7 @@ theorem associativityKernel_mk
     (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
     associativityKernel hL hσ hc hHs hHouts P K J ((⟨x 0, κ 0⟩, ⟨x 1, κ 1⟩), ⟨x 2, κ 2⟩) ⟨y, κ'⟩ =
       associativityCount hL hσ hc hHs hHouts P K J κ κ' 0 := by
-  have h : inputs ((⟨x 0, κ 0⟩, ⟨x 1, κ 1⟩), ⟨x 2, κ 2⟩) = fun i ↦ ⟨x i, κ i⟩ := by
+  have h : associativityInputs ((⟨x 0, κ 0⟩, ⟨x 1, κ 1⟩), ⟨x 2, κ 2⟩) = fun i ↦ ⟨x i, κ i⟩ := by
     funext i
     fin_cases i <;> rfl
   have key (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
@@ -222,7 +230,7 @@ theorem hamiltonianGrading_eq_of_associativityKernel_ne_zero
       CappedOrbit.hamiltonianGrading hσ hc (hHs 0) q.1.1 +
         CappedOrbit.hamiltonianGrading hσ hc (hHs 1) q.1.2 +
         CappedOrbit.hamiltonianGrading hσ hc (hHs 2) q.2 - Module.finrank ℝ E + 1 := by
-  rw [associativityKernel_eq] at h
+  rw [associativityKernel_def] at h
   have := hamiltonianGrading_eq_of_nonempty_rigidAssociativitySpace
     (nonempty_rigidAssociativitySpace_of_associativityCount_ne_zero
       (ne_of_apply_ne (Nat.cast : ℕ → ZMod 2) (by rwa [Nat.cast_zero])))
@@ -268,7 +276,7 @@ theorem associativityKernel_vadd_left (B : SphericalPeriodGroup a ch)
           ⟨x₂, (0 : SphericalPeriodGroup a ch) +ᵥ κ₂⟩)
         ⟨y, (∑ i, ![B, 0, 0] i) +ᵥ κ'⟩ := by rw [h₁, h₂, hB]
     _ = _ := associativityKernel_vadd hL hσ hc hHs hHouts P K J ![B, 0, 0]
-      (fun i ↦ (inputs ((⟨x₀, κ₀⟩, ⟨x₁, κ₁⟩), ⟨x₂, κ₂⟩) i).2) κ'
+      (fun i ↦ (associativityInputs ((⟨x₀, κ₀⟩, ⟨x₁, κ₁⟩), ⟨x₂, κ₂⟩) i).2) κ'
 
 /-- **Recapping the second input.** Recapping the second input and the output by the same class `B`
 does not change the coefficients of the associativity operator. -/
@@ -291,7 +299,7 @@ theorem associativityKernel_vadd_middle (B : SphericalPeriodGroup a ch)
           ⟨x₂, (0 : SphericalPeriodGroup a ch) +ᵥ κ₂⟩)
         ⟨y, (∑ i, ![0, B, 0] i) +ᵥ κ'⟩ := by rw [h₁, h₂, hB]
     _ = _ := associativityKernel_vadd hL hσ hc hHs hHouts P K J ![0, B, 0]
-      (fun i ↦ (inputs ((⟨x₀, κ₀⟩, ⟨x₁, κ₁⟩), ⟨x₂, κ₂⟩) i).2) κ'
+      (fun i ↦ (associativityInputs ((⟨x₀, κ₀⟩, ⟨x₁, κ₁⟩), ⟨x₂, κ₂⟩) i).2) κ'
 
 /-- **Recapping the third input.** Recapping the third input and the output by the same class `B`
 does not change the coefficients of the associativity operator. -/
@@ -315,7 +323,7 @@ theorem associativityKernel_vadd_right (B : SphericalPeriodGroup a ch)
           ⟨x₁, (0 : SphericalPeriodGroup a ch) +ᵥ κ₁⟩), ⟨x₂, B +ᵥ κ₂⟩)
         ⟨y, (∑ i, ![0, 0, B] i) +ᵥ κ'⟩ := by rw [h₁, h₂, hB]
     _ = _ := associativityKernel_vadd hL hσ hc hHs hHouts P K J ![0, 0, B]
-      (fun i ↦ (inputs ((⟨x₀, κ₀⟩, ⟨x₁, κ₁⟩), ⟨x₂, κ₂⟩) i).2) κ'
+      (fun i ↦ (associativityInputs ((⟨x₀, κ₀⟩, ⟨x₁, κ₁⟩), ⟨x₂, κ₂⟩) i).2) κ'
 
 /-- **The coefficients at a recapped output.** Relative to reference caps `κ i` and `κ'`, the
 coefficient of the output recapped by `B` is the count of rigid pairs in the class `-B`. -/
@@ -385,14 +393,15 @@ theorem hamiltonianAction_le_of_associativityKernel_ne_zero
       CappedOrbit.hamiltonianAction hσ ha (hHs 0) q.1.1 +
         CappedOrbit.hamiltonianAction hσ ha (hHs 1) q.1.2 +
         CappedOrbit.hamiltonianAction hσ ha (hHs 2) q.2 + C := by
-  rw [associativityKernel_eq] at h
+  rw [associativityKernel_def] at h
   obtain ⟨f, hf⟩ := nonempty_rigidAssociativitySpace_of_associativityCount_ne_zero
     (ne_of_apply_ne (Nat.cast : ℕ → ZMod 2) (by rwa [Nat.cast_zero]))
   obtain ⟨hτ, u, hu, -, huA, -⟩ := mem_rigidAssociativitySpace.1 hf
   have := hu.hamiltonianAction_le_sum_add_area_associativityClass_add hL hσ ha (hK _ hτ)
     (hKin _ hτ) (hKout _ hτ) hH hHs hHout hHouts (hJ _ hτ) (hJt _ hτ) (hJin _ hτ) (hJout _ hτ)
-    (hC _ hτ u hu.contMDiffOn_one.continuousOn) (fun i ↦ (inputs q i).2) p'.2
-  rwa [huA, map_zero, add_zero, Fin.sum_univ_three, inputs_zero, inputs_one, inputs_two] at this
+    (hC _ hτ u hu.contMDiffOn_one.continuousOn) (fun i ↦ (associativityInputs q i).2) p'.2
+  rwa [huA, map_zero, add_zero, Fin.sum_univ_three, associativityInputs_zero,
+    associativityInputs_one, associativityInputs_two] at this
 
 /-- For a compact set `P` of parameters, the coefficients of the associativity operator satisfy the
 action bound of `TauCeti.SmoothTwoForm.hamiltonianAction_le_of_associativityKernel_ne_zero` for some
@@ -498,11 +507,12 @@ theorem associativityKernel_mem_novikovModule
     (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hHouts) k _).2 fun y Λ ↦ ?_
   -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
   refine ((finite_setOf_associativityCount_ne_zero_and_area_lt hL hσ ha hc hP hK hKin hKout hH hHs
-    hHout hHouts hJ hJt hJin hJout hnd hndout (fun i ↦ (inputs q i).2) (k y) Λ).image
+    hHout hHouts hJ hJt hJin hJout hnd hndout (fun i ↦ (associativityInputs q i).2) (k y) Λ).image
       Neg.neg).subset fun B ⟨hne, hΛ⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
   · refine fun h₀ ↦ hne ?_
-    have h := associativityCount_vadd hL hσ hc hHs hHouts P K J (fun i ↦ (inputs q i).2) (k y) 0 0 B
-    rw [associativityKernel_eq]
+    have h := associativityCount_vadd hL hσ hc hHs hHouts P K J
+      (fun i ↦ (associativityInputs q i).2) (k y) 0 0 B
+    rw [associativityKernel_def]
     simpa [h₀] using congrArg (Nat.cast : ℕ → ZMod 2) h
   · simpa using hΛ
 
@@ -510,7 +520,10 @@ theorem associativityKernel_mem_novikovModule
 symplectic manifold: the linear map on the completed triple tensor product whose coefficients
 (`TauCeti.SmoothTwoForm.associativityKernel`) are the numbers modulo two of the rigid pairs of a
 parameter `τ ∈ P` and a Floer solution on the sphere of the member `(L, τ)` of the associativity
-family, along which the cap of the output is glued from those of the inputs. -/
+family, along which the cap of the output is glued from those of the inputs. A coefficient is read
+as `0` if there are infinitely many such pairs, so the operator counts pairs only where they are
+finite in number. It is a candidate for a homotopy between the two operations counted on the plumbed
+spheres of neck length `L`; the chain homotopy equation is not proved here. -/
 def associativityOperator :
     NovikovModule (ZMod 2) (fun q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
