@@ -125,22 +125,6 @@ private theorem minorProd_of_mem_positivePoints {u : D.points A} (hu : u ∈ D.p
   simp only [leadingBlockMinorProduct_eq_prod_leadingBlockMinor,
     D.leadingBlockMinor_of_mem_positivePoints _ hu, Finset.prod_const_one]
 
-/-- Moving a torus point across a positive point. -/
-private theorem exists_positivePoints_mul_torusPoints_eq {u : D.points A}
-    (hu : u ∈ D.positivePoints A) (s : Fin t.rank → Aˣ) :
-    ∃ u' ∈ D.positivePoints A, u * D.torusPoints A s = D.torusPoints A s * u' :=
-  ⟨(D.torusPoints A s)⁻¹ * u * D.torusPoints A s, by
-    simpa using (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_positivePoints A
-      (inv_mem ⟨s, rfl⟩)) u).mp hu, by group⟩
-
-/-- Moving a torus point across a negative point. -/
-private theorem exists_torusPoints_mul_negativePoints_eq {v : D.points A}
-    (hv : v ∈ D.negativePoints A) (s : Fin t.rank → Aˣ) :
-    ∃ v' ∈ D.negativePoints A, D.torusPoints A s * v = v' * D.torusPoints A s :=
-  ⟨D.torusPoints A s * v * (D.torusPoints A s)⁻¹,
-    (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_negativePoints A
-      ⟨s, rfl⟩) v).mp hv, by group⟩
-
 end MinorProd
 
 /-! ### Uniqueness -/
@@ -345,8 +329,8 @@ private theorem negativePoints_mem_range_of_forall_dvd {v u : D.points K} {s : F
     rw [← inv_inv v, ← h]
     group
   obtain ⟨c, hc⟩ := hdvd e 1
-  obtain ⟨u₂, hu₂, h₂⟩ := D.exists_positivePoints_mul_torusPoints_eq hu₁ s₁
-  obtain ⟨u₃, hu₃, h₃⟩ := D.exists_positivePoints_mul_torusPoints_eq (inv_mem hu₁) s
+  obtain ⟨u₂, hu₂, h₂⟩ := D.exists_mem_positivePoints_mul_torusPoints_eq hu₁ s₁
+  obtain ⟨u₃, hu₃, h₃⟩ := D.exists_mem_positivePoints_mul_torusPoints_eq (inv_mem hu₁) s
   refine (D.mem_range_of_map_eq_mul (k := e⁻¹) (s := s₁) (c := c) hv hu₂ ?_ ?_).1
   · rw [mul_assoc, ← h₂, map_inv, h]
     group
@@ -367,8 +351,8 @@ private theorem positivePoints_mem_range_of_forall_dvd {v u : D.points K} {s : F
     u ∈ (φ).range := by
   obtain ⟨v₁, hv₁, s₁, e, -, h⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O u
   obtain ⟨c, hc⟩ := hdvd 1 e⁻¹
-  obtain ⟨v₂, hv₂, h₂⟩ := D.exists_torusPoints_mul_negativePoints_eq (inv_mem hv₁) s₁⁻¹
-  obtain ⟨v₃, hv₃, h₃⟩ := D.exists_torusPoints_mul_negativePoints_eq hv₁ s
+  obtain ⟨v₂, hv₂, h₂⟩ := D.exists_mem_negativePoints_torusPoints_mul_eq (inv_mem hv₁) s₁⁻¹
+  obtain ⟨v₃, hv₃, h₃⟩ := D.exists_mem_negativePoints_torusPoints_mul_eq hv₁ s
   refine (D.mem_range_of_map_eq_mul (k := e) (s := s₁⁻¹) (c := c) hv₂ hu ?_ ?_).2
   · rw [← h₂, ← h, map_inv]
     group
@@ -450,25 +434,16 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
   obtain rfl : s = (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K) (r i) := funext hr
   refine ⟨-l, D.mem_dominantCocharacters_iff.mpr fun i ↦ ?_, k'⁻¹, D.torusPoints O r⁻¹ * k⁻¹, ?_⟩
   · obtain ⟨n, hn, c, hc⟩ := D.exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg hdvd i
-    have h : 0 ≤ (l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)) * -n := by
-      rw [← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp.ne_zero hp.not_isUnit,
-        Submodule.mem_one]
-      -- Cancel the unit part `u` of the character.
-      set m := l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)
-      let u := torusCharacter r (D.coordinateRoot (t.simpleIndex ht i))
-      let U : Kˣ := Units.map (algebraMap O K : O →* K) u
-      have hχ : torusCharacter
-          ((fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K : O →* K) (r i))
-          (D.coordinateRoot (t.simpleIndex ht i)) = π ^ m * U := by
-        rw [torusCharacter_mul, torusCharacter_zpow, ← map_torusCharacter, ← dotProduct]
-      have hU : algebraMap O K ↑(u ^ n) = (U ^ n : Kˣ) := by
-        rw [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-      have hcancel : (π ^ m * U) ^ (-n) * U ^ n = π ^ (m * -n) := by
-        rw [mul_zpow, zpow_mul, mul_assoc, ← zpow_add, neg_add_cancel, zpow_zero, mul_one]
-      refine ⟨c * ↑(u ^ n), ?_⟩
-      rw [map_mul, hc, hχ, hU, ← hπ, ← Units.val_mul, hcancel, Units.val_zpow_eq_zpow_val]
+    rw [torusCharacter_mul, torusCharacter_zpow, ← dotProduct, ← map_torusCharacter, mul_zpow,
+      ← zpow_mul, ← map_zpow] at hc
+    -- Up to a unit `w` of `O`, the integral element `c` is `π ^ (⟨l, α_i⟩ * -n)`.
+    generalize torusCharacter r (D.coordinateRoot (t.simpleIndex ht i)) ^ (-n) = w at hc
+    have h : 0 ≤ l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i) * -n := by
+      rw [← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp.ne_zero hp.not_isUnit, ← hπ,
+        ← Submodule.smul_mem_iff_of_isUnit _ w.isUnit, Submodule.mem_one]
+      exact ⟨c, by simp [hc, Algebra.smul_def, mul_comm]⟩
     rw [neg_dotProduct]
-    nlinarith
+    exact neg_nonneg.mpr (nonpos_of_mul_nonneg_left h (neg_neg_of_pos hn))
   · have hT : D.torusPoints K (fun i ↦ π ^ (-l) i) * φ (D.torusPoints O r⁻¹) =
         (D.torusPoints K ((fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K) (r i)))⁻¹ := by
       rw [map_torusPoints, ← map_mul, ← map_inv]

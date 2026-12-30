@@ -93,15 +93,6 @@ theorem dotProduct_nonneg_of_mem_dominantCocharacters {l χ : Fin t.rank → ℤ
   rw [dotProduct_smul]
   exact nsmul_nonneg (D.mem_dominantCocharacters_iff.mp hl i) _
 
-/-- A dominant cocharacter is nonnegative on every positive root. -/
-theorem dotProduct_coordinateRoot_nonneg_of_mem_dominantCocharacters {l : Fin t.rank → ℤ}
-    (hl : l ∈ D.dominantCocharacters) {γ : Fin t.numRoots}
-    (hγ : γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)) :
-    0 ≤ l ⬝ᵥ D.coordinateRoot γ := by
-  refine D.dotProduct_nonneg_of_mem_dominantCocharacters hl ?_
-  rw [weightLatticeEmbedding_coordinateRoot]
-  exact root_mem_posRootCone_of_mem_posRoots _ _ (posRoots_rationalRootSystem t ht ▸ hγ)
-
 /-- **A dominant cocharacter is largest on the dominant character of a Weyl orbit**:
 `⟨l, w μ⟩ ≤ ⟨l, μ⟩` for dominant `l` and `μ`, where the Weyl-group element `w` is spelled by a word
 in the simple reflections. -/

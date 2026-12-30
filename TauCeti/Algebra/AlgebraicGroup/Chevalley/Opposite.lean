@@ -309,6 +309,14 @@ theorem range_torusPoints_le_normalizer_negativePoints (A : Type v) [CommRing A]
     (D.torusPoints A).range ≤ Subgroup.normalizer (D.negativePoints A : Set _) :=
   D.range_torusPoints_le_normalizer_subsystemPoints _ A
 
+/-- A torus point moves to the right across a negative point, up to another negative point. -/
+theorem exists_mem_negativePoints_torusPoints_mul_eq {A : Type v} [CommRing A] {v : D.points A}
+    (hv : v ∈ D.negativePoints A) (s : Fin t.rank → Aˣ) :
+    ∃ v' ∈ D.negativePoints A, D.torusPoints A s * v = v' * D.torusPoints A s :=
+  ⟨D.torusPoints A s * v * (D.torusPoints A s)⁻¹,
+    (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_negativePoints A
+      ⟨s, rfl⟩) v).mp hv, by simp⟩
+
 /-- Ring maps preserve negative points. -/
 theorem map_negativePoints_le {A : Type v} {B : Type w} [CommRing A] [CommRing B]
     (f : A →+* B) :

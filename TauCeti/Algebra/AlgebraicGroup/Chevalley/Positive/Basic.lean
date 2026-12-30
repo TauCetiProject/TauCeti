@@ -216,6 +216,14 @@ theorem range_torusPoints_le_normalizer_positivePoints (A : Type v) [CommRing A]
   rw [D.positivePoints_def]
   exact D.range_torusPoints_le_normalizer_subsystemPoints _ A
 
+/-- A torus point moves to the left across a positive point, up to another positive point. -/
+theorem exists_mem_positivePoints_mul_torusPoints_eq {A : Type v} [CommRing A] {u : D.points A}
+    (hu : u ∈ D.positivePoints A) (s : Fin t.rank → Aˣ) :
+    ∃ u' ∈ D.positivePoints A, u * D.torusPoints A s = D.torusPoints A s * u' :=
+  ⟨(D.torusPoints A s)⁻¹ * u * D.torusPoints A s, by
+    simpa using (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_positivePoints A
+      (inv_mem ⟨s, rfl⟩)) u).mp hu, by simp [mul_assoc]⟩
+
 /-- Ring maps preserve positive points. -/
 theorem map_positivePoints_le {A : Type v} {B : Type w} [CommRing A] [CommRing B]
     (f : A →+* B) :
