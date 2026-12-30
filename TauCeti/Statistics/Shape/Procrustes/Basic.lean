@@ -234,4 +234,38 @@ theorem IsPreshape.procrustesCos_self {Z : Matrix k m ℝ} (hZ : IsPreshape Z) :
     procrustesCos Z Z = 1 := by
   rw [Matrix.procrustesCos_self, hZ.sum_sum_sq_eq_one]
 
+/-- The Procrustes cosine is homogeneous for nonnegative factors. -/
+theorem procrustesCos_smul_left {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
+    procrustesCos (β • Z₁) Z₂ = β * procrustesCos Z₁ Z₂ := by
+  simp only [procrustesCos_def, Real.mul_iSup_of_nonneg hβ, Matrix.mul_smul, Matrix.smul_mul,
+    trace_smul, smul_eq_mul]
+
+/-- Twice the Procrustes cosine is at most the sum of the squared sizes. -/
+theorem two_mul_procrustesCos_le (Z₁ Z₂ : Matrix k m ℝ) :
+    2 * procrustesCos Z₁ Z₂ ≤ ∑ i, ∑ j, Z₁ i j ^ 2 + ∑ i, ∑ j, Z₂ i j ^ 2 := by
+  obtain ⟨R, hR⟩ := (isGreatest_procrustesCos Z₁ Z₂).1
+  have h := sum_sum_sq_sub_mul Z₁ Z₂ ((mem_orthogonalGroup_iff m ℝ).1 R.property.1)
+  have h₀ : 0 ≤ ∑ i, ∑ j, (Z₂ - Z₁ * (R : Matrix m m ℝ)) i j ^ 2 := by positivity
+  simp only at hR
+  linarith
+
+variable {Z₁ Z₂ : Matrix k m ℝ}
+
+/-- The Procrustes cosine of two pre-shapes is at most `1`. -/
+theorem IsPreshape.procrustesCos_le_one (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
+    procrustesCos Z₁ Z₂ ≤ 1 := by
+  have h := two_mul_procrustesCos_le Z₁ Z₂
+  rw [h₁.sum_sum_sq_eq_one, h₂.sum_sum_sq_eq_one] at h
+  linarith
+
+/-- The Procrustes cosine of two pre-shapes is at least `-1`. The bound is attained only for
+`m = 1`, see `Matrix.procrustesCos_nonneg`. -/
+theorem IsPreshape.neg_one_le_procrustesCos (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
+    -1 ≤ procrustesCos Z₁ Z₂ := by
+  have h := ((isGreatest_procrustesCos (-Z₁) Z₂).2 ⟨1, rfl⟩).trans
+    (h₁.neg.procrustesCos_le_one h₂)
+  have hle := (isGreatest_procrustesCos Z₁ Z₂).2 ⟨1, rfl⟩
+  simp only [OneMemClass.coe_one, Matrix.mul_one, Matrix.mul_neg, trace_neg] at h hle
+  linarith
+
 end Matrix

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Shape.Procrustes
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.Statistics.Shape.Procrustes.Basic
+public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
@@ -19,7 +19,8 @@ Procrustes distance is the least size of `Z₂ - β Z₁ R` over the rotations a
 Both are functions of the sizes and of the Procrustes cosine `cos ρ`. For pre-shapes and `m ≠ 1`
 they are `2 sin (ρ/2)` and `sin ρ`.
 
-Generalized Procrustes analysis superimposes several pre-shapes `Zᵢ`, `i ∈ ι`, by scales `βᵢ ≥ 0`
+In dimension `m ≠ 1`, generalized Procrustes analysis superimposes a nonempty family of
+pre-shapes `Zᵢ`, `i ∈ ι`, by scales `βᵢ ≥ 0`
 with `∑ᵢ βᵢ² = |ι|` and rotations `Rᵢ`, such that the fits `βᵢ Zᵢ Rᵢ` have the least sum of squared
 distances to their mean `M`. Then `M / ‖M‖` minimizes the sum of the squared full Procrustes
 distances to the `Zᵢ` over all pre-shapes, and `βᵢ` is proportional to the Procrustes cosine of
@@ -28,36 +29,37 @@ distances to the `Zᵢ` over all pre-shapes, and `βᵢ` is proportional to the 
 ## Main definitions
 
 * `Matrix.partialProcrustesDist`, `Matrix.fullProcrustesDist`: the two distances.
-* `Matrix.gpaMean`, `Matrix.gpaObjective`: the mean of the scaled and rotated configurations, and
-  the sum of their squared distances to it.
+* `TauCeti.Matrix.gpaMean`, `TauCeti.Matrix.gpaObjective`: the mean of the scaled and rotated
+  configurations and the sum of their squared distances to it.
 
 Each definition has an unfolding lemma: `Matrix.partialProcrustesDist_def`,
-`Matrix.fullProcrustesDist_def`, `Matrix.gpaMean_def` and `Matrix.gpaObjective_def`.
+`Matrix.fullProcrustesDist_def`, `TauCeti.Matrix.gpaMean_def` and `TauCeti.Matrix.gpaObjective_def`.
 
 ## Main results
 
 * `Matrix.partialProcrustesDist_eq_sqrt`, `Matrix.fullProcrustesDist_eq_sqrt`: the distances of
   arbitrary configurations.
-* `Matrix.isLeast_partialProcrustesDist`, `Matrix.partialProcrustesDist_comm`: the partial distance
-  is attained and symmetric; `Matrix.fullProcrustesDist_eq_iInf_partialProcrustesDist`: the full
-  distance as an infimum of partial distances.
-* `Matrix.procrustesCos_smul_left`, `Matrix.two_mul_procrustesCos_le`,
-  `Matrix.IsPreshape.procrustesCos_le_one`, `Matrix.IsPreshape.neg_one_le_procrustesCos`:
-  homogeneity and bounds of the Procrustes cosine.
+* `Matrix.isLeast_partialProcrustesDist`, `Matrix.isLeast_fullProcrustesDist`: optimal fits exist.
+* `Matrix.partialProcrustesDist_comm`: the partial distance is symmetric.
+* `Matrix.fullProcrustesDist_eq_iInf_partialProcrustesDist`: the full distance as an infimum of
+  partial distances.
 * `Matrix.procrustesDist_eq`, `Matrix.fullProcrustesDist_sq`: the distances of pre-shapes;
   `Matrix.fullProcrustesDist_eq_sin` and `Matrix.partialProcrustesDist_eq_two_mul_sin` are the forms
   with the angle `ρ`.
-* `Matrix.card_smul_gpaMean`, `Matrix.gpaObjective_eq`, `Matrix.isPreshape_inv_smul_gpaMean`: the
-  mean and the objective of generalized Procrustes analysis.
-* `Matrix.generalizedProcrustes_spec`: generalized Procrustes analysis.
+* `TauCeti.Matrix.card_smul_gpaMean`, `TauCeti.Matrix.gpaObjective_eq`,
+  `TauCeti.Matrix.isPreshape_inv_smul_gpaMean`: the mean and objective of GPA.
+* `TauCeti.Matrix.generalizedProcrustes_spec`: generalized Procrustes analysis.
 
 ## Implementation notes
 
-For pre-shapes `gpaObjective Z β R = n - ‖T‖² / n`, where `T` is the sum of the fits and `n = |ι|`.
-For a pre-shape `μ`, scales proportional to the cosines `cᵢ(μ)` of `Zᵢ` and `μ` and optimal
-rotations of `Zᵢ` onto `μ` give a sum with `‖T‖² ≥ n ∑ᵢ cᵢ(μ)²`, by the Cauchy–Schwarz inequality.
-Conversely `‖T‖² ≤ n ∑ᵢ cᵢ(T / ‖T‖)²` for every choice of `β` and `R`. So a minimizer of the
-objective gives a maximizer `T / ‖T‖` of `∑ᵢ cᵢ(μ)² = n - ∑ᵢ d_F(Zᵢ, μ)²`.
+Throughout the GPA argument, assume a nonempty family of pre-shapes in dimension `m ≠ 1` and
+admissible scales `βᵢ ≥ 0` with `∑ᵢ βᵢ² = n = |ι|`. Then `gpaObjective Z β R = n - ‖T‖² / n`,
+where `T` is the sum of the fits. For a pre-shape `μ`, put `A = ∑ᵢ cᵢ(μ)²`, where `cᵢ(μ)` is
+the Procrustes cosine of `Zᵢ` and `μ`. If `A > 0`, scales proportional to these cosines and optimal
+rotations onto `μ` give `‖T‖² ≥ n A` by Cauchy–Schwarz. If `A = 0`, unit scales suffice.
+Conversely `‖T‖² ≤ n ∑ᵢ cᵢ(T / ‖T‖)²` for every admissible fit. Taking `μ` to be a sample
+pre-shape gives `A ≥ 1`, so a minimizer has `T ≠ 0` and its normalization maximizes
+`∑ᵢ cᵢ(μ)² = n - ∑ᵢ d_F(Zᵢ, μ)²`.
 
 ## References
 
@@ -102,18 +104,12 @@ theorem fullProcrustesDist_def (Z₁ Z₂ : Matrix k m ℝ) :
       √(∑ i, ∑ j, (Z₂ - (β : ℝ) • (Z₁ * (R : Matrix m m ℝ))) i j ^ 2) :=
   (rfl)
 
-/-- The full Procrustes distance is the least partial Procrustes distance of a rescaled first
-configuration. -/
+/-- The full Procrustes distance is the infimum of the partial Procrustes distances over
+nonnegative rescalings of the first configuration. -/
 theorem fullProcrustesDist_eq_iInf_partialProcrustesDist (Z₁ Z₂ : Matrix k m ℝ) :
     fullProcrustesDist Z₁ Z₂ =
       ⨅ β : {β : ℝ // 0 ≤ β}, partialProcrustesDist ((β : ℝ) • Z₁) Z₂ := by
   simp only [fullProcrustesDist_def, partialProcrustesDist_def, Matrix.smul_mul]
-
-/-- The Procrustes cosine is homogeneous for nonnegative factors. -/
-theorem procrustesCos_smul_left {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
-    procrustesCos (β • Z₁) Z₂ = β * procrustesCos Z₁ Z₂ := by
-  simp only [procrustesCos_def, Real.mul_iSup_of_nonneg hβ, Matrix.mul_smul, Matrix.smul_mul,
-    trace_smul, smul_eq_mul]
 
 /-- The least size of `Z₂ - Z₁ R`, through the Procrustes cosine. -/
 private theorem isLeast_sqrt_sub_two_mul_procrustesCos (Z₁ Z₂ : Matrix k m ℝ) :
@@ -144,38 +140,15 @@ theorem isLeast_partialProcrustesDist (Z₁ Z₂ : Matrix k m ℝ) :
   rw [partialProcrustesDist_eq_sqrt]
   exact isLeast_sqrt_sub_two_mul_procrustesCos Z₁ Z₂
 
-/-- Twice the Procrustes cosine is at most the sum of the squared sizes. -/
-theorem two_mul_procrustesCos_le (Z₁ Z₂ : Matrix k m ℝ) :
-    2 * procrustesCos Z₁ Z₂ ≤ ∑ i, ∑ j, Z₁ i j ^ 2 + ∑ i, ∑ j, Z₂ i j ^ 2 := by
-  obtain ⟨R, hR⟩ := (isGreatest_procrustesCos Z₁ Z₂).1
-  have h := sum_sum_sq_sub_mul Z₁ Z₂ ((mem_orthogonalGroup_iff m ℝ).1 R.property.1)
-  have h₀ : 0 ≤ ∑ i, ∑ j, (Z₂ - Z₁ * (R : Matrix m m ℝ)) i j ^ 2 := by positivity
-  simp only at hR
-  linarith
-
 /-- The partial Procrustes distance is symmetric. -/
 theorem partialProcrustesDist_comm (Z₁ Z₂ : Matrix k m ℝ) :
     partialProcrustesDist Z₁ Z₂ = partialProcrustesDist Z₂ Z₁ := by
   rw [partialProcrustesDist_eq_sqrt, partialProcrustesDist_eq_sqrt, procrustesCos_comm,
     add_comm (∑ i, ∑ j, Z₁ i j ^ 2)]
 
-/-- The squared size of a rescaled configuration. -/
-private theorem sum_sum_smul_sq {l n : Type*} [Fintype l] [Fintype n] (r : ℝ) (Z : Matrix l n ℝ) :
-    ∑ i, ∑ j, (r • Z) i j ^ 2 = r ^ 2 * ∑ i, ∑ j, Z i j ^ 2 := by
-  simp only [Matrix.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
-
-/-- A configuration other than `0` has positive size. -/
-private theorem sum_sum_sq_pos {l n : Type*} [Fintype l] [Fintype n] {Z : Matrix l n ℝ}
-    (hZ : Z ≠ 0) : 0 < ∑ i, ∑ j, Z i j ^ 2 :=
-  (by positivity : 0 ≤ ∑ i, ∑ j, Z i j ^ 2).lt_of_ne' fun h ↦
-    hZ (trace_transpose_mul_self_eq_zero_iff.1 (by
-      simpa only [trace_transpose_mul_eq_sum, ← sq] using h))
-
-/-- The full Procrustes distance is `(‖Z₂‖² - max (cos ρ) 0 ² / ‖Z₁‖²)^(1/2)`, for the Procrustes
-cosine `cos ρ` of `Z₁` and `Z₂`. The cosine can be negative only for `m = 1`, see
-`Matrix.procrustesCos_nonneg`. For `Z₁ = 0` the quotient is `0 / 0 = 0`. -/
-theorem fullProcrustesDist_eq_sqrt (Z₁ Z₂ : Matrix k m ℝ) :
-    fullProcrustesDist Z₁ Z₂ =
+/-- Minimizing the partial distance over nonnegative scales gives the full-distance formula. -/
+private theorem isLeast_partialProcrustesDist_smul (Z₁ Z₂ : Matrix k m ℝ) :
+    IsLeast (Set.range fun β : {β : ℝ // 0 ≤ β} ↦ partialProcrustesDist ((β : ℝ) • Z₁) Z₂)
       √(∑ i, ∑ j, Z₂ i j ^ 2 - max (procrustesCos Z₁ Z₂) 0 ^ 2 / ∑ i, ∑ j, Z₁ i j ^ 2) := by
   set c := procrustesCos Z₁ Z₂ with hc
   set S := ∑ i, ∑ j, Z₁ i j ^ 2
@@ -186,8 +159,7 @@ theorem fullProcrustesDist_eq_sqrt (Z₁ Z₂ : Matrix k m ℝ) :
   have hSc (h : S = 0) : c = 0 := by
     have hZ : Z₁ = 0 := by_contra fun hZ ↦ (sum_sum_sq_pos hZ).ne' h
     rw [hc, hZ, procrustesCos_zero_left]
-  rw [fullProcrustesDist_eq_iInf_partialProcrustesDist, ← sInf_range]
-  refine IsLeast.csInf_eq ⟨⟨⟨max c 0 / S, by positivity⟩, (hd (by positivity)).trans ?_⟩, ?_⟩
+  refine ⟨⟨⟨max c 0 / S, by positivity⟩, (hd (by positivity)).trans ?_⟩, ?_⟩
   · have hcc : c * max c 0 = max c 0 ^ 2 := by
       rcases le_total c 0 with h | h <;> simp [h, sq]
     have hdiv : max c 0 / S * c = max c 0 ^ 2 / S := by rw [div_mul_eq_mul_div, mul_comm, hcc]
@@ -203,36 +175,81 @@ theorem fullProcrustesDist_eq_sqrt (Z₁ Z₂ : Matrix k m ℝ) :
     · simp [h, hSc h]
     · have h₁ : (β : ℝ) * c ≤ β * max c 0 :=
         mul_le_mul_of_nonneg_left (le_max_left _ _) β.property
-      have h₂ : (β : ℝ) ^ 2 * S - 2 * (β * max c 0) + max c 0 ^ 2 / S =
-          (β * S - max c 0) ^ 2 / S := by
-        field_simp
-        ring
-      have h₃ : 0 ≤ ((β : ℝ) * S - max c 0) ^ 2 / S := by positivity
+      have h₂ := two_mul_le_add_mul_sq (a := (β : ℝ)) (b := max c 0) h
+      rw [inv_mul_eq_div] at h₂
       linarith
+
+/-- The full Procrustes distance is `(‖Z₂‖² - max (cos ρ) 0 ² / ‖Z₁‖²)^(1/2)`, for the Procrustes
+cosine `cos ρ` of `Z₁` and `Z₂`. The cosine can be negative only for `m = 1`, see
+`Matrix.procrustesCos_nonneg`. For `Z₁ = 0` the quotient is `0 / 0 = 0`. -/
+theorem fullProcrustesDist_eq_sqrt (Z₁ Z₂ : Matrix k m ℝ) :
+    fullProcrustesDist Z₁ Z₂ =
+      √(∑ i, ∑ j, Z₂ i j ^ 2 - max (procrustesCos Z₁ Z₂) 0 ^ 2 / ∑ i, ∑ j, Z₁ i j ^ 2) := by
+  rw [fullProcrustesDist_eq_iInf_partialProcrustesDist]
+  exact (isLeast_partialProcrustesDist_smul Z₁ Z₂).csInf_eq
+
+/-- Some nonnegative scale and rotation attain the full Procrustes distance. -/
+theorem isLeast_fullProcrustesDist (Z₁ Z₂ : Matrix k m ℝ) :
+    IsLeast (Set.range fun p : {β : ℝ // 0 ≤ β} × specialOrthogonalGroup m ℝ ↦
+      √(∑ i, ∑ j, (Z₂ - (p.1 : ℝ) • (Z₁ * (p.2 : Matrix m m ℝ))) i j ^ 2))
+      (fullProcrustesDist Z₁ Z₂) := by
+  rw [fullProcrustesDist_eq_sqrt]
+  obtain ⟨⟨β, hβ⟩, hmin⟩ := isLeast_partialProcrustesDist_smul Z₁ Z₂
+  constructor
+  · obtain ⟨R, hR⟩ := (isLeast_partialProcrustesDist ((β : ℝ) • Z₁) Z₂).1
+    exact ⟨(β, R), by simpa only [Matrix.smul_mul] using hR.trans hβ⟩
+  · rintro _ ⟨⟨γ, Q⟩, rfl⟩
+    refine (hmin ⟨γ, rfl⟩).trans ?_
+    simpa only [Matrix.smul_mul] using (isLeast_partialProcrustesDist ((γ : ℝ) • Z₁) Z₂).2
+      ⟨Q, rfl⟩
+
+/-- The partial distance from a configuration to itself is zero. -/
+@[simp]
+theorem partialProcrustesDist_self (Z : Matrix k m ℝ) : partialProcrustesDist Z Z = 0 := by
+  rw [partialProcrustesDist_eq_sqrt, procrustesCos_self, ← two_mul, sub_self, Real.sqrt_zero]
+
+/-- Rotating the first configuration preserves the partial distance. -/
+@[simp]
+theorem partialProcrustesDist_mul_left (Z₁ Z₂ : Matrix k m ℝ)
+    (R : specialOrthogonalGroup m ℝ) :
+    partialProcrustesDist (Z₁ * (R : Matrix m m ℝ)) Z₂ = partialProcrustesDist Z₁ Z₂ := by
+  rw [partialProcrustesDist_eq_sqrt, partialProcrustesDist_eq_sqrt,
+    ← procrustesCos_self (Z₁ * (R : Matrix m m ℝ)), procrustesCos_mul_left,
+    procrustesCos_mul_right, procrustesCos_self, procrustesCos_mul_left]
+
+/-- Rotating the second configuration preserves the partial distance. -/
+@[simp]
+theorem partialProcrustesDist_mul_right (Z₁ Z₂ : Matrix k m ℝ)
+    (R : specialOrthogonalGroup m ℝ) :
+    partialProcrustesDist Z₁ (Z₂ * (R : Matrix m m ℝ)) = partialProcrustesDist Z₁ Z₂ := by
+  rw [partialProcrustesDist_comm, partialProcrustesDist_mul_left, partialProcrustesDist_comm]
+
+/-- The full distance from a configuration to itself is zero. -/
+@[simp]
+theorem fullProcrustesDist_self (Z : Matrix k m ℝ) : fullProcrustesDist Z Z = 0 := by
+  rw [fullProcrustesDist_eq_sqrt, procrustesCos_self, max_eq_left (by positivity),
+    sq (∑ i, ∑ j, Z i j ^ 2), mul_self_div_self, sub_self, Real.sqrt_zero]
+
+/-- Rotating the first configuration preserves the full distance. -/
+@[simp]
+theorem fullProcrustesDist_mul_left (Z₁ Z₂ : Matrix k m ℝ)
+    (R : specialOrthogonalGroup m ℝ) :
+    fullProcrustesDist (Z₁ * (R : Matrix m m ℝ)) Z₂ = fullProcrustesDist Z₁ Z₂ := by
+  simp only [fullProcrustesDist_eq_iInf_partialProcrustesDist, ← Matrix.smul_mul,
+    partialProcrustesDist_mul_left]
+
+/-- Rotating the second configuration preserves the full distance. -/
+@[simp]
+theorem fullProcrustesDist_mul_right (Z₁ Z₂ : Matrix k m ℝ)
+    (R : specialOrthogonalGroup m ℝ) :
+    fullProcrustesDist Z₁ (Z₂ * (R : Matrix m m ℝ)) = fullProcrustesDist Z₁ Z₂ := by
+  simp only [fullProcrustesDist_eq_iInf_partialProcrustesDist, partialProcrustesDist_mul_right]
 
 /-! ### Pre-shapes -/
 
 section Preshape
 
 variable {Z₁ Z₂ : Matrix k m ℝ}
-
-/-- The Procrustes cosine of two pre-shapes is at most `1`. -/
-theorem IsPreshape.procrustesCos_le_one (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
-    procrustesCos Z₁ Z₂ ≤ 1 := by
-  have h := two_mul_procrustesCos_le Z₁ Z₂
-  rw [h₁.sum_sum_sq_eq_one, h₂.sum_sum_sq_eq_one] at h
-  linarith
-
-/-- The Procrustes cosine of two pre-shapes is at least `-1`. The bound is attained only for
-`m = 1`, see `Matrix.procrustesCos_nonneg`. -/
-theorem IsPreshape.neg_one_le_procrustesCos (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
-    -1 ≤ procrustesCos Z₁ Z₂ := by
-  have h := sum_sum_sq_sub_mul (-Z₁) Z₂ (Q := 1) (by simp)
-  rw [h₁.neg.sum_sum_sq_eq_one, h₂.sum_sum_sq_eq_one] at h
-  have h₀ : 0 ≤ ∑ i, ∑ j, (Z₂ - -Z₁ * (1 : Matrix m m ℝ)) i j ^ 2 := by positivity
-  have hle := (isGreatest_procrustesCos Z₁ Z₂).2 ⟨1, rfl⟩
-  simp only [OneMemClass.coe_one, Matrix.mul_one, Matrix.mul_neg, trace_neg] at h h₀ hle
-  linarith
 
 /-- **Procrustes distances of pre-shapes.** For two pre-shapes with Procrustes cosine `cos ρ`, in
 every dimension except one, `cos ρ ≤ 1`, the full Procrustes distance is `(1 - cos² ρ)^(1/2)` and
@@ -278,7 +295,13 @@ end Preshape
 
 /-! ### Generalized Procrustes analysis -/
 
-section Generalized
+end Matrix
+
+open Matrix
+
+namespace TauCeti.Matrix
+
+variable {k m : Type*} [Fintype k] [Fintype m] [DecidableEq m]
 
 variable {ι : Type*} [Fintype ι]
 
@@ -290,20 +313,18 @@ omit [Fintype k]
 by `Rᵢ`. -/
 def gpaMean (Z : ι → Matrix k m ℝ) (β : ι → ℝ) (R : ι → specialOrthogonalGroup m ℝ) :
     Matrix k m ℝ :=
-  (Fintype.card ι : ℝ)⁻¹ • ∑ i, β i • (Z i * (R i : Matrix m m ℝ))
+  finiteMean ℝ (fun i ↦ β i • (Z i * (R i : Matrix m m ℝ)))
 
-/-- The defining formula of `Matrix.gpaMean`. -/
+/-- The defining formula of `TauCeti.Matrix.gpaMean`. -/
 theorem gpaMean_def (Z : ι → Matrix k m ℝ) (β : ι → ℝ) (R : ι → specialOrthogonalGroup m ℝ) :
     gpaMean Z β R = (Fintype.card ι : ℝ)⁻¹ • ∑ i, β i • (Z i * (R i : Matrix m m ℝ)) :=
-  (rfl)
+  finiteMean_eq_inv_smul_sum _
 
 /-- `|ι|` times the mean is the sum of the scaled and rotated configurations. -/
 theorem card_smul_gpaMean (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
     (R : ι → specialOrthogonalGroup m ℝ) :
     (Fintype.card ι : ℝ) • gpaMean Z β R = ∑ i, β i • (Z i * (R i : Matrix m m ℝ)) := by
-  rcases isEmpty_or_nonempty ι with h | h
-  · simp
-  · rw [gpaMean_def, smul_inv_smul₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  exact (sum_eq_card_smul_finiteMean (R := ℝ) (fun i ↦ β i • (Z i * (R i : Matrix m m ℝ)))).symm
 
 end Mean
 
@@ -312,19 +333,33 @@ of the scaled and rotated configurations to their mean `M = gpaMean Z β R`. -/
 def gpaObjective (Z : ι → Matrix k m ℝ) (β : ι → ℝ) (R : ι → specialOrthogonalGroup m ℝ) : ℝ :=
   ∑ i, ∑ a, ∑ b, (β i • (Z i * (R i : Matrix m m ℝ)) - gpaMean Z β R) a b ^ 2
 
-/-- The defining formula of `Matrix.gpaObjective`. -/
+/-- The defining formula of `TauCeti.Matrix.gpaObjective`. -/
 theorem gpaObjective_def (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
     (R : ι → specialOrthogonalGroup m ℝ) : gpaObjective Z β R =
       ∑ i, ∑ a, ∑ b, (β i • (Z i * (R i : Matrix m m ℝ)) - gpaMean Z β R) a b ^ 2 :=
   (rfl)
 
+end TauCeti.Matrix
+
+namespace Matrix
+
+open TauCeti.Matrix
+
+variable {k m ι : Type*} [Fintype k] [Fintype m] [DecidableEq m] [Fintype ι]
+
 /-- The pairing of `|ι| M` with a configuration `μ`. -/
-private theorem card_mul_trace_gpaMean (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
-    (R : ι → specialOrthogonalGroup m ℝ) (μ : Matrix k m ℝ) :
+private theorem card_mul_trace_gpaMean (μ : Matrix k m ℝ) (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
+    (R : ι → specialOrthogonalGroup m ℝ) :
     Fintype.card ι * (μᵀ * gpaMean Z β R).trace =
       ∑ i, β i * (μᵀ * Z i * (R i : Matrix m m ℝ)).trace := by
   rw [← smul_eq_mul, ← trace_smul, ← Matrix.mul_smul, card_smul_gpaMean, Matrix.mul_sum, trace_sum]
   simp only [Matrix.mul_smul, trace_smul, smul_eq_mul, Matrix.mul_assoc]
+
+end Matrix
+
+namespace TauCeti.Matrix
+
+variable {k m ι : Type*} [Fintype k] [Fintype m] [DecidableEq m] [Fintype ι]
 
 /-- The generalized Procrustes objective is the sum of the squared sizes `βᵢ² ‖Zᵢ‖²` minus `|ι|`
 times the squared size of the mean. -/
@@ -414,17 +449,16 @@ private theorem card_mul_sqrt_le_sum_mul_procrustesCos (Z : ι → Matrix k m �
     simp only [sq]
   have h : ((s⁻¹ • M)ᵀ * M).trace = s := by
     rw [transpose_smul, Matrix.smul_mul, trace_smul, hss, smul_eq_mul]
-    rcases eq_or_ne s 0 with h | h
-    · simp [h]
-    · field_simp
+    rw [← mul_assoc, inv_mul_mul_self]
   calc Fintype.card ι * s = Fintype.card ι * ((s⁻¹ • M)ᵀ * M).trace := by rw [h]
-    _ = ∑ i, β i * ((s⁻¹ • M)ᵀ * Z i * (R i : Matrix m m ℝ)).trace := card_mul_trace_gpaMean Z β R _
+    _ = ∑ i, β i * ((s⁻¹ • M)ᵀ * Z i * (R i : Matrix m m ℝ)).trace := card_mul_trace_gpaMean _ Z β R
     _ ≤ _ := sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
       ((isGreatest_procrustesCos (Z i) (s⁻¹ • M)).2 ⟨R i, rfl⟩) (hβ i)
 
-/-- **Generalized Procrustes analysis.** Let `(β, R)` minimize the objective for the pre-shapes
-`Zᵢ`, `i ∈ ι`, over scales `βᵢ ≥ 0` with `∑ᵢ βᵢ² = |ι|` and rotations `Rᵢ`, in a dimension other
-than one. Then the mean `M` of the fits is not `0`, its normalization `M / ‖M‖` minimizes the sum
+/-- **Generalized Procrustes analysis.** For a nonempty family of pre-shapes, let `(β, R)`
+minimize the objective for `Zᵢ`, `i ∈ ι`, over scales `βᵢ ≥ 0` with `∑ᵢ βᵢ² = |ι|` and rotations
+`Rᵢ`, in a dimension other than one.
+Then the mean `M` of the fits is not `0`, its normalization `M / ‖M‖` minimizes the sum
 of the squared full Procrustes distances to the `Zᵢ` over all pre-shapes, and
 `βᵢ = ‖M‖⁻¹ cos ρ(Zᵢ, M / ‖M‖)`. -/
 theorem generalizedProcrustes_spec [Nonempty ι] (hm : Fintype.card m ≠ 1) {Z : ι → Matrix k m ℝ}
@@ -484,9 +518,8 @@ theorem generalizedProcrustes_spec [Nonempty ι] (hm : Fintype.card m ≠ 1) {Z 
           rw [← hs₂] at hμ'
           gcongr
       _ = 0 := by field_simp; ring
-  exact sub_eq_zero.1 (sq_eq_zero_iff.1 ((sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).1
-    (hsum.antisymm (sum_nonneg fun i _ ↦ sq_nonneg _)) i (mem_univ i)))
+  have hz := hsum.antisymm (sum_nonneg fun _ _ ↦ sq_nonneg _)
+  exact sub_eq_zero.1 ((Finset.sum_sq_eq_zero_iff univ
+    (fun j ↦ β j - s⁻¹ * procrustesCos (Z j) μ)).1 hz i (mem_univ i))
 
-end Generalized
-
-end Matrix
+end TauCeti.Matrix
