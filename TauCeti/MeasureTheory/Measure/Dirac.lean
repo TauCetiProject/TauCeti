@@ -37,7 +37,8 @@ combination, the finite Boltzmann measure, with Dirac coefficients `f ω / Σ_{�
 
 * `TauCeti.IsDegenerate` — a measure is degenerate when it is a point mass.
 * `TauCeti.finiteBoltzmannMeasure` — the combination of the Dirac measures at the points of a
-  finite set whose coefficients are a real weight divided by its sum over the set.
+  finite set whose coefficients are the ratios of a real weight to its sum over the set, with
+  negative ratios truncated to `0`.
 
 ## Main results
 
