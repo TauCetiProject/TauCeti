@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
@@ -138,10 +139,8 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
     LinearMap.range_eq_top.1 ((Fintype.range_linearCombination A w).trans hw)
   have : (U' : Subgroup G).IsFiniteRelIndex U :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
-  have : Module.Finite A[(U' : Subgroup G)] (trivial A (U' : Subgroup G) (Fin n → A)).asModule :=
-    .of_restrictScalars_finite A _ _
   obtain ⟨F, hF, hFs, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective hπ
-    (.of_restrictScalars_finite A _ _) U'.isOpen
+    inferInstance U'.isOpen
   let μ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
       (σ.comp (U' : Subgroup G).subtype) :=
     (Fintype.linearCombination A m).intertwiningMap_of_isIntertwiningMap _ _

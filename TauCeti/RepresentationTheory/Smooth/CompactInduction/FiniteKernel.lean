@@ -217,12 +217,13 @@ theorem IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit
       rw [asModuleEquiv_symm_apply] at hkN
       exact Subrepresentation.mem_res.1
         (Subrepresentation.mem_comap.1 (Subrepresentation.mem_asSubmodule_iff.1 hkN))
-    exact mem_of_apply_eq_zero hH' hle hπ hF Nr hk hx hy (fun q i ↦ hgen (.inr (q, i)))
+    have hvN := mem_of_apply_eq_zero hH' hle hπ hF Nr hk hx hy (fun q i ↦ hgen (.inr (q, i)))
       ((mem_ker_equivLinearMapAsModule_iff _).1 hv)
+    -- `v` has the type `P'.asModule`, a synonym for that of `P'`, on which the lemma is stated.
+    exact (Subrepresentation.mem_ofSubmodule'_iff (N := N)).1 (P'.asModuleEquiv_apply v ▸ hvN)
   · -- The generators lie in `ker F`; the goals are stated on `A[G]`-modules, whose elements are
     -- those of the compact induction.
-    rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
+    refine Submodule.span_le.2 (Set.range_subset_iff.2 fun j ↦ ?_)
     rw [SetLike.mem_coe, LinearMap.mem_ker, equivLinearMapAsModule_apply]
     rcases j with ⟨k, hk⟩ | ⟨q, i⟩
     · have hk0 : π (τ'.asModuleEquiv k) = 0 :=

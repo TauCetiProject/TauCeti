@@ -70,7 +70,7 @@ finite length of a compact open subgroup `U` is finitely presented: it is the di
 the finitely many double cosets `Q s U`, of the compact inductions to `Q` from the compact open
 subgroups `Q ∩ s U s⁻¹`. -/
 theorem isFinitelyPresented_compactInduction_comp_subtype (hQ : IsOpen (Q : Set G))
-    [Q.FiniteIndex] {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {W : Type u}
+    [Q.FiniteIndex] {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {W : Type*}
     [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W)
     (hW : IsFiniteLength A W) :
     IsFinitelyPresented (σ.compactInduction.toRepresentation.comp Q.subtype) := by

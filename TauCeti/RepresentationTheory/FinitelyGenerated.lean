@@ -379,7 +379,8 @@ theorem IntertwiningMap.finite_asModule_ker_comp {f : IntertwiningMap ρ σ}
 /-- **Finitely generated kernels through a factorization.** If `σ` is finitely generated over
 `A[G]` and `l ∘ f` is surjective with kernel finitely generated over `A[G]` for some
 `f : ρ → σ`, then the kernel of `l : σ → τ` is finitely generated over `A[G]`. -/
-theorem IntertwiningMap.finite_asModule_ker_of_comp [Module.Finite A[G] σ.asModule]
+theorem IntertwiningMap.finite_asModule_ker_of_comp {V : Type*} [AddCommMonoid V] [Module A V]
+    {ρ : Representation A G V} [Module.Finite A[G] σ.asModule]
     {f : IntertwiningMap ρ σ} {l : IntertwiningMap σ τ} (hsurj : Function.Surjective (l.comp f))
     (hker : Module.Finite A[G] (l.comp f).ker.toRepresentation.asModule) :
     Module.Finite A[G] l.ker.toRepresentation.asModule := by
@@ -394,7 +395,8 @@ intertwiner of representations of `G` and `φ : H →* G` a homomorphism such th
 `A[G]` and `φ` the inclusion of a subgroup of finite index. If a surjection `p : υ → τ|_H` with
 kernel finitely generated over `A[H]` factors through `P` over `H`, then `P` is surjective with
 kernel finitely generated over `A[G]`. -/
-theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_res {H : Type*} [Monoid H]
+theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_res {V H : Type*}
+    [AddCommMonoid V] [Module A V] [Monoid H]
     {φ : H →* G} [Module.Finite A[H] (asModule (σ.comp φ))] {υ : Representation A H V}
     {P : IntertwiningMap σ τ} {j : IntertwiningMap υ (σ.comp φ)} {p : IntertwiningMap υ (τ.comp φ)}
     (hPj : ∀ x, P (j x) = p x) (hp : Function.Surjective p)

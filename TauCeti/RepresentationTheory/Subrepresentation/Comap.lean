@@ -95,6 +95,9 @@ theorem span_le_asSubmodule_comap_iff {A V W : Type*} [CommSemiring A] [AddCommM
     {s : Set ρ.asModule} :
     Submodule.span A[G] s ≤ (T.comap f).asSubmodule ↔ ∀ v ∈ s, f (ρ.asModuleEquiv v) ∈ T := by
   rw [Submodule.span_le]
+  -- `ρ.asModule` is a type synonym for `V`, and `ρ.asModuleEquiv` is the identity map. The
+  -- membership on the left is one of `v : ρ.asModule`, while `mem_asSubmodule_iff` is stated for
+  -- elements of `V`, so it applies to `ρ.asModuleEquiv v`, which is `v` by definition.
   exact forall₂_congr fun v _ ↦
     (mem_asSubmodule_iff (v := ρ.asModuleEquiv v)).trans mem_comap
 
