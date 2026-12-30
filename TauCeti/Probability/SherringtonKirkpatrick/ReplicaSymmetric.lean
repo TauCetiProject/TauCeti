@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
-import TauCeti.MeasureTheory.Integral.Cosh
+import TauCeti.MeasureTheory.Integral.Tanh
 import TauCeti.Probability.Distributions.Gaussian.LatalaGuerra
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
