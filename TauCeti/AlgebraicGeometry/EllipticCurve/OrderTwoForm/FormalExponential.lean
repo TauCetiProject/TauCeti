@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Translation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 public import TauCeti.RingTheory.PowerSeries.Cubic.Parametrization
 import TauCeti.RingTheory.FormalGroup.Logarithm.Naturality
-import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 
 /-!
@@ -189,23 +188,8 @@ theorem subst_X_add_X_eq_subst_iff (h : IsNormalizedCubicParametrization a x y)
         MvPowerSeries.subst (fun i ↦ y.toMvPowerSeries i) G ↔
       G = ((orderTwoForm a).formalTranslate (isUnit_orderTwoForm_a₄ a) •
         (orderTwoForm a).formalGroup).toPowerSeries := by
-  constructor
-  · intro hG
-    have heq := hG.symm.trans h.subst_X_add_X
-    rw [h.eq_exp] at heq
-    let F := (orderTwoForm a).formalTranslate (isUnit_orderTwoForm_a₄ a) •
-      (orderTwoForm a).formalGroup
-    have hexp := MvPowerSeries.HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_exp
-    have hlog := MvPowerSeries.HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_log
-    have hcancel (i : Fin 2) :
-        MvPowerSeries.substAlgHom (R := R) hlog (F.exp.toMvPowerSeries i) = MvPowerSeries.X i := by
-      rw [MvPowerSeries.coe_substAlgHom,
-        PowerSeries.subst_toMvPowerSeries_toMvPowerSeries F.constantCoeff_log,
-        F.subst_log_exp, PowerSeries.toMvPowerSeries_X]
-    exact MvPowerSeries.substAlgHom_injective_of_substAlgHom_apply_eq_X hexp hlog hcancel
-      (by simpa only [MvPowerSeries.coe_substAlgHom] using heq)
-  · rintro rfl
-    exact h.subst_X_add_X
+  rw [h.eq_exp]
+  exact FormalGroup.subst_X_add_X_exp_eq_subst_iff _ G
 
 end TauCeti.IsNormalizedCubicParametrization
 
