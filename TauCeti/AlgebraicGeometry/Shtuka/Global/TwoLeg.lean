@@ -286,12 +286,7 @@ theorem essImage_toGlobalShtuka :
   ext E
   constructor
   · rintro ⟨T, ⟨e⟩⟩
-    obtain ⟨h₀, h₁⟩ := GlobalShtuka.isTwoLeg_iff.mp (isTwoLeg_toGlobalShtuka_obj T)
-    let c := (GlobalShtuka.forget ha id r ![pole, zero]).mapIso e
-    let i (j : Fin 3) := (ModificationChain.bundleFunctor r _ j ⋙
-      FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree _ r).mapIso c
-    exact GlobalShtuka.isTwoLeg_iff.mpr ⟨h₀.of_iso (i 0) (i 1) (c.hom.comm 0),
-      h₁.of_iso (i 2) (i 1) (CommSq.mk (c.hom.comm 1)).horiz_inv.w⟩
+    exact (GlobalShtuka.isTwoLeg ha pole zero r).prop_of_iso e (isTwoLeg_toGlobalShtuka_obj T)
   · intro hE
     obtain ⟨h₀, h₁⟩ := GlobalShtuka.isTwoLeg_iff.mp hE
     obtain ⟨j, hj, hj'⟩ := FiniteLocallyFreeSheaf.extendsToElementaryModification_iff.mp h₀

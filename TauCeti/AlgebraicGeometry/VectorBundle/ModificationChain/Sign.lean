@@ -20,9 +20,9 @@ Chains of this kind define the Hecke correspondences for the standard representa
 its dual. The definition is intended for injective `c`, so that each step belongs to at most one
 `γ_i`.
 
-If `γ_i` are sections of a proper morphism `Z ⟶ S` and the steps not of the form `c i` are defined
-on all of `Z`, the degree of `E_j` on the fibres is that of `E₀` plus the sum of the signs of the
-steps before `j`.
+If `γ_i` are sections of a proper morphism `Z ⟶ S`, `c` is injective and the steps not of the form
+`c i` are defined on all of `Z`, the degree of `E_j` on the fibres is that of `E₀` plus the sum of
+the signs of the steps before `j`.
 
 ## Main declarations
 
@@ -95,9 +95,9 @@ theorem isElementaryOfSign.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ 
       (pullback_obj_modification_hom _ h C (c i))
 
 /-- **Degrees in a chain of elementary modifications.** Let `γ_i` be sections of a proper morphism
-`g : Z ⟶ S`. If the steps of the chain that are not of the form `c i` are defined on all of `Z`,
-then on every fibre of `g` the degree of `E_j` is the degree of `E₀` plus the sum of the signs of
-the steps before `j`. -/
+`g : Z ⟶ S` and let `c` be injective, so that each step belongs to at most one `γ_i`. If the steps
+of the chain that are not of the form `c i` are defined on all of `Z`, then on every fibre of `g`
+the degree of `E_j` is the degree of `E₀` plus the sum of the signs of the steps before `j`. -/
 theorem isElementaryOfSign.fiberDegree_bundle [Fintype I] {g : Z ⟶ S} [IsProper g]
     (hγ : ∀ i, γ i ≫ g = 𝟙 S) (hc : c.Injective) (hU : ∀ j, (∀ i, c i ≠ j) → U j = ⊤)
     {C : ModificationChain n U} (hC : isElementaryOfSign n U c γ μ C) (s : S) (j : Fin (m + 1)) :

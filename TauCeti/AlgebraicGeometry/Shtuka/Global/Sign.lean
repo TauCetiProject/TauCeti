@@ -28,6 +28,8 @@ even, so there are no shtukas of this kind with a single leg.
 
 ## Main declarations
 
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.fiberDegree_frobeniusTwist`: the Frobenius
+  twist does not change the degree on the fibres over `S`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.fiberDegree_bundle_last`: the first and the last bundle of
   a global shtuka have the same degree;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign`: shtukas with given signs at the legs;
@@ -50,18 +52,39 @@ open CategoryTheory Limits
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.GlobalShtuka
+namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
-open FiniteLocallyFreeSheaf (IsElementaryOfSign fiberDegree_frobeniusTwist)
-open FiniteLocallyFreeSheaf.FixedRank (fiberDegree fiberDegree_congr)
 
 noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S S' : Over (Spec (.of k))}
-  {I : Type*} [Fintype I] {m : ℕ} {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ}
-  {x : I → (S ⟶ Over.mk f)}
+  {ha : Nat.card k = p ^ a}
+
+namespace FiniteLocallyFreeSheaf
+
+/-- **The Frobenius twist preserves the degree on fibres.** For a vector bundle `E` on `S × X`, the
+degree of `(Frob_S × id_X)^* E` on `s × X` is that of `E`, since `Frob_S` fixes the point `s` and
+the degree does not change under extension of the ground field. -/
+@[simp]
+theorem fiberDegree_frobeniusTwist [QuasiCompact f] [QuasiSeparated f] {n : ℕ}
+    (E : FixedRank (Limits.pullback S.hom f) n) (s : S.left) :
+    FixedRank.fiberDegree (Limits.pullback.fst S.hom f) ((FixedRank.pullback
+      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) s =
+        FixedRank.fiberDegree (Limits.pullback.fst S.hom f) E s := by
+  rw [partialFrobenius_eq_baseChangeMap,
+    FixedRank.fiberDegree_pullback_of_isPullback (isPullback_baseChangeMap f _),
+    qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated, iterateFrobenius_apply]
+
+end FiniteLocallyFreeSheaf
+
+namespace GlobalShtuka
+
+open FiniteLocallyFreeSheaf (IsElementaryOfSign fiberDegree_frobeniusTwist)
+open FiniteLocallyFreeSheaf.FixedRank (fiberDegree fiberDegree_congr)
+
+variable {I : Type*} [Fintype I] {m : ℕ} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
 
 /-- **The first and the last bundle of a global shtuka have the same degree** on every fibre
 `s × X`, because the last one is the Frobenius twist of the first. No condition on the
@@ -126,13 +149,15 @@ theorem isElementaryOfSign.sum_eq_zero [Nonempty S.left] (hc : c.Injective)
   rw [E.fiberDegree_bundle_last s] at h
   simpa [Fin.castSucc_lt_last] using h
 
-/-- **There are no shtukas with unbalanced signs.** If `X` is proper, `S` is nonempty and the signs
-of the legs do not add up to zero, no global shtuka over `S` has these signs. -/
+/-- **There are no shtukas with unbalanced signs.** If `X` is proper, `S` is nonempty, there
+is at most one leg in each block and the signs of the legs do not add up to zero, no global shtuka
+over `S` has these signs. -/
 theorem isEmpty_isElementaryOfSign [Nonempty S.left] (hc : c.Injective)
     (hμ : ∑ i, (μ i : ℤ) ≠ 0) : IsEmpty (isElementaryOfSign ha c n x μ).FullSubcategory :=
   ⟨fun E ↦ hμ (E.property.sum_eq_zero hc)⟩
 
-/-- A shtuka over a nonempty base with signs at the legs has an even number of legs. -/
+/-- If `X` is proper and there is at most one leg in each block, a shtuka over a nonempty base with
+signs at the legs has an even number of legs. -/
 theorem isElementaryOfSign.even_card [Nonempty S.left] (hc : c.Injective)
     {E : GlobalShtuka ha c n x} (hE : isElementaryOfSign ha c n x μ E) :
     Even (Fintype.card I) := by
@@ -141,6 +166,8 @@ theorem isElementaryOfSign.even_card [Nonempty S.left] (hc : c.Injective)
   simpa [hμ, ZMod.natCast_eq_zero_iff_even] using
     congrArg (Int.cast : ℤ → ZMod 2) (hE.sum_eq_zero hc)
 
+end GlobalShtuka
+
 end
 
-end TauCeti.AlgebraicGeometry.GlobalShtuka
+end TauCeti.AlgebraicGeometry

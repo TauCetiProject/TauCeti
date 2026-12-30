@@ -24,19 +24,20 @@ Let `g : Z ⟶ S` be a morphism of schemes, for instance a family of curves, and
 of rank `r` on `Z`. For a point `s` of `S`, `FixedRank.fiberDegree g E s` is the degree over `κ(s)`
 of the restriction of `E` to the fibre `Z_s`.
 
-The fibre degree commutes with every base change `S' ⟶ S`: at a point `s'` it is the degree at the
-image of `s'`, since the degree does not change under extension of the ground field. In a family of
-curves over a locally Noetherian base it is a locally constant function on the base.
+If `g` is quasi-compact and quasi-separated, for instance proper, the fibre degree commutes with
+every base change `S' ⟶ S`: at a point `s'` it is the degree at the image of `s'`, since the degree
+does not change under extension of the ground field. In a proper flat family of curves over a
+locally Noetherian base it is a locally constant function on the base.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree`: the degree on a fibre;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_of_isPullback`:
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_pullback_of_isPullback`:
   compatibility with base change;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_eq_vectorBundleDegree`:
   over a field it is the degree;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.isLocallyConstant_fiberDegree`: local
-  constancy in families of curves.
+  constancy in proper flat families of curves.
 
 ## References
 
@@ -76,6 +77,9 @@ theorem fiberDegree_def (g : Z ⟶ S) (E : FixedRank Z r) (s : S) :
 theorem fiberDegree_congr (g : Z ⟶ S) {E F : FixedRank Z r} (e : E.obj ≅ F.obj) (s : S) :
     fiberDegree g E s = fiberDegree g F s := by
   let _ := g.fiberOverSpecResidueField s
+  rw [fiberDegree_def, fiberDegree_def]
+  -- The vector bundle underlying `(pullback _).obj E` is the pullback of `E.obj` by definition
+  -- (`pullback_obj_obj`).
   exact vectorBundleDegree_congr _ ((ObjectProperty.ι _).mapIso
     ((FiniteLocallyFreeSheaf.pullback (g.fiberι s)).mapIso e))
 
@@ -87,10 +91,10 @@ theorem fiberDegree_free (g : Z ⟶ S) (s : S) : fiberDegree g (free Z r) s = 0 
   exact (vectorBundleDegree_congr _ ((ObjectProperty.ι _ ⋙ ObjectProperty.ι _).mapIso
     (pullbackFreeIso r (g.fiberι s)))).trans (vectorBundleDegree_free _ _ r)
 
-/-- **The degree on fibres commutes with base change.** For a pullback square of `g : Z ⟶ S` along
-`φ : S' ⟶ S` with projection `h : Z' ⟶ Z`, the degree of `h^* E` on the fibre over `s'` is the
-degree of `E` on the fibre over `φ s'`. -/
-theorem fiberDegree_of_isPullback {g : Z ⟶ S} {g' : Z' ⟶ S'} {φ : S' ⟶ S} {h : Z' ⟶ Z}
+/-- **The degree on fibres commutes with base change.** For a pullback square of a quasi-compact and
+quasi-separated morphism `g : Z ⟶ S` along `φ : S' ⟶ S` with projection `h : Z' ⟶ Z`, the degree of
+`h^* E` on the fibre over `s'` is the degree of `E` on the fibre over `φ s'`. -/
+theorem fiberDegree_pullback_of_isPullback {g : Z ⟶ S} {g' : Z' ⟶ S'} {φ : S' ⟶ S} {h : Z' ⟶ Z}
     (H : IsPullback h g' g φ) [QuasiCompact g] [QuasiSeparated g] (E : FixedRank Z r) (s' : S') :
     fiberDegree g' ((pullback h).obj E) s' = fiberDegree g E (φ s') := by
   let _ := g.fiberOverSpecResidueField (φ s')
@@ -145,9 +149,9 @@ theorem fiberDegree_eq_vectorBundleDegree (k : Type u) [Field k] [Z.Over (Spec (
     FiniteLocallyFreeSheaf.pullback_obj_obj,
     ← eulerCharBelow_congr _ (InvertibleSheaf.pullbackTrivialObjIso (q.fiberι s)) 2, key, key]
 
-/-- **The degree is locally constant in families of curves.** Let `g : Z ⟶ S` be proper and flat of
-relative dimension at most one over a locally Noetherian scheme. Then the degree of a vector bundle
-on the fibre over `s` is a locally constant function of `s`. -/
+/-- **The degree is locally constant in proper flat families of curves.** Let `g : Z ⟶ S` be proper
+and flat of relative dimension at most one over a locally Noetherian scheme. Then the degree of a
+vector bundle on the fibre over `s` is a locally constant function of `s`. -/
 theorem isLocallyConstant_fiberDegree (g : Z ⟶ S) [IsLocallyNoetherian S] [IsProper g] [Flat g]
     [RelativeDimensionLE 1 g] (E : FixedRank Z r) : IsLocallyConstant (fiberDegree g E) := by
   have key (M : FiniteLocallyFreeSheaf Z) := g.isLocallyConstant_eulerCharBelow_fiber M.obj
@@ -165,8 +169,7 @@ theorem isLocallyConstant_fiberDegree (g : Z ⟶ S) [IsLocallyNoetherian S] [IsP
   rw [fiberDegree_def, vectorBundleDegree_def, pullback_obj_obj,
     FiniteLocallyFreeSheaf.pullback_obj_obj,
     ← eulerCharBelow_congr _ (InvertibleSheaf.pullbackTrivialObjIso (g.fiberι s)) 2]
-  -- What remains is the evaluation of a difference and of a product of functions at `s`.
-  rfl
+  simp only [Pi.sub_apply, Pi.mul_apply, Function.const_apply, ObjectProperty.ιOfLE_obj_obj]
 
 end
 

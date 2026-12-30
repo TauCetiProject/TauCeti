@@ -36,7 +36,8 @@ public section
 
 open CategoryTheory Limits TauCeti.AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf (FixedRank)
-open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank (vectorBundleDegree fiberDegree)
+open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank (vectorBundleDegree fiberDegree
+  vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one)
 
 universe u
 
@@ -56,7 +57,6 @@ theorem vectorBundleDegree_eq_add_finrank (k : Type u) [Field k] {X T : Scheme.{
   obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hj
   have := finite_cohomology_of_isProper k E₁.obj.obj 1
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
-  have := finite_cohomology_of_isProper k E₂.obj.obj 1
   have : IsAffineHom γ := by
     have : IsAffineHom (γ ≫ X ↘ Spec (.of k)) := by
       rw [comp_over]
@@ -64,14 +64,9 @@ theorem vectorBundleDegree_eq_add_finrank (k : Type u) [Field k] {X T : Scheme.{
     exact .of_comp γ (X ↘ Spec (.of k))
   have : IsAffine T := isAffine_of_isAffineHom (T ↘ Spec (.of k))
   have : L.IsQuasicoherent := inferInstance
-  have : Subsingleton (Scheme.Modules.Cohomology ((pushforward γ).obj L) 1) :=
+  have hT : Subsingleton (Scheme.Modules.Cohomology ((pushforward γ).obj L) 1) :=
     have := subsingleton_cohomology_succ_of_isAffine L 0
     (γ.cohomologyPushforwardBaseLinearEquivOfIsAffineHom k L 1).toEquiv.subsingleton
-  -- The connecting map `H¹(X, γ_* L) ⟶ H²(X, E₁)`, which the truncation cuts off, vanishes.
-  have h := eulerCharBelow_eq_add_of_cohomologyδ_eq_zero k hS 1
-    (fun i hi hi₀ ↦ by obtain rfl : i = 1 := (by omega); infer_instance)
-    (fun i hi ↦ by interval_cases i <;> infer_instance)
-    (LinearMap.ext fun y ↦ by rw [Subsingleton.elim y 0, map_zero, LinearMap.zero_apply])
   -- Line bundles on the finite scheme `T` are trivial.
   have hfree (M : InvertibleSheaf T) :
       Nonempty ((InvertibleSheaf.toFixedRankOne T).obj M ≅ FixedRank.free T 1) :=
@@ -81,12 +76,10 @@ theorem vectorBundleDegree_eq_add_finrank (k : Type u) [Field k] {X T : Scheme.{
   let e : L ≅ M :=
     ((ObjectProperty.ι _ ⋙ ObjectProperty.ι _).mapIso (a ≪≫ b.symm)) ≪≫
       InvertibleSheaf.trivialObjIsoUnit T
-  have hL' : eulerCharBelow k X ((pushforward γ).obj L) 2 = (T ↘ Spec (.of k)).finrank s := by
-    rw [γ.eulerCharBelow_pushforward_of_isAffineHom, eulerCharBelow_congr k e,
-      ← Scheme.Hom.eulerCharBelow_pushforward (𝟙 T) k M 2]
-    exact Scheme.Hom.eulerCharBelow_pushforward_structureSheaf (𝟙 T) k s 1
-  rw [FixedRank.vectorBundleDegree_def, FixedRank.vectorBundleDegree_def, ← hL']
-  linear_combination h
+  rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one k hS hT,
+    γ.eulerCharBelow_pushforward_of_isAffineHom, eulerCharBelow_congr k e,
+    ← Scheme.Hom.eulerCharBelow_pushforward (𝟙 T) k M 2]
+  exact congrArg _ (Scheme.Hom.eulerCharBelow_pushforward_structureSheaf (𝟙 T) k s 1)
 
 /-- An elementary modification along a rational point of a proper scheme over a field raises the
 degree by one. -/
@@ -126,6 +119,8 @@ theorem fiberDegree_eq_add_one {Z S : Scheme.{u}} {g : Z ⟶ S} [IsProper g] {γ
   have : IsProper (g.fiber s ↘ Spec (.of (S.residueField s))) :=
     inferInstanceAs (IsProper (pullback.snd g i))
   rw [FixedRank.fiberDegree_def, FixedRank.fiberDegree_def]
+  -- The vector bundle underlying `(FixedRank.pullback _).obj E` is the pullback of `E.obj` by
+  -- definition (`FixedRank.pullback_obj_obj`), so `hj'` is a statement about these bundles.
   exact hj'.vectorBundleDegree_eq_add_one (S.residueField s) hγ'
     (E₁ := (FixedRank.pullback (g.fiberι s)).obj E₁)
     (E₂ := (FixedRank.pullback (g.fiberι s)).obj E₂)

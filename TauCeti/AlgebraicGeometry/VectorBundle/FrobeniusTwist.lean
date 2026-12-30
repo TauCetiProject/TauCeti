@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiberDegree
+public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 
 /-!
 # Frobenius twists of vector bundles on `S × X`
@@ -39,8 +39,6 @@ identities and composites. A vector bundle pulled back from `X` is its own Frobe
   (`pullbackOpenHom_comp_map_frobeniusTwistIso_hom_app`).
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryModification_frobeniusTwist_map`:
   the Frobenius twist moves the leg of an elementary modification by the Frobenius of `S`.
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.fiberDegree_frobeniusTwist`: the Frobenius
-  twist does not change the degree on the fibres over `S`.
 -/
 
 public section
@@ -175,19 +173,6 @@ theorem isElementaryModification_frobeniusTwist_map [IsSeparated f]
     ((frobeniusTwist f S ha).map φ).hom.IsElementaryModification (graphSection x') := by
   rw [frobeniusTwist, partialFrobenius_eq_baseChangeMap]
   exact hφ.pullback_baseChangeMap _ hx
-
-/-- **The Frobenius twist preserves the degree on fibres.** For a vector bundle `E` on `S × X`, the
-degree of `(Frob_S × id_X)^* E` on `s × X` is that of `E`, since `Frob_S` fixes the point `s` and
-the degree does not change under extension of the ground field. -/
-@[simp]
-theorem fiberDegree_frobeniusTwist [QuasiCompact f] [QuasiSeparated f] {n : ℕ}
-    (E : FixedRank (Limits.pullback S.hom f) n) (s : S.left) :
-    FixedRank.fiberDegree (Limits.pullback.fst S.hom f) ((FixedRank.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) s =
-        FixedRank.fiberDegree (Limits.pullback.fst S.hom f) E s := by
-  rw [partialFrobenius_eq_baseChangeMap,
-    FixedRank.fiberDegree_of_isPullback (isPullback_baseChangeMap f _), qPowerFrobeniusOver_left,
-    qPowerFrobenius_eq_iterated, iterateFrobenius_apply]
 
 /-! Base change of a morphism `e : (Frob_S × id_X)^* E ⟶ F` from a Frobenius twist, as in the
 definition of a shtuka: the base change along `φ` is
