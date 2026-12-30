@@ -312,6 +312,7 @@ variable [Fintype ι]
 respectively `n`, at every site, it is the diagonal tensor with one index of dimension `m * n` at
 every site whose diagonal is the Kronecker product `j ↦ c (j / n) * c' (j % n)` of the diagonals,
 in the order of `finProdFinEquiv`. -/
+@[simp]
 theorem diagonal_mul_diagonal [NonUnitalNonAssocSemiring K] {m n : ℕ} (c : Fin m → K)
     (c' : Fin n → K) :
     diagonal (fun _ : ι => m) c * diagonal (fun _ => n) c' =

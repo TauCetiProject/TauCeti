@@ -125,6 +125,14 @@ theorem archNorm_eq_norm (w : InfinitePlace K) (f : κ → K) :
     w.archNorm f = ‖WithLp.toLp 2 (fun x ↦ w.embedding (f x))‖ := by
   simp [archNorm_def, EuclideanSpace.norm_eq, norm_embedding_eq]
 
+open scoped Matrix in
+/-- The square of `archNorm`, read in `ℂ`, is the Hermitian square `∑ x, conj (u x) * u x` of the
+image `u` of the family under `w.embedding`. -/
+theorem ofReal_archNorm_sq (w : InfinitePlace K) (f : κ → K) :
+    ((w.archNorm f ^ 2 : ℝ) : ℂ) = star (w.embedding ∘ f) ⬝ᵥ (w.embedding ∘ f) := by
+  rw [archNorm_def, sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _)]
+  simp [dotProduct, Complex.conj_mul', norm_embedding_eq]
+
 theorem archNorm_nonneg (w : InfinitePlace K) (f : κ → K) : 0 ≤ w.archNorm f :=
   sqrt_nonneg _
 
@@ -204,26 +212,34 @@ theorem sum_archNorm_map_intCast_mulVec_sq (w : InfinitePlace K) {Ξ : Type*} [F
     [DecidableEq κ] (M : Ξ → Matrix ι κ ℤ) {N : ℕ}
     (hM : ∑ e, (M e)ᵀ * M e = (N : Matrix κ κ ℤ)) (f : κ → K) :
     ∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 = N * w.archNorm f ^ 2 := by
-  -- In `ℂ`, read as a real inner product space,
-  -- `‖∑ x, r x • u x‖² = ∑ x, ∑ x', r x r x' ⟪u x, u x'⟫`.
-  have hsq (r : κ → ℝ) : ‖∑ x, r x • w.embedding (f x)‖ ^ 2 =
-      ∑ x, ∑ x', r x * r x' * inner ℝ (w.embedding (f x)) (w.embedding (f x')) := by
-    simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, real_inner_smul_left,
-      real_inner_smul_right, mul_assoc]
-  have hM' (x x' : κ) : ∑ e, ∑ y, (M e y x : ℝ) * M e y x' = if x = x' then (N : ℝ) else 0 := by
-    have h := congrFun₂ hM x x'
-    simp only [Matrix.sum_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.natCast_apply]
-      at h
-    exact_mod_cast h
-  have hN (x : κ) : (N : ℝ) * ‖w.embedding (f x)‖ ^ 2 = ∑ x', (if x = x' then (N : ℝ) else 0) *
-      inner ℝ (w.embedding (f x)) (w.embedding (f x')) := by
-    simp only [ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true, real_inner_self_eq_norm_sq]
-  simp_rw [archNorm_def, sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _), ← norm_embedding_eq,
-    Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, map_intCast,
-    ← Complex.ofReal_intCast, ← Complex.real_smul, hsq, mul_sum, hN, ← hM', sum_mul]
-  -- Exchange the order of summation.
-  exact (sum_congr rfl fun e _ => sum_comm.trans (sum_congr rfl fun x _ => sum_comm)).trans
-    (sum_comm.trans (sum_congr rfl fun x _ => sum_comm))
+  set v : κ → ℂ := w.embedding ∘ f
+  set A : Ξ → Matrix ι κ ℂ := fun e => (M e).map (Int.castRingHom ℂ)
+  have hmap (e : Ξ) : w.embedding ∘ ((M e).map (Int.cast : ℤ → K) *ᵥ f) = A e *ᵥ v := by
+    ext y
+    simp [A, v, Matrix.mulVec, dotProduct]
+  -- The Gram identity, read in `ℂ`.
+  have hA : ∑ e, (A e)ᴴ * A e = (N : Matrix κ κ ℂ) := by
+    have hAA (e : Ξ) : (A e)ᴴ * A e = (Int.castRingHom ℂ).mapMatrix ((M e)ᵀ * M e) := by
+      have hAH : (A e)ᴴ = (M e)ᵀ.map (Int.castRingHom ℂ) := by
+        ext x y
+        simp [A]
+      rw [hAH, RingHom.mapMatrix_apply, Matrix.map_mul]
+    rw [sum_congr rfl fun e _ => hAA e, ← map_sum, hM, map_natCast]
+  have key : ((∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 : ℝ) : ℂ) =
+      ((N * w.archNorm f ^ 2 : ℝ) : ℂ) :=
+    calc ((∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 : ℝ) : ℂ)
+        = ∑ e, star (A e *ᵥ v) ⬝ᵥ (A e *ᵥ v) := by
+          rw [Complex.ofReal_sum]
+          exact sum_congr rfl fun e _ => by rw [ofReal_archNorm_sq, hmap]
+      _ = ∑ e, star v ⬝ᵥ (((A e)ᴴ * A e) *ᵥ v) :=
+          sum_congr rfl fun e _ => by
+            rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
+      _ = star v ⬝ᵥ ((N : Matrix κ κ ℂ) *ᵥ v) := by
+          rw [← dotProduct_sum, ← Matrix.sum_mulVec, hA]
+      _ = ((N * w.archNorm f ^ 2 : ℝ) : ℂ) := by
+          rw [Matrix.natCast_mulVec, dotProduct_smul, ← ofReal_archNorm_sq, Complex.ofReal_mul,
+            Complex.ofReal_natCast, smul_eq_mul]
+  exact_mod_cast key
 
 variable [DecidableEq ι]
 

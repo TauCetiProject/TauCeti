@@ -14,18 +14,21 @@ import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 Let `H` be a local price for the trivial absolute value of a number field `K` at a width function
 `W` (`TauCeti.IsLocalPrice`), and let `D_S(c)` be the diagonal tensor with diagonal
 `c = (c₁, …, c_q)` on a finite set `S` of sites (`TauCeti.CoordTensor.diagonal`), with entries in
-the ring of integers, not all zero. Suppose that two sites `a ≠ b` of `S` carry the whole width of
-`S`, that is `W S = W {a, b}`. Then:
+the ring of integers, not all zero. Suppose that two sites `a` and `b` of `S` carry the whole width
+of `S`, that is `W S = W {a, b}`. Then:
 
 * `H` has the archimedean obstruction at `D_S(c)` at all rates `α, γ > 0`
   (`TauCeti.IsLocalPrice.hasArchObstruction_diagonal`); in fact no large power of `D_S(c)` has a
   decomposition `E + Z` with `‖E‖_w ≤ 2^(-α k)` at every infinite place `w` and
   `H(Z) ≤ k (H(D_S(c)) - γ)`
   (`TauCeti.IsLocalPrice.eventually_not_exists_coeff_npowRec_diagonal_eq_add`);
-* `H` satisfies the height inequality at `D_S(c)` with the bound `(1/2) log₂ r`, where `r` is the
-  number of nonzero `c_j` (`TauCeti.IsLocalPrice.heightInequality_diagonal`).
+* if `a ≠ b`, `H` satisfies the height inequality at `D_S(c)` with the bound `(1/2) log₂ r`, where
+  `r` is the number of nonzero `c_j` (`TauCeti.IsLocalPrice.heightInequality_diagonal`).
 
-Both reduce to the matrix case
+For `a = b` the width `W S = W {a}` is `0`, so `H(D_S(c)) = 0`, and the obstruction is that at a
+tensor of price `0`
+(`TauCeti.IsFlexiblePrice.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero`). For
+`a ≠ b`, both reduce to the matrix case
 (`TauCeti.IsLocalPrice.eventually_not_exists_coeff_npowRec_ofMatrix_eq_add`,
 `TauCeti.IsLocalPrice.heightInequality_ofMatrix`) at the diagonal matrix `diag(c)` at `a` and `b`,
 by contracting the legs at the other sites of `S`. Both sides have the same value of `H`, because
@@ -63,9 +66,9 @@ by contracting the legs at the other sites of `S`. Both sides have the same valu
   finite set of infinite places.
 * `TauCeti.IsLocalPrice.eventually_not_exists_coeff_npowRec_diagonal_eq_add`,
   `TauCeti.IsLocalPrice.hasArchObstruction_diagonal`: the archimedean obstruction at a nonzero
-  integral diagonal tensor whose width is carried by two of its sites.
+  integral diagonal tensor whose width is carried by two of its sites, which may coincide.
 * `TauCeti.IsLocalPrice.heightInequality_diagonal`: the height inequality at such a tensor, with
-  the bound `(1/2) log₂ r`.
+  the bound `(1/2) log₂ r`, for two distinct sites.
 -/
 
 public section
@@ -251,13 +254,6 @@ end CoordTensor
 
 open CoordTensor
 
-/-- The entries of a diagonal matrix with integral diagonal are integral. -/
-private theorem isIntegral_diagonal_apply {q : ℕ} {c : Fin q → K} (hci : ∀ j, IsIntegral ℤ (c j))
-    (i j : Fin q) : IsIntegral ℤ (Matrix.diagonal c i j) := by
-  rw [Matrix.diagonal_apply]
-  split_ifs
-  exacts [hci i, isIntegral_zero]
-
 /-- If the sum over the `m` infinite places of the squared Euclidean norms of `f` is at most that
 of `g`, and `g` is at most `2^(-t)` at every infinite place, with `m ≤ 2^t`, then `f` is at most
 `2^(-t/2)` at every infinite place. -/
@@ -290,22 +286,33 @@ namespace IsLocalPrice
 
 /-- **No large power of a diagonal tensor has a cheap approximation.** Let `H` be a local price for
 the trivial absolute value of a number field at a width function `W`, let `S` be a finite set of
-sites with two sites `a ≠ b` carrying its whole width, `W S = W {a, b}`, and let `c` be a nonzero
-diagonal with entries in the ring of integers. For all rates `α, γ > 0` and all large `k`, the
-power `D_S(c)^⊗k` of the diagonal tensor is not `E + Z` with `‖E‖_w ≤ 2^(-α k)` at every infinite
-place `w` and `H(Z) ≤ k (H(D_S(c)) - γ)`. -/
+sites with sites `a` and `b` carrying its whole width, `W S = W {a, b}` (the case `a = b`, where
+`W S = 0`, is allowed), and let `c` be a nonzero diagonal with entries in the ring of integers. For
+all rates `α, γ > 0` and all large `k`, the power `D_S(c)^⊗k` of the diagonal tensor is not `E + Z`
+with `‖E‖_w ≤ 2^(-α k)` at every infinite place `w` and `H(Z) ≤ k (H(D_S(c)) - γ)`. -/
 theorem eventually_not_exists_coeff_npowRec_diagonal_eq_add
-    (hH : IsLocalPrice AbsoluteValue.trivial W H) (hab : a ≠ b)
-    (hsub : ({a, b} : Finset X) ⊆ S) (hW : W S = W {a, b}) {q : ℕ} {c : Fin q → K} (hc0 : c ≠ 0)
+    (hH : IsLocalPrice AbsoluteValue.trivial W H) (hsub : ({a, b} : Finset X) ⊆ S)
+    (hW : W S = W {a, b}) {q : ℕ} {c : Fin q → K} (hc0 : c ≠ 0)
     (hci : ∀ j, IsIntegral ℤ (c j)) {α γ : ℝ} (hα : 0 < α) (hγ : 0 < γ) :
     ∀ᶠ k : ℕ in atTop, ¬ ∃ E Z : (∀ s, Fin ((npowRec k (diagonal (fun _ => q) c)).dim s)) → K,
       (npowRec k (diagonal (fun _ => q) c)).coeff = E + Z ∧
         (∀ w : InfinitePlace K, w.archNorm E ≤ (2 : ℝ) ^ (-(α * k))) ∧
         H S ⟨_, Z⟩ + ((k * γ : ℝ) : WithBot ℝ) ≤ k • H S (diagonal (fun _ => q) c) := by
   have ha : a ∈ S := hsub (by simp)
+  rcases eq_or_ne a b with rfl | hab
+  · -- Here `W S = W {a} = 0`, so the diagonal tensor has the value `0`.
+    have hval : H S (diagonal (fun _ => q) c) = 0 := by
+      rw [hH.apply_diagonal_of_trivial ⟨a, ha⟩ _ hc0 fun j _ _ => j.isLt, hW]
+      simp [hH.width_singleton]
+    have hint (x) : IsIntegral ℤ ((diagonal (fun _ : S => q) c).coeff x) := by
+      rw [coeff_diagonal]
+      exact IsIntegral.sum _ fun j _ => by split_ifs <;> simp [hci j, isIntegral_zero]
+    filter_upwards [eventually_ge_atTop 1] with k hk
+    exact hH.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero hint hval hα hγ hk
   -- The obstruction at the diagonal matrix of `c` at `a` and `b`, at the rate `α / 2`.
   have hmat := hH.eventually_not_exists_coeff_npowRec_ofMatrix_eq_add hab (Matrix.diagonal c)
-    (isIntegral_diagonal_apply hci) (Matrix.diagonal_eq_zero.not.2 hc0) (half_pos hα) hγ
+    (Set.mem_matrix.1 <| (Matrix.diagonal_mem_matrix_iff (S := {x | IsIntegral ℤ x})
+      isIntegral_zero).2 hci) (Matrix.diagonal_eq_zero.not.2 hc0) (half_pos hα) hγ
   rw [ofMatrix_diagonal] at hmat
   -- The diagonal tensors of `c` on `S` and on `{a, b}` have the same value.
   have hval : H S (diagonal (fun _ => q) c) = H {a, b} (diagonal (fun _ => q) c) := by
@@ -343,13 +350,14 @@ theorem eventually_not_exists_coeff_npowRec_diagonal_eq_add
 /-- **The archimedean obstruction at a diagonal tensor.** A local price `H` for the trivial
 absolute value of a number field has the archimedean obstruction, at all rates `α, γ > 0`, at the
 diagonal tensor `D_S(c)` with a nonzero diagonal `c` with entries in the ring of integers, on a
-finite set `S` of sites with two sites `a ≠ b` carrying its whole width, `W S = W {a, b}`. -/
-theorem hasArchObstruction_diagonal (hH : IsLocalPrice AbsoluteValue.trivial W H) (hab : a ≠ b)
+finite set `S` of sites with sites `a` and `b` carrying its whole width, `W S = W {a, b}`; the case
+`a = b`, where `W S = 0`, is allowed. -/
+theorem hasArchObstruction_diagonal (hH : IsLocalPrice AbsoluteValue.trivial W H)
     (hsub : ({a, b} : Finset X) ⊆ S) (hW : W S = W {a, b}) {q : ℕ} {c : Fin q → K} (hc0 : c ≠ 0)
     (hci : ∀ j, IsIntegral ℤ (c j)) {α γ : ℝ} (hα : 0 < α) (hγ : 0 < γ) :
     HasArchObstruction H S (diagonal (fun _ => q) c) α γ :=
   hasArchObstruction_iff.2
-    (hH.eventually_not_exists_coeff_npowRec_diagonal_eq_add hab hsub hW hc0 hci hα hγ).exists
+    (hH.eventually_not_exists_coeff_npowRec_diagonal_eq_add hsub hW hc0 hci hα hγ).exists
 
 /-- **The height inequality at a diagonal tensor.** Let `H` be a local price for the trivial
 absolute value of a number field at a width function `W`, let `S` be a finite set of sites with
@@ -377,7 +385,9 @@ theorem heightInequality_diagonal (hH : IsLocalPrice AbsoluteValue.trivial W H) 
   have hpad : HeightInequality H S (pad hsub (diagonal (fun _ => q) c))
       (1 / 2 * logb 2 (Finset.univ.filter fun j => c j ≠ 0).card) := by
     rw [← hVdiag, ← hrank]
-    exact (hH.heightInequality_ofMatrix hab _ (isIntegral_diagonal_apply hci) hM0).pad hsub
+    have hMi := Set.mem_matrix.1 <| (Matrix.diagonal_mem_matrix_iff (S := {x | IsIntegral ℤ x})
+      isIntegral_zero).2 hci
+    exact (hH.heightInequality_ofMatrix hab _ hMi hM0).pad hsub
       (hH.toIsFlexiblePrice.map_pad hsub)
   -- Contracting the legs at the sites of `S` other than `a` and `b` with all-ones covectors.
   refine hH.toIsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec
