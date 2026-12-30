@@ -19,8 +19,8 @@ Let `C` be a pointed convex cone in a real normed space. Since `C` is closed und
 under multiplication by nonnegative scalars, the distance to `C` is subadditive and positively
 homogeneous:
 
-* `AddSubmonoidClass.infDist_add_le`: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, for every
-  additive submonoid `C`;
+* `AddMemClass.infDist_add_le`: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, for every `C` closed
+  under addition;
 * `Metric.infDist_smul_of_smul_mem`: `dist(c x, C) = c dist(x, C)` for `c > 0` and any set `C`
   closed under multiplication by positive scalars, such as a closed cone of frequencies;
 * `PointedCone.infDist_smul`: the same for `c ≥ 0` and a pointed cone `C`.
@@ -37,13 +37,14 @@ open scoped Pointwise
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
-/-- **The distance to an additive submonoid is subadditive**:
-`dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, since `C` is closed under addition. This applies to
-pointed cones. -/
-theorem AddSubmonoidClass.infDist_add_le {T : Type*} [SetLike T E] [AddSubmonoidClass T E]
+/-- **The distance to a set closed under addition is subadditive**:
+`dist(x + y, C) ≤ dist(x, C) + dist(y, C)`. This applies to additive submonoids, and so to pointed
+cones. -/
+theorem AddMemClass.infDist_add_le {T : Type*} [SetLike T E] [AddMemClass T E]
     (C : T) (x y : E) :
     infDist (x + y) (C : Set E) ≤ infDist x (C : Set E) + infDist y (C : Set E) := by
-  have hC : (C : Set E).Nonempty := ⟨0, zero_mem C⟩
+  rcases (C : Set E).eq_empty_or_nonempty with hC | hC
+  · simp [hC]
   rw [infDist, infDist, infDist,
     ← ENNReal.toReal_add (infEDist_ne_top hC) (infEDist_ne_top hC)]
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨infEDist_ne_top hC, infEDist_ne_top hC⟩) <|

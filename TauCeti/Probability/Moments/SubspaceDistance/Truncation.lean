@@ -113,7 +113,7 @@ theorem measure_pi_infDist_lt_le {μ : Measure ℂ} [IsProbabilityMeasure μ] {S
     {x | infDist (WithLp.toLp 2 fun i ↦ x i - m) (W T : Set _) < (1 - ε) * σ * √d}
   have hsub (T : Finset ι) {v : EuclideanSpace ℂ ι} (hv : v ∈ W T) (x : EuclideanSpace ℂ ι) :
       infDist (x + v) (W T : Set _) ≤ infDist x (W T : Set _) := by
-    simpa [infDist_zero_of_mem hv] using AddSubmonoidClass.infDist_add_le (W T) x v
+    simpa [infDist_zero_of_mem hv] using AddMemClass.infDist_add_le (W T) x v
   -- Changing the coordinates in `T` moves the vector within `W T`.
   have hAT (T : Finset ι) (x y : ι → ℂ) (hxy : ∀ j ∉ T, x j = y j) (hx : x ∈ A T) : y ∈ A T := by
     have hmem : (WithLp.toLp 2 fun i ↦ y i - m) - (WithLp.toLp 2 fun i ↦ x i - m) ∈ W T := by

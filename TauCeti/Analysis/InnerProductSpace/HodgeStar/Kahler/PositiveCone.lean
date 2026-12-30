@@ -357,7 +357,7 @@ theorem infDist_positiveCone_le_of_inner_ιMulti_eq {Θ F : ⋀[ℝ]^2 V} {P Q :
     rw [hΘ, inner_add_left, real_inner_smul_left, real_inner_smul_left,
       P.inner_gradientWedge_ιMulti]
   rw [hΘ']
-  refine (AddSubmonoidClass.infDist_add_le J.positiveCone _ _).trans ?_
+  refine (AddMemClass.infDist_add_le J.positiveCone _ _).trans ?_
   rw [J.positiveCone.infDist_smul ha, J.positiveCone.infDist_smul hc]
   gcongr
   exact infDist_positiveCone_le_of_inner_ιMulti_eq_im hJ hPQ P.inner_gradientWedge_ιMulti
