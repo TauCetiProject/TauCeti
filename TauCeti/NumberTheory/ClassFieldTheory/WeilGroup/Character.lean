@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.OpenKerHo
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character.Restriction
+import TauCeti.Topology.Algebra.Group.DenseExtension
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Extension
 
@@ -178,11 +179,11 @@ theorem compWeilToAbsolute_apply (χ : Field.absoluteGaloisGroup K →ₜ* Rˣ) 
 variable (K) in
 /-- A continuous character `G_K → Rˣ` is determined by its restriction to the Weil group, because
 `W_K` is dense in `G_K`. -/
-theorem injective_compWeilToAbsolute : Function.Injective (compWeilToAbsolute K (R := R)) := by
-  intro χ χ' h
-  refine ContinuousMonoidHom.ext <| congrFun <|
-    (denseRange_weilToAbsolute K).equalizer χ.continuous χ'.continuous (funext fun w ↦ ?_)
-  simpa using DFunLike.congr_fun (congrArg Subtype.val h) w
+theorem injective_compWeilToAbsolute : Function.Injective (compWeilToAbsolute K (R := R)) :=
+  fun χ χ' h ↦ ContinuousMonoidHom.toMonoidHom_injective <|
+    (denseRange_weilToAbsolute K).monoidHom_eq_of_comp_eq
+      χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
+      χ'.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace (congrArg Subtype.val h)
 
 /-- **The restriction of a continuous character `G_K → Rˣ` to the Weil group has finite order.**
 By contrast, unramified characters of `W_K` can have infinite order. -/
@@ -259,7 +260,9 @@ theorem exists_mem_openKerHom_comp_weilToAbsolute_eq {ψ : openKerHom (WeilGroup
     (hψ : IsOfFinOrder ψ) :
     ∃ χ ∈ openKerHom (Field.absoluteGaloisGroup K) A, χ.comp (weilToAbsolute K) = ψ.val :=
   let ⟨V, hV⟩ := exists_openNormalSubgroup_comap_weilToAbsolute_le_ker hψ
-  exists_mem_openKerHom_comp_eq_of_denseRange (denseRange_weilToAbsolute K) V.isOpen' hV
+  let ⟨χ, hχ, hχψ⟩ := (denseRange_weilToAbsolute K).exists_isOpen_ker_comp_eq ψ.val
+    (V.isOpen'.mem_nhds V.one_mem) fun _ hw ↦ hV hw
+  ⟨χ, mem_openKerHom.mpr hχ, hχψ⟩
 
 /-- **The characters of the Weil group which extend to the absolute Galois group.** A smooth
 character `W_K → Rˣ` is the restriction of a continuous character of `G_K` exactly when it has
