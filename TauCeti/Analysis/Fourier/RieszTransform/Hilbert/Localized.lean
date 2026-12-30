@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

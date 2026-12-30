@@ -121,11 +121,12 @@ theorem mk_map_mul_iwahoriWeylLift_inl {l : GL (Fin n) O}
     congr 1
     ext i <;> simp [r]
   have hlr := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori (w := r) (g := l)
-    (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu fun i j hij ↦ by
-      have h : j ≤ i := by
-        by_contra! h
-        exact hij (mem_blockTriangularGroup_iff.1 hl (OrderDual.toDual_lt_toDual.2 h))
-      simp [r, h.not_gt]
+    (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu (fun i j _ ↦ by simp [r])
+    fun i j hij hr ↦ by
+      have h : i < j := by simpa [r] using hr
+      refine absurd ?_ hij
+      rw [mem_blockTriangularGroup_iff.1 hl (OrderDual.toDual_lt_toDual.2 h)]
+      exact zero_mem _
   -- a translation is fundamental for the labelling of the indices by its own coordinates
   obtain ⟨g, -, hg⟩ := exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le hσ hf hφ hπ hφπ
     (w := .inl (a ∘ Fin.revPerm)) (ν := fun i ↦ (a (Fin.revPerm i)).toAdd) hu (fun i j ↦ by simp)
@@ -163,26 +164,17 @@ theorem mk_iwahoriWeylLift_inl_mem_occurringClasses (ha : Antitone a) {x y : Per
   have hb₁' : GeneralLinearGroup.map (algebraMap O L) b₁ ∈ I :=
     Subgroup.mem_map_of_mem _ <| upperTriangularCongruenceSubgroup_mono bot_le <| by
       rwa [upperTriangularCongruenceSubgroup_bot]
+  have hle {i j : Fin n} (hij : b₂ i j ≠ 0) : i ≤ j :=
+    not_lt.1 fun h ↦ hij (UpperTriangularGroup.mem_iff.1 hb₂ h)
   -- conjugation by `(t_λ y)⁻¹` maps `b₂` into the Iwahori subgroup
   have hb₂' := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori (w := (.inl a * .inr y)⁻¹) (g := b₂)
-    (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu fun i j hij ↦ by
-      have hle : i ≤ j := by
-        by_contra! h
-        exact hij (UpperTriangularGroup.mem_iff.1 hb₂ h)
-      have h1 : (a j).toAdd ≤ (a i).toAdd := Multiplicative.toAdd_le.2 (ha hle)
-      have h2 (h : y.symm j < y.symm i) : (a i).toAdd ≠ (a j).toAdd := fun h' ↦
-        hy i j (hle.lt_of_ne (by rintro rfl; exact h.false)) h (Multiplicative.toAdd.injective h')
-      -- `(t_λ y)⁻¹` has the permutation part `y⁻¹`, and the coordinate `-λ i` at `y⁻¹ i`
-      have hright : ((.inl a * .inr y)⁻¹ :
-          PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)).right = y⁻¹ := by simp
-      have hleft (i : Fin n) : ((.inl a * .inr y)⁻¹ :
-          PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)).left (y⁻¹ i) =
-            (a i)⁻¹ := by simp
-      rw [hright, hleft, hleft, toAdd_inv, toAdd_inv]
-      split_ifs with h
-      · have := h2 h
-        omega
-      · omega
+    (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu
+    (fun i j hij ↦ by simpa using ha (hle hij))
+    fun i j hij hr ↦ by
+      have hij := hle fun h ↦ hij (h ▸ zero_mem _)
+      have hr : y⁻¹ j < y⁻¹ i := by simpa using hr
+      have hlt := (ha hij).lt_of_ne' (hy i j (hij.lt_of_ne (by rintro rfl; exact hr.false)) hr)
+      simpa using hlt
   refine mem_occurringClasses_iff.2 ⟨_, DoubleCoset.mem_doubleCoset.2 ⟨_, hb₁', _, hb₂', rfl⟩, ?_⟩
   -- the element is the conjugate of `l t_λ` by `y`, where `l = y b₁ x b₂`
   rw [← mk_map_mul_iwahoriWeylLift_inl hσ hf hφ hπ hφπ hu a h]

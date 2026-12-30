@@ -91,6 +91,13 @@ theorem tangentSpaceProdEquiv_prodVectorField (X : Π x : M, TangentSpace I x)
   rw [tangentSpaceProdEquiv_apply]
   rfl
 
+/-- The tangent vector with components the values of two vector fields is the value of their product
+field. -/
+theorem tangentSpaceProdEquiv_symm_eq_prodVectorField (X : Π x : M, TangentSpace I x)
+    (Y : Π y : N, TangentSpace J y) (p : M × N) :
+    (tangentSpaceProdEquiv p).symm (X p.1, Y p.2) = prodVectorField X Y p := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, tangentSpaceProdEquiv_prodVectorField]
+
 /-- Near `p`, the extension of a product tangent vector is the product of the two
 factor extensions. -/
 theorem extend_eventuallyEq_prodVectorField [IsManifold I 1 M] [IsManifold J 1 N]
