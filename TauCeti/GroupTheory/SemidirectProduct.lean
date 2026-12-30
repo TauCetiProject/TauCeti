@@ -66,6 +66,12 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.conj_inl_left_of_one`: the coordinate in `N` of such a conjugate, when the
   action is trivial.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
+* `SemidirectProduct.right_apply_of_rightHom_comp`: a homomorphism over the acting group preserves
+  the coordinate in the acting group.
+* `SemidirectProduct.map_surjective`: a map of semidirect products that is surjective on both
+  factors is surjective.
+* `SemidirectProduct.ker_map_of_injective_left`: the kernel of a map of semidirect products that is
+  injective on the normal factors is the kernel on the acting groups.
 * `SemidirectProduct.ker_map_of_injective_right`: the kernel of a map of semidirect products that is
   injective on the acting groups is the kernel on the normal factors.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
@@ -422,15 +428,42 @@ theorem range_monoidHomSubgroup (hLE : K ≤ Subgroup.normalizer (H : Set G)) :
     (monoidHomSubgroup hLE).range = H ⊔ K := by
   rw [monoidHomSubgroup, range_lift, Subgroup.range_subtype, Subgroup.range_subtype]
 
+/-- A homomorphism of semidirect products over the acting group preserves the coordinate in the
+acting group. -/
+theorem right_apply_of_rightHom_comp {N N' Q : Type*} [Group N] [Group N'] [Group Q]
+    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} {f : N ⋊[φ] Q →* N' ⋊[φ'] Q}
+    (hf : rightHom.comp f = rightHom) (x : N ⋊[φ] Q) : (f x).right = x.right := by
+  simpa using DFunLike.congr_fun hf x
+
+/-- A map of semidirect products is surjective if it is surjective on both factors. -/
+theorem map_surjective {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} {fn : N →* N'} {f : Q →* Q'}
+    (h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn)
+    (hfn : Function.Surjective fn) (hf : Function.Surjective f) :
+    Function.Surjective (map fn f h) := fun y ↦ by
+  obtain ⟨n, hn⟩ := hfn y.left
+  obtain ⟨q, hq⟩ := hf y.right
+  exact ⟨⟨n, q⟩, SemidirectProduct.ext (by simpa using hn) (by simpa using hq)⟩
+
+/-- If the homomorphism of normal factors is injective, then the kernel of a semidirect product map
+is the image of the kernel on the acting group under the canonical section. -/
+theorem ker_map_of_injective_left {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} {fn : N →* N'} (f : Q →* Q')
+    (h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn)
+    (hfn : Function.Injective fn) : (map fn f h).ker = f.ker.map inr := by
+  ext x
+  simp only [MonoidHom.mem_ker, SemidirectProduct.ext_iff, map_left, map_right, one_left, one_right,
+    map_eq_one_iff fn hfn, Subgroup.mem_map, left_inr, right_inr]
+  exact ⟨fun hx ↦ ⟨x.right, hx.2, hx.1.symm, rfl⟩, by rintro ⟨q, hq, hx, rfl⟩; exact ⟨hx.symm, hq⟩⟩
+
 /-- A semidirect product map fixing the normal factor has kernel equal to the image
 of the acting homomorphism's kernel under the canonical section. -/
 theorem ker_map_id_left {N Q Q' : Type*} [Group N] [Group Q] [Group Q']
     {φ : Q →* MulAut N} {φ' : Q' →* MulAut N} (f : Q →* Q')
     (h : ∀ q, (MonoidHom.id N).comp (φ q).toMonoidHom =
       (φ' (f q)).toMonoidHom.comp (MonoidHom.id N)) :
-    (map (MonoidHom.id N) f h).ker = f.ker.map inr := by
-  ext x
-  simp [MonoidHom.mem_ker, Subgroup.mem_map, SemidirectProduct.ext_iff, eq_comm, and_comm]
+    (map (MonoidHom.id N) f h).ker = f.ker.map inr :=
+  ker_map_of_injective_left f h Function.injective_id
 
 /-- If the homomorphism of acting groups is injective, then the kernel of a semidirect product map
 is the image of the kernel on the normal factor. -/
