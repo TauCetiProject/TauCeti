@@ -17,9 +17,9 @@ import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
 
 Let `f : G ⟶ Y` be a morphism from an fppf sheaf, for instance a scheme or an algebraic space, to a
 stack in groupoids over schemes, and let `g : Y' ⟶ Y` be a morphism of stacks which is fppf-locally
-essentially surjective. Let `Q` be a property of affine morphisms of schemes which is stable under
-base change, local on the target and satisfies fppf descent, such as being affine and smooth. If the
-base change `Y' ×_Y G ⟶ Y'` of `f` is representable by morphisms of schemes with `Q`, then so is `f`
+essentially surjective. Let `Q` be a property of affine morphisms of schemes which is local on the
+target and satisfies fppf descent, such as being affine and smooth. If the base change
+`Y' ×_Y G ⟶ Y'` of `f` is representable by morphisms of schemes with `Q`, then so is `f`
 (`StackInGroupoids.twoFiberProduct.representableProperty_presheaf_of_fst_of_le_isAffineHom`).
 
 The morphism `f` is not assumed to be representable. For a morphism `T ⟶ Y` from a scheme, the
@@ -55,12 +55,12 @@ universe u
 namespace twoFiberProduct
 
 /-- **Descent of representable properties of affine morphisms.** Let `Q` be a property of affine
-morphisms of schemes which is stable under base change, local on the target and satisfies fppf
-descent. Let `g : Y' ⟶ Y` be an fppf-locally essentially surjective morphism of stacks in groupoids
-and `f : G ⟶ Y` a morphism from an fppf sheaf. If the projection `Y' ×_Y G ⟶ Y'` has the
-representable property `Q.presheaf`, then so does `f`. -/
+morphisms of schemes which is local on the target and satisfies fppf descent. Let `g : Y' ⟶ Y` be an
+fppf-locally essentially surjective morphism of stacks in groupoids and `f : G ⟶ Y` a morphism from
+an fppf sheaf. If the projection `Y' ×_Y G ⟶ Y'` has the representable property `Q.presheaf`, then
+so does `f`. -/
 theorem representableProperty_presheaf_of_fst_of_le_isAffineHom {Q : MorphismProperty Scheme.{u}}
-    [Q.IsStableUnderBaseChange] [IsZariskiLocalAtTarget Q]
+    [IsZariskiLocalAtTarget Q]
     [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hQ : Q ≤ @IsAffineHom)
     {Y Y' : StackInGroupoids.{u}} {G : Sheaf Scheme.fppfTopology.{u} (Type u)}
     (g : Hom Y' Y) [g.IsLocallyEssSurj Scheme.fppfTopology] (f : Hom (ofSheaf G) Y)
