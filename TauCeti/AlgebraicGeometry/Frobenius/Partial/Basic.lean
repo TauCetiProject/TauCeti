@@ -28,6 +28,8 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.partialFrobeniusAppTop`: the action of the partial Frobenius
+  `Frob_S × id_X` of `S ×_k X` on global functions;
 * `AlgebraicGeometry.Scheme.isPullback_partialFrobenius`: the partial Frobenius is the base change
   of the `q`-power Frobenius of `Y` along the projection.
 * `AlgebraicGeometry.Scheme.app_comp_partialFrobenius_appLE`: the partial Frobenius fixes the
@@ -72,6 +74,12 @@ field `k` with `q = p ^ a` elements, for `Frob_Y` the absolute `q`-power Frobeni
 noncomputable def partialFrobenius : P ⟶ P :=
   h.lift fst (snd ≫ qPowerFrobenius k g a ha) (by
     rw [Category.assoc, qPowerFrobenius_over, h.w])
+
+/-- The endomorphism `φ` of `Γ(S × X, 𝒪)` given by pullback along the partial Frobenius
+`Frob_S × id_X`. -/
+noncomputable abbrev partialFrobeniusAppTop (f : X ⟶ Spec (.of k)) (S : Over (Spec (.of k)))
+    (ha : Nat.card k = p ^ a) : Γ(Limits.pullback S.hom f, ⊤) →+* Γ(Limits.pullback S.hom f, ⊤) :=
+  (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom
 
 /-- The partial Frobenius in the second factor lies over the first factor. -/
 @[reassoc (attr := simp)]

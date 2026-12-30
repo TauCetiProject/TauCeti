@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Frobenius.Partial.GlobalSections
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 
 /-!
@@ -17,9 +16,11 @@ of such a shtuka is free, then the shtuka is described by one matrix `A ∈ GL_n
 bundles become `𝒪^n`, all modifications identities, and the Frobenius isomorphism
 `(Frob_S × id_X)^* 𝒪^n ≅ 𝒪^n` is given by `A`. Let `φ` be the action of `Frob_S × id_X` on
 functions. The shtukas with matrices `A` and `A'` are isomorphic if and only if `g * A = A' * φ(g)`
-for some `g ∈ GL_n(Γ(S × X, 𝒪))`. So the isomorphism classes of shtukas without legs whose bundles
-are free are the `φ`-conjugacy classes in `GL_n(Γ(S × X, 𝒪))`, and the shtuka with matrix `A` is
-trivial if and only if `A` is of the form `g⁻¹ * φ(g)`.
+for some `g ∈ GL_n(Γ(S × X, 𝒪))`. For this it suffices that the modifications are defined on large
+enough opens, such that restriction of vector bundles to them is faithful. So the isomorphism
+classes of shtukas without legs whose bundles are free are the `φ`-conjugacy classes in
+`GL_n(Γ(S × X, 𝒪))`, and the shtuka with matrix `A` is trivial if and only if `A` is of the form
+`g⁻¹ * φ(g)`.
 
 ## Main declarations
 
@@ -180,10 +181,11 @@ end
   (congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)).trans
     (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_inv_hom g)
 
-/-- **Shtukas without legs and `φ`-conjugacy.** If the modifications are defined everywhere, the
-shtukas with Frobenius matrices `A` and `A'` are isomorphic if and only if `g * A = A' * φ(g)` for
-some invertible matrix `g` of functions on `S × X`. -/
-theorem nonempty_ofMatrix_iso_iff (hU : ∀ j, legsCompl c x j = ⊤)
+/-- **Shtukas and `φ`-conjugacy.** If the modifications are defined on large enough opens, for
+instance if there are no legs, the shtukas with Frobenius matrices `A` and `A'` are isomorphic if
+and only if `g * A = A' * φ(g)` for some invertible matrix `g` of functions on `S × X`. -/
+theorem nonempty_ofMatrix_iso_iff
+    (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (legsCompl c x j).ι).Faithful)
     {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)} :
     Nonempty (ofMatrix ha c x A ≅ ofMatrix ha c x A') ↔
       ∃ g : GL (Fin n) Γ(pullback S.hom f, ⊤),
@@ -192,9 +194,8 @@ theorem nonempty_ofMatrix_iso_iff (hU : ∀ j, legsCompl c x j = ⊤)
   obtain ⟨g, hg⟩ := FixedRank.exists_freeMatrixHom_eq_hom ((forget _ _ _ _ ⋙
     ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso e)
   have h₀ : e.hom.hom.hom.app (Fin.last m) = e.hom.hom.hom.app 0 :=
-    ModificationChain.app_eq_app_of_const (E := FixedRank.free _ n) (F := FixedRank.free _ n)
-      (fun j ↦ have := FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (hU j)
-        inferInstance) e.hom.hom.hom _ _
+    ModificationChain.app_eq_app_of_const (E := FixedRank.free _ n) (F := FixedRank.free _ n) hU
+      e.hom.hom.hom _ _
   have h := frobeniusIso_hom_app_last e.hom
   rw [h₀] at h
   refine ⟨g, (frobenius_comm_iff (c := c) (x := x) g).mp ?_⟩
@@ -202,9 +203,11 @@ theorem nonempty_ofMatrix_iso_iff (hU : ∀ j, legsCompl c x j = ⊤)
   -- `bundleFunctor` sends a morphism of chains to its component, by definition.
   exact h
 
-/-- If the modifications are defined everywhere, the shtuka with Frobenius matrix `A` is trivial if
-and only if `g * A = φ(g)` for some invertible matrix `g` of functions on `S × X`. -/
-theorem nonempty_ofMatrix_iso_trivial_iff (hU : ∀ j, legsCompl c x j = ⊤)
+/-- If the modifications are defined on large enough opens, for instance if there are no legs, the
+shtuka with Frobenius matrix `A` is trivial if and only if `g * A = φ(g)` for some invertible matrix
+`g` of functions on `S × X`. -/
+theorem nonempty_ofMatrix_iso_trivial_iff
+    (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (legsCompl c x j).ι).Faithful)
     {A : GL (Fin n) Γ(pullback S.hom f, ⊤)} :
     Nonempty (ofMatrix ha c x A ≅ trivial ha c n x) ↔
       ∃ g : GL (Fin n) Γ(pullback S.hom f, ⊤), g * A = g.map (partialFrobeniusAppTop f S ha) := by

@@ -22,10 +22,9 @@ Frobenius `Frob × id_X` of `Spec R × X` corresponds to the endomorphism `c ⊗
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.partialFrobeniusAppTop`: the action of the partial Frobenius
-  `Frob_S × id_X` on `Γ(S × X, 𝒪)`, for a `k`-scheme `S`;
 * `AlgebraicGeometry.Scheme.partialFrobeniusAppTop_tensorGlobalSections`: the compatibility of
-  `tensorGlobalSections` with the partial Frobenius;
+  `tensorGlobalSections` with the partial Frobenius
+  `AlgebraicGeometry.Scheme.partialFrobeniusAppTop`;
 * `TauCeti.AlgebraicGeometry.frobeniusMul_eq_self_iff_inv_mul_eq`: the matrices `h` with
   `A * φ(h) = h` over `R' ⊗[k] Γ(X, 𝒪_X)`, in terms of functions on `Spec R' × X`.
 -/
@@ -39,15 +38,8 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} {p : ℕ} [Fact p.Prime] [CharP k p] {a : ℕ}
-
-/-- The endomorphism `φ` of `Γ(S × X, 𝒪)` given by pullback along the partial Frobenius
-`Frob_S × id_X`. -/
-noncomputable abbrev partialFrobeniusAppTop (f : X ⟶ Spec (.of k)) (S : Over (Spec (.of k)))
-    (ha : Nat.card k = p ^ a) : Γ(pullback S.hom f, ⊤) →+* Γ(pullback S.hom f, ⊤) :=
-  (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom
-
-variable [Fintype k] {f : X ⟶ Spec (.of k)} [Algebra k Γ(X, ⊤)]
+variable {k : Type u} [Field k] [Fintype k] {X : Scheme.{u}} {p : ℕ} [Fact p.Prime] [CharP k p]
+  {a : ℕ} {f : X ⟶ Spec (.of k)} [Algebra k Γ(X, ⊤)]
   (hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom)
   (R : Type u) [CommRing R] [Algebra k R] (ha : Nat.card k = p ^ a)
 

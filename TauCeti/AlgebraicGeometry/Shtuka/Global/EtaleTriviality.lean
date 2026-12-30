@@ -106,7 +106,9 @@ private theorem exists_finite_etale_mul_eq [IsFinite f]
     have hU (j : Fin 0) : legsCompl (PEmpty.elim : PEmpty.{1} → Fin 0)
         (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k K) ⟶ Over.mk f)) j = ⊤ :=
       legsCompl_eq_top _ isEmptyElim
-    obtain ⟨g, hg⟩ := (nonempty_ofMatrix_iso_trivial_iff hU).mp <| nonempty_iso_trivial hU <|
+    obtain ⟨g, hg⟩ := (nonempty_ofMatrix_iso_trivial_iff fun j ↦
+      have := FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (hU j)
+      inferInstance).mp <| nonempty_iso_trivial hU <|
       ofMatrix ha _ _ <| (mapEquiv _ (tensorGlobalSectionsEquiv rfl R) A₀).map
         (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R K))).appTop.hom
     obtain ⟨h, hh⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv rfl K)).surjective g⁻¹
