@@ -120,10 +120,7 @@ private theorem exists_eventuallyEq_norm_add_sum_smul_sq_comp
   -- `E`, so `μ y` is a linear form on `E`.
   let T₀ : Module.Dual ℝ E →ₗ[ℝ] V := T
   set T' : StrongDual ℝ E →L[ℝ] V := T₀.compCoeStrongDual
-  have hT' (y : M) : T' (m y) = T (μ y) := by
-    dsimp only [T', m]
-    rw [LinearMap.compCoeStrongDual_apply]
-    exact congrArg T₀ (LinearMap.coe_toContinuousLinearMap (μ y : E →ₗ[ℝ] ℝ))
+  have hT' (y : M) : T' (m y) = T (μ y) := T₀.compCoeStrongDual_apply (m y)
   obtain ⟨W, hW, s, w, Φ, R, -, hΦ, hR, hpΦ⟩ :=
     exists_eventuallyEq_norm_sq_comp_of_comp_eq_weightMomentMap (by simp) hg hgF hrange hvan T'
   have hfun : (fun y ↦ ‖T (μ y)‖ ^ 2) ∘ ψ.symm = fun v ↦ ‖T' ((m ∘ ψ.symm) v)‖ ^ 2 :=

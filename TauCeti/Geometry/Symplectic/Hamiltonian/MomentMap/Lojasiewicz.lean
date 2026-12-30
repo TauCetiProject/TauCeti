@@ -121,10 +121,8 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm
   -- `E`, so `μ y` is a linear form on `E`.
   let T₀ : Module.Dual ℝ E →ₗ[ℝ] V := T
   set T' : StrongDual ℝ E →L[ℝ] V := T₀.compCoeStrongDual
-  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ := by
-    dsimp only [T']
-    rw [LinearMap.compCoeStrongDual_apply]
-    exact congrArg (‖T₀ ·‖) (LinearMap.coe_toContinuousLinearMap (μ y : E →ₗ[ℝ] ℝ))
+  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ :=
+    congr_arg (‖·‖) (T₀.compCoeStrongDual_apply _)
   simp only [← hT']
   set fM : M → ℝ := fun y ↦ ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ ^ 2
   have hfM : ContMDiff I' 𝓘(ℝ) ∞ fM :=

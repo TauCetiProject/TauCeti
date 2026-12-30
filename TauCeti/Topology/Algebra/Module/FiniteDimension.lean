@@ -12,6 +12,8 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Topology.Algebra.Star
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+-- Supplies importers with the finiteness instances on spaces of linear and multilinear maps.
+public import Mathlib.LinearAlgebra.Multilinear.FiniteDimensional
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Topology.Algebra.Ring.Ideal
@@ -20,9 +22,11 @@ public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 -- Private: `Subspace.dual_finrank_eq` is used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Multilinear.Basis
 import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # Finite-dimensional topological vector spaces
@@ -76,11 +80,12 @@ are the same as continuous alternating maps: `AlternatingMap.toContinuousAlterna
 alternating companion of `LinearMap.toContinuousLinearMap`.
 
 Continuous multilinear and continuous alternating maps from finitely many finite modules into a
-Noetherian module over a commutative ring are Noetherian (hence finite) modules,
-`ContinuousMultilinearMap.instIsNoetherian` and `ContinuousAlternatingMap.instIsNoetherian`, the
-multilinear and alternating companions of Mathlib's `ContinuousLinearMap.instModuleFinite`. Over a
-field this says that spaces of continuous multilinear maps between finite-dimensional spaces are
-finite-dimensional.
+Noetherian module over a commutative ring form Noetherian modules
+(`ContinuousMultilinearMap.instIsNoetherian`, `ContinuousAlternatingMap.instIsNoetherian`), hence
+finite ones (`ContinuousMultilinearMap.instModuleFinite`,
+`ContinuousAlternatingMap.instModuleFinite`, the multilinear and alternating companions of Mathlib's
+`ContinuousLinearMap.instModuleFinite`). Over a field this says that spaces of continuous
+multilinear maps between finite-dimensional spaces are finite-dimensional.
 
 In the same setting every seminorm on a finite-dimensional Hausdorff topological vector space is
 continuous: `Seminorm.continuous_of_finiteDimensional`. This is how a norm defined by algebra,
@@ -451,24 +456,8 @@ variable {R S E F : Type*} [Semiring R] [Ring S]
 second ring `S`, acting continuously and commuting with `R`, form a Noetherian (hence finite)
 `S`-module. For instance real-linear maps into a finite-dimensional complex space form a
 finite-dimensional complex space. The two scalar rings need not be related. -/
-theorem isNoetherian_of_smulCommClass : IsNoetherian S (E →L[R] F) := by
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R E
-  let Φ : (E →L[R] F) →ₗ[S] (Fin n → F) :=
-    { toFun L i := L (f (Pi.single i 1))
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  refine isNoetherian_of_injective Φ fun L₁ L₂ hL ↦ ContinuousLinearMap.ext fun x ↦ ?_
-  obtain ⟨c, rfl⟩ := hf x
-  have hfx : f c = ∑ i, c i • f (Pi.single i 1) := by
-    simp_rw [← map_smul]
-    rw [← map_sum]
-    congr 1
-    ext j
-    simp [Pi.single_apply]
-  rw [hfx, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [map_smul, map_smul]
-    exact congrArg (c i • ·) (congrFun hL i)
+theorem isNoetherian_of_smulCommClass : IsNoetherian S (E →L[R] F) :=
+  isNoetherian_of_injective (coeLM S : (E →L[R] F) →ₗ[S] E →ₗ[R] F) coe_injective
 
 end ContinuousLinearMap
 
@@ -561,26 +550,20 @@ variable {R ι N : Type*} {M : ι → Type*} [CommRing R] [Finite ι]
 /-- The space of continuous multilinear maps from finitely many finite modules into a Noetherian
 module over a commutative ring is a Noetherian (hence finite) module. -/
 instance instIsNoetherian : IsNoetherian R (ContinuousMultilinearMap R M N) := by
-  classical
-  have := Fintype.ofFinite ι
   choose k f hf using fun i ↦ Module.Finite.exists_fin' R (M i)
+  -- A multilinear map is determined by its values on the images of the standard basis vectors.
   let Φ : ContinuousMultilinearMap R M N →ₗ[R] ((∀ i, Fin (k i)) → N) :=
-    { toFun T j := T fun i ↦ f i (Pi.single (j i) 1)
+    { toFun T j := T fun i ↦ f i (Pi.basisFun R (Fin (k i)) (j i))
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
-  refine isNoetherian_of_injective Φ fun T₁ T₂ hT ↦ ContinuousMultilinearMap.ext fun v ↦ ?_
-  choose c hc using fun i ↦ hf i (v i)
-  have hv : v = fun i ↦ ∑ a : Fin (k i), c i a • f i (Pi.single a 1) := funext fun i ↦ by
-    rw [← hc i]
-    simp_rw [← map_smul]
-    rw [← _root_.map_sum]
-    congr 1
-    ext a
-    simp [Pi.single_apply]
-  rw [hv, map_sum_finset, map_sum_finset]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_smul_univ, map_smul_univ]
-  exact congrArg ((∏ i, c i (j i)) • ·) (congrFun hT j)
+  exact isNoetherian_of_injective Φ fun T₁ T₂ hT ↦ toMultilinearMap_injective <|
+    MultilinearMap.compLinearMap_injective f hf <|
+      Module.Basis.ext_multilinear (fun i ↦ Pi.basisFun R (Fin (k i))) (congrFun hT)
+
+/-- The finite-module form of `ContinuousMultilinearMap.instIsNoetherian`, as a direct instance so
+that searches for `Module.Finite` stay short. -/
+instance instModuleFinite : Module.Finite R (ContinuousMultilinearMap R M N) :=
+  inferInstance
 
 end ContinuousMultilinearMap
 
@@ -596,6 +579,11 @@ commutative ring is a Noetherian (hence finite) module. -/
 instance instIsNoetherian : IsNoetherian R (M [⋀^ι]→L[R] N) :=
   isNoetherian_of_injective (toContinuousMultilinearMapLinear (R := R))
     toContinuousMultilinearMap_injective
+
+/-- The finite-module form of `ContinuousAlternatingMap.instIsNoetherian`, as a direct instance so
+that searches for `Module.Finite` stay short. -/
+instance instModuleFinite : Module.Finite R (M [⋀^ι]→L[R] N) :=
+  inferInstance
 
 end ContinuousAlternatingMap
 
@@ -960,18 +948,11 @@ theorem Ideal.quotientMapₐ_bijective_of_denseRange {K A B : Type*} [Nontrivial
     [ContinuousAdd B] [ContinuousSMul K B] {f : A →ₐ[K] B} (hf : DenseRange f) (J : Ideal B)
     [T2Space (B ⧸ J)] [Module.Finite K (A ⧸ J.comap (f : A →+* B))] :
     Function.Bijective (Ideal.quotientMapₐ J f le_rfl) := by
-  have : ContinuousNeg B := ⟨by
-    have hneg : (Neg.neg : B → B) = fun b : B ↦ (-1 : K) • b :=
-      funext fun b ↦ (neg_one_smul K b).symm
-    rw [hneg]
-    exact continuous_const.smul continuous_id⟩
+  have : ContinuousNeg B := .of_continuousConstSMul K B
   have : IsTopologicalAddGroup B := {}
   have : IsTopologicalAddGroup (B ⧸ J) := QuotientAddGroup.instIsTopologicalAddGroup _
-  have hq : IsOpenQuotientMap (Ideal.Quotient.mk J) :=
-    QuotientAddGroup.isOpenQuotientMap_mk
-  have : ContinuousSMul K (B ⧸ J) := ⟨by
-    rw [← (IsOpenQuotientMap.id.prodMap hq).continuous_comp_iff]
-    exact continuous_quot_mk.comp continuous_smul⟩
+  have : ContinuousSMul K (B ⧸ J) :=
+    inferInstanceAs (ContinuousSMul K (B ⧸ J.restrictScalars K))
   -- The range contains the dense image of `A` in `B ⧸ J`.
   refine ⟨Ideal.quotientMap_injective, LinearMap.surjective_of_denseRange
     (f := (Ideal.quotientMapₐ J f le_rfl).toLinearMap) (Dense.mono ?_
