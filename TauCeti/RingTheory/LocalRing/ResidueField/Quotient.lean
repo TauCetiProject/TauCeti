@@ -16,6 +16,7 @@ import Mathlib.Algebra.Ring.Aut
 import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Perfect
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The quotient by a maximal ideal of a local ring
@@ -128,8 +129,7 @@ then the maximal ideal vanishes in every subalgebra of `A`. -/
 theorem maximalIdeal_le_ker_algebraMap_subalgebra {A : Type*} [Semiring A] [Algebra R A] {π : R}
     (hπ : maximalIdeal R ≤ Ideal.span {π}) (h : algebraMap R A π = 0) (S : Subalgebra R A) :
     maximalIdeal R ≤ RingHom.ker (algebraMap R S) :=
-  hπ.trans <| (Ideal.span_singleton_le_iff_mem _).2 <| RingHom.mem_ker.2 <| Subtype.ext <| by
-    rw [Subalgebra.coe_algebraMap, h, ZeroMemClass.coe_zero]
+  S.ker_algebraMap ▸ hπ.trans ((Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 h))
 
 /-- The cast cardinality of the residue field lies in the maximal ideal. When the residue field
 is infinite, `Nat.card` is zero. -/

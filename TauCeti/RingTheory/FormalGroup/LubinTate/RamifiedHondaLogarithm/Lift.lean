@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Ba
 
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Norm
 import TauCeti.RingTheory.Subring.Basic
 import TauCeti.Topology.Algebra.Ring.Ideal
@@ -87,14 +86,6 @@ variable [CompleteSpace B] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
   (hpow : IsPowMul (‖·‖ : B → ℝ)) (hcont : ∀ᶠ a in 𝓝 (0 : S), ‖τ a‖ ≤ c)
 
-omit [IsUltrametricDist B] [CompleteSpace B] [IsUniformAddGroup S] [CompleteSpace S] [T2Space S]
-  [IsTopologicalRing S] [IsLinearTopology S S] in
-include hc hpow hcont in
-/-- The map `τ` sends topologically nilpotent elements into the open unit ball. -/
-private theorem norm_lift_lt_one {a : S} (ha : IsTopologicallyNilpotent a) : ‖τ a‖ < 1 :=
-  (hpow.comp (IsPowMul.ofHom τ)).apply_lt_one_of_isTopologicallyNilpotent
-    (hcont.mono fun _ h ↦ h.trans_lt hc.2) ha
-
 section UnitBall
 
 variable [NormOneClass B] [Algebra O (Subring.unitClosedBall B)]
@@ -112,7 +103,8 @@ private def liftPoint (x : F.TopNilpotentPoint S) : F.TopNilpotentPoint B° wher
   hasEval := by
     refine (IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff (φ := B°.subtype)).1 ?_
     exact (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hpow).2
-      (norm_lift_lt_one hc hpow hcont x.hasEval)
+      (norm_map_lt_one_of_isTopologicallyNilpotent hpow
+        (hcont.mono fun _ h ↦ h.trans_lt hc.2) x.hasEval)
 
 omit [Algebra O B] [Algebra O S] [CompleteSpace B] [IsUniformAddGroup S] [CompleteSpace S]
   [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S] [Algebra O (Subring.unitClosedBall B)]

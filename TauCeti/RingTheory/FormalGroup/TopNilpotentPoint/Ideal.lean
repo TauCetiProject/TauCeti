@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
-import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
 import TauCeti.RingTheory.PowerSeries.Evaluation
 
@@ -92,17 +91,11 @@ theorem range_val_idealPointSubgroup (F : FormalGroup R) (I : Ideal A) :
 coordinates congruent modulo `I`. The ideal need not be closed. -/
 theorem val_sub_val_mem_of_sub_mem_idealPointSubgroup (F : FormalGroup R) {I : Ideal A}
     {x y : F.TopNilpotentPoint A} (h : x - y ∈ F.idealPointSubgroup I) : x.val - y.val ∈ I := by
-  let _ : UniformSpace R := ⊥
-  -- Since `F(X, Y) = Y + X G(X, Y)`, the coordinate of `x = (x - y) + y` is that of `y` up to a
-  -- multiple of the coordinate of `x - y`.
-  obtain ⟨G, -, hG⟩ := F.exists_eq_X_one_add_X_zero_mul
-  have hxy := MvPowerSeries.hasEval_finTwo (x - y).hasEval y.hasEval
-  have hx : x.val = y.val + (x - y).val *
-      MvPowerSeries.eval₂ (algebraMap R A) ![(x - y).val, y.val] G := by
-    conv_lhs => rw [← sub_add_cancel x y, TopNilpotentPoint.val_add_eq_eval₂, hG]
-    rw [← MvPowerSeries.coe_eval₂Hom continuous_of_discreteTopology hxy, map_add, map_mul]
-    simp [MvPowerSeries.coe_eval₂Hom]
-  rw [hx, add_sub_cancel_left]
+  -- As `x = (x - y) + y`, the coordinates of `x` and `y` differ by a multiple of that of `x - y`.
+  obtain ⟨c, hc⟩ := TopNilpotentPoint.exists_val_add_eq F (x - y) y
+  rw [sub_add_cancel] at hc
+  have hx : x.val - y.val = (x - y).val * (1 + y.val * c) := by linear_combination hc
+  rw [hx]
   exact I.mul_mem_right _ ((F.mem_idealPointSubgroup I _).1 h)
 
 end FormalGroup

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Group.Basic
-import TauCeti.NumberTheory.Height.TateLimit
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Vanishing criteria for elements scaling the norm

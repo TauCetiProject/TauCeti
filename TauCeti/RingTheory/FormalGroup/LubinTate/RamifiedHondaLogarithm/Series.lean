@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
-import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 import TauCeti.RingTheory.PowerSeries.AdicSum
 import TauCeti.RingTheory.PowerSeries.Order
@@ -125,11 +124,8 @@ theorem unique (hreg : π ∈ nonZeroDivisors O) (hm : 1 < m) (hg : HasRamifiedH
       simp only [← mul_sub, Nat.sub_zero, pow_zero, pow_one, ← map_pow] at h
       refine (X_pow_dvd_C_mul_iff (pow_mem hreg n).1).1 ((dvd_add_right ?_).1 h)
       refine Finset.dvd_sum fun k _ ↦ Dvd.dvd.mul_left ?_ _
-      rw [X_pow_dvd_iff_le_order, order_eq_order] at ih ⊢
-      exact (add_le_add_left ih 1).trans
-        (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow
-          (hg.constantCoeff_eq_zero (by omega)) (hg'.constantCoeff_eq_zero (by omega))
-          (hm.trans_le (Nat.le_self_pow k.succ_ne_zero m)))
+      exact X_pow_succ_dvd_pow_sub_pow (hg.constantCoeff_eq_zero (by omega))
+        (hg'.constantCoeff_eq_zero (by omega)) (hm.trans_le (Nat.le_self_pow k.succ_ne_zero m)) ih
   exact eq_of_forall_X_pow_dvd_sub fun n ↦ hdvd (n + 1)
 
 end HasRamifiedHondaLog
@@ -186,12 +182,9 @@ private theorem exists_X_add_adicSeriesSum_eq (hq : 1 < q) (hreg : π ∈ nonZer
         have hsub : X ^ n ∣ X ^ q + C π * b.val () - (X ^ q + C π * a.val ()) := by
           rw [add_sub_add_left_eq_sub, ← mul_sub]
           exact (dvd_sub_comm.1 h').mul_left _
-        rw [X_pow_dvd_iff_le_order, order_eq_order] at hsub ⊢
-        exact (add_le_add_left hsub 1).trans
-          (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow
-            (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (b.prop ())))
-            (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (a.prop ())))
-            (hq.trans_le (Nat.le_self_pow k.succ_ne_zero q)))
+        exact X_pow_succ_dvd_pow_sub_pow (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (b.prop ())))
+          (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (a.prop ())))
+          (hq.trans_le (Nat.le_self_pow k.succ_ne_zero q)) hsub
       have : X ^ (n + 1) ∣
           X + adicSeriesSum (d (a.val ())) - (X + adicSeriesSum (d (b.val ()))) := by
         refine X_pow_dvd_iff.2 fun m hm ↦ ?_
