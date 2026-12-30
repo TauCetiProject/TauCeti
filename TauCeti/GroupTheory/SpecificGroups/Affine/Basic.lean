@@ -171,11 +171,9 @@ theorem AffineGroup.map_inr {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (a :
 
 /-- The homomorphism of affine groups induced by an injective ring homomorphism is injective. -/
 theorem AffineGroup.map_injective {F E : Type*} [Ring F] [Ring E] {f : F →+* E}
-    (hf : Function.Injective f) : Function.Injective (AffineGroup.map f) := by
-  intro g h hgh
-  ext
-  · exact hf (by simpa using congrArg (fun k : AffineGroup E ↦ k.left.toAdd) hgh)
-  · exact hf (by simpa using congrArg (fun k : AffineGroup E ↦ (k.right : E)) hgh)
+    (hf : Function.Injective f) : Function.Injective (AffineGroup.map f) :=
+  -- By definition, `AffineGroup.map f` is a map of semidirect products.
+  SemidirectProduct.map_injective hf (Units.map_injective hf)
 
 /-- A ring homomorphism intertwines the affine actions: `map f g • f x = f (g • x)`. -/
 theorem AffineGroup.map_smul {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (g : AffineGroup F)

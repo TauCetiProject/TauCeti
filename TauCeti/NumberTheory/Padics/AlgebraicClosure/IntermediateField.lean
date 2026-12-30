@@ -11,11 +11,11 @@ public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RealAddValuation
 
-import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.Analysis.Normed.Field.Dense
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
+import TauCeti.Topology.Algebra.IntermediateField
 
 /-!
 # Intermediate fields of `PadicAlgCl p` and their norms
@@ -131,29 +131,17 @@ theorem countable_setOf_finiteDimensional (p : ℕ) [Fact p.Prime] :
 countably many intermediate fields of `PadicAlgCl p / K` that are finite over `K`. -/
 theorem countable_setOf_finiteDimensional_of_isScalarTower (p : ℕ) [Fact p.Prime] (K : Type*)
     [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] :
-    {E : IntermediateField K (PadicAlgCl p) | FiniteDimensional K E}.Countable := by
-  refine ((countable_setOf_finiteDimensional p).image
-    fun E ↦ IntermediateField.adjoin K (E : Set (PadicAlgCl p))).mono
-      fun E (hE : FiniteDimensional K E) ↦ ?_
-  -- Finitely many generators of `E` over `K` generate a finite extension of `ℚ_[p]`.
-  have hfin : Algebra.EssFiniteType K E := inferInstance
-  obtain ⟨S, rfl⟩ := IntermediateField.essFiniteType_iff.1 hfin
-  exact ⟨IntermediateField.adjoin ℚ_[p] S, inferInstanceAs (FiniteDimensional _ _),
-    IntermediateField.adjoin_adjoin_right ..⟩
+    {E : IntermediateField K (PadicAlgCl p) | FiniteDimensional K E}.Countable :=
+  IntermediateField.countable_setOf_finiteDimensional_of_isScalarTower
+    (countable_setOf_finiteDimensional p)
 
 end TauCeti.PadicAlgCl
 
-/-- Every intermediate field of `PadicAlgCl p` over an extension of `ℚ_[p]` is closed, since it is
-the fixed field of a group of continuous automorphisms. -/
+/-- Every intermediate field of `PadicAlgCl p` over an extension of `ℚ_[p]` is closed, since
+the automorphisms of `PadicAlgCl p` over `ℚ_[p]` are continuous. -/
 theorem IntermediateField.isClosed_padicAlgCl {p : ℕ} [Fact p.Prime] {K : Type*} [Field K]
     [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
     (E : IntermediateField K (PadicAlgCl p)) :
     IsClosed (E : Set (PadicAlgCl p)) := by
-  have h : (E : Set (PadicAlgCl p)) =
-      ⋂ g : (E.restrictScalars ℚ_[p]).fixingSubgroup, {x | g.val x = x} := by
-    rw [← IntermediateField.coe_restrictScalars ℚ_[p] (E := E)]
-    conv_lhs => rw [← InfiniteGalois.fixedField_fixingSubgroup (E.restrictScalars ℚ_[p])]
-    ext x
-    simp [IntermediateField.mem_fixedField_iff]
-  rw [h]
-  exact isClosed_iInter fun g ↦ isClosed_eq g.val.continuous_padicAlgCl continuous_id
+  rw [← IntermediateField.coe_restrictScalars ℚ_[p] (E := E)]
+  exact isClosed_of_forall_continuous AlgEquiv.continuous_padicAlgCl _
