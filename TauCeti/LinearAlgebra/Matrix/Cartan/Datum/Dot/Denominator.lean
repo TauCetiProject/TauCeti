@@ -23,7 +23,10 @@ which is the denominator identity.
 
 ## Main results
 
-* `TauCeti.CartanDatum.IsDominant.finite_setOf_apply_dotAction_sub_ne_zero`: finiteness.
+* `TauCeti.CartanDatum.IsDominant.finite_setOf_exists_degreeWeight_eq_dotAction_sub`: for `λ`
+  dominant, only finitely many `w ∘ λ` lie in `ν + Q⁺`.
+* `TauCeti.CartanDatum.IsDominant.finite_setOf_apply_dotAction_sub_ne_zero`: the alternating sums
+  are finite.
 * `TauCeti.CartanDatum.eq_of_finsum_dotAction_eq`: two functions supported on `Q⁺` with the same
   alternating sums are equal.
 
@@ -39,16 +42,21 @@ namespace TauCeti.CartanDatum
 variable {ι X Y M : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
   {D : CartanDatum ι X Y}
 
+/-- For `λ` dominant and any weight `ν`, only finitely many `w ∘ λ` lie in `ν + Q⁺`. -/
+theorem IsDominant.finite_setOf_exists_degreeWeight_eq_dotAction_sub {lam : X}
+    (hlam : D.IsDominant lam) (ν : X) :
+    {w : D.weylGroup | ∃ γ : ι →₀ ℕ, D.degreeWeight γ = D.dotAction w lam - ν}.Finite := by
+  refine ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam ν).preimage
+    hlam.dotAction_left_injective.injOn).subset fun w ⟨δ, hδ⟩ => ⟨?_, δ, ?_⟩
+  · obtain ⟨γ, -, hγ⟩ := hlam.exists_dotAction_add_eq w
+    exact ⟨γ, D.degreeWeight_def γ ▸ hγ⟩
+  · exact D.degreeWeight_def δ ▸ hδ
+
 /-- For `λ` dominant and `p` supported on `Q⁺`, only finitely many `p(w ∘ λ - ν)` are nonzero. -/
 theorem IsDominant.finite_setOf_apply_dotAction_sub_ne_zero [Zero M] {p : X → M} {lam : X}
     (hlam : D.IsDominant lam) (hp : ∀ ξ, p ξ ≠ 0 → ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ) (ν : X) :
-    {w : D.weylGroup | p (D.dotAction w lam - ν) ≠ 0}.Finite := by
-  refine ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam ν).preimage
-    hlam.dotAction_left_injective.injOn).subset fun w hw => ⟨?_, ?_⟩
-  · obtain ⟨γ, -, hγ⟩ := hlam.exists_dotAction_add_eq w
-    exact ⟨γ, D.degreeWeight_def γ ▸ hγ⟩
-  · obtain ⟨δ, hδ⟩ := hp _ hw
-    exact ⟨δ, D.degreeWeight_def δ ▸ hδ⟩
+    {w : D.weylGroup | p (D.dotAction w lam - ν) ≠ 0}.Finite :=
+  (hlam.finite_setOf_exists_degreeWeight_eq_dotAction_sub ν).subset fun _ hw => hp _ hw
 
 /-- **A function supported on `Q⁺` is determined by its alternating sums**
 `∑_w (-1)^ℓ(w) p(w ∘ 0 + ξ)`, by induction on the height of `ξ`. -/

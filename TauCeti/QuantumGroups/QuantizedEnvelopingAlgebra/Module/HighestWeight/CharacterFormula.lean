@@ -79,13 +79,10 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 theorem finite_setOf_weightSpace_vermaModule_dotAction_ne_bot (hq : IsGenericQuantumParameter q)
     (hlam : D.IsDominant lam) (nu : X) :
     {w : D.weylGroup | weightSpace D q (VermaModule D q (D.dotAction w lam)) nu ≠ ⊥}.Finite := by
-  refine ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam nu).preimage
-    hlam.dotAction_left_injective.injOn).subset fun w hw => ⟨?_, ?_⟩
-  · obtain ⟨γ, -, hγ⟩ := hlam.exists_dotAction_add_eq w
-    exact ⟨γ, D.degreeWeight_def γ ▸ hγ⟩
-  · obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
-      e_smul_vermaVector span_vermaVector hw
-    exact ⟨δ, D.degreeWeight_def δ ▸ eq_sub_of_add_eq' hδ⟩
+  refine (hlam.finite_setOf_exists_degreeWeight_eq_dotAction_sub nu).subset fun w hw => ?_
+  obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
+    e_smul_vermaVector span_vermaVector hw
+  exact ⟨δ, eq_sub_of_add_eq' hδ⟩
 
 variable [Finite ι]
 
@@ -139,7 +136,9 @@ theorem finrank_weightSpace_irreducibleIntegrable_eq_finsum_weylGroup
     span_highestVector nu
 
 /-- **The denominator identity** for generic `q`: with `P ξ = dim M(0)_(-ξ)`, which is `dim f_ξ` for
-`ξ ∈ Q⁺`, the sum `∑_w (-1)^ℓ(w) P (w ∘ 0 + ξ)` is `1` for `ξ = 0` and `0` otherwise. -/
+`ξ ∈ Q⁺`, the sum `∑_w (-1)^ℓ(w) P (w ∘ 0 + ξ)` is `1` for `ξ = 0` and `0` otherwise. Only finitely
+many of its terms are nonzero, by `CartanDatum.IsDominant.finite_setOf_apply_dotAction_sub_ne_zero`.
+-/
 theorem finsum_weylGroup_vermaMultiplicity [DecidableEq X] (hq : IsGenericQuantumParameter q)
     (ξ : X) :
     ∑ᶠ w : D.weylGroup, (-1) ^ D.weylCoxeterSystem.length w *
@@ -150,14 +149,6 @@ theorem finsum_weylGroup_vermaMultiplicity [DecidableEq X] (hq : IsGenericQuantu
   rw [← h, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
 /-! ### Independence of the field and of the parameter -/
-
-omit [Finite ι] in
-/-- Only finitely many terms of the denominator identity `finsum_weylGroup_vermaMultiplicity` are
-nonzero. -/
-theorem finite_setOf_vermaMultiplicity_dotAction_ne_zero (hq : IsGenericQuantumParameter q)
-    (ξ : X) : {w : D.weylGroup | vermaMultiplicity D q (D.dotAction w 0 + ξ) ≠ 0}.Finite := by
-  simpa only [sub_neg_eq_add] using D.isDominant_zero.finite_setOf_apply_dotAction_sub_ne_zero
-    (fun _ => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq) (-ξ)
 
 variable {K' : Type*} [Field K'] {q' : K'}
 

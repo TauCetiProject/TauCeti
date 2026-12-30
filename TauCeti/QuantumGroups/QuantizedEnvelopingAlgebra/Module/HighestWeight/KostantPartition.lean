@@ -11,7 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma.Symm
 
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Denominator
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.DotAction
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.FundamentalDomain
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.KostantPartition
 import TauCeti.LinearAlgebra.RootSystem.KostantPartition.WeylCharacter
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.CharacterFormula
 
@@ -55,16 +55,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCommGroup Y] [Field K]
   {D : CartanDatum ι X Y} {q : K}
 
-/-- The Kostant partition function is supported on the sums of simple roots. -/
-private theorem exists_degreeWeight_eq_of_kostantPartition_ne_zero (hD : D.IsFiniteType) {ξ : X}
-    (h : kostantPartition hD.toRootPairing hD.base ξ ≠ 0) :
-    ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ := by
-  obtain ⟨c, hc⟩ := (kostantPartition_pos_iff _ _ _).mp (Nat.pos_of_ne_zero h)
-  rw [← D.mem_closure_range_root_iff, hD.closure_range_root_eq_posRootCone,
-    ← ((isKostantPartition_iff _ _ _ _).mp hc).2]
-  exact sum_mem fun i hi => nsmul_mem
-    ((mem_posRoots_iff_root_mem_posRootCone ..).mp ((mem_posRootsFinset ..).mp hi)) _
-
 /-- **The multiplicities `dim M(0)_(-ξ)` are the values of the Kostant partition function**, for a
 datum of finite type and `q` generic. -/
 theorem vermaMultiplicity_eq_kostantPartition (hD : D.IsFiniteType)
@@ -77,7 +67,7 @@ theorem vermaMultiplicity_eq_kostantPartition (hD : D.IsFiniteType)
   have h := D.eq_of_finsum_dotAction_eq (p := fun ξ => (vermaMultiplicity D q ξ : ℤ))
     (p' := fun ξ => (kostantPartition hD.toRootPairing hD.base ξ : ℤ))
     (fun ξ h => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq (Nat.cast_ne_zero.mp h))
-    (fun ξ h => exists_degreeWeight_eq_of_kostantPartition_ne_zero hD (Nat.cast_ne_zero.mp h))
+    (fun _ h => hD.kostantPartition_ne_zero_iff_exists_degreeWeight_eq.mp (Nat.cast_ne_zero.mp h))
     fun ξ => by
       have hk := hD.finsum_neg_one_pow_length_smul_dotAction
         (fun η => (kostantPartition hD.toRootPairing hD.base (η + ξ) : ℤ)) 0
