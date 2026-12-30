@@ -281,7 +281,8 @@ theorem eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator
       (p := 3) (by norm_num)
       (.of_forall fun k ↦ ((hs (hp k) (hw k)).sub (hs hp₀ hv)).of_le one_le_two)
       (hsob ((3 : ℝ≥0) : ℝ≥0∞) ENNReal.coe_ne_top).2.2
-  rw [floerPairOfPantsExtendedOperator_def] at hinj hclosed
+  rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_def]
+    at hinj hclosed
   refine ω.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
     isWeight_cylindricalWeight
     (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal ENNReal.ofNat_ne_top) (hs hp₀ hv)

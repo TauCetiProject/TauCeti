@@ -140,9 +140,10 @@ theorem eventually_eq_of_mem_floerPlanes_of_injective
     (hKs.contDiffOn.comp_prodMap_snd univ) (hKt.contDiffOn.comp_prodMap_snd univ)
     (hJ.contDiffOn.comp_prodMap_snd univ) (mem_univ ()) hv ?_ ?_
     (fun _ ↦ mem_univ _) tendsto_const_nhds hw hwv hdwv).mono fun _ h ↦ h.2
-  · rw [floerPlaneExtendedOperator_def]
+  · rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_def]
     exact ω.injective_coprod_floerParameterOperator_const _ _ _ v () hinj
-  · rw [floerPlaneExtendedOperator_def, range_coprod_floerParameterOperator_const]
+  · rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_def,
+      range_coprod_floerParameterOperator_const]
     exact hclosed
 
 /-! ### Finiteness -/

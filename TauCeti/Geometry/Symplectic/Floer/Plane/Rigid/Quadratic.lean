@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic
 
 /-!
 # The quadratic estimate for Floer planes
@@ -23,25 +22,25 @@ which far out on the end depend only on `t` and `x`. Let `v` be a solution of th
 `D_v` its linearized operator. This file proves that there are `δ > 0` and `A` such that for every
 other solution `w` in `B`, of any energy and with any action at the end, and `ξ = w - v`,
 
-`‖D_v ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` at every `z` with `‖ξ(z)‖ ≤ δ`
+`‖D_v ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` at every `z` on the end with `‖ξ(z)‖ ≤ δ`
 
-(`TauCeti.SymplecticForm.exists_pos_forall_mem_floerPlanes_norm_floerLinearization_le`). It is the
-hypothesis under which regular rigid solutions are isolated in `W^{1,2}`
-(`TauCeti.SymplecticForm.eventually_eqOn_of_injective_floerConformalSobolevOperator`).
+(`TauCeti.SymplecticForm.exists_pos_forall_exp_lt_norm_norm_floerLinearization_le`). With the
+linearized equation on a disc, it gives
+(`TauCeti.SymplecticForm.forall_pos_eventually_norm_floerLinearization_add_floerParameterDeriv_le`)
+the hypothesis under which regular rigid solutions are isolated in `W^{1,2}`
+(`TauCeti.SymplecticForm.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`).
 
-The constants are uniform over the plane. On a disc this is the quadratic estimate on compact sets.
-On the end, the maps read in the end lift solve the Floer equation of data that do not depend on
-`s`, so the estimate there only involves the compact set `[0, 1] × B` of pairs `(t, x)`; and the end
-lift is conformal, with scale comparable to `ρ^(-1/2)`, so the estimate is the one above when it is
-read on the plane. On the end `w` may solve the equation for other data than `v`, as long as they
-have the same end. No bound on `J` or `K` outside `B` is needed.
+The constants are uniform along the end. There the maps read in the end lift solve the Floer
+equation of data that do not depend on `s`, so the estimate only involves the compact set
+`[0, 1] × B` of pairs `(t, x)`; and the end lift is conformal, with scale comparable to
+`ρ^(-1/2)`, so the estimate is the one above when it is read on the plane. On the end `w` may solve
+the equation for other data than `v`, as long as they have the same end. No bound on `J` or `K`
+outside `B` is needed.
 
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_pos_forall_exp_lt_norm_norm_floerLinearization_le`: the quadratic
   estimate on the end, for solutions `w` of data with the same end.
-* `TauCeti.SymplecticForm.exists_pos_forall_mem_floerPlanes_norm_floerLinearization_le`: the
-  quadratic estimate.
 
 ## References
 
@@ -203,50 +202,5 @@ theorem exists_pos_forall_exp_lt_norm_norm_floerLinearization_le {Q : Type*}
   obtain ⟨ζ, hζ, hζt, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
   rw [endSign_positive, one_mul] at hζ
   exact h c E' b w hw ζ hζ.le (Ico_subset_Icc_self hζt) hξ
-
-/-- **The quadratic estimate for Floer planes.** Let `K` be equal to `H(t) dt` beyond the height
-`T₀` of the end, for a `1`-periodic Hamiltonian `H`, let the perturbation be `C³` and `J(z, x)` be
-`C²`, and suppose that beyond `T₀` the structures `J(z, x)` read in the end lift are `J_e(t, x)`.
-Let `v` be a Floer plane in the compact set `B` whose derivative is bounded by `C` in the
-cylindrical metric.
-
-Then there are `δ > 0` and `A` such that for every Floer plane `w` in `B`, of any energy and with
-any action at the end, and every `z` with `‖ξ(z)‖ ≤ δ`, where `ξ = w - v`, one has
-`‖D_v ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖`. -/
-theorem exists_pos_forall_mem_floerPlanes_norm_floerLinearization_le
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
-      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
-    (hH : Periodic H 1) (hB : IsCompact B)
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hKs : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    {E a : ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPlanes K J H B E a) {C : ℝ}
-    (hC : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z‖ ≤ C) :
-    ∃ δ > 0, ∃ A, ∀ E' b, ∀ w ∈ ω.floerPlanes K J H B E' b, ∀ z, ‖(w - v) z‖ ≤ δ →
-      ‖ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v (w - v) z‖ ≤
-          A * ‖(w - v) z‖ * ‖jet cylindricalWeight (w - v) z‖ := by
-  have hF {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPlanes K J H B E a) (z : ℝ × ℝ) :=
-    (ω.floerOperator_eq_zero_iff J _ _ f z).2 (isComplexLinearMap_of_mem_floerPlanes hf z)
-  -- On a disc this is the quadratic estimate on compact sets, and beyond it that on the end.
-  obtain ⟨δ₀, hδ₀, A₀, -, h₀⟩ := exists_pos_forall_mem_norm_floerLinearization_le_mul_norm_jet
-    isWeight_cylindricalWeight
-    (isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * Real.pi * max T₀ 2)))
-    (subset_univ _) hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn
-    (contDiff_one_of_mem_floerPlanes hv).contDiffOn fun z _ ↦ hF hv z
-  obtain ⟨δ₁, hδ₁, A₁, h₁⟩ := exists_pos_forall_exp_lt_norm_norm_floerLinearization_le
-    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (c₀ := ()) (fun _ ↦ hKH) hH hB (fun _ ↦ hJeq) hKs hKt
-    hJ hv hC
-  refine ⟨min δ₀ δ₁, lt_min hδ₀ hδ₁, max A₀ A₁, fun E' b w hw z hξ ↦ ?_⟩
-  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * Real.pi * max T₀ 2)) with hz | hz
-  · refine (h₀ w (contDiff_one_of_mem_floerPlanes hw).contDiffOn (fun z _ ↦ hF hw z) z hz
-      (hξ.trans (min_le_left _ _))).trans ?_
-    gcongr
-    exact le_max_left _ _
-  · refine (h₁ () E' b w hw z hz (hξ.trans (min_le_right _ _))).trans ?_
-    gcongr
-    exact le_max_right _ _
 
 end TauCeti.SymplecticForm

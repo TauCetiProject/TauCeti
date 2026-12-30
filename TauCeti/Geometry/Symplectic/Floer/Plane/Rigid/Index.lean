@@ -145,7 +145,7 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
     (hJ.contDiffOn.comp_prodMap_snd univ)
     (fun _ _ ↦ hJc) isCompact_univ subset_rfl
     (fun _ _ b u hu ↦ by
-      rw [floerPlaneExtendedOperator_const]
+      rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
       exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
     (by rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, add_zero, hindex])).image
       Prod.snd).subset ?_
@@ -255,7 +255,7 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
       Complex.I).contDiffOn.comp_prodMap_snd univ)
     (hJ.contDiffOn.comp_prodMap_snd univ) (fun _ _ ↦ hJc) isCompact_univ subset_rfl
     (fun _ _ b u hu ↦ by
-      rw [floerPlaneExtendedOperator_const]
+      rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
       exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
     (by rw [hindex, Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero,
       add_zero])).image Prod.snd).subset ?_

@@ -28,7 +28,8 @@ actions at the ends, and `ξ = w - v`,
 
 (`TauCeti.SymplecticForm.exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le`). It is
 the hypothesis under which regular rigid solutions are isolated in `W^{1,2}`
-(`TauCeti.SymplecticForm.eventually_eqOn_of_injective_floerConformalSobolevOperator`).
+(`TauCeti.SymplecticForm.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`,
+over a one-point space of parameters).
 
 The constants are uniform over the noncompact surface `S`. On the compact core this is the quadratic
 estimate on compact sets. On an end, the maps read in the end chart solve the Floer equation of data

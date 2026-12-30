@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ExtendedOperator
 
 /-!
 # The extended operator of a family of Floer data on the plane
@@ -23,7 +23,8 @@ for the cylindrical weight of the plane. A family is regular when this operator 
 its solutions, which is weaker than surjectivity of the operators `D_{p,u}`: along a homotopy
 between two regular data there are in general parameters at which `D_{p,u}` is not onto.
 
-The corresponding operator for the pair of pants is
+It is the operator `TauCeti.SymplecticForm.floerConformalSobolevExtendedOperator` of a family of
+data on `L²`, specialized to the plane; the corresponding operator for the pair of pants is
 `TauCeti.SymplecticForm.floerPairOfPantsExtendedOperator`.
 
 ## Main definitions
@@ -50,65 +51,28 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 complex structures `J_p(z, x)` on `ℂ` that depend on a parameter `p ∈ P`, it is the linearization at
 `(p, u)` of the Floer equation in the pair of a parameter and a map,
 `(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}(ℂ, V) × P → L²(ℂ, V)`, for the cylindrical weight of the plane.
-Here `D_{p,u}` is the linearized Floer operator of the data at `p`
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator`) and `S μ` is the derivative of the Floer
-operator along `u` in the direction `μ` of the parameter
-(`TauCeti.SymplecticForm.floerParameterOperator`). -/
+Here `D_{p,u}` is the linearized Floer operator of the data at `p` and `S μ` is the derivative of
+the Floer operator along `u` in the direction `μ` of the parameter. It is the extended operator of a
+family of data on `L²` (`TauCeti.SymplecticForm.floerConformalSobolevExtendedOperator`) for the set
+`univ`, the cylindrical weight and the data `(J_p, K_p(∂_s), K_p(∂_t))`. -/
 noncomputable def floerPlaneExtendedOperator (ω : SymplecticForm V)
     (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
     (u : ℝ × ℝ → V) :
     H1 V univ cylindricalWeight × P →L[ℝ] Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) :=
-  (ω.floerConformalSobolevOperator univ cylindricalWeight
-      (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u).coprod
-    (ω.floerParameterOperator univ
-      (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p)
+  ω.floerConformalSobolevExtendedOperator univ cylindricalWeight
+    (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+    (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+    (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p
 
-/-- The extended operator is the coproduct of the linearized operator and the parameter
-derivative. -/
+/-- The extended operator is the extended operator of a family of data on `L²`
+(`TauCeti.SymplecticForm.floerConformalSobolevExtendedOperator`) for the data of the family. -/
 theorem floerPlaneExtendedOperator_def (ω : SymplecticForm V)
     (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
     (u : ℝ × ℝ → V) : ω.floerPlaneExtendedOperator K J p u =
-      (ω.floerConformalSobolevOperator univ cylindricalWeight
-        (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u).coprod
-      (ω.floerParameterOperator univ
+      ω.floerConformalSobolevExtendedOperator univ cylindricalWeight
         (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
         (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p) :=
+        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p :=
   (rfl)
-
-/-- The extended operator sends `(ξ, μ)` to `D_{p,u} ξ + S μ`. -/
-@[simp]
-theorem floerPlaneExtendedOperator_apply (ω : SymplecticForm V)
-    (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
-    (u : ℝ × ℝ → V) (x : H1 V univ cylindricalWeight × P) :
-    ω.floerPlaneExtendedOperator K J p u x =
-      ω.floerConformalSobolevOperator univ cylindricalWeight
-          (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-          (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u x.1 +
-        ω.floerParameterOperator univ
-          (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-          (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-          (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p x.2 :=
-  (rfl)
-
-/-- The extended operator of a constant family of data is the linearized operator of the datum,
-applied to the first component. -/
-@[simp]
-theorem floerPlaneExtendedOperator_const (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
-    (J : ℝ × ℝ → V → AlmostComplexStructure V) (p : P) (u : ℝ × ℝ → V) :
-    ω.floerPlaneExtendedOperator (fun _ ↦ K) (fun _ ↦ J) p u =
-      (ω.floerConformalSobolevOperator univ cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).comp
-          (ContinuousLinearMap.fst ℝ _ P) := by
-  rw [floerPlaneExtendedOperator_def, coprod_floerParameterOperator_const]
 
 end TauCeti.SymplecticForm

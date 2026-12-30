@@ -160,7 +160,7 @@ theorem exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le
       hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ) (hJ.comp_prodMap_snd univ)
       (fun _ _ ↦ hJc) isCompact_univ subset_rfl
       (fun _ _ b u hu ↦ by
-        rw [floerPairOfPantsExtendedOperator_const]
+        rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
         exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx (p := fun _ ↦ ())
       (fun _ ↦ mem_univ _) hw hwx
   rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero] at hsum
@@ -266,15 +266,15 @@ theorem exists_subseq_tendsto_floerPairsOfPants_or_broken
       hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ) (hJ.comp_prodMap_snd univ)
       (fun _ _ ↦ hJc) isCompact_univ subset_rfl
       (fun _ _ b u hu ↦ by
-        rw [floerPairOfPantsExtendedOperator_const]
+        rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
         exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
       (by rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero, hindex])
       (p := fun _ ↦ ()) (fun _ ↦ mem_univ _) hw hwx
   refine ⟨φ, v, hφ, hconv, hdconv, h.imp_right ?_⟩
   rintro ⟨q, y, hy, g, σ, hCZ, hv, hvy, hbij, h⟩
   refine ⟨q, y, hy, g, σ, hCZ, hv, hvy, ?_, h⟩
-  rw [floerPairOfPantsExtendedOperator_const, ContinuousLinearMap.coe_comp,
-    ContinuousLinearMap.coe_fst'] at hbij
+  rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const,
+    ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_fst'] at hbij
   -- Over the point `Unit`, the projection `Prod.fst` is bijective, so it can be cancelled.
   exact (Function.Bijective.of_comp_iff _
     ⟨fun _ _ h ↦ Prod.ext h (Subsingleton.elim _ _), Prod.fst_surjective⟩).1 hbij

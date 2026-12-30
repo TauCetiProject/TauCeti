@@ -165,7 +165,7 @@ theorem exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le
       hnd (hKs.contDiffOn.comp_prodMap_snd univ) (hKt.contDiffOn.comp_prodMap_snd univ)
       (hJ.contDiffOn.comp_prodMap_snd univ) (fun _ _ ↦ hJc) isCompact_univ subset_rfl
       (fun _ _ b u hu ↦ by
-        rw [floerPlaneExtendedOperator_const]
+        rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
         exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx (p := fun _ ↦ ())
       (fun _ ↦ mem_univ _) hw hwx
   rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero] at hge

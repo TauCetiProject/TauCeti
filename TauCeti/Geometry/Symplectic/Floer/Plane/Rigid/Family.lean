@@ -273,7 +273,7 @@ theorem eventually_eq_and_eq_of_injective_floerPlaneExtendedOperator [CompleteSp
       (hsob ((3 : ℝ≥0) : ℝ≥0∞) ENNReal.coe_ne_top).2
   obtain ⟨C, hC⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes
     (hKH p₀ hp₀) hH hB hJet (hJeq p₀ hp₀) hL hnd hKs₀ hKt₀ hJ₀ hv
-  rw [floerPlaneExtendedOperator_def] at hinj hclosed
+  rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_def] at hinj hclosed
   refine (ω.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
     isWeight_cylindricalWeight
     (fun _ hξ ↦ toLp_orthonormalJet_mem_W1p ENNReal.ofNat_ne_top (contDiffOn_univ.1 hξ))
