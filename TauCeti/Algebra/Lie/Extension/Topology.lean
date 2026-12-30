@@ -31,9 +31,10 @@ In this topology:
   open subspace meeting the kernel `0 × M` only in zero. The kernel of the projection is discrete
   in its subspace topology, and closed when the points of `L` are closed;
 * for a central extension by `R`, a linear map given by its restriction to `L` and its value at the
-  central element is continuous, or locally constant, when the restriction is
-  (`LieAlgebra.ofTwoCocycle.continuous_extendLinearMap`,
-  `LieAlgebra.ofTwoCocycle.isLocallyConstant_extendLinearMap`);
+  central element is locally constant when the restriction is
+  (`LieAlgebra.ofTwoCocycle.isLocallyConstant_extendLinearMap`), and continuous when the restriction
+  is and the addition of the target is continuous in each variable
+  (`LieAlgebra.ofTwoCocycle.continuous_extendLinearMap`);
 * the extension is a topological additive group when `L` is, and it is Hausdorff when `L` is;
 * the bracket of the extension is continuous exactly when the bracket of `L` is continuous, the
   cocycle `c` is continuous, and every element of `M` is annihilated by a neighbourhood of zero
@@ -123,14 +124,16 @@ theorem continuous_proj : Continuous (proj c) := by
 theorem isLocallyConstant_snd : IsLocallyConstant fun v : ofTwoCocycle c ↦ ((ofProd c).symm v).2 :=
   (continuous_iff.mp continuous_id').2
 
-/-- The linear map `x + a K ↦ f x + a • n` on a central extension by `R` is continuous when `f` is;
-no condition is needed on the discrete coefficients. -/
+/-- The linear map `x + a K ↦ f x + a • n` on a central extension by `R` is continuous when `f` is,
+for a target whose addition is continuous in each variable. The topology of `R` plays no role. -/
 theorem continuous_extendLinearMap {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N]
-    [ContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R)) {f : L →ₗ[R] N}
-    (hf : Continuous f) (n : N) : Continuous (extendLinearMap c f n) :=
-  ((hf.comp (continuous_proj c)).add ((isLocallyConstant_snd c).comp
-    fun a ↦ TrivialLieModule.equiv R L R a • n).continuous).congr fun v ↦
-      (extendLinearMap_apply c f n v).symm
+    [SeparatelyContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R)) {f : L →ₗ[R] N}
+    (hf : Continuous f) (n : N) : Continuous (extendLinearMap c f n) := by
+  refine continuous_iff_continuousAt.2 fun v ↦ ((hf.comp (continuous_proj c)).add_const
+    (TrivialLieModule.equiv R L R ((ofProd c).symm v).2 • n)).continuousAt.congr ?_
+  -- Near `v` the central coordinate is constant, so there the map is `f` plus a constant.
+  filter_upwards [(isLocallyConstant_snd c).eventually_eq v] with w hw
+  rw [extendLinearMap_apply, hw, Function.comp_apply]
 
 /-- The linear map `x + a K ↦ f x + a • n` on a central extension by `R` is locally constant when
 `f` is. -/

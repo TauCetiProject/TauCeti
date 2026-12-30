@@ -60,7 +60,7 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_truncSubmodule`: vanishing on polynomial
   currents of orders below `M` and `N` with `M + N ≤ 1`.
 * `TauCeti.CurrentAlgebra.residueProductPairing_single_tmul_right`: the residue product pairing
-  with a mode reads off a coefficient.
+  with a mode `r tⁿ ⊗ x`, in terms of the coefficient of order `-1 - n`.
 * `TauCeti.CurrentAlgebra.residuePairing_lie`: the 2-cocycle identity for an invariant form.
 * `TauCeti.CurrentAlgebra.twoCochainOfBilinear`: the alternating 2-cochain of a symmetric form.
 * `TauCeti.CurrentAlgebra.twoCocycleOfBilinear`: the 2-cocycle of an invariant symmetric form.
@@ -308,8 +308,8 @@ theorem relativeResidueProductPairing_tmul (f : S⸨X⸩) (g : R⸨X⸩) (x y : 
   simp [relativeResidueProductPairing_apply, LaurentSeries.residueProductPairing_apply,
     HahnSeries.mapAlgHom_ofId_apply, Algebra.smul_def (A := S), mul_comm]
 
-/-- The relative residue product pairing with a mode `r tⁿ ⊗ x` reads off the coefficient of order
-`-1 - n` of the series `Φ(A, x)`. -/
+/-- The relative residue product pairing with a mode `r tⁿ ⊗ x` is `r` times the coefficient of
+order `-1 - n` of the series `Φ(A, x)`. -/
 theorem relativeResidueProductPairing_single_tmul_right (n : ℤ) (r : R) (x : L) :
     relativeResidueProductPairing Φ S A (HahnSeries.single n r ⊗ₜ x) =
       algebraMap R S r * (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A (1 ⊗ₜ x)).coeff (-1 - n) := by
@@ -337,8 +337,8 @@ theorem relativeResidueProductPairing_rTensor_mapAlgHom {T : Type*} [CommRing T]
 
 end Relative
 
-/-- The residue product pairing with a mode `r tⁿ ⊗ x` reads off the coefficient of order
-`-1 - n`. -/
+/-- The residue product pairing of `u` with a mode `r tⁿ ⊗ x` is `r` times the value of `Φ` at the
+coefficient of order `-1 - n` of `u` and `x`. -/
 theorem residueProductPairing_single_tmul_right (u : currentAlgebra R L) (n : ℤ) (r : R) (x : L) :
     residueProductPairing R L Φ u (HahnSeries.single n r ⊗ₜ x) =
       r * Φ (coeff R L (-1 - n) u) x := by

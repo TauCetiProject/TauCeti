@@ -233,9 +233,9 @@ theorem algHom_ext_of_forall_hamiltonian {S : Type*} [Semiring S] [Algebra k S] 
   algHom_ext_of_continuous hφ hψ fun i j ↦ by
     rw [← hamiltonian_single_tmul b, h]
 
-/-- A continuous linear map `φ` on the functions on connections takes `H_x` to `ℓ x`, for a
-continuous linear map `ℓ` on the currents, if it takes every coordinate `q_(i,j)` to the value of
-`ℓ` at the mode `t^(-1-j) ⊗ b i`. -/
+/-- A continuous linear map `φ` from the functions on connections into a Hausdorff module takes
+`H_x` to `ℓ x`, for a continuous linear map `ℓ` from the currents into the same module, if it takes
+every coordinate `q_(i,j)` to the value of `ℓ` at the mode `t^(-1-j) ⊗ b i`. -/
 theorem apply_hamiltonian_eq_of_continuous {M : Type*} [AddCommMonoid M] [Module k M]
     [TopologicalSpace M] [T2Space M] {φ : LaurentCoordinateAlgebra ι k →ₗ[k] M}
     (hφ : Continuous φ) {ℓ : currentAlgebra k L →ₗ[k] M} (hℓ : Continuous ℓ)
