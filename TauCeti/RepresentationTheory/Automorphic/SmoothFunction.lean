@@ -455,6 +455,12 @@ theorem mem_leftInvariantLevel_iff {Γ : Subgroup (G × D)} {J : Subgroup D}
     f ∈ leftInvariantLevel I Γ J ↔ f ∈ leftInvariant I Γ ∧ f.val ∈ level I G J :=
   Iff.rfl
 
+/-- Shrinking the group `Γ` or the level enlarges the space of functions. -/
+theorem leftInvariantLevel_anti {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} (hΓ : Γ' ≤ Γ)
+    (hJ : J' ≤ J) : leftInvariantLevel I Γ J ≤ leftInvariantLevel I Γ' J' := fun _ hf ↦
+  ⟨mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.1 γ (hΓ hγ),
+    level_antitone hJ hf.2⟩
+
 /-- The value at `γ * (x, d * u)` is the value at `(x, d)`. -/
 theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}
     {f : adelicSmoothFunctions I G D}

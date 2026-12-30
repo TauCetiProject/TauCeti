@@ -84,11 +84,11 @@ theorem mem_componentSubgroup_iff {t : D} {x : G} :
     x ∈ componentSubgroup Γ J t ↔ ∃ d, (x, d) ∈ Γ ∧ t⁻¹ * d * t ∈ J := by
   simp [componentSubgroup, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def]
 
-/-- A smaller level has smaller arithmetic groups. -/
-theorem componentSubgroup_mono {J' : Subgroup D} (h : J' ≤ J) (t : D) :
-    componentSubgroup Γ J' t ≤ componentSubgroup Γ J t := fun x hx ↦ by
-  obtain ⟨d, hd, hJ⟩ := mem_componentSubgroup_iff.mp hx
-  exact mem_componentSubgroup_iff.mpr ⟨d, hd, h hJ⟩
+/-- A smaller group `Γ` or a smaller level has smaller arithmetic groups. -/
+theorem componentSubgroup_mono {Γ' : Subgroup (G × D)} {J' : Subgroup D} (hΓ : Γ' ≤ Γ)
+    (hJ : J' ≤ J) (t : D) : componentSubgroup Γ' J' t ≤ componentSubgroup Γ J t := fun x hx ↦ by
+  obtain ⟨d, hd, hd'⟩ := mem_componentSubgroup_iff.mp hx
+  exact mem_componentSubgroup_iff.mpr ⟨d, hΓ hd, hJ hd'⟩
 
 /-- Another representative of the same double coset has a conjugate arithmetic group. -/
 theorem componentSubgroup_mul_mul {γ : G × D} (hγ : γ ∈ Γ) (t : D) {u : D} (hu : u ∈ J) :

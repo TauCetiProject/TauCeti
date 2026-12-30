@@ -187,10 +187,8 @@ theorem mem_uniformGrowthStage {f : adelicSmoothFunctions I G D} :
 to a constant factor. -/
 theorem uniformGrowthStage_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
-    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' := fun _ hf ↦ by
-  obtain ⟨hfJ, hfΓ, hfN⟩ := mem_uniformGrowthStage.1 hf
-  exact mem_uniformGrowthStage.2 ⟨level_antitone hJ hfJ, mem_leftInvariant_iff.2 fun γ hγ ↦
-    mem_leftInvariant_iff.1 hfΓ γ (hΓ hγ), uniformGrowth_le h hfN⟩
+    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' :=
+  inf_le_inf (leftInvariantLevel_anti hΓ hJ) (uniformGrowth_le h)
 
 /-- For a height at least one, the stages increase if the level or the group `Γ` shrinks, or if the
 exponent grows. -/
