@@ -44,6 +44,8 @@ retract of a smooth `R`-algebra with free differentials
   restricted to the section are free.
 * `TauCeti.HenselianRing.comp_surjective`: over a Henselian pair `(R, I)`, every section
   `A →ₐ[R] R ⧸ I` of every smooth `R`-algebra `A` lifts to `A →ₐ[R] R`.
+* `Ideal.exists_lift_of_map_eq_top`: a section over `R ⧸ I` landing in a smooth open of
+  `Spec A` lifts to a section over `R` landing in the same open.
 * `TauCeti.HenselianRing.comp_surjective_of_algebra`: the same for a smooth algebra over an
   arbitrary base `R` and a Henselian pair `(S, J)` under `R`.
 * `TauCeti.HenselianLocalRing.comp_surjective_of_smooth`: over a Henselian local ring, every
@@ -157,6 +159,48 @@ theorem comp_surjective [Algebra.Smooth R A] :
       Ideal.Quotient.mk_surjective)
   obtain ⟨φ, hφ⟩ := exists_comp_eq_of_free I (σ.comp β)
   exact ⟨φ.comp α, by rw [← AlgHom.comp_assoc, hφ, AlgHom.comp_assoc, hβα, AlgHom.comp_id]⟩
+
+end TauCeti.HenselianRing
+
+namespace Ideal
+
+/-- For a henselian pair `(A, I)`, a section over `A ⧸ I` landing in the smooth open
+complementary to `V(L)` lifts to a section over `A` landing in the same open. -/
+theorem exists_lift_of_map_eq_top {A : Type u} [CommRing A] (I : Ideal A)
+    [HenselianRing A I] {B : Type v} [CommRing B] [Algebra A B] (L : Ideal B)
+    (hsmooth : ∀ g ∈ L, Algebra.Smooth A (Localization.Away g))
+    (t : B →ₐ[A] A ⧸ I) (htop : L.map t.toRingHom = ⊤) :
+    ∃ e : B →ₐ[A] A, L.map e.toRingHom = ⊤ ∧ (Ideal.Quotient.mkₐ A I).comp e = t := by
+  have ht : Function.Surjective t := by
+    intro y
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mkₐ_surjective A I y
+    exact ⟨algebraMap A B a, (t.commutes a).trans ha⟩
+  have hone : (1 : A ⧸ I) ∈ L.map t.toRingHom := by
+    rw [htop]
+    exact Submodule.mem_top
+  obtain ⟨g, hg, htg⟩ := (Ideal.mem_map_iff_of_surjective t.toRingHom ht).mp hone
+  have htg' : t g = 1 := htg
+  let := hsmooth g hg
+  have hunit : IsUnit (t g) := by
+    rw [htg']
+    exact isUnit_one
+  let f : Localization.Away g →ₐ[A] A ⧸ I :=
+    IsLocalization.Away.liftAlgHom g hunit
+  obtain ⟨p, hp⟩ := TauCeti.HenselianRing.comp_surjective I f
+  let i := IsScalarTower.toAlgHom A B (Localization.Away g)
+  refine ⟨p.comp i, Ideal.eq_top_of_isUnit_mem _
+    (Ideal.mem_map_of_mem (p.comp i).toRingHom hg) ?_, ?_⟩
+  · exact (IsLocalization.Away.algebraMap_isUnit g).map p
+  · apply AlgHom.ext
+    intro b
+    have hb := AlgHom.congr_fun hp (algebraMap B (Localization.Away g) b)
+    unfold f at hb
+    rw [AlgHom.comp_apply, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq] at hb
+    exact hb
+
+end Ideal
+
+namespace TauCeti.HenselianRing
 
 /-- The relative form of `comp_surjective`: for a Henselian pair `(S, J)` with `S` an `R`-algebra
 and a smooth `R`-algebra `A`, every `R`-algebra map `A → S ⧸ J` lifts to an `R`-algebra map
