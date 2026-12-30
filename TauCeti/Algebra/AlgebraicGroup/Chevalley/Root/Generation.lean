@@ -110,6 +110,29 @@ theorem groupScheme_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{0} ℤ}
   · simpa only [D.rootSubgroup_reflectionPerm_simpleIndex_eq_kostantRootSubgroupToToral]
       using hneg i
 
+/-- **The root subgroups of a Chevalley datum generate its group scheme**, in coordinates: a closed
+subgroup scheme of `G_D` through which every root subgroup factors is all of `G_D`. -/
+theorem hopfIdeal_eq_bot_of_forall_le_ker_rootSubgroupCoordinateMap
+    {J : HopfIdeal ℤ D.coordinateHopfAlgebra}
+    (hJ : ∀ γ, J.toIdeal ≤
+      RingHom.ker (D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom) : J = ⊥ := by
+  -- The inverse image of `J` in the functions on `GLₙ` is killed by the simple root subgroups.
+  have h : J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
+      (CommHopfAlgCat.mkQuotient_surjective _ _) ≤ _ :=
+    (le_kostantGeneratedDefiningIdeal_iff (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+      D.representation D.lattice D.representation_mem_lattice
+      D.isNilpotent_representation_rootGenerator D.basis _).mpr ?_
+  · rw [← D.toralDefiningIdeal_eq_generated] at h
+    refine le_bot_iff.mp fun x hx ↦ ?_
+    obtain ⟨y, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective _ _ x
+    exact HopfIdeal.mem_bot.mpr
+      (Ideal.Quotient.eq_zero_iff_mem.mpr (h (HopfIdeal.mem_comapOfSurjective.mpr hx)))
+  · rintro (i | i) y hy
+    · rw [← D.mkQuotient_comp_rootSubgroupCoordinateMap_simpleIndex]
+      exact hJ _ (HopfIdeal.mem_comapOfSurjective.mp hy)
+    · rw [← D.mkQuotient_comp_rootSubgroupCoordinateMap_reflectionPerm_simpleIndex]
+      exact hJ _ (HopfIdeal.mem_comapOfSurjective.mp hy)
+
 end
 
 end TauCeti.DynkinType.ChevalleyDatum

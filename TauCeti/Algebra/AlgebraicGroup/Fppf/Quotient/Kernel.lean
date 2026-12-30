@@ -45,6 +45,8 @@ morphism of fppf points induced by `f`.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
   `f` is faithfully flat and of finite presentation.
 * `TauCeti.CommHopfAlgCat.kernelFppfQuotientIso`: **the fppf first isomorphism theorem**.
+* `TauCeti.CommHopfAlgCat.fppfQuotientIsoOfKernelEq`: the same isomorphism for a normal closed
+  subgroup known to be the kernel.
 
 ## References
 
@@ -236,5 +238,24 @@ theorem kernelFppfQuotientIso_hom (f : H ⟶ K)
     (hfp : f.hom.toAlgHom.toRingHom.FinitePresentation) :
     (kernelFppfQuotientIso f hflat hfp).hom = kernelFppfQuotientHom f :=
   (rfl)
+
+/-- The fppf first isomorphism theorem for a normal closed subgroup `I` that is known to be the
+kernel of `f`: if the comparison `kernelFppfQuotientHom f` is an isomorphism, then the fppf
+quotient of `Spec K` by the subgroup is represented by `Spec H`. -/
+noncomputable def fppfQuotientIsoOfKernelEq (f : H ⟶ K) (hf : IsIso (kernelFppfQuotientHom f))
+    {I : HopfIdeal R K} (hI : I.IsNormal) (h : kernelHopfIdeal f = I) :
+    fppfQuotientSheaf K I hI ≅ pointsFppfGroupObject H :=
+  eqToIso (by simp only [h]) ≪≫ asIso (kernelFppfQuotientHom f)
+
+/-- The isomorphism of `fppfQuotientIsoOfKernelEq` carries the quotient projection to the morphism
+of fppf points induced by `f`. -/
+@[reassoc (attr := simp)]
+theorem fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom (f : H ⟶ K)
+    (hf : IsIso (kernelFppfQuotientHom f)) {I : HopfIdeal R K} (hI : I.IsNormal)
+    (h : kernelHopfIdeal f = I) :
+    fppfQuotientProjection K I hI ≫ (fppfQuotientIsoOfKernelEq f hf hI h).hom =
+      pointsFppfGroupObjectMap f := by
+  subst h
+  simp [fppfQuotientIsoOfKernelEq, fppfQuotientProjection_comp_kernelFppfQuotientHom]
 
 end TauCeti.CommHopfAlgCat

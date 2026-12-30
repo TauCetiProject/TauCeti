@@ -143,7 +143,8 @@ variable (k : Type u) [Field k]
 def centerQuotientFppfIso :
     CommHopfAlgCat.centerQuotientFppfSheaf (GeneralLinear.coordinateHopfAlgebra k n) ≅
       CommHopfAlgCat.pointsFppfGroupObject (coordinateHopfAlgebra n k) :=
-  eqToIso (by simp only [kernelHopfIdeal_conjugationMap]) ≪≫ kernelFppfQuotientIso n
+  CommHopfAlgCat.fppfQuotientIsoOfKernelEq (conjugationMap n k) inferInstance _
+    (kernelHopfIdeal_conjugationMap n k)
 
 /-- Under `centerQuotientFppfIso`, the projection `GLₙ → GLₙ / Z(GLₙ)` is the conjugation
 homomorphism `GLₙ → PGLₙ`. -/
@@ -152,17 +153,8 @@ theorem centerQuotientFppfProjection_comp_centerQuotientFppfIso_hom :
     CommHopfAlgCat.centerQuotientFppfProjection (GeneralLinear.coordinateHopfAlgebra k n) ≫
         (centerQuotientFppfIso n k).hom =
       CommHopfAlgCat.pointsFppfGroupObjectMap (conjugationMap n k) := by
-  rw [centerQuotientFppfIso, Iso.trans_hom, eqToIso.hom, ← Category.assoc,
-    CommHopfAlgCat.centerQuotientFppfProjection_def]
-  have transport (I J : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k n)) (hI : I.IsNormal)
-      (hJ : J.IsNormal) (h : J = I)
-      (e : CommHopfAlgCat.fppfQuotientSheaf _ I hI = CommHopfAlgCat.fppfQuotientSheaf _ J hJ) :
-      CommHopfAlgCat.fppfQuotientProjection _ I hI ≫ eqToHom e =
-        CommHopfAlgCat.fppfQuotientProjection _ J hJ := by
-    subst J
-    simp
-  rw [transport _ _ _ _ (kernelHopfIdeal_conjugationMap n k), kernelFppfQuotientIso_hom,
-    CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom]
+  rw [centerQuotientFppfIso, CommHopfAlgCat.centerQuotientFppfProjection_def,
+    CommHopfAlgCat.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom]
 
 end Field
 
