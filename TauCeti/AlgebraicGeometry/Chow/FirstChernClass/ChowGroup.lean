@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 import TauCeti.AlgebraicGeometry.Birational.KrullDimension
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.CartierDivisor.ProjectionFormula
 import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.FlatPullback
 import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Normal
@@ -36,6 +37,13 @@ divisors of rational functions (`Chow.cyclesC1_div_eq_zero_of_isNormalScheme`), 
 formula carries this to `X`. The sums may be infinite, so the argument is made for cycles, with a
 chosen family of Cartier divisors representing the restrictions of `L`, and not in the Chow group.
 
+For the fundamental cycle of an integral scheme, the two orders of intersection by line
+bundles agree. The normalization pushes its fundamental cycle to that of the original scheme,
+so the projection formula reduces the comparison to the normal case. This is the fundamental
+cycle case of the GromovWitten contributors' `firstChernClassOfField_comm` in
+`GromovWitten/AlgebraicGeometry/IntersectionTheory/FirstChernClassGeneral.lean` (Apache 2.0,
+revision `f27f369076556f42df6f09bb02cdd802fc0bfa2f`).
+
 ## Main declarations
 
 * `Chow.cyclesC1_eq_zero_of_mem_ratEquiv`: `c₁(L) ∩ α = 0` if `α` is rationally equivalent to zero;
@@ -47,6 +55,9 @@ chosen family of Cartier divisors representing the restrictions of `L`, and not 
 * `Chow.c1_toLineBundleClass_single`: `c₁(𝒪(D)) ∩ [V] = [D|_V]` for a Cartier divisor `D` whose
   restriction to `V` is defined, and `Chow.c1_toLineBundleClass_single_genericPoint`: the case
   `c₁(𝒪(D)) ∩ [X] = [D]`.
+
+* `Chow.c1_comm_single_genericPoint`: two first Chern classes commute on the fundamental cycle
+  of an integral scheme.
 
 ## References
 
@@ -254,6 +265,48 @@ theorem c1_toLineBundleClass_single_genericPoint [IsIntegral X] [DecidableEq X] 
   rw [Scheme.Hom.topologicalDegree_toRationalMap,
     Scheme.Hom.finrank_fieldRange_functionFieldMap_eq_residueDegree,
     Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks, one_nsmul]
+
+/-- Two first Chern classes commute on the fundamental class of an integral scheme.
+The finite normalization has degree one, and the projection formula transports the normal
+Cartier divisor calculation to the original scheme. -/
+theorem c1_comm_single_genericPoint [IsIntegral X] [DecidableEq X] {k : ℤ}
+    (hX : genericPoint X ∈ pointsOfDimension X (k + 1 + 1)) (a b : LineBundleClass X) :
+    let α := cycleClass ⟨Function.locallyFinsuppWithin.single (genericPoint X) 1,
+      single_mem_cyclesOfDimension hX 1⟩
+    c1 κ k a (c1 κ (k + 1) b α) = c1 κ k b (c1 κ (k + 1) a α) := by
+  classical
+  let ν := (X.fromSpecStalk (genericPoint X)).fromNormalization
+  have : IsFinite ν :=
+    isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType (X ↘ Spec (.of κ))
+  have := LocallyOfFiniteType.isLocallyNoetherian ν
+  let N := (X.fromSpecStalk (genericPoint X)).normalization
+  let _ : N.Over (Spec (.of κ)) := ⟨ν ≫ X ↘ Spec (.of κ)⟩
+  have : LocallyOfFiniteType (N ↘ Spec (.of κ)) :=
+    inferInstanceAs (LocallyOfFiniteType (ν ≫ X ↘ Spec (.of κ)))
+  have : ν.IsOver (Spec (.of κ)) := ⟨rfl⟩
+  have : IsNormalScheme N := isNormalScheme_normalization_of_field (K := X.functionField) _
+  have hdim := (IsModification.birational ν).topologicalKrullDim_eq_of_locallyOfFiniteType
+    (ν ≫ X ↘ Spec (.of κ)) (X ↘ Spec (.of κ))
+  have hN := genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq hdim hX
+  let β := cycleClass ⟨Function.locallyFinsuppWithin.single (genericPoint N) 1,
+    single_mem_cyclesOfDimension hN 1⟩
+  intro α
+  have hpush : ChowGroup.properPushforward κ ν β = α := by
+    rw [ChowGroup.properPushforward_cycleClass]
+    refine congrArg cycleClass (Subtype.ext ?_)
+    rw [coe_cyclesMap, AlgebraicCycle.map_height_single κ, ν.genericPoint_eq_of_isDominant,
+      ← Scheme.Hom.finrank_fieldRange_functionFieldMap_eq_residueDegree,
+      ← Scheme.Hom.topologicalDegree_toRationalMap, IsModification.topologicalDegree_toRationalMap,
+      Nat.cast_one, mul_one]
+  rw [← hpush, ← properPushforward_c1, ← properPushforward_c1,
+    ← properPushforward_c1, ← properPushforward_c1]
+  obtain ⟨D, hD⟩ :=
+    Scheme.CartierDivisor.toLineBundleClass_surjective (LineBundleClass.pullback ν a)
+  obtain ⟨E, hE⟩ :=
+    Scheme.CartierDivisor.toLineBundleClass_surjective (LineBundleClass.pullback ν b)
+  rw [← hD, ← hE, c1_toLineBundleClass_single_genericPoint κ hN,
+    c1_toLineBundleClass_single_genericPoint κ hN, c1_cycleClass, c1_cycleClass,
+    cyclesC1_toLineBundleClass_comm_of_isNormalScheme κ hN]
 
 end CartierDivisor
 
