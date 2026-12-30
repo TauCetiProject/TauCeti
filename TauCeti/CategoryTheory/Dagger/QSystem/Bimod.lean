@@ -216,6 +216,13 @@ theorem actRight_comp_dagger_actRight' :
 
 end
 
+/-- An object of the full subcategory of dagger Frobenius bimodules is a dagger Frobenius
+bimodule. -/
+instance daggerFrobeniusBimod_obj
+    (M : ObjectProperty.FullSubcategory (DaggerFrobeniusBimod (P := P) (Q := Q))) :
+    DaggerFrobeniusBimod M.obj :=
+  M.property
+
 /-! ### Adjoints of intertwiners -/
 
 variable [DaggerMonoidalCategory C]
