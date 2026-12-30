@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Stopping
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.WithTop
 
 /-!
@@ -39,6 +41,10 @@ fixed times `q`, this set is predictable. So the supremum strictly before `t` is
 process, even if `f` is only progressive. The supremum up to `t` is the larger of this process and
 of `f` itself, so it is progressive. The filtration need not be right-continuous.
 
+If the paths of `f` are right-continuous, the supremum up to a fixed time is one over countably many
+times. Then an adapted process on an arbitrary filtration suffices for the progressivity of the
+supremum up to `t`, and the σ-algebra on time need not be standard Borel.
+
 The main application is to the extended norm `‖X t ω‖ₑ` of a process `X`: the supremum process
 `⨆ s ≤ t, ‖X s ω‖ₑ` is then jointly measurable in `(t, ω)`. This is what makes sense of its local
 integrability, the condition which, for `X` minus its initial value, characterizes the special
@@ -62,6 +68,18 @@ In the namespace `MeasureTheory.IsProgressive`, under the assumptions above:
 In the namespace `MeasureTheory.IsStronglyProgressive`, the same for the extended norm of a process:
 `isStronglyPredictable_biSup_eNorm_lt`, `isStronglyProgressive_biSup_eNorm_le` and
 `stronglyMeasurable_uncurry_biSup_eNorm_le`.
+
+Without completeness of the filtration:
+
+* `MeasureTheory.isProgressive_biSup_lt_of_measurable_biSup_le`: if the supremum up to every fixed
+  time `q` is `𝓕 q`-measurable, then the supremum strictly before `t` is progressive.
+
+For right-continuous paths, also without completeness of the filtration:
+
+* `MeasureTheory.Adapted.isProgressive_biSup_le_of_isRightContinuous`: the supremum up to `t` of an
+  adapted process is progressive.
+* `MeasureTheory.StronglyAdapted.stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous`:
+  the supremum up to `t` of the norm of a strongly adapted process is jointly strongly measurable.
 
 ## References
 
@@ -87,6 +105,33 @@ public section
 open Set
 
 namespace MeasureTheory
+
+/-- If the running supremum `⨆ s ≤ q, f s ω` is `𝓕 q`-measurable at every fixed time `q`, then the
+supremum strictly before `t` is a progressive process. Nothing else is asked of `f` or `𝓕`. -/
+theorem isProgressive_biSup_lt_of_measurable_biSup_le {ι Ω β : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω} [CompleteLinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
+    {𝓕 : Filtration ι mΩ} {f : ι → Ω → β}
+    (hf : ∀ q, Measurable[𝓕 q] fun ω ↦ ⨆ s ≤ q, f s ω) :
+    IsProgressive 𝓕 fun t ω ↦ ⨆ s < t, f s ω := by
+  intro T
+  obtain ⟨S, hSc, hS⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
+  let : MeasurableSpace Ω := 𝓕 T
+  refine measurable_of_Ioi fun a ↦ ?_
+  have he : (fun p : Iic T × Ω ↦ ⨆ s < (p.1 : ι), f s p.2) ⁻¹' Ioi a =
+      ⋃ q ∈ S ∩ Iic T, (Subtype.val ⁻¹' Ioi q) ×ˢ {ω | a < ⨆ s ≤ q, f s ω} := by
+    ext p
+    have h := WithTop.lt_biSup_lt_iff_exists_mem (hS · (p.1 : ι)) (g := (f · p.2)) (a := a)
+    simp only [WithTop.coe_lt_coe] at h
+    simp only [mem_preimage, mem_Ioi, h, mem_iUnion, mem_inter_iff, mem_Iic, mem_prod,
+      mem_ofPred_eq, exists_prop]
+    exact exists_congr fun q ↦ ⟨fun ⟨hq, hqp, ha⟩ ↦ ⟨⟨hq, hqp.le.trans p.1.property⟩, hqp, ha⟩,
+      fun ⟨⟨hq, _⟩, hqp, ha⟩ ↦ ⟨hq, hqp, ha⟩⟩
+  rw [he]
+  exact MeasurableSet.biUnion (hSc.mono inter_subset_left) fun q hq ↦
+    (measurableSet_Ioi.preimage measurable_subtypeVal).prod
+      (𝓕.mono hq.2 _ (hf q measurableSet_Ioi))
 
 variable {ι Ω : Type*} [TopologicalSpace ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
   [StandardBorelSpace ι] {mΩ : MeasurableSpace Ω}
@@ -172,24 +217,8 @@ before `t` is progressive. If time has a least element it is even predictable, s
 `MeasureTheory.IsProgressive.measurable_predictable_biSup_lt`. -/
 theorem isProgressive_biSup_lt (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P]
     [∀ t, (P.trim (𝓕.le t)).IsComplete] :
-    IsProgressive 𝓕 fun t ω ↦ ⨆ s < t, f s ω := by
-  intro T
-  obtain ⟨S, hSc, hS⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
-  let : MeasurableSpace Ω := 𝓕 T
-  refine measurable_of_Ioi fun a ↦ ?_
-  have he : (fun p : Iic T × Ω ↦ ⨆ s < (p.1 : ι), f s p.2) ⁻¹' Ioi a =
-      ⋃ q ∈ S ∩ Iic T, (Subtype.val ⁻¹' Ioi q) ×ˢ {ω | a < ⨆ s ≤ q, f s ω} := by
-    ext p
-    have h := WithTop.lt_biSup_lt_iff_exists_mem (hS · (p.1 : ι)) (g := (f · p.2)) (a := a)
-    simp only [WithTop.coe_lt_coe] at h
-    simp only [mem_preimage, mem_Ioi, h, mem_iUnion, mem_inter_iff, mem_Iic, mem_prod,
-      mem_ofPred_eq, exists_prop]
-    exact exists_congr fun q ↦ ⟨fun ⟨hq, hqp, ha⟩ ↦ ⟨⟨hq, hqp.le.trans p.1.property⟩, hqp, ha⟩,
-      fun ⟨⟨hq, _⟩, hqp, ha⟩ ↦ ⟨hq, hqp, ha⟩⟩
-  rw [he]
-  exact MeasurableSet.biUnion (hSc.mono inter_subset_left) fun q hq ↦
-    (measurableSet_Ioi.preimage measurable_subtypeVal).prod
-      (𝓕.mono hq.2 _ (hf.measurable_biSup_le P q measurableSet_Ioi))
+    IsProgressive 𝓕 fun t ω ↦ ⨆ s < t, f s ω :=
+  isProgressive_biSup_lt_of_measurable_biSup_le fun q ↦ hf.measurable_biSup_le P q
 
 /-- For a complete filtration, the supremum process `⨆ s ≤ t, f s ω` of a progressive process is
 progressive. -/
@@ -235,5 +264,39 @@ theorem stronglyMeasurable_uncurry_biSup_eNorm_le (hX : IsStronglyProgressive �
   (hX.isProgressive_eNorm.measurable_uncurry_biSup_le P).stronglyMeasurable
 
 end IsStronglyProgressive
+
+section RightContinuous
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+  {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+
+/-- The supremum process `⨆ s ≤ t, f s ω` of an adapted process with right-continuous paths is
+progressive. No condition on the filtration is needed: at each time the supremum is one over
+countably many times. -/
+theorem Adapted.isProgressive_biSup_le_of_isRightContinuous {β : Type*} [CompleteLinearOrder β]
+    [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [BorelSpace β] {f : ι → Ω → β} (hf : Adapted 𝓕 f) (hc : ∀ ω, IsRightContinuous (f · ω)) :
+    IsProgressive 𝓕 fun t ω ↦ ⨆ s ≤ t, f s ω := by
+  have hq (q : ι) : Measurable[𝓕 q] fun ω ↦ ⨆ s ≤ q, f s ω := by
+    obtain ⟨S, hSc, hSq, hS⟩ := TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := β) q
+    simp only [← hS fun t _ ↦ hc _ t]
+    exact .biSup S hSc fun s hs ↦ (hf s).mono (𝓕.mono (hSq hs)) le_rfl
+  simp only [biSup_le_eq_sup]
+  exact fun T ↦ (isProgressive_biSup_lt_of_measurable_biSup_le hq T).sup
+    (hf.isProgressive_of_isRightContinuous hc T)
+
+/-- The supremum process `(t, ω) ↦ ⨆ s ≤ t, ‖X s ω‖ₑ` of the norm of a strongly adapted process with
+right-continuous paths is jointly strongly measurable. No condition on the filtration is needed, and
+the state space need not be separable. -/
+theorem StronglyAdapted.stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
+    {E : Type*} [TopologicalSpace E] [ContinuousENorm E] {X : ι → Ω → E}
+    (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsRightContinuous (X · ω)) :
+    StronglyMeasurable fun p : ι × Ω ↦ ⨆ s ≤ p.1, ‖X s p.2‖ₑ :=
+  (Adapted.isProgressive_biSup_le_of_isRightContinuous (fun t ↦ (hX t).eNorm) fun ω t ↦
+    ContinuousENorm.continuous_eNorm.continuousAt.comp_continuousWithinAt
+      (hc ω t)).measurable.stronglyMeasurable
+
+end RightContinuous
 
 end MeasureTheory

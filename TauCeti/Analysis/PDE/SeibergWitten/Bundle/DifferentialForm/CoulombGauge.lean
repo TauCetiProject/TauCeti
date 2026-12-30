@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Section
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 
 /-!
 # The self-dual exterior derivative of a `Spinᶜ` structure with the Coulomb gauge condition
@@ -33,6 +34,8 @@ the linear part of the curvature equation together with the Coulomb gauge condit
 
 * `TauCeti.SpinCStructure.coulombSelfDualDerivSection_apply`: the components of the operator.
 * `TauCeti.SpinCStructure.isSectionElliptic_coulombSelfDualDerivSection`: it is elliptic.
+* `TauCeti.SpinCStructure.coulombSelfDualDerivSection_eq_zero_iff`: on a closed manifold its kernel
+  consists of the harmonic one-forms.
 
 ## References
 
@@ -170,5 +173,26 @@ theorem isSectionElliptic_coulombSelfDualDerivSection [T2Space M] :
         rw [targetSection_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
           selfDualFormEquiv_apply]
   exact h₀.comp (isSectionElliptic_abelianDeformationSection om)
+
+include hom in
+/-- On a closed manifold the kernel of `θ ↦ (-2 d*θ, d⁺θ)` consists of the closed and coclosed
+one-forms, the harmonic ones. -/
+theorem coulombSelfDualDerivSection_eq_zero_iff [T2Space M] [CompactSpace M]
+    [BoundarylessManifold I M]
+    {θ : Cₛ^∞⟮I; EM [⋀^Fin 1]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯} :
+    coulombSelfDualDerivSection o hQ b om hs θ = 0 ↔
+      SmoothBundleForm.ofContMDiffSection θ ∈
+        harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl) := by
+  rw [mem_harmonicForms_add_one_iff, ← abelianDeformationOperator_eq_zero_iff,
+    ← (deformationTargetSectionEquiv om).map_eq_zero_iff, ← abelianDeformationSection_apply,
+    coulombSelfDualDerivSection, LinearMap.comp_apply]
+  refine ⟨fun h ↦ ContMDiffSection.ext fun x ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  have hx := DFunLike.congr_fun h x
+  rw [targetSection_apply, ContMDiffSection.coe_zero, Pi.zero_apply] at hx
+  rw [ContMDiffSection.coe_zero, Pi.zero_apply]
+  refine Prod.ext (congrArg Prod.fst hx :) ((selfDualFormEquiv (hQ := hQ) (hom x)).injective ?_)
+  rw [selfDualFormEquiv_apply, Prod.snd_zero, map_zero]
+  exact congrArg Prod.snd hx
 
 end TauCeti.SpinCStructure

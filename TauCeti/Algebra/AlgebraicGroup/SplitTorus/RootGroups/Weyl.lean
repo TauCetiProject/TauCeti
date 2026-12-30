@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
@@ -55,6 +56,8 @@ groups are these weights is proved here; both are kept as hypotheses.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_reflectionPerm_self`: `n_{-i}(u) = n_i(-u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_pointsHom_cocharacter`: `n_i(u)` acts on the
+  cocharacters of `T` through the coreflection of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
   normalizes `T` and induces `s_i` on its characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
@@ -367,6 +370,20 @@ theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
   (BialgHom.conjugatesBy_iff _).mpr fun t ↦ by
     rw [mapValue_weylElement]
     exact D.weylElement_mul_mapDomain i t _
+
+/-- **A Weyl element acts on cocharacters through the coreflection:**
+`n_i(u) λ_y(c) = λ_{s_i y}(c) n_i(u)`. -/
+theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
+    D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
+      Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
+  -- The pairing is invariant: `⟨s_i χ, y⟩ = ⟨χ, s_i y⟩`.
+  have h : (P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
+      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom =
+      P.toLinearMap.coweightCocharacter (P.coreflection i y) := by
+    ext χ
+    simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
+  rw [cocharacter_def, cocharacter_def, ← h]
+  exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
 
 /-- A rational Weyl element normalizes the torus. -/
 theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :
