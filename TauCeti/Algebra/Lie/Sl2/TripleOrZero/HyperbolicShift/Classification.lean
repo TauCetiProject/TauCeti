@@ -15,6 +15,7 @@ import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.PrimitivePair
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.BilinearForm.Flip
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Symmetric
 import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -62,9 +63,10 @@ For symmetric `γ_n` it leaves the eigenvalues `1` and `-1` once each, besides `
 the derived algebra acts by zero. This is why `dim U_n ≥ 3`.
 
 Conversely let `y` be a hyperbolic shift for `J`, let `n ∈ J` be such that `γ_n` is symmetric, and
-let `u` and `v` be eigenvectors for `1` and `-1` in `U_n`. If `dim U_n ≥ 3`, there is `w ∈ U_n` with
-`y w = 0` and `γ_n(w, w) ≠ 0`. Then `⁅T_n(u, w), T_n(w, v)⁆ = γ_n(w, w) T_n(u, v)` lies in the
-derived algebra, and `y` is a linear combination of these `T_n(u, v)`.
+let `u` and `v` be eigenvectors for `1` and `-1` in `U_n`. If `dim U_n ≥ 3`, there is `w ∈ U_n`
+orthogonal to `u` and `v` with `γ_n(w, w) ≠ 0`. Then
+`⁅T_n(u, w), T_n(w, v)⁆ = γ_n(w, w) T_n(u, v)` lies in the derived algebra, and `y` is a linear
+combination of these `T_n(u, v)`.
 
 ## Main definitions
 
@@ -113,7 +115,8 @@ structure IsSmallIntegralShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [
     [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] (e f y : L) : Prop where
   /-- `y` lies in the derived algebra of the centralizer of `e` and `f`. -/
   mem_map_derivedSeries :
-    y ∈ (LieAlgebra.derivedSeries K ↥(lieAnnihilator K L e ⊓ lieAnnihilator K L f) 1).toSubmodule.map
+    y ∈ (LieAlgebra.derivedSeries K
+      ↥(lieAnnihilator K L e ⊓ lieAnnihilator K L f) 1).toSubmodule.map
       (lieAnnihilator K L e ⊓ lieAnnihilator K L f).incl.toLinearMap
   /-- The eigenspaces of `y` at the integers span the module. -/
   iSup_eigenspace_toEnd_intCast_eq_top : ⨆ i : ℤ, (toEnd K L M y).eigenspace (i : K) = ⊤
@@ -362,44 +365,6 @@ private theorem IsHyperbolicShift.lie_eq_zero_of_lie_eq_zsmul (s : IsHyperbolicS
       at hself
     rcases hself with rfl | rfl <;> simp at hp0 hxp
 
-/-- If `y` is a hyperbolic shift for `J`, `n ∈ J` and `dim U_n ≥ 3`, then the kernel of `y` on `U_n`
-contains an anisotropic vector for `γ_n`. -/
-private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
-    (s : IsHyperbolicShift K M h e f y J) (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f)
-    (hnd : (B.primitiveForm h e f n).Nondegenerate) (hs : (B.primitiveForm h e f n).IsSymm)
-    (hn : n ∈ J) (h3 : 3 ≤ finrank K (primitives K M h e n)) :
-    ∃ w ∈ primitives K M h e n, ⁅y, w⁆ = 0 ∧ B w ((toEnd K L M f ^ n) w) ≠ 0 := by
-  have hstab (N : Submodule K M) := primitives_le_of_forall (n := n) (N := N) t s.lie_e s.lie_f
-    (s.iSup_eigenspace_toEnd_intCast_eq_top t)
-  obtain ⟨⟨u, _⟩, ⟨v, _⟩, -, -, huu, -, huv, h1, h2⟩ :=
-    s.exists_primitiveForm_eq_one hB t hnd hn
-  rw [primitiveForm_apply] at huu huv
-  by_contra! hcon
-  -- The kernel of `y` on `U_n` is not zero, because `U_n` is not the plane of `u` and `v`.
-  obtain ⟨w, hw, hyw, hw0⟩ : ∃ w ∈ primitives K M h e n, ⁅y, w⁆ = 0 ∧ w ≠ 0 := by
-    by_contra! hker
-    have hle : primitives K M h e n ≤ Submodule.span K {u, v} := hstab _ fun c p hp hyp ↦ by
-      by_cases hp0 : p = 0
-      · exact hp0 ▸ Submodule.zero_mem _
-      rcases s.eq_zero_or_eq_one_or_eq_neg_one t hp0 hyp with hc | hc | hc <;> rw [hc] at hyp
-      · exact absurd (hker p hp (by simpa using hyp)) hp0
-      · obtain ⟨a, rfl⟩ := h1 p hp (by simpa using hyp)
-        exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-      · obtain ⟨a, rfl⟩ := h2 p hp (by simpa using hyp)
-        exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-    have := Submodule.finrank_mono hle
-    rw [finrank_span_pair_eq_two_of_null (b := B.compl₂ (toEnd K L M f ^ n)) (by simpa using huu)
-      (by simp [huv])] at this
-    omega
-  -- By polarization the form `γ_n` vanishes on the kernel, so `w` is zero.
-  refine hw0 (eq_zero_of_forall_apply_eq_zero (a := 0) hB t s.lie_e s.lie_f
-    (s.iSup_eigenspace_toEnd_intCast_eq_top t) hnd hw (by simpa using hyw) fun p hp hyp ↦ ?_)
-  have hyp : ⁅y, p⁆ = 0 := by simpa using hyp
-  have h := hcon (w + p) (add_mem hw hp) (by rw [lie_add, hyw, hyp, add_zero])
-  simp only [map_add, LinearMap.add_apply, hcon w hw hyw, hcon p hp hyp, apply_swap hs hw hp,
-    zero_add, add_zero] at h
-  exact add_self_eq_zero.mp h
-
 end InvariantForm
 
 /-! ### The classification -/
@@ -579,16 +544,19 @@ private theorem exists_mem_map_derivedSeries (s : IsHyperbolicShift K M h e f y 
   have hinv := B.lieInvariant_skewAdjointLieSubalgebra
   obtain ⟨⟨u, hu⟩, ⟨v, hv⟩, hyu, hyv, huu, hvv, huv, h1, h2⟩ :=
     s.exists_primitiveForm_eq_one hinv t hnd hn
-  rw [primitiveForm_apply] at huu hvv huv
-  obtain ⟨w, hw, hyw, hww⟩ := s.exists_lie_eq_zero_apply_ne_zero hinv t hnd hs hn h3
+  -- As `dim U_n ≥ 3`, there is an anisotropic `w ∈ U_n` orthogonal to `u` and `v`.
+  obtain ⟨⟨w, hw⟩, huw, hvw, hww⟩ :=
+    have := invertibleOfNonzero (two_ne_zero (α := K))
+    hs.exists_orthogonal_apply_self_ne_zero hnd (fun _ : Unit ↦ ⟨u, hu⟩) (fun _ ↦ ⟨v, hv⟩)
+      (fun _ _ ↦ huu) (fun _ _ ↦ by simpa [huv] using (hs.eq ⟨u, hu⟩ ⟨v, hv⟩).symm)
+      (fun _ _ ↦ hvv) (Nat.lt_of_lt_of_le (by simp) h3)
+  simp only [primitiveForm_apply] at huu hvv huv huw hvw hww
   have hyu1 : ⁅y, u⁆ = (1 : K) • u := by rw [hyu, one_smul]
   have hyv1 : ⁅y, v⁆ = (-1 : K) • v := by rw [hyv, neg_one_smul]
-  have hyw0 : ⁅y, w⁆ = (0 : K) • w := by rw [hyw, zero_smul]
   have horth {a b : K} {u v : M} (hu : ⁅y, u⁆ = a • u) (hv : ⁅y, v⁆ = b • v) (hab : a + b ≠ 0) :=
     apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul hinv s.lie_f (.of_ne_zero hab) hu hv n
   refine ⟨skewAdjointOfPrimitivePair hB f n u v,
-    skewAdjointOfPrimitivePair_mem_map_derivedSeries hB t hu hv hw (horth hyu1 hyw0 (by simp))
-      (horth hyv1 hyw0 (by simp)) hww,
+    skewAdjointOfPrimitivePair_mem_map_derivedSeries hB t hu hv hw (huw ()) (hvw ()) hww,
     t.lie_f_skewAdjointOfPrimitivePair hB hu hv, fun p hp ↦ ?_,
     fun m hm p hp ↦ t.skewAdjointOfPrimitivePair_lie_eq_zero hB hu.2 hv.2 hp hm⟩
   -- Compare the two sides on the eigenvectors of `y` in `U_n`.
