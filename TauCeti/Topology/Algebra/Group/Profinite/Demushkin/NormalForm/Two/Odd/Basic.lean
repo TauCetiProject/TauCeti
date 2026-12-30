@@ -37,7 +37,7 @@ coefficient and the first coordinate character is orthogonal to the others, with
 
 ## References
 
-* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
   Proposition 5 and the proof of Theorem 3.
 -/
 

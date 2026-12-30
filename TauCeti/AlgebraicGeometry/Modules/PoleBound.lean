@@ -23,9 +23,10 @@ is locally free, this says that `φ` comes from a morphism `M ⟶ N(n D₀)`.
 
 Bounds are weaker for smaller ideals. The bounds `I` and `J` of two morphisms give the bound `I * J`
 of their composite if `I ⊗ J ≅ I * J`, for instance if `J` is the ideal sheaf of an effective
-Cartier divisor. Bounds by `I` are preserved by base change if the pullback of `I` is the inverse
-image ideal, for instance if `I` and its inverse image are ideal sheaves of effective Cartier
-divisors.
+Cartier divisor, and for all `I` and `J` if the source and the target of the first morphism are
+finite locally free. Bounds by `I` are preserved by base change if the pullback of `I` is the
+inverse image ideal, for instance if `I` and its inverse image are ideal sheaves of effective
+Cartier divisors.
 
 Let `X` be quasi-compact, `I` locally finitely generated and `U` a quasi-compactly embedded open
 containing the complement of `V(I)`. If `M` is of finite type and `N` is quasi-coherent with
@@ -38,7 +39,13 @@ of `I`.
   `j^* M ⟶ j^* N` are bounded by an ideal sheaf;
 * `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedBy_top_iff`: a morphism has poles bounded by
   the unit ideal if and only if it extends to `X`;
-* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.comp`: bounds multiply under composition;
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.comp`,
+  `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.comp_of_mono`: bounds multiply under
+  composition;
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.tensorLeft`: tensoring with a module on
+  `X` keeps a bound;
+* `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedBy_inv_map`: a bound for the inverse of a
+  morphism on `X` which is an isomorphism on `U`;
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.pullback`: base change of bounds;
 * `AlgebraicGeometry.Scheme.Modules.Hom.eventually_hasPolesBoundedBy_pow`: under the conditions
   above, the poles are bounded by `I ^ n` for all large `n`.
@@ -51,7 +58,7 @@ of `I`.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory
+open CategoryTheory Limits MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace AlgebraicGeometry.Scheme.Modules.Hom
 
@@ -109,6 +116,38 @@ theorem comp {ψ : (pullback j).obj N ⟶ (pullback j).obj P} (hφ : φ.HasPoles
     IdealSheafData.tensorSheafι_naturality]
   simp [hg]
 
+/-- Bounds on poles multiply under composition, if `M ⊗ I ⟶ M` and `N ⊗ J ⟶ N` are monomorphisms.
+This holds for all ideals `I` and `J` if `M` and `N` are finite locally free. -/
+theorem comp_of_mono {ψ : (pullback j).obj N ⟶ (pullback j).obj P} (hφ : φ.HasPolesBoundedBy I)
+    (hψ : ψ.HasPolesBoundedBy J) [Mono (I.tensorSheafι M)] [Mono (J.tensorSheafι N)] :
+    (φ ≫ ψ).HasPolesBoundedBy (I * J) := by
+  obtain ⟨g, hg⟩ := hφ
+  obtain ⟨g', hg'⟩ := hψ
+  have := IdealSheafData.epi_sheafMul I J
+  -- The epimorphism `M ⊗ I ⊗ J ⟶ M ⊗ (I * J)`, and its composite with multiplication.
+  let π := M ◁ IdealSheafData.sheafMul I J
+  have hπ : π ≫ (I * J).tensorSheafι M =
+      (α_ M I.sheaf J.sheaf).inv ≫ J.tensorSheafι (M ⊗ I.sheaf) ≫ I.tensorSheafι M := by
+    simp only [π, IdealSheafData.tensorSheafι_eq_whiskerLeft_sheafιUnit, ← whiskerLeft_comp_assoc,
+      IdealSheafData.sheafMul_sheafιUnit, tensorHom_def', unitors_equal, Category.assoc,
+      rightUnitor_naturality]
+    simp
+  have hg₁ := IdealSheafData.tensorSheafι_naturality J g
+  -- The kernel of `π` vanishes in `M ⊗ I`, hence in `N ⊗ J`.
+  have h₀ : kernel.ι π ≫ (α_ M I.sheaf J.sheaf).inv ≫ J.tensorSheafι (M ⊗ I.sheaf) = 0 := by
+    rw [← cancel_mono (I.tensorSheafι M), Category.assoc, Category.assoc, ← hπ]
+    simp
+  have h : kernel.ι π ≫ (α_ M I.sheaf J.sheaf).inv ≫ g ▷ J.sheaf = 0 := by
+    rw [← cancel_mono (J.tensorSheafι N), Category.assoc, Category.assoc, hg₁, reassoc_of% h₀]
+    simp
+  refine ⟨Abelian.epiDesc π ((α_ M I.sheaf J.sheaf).inv ≫ g ▷ J.sheaf ≫ g')
+    (by rw [reassoc_of% h, zero_comp]), ?_⟩
+  rw [← cancel_epi ((pullback j).map π), ← Functor.map_comp, Abelian.comp_epiDesc,
+    ← Functor.map_comp_assoc, hπ]
+  simp only [Functor.map_comp, Category.assoc, hg']
+  rw [← Functor.map_comp_assoc _ (g ▷ _), hg₁, Functor.map_comp]
+  simp [hg]
+
 /-- Composition with the pullback of a morphism `M' ⟶ M` on `X` keeps a bound on the poles. -/
 theorem map_comp {M' : X.Modules} (h : φ.HasPolesBoundedBy I) (a : M' ⟶ M) :
     ((pullback j).map a ≫ φ).HasPolesBoundedBy I := by
@@ -122,6 +161,17 @@ theorem comp_map {N' : X.Modules} (h : φ.HasPolesBoundedBy I) (b : N ⟶ N') :
     (φ ≫ (pullback j).map b).HasPolesBoundedBy I := by
   obtain ⟨g, hg⟩ := h
   exact ⟨g ≫ b, by rw [Functor.map_comp, hg, Category.assoc]⟩
+
+/-- Tensoring with a module `K` on `X` keeps a bound on the poles. The tensor product of `φ` with
+`K` is the morphism `j^* (K ⊗ M) ≅ j^* K ⊗ j^* M ⟶ j^* K ⊗ j^* N ≅ j^* (K ⊗ N)`. -/
+theorem tensorLeft (h : φ.HasPolesBoundedBy I) (K : X.Modules) :
+    (δ (pullback j) K M ≫ (pullback j).obj K ◁ φ ≫ μ (pullback j) K N).HasPolesBoundedBy I := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨(α_ K M I.sheaf).hom ≫ K ◁ g, ?_⟩
+  rw [Functor.map_comp, Functor.Monoidal.map_whiskerLeft (pullback j) K g, hg,
+    MonoidalCategory.whiskerLeft_comp_assoc, IdealSheafData.tensorSheafι_tensor, Functor.map_comp,
+    Functor.Monoidal.map_whiskerLeft]
+  simp
 
 /-- **Base change of bounds on poles.** In a commutative square with bottom side `g : X' ⟶ X`, if
 `φ : j^* M ⟶ j^* N` has poles bounded by `I`, then the pullback of `φ`, a morphism
@@ -167,6 +217,14 @@ end HasPolesBoundedBy
 theorem hasPolesBoundedBy_map (I : X.IdealSheafData) (g : M ⟶ N) :
     ((pullback j).map g).HasPolesBoundedBy I :=
   (hasPolesBoundedBy_top_iff.mpr ⟨g, rfl⟩).mono le_top
+
+/-- Let `g : M ⟶ N` be a morphism on `X` whose pullback along `j` is an isomorphism. If the
+multiplication `N ⊗ I ⟶ N` factors through `g`, then the inverse of `j^* g` has poles bounded by
+`I`. If `g` is a monomorphism, the condition says that `I N` is contained in the image of `g`. -/
+theorem hasPolesBoundedBy_inv_map {g : M ⟶ N} [IsIso ((pullback j).map g)]
+    (h : N ⊗ I.sheaf ⟶ M) (w : h ≫ g = I.tensorSheafι N) :
+    (inv ((pullback j).map g)).HasPolesBoundedBy I :=
+  ⟨h, by rw [IsIso.eq_comp_inv, ← Functor.map_comp, w]⟩
 
 /-- **Poles are bounded by powers.** Let `X` be quasi-compact, `I` a locally finitely generated
 ideal sheaf, `U` an open containing the complement of `V(I)` with quasi-compact inclusion, `M` a

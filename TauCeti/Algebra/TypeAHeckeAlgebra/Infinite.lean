@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.Subalgebra.Prefix
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -201,12 +202,7 @@ theorem T_mul_self (i : ℕ) : T q i * T q i = ((q : R) - ↑q⁻¹) • T q i +
 roots `q` and `-q⁻¹`. -/
 theorem T_sub_algebraMap_mul_T_add_algebraMap_eq_zero (i : ℕ) :
     (T q i - algebraMap R _ (q : R)) * (T q i + algebraMap R _ (↑q⁻¹ : R)) = 0 := by
-  have hq : algebraMap R (InfiniteTypeAHeckeAlgebra R q) (q : R) *
-      algebraMap R _ (↑q⁻¹ : R) = 1 := by
-    simp [← map_mul]
-  simp only [sub_mul, mul_add, T_mul_self, ← Algebra.commutes _ (T q i), hq,
-    Algebra.smul_def, map_sub]
-  abel
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, Units.mul_inv, map_one, T_mul_self]
 
 /-- Two generators on adjacent pairs of strands satisfy the braid relation. -/
 theorem T_braid (i : ℕ) : T q i * T q (i + 1) * T q i = T q (i + 1) * T q i * T q (i + 1) := by
