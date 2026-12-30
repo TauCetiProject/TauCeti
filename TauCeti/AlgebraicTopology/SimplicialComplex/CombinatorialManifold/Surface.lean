@@ -16,8 +16,10 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pseudom
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyFinite
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Chart
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Data.Finset.Equiv
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart.Subset
@@ -114,7 +116,8 @@ private theorem eventually_mem [LocallyCompactSpace (Realization K)] {x : Realiz
   filter_upwards [hp hW] with t ht y hy
   exact hWV (by rwa [mem_preimage, hy])
 
-/-- Every neighbourhood of a vertex `v` contains points different from `v` on each edge `{v, w}`. -/
+/-- If `v` and `w` are distinct vertices of a face, then every neighbourhood of the vertex `v`
+contains a point different from `v` whose coordinate at `w` is nonzero. -/
 private theorem exists_mem_ne_vertex {v w : ι} (hwv : w ≠ v) {s : Finset ι} (hs : s ∈ K)
     (hvs : v ∈ s) (hws : w ∈ s) {V : Set (Realization K)} (hV : V ∈ 𝓝 (vertex K v)) :
     ∃ x ∈ V, x ≠ vertex K v ∧ w ∈ x.val.support := by
@@ -249,37 +252,25 @@ private theorem eq_or_eq_of_mem [DecidableEq ι] [LocallyCompactSpace (Realizati
   exact ht.ne' (congrFun hw 4)
 
 /-- A maximal simplex of a triangulated surface has more than two vertices: otherwise the points of
-its open simplex, an open subset of the surface, are determined by one coordinate. -/
+its open simplex, an open subset of the surface, are determined by at most one coordinate. -/
 private theorem two_lt_card_of_maximal {s : Finset ι} (hs : Maximal (· ∈ K) s) : 2 < s.card := by
   classical
   by_contra! h
   obtain ⟨φ, hφs, hφ⟩ := I.exists_openPartialHomeomorph_source_subset
     (K.isOpen_setOf_support_eq_of_maximal hs) (exists_support_eq hs.prop)
-  obtain ⟨a, ha⟩ := (K.isRelLowerSet_faces hs.prop).1
-  have hopen : IsOpen φ.target := φ.open_target
-  -- A point of the open simplex is determined by its coordinate at `a`.
-  have hinj : InjOn (fun x : Realization K ↦ x.val a) {x | x.val.support = s} := by
-    intro x hx y hy hxy
-    refine Subtype.ext (Finsupp.ext fun v ↦ ?_)
-    by_cases hv : v ∈ s
-    · by_cases hva : v = a
-      · exact hva ▸ hxy
-      · have hvs : s = {a, v} := (Finset.eq_of_subset_of_card_le
-          (by simp [Finset.insert_subset_iff, ha, hv])
-          (by rw [Finset.card_pair (Ne.symm hva)]; omega)).symm
-        have hx1 := Realization.sum_eq_one_of_support_subset K x (s := s) hx.subset
-        have hy1 := Realization.sum_eq_one_of_support_subset K y (s := s) hy.subset
-        rw [hvs, Finset.sum_pair (Ne.symm hva)] at hx1 hy1
-        simp only at hxy
-        linarith
-    · rw [Finsupp.notMem_support_iff.1 (hx.symm ▸ hv), Finsupp.notMem_support_iff.1 (hy.symm ▸ hv)]
-  have hcont : Continuous fun x : Realization K ↦ x.val a :=
-    (continuous_apply a).comp (continuous_realization_coe K)
-  have := hopen.finrank_le_of_continuousOn_of_injOn
+  obtain ⟨q, p, hp⟩ := s.embeddingOfNonempty (K.isRelLowerSet_faces hs.prop).1
+  -- A point of the open simplex is determined by its coordinates at all vertices but `p 0`.
+  have hinj : InjOn (fun (x : Realization K) (i : Fin q) ↦ x.val (p i.succ))
+      {x | x.val.support = s} := fun x hx y hy hxy ↦
+    Realization.eq_of_forall_apply_succ_eq (hp ▸ hx.subset) (hp ▸ hy.subset) (congrFun hxy)
+  have hcont : Continuous fun (x : Realization K) (i : Fin q) ↦ x.val (p i.succ) :=
+    continuous_pi fun i ↦ (continuous_apply _).comp (continuous_realization_coe K)
+  have := φ.open_target.finrank_le_of_continuousOn_of_injOn
     (by rw [← φ.image_source_eq_target]; exact hφ.image _)
     (hcont.comp_continuousOn φ.continuousOn_symm)
     ((hinj.mono hφs).comp φ.symm.injOn φ.symm.mapsTo)
-  rw [hE, finrank_self] at this
+  rw [hE, finrank_fin_fun] at this
+  rw [← hp, Finset.card_map, Finset.card_univ, Fintype.card_fin] at h
   omega
 
 /-- In a triangulated surface every simplex is contained in a triangle. -/
@@ -301,7 +292,7 @@ private theorem reachable_link [DecidableEq ι] {v a b : ι}
   set L := link K.toPreAbstractSimplicialComplex {v}
   by_contra hab
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
-  obtain ⟨V, hV, hVv, hVc⟩ := I.exists_mem_nhds_subset_isPreconnected_sdiff_singleton
+  obtain ⟨V, hV, hVv, hVc⟩ := I.exists_mem_nhds_subset_isConnected_sdiff_singleton
     (by rw [← finrank_eq_rank, hE]; norm_num)
     ((K.isOpen_openStarRealization v).mem_nhds (x := vertex K v) (by simp))
   -- The points near `v` with a positive coordinate at a vertex joined to `a`, and the others.
@@ -319,7 +310,7 @@ private theorem reachable_link [DecidableEq ι] {v a b : ι}
     replace hwv : w ≠ v := by simpa using hwv
     obtain ⟨x, hxV, hxv, hwx⟩ := exists_mem_ne_vertex hwv hwK (by simp) (by simp) hV
     exact ⟨x, ⟨hxV, hxv⟩, hmem.2 ⟨w, ⟨hwv, hP⟩, hwx⟩⟩
-  obtain ⟨x, ⟨hxV, -⟩, hx1, hx2⟩ := hVc (A (L.edgeGraph.Reachable a))
+  obtain ⟨x, ⟨hxV, -⟩, hx1, hx2⟩ := hVc.isPreconnected (A (L.edgeGraph.Reachable a))
     (A fun w ↦ ¬ L.edgeGraph.Reachable a w) (hA _) (hA _) (fun x hx ↦ by
       obtain ⟨w, hw, hwv⟩ : ∃ w ∈ x.val.support, w ≠ v := by
         by_contra! h

@@ -51,9 +51,9 @@ lies on the boundary. No smoothness of the transition maps is needed in this fil
 * `TauCeti.isPathConnected_compl_of_finite_of_one_lt_rank`: the special case of a finite set.
 * `TauCeti.isPreconnected_sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank`: closed discrete
   deletion inside a preconnected open subset.
-* `ModelWithCorners.exists_mem_nhds_subset_isPreconnected_sdiff_singleton`: in a manifold with
+* `ModelWithCorners.exists_mem_nhds_subset_isConnected_sdiff_singleton`: in a manifold with
   corners, every point, including boundary points, has arbitrarily small neighbourhoods whose
-  punctured versions are preconnected.
+  punctured versions are connected.
 -/
 
 public section
@@ -147,9 +147,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 
 include I in
 /-- Every point `x` of a manifold with corners of dimension greater than one has arbitrarily small
-neighbourhoods `V` for which `V \ {x}` is preconnected. The point may lie on the boundary. -/
-theorem exists_mem_nhds_subset_isPreconnected_sdiff_singleton (h : 1 < Module.rank ℝ E) {x : M}
-    {U : Set M} (hU : U ∈ 𝓝 x) : ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsPreconnected (V \ {x}) := by
+neighbourhoods `V` for which `V \ {x}` is connected. The point may lie on the boundary. -/
+theorem exists_mem_nhds_subset_isConnected_sdiff_singleton (h : 1 < Module.rank ℝ E) {x : M}
+    {U : Set M} (hU : U ∈ 𝓝 x) : ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x}) := by
   set φ := extChartAt I x
   obtain ⟨r, hr, hrs⟩ := TauCeti.exists_ball_inter_range_subset_extChartAt (I := I) hU
   set s := Metric.ball (φ x) r ∩ range I
@@ -169,7 +169,7 @@ theorem exists_mem_nhds_subset_isPreconnected_sdiff_singleton (h : 1 < Module.ra
     rw [(φ.symm.injOn.mono hst).image_sdiff_subset (singleton_subset_iff.2 hxs), image_singleton,
       extChartAt_to_inv]
   rw [hsdiff]
-  exact (((convex_ball _ r).inter I.convex_range).isPreconnected_sdiff_singleton h hsint _).image _
+  exact (((convex_ball _ r).inter I.convex_range).isConnected_sdiff_singleton h hsint _).image _
     ((continuousOn_extChartAt_symm x).mono (sdiff_subset.trans hst))
 
 end ModelWithCorners

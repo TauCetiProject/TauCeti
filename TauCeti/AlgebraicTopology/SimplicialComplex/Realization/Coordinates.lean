@@ -182,14 +182,8 @@ theorem exists_support_subset_coe_eq_of_mem_convexHull [DecidableEq ι]
     simp [Finsupp.coe_single]
   rw [himage, ← LinearMap.image_convexHull] at hy
   obtain ⟨z, hz, rfl⟩ := hy
-  obtain ⟨hnn, hsum, hsupp⟩ := mem_standardSimplex_iff.mp hz
-  have hne : z.support.Nonempty := by
-    rw [← Finset.ne_empty_iff_nonempty]
-    intro h
-    rw [Finsupp.support_eq_empty.mp h] at hsum
-    simp at hsum
-  exact ⟨⟨z, TauCeti.mem_standardGeometricComplex_space_iff.mpr
-    ⟨hnn, hsum, (K.isRelLowerSet_faces hσ).2 hsupp hne⟩⟩, hsupp, by simp⟩
+  exact ⟨⟨z, mem_realization_iff.mpr ⟨σ, hσ, by simpa only [Finset.coe_image] using hz⟩⟩,
+    (mem_standardSimplex_iff.mp hz).2.2, by simp⟩
 
 omit [Fintype ι] in
 /-- A nonnegative coordinate vector that vanishes off a face `σ` and sums to one over it is the
@@ -203,12 +197,9 @@ theorem exists_support_subset_coe_eq_of_sum_eq_one {K : AbstractSimplicialComple
   have hsum : y.sum (fun _ r => r) = 1 := by
     rw [Finsupp.sum_of_support_subset _ hyσ _ (fun _ _ => rfl)]
     exact h1
-  have hne : y.support.Nonempty := by
-    rw [← Finset.ne_empty_iff_nonempty]
-    intro h
-    simp [Finsupp.support_eq_empty.1 h] at hsum
-  exact ⟨⟨y, TauCeti.mem_standardGeometricComplex_space_iff.2
-    ⟨h0, hsum, (K.isRelLowerSet_faces hσ).2 hyσ hne⟩⟩, hyσ, rfl⟩
+  exact ⟨⟨y, mem_realization_iff.2 ⟨σ, hσ, by
+    rw [Finset.coe_image]
+    exact mem_standardSimplex_iff.2 ⟨h0, hsum, hyσ⟩⟩⟩, hyσ, rfl⟩
 
 /-- On a finite vertex type, a coordinate vector is the coordinate vector of a point of the closed
 simplex on `σ` exactly when it is nonnegative, vanishes off `σ`, and sums to one. -/

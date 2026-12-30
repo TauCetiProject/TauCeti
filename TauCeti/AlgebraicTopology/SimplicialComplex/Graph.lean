@@ -19,9 +19,9 @@ of the precomplex. The equivalence with those faces lets the mod-2 boundary supp
 graph of a prescribed triangulated loop use the same edge type when formalizing
 Epstein's Theorem 1.7.
 
-A complex is connected when any two of its vertices are joined by a walk in the edge graph. In that
-case a set that contains a vertex and is closed under passing to neighbours contains every face
-(`PreAbstractSimplicialComplex.subset_of_forall_neighbor`).
+A complex is connected when any two of its vertices are joined by a walk in the edge graph. If all
+vertices are joined to one vertex `x`, then a set that contains `x` and is closed under passing to
+neighbours contains every face (`PreAbstractSimplicialComplex.subset_of_forall_neighbor`).
 
 ## References
 
@@ -53,16 +53,16 @@ theorem mem_edgeSet_edgeGraph (A : PreAbstractSimplicialComplex ι) (p : Sym2 ι
     Sym2.mem_diagSet]
   simp [Sym2.card_toFinset]
 
-/-- In a complex with connected edge graph, a set that contains a vertex of the complex and is
-closed under passing to neighbours contains every face. -/
+/-- If every vertex of a precomplex is joined to `x` by a walk in the edge graph, then a set that
+contains `x` and is closed under passing to neighbours contains every face. The set may be
+infinite. -/
 theorem subset_of_forall_neighbor {A : PreAbstractSimplicialComplex ι}
-    (hconn : ∀ ⦃x y : ι⦄, ({x} : Finset ι) ∈ A → ({y} : Finset ι) ∈ A →
-      A.edgeGraph.Reachable x y) {s : Finset ι} {x : ι} (hxs : x ∈ s)
-    (hxA : ({x} : Finset ι) ∈ A)
-    (hs : ∀ x ∈ s, ∀ w, w ≠ x → ({x, w} : Finset ι) ∈ A → w ∈ s) {σ : Finset ι} (hσ : σ ∈ A) :
-    σ ⊆ s := by
+    {s : Set ι} {x : ι} (hxs : x ∈ s)
+    (hconn : ∀ ⦃y : ι⦄, ({y} : Finset ι) ∈ A → A.edgeGraph.Reachable x y)
+    (hs : ∀ a ∈ s, ∀ w, w ≠ a → ({a, w} : Finset ι) ∈ A → w ∈ s) {σ : Finset ι} (hσ : σ ∈ A) :
+    (σ : Set ι) ⊆ s := by
   intro y hy
-  exact (hconn hxA (singleton_mem_of_mem hσ hy)).imp_of_adj (p := (· ∈ s))
+  exact (hconn (singleton_mem_of_mem hσ (Finset.mem_coe.1 hy))).imp_of_adj (p := (· ∈ s))
     (fun a b hab ha ↦ let ⟨hne, h⟩ := (edgeGraph_adj A a b).mp hab; hs a ha b hne.symm h) hxs
 
 /-- Inclusion of precomplexes gives inclusion of their edge graphs on the same vertices. -/

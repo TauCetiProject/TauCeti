@@ -12,11 +12,11 @@ import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 /-!
 # Charts onto open subsets of the model vector space
 
-Let `M` be a topological space charted on a model with corners `I` over a real normed space `E`. A
-chart composed with `ModelWithCorners.interiorChart` is an open partial homeomorphism from `M` to
-`E`, defined on the interior points of the chart. Since interior points are dense, every nonempty
-open subset of `M` contains the nonempty source of such a map, even near the boundary. No smooth
-structure is involved.
+Let `M` be a topological space charted on a model with corners `I` over a normed space `E`, over any
+nontrivially normed field. A chart composed with `ModelWithCorners.interiorChart` is an open partial
+homeomorphism from `M` to `E`, defined on the interior points of the chart. Since interior points
+are dense, every nonempty open subset of `M` contains the nonempty source of such a map, even near
+the boundary. No smooth structure is involved.
 
 ## Main results
 
@@ -28,8 +28,9 @@ public section
 
 open Set Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
-  (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 namespace ModelWithCorners
 
