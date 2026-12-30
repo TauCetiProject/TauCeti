@@ -8,8 +8,11 @@ module
 public import TauCeti.FieldTheory.FunctionField.PlaneCurve.Projective
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.Basic
 import TauCeti.RingTheory.MvPolynomial.CommonZero
+import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 
 /-!
 # The Klein quartic
@@ -54,6 +57,10 @@ absolutely irreducible, which forces `k` to be the exact constant field of `F`
   constant field of `k(x, y)`.
 * `TauCeti.genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero`: **the Klein quartic has
   genus `3`**.
+* `TauCeti.minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero`: the minimal polynomial of `y`
+  over `k(x)` is `Y³ + x³ Y + x`, which is Eisenstein at `x`.
+* `TauCeti.finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero`: the projection to the
+  `x`-line has degree `3`, that is `[F : k(x)] = 3`.
 
 ## References
 
@@ -67,12 +74,13 @@ absolutely irreducible, which forces `k` to be the exact constant field of `F`
 
 public section
 
-open MvPolynomial
 open scoped IntermediateField
 
 namespace TauCeti
 
 section Polynomial
+
+open MvPolynomial
 
 variable (R : Type*) [CommRing R]
 
@@ -180,6 +188,8 @@ end Polynomial
 
 section Field
 
+open MvPolynomial
+
 variable {k : Type*} [Field k]
 
 /-- Over a field `k` with `7 ≠ 0`, every point of the Klein quartic over a field extension `K` of
@@ -202,6 +212,8 @@ theorem irreducible_kleinQuartic (h7 : (7 : k) ≠ 0) : Irreducible (kleinQuarti
 end Field
 
 section FunctionField
+
+open MvPolynomial
 
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F] {x y : F}
 
@@ -239,5 +251,62 @@ theorem genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero (h7 : (7 : k) 
     (aeval_kleinQuartic_of_pow_three_mul_add_pow_three_add_eq_zero h)
 
 end FunctionField
+
+section RatFunc
+
+open _root_.Polynomial
+
+variable {k : Type*} [Field k]
+
+/-- Over `k(X)`, the affine Klein quartic `Y³ + X³ Y + X` is irreducible as a polynomial in `Y`:
+over `k[X]` it is Eisenstein at `X`, and Gauss's lemma passes to `k(X)`. -/
+private theorem irreducible_kleinQuartic_ratFunc :
+    Irreducible (X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X : (RatFunc k)[X]) := by
+  have hmon : (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]).Monic := by monicity!
+  have hE : (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]).IsEisensteinAt (Ideal.span {X}) :=
+    isEisensteinAt_X_pow_add_C_mul_X_add_C
+      (Ideal.mem_span_singleton.mpr (dvd_pow_self X three_ne_zero))
+      (Ideal.mem_span_singleton_self X)
+      (by
+        rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+        exact fun h ↦ by simpa using natDegree_le_of_dvd h X_ne_zero)
+      (by decide)
+  have hirr := hE.irreducible ((Ideal.span_singleton_prime X_ne_zero).mpr prime_X)
+    hmon.isPrimitive (by rw [natDegree_X_pow_add_C_mul_X_add_C _ _ (by decide : 2 ≤ 3)]; decide)
+  simpa [RatFunc.algebraMap_X] using
+    (hmon.irreducible_iff_irreducible_map_fraction_map (K := RatFunc k)).mp hirr
+
+variable {F : Type*} [Field F] [Algebra (RatFunc k) F] {u v : F}
+
+/-- **The minimal polynomial on the Klein quartic**: if `X` acts on `F` as `u` and
+`u³ v + v³ + u = 0`, then the minimal polynomial of `v` over `k(X)` is the affine Klein quartic
+`Y³ + X³ Y + X`. -/
+theorem minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero
+    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (h : u ^ 3 * v + v ^ 3 + u = 0) :
+    minpoly (RatFunc k) v = X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X :=
+  (minpoly.eq_of_irreducible_of_monic irreducible_kleinQuartic_ratFunc
+    (by simp only [map_add, map_mul, map_pow, aeval_X, aeval_C, hX]; linear_combination h)
+    (by monicity!)).symm
+
+/-- If `X` acts on `F` as `u` and `u³ v + v³ + u = 0`, then `v` is integral over `k(X)`. -/
+theorem isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero
+    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (h : u ^ 3 * v + v ^ 3 + u = 0) :
+    IsIntegral (RatFunc k) v :=
+  minpoly.ne_zero_iff.mp (by
+    rw [minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
+    exact Monic.ne_zero (by monicity!))
+
+/-- **The Klein quartic is trigonal over the `u`-line**: if `X` acts on `F` as `u`, `v` generates
+`F` over `k(X)` and `u³ v + v³ + u = 0`, then `F / k(X)` has degree `3`. Geometrically, the
+projection of the Klein quartic from a point onto a line has degree `3`. -/
+theorem finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero
+    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (hgen : (RatFunc k)⟮v⟯ = ⊤)
+    (h : u ^ 3 * v + v ^ 3 + u = 0) : Module.finrank (RatFunc k) F = 3 := by
+  rw [← IntermediateField.finrank_top', ← hgen,
+    IntermediateField.adjoin.finrank (isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero hX h),
+    minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
+  exact natDegree_X_pow_add_C_mul_X_add_C _ _ (by decide)
+
+end RatFunc
 
 end TauCeti

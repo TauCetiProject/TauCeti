@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic
 
 import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Binomial
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.FunctionField.Differential.Weierstrass.TotalWeight
@@ -19,7 +18,6 @@ import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.LinearAlgebra.Span.PowMulPow
-import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -44,8 +42,9 @@ vanishes at the place `P` considered. So `5` is not a gap at `P` once no nonzero
 vanishes to order `4` at `P`.
 
 This is a statement about lines meeting the quartic, and it is checked with the norm to `k(u)`.
-The minimal polynomial of `v` over `k(u)` is `Y³ + u³ Y + u`, so the norm of `v - (m u + n)` is,
-up to sign, `u³ (m u + n) + (m u + n)³ + u`, and the norm of `α + β u` is `(α + β u)³`. For a
+The minimal polynomial of `v` over `k(u)` is `Y³ + u³ Y + u`
+(`TauCeti.minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero`), so the norm of `v - (m u + n)`
+is, up to sign, `u³ (m u + n) + (m u + n)³ + u`, and the norm of `α + β u` is `(α + β u)³`. For a
 function regular at every place above a place of `k(u)`, the order of its norm bounds its order
 at each place above it; these linear forms are regular on the fibre wherever `u` is regular.
 Neither polynomial has a root of multiplicity `4`: for the cube this is a matter of degree, and
@@ -136,30 +135,6 @@ theorem not_X_sub_C_pow_four_dvd_kleinQuartic_line (h3 : (3 : k) ≠ 0) (h7 : (7
 
 end Line
 
-section RatFunc
-
-variable {k : Type*} [Field k]
-
-/-- Over `k(X)`, the affine Klein quartic `Y³ + X³ Y + X` is irreducible as a polynomial in `Y`:
-over `k[X]` it is Eisenstein at `X`, and Gauss's lemma passes to `k(X)`. -/
-private theorem irreducible_kleinQuartic_ratFunc :
-    Irreducible (X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X : (RatFunc k)[X]) := by
-  have hmon : (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]).Monic := by monicity!
-  have hE : (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]).IsEisensteinAt (Ideal.span {X}) :=
-    isEisensteinAt_X_pow_add_C_mul_X_add_C
-      (Ideal.mem_span_singleton.mpr (dvd_pow_self X three_ne_zero))
-      (Ideal.mem_span_singleton_self X)
-      (by
-        rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-        exact fun h ↦ by simpa using natDegree_le_of_dvd h X_ne_zero)
-      (by decide)
-  have hirr := hE.irreducible ((Ideal.span_singleton_prime X_ne_zero).mpr prime_X)
-    hmon.isPrimitive (by rw [natDegree_X_pow_add_C_mul_X_add_C _ _ (by decide : 2 ≤ 3)]; decide)
-  simpa [RatFunc.algebraMap_X] using
-    (hmon.irreducible_iff_irreducible_map_fraction_map (K := RatFunc k)).mp hirr
-
-end RatFunc
-
 namespace Place
 
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F]
@@ -190,32 +165,6 @@ section Norm
 
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra (RatFunc k) F] {u v : F}
 
-/-- If `X` acts as `u` and `u³ v + v³ + u = 0`, then the minimal polynomial of `v` over `k(X)` is
-the affine Klein quartic `Y³ + X³ Y + X`. -/
-private theorem minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero
-    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (h : u ^ 3 * v + v ^ 3 + u = 0) :
-    minpoly (RatFunc k) v = X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X :=
-  (minpoly.eq_of_irreducible_of_monic irreducible_kleinQuartic_ratFunc
-    (by simp only [map_add, map_mul, map_pow, aeval_X, aeval_C, hX]; linear_combination h)
-    (by monicity!)).symm
-
-/-- In that situation `v` is integral over `k(X)`. -/
-private theorem isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero
-    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (h : u ^ 3 * v + v ^ 3 + u = 0) :
-    IsIntegral (RatFunc k) v :=
-  minpoly.ne_zero_iff.mp (by
-    rw [minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
-    exact Monic.ne_zero (by monicity!))
-
-/-- If moreover `v` generates `F` over `k(X)`, then `F / k(X)` has degree `3`. -/
-private theorem finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero
-    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (hgen : (RatFunc k)⟮v⟯ = ⊤)
-    (h : u ^ 3 * v + v ^ 3 + u = 0) : Module.finrank (RatFunc k) F = 3 := by
-  rw [← IntermediateField.finrank_top', ← hgen,
-    IntermediateField.adjoin.finrank (isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero hX h),
-    minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
-  exact natDegree_X_pow_add_C_mul_X_add_C _ _ (by decide)
-
 /-- If `X` acts as `u`, `v` generates `F` over `k(X)` and `u³ v + v³ + u = 0`, then the norm of
 `v - c` to `k(X)` is `-(c³ + X³ c + X)`, the value at `c` of minus the minimal polynomial. -/
 private theorem norm_sub_algebraMap_of_pow_three_mul_add_pow_three_add_eq_zero
@@ -239,8 +188,9 @@ namespace Place
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F]
 
 /-- **No element of `L(H)` vanishes to order four on the Klein quartic**: let `X` act on `F` as
-`u`, with `v` generating `F` over `k(X)` and `u³ v + v³ + u = 0`. At a rational place where `u`
-is regular, no nonzero `α + β u + γ v` has order at least `4`. -/
+`u`, with `v` generating `F` over `k(X)` and `u³ v + v³ + u = 0`, over a field `k` in which `3`
+and `7` are nonzero. At a rational place where `u` is regular, no nonzero `α + β u + γ v` has
+order at least `4`. -/
 private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero
     [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F] (h3 : (3 : k) ≠ 0)
     (h7 : (7 : k) ≠ 0) {u v : F}
@@ -301,11 +251,11 @@ private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero
       exact not_X_sub_C_pow_four_dvd_kleinQuartic_line h3 h7 m n a
 
 /-- **Five is not a gap on an affine chart of the Klein quartic**: let `F / k` be generated by a
-transcendental `u` and an element `v` with `u³ v + v³ + u = 0`. At a rational place where `u` is
-regular, `5` is not a gap. The divisor `H = (u)_∞ ⊔ (v)_∞` of the line at infinity is canonical,
-with `L(H)` spanned by `1, u, v`, and it vanishes at `P`. So a gap `5` would be the order of a
-nonzero `α + β u + γ v` at `P` plus one, which
-`ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero` rules out. -/
+transcendental `u` and an element `v` with `u³ v + v³ + u = 0`, over a field `k` in which `3` and
+`7` are nonzero. At a rational place where `u` is regular, `5` is not a gap. The divisor
+`H = (u)_∞ ⊔ (v)_∞` of the line at infinity is canonical, with `L(H)` spanned by `1, u, v`, and it
+vanishes at `P`. So a gap `5` would be the order of a nonzero `α + β u + γ v` at `P` plus one,
+which `ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero` rules out. -/
 private theorem not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero
     (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {u v : F}
     (hu : Transcendental k u) (hgen : k⟮u, v⟯ = ⊤) (h : u ^ 3 * v + v ^ 3 + u = 0)
