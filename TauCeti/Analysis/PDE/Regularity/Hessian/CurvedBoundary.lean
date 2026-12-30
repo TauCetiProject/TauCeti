@@ -54,15 +54,17 @@ lower-order coefficients are bounded:
   the `TauCeti` namespace).
 
 Norms without a subscript are those of `Lᵖ(Ω)`. As in the flat case, the principal coefficients
-`A` need only be measurable on `Ω`, continuous within `Ω` at the points where the estimate is taken
-and elliptic there, and need not be symmetric. The constants depend on the domain, the
-coefficients and `p`, not on `u` or `f`. The global estimate is Gilbarg–Trudinger's
-Theorem 9.13 with the gradient term still on the right; an interpolation inequality for `‖∇u‖`
-removes it, and it is the a priori estimate behind the solvability of the Dirichlet problem in
-`W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` (Gilbarg–Trudinger, Theorem 9.15). The boundary of `Ω` is described
-as in Evans, Appendix C.1, by height functions, here differentiable with locally Lipschitz
-derivative, which is the class `C^{1,1}` of Gilbarg–Trudinger's Theorem 9.13; a `C²` height
-function is one. The flattening chart and its inverse are then of class `C^{1,1}` too.
+`A` need only be measurable, continuous within `Ω` at the points where the estimate is taken
+and elliptic there, and need not be symmetric. The local estimates ask the measurability of the
+coefficients, the bounds on `b` and `c` and the equation only on the part of `Ω` in the open set
+where the solution vanishes on `∂Ω`. The constants depend on the domain, the coefficients and `p`,
+not on `u` or `f`. The global estimate is Gilbarg–Trudinger's Theorem 9.13 with the gradient term
+still on the right; an interpolation inequality for `‖∇u‖` removes it, and it is the a priori
+estimate behind the solvability of the Dirichlet problem in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
+(Gilbarg–Trudinger, Theorem 9.15). The boundary of `Ω` is described as in Evans, Appendix C.1, by
+height functions, here differentiable with locally Lipschitz derivative, which is the class
+`C^{1,1}` of Gilbarg–Trudinger's Theorem 9.13; a `C²` height function is one. The flattening chart
+and its inverse are then of class `C^{1,1}` too.
 
 ## The argument
 
@@ -420,17 +422,17 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
       (Omega : Set (WithLp 2 (ℝ × E))) ∩ U)
     {K : Set (WithLp 2 (ℝ × E))} (hK : IsCompact K) (hKU : K ⊆ U)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E))))) {Λ : ℝ}
+    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U))) {Λ : ℝ}
     (hAΛ : ∀ y ∈ (Omega : Set (WithLp 2 (ℝ × E))) ∩ U, ‖A y‖ ≤ Λ)
     (hcont : ∀ x ∈ K, ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ K, x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), ‖b x‖ ≤ β)
     {c₀ : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c₀ x| ≤ γ) :
+    (hc : AEStronglyMeasurable c₀ (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), |c₀ x| ≤ γ) :
     ∃ C : ℝ, ∀ (v : Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a ⊓ U') p 2)
       (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict
         (normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))))),
@@ -453,13 +455,9 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
   have hΩ'm : MeasurableSet (Ω' : Set (WithLp 2 (ℝ × E))) := Ω'.isOpen.measurableSet
   have hΦmaps := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1.mapsTo
   have hΦc : ContinuousOn Φ U' := hΦ.differentiableOn.continuousOn
-  have hD : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U) ≤
-      volume.restrict (Omega : Set (WithLp 2 (ℝ × E))) :=
-    Measure.restrict_mono inter_subset_left le_rfl
   obtain ⟨hAΦ, hb', hbβ', hc', hcγ'⟩ := aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le e
-    hΦ hΦM hΨ hΨΦ himage (hA.mono_measure hD)
-    (ae_restrict_of_forall_mem (Omega.isOpen.inter U.isOpen).measurableSet hAΛ)
-    (hb.mono_measure hD) (ae_mono hD hbβ) (hc.mono_measure hD) (ae_mono hD hcγ)
+    hΦ hΦM hΨ hΨΦ himage hA
+    (ae_restrict_of_forall_mem (Omega.isOpen.inter U.isOpen).measurableSet hAΛ) hb hbβ hc hcγ
   have hA' := PDE.aestronglyMeasurable_comp_comp_adjoint hΨ hΩ'm (hΦc.mono fun x hx => hx.2)
     (fun x hx => (hΦmaps hx).2) hAΦ
   refine exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace hp hp_top a
@@ -498,24 +496,24 @@ private theorem exists_lpNorm_iteratedGradient_le_of_norm_le (hp : 1 < p) (hp_to
       (Omega : Set (WithLp 2 (ℝ × E))) ∩ U)
     {K : Set (WithLp 2 (ℝ × E))} (hK : IsCompact K) (hKU : K ⊆ U)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E))))) {Λ : ℝ}
+    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U))) {Λ : ℝ}
     (hAΛ : ∀ y ∈ (Omega : Set (WithLp 2 (ℝ × E))) ∩ U, ‖A y‖ ≤ Λ)
     (hcont : ∀ x ∈ K, ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ K, x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), ‖b x‖ ≤ β)
     {c₀ : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c₀ x| ≤ γ) :
+    (hc : AEStronglyMeasurable c₀ (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), |c₀ x| ≤ γ) :
     ∃ C : ℝ, ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
       (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
       (∀ ψ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 (volume : Measure (WithLp 2 (ℝ × E))) Omega p,
           W1p.value (v : W1p volume Omega p) =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))]
             fun x => ψ x * Wkp.value 2 u x) →
-      (∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
+      (∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U),
         traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
       lpNorm (Wkp.iteratedGradient 1 u) p
@@ -527,20 +525,19 @@ private theorem exists_lpNorm_iteratedGradient_le_of_norm_le (hp : 1 < p) (hp_to
   obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le
     (mu := volume) (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) hp_top hL hΦ hΦM hΨ hΨM hΨΦ hΦΨ
     himage hK hKU C₀
-  exact ⟨C, fun u f hu0 heq =>
-    hC hC₀ u f hu0 (ae_restrict_of_ae_restrict_of_subset inter_subset_left heq)⟩
+  exact ⟨C, hC hC₀⟩
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart.** Let
 `1 < p < ∞`, let `Ω, U, U' ⊆ ℝ × E` be open, and let `Φ` and `Ψ` be mutually inverse changes of
 variables of order one between `U'` and `U`, with Lipschitz derivatives, such that `Φ` maps the part
 of `U'` in the half-space `H = {a < x.fst}` onto `Ω ∩ U`. Let `K ⊆ U` be compact, let `A` be a
-measurable field of endomorphisms of `ℝ × E`, continuous within `Ω` at every point of `K` and
-elliptic at every point of `K` in the closure of `Ω`, and let `b` and `c` be measurable with
-`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`. Then there is a constant `C` such that every
-`u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` (zero
-boundary values on `∂Ω ∩ U`) and solving
+field of endomorphisms of `ℝ × E`, measurable on `Ω ∩ U`, continuous within `Ω` at every point of
+`K` and elliptic at every point of `K` in the closure of `Ω`, and let `b` and `c` be measurable on
+`Ω ∩ U` with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere there. Then there is a constant `C` such that
+every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U`
+(zero boundary values on `∂Ω ∩ U`) and solving
 
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω ∩ U`
 
 satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. The set `K` may meet
 `∂Ω`, and nothing is assumed about `∂Ω` outside `U`. Such charts flatten the boundary of a domain
@@ -555,23 +552,23 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWi
       (Omega : Set (WithLp 2 (ℝ × E))) ∩ U)
     {K : Set (WithLp 2 (ℝ × E))} (hK : IsCompact K) (hKU : K ⊆ U)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
+    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
     (hcont : ∀ x ∈ K, ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ K, x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), ‖b x‖ ≤ β)
     {c₀ : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c₀ x| ≤ γ) :
+    (hc : AEStronglyMeasurable c₀ (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), |c₀ x| ≤ γ) :
     ∃ C : ℝ, ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
       (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
       (∀ ψ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 (volume : Measure (WithLp 2 (ℝ × E))) Omega p,
           W1p.value (v : W1p volume Omega p) =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))]
             fun x => ψ x * Wkp.value 2 u x) →
-      (∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
+      (∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U),
         traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
       lpNorm (Wkp.iteratedGradient 1 u) p
@@ -599,23 +596,29 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWi
     hΦ.exists_inf_of_image_eq hΨ hΨΦ hΦΨ himage W
   have hU'₁ : (U'₁ : Set (WithLp 2 (ℝ × E))) ⊆ U' := fun x hx =>
     hΨΦ₁ hx ▸ hΨ.mapsTo (hΦ₁.mapsTo hx).1
+  have hD : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩
+      (U ⊓ W : Opens (WithLp 2 (ℝ × E)))) ≤
+      volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U) :=
+    Measure.restrict_mono (inter_subset_inter_right _ inter_subset_left) le_rfl
   obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_norm_le hp hp_top a (le_max_right L 0)
     (hΦ₁.mono_const (le_max_left L 0) hΦ₁.pos le_rfl) (hΦM.mono hU'₁) hΨ₁
-    (hΨM.mono fun y hy => hy.1) hΨΦ₁ hΦΨ₁ himage₁ hK (fun x hx => ⟨hKU hx, hKI hx⟩) hA hAW hcont
-    hell hb hbβ hc hcγ
+    (hΨM.mono fun y hy => hy.1) hΨΦ₁ hΦΨ₁ himage₁ hK (fun x hx => ⟨hKU hx, hKI hx⟩)
+    (hA.mono_measure hD) hAW hcont hell (hb.mono_measure hD) (ae_mono hD hbβ) (hc.mono_measure hD)
+    (ae_mono hD hcγ)
   exact ⟨C, fun u f hu0 heq => hC u f (fun ψ hψ hψc hψs => hu0 ψ hψ hψc fun x hx => (hψs hx).1)
-    heq⟩
+    (ae_mono hD heq)⟩
 
 /-- **The Calderón–Zygmund estimate near a straightened boundary portion.** Let `1 < p < ∞`, let
 `Ω, U, U' ⊆ ℝ × E` be open, and let `Φ` and `Ψ` be mutually inverse changes of variables of order
 two between `U'` and `U` such that `Φ` maps the part of `U'` in the half-space `H = {a < x.fst}`
-onto `Ω ∩ U`. Let `K ⊆ U` be compact, let `A` be a measurable field of endomorphisms of `ℝ × E`,
-continuous within `Ω` at every point of `K` and elliptic at every point of `K` in the closure of
-`Ω`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`. Then
-there is a constant `C` such that every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth
-`ψ` compactly supported in `U` (zero boundary values on `∂Ω ∩ U`) and solving
+onto `Ω ∩ U`. Let `K ⊆ U` be compact, let `A` be a field of endomorphisms of `ℝ × E`, measurable on
+`Ω ∩ U`, continuous within `Ω` at every point of `K` and elliptic at every point of `K` in the
+closure of `Ω`, and let `b` and `c` be measurable on `Ω ∩ U` with `‖b‖ ≤ β` and `|c| ≤ γ` almost
+everywhere there. Then there is a constant `C` such that every `u ∈ W^{2,p}(Ω)` with
+`ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` (zero boundary values on
+`∂Ω ∩ U`) and solving
 
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω ∩ U`
 
 satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. The set `K` may meet
 `∂Ω`, and nothing is assumed about `∂Ω` outside `U`. -/
@@ -628,23 +631,23 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVar
       (Omega : Set (WithLp 2 (ℝ × E))) ∩ U)
     {K : Set (WithLp 2 (ℝ × E))} (hK : IsCompact K) (hKU : K ⊆ U)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
+    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
     (hcont : ∀ x ∈ K, ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ K, x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), ‖b x‖ ≤ β)
     {c₀ : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c₀ x| ≤ γ) :
+    (hc : AEStronglyMeasurable c₀ (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), |c₀ x| ≤ γ) :
     ∃ C : ℝ, ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
       (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
       (∀ ψ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 (volume : Measure (WithLp 2 (ℝ × E))) Omega p,
           W1p.value (v : W1p volume Omega p) =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))]
             fun x => ψ x * Wkp.value 2 u x) →
-      (∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
+      (∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U),
         traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
       lpNorm (Wkp.iteratedGradient 1 u) p
@@ -665,26 +668,31 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVar
     hWU).exists_lipschitzOnWith_of_compact hWc
   have hU'₁ : (U'₁ : Set (WithLp 2 (ℝ × E))) ⊆ Ψ '' closure W := fun x hx =>
     ⟨Φ x, subset_closure (hΦ₁.mapsTo hx).2, hΨΦ₁ hx⟩
+  have hD : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩
+      (U ⊓ ⟨W, hWo⟩ : Opens (WithLp 2 (ℝ × E)))) ≤
+      volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U) :=
+    Measure.restrict_mono (inter_subset_inter_right _ inter_subset_left) le_rfl
   obtain ⟨C, hC⟩ :=
     exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv hp hp_top a
       (hΦ₁.mono one_le_two) (hΦM.mono hU'₁) (hΨ₁.mono one_le_two)
       (hΨM.mono fun y hy => subset_closure hy.2) hΨΦ₁ hΦΨ₁ himage₁ hK
-      (fun x hx => ⟨hKU hx, hKW hx⟩) hA hcont hell hb hbβ hc hcγ
+      (fun x hx => ⟨hKU hx, hKW hx⟩) (hA.mono_measure hD) hcont hell (hb.mono_measure hD)
+      (ae_mono hD hbβ) (hc.mono_measure hD) (ae_mono hD hcγ)
   exact ⟨C, fun u f hu0 heq => hC u f (fun ψ hψ hψc hψs => hu0 ψ hψ hψc fun x hx => (hψs hx).1)
-    heq⟩
+    (ae_mono hD heq)⟩
 
 /-- **The Calderón–Zygmund estimate near a `C^{1,1}` boundary graph.** Let `1 < p < ∞` and let
 `Ω ⊆ ℝ × E` be open. Suppose that inside the normal cylinder of half-height `h₀` and radius `r₀`,
 in rigid coordinates `e` centred at `e⁻¹ 0`, `Ω` is the region `{φ(y) < t}` above the graph of a
 differentiable function `φ : E → ℝ` with locally Lipschitz derivative and `φ 0 = 0`, so that
-`e⁻¹ 0` is a boundary point. Let `W` be an open neighbourhood of `e⁻¹ 0`, let `A` be a measurable
-field of endomorphisms of `ℝ × E`, continuous within `Ω` at every point of `W` and elliptic at every
-point of `W` in the closure of `Ω`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ`
-almost everywhere on `Ω`. Then there are an open neighbourhood `V` of `e⁻¹ 0` and a constant `C`
-such that every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported
-in `W` (zero boundary values on `∂Ω ∩ W`) and solving
+`e⁻¹ 0` is a boundary point. Let `W` be an open neighbourhood of `e⁻¹ 0`, let `A` be a field of
+endomorphisms of `ℝ × E`, measurable on `Ω ∩ W`, continuous within `Ω` at every point of `W` and
+elliptic at every point of `W` in the closure of `Ω`, and let `b` and `c` be measurable on `Ω ∩ W`
+with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere there. Then there are an open neighbourhood `V` of
+`e⁻¹ 0` and a constant `C` such that every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every
+smooth `ψ` compactly supported in `W` (zero boundary values on `∂Ω ∩ W`) and solving
 
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω ∩ W`
 
 satisfies `‖D²u‖_{Lᵖ(Ω ∩ V)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph
@@ -695,16 +703,16 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipsch
     (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (hW : e.symm 0 ∈ W)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
+    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W)))
     (hcont : ∀ x ∈ W, ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ W, x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W), ‖b x‖ ≤ β)
     {c₀ : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c₀ x| ≤ γ) :
+    (hc : AEStronglyMeasurable c₀ (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W), |c₀ x| ≤ γ) :
     ∃ V : Opens (WithLp 2 (ℝ × E)), e.symm 0 ∈ V ∧ ∃ C : ℝ,
       ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
         (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
@@ -712,7 +720,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipsch
           ∃ v : W1p0 (volume : Measure (WithLp 2 (ℝ × E))) Omega p,
             W1p.value (v : W1p volume Omega p) =ᵐ[volume.restrict
               (Omega : Set (WithLp 2 (ℝ × E)))] fun x => ψ x * Wkp.value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
+        (∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W),
           traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L Wkp.iteratedGradient 1 u x) +
             ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x =
               f x) →
@@ -733,16 +741,21 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipsch
     hΨΦ₂ hx ▸ hΨ.mapsTo (hΦ₂.mapsTo hx).1
   obtain ⟨ρ, hρ, hρU⟩ := nhds_basis_closedBall.mem_iff.1
     ((U ⊓ W).isOpen.mem_nhds ⟨hΦ0 ▸ hΦ.mapsTo h0, hW⟩)
+  have hD : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩
+      (U ⊓ W : Opens (WithLp 2 (ℝ × E)))) ≤
+      volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ W) :=
+    Measure.restrict_mono (inter_subset_inter_right _ inter_subset_right) le_rfl
   obtain ⟨C, hC⟩ :=
     exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv hp hp_top 0
       hΦ₂ (hΦM.mono hU'₂) hΨ₂ (hΨM.mono fun y hy => hy.1) hΨΦ₂ hΦΨ₂ himage₂
-      (isCompact_closedBall _ ρ) hρU hA (fun x hx => hcont x (hρU hx).2)
-      (fun x hx => hell x (hρU hx).2) hb hbβ hc hcγ
+      (isCompact_closedBall _ ρ) hρU (hA.mono_measure hD)
+      (fun x hx => hcont x (hρU hx).2) (fun x hx => hell x (hρU hx).2) (hb.mono_measure hD)
+      (ae_mono hD hbβ) (hc.mono_measure hD) (ae_mono hD hcγ)
   refine ⟨⟨ball (e.symm 0) ρ, isOpen_ball⟩, mem_ball_self hρ, C, fun u f hu0 heq => ?_⟩
   refine (lpNorm_mono_measure ((Lp.memLp _).mono_measure
     (Measure.restrict_mono inter_subset_left le_rfl))
     (Measure.restrict_mono (inter_subset_inter_right _ ball_subset_closedBall) le_rfl)).trans
-    (hC u f (fun ψ hψ hψc hψs => hu0 ψ hψ hψc fun x hx => (hψs hx).2) heq)
+    (hC u f (fun ψ hψ hψc hψs => hu0 ψ hψ hψc fun x hx => (hψs hx).2) (ae_mono hD heq))
 
 /-- **The estimate near an interior point.** For `x ∈ Ω`, the `W^{2,p}` estimate holds on `Ω ∩ V`
 for a ball `V` about `x`. This is the half-space estimate on a ball inside `Ω` and inside a
@@ -849,11 +862,16 @@ private theorem exists_lpNorm_iteratedGradient_le_of_mem_closure (hp : 1 < p) (h
   · obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hDφ, hgraph⟩ :=
       hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
     have hx₀ : e.symm 0 = x := by rw [← hex, e.symm_apply_apply]
+    have hD : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ (⊤ : Opens (WithLp 2 (ℝ × E)))) ≤
+        volume.restrict (Omega : Set (WithLp 2 (ℝ × E))) :=
+      Measure.restrict_mono inter_subset_left le_rfl
     obtain ⟨V, hV, C, hC⟩ :=
       exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph hp
-        hp_top (W := ⊤) hh₀ hr₀ hφ0 hφ hDφ hgraph trivial hA (fun y _ => hcont' y)
-        (fun y _ hy => hell y hy) hb hbβ hc hcγ
-    exact ⟨V, hx₀ ▸ hV, C, fun u f hu heq => hC u f (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) heq⟩
+        hp_top (W := ⊤) hh₀ hr₀ hφ0 hφ hDφ hgraph trivial (hA.mono_measure hD)
+        (fun y _ => hcont' y) (fun y _ hy => hell y hy) (hb.mono_measure hD) (ae_mono hD hbβ)
+        (hc.mono_measure hD) (ae_mono hD hcγ)
+    exact ⟨V, hx₀ ▸ hV, C, fun u f hu heq =>
+      hC u f (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) (ae_mono hD heq)⟩
 
 /-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain for continuous
 coefficients.** Let `1 < p < ∞` and let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary:
