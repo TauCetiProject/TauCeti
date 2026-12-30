@@ -99,6 +99,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseRightBrokenTreeSet` and
   `eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseLeftBrokenTreeSet`: the same for
   the two ends of the tree slice.
+* `eventually_finite_setOf_mk_mem_morseTreeSlice_atTop` and
+  `eventually_finite_setOf_mk_mem_morseTreeSlice_atBot`: so the trees of each large positive,
+  respectively negative, signed length are finitely many.
 * `eventually_forall_mk_mem_morseTreeSlice_exists_mem_morseRightBrokenTreeSet` and
   `eventually_forall_mk_mem_morseTreeSlice_exists_mem_morseLeftBrokenTreeSet`: every tree of the
   tree slice of a large positive or negative length is near a broken tree.
@@ -377,6 +380,49 @@ theorem eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseLeftBrokenT
   congr 1
   ext v
   exact hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht₀
+
+/-- **The trees of a large signed length are finitely many.** Under the hypotheses of
+`eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseRightBrokenTreeSet`, for all large `T`
+the trees of the tree slice from `p` to `q`, `r` and `s` of signed length `T` are finitely many:
+they are as many as the trees broken along the internal edge of the second shape. -/
+theorem eventually_finite_setOf_mk_mem_morseTreeSlice_atTop
+    (hYᵣ : IsMorseSmaleTriple hX₀ hX₁ hY') (hYᵣ' : IsMorseSmaleTriple hY' hX₂ hX₃)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+    (h₃ : hX₃.IsMorseSmale) (hY's : hY'.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
+    (hg' : IsMorse 𝓘(ℝ, E) g') {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
+    {r : criticalPoints 𝓘(ℝ, E) f₂} {s : criticalPoints 𝓘(ℝ, E) f₃}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
+    ∀ᶠ T in atTop, {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite := by
+  have hfin := finite_morseRightBrokenTreeSet hg' p q r s
+    (fun e he ↦ hYᵣ.finite_morseYSlice h₀ h₁ hY's hf₀ hf₁ hg' he.le)
+    (fun e he ↦ hYᵣ'.finite_morseYSlice hY's h₂ h₃ hg' hf₂ hf₃ he.le)
+  exact (eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseRightBrokenTreeSet hYᵣ hYᵣ'
+    h₀ h₁ h₂ h₃ hY's hf₀ hf₁ hf₂ hf₃ hg' hind).mono fun _ hT ↦
+      encard_ne_top_iff.1 (hT ▸ hfin.encard_lt_top.ne)
+
+/-- **The trees of a very negative signed length are finitely many.** Under the hypotheses of
+`eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseLeftBrokenTreeSet`, for all
+sufficiently negative `t` the trees of the tree slice from `p` to `q`, `r` and `s` of signed length
+`t` are finitely many: they are as many as the trees broken along the internal edge of the first
+shape. -/
+theorem eventually_finite_setOf_mk_mem_morseTreeSlice_atBot
+    (hYₗ : IsMorseSmaleTriple hX₀ hY hX₃) (hYₗ' : IsMorseSmaleTriple hY hX₁ hX₂)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+    (h₃ : hX₃.IsMorseSmale) (hYs : hY.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
+    (hg : IsMorse 𝓘(ℝ, E) g) {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
+    {r : criticalPoints 𝓘(ℝ, E) f₂} {s : criticalPoints 𝓘(ℝ, E) f₃}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
+    ∀ᶠ t in atBot, {v | (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite := by
+  have hfin := finite_morseLeftBrokenTreeSet hg p q r s
+    (fun e he ↦ hYₗ.finite_morseYSlice h₀ hYs h₃ hf₀ hg hf₃ he.le)
+    (fun e he ↦ hYₗ'.finite_morseYSlice hYs h₁ h₂ hg hf₁ hf₂ he.le)
+  exact (eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseLeftBrokenTreeSet hYₗ hYₗ'
+    h₀ h₁ h₂ h₃ hYs hf₀ hf₁ hf₂ hf₃ hg hind).mono fun _ ht ↦
+      encard_ne_top_iff.1 (ht ▸ hfin.encard_lt_top.ne)
 
 /-- **Trees of a large signed length lie near broken trees.** Let `X₀`, `X₁`, `X₂`, `X₃` and `Y'`
 be Morse–Smale pseudo-gradients adapted to Morse functions, with Morse–Smale triples `(X₀; X₁, Y')`

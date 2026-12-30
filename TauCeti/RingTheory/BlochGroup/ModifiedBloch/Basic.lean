@@ -47,10 +47,11 @@ by the comparison `antisymSquare ℤ (Additive Fˣ) → negUnitTensor F`
 of the extended pre-Bloch group (`TauCeti.modifiedBlochGroup.equivKerBoundary`).
 
 In the extended pre-Bloch group `[1] = 0`, `[∞] = -[0]`, `3 • [0] = 0`, `[x⁻¹] = -[x]` for `x ≠ 0`
-and `[1 - x] = [0] - [x]`. Conversely, a function on `ℙ¹(F)` with these symmetries that satisfies
-Suslin's five-term relation at the pairs of distinct points of `F ∖ {0, 1}` satisfies all the
-extended relations (`TauCeti.lift_projFiveTerm_eq_zero`). All the constructions are functorial in
-the field.
+and `[1 - x] = [0] - [x]`, and the projective quotients `a / b` and `b / a` have opposite symbols
+unless `a = b = 0` (`TauCeti.extendedPreBloch.mk_of_projDiv_swap`). Conversely, a function on
+`ℙ¹(F)` with these symmetries that satisfies Suslin's five-term relation at the pairs of distinct
+points of `F ∖ {0, 1}` satisfies all the extended relations (`TauCeti.lift_projFiveTerm_eq_zero`).
+All the constructions are functorial in the field.
 
 No size hypothesis on `F` is needed for these constructions. Over `𝔽₅`, for example, the
 inversion symbol `[2] + [3] = [2] + [2⁻¹]` is a cycle of `d`, while its Bloch boundary is the
@@ -472,6 +473,20 @@ theorem three_nsmul_mk_of_zero : 3 • mk F (of ((0 : F) : OnePoint F)) = 0 := b
     (isProjFiveTermAdmissible_iff.2 (by simp))
   simpa [projFiveTerm, succ_nsmul] using h
 
+/-- The extended five-term element of every pair other than `(∞, ∞)` has class zero. For the pairs
+`(0, 0)` and `(1, 1)`, which are not admissible, this uses the value `∞` of `OnePoint.projDiv` at
+indeterminate quotients. The element of `(∞, ∞)` is `2 [∞] - [1]`, of class `[0]`. -/
+theorem mk_projFiveTerm_of_ne_infty {X Y : OnePoint F} (h : X ≠ ∞ ∨ Y ≠ ∞) :
+    mk F (projFiveTerm X Y) = 0 := by
+  by_cases hXY : IsProjFiveTermAdmissible X Y
+  · exact mk_projFiveTerm hXY
+  rw [isProjFiveTermAdmissible_iff, Classical.not_imp] at hXY
+  obtain ⟨rfl, hX⟩ := hXY
+  rcases eq_or_ne X ((0 : F) : OnePoint F) with rfl | h0
+  · simp [projFiveTerm]
+  · obtain rfl : X = ((1 : F) : OnePoint F) := by simpa [h0, h.elim id id] using hX
+    simp [projFiveTerm]
+
 /-- The symbols of `x` and `x⁻¹` are opposite for `x ≠ 0`, by the extended five-term element of the
 pair `(x, 1)`. For `x = 0` the symbol of the projective inverse `∞` is
 `TauCeti.extendedPreBloch.mk_of_infty`. -/
@@ -482,6 +497,16 @@ theorem mk_of_coe_inv {x : F} (hx : x ≠ 0) :
   have h := mk_projFiveTerm (F := F) (X := (x : OnePoint F)) (Y := ((1 : F) : OnePoint F))
     (isProjFiveTermAdmissible_iff.2 fun h => absurd (OnePoint.coe_injective h) hx1)
   simpa [projFiveTerm, hx, eq_neg_iff_add_eq_zero, add_comm] using h
+
+/-- The symbols of `a / b` and `b / a` are opposite, unless both `a` and `b` vanish. -/
+theorem mk_of_projDiv_swap {a b : F} (h : a ≠ 0 ∨ b ≠ 0) :
+    mk F (of (projDiv (b : OnePoint F) (a : OnePoint F))) =
+      -mk F (of (projDiv (a : OnePoint F) (b : OnePoint F))) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [h.resolve_right (not_not.2 rfl)]
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [hb]
+  · rw [coe_projDiv_coe _ ha, coe_projDiv_coe _ hb, ← inv_div, mk_of_coe_inv (div_ne_zero ha hb)]
 
 /-- The symbols of `x` and `1 - x` add up to `[0]`, by the extended five-term element of the pair
 `(x, 0)`. -/

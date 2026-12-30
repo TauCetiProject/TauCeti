@@ -21,6 +21,10 @@ reduce, via cohomology sheaves and the cone of a morphism, to the fact that
 a module sheaf is zero when its restrictions to an open cover are zero
 (`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`). On an empty scheme every object of
 the derived category is zero (`AlgebraicGeometry.Scheme.Modules.isZero_derivedCategory_of_isEmpty`).
+
+On a quasi-compact scheme it follows that a complex which is cohomologically bounded above near
+every point is bounded above
+(`AlgebraicGeometry.Scheme.Modules.exists_isLE_derivedCategory_iff_forall_exists_derivedRestrict`).
 -/
 
 public section
@@ -60,6 +64,26 @@ theorem isLE_derivedCategory_iff_of_iSup_eq_top (K : DerivedCategory X.Modules) 
   simp only [isLE_iff]
   exact fun h m hm ↦ (isZero_iff_of_iSup_eq_top U hU _).2 fun i ↦ (h i m hm).of_iso
     (((restrictFunctor (U i).ι).mapDerivedCategoryCompHomologyFunctorIso m).app K).symm
+
+/-- On a quasi-compact scheme, a complex of module sheaves is cohomologically bounded above if and
+only if it is so near every point. -/
+theorem exists_isLE_derivedCategory_iff_forall_exists_derivedRestrict [CompactSpace X]
+    (K : DerivedCategory X.Modules) :
+    (∃ b : ℤ, K.IsLE b) ↔ ∀ x : X, ∃ V : X.Opens, x ∈ V ∧
+      letI := HasDerivedCategory.standard V.toScheme.Modules
+      ∃ b : ℤ, (V.ι.derivedRestrict.obj K).IsLE b := by
+  refine ⟨fun ⟨b, _⟩ x ↦ ⟨⊤, trivial, b, ?_⟩, fun h ↦ ?_⟩
+  · let := HasDerivedCategory.standard (⊤ : X.Opens).toScheme.Modules
+    exact (⊤ : X.Opens).ι.derivedRestrict.isLE_obj TStructure.t TStructure.t K b
+  · choose V hxV b hb using h
+    obtain ⟨s, hs⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ (V x : Set X))
+      fun x ↦ (V x).isOpen.mem_nhds (hxV x)
+    obtain ⟨B, hB⟩ := (s.image b).bddAbove
+    let (x : X) : HasDerivedCategory (V x).toScheme.Modules := HasDerivedCategory.standard _
+    refine ⟨B, (isLE_derivedCategory_iff_of_iSup_eq_top (fun x : s ↦ V x)
+      (TopologicalSpace.Opens.ext (by simpa [Set.iUnion_subtype] using hs)) K B).2 fun x ↦ ?_⟩
+    have := hb x
+    exact TStructure.t.isLE_of_le _ (b x) B (hB (Finset.mem_image_of_mem b x.property))
 
 /-- Every object of the derived category of module sheaves on an empty scheme is zero. -/
 theorem isZero_derivedCategory_of_isEmpty [IsEmpty X] (K : DerivedCategory X.Modules) :

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
+import TauCeti.Topology.VectorBundle.Tendsto
 
 /-!
 # Ends of cylinders converging to Hamiltonian orbits, in unitary frames
@@ -40,7 +41,9 @@ kind is a symplectic frame along the cylinder with asymptotic frames
 
 ## Main definitions
 
-* `TauCeti.Floer.IsUnitaryOrbitEnd`: ends converging to an orbit, in a unitary frame.
+* `TauCeti.Floer.IsUnitaryOrbitEnd`: ends converging to an orbit, in a unitary frame. The frame is
+  part of the data. That the loops of `u` converge to the orbit does not depend on it
+  (`TauCeti.Floer.tendsto_cylinderLoops_of_tendsto`).
 
 ## References
 
@@ -70,6 +73,32 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   {J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {Ks Kt : ℝ × ℝ → M → ℝ}
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
+
+/-! ### Convergence of the loops -/
+
+section Loops
+
+variable {l : Filter ℝ} {H : ℝ → M → ℝ}
+  {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
+
+/-- If a map `u` of the cylinder converges along `l` to an orbit, at every angle within `[0, 1]`,
+then it converges to the loop of the orbit, jointly with the angle in the unit interval. -/
+theorem tendsto_orbitLoop_of_tendsto
+    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x.val t))) (t : 𝕀) :
+    Tendsto (fun z : ℝ × 𝕀 ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t) (𝓝 (orbitLoop x t)) := by
+  rw [orbitLoop_apply]
+  have hval : Tendsto (Subtype.val : 𝕀 → ℝ) (𝓝 t) (𝓝[Icc 0 1] (t : ℝ)) :=
+    tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.tendsto t, .of_forall fun s ↦ s.property⟩
+  exact (h t t.property).comp (tendsto_id.prodMap hval)
+
+/-- If a map `u` of the cylinder converges along `l` to an orbit, at every angle within `[0, 1]`,
+then the loops of `u` converge to the loop of the orbit. -/
+theorem tendsto_cylinderLoops_of_tendsto (hu : Continuous u)
+    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x.val t))) :
+    Tendsto (cylinderLoops u hu) l (𝓝 (orbitLoop x).toContinuousMap) :=
+  tendsto_cylinderLoops_of_forall_tendsto hu (tendsto_orbitLoop_of_tendsto h)
+
+end Loops
 
 /-! ### Ends converging to an orbit -/
 
@@ -164,12 +193,9 @@ variable {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- At an end converging to an orbit the map converges to the orbit, jointly with the angle. -/
 theorem tendsto_map (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (t : 𝕀) :
-    Tendsto (fun z : ℝ × 𝕀 ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t) (𝓝 (orbitLoop x t)) := by
-  rw [orbitLoop_apply]
-  have hval : Tendsto (Subtype.val : 𝕀 → ℝ) (𝓝 t) (𝓝[Icc 0 1] (t : ℝ)) :=
-    tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.tendsto t, .of_forall fun s ↦ s.property⟩
-  exact ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
-    ((h.tendsto_curveVelocity_fst t t.property).comp (tendsto_id.prodMap hval))
+    Tendsto (fun z : ℝ × 𝕀 ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t) (𝓝 (orbitLoop x t)) :=
+  tendsto_orbitLoop_of_tendsto
+    (fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (h.tendsto_curveVelocity_fst t ht)) t
 
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- At an end converging to an orbit the loops of the map converge to the loop of the orbit. -/
@@ -204,32 +230,37 @@ theorem tendsto_frame (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ)
     exact (key _ _ (hx.trans (orbitLoop_apply x t).symm)).trans
       (congrArg (TotalSpace.mk' E (orbitLoop x t)) (orbitLinearizedFlow_apply hX x t _).symm)
 
+end Orbit
+
 /-- **The coefficient at an end converging to an orbit.** At an end converging to an orbit, along a
 filter `l` which contains the interiors of its sets, such as `atTop` and `atBot`
 (`TauCeti.interior_mem_atTop`, `TauCeti.interior_mem_atBot`), the zeroth-order coefficient of the
 linearized Floer operator in the frame converges, uniformly in `t ∈ [0, 1]`, to `-i S_t` with
-`S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator `∂s + i (∂t - S_t)` of the orbit. -/
-theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
-    (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (hl : ∀ s ∈ l, interior s ∈ l)
+`S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator `∂s + i (∂t - S_t)` of the orbit.
+The curve `x` need only be an integral curve of the Hamiltonian vector field, neither periodic nor
+contractible, and `u` need only be differentiable far out on the end. -/
+theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F] {x : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I x t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (σ.hamiltonianVectorField (H t) (x t))))
+    (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x Θ Ψ) (hl : ∀ s ∈ l, interior s ∈ l)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
       (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)))
-    (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u) :
+    (hu : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, t)) :
     TendstoUniformlyOn (fun s t ↦ σ.floerFrameCoeff cov
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) (s, t))
       (fun t ↦ -(Complex.I • trivializedCoeff Ψ (fun _ ↦ 0) t)) l (Icc 0 1) := by
-  have hγ := (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1
   have hx (t : ℝ) := timeDependentFlowOf_eq_of_forall_hasMFDerivAt
     (fun _ ↦ (hX.of_le one_le_two).contMDiffAt) hγ 0 t
   have hΘ := h.isUnitaryOrbitFrame
   have hlim := σ.tendstoUniformlyOn_floerFrameCoeff_of_tendsto_timeDependentFlowOf cov htor
-    (J := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) (s₀ := 0) (x := x.val 0) (l := l)
+    (J := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) (s₀ := 0) (x := x 0) (l := l)
     (G := H) (u := u) isCompact_Icc (fun t ht ↦ by rw [hx]; exact h.contMDiffAt_almostComplex t ht)
     hX (fun t _ ↦ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 t)
     (hΘ.contDiff.of_le (by norm_num)) hΘ.isInvertible (fun v t _ ↦ hΘ.contMDiffAt v t)
-    hΘ.apply_flow (fun t _ ↦ hΘ.apply_I_smul t) (.of_forall fun s t _ ↦ hu (s, t))
+    hΘ.apply_flow (fun t _ ↦ hΘ.apply_I_smul t) hu
     (fun t ht ↦ by rw [hx]; exact h.tendsto_curveVelocity_fst t ht)
     (fun t ht ↦ by rw [hx]; exact h.tendsto_curveVelocity_snd t ht)
   refine hlim.congr ?_
@@ -240,8 +271,6 @@ theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
     rw [hJ]
   · filter_upwards [(isOpen_interior.preimage continuous_fst).mem_nhds hχ] with w hw
     exact ContinuousLinearMap.ext (interior_subset hw w.2)
-
-end Orbit
 
 end IsUnitaryOrbitEnd
 

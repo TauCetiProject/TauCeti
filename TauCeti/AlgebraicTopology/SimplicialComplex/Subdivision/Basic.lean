@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Extension.Linear
-public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 
 import Mathlib.Order.Interval.Finset.Nat
 

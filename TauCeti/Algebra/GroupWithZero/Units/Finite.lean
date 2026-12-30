@@ -22,6 +22,9 @@ Mathlib states this for finite fields as `FiniteField.pow_card`, with the order 
 `Fintype.card`. The form here, with `Nat.card` and only `[Finite G₀]`, is the one in which an
 equation such as `Nat.card K = q ^ 2` is rewritten.
 
+So a monoid homomorphism out of `G₀`, for instance the inclusion of a finite field in a larger
+field, sends each unit to a `(Nat.card G₀ - 1)`-th root of unity.
+
 ## Main results
 
 * `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`, and
@@ -35,6 +38,8 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
   divides `Fintype.card G₀ - 1`.
 * `Units.one_le_card_sub_one_div_orderOf`: in a finite group with zero, the quotient
   `(Fintype.card G₀ - 1) / orderOf u` is positive.
+* `Units.map_val_pow_natCard_sub_one_eq_one`: `f u ^ (Nat.card G₀ - 1) = 1` for a unit `u` of `G₀`
+  and a monoid homomorphism `f`.
 -/
 
 public section
@@ -115,5 +120,12 @@ theorem one_le_card_sub_one_div_orderOf {G₀ : Type*} [GroupWithZero G₀] [Fin
     1 ≤ (Fintype.card G₀ - 1) / orderOf u :=
   Nat.div_pos (Nat.le_of_dvd (Nat.sub_pos_of_lt Fintype.one_lt_card)
     (orderOf_dvd_card_sub_one u)) (orderOf_pos u)
+
+/-- A monoid homomorphism `f` out of a group with zero `G₀`, for instance a finite field, sends the
+units of `G₀` to `(|G₀| - 1)`-th roots of unity. If `G₀` is infinite, the exponent is `0`. -/
+theorem map_val_pow_natCard_sub_one_eq_one {G₀ M F : Type*} [GroupWithZero G₀] [Monoid M]
+    [FunLike F G₀ M] [MonoidHomClass F G₀ M] (f : F) (u : G₀ˣ) :
+    f u ^ (Nat.card G₀ - 1) = 1 := by
+  rw [← map_pow, ← val_pow_eq_pow_val, ← Nat.card_units, pow_card_eq_one', val_one, map_one]
 
 end Units

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomo
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
+import TauCeti.AlgebraicTopology.TopologicalSimplex
 
 /-!
 # Weak homotopy equivalences realize to homotopy equivalences
@@ -28,6 +29,9 @@ homotopy classes of maps `|Y| ⟶ T` and `|X| ⟶ T`, for every space `T`. Takin
 identity of `|X|` is homotopic to `g ∘ |f|` for some `g : |Y| ⟶ |X|`. Taking `T = |Y|`, the maps
 `|f| ∘ g` and the identity of `|Y|` become homotopic after composing with `|f|`, hence are
 homotopic.
+
+In particular, the realization of a weakly contractible simplicial set is contractible
+(`SSet.IsWeaklyContractible.contractibleSpace_toTop`).
 
 The intermediate construction `SSet.toTopHomotopyEquivOfHomotopyUnit` uses only the chosen map
 into the singular complex and the two homotopies to the adjunction units.
@@ -70,6 +74,15 @@ theorem exists_homotopyEquiv_toFun_eq_toTop_map (f : X ⟶ Y)
   have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
   rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
   exact ⟨H'⟩
+
+/-- The realization of a weakly contractible simplicial set is contractible. -/
+instance IsWeaklyContractible.contractibleSpace_toTop (K : SSet.{u}) [IsWeaklyContractible K] :
+    ContractibleSpace |K| := by
+  let p := stdSimplex.isTerminalObj₀.from K
+  have := (isWeaklyContractible_iff_isWeakHomotopyEquivalence p).1 ‹_›
+  obtain ⟨e, -⟩ := exists_homotopyEquiv_toFun_eq_toTop_map p fun _ ↦
+    IsWeakHomotopyEquivalence.bijective_mapπ₀_pre_app _
+  exact e.contractibleSpace
 
 namespace modelCategoryQuillen
 

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.UqSl2.TensorProduct
-public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.QuantumGroups.UqSl2.LadderModule.TensorBasis
 
 import Mathlib.Tactic
 
@@ -41,14 +39,13 @@ abbrev LadderTensorSquare :=
 
 /-- The ℂ-basis of the tensor square given by pure tensors of the ladder basis vectors. -/
 def ladderTensorSquareBasis : Basis (Fin 2 × Fin 2) ℂ (LadderTensorSquare q) :=
-  ((LadderModule.basis q 1 1).tensorProduct (LadderModule.basis q 1 1)).map
-    (tensorEquiv ℂ (UqSl2 q) _ _).symm
+  LadderModule.tensorBasis (q := q) 1 1 1 1
 
 /-- Each tensor-basis vector is the pure tensor of the two ladder-basis vectors. -/
 theorem ladderTensorSquareBasis_apply (i j : Fin 2) :
     ladderTensorSquareBasis q (i, j) =
       tmul ℂ (UqSl2 q) (LadderModule.basis q 1 1 i) (LadderModule.basis q 1 1 j) := by
-  simp [ladderTensorSquareBasis, Basis.tensorProduct_apply]
+  simp [ladderTensorSquareBasis, LadderModule.tensorBasis_apply, LadderModule.vec_coe]
 
 /-- The invariant vector v₀ ⊗ v₁ − q v₁ ⊗ v₀ of L₁⁺ ⊗ L₁⁺, the q-antisymmetric tensor. -/
 def ladderTensorSquareCup : LadderTensorSquare q :=

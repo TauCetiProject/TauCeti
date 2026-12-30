@@ -27,6 +27,8 @@ positivity of `X` off the triplet.
 * `TauCeti.isSpectrallyPositive_iff`: a Lévy process is spectrally positive if and only if
   `ν (-∞, 0) = 0` and at least one of the conditions `σ² = 0`, `ν` integrates `min 1 x`,
   `b - ∫_{(0, 1]} x dν ≥ 0` fails.
+* `TauCeti.IsSpectrallyPositive.ae_nonneg_levyMeasure`: the Lévy measure of a spectrally positive
+  Lévy process is carried by `[0, ∞)`.
 
 ## References
 
@@ -71,5 +73,11 @@ theorem isSpectrallyPositive_iff (hX : IsLevyProcess X P) (hT : HasLevyTriplet (
     _ ↔ _ := by
         rw [hX.ae_forall_leftLim_le_iff hT, hX.ae_monotone_iff hT, hν]
         tauto
+
+/-- If `X` is a spectrally positive Lévy process, then the Lévy measure of the law of `X 1` is
+carried by `[0, ∞)`. -/
+theorem IsSpectrallyPositive.ae_nonneg_levyMeasure (hX : IsSpectrallyPositive X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x := by
+  simpa [ae_iff, Iio_def] using (hX.isLevyProcess.ae_forall_leftLim_le_iff hT).1 hX.ae_leftLim_le
 
 end TauCeti

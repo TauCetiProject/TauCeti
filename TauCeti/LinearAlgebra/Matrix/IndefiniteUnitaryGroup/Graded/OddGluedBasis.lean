@@ -20,6 +20,7 @@ is then isotropic and pairs with the scaled middle string vector to `-1`.
 The glued form is compatible with ring homomorphisms (`oddGluedGram_map`).
 Independently of this normalization, `isUnit_det_oddGluedGram` proves that the block formula
 is unimodular over any commutative ring for arbitrary `N`.
+The action of the glued basis on vectors in split coordinates is `oddGluedBasis_mulVec`.
 
 The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.gradedGram_eq_submatrix_splitGram` to
 express the original form in the split index layout, and
@@ -186,6 +187,26 @@ theorem oddGluedBasis_apply (r : ℕ) (u : unitary R) (π : Rˣ)
   simp only [oddGluedBasis_def, ← diagonal_one, ← diagonal_smul, Pi.smul_def, smul_eq_mul, mul_one]
 
 end
+
+/-- The action of the odd glued basis on a vector in split coordinates: it scales the string
+coordinates by `u`, fixes the ordinary definite coordinates, scales the last definite coordinate by
+`star π⁻¹`, and adds `u * (π⁻¹ * star π⁻¹)` times it to the middle string coordinate. -/
+theorem oddGluedBasis_mulVec [Fintype X] [DecidableEq X] [Semiring R] [StarMul R] (r : ℕ)
+    (u : unitary R) (π : Rˣ) (y : SplitIndex r (X ⊕ Fin 2) → R) :
+    oddGluedBasis r u π *ᵥ y =
+      Sum.elim (fun a ↦ (u : R) * y (.inl a)) (Sum.elim
+        (Sum.elim (fun x ↦ y (.inr (.inl (.inl x))))
+          ![(u : R) * y (.inr (.inl (.inr 0))) +
+              (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)) * y (.inr (.inl (.inr 1))),
+            star (↑π⁻¹ : R) * y (.inr (.inl (.inr 1)))])
+        fun b ↦ (u : R) * y (.inr (.inr b))) := by
+  simp only [oddGluedBasis_def, fromBlocks_mulVec, smul_mulVec, one_mulVec, zero_mulVec,
+    add_zero, zero_add]
+  ext (a | (x | i) | b)
+  · simp
+  · simp
+  · fin_cases i <;> simp [dotProduct, Fin.sum_univ_two]
+  · simp
 
 /-- The odd glued Gram block formula with middle string norm `-N`, using the split index
 layout. For `N = π * star π` this is the Gram matrix in the basis `oddGluedBasis r u π`.

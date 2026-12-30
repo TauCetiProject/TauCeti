@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Etale
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Product
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale
 
 /-!
 # Triangular factorization of distributions on a dynamic big cell

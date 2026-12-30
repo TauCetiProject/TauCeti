@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.Probability.Process.MartingaleApproximation
 public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Data.Fintype.Lattice
@@ -46,6 +47,8 @@ hypotheses always hold.
 * `TauCeti.Cadlag.isTightMeasureSet_map_piCountable_of_isMartingaleApproximable`: countably many
   functions, with a distance inducing the product topology on `κ → ℝ`.
 * `TauCeti.Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable`: a single function.
+* `TauCeti.Cadlag.isTightMeasureSet_map_zeroAtInfty_of_isMartingaleApproximable`: every function
+  vanishing at infinity, if the approximable ones are dense in `C₀(E, ℝ)`.
 
 ## Proof
 
@@ -66,7 +69,7 @@ Countably many functions reduce to finitely many by
 public section
 
 open Filter MeasureTheory Set Topology
-open scoped BoundedContinuousFunction NNReal
+open scoped BoundedContinuousFunction NNReal ZeroAtInfty
 
 namespace TauCeti.Cadlag
 
@@ -166,5 +169,24 @@ theorem isTightMeasureSet_map_of_isMartingaleApproximable
     h0.map_cadlagMap_map_comp hfc fun _ ↦ (hX _).measurable] using
     (isTightMeasureSet_map_pi_of_isMartingaleApproximable hX (fun _ : Unit ↦ hf)
       fun _ ↦ hf2).map_of_r1Space h0.cadlagMap
+
+/-- **Tightness through martingale approximations, for functions vanishing at infinity.** Let `X i`
+be random càdlàg paths in `E`, on probability spaces which may depend on `i` and adapted to
+filtrations `F i`. If the functions `g` vanishing at infinity for which the family of processes
+`g (X i)` is martingale approximable along the cofinite filter are dense in `C₀(E, ℝ)`, then for
+every `f` vanishing at infinity the laws of the paths `f (X i)` form a tight set for the J1
+topology. -/
+theorem isTightMeasureSet_map_zeroAtInfty_of_isMartingaleApproximable
+    (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t)
+    (hD : Dense {g : C₀(E, ℝ) |
+      IsMartingaleApproximable F μ (fun i t ω ↦ g (X i ω t)) cofinite}) (f : C₀(E, ℝ)) :
+    IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ map f (X i ω)) := by
+  have h (g : C₀(E, ℝ)) : g.toBCF ∈ closure {g : E →ᵇ ℝ |
+      IsMartingaleApproximable F μ (fun i t ω ↦ g (X i ω t)) cofinite} :=
+    ZeroAtInftyContinuousMap.isometry_toBCF.continuous.closure_preimage_subset _ (hD g)
+  refine isTightMeasureSet_map_of_isMartingaleApproximable (f := f.toBCF) hX (h f) ?_
+  convert h (f * f) using 1
+  ext
+  simp [sq]
 
 end TauCeti.Cadlag

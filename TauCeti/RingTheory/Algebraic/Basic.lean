@@ -46,7 +46,9 @@ A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`
 If `x` is a root of a polynomial `P` of degree `d` whose leading coefficient is a nonzerodivisor,
 then every element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of
 `1, x, …, x ^ (d - 1)` (`Submodule.adjoin_le_saturation_span_range_natDegree`), the
-counterpart for non-monic `P` of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`.
+counterpart for non-monic `P` of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`. The same
+holds for the `R[x]`-span of a family `v` in a module and the `R`-span of the elements `x ^ i • v j`
+(`Submodule.span_adjoin_le_saturation_span_range_natDegree`).
 -/
 
 public section
@@ -331,3 +333,24 @@ theorem Submodule.adjoin_le_saturation_span_range_natDegree {R A : Type*} [CommR
   rintro _ ⟨Q, rfl⟩
   rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_sum_range]
   exact T.sum_mem fun i _ ↦ T.smul_mem _ (hpow i)
+
+open scoped nonZeroDivisors in
+/-- If `x` is a root of a polynomial `P` whose leading coefficient is a nonzerodivisor, then every
+element of the `R[x]`-span of a family `v` in an `A`-module has a multiple by a nonzerodivisor of
+`R` in the `R`-span of the elements `x ^ i • v j`, `i < P.natDegree`. -/
+theorem Submodule.span_adjoin_le_saturation_span_range_natDegree {R A M ι : Type*} [CommRing R]
+    [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    {x : A} {P : R[X]} (hP : P.leadingCoeff ∈ R⁰) (hPx : aeval x P = 0) (v : ι → M) :
+    (span (Algebra.adjoin R {x}) (Set.range v)).restrictScalars R ≤
+      saturation R⁰
+        (span R (Set.range fun ij : Fin P.natDegree × ι ↦ x ^ (ij.1 : ℕ) • v ij.2)) := by
+  intro y hy
+  obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hy
+  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  obtain ⟨r, hr, hra⟩ := mem_saturation_iff.mp
+    (adjoin_le_saturation_span_range_natDegree hP hPx (a j).property)
+  refine mem_saturation_iff.mpr ⟨r, hr, ?_⟩
+  dsimp only
+  rw [Subalgebra.smul_def, ← smul_assoc]
+  simpa only [Set.range_smul_range] using
+    smul_mem_span_smul_of_mem hra (Set.mem_range_self (f := v) j)
