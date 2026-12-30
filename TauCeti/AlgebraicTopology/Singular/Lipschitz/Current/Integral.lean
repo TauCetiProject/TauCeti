@@ -25,15 +25,15 @@ assumed: overlapping sheets add up, and pieces of lower rank contribute nothing.
 
 Hence the current `[α] = ∑ₖ cₖ [σₖ]` of an integral Lipschitz chain `α = ∑ₖ cₖ σₖ` is
 integer-rectifiable, and since `∂[α] = [∂α]` it is a compactly supported integral current
-(`TauCeti.TopCat.isCompactlySupportedIntegral_lipschitzSingularChainCurrent`).
+(`TauCeti.TopCat.isCompactlySupportedIntegralCurrent_lipschitzSingularChainCurrent`).
 
 ## Main results
 
 * `TauCeti.TopCat.isIntegerRectifiable_lipschitzSimplexCurrent`,
   `TauCeti.TopCat.isIntegerRectifiable_lipschitzSingularChainCurrent`: the currents of Lipschitz
   simplices and of integral Lipschitz chains are integer-rectifiable.
-* `TauCeti.TopCat.isCompactlySupportedIntegral_lipschitzSingularChainCurrent`: the current of an
-  integral Lipschitz chain is a compactly supported integral current.
+* `TauCeti.TopCat.isCompactlySupportedIntegralCurrent_lipschitzSingularChainCurrent`: the current of
+  an integral Lipschitz chain is a compactly supported integral current.
 
 ## References
 
@@ -107,18 +107,18 @@ theorem isLocallyIntegral_lipschitzSingularChainCurrent
 
 /-- **The current `[α]` of an integral Lipschitz chain `α` in a Riemannian manifold without boundary
 is a compactly supported integral current.** -/
-theorem isCompactlySupportedIntegral_lipschitzSingularChainCurrent
+theorem isCompactlySupportedIntegralCurrent_lipschitzSingularChainCurrent
     (c : (lipschitzSingularChainComplex M).X n) :
-    Current.IsCompactlySupportedIntegral (lipschitzSingularChainCurrent (I := I) n c) :=
-  (isLocallyIntegral_lipschitzSingularChainCurrent c).isCompactlySupportedIntegral
+    Current.IsCompactlySupportedIntegralCurrent (lipschitzSingularChainCurrent (I := I) n c) :=
+  (isLocallyIntegral_lipschitzSingularChainCurrent c).isCompactlySupportedIntegralCurrent
     (isCompact_dsupport_lipschitzSingularChainCurrent c)
 
 /-- The current of a Lipschitz simplex in a Riemannian manifold without boundary is a compactly
 supported integral current. -/
-theorem isCompactlySupportedIntegral_lipschitzSimplexCurrent
+theorem isCompactlySupportedIntegralCurrent_lipschitzSimplexCurrent
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
-    Current.IsCompactlySupportedIntegral (lipschitzSimplexCurrent (I := I) σ) := by
-  have h := isCompactlySupportedIntegral_lipschitzSingularChainCurrent (I := I)
+    Current.IsCompactlySupportedIntegralCurrent (lipschitzSimplexCurrent (I := I) σ) := by
+  have h := isCompactlySupportedIntegralCurrent_lipschitzSingularChainCurrent (I := I)
     ((lipschitzSingularSubcomplex M).toSSet.ιChainComplex
       (R := ModuleCat.of ℤ (ULift ℤ)) σ (ULift.up 1))
   rwa [lipschitzSingularChainCurrent_ι, one_smul] at h
