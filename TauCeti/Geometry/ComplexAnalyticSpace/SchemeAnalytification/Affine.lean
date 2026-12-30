@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Chart
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
-import TauCeti.RingTheory.FiniteType.ULift
 
 /-!
 # The analytification of an affine complex scheme
@@ -181,34 +181,14 @@ instance isClosedImmersion_specQuotientInclusion :
 
 end
 
-attribute [local instance] ULift.algebra' in
 /-- Every point of a complex scheme locally of finite type has an open neighbourhood of the form
 `Spec (ℂ[X₀, …, Xₙ₋₁] ⧸ I)`. -/
 theorem LocallyOfFiniteTypeComplexScheme.exists_isOpenImmersion_specQuotient
     {Y : LocallyOfFiniteTypeComplexScheme.{u}} (y : Y.obj.left) :
     ∃ (n : ℕ) (I : Ideal (MvPolynomial (Fin n) ℂ)) (j : I.specQuotient.{u} ⟶ Y),
       IsOpenImmersion j.hom.left ∧ y ∈ Set.range j.hom.left := by
-  obtain ⟨R, g, _, z, φ, hφ, rfl, hfin⟩ := Y.obj.hom.exists_isOpenImmersion_finiteType y
-  let : Algebra (ULift.{u} ℂ) R := φ.hom.toAlgebra
-  have : Algebra.FiniteType (ULift.{u} ℂ) R := hfin
-  obtain ⟨n, I, ⟨e⟩⟩ := Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv.{0, u, u}
-    (R := ℂ) R
-  let ψ : CommRingCat.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I)) ≅ R :=
-    e.toRingEquiv.toCommRingCatIso
-  have hψ : CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift ≫ ψ.hom = φ := by
-    ext c
-    -- `φ` is the algebra map of `R`, and the lift of `algebraMap ℂ _` is that of the source of `e`,
-    -- both by definition.
-    exact e.commutes c
-  have hw : (Spec.map ψ.inv ≫ g) ≫ Y.obj.hom =
-      Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
-    rw [Category.assoc, ← hφ, ← Spec.map_comp, ← hψ, Category.assoc, ψ.hom_inv_id,
-      Category.comp_id]
-  refine ⟨n, I, ObjectProperty.homMk (Over.homMk (Spec.map ψ.inv ≫ g) hw),
-    inferInstanceAs (IsOpenImmersion (Spec.map ψ.inv ≫ g)), Spec.map ψ.hom z, ?_⟩
-  have hz : Spec.map ψ.hom ≫ Spec.map ψ.inv ≫ g = g := by
-    rw [← Spec.map_comp_assoc, ψ.inv_hom_id, Spec.map_id, Category.id_comp]
-  -- The scheme morphism underlying `ObjectProperty.homMk (Over.homMk k _)` is `k` by definition.
-  exact (Scheme.Hom.comp_apply _ _ z).symm.trans (congrArg (fun k : Spec R ⟶ _ ↦ k z) hz)
+  obtain ⟨n, I, j, hj, hy, hw⟩ :=
+    Y.obj.hom.exists_isOpenImmersion_mvPolynomialQuotient.{u, 0} y
+  exact ⟨n, I, ObjectProperty.homMk (Over.homMk j hw), hj, hy⟩
 
 end TauCeti

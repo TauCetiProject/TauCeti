@@ -46,9 +46,9 @@ points and surjective on local rings. -/
 @[mk_iff]
 class IsClosedImmersion (f : X ⟶ Y) : Prop where
   /-- A closed immersion is a closed embedding on points. -/
-  isClosedEmbedding : Topology.IsClosedEmbedding f.base
+  isClosedEmbedding (f) : Topology.IsClosedEmbedding f.base
   /-- The maps of local rings of a closed immersion are surjective. -/
-  stalkMap_surjective : ∀ x, Function.Surjective (f.stalkMap x)
+  stalkMap_surjective (f) (x : X) : Function.Surjective (f.stalkMap x)
 
 /-- The kernel of the inclusion of the closed subspace cut out by an ideal sheaf `𝒥` is `𝒥`. -/
 @[simp]
@@ -65,14 +65,14 @@ instance (priority := 900) of_isIso (f : X ⟶ Y) [IsIso f] : IsClosedImmersion 
   stalkMap_surjective _ := (ConcreteCategory.bijective_of_isIso _).2
 
 /-- Closed immersions are stable under composition. -/
-instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [hf : IsClosedImmersion f] [hg : IsClosedImmersion g] :
+instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsClosedImmersion f] [IsClosedImmersion g] :
     IsClosedImmersion (f ≫ g) where
   isClosedEmbedding := by
     rw [comp_base, TopCat.coe_comp]
-    exact hg.isClosedEmbedding.comp hf.isClosedEmbedding
+    exact (isClosedEmbedding g).comp (isClosedEmbedding f)
   stalkMap_surjective x := by
     rw [stalkMap_comp]
-    exact (hf.stalkMap_surjective x).comp (hg.stalkMap_surjective (f.base x))
+    exact (stalkMap_surjective f x).comp (stalkMap_surjective g (f.base x))
 
 /-- The inclusion of the closed subspace cut out by an ideal sheaf is a closed immersion. -/
 instance closedSubspaceι (𝒥 : (SheafOfModules.unit (ringCatSheaf X.sheaf)).Submodule) :
@@ -88,7 +88,7 @@ variable (f : X ⟶ Y) [IsClosedImmersion f]
 `f : X ⟶ Y` with the closed subspace of `Y` cut out by the kernel of `f`. -/
 noncomputable def isoClosedSubspace : X ≅ Y.closedSubspace f.ker :=
   have := isIso_closedSubspaceLift (𝒥 := f.ker) f (fun _ _ ↦ f.mem_ker_sections_iff)
-    isClosedEmbedding stalkMap_surjective
+    (isClosedEmbedding f) (stalkMap_surjective f)
   asIso (closedSubspaceLift f fun _ _ ↦ f.mem_ker_sections_iff.mp)
 
 /-- The identification with a closed subspace of `Y`, followed by the inclusion, is `f`. -/
@@ -137,8 +137,7 @@ ringed spaces. -/
 theorem isClosedImmersion_toLRSHom_iff :
     LocallyRingedSpace.IsClosedImmersion f.toLRSHom ↔ IsClosedImmersion f :=
   -- The maps on points and on stalks of `f` are those of `f.toLRSHom` by definition.
-  ⟨fun h ↦ { stalkMap_surjective := h.stalkMap_surjective
-             isClosedEmbedding := h.isClosedEmbedding },
+  ⟨fun ⟨h, h'⟩ ↦ { isClosedEmbedding := h, stalkMap_surjective := h' },
     fun h ↦ ⟨h.isClosedEmbedding, h.stalkMap_surjective⟩⟩
 
 /-- A closed immersion of schemes is a closed immersion of locally ringed spaces. -/
