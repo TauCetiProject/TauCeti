@@ -112,7 +112,8 @@ theorem finite_quotient_of_weightCharacter_coordinateRoot_mem
     {S : Subgroup (Multiplicative (Fin t.rank →₀ ℤ))}
     (hS : ∀ i, SplitTorus.weightCharacter (D.coordinateRoot (t.simpleIndex ht i)) ∈ S) :
     Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ S) :=
-  SplitTorus.finite_quotient_of_weightCharacter_mem D.linearIndependent_coordinateRoot_simpleIndex hS
+  SplitTorus.finite_quotient_of_weightCharacter_mem
+    D.linearIndependent_coordinateRoot_simpleIndex hS
 
 variable (A : Type*) [CommRing A]
 
