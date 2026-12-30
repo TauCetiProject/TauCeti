@@ -425,18 +425,25 @@ noncomputable def _root_.IsPowMul.teichmullerLift : A' →* B :=
 
 /-- The defining equation of the Teichmüller lift. -/
 theorem _root_.IsPowMul.teichmullerLift_apply (a : A') :
-    hpow.teichmullerLift hπ hc hr hs hA' a = toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) :=
-  (rfl)
+    hpow.teichmullerLift hπ hc hr hs hA' a =
+      toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) := by
+  rw [IsPowMul.teichmullerLift, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 /-- The Teichmüller lift is the Teichmüller monomial `π⁰ [a]`. -/
 theorem _root_.IsPowMul.teichmullerLift_eq_teichmullerMonomial (a : A') :
     hpow.teichmullerLift hπ hc hr hs hA' a = t 0 (a : A) := by
   rw [IsPowMul.teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
 
+/-- The Teichmüller lift of zero is zero. -/
+@[simp]
+theorem _root_.IsPowMul.teichmullerLift_zero : hpow.teichmullerLift hπ hc hr hs hA' 0 = 0 := by
+  rw [IsPowMul.teichmullerLift_apply, teichmuller_zero, map_zero]
+
 /-- The Teichmüller lift has values in the closed unit ball. -/
 theorem _root_.IsPowMul.norm_teichmullerLift_le_one (a : A') :
-    ‖hpow.teichmullerLift hπ hc hr hs hA' a‖ ≤ 1 :=
-  norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _
+    ‖hpow.teichmullerLift hπ hc hr hs hA' a‖ ≤ 1 := by
+  rw [IsPowMul.teichmullerLift_apply]
+  exact norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _
 
 /-- The Teichmüller lift is additive up to an error of norm at most `c`. -/
 theorem _root_.IsPowMul.norm_teichmullerLift_add_sub_le (a b : A') :
@@ -454,15 +461,15 @@ theorem _root_.IsPowMul.norm_teichmullerLift_algebraMap_sub_le (a : O) :
   exact hpow.norm_toIntervalRing_le_of_coeff_zero_eq_zero hπ hc hr hs hA' (by
     simp [sub_coeff_zero, algebraMap_coeff_zero])
 
-open Topology in
-/-- If the topology of `A` near zero is that of `f`, then the Teichmüller lift maps a neighbourhood
-of zero into the ball of radius `c`. -/
+open Filter Topology in
+/-- If `f` tends to zero at zero, then the Teichmüller lift maps a neighbourhood of zero into the
+ball of radius `c`. -/
 theorem _root_.IsPowMul.eventually_norm_teichmullerLift_le [TopologicalSpace A]
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
+    (hf : Tendsto f (𝓝 0) (𝓝 0)) :
     ∀ᶠ a in 𝓝 (0 : A'), ‖hpow.teichmullerLift hπ hc hr hs hA' a‖ ≤ c := by
   have hc₀ := hc.1
   have h : ∀ᶠ a in 𝓝 (0 : A), f a < min (c ^ r⁻¹) (c ^ s⁻¹) :=
-    hf.mem_of_mem (lt_min (by positivity) (by positivity))
+    hf.eventually_lt_const (lt_min (by positivity) (by positivity))
   filter_upwards [(continuous_subtypeVal (p := (· ∈ A'))).tendsto 0 h] with a ha
   rw [IsPowMul.teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero, one_mul]
   have ha' : f (a : A) < c ^ r⁻¹ ∧ f (a : A) < c ^ s⁻¹ := lt_min_iff.1 ha

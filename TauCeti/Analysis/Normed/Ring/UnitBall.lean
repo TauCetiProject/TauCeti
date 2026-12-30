@@ -10,7 +10,10 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.Topology.Algebra.LinearTopology
 
 /-!
 # The open-ball ideal and Neumann estimates in ultrametric normed rings
@@ -51,9 +54,11 @@ the valuation ring of a nonarchimedean field.
   less than one near zero is less than one at topologically nilpotent elements.
 * `IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one`: if the topology near zero is that of a
   power-multiplicative seminorm `f`, the topologically nilpotent elements are those with `f < 1`.
-* `AddSubgroup.completeSpace_of_forall_apply_lt_one_mem`: if the topology near zero is given by a
-  function `f`, an additive subgroup of a complete group which contains `{f < 1}` is complete.
+* `IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one`: if the topology near zero is that
+  of a nonarchimedean ring seminorm `f`, the topology of every subring of `{f ≤ 1}` is linear.
 * `Subring.isLinearTopology_unitClosedBall`: the norm topology of the closed unit ball is linear.
+* `TauCeti.norm_algebraMap_le_one_of_norm_sub_le`: scalars approximated by elements of the closed
+  unit ball lie in it.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
@@ -212,14 +217,15 @@ theorem _root_.IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one {A F : Type*} 
   filter_upwards [hlim.eventually_lt_const hε, eventually_ge_atTop 1] with n hn hn₀
   exact (hpow a hn₀).trans_lt hn
 
-/-- If the sets `{f < ε}` form a basis of neighbourhoods of zero in a complete group, then every
-additive subgroup which contains `{f < 1}` is open, hence closed, and therefore complete. -/
-theorem _root_.AddSubgroup.completeSpace_of_forall_apply_lt_one_mem {A : Type*} [AddGroup A]
-    [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] (H : AddSubgroup A) {f : A → ℝ}
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
-    (hH : ∀ a, f a < 1 → a ∈ H) : CompleteSpace H :=
-  (H.isClosed_of_isOpen
-    (H.isOpen_of_mem_nhds (mem_of_superset (hf.mem_of_mem one_pos) hH))).completeSpace_coe
+/-- Let `τ` be a map from an `O`-algebra to the closed unit ball of an ultrametric `O`-algebra which
+is compatible with the scalars up to errors of norm at most one, for example a Teichmüller lift.
+Then the scalars lie in the closed unit ball. -/
+theorem norm_algebraMap_le_one_of_norm_sub_le {O S R : Type*} [CommSemiring O] [Semiring S]
+    [Algebra O S] [SeminormedRing R] [IsUltrametricDist R] [Algebra O R] {τ : S → R}
+    (hτ : ∀ a, ‖τ a‖ ≤ 1) (halg : ∀ a, ‖τ (algebraMap O S a) - algebraMap O R a‖ ≤ 1) (a : O) :
+    ‖algebraMap O R a‖ ≤ 1 :=
+  IsUltrametricDist.norm_le_of_norm_sub_le (hτ (algebraMap O S a))
+    ((norm_sub_rev _ _).trans_le (halg a))
 
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
@@ -244,20 +250,23 @@ in which every element has norm at most one, the open balls about zero are submo
 topology is linear. For the ring acting on itself, the balls are left ideals. -/
 theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
     [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [IsUltrametricDist M]
-    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M := by
-  let I : {ε : ℝ // 0 < ε} → Submodule R M := fun ε ↦
-    { carrier := Metric.ball 0 ε
-      add_mem' := fun {x y} hx hy ↦ by
-        simp only [Metric.mem_ball, dist_zero_right] at hx hy ⊢
-        exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hx hy)
-      zero_mem' := Metric.mem_ball_self ε.property
-      smul_mem' := fun c x hx ↦ by
-        simp only [Metric.mem_ball, dist_zero_right] at hx ⊢
-        exact (norm_smul_le c x).trans_lt
-          ((mul_le_of_le_one_left (norm_nonneg _) (h c)).trans_lt hx) }
-  exact IsLinearTopology.mk_of_hasBasis _ (s := I) (p := fun _ ↦ True)
-    (Metric.nhds_basis_ball.to_hasBasis (fun ε hε ↦ ⟨⟨ε, hε⟩, trivial, le_rfl⟩)
-      fun ε _ ↦ ⟨ε, ε.property, le_rfl⟩)
+    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M :=
+  IsNonarchimedean.isLinearTopology (f := (‖·‖ : M → ℝ)) IsUltrametricDist.norm_add_le_max
+    (Metric.nhds_basis_ball.congr (fun _ ↦ Iff.rfl) fun _ _ ↦ Set.ext fun _ ↦ mem_ball_zero_iff)
+    fun r ↦ norm_smul_le_of_norm_le_one (h r)
+
+/-- Let the topology near zero of a ring be that of a nonarchimedean ring seminorm `f`. Then the
+topology of every subring of `{f ≤ 1}` is linear: the sets `{f < ε}` are left ideals of the
+subring. -/
+theorem _root_.IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one {A S F : Type*} [Ring A]
+    [TopologicalSpace A] [SetLike S A] [SubringClass S A] [FunLike F A ℝ] [RingSeminormClass F A ℝ]
+    {f : F} (hna : IsNonarchimedean f)
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {A' : S}
+    (hA' : ∀ a ∈ A', f a ≤ 1) : IsLinearTopology A' A' :=
+  IsNonarchimedean.isLinearTopology (f := fun a : A' ↦ f a) (fun a b ↦ hna a b)
+    (by rw [nhds_subtype_eq_comap]; exact hf.comap Subtype.val)
+    fun a b ↦ (map_mul_le_mul f _ _).trans
+      (mul_le_of_le_one_left (apply_nonneg f _) (hA' a a.property))
 
 /-- The norm topology of the closed unit ball is linear. -/
 instance _root_.Subring.isLinearTopology_unitClosedBall {R : Type*} [SeminormedRing R]

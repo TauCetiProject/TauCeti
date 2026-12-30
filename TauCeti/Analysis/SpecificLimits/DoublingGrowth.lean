@@ -21,7 +21,7 @@ product `a n * I n` when `I n` decays at least exponentially in `n / m` relative
 
 * `TauCeti.le_pow_mul_of_forall_le_mul`: iteration of a bound over one doubling of the index.
 * `TauCeti.tendsto_pow_mul_pow_pow_atTop_nhds_zero`: `K ^ j * q ^ b ^ j → 0` for `|q| < 1 < b`.
-* `TauCeti.summable_pow_mul_pow_pow`: these terms are summable.
+* `Real.summable_pow_mul_pow_pow`: these terms are summable.
 * `TauCeti.bddAbove_range_of_forall_exists_le_add_mul`: a sequence whose late terms satisfy
   `u n ≤ B + c * u m` for some `m < n`, with `0 ≤ c < 1`, is bounded above.
 -/
@@ -69,7 +69,7 @@ theorem tendsto_pow_mul_pow_pow_atTop_nhds_zero (K : ℝ) {q : ℝ} (hq : |q| < 
 /-- A series with doubly exponentially decaying terms converges, also with exponentially growing
 coefficients: `K ^ j * q ^ b ^ j` is summable for every real `K`, every `|q| < 1` and every natural
 `b > 1`. -/
-theorem summable_pow_mul_pow_pow (K : ℝ) {q : ℝ} (hq : |q| < 1) {b : ℕ} (hb : 1 < b) :
+theorem _root_.Real.summable_pow_mul_pow_pow (K : ℝ) {q : ℝ} (hq : |q| < 1) {b : ℕ} (hb : 1 < b) :
     Summable fun j : ℕ ↦ K ^ j * q ^ b ^ j := by
   have h := (tendsto_pow_mul_pow_pow_atTop_nhds_zero (2 * K) hq hb).isBigO_one ℝ
   refine summable_of_isBigO_nat summable_geometric_two

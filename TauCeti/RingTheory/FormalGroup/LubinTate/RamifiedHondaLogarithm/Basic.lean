@@ -10,8 +10,9 @@ public import TauCeti.RingTheory.FormalGroup.Module.Point
 public import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Monoid.MulUnit
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.Scaling
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 import TauCeti.RingTheory.FormalGroup.Module.Norm
 import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Norm
@@ -62,7 +63,7 @@ open Filter IsUltrametricDist TauCeti Topology
 
 namespace Units
 
-variable {B : Type*} [NormedCommRing B]
+variable {B : Type*} [NormedRing B]
 
 /-- The sum `∑ₙ ϖ⁻ⁿ b ^ qⁿ`, the value at `b` of the series `∑ X ^ qⁿ / ϖⁿ`. -/
 noncomputable def ramifiedHondaLog (ϖ : Bˣ) (q : ℕ) (b : B) : B :=
@@ -80,13 +81,16 @@ theorem ramifiedHondaLog_zero (hq : q ≠ 0) : ϖ.ramifiedHondaLog q 0 = 0 := by
   simp [ramifiedHondaLog_def, hq]
 
 /-- For `q > 1` the logarithm series `∑ₙ ϖ⁻ⁿ b ^ qⁿ` converges for `‖b‖ < 1`. -/
-theorem summable_ramifiedHondaLog [CompleteSpace B] (ϖ : Bˣ) (hq : 1 < q) (hb : ‖b‖ < 1) :
+theorem summable_ramifiedHondaLog {B : Type*} [SeminormedRing B] [CompleteSpace B] (ϖ : Bˣ) {b : B}
+    (hq : 1 < q) (hb : ‖b‖ < 1) :
     Summable fun n : ℕ ↦ ((ϖ⁻¹ ^ n : Bˣ) : B) * b ^ q ^ n := by
   refine .of_norm_bounded (g := fun n ↦ ‖((ϖ⁻¹ : Bˣ) : B)‖ ^ n * ‖b‖ ^ q ^ n)
-    (summable_pow_mul_pow_pow _ (by rwa [abs_norm]) hq) fun n ↦ ?_
-  rw [val_pow_eq_pow_val, mul_comm, mul_comm (_ ^ n)]
-  exact (norm_mul_pow_le _ _ n).trans <|
-    mul_le_mul_of_nonneg_right (norm_pow_le' b (pow_pos (by omega) n)) (by positivity)
+    (Real.summable_pow_mul_pow_pow _ (by rwa [abs_norm]) hq) fun n ↦ ?_
+  rcases n with _ | n
+  · simp
+  · rw [val_pow_eq_pow_val]
+    exact (norm_mul_le _ _).trans <| mul_le_mul (norm_pow_le' _ n.succ_pos)
+      (norm_pow_le' b (pow_pos (by omega) _)) (norm_nonneg _) (by positivity)
 
 section Scaling
 
@@ -137,9 +141,9 @@ variable {B : Type*} [NormedCommRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ}
   (hπ : algebraMap O B π = ϖ) (hι : ∀ s, ‖ι s‖ ≤ 1) (hq : 1 < q)
 
 include hπ in
-/-- If `ℓ(f(X)) = π ℓ(X)`, then the partial sums of `ℓ(f(x))` and `ϖ ℓ(x)` differ by a multiple of
-`ϖ⁻ᴺ ι(x) ^ q ^ (N + 1)`: this is the congruence for `N` multiplied by `ϖ⁻ᴺ` and evaluated
-at `x`. -/
+/-- If the series of `f` satisfies the congruences of `TauCeti.HasRamifiedHondaLog`, then the
+partial sums of `ℓ(f(x))` and `ϖ ℓ(x)` differ by a multiple of `ϖ⁻ᴺ ι(x) ^ q ^ (N + 1)`: this is
+the congruence for `N` multiplied by `ϖ⁻ᴺ` and evaluated at `x`. -/
 private theorem exists_sum_sub_mul_sum_eq (f : FormalGroupHom F G)
     (hf : HasRamifiedHondaLog π q f.toPowerSeries) (x : F.TopNilpotentPoint S) (N : ℕ) :
     ∃ e : S, (∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) *

@@ -10,10 +10,8 @@ public import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 public import TauCeti.Analysis.Normed.Monoid.MulUnit
 public import TauCeti.Analysis.Normed.Group.Rounding
 public import TauCeti.Analysis.Normed.Unbundled.SmoothingSeminorm
-import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
-import TauCeti.NumberTheory.Height.TateLimit
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -62,12 +60,6 @@ with integral coefficients, follows from metric completeness.
 
 ## Main results
 
-* `TauCeti.NormedRing.norm_units_inv_pow_mul_of_norm_mul`: if `u` scales the norm by `c`, then
-  `u⁻ⁿ` scales it by `c⁻ⁿ`.
-* `TauCeti.NormedRing.eq_zero_of_norm_pow_mul_le` and
-  `TauCeti.NormedRing.eq_zero_of_forall_exists_eq_mul`: vanishing criteria for an element `a` which
-  scales the norm by `c`. The first concerns an element `d` such that `aⁿ d` decays faster than
-  `cⁿ`, the second a bounded family each of whose values is `a` times another one.
 * `TauCeti.NormedRing.norm_units_inv_of_norm_mul` and
   `TauCeti.NormedRing.norm_units_zpow_smul_of_norm_mul`: the inverse norm formula and exact
   scaling `‖u ^ n • m‖ = ‖u‖ ^ n * ‖m‖` for a unit `u` scaling the norm exactly.
@@ -111,55 +103,6 @@ public section
 open Set NNReal
 
 namespace TauCeti.NormedRing
-
-section Scaling
-
-/-! ### Elements scaling the norm by a constant -/
-
-/-- If left multiplication by the unit `u` scales the norm by `c`, then left multiplication by
-`u⁻ⁿ` scales it by `c⁻ⁿ`. -/
-theorem norm_units_inv_pow_mul_of_norm_mul {R : Type*} [SeminormedRing R] {u : Rˣ} {c : ℝ}
-    (hu : ∀ x : R, ‖(u : R) * x‖ = c * ‖x‖) (n : ℕ) (x : R) :
-    ‖((u⁻¹ ^ n : Rˣ) : R) * x‖ = c⁻¹ ^ n * ‖x‖ := by
-  rw [Units.val_pow_eq_pow_val]
-  refine apply_pow_mul_eq_pow_mul (h := fun x : R ↦ ‖x‖) (fun x ↦ ?_) n x
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h₀ (y : R) : ‖y‖ = 0 := by rw [← Units.mul_inv_cancel_left u y, hu, zero_mul]
-    rw [h₀, h₀, mul_zero]
-  · rw [eq_inv_mul_iff_mul_eq₀ hc, ← hu, Units.mul_inv_cancel_left]
-
-/-- Let left multiplication by `a` scale the norm by `c`. If `a ^ (M + j) * d` is bounded by a
-multiple of `δ ^ j` for some `δ` with `|δ| < c`, then `d = 0`. -/
-theorem eq_zero_of_norm_pow_mul_le {R : Type*} [NormedRing R] {a : R} {c δ C : ℝ} (hδ : |δ| < c)
-    (ha : ∀ x : R, ‖a * x‖ = c * ‖x‖) {d : R} {M : ℕ}
-    (h : ∀ j, ‖a ^ (M + j) * d‖ ≤ C * δ ^ j) : d = 0 := by
-  have hc : 0 < c := (abs_nonneg δ).trans_lt hδ
-  have hle (j : ℕ) : c ^ M * ‖d‖ ≤ C * (δ / c) ^ j := by
-    have hj := h j
-    rw [apply_pow_mul_eq_pow_mul (h := fun x : R ↦ ‖x‖) ha, pow_add] at hj
-    rw [div_pow, ← mul_div_assoc, le_div_iff₀ (pow_pos hc j)]
-    linarith
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_abs_lt_one (r := δ / c) (by
-    rwa [abs_div, abs_of_pos hc, div_lt_one hc])).const_mul C
-  rw [mul_zero] at hlim
-  exact norm_le_zero_iff.1 <|
-    nonpos_of_mul_nonpos_right (ge_of_tendsto' hlim hle) (pow_pos hc M)
-
-/-- Let left multiplication by `a` scale the norm by `c < 1`. If each value of the bounded family
-`d` is `a` times another value of `d`, then `d` vanishes. -/
-theorem eq_zero_of_forall_exists_eq_mul {R X : Type*} [NonUnitalNormedRing R] {a : R} {c C : ℝ}
-    (hc : c < 1) (ha : ∀ x : R, ‖a * x‖ = c * ‖x‖) {d : X → R} (hd : ∀ x, ‖d x‖ ≤ C)
-    (h : ∀ x, ∃ y, d x = a * d y) (x : X) : d x = 0 := by
-  choose σ hσ using h
-  have hstep (x : X) : ‖d x‖ = c * ‖d (σ x)‖ := by rw [← ha, ← hσ]
-  rcases le_or_gt c 0 with hc₀ | hc₀
-  · exact norm_le_zero_iff.1
-      ((hstep x).trans_le (mul_nonpos_of_nonpos_of_nonneg hc₀ (norm_nonneg _)))
-  · exact norm_eq_zero.1 <| eq_zero_of_comp_eq_mul_of_abs_le (φ := σ) (h := fun x ↦ ‖d x‖)
-      ((one_lt_inv₀ hc₀).2 hc) (fun x ↦ (eq_inv_mul_iff_mul_eq₀ hc₀.ne').2 (hstep x).symm)
-      (fun x ↦ (abs_norm _).trans_le (hd x)) x
-
-end Scaling
 
 section Units
 
@@ -518,19 +461,17 @@ to the closed unit ball `R°` which is compatible with addition and with the sca
 norm at most `‖ϖ‖`, for example a Teichmüller lift. Then `τ` modulo `ϖ R°` is a homomorphism of
 `O`-algebras. -/
 def liftAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitClosedBall} where
-  toFun a := Ideal.Quotient.mk _ ⟨τ a, Subring.mem_unitClosedBall.2 (hτ a)⟩
-  map_one' := (congrArg _ (Subtype.ext (map_one τ))).trans (map_one _)
-  map_zero' := by
-    rw [ϖ.mk_eq_zero_iff]
-    simpa using halg 0
-  map_mul' a b := (congrArg _ (Subtype.ext (map_mul τ a b))).trans (map_mul _ _ _)
-  map_add' a b := by
-    rw [← map_add, ϖ.mk_eq_mk_iff]
-    simpa only [Subring.coe_add] using hadd a b
+  __ := RingHom.mk' ((Ideal.Quotient.mk _).toMonoidHom.comp
+      (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)))
+    fun a b ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_add, ϖ.mk_eq_mk_iff]
+      simpa only [Subring.coe_add, MonoidHom.codRestrict_apply] using hadd a b
   commutes' a := by
-    rw [← Ideal.Quotient.mk_algebraMap, ϖ.mk_eq_mk_iff]
+    rw [← Ideal.Quotient.mk_algebraMap]
+    refine ϖ.mk_eq_mk_iff.2 ?_
     simpa only [IsScalarTower.algebraMap_apply O (Subring.unitClosedBall R) R,
-      Algebra.algebraMap_ofSubsemiring_apply] using halg a
+      Algebra.algebraMap_ofSubsemiring_apply, MonoidHom.codRestrict_apply] using halg a
 
 /-- The homomorphism `liftAlgHom` sends `a` to the class of `τ a`. -/
 @[simp]

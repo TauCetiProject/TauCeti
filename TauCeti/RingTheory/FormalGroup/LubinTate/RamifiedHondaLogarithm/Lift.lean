@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Basic
 
-import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Norm
 import TauCeti.RingTheory.Subring.Basic
 import TauCeti.Topology.Algebra.Ring.Ideal
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
@@ -34,8 +34,8 @@ and so has its logarithm.
 
 ## Main results
 
-* `TauCeti.FormalModule.norm_ramifiedHondaLogPointHom_sub_le`: points with the same reduction
-  modulo a kernel contained in the ball of radius `c` have logarithms congruent modulo this ball.
+* `TauCeti.FormalModule.norm_ramifiedHondaLogPointHom_sub_le`: points whose coordinates are
+  congruent modulo the ball of radius `c` have logarithms congruent modulo this ball.
 * `TauCeti.FormalModule.norm_ramifiedHondaLog_lift_add_sub_le`: `ℓ(τ(x +_F y)) ≡ ℓ(τ(x)) + ℓ(τ(y))`.
 * `TauCeti.FormalModule.norm_ramifiedHondaLog_lift_smul_sub_le`: `ℓ(τ([a](x))) ≡ a ℓ(τ(x))`.
 -/
@@ -56,26 +56,21 @@ variable {B : Type*} [NormedCommRing B] [IsUltrametricDist B]
 section Reduction
 
 variable [CompleteSpace B]
-  {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
+  {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
-  [CommRing T] [Algebra O T] [UniformSpace T] [IsUniformAddGroup T]
-  [CompleteSpace T] [T2Space T] [IsTopologicalRing T] [IsLinearTopology T T]
   {ι : S →ₐ[O] B} (hι : ∀ s, ‖ι s‖ ≤ 1) (hB : ∀ s : S, IsTopologicallyNilpotent s → ‖ι s‖ < 1)
 
-/-- Let `κ : S → T` be a continuous homomorphism whose kernel is mapped by `ι` into the ball of
-radius `c`. If two points have the same image in `T`, then their logarithms agree modulo this
-ball. -/
-theorem norm_ramifiedHondaLogPointHom_sub_le (κ : S →A[O] T) (hκ : ∀ s, κ s = 0 → ‖ι s‖ ≤ c)
-    {x y : F.TopNilpotentPoint S} (hxy : FormalGroup.TopNilpotentPoint.map F κ x =
-      FormalGroup.TopNilpotentPoint.map F κ y) :
+/-- If the coordinates of two points agree under `ι` modulo the ball of radius `c`, then so do their
+logarithms. -/
+theorem norm_ramifiedHondaLogPointHom_sub_le {x y : F.TopNilpotentPoint S}
+    (hxy : ‖ι x.val - ι y.val‖ ≤ c) :
     ‖ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB x -
       ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB y‖ ≤ c := by
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   rw [← map_sub, ramifiedHondaLogPointHom_apply]
-  refine Units.norm_ramifiedHondaLog_le hc hϖ hq (hκ _ ?_)
-  rw [← FormalGroup.TopNilpotentPoint.val_map F, map_sub, hxy, sub_self,
-    FormalGroup.TopNilpotentPoint.val_zero]
+  refine Units.norm_ramifiedHondaLog_le hc hϖ hq ?_
+  rwa [FormalGroup.TopNilpotentPoint.norm_map_val_sub hι, map_sub]
 
 end Reduction
 
@@ -87,12 +82,6 @@ local notation "B°" => Subring.unitClosedBall B
 variable {S : Type*} [CommRing S] [Algebra O S] {τ : S →* B} (hτ : ∀ a, ‖τ a‖ ≤ 1)
   (hadd : ∀ a b, ‖τ (a + b) - (τ a + τ b)‖ ≤ c)
   (halg : ∀ a, ‖τ (algebraMap O S a) - algebraMap O B a‖ ≤ c)
-
-include hc hτ halg in
-/-- The scalars lie in the closed unit ball, since `τ` does and approximates them. -/
-private theorem norm_algebraMap_le_one (a : O) : ‖algebraMap O B a‖ ≤ 1 := by
-  refine IsUltrametricDist.norm_le_of_norm_sub_le (hτ (algebraMap O S a)) ?_
-  exact (norm_sub_rev _ _).trans_le ((halg a).trans hc.2.le)
 
 variable [CompleteSpace B] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
@@ -160,8 +149,6 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
       rw [ContinuousAt, map_zero, nhds_discrete 𝓀, Filter.tendsto_pure]
       refine hcont.mono fun a ha ↦ ?_
       rwa [PseudoUniformizer.liftAlgHom_apply, PseudoUniformizer.mk_eq_zero_iff, hϖc]⟩
-  have hκ (b : B°) (hb : κ b = 0) : ‖ι b‖ ≤ c := by
-    rwa [Ideal.Quotient.mkA_apply, PseudoUniformizer.mk_eq_zero_iff, hϖc, ← hι_apply] at hb
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   let _ := ρ.topNilpotentPointModule B°
@@ -175,8 +162,12 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
     exact (Ideal.Quotient.mkA_apply O _ _).trans ((ϖᵤ).liftAlgHom_apply hτ hadd halg z.val).symm
   have key {v w : F.TopNilpotentPoint B°}
       (h : ρ.mapTopNilpotentPoint κ v = ρ.mapTopNilpotentPoint κ w) :=
-    ρ.norm_ramifiedHondaLogPointHom_sub_le hc hϖ hπ hq hρ hι hB κ hκ (by
-      simpa only [mapTopNilpotentPoint_apply] using h)
+    ρ.norm_ramifiedHondaLogPointHom_sub_le hc hϖ hπ hq hρ hι hB (by
+      replace h := congrArg FormalGroup.TopNilpotentPoint.val h
+      rwa [mapTopNilpotentPoint_apply, mapTopNilpotentPoint_apply,
+        FormalGroup.TopNilpotentPoint.val_map, FormalGroup.TopNilpotentPoint.val_map,
+        Ideal.Quotient.mkA_apply, Ideal.Quotient.mkA_apply, PseudoUniformizer.mk_eq_mk_iff, hϖc,
+        ← hι_apply, ← hι_apply] at h)
   have hL (z : F.TopNilpotentPoint S) : ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB (P z) =
       ϖ.ramifiedHondaLog q (τ z.val) := by
     rw [ramifiedHondaLogPointHom_apply, hι_apply, val_liftPoint]
@@ -201,7 +192,8 @@ private theorem norm_ramifiedHondaLog_lift_sub_le :
     exact ⟨fun _ _ ↦ h _, fun _ _ ↦ h _⟩
   have := hpow.normOneClass
   have hO (a : O) : algebraMap O B a ∈ B° :=
-    Subring.mem_unitClosedBall.2 (norm_algebraMap_le_one hc hτ halg a)
+    Subring.mem_unitClosedBall.2 <|
+      norm_algebraMap_le_one_of_norm_sub_le hτ (fun a ↦ (halg a).trans hc.2.le) a
   let _ : Algebra O B° := B°.algebraOfMem hO
   have : IsScalarTower O B° B := .of_algebraMap_eq fun a ↦ by
     rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_algebraMap_algebraOfMem]

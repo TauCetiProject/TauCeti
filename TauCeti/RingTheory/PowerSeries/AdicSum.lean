@@ -10,13 +10,13 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 /-!
 # `t`-adic sums of linear maps into a power series ring
 
-Let `R` be a commutative `k`-algebra and `fₙ : M → R⟦t⟧` a sequence of `k`-linear maps. If `fₙ` has
-values in `(t ^ n)`, the series `∑ fₙ` converges `t`-adically, and its sum is again `k`-linear. The
-sum `PowerSeries.adicSum` is defined without a convergence hypothesis, reading the `m`-th
-coefficient from the partial sum up to `n = m`, and agrees with the partial sum `∑_{n < N} fₙ`
-modulo `t ^ N` when the hypothesis holds. If `fₙ` has values in `(t ^ e n)` for a monotone sequence
-`e n ≥ n`, the agreement is modulo `t ^ e N`. The sum of a sequence `dₙ` of power series is the
-special case `PowerSeries.adicSeriesSum`.
+Let `R` be a ring with a `k`-module structure, for instance a `k`-algebra, and `fₙ : M → R⟦t⟧` a
+sequence of `k`-linear maps. If `fₙ` has values in `(t ^ n)`, the series `∑ fₙ` converges
+`t`-adically, and its sum is again `k`-linear. The sum `PowerSeries.adicSum` is defined without a
+convergence hypothesis, reading the `m`-th coefficient from the partial sum up to `n = m`, and
+agrees with the partial sum `∑_{n < N} fₙ` modulo `t ^ N` when the hypothesis holds. If `fₙ` has
+values in `(t ^ e n)` for a monotone sequence `e n ≥ n`, the agreement is modulo `t ^ e N`. The sum
+of a sequence `dₙ` of power series is the special case `PowerSeries.adicSeriesSum`.
 
 ## Main declarations
 
@@ -34,11 +34,11 @@ open Finset
 
 namespace PowerSeries
 
-variable {k M R : Type*} [CommSemiring k] [AddCommMonoid M] [Module k M]
+variable {k M R : Type*} [Semiring k] [AddCommMonoid M] [Module k M]
 
 section Semiring
 
-variable [CommSemiring R] [Algebra k R]
+variable [Semiring R] [Module k R]
 
 /-- The **`t`-adic sum** of a sequence of linear maps `fₙ : M → R⟦t⟧`, taking its `m`-th coefficient
 from the partial sum up to `n = m`. When `fₙ` has values in `(t ^ n)` this is the limit of the
@@ -68,7 +68,7 @@ end Semiring
 /-- **Convergence of the `t`-adic sum, with a rate.** If `fₙ` has values in `(t ^ e n)`, for a
 monotone sequence `e` with `n ≤ e n`, then `∑ fₙ` agrees with the partial sum `∑_{n < N} fₙ` modulo
 `t ^ e N`. -/
-theorem X_pow_dvd_adicSum_apply_sub_of_monotone [CommRing R] [Algebra k R] {f : ℕ → M →ₗ[k] R⟦X⟧}
+theorem X_pow_dvd_adicSum_apply_sub_of_monotone [Ring R] [Module k R] {f : ℕ → M →ₗ[k] R⟦X⟧}
     {e : ℕ → ℕ} (he : Monotone e) (hle : ∀ n, n ≤ e n) (hf : ∀ n x, X ^ e n ∣ f n x) (N : ℕ)
     (x : M) : X ^ e N ∣ adicSum f x - ∑ n ∈ range N, f n x := by
   refine X_pow_dvd_iff.2 fun m hm => ?_
@@ -83,18 +83,19 @@ theorem X_pow_dvd_adicSum_apply_sub_of_monotone [CommRing R] [Algebra k R] {f : 
 
 /-- **Convergence of the `t`-adic sum.** If `fₙ` has values in `(t ^ n)`, then `∑ fₙ` agrees with
 the partial sum `∑_{n < N} fₙ` modulo `t ^ N`. -/
-theorem X_pow_dvd_adicSum_apply_sub [CommRing R] [Algebra k R] {f : ℕ → M →ₗ[k] R⟦X⟧}
+theorem X_pow_dvd_adicSum_apply_sub [Ring R] [Module k R] {f : ℕ → M →ₗ[k] R⟦X⟧}
     (hf : ∀ n x, X ^ n ∣ f n x) (N : ℕ) (x : M) : X ^ N ∣ adicSum f x - ∑ n ∈ range N, f n x :=
   X_pow_dvd_adicSum_apply_sub_of_monotone monotone_id (fun _ => le_rfl) hf N x
 
 /-- If `t ^ e n` divides `dₙ`, for a monotone sequence `e` with `n ≤ e n`, then the `t`-adic sum
 `∑ dₙ` agrees with the partial sum `∑_{n < N} dₙ` modulo `t ^ e N`. -/
-theorem X_pow_dvd_adicSeriesSum_sub_of_monotone [CommRing R] {d : ℕ → R⟦X⟧} {e : ℕ → ℕ}
+theorem X_pow_dvd_adicSeriesSum_sub_of_monotone [Ring R] {d : ℕ → R⟦X⟧} {e : ℕ → ℕ}
     (he : Monotone e) (hle : ∀ n, n ≤ e n) (hd : ∀ n, X ^ e n ∣ d n) (N : ℕ) :
     X ^ e N ∣ adicSeriesSum d - ∑ n ∈ range N, d n := by
   simpa only [adicSeriesSum, LinearMap.toSpanSingleton_apply, one_smul] using
     X_pow_dvd_adicSum_apply_sub_of_monotone (f := fun n ↦ LinearMap.toSpanSingleton R R⟦X⟧ (d n))
-      he hle (fun n x ↦ (hd n).trans ⟨C x, by
-        rw [LinearMap.toSpanSingleton_apply, smul_eq_C_mul, mul_comm]⟩) N 1
+      he hle (fun n x ↦ X_pow_dvd_iff.2 fun m hm ↦ by
+        rw [LinearMap.toSpanSingleton_apply, coeff_smul, X_pow_dvd_iff.1 (hd n) m hm,
+          smul_zero]) N 1
 
 end PowerSeries
