@@ -1076,6 +1076,29 @@ theorem one_add_div_one_sub_mem_slitPlane_iff {z : ℂ} :
     intro h
     exact hy (by linarith)
 
+/-- The map `z ↦ (z/(2 − z))²` sends the cut plane `1 − z ∈ slitPlane` into itself. -/
+theorem one_sub_div_two_sub_sq_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    1 - (z / (2 - z)) ^ 2 ∈ slitPlane := by
+  have h₂ : 2 - z ≠ 0 := by
+    have h := TauCeti.natCast_add_ne_zero_of_mem_slitPlane hz 1
+    rw [Nat.cast_one, ← add_sub_assoc, one_add_one_eq_two] at h
+    exact h
+  rw [← neg_sq (z / (2 - z)), one_sub_sq_mem_slitPlane_iff,
+    ← one_add_div_one_sub_mem_slitPlane_iff, sub_neg_eq_add,
+    show 1 + z / (2 - z) = 2 / (2 - z) by field_simp; ring,
+    show (1 + -(z / (2 - z))) / (2 / (2 - z)) = 1 - z by field_simp; ring]
+  exact hz
+
+/-- The map `z ↦ 4z(1 − z)` sends the half-plane `Re z < 1/2` into the cut plane, since
+`1 − 4z(1 − z) = (1 − 2z)²` with `Re(1 − 2z) > 0`. -/
+theorem one_sub_four_mul_mul_one_sub_mem_slitPlane {z : ℂ} (hz : z.re < 1 / 2) :
+    1 - 4 * z * (1 - z) ∈ slitPlane := by
+  have h : 0 < (1 - 2 * z).re := by
+    simp only [sub_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+    linarith
+  rw [show 1 - 4 * z * (1 - z) = (1 - 2 * z) * (1 - 2 * z) by ring]
+  exact TauCeti.mul_mem_slitPlane_of_re_pos h h
+
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` is a bijection from the doubly cut plane
 `ℂ \ ((-∞, -1] ∪ [1, ∞))` onto the slit plane. -/
 theorem bijOn_one_add_div_one_sub :
