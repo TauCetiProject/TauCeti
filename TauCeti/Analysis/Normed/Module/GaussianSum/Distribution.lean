@@ -49,9 +49,9 @@ section Real
 
 variable [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
 
-/-- Each real projection of a standard Gaussian sum is centered Gaussian. Its variance
-is the sum of squared moduli of the extended functional on the coefficients, divided
-by two for circular coefficients and unchanged for real coefficients. -/
+/-- Each real projection of a standard Gaussian sum is centered Gaussian. Its variance is
+the sum of `‖f.extendRCLike (x i)‖ ^ 2` over the vectors `x i`, divided by `1 + ‖I‖`, which
+is two over the complex field and one over the reals. -/
 theorem map_dual_sum_smul (hg : IsStandardGaussianLaw g) (x : ι → E) (f : StrongDual ℝ E) :
     (Measure.pi fun _ : ι ↦ g).map (fun z ↦ f (∑ i, z i • x i)) =
       gaussianReal 0 ((∑ i, ‖(f.extendRCLike : StrongDual 𝕜 E) (x i)‖₊ ^ 2) /
@@ -118,7 +118,7 @@ theorem measure_preimage_sum_smul_le_of_forall_dual (hg : IsStandardGaussianLaw 
   exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
 
 /-- Covariance domination is equivalent to reverse mass domination on symmetric
-convex Borel sets. For necessity it suffices to test inverse images of scalar balls. -/
+convex Borel sets. -/
 theorem forall_measure_preimage_sum_smul_le_iff (hg : IsStandardGaussianLaw g)
     (x : ι → E) (y : κ → E) :
     (∀ C : Set E, MeasurableSet[borel E] C → Convex ℝ C → (∀ v ∈ C, -v ∈ C) →

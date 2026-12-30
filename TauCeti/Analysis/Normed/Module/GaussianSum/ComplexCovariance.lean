@@ -7,23 +7,26 @@ module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Covariance
 public import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
+public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
+import TauCeti.Analysis.Normed.Module.GaussianSum.Distribution
+import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
 
 /-!
 # Covariance domination of circular Gaussian sums
 
-Domination of the scalar covariance forms of two finite circular Gaussian sums reverses
-their probabilities on symmetric convex Borel sets and bounds every moment with constant
-one, including exponents below one. The circular coefficients have second absolute moment
-one. The ambient complex normed space may be incomplete and need not be separable.
+Domination of the scalar covariance forms of two finite circular Gaussian sums orders their
+norm tails and bounds every moment with constant one, including exponents below one. The
+circular coefficients have second absolute moment one. The ambient complex normed space may be
+incomplete and need not be separable.
 
-The comparison uses the real Gaussian covariance theorem and the normalized real-coordinate
-representation in
-`TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`.
-Each real functional extends to a complex functional; its circular variance is half the sum
-of the squared moduli of the complex evaluations. The real-part hypothesis of
-`TauCeti.sum_norm_sq_le_of_forall_sum_re_sq_le` in `GaussianSum.WeakTwo` also supplies the
-covariance hypothesis. The normalized `circularRealFamily` represents the same law, and
+The tail comparison is the case of centered balls in
+`MeasureTheory.Measure.IsStandardGaussianLaw.measure_preimage_sum_smul_le_of_forall_dual`, which
+compares the probabilities of all symmetric convex Borel sets over either scalar field. The
+real-part hypothesis of `TauCeti.sum_norm_sq_le_of_forall_sum_re_sq_le` in `GaussianSum.WeakTwo`
+also supplies the covariance hypothesis.
+
+The normalized `circularRealFamily` represents a circular Gaussian sum as a real one, by
+`MeasureTheory.Measure.IsStandardGaussianLaw.identDistrib_sum_smul_gaussianSumCLM`, and
 `weakLpNorm_circularRealFamily_sq` computes its weak quadratic norm.
 
 ## References
@@ -96,15 +99,6 @@ end Seminormed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-private theorem circularRealFamily_weakTwo_le (x : ι → E) (y : κ → E)
-    (h : ∀ f : StrongDual ℂ E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2)
-    (f : StrongDual ℝ E) :
-    ∑ i, |f (circularRealFamily x i)| ^ 2 ≤
-      ∑ j, |f (circularRealFamily y j)| ^ 2 := by
-  simp only [circularRealFamily, ← RCLike.I_to_complex,
-    StrongDual.sum_sq_apply_sum_elim_smul (𝕜 := ℂ)]
-  exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
-
 /-- A circular Gaussian sum has the same law as the real Gaussian sum of its normalized
 real coefficient family. -/
 theorem identDistrib_complexGaussianSum_real [MeasurableSpace E] [BorelSpace E]
@@ -113,40 +107,8 @@ theorem identDistrib_complexGaussianSum_real [MeasurableSpace E] [BorelSpace E]
       (gaussianSumCLM (circularRealFamily x))
       (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar)
       (stdGaussian (EuclideanSpace ℝ (ι ⊕ ι))) := by
-  classical
-  have hm : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
-  refine ⟨hm.measurable.aemeasurable,
-    (gaussianSumCLM _).continuous.measurable.aemeasurable, ?_⟩
-  rw [← Probability.properComplexGaussianMeasure_zero_one_eq_pi,
-    Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal,
-    ← map_pi_eq_stdGaussian]
-  rw [Measure.map_map hm.measurable (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  ext g
-  simp only [Function.comp_apply, gaussianSumCLM_apply, circularRealFamily,
-    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    RCLike.real_smul_eq_coe_smul (K := ℂ), smul_eq_mul, smul_smul,
-    mul_add, add_smul, Finset.sum_add_distrib]
-  congr 1 <;> apply Finset.sum_congr rfl <;> intro i _ <;> module
-
-/-- Domination of all complex scalar covariance forms reverses symmetric convex Borel set
-probabilities for finite standard circular Gaussian sums. Convexity is over the real field;
-the set need not be invariant under all complex phases. -/
-theorem complexGaussianSum_measure_ge_of_weakTwo_le (x : ι → E) (y : κ → E)
-    (h : ∀ f : StrongDual ℂ E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2)
-    {C : Set E} (hC : MeasurableSet[borel E] C) (hCc : Convex ℝ C)
-    (hneg : ∀ z ∈ C, -z ∈ C) :
-    (Measure.pi fun _ : κ ↦ Probability.properComplexGaussianScalar)
-        ((fun z : κ → ℂ ↦ ∑ j, z j • y j) ⁻¹' C) ≤
-      (Measure.pi fun _ : ι ↦ Probability.properComplexGaussianScalar)
-        ((fun z : ι → ℂ ↦ ∑ i, z i • x i) ⁻¹' C) := by
-  borelize E
-  rw [(identDistrib_complexGaussianSum_real y).measure_mem_eq hC,
-    (identDistrib_complexGaussianSum_real x).measure_mem_eq hC]
-  exact gaussianSum_measure_ge_of_weakTwo_le
-    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h)
-    (hC.preimage (gaussianSumCLM _).continuous.measurable) hCc hneg
+  simpa only [circularRealFamily, RCLike.I_to_complex, Complex.norm_I, one_add_one_eq_two] using
+    Measure.isStandardGaussianLaw_properComplexGaussianScalar.identDistrib_sum_smul_gaussianSumCLM x
 
 /-- Covariance domination orders every strict norm tail of finite standard circular
 Gaussian sums, including the tail at zero. -/
@@ -157,14 +119,17 @@ theorem complexGaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → E) (y : 
       (Measure.pi fun _ : κ ↦ Probability.properComplexGaussianScalar)
         {z | t < ‖∑ j, z j • y j‖} := by
   borelize E
-  have hx := (identDistrib_complexGaussianSum_real x).measure_mem_eq
-    (s := {v | t < ‖v‖}) (isOpen_lt continuous_const continuous_norm).measurableSet
-  have hy := (identDistrib_complexGaussianSum_real y).measure_mem_eq
-    (s := {v | t < ‖v‖}) (isOpen_lt continuous_const continuous_norm).measurableSet
-  simp only [Set.preimage_ofPred_eq] at hx hy
-  rw [hx, hy]
-  exact gaussianSum_measure_lt_norm_le_of_weakTwo_le
-    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) t
+  have hx : MeasurableSet ((fun z : ι → ℂ ↦ ∑ i, z i • x i) ⁻¹' Metric.closedBall 0 t) :=
+    (Metric.isClosed_closedBall.preimage (by fun_prop)).measurableSet
+  have hy : MeasurableSet ((fun z : κ → ℂ ↦ ∑ j, z j • y j) ⁻¹' Metric.closedBall 0 t) :=
+    (Metric.isClosed_closedBall.preimage (by fun_prop)).measurableSet
+  have hg := Measure.isStandardGaussianLaw_properComplexGaussianScalar
+  have hcomp := tsub_le_tsub_left (hg.measure_preimage_sum_smul_le_of_forall_dual x y h
+    Metric.isClosed_closedBall.measurableSet (convex_closedBall (0 : E) t)
+    (fun v hv ↦ by simpa using hv)) (1 : ℝ≥0∞)
+  rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcomp
+  simpa only [Set.preimage, Set.compl_ofPred, Metric.mem_closedBall, dist_zero_right,
+    not_le] using hcomp
 
 /-- Complex scalar covariance domination decreases every moment of a circular Gaussian sum,
 including moments below one and the essential supremum. At exponent zero both sides vanish. -/
@@ -175,10 +140,9 @@ theorem eLpNorm_complexGaussianSum_le_of_weakTwo_le (x : ι → E) (y : κ → E
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) ≤
       eLpNorm (fun z : κ → ℂ ↦ ∑ j, z j • y j) p
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) := by
-  borelize E
-  rw [(identDistrib_complexGaussianSum_real x).eLpNorm_eq p,
-    (identDistrib_complexGaussianSum_real y).eLpNorm_eq p]
-  exact eLpNorm_gaussianSum_le_of_weakTwo_le
-    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) p
+  simpa using eLpNorm_le_rpow_inv_mul_of_measure_lt_le (C := 1)
+    (by fun_prop : Continuous fun z : ι → ℂ ↦ ∑ i, z i • x i).aestronglyMeasurable
+    (by fun_prop : Continuous fun z : κ → ℂ ↦ ∑ j, z j • y j).aestronglyMeasurable
+    (fun t _ ↦ by simpa using complexGaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) p
 
 end TauCeti
