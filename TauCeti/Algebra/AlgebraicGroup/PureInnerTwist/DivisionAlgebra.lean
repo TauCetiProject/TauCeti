@@ -12,11 +12,11 @@ import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Hilbert90
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DivisionRing
 
 /-!
-# Division algebra units are not pure inner forms of general linear groups
+# Units of algebras without zero divisors are not pure inner forms of GLₙ for n ≥ 2
 
 * `TauCeti.PureInnerTwist.not_nonempty_iso_unitGroup_of_generalLinear`: for a field extension
   with fixed field the base field, no pure inner twist of `GLₙ` with `n ≥ 2` has form isomorphic
-  to the unit group of a finite-dimensional division algebra over the base field.
+  to the unit group of a finite-dimensional algebra without zero divisors over the base field.
 
 ## References
 
@@ -32,11 +32,12 @@ namespace TauCeti.PureInnerTwist
 universe u
 
 /-- For an extension `L/k` with fixed field `k` and `n ≥ 2`, the form of a pure inner twist of
-`GLₙ` is never isomorphic to the unit group of a finite-dimensional division algebra over `k`. -/
+`GLₙ` is never isomorphic to the unit group of a finite-dimensional `k`-algebra without zero
+divisors. -/
 theorem not_nonempty_iso_unitGroup_of_generalLinear {k L : Type u} [Field k] [Field L]
     [Algebra k L] [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {n : ℕ}
     (P : PureInnerTwist (GeneralLinear.coordinateHopfAlgebra k n) L) (hn : 2 ≤ n)
-    (D : Type u) [DivisionRing D] [Algebra k D] [Module.Finite k D] :
+    (D : Type u) [Ring D] [NoZeroDivisors D] [Algebra k D] [Module.Finite k D] :
     ¬ Nonempty (P.form ≅ UnitGroup.coordinateHopfAlgebra k D) := by
   rintro ⟨i⟩
   obtain ⟨e⟩ := nonempty_iso_trivial_generalLinear P
@@ -46,7 +47,7 @@ theorem not_nonempty_iso_unitGroup_of_generalLinear {k L : Type u} [Field k] [Fi
   let equiv := ((GeneralLinear.pointsMulEquiv (R := k) (A := k) n).symm.trans points).trans
     (UnitGroup.basePointsMulEquiv k D)
   have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr hn
-  exact Matrix.GeneralLinearGroup.not_injective_of_noZeroDivisors
+  exact MonoidHom.not_injective_generalLinearGroup_of_noZeroDivisors
     ((Units.coeHom D).comp equiv.toMonoidHom) (Units.val_injective.comp equiv.injective)
 
 end TauCeti.PureInnerTwist

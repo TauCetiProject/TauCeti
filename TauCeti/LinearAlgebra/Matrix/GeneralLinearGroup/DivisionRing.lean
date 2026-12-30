@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
-import Mathlib.LinearAlgebra.Matrix.Swap
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
-# An obstruction to embedding a general linear group in a division ring
+# General linear groups of degree at least two and rings without zero divisors
 
-* `Matrix.GeneralLinearGroup.not_injective_of_noZeroDivisors`: over a nontrivial commutative
+* `MonoidHom.not_injective_generalLinearGroup_of_noZeroDivisors`: over a nontrivial
   ring, a general linear group of finite degree at least two does not embed multiplicatively
   in a ring without zero divisors. This distinguishes it from the units of a division algebra.
 
@@ -24,16 +23,18 @@ import Mathlib.LinearAlgebra.Matrix.Swap
 
 public section
 
-namespace Matrix.GeneralLinearGroup
+namespace MonoidHom
 
 /-- No monoid homomorphism from a general linear group of finite degree at least two over a
-nontrivial commutative ring to a ring without zero divisors is injective. -/
-theorem not_injective_of_noZeroDivisors {ι R D : Type*} [Fintype ι] [DecidableEq ι]
-    [Nontrivial ι] [CommRing R] [Nontrivial R] [Ring D] [NoZeroDivisors D]
-    (f : GeneralLinearGroup ι R →* D) : ¬ Function.Injective f := by
+nontrivial ring to a ring without zero divisors is injective. -/
+theorem not_injective_generalLinearGroup_of_noZeroDivisors {ι R D : Type*}
+    [Fintype ι] [DecidableEq ι] [Nontrivial ι] [Ring R] [Nontrivial R]
+    [Ring D] [NoZeroDivisors D]
+    (f : Matrix.GeneralLinearGroup ι R →* D) : ¬ Function.Injective f := by
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
-  let s := swap R i j
-  let t := transvection i j hij (1 : R)
+  let s : Matrix.GeneralLinearGroup ι R :=
+    ⟨Matrix.swap R i j, Matrix.swap R i j, Matrix.swap_mul_self i j, Matrix.swap_mul_self i j⟩
+  let t := TauCeti.transvectionUnit hij (1 : R)
   have hs : s ^ 2 = 1 := by
     apply Units.ext
     simp [s, pow_two, Matrix.swap_mul_self]
@@ -41,7 +42,8 @@ theorem not_injective_of_noZeroDivisors {ι R D : Type*} [Fintype ι] [Decidable
   have hcomm : f (s * t) = f (t * s) := by
     rcases sq_eq_one_iff.mp hsq with h | h <;> simp [h]
   intro hf
-  have he := congrArg (fun g : GeneralLinearGroup ι R => (g : Matrix ι ι R) i i) (hf hcomm)
-  simp [s, t, Matrix.transvection, hij, hij.symm] at he
+  have he := congrArg (fun g : Matrix.GeneralLinearGroup ι R => (g : Matrix ι ι R) i i)
+    (hf hcomm)
+  simp [s, t, hij, hij.symm] at he
 
-end Matrix.GeneralLinearGroup
+end MonoidHom
