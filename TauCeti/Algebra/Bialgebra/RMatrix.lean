@@ -309,15 +309,12 @@ def reverse (r : RMatrix k H) : RMatrix k H where
   comm_comul_mul h := by
     rw [Units.coe_map, MonoidHom.coe_ofClass]
     -- Apply the flip to `R⁻¹ Δᵒᵖ(h) = Δ(h) R⁻¹`.
-    have hinv : (↑r.R⁻¹ : H ⊗[k] H) * Algebra.TensorProduct.comm k H H
-        (Bialgebra.comulAlgHom k H h) = Bialgebra.comulAlgHom k H h * ↑r.R⁻¹ := by
-      rw [Units.inv_mul_eq_iff_eq_mul, ← mul_assoc, ← r.comm_comul_mul, mul_assoc, Units.mul_inv,
-        mul_one]
-    have hc := congrArg (Algebra.TensorProduct.comm k H H) hinv
+    have hc := congrArg (Algebra.TensorProduct.comm k H H)
+      (SemiconjBy.units_inv_symm_left (a := r.R) (r.comm_comul_mul h).symm).eq
     rwa [map_mul, map_mul, comm_comm, eq_comm] at hc
   comul_left := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, ← comm_comp_map_apply, r.comul_right_inv, map_mul,
-      comm_comp_map_apply, comm_comp_map_apply]
+    rw [Units.coe_map, MonoidHom.coe_ofClass]
+    exact Bialgebra.TensorProduct.comul_left_comm_iff.mpr r.comul_right_inv
   comul_right := by
     rw [Units.coe_map, MonoidHom.coe_ofClass, ← comm_comp_map_apply, r.comul_left_inv, map_mul,
       comm_comp_map_apply, comm_comp_map_apply]
@@ -396,10 +393,6 @@ theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
 @[simp]
 theorem monodromy_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).monodromy = 1 := by
   simp [monodromy]
-
-/-- The R-matrix `1` of a cocommutative bialgebra is triangular. -/
-theorem isTriangular_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).IsTriangular := by
-  rw [IsTriangular, monodromy_ofIsCocomm]
 
 section Map
 
