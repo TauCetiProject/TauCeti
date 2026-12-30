@@ -1052,14 +1052,10 @@ theorem map_le_map_of_valuationSubring_le {K Γ₀ Γ₁ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
     {v : Valuation K Γ₀} {w : Valuation K Γ₁} (h : v.valuationSubring ≤ w.valuationSubring)
     {x y : K} (hxy : v x ≤ v y) : w x ≤ w y := by
-  rcases eq_or_ne y 0 with rfl | hy
-  · have hx : x = 0 := by simpa using hxy
-    rw [hx]
-  · have hv : x / y ∈ v.valuationSubring := by
-      rw [mem_valuationSubring_iff, map_div₀]
-      exact div_le_one_of_le₀ hxy zero_le
-    have hw := h hv
-    rwa [mem_valuationSubring_iff, map_div₀, div_le_one₀ (w.pos_iff.mpr hy)] at hw
+  apply (isEquiv_valuation_valuationSubring w).le_iff_le.mpr
+  have hv := (isEquiv_valuation_valuationSubring v).le_iff_le.mp hxy
+  simpa only [ValuationSubring.mapOfLE_valuation_apply] using
+    ValuationSubring.monotone_mapOfLE _ _ h hv
 
 /-- If the units of the value group `Γ₀` of `v : Valuation K Γ₀` are multiplicatively Archimedean,
 then so are the units of the value group of `v.valuationSubring`. -/
