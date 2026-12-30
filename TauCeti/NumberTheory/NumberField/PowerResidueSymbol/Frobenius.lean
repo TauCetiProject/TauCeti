@@ -33,7 +33,7 @@ open NumberField Ideal
 namespace IsArithFrobAt
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [Algebra K L]
-  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+  {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
 
 /-- An arithmetic Frobenius acts on an integral radical by the power residue symbol at the
 underlying prime, provided the prime is away from the exponent and radicand. -/
@@ -44,6 +44,7 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
     (hβ : β ^ n = algebraMap (𝓞 K) (𝓞 L) a) :
     σ (β : L) =
       algebraMap (𝓞 K) L (powerResidueSymbol P n (Ideal.Quotient.mk P a)) * (β : L) := by
+  have : NeZero n := ⟨hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')⟩
   have hβK : (β : L) ^ n = algebraMap K L (a : K) := by
     simpa [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap (𝓞 L) L) hβ

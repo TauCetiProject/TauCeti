@@ -81,7 +81,7 @@ noncomputable def powerResidueSymbol : MulChar (𝓞 K ⧸ P) (𝓞 K) :=
       (rootsOfUnityEquivQuot P n hP).symm.toMonoidHom.comp <|
         (powMonoidHom ((absNorm P - 1) / n)).codRestrict _ fun u ↦ by
           rw [powMonoidHom_apply]
-          exact pow_absNorm_sub_one_div_mem_rootsOfUnity hP u
+          exact pow_absNorm_sub_one_div_mem_rootsOfUnity (dvd_absNorm_sub_one hP) u
   else 1
 
 /-- At a prime whose norm is not prime to `n`, the `n`-th power residue symbol is trivial by
@@ -94,7 +94,8 @@ theorem powerResidueSymbol_of_not_coprime (hP : ¬(absNorm P).Coprime n) :
 `u ^ ((N P - 1) / n)`. -/
 private theorem powerResidueSymbol_coe_unit (hP : (absNorm P).Coprime n) (u : (𝓞 K ⧸ P)ˣ) :
     powerResidueSymbol P n u = (((rootsOfUnityEquivQuot P n hP).symm
-      ⟨u ^ ((absNorm P - 1) / n), pow_absNorm_sub_one_div_mem_rootsOfUnity hP u⟩ :
+      ⟨u ^ ((absNorm P - 1) / n),
+        pow_absNorm_sub_one_div_mem_rootsOfUnity (dvd_absNorm_sub_one hP) u⟩ :
         (𝓞 K)ˣ) : 𝓞 K) := by
   rw [powerResidueSymbol, dite_eq_left hP, MulChar.ofUnitHom_coe]
   simp [MonoidHom.codRestrict_apply]
@@ -108,7 +109,8 @@ theorem mk_powerResidueSymbol (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P} :
   · have hP₁ : 1 < absNorm P :=
       one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
         IsPrime.ne_top'
-    rw [MulChar.map_zero, map_zero, zero_pow (absNorm_sub_one_div_ne_zero hP₁ hP)]
+    rw [MulChar.map_zero, map_zero,
+      zero_pow (absNorm_sub_one_div_ne_zero hP₁ (dvd_absNorm_sub_one hP))]
   lift x to (𝓞 K ⧸ P)ˣ using hx.isUnit
   rw [powerResidueSymbol_coe_unit hP, mk_coe_rootsOfUnityEquivQuot_symm_apply,
     Units.val_pow_eq_pow_val]
@@ -124,8 +126,6 @@ theorem powerResidueSymbol_pow_eq_one {x : 𝓞 K ⧸ P} (hx : x ≠ 0) :
       (mem_rootsOfUnity _ _).mp (SetLike.coe_mem _), Units.val_one]
   · rw [powerResidueSymbol_of_not_coprime hP, MulChar.one_apply hx.isUnit, one_pow]
 
-variable [NeZero n]
-
 /-- **Characterisation of the power residue symbol.** If `N P` is prime to `n` and `x ≠ 0`, then
 `(x / P)_n` is the unique `n`-th root of unity of `𝓞 K` congruent to `x ^ ((N P - 1) / n)` modulo
 `P`. The equivalence is stated for every `x`: at `x = 0` the symbol is `0` and `x ^ ((N P - 1) / n)`
@@ -138,11 +138,12 @@ theorem powerResidueSymbol_eq_iff (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P
   obtain rfl | hx := eq_or_ne x 0
   · -- Both sides are false: `μ` is a unit, so it is neither `0` nor in the proper ideal `P`.
     let _ := Ideal.Quotient.field P
-    have hμu : IsUnit μ := IsUnit.of_pow_eq_one hμ (NeZero.ne n)
+    have hn : n ≠ 0 := hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')
+    have hμu : IsUnit μ := IsUnit.of_pow_eq_one hμ hn
     have hP₁ : 1 < absNorm P :=
       one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
         IsPrime.ne_top'
-    rw [zero_pow (absNorm_sub_one_div_ne_zero hP₁ hP)] at h
+    rw [zero_pow (absNorm_sub_one_div_ne_zero hP₁ (dvd_absNorm_sub_one hP))] at h
     exact absurd h ((hμu.map (Ideal.Quotient.mk P)).ne_zero)
   exact eq_of_pow_eq_one_of_mk_eq IsPrime.ne_top' hP (powerResidueSymbol_pow_eq_one hx) hμ
     (by rw [mk_powerResidueSymbol hP, h])
@@ -157,10 +158,10 @@ theorem powerResidueSymbol_mk_of_pow_eq_one (hP : (absNorm P).Coprime n) {ζ : �
 
 /-- **Compatibility with divisors of `n`.** If `d ∣ n` and `N P` is prime to `n / d`, then
 `((x / P)_n) ^ (n / d) = (x / P)_d`. -/
-theorem powerResidueSymbol_pow_div {d : ℕ} [NeZero d] (h : (absNorm P).Coprime (n / d))
+theorem powerResidueSymbol_pow_div {d : ℕ} (h : (absNorm P).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) (x : 𝓞 K ⧸ P) :
     powerResidueSymbol P n x ^ (n / d) = powerResidueSymbol P d x := by
-  have hnd := (Nat.div_ne_zero_iff_of_dvd hd).mpr ⟨NeZero.ne n, NeZero.ne d⟩
+  have hnd : n / d ≠ 0 := h.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')
   by_cases hPd : (absNorm P).Coprime d
   · have hP : (absNorm P).Coprime n := by
       simpa only [Nat.div_mul_cancel hd] using h.mul_right hPd
@@ -174,7 +175,6 @@ theorem powerResidueSymbol_pow_div {d : ℕ} [NeZero d] (h : (absNorm P).Coprime
     rw [powerResidueSymbol_of_not_coprime hPn, powerResidueSymbol_of_not_coprime hPd,
       ← MulChar.pow_apply' _ hnd, one_pow]
 
-omit [NeZero n] in
 /-- **The power residue symbol has order `n`** when `N P` is prime to `n`. -/
 theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
     orderOf (powerResidueSymbol P n) = n := by
@@ -191,7 +191,7 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
   lift g to (𝓞 K ⧸ P)ˣ using hg.isUnit hN
   rw [IsPrimitiveRoot.coe_units_iff] at hg
   have hξ : IsPrimitiveRoot (powerResidueSymbol P n g) n := by
-    have h := hg.pow_of_dvd (absNorm_sub_one_div_ne_zero hP₁ hP) (Nat.div_dvd_of_dvd hdvd)
+    have h := hg.pow_of_dvd (absNorm_sub_one_div_ne_zero hP₁ hdvd) (Nat.div_dvd_of_dvd hdvd)
     rw [Nat.div_div_self hdvd hN] at h
     rw [powerResidueSymbol_coe_unit hP, IsPrimitiveRoot.coe_units_iff,
       IsPrimitiveRoot.coe_submonoidClass_iff]
@@ -208,6 +208,7 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
 theorem exists_powerResidueSymbol_eq (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} (hζ : ζ ^ n = 1) :
     ∃ x : 𝓞 K ⧸ P, powerResidueSymbol P n x = ζ := by
   let _ := Ideal.Quotient.field P
+  have : NeZero n := ⟨hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')⟩
   have hle : (powerResidueSymbol P n).toUnitHom.range ≤ rootsOfUnity n (𝓞 K) := by
     rintro _ ⟨u, rfl⟩
     rw [mem_rootsOfUnity', MulChar.coe_toUnitHom, powerResidueSymbol_pow_eq_one u.ne_zero]
@@ -223,7 +224,6 @@ theorem exists_powerResidueSymbol_eq (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} 
 theorem powerResidueSymbol_one : powerResidueSymbol P 1 = 1 :=
   orderOf_eq_one_iff.mp (orderOf_powerResidueSymbol (Nat.coprime_one_right _))
 
-omit [NeZero n] in
 /-- The `q`-th power of the power residue symbol of `P` is itself when `q` is positive and `n`
 divides `q - 1`. No condition on `N P` is needed, as the symbol is trivial when `N P` is not prime
 to `n`. -/
@@ -257,9 +257,11 @@ theorem powerResidueSymbol_intCast_eq_one {q : ℕ} (hq : q.Prime)
     rw [h, zero_pow (Nat.sub_ne_zero_of_lt hq.one_lt)] at hpow
     exact zero_ne_one hpow
   by_cases hP : (absNorm P).Coprime n
-  · obtain ⟨k, hk⟩ := hdvd
+  · have hn : 0 < n :=
+      Nat.pos_of_ne_zero (hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top'))
+    obtain ⟨k, hk⟩ := hdvd
     rw [powerResidueSymbol_eq_iff hP (one_pow n), map_one, hk, mul_assoc,
-      Nat.mul_div_cancel_left _ (NeZero.pos n), pow_mul, hpow, one_pow]
+      Nat.mul_div_cancel_left _ hn, pow_mul, hpow, one_pow]
   · rw [powerResidueSymbol_of_not_coprime hP, MulChar.one_apply hm0.isUnit]
 
 variable {L : Type*} [Field L] [NumberField L] [HasEnoughRootsOfUnity (𝓞 L) n]
@@ -307,7 +309,6 @@ section Extension
 
 variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
 
-omit [NeZero n] in
 /-- **The power residue symbol through a multiplicative lift at a prime above.** Let `𝔓` be a
 maximal ideal of `𝓞 L` over `P`, and let `ω` be a multiplicative
 character of `𝓞 K ⧸ P` with values in `𝓞 L` lifting the residue map `𝓞 K ⧸ P → 𝓞 L ⧸ 𝔓`, such

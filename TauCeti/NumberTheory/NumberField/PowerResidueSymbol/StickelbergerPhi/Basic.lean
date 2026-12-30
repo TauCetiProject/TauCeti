@@ -236,10 +236,7 @@ private theorem map_stickelbergerPhi_of_isMaximal (P : Ideal (𝓞 K)) [P.IsMaxi
     σ (stickelbergerPhi P m) = stickelbergerPhi (P.map (σ : 𝓞 K →+* 𝓞 L)) m := by
   have hN : absNorm (P.map (σ : 𝓞 K →+* 𝓞 L)) = absNorm P := absNorm_map_of_ringEquiv σ P
   by_cases hP : (absNorm P).Coprime m
-  · have : NeZero m := ⟨by
-      rintro rfl
-      exact IsPrime.ne_top' (absNorm_eq_one_iff.mp (Nat.coprime_zero_right _ |>.mp hP))⟩
-    let _ := Fintype.ofFinite (𝓞 K ⧸ P)
+  · let _ := Fintype.ofFinite (𝓞 K ⧸ P)
     let _ := Fintype.ofFinite (𝓞 L ⧸ P.map (σ : 𝓞 K →+* 𝓞 L))
     -- `σ` carries `χ_P` to `χ_{σ P}` along the induced isomorphism `τ` of residue fields.
     let τ := quotientEquiv P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl
@@ -323,11 +320,14 @@ private theorem stickelbergerPhi_mul_apply_eq_absNorm_pow_of_isMaximal (P : Idea
   have h := gaussSum_mul_gaussSum_pow_orderOf_sub_one hχ1 hψ
   rw [hχ] at h
   rw [← MulChar.ringHomComp_pow] at h₂
+  have hχneg : χ (-1) ^ m = 1 := by
+    rw [← MulChar.pow_apply' χ (by omega), ← hχ, pow_orderOf_eq_one,
+      MulChar.one_apply isUnit_one.neg]
+  have hprod :
+      f (stickelbergerPhi P m * σ (stickelbergerPhi P m)) = (Fintype.card (𝓞 K ⧸ P) : ℂ) ^ m := by
+    rw [map_mul, h₁, h₂, ← mul_pow, h, mul_pow, hχneg, one_mul]
   apply hf
-  -- `(g(χ, ψ) g(χ ^ (m - 1), ψ))^m = (χ(-1) N(P))^m`, and `χ(-1)^m = 1`.
-  rw [map_mul, h₁, h₂, ← mul_pow, h, mul_pow, ← MulChar.pow_apply' χ (by omega),
-    ← hχ, pow_orderOf_eq_one, MulChar.one_apply (isUnit_one.neg), one_mul, map_pow, map_natCast,
-    absNorm_eq_natCard, Nat.card_eq_fintype_card]
+  rw [hprod, map_pow, map_natCast, absNorm_eq_natCard, Nat.card_eq_fintype_card]
 
 /-- **`Φ(A)` times its conjugate.** Let `σ` be a ring automorphism of `𝓞 K` inverting every
 `m`-th root of unity, such as complex conjugation on a cyclotomic field. If `m ≥ 2` and the norm
@@ -366,9 +366,7 @@ theorem stickelbergerPhi_modEq [Fact m.Prime] (P : Ideal (𝓞 K)) [P.IsMaximal]
     AlgHom.mapIntegralClosure_injective (f := σ.toIntAlgHom) σ.injective
   obtain ⟨ψ, hψ⟩ := TauCeti.exists_primitive_addChar_integralClosure (𝓞 K ⧸ P)
   -- `m` is invertible in the residue field, since it does not divide `N P`.
-  have hmF : (m : 𝓞 K ⧸ P) ≠ 0 := by
-    rw [← map_natCast (Quotient.mk P), Ne, Quotient.eq_zero_iff_mem]
-    exact natCast_notMem_of_coprime_absNorm IsPrime.ne_top' hP.symm
+  have hmF : (m : 𝓞 K ⧸ P) ≠ 0 := natCast_quotient_ne_zero IsPrime.ne_top' hP.symm
   have hχ : powerResidueSymbol P m ^ m = 1 := by
     have := pow_orderOf_eq_one (powerResidueSymbol P m)
     rwa [orderOf_powerResidueSymbol hP] at this

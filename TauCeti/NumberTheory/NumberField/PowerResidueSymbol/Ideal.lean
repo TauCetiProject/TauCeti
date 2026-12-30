@@ -284,8 +284,7 @@ theorem powerResidueSymbolIdeal_pow_right_pow_eq_one {k m : ℕ} (h : n ∣ k * 
 /-- **Compatibility with divisors of `n` at composite moduli.** For norm prime to `n / d`,
 the `n / d`-th power of the `n`-th power residue character is the `d`-th power residue character.
 No squarefreeness is required. -/
-theorem powerResidueSymbolIdeal_pow_div [NeZero n] {d : ℕ} [NeZero d]
-    (h𝔞 : (absNorm 𝔞).Coprime (n / d))
+theorem powerResidueSymbolIdeal_pow_div {d : ℕ} (h𝔞 : (absNorm 𝔞).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) :
     powerResidueSymbolIdeal 𝔞 n ^ (n / d) = powerResidueSymbolIdeal 𝔞 d := by
   refine MulChar.ext fun u ↦ ?_
@@ -319,8 +318,7 @@ theorem powerResidueSymbolIdeal_span_singleton_neg (a b : 𝓞 K) :
 /-- **The power residue symbol of a root of unity at an ideal.** If `N 𝔞` is prime to `n` and `ζ`
 is an `n`-th root of unity of `𝓞 K`, then `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)`. At a prime this is
 `Ideal.powerResidueSymbol_mk_of_pow_eq_one`. -/
-theorem powerResidueSymbolIdeal_mk_of_pow_eq_one [NeZero n] (h𝔞 : (absNorm 𝔞).Coprime n)
-    {ζ : 𝓞 K}
+theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime n) {ζ : 𝓞 K}
     (hζ : ζ ^ n = 1) :
     powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 ζ) = ζ ^ ((absNorm 𝔞 - 1) / n) := by
   induction 𝔞 using UniqueFactorizationMonoid.induction_on_prime with
@@ -335,6 +333,8 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one [NeZero n] (h𝔞 : (absNorm �
   | h₃ 𝔞 P h𝔞₀ hP ih =>
     have : P.IsMaximal := (isPrime_of_prime hP).isMaximal hP.ne_zero
     rw [map_mul, Nat.coprime_mul_iff_left] at h𝔞
+    have hn : 0 < n :=
+      Nat.pos_of_ne_zero (h𝔞.1.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top'))
     rw [powerResidueSymbolIdeal_mul_right hP.ne_zero h𝔞₀, ih h𝔞.2,
       powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbol_mk_of_pow_eq_one h𝔞.1 hζ, map_mul]
     -- With `N P = 1 + n u` and `N 𝔞 = 1 + n v`, the exponent at `P 𝔞` is `u + v + n u v`.
@@ -348,13 +348,13 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one [NeZero n] (h𝔞 : (absNorm �
       rw [hPu, h𝔞v]
       exact Nat.sub_eq_of_eq_add (by ring)
     rw [hu, hv, hmul]
-    simp [NeZero.pos n, pow_add, pow_mul, hζ]
+    simp [hn, pow_add, pow_mul, hζ]
 
 /-- **Galois equivariance of the power residue symbol at an ideal.** A ring isomorphism
 `σ : 𝓞 K ≃+* 𝓞 L` carries the symbol at `𝔞` to the symbol at `σ 𝔞`:
 `σ ((α / 𝔞)_n) = (σ α / σ 𝔞)_n`. Taking `L = K`, this applies to every ring automorphism of
 `𝓞 K`. No hypothesis on `𝔞` is needed; in particular `𝔞` may be zero or not prime to `n`. -/
-theorem map_powerResidueSymbolIdeal [NeZero n] {L : Type*} [Field L] [NumberField L]
+theorem map_powerResidueSymbolIdeal {L : Type*} [Field L] [NumberField L]
     [HasEnoughRootsOfUnity (𝓞 L) n] (𝔞 : Ideal (𝓞 K)) (σ : 𝓞 K ≃+* 𝓞 L) (α : 𝓞 K) :
     σ (powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α)) =
       powerResidueSymbolIdeal (𝔞.map (σ : 𝓞 K →+* 𝓞 L)) n

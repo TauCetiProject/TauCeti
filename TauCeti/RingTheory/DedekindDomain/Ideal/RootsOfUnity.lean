@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -22,7 +21,7 @@ whose norm is prime to `n`.
 
 For `R = 𝓞 K` the ring of integers of a number field, this is the input needed to define the
 `n`-th power residue symbol at a maximal ideal `P`: an `n`-th root of unity of the residue field,
-such as `u ^ ((N P - 1) / n)`, lifts uniquely to `𝓞 K`.
+such as `u ^ ((N P - 1) / n)`, lifts uniquely to an `n`-th root of unity of `𝓞 K`.
 
 ## Main results
 
@@ -30,6 +29,8 @@ such as `u ^ ((N P - 1) / n)`, lifts uniquely to `𝓞 K`.
 * `Ideal.dvd_absNorm_sub_one`: the same as a divisibility, `n ∣ N P - 1`.
 * `Ideal.eq_of_pow_eq_one_of_mk_eq`: two `n`-th roots of unity of `R` congruent modulo a proper
   ideal `P` with `N P` prime to `n` are equal.
+* `Ideal.exponent_units_quotient`: for a nonzero prime ideal `P`, the exponent of `(R ⧸ P)ˣ` is
+  `N P - 1` (including when `R ⧸ P` is infinite, where both sides are `0`).
 * `Ideal.pow_absNorm_sub_one_eq_one`: every unit of `R ⧸ P` (for `P` prime) has order dividing
   `N P - 1`.
 * `Ideal.exponent_units_quotient_mul`: the exponent of `(R ⧸ P Q)ˣ`, for distinct maximal ideals
@@ -37,8 +38,9 @@ such as `u ^ ((N P - 1) / n)`, lifts uniquely to `𝓞 K`.
 * `Ideal.rootsOfUnityEquivQuot`: reduction modulo a prime `P` with `N P` prime to `n` as an
   isomorphism between the `n`-th roots of unity of `R` and those of `R ⧸ P`.
 * `Ideal.pow_absNorm_sub_one_div_mem_rootsOfUnity`: `u ^ ((N P - 1) / n)` is an `n`-th root of
-  unity for every unit `u` of `R ⧸ P`.
-* `Ideal.absNorm_sub_one_div_ne_zero`: the exponent `(N P - 1) / n` is positive when `1 < N P`.
+  unity for every unit `u` of `R ⧸ P` whenever `n ∣ N P - 1`.
+* `Ideal.absNorm_sub_one_div_ne_zero`: the exponent `(N P - 1) / n` is positive when `1 < N P`
+  and `n ∣ N P - 1`.
 
 ## References
 
@@ -51,12 +53,6 @@ public section
 namespace Ideal
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-
-/-- A natural number prime to the absolute norm of a proper ideal is nonzero in the quotient. -/
-private theorem natCast_quotient_ne_zero {P : Ideal R} (hP₁ : P ≠ ⊤) {n : ℕ}
-    (hP : (absNorm P).Coprime n) : ((n : ℕ) : R ⧸ P) ≠ 0 := by
-  rw [← map_natCast (Ideal.Quotient.mk P), Ne, Ideal.Quotient.eq_zero_iff_mem]
-  exact natCast_notMem_of_coprime_absNorm hP₁ hP.symm
 
 /-- **The norm of an ideal prime to `n` is one modulo `n`.** If `R` has enough `n`-th roots of
 unity and the absolute norm of the ideal `𝔞` is prime to `n`, then `N 𝔞 ≡ 1 (mod n)`. -/
@@ -81,9 +77,10 @@ theorem absNorm_modEq_one {n : ℕ} [HasEnoughRootsOfUnity R n] {𝔞 : Ideal R}
     let _ := Ideal.Quotient.field P
     have hcard : absNorm P = Nat.card (R ⧸ P) := by
       rw [absNorm_of_ne_bot hP.ne_zero, Submodule.cardQuot_apply]
-    have : Finite (R ⧸ P) := Nat.finite_of_card_ne_zero (hcard ▸ h0)
-    have hn : ((n : ℕ) : R ⧸ P) ≠ 0 := natCast_quotient_ne_zero IsPrime.ne_top' h𝔞.1
+    have hn : ((n : ℕ) : R ⧸ P) ≠ 0 := natCast_quotient_ne_zero IsPrime.ne_top' h𝔞.1.symm
     have : NeZero n := ⟨fun h ↦ hn (by simp [h])⟩
+    -- Adapts Mathlib's `NumberField.torsionOrder_dvd_absNorm_sub_one`, with `n` in place of the
+    -- torsion order.
     have hdvd : n ∣ absNorm P - 1 := by
       have hinj : Function.Injective ((rootsOfUnity n (R ⧸ P)).subtype.comp
           (restrictRootsOfUnity (Ideal.Quotient.mk P) n)) :=
@@ -106,22 +103,37 @@ to `n` are equal. -/
 theorem eq_of_pow_eq_one_of_mk_eq {n : ℕ} {P : Ideal R} (hP₁ : P ≠ ⊤)
     (hP : (absNorm P).Coprime n) {μ ν : R} (hμ : μ ^ n = 1) (hν : ν ^ n = 1)
     (h : Ideal.Quotient.mk P μ = Ideal.Quotient.mk P ν) : μ = ν :=
-  (Ideal.Quotient.mk P).eq_of_pow_eq_one_of_map_eq (natCast_quotient_ne_zero hP₁ hP) hμ hν h
+  (Ideal.Quotient.mk P).eq_of_pow_eq_one_of_map_eq (natCast_quotient_ne_zero hP₁ hP.symm) hμ hν h
+
+/-- **The exponent of the units of a residue field.** For a nonzero prime ideal `P` of `R`, the
+exponent of `(R ⧸ P)ˣ` is `N P - 1` (including when `R ⧸ P` is infinite, where both sides are
+`0`). -/
+theorem exponent_units_quotient (P : Ideal R) [P.IsPrime] (hP : P ≠ ⊥) :
+    Monoid.exponent (R ⧸ P)ˣ = absNorm P - 1 := by
+  have : P.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hP ‹_›
+  let _ := Ideal.Quotient.field P
+  rw [absNorm_of_ne_bot hP, Submodule.cardQuot_apply]
+  rcases finite_or_infinite (R ⧸ P) with _ | _
+  · rw [IsCyclic.exponent_eq_card, Nat.card_units]
+  · rw [Nat.card_eq_zero_of_infinite]
+    by_contra he
+    have : NeZero (Monoid.exponent (R ⧸ P)ˣ) := ⟨he⟩
+    have hfin_u : Finite (R ⧸ P)ˣ :=
+      Finite.of_injective
+        (fun u : (R ⧸ P)ˣ ↦ (⟨u, (mem_rootsOfUnity _ _).mpr
+          (Monoid.pow_exponent_eq_one u)⟩ : rootsOfUnity (Monoid.exponent (R ⧸ P)ˣ) (R ⧸ P)))
+        fun _ _ h ↦ congrArg Subtype.val h
+    have hpos : 0 < Nat.card (R ⧸ P)ˣ := Nat.card_pos
+    rw [Nat.card_units, Nat.card_eq_zero_of_infinite] at hpos
+    exact Nat.lt_irrefl 0 hpos
 
 /-- Every unit of the quotient `R ⧸ P` by a prime ideal `P` has order dividing `N P - 1`. -/
 theorem pow_absNorm_sub_one_eq_one (P : Ideal R) [P.IsPrime] (u : (R ⧸ P)ˣ) :
     u ^ (absNorm P - 1) = 1 := by
   obtain rfl | hP₀ := eq_or_ne P ⊥
   · simp
-  obtain h0 | h0 := eq_or_ne (absNorm P) 0
-  · simp [h0]
-  have : P.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hP₀ ‹_›
-  let _ := Ideal.Quotient.field P
-  have hcard : absNorm P = Nat.card (R ⧸ P) := by
-    rw [absNorm_of_ne_bot hP₀, Submodule.cardQuot_apply]
-  have : Finite (R ⧸ P) := Nat.finite_of_card_ne_zero (hcard ▸ h0)
-  rw [hcard, ← Nat.card_units]
-  exact pow_card_eq_one'
+  rw [← exponent_units_quotient P hP₀]
+  exact Monoid.pow_exponent_eq_one u
 
 /-- **The exponent of the units modulo a product of two primes.** For distinct maximal ideals `P`
 and `Q` of `R`, the exponent of `(R ⧸ P Q)ˣ` is the least common multiple of `N P - 1` and
@@ -134,33 +146,11 @@ theorem exponent_units_quotient_mul {P Q : Ideal R} [P.IsMaximal] [Q.IsMaximal] 
     have hF : IsField R := Ring.isField_iff_maximal_bot.mpr ‹_›
     let _ := hF.toField
     exact hIJ ((Ideal.eq_bot_or_top J).resolve_right IsPrime.ne_top').symm
-  -- For any nonzero maximal ideal `I`, the exponent of `(R ⧸ I)ˣ` is `N I - 1` (finite cyclic if
-  -- `R ⧸ I` is finite, and `0 = 0 - 1` if `R ⧸ I` is infinite).
-  have hexp (I : Ideal R) [I.IsMaximal] (hI : I ≠ ⊥) :
-      Monoid.exponent (R ⧸ I)ˣ = absNorm I - 1 := by
-    let _ := Ideal.Quotient.field I
-    rw [absNorm_of_ne_bot hI, Submodule.cardQuot_apply]
-    rcases finite_or_infinite (R ⧸ I) with _ | _
-    · rw [IsCyclic.exponent_eq_card, Nat.card_units]
-    · rw [Nat.card_eq_zero_of_infinite]
-      by_contra he
-      have : NeZero (Monoid.exponent (R ⧸ I)ˣ) := ⟨he⟩
-      have hfin_u : Finite (R ⧸ I)ˣ :=
-        Finite.of_injective
-          (fun u : (R ⧸ I)ˣ ↦ (⟨u, (mem_rootsOfUnity _ _).mpr
-            (Monoid.pow_exponent_eq_one u)⟩ : rootsOfUnity (Monoid.exponent (R ⧸ I)ˣ) (R ⧸ I)))
-          fun _ _ h ↦ congrArg Subtype.val h
-      classical
-      have : Finite (R ⧸ I) :=
-        Finite.of_injective
-          (fun x : R ⧸ I ↦ if hx : x = 0 then (none : Option (R ⧸ I)ˣ) else some (Units.mk0 x hx))
-          fun x y h ↦ by
-            by_cases hx : x = 0 <;> by_cases hy : y = 0 <;> simp_all
-      exact not_finite (R ⧸ I)
   -- By the Chinese remainder theorem the units modulo `P Q` are pairs of units modulo `P` and `Q`.
   rw [Monoid.exponent_eq_of_mulEquiv ((Units.mapEquiv (quotientMulEquivQuotientProd P Q
     (isCoprime_of_isMaximal hPQ)).toMulEquiv).trans MulEquiv.prodUnits), Monoid.exponent_prod,
-    hexp P (hne_bot hPQ), hexp Q (hne_bot hPQ.symm), lcm_eq_nat_lcm]
+    exponent_units_quotient P (hne_bot hPQ), exponent_units_quotient Q (hne_bot hPQ.symm),
+    lcm_eq_nat_lcm]
 
 /-- **Reduction of roots of unity modulo a prime not dividing `n`.** If `R` has enough `n`-th
 roots of unity and `P` is a prime ideal with `N P` prime to `n`, then reduction modulo `P` is an
@@ -168,43 +158,37 @@ isomorphism from the `n`-th roots of unity of `R` onto those of `R ⧸ P`. -/
 noncomputable def rootsOfUnityEquivQuot (P : Ideal R) [P.IsPrime] (n : ℕ)
     [HasEnoughRootsOfUnity R n] (hP : (absNorm P).Coprime n) :
     rootsOfUnity n R ≃* rootsOfUnity n (R ⧸ P) :=
-  (Ideal.Quotient.mk P).rootsOfUnityEquiv n (natCast_quotient_ne_zero IsPrime.ne_top' hP)
+  (Ideal.Quotient.mk P).rootsOfUnityEquiv n (natCast_quotient_ne_zero IsPrime.ne_top' hP.symm)
 
-variable {P : Ideal R} {n : ℕ} [HasEnoughRootsOfUnity R n]
+variable {P : Ideal R} {n : ℕ}
 
 /-- The isomorphism `rootsOfUnityEquivQuot` is reduction modulo `P`. -/
 @[simp]
-theorem coe_rootsOfUnityEquivQuot_apply [P.IsPrime] (hP : (absNorm P).Coprime n)
-    (ζ : rootsOfUnity n R) :
+theorem coe_rootsOfUnityEquivQuot_apply [P.IsPrime] [HasEnoughRootsOfUnity R n]
+    (hP : (absNorm P).Coprime n) (ζ : rootsOfUnity n R) :
     ((rootsOfUnityEquivQuot P n hP ζ : (R ⧸ P)ˣ) : R ⧸ P) =
       Ideal.Quotient.mk P ((ζ : Rˣ) : R) :=
   (Ideal.Quotient.mk P).coe_rootsOfUnityEquiv_apply n _ ζ
 
-/-- The inverse of `rootsOfUnityEquivQuot` lifts a root of unity of `R ⧸ P` to the unique root of
-unity of `R` reducing to it. -/
+/-- The inverse of `rootsOfUnityEquivQuot` lifts an `n`-th root of unity of `R ⧸ P` to the unique
+`n`-th root of unity of `R` reducing to it. -/
 @[simp]
-theorem mk_coe_rootsOfUnityEquivQuot_symm_apply [P.IsPrime] (hP : (absNorm P).Coprime n)
-    (ζ : rootsOfUnity n (R ⧸ P)) :
+theorem mk_coe_rootsOfUnityEquivQuot_symm_apply [P.IsPrime] [HasEnoughRootsOfUnity R n]
+    (hP : (absNorm P).Coprime n) (ζ : rootsOfUnity n (R ⧸ P)) :
     Ideal.Quotient.mk P (((rootsOfUnityEquivQuot P n hP).symm ζ : Rˣ) : R) =
       ((ζ : (R ⧸ P)ˣ) : R ⧸ P) := by
   rw [← coe_rootsOfUnityEquivQuot_apply hP, MulEquiv.apply_symm_apply]
 
-/-- If `P` is a prime ideal with `N P` prime to `n` and `R` has enough `n`-th roots of unity, then
-the `(N P - 1) / n`-th power of a unit of `R ⧸ P` is an `n`-th root of unity. -/
-theorem pow_absNorm_sub_one_div_mem_rootsOfUnity [P.IsPrime] (hP : (absNorm P).Coprime n)
+/-- If `P` is a prime ideal and `n ∣ N P - 1`, then the `(N P - 1) / n`-th power of a unit of
+`R ⧸ P` is an `n`-th root of unity. -/
+theorem pow_absNorm_sub_one_div_mem_rootsOfUnity [P.IsPrime] (hdvd : n ∣ absNorm P - 1)
     (u : (R ⧸ P)ˣ) : u ^ ((absNorm P - 1) / n) ∈ rootsOfUnity n (R ⧸ P) := by
-  rw [mem_rootsOfUnity, ← pow_mul, Nat.div_mul_cancel (dvd_absNorm_sub_one hP),
-    pow_absNorm_sub_one_eq_one]
+  rw [mem_rootsOfUnity, ← pow_mul, Nat.div_mul_cancel hdvd, pow_absNorm_sub_one_eq_one]
 
-/-- If `1 < N P`, `N P` is prime to `n`, and `R` has enough `n`-th roots of unity, then the
-exponent `(N P - 1) / n` is positive. -/
-theorem absNorm_sub_one_div_ne_zero (hP₁ : 1 < absNorm P) (hP : (absNorm P).Coprime n) :
+/-- If `1 < N P` and `n ∣ N P - 1`, then the exponent `(N P - 1) / n` is positive. -/
+theorem absNorm_sub_one_div_ne_zero (hP₁ : 1 < absNorm P) (hdvd : n ∣ absNorm P - 1) :
     (absNorm P - 1) / n ≠ 0 := by
-  have hn : n ≠ 0 := by
-    rintro rfl
-    rw [Nat.coprime_zero_right] at hP
-    omega
-  exact (Nat.div_ne_zero_iff_of_dvd (dvd_absNorm_sub_one hP)).mpr
-    ⟨Nat.sub_ne_zero_of_lt hP₁, hn⟩
+  have hsub : absNorm P - 1 ≠ 0 := Nat.sub_ne_zero_of_lt hP₁
+  exact (Nat.div_ne_zero_iff_of_dvd hdvd).mpr ⟨hsub, ne_zero_of_dvd_ne_zero hsub hdvd⟩
 
 end Ideal

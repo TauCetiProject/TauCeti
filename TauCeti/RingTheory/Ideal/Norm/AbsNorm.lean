@@ -102,8 +102,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Ideal.natCast_absNorm_ne_zero`, `IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_ne_zero`:
   in a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal, in particular
   of a height-one prime, stays nonzero when cast into characteristic zero.
-* `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
-  proper ideal does not lie in it.
+* `Ideal.natCast_notMem_of_coprime_absNorm`, `Ideal.natCast_quotient_ne_zero`: a natural number
+  prime to the absolute norm of a proper ideal does not lie in it, and is nonzero in the quotient.
 * `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_sub_one_of_natCast_mem`: a rational prime in
   a height-one prime `P` is prime to `N P - 1`.
 * `Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm`: prime support whose norm product
@@ -452,6 +452,12 @@ theorem natCast_notMem_of_coprime_absNorm {I : Ideal R} (hI : I ≠ ⊤) {a : �
   obtain ⟨u, v, huv⟩ := (Nat.isCoprime_iff_coprime.mpr ha).map (Int.castRingHom R)
   rw [eq_top_iff_one, ← huv]
   simpa using I.add_mem (I.mul_mem_left u h) (I.mul_mem_left v (absNorm_mem I))
+
+/-- A natural number prime to the absolute norm of a proper ideal `I` is nonzero in `R ⧸ I`. -/
+theorem natCast_quotient_ne_zero {I : Ideal R} (hI : I ≠ ⊤) {a : ℕ}
+    (ha : a.Coprime (absNorm I)) : (a : R ⧸ I) ≠ 0 := by
+  rw [← map_natCast (Ideal.Quotient.mk I), Ne, Ideal.Quotient.eq_zero_iff_mem]
+  exact natCast_notMem_of_coprime_absNorm hI ha
 
 open _root_.IsDedekindDomain in
 /-- **Prime-factorization formula for the absolute norm of a nonzero ideal.** -/
