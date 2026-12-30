@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.Lie.Chevalley.BaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The Kostant form over the full cocharacter lattice
@@ -68,11 +69,8 @@ theorem kostantForm_root_cartan_eq {J' : Type*} (bY' : Basis J' ℤ Y) :
     kostantForm E H = kostantForm E fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY' j) :=
   kostantForm_eq_of_cartan_span_eq _ _ _
     (fun i j ↦ tmul_cartan_lie_tmul_cartan c (bY i) (bY j))
-    (le_antisymm
-      (Submodule.span_le.2 <| range_subset_iff.2 fun j ↦
-        tmul_cartan_mem_span_tmul_cartan_basis c bY' (bY j))
-      (Submodule.span_le.2 <| range_subset_iff.2 fun j ↦
-        tmul_cartan_mem_span_tmul_cartan_basis c bY (bY' j)))
+    ((bY.range_eq_span_comp ((TensorProduct.mk ℤ ℚ _ 1).comp (cartan c))).symm.trans
+      (bY'.range_eq_span_comp _))
 
 /-- The Kostant form over the full cocharacter lattice spans the rational enveloping algebra. -/
 theorem span_kostantForm_root_cartan_eq_top :
