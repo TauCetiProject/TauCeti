@@ -54,8 +54,8 @@ valuation is determined by theirs without any dominance.
   `i < j` and `v (M i j) < v (M j j)` for `j < i`, then `v M.det = ∏ j, v (M j j)`.
 * `Matrix.valuation_det_eq_prod_diag_of_row`: the row form, with strict inequality to the right
   of the diagonal.
-* `Matrix.valuation_det_of_isUpperTriangular`: if `M` is upper triangular with diagonal entries of
-  valuations `exp (a i)`, then `v M.det = exp (∑ i, a i)`.
+* `Matrix.valuation_det_of_isUpperTriangular`: if `M` is upper triangular, then
+  `v M.det = ∏ i, v (M i i)`.
 * `Matrix.det_ne_zero_of_valuation_col`, `Matrix.det_ne_zero_of_valuation_row`: in the column
   and row forms, nonzero diagonal valuations give a nonzero determinant.
 * `Matrix.padicValuation_det_eq_prod_diag`, `Matrix.det_ne_zero_of_padicValRat`,
@@ -117,13 +117,12 @@ theorem valuation_det_eq_prod_diag_of_row (M : Matrix n n R) (v : Valuation R Γ
   simpa only [det_transpose, transpose_apply] using
     valuation_det_eq_prod_diag_of_col Mᵀ v (fun i j h => hle j i h) fun i j h => hlt j i h
 
-/-- **Valuation of a triangular determinant.** If the diagonal entries of an upper triangular matrix
-have valuations `exp (a i)`, then its determinant has valuation `exp (∑ i, a i)`. -/
-theorem valuation_det_of_isUpperTriangular {Γ : Type*} [AddCommMonoid Γ] [LinearOrder Γ]
-    [IsOrderedCancelAddMonoid Γ] {v : Valuation R Γᵐ⁰} {M : Matrix n n R} (hM : M.IsUpperTriangular)
-    {a : n → Γ} (ha : ∀ i, v (M i i) = WithZero.exp (a i)) :
-    v M.det = WithZero.exp (∑ i, a i) := by
-  simp only [det_of_isUpperTriangular hM, map_prod, ha, WithZero.exp_sum]
+/-- **Valuation of a triangular determinant.** The valuation of the determinant of an upper
+triangular matrix is the product of the valuations of the diagonal entries. -/
+theorem valuation_det_of_isUpperTriangular {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation R Γ₀) {M : Matrix n n R} (hM : M.IsUpperTriangular) :
+    v M.det = ∏ i, v (M i i) := by
+  rw [det_of_isUpperTriangular hM, map_prod]
 
 /-- **Nonvanishing of a determinant with a dominant diagonal.** In the column form of
 `Matrix.valuation_det_eq_prod_diag_of_col`, if moreover no diagonal entry has valuation zero, then
