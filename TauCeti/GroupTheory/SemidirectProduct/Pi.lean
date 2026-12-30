@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.End
-public import TauCeti.GroupTheory.SemidirectProduct
+public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!

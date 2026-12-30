@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.Pi
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # Automorphisms and duality of orthogonal sums of root pairings
@@ -34,7 +33,7 @@ group of a product is the product of the dual groups, with the Galois group acti
 * `RootPairing.Equiv.autFlip_piAut_smul`: `autFlip` acts factor by factor.
 * `RootPairing.Base.piAut_mem_basedAut_iff`: an automorphism given by automorphisms of the factors
   preserves the base of the sum exactly when each of them preserves the base of its factor.
-* `RootPairing.dualGaloisAction_piAut_smul`: the dual of the action on an orthogonal sum.
+* `RootPairing.dualGaloisAction_piAut_comp_pi_smul`: the dual of the action on an orthogonal sum.
 
 ## References
 
@@ -188,7 +187,7 @@ theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Au
 
 /-- **The dual of an action on an orthogonal sum**, on coweights: if `Γ` acts on the factors through
 `μ k`, then the dual action is the dual of `μ k` on the factor `k`. -/
-theorem dualGaloisAction_piAut_smul {Γ : Type*} [Monoid Γ] (μ : ∀ k, Γ →* (P k).Aut)
+theorem dualGaloisAction_piAut_comp_pi_smul {Γ : Type*} [Monoid Γ] (μ : ∀ k, Γ →* (P k).Aut)
     (γ : Γ) (y : ∀ k, N k) :
     dualGaloisAction ((Equiv.piAut P).comp (MonoidHom.pi μ)) γ • y =
       fun k ↦ dualGaloisAction (μ k) γ • y k := by
