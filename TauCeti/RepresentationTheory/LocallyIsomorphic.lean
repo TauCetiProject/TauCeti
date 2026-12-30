@@ -200,8 +200,8 @@ section Descent
 /-- Representations which become isomorphic over a faithfully flat algebra have an intertwiner
 which is an isomorphism over the residue field of a given prime. -/
 private theorem exists_bijective_baseChange_residueField (S : Type*) [CommRing S] [Algebra R S]
-    [Module.FaithfullyFlat R S] [Module.Finite R V] [Module.FinitePresentation R W] {T : Set G}
-    (hT : T.Finite) (hG : ∀ g, (ρ g, σ g) ∈ Submodule.span R ((fun t ↦ (ρ t, σ t)) '' T))
+    [Module.FaithfullyFlat R S] [Module.FinitePresentation R W] {T : Set G} (hT : T.Finite)
+    (hG : ∀ g, (ρ g, σ g) ∈ Submodule.span R ((fun t ↦ (ρ t, σ t)) '' T))
     (e : (ρ.baseChange S).Equiv (σ.baseChange S)) (p : Ideal R) [p.IsPrime] :
     ∃ u : IntertwiningMap σ ρ, Function.Bijective (u.toLinearMap.baseChange p.ResidueField) := by
   have hσρ (g) : (σ g, ρ g) ∈ Submodule.span R ((fun t ↦ (σ t, ρ t)) '' T) := by
