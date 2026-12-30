@@ -132,6 +132,9 @@ theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
   have hsnd (X : ℝ → (n : N) → TangentSpace J n) :
       (timeDependentSuspensionField X (Θ (s, v))).2 = X s (Θ (s, v)).2 := by
     rw [timeDependentSuspensionField_snd, h.fst_apply hv]
+  -- The tangent space of `ℝ × N` at a point is by definition the product `ℝ × E`, so the second
+  -- component of a difference of tangent vectors is the difference of their second components.
+  -- `Prod.snd_sub` cannot be rewritten here, since the subtraction is that of the tangent space.
   exact (congrArg Prod.snd ((congrArg _ hz).trans key)).trans
     (congrArg₂ (· - ·) (hsnd X) (hsnd X'))
 
@@ -230,9 +233,12 @@ theorem hasMFDerivAt_iff_hasDerivAt_symm (h : IsPathTube J x y Θ)
   have hsub := h.pathTubeField_sub_pathTubeField X' X hsource.self_of_nhds
   rw [hs, hX', sub_eq_iff_eq_add'] at hsub
   rw [← hsub, ← h.hasMFDerivAt_snd_apply_iff (X := X') hsource]
+  -- The base points `(Θ (s, (Θ⁻¹ (s, β s)).2)).2` and `β s` are equal, but not by definition. The
+  -- tangent spaces there are both `E` by definition, so the two velocities are compared in `E`.
   have hL : (1 : ℝ →L[ℝ] ℝ).smulRight (X' s (Θ (s, (Θ.symm (s, β s)).2)).2 : E) =
       (1 : ℝ →L[ℝ] ℝ).smulRight (V : E) := by
     rw [hs, hX']
+  -- `hL` serves here as an equality of linear maps into the tangent space at either base point.
   exact ⟨fun H ↦ (H.congr_of_eventuallyEq_abuse hval).congr_mfderiv hL.symm,
     fun H ↦ (H.congr_of_eventuallyEq_abuse hval.symm).congr_mfderiv hL⟩
 

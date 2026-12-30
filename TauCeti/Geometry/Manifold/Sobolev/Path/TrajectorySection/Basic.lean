@@ -276,7 +276,9 @@ theorem mvfderiv_trajectorySection_apply
     .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
   rw [mvfderiv_apply_eq_fderiv_comp_symm (IsManifold.subset_maximalAtlas he) hβe]
   rw [← heq] at hd ⊢
-  exact DFunLike.congr_fun hd.fderiv _
+  rw [OpenPartialHomeomorph.coe_toPartialEquiv, OpenPartialHomeomorph.coe_toPartialEquiv_symm] at hd
+  rw [OpenPartialHomeomorph.coe_toPartialEquiv, hd.fderiv,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 end
 

@@ -311,9 +311,17 @@ theorem pathTubeTangentCoord_mfderiv_apply (h : IsPathTube J x y Θ) {s : ℝ} {
   have hd := (h.isLocalDiffeomorphAt hv).mdifferentiableAt (by simp)
   have hslice := (hd.mfderiv_snd_apply (0, w)).symm.trans
     (hd.snd.mfderiv_apply_inr_eq_of_eventuallyEq (g := fun w ↦ (Θ (s, w)).2) .rfl w)
+  -- The slices of the tube and of its inverse are by definition the functions underlying the
+  -- partial diffeomorphism `h.symmSlice s` and its inverse.
+  have hcoe : ⇑(h.symmSlice s).symm = fun w ↦ (Θ (s, w)).2 := rfl
+  have hcoe_symm : ⇑(h.symmSlice s).symm.symm = fun m ↦ (Θ.symm (s, m)).2 := rfl
+  have key := (h.symmSlice s).symm.mfderiv_symm_apply_mfderiv_apply (by simp) hv w
+  rw [hcoe, hcoe_symm] at key
   rw [pathTubeTangentCoord_def]
-  exact (congrArg _ hslice).trans
-    ((h.symmSlice s).symm.mfderiv_symm_apply_mfderiv_apply (by simp) hv w)
+  -- `mvfderiv` is `mfderiv` up to `NormedSpace.fromTangentSpace`, which is the identity by
+  -- definition. The lemmas for this step and `hslice` cannot be rewritten here, since `(0, w)` is a
+  -- tangent vector of `ℝ × E` only by definition.
+  exact (congrArg _ hslice).trans key
 
 /-- The derivative in the fibre of the change of coordinates between two tubes changes the
 coordinates of tangent vectors. -/

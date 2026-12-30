@@ -168,8 +168,10 @@ theorem trajectorySection_eq_zero_iff
       fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
     {β : SobolevPathSpace J hp x y} :
     trajectorySection X β = 0 ↔
-      ∀ s, HasMFDerivAt 𝓘(ℝ, ℝ) J β s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (β s))) :=
-  β.isPathTube_pathTubeAt.trajectorySection_eq_zero_iff hbot htop hx hy hX
+      ∀ s, HasMFDerivAt 𝓘(ℝ, ℝ) J β s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (β s))) := by
+  rw [trajectorySection_def]
+  -- The fibre at `β` is by definition the model fibre `Lp E p _`, so the two zeros agree.
+  exact β.isPathTube_pathTubeAt.trajectorySection_eq_zero_iff hbot htop hx hy hX
     β.mem_sobolevChart_pathTubeAt_source
 
 omit hbot htop hx hy in
@@ -179,8 +181,10 @@ section exactly when it is an integral curve of `V`. -/
 theorem trajectorySection_const_eq_zero_iff {V : (n : N) → TangentSpace J n}
     (hV : ContMDiff J J.tangent 1 fun n ↦ (⟨n, V n⟩ : TangentBundle J N)) (hx : V x = 0)
     (hy : V y = 0) {β : SobolevPathSpace J hp x y} :
-    trajectorySection (fun _ ↦ V) β = 0 ↔ IsMIntegralCurve β V :=
-  β.isPathTube_pathTubeAt.trajectorySection_const_eq_zero_iff hV hx hy
+    trajectorySection (fun _ ↦ V) β = 0 ↔ IsMIntegralCurve β V := by
+  rw [trajectorySection_def]
+  -- The fibre at `β` is by definition the model fibre `Lp E p _`, so the two zeros agree.
+  exact β.isPathTube_pathTubeAt.trajectorySection_const_eq_zero_iff hV hx hy
     β.mem_sobolevChart_pathTubeAt_source
 
 /-! ### Regularity -/
@@ -231,6 +235,18 @@ theorem contMDiff_trajectorySection {n : ℕ∞} (hn : 1 ≤ n)
 
 /-! ### The linearization -/
 
+/-- The linearization of the trajectory section at a path is the manifold derivative of the section
+read in the preferred tube of the path. -/
+private theorem sectionLinearization_trajectorySection_eq_mvfderiv
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) (β : SobolevPathSpace J hp x y) :
+    sectionLinearization (F := Lp E p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+      (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath p E) id (trajectorySection X) β =
+      mvfderiv 𝓘(ℝ, SobolevPath p E) (β.isPathTube_pathTubeAt.trajectorySection hp X) β := by
+  rw [VectorBundleCore.sectionLinearization_eq_mvfderiv_localTriv, id, lpBundleCore_indexAt]
+  exact (localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX β.isPathTube_pathTubeAt
+    β.mem_sobolevChart_pathTubeAt_source).mvfderiv_eq
+
 /-- **The linearization of the trajectory section at an arbitrary path** is the derivative of the
 section in the chart of the preferred tube of the path. At a path which is not a trajectory the
 intrinsic linearization depends on the trivialization, and it is taken in the preferred one. -/
@@ -242,13 +258,11 @@ theorem sectionLinearization_trajectorySection_eq_fderiv
       fderiv ℝ (β.isPathTube_pathTubeAt.trajectorySection hp X ∘
         (β.isPathTube_pathTubeAt.sobolevChart hp).symm)
           (β.isPathTube_pathTubeAt.sobolevChart hp β) := by
-  have hloc := (localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX β.isPathTube_pathTubeAt
-    β.mem_sobolevChart_pathTubeAt_source).mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))
-  rw [VectorBundleCore.sectionLinearization_eq_mvfderiv_localTriv, id, lpBundleCore_indexAt,
+  rw [sectionLinearization_trajectorySection_eq_mvfderiv hbot htop hx hy hX,
     ← toPartialEquiv_chartAt]
   -- The coercions to functions of an open partial homeomorphism and of its inverse are by
   -- definition those of the underlying partial equivalence.
-  exact hloc.trans fderiv_comp_chartAt_symm.symm
+  exact fderiv_comp_chartAt_symm.symm
 
 /-- **The linearization of the trajectory section at an arbitrary path is a trajectory operator.**
 It sends a tangent vector `v` of the path space at `β` to `η' + A η`, where `η ∈ W^{1,p}(ℝ, E)`
@@ -267,11 +281,10 @@ theorem sectionLinearization_trajectorySection_apply
       (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath p E) id (trajectorySection X) β v =
       trajectoryOperator AL
         (mvfderiv 𝓘(ℝ, SobolevPath p E) (β.isPathTube_pathTubeAt.sobolevChart hp) β v) := by
-  have key := β.isPathTube_pathTubeAt.mvfderiv_trajectorySection_apply hbot htop hx hy hX
+  rw [sectionLinearization_trajectorySection_eq_mvfderiv hbot htop hx hy hX]
+  -- The equation is in the fibre at `β`, which is by definition the model fibre `Lp E p _`.
+  exact β.isPathTube_pathTubeAt.mvfderiv_trajectorySection_apply hbot htop hx hy hX
     β.mem_sobolevChart_pathTubeAt_source hAL v
-  rw [sectionLinearization_trajectorySection_eq_fderiv hbot htop hx hy hX]
-  rw [← toPartialEquiv_chartAt] at key ⊢
-  exact (DFunLike.congr_fun (fderiv_comp_chartAt_symm (E := SobolevPath p E)) v).trans key
 
 /-- **The linearization of the trajectory section at a trajectory.** Let `β` be a zero of the
 section with graph in the image of a tube, and let `v` be a tangent vector of the path space at `β`.
