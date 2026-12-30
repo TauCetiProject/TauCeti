@@ -50,8 +50,10 @@ So the derivative of a differentiable gradient field is symmetric, `∂ⱼ hᵢ 
 (`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`).
 
 On the dual `E*` of a finite-dimensional space, write a gradient as `dF(c) = b ↦ b (k c)` for a
-map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to a gradient on all of
-`E*` which agrees with it near a closed subset of `W` and vanishes outside a closed subset of `W`
+map `k : E* → E`. Its derivative is symmetric, `b' (dk b) = b (dk b')`
+(`TauCeti.apply_fderiv_comm_of_eventually_hasFDerivAt`). A smooth such gradient on an open set
+`W` can be cut off to a gradient on all of `E*` which agrees with it near a closed subset of `W`
+and vanishes outside a closed subset of `W`
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
 (`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
 gradient `k = ∇F` gives the gradient of the translate of `F`
@@ -114,6 +116,20 @@ theorem fderiv_dotProduct_comm_of_eventually_hasFDerivAt {S : (ι → ℝ) → �
     DifferentiableAt.fun_sum fun j _ ↦ (differentiableAt_pi.1 hh j).smul_const _
   rw [← fderiv_sum_smul_proj_apply hh, ← fderiv_sum_smul_proj_apply hh]
   exact second_derivative_symmetric_of_eventually_of_real hS hL.hasFDerivAt v w
+
+/-- **The derivative of a gradient on a dual space is symmetric.** If a function `F` on the dual of
+`E` has differential `b ↦ b (k c')` at every `c'` near `c`, for a map `k` with values in `E` which
+is differentiable at `c`, then `b' (dk b) = b (dk b')` at `c`: both sides are second derivatives of
+`F`. -/
+theorem apply_fderiv_comm_of_eventually_hasFDerivAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} {c : StrongDual ℝ E}
+    (hF : ∀ᶠ c' in 𝓝 c, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c')) c')
+    (hk : DifferentiableAt ℝ k c) (b b' : StrongDual ℝ E) :
+    b' (fderiv ℝ k c b) = b (fderiv ℝ k c b') := by
+  have hk' : HasFDerivAt (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
+      ((NormedSpace.inclusionInDoubleDual ℝ E).comp (fderiv ℝ k c)) c :=
+    (NormedSpace.inclusionInDoubleDual ℝ E).hasFDerivAt.comp _ hk.hasFDerivAt
+  simpa using second_derivative_symmetric_of_eventually_of_real hF hk' b b'
 
 section Cutoff
 
