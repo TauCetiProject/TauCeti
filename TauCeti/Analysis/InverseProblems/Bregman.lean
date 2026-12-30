@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Adjoint.Functional
 public import TauCeti.Analysis.Convex.Bregman
 public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
+public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Algebra.Order.Field.Basic
@@ -33,6 +34,11 @@ provided by `TauCeti.Analysis.InnerProductSpace.Adjoint.Functional`.
   `D + ‖K u_α - fᵟ‖² / (2α) ≤ δ² / (2α) + α ‖v‖² / 2`, and `D ≤ ‖v‖ δ` at `α = δ / ‖v‖`.
 * `TauCeti.adjointFunctional_mem_subdifferential_half_sq_norm_iff`: for `J = ½ ‖·‖²`,
   the source condition reads `u = K* v` with the Hilbert adjoint.
+* `TauCeti.isMinOn_half_sq_norm_iff_eq_tikhonov`: for `J = ½ ‖·‖²` the minimizer `u_α` is the
+  Tikhonov solution `R_α fᵟ`.
+* `TauCeti.norm_tikhonov_sub_sq_add_le`, `TauCeti.norm_tikhonov_sub_le_sqrt`: for `J = ½ ‖·‖²`
+  the symmetric Bregman distance is `‖R_α fᵟ - u†‖²`, so the error estimate bounds the Tikhonov
+  error, by `√(‖v‖ δ)` at `α = δ / ‖v‖` when `u† = K* v`.
 
 ## References
 
@@ -203,6 +209,60 @@ theorem adjointFunctional_mem_subdifferential_half_sq_norm_iff (L : H →L[ℝ] 
       u = adjoint L v := by
   rw [adjointFunctional_eq_innerSL_adjoint, mem_subdifferential_half_sq_norm_iff, innerSL_inj,
     eq_comm]
+
+/-- **Quadratic variational regularization is Tikhonov regularization.** For `α > 0`, `u_α`
+minimizes `½ ‖K u - fᵟ‖² + α (½ ‖u‖²)` exactly when `u_α = R_α fᵟ` is the Tikhonov solution
+with parameter `α`. -/
+theorem isMinOn_half_sq_norm_iff_eq_tikhonov (L : H →L[ℝ] V) {α : ℝ} (hα : 0 < α) (fδ : V)
+    (uα : H) :
+    IsMinOn (fun u ↦ ((‖L u - fδ‖ ^ 2 / 2 : ℝ) : EReal) + (α : EReal) * ((‖u‖ ^ 2 / 2 : ℝ) : EReal))
+      Set.univ uα ↔ uα = tikhonov L α fδ := by
+  have hlt := (tikhonov_spec L hα fδ).2.2.2
+  have hcoe (u : H) :
+      ((‖L u - fδ‖ ^ 2 / 2 : ℝ) : EReal) + (α : EReal) * ((‖u‖ ^ 2 / 2 : ℝ) : EReal) =
+        (((‖L u - fδ‖ ^ 2 + α * ‖u‖ ^ 2) / 2 : ℝ) : EReal) := by
+    rw [← EReal.coe_mul, ← EReal.coe_add, add_div, mul_div_assoc]
+  simp only [isMinOn_univ_iff, hcoe, EReal.coe_le_coe_iff]
+  refine ⟨fun h ↦ by_contra fun hne ↦ ?_, ?_⟩
+  · linarith [hlt uα hne, h (tikhonov L α fδ)]
+  · rintro rfl u
+    rcases eq_or_ne u (tikhonov L α fδ) with rfl | hne
+    · exact le_rfl
+    · linarith [hlt u hne]
+
+/-- **The Bregman error estimate for Tikhonov regularization.** Let `α > 0`, let `u† = K* v`
+and `‖fᵟ - K u†‖ ≤ δ`. The Tikhonov solution `u_α = R_α fᵟ` satisfies
+`‖u_α - u†‖² + ‖K u_α - fᵟ‖² / (2α) ≤ δ² / (2α) + α ‖v‖² / 2`: the Bregman error estimate for
+`J = ½ ‖·‖²`, whose symmetric Bregman distance is the squared distance. -/
+theorem norm_tikhonov_sub_sq_add_le (L : H →L[ℝ] V) {α δ : ℝ} (hα : 0 < α) {fδ v : V} {ud : H}
+    (hud : adjoint L v = ud) (hδ : ‖fδ - L ud‖ ≤ δ) :
+    ‖tikhonov L α fδ - ud‖ ^ 2 + ‖L (tikhonov L α fδ) - fδ‖ ^ 2 / (2 * α) ≤
+      δ ^ 2 / (2 * α) + α / 2 * ‖v‖ ^ 2 := by
+  -- The normal equation `α u_α + K* K u_α = K* fᵟ` makes `K* (fᵟ - K u_α) / α = ⟪u_α, ·⟫`.
+  have hnormal := (tikhonov_spec L hα fδ).2.1
+  have hp : adjointFunctional L (α⁻¹ • (fδ - L (tikhonov L α fδ))) =
+      innerSL ℝ (tikhonov L α fδ) := by
+    rw [adjointFunctional_eq_innerSL_adjoint, map_smul, map_sub, ← hnormal, add_sub_cancel_right,
+      RCLike.ofReal_real_eq_id, id, inv_smul_smul₀ hα.ne']
+  have h := symmetricBregmanDist_adjointFunctional_add_le L hα (v := v)
+    (uα := tikhonov L α fδ) hδ
+  rwa [hp, adjointFunctional_eq_innerSL_adjoint, hud, symmetricBregmanDist_innerSL,
+    norm_sub_rev] at h
+
+/-- **The rate `√(‖v‖ δ)` of Tikhonov regularization in the range of `K*`.** Let `u† = K* v` with
+`v ≠ 0`, and `‖fᵟ - K u†‖ ≤ δ` with `δ > 0`. The parameter `α = δ / ‖v‖` gives
+`‖R_α fᵟ - u†‖ ≤ √(‖v‖ δ)`. -/
+theorem norm_tikhonov_sub_le_sqrt (L : H →L[ℝ] V) {δ : ℝ} (hδ0 : 0 < δ) {fδ v : V} {ud : H}
+    (hv : v ≠ 0) (hud : adjoint L v = ud) (hδ : ‖fδ - L ud‖ ≤ δ) :
+    ‖tikhonov L (δ / ‖v‖) fδ - ud‖ ≤ √(‖v‖ * δ) := by
+  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
+  have h := norm_tikhonov_sub_sq_add_le L (div_pos hδ0 hv') hud hδ
+  -- At `α = δ / ‖v‖` the two terms of the bound are both `‖v‖ δ / 2`.
+  have hrhs : δ ^ 2 / (2 * (δ / ‖v‖)) + δ / ‖v‖ / 2 * ‖v‖ ^ 2 = ‖v‖ * δ := by
+    field_simp
+    ring
+  have hres : 0 ≤ ‖L (tikhonov L (δ / ‖v‖) fδ) - fδ‖ ^ 2 / (2 * (δ / ‖v‖)) := by positivity
+  exact Real.le_sqrt_of_sq_le (by linarith)
 
 end Quadratic
 
