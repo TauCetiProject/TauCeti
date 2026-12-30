@@ -22,9 +22,9 @@ with law `μ`. Every finite measure on a Polish space is tight. This is the step
 closed sets in Sanov's theorem.
 
 A tight finite measure on a Hausdorff space integrates `exp V` for a function `V` with compact
-sublevel sets. By the exponential Chebyshev bound, the set of probability measures against which the
-integral of `V` is large has exponentially small mass, and
-`TauCeti.Probability.isExponentiallyTight_of_lintegral` applies.
+sublevel sets. By the exponential Chebyshev bound, the mass of the set of probability measures
+against which the integral of `V` exceeds `r` decays at an exponential rate that tends to infinity
+with `r`, and `TauCeti.Probability.isExponentiallyTight_of_lintegral` applies.
 
 ## Main results
 
@@ -48,8 +48,9 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
 
-/-- The exponential moments at the speed `n + 1` of the integral of `V` against the empirical
-measure, truncated at `r`, are bounded by those of `V`. -/
+/-- The exponential moment at the speed `n + 1` of the integral of `V` against the empirical
+measure, truncated at `r`, is at most the `(n + 1)`-st power of the exponential moment of `V`
+under `μ`. -/
 private theorem lintegral_exp_min_lintegral_empiricalLaw_le {X : Type*}
     [MeasurableSpace X] {μ : Measure X} [SigmaFinite μ] {V : X → ℝ≥0∞} (hV : AEMeasurable V μ)
     (r : ℝ≥0) (n : ℕ) :

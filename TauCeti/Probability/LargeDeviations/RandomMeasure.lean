@@ -14,10 +14,11 @@ import TauCeti.MeasureTheory.Measure.Tight.Coercive
 /-!
 # Exponential tightness of laws of random probability measures
 
-Let `V` be a function on a Hausdorff space whose sublevel sets lie in compact sets. The probability
-measures against which the integral of `V` is at most `r` form a relatively compact set for the
-topology of weak convergence. So laws on the space of probability measures are exponentially tight
-if the integral of `V` is large only with exponentially small mass.
+Let `V` be a function on a Hausdorff space whose sublevel sets `{V ≤ r}`, for finite `r`, lie in
+compact sets. The probability measures against which the integral of `V` is at most `r` form a
+relatively compact set for the topology of weak convergence. So laws on the space of probability
+measures are exponentially tight if the mass of the set where the integral of `V` exceeds `r` decays
+at arbitrarily large exponential rates as `r` increases. One fixed rate is not enough.
 
 ## Main results
 
