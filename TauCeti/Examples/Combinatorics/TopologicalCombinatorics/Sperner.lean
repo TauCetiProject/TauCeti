@@ -31,6 +31,7 @@ Small cases of the staircase subdivision of the scaled simplex and of Sperner's 
 
 * F. E. Su, *Rental harmony: Sperner's lemma in fair division*, Amer. Math. Monthly 106 (1999),
   930–942, §§2–3.
+* H. W. Kuhn, *Some combinatorial lemmas in topology*, IBM J. Res. Develop. 4 (1960), 518–524.
 -/
 
 public section
