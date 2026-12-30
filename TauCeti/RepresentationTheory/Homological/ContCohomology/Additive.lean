@@ -37,6 +37,10 @@ and cup products, need linearity before passing to cohomology.
   `cochainsMap_ofDiscreteModulePair_id`. The cohomology functor, which is the cochain functor
   followed by homology, inherits additivity and, through the linearity of
   homology (`HomologicalComplex.homologyMap_smul`), linearity.
+* `TauCeti.ContinuousCohomology.coeffMap_nsmulAddMonoidHom`,
+  `TauCeti.ContinuousCohomology.coeffMap_coeffMap_eq_nsmul`: multiplication by `k` on a discrete
+  module induces multiplication by `k` on cohomology, and two maps of discrete modules composing to
+  multiplication by `k` induce maps on cohomology that do so as well.
 * `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_of_subsingleton`: continuous
   cohomology vanishes on subsingleton coefficients, a consequence of additivity.
 * `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_ofDiscreteModule_of_subsingleton`:
@@ -243,6 +247,27 @@ theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M]
   rw [hmul]
   exact (continuousCohomologyFunctor ℤ G n).map_nsmul.trans
     (congrArg (k • ·) ((continuousCohomologyFunctor ℤ G n).map_id _))
+
+variable {G} in
+/-- If the composite of two equivariant maps of discrete modules is multiplication by `k`, so is
+the composite of the induced maps on continuous cohomology, in every degree. -/
+theorem coeffMap_coeffMap_eq_nsmul {M N : Type v} [AddCommGroup M] [TopologicalSpace M]
+    [DiscreteTopology M] [DistribMulAction G M] [AddCommGroup N] [TopologicalSpace N]
+    [DiscreteTopology N] [DistribMulAction G N] {f : M →ₗ[ℤ] N}
+    (hf : ∀ (g : G) (x : M), f (g • x) = g • f x) {f' : N →ₗ[ℤ] M}
+    (hf' : ∀ (g : G) (x : N), f' (g • x) = g • f' x) {k : ℕ} (hk : ∀ x, f' (f x) = k • x) (n : ℕ)
+    (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
+    (continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleMap f' hf')
+      ((continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleMap f hf) x) = k • x := by
+  have hcomp : f' ∘ₗ f = (nsmulAddMonoidHom k).toIntLinearMap := LinearMap.ext hk
+  have hsmul : (k • 𝟙 (continuousCohomology n (ofDiscreteModule ℤ G M))).hom x = k • x := by
+    rw [TopModuleCat.hom_nsmul, smul_apply]
+    exact congrArg (k • ·) (ConcreteCategory.id_apply x)
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
+    ofDiscreteModuleMap_comp_ofDiscreteModuleMap]
+  simp only [hcomp]
+  -- `coeffMap_nsmulAddMonoidHom` states the map on cohomology in unfolded form, as `homologyMap`
+  exact (ConcreteCategory.congr_hom (coeffMap_nsmulAddMonoidHom G (M := M) k n) x).trans hsmul
 
 variable {R G} in
 /-- Continuous cohomology vanishes on a coefficient representation whose carrier is a

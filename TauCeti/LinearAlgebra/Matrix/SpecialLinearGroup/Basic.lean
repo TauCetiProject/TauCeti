@@ -81,6 +81,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff`,
   `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`: the same entrywise description modulo an
   ideal `I`, and monotonicity of these kernels in `I`.
+  `Matrix.SpecialLinearGroup.kerMap` is the homomorphism between these kernels induced by a ring
+  homomorphism carrying one ideal into the other.
   `Matrix.SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk` and
   `Matrix.SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk` read off the
   off-diagonal and diagonal entries.
@@ -1019,6 +1021,46 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
     [CommRing A] {I J : Ideal A} (h : I ≤ J) :
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
+
+/-- A ring homomorphism `f` carrying `I` into `J` carries the principal congruence subgroup of
+level `I` into that of level `J`. -/
+theorem map_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {I : Ideal A} {J : Ideal B} {f : A →+* B} (h : I ≤ J.comap f)
+    {g : SpecialLinearGroup ι A} (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) :
+    map f g ∈ (map (Ideal.Quotient.mk J)).ker :=
+  mem_ker_map_quotientMk_iff.2 fun i j ↦ by
+    simpa [Matrix.one_apply, apply_ite f] using h (mem_ker_map_quotientMk_iff.1 hg i j)
+
+/-- The homomorphism between principal congruence subgroups induced by a ring homomorphism `f`
+carrying `I` into `J`: it applies `f` to the entries. -/
+def kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {I : Ideal A} {J : Ideal B} (f : A →+* B) (h : I ≤ J.comap f) :
+    (map (n := ι) (Ideal.Quotient.mk I)).ker →* (map (n := ι) (Ideal.Quotient.mk J)).ker :=
+  ((map f).comp (Subgroup.subtype _)).codRestrict _ fun g ↦
+    map_mem_ker_map_quotientMk h g.property
+
+@[simp]
+theorem coe_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {I : Ideal A} {J : Ideal B} (f : A →+* B) (h : I ≤ J.comap f)
+    (g : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    (kerMap f h g : SpecialLinearGroup ι B) = map f (g : SpecialLinearGroup ι A) :=
+  (rfl)
+
+/-- The identity ring homomorphism induces the identity of a principal congruence subgroup. -/
+@[simp]
+theorem kerMap_id {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] {I : Ideal A} :
+    kerMap (RingHom.id A) (Ideal.comap_id I).ge =
+      MonoidHom.id (map (n := ι) (Ideal.Quotient.mk I)).ker :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by simp
+
+/-- The homomorphisms between principal congruence subgroups compose according to the ring
+homomorphisms. -/
+@[simp]
+theorem kerMap_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B C : Type*} [CommRing A]
+    [CommRing B] [CommRing C] {I : Ideal A} {J : Ideal B} {K : Ideal C} (g : B →+* C) (f : A →+* B)
+    (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) (x : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    kerMap g hg (kerMap f hf x) = kerMap (g.comp f) (hf.trans (Ideal.comap_mono hg)) x :=
+  Subtype.ext <| by simp [← map_comp_map]
 
 section Congruence
 

@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 
 /-!
 # Dynamic subgroups of cocharacters through a diagonalizable subgroup

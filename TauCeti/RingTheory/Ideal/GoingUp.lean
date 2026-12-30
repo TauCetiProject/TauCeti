@@ -229,6 +229,20 @@ theorem TauCeti.radical_map_maximalIdeal_of_isIntegral {R S : Type*} [CommRing R
       Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) J
         (hcomap ▸ IsLocalRing.maximalIdeal.isMaximal R)).ge
 
+/-- An integral algebra over a local ring is local exactly when the radical of the
+extended maximal ideal is maximal. -/
+theorem TauCeti.isLocalRing_iff_isMaximal_radical_map_maximalIdeal {R B : Type*}
+    [CommRing R] [IsLocalRing R] [CommRing B] [Algebra R B] [Algebra.IsIntegral R B] :
+    IsLocalRing B ↔ ((IsLocalRing.maximalIdeal R).map (algebraMap R B)).radical.IsMaximal := by
+  constructor
+  · intro h
+    rw [radical_map_maximalIdeal_of_isIntegral]
+    exact IsLocalRing.maximalIdeal.isMaximal B
+  · intro h
+    refine .of_unique_max_ideal ⟨_, h, fun P hP ↦ (h.eq_of_le hP.ne_top ?_).symm⟩
+    exact hP.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr
+      (Ideal.comap_eq_maximalIdeal_of_isIntegral P).ge)
+
 /-- Every `R₀`-algebra homomorphism from an integral domain `R` integral over `R₀` into a faithful
 `R₀`-algebra `S` is injective. -/
 theorem AlgHom.injective_of_isIntegral {R₀ R S : Type*} [CommRing R₀] [CommRing R] [IsDomain R]

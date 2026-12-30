@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
+public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Product
 import TauCeti.Analysis.PDE.YangMills.InvariantForm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -38,7 +40,9 @@ The characteristic number is invariant under translations and dilations. If `f` 
 `Ad(G)`-invariant and `d ≥ 3`, the characteristic number of a rough potential (class
 `W^{1,d/2}_loc`) is also invariant under gauge transformations of class `G^{2,d/2}_loc`.
 
-In Chern–Weil theory `f` is moreover symmetric. The results of this file do not need this.
+In Chern–Weil theory `f` is moreover symmetric. The results of this file do not need this, and
+`χ_f` depends only on the symmetrization of `f`
+(`TauCeti.CompactMatrixStructureGroup.characteristicNumber_symmetrize`).
 
 ## Main definitions
 
@@ -173,6 +177,18 @@ theorem characteristicNumber_zero_left :
 theorem characteristicNumber_neg_left :
     S.characteristicNumber Ω e (-f) A μ = -S.characteristicNumber Ω e f A μ := by
   rw [← neg_one_smul ℝ f, characteristicNumber_smul_left, neg_one_mul]
+
+/-- **The characteristic number depends only on the symmetrization of the multilinear form.** -/
+@[simp]
+theorem characteristicNumber_symmetrize :
+    S.characteristicNumber Ω e
+        (ContinuousMultilinearMap.symmetrize ℝ (Fin k) S.NormedLieAlgebra ℝ f) A μ =
+      S.characteristicNumber Ω e f A μ := by
+  by_cases hF : ∃ F, S.HasCurvatureOn Ω A F μ
+  · obtain ⟨F, hF⟩ := hF
+    simp only [hF.characteristicNumber_eq, ContinuousMultilinearMap.bilinearWedgePow_def,
+      ContinuousMultilinearMap.symmetrize_multilinearWedgePow_of_even even_two]
+  · simp only [CompactMatrixStructureGroup.characteristicNumber_eq_zero hF]
 
 /-- The characteristic number of a potential with curvature in `L^{d/2}` is additive in the
 multilinear form. -/

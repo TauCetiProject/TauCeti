@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 
 /-!
 # Twisting a monoid algebra by a character
@@ -37,6 +38,8 @@ symmetrizer and the column antisymmetrizer of a Young tableau and its transpose.
 * `MonoidAlgebra.coeff_charTwist`: its coefficients are `χ g * x.coeff g`.
 * `MonoidAlgebra.charTwist_charTwist` and `MonoidAlgebra.charTwist_symm`: twists compose like
   characters, and the inverse twist is the twist by the inverse character.
+* `TauCeti.DiagonalizableGroup.point_charTwist`: evaluation at `θ` after the twist by `χ` is
+  evaluation at `χ * θ`.
 * `MonoidAlgebra.comul_charTwist` and `MonoidAlgebra.comul_charTwistAlgHom`: the
   comultiplication of a twisted element is the comultiplication of the element, twisted in the
   first tensor factor (likewise `AddMonoidAlgebra.comul_charTwist` and
@@ -199,6 +202,18 @@ theorem comul_charTwist (χ : G →* kˣ) (x : MonoidAlgebra k G) :
     Coalgebra.comul (R := k) (charTwist χ x) =
       (charTwist χ).toLinearMap.rTensor (MonoidAlgebra k G) (Coalgebra.comul (R := k) x) :=
   comul_charTwistAlgHom ((Units.coeHom k).comp χ) x
+
+/-- **Evaluation at a product of characters**: the value at `θ` of the twist of `x` by `χ` is the
+value of `x` at `χ * θ`. -/
+@[simp]
+theorem _root_.TauCeti.DiagonalizableGroup.point_charTwist (χ θ : G →* kˣ)
+    (x : MonoidAlgebra k G) :
+    TauCeti.DiagonalizableGroup.point θ (charTwist χ x) =
+      TauCeti.DiagonalizableGroup.point (χ * θ) x := by
+  induction x using induction_linear with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g a => simp [mul_assoc, mul_left_comm]
 
 end MonoidAlgebra
 

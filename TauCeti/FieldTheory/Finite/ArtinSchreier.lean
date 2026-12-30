@@ -16,7 +16,8 @@ import TauCeti.GroupTheory.Coset.Fiber
 
 For finite fields `E/F`, the map `y ↦ y ^ #F - y` has kernel `F` and image the
 trace-zero subspace (`TauCeti.FiniteField.exists_pow_card_sub_eq_iff_trace_eq_zero`).
-A nontrivial additive character of `F` detects the size of each fiber.
+A nontrivial additive character of `F` detects the size of each fiber, and the number of
+solutions of `y ^ #F - y = g(x)` is `#F` times the number of `x` with `Tr_{E/F}(g(x)) = 0`.
 
 ## References
 
@@ -67,5 +68,20 @@ theorem FiniteField.natCard_pow_card_sub_eq_sum_addChar {R : Type*} [CommRing R]
       ∑ t : F, ψ (t * Algebra.trace F E c) := by
   classical
   rw [FiniteField.natCard_pow_card_sub_eq, AddChar.sum_mulShift _ (.of_ne_one hψ)]
+
+omit [Finite E] in
+open Finset in
+/-- The number of pairs `(x, y)` with `y ^ #F - y = g(x)` is `#F` times the number of `x` with
+`Tr_{E/F}(g(x)) = 0`, for any function `g` into a finite extension `E` of `F`. -/
+theorem FiniteField.card_filter_pow_sub_eq_mul_card_filter_trace [Fintype E] [DecidableEq E]
+    [DecidableEq F] {α : Type*} [Fintype α] (g : α → E) :
+    #{z : α × E | z.2 ^ Fintype.card F - z.2 = g z.1} =
+      Fintype.card F * #{x | Algebra.trace F E (g x) = 0} := by
+  rw [card_filter, Fintype.sum_prod_type, card_filter, mul_sum]
+  refine sum_congr rfl fun x _ ↦ ?_
+  have h := natCard_pow_card_sub_eq (F := F) (g x)
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at h
+  rw [← card_filter, h]
+  split_ifs <;> simp
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Bounds between covariances and variances, and covariances of sums
@@ -24,6 +25,9 @@ and `k ∈ t l`, and its covariance is charged half to `Y k` and half to `Y l`. 
 bound behind normal approximation under local dependence, where `t k` is a neighbourhood of `k`
 outside of which the variables are independent of `Y k`.
 
+For pairwise independent variables with finite fourth moments, the squares are pairwise
+uncorrelated, so `Var (∑ₖ Yₖ²) = ∑ₖ Var (Yₖ²)`.
+
 If the variables `X i` are square-integrable and pairwise uncorrelated, the covariance of two
 weighted sums of them has only diagonal terms:
 `cov[∑ᵢ aᵢ Xᵢ, ∑ᵢ bᵢ Xᵢ] = ∑ᵢ aᵢ bᵢ Var Xᵢ`.
@@ -36,6 +40,8 @@ weighted sums of them has only diagonal terms:
 * `TauCeti.variance_sub_sq_covariance_div_nonneg`: `0 ≤ Var Y - cov[X, Y]² / (v + Var X)` for
   `v ≥ 0`;
 * `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`;
+* `TauCeti.variance_sum_sq_of_pairwise_indepFun`: `Var (∑ₖ Yₖ²) = ∑ₖ Var (Yₖ²)` for pairwise
+  independent `Yₖ`;
 * `TauCeti.Probability.covariance_weighted_coordinate_sum_of_covariance_eq_zero`: the covariance of
   two weighted sums of pairwise uncorrelated variables.
 -/
@@ -137,6 +143,18 @@ theorem variance_sum_le_sum_card_mul_variance [IsFiniteMeasure μ] {κ : Type*} 
     _ = ∑ k ∈ s, ((t k).card : ℝ) * Var[Y k; μ] := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The variance of a sum of squares.** For pairwise independent variables with finite fourth
+moments, the variance of the sum of the squares is the sum of the variances of the squares. -/
+theorem variance_sum_sq_of_pairwise_indepFun {κ : Type*} {s : Finset κ} {Y : κ → Ω → ℝ}
+    (hY : ∀ k ∈ s, MemLp (Y k) 4 μ)
+    (hind : Set.Pairwise ↑s fun k l ↦ IndepFun (Y k) (Y l) μ) :
+    Var[fun ω ↦ ∑ k ∈ s, Y k ω ^ 2; μ] = ∑ k ∈ s, Var[fun ω ↦ Y k ω ^ 2; μ] := by
+  have h := IndepFun.variance_sum (X := fun k ω ↦ Y k ω ^ 2)
+    (fun k hk ↦ by simpa only [sq, Pi.mul_def] using (hY k hk).mul (hY k hk) (r := 2))
+    fun k hk l hl hkl ↦ (hind hk hl hkl).comp (φ := (· ^ 2)) (ψ := (· ^ 2))
+      (by fun_prop) (by fun_prop)
+  rwa [Finset.sum_fn] at h
 
 /-- The covariance of two weighted sums of pairwise uncorrelated square-integrable variables on a
 finite measure space. -/

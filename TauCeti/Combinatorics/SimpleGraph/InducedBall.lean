@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Metric
+import TauCeti.Combinatorics.SimpleGraph.Girth
 
 /-!
 # Induced balls in simple graphs
@@ -14,6 +16,11 @@ The graph induced on a ball retains distances to its centre. Consequently its co
 smaller balls are canonically isomorphic to the corresponding balls in the original graph.
 This lets us restrict a rooted isomorphism to any smaller radius, including when we start
 with an isomorphism of whole components (radius `⊤`).
+
+If the vertices within distance `r` of `x` do not induce an acyclic graph, then one of them lies on
+a cycle of length at most `2r + 1`
+(`SimpleGraph.exists_isCycle_length_le_of_not_isAcyclic_induce_ball`). Hence a graph looks like a
+tree near every vertex that is far from all short cycles.
 -/
 
 public section
@@ -43,6 +50,26 @@ theorem connected_induce_ball (G : SimpleGraph V) (x : V) (hr : 0 < r) :
   apply Reachable.symm
   rw [← edist_ne_top_iff_reachable, edist_induce_ball]
   exact (mem_ball.mp v.property).ne_top
+
+/-- If the vertices within distance `r` of `x` do not induce an acyclic graph, then one of them lies
+on a cycle of `G` of length at most `2r + 1`. -/
+theorem exists_isCycle_length_le_of_not_isAcyclic_induce_ball {r : ℕ}
+    (h : ¬(G.induce (G.ball x (r + 1))).IsAcyclic) :
+    ∃ w ∈ G.ball x (r + 1), ∃ c : G.Walk w w, c.IsCycle ∧ c.length ≤ 2 * r + 1 := by
+  have hx : x ∈ G.ball x (r + 1) := mem_ball_self (by simp)
+  have hconn := G.connected_induce_ball x (r := r + 1) (by simp)
+  -- The girth of the ball is at most `2 d + 1`, with `d ≤ r` the distance from `x` to some `y`.
+  obtain ⟨y, hy⟩ := hconn.preconnected.exists_egirth_le_two_mul_dist_add_one h ⟨x, hx⟩
+  have hyr : (G.induce (G.ball x (r + 1))).dist ⟨x, hx⟩ y ≤ r := by
+    rw [← ENat.natCast_le_natCast, (hconn _ _).coe_dist_eq_edist, edist_comm, edist_induce_ball,
+      ← ENat.lt_natCast_add_one_iff]
+    exact y.property
+  obtain ⟨w, c, hc, hlen⟩ := exists_egirth_eq_length.2 h
+  refine ⟨_, w.property, c.map (Embedding.induce _).toHom, hc.map Subtype.val_injective, ?_⟩
+  refine (c.length_map _).trans_le ?_
+  have : c.length ≤ 2 * (G.induce (G.ball x (r + 1))).dist ⟨x, hx⟩ y + 1 := by
+    exact_mod_cast hlen ▸ hy
+  omega
 
 /-- The isomorphism from a concentric ball in an induced ball to the original smaller ball
 forgets the intermediate subtype. -/

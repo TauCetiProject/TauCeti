@@ -18,6 +18,7 @@ that it fixes the units coming from `R`.
 ## Main results
 
 * `AlgEquiv.coe_toMul_smul`: the element of `A` underlying `g • u` is `g u`.
+* `AlgEquiv.smul_units_eq_self_iff`: a unit is fixed exactly when its underlying element is fixed.
 * `AlgEquiv.smul_units_map_algebraMap`: the units coming from `R` are fixed.
 -/
 
@@ -29,9 +30,15 @@ theorem AlgEquiv.coe_toMul_smul {R A : Type*} [CommSemiring R] [Semiring A] [Alg
     (g : A ≃ₐ[R] A) (u : Additive Aˣ) : ((g • u).toMul : A) = g (u.toMul : A) := by
   rw [Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
 
+/-- An algebra automorphism fixes a unit if and only if it fixes its underlying element. -/
+theorem AlgEquiv.smul_units_eq_self_iff {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (g : A ≃ₐ[R] A) (u : Aˣ) : g • u = u ↔ g • (u : A) = u := by
+  rw [← Units.val_injective.eq_iff, AlgEquiv.smul_units_def, Units.coe_map,
+    MonoidHom.coe_ofClass, AlgEquiv.smul_def]
+
 -- Not a `simp` lemma: the `simp` lemma `AlgEquiv.smul_units_def` rewrites its left-hand side.
 /-- An algebra automorphism fixes the units coming from the base ring. -/
 theorem AlgEquiv.smul_units_map_algebraMap {R A : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] (g : A ≃ₐ[R] A) (a : Rˣ) :
     g • Units.map (algebraMap R A : R →* A) a = Units.map (algebraMap R A : R →* A) a :=
-  Units.ext <| by simp
+  (g.smul_units_eq_self_iff _).2 <| by simp
