@@ -69,7 +69,8 @@ theorem existsUnique_bialgHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H
   have h1 : (Bialgebra.counitAlgHom R O).comp f = Bialgebra.counitAlgHom R H := by
     refine AlgHom.ext fun x ↦ hinj ?_
     have h := hf L (ofConv 1)
-    rw [toConv_ofConv, map_one] at h
+    rw [toConv_ofConv, map_one, AlgHom.convOne_def, AlgHom.convOne_def, ofConv_toConv,
+      ofConv_toConv] at h
     exact (DFunLike.congr_fun h x).symm
   have h2 : (Algebra.TensorProduct.map f f).comp (Bialgebra.comulAlgHom R H) =
       (Bialgebra.comulAlgHom R O).comp f := by

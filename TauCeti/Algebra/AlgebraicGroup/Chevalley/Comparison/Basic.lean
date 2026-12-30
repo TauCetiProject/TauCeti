@@ -260,10 +260,8 @@ theorem comparisonPoints_self (A : Type v) [CommRing A] :
     D.comparisonPoints D le_rfl A = MonoidHom.id _ := by
   refine MonoidHom.ext fun g ↦ ?_
   obtain ⟨q, rfl⟩ := ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective g
-  have hid : (𝟙 D.coordinateHopfAlgebra : _ ⟶ _).hom = BialgHom.id ℤ D.coordinateHopfAlgebra :=
-    BialgHom.ext fun x ↦ by simp
-  rw [← mulEquiv_mapDomain_comparisonCoordinateMap, comparisonCoordinateMap_self, hid,
-    BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply]
+  rw [← mulEquiv_mapDomain_comparisonCoordinateMap, comparisonCoordinateMap_self,
+    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply]
 
 /-- **Comparisons compose** on points, along `Λ(F) ≤ Λ(E) ≤ Λ(D)`. -/
 @[simp]
@@ -345,6 +343,21 @@ theorem comparisonPointsEquiv_symm (heq : E.weightLattice = D.weightLattice) (A 
     [CommRing A] :
     (D.comparisonPointsEquiv E heq A).symm = E.comparisonPointsEquiv D heq.symm A :=
   MulEquiv.ext fun _ ↦ rfl
+
+variable (D) in
+/-- The isomorphism of a datum with itself is the identity on points. -/
+@[simp]
+theorem comparisonPointsEquiv_refl (A : Type v) [CommRing A] :
+    D.comparisonPointsEquiv D rfl A = MulEquiv.refl _ :=
+  MulEquiv.ext fun g ↦ by simp
+
+/-- The isomorphisms on points compose. -/
+@[simp]
+theorem comparisonPointsEquiv_trans (heq : E.weightLattice = D.weightLattice)
+    (heq' : F.weightLattice = E.weightLattice) (A : Type v) [CommRing A] :
+    (D.comparisonPointsEquiv E heq A).trans (E.comparisonPointsEquiv F heq' A) =
+      D.comparisonPointsEquiv F (heq'.trans heq) A :=
+  MulEquiv.ext fun g ↦ by simp
 
 end
 

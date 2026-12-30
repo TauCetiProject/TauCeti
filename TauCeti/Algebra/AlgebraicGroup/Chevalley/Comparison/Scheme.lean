@@ -159,6 +159,19 @@ theorem comparisonIso_symm (heq : E.weightLattice = D.weightLattice) :
     (D.comparisonIso E heq).symm = E.comparisonIso D heq.symm :=
   Iso.ext rfl
 
+variable (D) in
+/-- The isomorphism of a datum with itself is the identity. -/
+@[simp]
+theorem comparisonIso_refl : D.comparisonIso D rfl = Iso.refl _ :=
+  Iso.ext (by simp)
+
+/-- The isomorphisms of group schemes compose. -/
+@[simp]
+theorem comparisonIso_trans (heq : E.weightLattice = D.weightLattice)
+    (heq' : F.weightLattice = E.weightLattice) :
+    D.comparisonIso E heq ≪≫ E.comparisonIso F heq' = D.comparisonIso F (heq'.trans heq) :=
+  Iso.ext (by simp)
+
 end
 
 end TauCeti.DynkinType.ChevalleyDatum
