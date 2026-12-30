@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.RelativeSpec
+public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Spectrum.Charts
 
 /-!
 # The deformation space and the relative spectrum of the Rees algebra
@@ -42,54 +42,67 @@ noncomputable section
 
 variable {Y : Scheme.{u}} (I : Y.IdealSheafData)
 
+local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
+
 /-- The homomorphism from the sections of `⨁ₙ Iⁿ` over an affine open `U` to the extended Rees
 algebra of `I(U)`. -/
 private def reesSectionsHom (U : Y.AffineZariskiSite) :
-    Γ(I.reesCommMon.X, U.toOpens) →+* (I.idealOn U).extendedReesAlgebra :=
-  (Ideal.toExtendedRees (I.idealOn U)).toRingHom.comp (I.reesSectionsEquiv U).toRingHom
+    Γ(((total).obj I.reesAlgebra).obj.X, U.toOpens) →+* (I.idealOn U).extendedReesAlgebra :=
+  (Ideal.toExtendedRees (I.idealOn U)).toRingHom.comp
+    (I.reesAlgebraTotalSectionsEquiv U.property).toRingHom
 
-private lemma reesSectionsHom_apply (U : Y.AffineZariskiSite) (x : Γ(I.reesCommMon.X, U.toOpens)) :
-    I.reesSectionsHom U x = Ideal.toExtendedRees (I.idealOn U) (I.reesSectionsEquiv U x) :=
+private lemma reesSectionsHom_apply (U : Y.AffineZariskiSite)
+    (x : Γ(((total).obj I.reesAlgebra).obj.X, U.toOpens)) :
+    I.reesSectionsHom U x =
+      Ideal.toExtendedRees (I.idealOn U) (I.reesAlgebraTotalSectionsEquiv U.property x) :=
   rfl
 
 private lemma reesSectionsHom_naturality {U V : Y.AffineZariskiSite} (i : U ⟶ V)
-    (x : Γ(I.reesCommMon.X, V.toOpens)) :
-    I.reesSectionsHom U (I.reesCommMon.restrictSections (homOfLE (toOpens_mono i.le)) x) =
+    (x : Γ(((total).obj I.reesAlgebra).obj.X, V.toOpens)) :
+    I.reesSectionsHom U
+        (((total).obj I.reesAlgebra).obj.restrictSections (homOfLE (toOpens_mono i.le)) x) =
       Ideal.extendedReesAlgebra.map _ (I.idealOn_le_comap i) (I.reesSectionsHom V x) := by
-  rw [reesSectionsHom_apply, reesSectionsHom_apply, I.reesSectionsEquiv_restrictSections i,
+  rw [reesSectionsHom_apply, reesSectionsHom_apply,
+    I.reesAlgebraTotalSectionsEquiv_restrictSections U.property V.property (toOpens_mono i.le),
     Ideal.extendedReesAlgebra.map_toExtendedRees]
 
 /-- The morphism of presheaves on the affine opens of `Y` from the sections of `⨁ₙ Iⁿ` to the
 extended Rees algebras. -/
 private def reesToExtendedReesPresheaf :
-    (toOpensFunctor Y).op ⋙ I.reesCommMon.sectionsPresheaf ⟶ I.extendedReesPresheaf where
+    (toOpensFunctor Y).op ⋙ ((total).obj I.reesAlgebra).obj.sectionsPresheaf ⟶
+      I.extendedReesPresheaf where
   app U := CommRingCat.ofHom (I.reesSectionsHom U.unop)
   naturality _ _ i := CommRingCat.hom_ext <| RingHom.ext fun x ↦
     I.reesSectionsHom_naturality i.unop x
 
 private lemma reesToExtendedReesPresheaf_app (U : Y.AffineZariskiSite) :
     I.reesToExtendedReesPresheaf.app (op U) =
-      (I.reesSectionsEquiv U).toRingEquiv.toCommRingCatIso.hom ≫
+      (I.reesAlgebraTotalSectionsEquiv U.property).toRingEquiv.toCommRingCatIso.hom ≫
         CommRingCat.ofHom (Ideal.toExtendedRees (I.idealOn U)).toRingHom :=
   CommRingCat.hom_ext (RingHom.ext (I.reesSectionsHom_apply U))
 
 /-- The morphism over `Y` from the deformation space of `I` to the relative spectrum of the Rees
 algebra `⨁ₙ Iⁿ`, given by the inclusion of the Rees algebra into the extended Rees algebra. -/
-def deformationSpaceToReesSpec : I.deformationSpace ⟶ I.reesCommMon.relativeSpec :=
-  relativeGluingDataMap I.reesCommMon.coequifibered_toSectionsPresheaf
-    I.coequifibered_toExtendedReesPresheaf I.reesToExtendedReesPresheaf
+def deformationSpaceToReesSpec : I.deformationSpace ⟶ I.reesSpec :=
+  relativeGluingDataMap ((total).obj I.reesAlgebra).obj.coequifibered_toSectionsPresheaf
+      I.coequifibered_toExtendedReesPresheaf I.reesToExtendedReesPresheaf ≫
+    eqToHom I.reesSpec_def.symm
 
 /-- The morphism `deformationSpaceToReesSpec I` lies over `Y`. -/
 @[reassoc (attr := simp)]
 lemma deformationSpaceToReesSpec_toBase :
-    I.deformationSpaceToReesSpec ≫ I.reesCommMon.relativeSpecToBase = I.deformationSpaceToBase :=
-  relativeGluingDataMap_toBase _ _ <| by
-    refine NatTrans.ext (funext fun U ↦ CommRingCat.hom_ext (RingHom.ext fun r ↦ ?_))
-    exact (congrArg (I.reesSectionsHom U.unop) (ConcreteCategory.congr_hom
-      (I.reesCommMon.toSectionsPresheaf_app (op U.unop.toOpens)) r)).trans <|
-        (congrArg (Ideal.toExtendedRees (I.idealOn U.unop))
-          ((I.reesSectionsEquiv U.unop).commutes r)).trans
-            ((Ideal.toExtendedRees (I.idealOn U.unop)).commutes r)
+    I.deformationSpaceToReesSpec ≫ I.reesSpecToBase = I.deformationSpaceToBase := by
+  have h : eqToHom I.reesSpec_def.symm ≫ I.reesSpecToBase =
+      ((total).obj I.reesAlgebra).obj.relativeSpecToBase := by
+    rw [reesSpecToBase_def, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  refine (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h).trans <|
+    relativeGluingDataMap_toBase _ _ ?_
+  refine NatTrans.ext (funext fun U ↦ CommRingCat.hom_ext (RingHom.ext fun r ↦ ?_))
+  exact (congrArg (I.reesSectionsHom U.unop) (ConcreteCategory.congr_hom
+    (((total).obj I.reesAlgebra).obj.toSectionsPresheaf_app (op U.unop.toOpens)) r)).trans <|
+      (congrArg (Ideal.toExtendedRees (I.idealOn U.unop))
+        ((I.reesAlgebraTotalSectionsEquiv U.unop.property).commutes r)).trans
+          ((Ideal.toExtendedRees (I.idealOn U.unop)).commutes r)
 
 /-! ### Charts -/
 
@@ -100,11 +113,13 @@ lemma deformationSpaceChart_toReesSpec (U : Y.AffineZariskiSite) :
     I.deformationSpaceChart U ≫ I.deformationSpaceToReesSpec =
       Spec.map (CommRingCat.ofHom (Ideal.toExtendedRees (I.idealOn U)).toRingHom) ≫
         I.reesSpecChart U := by
-  refine (relativeGluingDataChart_relativeGluingDataMap _ _ _ U).trans ?_
+  refine (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) (relativeGluingDataChart_relativeGluingDataMap _ _ _ U)).trans ?_
   rw [reesSpecChart_def, reesToExtendedReesPresheaf_app]
   -- Composed as terms, since the source of the chart is a spectrum of sections of `⨁ₙ Iⁿ` only
   -- after unfolding `CommMon.sectionsPresheaf`, which `rw` does not do.
-  exact (congrArg (· ≫ _) (Spec.map_comp _ _)).trans (Category.assoc _ _ _)
+  exact (Category.assoc _ _ _).trans <|
+    (congrArg (· ≫ _) (Spec.map_comp _ _)).trans (Category.assoc _ _ _)
 
 /-- The chart of the deformation space over an affine open `U` is the preimage of the chart of the
 relative spectrum of the Rees algebra. -/

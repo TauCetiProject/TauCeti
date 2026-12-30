@@ -57,6 +57,15 @@ theorem reesSpecToBase_def :
   (Category.id_comp _).symm.trans
     (congrArg (· ≫ _) (eqToHom_refl _ I.reesSpec_def).symm)
 
+/-- A cartesian square over the structure morphism of the relative spectrum of the total Rees
+algebra is a cartesian square over the projection of the affine Rees scheme. -/
+theorem isPullback_comp_eqToHom_reesSpecToBase {P Z : Scheme.{u}}
+    {fst : P ⟶ ((total).obj I.reesAlgebra).obj.relativeSpec} {snd : P ⟶ Z} {g : Z ⟶ X}
+    (h : IsPullback fst snd ((total).obj I.reesAlgebra).obj.relativeSpecToBase g) :
+    IsPullback (fst ≫ eqToHom I.reesSpec_def.symm) snd I.reesSpecToBase g :=
+  h.of_iso (Iso.refl _) (eqToIso I.reesSpec_def.symm) (Iso.refl _) (Iso.refl _) (by simp) (by simp)
+    (by simp [reesSpecToBase_def]) (by simp)
+
 /-- The affine Rees scheme is affine over its base. -/
 instance isAffineHom_reesSpecToBase : IsAffineHom I.reesSpecToBase :=
   inferInstanceAs (IsAffineHom ((total).obj I.reesAlgebra).obj.relativeSpecToBase)

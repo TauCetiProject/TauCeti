@@ -70,11 +70,11 @@ private lemma appTop_parameter_eq_zero {C : Scheme.{u}} {c : C ⟶ I.deformation
     AffineSpace.zeroSection_appTop_coord, map_zero]
 
 /-- The morphism from the special fibre to the relative spectrum of the Rees algebra. -/
-private def specialFiberToReesSpec : I.specialFiber ⟶ I.reesCommMon.relativeSpec :=
+private def specialFiberToReesSpec : I.specialFiber ⟶ I.reesSpec :=
   pullback.fst _ _ ≫ I.deformationSpaceToReesSpec
 
 private lemma specialFiberToReesSpec_toBase :
-    I.specialFiberToReesSpec ≫ I.reesCommMon.relativeSpecToBase = pullback.snd _ _ := by
+    I.specialFiberToReesSpec ≫ I.reesSpecToBase = pullback.snd _ _ := by
   have h := congrArg (· ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y)
     (pullback.condition (f := I.deformationSpaceToAffineLine)
       (g := AffineSpace.zeroSection (ULift.{u} Unit) Y))
@@ -137,14 +137,14 @@ private instance isClosedImmersion_specialFiberToReesSpec :
   exact h
 
 private lemma ker_specialFiberToReesSpec :
-    I.specialFiberToReesSpec.ker = I.comap I.reesCommMon.relativeSpecToBase := by
+    I.specialFiberToReesSpec.ker = I.comap I.reesSpecToBase := by
   refine ext_of_comap_openCover I.reesSpecCover fun (U : Y.AffineZariskiSite) ↦ ?_
   obtain ⟨l, hl⟩ := I.exists_isPullback_specialFiberToReesSpec U
   have hker : RingHom.ker (I.reesHom U).hom =
       (I.idealOn U).map (algebraMap Γ(Y, U.toOpens) (_root_.reesAlgebra (I.idealOn U))) :=
     Ideal.extendedReesAlgebra.ker_reesToSpecialFiber
   have h : I.specialFiberToReesSpec.ker.comap (I.reesSpecChart U) =
-      (I.comap I.reesCommMon.relativeSpecToBase).comap (I.reesSpecChart U) := by
+      (I.comap I.reesSpecToBase).comap (I.reesSpecChart U) := by
     rw [← ker_eq_comap_of_isPullback _ hl.flip, ← comap_comp, (I.isPullback_reesSpecChart U).w,
       comap_SpecMap_fromSpec_eq_ofIdealTop, Scheme.Hom.ker_Spec_map, hker, CommRingCat.hom_ofHom]
   rw [reesSpecCover_f]
@@ -169,22 +169,24 @@ private abbrev coneCommMon : CommMon X.Modules :=
     ((GradedQuasicoherentAlgebra.pullback j).obj j.ker.reesAlgebra)).obj
 
 /-- The projection from `Spec_X (⨁ₙ j^* Iⁿ)` to `Spec_Y (⨁ₙ Iⁿ)`. -/
-private def coneToReesSpec : j.coneCommMon.relativeSpec ⟶ j.ker.reesCommMon.relativeSpec :=
-  CommMon.relativeSpecMap
-      ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso j).hom.app
-        j.ker.reesAlgebra).hom ≫
-    relativeSpecPullbackFst
-      (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj j.ker.reesAlgebra) j
+private def coneToReesSpec : j.coneCommMon.relativeSpec ⟶ j.ker.reesSpec :=
+  (CommMon.relativeSpecMap
+        ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso j).hom.app
+          j.ker.reesAlgebra).hom ≫
+      relativeSpecPullbackFst
+        (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj j.ker.reesAlgebra) j) ≫
+    eqToHom j.ker.reesSpec_def.symm
 
 private lemma isPullback_coneToReesSpec :
     IsPullback j.coneToReesSpec j.coneCommMon.relativeSpecToBase
-      j.ker.reesCommMon.relativeSpecToBase j := by
+      j.ker.reesSpecToBase j := by
   let φ := ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso j).hom.app
     j.ker.reesAlgebra).hom
   have h := (isPullback_relativeSpecPullbackFst
     (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj j.ker.reesAlgebra) j).precomp_iso
       (asIso (CommMon.relativeSpecMap φ))
-  rwa [asIso_hom, CommMon.relativeSpecMap_relativeSpecToBase] at h
+  rw [asIso_hom, CommMon.relativeSpecMap_relativeSpecToBase] at h
+  exact j.ker.isPullback_comp_eqToHom_reesSpecToBase h
 
 variable [IsClosedImmersion j]
 
