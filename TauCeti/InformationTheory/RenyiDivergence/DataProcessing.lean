@@ -42,7 +42,8 @@ divergence is that of `P` and `Q`.
   almost everywhere measurable for `P` and `Q`.
 * `TauCeti.renyiDiv_compProd_left`: `D_α(P ⊗ₘ κ ‖ Q ⊗ₘ κ) = D_α(P ‖ Q)` for a Markov kernel `κ`.
 * `TauCeti.renyiDiv_comp_right_le`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` for a Markov kernel `κ`.
-* `MeasurableEmbedding.renyiDiv_map`: a measurable embedding preserves the Rényi divergence.
+* `MeasurableEmbedding.renyiDiv_map`: a measurable embedding preserves the Rényi divergence of
+  σ-finite measures.
 
 ## References
 

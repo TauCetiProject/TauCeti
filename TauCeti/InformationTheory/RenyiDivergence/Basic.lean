@@ -54,7 +54,8 @@ the divergence behind Rényi differential privacy.
 * `renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: if the Hellinger integral of a pair of measures is
   the product of those of two pairs of probability measures, its divergence is the sum of theirs.
 * `isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`: if the divergence of order `α ≠ 1`
-  is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a probability measure.
+  of σ-finite measures is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a probability
+  measure.
 
 ## References
 
@@ -294,8 +295,9 @@ theorem renyiDiv_eq_zero_iff [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (
     (hα1 : α ≠ 1) : renyiDiv α P Q = 0 ↔ P = Q := by
   rw [renyiDiv_eq_zero_iff_hellingerIntegral_eq_one hα0.le, hellingerIntegral_eq_one_iff hα0 hα1]
 
-/-- If the Rényi divergence of order `α ≠ 1` of `P` from `Q` is finite, the geometric mean
-`Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it gives a probability measure. -/
+/-- If the Rényi divergence of order `α ≠ 1` of `P` from `Q` is finite, for σ-finite measures, the
+geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it gives a
+probability measure. -/
 theorem isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity [SigmaFinite P] [SigmaFinite Q]
     (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
     IsProbabilityMeasure

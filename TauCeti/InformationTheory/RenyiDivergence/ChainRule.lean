@@ -32,7 +32,8 @@ divergence, the identity is false for mutually singular measures.
 
 * `TauCeti.renyiDiv_compProd_eq_add_condRenyiDiv`: the chain rule.
 * `TauCeti.renyiDiv_compProd_eq_add_condRenyiDiv_posterior`: the chain rule with the second variable
-  first, in terms of the posterior kernels.
+  first, in terms of the posterior kernels. The measures and the kernels are finite, and only the
+  output laws `κ ∘ₘ P` and `η ∘ₘ Q` need to be probability measures.
 
 ## Provenance
 
@@ -83,13 +84,15 @@ theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα : α ≠ 1) (P Q : Measure X)
   rw [hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd h hne
     (ENNReal.inv_ne_top.mpr h0), ← mul_assoc, ENNReal.mul_inv_cancel h0 htop, one_mul]
 
-/-- **Chain rule** for the Rényi divergence of order `α ≠ 1`, with the second variable first: the
-divergence of the joint laws is the divergence of the output laws `κ ∘ₘ P` and `η ∘ₘ Q` plus the
+/-- **Chain rule** for the Rényi divergence of order `α ≠ 1`, with the second variable first: for
+finite measures `P`, `Q` and finite kernels `κ`, `η` whose output laws `κ ∘ₘ P` and `η ∘ₘ Q` are
+probability measures, the divergence of the joint laws is the divergence of the output laws plus the
 conditional divergence of the posterior kernels, given the normalized geometric mean of the output
-laws. -/
+laws. The hypothesis on the output laws holds for probability measures and Markov kernels. -/
 theorem renyiDiv_compProd_eq_add_condRenyiDiv_posterior [StandardBorelSpace X] [Nonempty X]
-    (hα : α ≠ 1) (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-    (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] :
+    (hα : α ≠ 1) (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] (κ η : Kernel X Y)
+    [IsFiniteKernel κ] [IsFiniteKernel η] [IsProbabilityMeasure (κ ∘ₘ P)]
+    [IsProbabilityMeasure (η ∘ₘ Q)] :
     renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ η) = renyiDiv α (κ ∘ₘ P) (η ∘ₘ Q) + condRenyiDiv α (κ†P) (η†Q)
       ((hellingerIntegral α (κ ∘ₘ P) (η ∘ₘ Q))⁻¹ •
         (η ∘ₘ Q).withDensity fun y ↦ (κ ∘ₘ P).rnDeriv (η ∘ₘ Q) y ^ α) := by

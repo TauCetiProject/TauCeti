@@ -300,11 +300,12 @@ private lemma hellingerIntegral_withDensity_rnDeriv_compProd (h : α < 1 ∨ P �
 
 /-- **Change of the input measures.** For σ-finite measures `P`, `Q` and finite kernels `κ`, `η`, if
 `α < 1` or `P ≪ Q`, and if `(dP/dQ)^α` is finite `Q`-almost everywhere, then replacing `P` and `Q`
-in the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` by the same measure `c • Q.withDensity ((dP/dQ)^α)`
-multiplies the Hellinger integral of order `α` by `c`. The finiteness holds for every `α ≥ 0`, and
-for every `α` if the Hellinger integral of `P` and `Q` is finite. For `c = 1` this measure is the
-geometric mean of `P` and `Q` with weights `α` and `1 - α`, and for `c⁻¹ = H_α(P, Q)` it is the
-normalized geometric mean. No hypothesis is made on the measurable spaces. -/
+in the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` by the same measure `c • Q.withDensity ((dP/dQ)^α)`, with
+`c ≠ ∞`, multiplies the Hellinger integral of order `α` by `c`. The finiteness of `(dP/dQ)^α` holds
+for every `α ≥ 0`, and for every `α` if the Hellinger integral of `P` and `Q` is finite. For `c = 1`
+this measure is the geometric mean of `P` and `Q` with weights `α` and `1 - α`. If
+`0 < H_α(P, Q) < ∞`, then for `c = (H_α(P, Q))⁻¹` it is the normalized geometric mean, a probability
+measure. No hypothesis is made on the measurable spaces. -/
 theorem hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd (h : α < 1 ∨ P ≪ Q)
     (hne : ∀ᵐ x ∂Q, P.rnDeriv Q x ^ α ≠ ∞) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     hellingerIntegral α ((c • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ κ)

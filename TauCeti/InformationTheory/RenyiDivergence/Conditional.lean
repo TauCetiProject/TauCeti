@@ -32,7 +32,8 @@ when the divergence is `∞`.
 
 ## Main statements
 
-* `TauCeti.condRenyiDiv_const`: for constant kernels it is the Rényi divergence of their values.
+* `TauCeti.condRenyiDiv_const`: for a probability measure and constant kernels with σ-finite
+  values, it is the Rényi divergence of these values.
 * `TauCeti.renyiDiv_comp_le_condRenyiDiv`: `D_α(κ ∘ₘ μ ‖ η ∘ₘ μ) ≤ condRenyiDiv α κ η μ` for a
   probability measure and Markov kernels. `TauCeti.renyiDiv_comp_le_condRenyiDiv_of_nonneg` is the
   same bound for a finite measure, finite kernels and `α ≥ 0`.
@@ -41,10 +42,11 @@ The remaining statements assume that `X` is countable or `Y` is countably genera
 
 * `TauCeti.condRenyiDiv_eq_zero_iff`: for a probability measure, Markov kernels and `0 < α`,
   `α ≠ 1`, it vanishes exactly when `κ = η` almost everywhere.
-* `TauCeti.condRenyiDiv_eq_top_iff_ae_mutuallySingular`: for `0 < α < 1` it is infinite exactly
-  when `κ x` and `η x` are mutually singular for almost every `x`.
-* `TauCeti.condRenyiDiv_eq_top_iff`: it is infinite exactly when `∫⁻ H_α(κ x, η x) dμ` is `0` or
-  `∞`.
+* `TauCeti.condRenyiDiv_eq_top_iff_ae_mutuallySingular`: for a finite measure, finite kernels and
+  `0 < α < 1`, it is infinite exactly when `κ x` and `η x` are mutually singular for almost
+  every `x`.
+* `TauCeti.condRenyiDiv_eq_top_iff`: for a σ-finite measure and finite kernels, it is infinite
+  exactly when `∫⁻ H_α(κ x, η x) dμ` is `0` or `∞`.
 * `TauCeti.toReal_condRenyiDiv`: the logarithmic formula above.
 
 ## Provenance
@@ -83,14 +85,15 @@ theorem condRenyiDiv_def (α : ℝ) (κ η : Kernel X Y) (μ : Measure X) :
     condRenyiDiv α κ η μ = renyiDiv α (μ ⊗ₘ κ) (μ ⊗ₘ η) :=
   (rfl)
 
-/-- The conditional Rényi divergence depends on the kernels only up to almost everywhere
-equality. -/
+/-- The conditional Rényi divergence of s-finite kernels depends on the kernels only up to almost
+everywhere equality. -/
 theorem condRenyiDiv_congr [IsSFiniteKernel κ] [IsSFiniteKernel κ'] [IsSFiniteKernel η]
     [IsSFiniteKernel η'] (α : ℝ) (hκ : κ =ᵐ[μ] κ') (hη : η =ᵐ[μ] η') :
     condRenyiDiv α κ η μ = condRenyiDiv α κ' η' μ := by
   rw [condRenyiDiv_def, condRenyiDiv_def, Measure.compProd_congr hκ, Measure.compProd_congr hη]
 
-/-- The conditional Rényi divergence of a Markov kernel from itself is `0`, for every order. -/
+/-- The conditional Rényi divergence of a Markov kernel from itself given a probability measure is
+`0`, for every order. -/
 @[simp]
 theorem condRenyiDiv_self (α : ℝ) (κ : Kernel X Y) [IsMarkovKernel κ] (μ : Measure X)
     [IsProbabilityMeasure μ] : condRenyiDiv α κ κ μ = 0 := by
@@ -134,8 +137,8 @@ theorem condRenyiDiv_eq_zero_iff [IsProbabilityMeasure μ] [IsMarkovKernel κ] [
     (hα0 : 0 < α) (hα1 : α ≠ 1) : condRenyiDiv α κ η μ = 0 ↔ κ =ᵐ[μ] η := by
   rw [condRenyiDiv_def, renyiDiv_eq_zero_iff hα0 hα1, Kernel.compProd_eq_iff]
 
-/-- For `0 < α < 1`, the conditional Rényi divergence is infinite exactly when `κ x` and `η x` are
-mutually singular for `μ`-almost every `x`. -/
+/-- For a finite measure `μ`, finite kernels and `0 < α < 1`, the conditional Rényi divergence is
+infinite exactly when `κ x` and `η x` are mutually singular for `μ`-almost every `x`. -/
 theorem condRenyiDiv_eq_top_iff_ae_mutuallySingular [IsFiniteMeasure μ] [IsFiniteKernel κ]
     [IsFiniteKernel η] (hα0 : 0 < α) (hα1 : α < 1) :
     condRenyiDiv α κ η μ = ∞ ↔ ∀ᵐ x ∂μ, κ x ⟂ₘ η x := by
