@@ -10,11 +10,11 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 
 /-!
-# Invertible pairs with a sign change or a scalar functional
+# Invertible pairs of continuous linear maps
 
-This file complements `TauCeti.Analysis.Normed.Operator.Splitting.Basic` with two facts about
-invertible pairs `A.prod q : M →L[R] F × G`, of the kind used to build coordinates adapted to the
-levels of a function.
+This file complements `TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible` with two
+facts about invertible pairs `A.prod q : M →L[R] F × G`, of the kind used to build coordinates
+adapted to the levels of a function.
 
 * Changing the sign of the first component does not affect invertibility
   (`ContinuousLinearMap.isInvertible_neg_prod_iff`), so a pair can be built from `-A`, as for

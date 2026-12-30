@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Normed.Operator.Splitting.Functional
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible.Prod
 
 /-!
 # Level-adapted coordinates in a slab of regular levels
@@ -133,17 +133,13 @@ theorem fderiv_levelCoord (hf : DifferentiableAt ℝ f x) :
     fderiv ℝ (levelCoord f q x₀) x = (-fderiv ℝ f x).prod q :=
   (hasFDerivAt_levelCoord hf.hasFDerivAt).fderiv
 
-/-- If `(Df(x), q)` is invertible then `f` is differentiable at `x`, since `Df(x)` is
-surjective. -/
-private theorem differentiableAt_of_isInvertible_fderiv_prod
-    (hq : ((fderiv ℝ f x).prod q).IsInvertible) : DifferentiableAt ℝ f x :=
-  differentiableAt_of_fderiv_surjective (Prod.fst_surjective.comp hq.surjective)
-
 /-- The derivative of the level coordinates is invertible at every point `x` where `(Df(x), q)`
 is. -/
 theorem isInvertible_fderiv_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInvertible) :
     (fderiv ℝ (levelCoord f q x₀) x).IsInvertible := by
-  rw [fderiv_levelCoord (differentiableAt_of_isInvertible_fderiv_prod hq)]
+  -- `Df(x)` is surjective, so `f` is differentiable at `x`.
+  rw [fderiv_levelCoord <|
+    differentiableAt_of_fderiv_surjective (Prod.fst_surjective.comp hq.surjective)]
   exact ContinuousLinearMap.isInvertible_neg_prod_iff.2 hq
 
 theorem contDiffOn_levelCoord (hf : ContDiffOn ℝ n f s) : ContDiffOn ℝ n (levelCoord f q x₀) s :=
@@ -263,7 +259,8 @@ theorem fderiv_apply_pullback_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInver
       -1 := by
   have h := congrArg Prod.fst (VectorField.fderiv_pullback (𝕜 := ℝ) (levelCoord f q x₀)
     (timeDependentSuspension b) x (isInvertible_fderiv_levelCoord hq))
-  rw [fderiv_levelCoord (differentiableAt_of_isInvertible_fderiv_prod hq)] at h
+  rw [fderiv_levelCoord <|
+    differentiableAt_of_fderiv_surjective (Prod.fst_surjective.comp hq.surjective)] at h
   simpa [levelCoord_apply] using congrArg Neg.neg h
 
 /-- The transverse coordinate `q` of the pullback along the level coordinates of the suspension
@@ -274,7 +271,8 @@ theorem apply_pullback_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInvertible) 
       b (f x₀ - f x) (q (x - x₀)) := by
   have h := congrArg Prod.snd (VectorField.fderiv_pullback (𝕜 := ℝ) (levelCoord f q x₀)
     (timeDependentSuspension b) x (isInvertible_fderiv_levelCoord hq))
-  rw [fderiv_levelCoord (differentiableAt_of_isInvertible_fderiv_prod hq)] at h
+  rw [fderiv_levelCoord <|
+    differentiableAt_of_fderiv_surjective (Prod.fst_surjective.comp hq.surjective)] at h
   simpa [levelCoord_apply] using h
 
 /-- **Recovery.** Where `(Df(x), q)` is invertible, the pullback along the level coordinates of the
