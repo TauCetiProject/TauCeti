@@ -32,6 +32,8 @@ sums with a truncated maximum.
 
 ## Main results
 
+* `TauCeti.IsRegularlyVarying.measure_singleton_zero_lt_one`: a probability measure with a
+  regularly varying tail is not concentrated at `0`.
 * `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn`: **the Abelian estimate**
   `(1 - F̂(s)) / F((1/s, ∞)) → Γ(1 - α)` as `s ↓ 0`, for a regularly varying tail of index `-α`
   with `α < 1`.
@@ -58,6 +60,15 @@ open MeasureTheory Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
+
+/-- A probability measure on `ℝ≥0` with a regularly varying tail is not concentrated at `0`. -/
+theorem IsRegularlyVarying.measure_singleton_zero_lt_one {F : Measure ℝ≥0} [IsProbabilityMeasure F]
+    {ρ : ℝ} (hF : IsRegularlyVarying ρ (tailFn F)) : F {0} < 1 := by
+  refine prob_le_one.lt_of_ne fun h ↦ ?_
+  have h0 := hF.pos_of_antitone (antitone_tailFn F) ((0 : ℝ≥0) : ℝ)
+  rw [tailFn_coe, measureReal_def, measure_mono_null (t := {0}ᶜ) (fun p hp ↦ ne_of_gt hp)
+    ((prob_compl_eq_zero_iff (measurableSet_singleton 0)).2 h)] at h0
+  simp at h0
 
 /-- **The Abelian estimate.** If the tail of a probability measure `F` on `ℝ≥0` is regularly
 varying with index `-α`, `α < 1`, then `(1 - F̂(s)) / F((1/s, ∞)) → Γ(1 - α)` as `s ↓ 0`. -/

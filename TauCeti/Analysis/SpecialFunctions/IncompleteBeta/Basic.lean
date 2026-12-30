@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.Calculus.RealCharts
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import Mathlib.Topology.Order.MonotoneContinuity
@@ -71,6 +72,8 @@ The real-variable theory of Euler's beta integral that the construction rests on
   its two inverse identities on the valid domains;
 * `TauCeti.continuousOn_inverseRegularizedIncompleteBeta` and
   `TauCeti.measurable_inverseRegularizedIncompleteBeta` — regularity of the inverse in its level;
+* `TauCeti.integral_rpow_mul_one_add_sub_rpow_eq_mul_integral_Ioi` — the second-beta-integral upper
+  tail beyond `v > -1` as an integral over `(0, 1)`;
 * `TauCeti.integral_Ioi_rpow_one_add_rpow_eq_interval_tail` and
   `TauCeti.integral_Ioi_rpow_one_add_rpow_tail_eq` — the second-beta-integral upper tail,
   rewritten through the incomplete beta function;
@@ -462,6 +465,30 @@ theorem integral_Ioi_rpow_one_add_rpow_eq_interval_tail {a b u0 : ℝ} (hu01 : u
   rw [integral_Ioi_eq_integral_div_one_sub _ hu01]
   refine setIntegral_congr_fun measurableSet_Ioo fun u hu => ?_
   exact inv_sq_smul_rpow_mul_one_add_rpow a b hu.2
+
+/-- The upper tail of Euler's second beta integral beyond `v > -1`, as an integral over `(0, 1)`,
+through the substitution `w = (1 + v) / (1 + y)`. -/
+theorem integral_rpow_mul_one_add_sub_rpow_eq_mul_integral_Ioi (a b : ℝ) {v : ℝ} (hv : -1 < v) :
+    ∫ w in (0 : ℝ)..1, w ^ (b - 1) * (1 + v - w) ^ (a - 1) =
+      (1 + v) ^ (a + b - 1) * ∫ y in Ioi v, y ^ (a - 1) * (1 + y) ^ (-(a + b)) := by
+  have hc : 0 < 1 + v := by linarith
+  have hu1 : v / (1 + v) < 1 := (div_lt_one hc).2 (by linarith)
+  have hv' : v / (1 + v) / (1 - v / (1 + v)) = v := by field_simp; ring
+  -- Both sides are integrals over `(v / (1 + v), 1)`, in the variable `u = y / (1 + y)`.
+  have htail := integral_Ioi_rpow_one_add_rpow_eq_interval_tail (a := a) (b := b) hu1
+  rw [hv'] at htail
+  have hsub := intervalIntegral.smul_integral_comp_sub_mul (a := v / (1 + v)) (b := 1)
+    (fun w : ℝ => w ^ (b - 1) * (1 + v - w) ^ (a - 1)) (1 + v) (1 + v)
+  rw [mul_one, sub_self, mul_div_cancel₀ _ hc.ne', add_sub_cancel_right] at hsub
+  rw [← hsub, htail, intervalIntegral.integral_of_le hu1.le, integral_Ioc_eq_integral_Ioo,
+    smul_eq_mul, ← integral_const_mul, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioo fun u hu => ?_
+  have hexp : (1 + v) ^ (a + b - 1) = (1 + v) * ((1 + v) ^ (b - 1) * (1 + v) ^ (a - 1)) := by
+    rw [show a + b - 1 = 1 + ((b - 1) + (a - 1)) by ring, Real.rpow_add hc, Real.rpow_add hc,
+      Real.rpow_one]
+  rw [sub_sub_cancel, ← mul_one_sub, Real.mul_rpow hc.le (sub_nonneg.2 hu.2.le),
+    Real.mul_rpow_of_nonneg_left hc.le u, hexp]
+  ring
 
 /-- The upper tail of the first beta-integral kernel is the total beta mass minus the normalized
 lower incomplete beta mass. -/
