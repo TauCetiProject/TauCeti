@@ -73,23 +73,6 @@ lemma overOpensFunctor_obj (T : Over S) (W : T.left.Opens) :
     (overOpensFunctor T).obj W = overOpens T W :=
   (rfl)
 
-/-- Two morphisms into opens `U` and `V` of `X` that agree as morphisms into an open `W` containing
-both factor through `U ⊓ V`, which is the pullback of `U` and `V` over `W`. -/
-theorem exists_overOpensFunctor_inf {X Z : Over S} {U V W : X.left.Opens} (hU : U ≤ W)
-    (hV : V ≤ W) (a : Z ⟶ (overOpensFunctor X).obj U) (b : Z ⟶ (overOpensFunctor X).obj V)
-    (h : a ≫ (overOpensFunctor X).map (homOfLE hU) = b ≫ (overOpensFunctor X).map (homOfLE hV)) :
-    ∃ k : Z ⟶ (overOpensFunctor X).obj (U ⊓ V),
-      k ≫ (overOpensFunctor X).map (homOfLE inf_le_left) = a ∧
-        k ≫ (overOpensFunctor X).map (homOfLE inf_le_right) = b := by
-  have hpb := isPullback_opens_inf_le hU hV
-  let l : Z.left ⟶ ((overOpensFunctor X).obj (U ⊓ V)).left :=
-    hpb.lift a.left b.left (congrArg CommaMorphism.left h)
-  have hl : l ≫ ((overOpensFunctor X).map (homOfLE inf_le_left)).left = a.left :=
-    hpb.lift_fst _ _ _
-  refine ⟨Over.homMk l ?_, Over.OverMorphism.ext hl, Over.OverMorphism.ext (hpb.lift_snd _ _ _)⟩
-  rw [← Over.w ((overOpensFunctor X).map (homOfLE inf_le_left)), ← Category.assoc, hl]
-  exact Over.w a
-
 /-- `X` is the open `⊤` of `X`, as a scheme over `S`. -/
 @[expose, simps! hom_left inv_left]
 noncomputable def overOpensFunctorTopIso (X : Over S) : X ≅ (overOpensFunctor X).obj ⊤ :=

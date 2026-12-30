@@ -101,8 +101,8 @@ lemma restrict_mayerVietorisδ {T₁₂' T₁' T₂' T' : Over S} {p₁' : T₁�
     {g₁' : T₁' ⟶ T'} {g₂' : T₂' ⟶ T'} (sq' : IsPullback p₁' p₂' g₁' g₂') [IsOpenImmersion g₁'.left]
     [IsOpenImmersion g₂'.left] (hT' : g₁'.left.opensRange ⊔ g₂'.left.opensRange = ⊤)
     (f₁₂ : T₁₂' ⟶ T₁₂) (f₁ : T₁' ⟶ T₁) (f₂ : T₂' ⟶ T₂) (f : T' ⟶ T) (h₁ : p₁' ≫ f₁ = f₁₂ ≫ p₁)
-    (h₂ : p₂' ≫ f₂ = f₁₂ ≫ p₂) (hf₁ : g₁' ≫ f = f₁ ≫ g₁) (hf₂ : g₂' ≫ f = f₂ ≫ g₂) {n₀ n₁ : ℕ}
-    (h : 1 + n₀ = n₁) (x : fppfCohomology F T₁₂ n₀) :
+    (hf₁ : g₁' ≫ f = f₁ ≫ g₁) (hf₂ : g₂' ≫ f = f₂ ≫ g₂) {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
+    (x : fppfCohomology F T₁₂ n₀) :
     restrict F f n₁ (mayerVietorisδ F sq hT h x) =
       mayerVietorisδ F sq' hT' h (restrict F f₁₂ n₀ x) := by
   have := isIso_relativeCokernelMap_of_isPullback sq hT
@@ -110,7 +110,7 @@ lemma restrict_mayerVietorisδ {T₁₂' T₁' T₂' T' : Over S} {p₁' : T₁�
   have := mono_fst_of_isPullback sq
   have := mono_fst_of_isPullback sq'
   rw [restrict_apply, restrict_apply, mayerVietorisδ_apply, mayerVietorisδ_apply]
-  exact RelativeExt.precomp_mayerVietorisδ _ F sq.w sq'.w f₁₂ f₁ f₂ f h₁ hf₂ h₂ hf₁ h x
+  exact RelativeExt.precomp_mayerVietorisδ _ F sq.w sq'.w f₁₂ f₁ f₂ f h₁ hf₂ hf₁ h x
 
 include hT in
 /-- The Mayer–Vietoris sequence starts with an injection

@@ -83,8 +83,8 @@ squares. -/
 lemma precomp_mayerVietorisδ {U₁' V₁' U₁ V₁ : C} {i₁' : U₁' ⟶ V₁'} {i₁ : U₁ ⟶ V₁} {a₁ : U₁' ⟶ U₁}
     {b₁ : V₁' ⟶ V₁} (w₁ : i₁' ≫ b₁ = a₁ ≫ i₁) [Mono (Φ.map i₁')]
     [IsIso (relativeCokernelMap Φ i₁' i₁ a₁ b₁ w₁)] (p : U₁' ⟶ U') (q : V₁' ⟶ V') (r : U₁ ⟶ U)
-    (s : V₁ ⟶ V) (hpq : i₁' ≫ q = p ≫ i') (hrs : i₁ ≫ s = r ≫ i) (hpr : a₁ ≫ r = p ≫ a)
-    (hqs : b₁ ≫ s = q ≫ b) {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : Ext (Φ.obj U') F n₀) :
+    (s : V₁ ⟶ V) (hpq : i₁' ≫ q = p ≫ i') (hrs : i₁ ≫ s = r ≫ i) (hqs : b₁ ≫ s = q ≫ b)
+    {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : Ext (Φ.obj U') F n₀) :
     (Ext.mk₀ (Φ.map s)).comp (mayerVietorisδ Φ F w h x) (zero_add n₁) =
       mayerVietorisδ Φ F w₁ h ((Ext.mk₀ (Φ.map p)).comp x (zero_add n₀)) := by
   rw [mayerVietorisδ_apply, mayerVietorisδ_apply, ← toExt_map Φ F i i₁ r s hrs,
@@ -92,8 +92,11 @@ lemma precomp_mayerVietorisδ {U₁' V₁' U₁ V₁ : C} {i₁' : U₁' ⟶ V�
   congr 1
   rw [AddEquiv.eq_symm_apply, mapAddEquiv_apply, map_map]
   obtain ⟨y, hy⟩ := (mapAddEquiv Φ F i i' a b w n₁).surjective (δ Φ F i' h x)
-  rw [← hy, AddEquiv.symm_apply_apply, mapAddEquiv_apply, map_map]
-  simp only [hpr, hqs]
+  rw [← hy, AddEquiv.symm_apply_apply, mapAddEquiv_apply, map_map, map_apply, map_apply]
+  -- the map of cokernels induced by a square depends only on its component `V₁' ⟶ V`
+  congr 2
+  exact (cancel_epi (cokernel.π _)).1 (by
+    rw [cokernel_π_relativeCokernelMap, cokernel_π_relativeCokernelMap, hqs])
 
 /-! ### Exactness -/
 
