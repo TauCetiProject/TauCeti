@@ -48,7 +48,8 @@ of `a`.
 ## Main results
 
 * `TauCeti.UniformGrowthStage.exists_forall_seminorm_finiteHecke_le`: the bound by one constant for
-  all seminorms.
+  all seminorms. `TauCeti.UniformGrowthStage.exists_forall_seminorm_finiteHeckeAlgHom_le` is the
+  same for the Hecke algebra of `(D, J)`.
 * `TauCeti.UniformGrowthStage.seminorm_finiteHecke_le_integral`,
   `TauCeti.UniformGrowthStage.seminorm_finiteHecke_le_integral_rpow`: for the Haar measure defined
   by a left-invariant Borel measure which is finite on compact sets, the bound by a weighted `L¹`
@@ -57,6 +58,9 @@ of `a`.
   `TauCeti.UniformGrowthStage.finiteHecke_inclusion`,
   `TauCeti.UniformGrowthStage.finiteHecke_finiteHecke`: the operators commute with the enveloping
   algebra and with the inclusions between the spaces, and compose by convolution.
+* `TauCeti.UniformGrowthStage.finiteHecke_rightTranslate`,
+  `TauCeti.UniformGrowthStage.finiteHeckeAlgHom_rightTranslate`: the operators of both kinds commute
+  with right translation by `G`.
 * `TauCeti.UniformGrowthStage.finiteHeckeAlgHom_representation`,
   `TauCeti.UniformGrowthStage.finiteHeckeAlgHom_inclusion`: the action of the Hecke algebra of
   `(D, J)` commutes with the enveloping algebra and with the inclusions at the level `J`.
@@ -150,14 +154,23 @@ private theorem heckeOperator_mem_stage (b : J'.HeckeFunctionAlgebra ℂ) :
   exact heckeOp_mem_fixed _ b.isHeckeFunction
     (fun _ hu ↦ finiteRightTranslate_eq_self_of_mem_level hJ hu) ht
 
+/-- The bound of `exists_forall_seminorm_finiteHeckeAlgHom_le`, from which the operator is
+defined. -/
+private theorem exists_forall_seminorm_restrict_heckeOperator_le (b : J'.HeckeFunctionAlgebra ℂ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+      (f : UniformGrowthStage I H Γ J' N),
+      seminorm u (restrict ((finiteRightTranslate I G D).heckeOperator J' b)
+        (heckeOperator_mem_stage b) f) ≤ C * seminorm u f :=
+  have hb : (support fun q : D ⧸ J' ↦ b q.out).Finite := b.isHeckeFunction.finite_support
+  exists_forall_seminorm_restrict_le _ hb.toFinset (fun q ↦ b q.out) (fun q ↦ q.out) fun f _ ↦ by
+    simp [heckeOperator_eq_sum hb]
+
 /-- The operator of a Hecke function, from which `finiteHeckeAlgHom` is defined. -/
 private def heckeCLM (b : J'.HeckeFunctionAlgebra ℂ) :
     UniformGrowthStage I H Γ J' N →L[ℂ] UniformGrowthStage I H Γ J' N :=
   restrictL ((finiteRightTranslate I G D).heckeOperator J' b) (heckeOperator_mem_stage b) fun u ↦ by
-    have hb : (support fun q : D ⧸ J' ↦ b q.out).Finite := b.isHeckeFunction.finite_support
-    obtain ⟨C, -, hC⟩ := exists_forall_seminorm_restrict_le (I := I) (H := H) (Γ := Γ) (N := N)
-      (heckeOperator_mem_stage b) hb.toFinset (fun q ↦ b q.out) (fun q ↦ q.out) fun f _ ↦ by
-        simp [heckeOperator_eq_sum hb]
+    obtain ⟨C, -, hC⟩ := exists_forall_seminorm_restrict_heckeOperator_le (I := I) (H := H)
+      (Γ := Γ) (N := N) b
     exact ⟨u, C, hC u⟩
 
 private theorem toSmooth_heckeCLM (b : J'.HeckeFunctionAlgebra ℂ)
@@ -198,6 +211,16 @@ theorem toSmooth_finiteHeckeAlgHom (b : J'.HeckeFunctionAlgebra ℂ)
   simpa only [finiteHeckeAlgHom, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk] using
     toSmooth_heckeCLM b f
 
+variable (I H Γ J' N) in
+/-- The operator of a Hecke function is bounded, by one constant for the seminorms of all elements
+of the enveloping algebra. -/
+theorem exists_forall_seminorm_finiteHeckeAlgHom_le (b : J'.HeckeFunctionAlgebra ℂ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+      (f : UniformGrowthStage I H Γ J' N),
+      seminorm u (finiteHeckeAlgHom I H Γ J' N b f) ≤ C * seminorm u f := by
+  simpa only [finiteHeckeAlgHom, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk,
+    heckeCLM, restrictL_apply] using exists_forall_seminorm_restrict_heckeOperator_le b
+
 /-- The action of the Hecke algebra commutes with the enveloping algebra. -/
 theorem finiteHeckeAlgHom_representation (b : J'.HeckeFunctionAlgebra ℂ)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -217,6 +240,22 @@ theorem finiteHeckeAlgHom_inclusion (b : J'.HeckeFunctionAlgebra ℂ) (hΓ : Γ'
     finiteHeckeAlgHom I H' Γ' J' N' b (inclusion hΓ le_rfl h f) =
       inclusion hΓ le_rfl h (finiteHeckeAlgHom I H Γ J' N b f) :=
   ext <| by simp
+
+/-- The action of the Hecke algebra commutes with right translation by the archimedean group. The
+inclusion identifies the level `1 J' 1⁻¹` of the translate with `J'`. -/
+theorem finiteHeckeAlgHom_rightTranslate (b : J'.HeckeFunctionAlgebra ℂ) (g : G)
+    (f : UniformGrowthStage I H Γ J' N) :
+    finiteHeckeAlgHom I H Γ J' N b (inclusion le_rfl (by simp) (isBigO_refl _ _)
+        (UniformGrowthStage.rightTranslate (g, 1) f)) =
+      inclusion le_rfl (by simp) (isBigO_refl _ _)
+        (UniformGrowthStage.rightTranslate (g, 1) (finiteHeckeAlgHom I H Γ J' N b f)) :=
+  ext <| by
+    rw [toSmooth_finiteHeckeAlgHom, toSmooth_inclusion, toSmooth_rightTranslate,
+      toSmooth_inclusion, toSmooth_rightTranslate, toSmooth_finiteHeckeAlgHom,
+      ← heckeOperator_apply_eq_heckeOp _ b.isHeckeFunction.finite_support,
+      ← heckeOperator_apply_eq_heckeOp _ b.isHeckeFunction.finite_support]
+    exact (heckeOperator_apply_map b.isHeckeFunction.finite_support _
+      (fun t _ f ↦ (finiteRightTranslate_rightTranslate t g f).symm) _).symm
 
 end HeckeAlgebra
 
@@ -290,6 +329,17 @@ theorem finiteHecke_inclusion (hΓ : Γ' ≤ Γ) (hJ : K ≤ J) (hK : K' ≤ J')
       inclusion hΓ hK h (finiteHecke ν ha f) :=
   ext <| by simp
 
+/-- The finite Hecke operators commute with right translation by the archimedean group. The
+inclusions identify the levels `1 J 1⁻¹` and `1 J' 1⁻¹` of the translates with `J` and `J'`. -/
+theorem finiteHecke_rightTranslate (g : G) (f : UniformGrowthStage I H Γ J.toSubgroup N) :
+    finiteHecke (J := J) ν ha (inclusion le_rfl (by simp) (isBigO_refl _ _)
+        (UniformGrowthStage.rightTranslate (g, 1) f)) =
+      inclusion le_rfl (by simp) (isBigO_refl _ _)
+        (UniformGrowthStage.rightTranslate (g, 1) (finiteHecke ν ha f)) :=
+  ext <| by
+    rw [toSmooth_finiteHecke, toSmooth_inclusion, toSmooth_rightTranslate, toSmooth_inclusion,
+      toSmooth_rightTranslate, toSmooth_finiteHecke, integratedAction_rightTranslate]
+
 end SeparatelyContinuousMul
 
 section TopologicalGroup
@@ -354,6 +404,7 @@ variable (hJ : IsCompact (J : Set D))
 
 /-- For `K ≤ J`, the operator of the normalized indicator `e_J`, from level `K` to level `J`, is a
 left inverse of the inclusion of the functions of level `J` in those of level `K`. -/
+@[simp]
 theorem finiteHecke_normalizedIndicator_inclusion (h : IsUnit (ν (J.toCompactOpens hJ)))
     (hK : K ≤ J) (f : UniformGrowthStage I H Γ J.toSubgroup N) :
     finiteHecke ν (HeckeAlgebra.le_stabilizer_normalizedIndicator h)

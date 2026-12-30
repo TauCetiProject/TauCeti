@@ -131,9 +131,8 @@ theorem integratedAction_rightTranslate [Monoid G] [ContMDiffMul I ∞ G] (g : G
       rightTranslate I G D (g, 1) (integratedAction ν (finiteRightTranslate I G D) a f) :=
   by simpa only [LinearMap.toIntertwiningMap] using
     (map_integratedAction ν (finiteRightTranslate I G D)
-      ((rightTranslate I G D (g, 1)).intertwiningMap_of_isIntertwiningMap _ _ fun t f ↦ by
-        simp only [← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul,
-          mul_one]) a f).symm
+      ((rightTranslate I G D (g, 1)).intertwiningMap_of_isIntertwiningMap _ _
+        fun t f ↦ (finiteRightTranslate_rightTranslate t g f).symm) a f).symm
 
 /-- The finite Hecke operators preserve left invariance under a subgroup `Γ` of `G × D`. -/
 theorem integratedAction_mem_leftInvariant [Group G] [ContMDiffMul I ∞ G]
