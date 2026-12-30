@@ -13,7 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
+import TauCeti.Analysis.Normed.Algebra.PowerSeries.Truncation
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
