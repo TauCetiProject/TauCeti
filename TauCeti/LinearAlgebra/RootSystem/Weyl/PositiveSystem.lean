@@ -143,7 +143,8 @@ theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.ro
   have key (i : ι) : f.domRestrict (.span K (range P.root))
       (P.weylGroupRestrictScalars'Equiv K w • (P.restrictScalars' K).root i) =
         f (w • P.root i) := by
-    rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul_root]
+    rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul,
+      restrictScalars_coe_root]
   have key1 (i : ι) : f.domRestrict (.span K (range P.root)) ((P.restrictScalars' K).root i) =
       f (P.root i) := by
     rw [LinearMap.domRestrict_apply, restrictScalars_coe_root]
@@ -167,7 +168,8 @@ theorem existsUnique_weylGroup_forall_pos_iff (f g : Dual K M) (hf : ∀ i, f (P
   obtain ⟨w, rfl⟩ := (P.weylGroupRestrictScalars'Equiv K).surjective w'
   have hw (i : ι) : 0 < g (w • P.root i) ↔ 0 < f (P.root i) := by
     have := hw' i
-    rwa [key1, LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul_root] at this
+    rwa [key1, LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul,
+      restrictScalars_coe_root] at this
   refine ⟨w, hw, fun v hv ↦ ?_⟩
   -- If `v` also does, then `w⁻¹ v` preserves the positive system of `f`.
   refine (inv_mul_eq_one.mp (P.eq_one_of_forall_pos_apply_smul_root f hf fun i hi ↦ ?_)).symm

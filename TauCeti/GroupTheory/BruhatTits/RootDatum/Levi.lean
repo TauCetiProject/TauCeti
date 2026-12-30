@@ -60,7 +60,8 @@ roots, and this can happen for `ς v ≠ v`.
   contains a conjugate of `T U⁺` by an element of `N`.
 * `TauCeti.BruhatTits.RootDatum.map_leviOfVector`, `map_unipotentOfVector`,
   `map_parabolicOfVector`: `σ(M_v) = M_{ς v}`, and the same for `U_v` and `P_v`.
-* `TauCeti.BruhatTits.RootDatum.map_leviOfVector_eq_self_iff`: when `M_v` is `σ`-stable.
+* `TauCeti.BruhatTits.RootDatum.map_leviOfVector_eq_self_iff`, `map_unipotentOfVector_eq_self_iff`,
+  `map_parabolicOfVector_eq_self_iff`: when `M_v`, `U_v` and `P_v` are `σ`-stable.
 
 ## References
 
@@ -530,6 +531,14 @@ theorem unipotentOfVector_eq_unipotentOfVector_iff :
   simp only [le_antisymm_iff (α := Subgroup G), unipotentOfVector_le_unipotentOfVector_iff,
     iff_def, forall_and]
 
+/-- Let `σ` and `ς` be as in `RootDatum.map_unipotentOfVector`. Then `σ(U_v) = U_v` exactly when `v`
+and `ς v` have the same positive roots. -/
+theorem map_unipotentOfVector_eq_self_iff {σ : G →* G} {e : ι ≃ ι} {ς : N → N}
+    (hU : ∀ i, (D.U i).map σ = D.U (e i)) (hς : ∀ i v, P.root' (e i) (ς v) = P.root' i v) :
+    (D.unipotentOfVector v).map σ = D.unipotentOfVector v ↔
+      ∀ i, 0 < P.root' i (ς v) ↔ 0 < P.root' i v := by
+  rw [map_unipotentOfVector hU hς, unipotentOfVector_eq_unipotentOfVector_iff]
+
 /-- `P_v ≤ P_w` exactly when every root that is nonnegative on `v` is nonnegative on `w`. -/
 theorem parabolicOfVector_le_parabolicOfVector_iff :
     D.parabolicOfVector v ≤ D.parabolicOfVector w ↔ ∀ i, 0 ≤ P.root' i v → 0 ≤ P.root' i w :=
@@ -541,6 +550,15 @@ theorem parabolicOfVector_eq_parabolicOfVector_iff :
     D.parabolicOfVector v = D.parabolicOfVector w ↔ ∀ i, 0 ≤ P.root' i v ↔ 0 ≤ P.root' i w := by
   simp only [le_antisymm_iff (α := Subgroup G), parabolicOfVector_le_parabolicOfVector_iff,
     iff_def, forall_and]
+
+/-- Let `σ` and `ς` be as in `RootDatum.map_leviOfVector`. Then `σ(P_v) = P_v` exactly when `v` and
+`ς v` have the same nonnegative roots. -/
+theorem map_parabolicOfVector_eq_self_iff {σ : G →* G} {e : ι ≃ ι} {ς : N → N}
+    (hT : D.T.map σ = D.T) (hU : ∀ i, (D.U i).map σ = D.U (e i))
+    (hς : ∀ i v, P.root' (e i) (ς v) = P.root' i v) :
+    (D.parabolicOfVector v).map σ = D.parabolicOfVector v ↔
+      ∀ i, 0 ≤ P.root' i (ς v) ↔ 0 ≤ P.root' i v := by
+  rw [map_parabolicOfVector hT hU hς, parabolicOfVector_eq_parabolicOfVector_iff]
 
 /-- `M_v = P_v` exactly when every root vanishes on `v`. -/
 theorem leviOfVector_eq_parabolicOfVector_iff :
