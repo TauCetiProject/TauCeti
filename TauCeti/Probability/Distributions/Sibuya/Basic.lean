@@ -27,9 +27,10 @@ it is `α (1 - α) (2 - α) ⋯ (k - 1 - α) / k!`. It is the law of the first s
 trials whose `k`-th trial succeeds with probability `α / k`.
 
 The partial sums of the coefficients of `(1 - z) ^ α` are those of `(1 - z) ^ (α - 1)`, so the upper
-tail is `P(X > n) = Ring.multichoose (1 - α) n`, of order `n ^ (-α)`. For `α < 1` the mean is
-infinite. These laws are the model example of a heavy-tailed law on the integers: masses, tail and
-renewal measure all have closed forms.
+tail is `P(X > n) = Ring.multichoose (1 - α) n`. For `0 < α < 1` it is of order `n ^ (-α)`, so the
+mean is infinite, and these laws are the model example of a heavy-tailed law on the integers:
+masses, tail and renewal measure all have closed forms. For `α = 1` the law is the point mass at
+`1`.
 
 ## Main definitions
 
@@ -67,6 +68,11 @@ variable {α : ℝ}
 of `z ^ k` in `(1 - z) ^ α` at `k ≥ 1`. -/
 def sibuyaWeightReal (α : ℝ) (k : ℕ) : ℝ :=
   if k = 0 then 0 else -Ring.multichoose (-α) k
+
+/-- The Sibuya masses, at every index. -/
+theorem sibuyaWeightReal_def (α : ℝ) (k : ℕ) :
+    sibuyaWeightReal α k = if k = 0 then 0 else -Ring.multichoose (-α) k :=
+  (rfl)
 
 /-- The Sibuya law of parameter `α`, as a measure on `ℕ`. It is a probability measure for
 `0 < α ≤ 1`. For `α` outside `[0, 1]` some of the weights are negative, and these are replaced
@@ -116,35 +122,21 @@ theorem sibuyaWeightReal_nonneg (hα : α ∈ Icc 0 1) (k : ℕ) : 0 ≤ sibuyaW
   · simp
   rw [sibuyaWeightReal_add_one]
   exact mul_nonneg (div_nonneg hα.1 (by positivity))
-    (Real.multichoose_nonneg (sub_nonneg.2 hα.2) k)
+    (Ring.multichoose_nonneg (sub_nonneg.2 hα.2) k)
 
 /-- The partial sums of the Sibuya masses. -/
 theorem sum_range_sibuyaWeightReal (α : ℝ) (n : ℕ) :
     ∑ k ∈ Finset.range (n + 1), sibuyaWeightReal α k = 1 - Ring.multichoose (1 - α) n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih, sibuyaWeightReal_of_ne_zero α n.succ_ne_zero,
-      ← neg_add_eq_sub α 1, _root_.Ring.multichoose_succ_succ]
-    ring
-
-/-- For `0 < α`, the coefficients `Ring.multichoose (1 - α) n` tend to zero. -/
-private theorem tendsto_multichoose_one_sub (hα : 0 < α) :
-    Tendsto (fun n : ℕ ↦ Ring.multichoose (1 - α) n) atTop (𝓝 0) := by
-  have h := (Real.tendsto_multichoose_div_natCast_rpow (1 - α)).mul
-    ((tendsto_rpow_neg_atTop hα).comp tendsto_natCast_atTop_atTop)
-  rw [mul_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [Function.comp_apply, sub_sub_cancel_left,
-    div_mul_cancel₀ _ (Real.rpow_pos_of_pos (Nat.cast_pos.2 hn) _).ne']
+  rw [← neg_add_eq_sub α 1, ← Ring.sum_range_multichoose, Finset.sum_range_succ',
+    Finset.sum_range_succ']
+  simp [sibuyaWeightReal_of_ne_zero]
 
 /-- For `0 < α ≤ 1` the Sibuya masses sum to one. -/
 theorem hasSum_sibuyaWeightReal (hα : α ∈ Ioc 0 1) : HasSum (sibuyaWeightReal α) 1 := by
   rw [hasSum_iff_tendsto_nat_of_nonneg (sibuyaWeightReal_nonneg ⟨hα.1.le, hα.2⟩),
     ← tendsto_add_atTop_iff_nat 1]
   simpa only [sum_range_sibuyaWeightReal, sub_zero] using
-    (tendsto_multichoose_one_sub hα.1).const_sub 1
+    (Real.tendsto_multichoose_atTop_nhds_zero (sub_lt_self 1 hα.1)).const_sub 1
 
 /-- The Sibuya measure is a probability measure for `0 < α ≤ 1`. -/
 theorem isProbabilityMeasure_sibuyaMeasure (hα : α ∈ Ioc 0 1) :
@@ -173,22 +165,22 @@ theorem sibuyaMeasure_one : sibuyaMeasure 1 = Measure.dirac 1 := by
 /-! ### Cumulative masses and tails -/
 
 /-- The cumulative mass of the Sibuya law through `n`. -/
-theorem sibuyaMeasure_real_Iic (hα : α ∈ Ioc 0 1) (n : ℕ) :
+theorem sibuyaMeasure_real_Iic (hα : α ∈ Icc 0 1) (n : ℕ) :
     (sibuyaMeasure α).real (Iic n) = 1 - Ring.multichoose (1 - α) n := by
-  have := isProbabilityMeasure_sibuyaMeasure hα
-  have hIic : (Iic n : Set ℕ) = Finset.range (n + 1) := by
-    ext k
-    simp
-  rw [← sum_range_sibuyaWeightReal, hIic, ← sum_measureReal_singleton]
-  exact Finset.sum_congr rfl fun k _ ↦ sibuyaMeasure_real_singleton ⟨hα.1.le, hα.2⟩ k
+  have hnonneg : ∀ k ∈ Finset.range (n + 1), 0 ≤ sibuyaWeightReal α k :=
+    fun k _ ↦ sibuyaWeightReal_nonneg hα k
+  rw [← sum_range_sibuyaWeightReal, ← Finset.coe_Iic, ← Nat.range_succ_eq_Iic, measureReal_def,
+    ← sum_measure_singleton]
+  simp only [sibuyaMeasure_singleton]
+  rw [← ENNReal.ofReal_sum_of_nonneg hnonneg, ENNReal.toReal_ofReal (Finset.sum_nonneg hnonneg)]
 
 /-- The upper tail of the Sibuya law: `P(X > n)` is the coefficient of `z ^ n` in
 `(1 - z) ^ (α - 1)`. -/
 theorem sibuyaMeasure_real_Ioi (hα : α ∈ Ioc 0 1) (n : ℕ) :
     (sibuyaMeasure α).real (Ioi n) = Ring.multichoose (1 - α) n := by
   have := isProbabilityMeasure_sibuyaMeasure hα
-  rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic, sibuyaMeasure_real_Iic hα,
-    sub_sub_cancel]
+  rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic,
+    sibuyaMeasure_real_Iic ⟨hα.1.le, hα.2⟩, sub_sub_cancel]
 
 /-- For `0 < α < 1`, the upper tail of the Sibuya law is
 `P(X > n) = Γ(n + 1 - α) / (Γ(1 - α) n!)`. -/

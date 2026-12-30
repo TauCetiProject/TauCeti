@@ -151,8 +151,8 @@ private theorem negativeBinomialWeightReal_nonneg (hr : 0 ≤ r) (hp : 0 ≤ p) 
   rcases hp.eq_or_lt with rfl | hp
   · simp [negativeBinomialWeightReal, hr.ne', Real.zero_rpow hr.ne']
   rw [negativeBinomialWeightReal_eq_coeff hr.le k]
-  exact mul_nonneg (mul_nonneg (Real.multichoose_nonneg hr.le k) (Real.rpow_pos_of_pos hp r).le)
-    (pow_nonneg (by linarith) k)
+  exact mul_nonneg (mul_nonneg (TauCeti.Ring.multichoose_nonneg hr.le k)
+    (Real.rpow_pos_of_pos hp r).le) (pow_nonneg (by linarith) k)
 
 /-- The real-valued mass agrees with the `toReal` of the nonnegative mass, including boundaries. -/
 theorem negativeBinomialWeight_toReal (hr : 0 ≤ r) (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ) :

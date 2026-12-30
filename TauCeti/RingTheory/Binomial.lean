@@ -498,6 +498,10 @@ The identity combines them without division, which is the integral step needed i
   and `s`, obtained from `Ring.add_choose_eq` at `-r` and `-s` by upper negation.
 * `TauCeti.Ring.multichoose_natCast`: the multiset coefficients of a natural number are its
   `Nat.multichoose` numbers.
+* `TauCeti.Ring.sum_range_multichoose`: the partial sums of the multiset coefficients of `r` are
+  the multiset coefficients of `r + 1`.
+* `TauCeti.Ring.multichoose_nonneg`: the multiset coefficients of a nonnegative element of a
+  linearly ordered binomial semiring are nonnegative.
 * `TauCeti.ringChooseSpan_neg`: negation leaves the integral span unchanged.
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
@@ -704,6 +708,25 @@ theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPow
     | succ k ihk =>
       rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
         Nat.multichoose_succ_succ, Nat.cast_add]
+
+/-- The partial sums of the multiset coefficients of `r` are the multiset coefficients of `r + 1`:
+`∑_{k ≤ n} (r multichoose k) = (r + 1 multichoose n)`. -/
+theorem sum_range_multichoose {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] (r : R) (n : ℕ) :
+    ∑ k ∈ range (n + 1), _root_.Ring.multichoose r k = _root_.Ring.multichoose (r + 1) n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, _root_.Ring.multichoose_succ_succ, add_comm]
+
+/-- The multiset coefficients of a nonnegative element of a linearly ordered binomial semiring are
+nonnegative. -/
+theorem multichoose_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsStrictOrderedRing R]
+    [BinomialRing R] {r : R} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ _root_.Ring.multichoose r n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← nsmul_nonneg_iff n.succ_ne_zero, Nat.succ_eq_add_one, add_one_nsmul_multichoose_add_one]
+    exact mul_nonneg ih (add_nonneg hr n.cast_nonneg)
 
 /-! ## The coefficients of zero -/
 
