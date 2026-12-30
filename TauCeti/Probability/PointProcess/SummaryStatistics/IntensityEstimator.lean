@@ -10,7 +10,6 @@ public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 public import TauCeti.Probability.RandomMeasure.FactorialMoment
 
 import Mathlib.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
 # The intensity estimator of a point process
@@ -110,21 +109,6 @@ theorem integral_intensityEstimator (hN : AEMeasurable N P) (μ : Measure S)
 end AEMeasurable
 
 namespace TauCeti
-
-/-- The second factorial moment of a Poisson count equals the squared intensity
-of the set. -/
-theorem Probability.IsPoissonRandomMeasure.integral_toReal_mul_sub_one
-    {X : Type*} [MeasurableSpace X] {M : Ω → Measure X} {Λ : Measure X} {A : Set X}
-    (h : Probability.IsPoissonRandomMeasure P M Λ) (hA : MeasurableSet A) (hfin : Λ A < ∞) :
-    ∫ ω, (M ω A).toReal * ((M ω A).toReal - 1) ∂P = (Λ A).toReal ^ 2 := by
-  have := h.isProbabilityMeasure
-  have hX := h.hasLaw_toReal hA hfin
-  have hmem := hX.memLp_map_cast_poissonMeasure 2
-  simp_rw [mul_sub_one, ← sq]
-  rw [integral_sub hmem.integrable_sq (hmem.integrable one_le_two),
-    hX.integral_sq_map_cast_poissonMeasure,
-    Probability.integral_of_hasLaw_map_cast_poissonMeasure hX]
-  simp [ENNReal.coe_toNNReal_eq_toReal]
 
 /-- **Unbiased estimation of `λ²` for a Poisson process.** For a Poisson process with intensity
 `λ μ`, `λ ≥ 0`, and a measurable window with `0 < μ(W) < ∞`, the statistic `N(W)(N(W) - 1)/μ(W)²`
