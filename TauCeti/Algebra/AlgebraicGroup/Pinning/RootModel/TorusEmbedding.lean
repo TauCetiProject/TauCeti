@@ -84,6 +84,7 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
 
 /-- The torus embedding of the model transported along `e : P ≃ Q` sends a homomorphism on the
 weights of `Q` to the point of its composite with the map of weights of `e`. -/
+@[simp]
 theorem map_torusPoints {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
     {Q : RootDatum ι' X' Y'} (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c)
     (t : Multiplicative X' →* Rˣ) :

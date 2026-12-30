@@ -74,8 +74,7 @@ theorem pointsMulEquiv_comp_typeAGraphCoordinateIso (A : Type v) [CommRing A] [A
     pointsMulEquiv (r + 1) (toConv (f.ofConv.comp ((typeAGraphCoordinateIso R r).hom.hom :
         coordinateHopfAlgebra R (r + 1) →ₐ[R] coordinateHopfAlgebra R (r + 1)))) =
       typeAGraphAutomorphism r A (pointsMulEquiv (r + 1) f) := by
-  rw [typeAGraphCoordinateIso, Iso.trans_hom, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
-    ← AlgHom.comp_assoc, ← ofConv_toConv (f.ofConv.comp _),
+  rw [typeAGraphCoordinateIso, Iso.trans_hom, toConv_comp_comp_hom,
     pointsMulEquiv_toConv_comp_conjCoordinateIso,
     pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, typeAGraphAutomorphism_apply]
   simp only [Matrix.GeneralLinearGroup.map, RingHom.toMonoidHom_eq_coe, map_typeAGraphConjugator]
@@ -89,8 +88,7 @@ theorem typeAGraphCoordinateIso_hom_comp_self :
       𝟙 (coordinateHopfAlgebra R (r + 1)) := by
   refine CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv (R := R) (A := A) (r + 1))
     (fun A ↦ (pointsMulEquiv (r + 1)).injective) fun A x ↦ ?_
-  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ← AlgHom.comp_assoc,
-    ← ofConv_toConv (x.ofConv.comp _), pointsMulEquiv_comp_typeAGraphCoordinateIso,
+  rw [toConv_comp_comp_hom, pointsMulEquiv_comp_typeAGraphCoordinateIso,
     pointsMulEquiv_comp_typeAGraphCoordinateIso, typeAGraphAutomorphism_typeAGraphAutomorphism,
     CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_toAlgHom, AlgHom.comp_id, toConv_ofConv]
 
@@ -118,8 +116,7 @@ private theorem typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap_of_tr
       BialgHom.mapDomain_apply]
   have hx := pointsMulEquiv_comp_typeAGraphCoordinateIso R r A
     (toConv (x.ofConv.comp (rootSubgroupCoordinateMap (R := R) hij).hom.toAlgHom))
-  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ← AlgHom.comp_assoc,
-    ← ofConv_toConv (x.ofConv.comp _), hx, hroot, hroot, h]
+  rw [toConv_comp_comp_hom, hx, hroot, hroot, h]
 
 /-- The graph automorphism exchanges the root subgroups of the positive simple roots `i` and
 `i.rev` without changing their parameters. -/
