@@ -15,7 +15,9 @@ import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 import TauCeti.MeasureTheory.Measure.Hausdorff.RandomImage
 import TauCeti.MeasureTheory.Measure.RieszCapacity.Interval
 import TauCeti.Probability.BrownianMotion.Regularity
+import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 import TauCeti.Probability.BrownianMotion.Version
+import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Topology.Instances.NNReal
 
@@ -141,7 +143,7 @@ theorem IsPreBrownianReal.exists_lintegral_energy_map_graph_le (hB : IsPreBrowni
 pre-Brownian motion that is jointly measurable in time and chance, and let `μ` be an s-finite
 measure on the times for which almost all pairs of times are at distance at most `V`. The image of
 `μ` on the random graph has expected `α`-energy at least a nonzero constant multiple of
-`energy (α - 1 / 2) μ`. The constant depends only on `V`. -/
+`energy (α - 1 / 2) μ`. The constant does not depend on `α` or `μ`. -/
 theorem IsPreBrownianReal.exists_mul_energy_le_lintegral_energy_map_graph
     (hB : IsPreBrownianReal B P) (hBm : Measurable (Function.uncurry B)) (V : ℝ≥0) :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ (α : ℝ) (μ : Measure ℝ≥0) [SFinite μ],
@@ -191,31 +193,21 @@ private theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le_of_no
   obtain ⟨q, rfl⟩ : ∃ q, α = -q := ⟨-α, (neg_neg α).symm⟩
   have hq : 0 ≤ q := neg_nonpos.1 hα
   rw [neg_neg]
-  refine ⟨V ^ q + ENNReal.ofReal ((2 * V) ^ (q / 2) * Real.Gamma ((q + 1) / 2) / √Real.pi),
-    by finiteness, fun s t hst ↦ ?_⟩
-  rw [hB.lintegral_edist_graph_rpow]
-  set v := nnDist (s : ℝ) t
-  have hv : v ≤ V := (NNReal.isometry_coe.nnDist_eq s t).trans_le hst
-  have hint : Integrable (fun x : ℝ ↦ |x| ^ q) (gaussianReal 0 v) := by
-    simpa [ENNReal.toReal_ofReal hq] using
-      (memLp_id_gaussianReal' (μ := 0) (v := v) (ENNReal.ofReal q) (by simp)).integrable_norm_rpow'
-  have hmoment : ∫⁻ x, ‖x‖ₑ ^ q ∂gaussianReal 0 v =
-      ENNReal.ofReal ((2 * v) ^ (q / 2) * Real.Gamma ((q + 1) / 2) / √Real.pi) := by
-    rw [← TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 v (by linarith)]
-    simp_rw [sub_zero]
-    rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
-    simp_rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hq]
-  calc ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ q ∂gaussianReal 0 v
-      ≤ ∫⁻ x, ((v : ℝ≥0∞) ^ q + ‖x‖ₑ ^ q) ∂gaussianReal 0 v := by
-        refine lintegral_mono fun x ↦ ?_
-        rw [ENNReal.max_rpow hq]
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have hM : ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian ℝ ≠ ∞ :=
+    ((TauCeti.Probability.lintegral_enorm_rpow_stdGaussian_lt_top_iff ℝ Module.finrank_pos q).2
+      (by rw [Module.finrank_self, Nat.cast_one]; linarith)).ne
+  refine ⟨V ^ q + V ^ (q / 2) * ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian ℝ, by finiteness, fun s t hst ↦ ?_⟩
+  have hV : edist s t ≤ V := by rw [eDist_nnDist]; exact_mod_cast hst
+  calc ∫⁻ ω, edist ((s : ℝ), B s ω) ((t : ℝ), B t ω) ^ q ∂P
+      ≤ ∫⁻ ω, (edist s t ^ q + edist (B s ω) (B t ω) ^ q) ∂P := by
+        refine lintegral_mono fun ω ↦ ?_
+        rw [Prod.edist_eq, ENNReal.max_rpow hq, NNReal.isometry_coe.edist_eq]
         exact max_le le_self_add le_add_self
-    _ = (v : ℝ≥0∞) ^ q +
-          ENNReal.ofReal ((2 * v) ^ (q / 2) * Real.Gamma ((q + 1) / 2) / √Real.pi) := by
-        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one, hmoment]
-    _ ≤ _ := by
-        have := (Real.Gamma_pos_of_pos (by linarith : 0 < (q + 1) / 2)).le
-        gcongr
+    _ = edist s t ^ q + edist s t ^ (q / 2) * ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian ℝ := by
+        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+          (TauCeti.Probability.isPreBrownian_real_iff.2 hB).lintegral_edist_rpow t s q]
+    _ ≤ _ := by gcongr
 
 /-- For `α < 3 / 2`, the image of Lebesgue measure on a bounded time interval `[a, b]` on the graph
 of a jointly measurable pre-Brownian motion has finite expected `α`-energy. -/
