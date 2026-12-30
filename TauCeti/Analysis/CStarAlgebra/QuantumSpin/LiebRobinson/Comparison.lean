@@ -53,10 +53,6 @@ section Comparison
 
 variable {L S : Type*} [PseudoMetricSpace L] [DecidableEq L] [Fintype S] [DecidableEq S]
 
-private theorem uIcc_subset_uIcc_of_mem {s t r : ℝ} (hr : r ∈ Set.uIcc s t) :
-    Set.uIcc r t ⊆ Set.uIcc s t :=
-  Set.uIcc_subset_uIcc hr Set.right_mem_uIcc
-
 private theorem norm_comm_timeEvolution_sub_le {Ψ : ℝ → Interaction ℂ L S} {Λ A Z : Finset L}
     (hΨterm : ∀ W ∈ Λ.powerset, Continuous fun r => Ψ r W)
     (hA : A ⊆ Λ) (hZ : Z ⊆ Λ) (O_A : Matrix (A → S) (A → S) ℂ) (Δ : Matrix (Z → S) (Z → S) ℂ)
@@ -107,8 +103,6 @@ theorem norm_timeEvolution_sub_timeEvolution_le {Φ Ψ : ℝ → Interaction ℂ
       2 * ‖O_A‖ * Real.exp (2 * a * |t - s|) *
         |∫ r in s..t, ∑ Z ∈ Λ.powerset,
           ‖Φ r Z - Ψ r Z‖ * ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L))| := by
-  have hΨ := continuous_localHamiltonian hΨterm
-  have hτc := continuous_timeEvolution_left hΨ t (inclusion hA O_A)
   let f (r : ℝ) := ∑ Z ∈ Λ.powerset.attach,
     ‖timeEvolution Ψ Λ r t (inclusion hA O_A) *
         inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) -
@@ -116,42 +110,28 @@ theorem norm_timeEvolution_sub_timeEvolution_le {Φ Ψ : ℝ → Interaction ℂ
         timeEvolution Ψ Λ r t (inclusion hA O_A)‖
   let g (r : ℝ) := ∑ Z ∈ Λ.powerset,
     ‖Φ r Z - Ψ r Z‖ * ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L))
-  have hf_cont : Continuous f := continuous_finsetSum _ fun Z _ => continuous_norm.comp <| by
-    have hΔ := (continuous_inclusion (Finset.mem_powerset.1 Z.property)).comp
-      ((hΦterm Z.val Z.property).sub (hΨterm Z.val Z.property))
-    exact (hτc.mul hΔ).sub (hΔ.mul hτc)
   have hg_cont : Continuous g := continuous_finsetSum _ fun Z hZ =>
     ((hΦterm Z hZ).sub (hΨterm Z hZ)).norm.mul continuous_const
   have h0 := norm_timeEvolution_sub_timeEvolution_le_integral hΦterm hΨterm s t (inclusion hA O_A)
   refine h0.trans ?_
-  have hg_nn (r : ℝ) : 0 ≤ g r := Finset.sum_nonneg fun _ _ =>
-    mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)
   have hfg (r : ℝ) (hr : r ∈ Set.uIcc s t) :
       f r ≤ 2 * ‖O_A‖ * Real.exp (2 * a * |t - s|) * g r :=
     (Finset.sum_le_sum fun Z _ => norm_comm_timeEvolution_sub_le (s := s) hΨterm hA
       (Finset.mem_powerset.1 Z.property) O_A (Φ r Z.val - Ψ r Z.val) hμ
-      (fun u hu => ha u (uIcc_subset_uIcc_of_mem hr hu))
+      (fun u hu => ha u (Set.uIcc_subset_uIcc_right hr hu))
       (by simpa [abs_sub_comm s t] using Set.abs_sub_right_of_mem_uIcc hr)).trans_eq <| by
         rw [← Finset.mul_sum]
         exact congrArg (2 * ‖O_A‖ * Real.exp (2 * a * |t - s|) * ·)
           (Finset.sum_attach Λ.powerset fun Z =>
             ‖Φ r Z - Ψ r Z‖ * ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L)))
-  rcases le_total s t with hst | hts
-  · rw [abs_of_nonneg (intervalIntegral.integral_nonneg hst fun r _ =>
-          Finset.sum_nonneg fun _ _ => norm_nonneg _),
-        abs_of_nonneg (intervalIntegral.integral_nonneg hst fun r _ => hg_nn r),
-        ← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_mono_on hst (hf_cont.intervalIntegrable _ _)
-      ((hg_cont.const_mul _).intervalIntegrable _ _) fun r hr =>
-        hfg r (by rwa [Set.uIcc_of_le hst])
-  · rw [intervalIntegral.integral_symm t s, intervalIntegral.integral_symm t s, abs_neg, abs_neg,
-        abs_of_nonneg (intervalIntegral.integral_nonneg hts fun r _ =>
-          Finset.sum_nonneg fun _ _ => norm_nonneg _),
-        abs_of_nonneg (intervalIntegral.integral_nonneg hts fun r _ => hg_nn r),
-        ← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_mono_on hts (hf_cont.intervalIntegrable _ _)
-      ((hg_cont.const_mul _).intervalIntegrable _ _) fun r hr =>
-        hfg r (by rwa [Set.uIcc_of_ge hts])
+  rw [← Real.norm_eq_abs]
+  refine (intervalIntegral.norm_integral_le_abs_of_norm_le
+    (g := fun r => 2 * ‖O_A‖ * Real.exp (2 * a * |t - s|) * g r)
+    ((MeasureTheory.ae_restrict_mem measurableSet_uIoc).mono fun r hr => by
+      rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ => norm_nonneg _)]
+      exact hfg r (Set.uIoc_subset_uIcc hr))
+    ((hg_cont.const_mul _).intervalIntegrable s t)).trans_eq ?_
+  rw [intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg (by positivity)]
 
 /-- **Comparison of two time-independent finite-volume evolutions.** If `Ψ` has weighted norm
 `N_μ(Ψ) ≤ a` on `Λ` (`μ ≥ 0`), then for any observable `O_A` supported in `A ⊆ Λ`,
@@ -167,7 +147,7 @@ theorem norm_localDynamics_sub_localDynamics_le (Φ Ψ : Interaction ℂ L S) {�
   have h := norm_timeEvolution_sub_timeEvolution_le (Φ := fun _ => Φ) (Ψ := fun _ => Ψ)
     (fun _ _ => continuous_const) (fun _ _ => continuous_const) hA O_A hμ
     (s := 0) (t := t) (fun _ _ => ha)
-  rw [timeEvolution_zero_const, timeEvolution_zero_const, sub_zero,
+  rw [timeEvolution_const, timeEvolution_const, sub_zero,
     intervalIntegral.integral_const, sub_zero, smul_eq_mul, abs_mul,
     abs_of_nonneg (Finset.sum_nonneg fun _ _ =>
       mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le))] at h
@@ -319,7 +299,7 @@ theorem norm_timeEvolution_inclusion_sub_inclusion_timeEvolution_le
     rw [Real.norm_of_nonneg hnn]
     have hrmem := Set.uIoc_subset_uIcc hr
     exact sum_comm_boundary_point_le hΦterm hA h₁₂ O_A hμ
-      (fun u hu => ha u (uIcc_subset_uIcc_of_mem hrmem hu)) hdist
+      (fun u hu => ha u (Set.uIcc_subset_uIcc_right hrmem hu)) hdist
       (by simpa [abs_sub_comm] using Set.abs_sub_right_of_mem_uIcc hrmem)).trans_eq (by ring))
 
 /-- **Finite-volume restriction estimate.** For `A ⊆ Λ₁ ⊆ Λ₂` and `Φ.weightedNorm Λ₂ μ ≤ a` with
@@ -334,7 +314,7 @@ theorem norm_localDynamics_inclusion_sub_inclusion_localDynamics_le
     ‖Φ.localDynamics Λ₂ (Multiplicative.ofAdd t) (inclusion (hA.trans h₁₂) O_A) -
       inclusion h₁₂ (Φ.localDynamics Λ₁ (Multiplicative.ofAdd t) (inclusion hA O_A))‖ ≤
       2 * A.card * Λ₁.card * a * ‖O_A‖ * |t| * Real.exp (-μ * d + 2 * a * |t|) := by
-  simpa [timeEvolution_zero_const] using
+  simpa using
     norm_timeEvolution_inclusion_sub_inclusion_timeEvolution_le (Φ := fun _ => Φ)
       (fun _ _ => continuous_const) hA h₁₂ O_A hμ (s := 0) (t := t) (fun _ _ => ha) hdist
 

@@ -132,87 +132,40 @@ variable {k : Type*}
 instance [AddCommMonoid R] [StarAddMonoid R] : Zero (Interaction R L S) :=
   ⟨⟨fun _ => 0, fun _ => isHermitian_zero, rfl⟩⟩
 
-@[simp]
-theorem zero_apply [AddCommMonoid R] [StarAddMonoid R] (X : Finset L) :
-    (0 : Interaction R L S) X = 0 :=
-  (rfl)
+instance [AddCommMonoid R] [StarAddMonoid R] : IsZeroApply (Interaction R L S) where
 
 instance [AddCommMonoid R] [StarAddMonoid R] : Add (Interaction R L S) :=
   ⟨fun Φ Ψ => ⟨fun X => Φ X + Ψ X, fun X => (Φ.isHermitian X).add (Ψ.isHermitian X), by simp⟩⟩
 
-@[simp]
-theorem add_apply [AddCommMonoid R] [StarAddMonoid R] (Φ Ψ : Interaction R L S) (X : Finset L) :
-    (Φ + Ψ) X = Φ X + Ψ X :=
-  (rfl)
+instance [AddCommMonoid R] [StarAddMonoid R] : IsAddApply (Interaction R L S) where
 
 instance [AddCommGroup R] [StarAddMonoid R] : Neg (Interaction R L S) :=
   ⟨fun Φ => ⟨fun X => -Φ X, fun X => (Φ.isHermitian X).neg, by simp⟩⟩
 
-@[simp]
-theorem neg_apply [AddCommGroup R] [StarAddMonoid R] (Φ : Interaction R L S) (X : Finset L) :
-    (-Φ) X = -Φ X :=
-  (rfl)
+instance [AddCommGroup R] [StarAddMonoid R] : IsNegApply (Interaction R L S) where
 
 instance [AddCommGroup R] [StarAddMonoid R] : Sub (Interaction R L S) :=
   ⟨fun Φ Ψ => ⟨fun X => Φ X - Ψ X, fun X => (Φ.isHermitian X).sub (Ψ.isHermitian X), by simp⟩⟩
 
-@[simp]
-theorem sub_apply [AddCommGroup R] [StarAddMonoid R] (Φ Ψ : Interaction R L S) (X : Finset L) :
-    (Φ - Ψ) X = Φ X - Ψ X :=
-  (rfl)
+instance [AddCommGroup R] [StarAddMonoid R] : IsSubApply (Interaction R L S) where
 
 instance [Zero R] [Star R] [Star k] [TrivialStar k] [SMulZeroClass k R] [StarModule k R] :
     SMul k (Interaction R L S) :=
   ⟨fun c Φ => ⟨fun X => c • Φ X, fun X => (Φ.isHermitian X).smul (IsSelfAdjoint.all c), by
     ext σ τ; simp⟩⟩
 
-@[simp]
-theorem smul_apply [Zero R] [Star R] [Star k] [TrivialStar k] [SMulZeroClass k R] [StarModule k R]
-    (c : k) (Φ : Interaction R L S) (X : Finset L) :
-    (c • Φ) X = c • Φ X :=
-  (rfl)
+instance [Zero R] [Star R] [Star k] [TrivialStar k] [SMulZeroClass k R] [StarModule k R] :
+    IsSMulApply k (Interaction R L S) where
 
-instance [AddCommMonoid R] [StarAddMonoid R] : AddCommMonoid (Interaction R L S) where
-  add_assoc Φ Ψ Θ := by ext X; exact add_assoc _ _ _
-  zero_add Φ := by ext X; exact zero_add _
-  add_zero Φ := by ext X; exact add_zero _
-  add_comm Φ Ψ := by ext X; exact add_comm _ _
-  nsmul n Φ :=
-    ⟨fun X => n • Φ X, fun X => by
-      rw [isHermitian_iff_isSelfAdjoint, IsSelfAdjoint, star_nsmul,
-        (Φ.isHermitian X).isSelfAdjoint.star_eq], by simp⟩
-  nsmul_zero Φ := by ext X; exact zero_nsmul _
-  nsmul_succ n Φ := by ext X; exact succ_nsmul _ _
+instance [AddCommMonoid R] [StarAddMonoid R] : AddCommMonoid (Interaction R L S) :=
+  fast_instance% FunLike.addCommMonoid
 
-/-- Pointwise evaluation of a finite sum of interactions. -/
-@[simp]
-theorem sum_apply {ι : Type*} [AddCommMonoid R] [StarAddMonoid R]
-    (s : Finset ι) (Φ : ι → Interaction R L S) (X : Finset L) :
-    (∑ i ∈ s, Φ i) X = ∑ i ∈ s, Φ i X := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
-
-instance [AddCommGroup R] [StarAddMonoid R] : AddCommGroup (Interaction R L S) where
-  neg_add_cancel Φ := by ext X; exact neg_add_cancel _
-  sub_eq_add_neg Φ Ψ := by ext X; exact sub_eq_add_neg _ _
-  zsmul z Φ :=
-    ⟨fun X => z • Φ X, fun X => by
-      rw [isHermitian_iff_isSelfAdjoint, IsSelfAdjoint, star_zsmul,
-        (Φ.isHermitian X).isSelfAdjoint.star_eq], by simp⟩
-  zsmul_zero' Φ := by ext X; exact zero_zsmul _
-  zsmul_succ' n Φ := by ext X; exact SubNegMonoid.zsmul_succ' n _
-  zsmul_neg' n Φ := by ext X; exact SubNegMonoid.zsmul_neg' n _
+instance [AddCommGroup R] [StarAddMonoid R] : AddCommGroup (Interaction R L S) :=
+  fast_instance% FunLike.addCommGroup
 
 instance [Semiring k] [Star k] [TrivialStar k] [AddCommMonoid R] [StarAddMonoid R]
-    [Module k R] [StarModule k R] : Module k (Interaction R L S) where
-  one_smul Φ := by ext X; exact one_smul _ _
-  mul_smul a b Φ := by ext X; exact mul_smul _ _ _
-  smul_zero a := by ext X; exact smul_zero _
-  smul_add a Φ Ψ := by ext X; exact smul_add _ _ _
-  add_smul a b Φ := by ext X; exact add_smul _ _ _
-  zero_smul Φ := by ext X; exact zero_smul _ _
+    [Module k R] [StarModule k R] : Module k (Interaction R L S) :=
+  fast_instance% FunLike.module
 
 /-- The **restriction** of an interaction `Φ` to a region `Λ₀`: it keeps terms supported in
 subregions of `Λ₀` and sets all other terms to `0`. -/

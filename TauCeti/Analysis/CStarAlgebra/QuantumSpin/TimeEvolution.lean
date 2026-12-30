@@ -121,9 +121,8 @@ theorem hasDerivAt_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S} {�
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
     HasDerivAt (fun r => timeEvolutionPropagator Φ Λ s r)
       (((-Complex.I) • (Φ t).localHamiltonian Λ) * timeEvolutionPropagator Φ Λ s t) t := by
-  have hd := (hasDerivAt_hamiltonianPropagator (hΦ.comp (continuous_const_add s)) 1 (t - s)).scomp t
-    ((hasDerivAt_id t).sub_const s)
-  simpa [timeEvolutionPropagator_def, add_sub_cancel, smul_mul_assoc] using! hd
+  simpa [timeEvolutionPropagator_def, smul_mul_assoc] using
+    hasDerivAt_hamiltonianPropagator_comp_const_add_sub hΦ 1 s t
 
 /-- For a continuous local Hamiltonian path, the adjoint propagator solves
 `∂_t U(s, t)ᴴ = U(s, t)ᴴ (i H_{Φ(t)}(Λ))`. -/
@@ -131,17 +130,15 @@ theorem hasDerivAt_conjTranspose_timeEvolutionPropagator {Φ : ℝ → Interacti
     {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
     HasDerivAt (fun r => (timeEvolutionPropagator Φ Λ s r)ᴴ)
       ((timeEvolutionPropagator Φ Λ s t)ᴴ * (Complex.I • (Φ t).localHamiltonian Λ)) t := by
-  have hd := (hasDerivAt_star_hamiltonianPropagator (hΦ.comp (continuous_const_add s))
-    (fun r => ((Φ (s + r)).isHermitian_localHamiltonian Λ).isSelfAdjoint) 1 (t - s)).scomp t
-    ((hasDerivAt_id t).sub_const s)
-  simpa [timeEvolutionPropagator_def, star_eq_conjTranspose, add_sub_cancel] using! hd
+  simpa [timeEvolutionPropagator_def, star_eq_conjTranspose] using
+    hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hΦ
+      (fun u => ((Φ u).isHermitian_localHamiltonian Λ).isSelfAdjoint) 1 s t
 
 /-- For a continuous local Hamiltonian path, the propagator `t ↦ U(s, t)` is continuous. -/
 theorem continuous_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s : ℝ) :
     Continuous fun t => timeEvolutionPropagator Φ Λ s t :=
-  (continuous_hamiltonianPropagator (hΦ.comp (continuous_const_add s)) 1).comp
-    (continuous_id.sub continuous_const)
+  continuous_hamiltonianPropagator_comp_const_add_sub hΦ 1 s
 
 /-- **ODE uniqueness for the propagator.** Any solution `f` of
 `f' r = -i H_{Φ(r)}(Λ) f(r)` satisfies `f t = U(s, t) * f s`. -/
@@ -159,15 +156,8 @@ theorem eq_timeEvolutionPropagator_mul {Φ : ℝ → Interaction ℂ L S} {Λ : 
 theorem timeEvolutionPropagator_mul_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S}
     {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ) :
     timeEvolutionPropagator Φ Λ r t * timeEvolutionPropagator Φ Λ s r =
-      timeEvolutionPropagator Φ Λ s t := by
-  have h := hamiltonianPropagator_add (hΦ.comp (continuous_const_add s)) 1 (r - s) (t - r)
-  dsimp only [Function.comp_def] at h
-  have h1 : (r - s) + (t - r) = t - s := by ring
-  have h2 : (fun u => (Φ (s + ((r - s) + u))).localHamiltonian Λ) =
-      fun u => (Φ (r + u)).localHamiltonian Λ := by
-    ext u; congr 2; ring
-  rw [h1, h2] at h
-  exact h.symm
+      timeEvolutionPropagator Φ Λ s t :=
+  hamiltonianPropagator_comp_const_add_mul hΦ 1 s r t
 
 /-- For a constant interaction `Φ`, the propagator is `exp(-i(t - s) H_Φ(Λ))`. -/
 @[simp]
@@ -212,12 +202,6 @@ theorem timeEvolution_const (Φ : Interaction ℂ L S) (Λ : Finset L) (s t : �
     timeEvolution (fun _ => Φ) Λ s t X = Φ.localDynamics Λ (Multiplicative.ofAdd (t - s)) X := by
   rw [timeEvolution, localDynamics_apply, toAdd_ofAdd]
   exact heisenbergEvolution_const ((Φ.isHermitian_localHamiltonian Λ).isSelfAdjoint) s t X
-
-/-- Specialization of `timeEvolution_const` to initial time `s = 0`. -/
-theorem timeEvolution_zero_const (Φ : Interaction ℂ L S) (Λ : Finset L) (t : ℝ)
-    (X : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution (fun _ => Φ) Λ 0 t X = Φ.localDynamics Λ (Multiplicative.ofAdd t) X := by
-  simp
 
 /-- Shifting time by `s` reduces `τ_{s,t}` to the evolution of `r ↦ Φ (s + r)` from `0` to
 `t - s`. -/

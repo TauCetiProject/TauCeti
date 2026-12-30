@@ -763,7 +763,7 @@ theorem norm_commutator_localDynamics_le_sum (Φ : Interaction ℂ L S) {Λ A B 
       inclusion hB O_B * Φ.localDynamics Λ (Multiplicative.ofAdd t) (inclusion hA O_A)‖ ≤
       2 * ‖O_A‖ * ‖O_B‖ * (∑ x ∈ A, Real.exp (-μ * Metric.infDist x (B : Set L))) *
         (Real.exp (2 * a * |t|) - 1) := by
-  simpa [timeEvolution_zero_const] using
+  simpa using
     norm_commutator_timeEvolution_le_sum (Φ := fun _ => Φ) (fun _ _ => continuous_const)
       hA hB hd O_A O_B hμ (s := 0) (t := t) (fun _ _ => ha)
 
@@ -777,7 +777,7 @@ theorem norm_commutator_localDynamics_le_exp_sub_one (Φ : Interaction ℂ L S) 
     ‖Φ.localDynamics Λ (Multiplicative.ofAdd t) (inclusion hA O_A) * inclusion hB O_B -
       inclusion hB O_B * Φ.localDynamics Λ (Multiplicative.ofAdd t) (inclusion hA O_A)‖ ≤
       2 * A.card * ‖O_A‖ * ‖O_B‖ * Real.exp (-μ * d) * (Real.exp (2 * a * |t|) - 1) := by
-  simpa [timeEvolution_zero_const] using
+  simpa using
     norm_commutator_timeEvolution_le_exp_sub_one (Φ := fun _ => Φ) (fun _ _ => continuous_const)
       hA hB hd O_A O_B hμ (s := 0) (t := t) (fun _ _ => ha) hdist
 
@@ -792,7 +792,7 @@ theorem norm_commutator_localDynamics_le (Φ : Interaction ℂ L S) {Λ A B : Fi
     ‖Φ.localDynamics Λ (Multiplicative.ofAdd t) (inclusion hA O_A) * inclusion hB O_B -
       inclusion hB O_B * Φ.localDynamics Λ (Multiplicative.ofAdd t) (inclusion hA O_A)‖ ≤
       2 * A.card * ‖O_A‖ * ‖O_B‖ * Real.exp (-μ * (d - (2 * a / μ) * |t|)) := by
-  simpa [timeEvolution_zero_const] using
+  simpa using
     norm_commutator_timeEvolution_le (Φ := fun _ => Φ) (fun _ _ => continuous_const)
       hA hB hd O_A O_B hμ (s := 0) (t := t) (fun _ _ => ha) hdist
 
@@ -834,7 +834,7 @@ theorem norm_localDynamics_sub_inclusion_expectation_le (Φ : Interaction ℂ L 
       inclusion hC (expectation hC
         (Φ.localDynamics Λ (Multiplicative.ofAdd t) (inclusion (hAC.trans hC) O_A)))‖ ≤
       2 * A.card * ‖O_A‖ * Real.exp (-μ * d) * (Real.exp (2 * a * |t|) - 1) := by
-  simpa [timeEvolution_zero_const] using
+  simpa using
     norm_timeEvolution_sub_inclusion_expectation_le (Φ := fun _ => Φ) (fun _ _ => continuous_const)
       hAC hC O_A hμ (s := 0) (t := t) (fun _ _ => ha) hdist
 

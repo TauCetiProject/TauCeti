@@ -93,24 +93,12 @@ theorem heisenbergEvolution_shift (H : ℝ → B) (s t : ℝ) (x : B) :
 
 variable [CompleteSpace B] {H H₁ H₂ : ℝ → B}
 
-omit [StarRing B] in
-private theorem propagator_mul_propagator (hH : Continuous H) (s r t : ℝ) :
-    hamiltonianPropagator (fun u => H (r + u)) 1 (t - r) *
-        hamiltonianPropagator (fun u => H (s + u)) 1 (r - s) =
-      hamiltonianPropagator (fun u => H (s + u)) 1 (t - s) := by
-  have h := hamiltonianPropagator_add (hH.comp (continuous_const_add s)) 1 (r - s) (t - r)
-  dsimp only [Function.comp_def] at h
-  have h1 : (r - s) + (t - r) = t - s := by ring
-  have h2 : (fun u => H (s + ((r - s) + u))) = fun u => H (r + u) := by
-    ext u; congr 1; ring
-  rw [h1, h2] at h
-  exact h.symm
-
 /-- **Cocycle law for the Heisenberg evolution:** for a continuous family `H`,
 `τ_{s,r}(τ_{r,t}(x)) = τ_{s,t}(x)`. -/
 theorem heisenbergEvolution_heisenbergEvolution (hH : Continuous H) (s r t : ℝ) (x : B) :
     heisenbergEvolution H s r (heisenbergEvolution H r t x) = heisenbergEvolution H s t x := by
-  simp only [heisenbergEvolution_apply, ← propagator_mul_propagator hH s r t, star_mul, mul_assoc]
+  simp only [heisenbergEvolution_apply, ← hamiltonianPropagator_comp_const_add_mul hH 1 s r t,
+    star_mul, mul_assoc]
 
 /-- Running the Heisenberg evolution of `r ↦ -H (-r)` from `0` to `-t` equals running that of
 `H` from `0` to `t`. -/
@@ -124,9 +112,7 @@ observable path in its second time argument. -/
 theorem continuous_heisenbergEvolution [ContinuousStar B] (hH : Continuous H) (s : ℝ)
     {x : ℝ → B} (hx : Continuous x) :
     Continuous fun t => heisenbergEvolution H s t (x t) := by
-  have hUc : Continuous fun t => hamiltonianPropagator (fun r => H (s + r)) 1 (t - s) :=
-    (continuous_hamiltonianPropagator (hH.comp (continuous_const_add s)) 1).comp
-      (continuous_id.sub continuous_const)
+  have hUc := continuous_hamiltonianPropagator_comp_const_add_sub hH 1 s
   simp_rw [heisenbergEvolution_apply]
   exact (hUc.star.mul hx).mul hUc
 
@@ -190,9 +176,7 @@ theorem hamiltonianPropagator_conj_heisenbergEvolution (hH : Continuous H)
 in its first time argument. -/
 theorem continuous_heisenbergEvolution_left (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
     (t : ℝ) (x : B) : Continuous fun r => heisenbergEvolution H r t x := by
-  have hUc : Continuous fun r => hamiltonianPropagator (fun u => H (0 + u)) 1 (r - 0) :=
-    (continuous_hamiltonianPropagator (hH.comp (continuous_const_add 0)) 1).comp
-      (continuous_id.sub continuous_const)
+  have hUc := continuous_hamiltonianPropagator_comp_const_add_sub hH 1 0
   have heq : (fun r => heisenbergEvolution H r t x) =
       fun r => hamiltonianPropagator (fun u => H (0 + u)) 1 (r - 0) *
         heisenbergEvolution H 0 t x *
@@ -214,18 +198,12 @@ theorem hasDerivAt_heisenbergEvolution (hH : Continuous H) (hsa : ∀ r, IsSelfA
     (s t : ℝ) (x : B) :
     HasDerivAt (fun r => heisenbergEvolution H s r x)
       (I • heisenbergEvolution H s t (H t * x - x * H t)) t := by
-  have hHs : Continuous fun r => H (s + r) := hH.comp (continuous_const_add s)
-  have hsas : ∀ r, IsSelfAdjoint (H (s + r)) := fun r => hsa (s + r)
   have hd : HasDerivAt (fun r => hamiltonianPropagator (fun u => H (s + u)) 1 (r - s))
       ((-I) • (H t * hamiltonianPropagator (fun u => H (s + u)) 1 (t - s))) t := by
-    have h := (hasDerivAt_hamiltonianPropagator hHs 1 (t - s)).scomp t
-      ((hasDerivAt_id t).sub_const s)
-    simpa [add_sub_cancel] using! h
+    simpa using hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH 1 s t
   have hds : HasDerivAt (fun r => star (hamiltonianPropagator (fun u => H (s + u)) 1 (r - s)))
       (star (hamiltonianPropagator (fun u => H (s + u)) 1 (t - s)) * (I • H t)) t := by
-    have h := (hasDerivAt_star_hamiltonianPropagator hHs hsas 1 (t - s)).scomp t
-      ((hasDerivAt_id t).sub_const s)
-    simpa [add_sub_cancel] using! h
+    simpa using hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH hsa 1 s t
   refine ((hds.mul_const x).mul hd).congr_deriv ?_
   simpa [heisenbergEvolution_apply] using! heisenbergEvolution_deriv_alg
     (hamiltonianPropagator (fun u => H (s + u)) 1 (t - s))
@@ -259,24 +237,16 @@ private theorem hasDerivAt_duhamel_aux (hH₁ : Continuous H₁) (hH₂ : Contin
   have hconj := hamiltonianPropagator_conj_heisenbergEvolution hH₂ hsa₂ s r t x
   have hd₁ : HasDerivAt (fun u => hamiltonianPropagator (fun v => H₁ (s + v)) 1 (u - s))
       ((-I) • (H₁ r * hamiltonianPropagator (fun v => H₁ (s + v)) 1 (r - s))) r := by
-    simpa [add_sub_cancel] using!
-      (hasDerivAt_hamiltonianPropagator (hH₁.comp (continuous_const_add s)) 1 (r - s)).scomp r
-        ((hasDerivAt_id r).sub_const s)
+    simpa using hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH₁ 1 s r
   have hds₁ : HasDerivAt (fun u => star (hamiltonianPropagator (fun v => H₁ (s + v)) 1 (u - s)))
       (star (hamiltonianPropagator (fun v => H₁ (s + v)) 1 (r - s)) * (I • H₁ r)) r := by
-    simpa [add_sub_cancel] using!
-      (hasDerivAt_star_hamiltonianPropagator (hH₁.comp (continuous_const_add s))
-        (fun v => hsa₁ (s + v)) 1 (r - s)).scomp r ((hasDerivAt_id r).sub_const s)
+    simpa using hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH₁ hsa₁ 1 s r
   have hd₂ : HasDerivAt (fun u => hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s))
       ((-I) • (H₂ r * hamiltonianPropagator (fun v => H₂ (s + v)) 1 (r - s))) r := by
-    simpa [add_sub_cancel] using!
-      (hasDerivAt_hamiltonianPropagator (hH₂.comp (continuous_const_add s)) 1 (r - s)).scomp r
-        ((hasDerivAt_id r).sub_const s)
+    simpa using hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH₂ 1 s r
   have hds₂ : HasDerivAt (fun u => star (hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s)))
       (star (hamiltonianPropagator (fun v => H₂ (s + v)) 1 (r - s)) * (I • H₂ r)) r := by
-    simpa [add_sub_cancel] using!
-      (hasDerivAt_star_hamiltonianPropagator (hH₂.comp (continuous_const_add s))
-        (fun v => hsa₂ (s + v)) 1 (r - s)).scomp r ((hasDerivAt_id r).sub_const s)
+    simpa using hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH₂ hsa₂ 1 s r
   have hmid : HasDerivAt (fun u => hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s) *
       heisenbergEvolution H₂ s t x * star (hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s)))
       ((-I) • H₂ r * heisenbergEvolution H₂ r t x + heisenbergEvolution H₂ r t x * (I • H₂ r)) r :=

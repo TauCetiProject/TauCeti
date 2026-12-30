@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DysonSeries
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # The Schrödinger propagator of a time-dependent Hamiltonian
@@ -36,9 +37,15 @@ exponential of the Hamiltonian frozen at the start of the step.
 * `TauCeti.hamiltonianPropagator_mem_unitary`: `U s` is unitary for a self-adjoint family.
 * `TauCeti.isUnit_hamiltonianPropagator`: `U s` is invertible for a continuous family.
 * `TauCeti.hamiltonianPropagator_const`: for a constant Hamiltonian `h`, `U s = exp (-iTs h)`.
-* `TauCeti.hamiltonianPropagator_add`, `TauCeti.hamiltonianPropagator_comp_const_add`:
+* `TauCeti.hamiltonianPropagator_add`, `TauCeti.hamiltonianPropagator_comp_const_add`,
+  `TauCeti.hamiltonianPropagator_comp_const_add_mul`:
   `U (a + s) = Uₐ s U a` for the propagator `Uₐ` of the translated family `r ↦ H (a + r)`, so
-  that `Uₐ s = U (a + s) U(a)⁻¹`.
+  that `Uₐ s = U (a + s) U(a)⁻¹` and the two-time propagators satisfy the cocycle law.
+* `TauCeti.hasDerivAt_hamiltonianPropagator_comp_const_add_sub`,
+  `TauCeti.continuous_hamiltonianPropagator_comp_const_add_sub`,
+  `TauCeti.hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub`:
+  derivative, continuity, and adjoint derivative of the shifted two-time propagator
+  `t ↦ U_s(t - s)`.
 * `TauCeti.hamiltonianPropagator_comp_const_add_eq_mul_star`: `Uₐ s = U (a + s) U(a)⋆` for a
   self-adjoint family.
 * `TauCeti.hamiltonianPropagator_neg_comp_neg`: the propagator of `r ↦ -H (-r)` at `s` equals
@@ -134,6 +141,35 @@ theorem hamiltonianPropagator_comp_const_add (hH : Continuous H) (T a s : ℝ) :
   rw [hamiltonianPropagator_add hH,
     Ring.mul_inverse_cancel_right _ _ (isUnit_hamiltonianPropagator hH T a)]
 
+/-- **Cocycle law for shifted Schrödinger propagators:**
+`U_r(t - r) * U_s(r - s) = U_s(t - s)`. -/
+theorem hamiltonianPropagator_comp_const_add_mul (hH : Continuous H) (T s r t : ℝ) :
+    hamiltonianPropagator (fun u => H (r + u)) T (t - r) *
+        hamiltonianPropagator (fun u => H (s + u)) T (r - s) =
+      hamiltonianPropagator (fun u => H (s + u)) T (t - s) := by
+  have h := hamiltonianPropagator_add (hH.comp (continuous_const_add s)) T (r - s) (t - r)
+  dsimp only [Function.comp_def] at h
+  have h1 : (r - s) + (t - r) = t - s := by ring
+  have h2 : (fun u => H (s + ((r - s) + u))) = fun u => H (r + u) := by
+    ext u; congr 1; ring
+  rw [h1, h2] at h
+  exact h.symm
+
+/-- The shifted two-time propagator `r ↦ U_s(r - s)` solves
+`∂_t U_s(t - s) = -iT H(t) U_s(t - s)`. -/
+theorem hasDerivAt_hamiltonianPropagator_comp_const_add_sub (hH : Continuous H) (T s t : ℝ) :
+    HasDerivAt (fun r => hamiltonianPropagator (fun u => H (s + u)) T (r - s))
+      ((-(T * I) : ℂ) • (H t * hamiltonianPropagator (fun u => H (s + u)) T (t - s))) t := by
+  simpa [Function.comp_def, add_sub_cancel] using!
+    (hasDerivAt_hamiltonianPropagator (hH.comp (continuous_const_add s)) T (t - s)).comp_sub_const
+      t s
+
+/-- The shifted two-time propagator `t ↦ U_s(t - s)` of a continuous family is continuous. -/
+theorem continuous_hamiltonianPropagator_comp_const_add_sub (hH : Continuous H) (T s : ℝ) :
+    Continuous fun t => hamiltonianPropagator (fun u => H (s + u)) T (t - s) :=
+  (continuous_hamiltonianPropagator (hH.comp (continuous_const_add s)) T).comp
+    (continuous_id.sub continuous_const)
+
 /-- The propagator of the reflected negated family `r ↦ -H (-r)` at time `s` equals the
 propagator of `H` at time `-s`. -/
 theorem hamiltonianPropagator_neg_comp_neg (hH : Continuous H) (T s : ℝ) :
@@ -169,6 +205,16 @@ theorem hasDerivAt_star_hamiltonianPropagator (hH : Continuous H) (hsa : ∀ r, 
   refine hd.congr_deriv ?_
   congr 2
   simp [star_neg, Complex.conj_I]
+
+/-- The adjoint of the shifted two-time propagator `r ↦ U_s(r - s)⋆` of a continuous self-adjoint
+family solves `∂_t U_s(t - s)⋆ = U_s(t - s)⋆ * (iT H(t))`. -/
+theorem hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub (hH : Continuous H)
+    (hsa : ∀ r, IsSelfAdjoint (H r)) (T s t : ℝ) :
+    HasDerivAt (fun r => star (hamiltonianPropagator (fun u => H (s + u)) T (r - s)))
+      (star (hamiltonianPropagator (fun u => H (s + u)) T (t - s)) * (((T * I) : ℂ) • H t)) t := by
+  simpa [Function.comp_def, add_sub_cancel] using!
+    (hasDerivAt_star_hamiltonianPropagator (hH.comp (continuous_const_add s))
+      (fun u => hsa (s + u)) T (t - s)).comp_sub_const t s
 
 /-- For a self-adjoint family, the propagator of the translated family `r ↦ H (a + r)` is
 `U (a + s) U(a)⋆`. -/

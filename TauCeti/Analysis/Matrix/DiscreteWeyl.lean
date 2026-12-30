@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Discrete Weyl (clock-and-shift) unitaries and partial-trace averaging
@@ -62,13 +63,7 @@ theorem weylMatrix_mem_unitary [DecidableEq n] [NeZero (Fintype.card n)]
     (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) :
     weylMatrix e a b ∈ unitary (Matrix n n ℂ) := by
   rw [weylMatrix, submatrix_equiv_mem_unitary, diagonal_mem_unitary, Pi.mem_unitary_iff]
-  intro i
-  rw [Unitary.mem_iff]
-  constructor
-  · rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, neg_add_cancel,
-      AddChar.map_zero_eq_one]
-  · rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, add_neg_cancel,
-      AddChar.map_zero_eq_one]
+  exact fun i => Circle.coe_mem_unitary (ZMod.toCircle (a * e i))
 
 private theorem weylMatrix_conj_apply [DecidableEq m] [DecidableEq n] [NeZero (Fintype.card n)]
     (e : n ≃ ZMod (Fintype.card n)) (Y : Matrix (m × n) (m × n) ℂ)
