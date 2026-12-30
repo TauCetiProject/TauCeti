@@ -52,6 +52,8 @@ The regular-sequence transfer lemmas for linear maps live in
   ring is at most the dimension of its support (Stacks, Lemma 10.72.3 (00LK)), by the bound
   `RingTheory.Sequence.IsRegular.length_le_supportDim` from
   `TauCeti.RingTheory.KrullDimension.Regular`.
+* `IsLocalRing.subsingleton_of_ringKrullDim_lt_depth`: consequently a finite module whose depth
+  exceeds the dimension of the ring is zero.
 * `IsLocalRing.maximalIdeal_ne_bot_of_depth_ne_zero`: a local ring of positive depth
   is not a field.
 * `Ideal.depth_min_snd_trd_add_one_le_fst_of_exact`,
@@ -62,6 +64,8 @@ The regular-sequence transfer lemmas for linear maps live in
   `ModuleCat.depth_min_snd_fst_sub_one_le_trd_right` and
   `ModuleCat.depth_min_fst_trd_le_snd_right`, transported through
   `ModuleCat.shortComplexOfConj_shortExact`.
+* `IsLocalRing.depth_min_depth_ker_sub_one_le_depth_range`: the image of a linear map has depth at
+  least the minimum of the depth of the source and the depth of the kernel minus one.
 * `ModuleCat.depth_trd_add_one_le_fst_of_comp_mk₀_eq_zero`: for a short exact sequence
   `0 → X₁ → X₂ → X₃ → 0` whose first map induces zero on `Ext N - n` for every `n`, the depth
   of `X₁` is at least one more than that of `X₃`. This sharpens Mathlib's
@@ -339,6 +343,17 @@ theorem depth_min_fst_trd_le_snd_of_exact (first : M →ₗ[R] N) (second : N �
     (M := M) (N := N) (Q := Q) (maximalIdeal R) first second exactness injective
     surjective
 
+omit [Small.{t} R] in
+/-- The image of a linear map has depth at least the minimum of the depth of the source and the
+depth of the kernel minus one. This is the depth bound for the short exact sequence
+`0 → ker f → M → range f → 0`. -/
+theorem depth_min_depth_ker_sub_one_le_depth_range (f : M →ₗ[R] N) :
+    depth (ModuleCat.of R M) ⊓ (depth (ModuleCat.of R (LinearMap.ker f)) - 1) ≤
+      depth (ModuleCat.of R (LinearMap.range f)) :=
+  depth_min_snd_fst_sub_one_le_trd_of_exact (LinearMap.ker f).subtype f.rangeRestrict
+    (LinearMap.exact_iff.2 (by rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]))
+    (Submodule.injective_subtype _) f.surjective_rangeRestrict
+
 end Exact
 
 /-- The maximal ideal annihilates the shrunk residue field used to compute depth via `Ext`. -/
@@ -450,6 +465,14 @@ theorem depth_le_supportDim [IsNoetherianRing R] [Module.Finite R M] [Nontrivial
   refine sSup_le ?_
   rintro _ ⟨rs, reg, -, rfl⟩
   exact WithBot.coe_le_coe.1 (hd ▸ reg.length_le_supportDim)
+
+/-- A finite module over a Noetherian local ring whose depth exceeds the dimension of the ring is
+zero. -/
+theorem subsingleton_of_ringKrullDim_lt_depth [IsNoetherianRing R] [Module.Finite R M]
+    (h : ringKrullDim R < depth (ModuleCat.of R M)) : Subsingleton M := by
+  by_contra hM
+  rw [not_subsingleton_iff_nontrivial] at hM
+  exact (depth_le_supportDim.trans (Module.supportDim_le_ringKrullDim R M)).not_gt h
 
 /-- The depth of a module over a local ring is zero exactly when there is a nonzero linear map to
 it from the residue field `R ⧸ 𝔪`. This is Mathlib's
