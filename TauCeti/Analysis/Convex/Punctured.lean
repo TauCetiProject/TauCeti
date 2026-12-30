@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.Dimension.Basic
+import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Analysis.Normed.Module.Connected
+
+/-!
+# Convex sets without a point
+
+A convex set with nonempty interior in a real normed space of dimension greater than one stays
+connected when a point is removed. The point may lie on the frontier of the set, so this applies to
+half-balls and to other models of neighbourhoods of boundary points and corners of a manifold.
+
+## Main results
+
+* `Convex.isPreconnected_sdiff_singleton`: a convex set with an interior point, in dimension greater
+  than one, stays preconnected when a point is removed.
+-/
+
+public section
+
+open Set Topology
+
+/-- Removing a point from a convex set with nonempty interior, in a real normed space of dimension
+greater than one, leaves a preconnected set. The point may lie on the frontier of the set. -/
+theorem Convex.isPreconnected_sdiff_singleton {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (h : 1 < Module.rank ℝ E) {s : Set E} (hs : Convex ℝ s) (hint : (interior s).Nonempty) (q : E) :
+    IsPreconnected (s \ {q}) := by
+  have hq : (Subtype.val ⁻¹' {q} : Set (interior s)).Subsingleton := fun x hx y hy ↦
+    Subtype.ext (hx.trans hy.symm)
+  refine (hs.interior.isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank h isOpen_interior
+    (isClosed_singleton.preimage continuous_subtypeVal) hq.isDiscrete).subset_closure
+    (sdiff_subset_sdiff_left interior_subset) fun x hx ↦ ?_
+  have hx' : x ∈ closure (interior s) :=
+    (hs.closure_interior_eq_closure_of_nonempty_interior hint).symm ▸ subset_closure hx.1
+  rw [mem_closure_iff_nhds] at hx' ⊢
+  intro t ht
+  obtain ⟨y, ⟨hyt, hyq⟩, hys⟩ := hx' (t ∩ {q}ᶜ)
+    (Filter.inter_mem ht (isOpen_compl_singleton.mem_nhds hx.2))
+  exact ⟨y, hyt, hys, hyq⟩

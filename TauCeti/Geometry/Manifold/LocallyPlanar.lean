@@ -26,6 +26,8 @@ that the space is a topological surface without boundary without choosing an atl
 
 * `TauCeti.isLocallyPlanar_of_chartedSpace`: a space charted on a two-dimensional real normed
   space, for instance on `ℂ` or on the Euclidean plane, is locally planar.
+* `TauCeti.isLocallyPlanar_iff_nonempty_chartedSpace`: a space is locally planar exactly when it can
+  be charted on `ℂ`.
 -/
 
 public section
@@ -57,5 +59,17 @@ theorem isLocallyPlanar_of_chartedSpace {E : Type*} [NormedAddCommGroup E] [Norm
   refine ⟨fun z ↦ κ (L z), isOpen_univ.isOpenEmbedding_subtypeVal.comp
     (hκ.comp L.toHomeomorph.isOpenEmbedding), ?_⟩
   simp only [L.map_zero, hκ0]
+
+/-- A space is locally planar exactly when it can be charted on `ℂ`: the openly embedded planes are
+the inverses of the charts. -/
+theorem isLocallyPlanar_iff_nonempty_chartedSpace {X : Type*} [TopologicalSpace X] :
+    IsLocallyPlanar X ↔ Nonempty (ChartedSpace ℂ X) := by
+  refine ⟨fun h ↦ ?_, fun ⟨_⟩ ↦ isLocallyPlanar_of_chartedSpace Complex.finrank_real_complex X⟩
+  choose e he he0 using h
+  exact ⟨{
+    atlas := Set.range fun x ↦ ((he x).toOpenPartialHomeomorph (e x)).symm
+    chartAt := fun x ↦ ((he x).toOpenPartialHomeomorph (e x)).symm
+    mem_chart_source := fun x ↦ by simpa using ⟨0, he0 x⟩
+    chart_mem_atlas := fun x ↦ Set.mem_range_self x }⟩
 
 end TauCeti
