@@ -73,9 +73,10 @@ private theorem exists_epi_singleFunctor_map_comp_eq_zero_of_single (h : P.Effac
     have := congrArg Ext.hom hfy
     rwa [Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.zero_hom, Ext.hom, hy] at this
   have h₁ := e₁.inv.naturality_assoc f (x⟦m⟧' ≫ e₂.hom.app Y ≫ e₃.inv.app Y)
+  rw [h₀, Functor.comp_map] at h₁
   rw [← cancel_mono (e₂.hom.app Y ≫ e₃.inv.app Y), ← cancel_epi (e₁.inv.app Z), Functor.map_comp,
     Functor.map_zero, zero_comp, comp_zero, Category.assoc]
-  exact h₁.symm.trans h₀
+  exact h₁.symm
 
 variable [T.IsClosedUnderIsomorphisms] [T.ContainsZero]
 
@@ -101,13 +102,15 @@ theorem exists_epi_singleFunctor_map_comp_eq_zero (h : P.EffacesExt T) {K : Deri
     -- What remains is a morphism to the lowest cohomology object of `K`.
     obtain ⟨y, hy⟩ := Triangle.coyoneda_exact₂ _
       (TStructure.t.triangleLTGE_distinguished (a + 1) K) ((singleFunctor C m).map f₁ ≫ x)
-      ((Category.assoc _ _ _).trans h₁)
+      (by simpa using h₁)
+    simp only [Triangulated.TStructure.triangleLTGE_obj_mor₁] at hy
     let e := isoSingleFunctorHomology ((TStructure.t.truncLT (a + 1)).obj K) a
     obtain ⟨Z, f, hZ, _, h₂⟩ := h.exists_epi_singleFunctor_map_comp_eq_zero_of_single hZ₁
       ((homologyIn_iff _).1 (homologyIn_truncLT_obj hK _) a) (show a < m by lia) (y ≫ e.hom)
     refine ⟨Z, f ≫ f₁, hZ, epi_comp _ _, ?_⟩
-    rw [Functor.map_comp, Category.assoc, hy, ← Category.assoc,
-      (cancel_mono e.hom).1 ((Category.assoc _ _ _).trans (h₂.trans zero_comp.symm)), zero_comp]
+    have h₃ : (singleFunctor C m).map f ≫ y = 0 := by
+      rw [← cancel_mono e.hom, Category.assoc, h₂, zero_comp]
+    rw [Functor.map_comp, Category.assoc, hy, reassoc_of% h₃, zero_comp]
 
 /-- **Generating the top cohomology.** Suppose that `P` effaces `Ext` with coefficients in `T`. Let
 `K` be an object of `D(C)` with cohomology in `T`, concentrated in finitely many degrees, all of
@@ -121,8 +124,8 @@ theorem exists_epi_homologyFunctor_map (h : P.EffacesExt T) {K : DerivedCategory
   let H := homologyFunctor C (l + 1)
   have := isIso_homologyFunctor_map_truncGEπ_app K (le_refl (l + 1))
   let e := isoSingleFunctorHomology ((TStructure.t.truncGE (l + 1)).obj K) (l + 1)
-  let q : X ⟶ H.obj ((TStructure.t.truncGE (l + 1)).obj K) :=
-    p ≫ H.map ((TStructure.t.truncGEπ (l + 1)).app K)
+  obtain ⟨q, _⟩ : ∃ q : X ⟶ H.obj ((TStructure.t.truncGE (l + 1)).obj K), Epi q :=
+    ⟨p ≫ H.map ((TStructure.t.truncGEπ (l + 1)).app K), epi_comp _ _⟩
   -- The obstruction to lifting `q` to `K` is a morphism to `(τ_{≤ l} K)⟦1⟧`.
   let L := (TStructure.t.truncLT (l + 1)).obj K
   have hL : homologyIn T L := homologyIn_truncLT_obj hK _
@@ -133,22 +136,14 @@ theorem exists_epi_homologyFunctor_map (h : P.EffacesExt T) {K : DerivedCategory
     (show l - 1 < l + 1 by lia) hX
     ((singleFunctor C (l + 1)).map q ≫ e.inv ≫ (TStructure.t.truncGEδLT (l + 1)).app K)
   obtain ⟨φ, hφ⟩ := Triangle.coyoneda_exact₃ _ (TStructure.t.triangleLTGE_distinguished (l + 1) K)
-    ((singleFunctor C (l + 1)).map f ≫ (singleFunctor C (l + 1)).map q ≫ e.inv)
-    ((Category.assoc _ _ _).trans ((congrArg _ (Category.assoc _ _ _)).trans hf))
-  have hφ' : H.map φ ≫ H.map ((TStructure.t.truncGEπ (l + 1)).app K) =
-      H.map ((singleFunctor C (l + 1)).map (f ≫ q)) ≫ H.map e.inv := by
-    rw [← H.map_comp, ← H.map_comp, (singleFunctor C (l + 1)).map_comp]
-    exact congrArg H.map (hφ.symm.trans (Category.assoc _ _ _).symm)
-  have : Epi (H.map ((singleFunctor C (l + 1)).map (f ≫ q))) :=
-    ((MorphismProperty.epimorphisms C).arrow_mk_iso_iff
-      (((Functor.mapArrowFunctor _ _).mapIso
-        (singleFunctorCompHomologyFunctorIso C (l + 1))).app (Arrow.mk (f ≫ q)))).2
-      (inferInstanceAs (Epi (f ≫ p ≫ H.map _)))
-  refine ⟨Z, φ, hZ, ?_⟩
-  have : Epi (H.map φ ≫ H.map ((TStructure.t.truncGEπ (l + 1)).app K)) := by
-    rw [hφ']
+    ((singleFunctor C (l + 1)).map (f ≫ q) ≫ e.inv) (by simpa using hf)
+  have : Epi (H.map ((singleFunctor C (l + 1)).map (f ≫ q))) := by
+    rw [← Functor.comp_map, ← NatIso.naturality_2 (singleFunctorCompHomologyFunctorIso C (l + 1))]
     infer_instance
-  exact (epi_comp_iff_of_isIso _ _).1 this
+  have : Epi (H.map φ ≫ H.map ((TStructure.t.truncGEπ (l + 1)).app K)) := by
+    rw [← H.map_comp, ← Triangulated.TStructure.triangleLTGE_obj_mor₂, ← hφ, H.map_comp]
+    infer_instance
+  exact ⟨Z, φ, hZ, (epi_comp_iff_of_isIso _ _).1 this⟩
 
 end EffacesExt
 

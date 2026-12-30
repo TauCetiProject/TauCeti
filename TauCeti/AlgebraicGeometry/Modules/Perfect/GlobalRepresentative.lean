@@ -105,7 +105,7 @@ private theorem exists_isStrictlyPerfect_homologyEpiIsoAbove_of_succ {E : Derive
     (MorphismProperty.RespectsIso.precomp _ e.inv _ ((homologyEpiIsoAbove_iff φ).2 ⟨hφ, fun j hj ↦
       ((isZero_homologyFunctor_obj_singleFunctor_obj V hj.ne').isIso
         (F.isZero_of_isLE (m + 1) j hj) _)⟩))
-    (𝟙 (Q.obj P)) (isomorphisms_le_homologyEpiIsoAbove m _ (inferInstanceAs (IsIso (𝟙 _)))) c
+    (𝟙 (Q.obj P)) (isomorphisms_le_homologyEpiIsoAbove m _ (MorphismProperty.id_mem _ _)) c
     (by rw [Category.comp_id, Category.assoc, Iso.eq_inv_comp]; exact hc)
   exact ⟨_, f', (isStrictlyPerfect X).prop_mappingCone c (isStrictlyPerfect_single (m + 1) hV) hP,
     CochainComplex.isStrictlyGE_mappingCone c (m + 1) (m + 1) m, hf'⟩
