@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 
 /-!
 # Root elements of Chevalley groups act by exponentials in the adjoint action
@@ -27,8 +27,7 @@ by the points acting on `B ⊗[K] 𝔤` by the exponential of some `ad x`. We de
 
 * If the root subgroups generate `D.points B`, then `Derivation.adjointExpSubgroup` is the whole
   group. The root subgroups generate `D.points B` if the weights of `D` span the full weight
-  lattice, for instance for the simply connected datum, and `B` is a field of characteristic zero
-  or, more generally, a `ℚ`-algebra with finitely many maximal ideals
+  lattice, for instance for the simply connected datum, and `B` has finitely many maximal ideals
   (`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`).
 * If the weights of `D` span the full weight lattice and `B` is any commutative `K`-algebra
   containing `ℚ`, every point over `B` preserves every invariant form on `𝔤`. It is enough to check
@@ -87,9 +86,9 @@ theorem elementarySubgroup_le_comap_adjointExpSubgroup [CommRing B] [Algebra K B
 
 /-- **The points acting by exponentials generate all points** over `B`, if the root subgroups do and
 `B ⊗[K] 𝔤` is a `ℚ`-module. If the weights of the datum span the full weight lattice, the root
-subgroups generate all points over every field of characteristic zero
+subgroups generate all points over every local ring
 (`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_weightLattice_eq_top`) and over
-every `ℚ`-algebra with finitely many maximal ideals
+every ring with finitely many maximal ideals
 (`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`). -/
 theorem adjointExpSubgroup_eq_top [CommRing B] [Algebra K B]
     [Module ℚ (B ⊗[K] Module.Dual K

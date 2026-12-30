@@ -30,7 +30,7 @@ Every point in `G(S⸨t⸩)` is a loop preserving `Φ` (`TauCeti.CurrentAlgebra.
 need no field: they are given over any commutative ring `K`, for `S` a commutative `K`-algebra which
 contains `ℚ` and is a finite projective `K`-module. A loop need not preserve `Û` inside `S ⊗[K] Û`.
 This file shows that it fixes the centre of `S ⊗[K] Û` pointwise, and in particular `S ⊗ Z` for the
-centre `Z` of `Û`. This is because `S⸨t⸩` is an Artinian ring containing `ℚ`, so that the root
+centre `Z` of `Û`. This is because `S⸨t⸩` is an Artinian ring, so that the root
 subgroups generate `G(S⸨t⸩)`
 (`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`), and the
 products of unipotent loops fix the centre
@@ -150,17 +150,7 @@ theorem adjointExpSubgroup_chevalley_eq_top (S : Type*) [CommRing S] [Algebra K 
     [Module.Finite K S] [Module ℚ (S⸨X⸩ ⊗[K] Module.Dual K
       (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))] :
     Derivation.adjointExpSubgroup K (K ⊗[ℤ] D.coordinateHopfAlgebra) S⸨X⸩ = ⊤ := by
-  -- Unless the Lie algebra over `S⸨t⸩` vanishes, `K` has characteristic zero.
-  cases subsingleton_or_nontrivial (S⸨X⸩ ⊗[K] Module.Dual K
-    (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
-  · exact (Subgroup.eq_top_iff' _).2 fun _ ↦
-      Derivation.mem_adjointExpSubgroup_of_eq_exp_ad (x := 0) fun _ ↦ Subsingleton.elim _ _
-  have := HasUniqueDiv.of_module_rat (S⸨X⸩ ⊗[K] Module.Dual K
-    (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
-  have := CharZero.of_hasUniqueDiv K (S⸨X⸩ ⊗[K] Module.Dual K
-    (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
   have := HahnSeries.isArtinianRing_of_finite ℤ S K
-  let _ : Algebra ℚ S⸨X⸩ := Algebra.compHom _ (algebraMap ℚ K)
   exact D.adjointExpSubgroup_eq_top (D.elementarySubgroup_eq_top_of_finite_maximalSpectrum _ hD)
 
 variable {S : Type*} [CommRing S] [Algebra K S] [Module.Finite K S]
