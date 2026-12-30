@@ -229,10 +229,11 @@ theorem submartingale_mul_sqNormIntegral_sub
   simp
 
 /-- **The predictable quadratic variation of an elementary integral.** Let `M` be a Hilbert-valued
-martingale with square-integrable values, and let `B` be a continuous bilinear map with values in a
-Hilbert space such that `‖B e x‖ = ‖e‖ ‖x‖`. Let `A` and `C` be predictable processes with
-nondecreasing right-continuous paths, with `C ⊥ = 0` almost surely, such that `‖M‖² - A` and
-`‖V ●[B] M‖² - C` are martingales. Then `C t = ∫_{(⊥, t]} ‖V‖² dA` for all `t`, almost surely. -/
+martingale with square-integrable values, let `V` be a simple process, and let `B` be a continuous
+bilinear map with values in a Hilbert space such that `‖B e x‖ = ‖e‖ ‖x‖`. Let `A` and `C` be
+predictable processes with nondecreasing right-continuous paths, with `C ⊥ = 0` almost surely, such
+that `‖M‖² - A` and `‖V ●[B] M‖² - C` are martingales. Then `C t = ∫_{(⊥, t]} ‖V‖² dA` for all `t`,
+almost surely. -/
 theorem indist_sqNormIntegral (hB : ∀ e x, ‖B e x‖ = ‖e‖ * ‖x‖) (hA : IsStronglyPredictable 𝓕 A)
     (hVC : Martingale (fun t ω ↦ ‖(V ●[B] M) t ω‖ ^ 2 - C t ω) 𝓕 P)
     (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))

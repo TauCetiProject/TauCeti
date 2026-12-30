@@ -48,9 +48,10 @@ controls a stochastic integral.
   `MeasureTheory.Martingale.integral_mul_norm_sub_sq`,
   `MeasureTheory.Martingale.setIntegral_norm_sub_sq`: the squared norm of an increment, given the
   past, integrated against a bounded weight known at time `i`, and integrated over an event known
-  at time `i`; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq` and
-  `MeasureTheory.Martingale.setIntegral_norm_sq_sub_norm_sq` compare the last one with the Lebesgue
+  at time `i`; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq` is the last one for the Lebesgue
   integral.
+* `MeasureTheory.Martingale.setIntegral_norm_sq_sub_norm_sq`: the integral of `‖X j‖² - ‖X i‖²` over
+  an event known at time `i`, as a Lebesgue integral of `‖X j - X i‖²`.
 * `MeasureTheory.Martingale.integral_norm_sq_eq_add`: `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`.
 * `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add`: the squared norms of consecutive
   increments add up, over an event known at the intermediate time, if the total increment is square
@@ -291,8 +292,8 @@ theorem setLIntegral_eNorm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj
     (hj.sub (hX.memLp_of_le hij one_le_two hj)).norm.integrable_sq.integrableOn
 
 /-- For a Hilbert-valued martingale that is square integrable at time `j`, `i ≤ j` and `A` known at
-time `i`, the integral of `‖X j‖² - ‖X i‖²` over `A` is the real part of the Lebesgue integral of
-`‖X j - X i‖²`. -/
+time `i`, the integral of `‖X j‖² - ‖X i‖²` over `A` equals the Lebesgue integral of `‖X j - X i‖²`
+over `A`, converted to a real number. -/
 theorem setIntegral_norm_sq_sub_norm_sq (hX : Martingale X ℱ μ) (hij : i ≤ j)
     (hj : MemLp (X j) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
     ∫ ω in A, (‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) ∂μ = (∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ).toReal := by
