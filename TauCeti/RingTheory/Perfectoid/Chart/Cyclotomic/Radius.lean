@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.BMaxPlus
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Jacobson.FrobeniusFactorization
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal

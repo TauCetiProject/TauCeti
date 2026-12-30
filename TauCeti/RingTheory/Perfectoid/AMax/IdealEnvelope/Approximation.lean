@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 import TauCeti.RingTheory.Ideal.Quotient.Ker.OfRepresentatives
 import TauCeti.RingTheory.Localization.Away.NatCast.Algebra
