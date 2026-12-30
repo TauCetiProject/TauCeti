@@ -40,8 +40,9 @@ from a repartition by an element of `A(D)`, for any given `D`.
 ## Main definitions
 
 * `TauCeti.AdeleRing.divisorLattice D`: the divisor lattice `A(D)`, as a `k`-subspace of `𝔸_F`.
-* `TauCeti.AdeleRing.quotientDivisorLatticeEquiv`: `A_F(E) / A_F(D) ≃ₗ[k] A(E) / A(D)`.
-* `TauCeti.AdeleRing.quotientDivisorLatticeSupPrincipalAdelesEquiv`:
+* `TauCeti.AdeleRing.quotientAdeleFiltrationEquivQuotientDivisorLattice`:
+  `A_F(E) / A_F(D) ≃ₗ[k] A(E) / A(D)`.
+* `TauCeti.AdeleRing.quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles`:
   `A_F / (A_F(D) + F) ≃ₗ[k] 𝔸_F / (A(D) + F)`.
 
 ## Main results
@@ -56,9 +57,10 @@ from a repartition by an element of `A(D)`, for any given `D`.
 * `TauCeti.AdeleRing.finrank_quotient_divisorLattice_sup_principalAdeles`:
   `dim_k (𝔸_F / (A(D) + F)) = i(D)` when the constant field `k` is exact in `F`.
 * `TauCeti.AdeleRing.finrank_quotient_divisorLattice_sup_principalAdeles_eq_dim`:
-  `dim_k (𝔸_F / (A(D) + F)) = ℓ(W - D)` for a canonical divisor `W`; here `k` need not be exact.
-* `TauCeti.AdeleRing.exists_divisorLattice_sup_principalAdeles_eq_top`: `A(E) + F = 𝔸_F` for some
-  `E` above any given divisor.
+  `dim_k (𝔸_F / (A(D) + F)) = ℓ(W - D)` for a Riemann–Roch divisor `W`, such as a canonical divisor
+  when `k` is exact in `F`.
+* `TauCeti.AdeleRing.exists_le_divisorLattice_sup_principalAdeles_eq_top`: `A(E) + F = 𝔸_F` for
+  some `E` above any given divisor.
 * `TauCeti.AdeleRing.relIndex_divisorLattice`: `[A(E) : A(D)] = q ^ (deg E - deg D)` for `D ≤ E`.
 
 ## References
@@ -268,7 +270,7 @@ theorem comap_ofAdeleFiltration_submoduleOf_divisorLattice (D E : Divisor k F) :
   simp [Submodule.submoduleOf]
 
 /-- Modulo `A(D)`, every element of `A(E)` is the adele of a repartition in `A_F(E)`. -/
-theorem range_ofAdeleFiltration_sup_submoduleOf_divisorLattice (D E : Divisor k F) :
+theorem range_ofAdeleFiltration_sup_submoduleOf_divisorLattice_eq_top (D E : Divisor k F) :
     LinearMap.range (ofAdeleFiltration E) ⊔ (divisorLattice D).submoduleOf (divisorLattice E) =
       ⊤ := by
   refine eq_top_iff.mpr fun a _ ↦ ?_
@@ -281,19 +283,20 @@ theorem range_ofAdeleFiltration_sup_submoduleOf_divisorLattice (D E : Divisor k 
   exact divisorLattice_mono inf_le_left hb
 
 /-- Completing the entries of a repartition identifies `A_F(E) / A_F(D)` with `A(E) / A(D)`. -/
-def quotientDivisorLatticeEquiv (D E : Divisor k F) :
+def quotientAdeleFiltrationEquivQuotientDivisorLattice (D E : Divisor k F) :
     (adeleFiltration E ⧸ (adeleFiltration D).submoduleOf (adeleFiltration E)) ≃ₗ[k]
       divisorLattice E ⧸ (divisorLattice D).submoduleOf (divisorLattice E) :=
   (Submodule.quotEquivOfEq _ _
     (comap_ofAdeleFiltration_submoduleOf_divisorLattice D E).symm).trans <|
     (ofAdeleFiltration E).quotientComapEquivOfSupEqTop _
-      (range_ofAdeleFiltration_sup_submoduleOf_divisorLattice D E)
+      (range_ofAdeleFiltration_sup_submoduleOf_divisorLattice_eq_top D E)
 
 @[simp]
-theorem quotientDivisorLatticeEquiv_mk (D E : Divisor k F) (b : adeleFiltration E) :
-    quotientDivisorLatticeEquiv D E (Submodule.Quotient.mk b) =
+theorem quotientAdeleFiltrationEquivQuotientDivisorLattice_mk (D E : Divisor k F)
+    (b : adeleFiltration E) :
+    quotientAdeleFiltrationEquivQuotientDivisorLattice D E (Submodule.Quotient.mk b) =
       Submodule.Quotient.mk (ofAdeleFiltration E b) := by
-  simp [quotientDivisorLatticeEquiv]
+  simp [quotientAdeleFiltrationEquivQuotientDivisorLattice]
 
 section FunctionField
 
@@ -309,14 +312,15 @@ theorem finiteDimensional_quotient_divisorLattice (D E : Divisor k F) :
       (divisorLattice D).submoduleOf (divisorLattice E) := by
     rw [divisorLattice_inf, Submodule.submoduleOf, Submodule.comap_inf,
       Submodule.comap_subtype_self, inf_top_eq, Submodule.submoduleOf]
-  exact h ▸ (quotientDivisorLatticeEquiv (D ⊓ E) E).finiteDimensional
+  exact h ▸ (quotientAdeleFiltrationEquivQuotientDivisorLattice (D ⊓ E) E).finiteDimensional
 
 /-- For `D ≤ E`, `dim_k (A(E) / A(D)) = deg E - deg D`. -/
 theorem finrank_quotient_divisorLattice (h : D ≤ E) :
     (Module.finrank k
         (divisorLattice E ⧸ (divisorLattice D).submoduleOf (divisorLattice E)) : ℤ) =
       Divisor.degree E - Divisor.degree D := by
-  rw [← (quotientDivisorLatticeEquiv D E).finrank_eq, finrank_quotient_adeleFiltration hF h]
+  rw [← (quotientAdeleFiltrationEquivQuotientDivisorLattice D E).finrank_eq,
+    finrank_quotient_adeleFiltration hF h]
 
 /-- **The index of divisor lattices**: over a field with `q` elements,
 `[A(E) : A(D)] = q ^ (deg E - deg D)` for `D ≤ E`. -/
@@ -356,9 +360,11 @@ theorem diagonal_mul_mem_divisorLattice_iff (z : Fˣ) {a : AdeleRing k F} :
   simp only [mem_divisorLattice_iff_forall_mem_filtration]
   refine forall_congr' fun P ↦ ?_
   have hz : P.completionEmbedding (z : F) ≠ 0 := by simp
-  rw [RestrictedProduct.mul_apply, diagonal_apply, WeilDivisor.coeff_add,
-    Divisor.coeff_principal, ← P.completionPlace.mul_mem_filtration_add_ord_iff hz (z := a P),
-    P.ord_completionEmbedding, neg_add, neg_add_cancel_right]
+  have hord : -D.coeff P =
+      -(D + Divisor.principal hF z).coeff P + P.completionPlace.ord (P.completionEmbedding z) := by
+    simp
+  rw [RestrictedProduct.mul_apply, diagonal_apply, hord,
+    P.completionPlace.mul_mem_filtration_add_ord_iff hz]
 
 /-- `z · A(D) = A(D - div z)` for a nonzero function `z`. -/
 theorem map_mulLeft_divisorLattice (z : Fˣ) (D : Divisor k F) :
@@ -403,7 +409,7 @@ theorem comap_ofRepartition_divisorLattice_sup_principalAdeles (D : Divisor k F)
 
 omit hF in
 /-- Repartitions and any divisor lattice span the adele ring. -/
-theorem range_ofRepartition_sup_divisorLattice (D : Divisor k F) :
+theorem range_ofRepartition_sup_divisorLattice_eq_top (D : Divisor k F) :
     LinearMap.range (ofRepartition k F) ⊔ divisorLattice D = ⊤ :=
   eq_top_iff.mpr fun a _ ↦
     have ⟨b, hb⟩ := exists_sub_ofRepartition_mem_divisorLattice a D
@@ -411,27 +417,28 @@ theorem range_ofRepartition_sup_divisorLattice (D : Divisor k F) :
 
 /-- **The adelic form of the repartition quotient**: completing the entries of a repartition
 identifies `A_F / (A_F(D) + F)` with `𝔸_F / (A(D) + F)`. -/
-def quotientDivisorLatticeSupPrincipalAdelesEquiv (D : Divisor k F) :
+def quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles (D : Divisor k F) :
     (repartitionSpace k F ⧸
         (adeleFiltration D ⊔ diagonalRepartitions k F).submoduleOf (repartitionSpace k F)) ≃ₗ[k]
       AdeleRing k F ⧸ (divisorLattice D ⊔ principalAdeles hF) :=
   (Submodule.quotEquivOfEq _ _
     (comap_ofRepartition_divisorLattice_sup_principalAdeles hF D).symm).trans <|
     (ofRepartition k F).quotientComapEquivOfSupEqTop _ <| by
-      rw [← sup_assoc, range_ofRepartition_sup_divisorLattice, top_sup_eq]
+      rw [← sup_assoc, range_ofRepartition_sup_divisorLattice_eq_top, top_sup_eq]
 
 @[simp]
-theorem quotientDivisorLatticeSupPrincipalAdelesEquiv_mk (D : Divisor k F)
+theorem quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles_mk (D : Divisor k F)
     (b : repartitionSpace k F) :
-    quotientDivisorLatticeSupPrincipalAdelesEquiv hF D (Submodule.Quotient.mk b) =
+    quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles hF D
+        (Submodule.Quotient.mk b) =
       Submodule.Quotient.mk (ofRepartition k F b) := by
-  simp [quotientDivisorLatticeSupPrincipalAdelesEquiv]
+  simp [quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles]
 
 /-- The quotient `𝔸_F / (A(D) + F)` is finite-dimensional over the constants. -/
 theorem finiteDimensional_quotient_divisorLattice_sup_principalAdeles (D : Divisor k F) :
     FiniteDimensional k (AdeleRing k F ⧸ (divisorLattice D ⊔ principalAdeles hF)) :=
   have := finiteDimensional_quotient_repartitionSpace hF D
-  (quotientDivisorLatticeSupPrincipalAdelesEquiv hF D).finiteDimensional
+  (quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles hF D).finiteDimensional
 
 /-- **The index of specialty in the adele ring**: `dim_k (𝔸_F / (A(D) + F)) = i(D)`, when the
 constant field is exact. -/
@@ -439,41 +446,39 @@ theorem finrank_quotient_divisorLattice_sup_principalAdeles (hex : IsIntegrallyC
     (D : Divisor k F) :
     (Module.finrank k (AdeleRing k F ⧸ (divisorLattice D ⊔ principalAdeles hF)) : ℤ) =
       Divisor.indexOfSpecialty D := by
-  rw [← (quotientDivisorLatticeSupPrincipalAdelesEquiv hF D).finrank_eq,
+  rw [← (quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles hF D).finrank_eq,
     finrank_quotient_repartitionSpace hF hex]
 
 /-- **Every divisor `D` is dominated by some `E` with `A(E) + F = 𝔸_F`**: every adele is the sum of
 a principal adele and one whose poles are bounded by `E`. Neither finiteness nor exactness of the
 constant field is needed. -/
-theorem exists_divisorLattice_sup_principalAdeles_eq_top (D : Divisor k F) :
+theorem exists_le_divisorLattice_sup_principalAdeles_eq_top (D : Divisor k F) :
     ∃ E : Divisor k F, D ≤ E ∧ divisorLattice E ⊔ principalAdeles hF = ⊤ := by
-  obtain ⟨E, hDE, hE⟩ := exists_le_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF D
+  obtain ⟨E, hDE, -, hE⟩ :=
+    exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF D 0
   refine ⟨E, hDE, eq_top_iff.mpr ?_⟩
   -- Repartitions and `A(E)` span the adele ring, and `A_F(E) + F` contains every repartition.
-  rw [← range_ofRepartition_sup_divisorLattice E]
+  rw [← range_ofRepartition_sup_divisorLattice_eq_top E]
   refine sup_le (LinearMap.range_le_iff_comap.mpr ?_) le_sup_left
   rw [comap_ofRepartition_divisorLattice_sup_principalAdeles hF, hE, Submodule.submoduleOf_self]
 
-/-- For a canonical divisor `W`, or any other Riemann–Roch divisor,
-`dim_k (𝔸_F / (A(D) + F)) = ℓ(W - D)`. The constant field need not be exact. -/
+/-- For a Riemann–Roch divisor `W`, that is, one satisfying `W.IsRiemannRochDivisor g`,
+`dim_k (𝔸_F / (A(D) + F)) = ℓ(W - D)`. When the constant field is exact, such a divisor exists
+(`TauCeti.exists_isRiemannRochDivisor`), for instance a canonical divisor; exactness itself is not
+assumed here. -/
 theorem finrank_quotient_divisorLattice_sup_principalAdeles_eq_dim {W : Divisor k F} {g : ℕ}
     (hW : W.IsRiemannRochDivisor g) (D : Divisor k F) :
     Module.finrank k (AdeleRing k F ⧸ (divisorLattice D ⊔ principalAdeles hF)) =
       Divisor.dim (W - D) := by
   -- Compare `D` with some `E ≥ D` for which `A_F(E) + F = A_F` and `ℓ(W - E) = 0`.
-  obtain ⟨P⟩ := Place.nonempty hF
-  obtain ⟨n, hn⟩ := Divisor.exists_le_degree_add_nsmul_ofPoint hF D P (Divisor.degree W + 1)
-  obtain ⟨E, hE, hrep⟩ :=
-    exists_le_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF
-      (D + n • WeilDivisor.ofPoint P)
-  have hDE : D ≤ E :=
-    (le_add_of_nonneg_right (nsmul_nonneg (WeilDivisor.ofPoint_nonneg P) n)).trans hE
+  obtain ⟨E, hDE, hdeg, hrep⟩ :=
+    exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF D
+      (Divisor.degree W + 1)
   have hWE : Divisor.dim (W - E) = 0 := Divisor.dim_eq_zero_of_degree_neg hF <| by
-    have := Divisor.degree_le_of_le hE
     rw [Divisor.degree_sub]
     omega
   have h := finrank_quotient_adeleFiltration_sup_diagonalRepartitions hF hDE
-  rw [hrep, (quotientDivisorLatticeSupPrincipalAdelesEquiv hF D).finrank_eq,
+  rw [hrep, (quotientRepartitionSpaceEquivQuotientDivisorLatticeSupPrincipalAdeles hF D).finrank_eq,
     Divisor.indexOfSpecialty_def, Divisor.indexOfSpecialty_def] at h
   have hD := Divisor.isRiemannRochDivisor_iff.mp hW D
   have hE := Divisor.isRiemannRochDivisor_iff.mp hW E

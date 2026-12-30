@@ -18,7 +18,7 @@ diagonal copy of `F` in `𝔸_F`, form a discrete and closed subgroup, for any f
 lattice `A(D)` of a divisor `D < 0` is a neighbourhood of `0` that meets `F` in `L(D) = 0`. When
 `k` is finite the quotient `𝔸_F / F` is compact: some divisor lattice, which is a compact set,
 contains a representative of every class
-(`TauCeti.AdeleRing.exists_divisorLattice_sup_principalAdeles_eq_top`).
+(`TauCeti.AdeleRing.exists_le_divisorLattice_sup_principalAdeles_eq_top`).
 
 This is the function-field counterpart of the corresponding facts for a number field in
 `TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete` and
@@ -86,7 +86,7 @@ instance compactSpace_quotient_principalAdeles [Finite k] :
   have (P : Place k F) : Finite P.ResidueField :=
     have := P.finiteDimensional_residueField hF
     Module.finite_of_finite k
-  obtain ⟨E, -, hE⟩ := exists_divisorLattice_sup_principalAdeles_eq_top hF 0
+  obtain ⟨E, -, hE⟩ := exists_le_divisorLattice_sup_principalAdeles_eq_top hF 0
   have himage : (principalAdeles hF).mkQ '' divisorLattice E = Set.univ := by
     rw [← Submodule.map_coe, (Submodule.map_mkQ_eq_top _ _).mpr ((sup_comm _ _).trans hE),
       Submodule.top_coe]
