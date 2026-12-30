@@ -23,10 +23,10 @@ universe u v w
 
 open List
 
-variable {Q : Type u} [Quiver.{v} Q] [Finite Q] {k : Type w}
+variable {Q : Type u} [Quiver.{v} Q] {k : Type w}
 
 section
-variable [Semiring k] {I : Ideal (pathAlgebra k Q)}
+variable [Semiring k] {S : Type*} [Membership (pathAlgebra k Q) S] {I : S}
 
 /-- Unique continuation determines the next letter, including its endpoint. -/
 theorem permitted_right_unique (h : HasUniqueSuccessor I) :
@@ -49,7 +49,7 @@ theorem permitted_left_unique (h : HasUniquePredecessor I) :
 end
 
 section
-variable [Ring k] {I : Ideal (pathAlgebra k Q)}
+variable [Finite Q] [Ring k] {I : Ideal (pathAlgebra k Q)}
 
 /-- Every arrow occurs exactly once among maximal surviving paths. The two parts of
 the split specify the position, so even repetition on a single path is excluded. -/
@@ -61,6 +61,20 @@ theorem existsUnique_isMaximalPath_append_cons [Nontrivial k] (h : IsQuadraticMo
   simp only [isMaximalPath_iff_isMaximalChain h]
   exact existsUnique_isMaximalChain_append_cons (exists_length_le_of_isChain_permitted h hb)
     (permitted_right_unique hc.successor) (permitted_left_unique hc.predecessor) a
+
+/-- An incoming arrow ends a unique maximal path if it has no permitted successor. -/
+theorem existsUnique_isMaximalPath_append_singleton [Nontrivial k] {i : Q}
+    (h : IsQuadraticMonomial I)
+    (hb : ∃ n, ∀ p : Quiver.TotalPath Q, n ≤ p.2.2.length → (ofPath p : pathAlgebra k Q) ∈ I)
+    (hc : HasUniqueContinuation I)
+    {a : Σ j : Q, j ⟶ i} (ha : ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) :
+    ∃! l, IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩]) := by
+  obtain ⟨⟨l, r⟩, hp, hu⟩ := existsUnique_isMaximalPath_append_cons h hb hc ⟨a.1, i, a.2⟩
+  cases r with
+  | nil => exact ⟨l, hp, fun m hm => congrArg Prod.fst (hu (m, []) hm)⟩
+  | cons b r =>
+    have hc := ((isMaximalPath_iff_isMaximalChain h).mp hp).isChain
+    exact (forall_not_permitted_iff.mp ha b (List.isChain_split.mp hc).2.rel).elim
 
 end
 

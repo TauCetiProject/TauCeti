@@ -56,16 +56,6 @@ For a gentle presentation each fibre has exactly two elements by
 `card_occurrence_le_two` and `card_padded`. -/
 abbrev HalfEdge (I : Ideal (pathAlgebra k Q)) := Σ i : Q, Padded (Occurrence I i)
 
-/-- An incoming arrow is terminal exactly when no total arrow can follow it. -/
-theorem forall_not_permitted_iff {a : Σ j : Q, j ⟶ i} :
-    (∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) ↔
-      ∀ b, ¬ Permitted I ⟨a.1, i, a.2⟩ b := by
-  constructor
-  · rintro h ⟨j, t, b⟩ hab
-    obtain rfl : i = j := hab.tgt_eq_src
-    exact h ⟨t, b⟩ hab
-  · exact fun h b => h ⟨i, b.1, b.2⟩
-
 end
 
 section
@@ -75,17 +65,6 @@ variable (h : IsQuadraticMonomial I)
     (hc : HasUniqueContinuation I)
 
 include h hb hc
-
-/-- An incoming arrow ends a unique maximal path if it has no permitted successor. -/
-theorem existsUnique_isMaximalPath_append_singleton
-    {a : Σ j : Q, j ⟶ i} (ha : ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) :
-    ∃! l, IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩]) := by
-  obtain ⟨⟨l, r⟩, hp, hu⟩ := existsUnique_isMaximalPath_append_cons h hb hc ⟨a.1, i, a.2⟩
-  cases r with
-  | nil => exact ⟨l, hp, fun m hm => congrArg Prod.fst (hu (m, []) hm)⟩
-  | cons b r =>
-    have hc := ((isMaximalPath_iff_isMaximalChain h).mp hp).isChain
-    exact (forall_not_permitted_iff.mp ha b (List.isChain_split.mp hc).2.rel).elim
 
 /-- Forgetting the rest of the path identifies the non-final cuts with outgoing arrows. -/
 noncomputable def beforeEquiv (i : Q) :
@@ -169,11 +148,13 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
     Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) (hb.incoming i) (hb.outgoing i)
   · intro a
     exact (Equiv.subtypeEquivRight fun b : Σ j : Q, i ⟶ j =>
-      not_permitted_iff I (a := ⟨a.1, i, a.2⟩) (b := ⟨i, b.1, b.2⟩)).subsingleton_congr.mpr
+      not_permitted_iff I I.zero_mem (a := ⟨a.1, i, a.2⟩)
+        (b := ⟨i, b.1, b.2⟩)).subsingleton_congr.mpr
         (h.forbiddenSuccessor a.2)
   · intro b
     exact (Equiv.subtypeEquivRight fun a : Σ j : Q, j ⟶ i =>
-      not_permitted_iff I (a := ⟨a.1, i, a.2⟩) (b := ⟨i, b.1, b.2⟩)).subsingleton_congr.mpr
+      not_permitted_iff I I.zero_mem (a := ⟨a.1, i, a.2⟩)
+        (b := ⟨i, b.1, b.2⟩)).subsingleton_congr.mpr
         (h.forbiddenPredecessor b.2)
 
 /-- The perfect matching that pairs the two half-edges over each vertex of the quiver. -/

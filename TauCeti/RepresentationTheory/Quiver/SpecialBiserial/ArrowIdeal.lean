@@ -337,7 +337,7 @@ variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
 private theorem permitted_of_arrowClass_mul_ne_zero {a b : Σ s t : Q, s ⟶ t}
     (hab : arrowClass I b * arrowClass I a ≠ 0) : Permitted I a b := by
-  rw [permitted_iff_notMem]
+  rw [permitted_iff_notMem I I.zero_mem]
   rwa [arrowClass, arrowClass, ← map_mul, Ne, Ideal.Quotient.eq_zero_iff_mem] at hab
 
 private theorem unique_arrow_mul

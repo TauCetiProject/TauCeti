@@ -57,17 +57,19 @@ theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i �
     ENat.card_lt_top.mp ((h.outgoing i).trans_lt (ENat.natCast_lt_top 2))
   exact _root_.Quiver.finiteHomOfFiniteStar i j
 
-variable [Finite Q]
-
-/-- Each arrow admits at most one successor whose composite survives modulo `I`. -/
-abbrev HasUniqueSuccessor [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop :=
+/-- Each arrow admits at most one successor whose composite lies outside `I`. -/
+abbrev HasUniqueSuccessor [Semiring k] {S : Type*} [Membership (pathAlgebra k Q) S]
+    (I : S) : Prop :=
   ∀ {i j : Q} (a : i ⟶ j), Subsingleton {b : Σ l : Q, j ⟶ l |
     (ofArrow b.2 : pathAlgebra k Q) * ofArrow a ∉ I}
 
-/-- Each arrow admits at most one predecessor whose composite survives modulo `I`. -/
-abbrev HasUniquePredecessor [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop :=
+/-- Each arrow admits at most one predecessor whose composite lies outside `I`. -/
+abbrev HasUniquePredecessor [Semiring k] {S : Type*} [Membership (pathAlgebra k Q) S]
+    (I : S) : Prop :=
   ∀ {i j : Q} (a : i ⟶ j), Subsingleton {b : Σ l : Q, l ⟶ i |
     (ofArrow a : pathAlgebra k Q) * ofArrow b.2 ∉ I}
+
+variable [Finite Q]
 
 /-- Each arrow admits at most one successor and at most one predecessor whose composite
 survives modulo `I`. This is Schroll's condition (S1) in Definition 1.2. -/
