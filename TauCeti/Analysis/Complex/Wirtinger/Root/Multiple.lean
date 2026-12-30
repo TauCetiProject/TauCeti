@@ -38,8 +38,9 @@ vanishes identically.
 * `TauCeti.conjWirtingerDeriv_add_add_eq_zero_of_eventually_eq_map`: if near `y` the roots are
   `R = v(s)` for differentiable `v_i` with distinct values `v_i(y)`, `i ∈ s`, then every `v_i`
   solves `D_C v_i = 0` at `y`. By the formula above, Euler's identity
-  `∑_{i ∈ s} v_i e_k(v(s ∖ i)) = (k + 1) e_{k+1}(v(s))` (`Multiset.sum_map_mul_esymm_map_erase`) and
-  the reindexing of `R ∖ v_i` as `v(s ∖ i)`, the equation reads
+  `∑_{i ∈ s} v_i e_k(v(s ∖ i)) = (k + 1) e_{k+1}(v(s))` in its module-weighted form
+  (`Multiset.sum_map_esymm_map_erase_smul_add_smul`) and the reindexing of `R ∖ v_i` as `v(s ∖ i)`,
+  the equation reads
   `∑_{i ∈ s} e_{j-1}(v(s ∖ i)) D_C v_i = 0` for `1 ≤ j ≤ m`. This triangular system has only the
   zero solution, repetitions in `s` included
   (`Multiset.eq_zero_of_forall_sum_map_esymm_map_erase_smul_eq_zero`).
@@ -159,24 +160,16 @@ theorem conjWirtingerDeriv_add_add_eq_zero_of_eventually_eq_map {ι : Type*}
   have h := heq (j + 1) hj1
   rw [hb.conjWirtingerDeriv_eq, s.conjWirtingerDeriv_esymm_map hv, hb.self_of_nhds,
     Nat.add_sub_cancel, hRv.self_of_nhds] at h
-  -- The coefficients of `ν` and `μ` as sums over the indices.
-  have hν : ((j + 1 : ℕ) : ℂ) * (s.map fun i ↦ v i y).esymm (j + 1) =
-      (s.map fun i ↦ ((s.erase i).map fun u ↦ v u y).esymm j * v i y).sum := by
-    push_cast
-    rw [← Multiset.sum_map_mul_esymm_map_erase s (fun i ↦ v i y) j]
-    exact congrArg _ (Multiset.map_congr rfl fun i _ ↦ mul_comm _ _)
+  -- The coefficient of `μ` as a sum over the indices.
   have hμ : ((s.map fun i ↦ v i y).map fun w ↦
       conj w * ((s.map fun i ↦ v i y).erase w).esymm j).sum =
-      (s.map fun i ↦ ((s.erase i).map fun u ↦ v u y).esymm j * conj (v i y)).sum := by
+      (s.map fun i ↦ conj (v i y) * ((s.erase i).map fun u ↦ v u y).esymm j).sum := by
     rw [Multiset.map_map]
     exact congrArg _ (Multiset.map_congr rfl fun i hi ↦ by
-      rw [Function.comp_apply, ← Multiset.map_erase_of_mem _ _ hi, mul_comm])
-  have hsmul (g : ι → ℂ) (w : V →L⋆[ℂ] ℂ) (t : Multiset ι) :
-      (t.map fun i ↦ g i • w).sum = (t.map g).sum • w := by
-    rw [Multiset.sum_smul (R := ℂ) (M := V →L⋆[ℂ] ℂ), Multiset.map_map, Function.comp_def]
-  rw [hν, hμ] at h
-  simp only [smul_add, Multiset.sum_map_add, smul_smul, hsmul]
-  linear_combination (norm := module) h
+      rw [Function.comp_apply, ← Multiset.map_erase_of_mem _ _ hi])
+  simp only [add_assoc, smul_add _ (conjWirtingerDeriv _ _), Multiset.sum_map_add]
+  rwa [s.sum_map_esymm_map_erase_smul_add_smul (fun i ↦ v i y) (fun i ↦ conj (v i y)) ν μ j,
+    ← hμ, ← add_assoc]
 
 /-- Near a point where `b_j = e_j(R)` for multisets `R` of `m` points, the coefficients of
 `∏_{w ∈ R} (X - w)` are `± b_j` and `1`, hence `Cⁿ` when the `b_j` are. -/

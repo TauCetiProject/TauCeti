@@ -113,7 +113,8 @@ them.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
 * `Matrix.sum_fromBlocks`: a sum over all block matrices is the iterated sum over the four blocks.
-* `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
+* `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix, and
+  `Matrix.fromBlocks_zero₂₁_pow_add_eq_zero`: nilpotent diagonal blocks make it nilpotent.
 * `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
   nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
   times.
@@ -577,6 +578,15 @@ public theorem fromBlocks_zero₂₁_pow {R m n : Type*} [Semiring R]
       have := Finset.mem_range.mp hi
       omega
     rw [Matrix.mul_assoc, ← pow_succ, hidx]
+
+/-- An upper two-block matrix with nilpotent diagonal blocks is nilpotent: if `A ^ k = 0` and
+`D ^ l = 0`, its power of exponent `k + l` vanishes, whatever its off-diagonal block. -/
+public theorem fromBlocks_zero₂₁_pow_add_eq_zero {R m n : Type*} [Semiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] {A : Matrix m m R} {D : Matrix n n R}
+    {k l : ℕ} (hA : A ^ k = 0) (hD : D ^ l = 0) (B : Matrix m n R) :
+    fromBlocks A B 0 D ^ (k + l) = 0 := by
+  rw [pow_add, fromBlocks_zero₂₁_pow, fromBlocks_zero₂₁_pow, hA, hD, fromBlocks_multiply]
+  simp
 
 /-- **Walks of nonzero weight in a block matrix with zero diagonal blocks alternate.** If every
 step of `w` has nonzero weight in `fromBlocks 0 B C 0`, then each step switches between the blocks
