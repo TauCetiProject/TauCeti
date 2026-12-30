@@ -18,7 +18,7 @@ counterpart of `DifferentiableAt.deriv_comp_prodMk` from `TauCeti.Analysis.Calcu
 
 with `∂₁f`, `∂₂f`, `∂₁₁f`, `∂₂₂f` the derivatives of the two slices through `(x, y)` and `∂₁₂f`,
 `∂₂₁f` the mixed entries `D²f (1, 0) (0, 1)`, `D²f (0, 1) (1, 0)` of the second derivative. No
-symmetry of the second derivative is used, so the field `𝕜` is arbitrary.
+symmetry of the second derivative is used, so `𝕜` may be any nontrivially normed field.
 
 The proof expands `TauCeti.iteratedDeriv_two_comp` using `TauCeti.fderiv_apply_mk_one_zero`
 and `TauCeti.hasDerivAt_slice_right` for the first derivatives and
