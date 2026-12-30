@@ -205,8 +205,8 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
   have hv : Tendsto (fun R ↦ ∫ y in Ioo (-R) R ×ˢ Ico 0 1,
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) atTop
       (𝓝 (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y)) :=
-    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Ico
-      hint).congr fun _ ↦ setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm .rfl)
+    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id hint).congr fun _ ↦
+      setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm .rfl)
   have hZR : ∀ᶠ R in atTop, ∀ z ∈ Z, z.1 ∈ Ioo (-R) R := (Finset.eventually_all Z).2 fun z _ ↦
     (eventually_gt_atTop |z.1|).mono fun R hR ↦ abs_lt.1 hR
   filter_upwards [(hv.add_const (∑ z ∈ Z, m z)).eventually (lt_mem_nhds ha), hZR] with R haR hZR

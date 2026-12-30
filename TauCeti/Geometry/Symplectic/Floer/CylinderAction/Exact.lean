@@ -476,7 +476,7 @@ theorem IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_sub_integral_o
   have hb : Tendsto (fun n : ℕ ↦ b - (n : ℝ)) atTop atBot :=
     tendsto_atBot_add_const_left _ b (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
   refine ge_of_tendsto' ((hbot.comp hb).sub
-    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod hb measurableSet_Icc hint)) fun n ↦ ?_
+    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod hb hint)) fun n ↦ ?_
   have hsub : Icc (b - n) b ×ˢ Icc (0 : ℝ) 1 ⊆ Iic b ×ˢ Icc 0 1 :=
     prod_mono Icc_subset_Iic_self le_rfl
   simpa [← sub_eq_add_neg] using

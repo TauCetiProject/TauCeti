@@ -12,12 +12,17 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Order.Interval.Finite
 
 /-!
@@ -48,8 +53,8 @@ then the integral over the half-strip is `ENNReal.ofReal (L - F(b))`
 (`TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto`), and symmetrically for the half-strip
 `(-∞, b] × T` and a limit of `F` at `-∞` (`TauCeti.setLIntegral_Iic_prod_eq_ofReal_of_tendsto`).
 On either half-strip, a convergent correction term, or the integral of a function integrable on the
-half-strip (`TauCeti.tendsto_setIntegral_Icc_add_prod`,
-`TauCeti.tendsto_setIntegral_Icc_sub_prod`), may be subtracted on each rectangle
+half-strip (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`,
+`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod`), may be subtracted on each rectangle
 (`TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub`,
 `TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub_integral`,
 `TauCeti.setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub`,
@@ -119,6 +124,15 @@ namespace TauCeti
 open Function MeasureTheory Set Filter Topology
 open scoped ENNReal
 
+/-- The image under `φ` of the measure with density `g` on `D` gives a measurable set `A` the
+integral of `g` over the part of `D` that `φ` maps to `A`. No measurability of `g` or `D` is
+assumed. -/
+private theorem map_withDensity_restrict_apply {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] (μ : Measure X) (g : X → ℝ≥0∞) (D : Set X) {φ : X → Y} (hφ : Measurable φ)
+    {A : Set Y} (hA : MeasurableSet A) :
+    ((μ.restrict D).withDensity g).map φ A = ∫⁻ x in φ ⁻¹' A ∩ D, g x ∂μ := by
+  rw [Measure.map_apply hφ hA, withDensity_apply g (hφ hA), Measure.restrict_restrict (hφ hA)]
+
 /-! ### Exhaustion of strips and half-strips -/
 
 /-- The rectangles `[-n, n] × T` increase with `n`. -/
@@ -186,28 +200,6 @@ theorem setLIntegral_prod_le_of_eventually_inter_Icc_neg {β : Type*} [Measurabl
     ((prod_mono (subset_univ A) subset_rfl).trans (iUnion_Icc_neg_prod T).symm.subset)
     tendsto_const_nhds (h.mono fun n hn ↦ by rwa [prod_inter_prod, inter_self])
 
-/-- If the rectangles `[aₙ, bₙ] × β` increase to `U × β`, then the integrals over `[aₙ, bₙ] × T` of
-a function `g` integrable on `U × T` converge to its integral over `U × T`. No measurability of `T`
-is assumed: integrate over `[aₙ, bₙ] × β` for the restriction of `μ` to `U × T`. -/
-private theorem tendsto_setIntegral_Icc_prod_of_monotone {β E : Type*} [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {a b : ℕ → ℝ} {U : Set ℝ}
-    (hmono : Monotone fun n ↦ Icc (a n) (b n) ×ˢ (univ : Set β))
-    (hU : ⋃ n, Icc (a n) (b n) ×ˢ (univ : Set β) = U ×ˢ univ) {T : Set β}
-    {g : ℝ × β → E} (hg : IntegrableOn g (U ×ˢ T) μ) :
-    Tendsto (fun n ↦ ∫ z in Icc (a n) (b n) ×ˢ T, g z ∂μ) atTop (𝓝 (∫ z in U ×ˢ T, g z ∂μ)) := by
-  have hm (n : ℕ) : MeasurableSet (Icc (a n) (b n) ×ˢ (univ : Set β)) :=
-    measurableSet_Icc.prod MeasurableSet.univ
-  have h := tendsto_setIntegral_of_monotone (μ := μ.restrict (U ×ˢ T)) hm hmono hg.integrableOn
-  rw [hU, Measure.restrict_restrict (hU ▸ MeasurableSet.iUnion hm), prod_inter_prod, inter_self,
-    univ_inter] at h
-  refine h.congr fun n ↦ ?_
-  have hsub : Icc (a n) (b n) ×ˢ T ⊆ U ×ˢ T := fun z hz ↦
-    ⟨(hU.subset (mem_iUnion.2 ⟨n, hz.1, mem_univ _⟩)).1, hz.2⟩
-  rw [Measure.restrict_restrict (hm n)]
-  congr 2
-  ext z
-  exact ⟨fun hz ↦ ⟨hz.1.1, hz.2.2⟩, fun hz ↦ ⟨⟨hz.1, mem_univ _⟩, hsub hz⟩⟩
-
 /-- The integrals of a function `g` integrable on the strip `ℝ × T` over the rectangles
 `[-n, n] × T` converge to its integral over the strip. No measurability of `T` is assumed. -/
 theorem tendsto_setIntegral_Icc_neg_prod {β E : Type*} [MeasurableSpace β]
@@ -215,30 +207,8 @@ theorem tendsto_setIntegral_Icc_neg_prod {β E : Type*} [MeasurableSpace β]
     {g : ℝ × β → E} (hg : IntegrableOn g ((univ : Set ℝ) ×ˢ T) μ) :
     Tendsto (fun n : ℕ ↦ ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ∂μ) atTop
       (𝓝 (∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ)) :=
-  tendsto_setIntegral_Icc_prod_of_monotone (monotone_Icc_neg_prod univ)
-    (iUnion_Icc_neg_prod univ) hg
-
-/-- The integrals of a function `g` integrable on the half-strip `[b, ∞) × T` over the rectangles
-`[b, b + n] × T` converge to its integral over the half-strip. No measurability of `T` is
-assumed. -/
-theorem tendsto_setIntegral_Icc_add_prod {β E : Type*} [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {b : ℝ} {T : Set β}
-    {g : ℝ × β → E} (hg : IntegrableOn g (Ici b ×ˢ T) μ) :
-    Tendsto (fun n : ℕ ↦ ∫ z in Icc b (b + n) ×ˢ T, g z ∂μ) atTop
-      (𝓝 (∫ z in Ici b ×ˢ T, g z ∂μ)) :=
-  tendsto_setIntegral_Icc_prod_of_monotone (monotone_Icc_add_prod b univ)
-    (iUnion_Icc_add_prod b univ) hg
-
-/-- The integrals of a function `g` integrable on the negative half-strip `(-∞, b] × T` over the
-rectangles `[b - n, b] × T` converge to its integral over the half-strip. No measurability of `T`
-is assumed. -/
-theorem tendsto_setIntegral_Icc_sub_prod {β E : Type*} [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {b : ℝ} {T : Set β}
-    {g : ℝ × β → E} (hg : IntegrableOn g (Iic b ×ˢ T) μ) :
-    Tendsto (fun n : ℕ ↦ ∫ z in Icc (b - n) b ×ˢ T, g z ∂μ) atTop
-      (𝓝 (∫ z in Iic b ×ˢ T, g z ∂μ)) :=
-  tendsto_setIntegral_Icc_prod_of_monotone (monotone_Icc_sub_prod b univ)
-    (iUnion_Icc_sub_prod b univ) hg
+  tendsto_setIntegral_Icc_prod (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+    tendsto_natCast_atTop_atTop hg
 
 /-- **Integrals over a strip by exhaustion, with a correction term.** If the integral of `f` over
 each rectangle `[-n, n] × T` is eventually `ENNReal.ofReal (F(n) - F(-n) - G(n))`, where `F` tends
@@ -328,7 +298,9 @@ theorem setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [Me
       ENNReal.ofReal (F (b + n) - F b - ∫ z in Icc b (b + n) ×ˢ T, g z ∂μ))
     (htop : Tendsto F atTop (𝓝 L)) :
     ∫⁻ z in Ici b ×ˢ T, f z ∂μ = ENNReal.ofReal (L - F b - ∫ z in Ici b ×ˢ T, g z ∂μ) :=
-  setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub hE htop (tendsto_setIntegral_Icc_add_prod hg)
+  setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub hE htop
+    (tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod
+      (tendsto_atTop_add_const_left _ b tendsto_natCast_atTop_atTop) hg)
 
 /-- **Integrals over a negative half-strip by exhaustion, with a correction term.** If the integral
 of `f` over each rectangle `[b - n, b] × T` is eventually
@@ -373,7 +345,9 @@ theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [Me
       ENNReal.ofReal (F b - F (b - n) - ∫ z in Icc (b - n) b ×ˢ T, g z ∂μ))
     (hbot : Tendsto F atBot (𝓝 L)) :
     ∫⁻ z in Iic b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - L - ∫ z in Iic b ×ˢ T, g z ∂μ) :=
-  setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub hE hbot (tendsto_setIntegral_Icc_sub_prod hg)
+  setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub hE hbot
+    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod (tendsto_atBot_add_const_left _ b
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)) hg)
 
 /-! ### Periodic functions on a strip -/
 
@@ -453,14 +427,16 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
   refine (lintegral_iUnion_le _ _).trans (le_of_eq ?_)
   simp [setLIntegral_Ioc_prod_eq_zero_of_periodic hT hμ hf hfin]
 
-/-- Translation of the second variable preserves the product of any measure on `α` with Lebesgue
-measure. No s-finiteness of `μ` is needed. -/
-private theorem measurePreserving_prodMap_id_add_right {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) (c : ℝ) :
-    MeasurePreserving (Prod.map (id : α → α) (· + c)) (μ.prod volume) (μ.prod volume) :=
-  ⟨measurable_id.prodMap (measurable_add_const c), by
-    rw [← Measure.map_prod_map _ _ measurable_id (measurable_add_const c), Measure.map_id,
-      (measurePreserving_add_right volume c).map_eq]⟩
+/-- Translating the second variable by `c`: the integral of `g (s, t + c)` over `S × (T - c)` is
+that of `g` over `S × T`. -/
+private theorem setLIntegral_prod_preimage_add {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) (c : ℝ) (S : Set α) (T : Set ℝ) (g : α × ℝ → ℝ≥0∞) :
+    ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g (z.1, z.2 + c) ∂μ.prod volume =
+      ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
+  have h := ((MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_add_right volume c)
+    id).setLIntegral_comp_preimage_emb
+      (MeasurableEmbedding.id.prodMap (measurableEmbedding_addRight c)) g (S ×ˢ T)
+  rwa [preimage_prod_map_prod, preimage_id] at h
 
 /-- **Functions periodic in the second variable.** If `g` has period `c` in its second variable on
 `α × ℝ`, its integrals over all horizontal bands `S × [τ, τ + c]` of width `c` agree, for any
@@ -475,37 +451,24 @@ theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace �
     setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ioc_ae_eq_Icc.symm)]
   rcases le_or_gt c 0 with hc | hc
   · rw [Ioc_eq_empty (by linarith), Ioc_eq_empty (by linarith)]
-  let ν : Measure (α × ℝ) := (μ.prod volume).restrict (S ×ˢ univ)
-  have hres (A : Set ℝ) (hA : MeasurableSet A) :
-      ν.restrict (univ ×ˢ A) = (μ.prod volume).restrict (S ×ˢ A) := by
-    rw [Measure.restrict_restrict (MeasurableSet.univ.prod hA), prod_inter_prod, univ_inter,
-      inter_univ]
-  have hsplit (a b : ℝ) : ∫⁻ z in S ×ˢ Ioc a (a + c), g z ∂μ.prod volume =
-      ∑' n : ℤ, ∫⁻ z in S ×ˢ (Ioc a (a + c) ∩ Ioc (b + n • c) (b + (n + 1) • c)),
-        g z ∂μ.prod volume := by
-    have hunion : (univ : Set α) ×ˢ Ioc a (a + c) =
-        ⋃ n : ℤ, (univ : Set α) ×ˢ (Ioc a (a + c) ∩ Ioc (b + n • c) (b + (n + 1) • c)) := by
-      rw [← prod_iUnion, ← inter_iUnion, iUnion_Ioc_add_zsmul hc b, inter_univ]
-    rw [← hres _ measurableSet_Ioc, hunion,
-      lintegral_iUnion (fun _ ↦ MeasurableSet.univ.prod (measurableSet_Ioc.inter measurableSet_Ioc))
-        (fun _ _ hmn ↦ disjoint_prod.2 (Or.inr
-          ((pairwise_disjoint_Ioc_add_zsmul b c hmn).mono inter_subset_right inter_subset_right)))]
-    exact tsum_congr fun n ↦ by rw [hres _ (measurableSet_Ioc.inter measurableSet_Ioc)]
-  rw [hsplit τ₁ τ₂, hsplit τ₂ τ₁, ← (Equiv.neg ℤ).tsum_eq]
-  refine tsum_congr fun n ↦ ?_
-  simp only [Equiv.neg_apply]
-  have hemb : MeasurableEmbedding (Prod.map (id : α → α) (· + (-n) • c)) :=
-    MeasurableEmbedding.id.prodMap (measurableEmbedding_addRight _)
-  rw [← (measurePreserving_prodMap_id_add_right μ _).setLIntegral_comp_preimage_emb hemb]
-  have hpre : Prod.map (id : α → α) (· + (-n) • c) ⁻¹'
-      (S ×ˢ (Ioc τ₁ (τ₁ + c) ∩ Ioc (τ₂ + (-n) • c) (τ₂ + (-n + 1) • c))) =
-      S ×ˢ (Ioc τ₂ (τ₂ + c) ∩ Ioc (τ₁ + n • c) (τ₁ + (n + 1) • c)) := by
-    rw [preimage_prod_map_prod, preimage_id, preimage_inter, preimage_add_const_Ioc,
-      preimage_add_const_Ioc, inter_comm]
-    congr 2 <;> simp only [add_smul, neg_smul, one_smul] <;> ring_nf
-  rw [hpre]
-  exact lintegral_congr fun z ↦
-    Function.Periodic.zsmul (f := fun t ↦ g (z.1, t)) (hper z.1) (-n) z.2
+  let ρ : Measure ℝ := (((μ.prod volume).restrict (S ×ˢ univ)).withDensity g).map Prod.snd
+  have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in S ×ˢ A, g z ∂μ.prod volume := by
+    rw [map_withDensity_restrict_apply _ g _ measurable_snd hA, ← univ_prod, prod_inter_prod,
+      univ_inter, inter_univ]
+  -- Both intervals are fundamental domains for the translations by multiples of `c`.
+  have : VAddInvariantMeasure (AddSubgroup.zmultiples c) ℝ ρ := by
+    refine ⟨fun ⟨x, hx⟩ A hA ↦ ?_⟩
+    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hx
+    have hpre : (fun t : ℝ ↦ (⟨n • c, hx⟩ : AddSubgroup.zmultiples c) +ᵥ t) ⁻¹' A =
+        (· + n • c) ⁻¹' A := by
+      ext t
+      simp only [mem_preimage, AddSubgroup.mk_vadd, vadd_eq_add, add_comm]
+    rw [hpre, hρ (measurable_add_const _ hA), hρ hA,
+      ← setLIntegral_prod_preimage_add μ (n • c) S A]
+    have hp (s : α) : Periodic (fun t ↦ g (s, t)) c := hper s
+    exact lintegral_congr fun z : α × ℝ ↦ ((hp z.1).zsmul n z.2).symm
+  rw [← hρ measurableSet_Ioc, ← hρ measurableSet_Ioc]
+  exact (isAddFundamentalDomain_Ioc hc τ₁ ρ).measure_eq (isAddFundamentalDomain_Ioc hc τ₂ ρ)
 
 /-- **Translating by a period over part of the strip.** If `g` has period `c` in its second
 variable over a null-measurable set `S`, its integral over `S × (T - c)` is its integral over
@@ -515,10 +478,7 @@ theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSp
     {μ : Measure α} {c : ℝ} {S : Set α} (hS : NullMeasurableSet S μ) {g : α × ℝ → ℝ≥0∞}
     (hper : ∀ s ∈ S, ∀ t, g (s, t + c) = g (s, t)) (T : Set ℝ) :
     ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g z ∂μ.prod volume = ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
-  have hemb : MeasurableEmbedding (Prod.map (id : α → α) (· + c)) :=
-    MeasurableEmbedding.id.prodMap (measurableEmbedding_addRight c)
-  rw [← (measurePreserving_prodMap_id_add_right μ c).setLIntegral_comp_preimage_emb hemb g (S ×ˢ T),
-    preimage_prod_map_prod, preimage_id]
+  rw [← setLIntegral_prod_preimage_add μ c S T]
   have hSu : NullMeasurableSet (S ×ˢ (univ : Set ℝ)) (μ.prod volume) := by
     rw [prod_univ]
     exact hS.preimage Measure.quasiMeasurePreserving_fst
@@ -529,37 +489,25 @@ theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSp
 
 /-! ### Averaging over windows -/
 
+/-- The integrals of `g` over the parts `A × T` of the strip, for measurable `A`, are the values at
+`A` of one measure on `ℝ`: the image of the measure with density `g` on the strip. -/
+private theorem map_fst_withDensity_restrict_univ_prod_apply {β : Type*} [MeasurableSpace β]
+    (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (T : Set β) {A : Set ℝ} (hA : MeasurableSet A) :
+    ((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).map Prod.fst A =
+      ∫⁻ z in A ×ˢ T, g z ∂μ := by
+  rw [map_withDensity_restrict_apply μ g _ measurable_fst hA, ← prod_univ, prod_inter_prod,
+    inter_univ, univ_inter]
+
 /-- The integral of any `ℝ≥0∞`-valued function over the window `(c - r, c + r) × T` is lower
 semicontinuous in the centre `c`. No measurability of `g` or `T` and no s-finiteness of `μ` is
 needed. -/
 theorem lowerSemicontinuous_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β]
     (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (r : ℝ) (T : Set β) :
     LowerSemicontinuous fun c ↦ ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ := by
-  rcases le_or_gt r 0 with hr | _
-  · have hempty (c : ℝ) : Ioo (c - r) (c + r) = ∅ := Ioo_eq_empty (by linarith)
-    simp_rw [hempty, empty_prod, setLIntegral_empty]
-    exact lowerSemicontinuous_const
-  intro c₀ y hy
-  let A : ℕ → Set (ℝ × β) := fun n ↦
-    Ioo (c₀ - r + 1 / ((n : ℝ) + 1)) (c₀ + r - 1 / ((n : ℝ) + 1)) ×ˢ T
-  have hmono : Monotone A := fun m n hmn ↦ prod_mono (Ioo_subset_Ioo
-    (add_le_add_right (one_div_le_one_div_of_le (by positivity) (by gcongr)) _)
-    (sub_le_sub_left (one_div_le_one_div_of_le (by positivity) (by gcongr)) _)) subset_rfl
-  have hunion : ⋃ n, A n = Ioo (c₀ - r) (c₀ + r) ×ˢ T := by
-    refine subset_antisymm (iUnion_subset fun n ↦ prod_mono (Ioo_subset_Ioo
-      (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])
-      (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])) subset_rfl) ?_
-    rintro ⟨s, t⟩ ⟨⟨hs₁, hs₂⟩, ht⟩
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (lt_min (sub_pos.2 hs₁) (sub_pos.2 hs₂))
-    exact mem_iUnion.2 ⟨n, ⟨by linarith [lt_min_iff.1 hn], by linarith [lt_min_iff.1 hn]⟩, ht⟩
-  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := g) hmono
-  rw [hunion] at hlim
-  obtain ⟨n, hn⟩ := ((hlim.eventually (lt_mem_nhds hy)).exists)
-  filter_upwards [Ioo_mem_nhds
-    (sub_lt_self c₀ (show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity))
-    (lt_add_of_pos_right c₀ (show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity))] with c hc
-  exact hn.trans_le (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith [hc.2]) (by linarith [hc.1])) subset_rfl))
+  simp_rw [← map_fst_withDensity_restrict_univ_prod_apply μ g T measurableSet_Ioo]
+  simpa only [Metric.eball_ofReal, Real.ball_eq_Ioo] using
+    Measure.lowerSemicontinuous_measure_eball
+      (((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).map Prod.fst) (ENNReal.ofReal r)
 
 /-- The integral of any `ℝ≥0∞`-valued function over the window `(c - r, c + r) × T` is measurable
 in the centre `c`. No measurability of `g` or `T` and no s-finiteness of `μ` is needed. -/
@@ -579,11 +527,8 @@ theorem lintegral_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β
   · have hempty (c : ℝ) : Ioo (c - r) (c + r) = ∅ := Ioo_eq_empty (by linarith)
     simp [hempty, ENNReal.ofReal_eq_zero.2 (by linarith)]
   let ρ : Measure ℝ := ((μ.restrict ((univ : Set ℝ) ×ˢ T)).withDensity g).map Prod.fst
-  have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in A ×ˢ T, g z ∂μ := by
-    rw [Measure.map_apply measurable_fst hA, ← prod_univ,
-      withDensity_apply g (hA.prod MeasurableSet.univ),
-      Measure.restrict_restrict (hA.prod MeasurableSet.univ), prod_inter_prod, inter_univ,
-      univ_inter]
+  have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in A ×ˢ T, g z ∂μ :=
+    map_fst_withDensity_restrict_univ_prod_apply μ g T hA
   simp_rw [← hρ measurableSet_Ioo, ← hρ MeasurableSet.univ]
   by_cases hinf : ∃ n : ℤ, ρ (Ico (n • r) ((n + 1) • r)) = ∞
   · obtain ⟨n, hn⟩ := hinf
