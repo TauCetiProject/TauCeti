@@ -148,18 +148,39 @@ its cobar resolution. -/
 theorem rightDerivedFixedFunctorNatIso_app (n : ℕ) (X : ComoduleCat.{u, v, max u v w} R H) :
     (rightDerivedFixedFunctorNatIso.{u, v, w} R H n).app X =
       rightDerivedFixedFunctorIso.{u, v, w} R H X n := by
-  unfold rightDerivedFixedFunctorNatIso
+  unfold rightDerivedFixedFunctorNatIso rightDerivedFixedFunctorIso
   rw [NatIso.trans_app]
-  erw [Functor.rightDerivedIsoOfResolution_app]
-  apply Iso.ext
-  simp only [rightDerivedFixedFunctorIso, Iso.trans_hom, Iso.app_hom,
-    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Iso.symm_hom]
-  -- The whiskered inverse has the objectwise inverse comparison as its component.
-  erw [← Iso.app_inv, cochainComplexFunctorIsoFixedCobar_app]
-  congr 1
-  exact congrArg Iso.hom (by
+  refine congrArg₂ (· ≪≫ ·) ?_ ?_
+  · -- The natural resolution has the original cobar resolution as its object at `X`.
+    -- Use the component formula directly so elaboration can unfold the functor composition.
+    refine (Functor.rightDerivedIsoOfResolution_app _ _ _ _ _ _ _ _ n X).trans ?_
+    -- The comparison uses the augmentation and its proof of being a quasi-isomorphism.
     congr 1
-    exact cobarResolutionAugmentation_app R H X)
+    exact cobarResolutionAugmentation_app R H X
+  · apply Iso.ext
+    -- Whiskering applies the homology functor to the inverse component in the cochain category.
+    change (HomologicalComplex.homologyFunctor _ _ n).map
+        ((cochainComplexFunctorIsoFixedCobar.{u, v, max u v w} R H).inv.app X) = _
+    rw [cochainComplexFunctorIsoFixedCobar_inv_app]
+    rfl
+
+/-- The component of the natural comparison to Hochschild cohomology is the corresponding
+objectwise map. -/
+@[simp]
+theorem rightDerivedFixedFunctorNatIso_hom_app
+    (n : ℕ) (X : ComoduleCat.{u, v, max u v w} R H) :
+    (rightDerivedFixedFunctorNatIso.{u, v, w} R H n).hom.app X =
+      (rightDerivedFixedFunctorIso.{u, v, w} R H X n).hom :=
+  congrArg Iso.hom (rightDerivedFixedFunctorNatIso_app R H n X)
+
+/-- The component of the natural comparison from Hochschild cohomology is the corresponding
+objectwise map. -/
+@[simp]
+theorem rightDerivedFixedFunctorNatIso_inv_app
+    (n : ℕ) (X : ComoduleCat.{u, v, max u v w} R H) :
+    (rightDerivedFixedFunctorNatIso.{u, v, w} R H n).inv.app X =
+      (rightDerivedFixedFunctorIso.{u, v, w} R H X n).inv :=
+  congrArg Iso.inv (rightDerivedFixedFunctorNatIso_app R H n X)
 
 /-- The derived comparison is characterized by any augmentation-preserving map from the
 cobar resolution to an injective resolution. -/

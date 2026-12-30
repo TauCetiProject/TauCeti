@@ -88,7 +88,11 @@ universe u v w
 -- Instantiate the recursive cochain API at the carrier universe `max v w`, so that the
 -- cohomology functor and the cofree vanishing theorem use the same universe parameters.
 
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
+variable (R : Type u) [CommRing R]
+
+section HochschildComplex
+
+variable (H : Type v) [Semiring H] [Bialgebra R H]
 variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
 
 /-! ### The reduced comultiplication of the last factor -/
@@ -270,11 +274,15 @@ theorem homologyπ_cocyclesMk_zero (m : fixedSubcomodule R H M) :
 
 end Cocycles
 
+end HochschildComplex
+
 /-! ### Functoriality in the coefficients -/
 
-section Functoriality
+section CoefficientMaps
 
-variable {R H M} {N P : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
+variable {R} {H : Type v} [AddCommMonoid H] [Module R H] [Coalgebra R H]
+variable {M : Type (max v w)} [AddCommGroup M] [Module R M] [Comodule R H M]
+variable {N P : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
   [AddCommGroup P] [Module R P] [Comodule R H P]
 
 /-- The map `f ⊗ id : M ⊗ H^⊗n → N ⊗ H^⊗n` induced on Hochschild cochains by a comodule morphism
@@ -351,6 +359,16 @@ theorem cochainsMap_smul (r : R) (f : Hom R H M N) (n : ℕ) :
     rw [cochainsMap_zero, cochainsMap_zero]
     exact Hom.smul_toLinearMap r f
   | succ n ih => rw [cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_smul]
+
+end CoefficientMaps
+
+variable (H : Type v) [Semiring H] [Bialgebra R H]
+variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
+
+section Functoriality
+
+variable {R H M} {N P : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
+  [AddCommGroup P] [Module R P] [Comodule R H P]
 
 /-- The map induced by a comodule morphism commutes with the Hochschild differential. -/
 theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
