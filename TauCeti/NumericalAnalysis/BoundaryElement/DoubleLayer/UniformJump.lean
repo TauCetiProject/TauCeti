@@ -10,6 +10,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.ClusterSet
 import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Continuous extensions and uniform jumps of the double-layer potential
@@ -106,16 +107,17 @@ theorem tendstoUniformlyOn_doubleLayerPotential (hΩ : Ω.IsC2Domain) (hb : Born
     have hK : IsCompact (cthickening 1 (frontier Ω) ∩ closure U) :=
       hc.cthickening.inter_right isClosed_closure
     have hu := hK.uniformContinuousOn_of_continuous (hG.mono inter_subset_right)
-    refine Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ ?_
-    obtain ⟨δ, hδ, h⟩ := Metric.uniformContinuousOn_iff.mp hu ε hε
-    filter_upwards [hF, Ioo_mem_nhdsGT (lt_min one_pos hδ)] with t ht hsmall x hx
-    have he := hd t hsmall.1 x hx
-    obtain ⟨ht₁, htδ⟩ := lt_min_iff.mp hsmall.2
-    have hnear := mem_cthickening_of_dist_le (F t x) x 1 _ hx
-      ((dist_comm _ _).trans_le (he.trans_le ht₁.le))
-    rw [← hg hx, ← hD (ht hx)]
-    exact h _ ⟨self_subset_cthickening _ hx, hcl hx⟩ _
-      ⟨hnear, subset_closure (ht hx)⟩ (he.trans_lt htδ)
+    have hdist : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ x ∈ frontier Ω, dist (F t x) x ≤ t := by
+      filter_upwards [self_mem_nhdsWithin] with t ht x hx
+      exact (dist_comm _ _).trans_le (hd t ht x hx).le
+    have hlim : TendstoUniformlyOn F id (𝓝[>] 0) (frontier Ω) :=
+      tendstoUniformlyOn_of_dist_le (tendsto_id.mono_left nhdsWithin_le_nhds) hdist
+    refine ((hu.comp_tendstoUniformlyOn_eventually ?_ ?_ hlim).congr ?_).congr_right hg
+    · filter_upwards [hF, hdist, Ioc_mem_nhdsGT one_pos] with t ht hd' ht₁ x hx
+      exact ⟨mem_cthickening_of_dist_le _ x 1 _ hx ((hd' x hx).trans ht₁.2),
+        subset_closure (ht hx)⟩
+    · exact fun x hx ↦ ⟨self_subset_cthickening _ hx, hcl hx⟩
+    · exact hF.mono fun _ ht _ hx ↦ hD (ht hx)
   obtain ⟨hi, ho⟩ := hΩ.exists_continuousOn_doubleLayerPotential hb hφ
   have hs := hΩ.eventually_mapsTo_sub_and_add_smul_outerUnitNormal hc
   refine ⟨jump hi frontier_subset_closure _ (hs.mono fun _ h ↦ h.1) ?_,

@@ -278,8 +278,7 @@ theorem eventually_mapsTo_sub_and_add_smul_outerUnitNormal {Ω : Set (WithLp 2 (
       -- At a second boundary point the distance estimate would force the step to vanish.
       have habs : |σ * r| = r := by rw [abs_mul, hσ, one_mul, abs_of_pos hr]
       have h := hdist x hx (f r) (hU hy) (σ * r) (habs.trans_le (hrt.trans ht.2))
-      change ‖x - f r‖ ≤ 2 * ‖f r - f r‖ at h
-      rw [sub_self, norm_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at h
+      simp only [f, sub_self, norm_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at h
       apply hr.ne'
       simpa only [f, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, habs, hn.norm_eq_one,
         mul_one, sub_self, norm_zero] using congrArg (fun y ↦ ‖y - x‖) h.symm
