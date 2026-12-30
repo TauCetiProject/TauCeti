@@ -123,20 +123,12 @@ theorem finiteRingKrullDim_of_kroneckerDimension_lt_aleph0
       ne_top_of_le_ne_top (WithBot.coe_eq_top.not.mpr (Cardinal.toENat_ne_top.mpr h))
         W.ringKrullDim_le_toENat_kroneckerDimension⟩
 
-variable (K) in
-/-- A field of finite transcendence degree over its prime field has finite Kronecker dimension. -/
-private theorem kroneckerDimension_lt_aleph0 [FinTrdeg (⊥ : Subfield K) K] :
-    TauCeti.kroneckerDimension K < Cardinal.aleph0 := by
-  rw [TauCeti.kroneckerDimension_def]
-  exact Cardinal.add_lt_aleph0 (trdeg_lt_aleph0 _ _)
-    (by split_ifs <;> simp [Cardinal.one_lt_aleph0, Cardinal.aleph0_pos])
-
 /-- **Valuations of finite height.** If `K` has finite transcendence degree over its prime field,
 then every valuation subring of `K` has finite height, at most the Kronecker dimension of `K`
 (`ValuationSubring.ringKrullDim_le_toENat_kroneckerDimension`). -/
 instance finiteRingKrullDim [FinTrdeg (⊥ : Subfield K) K] (W : ValuationSubring K) :
     FiniteRingKrullDim W :=
-  finiteRingKrullDim_of_kroneckerDimension_lt_aleph0 (kroneckerDimension_lt_aleph0 K) W
+  finiteRingKrullDim_of_kroneckerDimension_lt_aleph0 (TauCeti.kroneckerDimension_lt_aleph0 K) W
 
 variable (K) in
 /-- **Valuations of finite height on extensions.** If `K` has finite transcendence degree over its
@@ -148,7 +140,8 @@ theorem finiteRingKrullDim_of_finTrdeg {L : Type*} [Field L] [Algebra K L]
     FiniteRingKrullDim W := by
   refine finiteRingKrullDim_of_kroneckerDimension_lt_aleph0 ?_ W
   rw [← Cardinal.lift_lt_aleph0, ← TauCeti.lift_kroneckerDimension_add_lift_trdeg K L]
-  exact Cardinal.add_lt_aleph0 (Cardinal.lift_lt_aleph0.mpr (kroneckerDimension_lt_aleph0 K))
+  exact Cardinal.add_lt_aleph0
+    (Cardinal.lift_lt_aleph0.mpr (TauCeti.kroneckerDimension_lt_aleph0 K))
     (Cardinal.lift_lt_aleph0.mpr (trdeg_lt_aleph0 _ _))
 
 end ValuationSubring
