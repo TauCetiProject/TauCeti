@@ -846,6 +846,18 @@ theorem mul_mul_conj_add_mul_mul_conj (x y z : Octonion R) :
   simpa only [map_add, _root_.map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
     add_comm] using h
 
+/-- Left multiplication by an octonion of invertible norm is a linear equivalence.
+Its inverse is left multiplication by the conjugate scaled by the inverse norm. -/
+theorem exists_mulLeft_equiv {x : Octonion R} (hx : IsUnit (norm x)) :
+    ∃ L : Octonion R ≃ₗ[R] Octonion R, ∀ y, L y = x * y := by
+  let := hx.invertible
+  refine ⟨LinearEquiv.ofLinearMap (LinearMap.mulLeft R x)
+    (⅟(norm x) • LinearMap.mulLeft R (conj x)) ?_ ?_, fun y ↦ LinearMap.mulLeft_apply R x y⟩
+  · have h (y : Octonion R) : x * (conj x * y) = norm x • y := by
+      simpa only [conj_conj, norm_conj] using conj_mul_mul (conj x) y
+    exact LinearMap.ext fun y ↦ by simp [h]
+  · exact LinearMap.ext fun y ↦ by simp
+
 /-! ### The Moufang identities
 
 The two Moufang identities proved directly are the one place where the vector simp set above does
@@ -974,6 +986,16 @@ private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
     (hy : y ∈ imaginary R) : ⅟2 * trace (c • (1 : Octonion R) + y) = c := by
   rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
     mul_comm c, invOf_mul_cancel_left]
+
+/-- If `S` fixes the unit, the identity `T (x * y) = S x * T y` for imaginary `x` extends
+to all octonions `x`. -/
+theorem map_mul_of_forall_imaginary
+    {T S : Octonion R →ₗ[R] Octonion R} (hS : S 1 = 1)
+    (h : ∀ (x : imaginary R) (y : Octonion R), T (x * y) = S x * T y)
+    (x y : Octonion R) : T (x * y) = S x * T y := by
+  have he := h ⟨_, sub_smul_one_mem_imaginary x⟩ y
+  simpa only [sub_mul, smul_mul_assoc, one_mul, map_sub, _root_.map_smul, hS,
+    sub_left_inj] using he
 
 /-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
 its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
@@ -1115,6 +1137,26 @@ theorem forall_mul_mul_eq_iff_exists_eq_smul_one {c : Octonion R} :
     (funext fun j => ?_)⟩
   · fin_cases j <;> simp [v₀, v₁, v₂]
   · fin_cases j <;> simp [w₀, w₁, w₂]
+
+/-- The commutant of left multiplication by imaginary octonions consists of the scalars. -/
+theorem forall_map_mul_imaginary_eq_iff [Invertible (2 : R)]
+    {T : Octonion R →ₗ[R] Octonion R} :
+    (∀ (x : imaginary R) (y : Octonion R), T (x * y) = x * T y) ↔
+      ∃ a : R, T = a • LinearMap.id := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hm := map_mul_of_forall_imaginary (T := T) (S := LinearMap.id) rfl h
+    simp only [LinearMap.id_apply] at hm
+    have ht (x : Octonion R) : T x = x * T 1 := by simpa using hm x 1
+    have hn (x y : Octonion R) : x * T 1 * y = x * (T 1 * y) := by
+      have ha := alternativeLaws.associator_swap_right x y (T 1)
+      have hright : associator x y (T 1) = 0 := by
+        rw [associator_apply, ← ht (x * y), ← ht y, hm, sub_self]
+      apply sub_eq_zero.mp
+      rw [← associator_apply, ha, hright, neg_zero]
+    obtain ⟨a, ha⟩ := forall_mul_mul_eq_iff_exists_eq_smul_one.mp hn
+    exact ⟨a, LinearMap.ext fun x ↦ by simp [ht x, ha, mul_smul_comm]⟩
+  · rintro ⟨a, rfl⟩ x y
+    simp [mul_smul_comm]
 
 /-- **A linear functional `f` on `𝕆` with `f y • y` a multiple of `1` for every `y` vanishes**,
 over every commutative ring: the multiples `c y` are arbitrary. Applied to
