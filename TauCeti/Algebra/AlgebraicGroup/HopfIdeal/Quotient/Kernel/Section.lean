@@ -79,11 +79,12 @@ variable {R : Type u} [CommRing R] {G N : _root_.CommHopfAlgCat.{v} R}
 
 section Product
 
-variable {Q : _root_.CommHopfAlgCat.{v'} R}
+variable {Q : Type v'} [CommRing Q] [Algebra R Q]
 
 /-- The coordinate map of the morphism of schemes `N × Q → G`, `(n, g) ↦ n · s(g)`, attached to
 a closed subgroup `N ⊆ G` with coordinate map `i` and a morphism of schemes `Q → G` with
-coordinate map `s`: the composite `(i ⊗ s) ∘ Δ` of the comultiplication of `O(G)` with `i ⊗ s`. -/
+coordinate map `s`: the composite `(i ⊗ s) ∘ Δ` of the comultiplication of `O(G)` with `i ⊗ s`.
+Here `Q` is any affine scheme over `R`, not necessarily a group. -/
 noncomputable def sectionProductAlgHom (i : G ⟶ N) (s : G →ₐ[R] Q) : G →ₐ[R] N ⊗[R] Q :=
   (Algebra.TensorProduct.map i.hom.toAlgHom s).comp (Bialgebra.comulAlgHom R G)
 
