@@ -336,6 +336,20 @@ theorem simplyConnectedProdTorus_coroot (i) :
     b.simplyConnectedProdTorus.coroot i = (b.simplyConnectedCover.coroot i, 0) :=
   prodTorus_coroot _ _ i
 
+@[simp]
+theorem simplyConnectedProdTorus_pairing (i j) :
+    b.simplyConnectedProdTorus.pairing i j = b.simplyConnectedCover.pairing i j :=
+  prodTorus_pairing _ _ i j
+
+/-- The weights of the simply connected cover times a torus which are killed by every coroot are the
+characters of the torus. -/
+@[simp↓]
+theorem mem_corootKer_simplyConnectedProdTorus
+    {x : (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × Dual ℤ P.flip.corootKer} :
+    x ∈ b.simplyConnectedProdTorus.corootKer ↔ x.1 = 0 := by
+  rw [simplyConnectedProdTorus_def, mem_corootKer_prodTorus, corootKer_simplyConnectedCover,
+    Submodule.mem_bot]
+
 /-- The simply connected cover times a torus is reduced. -/
 instance isReduced_simplyConnectedProdTorus : b.simplyConnectedProdTorus.IsReduced :=
   isReduced_prodTorus _ _
