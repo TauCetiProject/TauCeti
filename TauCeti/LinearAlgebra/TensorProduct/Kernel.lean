@@ -45,6 +45,8 @@ where flatness of the cokernel is its torsion-freeness.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
 * `Submodule.baseChange_iInf_of_flat`: the same for finite intersections.
+* `Submodule.baseChange_iInf_of_projective`: over a projective coefficient algebra, the same
+  for arbitrary intersections.
 * `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
   commutes with preimages of submodules under linear maps.
 * `LinearMap.injective_baseChange_subtype_ker_of_flat`: for a surjection onto a flat module, the
@@ -227,6 +229,25 @@ theorem baseChange_iInf_of_flat [Module.Flat R A] {ι : Type*} [Finite ι]
   induction (Finset.univ : Finset ι) using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih => rw [Finset.inf_cons, Finset.inf_cons, baseChange_inf_of_flat, ih]
+
+/-- Over a projective coefficient algebra, for example over any algebra over a field, extension of
+scalars commutes with arbitrary intersections of submodules: `A ⊗ ⋂ᵢ Mᵢ = ⋂ᵢ A ⊗ Mᵢ` inside
+`A ⊗[R] M`. For infinite families flatness is not enough: in `ℤ`, extended to `ℚ`, the submodules
+`n ℤ` with `n ≠ 0` have intersection zero, while each of them extends to all of `ℚ`. -/
+theorem baseChange_iInf_of_projective [Module.Projective R A] {ι : Sort*}
+    (p : ι → Submodule R M) : (⨅ i, p i).baseChange A = ⨅ i, (p i).baseChange A := by
+  -- the intersection is the kernel of the map to the product of the quotients
+  have h : LinearMap.ker (LinearMap.pi fun i : PLift ι ↦ (p i.down).mkQ) = ⨅ i, p i := by
+    simp only [LinearMap.ker_pi, ker_mkQ, iInf_plift_down]
+  have hinj := TensorProduct.piRightHom_injective (R := R) (N := A)
+    (M := fun i : PLift ι ↦ M ⧸ p i.down) R
+  have hp (i : ι) (x : A ⊗[R] M) : (p i).mkQ.lTensor A x = 0 ↔ x ∈ (p i).baseChange A := by
+    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.mem_ker, LinearMap.ker_baseChange_of_flat,
+      ker_mkQ]
+  ext x
+  rw [← h, ← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor,
+    ← map_eq_zero_iff _ hinj]
+  simp [funext_iff, hp, PLift.forall]
 
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]

@@ -55,7 +55,7 @@ theorem subsingleton_padicQuotient_quotient_span_pow_smul_top (n : ℕ) :
 although its completion vanishes (`subsingleton_padicQuotient`). -/
 theorem nontrivial_padicQuotient_bidual : Nontrivial ((D →+ D) →+ D) := by
   let e := ratCirclePrimaryEquivPadicQuotient p
-  let x := e (ZMod.toRatCirclePrimaryComponent p 1)
+  let x := e (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero) 1)
   have hx : x ≠ 0 := by simp [x, ZMod.toRatCirclePrimaryComponent_eq_zero]
   exact ⟨AddMonoidHom.eval x, 0, fun h ↦ hx (DFunLike.congr_fun h (AddMonoidHom.id D))⟩
 

@@ -175,7 +175,6 @@ theorem ofAlgebra_obj_one (A : Type u) [Ring A] [Algebra R A] :
 `A ⊗ A ⟶ A`, preceded by the tensor comparison and transported along `ofAlgebra_obj_X`. -/
 @[simp]
 theorem ofAlgebra_obj_mul (A : Type u) [Ring A] [Algebra R A] :
-    letI : (tilde.functor (.of R)).Braided := tildeBraided
     μ[(ofAlgebra R A).obj.X] =
       (eqToHom (ofAlgebra_obj_X R A) ⊗ₘ eqToHom (ofAlgebra_obj_X R A)) ≫
         Functor.LaxMonoidal.μ (tilde.functor (.of R)) (ModuleCat.of R A) (ModuleCat.of R A) ≫

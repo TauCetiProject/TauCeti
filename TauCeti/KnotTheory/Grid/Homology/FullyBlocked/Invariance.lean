@@ -116,8 +116,6 @@ theorem bigradedFullyBlockedHomologyPoincareSeries_eq_of_commutationMovesTo
         (congrArg P (Subtype.ext (val_relabelColumns _ _))))
     (fun h hA hB => bigradedFullyBlockedHomologyPoincareSeries_eq_of_isCommutation
       (G := ⟨_, hA⟩) (G' := ⟨_, hB⟩) h)
-    (fun _ _ _ => rfl)
-    (fun _ ih hA hB => (ih hB hA).symm)
     (fun h _ ih ih' hA hC =>
       have hB := h.movesTo.componentCount_eq ▸ hA
       (ih hA hB).trans (ih' hB hC))
@@ -187,8 +185,8 @@ theorem bigradedFullyBlockedHomologyPoincareSeries_mul_W_pow_eq_of_movesTo
     (motive := fun A B => ∀ (hA : Odd A.2.componentCount) (hB : Odd B.2.componentCount),
       P (⟨A.2, hA⟩ : OddComponentGridDiagram A.1) * Bigraded.W ^ B.1 =
         P (⟨B.2, hB⟩ : OddComponentGridDiagram B.1) * Bigraded.W ^ A.1)
-    (fun h hA hB => mul_W_pow_eq_of_isMove h hA hB) (fun _ _ _ => rfl)
-    (fun _ ih hA hB => (ih hB hA).symm) (fun {A B C} h _ ih ih' hA hC => ?_) hG hG'
+    (fun h hA hB => mul_W_pow_eq_of_isMove h hA hB)
+    (fun {A B C} h _ ih ih' hA hC => ?_) hG hG'
   -- Multiply the two witnesses together and cancel the factor `W ^ k` of the middle diagram.
   have hB : Odd B.2.componentCount := h.componentCount_eq ▸ hA
   refine mul_left_injective₀ (pow_ne_zero B.1 Bigraded.W_ne_zero) ?_

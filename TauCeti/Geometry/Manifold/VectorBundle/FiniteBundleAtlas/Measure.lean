@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!
@@ -21,12 +23,16 @@ almost everywhere on the image of a chart of `A` holds, at the reading in that c
 everywhere on the part of the image of a chart of `A'` lying over its domain
 (`TauCeti.FiniteBundleAtlas.ae_restrict_image_chart_symm`). This is the input to the change of
 atlas for Sobolev spaces of sections in
-`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Equiv`.
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Equiv`. The almost-everywhere filter of `M`
+(`TauCeti.Manifold.ae`) is read in the charts of a single atlas
+(`TauCeti.FiniteBundleAtlas.ae_iff_forall_ae_restrict_image`).
 
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.ae_restrict_image_chart_symm`: change of atlas preserves null sets,
   chartwise.
+* `TauCeti.FiniteBundleAtlas.ae_iff_forall_ae_restrict_image`: a property holds almost everywhere
+  on the manifold exactly when it holds almost everywhere in every chart of the atlas.
 -/
 
 public section
@@ -77,6 +83,28 @@ theorem ae_restrict_image_chart_symm (A' : FiniteBundleAtlas E M F' V') {i : Fin
   rw [ae_restrict_iff' (A'.image i').isOpen.measurableSet]
   filter_upwards [hτ] with y hy hyU hdom
   exact hy ⟨hyU, hdom⟩
+
+variable (μ) in
+/-- A property of the points of a closed manifold holds almost everywhere exactly when, in every
+chart of a finite bundle atlas, it holds at almost every point of the chart image. -/
+theorem ae_iff_forall_ae_restrict_image {P : M → Prop} :
+    (∀ᶠ x in Manifold.ae 𝓘(ℝ, E) M, P x) ↔
+      ∀ i, ∀ᵐ y ∂μ.restrict (A.image i), P ((A.chart i).symm y) := by
+  rw [Manifold.ae_iff_of_iUnion_source_eq_univ (e := fun i ↦ (A.chart i).restr (A.dom i))
+    (fun i ↦ restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas _) (A.isOpen_dom i))
+    (by simp [(A.isOpen_dom _).interior_eq, inter_eq_right.2 (A.dom_subset_chart_source _),
+      A.iUnion_dom]) μ]
+  refine forall_congr' fun i ↦ ?_
+  rw [ae_restrict_iff' (A.image i).isOpen.measurableSet]
+  have htarget (y : E) : y ∈ (((A.chart i).restr (A.dom i)).extend 𝓘(ℝ, E)).target ↔
+      y ∈ A.image i := by
+    refine Iff.trans ?_ (A.mem_image.trans (Set.ext_iff.1
+      ((A.chart i).image_eq_target_inter_inv_preimage (A.dom_subset_chart_source i)) y)).symm
+    simp only [mfld_simps, (A.isOpen_dom i).interior_eq]
+  refine Filter.eventually_congr (.of_forall fun y ↦ ?_)
+  rw [htarget]
+  simp only [mfld_simps]
+  exact Iff.rfl
 
 end FiniteBundleAtlas
 

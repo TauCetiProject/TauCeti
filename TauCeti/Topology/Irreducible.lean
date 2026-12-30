@@ -32,6 +32,14 @@ of a component has the same closure as the union of the other components
 (`TauCeti.closure_compl_of_mem_irreducibleComponents`), and this closure is the union itself when
 there are finitely many components (`Set.Finite.closure_compl_of_mem_irreducibleComponents`).
 
+An irreducible component which meets an open subset of `X` contained in an irreducible component is
+equal to the latter (`TauCeti.eq_of_mem_irreducibleComponents_of_nonempty_inter_open`).
+If all irreducible components of `X` are open, they are pairwise disjoint
+(`TauCeti.pairwiseDisjoint_irreducibleComponents_of_isOpen`). If moreover `Y` has the coinduced
+topology of a map `X → Y`, and every point of `Y` lies on a unique irreducible component, then all
+irreducible components of `Y` are open
+(`Topology.IsCoinducing.isOpen_of_mem_irreducibleComponents`).
+
 A map sending components onto components by closure of image induces a map
 `TauCeti.irreducibleComponentsMap`. The identity induces the identity on components, and
 vertex maps compose when the outer map is continuous.
@@ -75,6 +83,23 @@ theorem IsOpen.nonempty_interior_of_mem_irreducibleComponents {U : Set X} (hU : 
   obtain ⟨y, hy⟩ := hfin.nonempty_interior_of_mem_irreducibleComponents hC'
   exact ⟨y, interior_mono (image_preimage_subset _ C)
     (hU.isOpenMap_subtypeVal.image_interior_subset _ (mem_image_of_mem _ hy))⟩
+
+/-- Let `Y` have the topology coinduced by a map `f : X → Y`, for instance a quotient map. If every
+irreducible component of `X` is open and every point of `Y` lies on exactly one irreducible
+component, then every irreducible component of `Y` is open. -/
+theorem Topology.IsCoinducing.isOpen_of_mem_irreducibleComponents {f : X → Y} (hf : IsCoinducing f)
+    (hX : ∀ C ∈ irreducibleComponents X, IsOpen C)
+    (hY : ∀ y, ∃! D : irreducibleComponents Y, y ∈ (D : Set Y)) {D : Set Y}
+    (hD : D ∈ irreducibleComponents Y) : IsOpen D := by
+  refine hf.isOpen_preimage.mp (isOpen_iff_forall_mem_open.mpr fun x hx ↦
+    ⟨irreducibleComponent x, image_subset_iff.mp ?_,
+      hX _ (irreducibleComponent_mem_irreducibleComponents x), mem_irreducibleComponent⟩)
+  -- the image of the component through `x` lies in one component, which is `D`
+  obtain ⟨D', hD', h⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible _
+    (isIrreducible_irreducibleComponent.image f hf.continuous.continuousOn)
+  have hDD' : (⟨D', hD'⟩ : irreducibleComponents Y) = ⟨D, hD⟩ :=
+    (hY (f x)).unique (h (mem_image_of_mem f mem_irreducibleComponent)) hx
+  exact h.trans_eq (congrArg Subtype.val hDD')
 
 /-- If `f` is a continuous surjection and the preimage of every irreducible component of `Y` is
 irreducible, then `Z ↦ f ⁻¹' Z` maps the irreducible components of `Y` bijectively onto those
@@ -144,6 +169,26 @@ theorem nonempty_irreducibleComponents_iff :
     Nonempty (irreducibleComponents α) ↔ Nonempty α :=
   ⟨fun ⟨Z⟩ ↦ Z.property.1.nonempty.to_subtype.map Subtype.val,
     fun h ↦ h.map irreducibleComponentOf⟩
+
+/-- An irreducible component meeting an open subset supported on another component equals
+that component. -/
+theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
+    (hC : C ∈ irreducibleComponents X) (hD : D ∈ irreducibleComponents X)
+    (hU : IsOpen U) (hUC : U ⊆ C) (hne : (D ∩ U).Nonempty) : D = C := by
+  have hDC : D ⊆ C :=
+    (subset_closure_inter_of_isPreirreducible_of_isOpen hD.1.2 hU hne).trans
+      (closure_minimal (inter_subset_right.trans hUC)
+        (isClosed_of_mem_irreducibleComponents C hC))
+  exact hDC.antisymm (hD.2 hC.1 hDC)
+
+/-- If all irreducible components of a space are open, they are pairwise disjoint. -/
+theorem pairwiseDisjoint_irreducibleComponents_of_isOpen
+    (h : ∀ C ∈ irreducibleComponents α, IsOpen C) :
+    (irreducibleComponents α).PairwiseDisjoint id := by
+  intro C hC D hD hne
+  by_contra hCD
+  rw [Function.onFun_apply, id, id, not_disjoint_iff_nonempty_inter] at hCD
+  exact hne (eq_of_mem_irreducibleComponents_of_nonempty_inter_open hD hC (h D hD) Subset.rfl hCD)
 
 /-- When `x` lies on exactly one irreducible component, `irreducibleComponentOf x` is the
 irreducible component containing `x`. -/

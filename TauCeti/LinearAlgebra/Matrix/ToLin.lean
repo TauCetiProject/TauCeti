@@ -23,6 +23,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Algebra.Exact.Basic
 
 public import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.Matrix.StdBasis
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -45,6 +46,7 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
+* `Module.Basis.endMatrix` represents the endomorphism basis `b.end` by matrices.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis
   vector to a single coordinate.
 * `TauCeti.matrixGeneralLinearEquiv`: matrix `GL` and the linear automorphisms of coordinate
@@ -92,9 +94,11 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
-* `Matrix.mulVecLin_comp_mulVecLin_eq_iff` and `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`:
-  the matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
-  linear maps.
+* `Matrix.mulVecLin_comp_mulVecLin_eq_iff`, `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`,
+  `Matrix.mulVecLin_sub_smul_one_mul_eq_zero`: the matrix equations `M J = K A`,
+  `M ^ k J = ε K`, and `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` transport to the corresponding
+  linear maps; for the resulting eigenspace-dimension and trace formulas over a field when
+  `ρ₁ ≠ ρ₂`, see `TauCeti/LinearAlgebra/Eigenspace/Matrix.lean`.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -168,6 +172,37 @@ noncomputable abbrev matrixLinearEquiv {R : Type*} [CommSemiring R] {n : Type*} 
 end TauCeti
 
 namespace Module.Basis
+
+section
+
+variable {R ι κ : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+  [Fintype κ] [DecidableEq κ]
+
+/-- The basis of matrices obtained by representing the endomorphisms in `b.end` as matrices
+in the standard coordinates. -/
+noncomputable def endMatrix (b : Module.Basis κ R (ι → R)) :
+    Module.Basis (κ × κ) R (Matrix ι ι R) :=
+  b.end.map Matrix.toLin'.symm
+
+/-- The matrix at index `a` represents the corresponding endomorphism in `b.end`. -/
+theorem endMatrix_apply (b : Module.Basis κ R (ι → R)) (a : κ × κ) :
+    b.endMatrix a = Matrix.toLin'.symm (b.end a) := by
+  rw [endMatrix, Module.Basis.map_apply]
+
+/-- The coordinates of a matrix in `b.endMatrix` are the entries of its matrix in `b`. -/
+@[simp] theorem endMatrix_repr_apply (b : Module.Basis κ R (ι → R))
+    (M : Matrix ι ι R) (i j : κ) :
+    b.endMatrix.repr M (i, j) = LinearMap.toMatrix b b M.mulVecLin i j := by
+  simp only [endMatrix, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    Matrix.toLin'_apply', Module.Basis.end_repr_apply, Matrix.stdBasis_repr_apply]
+
+/-- In `b`-coordinates, the endomorphism at index `(i, j)` has matrix `Matrix.single i j 1`. -/
+@[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis κ R (ι → R)) (i j : κ) :
+    LinearMap.toMatrix b b (b.endMatrix (i, j)).mulVecLin = Matrix.single i j 1 := by
+  rw [endMatrix_apply, ← Matrix.toLin'_apply', LinearEquiv.apply_symm_apply,
+    Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single]
+
+end
 
 /-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
 noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -642,6 +677,14 @@ theorem mulVecLin_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R
     (M.mulVecLin ^ k) ∘ₗ J.mulVecLin = ε • K.mulVecLin ↔ M ^ k * J = ε • K := by
   have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := (map_smul (mulVecBilin R R) ε K).symm
   rw [← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_inj]
+
+/-- A split quadratic relation `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` on a square matrix lifts to its
+linear endomorphism `Matrix.mulVecLin`. -/
+theorem mulVecLin_sub_smul_one_mul_eq_zero {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {M : Matrix n n R} {ρ₁ ρ₂ : R}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) :
+    (M.mulVecLin - ρ₁ • 1) * (M.mulVecLin - ρ₂ • 1) = 0 := by
+  simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using congr(mulVecLin $h)
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/

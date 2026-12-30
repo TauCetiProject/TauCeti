@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Sites.Canonical
 import Mathlib.CategoryTheory.Sites.Preserves
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
+import TauCeti.Algebra.Category.CommAlgCat.Limits
 import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.CategoryTheory.Limits.Types.Products
 
@@ -48,9 +49,6 @@ private theorem preservesFiniteProducts_of_isSheaf (hF : Presieve.IsSheaf (fpqcT
   -- condition to a disjoint coproduct and to the empty cover of the initial object.
   let X (i : Fin n) := (K.obj ⟨i⟩).unop
   let π (i : Fin n) := (Sigma.ι X i).unop
-  -- Transport limit preservation from rings under R to the forgetful functor.
-  have : PreservesLimits (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}) :=
-    preservesLimits_of_natIso (underForgetIsoForget₂ R)
   let U := unopUnop (CommAlgCat.{u} R) ⋙ forget₂ _ CommRingCat.{u} ⋙ forget CommRingCat
   have hπ : Function.Bijective (RingHom.pi fun i ↦ (π i).hom.toRingHom) := by
     have h := isLimitFanMkObjOfIsLimit U (fun i ↦ op (X i)) (fun i ↦ (Sigma.ι X i).op)

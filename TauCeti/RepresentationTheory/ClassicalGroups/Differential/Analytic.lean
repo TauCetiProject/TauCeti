@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational.Analytic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Differential
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Evaluation
+import TauCeti.Geometry.Manifold.DerivationBundle
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Analytic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -46,7 +48,7 @@ coordinate-algebra comodule. The comparison uses the native open-submanifold cha
 
 public section
 
-open scoped ContDiff Manifold Matrix.Norms.Operator
+open scoped ContDiff Derivation Manifold Matrix.Norms.Operator
 open Matrix Manifold WithConv
 attribute [local instance] Matrix.linftyOpTopologicalSpace
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -71,45 +73,32 @@ private theorem coordinateValue_one (f : O) :
   simp only [coordinateValue, generalLinearToPoint_one, AlgHom.convOne_apply,
     Algebra.algebraMap_self, RingHom.id_apply]
 
+/-- Evaluation of regular functions as smooth functions pointed at the identity. -/
+private def coordinateValueHom : O →ₐ[ℂ] C^∞⟮I, GL (Fin n) ℂ; ℂ⟯⟨1⟩ where
+  toFun f := (⟨coordinateValue f, (smooth_coordinateValue f).of_le (by simp)⟩ :
+    C^∞⟮I, GL (Fin n) ℂ; ℂ⟯)
+  map_add' f h := DFunLike.ext _ _ fun g ↦ map_add (generalLinearToPoint n g).ofConv f h
+  map_zero' := DFunLike.ext _ _ fun g ↦ map_zero (generalLinearToPoint n g).ofConv
+  map_mul' f h := DFunLike.ext _ _ fun g ↦ map_mul (generalLinearToPoint n g).ofConv f h
+  map_one' := DFunLike.ext _ _ fun g ↦ map_one (generalLinearToPoint n g).ofConv
+  commutes' c := DFunLike.ext _ _ fun g ↦ (generalLinearToPoint n g).ofConv.commutes c
+
+private theorem coe_coordinateValueHom (f : O) :
+    ⇑(coordinateValueHom f) = coordinateValue f := rfl
+
 private def analyticTangent (v : TangentSpace I (1 : GL (Fin n) ℂ)) :
     Derivation ℂ O (Bialgebra.CounitAlgebra ℂ O ℂ) :=
-  Derivation.mk'
-    { toFun := fun f => (Bialgebra.CounitAlgebra.algEquivSelf ℂ O ℂ).symm
-        (mvfderiv I (coordinateValue f) 1 v)
-      map_add' := fun f g => by
-        apply (Bialgebra.CounitAlgebra.algEquivSelf ℂ O ℂ).injective
-        simp only [map_add, AlgEquiv.apply_symm_apply]
-        have he : coordinateValue (f + g) = coordinateValue f + coordinateValue g :=
-          funext fun a => map_add (generalLinearToPoint n a).ofConv f g
-        rw [he, mvfderiv_add ((smooth_coordinateValue f).mdifferentiable (by simp) 1)
-          ((smooth_coordinateValue g).mdifferentiable (by simp) 1)]
-        exact add_apply _ _ v
-      map_smul' := fun c f => by
-        apply (Bialgebra.CounitAlgebra.algEquivSelf ℂ O ℂ).injective
-        simp only [map_smul, AlgEquiv.apply_symm_apply]
-        have he : coordinateValue (c • f) = c • coordinateValue f :=
-          funext fun a => (generalLinearToPoint (R := ℂ) n a).ofConv.toLinearMap.map_smul c f
-        rw [he, TauCeti.mvfderiv_const_smul_field]
-        exact Pi.smul_apply c (mvfderiv I (coordinateValue f) 1) v }
-    (fun f g => by
-      apply (Bialgebra.CounitAlgebra.algEquivSelf ℂ O ℂ).injective
-      simp only [map_add, Bialgebra.CounitAlgebra.algEquivSelf_smul,
-        Algebra.algebraMap_self, RingHom.id_apply]
-      -- Evaluate the constructor's linear map before transporting the result.
-      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-      simp only [AlgEquiv.apply_symm_apply]
-      have he : coordinateValue (f * g) = coordinateValue f * coordinateValue g :=
-        funext fun a => map_mul (generalLinearToPoint n a).ofConv f g
-      rw [he, mvfderiv_mul ((smooth_coordinateValue f).mdifferentiable (by simp) 1)
-        ((smooth_coordinateValue g).mdifferentiable (by simp) 1)]
-      simp only [add_apply, smul_apply, smul_eq_mul,
-        coordinateValue_one])
+  coordinateValueHom.tangentAtCounit (LinearMap.id (R := ℂ) (M := ℂ)) (by
+    intro f c
+    rw [LinearMap.id_apply, LinearMap.id_apply, PointedContMDiffMap.smul_def,
+      coe_coordinateValueHom, coordinateValue_one, smul_eq_mul]) (tangentToPointDerivation 1 v)
 
 private theorem analyticTangent_apply (v : TangentSpace I (1 : GL (Fin n) ℂ)) (f : O) :
     Bialgebra.CounitAlgebra.algEquivSelf ℂ O ℂ (analyticTangent v f) =
       mvfderiv I (coordinateValue f) 1 v := by
-  rw [analyticTangent, Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
-    AlgEquiv.apply_symm_apply]
+  rw [analyticTangent, AlgHom.algEquivSelf_tangentAtCounit_apply, LinearMap.id_apply]
+  -- The input of the point derivation uses the pointed smooth-map type synonym.
+  exact tangentToPointDerivation_apply 1 v (coordinateValueHom f)
 
 private theorem tangentMatrix_analyticTangent (v : TangentSpace I (1 : GL (Fin n) ℂ)) :
     tangentMatrix n (analyticTangent v) =
