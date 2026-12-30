@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 If points of the band distinguish weights, a vector has weight `x` exactly when
 every band element acts on it by evaluation at `x`. Hence band-equivariant
-linear maps preserve the grading.
+linear maps preserve the grading. Conversely, graded linear maps commute with
+the band action even when band points do not distinguish weights.
 -/
 
 public section
@@ -99,6 +100,21 @@ theorem mapsTo_piece_of_inl_smul {E' : Type*} [Group E']
   intro d
   rw [← hf, hG x d v hv, map_smul]
 
+/-- A linear map preserving the graded pieces commutes with the band action.
+The two band-action equations suffice, without separation or weight transport. -/
+theorem map_inl_smul_of_mapsTo {E' : Type*} [Group E']
+    {T : GroupExtension (Multiplicative X →* Kˣ) E' (K ≃ₐ[F] K)}
+    (N : GerbModule T) (H : InternalGrading K N X)
+    (hH : ∀ x d, ∀ v ∈ H.piece x, T.inl d • v = (d (.ofAdd x) : K) • v)
+    (f : M →ₗ[K] N) (hf : ∀ x, Set.MapsTo f (G.piece x) (H.piece x))
+    (d : Multiplicative X →* Kˣ) (v : M) :
+    f (S.inl d • v) = T.inl d • f v := by
+  induction v using DirectSum.Decomposition.inductionOn G.piece with
+  | zero => rw [smul_zero, map_zero, smul_zero]
+  | add u v hu hv => simp only [smul_add, map_add, hu, hv]
+  | @homogeneous x u =>
+    rw [hG x d u u.prop, map_smul, hH x d _ (hf x u.prop)]
+
 end GerbModule
 
 namespace GerbRep
@@ -131,6 +147,18 @@ theorem mapsTo_piece_of_inl_smul {E' : Type*} [Group E']
     Set.MapsTo f (V.grading.piece x) (W.grading.piece x) :=
   GerbModule.mapsTo_piece_of_inl_smul V.toEquivariant V.grading V.inl_smul hsep
     W.toEquivariant W.grading W.inl_smul f hf x
+
+/-- A graded linear map commutes with the band, even for different extensions and
+without any restriction on the Galois group. -/
+theorem map_inl_smul_of_mapsTo {E' : Type*} [Group E']
+    {T : GroupExtension (Multiplicative X →* Kˣ) E' (K ≃ₐ[F] K)}
+    {rho' : Representation ℤ (K ≃ₐ[F] K) X} (V : GerbRep S rho) (W : GerbRep T rho')
+    (g : V.toEquivariant →ₗ[K] W.toEquivariant)
+    (hg : ∀ x, Set.MapsTo g (V.grading.piece x) (W.grading.piece x))
+    (d : Multiplicative X →* Kˣ) (m : V.toEquivariant) :
+    g (S.inl d • m) = T.inl d • g m :=
+  GerbModule.map_inl_smul_of_mapsTo V.toEquivariant V.grading V.inl_smul
+    W.toEquivariant W.grading W.inl_smul g hg d m
 
 end GerbRep
 

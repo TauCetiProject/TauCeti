@@ -27,6 +27,10 @@ of this sum is at most `K` times its `p`-th moment norm. The definition quantifi
 indexed by `Fin n`; for σ-finite `ν`, `TauCeti.MomentBound.eLpNorm_sum_smul_le` applies it to any
 finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBound.mono`).
 
+On a complex space, a real coefficient law and its image in `ℂ` have the same moment multipliers
+(`TauCeti.momentBound_map_ofReal_iff`), so comparisons for real signs hold for signs viewed as
+complex coefficients.
+
 A nonzero normed space contains an isometric copy of the scalar field, so its admissible
 multipliers are admissible for scalar-valued sums, in which the fixed vectors are replaced by
 scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
@@ -71,6 +75,17 @@ theorem momentBound_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜
       eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
         K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
   Iff.rfl
+
+/-- Pushing a real coefficient law into `ℂ` does not change its moment multipliers in a complex
+seminormed space. -/
+@[simp]
+theorem momentBound_map_ofReal_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {ν : Measure ℝ} [SigmaFinite ν] {p q : ℝ≥0∞} {K : ℝ≥0} :
+    MomentBound (ν.map Complex.ofReal) E q p K ↔ MomentBound ν E q p K := by
+  have h (r : ℝ≥0∞) {n : ℕ} (x : Fin n → E) :
+      (ν.map Complex.ofReal).lawNorm r x = ν.lawNorm r x := Measure.lawNorm_map_ofReal ν x
+  simp only [Measure.lawNorm_def] at h
+  simp only [momentBound_iff, h]
 
 /-- A multiplier larger than an admissible one is admissible. -/
 theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]

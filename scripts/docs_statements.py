@@ -45,7 +45,8 @@ _LINE_BREAK = re.compile(_LITERAL + r"|\r?\n[ \t]*", re.S)
 # For the page comparison any other run of ASCII whitespace is layout, so a no-break space is
 # content wherever it stands.
 _LITERAL_OR_SPACE = re.compile(_LITERAL + r"|[ \t\r\n]+", re.S)
-_TAG = re.compile(r"<[^>]*>")
+# A quoted attribute may hold `>`: doc-gen4 puts a binder's Lean type, `=>` included, in `title`.
+_TAG = re.compile(r"""<(?:[^>"']|"[^"]*"|'[^']*')*>""")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
 _EXTENDS = '<span class="decl_extends">'
 _ARGS = '<span class="decl_args">'
