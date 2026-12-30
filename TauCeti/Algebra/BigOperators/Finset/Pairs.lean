@@ -219,17 +219,22 @@ open Finset
 /-- Strictly increasing pairs of indices in `Fin n`. -/
 abbrev FinStrictUpper (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
 
+/-- Group a product over increasing pairs by the first coordinate. -/
+@[to_additive /-- Group a sum over increasing pairs by the first coordinate. -/]
+theorem prod_increasingPairs_eq_prod_prod_Ioi {ι M : Type*} [Preorder ι] [DecidableLT ι]
+    [Fintype ι] [LocallyFiniteOrderTop ι] [CommMonoid M] (g : ι → ι → M) :
+    ∏ p : {p : ι × ι // p.1 < p.2}, g p.val.1 p.val.2 = ∏ i, ∏ j ∈ Ioi i, g i j := by
+  rw [← prod_subtype {p : ι × ι | p.1 < p.2} (by simp) (fun p ↦ g p.1 p.2),
+    prod_finset_product _ univ Ioi (by simp)]
+
 /-- In a product over strictly increasing pairs, a factor depending only on the first
 index occurs once for each larger index. -/
 @[to_additive /-- In a sum over strictly increasing pairs, a term depending only on the first
 index occurs once for each larger index. -/]
 theorem prod_finStrictUpper_fst {M : Type*} [CommMonoid M] {n : ℕ} (g : Fin n → M) :
     ∏ p : FinStrictUpper n, g p.val.1 = ∏ i : Fin n, g i ^ (n - 1 - (i : ℕ)) := by
-  rw [← Finset.prod_subtype (univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2) (by simp)
-    (fun p ↦ g p.1), Finset.prod_filter, Fintype.prod_prod_type]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  dsimp only
-  rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi, Finset.prod_const, Fin.card_Ioi]
+  rw [prod_increasingPairs_eq_prod_prod_Ioi (fun i _ ↦ g i)]
+  simp only [prod_const, Fin.card_Ioi]
 
 /-- A sum over the strictly increasing pairs `i < j` of `Fin n` is the iterated sum over `i < n`
 and `i < j < n`. -/
@@ -578,14 +583,8 @@ theorem prod_prod_Ioi_comp_perm {ι M : Type*} [LinearOrder ι] [Fintype ι]
     [LocallyFiniteOrderTop ι] [CommMonoid M] (f : ι → ι → M) (σ : Equiv.Perm ι)
     (hf : ∀ i j, f i j = f j i) :
     ∏ i, ∏ j ∈ Ioi i, f (σ i) (σ j) = ∏ i, ∏ j ∈ Ioi i, f i j := by
-  have convertPairs (g : ι → ι → M) :
-      ∏ p : {p : ι × ι // p.1 < p.2}, g p.val.1 p.val.2 = ∏ i, ∏ j ∈ Ioi i, g i j := by
-    rw [← prod_subtype {p : ι × ι | p.1 < p.2} (by simp) (fun p ↦ g p.1 p.2),
-      prod_filter, Fintype.prod_prod_type]
-    refine prod_congr rfl fun i _ ↦ ?_
-    dsimp only
-    rw [← prod_filter, filter_lt_eq_Ioi]
-  rw [← convertPairs (fun i j ↦ f (σ i) (σ j)), ← convertPairs f]
+  rw [← prod_increasingPairs_eq_prod_prod_Ioi (fun i j ↦ f (σ i) (σ j)),
+    ← prod_increasingPairs_eq_prod_prod_Ioi f]
   exact prod_increasingPairs_comp_equiv σ f hf
 
 /-- **An off-diagonal pairing against an antisymmetric kernel, folded onto increasing pairs.**
