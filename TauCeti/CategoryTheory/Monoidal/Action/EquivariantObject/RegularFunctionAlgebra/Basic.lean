@@ -122,5 +122,4 @@ theorem regularFunctions_iso_hom_apply (g h : G) (f : G → k) :
   let V := regularFunctionAction (k := k) (G := G)
   exact congrArg (fun a ↦ a.hom.hom f h) (Action.ofAction_obj_iso_hom V g)
 
-
 end TauCeti.EquivariantObject
