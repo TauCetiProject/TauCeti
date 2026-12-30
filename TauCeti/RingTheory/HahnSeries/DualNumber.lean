@@ -155,4 +155,10 @@ theorem mapAlgHom_dualNumberMap_dualNumberEquiv_symm {B : Type*} [Semiring B] [A
       (dualNumberEquiv R).symm ((mapAlgHom (Γ := Γ) f).dualNumberMap x) := by
   ext g <;> simp
 
+/-- Multiplication by the constant `ε` only sees the classical part of a series: it is `ε` times
+that part. -/
+theorem C_eps_mul (x : A[ε]⟦Γ⟧) :
+    C (ε : A[ε]) * x = (dualNumberEquiv R).symm (inr (mapAlgHom (fstHom R A A) x)) := by
+  ext g <;> simp [C_apply]
+
 end HahnSeries
