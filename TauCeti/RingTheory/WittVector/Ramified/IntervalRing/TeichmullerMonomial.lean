@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -35,6 +36,11 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 ## Main results
 
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`.
+* `TauCeti.RamifiedWittVector.continuous_periodToIntervalRing`: the map `W_π(R) → B_[r,s]`, for an
+  algebra `R` whose image in `A` lies in `{f ≤ 1}`, is continuous for the `(π, [ϖ])`-adic topology if
+  `f(ϖ) < 1`.
+* `TauCeti.RamifiedWittVector.exists_norm_algebraMap_self_pow_mul_sub_sum_lt`: finite sums of
+  elements `V ^ k [x_k]`, divided by powers of `π`, are dense, for every `A`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
   monomials with different exponents of `π` is at least the norm of each term;
   `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms;
@@ -60,7 +66,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing UniformSpace
+open IsLocalRing UniformSpace TauCeti.Huber
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -201,6 +207,57 @@ theorem intervalRingMap_teichmullerMonomial {A' : Type*} [CommRing A'] [Algebra 
   rw [teichmullerMonomial_def, map_mul, intervalRingMap_algebraMap, boundedMap_boundedTeichmuller,
     map_intervalRingUniformizer_zpow, teichmullerMonomial_def]
 
+/-! ### The map from Witt vectors over an algebra mapping to the unit ball -/
+
+section Period
+
+variable {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
+  (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+
+local notation "ι" => periodToIntervalRing hpow hπ hc hr hs hf
+
+/-- The map `W_π(R) → B_[r,s]` sends `[a]` to the Teichmüller monomial `[a]`. -/
+@[simp]
+theorem periodToIntervalRing_teichmuller (a : R) : ι (teichmuller a) = t 0 (algebraMap R A a) := by
+  simp [periodToIntervalRing_apply]
+
+/-- The map `W_π(R) → B_[r,s]` sends `V ^ n [a]` to `V ^ n [a]`. -/
+theorem periodToIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
+    ι ((verschiebung ^ n) (teichmuller a)) = algebraMap Wᵇ B ((V ^ n) (τ (algebraMap R A a))) := by
+  rw [periodToIntervalRing_apply, toIntervalRing_apply]
+  refine congrArg _ (Subtype.ext ?_)
+  simp [map_verschiebung_pow]
+
+/-- **The map `W_π(R) → B_[r,s]` is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`:
+both `π` and `[ϖ]` have topologically nilpotent images. -/
+theorem continuous_periodToIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
+    (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
+    (hϖ : f (algebraMap R A ϖ) < 1) : Continuous ι := by
+  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
+  refine continuous_of_tendsto_nhds_zero (ι : W R →ₐ[O] B) ?_
+  rw [hI.hasBasis_nhds_zero.tendsto_iff Metric.nhds_basis_ball]
+  intro ε hε
+  have hsmall {z : W R} (hz : IsTopologicallyNilpotent (ι z)) : ∃ n, ∀ y, ‖ι (y * z ^ n)‖ < ε := by
+    obtain ⟨n, hn⟩ := (isBounded_closedBall_zero 1).exists_pow_mul_subset hz
+      (Metric.ball_mem_nhds 0 hε)
+    refine ⟨n, fun y ↦ mem_ball_zero_iff.1 ?_⟩
+    rw [map_mul, map_pow, mul_comm]
+    exact hn (Set.mul_mem_mul rfl (mem_closedBall_zero_iff.2
+      (norm_periodToIntervalRing_le_one ..)))
+  obtain ⟨n, hn⟩ := hsmall (z := algebraMap O (W R) π) <| by
+    rw [AlgHom.commutes]
+    exact (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isTopologicallyNilpotent
+  obtain ⟨m, hm⟩ := hsmall (z := teichmuller ϖ) <| tendsto_pow_atTop_nhds_zero_of_norm_lt_one <| by
+    rw [periodToIntervalRing_teichmuller, norm_teichmullerMonomial, zpow_zero, one_mul]
+    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
+      (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
+  refine ⟨n + m, trivial, fun x hx ↦ ?_⟩
+  obtain ⟨y, z, rfl⟩ := Ideal.mem_span_pair.1 (Ideal.span_pair_pow_add_le_span_pow_pair _ _ n m hx)
+  rw [mem_ball_zero_iff, map_add]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (hn y) (hm z))
+
+end Period
+
 /-! ### Sums of monomials -/
 
 /-- After multiplication by a power of `π`, a finite sum of monomials is a bounded vector. -/
@@ -252,14 +309,17 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
   rw [hterm, hscaled]
   exact max_le_max (key hr) (key hs)
 
-/-- `norm_teichmullerMonomial_le_norm_sum` for a sum over any index set, with distinct exponents
-`e i`. -/
-theorem norm_teichmullerMonomial_le_norm_sum_of_injective {ι : Type*} {S : Finset ι} {e : ι → ℤ}
-    (he : e.Injective) (d : ι → A) {i : ι} (hi : i ∈ S) :
+/-- `norm_teichmullerMonomial_le_norm_sum` for a sum over any finite index set `S` on which the
+exponents `e i` are distinct. -/
+theorem norm_teichmullerMonomial_le_norm_sum_of_injOn {ι : Type*} {S : Finset ι} {e : ι → ℤ}
+    (he : Set.InjOn e S) (d : ι → A) {i : ι} (hi : i ∈ S) :
     ‖t (e i) (d i)‖ ≤ ‖∑ j ∈ S, t (e j) (d j)‖ := by
-  have := norm_teichmullerMonomial_le_norm_sum (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-    (hs := hs) (Function.extend e d 0) (Finset.mem_map_of_mem ⟨e, he⟩ hi)
-  simpa [he.extend_apply] using this
+  have : Nonempty ι := ⟨i⟩
+  have hd {j : ι} (hj : j ∈ S) : d (Function.invFunOn e S (e j)) = d j :=
+    congrArg d (he.leftInvOn_invFunOn hj)
+  have h := norm_teichmullerMonomial_le_norm_sum (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
+    (hs := hs) (fun k ↦ d (Function.invFunOn e S k)) (Finset.mem_image_of_mem e hi)
+  rwa [Finset.sum_image he, hd hi, Finset.sum_congr rfl fun j hj ↦ by rw [hd hj]] at h
 
 /-- The norm of a finite sum of monomials with different exponents of `π` is the largest norm of
 its terms. -/
@@ -280,12 +340,11 @@ theorem norm_tsum_teichmullerMonomial {d : ℤ → A} (h : Summable fun i ↦ t 
     ‖∑' i, t i (d i)‖ = ⨆ i, ‖t i (d i)‖ :=
   (IsUltrametricDist.norm_tsum_le _).antisymm (ciSup_le (norm_teichmullerMonomial_le_norm_tsum h))
 
-/-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
-surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
-`S` of summation. -/
-theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
-    (b : B) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
+/-- **Truncated expansions are dense** in `B_[r,s]`: every element is arbitrarily close to a finite
+sum of elements `V ^ k [x_k]`, divided by a power of `π`. Here `A` need not be perfect. -/
+theorem exists_norm_algebraMap_self_pow_mul_sub_sum_lt (b : B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (N n : ℕ) (x : ℕ → A), ‖algebraMap O B π ^ N * b -
+      algebraMap Wᵇ B (∑ k ∈ Finset.range n, (V ^ k) (τ (x k)))‖ < c ^ N * ε := by
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
   obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
   rw [dist_eq_norm] at hy
@@ -294,9 +353,29 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   obtain ⟨n, hn⟩ := exists_mul_pow_lt
     (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
   obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
-  choose w hw using fun k : ℕ ↦ hA.iterate k ((x : W A).coeff k)
+  refine ⟨N, n, (x : W A).coeff, ?_⟩
+  rw [← sub_add_sub_cancel _ (algebraMap O B π ^ N * (y : B)), ← mul_sub, hxy, ← map_sub,
+    sub_eq_of_eq_add' hxz.symm]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
+  · rw [norm_algebraMap_self_pow_mul_intervalRing]
+    gcongr
+  rw [norm_algebraMap_intervalRing]
+  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
+      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
+        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
+        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
+    _ < c ^ N * ε := by rwa [mul_comm]
+
+/-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
+surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
+`S` of summation. -/
+theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (b : B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
+  obtain ⟨N, n, x, h⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt b hε
+  choose w hw using fun k : ℕ ↦ hA.iterate k (x k)
   let e (j : ℤ) : A := w (j + N).toNat
-  have he (k : ℕ) : e (k - N) ^ q ^ k = (x : W A).coeff k := by
+  have he (k : ℕ) : e (k - N) ^ q ^ k = x k := by
     simpa only [e, sub_add_cancel, Int.toNat_natCast, pow_iterate] using hw k
   let S := Finset.Ico (-N : ℤ) (n - N)
   refine ⟨S, (S : Set ℤ).indicator e, fun i hi ↦
@@ -304,18 +383,9 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   have hsum := algebraMap_self_pow_mul_sum_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) e N n
   simp only [he] at hsum
-  rw [Finset.sum_indicator_subset_of_eq_zero e t Finset.Subset.rfl teichmullerMonomial_zero_right,
-    ← sub_add_sub_cancel b _ (∑ j ∈ S, t j (e j))]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
-  refine lt_of_mul_lt_mul_left ?_ hcN.le
-  have hdiff : algebraMap O B π ^ N * ((y : B) - ∑ j ∈ S, t j (e j)) = algebraMap Wᵇ B z := by
-    rw [mul_sub, hxy, hsum, ← map_sub, sub_eq_of_eq_add' hxz.symm]
-  rw [← norm_algebraMap_self_pow_mul_intervalRing, hdiff, norm_algebraMap_intervalRing]
-  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
-      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
-        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
-        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
-    _ < c ^ N * ε := by rwa [mul_comm]
+  rw [Finset.sum_indicator_subset_of_eq_zero e t Finset.Subset.rfl teichmullerMonomial_zero_right]
+  rw [← hsum, ← mul_sub, norm_algebraMap_self_pow_mul_intervalRing] at h
+  exact lt_of_mul_lt_mul_left h (pow_pos hc.1 N).le
 
 /-! ### The defect of additivity -/
 

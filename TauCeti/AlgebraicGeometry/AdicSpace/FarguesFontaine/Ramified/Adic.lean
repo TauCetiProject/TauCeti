@@ -10,7 +10,8 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PeriodWindow
 
 import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.IntervalRing
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
-import TauCeti.RingTheory.Perfect.Localization
+import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # The ramified period domain and the Fargues–Fontaine curve are adic spaces
@@ -114,7 +115,8 @@ variable (hπ : algebraMap O R π = 0)
 
 include hπ hR in
 /-- **The coordinate ring of a window of `𝒴` is a sheafy Huber ring**, for `0 < r ≤ s`: it is
-isomorphic to an interval ring `B_[r,s]` of `R[1/ϖ]`, for any gauge on `R[1/ϖ]` relative to `R`. -/
+isomorphic to an interval ring `B_[r,s]` of `R[1/ϖ]`, for any power-multiplicative ring seminorm on
+`R[1/ϖ]` which satisfies `IsAwayGauge` with a constant `θ ∈ (0, 1)`. -/
 theorem isSheafyRing_ratLoc_windowNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hrs : r ≤ s) :
     IsSheafyRing (ratLoc P (RamifiedWittVector.windowNumerators π ϖ r s)
       (RamifiedWittVector.windowDenominator π ϖ r s)
@@ -157,7 +159,9 @@ theorem isSheafy_ramifiedSpaYPreAdicSpace :
     PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI) := by
   have h2 : (1 : ℚ≥0) < 2 := one_lt_two
   refine (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isSheafy_of_directed
-    (Monotone.directed_le fun m n hmn ↦ ?_) (iSup_ramifiedSpaYWindow hI h2)
+    (Monotone.directed_le fun m n hmn ↦ ?_) (iSup_ramifiedSpaYWindow
+      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp)))
+      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) h2)
     fun n ↦ isSheafy_ramifiedSpaYPreAdicSpace_restrict_window P hI hπ hR
       (zpow_ne_zero _ two_ne_zero) (zpow_le_zpow_right₀ h2.le (by omega))
   exact ramifiedSpaYWindow_mono π ϖ (zpow_le_zpow_right₀ h2.le (by omega))

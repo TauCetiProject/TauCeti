@@ -52,6 +52,8 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.IntervalRing`: the interval ring `B_[r,s]`, its completion.
 * `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W(A⁺) → B_[r,s]` for a subalgebra `A⁺` of
   `{f ≤ 1}`. It factors through `TauCeti.RamifiedWittVector.toIntervalLocalization`.
+* `TauCeti.RamifiedWittVector.periodToIntervalRing`: the map `W_π(R) → B_[r,s]` for an `O`-algebra
+  `R` whose image in `A` lies in `{f ≤ 1}`.
 * `TauCeti.RamifiedWittVector.intervalRingUniformizer`: the uniformizer `π` as a unit of `B_[r,s]`.
 
 ## Main results
@@ -77,8 +79,9 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.coe_powerBoundedSubring_intervalRing`,
   `TauCeti.RamifiedWittVector.isUniform_intervalRing`: the power-bounded subring is the unit ball,
   and `B_[r,s]` is uniform.
-* `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W(A⁺)` lies in the unit
-  ball.
+* `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`,
+  `TauCeti.RamifiedWittVector.norm_periodToIntervalRing_le_one`: the images of `W(A⁺)` and `W_π(R)`
+  lie in the unit ball.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -526,6 +529,35 @@ theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
     ring
 
 end Integral
+
+/-! ### Witt vectors over an algebra mapping to the unit ball -/
+
+section Period
+
+variable {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
+  (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+
+/-- **The map `W_π(R) → B_[r,s]`** to the interval ring of an `R`-algebra `A`, for a seminorm `f` of
+`A` which is at most `1` on the image of `R`: all ramified Witt vectors over `R` have bounded image
+over `A`. It is `toIntervalRing` for the image of `R` in `A`. -/
+noncomputable def periodToIntervalRing : W R →ₐ[O] B :=
+  (toIntervalRing hpow hπ hc hr hs (A' := (IsScalarTower.toAlgHom O R A).range)
+    (by rintro _ ⟨a, rfl⟩; exact hf a)).comp (map (IsScalarTower.toAlgHom O R A).rangeRestrict)
+
+/-- The defining equation of `periodToIntervalRing`. -/
+theorem periodToIntervalRing_apply (x : W R) :
+    periodToIntervalRing hpow hπ hc hr hs hf x =
+      toIntervalRing hpow hπ hc hr hs (A' := (IsScalarTower.toAlgHom O R A).range)
+        (by rintro _ ⟨a, rfl⟩; exact hf a) (map (IsScalarTower.toAlgHom O R A).rangeRestrict x) :=
+  (rfl)
+
+/-- The image of `W_π(R)` lies in the unit ball of the interval ring. -/
+theorem norm_periodToIntervalRing_le_one (x : W R) :
+    ‖periodToIntervalRing hpow hπ hc hr hs hf x‖ ≤ 1 := by
+  rw [periodToIntervalRing_apply]
+  exact norm_toIntervalRing_le_one ..
+
+end Period
 
 /-- **A lower bound for products in `B_[r,s]`.** If `f` is multiplicative at the coordinate `ξₘ` of
 a bounded vector `ξ`, then multiplication by `ξ` is bounded below by the smaller of the two `m`-th

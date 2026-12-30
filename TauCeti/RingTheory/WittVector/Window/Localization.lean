@@ -222,22 +222,13 @@ theorem adjoin_top_windowNumerators :
       · exact ⟨⟨_, mem_windowNumerators_iff.mpr (.inr rfl)⟩,
           divBy_natCast_pow_windowDenominator (q := q)⟩
 
-/-- **The numerators of a window span an open ideal** for the `(p, [ϖ])`-adic topology: its
-radical contains `p` and `[ϖ]`. -/
-theorem isOpen_span_windowNumerators [TopologicalSpace (𝕎 O)] [IsTopologicalRing (𝕎 O)]
+/-- **The numerators of a window span an open ideal** for the `(p, [ϖ])`-adic topology: they are
+powers of `[ϖ]` and `p`. -/
+theorem isOpen_span_windowNumerators [TopologicalSpace (𝕎 O)]
     (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) :
     IsOpen (Ideal.span (windowNumerators p ϖ q q' : Set (𝕎 O)) : Set (𝕎 O)) := by
-  have hfg : (Ideal.span {(p : 𝕎 O), teichmuller p ϖ}).FG := Submodule.fg_span (by simp)
-  have hmem {t : 𝕎 O} (ht : t ∈ windowNumerators p ϖ q q') :
-      t ∈ Ideal.span (windowNumerators p ϖ q q' : Set (𝕎 O)) :=
-    Ideal.subset_span ht
-  rw [(PairOfDefinition.adic _ hI hfg).isOpen_iff_le_radical,
-    PairOfDefinition.adic_extendedIdealOfDefinition, Ideal.span_le, Set.insert_subset_iff,
-    Set.singleton_subset_iff]
-  exact ⟨Ideal.mem_radical_of_pow_mem (Ideal.le_radical
-      (hmem (mem_windowNumerators_iff.mpr (.inr rfl)))),
-    Ideal.mem_radical_of_pow_mem (Ideal.le_radical
-      (hmem (mem_windowNumerators_iff.mpr (.inl rfl))))⟩
+  convert hI.isOpen_span_pow_pair (q.num + q'.num) (q.den + q'.den) using 2
+  exact congrArg _ (Set.ext fun x ↦ by simp [or_comm])
 
 omit [IsLocalization.Away ((p : _root_.WittVector p O) * teichmuller p ϖ) B] in
 /-- **The window presentation satisfies the standing hypothesis** of the localisation topology,

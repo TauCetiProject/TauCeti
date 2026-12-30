@@ -50,12 +50,14 @@ into the second.
 
 ## Main results
 
-The last four results are for the `(π, [ϖ])`-adic topology, `π = 0` in `R` and a bijective `q`-th
-power map of `R`.
+The last four results and the scaling of windows are for the `(π, [ϖ])`-adic topology, `π = 0` in
+`R` and a bijective `q`-th power map of `R`.
 
 * `TauCeti.FarguesFontaine.isOpen_val_preimage_ramifiedSpaY` : `𝒴` is open in the adic spectrum.
 * `TauCeti.FarguesFontaine.iSup_ramifiedSpaYWindow` : the windows `[c ^ (-n), c ^ n]` exhaust `𝒴`,
-  for `1 < c` and the `(π, [ϖ])`-adic topology.
+  for `1 < c`, if `π` and `[ϖ]` are topologically nilpotent.
+* `TauCeti.FarguesFontaine.ramifiedFrobeniusHomeomorph_zpow_apply_mem_ramifiedSpaYWindow_iff` :
+  the `k`-th power of Frobenius carries the window `[r, s]` onto the window `[q ^ k r, q ^ k s]`.
 * `TauCeti.FarguesFontaine.comap_ringEquivWittVector_mem_ramifiedSpaY_iff` : for `π = q = p`, the
   coordinate comparison with Mathlib's Witt vectors identifies `𝒴` with
   `TauCeti.FarguesFontaine.spaY`, when both rings have the `(p, [ϖ])`-adic topology.
@@ -243,27 +245,25 @@ theorem ramifiedSpaYWindow_mono (hr : r' ≤ r) (hs : s ≤ s') :
   rw [mem_ramifiedSpaYWindow_iff] at hz ⊢
   exact ⟨mem_fracPowLE_of_le hπ hr hz.1, mem_fracPowGE_of_le hπ hs hz.2⟩
 
-/-- Every point of `𝒴` lies in a window `[c ^ n, c ^ (n + 1)]`, for `1 < c`: both `π` and `[ϖ]` are
-topologically nilpotent, so the radius is bounded above and away from `0`. -/
+/-- Every point of `𝒴` lies in a window `[c ^ n, c ^ (n + 1)]`, for `1 < c`, if `π` and `[ϖ]` are
+topologically nilpotent: then the radius is bounded above and away from `0`. -/
 theorem exists_mem_ramifiedSpaYWindow_zpow
-    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
-    {c : ℚ≥0} (hc : 1 < c) (z : ramifiedSpaY π ϖ) :
-    ∃ n : ℤ, z ∈ ramifiedSpaYWindow π ϖ (c ^ n) (c ^ (n + 1)) := by
+    (hπ : IsTopologicallyNilpotent (algebraMap O (W R) π))
+    (hϖ : IsTopologicallyNilpotent (teichmuller ϖ : W R)) {c : ℚ≥0} (hc : 1 < c)
+    (z : ramifiedSpaY π ϖ) : ∃ n : ℤ, z ∈ ramifiedSpaYWindow π ϖ (c ^ n) (c ^ (n + 1)) := by
   obtain ⟨hspa, hP, hT⟩ := (mem_ramifiedSpaY_iff ϖ z.val).mp z.property
   have hz := (mem_spa_iff _ _).mp hspa
   exact exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow hc (hz.2 _ (Subring.mem_top _))
-    (hz.1.exists_pow_vlt_of_isTopologicallyNilpotent
-      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hP)
-    (hz.1.exists_pow_vlt_of_isTopologicallyNilpotent
-      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hT)
+    (hz.1.exists_pow_vlt_of_isTopologicallyNilpotent hϖ hP)
+    (hz.1.exists_pow_vlt_of_isTopologicallyNilpotent hπ hT)
 
-/-- **The windows `[c ^ (-n), c ^ n]` exhaust `𝒴`**, for `1 < c`. -/
-theorem iSup_ramifiedSpaYWindow
-    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
-    {c : ℚ≥0} (hc : 1 < c) :
+/-- **The windows `[c ^ (-n), c ^ n]` exhaust `𝒴`**, for `1 < c`, if `π` and `[ϖ]` are topologically
+nilpotent. -/
+theorem iSup_ramifiedSpaYWindow (hπ : IsTopologicallyNilpotent (algebraMap O (W R) π))
+    (hϖ : IsTopologicallyNilpotent (teichmuller ϖ : W R)) {c : ℚ≥0} (hc : 1 < c) :
     ⨆ n : ℕ, ramifiedSpaYWindow π ϖ (c ^ (-(n : ℤ))) (c ^ (n : ℤ)) = ⊤ := by
   refine eq_top_iff.mpr fun z _ ↦ ?_
-  obtain ⟨m, hm⟩ := exists_mem_ramifiedSpaYWindow_zpow hI hc z
+  obtain ⟨m, hm⟩ := exists_mem_ramifiedSpaYWindow_zpow hπ hϖ hc z
   exact TopologicalSpace.Opens.mem_iSup.mpr ⟨m.natAbs + 1, ramifiedSpaYWindow_mono π ϖ
     (zpow_le_zpow_right₀ hc.le (by omega)) (zpow_le_zpow_right₀ hc.le (by omega)) hm⟩
 
@@ -417,6 +417,20 @@ private theorem ramifiedFrobeniusHomeomorph_zpow_apply_val_mem_iff
     rw [zpow_neg (q : ℚ≥0), zpow_natCast (q : ℚ≥0), ← Nat.cast_pow]
     exact h.symm
 
+/-- **Frobenius scales windows**: for an integer `k`, the `k`-th power of Frobenius carries a point
+of `𝒴` into the window from `q ^ k r` to `q ^ k s` exactly when the point lies in the window from `r`
+to `s`. -/
+theorem ramifiedFrobeniusHomeomorph_zpow_apply_mem_ramifiedSpaYWindow_iff
+    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
+    (hπ : algebraMap O R π = 0) (hR : Function.Bijective fun a : R ↦ a ^ q)
+    (k : ℤ) {r s : ℚ≥0} {y : ramifiedSpaY π ϖ} :
+    (ramifiedFrobeniusHomeomorph hI hπ hR ^ k) y ∈
+        ramifiedSpaYWindow π ϖ ((q : ℚ≥0) ^ k * r) ((q : ℚ≥0) ^ k * s) ↔
+      y ∈ ramifiedSpaYWindow π ϖ r s := by
+  rw [mem_ramifiedSpaYWindow_iff, mem_ramifiedSpaYWindow_iff,
+    ramifiedFrobeniusHomeomorph_zpow_apply_val_mem_iff hI hπ hR (comap_mem_fracPowLE_iff hπ hR),
+    ramifiedFrobeniusHomeomorph_zpow_apply_val_mem_iff hI hπ hR (comap_mem_fracPowGE_iff hπ hR)]
+
 /-- If `c ^ 2 < a`, the powers `a ^ k` and `a ^ l` cannot both carry the interval
 `[c ^ n, c ^ (n + 1)]` to an interval that meets `[c ^ m, c ^ (m + 1)]`, unless `l ≤ k`. -/
 private theorem le_of_zpow_mul_zpow_le {a c : ℚ≥0} (ha : 1 ≤ a) (hc : 0 < c) (hca : c * c < a)
@@ -450,8 +464,12 @@ theorem exists_opens_subsingleton_ramifiedFrobeniusHomeomorph_zpow
   obtain ⟨c, hc, hcq⟩ : ∃ c : ℚ≥0, 1 < c ∧ c * c < q :=
     ⟨5 / 4, by norm_num, lt_of_lt_of_le (by norm_num) hq⟩
   have hc0 : 0 < c := zero_lt_one.trans hc
-  obtain ⟨n, hn⟩ := exists_mem_ramifiedSpaYWindow_zpow hI hc y
-  obtain ⟨m, hm⟩ := exists_mem_ramifiedSpaYWindow_zpow hI hc z
+  have hπ' : IsTopologicallyNilpotent (algebraMap O (W R) π) :=
+    hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))
+  have hϖ' : IsTopologicallyNilpotent (teichmuller ϖ : W R) :=
+    hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))
+  obtain ⟨n, hn⟩ := exists_mem_ramifiedSpaYWindow_zpow hπ' hϖ' hc y
+  obtain ⟨m, hm⟩ := exists_mem_ramifiedSpaYWindow_zpow hπ' hϖ' hc z
   refine ⟨_, _, hn, hm, ?_⟩
   -- a lower bound for the radius of a point is at most each upper bound
   have hle {x : ramifiedSpaY π ϖ} {r s : ℚ≥0}
@@ -459,8 +477,7 @@ theorem exists_opens_subsingleton_ramifiedFrobeniusHomeomorph_zpow
       (hs : x.val ∈ fracPowGE (teichmuller ϖ) (algebraMap O (W R) π) s) : r ≤ s := by
     obtain ⟨hspa, hP, -⟩ := (mem_ramifiedSpaY_iff ϖ _).mp x.property
     obtain ⟨h0, h1⟩ :=
-      ((mem_spa_iff _ _).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent
-        (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hP
+      ((mem_spa_iff _ _).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent hπ' hP
     exact not_lt.mp fun h ↦ notMem_fracPowGE_of_mem_fracPowLE h0 h1 h hr hs
   suffices key : ∀ k l : ℤ, k < l → ∀ w w' : ramifiedSpaY π ϖ,
       w.val ∈ fracPowGE (teichmuller ϖ) (algebraMap O (W R) π) (c ^ (n + 1)) →

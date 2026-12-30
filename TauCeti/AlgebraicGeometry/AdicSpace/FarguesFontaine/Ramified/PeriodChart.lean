@@ -87,15 +87,13 @@ local notation "hHuber" => Huber.isHuberRing_of_isAdic _ hI (Submodule.fg_span (
 local notation "hP₀" =>
   LE.le.trans_eq (PairOfDefinition.le_powerBoundedSubring P₀) (Eq.symm Pair.powerBounded_plus)
 
+omit [IsTopologicalRing (W A)] in
 include hI in
 /-- The numerators of a period chart span an open ideal for the `(π, [ϖ])`-adic topology. -/
 theorem isOpen_span_periodNumerators :
     IsOpen (Ideal.span (periodNumerators π ϖ n : Set (W A)) : Set (W A)) := by
-  rw [(P₀).isOpen_iff_le_radical, PairOfDefinition.adic_extendedIdealOfDefinition, Ideal.span_le,
-    Set.insert_subset_iff, Set.singleton_subset_iff]
-  exact ⟨Ideal.mem_radical_of_pow_mem (Ideal.le_radical (Ideal.subset_span
-      (mem_periodNumerators.mpr (.inl rfl)))),
-    Ideal.le_radical (Ideal.subset_span (mem_periodNumerators.mpr (.inr rfl)))⟩
+  convert hI.isOpen_span_pow_pair n 1 using 2
+  exact congrArg _ (Set.ext fun x ↦ by simp)
 
 include hI in
 /-- The numerators and the denominator of a period chart satisfy the standing hypothesis of the

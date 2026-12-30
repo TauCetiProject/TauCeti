@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 
 import TauCeti.LinearAlgebra.Span.AddMonoidHom
+import TauCeti.RingTheory.Huber.Uniform
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -299,18 +300,9 @@ theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [Topologi
   have _ := isTopologicalRing_locTopology P T s S hden
   have hfc := continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f
     hf.continuousAt hpow
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
-    (le_antisymm (map_zero f ▸ hfc.tendsto 0).le_comap fun V hV ↦ ?_)
-  -- As `D` is bounded, `V` contains `a ^ n D` for some `n`.
-  obtain ⟨V', hV', hV'V⟩ := isBounded_iff.mp (isBounded_locSubring P T s S hden) V hV
-  obtain ⟨n, hn⟩ := (ha.map
-    (continuous_algebraMap_locTopology P T s S hden)).exists_pow_mem_of_mem_nhds hV'
-  -- This contains the preimage of `a ^ n U`, which is a neighbourhood of `0`.
-  obtain ⟨w, hw⟩ := (ha'.pow n).exists_right_inv
-  refine ⟨(f w * ·) ⁻¹' U, (continuous_const_mul (f w)).continuousAt.preimage_mem_nhds
-    (by simpa using hU), fun x hx ↦ hV'V ?_⟩
-  rw [← one_mul x, ← hw, mul_assoc]
-  exact Set.mul_mem_mul hn (hUD (by simpa using hx))
+  exact isInducing_of_isBounded_preimage
+    (isPseudoUniformizer_iff.mpr ⟨ha', ha.map (continuous_algebraMap_locTopology P T s S hden)⟩)
+    hfc hU ((isBounded_locSubring P T s S hden).subset hUD)
 
 end PairOfDefinition
 

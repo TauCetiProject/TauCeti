@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Huber.TateGauge.Normed
 
+import TauCeti.Algebra.Group.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
+
 /-!
 # Tate gauges on the away localisation `A₀[1/π]`
 
@@ -24,6 +27,17 @@ When `A₀` is additionally `π`-adically precomplete, `awayNormedCommRing` is c
 nontrivial, it is a normalised normed Tate ring in which `π` is a multiplicative pseudo-uniformiser
 of norm `α`. None of these structures are registered as global instances.
 
+More generally, a *gauge* on `A = A₀[1/π]` relative to `A₀`, with constant `θ`, is a function
+`f : A → ℝ` which multiplication by `π` scales by `θ` and which cuts out `A₀` up to the boundary:
+
+```text
+{f < 1} ⊆ image of A₀ ⊆ {f ≤ 1}.
+```
+
+This is the predicate `TauCeti.Huber.IsAwayGauge`, for an arbitrary commutative ring `A₀` and
+`π ∈ A₀`. If `(A, A⁺)` is a perfectoid Tate pair of characteristic `p` with pseudouniformiser `ϖ`,
+the spectral norm of `A` for `ϖ` and the radius `θ` is such a gauge relative to `A⁺`.
+
 ## Main definitions
 
 * `TauCeti.Huber.awayTateNormDatum`: the `TateNormDatum A` attached to `(algebraMap A₀ A).range`,
@@ -33,6 +47,7 @@ of norm `α`. None of these structures are registered as global instances.
   `π`-adic Tate gauge of radius `α ∈ (0, 1)`.
 * `TauCeti.Huber.awayNormedPseudoUniformizer`: `π` as a multiplicative pseudo-uniformiser for
   `awayNormedCommRing`.
+* `TauCeti.Huber.IsAwayGauge`: the predicate that `f` is a gauge relative to `A₀` with constant `θ`.
 
 ## Main results
 
@@ -45,14 +60,18 @@ of norm `α`. None of these structures are registered as global instances.
 * `TauCeti.Huber.norm_pseudoUniformizer_zpow_mul_awayNormedCommRing`,
   `TauCeti.Huber.norm_pseudoUniformizer_mul_awayNormedCommRing`,
   `TauCeti.Huber.norm_pseudoUniformizer_awayNormedCommRing`: scaling and norm of `π`.
+* `TauCeti.Huber.IsAwayGauge.exists_sq_mul_eq_pow_mul`: if `f a ≤ θ ^ n` for `a ∈ A₀` and a gauge
+  `f`, then `π ^ n` divides `π ^ 2 a` in `A₀`, for a reduced ring `A₀`.
 -/
 
-public noncomputable section
+public section
 
 open Filter Topology
 open scoped nonZeroDivisors
 
 namespace TauCeti.Huber
+
+noncomputable section
 
 section AwayDatum
 
@@ -252,5 +271,57 @@ theorem norm_pseudoUniformizer_awayNormedCommRing [Nontrivial A] :
     (hasBasis_nhds_zero_awayNormedCommRing π A hπ hα₀ hα₁) hπ hα₀ hα₁
 
 end AwayNormedCommRing
+
+end
+
+/-! ### Gauges relative to `A₀` -/
+
+section IsAwayGauge
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- A **gauge** on `A = R[1/ϖ]` relative to `R`, with constant `θ`: multiplication by `ϖ` scales `f`
+by `θ`, and the image of `R` lies between `{f < 1}` and `{f ≤ 1}`. -/
+structure IsAwayGauge (f : A → ℝ) (θ : ℝ) (ϖ : R) : Prop where
+  /-- Multiplication by `ϖ` scales the gauge by `θ`. -/
+  map_mul : ∀ x, f (algebraMap R A ϖ * x) = θ * f x
+  /-- The gauge is at most `1` on the image of `R`. -/
+  map_algebraMap_le_one : ∀ a, f (algebraMap R A a) ≤ 1
+  /-- The image of `R` contains the open unit ball of the gauge. -/
+  mem_range_of_lt_one : ∀ x, f x < 1 → x ∈ (algebraMap R A).range
+
+namespace IsAwayGauge
+
+variable {f : A → ℝ} {θ : ℝ} {ϖ : R}
+
+/-- Multiplication by `ϖ ^ n` scales the gauge by `θ ^ n`. -/
+theorem map_pow_mul (h : IsAwayGauge f θ ϖ) (n : ℕ) (x : A) :
+    f (algebraMap R A ϖ ^ n * x) = θ ^ n * f x :=
+  apply_pow_mul_eq_pow_mul h.map_mul n x
+
+/-- **Small elements are almost divisible**: if `R` is reduced and `f a ≤ θ ^ n` for `a ∈ R`, then
+`ϖ ^ n` divides `ϖ ^ 2 a` in `R`. One factor `ϖ` moves `ϖ ^ (-n) a` into the open unit ball, and
+the other kills the `ϖ`-power torsion of `R`. -/
+theorem exists_sq_mul_eq_pow_mul [IsReduced R] [IsLocalization.Away ϖ A]
+    (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ioo 0 1) {a : R} {n : ℕ}
+    (ha : f (algebraMap R A a) ≤ θ ^ n) : ∃ b, ϖ ^ 2 * a = ϖ ^ n * b := by
+  have hu : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
+  obtain ⟨y, hy⟩ := (hu.pow n).dvd (a := algebraMap R A a)
+  rw [hy, h.map_pow_mul, mul_le_iff_le_one_right (pow_pos hθ.1 n)] at ha
+  obtain ⟨b, hb⟩ := h.mem_range_of_lt_one (algebraMap R A ϖ * y) <| by
+    rw [h.map_mul]
+    exact (mul_le_of_le_one_right hθ.1.le ha).trans_lt hθ.2
+  have hab : algebraMap R A (ϖ * a) = algebraMap R A (ϖ ^ n * b) := by
+    rw [_root_.map_mul, _root_.map_mul, hy, map_pow, hb]
+    ring
+  obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers ϖ) A).1 hab
+  have hz : (ϖ * a - ϖ ^ n * b) * ϖ = 0 := mul_eq_zero_of_mul_pow_eq_zero (k := k) <| by
+    rw [mul_comm, mul_sub, sub_eq_zero]
+    exact hk
+  exact ⟨ϖ * b, by linear_combination hz⟩
+
+end IsAwayGauge
+
+end IsAwayGauge
 
 end TauCeti.Huber

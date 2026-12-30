@@ -7,13 +7,16 @@ module
 
 public import TauCeti.RingTheory.Huber.Adic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
-public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
+public import TauCeti.RingTheory.Huber.TateGauge.Away
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
+import Mathlib.Tactic.Convert
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.SpecialFunctions.Pow.NNRat
 import TauCeti.Data.Nat.RoundUp
-import TauCeti.RingTheory.Perfect.Localization
+import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.RationalLocalization
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -37,27 +40,27 @@ coordinate ring with an interval ring of `A = R[1/ϖ]`:
 W_π(R)⟨T/s₀⟩ ≃ B_[r,s].
 ```
 
-Here `B_[r,s]` is the completion of bounded ramified Witt vectors over `A` for the larger of the two
-Gauss norms of radii `r` and `s`, formed with a power-multiplicative seminorm `f` of `A` which is a
-gauge relative to `R` (`TauCeti.Huber.IsAwayGauge`), of constant `θ = |π|`: so `f(ϖ x) = θ f(x)` and
-`{f < 1} ⊆ image of R ⊆ {f ≤ 1}`. Such an `f` always exists
-(`TauCeti.Huber.exists_isAwayGauge`). If `(A, R)` is a perfectoid Tate pair, it is the norm of `A`
-with `|ϖ| = |π|`.
+Here `B_[r,s]` is the completion of the ring of bounded ramified Witt vectors over `A` with `π`
+inverted, for the larger of the two Gauss norms of radii `r` and `s`. These are formed with a
+power-multiplicative ring seminorm `f` of `A` which is a gauge relative to `R`
+(`TauCeti.Huber.IsAwayGauge`), of constant `θ = |π|`: so `f(ϖ x) = θ f(x)` and
+`{f < 1} ⊆ image of R ⊆ {f ≤ 1}`. Such an `f` always exists (`TauCeti.Huber.exists_isAwayGauge`). If
+`(A, R)` is a perfectoid Tate pair, it is the spectral norm of `A` for the pseudouniformiser `ϖ` and
+the radius `θ`.
 
 By `TauCeti.Huber.ratLocEquiv` there are two points. The image of `W_π(R)[1/s₀]` in `B_[r,s]` is
-dense because it contains all Teichmüller monomials `π ^ i [α]`. The localisation topology is
-induced from `B_[r,s]` because an element `y` of `W_π(R)[1/s₀]` of norm at most `1` becomes an
-element of `W_π(R)[T/s₀]` after multiplication by `π ^ (a + a') [ϖ] ^ 2`. For this, write `y` as a
-finite sum of elements with images `π ^ i [α_i]`, plus a multiple of a power of `π ^ a' / [ϖ] ^ b'`.
-Each `π ^ i [α_i]` has norm at most `1` because the norm of a sum of monomials is the largest norm
-of its terms, and it is a power of one of the two fractions times a Teichmüller representative, up
-to `π ^ (a + a') [ϖ] ^ 2`. No noetherian hypothesis is needed.
+dense because it contains `1 / π` and all elements `V ^ i [α]`, for the Verschiebung `V`. The
+localisation topology is induced from `B_[r,s]` because an element `y` of `W_π(R)[1/s₀]` of norm at
+most `1` becomes an element of `W_π(R)[T/s₀]` after multiplication by `π ^ (a + a') [ϖ] ^ 2`. For
+this, write `y` as a finite sum of elements with images `π ^ i [α_i]`, plus a multiple of a power of
+`π ^ a' / [ϖ] ^ b'`. Each `π ^ i [α_i]` has norm at most `1` because the norm of a sum of monomials
+is the largest norm of its terms, and it is a power of one of the two fractions times a Teichmüller
+representative, up to `π ^ (a + a') [ϖ] ^ 2`. No noetherian hypothesis is needed.
 
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.windowNumerators`, `TauCeti.RamifiedWittVector.windowDenominator`:
   the presentation `T`, `s₀` of a window.
-* `TauCeti.RamifiedWittVector.periodToIntervalRing`: the map `W_π(R) → B_[r,s]`.
 * `TauCeti.RamifiedWittVector.windowRatLocEquiv`: the isomorphism `W_π(R)⟨T/s₀⟩ ≃ B_[r,s]`.
 
 ## Main results
@@ -149,6 +152,7 @@ theorem isUnit_algebraMap_self_of_away_windowDenominator
 variable [IsLocalization.Away (windowDenominator π ϖ r s) S]
 
 /-- The first fraction of the presentation is `[ϖ] ^ b / π ^ a`. -/
+@[simp]
 theorem algebraMap_self_pow_mul_divBy_windowDenominator :
     algebraMap (W R) S (algebraMap O (W R) π) ^ r.num *
         (divBy (teichmuller ϖ ^ (r.den + s.den)) (windowDenominator π ϖ r s) : S) =
@@ -158,6 +162,7 @@ theorem algebraMap_self_pow_mul_divBy_windowDenominator :
   rw [← map_pow, ← divBy_mul, h, divBy_mul_cancel_left, map_pow]
 
 /-- The second fraction of the presentation is `π ^ a' / [ϖ] ^ b'`. -/
+@[simp]
 theorem teichmuller_pow_mul_divBy_windowDenominator :
     algebraMap (W R) S (teichmuller ϖ) ^ s.den *
         (divBy (algebraMap O (W R) π ^ (r.num + s.num)) (windowDenominator π ϖ r s) : S) =
@@ -175,104 +180,23 @@ variable [TopologicalSpace (RamifiedWittVector π R)]
   (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
 
 include hI in
-/-- **The numerators of a window span an open ideal** for the `(π, [ϖ])`-adic topology: it contains
-powers of both `π` and `[ϖ]`. -/
+/-- **The numerators of a window span an open ideal** for the `(π, [ϖ])`-adic topology: they are
+powers of `[ϖ]` and `π`. -/
 theorem isOpen_span_windowNumerators :
     IsOpen (Ideal.span (windowNumerators π ϖ r s : Set (W R)) : Set (W R)) := by
-  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  have hfg : (Ideal.span {algebraMap O (W R) π, teichmuller ϖ}).FG :=
-    Submodule.fg_span (Set.toFinite _)
-  have hmem {x : W R} (hx : x ∈ windowNumerators π ϖ r s) :
-      x ∈ Ideal.span (windowNumerators π ϖ r s : Set (W R)) := Ideal.subset_span hx
-  rw [(PairOfDefinition.adic _ hI hfg).isOpen_iff_le_radical,
-    PairOfDefinition.adic_extendedIdealOfDefinition, Ideal.span_le, Set.insert_subset_iff,
-    Set.singleton_subset_iff]
-  exact ⟨Ideal.mem_radical_of_pow_mem (Ideal.le_radical
-      (hmem (mem_windowNumerators_iff.2 (.inr rfl)))),
-    Ideal.mem_radical_of_pow_mem (Ideal.le_radical
-      (hmem (mem_windowNumerators_iff.2 (.inl rfl))))⟩
+  convert hI.isOpen_span_pow_pair (r.num + s.num) (r.den + s.den) using 2
+  exact congrArg _ (Set.ext fun x ↦ by simp [or_comm])
 
 include hI in
 /-- **The presentation of a window satisfies the standing hypothesis of the localisation topology**,
 for every pair of definition of the `(π, [ϖ])`-adic topology. -/
-theorem hasDenominatorPower_windowNumerators [IsTopologicalRing (W R)]
-    (P : PairOfDefinition (W R)) (S : Type*) [CommRing S] [Algebra (W R) S]
-    [IsLocalization.Away (windowDenominator π ϖ r s) S] :
+theorem hasDenominatorPower_windowNumerators (P : PairOfDefinition (W R)) (S : Type*) [CommRing S]
+    [Algebra (W R) S] [IsLocalization.Away (windowDenominator π ϖ r s) S] :
     P.HasDenominatorPower (windowNumerators π ϖ r s) (windowDenominator π ϖ r s) S :=
+  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
   P.hasDenominatorPower_of_isOpen_span _ _ _ (isOpen_span_windowNumerators hI)
 
 end Topology
-
-/-! ### The map to the interval ring -/
-
-section Map
-
-variable {A : Type*} [CommRing A] [Algebra O A] [Algebra R A] [IsScalarTower O R A]
-  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {θ : ℝ}
-  (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hθ : θ ∈ Set.Ioo 0 1)
-  {ρ σ : ℝ} (hρ : 0 < ρ) (hσ : 0 < σ)
-
-local notation "B" => IntervalRing hpow hπ hθ hρ hσ
-local notation "t" => teichmullerMonomial hpow hπ hθ hρ hσ
-
-/-- **The map `W_π(R) → B_[ρ,σ]`** to the interval ring of an `R`-algebra `A`, for a seminorm `f` of
-`A` which is at most `1` on the image of `R`: all ramified Witt vectors over `R` have bounded image
-over `A`. On Teichmüller representatives it is `[a] ↦ [a]`
-(`periodToIntervalRing_teichmuller`). -/
-noncomputable def periodToIntervalRing (hf : ∀ a, f (algebraMap R A a) ≤ 1) : W R →ₐ[O] B :=
-  (toIntervalRing hpow hπ hθ hρ hσ (A' := (IsScalarTower.toAlgHom O R A).range)
-    (by rintro _ ⟨a, rfl⟩; exact hf a)).comp (map (IsScalarTower.toAlgHom O R A).rangeRestrict)
-
-variable (hf : ∀ a, f (algebraMap R A a) ≤ 1)
-
-local notation "ι" => periodToIntervalRing hpow hπ hθ hρ hσ hf
-
-/-- The map to the interval ring sends `[a]` to the Teichmüller monomial `[a]`. -/
-@[simp]
-theorem periodToIntervalRing_teichmuller (a : R) : ι (teichmuller a) = t 0 (algebraMap R A a) := by
-  simp [periodToIntervalRing]
-
-/-- The image of `W_π(R)` lies in the unit ball of the interval ring. -/
-theorem norm_periodToIntervalRing_le_one (x : W R) : ‖ι x‖ ≤ 1 :=
-  norm_toIntervalRing_le_one ..
-
-/-- **The map to the interval ring is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`:
-both `π` and `[ϖ]` have norm less than `1`. -/
-theorem continuous_periodToIntervalRing [TopologicalSpace (RamifiedWittVector π R)]
-    (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
-    (hϖ : f (algebraMap R A ϖ) < 1) : Continuous ι := by
-  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  refine continuous_of_tendsto_nhds_zero (ι : W R →ₐ[O] B) ?_
-  rw [hI.hasBasis_nhds_zero.tendsto_iff Metric.nhds_basis_ball]
-  intro ε hε
-  have hsmall {z : W R} (hz : ‖ι z‖ < 1) : ∃ n, ∀ y, ‖ι (z ^ n * y)‖ < ε := by
-    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hz
-    refine ⟨n, fun y ↦ ?_⟩
-    rw [map_mul, map_pow]
-    calc ‖ι z ^ n * ι y‖ ≤ ‖ι z ^ n‖ * ‖ι y‖ := norm_mul_le _ _
-      _ ≤ ‖ι z‖ ^ n * 1 := by
-        gcongr
-        · exact map_pow_le_pow' (f := normRingSeminorm B)
-            (isPowMul_norm_intervalRing hpow hπ hθ hρ hσ).map_one_le_one _ _
-        · exact norm_periodToIntervalRing_le_one ..
-      _ < ε := by rwa [mul_one]
-  have hone : ‖(1 : B)‖ ≤ 1 := (isPowMul_norm_intervalRing hpow hπ hθ hρ hσ).map_one_le_one
-  obtain ⟨n, hn⟩ := hsmall (z := algebraMap O (W R) π) <| by
-    rw [AlgHom.commutes, ← mul_one (algebraMap O B π), norm_algebraMap_self_mul_intervalRing]
-    exact (mul_le_of_le_one_right hθ.1.le hone).trans_lt hθ.2
-  obtain ⟨m, hm⟩ := hsmall (z := teichmuller ϖ) <| by
-    rw [periodToIntervalRing_teichmuller, norm_teichmullerMonomial, zpow_zero, one_mul]
-    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hρ)
-      (Real.rpow_lt_one (apply_nonneg f _) hϖ hσ)
-  refine ⟨n + m, trivial, fun x hx ↦ ?_⟩
-  rw [Ideal.span_insert] at hx
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 (Ideal.sup_pow_add_le_pow_sup_pow hx)
-  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hy hz
-  obtain ⟨⟨y, rfl⟩, z, rfl⟩ := hy, hz
-  rw [mem_ball_zero_iff, map_add]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (hn y) (hm z))
-
-end Map
 
 /-! ### Elements of norm at most one
 
@@ -384,7 +308,7 @@ end Monomial
 /-- **The expansion of an element of `W_π(R)[1/s₀]`**: it is a finite sum of elements `Y_i` with
 `π ^ c [ϖ] ^ e Y_i = π ^ i [b_i]`, plus a multiple of a power of `π ^ a' / [ϖ] ^ b'`. -/
 private theorem exists_eq_sum_add (hπR : algebraMap O R π = 0)
-    (hR : Function.Surjective fun a : R ↦ a ^ q) (hr : r ≠ 0) (y : S) :
+    (hR : Function.Surjective fun a : R ↦ a ^ q) (y : S) :
     ∃ (N c e k : ℕ) (b : ℕ → R) (Y : ℕ → S) (z : W R),
       (∀ i, algebraMap (W R) S (algebraMap O (W R) π) ^ c *
           algebraMap (W R) S (teichmuller ϖ) ^ e * Y i =
@@ -397,11 +321,12 @@ private theorem exists_eq_sum_add (hπR : algebraMap O R π = 0)
   set v : S := divBy (algebraMap O (W R) π ^ (r.num + s.num)) (windowDenominator π ϖ r s)
   have hv : x ^ s.den * v = p ^ s.num := teichmuller_pow_mul_divBy_windowDenominator S
   obtain ⟨k, w, hw⟩ := IsLocalization.Away.surj (windowDenominator π ϖ r s) y
-  have hc : IsUnit (p ^ (r.num * k) * x ^ (s.den * k)) :=
-    ((isUnit_algebraMap_self_of_away_windowDenominator ϖ s S hr).pow _).mul
-      ((isUnit_algebraMap_teichmuller_of_away_windowDenominator r s S).pow _)
-  replace hw : p ^ (r.num * k) * x ^ (s.den * k) * y = algebraMap (W R) S w := by
-    rw [← hw, windowDenominator_def, map_mul, map_pow, map_pow]; ring
+  have hs₀ : algebraMap (W R) S (windowDenominator π ϖ r s) ^ k =
+      p ^ (r.num * k) * x ^ (s.den * k) := by
+    rw [windowDenominator_def, map_mul, map_pow, map_pow, mul_pow, ← pow_mul, ← pow_mul]
+  have hc := (IsLocalization.Away.algebraMap_isUnit (S := S) (windowDenominator π ϖ r s)).pow k
+  rw [hs₀] at hc
+  rw [hs₀, mul_comm] at hw
   obtain ⟨b, z, hz⟩ := exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq hπR hR w
     ((r.num + s.num) * k)
   choose Y hY using fun i : ℕ ↦ hc.dvd (a := p ^ i * algebraMap (W R) S (teichmuller (b i)))
@@ -418,6 +343,15 @@ variable {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hθ : θ ∈ Set.Ioo
 
 local notation "B" => IntervalRing hpow hπ hθ hρ hσ
 local notation "t" => teichmullerMonomial hpow hπ hθ hρ hσ
+
+/-- The bounded ramified Witt vectors. -/
+local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
+  (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+  (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
+
+/-- The elements `V ^ n [a]` of the interval ring. -/
+local notation "V[" n ", " a "]" => algebraMap Wᵇ B
+  ((boundedVerschiebung (π := π) (f := f) _ _ hπ ^ n) (boundedTeichmuller _ _ hπ a))
 
 omit [IsScalarTower O R A] in
 /-- **The estimate for one monomial**: if `y` corresponds to a monomial of norm at most `1` in
@@ -443,8 +377,8 @@ private theorem pow_mul_mem_of_norm_le_one [IsReduced R] [IsLocalization.Away ϖ
     (pow_mul_sq_mul_mem_of_lower h hθ hr hW hT hα hy h1.1)
     (pow_mul_sq_mul_mem_of_upper h hθ hr hs hW hT hα hy h1.2)
   convert D.mul_mem (hW (algebraMap O (W R) π ^ (r.num + s.num - n))) hD using 1
-  rw [map_mul, map_pow, map_pow, map_pow, ← Nat.sub_add_cancel hn, pow_add, Nat.add_sub_cancel]
-  ring
+  simp only [map_mul, map_pow]
+  rw [← mul_assoc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hn]
 
 variable (hf : ∀ a, f (algebraMap R A a) ≤ 1)
 
@@ -484,7 +418,7 @@ private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGa
   rcases mem_windowNumerators_iff.1 hx with rfl | rfl
   · rw [apply_eq_teichmullerMonomial hf hψ hϖ (i := 0) (m := r.num) (k := 0) (b := ϖ ^ r.den)
       (α := algebraMap R A ϖ ^ r.den) (by simp)
-      (by simpa using algebraMap_self_pow_mul_divBy_windowDenominator (r := r) (s := s) S),
+      (by simp),
       norm_teichmullerMonomial, Nat.cast_zero, zero_sub, zpow_neg, zpow_natCast,
       inv_mul_le_one₀ (pow_pos hθ0 _)]
     have hle : f (algebraMap R A ϖ ^ r.den) ≤ θ ^ r.den := by
@@ -498,7 +432,7 @@ private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGa
   · obtain ⟨β, hβ⟩ := (hϖ.pow s.den).exists_right_inv
     rw [apply_eq_teichmullerMonomial hf hψ hϖ (i := s.num) (m := 0) (k := s.den) (b := 1)
       (α := β) (by simpa using hβ)
-      (by simpa using teichmuller_pow_mul_divBy_windowDenominator (r := r) (s := s) S),
+      (by simp),
       norm_teichmullerMonomial, Nat.cast_zero, sub_zero, zpow_natCast,
       mul_max_of_nonneg _ _ (by positivity)]
     have hle : θ ^ s.den * f β ≤ 1 := by rwa [← h.map_pow_mul, hβ]
@@ -522,10 +456,9 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
     (hT : ∀ x ∈ windowNumerators π ϖ r s, (divBy x (windowDenominator π ϖ r s) : S) ∈ D)
     {y : S} (hy : ‖ψ y‖ ≤ 1) :
     algebraMap (W R) S (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ ^ 2) * y ∈ D := by
-  have hr : r ≠ 0 := by rintro rfl; simp at hρ
   have hϖ : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
   have hvT := mem_windowNumerators_iff (π := π) (ϖ := ϖ) (r := r) (s := s).2 (.inr rfl)
-  obtain ⟨N, c, e, k, b, Y, z, hY, rfl⟩ := exists_eq_sum_add (ϖ := ϖ) (s := s) hπR hR hr y
+  obtain ⟨N, c, e, k, b, Y, z, hY, rfl⟩ := exists_eq_sum_add (ϖ := ϖ) (r := r) (s := s) hπR hR y
   choose α hα using fun i : ℕ ↦ (hϖ.pow e).dvd (a := algebraMap R A (b i))
   -- the remainder has norm at most `1`, hence so do the sum of monomials and each of its terms
   have htail : ‖ψ (divBy (algebraMap O (W R) π ^ (r.num + s.num)) (windowDenominator π ϖ r s) ^ k *
@@ -543,29 +476,47 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
   refine D.add_mem (D.sum_mem fun i hi ↦ ?_)
     (D.mul_mem (hW _) (D.mul_mem (D.pow_mem (hT _ hvT) k) (hW z)))
   exact pow_mul_mem_of_norm_le_one h hW hT (hα i).symm (hY i)
-    ((norm_teichmullerMonomial_le_norm_sum_of_injective (e := fun i : ℕ ↦ (i : ℤ) - c)
-      (fun i j hij ↦ by simpa using hij) α hi).trans hmain)
+    ((norm_teichmullerMonomial_le_norm_sum_of_injOn (e := fun i : ℕ ↦ (i : ℤ) - c)
+      (fun i _ j _ hij ↦ by simpa using hij) α hi).trans hmain)
 
-/-- **`W_π(R)[1/s₀]` has dense image in `B_[r,s]`**, since the image contains all monomials
-`π ^ i [α]`. -/
+/-- **`W_π(R)[1/s₀]` has dense image in `B_[r,s]`**, since the image contains `1 / π` and all
+elements `V ^ i [α]`: for `ϖ ^ k α = b ∈ R`, the product `[ϖ] ^ k V ^ i [α]` is the image of
+`V ^ i [ϖ ^ (k (q ^ i - 1)) b]`. -/
 private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
-    (hA : Function.Surjective fun a : A ↦ a ^ q)
     {ψ : S →+* B} (hψ : ∀ x, ψ (algebraMap (W R) S x) = ι x) : DenseRange ψ := by
   have hr : r ≠ 0 := by rintro rfl; simp at hρ
-  have hϖ : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
-  refine Metric.denseRange_iff.2 fun x ε hε ↦ ?_
-  obtain ⟨I, d, -, hd⟩ := exists_norm_sub_sum_teichmullerMonomial_lt hA x hε
-  have hmem (i : ℤ) (α : A) : t i α ∈ ψ.range := by
+  -- the image contains the quotient of two of its elements if the denominator is a unit of `S`
+  have hdiv {y : S} (hy : IsUnit y) {x : B} (h : ψ y * x ∈ ψ.range) : x ∈ ψ.range := by
+    obtain ⟨y', hy'⟩ := hy.exists_left_inv
+    simpa [← mul_assoc, ← map_mul, hy'] using ψ.range.mul_mem ⟨y', rfl⟩ h
+  have hmem (i : ℕ) (α : A) : V[i, α] ∈ ψ.range := by
     obtain ⟨k, b, hb⟩ := IsLocalization.Away.surj ϖ α
-    have hu := ((isUnit_algebraMap_self_of_away_windowDenominator (π := π) ϖ s S hr).pow
-      (-i).toNat).mul
-        ((isUnit_algebraMap_teichmuller_of_away_windowDenominator (π := π) (ϖ := ϖ) r s S).pow k)
-    obtain ⟨y, hy⟩ := hu.dvd (a := algebraMap (W R) S (algebraMap O (W R) π) ^ i.toNat *
-      algebraMap (W R) S (teichmuller b))
-    refine ⟨y, (apply_eq_teichmullerMonomial hf hψ hϖ ((mul_comm _ _).trans hb) hy.symm).trans ?_⟩
-    rw [Int.toNat_sub_toNat_neg]
-  obtain ⟨y, hy⟩ := ψ.range.sum_mem fun i (_ : i ∈ I) ↦ hmem i (d i)
-  exact ⟨y, by rwa [hy, dist_eq_norm]⟩
+    have hb' : algebraMap R A (ϖ ^ k) ^ q ^ i * α =
+        algebraMap R A (ϖ ^ (k * (q ^ i - 1)) * b) := by
+      obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (pow_pos Nat.card_pos i : 0 < q ^ i).ne'
+      rw [hm, Nat.add_sub_cancel, map_mul, map_pow, map_pow, ← hb]
+      ring
+    refine hdiv ((isUnit_algebraMap_teichmuller_of_away_windowDenominator (π := π) (ϖ := ϖ) r s
+      S).pow k) ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller (ϖ ^ (k * (q ^ i - 1)) * b))),
+        ?_⟩
+    rw [map_pow, hψ, hψ, periodToIntervalRing_verschiebung_pow_teichmuller, ← map_pow, ← map_pow,
+      periodToIntervalRing_teichmuller, teichmullerMonomial_zero_left, ← map_mul]
+    refine congrArg _ (Subtype.ext ?_)
+    simp only [Subalgebra.coe_mul, coe_boundedVerschiebung_pow, coe_boundedTeichmuller]
+    rw [teichmuller_mul_verschiebung_pow, ← map_mul, ← hb']
+  refine Metric.denseRange_iff.2 fun x ε hε ↦ ?_
+  obtain ⟨N, n, a, h⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt x hε
+  have hu := (isUnit_algebraMap_self_of_away_windowDenominator (π := π) ϖ s S hr).pow N
+  have hψu : ψ (algebraMap (W R) S (algebraMap O (W R) π) ^ N) = algebraMap O B π ^ N := by
+    rw [map_pow, hψ, AlgHom.commutes]
+  obtain ⟨y, hy⟩ := (hu.map ψ).dvd (a := ∑ k ∈ Finset.range n, V[k, a k])
+  obtain ⟨z, rfl⟩ : y ∈ ψ.range := hdiv hu <| by
+    rw [← hy]
+    exact ψ.range.sum_mem fun i _ ↦ hmem i (a i)
+  refine ⟨z, ?_⟩
+  rw [map_sum, hy, hψu, ← mul_sub, norm_algebraMap_self_pow_mul_intervalRing] at h
+  rw [dist_eq_norm]
+  exact lt_of_mul_lt_mul_left h (pow_pos hθ.1 N).le
 
 end Key
 
@@ -576,20 +527,36 @@ section Equiv
 variable {A : Type*} [CommRing A] [Algebra O A] [Algebra R A] [IsScalarTower O R A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {θ : ℝ}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hθ : θ ∈ Set.Ioo 0 1)
-  (hρ : 0 < (r : ℝ)) (hσ : 0 < (s : ℝ)) (h : IsAwayGauge (A := A) f θ ϖ)
+  (hρ : 0 < (r : ℝ)) (hσ : 0 < (s : ℝ))
 
 local notation "B" => IntervalRing hpow hπ hθ hρ hσ
-local notation "ι" => periodToIntervalRing hpow hπ hθ hρ hσ (IsAwayGauge.map_algebraMap_le_one h)
 local notation "s₀" => windowDenominator π ϖ r s
 
-/-- The denominator `π ^ a [ϖ] ^ b'` becomes a unit in the interval ring. -/
-theorem isUnit_periodToIntervalRing_windowDenominator [IsLocalization.Away ϖ A] :
-    IsUnit (ι s₀) := by
-  have hϖ : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
+section Bounded
+
+variable (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+
+/-- The denominator `π ^ a [ϖ] ^ b'` becomes a unit in the interval ring, if `ϖ` is a unit of
+`A`. -/
+theorem isUnit_periodToIntervalRing_windowDenominator (hϖ : IsUnit (algebraMap R A ϖ)) :
+    IsUnit (periodToIntervalRing hpow hπ hθ hρ hσ hf s₀) := by
   rw [windowDenominator_def, map_mul, map_pow, map_pow, AlgHom.commutes,
-    periodToIntervalRing_teichmuller, teichmullerMonomial_zero_left]
-  exact ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hθ hρ hσ).isUnit.pow _).mul
-    ((isUnit_teichmuller_intervalRing hpow hπ hθ hρ hσ hϖ).pow _)
+    periodToIntervalRing_teichmuller, teichmullerMonomial_zero_left, ← subintervalDenominator_def]
+  exact isUnit_subintervalDenominator hϖ
+
+/-- **`W_π(R)[1/s₀]` is dense in `B_[r,s]`**, for every power-multiplicative ring seminorm `f` of
+`A = R[1/ϖ]` which is at most `1` on `R`. No perfectness is needed. -/
+theorem denseRange_lift_periodToIntervalRing [IsLocalization.Away ϖ A] :
+    DenseRange (IsLocalization.Away.lift s₀
+      (isUnit_periodToIntervalRing_windowDenominator hpow hπ hθ hρ hσ hf
+        (IsLocalization.Away.algebraMap_isUnit ϖ)) : Localization.Away s₀ → B) :=
+  denseRange_of_apply_algebraMap (ϖ := ϖ) _ fun x ↦ IsLocalization.Away.lift_eq _ _ x
+
+end Bounded
+
+variable (h : IsAwayGauge (A := A) f θ ϖ)
+
+local notation "ι" => periodToIntervalRing hpow hπ hθ hρ hσ (IsAwayGauge.map_algebraMap_le_one h)
 
 variable [IsLocalization.Away ϖ A]
   [TopologicalSpace (RamifiedWittVector π R)] [IsTopologicalRing (RamifiedWittVector π R)]
@@ -606,15 +573,17 @@ theorem isInducing_lift_periodToIntervalRing :
     @Topology.IsInducing _ _ (P.locTopology (windowNumerators π ϖ r s) s₀ (Localization.Away s₀)
         (hasDenominatorPower_windowNumerators hI P _)) _
       (IsLocalization.Away.lift s₀
-        (isUnit_periodToIntervalRing_windowDenominator hpow hπ hθ hρ hσ h) :
+        (isUnit_periodToIntervalRing_windowDenominator hpow hπ hθ hρ hσ h.map_algebraMap_le_one
+          (IsLocalization.Away.algebraMap_isUnit ϖ)) :
         Localization.Away s₀ → B) := by
   set S := Localization.Away s₀
   set ψ : S →+* B := IsLocalization.Away.lift s₀
-    (isUnit_periodToIntervalRing_windowDenominator hpow hπ hθ hρ hσ h)
+    (isUnit_periodToIntervalRing_windowDenominator hpow hπ hθ hρ hσ h.map_algebraMap_le_one
+      (IsLocalization.Away.algebraMap_isUnit ϖ))
   have hψ (x : W R) : ψ (algebraMap (W R) S x) = ι x := IsLocalization.Away.lift_eq _ _ x
   have hr : r ≠ 0 := by rintro rfl; simp at hρ
-  have : IsReduced R := (isReduced_iff_pow_one_lt q Finite.one_lt_card).2 fun x hx ↦
-    hR.injective (by simpa [zero_pow Nat.card_pos.ne'] using hx)
+  have : PerfectRing R q := ⟨hR⟩
+  have : IsReduced R := isReduced_of_perfectRing_of_ne_one (n := q) Finite.one_lt_card.ne'
   have hfϖ : f (algebraMap R A ϖ) < 1 := by
     rw [← mul_one (algebraMap R A ϖ), h.map_mul]
     exact (mul_le_of_le_one_right hθ.1.le (by simpa using hpow.map_one_le_one)).trans_lt hθ.2
@@ -634,7 +603,7 @@ theorem isInducing_lift_periodToIntervalRing :
   obtain ⟨c, hc⟩ := (hu.map ψ).exists_left_inv
   refine P₀.isInducing_locTopology_of_preimage_subset (windowNumerators π ϖ r s) s₀ S _
     (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hx ψ
-    ((continuous_periodToIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one hI hfϖ).congr
+    ((continuous_periodToIntervalRing h.map_algebraMap_le_one hI hfϖ).congr
       fun x ↦ (hψ x).symm)
     (fun x hx ↦ (isPowerBounded_iff_norm_le_one_intervalRing ..).2
       (norm_apply_divBy_le_one _ h hrs hψ hx))
@@ -648,17 +617,6 @@ theorem isInducing_lift_periodToIntervalRing :
     (fun x ↦ P₀.algebraMap_mem_locSubring _ _ _ (hP₀ ▸ Subring.mem_top x))
     (fun x hx ↦ P₀.divBy_mem_locSubring _ _ _ hx) hy
 
-omit [TopologicalSpace (W R)] [IsTopologicalRing (W R)] in
-/-- **`W_π(R)[1/s₀]` is dense in `B_[r,s]`**, if every element of `R` is a `q`-th power. -/
-theorem denseRange_lift_periodToIntervalRing
-    (hR : Function.Surjective fun a : R ↦ a ^ Nat.card (IsLocalRing.ResidueField O)) :
-    DenseRange (IsLocalization.Away.lift s₀
-      (isUnit_periodToIntervalRing_windowDenominator hpow hπ hθ hρ hσ h) :
-      Localization.Away s₀ → B) :=
-  denseRange_of_apply_algebraMap (ϖ := ϖ) _
-    (IsLocalization.surjective_pow (.powers ϖ) A hR)
-    fun x ↦ IsLocalization.Away.lift_eq _ _ x
-
 /-- **The coordinate ring of a window is an interval ring**: the isomorphism
 `W_π(R)⟨T/s₀⟩ ≃ B_[r,s]` for rationals `0 < r ≤ s`, with `T = {[ϖ] ^ (b + b'), π ^ (a + a')}` and
 `s₀ = π ^ a [ϖ] ^ b'` for `r = a / b` and `s = a' / b'` in lowest terms. The interval ring is that
@@ -668,7 +626,15 @@ homeomorphism (`continuous_windowRatLocEquiv`, `continuous_windowRatLocEquiv_sym
 noncomputable def windowRatLocEquiv :
     ratLoc P (windowNumerators π ϖ r s) s₀ (hasDenominatorPower_windowNumerators hI P _) ≃+* B :=
   ratLocEquiv (isInducing_lift_periodToIntervalRing hpow hπ hθ hρ hσ h hI P hπR hR hrs)
-    (denseRange_lift_periodToIntervalRing hpow hπ hθ hρ hσ h hR.surjective)
+    (denseRange_lift_periodToIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one)
+
+/-- The defining equation of `windowRatLocEquiv`: it is the isomorphism `ratLocEquiv` for the
+extension `W_π(R)[1/s₀] → B_[r,s]` of `periodToIntervalRing`. -/
+theorem windowRatLocEquiv_def :
+    windowRatLocEquiv hpow hπ hθ hρ hσ h hI P hπR hR hrs =
+      ratLocEquiv (isInducing_lift_periodToIntervalRing hpow hπ hθ hρ hσ h hI P hπR hR hrs)
+        (denseRange_lift_periodToIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one) :=
+  (rfl)
 
 /-- The isomorphism `W_π(R)⟨T/s₀⟩ ≃ B_[r,s]` is continuous. -/
 @[fun_prop]
