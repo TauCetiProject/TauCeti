@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive.Dense
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Dense
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 
 /-!
@@ -88,6 +88,20 @@ theorem bigCellMul_injective (A : Type v) [CommRing A] : Function.Injective (E.b
     (E.torusPoints_injective A (Subtype.ext (Units.ext ?_)))
     (Subtype.ext (Subtype.ext (Units.ext hu))))
   rw [coe_torusPoints, coe_torusPoints, hs, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+
+/-- Equality of big-cell products is equality of their three factors. -/
+@[simp]
+theorem bigCellMul_inj {A : Type v} [CommRing A]
+    {x y : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)} :
+    E.bigCellMul A x = E.bigCellMul A y ↔ x = y :=
+  (E.bigCellMul_injective A).eq_iff
+
+/-- A big-cell product is the identity exactly when all three factors are identities. -/
+@[simp]
+theorem bigCellMul_eq_one {A : Type v} [CommRing A]
+    {x : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)} :
+    E.bigCellMul A x = 1 ↔ x = 1 :=
+  (E.bigCellMul_injective A).eq_iff' (E.bigCellMul_one A)
 
 /-- The leading weight-block minors of a point of the big cell are units. -/
 theorem isUnit_det_toBlock_of_mem_range_bigCellMul {A : Type v} [CommRing A] {g : E.points A}

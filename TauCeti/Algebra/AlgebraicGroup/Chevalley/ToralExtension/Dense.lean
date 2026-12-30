@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive.Datum
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.ConstantMultiplication
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
@@ -90,6 +90,21 @@ theorem bigCellMul_apply (A : Type v) [CommRing A]
     (x : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)) :
     E.bigCellMul A x = E.ofDatum A x.1 * E.torusPoints A x.2.1 * E.ofDatum A x.2.2 :=
   (rfl)
+
+/-- The identity factors multiply to the identity point. -/
+@[simp]
+theorem bigCellMul_one (A : Type v) [CommRing A] : E.bigCellMul A 1 = 1 := by
+  simp only [bigCellMul_apply, Prod.fst_one, Prod.snd_one, OneMemClass.coe_one, map_one, mul_one]
+
+/-- Ring maps preserve big-cell multiplication and each of its three factors. -/
+@[simp]
+theorem map_bigCellMul {A : Type v} {B : Type w} [CommRing A] [CommRing B] (f : A →+* B)
+    (x : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)) :
+    (E.pointsPresentation A).map (E.pointsPresentation B) f (E.bigCellMul A x) =
+      E.bigCellMul B (D.mapNegativePoints f x.1, (fun i => Units.map (f : A →* B) (x.2.1 i)),
+        D.mapPositivePoints f x.2.2) := by
+  rw [bigCellMul_apply, bigCellMul_apply, map_mul, map_mul, map_ofDatum, map_ofDatum,
+    map_torusPoints, D.coe_mapNegativePoints_apply, D.coe_mapPositivePoints_apply]
 
 /-- The torus moves past an ordered product of root subgroups, rescaling its parameters by the
 roots. -/

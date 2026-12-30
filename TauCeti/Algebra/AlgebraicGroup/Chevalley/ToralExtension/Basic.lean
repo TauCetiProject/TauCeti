@@ -106,6 +106,8 @@ namespace ToralExtension
 
 variable {D : ChevalleyDatum t ht} {κ : Type} (E : D.ToralExtension κ)
 
+attribute [simp] restrict_weight
+
 /-! ### The roots -/
 
 /-- The root of the larger torus for each root `γ` of `D`: the combination of the simple roots of

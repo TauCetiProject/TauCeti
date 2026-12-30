@@ -129,7 +129,8 @@ theorem bijective_cotangentSpaceFamilyMap :
   -- A point over `B[ε]` that reduces to the identity over `B` lies in the big cell, since
   -- `B[ε] → B` is a local homomorphism.
   · intro B _ _ g hg
-    obtain ⟨q, a, rfl⟩ := D.exists_productPoint_eq D.map_genericBigCellPoint hg ⟨fun _ ↦ isUnit_iff_isUnit_fst.2⟩
+    obtain ⟨q, a, rfl⟩ := D.exists_productPoint_eq D.map_genericBigCellPoint hg
+      ⟨fun _ ↦ isUnit_iff_isUnit_fst.2⟩
     rw [BialgHom.mapValue_productPoint] at hg
     obtain ⟨hq, ha⟩ := D.eq_one_of_productPoint_eq_one D.map_genericBigCellPoint hg
     exact ⟨q, a, hq, ha, rfl⟩

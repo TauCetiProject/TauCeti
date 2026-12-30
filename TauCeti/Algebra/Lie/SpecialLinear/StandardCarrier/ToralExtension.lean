@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive.Datum
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.Datum
 
 /-!
