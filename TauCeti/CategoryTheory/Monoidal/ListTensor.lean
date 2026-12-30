@@ -196,6 +196,25 @@ lemma listTensorMapIsoReindex_cons {X : ι → C} {Y : κ → C} (p : ι → κ)
   simp only [Iso.trans_hom, tensorIso_hom, Iso.refl_hom, tensorHom_comp_tensorHom,
     Category.comp_id]
 
+/-- Pointwise naturality squares commute after tensoring along a list and reindexing. -/
+@[reassoc]
+lemma listTensorMapIsoReindex_hom_naturality {X X' : ι → C} {Y Y' : κ → C} (p : ι → κ)
+    (e : ∀ i, X i ≅ Y (p i)) (e' : ∀ i, X' i ≅ Y' (p i))
+    (f : ∀ i, X i ⟶ X' i) (g : ∀ j, Y j ⟶ Y' j)
+    (h : ∀ i, (e i).hom ≫ g (p i) = f i ≫ (e' i).hom) (l : List ι) :
+    (listTensorMapIsoReindex p e l).hom ≫ listTensorMap g (l.map p) =
+      listTensorMap f l ≫ (listTensorMapIsoReindex p e' l).hom := by
+  induction l with
+  | nil =>
+    -- The mapped list is definitionally empty.
+    change _ ≫ listTensorMap g [] = _
+    simp
+  | cons a l ih =>
+    change _ ≫ listTensorMap g (p a :: l.map p) = _
+    simpa only [listTensorMap_cons, listTensorMapIsoReindex_cons,
+      tensorIso_hom, ← tensorHom_comp_tensorHom] using
+      congrArg₂ (fun s t ↦ s ⊗ₘ t) (h a) ih
+
 /-- The ordered tensor product over a concatenation `l₁ ++ l₂` is the tensor product of the
 ordered tensor products over `l₁` and over `l₂`. -/
 def listTensorAppendIso (X : ι → C) :

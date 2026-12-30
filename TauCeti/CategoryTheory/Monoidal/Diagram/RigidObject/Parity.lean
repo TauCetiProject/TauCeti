@@ -48,17 +48,15 @@ theorem dual_def (L : ParityWord α) :
     L.dual = L.reverse.map (fun p ↦ (p.1, p.2 + 1)) :=
   (rfl)
 
+private theorem portFlip_involutive :
+    Function.Involutive (fun p : α × ZMod 2 ↦ (p.1, p.2 + 1)) := by
+  rintro ⟨a, p⟩
+  exact congrArg (a, ·) (CharTwo.add_cancel_right p 1)
+
 /-- Membership in the dual is membership at the opposite parity in the original word. -/
 @[simp] theorem mem_dual_iff (p : α × ZMod 2) (L : ParityWord α) :
     p ∈ L.dual ↔ (p.1, p.2 + 1) ∈ L := by
-  have h : (1 + 1 : ZMod 2) = 0 := rfl
-  rw [dual_def, List.mem_map]
-  simp only [List.mem_reverse]
-  constructor
-  · rintro ⟨⟨a, q⟩, hq, rfl⟩
-    simpa [add_assoc, h] using hq
-  · intro hp
-    exact ⟨_, hp, by simp [add_assoc, h]⟩
+  rw [dual_def, List.mem_map_of_involutive portFlip_involutive, List.mem_reverse]
 
 @[simp] theorem dual_nil : dual ([] : ParityWord α) = [] := (rfl)
 
@@ -73,8 +71,8 @@ theorem dual_def (L : ParityWord α) :
   simp [dual]
 
 @[simp] theorem dual_dual (L : ParityWord α) : dual (dual L) = L := by
-  have h : (1 + 1 : ZMod 2) = 0 := rfl
-  simp [dual, List.map_reverse, List.map_map, Function.comp_def, add_assoc, h]
+  simp only [dual_def, ← List.map_reverse, List.reverse_reverse]
+  exact portFlip_involutive.list_map L
 
 /-- Apply the dual operation according to the parity of a port. -/
 def dualPow (p : ZMod 2) (L : ParityWord α) : ParityWord α :=
@@ -324,19 +322,13 @@ theorem evalParityIso_eq_listTensorMapIsoReindex (f : α → C) (L : WindingWord
 theorem evalParityIso_hom_naturality {f g : α → C} (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     (evalParityIso f L).hom ≫ (ParityWord.evalIso e L.toParity).hom =
       (evalIso e L).hom ≫ (evalParityIso g L).hom := by
-  induction L with
-  | nil =>
-    change _ ≫ (ParityWord.evalIso e []).hom = _
-    rw [evalParityIso_nil f, ParityWord.evalIso_nil, evalIso_nil, evalParityIso_nil g]
-    rfl
-  | cons p L ih =>
-    -- The parity projection computes on cons without transporting the evaluation.
-    change _ ≫ (ParityWord.evalIso e ((p.1, (p.2 : ZMod 2)) :: toParity L)).hom = _
-    rw [evalParityIso_cons, ParityWord.evalIso_cons, evalIso_cons, evalParityIso_cons]
-    have h := congrArg₂ (fun h k ↦ h ⊗ₘ k)
-      (iteratedDualParityIso_hom_naturality p.2 (e p.1)) ih
-    simp only [iteratedDualMapIso_natCast, ← tensorHom_comp_tensorHom] at h
-    exact h
+  simp only [evalParityIso_eq_listTensorMapIsoReindex, ParityWord.evalIso_eq_listTensorMapIso,
+    listTensorMapIso_hom, evalIso_hom, toParity]
+  apply listTensorMapIsoReindex_hom_naturality
+  intro p
+  have h := iteratedDualParityIso_hom_naturality p.2 (e p.1)
+  rw [iteratedDualMapIso_natCast] at h
+  exact h
 
 /-- Parity reduction commutes with the tensor comparison for concatenation. -/
 theorem evalParityIso_trans_evalAppendIso (f : α → C) (L M : WindingWord α) :

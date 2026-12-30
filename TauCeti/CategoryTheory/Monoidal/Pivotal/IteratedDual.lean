@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
 public import TauCeti.Data.ZMod.Two
+import TauCeti.Data.ZMod.IntCast
 
 /-!
 # Parity of iterated duals in a pivotal category
@@ -46,19 +47,24 @@ theorem iteratedDualPivotalIso_def (n : ℤ) (X : C) :
         iteratedDualRightDualIso (n + 1) X :=
   (rfl)
 
+/-- At a nonnegative winding level the full turn is the pivotal map on the iterated right dual. -/
 @[simp]
-theorem iteratedDualPivotalIso_zero (X : C) :
-    iteratedDualPivotalIso 0 X = pivotalIsoApp X := by
-  have h₀ : iteratedDualRightDualIso 0 X = Iso.refl _ :=
-    iteratedDualRightDualIso_natCast 0 X
-  have h₁ : iteratedDualRightDualIso (0 + 1) X = Iso.refl _ :=
-    iteratedDualRightDualIso_natCast 1 X
+theorem iteratedDualPivotalIso_natCast (n : ℕ) (X : C) :
+    iteratedDualPivotalIso (n : ℤ) X = pivotalIsoApp (iteratedRightDual n X) := by
+  have h₁ : iteratedDualRightDualIso ((n : ℤ) + 1) X = Iso.refl _ :=
+    iteratedDualRightDualIso_natCast (n + 1) X
   unfold iteratedDualPivotalIso
-  erw [h₀, h₁]
-  -- The first two successor levels agree with the chosen right duals by computation.
-  change pivotalIsoApp X ≪≫ (Iso.refl (Xᘁ : C)).symm.rightAdjointMate ≪≫ Iso.refl _ = _
+  rw [iteratedDualRightDualIso_natCast, h₁]
+  -- The integer successor levels compute to the corresponding iterated right duals.
+  change pivotalIsoApp (iteratedRightDual n X) ≪≫
+    (Iso.refl ((iteratedRightDual n X)ᘁ : C)).symm.rightAdjointMate ≪≫ Iso.refl _ = _
   ext
   simp
+
+@[simp]
+theorem iteratedDualPivotalIso_zero (X : C) :
+    iteratedDualPivotalIso 0 X = pivotalIsoApp X :=
+  iteratedDualPivotalIso_natCast 0 X
 
 /-- The full-turn map commutes with isomorphisms of the generating object. -/
 @[reassoc]
@@ -68,8 +74,8 @@ theorem iteratedDualPivotalIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y) 
   have naturality := iteratedDualRightDualIso_hom_naturality n e.symm
   simp only [iteratedDualMapIso_symm, Iso.symm_hom, Iso.symm_inv] at naturality
   have h : (iteratedDualMapIso (n + 1) e).inv ≫ (iteratedDualRightDualIso n X).inv =
-      (iteratedDualRightDualIso n Y).inv ≫ (iteratedDualMapIso n e).homᘁ := by
-    rwa [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+      (iteratedDualRightDualIso n Y).inv ≫ (iteratedDualMapIso n e).homᘁ :=
+    (CommSq.horiz_inv ⟨naturality⟩).w.symm
   simp only [iteratedDualPivotalIso, Iso.trans_hom, Iso.rightAdjointMate_hom, Iso.symm_hom,
     Category.assoc, iteratedDualRightDualIso_hom_naturality,
     pivotalIsoApp_hom_naturality_assoc]
@@ -121,13 +127,14 @@ private theorem parityFromZero_hom_naturality (r k : ℤ) {X Y : C} (e : X ≅ Y
     simp only [parityFromZero_succ, Iso.trans_hom, Category.assoc]
     rw [parityStep_hom_naturality, reassoc_of% ih]
   | pred j _ ih =>
-    rw [← Iso.cancel_iso_hom_right _ _ (parityStep r (j - 1) Y), Category.assoc,
-      ← parityStep_hom_naturality, ← Category.assoc,
-      ← Iso.trans_hom (parityFromZero r X _) (parityStep r _ X), ← parityFromZero_succ,
-      Category.assoc, ← Iso.trans_hom (parityFromZero r Y _) (parityStep r _ Y),
-      ← parityFromZero_succ]
-    rw! [Int.sub_add_cancel]
-    exact ih
+    have h : (parityFromZero r X (j - 1 + 1)).hom ≫
+          (iteratedDualMapIso (r + 2 * (j - 1 + 1)) e).hom =
+        (iteratedDualMapIso (r + 2 * 0) e).hom ≫ (parityFromZero r Y (j - 1 + 1)).hom := by
+      rw! [Int.sub_add_cancel]
+      exact ih
+    apply (Iso.cancel_iso_hom_right _ _ (parityStep r (j - 1) Y)).mp
+    simpa only [parityFromZero_succ, Iso.trans_hom, Category.assoc,
+      parityStep_hom_naturality] using h
 
 /-- Evaluate the transport at a specified representative and integer index. -/
 private noncomputable def parityIsoAt (n r k : ℤ) (h : r + 2 * k = n) (X : C) :
@@ -145,7 +152,7 @@ full turns when the level is below it, and inverse turns when the level is above
 noncomputable def iteratedDualParityIso (n : ℤ) (X : C) :
     iteratedDual n X ≅ iteratedDual (n : ZMod 2).val X :=
   parityIsoAt n (n : ZMod 2).val (n / 2)
-    (by rw [ZMod.val_intCast]; exact Int.emod_add_mul_ediv n 2) X
+    (by simpa using ZMod.val_add_intCast_add_mul_ediv n (0 : ZMod 2)) X
 
 /-- Parity reduction commutes with isomorphisms of the generating object. -/
 @[reassoc]
@@ -155,13 +162,10 @@ theorem iteratedDualParityIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y) :
   let r : ℤ := (n : ZMod 2).val
   let k := n / 2
   have hlevel : r + 2 * k = n := by
-    dsimp [r, k]
-    rw [ZMod.val_intCast]
-    exact Int.emod_add_mul_ediv n 2
+    simpa [r, k] using ZMod.val_add_intCast_add_mul_ediv n (0 : ZMod 2)
   have hinv : (parityFromZero r X k).inv ≫ (iteratedDualMapIso (r + 2 * 0) e).hom =
-      (iteratedDualMapIso (r + 2 * k) e).hom ≫ (parityFromZero r Y k).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-    exact (parityFromZero_hom_naturality r k e).symm
+      (iteratedDualMapIso (r + 2 * k) e).hom ≫ (parityFromZero r Y k).inv :=
+    (CommSq.horiz_inv ⟨parityFromZero_hom_naturality r k e⟩).w
   -- Both reductions use the same representative and transport index.
   change (parityIsoAt n r k hlevel X).hom ≫ _ = _ ≫ (parityIsoAt n r k hlevel Y).hom
   simp only [parityIsoAt, Iso.trans_hom, Iso.symm_hom, eqToIso.hom, Category.assoc]
@@ -200,12 +204,12 @@ theorem iteratedDualPivotalIso_trans_parityIso (n : ℤ) (X : C) :
         (fun p : ZMod 2 ↦ iteratedDual p.val X) (ZMod.intCast_add_one_add_one n).symm) := by
   have hdiv : (n + 1 + 1) / 2 = n / 2 + 1 := by omega
   have hcast := congrArg (fun p : ZMod 2 ↦ (p.val : ℤ)) (ZMod.intCast_add_one_add_one n)
-  have hnextLevel : (↑(n : ZMod 2).val : ℤ) + 2 * (n / 2 + 1) = n + 1 + 1 := by
-    rw [ZMod.val_intCast]
-    omega
+  have hlevel : (↑(n : ZMod 2).val : ℤ) + 2 * (n / 2) = n := by
+    simpa using ZMod.val_add_intCast_add_mul_ediv n (0 : ZMod 2)
+  have hnextLevel : (↑(n : ZMod 2).val : ℤ) + 2 * (n / 2 + 1) = n + 1 + 1 := by omega
   let e := eqToIso (congrArg (fun m ↦ iteratedDual m X) hcast)
   have hnext := parityIsoAt_congr hcast hdiv
-    (by rw [ZMod.val_intCast]; exact Int.emod_add_mul_ediv (n + 1 + 1) 2) hnextLevel X
+    (by simpa using ZMod.val_add_intCast_add_mul_ediv (n + 1 + 1) (0 : ZMod 2)) hnextLevel X
   calc
     _ = (iteratedDualPivotalIso n X ≪≫ iteratedDualParityIso (n + 1 + 1) X ≪≫ e) ≪≫
         e.symm := by
@@ -215,7 +219,7 @@ theorem iteratedDualPivotalIso_trans_parityIso (n : ℤ) (X : C) :
         parityIsoAt (n + 1 + 1) (n : ZMod 2).val (n / 2 + 1) hnextLevel X) ≪≫ e.symm :=
       congrArg (fun t ↦ (iteratedDualPivotalIso n X ≪≫ t) ≪≫ e.symm) hnext
     _ = _ := congrArg (· ≪≫ e.symm)
-      (parityIsoAt_succ n _ _ (by rw [ZMod.val_intCast]; omega) hnextLevel X)
+      (parityIsoAt_succ n _ _ hlevel hnextLevel X)
 
 /-- The level-two reduction is the inverse of the chosen pivotal isomorphism on the strand. -/
 @[simp]
