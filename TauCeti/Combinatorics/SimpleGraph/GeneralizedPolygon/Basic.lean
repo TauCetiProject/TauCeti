@@ -300,12 +300,8 @@ theorem dist_le (hP : G.IsGeneralizedPolygon m) (u v : V) : G.dist u v ≤ m :=
   hP.diam_eq ▸ dist_le_diam hP.ediam_ne_top
 
 /-- A locally finite generalized polygon has finitely many vertices. -/
-theorem finite [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m) : Finite V := by
-  obtain ⟨x⟩ := hP.connected.nonempty
-  refine Set.finite_univ_iff.1 ((finite_ball (fun v ↦ (G.neighborSet v).toFinite) x (m + 1)).subset
-    fun y _ ↦ mem_ball.2 ?_)
-  rw [← (hP.connected y x).coe_dist_eq_edist]
-  exact_mod_cast Nat.lt_succ_of_le (hP.dist_le y x)
+theorem finite [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m) : Finite V :=
+  finite_of_ediam_ne_top hP.ediam_ne_top
 
 /-- The extended girth of a generalized `m`-gon exceeds twice every number less than `m`. -/
 theorem two_mul_lt_egirth (hP : G.IsGeneralizedPolygon m) {n : ℕ} (hn : n < m) :

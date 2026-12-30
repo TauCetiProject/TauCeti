@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
 public import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.Chebyshev
@@ -147,18 +148,16 @@ private lemma dist_ne_two (hP : G.IsGeneralizedPolygon 4) (c : G.Coloring Bool)
 
 section Count
 
-variable [Fintype V] [DecidableRel G.Adj] {s t : ℕ}
+variable {s t : ℕ}
 
 /-- A generalized quadrangle of order `(s, t)` has `s, t ≥ 1`: on a shortest path between two
 vertices at distance `4`, the second and the third vertex each have two distinct neighbours. -/
-private lemma one_le_order (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
+theorem one_le_order [G.LocallyFinite] (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
     1 ≤ s ∧ 1 ≤ t := by
   classical
-  obtain ⟨L, -⟩ := hP.exists_apply_eq c true
-  have : Nonempty V := ⟨L⟩
-  obtain ⟨u, v, huv⟩ := G.exists_dist_eq_diam
+  obtain ⟨u⟩ := hP.connected.nonempty
+  obtain ⟨v, huv⟩ := hP.exists_dist_eq u
   obtain ⟨p, hp⟩ := (hP.connected.preconnected u v).exists_walk_length_eq_dist
-  have hlen : p.length = 4 := by rw [hp, huv, hP.diam_eq]
   have h2 (i : ℕ) (hi : 1 ≤ i) (hi3 : i ≤ 3) : 2 ≤ G.degree (p.getVert i) := by
     rw [← card_neighborFinset_eq_degree]
     have ha := p.adj_getVert_succ (i := i - 1) (by omega)
@@ -181,6 +180,8 @@ private lemma one_le_order (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s 
   · rw [hc.degree_of_true h] at h1
     rw [hc.degree_of_false (by simpa [h] using hcol.symm)] at h2'
     omega
+
+variable [Fintype V] [DecidableRel G.Adj]
 
 /-- A point of a generalized quadrangle of order `(s, t)` is collinear with `s (t + 1)` further
 points. -/
@@ -335,6 +336,8 @@ private lemma card_points (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t
   rwa [mul_one, card_neighborFinset_eq_degree, hc.degree_of_true hL] at key
 
 end Count
+
+section Finite
 
 /-! ### The point graph is strongly regular -/
 
@@ -667,7 +670,7 @@ private lemma srgEigenvalues_quadrangle (hs : 1 ≤ s) :
 /-- The multiplicities of the eigenvalues of the point graph of a generalized quadrangle of
 order `(s, t)`: `s (t + 1)` is simple, and the multiplicities of `s - 1` and `-t - 1` times
 `s + t` are `st(s + 1)(t + 1)` and `s²(st + 1)`. -/
-private lemma adjEigenMultiplicity_pointGraph (hP : G.IsGeneralizedPolygon 4)
+theorem adjEigenMultiplicity_pointGraph (hP : G.IsGeneralizedPolygon 4)
     (hc : G.HasOrder c s t) :
     (G.pointGraph c false).adjEigenMultiplicity ((s : ℝ) * (t + 1)) = 1 ∧
       (G.pointGraph c false).adjEigenMultiplicity ((s : ℝ) - 1) * (s + t) =
@@ -759,5 +762,38 @@ theorem higman (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) (hs : 1 <
   -- The second inequality is the first one for the dual quadrangle, with the colours exchanged.
   have hc' : G.HasOrder (G.recolorOfEquiv Equiv.boolNot c) t s := hc.swap
   exact ⟨hP.le_sq hc hs, hP.le_sq hc' ht⟩
+
+end Finite
+
+variable [G.LocallyFinite] {s t : ℕ}
+
+/-- The smallest adjacency eigenvalue of the point graph of a generalized quadrangle of order
+`(s, t)` is `-t - 1`. -/
+theorem smallestEigenvalue_pointGraph [Fintype {v // c v = false}] [Nonempty {v // c v = false}]
+    [DecidableEq {v // c v = false}] [DecidableRel (G.pointGraph c false).Adj]
+    (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
+    (G.pointGraph c false).smallestEigenvalue = -(t : ℝ) - 1 := by
+  classical
+  have := hP.finite
+  have := Fintype.ofFinite V
+  have hs := (hP.one_le_order hc).1
+  obtain ⟨-, hdvd, hspec⟩ := adjSpectrum_pointGraph hP (c := c) (s := s) (t := t) (by convert hc)
+  have hmult : s ^ 2 * (s * t + 1) / (s + t) ≠ 0 :=
+    (Nat.div_pos (Nat.le_of_dvd (by positivity) hdvd) (by positivity)).ne'
+  have hmem (x : ℝ) : x ∈ (G.pointGraph c false).adjSpectrum ↔
+      x = s * (t + 1) ∨ s * t * (s + 1) * (t + 1) / (s + t) ≠ 0 ∧ x = s - 1 ∨ x = -t - 1 := by
+    trans x ∈ (s * (t + 1) : ℝ) ::ₘ (Multiset.replicate (s * t * (s + 1) * (t + 1) / (s + t))
+      ((s : ℝ) - 1) + Multiset.replicate (s ^ 2 * (s * t + 1) / (s + t)) (-(t : ℝ) - 1))
+    · rw [← hspec]
+      congr!
+    · simp only [Multiset.mem_cons, Multiset.mem_add, Multiset.mem_replicate, ne_eq, hmult,
+        not_false_eq_true, true_and]
+  refine smallestEigenvalue_eq_of_isLeast _ ⟨(hmem _).2 (.inr (.inr rfl)), fun x hx ↦ ?_⟩
+  have ht : (0 : ℝ) ≤ t := t.cast_nonneg
+  have hs' : (0 : ℝ) < s := by exact_mod_cast hs
+  rcases (hmem x).1 hx with rfl | ⟨-, rfl⟩ | rfl
+  · linarith [mul_nonneg hs'.le (add_nonneg ht zero_le_one)]
+  · linarith
+  · exact le_rfl
 
 end SimpleGraph.IsGeneralizedPolygon
