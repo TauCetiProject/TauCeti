@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # Excision for relative free abelian fppf sheaves
@@ -56,9 +57,7 @@ theorem isIso_relativeCokernelMap_of_opensRange_sup_eq_top {U' V' U V : Over S} 
       i' i a b w) := by
   refine ((uliftFreeYonedaSheafSections.{u + 1}
     (fppfTopology.over S)).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun G s hs ↦ ?_
-  have hG : Presieve.IsSheaf (fppfTopology.over S) (G.obj ⋙ CategoryTheory.forget _) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((Presheaf.isSheaf_iff_isSheaf_forget _ G.obj _).1 G.property)
+  have hG := G.isSheaf_obj_comp (CategoryTheory.forget AddCommGrpCat)
   obtain ⟨t, ht, huniq⟩ := existsUnique_map_eq_of_opensRange_sup_eq_top
     zariskiTopology_le_fppfTopology hG i b hV (0 : G.obj.obj _) s fun Y k₁ k₂ hk ↦ by
       obtain ⟨c, rfl⟩ := h k₁ k₂ hk

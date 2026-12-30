@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Excision
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The Mayer–Vietoris sequence of fppf cohomology
@@ -118,9 +119,7 @@ include hT in
 theorem restrict_prod_restrict_injective :
     Function.Injective ((restrict F g₁ 0).prod (restrict F g₂ 0)) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ (zeroEquiv F T).injective ?_
-  have hF : Presieve.IsSheaf (fppfTopology.over S) (F.obj ⋙ CategoryTheory.forget _) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((Presheaf.isSheaf_iff_isSheaf_forget _ F.obj _).1 F.property)
+  have hF := F.isSheaf_obj_comp (CategoryTheory.forget AddCommGrpCat)
   have hx' : restrict F g₁ 0 x = 0 ∧ restrict F g₂ 0 x = 0 := Prod.ext_iff.1 hx
   have h₁ : F.obj.map g₁.op (zeroEquiv F T x) = 0 := by
     rw [← zeroEquiv_restrict, hx'.1, map_zero]

@@ -106,9 +106,10 @@ variable [Mono (Φ.map i)]
 followed by the connecting map of `i'`. -/
 private lemma δ_comp_precomp {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     (δ Φ F i' h).comp ((Ext.mk₀ (Φ.map a)).precomp F (zero_add n₀)) =
-      (mapAddEquiv Φ F i i' a b w n₁).toAddMonoidHom.comp (δ Φ F i h) :=
-  AddMonoidHom.ext fun x ↦ ((mapAddEquiv_apply Φ F i i' a b w _).trans
-    (map_δ Φ F i i' a b w h x)).symm
+      (mapAddEquiv Φ F i i' a b w n₁).toAddMonoidHom.comp (δ Φ F i h) := by
+  ext x
+  simp only [AddMonoidHom.comp_apply, Ext.bilinearComp_apply_apply, AddEquiv.coe_toAddMonoidHom]
+  rw [mapAddEquiv_apply, map_δ]
 
 omit [Mono (Φ.map i')] [Mono (Φ.map i)] in
 /-- Restricting to `V'` a class with supports, read in the relative groups of `i'`, is forgetting
@@ -118,10 +119,8 @@ private lemma precomp_comp_toExt (n : ℕ) :
       ((toExt Φ F i n).comp (mapAddEquiv Φ F i i' a b w n).symm.toAddMonoidHom) =
         toExt Φ F i' n := by
   ext x
-  obtain ⟨y, rfl⟩ := (mapAddEquiv Φ F i i' a b w n).surjective x
-  refine (congrArg (fun z ↦ (Ext.mk₀ (Φ.map b)).comp (toExt Φ F i n z) (zero_add n))
-    ((mapAddEquiv Φ F i i' a b w n).symm_apply_apply y)).trans ?_
-  rw [mapAddEquiv_apply, toExt_map]
+  simp only [AddMonoidHom.comp_apply, Ext.bilinearComp_apply_apply, AddEquiv.coe_toAddMonoidHom]
+  rw [← toExt_map Φ F i i' a b w, ← mapAddEquiv_apply, AddEquiv.apply_symm_apply]
 
 include w in
 /-- The Mayer–Vietoris sequence is exact at `Extⁿ(Φ V', F) × Extⁿ(Φ U, F)`. -/
@@ -151,8 +150,9 @@ theorem exact_sub_mayerVietorisδ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
           (AddMonoidHom.fst (Ext (Φ.obj V') F n₀) (Ext (Φ.obj U) F n₀)) -
         ((Ext.mk₀ (Φ.map a)).precomp F (zero_add n₀)).comp
           (AddMonoidHom.snd (Ext (Φ.obj V') F n₀) (Ext (Φ.obj U) F n₀)))
-      (mayerVietorisδ Φ F w h) :=
-  Function.Exact.sub_comp (exact_precomp_δ Φ F i' h)
+      (mayerVietorisδ Φ F w h) := by
+  rw [mayerVietorisδ]
+  exact Function.Exact.sub_comp (exact_precomp_δ Φ F i' h)
     (Function.Exact.of_ladder_addEquiv_of_exact' (AddEquiv.refl _)
       (mapAddEquiv Φ F i i' a b w n₁).symm (AddEquiv.refl _)
       (AddMonoidHom.ext fun _ ↦ ((mapAddEquiv Φ F i i' a b w n₁).symm_apply_apply _).symm)
@@ -163,8 +163,9 @@ theorem exact_sub_mayerVietorisδ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
 theorem exact_mayerVietorisδ_prod_precomp {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact (mayerVietorisδ Φ F w h)
       (((Ext.mk₀ (Φ.map b)).precomp F (zero_add n₁)).prod
-        ((Ext.mk₀ (Φ.map i)).precomp F (zero_add n₁))) :=
-  Function.Exact.addMonoidHom_comp_prod (exact_δ_toExt Φ F i' h)
+        ((Ext.mk₀ (Φ.map i)).precomp F (zero_add n₁))) := by
+  rw [mayerVietorisδ]
+  exact Function.Exact.addMonoidHom_comp_prod (exact_δ_toExt Φ F i' h)
     (Function.Exact.of_ladder_addEquiv_of_exact' (mapAddEquiv Φ F i i' a b w n₁).symm
       (AddEquiv.refl _) (AddEquiv.refl _) (AddMonoidHom.ext fun _ ↦ rfl)
       (AddMonoidHom.ext fun _ ↦ rfl) (exact_toExt_precomp Φ F i n₁))
