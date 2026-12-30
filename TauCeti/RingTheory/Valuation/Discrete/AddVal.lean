@@ -54,8 +54,9 @@ normalized by giving uniformizers the value `1`.
   it is a uniformizer.
 * `Valuation.discreteNormalization_surjective`, `Valuation.intAddVal_surjective` and
   `Valuation.normalizedValuation_surjective`: surjectivity on division rings.
-* `Valuation.inv_zpow_ceil_mul_mem_integer_iff_le_normalizedRealAddVal`: over a field, division by
-  a ceiling power of a uniformizer tests a real lower bound on the normalized valuation.
+* `Valuation.inv_zpow_ceil_mul_mem_integer_iff_le_normalizedRealAddVal`: on a division ring,
+  left multiplication by the inverse of a ceiling power of a uniformizer tests a real lower bound
+  on the normalized valuation.
 * `Valuation.exists_ord_discreteNormalization_eq_one`: on a field, some unit has order one.
 * `Valuation.henselianRing_discreteNormalization`,
   `Valuation.finite_residueField_discreteNormalization`,
@@ -493,6 +494,22 @@ theorem normalizedRealAddVal_of_ne_zero {x : F} (hx : x ≠ 0) :
     v.normalizedRealAddVal x = ((ord v.discreteNormalization x : ℝ) : WithTop ℝ) :=
   v.normalizedRealAddVal_of_map_ne_zero (v.ne_zero_iff.mpr hx)
 
+/-- For a uniformizer `π` of a rank-one discrete valuation `v` on a division ring, the product
+`(π ^ ⌈s⌉)⁻¹ * a` is integral exactly when the normalized real additive valuation of `a` is at
+least `s`. -/
+theorem inv_zpow_ceil_mul_mem_integer_iff_le_normalizedRealAddVal
+    {π : F} (hπ : v.IsUniformizer π) (a : F) (s : ℝ) :
+    (π ^ ⌈s⌉)⁻¹ * a ∈ v.integer ↔ (s : WithTop ℝ) ≤ v.normalizedRealAddVal a := by
+  have hpow : v.normalizedRealAddVal (π ^ ⌈s⌉) = ((⌈s⌉ : ℝ) : WithTop ℝ) := by
+    rw [v.normalizedRealAddVal_eq_intCast_iff, map_zpow₀, hπ.val]
+  rw [v.mem_integer_iff, map_mul, map_inv₀,
+    inv_mul_le_one₀ (v.pos_iff.mpr (zpow_ne_zero _ hπ.ne_zero))]
+  rw [← v.normalizedRealAddVal_le_normalizedRealAddVal_iff, hpow]
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rw [v.normalizedRealAddVal_of_ne_zero ha, WithTop.coe_le_coe, WithTop.coe_le_coe,
+    Int.cast_le, Int.ceil_le]
+
 end DivisionRing
 
 section Field
@@ -505,19 +522,6 @@ variable {K R Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
 theorem valuationSubring_discreteNormalization :
     v.discreteNormalization.valuationSubring = v.valuationSubring :=
   (isEquiv_iff_valuationSubring _ _).mp v.isEquiv_discreteNormalization
-
-/-- For a uniformizer `π` of a rank-one discrete valuation `v`, dividing `a` by `π ^ ⌈s⌉` gives
-an integral element exactly when the normalized real additive valuation of `a` is at least `s`. -/
-theorem inv_zpow_ceil_mul_mem_integer_iff_le_normalizedRealAddVal
-    {π : K} (hπ : v.IsUniformizer π) (a : K) (s : ℝ) :
-    (π ^ ⌈s⌉)⁻¹ * a ∈ v.integer ↔ (s : WithTop ℝ) ≤ v.normalizedRealAddVal a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · rw [mul_zero, AddValuation.map_zero]
-    exact iff_of_true (zero_mem _) le_top
-  rw [mul_comm, ← div_eq_mul_inv, v.mem_integer_iff, ← v.mem_valuationSubring_iff,
-    ← v.valuationSubring_discreteNormalization, mem_valuationSubring_iff_ord_nonneg]
-  rw [ord_div_zpow _ ha hπ.ne_zero, hπ.ord_discreteNormalization, mul_one, sub_nonneg]
-  rw [Int.ceil_le, v.normalizedRealAddVal_of_ne_zero ha, WithTop.coe_le_coe]
 
 /-- If the valuation ring of `v` is henselian, so is that of `v.discreteNormalization`. -/
 instance henselianRing_discreteNormalization
