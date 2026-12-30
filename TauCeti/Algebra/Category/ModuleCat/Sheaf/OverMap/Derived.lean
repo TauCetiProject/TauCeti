@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exact
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
 public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
-public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Adjunction
 
-import Mathlib.CategoryTheory.Adjunction.Triple
 import TauCeti.CategoryTheory.ObjectProperty.Shift
+import TauCeti.CategoryTheory.Triangulated.Orthogonal.Adjunction
 
 /-!
 # Derived extension by zero along a monomorphism of site objects
@@ -21,17 +22,19 @@ slice sites admit sheafification of abelian groups with the locally bijective
 criterion for sheafification equivalences. We work with module sheaves over the
 restrictions of a sheaf of rings and assume both derived categories exist.
 
-Given an additive exact left adjoint `L` to additive exact restriction along `i`,
-the adjoint triple with direct image gives an invertible ordinary unit. Homology
-detects invertibility of the derived unit. The triangle identity then shows that
-restriction inverts the derived counit.
+Given an additive exact left adjoint `L` to restriction along `i`, its derived
+functor is fully faithful. Restriction is additive and preserves finite limits
+as a pushforward. It preserves colimits as a left adjoint.
 
 ## Main results
 
-* `SheafOfModules.isIso_overMapDerivedUnit` proves invertibility of the derived unit.
-* `SheafOfModules.fullyFaithfulOverMapDerivedLeftAdjoint` gives full faithfulness.
-* `SheafOfModules.isZero_overMapDerivedCounitCone` shows that restriction kills
-  the third object of any distinguished triangle starting with the derived counit.
+* `CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategoryLeftOverMap` gives
+  full faithfulness of the derived left adjoint.
+* `CategoryTheory.Adjunction.isIso_mapDerivedCategory_unit_overMap` proves
+  invertibility of the derived unit.
+* `CategoryTheory.Adjunction.isZero_overMap_mapDerivedCategory_obj_of_distTriang`
+  shows that restriction kills the third object of any distinguished triangle
+  starting with the derived counit.
 
 ## References
 
@@ -41,9 +44,9 @@ restriction inverts the derived counit.
 
 public section
 
-open CategoryTheory Limits Pretriangulated
+open CategoryTheory Limits Pretriangulated SheafOfModules
 
-namespace SheafOfModules
+namespace CategoryTheory.Adjunction
 
 universe u v u₁ v₁ w₁ w₂
 
@@ -56,36 +59,31 @@ variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C] {J : GrothendieckT
   {L : SheafOfModules.{v} (R.over X) ⥤ SheafOfModules.{v} (R.over Y)}
   (a : L ⊣ overMap R i)
   [L.Additive] [PreservesFiniteLimits L] [PreservesFiniteColimits L]
-  [(overMap.{v} R i).Additive] [PreservesFiniteLimits (overMap.{v} R i)]
-  [PreservesFiniteColimits (overMap.{v} R i)]
+
+/-- The derived left adjoint to restriction along a monomorphism is fully faithful. -/
+noncomputable def fullyFaithfulMapDerivedCategoryLeftOverMap : L.mapDerivedCategory.FullyFaithful :=
+  have : IsIso a.unit :=
+    (Adjunction.Triple.mk a (overMapPushforwardAdj R i)).isIso_unit_iff_isIso_counit.mpr
+      (isIso_overMapPushforwardAdj_counit R i)
+  have := a.fullyFaithfulLOfIsIsoUnit.full
+  have := a.fullyFaithfulLOfIsIsoUnit.faithful
+  a.fullyFaithfulMapDerivedCategoryLeft
 
 /-- Along a monomorphism, the unit of the derived adjunction for a left adjoint
 to slice restriction is an isomorphism. -/
-theorem isIso_overMapDerivedUnit : IsIso a.mapDerivedCategory.unit := by
-  have h : IsIso a.unit :=
-    (Adjunction.Triple.mk a (overMapPushforwardAdj R i)).isIso_unit_iff_isIso_counit.mpr
-      (isIso_overMapPushforwardAdj_counit R i)
-  exact (NatTrans.isIso_iff_isIso_app _).mpr fun K ↦
-    (a.isIso_mapDerivedCategory_unit_app_iff K).mpr fun _ ↦ inferInstance
-
-/-- The derived left adjoint to restriction along a monomorphism is fully faithful. -/
-noncomputable def fullyFaithfulOverMapDerivedLeftAdjoint : L.mapDerivedCategory.FullyFaithful :=
-  haveI := isIso_overMapDerivedUnit a
-  a.mapDerivedCategory.fullyFaithfulLOfIsIsoUnit
+theorem isIso_mapDerivedCategory_unit_overMap : IsIso a.mapDerivedCategory.unit := by
+  have := a.fullyFaithfulMapDerivedCategoryLeftOverMap.full
+  have := a.fullyFaithfulMapDerivedCategoryLeftOverMap.faithful
+  exact a.mapDerivedCategory.unit_isIso_of_L_fully_faithful
 
 /-- Restriction along a monomorphism sends the cone of the derived counit to zero. -/
-theorem isZero_overMapDerivedCounitCone
+theorem isZero_overMap_mapDerivedCategory_obj_of_distTriang
     {A B : DerivedCategory (SheafOfModules.{v} (R.over Y))}
     {g : A ⟶ B} {h : B ⟶ (L.mapDerivedCategory.obj
       ((overMap R i).mapDerivedCategory.obj A))⟦(1 : ℤ)⟧}
     (ht : Triangle.mk (a.mapDerivedCategory.counit.app A) g h ∈ distTriang _) :
     IsZero ((overMap R i).mapDerivedCategory.obj B) := by
-  have := isIso_overMapDerivedUnit a
-  apply a.mapDerivedCategory.isZero_obj_obj₃_of_isIso_map ht
-  rw [Triangle.mk_mor₁]
-  exact (isIso_comp_left_iff (a.mapDerivedCategory.unit.app
-    ((overMap R i).mapDerivedCategory.obj A)) _).mp (by
-      rw [a.mapDerivedCategory.right_triangle_components]
-      exact IsIso.id _)
+  have := a.isIso_mapDerivedCategory_unit_overMap
+  exact a.mapDerivedCategory.isZero_obj_of_distTriang_counit ht
 
-end SheafOfModules
+end CategoryTheory.Adjunction
