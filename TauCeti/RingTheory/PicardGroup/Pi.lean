@@ -72,6 +72,6 @@ instance instFinitePi [∀ i, Finite (Pic (A i))] : Finite (Pic (∀ i, A i)) :=
   let (i : ι) : Algebra (∀ i, A i) (A i) := (Pi.evalRingHom A i).toAlgebra
   -- the structure map `∀ i, A i → ∀ i, A i` of the evaluations is the identity
   exact Finite.of_injective _ (pi_mapAlgebra_injective_of_bijective (R := ∀ i, A i) (A := A)
-    ⟨fun _ _ hxy ↦ funext fun i ↦ congr_fun hxy i, fun y ↦ ⟨y, rfl⟩⟩)
+    Function.bijective_id)
 
 end CommRing.Pic

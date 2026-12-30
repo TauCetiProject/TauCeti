@@ -22,6 +22,11 @@ The argument generalizes the monogenic conductor calculation in Mathlib's
 `comap_map_eq_map_adjoin_of_coprime_conductor` and `quotAdjoinEquivQuotMap` to arbitrary
 subrings. No integrality or finiteness assumption is needed.
 
+An ideal `𝔠` of an `R`-algebra `A` contained in the image of `R`, for instance the conductor of
+an order `R` in its normalization `A`, also lies in every invertible `R`-submodule `I` of `A`
+(`Submodule.restrictScalars_le_of_isUnit`): as `𝔠` absorbs left multiplication by `A`,
+`𝔠 = I I⁻¹ 𝔠 ⊆ I 𝔠 ⊆ I R = I`.
+
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §12.
@@ -143,3 +148,22 @@ theorem isPrime_map_iff_of_coprime_comap (hC : (C : Set R) ⊆ S)
 end CommRing
 
 end TauCeti
+
+namespace Submodule
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- An ideal `𝔠` of `A` contained in the image of `R`, such as the conductor of `R` in `A`, lies in
+every invertible `R`-submodule `I` of `A`: `𝔠 = I I⁻¹ 𝔠 ⊆ I 𝔠 ⊆ I`. -/
+theorem restrictScalars_le_of_isUnit {𝔠 : Ideal A} (h𝔠 : 𝔠.restrictScalars R ≤ 1)
+    {I : Submodule R A} (hI : IsUnit I) : 𝔠.restrictScalars R ≤ I := by
+  obtain ⟨u, rfl⟩ := hI
+  have h : (↑u⁻¹ : Submodule R A) * 𝔠.restrictScalars R ≤ 𝔠.restrictScalars R :=
+    mul_le.2 fun x _ y hy ↦ 𝔠.mul_mem_left x hy
+  calc 𝔠.restrictScalars R = u * (↑u⁻¹ * 𝔠.restrictScalars R) := by
+        rw [← mul_assoc, u.mul_inv, one_mul]
+    _ ≤ u * 𝔠.restrictScalars R := mul_le_mul_right h _
+    _ ≤ u * 1 := mul_le_mul_right h𝔠 _
+    _ = u := mul_one _
+
+end Submodule
