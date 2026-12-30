@@ -18,8 +18,9 @@ The proof uses the geometric definition, so it works in arbitrary characteristic
 
 First, the determinant localization defining `O(GL_n)` is smooth and geometrically connected.
 For the normal-subgroup condition, work over an algebraically closed field and let `I` cut out a
-normal smooth unipotent closed subgroup. The simple standard `GL_n`-comodule is completely
-reducible, so the general normal-unipotent elimination theorem makes the subgroup act trivially.
+normal smooth unipotent closed subgroup. The standard `GL_n`-comodule is completely reducible: it is
+simple for `n ≥ 1` and zero for `n = 0`. So the general normal-unipotent elimination theorem makes
+the subgroup act trivially.
 Faithfulness of the standard representation then identifies `I` with the augmentation ideal.
 
 The final theorem transports this argument across the canonical identification
