@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Artanh
-import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Tortoise coordinates in the de Sitter static patch
@@ -19,13 +18,6 @@ horizon, its additive normalization does not affect divergence there.
 public section
 
 open Filter Real Set Topology
-
-/-- The inverse hyperbolic tangent tends to infinity from inside its real domain. -/
-theorem Real.tendsto_artanh_nhdsLT_one : Tendsto artanh (𝓝[<] 1) atTop := by
-  refine tendsto_atTop.2 fun b => ?_
-  filter_upwards [Ioo_mem_nhdsLT (tanh_lt_one b)] with x hx
-  exact (artanh_tanh b).symm.le.trans
-    (artanh_le_artanh (neg_one_lt_tanh b) hx.2 hx.1.le)
 
 namespace TauCeti.Manifold
 
@@ -52,7 +44,7 @@ theorem tendsto_deSitterTortoise {f : ℝ → ℝ}
   obtain ⟨r, hr⟩ := exists_between ha
   have he := deSitterTortoise_eqOn (fun _ hx => (h hx).1) hr (fun _ hx => (h hx).2)
   refine (tendsto_atTop_add_const_right _ (f r - artanh r)
-    Real.tendsto_artanh_nhdsLT_one).congr' ?_
+    tendsto_artanh_nhdsLT_one).congr' ?_
   filter_upwards [Ioo_mem_nhdsLT ha] with x hx using (he hx).symm
 
 end TauCeti.Manifold
