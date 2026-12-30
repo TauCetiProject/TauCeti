@@ -439,8 +439,8 @@ theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerE
     refine DirectSum.linearMap_ext ℚ fun μ => TensorProduct.ext' fun a w => ?_
     simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, DirectSum.lmap_lof, hf]
     rw [DirectSum.lof_eq_of ℚ, ← DirectSum.lof_eq_of k, youngSymmetrizerEval_lof_tmul,
-      youngSymmetrizerEval_lof_tmul, hi, he, asAlgebraHom_restrictScalars_rat,
-      LinearMap.restrictScalars_apply]
+      youngSymmetrizerEval_lof_tmul, hi, he]
+    exact (LinearMap.congr_fun (ρ.asAlgebraHom_restrictScalars_rat a) w).symm
   have hb := (ρ.restrictScalars ℚ).youngSymmetrizerEval_rat_bijective
   rw [← hcomp, LinearMap.coe_comp, LinearMap.coe_restrictScalars] at hb
   exact ⟨hb.1.of_comp_right hsurj, hb.2.of_comp⟩
