@@ -179,8 +179,9 @@ theorem isAdic_ramifiedSpaYPreAdicSpace :
   PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR,
     (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid⟩
 
--- The object is exposed, as `ramifiedSpaYPreAdicSpace` is: its underlying pre-adic space must be
--- `𝒴` by definition for the morphisms out of it to typecheck.
+-- The object is exposed, as `ramifiedSpaYPreAdicSpace` is. As `(Adic)` is a full subcategory, the
+-- morphisms of pre-adic spaces `ramifiedSpaYFrobeniusIso` and `ramifiedQuotientPreAdicHom` are then
+-- morphisms of adic spaces.
 /-- **`𝒴` as an adic space**, an object of `(Adic)`. -/
 @[expose]
 def ramifiedSpaYAdicSpace : AdicSpace.{v} :=
@@ -203,7 +204,8 @@ theorem isAdic_ramifiedSpaXPreAdicSpace
     (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
 
 -- The object is exposed for the same reason as `ramifiedSpaYAdicSpace`.
-/-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` as an adic space**, an object of `(Adic)`. -/
+/-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` as an adic space**, an object of `(Adic)`.
+Its projection from `𝒴` is `ramifiedQuotientPreAdicHom`. -/
 @[expose]
 def ramifiedSpaXAdicSpace : AdicSpace.{v} :=
   ⟨ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR),

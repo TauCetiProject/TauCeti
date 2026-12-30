@@ -593,7 +593,7 @@ theorem isInducing_lift_toIntervalRing :
   obtain ⟨c, hc⟩ := (hu.map ψ).exists_left_inv
   refine P₀.isInducing_locTopology_of_preimage_subset (windowNumerators π ϖ r s) s₀ S _
     (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hx ψ
-    ((continuous_toIntervalRing h.map_algebraMap_le_one hI
+    ((continuous_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one hI
       (h.map_algebraMap_lt_one (Set.Ioo_subset_Ico_self hθ))).congr
       fun x ↦ (hψ x).symm)
     (fun x hx ↦ (isPowerBounded_iff_norm_le_one_intervalRing ..).2

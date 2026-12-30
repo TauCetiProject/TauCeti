@@ -12,8 +12,11 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # The ring of functions on a relative period annulus
@@ -80,6 +83,8 @@ uniform and its power-bounded elements form the unit ball.
   and `B_[r,s]` is uniform.
 * `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W_π(R)` lies in the unit
   ball.
+* `TauCeti.RamifiedWittVector.continuous_toIntervalRing`: the map `W_π(R) → B_[r,s]` is continuous
+  for the `(π, [ϖ])`-adic topology if `f(ϖ) < 1`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -501,6 +506,45 @@ theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W R) :
 elements by `coe_powerBoundedSubring_intervalRing`. -/
 theorem norm_toIntervalRing_le_one (x : W R) : ‖toIntervalRing hpow hπ hc hr hs hR x‖ ≤ 1 := by
   simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR 0 x
+
+/-- The map `W_π(R) → B_[r,s]` sends `V ^ n [a]` to `V ^ n [a]`. -/
+@[simp]
+theorem toIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
+    toIntervalRing hpow hπ hc hr hs hR ((verschiebung ^ n) (teichmuller a)) = algebraMap Wᵇ B
+      ((boundedVerschiebung _ _ hπ ^ n) (boundedTeichmuller _ _ hπ (algebraMap R A a))) := by
+  rw [toIntervalRing_apply]
+  refine congrArg _ (Subtype.ext ?_)
+  simp [map_verschiebung_pow]
+
+/-- **The map `W_π(R) → B_[r,s]` is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`:
+both `π` and `[ϖ]` have topologically nilpotent images. -/
+theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
+    (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
+    (hϖ : f (algebraMap R A ϖ) < 1) : Continuous (toIntervalRing hpow hπ hc hr hs hR) := by
+  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
+  refine continuous_of_tendsto_nhds_zero (toIntervalRing hpow hπ hc hr hs hR) ?_
+  rw [hI.hasBasis_nhds_zero.tendsto_iff Metric.nhds_basis_ball]
+  intro ε hε
+  have hsmall {z : W R} (hz : IsTopologicallyNilpotent (toIntervalRing hpow hπ hc hr hs hR z)) :
+      ∃ n, ∀ y, ‖toIntervalRing hpow hπ hc hr hs hR (y * z ^ n)‖ < ε := by
+    obtain ⟨n, hn⟩ := (isBounded_closedBall_zero 1).exists_pow_mul_subset hz
+      (Metric.ball_mem_nhds 0 hε)
+    refine ⟨n, fun y ↦ mem_ball_zero_iff.1 ?_⟩
+    rw [map_mul, map_pow, mul_comm]
+    exact hn (Set.mul_mem_mul rfl (mem_closedBall_zero_iff.2
+      (norm_toIntervalRing_le_one ..)))
+  obtain ⟨n, hn⟩ := hsmall (z := algebraMap O (W R) π) <| by
+    rw [AlgHom.commutes]
+    exact
+      (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isTopologicallyNilpotent
+  obtain ⟨m, hm⟩ := hsmall (z := teichmuller ϖ) <| tendsto_pow_atTop_nhds_zero_of_norm_lt_one <| by
+    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
+    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
+      (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
+  refine ⟨n + m, trivial, fun x hx ↦ ?_⟩
+  obtain ⟨y, z, rfl⟩ := Ideal.mem_span_pair.1 (Ideal.span_pair_pow_add_le_span_pow_pair _ _ n m hx)
+  rw [mem_ball_zero_iff, map_add]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (hn y) (hm z))
 
 variable {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
 
