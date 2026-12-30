@@ -409,7 +409,7 @@ theorem ofReal_div_le_withDensity_closedBall_of_norm_sq_le {G : Type*} [NormedAd
     (hc₀K : 256 * K * c₀ ^ 2 ≤ (1 - s₀) ^ 2)
     (hα : ∀ y ∈ closedBall x₀ (c₀ / √r), DifferentiableAt ℝ α y)
     (hφα : ∀ y ∈ closedBall x₀ (c₀ / √r), ‖φ y‖ = ‖α y‖)
-    (hφβ : ∀ y ∈ closedBall x₀ (c₀ / √r), ‖φ y‖ ^ 2 + ‖β y‖ ^ 2 ≤ 1 + K / r)
+    (hφK : ∀ y ∈ closedBall x₀ (c₀ / √r), ‖φ y‖ ^ 2 ≤ 1 + K / r)
     (hβK : ∀ y ∈ closedBall x₀ (c₀ / √r),
       ‖β y‖ ^ 2 ≤ K / r * max (1 - ‖φ y‖ ^ 2) 0 + K / r ^ 2)
     (hgrad : ∀ y ∈ closedBall x₀ (c₀ / √r),
@@ -419,7 +419,7 @@ theorem ofReal_div_le_withDensity_closedBall_of_norm_sq_le {G : Type*} [NormedAd
       (μ.withDensity fun x ↦ ENNReal.ofReal (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|))
         (closedBall x₀ (c₀ / √r)) := by
   have h := ofReal_div_le_setLIntegral_of_norm_sq_le (μ := μ) (b := b) (β := β) hE hK hr hrK hc₀
-    hc₀K hα (fun y hy ↦ by rw [← hφα y hy]; linarith [hφβ y hy, sq_nonneg ‖β y‖])
+    hc₀K hα (fun y hy ↦ by rw [← hφα y hy]; exact hφK y hy)
     (fun y hy ↦ by rw [← hφα y hy]; exact hβK y hy)
     (fun y hy ↦ by rw [← hφα y hy]; exact hgrad y hy) hx₀
   rw [withDensity_apply _ measurableSet_closedBall]
@@ -433,7 +433,7 @@ property. Let `r ≥ 1` with `8 K ≤ (1 - s₀) r`, and let `x₀` be a point w
 as a zero of `α` (`s₀ = 0`) or a point of a set `{|α|² ≤ c}`, `0 ≤ c < 1`, containing the
 support of a cutoff current whose cutoff `χ` equals `1` on `(c, ∞)` (`s₀ = c`). Suppose that on
 the ball `ball x₀ R` the fields `φ` and `β` are continuous, `α` is differentiable with
-`|α| = |φ|`, and Taubes's coarse bounds `|φ|² + |β|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²` and
+`|α| = |φ|`, and Taubes's coarse bounds `|φ|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²` and
 `|∇_a α|² ≤ K r w₊ + K` hold, where `w₊ = max (1 - |φ|²) 0`. If the defect energy `ν = δ dμ`,
 `δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies Taubes's monotonicity inequality
 
@@ -450,7 +450,7 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le {G :
       ∀ (φ : E → G) (β : E → F) (α : E → ℂ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (x₀ : E),
       ContinuousOn φ (ball x₀ R) → ContinuousOn β (ball x₀ R) →
       (∀ x ∈ ball x₀ R, DifferentiableAt ℝ α x) → (∀ x ∈ ball x₀ R, ‖φ x‖ = ‖α x‖) →
-      (∀ x ∈ ball x₀ R, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r) →
+      (∀ x ∈ ball x₀ R, ‖φ x‖ ^ 2 ≤ 1 + K / r) →
       (∀ x ∈ ball x₀ R, ‖β x‖ ^ 2 ≤ K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2) →
       (∀ x ∈ ball x₀ R, ‖covariantDeriv b α x‖ ^ 2 ≤ K * r * max (1 - ‖φ x‖ ^ 2) 0 + K) →
       (∀ σ ∈ Set.Ioo 0 R,
@@ -471,7 +471,7 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le {G :
   obtain ⟨c, hc, ρ₀, hρ₀, hdens⟩ :=
     TauCeti.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_ae_le (X := E) hC hC₁ hK' hc₀
       (by positivity : 0 < (1 - s₀) * c₀ ^ 4 * μ.real (ball (0 : E) 1) / 8) (half_pos hR)
-  refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK hgrad hmono hx₀
+  refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK φ β α b x₀ hφc hβc hα hφα hφK hβK hgrad hmono hx₀
     σ hσ hσρ₀ ↦ ?_⟩
   have hδ : ContinuousOn (fun x ↦ r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|) (ball x₀ R) :=
     continuousOn_const.mul ((continuousOn_const.sub (hφc.norm.pow 2)).sub (hβc.norm.pow 2)).abs
@@ -492,7 +492,7 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le {G :
     have hsub : closedBall x₀ (c₀ / √r) ⊆ ball x₀ R := closedBall_subset_ball hsR
     rw [← ENNReal.ofReal_le_iff_le_toReal (hfin _ hsR)]
     exact ofReal_div_le_withDensity_closedBall_of_norm_sq_le hE hK hr hrK hc₀.le hc₀K
-      (fun y hy ↦ hα y (hsub hy)) (fun y hy ↦ hφα y (hsub hy)) (fun y hy ↦ hφβ y (hsub hy))
+      (fun y hy ↦ hα y (hsub hy)) (fun y hy ↦ hφα y (hsub hy)) (fun y hy ↦ hφK y (hsub hy))
       (fun y hy ↦ hβK y (hsub hy)) (fun y hy ↦ hgrad y (hsub hy)) hx₀
 
 end TauCeti.SeibergWitten
