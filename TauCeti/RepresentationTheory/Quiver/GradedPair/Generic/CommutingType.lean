@@ -174,12 +174,6 @@ namespace GradedPairEquiv
 
 variable {S T : GradedCoordSpace} {d : StepDirection} {P : GradedPair S d} {Q : GradedPair T d}
 
-/-- Conjugation by a graded equivalence keeps the interval type of every opposite operator. -/
-@[simp]
-theorem pairType_oppositePair_centralizerEquiv (e : GradedPairEquiv P Q) (L : P.centralizer) :
-    (Q.oppositePair (e.centralizerEquiv L)).pairType = (P.oppositePair L).pairType :=
-  (e.oppositePair L).isomorphic.pairType_eq.symm
-
 /-- Graded-equivalent pairs have the same generic type. -/
 theorem genericType_eq (e : GradedPairEquiv P Q) : P.genericType = Q.genericType :=
   (GradedPair.genericType_eq_of_linearEquiv (f := id) e.centralizerEquiv

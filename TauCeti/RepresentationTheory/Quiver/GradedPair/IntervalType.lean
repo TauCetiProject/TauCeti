@@ -400,6 +400,13 @@ theorem Isomorphic.pairType_eq {P : GradedPair S d} {Q : GradedPair T d} (h : P.
     P.pairType = Q.pairType :=
   isomorphic_iff_pairType_eq.1 h
 
+/-- Conjugation by a graded equivalence keeps the interval type of every opposite operator. -/
+@[simp]
+theorem _root_.TauCeti.GradedPairEquiv.pairType_oppositePair_centralizerEquiv {P : GradedPair S d}
+    {Q : GradedPair T d} (e : GradedPairEquiv P Q) (L : P.centralizer) :
+    (Q.oppositePair (e.centralizerEquiv L)).pairType = (P.oppositePair L).pairType :=
+  (e.oppositePair L).isomorphic.pairType_eq.symm
+
 /-- The number of intervals of the type containing `a` is the dimension of the degree-`a`
 grade. -/
 @[simp]
