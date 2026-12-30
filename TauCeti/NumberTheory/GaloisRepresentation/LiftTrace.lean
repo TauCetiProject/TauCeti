@@ -7,12 +7,18 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RepresentationTheory.Semisimple
+public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.Character.DiagonalRep
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
+public import TauCeti.RepresentationTheory.OfGL
 -- Non-public: used only inside proofs.
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Spanning
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Pi.Sum
+import TauCeti.RepresentationTheory.Intertwining.Cancellation
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
@@ -57,6 +63,12 @@ is given as `ψ(g) tr R(g) + ∑_{e < t} χ(g)^e` for a representation `R` with 
 
 * `MonoidHom.HasLiftTrace.trace_eq`: a representation with lift trace `(ψ, R, t)` has the trace
   `ψ · tr R + ∑_{e < t} χ^e`.
+* `MonoidHom.hasLiftTrace_iff_nonempty_equiv_charTwist_prod`: for a group over a commutative
+  semiring, a lift trace is equivalent to a linear equivalence with the product of the twisted
+  summand and the diagonal character string.
+* `MonoidHom.HasLiftTrace.nonempty_equiv_summands`: for a group over a commutative ring, two
+  matrix representations occurring in lift traces of the same representation with the same
+  characters and a common diagonal string of finite module length are equivalent.
 * `MonoidHom.HasLiftTrace.of_trace_eq` and `MonoidHom.hasLiftTrace_iff_trace_eq`: **in
   characteristic zero, for semisimple `u` and `R`, having lift trace `(ψ, R, t)` is the trace
   identity.**
@@ -74,6 +86,8 @@ is given as `ψ(g) tr R(g) + ∑_{e < t} χ(g)^e` for a representation `R` with 
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207: `New.Selmer.HasLiftTrace`, the form on traces, and
   `New.Selmer.exists_blockDiagonal_lattice`.
+* The uniqueness of the summand uses Krull–Schmidt cancellation through
+  `Representation.nonempty_prod_equiv_prod_iff`.
 -/
 
 public section
@@ -130,6 +144,73 @@ theorem liftBlockRep_apply (χ ψ : G →* K) (R : G →* Matrix ι ι K) (g : G
   simp [liftBlockRep]
 
 end CommSemiring
+
+section Cancellation
+
+open Representation
+
+variable [Group G]
+
+/-- Over a commutative semiring, a matrix representation of a group has lift trace `(ψ, R, t)`
+relative to `χ` exactly when its action on column vectors is equivalent to the product of
+the twist of `R` by `ψ` and the diagonal action of the first `t` powers of `χ`. -/
+theorem hasLiftTrace_iff_nonempty_equiv_charTwist_prod [CommSemiring K]
+    {u : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K} {χ ψ : G →* K}
+    {R : G →* Matrix ι ι K} :
+    u.HasLiftTrace χ ψ R ↔ Nonempty ((ofGL u.toHomUnits).Equiv
+      ((charTwist ψ.toHomUnits (ofGL R.toHomUnits)).prod (ofGL (χ.diagonalRep t).toHomUnits))) := by
+  let separate : (ofGL (liftBlockRep χ ψ R t).toHomUnits).Equiv
+      ((charTwist ψ.toHomUnits (ofGL R.toHomUnits)).prod (ofGL (χ.diagonalRep t).toHomUnits)) :=
+    Representation.Equiv.mk (LinearEquiv.sumArrowLequivProdArrow ι (Fin t) K K) fun g ↦ by
+      apply LinearMap.ext
+      intro v
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.prod_apply,
+        LinearMap.prodMap_apply, charTwist_apply_apply, ofGL_apply, coe_toHomUnits,
+        Matrix.toLin'_apply', Matrix.mulVecLin_apply, liftBlockRep_apply, fromBlocks_mulVec,
+        zero_mulVec, add_zero, zero_add, smul_mulVec,
+        LinearEquiv.sumArrowLequivProdArrow_apply_sumElim,
+        LinearEquiv.sumArrowLequivProdArrow_apply v]
+  rw [hasLiftTrace_iff]
+  constructor
+  · rintro ⟨P, hP⟩
+    have hP' (g : G) : P * (liftBlockRep χ ψ R t).toHomUnits g = u.toHomUnits g * P := by
+      apply Units.ext
+      simpa only [Units.val_mul, coe_toHomUnits, liftBlockRep_apply] using (hP g).symm
+    exact ⟨(P.ofGLIntertwiner hP').symm.trans separate⟩
+  · rintro ⟨h⟩
+    let e := separate.trans h.symm
+    let P := TauCeti.matrixLinearEquiv.symm e.toLinearEquiv
+    have hP : TauCeti.matrixLinearEquiv P = e.toLinearEquiv := by
+      simp only [P, MulEquiv.apply_symm_apply]
+    -- The abbreviated linear equivalence acts by multiplying column vectors by `P`.
+    have hlin : e.toIntertwiningMap.toLinearMap = P.val.mulVecLin := by
+      rw [← Representation.Equiv.toLinearEquiv_toLinearMap, ← hP]
+      exact LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply P v
+    refine ⟨P, fun g ↦ ?_⟩
+    have he := (e.toIntertwiningMap.isIntertwining' g).symm
+    rw [hlin] at he
+    simpa only [ofGL_apply, coe_toHomUnits, Matrix.toLin'_apply',
+      Matrix.mulVecLin_comp_mulVecLin_eq_iff, liftBlockRep_apply] using he
+
+/-- Over a commutative ring, let a group representation have lift traces `(ψ, R, t)` and
+`(ψ, S, t)` relative to the same `χ`. If the common diagonal summand on `Kᵗ` has finite
+module length, then `R` and `S` are equivalent on column vectors. -/
+theorem HasLiftTrace.nonempty_equiv_summands [CommRing K]
+    {u : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K} {χ ψ : G →* K}
+    {R S : G →* Matrix ι ι K} (hR : u.HasLiftTrace χ ψ R)
+    (hS : u.HasLiftTrace χ ψ S) (hfin : IsFiniteLength K (Fin t → K)) :
+    Nonempty ((ofGL R.toHomUnits).Equiv (ofGL S.toHomUnits)) := by
+  obtain ⟨eR⟩ := hasLiftTrace_iff_nonempty_equiv_charTwist_prod.mp hR
+  obtain ⟨eS⟩ := hasLiftTrace_iff_nonempty_equiv_charTwist_prod.mp hS
+  obtain ⟨hnoeth, hart⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hfin
+  let _ : IsNoetherian K (Fin t → K) := hnoeth
+  let _ : IsArtinian K (Fin t → K) := hart
+  have hprod := (Representation.Equiv.prodComm _ _).trans
+    (eR.symm.trans (eS.trans (Representation.Equiv.prodComm _ _)))
+  obtain ⟨e⟩ := (nonempty_prod_equiv_prod_iff (ofGL (χ.diagonalRep t).toHomUnits)).mp ⟨hprod⟩
+  exact ⟨by simpa only [charTwist_inv_charTwist] using e.charTwist ψ.toHomUnits⁻¹⟩
+
+end Cancellation
 
 section Lattice
 
