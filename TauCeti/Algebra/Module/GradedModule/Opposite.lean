@@ -36,6 +36,8 @@ opposite DG and `A∞` objects without changing their sign convention.
   multiplication does, including for nonunital multiplication.
 * `instGradedSMulTrivialGradingOpposite`: any action of an opposite module that vanishes when
   either argument is zero respects the trivial gradings.
+* `TauCeti.gradedSMul_trivialGrading_of_smul_eq_zero`: a right module on which the homogeneous
+  elements of nonzero degree act by zero is a graded right module in degree zero.
 * `instGradedSMulTrivialGradingOppositeOfIsCentralScalar`: right scalar multiplication by the
   trivially graded base ring preserves every grading when `op r` acts as `r`.
 * `TauCeti.op_smul_mem_of_mem_graded`: right scalar multiplication by a homogeneous element of
@@ -261,6 +263,23 @@ instance instGradedSMulTrivialGradingOpposite {M : Type*} [AddCommMonoid M] [Mod
     rcases ha with rfl | rfl
     · rcases hx with rfl | rfl <;> simp
     · simp
+
+variable {R A} in
+/-- A right module on which the homogeneous elements of nonzero degree act by zero is a graded
+right module when placed in degree zero. -/
+theorem gradedSMul_trivialGrading_of_smul_eq_zero {𝒜 : ℤ → Submodule R A}
+    [DirectSum.Decomposition 𝒜] {K : Type*} [AddCommMonoid K] [Module R K]
+    [SMulZeroClass Aᵐᵒᵖ K] (hK : ∀ i ≠ 0, ∀ a ∈ 𝒜 i, ∀ x : K, op a • x = 0) :
+    SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece
+      (InternalGrading.ofDecomposition (trivialGrading R K)).piece where
+  smul_mem {i j} a x ha hx := by
+    simp only [InternalGrading.ofDecomposition_piece, mem_trivialGrading_iff] at hx ⊢
+    rw [InternalGrading.mem_opposite_piece_iff, InternalGrading.ofDecomposition_piece] at ha
+    rcases hx with rfl | rfl
+    · by_cases hi : i = 0
+      · exact Or.inl (by simp [hi])
+      · exact Or.inr (by simpa using hK i hi _ ha x)
+    · exact Or.inr (smul_zero a)
 
 /-- Right scalar multiplication by the trivially graded base ring preserves every piece of any
 family closed under scalar multiplication and containing zero, when `op r` acts as `r`. This is the

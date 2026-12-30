@@ -20,7 +20,8 @@ augmentation `ε : R₊(M) → M` of the Singer construction induces isomorphism
 
 for all `s` and `t`, where `Tor_{s,t}` is the degree-`t` piece of the `s`-th derived functor of
 `𝔽₂ ⊗_A -` on graded modules (`TauCeti.GradedModuleCat.gradedTor`). More generally, `𝔽₂` can be
-replaced by any right `A`-module killed by the augmentation ideal. No condition is imposed on `M`.
+replaced by any right `A`-module killed by the augmentation ideal, placed in degree zero
+(`TauCeti.gradedSMul_trivialGrading_of_smul_eq_zero`). No condition is imposed on `M`.
 
 ## Main results
 
@@ -58,6 +59,8 @@ open ModTwoSteenrodAlgebra
 variable {K : ModuleCat.{v} ModTwoSteenrodAlgebraᵐᵒᵖ}
   (hK : ∀ a ∈ augmentationIdeal, ∀ x : K, op a • x = 0)
 
+attribute [local instance] BalancedTensorProduct.moduleRight
+
 include hK
 
 /-- **The Singer augmentation and bigraded `Tor`.** Let `K` be a right module over the mod 2
@@ -66,8 +69,11 @@ graded `A`-module `M`, the augmentation `R₊(M) ⟶ M` of the Singer constructi
 isomorphism of graded modules from `Tor_s^A(K, R₊(M))` to `Tor_s^A(K, M)` for all `s`. -/
 theorem isIso_gradedTor_map_gradedAugmentation
     (M : GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading) (s : ℕ) :
-    IsIso ((GradedModuleCat.gradedTor K (op_smul_eq_zero_of_mem_grading hK) s).map
-      (gradedAugmentation.app M)) :=
+    haveI := gradedSMul_trivialGrading_of_smul_eq_zero (op_smul_eq_zero_of_mem_grading hK)
+    IsIso ((GradedModuleCat.gradedTor K
+      (InternalGrading.ofDecomposition (trivialGrading (ZMod 2) K)) s).map
+        (gradedAugmentation.app M)) :=
+  haveI := gradedSMul_trivialGrading_of_smul_eq_zero (op_smul_eq_zero_of_mem_grading hK)
   (GradedModuleCat.isIso_gradedTor_map_iff _ _ _ s).2
     (isIso_balancedTor_map_augmentation (ZMod 2) hK M s)
 
@@ -77,9 +83,12 @@ every graded `A`-module `M`, the augmentation `R₊(M) ⟶ M` of the Singer cons
 isomorphism from `Tor_{s,t}^A(K, R₊(M))` to `Tor_{s,t}^A(K, M)` for all `s` and `t`. -/
 theorem isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation
     (M : GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading) (s : ℕ) (t : ℤ) :
+    haveI := gradedSMul_trivialGrading_of_smul_eq_zero (op_smul_eq_zero_of_mem_grading hK)
     IsIso ((GradedModuleCat.toGradedObjectFunctor.map
-      ((GradedModuleCat.gradedTor K (op_smul_eq_zero_of_mem_grading hK) s).map
-        (gradedAugmentation.app M))) t) :=
+      ((GradedModuleCat.gradedTor K
+        (InternalGrading.ofDecomposition (trivialGrading (ZMod 2) K)) s).map
+          (gradedAugmentation.app M))) t) :=
+  haveI := gradedSMul_trivialGrading_of_smul_eq_zero (op_smul_eq_zero_of_mem_grading hK)
   (GradedModuleCat.forall_isIso_toGradedObjectFunctor_map_gradedTor_map_iff _ _ _ s).2
     (isIso_balancedTor_map_augmentation (ZMod 2) hK M s) t
 
