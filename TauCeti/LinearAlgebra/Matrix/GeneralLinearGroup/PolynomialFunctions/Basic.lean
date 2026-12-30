@@ -225,11 +225,12 @@ theorem comp_inv_mem_rationalFunctions {f : GL (Fin n) k → k} (hf : f ∈ rati
     (det_mem_polynomialFunctions (k := k) (n := n))) m
   convert mul_mem hdet (eval_inv_mem_rationalFunctions P) using 1
   funext g
-  have hdet1 :
-      (g : Matrix (Fin n) (Fin n) k).det ^ m * (↑g⁻¹ : Matrix (Fin n) (Fin n) k).det ^ m = 1 := by
-    rw [← mul_pow, ← det_mul, ← Units.val_mul]
-    simp
-  grind [Pi.mul_apply, Pi.pow_apply]
+  have h : (g : Matrix (Fin n) (Fin n) k).det ^ m =
+      ↑(_root_.Matrix.GeneralLinearGroup.det g⁻¹ ^ m)⁻¹ := by
+    rw [← inv_pow, ← map_inv, inv_inv, Units.val_pow_eq_pow_val,
+      _root_.Matrix.GeneralLinearGroup.val_det_apply]
+  rw [Pi.mul_apply, Pi.pow_apply, h, Units.eq_inv_mul_iff_mul_eq]
+  exact hP g⁻¹
 
 end CommRing
 

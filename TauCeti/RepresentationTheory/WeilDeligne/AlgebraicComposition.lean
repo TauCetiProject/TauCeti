@@ -82,27 +82,6 @@ variable {E W V V' : Type*} [Field E] [Group W] [TopologicalSpace W] [Separately
   [AddCommGroup V] [Module E V] [AddCommGroup V'] [Module E V']
   {deg : W →* Multiplicative ℤ} {q n : ℕ}
 
-namespace WeilDeligneParameter
-
-omit [SeparatelyContinuousMul W] in
-/-- The kernel of the Weil action acts trivially on coordinates. -/
-theorem ker_r_le_ker_matrixHom (D : WeilDeligneParameter E W V deg q)
-    (b : Module.Basis (Fin n) E V) : D.r.ker ≤ (D.r.matrixHom b).ker := fun w hw ↦ by
-  rw [MonoidHom.mem_ker]
-  ext i j
-  simp [MonoidHom.mem_ker.1 hw]
-
-omit [SeparatelyContinuousMul W] in
-/-- The matrices of a parameter have finite inertia image if the parameter has. -/
-theorem finite_image_matrixHom_ker (D : WeilDeligneParameter E W V deg q)
-    (b : Module.Basis (Fin n) E V) (hI : (D.r '' (deg.ker : Set W)).Finite) :
-    (D.r.matrixHom b '' (deg.ker : Set W)).Finite := by
-  refine Set.Finite.of_finite_image ?_ Units.val_injective.injOn
-  simpa only [Set.image_image, Representation.coe_matrixHom] using
-    hI.image (LinearMap.toMatrix b b)
-
-end WeilDeligneParameter
-
 namespace GroupWeilDeligneParameter
 
 section OfLinear
@@ -114,7 +93,7 @@ def ofLinear (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E 
     GroupWeilDeligneParameter E W (coordinateHopfAlgebra E n) deg q where
   φ := (GeneralLinear.pointsMulEquiv (R := E) (A := E) n).symm.toMonoidHom.comp (D.r.matrixHom b)
   isOpen_ker := Subgroup.isOpen_mono
-    ((D.ker_r_le_ker_matrixHom b).trans
+    ((D.r.ker_matrixHom b).ge.trans
       (((D.r.matrixHom b).ker_le_comap _).trans (MonoidHom.comap_ker _ _).le)) D.isOpen_ker
   N := (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N)
   exists_iterate_N := by
@@ -180,14 +159,14 @@ theorem ofLinear_algebraicComp_N :
 theorem ker_r_le_ker_ofLinear_algebraicComp_r :
     D.r.ker ≤ ((ofLinear D b).algebraicComp M).r.ker := fun w hw ↦ by
   rw [MonoidHom.mem_ker, ofLinear_algebraicComp_r,
-    MonoidHom.mem_ker.1 (D.ker_r_le_ker_matrixHom b hw), map_one]
+    MonoidHom.mem_ker.1 ((D.r.ker_matrixHom b).ge hw), map_one]
 
 /-- The composite of a parameter with finite inertia image has finite inertia image. -/
 theorem finite_image_ofLinear_algebraicComp_r_ker (hI : (D.r '' (deg.ker : Set W)).Finite) :
     (((ofLinear D b).algebraicComp M).r '' (deg.ker : Set W)).Finite := by
   refine finite_image_algebraicComp_r_ker M ?_
   simpa only [Set.image_image, ← ofLinear_φ] using
-    (D.finite_image_matrixHom_ker b hI).image (generalLinearToPoint (R := E) n)
+    ((D.r.finite_image_matrixHom_iff b).2 hI).image (generalLinearToPoint (R := E) n)
 
 /-- **The monodromy of the composite through exponentials**: `ρ(exp(tN)) = exp(t dρ(N))` for every
 `t` in the coefficient field. -/

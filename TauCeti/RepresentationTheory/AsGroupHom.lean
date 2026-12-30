@@ -35,6 +35,8 @@ to equivalence depends only on the equivalence class of `ρ`, and not on `b`.
 * `Representation.asGroupHom_injective`: for a faithful representation the homomorphism to the
   invertible endomorphisms is injective.
 * `Representation.coe_matrixHom`: the matrix form is `g ↦ LinearMap.toMatrix b b (ρ g)`.
+* `Representation.ker_matrixHom`, `Representation.finite_image_matrixHom_iff`: the matrix form has
+  the kernel of the representation, and takes finitely many values on the same sets.
 * `MonoidHom.matrixHom_ofGL`, `Representation.ofGL_matrixHom_basisFun`: in the standard basis of
   `ι → k`, taking the matrix form is inverse to `Representation.ofGL`.
 * `Representation.Equiv.matrixHom_eq_conj_comp`: the matrix forms of equivalent representations
@@ -64,6 +66,14 @@ to the invertible matrices sending `g` to the matrix of `ρ g` in the basis `b`.
 noncomputable def matrixHom : G →* GL ι k :=
   (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End k V →* Matrix ι ι k)).comp ρ.asGroupHom
 
+/-- The matrix form of `ρ` at `g`, as an invertible matrix: the image of the invertible
+endomorphism `ρ g` under the identification of endomorphisms with matrices. Its underlying matrix is
+`Representation.coe_matrixHom`. -/
+theorem matrixHom_apply (g : G) :
+    ρ.matrixHom b g =
+      Units.map (LinearMap.toMatrixAlgEquiv b : Module.End k V →* Matrix ι ι k) (ρ.toHomUnits g) :=
+  (rfl)
+
 /-- The matrix form of `ρ` at `g` is the matrix of `ρ g`. -/
 @[simp]
 theorem coe_matrixHom (g : G) : (ρ.matrixHom b g : Matrix ι ι k) = LinearMap.toMatrix b b (ρ g) :=
@@ -73,6 +83,21 @@ theorem coe_matrixHom (g : G) : (ρ.matrixHom b g : Matrix ι ι k) = LinearMap.
 theorem matrixHom_comp {H : Type*} [Group H] (f : H →* G) :
     matrixHom (ρ.comp f) b = (ρ.matrixHom b).comp f :=
   MonoidHom.ext fun _ ↦ Units.ext <| by simp
+
+/-- The matrix form of a representation has the same kernel as the representation. -/
+@[simp]
+theorem ker_matrixHom : (ρ.matrixHom b).ker = MonoidHom.ker ρ :=
+  (MonoidHom.ker_comp_of_injective _ _
+    (Units.map_injective (LinearMap.toMatrixAlgEquiv b).injective)).trans
+      (MonoidHom.ker_toHomUnits ρ)
+
+/-- The matrix form of a representation takes finitely many values on a set of group elements if and
+only if the representation does. -/
+theorem finite_image_matrixHom_iff {s : Set G} :
+    (ρ.matrixHom b '' s).Finite ↔ (ρ '' s).Finite := by
+  rw [← Set.finite_image_iff Units.val_injective.injOn,
+    ← Set.finite_image_iff (s := ρ '' s) (LinearMap.toMatrix b b).injective.injOn]
+  simp only [Set.image_image, coe_matrixHom]
 
 /-- The matrix form, in the standard basis, of the representation on `ι → k` of a homomorphism to
 `GL ι k` is that homomorphism. -/

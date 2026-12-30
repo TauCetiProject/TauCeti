@@ -56,12 +56,8 @@ theorem matrixHom_frobeniusSemisimplification [CharZero E] [FiniteDimensional E 
     (b : Module.Basis (Fin n) E V) (w : W) :
     (D.frobeniusSemisimplification hI).r.matrixHom b w =
       Matrix.GeneralLinearGroup.semisimplePart (D.r.matrixHom b w) := by
-  have h (D' : WeilDeligneParameter E W V deg q) : D'.r.matrixHom b w =
-      Units.map (LinearMap.toMatrixAlgEquiv b : Module.End E V →* Matrix (Fin n) (Fin n) E)
-        (D'.r.toHomUnits w) :=
-    Units.ext (by rw [Representation.coe_matrixHom, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
-      MonoidHom.coe_toHomUnits])
-  rw [h, h, toHomUnits_frobeniusSemisimplification_r, unitsMap_toMatrixAlgEquiv_semisimplePart]
+  rw [Representation.matrixHom_apply, Representation.matrixHom_apply,
+    toHomUnits_frobeniusSemisimplification_r, unitsMap_toMatrixAlgEquiv_semisimplePart]
 
 end Matrix
 

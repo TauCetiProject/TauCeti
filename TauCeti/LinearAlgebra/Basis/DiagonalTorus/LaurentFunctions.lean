@@ -9,8 +9,6 @@ module
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 -- The `Subalgebra` structure the span of the characters is upgraded to.
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
--- `MvPolynomial.eval`, the value of a polynomial at a point of the torus.
-public import Mathlib.Algebra.MvPolynomial.Eval
 -- Non-public: Artin's independence of characters, used only inside the proof of
 -- `TauCeti.linearIndependent_weightCharHom`.
 import Mathlib.LinearAlgebra.LinearIndependent.Basic

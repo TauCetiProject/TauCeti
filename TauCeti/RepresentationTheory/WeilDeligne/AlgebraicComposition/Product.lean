@@ -88,7 +88,7 @@ omit [SeparatelyContinuousMul W] [Finite ι] in
 private theorem matrixHom_eq_one_of_mem_iInf_ker {w : W} (hw : w ∈ ⨅ i, (D i).r.ker) :
     (fun i ↦ (D i).r.matrixHom (b i) w) = 1 :=
   funext fun i ↦ MonoidHom.mem_ker.1
-    ((D i).ker_r_le_ker_matrixHom (b i) (Subgroup.mem_iInf.1 hw i))
+    (((D i).r.ker_matrixHom (b i)).ge (Subgroup.mem_iInf.1 hw i))
 
 variable (M : Type*) [AddCommGroup M] [Module E M] [Comodule E (coordinateHopfAlgebraPi E n) M]
   [FiniteDimensional E M]
@@ -140,7 +140,7 @@ image. -/
 theorem finite_image_algebraicCompPi_r_ker
     (hI : ∀ i, ((D i).r '' (deg.ker : Set W)).Finite) :
     ((algebraicCompPi D b M).r '' (deg.ker : Set W)).Finite := by
-  refine ((Set.Finite.pi' fun i ↦ (D i).finite_image_matrixHom_ker (b i) (hI i)).image
+  refine ((Set.Finite.pi' fun i ↦ ((D i).r.finite_image_matrixHom_iff (b i)).2 (hI i)).image
     (matrixActionPi M)).subset ?_
   rintro _ ⟨w, hw, rfl⟩
   exact ⟨_, fun i ↦ ⟨w, hw, rfl⟩, (algebraicCompPi_r D b M w).symm⟩

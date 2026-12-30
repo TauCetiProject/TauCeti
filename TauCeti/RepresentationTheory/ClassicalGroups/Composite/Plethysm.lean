@@ -65,10 +65,8 @@ theorem Representation.character_comp_matrixHom_diagonal_eq_aeval_plethysm {K : 
       aeval (fun i ↦ (t i : K))
         (specialization ℤ n (plethysm ℤ (symmetricFunction (binomial ℤ)) F G) :
           MvPolynomial (Fin n) ℤ) := by
-  have := Module.Finite.of_basis b
   -- the composite is equivalent to the one in a basis of weight vectors
-  obtain rfl : N = Module.finrank K W := by simp [Module.finrank_eq_card_basis b]
-  obtain ⟨b', a, hb'⟩ := ρ.exists_basis_forall_mem_weightSpace hρ
+  obtain ⟨b', a, hb'⟩ := ρ.exists_basis_forall_mem_weightSpace b hρ
   rw [char_iso ((Equiv.refl ρ).compMatrixHom b b' ψ), character_comp_matrixHom_diagonal hb', hG]
   -- and `F(t₁, …, tₙ)` is the sum of the monomials of its weights
   obtain ⟨c, hac, hc⟩ := b'.exists_eq_sum_monomial_of_character_diagonal hb'

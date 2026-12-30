@@ -73,10 +73,11 @@ theorem comp_mem_rationalFunctions {k : Type u} [CommRing k] {n m : ℕ}
     simpa only [hD] using heval D
   convert mul_mem (pow_mem (comp_inv_mem_rationalFunctions hdet) d) (heval P) using 1
   funext g
-  have h1 : (φ g⁻¹ : _root_.Matrix (Fin m) (Fin m) k).det ^ d *
-      (φ g : _root_.Matrix (Fin m) (Fin m) k).det ^ d = 1 := by
-    rw [← mul_pow, ← _root_.Matrix.det_mul, ← Units.val_mul, ← map_mul]
-    simp
-  grind [Pi.mul_apply, Pi.pow_apply]
+  have h : (φ g⁻¹ : _root_.Matrix (Fin m) (Fin m) k).det ^ d =
+      ↑(_root_.Matrix.GeneralLinearGroup.det (φ g) ^ d)⁻¹ := by
+    rw [← inv_pow, ← map_inv, ← map_inv, Units.val_pow_eq_pow_val,
+      _root_.Matrix.GeneralLinearGroup.val_det_apply]
+  rw [Pi.mul_apply, Pi.pow_apply, h, Units.eq_inv_mul_iff_mul_eq]
+  exact hP (φ g)
 
 end TauCeti.Matrix.GeneralLinearGroup

@@ -236,7 +236,7 @@ theorem IsRationalRep.exists_basis_forall_mem_weightSpace (h : IsRationalRep ρ)
     ∃ (b : Module.Basis (Fin (Module.finrank ℂ W)) ℂ W)
       (a : Fin (Module.finrank ℂ W) → Fin n → ℤ), ∀ j, b j ∈ weightSpace ρ (a j) :=
   have := h.finite
-  ρ.exists_basis_forall_mem_weightSpace h.iSup_weightSpace_eq_top
+  ρ.exists_basis_forall_mem_weightSpace (Module.finBasis ℂ W) h.iSup_weightSpace_eq_top
 
 /-- **A nonzero rational representation has a weight.** Its weight spaces span it, so they cannot
 all be zero. -/

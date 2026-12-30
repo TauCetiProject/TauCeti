@@ -8,9 +8,9 @@ module
 public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Comp
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 
 /-!
 # Composites of representations of general linear groups
@@ -25,9 +25,10 @@ For `G = GL n ℂ`, composites of polynomial representations are polynomial, and
 rational representations are rational.
 
 If `b` consists of weight vectors, of weights `a₁, …, a_N`, then the matrix form sends `diag(t)` to
-the diagonal matrix with entries the monomials `t ^ a₁, …, t ^ a_N`. So the character of the
-composite at `diag(t)` is the character of `ψ` at the diagonal matrix of these monomials. The case
-of a Weyl module is in `TauCeti.RepresentationTheory.ClassicalGroups.Composite.WeylModule`.
+the diagonal matrix with entries the monomials `t ^ a₁, …, t ^ a_N`
+(`Representation.matrixHom_diagonal`). So the character of the composite at `diag(t)` is the
+character of `ψ` at the diagonal matrix of these monomials. The case of a Weyl module is in
+`TauCeti.RepresentationTheory.ClassicalGroups.Composite.WeylModule`.
 
 ## Main definitions
 
@@ -39,8 +40,6 @@ of a Weyl module is in `TauCeti.RepresentationTheory.ClassicalGroups.Composite.W
 
 * `TauCeti.IsPolynomialRep.comp_matrixHom` and `TauCeti.IsRationalRep.comp_matrixHom`: composites
   of polynomial, respectively rational, representations are polynomial, respectively rational.
-* `Representation.matrixHom_diagonal`: the matrix form in a basis of weight vectors at a diagonal
-  matrix.
 * `Representation.character_comp_matrixHom_diagonal`: the torus character of a composite.
 
 ## References
@@ -177,16 +176,6 @@ namespace Representation
 variable {k W ι : Type*} {n : ℕ} [CommRing k] [AddCommGroup W] [Module k W] [Fintype ι]
   [DecidableEq ι] {ρ : Representation k (GL (Fin n) k) W} {b : Module.Basis ι k W}
   {a : ι → Fin n → ℤ}
-
-/-- **The matrix form in a basis of weight vectors** of weights `a j` sends `diag(t)` to the
-diagonal matrix with entries the monomials `t ^ a j`. -/
-theorem matrixHom_diagonal (hb : ∀ j, b j ∈ weightSpace ρ (a j)) (t : Fin n → kˣ) :
-    ρ.matrixHom b (GeneralLinearGroup.diagonal t) =
-      GeneralLinearGroup.diagonal fun j ↦ ∏ i, t i ^ a j i := by
-  refine Units.ext ?_
-  rw [coe_matrixHom, GeneralLinearGroup.coe_diagonal_apply, b.toMatrix_eq_diagonal_iff]
-  intro j
-  rw [apply_of_mem_weightSpace (hb j), weightChar_apply, torusCharacter_def]
 
 /-- **The torus character of a composite**: if `b` consists of weight vectors of `ρ`, of weights
 `a j`, then the character of the composite of `ψ` with the matrix form of `ρ` at `diag(t)` is the
