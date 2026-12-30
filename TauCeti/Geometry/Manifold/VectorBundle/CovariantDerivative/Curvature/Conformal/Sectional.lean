@@ -11,7 +11,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Pola
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Nondegenerate
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Conformal
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Conformal
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
 # Sectional curvature under conformal change
@@ -88,7 +90,7 @@ theorem sectionalCurvature_leviCivitaConnection_rescale
           (Matrix.gram ℝ ![u, v]).det - ‖mgradient I φ x‖ ^ 2) := by
   have hφ := hf.of_eq_exp_two_mul hfφ
   have h' := isLeviCivitaConnection_conformal_leviCivitaConnection_rescale g hf hf_pos hfφ hφ
-  have := contMDiffCovariantDerivative_leviCivitaConnection_rescale g hf hf_pos
+  have := h'.contMDiffCovariantDerivative le_rfl (by simp)
   have hg := conformal_ofRiemannianBundle_apply g hf hf_pos hfφ hφ x
   -- The sectional curvature of `f g` is that of the nondegenerate metric `e^(2φ) g`.
   have hK : (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=

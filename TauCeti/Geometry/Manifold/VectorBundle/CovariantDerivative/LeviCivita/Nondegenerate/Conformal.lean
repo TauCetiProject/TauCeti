@@ -64,6 +64,12 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `leviCivitaConnection_conformal_apply`: the conformal connection formula for the Levi-Civita
   connection of a smooth metric on a finite-dimensional manifold.
 
+In the namespace `Bundle.ContMDiffRiemannianMetric`:
+
+* `isLeviCivitaConnection_conformal_leviCivitaConnection_rescale`: the Levi-Civita connection of
+  the Riemannian metric `f g`, for `f = e^{2φ}`, is a Levi-Civita connection of the conformal
+  change by `φ` of `g`, read as a nondegenerate metric.
+
 ## References
 
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
@@ -286,3 +292,31 @@ theorem leviCivitaConnection_conformal_apply [FiniteDimensional ℝ E]
       (g.conformal u hu).isLeviCivitaConnection_leviCivitaConnection.isTorsionFree hY v
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- The Levi-Civita connection of `f g`, for `f = e^(2φ)`, is a Levi-Civita connection of the
+conformal change by `φ` of `g`, regarded as a nondegenerate metric. -/
+theorem isLeviCivitaConnection_conformal_leviCivitaConnection_rescale
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x) {φ : M → ℝ}
+    (hfφ : ∀ x, f x = Real.exp (2 * φ x)) (hφ : ContMDiff I 𝓘(ℝ) ∞ φ) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+      (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).conformal φ hφ).IsLeviCivitaConnection
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+        ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩;
+      CovariantDerivative.leviCivitaConnection I M) := by
+  have hg := conformal_ofRiemannianBundle_apply g hf hf_pos hfφ hφ
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+    ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩
+  exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner fun x v w ↦ by
+    rw [hg, inner_riemannianBundle]).2
+      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+
+end Bundle.ContMDiffRiemannianMetric
