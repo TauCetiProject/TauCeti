@@ -41,6 +41,9 @@ restricted to an open subset is, at each point of the subset, pulling back along
 In particular, if `β(df_y v) = c α(v)` for one-forms `α`, `β` at a point `y` of `U`, the pullback
 of `β` along the restriction is `c` times the restriction of `α` at `y`
 (`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul`).
+If `g = Φ ∘ f` for smooth maps `f` and `g`, the pullback along `g` is computed in two steps as soon
+as `Φ` is differentiable at the points of the image of `f`
+(`TauCeti.SmoothForm.mpullback_eq_mpullback_of_comp_eq`).
 A pullback `f^* φ` is invariant under every map `ψ` with `f ∘ ψ = f` near a point
 (`TauCeti.SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq`).
 Pullback commutes with wedge products and wedge powers
@@ -568,6 +571,20 @@ theorem mpullback_mpullback (f : M → M') (g : M' → M'') (hf : ContMDiff I I'
     (hg : ContMDiff I' I'' ∞ g) (β : SmoothForm I'' M'' F k) :
     mpullback f hf (mpullback g hg β) = mpullback (g ∘ f) (hg.comp hf) β :=
   (LinearMap.congr_fun (mpullback_comp f g hf hg) β).symm
+
+/-- Let `g = Φ ∘ f` with `f` and `g` smooth and `Φ` differentiable at the points `f x`. If `Φ` pulls
+`τ` back to `σ` at these points, then `g` pulls `τ` back to the pullback of `σ` along `f`. For
+instance, `Φ` may be a partial diffeomorphism whose source contains the image of `f`. -/
+theorem mpullback_eq_mpullback_of_comp_eq {f : M → M'} {g : M → M''} {Φ : M' → M''}
+    (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I'' ∞ g)
+    (hΦ : ∀ x, MDifferentiableAt I' I'' Φ (f x)) (hcomp : g = Φ ∘ f)
+    {σ : SmoothForm I' M' F k} {τ : SmoothForm I'' M'' F k}
+    (h : ∀ x, TauCeti.mpullback I' I'' Φ τ.val (f x) = σ.val (f x)) :
+    mpullback g hg τ = mpullback f hf σ := by
+  subst hcomp
+  refine Subtype.ext (funext fun x ↦ ?_)
+  rw [coe_mpullback, coe_mpullback, mpullback_comp_at (hf.mdifferentiable (by simp) x) (hΦ x)]
+  exact mpullback_apply_congr (h x)
 
 /-- The pullback of a two-form along a map `f : M × M' → M''`, evaluated on two horizontal vectors
 `(v, 0)` and `(w, 0)` at `p`, is the form evaluated on the images of `v` and `w` under the

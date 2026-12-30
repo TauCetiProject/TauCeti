@@ -30,7 +30,8 @@ the places outside which the reciprocal level is integral. The corresponding int
 `New.Filling.inv_ideleM_mem_integralOff` in
 [lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean`][moments].
 
-The polynomial bound is that of `New.Data.log_chosenGroupOrder_le` in
+The group order and polynomial bound are those of `New.Data.chosenGroupOrder` and
+`New.Data.log_chosenGroupOrder_le` in
 [lsernau/grh-lean, `grh/src/New/UpperBound/Objects/LiftChains.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
@@ -192,5 +193,30 @@ theorem log_natCard_auxiliaryReduction_le_cutoff_pow {n : ℕ}
       log_le_log (Nat.cast_pos.mpr Nat.card_pos) (Nat.cast_le.mpr hcard)
     _ ≤ _ := ThetaLift.log_natCard_pi_GL_le_pow R hL D.log_b_pow_le hr hϕ
       D.twiceTowerDeg_le D.log_auxiliaryModulus_le hres
+
+/-- The product, over the chosen auxiliary places of `D`, of the orders of `GL (r * t)` over the
+residue fields, where `r = 3 ^ D.e'` and `t = 5 * r`. -/
+def auxiliaryReductionOrder : ℕ :=
+  Nat.card ((w : D.auxiliaryPrimePlaces) →
+    GL (Fin (3 ^ D.e' * (5 * 3 ^ D.e'))) (𝓞 E ⧸ w.val.asIdeal))
+
+/-- The definition of the auxiliary reduction group order. -/
+theorem auxiliaryReductionOrder_def :
+    D.auxiliaryReductionOrder =
+      Nat.card ((w : D.auxiliaryPrimePlaces) →
+        GL (Fin (3 ^ D.e' * (5 * 3 ^ D.e'))) (𝓞 E ⧸ w.val.asIdeal)) :=
+  (rfl)
+
+/-- The auxiliary reduction group order is positive. -/
+theorem auxiliaryReductionOrder_pos : 0 < D.auxiliaryReductionOrder := by
+  let (w : D.auxiliaryPrimePlaces) : Finite (𝓞 E ⧸ w.val.asIdeal) :=
+    Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
+  rw [auxiliaryReductionOrder_def]
+  exact Nat.card_pos
+
+/-- The logarithm of the auxiliary reduction group order is at most `x ^ 32`. -/
+theorem log_auxiliaryReductionOrder_le : log (D.auxiliaryReductionOrder : ℝ) ≤ (x : ℝ) ^ 32 := by
+  rw [auxiliaryReductionOrder_def]
+  exact D.log_natCard_auxiliaryReduction_le_cutoff_pow (by ring_nf; exact le_rfl)
 
 end TauCeti.OneSidedBound.AdmissibleData

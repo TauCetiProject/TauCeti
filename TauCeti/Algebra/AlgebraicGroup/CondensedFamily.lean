@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Algebra.Group.End
 
 /-!
@@ -37,6 +38,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
 
 * `TauCeti.isCondensedFamily_iff_of_adjoin_eq_top`: it suffices to test the functions of a set that
   generates the coordinate ring.
+* `IsOpenQuotientMap.isCondensedFamily_iff`: for an open quotient map from a weakly locally compact
+  space, a family on the quotient is condensed exactly when its pullback is.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
@@ -44,6 +47,11 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   weakly locally compact space are the locally constant ones.
 * `TauCeti.IsCondensedFamily.isClosed_eq`: over a noetherian compact Hausdorff ring, two
   condensed families on a weakly locally compact space agree on a closed set.
+  `TauCeti.isClosed_setOf_eq_of_fgContinuousOnCompacts_apply` is the same for an affine scheme over
+  another ring than the continuity.
+* `TauCeti.fgContinuousOnCompacts_mul_apply`: the pointwise product of two families of points whose
+  coordinates are FG-continuous on compact subsets has this property too. Here the affine group can
+  be defined over another ring than the continuity.
 * `TauCeti.IsCondensedFamily.exists_monoidHom_mapDomain_eq`: a condensed homomorphism that lands in
   a closed subgroup on a dense subset does so everywhere.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
@@ -95,6 +103,13 @@ theorem const (a : WithConv (H →ₐ[R] A)) : IsCondensedFamily fun _ : X ↦ a
 
 end IsCondensedFamily
 
+/-- A family of points on a quotient of a weakly locally compact space by an open quotient map is
+condensed exactly when its pullback is. -/
+theorem _root_.IsOpenQuotientMap.isCondensedFamily_iff [WeaklyLocallyCompactSpace Y] {π : Y → X}
+    (hπ : IsOpenQuotientMap π) {x : X → WithConv (H →ₐ[R] A)} :
+    IsCondensedFamily x ↔ IsCondensedFamily fun t ↦ x (π t) :=
+  forall_congr' fun _ ↦ hπ.fgContinuousOnCompacts_iff
+
 /-- A family that is chosen by a locally constant index among condensed families is condensed. -/
 theorem _root_.IsLocallyConstant.isCondensedFamily_apply {ι : Type*} {q : X → ι}
     (hq : IsLocallyConstant q) {x : ι → X → WithConv (H →ₐ[R] A)}
@@ -134,15 +149,28 @@ theorem isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf [ContinuousA
   filter_upwards [(Filter.eventually_all_finset s).2 fun a _ ↦ h a] with t' ht'
   exact ofConv_injective (AlgHom.ext_of_adjoin_eq_top hs ht')
 
-/-- Over a noetherian compact Hausdorff ring, two condensed families on a weakly locally compact
-space agree on a closed set. -/
-protected theorem IsCondensedFamily.isClosed_eq [IsTopologicalRing R] [CompactSpace R] [T2Space R]
-    [IsNoetherianRing R] [WeaklyLocallyCompactSpace X] {x y : X → WithConv (H →ₐ[R] A)}
-    (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) : IsClosed {t | x t = y t} := by
+omit [Algebra R H] in
+/-- Let `R` be a noetherian compact Hausdorff ring. Two families of points on a weakly locally
+compact space whose coordinates are FG-continuous over `R` on compact subsets agree on a closed set.
+The points are those of an affine scheme over a commutative ring `k`, with values in a commutative
+algebra `A` over `k` and over `R`. -/
+theorem isClosed_setOf_eq_of_fgContinuousOnCompacts_apply [IsTopologicalRing R] [CompactSpace R]
+    [T2Space R] [IsNoetherianRing R] [WeaklyLocallyCompactSpace X] {k : Type*} [CommRing k]
+    [Algebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
+    (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) : IsClosed {t | x t = y t} := by
   have h : {t | x t = y t} = ⋂ h, {t | (x t).ofConv h = (y t).ofConv h} := by
     ext t
     simp [WithConv.ext_iff, AlgHom.ext_iff]
   exact h ▸ isClosed_iInter fun h ↦ (hx h).isClosed_eq (hy h)
+
+/-- Over a noetherian compact Hausdorff ring, two condensed families on a weakly locally compact
+space agree on a closed set. -/
+protected theorem IsCondensedFamily.isClosed_eq [IsTopologicalRing R] [CompactSpace R] [T2Space R]
+    [IsNoetherianRing R] [WeaklyLocallyCompactSpace X] {x y : X → WithConv (H →ₐ[R] A)}
+    (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) : IsClosed {t | x t = y t} :=
+  isClosed_setOf_eq_of_fgContinuousOnCompacts_apply (isCondensedFamily_iff.1 hx)
+    (isCondensedFamily_iff.1 hy)
 
 variable (R H A) in
 /-- **Condensed families on a compact space.** For a compact space `S`, a point of an affine scheme
@@ -176,6 +204,17 @@ theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
 
 end Algebra
 
+/-- **The pointwise product of two families of points whose coordinates are FG-continuous on compact
+subsets has this property too.** The points are those of an affine monoid over a commutative ring
+`k` with values in a commutative algebra `A` over `k` and over `R`, and the continuity is over
+`R`. -/
+theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k]
+    [Bialgebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
+    (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
+    FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
+  simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
+
 namespace IsCondensedFamily
 
 section Bialgebra
@@ -195,12 +234,9 @@ theorem mapDomain {K : Type*} [CommRing K] [Bialgebra R K] (hx : IsCondensedFami
 
 /-- The pointwise product of two condensed families is condensed. -/
 theorem mul [IsTopologicalRing R] (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) :
-    IsCondensedFamily fun t ↦ x t * y t := fun h ↦ by
-  have h' (t : X) : (x t * y t).ofConv h =
-      ∑ i ∈ (ℛ R h).index, (x t).ofConv ((ℛ R h).left i) * (y t).ofConv ((ℛ R h).right i) := by
-    rw [AlgHom.convMul_apply, ← (ℛ R h).eq]
-    simp
-  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
+    IsCondensedFamily fun t ↦ x t * y t :=
+  isCondensedFamily_iff.2 <|
+    fgContinuousOnCompacts_mul_apply (isCondensedFamily_iff.1 hx) (isCondensedFamily_iff.1 hy)
 
 /-- **Condensed homomorphisms that land in a closed subgroup on a dense subset.** Let `f` be a
 surjective homomorphism of coordinate rings, that is, a closed embedding `G → G'` of affine monoids,

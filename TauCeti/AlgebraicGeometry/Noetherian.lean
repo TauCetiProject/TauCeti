@@ -26,6 +26,9 @@ particular, open subschemes (`isNoetherian_of_isOpenImmersion`) and proper schem
 Noetherian, supplying the finiteness hypothesis in divisor and line-bundle arguments without
 requiring a separate instance from the caller.
 
+A scheme may be locally Noetherian only on an open. The affine opens contained in it have Noetherian
+rings of functions (`AlgebraicGeometry.IsAffineOpen.isNoetherianRing_of_le`).
+
 The fibre `X ×_S Spec κ(s)` of any morphism `f : X ⟶ S` with `X` locally Noetherian is locally
 Noetherian (`AlgebraicGeometry.Scheme.Hom.isLocallyNoetherian_fiber`), with no finiteness
 hypothesis on `f`: over affine opens `Spec B ⟶ Spec R` it is `Spec (κ(p) ⊗[R] B)`, and
@@ -67,6 +70,14 @@ instance isLocallyNoetherian_terminal : IsLocallyNoetherian (Limits.terminal Sch
   let t : Spec (.of (ULift.{u} ℤ)) ⟶ Limits.terminal Scheme.{u} := Limits.terminal.from _
   have : IsIso t := Limits.isIso_of_isTerminal specULiftZIsTerminal Limits.terminalIsTerminal t
   exact isLocallyNoetherian_of_isOpenImmersion (inv t)
+
+/-- The ring of functions on an affine open contained in a locally Noetherian open of a scheme is
+Noetherian. The scheme need not be locally Noetherian elsewhere. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.isNoetherianRing_of_le {X : Scheme.{u}}
+    {U V : X.Opens} [IsLocallyNoetherian U] (hV : IsAffineOpen V) (hVU : V ≤ U) :
+    IsNoetherianRing Γ(X, V) :=
+  isLocallyNoetherian_Spec.mp
+    (isLocallyNoetherian_of_isOpenImmersion (hV.isoSpec.inv ≫ X.homOfLE hVU))
 
 /-- A scheme of finite type over a Noetherian scheme is Noetherian. -/
 theorem isNoetherian_of_finiteType {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f]

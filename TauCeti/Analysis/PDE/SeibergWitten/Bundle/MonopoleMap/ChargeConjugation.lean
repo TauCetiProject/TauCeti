@@ -39,6 +39,8 @@ As in `TauCeti.SpinCStructure.monopoleMap`, a real self-dual form `α` stands fo
 
 * `TauCeti.SpinCStructure.quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv`:
   `q(Θ ψ) = -κ q(ψ)` in the bundles of self-dual two-forms.
+* `TauCeti.SpinCStructure.quadraticTwoFormSelfDualPolar_halfSpinorBundleChargeConjEquiv`:
+  `q'(Θ ψ, Θ φ) = -κ q'(ψ, φ)` for its polarization.
 * `TauCeti.SpinCStructure.monopoleMap_chargeConj`: charge conjugation carries the Seiberg–Witten map
   of `s` to that of `s'`.
 * `TauCeti.SpinCStructure.monopoleMap_chargeConj_eq_zero_iff`: it carries the solutions of the
@@ -114,6 +116,23 @@ theorem quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv {x : X}
   -- It remains to compare the values of the model quadratic maps, as two-vectors of `V`.
   refine congrArg _ (Subtype.ext (TwoFormModel.toExteriorPower.injective ?_))
   simp [SeibergWitten.quadraticTwoForm_positiveHalfSpinorsConjEquiv]
+
+/-- **Charge conjugation reverses the polarization of the quadratic map**:
+`q'(Θ ψ, Θ φ) = -κ q'(ψ, φ)`. -/
+@[simp]
+theorem quadraticTwoFormSelfDualPolar_halfSpinorBundleChargeConjEquiv {x : X}
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.chargeConj.quadraticTwoFormSelfDualPolar o hQ b ρ' hρ' x
+        (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x ψ)
+        (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x φ) =
+      -s.selfDualTwoFormBundleChargeConjEquiv o hQ b x
+        (s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ φ) := by
+  rw [← sub_eq_iff_eq_add'.2 (s.quadraticTwoFormSelfDual_add ψ φ),
+    ← sub_eq_iff_eq_add'.2 (s.chargeConj.quadraticTwoFormSelfDual_add _ _), ← map_add]
+  rw [quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv,
+    quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv,
+    quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv, map_sub, map_add]
+  abel
 
 end Fibre
 

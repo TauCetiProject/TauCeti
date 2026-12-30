@@ -8,13 +8,14 @@ module
 public import Mathlib.Algebra.Order.Hom.MonoidWithZero
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.NNReal.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.NNRealUnits
+public import TauCeti.Analysis.SpecialFunctions.Exp.NNRealUnits
 
 /-!
 # The exponential with an adjoined zero
 
 `Real.expOrderMonoidIsoWithZero` extends `Real.expOrderIso` to an ordered multiplicative
-isomorphism from `WithZero (Multiplicative ℝ)` to the nonnegative reals.
+isomorphism from `WithZero (Multiplicative ℝ)` to the nonnegative reals. On finite exponents it is
+`NNReal.expUnits` (`Real.expOrderMonoidIsoWithZero_coe`).
 -/
 
 public section
@@ -27,7 +28,10 @@ namespace Real
 noncomputable def expOrderMonoidIsoWithZero : WithZero (Multiplicative ℝ) ≃*o ℝ≥0 :=
   NNReal.expUnitsOrderMonoidIso.withZero.trans OrderMonoidIso.withZeroUnits
 
-private theorem expOrderMonoidIsoWithZero_coe (x : Multiplicative ℝ) :
+/-- On finite exponents the extended exponential is the isomorphism `NNReal.expUnits` onto the
+positive real numbers. -/
+@[simp]
+theorem expOrderMonoidIsoWithZero_coe (x : Multiplicative ℝ) :
     expOrderMonoidIsoWithZero (x : WithZero (Multiplicative ℝ)) = NNReal.expUnits x := by
   have h : NNReal.expUnitsOrderMonoidIso.withZero (x : WithZero (Multiplicative ℝ)) =
       (NNReal.expUnits x : WithZero ℝ≥0ˣ) := by

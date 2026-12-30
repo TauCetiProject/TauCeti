@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.Basic
 import Mathlib.Algebra.Exact.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
@@ -38,6 +39,14 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
 For a formally unramified algebra `B` over `S`, the images of algebra generators of `S`
 over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can use `1 ⊗ c`.
 
+The theorem `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top` adapts the criterion
+in the GromovWitten contributors' [`GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean` at pinned
+revision `f27f369076556f42df6f09bb02cdd802fc0bfa2f`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean)
+(Apache 2.0). Its proof uses the existing Kähler base-change map,
+`Submodule.span_image_eq_top_of_surjective` and `Submodule.subsingleton_iff` to reduce the spanning
+family of killed differentials to vanishing of the target module, yielding
+`Algebra.FormallyUnramified`.
+
 ## Main results
 
 * `TauCeti.KaehlerDifferential.span_image_D_algebraMap_eq_top_of_adjoin_eq_top`
@@ -53,6 +62,9 @@ over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can u
 * `TauCeti.map_comp_mapBaseChange_eq_tensorKaehlerEquiv`
 * `KaehlerDifferential.mapBaseChange_surjective_of_formallyUnramified`: if `B` is formally
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
+* `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top`: if `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]`
+  is surjective and the base-changed differentials of elements of `S` that vanish in `A` span
+  `A ⊗[S] Ω[S⁄R]`, then `A` is formally unramified over `R`.
 * `KaehlerDifferential.tensorKaehlerEquiv_tmul`: for `B = S ⊗[R] A`, the isomorphism
   `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends `b ⊗ ω` to `b • map R S A B ω`.
 * `KaehlerDifferential.tensorKaehlerEquiv_symm_map`: its inverse sends `map R S A B ω` to `1 ⊗ ω`.
@@ -171,6 +183,32 @@ theorem mapBaseChange_surjective_of_formallyUnramified (R S A : Type*) [CommRing
     (TauCeti.subsingleton_kaehlerDifferential_iff_range_mapBaseChange_eq_top R S A).mp
       inferInstance
 
+end KaehlerDifferential
+
+namespace TauCeti.KaehlerDifferential
+
+open _root_.KaehlerDifferential
+
+/-- If `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]` is surjective, and a family of elements of `S` vanishes in `A`
+with base-changed differentials spanning `A ⊗[S] Ω[S⁄R]`, then `A` is formally unramified over
+`R`. -/
+theorem formallyUnramified_of_span_eq_top (R S A : Type*) [CommRing R] [CommRing S] [CommRing A]
+    [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A] {ι : Type*} (b : ι → S)
+    (hsurj : Function.Surjective (mapBaseChange R S A))
+    (hspan : Submodule.span A
+      (Set.range fun i ↦ (1 : A) ⊗ₜ[S] D R S (b i)) = ⊤)
+    (hzero : ∀ i, algebraMap S A (b i) = 0) : Algebra.FormallyUnramified R A := by
+  have htop : (⊤ : Submodule A Ω[A⁄R]) = ⊥ := by
+    rw [← Submodule.span_image_eq_top_of_surjective hspan hsurj, Submodule.span_eq_bot]
+    rintro x ⟨i, hi, rfl⟩
+    obtain ⟨j, rfl⟩ := hi
+    simp [hzero j]
+  exact ⟨(Submodule.subsingleton_iff A).mp (subsingleton_of_bot_eq_top htop.symm)⟩
+
+end TauCeti.KaehlerDifferential
+
+namespace KaehlerDifferential
+
 section Pushout
 
 variable {R S A B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
@@ -252,17 +290,25 @@ namespace TauCeti.KaehlerDifferential
 
 open _root_.KaehlerDifferential TensorProduct
 
+/-- If `B` is formally unramified over `S` and the differentials of the elements of `s` span
+`Ω[S⁄A]`, then the differentials of their images in `B` span `Ω[B⁄A]`. -/
+theorem span_image_D_algebraMap_eq_top_of_span_image_D_eq_top {A S B : Type*}
+    [CommRing A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B] [Algebra S B]
+    [IsScalarTower A S B] [Algebra.FormallyUnramified S B] {s : Set S}
+    (hs : Submodule.span S (D A S '' s) = ⊤) :
+    Submodule.span B ((fun x ↦ D A B (algebraMap S B x)) '' s) = ⊤ := by
+  have h := TauCeti.range_mapBaseChange_eq_span_image A S B hs
+  rw [LinearMap.range_eq_top.mpr (mapBaseChange_surjective_of_formallyUnramified A S B)] at h
+  simpa only [Set.image_image, map_D] using h.symm
+
 /-- If `B` is formally unramified over `S`, the differentials of the images of any family of
 `A`-algebra generators of `S` span `Ω[B⁄A]`. -/
 theorem span_image_D_algebraMap_eq_top_of_adjoin_eq_top {A S B : Type*}
     [CommRing A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B] [Algebra S B]
     [IsScalarTower A S B] [Algebra.FormallyUnramified S B] {s : Set S}
     (hs : Algebra.adjoin A s = ⊤) :
-    Submodule.span B ((fun x ↦ D A B (algebraMap S B x)) '' s) = ⊤ := by
-  have h := TauCeti.range_mapBaseChange_eq_span_image A S B
-    (span_image_D_eq_top_of_adjoin_eq_top hs)
-  rw [LinearMap.range_eq_top.mpr (mapBaseChange_surjective_of_formallyUnramified A S B)] at h
-  simpa only [Set.image_image, map_D] using h.symm
+    Submodule.span B ((fun x ↦ D A B (algebraMap S B x)) '' s) = ⊤ :=
+  span_image_D_algebraMap_eq_top_of_span_image_D_eq_top (span_image_D_eq_top_of_adjoin_eq_top hs)
 
 /-- If `B` is formally unramified over `S`, the differentials over `A` of the images of `S`
 span `Ω[B⁄A]`. The maps from `A` and `S` to `B` need not form a tower.
@@ -278,6 +324,19 @@ theorem span_range_D_algebraMap_eq_top_of_formallyUnramified (A S B : Type*)
   rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top,
     LinearMap.range_eq_top.mpr (map_surjective ℤ A B)] at hm
   simpa only [Function.comp_def, map_D, Algebra.algebraMap_self_apply] using hm
+
+/-- An `S`-algebra `B` is formally unramified if the differentials over `A` of the images of `S`
+span `Ω[B⁄A]`. This is the converse of `span_range_D_algebraMap_eq_top_of_formallyUnramified`, for
+maps from `A` and `S` to `B` that form a tower. -/
+theorem formallyUnramified_of_span_range_D_algebraMap_eq_top {A S B : Type*}
+    [CommRing A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B] [Algebra S B]
+    [IsScalarTower A S B]
+    (h : Submodule.span B (Set.range fun x : S ↦ D A B (algebraMap S B x)) = ⊤) :
+    Algebra.FormallyUnramified S B := by
+  -- The map `Ω[B⁄A] ⟶ Ω[B⁄S]` kills the differentials of the images of `S`.
+  have h₀ : map A S B B = 0 := LinearMap.ext_on_range h fun x ↦ by simp
+  exact ⟨(TauCeti.subsingleton_kaehlerDifferential_iff_range_mapBaseChange_eq_top A S B).2
+    (by rw [range_mapBaseChange, h₀, LinearMap.ker_zero])⟩
 
 /-- If `B` is formally unramified over `A ⊗[R] C`, the differentials over `A` of the images
 in `B` of the second factor `C` span `Ω[B⁄A]`.

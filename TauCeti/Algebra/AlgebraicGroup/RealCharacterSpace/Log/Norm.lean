@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.ExpHom
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Topology.Algebra.PointTopology.Bounded
 
 /-!
 # The logarithm of the norms of the characters
@@ -171,12 +172,10 @@ theorem isCompact_setOf_logNorm_eq_one
     simp only [logNorm_eq_one_iff, ofPred_forall]
     exact isClosed_iInter fun χ ↦
       isClosed_eq (continuous_eval_ofConv (χ : H)).norm continuous_const
-  -- The characters embed `G(K)` as a closed subset of a power of `K`, and the kernel goes to the
-  -- product of the unit balls.
-  have hemb := (isClosedEmbedding_eval_generators (R := K)
-    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH)).comp isHomeomorph_ofConv.isClosedEmbedding
-  refine (hemb.isCompact_preimage (isCompact_univ_pi fun _ ↦
-    isCompact_closedBall (0 : K) 1)).of_isClosed_subset hclosed fun x hx χ _ ↦ ?_
+  -- The characters generate `H`, and their values on the kernel lie in the unit ball.
+  refine hclosed.isCompact_withConv_of_forall_apply_mem
+    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH) (fun _ ↦ isCompact_closedBall (0 : K) 1)
+    fun x hx χ ↦ ?_
   simpa using (logNorm_eq_one_iff.1 hx χ).le
 
 end Compact

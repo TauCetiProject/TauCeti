@@ -42,8 +42,10 @@ zeroth-order coefficient `ρ^(-1/2) G` (`TauCeti.SymplecticForm.floerConformalZe
 Sard–Smale theorems are applied for Floer solutions on surfaces with cylindrical ends.
 
 * **The zeroth-order term.** In the orthonormal frame it is `ρ^(-1/2) G`
-  (`TauCeti.SymplecticForm.floerConformalZerothOrder`), and like `G` it is affine in the
-  perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
+  (`TauCeti.SymplecticForm.floerConformalZerothOrder`). It is as regular as `G` where `ρ` is
+  positive and equally regular
+  (`TauCeti.SymplecticForm.contDiffOn_uncurry_floerConformalZerothOrder`), and like `G` it is
+  affine in the perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
   (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_apply`,
   `TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`).
 * **The section.** It is defined on any space `X` of `Lᵖ(μ)` jets whose values have continuous
@@ -79,7 +81,8 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField`), hence bounded
   and uniformly equicontinuous in the target. So the variation keeps the controls on the
   coefficients under which the section is `C¹`
-  (`TauCeti.SymplecticForm.contDiff_floerConformalSection_add`). For a jointly `C³` variation the
+  (`TauCeti.SymplecticForm.exists_hasFDerivAt_floerConformalZerothOrder_add`,
+  `TauCeti.SymplecticForm.contDiff_floerConformalSection_add`). For a jointly `C³` variation the
   second target derivative `-ρ^(-1/2) d²X_{δK}` is continuous with compact support as well, so
   the variation keeps the controls under which the section is `C²`
   (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection_add`; on the cylinder,
@@ -101,6 +104,8 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator`), and
   at the reference map it is `D_w`
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`).
+* **Locality in the data.** Data that agree near the values of `u` have the same realization along
+  `u` (`TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`).
 
 The coefficients here are asked to be continuous in `(z, y)` only on `U × V`, for a set `U`
 carrying almost all of the measure, as in `TauCeti.quasilinearSection`. On `W^{1,p}_0(U, V)` the
@@ -187,6 +192,34 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
     ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) := by
   exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
     ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+
+/-- On an open set `U` on which the weight `ρ` is positive and of class `Cⁿ`, the zeroth-order term
+`ρ^(-1/2) G` in the orthonormal frame is of class `Cⁿ` in `(z, y)` on `U × V` for structures `J` of
+class `Cⁿ` and Hamiltonians `K_s`, `K_t` of class `Cⁿ⁺¹`. -/
+theorem contDiffOn_uncurry_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} {n : WithTop ℕ∞} (hρc : ContDiffOn ℝ n ρ U)
+    (hρ : ∀ z ∈ U, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ : ContDiffOn ℝ n (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (n + 1) (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (n + 1) (uncurry Kt) (U ×ˢ Set.univ)) :
+    ContDiffOn ℝ n (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) := by
+  have hr : ContDiffOn ℝ n (fun z ↦ (√(ρ z))⁻¹) U :=
+    (hρc.sqrt fun z hz ↦ (hρ z hz).ne').inv fun z hz ↦ (Real.sqrt_pos.2 (hρ z hz)).ne'
+  exact ((hr.comp contDiffOn_fst fun _ (hq : _ ∈ U ×ˢ Set.univ) ↦ hq.1).smul
+    (ω.contDiffOn_uncurry_floerZerothOrder hU hJ hKs hKt)).congr fun q _ ↦
+      ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+
+/-- For a positive weight `ρ` of class `Cⁿ` on the whole plane, the zeroth-order term `ρ^(-1/2) G`
+in the orthonormal frame is of class `Cⁿ` in `(z, y)` for structures `J` of class `Cⁿ` and
+Hamiltonians `K_s`, `K_t` of class `Cⁿ⁺¹`. -/
+theorem contDiff_uncurry_floerConformalZerothOrder (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ}
+    {n : WithTop ℕ∞} (hρc : ContDiff ℝ n ρ) (hρ : ∀ z, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ n (uncurry J))
+    (hKs : ContDiff ℝ (n + 1) (uncurry Ks)) (hKt : ContDiff ℝ (n + 1) (uncurry Kt)) :
+    ContDiff ℝ n (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) := by
+  have h := ω.contDiffOn_uncurry_floerConformalZerothOrder isOpen_univ hρc.contDiffOn
+    (fun z _ ↦ hρ z) hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn
+  rwa [Set.univ_prod_univ, contDiffOn_univ] at h
 
 /-- **The zeroth-order term and the derivatives of the data in the target point are continuous on
 an open set.** For a weight `ρ` continuous and positive on an open set `U`, structures `J` of class
@@ -402,6 +435,35 @@ theorem exists_lipschitzWith_floerConformalZerothOrder_add (hρ : IsWeight U ρ)
   exact ⟨L + M, fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le
     (hasFDerivAt_floerConformalZerothOrder_add (hG z) (hKs z) hδK)
     fun y ↦ (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM z y))⟩
+
+/-- **A variation keeps the controls on the zeroth-order term.** For a conformal weight `ρ` on `U`,
+let the zeroth-order term `ρ^(-1/2) G` of `(J, K_s, K_t)` in the orthonormal frame be continuous on
+`U × V`, with target derivatives `G'` continuous on `U × V`, bounded and uniformly equicontinuous,
+and let `K_s(z)` be differentiable. Then for a jointly `C²` variation `δK` with compact support
+lying over `U`, the zeroth-order term of `(J, K_s + δK, K_t)` has the same controls, the hypotheses
+on it of `TauCeti.SymplecticForm.contDiff_floerConformalSection`. -/
+theorem exists_hasFDerivAt_floerConformalZerothOrder_add (hρ : IsWeight U ρ)
+    {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ)) {L : ℝ≥0}
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 2 (uncurry δK))
+    (hδKc : HasCompactSupport (uncurry δK)) (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
+    ∃ (G₁ : ℝ × ℝ → V → V →L[ℝ] V) (L₁ : ℝ≥0),
+      ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK z y) Kt))
+        (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G₁) (U ×ˢ Set.univ) ∧
+      (∀ z y, HasFDerivAt
+        (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK z y) Kt z) (G₁ z y) y) ∧
+      (∀ z y, ‖G₁ z y‖ ≤ L₁) ∧ UniformEquicontinuous G₁ := by
+  obtain ⟨M, hM⟩ := ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKc hδKU
+  exact ⟨fun z y ↦ G' z y - (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y, L + M,
+    continuousOn_floerConformalZerothOrder_add hρ hGc hKs (hδK.of_le one_le_two),
+    hG'c.sub (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKU).continuousOn,
+    fun z ↦ hasFDerivAt_floerConformalZerothOrder_add (hG z) (hKs z) hδK,
+    fun z y ↦ (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM z y)),
+    hG'u.sub (ω.uniformEquicontinuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKc
+      hδKU)⟩
 
 end Variation
 
@@ -654,17 +716,9 @@ theorem contDiff_floerConformalSection_add (hρU : IsWeight U ρ)
     (hKs : ∀ z, Differentiable ℝ (Ks z)) {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ 2 (uncurry δK))
     (hδKc : HasCompactSupport (uncurry δK)) (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
     ContDiff ℝ 1 (ω.floerConformalSection ρ e J (fun z y ↦ Ks z y + δK z y) Kt w) := by
-  obtain ⟨M, hM⟩ := ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρU hδK hδKc hδKU
-  exact contDiff_floerConformalSection he hU hJc
-    (continuousOn_floerConformalZerothOrder_add hρU hGc hKs (hδK.of_le one_le_two)) hJ'c
-    (G' := fun z y ↦ G' z y - (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y)
-    (hG'c.sub (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρU hδK
-      hδKU).continuousOn)
-    hρ hw hwB hJC hJ hJ'K hJ'u
-    (fun z ↦ hasFDerivAt_floerConformalZerothOrder_add (hG z) (hKs z) hδK)
-    (L := L + M) (fun z y ↦ (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM z y)))
-    (hG'u.sub (ω.uniformEquicontinuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρU hδK hδKc
-      hδKU))
+  obtain ⟨G₁, L₁, h₁, h₂, h₃, h₄, h₅⟩ :=
+    exists_hasFDerivAt_floerConformalZerothOrder_add hρU hGc hG'c hG hG'K hG'u hKs hδK hδKc hδKU
+  exact contDiff_floerConformalSection he hU hJc h₁ hJ'c h₂ hρ hw hwB hJC hJ hJ'K hJ'u h₃ h₄ h₅
 
 section ContDiffTwo
 
@@ -815,12 +869,10 @@ theorem floerConformalJetCoeff_orthonormalJet (ω : SymplecticForm V) (ρ : ℝ 
     stdComplexLineReal_eq, stdComplexLineImag_eq]
   simp only [map_smul, smul_add]
 
-/-- **The conformal Floer coefficient field in terms of derivatives.** Where `J(z, ·)` and the
-zeroth-order term `ρ^(-1/2) G` in the orthonormal frame have derivatives `J'₀` and `G'₀` at `u z`,
-and the Hamiltonian vector fields are differentiable there, the coefficient field of the linearized
-Floer operator on conformal jets along `u` is `(J(z, u z), J'₀(·) (ρ^(-1/2) ∂t u) + G'₀)` at
-`z`. -/
-theorem floerConformalJetCoeff_eq_firstOrderJetCoeff (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ}
+/-- The coefficient formula `TauCeti.SymplecticForm.floerConformalJetCoeff_eq_firstOrderJetCoeff`
+when the Hamiltonian vector field of `K_s` is also differentiable. -/
+private theorem floerConformalJetCoeff_eq_firstOrderJetCoeff_of_differentiableAt
+    (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ}
     {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {z : ℝ × ℝ}
     {J'₀ : V →L[ℝ] V →L[ℝ] V} {G'₀ : V →L[ℝ] V} (hJ : HasFDerivAt (J z) J'₀ (u z))
     (hG : HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) G'₀ (u z))
@@ -834,13 +886,46 @@ theorem floerConformalJetCoeff_eq_firstOrderJetCoeff (ω : SymplecticForm V) {ρ
     floerLinearizationCoeff_eq_flip_add_fderiv_floerZerothOrder ω hJ.differentiableAt hKs hKt,
     hJ.fderiv, hG₀.fderiv, smul_add, map_smul]
 
+/-- **The conformal Floer coefficient field in terms of derivatives.** Where `J(z, ·)` and the
+zeroth-order term `ρ^(-1/2) G` in the orthonormal frame have derivatives `J'₀` and `G'₀` at `u z`,
+and the Hamiltonian vector field of `K_t` is differentiable there, the coefficient field of the
+linearized Floer operator on conformal jets along `u` is
+`(J(z, u z), J'₀(·) (ρ^(-1/2) ∂t u) + G'₀)` at `z`. No differentiability of the Hamiltonian vector
+field of `K_s` is assumed: where `√(ρ z) ≠ 0` it follows from the other hypotheses, and where
+`√(ρ z) = 0` the derivative `G'₀` vanishes. -/
+theorem floerConformalJetCoeff_eq_firstOrderJetCoeff (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {z : ℝ × ℝ}
+    {J'₀ : V →L[ℝ] V →L[ℝ] V} {G'₀ : V →L[ℝ] V} (hJ : HasFDerivAt (J z) J'₀ (u z))
+    (hG : HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) G'₀ (u z))
+    (hKt : DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (u z)) :
+    ω.floerConformalJetCoeff ρ J Ks Kt u z =
+      firstOrderJetCoeff (J z (u z))
+        (J'₀.flip ((√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)) + G'₀) := by
+  rcases eq_or_ne (√(ρ z)) 0 with h0 | h0
+  · -- Here the zeroth-order term in the orthonormal frame is `0`, and so is its derivative.
+    have hZ : ω.floerConformalZerothOrder ρ J Ks Kt z = fun _ ↦ 0 := funext fun y ↦ by
+      rw [floerConformalZerothOrder_def, h0, inv_zero, zero_smul]
+    have hG'0 : G'₀ = 0 := hG.unique (hZ ▸ hasFDerivAt_const (0 : V) (u z))
+    simp [floerConformalJetCoeff_def, h0, hG'0]
+  · -- Elsewhere `X_{K_s}` is differentiable, as `G`, `J` and `X_{K_t}` are.
+    have hZ : DifferentiableAt ℝ (ω.floerZerothOrder J Ks Kt z) (u z) :=
+      (hG.differentiableAt.const_smul (√(ρ z))).congr_of_eventuallyEq (.of_forall fun y ↦ by
+        rw [Pi.smul_apply, floerConformalZerothOrder_def, smul_inv_smul₀ h0])
+    have hX : ω.hamiltonianVectorField (Ks z) = fun y ↦
+        -ω.floerZerothOrder J Ks Kt z y - J z y (ω.hamiltonianVectorField (Kt z) y) :=
+      funext fun y ↦ by rw [floerZerothOrder_def]; abel
+    have hKs : DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (u z) := by
+      rw [hX]
+      exact hZ.neg.sub (hJ.differentiableAt.clm_apply hKt)
+    exact ω.floerConformalJetCoeff_eq_firstOrderJetCoeff_of_differentiableAt hJ hG hKs hKt
+
 /-- **The conformal Floer coefficient field is essentially bounded.** Let `U` carry almost all of
-`μ`, let `J` be bounded and continuous in `(z, y)` on `U × V`, and let `J'`, `G'` be bounded
-derivatives in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame,
-continuous in `(z, y)` on `U × V`, along an almost everywhere strongly measurable map `u`, the
-Hamiltonian vector fields being differentiable along `u`. If `ρ` is almost everywhere measurable
-and `ρ^(-1/2) ∂t u` essentially bounded, the coefficient field of the linearized Floer operator on
-conformal jets along `u` is in `L^∞`. -/
+`μ`, let `J`, `J'`, `G'` be continuous in `(z, y)` on `U × V`, and let `u` be an almost everywhere
+strongly measurable map along which, at almost every point, `J` is bounded, `J'` and `G'` are
+bounded derivatives in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the orthonormal
+frame, and the Hamiltonian vector field of `K_t` is differentiable. If `ρ` is almost everywhere
+measurable and `ρ^(-1/2) ∂t u` essentially bounded, the coefficient field of the linearized Floer
+operator on conformal jets along `u` is in `L^∞`. -/
 theorem memLp_top_floerConformalJetCoeff (ω : SymplecticForm V) {μ : Measure (ℝ × ℝ)}
     {U : Set (ℝ × ℝ)} (hU : ∀ᵐ z ∂μ, z ∈ U) {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
     {Ks Kt : ℝ × ℝ → V → ℝ} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
@@ -848,16 +933,18 @@ theorem memLp_top_floerConformalJetCoeff (ω : SymplecticForm V) {μ : Measure (
     (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
     (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ)) (hρ : AEMeasurable ρ μ)
     {u : ℝ × ℝ → V} (hu : AEStronglyMeasurable u μ) {B C : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hJ : ∀ z, HasFDerivAt (J z) (J' z (u z)) (u z))
-    (hG : ∀ z, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (u z)) (u z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (u z))
-    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (u z))
+    (hJC : ∀ᵐ z ∂μ, ‖J z (u z)‖ ≤ C) (hJ'K : ∀ᵐ z ∂μ, ‖J' z (u z)‖ ≤ K)
+    (hG'K : ∀ᵐ z ∂μ, ‖G' z (u z)‖ ≤ L)
+    (hJ : ∀ᵐ z ∂μ, HasFDerivAt (J z) (J' z (u z)) (u z))
+    (hG : ∀ᵐ z ∂μ, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (u z)) (u z))
+    (hKt : ∀ᵐ z ∂μ, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (u z))
     (huB : ∀ᵐ z ∂μ, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B) :
     MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ μ := by
-  have hcoeff (z : ℝ × ℝ) :=
-    ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z)
-  rw [funext hcoeff]
+  have hcoeff : ω.floerConformalJetCoeff ρ J Ks Kt u =ᵐ[μ] fun z ↦ firstOrderJetCoeff (J z (u z))
+      ((J' z (u z)).flip ((√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)) + G' z (u z)) := by
+    filter_upwards [hJ, hG, hKt] with z h₁ h₂ h₃
+    exact ω.floerConformalJetCoeff_eq_firstOrderJetCoeff h₁ h₂ h₃
+  rw [memLp_congr_ae hcoeff]
   exact memLp_top_firstOrderJetCoeff_flip_add hU hJc hJ'c hG'c hu
     (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ u (0, 1)) hJC hJ'K hG'K huB
 
@@ -889,6 +976,16 @@ theorem floerConformalW1pOperator_def (ω : SymplecticForm V) (J : ℝ × ℝ �
       (jetOperator p (areaMeasure U ρ) (ω.floerConformalJetCoeff ρ J Ks Kt u)).comp
         (W1p V U ρ p).subtypeL :=
   (rfl)
+
+/-- **The linearized operator only sees the map on `U`.** Along maps that agree on the open set `U`,
+the `W^{1,p}` realizations of the linearized Floer operator of a conformal metric agree. -/
+theorem floerConformalW1pOperator_congr_of_eqOn (ω : SymplecticForm V) (hU : IsOpen U)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} (h : Set.EqOn u u' U) :
+    ω.floerConformalW1pOperator U ρ p J Ks Kt u = ω.floerConformalW1pOperator U ρ p J Ks Kt u' := by
+  rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
+  filter_upwards [ae_areaMeasure_mem hU.measurableSet] with z hz
+  exact ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ J Ks Kt
+    (h.eventuallyEq_of_mem (hU.mem_nhds hz))
 
 /-- When the coefficient field on conformal jets is essentially bounded for the area measure, the
 `W^{1,p}` realization of the linearized Floer operator of a conformal metric acts pointwise on an
@@ -927,48 +1024,43 @@ theorem floerConformalW1pOperator_toW1p_ae_eq (ω : SymplecticForm V) (hρ : IsW
 variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
   {w : ℝ × ℝ → V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
 
-/-- **A bound on the linearized Floer operator of a conformal metric.** Let `ρ` be a weight on
-`U`, let `J` be bounded by `C`, and let `J'`, `G'` be derivatives in `y` of `J` and of the
-zeroth-order term `ρ^(-1/2) G` in the orthonormal frame, bounded by `K` and `L`, with `J`, `J'`,
-`G'` continuous in `(z, y)` on `U × V` and the Hamiltonian vector fields differentiable. Along an
-almost everywhere strongly measurable map `w` with `ρ^(-1/2) ∂t w` essentially bounded by `B`,
-the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer operator has norm
-at most `1 + C + (K B + L)`. The bound depends on `w` only through `B`, so it is uniform over
-families of maps, such as pre-glued maps, with a common bound on `ρ^(-1/2) ∂t w`. -/
-theorem norm_floerConformalW1pOperator_apply_le (hρ : IsWeight U ρ)
-    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
-    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
-    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ))
-    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
-    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
-    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
-    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
+/-- **A bound on the linearized Floer operator of a conformal metric.** Along a map `w`, that is at
+the points `(z, w z)` for almost every `z`, let `J` be bounded by `C`, let `J'`, `G'` be derivatives
+in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame, bounded by `K` and
+`L`, let the Hamiltonian vector field of `K_t` be differentiable, and let `ρ^(-1/2) ∂t w` be bounded
+by `B`. Then the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer
+operator satisfies `‖D_w y‖ ≤ (1 + C + (K B + L)) ‖y‖` for every `y`. The bound depends on `w` only
+through `C`, `K`, `L` and `B`, so it is uniform over families of maps, such as pre-glued maps, with
+common bounds. -/
+theorem norm_floerConformalW1pOperator_apply_le {B C : ℝ} {K L : ℝ≥0}
+    (hJC : ∀ᵐ z ∂areaMeasure U ρ, ‖J z (w z)‖ ≤ C)
+    (hJ : ∀ᵐ z ∂areaMeasure U ρ, HasFDerivAt (J z) (J' z (w z)) (w z))
+    (hJ'K : ∀ᵐ z ∂areaMeasure U ρ, ‖J' z (w z)‖ ≤ K)
+    (hG : ∀ᵐ z ∂areaMeasure U ρ,
+      HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (w z)) (w z))
+    (hG'K : ∀ᵐ z ∂areaMeasure U ρ, ‖G' z (w z)‖ ≤ L)
+    (hKt : ∀ᵐ z ∂areaMeasure U ρ, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hwB : ∀ᵐ z ∂areaMeasure U ρ, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (y : W1p V U ρ p) :
     ‖ω.floerConformalW1pOperator U ρ p J Ks Kt w y‖ ≤ (1 + C + (K * B + L)) * ‖y‖ := by
-  have hM := ω.memLp_top_floerConformalJetCoeff (ae_areaMeasure_mem hρ.isOpen.measurableSet)
-    hJc hJ'c hG'c hρ.aemeasurable hw hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _)
-    (fun z ↦ hKs z _) (fun z ↦ hKt z _) hwB
-  -- At every point the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
+  -- Almost everywhere the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
   have hcoeff : ∀ᵐ z ∂areaMeasure U ρ,
       ‖ω.floerConformalJetCoeff ρ J Ks Kt w z‖ ≤ 1 + C + (K * B + L) := by
-    filter_upwards [hwB] with z hz
-    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z _) (hG z _) (hKs z _) (hKt z _)]
-    exact norm_firstOrderJetCoeff_flip_add_le (hJC z _) (hJ'K z _) (hG'K z _) hz
+    filter_upwards [hJC, hJ, hJ'K, hG, hG'K, hKt, hwB] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇
+    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff h₂ h₄ h₆]
+    exact norm_firstOrderJetCoeff_flip_add_le h₁ h₃ h₅ h₇
   rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
-  exact norm_jetOperator_apply_le hM hcoeff _
+  exact norm_jetOperator_apply_le hcoeff _
 
 /-- **The linearization of the conformal Floer coefficients is the linearized Floer operator.**
-Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Let `ρ^(-1/2) ∂t w` be bounded, let `J`
-be bounded, and let `J'`, `G'` be bounded derivatives in `y` of `J` and of the zeroth-order term
+Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Let `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` be a point of
+`W^{1,p}_0(U, V)`, with continuous value `ξ₀`, and let `u₀ = w + ξ₀`, where `ρ^(-1/2) ∂t w` is
+bounded, `ρ^(-1/2) ∂t u₀ = ρ^(-1/2) ∂t w + ξ₀_t` almost everywhere and `ρ^(-1/2) ∂t u₀` is
+essentially bounded. Let `J` be bounded, and let `J'`, `G'` be bounded functions which at the points
+`(z, u₀ z)`, for almost every `z`, are the derivatives in `y` of `J` and of the zeroth-order term
 `ρ^(-1/2) G` in the orthonormal frame, with `J`, `J'`, `G'` continuous in `(z, y)` on `U × V` and
-the Hamiltonian vector fields differentiable. At a point `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` of
-`W^{1,p}_0(U, V)` whose continuous value `ξ₀` makes `u₀ = w + ξ₀` a map with
-`ρ^(-1/2) ∂t u₀ = ρ^(-1/2) ∂t w + ξ₀_t` almost everywhere and `ρ^(-1/2) ∂t u₀` essentially
-bounded, the linearization `TauCeti.quasilinearLinearization` of the conformal Floer coefficients
-at `x₀` is the `W^{1,p}` realization of the linearized Floer operator along `u₀`. -/
+the Hamiltonian vector field of `K_t` differentiable at those points. Then the linearization
+`TauCeti.quasilinearLinearization` of the conformal Floer coefficients at `x₀` is the `W^{1,p}`
+realization of the linearized Floer operator along `u₀`. -/
 theorem quasilinearLinearization_eq_floerConformalW1pOperator (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
     (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
@@ -977,13 +1069,11 @@ theorem quasilinearLinearization_eq_floerConformalW1pOperator (hρ : HasBoundedG
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
     (x₀ : W1p V U ρ p)
-    (hJ : ∀ z, HasFDerivAt (J z) (J' z (w z + continuousValue p hρ x₀ z))
+    (hJ : ∀ᵐ z ∂(areaMeasure U ρ), HasFDerivAt (J z) (J' z (w z + continuousValue p hρ x₀ z))
       (w z + continuousValue p hρ x₀ z))
-    (hG : ∀ z, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z)
+    (hG : ∀ᵐ z ∂(areaMeasure U ρ), HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z)
       (G' z (w z + continuousValue p hρ x₀ z)) (w z + continuousValue p hρ x₀ z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x₀ z))
-    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
+    (hKt : ∀ᵐ z ∂(areaMeasure U ρ), DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x₀ z))
     (hx₀ : ∀ᵐ z ∂(areaMeasure U ρ),
       (√(ρ z))⁻¹ • fderiv ℝ (w + ⇑(continuousValue p hρ x₀)) z (0, 1) =
@@ -999,23 +1089,25 @@ theorem quasilinearLinearization_eq_floerConformalW1pOperator (hρ : HasBoundedG
   have hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u₀) ∞ (areaMeasure U ρ) :=
     ω.memLp_top_floerConformalJetCoeff (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc
       hJ'c hG'c hρ.isWeight.aemeasurable
-      (hw.add (continuousValue p hρ x₀).continuous.aestronglyMeasurable) hJC hJ'K hG'K hJ hG hKs
-      hKt hx₀B
+      (hw.add (continuousValue p hρ x₀).continuous.aestronglyMeasurable)
+      (.of_forall fun z ↦ hJC z _) (.of_forall fun z ↦ hJ'K z _) (.of_forall fun z ↦ hG'K z _)
+      hJ hG hKt hx₀B
   refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
   filter_upwards [quasilinearLinearization_apply_ae (e := continuousValue p hρ)
       (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hJ'c hG'c hw
       (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w (0, 1)) hwB hJC hJ'K
       hG'K x₀ h,
-    ω.coeFn_floerConformalW1pOperator hM h, hx₀, fst_ae_eq_continuousValue hρ hp hpt h]
-    with z e₁ e₂ e₃ e₄
-  rw [e₁, e₂, ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z),
+    ω.coeFn_floerConformalW1pOperator hM h, hx₀, fst_ae_eq_continuousValue hρ hp hpt h, hJ, hG,
+    hKt] with z e₁ e₂ e₃ e₄ eJ eG eK
+  rw [e₁, e₂, ω.floerConformalJetCoeff_eq_firstOrderJetCoeff eJ eG eK,
     firstOrderJetCoeff_apply, e₃, ← e₄]
   simp only [u₀, Pi.add_apply, add_apply, flip_apply, map_add]
   abel
 
 /-- **The derivative of the conformal Floer section is the linearized Floer operator.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`, for `2 < p < ∞`, a
-weight of bounded geometry and differentiable Hamiltonian vector fields, at a point
+weight of bounded geometry and a Hamiltonian vector field of `K_t` differentiable at the points
+`(z, u₀ z)` for almost every `z`, at a point
 `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` of `W^{1,p}_0(U, V)` for which `u₀ = w + ξ₀` has
 `ρ^(-1/2) ∂t u₀ = ρ^(-1/2) ∂t w + ξ₀_t` almost everywhere and `ρ^(-1/2) ∂t u₀` essentially bounded,
 the strict derivative of the conformal Floer section is the `W^{1,p}` realization of the
@@ -1032,9 +1124,7 @@ theorem hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G') (x₀ : W1p V U ρ p)
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x₀ z))
-    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
+    (hKt : ∀ᵐ z ∂(areaMeasure U ρ), DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x₀ z))
     (hx₀ : ∀ᵐ z ∂(areaMeasure U ρ),
       (√(ρ z))⁻¹ • fderiv ℝ (w + ⇑(continuousValue p hρ x₀)) z (0, 1) =
@@ -1045,7 +1135,7 @@ theorem hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator
     HasStrictFDerivAt (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w)
       (ω.floerConformalW1pOperator U ρ p J Ks Kt (w + ⇑(continuousValue p hρ x₀))) x₀ := by
   rw [← quasilinearLinearization_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB hJC
-    hJ'K hG'K x₀ (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt hx₀ hx₀B]
+    hJ'K hG'K x₀ (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) hKt hx₀ hx₀B]
   exact hasStrictFDerivAt_floerConformalSection (fst_ae_eq_continuousValue hρ hp hpt)
     (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hJ'c hG'c hρ.isWeight.aemeasurable
     hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
@@ -1055,7 +1145,7 @@ theorem hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator
 bounded, and let `J'`, `G'` be bounded functions which at the points `(z, w z)` are the
 derivatives in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the
 orthonormal frame, with `J`, `J'`, `G'` continuous in `(z, y)` on `U × V` and the Hamiltonian
-vector fields differentiable there. Then the
+vector field of `K_t` differentiable there, both for almost every `z`. Then the
 linearization `TauCeti.quasilinearLinearization` of the conformal Floer coefficients at `0` is the
 `W^{1,p}` realization of the linearized Floer operator along `w`. -/
 theorem quasilinearLinearization_zero_eq_floerConformalW1pOperator (hρ : HasBoundedGeometry U ρ)
@@ -1065,17 +1155,18 @@ theorem quasilinearLinearization_zero_eq_floerConformalW1pOperator (hρ : HasBou
     (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
     (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hJ : ∀ z, HasFDerivAt (J z) (J' z (w z)) (w z))
-    (hG : ∀ z, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (w z)) (w z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
-    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
+    (hJ : ∀ᵐ z ∂(areaMeasure U ρ), HasFDerivAt (J z) (J' z (w z)) (w z))
+    (hG : ∀ᵐ z ∂(areaMeasure U ρ),
+      HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (w z)) (w z))
+    (hKt : ∀ᵐ z ∂(areaMeasure U ρ),
+      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     quasilinearLinearization (continuousValue p hρ) J J' G' w
         (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)) 0 =
       ω.floerConformalW1pOperator U ρ p J Ks Kt w := by
   have hv : w + ⇑(continuousValue p hρ (0 : W1p V U ρ p)) = w := by simp
   have h := quasilinearLinearization_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (B' := B) 0 (by simpa using hJ) (by simpa using hG) (by simpa using hKs)
-    (by simpa using hKt) ?_ ?_
+    hJC hJ'K hG'K (B' := B) 0 (hJ.mono fun _ h ↦ by simpa using h)
+    (hG.mono fun _ h ↦ by simpa using h) (hKt.mono fun _ h ↦ by simpa using h) ?_ ?_
   · rwa [hv] at h
   · filter_upwards [Lp.coeFn_zero (V × V × V) p (areaMeasure U ρ)] with z hz
     simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
@@ -1083,9 +1174,10 @@ theorem quasilinearLinearization_zero_eq_floerConformalW1pOperator (hρ : HasBou
 
 /-- **The derivative of the conformal Floer section at the reference map is `D_w`.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`, for `2 < p < ∞`, a
-weight of bounded geometry and Hamiltonian vector fields differentiable along `w`, the strict
-derivative of the conformal Floer section on `W^{1,p}_0(U, V)` around `w` at `0` is the `W^{1,p}`
-realization of the linearized Floer operator along `w`. -/
+weight of bounded geometry and the Hamiltonian vector field of `K_t` differentiable along `w`
+almost everywhere, the
+strict derivative of the conformal Floer section on `W^{1,p}_0(U, V)` around `w` at `0` is the
+`W^{1,p}` realization of the linearized Floer operator along `w`. -/
 theorem hasStrictFDerivAt_floerConformalSection_zero (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
     (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
@@ -1097,16 +1189,35 @@ theorem hasStrictFDerivAt_floerConformalSection_zero (hρ : HasBoundedGeometry U
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
-    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
+    (hKt : ∀ᵐ z ∂(areaMeasure U ρ),
+      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w)
       (ω.floerConformalW1pOperator U ρ p J Ks Kt w) 0 := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt]
+    hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) hKt]
   exact hasStrictFDerivAt_floerConformalSection (fst_ae_eq_continuousValue hρ hp hpt)
     (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hJ'c hG'c hρ.isWeight.aemeasurable
     hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u 0
 
 end W1p
+
+open Topology in
+/-- **Data that agree near the values of a map have the same linearized operator along it.** If, for
+every `z ∈ U`, the data `J'`, `K_s'`, `K_t'` at `z` agree with `J`, `K_s`, `K_t` near the point
+`u z`, then the `W^{1,p}` realizations of the linearized Floer operators of the two data along `u`,
+for a conformal metric on `U`, are equal. -/
+theorem floerConformalW1pOperator_congr_data_of_eventuallyEq
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ}
+    {u : ℝ × ℝ → V} (h : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z), J' z y = J z y ∧ Ks' z y = Ks z y ∧
+      Kt' z y = Kt z y) :
+    ω.floerConformalW1pOperator U ρ p J' Ks' Kt' u =
+      ω.floerConformalW1pOperator U ρ p J Ks Kt u := by
+  rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
+  filter_upwards [ae_areaMeasure_mem hU] with z hz
+  have hJ : J' z =ᶠ[𝓝 (u z)] J z := (h z hz).mono fun _ hy ↦ hy.1
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hJ.eq_of_nhds,
+    ω.floerLinearizationCoeff_congr_data_of_eventuallyEq u hJ ((h z hz).mono fun _ hy ↦ hy.2.1)
+      ((h z hz).mono fun _ hy ↦ hy.2.2)]
 
 end TauCeti.SymplecticForm

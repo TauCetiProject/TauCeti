@@ -237,8 +237,8 @@ theorem exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot
       ⟨(⟨v, hvN⟩ : N), fun h ↦ hv0 (congrArg Subtype.val h)⟩,
     ⟨(Comodule.coefficientMatrix (C := H) b).det,
       Comodule.isGroupLikeElem_det_coefficientMatrix b⟩, ?_⟩
-  simpa using map_det_coefficientMatrix_of_forall_mem_weightSpace π
-    (fun n ↦ by simpa using hNQ n.property) b
+  simpa using map_det_coefficientMatrix_of_forall_mem_weightSpace π b (x := fun _ ↦ x)
+    fun i ↦ by simpa using hNQ (b i).property
 
 /-- **Every character of a closed central diagonalizable subgroup has a power extending to the
 ambient group.** If `D(X)` is a closed central subgroup of `G`, then for every character `x` of
