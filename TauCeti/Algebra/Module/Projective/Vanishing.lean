@@ -157,7 +157,7 @@ theorem eq_zero_of_baseChange_eq_zero {e : M →ₗ[R] M} (he : IsIdempotentElem
   have := Module.finitePresentation_of_projective R (range e)
   have hproj : IsProj (⊥ : Submodule S (S ⊗[R] M)) (e.baseChange S) := by
     rw [h]
-    exact ⟨fun _ ↦ zero_mem _, fun _ hx ↦ ((Submodule.mem_bot S).mp hx).symm⟩
+    exact IsProj.bot S _
   rw [← range_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
     ← Module.subsingleton_tensorProduct_iff_of_preconnectedSpace (R := R) S]
   exact ((LinearMap.IsIdempotentElem.isProj_range e he).baseChangeEquiv hproj).toEquiv.subsingleton

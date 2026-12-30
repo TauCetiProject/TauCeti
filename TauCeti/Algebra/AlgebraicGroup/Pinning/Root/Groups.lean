@@ -33,7 +33,8 @@ vectors alone.
 
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_root_eq_of_isSimpleRoot`: every simple root is a root
   of `P`.
-* `TauCeti.SplitMaximalTorus.RootGroups.pinning_rootVector`: the root vectors of the pinning.
+* `TauCeti.SplitMaximalTorus.RootGroups.coe_pinning_rootSpaceEquiv_apply`: its trivializations of
+  the simple root spaces are the differentials of the root groups.
 * `TauCeti.SplitMaximalTorus.RootGroups.baseChange_pinning`: the pinning commutes with base change.
 
 ## References
@@ -126,14 +127,6 @@ theorem coe_pinning_rootSpaceEquiv_apply (i : ι)
           T.coordinateMap.hom (.ofAdd β)) h.choose_spec) _
     _ = _ := by rw [hchoose]
 
-/-- **The root vectors of the pinning given by a system of root groups**: at a simple root `α_i` the
-root vector is the image of the unit tangent vector of `𝔾ₐ` under the differential of `x_i`. -/
-@[simp↓]
-theorem pinning_rootVector (i : ι)
-    (hi : (D.pinning hG hB hBT).torus.IsSimpleRoot (D.pinning hG hB hBT).borel (P.root i)) :
-    (D.pinning hG hB hBT).rootVector ⟨P.root i, hi⟩ = D.rootSpaceEquiv i 1 := by
-  rw [Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply]
-
 /-- **The pinning given by root groups commutes with base change** along any map `R → S` to a ring
 with connected spectrum: the base change of the pinning given by the `x_i` is the pinning given by
 the base changes of the `x_i`. -/
@@ -148,7 +141,8 @@ theorem baseChange_pinning (S : Type u) [CommRing S] [Algebra R S]
   · rw [Pinning.baseChange_torus, pinning_torus, pinning_torus]
   · rw [Pinning.baseChange_borel, pinning_borel, pinning_borel]
   · obtain ⟨i, rfl⟩ := (D.baseChange S).exists_root_eq_of_isSimpleRoot hα'
-    rw [Pinning.baseChange_rootVector, pinning_rootVector, pinning_rootVector,
+    rw [Pinning.baseChange_rootVector, Pinning.rootVector_def, Pinning.rootVector_def,
+      coe_pinning_rootSpaceEquiv_apply, coe_pinning_rootSpaceEquiv_apply,
       coe_baseChange_rootSpaceEquiv_apply]
 
 end TauCeti.SplitMaximalTorus.RootGroups

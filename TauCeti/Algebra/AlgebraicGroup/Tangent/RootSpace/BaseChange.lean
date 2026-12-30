@@ -264,8 +264,7 @@ universe u
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
 variable (S : Type u) [CommRing S] [Algebra R S]
 
-variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- **The root spaces of a chosen split maximal torus commute with base change**: each weight space
 of the base-changed torus on the Lie algebra of the base-changed group is the image of the base

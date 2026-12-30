@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.Order.SupIndep
 
@@ -276,7 +277,7 @@ instance _root_.BialgHom.projective_adjointWeightSpace (π : H →ₐc[R] Monoid
 /-- The adjoint weight submodules are finitely generated, as direct summands of the Lie algebra. -/
 instance _root_.BialgHom.finite_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
     Module.Finite R (adjointWeightSpace π α) :=
-  .of_surjective _ (Submodule.projectionOnto_surjective (π.isCompl_adjointWeightSpace α))
+  .of_isCompl (π.isCompl_adjointWeightSpace α)
 
 /-- The nontrivial characters of `D(M)` whose adjoint weight submodule in the Lie algebra of `G`
 is nonzero. When `π` exhibits a split maximal torus `T` in a reductive `G`, these are the roots of
@@ -551,21 +552,11 @@ theorem lie_mem_adjointWeightSpace_ofAdd {A : Type*} [AddCommGroup A]
   rw [← h, ofAdd_add]
   exact lie_mem_adjointWeightSpace_mul hx hy
 
-section Transport
+section Functoriality
 
-/-! ### Transport along homomorphisms with injective or bijective differential -/
+/-! ### Functoriality along homomorphisms -/
 
-variable {R H L M : Type u} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R H]
-  [HopfAlgebra R L] [CommGroup M]
-
--- Identify the linear map underlying `ofBijective` through its public application lemma.
-private lemma ofBijective_dualCotangentMap_toLinearMap (φ : H →ₐc[R] L)
-    (hφ : Function.Bijective (dualCotangentMap φ)) :
-    (LinearEquiv.ofBijective (dualCotangentMap φ) hφ).toLinearMap = dualCotangentMap φ :=
-  LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply ..
-
-variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+variable {L : Type*} [CommRing L] [HopfAlgebra R L]
   [Module.Finite R (Bialgebra.CotangentSpace R L)]
   [Module.Projective R (Bialgebra.CotangentSpace R L)]
 
@@ -576,13 +567,11 @@ theorem _root_.BialgHom.dualCotangentMap_mem_adjointWeightSpace (φ : H →ₐc[
     {y : Module.Dual R (Bialgebra.CotangentSpace R L)}
     (hy : y ∈ adjointWeightSpace π α) :
     dualCotangentMap φ y ∈ adjointWeightSpace (π.comp φ) α := by
-  let A := CommAlgCat.of R (MonoidAlgebra R M)
-  have h := congrArg ((dualCotangentMap φ).lTensor A)
-    ((mem_adjointWeightSpace_iff_universalPointAction π α y).mp hy)
-  rw [BialgHom.lTensor_dualCotangentMap_adjointAction, LinearMap.lTensor_tmul,
-    LinearMap.lTensor_tmul] at h
-  apply (mem_adjointWeightSpace_iff_universalPointAction (π.comp φ) α _).mpr
-  simpa only [BialgHom.mapDomain_apply, BialgHom.comp_toAlgHom, A] using h
+  rw [adjointWeightSpace_eq_weightSpace, DiagonalizableGroup.mem_weightSpace_iff_endOfPoint] at hy ⊢
+  have h := φ.lTensor_dualCotangentMap_endOfPoint (toConv π.toAlgHom) (1 ⊗ₜ[R] y)
+  rw [ofConv_toConv, hy, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
+    BialgHom.mapDomain_apply, ofConv_toConv] at h
+  exact h.symm
 
 /-- **The differential of a homomorphism `Spec L → Spec H` commutes with the projections onto the
 weight spaces** of a diagonalizable group `D(M)` mapping to `Spec L`. -/
@@ -601,6 +590,26 @@ theorem _root_.BialgHom.projection_dualCotangentMap (φ : H →ₐc[R] L)
       (le_iSup₂ (f := fun β (_ : β ≠ α) ↦ adjointWeightSpace (π.comp φ) β) β hβ))
   exact Submodule.projection_map_apply_of_mem _ _ (dualCotangentMap φ).toAddMonoidHom
     (fun _ hx ↦ h α hx) (fun _ hx ↦ hne hx) y
+
+end Functoriality
+
+section Transport
+
+/-! ### Transport along homomorphisms with injective or bijective differential -/
+
+variable {R H L M : Type u} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R H]
+  [HopfAlgebra R L] [CommGroup M]
+
+-- Identify the linear map underlying `ofBijective` through its public application lemma.
+private lemma ofBijective_dualCotangentMap_toLinearMap (φ : H →ₐc[R] L)
+    (hφ : Function.Bijective (dualCotangentMap φ)) :
+    (LinearEquiv.ofBijective (dualCotangentMap φ) hφ).toLinearMap = dualCotangentMap φ :=
+  LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply ..
+
+variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Module.Finite R (Bialgebra.CotangentSpace R L)]
+  [Module.Projective R (Bialgebra.CotangentSpace R L)]
 
 /-- A homomorphism with injective differential detects adjoint weights for any homomorphism
 from a diagonalizable group into its source. No injectivity of the coordinate map is needed. -/

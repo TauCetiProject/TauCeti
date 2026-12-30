@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.Module.Projective.Vanishing
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Weights of the Lie algebra of a closed subgroup
@@ -48,7 +49,7 @@ namespace Derivation
 
 open TauCeti
 
-variable {R H L M : Type u} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R H]
+variable {R H L M : Type*} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R H]
   [HopfAlgebra R L] [CommGroup M]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -71,10 +72,10 @@ theorem adjointWeightSpace_le_range_dualCotangentMap_of_baseChange_le
     .of_surjective _ hφ
   have hc := (π.comp φ).isCompl_adjointWeightSpace α
   rw [← Submodule.range_projection hc] at h ⊢
-  refine LinearMap.IsIdempotentElem.range_le_of_baseChange_le
-    (isComplemented_range_dualCotangentMap hφ) (Submodule.isIdempotentElem_projection hc) ?_ h
-  rintro _ ⟨y, rfl⟩
-  exact ⟨_, (φ.projection_dualCotangentMap π α y).symm⟩
+  exact LinearMap.IsIdempotentElem.range_le_of_baseChange_le
+    (isComplemented_range_dualCotangentMap hφ) (Submodule.isIdempotentElem_projection hc)
+    (LinearMap.range_le_comap_range_of_comp_eq
+      (LinearMap.ext (φ.projection_dualCotangentMap π α))) h
 
 end Derivation
 
@@ -82,7 +83,7 @@ namespace TauCeti.HopfIdeal
 
 section CommRing
 
-variable {R H M : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup M]
+variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup M]
 
 /-- **Containment of a weight space in the Lie algebra of a closed subgroup can be tested after
 base change to one nonzero ring**, for a closed subgroup cut out by a Hopf ideal `I`. The hypothesis

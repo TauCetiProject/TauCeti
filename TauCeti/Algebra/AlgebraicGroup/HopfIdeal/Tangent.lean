@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Equalizer
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Derivation.Ideal
 
 /-!
@@ -178,14 +178,11 @@ theorem comap_cotangentLinearEquiv_lieSubalgebra (I : HopfIdeal R H) :
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap =
       LinearMap.range
         (Derivation.dualCotangentMap (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
-  ext x
-  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieSubalgebra.mem_toSubmodule,
-    I.lieSubalgebra_eq_range, LieHom.mem_range, LinearMap.mem_range,
-    ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
-  refine exists_congr fun y ↦ ?_
-  rw [← (Derivation.cotangentLinearEquiv (R := R) (B := R)).injective.eq_iff,
-    Derivation.cotangentLinearEquiv_dualCotangentMap, ← I.quotientLieHom_apply,
-    LinearEquiv.coe_toEquiv]
+  rw [Submodule.comap_equiv_eq_map_symm, Submodule.map_symm_eq_iff, I.lieSubalgebra_eq_range,
+    LieHom.range_toSubmodule]
+  exact LinearMap.map_range_eq_range_of_comp_eq _
+    (Derivation.cotangentLinearEquiv (R := R) (B := R)).surjective <| LinearMap.ext fun y ↦
+      (I.quotientLieHom_apply _).trans (Derivation.cotangentLinearEquiv_dualCotangentMap _ y).symm
 
 /-- The `R`-linear identification between the two copies of the coefficient ring used by the
 ambient Hopf algebra and its quotient. -/

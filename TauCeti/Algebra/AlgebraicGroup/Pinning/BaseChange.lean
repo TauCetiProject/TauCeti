@@ -147,7 +147,6 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 namespace SplitMaximalTorus
 
 variable (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 open _root_.TauCeti.CommHopfAlgCat in
