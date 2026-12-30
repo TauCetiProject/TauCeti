@@ -8,8 +8,10 @@ module
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.PerfectPairing.Determinant
 
 /-!
 # The determinant of two rows in the plane
@@ -114,5 +116,10 @@ theorem planeDetForm_apply (a b : Fin 2 → R) :
 /-- The determinant bilinear form is alternating. -/
 theorem isAlt_planeDetForm : (planeDetForm (R := R)).IsAlt :=
   Matrix.detRowAlternating.isAlt_toBilinMap
+
+/-- The determinant identifies the plane over a commutative ring with its dual. -/
+instance isPerfPair_planeDetForm : (planeDetForm (R := R)).IsPerfPair := by
+  rw [planeDetForm, ← Pi.basisFun_det]
+  infer_instance
 
 end TauCeti

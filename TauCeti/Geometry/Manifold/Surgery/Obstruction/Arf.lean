@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
-import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.ModTwo
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.CharP.Two
@@ -162,15 +161,14 @@ abbrev binary (hq : Odd q) (a b : ℤ) : EvenWallForm q where
   pairing := planeDetForm
   quadratic := (Int.castAddHom (WallQuadraticValue q)).toIntLinearMap.compQuadraticMap
     (binaryQuadraticForm ℤ a b)
-  pairing_symmetry x y := by simp [hq.neg_one_pow, mul_comm]
+  pairing_symmetry x y := by
+    rw [hq.neg_one_pow, neg_one_mul]
+    exact (isAlt_planeDetForm.neg_eq y x).symm
   polar_eq x y := by
     have := WallQuadraticValue.charP_two hq
     have h := congrArg (Int.castRingHom (WallQuadraticValue q)) (polar_binaryQuadraticForm a b x y)
     simpa [QuadraticMap.polar, CharTwo.two_eq_zero, CharTwo.sub_eq_add] using h
-  unimodular := by
-    let c := Pi.basisFun ℤ (Fin 2)
-    apply (Module.Basis.isPerfPair_of_isUnit_det c c planeDetForm ?_).bijective_left
-    simp [Matrix.det_fin_two, LinearMap.toMatrix₂_apply, c, Pi.basisFun_apply]
+  unimodular := LinearMap.IsPerfPair.bijective_left _
 
 @[simp]
 theorem binary_rank (hq : Odd q) (a b : ℤ) : (binary hq a b).rank = 2 := (rfl)

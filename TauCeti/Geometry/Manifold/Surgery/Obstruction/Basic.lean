@@ -88,10 +88,9 @@ theorem isRefl_pairing : F.pairing.IsRefl := by
 
 /-- In odd middle dimension the integral pairing is alternating. -/
 theorem isAlt_pairing (hq : Odd q) : F.pairing.IsAlt := by
-  intro x
-  have h := F.pairing_symmetry x x
-  rw [hq.neg_one_pow] at h
-  omega
+  refine LinearMap.isAlt_iff_eq_neg_flip.mpr (LinearMap.ext₂ fun x y ↦ ?_)
+  simpa only [hq.neg_one_pow, neg_one_mul, LinearMap.neg_apply, LinearMap.flip_apply] using
+    F.pairing_symmetry x y
 
 /-- A vector with vanishing refinement has zero integral self-pairing for either sign. -/
 theorem pairing_self_eq_zero_of_quadratic_eq_zero {x : WallLattice F.rank}
