@@ -33,7 +33,8 @@ finite energy, used in closed manifolds, are `TauCeti.SmoothTwoForm.IsFloerTraje
 The equation does not depend on `s`, so the translations `u ↦ u(· + c, ·)` act on the trajectories
 from `x₀` to `x₁`. The quotient, with the topology induced from the compact-open topology on
 `C(ℝ × ℝ, M)`, is the moduli space of trajectories. This file defines these spaces and proves what
-needs no assumption on `ω`, `H` and `J` beyond smoothness.
+needs at most smoothness of `H` and `J` and nondegeneracy of `ω`: no exactness, tameness or
+compactness is assumed.
 
 ## Main definitions
 
@@ -48,9 +49,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 ## Main results
 
-* `IsFloerCylinder.contMDiff`: Floer cylinders are smooth, for smooth data.
-* `isFreeLoopFloerTrajectory_comp_snd`: the stationary cylinder over a one-periodic orbit is a Floer
-  trajectory.
+* `IsFloerCylinder.contMDiff`: Floer cylinders are smooth, for smooth data and nondegenerate `ω`.
+* `isFreeLoopFloerTrajectory_comp_snd`: for nondegenerate `ω`, the stationary cylinder over a
+  one-periodic orbit is a Floer trajectory.
+* `IsFreeLoopFloerTrajectory.exists_isCompact_forall_mem`: a trajectory has values in a compact
+  set.
 * `IsFreeLoopFloerTrajectory.tendstoUniformly_atBot`,
   `IsFreeLoopFloerTrajectory.tendstoUniformly_atTop`: the loops of a trajectory converge uniformly
   to its ends.
@@ -83,7 +86,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- **Floer cylinders.** The map `u : ℝ × ℝ → M` is a Floer cylinder for the Hamiltonian `H` and the
 almost complex structures `J_t`: it is `C¹`, of period one in `t`, and solves
-`∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`. For smooth data such a map is smooth
+`∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`. For smooth data and nondegenerate `ω` such a map is smooth
 (`TauCeti.SmoothTwoForm.IsFloerCylinder.contMDiff`). -/
 structure IsFloerCylinder (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
     (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (u : ℝ × ℝ → M) : Prop where
@@ -110,7 +113,8 @@ theorem IsFloerCylinder.comp_add (hu : IsFloerCylinder ω H J u) (c : ℝ) :
     have h := hu.isComplexLinearMap (z + (c, 0))
     rwa [Prod.snd_add, add_zero] at h
 
-/-- **Floer cylinders are smooth**, for smooth `H` and `J`, by elliptic regularity. -/
+/-- **Floer cylinders are smooth**, for smooth `H` and `J` and nondegenerate `ω`, by elliptic
+regularity. -/
 theorem IsFloerCylinder.contMDiff [FiniteDimensional ℝ E] [I.Boundaryless] (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
@@ -131,16 +135,11 @@ theorem mem_floerCylinderSpace {u : C(ℝ × ℝ, M)} :
     u ∈ floerCylinderSpace ω H J Q ↔ IsFloerCylinder ω H J u ∧ ∀ z, u z ∈ Q :=
   Iff.rfl
 
-/-- The translate of a cylinder along `s`, as a function. -/
-private theorem coe_translationFlow (c : ℝ) (u : C(ℝ × ℝ, M)) :
-    ⇑(translationFlow ((1, 0) : ℝ × ℝ) c u) = fun z ↦ u (z + (c, 0)) :=
-  funext fun z ↦ by simp
-
 /-- The translations along `s` preserve the space of Floer cylinders with values in `Q`. -/
 theorem isInvariant_translationFlow_floerCylinderSpace :
     IsInvariant (translationFlow ((1, 0) : ℝ × ℝ)) (floerCylinderSpace ω H J Q) := by
   intro c u hu
-  rw [mem_floerCylinderSpace, coe_translationFlow]
+  rw [mem_floerCylinderSpace, ContinuousMap.coe_translationFlow_one_zero]
   exact ⟨hu.1.comp_add c, fun z ↦ hu.2 _⟩
 
 /-! ### Floer trajectories between free loops -/
@@ -220,6 +219,40 @@ theorem eq_of_forall_apply_eq [T2Space M] (hu : IsFreeLoopFloerTrajectory ω H J
     (tendsto_const_nhds.congr fun s ↦ (hst s t).symm)
   exact ⟨funext fun t ↦ (h₀ t).trans (h₁ t).symm, funext fun z ↦ (hst z.1 z.2).trans (h₀ z.2).symm⟩
 
+/-- Near the end along `l`, a Floer cylinder whose loops converge to `x` along `l`, locally
+uniformly, has values in a compact set. -/
+private theorem exists_isCompact_eventually_forall_mem [WeaklyLocallyCompactSpace M]
+    {l : Filter ℝ} {x : ℝ → M} (hx : ∀ t, Tendsto u (l ×ˢ 𝓝 t) (𝓝 (x t))) :
+    ∃ K, IsCompact K ∧ ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K := by
+  choose K hK hKx using fun t ↦ exists_compact_mem_nhds (x t)
+  -- Near each `t` and along `l`, the map has values in a compact neighbourhood of `x t`.
+  choose A hA B hB hAB using fun t ↦ mem_prod_iff.1 (hx t (hKx t))
+  obtain ⟨F, -, hF⟩ := isCompact_Icc.elim_nhds_subcover B fun t _ ↦ hB t
+  refine ⟨⋃ t ∈ F, K t, F.isCompact_biUnion fun t _ ↦ hK t, ?_⟩
+  filter_upwards [(biInter_finset_mem F).2 fun t _ ↦ hA t] with s hs t' ht'
+  obtain ⟨t, htF, ht'B⟩ := mem_iUnion₂.1 (hF ht')
+  exact mem_iUnion₂.2 ⟨t, htF, hAB t ⟨mem_iInter₂.1 hs t htF, ht'B⟩⟩
+
+/-- **A Floer trajectory has values in a compact set**, since it is periodic in `t` and its loops
+converge locally uniformly at both ends. -/
+theorem exists_isCompact_forall_mem [WeaklyLocallyCompactSpace M]
+    (hu : IsFreeLoopFloerTrajectory ω H J x₀ x₁ u) : ∃ K, IsCompact K ∧ ∀ z, u z ∈ K := by
+  obtain ⟨K₀, hK₀, h₀⟩ := exists_isCompact_eventually_forall_mem hu.tendsto_atBot
+  obtain ⟨K₁, hK₁, h₁⟩ := exists_isCompact_eventually_forall_mem hu.tendsto_atTop
+  obtain ⟨a, ha⟩ := eventually_atBot.1 h₀
+  obtain ⟨b, hb⟩ := eventually_atTop.1 h₁
+  refine ⟨K₀ ∪ K₁ ∪ u '' Icc a b ×ˢ Icc 0 1, (hK₀.union hK₁).union
+    ((isCompact_Icc.prod isCompact_Icc).image hu.contMDiff_one.continuous), fun ⟨s, t⟩ ↦ ?_⟩
+  -- By periodicity in `t`, it is enough to consider `t ∈ [0, 1)`.
+  obtain ⟨t', ht', heq⟩ := Periodic.exists_mem_Ico₀ (f := fun t ↦ u (s, t))
+    (fun t ↦ hu.apply_add_one s t) one_pos t
+  rw [heq]
+  rcases le_or_gt s a with hsa | has
+  · exact .inl (.inl (ha s hsa t' (Ico_subset_Icc_self ht')))
+  rcases le_or_gt b s with hbs | hsb
+  · exact .inl (.inr (hb s hbs t' (Ico_subset_Icc_self ht')))
+  · exact .inr ⟨(s, t'), ⟨⟨has.le, hsb.le⟩, Ico_subset_Icc_self ht'⟩, rfl⟩
+
 /-- A Floer trajectory between different loops depends on `s`. -/
 theorem exists_apply_ne [T2Space M] (hu : IsFreeLoopFloerTrajectory ω H J x₀ x₁ u)
     (hne : x₀ ≠ x₁) : ∃ s t, u (s, t) ≠ u (0, t) := by
@@ -228,8 +261,8 @@ theorem exists_apply_ne [T2Space M] (hu : IsFreeLoopFloerTrajectory ω H J x₀ 
 
 end IsFreeLoopFloerTrajectory
 
-/-- **The stationary trajectory.** The stationary cylinder `(s, t) ↦ x t` over a one-periodic orbit
-`x` of `H` is a Floer trajectory from `x` to itself. -/
+/-- **The stationary trajectory.** For nondegenerate `ω`, the stationary cylinder `(s, t) ↦ x t`
+over a one-periodic orbit `x` of `H` is a Floer trajectory from `x` to itself. -/
 theorem isFreeLoopFloerTrajectory_comp_snd [FiniteDimensional ℝ E] [I.Boundaryless]
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {x : ℝ → M}
     (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
@@ -261,7 +294,7 @@ theorem isInvariant_translationFlow_freeLoopFloerTrajectorySpace :
     IsInvariant (translationFlow ((1, 0) : ℝ × ℝ))
       (freeLoopFloerTrajectorySpace ω H J x₀ x₁) := by
   intro c u hu
-  rw [mem_freeLoopFloerTrajectorySpace, coe_translationFlow]
+  rw [mem_freeLoopFloerTrajectorySpace, ContinuousMap.coe_translationFlow_one_zero]
   exact hu.comp_add c
 
 /-- The **moduli space of Floer trajectories** from `x₀` to `x₁`, two loops which need not be

@@ -13,13 +13,14 @@ import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Data.Fin.StrictAnti
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Levels
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
@@ -183,9 +184,7 @@ theorem mem_floerTrajectorySpace {u : C(ℝ × ℝ, M)} :
 theorem isInvariant_translationFlow_floerTrajectorySpace :
     IsInvariant (translationFlow ((1, 0) : ℝ × ℝ)) (floerTrajectorySpace ω H J x₀ x₁) := by
   intro c u hu
-  have h : ⇑(translationFlow ((1, 0) : ℝ × ℝ) c u) = fun z ↦ u (z + (c, 0)) :=
-    funext fun z ↦ by simp
-  rw [mem_floerTrajectorySpace, h]
+  rw [mem_floerTrajectorySpace, ContinuousMap.coe_translationFlow_one_zero]
   exact hu.comp_add c
 
 /-- The **moduli space of Floer trajectories** from `x₀` to `x₁`: the quotient of the space of Floer
@@ -892,30 +891,18 @@ theorem compactSpace_floerModuliSpace
       (x₀ := x₀) le_rfl).coe_sort
     infer_instance
   have := metrizableSpace_floerModuliSpace hω hωe hH hHper hJ hJper hJt hJ₀ (x₀ := x₀) (x₁ := x₁)
-  let := metrizableSpaceMetric (FloerModuliSpace ω H J x₀ x₁)
-  refine compactSpace_iff_seqCompactSpace.2 ⟨fun q _ ↦ ?_⟩
-  choose u hu using fun k ↦ Quotient.exists_rep (q k)
+  refine Flow.compactSpace_quotient_orbitRelOn isInvariant_translationFlow_floerTrajectorySpace
+    fun u ↦ ?_
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hanti, hg, hconv, -⟩ :=
     exists_subseq_forall_tendsto_translationFlow hω hωe hH hHper hJ hJper hJt hJ₀ hnd hne
       fun k ↦ (u k).property
   -- A second level would start at an orbit of intermediate action.
-  obtain rfl : ℓ = 0 := by
-    by_contra hℓ
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hℓ
-    refine hgap (y (Fin.succ 0)) ((hg 0).right_mem_periodicSolutions hω hH hHper hJ hJper hJt)
-      ((hg 0).exists_isCap_right hω hH hHper hJ hJper hJt) ⟨?_, ?_⟩
-    · rw [← hyl]
-      exact hanti (by simp [Fin.lt_def])
-    · rw [← hy0]
-      exact hanti (by simp)
-  have hg₀ : g 0 ∈ floerTrajectorySpace ω H J x₀ x₁ := by simpa [← hy0, ← hyl] using hg 0
-  refine ⟨Quotient.mk _ ⟨g 0, hg₀⟩, mem_univ _, φ, hφ, ?_⟩
-  -- Translating a representative does not change its class.
-  have hq (n : ℕ) : q (φ n) = Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
-      isInvariant_translationFlow_floerTrajectorySpace (τ 0 n) (u (φ n))) := by
-    rw [← hu, Flow.quotient_mk_restrict_apply]
-  simp only [Function.comp_def, hq]
-  exact (continuous_quotient_mk'.tendsto _).comp (tendsto_subtype_rng.2 (hconv 0))
+  obtain rfl : ℓ = 0 := hanti.eq_zero_of_apply_one_notMem_Ioo (by
+    rw [← Fin.succ_zero_eq_one']
+    simpa only [hy0, hyl] using
+      hgap (y (Fin.succ 0)) ((hg 0).right_mem_periodicSolutions hω hH hHper hJ hJper hJt)
+        ((hg 0).exists_isCap_right hω hH hHper hJ hJper hJt))
+  exact ⟨φ, hφ, τ 0, ⟨g 0, by simpa [← hy0, ← hyl] using hg 0⟩, hconv 0⟩
 
 /-- Under the hypotheses of `compactSpace_floerModuliSpace`, the Floer trajectories from `x₀` to
 `x₁` whose loop at `s = 0` has a given action `c` strictly between those of `x₁` and `x₀` form a

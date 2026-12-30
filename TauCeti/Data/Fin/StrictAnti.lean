@@ -12,7 +12,8 @@ public import Mathlib.Data.Fin.Tuple.Sort
 
 A sequence `f : Fin n → α` is strictly antitone when it strictly decreases along the indices.  This
 file records facts about such sequences, used for beta-numbers of Young diagrams, the Pieri rule for
-Schur polynomials, and the ordered eigenvalue chambers of random matrices.
+Schur polynomials, the ordered eigenvalue chambers of random matrices, and the action levels of
+broken Floer trajectories.
 
 Over `ℕ` a strictly antitone sequence drops by at least one at each step, so it drops by at least
 the index gap: `StrictAnti.add_sub_le_nat`.  This is what makes a strictly decreasing sequence of
@@ -32,6 +33,8 @@ are exactly the tuples that become strictly increasing after precomposition with
 
 * `StrictAnti.add_sub_le_nat`: a strictly antitone sequence of naturals drops by at least the index
   gap.
+* `StrictAnti.eq_zero_of_apply_one_notMem_Ioo`: a strictly antitone chain with no value strictly
+  between its ends has a single step.
 * `Function.Injective.strictAnti_sortDesc`: `Tuple.sortDesc` sorts an injective sequence into
   strictly decreasing order.
 * `StrictAnti.perm_eq`: the sorting permutation is unique.
@@ -54,6 +57,15 @@ theorem StrictAnti.add_sub_le_nat {η : Fin n → ℕ} (hη : StrictAnti η) {i 
   induction j, hij using Nat.le_induction with
   | base => simp
   | succ k hik ih => grind [hη (show (⟨k, by omega⟩ : Fin n) < ⟨k + 1, hj⟩ by simp)]
+
+/-- **A strictly decreasing chain with no value strictly between its ends has one step.** If
+`f : Fin (n + 2) → α` is strictly antitone and `f 1` does not lie strictly between the last value
+and the first, then `n = 0`: otherwise `1` is an index strictly between `0` and the last. -/
+theorem StrictAnti.eq_zero_of_apply_one_notMem_Ioo [Preorder α] {f : Fin (n + 2) → α}
+    (hf : StrictAnti f) (h : f 1 ∉ Set.Ioo (f (Fin.last (n + 1))) (f 0)) : n = 0 := by
+  by_contra hn
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact h ⟨hf (by simp [Fin.lt_def]), hf (by simp)⟩
 
 /-- **Sorting into decreasing order.**  Precomposing an injective sequence indexed by `Fin n` with
 its decreasing sort `Tuple.sortDesc` makes it strictly antitone. -/

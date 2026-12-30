@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
-public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 
 /-!
 # The action of an arbitrary loop in an exact manifold
@@ -17,8 +16,9 @@ cotangent bundle, a primitive `α` defines the Hamiltonian action
 `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt`
 
 of every loop `γ` (`TauCeti.exactLoopAction`), contractible or not. On the loops with a cap it is
-the contractible action (`TauCeti.contractibleLoopAction_mextDeriv_eq_exactLoopAction`), by Stokes'
-theorem, so there it does not depend on the primitive.
+the contractible action of `dα`, by Stokes' theorem (`TauCeti.contractibleLoopAction_mextDeriv`,
+whose right-hand side is `exactLoopAction α H γ` by `TauCeti.exactLoopAction_def`), so there it does
+not depend on the primitive.
 
 ## References
 
@@ -46,12 +46,5 @@ def exactLoopAction (α : RoughForm I M ℝ 1) (H : ℝ → M → ℝ) (γ : ℝ
 theorem exactLoopAction_def (α : RoughForm I M ℝ 1) (H : ℝ → M → ℝ) (γ : ℝ → M) :
     exactLoopAction α H γ = -pathIntegral α γ 0 1 - ∫ t in 0..1, H t (γ t) :=
   (rfl)
-
-/-- The contractible action for the exact form `dα` of a loop with a cap is its action for the
-primitive `α`. -/
-theorem contractibleLoopAction_mextDeriv_eq_exactLoopAction [IsManifold I 2 M]
-    {α : RoughForm I M ℝ 1} (hα : IsSmoothForm I 1 α) (H : ℝ → M → ℝ) {w : ℝ × ℝ → M} {γ : ℝ → M}
-    (hw : IsCap I w γ) : contractibleLoopAction (mextDeriv α) H γ = exactLoopAction α H γ :=
-  contractibleLoopAction_mextDeriv hα H hw
 
 end TauCeti

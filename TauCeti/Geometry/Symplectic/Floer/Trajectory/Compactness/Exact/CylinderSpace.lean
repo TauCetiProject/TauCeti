@@ -33,11 +33,13 @@ structures tamed by `ω`. This file studies the space of all Floer cylinders wit
   without bubbling, for which exactness of `ω` replaces a bound on the energies.
 * Convergence in it is convergence in `C¹` on compact subsets of the cylinder
   (`tendstoLocallyUniformlyOn_fderiv_of_tendsto_floerCylinderSpace`, in the same namespace), so
-  the action of the loop at `s = 0` depends continuously on the cylinder
+  the action of the loop at any height `s` depends continuously on the cylinder
   (`continuousOn_exactLoopAction_floerCylinderSpace`, in the same namespace).
 
-The ends of the cylinders do not enter, and the energy may escape along them: the space contains all
-cylinders between one-periodic orbits in `Q`, and it is closed under breaking.
+The ends of the cylinders do not enter, and the energy may escape along them: the space contains the
+cylinders with values in `Q` between any two one-periodic orbits, and also the limits of their
+translates, which may run between other orbits. That the cylinders between two orbits have values
+in `Q` is a separate input, such as the maximum principle on the completion of a Liouville domain.
 
 ## References
 
@@ -62,14 +64,23 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {α : SmoothForm I M ℝ 1} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Q : Set M}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- The topology of the space of Floer cylinders with values in a compact set `Q` is that of
+locally uniform convergence after a continuous map `f`, into a Hausdorff space, that is injective
+on `Q`. -/
+private theorem isInducing_postcomp_floerCylinderSpace {F : Type*} [TopologicalSpace F]
+    [T2Space F] (hQ : IsCompact Q) {f : M → F} (hf : Continuous f) (hf_inj : InjOn f Q) :
+    IsInducing fun u : floerCylinderSpace ω H J Q ↦ (⟨f, hf⟩ : C(M, F)).comp u.val :=
+  ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf⟩) hf_inj
+    fun _ hu ↦ (mem_floerCylinderSpace.1 hu).2
+
 omit [I.Boundaryless] in
 /-- **The space of Floer cylinders with values in a compact set is metrizable**, for the
 compact-open topology, also when `M` is not. -/
 theorem metrizableSpace_floerCylinderSpace (hQ : IsCompact Q) :
     MetrizableSpace (floerCylinderSpace ω H J Q) := by
   obtain ⟨n, f, hf, hf_inj, -⟩ := hQ.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
-  exact (ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf.continuous⟩) hf_inj
-    fun _ hu ↦ (mem_floerCylinderSpace.1 hu).2).isEmbedding.metrizableSpace
+  exact (isInducing_postcomp_floerCylinderSpace hQ hf.continuous hf_inj).isEmbedding.metrizableSpace
 
 namespace IsNondegenerate
 
@@ -103,8 +114,7 @@ private theorem exists_subseq_tendsto_floerCylinderSpace (u : ℕ → floerCylin
       (fun n ↦ (hu n).1.contMDiff hω hH hJ) (fun n ↦ (hu n).1.apply_add_one)
       (fun n ↦ (hu n).2) fun n ↦ (hu n).1.isComplexLinearMap
   refine ⟨φ, ⟨⟨v, hv.continuous⟩, mem_floerCylinderSpace.2 ⟨⟨hv, hvper, hvfl⟩, hvQ⟩⟩, hφ, ?_, hd⟩
-  rw [(ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf.continuous⟩) hf_inj
-    (S := floerCylinderSpace ω H J Q) fun _ hu ↦ (mem_floerCylinderSpace.1 hu).2).tendsto_nhds_iff]
+  rw [(isInducing_postcomp_floerCylinderSpace hQ hf.continuous hf_inj).tendsto_nhds_iff]
   exact ContinuousMap.tendsto_of_tendstoLocallyUniformly hconv
 
 /-- **The space of Floer cylinders with values in a compact set is compact**, for the compact-open
@@ -134,16 +144,17 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_tendsto_floerCylinderSpace
 
 /-- **The action is continuous on the space of Floer cylinders** with values in the compact set `Q`,
 for the compact-open topology: the action `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt` of the loop
-`γ = u(0, ·)` depends continuously on `u`, since convergence of cylinders is convergence in `C¹`. -/
-theorem continuousOn_exactLoopAction_floerCylinderSpace :
-    ContinuousOn (fun u : C(ℝ × ℝ, M) ↦ exactLoopAction α.val H fun t ↦ u (0, t))
+`γ = u(s, ·)` at any height `s` depends continuously on `u`, since convergence of cylinders is
+convergence in `C¹`. -/
+theorem continuousOn_exactLoopAction_floerCylinderSpace (s : ℝ) :
+    ContinuousOn (fun u : C(ℝ × ℝ, M) ↦ exactLoopAction α.val H fun t ↦ u (s, t))
       (floerCylinderSpace ω H J Q) := by
   have := metrizableSpace_floerCylinderSpace (ω := ω) (H := H) (J := J) hQ
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace G M
-  have hH' : Continuous fun p : floerCylinderSpace ω H J Q × ℝ ↦ H p.2 (p.1.val (0, p.2)) :=
+  have hH' : Continuous fun p : floerCylinderSpace ω H J Q × ℝ ↦ H p.2 (p.1.val (s, p.2)) :=
     hH.continuous.comp (by fun_prop : Continuous fun p : floerCylinderSpace ω H J Q × ℝ ↦
-      (p.2, p.1.val (0, p.2)))
+      (p.2, p.1.val (s, p.2)))
   rw [continuousOn_iff_continuous_domRestrict]
   simp only [Set.domRestrict_def, exactLoopAction_def]
   refine .sub ?_ (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hH' 0 1)
@@ -154,7 +165,7 @@ theorem continuousOn_exactLoopAction_floerCylinderSpace :
     hv.1.contMDiff_one
     ((continuous_subtypeVal.tendsto v).comp huv) fun t _ ↦
       hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto_floerCylinderSpace hα hQ hH hJ hJt huv
-        (hv.2 (0, t))).neg
+        (hv.2 (s, t))).neg
 
 end IsNondegenerate
 
