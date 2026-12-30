@@ -254,12 +254,8 @@ theorem finite_orbitRel_quotient_of_relIndex_range_map_ne_zero [Finite (ClassGro
   have : Finite (orbitRel.Quotient G (ℙ K (Fin 2 → K))) :=
     .of_equiv _ (orbitRelQuotientEquivClassGroup A _ le_rfl
       (by rintro _ ⟨g, rfl⟩; exact ⟨_, rfl⟩)).symm
-  -- `Γ ⊓ G` has finitely many orbits as a finite-index subgroup of `G`, and each of its orbits
-  -- lies in a `Γ`-orbit.
-  have : (Γ ⊓ G).IsFiniteRelIndex G := ⟨by rwa [Subgroup.inf_relIndex_right]⟩
-  have := TauCeti.finite_orbitRelQuotient_of_le (X := ℙ K (Fin 2 → K)) (inf_le_right : Γ ⊓ G ≤ G)
-  exact .of_surjective _ (Setoid.map_of_le_surjective
-    (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℙ K (Fin 2 → K)) (inf_le_left : Γ ⊓ G ≤ Γ)))
+  have : Γ.IsFiniteRelIndex G := ⟨hΓ⟩
+  exact Γ.finite_orbitRelQuotient_of_isFiniteRelIndex G
 
 /-- If the class group of `A` is finite, the image in `GL₂(K)` of every finite-index subgroup of
 `GL₂(A)` has finitely many orbits on `ℙ¹(K)`. -/
