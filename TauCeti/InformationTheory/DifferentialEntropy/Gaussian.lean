@@ -12,7 +12,9 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Data.EReal.Operations
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.MeasureTheory.Constructions.PiLp
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.Probability.Distributions.Gaussian.LowDimension
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Moments.IsotropicPosition
@@ -286,26 +288,6 @@ section Real
 
 variable {ρ : Measure ℝ}
 
-/-- The volume-preserving coordinate equivalence `ℝ ≃ᵐ EuclideanSpace ℝ Unit`, along which the
-theorems for `EuclideanSpace` are transported to `ℝ`. -/
-private noncomputable def coordEquiv : ℝ ≃ᵐ EuclideanSpace ℝ Unit :=
-  (OrthonormalBasis.singleton Unit ℝ).measurableEquiv
-
-private theorem coe_coordEquiv :
-    (coordEquiv : ℝ → EuclideanSpace ℝ Unit) = EuclideanSpace.single () := by
-  ext x i
-  simp [coordEquiv, OrthonormalBasis.measurableEquiv]
-
-private theorem differentialEntropy_map_coordEquiv (ρ : Measure ℝ) :
-    differentialEntropy (ρ.map coordEquiv) = differentialEntropy ρ :=
-  differentialEntropy_map_of_measurePreserving _
-    (OrthonormalBasis.singleton Unit ℝ).measurePreserving_measurableEquiv ρ
-
-private theorem memLp_id_map_coordEquiv (hρ : MemLp id 2 ρ) :
-    MemLp id 2 (ρ.map coordEquiv) := by
-  rw [memLp_map_measure_iff (by fun_prop) (by fun_prop)]
-  exact hρ.of_le (by fun_prop) (.of_forall fun x ↦ by simp [coe_coordEquiv])
-
 /-- **Divergence from a Gaussian law on the line.** For a probability measure `ρ` on `ℝ` with a
 finite second moment and a variance `v ≠ 0`,
 `klDiv ρ N(m, v) = (1/2) log (2πv) + (1/(2v)) ∫ (x - m)² dρ - h(ρ)` in `EReal`; both sides are `⊤`
@@ -315,8 +297,8 @@ theorem klDiv_gaussianReal_eq_sub_differentialEntropy [IsProbabilityMeasure ρ]
     (klDiv ρ (gaussianReal m v) : EReal) =
       ((Real.log (2 * π * v) / 2 + (∫ x, (x - m) ^ 2 ∂ρ) / (2 * v) : ℝ) : EReal) -
         differentialEntropy ρ := by
-  set e := coordEquiv
-  have he : (e : ℝ → EuclideanSpace ℝ Unit) = EuclideanSpace.single () := coe_coordEquiv
+  set e := (OrthonormalBasis.singleton Unit ℝ).measurableEquiv
+  have he : ⇑e = EuclideanSpace.single default := OrthonormalBasis.coe_measurableEquiv_singleton
   have hS : ((v : ℝ) • (1 : Matrix Unit Unit ℝ)).PosDef :=
     Matrix.PosDef.one.smul (by positivity)
   have hG : (gaussianReal m v).map e =
@@ -331,9 +313,12 @@ theorem klDiv_gaussianReal_eq_sub_differentialEntropy [IsProbabilityMeasure ρ]
       simp [he, EuclideanSpace.norm_sq_eq]
     beta_reduce
     rw [Matrix.inner_toEuclideanLin_smul_one_inv, RCLike.ofReal_real_eq_id, id_eq, hnorm]
+  have hmem : MemLp id 2 (ρ.map e) := by
+    rw [he]
+    exact (PiLp.memLp_id_map_single_iff _).2 hρ
   rw [← Measure.klDiv_map_measurableEquiv _ _ e, hG,
-    klDiv_multivariateGaussian_eq_sub_differentialEntropy (memLp_id_map_coordEquiv hρ) hS, hq,
-    differentialEntropy_map_coordEquiv]
+    klDiv_multivariateGaussian_eq_sub_differentialEntropy hmem hS, hq, he,
+    differentialEntropy_map_single]
   simp [div_div, mul_comm (v : ℝ) 2]
 
 /-- **The entropy gap to the Gaussian with the same mean and variance.** For a probability measure
@@ -358,15 +343,16 @@ moment has differential entropy at most `(1/2) log (2πe Var ρ)`. For `Var ρ =
 point mass, whose entropy is `⊥` (Polyanskiy–Wu, Theorem 2.8; Rioul, (6)). -/
 theorem differentialEntropy_le_of_variance [IsProbabilityMeasure ρ] (hρ : MemLp id 2 ρ) :
     differentialEntropy ρ ≤ ((Real.log (2 * π * exp 1 * Var[id; ρ]) / 2 : ℝ) : EReal) := by
-  have hcov : (covMatrix (ρ.map coordEquiv)).det = Var[id; ρ] := by
-    have he : (coordEquiv : ℝ → EuclideanSpace ℝ Unit) =
-        fun u ↦ u • EuclideanSpace.single () (1 : ℝ) := by
+  have hcov : (covMatrix (ρ.map (EuclideanSpace.single (default : Unit)))).det = Var[id; ρ] := by
+    have he : (EuclideanSpace.single default : ℝ → EuclideanSpace ℝ Unit) =
+        fun u ↦ u • EuclideanSpace.single default (1 : ℝ) := by
       ext x i
-      simp [coe_coordEquiv]
+      simp
     rw [he, covMatrix_map_smul_const]
     simp [Matrix.vecMulVec_apply]
-  have h := differentialEntropy_le_of_covMatrix (memLp_id_map_coordEquiv hρ)
-  rwa [differentialEntropy_map_coordEquiv, hcov, Fintype.card_unit, pow_one] at h
+  have h := differentialEntropy_le_of_covMatrix
+    ((PiLp.memLp_id_map_single_iff (default : Unit)).2 hρ)
+  rwa [differentialEntropy_map_single, hcov, Fintype.card_unit, pow_one] at h
 
 /-- **Equality in the Gaussian maximum entropy theorem on the line.** A probability measure `ρ` on
 `ℝ` with positive variance has differential entropy `(1/2) log (2πe Var ρ)` if and only if it is the

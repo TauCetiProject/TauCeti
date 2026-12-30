@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.DifferentialEntropy.Laplace
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.InformationTheory.DifferentialEntropy.Gaussian
 
 /-!
 # Worked examples: the differential entropy of the standard Laplace law
@@ -59,16 +60,11 @@ example : (klDiv (laplaceMeasure 0 1) (gaussianReal (-1) 3) : EReal) =
 law: `1 + log 2 < (1/2) log (2πe · 2)`, because `e < π`. -/
 example : differentialEntropy (laplaceMeasure 0 1) <
     ((Real.log (2 * Real.pi * Real.exp 1 * Var[id; laplaceMeasure 0 1]) / 2 : ℝ) : EReal) := by
-  have hπ : 1 < Real.log Real.pi := by
-    rw [Real.lt_log_iff_exp_lt Real.pi_pos]
-    linarith [Real.exp_one_lt_d9, Real.pi_gt_three]
-  have hlog : Real.log (2 * Real.pi * Real.exp 1 * 2) =
-      Real.log Real.pi + 1 + 2 * Real.log 2 := by
-    rw [show 2 * Real.pi * Real.exp 1 * 2 = Real.pi * Real.exp 1 * 2 ^ 2 by ring,
-      Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-      Real.log_exp, Real.log_pow, Nat.cast_ofNat]
-  rw [differentialEntropy_laplaceMeasure one_pos, variance_id_laplaceMeasure one_pos,
-    EReal.coe_lt_coe_iff, one_pow, mul_one, hlog]
-  linarith
+  have hv : 0 < Var[id; laplaceMeasure 0 1] := by simp [variance_id_laplaceMeasure one_pos]
+  have := isProbabilityMeasure_laplaceMeasure one_pos 0
+  rw [← EReal.sub_pos, ← klDiv_gaussianReal_variance hv, integral_id_laplaceMeasure one_pos,
+    variance_id_laplaceMeasure one_pos, klDiv_laplaceMeasure_gaussianReal_variance one_pos,
+    EReal.coe_pos]
+  linarith [Real.one_lt_log_of_three_le Real.pi_gt_three.le]
 
 end TauCeti.Examples.DifferentialEntropy
