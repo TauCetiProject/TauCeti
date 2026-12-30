@@ -204,17 +204,23 @@ theorem hasSphereClass_comp_smul_iff {t : ℝ} (ht : 0 < t) :
     he.restrict_map, he.ae_map_iff, hpre]
   simp only [smul_smul]
 
+/-- The chosen witness, or the default value, depends only on the condition and the predicate up to
+equivalence. -/
+private theorem dite_choose_congr {α : Type*} {p q : Prop} {P Q : α → Prop} {x : α}
+    {_ : Decidable (p ∧ ∃ c, P c)} {_ : Decidable (q ∧ ∃ c, Q c)} (hpq : p ↔ q)
+    (hPQ : ∀ c, P c ↔ Q c) :
+    (if h : p ∧ ∃ c, P c then h.2.choose else x) =
+      if h : q ∧ ∃ c, Q c then h.2.choose else x := by
+  obtain rfl : p = q := propext hpq
+  obtain rfl : P = Q := funext fun c ↦ propext (hPQ c)
+  congr
+
 /-- The class of `x ↦ O (t x)` on the annulus `a < ‖x‖ < b` is that of `O` on the annulus
 `t a < ‖x‖ < t b`, for `t > 0`. -/
 theorem sphereClass_comp_smul {t : ℝ} (ht : 0 < t) :
     G.sphereClass a b (fun x ↦ O (t • x)) μ = G.sphereClass (t * a) (t * b) O μ := by
-  have hP : (fun c ↦ G.HasSphereClass a b (fun x ↦ O (t • x)) c μ) =
-      fun c ↦ G.HasSphereClass (t * a) (t * b) O c μ :=
-    funext fun _ ↦ propext (hasSphereClass_comp_smul_iff ht)
-  have hab : (a < b) = (t * a < t * b) := propext (mul_lt_mul_iff_right₀ ht).symm
   rw [sphereClass, sphereClass]
-  congr! 2
-  · rw [hP]
+  exact dite_choose_congr (mul_lt_mul_iff_right₀ ht).symm fun _ ↦ hasSphereClass_comp_smul_iff ht
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 

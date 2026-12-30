@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.HomotopyClass
-import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.ChangeOfVariables
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
-import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.VanishingGradient
-import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Topology.MetricSpace.Annulus
@@ -38,8 +37,8 @@ take values in different components of `G` on the two half-lines.
 
 * `ClosedSubgroup.MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp`: the case of
   `O ∈ G^{1,d}_loc`.
-* `ClosedSubgroup.MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp_of_two`: the case of
-  `O ∈ G^{2,d/2}_loc`.
+* `ClosedSubgroup.MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp_of_le_finrank`: the case
+  of `O ∈ G^{k,d/k}_loc`, for every critical order `1 ≤ k ≤ d`.
 
 ## References
 
@@ -66,17 +65,12 @@ private def unitShell (E : Type*) [NormedAddCommGroup E] : Opens E :=
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem isConnected_unitShell (hd : 1 < finrank ℝ E) :
     IsConnected (unitShell E : Set E) := by
-  have : Nontrivial E := finrank_pos_iff.1 (zero_lt_one.trans hd)
   have hrank : 1 < Module.rank ℝ E := by
     rw [← finrank_eq_rank]
     exact_mod_cast hd
-  obtain ⟨x, hx⟩ := NormedSpace.sphere_nonempty (x := (0 : E)) (r := 3 / 2) |>.2 (by norm_num)
-  have hx' : ‖x‖ = 3 / 2 := mem_sphere_zero_iff_norm.1 hx
-  refine ⟨⟨x, mem_preimage.2 ?_⟩, ?_⟩
-  · rw [hx']
-    norm_num
-  · simpa [unitShell, preimage] using isPreconnected_setOf_norm_sub_mem hrank (0 : E)
-      (isPreconnected_Ioo (a := (1 : ℝ)) (b := 2))
+  simpa [unitShell] using (((convex_Ioo (1 : ℝ) 2).isPathConnected
+    (nonempty_Ioo.2 one_lt_two)).preimage_norm_sub hrank (0 : E)
+      fun _ h ↦ zero_lt_one.trans h.1).isConnected
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem mapsTo_smul_unitShell {t : ℝ} (ht : 0 < t) (hat : a ≤ t) :
@@ -94,15 +88,8 @@ private theorem exists_hasWeakFDerivOn_comp_smul_eLpNorm_le (hd : finrank ℝ E 
     ∃ D', TauCeti.HasWeakFDerivOn μ (unitShell E) (fun x ↦ O (t • x)) D' ∧
       eLpNorm D' (finrank ℝ E) (μ.restrict (unitShell E)) ≤ eLpNorm D (finrank ℝ E)
         ((μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioi a)).restrict (ball 0 t)ᶜ) := by
-  have hmaps := (mapsTo_smul_unitShell (E := E) ht hat).mono_right hΩ
-  have h := hD.comp_continuousLinearEquiv_add (U := unitShell E)
-    (.smulLeft (Units.mk0 t ht.ne')) 0 (by simpa [Units.smul_def] using hmaps)
-  refine ⟨fun x ↦ t • D (t • x), ?_, ?_⟩
-  · convert h using 1
-    · ext x
-      simp [Units.smul_def]
-    · ext x v
-      simp [Units.smul_def]
+  refine ⟨fun x ↦ t • D (t • x),
+    hD.comp_smul ht.ne' ((mapsTo_smul_unitShell ht hat).mono_right hΩ), ?_⟩
   -- The `Lᵈ` norm of the derivative is invariant under dilations.
   have hpre : (unitShell E : Set E) = (t • ·) ⁻¹' ((fun x : E ↦ ‖x‖) ⁻¹' Ioo t (t * 2)) := by
     ext x
@@ -182,19 +169,15 @@ theorem MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp (hd : finrank �
     ← h.sphereClass_eq_of_le ha (hΩ' (max b (t * 2))) hat (by linarith) (le_max_right _ _), hg]
 
 /-- `ClosedSubgroup.MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp` for
-`O ∈ G^{2,d/2}_loc(Ω)`: outside a ball in dimension `d ≠ 1`, a gauge transformation of this class
-whose weak derivative lies in `Lᵈ` has the class of a constant map. -/
-theorem MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp_of_two (hd : finrank ℝ E ≠ 1)
-    (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (ha : 0 ≤ a)
+`O ∈ G^{k,d/k}_loc(Ω)`, `1 ≤ k ≤ d`: outside a ball in dimension `d ≠ 1`, a gauge transformation of
+critical regularity whose weak derivative lies in `Lᵈ` has the class of a constant map. -/
+theorem MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp_of_le_finrank {k : ℕ}
+    (hd : finrank ℝ E ≠ 1) (hk : 1 ≤ k) (hkd : k ≤ finrank ℝ E)
+    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O μ) (ha : 0 ≤ a)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioi a ⊆ Ω) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D)
     (hDd : MemLp D (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioi a))) :
     ∃ g : G, ∀ b > a, G.sphereClass a b O μ =
-      HomotopyClassGroup.mk _ G (ContinuousMap.const _ g) := by
-  rcases subsingleton_or_nontrivial E with _ | _
-  · have := sphere_isEmpty_of_subsingleton (x := (0 : E)) (ε := 1)
-    exact ⟨1, fun _ _ ↦ Subsingleton.elim _ _⟩
-  have hd2 : 2 ≤ finrank ℝ E := lt_of_le_of_ne finrank_pos hd.symm
-  exact (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two hd2 h)
-    |>.exists_forall_sphereClass_eq_mk_const_of_memLp hd ha hΩ hD hDd
+      HomotopyClassGroup.mk _ G (ContinuousMap.const _ g) :=
+  (h.memWkpLoc_one_finrank hk hkd).exists_forall_sphereClass_eq_mk_const_of_memLp hd ha hΩ hD hDd
 
 end ClosedSubgroup

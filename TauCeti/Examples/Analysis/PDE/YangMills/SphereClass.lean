@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.Quaternion
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.HomotopyClass
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Examples
 import TauCeti.AlgebraicTopology.Sphere.Contractible
@@ -95,11 +97,14 @@ section Quaternion
 local notation "ℝ⁴" => EuclideanSpace ℝ (Fin 4)
 
 /-- The map `x ↦ x / ‖x‖` from the nonzero vectors of `ℝ⁴`, regarded as quaternions, to `SU(2)`. -/
-def unitQuaternion (x : ℝ⁴) : Matrix (Fin 2) (Fin 2) ℂ :=
+def unitQuaternionMatrix (x : ℝ⁴) : Matrix (Fin 2) (Fin 2) ℂ :=
   Quaternion.toComplexMatrix (Quaternion.linearIsometryEquivTuple.symm (NormedSpace.normalize x))
 
-/-- The nonzero vectors of `ℝ⁴` as an open set. -/
-def nonzero : Opens ℝ⁴ := ⟨{x | x ≠ 0}, isOpen_ne⟩
+/-- The matrix of the normalized quaternion `x / ‖x‖`. -/
+theorem unitQuaternionMatrix_apply (x : ℝ⁴) : unitQuaternionMatrix x =
+    Quaternion.toComplexMatrix
+      (Quaternion.linearIsometryEquivTuple.symm (NormedSpace.normalize x)) :=
+  (rfl)
 
 /-- The continuous map underlying the homeomorphism from the unit sphere of `ℝ⁴` to `SU(2)`. -/
 def sphereToSU2 : C(sphere (0 : ℝ⁴) 1, ClosedSubgroup.specialUnitary (Fin 2) ℂ) where
@@ -115,6 +120,22 @@ theorem coe_sphereToSU2 (θ : sphere (0 : ℝ⁴) 1) :
       Quaternion.toComplexMatrix (Quaternion.linearIsometryEquivTuple.symm (θ : ℝ⁴)) := by
   simp [sphereToSU2, -Quaternion.linearIsometryEquivTuple_symm_apply]
 
+/-- On a vector whose normalization lies on the unit sphere, `x ↦ x / ‖x‖` is `sphereToSU2`. -/
+private theorem unitQuaternionMatrix_eq_coe_sphereToSU2 {x : ℝ⁴}
+    (hx : NormedSpace.normalize x ∈ sphere (0 : ℝ⁴) 1) :
+    unitQuaternionMatrix x = ((sphereToSU2 ⟨NormedSpace.normalize x, hx⟩ :
+      Matrix.unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) := by
+  rw [coe_sphereToSU2, unitQuaternionMatrix_apply]
+
+/-- The value of `sphereToSU2`, as an element of Mathlib's special unitary group. -/
+private theorem mk_coe_sphereToSU2 (θ : sphere (0 : ℝ⁴) 1)
+    (h : ((sphereToSU2 θ : Matrix.unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) ∈
+      Matrix.specialUnitaryGroup (Fin 2) ℂ) :
+    (⟨_, h⟩ : Matrix.specialUnitaryGroup (Fin 2) ℂ) =
+      Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup
+        (Quaternion.unitaryHomeomorphEuclideanSphere.symm θ) :=
+  Subtype.ext <| by simp [-Quaternion.linearIsometryEquivTuple_symm_apply]
+
 /-- The homeomorphism from `S³` to `SU(2)` is not homotopic to a constant map. -/
 theorem not_homotopic_sphereToSU2_const (g : ClosedSubgroup.specialUnitary (Fin 2) ℂ) :
     ¬ sphereToSU2.Homotopic (ContinuousMap.const _ g) := by
@@ -123,71 +144,82 @@ theorem not_homotopic_sphereToSU2_const (g : ClosedSubgroup.specialUnitary (Fin 
   let r : C(ClosedSubgroup.specialUnitary (Fin 2) ℂ, sphere (0 : ℝ⁴) 1) :=
     { toFun U := Quaternion.unitaryHomeomorphEuclideanSphere
         (Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup.symm
-          ⟨((U : Matrix.unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ), U.val.property,
-            ClosedSubgroup.mem_specialUnitary_iff _ _ |>.1 U.property⟩)
+          ⟨((U : Matrix.unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ),
+            Matrix.mem_specialUnitaryGroup_iff.2 ⟨U.val.property,
+              ClosedSubgroup.mem_specialUnitary_iff _ _ |>.1 U.property⟩⟩)
       continuous_toFun := by fun_prop }
   have hr : r.comp sphereToSU2 = ContinuousMap.id _ := by
     ext1 θ
-    exact Quaternion.unitaryHomeomorphEuclideanSphere.symm_apply_eq.1
-      (Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup.symm_apply_apply _).symm |>.symm
+    simp only [r, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.id_apply]
+    rw [mk_coe_sphereToSU2, ContinuousMulEquiv.symm_apply_apply, Homeomorph.apply_symm_apply]
   refine not_contractibleSpace_sphere (E := ℝ⁴) ((contractible_iff_id_nullhomotopic _).2
     ⟨r g, ?_⟩)
   have := (ContinuousMap.Homotopic.refl r).comp h
   rwa [hr] at this
 
-/-- The map `x ↦ x / ‖x‖` is smooth on the nonzero quaternions, with values in `SU(2)`. -/
-theorem memWkpLoc_unitQuaternion {k : ℕ} {p : ℝ≥0∞} :
-    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).MemWkpLoc k p nonzero unitQuaternion volume := by
+/-- The map `x ↦ x / ‖x‖` lies in every class `G^{k,p}_loc` of the nonzero quaternions, for
+`G = SU(2)`. -/
+theorem memWkpLoc_unitQuaternionMatrix {k : ℕ} {p : ℝ≥0∞} :
+    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).MemWkpLoc k p (puncturedSpace ℝ⁴)
+      unitQuaternionMatrix volume := by
+  have hcomp : unitQuaternionMatrix = Quaternion.toComplexMatrix.toLinearMap.toContinuousLinearMap ∘
+      Quaternion.linearIsometryEquivTuple.symm ∘ NormedSpace.normalize := by
+    ext1 x
+    simp only [unitQuaternionMatrix_apply, Function.comp_apply,
+      LinearMap.coe_toContinuousLinearMap', StarAlgHom.coe_toAlgHom, AlgHom.toLinearMap_apply]
   refine memWkpLoc_of_contDiffOn ?_ fun x hx ↦ ?_
-  · exact (Quaternion.toComplexMatrix.toLinearMap.toContinuousLinearMap.contDiff
+  · rw [hcomp]
+    exact (Quaternion.toComplexMatrix.toLinearMap.toContinuousLinearMap.contDiff
       (n := k)).comp_contDiffOn
         (Quaternion.linearIsometryEquivTuple.symm.contDiff.comp_contDiffOn
-          NormedSpace.contDiffOn_normalize)
+          (NormedSpace.contDiffOn_normalize.mono fun _ hx ↦ mem_puncturedSpace.1 hx))
   · have hθ : NormedSpace.normalize x ∈ sphere (0 : ℝ⁴) 1 := by
-      simpa using NormedSpace.norm_normalize hx
-    exact ⟨_, (sphereToSU2 ⟨_, hθ⟩).property, coe_sphereToSU2 _⟩
+      simpa using NormedSpace.norm_normalize (mem_puncturedSpace.1 hx)
+    rw [unitQuaternionMatrix_eq_coe_sphereToSU2 hθ]
+    exact mem_image_of_mem _ (sphereToSU2 ⟨_, hθ⟩).property
 
 variable {a b : ℝ}
 
 /-- The class of `x ↦ x / ‖x‖` is that of the homeomorphism `S³ → SU(2)`. -/
-theorem sphereClass_unitQuaternion (ha : 0 ≤ a) (hab : a < b) :
-    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).sphereClass a b unitQuaternion =
+theorem sphereClass_unitQuaternionMatrix (ha : 0 ≤ a) (hab : a < b) :
+    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).sphereClass a b unitQuaternionMatrix =
       HomotopyClassGroup.mk _ _ sphereToSU2 := by
   refine HasSphereClass.sphereClass_eq (hasSphereClass_iff.2 ?_) hab
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with r hr
   refine ⟨sphereToSU2, rfl, ae_of_all _ fun θ ↦ ?_⟩
   have hr0 : 0 < r := ha.trans_lt hr.1
-  rw [coe_sphereToSU2, unitQuaternion, NormedSpace.normalize_smul_of_pos hr0,
+  rw [coe_sphereToSU2, unitQuaternionMatrix_apply, NormedSpace.normalize_smul_of_pos hr0,
     NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere θ)]
 
 /-- The class of `x ↦ x / ‖x‖` is not that of a constant map. -/
-theorem sphereClass_unitQuaternion_ne_mk_const (ha : 0 ≤ a) (hab : a < b)
+theorem sphereClass_unitQuaternionMatrix_ne_mk_const (ha : 0 ≤ a) (hab : a < b)
     (g : ClosedSubgroup.specialUnitary (Fin 2) ℂ) :
-    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).sphereClass a b unitQuaternion ≠
+    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).sphereClass a b unitQuaternionMatrix ≠
       HomotopyClassGroup.mk _ _ (ContinuousMap.const _ g) := by
-  rw [sphereClass_unitQuaternion ha hab, Ne, HomotopyClassGroup.mk_eq_mk_iff]
+  rw [sphereClass_unitQuaternionMatrix ha hab, Ne, HomotopyClassGroup.mk_eq_mk_iff]
   exact not_homotopic_sphereToSU2_const g
 
 /-- The map `x ↦ x / ‖x‖` has no extension of critical regularity from an annulus to the ball. -/
-theorem not_memWkpLoc_of_ae_eq_unitQuaternion (ha : 0 ≤ a) (hab : a < b) {Ω : Opens ℝ⁴}
+theorem not_memWkpLoc_of_ae_eq_unitQuaternionMatrix (ha : 0 ≤ a) (hab : a < b) {Ω : Opens ℝ⁴}
     (hΩ : ball 0 b ⊆ (Ω : Set ℝ⁴)) {O : ℝ⁴ → Matrix (Fin 2) (Fin 2) ℂ}
-    (hO : O =ᵐ[volume.restrict ((fun x : ℝ⁴ ↦ ‖x‖) ⁻¹' Ioo a b)] unitQuaternion) :
+    (hO : O =ᵐ[volume.restrict ((fun x : ℝ⁴ ↦ ‖x‖) ⁻¹' Ioo a b)] unitQuaternionMatrix) :
     ¬ (ClosedSubgroup.specialUnitary (Fin 2) ℂ).MemWkpLoc 1 4 Ω O volume := by
   intro h
   obtain ⟨g, hg⟩ := MemWkpLoc.exists_sphereClass_eq_mk_const
     (by simpa using h) ha hΩ
-  exact sphereClass_unitQuaternion_ne_mk_const ha hab g ((sphereClass_congr_ae ha hO).symm.trans hg)
+  exact sphereClass_unitQuaternionMatrix_ne_mk_const ha hab g
+    ((sphereClass_congr_ae ha hO).symm.trans hg)
 
 /-- The derivative of `x ↦ x / ‖x‖` is not in `L⁴` outside a ball. -/
-theorem not_memLp_of_hasWeakFDerivOn_unitQuaternion (ha : 0 ≤ a) {D}
-    (hD : TauCeti.HasWeakFDerivOn volume nonzero unitQuaternion D) :
+theorem not_memLp_of_hasWeakFDerivOn_unitQuaternionMatrix (ha : 0 ≤ a) {D}
+    (hD : TauCeti.HasWeakFDerivOn volume (puncturedSpace ℝ⁴) unitQuaternionMatrix D) :
     ¬ MemLp D 4 (volume.restrict ((fun x : ℝ⁴ ↦ ‖x‖) ⁻¹' Ioi a)) := by
   intro h
-  obtain ⟨g, hg⟩ := memWkpLoc_unitQuaternion.exists_forall_sphereClass_eq_mk_const_of_memLp
+  obtain ⟨g, hg⟩ := memWkpLoc_unitQuaternionMatrix.exists_forall_sphereClass_eq_mk_const_of_memLp
     (by simp) ha
-    (fun x hx ↦ norm_pos_iff.1 (ha.trans_lt (mem_preimage.1 hx))) hD
+    (fun x hx ↦ mem_puncturedSpace.2 (norm_pos_iff.1 (ha.trans_lt (mem_preimage.1 hx)))) hD
     (by simpa using h)
-  exact sphereClass_unitQuaternion_ne_mk_const ha (lt_add_one a) g (hg _ (lt_add_one a))
+  exact sphereClass_unitQuaternionMatrix_ne_mk_const ha (lt_add_one a) g (hg _ (lt_add_one a))
 
 end Quaternion
 
@@ -200,38 +232,53 @@ open TauCeti.Lie (pmOneSubgroup)
 /-- The sign function on the real line, with values in the subgroup `{1, -1}`. -/
 def signElement (x : ℝ) : pmOneSubgroup := if 0 < x then 1 else negOne
 
+/-- The sign of a positive number is `1`. -/
+theorem signElement_of_pos {x : ℝ} (hx : 0 < x) : signElement x = 1 := by
+  rw [signElement, ite_eq_left hx]
+
+/-- The sign of a nonpositive number is `-1`. -/
+theorem signElement_of_nonpos {x : ℝ} (hx : x ≤ 0) : signElement x = negOne := by
+  rw [signElement, ite_eq_right hx.not_gt]
+
 /-- The sign function on the real line, as a matrix. -/
 def signMap (x : ℝ) : Matrix (Fin 1) (Fin 1) ℂ :=
   ((signElement x : Matrix.unitaryGroup (Fin 1) ℂ) : Matrix (Fin 1) (Fin 1) ℂ)
 
-/-- The nonzero real numbers as an open set. -/
-def nonzeroReal : Opens ℝ := ⟨{x | x ≠ 0}, isOpen_ne⟩
+/-- The sign of a positive number is the matrix `1`. -/
+theorem signMap_of_pos {x : ℝ} (hx : 0 < x) : signMap x = 1 := by
+  simp [signMap, signElement_of_pos hx]
+
+/-- The sign of a nonpositive number is the matrix `-1`. -/
+theorem signMap_of_nonpos {x : ℝ} (hx : x ≤ 0) : signMap x = -1 := by
+  rw [signMap, signElement_of_nonpos hx, coe_negOne]
 
 private theorem eventually_signElement_eq {x : ℝ} (hx : x ≠ 0) :
     ∀ᶠ y in nhds x, signElement y = signElement x := by
   rcases hx.lt_or_gt with h | h
   · filter_upwards [gt_mem_nhds h] with y hy
-    simp [signElement, h.le.not_gt, hy.le.not_gt]
+    rw [signElement_of_nonpos h.le, signElement_of_nonpos hy.le]
   · filter_upwards [lt_mem_nhds h] with y hy
-    simp [signElement, h, hy]
+    rw [signElement_of_pos h, signElement_of_pos hy]
 
 private theorem eventuallyEq_signMap {x : ℝ} (hx : x ≠ 0) :
     signMap =ᶠ[nhds x] fun _ ↦ signMap x :=
   (eventually_signElement_eq hx).mono fun y hy ↦ by simp only [signMap, hy]
 
-private theorem contDiffOn_signMap {k : WithTop ℕ∞} : ContDiffOn ℝ k signMap nonzeroReal :=
-  fun _ hx ↦ (contDiffAt_const.congr_of_eventuallyEq (eventuallyEq_signMap hx)).contDiffWithinAt
+private theorem contDiffOn_signMap {k : WithTop ℕ∞} : ContDiffOn ℝ k signMap (puncturedSpace ℝ) :=
+  fun _ hx ↦ (contDiffAt_const.congr_of_eventuallyEq
+    (eventuallyEq_signMap (mem_puncturedSpace.1 hx))).contDiffWithinAt
 
 /-- The sign function lies in every class `G^{k,p}_loc` of the nonzero real numbers. -/
 theorem memWkpLoc_signMap {k : ℕ} {p : ℝ≥0∞} :
-    pmOneSubgroup.MemWkpLoc k p nonzeroReal signMap volume :=
+    pmOneSubgroup.MemWkpLoc k p (puncturedSpace ℝ) signMap volume :=
   memWkpLoc_of_contDiffOn contDiffOn_signMap fun x _ ↦ mem_image_of_mem _ (signElement x).property
 
 /-- The weak derivative of the sign function on the nonzero real numbers is zero. -/
-theorem hasWeakFDerivOn_signMap : TauCeti.HasWeakFDerivOn volume nonzeroReal signMap 0 := by
+theorem hasWeakFDerivOn_signMap : TauCeti.HasWeakFDerivOn volume (puncturedSpace ℝ) signMap 0 := by
   refine contDiffOn_signMap.hasWeakFDerivOn_fderiv.congr_ae_deriv ?_
-  filter_upwards [ae_restrict_mem nonzeroReal.isOpen.measurableSet] with x hx
-  exact ((eventuallyEq_signMap hx).fderiv_eq (𝕜 := ℝ)).trans (hasFDerivAt_const _ _).fderiv
+  filter_upwards [ae_restrict_mem (puncturedSpace ℝ).isOpen.measurableSet] with x hx
+  exact ((eventuallyEq_signMap (mem_puncturedSpace.1 hx)).fderiv_eq (𝕜 := ℝ)).trans
+    (hasFDerivAt_const _ _).fderiv
 
 /-- The class of the sign function is not that of a constant map, although its derivative is zero:
 `ClosedSubgroup.MemWkpLoc.exists_forall_sphereClass_eq_mk_const_of_memLp` fails in dimension one. -/
