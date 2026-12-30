@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.ListTensor.Reindex
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.IteratedDual
 import Mathlib.Algebra.CharP.Two
+import TauCeti.Data.List.Map
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -153,12 +154,7 @@ The body computes the target index list for `evalParityIso`. -/
 /-- Membership in the reduction is witnessed by a port with that label and residue. -/
 @[simp] theorem mem_toParity_iff (q : α × ZMod 2) (L : WindingWord α) :
     q ∈ L.toParity ↔ ∃ n : ℤ, (q.1, n) ∈ L ∧ (n : ZMod 2) = q.2 := by
-  rw [toParity, List.mem_map]
-  constructor
-  · rintro ⟨⟨a, n⟩, hn, rfl⟩
-    exact ⟨n, hn, rfl⟩
-  · rintro ⟨n, hn, h⟩
-    exact ⟨(q.1, n), hn, Prod.ext rfl h⟩
+  exact List.mem_map_prodMap_id_iff (fun n : ℤ ↦ (n : ZMod 2)) q L
 
 @[simp] theorem toParity_nil : toParity ([] : WindingWord α) = [] := (rfl)
 
@@ -233,12 +229,7 @@ theorem toWinding_def (L : ParityWord α) :
 /-- Membership in the representative is witnessed by a port with that label and value. -/
 @[simp] theorem mem_toWinding_iff (q : α × ℤ) (L : ParityWord α) :
     q ∈ L.toWinding ↔ ∃ p : ZMod 2, (q.1, p) ∈ L ∧ (p.val : ℤ) = q.2 := by
-  rw [toWinding_def, List.mem_map]
-  constructor
-  · rintro ⟨⟨a, p⟩, hp, rfl⟩
-    exact ⟨p, hp, rfl⟩
-  · rintro ⟨p, hp, h⟩
-    exact ⟨(q.1, p), hp, Prod.ext rfl h⟩
+  exact List.mem_map_prodMap_id_iff (fun p : ZMod 2 ↦ (p.val : ℤ)) q L
 
 @[simp] theorem length_toWinding (L : ParityWord α) : L.toWinding.length = L.length := by
   rw [toWinding_def, List.length_map]
