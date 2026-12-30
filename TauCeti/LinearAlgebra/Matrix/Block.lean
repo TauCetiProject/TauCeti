@@ -93,9 +93,6 @@ identity matrices.
   specializes to the identity matrix over a nontrivial ring have nonzero determinants.
 * `Matrix.det_eq_det_submatrix_of_col_eq_one`: the determinant of a square matrix whose columns
   off the image of an embedding `e` are those of `1` is the determinant of `M.submatrix e e`.
-* `Matrix.vecMul_toBlock_of_apply_eq_zero`: if `B` has no entry from the rows outside `q` to the
-  columns in `t`, then on `t` the row vector `v ᵥ* B` only involves `v` on `q` and the block of `B`
-  on `q` and `t`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
 * `Matrix.toBlock_mul_sub_mul_of_blockDiagonal`: a block of the commutator with a block-diagonal
@@ -400,18 +397,6 @@ public theorem toBlock_mul_of_mul_eq_zero {n p : Type*} [Fintype n] [AddCommMono
   exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
     (fun j hj ↦ h i j k i.property (fun hq ↦ hj ⟨⟨j, hq⟩, rfl⟩) k.property)
     (fun _ ↦ rfl)).symm
-
-/-- If `B` has no entry from a row outside `q` to a column in `t`, then on the columns in `t` the
-row vector `v ᵥ* B` is the restriction of `v` to the rows in `q` times the block of `B` on `q`
-and `t`. -/
-public theorem vecMul_toBlock_of_apply_eq_zero {n : Type*} [Fintype m]
-    [NonUnitalNonAssocSemiring R] (v : m → R) (B : Matrix m n R) (q : m → Prop) (t : n → Prop)
-    [Fintype {i // q i}] (h : ∀ i j, ¬ q i → t j → B i j = 0) :
-    (fun i : {i // q i} ↦ v i) ᵥ* B.toBlock q t = fun j : {j // t j} ↦ (v ᵥ* B) j := by
-  refine funext fun j ↦ ?_
-  simp only [vecMul, dotProduct, toBlock_apply]
-  exact Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
-    (fun i hi ↦ by rw [h i j (fun hq ↦ hi ⟨⟨i, hq⟩, rfl⟩) j.property, mul_zero]) fun _ ↦ rfl
 
 /-- If `D` is block diagonal for the partition `b`, then on the block of the labels `a` and `c`
 the commutator `D * M - M * D` is the Sylvester operator of the diagonal blocks `a` and `c`

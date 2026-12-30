@@ -46,8 +46,9 @@ softmax policies of the iterates are the iterates of the multiplicative-weights 
 uniform policy, and the values there, hence the averaged values `V(ρ)`, are those of the
 multiplicative-weights iterates.
 The convergence rate of the multiplicative-weights iterates
-(`TauCeti.MDP.objective_sub_objective_iterate_mwStep_uniform_le`) therefore applies to natural
-policy gradient.
+(`TauCeti.MDP.objective_sub_objective_iterate_mwStep_uniform_le`, and
+`TauCeti.MDP.objective_sub_objective_iterate_mwStep_le` from any positive policy) therefore applies
+to natural policy gradient.
 
 ## Main definitions
 
@@ -79,6 +80,11 @@ policy gradient.
 * `TauCeti.MDP.softmaxPolicy_npgIterate_eq_iterate_mwStep`,
   `TauCeti.MDP.objective_softmaxPolicy_npgIterate`: the same for `npgIterate γ ρ η t`, started at
   the zero table, and the multiplicative-weights iterates of the uniform policy.
+* `TauCeti.MDP.objective_sub_objective_softmaxPolicy_iterate_npgStep_le`: the convergence rate of
+  natural policy gradient from an initial table `θ₀`: for `γ < 1`, `0 < η`, rewards in `[lo, hi]`,
+  a policy `π'`, `ρ ≥ 0` and `T ≠ 0`, the gap `V^{π'}(ρ) - V^{π_T}(ρ)` is at most the
+  `d^{π'}_ρ`-average of the divergence of `π'` from `π_{θ₀}`, divided by `η T`, plus
+  `(∑ s, ρ s) (hi - lo) / ((1 - γ) ^ 2 T)`.
 * `TauCeti.MDP.objective_sub_objective_softmaxPolicy_npgIterate_le`: **the convergence rate of
   natural policy gradient**: for `γ < 1`, `0 < η`, rewards in `[lo, hi]`, a policy `π'`, `ρ ≥ 0`
   and `T ≠ 0`, the softmax policy `π_T` of `npgIterate γ ρ η T` satisfies
@@ -334,8 +340,8 @@ theorem softmaxPolicy_iterate_npgStep_eq_iterate_mwStep (hγ : γ < 1) {ρ : S �
       (Function.notMem_support.1 hs') (hupos s a)
   have hpos (θ : S → A → ℝ) {s : S} (hs : s ∈ R) : 0 < M.visitation γ ρ (softmaxPolicy θ) s :=
     (visitation_nonneg hγ (isChannel_softmaxPolicy θ) hρ s).lt_of_ne' <|
-      support_visitation_subset_support_visitation hγ (isChannel_softmaxPolicy θ)
-        (fun s a ↦ softmaxPolicy_pos θ s a) hρ u hs
+      support_visitation_subset_support_visitation hγ (isChannel_softmaxPolicy θ) hρ
+        (fun s _ a _ ↦ (softmaxPolicy_pos θ s a).ne') hs
   -- By induction, the two sequences of policies agree on `R`.
   have key (t : ℕ) :
       Set.EqOn (softmaxPolicy ((M.npgStep γ ρ η)^[t] θ₀)) ((M.mwStep γ η)^[t] u) R := by
@@ -347,7 +353,8 @@ theorem softmaxPolicy_iterate_npgStep_eq_iterate_mwStep (hγ : γ < 1) {ρ : S �
         Function.iterate_succ_apply', mwStep_def, mwStep_def, ih hs,
         advantage_eq_of_eqOn hγ (isChannel_softmaxPolicy _) (isChannel_iterate_mwStep hu γ η t)
           hR ih hs]
-  exact key t (support_visitation_subset_support_visitation hγ hu hupos hρ σ hs)
+  exact key t (support_visitation_subset_support_visitation hγ hu hρ
+    (fun s _ a _ ↦ (hupos s a).ne') hs)
 
 /-- For `γ < 1`, `ρ ≥ 0` and every initial table `θ₀`, the softmax policy of the `t`-th natural
 policy gradient iterate from `θ₀` has the averaged value `V(ρ)` of the `t`-th iterate of the
@@ -382,6 +389,31 @@ theorem objective_softmaxPolicy_npgIterate (hγ : γ < 1) {ρ : S → ℝ} (hρ 
       M.objective γ ρ ((M.mwStep γ η)^[t] fun _ _ ↦ (Fintype.card A : ℝ)⁻¹) := by
   rw [← softmaxPolicy_zero]
   exact objective_softmaxPolicy_iterate_npgStep hγ hρ η 0 t
+
+/-- The **convergence rate of natural policy gradient from any initial table** `θ₀`: for `γ < 1`, a
+step size `0 < η`, rewards in `[lo, hi]`, a policy `π'`, a nonnegative weight vector `ρ` and
+`T ≠ 0`, the softmax policy `π_T` of `(npgStep γ ρ η)^[T] θ₀` satisfies
+`V^{π'}(ρ) - V^{π_T}(ρ) ≤ (∑ s, d^{π'}_ρ s ∑ a, π' s a log (π' s a / π_{θ₀} s a)) / (η T) +
+(∑ s, ρ s) (hi - lo) / ((1 - γ) ^ 2 T)`. -/
+theorem objective_sub_objective_softmaxPolicy_iterate_npgStep_le (hγ : γ < 1) {η : ℝ}
+    (hη : 0 < η) {π' : S → A → ℝ} (hπ' : IsChannel π') {ρ : S → ℝ} (hρ : 0 ≤ ρ) {lo hi : ℝ}
+    (hlo : ∀ s a, lo ≤ M.reward s a) (hhi : ∀ s a, M.reward s a ≤ hi) (θ₀ : S → A → ℝ) {T : ℕ}
+    (hT : T ≠ 0) :
+    M.objective γ ρ π' - M.objective γ ρ (softmaxPolicy ((M.npgStep γ ρ η)^[T] θ₀)) ≤
+      (∑ s, M.visitation γ ρ π' s *
+          ∑ a, π' s a * Real.log (π' s a / softmaxPolicy θ₀ s a)) / (η * T) +
+        (∑ s, ρ s) * (hi - lo) / ((1 - γ) ^ 2 * T) := by
+  cases isEmpty_or_nonempty S
+  · simp [objective_def]
+  obtain ⟨s₀⟩ := ‹Nonempty S›
+  -- A policy on a nonempty state space needs an action.
+  have : Nonempty A := by
+    by_contra h
+    have := hπ'.sum_eq_one s₀
+    simp [not_nonempty_iff.1 h] at this
+  rw [objective_softmaxPolicy_iterate_npgStep hγ hρ η θ₀ T]
+  exact objective_sub_objective_iterate_mwStep_le hγ hη (isChannel_softmaxPolicy θ₀)
+    (softmaxPolicy_pos θ₀) hπ' hρ hlo hhi hT
 
 /-- The **convergence rate of natural policy gradient**: let `π_t` be the softmax policies of the
 natural policy gradient iterates started at the zero table. For `γ < 1`, a step size `0 < η`,

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MDP.PolicyGradient.Value
-import TauCeti.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
 # The support of the visitation vector
@@ -20,6 +20,7 @@ part of the state space, as the iterates of natural policy gradient do:
   does not leave;
 * the support of the visitation vector of a nonnegative weight vector is a set of states that no
   action leaves, as soon as the policy plays every action with positive probability there; so a
+  weight table that only uses actions the policy plays there charges no further state, and a
   policy with positive entries has the largest visitation support among all policies;
 * the averaged value `V^π(ρ)` depends only on the rows of `π` at the states its visitation vector
   charges, and the values and advantages at the states of a set that no action leaves depend
@@ -33,8 +34,9 @@ for every set.
 
 * `MDP.support_visitation_subset`: for every weight table `π` and every discount, if `μ` vanishes
   off `R` and `γ P^π` has no entry from `R` to its complement, then `d^π_μ` vanishes off `R`.
-* `MDP.support_visitation_subset_support_visitation`: for `μ ≥ 0` and a policy `π` with positive
-  entries, `d^σ_μ` vanishes wherever `d^π_μ` does, for every weight table `σ`.
+* `MDP.support_visitation_subset_support_visitation`: for `μ ≥ 0`, a policy `π` and a weight table
+  `σ` that at the states charged by `d^π_μ` only uses actions that `π` plays, `d^σ_μ` vanishes
+  wherever `d^π_μ` does; for instance when `π` has positive entries.
 * `MDP.objective_eq_of_eqOn`: two policies that agree at the states charged by `d^π_ρ` have the
   same averaged value `V^π(ρ) = V^σ(ρ)`.
 * `MDP.policyValue_eqOn_of_eqOn`, `MDP.advantage_eq_of_eqOn`: two policies that agree on a set `R`
@@ -66,27 +68,25 @@ theorem support_visitation_subset {μ : S → ℝ} {R : Set S} (hμ : Function.s
   · intro s hs
     simp [visitation_def, Ring.inverse_non_unit _ hu] at hs
   -- The matrix `B = 1 - γ P^π` is block triangular for the splitting into `R` and its complement,
-  -- so its block on the complement of `R` is invertible.
-  have hB : ∀ s ∈ R, ∀ s' ∉ R, (1 - (γ : ℝ) • M.transMatrix π) s s' = 0 := fun s hs s' hs' ↦ by
-    have hne : s ≠ s' := fun h ↦ hs' (by rwa [← h])
-    rw [Matrix.sub_apply, one_apply_ne hne, Matrix.smul_apply, smul_eq_mul, hR s hs s' hs',
-      sub_zero]
-  set B := 1 - (γ : ℝ) • M.transMatrix π
-  have hdet : (B.toBlock (· ∉ R) (· ∉ R)).det ≠ 0 := by
-    have h := (isUnit_iff_isUnit_det B).1 hu
-    rw [B.twoBlockTriangular_det' (· ∈ R) hB] at h
-    exact (isUnit_of_mul_isUnit_right h).ne_zero
-  -- The visitation vector solves `d B = (1 - γ) μ`; off `R` this reads `d_c B_cc = 0`.
-  have heq : M.visitation γ μ π ᵥ* B = (1 - (γ : ℝ)) • μ :=
-    visitation_vecMul_one_sub_smul_transMatrix hu μ
-  have hzero := eq_zero_of_vecMul_eq_zero hdet <|
-    (vecMul_toBlock_of_apply_eq_zero _ B _ _ fun s s' hs hs' ↦ hB s (not_not.1 hs) s' hs').trans
-      (funext fun s' ↦ by
-        rw [heq, Pi.smul_apply, Function.notMem_support.1 fun h ↦ s'.property (hμ h), smul_zero,
-          Pi.zero_apply])
-  intro s hs
-  by_contra hsR
-  exact hs (congrFun hzero ⟨s, hsR⟩)
+  -- hence so is its inverse.
+  have hB : (1 - (γ : ℝ) • M.transMatrix π).BlockTriangular fun s ↦ decide (s ∈ R) :=
+    fun s s' h ↦ by
+      simp only [Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq] at h
+      have hne : s ≠ s' := fun h' ↦ h.1 (h' ▸ h.2)
+      rw [Matrix.sub_apply, one_apply_ne hne, Matrix.smul_apply, smul_eq_mul, hR s h.2 s' h.1,
+        sub_zero]
+  cases hu.nonempty_invertible
+  have hinv := blockTriangular_inv_of_blockTriangular hB
+  -- Each term `μ s * B⁻¹ s s'` with `s' ∉ R` vanishes: by `hinv` if `s ∈ R`, by `hμ` otherwise.
+  intro s' hs'
+  by_contra hs'R
+  refine hs' ?_
+  rw [visitation_def, ← nonsing_inv_eq_ringInverse, Pi.smul_apply, vecMul, dotProduct,
+    smul_eq_mul]
+  refine mul_eq_zero_of_right _ (sum_eq_zero fun s _ ↦ ?_)
+  by_cases hs : s ∈ R
+  · rw [hinv (by simp [hs, hs'R]), mul_zero]
+  · rw [Function.notMem_support.1 fun h ↦ hs (hμ h), zero_mul]
 
 /-- For `γ < 1`, a nonnegative weight vector `μ`, a policy `π` and an action `a` that `π` plays with
 positive probability at a state `s` charged by `d^π_μ`: if `d^π_μ` vanishes at a state `s'`, then
@@ -129,16 +129,23 @@ private theorem mul_transMatrix_eq_zero {s s' : S} (h : ∀ a, (γ : ℝ) * (M.t
   rw [transMatrix_apply, mul_sum]
   exact sum_eq_zero fun a _ ↦ by rw [mul_left_comm, h a, mul_zero]
 
-/-- For a nonnegative weight vector `μ` and a policy `π` with positive entries, the visitation
-vector of every weight table `σ` vanishes wherever `d^π_μ` does: a policy that plays every action
-has the largest visitation support. -/
+/-- For a nonnegative weight vector `μ`, a policy `π` and a weight table `σ` that at the states
+charged by `d^π_μ` only uses actions that `π` plays, the visitation vector `d^σ_μ` vanishes wherever
+`d^π_μ` does. In particular a policy with positive entries has the largest visitation support. -/
 theorem support_visitation_subset_support_visitation (hγ : γ < 1) (hπ : IsChannel π)
-    (hpos : ∀ s a, 0 < π s a) {μ : S → ℝ} (hμ : 0 ≤ μ) (σ : S → A → ℝ) :
+    {μ : S → ℝ} (hμ : 0 ≤ μ)
+    (h : ∀ s, M.visitation γ μ π s ≠ 0 → ∀ a, σ s a ≠ 0 → π s a ≠ 0) :
     Function.support (M.visitation γ μ σ) ⊆ Function.support (M.visitation γ μ π) := by
   have hγ' : (0 : ℝ) < 1 - γ := sub_pos.2 (by exact_mod_cast hγ)
-  refine support_visitation_subset (fun s hs ↦ ?_) fun s hs s' hs' ↦
-    mul_transMatrix_eq_zero (fun a ↦ mul_trans_eq_zero_of_visitation_eq_zero hγ hπ hμ hs
-      (Function.notMem_support.1 hs') (hpos s a)) σ
+  refine support_visitation_subset (fun s hs ↦ ?_) fun s hs s' hs' ↦ ?_
+  swap
+  · -- Each action that `σ` uses at `s` is played by `π`, so it does not lead to `s'`.
+    rw [transMatrix_apply, mul_sum]
+    refine sum_eq_zero fun a _ ↦ ?_
+    by_cases ha : σ s a = 0
+    · rw [ha, zero_mul, mul_zero]
+    · rw [mul_left_comm, mul_trans_eq_zero_of_visitation_eq_zero hγ hπ hμ hs
+        (Function.notMem_support.1 hs') ((hπ.nonneg s a).lt_of_ne' (h s hs a ha)), mul_zero]
   -- The visitation vector dominates `(1 - γ) μ`, so it charges the support of `μ`.
   have h := smul_le_visitation (M := M) hγ hπ hμ s
   rw [Pi.smul_apply, smul_eq_mul] at h
