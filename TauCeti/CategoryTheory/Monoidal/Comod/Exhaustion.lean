@@ -328,9 +328,9 @@ include hQ hG hE
 
 /-- Let `c` be a colimit cocone, where `J` is nonempty, and suppose that the action preserves colimits
 of shape `J` in each variable. Let `Q` be a property of finitely presentable objects of `D` which
-holds for all `G.obj X`. If every comodule over `K j` whose underlying object satisfies `Q` comes from the `j`-th subcategory,
-for all `j`, then every comodule over the colimit whose underlying object satisfies `Q` comes
-from `M`. -/
+holds for all `G.obj X`. If every comodule over `K j` whose underlying object satisfies `Q` comes
+from the `j`-th subcategory, for all `j`, then every comodule over the colimit whose underlying
+object satisfies `Q` comes from `M`. -/
 theorem essImage_glue_iff (N : Comod D c.pt.X) : (E.glue c).essImage N ↔ Q N.X := by
   refine ⟨fun ⟨X, ⟨e⟩⟩ => Q.prop_of_iso ((forget D c.pt.X).mapIso e) (hG X), fun hN => ?_⟩
   have : IsFinitelyPresentable.{w} N.X := hQ _ hN
