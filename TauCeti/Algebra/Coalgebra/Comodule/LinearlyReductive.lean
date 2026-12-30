@@ -95,6 +95,8 @@ arbitrary field.
 * `TauCeti.Comodule.isCompletelyReducible_iff_sSup_atoms_eq_top`: over a commutative ring and a
   projective coalgebra, a comodule is completely reducible exactly when it is the sum of its
   simple subcomodules.
+* `TauCeti.Comodule.isCompletelyReducible_of_forall_exists_hom_apply_eq`: over a field, a comodule
+  whose endomorphisms act transitively on nonzero vectors is completely reducible.
 * `TauCeti.Coalgebra.isLinearlyReductive_monoidAlgebra`: monoid-algebra coalgebras are linearly
   reductive over a field.
 
@@ -579,6 +581,27 @@ theorem isCompletelyReducible_iff_sSup_atoms_eq_top :
       (OrderIso.isLUB_preimage' Φ).2
         (isLUB_sSup {m : Submodule (WithConv (C →ₗ[R] R)) V | IsAtom m})
   rw [key, ← Φ.symm.map_top, Φ.symm.injective.eq_iff]
+
+/-- **A comodule whose endomorphisms act transitively is completely reducible.** If every nonzero
+vector of a comodule over a field can be moved to every other vector by a comodule endomorphism,
+then the comodule is completely reducible: it is the sum of the images of any simple subcomodule. -/
+theorem isCompletelyReducible_of_forall_exists_hom_apply_eq {k : Type u} [Field k]
+    {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
+    {V : Type w} [AddCommGroup V] [Module k V] [Comodule k C V]
+    (h : ∀ v w : V, v ≠ 0 → ∃ f : Hom k C V V, f v = w) : IsCompletelyReducible k C V := by
+  rcases subsingleton_or_nontrivial V with _ | _
+  · exact isCompletelyReducible_of_subsingleton
+  -- The images of a simple subcomodule under the endomorphisms add up to `V`.
+  have := (Subcomodule.nontrivial_iff (R := k) (C := C)).mpr ‹Nontrivial V›
+  obtain ⟨S, hS⟩ := IsAtomic.exists_atom (Subcomodule k C V)
+  obtain ⟨v, hvS, hv⟩ := Subcomodule.ne_bot_iff.mp hS.1
+  have hsimple := S.isSimpleModule_convolution_iff_isAtom.mpr hS
+  let g (f : Hom k C V V) := f.toConvolutionLinearMap ∘ₗ S.subtype.toConvolutionLinearMap
+  rw [isCompletelyReducible_iff_isSemisimpleModule]
+  refine isSemisimpleModule_of_isSemisimpleModule_submodule' (p := fun f ↦ LinearMap.range (g f))
+    (fun f ↦ .range (g f)) (eq_top_iff.mpr fun w _ ↦ ?_)
+  obtain ⟨f, rfl⟩ := h v w hv
+  exact Submodule.mem_iSup_of_mem f ⟨⟨v, hvS⟩, by simp [g]⟩
 
 end Projective
 

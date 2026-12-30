@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvariants
+public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
@@ -44,6 +45,9 @@ whole group.
   contains a Borel subgroup.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive`: a linearly
   reductive closed subgroup of a connected group that contains a Borel subgroup is the whole
+  group.
+* `TauCeti.HopfIdeal.IsParabolic.eq_bot_of_isLinearlyReductive`: over an arbitrary field, a
+  linearly reductive parabolic subgroup of a smooth geometrically connected group is the whole
   group.
 
 ## References
@@ -113,5 +117,24 @@ theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive
   obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)).2
     (⟨x, hx⟩ : I.coinvariants)
   exact Algebra.mem_bot.mpr ⟨c, congrArg Subtype.val hc⟩
+
+/-- **A linearly reductive parabolic subgroup is the whole group.** Let `G` be a smooth
+geometrically connected affine group over a field `k`, not assumed to be algebraically closed, and
+let `P` be a parabolic `k`-subgroup, cut out by `I`. If `P` is linearly reductive, then `P = G`. -/
+theorem IsParabolic.eq_bot_of_isLinearlyReductive {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+    [Algebra.Smooth k H] (hH : geometricallyConnectedCommHopfAlgProperty k H)
+    {I : HopfIdeal k H} (hI : IsParabolic k H I)
+    (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) : I = ⊥ := by
+  let K := AlgebraicClosure k
+  let G : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
+  have : IsReduced G := isReduced_of_smooth K G
+  have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
+  obtain ⟨J, hJ, hIJ⟩ := hI.exists_le_isBorelOverAlgClosed
+  refine CommHopfAlgCat.baseChangeHopfIdeal_injective (K := K) ?_
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
+  exact hJ.eq_bot_of_le_of_isLinearlyReductive (G := G) hIJ
+    (isLinearlyReductive_quotient_baseChangeHopfIdeal I K hlr)
 
 end TauCeti.HopfIdeal

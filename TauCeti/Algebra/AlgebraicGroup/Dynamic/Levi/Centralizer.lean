@@ -29,7 +29,8 @@ multiplying `l(c)` by a central point does not change this
 
 In particular the cocharacter takes its values in its own dynamic Levi
 (`BialgHom.leviCocharacter`), and they are central there
-(`BialgHom.isCentralPoint_pointsHom_leviCocharacter`).
+(`BialgHom.isCentralPoint_pointsHom_leviCocharacter`). The Levi is the whole group exactly when the
+cocharacter is central (`BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint`).
 
 The Laurent and group-algebra presentations of the multiplicative group are identified by
 Mathlib's `AddMonoidAlgebra.toMultiplicativeBialgEquiv`. The two central inputs are the
@@ -141,6 +142,22 @@ theorem leviDefiningHopfIdeal_eq_centralizerHopfIdeal
   rw [← centralizerHopfIdeal_toMultiplicative_comp_le_ker_iff]
   exact ⟨fun h x hx ↦ h (HopfIdeal.mem_toIdeal.mp hx),
     fun h x hx ↦ h x (HopfIdeal.mem_toIdeal.mpr hx)⟩
+
+/-- **The Levi subgroup of a cocharacter is the whole group exactly when the cocharacter is
+central**, as a point of `G` with values in `R[T;T⁻¹]`. -/
+theorem leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) :
+    leviDefiningHopfIdeal l = ⊥ ↔ HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  have h : toConv (e.toBialgHom.comp l).toAlgHom =
+      AlgHom.mapValue e.toAlgEquiv.toAlgHom (toConv l.toAlgHom) := by
+    ext
+    simp
+  have h' : AlgHom.mapValue e.symm.toAlgEquiv.toAlgHom (toConv (e.toBialgHom.comp l).toAlgHom) =
+      toConv l.toAlgHom := by
+    ext
+    simp
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
+  exact ⟨fun hl ↦ h' ▸ hl.mapValue _, fun hl ↦ h ▸ hl.mapValue _⟩
 
 /-- The cocharacter `l` as a cocharacter of its dynamic Levi `Z(l)`. -/
 noncomputable def leviCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
