@@ -6,12 +6,12 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.GroupTheory.GroupAction.Jordan
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Frobenius
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.GCD
 import TauCeti.GroupTheory.GroupAction.ZModTranslation
@@ -83,8 +83,6 @@ theorem natCast_card_filter_nsmul_eq_smul (hc : ∀ x : ZMod n, c • x = x + 1)
     (hT : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ x ∈ T, h • x ∈ T) {h : G}
     (hh : h ∈ stabilizer G (0 : ZMod n)) (z : ZMod n) :
     (#{t ∈ T | p • t = h • z} : ZMod p) = #{t ∈ T | p • t = z} := by
-  have : CharP (AddMonoidAlgebra (ZMod p) (ZMod n)) p :=
-    charP_of_injective_algebraMap (FaithfulSMul.algebraMap_injective (ZMod p) _) p
   have hpow : (∑ t ∈ T, single t (1 : ZMod p)) ^ p = ∑ t ∈ T, single (p • t) 1 := by
     simp only [sum_pow_char, single_pow, one_pow]
   have hinv (h : G) (hh : h ∈ stabilizer G (0 : ZMod n)) (z : ZMod n) :

@@ -67,16 +67,15 @@ theorem add_mem_of_dvd_card_filter_nsmul_eq {p : ℕ} {X : Finset (ZMod n)}
   have hp : 0 < p := Nat.pos_of_dvd_of_pos hdvd hpos
   rcases eq_zero_or_neZero n with rfl | _
   · rwa [(smul_eq_zero_iff_right hp.ne').mp hq, add_zero]
-  have hsub : ({t ∈ X | p • t = p • z} : Finset _) ⊆
-      ({x | p • x = 0} : Finset (ZMod n)).map (addLeftEmbedding z) := fun t ht ↦
-    mem_map.2 ⟨t - z, mem_filter.2 ⟨mem_univ _, by rw [smul_sub, (mem_filter.1 ht).2, sub_self]⟩,
-      add_sub_cancel z t⟩
-  have hcard : #(({x | p • x = 0} : Finset (ZMod n)).map (addLeftEmbedding z)) ≤
-      #{t ∈ X | p • t = p • z} := by
-    rw [card_map]
+  have hsub : {t ∈ X | p • t = p • z} ⊆ ({t | p • t = p • z} : Finset (ZMod n)) :=
+    filter_subset_filter _ (subset_univ X)
+  have hfiber : #{t : ZMod n | p • t = p • z} = #{t : ZMod n | p • t = 0} :=
+    AddMonoidHom.card_fiber_eq_of_mem_range (nsmulAddMonoidHom p) ⟨z, rfl⟩ ⟨0, by simp⟩
+  have hcard : #{t : ZMod n | p • t = p • z} ≤ #{t ∈ X | p • t = p • z} := by
+    rw [hfiber]
     exact (IsAddCyclic.card_nsmul_eq_zero_le hp).trans (Nat.le_of_dvd hpos hdvd)
-  have hmem : z + q ∈ ({x | p • x = 0} : Finset (ZMod n)).map (addLeftEmbedding z) :=
-    mem_map.2 ⟨q, mem_filter.2 ⟨mem_univ _, hq⟩, rfl⟩
+  have hmem : z + q ∈ ({t | p • t = p • z} : Finset (ZMod n)) :=
+    mem_filter.2 ⟨mem_univ _, by rw [smul_add, hq, add_zero]⟩
   exact (mem_filter.1 (eq_of_subset_of_card_le hsub hcard ▸ hmem)).1
 
 /-- If a subtraction-closed subset `W` of the kernel of multiplication by a prime `p`
