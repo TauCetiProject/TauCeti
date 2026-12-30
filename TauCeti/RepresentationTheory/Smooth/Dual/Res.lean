@@ -47,13 +47,16 @@ variable {A : Type u} {G : Type v} {H : Type v'} [CommRing A] [Group G] [Topolog
 smooth dual. The isomorphism does not change the underlying linear forms. -/
 noncomputable def smoothDualResIso (V : SmoothRep.{max u w} A G) :
     smoothDualObj ((resFunctor A φ).obj V) ≅ (resFunctor A φ).obj (smoothDualObj V) :=
+  -- By `resFunctor_obj_obj`, restriction keeps the module and composes the action with `φ`.
   have h : ((resFunctor A φ).obj V).obj.ρ.dual = V.obj.ρ.dual.comp (φ : H →* G) :=
     dual_comp V.obj.ρ (φ : H →* G)
-  mkIso (LinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ by
+  let e : (smoothDualObj ((resFunctor A φ).obj V)).obj.V ≃ₗ[A] (smoothDualObj V).obj.V :=
+    LinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ by
       rw [h]
-      exact mem_smoothVectors_comp_iff_of_isQuotientMap (ρ := V.obj.ρ.dual) (φ := (φ : H →* G)) hφ)
-    fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <|
-      LinearMap.congr_fun (DFunLike.congr_fun h x) l.val
+      exact mem_smoothVectors_comp_iff_of_isQuotientMap (ρ := V.obj.ρ.dual) (φ := (φ : H →* G)) hφ
+  mkIso e fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <|
+    (LinearMap.congr_fun (DFunLike.congr_fun h x) l.val).trans <| congrArg Subtype.val
+      (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ (smoothDualObj V) x) (e l)).symm
 
 /-- The isomorphism `smoothDualResIso` does not change the underlying linear form. -/
 theorem smoothDualResIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
@@ -77,9 +80,7 @@ theorem smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom {V W : SmoothRep.{
   hom_ext_apply fun l ↦ Subtype.ext <| LinearMap.ext fun v ↦ by
     let f' := (resFunctor A φ).map f
     let l' := (smoothDualResIso.{w} hφ W).hom.hom.hom l
-    rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-      ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-      resFunctor_map_hom φ (smoothDualObjMap f)]
+    rw [comp_hom_hom_apply, comp_hom_hom_apply, resFunctor_map_hom φ (smoothDualObjMap f)]
     -- Restriction does not change linear maps, so both sides are the linear form `l ∘ f`.
     calc
       _ = ((smoothDualObjMap.{w} f').hom.hom l).val v :=

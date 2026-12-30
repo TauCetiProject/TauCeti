@@ -112,12 +112,9 @@ noncomputable abbrev normalizedParabolicIndGLCompSmoothDualIso :
     normalizedParabolicIndGL.{u, v, v', max u w} A b r ⋙ smoothDualFunctor.{max v v' w} A (GL m F) ≅
       smoothDualFunctor.{max v v' w} A (leviSubgroup b F) ⋙
         (normalizedParabolicIndGL.{u, v, v', max u w} A b r).op :=
-  normalizedParabolicIndCompSmoothDualIso.{w, u, max v v', max v v'} hU₀ hA
-    isClosed_blockTriangularGroup
-    (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj_eq_one)
-    modulus_conj_leviSubgroup_eq_one (unitriangularSubgroup_le_blockTriangularGroup _)
-    isOpenQuotientMap_continuousLeviProjection
-    (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm) _ _ _ hr
+  compSmoothDualFunctorIso.{max v v' w} (smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr)
+    (smoothDualObjMap_normalizedParabolicInd_comp_smoothDualNormalizedParabolicIndIso_hom.{w, u,
+      max v v', max v v'} hU₀ hA _ _ _ _ _ _ _ _ _ hr)
 
 include hr in
 /-- Over every commutative ring with a chosen square root `r` of `q`, a unit, normalized parabolic

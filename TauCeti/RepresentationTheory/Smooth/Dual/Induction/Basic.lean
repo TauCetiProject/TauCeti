@@ -97,8 +97,7 @@ theorem smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom
         ((twist (relativeModulus A hU₀ hA hH) (isSmoothCharacter_relativeModulus hU₀ hA hH)).map
           (smoothDualObjMap.{max v w} t)) := by
   refine hom_ext_apply fun l ↦ indFunctor_obj_ext.{u, v, max u w} fun g ↦ ?_
-  rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-    ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply]
+  rw [comp_hom_hom_apply, comp_hom_hom_apply]
   -- Both functors on the right act on values by the transpose of `t`.
   rw [indFunctor_map_hom_hom_apply_val_val.{u, v, max u w}, twist_map_hom_hom_apply,
     smoothDualCIndIso_hom_hom_hom_apply, smoothDualCIndIso_hom_hom_hom_apply]
@@ -164,8 +163,7 @@ theorem smoothDualIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
       smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH
         ((smoothDualObjMap.{max v w}
           (cIndFunctorIsoIndFunctor.{max u w, u, v}.hom.app V)).hom.hom l) := by
-  rw [smoothDualIndIso_hom, ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp,
-    IntertwiningMap.comp_apply, smoothDualCIndIso_hom_hom_hom_apply]
+  rw [smoothDualIndIso_hom, comp_hom_hom_apply, smoothDualCIndIso_hom_hom_hom_apply]
 
 /-- The inverse of `smoothDualIndIso` is the inverse of
 `Representation.smoothDualCompactInductionEquiv`, followed by the transpose of `Ind V ≅ c-Ind V`. -/
@@ -175,8 +173,7 @@ theorem smoothDualIndIso_inv_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (smoothDualIndIso.{w} hU₀ hA hH V).inv.hom.hom φ =
       (smoothDualObjMap.{max v w} (cIndFunctorIsoIndFunctor.{max u w, u, v}.inv.app V)).hom.hom
         ((smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).symm φ) := by
-  rw [smoothDualIndIso_inv, ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp,
-    IntertwiningMap.comp_apply, smoothDualCIndIso_inv_hom_hom_apply]
+  rw [smoothDualIndIso_inv, comp_hom_hom_apply, smoothDualCIndIso_inv_hom_hom_apply]
 
 /-- **The function attached to a linear form.** Let `K` be a compact open subgroup of invertible
 pro-order that fixes the smooth linear form `l` on `Ind_H^G V`. The value at `g` of the function

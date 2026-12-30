@@ -69,10 +69,9 @@ theorem smoothDualObjMap_twist_comp_smoothDualTwistIso_hom {V W : SmoothRep.{max
       (smoothDualTwistIso.{w} hχ W).hom ≫ (twist χ⁻¹ hχ.inv).map (smoothDualObjMap f) :=
   hom_ext_apply fun l ↦ Subtype.ext <| LinearMap.ext fun v ↦ by
     -- A twist does not change linear maps, so both sides are the linear form `l ∘ f`.
-    rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-      ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-      smoothDualTwistIso_hom_hom_hom_apply_val.{w}, smoothDualObjMap_hom_hom_apply_val_apply.{w},
-      twist_map_hom_hom_apply, twist_map_hom_hom_apply,
-      smoothDualObjMap_hom_hom_apply_val_apply.{w}, smoothDualTwistIso_hom_hom_hom_apply_val.{w}]
+    rw [comp_hom_hom_apply, comp_hom_hom_apply, smoothDualTwistIso_hom_hom_hom_apply_val.{w},
+      smoothDualObjMap_hom_hom_apply_val_apply.{w}, twist_map_hom_hom_apply,
+      twist_map_hom_hom_apply, smoothDualObjMap_hom_hom_apply_val_apply.{w},
+      smoothDualTwistIso_hom_hom_hom_apply_val.{w}]
 
 end TauCeti.SmoothRep

@@ -142,13 +142,14 @@ theorem _root_.Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar {R : Type*} 
       rw [sq, ← map_mul, ← map_mul, ht, map_one, map_one]
     have hd' : f (GeneralLinearGroup.diagonal t)⁻¹ = 1 := by
       rwa [← map_inv, inv_eq_of_mul_eq_one_left ht]
+    have ht' : (t i : R) * c * ((t j)⁻¹ : Rˣ) = -c := by simp [t, hij.symm]
     have hc := congrArg f (diagGL_mul_transvectionUnit_mul_inv hij t c)
-    rw [map_mul, map_mul, hd, hd', one_mul, mul_one] at hc
-    have h' : f (transvectionUnit hij c) * f (transvectionUnit hij c) = 1 := by
-      nth_rw 2 [hc]
-      rw [← map_mul, ← transvectionUnit_add]
-      simp [t, hij.symm]
-    exact (pow_eq_one_iff_left two_ne_zero).1 ((sq _).trans h')
+    rw [map_mul, map_mul, hd, hd', one_mul, mul_one, ht'] at hc
+    refine (pow_eq_one_iff_left two_ne_zero).1 ?_
+    calc f (transvectionUnit hij c) ^ 2
+      _ = f (transvectionUnit hij c) * f (transvectionUnit hij (-c)) := by rw [sq, ← hc]
+      _ = 1 := by
+        rw [← map_mul, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, map_one]
   -- Hence `f` is trivial on the matrices of determinant one, which the transvections generate.
   have hle : elementarySubgroup ι R ≤ f.ker :=
     elementarySubgroup_le_iff.2 fun _ _ hij c ↦ MonoidHom.mem_ker.2 (hx hij c)
