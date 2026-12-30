@@ -28,10 +28,10 @@ presented representations if `G` has a compact open subgroup.
 A compact induction `c-Ind_U^G τ` need not be projective, so the module-theoretic proofs do not
 apply verbatim. They go through because a map out of `c-Ind_U^G τ` lifts along a surjection
 after shrinking the inducing subgroup. For open subgroups `U' ≤ U` with `U` compact and a
-surjection `π` from a representation `τ'` of `U'` on a finitely generated module onto the
-restriction of `τ`, such that `ker π` is finitely generated (as it is over a Noetherian ring),
-the intertwiner `c-Ind_{U'}^G τ' → c-Ind_U^G τ` sending the identity-coset vector `[1, w]` to
-`[1, π w]` has a kernel of finite type
+surjection `π` from a smooth representation `τ'` of `U'` onto the restriction of `τ`, such that `τ'`
+and `ker π` are finitely generated over `A[U']` (as they are if `τ'` is finitely generated over a
+Noetherian ring `A`), the intertwiner `c-Ind_{U'}^G τ' → c-Ind_U^G τ` sending the identity-coset
+vector `[1, w]` to `[1, π w]` has a kernel of finite type
 (`Representation.IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit`). The kernel
 statement then follows Schanuel's argument, as in `Module.FinitePresentation.fg_ker`, using the
 description of finitely presented representations as quotients of one compact induction of finite
@@ -138,8 +138,10 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
     LinearMap.range_eq_top.1 ((Fintype.range_linearCombination A w).trans hw)
   have : (U' : Subgroup G).IsFiniteRelIndex U :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
+  have : Module.Finite A[(U' : Subgroup G)] (trivial A (U' : Subgroup G) (Fin n → A)).asModule :=
+    .of_restrictScalars_finite A _ _
   obtain ⟨F, hF, hFs, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective hπ
-    (IsNoetherian.noetherian _) U'.isOpen
+    (.of_restrictScalars_finite A _ _) U'.isOpen
   let μ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
       (σ.comp (U' : Subgroup G).subtype) :=
     (Fintype.linearCombination A m).intertwiningMap_of_isIntertwiningMap _ _

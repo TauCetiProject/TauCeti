@@ -65,13 +65,13 @@ variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {Q : Subgroup G}
 
 /-- **Restricting a compact induction to an open subgroup of finite index.** The restriction to an
-open subgroup `Q` of finite index of the compact induction `c-Ind_U^G W` of a smooth representation
-of finite length of a compact open subgroup `U` is finitely presented: it is the direct sum, over
+open subgroup `Q` of finite index of the compact induction `c-Ind_U^G W` of a representation of
+finite length of a compact open subgroup `U` is finitely presented: it is the direct sum, over
 the finitely many double cosets `Q s U`, of the compact inductions to `Q` from the compact open
 subgroups `Q ∩ s U s⁻¹`. -/
 theorem isFinitelyPresented_compactInduction_comp_subtype (hQ : IsOpen (Q : Set G))
     [Q.FiniteIndex] {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {W : Type u}
-    [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W) [IsSmooth σ]
+    [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W)
     (hW : IsFiniteLength A W) :
     IsFinitelyPresented (σ.compactInduction.toRepresentation.comp Q.subtype) := by
   -- The Mackey subgroup `Q ∩ s U s⁻¹`, as a compact open subgroup of `Q`.

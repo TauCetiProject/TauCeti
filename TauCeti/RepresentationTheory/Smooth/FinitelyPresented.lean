@@ -43,8 +43,8 @@ torsion and so is every compact induction of a torsion module
 
 ## Main results
 
-* `Representation.isFinitelyPresented_compactInduction`: compact induction of a smooth
-  finite-length representation of a compact open subgroup is finitely presented.
+* `Representation.isFinitelyPresented_compactInduction`: compact induction of a finite-length
+  representation of a compact open subgroup is finitely presented.
 * `Representation.isFinitelyPresented_of_subsingleton`: if `G` has a compact open subgroup, the
   zero representation is finitely presented.
 * `Representation.IsFinitelyPresented.of_equiv`, `Representation.Equiv.isFinitelyPresented_iff`:
@@ -100,16 +100,35 @@ is not finite presentation over the group algebra `A[G]`. -/
         Function.Exact f g ∧ Function.Surjective g
 
 /-- **Compact inductions of finite length are finitely presented.** Compact induction from a
-compact open subgroup of a smooth representation on an `A`-module of finite length is finitely
-presented, with the zero map as relations. -/
+compact open subgroup of a representation on an `A`-module of finite length is finitely presented,
+with the zero map as relations. The representation need not be smooth, as compact induction only
+depends on its smooth vectors. -/
 theorem isFinitelyPresented_compactInduction {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
     {W : Type u} [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W)
-    [IsSmooth σ] (hW : IsFiniteLength A W) :
+    (hW : IsFiniteLength A W) :
     IsFinitelyPresented σ.compactInduction.toRepresentation := by
-  refine ⟨U, U, TauCeti.SmoothRep.of σ, TauCeti.SmoothRep.of σ, hU, hU, hW, hW, 0,
-    IntertwiningMap.id _, fun y ↦ ?_, Function.surjective_id⟩
-  simp only [IntertwiningMap.id_apply, IntertwiningMap.coe_zero, Set.range_zero,
-    Set.mem_singleton_iff]
+  let W' := TauCeti.SmoothRep.of σ.smoothVectors.toRepresentation
+  have hW' : IsFiniteLength A W'.obj.V :=
+    hW.of_injective (f := σ.smoothVectors.toSubmodule.subtype) Subtype.val_injective
+  let F := compactInductionMap (G := G) σ.smoothVectors.subtype
+  have hinj : Function.Injective F := fun f g h ↦
+    Subtype.ext <| Subtype.ext <| funext fun x ↦ σ.smoothVectors.subtype_injective <| by
+      rw [← compactInductionMap_apply_apply, ← compactInductionMap_apply_apply]
+      exact congrArg (fun v ↦ v.val.val x) h
+  -- A compactly induced vector is a sum of translates of identity-coset vectors of smooth vectors,
+  -- which lie in the range of `F`.
+  have hunit {w : W} (hw : IsOpen (σ.stabilizer w : Set (U : Subgroup G))) :
+      compactInductionOfSmooth U.isOpen hw ∈ F.range := by
+    obtain ⟨w, rfl⟩ : ∃ w', σ.smoothVectors.subtype w' = w :=
+      ⟨⟨w, mem_smoothVectors_iff.2 hw⟩, by rw [Subrepresentation.coe_subtype]⟩
+    exact ⟨_, compactInductionMap_compactInductionOfSmooth U.isOpen _
+      (IsSmooth.isOpen_stabilizer w) hw⟩
+  have hsurj : Function.Surjective F := fun v ↦ by
+    rw [compactInduction_eq_sum_translate_compactInductionOfSmooth U.isOpen v]
+    exact F.range.toSubmodule.sum_mem fun q _ ↦ F.range.apply_mem_toSubmodule q.out (hunit _)
+  refine ⟨U, U, W', W', hU, hU, hW', hW', 0, F, fun y ↦ ?_, hsurj⟩
+  simp only [IntertwiningMap.coe_zero, Set.range_zero, Set.mem_singleton_iff]
+  exact map_eq_zero_iff _ hinj
 
 /-- If `G` has a compact open subgroup, the zero representation is finitely presented, as the
 compact induction of the zero module. -/
@@ -221,9 +240,10 @@ theorem IsFinitelyPresented.exists_forall_le_surjective (h : IsFinitelyPresented
   have : IsSmooth τ := IsSmooth.comp (continuous_inclusion hle)
   have : (U' : Subgroup G).IsFiniteRelIndex U :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
+  have : Module.Finite A[(U' : Subgroup G)] τ.asModule := .of_restrictScalars_finite A _ _
   obtain ⟨F, -, hF, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective
     (τ := W.obj.ρ) (π := IntertwiningMap.id τ) Function.surjective_id
-    (IsNoetherian.noetherian _) U'.isOpen
+    (.of_restrictScalars_finite A _ _) U'.isOpen
   exact ⟨TauCeti.SmoothRep.of τ, hW, p.comp F, hp.comp hF,
     IntertwiningMap.finite_asModule_ker_comp (V := τ.compactInduction.toSubmodule)
       (W := W.obj.ρ.compactInduction.toSubmodule) hF hFk hpk⟩
