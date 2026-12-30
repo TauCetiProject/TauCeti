@@ -172,8 +172,8 @@ theorem isCodedFun_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0k
     M.IsCodedFun dom f := by
   rw [isCodedFun_def]
   let φ' : BareFormula L2 (n + 3) (s + 1) :=
-    (φ.substBoundN (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc.castSucc))
-      (&(Fin.last (n + 1)).castSucc)) (&(Fin.last (n + 2))))).liftS
+    (φ.substBoundN (FirstOrder.Language.Term.liftSubst (FirstOrder.Language.Term.liftSubst
+      (fun i : Fin n => (&(i.castSucc) : L2.Term (Empty ⊕ Fin (n + 1))))))).liftS
   let ψ : BareFormula L2 (n + 1) (s + 1) :=
     L2.exLtN (&(Fin.last n) + 1)
       (L2.exLtN (&(Fin.last n).castSucc + 1)
@@ -188,7 +188,8 @@ theorem isCodedFun_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0k
     rw [SetLike.mem_coe, hG p, Set.mem_image]
     simp only [ψ, φ', BareFormula.Realize, L2.realize_exLtN, BoundedFormula.realize_inf,
       BoundedFormula.realize_equal, L2.realize_pairTerm, BoundedFormula.realize_bdMem,
-      BoundedFormula.realize_liftS, BoundedFormula.realize_substBoundN_snoc_snoc,
+      BoundedFormula.realize_liftS, BoundedFormula.realize_substBoundN,
+      FirstOrder.Language.Term.realize_liftSubst,
       L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
       Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, SetLike.mem_coe]
     constructor
@@ -213,16 +214,12 @@ theorem IsCodedFun.restrict (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
   exact hf.pair_mem_graph_iff hB hI (hsub hx)
 
-private def graph2Sub (n : ℕ) : Fin (n + 3) → L2.Term (Empty ⊕ Fin (n + 4)) :=
-  Fin.snoc (Fin.snoc (Fin.snoc
-    (fun i : Fin n => &(i.castSucc.castSucc.castSucc.castSucc))
-    (&(Fin.last (n + 1)).castSucc.castSucc))
-    (&(Fin.last (n + 2)).castSucc))
-    (&(Fin.last (n + 3)))
-
 private def graph2Formula {n s : ℕ} (φ : BareFormula L2 (n + 3) s) :
     BareFormula L2 (n + 1) (s + 2) :=
-  let φ' : BareFormula L2 (n + 4) (s + 2) := ((φ.substBoundN (graph2Sub n)).liftS).liftS
+  let φ' : BareFormula L2 (n + 4) (s + 2) :=
+    ((φ.substBoundN (FirstOrder.Language.Term.liftSubst (FirstOrder.Language.Term.liftSubst
+      (FirstOrder.Language.Term.liftSubst
+        (fun i : Fin n => (&(i.castSucc) : L2.Term (Empty ⊕ Fin (n + 1)))))))).liftS).liftS
   L2.exLtN (&(Fin.last n) + 1)
     (L2.exLtN (&(Fin.last n).castSucc + 1)
       (L2.exLtN (&(Fin.last n).castSucc.castSucc + 1)
@@ -251,22 +248,14 @@ theorem isCodedFun2_of_sigma00_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
     (M.satisfies_caInstance (graph2Formula φ)).mp
       (models_sigma0kCA_iff.mp hCA n (s + 2) (graph2Formula φ) hψ)
       ρ (Fin.snoc (Fin.snoc σ dom₁) dom₂)
-  have hsub : ∀ p x y z : N,
-      (fun i : Fin (n + 3) => (graph2Sub n i).realize (Sum.elim Empty.elim
-        (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ p) x) y) z))) =
-      Fin.snoc (Fin.snoc (Fin.snoc ρ x) y) z := by
-    intro p x y z
-    rw [← Function.comp_def (g := graph2Sub n), graph2Sub, Fin.comp_snoc, Fin.comp_snoc,
-      Fin.comp_snoc]
-    simp only [Function.comp_def, FirstOrder.Language.Term.realize_var, Sum.elim_inr,
-      Fin.snoc_castSucc, Fin.snoc_last]
   have heq : (G : Set N) =
       Set.image2 (fun x y => L2.pair (L2.pair x y) (f x y)) (dom₁ : Set N) (dom₂ : Set N) :=
     Set.ext fun p => by
       rw [SetLike.mem_coe, hG p, Set.mem_image2]
       simp only [graph2Formula, BareFormula.Realize, L2.realize_exLtN, BoundedFormula.realize_inf,
         BoundedFormula.realize_equal, L2.realize_pairTerm, BoundedFormula.realize_bdMem,
-        BoundedFormula.realize_liftS, BoundedFormula.realize_substBoundN, hsub,
+        BoundedFormula.realize_liftS, BoundedFormula.realize_substBoundN,
+        FirstOrder.Language.Term.realize_liftSubst,
         L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
         Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, SetLike.mem_coe]
       constructor
@@ -513,15 +502,13 @@ theorem exists_minimization (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (htot : ∀ n ∈ P, ∃ m : N, f m n = c) :
     ∃ g : N → N, M.IsCodedFun P g ∧
       ∀ n ∈ P, f (g n) n = c ∧ ∀ i : N, L2.lt i (g n) → f i n ≠ c := by
-  classical
   have hmin : ∀ n ∈ P, ∃ m : N, f m n = c ∧ ∀ i : N, L2.lt i m → f i n ≠ c := by
     intro n hn
     let ψ : BareFormula L2 3 1 := .bdMem (L2.pairTerm (L2.pairTerm (&2) (&1)) (&0)) 0
     exact exists_least_of_models_sigma0kInd_zero hB hI ψ (by simp [ψ]) ![c, n] ![hf.graph]
       (fun m => by simpa [ψ, eq_comm] using hf.pair_mem_graph_iff hB hI (hU m) hn) (htot n hn)
-  let g : N → N := fun n => if hn : n ∈ P then (hmin n hn).choose else L2.zero
-  have hg_spec : ∀ n ∈ P, f (g n) n = c ∧ ∀ i : N, L2.lt i (g n) → f i n ≠ c :=
-    fun n hn => by simpa [g, dite_eq_left hn] using (hmin n hn).choose_spec
+  let : Nonempty N := M.nonempty_carrier
+  choose! g hg_spec using hmin
   let φ : BareFormula L2 3 1 :=
     .bdMem (L2.pairTerm (L2.pairTerm (&(Fin.last 2)) (&(Fin.last 1).castSucc))
         (&(Fin.last 0).castSucc.castSucc)) 0 ⊓

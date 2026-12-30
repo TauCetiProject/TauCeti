@@ -300,16 +300,21 @@ theorem RepresentsFiniteSet.bounded_lt {N : Type w} [L2.Structure N] {c : N} {X 
   obtain ⟨k, m, n, -, hmem⟩ := h
   exact ⟨k, fun i hi => ((hmem i).mp hi).1⟩
 
+/-- Membership in a set represented by a `β`-code `c` agrees with `BetaCodeMem c` in any model
+of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem RepresentsFiniteSet.mem_iff_betaCodeMem {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {c : N} {X : Set N} (h : RepresentsFiniteSet c X) {i : N} :
+    i ∈ X ↔ BetaCodeMem c i := by
+  obtain ⟨k, m, n, rfl, hmem⟩ := h
+  exact (hmem i).trans (betaCodeMem_pair_iff hB hI).symm
+
 /-- A `β`-code represents at most one set in any model of `basicAxioms` and `Σ⁰₀` induction. -/
 theorem RepresentsFiniteSet.eq_of_representsFiniteSet {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {c : N} {X Y : Set N} (hX : RepresentsFiniteSet c X) (hY : RepresentsFiniteSet c Y) :
-    X = Y := by
-  obtain ⟨k₁, m₁, n₁, hc₁, hmem₁⟩ := hX
-  obtain ⟨k₂, m₂, n₂, hc₂, hmem₂⟩ := hY
-  obtain ⟨rfl, hp⟩ := (pair_inj hB hI).mp (hc₁.symm.trans hc₂)
-  obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hp
-  exact Set.ext fun i => (hmem₁ i).trans (hmem₂ i).symm
+    X = Y :=
+  Set.ext fun _ => (hX.mem_iff_betaCodeMem hB hI).trans (hY.mem_iff_betaCodeMem hB hI).symm
 
 /-- The initial segment `{i | i < k}` is represented by `(k, (m, 0))` for any `m` in any model
 of `basicAxioms`. -/

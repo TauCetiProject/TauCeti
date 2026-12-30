@@ -517,7 +517,6 @@ theorem exists_primrec (hM : M ⊨ RCA0) (U D P : CodedSet M) (hU : ∀ x : N, x
     ∃ h : N → N → N, M.IsCodedFun2 U P h ∧
       ∀ n ∈ P, h L2.zero n = f n ∧
         ∀ m : N, h (L2.add m L2.one) n = g (L2.pair (h m n) m) n := by
-  classical
   have hB := (models_RCA0_iff.mp hM).1
   have hI := (models_RCA0_iff.mp hM).2.1
   have hI0 := models_sigma0kInd_zero_of_models_RCA0 hM
@@ -529,12 +528,8 @@ theorem exists_primrec (hM : M ⊨ RCA0) (U D P : CodedSet M) (hU : ∀ x : N, x
     obtain ⟨c, hc⟩ := primRecTrace_exists hB hI hCA0 hf hg hD hn m
     obtain ⟨y, hy⟩ := primRecTrace_val_of_trace hB hI0 hc
     exact ⟨y, c, hc, hy⟩
-  let h : N → N → N := fun m n =>
-    if hn : n ∈ P then (hex m n hn).choose else L2.zero
-  have hh_spec : ∀ m : N, ∀ n ∈ P,
-      ∃ c : N, PrimRecTrace hf.graph hg.graph n m c ∧ L2.BetaCodeMem c (L2.pair m (h m n)) := by
-    intro m n hn
-    simpa [h, dite_eq_left hn] using (hex m n hn).choose_spec
+  let : Nonempty N := M.nonempty_carrier
+  choose! h hh_spec using hex
   have hiff_trace : ∀ m n y : N, n ∈ P →
       (y = h m n ↔
         ∃ c : N, PrimRecTrace hf.graph hg.graph n m c ∧ L2.BetaCodeMem c (L2.pair m y)) := by
