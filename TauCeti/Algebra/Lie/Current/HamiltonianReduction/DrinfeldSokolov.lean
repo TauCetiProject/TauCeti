@@ -424,7 +424,7 @@ def drinfeldSokolovOperPoisson : PoissonBracket K (LaurentCoordinateAlgebra ν K
 theorem isPoissonHom_drinfeldSokolovEquiv :
     PoissonBracket.IsPoissonHom (drinfeldSokolovPoisson b c hκ hκs f)
       (drinfeldSokolovOperPoisson c hκ hκs hκb t p)
-      (drinfeldSokolovEquiv c hκ hκs hκb t p).toAlgEquiv :=
+      (drinfeldSokolovEquiv c hκ hκs hκb t p).toAlgEquiv.toAlgHom :=
   PoissonBracket.isPoissonHom_congr _ _
 
 /-- **The bracket of restrictions of invariant functions** is the restriction of their affine
