@@ -44,7 +44,10 @@ is, modulo two, the entry at `(x, z)` of the square of the matrix.
 
 The a priori bound holds for the Hamiltonians that are `a ‖x‖² + b(t)` outside a ball, with `a` not
 an integer multiple of `π`, and the almost complex structures of contact type there
-(`TauCeti.SymplecticForm.floerMatrix_closedBall_mul_self_eq_zero`).
+(`TauCeti.SymplecticForm.floerMatrix_closedBall_mul_self_eq_zero`). Since all orbits and
+trajectories then lie in the ball, the Floer matrix of every set containing the ball squares to
+zero, for instance the matrix counting all trajectories between all orbits
+(`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero_of_closedBall_subset`).
 
 ## References
 
@@ -254,5 +257,59 @@ theorem floerMatrix_closedBall_mul_self_eq_zero {R R' a : ℝ} {b : ℝ → ℝ}
     (hball y₁) z
   rw [real_inner_eq_re_inner ℂ]
   exact hJx t x hx v
+
+/-- **The mod-two Floer differential on all orbits squares to zero.** Let `H` and `J` be smooth and
+one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫`, with a globally Lipschitz suspended
+Hamiltonian vector field and with nondegenerate one-periodic orbits. Suppose that, for `‖x‖ > R`,
+one has `H_t(x) = a ‖x‖² + b(t)`, where `a` is not an integer multiple of `π`, and `J_t` is of
+contact type, `Re ⟪x, J_t(x) v⟫ = -ω(x, v)`. Suppose that the linearized operator on `W^{1,2}` of
+every nonstationary connecting trajectory in `F` is onto. Then the Floer matrix of every set `K`
+containing the closed ball of radius `R` squares to zero. For `K = F` it counts all connecting
+trajectories between all one-periodic orbits. -/
+theorem floerMatrix_mul_self_eq_zero_of_closedBall_subset {R a : ℝ} {b : ℝ → ℝ} (hR : 0 ≤ R)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    (hHR : ∀ t x, R < ‖x‖ → H t x = a * ‖x‖ ^ 2 + b t) (hK : closedBall 0 R ⊆ K)
+    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ t x, ω.Compatible (J t x))
+    (hJx : ∀ t x, R < ‖x‖ → ∀ v, (inner ℂ x (J t x v)).re = -ω x v)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1) (hJper : Periodic J 1)
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J univ y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
+    [Fintype (ω.periodicOrbitsIn H K)] :
+    ω.floerMatrix J K hH₂ * ω.floerMatrix J K hH₂ = 0 := by
+  classical
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  have hg := ω.apply_ofComplexModule_eq_inner hω
+  have hJx' (t : ℝ) (x : F) (hx : R < ‖x‖) (v : F) : inner ℝ x (J t x v) = -ω x v :=
+    (real_inner_eq_re_inner ℂ _ _).trans (hJx t x hx v)
+  have hJt (t : ℝ) (x : F) (_ : R < ‖x‖) (v : F) : 0 ≤ ω v (J t x v) :=
+    (hJc t x).symplecticForm_apply_apply_self_nonneg v
+  -- The orbits and the matrix of `K` are those of the ball, and so are those of the ball of radius
+  -- `R + 1`, whose matrix squares to zero.
+  have hR₁ : closedBall (0 : F) R ⊆ closedBall 0 (R + 1) :=
+    closedBall_subset_closedBall (lt_add_one R).le
+  let e := periodicOrbitsInClosedBallEquiv hg hR ha hHR hK
+  let e' := periodicOrbitsInClosedBallEquiv hg hR ha hHR hR₁
+  let : Fintype (ω.periodicOrbitsIn H (closedBall 0 (R + 1))) := .ofEquiv _ (e.symm.trans e')
+  have h0 : ω.floerMatrix J (closedBall 0 (R + 1)) hH₂ *
+      ω.floerMatrix J (closedBall 0 (R + 1)) hH₂ = 0 :=
+    floerMatrix_closedBall_mul_self_eq_zero hR (lt_add_one R) hω hH hHper hJ hJper hJc hL ha hHR
+      hJx hnd fun y₀ y₁ v hv ↦ hreg y₀ y₁ v (hv.mono (subset_univ _))
+  have hM : ω.floerMatrix J K hH₂ = (ω.floerMatrix J (closedBall 0 (R + 1)) hH₂).submatrix
+      (e.symm.trans e') (e.symm.trans e') := by
+    have hJt' (t : ℝ) : ContDiff ℝ (⊤ : ℕ∞) fun x ↦ (J t x).toLinearMap.toContinuousLinearMap :=
+      hJ.comp (contDiff_prodMk_right t)
+    have h := (floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv hg hR ha hHR hK hJt' hJx' hJt
+      (hH₂ := hH₂)).trans (floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv hg hR ha hHR hR₁
+        hJt' hJx' hJt).symm
+    ext x y
+    simpa [e] using congrFun₂ h (e.symm x) (e.symm y)
+  rw [hM, Matrix.submatrix_mul_equiv, h0, Matrix.submatrix_zero, Pi.zero_apply, Pi.zero_apply]
 
 end TauCeti.SymplecticForm
