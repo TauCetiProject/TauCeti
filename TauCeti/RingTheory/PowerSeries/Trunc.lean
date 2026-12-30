@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.MvPowerSeries.Inverse
+import Mathlib.Algebra.Ring.Identities
 
 /-!
 # Truncations and finite expansions of power series
@@ -79,6 +80,8 @@ This file collects facts used to compare power series to a finite order `m`:
   the truncation below `n` evaluates like any polynomial with the same coefficients below `n`.
 * `PowerSeries.coeff_eval_trunc`: low coefficients of `Q.eval (trunc N f)` agree with those of
   `Polynomial.aeval f Q`.
+* `PowerSeries.coeff_add_X_pow_mul_pow_mul`: for `n ≠ 0`, the coefficient of degree `n` of
+  `(x + X ^ n * u) ^ m * h` is that of `x ^ m * h` plus `m x(0) ^ (m - 1) u(0) h(0)`.
 * `PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`: the coefficient of degree `n ≠ 0` of `f ^ m`
   through the truncation of `f` below `n`.
 * `PowerSeries.coeff_eq_of_eq_trunc_add_X_pow_mul`: coefficient formula for a truncation-plus-tail
@@ -489,6 +492,32 @@ theorem X_mul_derivative_trunc (n : ℕ) (φ : R⟦X⟧) :
       coeff_succ_X_mul, coeff_derivative]
     split_ifs <;> simp
 
+/-- For `n ≠ 0`, perturbing `x` by `X ^ n * u` changes the coefficient of degree `n` of `x ^ m * h`
+by `m x(0) ^ (m - 1) u(0) h(0)`. -/
+theorem coeff_add_X_pow_mul_pow_mul (x u h : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n ((x + X ^ n * u) ^ m * h) = coeff n (x ^ m * h) +
+      m * constantCoeff x ^ (m - 1) * constantCoeff u * constantCoeff h := by
+  obtain ⟨k, hk⟩ := add_pow_expansion x (X ^ n * u) m
+  -- The remainder `k * (X ^ n * u) ^ 2` is divisible by `X ^ (2 * n)`.
+  have hexp : (x + X ^ n * u) ^ m * h = x ^ m * h +
+      X ^ n * ((m : R⟦X⟧) * x ^ (m - 1) * u * h) + X ^ (2 * n) * (k * u ^ 2 * h) := by
+    rw [hk]
+    ring
+  simp [hexp, coeff_X_pow_mul', show ¬2 * n ≤ n by omega]
+
+/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
+truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
+theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
+      m * constantCoeff f ^ (m - 1) * coeff n f := by
+  have ht₀ : constantCoeff ((trunc n f : Polynomial R) : R⟦X⟧) = constantCoeff f := by
+    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
+      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
+  have h := coeff_add_X_pow_mul_pow_mul ((trunc n f : Polynomial R) : R⟦X⟧)
+    (mk fun i ↦ coeff (i + n) f) 1 hn m
+  rw [add_comm (_ : R⟦X⟧) (X ^ n * _), ← eq_X_pow_mul_shift_add_trunc] at h
+  simpa [ht₀] using h
+
 end CommSemiring
 
 section CommRing
@@ -531,24 +560,6 @@ theorem coeff_eval_trunc (Q : Polynomial (Polynomial R)) (f : R⟦X⟧) {N i : �
   have h0 := X_pow_dvd_iff.mp hdvd i hi
   rw [map_sub, Polynomial.coeff_coe, sub_eq_zero] at h0
   exact h0.symm
-
-/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
-truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
-theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
-    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
-      m * constantCoeff f ^ (m - 1) * coeff n f := by
-  set t : R⟦X⟧ := ((trunc n f : Polynomial R) : R⟦X⟧)
-  set q : R⟦X⟧ := mk fun i ↦ coeff (i + n) f
-  have hft : f - t = X ^ n * q := sub_eq_of_eq_add (eq_X_pow_mul_shift_add_trunc n f)
-  have ht0 : constantCoeff t = constantCoeff f := by
-    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
-      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
-  -- `f ^ m - t ^ m = (∑ fⁱ t^(m - 1 - i)) (f - t)`, whose constant factor is `m f(0) ^ (m - 1)`.
-  rw [← sub_eq_iff_eq_add', ← map_sub, ← (Commute.all f t).geom_sum₂_mul, hft, mul_left_comm,
-    coeff_X_pow_mul']
-  simp only [le_refl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
-    map_sum, map_pow, ht0, geom_sum₂_self]
-  simp [q]
 
 end CommRing
 

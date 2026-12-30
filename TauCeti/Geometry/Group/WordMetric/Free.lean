@@ -38,6 +38,9 @@ For a finite free basis of `k` elements, counting reduced words gives the growth
   `Group.Generators.growthExponent_of_lift_injective`: growth function and growth exponent for a
   finite free basis.
 * `Module.Basis.wordLength_addGenerators`: word length for a `ℤ`-basis.
+* `Module.Basis.wordLength_addGenerators_repr_smul_add_wordLength_neg_add`: the part of an
+  element along one basis element lies on a geodesic from `0` to it.
+* `TauCeti.wordLength_ofSet_int_singleton_one`: word length on `ℤ` for the generator `1`.
 
 ## References
 
@@ -60,6 +63,13 @@ theorem Group.Generators.wordLength_lift_of_lift_injective {G ι : Type*} [Group
   · obtain ⟨l, hl, he⟩ := P.exists_isGeodesic (P.lift w)
     rw [← he, hl.eq, ← hP he]
     exact FreeGroup.norm_mk_le
+
+/-- The `n`-th power of an element of a free basis has word length `|n|`. -/
+theorem Group.Generators.wordLength_val_zpow_of_lift_injective {G ι : Type*} [Group G]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) (i : ι) (n : ℤ) :
+    P.wordLength (P.val i ^ n) = n.natAbs := by
+  classical
+  simpa using P.wordLength_lift_of_lift_injective hP (.of i ^ n)
 
 /-- For the free generators of a free group, the word length is the length of the reduced word. -/
 theorem FreeGroup.wordLength_ofFreeGroupHom_id {ι : Type*} [DecidableEq ι] (g : FreeGroup ι) :
@@ -217,6 +227,25 @@ theorem wordLength_addGenerators_smul_add_smul {i j : ι} (hij : i ≠ j) (m n :
   simp only [wordLength_addGenerators, map_add, map_smul, repr_self, Finsupp.smul_single_one]
   exact Finsupp.sum_single_add_single _ _ _ _ _ hij (by simp)
 
+/-- The absolute value of a coordinate for a `ℤ`-basis is at most the word length. -/
+theorem natAbs_repr_le_wordLength_addGenerators (x : M) (i : ι) :
+    (b.repr x i).natAbs ≤ b.addGenerators.wordLength x := by
+  rw [wordLength_addGenerators]
+  simpa using Finsupp.single_le_sum (b.repr x) (g := fun _ n ↦ n.natAbs) (fun _ _ ↦ Nat.zero_le _) i
+
+/-- For a `ℤ`-basis, the part of `x` along `b i` lies on a geodesic from `0` to `x`: the word length
+of `x` is the sum of the word lengths of this part and of the remainder. -/
+theorem wordLength_addGenerators_repr_smul_add_wordLength_neg_add (x : M) (i : ι) :
+    b.addGenerators.wordLength (b.repr x i • b i) +
+      b.addGenerators.wordLength (-(b.repr x i • b i) + x) = b.addGenerators.wordLength x := by
+  classical
+  have hr : b.repr (-(b.repr x i • b i) + x) = (b.repr x).erase i := by
+    rw [neg_add_eq_sub, map_sub, map_smul, repr_self, Finsupp.smul_single_one,
+      Finsupp.erase_eq_sub_single]
+  simp only [wordLength_addGenerators, hr, map_smul, repr_self, Finsupp.smul_single_one]
+  rw [Finsupp.sum_single_index (by simp)]
+  exact Finsupp.add_sum_erase' _ i (fun _ (n : ℤ) ↦ n.natAbs) fun _ ↦ Int.natAbs_zero
+
 /-- If the basis consists of `b i` alone, the word length is the absolute value of the
 coordinate. -/
 theorem wordLength_addGenerators_of_subsingleton [Subsingleton ι] (i : ι) (x : M) :
@@ -225,3 +254,11 @@ theorem wordLength_addGenerators_of_subsingleton [Subsingleton ι] (i : ι) (x :
   rw [wordLength_addGenerators, Finsupp.sum_unique (by simp), Subsingleton.elim default i]
 
 end Module.Basis
+
+/-- The word length on `ℤ` for the generator `1` is the absolute value. -/
+@[simp]
+theorem TauCeti.wordLength_ofSet_int_singleton_one (n : ℤ) :
+    (AddGroup.Generators.ofSet Int.addSubgroupClosure_one).wordLength n = n.natAbs := by
+  rw [← AddGroup.Generators.wordLength_eq_of_range_eq
+    (Module.Basis.singleton Unit ℤ).addGenerators _ (by simp)]
+  simpa using (Module.Basis.singleton Unit ℤ).wordLength_addGenerators_of_subsingleton () n

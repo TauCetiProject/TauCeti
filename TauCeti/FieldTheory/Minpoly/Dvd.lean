@@ -27,6 +27,11 @@ of any of its roots in a faithful `R`-algebra, which need not embed into an alge
 It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`. Over a GCD domain, an
 irreducible polynomial that need not be monic still divides every polynomial with the same root.
 
+Over an arbitrary domain `R` with fraction field `K`, a monic polynomial `f` with a root `x` in a
+faithful `R`-algebra without zero divisors divides every polynomial over `R` vanishing at `x`
+exactly when `f` is irreducible over `K`. Irreducibility over `R` is not enough: `X ^ 2 + 1` is
+irreducible over `ℤ[2i]`, but `2 + 2i X` vanishes at `i`.
+
 ## Main results
 
 * `minpoly.not_isUnit_aeval_of_dvd`: a factor `P` of positive degree of the minimal polynomial of
@@ -36,6 +41,8 @@ irreducible polynomial that need not be monic still divides every polynomial wit
 * `Polynomial.Monic.eq_minpoly_of_irreducible_of_aeval_eq_zero` identifies a monic irreducible
   polynomial over an integrally closed domain with the minimal polynomial of a root in a
   faithful algebra.
+* `Polynomial.Monic.irreducible_map_iff_forall_dvd`: a monic polynomial over a domain is irreducible
+  over the fraction field exactly when it divides every polynomial vanishing at a given root.
 * `Irreducible.dvd_of_aeval_eq_zero`: over a GCD domain, an irreducible polynomial
   divides every polynomial that shares a root with it in a faithful algebra.
 -/
@@ -86,6 +93,43 @@ theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [I
   refine minpoly.unique' R x hf hx fun q hq => or_iff_not_imp_left.mpr fun hn hroot => ?_
   exact hf.not_dvd_of_degree_lt hn hq (hf.dvd_of_aeval_eq_zero (F := R)
     (by rwa [Algebra.algebraMap_self, map_id]) hx hroot)
+
+/-- Let `R` be a domain with fraction field `K`, and let `f` be a monic polynomial over `R` with a
+root `x` in a faithful `R`-algebra `A` without zero divisors. Then `f` is irreducible over `K`
+exactly when it divides every polynomial over `R` vanishing at `x`.
+
+The hypothesis that `A` has no zero divisors is needed: over a field, `X ^ 2` is reducible, but it
+divides every polynomial vanishing at the class of `X` in `K[X] ⧸ (X ^ 2)`. The implication from
+left to right holds without it, see `Polynomial.Monic.dvd_of_aeval_eq_zero`. -/
+theorem irreducible_map_iff_forall_dvd {R A : Type*} (K : Type*) [CommRing R]
+    [Field K] [Algebra R K] [IsFractionRing R K] [Semiring A] [NoZeroDivisors A]
+    [Algebra R A] [FaithfulSMul R A] {f : R[X]} (hf : f.Monic) {x : A} (hx : aeval x f = 0) :
+    Irreducible (f.map (algebraMap R K)) ↔ ∀ p : R[X], aeval x p = 0 → f ∣ p := by
+  have hinj := IsFractionRing.injective R K
+  have : IsDomain R := hinj.isDomain (algebraMap R K)
+  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).2 hinj
+  refine ⟨fun hirr p hp ↦ hf.dvd_of_aeval_eq_zero hirr hx hp, fun hdvd ↦ ?_⟩
+  have hinjA := FaithfulSMul.algebraMap_injective R A
+  have : Nontrivial A := hinjA.nontrivial
+  -- `(f)` is the kernel of evaluation at `x`, so it is prime and contains no nonzero constant.
+  have hker : Ideal.span {f} = RingHom.ker ((aeval x : R[X] →ₐ[R] A) : R[X] →+* A) := by
+    ext p
+    rw [Ideal.mem_span_singleton, RingHom.mem_ker, RingHom.coe_coe]
+    exact ⟨fun ⟨q, hq⟩ ↦ by rw [hq, map_mul, hx, zero_mul], hdvd p⟩
+  have hprime : (Ideal.span {f}).IsPrime := hker ▸ RingHom.ker_isPrime _
+  have hdisj : Disjoint ((nonZeroDivisors R).map (C : R →+* R[X]) : Set R[X])
+      (Ideal.span {f} : Ideal R[X]) := by
+    rw [hker, Set.disjoint_left]
+    rintro _ ⟨s, hs, rfl⟩ h
+    refine nonZeroDivisors.ne_zero hs (hinjA ?_)
+    simpa using h
+  -- Hence it stays prime in `K[X]`, the localization of `R[X]` at the nonzero constants.
+  let := Polynomial.algebra R K
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  have h := IsLocalization.isPrime_of_isPrime_disjoint
+    ((nonZeroDivisors R).map (C : R →+* R[X])) K[X] _ hprime hdisj
+  rw [Ideal.map_span, Set.image_singleton] at h
+  exact ((Ideal.span_singleton_prime (hf.map _).ne_zero).1 h).irreducible
 
 end Polynomial.Monic
 

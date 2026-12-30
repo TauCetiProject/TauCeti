@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SpreadingOut
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
@@ -56,6 +57,8 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
 * `TauCeti.IntegralModel.SIntegerModel.enlarge`: the base change of a model to a set `S'` of
   places, keeping the integral points at the places outside `S` and `S'`
   (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`).
+* `TauCeti.IntegralModel.SIntegerModel.finiteTypeCoord`: the coordinate algebra of a model, as a
+  Hopf algebra of finite type, with its generic fibre `SIntegerModel.finiteTypeGenericFiberIso`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_nonempty`,
   `TauCeti.IntegralModel.SIntegerModel.nonempty`: existence of integral models.
 
@@ -234,6 +237,45 @@ theorem level_enlarge {v : HeightOneSpectrum R} (hv : v ∉ S') (hvS : v ∉ S) 
   rw [level_of_notMem _ hv, level_of_notMem _ hvS, localPoints_enlarge]
 
 end Enlarge
+
+section FiniteType
+
+open CategoryTheory
+
+/-- The coordinate Hopf algebra of an integral model, as a Hopf algebra of finite type over the
+`S`-integers. -/
+def finiteTypeCoord :
+    FiniteTypeCommHopfAlgCat.{u, u} (S.integer K) :=
+  ⟨M.coord, have := M.finitePresentation
+    inferInstanceAs (Algebra.FiniteType (S.integer K) M.coord)⟩
+
+@[simp]
+theorem finiteTypeCoord_obj : M.finiteTypeCoord.obj = M.coord :=
+  (rfl)
+
+/-- The coordinate Hopf algebra of finite type of the enlargement of a model is the base change. -/
+theorem finiteTypeCoord_enlarge (S' : Set (HeightOneSpectrum R))
+    [Algebra (S.integer K) (S'.integer K)] [IsScalarTower (S.integer K) (S'.integer K) K] :
+    (M.enlarge S').finiteTypeCoord =
+      FiniteTypeCommHopfAlgCat.baseChange (K := S'.integer K) M.finiteTypeCoord :=
+  (rfl)
+
+/-- The generic fibre of an integral model, as an isomorphism of Hopf algebras of finite type. -/
+noncomputable def finiteTypeGenericFiberIso [Algebra.FiniteType K H] :
+    FiniteTypeCommHopfAlgCat.baseChange (K := K) M.finiteTypeCoord ≅
+      FiniteTypeCommHopfAlgCat.of K H :=
+  FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso M.finiteTypeCoord_obj
+    (B' := _root_.CommHopfAlgCat.of K H) rfl (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv)
+
+/-- The isomorphism `finiteTypeGenericFiberIso` is the identification `genericFiberEquiv` of the
+generic fibre of the model, up to the equality `finiteTypeCoord_obj` of coordinate algebras. -/
+theorem finiteTypeGenericFiberIso_hom_hom [Algebra.FiniteType K H] :
+    M.finiteTypeGenericFiberIso.hom.hom =
+      eqToHom (congrArg (CommHopfAlgCat.baseChange (K := K)) M.finiteTypeCoord_obj) ≫
+        (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv).hom := by
+  simp [finiteTypeGenericFiberIso]
+
+end FiniteType
 
 /-- **Existence of integral models.** A finitely generated commutative Hopf algebra `H` over the
 fraction field `K` of a Dedekind domain `R` has an integral model away from every set `S` of

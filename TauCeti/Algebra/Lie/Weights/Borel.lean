@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Lie.Character
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.Weights.Span
+public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.Lie.Subalgebra.Complement
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Basic
@@ -48,6 +50,8 @@ function.
 * `TauCeti.borelSubalgebra H b`: the Borel subalgebra `𝔟 = H + n⁺`.
 * `TauCeti.negativeNilradicalBasis H b`: a basis of `n⁻` indexed by the positive roots, whose
   vector of index `α` is a root vector of weight `-α`.
+* `TauCeti.borelQuotientBasis H b`: the basis of the `𝔟`-module `L/𝔟` made of the classes of the
+  vectors of `TauCeti.negativeNilradicalBasis H b`.
 * `TauCeti.borelCharacter H b lam`: the character `h + n ↦ lam h` of `𝔟`, for a linear form `lam`
   on `H`.
 
@@ -60,6 +64,9 @@ function.
 * `TauCeti.mem_positiveNilradical_of_mem_rootSpace` and
   `TauCeti.mem_negativeNilradical_of_mem_rootSpace` say the nilradicals contain the root spaces
   they are built from.
+* `TauCeti.positiveNilradical_map_neg` and `TauCeti.negativeNilradical_map_neg`: passing to the
+  opposite base, the image of `b` under the automorphism `-1` of the root system, exchanges the two
+  nilradicals.
 * `TauCeti.lie_mem_rootSpaceSpan`: the span of a set `S` of roots is stable under the bracket with
   the span of the weight spaces at a set `T` of weights when the root spaces at the sums of
   members of `T` and of `S` lie in the span of `S`.
@@ -95,6 +102,9 @@ function.
 * `TauCeti.disjoint_cartan_positiveNilradical`: `H ∩ n⁺ = 0`, so `𝔟 = H ⊕ n⁺`.
 * `TauCeti.negativeNilradicalBasis_mem_rootSpace` and `TauCeti.lie_negativeNilradicalBasis`: the
   basis vector of index `α` lies in `L_{-α}`, so the Cartan subalgebra acts on it through `-α`.
+* `TauCeti.borelQuotientBasis_apply` and `TauCeti.lie_borelQuotientBasis`: the basis vector of
+  `L/𝔟` of index `α` is the class of a root vector of weight `-α`, so the Cartan subalgebra acts
+  on it through `-α`.
 * `TauCeti.borelCharacter_apply_of_mem_cartan` and
   `TauCeti.borelCharacter_apply_of_mem_positiveNilradical`: the character of weight `lam` is `lam`
   on `H` and vanishes on `n⁺`.
@@ -505,6 +515,24 @@ theorem mem_negativeNilradical (x : L) :
     x ∈ negativeNilradical H b ↔ x ∈ rootSpaceSpan H (negRoots (IsKilling.rootSystem H) b) :=
   Iff.rfl
 
+/-- The positive nilradical of the opposite base, the image of `b` under the automorphism `-1` of
+the root system, is the negative nilradical of `b`. -/
+@[simp]
+theorem positiveNilradical_map_neg :
+    positiveNilradical H (b.map (RootPairing.Equiv.neg (IsKilling.rootSystem H))) =
+      negativeNilradical H b := by
+  ext x
+  simp [← image_reflectionPerm_self_posRoots]
+
+/-- The negative nilradical of the opposite base, the image of `b` under the automorphism `-1` of
+the root system, is the positive nilradical of `b`. -/
+@[simp]
+theorem negativeNilradical_map_neg :
+    negativeNilradical H (b.map (RootPairing.Equiv.neg (IsKilling.rootSystem H))) =
+      positiveNilradical H b := by
+  ext x
+  simp [← image_reflectionPerm_self_negRoots]
+
 /-- The positive nilradical contains the root space of every positive root. -/
 theorem mem_positiveNilradical_of_mem_rootSpace {α : H.root}
     (hα : α ∈ posRoots (IsKilling.rootSystem H) b) {x : L}
@@ -812,6 +840,39 @@ theorem lie_negativeNilradicalBasis (i : posRoots (IsKilling.rootSystem H) b) (h
   rw [← LieSubalgebra.coe_bracket_of_module,
     IsKilling.lie_eq_smul_of_mem_rootSpace (negativeNilradicalBasis_mem_rootSpace b i) h]
   simp
+
+variable (H) in
+/-- The classes of the root vectors of the negative nilradical form a basis of the `𝔟`-module
+`L/𝔟`, indexed by the positive roots: `n⁻` is a complement of `𝔟`
+(`TauCeti.isCompl_negativeNilradical_borelSubalgebra`). -/
+noncomputable def borelQuotientBasis :
+    Basis (posRoots (IsKilling.rootSystem H) b) K
+      (L ⧸ LieSubalgebra.toLieSubmodule (borelSubalgebra H b)) :=
+  (negativeNilradicalBasis H b).map
+    ((borelSubalgebra H b).toLieSubmodule.quotientEquivOfIsCompl
+      (negativeNilradical H b : Submodule K L)
+      (isCompl_negativeNilradical_borelSubalgebra H b).symm).symm
+
+/-- The basis vector of `L/𝔟` of index `α` is the class of the root vector of weight `-α`. -/
+@[simp]
+theorem borelQuotientBasis_apply (i : posRoots (IsKilling.rootSystem H) b) :
+    borelQuotientBasis H b i = LieSubmodule.Quotient.mk (negativeNilradicalBasis H b i : L) := by
+  rw [borelQuotientBasis, Basis.map_apply]
+  exact LieSubmodule.quotientEquivOfIsCompl_symm_apply _ (negativeNilradical H b : Submodule K L)
+    _ (negativeNilradicalBasis H b i)
+
+variable {b} in
+/-- An element `h` of the Cartan subalgebra, seen in `𝔟`, acts on the basis vector of `L/𝔟` of
+index `α` by `-α h`. -/
+theorem lie_borelQuotientBasis (y : borelSubalgebra H b) (hy : (y : L) ∈ H)
+    (i : posRoots (IsKilling.rootSystem H) b) :
+    ⁅y, borelQuotientBasis H b i⁆ =
+      -(IsKilling.rootSystem H).root i ⟨y, hy⟩ • borelQuotientBasis H b i := by
+  have h : ⁅(y : L), (negativeNilradicalBasis H b i : L)⁆ = _ :=
+    lie_negativeNilradicalBasis b i ⟨y, hy⟩
+  rw [borelQuotientBasis_apply, ← LieSubmodule.Quotient.mk'_apply, ← LieModuleHom.map_lie,
+    LieSubmodule.Quotient.mk'_apply, LieSubalgebra.coe_bracket_of_module, h,
+    ← LieSubmodule.Quotient.mk'_apply, map_smul]
 
 end NegativeNilradicalBasis
 

@@ -821,6 +821,24 @@ theorem stateLoopCount_insertClasp (s : Fin (n + 2) → Bool) :
     componentPerm_def, crossingTurn_insertClasp, insertClasp_edgePair_val,
     ← Equiv.permCongr_mul, Equiv.orbitCount_permCongr, orbitCount_opposite_mul_claspMatching]
 
+/-- The component permutation on old half-edges takes three steps on either arc cut by
+the clasp insertion and one step elsewhere. -/
+theorem componentPerm_iterate_insertClasp (x : Fin (4 * n)) :
+    ((D.insertClasp p q b hqp hqe).componentPerm ^[
+        if x = p ∨ x = D.edgePair.val p ∨ x = q ∨ x = D.edgePair.val q then 3 else 1])
+        (halfEdgeSuccEquiv (n + 1) (.inl (halfEdgeSuccEquiv n (.inl x)))) =
+      halfEdgeSuccEquiv (n + 1)
+        (.inl (halfEdgeSuccEquiv n (.inl (D.componentPerm x)))) := by
+  rcases eq_or_ne x p with rfl | hp
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val p) with rfl | hep
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  rcases eq_or_ne x q with rfl | hq
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val q) with rfl | heq
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  · simp [hp, hep, hq, heq, PDCode.insertClasp_edgePair_inl_inl_of_ne]
+
 /-- **The Kauffman bracket is invariant under algebraic clasp insertion.** -/
 @[simp] theorem kauffmanBracket_insertClasp {R : Type*} [CommRing R] (a : Rˣ) :
     (D.insertClasp p q b hqp hqe).kauffmanBracket a = D.kauffmanBracket a := by
