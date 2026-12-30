@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Central
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SplitTorus
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Character
 
 /-!
 # Rational characters of a reductive group and its split centre
