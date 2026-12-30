@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BallUnion.OneBall
+public import TauCeti.Probability.Percolation.BallUnion.InnerRadius
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
 # Worked examples: one ball of the Boolean model covering a ball
 
 In the plane, let the radius be `1` or `4` with probability `1 / 2` each. A ball covering `ball 0 1`
 is a ball of radius `4` centred in `closedBall 0 3`, or a ball of radius `1` centred at `0`, which
-has probability `0`. So the exponent is `9 π γ / 2`, while the lower bound of
-`TauCeti.booleanLaw_oneBall` has the exponent `γ (1 / 4) π (4 ^ 2 / 2) = 2 π γ`.
+has probability `0`. So the exponent is `9 π γ / 2`, while the lower bound by the tail moment of the
+radius has the exponent `γ (1 / 4) π (4 ^ 2 / 2) = 2 π γ`.
 
 * `TauCeti.booleanLaw_covers_unit_disc`: the exact probability and its lower bound.
 * `TauCeti.booleanLaw_setOf_two_lt_innerRadius`: some ball of radius larger than `2` is centred in
@@ -60,8 +61,7 @@ theorem booleanLaw_covers_unit_disc (γ : ℝ≥0) :
       1 - (ENNReal.expNeg (γ * ENNReal.ofReal (2 * Real.pi)) : ℝ≥0∞) ≤
         booleanLaw 2 γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
           {μ | μ {p | ball (0 : EuclideanSpace ℝ (Fin 2)) 1 ⊆ ball p.1 p.2} ≠ 0} := by
-  have h := booleanLaw_oneBall one_le_two γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
-    one_pos 0
+  have h := isPoissonRandomMeasure_booleanLaw 2 γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
   have h1 : ∫⁻ ρ, volume (closedBall (0 : EuclideanSpace ℝ (Fin 2)) (ρ - 1))
       ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) = ENNReal.ofReal (9 * Real.pi / 2) := by
     rw [← Measure.restrict_univ (μ := (2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4),
@@ -90,8 +90,9 @@ theorem booleanLaw_covers_unit_disc (γ : ℝ≥0) :
       congr 1
       norm_num
     rw [mul_right_comm, hcoef, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  rw [h1, h2] at h
-  exact ⟨h.1, h.2.1⟩
+  have hle := h.one_sub_expNeg_le_measure_ball_subset_ball_ne_zero 0 1
+  rw [finrank_euclideanSpace_fin, h2] at hle
+  exact ⟨(h.measure_ball_subset_ball_ne_zero_eq_one_sub_expNeg 0 one_pos).trans (by rw [h1]), hle⟩
 
 /-- For the same radii, only the balls of radius `4` are larger than `2`, and one of them is centred
 in the ball of radius `2` about the origin with probability `1 - exp (-2 π γ)`. -/
@@ -99,8 +100,6 @@ theorem booleanLaw_setOf_two_lt_innerRadius (γ : ℝ≥0) :
     booleanLaw 2 γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
       {μ | ENNReal.ofReal 2 < μ.innerRadius} =
         1 - ENNReal.expNeg (γ * ENNReal.ofReal (2 * Real.pi)) := by
-  simp only [ofReal_lt_innerRadius_iff]
-  rw [(booleanLaw_oneBall one_le_two γ _ one_pos 2).2.2]
   have h : ∫⁻ ρ in Ioi (2 : ℝ), volume (ball (0 : EuclideanSpace ℝ (Fin 2)) (ρ / 2))
       ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) =
         ENNReal.ofReal (2 * Real.pi) := by
@@ -110,10 +109,13 @@ theorem booleanLaw_setOf_two_lt_innerRadius (γ : ℝ≥0) :
       half_mul_ofReal_pi_mul_sq _ (by positivity)]
     congr 1
     ring
-  rw [h]
+  rw [← h]
+  exact (isPoissonRandomMeasure_booleanLaw 2 γ _).measure_setOf_ofReal_lt_innerRadius 2
 
-/-- Negative control for `d ≥ 1` in `TauCeti.booleanLaw_oneBall`: on a point, with balls of radius
-`1`, some ball covers `ball 0 2` with positive probability, while the formula gives `0`. -/
+/-- Negative control for the nontriviality of the space in
+`TauCeti.Probability.IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero_eq_one_sub_expNeg`:
+on a point, with balls of radius `1`, some ball covers `ball 0 2` with positive probability, while
+the formula gives `0`. -/
 theorem booleanLaw_fin_zero_covers_ne {γ : ℝ≥0} (hγ : γ ≠ 0) :
     booleanLaw 0 γ (dirac 1)
         {μ | μ {p | ball (0 : EuclideanSpace ℝ (Fin 0)) 2 ⊆ ball p.1 p.2} ≠ 0} ≠
@@ -125,8 +127,8 @@ theorem booleanLaw_fin_zero_covers_ne {γ : ℝ≥0} (hγ : γ ≠ 0) :
     refine ⟨fun h ↦ dist_nonneg.trans_lt (h (mem_ball_self two_pos)), fun h x _ ↦ ?_⟩
     rw [Subsingleton.elim x 0]
     exact mem_ball_self h
-  have h := (isPoissonRandomMeasure_booleanLaw 0 γ (dirac 1)).measure_apply_ne_zero_eq
-    (A := univ ×ˢ Ioi 0) (.prod .univ measurableSet_Ioi)
+  have h := (isPoissonRandomMeasure_booleanLaw 0 γ (dirac 1))
+    |>.measure_apply_ne_zero_eq_one_sub_expNeg (A := univ ×ˢ Ioi 0) (.prod .univ measurableSet_Ioi)
   rw [hset, lintegral_dirac, closedBall_of_neg (by norm_num), measure_empty, mul_zero,
     ENNReal.expNeg_zero, ENNReal.coe_one, tsub_self]
   refine h.trans_ne (tsub_pos_of_lt (ENNReal.expNeg_lt_one ?_)).ne'
