@@ -46,8 +46,8 @@ vector lift `β : Y → E`, its `k`-th iterate is `[y, v] ↦ [g ^ k • y, v + 
 (`TauCeti.torusFamilyAffineMap_iterate_mk_of_translation`), the sum being the Birkhoff sum
 `birkhoffSum (g • ·) β k y`. So if `g ^ m = 1` the orbit sum `∑ j < m, β (g ^ j • y)` is a
 period at `y` (`TauCeti.birkhoffSum_translation_mem_range_of_pow_eq_one`). For a continuous
-family of discrete lattices over a preconnected base and a continuous lift `β`, it is the same
-period at every point: there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for all `y`
+family of discrete lattices over a preconnected base, if `g` acts continuously on the base and the
+lift `β` is continuous, it is the same period at every point: there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for all `y`
 (`TauCeti.exists_birkhoffSum_translation_eq_period`).
 
 ## Main definitions
@@ -70,8 +70,9 @@ period at every point: there is one `l : Λ` with `∑ j < m, β (g ^ j • y) =
 * `TauCeti.torusFamilyAffineMap_iterate_mk_of_translation`: the iterates of a translation.
 * `TauCeti.birkhoffSum_translation_mem_range_of_pow_eq_one`: the orbit sum of the translation
   section of an element of order dividing `m` is a period.
-* `TauCeti.exists_birkhoffSum_translation_eq_period`: over a preconnected base, the orbit sum of a
-  continuous lift of such a translation section is the same period at every point.
+* `TauCeti.exists_birkhoffSum_translation_eq_period`: over a preconnected base on which `g` acts
+  continuously, the orbit sum of a continuous lift of such a translation section is the same period
+  at every point.
 * `TauCeti.isCancelSMul_torusFamilyAffineMulAction`: the affine action is free when the action on
   the base is free.
 * `TauCeti.faithfulSMul_torusFamilyAffineMulAction`: the affine action is faithful when the action

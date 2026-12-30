@@ -12,7 +12,8 @@ public import TauCeti.Algebra.Module.ZLattice.Family.Lift
 # Independence of the lift in cyclic translation normalization
 
 Suppose a period family `P` is invariant under a base map `r`. Replacing a vector lift `β`
-of a torus-valued translation by `β + P μ` changes its orbit-sum period `λ` to `λ + m • μ`.
+of a translation with values in the period quotient (a torus when the lattice has full rank) by
+`β + P μ` changes its orbit-sum period `λ` to `λ + m • μ`.
 Thus the class of `λ` modulo `mΛ` is independent of the lift. Over a preconnected base, the
 comparison applies to any two continuous lifts, not just to a prescribed period change.
 
@@ -21,7 +22,7 @@ by this replacement. Consequently its weighted cyclic correction is literally in
 the lift. This correction conjugates the original
 translation to `(1/m) • P λ`; the normalized torus translation is also independent of the
 representative `λ`. These are comparisons on the actual varying period quotient, without
-replacing the family by a constant torus. They supply the change-of-lift law needed when
+replacing the family by a constant one. They supply the change-of-lift law needed when
 constructing logarithmic gauges.
 
 ## References
@@ -77,7 +78,7 @@ theorem sub_inv_natCast_smul_period_add_nsmul {m : ℕ} (hm : (m : 𝕜) ≠ 0)
   abel
 
 /-- Normalized translations from representatives differing by `mΛ` are the same map on
-the torus family. This comparison retains the varying periods. -/
+the period quotient. This comparison retains the varying periods. -/
 theorem torusFamilyGauge_inv_natCast_smul_period_add_nsmul {m : ℕ}
     (hm : (m : 𝕜) ≠ 0) (l μ : Λ) :
     torusFamilyGauge P (fun y ↦ (m : 𝕜)⁻¹ • P y (l + m • μ)) =
@@ -133,8 +134,8 @@ variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y]
 
 include hcont hinj hP
 
-/-- Any two continuous lifts of the same torus-valued translation give orbit-sum lattice
-vectors differing by `mΛ`. In particular their classes modulo `mΛ` agree. -/
+/-- If two continuous lifts of the same translation with values in the period quotient have orbit
+sums equal to the periods `P y l` and `P y l'`, then `l` and `l'` differ by an element of `mΛ`. -/
 theorem exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk [Nonempty Y]
     {β β' : Y → E} (hβ : Continuous β) (hβ' : Continuous β')
     (heq : ∀ y, letI := periodAddAction P

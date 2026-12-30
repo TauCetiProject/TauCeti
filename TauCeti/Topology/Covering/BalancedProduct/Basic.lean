@@ -76,12 +76,12 @@ section OrbitQuotient
 
 variable {E : Type*} [TopologicalSpace E] {G : Type*} [Group G] [MulAction G E]
 
-/-- **An action whose translates are locally pairwise disjoint presents its orbit space as a
-quotient covering map.** This is the free, not necessarily properly discontinuous, form of
+/-- **An action by continuous maps, whose translates are locally pairwise disjoint, presents its
+orbit space as a quotient covering map.** This is the free, not necessarily properly discontinuous, form of
 Mathlib's `isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul`: no local compactness
 or separation of `E` is assumed. -/
-@[to_additive /-- **An additive action whose translates are locally pairwise disjoint presents its
-orbit space as a quotient covering map.** This is the free, not necessarily properly discontinuous,
+@[to_additive /-- **An additive action by continuous translations, whose translates are locally
+pairwise disjoint, presents its orbit space as a quotient covering map.** This is the free, not necessarily properly discontinuous,
 form of Mathlib's `isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd`: no local
 compactness or separation of `E` is assumed. -/]
 theorem isQuotientCoveringMap_quotientMk_of_smul_disjoint [ContinuousConstSMul G E]

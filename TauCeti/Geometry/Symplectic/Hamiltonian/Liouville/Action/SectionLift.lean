@@ -29,8 +29,10 @@ of `c` as regular as `s'`: there is a `Cⁿ` map `h` with
 
 `s' c = h(c) • s c` on `U`
 
-(`TauCeti.SmoothTwoForm.IsSymplectic.exists_contDiffOn_hamiltonianFlowAction_section_eq`), and on a
-preconnected `U` two continuous such maps differ by a single lattice vector,
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_contDiffOn_hamiltonianFlowAction_section_eq`). Here the
+parametrizations of the lattices need not be injective: their kernel is the same at every `c`, and
+`Λ` may be divided by it. When they are injective, on a preconnected `U` two continuous such maps
+differ by a single lattice vector,
 `h' c = h c + P c l` (`exists_eq_add_of_hamiltonianFlowAction_section_eq`, in the same namespace).
 
 The sweep `[c, v] ↦ v • s c` is a homeomorphism from the period quotient `(U × ℝ^ι)/Λ` onto an open
@@ -92,7 +94,7 @@ namespace IsSymplectic
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
   (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
@@ -108,20 +110,40 @@ variable {U : TopologicalSpace.Opens (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ
   (hper : ∀ (c : U) (l : Λ), P c l ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
   (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
     v ∈ LinearMap.range (P c))
-  (hcont : ∀ l, Continuous fun c : U ↦ P c l) (hinj : ∀ c, Injective (P c))
-  (hFs : ∀ c ∈ U, F (s c) = c)
+  (hcont : ∀ l, Continuous fun c : U ↦ P c l) (hFs : ∀ c ∈ U, F (s c) = c)
 
-include hσ hF hcomm hc hstab hcont hinj
+include hσ hF hcomm hc hper hcont hFs
 
-include hper hFs in
-/-- **A section through the same orbits is a move by the flows.** On a manifold of dimension
-`2 · |ι|`, let `s` be a smooth section of `F` over a simply connected open set `U` of values, and
-`P` a continuous family of lattices over `U` whose lattice at `c` is exactly the group of periods of
-`s c`, which is discrete. Let `s'` be a `Cⁿ` map on `U` with `s' c` in the orbit of `s c` under the
-flows for every `c ∈ U`. Then there is a `Cⁿ` map `h` on `U` with `s' c = h(c) • s c` for every
-`c ∈ U`. -/
-theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
-    (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsSimplyConnected (U : Set (ι → ℝ)))
+/-- The relations among the period parametrizations are the same at every point of a preconnected
+set of values: a period that depends continuously on `c` and tends to zero is zero, since the sweep
+`(v, c) ↦ v • s c` is injective near `(0, c₀)`. -/
+private theorem ker_le_ker_of_mem_hamiltonianFlowStabilizer
+    (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsPreconnected (U : Set (ι → ℝ)))
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (c c' : U) :
+    LinearMap.ker (P c) ≤ LinearMap.ker (P c') := by
+  intro l hl
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.1 hU
+  have hclopen : IsClopen {c : U | P c l = 0} := by
+    refine ⟨isClosed_eq (hcont l) continuous_const, isOpen_iff_mem_nhds.2 fun c₀ hc₀ ↦ ?_⟩
+    have h := hσ.isLocalDiffeomorphOn_hamiltonianFlowAction_section hF hcomm hc hdim U.isOpen hs
+      hFs ⟨(0, c₀), mem_univ _, c₀.property⟩
+    -- The local inverse of the sweep at `(0, c₀)` separates the points near `(0, c₀)`.
+    have h1 := (((hcont l).prodMk continuous_subtypeVal).tendsto' c₀ (0, (c₀ : ι → ℝ))
+      (by rw [show P c₀ l = 0 from hc₀])).eventually h.localInverse_eventuallyEq_left
+    have h0 := ((continuous_const.prodMk continuous_subtypeVal).tendsto' c₀ (0, (c₀ : ι → ℝ))
+      rfl).eventually h.localInverse_eventuallyEq_left
+    filter_upwards [h1, h0] with c h1 h0
+    refine congrArg Prod.fst (h1.symm.trans (Eq.trans (congrArg h.localInverse ?_) h0))
+    exact (hσ.hamiltonianFlowAction_apply_eq_iff hF hcomm hc).2
+      (by simpa using neg_mem (hper c l))
+  exact eq_univ_iff_forall.1 (hclopen.eq_univ ⟨c, hl⟩) c'
+
+include hstab
+
+/-- The case of `exists_contDiffOn_hamiltonianFlowAction_section_eq` in which the period
+parametrizations are injective. -/
+private theorem exists_contDiffOn_hamiltonianFlowAction_section_eq_of_injective
+    (hinj : ∀ c, Injective (P c)) (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsSimplyConnected (U : Set (ι → ℝ)))
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) {n : ℕ∞} (hs' : ContMDiffOn 𝓘(ℝ, ι → ℝ) I n s' U)
     (hss' : ∀ c ∈ U, ∃ v, s' c = (hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)) :
     ∃ h : (ι → ℝ) → ι → ℝ, ContDiffOn ℝ n h U ∧
@@ -169,6 +191,34 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
   have hg := (hloc.comp_contMDiffOn_iff (f := fun c ↦ (h c, c)) (fun _ hcU ↦ ⟨mem_univ _, hcU⟩)
     (hhc.prodMk continuousOn_id)).1 (hs'.congr fun c hcU ↦ (hhs c hcU).symm)
   exact contMDiffOn_iff_contDiffOn.1 (contMDiff_fst.comp_contMDiffOn hg)
+
+/-- **A section through the same orbits is a move by the flows.** On a manifold of dimension
+`2 · |ι|`, let `s` be a smooth section of `F` over a simply connected open set `U` of values, and
+let `P c : Λ →ₗ[ℤ] (ι → ℝ)`, for `c ∈ U`, be a continuous family of maps whose range is exactly the
+group of periods of `s c`; they need not be injective. Let `s'` be a `Cⁿ` map on `U` with `s' c` in
+the orbit of `s c` under the flows for every `c ∈ U`. Then there is a `Cⁿ` map `h` on `U` with
+`s' c = h(c) • s c` for every `c ∈ U`. -/
+theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
+    (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsSimplyConnected (U : Set (ι → ℝ)))
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) {n : ℕ∞} (hs' : ContMDiffOn 𝓘(ℝ, ι → ℝ) I n s' U)
+    (hss' : ∀ c ∈ U, ∃ v, s' c = (hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)) :
+    ∃ h : (ι → ℝ) → ι → ℝ, ContDiffOn ℝ n h U ∧
+      ∀ c ∈ U, s' c = (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c) := by
+  have : SimplyConnectedSpace U := hU
+  obtain ⟨c₀⟩ : Nonempty U := inferInstance
+  have hker := hσ.ker_le_ker_of_mem_hamiltonianFlowStabilizer hF hcomm hc hper hcont hFs hdim
+    hU.isPathConnected.isConnected.isPreconnected hs
+  -- Divide `Λ` by the common kernel of the parametrizations.
+  let Q (c : U) : (Λ ⧸ LinearMap.ker (P c₀)) →ₗ[ℤ] (ι → ℝ) :=
+    (LinearMap.ker (P c₀)).liftQ (P c) (hker c₀ c)
+  have hrange (c : U) : LinearMap.range (Q c) = LinearMap.range (P c) :=
+    Submodule.range_liftQ ..
+  refine hσ.exists_contDiffOn_hamiltonianFlowAction_section_eq_of_injective hF hcomm hc (P := Q)
+    (fun c l ↦ ?_) (fun c v hv ↦ (hrange c).symm ▸ hstab c v hv)
+    (fun l ↦ Submodule.Quotient.induction_on _ l hcont) hFs (fun c ↦ ?_) hdim hU hs hs' hss'
+  · induction l using Submodule.Quotient.induction_on with
+    | H l => exact hper c l
+  · exact LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _ (hker c c₀))
 
 end Lift
 
@@ -262,8 +312,7 @@ theorem exists_eq_mulVec_add_and_angleMap_eq_of_exists_hamiltonianFlowAction_eq 
     (U := U) (P := Pc) (fun c l ↦ by rw [hstabP]; exact LinearMap.mem_range_self _ _)
     (fun c v hv ↦ by rwa [hstabP] at hv)
     (fun l ↦ continuous_finsetSum _ fun i _ ↦ (hp i).domRestrict.const_smul (l i))
-    (fun c ↦ ((hli c c.property).restrict_scalars' ℤ).fintypeLinearCombination_injective) hFs
-    hdim (inferInstance : SimplyConnectedSpace U) hs (n := 1) hs' hss'
+    hFs hdim (inferInstance : SimplyConnectedSpace U) hs (n := 1) hs' hss'
   have heq (c : ι → ℝ) (hcD : c ∈ D) :
       s' =ᶠ[𝓝 c] fun c ↦ (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c) :=
     eventually_of_mem (hDo.mem_nhds hcD) hhs

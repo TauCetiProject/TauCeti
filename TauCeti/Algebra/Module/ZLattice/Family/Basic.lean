@@ -12,7 +12,9 @@ public import Mathlib.Topology.Covering.Quotient
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Normed.Group.Int
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.LowerBound
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 /-!
@@ -245,7 +247,7 @@ theorem exists_pos_eventually_le_norm_period [FiniteDimensional ℝ E] {y₀ : Y
   let T (y : Y) : (Free.ChooseBasisIndex ℤ Λ → ℝ) →L[ℝ] E :=
     (ContinuousLinearEquiv.piRing (𝕜 := ℝ) _).symm (P y ∘ b)
   have hT (y : Y) (t : Free.ChooseBasisIndex ℤ Λ → ℝ) : T y t = ∑ i, t i • P y (b i) :=
-    LinearEquiv.piRing_symm_apply (S := ℝ) (P y ∘ b) t
+    ContinuousLinearEquiv.piRing_symm_apply (P y ∘ b) t
   have hTc : ContinuousAt T y₀ := (ContinuousLinearEquiv.continuous _).continuousAt.comp
     (continuousAt_pi.2 fun i ↦ hcont (b i))
   have hanti₀ : AntilipschitzWith K (T y₀) := by
@@ -260,23 +262,22 @@ theorem exists_pos_eventually_le_norm_period [FiniteDimensional ℝ E] {y₀ : Y
   rw [inv_le_iff_one_le_mul₀' (by positivity)]
   exact (one_le_pi_norm_iff_ne_zero.2 (b.equivFun.map_ne_zero_iff.2 hl)).trans h
 
-/-- **Uniform period separation on compact sets.** On a compact set `K` of parameters there is
-a single `c > 0` bounding below the norm of every nonzero period at every point of `K`. The
-lattices need not have full rank. -/
-theorem exists_pos_le_norm_period_of_isCompact [FiniteDimensional ℝ E]
-    [∀ y, DiscreteTopology (LinearMap.range (P y))] (hcont : ∀ l, Continuous fun y ↦ P y l)
-    (hinj : ∀ y, Injective (P y)) {K : Set Y} (hK : IsCompact K) :
-    ∃ c > 0, ∀ y ∈ K, ∀ l ≠ 0, c ≤ ‖P y l‖ := by
-  refine hK.induction_on (p := fun s ↦ ∃ c > 0, ∀ y ∈ s, ∀ l ≠ 0, c ≤ ‖P y l‖)
-    ⟨1, one_pos, by simp⟩ (fun s t hst ⟨c, hc, h⟩ ↦ ⟨c, hc, fun y hy ↦ h y (hst hy)⟩) ?_ ?_
-  · rintro s t ⟨c, hc, h⟩ ⟨d, hd, h'⟩
-    exact ⟨min c d, lt_min hc hd, fun y hy l hl ↦ hy.elim
-      (fun hy ↦ (min_le_left ..).trans (h y hy l hl))
-      fun hy ↦ (min_le_right ..).trans (h' y hy l hl)⟩
-  · intro y _
-    obtain ⟨c, hc, h⟩ := exists_pos_eventually_le_norm_period P
-      (fun l ↦ (hcont l).continuousAt) (hinj y)
-    exact ⟨_, mem_nhdsWithin_of_mem_nhds h, c, hc, fun _ hz ↦ hz⟩
+/-- **Uniform period separation on compact sets.** If on a compact set `K` of parameters the
+periods are continuous, and each period map is injective with discrete range, then there is a
+single `c > 0` bounding below the norm of every nonzero period at every point of `K`. Nothing is
+asked of the periods outside `K`, and the lattices need not have full rank. -/
+theorem exists_pos_le_norm_period_of_isCompact [FiniteDimensional ℝ E] {K : Set Y}
+    [∀ y : K, DiscreteTopology (LinearMap.range (P y))]
+    (hcont : ∀ l, ContinuousOn (fun y ↦ P y l) K) (hinj : ∀ y ∈ K, Injective (P y))
+    (hK : IsCompact K) : ∃ c > 0, ∀ y ∈ K, ∀ l ≠ 0, c ≤ ‖P y l‖ := by
+  have : Nonempty (Ioi (0 : ℝ)) := ⟨⟨1, one_pos⟩⟩
+  obtain ⟨c, h⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≥ ·))
+    (p := fun (c : Ioi (0 : ℝ)) y ↦ ∀ l ≠ 0, (c : ℝ) ≤ ‖P y l‖)
+    (fun _ _ hab _ hy l hl ↦ (Subtype.coe_le_coe.2 hab).trans (hy l hl)) fun y hy ↦ by
+      obtain ⟨c, hc, h⟩ := exists_pos_eventually_le_norm_period (fun z : K ↦ P z)
+        (y₀ := ⟨y, hy⟩) (fun l ↦ (hcont l).domRestrict.continuousAt) (hinj y hy)
+      exact ⟨⟨c, hc⟩, (eventually_nhds_subtype_iff K ⟨y, hy⟩ _).1 h⟩
+  exact ⟨c, c.property, h⟩
 
 /-! ### The period translation action -/
 
