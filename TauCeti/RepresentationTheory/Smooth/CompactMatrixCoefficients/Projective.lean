@@ -142,10 +142,12 @@ theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 
 private theorem projective_smoothDualObj (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective (smoothDualObj.{v} W) := by
+  have := hG.isTopologicalGroup
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have hW : IsAdmissible W.obj.ρ :=
     HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hG
   have : HasCompactMatrixCoefficients (smoothDualObj.{v} W).obj.ρ :=
-    HasCompactMatrixCoefficients.smoothDual (ρ := W.obj.ρ) hG
+    HasCompactMatrixCoefficients.smoothDual (ρ := W.obj.ρ) hU₀ hA
   have : (smoothDualObj.{v} W).obj.ρ.IsIrreducible :=
     IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG
   exact projective_of_hasCompactMatrixCoefficients hG (smoothDualObj.{v} W)

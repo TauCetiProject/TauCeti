@@ -24,8 +24,12 @@ equivalent. For representations that are compact, not only modulo the centre, th
 `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`.
 
 The kernel of `e_K` is the span `V(K)` of the vectors `k w - w` with `k ∈ K`, so `e_K (ρ(g) v)` is
-zero exactly when the class of `ρ(g) v` in the coinvariants `V_K = V / V(K)` is. For these classes
-the statements hold for all compact open subgroups `K`, without a condition on the pro-orders.
+zero exactly when the class of `ρ(g) v` in the coinvariants `V_K = V / V(K)` is. There are two
+statements on these classes, without a condition on pro-orders. If, for every open subgroup `K`, the
+vectors `ρ(g) v` lie in `V(K)` for all `g` outside the product of a compact set and the centre, then
+`ρ` is compact modulo the centre. Conversely, if `ρ` is compact modulo the centre, then over a field
+and for every compact open subgroup `K`, the support of `g ↦ [ρ(g) v]` has relatively compact image
+in `G ⧸ Z(G)`.
 
 Over a field, this file also proves that an admissible representation is compact modulo the centre
 if and only if its smooth dual is.
@@ -38,9 +42,10 @@ In the namespace `Representation`:
   the equivalence for smooth representations over a field.
 * `HasCompactMatrixCoefficientsModCenter.of_isCompact_closure_image_support_smoothAverage`:
   the implication for all smooth representations over a commutative ring.
-* `HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKer`,
-  `HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk`: the
-  corresponding statements for the classes of `ρ(g) v` in `V_K`.
+* `HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKer`: the sufficient
+  condition in terms of `V(K)` for all open subgroups `K`.
+* `HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk`: the
+  support of the classes of `ρ(g) v` in `V_K` for a compact open subgroup `K`.
 * `hasCompactMatrixCoefficientsModCenter_smoothDual_iff`: an admissible representation is compact
   modulo the centre if and only if its smooth dual is.
 * `HasCompactMatrixCoefficientsModCenter.of_smoothDual`: one implication holds for all smooth
@@ -192,7 +197,8 @@ theorem hasCompactMatrixCoefficientsModCenter_iff_isCompact_closure_image_suppor
 
 /-- **The smooth dual of an admissible representation that is compact modulo the centre is compact
 modulo the centre**, over a field in which some compact open subgroup of `G` has invertible
-pro-order. The proof is that of `Representation.HasCompactMatrixCoefficients.smoothDual`. -/
+pro-order. The analogue for compact representations is
+`Representation.HasCompactMatrixCoefficients.smoothDual`. -/
 theorem HasCompactMatrixCoefficientsModCenter.smoothDual [HasCompactMatrixCoefficientsModCenter ρ]
     [IsAdmissible ρ] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (hA : TauCeti.HasUnitProOrder k U₀) :

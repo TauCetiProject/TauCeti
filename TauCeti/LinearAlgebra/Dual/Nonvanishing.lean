@@ -21,10 +21,9 @@ linear form is nonzero at infinitely many of its members. No finiteness of the d
 * `Module.Dual.finite_of_forall_finite_setOf_apply_ne_zero`: a family of nonzero vectors is finite
   if every linear form is nonzero at only finitely many of its members.
 
-The proof is the linear algebra in the original proofs of
-`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` and
-`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`, which now use this
-file.
+This is used to show that the averaged orbit of a vector of a compact representation is finite
+(`Representation.HasCompactMatrixCoefficients.finite_range_smoothAverage`), and for the analogous
+statement modulo the centre.
 -/
 
 public section

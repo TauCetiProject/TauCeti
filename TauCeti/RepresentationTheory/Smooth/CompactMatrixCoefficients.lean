@@ -29,13 +29,13 @@ representations of a reductive `p`-adic group; it is weaker, since every smooth 
 commutative group is compact modulo the centre, while a nonzero trivial representation on a
 projective module (for instance over a field) is compact only when `G` is compact.
 
-Suppose that the compact open subgroups of `G` whose pro-order is invertible in the coefficient
-field `k` form a neighbourhood basis of `1`; this holds for every locally profinite group when `k`
-has characteristic zero. Let `e_K` be the averaging projector onto the vectors fixed by such a
-subgroup `K`. Then `ρ` is compact exactly when all the functions `g ↦ e_K (ρ(g) v)` are compactly
-supported. For a compact representation each of these functions takes only finitely many values, so
-its values span a finite-dimensional space. As `V^K = e_K V`, a finitely generated compact
-representation is therefore admissible.
+Suppose that `G` has a compact open subgroup whose pro-order is invertible in the coefficient field
+`k`; every locally profinite group has one when `k` has characteristic zero. Let `e_K` be the
+averaging projector onto the vectors fixed by such a subgroup `K`. Then `ρ` is compact exactly when
+all the functions `g ↦ e_K (ρ(g) v)`, for all such `K`, are compactly supported. For a
+compact representation each of these functions takes only finitely many values, so its values span a
+finite-dimensional space. As `V^K = e_K V`, a finitely generated compact representation is therefore
+admissible if such subgroups `K` form a neighbourhood basis of `1`.
 
 ## Main definitions
 
@@ -70,7 +70,8 @@ representation is therefore admissible.
 * `Representation.HasCompactMatrixCoefficients.of_surjective`: quotients of compact representations
   are compact.
 * `Representation.HasCompactMatrixCoefficients.of_injective`: subrepresentations of compact
-  representations are compact, under the assumption on `G` and `k` above.
+  representations are compact, over a field in which the compact open subgroups of `G` of invertible
+  pro-order form a neighbourhood basis of `1`.
 * `Representation.HasCompactMatrixCoefficientsModCenter.of_surjective` and
   `Representation.HasCompactMatrixCoefficientsModCenter.of_injective`: the same for compactness
   modulo the centre.
@@ -250,16 +251,15 @@ section Average
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
-/-- Suppose that the compact open subgroups of `G` of invertible pro-order in `A` form a
-neighbourhood basis of `1`. If, for every such subgroup `K`, all the functions `g ↦ e_K (ρ(g) v)` of
-a smooth representation are compactly supported, then the representation is compact. -/
-theorem HasCompactMatrixCoefficients.of_hasCompactSupport_smoothAverage
-    (hG : TauCeti.HasCofinalUnitProOrder A G)
+/-- Suppose that some compact open subgroup of `G` has invertible pro-order in `A`. If, for every
+such subgroup `K`, all the functions `g ↦ e_K (ρ(g) v)` of a smooth representation are compactly
+supported, then the representation is compact. -/
+theorem HasCompactMatrixCoefficients.of_hasCompactSupport_smoothAverage {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀)
     (h : ∀ (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder A K) (v : V),
       HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)) :
     HasCompactMatrixCoefficients ρ where
   hasCompactSupport_matrixCoefficient {l} hl v := by
-    obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
     -- `l` does not change when its argument is averaged over a suitable `K`.
     obtain ⟨K, _, hK, hKl⟩ := ρ.exists_openSubgroup_comp_smoothAverage_eq hU₀ hA hl
     have he : ρ.matrixCoefficient l v =
@@ -392,35 +392,33 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective [HasCompactMatrixCoef
     rw [f.matrixCoefficient_dualMap]
     exact isCompact_closure_image_support_matrixCoefficient hm (f v)
 
-/-- **Compactness in terms of averages.** Suppose that the compact open subgroups of `G` of
-invertible pro-order in the field `k` form a neighbourhood basis of `1`. A smooth representation is
-compact if and only if the function `g ↦ e_K (ρ(g) v)` is compactly supported for every vector
-`v` and every such subgroup `K`, with averaging projector `e_K`. -/
+/-- **Compactness in terms of averages.** Suppose that some compact open subgroup of `G` has
+invertible pro-order in the field `k`. A smooth representation is compact if and only if the
+function `g ↦ e_K (ρ(g) v)` is compactly supported for every vector `v` and every such subgroup `K`,
+with averaging projector `e_K`. -/
 theorem hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage [IsSmooth ρ]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
     HasCompactMatrixCoefficients ρ ↔
       ∀ (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V),
         HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v) :=
   ⟨fun _ K _ hK v ↦ HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage K hK v,
-    fun h ↦ .of_hasCompactSupport_smoothAverage hG h⟩
+    fun h ↦ .of_hasCompactSupport_smoothAverage hU₀ hA h⟩
 
 end Field
 
 section Dual
 
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
+  [IsTopologicalGroup G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
 
 /-- **The smooth dual of an admissible compact representation is compact**, over a field in which
-the compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. -/
+some compact open subgroup of `G` has invertible pro-order. -/
 theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ] [IsAdmissible ρ]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
     HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
   hasCompactSupport_matrixCoefficient {b} hb f := by
-    have := hG.isTopologicalGroup
     -- The smooth linear form `b` is the evaluation at a vector `v`.
-    obtain ⟨v, hv⟩ := ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 ‹_›).2 ⟨b, hb⟩
+    obtain ⟨v, hv⟩ := ρ.smoothDualEval_surjective hU₀ hA ⟨b, hb⟩
     obtain rfl : (ρ.smoothDualEval v : Dual k _) = b := congrArg Subtype.val hv
     have he : ρ.smoothDual.matrixCoefficient (ρ.smoothDualEval v : Dual k _) f =
         ρ.matrixCoefficient (f : Dual k V) v ∘ Homeomorph.inv G :=

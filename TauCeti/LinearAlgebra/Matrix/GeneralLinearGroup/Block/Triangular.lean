@@ -45,6 +45,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.unitriangularSubgroup_id`: for the ranking of the indices by themselves, the block upper
+  unitriangular subgroup is `TauCeti.upperUnitriangularGroup`.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -164,6 +166,18 @@ def unitriangularSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) where
 
 @[simp] theorem mem_unitriangularSubgroup {g : GL n R} :
     g ∈ unitriangularSubgroup lev R ↔ (g : Matrix n n R).BlockUnitriangular lev := .rfl
+
+/-- For the ranking of the indices by themselves, the block upper unitriangular matrices are the
+upper unitriangular ones. -/
+@[simp]
+theorem unitriangularSubgroup_id (m R : Type*) [Fintype m] [LinearOrder m] [CommRing R] :
+    unitriangularSubgroup (id : m → m) R = upperUnitriangularGroup m R := by
+  ext g
+  rw [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff,
+    isUpperUnitriangular_iff]
+  refine and_congr .rfl ⟨fun h i ↦ (h rfl).trans (one_apply_eq i), ?_⟩
+  rintro h i _ rfl
+  exact (h i).trans (one_apply_eq i).symm
 
 theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=

@@ -94,8 +94,8 @@ theorem _root_.IsCompact.closure_image_mk_of_subset_mul {G : Type*} [Group G] [T
 subgroup and `H` a subgroup of `G`. The image of a set `S` in `G ⧸ H` is relatively compact if and
 only if `S` meets only finitely many double cosets `K g H`. -/
 theorem _root_.OpenSubgroup.isCompact_closure_image_mk_iff_finite {G : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G} (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
-    {S : Set G} :
+    [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G} (K : OpenSubgroup G)
+    (hK : IsCompact (K : Set G)) {S : Set G} :
     IsCompact (closure ((mk : G → G ⧸ H) '' S)) ↔
       (DoubleCoset.mk (K : Subgroup G) H '' S).Finite := by
   have : LocallyCompactSpace G := hK.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one

@@ -127,13 +127,14 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
   simp only [mul_assoc, GeneralLinearGroup.scalar_commute]
 
 /-- **Existence in the Cartan decomposition of `GLₙ(K)`, with antitone exponents.** Every
-`g ∈ GLₙ(K)` lies in the `GLₙ(R)` double coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some antitone `a`,
-by inverting the decomposition of `g⁻¹` with monotone exponents. -/
+`g ∈ GLₙ(K)` lies in the `GLₙ(R)` double coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some antitone
+`a`. -/
 theorem exists_antitone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
     ∃ a : Fin n → ℤ, Antitone a ∧ g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range := by
+  -- Invert the decomposition of `g⁻¹` with monotone exponents.
   obtain ⟨a, ha, h⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ g⁻¹
   refine ⟨-a, ha.neg, ?_⟩
   rw [← inv_mem_doubleCoset_inv_iff, ← map_inv]

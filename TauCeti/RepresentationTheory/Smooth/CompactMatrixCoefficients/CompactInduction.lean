@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Sections
+import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
@@ -61,14 +62,12 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsA
   isCompact_closure_image_support_matrixCoefficient {l} hl f := by
     have := hG.isTopologicalGroup
     have := hG.locallyCompactSpace
-    -- Let `K` be a compact open subgroup that fixes `l`. Then `l` does not see averages over `K`.
-    obtain ⟨K, hKc, hK, hKl⟩ := hG.exists_openSubgroup_subset
-      ((mem_smoothVectors_iff.1 hl).mem_nhds (Subgroup.one_mem _))
-    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+    -- `l` does not change when its argument is averaged over a suitable compact open subgroup `K`.
+    obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+    obtain ⟨K, _, hK, hKl⟩ := π.exists_openSubgroup_comp_smoothAverage_eq hU₀ hA hl
+    have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
     let πK := π.comp (K : Subgroup G).subtype
-    have hl' (w : W) : l (smoothAverage πK hK w) = l w :=
-      map_smoothAverage_of_forall_apply_eq πK hK l fun k ↦
-        mem_stabilizer_dual_iff.1 (hKl k.property) w
+    have hl' (w : W) : l (smoothAverage πK hK w) = l w := LinearMap.congr_fun hKl w
     -- The functions in the image of the vectors fixed by `K` are supported in one compact set.
     obtain ⟨S, hS, hSK⟩ := exists_isCompact_le_compactInductionIn
       ((Module.Finite.iff_fg.1 (IsAdmissible.finite_invariants (ρ := π) K hKc)).map j.toLinearMap)

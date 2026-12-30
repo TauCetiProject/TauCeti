@@ -21,7 +21,7 @@ import TauCeti.RepresentationTheory.Smooth.Jacquet.CartanDecomposition
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.Contraction
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
@@ -190,11 +190,8 @@ theorem IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_genera
   refine ⟨e.symm '' C, hC.image e.symm.continuous, fun g hg ↦ ?_⟩
   rw [hker, ← hσe]
   refine h _ fun ⟨c, hc, z, hz, hcz⟩ ↦ hg ⟨e.symm c, mem_image_of_mem _ hc, e.symm z,
-    Subgroup.mem_center_iff.2 fun x ↦ ?_, ?_⟩
-  · apply e.injective
-    simpa using Subgroup.mem_center_iff.1 hz (e x)
-  · apply e.injective
-    simpa using hcz
+    MulEquivClass.apply_mem_center e.symm hz, e.injective ?_⟩
+  simpa using hcz
 
 /-- **Averages of quasi-cuspidal representations of `GLₙ`.** Let `F` be a nonarchimedean local field
 and `ρ` a quasi-cuspidal representation of `GLₙ(F)`. For every compact open subgroup `K` of
