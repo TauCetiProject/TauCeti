@@ -26,10 +26,12 @@ when `φ` is a `C^k` local diffeomorphism and `k ≠ 0`.
   `Topology.IsOpenEmbedding.coe_boundaryBallExteriorDiffeomorphSum_symm_apply_inr`: its inverse is
   the inclusion on the ambient boundary and `u ↦ φ (r • u)` on the sphere.
 * `Topology.IsOpenEmbedding.ballExteriorChartedSpaceOfHalfSpace`: the exterior atlas.
-* `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpaceOfHalfSpace` and
-  `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpaceOfHalfSpace`: if `X` is a
-  `C^k` manifold with boundary, `k ≤ ∞`, and the open embedding `φ` is a `C^k` local
-  diffeomorphism, the exterior is a `C^k` manifold with boundary and its inclusion is `C^k`.
+* `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpaceOfHalfSpace`: if `X` is a `C^k`
+  manifold with boundary, `k ≤ ∞`, and the open embedding `φ` is a `C^k` local diffeomorphism,
+  the exterior is a `C^k` manifold with boundary.
+* `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpaceOfHalfSpace`: if `X` is a
+  `C^k` manifold with boundary and the open embedding `φ` is `C^k`, the inclusion of the exterior
+  into `X` is `C^k`.
 * `Topology.IsOpenEmbedding.boundary_ballExteriorChartedSpaceOfHalfSpace` and
   `Topology.IsOpenEmbedding.interior_ballExteriorChartedSpaceOfHalfSpace`: the boundary and interior
   of the exterior atlas.
@@ -109,18 +111,17 @@ theorem isManifold_ballExteriorChartedSpaceOfHalfSpace {k : WithTop ℕ∞}
       (fun x _ ↦ chartAt (EuclideanHalfSpace (n + 1)) (x : X)) (fun _ _ ↦ mem_chart_source _ _)
       (fun _ _ ↦ contMDiffOn_chart) (fun _ _ ↦ contMDiffOn_chart_symm))
 
-/-- If `X` is a `C^k` manifold with boundary, `k ≤ ∞`, and the open embedding `φ` is a `C^k`
-local diffeomorphism, then the inclusion of the exterior into `X` is `C^k` for
-`ballExteriorChartedSpaceOfHalfSpace`. -/
+/-- If `X` is a `C^k` manifold with boundary and the open embedding `φ` is `C^k`, then the
+inclusion of the exterior into `X` is `C^k` for `ballExteriorChartedSpaceOfHalfSpace`. -/
 theorem contMDiff_subtypeVal_ballExteriorChartedSpaceOfHalfSpace {k : WithTop ℕ∞}
     [IsManifold (𝓡∂ (n + 1)) k X] (hφ : IsOpenEmbedding φ)
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r) :
+    (hφd : ContMDiff 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ) (hr : 0 < r) :
     letI := hφ.ballExteriorChartedSpaceOfHalfSpace (n := n) hr
     ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
       (Subtype.val : TauCeti.ballExterior φ r → X) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   have : IsManifold (𝓡 n) k (S E) := IsManifold.of_le le_top
-  have hbd := (TauCeti.isLocalDiffeomorph_sphereBicollar (n := n) hφd hk hr.ne').contMDiff
+  have hbd := TauCeti.contMDiff_sphereBicollar (n := n) (r := r) hφd
   simpa only [ballExteriorChartedSpaceOfHalfSpace] using
     (IsBicollar.contMDiff_subtypeVal_sideChartedSpaceOfCharts (hφ.isBicollar_sphereBicollar hr) hbd
       (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)

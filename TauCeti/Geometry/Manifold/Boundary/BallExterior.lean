@@ -227,12 +227,14 @@ theorem interior_ballExteriorChartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r
   ext x
   simp
 
-omit [T2Space X] in
+omit [T2Space X] [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) X] in
 /-- If `φ : E → X` is `C^k`, then so is the bicollar `TauCeti.sphereBicollar φ r`,
 `(u, t) ↦ φ ((r * exp t) • u)`, of the sphere of radius `r`. -/
-theorem _root_.TauCeti.contMDiff_sphereBicollar {k : WithTop ℕ∞}
-    (hφ : ContMDiff 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) :
-    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) k (sphereBicollar φ r) := by
+theorem _root_.TauCeti.contMDiff_sphereBicollar {F H : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ F H} [ChartedSpace H X] {k : WithTop ℕ∞}
+    (hφ : ContMDiff 𝓘(ℝ, E) I k φ) :
+    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) I k (sphereBicollar φ r) := by
   have h : sphereBicollar φ r =
       φ ∘ fun q : sphere (0 : E) 1 × ℝ ↦ (r * Real.exp q.2) • (q.1 : E) :=
     funext (sphereBicollar_apply φ r)
