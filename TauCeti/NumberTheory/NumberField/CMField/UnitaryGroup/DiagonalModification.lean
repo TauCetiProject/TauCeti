@@ -95,6 +95,29 @@ theorem coe_proj_diagonalModification (S : Finset (HeightOneSpectrum (𝓞 E))) 
   · simp [hij]
 
 open Classical in
+/-- Inverting a diagonal modification inverts the rational scaling factor. -/
+@[simp]
+theorem diagonalModification_inv (S : Finset (HeightOneSpectrum (𝓞 E))) (a : ℚˣ) (l : ι) :
+    (diagonalModification S a l)⁻¹ = diagonalModification S a⁻¹ l := by
+  classical
+  refine ext_proj fun w ↦ ?_
+  rw [map_inv]
+  refine inv_eq_of_mul_eq_one_right (Units.ext ?_)
+  rw [Units.val_mul, coe_proj_diagonalModification, coe_proj_diagonalModification,
+    Matrix.diagonal_mul_diagonal]
+  ext i j
+  simp only [Matrix.diagonal_apply, Units.val_inv_eq_inv_val, Rat.cast_inv]
+  by_cases hij : i = j
+  · subst hij
+    by_cases hi : i = l
+    · subst hi
+      simp only [ite_true]
+      by_cases hw : w ∈ S <;> by_cases hwc : w.conjPlace ∈ S <;>
+        simp [hw, hwc, Units.ne_zero]
+    · simp [hi]
+  · simp [hij]
+
+open Classical in
 /-- In the standard local frame, the lattice obtained by a diagonal modification consists of
 vectors integral off the marked coordinate, with the marked coordinate integral after undoing
 its scaling at the place and its conjugate. -/

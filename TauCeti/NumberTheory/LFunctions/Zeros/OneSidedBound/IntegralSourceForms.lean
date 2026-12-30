@@ -28,6 +28,8 @@ vectors over `𝒪` occurs.
 
 * `TauCeti.OneSidedBound.AdmissibleData.integralSourceForms`: the `𝒪`-module of the integral source
   forms.
+* `TauCeti.OneSidedBound.AdmissibleData.integralSourceFormsAt`: the `𝒪`-module of the source forms
+  integral at a base point `d`.
 * `TauCeti.OneSidedBound.AdmissibleData.sourceFormOfIntegralValues`: the source form with given
   `𝒪`-valued coordinates at representatives of the classes.
 
@@ -75,6 +77,34 @@ local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) 
 base point `1`. -/
 noncomputable abbrev integralSourceForms : Submodule 𝒪 D.sourceForms :=
   (Φ).integralFormsOfLevel D.sourceWeightDiagram 0 p j D.sourceLevel 1
+
+/-- The `𝒪`-module of **source forms integral at a base point `d`**: those whose value at every
+finite adelic point `g` has Weyl gauge at most `1` at `g * d`. -/
+noncomputable def integralSourceFormsAt (d : finiteAdelicUnitaryGroup E (Fin n₀)) :
+    Submodule 𝒪 D.sourceForms :=
+  (Φ).integralFormsOfLevelAt D.sourceWeightDiagram 0 p j D.sourceLevel 1 d
+
+/-- The defining equation of `integralSourceFormsAt` as a `CMType.integralFormsOfLevelAt`. -/
+theorem integralSourceFormsAt_def (d : finiteAdelicUnitaryGroup E (Fin n₀)) :
+    D.integralSourceFormsAt p j d =
+      (Φ).integralFormsOfLevelAt D.sourceWeightDiagram 0 p j D.sourceLevel 1 d :=
+  (rfl)
+
+/-- At the base point `1`, `integralSourceFormsAt` is `integralSourceForms`. -/
+@[simp]
+theorem integralSourceFormsAt_one :
+    D.integralSourceFormsAt p j 1 = D.integralSourceForms p j :=
+  (Φ).integralFormsOfLevelAt_one D.sourceWeightDiagram 0 p j D.sourceLevel 1
+
+/-- Membership in `integralSourceFormsAt` is the Weyl gauge bound at `g * d` for all `g`. -/
+@[simp]
+theorem mem_integralSourceFormsAt {d : finiteAdelicUnitaryGroup E (Fin n₀)} {φ : D.sourceForms} :
+    φ ∈ D.integralSourceFormsAt p j d ↔
+      ∀ g, weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0
+        (finiteAdelicUnitaryGroup.padicComponents p fun τ ↦
+          j.comp (ComplexEmbedding.conjugate ((Φ).embedding τ)))
+        (g * d) (φ.val.val g).coords ≤ 1 :=
+  (Φ).mem_integralFormsOfLevelAt D.sourceWeightDiagram 0 p j
 
 /-- A source form is integral exactly when its values at representatives `c q` of the classes have
 coordinates in `𝒪`, if the representatives are integral at the primes induced by `j` and the

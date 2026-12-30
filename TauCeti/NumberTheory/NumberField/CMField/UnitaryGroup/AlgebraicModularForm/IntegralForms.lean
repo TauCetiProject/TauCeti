@@ -36,6 +36,8 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 
 * `TauCeti.CMType.integralFormsAt`: the `𝒪`-module of coinduced functions of gauge at most `1` at a
   base point.
+* `TauCeti.CMType.integralFormsOfLevelAt`: the `𝒪`-module of forms of a level with a character, of
+  gauge at most `1` at a base point `d`.
 * `TauCeti.CMType.integralFormsOfLevel`: the `𝒪`-module of forms of a level with a character, of
   gauge at most `1` at the base point `1`.
 
@@ -211,14 +213,36 @@ theorem exists_forall_weylGauge_le
 
 variable (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n)))
 
+/-- The `𝒪`-module of the **integral forms at a base point `d`** of weight `(μ, e)`, level `K`
+and character `χ`: those of gauge at most `1` at `g * d` for every finite adelic point `g`. -/
+noncomputable def integralFormsOfLevelAt (χ : K →* ℂ) (d : finiteAdelicUnitaryGroup E (Fin n)) :
+    Submodule 𝒪 ((X).algebraicModularFormsOfLevel ρ K χ) :=
+  (Φ.integralFormsAt μ e p j d).comap
+    (((X).algebraicModularFormsOfLevel ρ K χ).subtype.restrictScalars 𝒪)
+
 /-- The `𝒪`-module of the **integral forms** of weight `(μ, e)`, level `K` and character `χ`:
 those of gauge at most `1` at the base point `1`. -/
 noncomputable def integralFormsOfLevel (χ : K →* ℂ) :
     Submodule 𝒪 ((X).algebraicModularFormsOfLevel ρ K χ) :=
-  (Φ.integralFormsAt μ e p j 1).comap
-    (((X).algebraicModularFormsOfLevel ρ K χ).subtype.restrictScalars 𝒪)
+  Φ.integralFormsOfLevelAt μ e p j K χ 1
+
+/-- At the base point `1`, `integralFormsOfLevelAt` is `integralFormsOfLevel`. -/
+@[simp]
+theorem integralFormsOfLevelAt_one (χ : K →* ℂ) :
+    Φ.integralFormsOfLevelAt μ e p j K χ 1 = Φ.integralFormsOfLevel μ e p j K χ :=
+  (rfl)
 
 variable {K} {χ : K →* ℂ}
+
+/-- A form is integral at `d` exactly when its value at every finite adelic point `g` has gauge
+at most `1` at `g * d`. -/
+@[simp]
+theorem mem_integralFormsOfLevelAt {d : finiteAdelicUnitaryGroup E (Fin n)}
+    {φ : (X).algebraicModularFormsOfLevel ρ K χ} :
+    φ ∈ Φ.integralFormsOfLevelAt μ e p j K χ d ↔
+      ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d)
+        (φ.val.val g).coords ≤ 1 := by
+  simp [integralFormsOfLevelAt]
 
 /-- A form is integral exactly when its value at every finite adelic point `g` has gauge at most `1`
 at `g`. -/
@@ -226,7 +250,7 @@ at `g`. -/
 theorem mem_integralFormsOfLevel {φ : (X).algebraicModularFormsOfLevel ρ K χ} :
     φ ∈ Φ.integralFormsOfLevel μ e p j K χ ↔
       ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val.val g).coords ≤ 1 := by
-  simp [integralFormsOfLevel]
+  simp only [← integralFormsOfLevelAt_one, mem_integralFormsOfLevelAt, mul_one]
 
 omit [IsUltrametricDist F] in
 variable {μ e} in

@@ -50,8 +50,8 @@ An endomorphism `y` of `V` is *onto `M` modulo `p ^ n` up to colength `c`* (`p �
 * `Submodule.ColengthDvd.exists_matrix_row_mem`: a colength bound for a submodule of a finite
   coordinate module gives a square matrix whose rows lie in the submodule and whose determinant
   divides the bound.
-* `Submodule.ColengthDvd.comap`, `Submodule.ColengthDvd.map`: pull-back and push-forward along a
-  linear map.
+* `Submodule.ColengthDvd.comap`, `Submodule.ColengthDvd.comap_pow`, `Submodule.ColengthDvd.map`:
+  pull-back, iterated pull-back, and push-forward along linear maps.
 * `Submodule.ColengthDvd.map_sup_smul`: if `f(M) ⊆ M`, `M ⊸_z (f(M) + a • M)` and
   `M ⊸_{z'} (N + a • M)`, then `M ⊸_{z * z'} (f(N) + a • M)`; `Submodule.ColengthDvd.map_sup` is
   the same with any `Q` satisfying `f(Q) ⊆ Q` in place of `a • M`.
@@ -192,6 +192,21 @@ theorem ColengthDvd.comap (h : M.ColengthDvd N z) {M' N' : Submodule O U} (f : U
   obtain ⟨m, hdet, hm⟩ := h n (f ∘ Φ) fun k => hM (mem_map_of_mem (hΦ k))
   refine ⟨m, hdet, fun i => hN ⟨sum_mem fun k _ => M'.smul_mem _ (hΦ k), ?_⟩⟩
   simpa [mem_comap, map_sum, map_smul] using hm i
+
+/-- **Iterated pull-back.** If `M ≤ B`, `B ⊸_z L`, and an endomorphism `T` of `V` carries `L` into
+`B`, then `M ⊸_{z ^ (i + 1)} (T ^ i)⁻¹(L)` for every `i`. -/
+theorem ColengthDvd.comap_pow {B L : Submodule O V} (hMB : M ≤ B) (hBL : B.ColengthDvd L z)
+    (T : Module.End O V) (hT : ∀ x ∈ L, T x ∈ B) (i : ℕ) :
+    M.ColengthDvd (L.comap (T ^ i)) (z ^ (i + 1)) := by
+  induction i with
+  | zero =>
+    rw [zero_add, pow_one, pow_zero, Module.End.one_eq_id, comap_id]
+    exact hBL.mono hMB le_rfl
+  | succ i ih =>
+    rw [pow_succ z]
+    refine ih.trans (hBL.comap (T ^ (i + 1)) ?_ fun _ h ↦ h.2)
+    rintro _ ⟨x, hx, rfl⟩
+    simpa only [pow_succ', mul_apply_eq_comp] using hT _ hx
 
 /-- Intersecting two target submodules multiplies their colength bounds over the same source. -/
 theorem ColengthDvd.inf (hN : M.ColengthDvd N z) (hP : M.ColengthDvd P a) :
