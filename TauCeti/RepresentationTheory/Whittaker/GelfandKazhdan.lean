@@ -18,8 +18,10 @@ import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Involution
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -145,23 +147,25 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
       Matrix (Fin (n + 1)) (Fin (n + 1)) F).antitranspose =
         (permutationGL w * GeneralLinearGroup.diagonal d : GL (Fin (n + 1)) F) := by
   let p : Equiv.Perm (Fin (n + 1)) := w.symm.trans Fin.revPerm
+  have hpv (i : Fin (n + 1)) : p i = (w.symm i).rev := by simp [p]
   have hstep (i j : Fin (n + 1)) (hij : (i : ℕ) + 1 = j) : p i < p j ∨ (p j : ℕ) + 1 = p i := by
     rcases (w.symm.injective.ne (show i ≠ j by rintro rfl; omega)).lt_or_gt with h' | h'
     · have := (symm_add_one_eq_of_lt hψ h i j hij h').1
-      simp only [p, Equiv.trans_apply, Fin.revPerm_apply, Fin.val_rev]
+      simp only [hpv, Fin.val_rev]
       omega
-    · exact .inl (Fin.rev_lt_rev.2 h')
+    · exact .inl (by rwa [hpv, hpv, Fin.rev_lt_rev])
   have hp := Equiv.Perm.apply_apply_eq_of_forall_lt_or_add_one_eq hstep
   have hd := Equiv.Perm.apply_eq_of_forall_lt_or_add_one_eq (c := fun i ↦ d (w.symm i)) hstep
-    fun i j hij h' ↦ (symm_add_one_eq_of_lt hψ h i j hij (Fin.rev_lt_rev.1
-      (Fin.lt_def.2 (Nat.lt_of_succ_le h'.le)))).2
+    fun i j hij h' ↦ (symm_add_one_eq_of_lt hψ h i j hij <| Fin.lt_def.2 <| by
+      simp only [hpv, Fin.val_rev] at h'
+      omega).2
   ext a b
   have hw (i j : Fin (n + 1)) : w j = i ↔ w.symm i = j := by rw [Equiv.symm_apply_eq, eq_comm]
   rw [antitranspose_apply, coe_permutationGL_mul_diagGL_apply, coe_permutationGL_mul_diagGL_apply]
   simp only [hw]
   have h₁ := hp a
   have h₂ := hd a
-  simp only [p, Equiv.trans_apply, Fin.revPerm_apply] at h₁ h₂
+  simp only [hpv] at h₁ h₂
   by_cases hab : w.symm a = b
   · subst hab
     have h₃ : w.symm (w.symm a).rev = a.rev :=
@@ -170,7 +174,7 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
   · rw [ite_eq_right hab, ite_eq_right]
     intro h'
     have := hp b.rev
-    simp only [p, Equiv.trans_apply, Fin.revPerm_apply, h', Fin.rev_rev] at this
+    simp only [hpv, h', Fin.rev_rev] at this
     exact hab (Fin.rev_injective this ▸ rfl)
 
 /-- The action `(u, u') • g = u g u'⁻¹` of `N × N` on `GLₙ₊₁(F)`, transported from
@@ -232,12 +236,13 @@ private theorem rankSum_def (g : GL (Fin (n + 1)) F) : rankSum g = ∑ i, (orbit
 private theorem orbitInvariant_smul (p : N × N) (g : GL (Fin (n + 1)) F) :
     orbitInvariant (p • g) = orbitInvariant g := by
   have hu' := inv_mem p.2.property
+  have hb := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup p.1.property
+  have hb' := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu'
   rw [prod_smul_def]
   refine Prod.ext (funext fun i ↦ ?_) (funext fun j ↦ ?_)
   · rw [orbitInvariant_fst, orbitInvariant_fst]
-    exact cornerRank_mul_mul (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
-      p.1.property) (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu') g _ _
-  · rw [orbitInvariant_snd, orbitInvariant_snd, bruhatPerm_mul_mul p.1.property hu',
+    exact cornerRank_mul_mul hb hb' g _ _
+  · rw [orbitInvariant_snd, orbitInvariant_snd, bruhatPerm_mul_mul hb hb',
       principalMinor_bruhatPerm_inv_mul_mul_mul p.1.property hu']
 
 private theorem mem_orbit_of_orbitInvariant_eq {g h : GL (Fin (n + 1)) F}
@@ -249,24 +254,22 @@ private theorem mem_orbit_of_orbitInvariant_eq {g h : GL (Fin (n + 1)) F}
     fun j ↦ by rw [← orbitInvariant_snd, hgh, orbitInvariant_snd, bruhatPerm_eq_of_cornerRank_eq hc]
   exact ⟨(⟨u, hu⟩, ⟨u', hu'⟩⁻¹), by simp [prod_smul_def]⟩
 
-variable [TopologicalSpace F]
-
 /-- The antitranspose intertwines the action of `N × N` with its twist by `prodReversal`. -/
-private theorem antitransposeHomeomorph_smul (p : N × N) (g : GL (Fin (n + 1)) F) :
-    GeneralLinearGroup.antitransposeHomeomorph F (n + 1) (p • g) =
-      prodReversal p • GeneralLinearGroup.antitransposeHomeomorph F (n + 1) g := by
-  simp only [prod_smul_def, prodReversal, GeneralLinearGroup.antitransposeHomeomorph_mul,
-    GeneralLinearGroup.antitransposeHomeomorph_inv,
-    GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup, map_inv,
-    Subgroup.coe_inv, inv_inv, mul_assoc]
+private theorem antitranspose_smul (p : N × N) (g : GL (Fin (n + 1)) F) :
+    GeneralLinearGroup.antitranspose (p • g) =
+      prodReversal p • GeneralLinearGroup.antitranspose g := by
+  simp only [prod_smul_def, prodReversal, GeneralLinearGroup.antitranspose_mul,
+    GeneralLinearGroup.antitranspose_inv,
+    GeneralLinearGroup.antitranspose_coe_upperUnitriangularGroup, map_inv, Subgroup.coe_inv,
+    inv_inv, mul_assoc]
 
-private theorem rankSum_antitransposeHomeomorph (g : GL (Fin (n + 1)) F) :
-    rankSum (GeneralLinearGroup.antitransposeHomeomorph F (n + 1) g) = rankSum g := by
+private theorem rankSum_antitranspose (g : GL (Fin (n + 1)) F) :
+    rankSum (GeneralLinearGroup.antitranspose g) = rankSum g := by
   rw [rankSum_def, rankSum_def]
   exact Fintype.sum_equiv ((Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)) _ _
     fun i ↦ by simp [orbitInvariant_fst]
 
-variable [IsTopologicalRing F]
+variable [TopologicalSpace F] [IsTopologicalRing F]
 
 private theorem continuousSMul_prod :
     ContinuousSMul (N × N) (GL (Fin (n + 1)) F) where
@@ -334,7 +337,7 @@ attribute [local instance] unitriangularProdAction
 character `(u, u') ↦ ψ_N(u) ψ_N(u')⁻¹` is nontrivial on a compact element of a stabilizer. -/
 private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ : AddChar F A}
     (hψ : ψ ≠ 1) (g : GL (Fin (n + 1)) F) :
-    (∃ y ∈ orbit (N × N) g, GeneralLinearGroup.antitransposeHomeomorph F (n + 1) y = y) ∨
+    (∃ y ∈ orbit (N × N) g, GeneralLinearGroup.antitranspose y = y) ∨
       ∃ L : OpenSubgroup (N × N), IsCompact (L : Set (N × N)) ∧
         ∃ s ∈ L, s • g = g ∧ prodChar ψ s ≠ 1 := by
   obtain ⟨w, d, u, hu, u', hu', hg⟩ := exists_eq_mul_permutationGL_mul_diagGL_mul g
@@ -343,7 +346,7 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
         (permutationGL w * GeneralLinearGroup.diagonal d) * (v' : GL (Fin (n + 1)) F) →
       adjacentChar ψ 1 v = adjacentChar ψ 1 v'
   · refine .inl ⟨_, ⟨(⟨u, hu⟩⁻¹, ⟨u', hu'⟩), ?_⟩, Units.ext
-      ((GeneralLinearGroup.coe_antitransposeHomeomorph _).trans (antitranspose_monomial_eq hψ h))⟩
+      ((GeneralLinearGroup.coe_antitranspose _).trans (antitranspose_monomial_eq hψ h))⟩
     simp [prod_smul_def, hg, mul_assoc]
   · push Not at h
     obtain ⟨v, v', hv, hne⟩ := h
@@ -403,13 +406,15 @@ theorem apply_congrLeftₗ_antitransposeHomeomorph_eq {k M : Type*} [Field k] [C
       LocallyConstant.compactlySupported.ext fun x ↦ by simp [prod_smul_def]
     rw [this, hl, hr, smul_smul, ← div_eq_mul_inv, ← prodChar_apply]
   have h := sub_congrLeftₗ_mem_eigendistributionKer
-    GeneralLinearGroup.antitransposeHomeomorph_antitransposeHomeomorph
-    antitransposeHomeomorph_smul (prodChar_prodReversal ψ) lowerSemicontinuous_rankSum
+    (τ := GeneralLinearGroup.antitransposeHomeomorph F (n + 1)) (θ := prodReversal)
+    (by simp) (by simpa using antitranspose_smul) (prodChar_prodReversal ψ)
+    lowerSemicontinuous_rankSum
     (fun g ↦ (rankSum_def g).trans_le (sum_le_sum fun i _ ↦
       (orbitInvariant_fst g i).trans_le (cornerRank_le_width _ _ _)))
-    (fun p g ↦ by simp only [rankSum_def, orbitInvariant_smul]) rankSum_antitransposeHomeomorph
+    (fun p g ↦ by simp only [rankSum_def, orbitInvariant_smul])
+    (by simpa using rankSum_antitranspose)
     continuousOn_orbitInvariant orbitInvariant_smul (fun _ _ _ ↦ mem_orbit_of_orbitInvariant_eq)
-    (exists_fixed_or_exists_stabilizer hψ) f
+    (by simpa using exists_fixed_or_exists_stabilizer hψ) f
   have := hD h
   rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at this
   exact this.symm

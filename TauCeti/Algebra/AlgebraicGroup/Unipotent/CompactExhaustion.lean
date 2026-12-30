@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!

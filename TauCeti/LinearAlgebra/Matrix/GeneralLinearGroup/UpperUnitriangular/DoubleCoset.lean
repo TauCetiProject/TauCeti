@@ -39,6 +39,9 @@ So the corner ranks of `g` and these minors together separate the double cosets 
 * `TauCeti.bruhatPerm_eq_iff`: `bruhatPerm g = w` if and only if `g` lies in the Bruhat double coset
   of `P_w`.
 * `TauCeti.bruhatPerm_eq_of_cornerRank_eq`: the corner ranks determine `w`.
+* `TauCeti.bruhatPerm_mul_mul`: `bruhatPerm` is constant on the double cosets of the group of
+  invertible upper triangular matrices.
+* `TauCeti.bruhatPerm_mul_permutationGL_mul_diagGL_mul`: its value on a normal form.
 * `TauCeti.exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq`: corner ranks and leading
   principal minors separate the double cosets of `N`.
 -/
@@ -73,12 +76,8 @@ theorem principalMinor_permutationGL_inv_mul [LocallyFiniteOrderBot ι] (w : Equ
     coe_permutationGL_inv_mul_mul_permutationGL_apply w a i l
   have hU (i l : ι) : U i l = (b : Matrix ι ι R) (w i) (w l) :=
     coe_permutationGL_inv_mul_mul_permutationGL_apply w b i l
-  have hL₀ {i l : ι} (h : i < l) : L i l = 0 := by
-    rw [hL]
-    rcases (w.injective.ne h.ne).lt_or_gt with h' | h'
-    · exact ha' _ _ h' (by simpa using h)
-    · exact haU.isUpperTriangular h'
-  have hLt : Lᵀ.IsUpperTriangular := fun i l h ↦ hL₀ h
+  have hL₀ : L.IsLowerTriangular :=
+    (isLowerTriangular_permutationGL_inv_mul_mul_iff haU.isUpperTriangular).2 ha'
   have hU₀ : U.IsUpperTriangular := fun i l (h : l < i) ↦ by
     rw [hU]
     rcases (w.injective.ne h.ne').lt_or_gt with h' | h'
@@ -97,9 +96,10 @@ theorem principalMinor_permutationGL_inv_mul [LocallyFiniteOrderBot ι] (w : Equ
     congr 1
     group
   rw [this, principalMinor_mul_of_apply_eq_zero_left _ _ fun i hi l hl ↦
-      hL₀ ((mem_Iic.1 hi).trans_lt (not_le.1 fun h ↦ hl (mem_Iic.2 h))),
+      hL₀ (OrderDual.toDual_lt_toDual.2
+        ((mem_Iic.1 hi).trans_lt (not_le.1 fun h ↦ hl (mem_Iic.2 h)))),
     key hu'U.isUpperTriangular, key hD, principalMinor_diagonal,
-    ← principalMinor_transpose L, hLt.principalMinor_eq_prod_diag Function.injective_id,
+    hL₀.principalMinor_eq_prod_diag OrderDual.toDual.injective,
     hU₀.principalMinor_eq_prod_diag Function.injective_id,
     hu'U.isUpperTriangular.principalMinor_eq_prod_diag Function.injective_id]
   simp [hL, hU, haU.apply_diag, hbU.apply_diag, hu'U.apply_diag]
@@ -163,14 +163,29 @@ theorem bruhatPerm_eq_of_cornerRank_eq {g h : GL (Fin n) k}
   refine perm_eq_of_cornerRank_eq hb hc hb' hc' fun i j ↦ ?_
   rw [← hg, ← hh, hgh]
 
-/-- The permutation in the Bruhat normal form is constant on the double cosets of the upper
-unitriangular group. -/
-theorem bruhatPerm_mul_mul {u u' : GL (Fin n) k} (hu : u ∈ upperUnitriangularGroup (Fin n) k)
-    (hu' : u' ∈ upperUnitriangularGroup (Fin n) k) (g : GL (Fin n) k) :
-    bruhatPerm (u * g * u') = bruhatPerm g :=
-  bruhatPerm_eq_of_cornerRank_eq fun i j ↦
-    cornerRank_mul_mul (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)
-      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu') g i j
+/-- The permutation in the Bruhat normal form is constant on the double cosets of the group of
+invertible upper triangular matrices. -/
+theorem bruhatPerm_mul_mul {b b' : GL (Fin n) k} (hb : b ∈ upperTriangularGroup (Fin n) k)
+    (hb' : b' ∈ upperTriangularGroup (Fin n) k) (g : GL (Fin n) k) :
+    bruhatPerm (b * g * b') = bruhatPerm g :=
+  bruhatPerm_eq_of_cornerRank_eq fun i j ↦ cornerRank_mul_mul hb hb' g i j
+
+/-- A permutation matrix `P_w` has the permutation `w` in its Bruhat normal form. -/
+@[simp]
+theorem bruhatPerm_permutationGL (w : Equiv.Perm (Fin n)) :
+    bruhatPerm (permutationGL (k := k) w) = w :=
+  bruhatPerm_eq_iff.2 (DoubleCoset.mem_doubleCoset_self _ _ _)
+
+/-- If `g = b P_w D b'` with `b` and `b'` upper triangular and `D` diagonal, then `w` is the
+permutation in the Bruhat normal form of `g`. In particular this holds if `b` and `b'` are upper
+unitriangular. -/
+theorem bruhatPerm_mul_permutationGL_mul_diagGL_mul {b b' : GL (Fin n) k}
+    (hb : b ∈ upperTriangularGroup (Fin n) k) (hb' : b' ∈ upperTriangularGroup (Fin n) k)
+    (w : Equiv.Perm (Fin n)) (d : Fin n → kˣ) :
+    bruhatPerm (b * (permutationGL w * GeneralLinearGroup.diagonal d) * b') = w := by
+  rw [← mul_assoc, mul_assoc _ _ b',
+    bruhatPerm_mul_mul hb (mul_mem (diagGL_mem_upperTriangularGroup d) hb'),
+    bruhatPerm_permutationGL]
 
 /-- For `w = bruhatPerm g`, the leading principal minors of `P_w⁻¹ g` do not change if `g` is
 multiplied by upper unitriangular matrices on both sides. -/

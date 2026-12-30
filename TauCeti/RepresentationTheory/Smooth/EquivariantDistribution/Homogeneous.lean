@@ -123,10 +123,9 @@ private theorem compactlySupportedRep_orbitIndicator {K K' : OpenSubgroup H}
     {hK : IsCompact (K : Set H)} {hK' : IsCompact (K' : Set H)} {x y : X} (h : H)
     (H' : ∀ z, (∃ g ∈ K, g • x = h⁻¹ • z) ↔ ∃ g ∈ K', g • y = z) :
     compactlySupportedRep k H X k h (orbitIndicator k K hK x) = orbitIndicator k K' hK' y :=
-  compactlySupported.ext fun z ↦ by
-    classical
-    rw [compactlySupportedRep_apply_coe, orbitIndicator_apply, orbitIndicator_apply]
-    exact if_congr (H' z) rfl rfl
+  (compactlySupportedRep_apply_compactOpenIndicator h _ 1).trans <| congrArg (openIndicator k) <|
+    SetLike.ext fun z ↦ by rw [CompactOpens.mem_smul_iff_inv_smul_mem, mem_orbitOpens, H' z,
+      mem_orbitOpens]
 
 /-- Let `K` be a compact open subgroup in the kernel of `χ`, and let `C` be a compact open set with
 `x ∈ C ⊆ K • x`. Modulo the eigendistribution kernel, the indicators of `K • x` and `C` are nonzero

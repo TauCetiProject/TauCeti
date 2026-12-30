@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -26,9 +25,10 @@ In particular they form a locally compact group if the general linear group is l
 
 Over a commutative ring with separately continuous multiplication, conjugation by the powers of a
 diagonal matrix `diag(s i)` contracts each upper-unitriangular matrix to `1` when the ratios
-`s i / s j` for `i < j` are topologically nilpotent. If there is such a tuple `s`, for instance over
-a nonarchimedean local field, and the group is locally compact and nonarchimedean, then it follows
-that the group is the union of its compact open subgroups.
+`s i / s j` for `i < j` are topologically nilpotent. A topologically nilpotent unit gives such a
+tuple `s` (`IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv`). If there
+is one, and the group is locally compact and nonarchimedean, then it follows that the group is the
+union of its compact open subgroups.
 
 ## Main results
 
@@ -36,8 +36,6 @@ that the group is the union of its compact open subgroups.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
-* `IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv`: a topologically
-  nilpotent unit gives a diagonal matrix to which this applies.
 * `TauCeti.UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem`: given such a tuple `s`,
   every upper-unitriangular matrix lies in a compact open subgroup of the upper-unitriangular group.
 
@@ -110,21 +108,6 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
   refine (hval hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto 1).comp ?_)
   refine (hval (inv_mem hu)).congr fun k ↦ congrArg Units.val ?_
   group
-
-/-- If there is a topologically nilpotent unit `x`, then the entries of a diagonal matrix which
-contracts the upper-unitriangular group can be chosen: there is a tuple `s` of units such that
-`s i / s j` is topologically nilpotent for all `i < j`. -/
-theorem _root_.IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv
-    {ι M : Type*} [Finite ι] [Preorder ι] [MonoidWithZero M] [TopologicalSpace M] {x : Mˣ}
-    (hx : IsTopologicallyNilpotent (x : M)) :
-    ∃ s : ι → Mˣ, ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Mˣ) : M) := by
-  let e (i : ι) : ℕ := (Set.Iio i).ncard
-  refine ⟨fun i ↦ (x ^ e i)⁻¹, fun i j hij ↦ ?_⟩
-  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_lt (Set.ncard_lt_ncard (Set.Iio_ssubset_Iio hij))
-  have : (x ^ e i)⁻¹ * ((x ^ e j)⁻¹)⁻¹ = x ^ (t + 1) := by
-    rw [inv_inv, show e j = e i + (t + 1) from ht, pow_add, inv_mul_cancel_left]
-  rw [this, Units.val_pow_eq_pow_val]
-  exact hx.pow t.succ_ne_zero
 
 /-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`,
 and suppose that the upper-unitriangular group is locally compact and nonarchimedean. Then every

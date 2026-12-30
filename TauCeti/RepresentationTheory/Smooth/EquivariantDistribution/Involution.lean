@@ -51,17 +51,6 @@ open Function LocallyConstant MulAction Representation Set TopologicalSpace
 
 namespace TauCeti
 
-/-- A surjective intertwining map takes the coinvariant kernel of a twist onto that of the twisted
-target. -/
-private theorem exists_mem_ker_charTwist_of_surjective {k H V W : Type*} [CommRing k] [Group H]
-    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k H V}
-    {σ : Representation k H W} (χ : H →* kˣ) (φ : IntertwiningMap ρ σ) (hφ : Surjective φ) {v : W}
-    (hv : v ∈ Coinvariants.ker (charTwist χ σ)) :
-    ∃ d ∈ Coinvariants.ker (charTwist χ ρ), φ d = v := by
-  obtain ⟨d, hd, h⟩ := ((IntertwiningMap.charTwistLinearEquiv χ
-    φ).map_coinvariantsKer_of_surjective (by simpa using hφ)).ge hv
-  exact ⟨d, hd, by simpa using h⟩
-
 section Stratum
 
 variable {k H X : Type*} [Field k] [CharZero k] [Group H] [TopologicalSpace X] [T2Space X]
@@ -106,9 +95,12 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
       have hg' : (φ g').val a = f.val a - f.val (τ a) := by
         rw [hφa, hg, sub_apply, hT]
       rw [hg', Submodule.coe_sub, sub_apply, compactlySupported.congrLeftₗ_apply, hφa, hφa, hτa]
-  obtain ⟨d', hd', hφd⟩ := exists_mem_ker_charTwist_of_surjective _ φ (by
+  have hφs : Surjective φ := by
     rw [coe_compactlySupportedRestrictStratum]
-    exact restrictStratum_surjective hV hW _) (hφ ▸ hfZ (φ f'))
+    exact restrictStratum_surjective hV hW _
+  obtain ⟨d', hd', hφd⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
+    φ).map_coinvariantsKer_of_surjective (by simpa using hφs)).ge (hφ ▸ hfZ (φ f'))
+  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at hφd
   have hd : ι d' ∈ eigendistributionKer X χ :=
     coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) id ι.toLinearMap
       (fun h u ↦ by simp [ι.isIntertwining]) ⟨d', hd', rfl⟩
@@ -158,8 +150,10 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     exact compactlySupported.restrict_apply hF f a
   suffices H' : ρ (f - compactlySupported.congrLeftₗ k k τ f) ∈
       eigendistributionKer F χ by
-    obtain ⟨d, hd, h'⟩ := exists_mem_ker_charTwist_of_surjective _ ρ
-      (compactlySupportedRestrict_surjective F hF) H'
+    have hρs : Surjective ρ := compactlySupportedRestrict_surjective F hF
+    obtain ⟨d, hd, h'⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
+      ρ).map_coinvariantsKer_of_surjective (by simpa using hρs)).ge H'
+    rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at h'
     refine ⟨d, hd, fun x hx ↦ ?_⟩
     have := congrArg (fun g ↦ g.val (⟨x, hFm.2 hx⟩ : F)) h'
     exact (hρ _ _).symm.trans (this.symm.trans (hρ _ _))
