@@ -155,7 +155,7 @@ def sectionClassicalFullSymbolPrincipalSymbol :
 
 /-- The principal symbol of the full symbol of `P` is the principal symbol of `P`. -/
 @[simp]
-theorem sectionClassicalFullSymbolPrincipalSymbol_ofOrder
+theorem sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder
     (P : sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
       (F := E) m) :
     sectionClassicalFullSymbolPrincipalSymbol n M V E m
@@ -170,9 +170,10 @@ theorem mem_ker_sectionClassicalFullSymbolPrincipalSymbol_iff
     a ∈ LinearMap.ker (sectionClassicalFullSymbolPrincipalSymbol n M V E m) ↔
       a.val ∈ sectionClassicalFullSymbolsOfOrder n M V E (m - 1) := by
   obtain ⟨P, rfl⟩ := sectionClassicalFullSymbolOfOrder_surjective a
-  rw [LinearMap.mem_ker, sectionClassicalFullSymbolPrincipalSymbol_ofOrder, ← LinearMap.mem_ker,
-    ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap, Submodule.subtype_apply,
-    coe_sectionClassicalFullSymbolOfOrder_apply,
+  rw [LinearMap.mem_ker,
+    sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder,
+    ← LinearMap.mem_ker, ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap,
+    Submodule.subtype_apply, coe_sectionClassicalFullSymbolOfOrder_apply,
     sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff]
 
 /-- **Exactness on the right.** On a σ-compact manifold every smooth homogeneous symbol of degree
@@ -181,7 +182,7 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_surjective [SigmaCompactSpace 
     Function.Surjective (sectionClassicalFullSymbolPrincipalSymbol n M V E m) := by
   intro σ
   obtain ⟨P, rfl⟩ := sectionClassicalPrincipalSymbolLinearMap_surjective σ
-  exact ⟨_, sectionClassicalFullSymbolPrincipalSymbol_ofOrder P⟩
+  exact ⟨_, sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder P⟩
 
 /-- **The principal symbol is multiplicative**: for full symbols `a` of order `m` and `b` of order
 `m'`, `σ_{m + m'}(a b)(x, ξ) = σ_m(a)(x, ξ) ∘ σ_{m'}(b)(x, ξ)`. -/
@@ -205,7 +206,7 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_mul {m' : ℝ}
     simp only [coe_sectionClassicalFullSymbolOfOrder_apply, ← map_mul, MulMemClass.mk_mul_mk,
       Module.End.mul_eq_comp]
   rw [h]
-  simp only [sectionClassicalFullSymbolPrincipalSymbol_ofOrder,
+  simp only [sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder,
     coe_sectionClassicalPrincipalSymbolLinearMap_apply]
   exact sectionClassicalPrincipalSymbol_comp P.property Q.property x ξ
 

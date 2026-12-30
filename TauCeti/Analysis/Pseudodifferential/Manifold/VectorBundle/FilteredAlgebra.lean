@@ -213,14 +213,20 @@ theorem toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra :
         (W := V) (F := E) m :=
   (Submodule.iSup_eq_toSubmodule_range _).symm
 
+/-- An operator lies in `Ψ^ℝ(E)` exactly when it lies in the sum `⨆ m : ℝ, Ψ^m(E)`. -/
+theorem mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff
+    {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :
+    P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E ↔
+      P ∈ ⨆ m : ℝ, sectionClassicalPseudodifferentialOperators m := by
+  rw [← Subalgebra.mem_toSubmodule,
+    toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra]
+
 /-- A classical pseudodifferential operator of any real order on a bundle lies in `Ψ^ℝ(E)`. -/
 theorem mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem {m : ℝ}
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E := by
-  rw [← Subalgebra.mem_toSubmodule,
-    toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra]
-  exact Submodule.mem_iSup_of_mem m hP
+    P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E :=
+  mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff.2 (Submodule.mem_iSup_of_mem m hP)
 
 /-- The operators of integer order form a subalgebra of the operators of all real orders. -/
 theorem sectionClassicalPseudodifferentialAlgebra_le_realOrderAlgebra :
@@ -239,11 +245,8 @@ theorem sectionClassicalPseudodifferentialRealOrderAlgebra_induction
     (add : ∀ P Q hP hQ, p P hP → p Q hQ → p (P + Q) (add_mem hP hQ))
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) : p P hP := by
-  have h {Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :
-      Q ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E ↔
-        Q ∈ ⨆ m : ℝ, sectionClassicalPseudodifferentialOperators m := by
-    rw [← Subalgebra.mem_toSubmodule,
-      toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra]
+  have h {Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :=
+    mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff (P := Q)
   exact Submodule.iSup_induction' _ (motive := fun Q hQ ↦ p Q (h.2 hQ)) mem
     (mem 0 0 (zero_mem _)) (fun P Q hP hQ ↦ add P Q (h.2 hP) (h.2 hQ)) (h.1 hP)
 
