@@ -622,6 +622,7 @@ private theorem differentiable_symmJacobi_pow_entry (n : ℕ) (m : ℕ) (i j : F
 theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMomentMap n) := by
   rw [differentiable_pi]
   intro r
+  simp_rw [jacobiMomentMap_apply]
   exact differentiable_symmJacobi_pow_entry n (r.val + 1) 0 0
 
 private theorem deriv_const_add_mul_sub {g : ℝ → ℝ} {x g' : ℝ} (A C : ℝ)
@@ -642,6 +643,7 @@ theorem isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n
   rw [DifferentiableAt.toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
   have hconst : ∀ t, jacobiMomentMap n (Function.update x j t) r = jacobiMomentMap n x r := by
     intro t
+    rw [jacobiMomentMap_apply, jacobiMomentMap_apply]
     exact (symmJacobi_pow_eq_of_eq_lt (r.val + 1) 0
       (fun k hk => by
         simp only [jacobiCoordEquiv_symm_fst]

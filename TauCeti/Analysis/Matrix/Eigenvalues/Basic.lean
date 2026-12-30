@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Fin.PrefixCount
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -364,6 +365,17 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
     A.charpoly = ∏ k, (X - C (hA.eigenvalues₀ k : 𝕜)) := by
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
+
+open Polynomial in
+/-- Nonnegative scaling preserves the order of the eigenvalues of a Hermitian matrix. -/
+theorem IsHermitian.eigenvalues₀_smul (hA : A.IsHermitian) {c : ℝ} (hc : 0 ≤ c)
+    (hcA : (c • A).IsHermitian) : hcA.eigenvalues₀ = c • hA.eigenvalues₀ := by
+  refine hcA.eigenvalues₀_eq_of_charpoly_eq
+    (fun i j hij ↦ mul_le_mul_of_nonneg_left (hA.eigenvalues₀_antitone hij) hc) ?_
+  have h := charpoly_smul_eq_prod_X_sub_C hA.charpoly_eq (c : 𝕜)
+  rw [hA.prod_comp_eigenvalues (fun x ↦ X - C ((c : 𝕜) * (x : 𝕜)))] at h
+  rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) c A]
+  simpa only [Pi.smul_apply, smul_eq_mul, RCLike.ofReal_mul] using h
 
 /-- For a real symmetric matrix, the number of roots of the characteristic polynomial at least
 `a`, counted with multiplicity, is the number of sorted eigenvalues at least `a`. -/
@@ -942,6 +954,39 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
     Antitone (orderedEigenvalues A) :=
   (isHermitian_coe A).eigenvalues₀_antitone.comp_monotone
     (Fin.castOrderIso (Fintype.card_fin n).symm).monotone
+
+open Polynomial in
+/-- The characteristic polynomial factors over the ordered eigenvalues. -/
+theorem charpoly_eq_prod_orderedEigenvalues
+    (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
+    (A : Matrix (Fin n) (Fin n) 𝕜).charpoly =
+      ∏ k, (X - C (orderedEigenvalues A k : 𝕜)) := by
+  rw [(isHermitian_coe A).charpoly_eq_prod_eigenvalues₀]
+  simpa only [orderedEigenvalues, Function.comp_apply, finCongr_apply] using
+    ((finCongr (Fintype.card_fin n).symm).prod_comp
+      (fun k ↦ X - C ((isHermitian_coe A).eigenvalues₀ k : 𝕜))).symm
+
+open Polynomial in
+/-- An antitone factorization of the characteristic polynomial determines the ordered spectrum. -/
+theorem orderedEigenvalues_eq_of_charpoly_eq
+    (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))
+    {lam : Fin n → ℝ} (hlam : Antitone lam)
+    (hchar : (A : Matrix (Fin n) (Fin n) 𝕜).charpoly =
+      ∏ k, (X - C (lam k : 𝕜))) :
+    orderedEigenvalues A = lam := by
+  let μ : Fin (Fintype.card (Fin n)) → ℝ :=
+    fun k ↦ lam (k.cast (Fintype.card_fin n))
+  have hμ : Antitone μ := by
+    intro i j hij
+    exact hlam (by simpa [μ] using hij)
+  have hprod : ∏ k : Fin n, (X - C (lam k : 𝕜)) =
+      ∏ k : Fin (Fintype.card (Fin n)), (X - C (μ k : 𝕜)) := by
+    refine Fintype.prod_equiv (finCongr (Fintype.card_fin n)).symm _ _ fun k ↦ ?_
+    simp [μ]
+  have heig := (isHermitian_coe A).eigenvalues₀_eq_of_charpoly_eq hμ (hchar.trans hprod)
+  funext k
+  simpa [orderedEigenvalues, μ] using
+    congrFun heig (k.cast (Fintype.card_fin n).symm)
 
 /-- Unitary conjugation leaves the ordered eigenvalue vector unchanged. -/
 @[simp] theorem orderedEigenvalues_selfAdjointConj

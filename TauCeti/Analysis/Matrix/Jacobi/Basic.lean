@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Lagrange
 public import TauCeti.LinearAlgebra.Matrix.SymmJacobi
 
@@ -128,10 +127,9 @@ theorem jacobiEigenvalues_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k
 theorem charpoly_symmJacobi (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     (symmJacobi a b).charpoly =
       ∏ k, (Polynomial.X - Polynomial.C (jacobiEigenvalues a b k)) := by
-  rw [(isHermitian_symmJacobi a b).charpoly_eq_prod_eigenvalues₀]
-  simpa only [jacobiEigenvalues_apply, finCongr_apply, RCLike.ofReal_real_eq_id, id_eq] using
-    ((finCongr (Fintype.card_fin (n + 1)).symm).prod_comp
-      (fun k => Polynomial.X - Polynomial.C ((isHermitian_symmJacobi a b).eigenvalues₀ k))).symm
+  simpa only [jacobiEigenvalues, RCLike.ofReal_real_eq_id, id_eq] using
+    selfAdjoint.charpoly_eq_prod_orderedEigenvalues
+      ⟨symmJacobi a b, isHermitian_symmJacobi a b⟩
 
 /-- The ordered eigenvalues of `symmJacobi a b` are antitone. -/
 theorem jacobiEigenvalues_antitone (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
@@ -197,34 +195,17 @@ theorem jacobiEigenvalues_eq_of_charpoly_eq {a : Fin (n + 1) → ℝ} {b : Fin n
     (hchar : (symmJacobi a b).charpoly =
       ∏ k, (Polynomial.X - Polynomial.C (lam k))) :
     jacobiEigenvalues a b = lam := by
-  let μ : Fin (Fintype.card (Fin (n + 1))) → ℝ :=
-    fun k => lam (k.cast (Fintype.card_fin (n + 1)))
-  have hμ : Antitone μ := by
-    intro i j hij
-    exact hlam (by simpa [μ] using hij)
-  have hprod : ∏ k : Fin (n + 1), (Polynomial.X - Polynomial.C (lam k)) =
-      ∏ k : Fin (Fintype.card (Fin (n + 1))),
-        (Polynomial.X - Polynomial.C (μ k)) := by
-    refine Fintype.prod_equiv (finCongr (Fintype.card_fin (n + 1))).symm _ _ fun k => ?_
-    simp [μ]
-  have hchar' : (symmJacobi a b).charpoly =
-      ∏ k, (Polynomial.X - Polynomial.C (μ k)) := hchar.trans hprod
-  have heig := (isHermitian_symmJacobi a b).eigenvalues₀_eq_of_charpoly_eq hμ hchar'
-  funext k
-  simpa [jacobiEigenvalues, μ] using
-    congrFun heig (k.cast (Fintype.card_fin (n + 1)).symm)
+  exact selfAdjoint.orderedEigenvalues_eq_of_charpoly_eq
+    ⟨symmJacobi a b, isHermitian_symmJacobi a b⟩ hlam hchar
 
 /-- Scaling a Jacobi matrix by a nonnegative scalar `s` scales its ordered eigenvalues by `s`. -/
 theorem jacobiEigenvalues_smul {s : ℝ} (hs : 0 ≤ s) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     jacobiEigenvalues (s • a) (s • b) = s • jacobiEigenvalues a b := by
-  have hchar : (symmJacobi (s • a) (s • b)).charpoly =
-      ∏ k, (Polynomial.X - Polynomial.C (s * jacobiEigenvalues a b k)) := by
-    rw [symmJacobi_smul]
-    exact Matrix.charpoly_smul_eq_prod_X_sub_C (charpoly_symmJacobi a b) s
   ext k
-  simpa [Pi.smul_apply, smul_eq_mul] using
-    congrFun (jacobiEigenvalues_eq_of_charpoly_eq
-      (fun _ _ hij => mul_le_mul_of_nonneg_left (jacobiEigenvalues_antitone a b hij) hs) hchar) k
+  have h := (isHermitian_symmJacobi a b).eigenvalues₀_smul hs
+    (by simpa only [← symmJacobi_smul] using isHermitian_symmJacobi (s • a) (s • b))
+  simpa only [jacobiEigenvalues_apply, Pi.smul_apply, symmJacobi_smul] using
+    congrFun h (k.cast (Fintype.card_fin (n + 1)).symm)
 
 /-- The sum of the squares of the Jacobi eigenvalues is
 `∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`. -/

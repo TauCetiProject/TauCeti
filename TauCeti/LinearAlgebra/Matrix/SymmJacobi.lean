@@ -130,6 +130,35 @@ theorem symmJacobi_apply_eq_zero_of_add_one_lt_right (a : Fin (n + 1) → R) (b 
     {i j : Fin (n + 1)} (h : i.val + 1 < j.val) : symmJacobi a b i j = 0 := by
   exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
 
+/-- A symmetric tridiagonal matrix is determined by its diagonal and subdiagonal. -/
+theorem eq_symmJacobi_of_isSymm_of_isTridiagonal
+    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (hsymm : Mᵀ = M)
+    (htri : M.IsTridiagonal) :
+    M = symmJacobi (fun i => M i i) (fun k => M k.succ k.castSucc) := by
+  have hzero := Matrix.isTridiagonal_fin_iff.mp htri
+  symm
+  ext i j
+  by_cases hij : i = j
+  · subst j
+    simp
+  · by_cases h1 : j.val = i.val + 1
+    · let k : Fin n := ⟨i.val, by omega⟩
+      have hi : i = k.castSucc := Fin.ext rfl
+      have hj : j = k.succ := Fin.ext (by simp [k, h1])
+      rw [hi, hj, symmJacobi_apply_castSucc_succ]
+      have heq := congrFun (congrFun hsymm k.succ) k.castSucc
+      exact heq.symm
+    · by_cases h2 : i.val = j.val + 1
+      · let k : Fin n := ⟨j.val, by omega⟩
+        have hj : j = k.castSucc := Fin.ext rfl
+        have hi : i = k.succ := Fin.ext (by simp [k, h2])
+        rw [hi, hj, symmJacobi_apply_succ_castSucc]
+      · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
+        · rw [symmJacobi_apply_eq_zero_of_add_one_lt_right _ _ (by omega),
+            hzero.2 i j (by omega)]
+        · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left _ _ (by omega),
+            hzero.1 i j (by omega)]
+
 /-- A Jacobi matrix is symmetric. -/
 @[simp]
 theorem symmJacobi_transpose (a : Fin (n + 1) → R) (b : Fin n → R) :
