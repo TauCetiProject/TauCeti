@@ -11,7 +11,6 @@ public import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Taylor
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Complex logarithm bounds and Taylor series
@@ -93,8 +92,6 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `z (log (z + c) - log z) → c` as `z → ∞`.
 * `Complex.tendsto_log_add_sub_log`: the unscaled logarithm difference tends to zero
   on those sectors.
-* `Complex.isBigO_sub_one_of_isBigO_sq_sub_one`: `v ^ 2 - 1 = O(r)` gives `v - 1 = O(r)` in the
-  closed right half-plane.
 * `Complex.isBigO_log_of_isBigO_sub_one`, `Complex.isBigO_log_sub_sub_one_sq`: if `v → 1` and
   `v - 1 = O(r)`, then `log v = O(r)` and `log v = v - 1 + O(r ^ 2)`.
 -/
@@ -443,15 +440,6 @@ theorem tendsto_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
     (f := fun z : ℂ => z)
   · simpa only [smul_eq_mul] using (tendsto_mul_log_add_sub_log c hδ).norm.isBoundedUnder_le
   · exact tendsto_id.mono_left inf_le_left
-
-open Filter Topology Asymptotics in
-/-- In the closed right half-plane, a bound for `v ^ 2 - 1` is a bound for `v - 1`. -/
-theorem isBigO_sub_one_of_isBigO_sq_sub_one {α F : Type*} [Norm F] {l : Filter α} {v : α → ℂ}
-    {r : α → F} (hre : ∀ᶠ x in l, 0 ≤ (v x).re) (hv : (fun x ↦ v x ^ 2 - 1) =O[l] r) :
-    (fun x ↦ v x - 1) =O[l] r := by
-  refine (IsBigO.of_bound' (hre.mono fun x hx ↦ ?_)).trans hv
-  rw [show v x ^ 2 - 1 = (v x - 1) * (1 + v x) by ring, norm_mul]
-  exact le_mul_of_one_le_right (norm_nonneg _) (one_le_norm_one_add hx)
 
 open Filter Topology Asymptotics in
 /-- If `v → 1`, then a bound for `v - 1` is a bound for `log v`. -/
