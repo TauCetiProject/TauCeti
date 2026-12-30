@@ -103,7 +103,7 @@ theorem StronglyAdapted.locally_isClassD_of_integrable_stoppedValue [NormedAddCo
     TopologicalSpace.metrizableSpace_of_t3_secondCountable ι
   have hprog := hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous
   have hρ := hX.isLocalizingSequence_hittingAfter_norm_Ioi (P := P) hc Nat.mono_cast
-    tendsto_natCast_atTop_atTop
+    tendsto_natCast_atTop_atTop ⊥
   -- Localize also on events `A n` of the initial σ-algebra of finite measure.
   set A := spanningSets (P.trim (𝓕.le ⊥))
   have hA (n : ℕ) : MeasurableSet[𝓕 ⊥] (A n) := measurableSet_spanningSets _ n

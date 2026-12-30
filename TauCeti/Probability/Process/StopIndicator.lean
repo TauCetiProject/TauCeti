@@ -448,9 +448,9 @@ theorem eNorm_stopIndicator_le_iSup (τ : Ω → WithTop ι) (X : ι → Ω → 
 
 end ENorm
 
-/-- Suppose that the norm of a path `X · ω` is at most `K` strictly before the time `τ ω`. Up to a
-time `T`, the path of `1_{τ > ⊥} X^τ` is bounded in norm by `K` plus the norm of `X` at the time
-`min (τ ω) T`. The value at `τ ω` itself may exceed `K`. -/
+/-- Suppose that `0 ≤ K` and that the norm of a path `X · ω` is at most `K` strictly before the time
+`τ ω`. Up to a time `T`, the path of `1_{τ > ⊥} X^τ` is bounded in norm by `K` plus the norm of `X`
+at the time `min (τ ω) T`. The value at `τ ω` itself may exceed `K`. -/
 theorem norm_stopIndicator_le_add_norm_stoppedValue_min [SeminormedAddGroup E] {X : ι → Ω → E}
     {τ : Ω → WithTop ι} {ω : Ω} {K : ℝ} (hK : 0 ≤ K) (h : ∀ t : ι, t < τ ω → ‖X t ω‖ ≤ K)
     {t T : ι} (htT : t ≤ T) :
