@@ -115,11 +115,9 @@ private theorem starGenStep_sound (Y : Set ℕ) {k u v : ℕ}
   rcases h with (⟨rfl, hv⟩ | ⟨hu, rfl⟩) | ⟨hu, e, -, rfl, n, -, d, hd, hdu⟩
   · exact StarGen.zero hv
   · exact StarGen.succ hu
-  · rw [Code.evaln_range_map] at hd
-    have hmem : u ∈ Code.eval Y.oracle (ofNat Code e) n :=
-      (Code.mem_eval_iff_exists_evaln (O := Y.oracle)
-        (σ := fun z => some (Y.indicator 1 z)) (by simp [Set.oracle_apply, eq_comm])).mpr
-        ⟨k, d, hd, hdu⟩
+  · have hmem : u ∈ Code.eval Y.oracle (ofNat Code e) n := by
+      rw [Set.oracle_eq_indicator, Code.mem_eval_iff_exists_evaln_range_map]
+      exact ⟨k, d, hd, hdu⟩
     exact StarGen.lim hmem hu
 
 private theorem starGenStep_mono (Y : Set ℕ) {k₁ k₂ u v : ℕ} (hk : k₁ ≤ k₂)
@@ -143,20 +141,16 @@ private theorem exists_starGenStep (Y : Set ℕ) {u v : ℕ} (h : StarGen Y u v)
   | succ hu =>
     exact ⟨0, by simp [starGenStep, hu]⟩
   | @lim e n _ hm hu =>
-    obtain ⟨k, d, hd, hdu⟩ :=
-      (Code.mem_eval_iff_exists_evaln (O := Y.oracle)
-        (σ := fun z => some (Y.indicator 1 z)) (by simp [Set.oracle_apply, eq_comm])).mp hm
+    rw [Set.oracle_eq_indicator, Code.mem_eval_iff_exists_evaln_range_map] at hm
+    obtain ⟨k, d, hd, hdu⟩ := hm
     have hn : n < k := Code.evaln_bound hd
     have he : e < 3 * 5 ^ e + 1 := by
-      have h1 : e < 5 ^ e := by
-        simpa using Nat.pow_lt_pow_right (a := 5) (by omega : 1 < 5) (Nat.lt_succ_self e) |>
-          fun _ => Nat.lt_pow_self (by omega : 1 < 5)
+      have h1 : e < 5 ^ e := Nat.lt_pow_self (by omega : 1 < 5)
       omega
     refine ⟨k, ?_⟩
     simp only [starGenStep, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
       List.any_eq_true, List.mem_range, beq_iff_eq, Option.map_eq_some_iff]
-    refine Or.inr ⟨hu, e, he, rfl, n, by omega, d, ?_, hdu⟩
-    rwa [Code.evaln_range_map]
+    exact Or.inr ⟨hu, e, he, rfl, n, by omega, d, hd, hdu⟩
 
 /-- Check at fuel `k` against the finite oracle prefix `l` whether `b :: (cs ++ [a])` is a chain
 of `StarGen` steps from `b` to `a`. -/
@@ -179,8 +173,7 @@ private theorem primrec_starChainCheck :
     list_cons.comp hb (list_append.comp hcs (list_cons.comp ha (const [])))
   have hget (f : Q × ℕ → ℕ) (hf : Primrec f) :
       Primrec fun qi : Q × ℕ => (qi.1.2.2.1 :: (qi.1.2.2.2.2 ++ [qi.1.2.2.2.1])).getD (f qi) 0 :=
-    (option_getD.comp (list_getElem?.comp (hnodes.comp fst) hf) (const 0)).of_eq fun _ => by
-      simp [List.getD_eq_getElem?_getD]
+    (Primrec.list_getD 0).comp (hnodes.comp fst) hf
   have hstep : Primrec₂ fun (p : Q) (i : ℕ) =>
       starGenStep p.1 p.2.1
         ((p.2.2.1 :: (p.2.2.2.2 ++ [p.2.2.2.1])).getD i 0)
@@ -209,11 +202,11 @@ private theorem starChainCheck_sound (Y : Set ℕ) {k a : ℕ} :
 
 private theorem exists_starChainCheck (Y : Set ℕ) {b a : ℕ} (h : StarLT Y b a) :
     ∃ k cs, starChainCheck ((List.range k).map (Y.indicator 1)) k b a cs = true := by
-  induction h using StarLT.head_induction_on with
+  induction h using Relation.TransGen.head_induction_on with
   | single h =>
     obtain ⟨k, hk⟩ := exists_starGenStep Y h
     exact ⟨k, [], by simpa [starChainCheck] using hk⟩
-  | @head b c _ hbc _ ih =>
+  | @head b c hbc _ ih =>
     obtain ⟨k₁, hk₁⟩ := exists_starGenStep Y hbc
     obtain ⟨k₂, cs, hcs⟩ := ih
     let k := max k₁ k₂

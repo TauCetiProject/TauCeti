@@ -79,29 +79,22 @@ namespace TauCeti.KleeneO
 /-- Restrict the oracle program `e` to the `<*`-predecessors of `a` (enumerated by `predCode a`),
 uniformly for every oracle `Y`. -/
 noncomputable def restrictStarLT (e : Code) (a : ℕ) : Code :=
-  Code.comp Code.left (Code.pair e (predCode a))
+  Code.comp e (Code.restrictId (predCode a))
 
 /-- `restrictStarLT` is primitive recursive in both the program and the bound. -/
 theorem primrec₂_restrictStarLT : Primrec₂ restrictStarLT :=
-  Code.primrec₂_comp.comp (Primrec.const Code.left)
-    (Code.primrec₂_pair.comp Primrec.fst (primrec_predCode.comp Primrec.snd))
+  Code.primrec₂_comp.comp Primrec.fst
+    (Code.primrec_restrictId.comp (primrec_predCode.comp Primrec.snd))
 
 /-- Evaluation of `restrictStarLT e a` relative to `Y.oracle` runs `e` when `b <* a` and diverges
 otherwise. -/
 theorem eval_restrictStarLT (Y : Set ℕ) (e : Code) (a b : ℕ) :
     Code.eval Y.oracle (restrictStarLT e a) b =
       Part.assert (StarLT Y b a) fun _ => Code.eval Y.oracle e b := by
+  rw [restrictStarLT, Code.eval_comp, Code.eval_restrictId]
+  refine (Part.bind_map _ _ _).trans ?_
   refine Part.ext fun y => ?_
-  rw [restrictStarLT, Code.eval_comp, Part.bind_eq_bind (g := fun z => Code.eval Y.oracle .left z),
-    Part.mem_bind_iff]
-  simp only [Code.mem_eval_pair, Code.eval_left, Part.mem_some_iff, Part.mem_assert_iff]
-  constructor
-  · rintro ⟨_, ⟨y₁, hy₁, y₂, hy₂, rfl⟩, rfl⟩
-    rw [Nat.unpair_pair]
-    exact ⟨(dom_eval_predCode Y a b).mp (Part.dom_iff_mem.mpr ⟨y₂, hy₂⟩), hy₁⟩
-  · rintro ⟨hba, hy⟩
-    obtain ⟨y₂, hy₂⟩ := Part.dom_iff_mem.mp ((dom_eval_predCode Y a b).mpr hba)
-    exact ⟨Nat.pair y y₂, ⟨y, hy, y₂, hy₂, rfl⟩, by simp⟩
+  simp [Part.mem_bind_iff, Part.mem_assert_iff, exists_and_right, ← Part.dom_iff_mem]
 
 /-- If `e` computes a total function `G` relative to `Y.oracle`, then `restrictStarLT e a`
 computes `PFun.res G {b | StarLT Y b a}`. -/
@@ -313,9 +306,7 @@ private theorem primrec_addWithStep :
         | some e => 3 * 5 ^ addLimIdx p.1.1 p.1.2 e
         | none => 7) := by
     have hs : Primrec₂ fun (p : Q) c => 2 ^ p.2.getD c 0 :=
-      nat_pow.comp (const 2) <|
-        (option_getD.comp (list_getElem?.comp (hL.comp fst) snd) (const 0)).of_eq fun _ => by
-          simp [List.getD_eq_getElem?_getD]
+      nat_pow.comp (const 2) ((Primrec.list_getD 0).comp (hL.comp fst) snd)
     exact (option_casesOn (primrec_powTwoLog.comp hb) hlim_branch hs).of_eq fun p => by
       cases powTwoLog p.2.length <;> rfl
   exact Primrec.ite (Primrec.eq.comp hb (const 1)) ha hpow_branch
@@ -406,17 +397,9 @@ theorem eval_addLimIndex (Y : Set ℕ) (a e n : ℕ) :
       Code.eval ((Y.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) (ofNat Code e) n := by
     rw [Code.eval_comp_pair (a := e) (b := n) (by simp) (by simp), Code.eval_universal]
   rw [huniv]
-  refine Part.ext fun y => ?_
-  rw [Part.bind_eq_bind (g := fun z => Code.eval ((Y.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) addCode z),
-    Part.mem_bind_iff]
-  simp only [Part.mem_map_iff]
-  constructor
-  · rintro ⟨_, ⟨m, hm, rfl⟩, hy⟩
-    rw [← Set.oracle_eq_indicator, eval_addCode, Part.mem_some_iff] at hy
-    exact ⟨m, hm, hy.symm⟩
-  · rintro ⟨m, hm, rfl⟩
-    exact ⟨Nat.pair a m, ⟨m, hm, rfl⟩,
-      by rw [← Set.oracle_eq_indicator, eval_addCode]; exact Part.mem_some _⟩
+  exact (Part.bind_map _ _ _).trans <|
+    (congrArg (Part.bind _) (funext fun m => eval_addCode _ a m)).trans
+      (Part.bind_some_eq_map (add a) _)
 
 /-- Adding the zero notation `1` on the right leaves the first operand unchanged. -/
 @[simp]
@@ -569,23 +552,21 @@ private theorem add_spec {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α)
       intro n
       rw [eval_addLimIndex]
       exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
+    have hstep' : ∀ n, StarLT Y (add a (f n)) (add a (f (n + 1))) :=
+      fun n => (ih (n + 1)).2.2 (f n) (hstep n)
     have hden_lim : Denotes Y (add a (3 * 5 ^ e)) (α + ⨆ n, β n) := by
       rw [heq, Ordinal.add_iSup]
-      exact Denotes.lim hfe (fun n => (ih n).1) (fun n => (ih (n + 1)).2.2 (f n) (hstep n))
-    have hgen_n : ∀ n, StarLT Y (add a (f n)) (add a (3 * 5 ^ e)) := fun n =>
-      heq.symm ▸ StarLT.single (StarGen.lim (hfe n) (ih n).1.one_le)
+      exact Denotes.lim hfe (fun n => (ih n).1) hstep'
     have hlt_lim : StarLT Y a (add a (3 * 5 ^ e)) := by
       have hf1_ne : f 1 ≠ 1 := by
         have h2 : 2 ≤ f 1 := by simpa using (hstep 0).two_le_right
         omega
-      exact ((ih 1).2.1 hf1_ne).trans (hgen_n 1)
+      rw [heq, starLT_lim_iff_exists hfe hstep']
+      exact ⟨1, (ih 1).2.1 hf1_ne⟩
     refine ⟨hden_lim, fun _ => hlt_lim, fun x hx => ?_⟩
-    rcases (starLT_three_mul_five_pow_iff e x).mp hx with rfl | ⟨n, m, hm, -, rfl | hxm⟩
-    · rwa [add_one]
-    · obtain rfl := Part.mem_unique hm (hf n)
-      exact hgen_n n
-    · obtain rfl := Part.mem_unique hm (hf n)
-      exact ((ih n).2.2 x hxm).trans (hgen_n n)
+    obtain ⟨n, hxn⟩ := (starLT_lim_iff_exists hf hstep x).mp hx
+    rw [heq, starLT_lim_iff_exists hfe hstep']
+    exact ⟨n, (ih n).2.2 x hxn⟩
 
 /-- Notation addition adds the denoted ordinals, uniformly for every oracle `Y`. -/
 theorem Denotes.add {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α) (hb : Denotes Y b β) :
@@ -671,24 +652,16 @@ theorem starLT_of_add_starLT {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
     · rw [add_left_inj_of_kleeneO ha hx hy.kleeneO heq]
       exact StarLT.single (StarGen.succ hy.one_le)
     · exact (ih hx hlt).trans (StarLT.single (StarGen.succ hy.one_le))
-  | @lim e f η hf hd _ ih =>
-    rw [add_three_mul_five_pow] at h
-    rcases (starLT_three_mul_five_pow_iff (addLimIndex a e) (add a x)).mp h with
-      h1 | ⟨n, m, hm, -, heq | hlt⟩
-    · by_cases hx1 : x = 1
-      · rw [hx1]
-        exact StarLT.single (StarGen.zero (by have := Nat.one_le_pow e 5 (by omega); omega))
-      · have := two_le_add_of_ne_one ha.one_le hx1
-        omega
-    · rw [eval_addLimIndex, Part.mem_map_iff] at hm
-      obtain ⟨u, hu, rfl⟩ := hm
-      obtain rfl : u = f n := Part.mem_unique hu (hf n)
-      rw [add_left_inj_of_kleeneO ha hx (hd n).kleeneO heq]
-      exact StarLT.single (StarGen.lim (hf n) (hd n).one_le)
-    · rw [eval_addLimIndex, Part.mem_map_iff] at hm
-      obtain ⟨u, hu, rfl⟩ := hm
-      obtain rfl : u = f n := Part.mem_unique hu (hf n)
-      exact (ih n hx hlt).trans (StarLT.single (StarGen.lim (hf n) (hd n).one_le))
+  | @lim e f η hf hd hstep ih =>
+    have hfe : ∀ n, add a (f n) ∈ Code.eval Y.oracle (ofNat Code (addLimIndex a e)) n :=
+      fun n => by
+        rw [eval_addLimIndex]
+        exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
+    have hstep' : ∀ n, StarLT Y (add a (f n)) (add a (f (n + 1))) :=
+      fun n => starLT_add_of_starLT ha (hd (n + 1)).kleeneO (hstep n)
+    rw [add_three_mul_five_pow, starLT_lim_iff_exists hfe hstep'] at h
+    obtain ⟨n, hn⟩ := h
+    exact (starLT_lim_iff_exists hf hstep x).mpr ⟨n, ih n hx hn⟩
 
 /-- Limit-case step for `denotes_of_denotes_add`. -/
 private theorem denotes_of_denotes_add_lim {a e e' : ℕ} {α : Ordinal.{0}} {g : ℕ → ℕ}
@@ -789,24 +762,12 @@ theorem ordinalOf_one_add {b : ℕ} (hb : KleeneO Y b) : ordinalOf Y (add 1 b) =
 
 /-- Strict increase fails for `b = 1`: `a` is not `<*`-below `add a 1 = a`. -/
 theorem not_starLT_add_one {a : ℕ} (ha : KleeneO Y a) : ¬ StarLT Y a (add a 1) := by
-  rw [add_one]
-  exact fun h => lt_irrefl (ordinalOf Y a)
-    ((denotes_ordinalOf ha).lt_of_starLT (denotes_ordinalOf ha) h)
+  simpa only [add_one] using not_starLT_self ha
 
 /-- With fallback `7`, `add 1 128 = add 1 (2 ^ 7) = 2 ^ 7 = 128`. -/
 theorem add_one_128 : add 1 128 = 128 := by
   have h128 : (128 : ℕ) = 2 ^ 7 := rfl
-  have h7 : add 1 7 = 7 :=
-    add_of_malformed (by omega)
-      (fun c hc heq => by
-        have := Nat.dvd_of_mod_eq_zero (show 7 % 2 = 0 by
-          have : 2 ∣ 2 ^ c := dvd_pow_self 2 (by omega)
-          rw [← heq] at this
-          exact Nat.mod_eq_zero_of_dvd this)
-        omega)
-      (fun e heq => by
-        have : 3 ∣ 7 := heq ▸ dvd_mul_right 3 (5 ^ e)
-        omega)
+  have h7 : add 1 7 = 7 := add_eq_seven_of_none (by decide) (by decide) (by decide)
   rw [h128, add_two_pow (by omega : 1 ≤ 7), h7]
 
 /-- `128 = 2 ^ 7` is not a valid notation. -/

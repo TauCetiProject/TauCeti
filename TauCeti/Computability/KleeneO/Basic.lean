@@ -106,6 +106,7 @@ inductive StarGen (Y : Set ℕ) : ℕ → ℕ → Prop
   | lim {e n m : ℕ} : m ∈ Code.eval Y.oracle (ofNat Code e) n → 1 ≤ m → StarGen Y m (3 * 5 ^ e)
 
 /-- The relation `<*` relative to `Y`: the transitive closure of `StarGen Y`. -/
+@[expose]
 def StarLT (Y : Set ℕ) : ℕ → ℕ → Prop :=
   Relation.TransGen (StarGen Y)
 
@@ -181,16 +182,6 @@ theorem StarLT.single {b c : ℕ} (h : StarGen Y b c) : StarLT Y b c :=
 /-- `StarLT` is transitive. -/
 theorem StarLT.trans {a b c : ℕ} (hab : StarLT Y a b) (hbc : StarLT Y b c) : StarLT Y a c :=
   Relation.TransGen.trans hab hbc
-
-/-- Induction on the first generator step of a `<*` derivation. -/
-@[elab_as_elim]
-theorem StarLT.head_induction_on {motive : ∀ a b, StarLT Y a b → Prop}
-    {a b : ℕ} (h : StarLT Y a b)
-    (single : ∀ {a b} (hab : StarGen Y a b), motive a b (.single hab))
-    (head : ∀ {a b c} (hab : StarGen Y a b) (hbc : StarLT Y b c),
-      motive b c hbc → motive a c (.trans (.single hab) hbc)) :
-    motive a b h :=
-  Relation.TransGen.head_induction_on h single head
 
 /-- The left-hand side of every `<*` relation is positive. -/
 theorem StarLT.one_le_left {b c : ℕ} (h : StarLT Y b c) : 1 ≤ b := by
@@ -393,10 +384,8 @@ theorem of_starGen {b c : ℕ} (hc : KleeneO Y c) (h : StarGen Y b c) : KleeneO 
     exact ⟨β n, hd n⟩
 
 /-- Every `<*`-predecessor of a valid notation is a valid notation. -/
-theorem of_starLT {b c : ℕ} (hc : KleeneO Y c) (h : StarLT Y b c) : KleeneO Y b := by
-  induction h using Relation.TransGen.head_induction_on with
-  | single h => exact of_starGen hc h
-  | head h _ ih => exact of_starGen ih h
+theorem of_starLT {b c : ℕ} (hc : KleeneO Y c) (h : StarLT Y b c) : KleeneO Y b :=
+  Relation.TransGen.closed' (P := KleeneO Y) (fun h hc => of_starGen hc h) h hc
 
 /-- If `b <_O a`, then `b ∈ O^Y`. -/
 theorem LtO.kleeneO_left {b a : ℕ} (h : LtO Y b a) : KleeneO Y b :=
@@ -442,21 +431,10 @@ theorem ordinalOf_of_not_kleeneO {a : ℕ} (h : ¬ KleeneO Y a) : ordinalOf Y a 
   classical
   simp only [ordinalOf, h, ↓reduceDIte]
 
-/-- If `a` is a limit notation with fundamental sequence `f`, then `f m <* f n` for `m < n`. -/
-private theorem starLT_of_step {f : ℕ → ℕ} (hlt : ∀ n, StarLT Y (f n) (f (n + 1)))
-    {m n : ℕ} (h : m < n) : StarLT Y (f m) (f n) := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
-    · exact (ih h).trans (hlt n)
-    · exact hlt m
-
-/-- Below a limit notation `3 * 5 ^ e` with denoting sequence `f`, `<*`-predecessors are
-exactly the `<*`-predecessors of terms `f n`. -/
-private theorem starLT_lim_iff_exists {e : ℕ} {f : ℕ → ℕ} {α : ℕ → Ordinal.{0}}
+/-- Below a limit code `3 * 5 ^ e` whose program `e` computes a `<*`-increasing sequence `f`,
+`<*`-predecessors are exactly the `<*`-predecessors of terms `f n`. -/
+theorem starLT_lim_iff_exists {e : ℕ} {f : ℕ → ℕ}
     (hf : ∀ n, f n ∈ Code.eval Y.oracle (ofNat Code e) n)
-    (hd : ∀ n, Denotes Y (f n) (α n))
     (hlt : ∀ n, StarLT Y (f n) (f (n + 1))) (b : ℕ) :
     StarLT Y b (3 * 5 ^ e) ↔ ∃ n, StarLT Y b (f n) := by
   rw [starLT_three_mul_five_pow_iff]
@@ -468,7 +446,7 @@ private theorem starLT_lim_iff_exists {e : ℕ} {f : ℕ → ℕ} {α : ℕ → 
     · obtain rfl := Part.mem_unique hm (hf n)
       exact ⟨n, hbm⟩
   · rintro ⟨n, hbn⟩
-    exact Or.inr ⟨n, f n, hf n, (hd n).one_le, Or.inr hbn⟩
+    exact Or.inr ⟨n, f n, hf n, (hlt n).one_le_left, Or.inr hbn⟩
 
 /-- If `b <* a` and both denote ordinals, the ordinal of `b` is strictly smaller. -/
 theorem Denotes.lt_of_starLT {a b : ℕ} {α β : Ordinal.{0}} (hα : Denotes Y a α)
@@ -480,8 +458,8 @@ theorem Denotes.lt_of_starLT {a b : ℕ} {α β : Ordinal.{0}} (hα : Denotes Y 
     · rw [ha.unique hβ]
       exact Order.lt_succ β
     · exact (ih hβ hba).trans (Order.lt_succ α)
-  | @lim e f α hf hd hlt ih =>
-    obtain ⟨n, hbn⟩ := (starLT_lim_iff_exists hf hd hlt b).mp h
+  | @lim e f α hf _ hlt ih =>
+    obtain ⟨n, hbn⟩ := (starLT_lim_iff_exists hf hlt b).mp h
     exact (ih n hβ hbn).trans_le (Ordinal.le_iSup α n)
 
 /-- `<_O` strictly decreases `ordinalOf`. -/
@@ -528,17 +506,19 @@ theorem LtO.trichotomous {a b c : ℕ} (hb : LtO Y b a) (hc : LtO Y c a) :
     · exact Or.inr (Or.inr ⟨ha.kleeneO, hc'⟩)
     · exact Or.inl ⟨ha.kleeneO, hb'⟩
     · exact ih hb' hc'
-  | @lim e f α hf hd hlt ih =>
-    obtain ⟨n₁, h₁⟩ := (starLT_lim_iff_exists hf hd hlt b).mp hltb
-    obtain ⟨n₂, h₂⟩ := (starLT_lim_iff_exists hf hd hlt c).mp hltc
+  | @lim e f _ hf _ hlt ih =>
+    obtain ⟨n₁, h₁⟩ := (starLT_lim_iff_exists hf hlt b).mp hltb
+    obtain ⟨n₂, h₂⟩ := (starLT_lim_iff_exists hf hlt c).mp hltc
     have h₁' : StarLT Y b (f (max n₁ n₂)) := by
       rcases eq_or_lt_of_le (le_max_left n₁ n₂) with heq | hgt
       · rwa [← heq]
-      · exact h₁.trans (starLT_of_step hlt hgt)
+      · exact h₁.trans
+          (Nat.rel_of_forall_rel_succ_of_lt (Relation.TransGen (StarGen Y)) (f := f) hlt hgt)
     have h₂' : StarLT Y c (f (max n₁ n₂)) := by
       rcases eq_or_lt_of_le (le_max_right n₁ n₂) with heq | hgt
       · rwa [← heq]
-      · exact h₂.trans (starLT_of_step hlt hgt)
+      · exact h₂.trans
+          (Nat.rel_of_forall_rel_succ_of_lt (Relation.TransGen (StarGen Y)) (f := f) hlt hgt)
     exact ih (max n₁ n₂) h₁' h₂'
 
 /-- Every ordinal strictly below the ordinal denoted by `a` is denoted by some `<*`-predecessor
@@ -552,10 +532,10 @@ theorem Denotes.exists_starLT_denotes {a : ℕ} {α β : Ordinal.{0}} (hα : Den
     · exact ⟨a, StarLT.single (StarGen.succ ha.one_le), ha⟩
     · obtain ⟨b, hba, hbβ⟩ := ih hlt
       exact ⟨b, hba.trans (StarLT.single (StarGen.succ ha.one_le)), hbβ⟩
-  | @lim e f α hf hd hlt ih =>
+  | @lim e f α hf _ hlt ih =>
     obtain ⟨n, hn⟩ := Ordinal.lt_iSup_iff.mp hβ
     obtain ⟨b, hbf, hbβ⟩ := ih n hn
-    exact ⟨b, (starLT_lim_iff_exists hf hd hlt b).mpr ⟨n, hbf⟩, hbβ⟩
+    exact ⟨b, (starLT_lim_iff_exists hf hlt b).mpr ⟨n, hbf⟩, hbβ⟩
 
 /-- The strict predecessors `{b | LtO Y b a}` of any code are well-ordered by `<_O` (empty when
 `a ∉ O^Y`). -/
@@ -574,35 +554,16 @@ noncomputable def Denotes.relIsoToType {a : ℕ} {α : Ordinal.{0}} (hα : Denot
     Subrel (LtO Y) (fun b => LtO Y b a) ≃r ((· < ·) : α.ToType → α.ToType → Prop) := by
   let f : {b // LtO Y b a} → α.ToType := fun x =>
     Ordinal.ToType.mk
-      ⟨ordinalOf Y x.val, hα.lt_of_starLT (denotes_ordinalOf x.property.kleeneO_left) x.property.2⟩
-  have hf_map : ∀ {x y : {b // LtO Y b a}}, f x < f y ↔ LtO Y x.val y.val := by
-    intro x y
-    have hlt_iff : f x < f y ↔ ordinalOf Y x.val < ordinalOf Y y.val := by
-      simp [f]
-    rw [hlt_iff]
-    constructor
-    · intro hlt
-      rcases LtO.trichotomous x.property y.property with h | h | h
-      · exact h
-      · simp [h] at hlt
-      · exact absurd (hlt.trans h.ordinalOf_lt) (lt_irrefl _)
-    · exact LtO.ordinalOf_lt
-  have hf_inj : Function.Injective f := by
-    intro x y hxy
-    rcases LtO.trichotomous x.property y.property with h | h | h
-    · exact absurd (hf_map.mpr h) (by rw [hxy]; exact lt_irrefl _)
-    · exact Subtype.ext h
-    · exact absurd (hf_map.mpr h) (by rw [hxy]; exact lt_irrefl _)
-  have hf_surj : Function.Surjective f := by
-    intro o
+      ⟨ordinalOf Y x.val,
+        hα.lt_of_starLT (denotes_ordinalOf x.property.kleeneO_left) x.property.2⟩
+  refine RelIso.ofSurjective (RelEmbedding.ofMonotone f fun x y hxy => ?_) ?_
+  · simpa [f] using LtO.ordinalOf_lt hxy
+  · intro o
     have ho : (Ordinal.ToType.mk.symm o).val < α := (Ordinal.ToType.mk.symm o).property
     obtain ⟨b, hba, hb⟩ := hα.exists_starLT_denotes ho
     refine ⟨⟨b, hα.kleeneO, hba⟩, ?_⟩
     apply Ordinal.ToType.mk.symm.injective
     exact Subtype.ext (by simp [f, hb.ordinalOf_eq])
-  exact
-    { toEquiv := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
-      map_rel_iff' := hf_map }
 
 /-- The predecessors `{b | LtO Y b a}` of a notation for `α` have order type `α`. -/
 theorem Denotes.type_subrel_ltO {a : ℕ} {α : Ordinal.{0}} (hα : Denotes Y a α) :
@@ -624,11 +585,11 @@ theorem LtO.two_pow_eq_or_ltO {a c : ℕ} (h : LtO Y a c) : 2 ^ a = c ∨ LtO Y 
       · exact Or.inr ⟨two_pow hc.kleeneO,
           h2.2.trans (StarLT.single (StarGen.succ hc.one_le))⟩
   | @lim e f α hf hd hstep ih =>
-    obtain ⟨n, hn⟩ := (starLT_lim_iff_exists hf hd hstep a).mp hlt
+    obtain ⟨n, hn⟩ := (starLT_lim_iff_exists hf hstep a).mp hlt
     have hlim : KleeneO Y (3 * 5 ^ e) := (Denotes.lim hf hd hstep).kleeneO
     rcases ih n hn with heq | h2
-    · exact Or.inr ⟨hlim, heq.symm ▸ (starLT_lim_iff_exists hf hd hstep (f n)).mpr ⟨n + 1, hstep n⟩⟩
-    · exact Or.inr ⟨hlim, (starLT_lim_iff_exists hf hd hstep (2 ^ a)).mpr ⟨n, h2.2⟩⟩
+    · exact Or.inr ⟨hlim, heq.symm ▸ (starLT_lim_iff_exists hf hstep (f n)).mpr ⟨n + 1, hstep n⟩⟩
+    · exact Or.inr ⟨hlim, (starLT_lim_iff_exists hf hstep (2 ^ a)).mpr ⟨n, h2.2⟩⟩
 
 /-! ### Small notations and infinitely many notations for limits -/
 
@@ -642,11 +603,7 @@ theorem denotes_four : Denotes Y 4 2 := by
 
 /-- `16 = 2 ^ 4` denotes `3`. -/
 theorem denotes_sixteen : Denotes Y 16 3 := by
-  have h : (2 : Ordinal.{0}) + 1 = 3 := by
-    rw [show (2 : Ordinal.{0}) = (2 : ℕ) from by simp,
-      show (3 : Ordinal.{0}) = (3 : ℕ) from by simp]
-    exact_mod_cast (rfl : 2 + 1 = 3)
-  simpa [Order.succ_eq_add_one, h] using Denotes.succ (Y := Y) denotes_four
+  simpa [Order.succ_eq_add_one, two_add_one_eq_three] using Denotes.succ (Y := Y) denotes_four
 
 /-- Every limit ordinal that has a notation in `O^Y` has infinitely many notations. -/
 theorem Denotes.infinite_of_isSuccLimit {a : ℕ} {α : Ordinal.{0}} (hα : Order.IsSuccLimit α)
@@ -655,15 +612,13 @@ theorem Denotes.infinite_of_isSuccLimit {a : ℕ} {α : Ordinal.{0}} (hα : Orde
   | one => exact absurd hα Order.not_isSuccLimit_bot
   | succ _ => exact absurd hα (Order.not_isSuccLimit_succ _)
   | @lim e f α hf hd hlt =>
-    let g : ℕ → ℕ := fun k => 3 * 5 ^ encode (Code.pad (ofNat Code e) k)
-    refine Set.infinite_of_injective_forall_mem (f := g) ?_ ?_
-    · intro k₁ k₂ hk
-      have hpad : Code.pad (ofNat Code e) k₁ = Code.pad (ofNat Code e) k₂ :=
-        encode_injective (three_mul_five_pow_inj.mp hk)
-      exact (Code.pad_inj.mp hpad).2
-    · intro k
+    refine Set.infinite_of_injOn_mapsTo (f := fun c : Code => 3 * 5 ^ encode c) ?_ ?_
+      (Code.infinite_forall_eval_eq (ofNat Code e))
+    · intro c₁ _ c₂ _ h
+      exact encode_injective (three_mul_five_pow_inj.mp h)
+    · intro c hc
       refine Denotes.lim (f := f) (α := α) (fun n => ?_) hd hlt
-      rw [ofNat_encode, Code.eval_pad]
+      rw [ofNat_encode, hc Y.oracle]
       exact hf n
 
 end TauCeti.KleeneO
