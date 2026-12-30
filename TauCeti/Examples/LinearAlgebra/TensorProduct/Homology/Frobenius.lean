@@ -7,6 +7,7 @@ module
 
 import Mathlib.Algebra.CharP.Frobenius
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 

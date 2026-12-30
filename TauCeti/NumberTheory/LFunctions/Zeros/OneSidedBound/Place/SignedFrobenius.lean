@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
 import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
 import TauCeti.NumberTheory.NumberField.Frobenius
 
 /-!
@@ -25,8 +27,16 @@ symbol. Using the places indexed over the fixed quadratic embedding, the cycloto
 label is therefore `χ(p) * p`: when `χ(p) = -1`, complex conjugation accounts for the
 change of base embedding and inverts the cyclotomic generator.
 
+For an inert prime `p` and an odd exponent `e`, the signed automorphism attached to
+`u(-p ^ e)` followed by complex conjugation acts as the `p ^ e`-th power modulo `p` on the
+ring of integers (`Parameters.natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj`),
+a purely host-field fact used downstream by the induced-prime Frobenius step.
+
 The signed coordinates are those of `New.Parameters.frobElem` in
 `grh/src/New/Derivatives/Field/PrimeDecomposition.lean` of lsernau/grh-lean at `72fead1`.
+The signed Frobenius congruence is adapted from the step underlying
+`New.Data.inducedPlace_neg_pow_mul_of_odd` in `New/UpperBound/Divisibility/MarkedPrimes.lean`
+of the same project (Apache 2.0, Copyright 2026 Anthropic, PBC).
 For the arithmetic Frobenius and the cyclotomic splitting law, see Neukirch,
 *Algebraic Number Theory*, Chapter I, §§9–10.
 -/
@@ -142,5 +152,28 @@ theorem isArithFrobAt_eq_autEquivPow_symm_placeOfInt_mul_complexConj_pow
       simp [ρ, h₁, hc]
   · exact hζσ.trans (P.autEquivPow_symm_placeOfInt_mul_complexConj_pow_apply_hostRoot s p ε
       ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hpq) hε).symm
+
+/-- At a prime `p` inert in the quadratic base and an odd exponent `e`, the signed Frobenius
+automorphism attached to `u(-p ^ e)` composed with complex conjugation acts as the `p ^ e`-th
+power modulo `p` on `𝓞 (P.hostField s)`. -/
+theorem natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj (P : Parameters) (s : ℕ)
+    {p : ℕ}
+    [Fact p.Prime] (hp : legendreSym P.d p = -1) {e : ℕ} (he : Odd e)
+    (z : 𝓞 (P.hostField s)) :
+    let g := (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm
+      (P.placeOfInt s (-((p : ℤ) ^ e)))
+    (p : 𝓞 (P.hostField s)) ∣ z ^ p ^ e -
+      ((g.restrictScalars ℚ * (complexConj (P.hostField s)).restrictScalars ℚ) • z) := by
+  intro g
+  have hunit : IsUnit ((-((p : ℤ) ^ e) : ℤ) : ZMod P.q₀) := by
+    push_cast
+    exact ((P.isUnit_natCast_of_legendreSym_ne_one Fact.out (by rw [hp]; decide)).pow e).neg
+  have hroot : g (P.hostRoot s) = (P.hostRoot s ^ (p ^ e))⁻¹ := by
+    have h := P.autEquivPow_symm_placeOfInt_apply s (P.irreducible_cyclotomic_baseField s)
+      (a := -((p : ℤ) ^ e)) (P.isPrimitiveRoot_hostRoot s).pow_eq_one
+    rw [ite_eq_left hunit, zpow_neg, ← Nat.cast_pow, zpow_natCast] at h
+    exact h
+  exact (P.isPrimitiveRoot_hostRoot s).natCast_dvd_pow_sub_smul_complexConj_of_inert
+    (P.inertiaDeg_span_natCast_baseField_of_legendreSym_eq_neg_one hp) he g hroot z
 
 end TauCeti.OneSidedBound.Parameters

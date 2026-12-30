@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 public import TauCeti.RingTheory.Derivation.FormalFlow
 import TauCeti.Algebra.MvPolynomial.Equiv
@@ -25,6 +26,12 @@ For pairwise distinct grid points,
 the combined conditions have colength `∑ N(s)`, without a degree restriction
 on the polynomial. These are the local multiplicities counted before bounding
 the degrees of the zero loci. No zero estimate or full-rank assertion is assumed.
+
+Polynomials on `Kᵐ × K` restrict along `A × id` for an affine map `A : Kᵈ → Kᵐ`
+(`AffineMap.optionCompMvPolynomial`). When the linear part of `A` fixes `e₀`, the restriction
+commutes with the invariant derivation and its iterates
+(`TauCeti.waldschmidtDerivation_optionCompMvPolynomial`,
+`TauCeti.iterate_waldschmidtDerivation_optionCompMvPolynomial`).
 
 ## References
 
@@ -115,11 +122,7 @@ theorem coeff_optionEquivLeft_waldschmidtDerivation
     simp only [map_add, Polynomial.coeff_add, hp, hq, nsmul_add]
     abel
   | monomial m G =>
-    have hG : (optionEquivLeft K (Fin (n + 1))).symm (Polynomial.monomial m G) =
-        rename some G * X none ^ m := by
-      apply (optionEquivLeft K (Fin (n + 1))).injective
-      simp [optionEquivLeft_rename_some, optionEquivLeft_X_none, Polynomial.C_mul_X_pow_eq_monomial]
-    rw [hG, waldschmidtDerivation_rename_mul_pow]
+    rw [optionEquivLeft_symm_monomial, waldschmidtDerivation_rename_mul_pow]
     simp only [map_mul, map_pow, optionEquivLeft_rename_some, optionEquivLeft_X_none,
       Polynomial.coeff_C_mul_X_pow]
     split_ifs <;> simp_all [Nat.cast_smul_eq_nsmul]
@@ -155,6 +158,46 @@ theorem aeval_waldschmidtDerivation_rename_mul_pow (F : MvPolynomial (Fin (n + 1
   simpa [f, Polynomial.taylor_apply, Polynomial.aeval_comp] using he
 
 end Direction
+
+section Restrict
+
+variable {R : Type*} [CommRing R] {n n' : ℕ}
+
+/-- **The restriction commutes with the invariant derivation** `D = ∂/∂z₀ + Y ∂/∂Y` along an
+affine map `A` whose linear part fixes `e₀`, by the chain rule. -/
+theorem waldschmidtDerivation_optionCompMvPolynomial
+    {A : (Fin (n' + 1) → R) →ᵃ[R] Fin (n + 1) → R} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
+    (F : MvPolynomial (Option (Fin (n + 1))) R) :
+    waldschmidtDerivation (A.optionCompMvPolynomial F) =
+      A.optionCompMvPolynomial (waldschmidtDerivation F) := by
+  classical
+  have hX (i : Option (Fin (n + 1))) :
+      waldschmidtDerivation (A.optionCompMvPolynomial (X i)) =
+        A.optionCompMvPolynomial (waldschmidtDerivation (X i)) := by
+    cases i with
+    | none => simp
+    | some j =>
+      -- The `z₀`-coefficient of the `j`-th coordinate of `A` is `(A.linear e₀) j = δ₀ⱼ`.
+      rw [AffineMap.optionCompMvPolynomial_X_some, waldschmidtDerivation_rename,
+        waldschmidtDerivation_X_some]
+      simp [AffineMap.toMvPolynomial_eq_sum, pderiv_X, Pi.single_apply, hA]
+  induction F using MvPolynomial.induction_on with
+  | C a => simp
+  | add F G hF hG => simp only [map_add, hF, hG]
+  | mul_X F i hF =>
+    simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, hF, hX]
+
+/-- **The restriction commutes with the iterates of the invariant derivation** along an affine
+map whose linear part fixes `e₀`. -/
+theorem iterate_waldschmidtDerivation_optionCompMvPolynomial
+    {A : (Fin (n' + 1) → R) →ᵃ[R] Fin (n + 1) → R} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
+    (k : ℕ) (F : MvPolynomial (Option (Fin (n + 1))) R) :
+    waldschmidtDerivation^[k] (A.optionCompMvPolynomial F) =
+      A.optionCompMvPolynomial (waldschmidtDerivation^[k] F) :=
+  (Function.Semiconj.iterate_right (f := A.optionCompMvPolynomial)
+    (fun F ↦ (waldschmidtDerivation_optionCompMvPolynomial hA F).symm) k F).symm
+
+end Restrict
 
 variable {n : ℕ} {K : Type*} [Field K] [CharZero K]
 

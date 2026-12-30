@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
 public import TauCeti.Examples.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 
 /-!
 # The relative Frobenius of the projective line: stable, rigid, with infinitesimal automorphisms

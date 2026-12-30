@@ -171,6 +171,21 @@ theorem continuous_toContinuousMap :
     Continuous (toContinuousMap : NonconstantMap Y X → C(Y, X)) :=
   isEmbedding_toContinuousMap.continuous
 
+/-- For a Hausdorff target the nonconstant maps form an open subspace of the continuous maps: two
+values which are different remain different under a small change of the map. -/
+theorem isOpenEmbedding_toContinuousMap [T2Space X] :
+    IsOpenEmbedding (toContinuousMap : NonconstantMap Y X → C(Y, X)) := by
+  refine ⟨isEmbedding_toContinuousMap, ?_⟩
+  have h : Set.range (toContinuousMap : NonconstantMap Y X → C(Y, X)) =
+      ⋃ (z : Y) (w : Y), {u : C(Y, X) | u z ≠ u w} := by
+    ext u
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
+    exact ⟨fun ⟨v, hv⟩ ↦ hv ▸ v.exists_apply_ne, fun hu ↦ ⟨mk u hu, rfl⟩⟩
+  rw [h]
+  exact isOpen_iUnion fun z ↦ isOpen_iUnion fun w ↦
+    isOpen_ne_fun (ContinuousEvalConst.continuous_eval_const z)
+      (ContinuousEvalConst.continuous_eval_const w)
+
 instance [T2Space X] : T2Space (NonconstantMap Y X) :=
   isEmbedding_toContinuousMap.t2Space
 

@@ -77,6 +77,15 @@ theorem MeasureTheory.IsStronglyProgressive.isProgressive_eNorm
     IsProgressive ℱ (fun t ω ↦ ‖X t ω‖ₑ) :=
   fun T ↦ (hX T).eNorm
 
+/-- The set of the pairs `(t, ω)` at which the norm of a strongly progressive process exceeds a
+constant is progressive. -/
+theorem MeasureTheory.IsStronglyProgressive.measurableSet_progressive_lt_norm
+    {ι Ω E : Type*} [Preorder ι] {m : MeasurableSpace Ω}
+    [MeasurableSpace ι] [SeminormedAddCommGroup E]
+    {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : IsStronglyProgressive ℱ X) (c : ℝ) :
+    MeasurableSet[ℱ.progressive] {p : ι × Ω | c < ‖X p.1 p.2‖} :=
+  hX.norm.isProgressive.measurableSet_progressive_preimage (measurableSet_Ioi (a := c))
+
 /-- A strongly adapted process on a second-countable order-topological time index with measurable
 open sets and everywhere right-continuous paths into a pseudometrizable space is strongly
 progressive on its original filtration. The state space need not be separable. -/

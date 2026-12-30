@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 public import TauCeti.Analysis.OrthogonalPolynomials.Eigenvalues
 public import TauCeti.LinearAlgebra.Matrix.Arnoldi
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.RingTheory.Polynomial.Roots
@@ -63,6 +64,8 @@ between the least and the greatest atom of `μ`; at `k = g` they are the atoms t
   counted with multiplicity, are the strictly increasing zeros `zeros μ k` of `monic μ k`.
 * `Matrix.IsHermitian.zeros_vectorSpectralMeasure_mem_Ioo`: for `k < g`, every Ritz value lies
   strictly between the least and the greatest point of the support of `μ`.
+* `Matrix.PosDef.eval_zero_monic_vectorSpectralMeasure_ne_zero`: for positive definite `A` and
+  `k ≤ g`, `monic μ k` does not vanish at `0`.
 
 ## References
 
@@ -76,6 +79,7 @@ between the least and the greatest atom of `μ`; at `k = g` they are the atoms t
 public section
 
 open InnerProductSpace MeasureTheory Polynomial TauCeti.OrthogonalPolynomials
+open scoped ComplexOrder
 
 namespace Matrix.IsHermitian
 
@@ -277,3 +281,14 @@ theorem zeros_vectorSpectralMeasure_mem_Ioo (hA : A.IsHermitian) (b : ι → �
   exact ⟨csInf_le hfin.bddBelow hx, le_csSup hfin.bddAbove hx⟩
 
 end Matrix.IsHermitian
+
+/-- For positive definite `A`, the scalar spectral measure `μ` of `A` at `b` and `k` at most the
+grade `|supp μ|` of `b`, the monic orthogonal polynomial `monic μ k` does not vanish at `0`: it is
+the characteristic polynomial of the positive definite Lanczos matrix `T_k`. -/
+theorem Matrix.PosDef.eval_zero_monic_vectorSpectralMeasure_ne_zero {ι 𝕜 : Type*} [Fintype ι]
+    [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) (b : ι → 𝕜) {k : ℕ}
+    (hk : k ≤ (hA.isHermitian.vectorSpectralMeasure b).support.ncard) :
+    (monic (hA.isHermitian.vectorSpectralMeasure b) k).eval 0 ≠ 0 := fun h ↦ by
+  have hT := hA.lanczosMatrix ((hA.isHermitian.finrank_krylov b k).trans (min_eq_left hk))
+  refine spectrum.zero_notMem 𝕜 hT.isUnit (Matrix.mem_spectrum_iff_isRoot_charpoly.2 ?_)
+  rw [hA.isHermitian.charpoly_lanczosMatrix b hk, IsRoot.def, eval_zero_map, h, map_zero]

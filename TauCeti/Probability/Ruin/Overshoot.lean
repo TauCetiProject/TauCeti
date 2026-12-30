@@ -10,7 +10,7 @@ public import TauCeti.Probability.Ruin.ExponentialMartingale
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Probability.Ruin.AdjustmentCoefficient
 import Mathlib.Probability.Martingale.OptionalSampling
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The overshoot identity

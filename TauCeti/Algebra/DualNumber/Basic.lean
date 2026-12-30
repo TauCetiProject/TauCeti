@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.DualNumber
-public import TauCeti.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.TrivSqZeroExt.Finite
 import Mathlib.LinearAlgebra.Basis.Prod
 

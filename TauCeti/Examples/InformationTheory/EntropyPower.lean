@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ACL.Basic
 public import TauCeti.InformationTheory.DifferentialEntropy.EntropyPower
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 
@@ -17,6 +18,9 @@ power inequality `TauCeti.entropyPower_add_le`.
 * Gaussian laws with proportional covariance matrices attain equality.
 * For the Gaussian laws in the plane with covariance matrices `diag(1, 2)` and `diag(2, 1)` the
   inequality is strict: the entropy powers are `√2` each, and that of the convolution is `3`.
+* The uniform law on the unit cube `[0, 1]^d` has differential entropy `0` and entropy power
+  `1 / (2πe)`; by the inequality, in positive dimension the sum of two independent uniform vectors
+  on the cube has entropy power at least `2 / (2πe)`.
 * In dimension `0` the inequality fails for every pair of measures, so the assumption that the
   dimension is positive cannot be dropped.
 -/
@@ -72,6 +76,36 @@ example :
   rw [Real.sqrt_sq (by norm_num), ← ENNReal.ofReal_add h2 h2,
     ENNReal.ofReal_lt_ofReal_iff (by norm_num)]
   nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
+
+/-- The uniform law on the unit cube `[0, 1]^d` has entropy power `1 / (2πe)`. -/
+theorem entropyPower_cond_coordinateBox_zero_one (d : ℕ) :
+    entropyPower (volume[|coordinateBox (0 : Fin d → ℝ) 1]) =
+      ENNReal.ofReal (1 / (2 * Real.pi * Real.exp 1)) := by
+  rw [entropyPower_cond (by simp [volume_coordinateBox]) (by simp [volume_coordinateBox])]
+  simp [measureReal_def, volume_coordinateBox]
+
+/-- The uniform law on the unit cube `[0, 1]^d` has differential entropy `0`. -/
+example (d : ℕ) : differentialEntropy (volume[|coordinateBox (0 : Fin d → ℝ) 1]) = 0 := by
+  simp [measureReal_def, volume_coordinateBox]
+
+/-- In positive dimension the sum of two independent uniform vectors on the unit cube has entropy
+power at least `2 / (2πe)`, twice that of each summand: this is the entropy power inequality
+applied to the uniform law on the cube. -/
+example (d : ℕ) [NeZero d] :
+    ENNReal.ofReal (2 / (2 * Real.pi * Real.exp 1)) ≤
+      entropyPower (volume[|coordinateBox (0 : Fin d → ℝ) 1] ∗
+        volume[|coordinateBox (0 : Fin d → ℝ) 1]) := by
+  have : IsProbabilityMeasure (volume[|coordinateBox (0 : Fin d → ℝ) 1]) :=
+    cond_isProbabilityMeasure_of_finite (by simp [volume_coordinateBox])
+      (by simp [volume_coordinateBox])
+  -- The uniform law on the cube has a finite second moment because the cube is bounded.
+  have hU : MemLp id 2 (volume[|coordinateBox (0 : Fin d → ℝ) 1]) := by
+    obtain ⟨C, hC⟩ := (isCompact_coordinateBox (0 : Fin d → ℝ) 1).isBounded.exists_norm_le
+    refine MemLp.of_bound aestronglyMeasurable_id C ?_
+    filter_upwards [ae_cond_mem (measurableSet_coordinateBox 0 1)] with x hx using hC x hx
+  have h := entropyPower_add_le hU hU
+  rwa [entropyPower_cond_coordinateBox_zero_one, ← ENNReal.ofReal_add (by positivity)
+    (by positivity), ← add_div, one_add_one_eq_two] at h
 
 /-- In dimension `0` the entropy power inequality fails for every pair of measures: every entropy
 power is the positive real number `1 / (2πe)`. -/
