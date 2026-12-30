@@ -81,6 +81,8 @@ space contains such a family, which gives coordinates on the space.
   is the kernel of a nonzero functional.
 * `Submodule.exists_dual_apply_eq_one_of_ne_top`: if a subspace `p` is not everything, some
   functional vanishes on `p` and equals one at some vector.
+* `Submodule.exists_dual_le_ker_forall_mem_of_apply_eq_zero`: over an infinite field, some
+  functional vanishes on a given subspace and at no member of a finite family outside it.
 * `Submodule.isCompl_span_range_iInf_ker_of_apply_eq_ite`: a finite biorthogonal family of vectors
   `v` and linear forms `f` splits the module as `span (range v) ⊕ ⋂ᵢ ker (f i)`.
 * `Module.forall_dual_apply_mem_iff`: in a projective module, `m ∈ I • M` for a two-sided ideal
@@ -574,6 +576,17 @@ theorem exists_dual_apply_eq_one_of_ne_top {p : Submodule K V} (hp : p ≠ ⊤) 
   have hxmap : f x ∈ p.map f := ⟨x, hx, rfl⟩
   rw [hfp, mem_bot] at hxmap
   exact hxmap
+
+/-- Over an infinite field, some covector vanishes on a given subspace `S` and at no member of a
+finite family of vectors which lies outside `S`. For `S = ⊥` this is Mathlib's
+`Module.exists_dual_forall_apply_ne_zero`. -/
+theorem exists_dual_le_ker_forall_mem_of_apply_eq_zero {ι K M : Type*} [Finite ι]
+    [Field K] [Infinite K] [AddCommGroup M] [Module K M] (S : Submodule K M) (v : ι → M) :
+    ∃ f : Module.Dual K M, S ≤ LinearMap.ker f ∧ ∀ i, f (v i) = 0 → v i ∈ S := by
+  obtain ⟨g, hg⟩ := Module.exists_dual_forall_apply_ne_zero (K := K)
+    (fun i : {i // v i ∉ S} ↦ S.mkQ (v i)) fun i ↦ by simpa using i.property
+  refine ⟨g ∘ₗ S.mkQ, ?_, fun i hi ↦ by_contra fun h ↦ hg ⟨i, h⟩ hi⟩
+  exact S.ker_mkQ.ge.trans (LinearMap.ker_le_ker_comp S.mkQ g)
 
 /-- **Splitting by a biorthogonal family.** If the linear forms `f i` and the vectors `v j` are
 biorthogonal, `f i (v j) = if i = j then 1 else 0`, with `ι` finite, then `M` is the internal

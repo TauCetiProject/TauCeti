@@ -16,8 +16,6 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 /-!
 # Perturbing covectors in dual chambers
 
-Over an infinite field, a covector can be chosen to vanish on a given subspace and at no member of a
-finite family of vectors outside it (`Submodule.exists_dual_le_ker_forall_mem_of_apply_eq_zero`).
 Over a linearly ordered field, a covector can be moved off the hyperplanes orthogonal to finitely
 many nonzero vectors without changing its sign at the vectors where it does not vanish
 (`TauCeti.exists_dual_forall_ne_zero_and_forall_pos`).
@@ -33,17 +31,6 @@ set passes through the whole set. This allows galleries to preserve a common fac
 public section
 
 open Finset Module Module.Basis
-
-/-- Over an infinite field, some covector vanishes on a given subspace `S` and at no member of a
-finite family of vectors which lies outside `S`. For `S = ⊥` this is Mathlib's
-`Module.exists_dual_forall_apply_ne_zero`. -/
-theorem Submodule.exists_dual_le_ker_forall_mem_of_apply_eq_zero {ι K M : Type*} [Finite ι]
-    [Field K] [Infinite K] [AddCommGroup M] [Module K M] (S : Submodule K M) (v : ι → M) :
-    ∃ f : Dual K M, S ≤ LinearMap.ker f ∧ ∀ i, f (v i) = 0 → v i ∈ S := by
-  obtain ⟨g, hg⟩ := exists_dual_forall_apply_ne_zero (K := K)
-    (fun i : {i // v i ∉ S} ↦ S.mkQ (v i)) fun i ↦ by simpa using i.property
-  refine ⟨g ∘ₗ S.mkQ, ?_, fun i hi ↦ by_contra fun h ↦ hg ⟨i, h⟩ hi⟩
-  exact S.ker_mkQ.ge.trans (LinearMap.ker_le_ker_comp S.mkQ g)
 
 namespace TauCeti
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.BruhatTits.Valuation.Action
 import TauCeti.GroupTheory.BruhatTits.Valuation.PositiveSystem
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
