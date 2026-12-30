@@ -185,7 +185,7 @@ theorem coordinateInl_comp_pointConjugationBialgEquiv (γ : Γ) :
   rw [mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_inv, ← map_mul, ← map_mul,
     ← map_inv SemidirectProduct.inr, ← SemidirectProduct.inl_aut, semidirectPoint_inl,
     BialgHom.mapDomain_apply_apply, pointsAction_apply_apply] at h
-  exact h
+  simpa only [ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply] using h
 
 /-- The inclusion of the normal factor takes the component at the identity of `Γ`. -/
 theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :

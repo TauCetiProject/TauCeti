@@ -187,9 +187,10 @@ theorem isPure_adjointComp_smul_iff (g : WithConv (H →ₐ[E] E)) {w : ℤ} :
     GroupWeilDeligneParameter.isPure_adjointComp_conj_iff]
 
 /-- A Weil–Deligne parameter for the L-group of `Spec H` is **essentially tempered at the
-embedding** `ι : E → ℂ` if it is associated with a homomorphism `ψ` from `W_K × SL₂` to `Spec H ⋊ Q`
-such that the composite of the restriction of `ψ` to `W_K` with the adjoint representation is
-bounded at `ι`. -/
+embedding** `ι : E → ℂ` if it is associated with a homomorphism `ψ` from `W_K × SL₂` to
+`Spec H ⋊ Q`, for some square root `χ` of the character `w ↦ q ^ deg w`, such that the composite of
+the restriction of `ψ` to `W_K` with the adjoint representation is bounded at `ι`. Here `deg` is
+`TauCeti.ClassFieldTheory.weilDegree`. -/
 def IsEssentiallyTempered (ι : E →+* ℂ) (D : LocalCrossedWeilDeligneParameter K ρ η E) : Prop :=
   D.toFiniteForm.IsEssentiallyTempered ι
 
@@ -206,14 +207,14 @@ theorem isEssentiallyTempered_smul_iff (g : WithConv (H →ₐ[E] E)) :
     GroupWeilDeligneParameter.isEssentiallyTempered_conj_iff]
 
 /-- For a parameter without monodromy, essential temperedness at `ι` says that the adjoint composite
-is bounded at `ι`. The square root of `q` is needed to define the homomorphism on `W_K × SL₂`; it
-exists if `E` is algebraically closed. -/
+is bounded at `ι`. The square root of `q` is needed to associate a Weil–Deligne parameter with a
+homomorphism on `W_K × SL₂`; it exists if `E` is algebraically closed. -/
 theorem isEssentiallyTempered_iff_of_monodromy_eq_zero (hN : D.monodromy = 0)
     (hq : IsSquare (Nat.card 𝓀[K] : E)) :
     D.IsEssentiallyTempered ι ↔ Representation.IsIotaBounded ι D.adjointComp.r := by
   obtain ⟨χ, hχ⟩ := WeilDeligneParameter.exists_sq_eq_omega (E := E) (weilDegree K)
     (natCard_residueField_ne_zero K) hq
-  rw [D.adjointCompIso.toRepresentationEquiv.isIotaBounded_iff]
+  rw [isEssentiallyTempered_def, D.adjointCompIso.toRepresentationEquiv.isIotaBounded_iff]
   exact GroupWeilDeligneParameter.isEssentiallyTempered_iff_of_N_eq_zero
     (by rw [toFiniteForm_N, hN, map_zero]) χ ((WeilDeligneParameter.sq_eq_omega_iff _).mp hχ)
 
@@ -246,7 +247,7 @@ theorem isEssentiallyTempered_iff_isMonodromyGrading (hs : D.adjointComp.IsFrobe
     {Φ : WeilGroup K} (hΦ : weilDegree K Φ = Multiplicative.ofAdd (-1)) :
     D.IsEssentiallyTempered ι ↔ D.adjointComp.N.IsMonodromyGrading 0
       fun k ↦ iotaWeightPart ι (Nat.card 𝓀[K]) k (D.adjointComp.r Φ) := by
-  rw [D.adjointCompIso.isMonodromyGrading_iotaWeightPart_iff]
+  rw [isEssentiallyTempered_def, D.adjointCompIso.isMonodromyGrading_iotaWeightPart_iff]
   exact GroupWeilDeligneParameter.isEssentiallyTempered_iff_isMonodromyGrading Finite.one_lt_card
     hΦ (finite_image_ker_weilDegree _ D.toFiniteForm.adjointComp.isOpen_ker)
     (D.adjointCompIso.isFrobeniusSemisimple_iff.mp hs)
@@ -257,10 +258,11 @@ parameter is essentially tempered at every `ι`. -/
 theorem isEssentiallyTempered_of_isPure_adjointComp (h : D.adjointComp.IsPure 0)
     (hs : D.adjointComp.IsFrobeniusSemisimple) (ι : E →+* ℂ) : D.IsEssentiallyTempered ι := by
   obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
-  exact GroupWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp
-    (D.adjointCompIso.isPure_iff.mp h) Finite.card_pos.ne' hΦ
-    (finite_image_ker_weilDegree _ D.toFiniteForm.adjointComp.isOpen_ker)
-    (D.adjointCompIso.isFrobeniusSemisimple_iff.mp hs) ι
+  exact isEssentiallyTempered_def.mpr <|
+    GroupWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp
+      (D.adjointCompIso.isPure_iff.mp h) Finite.card_pos.ne' hΦ
+      (finite_image_ker_weilDegree _ D.toFiniteForm.adjointComp.isOpen_ker)
+      (D.adjointCompIso.isFrobeniusSemisimple_iff.mp hs) ι
 
 /-! ### Uniqueness of the completion -/
 
@@ -273,8 +275,9 @@ theorem IsEssentiallyTempered.exists_smul_eq (h : D.IsEssentiallyTempered ι)
     ∃ g : WithConv (H →ₐ[E] E), g • D = D' := by
   obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
   exact exists_smul_eq_iff_exists_conj_toFiniteForm_eq.mpr <|
-    (isEssentiallyTempered_def.mp h).exists_conj_eq h' (toFiniteForm_φ_eq_iff.mpr hc)
-      Finite.one_lt_card.ne' hΦ ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl_eq_top E)
+    (isEssentiallyTempered_def.mp h).exists_conj_eq (isEssentiallyTempered_def.mp h')
+      (toFiniteForm_φ_eq_iff.mpr hc) Finite.one_lt_card.ne' hΦ
+      ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl_eq_top E)
 
 /-- **An essentially tempered parameter for an L-group is determined by its cocycle**: two
 parameters that are essentially tempered, possibly at different embeddings, are gauge equivalent

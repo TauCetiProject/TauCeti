@@ -87,10 +87,7 @@ variable (B : Type*) [CommRing B] [Algebra k B] [Algebra.FormallyUnramified k K]
 theorem lieSubalgebra_kerOfSurjective_coordinateInl_eq_top :
     (HopfIdeal.kerOfSurjective A.coordinateInl.hom A.coordinateInl_surjective).lieSubalgebra
       (B := B) = ⊤ := by
-  have : Subsingleton (Derivation k K (Bialgebra.CounitAlgebra k K B)) :=
-    (KaehlerDifferential.linearMapEquivDerivation k K).toEquiv.surjective.subsingleton
-  rw [kerOfSurjective_coordinateInl, CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, eq_top_iff]
-  exact fun d _ ↦ LieHom.mem_ker.mpr (Subsingleton.elim _ _)
+  rw [kerOfSurjective_coordinateInl, CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal_eq_top]
 
 /-- If the acting factor is unramified, then the differential of the inclusion of the normal factor
 is bijective. -/

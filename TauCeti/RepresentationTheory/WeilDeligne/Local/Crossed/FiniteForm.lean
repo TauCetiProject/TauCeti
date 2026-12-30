@@ -119,7 +119,7 @@ cocycle. -/
 theorem toFiniteForm_φ_eq_iff {D D' : LocalCrossedWeilDeligneParameter K ρ η E} :
     D.toFiniteForm.φ = D'.toFiniteForm.φ ↔ D.cocycle = D'.cocycle := by
   rw [← CrossedCocycle.toSemidirectHom_inj, DFunLike.ext_iff, DFunLike.ext_iff]
-  exact forall_congr' fun w ↦ (semidirectPoint_injective ρ).eq_iff
+  simp only [toFiniteForm_φ, (semidirectPoint_injective ρ).eq_iff]
 
 /-- A parameter is determined by its finite form. -/
 theorem toFiniteForm_injective : Function.Injective
@@ -171,13 +171,17 @@ theorem exists_toFiniteForm_eq_iff {D : GroupWeilDeligneParameter E (WeilGroup K
   · rintro ⟨D₀, rfl⟩
     exact D₀.right_symm_semidirectPointsMulEquiv_toFiniteForm_φ
   let s := (semidirectPointsMulEquiv ρ E).symm.toMonoidHom.comp D.φ
+  have hs_apply (w) : s w = (semidirectPointsMulEquiv ρ E).symm (D.φ w) := by
+    rw [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  have hr : rightHom.comp s = η.toMonoidHom := MonoidHom.ext fun w ↦ by
+    rw [MonoidHom.comp_apply, hs_apply, rightHom_eq_right, h, ContinuousMonoidHom.coe_toMonoidHom,
+      MonoidHom.coe_ofClass]
   let c := CrossedCocycle.semidirectHomEquiv.symm
-    (⟨s, MonoidHom.ext h⟩ : {s // rightHom.comp s = η.toMonoidHom})
+    (⟨s, hr⟩ : {s // rightHom.comp s = η.toMonoidHom})
   have hc : c.toSemidirectHom = s := by
     rw [← CrossedCocycle.coe_semidirectHomEquiv_apply, Equiv.apply_symm_apply]
   have hs (w) : semidirectPoint ρ E (c.toSemidirectHom w) = D.φ w := by
-    rw [hc, ← semidirectPointsMulEquiv_apply]
-    exact MulEquiv.apply_symm_apply _ _
+    rw [hc, hs_apply, ← semidirectPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
   obtain ⟨N, hd⟩ := EquivLike.surjective (semidirectLieEquiv ρ E) D.N
   have hN (w) : semidirectAdjoint ρ E (c.toSemidirectHom w) N =
       (weilUnramifiedHom K (residueCardUnit K E E) w : E) • N := by
@@ -189,11 +193,12 @@ theorem exists_toFiniteForm_eq_iff {D : GroupWeilDeligneParameter E (WeilGroup K
             exists_openSubgroup := ⟨⟨D.φ.ker, D.isOpen_ker⟩, fun w hw ↦ ?_⟩
             monodromy := N
             monodromy_mem := mem_nilpotentConePoints_of_forall_apply_eq_smul c hN
-            apply_monodromy := hN }, GroupWeilDeligneParameter.ext (MonoidHom.ext hs) hd⟩
-  have h1 : c.toSemidirectHom w = 1 := semidirectPoint_injective ρ <| by
-    rw [hs, map_one]
-    exact MonoidHom.mem_ker.mp hw
-  rw [← CrossedCocycle.left_toSemidirectHom, h1, SemidirectProduct.one_left]
+            apply_monodromy := hN }, GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_⟩
+  · have h1 : c.toSemidirectHom w = 1 := semidirectPoint_injective ρ <| by
+      rw [hs, map_one, MonoidHom.mem_ker.mp (OpenSubgroup.mem_toSubgroup.mpr hw)]
+    rw [← CrossedCocycle.left_toSemidirectHom, h1, SemidirectProduct.one_left]
+  · rw [toFiniteForm_φ, hs]
+  · rw [toFiniteForm_N, hd]
 
 variable (ρ η) in
 /-- **Parameters for the L-group are parameters for its finite form**: the pairs `(c, N)` correspond
