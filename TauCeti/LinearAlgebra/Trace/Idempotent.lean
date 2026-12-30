@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
@@ -68,9 +67,6 @@ projection `diag(1, 0)` in a basis adapted to the two.
 * `LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq`: over a commutative
   ring with trivial Picard group, an endomorphism of a rank-two module is an idempotent of trace
   one if and only if it is the projection `diag(1, 0)` in some basis.
-* `LinearMap.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero`: over a field of characteristic
-  zero with a subfield `F`, if `(f - a • 1) * (f - b • 1) = 0` with `a ∉ F`, `b ∈ F`, and
-  `trace f ∈ F`, then `f = b • 1`.
 * `Matrix.IsIdempotentElem.trace_eq_rank`: over a local ring, the trace of an idempotent matrix
   is its rank.
 * `Matrix.IsIdempotentElem.rank_eq_of_trace_eq`: over a local ring of characteristic zero, an
@@ -79,9 +75,6 @@ projection `diag(1, 0)` in a basis adapted to the two.
   matrix is the rank of its range cast into the domain.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
-* `Matrix.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero`: over a field of characteristic
-  zero with a subfield `F`, if `(A - a • 1) * (A - b • 1) = 0` with `a ∉ F`, `b ∈ F`, and
-  `A.trace ∈ F`, then `A = b • 1`.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
   free module, `2 rank ker (1 + σ) = rank M - tr σ` in `R`, applying the above to `f = 1 + σ`,
   whose square is `2 f`.
@@ -382,36 +375,6 @@ theorem isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq {R M : Ty
   · rw [LinearMap.trace_eq_matrix_trace R b, hb, Matrix.trace_fin_two]
     simp
 
-/-- Over a field `L` of characteristic zero with a subfield `F`, if an endomorphism `f` of a
-finite-dimensional `L`-vector space satisfies `(f - a • 1) * (f - b • 1) = 0` with `a ∉ F`,
-`b ∈ F`, and `LinearMap.trace L V f ∈ F`, then `f = b • 1`. In other words, an endomorphism
-annihilated by `(X - a)(X - b)` with `b ∈ F` whose trace lies in `F` cannot have eigenvalue
-`a ∉ F`. -/
-theorem eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero {L V : Type*} [Field L] [CharZero L]
-    [AddCommGroup V] [Module L V] [FiniteDimensional L V] (F : Subfield L) {f : Module.End L V}
-    {a b : L} (ha : a ∉ F) (hb : b ∈ F) (htr : LinearMap.trace L V f ∈ F)
-    (h : (f - a • 1) * (f - b • 1) = 0) : f = b • 1 := by
-  -- `f - b • 1` is essentially idempotent with scalar `a - b`, so its trace is
-  -- `(a - b) * rank(f - b • 1)`; if the rank were nonzero then `a` would lie in `F`.
-  have hsq : (f - b • 1) * (f - b • 1) = (a - b) • (f - b • 1) := by
-    calc
-      (f - b • 1) * (f - b • 1) = (f - a • 1) * (f - b • 1) + (a - b) • (f - b • 1) := by
-        simp only [sub_mul, mul_sub, sub_smul, smul_sub, one_mul, smul_mul_assoc]
-        abel
-      _ = (a - b) • (f - b • 1) := by rw [h, zero_add]
-  have htr_sub := TauCeti.LinearMap.trace_eq_mul_finrank_range hsq
-  rw [map_sub, map_smul, LinearMap.trace_one, smul_eq_mul] at htr_sub
-  by_cases hr : finrank L (LinearMap.range (f - b • 1)) = 0
-  · rw [Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hr
-    exact sub_eq_zero.mp hr
-  · exfalso
-    have hr0 : (finrank L (LinearMap.range (f - b • 1)) : L) ≠ 0 := Nat.cast_ne_zero.mpr hr
-    have ha_eq : a = (LinearMap.trace L V f - b * (finrank L V : L)) /
-        (finrank L (LinearMap.range (f - b • 1)) : L) + b := by
-      rw [htr_sub, mul_div_cancel_right₀ _ hr0, sub_add_cancel]
-    exact ha (ha_eq ▸ F.add_mem (F.div_mem (F.sub_mem htr (F.mul_mem hb (natCast_mem F _)))
-      (natCast_mem F _)) hb)
-
 end LinearMap
 
 namespace Matrix
@@ -454,19 +417,5 @@ theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing
   have h := IsIdempotentElem.trace_eq_finrank_range hA
   rw [htr, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
   rw [h, mulVecLin_zero]
-
-/-- Over a field `L` of characteristic zero with a subfield `F`, if a matrix `A` satisfies
-`(A - a • 1) * (A - b • 1) = 0` with `a ∉ F`, `b ∈ F`, and `A.trace ∈ F`, then `A = b • 1`.
-This is the matrix form of `LinearMap.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero`. -/
-theorem eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero {L n : Type*} [Field L] [CharZero L]
-    [Fintype n] [DecidableEq n] (F : Subfield L) {A : Matrix n n L} {a b : L}
-    (ha : a ∉ F) (hb : b ∈ F) (htr : A.trace ∈ F) (h : (A - a • 1) * (A - b • 1) = 0) :
-    A = b • 1 := by
-  have hlin : (A.mulVecLin - a • 1) * (A.mulVecLin - b • 1) = 0 := by
-    rw [Module.End.mul_eq_comp, Module.End.one_eq_id, ← mulVecLin_one, ← map_smul, ← map_smul,
-      ← map_sub, ← map_sub, ← mulVecLin_mul, h, mulVecLin_zero]
-  have heq := LinearMap.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero F ha hb
-    (by rwa [trace_mulVecLin_eq]) hlin
-  exact mulVecLin_injective (by simpa [mulVecLin_one, Module.End.one_eq_id] using heq)
 
 end Matrix

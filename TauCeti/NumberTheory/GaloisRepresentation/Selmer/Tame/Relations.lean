@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
 
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.NumberTheory.GaloisRepresentation.FromU1.Conjugation
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
@@ -231,7 +231,7 @@ theorem exists_tame_relations {O : PadicAlgCl.CoeffRing ℓ}
         have htr : (u x g).trace ∈ O.val := by
           rw [(hu' x).trace_eq g]; exact ((u' x g).trace).property
         rw [← hK] at h htr
-        have := Matrix.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero
+        have := Matrix.eq_smul_one_of_sub_smul_one_mul_eq_zero
           K.toIntermediateField.toSubfield
           (fun hmem ↦ h (PadicAlgCl.CoeffRing.mem_ofField_iff.2 ⟨hα_norm j, hmem⟩))
           K.toIntermediateField.toSubfield.one_mem
