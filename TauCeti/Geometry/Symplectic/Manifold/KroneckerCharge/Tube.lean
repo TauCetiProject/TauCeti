@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge
+public import TauCeti.Topology.VectorBundle.Complex.Structure.Tube
 public import TauCeti.Topology.VectorBundle.Contractible
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
@@ -13,6 +14,7 @@ public import TauCeti.Topology.VectorBundle.Thom.Tube.DiscBundle
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 import TauCeti.Data.Set.Lattice
+import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
@@ -55,7 +57,12 @@ charges determine `a`, and computes `a` from them, as
   frame starting positively oriented therefore ends positively oriented, and the charges of a class
   on positively oriented normal discs are constant along paths in `S`
   (`TauCeti.relativeCharge_tubeNormalDisc_eq_of_joined`). Every fibre has positively oriented
-  frames (`TauCeti.VectorBundleOrientation.exists_isOpen_map_orientation`).
+  frames (`TauCeti.VectorBundleOrientation.exists_isOpen_map_orientation`). On a complex line
+  bundle, every neighbourhood of a point of the core contains a normal disc in a complex-linear
+  frame (`TauCeti.exists_forall_eq_smul_and_range_tubeNormalDisc_subset`). A tube on a plane bundle
+  with a continuous complex structure `K` is a tube on the complex line bundle `K.Fiber`
+  (`TauCeti.Bundle.ContinuousComplexStructure.complexTube`), with the same normal discs
+  (`TauCeti.Bundle.ContinuousComplexStructure.tubeNormalDisc_complexTube`).
 
 Consequently, for a path-connected `S`, every class `a ∈ H²(Y, Y ∖ f(S); ℤ)` is its charge on any
 positively oriented normal disc times the Thom class of `N` read through the tube
@@ -515,6 +522,55 @@ theorem eq_relativeCharge_tubeNormalDisc_smul [∀ x, IsTopologicalAddGroup (N x
       (PathConnectedSpace.joined x y) hφ (hφ' y)]
 
 end Tube
+
+/-! ### Tubes on plane bundles with a complex structure -/
+
+section ComplexStructure
+
+local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+
+namespace Bundle.ContinuousComplexStructure
+
+variable {S : Type} [TopologicalSpace S] {N : S → Type} [∀ x, AddCommGroup (N x)]
+  [∀ x, Module ℝ (N x)] [∀ x, TopologicalSpace (N x)] [∀ x, IsTopologicalAddGroup (N x)]
+  [∀ x, ContinuousSMul ℝ (N x)] [TopologicalSpace (TotalSpace ℂ N)] [FiberBundle ℂ N]
+  [VectorBundle ℝ ℂ N] (K : ContinuousComplexStructure ℂ N) {Y : Type} [TopologicalSpace Y]
+
+/-- The normal discs of the tube `K.complexTube ℂ Φ` on the complex line bundle `K.Fiber` are those
+of `Φ`. -/
+theorem tubeNormalDisc_complexTube (Φ : C(TotalSpace ℂ N, Y)) (x : S) (φ : ℂ ≃L[ℝ] K.Fiber x) :
+    (K.complexTube ℂ Φ).tubeNormalDisc x φ = Φ.tubeNormalDisc x (φ.trans (K.fiberEquiv x)) := by
+  ext z
+  rw [ContinuousMap.tubeNormalDisc_apply, ContinuousMap.tubeNormalDisc_apply, complexTube_apply,
+    ContinuousLinearEquiv.trans_apply]
+
+end Bundle.ContinuousComplexStructure
+
+end ComplexStructure
+
+/-! ### Complex-linear normal discs -/
+
+/-- **Small complex-linear normal discs.** Let `Φ` be a tube around `f` on a complex line bundle
+`N`. Every open neighbourhood `W` of a point `f x` of the core contains a normal disc at `x` in a
+complex-linear frame `z ↦ z • n` of `N_x`. -/
+theorem exists_forall_eq_smul_and_range_tubeNormalDisc_subset {S : Type} [TopologicalSpace S]
+    {N : S → Type} [∀ x, AddCommGroup (N x)] [∀ x, Module ℂ (N x)] [∀ x, TopologicalSpace (N x)]
+    [TopologicalSpace (TotalSpace ℂ N)] [FiberBundle ℂ N] [VectorBundle ℂ ℂ N] {Y : Type}
+    [TopologicalSpace Y] {f : C(S, Y)} {Φ : C(TotalSpace ℂ N, Y)}
+    (hΦf : ∀ b, Φ (zeroSection ℂ N b) = f b) (x : S) {W : Set Y} (hW : IsOpen W) (hx : f x ∈ W) :
+    ∃ φ : ℂ ≃L[ℝ] N x, (∀ z, φ z = z • φ 1) ∧ range (Φ.tubeNormalDisc x φ) ⊆ W := by
+  -- Rescale the frame read from a trivialization.
+  let φ := ((trivializationAt ℂ N x).continuousLinearEquivAt ℂ x
+    (mem_baseSet_trivializationAt ℂ N x)).symm
+  have hφ (z : ℂ) : φ.restrictScalars' ℝ z = z • φ.restrictScalars' ℝ 1 := by
+    rw [ContinuousLinearEquiv.coe_restrictScalars', ← map_smul, smul_eq_mul, mul_one]
+  obtain ⟨δ, hδ, hδW⟩ :=
+    exists_pos_range_tubeNormalDisc_smulOfNeZero_trans_subset hΦf x (φ.restrictScalars' ℝ) hW hx
+  refine ⟨_, fun z ↦ ?_, hδW⟩
+  simp only [ContinuousLinearEquiv.trans_apply, LinearEquiv.coe_toContinuousLinearEquiv',
+    LinearEquiv.smulOfNeZero_apply]
+  rw [hφ (δ • z), hφ (δ • 1), smul_smul]
+  simp [mul_comm]
 
 /-! ### Finitely many tubes -/
 

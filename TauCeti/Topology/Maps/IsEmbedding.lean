@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.ContinuousOn
 public import TauCeti.Logic.Function.Basic
 
 /-!
-# Embeddings onto the complement of a closed set
+# Embeddings: open embeddings from ranges, neighbourhoods and extensions
 
 Let `g : A → B` be an embedding whose values lie in a subset `S` of `B`. If the range of `g` is the
 part of `S` outside a closed subset `C` of `B`, then `g`, read as a map into `S`, is an open
@@ -28,6 +29,10 @@ Two embeddings `a : A → C` and `b : B → C` whose ranges agree inside an open
 `A` (`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`) with range `a⁻¹(W)`
 (`Function.Injective.range_invFun_comp`). This is how a neighbourhood in one space is identified
 with an open subset of a model space when both embed in a common third space.
+
+A function continuous on a set `T` of the source, extended along an embedding with any fallback, is
+continuous on the image of `T` (`Topology.IsEmbedding.continuousOn_extend_image`). This is how a
+coordinate on a tube is read as a function on the ambient space.
 -/
 
 public section
@@ -72,5 +77,15 @@ theorem isOpenEmbedding_invFun_comp {B C : Type*} [TopologicalSpace B] [Topologi
   refine ⟨ha.of_comp_iff.1 (by rw [hab]; exact hb), ?_⟩
   rw [ha.injective.range_invFun_comp h]
   exact hW.preimage ha.continuous
+
+/-- Extending along an embedding `g` a function `u` continuous on a set `T`, with any fallback,
+gives a function continuous on the image of `T`. -/
+theorem continuousOn_extend_image (hg : IsEmbedding g) {Z : Type*} [TopologicalSpace Z] {u : A → Z}
+    {T : Set A} (hu : ContinuousOn u T) (u' : B → Z) :
+    ContinuousOn (Function.extend g u u') (g '' T) := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [ContinuousWithinAt, ← hg.isInducing.map_nhdsWithin_eq, Filter.tendsto_map'_iff,
+    Function.extend_comp hg.injective, hg.injective.extend_apply]
+  exact hu x hx
 
 end Topology.IsEmbedding
