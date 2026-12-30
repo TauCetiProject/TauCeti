@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
+import TauCeti.Analysis.Real.Inequalities
 
 /-!
 # Bregman distances and the Bregman error estimate of variational regularization
@@ -168,19 +169,6 @@ theorem symmetricBregmanDist_adjointFunctional_add_le {α δ : ℝ} (hα : 0 < �
   have h2 : 0 ≤ ‖K uα - K ud + α • v‖ ^ 2 / (2 * α) := by positivity
   linarith
 
-/-- At `α = δ / c` the two terms of the bound `δ² / (2α) + α c² / 2` are both `c δ / 2`, so the
-bound is `c δ`. -/
-private theorem le_mul_of_add_sq_div_le {D r c α δ : ℝ} (hα : 0 < α) (hαδ : α = δ / c)
-    (h : D + r ^ 2 / (2 * α) ≤ δ ^ 2 / (2 * α) + α / 2 * c ^ 2) : D ≤ c * δ := by
-  have hc : c ≠ 0 := fun h0 ↦ hα.ne' (by rw [hαδ, h0, div_zero])
-  have h1 : δ ^ 2 / (2 * α) + α / 2 * c ^ 2 = c * δ := by
-    have hδ : δ = α * c := by rw [hαδ, div_mul_cancel₀ _ hc]
-    rw [hδ]
-    field_simp
-    ring
-  have h2 : 0 ≤ r ^ 2 / (2 * α) := by positivity
-  linarith
-
 /-- **Error estimate in the symmetric Bregman distance.** Let `u_α` minimize
 `½ ‖K u - fᵟ‖² + α J u` with `J` convex and `α > 0`, let `‖fᵟ - K u†‖ ≤ δ`, and let the source
 condition `K* v ∈ ∂J(u†)` hold. Then the symmetric Bregman distance `D` between `K* v` at `u†` and
@@ -202,7 +190,7 @@ theorem symmetricBregmanDist_add_le
     (mem_subdifferential_of_isMinOn K hJ hbot hα (ne_top_of_mem_subdifferential _ hsrc) hmin)
   have hle : D + ‖K uα - fδ‖ ^ 2 / (2 * α) ≤ δ ^ 2 / (2 * α) + α / 2 * ‖v‖ ^ 2 :=
     symmetricBregmanDist_adjointFunctional_add_le K hα hfδ
-  exact ⟨hD, hle, fun hαδ ↦ le_mul_of_add_sq_div_le hα hαδ hle⟩
+  exact ⟨hD, hle, fun hαδ ↦ Real.le_mul_of_add_sq_div_le hα hαδ hle⟩
 
 end Adjoint
 
@@ -283,6 +271,6 @@ theorem norm_tikhonov_sub_le_sqrt (L : H →L[𝕜] V) {δ : ℝ} (hδ0 : 0 < δ
     ‖tikhonov L (δ / ‖v‖) fδ - ud‖ ≤ √(‖v‖ * δ) := by
   have hα : 0 < δ / ‖v‖ := div_pos hδ0 (norm_pos_iff.2 hv)
   exact Real.le_sqrt_of_sq_le
-    (le_mul_of_add_sq_div_le hα rfl (L.norm_tikhonov_sub_sq_add_le hα hud hδ))
+    (Real.le_mul_of_add_sq_div_le hα rfl (L.norm_tikhonov_sub_sq_add_le hα hud hδ))
 
 end ContinuousLinearMap
