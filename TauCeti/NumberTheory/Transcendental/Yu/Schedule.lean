@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Yu.ValuationBound
 
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -25,8 +26,10 @@ inequalities that no longer depend on `J`:
 * **Derivative and grid counts.** The order drop satisfies
   `(1 - 1 / q) T / q ^ J ≤ T_J + 1 - T_{J+1} ≤ T / q ^ J + 1`, and the number `g_J` of
   `1 ≤ s ≤ q ^ J S` prime to `q` is `q ^ J S - ⌊q ^ J S / q⌋ ≥ (1 - 1 / q) q ^ J S`. So the product
-  `(T_J + 1 - T_{J+1}) g_J`, which controls the gain of the extrapolation, is at least
-  `(1 - 1 / q)² S T` at every stage.
+  `(T_J + 1 - T_{J+1}) g_J`, which controls the `θ`-gain of the extrapolation, is at least
+  `(1 - 1 / q)² S T` at every stage. The factorial gain `(q - 1)(T_J + 1 - T_{J+1}) ⌊N'_J / q⌋`
+  is at least `(1 - 1 / q)² S T - (q - 1)(T + 1)`, so the total gain is at least
+  `(1 - 1 / q)² (θ + 1 / (p - 1)) S T` up to a term absorbed by the logarithmic cost.
 * **Logarithmic terms.** Since `J / q ^ J ≤ 1 / q`, the terms `q ^ (-J) T log (q ^ J X)` of the
   stages are at most `T (log X + log q / q)`, as in Yu's proof of (2.45).
 * **The arithmetic exponent.** The exponent `Z_J` of the stage `J` is at most one exponent `Z`:
@@ -61,6 +64,17 @@ open scoped Nat
 
 namespace TauCeti.Yu
 
+/-- `⌊m / q ^ J⌋ ≤ m / q ^ J`. -/
+private theorem natCast_div_pow_le (m q J : ℕ) : ((m / q ^ J : ℕ) : ℝ) ≤ m / (q : ℝ) ^ J := by
+  simpa using Nat.cast_div_le (α := ℝ) (m := m) (n := q ^ J)
+
+/-- `m / q ^ J < ⌊m / q ^ J⌋ + 1`. -/
+private theorem div_pow_lt_natCast_div_pow_add_one (m q J : ℕ) :
+    (m : ℝ) / (q : ℝ) ^ J < ((m / q ^ J : ℕ) : ℝ) + 1 := by
+  have h := Nat.lt_floor_add_one ((m : ℝ) / (q ^ J : ℕ))
+  rw [Nat.floor_div_eq_div] at h
+  exact_mod_cast h
+
 /-- `J T / q ^ J ≤ T / q` for `q ≥ 2`. -/
 private theorem natCast_mul_div_pow_le {q : ℕ} (hq : 1 < q) (T J : ℕ) :
     (J : ℝ) * (T / (q : ℝ) ^ J) ≤ T / q := by
@@ -81,21 +95,11 @@ private theorem natCast_div_pow_add_one_sub_bounds {q : ℕ} (hq : 1 < q) (T J :
       (Nat.le_succ _)
   rw [Nat.cast_sub hle]
   push_cast
-  have hqJ : (0 : ℝ) < (q : ℝ) ^ J := by positivity
-  have h1 : (T : ℝ) / q ^ J < (T / q ^ J : ℕ) + 1 := by
-    rw [div_lt_iff₀ hqJ]
-    have := Nat.lt_mul_div_succ T (pow_pos hq0 J)
-    have : (T : ℝ) < ((q ^ J * (T / q ^ J + 1) : ℕ) : ℝ) := by exact_mod_cast this
-    push_cast at this
-    linarith
+  have h1 := div_pow_lt_natCast_div_pow_add_one T q J
   have h2 : ((T / q ^ (J + 1) : ℕ) : ℝ) ≤ (T / (q : ℝ) ^ J) / q := by
-    have := Nat.cast_div_le (α := ℝ) (m := T) (n := q ^ (J + 1))
-    push_cast at this
-    rwa [pow_succ (q : ℝ), ← div_div] at this
-  have h3 : ((T / q ^ J : ℕ) : ℝ) ≤ T / (q : ℝ) ^ J := by
-    have := Nat.cast_div_le (α := ℝ) (m := T) (n := q ^ J)
-    push_cast at this
-    exact this
+    rw [div_div, ← pow_succ]
+    exact natCast_div_pow_le T q (J + 1)
+  have h3 := natCast_div_pow_le T q J
   have h4 : (1 - 1 / (q : ℝ)) * (T / (q : ℝ) ^ J) = T / (q : ℝ) ^ J - (T / (q : ℝ) ^ J) / q := by
     ring
   constructor
@@ -123,85 +127,126 @@ private theorem natLog_mul_log_le {p q : ℕ} (hp : 1 < p) (hq : 0 < q) (S J : �
       (Nat.div_le_self _ _).trans (by nlinarith [Nat.one_le_pow J q hq])
     exact_mod_cast h'
 
-/-- The number `g_J` of integers `1 ≤ s ≤ q ^ J S` prime to `q` is at least
-`(1 - 1 / q) q ^ J S`. -/
-private theorem one_sub_inv_mul_le_card_filter_not_dvd (q S J : ℕ) :
-    (1 - 1 / (q : ℝ)) * ((q : ℝ) ^ J * S) ≤ #((range (q ^ J * S + 1)).filter (¬q ∣ ·)) := by
-  have hcard := Nat.range_add_one_filter_not_dvd_card_add_div (q ^ J * S) q
-  have hle : (((q ^ J * S) / q : ℕ) : ℝ) ≤ (q : ℝ) ^ J * S / q := by
-    have := Nat.cast_div_le (α := ℝ) (m := q ^ J * S) (n := q)
-    push_cast at this
-    exact this
-  have hcast : (#((range (q ^ J * S + 1)).filter (¬q ∣ ·)) : ℝ) + ((q ^ J * S / q : ℕ) : ℝ) =
-      (q : ℝ) ^ J * S := by
-    exact_mod_cast hcard
-  have h : (1 - 1 / (q : ℝ)) * ((q : ℝ) ^ J * S) = (q : ℝ) ^ J * S - (q : ℝ) ^ J * S / q := by
-    ring
-  linarith
-
 variable {p : ℕ}
+
+/-- **The gains of a stage.** For the grid `N'_J = q ^ J S + 1` with `g_J` points prime to `q` and
+the derivative count `X_J = T_J + 1 - T_{J+1}` of the orders `T_J = ⌊T / q ^ J⌋`, the `θ`-gain
+satisfies `X_J g_J ≥ (1 - 1 / q)² S T` and the factorial gain satisfies
+`(q - 1) X_J ⌊N'_J / q⌋ ≥ (1 - 1 / q)² S T - (q - 1)(T + 1)`. -/
+private theorem stage_gain_le {q : ℕ} (hq : 1 < q) (S T J : ℕ) :
+    (1 - 1 / (q : ℝ)) ^ 2 * S * T ≤ ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ) *
+        #((range (q ^ J * S + 1)).filter (¬q ∣ ·)) ∧
+      (1 - 1 / (q : ℝ)) ^ 2 * S * T - ((q : ℝ) - 1) * (T + 1) ≤
+        ((q : ℝ) - 1) * ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ) *
+          (((q ^ J * S + 1) / q : ℕ) : ℝ) := by
+  set X : ℝ := ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ)
+  set m : ℝ := (((q ^ J * S + 1) / q : ℕ) : ℝ)
+  set τ : ℝ := T / (q : ℝ) ^ J
+  set G : ℝ := (1 - 1 / (q : ℝ)) * ((q : ℝ) ^ J * S)
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (zero_lt_one.trans hq)
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq.le
+  obtain ⟨hX₁, hX₂⟩ := natCast_div_pow_add_one_sub_bounds hq T J
+  have hX0 : 0 ≤ X := Nat.cast_nonneg _
+  have hτT : τ ≤ T := div_le_self (Nat.cast_nonneg _) (one_le_pow₀ hq1)
+  have hs : 0 ≤ 1 - 1 / (q : ℝ) := by
+    rw [sub_nonneg, div_le_one hq0]
+    exact hq1
+  have hG0 : 0 ≤ G := by positivity
+  have hST : (1 - 1 / (q : ℝ)) ^ 2 * S * T = ((1 - 1 / (q : ℝ)) * τ) * G := by
+    simp only [τ, G]
+    field_simp
+  refine ⟨hST.trans_le (mul_le_mul hX₁ ?_ hG0 hX0), ?_⟩
+  · have h := Nat.one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd (α := ℝ) (q ^ J * S) q
+    rwa [Nat.cast_mul, Nat.cast_pow] at h
+  -- `(q - 1) m ≥ G - (q - 1)`, since `N'_J / q < m + 1`.
+  have hm : G - ((q : ℝ) - 1) ≤ ((q : ℝ) - 1) * m := by
+    have h := div_pow_lt_natCast_div_pow_add_one (q ^ J * S + 1) q 1
+    simp only [pow_one, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_one] at h
+    change _ < m + 1 at h
+    have hG : G = ((q : ℝ) - 1) * (((q : ℝ) ^ J * S + 1) / q) - ((q : ℝ) - 1) / q := by
+      simp only [G]
+      field_simp
+      ring
+    have h1q : ((q : ℝ) - 1) / q ≥ 0 := div_nonneg (by linarith) hq0.le
+    have h' := mul_le_mul_of_nonneg_left h.le (by linarith : (0 : ℝ) ≤ (q : ℝ) - 1)
+    rw [hG]
+    linarith
+  have h1 := mul_le_mul_of_nonneg_right hX₁ hG0
+  have h2 := mul_le_mul_of_nonneg_left hm hX0
+  have h3 : X * ((q : ℝ) - 1) ≤ (T + 1) * ((q : ℝ) - 1) :=
+    mul_le_mul_of_nonneg_right (hX₂.trans (by linarith)) (by linarith)
+  rw [hST]
+  nlinarith
+
+/-- **The cost of a stage.** For the derivative count `X_J = T_J + 1 - T_{J+1}` of the orders
+`T_J = ⌊T / q ^ J⌋` and the digit count `ℓ_J = Nat.log p ⌊(q ^ J S + 1) / q⌋`, at a stage `J < J₀`,
+`X_J (ℓ_J + 1) log p ≤ (T + 1)(log (S + 1) + log p) + (T / q + J₀) log q`. -/
+private theorem stage_cost_le (hp : 1 < p) {q : ℕ} (hq : 1 < q) (S T : ℕ) {J J₀ : ℕ}
+    (hJ : J < J₀) :
+    ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ) *
+        ((Nat.log p ((q ^ J * S + 1) / q) + 1) * Real.log p) ≤
+      (T + 1) * (Real.log (S + 1) + Real.log p) + (T / q + J₀) * Real.log q := by
+  set τ : ℝ := T / (q : ℝ) ^ J
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq.le
+  have hlogp : 0 < Real.log p := Real.log_pos (by exact_mod_cast hp)
+  have hlogS : 0 ≤ Real.log (S + 1) := Real.log_nonneg (by linarith [(S.cast_nonneg : (0 : ℝ) ≤ S)])
+  have hX₂ := (natCast_div_pow_add_one_sub_bounds hq T J).2
+  have hτT : τ ≤ T := div_le_self (Nat.cast_nonneg _) (one_le_pow₀ hq1)
+  have hJτ : (J : ℝ) * τ ≤ T / q := natCast_mul_div_pow_le hq T J
+  have hJJ₀ : (J : ℝ) ≤ J₀ := by exact_mod_cast hJ.le
+  have hℓ := natLog_mul_log_le hp (zero_lt_one.trans hq) S J
+  calc _ ≤ (τ + 1) * (J * Real.log q + (Real.log (S + 1) + Real.log p)) := by
+        refine mul_le_mul hX₂ ?_ (by positivity) (by positivity)
+        nlinarith
+    _ = (J * τ) * Real.log q + τ * (Real.log (S + 1) + Real.log p) + J * Real.log q +
+          (Real.log (S + 1) + Real.log p) := by ring
+    _ ≤ (T / q) * Real.log q + T * (Real.log (S + 1) + Real.log p) + J₀ * Real.log q +
+          (Real.log (S + 1) + Real.log p) := by gcongr
+    _ = _ := by ring
 
 /-- **The first stage exponent.** For the grids `N'_J = q ^ J S + 1` and the orders
 `T_J = ⌊T / q ^ J⌋`, the exponent `E_J` of the first analytic term of stage `J` (see
 `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`), multiplied by `log p`, is at
 most
-`(a - (1 - 1 / q)² θ S T) log p + (q - 1)((T + 1)(log (S + 1) + log p) + (T / q + J₀) log q)`
-for every stage `J < J₀`, where `a` stands for `(L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1))`. -/
+`(a - (1 - 1 / q)² (θ + 1 / (p - 1)) S T) log p`
+`  + (q - 1)((T + 1)(log (S + 1) + (1 + 1 / (p - 1)) log p) + (T / q + J₀) log q)`
+for every stage `J < J₀`, where `a` stands for `(L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1))`. Both the
+`θ`-gain `θ g_J` and the factorial gain `(q - 1) ⌊N'_J / q⌋ / (p - 1)` are kept. -/
 private theorem stage_first_exponent_le {θ a : ℝ} (hθ : 0 ≤ θ) (hp : 1 < p) {q : ℕ} (hq : 1 < q)
     (S T : ℕ) {J J₀ : ℕ} (hJ : J < J₀) :
     (a - ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ) *
         (θ * #((range (q ^ J * S + 1)).filter (¬q ∣ ·)) -
           ((q : ℝ) - 1) * (Nat.log p ((q ^ J * S + 1) / q) + 1 -
             (((q ^ J * S + 1) / q : ℕ) : ℝ) / ((p : ℝ) - 1)))) * Real.log p ≤
-      (a - (1 - 1 / (q : ℝ)) ^ 2 * θ * S * T) * Real.log p +
+      (a - (1 - 1 / (q : ℝ)) ^ 2 * (θ + 1 / ((p : ℝ) - 1)) * S * T) * Real.log p +
         ((q : ℝ) - 1) *
-          ((T + 1) * (Real.log (S + 1) + Real.log p) + (T / q + J₀) * Real.log q) := by
+          ((T + 1) * (Real.log (S + 1) + (1 + 1 / ((p : ℝ) - 1)) * Real.log p) +
+            (T / q + J₀) * Real.log q) := by
   set X : ℝ := ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ)
   set g : ℝ := (#((range (q ^ J * S + 1)).filter (¬q ∣ ·)) : ℝ)
   set ℓ : ℝ := (Nat.log p ((q ^ J * S + 1) / q) : ℝ)
   set m : ℝ := (((q ^ J * S + 1) / q : ℕ) : ℝ)
-  set τ : ℝ := T / (q : ℝ) ^ J
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast (zero_lt_one.trans hq)
   have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq.le
   have hp1 : (1 : ℝ) < p := by exact_mod_cast hp
   have hlogp : 0 < Real.log p := Real.log_pos hp1
-  have hlogS : 0 ≤ Real.log (S + 1) := Real.log_nonneg (by linarith [(S.cast_nonneg : (0 : ℝ) ≤ S)])
-  obtain ⟨hX₁, hX₂⟩ := natCast_div_pow_add_one_sub_bounds hq T J
-  have hg₁ := one_sub_inv_mul_le_card_filter_not_dvd q S J
-  have hX0 : 0 ≤ X := Nat.cast_nonneg _
-  have hτT : τ ≤ T := div_le_self (Nat.cast_nonneg _) (one_le_pow₀ hq1)
-  have hJτ : (J : ℝ) * τ ≤ T / q := natCast_mul_div_pow_le hq T J
-  have hJJ₀ : (J : ℝ) ≤ J₀ := by exact_mod_cast hJ.le
-  have hℓ : ℓ * Real.log p ≤ J * Real.log q + Real.log (S + 1) :=
-    natLog_mul_log_le hp (zero_lt_one.trans hq) S J
-  have hs : 0 ≤ 1 - 1 / (q : ℝ) := by
-    rw [sub_nonneg, div_le_one hq0]
-    exact hq1
-  -- The gain: `X g ≥ (1 - 1 / q)² S T`.
-  have hgain : (1 - 1 / (q : ℝ)) ^ 2 * S * T ≤ X * g := by
-    calc (1 - 1 / (q : ℝ)) ^ 2 * S * T =
-          ((1 - 1 / (q : ℝ)) * τ) * ((1 - 1 / (q : ℝ)) * ((q : ℝ) ^ J * S)) := by
-          simp only [τ]
-          field_simp
-      _ ≤ X * g := mul_le_mul hX₁ hg₁ (by positivity) hX0
-  -- The cost: `X (ℓ + 1) log p` is at most the logarithmic term.
-  have hcost : X * ((ℓ + 1) * Real.log p) ≤
-      (T + 1) * (Real.log (S + 1) + Real.log p) + (T / q + J₀) * Real.log q := by
-    calc X * ((ℓ + 1) * Real.log p) ≤
-          (τ + 1) * (J * Real.log q + (Real.log (S + 1) + Real.log p)) := by
-          refine mul_le_mul hX₂ ?_ (by positivity) (by positivity)
-          nlinarith
-      _ = (J * τ) * Real.log q + τ * (Real.log (S + 1) + Real.log p) + J * Real.log q +
-            (Real.log (S + 1) + Real.log p) := by ring
-      _ ≤ (T / q) * Real.log q + T * (Real.log (S + 1) + Real.log p) + J₀ * Real.log q +
-            (Real.log (S + 1) + Real.log p) := by gcongr
-      _ = _ := by ring
+  have hlogp' : 0 ≤ Real.log p / ((p : ℝ) - 1) := div_nonneg hlogp.le (by linarith)
+  obtain ⟨hgain, hfact⟩ := stage_gain_le hq S T J
   have hgain' := mul_le_mul_of_nonneg_right hgain (mul_nonneg hθ hlogp.le)
-  have hcost' := mul_le_mul_of_nonneg_left hcost (by linarith : (0 : ℝ) ≤ (q : ℝ) - 1)
-  have hm' : 0 ≤ ((q : ℝ) - 1) * X * (m / ((p : ℝ) - 1)) * Real.log p := by
-    have : (0 : ℝ) ≤ (q : ℝ) - 1 := by linarith
-    positivity
-  nlinarith
+  have hcost' := mul_le_mul_of_nonneg_left (stage_cost_le hp hq S T hJ)
+    (by linarith : (0 : ℝ) ≤ (q : ℝ) - 1)
+  have hfact' := mul_le_mul_of_nonneg_right hfact hlogp'
+  have hL : (a - X * (θ * g - ((q : ℝ) - 1) * (ℓ + 1 - m / ((p : ℝ) - 1)))) * Real.log p =
+      a * Real.log p - X * g * (θ * Real.log p) + ((q : ℝ) - 1) * (X * ((ℓ + 1) * Real.log p)) -
+        ((q : ℝ) - 1) * X * m * (Real.log p / ((p : ℝ) - 1)) := by ring
+  have hR : (a - (1 - 1 / (q : ℝ)) ^ 2 * (θ + 1 / ((p : ℝ) - 1)) * S * T) * Real.log p +
+      ((q : ℝ) - 1) * ((T + 1) * (Real.log (S + 1) + (1 + 1 / ((p : ℝ) - 1)) * Real.log p) +
+        (T / q + J₀) * Real.log q) =
+      a * Real.log p - (1 - 1 / (q : ℝ)) ^ 2 * S * T * (θ * Real.log p) +
+        ((q : ℝ) - 1) * ((T + 1) * (Real.log (S + 1) + Real.log p) + (T / q + J₀) * Real.log q) -
+        ((1 - 1 / (q : ℝ)) ^ 2 * S * T - ((q : ℝ) - 1) * (T + 1)) *
+          (Real.log p / ((p : ℝ) - 1)) := by ring
+  rw [hL, hR]
+  linarith
 
 /-- **The logarithmic term of a stage.** For the order `T_J = ⌊T / q ^ J⌋` and the grid
 `N'_J = q ^ J S + 1`, `T_J log ((L₋₁ + 1) Ξ N'_J) ≤ T (log ((L₋₁ + 1) Ξ (S + 1)) + log q / q)`. -/
@@ -213,10 +258,7 @@ private theorem stage_log_term_le {Ξ : ℝ} (hΞ : 1 ≤ Ξ) {q : ℕ} (hq : 1 
   have hqJ1 : (1 : ℝ) ≤ (q : ℝ) ^ J := one_le_pow₀ hq1
   have hτ0 : 0 ≤ τ := by positivity
   have hτT : τ ≤ T := div_le_self T.cast_nonneg hqJ1
-  have hTJ : ((T / q ^ J : ℕ) : ℝ) ≤ τ := by
-    have := Nat.cast_div_le (α := ℝ) (m := T) (n := q ^ J)
-    push_cast at this
-    exact this
+  have hTJ : ((T / q ^ J : ℕ) : ℝ) ≤ τ := natCast_div_pow_le T q J
   have hL : (1 : ℝ) ≤ (L₁ + 1) * Ξ :=
     one_le_mul_of_one_le_of_one_le (by linarith [(L₁.cast_nonneg : (0 : ℝ) ≤ L₁)]) hΞ
   have hN : max ((q ^ J * S + 1 : ℕ) : ℝ) 1 = (q : ℝ) ^ J * S + 1 := by
@@ -260,10 +302,7 @@ private theorem stage_radius_term_le {θ : ℝ} (hθ : 0 ≤ θ) (hp : 1 < p) {q
   have hlogp : 0 < Real.log p := Real.log_pos hp1
   have hqJ1 : (1 : ℝ) ≤ (q : ℝ) ^ J := one_le_pow₀ hq1
   have hτT : τ ≤ T := div_le_self T.cast_nonneg hqJ1
-  have hTJ : ((T / q ^ J : ℕ) : ℝ) ≤ τ := by
-    have := Nat.cast_div_le (α := ℝ) (m := T) (n := q ^ J)
-    push_cast at this
-    exact this
+  have hTJ : ((T / q ^ J : ℕ) : ℝ) ≤ τ := natCast_div_pow_le T q J
   have hp' : 0 ≤ 1 / ((p : ℝ) - 1) := by
     have : (0 : ℝ) < (p : ℝ) - 1 := by linarith
     positivity
@@ -326,7 +365,6 @@ private theorem card_mul_lt_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < 
     (h : ((L₁ + 1) * (L₀ + 1) : ℝ) < (1 - 1 / (q : ℝ)) * S * (T - ∑ j, (L j : ℝ))) :
     (L₁ + 1) * (L₀ + 1) <
       (T / q ^ J₀ + 1 - ∑ j, L j / q ^ J₀) * #((range (q ^ J₀ * S + 1)).filter (¬q ∣ ·)) := by
-  have hq0 : 0 < q := zero_lt_one.trans hq
   have hqJ : (0 : ℝ) < (q : ℝ) ^ J₀ := by positivity
   have hs : 0 ≤ (1 - 1 / (q : ℝ)) := by
     rw [sub_nonneg, div_le_one (by positivity)]
@@ -340,16 +378,8 @@ private theorem card_mul_lt_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < 
   have hsum : ((∑ j, L j / q ^ J₀ : ℕ) : ℝ) ≤ (∑ j, (L j : ℝ)) / q ^ J₀ := by
     push_cast
     rw [sum_div]
-    refine sum_le_sum fun j _ ↦ ?_
-    have := Nat.cast_div_le (α := ℝ) (m := L j) (n := q ^ J₀)
-    push_cast at this
-    exact this
-  have hT₀ : (T : ℝ) / q ^ J₀ < (T / q ^ J₀ : ℕ) + 1 := by
-    rw [div_lt_iff₀ hqJ]
-    have := Nat.lt_mul_div_succ T (pow_pos hq0 J₀)
-    have : (T : ℝ) < ((q ^ J₀ * (T / q ^ J₀ + 1) : ℕ) : ℝ) := by exact_mod_cast this
-    push_cast at this
-    linarith
+    exact sum_le_sum fun j _ ↦ natCast_div_pow_le (L j) q J₀
+  have hT₀ := div_pow_lt_natCast_div_pow_add_one T q J₀
   -- So the natural subtraction `T_{J₀} + 1 - ∑ j, ⌊L_j / q ^ J₀⌋` does not truncate.
   have hle : ∑ j, L j / q ^ J₀ ≤ T / q ^ J₀ + 1 := by
     have : ((∑ j, L j / q ^ J₀ : ℕ) : ℝ) < ((T / q ^ J₀ + 1 : ℕ) : ℝ) := by
@@ -368,8 +398,10 @@ private theorem card_mul_lt_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < 
     calc (1 - 1 / (q : ℝ)) * S * (T - ∑ j, (L j : ℝ)) =
           (((T : ℝ) - ∑ j, (L j : ℝ)) / q ^ J₀) * ((1 - 1 / (q : ℝ)) * ((q : ℝ) ^ J₀ * S)) := by
           field_simp
-      _ ≤ _ := mul_le_mul hD (one_sub_inv_mul_le_card_filter_not_dvd q S J₀) (by positivity)
-          (Nat.cast_nonneg _)
+      _ ≤ _ := mul_le_mul hD (by
+            have h := Nat.one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd (α := ℝ)
+              (q ^ J₀ * S) q
+            rwa [Nat.cast_mul, Nat.cast_pow] at h) (by positivity) (Nat.cast_nonneg _)
   have : (((L₁ + 1) * (L₀ + 1) : ℕ) : ℝ) < ((T / q ^ J₀ + 1 - ∑ j, L j / q ^ J₀ : ℕ) : ℝ) *
       #((range (q ^ J₀ * S + 1)).filter (¬q ∣ ·)) := by
     push_cast
@@ -385,10 +417,7 @@ private theorem stage_height_le {ι : Type*} [Fintype ι] (k : ℕ) {q : ℕ} (h
   have hqR : (1 : ℝ) ≤ q := by exact_mod_cast hq.le
   simp only [mul_sum]
   refine sum_le_sum fun j _ ↦ ?_
-  have hf : ((L j / q ^ J : ℕ) : ℝ) ≤ L j / (q : ℝ) ^ J := by
-    have := Nat.cast_div_le (α := ℝ) (m := L j) (n := q ^ J)
-    push_cast at this
-    exact this
+  have hf := natCast_div_pow_le (L j) q J
   have hterm : ((q ^ (J + 1) * S + 1 : ℕ) : ℝ) / q * ((L j / q ^ J : ℕ) : ℝ) ≤
       ((S : ℝ) + 1 / q) * L j := by
     calc ((q ^ (J + 1) * S + 1 : ℕ) : ℝ) / q * ((L j / q ^ J : ℕ) : ℝ)
@@ -488,8 +517,8 @@ coefficient bound and
 
 with `T' = ⌊T / q⌋`, which bounds the arithmetic exponent of every stage. If
 
-`log C + ((L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1)) - (1 - 1 / q)² θ S T) log p`
-`  + (q - 1)((T + 1)(log (S + 1) + log p) + (T / q + J₀) log q) < -ρ Z`
+`log C + ((L₀ + 1)(L₋₁ + 1) - (1 - 1 / q)² S T)(θ + 1 / (p - 1)) log p`
+`  + (q - 1)((T + 1)(log (S + 1) + (1 + 1 / (p - 1)) log p) + (T / q + J₀) log q) < -ρ Z`
 
 and
 
@@ -550,8 +579,9 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule
         ∑ o : Option (Option ι), ((o.elim (univ.sup e₀) (fun _ ↦ M) : ℕ) : ℝ) *
           Height.logHeight₁ (o.elim (algebraMap E F δ) (algebraMap E F ∘ β)))
     Real.log C + ((L₀ + 1) * (L₁ + 1) * (theta p e + 1 / ((p : ℝ) - 1)) -
-        (1 - 1 / (q : ℝ)) ^ 2 * theta p e * S * T) * Real.log p +
-      ((q : ℝ) - 1) * ((T + 1) * (Real.log (S + 1) + Real.log p) + (T / q + J₀) * Real.log q) <
+        (1 - 1 / (q : ℝ)) ^ 2 * (theta p e + 1 / ((p : ℝ) - 1)) * S * T) * Real.log p +
+      ((q : ℝ) - 1) * ((T + 1) * (Real.log (S + 1) + (1 + 1 / ((p : ℝ) - 1)) * Real.log p) +
+        (T / q + J₀) * Real.log q) <
         -(ρ * Z) →
     ∀ {U : ℝ}, ρ * Z + Real.log C + T * (Real.log ((L₁ + 1) * Ξ * (S + 1)) + Real.log q / q) +
         Real.log Ξ + (T + q ^ J₀) * (S + 1) * (theta p e + 1 / ((p : ℝ) - 1)) * Real.log p <
@@ -571,10 +601,8 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule
   have hA' : ∀ J < J₀, ∀ j : ι, |(b none : ℝ)| * (L (some j) / q ^ J : ℕ) +
       |(b (some j) : ℝ)| * (L none / q ^ J : ℕ) ≤ A / (q : ℝ) ^ J := by
     intro J _ j
-    have hdiv (l : ℕ) : ((l / q ^ J : ℕ) : ℝ) * (q : ℝ) ^ J ≤ l := by
-      have := Nat.cast_div_le (α := ℝ) (m := l) (n := q ^ J)
-      push_cast at this
-      rwa [le_div_iff₀ (by positivity)] at this
+    have hdiv (l : ℕ) : ((l / q ^ J : ℕ) : ℝ) * (q : ℝ) ^ J ≤ l :=
+      (le_div_iff₀ (by positivity)).1 (natCast_div_pow_le l q J)
     rw [le_div_iff₀ (by positivity), add_mul, mul_assoc, mul_assoc]
     exact (add_le_add (mul_le_mul_of_nonneg_left (hdiv _) (abs_nonneg _))
       (mul_le_mul_of_nonneg_left (hdiv _) (abs_nonneg _))).trans (hA j)

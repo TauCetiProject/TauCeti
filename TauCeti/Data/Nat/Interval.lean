@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Nat.Cast.Order.Field
 public import Mathlib.Data.Nat.Count
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Intervals
@@ -27,7 +28,8 @@ multiples of `d` in `[a, b)` (`Nat.sub_div_le_Ico_filter_dvd_card`,
 This supplies the exact local counts for interval sieves. Complementing Mathlib's
 `Nat.Ioc_filter_dvd_card_eq_div`, the non-multiples of `d` in `(0, n]` combine with `n / d` to
 give `n`, those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`, and those in `[0, n]`
-combine with `n / d` to give `n`. The multiples of `p`
+combine with `n / d` to give `n`, so in an ordered field there are at least `(1 - 1 / d) n` of
+the latter (`Nat.one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd`). The multiples of `p`
 in `[1, K]` are the `p * k` for `k ∈ [1, K / p]` (`Nat.Icc_filter_dvd_eq_image`), so a sum over
 them is the sum over `p * k` (`Nat.sum_Icc_filter_dvd_eq`).
 The counting argument is adapted from [Arend Mellendijk, PNT+, BrunTitchmarsh.lean]
@@ -169,6 +171,16 @@ theorem range_add_one_filter_not_dvd_card_add_div (n d : ℕ) :
     · simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioc]
       omega
   rw [h, Ioc_filter_not_dvd_card_add_div]
+
+/-- At least `(1 - 1 / d) n` of the naturals in `[0, n]` are not divisible by `d`. -/
+theorem one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd {α : Type*} [Field α]
+    [LinearOrder α] [IsStrictOrderedRing α] (n d : ℕ) :
+    (1 - 1 / (d : α)) * n ≤ ((Finset.range (n + 1)).filter (¬ d ∣ ·)).card := by
+  have hcard : (((Finset.range (n + 1)).filter (¬ d ∣ ·)).card : α) + ((n / d : ℕ) : α) = n := by
+    exact_mod_cast range_add_one_filter_not_dvd_card_add_div n d
+  have hle : ((n / d : ℕ) : α) ≤ n / d := cast_div_le
+  have h : (1 - 1 / (d : α)) * n = n - n / d := by ring
+  linarith
 
 /-- The multiples of `p` in `[1, K]` are the `p * k` for `k ∈ [1, K / p]`. Both sides are empty
 for `p = 0`. -/
