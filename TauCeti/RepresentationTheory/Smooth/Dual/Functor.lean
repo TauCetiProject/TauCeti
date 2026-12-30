@@ -106,8 +106,10 @@ variable {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
 functors. -/
 def compSmoothDualFunctorIso :
     F ⋙ smoothDualFunctor.{w} A G ≅ smoothDualFunctor.{w} A H ⋙ K.op :=
-  NatIso.ofComponents (fun V ↦ (e V).symm.op) fun t ↦ Quiver.Hom.unop_inj <|
-    (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2 (he t)).trans (Category.assoc _ _ _)
+  NatIso.ofComponents (fun V ↦ (e V).symm.op) fun {V W} t ↦ Quiver.Hom.unop_inj <| by
+    simp only [Functor.comp_map, Functor.op_map, Iso.op_hom, Iso.symm_hom, unop_comp,
+      Quiver.Hom.unop_op]
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, he]
 
 /-- The components of `compSmoothDualFunctorIso` are the inverses of the given isomorphisms. -/
 @[simp]
