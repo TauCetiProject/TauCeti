@@ -328,29 +328,6 @@ theorem map_relativeElementarySubgroup_le {J : TwoSidedIdeal S} (f : R →+* S)
   rw [Subgroup.mem_comap, map_stableTransvection]
   exact stableTransvection_mem_relativeElementarySubgroup p ((mem_comap f).1 (h ha))
 
-/-- **Ring homomorphisms which agree modulo an ideal agree on `E_∞` modulo the relative elementary
-subgroup.** If `φ a - ψ a ∈ J` for every `a`, then for every stably elementary `x`, the quotient
-`φ(x)⁻¹ ψ(x)` lies in `E_∞(S, J)`. -/
-theorem inv_map_mul_map_mem_relativeElementarySubgroup {φ ψ : R →+* S} {J : TwoSidedIdeal S}
-    (h : ∀ a, φ a - ψ a ∈ J) {x : StableGeneralLinearGroup R} (hx : x ∈ elementarySubgroup R) :
-    (map φ x)⁻¹ * map ψ x ∈ relativeElementarySubgroup J := by
-  -- The elements `y` with `φ(y) ≡ ψ(y)` modulo `E_∞(S, J)` form the subgroup `H`, whose
-  -- membership is by definition the equality of the two classes in `GL_∞(S) ⧸ E_∞(S, J)`.
-  let q := QuotientGroup.mk' (relativeElementarySubgroup J)
-  let H := MonoidHom.eqLocus (q.comp (map φ)) (q.comp (map ψ))
-  have hH (y : StableGeneralLinearGroup R) :
-      y ∈ H ↔ (map φ y)⁻¹ * map ψ y ∈ relativeElementarySubgroup J :=
-    QuotientGroup.eq
-  obtain ⟨n, u, hu, rfl⟩ := mem_elementarySubgroup_iff.1 hx
-  refine (hH _).1 <|
-    (TauCeti.elementarySubgroup_le_iff (H := H.comap (of R n))).2 (fun i j hij a ↦ ?_) hu
-  -- On the stable transvection `e_{ij}(a)`, the quotient is `e_{ij}(ψ a - φ a)`.
-  rw [Subgroup.mem_comap, hH, ← stableTransvection_eq_of ⟨(i, j), Fin.val_injective.ne hij⟩ a
-    i.isLt j.isLt, map_stableTransvection, map_stableTransvection, stableTransvection_inv,
-    ← stableTransvection_add]
-  exact stableTransvection_mem_relativeElementarySubgroup _
-    (by rw [neg_add_eq_sub, ← neg_sub]; exact neg_mem (h a))
-
 /-- The normal closure defining `E_∞(R, I)` may be taken in `E_∞(R)` instead of `GL_∞(R)`: on
 each finite stage, conjugation by an element of `GL_∞(R)` is conjugation by an element of
 `E_∞(R)`. -/
@@ -399,6 +376,16 @@ theorem of_mem_relativeElementarySubgroup {n : ℕ} {u : GL (Fin n) R}
     (hu : u ∈ relativeElementarySubgroupGL (Fin n) I) :
     of R n u ∈ relativeElementarySubgroup I := by
   simpa using (Equiv.refl (Fin n)).ofEquiv_mem_relativeElementarySubgroup hu
+
+/-- **Ring homomorphisms which agree modulo an ideal agree on `E_∞` modulo the relative elementary
+subgroup.** If `φ a - ψ a ∈ J` for every `a`, then for every stably elementary `x`, the quotient
+`φ(x)⁻¹ ψ(x)` lies in `E_∞(S, J)`. -/
+theorem inv_map_mul_map_mem_relativeElementarySubgroup {φ ψ : R →+* S} {J : TwoSidedIdeal S}
+    (h : ∀ a, φ a - ψ a ∈ J) {x : StableGeneralLinearGroup R} (hx : x ∈ elementarySubgroup R) :
+    (map φ x)⁻¹ * map ψ x ∈ relativeElementarySubgroup J := by
+  obtain ⟨n, u, hu, rfl⟩ := mem_elementarySubgroup_iff.1 hx
+  simpa using of_mem_relativeElementarySubgroup
+    (unitsMap_mul_inv_unitsMap_mem_relativeElementarySubgroupGL h (inv_mem hu))
 
 /-- Stabilization maps the relative elementary subgroup into the relative elementary subgroup. -/
 theorem _root_.TauCeti.map_stabilizeGL_relativeElementarySubgroupGL_le {m n : ℕ} (h : m ≤ n) :

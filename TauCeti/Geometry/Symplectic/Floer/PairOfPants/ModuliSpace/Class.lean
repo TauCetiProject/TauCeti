@@ -37,6 +37,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFloerPairOfPants.tendsto_input` and `IsFloerPairOfPants.tendsto_output`: the convergence of the
   ends to the loops of the orbits, in the end charts.
 * `IsFloerPairOfPants.productClass_eq_zero_iff`: when the class vanishes.
+* `IsFloerPairOfPants.productClass_congr`: the class depends only on the values of the map on `S`.
 * `IsFloerPairOfPants.productClass_eq_productClass`: the comparison with
   `TauCeti.Floer.productClass`.
 * `IsFloerPairOfPants.productClass_update_zero`, `IsFloerPairOfPants.productClass_update_one` and
@@ -125,6 +126,50 @@ theorem IsFloerPairOfPants.productClass_eq_zero_iff
       (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one)) =
         OrbitCapClass.toSphericalCapClass (κ .inf) :=
   SphericalCapClass.vsub_eq_zero_iff_eq
+
+/-- **The class of a Floer pair of pants depends only on its values on `S`.** -/
+theorem IsFloerPairOfPants.productClass_congr {u' : ℝ × ℝ → M}
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hu' : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u')
+    (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a c (x q)) :
+    hu.productClass κ = hu'.productClass κ := by
+  -- The family which is `u` at the parameter `0` and `u'` at all others is constant on `S`, so it
+  -- is continuous there, and the glued cap class is constant along it.
+  let U (μ : unitInterval) : ℝ × ℝ → M := if μ = 0 then u else u'
+  have hU (μ : unitInterval) : EqOn u (U μ) thricePuncturedSphereReal := fun z hz ↦ by
+    by_cases hμ : μ = 0
+    · simp [U, hμ]
+    · simpa [U, hμ] using h hz
+  have hU₀ : U 0 = u := ite_eq_left rfl
+  have hU₁ : U 1 = u' := ite_eq_right one_ne_zero
+  have hUu (μ : unitInterval) := hu.congr (hU μ)
+  have hin {q : Puncture} (hq : q ≠ .inf) (μ t : unitInterval) :
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart q z.2))
+        (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x q) t)) := by
+    refine ((hu.tendsto_input hq t).comp tendsto_snd).congr' ?_
+    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_ge_atTop 0))]
+      with z hz
+    exact hU z.1 (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hz _)
+  have hout (μ t : unitInterval) :
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart .inf z.2))
+        (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x .inf) t)) := by
+    refine ((hu.tendsto_output t).comp tendsto_snd).congr' ?_
+    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_le_atBot 0))]
+      with z hz
+    exact hU z.1 (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hz _)
+  have key := SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous (u := U)
+    ((hu.contMDiffOn_one.continuousOn.comp continuousOn_snd mapsTo_snd_prod).congr
+      fun z hz ↦ (hU z.1 hz.2).symm) (hin (by decide)) (hin (by decide)) hout
+    (hUu 0).contMDiffOn_one.continuousOn ((hUu 0).tendsto_input (by decide))
+    ((hUu 0).tendsto_input (by decide)) (hUu 0).tendsto_output
+    (hUu 1).contMDiffOn_one.continuousOn ((hUu 1).tendsto_input (by decide))
+    ((hUu 1).tendsto_input (by decide)) (hUu 1).tendsto_output
+    (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))
+  rw [productClass_def, productClass_def, SphericalCapClass.pairOfPantsGlue_def,
+    SphericalCapClass.pairOfPantsGlue_def]
+  congr 1
+  exact (SphericalCapClass.pantsGlue_pairOfPantsHom_congr hU₀.symm ..).trans
+    (key.trans (SphericalCapClass.pantsGlue_pairOfPantsHom_congr hU₁ ..))
 
 variable [PathConnectedSpace M]
 

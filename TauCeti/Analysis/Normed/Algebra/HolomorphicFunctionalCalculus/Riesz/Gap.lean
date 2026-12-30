@@ -68,11 +68,8 @@ private theorem rieszIdempotent_blockTriangularHom {b : A}
   have hcont : Continuous (blockTriangularHom ℂ s) :=
     Continuous.congr (f := fun x : A × A ↦ !![x.1, 0; s * x.1 - x.2 * s, x.2]) (by fun_prop)
       fun x ↦ (blockTriangularHom_apply ℂ s x).symm
-  rw [← AlgHom.map_rieszIdempotent_spectrumClopensOf _ hcont hab]
-  congr 1
-  exact Prod.ext
-    (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.fst ℂ A A) continuous_fst hab)
-    (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.snd ℂ A A) continuous_snd hab)
+  rw [← AlgHom.map_rieszIdempotent_spectrumClopensOf _ hcont hab,
+    rieszIdempotent_prodMk_spectrumClopensOf ha hb]
 
 /-- **Riesz idempotents almost intertwine what the elements almost intertwine.** Let the frontier
 of `U` miss the spectrum of `a`, and let `P b` be the Riesz idempotent of the part of the spectrum

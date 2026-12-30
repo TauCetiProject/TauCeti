@@ -31,6 +31,8 @@ event has probability one. Reflecting the walk gives the statement below.
 * `MeasureTheory.Measure.CenteredFiniteVariance.ae_not_bddAbove_range_position`,
   `MeasureTheory.Measure.CenteredFiniteVariance.ae_not_bddBelow_range_position`: the walk is almost
   surely unbounded above and below.
+* `MeasureTheory.Measure.CenteredFiniteVariance.ae_exists_position_mem_allowed`: the walk started
+  at zero almost surely enters the half-line `allowed strict` at a positive time.
 
 ## References
 
@@ -143,6 +145,16 @@ theorem ae_not_bddAbove_range_position (h : μ.CenteredFiniteVariance) (x : ℝ)
   exact (mem_ae_iff_prob_eq_one hmeas).2
     (((ergodic_shift_infinitePi_const μ).toPreErgodic.prob_eq_zero_or_one
       hmeas.nullMeasurableSet (.of_eq hinv)).resolve_left hpos)
+
+/-- A walk with centered increments of finite positive variance almost surely enters the allowed
+half-line at a positive time. -/
+theorem ae_exists_position_mem_allowed (h : μ.CenteredFiniteVariance) (strict : Bool) :
+    ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ∃ n, position 0 (n + 1) w ∈ allowed strict := by
+  filter_upwards [h.ae_not_bddAbove_range_position 0] with w hw
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := not_bddAbove_iff.1 hw 0
+  cases n with
+  | zero => simp at hn
+  | succ n => exact ⟨n, Ioi_subset_allowed strict hn⟩
 
 /-- A random walk with centered increments of finite positive variance is almost surely unbounded
 below. -/

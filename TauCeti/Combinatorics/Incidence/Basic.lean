@@ -57,6 +57,11 @@ with two degrees of freedom.
   an affine space over a division ring has two degrees of freedom with multiplicity one.
 * `Finset.finite_richPoints`: if two distinct members of a family share only finitely many points,
   then only finitely many points lie on two or more members.
+* `Finset.mul_card_le_incidences_of_subset_richPoints`: if every point of `P` lies on at least `r`
+  members of `Γ`, then `r * #P ≤ incidences P Γ`.
+* `Finset.sub_one_mul_card_le_of_subset_richPoints` and
+  `Finset.HasDegreesOfFreedom.sub_one_mul_card_le_of_subset_richPoints`: if, moreover, two distinct
+  members of `Γ` share at most `s` points of `P`, then `(r - 1) * #P ≤ s * #Γ ^ 2`.
 
 ## Implementation notes
 
@@ -214,6 +219,23 @@ theorem HasDegreesOfFreedom.mono {Γ : Finset β} {k s s' : ℕ} (h : HasDegrees
   encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne :=
     (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans (Nat.cast_le.2 hs)
   encard_setOf_forall_mem_le T hT := (h.encard_setOf_forall_mem_le T hT).trans (Nat.cast_le.2 hs)
+
+/-- An injective map of the members that preserves the points on each member of a family with `k`
+degrees of freedom gives a family with `k` degrees of freedom, with the same multiplicity. -/
+theorem HasDegreesOfFreedom.map {β' : Type*} [Membership α β'] {Γ : Finset β} {k s : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) (g : β ↪ β') (hg : ∀ γ ∈ Γ, ∀ p : α, p ∈ g γ ↔ p ∈ γ) :
+    HasDegreesOfFreedom (Γ.map g) k s where
+  encard_setOf_mem_and_mem_le := by
+    simp only [forall_mem_map]
+    intro γ hγ γ' hγ' hne
+    simpa only [hg γ hγ, hg γ' hγ'] using
+      h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' (ne_of_apply_ne g hne)
+  encard_setOf_forall_mem_le T hT := by
+    refine (Set.encard_le_encard ?_).trans
+      ((Set.encard_image_le g _).trans (h.encard_setOf_forall_mem_le T hT))
+    rintro _ ⟨hgγ, hTγ⟩
+    obtain ⟨γ, hγ, rfl⟩ := mem_map.1 hgγ
+    exact ⟨γ, ⟨hγ, fun p hp => (hg γ hγ p).1 (hTγ p hp)⟩, rfl⟩
 
 /-- For `1 ≤ s < k`, a finite family has `k` degrees of freedom with multiplicity `s` if and only
 if two distinct members share at most `s` points: then at most one member contains `k` given
@@ -401,6 +423,16 @@ theorem richPoints_subset_richPoints {Γ Γ' : Finset β} (hΓ : Γ ⊆ Γ') (k 
   rw [mem_richPoints] at hp ⊢
   exact hp.trans (card_le_card (filter_subset_filter _ hΓ))
 
+/-- An injective map of the members that preserves the points on each member preserves the rich
+points. -/
+theorem richPoints_map {β' : Type*} [Membership α β'] (g : β ↪ β') (Γ : Finset β) (k : ℕ)
+    (hg : ∀ γ ∈ Γ, ∀ p : α, p ∈ g γ ↔ p ∈ γ) :
+    richPoints (Γ.map g) k = (richPoints Γ k : Set α) := by
+  classical
+  ext p
+  rw [mem_richPoints, mem_richPoints, filter_map, card_map]
+  exact Eq.to_iff (congrArg (k ≤ #·) (filter_congr fun γ hγ => hg γ hγ p))
+
 /-- No point lies on more members than the family has. -/
 theorem richPoints_eq_empty {Γ : Finset β} {k : ℕ} (hk : #Γ < k) :
     richPoints Γ k = (∅ : Set α) := by
@@ -428,6 +460,34 @@ theorem HasDegreesOfFreedom.finite_richPoints {Γ : Finset β} {m s k : ℕ}
     (h : HasDegreesOfFreedom Γ m s) (hk : 2 ≤ k) : (richPoints Γ k : Set α).Finite :=
   Finset.finite_richPoints (fun γ hγ γ' hγ' hne =>
     Set.finite_of_encard_le_coe (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne)) hk
+
+/-- If every point of `P` lies on at least `r` members of `Γ`, then `P` and `Γ` have at least
+`r * #P` incidences. -/
+theorem mul_card_le_incidences_of_subset_richPoints {P : Finset α} {Γ : Finset β} {r : ℕ}
+    (hP : (P : Set α) ⊆ richPoints Γ r) : r * #P ≤ incidences P Γ := by
+  classical
+  rw [incidences_eq_sum_points, mul_comm, ← smul_eq_mul]
+  exact card_nsmul_le_sum _ _ _ fun p hp => mem_richPoints.1 (hP (mem_coe.2 hp))
+
+/-- A consequence of the first elementary bound for incidences, for a set `P` of points that lie on
+at least `r` members of `Γ`: if two distinct members of `Γ` share at most `s` points of `P`, then
+`(r - 1) * #P ≤ s * #Γ ^ 2`. For `r ≤ 1` the subtraction is truncated and the bound is trivial. -/
+theorem sub_one_mul_card_le_of_subset_richPoints {P : Finset α} {Γ : Finset β} {s r : ℕ}
+    (h : ∀ γ ∈ Γ, ∀ γ' ∈ Γ, γ ≠ γ' → {p : α | p ∈ P ∧ p ∈ γ ∧ p ∈ γ'}.encard ≤ s)
+    (hP : (P : Set α) ⊆ richPoints Γ r) : (r - 1) * #P ≤ s * #Γ ^ 2 := by
+  rw [Nat.sub_one_mul]
+  exact Nat.sub_le_iff_le_add'.2 ((mul_card_le_incidences_of_subset_richPoints hP).trans
+    (incidences_le_card_add_mul_sq P Γ h))
+
+/-- If every point of `P` lies on at least `r` members of a family `Γ` with `k` degrees of freedom
+and multiplicity `s`, then `(r - 1) * #P ≤ s * #Γ ^ 2`. For `r ≤ 1` the subtraction is truncated and
+the bound is trivial. -/
+theorem HasDegreesOfFreedom.sub_one_mul_card_le_of_subset_richPoints {Γ : Finset β} {k s r : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (hP : (P : Set α) ⊆ richPoints Γ r) :
+    (r - 1) * #P ≤ s * #Γ ^ 2 :=
+  Finset.sub_one_mul_card_le_of_subset_richPoints (fun γ hγ γ' hγ' hne =>
+    (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans'
+      (Set.encard_le_encard fun _ hp => hp.2)) hP
 
 end Incidences
 

@@ -73,7 +73,7 @@ theorem exists_periodic_circle_zero :
   have hc : (0 : ℝ) ∈ Ioo (-1) 1 := by norm_num
   have hρ := rotationNumber_circle hR hc
   rw [arccos_zero, div_div_cancel_left₀ pi_ne_zero] at hρ
-  obtain ⟨s, hs⟩ := ((isInvariantGraph_circle hR hc).rotationNumber_eq_div_iff contDiff_circle
+  obtain ⟨s, hs⟩ := ((isInvariantGraph_circle hR hc).rotationNumber_eq_div_iff
     (p := 1) (q := 2) two_pos).1 (by rw [hρ]; norm_num)
   exact ⟨s, by simpa using hs⟩
 
@@ -94,8 +94,7 @@ theorem iterate_nextCollision_ne_circle_sqrt_two {q : ℕ} (hq : 0 < q) (p : ℤ
       exact strictAntiOn_cos ⟨hx₀.le, hx₁.le⟩ ⟨pi_pos.le, le_rfl⟩ hx₁
     · rw [← cos_zero]
       exact strictAntiOn_cos ⟨le_rfl, pi_pos.le⟩ ⟨hx₀.le, hx₁.le⟩ hx₀
-  refine (isInvariantGraph_circle hR hc).iterate_nextCollision_ne_of_irrational contDiff_circle
-    ?_ hq p s
+  refine (isInvariantGraph_circle hR hc).iterate_nextCollision_ne_of_irrational ?_ hq p s
   rw [rotationNumber_circle hR hc, arccos_cos hx₀.le hx₁.le, mul_div_cancel_left₀ _ pi_ne_zero]
   exact irrational_sqrt_two.div_natCast two_ne_zero
 

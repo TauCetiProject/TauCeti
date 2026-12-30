@@ -34,7 +34,8 @@ four (`card_neighbors_of_notMem_vertices_zero`); in the language of `levelGraph`
 degrees (`degree_levelGraph_corner`, `degree_levelGraph_of_notMem_vertices_zero`), and
 `map_neighborFinset_levelGraph` identifies the neighbour finsets themselves. Counting the edges
 at each vertex then gives the number of vertices, `|V_m| = (3^(m+1) + 3) / 2` (`card_vertices`),
-from the edge count `3^(m+1)`. In each cell with a corner at `x` two sides end at `x`, so a
+from the edge count `3^(m+1)`, and the total weight `6 · 5^m` of the level network
+(`totalWeight_levelNetwork`). In each cell with a corner at `x` two sides end at `x`, so a
 non-corner vertex is a corner of exactly two cells and a corner of exactly one
 (`card_filter_wordMap_corner_eq_of_notMem_vertices_zero`, `card_filter_wordMap_corner_eq_corner`),
 which turns sums over the corners of all the cells into sums over the vertices
@@ -429,6 +430,15 @@ theorem disjoint_neighbors_succ_vertices {m : ℕ} {x : Plane} (hx : x ∈ verti
   · exact wordMap_append_singleton_corner_notMem_vertices _ (by simp [ha]) hj'
   · exact wordMap_append_singleton_corner_notMem_vertices _ ha hj
 
+/-- The number of neighbours of a vertex is the same at its level and at the next. -/
+theorem card_neighbors_succ {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    (neighbors (m + 1) x).card = (neighbors m x).card := by
+  by_cases hx₀ : x ∈ vertices 0
+  · obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx₀
+    rw [card_neighbors_corner, card_neighbors_corner]
+  · rw [card_neighbors_of_notMem_vertices_zero hx hx₀,
+      card_neighbors_of_notMem_vertices_zero (vertices_subset_vertices_succ m hx) hx₀]
+
 open Classical in
 /-- **A new vertex has two old neighbours.** A vertex of level `m + 1` outside `V_m` has exactly two
 neighbours in `V_m`, the ends of the side of which it is the midpoint. -/
@@ -495,6 +505,22 @@ theorem sum_card_neighbors (m : ℕ) :
   rw [← map_edgeFinset_levelGraph, Finset.card_map,
     ← SimpleGraph.sum_degrees_eq_twice_card_edges, ← Finset.sum_coe_sort]
   exact Finset.sum_congr rfl fun x _ ↦ (degree_levelGraph x).symm
+
+/-- **The total weight of the level networks** is `6 · 5^m`: each of the `3^(m+1)` edges has
+conductance `(5/3)^m` and is counted from both its ends. -/
+@[simp]
+theorem totalWeight_levelNetwork (m : ℕ) : (levelNetwork m).totalWeight = 6 * 5 ^ m := by
+  classical
+  have hN : levelNetwork m = (levelGraph m).unitNetwork.reweight fun _ ↦ (5 / 3) ^ m := by
+    ext x y
+    simp
+  have hcard : (levelGraph m).edgeFinset.card = 3 ^ (m + 1) := by
+    rw [← card_edges, ← map_edgeFinset_levelGraph, Finset.card_map]
+  rw [hN, ElectricalNetwork.totalWeight_reweight_const, SimpleGraph.totalWeight_unitNetwork, hcard]
+  push_cast
+  rw [div_pow]
+  field_simp
+  ring
 
 /-- The vertex count in a form free of division: `2 |V_m| = 3^(m+1) + 3`. -/
 theorem two_mul_card_vertices (m : ℕ) : 2 * (vertices m).card = 3 ^ (m + 1) + 3 := by
