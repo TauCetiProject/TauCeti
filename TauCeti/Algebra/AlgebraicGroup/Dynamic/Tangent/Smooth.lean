@@ -9,9 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
 /-!
 # Adjoint weights detect the dynamic subgroups of a smooth connected group
@@ -38,6 +41,12 @@ for instance a split maximal torus, the two criteria read: `P(λ) = G` exactly w
 every nontrivial adjoint weight `χ` of `D(X)`, and `Z(λ) = G` exactly when `⟨χ, ψ⟩ = 0` for every
 such `χ`.
 
+If instead `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight `χ`, then `ψ` is called regular, and the
+Lie algebra of `Z(λ)` is the zero weight space `𝔤_1` of `D(X)`. Hence `Z(λ)` is the centralizer of
+`D(X)`, and it is equal to `D(X)` if `D(X)` is a smooth closed subgroup whose Lie algebra contains
+`𝔤_1`. A split torus has a regular cocharacter, and `Z(λ)` contains every central subgroup of `G`,
+so a split torus whose Lie algebra contains `𝔤_1` contains every central subgroup of `G`.
+
 ## Main declarations
 
 * `BialgHom.parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_bot`: `P(λ) = G`
@@ -52,6 +61,12 @@ such `χ`.
   and only if `ψ` pairs nonnegatively with its adjoint weights.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
   parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal`: for regular `ψ`, `Z(λ)` is
+  the centralizer of `D(X)`.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective`: for regular `ψ`, `Z(λ) = D(X)` if
+  the Lie algebra of `D(X)` contains the zero weight space.
+* `BialgHom.kerOfSurjective_le_of_isCentral`: a split torus whose Lie algebra contains the zero
+  weight space contains every central subgroup.
 
 ## References
 
@@ -179,5 +194,86 @@ theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
   rw [h]
   simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
     and_imp]
+
+/-! ### Regular cocharacters -/
+
+section Regular
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
+  [ConnectedSpace (PrimeSpectrum H)]
+
+/-- **The centralizer of a regular cocharacter is the centralizer of the diagonalizable group**, for
+a smooth connected affine group over a field: if `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight
+`χ` of `D(X)`, then the centralizer of the cocharacter of `ψ` is the centralizer of `D(X)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ 0) :
+    leviDefiningHopfIdeal (π.cocharacter ψ) = centralizerHopfIdeal π := by
+  -- The centralizer of `D(X)` is smooth, that of the cocharacter is connected, and both have the
+  -- trivial weight space as Lie algebra.
+  have hZ : Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) :=
+    (smoothCommHopfAlgProperty_iff _).mp <|
+      smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
+        (H := FiniteTypeCommHopfAlgCat.of k H) π
+  have hLie := (lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule_of_pairing_ne_zero π
+    hψ).trans (lieSubalgebra_centralizerHopfIdeal_toSubmodule π).symm
+  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+    (K := _root_.CommHopfAlgCat.of k H)
+    (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) ?_
+    (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mp hLie.le)
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, toMultiplicativeBialgEquiv_comp_cocharacter]
+  exact centralizerHopfIdeal_comp_le _ _
+
+/-- **The centralizer of a regular cocharacter of a diagonalizable subgroup.** Let `D(X)` be a
+smooth closed subgroup of a smooth connected affine group over a field, and suppose that the zero
+weight space of `D(X)` on the Lie algebra is contained in the Lie algebra of `D(X)`. If
+`⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight `χ` of `D(X)`, then the centralizer of the
+cocharacter of `ψ` is `D(X)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
+    [Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal)]
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace π 1, Derivation.cotangentLinearEquiv (B := k) x ∈
+      (HopfIdeal.kerOfSurjective π hπ).lieSubalgebra (B := k))
+    {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ 0) :
+    leviDefiningHopfIdeal (π.cocharacter ψ) = HopfIdeal.kerOfSurjective π hπ := by
+  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+    (K := _root_.CommHopfAlgCat.of k H)
+    (π.cocharacter ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
+    (fun x hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mpr <| mem_ker_toAlgHom_toRingHom.mp <|
+      π.leviDefiningHopfIdeal_cocharacter_le_ker ψ (HopfIdeal.mem_toIdeal.mpr hx)) ?_
+  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
+    lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule_of_pairing_ne_zero π hψ,
+    Submodule.map_le_iff_le_comap]
+  exact h₁
+
+/-- **A split torus containing its infinitesimal centralizer contains every central subgroup.** Let
+`T` be a split torus in a smooth connected affine group over a field. If the zero weight space of
+`T` on the Lie algebra is contained in the Lie algebra of `T`, then `T` contains every central
+closed subgroup, so the Hopf ideal of `T` is contained in that of the central subgroup. -/
+theorem kerOfSurjective_le_of_isCentral {σ : Type u}
+    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))} (hπ : Function.Surjective π)
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace π 1, Derivation.cotangentLinearEquiv (B := k) x ∈
+      (HopfIdeal.kerOfSurjective π hπ).lieSubalgebra (B := k))
+    {I : HopfIdeal k H} (hI : I.IsCentral) : HopfIdeal.kerOfSurjective π hπ ≤ I := by
+  -- The torus is a closed subgroup of a group of finite type, so its character group is
+  -- finitely generated.
+  have : Algebra.FiniteType k (MonoidAlgebra k (Multiplicative (σ →₀ ℤ))) :=
+    .of_surjective (π : H →ₐ[k] _) hπ
+  have : AddGroup.FG (σ →₀ ℤ) :=
+    isMulFG_multiplicative_iff.mp (MonoidAlgebra.fg_of_finiteType (R := k))
+  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal) :=
+    .of_equiv (HopfIdeal.kerLiftBialgEquiv π hπ).toAlgEquiv.symm
+  obtain ⟨ψ, hψ⟩ := π.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
+  rw [← leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective hπ h₁ hψ,
+    leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
+  -- The centralizer of a homomorphism contains the centre, which contains every central subgroup.
+  have h := centralizerHopfIdeal_comp_le (BialgHom.id k H)
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp (π.cocharacter ψ))
+  rw [BialgHom.comp_id,
+    ← _root_.CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal (.of k H)] at h
+  exact h.trans ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
+
+end Regular
 
 end BialgHom
