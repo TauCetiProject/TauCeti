@@ -630,24 +630,6 @@ theorem posDef_iff_sigPos_sub_sigNeg_eq_finrank (Q : _root_.QuadraticForm K M) :
     have hb := sigPos_le_finrank Q
     exact posDef_of_sigPos_eq_finrank (by omega)
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K M] in
-/-- Two totally isotropic subspaces spanning a nondegenerate quadratic space are complementary. -/
-private theorem isCompl_of_codisjoint_of_isTotallyIsotropic (Q : _root_.QuadraticForm K M)
-    (hQ : Q.Nondegenerate) {A B : Subspace K M} (hAB : Codisjoint A B)
-    (hA : Q.IsTotallyIsotropic A) (hB : Q.IsTotallyIsotropic B) : IsCompl A B := by
-  refine ⟨Submodule.disjoint_def.2 fun x hxA hxB ↦ ?_, hAB⟩
-  have hx : x ∈ Q.radical := by
-    refine QuadraticMap.mem_radical_iff'.2 ⟨hA.apply_eq_zero hxA, fun y ↦ ?_⟩
-    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1
-      (hAB.eq_top ▸ Submodule.mem_top : y ∈ A ⊔ B)
-    have hxa : polar Q x a = 0 := by
-      simp [polar, hA.apply_eq_zero (add_mem hxA ha), hA.apply_eq_zero hxA, hA.apply_eq_zero ha]
-    have hxb : polar Q x b = 0 := by
-      simp [polar, hB.apply_eq_zero (add_mem hxB hb), hB.apply_eq_zero hxB, hB.apply_eq_zero hb]
-    rw [QuadraticMap.map_add Q x, polar_add_right, hxa, hxb, hA.apply_eq_zero hxA]
-    simp
-  simpa [hQ.radical_eq_bot] using hx
-
 omit [FiniteDimensional K M] in
 /-- A nondegenerate quadratic form vanishing on two subspaces `A` and `B` spanning the space has
 positive index of inertia `dim A`; swapping the roles gives `dim A = dim B`. For example, the real
@@ -660,7 +642,7 @@ theorem sigPos_eq_finrank_of_codisjoint (Q : _root_.QuadraticForm K M) (hQ : Q.N
     {A B : Subspace K M} (hAB : Codisjoint A B) (hA : Q.IsTotallyIsotropic A)
     (hB : Q.IsTotallyIsotropic B) :
     sigPos Q = Module.finrank K A := by
-  replace hAB := isCompl_of_codisjoint_of_isTotallyIsotropic Q hQ hAB hA hB
+  replace hAB := hA.isCompl_of_codisjoint hB hQ.radical_eq_bot hAB
   by_cases hM : Module.Finite K M
   swap
   · have hAinf : ¬Module.Finite K A := fun _ ↦ hM <|
@@ -681,8 +663,7 @@ theorem sigNeg_eq_finrank_of_codisjoint (Q : _root_.QuadraticForm K M) (hQ : Q.N
     {A B : Subspace K M} (hAB : Codisjoint A B) (hA : Q.IsTotallyIsotropic A)
     (hB : Q.IsTotallyIsotropic B) :
     sigNeg Q = Module.finrank K A := by
-  rw [sigNeg_eq_sigPos_of_isCompl Q
-      (isCompl_of_codisjoint_of_isTotallyIsotropic Q hQ hAB hA hB) hA hB,
+  rw [sigNeg_eq_sigPos_of_isCompl Q (hA.isCompl_of_codisjoint hB hQ.radical_eq_bot hAB) hA hB,
     sigPos_eq_finrank_of_codisjoint Q hQ hAB hA hB]
 
 omit [IsStrictOrderedRing K] in
