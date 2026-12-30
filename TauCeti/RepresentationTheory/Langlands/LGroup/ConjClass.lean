@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.SemidirectProduct.InlConjClasses
+public import TauCeti.RepresentationTheory.Langlands.LGroup.BaseChange
+
+/-!
+# Conjugacy classes in the L-group
+
+Let a group `W` act on an affine group `G`. Elements of the L-group `G(K) ⋊ W` are usually
+considered up to conjugation by `G(K)`, not by the whole L-group. This file defines the set of these
+classes and the semisimple classes among them. The component in `W` of a class is
+`SemidirectProduct.InlConjClasses.right`, and the classes over a fixed `w` are the twisted conjugacy
+classes in `G(K)` of the automorphism given by `w`
+(`SemidirectProduct.InlConjClasses.twistedConjClassesEquiv`).
+
+Let `G` be the complex dual group of an unramified reductive group over a nonarchimedean local
+field, and let `W` be the quotient of the Weil group by the inertia group. The parameter of a
+spherical representation is a semisimple class over a Frobenius element of `W`. Semisimplicity of
+such a class can be tested on a lift to the Weil group. This is the case `φ = 𝟙 H` of
+`TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective`.
+
+The homomorphisms of L-groups given by equivariant homomorphisms of affine groups, by restriction
+along `W → W'`, by change of coefficients and by base change map `G(K)` to the points of the affine
+group of the target. So they induce maps on classes, by `SemidirectProduct.InlConjClasses.map`. This
+file shows that these maps preserve semisimple classes.
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup.ConjClass σ K`: the classes of the L-group under conjugation by `G(K)`.
+* `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple`: semisimple classes.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.map`,
+  `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.mapValue` and
+  `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.baseChange`: the induced maps preserve semisimple
+  classes.
+* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective`: closed immersions and
+  restriction along `W → W'` detect semisimple classes.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §§6 and 8.
+-/
+
+public section
+
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+
+namespace TauCeti.Langlands.LGroup
+
+universe u
+
+/-- **Conjugacy classes in the L-group** `G(K) ⋊ W` under conjugation by `G(K)`. -/
+abbrev ConjClass {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} {W : Type*} [Group W]
+    (σ : W →* Aut H) (K : Type*) [CommRing K] [Algebra k K] : Type _ :=
+  InlConjClasses (pointsAction σ K)
+
+namespace ConjClass
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
+  {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]
+
+/-- A conjugacy class in the L-group is **semisimple** if its elements are. -/
+def IsSemisimple : ConjClass σ K → Prop :=
+  InlConjClasses.lift LGroup.IsSemisimple fun _ _ ↦ propext (isSemisimple_conj_iff ..)
+
+@[simp]
+theorem isSemisimple_mk {x : LGroup σ K} :
+    ConjClass.IsSemisimple (.mk x) ↔ LGroup.IsSemisimple x :=
+  (InlConjClasses.lift_mk ..).to_iff
+
+/-- If a class over `w` is semisimple, then `w` acts on `G` with order nonzero in `K`. -/
+theorem IsSemisimple.natCast_orderOf_apply_right_ne_zero {c : ConjClass σ K}
+    (hc : c.IsSemisimple) : (orderOf (σ c.right) : K) ≠ 0 := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.right_mk]
+  exact (isSemisimple_mk.mp hc).natCast_orderOf_apply_right_ne_zero
+
+section Map
+
+variable [PerfectField K] {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+  {σ' : W' →* Aut H'} [Finite σ'.range] {φ : H' ⟶ H} {f : W →* W'}
+  (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+
+/-- **Homomorphisms of L-groups preserve semisimple classes.** The order of the automorphism by
+which `f w` acts on the target is assumed to be nonzero in `K`, where `w` is the component of the
+class. This is automatic in characteristic zero. -/
+theorem IsSemisimple.map {c : ConjClass σ K} (hc : c.IsSemisimple)
+    (hσ' : (orderOf (σ' (f c.right)) : K) ≠ 0) :
+    ConjClass.IsSemisimple (InlConjClasses.map (LGroup.map φ f h K) (fun _ ↦ by simp) c) := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.right_mk] at hσ'
+  rw [InlConjClasses.map_mk, isSemisimple_mk]
+  exact (isSemisimple_mk.mp hc).map h hσ'
+
+/-- **Closed immersions detect semisimple classes.** For the identity of `G` this says that a class
+is semisimple exactly when its image under restriction along `f : W → W'` is, for example under
+passage to a quotient of `W` through which the action factors. -/
+theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {c : ConjClass σ K}
+    (hσ' : (orderOf (σ' (f c.right)) : K) ≠ 0) :
+    ConjClass.IsSemisimple (InlConjClasses.map (LGroup.map φ f h K) (fun _ ↦ by simp) c) ↔
+      c.IsSemisimple := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.right_mk] at hσ'
+  rw [InlConjClasses.map_mk, isSemisimple_mk, isSemisimple_mk,
+    LGroup.isSemisimple_map_iff_of_surjective h hφ hσ']
+
+end Map
+
+/-- **Change of coefficients preserves semisimple classes**, if the field `K` is perfect. -/
+theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
+    {c : ConjClass σ K} (hc : c.IsSemisimple) (f : K →ₐ[k] L) :
+    ConjClass.IsSemisimple (InlConjClasses.map (LGroup.mapValue σ f) (fun _ ↦ by simp) c) := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.map_mk, isSemisimple_mk]
+  exact (isSemisimple_mk.mp hc).mapValue f
+
+/-- **Base change preserves semisimple classes**, if `G` is of finite type and the fields `k` and
+`K` are perfect. -/
+theorem IsSemisimple.baseChange [Algebra.FiniteType k H] [PerfectField k] [PerfectField K]
+    {c : ConjClass σ k} (hc : c.IsSemisimple) :
+    ConjClass.IsSemisimple (InlConjClasses.map (LGroup.baseChange σ K)
+      (fun _ ↦ by rw [baseChange_right, right_inl]) c) := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.map_mk, isSemisimple_mk]
+  exact (isSemisimple_mk.mp hc).baseChange
+
+end ConjClass
+
+end TauCeti.Langlands.LGroup
