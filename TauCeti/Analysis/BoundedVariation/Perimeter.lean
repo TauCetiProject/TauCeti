@@ -28,7 +28,8 @@ carrying no geometric meaning.
 The perimeter only sees `s` up to null sets (`TauCeti.perimeter_congr_ae`), so topological
 frontier and perimeter can differ, and it only sees `s ∩ Ω`
 (`TauCeti.perimeter_congr_of_inter_eq`). Against an additive Haar measure, complements have the same
-perimeter (`TauCeti.perimeter_compl`), since their indicators differ by a constant. The perimeter
+perimeter (`TauCeti.perimeter_compl`), since their indicators have sum `1` and the total variation
+does not change under negation or adding a constant. The perimeter
 is carried by the topological frontier: a set has no perimeter in an open set disjoint from its
 frontier (`TauCeti.perimeter_eq_zero_of_disjoint_frontier`), so perimeters add up over sets with
 disjoint closures (`TauCeti.perimeter_union_of_disjoint_closure`). Lower
@@ -144,7 +145,7 @@ section Haar
 variable [BorelSpace E] [μ.IsAddHaarMeasure]
 
 /-- **Complements have the same perimeter**, against an additive Haar measure. No measurability
-of `s` is needed: the indicators of `s` and `sᶜ` differ by a constant up to sign. -/
+of `s` is needed: the indicator of `sᶜ` is `1` minus the indicator of `s`. -/
 @[simp]
 theorem perimeter_compl : perimeter μ Ω sᶜ = perimeter μ Ω s := by
   have h : sᶜ.indicator (1 : E → ℝ) = fun x => (-s.indicator 1) x + 1 := by

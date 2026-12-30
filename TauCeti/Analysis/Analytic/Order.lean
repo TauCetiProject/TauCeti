@@ -15,7 +15,8 @@ public import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 Extensions of Mathlib's analytic-order calculus: `analyticOrderNatAt` respects eventual equality,
 the order is additive over finite products, a product of linear factors with distinct roots has
-order `1` at each root, composing with `q ↦ q ^ N` at `0` multiplies the order by `N`, the power
+order `1` at each root, composing with `q ↦ q ^ N` at `0` for `N > 0` multiplies the order of a
+function analytic at `0` by `N`, the power
 map `w ↦ w ^ m` recentred at `0` has order `m` there for `m ≠ 0`, the recentred function
 `f · - f x` has order `1` at `x` exactly when `deriv f x ≠ 0`, and the order is
 monotone under domination (`=O`), hence invariant under equivalence up to constant factors (`=Θ`)
@@ -48,8 +49,8 @@ cannot decrease the analytic order.
   at each `z ∈ s` and order `0` elsewhere.
 * `TauCeti.analyticOrderAt_prod_sub_of_injOn`: a product of linear factors `∏ i ∈ s, (z - r i)`
   with distinct roots has order `1` at each root.
-* `TauCeti.analyticOrderAt_comp_pow_zero`: the order of `q ↦ f (q ^ N)` at `0` is `N` times
-  the order of `f` at `0`.
+* `TauCeti.analyticOrderAt_comp_pow_zero`: for `f` analytic at `0` and `N > 0`, the order of
+  `q ↦ f (q ^ N)` at `0` is `N` times the order of `f` at `0`.
 * `TauCeti.analyticOrderAt_pow_sub_zero_pow`: the order of `w ↦ w ^ m - 0 ^ m` at `0` is `m`
   for `m ≠ 0`.
 * `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: `f · - f x` has order `1` at `x`
@@ -188,8 +189,9 @@ theorem analyticOrderAt_prod_sub_of_injOn {ι : Type*} {s : Finset ι} {r : ι �
     exact Finset.ne_of_mem_erase hi (hr (Finset.mem_of_mem_erase hi) hj h.symm)
   · rw [← Finset.mul_prod_erase _ _ hj, pow_one, smul_eq_mul]
 
-/-- The analytic order of `q ↦ f (q ^ N)` at `0` is `N` times the analytic order of `f`
-at `0`. -/
+/-- For `f` analytic at `0` and `N > 0`, the analytic order of `q ↦ f (q ^ N)` at `0` is `N` times
+the analytic order of `f` at `0`. For `N = 0` this fails when `f 1 = 0` and `f 0 ≠ 0`, since the
+composite is then zero, of order `⊤`. -/
 lemma analyticOrderAt_comp_pow_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f 0) {N : ℕ} (hN : 0 < N) :
     analyticOrderAt (fun q : 𝕜 ↦ f (q ^ N)) 0 = analyticOrderAt f 0 * N := by

@@ -72,8 +72,9 @@ than through `MeasureTheory.charFun`.
   and the unique Fourier representation.
 * `TauCeti.bochner_posSemidef`: the same equivalence with positive definiteness written as
   positive semidefiniteness of the subtraction kernel.
-* `TauCeti.bochner_probabilityMeasure`: the normalized form — a positive-definite function with
-  `F 0 = 1` is the transform of a unique probability measure.
+* `TauCeti.bochner_probabilityMeasure`: the normalized form — a function is continuous and
+  positive definite with `F 0 = 1` if and only if it is the transform of a unique probability
+  measure.
 * `TauCeti.bochnerMeasure`: the representing measure itself, with
   `TauCeti.integral_fourierAtom_bochnerMeasure` (its transform),
   `TauCeti.eq_bochnerMeasure` (uniqueness),
@@ -219,7 +220,9 @@ theorem exists_isFiniteMeasure_integral_fourierAtom_eq
       Complex.real_smul, ← mul_assoc, mul_inv_cancel₀ hcne, one_mul]
 
 /-- **Converse half of Bochner's theorem.** The Fourier-convention transform of a measure is
-continuous and positive definite. -/
+continuous and positive definite. For a finite measure this is the usual statement. For an infinite
+measure the integrand, of absolute value one, is not integrable, so that the transform is `0` by
+Mathlib's convention. -/
 theorem continuous_and_isPositiveDefiniteSub_of_integral_fourierAtom_eq
     {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
     [OpensMeasurableSpace V] {F : V → ℂ}
@@ -356,8 +359,8 @@ theorem bochnerMeasure_univ (hcont : Continuous F) (hpd : IsPositiveDefiniteSub 
   rw [← bochnerMeasure_real_univ hcont hpd, measureReal_def,
     ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
-/-- **The normalized case.** The Bochner measure of a positive-definite function with `F 0 = 1`
-is a probability measure. -/
+/-- **The normalized case.** The Bochner measure of a continuous positive-definite function with
+`F 0 = 1` is a probability measure. -/
 theorem isProbabilityMeasure_bochnerMeasure (hcont : Continuous F)
     (hpd : IsPositiveDefiniteSub F) (hF0 : F 0 = 1) :
     IsProbabilityMeasure (bochnerMeasure F) :=
