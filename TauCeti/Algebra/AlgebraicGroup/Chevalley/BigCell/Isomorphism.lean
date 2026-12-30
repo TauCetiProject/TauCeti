@@ -50,6 +50,8 @@ coordinates are images of units too. These preimages define an inverse of `φ`.
 * `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over every
   commutative ring, a point lies in the big cell exactly when its leading weight-block minors are
   units.
+* `ChevalleyDatum.mem_range_bigCellMul_iff_isUnit_evalRingHom`: equivalently, the equation of the
+  complement of `Ω_D` is a unit at the point.
 * `ChevalleyDatum.bigCellMulEquiv`: over every commutative ring, multiplication is a bijection from
   `U⁻(A) × T(A) × U(A)` onto these points, so the factorization is unique.
 * `ChevalleyDatum.map_mem_range_bigCellMul_iff_of_isLocalHom`: a local homomorphism of
@@ -304,6 +306,15 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {A : Type*}
   have hf := (D.existsUnique_comp_bigCellParametrization_iff f).mp
     ⟨_, hcomp, fun _ h => D.comp_bigCellParametrization_injective (h.trans hcomp.symm)⟩
   rwa [Equiv.apply_symm_apply] at hf
+
+/-- A point lies in the big cell exactly when the equation of the complement of the weight-block
+open is a unit at the point. -/
+theorem mem_range_bigCellMul_iff_isUnit_evalRingHom {A : Type*} [CommRing A] {g : D.points A} :
+    g ∈ Set.range (D.bigCellMul A) ↔ IsUnit (D.evalRingHom g (D.blockBigCellDenominator ρ)) := by
+  rw [mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp, map_blockBigCellDenominator,
+    map_evalRingHom_coordinateMatrix, Matrix.isUnit_leadingBlockMinorProduct_iff]
+  simp only [orderedWeightBlockEquiv_apply]
+  exact (orderedWeightBlock_surjective (t.weightDegree ht) D.weight).forall
 
 /-- **The points of the big cell.** Over every commutative ring, multiplication is a bijection from
 `U⁻(A) × T(A) × U(A)` onto the points with unit leading weight-block minors. -/

@@ -99,18 +99,6 @@ theorem bigCellTranslateι_comp_groupScheme_X_hom (n : D.points ℤ) :
     D.bigCellTranslateι n ≫ D.groupScheme.X.hom = D.blockBigCellι ρ ≫ D.groupScheme.X.hom := by
   rw [bigCellTranslateι_def, Category.assoc, Over.w]
 
-/-- A point lies in the big cell exactly when the equation of the complement of the weight-block
-open is a unit at the point. -/
-theorem mem_range_bigCellMul_iff_isUnit_evalRingHom {A : Type*} [CommRing A] {g : D.points A} :
-    g ∈ Set.range (D.bigCellMul A) ↔ IsUnit (D.evalRingHom g (D.blockBigCellDenominator ρ)) := by
-  rw [mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp, map_blockBigCellDenominator,
-    map_evalRingHom_coordinateMatrix, Matrix.isUnit_leadingBlockMinorProduct_iff]
-  simp only [orderedWeightBlockEquiv_apply]
-  refine ⟨fun h i => h _, fun h a => ?_⟩
-  -- Every block is the block of some index, since the blocks are numbered by the weights.
-  obtain ⟨⟨_, i, rfl⟩, rfl⟩ := (ρ).surjective a
-  simpa only [orderedWeightBlockEquiv_apply] using h i
-
 variable {A : Type} [CommRing A]
 
 /-- A morphism from an affine scheme to the group scheme factors through the big cell exactly when
@@ -166,7 +154,10 @@ theorem exists_comp_bigCellTranslateι_eq_of_isLocalRing [IsLocalRing A]
     ∃ (w : (t.simplyConnectedRootDatum ht).weylGroup)
       (q : Spec (CommRingCat.of A) ⟶ D.blockBigCell ρ),
       q ≫ D.bigCellTranslateι (rep w) = p.left := by
-  obtain ⟨w, hw⟩ := D.exists_inv_mul_mem_range_bigCellMul A rep hrep (D.schemePointsMulEquiv A p)
+  obtain ⟨w, hw⟩ := D.exists_inv_mul_mem_range_bigCellMul A
+    (fun w => D.weylSubgroupMap ℤ (Int.castRingHom A) (rep w))
+    (fun w => by rw [weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap, hrep])
+    (D.schemePointsMulEquiv A p)
   rw [coe_weylSubgroupMap] at hw
   exact ⟨w, (D.exists_comp_bigCellTranslateι_eq_iff _ p).mpr hw⟩
 
