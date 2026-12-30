@@ -8,9 +8,8 @@ module
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Enlargement
 public import TauCeti.Probability.Distributions.CohenLenstra.Moments
 
-import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.CohenLenstra.Uniqueness
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Convergence of moments implies convergence to the Cohen–Lenstra distribution
@@ -22,7 +21,7 @@ distribution, `⟨Sur(-, A)⟩_{ν_i} → |A| ^ (-u)` for every `A`, then `ν_i(
 the computation of the average number of surjections from class groups onto each `A` into the
 Cohen–Lenstra distribution.
 
-The converse fails, because the function `X ↦ |Sur(X, A)|` is unbounded. Moving a mass `p ^ (-n)`
+The converse fails, because the function `X ↦ |Sur(X, ℤ/p)|` is unbounded. Moving a mass `p ^ (-n)`
 of `μ_{p,u}` to the elementary abelian group of rank `n`, which has `p ^ n - 1` surjections onto
 `ℤ/p`, changes the `ℤ/p`-moment by almost one and the law by almost nothing.
 
@@ -70,7 +69,7 @@ public section
 
 noncomputable section
 
-open Filter
+open Filter MeasureTheory
 
 open scoped ENNReal Topology
 
@@ -176,35 +175,6 @@ theorem tendsto_of_tendsto_surjectionMoment (hp : p.Prime) {ν : ι → FinAbPGr
   exact hunique _ (fun A ↦ surjectionMoment_eq_of_tendsto hp hlim
     (fun B ↦ (hM B).mono_left hg) A (hgrowth A)) ▸ hlim X
 
-/-- The moments `|B| ^ (-u)` of the Cohen–Lenstra distribution grow slowly enough along
-enlargements for `surjectionMoment_eq_of_tendsto`, for all `p` and `u`. -/
-theorem tendsto_inv_pow_mul_sum_enlargements_inv_natCard_pow (hp : p.Prime) (u : ℕ)
-    (A : FinAbPGroupClass) :
-    Tendsto (fun s ↦ ((p : ℝ≥0∞) ^ s)⁻¹ *
-      ∑ B ∈ enlargements s A, (Nat.card (toGroup p B) : ℝ≥0∞)⁻¹ ^ u) atTop (𝓝 0) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have hp₀ : (0 : ℝ) < p := Nat.cast_pos.2 hp.pos
-  have hx : |(p : ℝ)⁻¹| < 1 := by
-    rw [abs_of_pos (inv_pos.2 hp₀)]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
-  have h := ENNReal.tendsto_ofReal (tendsto_card_partition_add_mul_pow hx A.1)
-  rw [ENNReal.ofReal_zero] at h
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
-    fun s ↦ ?_
-  -- Each of the moments is at most one, so their sum is at most the number of partitions.
-  have hB (B) (_ : B ∈ enlargements s A) : (Nat.card (toGroup p B) : ℝ≥0∞)⁻¹ ^ u ≤ 1 :=
-    pow_le_one (ENNReal.inv_le_one.2 (by exact_mod_cast Nat.card_pos)) u
-  have hsum : ∑ B ∈ enlargements s A, (Nat.card (toGroup p B) : ℝ≥0∞)⁻¹ ^ u ≤
-      Fintype.card (s + A.1).Partition := by
-    refine (Finset.sum_le_card_nsmul _ _ _ hB).trans ?_
-    rw [nsmul_one, Nat.add_comm s]
-    exact_mod_cast card_enlargements_le s A
-  calc _ ≤ ((p : ℝ≥0∞) ^ s)⁻¹ * Fintype.card (s + A.1).Partition := by gcongr
-    _ = _ := by
-      rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
-        ENNReal.ofReal_pow (inv_nonneg.2 hp₀.le), ENNReal.ofReal_inv_of_pos hp₀,
-        ENNReal.ofReal_natCast, ENNReal.inv_pow, mul_comm]
-
 /-- **Convergence of moments implies convergence to the Cohen–Lenstra distribution.** Let `p` be a
 prime and `u ≥ 0` with `(p, u) ≠ (2, 0)`. If the surjection moments of measures `ν_i` on the
 isomorphism classes of finite abelian `p`-groups satisfy `⟨Sur(-, A)⟩_{ν_i} → |A| ^ (-u)` for
@@ -214,9 +184,13 @@ theorem tendsto_cohenLenstraWeight_of_tendsto_surjectionMoment (hp : p.Prime)
     (hpu : p ≠ 2 ∨ u ≠ 0) {ν : ι → FinAbPGroupClass → ℝ≥0∞}
     (hν : ∀ A, Tendsto (fun i ↦ surjectionMoment p (ν i) A) l
       (𝓝 ((Nat.card (toGroup p A) : ℝ≥0∞)⁻¹ ^ u))) (A : FinAbPGroupClass) :
-    Tendsto (fun i ↦ ν i A) l (𝓝 (cohenLenstraWeight p u A)) :=
-  tendsto_of_tendsto_surjectionMoment hp hν
-    (tendsto_inv_pow_mul_sum_enlargements_inv_natCard_pow hp u)
+    Tendsto (fun i ↦ ν i A) l (𝓝 (cohenLenstraWeight p u A)) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  -- The limiting moments are at most one, so they grow slowly enough along enlargements.
+  have hle (B : FinAbPGroupClass) : (Nat.card (toGroup p B) : ℝ≥0∞)⁻¹ ^ u ≤ 1 :=
+    pow_le_one (ENNReal.inv_le_one.2 (by exact_mod_cast Nat.card_pos)) u
+  exact tendsto_of_tendsto_surjectionMoment hp hν
+    (tendsto_inv_pow_mul_sum_enlargements hp.one_lt ENNReal.one_ne_top hle)
     (fun _ ↦ eq_cohenLenstraWeight_of_surjectionMoment_eq hp hpu) A
 
 /-- **Finitely many moments control finitely many masses.** Let `p` be a prime and `u ≥ 0` with
@@ -254,29 +228,6 @@ theorem exists_finset_forall_mem_Icc_cohenLenstraWeight (hp : p.Prime) (hpu : p 
 
 /-! ### The converse fails -/
 
-/-- Moving a mass `c` from `μ` to `δ` changes `μ` by at most `2 c` in the `ℓ¹` distance. -/
-private theorem tsum_abs_toReal_sub_le_of_eq_add {α : Type*} {μ δ ν : PMF α} {c : ℝ≥0∞}
-    (hc : c ≤ 1) (hν : ⇑ν = (1 - c) • ⇑μ + c • ⇑δ) :
-    ∑' a, |(ν a).toReal - (μ a).toReal| ≤ c.toReal * 2 := by
-  rw [← ENNReal.toReal_tsum_sub_add_sub ν.apply_ne_top μ.apply_ne_top, ← ENNReal.toReal_ofNat,
-    ← ENNReal.toReal_mul]
-  refine ENNReal.toReal_mono (ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hc)
-    ENNReal.ofNat_ne_top) ?_
-  calc ∑' a, (ν a - μ a + (μ a - ν a)) ≤ ∑' a, (c * δ a + c * μ a) := by
-        refine tsum_le_tsum fun a ↦ add_le_add (tsub_le_iff_left.2 ?_) (tsub_le_iff_left.2 ?_)
-        · rw [hν]
-          simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-          gcongr
-          exact mul_le_of_le_one_left' tsub_le_self
-        · calc μ a = (1 - c) * μ a + c * μ a := by
-                rw [← add_mul, tsub_add_cancel_of_le hc, one_mul]
-            _ ≤ ν a + c * μ a := by
-              rw [hν]
-              exact add_le_add_left le_self_add _
-    _ = c * 2 := by
-        rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, PMF.tsum_coe, PMF.tsum_coe,
-          mul_one, mul_two]
-
 /-- **Convergence in distribution does not imply convergence of moments.** For every prime `p` and
 `u ≥ 0` there are laws `ν_n` on the isomorphism classes of finite abelian `p`-groups which
 converge to the Cohen–Lenstra distribution `μ_{p,u}` in total variation, hence at every class,
@@ -301,8 +252,19 @@ theorem exists_tendsto_cohenLenstraPMF_tendsto_surjectionMoment (hp : p.Prime) (
   let ν (n : ℕ) : PMF FinAbPGroupClass := ⟨_, hsum n⟩
   have hν (n : ℕ) : ⇑(ν n) = (1 - c n) • ⇑μ + c n • ⇑(δ n) := rfl
   refine ⟨ν, ?_, ?_⟩
-  · refine squeeze_zero (fun n ↦ tsum_nonneg fun A ↦ abs_nonneg _)
-      (fun n ↦ tsum_abs_toReal_sub_le_of_eq_add (hc n) (hν n)) ?_
+  · -- The `ℓ¹` distance is the total variation distance, at most `2 c n` as `(1 - c n) μ ≤ ν n`.
+    let _ : MeasurableSpace FinAbPGroupClass := ⊤
+    have hbound (n : ℕ) :
+        ∑' A, |(ν n A).toReal - (μ A).toReal| ≤ (c n).toReal * 2 := by
+      have h := tvDist_div_two_le_of_forall_one_sub_mul_le (μ := (ν n).toMeasure)
+        (ν := μ.toMeasure) (s := (c n).toReal) fun A ↦ by
+          rw [← ENNReal.toReal_one, ← ENNReal.toReal_sub_of_le (hc n) ENNReal.one_ne_top]
+          simp only [measureReal_def, PMF.toMeasure_apply_singleton _ _ (.singleton _),
+            ← ENNReal.toReal_mul]
+          exact ENNReal.toReal_mono ((ν n).apply_ne_top A) (by simp [hν])
+      rw [tvDist_eq_tsum_abs_singleton, div_le_iff₀ two_pos] at h
+      simpa [measureReal_def, PMF.toMeasure_apply_singleton] using h
+    refine squeeze_zero (fun n ↦ tsum_nonneg fun A ↦ abs_nonneg _) hbound ?_
     simpa using ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hclim).mul_const 2
   · -- The moment is `(1 - c n) (p ^ (-u) + 1)`, since `c n (p ^ n - 1) = 1 - c n`.
     have hμ : ⇑μ = cohenLenstraWeight p u := funext (cohenLenstraPMF_apply hp u)
@@ -310,16 +272,9 @@ theorem exists_tendsto_cohenLenstraPMF_tendsto_surjectionMoment (hp : p.Prime) (
         (1 - c n) * ((p : ℝ≥0∞)⁻¹ ^ u + 1) := by
       have hn : c n * (p : ℝ≥0∞) ^ n = 1 := by
         rw [← mul_pow, ENNReal.inv_mul_cancel hp₀ (ENNReal.natCast_ne_top p), one_pow]
-      rw [hν, surjectionMoment_add, surjectionMoment_smul, surjectionMoment_smul, hμ,
-        surjectionMoment_cohenLenstraWeight hp, surjectionMoment_pure,
-        surjCard_toGroup_columnClass hp, card_toGroup, mul_add]
-      congr 1
-      · simp
-      · simp only [Multiset.card_replicate, snd_columnClass, TauCeti.Nat.Partition.ones_parts,
-          fst_columnClass, Finset.prod_range_one, pow_zero, ENNReal.natCast_sub, Nat.cast_pow,
-          Nat.cast_one]
-        rw [ENNReal.mul_sub fun _ _ ↦ ne_top_of_le_ne_top ENNReal.one_ne_top (hc n), hn, mul_one,
-          mul_one]
+      have hcn : c n ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hc n)
+      simp [hν, hμ, δ, surjectionMoment_cohenLenstraWeight hp, surjCard_toGroup_columnClass hp,
+        TauCeti.Nat.Partition.ones_parts, ENNReal.mul_sub fun _ _ ↦ hcn, hn, mul_add]
     simp only [h]
     simpa using ENNReal.Tendsto.mul_const (b := (p : ℝ≥0∞)⁻¹ ^ u + 1)
       (ENNReal.Tendsto.sub tendsto_const_nhds hclim (.inl ENNReal.one_ne_top)) (.inl (by simp))

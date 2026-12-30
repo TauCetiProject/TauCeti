@@ -159,18 +159,14 @@ its partition, then it has `∏_{j < r} (p ^ k - p ^ j)` surjections onto `(ℤ/
 theorem surjCard_toGroup_columnClass (hp : p.Prime) (X : FinAbPGroupClass) (r : ℕ) :
     surjCard (toGroup p X) (toGroup p (columnClass r)) =
       ∏ j ∈ range r, (p ^ X.2.parts.card - p ^ j) := by
-  have h₀ : (ofPartition (columnClass r).2).colLen 0 = r := by
-    rw [colLen_zero_ofPartition, snd_columnClass, TauCeti.Nat.Partition.ones_parts,
-      Multiset.card_replicate, fst_columnClass]
-  have h₁ : (ofPartition (columnClass r).2).colLen 1 = 0 := by
-    rw [colLen_ofPartition, snd_columnClass, TauCeti.Nat.Partition.ones_parts,
-      Multiset.card_eq_zero, Multiset.filter_eq_nil]
-    exact fun i hi ↦ (Multiset.eq_of_mem_replicate hi).not_gt
   have hN : (ofPartition (columnClass r).2).rowLen 0 ≤ 1 := by
     rw [snd_columnClass]
     exact rowLen_ofPartition_ones_le_one _ _
-  rw [surjCard_toGroup hp X _ hN, prod_range_one, h₀, h₁, mul_zero, pow_zero, one_mul,
-    colLen_zero_ofPartition, range_eq_Ico]
+  have h₀ : (ofPartition (columnClass r).2).colLen 0 = r := by
+    rw [← card_eq_colLen_of_rowLen_le_one hN, card_ofPartition, fst_columnClass]
+  rw [surjCard_toGroup hp X _ hN, prod_range_one, h₀, colLen_eq_zero_iff.2 hN,
+    colLen_zero_ofPartition]
+  simp
 
 /-- The surjection count is positive precisely when the target diagram fits in the source.
 Equivalently, every conjugate-partition coordinate of the target is at most the

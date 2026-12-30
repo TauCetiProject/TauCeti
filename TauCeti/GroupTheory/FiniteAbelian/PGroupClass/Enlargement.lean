@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.GroupTheory.FiniteAbelian.SurjectionCount
 
 import Mathlib.Data.FunLike.Fintype
@@ -44,6 +45,8 @@ surjection `X → A` need not lift to `B`: this fails for `X = B = ℤ/9 × ℤ/
 * `TauCeti.FinAbPGroupClass.isEnlargement_iff`: the description of enlargements by diagrams.
 * `TauCeti.FinAbPGroupClass.card_enlargements_le`: there are at most as many classes of
   `s`-enlargements of `A` as partitions of `log_p |A| + s`.
+* `TauCeti.FinAbPGroupClass.tendsto_inv_pow_mul_sum_enlargements`: for bounded weights `M`, the
+  sums `p ^ (-s) ∑_B M(B)` over the `s`-enlargements `B` of `A` tend to zero.
 * `TauCeti.FinAbPGroupClass.exists_isEnlargement_mul_pow_mul_surjCard_le`: the growth of the
   number of surjections along some enlargement.
 * `TauCeti.FinAbPGroupClass.pow_mul_surjCard_le_two_mul_sum_enlargements`: the resulting bound for
@@ -132,6 +135,12 @@ noncomputable def enlargements (s : ℕ) (A : FinAbPGroupClass) : Finset FinAbPG
   (Finset.univ.filter fun μ : (A.1 + s).Partition ↦ ofPartition A.2 ≤ ofPartition μ).map
     (.sigmaMk (A.1 + s))
 
+open scoped Classical in
+/-- The defining equality of `enlargements`, for rewriting sums and cardinalities. -/
+theorem enlargements_def (s : ℕ) (A : FinAbPGroupClass) : enlargements s A =
+    (Finset.univ.filter fun μ : (A.1 + s).Partition ↦ ofPartition A.2 ≤ ofPartition μ).map
+      (.sigmaMk (A.1 + s)) := (rfl)
+
 @[simp]
 theorem mem_enlargements :
     B ∈ enlargements s A ↔ B.1 = A.1 + s ∧ ofPartition A.2 ≤ ofPartition B.2 := by
@@ -178,6 +187,7 @@ private theorem exists_mem_enlargements_le {μ : YoungDiagram} (hA : ofPartition
     exact hν.2
 
 /-- Every class has `s`-enlargements, for every `s`. -/
+@[simp]
 theorem enlargements_nonempty (s : ℕ) (A : FinAbPGroupClass) : (enlargements s A).Nonempty := by
   -- Join the diagram of `A` with a single row of `|A| + s` cells.
   let r := ofPartition (Nat.Partition.indiscrete (A.1 + s))
@@ -186,6 +196,33 @@ theorem enlargements_nonempty (s : ℕ) (A : FinAbPGroupClass) : (enlargements s
       A.1 + s = r.card := (card_ofPartition _).symm
       _ ≤ _ := Finset.card_le_card (cells_subset_iff.2 le_sup_right)
   exact ⟨B, hB⟩
+
+open Filter in
+open scoped ENNReal Topology in
+/-- **Enlargements grow subexponentially.** Let `p > 1` and let `M` be a bounded weight on the
+classes. Then `p ^ (-s) ∑_B M(B) → 0` as `s → ∞`, where `B` runs over the `s`-enlargements of
+`A`. -/
+theorem tendsto_inv_pow_mul_sum_enlargements (hp : 1 < p) {M : FinAbPGroupClass → ℝ≥0∞}
+    {C : ℝ≥0∞} (hC : C ≠ ∞) (hM : ∀ B, M B ≤ C) (A : FinAbPGroupClass) :
+    Tendsto (fun s ↦ ((p : ℝ≥0∞) ^ s)⁻¹ * ∑ B ∈ enlargements s A, M B) atTop (𝓝 0) := by
+  have hp₀ : (0 : ℝ) < p := Nat.cast_pos.2 (one_pos.trans hp)
+  have hx : |(p : ℝ)⁻¹| < 1 := by
+    rw [abs_of_pos (inv_pos.2 hp₀)]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp)
+  have h := ENNReal.Tendsto.mul_const (b := C)
+    (ENNReal.tendsto_ofReal (tendsto_card_partition_add_mul_pow hx A.1)) (.inr hC)
+  rw [ENNReal.ofReal_zero, zero_mul] at h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun s ↦ ?_
+  have hsum : ∑ B ∈ enlargements s A, M B ≤ Fintype.card (s + A.1).Partition * C := by
+    refine (Finset.sum_le_card_nsmul _ _ _ fun B _ ↦ hM B).trans ?_
+    rw [nsmul_eq_mul, Nat.add_comm s]
+    gcongr
+    exact card_enlargements_le s A
+  calc _ ≤ ((p : ℝ≥0∞) ^ s)⁻¹ * (Fintype.card (s + A.1).Partition * C) := by gcongr
+    _ = _ := by
+      simp [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_inv_of_pos (pow_pos hp₀ s),
+        mul_left_comm, mul_assoc]
 
 /-! ### Growth of the number of surjections -/
 
