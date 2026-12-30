@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.Tube
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Chart.Related
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
@@ -52,6 +53,8 @@ the linearization of the field on `N` at this zero.
 * `TauCeti.IsPathTube.eventually_atBot_exists_vectorFieldChartDerivative_apply_eq`,
   `TauCeti.IsPathTube.eventually_atTop_exists_vectorFieldChartDerivative_apply_eq`: its derivative
   at the origin near `±∞` is conjugate to the linearization of the field on the manifold.
+* `TauCeti.IsPathTube.pathTubeField_sub_pathTubeField`: the difference of two fields in a tube is
+  the difference of the fields on the manifold, in the coordinates of tangent vectors in the tube.
 
 ## References
 
@@ -478,6 +481,53 @@ theorem pathTubeField_transition (h : IsPathTube J x y Θ) (h' : IsPathTube J x 
   -- typed at `Θ (s, v)`, so `ContinuousLinearMap.comp_apply` does not rewrite here. Both tangent
   -- spaces are by definition `ℝ × E`, and evaluating the composite is definitional.
   rfl
+
+/-! ### Varying the field -/
+
+/-- **Varying the field on the manifold.** The difference of two fields in a tube is the difference
+of the fields on the manifold, in the coordinates of tangent vectors in the tube. -/
+theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
+    (X₁ X₂ : ℝ → (n : N) → TangentSpace J n) {s : ℝ} {v : E} (hv : (s, v) ∈ Θ.source) :
+    pathTubeField J Θ X₁ (s, v) - pathTubeField J Θ X₂ (s, v) =
+      pathTubeTangentCoord J Θ s (Θ (s, v)).2 (X₁ s (Θ (s, v)).2 - X₂ s (Θ (s, v)).2) := by
+  set Φ : ℝ × N → E := fun q ↦ (Θ.symm q).2
+  have hq : Θ (s, v) ∈ Θ.target := Θ.map_source hv
+  have hΦ : MDifferentiableAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E) Φ (Θ (s, v)) :=
+    ((h.contMDiffOn_symm.contMDiffAt (Θ.open_target.mem_nhds hq)).mdifferentiableAt (by simp)).snd
+  have hsnd (w : TangentSpace (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (s, v)) :
+      mvfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (Prod.snd : ℝ × E → E) (s, v) w = w.2 := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mfderiv_snd_apply]
+  -- The space component of the inverse of the tube sends `(1, X)` to `(1, Y).2 = Y`.
+  have hinv (X : ℝ → (n : N) → TangentSpace J n) : mvfderiv (𝓘(ℝ, ℝ).prod J) Φ (Θ (s, v))
+      (timeDependentSuspensionField X (Θ (s, v))) = pathTubeField J Θ X (s, v) := by
+    have hid : Φ ∘ Θ =ᶠ[𝓝 (s, v)] Prod.snd := by
+      filter_upwards [Θ.open_source.mem_nhds hv] with z hz
+      exact congrArg Prod.snd (Θ.left_inv hz)
+    rw [← h.mfderiv_apply_pathTubeField hv]
+    exact (mvfderiv_comp_apply (s, v) hΦ (h.mdifferentiableAt hv) _).symm.trans
+      ((DFunLike.congr_fun hid.mvfderiv_eq _).trans (hsnd _))
+  have hs : Θ (s, v) = (s, (Θ (s, v)).2) := h.apply_mk hv
+  rw [← hinv X₁, ← hinv X₂, ← map_sub]
+  generalize (Θ (s, v)).2 = n at hs ⊢
+  rw [hs] at hΦ ⊢
+  -- The difference of the suspensions is `(0, X₁ - X₂)`, so only the slice at time `s` matters.
+  rw [hΦ.mvfderiv_prod_eq_apply_of_fst_eq_zero
+      (timeDependentSuspensionField_sub_timeDependentSuspensionField_fst X₁ X₂ _),
+    timeDependentSuspensionField_sub_timeDependentSuspensionField_snd, pathTubeTangentCoord_def]
+
+/-- The coordinates in a tube of a `C^n` field on the manifold are a `C^n` function. -/
+theorem contDiffOn_pathTubeTangentCoord_apply [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube J x y Θ)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent n
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) :
+    ContDiffOn ℝ n (fun z : ℝ × E ↦ pathTubeTangentCoord J Θ z.1 (Θ z).2 (X z.1 (Θ z).2))
+      Θ.source := by
+  have h₀ : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent n
+      fun z : ℝ × N ↦ (⟨z.2, 0⟩ : TangentBundle J N) :=
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace J : N → Type _)).comp contMDiff_snd
+  refine ((h.contDiffOn_pathTubeField hX).sub
+    (h.contDiffOn_pathTubeField (X := fun _ _ ↦ 0) h₀)).congr fun z hz ↦ ?_
+  rw [h.pathTubeField_sub_pathTubeField X (fun _ _ ↦ 0) hz, sub_zero]
 
 end IsPathTube
 
