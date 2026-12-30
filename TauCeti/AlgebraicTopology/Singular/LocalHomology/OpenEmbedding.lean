@@ -179,8 +179,8 @@ theorem isIso_localHomologyMap_singleton_of_isOpenEmbedding [T1Space N] (hj : Is
     isClosed_singleton (singleton_subset_iff.2 (mem_range_self a)) k
 
 /-- **Morphisms out of local homology at a point are determined near the point.** By excision, two
-morphisms out of `Hₖ(N, N ∖ {z})` agree once they agree after the map induced by the inclusion of
-an open neighbourhood `U` of `z`. -/
+morphisms out of `Hₖ(N, N ∖ {z})`, for a `T₁` space `N`, agree once they agree after the map induced
+by the inclusion of an open neighbourhood `U` of `z`. -/
 theorem localHomology_hom_ext_of_isOpen [T1Space N] {U : Set N} (hU : IsOpen U) {z : N}
     (hz : z ∈ U) {k : ℕ} {B : A} {f g : localHomology R ({z} : Set N) k ⟶ B}
     (h : ∀ hι : ContinuousMap.subtypeVal U ⁻¹' {z} ⊆ {⟨z, hz⟩},
@@ -330,9 +330,9 @@ private lemma preimage_subtypeVal_subset_singleton :
     (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) ⁻¹' Z ⊆ {(⟨x, hx⟩ : U)} :=
   fun z hz ↦ Subtype.ext (hUZ z.val z.property hz)
 
-/-- The local homology of `M` at `x`, read in `Hₖ(U, U ∖ {x})` through excision for an open
-neighbourhood `U` of `x`, and pushed into `Hₖ(M, M ∖ Z)` along the inclusion of `U`, for a set `Z`
-meeting `U` at most in `x`. -/
+/-- For a `T₁` space `M`, the local homology of `M` at `x`, read in `Hₖ(U, U ∖ {x})` through
+excision for an open neighbourhood `U` of `x`, and pushed into `Hₖ(M, M ∖ Z)` along the inclusion of
+`U`, for a set `Z` meeting `U` at most in `x`. -/
 def localHomologyAlong (k : ℕ) : localHomology R ({x} : Set M) k ⟶ localHomology R Z k :=
   (localHomologyIsoOfIsOpenEmbedding R hU.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).inv ≫
     localHomologyMap R ⟨Subtype.val, continuous_subtypeVal⟩

@@ -174,7 +174,8 @@ theorem localHomologyPointClass_coefficient_naturality {R' : A} (ψ : R ⟶ R') 
   refine (congrArg (_ ≫ ·) h2).trans ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
 
-/-- The inverse of a rank-zero chart's homology coordinate is the actual relative point class. -/
+/-- In a `T₁` space, the inverse of a rank-zero chart's homology coordinate is the actual relative
+point class. -/
 @[elementwise nosimp]
 lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass
     {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -294,8 +295,8 @@ variable {M E : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : OpenPartialHomeomorph M E)
   {x : M} (hx : x ∈ φ.source) {n : ℕ} (hn : Module.finrank ℝ E = n)
 
-/-- A chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`, including when
-`n = 0`. -/
+/-- In a `T₁` space `M`, a chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`,
+including when `n = 0`. -/
 def localHomologySingletonIso : localHomology R {x} n ≅ R :=
   eqToIso (congrArg (localHomology R {x}) hn.symm) ≪≫
     singularHomologyComplSingletonFinrankIso R φ hx
@@ -696,10 +697,10 @@ section ChartIso
 variable {M : Type w} [TopologicalSpace M] [T1Space M] {E : Type w} [TopologicalSpace E]
   [T1Space E] (φ : OpenPartialHomeomorph M E)
 
-/-- **The chart isomorphism through the source.** The local homology isomorphism of a chart `φ`
-at `a` (`TauCeti.singularHomologyComplSingletonIsoOfChart`) is the inverse of the excision
-isomorphism of the source of `φ`, followed by the map induced by its canonical source
-restriction `φ.sourceRestrict`. -/
+/-- **The chart isomorphism through the source.** For `T₁` spaces `M` and `E`, the local homology
+isomorphism of a chart `φ` at `a` (`TauCeti.singularHomologyComplSingletonIsoOfChart`) is the
+inverse of the excision isomorphism of the source of `φ`, followed by the map induced by its
+canonical source restriction `φ.sourceRestrict`. -/
 theorem localHomologyMap_subtypeVal_comp_singularHomologyComplSingletonIsoOfChart_hom
     {a : M} (ha : a ∈ φ.source)
     (h : φ.sourceRestrict ⁻¹' {φ a} ⊆ ContinuousMap.subtypeVal φ.source ⁻¹' {a}) (k : ℕ) :
@@ -743,7 +744,8 @@ section Chart
 
 variable {M : Type w} [TopologicalSpace M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Local homology is constant along a compact star-convex set in a chart.** If
+/-- **Local homology is constant along a compact star-convex set in a chart.** Let `M` be a
+Hausdorff space. If
 `x ∈ φ.source` and `K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
 `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism. -/
 theorem isIso_localHomologyRestriction_symm_image [T2Space M] (φ : OpenPartialHomeomorph M E)
@@ -789,7 +791,8 @@ theorem exists_isCompact_mem_nhds_isIso_localHomologyRestriction [T2Space M] [Ch
       (Filter.univ_mem : univ ∈ 𝓝 x) k
   exact ⟨B, hB, hBc, hiso⟩
 
-/-- **Local homology is constant along compact convex sets of charts**, in the sense of
+/-- **Local homology of a Hausdorff space is constant along compact convex sets of charts**, in the
+sense of
 `TauCeti.IsChartConstant`. -/
 theorem isChartConstant_localHomologyFunctor [T2Space M] (k : ℕ) :
     IsChartConstant E (localHomologyFunctor R M k) :=
