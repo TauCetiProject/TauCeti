@@ -44,6 +44,8 @@ has a separately continuous multiplication, which holds if an open subgroup of `
 * `TauCeti.Langlands.LHom.pointHom`: the point homomorphism, a continuous homomorphism of L-groups.
 * `TauCeti.Langlands.LHom.ofEquivariant`: the L-homomorphism of an equivariant homomorphism.
 * `TauCeti.Langlands.LHom.ofCocycle`: the L-homomorphism `(1, a)` of a continuous crossed cocycle.
+* `TauCeti.Langlands.LHom.equivCocycle`: the L-homomorphisms from the L-group of the trivial group
+  are the continuous crossed cocycles.
 * `TauCeti.Langlands.LHom.id`, `TauCeti.Langlands.LHom.comp`: identity and composition.
 * `TauCeti.Langlands.LHom.comap`: the pull-back along a continuous homomorphism `W' → W`, for
   example the inflation from the Galois form to the Weil form of the L-group.
@@ -235,6 +237,27 @@ theorem ofCocycle_cocycle_eq {φ : LHom σ τ} (h : φ.hom = CommHopfAlgCat.ofHo
     ((Bialgebra.unitBialgHom E A).comp (Bialgebra.counitBialgHom E B))) :
     ofCocycle σ φ.cocycle φ.continuous_cocycle = φ :=
   LHom.ext (by rw [ofCocycle_hom, h]) (ofCocycle_cocycle ..)
+
+/-- **L-homomorphisms from the L-group of the trivial group** are the continuous crossed cocycles.
+The assumption says that `A` is the coordinate ring of the trivial group, for example `E` itself
+(`CommHopfAlgCat.isTerminalSelf`). -/
+def equivCocycle (hA : Limits.IsTerminal A) :
+    LHom σ τ ≃ {a : CrossedCocycle (pointsAction τ E) // Continuous a} where
+  toFun φ := ⟨φ.cocycle, φ.continuous_cocycle⟩
+  invFun a := ofCocycle σ a.val a.property
+  left_inv _ := ofCocycle_cocycle_eq (hA.hom_ext _ _)
+  right_inv a := Subtype.ext (ofCocycle_cocycle (σ := σ) a.val a.property)
+
+@[simp]
+theorem coe_equivCocycle_apply (hA : Limits.IsTerminal A) (φ : LHom σ τ) :
+    (equivCocycle hA φ : CrossedCocycle (pointsAction τ E)) = φ.cocycle :=
+  (rfl)
+
+@[simp]
+theorem equivCocycle_symm_apply (hA : Limits.IsTerminal A)
+    (a : {a : CrossedCocycle (pointsAction τ E) // Continuous a}) :
+    (equivCocycle (σ := σ) hA).symm a = ofCocycle σ a.val a.property :=
+  (rfl)
 
 /-! ### Identity and composition -/
 
