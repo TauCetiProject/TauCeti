@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
-import TauCeti.Analysis.Fourier.Pontryagin.Torus
 
 /-!
 # Nonzero weights kill the equivariant cohomology of a torus space away from its fixed points
@@ -40,7 +39,7 @@ The proof has three steps.
 * **A weight for each stabilizer.** The stabilizer of a point `v` is a closed subgroup of `T`, and
   it is proper since `v` is not fixed. So some nontrivial character is trivial on it, and every
   character of `T` is `t ↦ ∏ᵢ tᵢ ^ aᵢ` for a weight `a`
-  (`TauCeti.circleProductCharacter_surjective`).
+  (`TauCeti.ComplexProjectiveSpace.exists_eq_prod_torusCoordinate_zpow`).
 * **A finite cover.** By compactness, finitely many continuous functions `Fᵥ : M → ℂ` of nonzero
   weights `aᵥ` have no common zero (`IsCompact.exists_finset_ne_one_smul_eq_mul_ne_zero`).
 * **Assembly.** The product of the classes of their weights then pulls back to zero on the Borel
@@ -105,16 +104,7 @@ private theorem exists_finset_ne_zero_smul_eq_prod_zpow_mul_ne_zero [CompactSpac
           F v y) ∧
       ∀ y ∈ K, ∃ v ∈ s, F v y ≠ 0 := by
   obtain ⟨s, χ, F, hχ, hFχ, hcover⟩ := hK.exists_finset_ne_one_smul_eq_mul_ne_zero hKfix
-  -- Every character of `(S¹)^ι`, read through the definitional equality of `Circle` with
-  -- `sphere (0 : ℂ) 1`, is `t ↦ ∏ᵢ tᵢ ^ aᵢ` for a weight `a`.
-  have hw (v : M) : ∃ a : ι → ℤ, χ v = ∏ i, torusCoordinate i ^ a i := by
-    obtain ⟨a, ha⟩ := circleProductCharacter_surjective (χ v)
-    refine ⟨a, ContinuousMonoidHom.ext fun t ↦ ?_⟩
-    have h : (∏ i, torusCoordinate i ^ a i : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) t =
-        ∏ i, torusCoordinate i t ^ a i := by simp
-    simp only [h, torusCoordinate_apply]
-    exact (DFunLike.congr_fun ha t).symm.trans (circleProductCharacter_apply a t)
-  choose a ha using hw
+  choose a ha using fun v ↦ exists_eq_prod_torusCoordinate_zpow (χ v)
   refine ⟨s, a, F, fun v hv h ↦ hχ v hv ?_, fun v hv t y ↦ by rw [← ha, hFχ v hv], hcover⟩
   rw [ha, h]
   simp

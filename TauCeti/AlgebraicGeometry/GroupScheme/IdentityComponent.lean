@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 import TauCeti.GroupTheory.Divisible.Basic
 
@@ -63,6 +64,10 @@ homomorphism maps the connected component of the identity into that of its targe
 * `CategoryTheory.Grp.normal_identityComponentι`: the identity component is normal.
 * `CategoryTheory.Grp.identityComponentBaseChangeIso`: the base change of the identity component
   to an extension field is the identity component of the base change.
+* `TauCeti.GroupScheme.subsingleton_connectedComponent_pointValue`: if the connected component of
+  the identity is a point, so is the connected component of every rational point.
+* `TauCeti.GroupScheme.finite_points_of_subsingleton_connectedComponent`: if moreover there are
+  finitely many connected components, there are finitely many rational points.
 
 ## References
 
@@ -456,3 +461,38 @@ theorem apply_mem_connectedComponent {H : Grp (Over (Spec (.of k)))} (f : G ⟶ 
 end
 
 end CategoryTheory.Grp
+
+namespace TauCeti.GroupScheme
+
+universe u
+
+variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G]
+
+/-- The connected component of a rational point of a group scheme over a field is a point as soon
+as the connected component of the identity is. -/
+theorem subsingleton_connectedComponent_pointValue
+    (he : (connectedComponent (Over.pointValue η[G])).Subsingleton)
+    (q : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
+    (connectedComponent (Over.pointValue q)).Subsingleton := by
+  let τ := (MonObj.mulLeft q⁻¹).left
+  have hτ : Function.Injective τ := (AlgebraicGeometry.isHomeomorph_mulLeft_left q⁻¹).injective
+  have hq : τ (Over.pointValue q) = Over.pointValue η[G] := by
+    dsimp only [τ]
+    rw [← Over.pointValue_mul, inv_mul_cancel, Over.pointValue_one]
+  have hsub := τ.continuous.image_connectedComponent_subset (Over.pointValue q)
+  rw [hq] at hsub
+  exact Set.subsingleton_of_image hτ.injOn (he.anti hsub)
+
+/-- A group scheme over a field with finitely many connected components, in which the connected
+component of the identity is a point, has finitely many rational points. -/
+theorem finite_points_of_subsingleton_connectedComponent [Finite (ConnectedComponents G.left)]
+    (he : (connectedComponent (Over.pointValue η[G])).Subsingleton) :
+    Finite (𝟙_ (Over (Spec (.of K))) ⟶ G) := by
+  -- Distinct rational points lie in distinct connected components.
+  refine Finite.of_injective (fun q ↦ (Over.pointValue q : ConnectedComponents G.left))
+    fun p q hpq ↦ ?_
+  exact (AlgebraicGeometry.left_apply_eq_iff_eq p q (IsLocalRing.closedPoint K)).1
+    (subsingleton_connectedComponent_pointValue he q (ConnectedComponents.coe_eq_coe'.1 hpq)
+      mem_connectedComponent)
+
+end TauCeti.GroupScheme

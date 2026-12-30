@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.RingTheory.Connection.Prod
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 import TauCeti.LinearAlgebra.End.Prod
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The `p`-curvature of a direct sum
@@ -40,12 +40,5 @@ the product of the `p`-curvatures of the summands. -/
 theorem pCurvature_prod (D : Derivation R A A) :
     (c.prod c').pCurvature p D = (c.pCurvature p D).prodMap (c'.pCurvature p D) := by
   ext <;> simp
-
-/-- The `p`-curvature of a direct sum along a derivation vanishes exactly when the
-`p`-curvatures of both summands vanish along it. -/
-@[simp↓]
-theorem pCurvature_prod_eq_zero_iff (D : Derivation R A A) :
-    (c.prod c').pCurvature p D = 0 ↔ c.pCurvature p D = 0 ∧ c'.pCurvature p D = 0 := by
-  simp
 
 end TauCeti.ModuleConnection

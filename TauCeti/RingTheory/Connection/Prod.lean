@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Prod
 public import TauCeti.RingTheory.Connection.Flat
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.TensorProduct.Prod
+import TauCeti.RingTheory.Connection.Horizontal
 
 /-!
 # Direct sums of module connections
@@ -43,11 +44,11 @@ variable {R A Ω L M N P : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A
 def prod (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     ModuleConnection d (M × N) where
   toAddMonoidHom :=
-    ((inl A M N).rTensor Ω).toAddMonoidHom.comp (c.toAddMonoidHom.comp (AddMonoidHom.fst M N)) +
-      ((inr A M N).rTensor Ω).toAddMonoidHom.comp (c'.toAddMonoidHom.comp (AddMonoidHom.snd M N))
+    (((inl A M N).rTensor Ω).toAddMonoidHom.comp c.toAddMonoidHom).coprod
+      (((inr A M N).rTensor Ω).toAddMonoidHom.comp c'.toAddMonoidHom)
   leibniz' a x := by
-    simp only [add_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
-      AddMonoidHom.coe_snd, Prod.smul_fst, Prod.smul_snd, toAddMonoidHom_apply, leibniz,
+    simp only [AddMonoidHom.coprod_apply, AddMonoidHom.comp_apply,
+      Prod.smul_fst, Prod.smul_snd, toAddMonoidHom_apply, leibniz,
       LinearMap.toAddMonoidHom_coe, map_add, map_smul, smul_add]
     rw [← TensorProduct.rTensor_inl_fst_add_inr_snd (x ⊗ₜ[A] d a)]
     simp only [rTensor_tmul, fst_apply, snd_apply]
@@ -111,7 +112,7 @@ theorem eq_prod_iff (c'' : ModuleConnection d (M × N)) :
     c'' = c.prod c' ↔ c.IsHorizontal c'' (inl A M N) ∧ c'.IsHorizontal c'' (inr A M N) := by
   refine ⟨fun h ↦ h ▸ ⟨isHorizontal_inl c c', isHorizontal_inr c c'⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   ext x
-  rw [LinearMap.eq_inl_add_inr A x, map_add,
+  rw [← Prod.fst_add_snd x, ← inl_apply (R := A), ← inr_apply (R := A), map_add,
     (isHorizontal_iff ..).1 h₁, (isHorizontal_iff ..).1 h₂]
   simp
 
@@ -119,13 +120,12 @@ theorem eq_prod_iff (c'' : ModuleConnection d (M × N)) :
 @[simp]
 theorem isHorizontal_prod_iff {c₀ : ModuleConnection d L} {f : L →ₗ[A] M} {g : L →ₗ[A] N} :
     c₀.IsHorizontal (c.prod c') (f.prod g) ↔ c₀.IsHorizontal c f ∧ c₀.IsHorizontal c' g := by
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ (isHorizontal_iff ..).2 fun l ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ ?_⟩
   · simpa only [LinearMap.fst_comp_prod] using (isHorizontal_fst c c').comp h
   · simpa only [LinearMap.snd_comp_prod] using (isHorizontal_snd c c').comp h
   · have hfg : inl A M N ∘ₗ f + inr A M N ∘ₗ g = f.prod g := by ext <;> simp
-    rw [← hfg, rTensor_add, LinearMap.add_apply]
-    simp [← rTensor_comp_apply, (isHorizontal_iff ..).1 hf,
-      (isHorizontal_iff ..).1 hg]
+    rw [← hfg]
+    exact ((isHorizontal_inl c c').comp hf).add ((isHorizontal_inr c c').comp hg)
 
 /-- The direct sum is the unique connection on `M × N` for which both projections are
 horizontal. -/
@@ -140,11 +140,10 @@ are. -/
 @[simp]
 theorem isHorizontal_coprod_iff {c₀ : ModuleConnection d P} {f : M →ₗ[A] P} {g : N →ₗ[A] P} :
     (c.prod c').IsHorizontal c₀ (f.coprod g) ↔ c.IsHorizontal c₀ f ∧ c'.IsHorizontal c₀ g := by
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ (isHorizontal_iff ..).2 fun x ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ ?_⟩
   · simpa only [LinearMap.coprod_inl] using h.comp (isHorizontal_inl c c')
   · simpa only [LinearMap.coprod_inr] using h.comp (isHorizontal_inr c c')
-  · simp [← rTensor_comp_apply, (isHorizontal_iff ..).1 hf,
-      (isHorizontal_iff ..).1 hg]
+  · exact (hf.comp (isHorizontal_fst c c')).add (hg.comp (isHorizontal_snd c c'))
 
 section ProdMap
 
@@ -178,7 +177,8 @@ variable [Module R M] [IsScalarTower R A M] [Module R N] [IsScalarTower R A N]
 theorem contract_prod (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : Ω →ₗ[A] A) :
     (c.prod c').contract φ = (c.contract φ).prodMap (c'.contract φ) := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [LinearMap.eq_inl_add_inr A x, map_add, (isHorizontal_inl c c').contract,
+  rw [← Prod.fst_add_snd x, ← inl_apply (R := A), ← inr_apply (R := A), map_add,
+    (isHorizontal_inl c c').contract,
     (isHorizontal_inr c c').contract]
   simp
 

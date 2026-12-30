@@ -258,17 +258,11 @@ theorem _root_.Dense.cadlag_isTightMeasureSet_range_map_iff [CompleteSpace E]
       (∀ t ∈ D, IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ X i ω t)) ∧
       ∀ T : ℝ≥0, 0 < T → ∀ ε η : ℝ≥0∞, 0 < ε → 0 < η → ∃ δ : ℝ≥0, 0 < δ ∧
         ∀ᶠ i in cofinite, μ i {ω | ε ≤ cadlagModulus (X i ω) δ T} ≤ η := by
-  have hmap (i : ι) (ε : ℝ≥0∞) (δ T : ℝ≥0) :
-      (μ i).map (X i) {x | ε ≤ cadlagModulus x δ T} = μ i {ω | ε ≤ cadlagModulus (X i ω) δ T} :=
-    Measure.map_apply_of_aemeasurable (hX i) (measurableSet_le measurable_const
-      (measurable_cadlagModulus δ T))
   rw [hD.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus]
-  refine and_congr (forall₂_congr fun t _ ↦ ?_) (forall₂_congr fun T hT ↦ forall₄_congr
-    fun ε η hε hη ↦ ?_)
-  · simp only [← range_comp, Function.comp_def,
-      AEMeasurable.map_map_of_aemeasurable (measurable_eval t).aemeasurable (hX _)]
-  · simp only [forall_mem_range]
-    simpa only [hmap] using exists_forall_measure_le_cadlagModulus_le_iff_cofinite
-      (P := fun i ↦ (μ i).map (X i)) hT hε hη
+  simp only [forall_mem_range]
+  refine and_congr (forall₂_congr fun t _ ↦ ?_) (forall₂_congr fun _ hT ↦ forall₄_congr
+    fun _ _ hε hη ↦ exists_forall_map_le_cadlagModulus_le_iff_cofinite hX hT hε hη)
+  simp only [← range_comp, Function.comp_def,
+    AEMeasurable.map_map_of_aemeasurable (measurable_eval t).aemeasurable (hX _)]
 
 end TauCeti.Cadlag

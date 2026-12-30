@@ -382,12 +382,6 @@ section Semiring
 variable {R M₁ M₂ M₃ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
   [Module R M₂] [AddCommMonoid M₃] [Module R M₃]
 
-variable (R) in
-/-- Every element of a product is the sum of its components under the two inclusions. -/
-theorem eq_inl_add_inr (x : M₁ × M₂) :
-    x = inl R M₁ M₂ x.1 + inr R M₁ M₂ x.2 := by
-  simp
-
 /-- Precomposing a map on a product with the exchange of the factors exchanges its components. -/
 theorem coprod_comp_prodComm (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃) :
     f.coprod g ∘ₗ (LinearEquiv.prodComm R M₂ M₁).toLinearMap = g.coprod f := by ext <;> simp
@@ -906,7 +900,9 @@ variable {𝕜 E N E' N' : Type*} [Semiring 𝕜]
 /-- The normal blocks of left-inverse product maps are left inverses when the
 left inverse sends the first factor into the first factor.
 
-Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean). -/
+Adapted from
+`HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean`
+in `Paul-Lez/HodgeConjecture`, commit `2ead713179628a3c738197d5996f51c8a9c886ac`. -/
 theorem snd_apply_inr_leftInverse {A : (E × N) →ₗ[𝕜] (E' × N')}
     {B : (E' × N') →ₗ[𝕜] (E × N)}
     (hBA : B.comp A = LinearMap.id)
