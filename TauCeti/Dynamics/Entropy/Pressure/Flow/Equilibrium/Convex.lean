@@ -84,6 +84,24 @@ theorem isExtreme_setOf_isFlowEquilibriumState (F : C(X, ℝ))
   exact ⟨inter_subset_left, fun μ₁ h₁ μ₂ h₂ ν hν hseg ↦
     ⟨h₁, h.left_mem_of_mem_openSegment (hsub h₁) (hsub h₂) hν.2 hseg⟩⟩
 
+/-- **Normalized invariant summands of flow equilibrium states.** When the time-one map has finite
+topological entropy, let a flow equilibrium state `ν` be the sum `ν₁ + ν₂` of a flow-invariant
+measure `ν₁` and another measure. Then the probability `ρ = (ν₁ univ)⁻¹ • ν₁` is a flow equilibrium
+state. -/
+theorem IsFlowEquilibriumState.of_eq_add {F : C(X, ℝ)}
+    (hfin : coverEntropy (ϕ 1) univ < ⊤) {ν : ProbabilityMeasure X}
+    (hν : IsFlowEquilibriumState ϕ F ν) {ν₁ ν₂ : Measure X}
+    (h₁ : ∀ t, MeasurePreserving (ϕ t) ν₁ ν₁) (hdec : (ν : Measure X) = ν₁ + ν₂)
+    {ρ : ProbabilityMeasure X} (hρ : (ρ : Measure X) = (ν₁ univ)⁻¹ • ν₁) :
+    IsFlowEquilibriumState ϕ F ρ := by
+  have hρinv : ρ ∈ flowInvariantProbabilities ϕ :=
+    Flow.mem_flowInvariantProbabilities.2 fun t ↦ hρ ▸ (h₁ t).smul_measure _
+  let G : C(X, ℝ) := ⟨flowTimeOnePotential ϕ F, continuous_flowTimeOnePotential ϕ F⟩
+  have hνG : IsEquilibriumState (ϕ 1) G ν := (isFlowEquilibriumState_iff_timeOne.1 hν).2
+  have hρG : IsEquilibriumState (ϕ 1) G ρ :=
+    hνG.of_eq_add (ϕ.continuous_toFun 1) hfin (h₁ 1) hdec hρ
+  exact isFlowEquilibriumState_iff_timeOne.2 ⟨hρinv, hρG⟩
+
 /-- **The extreme equilibrium states of a flow are those ergodic for the flow** when the time-one
 map has finite topological entropy. -/
 theorem mem_extremePoints_setOf_isFlowEquilibriumState_iff (F : C(X, ℝ))
