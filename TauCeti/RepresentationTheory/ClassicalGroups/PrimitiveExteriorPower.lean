@@ -9,8 +9,10 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Lefschetz
 public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The primitive parts of the exterior powers of the standard symplectic representation
@@ -199,38 +201,31 @@ theorem stdSymplecticRep_exteriorPower_primitiveHighestVector {n : ℕ} (hn : n 
     (stdSymplecticRep k r).exteriorPower n g (primitiveHighestVector k r hn) =
       (∏ i : Fin n, g.val.toBlocks₁₁ (i.castLE hn) (i.castLE hn)) •
         primitiveHighestVector k r hn := by
-  have hinl (i j : Fin r) (hij : j < i) : g.val (.inl i) (.inl j) = 0 := hA hij
-  have hinr (i j : Fin r) : g.val (.inr i) (.inl j) = 0 := congrFun₂ hC i j
   -- `E` includes the span of `e₁, …, eₙ`, on which `g` acts by the triangular matrix `T`.
+  let e : Fin n → Fin r ⊕ Fin r := fun i ↦ .inl (i.castLE hn)
   let E : (Fin n → k) →ₗ[k] (Fin r ⊕ Fin r → k) :=
-    (Pi.basisFun k (Fin n)).constr k fun i ↦ Pi.single (.inl (i.castLE hn)) 1
-  let T : Matrix (Fin n) (Fin n) k :=
-    .of fun i j ↦ g.val (.inl (i.castLE hn)) (.inl (j.castLE hn))
-  have hE (i : Fin n) : E (Pi.basisFun k (Fin n) i) = Pi.single (.inl (i.castLE hn)) 1 :=
-    (Pi.basisFun k (Fin n)).constr_basis k _ i
-  have hT : T.IsUpperTriangular := fun i j hij ↦ hinl _ _ (by simpa using hij)
+    ((1 : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) k).submatrix id e).mulVecLin
+  let T : Matrix (Fin n) (Fin n) k := g.val.submatrix e e
+  have hE (i : Fin n) : E (Pi.basisFun k (Fin n) i) = Pi.single (.inl (i.castLE hn)) 1 := by
+    ext j
+    simp [E, e, Matrix.one_apply, Pi.single_apply]
+  have hT : T.IsUpperTriangular := hA.submatrix_of_strictMono (Fin.strictMono_castLE hn)
+  -- The columns of `g` at `e₁, …, eₙ` are supported on those coordinates.
+  have hcol (x : Fin r ⊕ Fin r) (j : Fin n) (hx : g.val x (e j) ≠ 0) : x ∈ Set.range e := by
+    rcases x with i | i
+    · refine ⟨⟨i, ?_⟩, rfl⟩
+      by_contra hi
+      exact hx (hA (Fin.lt_def.2 (by simp; omega)))
+    · exact (hx (congrFun₂ hC i (j.castLE hn))).elim
   have hcomm : (stdSymplecticRep k r g).comp E = E.comp T.mulVecLin := by
-    refine (Pi.basisFun k (Fin n)).ext fun j ↦ ?_
-    have hTj : T.mulVecLin (Pi.basisFun k (Fin n) j) = ∑ i, T i j • Pi.basisFun k (Fin n) i := by
-      ext i
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hTj, hE, stdSymplecticRep_apply_apply,
-      Matrix.mulVec_single_one, map_sum]
-    simp only [map_smul, hE]
-    ext (i | i)
-    · by_cases hi : (i : ℕ) < n
-      · rw [Finset.sum_apply, Finset.sum_eq_single ⟨i, hi⟩] <;>
-          simp +contextual [T, Fin.ext_iff, eq_comm]
-      · have hij : j.castLE hn < i := Fin.lt_def.2 (by simp; omega)
-        rw [Matrix.col_apply, hinl _ _ hij, Finset.sum_apply, Finset.sum_eq_zero]
-        intro a _
-        have : i ≠ a.castLE hn := fun h ↦ hi (h ▸ a.isLt)
-        simp [this]
-    · simp [hinr]
+    rw [stdSymplecticRep_apply, ← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul,
+      ← Matrix.submatrix_mul_of_injective_right 1 g.val id e e
+        (Sum.inl_injective.comp (Fin.castLE_injective hn)) hcol, Matrix.one_mul]
+    exact congrArg _ (Matrix.mul_submatrix_one (.refl _) e g.val)
   have h := (Pi.basisFun k (Fin n)).map_ιMulti_eq_det_smul_of_comp_eq _ E E _ hcomm
   rw [Matrix.det_mulVecLin, Matrix.det_of_isUpperTriangular hT] at h
   simpa only [primitiveHighestVector, Representation.exteriorPower_apply, Function.comp_def, hE, T,
-    Matrix.of_apply, Matrix.toBlocks₁₁] using h
+    e, Matrix.submatrix_apply, Matrix.toBlocks₁₁, Matrix.of_apply] using h
 
 end CommRing
 

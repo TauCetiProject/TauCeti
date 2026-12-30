@@ -114,12 +114,6 @@ theorem exteriorContraction_ι (v : M) :
     hB.exteriorContraction (ExteriorAlgebra.ι R v) = 0 := by
   simpa using hB.exteriorContraction_ι_mul v 1
 
-/-- On two vectors the contraction is the form itself: `κ (v ∧ w) = B (v, w)`. -/
-theorem exteriorContraction_ι_mul_ι (v w : M) :
-    hB.exteriorContraction (ExteriorAlgebra.ι R v * ExteriorAlgebra.ι R w) =
-      algebraMap R (ExteriorAlgebra R M) (B v w) := by
-  simp
-
 /-- The contraction by an alternating form commutes with the contraction by a linear functional. -/
 theorem exteriorContraction_contractLeft (d : Module.Dual R M) (x : ExteriorAlgebra R M) :
     hB.exteriorContraction (contractLeft (Q := (0 : QuadraticForm R M)) d x) =

@@ -13,7 +13,9 @@ import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.NumberOperator
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # The Lefschetz operator and primitive elements of a symplectic module
@@ -127,9 +129,7 @@ theorem primitiveExteriorPower_eq_top {n : ℕ} (hn : n < 2) : hB.primitiveExter
 /-- In degree `n + 2` the primitive subspace is the kernel of the contraction to degree `n`. -/
 theorem primitiveExteriorPower_add_two (n : ℕ) :
     hB.primitiveExteriorPower (n + 2) = LinearMap.ker (hB.exteriorPowerContraction n) := by
-  ext x
-  rw [mem_primitiveExteriorPower, LinearMap.mem_ker, ← coe_exteriorPowerContraction_apply,
-    ZeroMemClass.coe_eq_zero]
+  rw [primitiveExteriorPower, exteriorPowerContraction, LinearMap.ker_comp, LinearMap.ker_restrict]
 
 /-- A wedge of pairwise orthogonal vectors is primitive. -/
 theorem ιMulti_mem_primitiveExteriorPower {n : ℕ} {v : Fin n → M}
@@ -166,8 +166,8 @@ theorem coe_symplecticBivector (b : Basis (ι ⊕ ι) R M) :
 @[simp]
 theorem map_symplecticBivector (b : Basis (ι ⊕ ι) R M) (e : M ≃ₗ[R] N) :
     exteriorPower.map 2 e.toLinearMap b.symplecticBivector = (b.map e).symplecticBivector := by
-  simp only [symplecticBivector, map_sum, exteriorPower.map_apply_ιMulti]
-  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (by ext j; fin_cases j <;> simp)
+  simp only [symplecticBivector, map_sum, exteriorPower.map_apply_ιMulti_two, Basis.map_apply,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The **Lefschetz operator** `L = Ω ∧ ·` of a basis indexed by `ι ⊕ ι`: exterior multiplication by
 the bivector `Ω = ∑ i, fᵢ ∧ eᵢ`, from the `n`-th exterior power to the `(n + 2)`-nd. -/
@@ -211,11 +211,8 @@ theorem symplecticBivector_eq (c : Basis (ι ⊕ ι) R M)
   rw [← sub_eq_zero, ← ZeroMemClass.coe_eq_zero]
   refine b.eq_zero_of_contractLeft_coord_eq_zero
     (b.symplecticBivector - c.symplecticBivector).property fun i ↦ ?_
-  obtain ⟨v, hv⟩ : ∃ v, B v = b.coord i := by
-    rcases i with i | i
-    · exact ⟨b (.inr i), LinearMap.BilinForm.apply_inr_eq_coord_of_toMatrix_eq_J hb i⟩
-    · refine ⟨-b (.inl i), ?_⟩
-      rw [map_neg, LinearMap.BilinForm.apply_inl_eq_neg_coord_of_toMatrix_eq_J hb, neg_neg]
+  have := LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J hb
+  obtain ⟨v, hv⟩ := (LinearMap.IsPerfPair.bijective_left B).surjective (b.coord i)
   rw [← hv, Submodule.coe_sub, map_sub, b.contractLeft_symplecticBivector hb,
     c.contractLeft_symplecticBivector hc, sub_self]
 
@@ -363,14 +360,9 @@ characteristic zero. -/
 theorem isCompl_range_symplecticLefschetz_primitiveExteriorPower (hB : B.IsAlt)
     (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι K) {n : ℕ} (hn : n < Fintype.card ι) :
     IsCompl (LinearMap.range (b.symplecticLefschetz n)) (hB.primitiveExteriorPower (n + 2)) := by
-  have h := hB.exteriorPowerContraction_comp_symplecticLefschetz_bijective hb hn
   rw [primitiveExteriorPower_add_two]
-  refine ⟨Submodule.disjoint_def.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
-  · rintro _ ⟨x, rfl⟩ hx
-    rw [h.injective (hx.trans (map_zero _).symm), map_zero]
-  · obtain ⟨y, hy⟩ := h.surjective (hB.exteriorPowerContraction n x)
-    refine Submodule.mem_sup.2 ⟨_, ⟨y, rfl⟩, x - b.symplecticLefschetz n y, ?_, by abel⟩
-    rw [LinearMap.mem_ker, map_sub, ← hy, LinearMap.comp_apply, sub_self]
+  exact (LinearMap.bijective_comp_iff.1
+    (hB.exteriorPowerContraction_comp_symplecticLefschetz_bijective hb hn)).2.1
 
 /-- **The dimension of the primitive subspace**: `dim Pⁿ⁺² + C(2r, n) = C(2r, n + 2)` for `n < r`,
 for a symplectic vector space of dimension `2 * r` over a field of characteristic zero. -/
