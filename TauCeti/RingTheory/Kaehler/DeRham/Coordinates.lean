@@ -27,6 +27,9 @@ be infinite.
 * `TauCeti.KaehlerDeRham.extDeriv_basis`: the forms `db_s` are closed.
 * `TauCeti.KaehlerDeRham.repr_extDeriv`: the coefficient of `dω` at `db_s` is
   `∑_{i ∈ s} ± ∂_i ω_{s \ {i}}`.
+* `TauCeti.KaehlerDeRham.repr_extDeriv_algebraMap_singleton`,
+  `TauCeti.KaehlerDeRham.repr_extDeriv_algebraMap_of_card_ne_one`: the coordinates of `df` for
+  a `0`-form `f` are `∂_i f` at `{i}` and `0` elsewhere.
 * `TauCeti.KaehlerDeRham.exists_inverseCartier_eq_mk_and_repr_eq`: the image of `ω` under the
   inverse Cartier operator is the class of `∑_s (∏_{i ∈ s} b_i) ^ (p - 1) ω_s ^ p db_s`.
 
@@ -69,6 +72,36 @@ theorem repr_extDeriv (hB : ∀ i, D R S (b i) = B i) (ω : ExteriorAlgebra S Ω
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Module.Basis.repr_self, Finsupp.single_apply, Finsupp.single_apply]
     split_ifs <;> simp
+
+/-- For a `0`-form `f`, the coordinate of `df` at the singleton `{i}` is `∂_i f`. -/
+theorem repr_extDeriv_algebraMap_singleton (hB : ∀ i, D R S (b i) = B i) (f : S) (i : ι) :
+    B.ExteriorAlgebra.repr (extDeriv R S (algebraMap S _ f)) {i} = B.dualDerivation i f := by
+  classical
+  have h1 : B.ExteriorAlgebra ∅ = 1 := by simp [_root_.ExteriorAlgebra.basis_apply]
+  have h0 : B.ExteriorAlgebra.repr (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) f) ∅ = f := by
+    rw [Algebra.algebraMap_eq_smul_one, ← h1]
+    simp
+  rw [repr_extDeriv hB, Finset.sum_singleton, Finset.erase_singleton, h0]
+  simp [Finset.filter_singleton]
+
+/-- For a `0`-form `f`, the coordinate of `df` at any finite set `s` with `s.card ≠ 1` vanishes. -/
+theorem repr_extDeriv_algebraMap_of_card_ne_one (hB : ∀ i, D R S (b i) = B i) (f : S)
+    {s : Finset ι} (hs : s.card ≠ 1) :
+    B.ExteriorAlgebra.repr (extDeriv R S (algebraMap S _ f)) s = 0 := by
+  classical
+  have h1 : B.ExteriorAlgebra ∅ = 1 := by simp [_root_.ExteriorAlgebra.basis_apply]
+  rw [repr_extDeriv hB]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have hne : s.erase i ≠ ∅ := by
+    intro h
+    have hc : (s.erase i).card = 0 := by rw [h, Finset.card_empty]
+    rw [Finset.card_erase_of_mem hi] at hc
+    have hpos : 0 < s.card := Finset.card_pos.mpr ⟨i, hi⟩
+    omega
+  have h0 : B.ExteriorAlgebra.repr (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) f) (s.erase i) = 0 := by
+    rw [Algebra.algebraMap_eq_smul_one, ← h1]
+    simp [hne.symm]
+  rw [h0, map_zero, smul_zero]
 
 /-- **The inverse Cartier operator in coordinates.** In a basis `db_i` of exact differentials, the
 image of `ω = ∑_s ω_s db_s` under the inverse Cartier operator is the class of the closed form
