@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Lift
+import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
@@ -49,6 +50,9 @@ it is continuous and left invariant under `Γ_S`.
   `φ_y` whose kernel is integrable on `G(t) × Y`, `I(∫ φ_y dρ(y))(g) = ∫ I(φ_y)(g) dρ(y)`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_linearMap_eq_thetaIntegral`: a linear map of the
   datum agrees with the theta integral on target-bounded data.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_thetaIntegral_of_integrable`:
+  at a source point where the kernel is integrable for every datum, the theta integral agrees
+  with a continuous linear form of the datum.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_thetaIntegral`: if the
   constant function `1` decays rapidly on `G(t)`, the values of the theta integral are continuous
   linear forms of the datum.
@@ -209,6 +213,20 @@ theorem thetaIntegral_add {φ φ' : X} {g : adelicUnitaryGroup E s}
   simp only [thetaIntegral_eq_swap_lift]
   exact Θ.swap.lift_add_datum ν (by simpa [swap_omega_apply, swap_theta] using hφ)
     (by simpa [swap_omega_apply, swap_theta] using hφ')
+
+/-- At a source point where the theta kernel is integrable for every datum, the theta integral
+agrees with a continuous linear form on the complete space of data. -/
+theorem exists_continuousLinearMap_thetaIntegral_of_integrable [CompleteSpace X]
+    {g : adelicUnitaryGroup E s}
+    (h_int : ∀ φ, Integrable (fun h ↦ Θ.θ (Θ.ω (g, h) φ)) ν) :
+    ∃ L : X →L[ℂ] ℂ, ∀ φ, Θ.thetaIntegral ν φ g = L φ := by
+  obtain ⟨L, hL⟩ := ContinuousLinearMap.exists_apply_eq_integral
+    (F := fun h ↦ Θ.θ.comp (Θ.ω.toContRepresentation (g, h))) fun φ ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply]
+        using h_int φ
+  refine ⟨L, fun φ ↦ ?_⟩
+  simpa only [thetaIntegral_def, ContinuousLinearMap.comp_apply,
+    ContinuousRep.toContRepresentation_apply] using (hL φ).symm
 
 /-- **Translation law.** Over `Γ_T \ G(t)`, for the cutoff measure of a right invariant measure
 `μ`, acting on the datum by `(k, k')` translates the theta integral on the right by `k`:
