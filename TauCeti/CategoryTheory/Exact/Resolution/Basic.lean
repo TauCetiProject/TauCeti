@@ -12,6 +12,8 @@ public import TauCeti.CategoryTheory.Exact.Split
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.ObjectProperty.Small
+import Mathlib.CategoryTheory.ObjectProperty.ColimitsClosure
 
 /-!
 # Finite resolutions in an exact category
@@ -81,7 +83,10 @@ property, before any projectivity hypothesis is available.
   subobject of a conflation with resolving middle term to its quotient.
 * `TauCeti.ExactStructure.admitsFiniteResolution_le_inverseImage`: a conflation-exact functor
   carrying `P` into `P'` carries objects of finite `P`-dimension to objects of finite
-  `P'`-dimension.
+  `P'`-dimension; `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE_le_inverseImage` is the
+  version for dimension at most `n`.
+* `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE_succ_iff`: the recursive description of
+  the objects of `P`-dimension at most `n + 1`.
 * `TauCeti.ExactStructure.iSup_admitsFiniteResolutionOfLengthLE`: the objects admitting a finite
   `P`-resolution are the union of the increasing sequence of those admitting one of length at most
   `n`.
@@ -128,7 +133,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ZeroObject
 
-universe v v' u u'
+universe w v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
 
@@ -538,16 +543,19 @@ end FiniteResolution
 
 /-- The first step of a finite `P`-resolution of length at most `n + 1`: a conflation
 `K ↪ Q ↠ X` with `P Q`, whose subobject `K` still admits a finite `P`-resolution of length at
-most `n`. A resolution of length zero contributes the trivial conflation `0 ↪ X ↠ X`. -/
+most `n`. A resolution of length zero contributes the trivial conflation `Z ↪ X ↠ X`, where `Z` is a
+zero object satisfying `P`. -/
 theorem exists_conflation_of_exists_finiteResolution_length_le_succ {P : ObjectProperty C}
-    [P.IsClosedUnderIsomorphisms] [P.ContainsZero] {X : C} {n : ℕ}
+    [P.ContainsZero] {X : C} {n : ℕ}
     (h : ∃ r : E.FiniteResolution P X, r.length ≤ n + 1) :
     ∃ (K Q : C) (m : K ⟶ Q) (a : Q ⟶ X) (hm : m ≫ a = 0), P Q ∧
       E.Conflation (ShortComplex.mk m a hm) ∧ ∃ s : E.FiniteResolution P K, s.length ≤ n := by
   obtain ⟨r, hr⟩ := h
   cases r with
   | base hX =>
-      exact ⟨0, X, 0, 𝟙 X, by simp, hX, E.conflation_zero_id X, .base P.prop_zero, by simp⟩
+      obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+      exact ⟨Z, X, 0, 𝟙 X, by simp, hX,
+        E.conflation_of_splitting (.ofIsZeroOfIsIso _ hZ inferInstance), .base hPZ, by simp⟩
   | step hQ i p zero hp r =>
       exact ⟨_, _, i, p, zero, hQ, hp, r, by simpa using hr⟩
 
@@ -562,7 +570,7 @@ def admitsFiniteResolution : ObjectProperty C := fun X => Nonempty (FiniteResolu
 
 section ResolutionCover
 
-variable {E P} [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
+variable {E P} [P.ContainsZero]
 
 /-- An object admitting a finite `P`-resolution is the quotient of a conflation `K ↪ Q ↠ X`
 whose middle term satisfies `P` and whose kernel again admits a finite `P`-resolution. -/
@@ -579,9 +587,9 @@ end ResolutionCover
 
 section KernelResolution
 
-variable {E P} [P.IsClosedUnderIsomorphisms]
+variable {E P}
 
-/-- For a replete property closed under kernels of deflations between its objects, the kernel of a
+/-- For a property closed under kernels of deflations between its objects, the kernel of a
 deflation from an object of `P`-dimension at most `n` onto an object of `P` has `P`-dimension at
 most `n`. -/
 theorem exists_finiteResolution_X₁_length_le_of_prop_X₃ {n : ℕ}
@@ -655,6 +663,17 @@ instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] :
   have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   inferInstance
 
+/-- In a locally small category, the objects with a finite resolution by objects of an essentially
+small class form an essentially small class: they are obtained from it by iterated cokernels. -/
+instance [LocallySmall.{w} C] [ObjectProperty.EssentiallySmall.{w} P] :
+    ObjectProperty.EssentiallySmall.{w} (E.admitsFiniteResolution P) :=
+  have hP := P.le_colimitsClosure fun _ : Unit ↦ WalkingParallelPair
+  .of_le (Q := P.colimitClosure WalkingParallelPair) fun _ ↦
+    E.admitsFiniteResolution_induction P hP fun hQ _ _ _ hp hK ↦
+      ObjectProperty.prop_of_isColimit _ (E.isKernelCokernelPair _ hp).gIsCokernel fun
+        | .zero => hK
+        | .one => hP _ hQ
+
 /-- A conflation-exact functor carrying `P` into `P'` carries objects of finite `P`-dimension to
 objects of finite `P'`-dimension, by `TauCeti.ExactStructure.FiniteResolution.map`. -/
 theorem admitsFiniteResolution_le_inverseImage {D : Type u'} [Category.{v'} D] [Preadditive D]
@@ -688,6 +707,15 @@ theorem admitsFiniteResolutionOfLengthLE_zero : E.admitsFiniteResolutionOfLength
   ext X
   exact ⟨fun ⟨r, hr⟩ ↦ by simpa using r.prop_syzygy hr, fun h ↦ ⟨.base h, by simp⟩⟩
 
+/-- An object has `P`-dimension at most `n + 1` if and only if it is the quotient of an object
+satisfying `P` by a subobject of `P`-dimension at most `n`. -/
+theorem admitsFiniteResolutionOfLengthLE_succ_iff [P.ContainsZero] {n : ℕ} {X : C} :
+    E.admitsFiniteResolutionOfLengthLE P (n + 1) X ↔
+      ∃ (K Q : C) (i : K ⟶ Q) (p : Q ⟶ X) (w : i ≫ p = 0), P Q ∧
+        E.Conflation (ShortComplex.mk i p w) ∧ E.admitsFiniteResolutionOfLengthLE P n K :=
+  ⟨E.exists_conflation_of_exists_finiteResolution_length_le_succ,
+    fun ⟨_, _, i, p, w, hQ, hc, r, hr⟩ ↦ ⟨.step hQ i p w hc r, by simpa using hr⟩⟩
+
 /-- The objects satisfying `P` have `P`-dimension at most `n`. -/
 theorem le_admitsFiniteResolutionOfLengthLE (n : ℕ) :
     P ≤ E.admitsFiniteResolutionOfLengthLE P n :=
@@ -710,9 +738,23 @@ theorem iSup_admitsFiniteResolutionOfLengthLE :
   le_antisymm (iSup_le (E.admitsFiniteResolutionOfLengthLE_le P)) fun _ h ↦ by
     simpa using E.exists_admitsFiniteResolutionOfLengthLE P h
 
+/-- A conflation-exact functor carrying `P` into `P'` carries objects of `P`-dimension at most `n`
+to objects of `P'`-dimension at most `n`. -/
+theorem admitsFiniteResolutionOfLengthLE_le_inverseImage {D : Type u'} [Category.{v'} D]
+    [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D] {E' : ExactStructure D}
+    {P' : ObjectProperty D} {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F)
+    (hPP' : P ≤ P'.inverseImage F) (n : ℕ) :
+    E.admitsFiniteResolutionOfLengthLE P n ≤
+      (E'.admitsFiniteResolutionOfLengthLE P' n).inverseImage F :=
+  fun _ ⟨r, hr⟩ ↦ ⟨r.map hF hPP', by simpa using hr⟩
+
 instance [P.IsClosedUnderIsomorphisms] (n : ℕ) :
     (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨r, hr⟩ ↦ ⟨r.ofIso e, by simpa using hr⟩
+
+instance [LocallySmall.{w} C] [ObjectProperty.EssentiallySmall.{w} P] (n : ℕ) :
+    ObjectProperty.EssentiallySmall.{w} (E.admitsFiniteResolutionOfLengthLE P n) :=
+  .of_le (E.admitsFiniteResolutionOfLengthLE_le P n)
 
 instance [P.ContainsZero] (n : ℕ) : (E.admitsFiniteResolutionOfLengthLE P n).ContainsZero :=
   have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero

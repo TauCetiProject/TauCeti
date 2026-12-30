@@ -62,6 +62,9 @@ exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
   the full subcategory on an extension-closed property.
 * `TauCeti.ExactStructure.isResolving_isProjective`: finite projective resolutions make the
   relatively projective objects a resolving subcategory.
+* `TauCeti.ExactStructure.IsPreresolving.of_exists_isDeflation`: an extension-closed property
+  closed under kernels of deflations is preresolving if every object receives a deflation from one
+  of its objects.
 * `TauCeti.ExactStructure.IsPreresolving.isResolving`: a preresolving property is resolving if every
   object has a finite resolution.
 * `TauCeti.ExactStructure.isPreresolving_of_le_isProjective`: a retract-closed additive class of
@@ -134,16 +137,30 @@ class IsPreresolving : Prop extends P.ContainsZero, P.IsClosedUnderBinaryProduct
   exists_isDeflation_comp {X Q : C} {p : X ⟶ Q} (hp : E.IsDeflation p) (hQ : P Q) :
     ∃ (Q' : C) (f : Q' ⟶ X), P Q' ∧ E.IsDeflation (f ≫ p)
 
+variable {E P} in
+/-- An extension-closed property which is closed under kernels of deflations between its objects is
+preresolving if every object of the ambient category receives a deflation from one of its objects.
+That the property contains a zero object and is closed under binary products follows. -/
+theorem IsPreresolving.of_exists_isDeflation (hP : E.IsExtensionClosed P)
+    (hker : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₂ → P S.X₃ → P S.X₁)
+    (hcover : ∀ X, ∃ (Q : C) (f : Q ⟶ X), P Q ∧ E.IsDeflation f) : E.IsPreresolving P :=
+  -- `P` contains the kernel of the identity of any of its objects.
+  have ⟨_, _, hQ, _⟩ := hcover 0
+  have : P.ContainsZero := ⟨0, isZero_zero C, hker (E.conflation_zero_id _) hQ hQ⟩
+  have := hP.isClosedUnderIsomorphisms
+  { toIsClosedUnderLimitsOfShape := hP.isClosedUnderBinaryProducts
+    isExtensionClosed := hP
+    prop_X₁ := hker
+    exists_isDeflation_comp {X _ p} hp _ :=
+      have ⟨Q', f, hQ', hf⟩ := hcover X
+      ⟨Q', f, hQ', E.isDeflation_comp f p hf hp⟩ }
+
 /-- A resolving property is preresolving. -/
-instance IsResolving.isPreresolving [E.IsResolving P] : E.IsPreresolving P where
-  isExtensionClosed := IsResolving.isExtensionClosed
-  prop_X₁ := IsResolving.prop_X₁
-  exists_isDeflation_comp {X Q p} hp _ := by
-    -- Every object `X` is the target of a deflation from an object of `P`.
-    have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-    obtain ⟨_, Q', _, f, _, hQ', hf, -⟩ := E.exists_conflation_prop_X₂_admitsFiniteResolution_X₁
+instance IsResolving.isPreresolving [E.IsResolving P] : E.IsPreresolving P :=
+  .of_exists_isDeflation IsResolving.isExtensionClosed IsResolving.prop_X₁ fun X ↦
+    have ⟨_, Q, _, f, _, hQ, hf, _⟩ := E.exists_conflation_prop_X₂_admitsFiniteResolution_X₁
       (P := P) X (IsResolving.finiteResolution X)
-    exact ⟨Q', f, hQ', E.isDeflation_comp f p (E.isDeflation_g hf) hp⟩
+    ⟨Q, f, hQ, E.isDeflation_g hf⟩
 
 variable {E P} in
 /-- A preresolving property is resolving if every object has a finite resolution by its objects. -/
@@ -273,7 +290,6 @@ theorem IsPreresolving.exists_finiteResolution_X₁_length_le {n : ℕ} {S : Sho
     (hS : E.Conflation S) (h₂ : ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n)
     (h₃ : ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n + 1) :
     ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   -- If `X₂` satisfies `P`, pull back along the first step `Q₀ ↠ X₃` of a short resolution: the
   -- pullback is an extension of `X₂`, and `X₁` is the kernel of its deflation onto `Q₀`.
   have kernel {m : ℕ} {T : ShortComplex C} (hT : E.Conflation T) (hT₂ : P T.X₂)
@@ -324,10 +340,10 @@ theorem exists_finiteResolution_inverseImage_inverse_length_le [P.IsClosedUnderI
     (h : ExactEquiv E E') {n : ℕ} {Y : D}
     (hY : ∃ r : E.FiniteResolution P (h.equiv.inverse.obj Y), r.length ≤ n) :
     ∃ r : E'.FiniteResolution (P.inverseImage h.equiv.inverse) Y, r.length ≤ n := by
-  obtain ⟨r, hr⟩ := hY
-  exact ⟨.ofIso (h.equiv.counitIso.app Y) (r.map (P' := P.inverseImage h.equiv.inverse)
-    h.isConflationExact fun X hX ↦ P.prop_of_iso (h.equiv.unitIso.app X) hX),
-    (ExactStructure.FiniteResolution.length_ofIso _ _).trans_le ((r.length_map _ _).trans_le hr)⟩
+  rw [← ExactStructure.admitsFiniteResolutionOfLengthLE_iff] at hY ⊢
+  exact ObjectProperty.prop_of_iso _ (h.equiv.counitIso.app Y) <|
+    E.admitsFiniteResolutionOfLengthLE_le_inverseImage P (P' := P.inverseImage h.equiv.inverse)
+      h.isConflationExact (fun X hX ↦ P.prop_of_iso (h.equiv.unitIso.app X) hX) n _ hY
 
 /-- **Resolving properties are transported along exact equivalences.** If `P` is resolving for `E`
 and `h` is an exact equivalence from `E` to `E'`, the objects whose images under the inverse of `h`

@@ -622,6 +622,8 @@ theorem admitsFiniteResolution_le_finiteModules :
   have : Module.Finite R Q := (finiteProjectiveModules_iff.mp hQ).1
   exact (ModuleCat.isFG_iff X).mpr (Module.Finite.of_surjective p.hom hconf.moduleCat_surjective_g)
 
+-- This is a case of the general instance for `admitsFiniteResolution`, but instance search does not
+-- find it: it tries smallness of the ambient category first and is stuck on a universe constraint.
 instance : ObjectProperty.EssentiallySmall.{u}
     ((ExactStructure.abelian (ModuleCat.{u} R)).admitsFiniteResolution
       (finiteProjectiveModules R)) :=

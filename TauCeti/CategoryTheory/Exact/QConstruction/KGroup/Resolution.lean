@@ -162,8 +162,7 @@ namespace SmallKGroup
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   [LocallySmall.{w} C] (E : ExactStructure C) (P : ObjectProperty C) [E.IsPreresolving P]
-  [ObjectProperty.EssentiallySmall.{w} P]
-  [ObjectProperty.EssentiallySmall.{w} (E.admitsFiniteResolution P)] (n : ℕ)
+  [ObjectProperty.EssentiallySmall.{w} P] (n : ℕ)
 
 /-- **The Resolution theorem for a preresolving subcategory** (Quillen). If `P` is preresolving,
 then the inclusion of the full exact subcategory on `P` in the one on the objects with finite

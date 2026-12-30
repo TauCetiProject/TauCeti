@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Limits.Cones
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
-import Mathlib.Order.Shrink
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.FilteredColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.FilteredColimit
 
@@ -71,7 +70,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 `ι` keep the underlying object and the underlying morphism. -/
 
 /-- The inclusion of an extension-closed subcategory in itself induces the identity of its
-Q-construction. -/
+Q-construction. This is not a simp lemma, because simp proves it by `map_id`. -/
 theorem map_ιOfLE_refl : map (E.isConflationExact_ιOfLE hP hP le_rfl) = 𝟭 _ :=
   map_id _
 
@@ -120,9 +119,12 @@ noncomputable def directedCocone : Cocone (directedDiagram hP hmono) where
 /-- **The Q-construction of a directed union.** If every object satisfies some `P i`, then the
 Q-construction of `E` is the colimit of the Q-constructions of the full exact subcategories on the
 properties `P i`. -/
-theorem nonempty_isColimit_directedCocone [UnivLE.{w, max u v}] [IsDirectedOrder ι]
+theorem nonempty_isColimit_directedCocone [IsDirectedOrder ι]
     (hcover : ∀ X, ∃ i, P i X) : Nonempty (IsColimit (directedCocone hP hmono)) := by
   have : Nonempty ι := ⟨(hcover 0).choose⟩
+  -- By definition, the leg of the cocone at `j` is the functor `Q(P j) ⥤ Q(E)` induced by the
+  -- inclusion, and `Functor.mapArrow` applies it to the source, the target and the morphism of an
+  -- arrow. Both parts of the proof use this.
   refine Cat.nonempty_isColimit_of_arrow (fun f ↦ ?_) fun j f g h ↦ ⟨j, 𝟙 j, ?_⟩
   · -- The span `X ↞ M ↣ Y` of `f` belongs to conflations `K ↣ M ↠ X` and `M ↣ Y ↠ Z`.
     obtain ⟨(X : E.QConstruction), (Y : E.QConstruction), f⟩ := f
@@ -167,23 +169,37 @@ theorem nonempty_isColimit_directedCocone [UnivLE.{w, max u v}] [IsDirectedOrder
 increasing family of extension-closed properties of the objects of `E`, such that every object
 satisfies some `P i`. If the inclusions of the exact subcategory on `P i` in the later ones induce
 weak equivalences of nerves of Q-constructions, then so does its inclusion in `E`. -/
-theorem weakEquivalence_nerveMap_map_ι_of_monotone [UnivLE.{w, max u v}] [IsDirectedOrder ι]
+theorem weakEquivalence_nerveMap_map_ι_of_monotone [IsDirectedOrder ι]
     (hcover : ∀ X, ∃ i, P i X) (i : ι)
     (h : ∀ ⦃j⦄ (hij : i ≤ j), WeakEquivalence
       (nerveMap (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono hij))))) :
     WeakEquivalence (nerveMap (map (E.isConflationExact_ι (hP i)))) := by
   -- Classifying spaces commute with filtered colimits indexed by the universe of `E`, so replace
-  -- the index set by a copy in that universe.
-  let e := (orderIsoShrink.{max u v} ι).symm
-  have : IsDirectedOrder (Shrink.{max u v} ι) := ⟨fun a b ↦
-    have ⟨c, hac, hbc⟩ := exists_ge_ge (e a) (e b)
-    ⟨e.symm c, e.le_symm_apply.2 hac, e.le_symm_apply.2 hbc⟩⟩
-  obtain ⟨i, rfl⟩ := e.surjective i
-  have := UnivLE.self.{max u v}
-  have ⟨hc⟩ := nonempty_isColimit_directedCocone (fun k ↦ hP (e k)) (hmono.comp e.monotone)
-    fun X ↦ e.surjective.exists.1 (hcover X)
-  exact (weakEquivalence_iff _).2 <|
-    CategoryTheory.isWeakHomotopyEquivalence_classifyingSpaceMap_ι_app hc fun _ f ↦
-      (weakEquivalence_iff _).1 (h (e.monotone f.le))
+  -- the index set by the set of the properties `P j` with `i ≤ j`, which lies in that universe.
+  let T := Set.range fun j : Set.Ici i ↦ P j
+  have : IsDirectedOrder T := ⟨by
+    rintro ⟨_, j, rfl⟩ ⟨_, k, rfl⟩
+    obtain ⟨l, hjl, hkl⟩ := exists_ge_ge j.val k.val
+    exact ⟨⟨_, ⟨l, j.property.trans hjl⟩, rfl⟩, hmono hjl, hmono hkl⟩⟩
+  have hT : ∀ q : T, E.IsExtensionClosed q.val := by
+    rintro ⟨_, j, rfl⟩
+    exact hP j
+  have : ∀ q : T, q.val.ContainsZero := by
+    rintro ⟨_, j, rfl⟩
+    infer_instance
+  have : ∀ q : T, q.val.IsClosedUnderBinaryProducts := by
+    rintro ⟨_, j, rfl⟩
+    infer_instance
+  have ⟨hc⟩ := nonempty_isColimit_directedCocone hT (Subtype.val_monotone _) fun X ↦
+    have ⟨j, hj⟩ := hcover X
+    have ⟨k, hik, hjk⟩ := exists_ge_ge i j
+    ⟨⟨_, ⟨k, hik⟩, rfl⟩, hmono hjk X hj⟩
+  -- The leg at `P i` and the transitions out of it are, by definition, the functors induced by the
+  -- inclusions of the subcategory on `P i`.
+  refine (weakEquivalence_iff _).2 <|
+    CategoryTheory.isWeakHomotopyEquivalence_classifyingSpaceMap_ι_app hc
+      (j := ⟨P i, ⟨i, Set.self_mem_Ici⟩, rfl⟩) ?_
+  rintro ⟨_, j, rfl⟩ _
+  exact (weakEquivalence_iff _).1 (h j.property)
 
 end TauCeti.ExactStructure.QConstruction

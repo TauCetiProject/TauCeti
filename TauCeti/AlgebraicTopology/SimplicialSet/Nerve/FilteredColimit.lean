@@ -74,11 +74,11 @@ instance preservesFilteredColimitsOfSize [UnivLE.{w, u}] :
 end CategoryTheory.nerveFunctor
 
 /-- **Filtered colimits of categories are detected on arrows.** Let `c` be a cocone over a filtered
-(or empty) diagram `D` of small categories. If every arrow of `c.pt` is the image of an arrow of a
-stage, and two arrows of a stage with the same image in `c.pt` have the same image in a later stage,
-then `c` is a colimit cocone. -/
+(or empty) diagram `D` of small categories, of any size. If every arrow of `c.pt` is the image of an
+arrow of a stage, and two arrows of a stage with the same image in `c.pt` have the same image in a
+later stage, then `c` is a colimit cocone. -/
 theorem CategoryTheory.Cat.nonempty_isColimit_of_arrow {J : Type w} [Category.{w'} J]
-    [UnivLE.{w, u}] [IsFilteredOrEmpty J] {D : J ⥤ Cat.{u, u}} {c : Cocone D}
+    [IsFilteredOrEmpty J] {D : J ⥤ Cat.{u, u}} {c : Cocone D}
     (hsurj : ∀ f : Arrow c.pt, ∃ (j : J) (g : Arrow (D.obj j)),
       (c.ι.app j).toFunctor.mapArrow.obj g = f)
     (hinj : ∀ (j : J) (f g : Arrow (D.obj j)),

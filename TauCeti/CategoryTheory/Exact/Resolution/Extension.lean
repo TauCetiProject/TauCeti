@@ -11,10 +11,10 @@ public import TauCeti.CategoryTheory.Exact.Resolution.Basic
 /-!
 # Finite resolutions along extensions
 
-Let `E` be an exact category and `P` an extension-closed property of its objects containing a zero
-object. Suppose that every deflation `X ↠ Q` onto an object of `P` is refined by a conflation
-`K ↪ Q' ↠ Q` with `K` and `Q'` in `P`, that is, `Q' ↠ Q` factors through `X`. This file proves two
-of Quillen's three inequalities for the `P`-dimension along a conflation `X' ↪ X ↠ X''`:
+Let `E` be an exact category and `P` an extension-closed property of its objects. Suppose that
+every deflation `X ↠ Q` onto an object of `P` is refined by a conflation `K ↪ Q' ↠ Q` with `K` and
+`Q'` in `P`, that is, `Q' ↠ Q` factors through `X`. This file proves two of Quillen's three
+inequalities for the `P`-dimension along a conflation `X' ↪ X ↠ X''`:
 
 * `dim X ≤ max (dim X') (dim X'')`,
 * `dim X'' ≤ max (dim X) (dim X' + 1)`.
@@ -49,25 +49,28 @@ open CategoryTheory CategoryTheory.Limits
 universe v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
-  [HasBinaryBiproducts C] {E : ExactStructure C} {P : ObjectProperty C} [P.ContainsZero]
+  [HasBinaryBiproducts C] {E : ExactStructure C} {P : ObjectProperty C}
 
-/-- If the middle term of a conflation has `P`-dimension at most `n + 1`, and extensions of the
-kernel by objects of `P`-dimension at most `n` have `P`-dimension at most `n`, then the quotient has
-`P`-dimension at most `n + 1`. -/
-private theorem exists_finiteResolution_X₃_of_extension [P.IsClosedUnderIsomorphisms] {n : ℕ}
+/-- If the kernel of a conflation has `P`-dimension at most `n`, extensions of it by objects of
+`P`-dimension at most `n` have `P`-dimension at most `n`, and the middle term has `P`-dimension at
+most `n + 1`, then the quotient has `P`-dimension at most `n + 1`. -/
+private theorem exists_finiteResolution_X₃_of_extension {n : ℕ}
     {S : ShortComplex C} (hS : E.Conflation S)
     (ext : ∀ {T : ShortComplex C}, E.Conflation T → T.X₃ = S.X₁ →
       (∃ r : E.FiniteResolution P T.X₁, r.length ≤ n) →
       ∃ r : E.FiniteResolution P T.X₂, r.length ≤ n)
+    (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
     (h₂ : ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n + 1) :
     ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n + 1 := by
-  -- Cover `X₂` by an object `Q` of `P`, with kernel `K` of `P`-dimension at most `n`. The kernel
-  -- of `Q ↠ X₂ ↠ X₃` is an extension of `X₁` by `K`.
-  obtain ⟨K, Q, i, a, hia, hQ, hc, hK⟩ :=
-    E.exists_conflation_of_exists_finiteResolution_length_le_succ h₂
-  obtain ⟨L, c, α, β, hc', hβ, hL, hKL, -, -⟩ := E.exists_conflation_comp' hS hc
-  obtain ⟨t, ht⟩ := ext hKL rfl hK
-  exact ⟨.step hQ c (a ≫ S.g) hc' hL t, by simpa using ht⟩
+  obtain ⟨r, hr⟩ := h₂
+  cases r with
+  | base h => exact ⟨.step h S.f S.g S.zero hS h₁.choose, by simpa using h₁.choose_spec⟩
+  | step hQ i a hia hc r =>
+    -- `X₂` is covered by an object `Q` of `P`, with kernel `K` of `P`-dimension at most `n`. The
+    -- kernel of `Q ↠ X₂ ↠ X₃` is an extension of `X₁` by `K`.
+    obtain ⟨L, c, α, β, hc', hβ, hL, hKL, -, -⟩ := E.exists_conflation_comp' hS hc
+    obtain ⟨t, ht⟩ := ext hKL rfl ⟨r, by simpa using hr⟩
+    exact ⟨.step hQ c (a ≫ S.g) hc' hL t, by simpa using ht⟩
 
 variable (hP : E.IsExtensionClosed P)
   (href : ∀ {X Q : C} {p : X ⟶ Q}, E.IsDeflation p → P Q → ∃ (K Q' : C) (i : K ⟶ Q') (f : Q' ⟶ X)
@@ -80,8 +83,6 @@ most `n`. -/
 private theorem exists_finiteResolution_X₂_of_prop_X₃ (n : ℕ) {S : ShortComplex C}
     (hS : E.Conflation S) (h₃ : P S.X₃) (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n) :
     ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n := by
-  have := hP.isClosedUnderIsomorphisms
-  have := hP.isClosedUnderBinaryProducts
   induction n generalizing S with
   | zero =>
     obtain ⟨r, hr⟩ := h₁
@@ -89,14 +90,24 @@ private theorem exists_finiteResolution_X₂_of_prop_X₃ (n : ℕ) {S : ShortCo
     exact ⟨.base (hP.prop_X₂ hS hX₁ h₃), by simp⟩
   | succ n ih =>
     -- Choose `f : Q ⟶ X₂` with `Q` in `P` such that `Q ⟶ X₂ ↠ X₃` is a deflation with kernel `L` in
-    -- `P`. The pullback of `X₂ ↠ X₃` along it splits as `X₁ ⊞ Q`, and maps onto `X₂` with
-    -- kernel `L`.
-    obtain ⟨r, hr⟩ := h₁
+    -- `P`. The pullback `W` of `X₂ ↠ X₃` along it is a split extension of `Q` by `X₁`, and maps
+    -- onto `X₂` with kernel `L`.
     obtain ⟨L, Q, i, f, hi, hL, hQ, hc⟩ := href (E.isDeflation_g hS) h₃
     obtain ⟨W, a, b, j, j', hj, hj', sq, hW, hW'⟩ := E.exists_conflation_of_common_target hS hc
     let s := (E.isKernelCokernelPair _ hW).splittingOfSection (sq.lift f (𝟙 Q) (by simp)) (by simp)
-    exact exists_finiteResolution_X₃_of_extension hW' (fun hT h ↦ ih hT (by rwa [h]))
-      ⟨(r.biprod (.base hQ)).ofIso s.isoBinaryBiproduct.symm, by simpa using hr⟩
+    refine exists_finiteResolution_X₃_of_extension hW' (fun hT h ↦ ih hT (by rwa [h]))
+      ⟨.base hL, by simp⟩ ?_
+    obtain ⟨r, hr⟩ := h₁
+    cases r with
+    | base h => exact ⟨.base (hP.prop_X₂ (S := ShortComplex.mk j b hj) hW h hQ), by simp⟩
+    | step hQ₁ i₁ p₁ h hc₁ r =>
+      -- `W` is also an extension of `X₁` by `Q`, so the pullback of `W ↠ X₁` along the first step
+      -- `Q₁ ↠ X₁` of the resolution is in `P`. It maps onto `W` with the same kernel as `Q₁ ↠ X₁`.
+      have hs : E.Conflation (ShortComplex.mk s.s s.r s.s_r) := E.conflation_of_splitting
+        { r := b, s := j, f_r := s.s_g, s_g := s.f_r, id := (add_comm _ _).trans s.id }
+      obtain ⟨V, _, _, _, _, _, hk, -, hV, hV'⟩ := E.exists_conflation_of_common_target hs hc₁
+      have hPV : P V := hP.prop_X₂ (S := ShortComplex.mk _ _ _) hV hQ hQ₁
+      exact ⟨.step hPV _ _ hk hV' r, by simpa using hr⟩
 
 /-- **Extensions do not raise the `P`-dimension.** Let `P` be extension closed, and let every
 deflation onto an object of `P` be refined by a deflation from an object of `P` with kernel in `P`.
@@ -105,18 +116,21 @@ theorem exists_finiteResolution_X₂_length_le_of_refinement {n : ℕ} {S : Shor
     (hS : E.Conflation S) (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
     (h₃ : ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n) :
     ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n := by
-  have := hP.isClosedUnderIsomorphisms
   induction n generalizing S with
   | zero =>
     obtain ⟨r, hr⟩ := h₃
     exact exists_finiteResolution_X₂_of_prop_X₃ hP href 0 hS (by simpa using r.prop_syzygy hr) h₁
   | succ n ih =>
+    obtain ⟨r, hr⟩ := h₃
+    cases r with
+    | base h => exact exists_finiteResolution_X₂_of_prop_X₃ hP href (n + 1) hS h h₁
+    | step hQ i p hip hc r =>
     -- The pullback `W` of `X₂ ↠ X₃` along `Q ↠ X₃`, with `Q` in `P`, is an extension of `Q` by
     -- `X₁`, and maps onto `X₂` with the same kernel as `Q ↠ X₃`.
-    obtain ⟨K, Q, i, p, hip, hQ, hc, hK⟩ :=
-      E.exists_conflation_of_exists_finiteResolution_length_le_succ h₃
     obtain ⟨W, a, b, j, j', hj, hj', -, hW, hW'⟩ := E.exists_conflation_of_common_target hS hc
-    exact exists_finiteResolution_X₃_of_extension hW' (fun hT h h₁ ↦ ih hT h₁ (by rw [h]; exact hK))
+    have hr : r.length ≤ n := by simpa using hr
+    exact exists_finiteResolution_X₃_of_extension hW'
+      (fun hT h h₁ ↦ ih hT h₁ (by rw [h]; exact ⟨r, hr⟩)) ⟨r, hr⟩
       (exists_finiteResolution_X₂_of_prop_X₃ hP href (n + 1) (S := ShortComplex.mk j b hj) hW hQ h₁)
 
 /-- Let `P` be extension closed, and let every deflation onto an object of `P` be refined by a
@@ -127,10 +141,9 @@ theorem exists_finiteResolution_X₃_length_le_succ_of_refinement {n : ℕ} {S :
     (hS : E.Conflation S) (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
     (h₂ : ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n + 1) :
     ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n + 1 :=
-  have := hP.isClosedUnderIsomorphisms
   exists_finiteResolution_X₃_of_extension hS
     (fun hT h h₁' ↦ exists_finiteResolution_X₂_length_le_of_refinement hP href hT h₁'
-      (by rwa [h])) h₂
+      (by rwa [h])) h₁ h₂
 
 /-- **The objects of finite `P`-dimension are extension closed**, if `P` is extension closed and
 every deflation onto an object of `P` is refined by a deflation from an object of `P` with kernel in

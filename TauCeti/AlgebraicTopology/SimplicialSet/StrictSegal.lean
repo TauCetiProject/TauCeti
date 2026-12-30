@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Truncated
 import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
+import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 
 /-!
 # Strict Segal simplicial sets
@@ -73,7 +74,7 @@ an isomorphism, since simplices correspond to their spines.
   Segal, for diagrams of any size.
 * `SSet.Truncated.isIso_of_bijective_app_one`, `SSet.IsStrictSegal.isIso_of_bijective_app_one`: a
   morphism of strict Segal (truncated) simplicial sets that is bijective on edges is an isomorphism.
-* `SSet.IsStrictSegal.nonempty_isColimit_of_evaluation_one`: a cocone over a small filtered
+* `SSet.IsStrictSegal.nonempty_isColimit_of_evaluation_one`: a cocone over a filtered
   diagram of strict Segal simplicial sets with strict Segal point is a colimit cocone if it is one
   on edges.
 -/
@@ -501,24 +502,43 @@ theorem IsStrictSegal.of_isColimit : c.pt.IsStrictSegal :=
 
 end Colimit
 
+/-- Lifting the universe of a strict Segal simplicial set gives a strict Segal simplicial set. -/
+instance IsStrictSegal.uliftFunctor_obj (X : SSet.{u}) [X.IsStrictSegal] :
+    (SSet.uliftFunctor.{w}.obj X).IsStrictSegal :=
+  -- A simplex of the lifted simplicial set is, by definition, a lifted simplex of `X`.
+  (StrictSegal.ofCore (X := SSet.uliftFunctor.{w}.obj X) fun n ↦
+    let sx := (StrictSegal.ofIsStrictSegal X).core n
+    { concat e s h := ⟨sx.concat e.down s.down congr(($h).down)⟩
+      map_mkOfSucc_zero_concat _ _ h := ULift.ext (sx.map_mkOfSucc_zero_concat _ _ congr(($h).down))
+      δ₀_concat _ _ h := ULift.ext (sx.δ₀_concat _ _ congr(($h).down))
+      injective h h₀ := ULift.ext (sx.injective congr(($h).down) congr(($h₀).down)) }).isStrictSegal
+
 /-- **Filtered colimits of strict Segal simplicial sets are detected on edges.** A cocone over a
-small filtered (or empty) diagram of strict Segal simplicial sets whose point is strict Segal is a
-colimit cocone as soon as it is one on the sets of edges. -/
+filtered (or empty) diagram of strict Segal simplicial sets, of any size, whose point is strict
+Segal is a colimit cocone as soon as it is one on the sets of edges. -/
 theorem IsStrictSegal.nonempty_isColimit_of_evaluation_one {J : Type w} [Category.{w'} J]
-    [UnivLE.{w, u}] [IsFilteredOrEmpty J] {F : J ⥤ SSet.{u}} [∀ j, (F.obj j).IsStrictSegal]
+    [IsFilteredOrEmpty J] {F : J ⥤ SSet.{u}} [∀ j, (F.obj j).IsStrictSegal]
     {c : Cocone F} [c.pt.IsStrictSegal]
     (h : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone c)) :
     Nonempty (IsColimit c) := by
-  have := IsStrictSegal.of_isColimit (colimit.isColimit F)
-  have h' := isColimitOfPreserves ((evaluation _ _).obj (op ⦋1⦌)) (colimit.isColimit F)
-  have hφ : ((colimit.isColimit F).desc c).app (op ⦋1⦌) =
-      (h'.coconePointUniqueUpToIso h).hom := h'.hom_ext fun j ↦ by
+  -- After lifting the universe, the diagram has a colimit, which is compared with the cocone.
+  let U : SSet.{u} ⥤ SSet.{max u w} := SSet.uliftFunctor
+  have (j : J) : ((F ⋙ U).obj j).IsStrictSegal := uliftFunctor_obj (F.obj j)
+  have : (U.mapCocone c).pt.IsStrictSegal := uliftFunctor_obj c.pt
+  let hF := colimit.isColimit (F ⋙ U)
+  have := IsStrictSegal.of_isColimit hF
+  have h₁ := isColimitOfPreserves ((evaluation _ _).obj (op ⦋1⦌)) hF
+  -- The edges of the lifted cocone are, by definition, the lifts of the edges of `c`.
+  have h₂ : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone (U.mapCocone c)) :=
+    isColimitOfPreserves CategoryTheory.uliftFunctor.{w} h
+  have hφ : (hF.desc (U.mapCocone c)).app (op ⦋1⦌) =
+      (h₁.coconePointUniqueUpToIso h₂).hom := h₁.hom_ext fun j ↦ by
     rw [IsColimit.comp_coconePointUniqueUpToIso_hom]
-    exact NatTrans.congr_app ((colimit.isColimit F).fac c j) _
-  have : IsIso ((colimit.isColimit F).desc c) := by
+    exact NatTrans.congr_app (hF.fac (U.mapCocone c) j) _
+  have : IsIso (hF.desc (U.mapCocone c)) := by
     refine isIso_of_bijective_app_one _ ((isIso_iff_bijective _).1 ?_)
     rw [hφ]
     infer_instance
-  exact ⟨(colimit.isColimit F).ofPointIso⟩
+  exact ⟨isColimitOfReflects SSet.uliftFunctor.{w} hF.ofPointIso⟩
 
 end SSet

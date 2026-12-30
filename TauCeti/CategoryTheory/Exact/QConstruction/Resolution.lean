@@ -229,7 +229,6 @@ private theorem contractibleSpace_classifyingSpace_structuredArrow_ι {C : Type 
     {E : ExactStructure C} {P : ObjectProperty C} [E.IsResolving P]
     (h : ∀ X : C, ∃ r : E.FiniteResolution P X, r.length ≤ 1) (X : C) :
     ContractibleSpace (classifyingSpace (StructuredArrow (mk E X) (objProp E P).ι)) := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   obtain ⟨K, Q, m, a, w, hQ, hS, r, hr⟩ :=
     E.exists_conflation_of_exists_finiteResolution_length_le_succ (h X)
   have := contractibleSpace_classifyingSpace_cover hS (by simpa using r.prop_syzygy hr) hQ

@@ -84,12 +84,8 @@ theorem exists_finiteResolution_length_le_one (n : ℕ)
       (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P (n + 1))).FiniteResolution
         ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
           (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) X, r.length ≤ 1 := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  obtain ⟨K, Q, i, p, w, hQ, hS, hr⟩ :=
-    E.exists_conflation_of_exists_finiteResolution_length_le_succ
-      ((E.admitsFiniteResolutionOfLengthLE_iff P).1 X.property)
-  have hK : E.admitsFiniteResolutionOfLengthLE P n K :=
-    (E.admitsFiniteResolutionOfLengthLE_iff P).2 hr
+  obtain ⟨K, Q, i, p, w, hQ, hS, hK⟩ :=
+    (E.admitsFiniteResolutionOfLengthLE_succ_iff P).1 X.property
   let K' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
     ⟨K, E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ K hK⟩
   let Q' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
