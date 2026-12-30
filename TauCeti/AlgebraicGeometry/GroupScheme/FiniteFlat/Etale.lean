@@ -43,6 +43,6 @@ theorem hom_eq_zero_of_etale [PreconnectedSpace H.carrier] [Etale Q.structureMap
   have : PreconnectedSpace H.toOver.left := ‹PreconnectedSpace H.carrier›
   have : Etale Q.toOver.hom := ‹Etale Q.structureMap›
   have : IsFinite Q.toOver.hom := inferInstanceAs (IsFinite Q.structureMap)
-  CategoryTheory.Grp.eq_zero_of_preconnectedSpace f.hom
+  CategoryTheory.Grp.eq_zero_of_preconnectedSpace_of_formallyUnramified f.hom
 
 end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme

@@ -28,7 +28,7 @@ section is an open immersion, since the diagonal is a base change of the unit se
 (`TauCeti.GroupScheme.formallyUnramified_hom_iff_isOpenImmersion_one`).
 
 A homomorphism from a connected group scheme to a separated unramified group scheme is trivial
-(`CategoryTheory.Grp.eq_zero_of_preconnectedSpace`).
+(`CategoryTheory.Grp.eq_zero_of_preconnectedSpace_of_formallyUnramified`).
 -/
 
 public section
@@ -60,17 +60,18 @@ open TauCeti.AlgebraicGeometry (IsFirstOrderThickening)
 variable {S : Scheme.{u}} {G H : Grp (Over S)}
 
 /-- A homomorphism from a group scheme with preconnected underlying space to a separated and
-unramified group scheme over the same base is trivial: it agrees with the trivial homomorphism on
-the unit section, and two morphisms into a separated unramified scheme agree on an open and closed
-subset. -/
-theorem eq_zero_of_preconnectedSpace [PreconnectedSpace G.X.left] [IsSeparated H.X.hom]
-    [FormallyUnramified H.X.hom] [LocallyOfFiniteType H.X.hom] (f : G ⟶ H) : f = 0 := by
+unramified group scheme over the same base is trivial. -/
+theorem eq_zero_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace G.X.left]
+    [IsSeparated H.X.hom] [FormallyUnramified H.X.hom] [LocallyOfFiniteType H.X.hom] (f : G ⟶ H) :
+    f = 0 := by
   refine Grp.hom_ext _ _ (Over.OverMorphism.ext ?_)
   rcases isEmpty_or_nonempty G.X.left with _ | hG
   · exact (isInitialOfIsEmpty (X := G.X.left)).hom_ext _ _
   have : Nonempty (𝟙_ (Over S)).left := by
     rw [Over.tensorUnit_left]
     exact hG.map G.X.hom
+  -- The homomorphism agrees with the trivial one on the unit section, and two morphisms into a
+  -- separated unramified scheme agree on an open and closed subset.
   refine TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified
     H.X.hom ((Over.w _).trans (Over.w _).symm) η[G.X].left ?_
   rw [← Over.comp_left, ← Over.comp_left, IsMonHom.one_hom, IsMonHom.one_hom]

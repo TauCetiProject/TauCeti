@@ -297,11 +297,7 @@ variable {S Z : Scheme.{u}} (i : Z ⟶ S) {P : Over Z}
 Let `i : Z ⟶ S` be a closed immersion, `X` a smooth surjective `S`-scheme, `P` an unramified
 `Z`-scheme and `q : X ×_S Z ⟶ P` a surjective morphism over `Z`. For every `S`-scheme `T`, a
 morphism `ξ : T ×_S Z ⟶ P` over `Z` is, étale locally on `T`, the composite with `q` of the
-restriction of a morphism `σ : T ⟶ X` over `S`.
-
-The condition that `x : X` and `t : T` satisfy `q(x) = ξ(t)` whenever they lie over `Z` cuts out an
-open subscheme of `X ×_S T` which is smooth and surjective over `T`, so it has sections étale
-locally on `T`. -/
+restriction of a morphism `σ : T ⟶ X` over `S`. -/
 theorem Smooth.exists_etale_surjective_pullback_map_comp_eq [IsClosedImmersion i] {X T : Over S}
     [Smooth X.hom] [Surjective X.hom] [FormallyUnramified P.hom] [LocallyOfFiniteType P.hom]
     (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P) :
@@ -309,7 +305,9 @@ theorem Smooth.exists_etale_surjective_pullback_map_comp_eq [IsClosedImmersion i
       (Over.pullback i).map σ ≫ q = (Over.pullback i).map g ≫ ξ := by
   let a := (Over.pullback i).map (fst X T) ≫ q
   let b := (Over.pullback i).map (snd X T) ≫ ξ
-  -- The open subscheme of `X ×_S T` whose points over `Z` lie in the equalizer of `a` and `b`.
+  -- The condition that `x : X` and `t : T` satisfy `q(x) = ξ(t)` whenever they lie over `Z` cuts
+  -- out an open subscheme `U` of `X ×_S T`. It is smooth and surjective over `T`, so it has
+  -- sections étale locally on `T`.
   let U := (pullback.fst (X ⊗ T).hom i).fiberSubsetOpen (equalizer.ι a b).left.opensRange
   have hsm : Smooth (snd X T).left := by
     rw [Over.snd_left]

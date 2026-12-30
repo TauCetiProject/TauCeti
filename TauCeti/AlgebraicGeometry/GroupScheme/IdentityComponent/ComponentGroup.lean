@@ -136,6 +136,8 @@ theorem toComponentGroup_def :
         (hopfSpec (.of k)).map (TauCeti.CommHopfAlgCat.coinvariantsι
           (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal
             G.coordinateHopfAlgebra)).op :=
+  -- `G.componentGroup` is this Hopf spectrum by definition, so `eqToHom` is an identity, and the
+  -- right side is the definition of `G.toComponentGroup`.
   Category.comp_id _
 
 private instance : Algebra.Etale k (invariants G.coordinateHopfAlgebra) :=
@@ -173,7 +175,8 @@ private theorem toComponentGroup_hom_hom_left :
     G.toComponentGroup.hom.hom.left = G.hopfSpecCoordinateHopfAlgebraIso.inv.hom.hom.left ≫
       Spec.map (CommRingCat.ofHom
         (invariantsι G.coordinateHopfAlgebra).hom.toAlgHom.toRingHom) := by
-  -- This unfolds `toComponentGroup` together with its target `componentGroup`.
+  -- The composite defining `toComponentGroup` ends in a Hopf spectrum and not in `componentGroup`,
+  -- so after `rw [toComponentGroup]` the next rewrites fail. Restating the goal unfolds both.
   change (G.hopfSpecCoordinateHopfAlgebraIso.inv ≫
     (hopfSpec (.of k)).map (invariantsι G.coordinateHopfAlgebra).op).hom.hom.left = _
   rw [Grp.comp_hom_hom, Over.comp_left]
@@ -197,7 +200,7 @@ instance epi_toComponentGroup : Epi G.toComponentGroup :=
 @[reassoc (attr := simp)]
 theorem identityComponentι_comp_toComponentGroup :
     G.identityComponentι ≫ G.toComponentGroup = 0 :=
-  eq_zero_of_preconnectedSpace _
+  eq_zero_of_preconnectedSpace_of_formallyUnramified _
 
 /-- The kernel of the projection to the component group factors through the identity component. -/
 private theorem exists_comp_identityComponentι_eq_kernel_ι :
@@ -251,8 +254,8 @@ variable {G} {E : Grp (Over (Spec (.of k)))}
 
 /-- A homomorphism from `G` that is trivial on the identity component factors through the component
 group. If the target `E` is étale over `k`, the hypothesis holds by
-`CategoryTheory.Grp.eq_zero_of_preconnectedSpace`. The factorization is unique because
-`toComponentGroup` is an epimorphism. -/
+`CategoryTheory.Grp.eq_zero_of_preconnectedSpace_of_formallyUnramified`. The factorization is unique
+because `toComponentGroup` is an epimorphism. -/
 def componentGroupDesc (f : G ⟶ E) (hf : G.identityComponentι ≫ f = 0) :
     G.componentGroup ⟶ E :=
   G.isColimitToComponentGroup.desc (CokernelCofork.ofπ f hf)
@@ -272,7 +275,7 @@ variable {G} {H K : Grp (Over (Spec (.of k)))} [IsAffine H.X.left] [LocallyOfFin
 
 /-- The homomorphism of component groups induced by a homomorphism of group schemes. -/
 def componentGroupMap (f : G ⟶ H) : G.componentGroup ⟶ H.componentGroup :=
-  componentGroupDesc (f ≫ H.toComponentGroup) (eq_zero_of_preconnectedSpace _)
+  componentGroupDesc (f ≫ H.toComponentGroup) (eq_zero_of_preconnectedSpace_of_formallyUnramified _)
 
 /-- The projections to the component groups are natural. -/
 @[reassoc (attr := simp)]
@@ -295,7 +298,7 @@ end Map
 
 /-- The projection to the component group is trivial exactly when `G` is connected. -/
 theorem toComponentGroup_eq_zero_iff : G.toComponentGroup = 0 ↔ PreconnectedSpace G.X.left := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ eq_zero_of_preconnectedSpace _⟩
+  refine ⟨fun h ↦ ?_, fun _ ↦ eq_zero_of_preconnectedSpace_of_formallyUnramified _⟩
   have h1 := (G.comp_toComponentGroup_eq_one_iff (𝟙 G.X)).1
     (by rw [Category.id_comp, h, Grp.zero_hom, Mon.zero_hom, Hom.one_def])
   have h2 : Set.univ ⊆ connectedComponent (Over.pointValue η[G.X]) := fun y _ ↦ h1 ⟨y, rfl⟩
