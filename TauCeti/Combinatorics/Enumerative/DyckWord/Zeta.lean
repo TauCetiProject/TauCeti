@@ -236,6 +236,7 @@ private theorem rise_of_corner {i j : Fin n}
   exact (hmax k hkj (by omega)).not_gt ((a.rank_lt_iff i k).mpr (by omega))
 
 /-- Corners of the zeta path correspond to vertical rises of the original path. -/
+@[simp↓]
 theorem mem_corners_zeta_standardize_iff (i j : Fin n) :
     (standardize a i, standardize a j) ∈ a.zeta.corners ↔
       j.val = i.val + 1 ∧ a j = a i + 1 :=

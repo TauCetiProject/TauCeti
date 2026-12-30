@@ -98,7 +98,6 @@ theorem attackInv_areaCells_zeta {α : Type*} [LT α] [DecidableLT α] (w : Fin 
     mem_areaCells_zeta_iff, Function.comp_apply, Equiv.symm_apply_apply]
 
 /-- Successive North steps in one column correspond exactly to corners after zeta. -/
-@[simp↓]
 theorem mem_corners_zeta_iff (i j : Fin n) :
     (standardize a i, standardize a j) ∈ a.zeta.corners ↔ (i, j) ∈ columnSet a.toFin := by
   rw [mem_columnSet, val_toFin, val_toFin]
