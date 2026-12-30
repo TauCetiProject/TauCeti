@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.EuclideanDual
+import TauCeti.Data.Finset.Card
 
 /-!
 # Repetition and single-parity-check codes
@@ -86,11 +87,9 @@ theorem exists_mem_singleParityCheckCode_mul_mul_eq_single [Ring R] [Fintype ι]
     ∃ u ∈ singleParityCheckCode R ι, ∃ v ∈ singleParityCheckCode R ι,
       ∃ w ∈ singleParityCheckCode R ι,
         ∀ i, u i * v i * w i = (Pi.single a 1 : ι → R) i := by
-  have hcard : 1 < #(univ.erase a) := by
-    rw [card_erase_of_mem (mem_univ a), card_univ]
-    omega
-  obtain ⟨b, hb, c, hc, hbc⟩ := one_lt_card.mp hcard
-  simp only [mem_erase, mem_univ, and_true] at hb hc
+  obtain ⟨b, -, c, -, hb, hc, hbc⟩ := exists_mem_notMem_ne_of_card_add_one_lt_card
+    (s := {a}) (t := univ) (by simpa using h)
+  simp only [mem_singleton] at hb hc
   refine ⟨_, single_sub_single_mem_singleParityCheckCode a b, _,
     single_sub_single_mem_singleParityCheckCode a b, _,
     single_sub_single_mem_singleParityCheckCode a c, fun i ↦ ?_⟩
