@@ -8,10 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Regular.Locus
 public import TauCeti.Algebra.Lie.Current.EnergyMomentum
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.DrinfeldSokolov
+public import TauCeti.Algebra.Lie.Killing.Basic
+public import TauCeti.Algebra.Lie.Killing.InvariantForm
 public import TauCeti.Algebra.Lie.Oper.Slice
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.VectorField
-import TauCeti.Algebra.Lie.Killing.InvariantForm
 import TauCeti.Algebra.Lie.Sl2.Exponents
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
@@ -19,9 +20,10 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 # The energy–momentum series and the Drinfeld–Sokolov bracket
 
 Let `𝔤` be a split semisimple Lie algebra over a field `K` of characteristic zero with a principal
-`sl₂` triple `(2ρ^∨, e, f)` and a nondegenerate invariant symmetric form `κ`. The functions of the
-Drinfeld–Sokolov coordinates `q` of the connections `d + (f + ∑ l, q_l(t) ⊗ p_l) dt`, for a basis
-`p` of `ker (ad e)`, carry the Drinfeld–Sokolov bracket
+`sl₂` triple `(2ρ^∨, e, f)` and a nondegenerate invariant form `κ`, which is symmetric by
+`LinearMap.BilinForm.lieInvariant.isSymm_of_isKilling`. The functions of the Drinfeld–Sokolov
+coordinates `q` of the connections `d + (f + ∑ l, q_l(t) ⊗ p_l) dt`, for a basis `p` of
+`ker (ad e)`, carry the Drinfeld–Sokolov bracket
 `TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson`. This file computes the Hamiltonian vector
 fields of the functions of the energy–momentum series
 
@@ -150,11 +152,15 @@ end OperEnergyMomentum
 
 section DrinfeldSokolov
 
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the
+-- finiteness instance that the root-system API and the Drinfeld–Sokolov bracket take.
+attribute [local instance] TauCeti.finite_of_isKilling
+
 variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
-  [FiniteDimensional K 𝔤] [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
+  [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
   [LieModule.IsTriangularizable K H 𝔤] {b : (rootSystem H).Base} (c : Basis ι K 𝔤)
-  {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm)
-  (hκb : Function.Bijective κ) {e f : 𝔤}
+  {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκb : Function.Bijective κ)
+  {e f : 𝔤}
   (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) [Fintype ν]
 
 section Family
@@ -168,9 +174,9 @@ level set `d + (f + 𝔟((t))) dt`. -/
 theorem energyMomentumHom_mem_normalizer (u : LaurentCoordinateAlgebra Unit K) :
     energyMomentumHom c hκb
         ((2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)) u ∈
-      (affinePoisson c hκ hκs).normalizer
+      (affinePoisson c hκ hκ.isSymm_of_isKilling).normalizer
         (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)) := by
-  refine (mem_normalizer_levelIdeal_iff c hκ hκs).2 fun x hx ↦
+  refine (mem_normalizer_levelIdeal_iff c hκ hκ.isSymm_of_isKilling).2 fun x hx ↦
     (mem_levelIdeal_iff_forall_evalConnection_eq_zero c hκb).2 fun A hA ↦ ?_
   rw [mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective] at hA
   rw [← PoissonBracket.apply_skew, map_neg,
@@ -258,9 +264,10 @@ theorem evalFirstOrder_eq_of_eq_operLieDeriv
       (∑ l, q l ⊗ₜ[K] (p l : 𝔤))) :
     LaurentCoordinateAlgebra.evalFirstOrder q q' (exists_isPoleBound _) (exists_isPoleBound _) g =
       inl (eval q (exists_isPoleBound _) g) +
-        inr (eval q (exists_isPoleBound _) (drinfeldSokolovOperPoisson c hκ hκs hκb t p
-          (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u) g)) := by
+        inr (eval q (exists_isPoleBound _) (drinfeldSokolovOperPoisson c hκ
+          hκ.isSymm_of_isKilling hκb t p (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u) g)) := by
   set D := relativeLaurentSeriesDerivation K K
+  have hκs := hκ.isSymm_of_isKilling
   set G := extendSlice c hκb t p g
   set A : currentAlgebra K 𝔤 := sliceConnection f (fun l ↦ (p l : 𝔤)) q
   have hG := extendSlice_mem_normalizer c hκ hκs hκb t p g
@@ -273,7 +280,7 @@ theorem evalFirstOrder_eq_of_eq_operLieDeriv
   rw [← restrictSlice_energyMomentumHom c hκ hκb t.lie_h_f_nsmul hp,
     ← restrictSlice_extendSlice (c := c) hκb t p g,
     drinfeldSokolovOperPoisson_restrictSlice c hκ hκs hκb t p
-      (energyMomentumHom_mem_normalizer c hκ hκs hκb t.lie_h_f_nsmul u) hG]
+      (energyMomentumHom_mem_normalizer c hκ hκb t.lie_h_f_nsmul u) hG]
   simp only [evalFirstOrder_restrictSlice, eval_restrictSlice, hq',
     ← energyMomentum_sliceConnection hκ t.lie_h_f_nsmul hp]
   set ρ : 𝔤 := (2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)
@@ -315,7 +322,7 @@ theorem eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord
     let T := ∑ l, κ f (p l) • q l
     let a := gradient (fun _ ↦ T) (exists_isPoleBound _) u ()
     let D := relativeLaurentSeriesDerivation K K
-    eval q (exists_isPoleBound _) (drinfeldSokolovOperPoisson c hκ hκs hκb t p
+    eval q (exists_isPoleBound _) (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p
         (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u)
         (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) (coord () j))) =
       (a * D T + 2 * (D a * T) - κ f e • (⅟2 * D (D (D a)))).coeff j := by
@@ -325,7 +332,7 @@ theorem eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord
   obtain ⟨q', hq', -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p
     (t.operLieDeriv_mem_ker_ad_e D a (sum_mem fun l _ ↦
       Submodule.tmul_mem_baseChange_of_mem (q l) (p l).property))
-  have h := congrArg snd (evalFirstOrder_eq_of_eq_operLieDeriv c hκ hκs hκb t p u
+  have h := congrArg snd (evalFirstOrder_eq_of_eq_operLieDeriv c hκ hκb t p u
     (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) (coord () j)) hq'.symm)
   have hTq : T = κ.baseChange K⸨X⸩ (1 ⊗ₜ f) (∑ l, q l ⊗ₜ (p l : 𝔤)) := (hT q).symm
   rw [hTq, ← t.baseChange_one_tmul_f_operLieDeriv D hκ, hq', hT]
@@ -337,14 +344,14 @@ Poisson homomorphism from `m⁻¹` times the bracket
 `TauCeti.ProjectiveGeneralLinear.completedOperPoisson` to the Drinfeld–Sokolov bracket. -/
 theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f e = m) :
     PoissonBracket.IsPoissonHom ((m⁻¹ : K) • ProjectiveGeneralLinear.completedOperPoisson K)
-      (drinfeldSokolovOperPoisson c hκ hκs hκb t p)
+      (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p)
       ((operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)).comp
         (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom) := by
   refine PoissonBracket.isPoissonHom_of_dense_adjoin dense_adjoin_range_coord
     ((continuous_operEnergyMomentumHom ..).comp (scaleEquiv m⁻¹).continuous)
     (fun g ↦ (ProjectiveGeneralLinear.continuous_smul_completedOperPoisson K _).comp
       (.prodMk_right g))
-    (fun g ↦ (continuous_drinfeldSokolovOperPoisson c hκ hκs hκb t p).comp (.prodMk_right g)) ?_
+    (fun g ↦ (continuous_drinfeldSokolovOperPoisson c hκ _ hκb t p).comp (.prodMk_right g)) ?_
   rintro _ ⟨⟨⟨⟩, i⟩, rfl⟩ _ ⟨⟨⟨⟩, j⟩, rfl⟩
   refine ext_of_forall_eval_eq fun q hq ↦ ?_
   set V := operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)
@@ -357,7 +364,7 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
     have hs : (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom (coord (k := K) () n) =
         (m⁻¹ : K) • coord () n := by simp
     rw [AlgHom.comp_apply, hs, map_smul]
-  have h := eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord c hκ hκs hκb t p
+  have h := eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord c hκ hκb t p
     (coord () i) q j
   have hD (a : K⸨X⸩) : ProjectiveGeneralLinear.operLieDeriv a ((m⁻¹ : K) • T) = (m⁻¹ : K) •
       (a * relativeLaurentSeriesDerivation K K T + 2 * (relativeLaurentSeriesDerivation K K a * T) -
@@ -379,7 +386,7 @@ in the hypothesis exists if the Cartan subalgebra has dimension one
 (`IsSl2Triple.exists_basis_ker_ad_e_of_finrank_eq_one`). -/
 theorem drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson
     (p : Basis Unit K (ad K 𝔤 e).ker) (hp : (p () : 𝔤) = e) :
-    drinfeldSokolovOperPoisson c hκ hκs hκb t p =
+    drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p =
       (κ f e)⁻¹ • ProjectiveGeneralLinear.completedOperPoisson K := by
   have hne : κ f e ≠ 0 := t.apply_f_e_ne_zero_of_ker_ad_e_le_span hκ
     ((map_ne_zero_iff κ hκb.injective).2 t.f_ne_zero) fun w hw ↦ Submodule.mem_span_singleton.2
@@ -390,7 +397,7 @@ theorem drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson
       ((continuous_operEnergyMomentumHom ..).comp (scaleEquiv _).continuous) continuous_id
       fun ⟨⟩ j ↦ by simp [hp, smul_smul, hne]
   refine PoissonBracket.ext fun u v ↦ ?_
-  have h := (isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv c hκ hκs hκb t p
+  have h := (isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv c hκ hκb t p
     (m := Units.mk0 _ hne) rfl).map_apply u v
   rw [hid] at h
   simpa using h.symm
@@ -401,14 +408,14 @@ theorem drinfeldSokolovOperPoisson_eq_completedOperPoisson
     (p : Basis Unit K (ad K 𝔤 e).ker) (hp : (p () : 𝔤) = e)
     (hh : κ (twoWeylVector (rootSystem H).flip b.flip : H)
       (twoWeylVector (rootSystem H).flip b.flip : H) = 2) :
-    drinfeldSokolovOperPoisson c hκ hκs hκb t p =
+    drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p =
       ProjectiveGeneralLinear.completedOperPoisson K := by
   have h := hκ.apply_lie_of_lie_eq_smul (t.lie_h_e_smul K) f
   rw [t.lie_e_f, hh] at h
   have h1 : κ f e = 1 := by
-    have hef : κ e f = κ f e := hκs.eq _ _
+    have hef : κ e f = κ f e := hκ.isSymm_of_isKilling.eq _ _
     exact mul_left_cancel₀ two_ne_zero (by rw [← hef, ← h, mul_one])
-  rw [drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson c hκ hκs hκb t p hp, h1, inv_one,
+  rw [drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson c hκ hκb t p hp, h1, inv_one,
     one_smul]
 
 end DrinfeldSokolov
