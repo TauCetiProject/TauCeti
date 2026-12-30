@@ -39,6 +39,9 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `ℤ^ι`.
 * `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_cocompact`: Fourier integrals over an oriented
   interval tend to `0` as the absolute value of the real frequency tends to infinity.
+* `MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop`: cosine-modulated integrals
+  tend to zero as the real frequency tends to positive infinity, also with a frequency-dependent
+  complex phase of bounded imaginary part.
 * `IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop`: sine-modulated integrals over an
   oriented interval tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
@@ -269,3 +272,42 @@ theorem MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop {g : ℝ → ℝ
     simp only [id]
     field_simp
   simp only [Function.comp_apply, hT, smul_eq_mul, mul_comm (g _)]
+
+/-- **Riemann--Lebesgue for cosine modulation with a complex phase**: if `f` is integrable and the
+phases `β T` have imaginary parts bounded for large `T`, then `∫ cos (T u + β T) f(u) du` tends to
+`0` as `T → ∞`. The real parts of the phases are arbitrary. -/
+theorem MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E}
+    (hf : Integrable f) {β : ℝ → ℂ} (hβ : IsBoundedUnder (· ≤ ·) atTop fun T ↦ |(β T).im|) :
+    Tendsto (fun T : ℝ ↦ ∫ u : ℝ, cos (T * u + β T) • f u) atTop (𝓝 0) := by
+  -- The two exponentials of the cosine are Fourier integrals at the frequencies `∓T / (2π)`.
+  have hF := Real.zero_at_infty_fourier f
+  have hT := tendsto_id.atTop_div_const Real.two_pi_pos
+  have hbdd {z : ℝ → ℂ} (hz : ∀ T, |(z T).re| = |(β T).im|) :
+      IsBoundedUnder (· ≤ ·) atTop fun T ↦ ‖exp (z T)‖ := by
+    obtain ⟨C, hC⟩ := hβ
+    refine ⟨Real.exp C, ?_⟩
+    rw [eventually_map] at hC ⊢
+    filter_upwards [hC] with T h
+    rw [norm_exp]
+    exact Real.exp_le_exp.2 ((le_abs_self _).trans ((hz T).trans_le h))
+  have h₁ := (hbdd (z := fun T ↦ β T * I) fun T ↦ by simp).smul_tendsto_zero
+    ((hF.mono_left atBot_le_cocompact).comp (tendsto_neg_atTop_atBot.comp hT))
+  have h₂ := (hbdd (z := fun T ↦ -β T * I) fun T ↦ by simp).smul_tendsto_zero
+    ((hF.mono_left atTop_le_cocompact).comp hT)
+  have h := (h₁.add h₂).const_smul (1 / 2 : ℂ)
+  rw [add_zero, smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  have hint (c : ℂ) (w : ℝ) : Integrable fun u : ℝ ↦ c • exp (↑(-2 * π * u * w) * I) • f u :=
+    (hf.bdd_smul 1 (by fun_prop) (.of_forall fun u ↦ (norm_exp_ofReal_mul_I _).le)).fun_smul c
+  simp only [Function.comp_apply, id_eq, Real.fourier_real_eq_integral_exp_smul,
+    ← MeasureTheory.integral_smul]
+  rw [← integral_add (hint _ _) (hint _ _), ← MeasureTheory.integral_smul]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  dsimp only
+  have h2π (w : ℝ) : -2 * π * u * (w / (2 * π)) = -(u * w) := by field_simp
+  rw [mul_neg, h2π, smul_smul, smul_smul, ← add_smul, smul_smul, ← exp_add, ← exp_add,
+    Complex.cos]
+  congr 1
+  push_cast
+  ring_nf

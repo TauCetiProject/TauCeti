@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
@@ -26,6 +27,9 @@ need the transform itself.
   `(1 − ν) J_ν(k r) + k r J_{ν−1}(k r)`, for every complex order `ν` and every complex `k`.
 * `Complex.hasDerivAt_ofReal_mul_besselJ_mul'`: for `ν ≠ 0` it is
   `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`.
+* `Complex.hasDerivAt_sqrt_mul_besselJ_const_mul` and
+  `Complex.hasDerivAt_sqrt_mul_besselJ_const_mul'`: the derivative of `r ↦ r^{1/2} J_ν(k r)` at
+  `r ≠ 0`, in terms of `J_{ν+1}` and of `J_{ν−1}`.
 * `Complex.hasDerivAt_besselJ_const_mul_ofReal_mul` and
   `Complex.hasDerivAt_besselJ_wronskian`: derivatives
   of `J_ν(k r) f(r)` and the adjacent-order form of the boundary term for all complex `k`
@@ -71,6 +75,31 @@ theorem hasDerivAt_ofReal_mul_besselJ_mul' {ν : ℂ} (hν : ν ≠ 0) (k : ℂ)
   rw [eq_sub_of_add_eq' (besselJ_sub_one_add_besselJ_add_one ν (mul_ne_zero hk hr0))]
   field_simp
   ring
+
+/-- The derivative of `r^{1/2} J_ν(k r)`, the kernel of the Hankel transform in its symmetric form:
+for every complex order `ν`, every complex `k` and every real `r ≠ 0` it is
+`((ν + 1/2) / r) r^{1/2} J_ν(k r) − k r^{1/2} J_{ν+1}(k r)`. For `r < 0` all terms vanish, since
+the real square root does. -/
+theorem hasDerivAt_sqrt_mul_besselJ_const_mul (ν k : ℂ) {r : ℝ} (hr : r ≠ 0) :
+    HasDerivAt (fun r : ℝ ↦ (√r : ℂ) * besselJ ν (k * r))
+      ((ν + 1 / 2) / r * (√r * besselJ ν (k * r)) - k * (√r * besselJ (ν + 1) (k * r))) r := by
+  refine ((Real.hasDerivAt_sqrt hr).ofReal_comp.mul
+    (hasDerivAt_besselJ_const_mul_ofReal ν k hr)).congr_deriv ?_
+  have h : ((1 / (2 * √r) : ℝ) : ℂ) = 1 / 2 / r * √r := by
+    rw [one_div, mul_inv, ← Real.sqrt_div_self]
+    push_cast
+    ring
+  rw [h]
+  ring
+
+/-- The derivative of `r^{1/2} J_ν(k r)` in terms of the order `ν − 1`: for every complex `ν` and
+`k` and every real `r ≠ 0` it is
+`k r^{1/2} J_{ν−1}(k r) − ((ν − 1/2) / r) r^{1/2} J_ν(k r)`. -/
+theorem hasDerivAt_sqrt_mul_besselJ_const_mul' (ν k : ℂ) {r : ℝ} (hr : r ≠ 0) :
+    HasDerivAt (fun r : ℝ ↦ (√r : ℂ) * besselJ ν (k * r))
+      (k * (√r * besselJ (ν - 1) (k * r)) - (ν - 1 / 2) / r * (√r * besselJ ν (k * r))) r := by
+  refine (hasDerivAt_sqrt_mul_besselJ_const_mul ν k hr).congr_deriv ?_
+  linear_combination (√r : ℂ) * two_mul_div_mul_besselJ_const_mul ν k (ofReal_ne_zero.2 hr)
 
 /-- Product rule for a profile weighted by `J_ν(k r)`, for any complex frequency `k`. -/
 theorem hasDerivAt_besselJ_const_mul_ofReal_mul (ν k : ℂ) {r : ℝ} (hr : r ≠ 0)
