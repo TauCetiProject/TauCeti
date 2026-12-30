@@ -25,9 +25,10 @@ and negation duality for the language `L₂` of second-order arithmetic:
   (`isSigma = false`) of alternating unbounded number-quantifier blocks over a `Σ⁰₀` matrix.
 * `TauCeti.SecondOrder.BoundedFormula.pushNot`: negation-pushing syntactic duality between
   `IsSigma0 k` and `IsPi0 k` preserving `IsSigma00` and bounded quantifiers.
-* `TauCeti.SecondOrder.BoundedFormula.wrapQ`, `peelMatch`, and `wrapQInduction`:
-  polarity-indexed unbounded number quantifier wrapper, size-decreasing quantifier matcher, and
-  well-founded peeling induction for leading non-`Σ⁰₀` quantifiers.
+* `TauCeti.SecondOrder.BoundedFormula.wrapQInduction` (and `isArithLevel_wrapQ`,
+  `isArithLevel_of_wrapQ`, `isArithLevel_not_of_ne_wrapQ`): hierarchy lemmas and well-founded
+  peeling induction for leading non-`Σ⁰₀` quantifiers over
+  `TauCeti.SecondOrder.BoundedFormula.wrapQ` (from `TauCeti.SecondOrderArithmetic.Syntax.Basic`).
 * `TauCeti.SecondOrder.BoundedFormula.IsArithLevel.induction_sigma01`: induction principle for
   `Σ⁰₁` formulas into a `Σ⁰₀` base case and a non-`Σ⁰₀` existential-quantifier step.
 * `TauCeti.SecondOrder.BoundedFormula.boundExN`: single-witness bounded truncation of leading
@@ -636,30 +637,6 @@ open TauCeti.SecondOrderArithmetic
 
 variable {α : Type u'} {β : Type v'}
 
-/-- Polarity-indexed unbounded number quantifier wrapper: `∃ⁿ φ` when `isEx = true` and `∀ⁿ φ`
-when `isEx = false`. -/
-def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    BoundedFormula L2 α β n s :=
-  if isEx then ∃ⁿ φ else ∀ⁿ φ
-
-/-- `wrapQ true` is existential number quantification `∃ⁿ`. -/
-@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    wrapQ true φ = ∃ⁿ φ := by
-  simp [wrapQ]
-
-/-- `wrapQ false` is universal number quantification `∀ⁿ`. -/
-@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    wrapQ false φ = ∀ⁿ φ := by
-  simp [wrapQ]
-
-/-- Wrapping a formula with `wrapQ` strictly increases its syntactic size. -/
-theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    sizeOf φ < sizeOf (wrapQ isEx φ) := by
-  cases isEx
-  · exact sizeOf_lt_sizeOf_allN φ
-  · exact sizeOf_lt_sizeOf_exN φ
-
 /-- Wrapping a formula in `IsArithLevel isEx (k + 1)` with `wrapQ isEx` preserves
 `IsArithLevel isEx (k + 1)`. -/
 theorem isArithLevel_wrapQ {isEx : Bool} {k n s : ℕ}
@@ -686,69 +663,6 @@ theorem isArithLevel_not_of_ne_wrapQ {isEx : Bool} {k n s : ℕ}
   cases isEx
   · exact isArithLevel_true_of_not_allN h (by simpa using hne)
   · exact isArithLevel_false_of_not_exN h (by simpa using hne)
-
-/-- Realizing `wrapQ isEx φ` is existential number quantification when `isEx = true` and
-universal number quantification when `isEx = false`. -/
-@[simp] theorem realize_wrapQ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s)
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
-    (wrapQ isEx φ).Realize M v xs V Xs ↔
-      if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
-      else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
-  cases isEx <;> simp
-
-/-- Pattern-match on a leading unbounded number quantifier of polarity `isEx` (`∃ⁿ` for
-`isEx = true`, `∀ⁿ` for `isEx = false`), passing the stripped body together with a
-`sizeOf` decrease proof to `f`, or returning `base` otherwise. -/
-def peelMatch {γ : Sort*} (isEx : Bool) {n s : ℕ}
-    (χ : BoundedFormula L2 α β n s)
-    (f : (θ : BoundedFormula L2 α β (n + 1) s) → sizeOf θ < sizeOf χ → γ) (base : γ) : γ :=
-  if isEx then
-    match χ with
-    | .imp (.allN (.imp θ .falsum)) .falsum => f θ (by simp; omega)
-    | _ => base
-  else
-    match χ with
-    | .allN θ => f θ (by simp; omega)
-    | _ => base
-
-/-- On `∃ⁿ θ`, `peelMatch true` invokes the continuation on `θ`. -/
-@[simp] theorem peelMatch_true_exN {γ : Sort*} {n s : ℕ}
-    (θ : BoundedFormula L2 α β (n + 1) s)
-    (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (∃ⁿ θ) → γ)
-    (base : γ) :
-    peelMatch true (∃ⁿ θ) f base = f θ (sizeOf_lt_sizeOf_exN θ) := by
-  rfl
-
-/-- On `∀ⁿ θ`, `peelMatch false` invokes the continuation on `θ`. -/
-@[simp] theorem peelMatch_false_allN {γ : Sort*} {n s : ℕ}
-    (θ : BoundedFormula L2 α β (n + 1) s)
-    (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (∀ⁿ θ) → γ)
-    (base : γ) :
-    peelMatch false (∀ⁿ θ) f base = f θ (sizeOf_lt_sizeOf_allN θ) := by
-  rfl
-
-/-- On `wrapQ isEx θ`, `peelMatch isEx` invokes the continuation on `θ`. -/
-@[simp] theorem peelMatch_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
-    (θ : BoundedFormula L2 α β (n + 1) s)
-    (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (wrapQ isEx θ) → γ)
-    (base : γ) :
-    peelMatch isEx (wrapQ isEx θ) f base = f θ (sizeOf_lt_sizeOf_wrapQ isEx θ) := by
-  cases isEx
-  · exact peelMatch_false_allN θ f base
-  · exact peelMatch_true_exN θ f base
-
-/-- On a formula not of the form `wrapQ isEx θ`, `peelMatch isEx` returns `base`. -/
-theorem peelMatch_of_ne_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
-    (χ : BoundedFormula L2 α β n s)
-    (f : (θ : BoundedFormula L2 α β (n + 1) s) → sizeOf θ < sizeOf χ → γ) (base : γ)
-    (hne : ∀ θ, χ ≠ wrapQ isEx θ) :
-    peelMatch isEx χ f base = base := by
-  cases isEx <;> simp [peelMatch] <;> split
-  · simp at hne
-  · rfl
-  · simp [exN_eq_imp_allN] at hne
-  · rfl
 
 /-- Induction principle peeling leading non-`Σ⁰₀` number quantifiers of polarity `isEx`
 (`∃ⁿ` for `isEx = true`, `∀ⁿ` for `isEx = false`), with base cases for `Σ⁰₀` formulas and
