@@ -206,6 +206,21 @@ theorem coe_centerEndHom_apply (z : A.center) (v : V) :
   rw [centerEndHom, AlgHom.comp_apply, coe_centerToCenterEnd_apply, centerToEnd_apply,
     AlgEquiv.coe_toAlgHom, Subalgebra.coe_centerEquivSelf_symm_apply]
 
+/-- The action of a central state `z` and an endomorphism `φ` of the vertex algebra over its center
+differ by an endomorphism that kills the vacuum exactly when `φ|0⟩ = z`. -/
+theorem centerEndHom_sub_mem_torsionOf_vacuum_iff {z : A.center} {φ : Module.End A.center V} :
+    (A.centerEndHom z : Module.End A.center V) - φ ∈
+        Ideal.torsionOf (Module.End A.center V) V A.vacuum ↔ φ A.vacuum = z := by
+  rw [Ideal.mem_torsionOf_iff, Module.End.smul_def, LinearMap.sub_apply, coe_centerEndHom_apply,
+    center_smul_vacuum, sub_eq_zero, eq_comm]
+
+/-- The action of a central state kills the vacuum exactly when the state is zero. -/
+theorem centerEndHom_mem_torsionOf_vacuum_iff {z : A.center} :
+    (A.centerEndHom z : Module.End A.center V) ∈
+        Ideal.torsionOf (Module.End A.center V) V A.vacuum ↔ z = 0 := by
+  have h := A.centerEndHom_sub_mem_torsionOf_vacuum_iff (z := z) (φ := 0)
+  rwa [sub_zero, LinearMap.zero_apply, eq_comm, ZeroMemClass.coe_eq_zero] at h
+
 /-- The canonical derivation on the commutative center algebra is translation. -/
 def centerDerivation : Derivation R A.center A.center where
   toLinearMap := A.translation.restrict fun _ hv ↦ A.translation_mem_center hv

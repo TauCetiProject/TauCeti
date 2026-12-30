@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.OrderQuotient.Arc
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Center
 public import TauCeti.Algebra.Lie.Sl2.Killing
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symbol
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
-public import TauCeti.RingTheory.JetAlgebra.Derivation
 import TauCeti.Algebra.Lie.Current.OrderQuotient.Symbol
 import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
+import TauCeti.Algebra.Lie.Current.Vacuum.GradedVertexAlgebra
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
 import TauCeti.RingTheory.Derivation.TwistedLeibniz
@@ -48,8 +50,10 @@ the homomorphism is not surjective, since the center has generators of higher de
 **Method.** The vacuum module is induced from a character of `L[[t]] ⊕ K`, so its associated
 graded for the Poincaré--Birkhoff--Witt filtration is the symmetric algebra of `L((t)) / L[[t]]`,
 which is the arc algebra of `S(L)`. The symbol of `S₋ₖ₋₂|0⟩` is the jet coordinate `Ω⁽ᵏ⁾` of the
-quadratic Casimir element `Ω` of `S(L)`; for nontrivial `L` these jet coordinates are algebraically
-independent, which gives injectivity. The symbol of a central state is invariant under the formal
+quadratic Casimir element `Ω` of `S(L)`
+(`TauCeti.CurrentAlgebra.exists_symbol_sugawaraCenterState_eq_jetCoord`); for nontrivial `L` these
+jet coordinates are algebraically independent, which gives injectivity. The symbol of a central
+state is invariant under the formal
 currents `L⟦u⟧`. If every such invariant is a polynomial in the `Ω⁽ᵏ⁾`, as is the case for `𝔰𝔩₂`
 (`TauCeti.currentInvariants_sl_two_eq_adjoin`), then by induction on the degree every central state
 is a polynomial in the states `S₋ₖ₋₂|0⟩`
@@ -76,6 +80,10 @@ statements, applied to the completed enveloping algebra, give the center of that
 * `TauCeti.CurrentAlgebra.centerDerivation_sugawaraCenterState`: translation sends `S₋ₖ₋₂|0⟩` to
   `(k + 1) S₋ₖ₋₃|0⟩`, so that `Tᵏ S = k! S₋ₖ₋₂|0⟩`
   (`TauCeti.CurrentAlgebra.iterate_centerDerivation_sugawaraCenterState_zero`).
+* `TauCeti.CurrentAlgebra.coe_sugawaraCenterState_mem_vacuumDegreePiece`: the state `S₋ₖ₋₂|0⟩` has
+  weight `k + 2`.
+* `TauCeti.CurrentAlgebra.exists_symbol_sugawaraCenterState_eq_jetCoord`: the state `S₋ₖ₋₂|0⟩` is
+  `w|0⟩` for an element `w` of `U(ĝ)` of filtration degree two with symbol `Ω⁽ᵏ⁾`.
 * `TauCeti.CurrentAlgebra.centerDerivation_sugawaraVacuumCenterHom`: the homomorphism intertwines
   the derivation `xₖ ↦ (k + 1) xₖ₊₁` with translation.
 * `TauCeti.CurrentAlgebra.sugawaraVacuumCenterHom_injective`: for nontrivial `L` the states
@@ -166,6 +174,20 @@ theorem coe_sugawaraCenterState_eq_ncoeff (k : ℕ) :
     ← ncoeff_vacuumFormalVertexAxioms_field_sugawaraVacuum_apply_eq_limSmul,
     show (-(k : ℤ) - 2 + 1) = -k - 1 by ring]
 
+/-- **The central state `S₋ₖ₋₂|0⟩` has weight `k + 2`** for the grading of the vacuum module by
+creation degree (`TauCeti.CurrentAlgebra.vacuumDegreePiece`), in which `x₋ₙ` raises the degree by
+`n`. -/
+theorem coe_sugawaraCenterState_mem_vacuumDegreePiece (k : ℕ) :
+    (sugawaraCenterState (hΦ := hΦ) (hΦs := hΦs) h k : V) ∈
+      vacuumDegreePiece Φ hΦ hΦs a (k + 2) := by
+  have hS : sugawaraVacuum Φ hΦ hΦs a ∈ vacuumDegreePiece Φ hΦ hΦs a 2 := by
+    rw [vacuumDegreePiece_eq_eigenspace, Nat.cast_ofNat]
+    exact sugawaraVacuum_mem_eigenspace_vacuumDegreeOperator
+  rw [← vacuumGradedFormalVertexAxioms_grading] at hS ⊢
+  rw [coe_sugawaraCenterState_eq_ncoeff, ← vacuumGradedFormalVertexAxioms_toFormalVertexAxioms]
+  exact (vacuumGradedFormalVertexAxioms Φ hΦ hΦs a).ncoeff_field_apply_mem_grading hS
+    (vacuumGradedFormalVertexAxioms Φ hΦ hΦs a).vacuum_mem_grading_zero (by push_cast; ring)
+
 /-- **The central states are the divided derivatives of the Segal--Sugawara state**:
 translation sends `S₋ₖ₋₂|0⟩` to `(k + 1) S₋ₖ₋₃|0⟩`. -/
 @[simp]
@@ -181,6 +203,7 @@ theorem centerDerivation_sugawaraCenterState (k : ℕ) :
     show -(k : ℤ) - 1 - 1 = -((k + 1 : ℕ) : ℤ) - 1 by push_cast; ring]
 
 /-- The iterated translates of the quadratic Segal--Sugawara state: `Tᵏ S₋₂|0⟩ = k! S₋ₖ₋₂|0⟩`. -/
+@[simp]
 theorem iterate_centerDerivation_sugawaraCenterState_zero (k : ℕ) :
     (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerDerivation^[k]
         (sugawaraCenterState (hΦ := hΦ) (hΦs := hΦs) h 0) =
@@ -205,10 +228,10 @@ variable [LieAlgebra.IsKilling K L] (h : (2 * a) • Φ = killingForm K L)
 /-- **The symbols of the central states.** The state `S₋ₖ₋₂|0⟩` is `w|0⟩` for an element `w` of
 `U(ĝ)` of filtration degree two whose symbol, read in the arc algebra of `S(L)`, is the jet
 coordinate `Ω⁽ᵏ⁾` of the quadratic Casimir element `Ω`. -/
-private theorem exists_symbol_sugawaraCenterState_eq_jetCoord (k : ℕ) :
+theorem exists_symbol_sugawaraCenterState_eq_jetCoord (k : ℕ) :
     ∃ w : pbwFiltration K E 2,
-      ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerEndHom (sugawaraCenterState h k) :
-          Module.End 𝔷 V) - centerEndAction Φ hΦ hΦs a w ∈ 𝔞 ∧
+      CentralQuotient.mk (centralElement c) a (w : UniversalEnvelopingAlgebra K E) •
+          vacuum Φ hΦ hΦs a = sugawaraCenterState h k ∧
         orderExtensionArcEquiv Φ hΦ hΦs 0
             (SymmetricAlgebra.map K (B 0).toSubmodule.mkQ (pbwSymbol K E 2 w)) =
           jetCoord K ⊤ (symmetricCasimir K L) k := by
@@ -216,11 +239,24 @@ private theorem exists_symbol_sugawaraCenterState_eq_jetCoord (k : ℕ) :
     (n := -(k : ℤ) - 2) (N := 0) (by simp)
   refine ⟨w, ?_, hsymb.trans (congrArg _ (by omega))⟩
   rw [mem_completedOrderLeftIdeal, map_sub, limπ_toCompletedEnveloping, sub_eq_zero] at hw
-  rw [Ideal.mem_torsionOf_iff, Module.End.smul_def, LinearMap.sub_apply,
-    FormalVertexAxioms.coe_centerEndHom_apply, center_vacuumFormalVertexAxioms_smul_vacuum,
-    coe_sugawaraCenterState, centerEndAction_apply, sub_eq_zero]
-  exact ModuleTower.limSmul_eq_smul hV _
-    (fun _ hu ↦ smul_vacuum_eq_zero_of_mem_orderLeftIdeal (Nat.cast_nonneg 0) hu) hw.symm
+  rw [coe_sugawaraCenterState]
+  exact (ModuleTower.limSmul_eq_smul hV _
+    (fun _ hu ↦ smul_vacuum_eq_zero_of_mem_orderLeftIdeal (Nat.cast_nonneg 0) hu) hw.symm).symm
+
+/-- The symbols of the central states, for the endomorphisms of the vacuum module over its center:
+the action of `S₋ₖ₋₂|0⟩` and the action of the element `w` of `U(ĝ)` differ by an endomorphism
+that kills the vacuum. -/
+private theorem exists_symbol_centerEndHom_sugawaraCenterState_eq_jetCoord (k : ℕ) :
+    ∃ w : pbwFiltration K E 2,
+      ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerEndHom (sugawaraCenterState h k) :
+          Module.End 𝔷 V) - centerEndAction Φ hΦ hΦs a w ∈ 𝔞 ∧
+        orderExtensionArcEquiv Φ hΦ hΦs 0
+            (SymmetricAlgebra.map K (B 0).toSubmodule.mkQ (pbwSymbol K E 2 w)) =
+          jetCoord K ⊤ (symmetricCasimir K L) k := by
+  obtain ⟨w, hw, hsymb⟩ :=
+    exists_symbol_sugawaraCenterState_eq_jetCoord (hΦ := hΦ) (hΦs := hΦs) h k
+  exact ⟨w, (centerEndHom_vacuumFormalVertexAxioms_sub_mem_torsionOf_vacuum_iff Φ hΦ hΦs a).2
+    ((centerEndAction_apply Φ hΦ hΦs a _ _).trans hw), hsymb⟩
 
 end Symbols
 
@@ -301,16 +337,16 @@ the center of the affine vertex algebra is injective. -/
 theorem sugawaraVacuumCenterHom_injective [Nontrivial L] :
     Function.Injective (sugawaraVacuumCenterHom (hΦ := hΦ) (hΦs := hΦs) h) := by
   refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
-  choose w hw hsymb using exists_symbol_sugawaraCenterState_eq_jetCoord (hΦ := hΦ) (hΦs := hΦs) h
+  choose w hw hsymb using
+    exists_symbol_centerEndHom_sugawaraCenterState_eq_jetCoord (hΦ := hΦ) (hΦs := hΦs) h
   refine (LieCharacter.aeval_mem_iff_eq_zero_of_algebraicIndependent (orderCharacter Φ hΦ hΦs a 0)
     (f := centerEndAction Φ hΦ hΦs a) (I := 𝔞)
     (fun _ ↦ (centerEndAction_mem_torsionOf_vacuum_iff Φ hΦ hΦs a).1) _ (fun _ ↦ 2) w hw
     (.of_comp (orderExtensionArcEquiv Φ hΦ hΦs 0).toAlgHom ?_)).1 ?_
   · convert algebraicIndependent_jetCoord_symmetricCasimir K L using 1
     exact funext hsymb
-  · rw [aeval_centerEndHom_sugawaraCenterState, Ideal.mem_torsionOf_iff, Module.End.smul_def,
-      FormalVertexAxioms.coe_centerEndHom_apply, center_vacuumFormalVertexAxioms_smul_vacuum, hp,
-      ZeroMemClass.coe_zero]
+  · rwa [aeval_centerEndHom_sugawaraCenterState,
+      centerEndHom_vacuumFormalVertexAxioms_mem_torsionOf_vacuum_iff]
 
 /-- **Generation of the center from invariants on arcs.** At the critical level, if every function
 on the arcs of `L*` invariant under the formal currents is a polynomial in the jet coordinates of
@@ -321,7 +357,8 @@ theorem sugawaraVacuumCenterHom_surjective_of_currentInvariants_le
       Algebra.adjoin K (Set.range (jetCoord K ⊤ (symmetricCasimir K L)))) :
     Function.Surjective (sugawaraVacuumCenterHom (hΦ := hΦ) (hΦs := hΦs) h) := by
   intro z
-  choose w hw hsymb using exists_symbol_sugawaraCenterState_eq_jetCoord (hΦ := hΦ) (hΦs := hΦs) h
+  choose w hw hsymb using
+    exists_symbol_centerEndHom_sugawaraCenterState_eq_jetCoord (hΦ := hΦ) (hΦs := hΦs) h
   obtain ⟨b, hb⟩ := exists_smul_vacuum_eq (z : V)
   obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective (centralElement c) a b
   -- the symbols `Ω⁽ᵏ⁾` of the central states generate the invariants on arcs
@@ -335,13 +372,11 @@ theorem sugawaraVacuumCenterHom_surjective_of_currentInvariants_le
     (hL.trans_eq (congrArg (fun s ↦ Algebra.adjoin K (Set.range s))
       (funext fun k ↦ (hsymb k).symm)))
     ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerEndHom z) (u := u)
-    (by rw [Ideal.mem_torsionOf_iff, Module.End.smul_def, LinearMap.sub_apply,
-      FormalVertexAxioms.coe_centerEndHom_apply, center_vacuumFormalVertexAxioms_smul_vacuum,
-      centerEndAction_apply, hb, sub_self])
-  refine ⟨p, Subtype.ext (sub_eq_zero.1 ?_).symm⟩
-  rwa [aeval_centerEndHom_sugawaraCenterState, ← map_sub, Ideal.mem_torsionOf_iff,
-    Module.End.smul_def, FormalVertexAxioms.coe_centerEndHom_apply,
-    center_vacuumFormalVertexAxioms_smul_vacuum, AddSubgroupClass.coe_sub] at hp
+    ((centerEndHom_vacuumFormalVertexAxioms_sub_mem_torsionOf_vacuum_iff Φ hΦ hΦs a).2
+      ((centerEndAction_apply Φ hΦ hΦs a _ _).trans hb))
+  refine ⟨p, (sub_eq_zero.1 ?_).symm⟩
+  rwa [aeval_centerEndHom_sugawaraCenterState, ← map_sub,
+    centerEndHom_vacuumFormalVertexAxioms_mem_torsionOf_vacuum_iff] at hp
 
 /-- **The center of the affine vertex algebra of `𝔰𝔩₂` at the critical level.** For every Lie
 algebra isomorphic to `𝔰𝔩₂`, in characteristic zero, the homomorphism `xₖ ↦ S₋ₖ₋₂|0⟩` from the
@@ -420,6 +455,12 @@ theorem slTwoVacuumCenterEquiv_X (k : ℕ) :
 theorem slTwoVacuumCenterEquiv_symm_sugawaraCenterState (k : ℕ) :
     (slTwoVacuumCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm (sugawaraCenterState h k) = X k := by
   rw [AlgEquiv.symm_apply_eq, slTwoVacuumCenterEquiv_X]
+
+/-- The inverse isomorphism undoes `TauCeti.CurrentAlgebra.sugawaraVacuumCenterHom`. -/
+@[simp]
+theorem slTwoVacuumCenterEquiv_symm_sugawaraVacuumCenterHom (p : MvPolynomial ℕ K) :
+    (slTwoVacuumCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm (sugawaraVacuumCenterHom h p) = p := by
+  rw [← slTwoVacuumCenterEquiv_apply, AlgEquiv.symm_apply_apply]
 
 /-- **The isomorphism is one of differential algebras**: it intertwines the derivation
 `xₖ ↦ (k + 1) xₖ₊₁` of the polynomial ring with the translation operator on the center. -/

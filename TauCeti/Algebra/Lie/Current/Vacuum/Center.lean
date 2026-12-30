@@ -24,7 +24,8 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
 * The enveloping algebra acts by endomorphisms of the vacuum module over the center
   (`TauCeti.CurrentAlgebra.centerEndAction`). Those that kill the vacuum form a left ideal, stable
   under right multiplication by the currents of nonnegative order, whose preimage is the left ideal
-  induced from the character of `L[[t]] ⊕ R K`.
+  induced from the character of `L[[t]] ⊕ R K`. The action of a central state `z` differs from an
+  endomorphism `φ` by an element of this left ideal exactly when `φ|0⟩ = z`.
 * Vacuum values of completed-enveloping central elements are vertex-central.
 
 These results include arbitrary levels and invariant symmetric forms, without a conformal vector.
@@ -232,6 +233,33 @@ theorem center_vacuumFormalVertexAxioms_smul_vacuum
     (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
     z • vacuum Φ hΦ hΦs a = (z : VacuumModule Φ hΦ hΦs a) := by
   rw [← vacuumFormalVertexAxioms_vacuum Φ hΦ hΦs a, FormalVertexAxioms.center_smul_vacuum]
+
+/-- The action of a central state `z` and an endomorphism `φ` of the vacuum module over the center
+differ by an endomorphism that kills the vacuum exactly when `φ|0⟩ = z`. -/
+theorem centerEndHom_vacuumFormalVertexAxioms_sub_mem_torsionOf_vacuum_iff
+    {z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center}
+    {φ : Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a)} :
+    ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerEndHom z :
+        Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a)) - φ ∈
+      Ideal.torsionOf
+        (Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a))
+        (VacuumModule Φ hΦ hΦs a) (vacuum Φ hΦ hΦs a) ↔
+      φ (vacuum Φ hΦ hΦs a) = z := by
+  rw [← vacuumFormalVertexAxioms_vacuum Φ hΦ hΦs a,
+    FormalVertexAxioms.centerEndHom_sub_mem_torsionOf_vacuum_iff]
+
+/-- The action of a central state of the affine vertex algebra kills the vacuum exactly when the
+state is zero. -/
+theorem centerEndHom_vacuumFormalVertexAxioms_mem_torsionOf_vacuum_iff
+    {z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center} :
+    ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerEndHom z :
+        Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a)) ∈
+      Ideal.torsionOf
+        (Module.End (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a))
+        (VacuumModule Φ hΦ hΦs a) (vacuum Φ hΦ hΦs a) ↔
+      z = 0 := by
+  rw [← vacuumFormalVertexAxioms_vacuum Φ hΦ hΦs a,
+    FormalVertexAxioms.centerEndHom_mem_torsionOf_vacuum_iff]
 
 /-- Central elements of the completed enveloping algebra give nonnegative-current invariant
 vacuum values, hence vertex-central states. -/
