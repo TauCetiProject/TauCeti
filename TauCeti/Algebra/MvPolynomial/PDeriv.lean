@@ -17,6 +17,7 @@ import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Expand.Basic
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
@@ -247,19 +248,8 @@ theorem pderiv_X_mul_of_ne {i j : σ} (hij : i ≠ j) (p : MvPolynomial σ R) :
 product of the remaining variables `∏_{j ∈ s, j ≠ i} Xⱼ` when `i ∈ s`, and `0` otherwise. -/
 theorem pderiv_prod_X [DecidableEq σ] (i : σ) (s : Finset σ) :
     pderiv i (∏ j ∈ s, X j : MvPolynomial σ R) = if i ∈ s then ∏ j ∈ s.erase i, X j else 0 := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, pderiv_mul, ih]
-    by_cases hia : i = a
-    · subst hia
-      simp [ha]
-    · rw [pderiv_X_of_ne (Ne.symm hia), zero_mul, zero_add, Finset.erase_insert_of_ne (Ne.symm hia)]
-      split_ifs with hs hs'
-      · rw [Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h))]
-      · exact absurd (Finset.mem_insert_of_mem hs) hs'
-      · exact absurd ((Finset.mem_insert.mp ‹_›).resolve_left hia) hs
-      · rw [mul_zero]
+  rw [Derivation.leibniz_prod]
+  simp [pderiv_X, Pi.single_apply, Finset.sum_ite_eq']
 
 /-- If `∂_i ∂_j P = 0`, then also `∂_i ∂_j (∂_k P) = 0`: partial derivatives commute. -/
 theorem pderiv_pderiv_pderiv_eq_zero {P : MvPolynomial σ R} {i j : σ}

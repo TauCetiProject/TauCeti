@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.NumberTheory.Dwork.SymmetryGroup
+public import TauCeti.RingTheory.LocalRing.Hessian
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -36,9 +37,10 @@ point also lies on the hypersurface. Hence:
   `H₀`. So there are `#H₀ = N^{N-2}` singular points, when `K` has enough `N`-th roots of unity,
   and at `t = 1` they are the `H₀`-translates of `(1 : ⋯ : 1)`.
 
-At each singular point `x` the Hessian matrix `(∂ᵢ∂ⱼF(x))` has kernel exactly the line `K x`, so
-it has rank `N - 1`: the Hessian form is nondegenerate transversally to the point, which away
-from characteristic `2` says that the singular points are ordinary double points. In
+At each singular point `x` the Hessian matrix `(∂ᵢ∂ⱼF(x))`, the evaluation at `x` of
+`TauCeti.hessian pderiv F`, has kernel exactly the line `K x`, so it has rank `N - 1`: the
+Hessian form is nondegenerate transversally to the point, which away from characteristic `2`
+says that the singular points are ordinary double points. In
 coordinates, with `c = xᵢᴺ` and `D = diag(x)`, the Hessian satisfies
 `D (∂ᵢ∂ⱼF(x)) D = N c (N I - J)` for the all-ones matrix `J`, whose kernel is spanned by
 `(1, …, 1)` when `N` is invertible.
@@ -46,8 +48,8 @@ coordinates, with `c = xᵢᴺ` and `D = diag(x)`, the Hessian satisfies
 ## Main definitions
 
 * `TauCeti.Dwork.pencilPolynomial N t`: the equation `∑ᵢ Xᵢᴺ - N t ∏ᵢ Xᵢ` of the fibre at `t`.
-* `TauCeti.Dwork.singularLocus N t`: the points of `ℙ^{N-1}` at which the gradient of the equation
-  vanishes.
+* `TauCeti.Dwork.singularLocus N t`: the points of the fibre in `ℙ^{N-1}` at which the gradient
+  of the equation vanishes.
 * `TauCeti.Dwork.SymmetryGroup.toProjectivization`: the point `[ξ₁ : ⋯ : ξ_N]` of `ℙ^{N-1}`
   attached to the class of `ξ ∈ μ_N^N`, the image of `(1 : ⋯ : 1)` under `[ξ]`.
 
@@ -140,9 +142,7 @@ theorem isHomogeneous_pencilPolynomial (t : R) : (pencilPolynomial N t).IsHomoge
 theorem pderiv_pencilPolynomial (i : Fin N) (t : R) :
     pderiv i (pencilPolynomial N t) =
       C (N : R) * X i ^ (N - 1) - C ((N : R) * t) * ∏ j ∈ univ.erase i, X j := by
-  rw [pencilPolynomial_def, map_sub, map_sum, pderiv_C_mul, pderiv_prod_X, ite_eq_left (mem_univ i),
-    Finset.sum_eq_single i (fun j _ hj ↦ by rw [pderiv_pow, pderiv_X_of_ne hj, mul_zero])
-      (by simp), pderiv_pow, pderiv_X_self, mul_one, map_natCast]
+  simp [pencilPolynomial_def, pderiv_prod_X, pderiv_X, Pi.single_apply]
 
 @[simp]
 theorem eval_pderiv_pencilPolynomial (x : Fin N → R) (i : Fin N) (t : R) :
@@ -154,17 +154,13 @@ theorem eval_pderiv_pencilPolynomial (x : Fin N → R) (i : Fin N) (t : R) :
 theorem pderiv_pderiv_pencilPolynomial_self (i : Fin N) (t : R) :
     pderiv i (pderiv i (pencilPolynomial N t)) =
       C ((N : R) * (N - 1 : ℕ)) * X i ^ (N - 2) := by
-  rw [pderiv_pencilPolynomial, map_sub, pderiv_C_mul, pderiv_C_mul, pderiv_prod_X,
-    ite_eq_right (notMem_erase i univ), mul_zero, sub_zero, pderiv_pow, pderiv_X_self, mul_one,
-    Nat.sub_sub, map_mul, map_natCast C (N - 1), mul_assoc]
+  simp [pderiv_pencilPolynomial, pderiv_prod_X, Nat.sub_sub, mul_assoc]
 
 /-- The mixed second partial derivatives: `∂ⱼ∂ᵢF = -N t ∏_{k ≠ i, j} Xₖ` for `i ≠ j`. -/
 theorem pderiv_pderiv_pencilPolynomial_of_ne {i j : Fin N} (hij : i ≠ j) (t : R) :
     pderiv j (pderiv i (pencilPolynomial N t)) =
       -(C ((N : R) * t) * ∏ k ∈ (univ.erase i).erase j, X k) := by
-  rw [pderiv_pencilPolynomial, map_sub, pderiv_C_mul, pderiv_C_mul, pderiv_prod_X,
-    ite_eq_left (mem_erase.mpr ⟨hij.symm, mem_univ j⟩), pderiv_pow, pderiv_X_of_ne hij, mul_zero,
-    mul_zero, zero_sub]
+  simp [pderiv_pencilPolynomial, pderiv_prod_X, pderiv_X_of_ne hij, hij.symm]
 
 @[simp]
 theorem eval_pderiv_pderiv_pencilPolynomial_self (x : Fin N → R) (i : Fin N) (t : R) :
@@ -299,9 +295,10 @@ theorem forall_eval_pderiv_pencilPolynomial_eq_zero_iff_exists_rootsOfUnity (hN 
     have hξ (i : Fin N) : (x i / x 0) ^ N = 1 := by
       rw [div_pow, h i, ← h 0, div_self hcN]
     refine ⟨x 0, fun i ↦ rootsOfUnity.mkOfPowEq _ (hξ i), ?_, funext fun i ↦ ?_⟩
-    · simp only [rootsOfUnity.coe_mkOfPowEq]
-      rw [prod_div_distrib, prod_const, card_univ, Fintype.card_fin, div_mul_eq_mul_div,
-        mul_comm, ← h 0, div_self hcN]
+    · obtain ⟨ht, hP⟩ := mul_ne_zero_iff.mp (h 0 ▸ hcN)
+      simp only [rootsOfUnity.coe_mkOfPowEq, prod_div_distrib, prod_const, card_univ,
+        Fintype.card_fin, h 0]
+      field_simp
     · simp [mul_div_cancel₀ _ hc]
   · rintro ⟨c, ξ, hξ, rfl⟩ i
     have hξN (j : Fin N) : ((ξ j : Kˣ) : K) ^ N = 1 := (mem_rootsOfUnity' N _).mp (ξ j).property
@@ -311,6 +308,15 @@ theorem forall_eval_pderiv_pencilPolynomial_eq_zero_iff_exists_rootsOfUnity (hN 
 
 namespace SymmetryGroup
 
+/-- Two tuples of roots of unity have the same class in the symmetry group exactly when they
+differ by a diagonal root of unity. -/
+private theorem mk_eq_mk_iff {ξ η : Fin N → rootsOfUnity N K} :
+    (ξ : SymmetryGroup N K) = η ↔ ∃ ζ : rootsOfUnity N K, ∀ i, η i = ζ * ξ i := by
+  rw [QuotientGroup.eq]
+  simp only [MonoidHom.mem_range, Pi.constMonoidHom_apply, funext_iff, Function.const_apply,
+    Pi.mul_apply, eq_inv_mul_iff_mul_eq, mul_comm (ξ _)]
+  exact exists_congr fun _ ↦ forall_congr' fun _ ↦ eq_comm
+
 variable (N K) in
 /-- The point `[ξ₁ : ⋯ : ξ_N]` of `ℙ^{N-1}` attached to the class `[ξ]` of `ξ ∈ μ_N^N` in the
 symmetry group `H = μ_N^N / μ_N` of the Dwork pencil: the image of `(1 : ⋯ : 1)` under `[ξ]`,
@@ -319,14 +325,9 @@ scales the vector `(ξ₁, …, ξ_N)`. -/
 noncomputable def toProjectivization [NeZero N] : SymmetryGroup N K → ℙ K (Fin N → K) :=
   Quotient.lift (fun ξ ↦ Projectivization.mk K (fun i ↦ ((ξ i : Kˣ) : K))
       fun h ↦ (ξ 0 : Kˣ).ne_zero (congrFun h 0)) fun ξ η h ↦ by
-    obtain ⟨ζ, hζ⟩ := QuotientGroup.leftRel_apply.mp h
+    obtain ⟨ζ, hζ⟩ := mk_eq_mk_iff.mp (Quotient.sound h)
     refine (Projectivization.mk_eq_mk_iff K _ _ _ _).mpr ⟨(ζ : Kˣ)⁻¹, funext fun i ↦ ?_⟩
-    -- `ζ = ξᵢ⁻¹ ηᵢ` in every coordinate
-    have hi := congrArg (fun u : rootsOfUnity N K ↦ ((u : Kˣ) : K)) (congrFun hζ i)
-    simp only [Pi.constMonoidHom_apply, Function.const_apply, Pi.mul_apply, Pi.inv_apply,
-      Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Units.val_inv_eq_inv_val] at hi
-    simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, Units.val_inv_eq_inv_val, hi]
-    field_simp
+    simp [hζ, Units.smul_def]
 
 @[simp]
 theorem toProjectivization_mk [NeZero N] (ξ : Fin N → rootsOfUnity N K) :
@@ -351,11 +352,8 @@ theorem toProjectivization_injective [NeZero N] :
     simp only [mul_pow, (mem_rootsOfUnity' N _).mp (η 0).property,
       (mem_rootsOfUnity' N _).mp (ξ 0).property, mul_one] at h0
     exact h0
-  rw [QuotientGroup.eq]
-  refine ⟨⟨a, haN⟩⁻¹, funext fun i ↦ rootsOfUnity.coe_injective ?_⟩
-  simp only [Pi.constMonoidHom_apply, Function.const_apply, Pi.mul_apply, Pi.inv_apply,
-    Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Units.val_inv_eq_inv_val, ← hai i]
-  field_simp
+  refine mk_eq_mk_iff.mpr ⟨⟨a, haN⟩⁻¹, fun i ↦ rootsOfUnity.coe_injective ?_⟩
+  simp [← hai i]
 
 end SymmetryGroup
 
@@ -389,35 +387,46 @@ private theorem forall_eval_pderiv_pencilPolynomial_eq_zero_iff_exists_toProject
     rw [← ha, smul_smul, inv_mul_cancel₀ ha0, one_smul]
 
 variable (N) in
-/-- The **singular locus** of the fibre of the Dwork pencil at `t`: the points of `ℙ^{N-1}` at
-which every partial derivative of the equation vanishes. When `N` is nonzero in `K` these points
-lie on the fibre (`TauCeti.Dwork.eval_pencilPolynomial_eq_zero_of_forall_eval_pderiv_eq_zero`),
-so this is the set of singular points of the projective hypersurface. -/
+/-- The **singular locus** of the fibre of the Dwork pencil at `t`: the points of the fibre in
+`ℙ^{N-1}` at which every partial derivative of the equation vanishes, that is, the singular
+points of the projective hypersurface. -/
 def singularLocus (t : K) : Set (ℙ K (Fin N → K)) :=
-  {p | ∀ i, eval p.rep (pderiv i (pencilPolynomial N t)) = 0}
+  {p | eval p.rep (pencilPolynomial N t) = 0 ∧
+    ∀ i, eval p.rep (pderiv i (pencilPolynomial N t)) = 0}
 
 theorem mem_singularLocus_iff {p : ℙ K (Fin N → K)} :
-    p ∈ singularLocus N t ↔ ∀ i, eval p.rep (pderiv i (pencilPolynomial N t)) = 0 :=
+    p ∈ singularLocus N t ↔ eval p.rep (pencilPolynomial N t) = 0 ∧
+      ∀ i, eval p.rep (pderiv i (pencilPolynomial N t)) = 0 :=
   Iff.rfl
 
-/-- The point of a nonzero vector `v` is singular exactly when the gradient vanishes at `v`; this
-does not depend on the representative, since the partial derivatives are homogeneous. -/
+/-- The point of a nonzero vector `v` is singular exactly when the equation and its gradient
+vanish at `v`; this does not depend on the representative, since the equation and its partial
+derivatives are homogeneous. -/
 @[simp]
 theorem mk_mem_singularLocus_iff {v : Fin N → K} (hv : v ≠ 0) :
     Projectivization.mk K v hv ∈ singularLocus N t ↔
-      ∀ i, eval v (pderiv i (pencilPolynomial N t)) = 0 := by
+      eval v (pencilPolynomial N t) = 0 ∧ ∀ i, eval v (pderiv i (pencilPolynomial N t)) = 0 := by
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K v hv
+  have ha0 (n : ℕ) : (a : K) ^ n ≠ 0 := pow_ne_zero _ a.ne_zero
   rw [mem_singularLocus_iff, ← ha]
-  refine forall_congr' fun i ↦ ?_
-  rw [Units.smul_def, (isHomogeneous_pencilPolynomial N t).pderiv.eval_smul, mul_eq_zero,
-    or_iff_right (pow_ne_zero _ a.ne_zero)]
+  simp only [Units.smul_def, (isHomogeneous_pencilPolynomial N t).eval_smul,
+    (isHomogeneous_pencilPolynomial N t).pderiv.eval_smul, mul_eq_zero, ha0, false_or]
+
+/-- When `N` is nonzero in `K`, the point of a nonzero vector `v` is singular exactly when the
+gradient vanishes at `v`: the equation then vanishes too, by Euler's identity. -/
+theorem mk_mem_singularLocus_iff_of_natCast_ne_zero (hN : (N : K) ≠ 0) {v : Fin N → K}
+    (hv : v ≠ 0) :
+    Projectivization.mk K v hv ∈ singularLocus N t ↔
+      ∀ i, eval v (pderiv i (pencilPolynomial N t)) = 0 := by
+  rw [mk_mem_singularLocus_iff,
+    and_iff_right_of_imp (eval_pencilPolynomial_eq_zero_of_forall_eval_pderiv_eq_zero hN)]
 
 /-- **The fibres off `μ_N` are nonsingular**: if `tᴺ ≠ 1` and `N` is nonzero in `K`, the
 singular locus of the fibre at `t` is empty. -/
 theorem singularLocus_eq_empty (hN : (N : K) ≠ 0) (ht : t ^ N ≠ 1) : singularLocus N t = ∅ :=
   Set.eq_empty_iff_forall_notMem.mpr <| Projectivization.ind fun _ hv h ↦
     hv (eq_zero_of_forall_eval_pderiv_pencilPolynomial_eq_zero hN ht
-      ((mk_mem_singularLocus_iff hv).mp h))
+      ((mk_mem_singularLocus_iff_of_natCast_ne_zero hN hv).mp h))
 
 /-- **The singular locus of the fibre at `t`** is the image under `[ξ] ↦ [ξ₁ : ⋯ : ξ_N]` of the
 classes `[ξ]` of the symmetry group with `t ∏ ξᵢ = 1`, a coset of `H₀` when `tᴺ = 1`. -/
@@ -426,9 +435,10 @@ theorem singularLocus_eq_image [NeZero N] (hN : (N : K) ≠ 0) :
       toProjectivization N K '' {h | ((prodHom N K h : Kˣ) : K) * t = 1} := by
   ext p
   induction p using Projectivization.ind with | h _ hv => ?_
-  rw [mk_mem_singularLocus_iff,
-    forall_eval_pderiv_pencilPolynomial_eq_zero_iff_exists_toProjectivization_eq hN hv]
-  rfl
+  rw [mk_mem_singularLocus_iff_of_natCast_ne_zero hN,
+    forall_eval_pderiv_pencilPolynomial_eq_zero_iff_exists_toProjectivization_eq hN hv,
+    Set.mem_image]
+  simp only [Set.mem_ofPred_eq]
 
 /-- **The singular locus of the fibre at `t = 1`** consists of the `H₀`-translates of
 `(1 : ⋯ : 1)`: it is the image of `H₀ = {∏ ξᵢ = 1} / μ_N` under `[ξ] ↦ [ξ₁ : ⋯ : ξ_N]`. -/
@@ -449,9 +459,7 @@ theorem natCard_singularLocus [NeZero N] (hN : (N : K) ≠ 0) (ht : t ^ N = 1) :
   -- the classes with product `t⁻¹` are the translates of `H₀` by one of them
   obtain ⟨h₀, hh₀⟩ := prodHom_surjective N K (rootsOfUnity.mkOfPowEq t ht)⁻¹
   refine Nat.card_congr ((Equiv.mulLeft h₀⁻¹).subtypeEquiv fun h ↦ ?_)
-  rw [Equiv.coe_mulLeft, mem_fiberSubgroup_iff, map_mul, map_inv, hh₀, inv_inv,
-    ← rootsOfUnity.coe_injective.eq_iff, Set.mem_ofPred_eq]
-  simp [mul_comm t]
+  simp [mem_fiberSubgroup_iff, hh₀, ← rootsOfUnity.coe_injective.eq_iff, mul_comm t]
 
 /-- **Each singular fibre has `N^{N-2}` singular points**: for `tᴺ = 1`, when the field `K` has
 enough `N`-th roots of unity. -/
@@ -489,12 +497,13 @@ private theorem mul_eval_pderiv_pderiv_pencilPolynomial_mul (h : ∀ i, x i ^ N 
 applied to `v` is `xᵢ⁻¹ N c (N wᵢ - ∑ⱼ wⱼ)` with `wⱼ = vⱼ / xⱼ` and `c = t ∏ⱼ xⱼ`. -/
 private theorem mul_hessian_mulVec_apply (h : ∀ i, x i ^ N = t * ∏ j, x j) (hx : ∀ i, x i ≠ 0)
     (v : Fin N → K) (i : Fin N) :
-    x i * ((Matrix.of fun i j ↦ eval x (pderiv j (pderiv i (pencilPolynomial N t)))) *ᵥ v) i =
+    x i * ((hessian pderiv (pencilPolynomial N t)).map (eval x) *ᵥ v) i =
       N * (t * ∏ k, x k) * (N * (v i / x i) - ∑ j, v j / x j) := by
-  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, mul_sum]
-  calc ∑ j, x i * (eval x (pderiv j (pderiv i (pencilPolynomial N t))) * v j)
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, hessian_apply, mul_sum]
+  calc ∑ j, x i * (eval x (pderiv i (pderiv j (pencilPolynomial N t))) * v j)
       = ∑ j, x i * eval x (pderiv j (pderiv i (pencilPolynomial N t))) * x j * (v j / x j) :=
-        sum_congr rfl fun j _ ↦ by rw [mul_assoc _ (x j), mul_div_cancel₀ _ (hx j), mul_assoc]
+        sum_congr rfl fun j _ ↦ by
+          rw [pderiv_comm, mul_assoc _ (x j), mul_div_cancel₀ _ (hx j), mul_assoc]
     _ = ∑ j, N * (t * ∏ k, x k) * ((if i = j then (N : K) else 0) - 1) * (v j / x j) := by
         simp_rw [mul_eval_pderiv_pderiv_pencilPolynomial_mul h]
     _ = N * (t * ∏ k, x k) * (N * (v i / x i) - ∑ j, v j / x j) := by
@@ -502,14 +511,12 @@ private theorem mul_hessian_mulVec_apply (h : ∀ i, x i ^ N = t * ∏ j, x j) (
           ← mul_sum, sum_ite_eq, mem_univ, ite_true]
 
 /-- **The Hessian at a singular point has kernel the line of the point.** Over a field in which
-`N` is nonzero, at a nonzero zero `x` of the gradient the Hessian matrix `(∂ⱼ∂ᵢF(x))` has kernel
+`N` is nonzero, at a nonzero zero `x` of the gradient the Hessian matrix `(∂ᵢ∂ⱼF(x))` has kernel
 exactly `K x`; so the Hessian form induces a nondegenerate form on `Kᴺ / K x`, which away from
 characteristic `2` says that `[x]` is an ordinary double point of the fibre. -/
 theorem ker_mulVecLin_hessian_pencilPolynomial (hN : (N : K) ≠ 0) (hx : x ≠ 0)
     (h : ∀ i, eval x (pderiv i (pencilPolynomial N t)) = 0) :
-    LinearMap.ker
-        (Matrix.of fun i j ↦ eval x (pderiv j (pderiv i (pencilPolynomial N t)))).mulVecLin =
-      K ∙ x := by
+    LinearMap.ker ((hessian pderiv (pencilPolynomial N t)).map (eval x)).mulVecLin = K ∙ x := by
   have h' := (forall_eval_pderiv_pencilPolynomial_eq_zero_iff hN hx).mp h
   have hx0 := ne_zero_of_forall_eval_pderiv_pencilPolynomial_eq_zero hN h hx
   obtain ⟨i₀⟩ : Nonempty (Fin N) := ⟨⟨0, Nat.pos_of_ne_zero (by rintro rfl; simp at hN)⟩⟩
@@ -517,7 +524,7 @@ theorem ker_mulVecLin_hessian_pencilPolynomial (hN : (N : K) ≠ 0) (hx : x ≠ 
     mul_ne_zero hN (by rw [← h' i₀]; exact pow_ne_zero _ (hx0 i₀))
   -- `v` is in the kernel exactly when `N wᵢ = ∑ⱼ wⱼ` for all `i`, with `wⱼ = vⱼ / xⱼ`
   have key (v : Fin N → K) (i : Fin N) :
-      ((Matrix.of fun i j ↦ eval x (pderiv j (pderiv i (pencilPolynomial N t)))) *ᵥ v) i = 0 ↔
+      ((hessian pderiv (pencilPolynomial N t)).map (eval x) *ᵥ v) i = 0 ↔
         (N : K) * (v i / x i) = ∑ j, v j / x j := by
     rw [← mul_right_inj' (hx0 i), mul_zero, mul_hessian_mulVec_apply h' hx0, mul_eq_zero,
       or_iff_right hc, sub_eq_zero]
@@ -536,9 +543,9 @@ theorem ker_mulVecLin_hessian_pencilPolynomial (hN : (N : K) ≠ 0) (hx : x ≠ 
 the Dwork pencil over a field in which `N` is nonzero, the Hessian matrix has rank `N - 1`. -/
 theorem rank_hessian_pencilPolynomial (hN : (N : K) ≠ 0) (hx : x ≠ 0)
     (h : ∀ i, eval x (pderiv i (pencilPolynomial N t)) = 0) :
-    (Matrix.of fun i j ↦ eval x (pderiv j (pderiv i (pencilPolynomial N t)))).rank = N - 1 := by
+    ((hessian pderiv (pencilPolynomial N t)).map (eval x)).rank = N - 1 := by
   have := LinearMap.finrank_range_add_finrank_ker
-    (Matrix.of fun i j ↦ eval x (pderiv j (pderiv i (pencilPolynomial N t)))).mulVecLin
+    ((hessian pderiv (pencilPolynomial N t)).map (eval x)).mulVecLin
   rw [Matrix.finrank_range_mulVecLin, ker_mulVecLin_hessian_pencilPolynomial hN hx h,
     finrank_span_singleton hx, Module.finrank_fin_fun] at this
   omega
