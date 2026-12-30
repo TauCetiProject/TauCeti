@@ -91,10 +91,6 @@ results that identify the operator as the derivative of the gradient and prove s
   `TauCeti.Analysis.Calculus.Morse.Basic`.
 * `TauCeti.exists_mul_abs_sub_le_norm_gradient_sq_neg`: Łojasiewicz's gradient inequality for
   `f` at a point gives the same inequality for `-f`.
-* `TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs`: the signed forward inequality follows
-  from the two-sided estimate.
-* `TauCeti.exists_mul_sub_le_norm_gradient_sq_neg_iff`: the forward inequality for `-f` is
-  the backward inequality for `f`.
 * `TauCeti.isNondegenerateCriticalPoint_iff_neg_gradient_linearization`: nondegenerate critical
   points are exactly the equilibria with invertible negative-gradient linearization, under `C²`
   regularity.
@@ -535,20 +531,6 @@ theorem exists_mul_abs_sub_le_norm_gradient_sq_neg {p : E}
     ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |(-f) y - (-f) p| ≤ ‖∇ (-f) y‖ ^ 2 := by
   obtain ⟨lam, hlam, h⟩ := h
   exact ⟨lam, hlam, h.mono fun y hy ↦ by simpa [neg_add_eq_sub, abs_sub_comm] using hy⟩
-
-/-- A two-sided square-gradient inequality implies the signed bound used in forward time. -/
-theorem exists_mul_sub_le_norm_gradient_sq_of_abs {p : E}
-    (h : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
-    ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2 := by
-  obtain ⟨lam, hlam, h⟩ := h
-  exact ⟨lam, hlam, h.mono fun _ hx ↦ (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans hx⟩
-
-/-- The signed square-gradient inequality at a negative end becomes the forward inequality
-upon negating the potential. -/
-theorem exists_mul_sub_le_norm_gradient_sq_neg_iff {p : E} :
-    (∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * ((-f) x - (-f) p) ≤ ‖∇ (-f) x‖ ^ 2) ↔
-      ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2 := by
-  simp only [Pi.neg_apply, neg_sub_neg, gradient_neg, norm_neg]
 
 /-- On a real Hilbert space, nondegeneracy can be read entirely from the gradient and its Hessian
 operator. -/

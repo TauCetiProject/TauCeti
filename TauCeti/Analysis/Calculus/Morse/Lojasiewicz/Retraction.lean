@@ -17,7 +17,7 @@ Let `φ` be a negative gradient flow of a differentiable function `f` on a real 
 takes the value `b`. Suppose that `f` satisfies a **Łojasiewicz gradient inequality** on a
 neighbourhood `U` of `C`:
 
-`‖∇f(y)‖ ≥ c (f(y) - b) ^ θ` for `y ∈ U` with `f(y) > b`, where `c > 0` and `θ < 1`.
+`‖∇f(y)‖ ≥ c (f(y) - b) ^ θ` for `y ∈ U` with `f(y) ≥ b`, where `c > 0` and `θ < 1`.
 
 Then the stable set `⋃ p ∈ C, stableSet φ p` of `C`, the points whose forward orbits converge to a
 point of `C`, behaves as follows.
@@ -31,10 +31,9 @@ point of `C`, behaves as follows.
 * It strong deformation retracts onto `C`
   (`Flow.IsNegativeGradient.exists_strong_deformation_retraction_of_lojasiewicz`).
 
-The input is the displacement bound for a gradient trajectory on a finite segment
-(`IsIntegralCurveOn.norm_sub_le_of_lojasiewicz`). An orbit segment from `x` ending at energy at
-least `b` moves by at most `(f(x) - b) ^ (1 - θ) / (c (1 - θ))`. This requires continuous energy on
-the segment. Differentiability along the orbit and membership in `U` suffice at interior times
+The input is the finite-length bound for gradient trajectories
+(`IsIntegralCurveOn.norm_sub_le_of_lojasiewicz`): an orbit segment in `U` along which `f ≥ b`
+moves by at most `(f(x) - b) ^ (1 - θ) / (c (1 - θ))`
 (`Flow.IsNegativeGradient.dist_apply_le_of_lojasiewicz`). The topological consequences of such a
 bound hold for every flow with a Lyapunov function and are proved in
 `TauCeti.Dynamics.Flow.Stable.Retraction`. The exponent `θ` may exceed `1 / 2`, so degenerate
@@ -59,20 +58,19 @@ namespace Flow.IsNegativeGradient
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {φ : _root_.Flow ℝ E} {f : E → ℝ} {C U : Set E} {b c θ : ℝ}
 
-/-- **Displacement of an orbit segment under a Łojasiewicz inequality.** Suppose `f` is
-differentiable along the negative gradient orbit through `x` for `0 < t < T`, where the orbit
-lies in `U`. Suppose the energy is continuous on `[0, T]` with `T ≥ 0` and at least `b` at time `T`.
-If `‖∇f‖ ≥ c (f - b) ^ θ` on `U` wherever `f > b`, with `c > 0` and `θ < 1`, the orbit
-moves by at most `(f(x) - b) ^ (1 - θ) / (c (1 - θ))`. -/
-theorem dist_apply_le_of_lojasiewicz (hφ : IsNegativeGradient φ f) {x : E} {T : ℝ}
-    (hfc : ContinuousOn (f ∘ (φ · x)) (Icc 0 T))
-    (hf : ∀ t ∈ Ioo 0 T, DifferentiableAt ℝ f (φ t x))
-    (hc : 0 < c) (hθ : θ < 1) (hL : ∀ y ∈ U, b < f y → c * (f y - b) ^ θ ≤ ‖∇ f y‖)
-    (hT : 0 ≤ T) (hU : ∀ t ∈ Ioo 0 T, φ t x ∈ U) (hb : b ≤ f (φ T x)) :
+/-- **Displacement of an orbit segment under a Łojasiewicz inequality.** If `f` satisfies
+`‖∇f‖ ≥ c (f - b) ^ θ` on `U`, with `c > 0` and `θ < 1`, then an orbit segment of the negative
+gradient flow that lies in `U` and ends with `f ≥ b` moves by at most
+`(f(x) - b) ^ (1 - θ) / (c (1 - θ))`. -/
+theorem dist_apply_le_of_lojasiewicz (hφ : IsNegativeGradient φ f) (hf : Differentiable ℝ f)
+    (hc : 0 < c) (hθ : θ < 1) (hL : ∀ y ∈ U, b ≤ f y → c * (f y - b) ^ θ ≤ ‖∇ f y‖) {x : E}
+    {T : ℝ} (hT : 0 ≤ T) (hU : ∀ t ∈ Icc 0 T, φ t x ∈ U) (hb : b ≤ f (φ T x)) :
     dist (φ T x) x ≤ (f x - b) ^ (1 - θ) / (c * (1 - θ)) := by
-  have hγ := hφ.isIntegralCurve x
-  have h := (hγ.isIntegralCurveOn (Ioo 0 T)).norm_sub_le_of_lojasiewicz hT hfc hf hc hθ
-    (fun _ ↦ hb) (fun t ht ↦ hL _ (hU t ht)) hγ.continuous.continuousOn
+  have hanti := hφ.orbit_antitone x fun _ ↦ hf _
+  have hbt : ∀ t ∈ Icc 0 T, b ≤ f (φ t x) := fun t ht ↦ hb.trans (hanti ht.2)
+  have h := (hφ.isIntegralCurve x).isIntegralCurveOn (Icc 0 T) |>.norm_sub_le_of_lojasiewicz hT
+    (fun t _ ↦ hf _) hc hθ hbt fun t ht ↦ hL _ (hU t (Ico_subset_Icc_self ht))
+      (hbt t (Ico_subset_Icc_self ht))
   rw [Flow.map_zero_apply] at h
   rw [dist_eq_norm]
   refine h.trans ?_
@@ -81,7 +79,7 @@ theorem dist_apply_le_of_lojasiewicz (hφ : IsNegativeGradient φ f) {x : E} {T 
 
 variable (hφ : IsNegativeGradient φ f) (hf : Differentiable ℝ f) (hC : IsCompact C)
   (hCb : ∀ p ∈ C, f p = b) (hU : U ∈ 𝓝ˢ C) (hc : 0 < c) (hθ : θ < 1)
-  (hL : ∀ y ∈ U, b < f y → c * (f y - b) ^ θ ≤ ‖∇ f y‖)
+  (hL : ∀ y ∈ U, b ≤ f y → c * (f y - b) ^ θ ≤ ‖∇ f y‖)
 include hφ hf hC hCb hU hc hθ hL
 
 omit hC hCb hU in
@@ -89,10 +87,7 @@ omit hC hCb hU in
 private theorem forall_dist_apply_le :
     ∀ x T, 0 ≤ T → (∀ t ∈ Icc 0 T, φ t x ∈ U) → b ≤ f (φ T x) →
       dist (φ T x) x ≤ (f x - b) ^ (1 - θ) / (c * (1 - θ)) :=
-  fun x _ hT hxU hb ↦ dist_apply_le_of_lojasiewicz hφ
-    (hf.continuous.comp (hφ.isIntegralCurve x).continuous).continuousOn
-    (fun _ _ ↦ hf _) hc hθ hL hT
-    (fun t ht ↦ hxU t (Ioo_subset_Icc_self ht)) hb
+  fun _ _ hT hxU hb ↦ dist_apply_le_of_lojasiewicz hφ hf hc hθ hL hT hxU hb
 
 /-- **Orbits converge locally uniformly on the stable set of a Łojasiewicz critical set.** If `f`
 satisfies a Łojasiewicz inequality near the compact set `C`, on which `f = b`, then on the stable
@@ -132,7 +127,7 @@ theorem continuousOn_limUnder_of_lojasiewicz :
 
 /-- **The stable set of a Łojasiewicz critical set deformation retracts onto it.** Let `C` be a
 compact set of rest points of the negative gradient flow of `f`, on which `f = b`, and suppose
-`‖∇f‖ ≥ c (f - b) ^ θ` with `c > 0` and `θ < 1` near `C` wherever `f > b`. Then the stable set
+`‖∇f‖ ≥ c (f - b) ^ θ` with `c > 0` and `θ < 1` near `C` wherever `f ≥ b`. Then the stable set
 `⋃ p ∈ C, stableSet φ p` strong deformation retracts onto `C`. -/
 theorem exists_strong_deformation_retraction_of_lojasiewicz
     (hfix : ∀ p ∈ C, ∀ t, φ t p = p) :
