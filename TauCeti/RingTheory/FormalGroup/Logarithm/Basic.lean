@@ -34,7 +34,8 @@ from `F` to the additive formal group law:
 
 The logarithm has linear coefficient `1`, so it has a compositional inverse, the **formal
 exponential** `exp_F`, and `F(X, Y) = exp_F(log_F(X) + log_F(Y))`: over a `ℚ`-algebra every
-formal group law is strictly isomorphic to the additive one. Up to a scalar, `log_F` is the only
+formal group law is strictly isomorphic to the additive one. Moreover `F` is the only bivariate
+power series `G` with `exp_F(X + Y) = G(exp_F(X), exp_F(Y))`. Up to a scalar, `log_F` is the only
 power series that is additive along `F`.
 
 For the additive formal group law `X + Y` the invariant differential is `dT` and both `log` and
@@ -89,6 +90,8 @@ and `e^T - 1`.
   determined by its invariant differential.
 * `FormalGroup.logIso`: the strict isomorphism from `F` to the additive formal group, with
   forward homomorphism `FormalGroup.logHom` and inverse `FormalGroup.expHom`.
+* `FormalGroup.subst_X_add_X_exp_eq_subst_iff`: a bivariate power series `G` satisfies
+  `exp_F(X + Y) = G(exp_F(X), exp_F(Y))` exactly when it is `F`.
 * `FormalGroup.eq_logIso`: this is the unique strict isomorphism to the additive formal group.
 * `FormalGroup.invariantDifferential_𝔾ₐ`, `FormalGroup.log_𝔾ₐ`, `FormalGroup.exp_𝔾ₐ`: the additive
   formal group law has invariant differential `dT`, and logarithm and exponential `T`.
@@ -568,6 +571,25 @@ noncomputable def expHom : TauCeti.FormalGroupHom (𝔾ₐ (R := R)) F :=
 theorem expHom_toPowerSeries : F.expHom.toPowerSeries = F.exp := by
   simp only [expHom, logIso, TauCeti.FormalGroupHom.toIso_invHom_toPowerSeries,
     logHom, exp]
+
+/-- **The addition law of the exponential determines the formal group law**: over a `ℚ`-algebra, a
+bivariate power series `G` satisfies `exp_F(X + Y) = G(exp_F(X), exp_F(Y))` exactly when it is
+`F`. -/
+theorem subst_X_add_X_exp_eq_subst_iff (G : MvPowerSeries (Fin 2) R) :
+    PowerSeries.subst (X 0 + X 1) F.exp = subst (fun i ↦ F.exp.toMvPowerSeries i) G ↔
+      G = F.toPowerSeries := by
+  have hF : PowerSeries.subst (X 0 + X 1) F.exp =
+      subst (fun i ↦ F.exp.toMvPowerSeries i) F.toPowerSeries := by
+    simpa only [expHom_toPowerSeries, 𝔾ₐ_toPowerSeries] using F.expHom.hom
+  have hexp := HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_exp
+  have hlog := HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_log
+  -- substituting `log_F` in each variable undoes substituting `exp_F`
+  have hcancel (i : Fin 2) :
+      (F.exp.toMvPowerSeries i).subst (fun j ↦ F.log.toMvPowerSeries j) = X i := by
+    rw [PowerSeries.subst_toMvPowerSeries_toMvPowerSeries F.constantCoeff_log, F.subst_log_exp,
+      PowerSeries.toMvPowerSeries_X]
+  rw [hF, eq_comm, ← coe_substAlgHom hexp]
+  exact (substAlgHom_injective_of_subst_eq_X hexp hlog hcancel).eq_iff
 
 @[simp]
 theorem logIso_toHom : F.logIso.toHom = F.logHom := by
