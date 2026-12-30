@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.PDE.Parabolic.Existence
 import TauCeti.Analysis.InnerProductSpace.Renorming
-import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.PDE.Parabolic.Rothe
@@ -31,9 +30,12 @@ on time regularity) the principal coefficient `a(t, ·)`, not necessarily symmet
 elliptic on `Ω` in the almost-everywhere inverse-coercive sense
 (`TauCeti.PDE.IsUniformlyEllipticAE`) with constants `λ, Λ`, and `‖b(t, ·)‖ ≤ β` and `|c(t, ·)| ≤ γ`
 almost everywhere on `Ω`, as is natural for coefficients in `L^∞`. Coefficients uniformly elliptic
-at every point of `Ω` in the operator-bound sense of `TauCeti.PDE.UniformlyEllipticOn` satisfy this
-(`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE`). This file solves the initial-boundary
-value problem
+at every point of `Ω` in the operator-bound sense of `TauCeti.PDE.UniformlyEllipticOn`, with
+constants `λ, Λ`, satisfy this with constants `λ, Λ²/λ`
+(`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE`), and with the same constants `λ, Λ` when
+`a(t, ·)` is symmetric almost everywhere
+(`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`). This file solves the
+initial-boundary value problem
 
 `∂ₜu + L(t) u = f` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, `u(t₀) = u₀`,
 
