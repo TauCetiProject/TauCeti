@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
-import TauCeti.LinearAlgebra.RootSystem.Base.Crystallographic
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Bounded
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -188,7 +189,11 @@ theorem exists_intCast_eq_of_sub_eq_smul_root_of_mem_posRootCone {i : ι} (hi : 
   have hspan : posRootCone P b ≤ (Submodule.span ℤ (P.root '' b.support)).toAddSubmonoid := by
     rw [posRootCone_def]
     exact AddSubmonoid.closure_le.mpr Submodule.subset_span
-  exact b.exists_intCast_eq_of_smul_root_mem_span_int hi (h ▸ sub_mem (hspan hu) (hspan hv))
+  have hmem : c • P.root i ∈ Submodule.span ℤ (P.root '' b.support) :=
+    h ▸ sub_mem (hspan hu) (hspan hv)
+  rw [Set.image_eq_range] at hmem
+  exact LinearIndependent.exists_algebraMap_eq_of_smul_mem_span b.linearIndepOn_root
+    (i := ⟨i, hi⟩) hmem
 
 omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] in
 /-- **A simple coroot is integral on a weight which lies below `lam` together with its reflection**:
