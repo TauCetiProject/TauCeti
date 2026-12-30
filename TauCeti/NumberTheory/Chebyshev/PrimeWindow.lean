@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
-import TauCeti.Analysis.SpecialFunctions.LogIntegral.Increment
 
 /-!
 # Prime windows from progression estimates
