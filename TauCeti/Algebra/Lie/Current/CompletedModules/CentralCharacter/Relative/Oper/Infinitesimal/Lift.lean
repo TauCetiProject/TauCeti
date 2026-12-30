@@ -45,8 +45,10 @@ additive as well. So restriction of scalars along `1 + ε D_f` defines a coheren
 
 * `TauCeti.CurrentAlgebra.isInfinitesimalArrowLift_infinitesimalArrowDerivation`: the derivation
   `D_f` lies over `f`.
+* `TauCeti.CurrentAlgebra.infinitesimalArrowDerivation_comp`: the equation `D_{f ≫ g} = D_f + D_g`.
 * `TauCeti.CurrentAlgebra.infinitesimalOperLiftTransportIso`: transport in the lift along `f` is
-  restriction of scalars along `1 + ε D_f`, equivariantly.
+  restriction of scalars along `1 + ε D_f`, equivariantly and compatibly with composition
+  (`TauCeti.CurrentAlgebra.infinitesimalOperLiftTransportIso_transportComp_hom_app`).
 * `TauCeti.CurrentAlgebra.exists_infinitesimalOperCocycle_transport_iso`: for any other derivation
   `D` over `f`, restriction of scalars along `1 + ε D` is isomorphic to this transport, by
   multiplication by `1 + ε ⊗ b` for some `b` in `Û`.
@@ -97,6 +99,15 @@ def infinitesimalArrowDifferential {p q : InfinitesimalOperGroupoid K K} (f : p 
     (-(6 / (a * Module.finrank K L)))⁻¹ • InfinitesimalOperGroupoid.label f
 
 omit [CharZero K] [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
+variable (L a) in
+/-- The differential of an infinitesimal arrow is the one with constant coefficients
+`-(a dim L / 6) v`, for the label `v` of the arrow. -/
+theorem infinitesimalArrowDifferential_def {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+    infinitesimalArrowDifferential L a f = CompletedDifferential.const fun _ ↦
+      (-(6 / (a * Module.finrank K L)))⁻¹ • InfinitesimalOperGroupoid.label f :=
+  (rfl)
+
+omit [CharZero K] [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
 /-- The differential of an identity is zero. -/
 @[simp]
 theorem infinitesimalArrowDifferential_id (p : InfinitesimalOperGroupoid K K) :
@@ -116,6 +127,7 @@ theorem infinitesimalArrowDifferential_comp {p q r : InfinitesimalOperGroupoid K
 
 variable (h : (2 * a) • Φ = killingForm K L)
 
+omit [FiniteDimensional K L] in
 include h in
 /-- The label of an infinitesimal arrow is the multiple `-(6 / (a dim L))` of the value of its
 differential at any oper over `K`. -/
@@ -137,6 +149,32 @@ def infinitesimalArrowDerivation {p q : InfinitesimalOperGroupoid K K} (f : p �
     continuousDerivationLieAlgebra K (CompletedEnveloping Φ hΦ hΦs a) :=
   completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
     (tendsto_sugawaraOperLift hΦ hΦs h) (infinitesimalArrowDifferential L a f)
+
+omit [CharZero K] in
+/-- The derivation `D_f` is the one attached to the differential `ξ_f` by the lifts of the
+normalized Sugawara modes. -/
+theorem infinitesimalArrowDerivation_def {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+    infinitesimalArrowDerivation hΦ hΦs h f =
+      completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+        (tendsto_sugawaraOperLift hΦ hΦs h) (infinitesimalArrowDifferential L a f) :=
+  (rfl)
+
+omit [CharZero K] in
+/-- The derivation of an identity is zero. -/
+@[simp]
+theorem infinitesimalArrowDerivation_id (p : InfinitesimalOperGroupoid K K) :
+    infinitesimalArrowDerivation hΦ hΦs h (𝟙 p) = 0 := by
+  rw [infinitesimalArrowDerivation_def, infinitesimalArrowDifferential_id, map_zero]
+
+omit [CharZero K] in
+/-- **The derivations of infinitesimal arrows are additive for composition**:
+`D_{f ≫ g} = D_f + D_g`. -/
+@[simp]
+theorem infinitesimalArrowDerivation_comp {p q r : InfinitesimalOperGroupoid K K}
+    (f : p ⟶ q) (g : q ⟶ r) :
+    infinitesimalArrowDerivation hΦ hΦs h (f ≫ g) =
+      infinitesimalArrowDerivation hΦ hΦs h f + infinitesimalArrowDerivation hΦ hΦs h g := by
+  simp only [infinitesimalArrowDerivation_def, infinitesimalArrowDifferential_comp, map_add]
 
 /-- The derivation `D_f` lies over the arrow `f`. -/
 theorem isInfinitesimalArrowLift_infinitesimalArrowDerivation [Nontrivial L] {p p' : K[ε]⸨X⸩}
@@ -224,10 +262,9 @@ def infinitesimalOperCocycle :
   isInnerCorrection f :=
     isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear h _
   firstOrderCharacter_eq f := firstOrderCharacter_infinitesimalArrowDerivation hΦ hΦs h _ f
-  derivation_comp f g := by
-    rw [infinitesimalArrowDerivation, infinitesimalArrowDifferential_comp, map_add]
-    -- The sum of continuous derivations is the sum of derivations, by definition.
-    rfl
+  derivation_comp f g :=
+    (congrArg Subtype.val (infinitesimalArrowDerivation_comp hΦ hΦs h f g)).trans
+      (AddMemClass.coe_add _ _ _)
   correction_comp f g := funext fun c ↦ by
     rw [infinitesimalArrowDifferential_comp, baseChangeLoopOperCorrection_add,
       Pi.add_apply]
@@ -250,7 +287,8 @@ theorem infinitesimalOperCocycle_correction {p q : InfinitesimalOperGroupoid K K
 equivalences `C(p) ≌ C(q)` given by restriction of scalars along `1 + ε D_f`, for the infinitesimal
 arrows `f : p ⟶ q`, with their associative and unital composition isomorphisms, equivariant for the
 twists by loops of `SL₂` with coefficients in `K[ε]`. -/
-def infinitesimalOperLift :
+-- Exposed so that the lemmas on `FirstOrderCocycle.lift` can be stated for it.
+@[expose] def infinitesimalOperLift :
     EquivariantGroupoidLift (InfinitesimalOperGroupoid K K) fun p ↦
       MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)
         (relativeDiscreteCentralCharacterModules.{w}
@@ -260,6 +298,15 @@ def infinitesimalOperLift :
     baseChangeLoopCompletedEnvelopingRingAut_algebraMap
     baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
 
+/-- The coherent lift along infinitesimal arrows is the lift of the cocycle
+`TauCeti.CurrentAlgebra.infinitesimalOperCocycle`. -/
+theorem infinitesimalOperLift_eq_lift :
+    infinitesimalOperLift.{w} hΦ hΦs h = (infinitesimalOperCocycle hΦ hΦs h).lift
+      isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
+      baseChangeLoopCompletedEnvelopingRingAut_algebraMap
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center :=
+  rfl
+
 /-- The coherent lift along infinitesimal arrows is linear over `K[ε]`. -/
 instance isLinear_infinitesimalOperLift :
     (infinitesimalOperLift.{w} hΦ hΦs h).IsLinear K[ε] :=
@@ -267,8 +314,9 @@ instance isLinear_infinitesimalOperLift :
 
 /-- Restriction of scalars along `1 + ε D_f` is equivariant for the loops of `SL₂` with coefficients
 in `K[ε]`, through the corrections `b (g, ξ_f)`. -/
-@[instance_reducible]
-def leftLinearInfinitesimalOperCocycleTransport {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+-- An abbreviation, as `FirstOrderCocycle.leftLinearTransport`.
+abbrev leftLinearInfinitesimalOperCocycleTransport {p q : InfinitesimalOperGroupoid K K}
+    (f : p ⟶ q) :
     ((infinitesimalOperCocycle hΦ hΦs h).transport.{w} f).functor.LeftLinear
       (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) :=
   (infinitesimalOperCocycle hΦ hΦs h).leftLinearTransport
@@ -292,11 +340,55 @@ instance isLeftLinear_infinitesimalOperLiftTransportIso_hom
       (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) :=
   (infinitesimalOperCocycle hΦ hΦs h).isLeftLinear_liftActionTransportIso_hom _ _ _ f
 
-/-- **The transport of the cocycle along `f` is the transport along any derivation over `f`.** Let
-`D` be a continuous derivation over the arrow `f`, in the sense of
+/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
+the one for the lift of a first-order cocycle. -/
+theorem infinitesimalOperLiftTransportIso_eq_liftActionTransportIso
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+    infinitesimalOperLiftTransportIso.{w} hΦ hΦs h f =
+      (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso
+        isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
+        baseChangeLoopCompletedEnvelopingRingAut_algebraMap
+        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center f :=
+  (rfl)
+
+/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
+compatible with identities. -/
+@[reassoc]
+theorem infinitesimalOperLiftTransportIso_hom_app_comp_transportId
+    (p : InfinitesimalOperGroupoid K K)
+    (M : (relativeDiscreteCentralCharacterModules.{w}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h (𝟙 p)).hom.app M ≫
+        ((infinitesimalOperCocycle hΦ hΦs h).transportId p).hom.app M =
+      ((infinitesimalOperLift.{w} hΦ hΦs h).actionTransportId p).hom.app M := by
+  rw [infinitesimalOperLiftTransportIso_eq_liftActionTransportIso]
+  exact (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso_hom_app_comp_transportId _ _ _
+    p M
+
+/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
+compatible with composition. -/
+@[reassoc]
+theorem infinitesimalOperLiftTransportIso_transportComp_hom_app
+    {p q r : InfinitesimalOperGroupoid K K} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r)
+    (hfg : f ≫ g = fg)
+    (M : (relativeDiscreteCentralCharacterModules.{w}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    ((infinitesimalOperLift.{w} hΦ hΦs h).actionTransportComp f g fg hfg).hom.app M ≫
+        (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h fg).hom.app M =
+      ((infinitesimalOperLift.{w} hΦ hΦs h).actionTransport g).map
+          ((infinitesimalOperLiftTransportIso.{w} hΦ hΦs h f).hom.app M) ≫
+        (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h g).hom.app
+            (((infinitesimalOperCocycle hΦ hΦs h).transport.{w} f).functor.obj M) ≫
+          ((infinitesimalOperCocycle hΦ hΦs h).transportComp f g fg hfg).hom.app M := by
+  simp only [infinitesimalOperLiftTransportIso_eq_liftActionTransportIso]
+  exact (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso_transportComp_hom_app _ _ _
+    f g fg hfg M
+
+/-- **Transport along any derivation over `f` is isomorphic to the transport of the cocycle along
+`f`.** Let `D` be a continuous derivation over the arrow `f`, in the sense of
 `TauCeti.CurrentAlgebra.IsInfinitesimalArrowLift`. There is an element `b` of `Û` such that
 multiplication by `1 + ε ⊗ b` is an isomorphism from `T(D_f)` to restriction of scalars along
-`1 + ε D`. -/
+`1 + ε D`. The isomorphism is not claimed to be equivariant for the loops of `SL₂`. -/
 theorem exists_infinitesimalOperCocycle_transport_iso {p p' : K[ε]⸨X⸩}
     (f : InfinitesimalOperGroupoid.objEquiv K K p ⟶ InfinitesimalOperGroupoid.objEquiv K K p')
     {D : continuousDerivationLieAlgebra K (CompletedEnveloping Φ hΦ hΦs a)}
@@ -329,6 +421,8 @@ theorem exists_infinitesimalOperCocycle_transport_iso {p p' : K[ε]⸨X⸩}
     subst hp hp'
     exact (isInfinitesimalArrowLift_infinitesimalArrowDerivation hΦ hΦs h f).exists_transport_iso
       h _ hD
+  -- The transport of the cocycle along `f` is by definition `firstOrderTransport` for its
+  -- derivation, which is `D_f` by `infinitesimalOperCocycle_derivation`.
   exact key (by rw [infinitesimalOperCharacter, Equiv.symm_apply_apply])
     (by rw [infinitesimalOperCharacter, Equiv.symm_apply_apply]) _ _
 

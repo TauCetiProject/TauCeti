@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.EquivariantTransport
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Hom.TransportEquivariance
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 
@@ -29,12 +30,12 @@ the pseudofunctors. This file states the result in terms of the categories `C p`
   with equivariant functor, inverse, unit and counit;
 * if the lift is scalar-linear, so are the functors;
 * a morphism of lifts gives equivariant isomorphisms `Hom.actionTransportIso` between their
-  transport functors.
+  transport functors, compatible with identities and composition.
 
 Conversely, `NormalizedTransport.ofLeftLinear` builds normalized transport data, hence a lift, from
 equivariant functors `E g : C p ⥤ C q` with associative and unital equivariant isomorphisms
-`E (𝟙 p) ≅ 𝟭` and `E g ⋙ E h ≅ E (g ≫ h)`. Transport in this lift is equivariantly isomorphic
-to `E g`, by `NormalizedTransport.ofLeftLinearActionTransportIso`.
+`E (𝟙 p) ≅ 𝟭` and `E g ⋙ E h ≅ E (g ≫ h)`. Transport in this lift is isomorphic to `E g` by
+`NormalizedTransport.toLiftTransportIso`, and the isomorphism is equivariant.
 
 ## References
 
@@ -58,6 +59,7 @@ variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
 omit [Category.{v₁} Γ] in
 /-- The composition comparisons of the action classified by `pseudofunctor H (C p)` are the
 associators. -/
+@[simp]
 lemma actComp_pseudofunctor_hom_app (p : Γ) (a b : SingleObj.star H ⟶ SingleObj.star H) (X : C p) :
     (actComp (fun p ↦ pseudofunctor H (C p)) p a b (a ≫ b) rfl).hom.app X =
       (αₗ (Discrete.mk b : Discrete H) (Discrete.mk a) X).hom :=
@@ -67,6 +69,7 @@ lemma actComp_pseudofunctor_hom_app (p : Γ) (a b : SingleObj.star H ⟶ SingleO
 
 omit [Category.{v₁} Γ] in
 /-- The unit comparisons of the action classified by `pseudofunctor H (C p)` are the unitors. -/
+@[simp]
 lemma actId_pseudofunctor_hom_app (p : Γ) (X : C p) :
     (actId (fun p ↦ pseudofunctor H (C p)) p).hom.app X = (λₗ[Discrete H] X).hom :=
   ((actId_hom_app (actions := fun p ↦ pseudofunctor H (C p)) p X).trans
@@ -204,6 +207,26 @@ instance isLeftLinear_actionTransportIso_hom {p q : Γ} (g : p ⟶ q) :
   -- `actionTransport_δₗ`.
   .of_app_comp_δₗ _ fun a X ↦ (φ.transportIso_transportCommIso g a.as X).symm
 
+/-- The identification of the equivariant transport functors is compatible with identities. -/
+@[reassoc]
+lemma actionTransportIso_hom_app_comp_actionTransportId (p : Γ) (X : C p) :
+    (φ.actionTransportIso (𝟙 p)).hom.app X ≫ (L'.actionTransportId p).hom.app X =
+      (L.actionTransportId p).hom.app X :=
+  -- `actionTransport` and its isomorphisms are those of the lift, by definition, see
+  -- `actionTransport_eq_transport`.
+  φ.transportIso_hom_app_comp_transportId p X
+
+/-- The identification of the equivariant transport functors is compatible with composition. -/
+@[reassoc]
+lemma actionTransportIso_actionTransportComp_hom_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r)
+    (gh : p ⟶ r) (hgh : g ≫ h = gh) (X : C p) :
+    (L.actionTransportComp g h gh hgh).hom.app X ≫ (φ.actionTransportIso gh).hom.app X =
+      (φ.actionTransportIso h).hom.app ((L.actionTransport g).obj X) ≫
+        (L'.actionTransport h).map ((φ.actionTransportIso g).hom.app X) ≫
+          (L'.actionTransportComp g h gh hgh).hom.app X :=
+  -- As for `actionTransportIso_hom_app_comp_actionTransportId`.
+  φ.transportIso_transportComp_hom_app g h gh hgh X
+
 end Hom
 
 namespace NormalizedTransport
@@ -243,20 +266,31 @@ of `H`. The isomorphisms commuting transport with the actions are given by the l
   -- The values of the classifying pseudofunctors are `C p` and `actionLeft` by definition, so the
   -- coherence conditions of the lineators in `C p` apply to them.
   transportCommIso_comp {p q r} g h gh hgh a X :=
-    (Category.assoc _ _ _).symm.trans
-      (NatTrans.IsLeftLinear.app_comp_δₗ (μ g h gh hgh).hom (⟨a⟩ : Discrete H) X).symm
+    (congrArg₂ (fun s t ↦ (E h).map s ≫ t ≫ (actionLeft (C r) (Discrete.mk a)).map
+        ((μ g h gh hgh).hom.app X)) ((E g).commActionLeftIso_hom_app (Discrete.mk a) X)
+      ((E h).commActionLeftIso_hom_app (Discrete.mk a) ((E g).obj X))).trans
+        (((Category.assoc _ _ _).symm.trans
+          (NatTrans.IsLeftLinear.app_comp_δₗ (μ g h gh hgh).hom (⟨a⟩ : Discrete H) X).symm).trans
+            (congrArg (_ ≫ ·) ((E gh).commActionLeftIso_hom_app (Discrete.mk a) X).symm))
   transportCommIso_actComp {p q} g a b ab hab X := by
     subst hab
-    exact (congrArg (fun f ↦ (E g).map f ≫ _) (actComp_pseudofunctor_hom_app p a b X)).trans
-      ((δₗ_associativity (E g) (⟨b⟩ : Discrete H) ⟨a⟩ X).symm.trans
-        (congrArg (_ ≫ ·) (actComp_pseudofunctor_hom_app q a b _).symm))
+    exact (congr (congrArg₂ (fun f s t ↦ (E g).map f ≫ s ≫ (actionLeft (C q) (Discrete.mk b)).map t)
+        (actComp_pseudofunctor_hom_app p a b X)
+        ((E g).commActionLeftIso_hom_app (Discrete.mk b) (Discrete.mk a ⊙ₗ X)))
+      ((E g).commActionLeftIso_hom_app (Discrete.mk a) X)).trans
+        ((δₗ_associativity (E g) (⟨b⟩ : Discrete H) ⟨a⟩ X).symm.trans
+          (congrArg₂ (· ≫ ·) ((E g).commActionLeftIso_hom_app (Discrete.mk (a ≫ b)) X).symm
+            (actComp_pseudofunctor_hom_app q a b _).symm))
   transportCommIso_id p a X :=
-    (NatTrans.IsLeftLinear.app_comp_δₗ (η p).hom (⟨a⟩ : Discrete H) X).symm.trans
-      (Category.comp_id _)
+    (congrArg (· ≫ (actionLeft (C p) (Discrete.mk a)).map ((η p).hom.app X))
+      ((E (𝟙 p)).commActionLeftIso_hom_app (Discrete.mk a) X)).trans
+        ((NatTrans.IsLeftLinear.app_comp_δₗ (η p).hom (⟨a⟩ : Discrete H) X).symm.trans
+          (Category.comp_id _))
   transportCommIso_actId {p q} g X :=
-    (congrArg (_ ≫ ·) (actId_pseudofunctor_hom_app q _)).trans
-      ((δₗ_unitality_hom (C := Discrete H) (E g) X).trans
-        (congrArg (E g).map (actId_pseudofunctor_hom_app p X).symm))
+    (congrArg₂ (· ≫ ·) ((E g).commActionLeftIso_hom_app (𝟙_ (Discrete H)) X)
+      (actId_pseudofunctor_hom_app q _)).trans
+        ((δₗ_unitality_hom (C := Discrete H) (E g) X).trans
+          (congrArg (E g).map (actId_pseudofunctor_hom_app p X).symm))
 
 @[simp]
 lemma ofLeftLinear_transport {p q : Γ} (g : p ⟶ q) :
@@ -281,18 +315,21 @@ lemma ofLeftLinear_transportCommIso {p q : Γ} (g : p ⟶ q) (a : H) :
       (E g).commActionLeftIso (Discrete.mk a) :=
   rfl
 
-/-- Transport in the lift reconstructed from equivariant functors `E g` is `E g`. -/
-noncomputable def ofLeftLinearActionTransportIso {p q : Γ} (g : p ⟶ q) :
-    (ofLeftLinear (H := H) E η μ assoc left_unit right_unit).toLift.actionTransport g ≅ E g :=
-  (ofLeftLinear (H := H) E η μ assoc left_unit right_unit).toLiftTransportIso g
-
-instance isLeftLinear_ofLeftLinearActionTransportIso_hom {p q : Γ} (g : p ⟶ q) :
+/-- The isomorphism from transport in the lift reconstructed from equivariant functors `E g` to
+`E g` is equivariant. -/
+instance isLeftLinear_ofLeftLinear_toLiftTransportIso_hom {p q : Γ} (g : p ⟶ q) :
     NatTrans.IsLeftLinear
-      (ofLeftLinearActionTransportIso (H := H) E η μ assoc left_unit right_unit g).hom
+      (F₁ := (ofLeftLinear (H := H) E η μ assoc left_unit right_unit).toLift.actionTransport g)
+      (F₂ := E g)
+      ((ofLeftLinear (H := H) E η μ assoc left_unit right_unit).toLiftTransportIso g).hom
       (Discrete H) :=
+  -- The lineators of transport are by definition the components of `transportCommIso`, see
+  -- `actionTransport_δₗ`, and those of `E g` are the components of the commuting isomorphisms of
+  -- `ofLeftLinear`, see `ofLeftLinear_transportCommIso`.
   .of_app_comp_δₗ _ fun a X ↦
-    (ofLeftLinear E η μ assoc left_unit right_unit).toLiftTransportIso_hom_app_comp_transportCommIso
-      g a.as X
+    (congrArg (_ ≫ ·) ((E g).commActionLeftIso_hom_app a X).symm).trans
+      ((ofLeftLinear E η μ assoc left_unit
+        right_unit).toLiftTransportIso_hom_app_comp_transportCommIso g a.as X)
 
 end NormalizedTransport
 

@@ -44,7 +44,8 @@ tangent vector of the gauge transformation is `-x_v`, with a sign, because the g
   the identity modulo `ε` are the Laurent series `v` over `R`.
 * `TauCeti.ProjectiveGeneralLinear.InfinitesimalOperGroupoid k R`: the groupoid of opers over
   `R[ε]` and arrows which are the identity modulo `ε`, with the labels
-  `TauCeti.ProjectiveGeneralLinear.InfinitesimalOperGroupoid.label`.
+  `TauCeti.ProjectiveGeneralLinear.InfinitesimalOperGroupoid.label` and the arrows
+  `TauCeti.ProjectiveGeneralLinear.InfinitesimalOperGroupoid.homOfLabel` with given labels.
 
 ## Main results
 
@@ -417,42 +418,17 @@ variable (k : Type u) [CommRing k] (R : Type v) [CommRing R] [Algebra k R]
 
 /-- The property of an arrow between `PGL₂`-opers over the dual numbers `R[ε]` that its gauge
 transformation is the identity modulo `ε`. -/
-def infinitesimalGauge : MorphismProperty
+abbrev infinitesimalGauge : MorphismProperty
     (OperTangentIsomonodromyGroupoid (relativeLaurentSeriesDerivation k R[ε])) :=
-  fun _ _ f ↦ IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R
+  IsomonodromyGroupoid.gaugeMem (loopTangentKer k (coordinateHopfAlgebra 2 k) R)
 
 variable {k R}
-
-/-- The defining property of infinitesimal arrows. -/
-@[simp]
-theorem infinitesimalGauge_iff
-    {p p' : OperTangentIsomonodromyGroupoid (relativeLaurentSeriesDerivation k R[ε])}
-    (f : p ⟶ p') : infinitesimalGauge k R f ↔
-      IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R :=
-  Iff.rfl
-
-/-- Identities are the identity modulo `ε`, and composites of arrows which are the identity modulo
-`ε` are the identity modulo `ε`. -/
-instance : (infinitesimalGauge k R).IsMultiplicative where
-  id_mem _ := by rw [infinitesimalGauge_iff, IsomonodromyGroupoid.gauge_id]; exact one_mem _
-  comp_mem _ _ hf hg := by
-    rw [infinitesimalGauge_iff, IsomonodromyGroupoid.gauge_comp]
-    exact mul_mem hg hf
 
 variable (k R) in
 /-- **The groupoid of infinitesimal arrows of `PGL₂`-opers** over the dual numbers `R[ε]`: its
 objects are the opers over `R[ε]`, and its arrows are the gauge transformations between them which
 are the identity modulo `ε`. -/
 abbrev InfinitesimalOperGroupoid : Type _ := WideSubcategory (infinitesimalGauge k R)
-
-/-- Inverses of infinitesimal arrows are infinitesimal. -/
-instance : IsGroupoid (InfinitesimalOperGroupoid k R) where
-  all_isIso f := by
-    have hf : infinitesimalGauge k R (CategoryTheory.inv f.hom) := by
-      rw [infinitesimalGauge_iff, IsomonodromyGroupoid.gauge_inv]
-      exact inv_mem f.property
-    exact ⟨⟨CategoryTheory.inv f.hom, hf⟩, WideSubcategory.hom_ext _ (IsIso.hom_inv_id f.hom),
-      WideSubcategory.hom_ext _ (IsIso.inv_hom_id f.hom)⟩
 
 namespace InfinitesimalOperGroupoid
 
@@ -487,12 +463,17 @@ theorem reduction_objEquiv (p : R[ε]⸨X⸩) :
 
 variable {a a' a'' : InfinitesimalOperGroupoid k R}
 
+/-- The gauge transformation of an infinitesimal arrow is the identity modulo `ε`. -/
+theorem gauge_hom_mem (f : a ⟶ a') :
+    IsomonodromyGroupoid.gauge f.hom ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R :=
+  (IsomonodromyGroupoid.gaugeMem_iff f.hom).1 f.property
+
 /-- Infinitesimal arrows do not change the reduction of an oper modulo `ε`. -/
 theorem reduction_eq_of_hom (f : a ⟶ a') : reduction a' = reduction a := by
   obtain ⟨p, rfl⟩ := (objEquiv k R).surjective a
   obtain ⟨p', rfl⟩ := (objEquiv k R).surjective a'
   rw [reduction_objEquiv, reduction_objEquiv]
-  exact mapAlgHom_fstHom_eq_of_gauge_mem_loopTangentKer f.property
+  exact mapAlgHom_fstHom_eq_of_gauge_mem_loopTangentKer (gauge_hom_mem f)
 
 variable [Invertible (2 : R)]
 
@@ -501,7 +482,7 @@ private theorem exists_label (f : a ⟶ a') : ∃ v : R⸨X⸩,
   obtain ⟨p, rfl⟩ := (objEquiv k R).surjective a
   obtain ⟨p', rfl⟩ := (objEquiv k R).surjective a'
   rw [reduction_objEquiv]
-  exact (exists_gauge_eq_infinitesimalOperLoop f.property).imp fun _ h ↦ h.1
+  exact ⟨_, (infinitesimalOperLoop_infinitesimalOperArrowEquiv_symm (gauge_hom_mem f)).symm⟩
 
 /-- **The label of an infinitesimal arrow**: the Laurent series `v` over `R` for which its gauge
 transformation is `1 - ε x_v`. -/
@@ -518,6 +499,49 @@ theorem label_eq_iff {f : a ⟶ a'} {v : R⸨X⸩} :
   rw [gauge_hom_eq_infinitesimalOperLoop_label, SetLike.coe_eq_coe,
     (infinitesimalOperLoop_injective k _).eq_iff]
 
+section ObjEquiv
+
+variable {p p' : R[ε]⸨X⸩}
+
+/-- The label of an arrow `f` between the opers with coordinates `p` and `p'` is the Laurent series
+which corresponds to `f` under the classification
+`TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrowEquiv`. -/
+theorem label_eq_infinitesimalOperArrowEquiv_symm (f : objEquiv k R p ⟶ objEquiv k R p') :
+    label f = (infinitesimalOperArrowEquiv k p).symm ⟨p', f.hom, gauge_hom_mem f⟩ := by
+  rw [label_eq_iff, reduction_objEquiv]
+  exact (infinitesimalOperLoop_infinitesimalOperArrowEquiv_symm (gauge_hom_mem f)).symm
+
+/-- **The target of an infinitesimal arrow** `f` out of `p` is `p + ε P_q(v)`, for the reduction `q`
+of `p` modulo `ε` and the label `v` of `f`. -/
+theorem eq_add_operLieDeriv_label (f : objEquiv k R p ⟶ objEquiv k R p') :
+    p' = p + (HahnSeries.dualNumberEquiv k).symm
+      (inr (operLieDeriv (label f) (HahnSeries.mapAlgHom (fstHom k R R) p))) := by
+  rw [label_eq_infinitesimalOperArrowEquiv_symm]
+  exact eq_add_operLieDeriv_infinitesimalOperArrowEquiv_symm (gauge_hom_mem f)
+
+variable (k) in
+/-- **The infinitesimal arrow with a given label** `v` out of the oper with coordinate `p`: the
+arrow `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrow k p v`. -/
+noncomputable def homOfLabel (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    objEquiv k R p ⟶ objEquiv k R (p + (HahnSeries.dualNumberEquiv k).symm
+      (inr (operLieDeriv v (HahnSeries.mapAlgHom (fstHom k R R) p)))) :=
+  ⟨infinitesimalOperArrow k p v,
+    (IsomonodromyGroupoid.gaugeMem_iff _).2 (gauge_infinitesimalOperArrow_mem p v)⟩
+
+/-- The gauge transformation underlying the arrow with label `v`. -/
+@[simp]
+theorem hom_homOfLabel (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    (homOfLabel k p v).hom = infinitesimalOperArrow k p v :=
+  (rfl)
+
+/-- The arrow with label `v` has label `v`. -/
+@[simp]
+theorem label_homOfLabel (p : R[ε]⸨X⸩) (v : R⸨X⸩) : label (homOfLabel k p v) = v := by
+  rw [label_eq_iff, hom_homOfLabel, reduction_objEquiv]
+  exact gauge_infinitesimalOperArrow p v
+
+end ObjEquiv
+
 /-- The label of an identity is zero. -/
 @[simp]
 theorem label_id (a : InfinitesimalOperGroupoid k R) : label (𝟙 a) = 0 := by
@@ -527,9 +551,14 @@ theorem label_id (a : InfinitesimalOperGroupoid k R) : label (𝟙 a) = 0 := by
 /-- **Composition of infinitesimal arrows adds the labels.** -/
 @[simp]
 theorem label_comp (f : a ⟶ a') (f' : a' ⟶ a'') : label (f ≫ f') = label f + label f' := by
-  rw [label_eq_iff, WideSubcategory.comp_def, IsomonodromyGroupoid.gauge_comp,
-    gauge_hom_eq_infinitesimalOperLoop_label, gauge_hom_eq_infinitesimalOperLoop_label,
-    reduction_eq_of_hom f, add_comm, infinitesimalOperLoop_add, Subgroup.coe_mul]
+  obtain ⟨p, rfl⟩ := (objEquiv k R).surjective a
+  obtain ⟨p', rfl⟩ := (objEquiv k R).surjective a'
+  obtain ⟨p'', rfl⟩ := (objEquiv k R).surjective a''
+  have hf := gauge_hom_eq_infinitesimalOperLoop_label f
+  have hf' := gauge_hom_eq_infinitesimalOperLoop_label f'
+  rw [reduction_objEquiv] at hf hf'
+  rw [label_eq_iff, WideSubcategory.comp_def, reduction_objEquiv]
+  exact gauge_comp_eq_infinitesimalOperLoop_add hf hf'
 
 /-- The inverse of an infinitesimal arrow has the opposite label. -/
 @[simp]
@@ -537,6 +566,7 @@ theorem label_inv (f : a ⟶ a') : label (CategoryTheory.inv f) = -label f :=
   eq_neg_of_add_eq_zero_right <| by rw [← label_comp f, IsIso.hom_inv_id, label_id]
 
 /-- An infinitesimal arrow is determined by its source, its target and its label. -/
+@[ext]
 theorem hom_ext {f f' : a ⟶ a'} (h : label f = label f') : f = f' :=
   WideSubcategory.hom_ext _ <| IsomonodromyGroupoid.hom_ext <| by
     rw [gauge_hom_eq_infinitesimalOperLoop_label, h, gauge_hom_eq_infinitesimalOperLoop_label]

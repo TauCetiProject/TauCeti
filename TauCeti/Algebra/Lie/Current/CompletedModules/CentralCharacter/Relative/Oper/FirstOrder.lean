@@ -188,14 +188,6 @@ end Character
 
 section Arrow
 
-omit [Invertible (2 : K)] in
-include h in
-/-- The factor relating the value of a differential to the label of its gauge transformation does
-not vanish at the critical level. -/
-theorem neg_six_div_mul_finrank_ne_zero : -(6 / (a * Module.finrank K L)) ≠ 0 := by
-  have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
-  simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
-
 variable {p p' p'' : K[ε]⸨X⸩}
 
 omit [CharZero K] [Invertible (2 : K)] in

@@ -46,8 +46,11 @@ second order also asks for infinitesimal data compatible with the lift: comparis
 over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`, with their inner and
 central automorphisms and their equivariance for loops, and comparisons of commutators over
 `K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
-than the existence of such a refinement. The first-order comparisons for a given lift are defined in
-`TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`.
+than the existence of such a refinement. One part of the first-order data for a given lift is
+defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equivariant comparison
+of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
+fixed choice of derivations `D_f`. It does not include the self-extensions, their inner and central
+automorphisms, or compatibility with reduction modulo `ε`.
 
 ## Main results
 

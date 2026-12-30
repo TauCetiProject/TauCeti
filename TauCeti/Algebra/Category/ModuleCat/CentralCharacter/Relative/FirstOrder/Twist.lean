@@ -311,6 +311,7 @@ private theorem smul_symm_apply_congr {x y : S ⊗[k] Λ}
   have key := hxy _ (ObjectProperty.IsStableUnderLeftAction.prop_actionObj (⟨g⟩ : Discrete H) M hM)
     (a.twistElem ⟨g⟩ m)
   rw [a.smul_twistElem, a.smul_twistElem, hsymm, hsymm] at key
+  -- `a.twistElem c x` is `x`, viewed in the twist, so `key` is the goal up to unfolding.
   exact key
 
 /-- **Derivations with the same operators.** If `e ⊗ D l` and `e ⊗ E l` act in the same way on the

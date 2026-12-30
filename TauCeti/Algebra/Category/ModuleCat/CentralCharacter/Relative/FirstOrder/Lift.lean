@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Twist
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.LeftLinear
+import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Comparison
 
 /-!
 # Coherent systems of first-order transports
@@ -17,7 +18,8 @@ commutative `k`-algebra and `e ∈ S` a scalar with `e * e = 0`. For a character
 through `χ`. A continuous derivation `D` of `Λ` gives the equivalence `T(D) : C(χ) ≌ C(χ')`, for
 `χ' = χ + e (χ ∘ D)`, by restriction of scalars along `1 + e D`. If a monoid `H` acts on `S ⊗[k] Λ`
 by automorphisms `a h` which fix `S` and `Z`, elements `b h` with `[a h, D] = ad (b h) ∘ a h`, up to
-base change to `S`, make `T(D)` equivariant for the twists.
+base change to `S`, and with the 1-cocycle law `b (g * h) = b g + a g (b h)` make `T(D)` equivariant
+for the twists.
 
 This file treats these equivalences in families. Let `χ_p` be characters indexed by the objects of a
 category `Γ`. A *first-order cocycle* (`TauCeti.derivationLieAlgebra.FirstOrderCocycle`) consists of
@@ -36,7 +38,7 @@ multiplications by `1 + e ⊗ b`, which need not be coherent.
 * `TauCeti.derivationLieAlgebra.FirstOrderCocycle`: additive systems of derivations and corrections.
 * `TauCeti.derivationLieAlgebra.FirstOrderCocycle.lift`: the equivariant lift.
 * `TauCeti.derivationLieAlgebra.FirstOrderCocycle.liftActionTransportIso`: transport in this lift
-  along `f` is `T(D_f)`, as an equivariant functor.
+  along `f` is `T(D_f)`, as an equivariant functor, compatibly with identities and composition.
 
 ## References
 
@@ -64,8 +66,8 @@ variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H] {k : T
 /-- **First-order cocycles.** For characters `χ p : Z → S` of the center `Z` of `Λ`, indexed by the
 objects of a category `Γ`, and an action `a` of a monoid `H` on `S ⊗[k] Λ`: a continuous derivation
 `D_f` of `Λ` for each arrow `f : p ⟶ q`, which carries `χ p` to `χ q` to first order in `e`, and
-elements `b_f h` of `S ⊗[k] Λ` which measure how `a h` moves `D_f`, both additive for
-composition. -/
+elements `b_f h` of `S ⊗[k] Λ` which measure how `a h` moves `D_f`. Both are additive for
+composition in `Γ`, and each `b_f` is a 1-cocycle of `H` for the action `a`. -/
 @[ext]
 structure FirstOrderCocycle (a : H →* RingAut (S ⊗[k] Λ)) (e : S) (he : e * e = 0)
     (χ : Γ → (Subalgebra.center k Λ →ₐ[k] S)) where
@@ -75,7 +77,8 @@ structure FirstOrderCocycle (a : H →* RingAut (S ⊗[k] Λ)) (e : S) (he : e *
   correction {p q : Γ} (f : p ⟶ q) : H → S ⊗[k] Λ
   /-- The derivations are continuous. -/
   continuous_derivation {p q : Γ} (f : p ⟶ q) : Continuous (derivation f : Module.End k Λ)
-  /-- The commutator of `a h` and `D_f` is the inner derivation of `b_f h`. -/
+  /-- Conjugating `D_f`, extended to `S ⊗[k] Λ`, by `a h` adds the inner derivation of `b_f h`, and
+  `b_f (g * h) = b_f g + a g (b_f h)`. -/
   isInnerCorrection {p q : Γ} (f : p ⟶ q) :
     IsInnerCorrection a (baseChange S (derivation f)) (correction f)
   /-- The derivation `D_f` carries `χ p` to `χ q = χ p + e (χ p ∘ D_f)`. -/
@@ -89,6 +92,8 @@ structure FirstOrderCocycle (a : H →* RingAut (S ⊗[k] Λ)) (e : S) (he : e *
     correction (f ≫ g) = correction f + correction g
 
 namespace FirstOrderCocycle
+
+attribute [simp] derivation_comp correction_comp
 
 variable {a : H →* RingAut (S ⊗[k] Λ)} {e : S} {he : e * e = 0}
   {χ : Γ → (Subalgebra.center k Λ →ₐ[k] S)} (D : FirstOrderCocycle a e he χ)
@@ -134,6 +139,11 @@ noncomputable def transportComp {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) (fg : p
   firstOrderTransportIsoOfSMulEq.{w} e he _ _ _ _
     (fun _ _ _ _ ↦ by rw [← hfg, D.derivation_comp])
 
+-- Transport changes neither the elements of a module nor the maps underlying morphisms, by
+-- definition (`firstOrderTransport_functor_obj_obj` and `firstOrderTransport_functor_map_hom`). So
+-- the lemmas on elements below apply to goals about transported modules and maps up to unfolding,
+-- and are composed as terms, here and in the proofs of associativity and unitality.
+--
 -- The four lemmas on elements are not simp lemmas: `simp` first rewrites the objects in the types
 -- of the left-hand sides, by `firstOrderTransport_functor_obj_obj`.
 
@@ -182,8 +192,9 @@ variable
 
 /-- The transport along an arrow is equivariant for the twists by the automorphisms `a h`, through
 the corrections `b_f h`. -/
-@[instance_reducible]
-noncomputable def leftLinearTransport {p q : Γ} (f : p ⟶ q) :
+-- An abbreviation, so that the formulas for the lineators in terms of the corrections apply, as
+-- `leftLinearFirstOrderTransport_μₗ_hom_twistElem`.
+noncomputable abbrev leftLinearTransport {p q : Γ} (f : p ⟶ q) :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ q) ha hS hz
     (D.transport.{w} f).functor.LeftLinear (Discrete H) :=
@@ -205,6 +216,7 @@ theorem isLeftLinear_transportId_hom (p : Γ) :
     (D.continuous_derivation (𝟙 p)) continuous_const (D.isInnerCorrection (𝟙 p)) hb₀
     (D.firstOrderCharacter_eq (𝟙 p)) (by rw [map_zero, Derivation.firstOrderCharacter_zero])
     (fun _ _ _ _ ↦ by rw [D.derivation_id]) (fun _ _ _ _ ↦ by rw [D.correction_id])
+  rw [transportId, Iso.trans_hom]
   exact NatTrans.IsLeftLinear.comp _ _
 
 /-- The isomorphism `transportComp` is equivariant. -/
@@ -233,6 +245,7 @@ theorem isLeftLinear_transportComp_hom {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) 
     (D.continuous_derivation fg) hb (D.isInnerCorrection fg) hχ (D.firstOrderCharacter_eq fg)
     (fun _ _ _ _ ↦ by rw [← hfg, D.derivation_comp])
     (fun _ _ _ _ ↦ by rw [← hfg, D.correction_comp])
+  rw [transportComp, Iso.trans_hom, Iso.symm_hom]
   exact NatTrans.IsLeftLinear.comp i.inv _
 
 /-- The composition isomorphisms are associative. -/
@@ -274,7 +287,8 @@ theorem transportComp_right_unitality {p q : Γ} (f : p ⟶ q)
 /-- The normalized transport data of a first-order cocycle, for the twisting actions on the
 categories `C(χ p)`: the equivariant functors `T(D_f)`, with the isomorphisms `transportId` and
 `transportComp`. -/
-noncomputable def normalizedTransport :
+-- Exposed so that its data are definitionally the given ones, as needed to state the lemmas below.
+@[expose] noncomputable def normalizedTransport :
     letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
     EquivariantGroupoidLift.NormalizedTransport Γ fun p ↦
       pseudofunctor H (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory :=
@@ -290,51 +304,126 @@ noncomputable def normalizedTransport :
 @[simp]
 theorem normalizedTransport_transport {p q : Γ} (f : p ⟶ q) :
     (D.normalizedTransport.{w} ha hS hz).transport f = (D.transport.{w} f).functor :=
-  (rfl)
+  rfl
+
+/-- The unit isomorphisms of the normalized transport data of a cocycle are `transportId`. -/
+@[simp]
+theorem normalizedTransport_transportId (p : Γ) :
+    (D.normalizedTransport.{w} ha hS hz).transportId p = D.transportId.{w} p :=
+  rfl
+
+/-- The composition isomorphisms of the normalized transport data of a cocycle are
+`transportComp`. -/
+@[simp]
+theorem normalizedTransport_transportComp {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r)
+    (hfg : f ≫ g = fg) :
+    (D.normalizedTransport.{w} ha hS hz).transportComp f g fg hfg =
+      D.transportComp.{w} f g fg hfg :=
+  rfl
+
+/-- The isomorphisms commuting the transport of a cocycle with the twists are the lineators of the
+equivariant functors `T(D_f)`. -/
+@[simp]
+theorem normalizedTransport_transportCommIso {p q : Γ} (f : p ⟶ q) (h : H) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    letI := D.leftLinearTransport.{w} ha hS hz f
+    (D.normalizedTransport.{w} ha hS hz).transportCommIso f h =
+      (D.transport.{w} f).functor.commActionLeftIso (Discrete.mk h) :=
+  rfl
 
 /-- **The equivariant lift of a first-order cocycle**: the coherent system of the equivariant
 equivalences `T(D_f) : C(χ p) ≌ C(χ q)`. -/
-noncomputable def lift :
+-- Exposed so that the lemmas on `NormalizedTransport.toLift` can be stated for it.
+@[expose] noncomputable def lift :
     letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
     EquivariantGroupoidLift Γ fun p ↦
       pseudofunctor H (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory :=
   letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
   (D.normalizedTransport.{w} ha hS hz).toLift
 
+/-- The lift of a first-order cocycle is the one of its normalized transport data. -/
+theorem lift_eq_toLift :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    D.lift.{w} ha hS hz = (D.normalizedTransport.{w} ha hS hz).toLift :=
+  rfl
+
 /-- The lift of a first-order cocycle is linear over `S`. -/
 instance isLinear_lift :
     letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
     EquivariantGroupoidLift.IsLinear S (D.lift.{w} ha hS hz) :=
   letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
-  (EquivariantGroupoidLift.isLinear_toLift_iff S _).2 fun _ _ f ↦
-    inferInstanceAs ((D.transport.{w} f).functor.Linear S)
+  (EquivariantGroupoidLift.isLinear_toLift_iff S _).2 fun _ _ f ↦ by
+    rw [normalizedTransport_transport]
+    -- The fibers of the classifying pseudofunctors are the categories `C(χ p)`, by definition.
+    exact inferInstanceAs ((D.transport.{w} f).functor.Linear S)
 
 /-- **Transport in the lift of a cocycle along `f` is `T(D_f)`.** -/
 noncomputable def liftActionTransportIso {p q : Γ} (f : p ⟶ q) :
     letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
     (D.lift.{w} ha hS hz).actionTransport f ≅ (D.transport.{w} f).functor :=
   letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
-  letI {p q : Γ} (f : p ⟶ q) := D.leftLinearTransport.{w} ha hS hz f
-  haveI (p : Γ) := D.isLeftLinear_transportId_hom.{w} ha hS hz p
-  haveI {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r) (hfg : f ≫ g = fg) :=
-    D.isLeftLinear_transportComp_hom.{w} ha hS hz f g fg hfg
-  EquivariantGroupoidLift.NormalizedTransport.ofLeftLinearActionTransportIso
-    (fun f ↦ (D.transport.{w} f).functor) D.transportId D.transportComp
-    D.transportComp_associativity D.transportComp_left_unitality D.transportComp_right_unitality f
+  -- `D.lift` is the lift of `D.normalizedTransport`, by `lift_eq_toLift`, with the transport
+  -- functors of `normalizedTransport_transport`. Both hold by definition.
+  (D.normalizedTransport.{w} ha hS hz).toLiftTransportIso f
+
+/-- The identification of transport in the lift with `T(D_f)` is the one of normalized transport
+data. -/
+theorem liftActionTransportIso_eq_toLiftTransportIso {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    D.liftActionTransportIso.{w} ha hS hz f =
+      (D.normalizedTransport.{w} ha hS hz).toLiftTransportIso f :=
+  (rfl)
 
 /-- The identification of transport in the lift with `T(D_f)` is equivariant. -/
 theorem isLeftLinear_liftActionTransportIso_hom {p q : Γ} (f : p ⟶ q) :
     letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
     letI := D.leftLinearTransport.{w} ha hS hz f
-    NatTrans.IsLeftLinear (D.liftActionTransportIso.{w} ha hS hz f).hom (Discrete H) :=
-  letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
-  letI {p q : Γ} (f : p ⟶ q) := D.leftLinearTransport.{w} ha hS hz f
-  haveI (p : Γ) := D.isLeftLinear_transportId_hom.{w} ha hS hz p
-  haveI {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r) (hfg : f ≫ g = fg) :=
+    NatTrans.IsLeftLinear (D.liftActionTransportIso.{w} ha hS hz f).hom (Discrete H) := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  let {p q : Γ} (f : p ⟶ q) := D.leftLinearTransport.{w} ha hS hz f
+  have (p : Γ) := D.isLeftLinear_transportId_hom.{w} ha hS hz p
+  have {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r) (hfg : f ≫ g = fg) :=
     D.isLeftLinear_transportComp_hom.{w} ha hS hz f g fg hfg
-  EquivariantGroupoidLift.NormalizedTransport.isLeftLinear_ofLeftLinearActionTransportIso_hom
+  rw [liftActionTransportIso_eq_toLiftTransportIso]
+  -- `D.normalizedTransport` is by definition `ofLeftLinear` for these data.
+  exact EquivariantGroupoidLift.NormalizedTransport.isLeftLinear_ofLeftLinear_toLiftTransportIso_hom
     (fun f ↦ (D.transport.{w} f).functor) D.transportId D.transportComp
     D.transportComp_associativity D.transportComp_left_unitality D.transportComp_right_unitality f
+
+/-- The identification of transport in the lift with `T(D_f)` carries the unit isomorphisms of the
+lift to `transportId`. -/
+@[reassoc]
+theorem liftActionTransportIso_hom_app_comp_transportId (p : Γ)
+    (M : (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    (D.liftActionTransportIso.{w} ha hS hz (𝟙 p)).hom.app M ≫ (D.transportId p).hom.app M =
+      ((D.lift.{w} ha hS hz).actionTransportId p).hom.app M := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  rw [liftActionTransportIso_eq_toLiftTransportIso,
+    EquivariantGroupoidLift.actionTransportId_eq_transportId]
+  -- What remains is the lemma for the normalized transport data, whose lift is `D.lift` by
+  -- `lift_eq_toLift` and whose unit isomorphisms are given by `normalizedTransport_transportId`.
+  exact (D.normalizedTransport.{w} ha hS hz).toLiftTransportIso_hom_app_comp_transportId p M
+
+/-- The identification of transport in the lift with `T(D_f)` carries the composition isomorphisms
+of the lift to `transportComp`. -/
+@[reassoc]
+theorem liftActionTransportIso_transportComp_hom_app {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r)
+    (fg : p ⟶ r) (hfg : f ≫ g = fg)
+    (M : (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    ((D.lift.{w} ha hS hz).actionTransportComp f g fg hfg).hom.app M ≫
+        (D.liftActionTransportIso.{w} ha hS hz fg).hom.app M =
+      ((D.lift.{w} ha hS hz).actionTransport g).map
+          ((D.liftActionTransportIso.{w} ha hS hz f).hom.app M) ≫
+        (D.liftActionTransportIso.{w} ha hS hz g).hom.app ((D.transport.{w} f).functor.obj M) ≫
+          (D.transportComp f g fg hfg).hom.app M := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  simp only [liftActionTransportIso_eq_toLiftTransportIso]
+  rw [EquivariantGroupoidLift.actionTransportComp_eq_transportComp]
+  -- As for `liftActionTransportIso_hom_app_comp_transportId`, with
+  -- `normalizedTransport_transportComp`.
+  exact (D.normalizedTransport.{w} ha hS hz).toLiftTransportIso_transportComp_hom_app f g fg hfg M
 
 end FirstOrderCocycle
 
