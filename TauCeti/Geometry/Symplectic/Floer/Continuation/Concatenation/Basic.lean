@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Gluing.Coefficient
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 
 /-!
@@ -15,7 +16,9 @@ Hamiltonians or of almost complex structures, where `D₁` ends at the data `D` 
 `D₁(s, t) = D_t` for `s ≥ S` and `D₂(s, t) = D_t` for `s ≤ -S`. Their *concatenation* with parameter
 `R` (`TauCeti.Floer.concatHomotopy`) is
 
-`(D₁ #_R D₂)(s, t) = D₁(s + R, t)` for `s < 0`, and `D₂(s - R, t)` for `s ≥ 0`.
+`(D₁ #_R D₂)(s, t) = D₁(s + R, t)` for `s < 0`, and `D₂(s - R, t)` for `s ≥ 0`,
+
+that is, the glued coefficient `TauCeti.gluedCoeff` of the two families in the variable `s`.
 
 For `R > |S|` both formulas give `D_t` on the neck `|s| ≤ R - S`, so the first holds for
 `s ≤ R - S` and the second for `s ≥ -(R - S)`
@@ -51,27 +54,32 @@ variable {X Y : Type*}
 /-- **The concatenation of two homotopies** `D₁` and `D₂` with parameter `R`: the family on the
 cylinder equal to `D₁(s + R, t)` for `s < 0` and to `D₂(s - R, t)` for `s ≥ 0`. It is meant for `D₁`
 constant in `s` for `s ≥ S` and `D₂` constant in `s`, with the same values, for `s ≤ -S`, and for
-`R > S`; the definition does not require this. -/
-noncomputable def concatHomotopy (D₁ D₂ : ℝ × ℝ → X) (R : ℝ) (z : ℝ × ℝ) : X :=
-  if z.1 < 0 then D₁ (z + (R, 0)) else D₂ (z - (R, 0))
+`R > S`; the definition does not require this. It is the glued coefficient
+`TauCeti.gluedCoeff` of `D₁` and `D₂` in the variable `s`. -/
+noncomputable def concatHomotopy (D₁ D₂ : ℝ × ℝ → X) (R : ℝ) : ℝ × ℝ → X :=
+  uncurry (gluedCoeff (curry D₁) (curry D₂) R)
 
 variable {D₁ D₂ : ℝ × ℝ → X} {D : ℝ → X} {R S : ℝ} {z : ℝ × ℝ}
 
 /-- For `s < 0` the concatenation is the first homotopy, translated. -/
 theorem concatHomotopy_of_neg (hz : z.1 < 0) :
     concatHomotopy D₁ D₂ R z = D₁ (z + (R, 0)) :=
-  ite_eq_left hz
+  uncurry_gluedCoeff_of_neg D₁ D₂ R hz
 
 /-- For `s ≥ 0` the concatenation is the second homotopy, translated. -/
 theorem concatHomotopy_of_nonneg (hz : 0 ≤ z.1) :
-    concatHomotopy D₁ D₂ R z = D₂ (z - (R, 0)) :=
-  ite_eq_right hz.not_gt
+    concatHomotopy D₁ D₂ R z = D₂ (z - (R, 0)) := by
+  rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
+  exact uncurry_gluedCoeff_of_nonneg D₁ D₂ R hz
 
 /-- The concatenation of a constant family with itself is that family. -/
 @[simp]
 theorem concatHomotopy_const (c : X) (R : ℝ) :
     concatHomotopy (fun _ ↦ c) (fun _ ↦ c) R = fun _ ↦ c :=
-  funext fun _ ↦ ite_self _
+  funext fun z ↦ by
+    rcases lt_or_ge z.1 0 with hz | hz
+    · exact concatHomotopy_of_neg hz
+    · exact concatHomotopy_of_nonneg hz
 
 /-- A property of all values of both homotopies holds for the values of the concatenation. -/
 theorem concatHomotopy_induction {P : X → Prop} (h₁ : ∀ z, P (D₁ z)) (h₂ : ∀ z, P (D₂ z))
@@ -82,14 +90,20 @@ theorem concatHomotopy_induction {P : X → Prop} (h₁ : ∀ z, P (D₁ z)) (h�
 
 /-- Applying a function to the values commutes with concatenation. -/
 theorem apply_concatHomotopy (g : X → Y) (D₁ D₂ : ℝ × ℝ → X) (R : ℝ) (z : ℝ × ℝ) :
-    g (concatHomotopy D₁ D₂ R z) = concatHomotopy (fun z ↦ g (D₁ z)) (fun z ↦ g (D₂ z)) R z :=
-  apply_ite g _ _ _
+    g (concatHomotopy D₁ D₂ R z) = concatHomotopy (fun z ↦ g (D₁ z)) (fun z ↦ g (D₂ z)) R z := by
+  rcases lt_or_ge z.1 0 with hz | hz
+  · rw [concatHomotopy_of_neg hz, concatHomotopy_of_neg hz]
+  · rw [concatHomotopy_of_nonneg hz, concatHomotopy_of_nonneg hz]
 
 /-- The concatenation of homotopies of period one in `t` has period one in `t`. -/
 theorem concatHomotopy_add_one (h₁ : ∀ s t, D₁ (s, t + 1) = D₁ (s, t))
     (h₂ : ∀ s t, D₂ (s, t + 1) = D₂ (s, t)) (s t : ℝ) :
     concatHomotopy D₁ D₂ R (s, t + 1) = concatHomotopy D₁ D₂ R (s, t) := by
-  simp [concatHomotopy, h₁, h₂]
+  rcases lt_or_ge s 0 with hs | hs
+  · rw [concatHomotopy_of_neg hs, concatHomotopy_of_neg hs]
+    simpa using h₁ (s + R) t
+  · rw [concatHomotopy_of_nonneg hs, concatHomotopy_of_nonneg hs]
+    simpa using h₂ (s - R) t
 
 /-- If `D₁` ends at the data at which `D₂` begins, the concatenation is the translate of `D₁` up to
 `s = R - S`. -/
