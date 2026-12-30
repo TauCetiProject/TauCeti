@@ -369,6 +369,11 @@ theorem faithful_map (hφinj : Function.Injective φ) : (map φ hφ u hu).Faithf
   map_injective h := hom_ext <| AlgHom.mapValue_injective hφinj <| by
     simpa using congrArg gauge h
 
+/-- Base change of the isomonodromy groupoid of any family of connections is full when base change
+of the gauge groupoid is. -/
+theorem full_map [(GaugeGroupoid.map (H := H) φ D' hφ).Full] : (map φ hφ u hu).Full :=
+  .of_comp_faithful_iso (eqToIso (map_comp_toGaugeGroupoid φ hφ u hu))
+
 /-- **When isomorphisms of connections lift along a base change.** Base change along `φ` is an
 isofibration exactly when every isomorphism `g : φ ∘ c x → c' y` over `C` lifts to an isomorphism
 from `c x` to some member `c x'` of the family over `B` with `u x' = y`. -/
