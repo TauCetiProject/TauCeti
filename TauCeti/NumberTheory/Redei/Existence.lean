@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
+import TauCeti.NumberTheory.Redei.ConicField.Symbol
 import TauCeti.NumberTheory.Redei.DyadicTwist
 import TauCeti.RingTheory.Coprime.Primitive
 
@@ -30,8 +31,6 @@ at `2` unless one of `a`, `b` is `1 mod 4`, and by symmetry this may be taken to
 
 ## Main results
 
-* `TauCeti.IsConicFieldOf.conicSymbol_eq_one`: over any field with `2 ≠ 0`, the conic of `(a, b)`
-  has a point as soon as `(a, b)` has a conic field, for `a, b ≠ 0`.
 * `Squarefree.exists_forall_isMinRamifiedOf`: for a primitive integral point, the conic field at
   one of its twists by `1, -1, 2, -2` is minimally ramified.
 * `Squarefree.exists_isMinRamifiedOf`: for every nonzero rational point of the conic, the conic
@@ -49,27 +48,6 @@ at `2` unless one of `a`, `b` is `1 mod 4`, and by symmetry this may be taken to
 public section
 
 namespace TauCeti
-
-/-- If a pair `(a, b)` of nonzero elements of a field with `2 ≠ 0` has a conic field, then the conic
-`a x² + b y² = 1` has a point. -/
-theorem IsConicFieldOf.conicSymbol_eq_one {K F : Type*} [Field K] [NeZero (2 : K)] [Field F]
-    [Algebra K F] {a b x y z : K} (h : IsConicFieldOf a b x y z F) (ha : a ≠ 0) (hb : b ≠ 0) :
-    conicSymbol K a b = 1 := by
-  obtain ⟨hne, hpt, -⟩ := isConicFieldOf_iff.mp h
-  by_cases hz : z = 0
-  · -- `x² = a y²` with `x ≠ 0`, so `(y / x, 0)` is a point.
-    subst hz
-    have hx : x ≠ 0 := by
-      rintro rfl
-      have hy : y = 0 := by simpa [ha] using hpt
-      exact hne (by simp [hy])
-    refine (conicSymbol_eq_one_iff a b).mpr ⟨y / x, 0, ?_⟩
-    field_simp
-    linear_combination -hpt
-  · rw [conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq two_ne_zero _ hb]
-    refine ⟨x / z, y / z, ?_⟩
-    field_simp
-    linear_combination -hpt
 
 variable {a b : ℤ}
 

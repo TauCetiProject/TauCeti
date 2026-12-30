@@ -73,8 +73,8 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
   `a ≢ 1 mod 4` and `b ≡ 1 mod 8`.
 * `TauCeti.emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`: for `a ≡ 3 mod 4` and `b ≡ 1 mod 4`,
   exactly one of the first two coordinates of an integral point is odd, and the third is odd, unless
-  all three coordinates are even;
-  `TauCeti.not_two_dvd_and_two_dvd_and_two_dvd_of_primitive` excludes this for primitive points.
+  all three coordinates are even, which does not happen for primitive points
+  (`TauCeti.not_two_dvd_and_two_dvd_and_two_dvd_of_primitive`).
 * `TauCeti.mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`,
   `TauCeti.IsConicFieldOf.mod_four_eq_three` and
   `TauCeti.IsConicFieldOf.not_isUnramifiedOverQuadAt_two`: the case `a ≢ 1 mod 4`, `b ≡ 5 mod 8`.
@@ -287,14 +287,6 @@ end Inertia
 section Arithmetic
 
 variable {a b X Y Z : ℤ}
-
-/-- The coordinates of a primitive integral point are not all even. -/
-theorem not_two_dvd_and_two_dvd_and_two_dvd_of_primitive
-    (h : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z) := by
-  rintro ⟨hX, hY, hZ⟩
-  have h2 : (2 : ℤ) ∣ 1 := dvd_of_dvd_mul_of_primitive h (by simpa using hX) (by simpa using hY)
-    (by simpa using hZ)
-  omega
 
 /-- The equation of the conic modulo `4`, for `b ≡ 1 mod 4`. Here `X² ≡ X % 2 mod 4`. -/
 private theorem emod_two_sub_emod_four_eq_zero (hb : b % 4 = 1)
