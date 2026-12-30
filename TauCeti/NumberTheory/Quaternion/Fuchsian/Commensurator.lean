@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.Arithmetic
-public import TauCeti.NumberTheory.Quaternion.Fuchsian.PositiveUnits
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
+public import TauCeti.NumberTheory.Quaternion.Fuchsian.Density
 import TauCeti.Algebra.Quaternion.AlgEquiv
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.Topology.Algebra.Group.DenseRange
 
 /-!
 # Density of the commensurator of an arithmetic Fuchsian group
@@ -39,45 +37,6 @@ open scoped MatrixGroups Pointwise Quaternion
 namespace TauCeti.RealSplitting
 
 variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
-
-/-- The image of a real splitting is dense in the full matrix algebra. -/
-theorem denseRange_splitting : DenseRange S.splitting := by
-  have hd : DenseRange S.place := by
-    rw [DenseRange, ← RingHom.coe_fieldRange]
-    refine Rat.denseRange_cast.mono ?_
-    rintro _ ⟨q, rfl⟩
-    exact SubfieldClass.ratCast_mem S.place.fieldRange q
-  -- Approximate the four coordinates before applying the real linear equivalence.
-  let e := (QuaternionAlgebra.linearEquivTuple (S.place a) 0 (S.place b)).symm.trans
-    S.realAlgEquiv.toLinearEquiv
-  have he := e.surjective.denseRange.comp (DenseRange.piMap fun _ : Fin 4 ↦ hd)
-    e.toLinearMap.continuous_of_finiteDimensional
-  have hcomp : ⇑S.splitting = e ∘ Pi.map (fun _ : Fin 4 ↦ ⇑S.place) ∘
-      QuaternionAlgebra.equivTuple a 0 b := by
-    funext x
-    rw [← S.realAlgEquiv_map, QuaternionAlgebra.map_eq_comp_piMap]
-    rfl
-  rw [hcomp, ← Function.comp_assoc, DenseRange,
-    (QuaternionAlgebra.equivTuple a 0 b).surjective.range_comp]
-  exact he
-
-/-- Quaternion units are dense in the real general linear group under the splitting. -/
-theorem denseRange_unitsToGL : DenseRange S.unitsToGL := by
-  refine (S.denseRange_splitting.preimage
-    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
-  rintro g ⟨x, hx⟩
-  have hu : IsUnit x := by
-    rw [QuaternionAlgebra.isUnit_iff_normForm_isUnit, isUnit_iff_ne_zero,
-      ← map_ne_zero S.place, ← S.det_splitting, hx]
-    exact GeneralLinearGroup.det_ne_zero g
-  exact ⟨hu.unit, Units.ext (by rw [coe_unitsToGL_apply, hu.unit_spec, hx])⟩
-
-/-- The projective image of the positive units is dense in `PSL(2, ℝ)`. -/
-theorem denseRange_toPSL : DenseRange S.toPSL := by
-  have hd := S.denseRange_unitsToGL.subgroupComap GLPos.isOpen
-  refine (GLPos.toPSL_surjective.denseRange.comp hd GLPos.continuous_toPSL).mono ?_
-  rintro _ ⟨g, rfl⟩
-  exact ⟨⟨g, S.posUnits_eq_comap.ge g.property⟩, S.toPSL_apply _⟩
 
 variable {R : Type*} [CommRing R] [Algebra R k] [IsFractionRing R k] [IsIntegrallyClosed R]
   [alg : Algebra R ℍ[k,a,b]] [@IsScalarTower R k ℍ[k,a,b] _ _ alg.toSMul]
@@ -141,5 +100,6 @@ theorem Subgroup.IsArithmeticFuchsian.dense_commensurator {Γ : Subgroup PSL(2, 
   have hd := S.dense_commensurator_normOneImage hΛ
   rw [← h.eq, Subgroup.conjAct_smul_eq_map] at hd
   rw [← comap_commensurator_map (f := (MulAut.conj g).toMonoidHom)
-    (MulAut.conj g).injective Γ]
+    (MulAut.conj g).injective Γ, Subgroup.coe_comap, MulEquiv.coe_toMonoidHom,
+    ← funext (toConjAct_smul_eq_mulAut_conj g)]
   exact hd.preimage (isOpenMap_smul (toConjAct g))
