@@ -39,8 +39,9 @@ An isomorphism `e : K ≃ K'` over `k` carries `P` to a place `P.map e` of `K' /
 * `TauCeti.Place.milnorSpecialization_mem_degree`: `λ_t` preserves degrees.
 * `TauCeti.Place.milnorK_map_algebraMap_injective`: at a place of degree one the constants map
   injectively into the Milnor K-theory of the residue field.
-* `TauCeti.Place.degreeMap_algebraMap_injective`: `K_nᴹ(k) → K_nᴹ(K)` is injective if `K / k` has a
-  place of degree one.
+* `TauCeti.Place.map_algebraMap_injective`, `TauCeti.Place.degreeMap_algebraMap_injective`:
+  `K_*ᴹ(k) → K_*ᴹ(K)` is injective, in each degree and as a whole, if `K / k` has a place of degree
+  one.
 * `TauCeti.Place.milnorResidue_map_algebraMap_eq_zero`: the residue at a place kills the classes of
   constants.
 * `TauCeti.Place.milnorResidue_map_algEquiv`,
@@ -132,14 +133,19 @@ theorem milnorK_map_algebraMap_injective (hP : P.degree = 1) :
     (P.residueFieldEquivOfDegreeEqOne hP).symm.toAlgHom.comp_algebraMap
 
 /-- **Constants inject into the Milnor K-theory of a field with a rational place**: if `K / k` has a
-place of degree one, then `K_nᴹ(k) → K_nᴹ(K)` is injective. -/
-theorem degreeMap_algebraMap_injective (hP : P.degree = 1) (n : ℕ) :
-    Function.Injective (MilnorK.degreeMap (algebraMap k K) n) := by
+place of degree one, then `K_*ᴹ(k) → K_*ᴹ(K)` is injective. -/
+theorem map_algebraMap_injective (hP : P.degree = 1) :
+    Function.Injective (MilnorK.map (algebraMap k K)) := by
   obtain ⟨t, ht⟩ := P.valuation.surjective_iff_exists_ord_eq_one.1 P.valuation_surjective
   rw [ord_valuation] at ht
-  refine fun x y hxy ↦ Subtype.ext (P.milnorK_map_algebraMap_injective hP ?_)
-  rw [← P.milnorSpecialization_map_algebraMap ht, ← P.milnorSpecialization_map_algebraMap ht,
-    ← coe_degreeMap, ← coe_degreeMap, hxy]
+  refine fun x y hxy ↦ P.milnorK_map_algebraMap_injective hP ?_
+  rw [← P.milnorSpecialization_map_algebraMap ht, ← P.milnorSpecialization_map_algebraMap ht, hxy]
+
+/-- If `K / k` has a place of degree one, then `K_nᴹ(k) → K_nᴹ(K)` is injective: the degree `n` part
+of `TauCeti.Place.map_algebraMap_injective`. -/
+theorem degreeMap_algebraMap_injective (hP : P.degree = 1) (n : ℕ) :
+    Function.Injective (MilnorK.degreeMap (algebraMap k K) n) := fun x y hxy ↦
+  Subtype.ext <| P.map_algebraMap_injective hP <| by rw [← coe_degreeMap, ← coe_degreeMap, hxy]
 
 /-- **The residue at a place kills the classes of constants.** -/
 @[simp]
