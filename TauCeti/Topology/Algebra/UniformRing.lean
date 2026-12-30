@@ -19,11 +19,11 @@ Hausdorff ring with its completion, and the ring and star structures on completi
 rings.
 
 `UniformSpace.Completion.ringHom_ext_of_continuous` is `UniformSpace.Completion.ext` for ring
-homomorphisms: two continuous ring homomorphisms out of `Completion R` that agree after composing
-with the coercion from `R` are equal. `R` is a topological ring carrying a compatible uniform
-additive-group structure, and nothing more: neither `CompleteSpace` nor `T0Space` is required, and
-`R` need not be commutative. This extensionality principle lets consumers state uniqueness on
-the base ring instead of on the completion.
+homomorphisms: two continuous ring homomorphisms from `Completion R` to a Hausdorff target that
+agree after composing with the coercion from `R` are equal. `R` is a topological ring carrying a
+compatible uniform additive-group structure, and nothing more: neither `CompleteSpace` nor `T0Space`
+is required of `R`, and `R` need not be commutative. This extensionality principle lets consumers
+state uniqueness on the base ring instead of on the completion.
 
 ## The completion of a complete separated ring is itself
 
@@ -52,11 +52,12 @@ also has dense range, this map is a ring isomorphism of the completions.
 Mathlib's `UniformSpace.Completion.ring` completes unital topological rings. Completions of
 nonunital rings arise as soon as an algebra without unit is completed, for example the convolution
 algebra of compactly supported functions on a noncompact group. Following Mathlib's construction
-for rings, multiplication extends by continuity to the completion of any uniform space with a
-multiplication, `UniformSpace.Completion.instMul`, and the inclusion is multiplicative when
-multiplication is continuous, `UniformSpace.Completion.coe_mul'`. The axioms of a nonunital
-topological ring, and compatibility with scalars, pass to the completion. For a ring with unit
-the multiplication is Mathlib's.
+for rings, the completion of any uniform space with a multiplication carries a multiplication,
+`UniformSpace.Completion.instMul`, defined by extension along the dense inclusion. When the given
+multiplication is continuous, the inclusion is multiplicative, `UniformSpace.Completion.coe_mul'`.
+For a nonunital topological ring the multiplication on the completion is continuous,
+`UniformSpace.Completion.instContinuousMulOfNonUnital`, and the ring axioms and compatibility with
+scalars pass to the completion. For a topological ring with unit the multiplication is Mathlib's.
 
 The star operation on the completion of a uniform additive group, and its star monoid and star
 module laws, are in `TauCeti.Topology.Algebra.Star.Completion`. For a nonunital topological ring
@@ -96,8 +97,8 @@ maps from a fixed commutative ring into completions.
 * `TauCeti.ringHom_flat_of_completion_heq` and
   `TauCeti.ringHom_flat_of_heq_of_uniformSpace_eq`: transport flatness across heterogeneous map
   equalities between completions, or from a fixed ring into completions.
-* `UniformSpace.Completion.ringHom_ext_of_continuous`: two continuous ring homomorphisms out of
-  a completion that agree on the image of the coercion are equal.
+* `UniformSpace.Completion.ringHom_ext_of_continuous`: two continuous ring homomorphisms from a
+  completion to a Hausdorff target that agree on the image of the coercion are equal.
 * `UniformSpace.Completion.continuous_mapRingEquiv` and
   `UniformSpace.Completion.continuous_mapRingEquiv_symm`: the isomorphism of completions induced
   by a topological ring isomorphism is continuous in both directions.
@@ -352,8 +353,12 @@ section Mul
 
 variable {α : Type*} [UniformSpace α]
 
-/-- Multiplication on the completion: the extension by continuity of multiplication on the dense
-image of `α`. For a ring with unit it is Mathlib's `UniformSpace.Completion.mul`. -/
+/-- Multiplication on the completion, defined by extending the multiplication of `α` along the dense
+inclusion `α × α → Completion α × Completion α`. For an arbitrary multiplication this is only a
+definition: the inclusion is multiplicative when multiplication on `α` is continuous
+(`UniformSpace.Completion.coe_mul'`), and the extension is continuous when `α` is a nonunital
+topological ring (`UniformSpace.Completion.instContinuousMulOfNonUnital`). For a topological ring
+with unit it is Mathlib's `UniformSpace.Completion.mul`. -/
 instance instMul [Mul α] : Mul (Completion α) :=
   ⟨curry <| (isDenseInducing_coe.prodMap isDenseInducing_coe).extend ((↑) ∘ uncurry (· * ·))⟩
 

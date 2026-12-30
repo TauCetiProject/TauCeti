@@ -62,6 +62,9 @@ pairs times the reduced volume of the `kₗ`.
 
 ## Main results
 
+Below, `m` pairs `(qᵢ, pᵢ)` are *diagonal* with entries `cᵢ` if `ω(qᵢ, qⱼ) = 0` and
+`ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` for all `i` and `j`, and *standard* if moreover `cᵢ = 1`.
+
 * `ContinuousAlternatingMap.wedgePow_one_apply`: the first power of a form is the form itself.
 * `ContinuousAlternatingMap.wedgePow_compContinuousLinearMap`: wedge powers commute with
   pullback along continuous linear maps.
@@ -82,20 +85,21 @@ pairs times the reduced volume of the `kₗ`.
 * `ContinuousAlternatingMap.pairedWedge_wedgePow_pairedWedge_left_comm`: a two-form `β` commutes
   past a wedge power, `β ∧ (ω ^ m ∧ κ) = ω ^ m ∧ (β ∧ κ)`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`: the value of
-  `ω ^ (n + m)` on `m` diagonal pairs followed by `n` further pairs of vectors.
+  `ω ^ (n + m)` on `m` diagonal pairs followed by `n` further pairs of vectors `w` with
+  `ω(qᵢ, w) = 0`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv`: the value of `ω ^ (n + m)` on
-  `m` standard pairs followed by `n` further pairs of vectors.
+  `m` standard pairs followed by `n` further pairs of vectors `w` with `ω(qᵢ, w) = 0`.
 * `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv`: the same for the
   normalized powers `ω ^ k / k!`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_append_eq_mul_prod`: the `(r + m)`-th power of a
-  two-form on `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` followed by `2r` vectors on which the `qᵢ`
-  vanish takes the value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)`.
+  two-form on `m` diagonal pairs with entries `cᵢ` followed by `2r` vectors `kₗ` with
+  `ω(qᵢ, kₗ) = 0` takes the value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_append`: the value of `ω ^ (r + m)` on `m`
-  standard pairs followed by `2r` vectors on which the `qᵢ` vanish.
+  standard pairs followed by `2r` vectors `kₗ` with `ω(qᵢ, kₗ) = 0`.
 * `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`: the same for the
   normalized powers.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`: the `m`-th power of a
-  two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`.
+  two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` diagonal pairs with entries `cᵢ`.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`: the `m`-th power of a two-form takes
   the value `m!` on a family of `m` standard pairs.
 
