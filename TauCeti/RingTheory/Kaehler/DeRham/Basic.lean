@@ -242,6 +242,17 @@ theorem extDeriv_algebraMap (s : S) :
       ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) := by
   simp [extDeriv]
 
+/-- The exterior derivative of a `0`-form power `s ^ n` is `n • s ^ (n - 1) • ds`. -/
+theorem extDeriv_algebraMap_pow (s : S) (n : ℕ) :
+    extDeriv R S (algebraMap S _ (s ^ n)) =
+      n • s ^ (n - 1) • ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) := by
+  rw [extDeriv_algebraMap, Derivation.leibniz_pow, map_nsmul, map_smul]
+
+/-- When `(n : S) = 0`, every `n`-th power `s ^ n` is closed: `d (s ^ n) = 0`. -/
+theorem extDeriv_algebraMap_pow_eq_zero_of_natCast_eq_zero {n : ℕ} (hn : (n : S) = 0) (s : S) :
+    extDeriv R S (algebraMap S _ (s ^ n)) = 0 := by
+  rw [extDeriv_algebraMap_pow, ← Nat.cast_smul_eq_nsmul S, hn, zero_smul]
+
 /-- The exterior derivative annihilates `1`. -/
 @[simp]
 theorem extDeriv_one : extDeriv R S 1 = 0 := by
