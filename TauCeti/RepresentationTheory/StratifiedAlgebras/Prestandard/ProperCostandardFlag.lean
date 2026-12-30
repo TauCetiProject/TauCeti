@@ -83,12 +83,15 @@ theorem IsPrestandardlyStratified.hasFiniteFlag_properCostandardObjects_iff_ext_
           ((ModuleCat.epi_iff_surjective (cokernel.π f)).mp inferInstance)) ?_ rfl)
       -- Degree two vanishing for the submodule passes degree one vanishing to the quotient.
       intro i
-      refine ObjectProperty.extRightOrthogonal_prop_X₃_of_shortExact
-        (P := ObjectProperty.ofObj (standardQuotient D.P)) (n := 1) hs ?_ ?_
-        (show ObjectProperty.ofObj (standardQuotient D.P) (standardQuotient D.P i) from ⟨i⟩)
-      · rintro _ ⟨k⟩
+      have hi : ObjectProperty.ofObj (standardQuotient D.P) (standardQuotient D.P i) := ⟨i⟩
+      refine ObjectProperty.extRightOrthogonal_iff.mp
+        (ObjectProperty.extRightOrthogonal_prop_X₃_of_shortExact
+          (P := ObjectProperty.ofObj (standardQuotient D.P)) (n := 1) hs ?_ ?_) hi
+      · apply ObjectProperty.extRightOrthogonal_iff.mpr
+        rintro _ ⟨k⟩
         exact h.ext_standardQuotient_properCostandard_eq_zero hι
-      · rintro _ ⟨k⟩
+      · apply ObjectProperty.extRightOrthogonal_iff.mpr
+        rintro _ ⟨k⟩
         exact he k
 
 end TauCeti.StratifiedAlgebras
