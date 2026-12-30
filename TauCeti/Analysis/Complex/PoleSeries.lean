@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
 # Series of simple poles
@@ -50,21 +51,6 @@ theorem summable_div_add_iff (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop)
     (Summable fun k ↦ c k / (a + p k)) ↔ Summable fun k ↦ c k / p k := by
   exact ((IsEquivalent.refl (u := c)).div
     (IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a) (v := p) hp)).summable_iff
-
-/-- When `‖p k‖` tends to infinity, every nonzero translate `a₀ + p k` has norm at least
-a fixed positive multiple of `1 + ‖p k‖`. -/
-theorem exists_pos_mul_le_norm_add {E : Type*} [NormedAddCommGroup E] {p : ι → E}
-    (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) (a₀ : E) :
-    ∃ θ : ℝ, 0 < θ ∧ ∀ k, a₀ + p k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
-  have hO : (fun k ↦ 1 + ‖p k‖) =O[cofinite] (fun k ↦ a₀ + p k) := by
-    have h₁ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := (1 : ℝ))
-      (v := fun k ↦ ‖p k‖) (tendsto_norm_atTop_atTop.comp hp)
-    have h₂ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a₀) (v := p) hp
-    exact h₁.isBigO.trans h₂.isBigO_symm.norm_left
-  obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_cofinite hO
-  refine ⟨C⁻¹, inv_pos.mpr hC, fun k hk ↦ (inv_mul_le_iff₀ hC).mpr ?_⟩
-  simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)] using
-    hbound hk
 
 /-- A series `∑ c k / (a + p k)` with poles `−p k` tending to infinity and with `∑ c k / p k`
 convergent is analytic in `a` at every point `a₀` that is a pole only of terms with `c k = 0`.
