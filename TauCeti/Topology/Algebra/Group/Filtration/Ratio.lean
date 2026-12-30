@@ -53,8 +53,14 @@ variable {F H} {A B : Subgroup G} {u : ℝ}
 /-- Strict APF in terms of an eventual positive lower bound. -/
 theorem isStrictlyArithmeticallyProfinite_iff :
     F.IsStrictlyArithmeticallyProfinite H ↔
-      (∀ t, (F t ⊔ H).FiniteIndex) ∧ ∃ c : ℝ, 0 < c ∧ ∀ᶠ u in atTop, c ≤ F.herbrandRatio H u :=
-  Iff.rfl
+      ∃ c : ℝ, 0 < c ∧ ∀ᶠ u in atTop, c ≤ F.herbrandRatio H u := by
+  refine ⟨And.right, fun h ↦ ⟨fun t ↦ ?_, h⟩⟩
+  obtain ⟨c, hc, hbound⟩ := h
+  obtain ⟨u, hcu, htu⟩ := (hbound.and (eventually_ge_atTop t)).exists
+  have hne := (hc.trans_le hcu).ne'
+  rw [herbrandRatio_def, div_ne_zero_iff, Nat.cast_ne_zero] at hne
+  have : (F u ⊔ H).FiniteIndex := ⟨hne.2⟩
+  exact Subgroup.finiteIndex_of_le (sup_le_sup_right (F.antitone htu) H)
 
 /-- The Herbrand ratio vanishes at depth zero. -/
 @[simp]
@@ -156,9 +162,8 @@ theorem herbrandRatio_le_relIndex_mul [A.IsFiniteRelIndex B] (hu : 0 ≤ u) :
 
 /-- At nonnegative depths the relative index at the endpoint also bounds the ratio for
 `B` in terms of that for `A`. -/
-theorem herbrandRatio_le_sup_relIndex_mul [(F u ⊔ A).FiniteIndex] (hu : 0 ≤ u) :
+theorem herbrandRatio_le_sup_relIndex_mul [(F u ⊔ A).IsFiniteRelIndex B] (hu : 0 ≤ u) :
     F.herbrandRatio B u ≤ (F u ⊔ A).relIndex B * F.herbrandRatio A u := by
-  have : (F u ⊔ A).IsFiniteRelIndex B := Subgroup.isFiniteRelIndex_of_finiteIndex
   have h := herbrandRatio_le_relIndex_mul (F := F) (A := F u ⊔ A) (B := B) hu
   simpa only [herbrandRatio_def, sup_left_idem, ← sup_assoc, sup_eq_left.mpr (F.antitone hu),
     eqOn_herbrandPsi_of_le_of_le_sup le_sup_right le_rfl (Set.self_mem_Iic (a := u))] using h
@@ -166,9 +171,8 @@ theorem herbrandRatio_le_sup_relIndex_mul [(F u ⊔ A).FiniteIndex] (hu : 0 ≤ 
 /-- Strict APF descends to every intermediate extension. -/
 theorem IsStrictlyArithmeticallyProfinite.mono (ha : F.IsStrictlyArithmeticallyProfinite A)
     (h : A ≤ B) : F.IsStrictlyArithmeticallyProfinite B := by
-  obtain ⟨hA, c, hc, hc'⟩ := isStrictlyArithmeticallyProfinite_iff.mp ha
-  refine isStrictlyArithmeticallyProfinite_iff.mpr
-    ⟨fun t ↦ Subgroup.finiteIndex_of_le (sup_le_sup_left h _), c, hc, ?_⟩
+  obtain ⟨hA, c, hc, hc'⟩ := ha
+  refine isStrictlyArithmeticallyProfinite_iff.mpr ⟨c, hc, ?_⟩
   exact hc'.mono fun u hcu ↦ hcu.trans (herbrandRatio_le_of_le h u)
 
 /-- Strict APF is invariant under finite extension at the top of the tower. -/
@@ -176,11 +180,9 @@ theorem isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex
     [A.IsFiniteRelIndex B] (h : A ≤ B) :
     F.IsStrictlyArithmeticallyProfinite A ↔ F.IsStrictlyArithmeticallyProfinite B := by
   refine ⟨fun ha ↦ ha.mono h, fun hb ↦ ?_⟩
-  obtain ⟨hB, c, hc, hc'⟩ := isStrictlyArithmeticallyProfinite_iff.mp hb
-  have hA (t : ℝ) : (F t ⊔ A).FiniteIndex :=
-    Subgroup.finiteIndex_sup_of_relIndex_ne_zero (F t) (B := B) Subgroup.relIndex_ne_zero
+  obtain ⟨c, hc, hc'⟩ := isStrictlyArithmeticallyProfinite_iff.mp hb
   have hd : (0 : ℝ) < A.relIndex B := by exact_mod_cast Subgroup.relIndex_pos
-  refine isStrictlyArithmeticallyProfinite_iff.mpr ⟨hA, _, div_pos hc hd, ?_⟩
+  refine isStrictlyArithmeticallyProfinite_iff.mpr ⟨_, div_pos hc hd, ?_⟩
   filter_upwards [hc', eventually_ge_atTop 0] with u hcu hu
   rw [div_le_iff₀ hd, mul_comm]
   exact hcu.trans (herbrandRatio_le_relIndex_mul hu)
@@ -225,11 +227,11 @@ theorem herbrandRatio_restrict_herbrandPsi [∀ t, (F t ⊔ B).FiniteIndex]
 theorem IsStrictlyArithmeticallyProfinite.restrict [∀ t, (F t ⊔ B).FiniteIndex]
     (ha : F.IsStrictlyArithmeticallyProfinite A) (h : A ≤ B) :
     (F.restrict B).IsStrictlyArithmeticallyProfinite (A.subgroupOf B) := by
-  obtain ⟨hA, c, hc, hc'⟩ := isStrictlyArithmeticallyProfinite_iff.mp ha
+  obtain ⟨c, hc, hc'⟩ := isStrictlyArithmeticallyProfinite_iff.mp ha
   have hmap : map (F.herbrandPsi B) atTop = atTop := by
     rw [← coe_herbrandPsiOrderIso, OrderIso.map_atTop]
   have h0 : (0 : ℝ) < (F 0 ⊔ B).index := by exact_mod_cast Subgroup.index_pos
-  refine ⟨F.finiteIndex_restrict_sup_subgroupOf h, c, hc, ?_⟩
+  refine isStrictlyArithmeticallyProfinite_iff.mpr ⟨c, hc, ?_⟩
   rw [← hmap, eventually_map]
   filter_upwards [hc', eventually_ge_atTop 0] with u hcu hu
   rw [herbrandRatio_restrict_herbrandPsi h]
@@ -247,15 +249,13 @@ theorem isStrictlyArithmeticallyProfinite_iff_restrict [B.FiniteIndex] :
     (inf_le_left : A ⊓ B ≤ A), ← Subgroup.inf_subgroupOf_right A B]
   have h : A ⊓ B ≤ B := inf_le_right
   refine ⟨fun ha ↦ ha.restrict h, ?_⟩
-  rintro ⟨hR, c, hc, hc'⟩
+  rw [isStrictlyArithmeticallyProfinite_iff, isStrictlyArithmeticallyProfinite_iff]
+  rintro ⟨c, hc, hc'⟩
   have hmap : map (F.herbrandPsi B) atTop = atTop := by
     rw [← coe_herbrandPsiOrderIso, OrderIso.map_atTop]
   have h0 : (0 : ℝ) < (F 0 ⊔ B).index := by exact_mod_cast Subgroup.index_pos
-  have hA (t : ℝ) : (F t ⊔ A ⊓ B).FiniteIndex := by
-    rw [Subgroup.finiteIndex_iff, F.index_sup_eq_mul_index_restrict_sup h t]
-    exact mul_ne_zero Subgroup.index_ne_zero Subgroup.index_ne_zero
   have hd : (0 : ℝ) < B.index := by exact_mod_cast Subgroup.index_pos
-  refine ⟨hA, _, div_pos hc (div_pos hd h0), ?_⟩
+  refine ⟨_, div_pos hc (div_pos hd h0), ?_⟩
   rw [← hmap, eventually_map] at hc'
   filter_upwards [hc'] with u hcu
   rw [herbrandRatio_restrict_herbrandPsi h] at hcu
