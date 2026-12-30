@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.RepresentationTheory.Continuous.TopRep.Zsmul
 
@@ -353,14 +354,12 @@ theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F
     A.pointCoeffEquiv M (Points.map (j.restrictScalars K) R) ∈
       (A.pointCoeffBaseChange τ).range := by
   -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
-  have hj (x : F) : j x ∈ τ.range :=
-    (AlgHom.mem_range τ).2 <| AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
+  have hj (x : F) : j x ∈ Set.range τ :=
+    AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
       mem_separableClosure_iff.2 <|
         (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
-  let i : F →ₐ[L] SeparableClosure L :=
-    (AlgEquiv.ofInjectiveField τ).symm.toAlgHom.comp (j.codRestrict τ.range hj)
-  have hi (x : F) : τ (i x) = j x :=
-    congrArg Subtype.val ((AlgEquiv.ofInjectiveField τ).apply_symm_apply ⟨j x, hj x⟩)
+  obtain ⟨i, hij⟩ := (AlgHom.range_comp_left_of_injective (A := F) τ τ.injective).ge hj
+  have hi (x : F) : τ (i x) = j x := DFunLike.congr_fun hij x
   refine ⟨A.pointCoeffEquiv L (Points.map (i.restrictScalars K) R), ?_⟩
   rw [pointCoeffBaseChange_pointCoeffEquiv, Points.map_map]
   exact congrArg _ (Points.map_congr hi R)
