@@ -104,7 +104,7 @@ theorem map_natCast_mul (S : StronglyContinuousSemigroup X) (t : ℝ≥0) (k : �
 
 /-- **The operator at a total time is the ordered product.** For durations `σ 0, …, σ (k - 1)`,
 `S (σ 0 + ⋯ + σ (k - 1)) = S (σ 0) ⋯ S (σ (k - 1))`. -/
-theorem map_sum (S : StronglyContinuousSemigroup X) {k : ℕ} (σ : Fin k → ℝ≥0) :
+protected theorem map_sum (S : StronglyContinuousSemigroup X) {k : ℕ} (σ : Fin k → ℝ≥0) :
     S (∑ j, σ j) = (List.ofFn fun j ↦ S (σ j)).prod := by
   induction k with
   | zero => simp [ContinuousLinearMap.one_def]

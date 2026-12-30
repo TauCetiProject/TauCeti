@@ -111,7 +111,7 @@ theorem similar_generator_eq_vadd {S T : StronglyContinuousSemigroup X} {B : X �
     exact (T.mem_similar_domain_iff e y).1 hy
   rw [T.similar_generator_apply e hy, hval (hf := hx) (hg := hdom ▸ hx), LinearPMap.vadd_apply,
     LinearPMap.vadd_apply, S.similar_generator_apply e hyS, _root_.map_add]
-  rfl
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
 
 /-- **Commutation criterion.** A C₀-semigroup whose generator commutes with an invertible
 operator `e` (in the sense that `e` maps the generator domain onto itself and intertwines the

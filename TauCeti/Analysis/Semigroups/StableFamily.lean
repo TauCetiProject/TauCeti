@@ -365,8 +365,8 @@ private theorem prod_snoc (w : Word s) {t₀ : ℝ} (τ : ℝ≥0) (ht₀ : t₀
 
 private theorem sum_snoc (w : Word s) {t₀ : ℝ} (τ : ℝ≥0) (ht₀ : t₀ ∈ s)
     (hle : ∀ j, t₀ ≤ w.t j) : (w.snoc τ ht₀ hle).sum = w.sum + τ := by
-  change ∑ j : Fin (w.k + 1), (Fin.snoc (α := fun _ ↦ ℝ≥0) w.σ τ j : ℝ) = ∑ j, (w.σ j : ℝ) + τ
-  rw [← NNReal.coe_sum, Fin.sum_snoc, NNReal.coe_add, NNReal.coe_sum]
+  simp only [sum, snoc]
+  exact_mod_cast Fin.sum_snoc τ w.σ
 
 /-- A word with times in `s` is a word with times in any larger set. -/
 private def ofSubset (w : Word s) {s' : Set ℝ} (h : s ⊆ s') : Word s' where
@@ -474,8 +474,10 @@ private def katoEquiv (hS : IsStableFamilyOn S s ω M) (t₀ : ℝ) :
       exact hS.norm_le_norm_katoMap t₀ _
 
 private theorem norm_katoEquiv (hS : IsStableFamilyOn S s ω M) (t₀ : ℝ) (x : X) :
-    ‖hS.katoEquiv t₀ x‖ = ‖hS.katoMap t₀ x‖ :=
-  rfl
+    ‖hS.katoEquiv t₀ x‖ = ‖hS.katoMap t₀ x‖ := by
+  rw [katoEquiv, ← ContinuousLinearEquiv.coe_toLinearEquiv]
+  simp only [LinearEquiv.toContinuousLinearEquivOfBounds, ← Submodule.norm_coe,
+    LinearEquiv.ofInjective_apply, ContinuousLinearMap.coe_coe]
 
 private theorem completeSpace_range_katoMap [CompleteSpace X] (hS : IsStableFamilyOn S s ω M)
     (t₀ : ℝ) :
