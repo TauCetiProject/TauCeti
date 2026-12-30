@@ -20,7 +20,7 @@ Let `F : Cᵒᵖ ⥤ CommRingCat.{u}` be a presheaf of commutative rings on a ca
 `F.obj U ⧸ I U` assemble into a presheaf `TauCeti.CategoryTheory.Presheaf.quotientPresheaf F I hI`
 equipped with a pointwise surjective projection `toQuotientPresheaf F I hI`. Given a Grothendieck
 topology `J` on `C` admitting sheafification of `CommRingCat.{u}`-valued presheaves, its
-sheafification is `TauCeti.CategoryTheory.Presheaf.quotientSheaf J F I hI`.
+sheafification is `TauCeti.CategoryTheory.Presheaf.quotientSheaf F I hI J`.
 
 This common construction underlies both quotients of a sheaf of commutative rings by an ideal sheaf
 (`SheafOfModules.Submodule.quotient`) and quotients of a presheaf of commutative rings by a natural

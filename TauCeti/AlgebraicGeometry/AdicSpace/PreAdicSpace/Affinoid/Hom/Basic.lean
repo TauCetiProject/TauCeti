@@ -9,9 +9,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.GlobalSections
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 public import Mathlib.CategoryTheory.HomCongr
-
-import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 /-!
 # Recovering Huber-pair maps from affinoid morphisms
@@ -254,6 +253,17 @@ noncomputable def presentationLimitSectionPullback
     (hf : Set.range f.base ⊆ U) :
     (X.toPresheafedSpace.presheaf.obj (Opposite.op U)).obj →+* A :=
   (presentationLimitSectionPullbackHom P Aplus hAplus hP f hf).val
+
+/-- `presentationLimitSectionPullback` is the restriction `f.toHom.appLE` from `U` to `⊤`,
+followed by the identification of the global sections of `Spa(A, A⁺)` with `A`. -/
+theorem presentationLimitSectionPullback_def
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) :
+    presentationLimitSectionPullback P Aplus hAplus hP f hf =
+      (TopCommRingCat.isCompleteSeparated.ι.map
+          (f.toHom.appLE U ⊤ (fun z _ ↦ hf ⟨z, rfl⟩)) ≫
+        (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom).val :=
+  (rfl)
 
 /-- `presentationLimitSectionPullback` is continuous for the section and coefficient topologies. -/
 theorem continuous_presentationLimitSectionPullback
