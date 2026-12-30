@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Analysis.PDE.Wave.NullForm
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.NormPow
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 
@@ -96,36 +98,34 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- The Lagrangian `(|∂ₜu|² - ‖∇u‖²) / 2 - V(u)` of the semilinear wave equation
 `∂ₜ²u - Δu + V'(u) = 0`, at time `t` and position `x`. -/
 def waveLagrangian (V : ℝ → ℝ) (u : ℝ → E → ℝ) (t : ℝ) (x : E) : ℝ :=
-  (deriv (fun s ↦ u s x) t ^ 2 - ‖∇ (u t) x‖ ^ 2) / 2 - V (u t x)
+  nullFormQ₀ u u t x / 2 - V (u t x)
 
-/-- The wave Lagrangian unfolds to `(|∂ₜu|² - ‖∇u‖²) / 2 - V(u)`. -/
+/-- The wave Lagrangian unfolds to `Q₀(u, u) / 2 - V(u)`, with `Q₀(u, u) = |∂ₜu|² - ‖∇u‖²` the
+null form `TauCeti.nullFormQ₀`. -/
 theorem waveLagrangian_def (V : ℝ → ℝ) (u : ℝ → E → ℝ) (t : ℝ) (x : E) :
-    waveLagrangian V u t x =
-      (deriv (fun s ↦ u s x) t ^ 2 - ‖∇ (u t) x‖ ^ 2) / 2 - V (u t x) :=
+    waveLagrangian V u t x = nullFormQ₀ u u t x / 2 - V (u t x) :=
   (rfl)
 
 /-- The dilation multiplier `(t - t₀) ∂ₜu + ⟪x - x₀, ∇u⟫ + a u` about the vertex `(t₀, x₀)`,
 with weight `a`. -/
 def waveDilationMultiplier (a t₀ : ℝ) (x₀ : E) (u : ℝ → E → ℝ) (t : ℝ) (x : E) : ℝ :=
-  (t - t₀) * deriv (fun s ↦ u s x) t + ⟪x - x₀, ∇ (u t) x⟫_ℝ + a * u t x
+  (t - t₀) * timeDeriv u t x + ⟪x - x₀, ∇ (u t) x⟫_ℝ + a * u t x
 
 /-- The wave dilation multiplier unfolds to `(t - t₀) ∂ₜu + ⟪x - x₀, ∇u⟫ + a u`. -/
 theorem waveDilationMultiplier_def (a t₀ : ℝ) (x₀ : E) (u : ℝ → E → ℝ) (t : ℝ) (x : E) :
     waveDilationMultiplier a t₀ x₀ u t x =
-      (t - t₀) * deriv (fun s ↦ u s x) t + ⟪x - x₀, ∇ (u t) x⟫_ℝ + a * u t x :=
+      (t - t₀) * timeDeriv u t x + ⟪x - x₀, ∇ (u t) x⟫_ℝ + a * u t x :=
   (rfl)
 
 /-- The density `M ∂ₜu - (t - t₀) L` of the dilation current, with `M` the dilation multiplier
 and `L` the Lagrangian. -/
 def waveDilationDensity (V : ℝ → ℝ) (a t₀ : ℝ) (x₀ : E) (u : ℝ → E → ℝ) (t : ℝ) (x : E) : ℝ :=
-  waveDilationMultiplier a t₀ x₀ u t x * deriv (fun s ↦ u s x) t -
-    (t - t₀) * waveLagrangian V u t x
+  waveDilationMultiplier a t₀ x₀ u t x * timeDeriv u t x - (t - t₀) * waveLagrangian V u t x
 
 /-- The wave dilation density unfolds to `M ∂ₜu - (t - t₀) L`. -/
 theorem waveDilationDensity_def (V : ℝ → ℝ) (a t₀ : ℝ) (x₀ : E) (u : ℝ → E → ℝ) (t : ℝ) (x : E) :
     waveDilationDensity V a t₀ x₀ u t x =
-      waveDilationMultiplier a t₀ x₀ u t x * deriv (fun s ↦ u s x) t -
-        (t - t₀) * waveLagrangian V u t x :=
+      waveDilationMultiplier a t₀ x₀ u t x * timeDeriv u t x - (t - t₀) * waveLagrangian V u t x :=
   (rfl)
 
 /-- The flux `M ∇u + L (x - x₀)` of the dilation current, with `M` the dilation multiplier and
@@ -173,7 +173,7 @@ private theorem deriv_waveDilationDensity {V : ℝ → ℝ} (a t₀ : ℝ) (x₀
     refine ((((((hasDerivAt_id' t).sub_const t₀).mul h₂).add
       (HasDerivAt.inner ℝ (hasDerivAt_const t (x - x₀)) h₃)).add
       (h₁.const_mul a)).congr_of_eventuallyEq
-      (.of_forall fun s ↦ waveDilationMultiplier_def a t₀ x₀ u s x)).congr_deriv ?_
+      (.of_forall fun s ↦ by rw [waveDilationMultiplier_def, timeDeriv_def]; rfl)).congr_deriv ?_
     simp only [inner_zero_left]
     ring
   have hL : HasDerivAt (fun s ↦ waveLagrangian V u s x)
@@ -182,11 +182,13 @@ private theorem deriv_waveDilationDensity {V : ℝ → ℝ} (a t₀ : ℝ) (x₀
         deriv V (u t x) * deriv (fun s ↦ u s x) t) t := by
     refine (((((h₂.pow 2).sub h₃.norm_sq).div_const 2).sub
       (hV.hasDerivAt.comp t h₁)).congr_of_eventuallyEq
-      (.of_forall fun s ↦ waveLagrangian_def V u s x)).congr_deriv ?_
+      (.of_forall fun s ↦ by
+        rw [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def]; rfl)).congr_deriv ?_
     simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
     ring
   have hE := ((hM.mul h₂).sub (((hasDerivAt_id' t).sub_const t₀).mul hL)).congr_of_eventuallyEq
-    (.of_forall fun s ↦ waveDilationDensity_def V a t₀ x₀ u s x)
+    (.of_forall fun s ↦ show waveDilationDensity V a t₀ x₀ u s x = _ by
+      rw [waveDilationDensity_def, timeDeriv_def]; rfl)
   rw [hE.deriv]
   ring
 
@@ -201,8 +203,8 @@ private theorem exists_hasFDerivAt_waveDilationMultiplier (a t₀ : ℝ) (x₀ :
         (a + 1) * ‖∇ (u t) x‖ ^ 2 + ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ := by
   have hy := (hasFDerivAt_id (𝕜 := ℝ) x).sub_const x₀
   refine ⟨_, (((k₂.const_mul (t - t₀)).add (HasFDerivAt.inner ℝ hy k₃)).add
-    (k₁.const_mul a)).congr_of_eventuallyEq (.of_forall (waveDilationMultiplier_def a t₀ x₀ u t)),
-    ?_⟩
+    (k₁.const_mul a)).congr_of_eventuallyEq
+    (.of_forall fun y ↦ by rw [waveDilationMultiplier_def, timeDeriv_def]; rfl), ?_⟩
   simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply, fderivInnerCLM_apply,
     smul_eq_mul, id_eq, ← inner_gradient_left, real_inner_self_eq_norm_sq,
@@ -227,18 +229,18 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
         ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ * deriv (fun s ↦ u s x) t +
         (a + 1) * ‖∇ (u t) x‖ ^ 2 -
         ⟪x - x₀, ∇ (u t) x⟫_ℝ * deriv V (u t x) := by
-  have hdt := hu.contDiffAt_deriv_fst (m := 1) (by norm_num)
-  have hslice : ContDiffAt ℝ 2 (u t) x := hu.comp x (contDiff_prodMk_right t).contDiffAt
+  have hslice : ContDiffAt ℝ 2 (u t) x := hu.uncurry_left
   have k₁ := (hslice.differentiableAt two_ne_zero).hasFDerivAt
   have k₂ : HasFDerivAt (fun y ↦ deriv (fun s ↦ u s y) t)
       (fderiv ℝ (fun y ↦ deriv (fun s ↦ u s y) t) x) x :=
-    ((hdt.comp x (contDiff_prodMk_right t).contDiffAt).differentiableAt one_ne_zero).hasFDerivAt
+    ((contDiffAt_deriv_slice_left (n := 1) hu).differentiableAt one_ne_zero).hasFDerivAt
   have k₃ := ((hslice.gradient_right (m := 1) (by norm_num)).differentiableAt
     one_ne_zero).hasFDerivAt
   obtain ⟨M', hMx, hMg⟩ := exists_hasFDerivAt_waveDilationMultiplier a t₀ x₀ k₁ k₂ k₃
   have hLx := ((((k₂.pow 2).sub k₃.norm_sq).mul_const (2 : ℝ)⁻¹).sub
     (hV.hasDerivAt.comp_hasFDerivAt x k₁)).congr_of_eventuallyEq
-    (.of_forall (waveLagrangian_def V u t))
+    (.of_forall fun y ↦ show waveLagrangian V u t y = _ by
+      rw [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def]; rfl)
   have hy : DifferentiableAt ℝ (fun y ↦ y - x₀) x := differentiableAt_id.sub_const x₀
   have hLx₀ : fderiv ℝ (waveLagrangian V u t) x (x - x₀) =
       ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ * deriv (fun s ↦ u s x) t -
@@ -274,16 +276,15 @@ flux `q` of the dilation current satisfy
 trace of the spatial derivative of `q`. -/
 theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ)
     (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
-    deriv (fun s ↦ waveDilationDensity V a t₀ x₀ u s x) t -
+    timeDeriv (waveDilationDensity V a t₀ x₀ u) t x -
         LinearMap.trace ℝ E (fderiv ℝ (waveDilationFlux V a t₀ x₀ u t) x : E →ₗ[ℝ] E) =
-      waveDilationMultiplier a t₀ x₀ u t x *
-          (deriv (deriv fun s ↦ u s x) t - Δ (u t) x + deriv V (u t x)) +
-        (a + 1 - (finrank ℝ E + 1) / 2) *
-          (deriv (fun s ↦ u s x) t ^ 2 - ‖∇ (u t) x‖ ^ 2) +
+      waveDilationMultiplier a t₀ x₀ u t x * (waveOp u t x + deriv V (u t x)) +
+        (a + 1 - (finrank ℝ E + 1) / 2) * nullFormQ₀ u u t x +
         (finrank ℝ E + 1) * V (u t x) - a * u t x * deriv V (u t x) := by
   -- The mixed-partial terms cancel between `∂ₜe` and `div q`.
-  rw [deriv_waveDilationDensity a t₀ x₀ hu hV, trace_fderiv_waveDilationFlux a t₀ x₀ hu hV,
-    waveDilationMultiplier_def, waveLagrangian_def]
+  rw [timeDeriv_def, deriv_waveDilationDensity a t₀ x₀ hu hV,
+    trace_fderiv_waveDilationFlux a t₀ x₀ hu hV, waveOp_def]
+  simp only [waveDilationMultiplier_def, waveLagrangian_def, nullFormQ₀_self, timeDeriv_def]
   ring
 
 /-- **The dilation identity at the conformal weight.** For `a = (d - 1) / 2` the quadratic terms
@@ -291,11 +292,11 @@ of `TauCeti.deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux` cancel:
 `∂ₜe - div q = M (∂ₜ²u - Δu + V'(u)) + (d + 1) V(u) - ((d - 1) / 2) u V'(u)`. -/
 theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight {V : ℝ → ℝ}
     (t₀ : ℝ) (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
-    deriv (fun s ↦ waveDilationDensity V ((finrank ℝ E - 1) / 2) t₀ x₀ u s x) t -
+    timeDeriv (waveDilationDensity V ((finrank ℝ E - 1) / 2) t₀ x₀ u) t x -
         LinearMap.trace ℝ E
           (fderiv ℝ (waveDilationFlux V ((finrank ℝ E - 1) / 2) t₀ x₀ u t) x : E →ₗ[ℝ] E) =
       waveDilationMultiplier ((finrank ℝ E - 1) / 2) t₀ x₀ u t x *
-          (deriv (deriv fun s ↦ u s x) t - Δ (u t) x + deriv V (u t x)) +
+          (waveOp u t x + deriv V (u t x)) +
         (finrank ℝ E + 1) * V (u t x) - (finrank ℝ E - 1) / 2 * u t x * deriv V (u t x) := by
   rw [deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux _ t₀ x₀ hu hV]
   ring
@@ -307,12 +308,12 @@ potential `V(s) = |s|^(p + 1) / (p + 1)` of the defocusing equation
 the conformal power `p = (d + 3) / (d - 1)` and is negative for larger `p`. -/
 theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow {p : ℝ} (hp : 0 < p)
     (t₀ : ℝ) (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
-    deriv (fun s ↦ waveDilationDensity (fun r ↦ |r| ^ (p + 1) / (p + 1)) ((finrank ℝ E - 1) / 2)
-          t₀ x₀ u s x) t -
+    timeDeriv (waveDilationDensity (fun r ↦ |r| ^ (p + 1) / (p + 1)) ((finrank ℝ E - 1) / 2)
+          t₀ x₀ u) t x -
         LinearMap.trace ℝ E (fderiv ℝ (waveDilationFlux (fun r ↦ |r| ^ (p + 1) / (p + 1))
           ((finrank ℝ E - 1) / 2) t₀ x₀ u t) x : E →ₗ[ℝ] E) =
       waveDilationMultiplier ((finrank ℝ E - 1) / 2) t₀ x₀ u t x *
-          (deriv (deriv fun s ↦ u s x) t - Δ (u t) x + |u t x| ^ (p - 1) * u t x) +
+          (waveOp u t x + |u t x| ^ (p - 1) * u t x) +
         ((finrank ℝ E + 1) / (p + 1) - (finrank ℝ E - 1) / 2) * |u t x| ^ (p + 1) := by
   have hp1 : p + 1 ≠ 0 := by linarith
   have hV : HasDerivAt (fun r : ℝ ↦ |r| ^ (p + 1) / (p + 1)) (|u t x| ^ (p - 1) * u t x)
