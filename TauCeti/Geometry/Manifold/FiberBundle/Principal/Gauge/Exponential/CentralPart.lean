@@ -84,10 +84,9 @@ theorem adCenterProjection_eq_adCovariantDeriv_of_mpullback_gaugeMap_eq (hA : Is
   simp only [hA.mpullback_gaugeMap_mulInvariantExp_apply hβ
     (mem_adTensorialForms.1 ξ.property)] at h'
   rw [ContinuousLinearMap.map_affineExp p (T' := 0) (fun y ↦ hp y _),
-    ContinuousLinearMap.affineExp_zero] at h'
-  have h₂ : p (A.val x ![v]) + p (η.val.val x ![v]) =
-      p (A.val x ![v]) + p (mextDeriv ξ.val.val x ![v]) := (map_add p _ _).symm.trans h'.symm
-  exact (add_left_cancel h₂).trans ((map_add p _ _).trans (by rw [hp, add_zero])).symm
+    ContinuousLinearMap.affineExp_zero, Submodule.coe_add, Pi.add_apply, _root_.add_apply,
+    map_add] at h'
+  exact (add_left_cancel h').symm.trans ((map_add p _ _).trans (by rw [hp, add_zero])).symm
 
 /-- **Removing a parallel central part.** If the central part of `ξ` is parallel, then `exp ξ` and
 `exp(ξ - p_𝔷 ξ)` transform the connection form `A` in the same way: the flow which computes the
@@ -115,8 +114,9 @@ theorem IsConnectionForm.mpullback_gaugeMap_mulInvariantExp_sub_adCenterProjecti
   have hb : β.flip ((ξ - adCenterProjection G P IB IG 0 ξ).val.val x 0) =
       β.flip (ξ.val.val x 0) := by
     ext y
-    refine (map_sub (β y) (ξ.val.val x 0) ((adCenterProjection G P IB IG 0 ξ).val.val x 0)).trans ?_
-    rw [adCenterProjection_val_apply]
+    rw [Submodule.coe_sub, Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, map_sub,
+      adCenterProjection_val_apply]
     exact (congrArg _ ((hβ _ _).trans (Lie.lie_centerProjection y _))).trans (sub_zero _)
   rw [hd', hb]
 
