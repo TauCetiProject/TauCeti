@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.Field.CayleyTransform
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 
 /-!
 # Chebyshev iteration weights and the shifted residual recurrence
@@ -64,9 +64,7 @@ theorem chebyshevIterationWeight_eq (hα : 0 ≤ α) (hαβ : α < β) (k : ℕ)
     field_simp [(sub_pos.mpr hαβ).ne']
     linear_combination (β * (-4)) * Real.sq_sqrt hα + (4 * α) * Real.sq_sqrt hβ.le
   have hT (n : ℕ) : 2 * q ^ n * (Chebyshev.T ℝ n).eval σ = 1 + (q ^ 2) ^ n := by
-    rw [hs, ← Real.cosh_log hq, Chebyshev.T_real_cosh]
-    simp only [Int.cast_natCast]
-    rw [← Real.log_pow, Real.cosh_log (pow_pos hq n), pow_right_comm]
+    rw [hs, Chebyshev.eval_T_real_add_inv_div_two n hq.ne', pow_right_comm]
     field_simp
     ring
   have hσ : 2 * q * σ = 1 + q ^ 2 := by
