@@ -155,9 +155,8 @@ theorem sub_le_laplaceBeltrami_neg_log_norm_sq [T2Space M]
         8 * finrank ℝ E * (‖cov α x‖ * ‖cov.covariantDBar J j α x‖) / ‖α x‖ ^ 2 ≤
       Manifold.laplaceBeltrami I (fun y ↦ -Real.log (‖α y‖ ^ 2)) x := by
   have hq : 0 < ‖α x‖ ^ 2 := by positivity
-  have hq2 : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ‖α y‖ ^ 2) x := by
-    simp_rw [← real_inner_self_eq_norm_sq]
-    exact (hα.inner_bundle hα).contMDiffAt.of_le (by simp)
+  have hq2 : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ‖α y‖ ^ 2) x :=
+    ((contMDiff_norm_sq_bundle I ∞ F V).comp hα).contMDiffAt.of_le (by simp)
   have hΔ := Manifold.laplaceBeltrami_comp_of_contMDiffAt (f := fun y ↦ ‖α y‖ ^ 2)
     (h := fun t ↦ -Real.log t)    (Real.contDiffAt_log.2 hq.ne').neg hq2
   have hd : deriv (fun t ↦ -Real.log t) = fun t ↦ -t⁻¹ := by

@@ -8,8 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
-import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
+import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -704,27 +704,25 @@ theorem exists_contMDiff_forall_dist_sq_le (p : M) :
     ∃ W ∈ 𝓝 p, ∃ C ≥ 0, ∃ u : Fin (Module.finrank ℝ E) → M → ℝ, (∀ i, ContMDiff I 𝓘(ℝ) ∞ (u i)) ∧
       ∀ a ∈ W, ∀ b ∈ W, dist a b ^ 2 ≤ C * ∑ i, (u i b - u i a) ^ 2 := by
   let φ := extChartAt I p
-  obtain ⟨χ⟩ : Nonempty (SmoothBumpFunction I p) := inferInstance
+  obtain ⟨g, hg⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) p
   let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
-  let g : M → E := fun x ↦ χ x • φ x
   let N : ℝ := ‖(e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖
-  have hg : ContMDiff I 𝓘(ℝ, E) ∞ g := χ.contMDiff_smul contMDiffOn_extChartAt
   obtain ⟨K, t, ht, hK⟩ := locallyLipschitzOn_extChartAt_symm (I := I) p (mem_extChartAt_target p)
   -- On this neighbourhood `g` is the chart, whose inverse is Lipschitz.
-  have hW : {x | φ x ∈ t} ∩ (φ.source ∩ {x | χ x = 1}) ∈ 𝓝 p := by
-    refine inter_mem ?_ (inter_mem (extChartAt_source_mem_nhds p) χ.eventuallyEq_one)
+  have hW : {x | φ x ∈ t} ∩ (φ.source ∩ {x | g x = φ x}) ∈ 𝓝 p := by
+    refine inter_mem ?_ (inter_mem (extChartAt_source_mem_nhds p) hg)
     rw [nhdsWithin_extChartAt_target_eq, ← map_extChartAt_nhds] at ht
     exact ht
   refine ⟨_, hW, (K * N) ^ 2, by positivity, fun i x ↦ e (g x) i, fun i ↦ ?_,
-    fun a ⟨hat, has, haχ⟩ b ⟨hbt, hbs, hbχ⟩ ↦ ?_⟩
-  · exact ((EuclideanSpace.proj i : _ →L[ℝ] ℝ).comp (e : E →L[ℝ] _)).contMDiff.comp hg
-  · have hga : g a = φ a := by simp only [g, mem_ofPred_eq.mp haχ, one_smul]
-    have hgb : g b = φ b := by simp only [g, mem_ofPred_eq.mp hbχ, one_smul]
+    fun a ⟨hat, has, hga⟩ b ⟨hbt, hbs, hgb⟩ ↦ ?_⟩
+  · exact ((EuclideanSpace.proj i : _ →L[ℝ] ℝ).comp (e : E →L[ℝ] _)).contMDiff.comp g.contMDiff
+  · have hga : g a = φ a := hga
+    have hgb : g b = φ b := hgb
     have h₁ : dist a b ≤ K * dist (φ a) (φ b) := by
       simpa only [φ, (extChartAt I p).left_inv has, (extChartAt I p).left_inv hbs] using
         hK.dist_le_mul _ hat _ hbt
     have h₂ : dist (φ a) (φ b) ≤ N * ‖e (g b) - e (g a)‖ := by
-      rw [dist_comm, dist_eq_norm, ← hga, ← hgb, ← map_sub]
+      rw [dist_comm, dist_eq_norm, ← hga, ← hgb, ← map_sub e]
       simpa using ContinuousLinearMap.le_opNorm
         (e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E) (e (g b - g a))
     calc dist a b ^ 2 ≤ (K * (N * ‖e (g b) - e (g a)‖)) ^ 2 := by

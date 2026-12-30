@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Tactic
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ZeroLocalization
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Localization
@@ -151,11 +152,8 @@ private theorem neg_log_sq_le {r K θ a b g d p Λ : ℝ} (hr : 0 < r) (hK : 0 �
     linarith [Real.log_nonneg h]
   -- `θ² U ≤ |α|² U ≤ 1 - |α|²` for `U = -log |α|²`.
   have hU : θ ^ 2 * -Real.log (a ^ 2) ≤ 1 - a ^ 2 := by
-    have h₁ := Real.log_le_sub_one_of_pos (inv_pos.2 hq)
-    rw [Real.log_inv] at h₁
     calc θ ^ 2 * -Real.log (a ^ 2) ≤ a ^ 2 * -Real.log (a ^ 2) := by gcongr
-      _ ≤ a ^ 2 * ((a ^ 2)⁻¹ - 1) := by gcongr
-      _ = 1 - a ^ 2 := by field_simp
+      _ ≤ 1 - a ^ 2 := by linarith [Real.self_sub_one_le_mul_log hq.le]
   -- The main term.
   have h₁ : r / 2 * (1 - a ^ 2) - K / 2 - 2 * K / θ ≤ 2 * p / a ^ 2 := by
     have h₂ : 2 * (r / 4 * (1 - a ^ 2 - b ^ 2) * a ^ 2 - K * a) / a ^ 2 =
@@ -214,9 +212,8 @@ private theorem exists_forall_one_sub_norm_sq_le_mul_exp_add_of_forall_lt_norm
     hlow ↦ ?_⟩
   have : 0 < √r := Real.sqrt_pos.2 hr
   have hne (y : M) (hy : y ∈ closedBall z R) : α y ≠ 0 := norm_pos_iff.1 (hθ.trans (hlow y hy))
-  have hsq : ContMDiff I 𝓘(ℝ) 2 fun y ↦ ‖α y‖ ^ 2 := by
-    simp_rw [← real_inner_self_eq_norm_sq]
-    exact (hα.inner_bundle hα).of_le (by simp)
+  have hsq : ContMDiff I 𝓘(ℝ) 2 fun y ↦ ‖α y‖ ^ 2 :=
+    ((contMDiff_norm_sq_bundle I ∞ F V).comp hα).of_le (by simp)
   have hz := hdecay (fun y ↦ -Real.log (‖α y‖ ^ 2)) z (2 / (θ * √r)) R (-Real.log (θ ^ 2))
     (4 / θ ^ 2 * decayConst K θ / r) (by positivity) hh hR
     (neg_nonneg.2 (Real.log_nonpos (by positivity) (pow_le_one₀ hθ.le hθ1)))
