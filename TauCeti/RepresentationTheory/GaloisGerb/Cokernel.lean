@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Module.GradedModule.Quotient
-public import TauCeti.RepresentationTheory.GaloisGerb.Category
+public import TauCeti.RepresentationTheory.GaloisGerb.Linear
 public import TauCeti.RepresentationTheory.Semilinear.Schur
 import Mathlib.CategoryTheory.Functor.EpiMono
 
@@ -17,6 +18,8 @@ For a morphism `f` of gerb representations, `cokernel f` carries the quotient ac
 and the images of the weight spaces. The projection `cokernelπ f` is epic.
 A morphism `g` with pointwise zero composite descends uniquely along the projection
 by `cokernelDesc`, `cokernelπ_desc` and `cokernelDesc_unique`.
+`cokernelIsColimit` exhibits the projection as a categorical cokernel and supplies
+the `HasCokernels` instance.
 
 ## References
 
@@ -164,6 +167,27 @@ theorem cokernelπ_desc_apply (w : W.toEquivariant) :
 theorem cokernelDesc_unique (l : cokernel f ⟶ U) (hl : cokernelπ f ≫ l = g) :
     l = cokernelDesc f g h :=
   (cancel_epi (cokernelπ f)).mp (hl.trans (cokernelπ_desc f g h).symm)
+
+open CategoryTheory.Limits
+
+/-- The projection kills the morphism defining the quotient. -/
+@[reassoc (attr := simp)]
+theorem comp_cokernelπ : f ≫ cokernelπ f = 0 := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact hom_ext (EquivariantModuleCat.hom_ext (LinearMap.ext (cokernelπ_apply_hom f)))
+
+/-- The graded quotient projection is a categorical cokernel of `f`. -/
+def cokernelIsColimit : IsColimit (CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f)) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  refine CokernelCofork.IsColimit.ofπ' _ _ ?_
+  intro A k hk
+  have h : ∀ v, k.hom.hom (f.hom.hom v) = 0 :=
+    fun v ↦ congrArg (fun m : V ⟶ A ↦ m.hom.hom v) hk
+  exact ⟨cokernelDesc f k h, cokernelπ_desc f k h⟩
+
+/-- Every morphism of gerb representations has a cokernel. -/
+instance : HasCokernels (GerbRep.{f, k, x, e, v} S rho) where
+  has_colimit f := ⟨⟨_, cokernelIsColimit f⟩⟩
 
 end
 
