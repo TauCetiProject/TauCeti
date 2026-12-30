@@ -17,6 +17,10 @@ A ring homomorphism `f : R → S` is surjective on stalks when every localizatio
 have the same contraction to `R`, then `P = P'`
 (`RingHom.SurjectiveOnStalks.eq_of_le_of_comap_eq`). Comparability is needed: `R → R × R` is
 surjective on stalks and identifies the two primes `p × R` and `R × p`.
+
+If every element of `S` is a quotient of elements in the image of `f`, with a unit as denominator,
+then `f` is surjective on stalks (Mathlib's `RingHom.surjectiveOnStalks_of_exists_div`), and
+distinct ideals of `S` have distinct contractions (`Ideal.comap_injective_of_exists_div`).
 -/
 
 public section
@@ -43,3 +47,14 @@ theorem eq_of_le_of_comap_eq (hf : f.SurjectiveOnStalks) {P P' : Ideal S} [P.IsP
   · exact h
 
 end RingHom.SurjectiveOnStalks
+
+/-- Let every element of `S` be a quotient `f r / f s` of elements in the image of `f`, with `f s` a
+unit. Then an ideal of `S` is determined by its preimage. This is the hypothesis of
+`RingHom.surjectiveOnStalks_of_exists_div`. -/
+theorem Ideal.comap_injective_of_exists_div {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+    (h : ∀ x : S, ∃ r s : R, IsUnit (f s) ∧ f s * x = f r) :
+    Function.Injective (Ideal.comap f) := by
+  intro I J hIJ
+  ext x
+  obtain ⟨r, s, hs, hx⟩ := h x
+  rw [← I.unit_mul_mem_iff_mem hs, ← J.unit_mul_mem_iff_mem hs, hx, ← mem_comap, ← mem_comap, hIJ]

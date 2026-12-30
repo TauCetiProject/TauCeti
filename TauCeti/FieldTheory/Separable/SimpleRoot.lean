@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Polynomial.Map.Multiplicity
 
 /-!
 # Simple roots and separability
@@ -267,20 +268,14 @@ theorem multiplicity_minpoly_mul_finInsepDegree {F F' E K : Type*} [Field F] [Fi
   by_cases ha : IsIntegral F a
   swap
   · simp [minpoly.eq_zero ha]
-  have h0 : (minpoly F a).map (algebraMap F F') ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap F F').injective).2 (minpoly.ne_zero ha)
   have hbi : IsIntegral F' b := ⟨_, (minpoly.monic ha).map _, by simpa [aeval_def] using hb⟩
-  have hfin : FiniteMultiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) :=
-    finiteMultiplicity_of_degree_pos_of_monic (minpoly.degree_pos hbi) (minpoly.monic hbi) h0
-  obtain ⟨r, hr, hndvd⟩ := hfin.exists_eq_pow_mul_and_not_dvd
-  have hrb : ¬(r.map (algebraMap F' K)).IsRoot b := by
-    rwa [IsRoot.def, eval_map_algebraMap, ← minpoly.dvd_iff]
-  have h0' : ((minpoly F a).map (algebraMap F F')).map (algebraMap F' K) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap F' K).injective).2 h0
-  rw [IsScalarTower.algebraMap_eq F F' K, ← Polynomial.map_map]
-  generalize multiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) = m at *
-  rw [hr, Polynomial.map_mul, Polynomial.map_pow] at h0' ⊢
-  rw [rootMultiplicity_mul h0', rootMultiplicity_eq_zero hrb, add_zero, ← count_roots,
-    ← count_roots, roots_pow, Multiset.count_nsmul]
+  have hdvd : X - C b ∣ (minpoly F' b).map (algebraMap F' K) := by
+    rw [dvd_iff_isRoot, IsRoot.def, eval_map_algebraMap, minpoly.aeval]
+  rw [rootMultiplicity_eq_multiplicity, rootMultiplicity_eq_multiplicity,
+    ite_eq_right (map_ne_zero (minpoly.ne_zero hbi)),
+    ite_eq_right (map_ne_zero (minpoly.ne_zero ha)),
+    IsScalarTower.algebraMap_eq F F' K, ← Polynomial.map_map,
+    multiplicity_map_of_dvd_map _ (minpoly.irreducible hbi) (prime_X_sub_C b) hdvd
+      ((minpoly F a).map (algebraMap F F'))]
 
 end TauCeti
