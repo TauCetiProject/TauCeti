@@ -16,10 +16,9 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 
 Let `G` be a closed subgroup of the unitary group `U(n)` over `ℝ` or `ℂ`, and let `E` be a real
 normed space. This file concerns the maps `O : E ∖ {0} → G` that are smooth and homogeneous of
-degree zero, `O (c x) = O x` for `c > 0`.
-These are the maps that Oh and Tataru use as gauges at infinity. The value of such an `O` at a point
-`x ≠ 0` depends only on the direction `x / |x|` of the point, so `O` is determined away from the
-origin by its restriction to the unit sphere.
+degree zero, `O (c x) = O x` for `c > 0`. These are the maps that Oh and Tataru use as gauges at
+infinity. The value of such an `O` at a point `x ≠ 0` depends only on the direction `x / |x|` of the
+point, so `O` is determined away from the origin by its restriction to the unit sphere.
 
 The restriction `S → G` is `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`. Its free homotopy
 class is the class of `O` on every annulus about the origin
@@ -38,8 +37,8 @@ Maps are total functions into the matrices, and their value at the origin is irr
   (`ClosedSubgroup.IsSmoothHomogeneous.inv`) and containing the constants
   (`ClosedSubgroup.isSmoothHomogeneous_const`).
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`: the restriction to the unit sphere.
-* `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map away from
-  the origin.
+* `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map
+  away from the origin.
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereClass_eq`: the homotopy class of `O` on an annulus.
 * `ClosedSubgroup.IsSmoothHomogeneous.rightLieMaurerCartan_smul`: `O;x` is homogeneous of
   degree `-1`.

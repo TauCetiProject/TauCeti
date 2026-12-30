@@ -88,15 +88,15 @@ theorem rightLieMaurerCartan_const (c : Matrix n n ℂ) :
   rw [rightLieMaurerCartan_def, rightMaurerCartan_const, Pi.zero_apply,
     ContinuousLinearMap.comp_zero, Pi.zero_apply]
 
-/-- Right multiplication by an invertible constant matrix `c` does not change the Maurer–Cartan form:
-`(Oc);x = O;x`. -/
+/-- Right multiplication by an invertible constant matrix `c` does not change the Maurer–Cartan
+form: `(Oc);x = O;x`. -/
 @[simp]
 theorem rightLieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
     S.rightLieMaurerCartan (fun y ↦ O y * c) x = S.rightLieMaurerCartan O x := by
   rw [rightLieMaurerCartan_def, hc.rightMaurerCartan_mul_const, rightLieMaurerCartan_def]
 
-/-- If `O` takes values in the structure group `G` on a neighbourhood of `x`, then left multiplication
-by a constant `g ∈ G` acts on the Maurer–Cartan form at `x` by the adjoint action:
+/-- If `O` takes values in the structure group `G` on a neighbourhood of `x`, then left
+multiplication by a constant `g ∈ G` acts on the Maurer–Cartan form at `x` by the adjoint action:
 `(gO);x = Ad(g)(O;x)`. -/
 theorem rightLieMaurerCartan_const_mul (g : S.group)
     (hG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
@@ -121,8 +121,8 @@ theorem rightLieMaurerCartan_const_mul (g : S.group)
     rightMaurerCartan_apply, ← Matrix.nonsing_inv_eq_ringInverse] at h
   exact h
 
-/-- **Dilations.** If `c ≠ 0` and `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is `c⁻¹` times its
-value at `x`. -/
+/-- **Dilations.** If `c ≠ 0` and `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is
+`c⁻¹` times its value at `x`. -/
 theorem rightLieMaurerCartan_smul_of_eventuallyEq {c : ℝ} (hc : c ≠ 0)
     (h : (fun y ↦ O (c • y)) =ᶠ[𝓝 x] O) :
     S.rightLieMaurerCartan O (c • x) = c⁻¹ • S.rightLieMaurerCartan O x := by
