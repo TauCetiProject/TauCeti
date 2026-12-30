@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Module.LinearMap.Iterate
 public import Mathlib.LinearAlgebra.Trace
 
@@ -46,6 +46,11 @@ abbrev twist (M : FrobeniusModuleCat σ) (b : Rˣ) : FrobeniusModuleCat σ where
 /-- Twisting preserves the underlying module. -/
 @[simp] theorem twist_carrier (M : FrobeniusModuleCat σ) (b : Rˣ) :
     (M.twist b).carrier = M.carrier := (rfl)
+
+/-- Twists of finite projective Frobenius modules are finite projective. -/
+theorem isFiniteProjective_twist {M : FrobeniusModuleCat σ} (hM : isFiniteProjective σ M)
+    (b : Rˣ) : isFiniteProjective σ (M.twist b) := by
+  rwa [isFiniteProjective_iff, twist_carrier, ← isFiniteProjective_iff]
 
 /-- The twisted Frobenius is multiplication of the original Frobenius by the twist scalar. -/
 @[simp] theorem twist_frobenius (M : FrobeniusModuleCat σ) (b : Rˣ) :
@@ -202,6 +207,18 @@ def extendScalarsTwistNatIso {S : Type u} [CommRing S] {τ : S →+* S}
 @[simp] theorem extendScalarsTwistNatIso_inv_app {S : Type u} [CommRing S] {τ : S →+* S}
     (f : R →+* S) (hf : f.comp σ = τ.comp f) (b : Rˣ) (M : FrobeniusModuleCat σ) :
     (extendScalarsTwistNatIso f hf b).inv.app M = (extendScalarsTwistIso f hf M b).inv := (rfl)
+
+/-- The essential image of scalar extension of finite projective modules along `f : R → S` is closed
+under twists by the images of the units of `R`. -/
+theorem essImage_extendScalarsFiniteProjective_twist {S : Type u} [CommRing S] {τ : S →+* S}
+    {f : R →+* S} {hf : f.comp σ = τ.comp f} {M : (isFiniteProjective τ).FullSubcategory}
+    (hM : (extendScalarsFiniteProjective f hf).essImage M) (b : Rˣ) :
+    (extendScalarsFiniteProjective f hf).essImage ⟨M.obj.twist (Units.map f.toMonoidHom b),
+      isFiniteProjective_twist M.property _⟩ := by
+  obtain ⟨N, ⟨e⟩⟩ := hM
+  refine ⟨⟨N.obj.twist b, isFiniteProjective_twist N.property b⟩, ⟨ObjectProperty.isoMk _ ?_⟩⟩
+  exact extendScalarsTwistIso f hf N.obj b ≪≫
+    (twistFunctor _).mapIso ((ObjectProperty.ι _).mapIso e)
 
 /-- If the `d`-fold coefficient Frobenius is the identity, the Frobenius after `d * e` steps
 of a scalar twist is the `e`-th power of the original linear `d`-fold Frobenius, scaled
