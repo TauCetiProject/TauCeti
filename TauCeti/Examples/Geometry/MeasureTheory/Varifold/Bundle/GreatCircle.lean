@@ -15,7 +15,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.ImmersedSheet
 Let `p` and `q` be orthogonal unit vectors and let `V` be the `1`-varifold on the round sphere `Sⁿ`
 of the great circle through `p` and `q`, traversed once: the image of the length measure on
 `(-π, π]` under `t ↦ (γ(t), ℝ γ'(t))`, where `γ(t) = cos t • p + sin t • q`
-(`greatCircleVarifold`). Its weight has total mass `2π`
+(`greatCircleVarifold`, `greatCircleVarifold_def`). Its weight has total mass `2π`
 (`weight_greatCircleVarifold_univ`).
 
 In the normal ball of radius `π` at `p` the logarithm maps the great circle isometrically onto a
@@ -51,6 +51,15 @@ def greatCircleVarifold : Measure (grassmannBundle (EuclideanSpace ℝ (Fin n))
   immersionMeasure 𝓘(ℝ) (𝓡 n) (injective_mfderiv_sphereGreatCircle p q hpq)
     (volume.restrict (Ioc (-Real.pi) Real.pi)) 1
 
+variable (n) in
+/-- The varifold of a great circle is the varifold of the immersion `t ↦ cos t • p + sin t • q`
+with the length measure on `(-π, π]` and multiplicity one. Integrals, weights and the first
+variation are computed from this formula by the lemmas on `immersionMeasure`. -/
+theorem greatCircleVarifold_def : greatCircleVarifold n hpq =
+    immersionMeasure 𝓘(ℝ) (𝓡 n) (injective_mfderiv_sphereGreatCircle p q hpq)
+      (volume.restrict (Ioc (-Real.pi) Real.pi)) 1 :=
+  (rfl)
+
 private theorem continuous_lift : Continuous fun t : ℝ ↦
     immersionLift 𝓘(ℝ) (𝓡 n) (injective_mfderiv_sphereGreatCircle p q hpq t) :=
   continuous_immersionLift _ _ _ ((contMDiff_sphereGreatCircle p q hpq).of_le (by simp))
@@ -59,7 +68,7 @@ private theorem continuous_lift : Continuous fun t : ℝ ↦
 theorem weight_greatCircleVarifold_univ [MeasurableSpace E] [BorelSpace E] :
     weight (greatCircleVarifold n hpq) univ = ENNReal.ofReal (2 * Real.pi) := by
   have hγ := (contMDiff_sphereGreatCircle (n := n) p q hpq).continuous
-  rw [greatCircleVarifold, weight_immersionMeasure _ _ _ _ _ (continuous_lift hpq).aemeasurable,
+  rw [greatCircleVarifold_def, weight_immersionMeasure _ _ _ _ _ (continuous_lift hpq).aemeasurable,
     Nat.cast_one, one_smul, Measure.map_apply hγ.measurable .univ, preimage_univ,
     Measure.restrict_apply_univ, Real.volume_Ioc]
   ring_nf
@@ -125,7 +134,7 @@ theorem weight_normalBlowUp_greatCircleVarifold_ball
     (ENNReal.continuous_ofReal.continuousAt.comp (continuousAt_euclideanJacobian hN.isOpen_image
       (hN.contMDiffOn_riemannianLog.of_le (by simp)) (image_mono hsub hP))).continuousWithinAt
   have hset := sphereGreatCircle_preimage_image_ball_inter_Ioc (n := n) p q hpq hρ
-  rw [weight_normalBlowUp_ball hN hr hsub, greatCircleVarifold, immersionMeasure_def,
+  rw [weight_normalBlowUp_ball hN hr hsub, greatCircleVarifold_def, immersionMeasure_def,
     Nat.cast_one, one_smul, Measure.restrict_map hL.measurable hOm,
     lintegral_map' (by
       rw [← Measure.restrict_map hL.measurable hOm]; exact hJ.aemeasurable hOm) hL.aemeasurable,

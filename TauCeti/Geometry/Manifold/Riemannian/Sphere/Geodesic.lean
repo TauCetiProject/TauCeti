@@ -152,8 +152,8 @@ theorem mvfderiv_coe_curveVelocity_sphereGreatCircle (p q : sphere (0 : E) 1)
   have h := norm_cos_smul_add_sin_smul p q hpq (t + Real.pi / 2)
   simpa [Real.cos_add, Real.sin_add, neg_smul] using h
 
-/-- The differential of a great circle multiplies lengths by `1`. -/
-theorem norm_mfderiv_sphereGreatCircle (p q : sphere (0 : E) 1)
+/-- The differential of a great circle preserves lengths. -/
+@[simp 1100] theorem norm_mfderiv_sphereGreatCircle (p q : sphere (0 : E) 1)
     (hpq : inner ℝ (p : E) (q : E) = 0) (t s : ℝ) :
     ‖mfderiv 𝓘(ℝ) (𝓡 n) (sphereGreatCircle p q hpq) t s‖ = |s| := by
   rw [mfderiv_apply_eq_smul_curveVelocity, norm_smul, norm_curveVelocity_sphereGreatCircle,
