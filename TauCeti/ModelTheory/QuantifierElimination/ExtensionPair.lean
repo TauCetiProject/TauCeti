@@ -67,7 +67,7 @@ private theorem exists_realize_of_extendsAlong {α : Type} {φ : L.Formula (α �
   let v : α ⊕ Fin 1 → q.dom := Sum.elim
     (fun i => ⟨f (a i), hpq.dom_le_dom (hp_dom i)⟩)
     (fun _ => ⟨b, hbq⟩)
-  have hdom : q.dom.subtype ∘ v = Sum.elim (f ∘ a) (Fin.snoc default b) := by
+  have hdom : Subtype.val ∘ v = Sum.elim (f ∘ a) (Fin.snoc default b) := by
     rw [Fin.snoc_zero]
     ext (i | _) <;> rfl
   have hcod : q.toEmbedding ∘ v = Sum.elim (e ∘ g ∘ a) (Fin.snoc default (q.toEquiv ⟨b, hbq⟩)) := by
@@ -76,9 +76,10 @@ private theorem exists_realize_of_extendsAlong {α : Type} {φ : L.Formula (α �
     · simp only [Function.comp_apply, PartialEquiv.toEmbedding_apply, v, Sum.elim_inl]
       rw [hpq.toEquiv_apply (hp_dom i), hp_apply i, ElementaryEmbedding.coe_toEmbedding]
     · simp only [Function.comp_apply, PartialEquiv.toEmbedding_apply, v, Sum.elim_inr]
-  have hq : φ.Realize (q.toEmbedding ∘ v) :=
-    (hφ.realize_formula_embedding q.toEmbedding).2 <|
-      (hφ.realize_formula_embedding q.dom.subtype (v := v)).1 (hdom.symm ▸ hb)
+  have hq : φ.Realize (q.toEmbedding ∘ v) := by
+    have hiff := q.realize_boundedFormula_of_isQF hφ v default
+    simp only [Formula.boundedFormula_realize_eq_realize] at hiff
+    exact hiff.1 (hdom.symm ▸ hb)
   exact ⟨q.toEquiv ⟨b, hbq⟩, hcod ▸ hq⟩
 
 /-- **Quantifier elimination from `< κ`-generated elementary extension pairs.** If `κ` is an

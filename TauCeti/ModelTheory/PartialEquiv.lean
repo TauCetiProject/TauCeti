@@ -324,21 +324,21 @@ theorem dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated (f : M ≃ₚ[L] N) 
     f.dom.CardinalLTGenerated κ ↔ f.cod.CardinalLTGenerated κ := by
   have hdom : (⊤ : L.Substructure f.dom).map f.dom.subtype.toHom = f.dom := by
     rw [← Hom.range_eq_map, Substructure.range_subtype]
-  have hcod : (⊤ : L.Substructure f.dom).map f.toEmbedding.toHom = f.cod := by
-    ext y
-    simp only [Substructure.mem_map, Substructure.mem_top, true_and, Embedding.coe_toHom,
-      PartialEquiv.toEmbedding_apply]
-    exact ⟨fun ⟨x, hx⟩ => hx ▸ (f.toEquiv x).property, fun hy =>
-      ⟨f.toEquiv.symm ⟨y, hy⟩, congrArg Subtype.val (f.toEquiv.apply_symm_apply ⟨y, hy⟩)⟩⟩
+  have hcod : (⊤ : L.Substructure f.cod).map f.cod.subtype.toHom = f.cod := by
+    rw [← Hom.range_eq_map, Substructure.range_subtype]
+  have heq : (⊤ : L.Substructure f.dom).map f.toEquiv.toHom = ⊤ := by
+    rw [← Hom.range_eq_map, Equiv.toHom_range]
+  have heq' : (⊤ : L.Substructure f.cod).map f.toEquiv.symm.toHom = ⊤ := by
+    rw [← Hom.range_eq_map, Equiv.toHom_range]
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
-      Substructure.CardinalLTGenerated.of_map_injective f.dom.subtype.toHom f.dom.subtype.injective
-        (hdom.symm ▸ h)
-    exact hcod ▸ htop.map f.toEmbedding.toHom
-  · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
-      Substructure.CardinalLTGenerated.of_map_injective f.toEmbedding.toHom f.toEmbedding.injective
-        (hcod.symm ▸ h)
-    exact hdom ▸ htop.map f.dom.subtype.toHom
+      Substructure.CardinalLTGenerated.of_map_injective f.dom.subtype.toHom
+        f.dom.subtype.injective (hdom.symm ▸ h)
+    exact hcod ▸ (heq ▸ htop.map f.toEquiv.toHom).map f.cod.subtype.toHom
+  · have htop : (⊤ : L.Substructure f.cod).CardinalLTGenerated κ :=
+      Substructure.CardinalLTGenerated.of_map_injective f.cod.subtype.toHom
+        f.cod.subtype.injective (hcod.symm ▸ h)
+    exact hdom ▸ (heq' ▸ htop.map f.toEquiv.symm.toHom).map f.dom.subtype.toHom
 
 end PartialEquiv
 
