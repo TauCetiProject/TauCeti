@@ -426,6 +426,22 @@ lemma qcohPseudofunctor_toDescentData_obj_hom {ι : Type*} {S Y : Scheme.{u}} {X
   -- `modulesPseudofunctor` for the underlying module.
   modulesPseudofunctor_toDescentData_obj_hom f _ rfl sq.w.symm M.obj
 
+/-- For morphisms `σ : L ⟶ L'` and `τ : M ⟶ M'` of quasi-coherent modules, and `d : f^* L ⟶ g^* M`
+and `e : f^* L' ⟶ g^* M'`, the square formed by the pullbacks `f^* σ` and `g^* τ` and by `d` and
+`e` commutes precisely when the square of underlying modules commutes. -/
+lemma qcohPseudofunctor_map_comp_eq_comp_map_iff {A B T : LocallyDiscrete Scheme.{u}ᵒᵖ} {f : A ⟶ T}
+    {g : B ⟶ T} {L L' : QuasicoherentSheaf A.as.unop} {M M' : QuasicoherentSheaf B.as.unop}
+    (σ : L ⟶ L') (τ : M ⟶ M')
+    (d : (qcohPseudofunctor.map f).toFunctor.obj L ⟶ (qcohPseudofunctor.map g).toFunctor.obj M)
+    (e : (qcohPseudofunctor.map f).toFunctor.obj L' ⟶ (qcohPseudofunctor.map g).toFunctor.obj M') :
+    (qcohPseudofunctor.map f).toFunctor.map σ ≫ e = d ≫ (qcohPseudofunctor.map g).toFunctor.map τ ↔
+      (Scheme.Modules.pullback f.as.unop).map σ.hom ≫ e.hom =
+        d.hom ≫ (Scheme.Modules.pullback g.as.unop).map τ.hom :=
+  let I := ObjectProperty.ι (SheafOfModules.isQuasicoherent T.as.unop.ringCatSheaf)
+  (I.map_injective_iff _ _).symm.trans (Eq.congr
+    ((I.map_comp _ e).trans (congrArg (· ≫ e.hom) (qcohPseudofunctor_map_toFunctor_map_hom f σ)))
+    ((I.map_comp d _).trans (congrArg (d.hom ≫ ·) (qcohPseudofunctor_map_toFunctor_map_hom g τ))))
+
 open Pseudofunctor.LocallyDiscreteOpToCat in
 /-- For morphisms from the components of the canonical descent datum, the overlap square
 commutes precisely when the underlying module square with the comparison of composite
@@ -445,16 +461,8 @@ lemma qcohPseudofunctor_toDescentData_obj_hom_comp_iff {ι : Type*} {S Y : Schem
     (Scheme.Modules.pullback a).map σ.hom ≫ e.hom =
       (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app P.obj ≫
         (Scheme.Modules.pullback b).map τ.hom := by
-  let F := (qcohPseudofunctor.map a.op.toLoc).toFunctor
-  let G := (qcohPseudofunctor.map b.op.toLoc).toFunctor
-  let tr := ((qcohPseudofunctor.toDescentData f).obj P).hom (a ≫ f i) a b rfl sq.w.symm
-  have hLeft := (ObjectProperty.FullSubcategory.comp_hom _ (F.map σ) e).trans
-    (congrArg (· ≫ e.hom) (qcohPseudofunctor_map_toFunctor_map_hom a.op.toLoc σ))
-  have hRight := (ObjectProperty.FullSubcategory.comp_hom _ tr (G.map τ)).trans
-    (congrArg₂ (· ≫ ·) (qcohPseudofunctor_toDescentData_obj_hom f sq P)
-      (qcohPseudofunctor_map_toFunctor_map_hom b.op.toLoc τ))
-  exact ⟨fun h ↦ hLeft.symm.trans ((congrArg InducedCategory.Hom.hom h).trans hRight),
-    fun h ↦ ObjectProperty.hom_ext _ (hLeft.trans (h.trans hRight.symm))⟩
+  rw [← qcohPseudofunctor_toDescentData_obj_hom f sq P]
+  exact qcohPseudofunctor_map_comp_eq_comp_map_iff σ τ _ e
 
 section DescentDataHom
 
@@ -653,6 +661,21 @@ lemma qcohPseudofunctor_toDescentData_map_hom_hom {Z : Scheme.{u}} {ι : Type v}
   exact (congrArg InducedCategory.Hom.hom
     (Pseudofunctor.toDescentData_map_hom qcohPseudofunctor d φ i)).trans
       (qcohPseudofunctor_map_toFunctor_map_hom (d i).op.toLoc φ)
+
+/-- A morphism of quasi-coherent descent data along a family `d` is determined by the morphisms of
+sheaves of modules underlying its components. -/
+lemma qcohDescentData_hom_ext {Z : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}}
+    {d : ∀ i, Y i ⟶ Z} {A B : qcohPseudofunctor.DescentData d} {f g : A ⟶ B}
+    (h : ∀ i, (f.hom i).hom = (g.hom i).hom) : f = g :=
+  DescentData.hom_ext fun i ↦ ObjectProperty.hom_ext _ (h i)
+
+/-- The components of a composite of morphisms of quasi-coherent descent data along a family `d`
+are, on underlying modules, the composites of the components. -/
+lemma qcohDescentData_comp_hom_hom {Z : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}}
+    {d : ∀ i, Y i ⟶ Z} {A B C : qcohPseudofunctor.DescentData d} (f : A ⟶ B) (g : B ⟶ C) (i : ι) :
+    ((f ≫ g).hom i).hom = (f.hom i).hom ≫ (g.hom i).hom :=
+  (congrArg InducedCategory.Hom.hom (DescentData.comp_hom f g i)).trans
+    (ObjectProperty.FullSubcategory.comp_hom _ _ _)
 
 /-- An isomorphism of quasi-coherent descent data gives isomorphisms between the underlying
 modules of the components. -/
