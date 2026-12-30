@@ -34,6 +34,8 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 
 ## Main definitions
 
+* `TauCeti.CMType.GaugeLe`: the predicate that the values of a coinduced function have gauge at most
+  `c` relative to a base point.
 * `TauCeti.CMType.integralFormsAt`: the `𝒪`-module of coinduced functions of gauge at most `1` at a
   base point.
 * `TauCeti.CMType.integralFormsOfLevel`: the `𝒪`-module of forms of a level with a character, of
@@ -43,6 +45,13 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 
 * `TauCeti.CMType.coords_coefficientRep_schurWeightRep_standard`: rational points act on coordinates
   through the conjugates of the embeddings of the CM type.
+* `TauCeti.CMType.GaugeLe.add`, `TauCeti.CMType.GaugeLe.smul`, `TauCeti.CMType.GaugeLe.sum`: gauge
+  bounds are kept by sums, and scale by `‖j a‖` under multiplication by `a`.
+* `TauCeti.CMType.gaugeLe_coind`, `TauCeti.CMType.gaugeLe_mul_of_mem_integralOn`: right translation
+  by `k` carries a gauge bound at `d` to the same bound at `k * d`, and a gauge bound at `d * k` is
+  the same bound at `d` for `k` integral at the induced primes.
+* `TauCeti.CMType.mem_integralFormsAt_iff_gaugeLe`: integrality at `d` is the gauge bound with
+  `c = 1`.
 * `TauCeti.CMType.mem_integralFormsAt_of_apply_eq_nsmul`: integrality at `d` is kept by
   pointwise multiplication by natural numbers.
 * `TauCeti.CMType.coind_apply_mem_integralFormsAt`,
@@ -107,10 +116,9 @@ local notation "𝔓" => Set.range fun τ : InfinitePlace E ↦
   RingHom.padicPrime (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ))) p
 
 /-- A coinduced function `φ` of the weight `(μ, e)` is *bounded by `c` at the base point `d`*
-(reference `New.GaugeLe`) if for every finite adelic point `g`, the value `φ(g)` has gauge at most
-`c` at `g * d`. Integrality at `d` is the case `c = 1`
-(`TauCeti.CMType.mem_integralFormsAt_iff_gaugeLe`), and the divisibility bounds of a theta-lift
-chain are stated as gauge bounds with `c` a power of the prime. -/
+if for every finite adelic point `g`, the value `φ(g)` has gauge at most `c` at `g * d`. Integrality
+at `d` is the case `c = 1` (`TauCeti.CMType.mem_integralFormsAt_iff_gaugeLe`), and a bound with
+`c = p ^ (-m)` expresses divisibility of the values by `p ^ m`, measured by the gauge. -/
 def GaugeLe (d : finiteAdelicUnitaryGroup E (Fin n)) (c : ℝ)
     (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)) : Prop :=
   ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords ≤ c
