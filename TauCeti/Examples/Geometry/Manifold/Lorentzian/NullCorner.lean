@@ -72,8 +72,10 @@ theorem metric_apply (p : EuclideanQuadrant 2) (v w : EuclideanSpace ℝ (Fin 2)
 form itself, at every point, corner included. -/
 private theorem hasMFDerivAt_clm_comp_val (l : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)
     (p : EuclideanQuadrant 2) :
-    HasMFDerivAt (𝓡c 2) 𝓘(ℝ) (fun q : EuclideanQuadrant 2 ↦ l q.val) p l :=
-  l.hasMFDerivAt.comp p (𝓡c 2).hasMFDerivAt
+    HasMFDerivAt (𝓡c 2) 𝓘(ℝ) (fun q : EuclideanQuadrant 2 ↦ l q.val) p l := by
+  have h := (l.hasMFDerivAt.comp p (𝓡c 2).hasMFDerivAt).congr_mfderiv
+    (ContinuousLinearMap.comp_id l)
+  simpa only [Function.comp_def, modelWithCornersEuclideanQuadrant_apply] using h
 
 /-- `hasMFDerivAt_clm_comp_val`, for the differential as a covector. -/
 private theorem mvfderiv_clm_comp_val (l : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)

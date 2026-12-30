@@ -462,7 +462,7 @@ private theorem tangentCoordChange_apply_eq_zero (hJ : range J = {z | ∀ i ∈ 
     ((extChartAt J α).symm (extChartAt J α x + t • v)) hi
   simp only [Function.comp_apply, EuclideanSpace.coe_proj, zero_smul, add_zero]
   rw [(extChartAt J α).left_inv hα]
-  exact (congrArg (· ≤ _) hxi).mpr h
+  exact hxi.trans_le h
 
 /-- **Tangency to the local faces does not depend on the chart.** On a `C¹` manifold modelled on the
 region `{z | ∀ i ∈ S, 0 ≤ z i}`, let `v` be the coordinates in the preferred chart at `α` of a
