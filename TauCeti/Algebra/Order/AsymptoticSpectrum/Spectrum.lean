@@ -152,11 +152,10 @@ theorem mem_asymptoticSpectrum_of_map_add_le_mul_max (hP : IsStrassenPreorder le
     (hnat : ∀ n, φ (Nat.unaryCast n) = n) (hadd : ∀ a b, φ (a + b) ≤ κ * max (φ a) (φ b)) :
     φ ∈ asymptoticSpectrum le := by
   -- `φ` is constant on classes, so it descends to a function `g` on the semiring of classes.
-  let g : hP.Classes → ℝ := fun x => φ (Function.surjInv hP.toClasses_surjective x)
-  have hg (a : R) : g (hP.toClasses a) = φ a := by
-    have h := hP.toClasses_eq_toClasses.1
-      (Function.surjInv_eq hP.toClasses_surjective (hP.toClasses a))
-    exact le_antisymm (hmono _ _ h.1) (hmono _ _ h.2)
+  let g : hP.Classes → ℝ :=
+    Quotient.lift φ fun _ _ h => le_antisymm (hmono _ _ h.1) (hmono _ _ h.2)
+  -- `hP.toClasses` is the quotient map by definition, so this is the computation rule of the lift.
+  have hg (a : R) : g (hP.toClasses a) = φ a := rfl
   have hgnat (n : ℕ) : g n = n := by rw [← hP.toClasses_unaryCast, hg, hnat]
   let f : hP.Classes →* ℝ :=
     { toFun := g
