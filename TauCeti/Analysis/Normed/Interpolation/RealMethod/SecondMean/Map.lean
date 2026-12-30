@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Exact interpolation for the Lions–Peetre second mean
@@ -27,6 +28,9 @@ For `0 < θ < 1` and `1 ≤ p₀, p₁` the finite domain of the second mean is 
 inclusions of the intersections (`TauCeti.CompatibleCouple.MeanSpace.map_ofInter`), and has norm at
 most `M₀ ^ (1 - θ) * M₁ ^ θ` for endpoint bounds `M₀, M₁`
 (`TauCeti.CompatibleCouple.MeanSpace.norm_map_le`).
+
+The induced-map API follows `TauCeti.CompatibleCouple.ComplexMethodSpace.map` and its companion
+lemmas in `TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map`.
 
 ## References
 
@@ -223,36 +227,28 @@ section Map
 
 variable [CompleteSpace C.SumSpace] [CompleteSpace D.SumSpace]
 
-private theorem secondMean_sumLift_toSumₗ_le {M₀ M₁ : ℝ} (h₀ : ∀ x, ‖T₀ x‖ ≤ M₀ * ‖x‖)
-    (h₁ : ∀ x, ‖T₁ x‖ ≤ M₁ * ‖x‖) (u : C.MeanSpace θ p₀ p₁) :
+private theorem secondMean_sumLift_toSumₗ_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+    (h₀ : ∀ x, ‖T₀ x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ x, ‖T₁ x‖ ≤ M₁ * ‖x‖) (u : C.MeanSpace θ p₀ p₁) :
     D.secondMean θ p₀ p₁ (C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (toSumₗ u)) ≤
-      ENNReal.ofReal M₀ ^ (1 - θ) * ENNReal.ofReal M₁ ^ θ * C.secondMean θ p₀ p₁ (toSumₗ u) :=
-  secondMean_sumLift_le_of_lt_top C T₀ T₁ h hθ.out (one_pos.trans_le Fact.out).ne'
+      ENNReal.ofReal (M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖) := by
+  have hle := secondMean_sumLift_le_of_lt_top C T₀ T₁ h hθ.out (one_pos.trans_le Fact.out).ne'
     (one_pos.trans_le Fact.out).ne' h₀ h₁ (mem_secondMeanDomain_iff.1 (toSumₗ_mem u))
-
-private theorem ofReal_rpow_mul_ofReal_rpow_lt_top (M₀ M₁ : ℝ) :
-    ENNReal.ofReal M₀ ^ (1 - θ) * ENNReal.ofReal M₁ ^ θ < ⊤ :=
-  ENNReal.mul_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.out.2.le) ENNReal.ofReal_ne_top)
-    (ENNReal.rpow_lt_top_of_nonneg hθ.out.1.le ENNReal.ofReal_ne_top)
+  rwa [ENNReal.ofReal_rpow_mul_ofReal_rpow hM₀ hM₁ (sub_nonneg.2 hθ.out.2.le) hθ.out.1.le,
+    ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)] at hle
 
 private theorem sumLift_toSumₗ_mem (u : C.MeanSpace θ p₀ p₁) :
     C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (toSumₗ u) ∈
       D.secondMeanDomain θ p₀ p₁ :=
   mem_secondMeanDomain_iff.2 <|
-    (secondMean_sumLift_toSumₗ_le T₀ T₁ h T₀.le_opNorm T₁.le_opNorm u).trans_lt <|
-      ENNReal.mul_lt_top (ofReal_rpow_mul_ofReal_rpow_lt_top _ _)
-        (mem_secondMeanDomain_iff.1 (toSumₗ_mem u))
+    (secondMean_sumLift_toSumₗ_le T₀ T₁ h (norm_nonneg _) (norm_nonneg _) T₀.le_opNorm
+      T₁.le_opNorm u).trans_lt ENNReal.ofReal_lt_top
 
 private theorem norm_mk_sumLift_toSumₗ_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ x, ‖T₀ x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ x, ‖T₁ x‖ ≤ M₁ * ‖x‖) (u : C.MeanSpace θ p₀ p₁) :
     ‖mk _ (sumLift_toSumₗ_mem T₀ T₁ h u)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ := by
-  have hu := mem_secondMeanDomain_iff.1 (toSumₗ_mem u)
-  have hle := ENNReal.toReal_mono
-    (ENNReal.mul_lt_top (ofReal_rpow_mul_ofReal_rpow_lt_top (θ := θ) M₀ M₁) hu).ne
-    (secondMean_sumLift_toSumₗ_le T₀ T₁ h h₀ h₁ u)
-  rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
-    ENNReal.toReal_ofReal hM₀, ENNReal.toReal_ofReal hM₁, ← norm_def, ← norm_mk] at hle
+  rw [norm_mk]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity)
+    (secondMean_sumLift_toSumₗ_le T₀ T₁ h hM₀ hM₁ h₀ h₁ u)
 
 variable (θ p₀ p₁) in
 /-- The map of second mean spaces induced by continuous linear maps `T₀ : X₀ → Y₀` and
@@ -310,6 +306,7 @@ theorem norm_map_le_of_norm_le (h₀ : ∀ x, ‖T₀ x‖ ≤ ‖x‖) (h₁ : 
     (fun x ↦ by simpa using h₁ x) u
 
 /-- The identity maps of the endpoints induce the identity of the second mean space. -/
+@[simp]
 theorem map_id
     (h : ∀ x : C.inter, C.fstToSum (ContinuousLinearMap.id 𝕜 X₀ (C.interFst x)) =
       C.sndToSum (ContinuousLinearMap.id 𝕜 X₁ (C.interSnd x))) :
@@ -331,14 +328,18 @@ theorem map_comp {Z₀ Z₁ U : Type*} [NormedAddCommGroup Z₀] [NormedSpace �
     map θ p₀ p₁ (S₀.comp T₀) (S₁.comp T₁) hST =
       (map θ p₀ p₁ S₀ S₁ hS).comp (map θ p₀ p₁ T₀ T₁ h) := by
   ext u
-  obtain ⟨x₀, x₁, hx⟩ := C.exists_fstToSum_add_sndToSum_eq (toSumₗ u)
-  simp only [ContinuousLinearMap.comp_apply, toSumₗ_map, ← hx, map_add]
-  rw [C.sumLift_fstToSum (E.fstToSum.comp (S₀.comp T₀)) (E.sndToSum.comp (S₁.comp T₁)) hST,
-    C.sumLift_sndToSum (E.fstToSum.comp (S₀.comp T₀)) (E.sndToSum.comp (S₁.comp T₁)) hST,
-    C.sumLift_fstToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h,
-    C.sumLift_sndToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h]
-  exact (congrArg₂ (· + ·) (D.sumLift_fstToSum (E.fstToSum.comp S₀) (E.sndToSum.comp S₁) hS (T₀ x₀))
-    (D.sumLift_sndToSum (E.fstToSum.comp S₀) (E.sndToSum.comp S₁) hS (T₁ x₁))).symm
+  simp only [ContinuousLinearMap.comp_apply, toSumₗ_map]
+  refine DFunLike.congr_fun (C.sumLift_unique _ _ hST
+    (f := (D.sumLift (E.fstToSum.comp S₀) (E.sndToSum.comp S₁) hS).comp
+      (C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h)) ?_ ?_).symm (toSumₗ u)
+  · ext
+    simp only [ContinuousLinearMap.comp_apply,
+      C.sumLift_fstToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h,
+      D.sumLift_fstToSum (E.fstToSum.comp S₀) (E.sndToSum.comp S₁) hS]
+  · ext
+    simp only [ContinuousLinearMap.comp_apply,
+      C.sumLift_sndToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h,
+      D.sumLift_sndToSum (E.fstToSum.comp S₀) (E.sndToSum.comp S₁) hS]
 
 end Map
 

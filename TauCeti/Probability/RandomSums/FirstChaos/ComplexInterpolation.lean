@@ -141,14 +141,9 @@ theorem firstChaosComplexMethodToLp_ofInter_chaosTermInter (i : ι)
   have hθ' := Ioo_subset_Icc_self hθ
   refine ComplexMethodSpace.toSum.compLp_injective ComplexMethodSpace.toSum_injective
     (L1AddLinfty.ofLp_injective (𝕜 := ℂ) ?_)
-  -- In `X₀ + X₁`, both sides are the tensor of the coordinate with the image of `w`.
-  simp only [ofLp_toSum_compLp_firstChaosComplexMethodToLp, ComplexMethodSpace.toSum_ofInter hθ',
-    sumSpaceEmbed_fstToSum, firstChaosCouple_embed₀_apply, interFst_apply, coe_chaosTermInter_fst,
-    coe_chaosTerm, compLp_compLp, comp_toSpanSingleton]
-  rw [L1AddLinfty.ofLp_eq_ofLp_iff]
-  filter_upwards [ha, coeFn_compLp (toSpanSingleton ℂ (C.fstToSum w.val.1)) (a₀ i),
-    coeFn_compLp (toSpanSingleton ℂ (C.fstToSum w.val.1)) (a i)] with ω h h₁ h₂
-  rw [h₁, h₂, h]
+  simp only [ofLp_toSum_compLp_firstChaosComplexMethodToLp, compLp_compLp, comp_toSpanSingleton,
+    ComplexMethodSpace.toSum_ofInter hθ', interFst_apply, coe_chaosTermInter_fst]
+  exact C.sumSpaceEmbed_fstToSum_chaosTerm i ha _
 
 end Matching
 
@@ -189,29 +184,17 @@ theorem norm_le_rpow_mul_rpow_mul_norm_firstChaosComplexMethodToLp
       ‖C.firstChaosComplexMethodToLp h₀.coord h₁.coord
         (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁)
           (mt (eq_top_iff_of_inv_eq hθ hp).2 hp_top)) hθ hp hp_top u‖ := by
-  set T := C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-    (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁)
-      (mt (eq_top_iff_of_inv_eq hθ hp).2 hp_top)) hθ hp hp_top
-  have hS := firstChaos_le_bochnerUpperEndpoint_of_ae_eq (X := X₁) (h₀.coord_ae_eq_coord h₁)
-    (mt (eq_top_iff_of_inv_eq hθ hp).2 hp_top)
-  have hcl : IsClosed {u | ‖u‖ ≤ K₀ ^ (1 - θ) * K₁ ^ θ * ‖T u‖} :=
-    isClosed_le continuous_norm (continuous_const.mul T.continuous.norm)
-  refine hcl.closure_subset_iff.2 ?_ ((ComplexMethodSpace.denseRange_ofInter θ).dense_image
-    (ComplexMethodSpace.ofInter θ).continuous
-    (C.dense_setOf_exists_bochnerCouple_projection h₀ h₁ hK) u)
-  rintro _ ⟨x, ⟨P₀, P₁, hP, hP₀, hP₁, hx⟩, rfl⟩
-  let y := (C.firstChaosCouple h₀.coord h₁.coord).interMap _ _
-    (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) x
-  have hxy : ComplexMethodSpace.map θ P₀ P₁ hP (ComplexMethodSpace.ofInter θ y) =
-      ComplexMethodSpace.ofInter θ x :=
-    ComplexMethodSpace.map_ofInter _ _ hP (by simpa [y] using hx.symm)
-  have hTx : ‖T (ComplexMethodSpace.ofInter θ x)‖ = ‖ComplexMethodSpace.ofInter θ y‖ := by
+  have hfin := mt (eq_top_iff_of_inv_eq hθ hp).2 hp_top
+  have hS := firstChaos_le_bochnerUpperEndpoint_of_ae_eq (X := X₁) (h₀.coord_ae_eq_coord h₁) hfin
+  refine C.norm_le_mul_norm_of_bochnerCouple_map h₀ h₁ (ComplexMethodSpace.denseRange_ofInter θ)
+    (ComplexMethodSpace.ofInter θ) hK hS ?_ ?_ u
+  · intro x y hy
     rw [← ComplexMethodSpace.map_ofInter _ _
-      (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) (x := x) (y := y)
-      (by simp [y])]
+      (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) hy]
     exact (C.bochnerComplexMethodEquiv hθ hp hp_top).norm_map _
-  rw [Set.mem_ofPred_eq, hTx, ← hxy]
-  exact ComplexMethodSpace.norm_map_le _ _ hP hP₀ hP₁ _
+  · intro P₀ P₁ hP hP₀ hP₁ x y hx
+    rw [← ComplexMethodSpace.map_ofInter P₀ P₁ hP hx]
+    exact ComplexMethodSpace.norm_map_le _ _ hP hP₀ hP₁ _
 
 include ha hK in
 /-- If arbitrarily large truncations are bounded by `K₀` on `L^{p₀}(μ; X₀)` and by `K₁` on

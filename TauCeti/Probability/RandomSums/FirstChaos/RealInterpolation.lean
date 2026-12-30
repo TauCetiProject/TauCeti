@@ -146,14 +146,9 @@ theorem firstChaosMeanSpaceToLp_ofInter_chaosTermInter (i : ι)
       (toSpanSingleton 𝕜 (MeanSpace.ofInter θ p₀ p₁ w)).compLp (a i) := by
   refine MeanSpace.toSum.compLp_injective MeanSpace.toSum_injective
     (L1AddLinfty.ofLp_injective (𝕜 := 𝕜) ?_)
-  -- In `X₀ + X₁`, both sides are the tensor of the coordinate with the image of `w`.
-  simp only [ofLp_toSum_compLp_firstChaosMeanSpaceToLp, MeanSpace.toSumₗ_ofInter,
-    sumSpaceEmbed_fstToSum, firstChaosCouple_embed₀_apply, interFst_apply, coe_chaosTermInter_fst,
-    coe_chaosTerm, compLp_compLp, comp_toSpanSingleton, MeanSpace.toSum_apply]
-  rw [L1AddLinfty.ofLp_eq_ofLp_iff]
-  filter_upwards [ha, coeFn_compLp (toSpanSingleton 𝕜 (C.fstToSum w.val.1)) (a₀ i),
-    coeFn_compLp (toSpanSingleton 𝕜 (C.fstToSum w.val.1)) (a i)] with ω h h₁ h₂
-  rw [h₁, h₂, h]
+  simp only [ofLp_toSum_compLp_firstChaosMeanSpaceToLp, compLp_compLp, comp_toSpanSingleton,
+    MeanSpace.toSum_apply, MeanSpace.toSumₗ_ofInter, interFst_apply, coe_chaosTermInter_fst]
+  exact C.sumSpaceEmbed_fstToSum_chaosTerm i ha _
 
 end Matching
 
@@ -209,25 +204,16 @@ theorem norm_le_rpow_mul_rpow_mul_norm_firstChaosMeanSpaceToLp
           (mt (eq_top_iff_of_inv_eq hθ.out hp).2 hp_top)) hp hp_top u‖ := by
   have hfin := mt (eq_top_iff_of_inv_eq hθ.out hp).2 hp_top
   have hS := firstChaos_le_bochnerUpperEndpoint_of_ae_eq (X := X₁) (h₀.coord_ae_eq_coord h₁) hfin
-  set T := C.firstChaosMeanSpaceToLp (θ := θ) h₀.coord h₁.coord hS hp hp_top
-  have hcl : IsClosed {u | ‖u‖ ≤ K₀ ^ (1 - θ) * K₁ ^ θ * ‖T u‖} :=
-    isClosed_le continuous_norm (continuous_const.mul T.continuous.norm)
-  refine hcl.closure_subset_iff.2 ?_ ((MeanSpace.denseRange_ofInter (not_and_or.1 hfin)).dense_image
-    (MeanSpace.ofInter θ p₀ p₁).continuous
-    (C.dense_setOf_exists_bochnerCouple_projection h₀ h₁ hK) u)
-  rintro _ ⟨x, ⟨P₀, P₁, hP, hP₀, hP₁, hx⟩, rfl⟩
-  let y := (C.firstChaosCouple h₀.coord h₁.coord).interMap _ _
-    (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) x
-  have hxy : MeanSpace.map θ p₀ p₁ P₀ P₁ hP (MeanSpace.ofInter θ p₀ p₁ y) =
-      MeanSpace.ofInter θ p₀ p₁ x :=
-    MeanSpace.map_ofInter _ _ hP (by simpa [y] using hx.symm)
-  have hTx : ‖T (MeanSpace.ofInter θ p₀ p₁ x)‖ = ‖MeanSpace.ofInter θ p₀ p₁ y‖ := by
+  refine C.norm_le_mul_norm_of_bochnerCouple_map h₀ h₁
+    (MeanSpace.denseRange_ofInter (not_and_or.1 hfin))
+    (MeanSpace.ofInter θ p₀ p₁) hK hS ?_ ?_ u
+  · intro x y hy
     rw [← MeanSpace.map_ofInter _ _
-      (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) (x := x) (y := y)
-      (by simp [y])]
+      (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) hy]
     exact (C.lpEquivBochnerMeanSpace hp hp_top).symm.norm_map _
-  rw [Set.mem_ofPred_eq, hTx, ← hxy]
-  exact MeanSpace.norm_map_le _ _ hP hP₀ hP₁ _
+  · intro P₀ P₁ hP hP₀ hP₁ x y hx
+    rw [← MeanSpace.map_ofInter P₀ P₁ hP hx]
+    exact MeanSpace.norm_map_le _ _ hP hP₀ hP₁ _
 
 include ha hK in
 /-- If arbitrarily large truncations are bounded by `K₀` on `L^{p₀}(μ; X₀)` and by `K₁` on
@@ -308,7 +294,8 @@ with `x i` in the second mean space of `(X₀, X₁)`. The endpoints `X₀` and 
 spaces; no geometric assumption on them is needed. -/
 theorem firstChaosMeanSpaceToLp_mem_firstChaos_of_ae_eq_finsetProd {z : κ → Ω → 𝕜}
     {A : ι → Finset κ} {α β : ι → Ω → 𝕜} (h₀ : BiorthogonalAt α β p₀ μ)
-    (h₁ : BiorthogonalAt α β p₁ μ) (hi : ProbabilityTheory.iIndepFun z μ)
+    (h₁ : BiorthogonalAt α β p₁ μ) [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    (hi : ProbabilityTheory.iIndepFun z μ)
     (hz : ∀ i, ∀ q ∈ A i, Integrable (z q) μ) (h0 : ∀ i, ∀ q ∈ A i, ∫ ω, z q ω ∂μ = 0)
     (hα : ∀ i, α i =ᵐ[μ] fun ω ↦ ∏ q ∈ A i, z q ω) {a : ι → Lp 𝕜 p μ}
     (ha : ∀ i, a i =ᵐ[μ] h₀.coord i)

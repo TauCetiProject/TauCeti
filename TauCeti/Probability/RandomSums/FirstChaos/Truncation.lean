@@ -33,13 +33,13 @@ These facts identify spaces interpolated between the two spans. Let `T` be a con
 from such a space, in which the intersection of the spans is dense, into `Lᵖ(μ; W)`, and suppose
 that `T` sends `a i ⊗ w` with `w ∈ X₀ ∩ X₁` to `a i ⊗ k w`, for a map `k` from `X₀ ∩ X₁` to `W`.
 Then `T` takes its values in the closed span `firstChaos a W`
-(`TauCeti.CompatibleCouple.mem_firstChaos_of_apply_chaosTermInter`). It is onto this span if it is
-bounded below and `k` has dense range
+(`TauCeti.CompatibleCouple.mem_firstChaos_of_apply_chaosTermInter`). It is onto this span if
+its domain is complete, `T` is bounded below and `k` has dense range
 (`TauCeti.CompatibleCouple.range_eq_firstChaos_of_apply_chaosTermInter`). Lower bounds follow by
 interpolating truncations: if arbitrarily large truncations are uniformly bounded on the two Bochner
 spaces, then the elements fixed by such a map from the Bochner couple to the couple of spans are
 dense in the intersection
-(`TauCeti.CompatibleCouple.dense_setOf_exists_bochnerCouple_projection`).
+(`TauCeti.CompatibleCouple.dense_setOf_exists_bochnerCouple_map_fixing`).
 
 ## References
 
@@ -227,9 +227,10 @@ theorem eventually_truncation_eq_of_mem_iSup_range {b₀ b₁ : ι → Ω → �
 /-- **Interpolating bounded truncations.** Suppose that arbitrarily large truncations are bounded by
 `K₀` on `L^{p₀}(μ; X₀)` and by `K₁` on `L^{p₁}(μ; X₁)`. Then the intersection of the two closed
 spans has a dense set of elements that are fixed by some map `(P₀, P₁)` from the Bochner couple to
-the couple of the spans with these bounds. An interpolation method applied to `(P₀, P₁)` bounds the
-norm of such an element in the couple of the spans by its norm in the Bochner couple. -/
-theorem dense_setOf_exists_bochnerCouple_projection {K₀ K₁ : ℝ}
+the couple of the spans with these bounds. The interpolated norm of such an element in the spans
+is at most its interpolated Bochner norm times the norm of the induced map. For exact interpolation
+of exponent `θ`, the latter factor is at most `K₀ ^ (1 - θ) * K₁ ^ θ`. -/
+theorem dense_setOf_exists_bochnerCouple_map_fixing {K₀ K₁ : ℝ}
     (hK : ∃ᶠ t in atTop, ‖h₀.truncation X₀ t‖ ≤ K₀ ∧ ‖h₁.truncation X₁ t‖ ≤ K₁) :
     Dense {x : (C.firstChaosCouple h₀.coord h₁.coord).inter |
       ∃ (P₀ : Lp X₀ p₀ μ →L[𝕜] firstChaos h₀.coord X₀)
@@ -250,6 +251,40 @@ theorem dense_setOf_exists_bochnerCouple_projection {K₀ K₁ : ℝ}
     fun y ↦ C.fstToSum_truncation_eq_sndToSum_truncation h₀ h₁ t
       (by simpa using C.mem_bochnerCouple_inter_iff.1 y.property),
     le_of_opNorm_le _ ht₀, fun g ↦ le_of_opNorm_le _ ht₁ (g : Lp X₁ p₁ μ), hx₀⟩
+
+/-- **Lower bound from bounded truncations.** Let `j` and `k` map the intersections of the spans
+and of the Bochner spaces into their respective interpolation spaces, with `j` having dense range.
+Suppose `T` preserves the Bochner interpolation norm on the image of the intersection under `j`.
+If arbitrarily large truncations satisfy the endpoint bounds and every compatible pair with
+these bounds acts with bound `K` between the interpolation spaces, then `‖u‖ ≤ K * ‖T u‖`. -/
+theorem norm_le_mul_norm_of_bochnerCouple_map {Z Y W : Type*}
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] [Norm Y] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {j : (C.firstChaosCouple h₀.coord h₁.coord).inter →L[𝕜] Z} (hj : DenseRange j)
+    (k : (C.bochnerCouple p₀ p₁ μ).inter → Y) {T : Z →L[𝕜] W} {K₀ K₁ K : ℝ}
+    (hK : ∃ᶠ t in atTop, ‖h₀.truncation X₀ t‖ ≤ K₀ ∧ ‖h₁.truncation X₁ t‖ ≤ K₁)
+    (hS : firstChaos h₁.coord X₁ ≤ bochnerUpperEndpoint 𝕜 X₁ p₁ μ)
+    (hT : ∀ x y, (C.bochnerCouple p₀ p₁ μ).interFst y =
+      (firstChaos h₀.coord X₀).subtypeL ((C.firstChaosCouple h₀.coord h₁.coord).interFst x) →
+      ‖T (j x)‖ = ‖k y‖)
+    (hmap : ∀ (P₀ : Lp X₀ p₀ μ →L[𝕜] firstChaos h₀.coord X₀)
+        (P₁ : bochnerUpperEndpoint 𝕜 X₁ p₁ μ →L[𝕜] firstChaos h₁.coord X₁),
+      (∀ y : (C.bochnerCouple p₀ p₁ μ).inter,
+        (C.firstChaosCouple h₀.coord h₁.coord).fstToSum
+            (P₀ ((C.bochnerCouple p₀ p₁ μ).interFst y)) =
+          (C.firstChaosCouple h₀.coord h₁.coord).sndToSum
+            (P₁ ((C.bochnerCouple p₀ p₁ μ).interSnd y))) →
+      (∀ f, ‖P₀ f‖ ≤ K₀ * ‖f‖) → (∀ g, ‖P₁ g‖ ≤ K₁ * ‖g‖) →
+      ∀ x y, (C.firstChaosCouple h₀.coord h₁.coord).interFst x =
+        P₀ ((C.bochnerCouple p₀ p₁ μ).interFst y) → ‖j x‖ ≤ K * ‖k y‖)
+    (u : Z) : ‖u‖ ≤ K * ‖T u‖ := by
+  refine le_on_closure (g := fun z ↦ K * ‖T z‖) ?_ continuous_norm.continuousOn
+    (continuous_const.mul T.continuous.norm).continuousOn
+    (hj.dense_image j.continuous (C.dense_setOf_exists_bochnerCouple_map_fixing h₀ h₁ hK) u)
+  rintro _ ⟨x, ⟨P₀, P₁, hP, hP₀, hP₁, hx⟩, rfl⟩
+  let y := (C.firstChaosCouple h₀.coord h₁.coord).interMap _ _
+    (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) x
+  rw [hT x y (by simp [y])]
+  exact hmap P₀ P₁ hP hP₀ hP₁ x y (by simpa [y] using hx.symm)
 
 section Target
 
