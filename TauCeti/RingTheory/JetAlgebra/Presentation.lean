@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.LinearAlgebra.Span.Basic
 public import TauCeti.RingTheory.JetAlgebra.MvPolynomial
 
 /-!
@@ -121,15 +122,13 @@ def jet (m : ℕ) : Presentation R (JetAlgebra R A m) (ι × Fin (m + 1)) (σ ×
     rw [Generators.ker_eq_ker_aeval_val]
     refine Eq.trans ?_ (ker_aeval_eq_span P (JetAlgebra.mvPolynomialEquiv R ι m)
       (JetAlgebra.map_aeval_mvPolynomialEquiv_symm P.val)).symm
-    refine le_antisymm (Ideal.span_mono ?_) (Ideal.span_le.2 ?_)
-    · rintro _ ⟨⟨j, k⟩, rfl⟩
-      exact ⟨(j, k), JetAlgebra.mvPolynomialEquiv_jetCoord _ (Nat.le_of_lt_succ k.isLt)⟩
-    · -- The jet coordinates of order `k > m` vanish.
-      rintro _ ⟨⟨j, k⟩, rfl⟩
-      rcases le_or_gt k m with hk | hk
-      · exact Ideal.subset_span ⟨(j, ⟨k, Nat.lt_succ_of_le hk⟩),
-          (JetAlgebra.mvPolynomialEquiv_jetCoord _ hk).symm⟩
-      · simp [HasseSchmidtAlgebra.jetCoord_eq_zero_of_lt (Nat.cast_lt.2 hk)]
+    -- The jet coordinates of order `k > m` vanish.
+    refine Eq.trans ?_ (Submodule.span_range_eq_span_range_comp_of_eq_zero
+      (Prod.map _root_.id (Fin.val : Fin (m + 1) → ℕ)) fun ⟨j, k⟩ hk ↦ ?_).symm
+    · exact congrArg (fun g ↦ Ideal.span (Set.range g)) (funext fun p ↦
+        (JetAlgebra.mvPolynomialEquiv_jetCoord _ (Nat.le_of_lt_succ p.2.isLt)).symm)
+    · have hmk : m < k := by simpa [Set.range_prodMap] using hk
+      simp [HasseSchmidtAlgebra.jetCoord_eq_zero_of_lt (Nat.cast_lt.2 hmk)]
 
 @[simp]
 theorem jet_toGenerators (m : ℕ) : (P.jet m).toGenerators = P.toGenerators.jet m := (rfl)
