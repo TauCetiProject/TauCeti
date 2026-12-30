@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.LaplaceTransform.OneAddSq
 public import TauCeti.Analysis.SpecialFunctions.Struve.KM
-import Mathlib.Analysis.SpecialFunctions.Arsinh
-import Mathlib.Probability.Moments.IntegrableExpMul
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Laplace
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Shift
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The Laplace integral of the Struve function `𝐊_ν`
@@ -60,59 +63,6 @@ open scoped Real Topology
 
 namespace Complex
 
-/-! ### Convergence -/
-
-/-- Powers are dominated by exponentials on `[0, ∞)`, with an explicit constant. -/
-private theorem add_two_rpow_le {p b : ℝ} (hp : 0 ≤ p) (hb : 0 < b) {t : ℝ} (ht : 0 ≤ t) :
-    (t + 2) ^ p ≤ (p / b) ^ p * Real.exp (2 * b) * Real.exp (b * t) := by
-  have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs (t + 2) hp hb.ne'
-  rw [abs_of_pos hb, abs_of_nonneg (by positivity), mul_add, add_comm (b * t), Real.exp_add,
-    ← mul_assoc, mul_comm b 2] at h
-  exact h
-
-/-- The integral of DLMF 11.5.2 converges absolutely for every exponent, and is an entire function
-of the exponent. -/
-private theorem integrableOn_and_differentiable_integral {z : ℂ} (hz : 0 < z.re) :
-    (∀ s : ℂ, IntegrableOn (fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ s) (Ioi 0)) ∧
-      Differentiable ℂ fun s : ℂ =>
-        ∫ t in Ioi (0 : ℝ), exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ s := by
-  have key (σ : ℝ) : Integrable (fun t : ℝ => exp (-z * t) * ((1 + t ^ 2) ^ σ : ℝ))
-      (volume.restrict (Ioi 0)) := by
-    have hcont : Continuous fun t : ℝ => exp (-z * t) * ((1 + t ^ 2) ^ σ : ℝ) := by
-      refine (by fun_prop : Continuous fun t : ℝ => exp (-z * t)).mul (continuous_ofReal.comp ?_)
-      exact (by fun_prop : Continuous fun t : ℝ => 1 + t ^ 2).rpow_const fun t =>
-        .inl (by positivity)
-    refine ((exp_neg_integrableOn_Ioi 0 (half_pos hz)).const_mul
-      ((2 * |σ| / (z.re / 2)) ^ (2 * |σ|) * Real.exp (2 * (z.re / 2)))).mono'
-        hcont.aestronglyMeasurable ((ae_restrict_mem measurableSet_Ioi).mono fun t ht => ?_)
-    have ht : 0 ≤ t := (mem_Ioi.1 ht).le
-    have hpow : (1 + t ^ 2) ^ σ ≤ (t + 2) ^ (2 * |σ|) := by
-      calc (1 + t ^ 2) ^ σ ≤ (1 + t ^ 2) ^ |σ| :=
-            Real.rpow_le_rpow_of_exponent_le (by nlinarith) (le_abs_self σ)
-        _ ≤ ((t + 2) ^ (2 : ℝ)) ^ |σ| := by
-            gcongr
-            rw [Real.rpow_two]
-            nlinarith
-        _ = (t + 2) ^ (2 * |σ|) := (Real.rpow_mul (by positivity) _ _).symm
-    rw [norm_mul, norm_exp, norm_real, Real.norm_of_nonneg (by positivity)]
-    calc Real.exp (-z * t).re * (1 + t ^ 2) ^ σ
-        ≤ Real.exp (-z * t).re * (((2 * |σ| / (z.re / 2)) ^ (2 * |σ|) *
-          Real.exp (2 * (z.re / 2))) * Real.exp (z.re / 2 * t)) := by
-          gcongr
-          exact hpow.trans (add_two_rpow_le (by positivity) (half_pos hz) ht)
-      _ = _ := by
-          have : Real.exp (-z * t).re * Real.exp (z.re / 2 * t) = Real.exp (-(z.re / 2) * t) := by
-            rw [← Real.exp_add]
-            congr 1
-            simp
-            ring
-          rw [← this]
-          ring
-  have h := TauCeti.integrable_and_differentiable_integral_mul_cpow (fun t : ℝ => by positivity)
-    (Frequently.of_forall key) (Frequently.of_forall key)
-  simp only [ofReal_add, ofReal_one, ofReal_pow] at h
-  exact h
-
 /-! ### The contour -/
 
 /-- The integrand of the contour argument in the half-strip `0 ≤ re t ≤ 1`, `0 ≤ im t`. -/
@@ -144,10 +94,9 @@ private theorem exists_norm_stripIntegrand_le {s : ℂ} (hs : 0 ≤ s.re) {x : �
           rw [Real.rpow_two]
           nlinarith
   have hpow : ‖(1 - (u + y * I) ^ 2 : ℂ) ^ s‖ ≤ (y + 2) ^ (2 * s.re) * Real.exp (π * |s.im|) := by
-    refine (norm_cpow_le_rpow_mul_exp_abs_arg_mul_abs_im _ _).trans ?_
+    refine (norm_cpow_le_mul_exp _ _).trans ?_
     rw [Real.rpow_mul (by positivity)]
     gcongr
-    exact abs_arg_le_pi _
   have hexp : ‖exp (I * x * (u + y * I))‖ = Real.exp (-(x / 2) * y) * Real.exp (-(x / 2) * y) := by
     rw [norm_exp, ← Real.exp_add]
     congr 1
@@ -160,7 +109,7 @@ private theorem exists_norm_stripIntegrand_le {s : ℂ} (hs : 0 ≤ s.re) {x : �
         gcongr
         refine hpow.trans ?_
         gcongr
-        exact add_two_rpow_le (by positivity) (half_pos hx) hy
+        exact Real.add_rpow_le_mul_exp (by positivity) (half_pos hx) (by positivity)
     _ = _ := by
         have : Real.exp (-(x / 2) * y) * Real.exp (x / 2 * y) = 1 := by
           rw [← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero]
@@ -204,27 +153,23 @@ private theorem integral_stripIntegrand {s : ℂ} (hs : 0 < s.re) {x : ℝ} (hx 
   obtain ⟨C, hC⟩ := exists_norm_stripIntegrand_le hs.le hx
   have hint {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
       IntegrableOn (fun y : ℝ => stripIntegrand s x (u + y * I)) (Ioi 0) := by
-    refine ((exp_neg_integrableOn_Ioi 0 (half_pos hx)).const_mul C).mono'
+    refine TauCeti.integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := C) (half_pos hx)
       (Continuous.aestronglyMeasurable <| continuous_iff_continuousAt.2 fun y =>
         ContinuousAt.comp (g := stripIntegrand s x)
           (continuousAt_stripIntegrand hs x (by simpa using hu.1) (by simpa using hu.2))
             (by fun_prop))
-      ((ae_restrict_mem measurableSet_Ioi).mono fun y hy => hC u hu y (mem_Ioi.1 hy).le)
+      fun y hy => by simpa only [neg_mul] using hC u hu y (mem_Ioi.1 hy).le
   have hlim {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :=
     intervalIntegral_tendsto_integral_Ioi 0 (hint hu) tendsto_id
   have htop : Tendsto (fun T : ℝ => ∫ u in (0 : ℝ)..1, stripIntegrand s x (u + T * I)) atTop
       (𝓝 0) := by
-    have h0 : Tendsto (fun T : ℝ => C * Real.exp (-(x / 2) * T)) atTop (𝓝 0) := by
-      have := (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop (half_pos hx))).const_mul C
-      simpa [Function.comp_def] using this
-    refine squeeze_zero_norm' ((eventually_ge_atTop 0).mono fun T hT => ?_) h0
-    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
-      (f := fun u : ℝ => stripIntegrand s x (u + T * I)) (C := C * Real.exp (-(x / 2) * T))
-      fun u hu => by
-        rw [uIoc_of_le zero_le_one] at hu
-        exact hC u (Ioc_subset_Icc_self hu) T hT
-    simpa using this
+    refine TendstoUniformlyOn.tendsto_intervalIntegral_nhds_zero
+      (F := fun T u : ℝ => stripIntegrand s x (u + T * I)) ?_
+    rw [uIcc_of_le zero_le_one]
+    refine TauCeti.tendstoUniformlyOn_of_dist_le
+      (Real.tendsto_const_mul_exp_neg_mul_atTop C (half_pos hx)) ?_
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with T hT u hu
+    simpa only [Pi.zero_apply, dist_zero_right, neg_mul] using hC u hu T hT
   have h := tendsto_nhds_unique (((tendsto_const_nhds.sub htop).add
     ((hlim (right_mem_Icc.2 zero_le_one)).const_mul I)).sub
       ((hlim (left_mem_Icc.2 zero_le_one)).const_mul I))
@@ -257,9 +202,13 @@ private theorem integral_stripIntegrand_one_add_mul_I (s : ℂ) (x : ℝ) :
   have hre : 0 < (1 + y / 2 * I : ℂ).re := by simp
   have harg : -(π / 2) < arg (1 + y / 2 * I) :=
     (abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hre))).1
-  rw [stripIntegrand, hbase, ofReal_mul_cpow (by positivity), neg_I_mul_cpow harg, ofReal_mul,
-    ofReal_mul_cpow zero_le_two, ofReal_ofNat, mul_add, mul_one, exp_add,
-    show I * x * (y * I) = I ^ 2 * (x * y) by ring, I_sq, neg_one_mul, neg_mul]
+  have hexp : exp (I * x * (1 + y * I)) = exp (I * x) * exp (-x * y) := by
+    rw [← exp_add]
+    congr 1
+    linear_combination (x * y : ℂ) * I_sq
+  rw [stripIntegrand, hexp, hbase, ofReal_mul_cpow (by positivity), neg_I_mul_cpow harg]
+  rw [ofReal_mul, ofReal_mul_cpow zero_le_two]
+  push_cast
   ring
 
 /-- The substitution `t = xy` in the Laplace integral of `K_ν` at `-ix`. -/
@@ -279,8 +228,9 @@ private theorem integral_exp_neg_mul_cpow_mul_one_add_div_cpow (ν : ℂ) {x : �
     linear_combination (y * x : ℂ) * I_sq
   have hpow : (x : ℂ) ^ (ν + 1 / 2) = x * x ^ (ν - 1 / 2) := by
     rw [show ν + 1 / 2 = 1 + (ν - 1 / 2) by ring, cpow_add _ _ hx0, cpow_one]
-  rw [hfrac, hpow, ofReal_exp, ofReal_mul, ofReal_mul_cpow hx.le, ofReal_neg, ofReal_mul,
-    ← neg_mul]
+  rw [hfrac, hpow]
+  push_cast
+  rw [ofReal_mul_cpow hx.le, ← neg_mul]
   ring
 
 /-- The Laplace integral of `K_ν` at `-ix` in the variable of the contour. -/
@@ -367,12 +317,6 @@ private theorem struveK_ofReal_eq_integral {ν : ℂ} (hν : 1 / 2 < ν.re) {x :
 
 /-! ### The formula for all orders in the right half-plane -/
 
-/-- For `re z > 0` the integral `∫₀^∞ e^{−zt} (1 + t²)^s dt` converges absolutely for every
-exponent `s`; at `s = ν − 1/2` it is the integral of DLMF 11.5.2. -/
-theorem integrableOn_exp_neg_mul_mul_one_add_sq_cpow (s : ℂ) {z : ℂ} (hz : 0 < z.re) :
-    IntegrableOn (fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ s) (Ioi 0) :=
-  (integrableOn_and_differentiable_integral hz).1 _
-
 /-- **The Laplace integral of `𝐊_ν`** (DLMF 11.5.2): for every order `ν` and `re z > 0`,
 `𝐊_ν(z) = 2(z/2)^ν/(√π Γ(ν + ½)) ∫₀^∞ e^{−zt} (1 + t²)^{ν−1/2} dt`. If `ν + ½` is a nonpositive
 integer, both sides are `0`. -/
@@ -392,7 +336,8 @@ theorem struveK_eq_integral {ν : ℂ} {z : ℂ} (hz : 0 < z.re) :
       refine ((((differentiable_id.const_cpow (.inl hx0)).const_mul 2)).mul
         ((differentiable_one_div_Gamma.comp (by fun_prop :
           Differentiable ℂ fun μ : ℂ => μ + 1 / 2)).const_mul (√π : ℂ)⁻¹)).mul
-        ((integrableOn_and_differentiable_integral (z := x) (by simpa using hx)).2.comp
+        ((differentiable_integral_exp_neg_mul_mul_one_add_sq_cpow
+          (z := x) (by simpa using hx)).comp
           (by fun_prop : Differentiable ℂ fun μ : ℂ => μ - 1 / 2))
     exact congrFun ((differentiable_struveK_left (ofReal_ne_zero.2 hx.ne')).eq_of_ofReal_gt_eq
       hd (a := 1 / 2) fun t ht => struveK_ofReal_eq_integral (by simpa using ht) hx) ν
@@ -411,17 +356,15 @@ theorem struveK_eq_integral {ν : ℂ} {z : ℂ} (hz : 0 < z.re) :
   · exact (eventually_nhdsWithin_of_eventually_nhds
       ((lt_mem_nhds one_pos).mono fun x hx => hreal hx)).frequently
 
-private theorem sinh_image_Ioi_zero : Real.sinh '' Ioi 0 = Ioi 0 := by
-  simpa using Real.sinhOrderIso.image_Ioi 0
-
 /-- The substitution `t = sinh u` in the integrand of DLMF 11.5.2 at `ν = 0`. -/
 private theorem cosh_smul_exp_neg_mul_sinh (z : ℂ) (u : ℝ) :
     Real.cosh u • (exp (-z * (Real.sinh u : ℝ)) * (1 + ((Real.sinh u : ℝ) : ℂ) ^ 2) ^
       ((0 : ℂ) - 1 / 2)) = exp (-z * Real.sinh u) := by
   have hbase : (1 + ((Real.sinh u : ℝ) : ℂ) ^ 2) ^ ((0 : ℂ) - 1 / 2) =
       ((Real.cosh u : ℝ) : ℂ)⁻¹ := by
-    rw [← ofReal_pow, ← ofReal_one, ← ofReal_add, add_comm, ← Real.cosh_sq, ofReal_pow, ofReal_one,
-      zero_sub, one_div, cpow_neg, sq_cpow_two_inv (by simpa using Real.cosh_pos u)]
+    have hs : 1 + (Real.sinh u : ℂ) ^ 2 = (Real.cosh u : ℂ) ^ 2 := by
+      exact_mod_cast (Real.cosh_sq' u).symm
+    rw [hs, zero_sub, one_div, cpow_neg, sq_cpow_two_inv (by simpa using Real.cosh_pos u)]
   rw [hbase, real_smul, mul_left_comm, mul_inv_cancel₀
     (ofReal_ne_zero.2 (Real.cosh_pos u).ne'), mul_one]
 
@@ -431,7 +374,7 @@ theorem integrableOn_exp_neg_mul_sinh {z : ℂ} (hz : 0 < z.re) :
   have h := (integrableOn_image_iff_integrableOn_deriv_smul_of_monotoneOn measurableSet_Ioi
     (fun u _ => (Real.hasDerivAt_sinh u).hasDerivWithinAt) (Real.sinh_strictMono.monotone.monotoneOn
       _) (fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ ((0 : ℂ) - 1 / 2))).1
-    (sinh_image_Ioi_zero ▸ integrableOn_exp_neg_mul_mul_one_add_sq_cpow _ hz)
+    (Real.sinh_image_Ioi_zero ▸ integrableOn_exp_neg_mul_mul_one_add_sq_cpow _ hz)
   simpa only [cosh_smul_exp_neg_mul_sinh] using h
 
 /-- **DLMF 11.5.3**: `𝐊₀(z) = (2/π) ∫₀^∞ e^{−z sinh u} du` for `re z > 0`. -/
@@ -440,8 +383,10 @@ theorem struveK_zero_eq_integral {z : ℂ} (hz : 0 < z.re) :
   have h := integral_image_eq_integral_deriv_smul_of_monotoneOn measurableSet_Ioi
     (fun u _ => (Real.hasDerivAt_sinh u).hasDerivWithinAt) (Real.sinh_strictMono.monotone.monotoneOn
       (Ioi 0)) fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ ((0 : ℂ) - 1 / 2)
-  simp only [cosh_smul_exp_neg_mul_sinh, sinh_image_Ioi_zero] at h
-  rw [struveK_eq_integral hz, h, cpow_zero, mul_one, zero_add, Gamma_one_half_eq_sqrt, ← ofReal_mul,
-    Real.mul_self_sqrt Real.pi_pos.le, div_eq_mul_inv]
+  simp only [cosh_smul_exp_neg_mul_sinh, Real.sinh_image_Ioi_zero] at h
+  rw [struveK_eq_integral hz, h]
+  have hπ : (√π : ℂ) * √π = π := by exact_mod_cast Real.mul_self_sqrt Real.pi_pos.le
+  simp only [cpow_zero, mul_one, zero_add, Gamma_one_half_eq_sqrt, hπ]
+  rw [div_eq_mul_inv]
 
 end Complex
