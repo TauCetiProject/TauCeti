@@ -229,9 +229,11 @@ private theorem loop_add_natCast (hw : w ≠ 0) {c h : ℝ} (hc : -1 < c) (hc0 :
   simp only [loop_def, Real.ofReal_add_mul_I_add_natCast, Real.ofReal_sub_mul_I_eq_add_neg]
   linear_combination hrect
 
-/-- On either horizontal ray, reflection gives a Gamma product with net slope `-2`. -/
+/-- For `w ≠ 0`, the Barnes integrand is absolutely integrable on every horizontal ray
+`x + t * I` with `x > c` and fixed `t ≠ 0`. -/
 private theorem integrableOn_horizontal (a b : ℂ) (hw : w ≠ 0) (c : ℝ) {t : ℝ} (ht : t ≠ 0) :
     IntegrableOn (fun x : ℝ ↦ barnesIntegrand a b w (x + t * I)) (Ioi c) := by
+  -- Reflection gives a Gamma product with net slope -2.
   have hi := List.integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp
     [(t * I, 1), (1 - t * I, -1)] [(a + t * I, 1), (b + t * I, 1)] (log w) c
     (by
