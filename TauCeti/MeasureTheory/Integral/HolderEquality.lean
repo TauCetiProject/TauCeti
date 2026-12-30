@@ -29,7 +29,8 @@ when `f` is almost everywhere constant; here `∫ f ^ p = 0` is allowed.
 
 In the first two statements the integrals have to be nonzero: if `∫ g ^ q = 0`, both sides of
 either inequality agree for every `f`, while `f` is a positive multiple of `g` only if it vanishes
-almost everywhere. For `p = 1` Minkowski's inequality is always an equality.
+almost everywhere. For `p = 1` Minkowski's inequality is always an equality. For `0 < p < 1` the
+inequality is reversed, see `TauCeti.lintegral_rpow_add_rpow_eq_iff`.
 
 The Hölder case restates Mathlib's `ENNReal.lintegral_mul_eq_Lp_mul_Lq_iff_of_ne_zero_of_ne_top`,
 where the two normalised functions agree. The Minkowski case follows from it as in the usual proof
@@ -44,6 +45,8 @@ values in a strictly convex space see `MeasureTheory.eLpNorm_add_eq_add_iff`.
   `∫ f ^ p * g ^ (1 - p) ≤ (∫ f) ^ p * (∫ g) ^ (1 - p)`, `0 < p < 1`, of the inequality.
 * `TauCeti.rpow_lintegral_eq_measure_univ_rpow_mul_iff`: the equality case of Hölder's inequality
   against the constant `1`, `(∫ f) ^ p ≤ μ(univ) ^ (p - 1) ∫ f ^ p`, on a finite measure space.
+* `TauCeti.lintegral_add_rpow_rpow_one_div_of_ae_eq_mul`: equality in Minkowski's inequality for
+  proportional functions, for every exponent `p > 0`.
 * `TauCeti.lintegral_Lp_add_eq_iff`: the equality case of Minkowski's inequality in `ℝ≥0∞`.
 * `TauCeti.eNorm_integral_mul_eq_iff`: the equality case of Hölder's inequality for real functions.
 
@@ -146,6 +149,25 @@ theorem rpow_lintegral_eq_measure_univ_rpow_mul_iff [IsFiniteMeasure μ] {f : α
       ENNReal.rpow_eq_mul_rpow_sub_one (μ Set.univ) hp.le]
     ring
 
+/-- Minkowski's inequality is an equality for proportional functions, for every exponent `p > 0`: if
+`f = c g` almost everywhere, then
+`(∫ (f + g) ^ p) ^ (1 / p) = (∫ f ^ p) ^ (1 / p) + (∫ g ^ p) ^ (1 / p)`. -/
+theorem lintegral_add_rpow_rpow_one_div_of_ae_eq_mul {f g : α → ℝ≥0∞} {p : ℝ} (hp : 0 < p)
+    {c : ℝ≥0} (h : f =ᵐ[μ] fun a ↦ (c : ℝ≥0∞) * g a) :
+    (∫⁻ a, (f a + g a) ^ p ∂μ) ^ (1 / p) =
+      (∫⁻ a, f a ^ p ∂μ) ^ (1 / p) + (∫⁻ a, g a ^ p ∂μ) ^ (1 / p) := by
+  have hmul (b : ℝ≥0∞) (hb : b ≠ ∞) :
+      (∫⁻ a, (b * g a) ^ p ∂μ) ^ (1 / p) = b * (∫⁻ a, g a ^ p ∂μ) ^ (1 / p) := by
+    simp only [ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+    rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp.le hb),
+      ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hp.le), one_div,
+      ENNReal.rpow_rpow_inv hp.ne']
+  have hadd : ∫⁻ a, (f a + g a) ^ p ∂μ = ∫⁻ a, ((c + 1 : ℝ≥0∞) * g a) ^ p ∂μ :=
+    lintegral_congr_ae (h.mono fun a ha ↦ by simp only [ha, add_mul, one_mul])
+  have hfc : ∫⁻ a, f a ^ p ∂μ = ∫⁻ a, ((c : ℝ≥0∞) * g a) ^ p ∂μ :=
+    lintegral_congr_ae (h.mono fun a ha ↦ by simp only [ha])
+  rw [hadd, hfc, hmul _ (by finiteness), hmul _ ENNReal.coe_ne_top, add_mul, one_mul]
+
 /-- If Minkowski's inequality is an equality for `f` and `g`, then `f ^ p` is a positive multiple of
 `(f + g) ^ p` almost everywhere. -/
 private theorem exists_rpow_eq_mul_add_rpow {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ)
@@ -217,17 +239,7 @@ theorem lintegral_Lp_add_eq_iff {f g : α → ℝ≥0∞} (hf : AEMeasurable f �
       ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp0.le), ENNReal.rpow_rpow_inv hp0.ne',
       ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hp0.le)]
   · rintro ⟨c, -, h⟩
-    have hmul (b : ℝ≥0∞) (hb : b ≠ ∞) :
-        (∫⁻ a, (b * g a) ^ p ∂μ) ^ (1 / p) = b * (∫⁻ a, g a ^ p ∂μ) ^ (1 / p) := by
-      simp only [ENNReal.mul_rpow_of_nonneg _ _ hp0.le]
-      rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp0.le hb),
-        ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hp0.le), one_div,
-        ENNReal.rpow_rpow_inv hp0.ne']
-    have hadd : ∫⁻ a, (f a + g a) ^ p ∂μ = ∫⁻ a, ((c + 1 : ℝ≥0∞) * g a) ^ p ∂μ :=
-      lintegral_congr_ae (h.mono fun a ha ↦ by simp only [ha, add_mul, one_mul])
-    have hfc : ∫⁻ a, f a ^ p ∂μ = ∫⁻ a, ((c : ℝ≥0∞) * g a) ^ p ∂μ :=
-      lintegral_congr_ae (h.mono fun a ha ↦ by simp only [ha])
-    rw [hadd, hfc, hmul _ (by finiteness), hmul _ ENNReal.coe_ne_top, add_mul, one_mul]
+    exact lintegral_add_rpow_rpow_one_div_of_ae_eq_mul hp0 h
 
 /-- For `0 < p` and a function `f ∈ L^p` which does not vanish almost everywhere, `‖f‖_p` is the
 `p`-th root of the integral of `|f| ^ p`, which is finite and nonzero. -/
