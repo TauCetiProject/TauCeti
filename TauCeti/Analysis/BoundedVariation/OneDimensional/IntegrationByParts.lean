@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.MeasureTheory.VectorMeasure.IntegrationByParts
-import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import TauCeti.MeasureTheory.VectorMeasure.Primitive
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Basic
@@ -19,14 +19,18 @@ import TauCeti.Topology.Order.ProjIcc
 /-!
 # Integrals against functions of bounded variation
 
-If `k` is interval integrable and `f` has bounded variation on `[a, b]`, then integration by parts
-against the Stieltjes measure of `f` bounds `‖∫_a^b k f‖` by `M (‖f b‖ + V)`, where `M` bounds the
-primitive `x ↦ ∫_a^x k` on `[a, b]` and `V` is the variation of `f` on `[a, b]`. This is the
+If `k` is interval integrable and `f` has bounded variation on `[a, b]`, then `∫_a^b k f` is the
+boundary term `K(b) f(b)` minus the integral of the primitive `K(x) = ∫_a^x k` against the
+finite-horizon Stieltjes measure `BoundedVariationOn.vectorMeasureIcc` of `f`. This integration by
+parts bounds `‖∫_a^b k f‖` by `M (‖f b‖ + V)`, where `M` bounds the primitive `x ↦ ∫_a^x k` on
+`[a, b]` and `V` is the variation of `f` on `[a, b]`. This is the
 bounded-variation form of the second mean value theorem for integrals; unlike the monotone form,
 it needs neither monotonicity nor continuity of `f`.
 
 ## Main results
 
+* `BoundedVariationOn.intervalIntegral_smul_eq_sub`: integration by parts against the
+  finite-horizon Stieltjes measure of a function of bounded variation.
 * `BoundedVariationOn.norm_intervalIntegral_smul_le`: the second mean value bound.
 -/
 
@@ -67,14 +71,14 @@ private theorem integral_leftLim_withDensityᵥ (hab : a ≤ b) (hk : IntervalIn
   refine setIntegral_congr_fun measurableSet_Ioc fun x hx ↦ ?_
   simp [f', IccExtend_of_mem hab _ (Ioc_subset_Icc_self hx)]
 
-/-- Integration by parts against a function of bounded variation: `∫_a^b k f` is the boundary
-term `K(b) f(b)` minus the Stieltjes integral of the primitive `K(x) = ∫_a^x k` against a vector
-measure whose variation on `(a, b]` is at most the variation of `f` on `[a, b]`. -/
-private theorem exists_intervalIntegral_smul_eq [CompleteSpace E] (hab : a ≤ b)
-    (hf : BoundedVariationOn f (Icc a b)) (hk : IntervalIntegrable k volume a b) :
-    ∃ μ : VectorMeasure ℝ E, ∫ x in a..b, k x • f x =
-      (∫ t in a..b, k t) • f b - ∫ᵛ x in Ioc a b, (∫ t in a..x, k t) ∂• μ ∧
-      μ.variation (Ioc a b) ≤ eVariationOn f (Icc a b) := by
+/-- **Integration by parts against a function of bounded variation.** If `k` is interval
+integrable and `f` has bounded variation on `[a, b]`, then `∫_a^b k f` is the boundary term
+`K(b) f(b)` minus the integral of the primitive `K(x) = ∫_a^x k` against the finite-horizon
+Stieltjes measure of `f`. Neither continuity nor monotonicity of `f` is needed. -/
+theorem intervalIntegral_smul_eq_sub [CompleteSpace E] (hf : BoundedVariationOn f (Icc a b))
+    (hab : a ≤ b) (hk : IntervalIntegrable k volume a b) :
+    ∫ x in a..b, k x • f x =
+      (∫ t in a..b, k t) • f b - ∫ᵛ x, (∫ t in a..x, k t) ∂• hf.vectorMeasureIcc hab := by
   set K : ℝ → ℝ := fun x ↦ ∫ t in a..x, k t
   have hKac : AbsolutelyContinuousOnInterval K a b :=
     hk.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
@@ -106,14 +110,11 @@ private theorem exists_intervalIntegral_smul_eq [CompleteSpace E] (hab : a ≤ b
     VectorMeasure.setIntegral_congr_fun fun x hx ↦ hK'f (Ioc_subset_Icc_self hx),
     hKm, integral_leftLim_withDensityᵥ hab hk hf']
     at h
-  refine ⟨hf'.vectorMeasure, ?_, ?_⟩
-  · rw [h]
-    simp only [K]
-    abel
-  · calc hf'.vectorMeasure.variation (Ioc a b) ≤ eVariationOn f' (Ioc a b) :=
-          hf'.variation_vectorMeasure_Ioc_le_eVariationOn hf'bc
-      _ ≤ eVariationOn f' (Icc a b) := eVariationOn.mono _ Ioc_subset_Icc_self
-      _ = eVariationOn f (Icc a b) := eVariationOn.eq_of_eqOn fun x hx ↦ IccExtend_of_mem hab _ hx
+  rw [vectorMeasureIcc_def, stieltjesMeasure_eq_vectorMeasure]
+  -- the measure is `hf'.vectorMeasure` restricted to `(a, b]`, and `K b` is the boundary integral
+  change _ = K b • f b - ∫ᵛ x in Ioc a b, K x ∂• hf'.vectorMeasure
+  rw [h]
+  abel
 
 /-- **Second mean value bound.** Let `f` have bounded variation on `[a, b]` and let `k` be
 integrable on `[a, b]`, with `|∫_a^x k| ≤ M` for every `x ∈ [a, b]`. Then
@@ -128,10 +129,12 @@ theorem norm_intervalIntegral_smul_le (hab : a ≤ b) (hf : BoundedVariationOn f
   swap
   · rw [intervalIntegral.integral_of_le hab, integral_of_not_completeSpace hE, norm_zero]
     positivity
-  obtain ⟨μ, hμ, hvar⟩ := exists_intervalIntegral_smul_eq hab hf hk
+  set μ := hf.vectorMeasureIcc hab
+  have hvar : μ.variation (Ioc a b) ≤ eVariationOn f (Icc a b) :=
+    (measure_mono (subset_univ _)).trans (hf.variation_vectorMeasureIcc_univ_le hab)
   have hfin : μ.variation (Ioc a b) ≠ ⊤ := ne_top_of_le_ne_top hf hvar
-  have hint : ‖∫ᵛ x in Ioc a b, (∫ t in a..x, k t) ∂• μ‖ ≤
-      M * (eVariationOn f (Icc a b)).toReal := by
+  have hint : ‖∫ᵛ x, (∫ t in a..x, k t) ∂• μ‖ ≤ M * (eVariationOn f (Icc a b)).toReal := by
+    rw [← show μ.restrict (Ioc a b) = μ from hf.vectorMeasureIcc_restrict hab]
     have : IsFiniteMeasure (μ.variation.restrict (Ioc a b)) :=
       isFiniteMeasure_restrict.2 hfin
     refine (VectorMeasure.norm_setIntegral_le_of_norm_le_const fun x hx ↦
@@ -142,7 +145,7 @@ theorem norm_intervalIntegral_smul_le (hab : a ≤ b) (hf : BoundedVariationOn f
           · exact ContinuousLinearMap.opNorm_lsmul_le
           · exact ENNReal.toReal_mono hf hvar
       _ = M * (eVariationOn f (Icc a b)).toReal := by rw [mul_one]
-  rw [hμ, mul_add]
+  rw [hf.intervalIntegral_smul_eq_sub hab hk, mul_add]
   refine (norm_sub_le _ _).trans (add_le_add ?_ hint)
   rw [norm_smul, Real.norm_eq_abs]
   exact mul_le_mul_of_nonneg_right (hM b (right_mem_Icc.2 hab)) (norm_nonneg _)
