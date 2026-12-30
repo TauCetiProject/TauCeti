@@ -77,7 +77,8 @@ theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
 
 /-- The restriction of `(x, y) ↦ (φ y, φ x)` to the pairs with `ε x = ε y`. -/
 noncomputable def levelEnd (hε : ε.comp φ = ε) : diagLevel ε →* diagLevel ε :=
-  ((swapEnd φ).domRestrict (diagLevel ε)).codRestrict _ fun g ↦ mapsTo_swapEnd hε g.property
+  MonoidHom.restrict (M' := (diagLevel ε).toSubmonoid) (N' := (diagLevel ε).toSubmonoid)
+    (mapsTo_swapEnd hε)
 
 @[simp]
 theorem coe_levelEnd_apply (hε : ε.comp φ = ε) (g : diagLevel ε) :

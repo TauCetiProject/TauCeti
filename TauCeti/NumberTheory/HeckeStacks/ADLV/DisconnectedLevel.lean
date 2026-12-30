@@ -217,9 +217,9 @@ theorem map_orbitEquivLevelClass_mk {H' : Type*} [Group H'] {σ' : H' →* H'} {
       (orbitEquivLevelClass hτ' b' (Quotient.mk'' p')).val := by
   obtain ⟨g, t, hp, ht⟩ := exists_rep_affineDeligneLusztigSubMulAction_one p
   have hp' : (p' : H' ⧸ I') = f g := by rw [← h, hp, Subgroup.quotientMapₑ_mk]
+  have hft : (f' t : H') = f t := by simpa using DFunLike.congr_fun hf' t
   have ht' : (f' t : H') = (f g)⁻¹ * b' * σ' (f g) := by
-    rw [← I'.subtype_apply, ← MonoidHom.comp_apply, hf', MonoidHom.comp_apply, I.subtype_apply, ht,
-      map_mul, map_mul, map_inv, hb, ← MonoidHom.comp_apply f σ, hf, MonoidHom.comp_apply]
+    rw [hft, ht, ← twistedConjugate_apply, map_twistedConjugate f hf, twistedConjugate_apply, hb]
   rw [orbitEquivLevelClass_mk hτ hp ht, orbitEquivLevelClass_mk hτ' hp' ht',
     TwistedConjClasses.map_mk]
 

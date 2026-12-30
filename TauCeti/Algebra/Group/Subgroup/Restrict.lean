@@ -46,8 +46,11 @@ theorem comp_eq_comp_of_subtype_comp_eq {G' H' : Type*} [Group G'] [Group H'] {g
     (hf : B.subtype.comp f = g.comp A.subtype) (hf' : B'.subtype.comp f' = g'.comp A'.subtype)
     (hu : A'.subtype.comp u' = u.comp A.subtype) (hv : B'.subtype.comp v' = v.comp B.subtype) :
     v'.comp f = f'.comp u' := by
-  rw [← MonoidHom.cancel_left B'.subtype_injective, ← MonoidHom.comp_assoc, hv,
-    MonoidHom.comp_assoc, hf, ← MonoidHom.comp_assoc, h, MonoidHom.comp_assoc, ← hu,
-    ← MonoidHom.comp_assoc, ← hf', MonoidHom.comp_assoc]
+  refine MonoidHom.ext fun x ↦ B'.subtype_injective ?_
+  calc B'.subtype (v' (f x)) = v (B.subtype (f x)) := DFunLike.congr_fun hv (f x)
+    _ = v (g x) := congrArg v (DFunLike.congr_fun hf x)
+    _ = g' (u x) := DFunLike.congr_fun h (x : G)
+    _ = g' (A'.subtype (u' x)) := congrArg g' (DFunLike.congr_fun hu x).symm
+    _ = B'.subtype (f' (u' x)) := (DFunLike.congr_fun hf' (u' x)).symm
 
 end Subgroup
