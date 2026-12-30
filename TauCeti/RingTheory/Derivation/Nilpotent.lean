@@ -82,4 +82,14 @@ theorem isNilpotent_apply_of_isNilpotent [Algebra ℚ A] (D : Derivation R A A) 
     simpa using (IsUnit.mk0 (n : ℚ) (Nat.cast_ne_zero.mpr hn0)).map (algebraMap ℚ A)
   exact hp.ne_top (Ideal.eq_top_of_isUnit_mem p hn hunit)
 
+/-- **In a `ℚ`-algebra, every iterate of a derivation sends nilpotent elements to nilpotent
+elements.** -/
+theorem isNilpotent_iterate_of_isNilpotent [Algebra ℚ A] (D : Derivation R A A) (n : ℕ) {x : A}
+    (hx : IsNilpotent x) : IsNilpotent (D^[n] x) := by
+  induction n with
+  | zero => exact hx
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact D.isNilpotent_apply_of_isNilpotent ih
+
 end Derivation
