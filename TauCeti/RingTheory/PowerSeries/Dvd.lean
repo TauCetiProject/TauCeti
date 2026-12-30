@@ -70,6 +70,7 @@ a field it has unit leading coefficient.
   one of `R`.
 * `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.X_mem_nonZeroDivisors`: `X` is a nonzerodivisor of `R⟦X⟧`.
 * `PowerSeries.X_mul_C_mem_nonZeroDivisors_iff`: `X * C r` is a nonzerodivisor of `R⟦X⟧` if and
   only if `r` is one of `R`.
 * `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
@@ -147,6 +148,12 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
     IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
   rw [← isLeftRegular_iff_isRegular, ← isLeftRegular_iff_isRegular, isLeftRegular_iff,
     isLeftRegular_iff, isSMulRegular_C_iff]
+
+variable (R) in
+/-- The variable is a nonzerodivisor of `R⟦X⟧`, for every semiring `R`. -/
+theorem X_mem_nonZeroDivisors : (X : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ :=
+  -- `PowerSeries.X` is by definition the variable of the power series in variables from `Unit`.
+  MvPowerSeries.X_mem_nonZeroDivisors
 
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
 theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :

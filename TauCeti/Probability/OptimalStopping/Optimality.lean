@@ -10,7 +10,7 @@ public import TauCeti.Probability.OptimalStopping.SnellEnvelope
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Optimality of the first meeting time of the Snell envelope and the reward
