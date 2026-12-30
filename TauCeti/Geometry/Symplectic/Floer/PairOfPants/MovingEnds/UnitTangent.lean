@@ -20,7 +20,8 @@ chart: the derivative of `ψ_i` along `∂s`, divided by the conformal scale, is
 `|a i|⁻¹ a i τ₀` of the end, read as a complex number (`TauCeti.Floer.movingEndsInputUnitTangent`,
 `TauCeti.Floer.inv_scale_smul_fderiv_movingEndBandChart_chart`), for the unit tangent `τ₀` of
 `φ'_0` (`TauCeti.Floer.endUnitTangent`). It depends only on the angular coordinate, is continuous,
-and is a unit vector.
+and is a unit vector. The output end is the end `∞` of the pair of pants, and its unit tangent is
+that of `φ'_∞` (`TauCeti.Floer.inv_scale_smul_fderiv_movingEndBandChart_none_chart`).
 
 These are the counterparts at an input end of the statements about `TauCeti.Floer.endUnitTangent`
 in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model`.
@@ -110,6 +111,18 @@ theorem inv_scale_smul_fderiv_movingEndBandChart_chart {ι : Type*} [Finite ι] 
     exact fderiv_realChart_add_mul_comp_positiveEndChart_one_zero zero (c i) (a i) ζ
   rw [hs, hd, movingEndsInputUnitTangent_def, endUnitTangent_def]
   simp only [smul_apply, map_smul, mul_smul_comm, smul_smul, mul_inv]
+
+/-- **The rotation part of the chart of the output end.** The derivative of the chart `φ'_∞` of the
+output end along `∂s`, divided by the conformal scale of its band chart, is the unit tangent of the
+end `∞` of the pair of pants (`TauCeti.Floer.endUnitTangent`). -/
+theorem inv_scale_smul_fderiv_movingEndBandChart_none_chart {ι : Type*} [Finite ι] {c a : ι → ℂ}
+    (ha : ∀ j, none = some j → a j ≠ 0) (ζ : ℝ × ℝ) :
+    ((movingEndBandChart c a none ha).scale ζ)⁻¹ •
+        fderiv ℝ (movingEndBandChart c a none ha).chart ζ (1, 0) =
+      endUnitTangent inf ζ := by
+  simp only [endUnitTangent_def, movingEndBandChart_chart, movingEndBandChart_scale,
+    movingEndChart_none, movingEndCenter_none, positiveEndChartScale_apply, endCenter_inf,
+    smul_apply]
 
 end Floer
 

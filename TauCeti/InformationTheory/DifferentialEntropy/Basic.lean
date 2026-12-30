@@ -23,6 +23,13 @@ retains both infinite values; a measure without a density has entropy `⊥`
 invariance under volume-preserving measurable equivalences via internal energy.
 `TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
 
+Two kinds of laws have explicit entropies. The uniform law `volume[|s]` on a set `s` has entropy
+`log (volume s)` (`TauCeti.differentialEntropy_cond`); so the uniform law on `[0, 2]` has entropy
+`log 2`, and the uniform law on a set of positive volume less than `1` has negative entropy. When
+`volume` vanishes on points, a measure that charges a countable set, such as a point mass, a finite
+mixture of point masses, or a mixture of a point mass and a uniform law, has entropy `⊥`
+(`TauCeti.differentialEntropy_eq_bot_of_countable`, `TauCeti.differentialEntropy_dirac`).
+
 On a finite-dimensional real normed space `E` whose `volume` is an additive Haar measure, an
 invertible affine map `x ↦ c + A x` shifts the differential entropy of a finite measure `μ` by
 `μ(E) log |det A|`, again including the infinite values
@@ -48,6 +55,7 @@ of `μ` against the reference `|J| volume`, which is
 public section
 
 open MeasureTheory Set
+open scoped ENNReal NNReal ProbabilityTheory
 
 namespace TauCeti
 
@@ -90,6 +98,33 @@ theorem differentialEntropy_map_add_right {G : Type*} [AddGroup G] [MeasureSpace
     differentialEntropy (μ.map (· + a)) = differentialEntropy μ :=
   differentialEntropy_map_of_measurePreserving (MeasurableEquiv.addRight a)
     (measurePreserving_add_right volume a) μ
+
+/-! ### Uniform laws and laws without a density -/
+
+/-- **The differential entropy of a uniform law.** The uniform law `volume[|s]` on a set `s` has
+differential entropy `log (volume s)`: its density is the constant `(volume s)⁻¹` on `s`
+(`TauCeti.boltzmannEntropy_cond`). No hypothesis on `s` is needed: when `volume s` is `0` or `∞`
+the uniform law is the zero measure, with entropy `0 = log 0`, the junk value of `Real.log`. -/
+@[simp]
+theorem differentialEntropy_cond {X : Type*} [MeasureSpace X] [SigmaFinite (volume : Measure X)]
+    (s : Set X) : differentialEntropy (volume[|s]) = Real.log (volume.real s) := by
+  rw [differentialEntropy_eq_neg_boltzmannEntropy, boltzmannEntropy_cond, neg_neg]
+
+/-- A measure that charges a countable set, such as a finite mixture of point masses or any law with
+an atom, has differential entropy `⊥` when `volume` vanishes on points, for instance on Euclidean
+space of positive dimension: it has no density. -/
+theorem differentialEntropy_eq_bot_of_countable {X : Type*} [MeasureSpace X]
+    [NullSingletonClass (volume : Measure X)] {μ : Measure X} [μ.HaveLebesgueDecomposition volume]
+    {s : Set X} (hs : s.Countable) (hμs : μ s ≠ 0) : differentialEntropy μ = ⊥ :=
+  differentialEntropy_of_not_absolutelyContinuous fun hac ↦ hμs (hac (hs.measure_zero volume))
+
+/-- A point mass has differential entropy `⊥` when `volume` vanishes on points, for instance on
+Euclidean space of positive dimension. -/
+@[simp]
+theorem differentialEntropy_dirac {X : Type*} [MeasureSpace X] [SigmaFinite (volume : Measure X)]
+    [NullSingletonClass (volume : Measure X)] (a : X) :
+    differentialEntropy (Measure.dirac a) = ⊥ :=
+  differentialEntropy_eq_bot_of_countable (countable_singleton a) (by simp)
 
 section Affine
 

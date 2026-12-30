@@ -32,6 +32,12 @@ change of coefficients and its lemmas follow `MvPowerSeries.map`.
 ## References
 
 * A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lecture 16.
+* C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0). Only
+  `TauCeti.WordSeries.coeff_monomial_mul_of_not_dvd` is adapted from there, together with its
+  mirror image `TauCeti.WordSeries.coeff_mul_monomial_of_forall_ne`, from
+  `EnumerativeCombinatorics.NCPowerSeries.coeff_ofWord_mul_of_forall_ne` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`.
 -/
 
 public section
@@ -230,6 +236,17 @@ on the left. -/
     simp [this]
   · simp
 
+/-- After multiplying on the left by a monomial, the coefficients of the words that do not start
+with its word are zero. -/
+theorem coeff_monomial_mul_of_not_dvd {u w : FreeMonoid ι} (h : ¬ u ∣ w) (r : R)
+    (f : WordSeries ι R) : coeff w (monomial u r * f) = 0 := by
+  classical
+  rw [coeff_mul]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  have hu : p.1 ≠ u := fun hu =>
+    h ⟨p.2, by rw [← hu, Finset.HasMulAntidiagonal.mem_mulAntidiagonal.mp hp]⟩
+  simp [hu]
+
 /-- Multiplying on the right by a monomial appends its word and multiplies the coefficient
 on the right. -/
 @[simp] theorem coeff_mul_monomial (u v : FreeMonoid ι) (f : WordSeries ι R) (r : R) :
@@ -245,6 +262,17 @@ on the right. -/
       exact Prod.ext (by simpa [h] using hp) h
     simp [this]
   · simp
+
+/-- After multiplying on the right by a monomial, the coefficients of the words that do not end
+with its word are zero. -/
+theorem coeff_mul_monomial_of_forall_ne {v w : FreeMonoid ι} (h : ∀ u, u * v ≠ w)
+    (f : WordSeries ι R) (r : R) : coeff w (f * monomial v r) = 0 := by
+  classical
+  rw [coeff_mul]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  have hv : p.2 ≠ v := fun hv =>
+    h p.1 (by rw [← hv, Finset.HasMulAntidiagonal.mem_mulAntidiagonal.mp hp])
+  simp [hv]
 
 /-- Scalars acting on the left of the coefficients can be moved out of the left factor of a
 product. -/
@@ -292,6 +320,26 @@ theorem X_def (i : ι) : (X i : WordSeries ι R) = monomial (FreeMonoid.of i) 1 
 open Classical in
 @[simp] theorem coeff_X (w : FreeMonoid ι) (i : ι) :
     coeff w (X i : WordSeries ι R) = if w = FreeMonoid.of i then 1 else 0 := coeff_monomial ..
+
+open Classical in
+/-- Multiplying on the left by a letter shifts the coefficients of the words that start with this
+letter. The coefficients of the other nonempty words are zero. -/
+@[simp] theorem coeff_of_mul_X_mul (i j : ι) (w : FreeMonoid ι) (f : WordSeries ι R) :
+    coeff (FreeMonoid.of i * w) (X j * f) = if i = j then coeff w f else 0 := by
+  split_ifs with h
+  · simp [h, X_def]
+  · refine coeff_monomial_mul_of_not_dvd (fun ⟨v, hv⟩ => h ?_) 1 f
+    simpa [FreeMonoid.ext_iff] using congrArg (·.toList.head?) hv
+
+open Classical in
+/-- Multiplying on the right by a letter shifts the coefficients of the words that end with this
+letter. The coefficients of the other nonempty words are zero. -/
+@[simp] theorem coeff_mul_of_mul_X (i j : ι) (w : FreeMonoid ι) (f : WordSeries ι R) :
+    coeff (w * FreeMonoid.of i) (f * X j) = if i = j then coeff w f else 0 := by
+  split_ifs with h
+  · simp [h, X_def]
+  · refine coeff_mul_monomial_of_forall_ne (fun v hv => h ?_) f 1
+    simpa [eq_comm] using congrArg (·.toList.getLast?) hv
 
 /-- A product of letter series is the monomial of the displayed word, in the same order. -/
 theorem list_prod_X (w : List ι) :

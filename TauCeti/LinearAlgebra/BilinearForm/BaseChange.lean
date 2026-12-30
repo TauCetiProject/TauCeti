@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -17,6 +18,7 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 
 /-!
@@ -63,9 +65,10 @@ compared with its real extension.
   nondegeneracy, without a finite-dimensionality assumption.
 * `LinearMap.BilinForm.Nondegenerate.baseChange_of_isLocalization`: an injective localization
   preserves nondegeneracy, without a freeness or finiteness assumption on the module.
-* `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_add`,
-  `LinearMap.BilinForm.baseChange_neg`, `LinearMap.BilinForm.baseChange_sub`: scalar extension
-  commutes with scalar multiplication, addition, negation and subtraction of forms.
+* `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_nsmul`,
+  `LinearMap.BilinForm.baseChange_add`, `LinearMap.BilinForm.baseChange_neg`,
+  `LinearMap.BilinForm.baseChange_sub`: scalar extension commutes with scalar and natural
+  multiples, addition, negation and subtraction of forms.
 * `LinearMap.BilinForm.baseChange_compl₁₂`: scalar extension commutes with composing a form with
   linear maps on both sides.
 * `LinearMap.BilinForm.compl₁₂_baseChange_eq_smul`: a similitude `B.compl₁₂ f f = c • B`
@@ -147,6 +150,14 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
 
+/-- The scalar extension of a bilinear form commutes with scalar automorphisms. -/
+@[simp]
+theorem baseChange_smul_smul (B : LinearMap.BilinForm R M) (σ : A ≃ₐ[R] A) (x y : A ⊗[R] M) :
+    B.baseChange A (σ • x) (σ • y) = σ (B.baseChange A x y) := by
+  rw [← TauCeti.ScalarAut.tensorProductMap_eq_smul σ x,
+    ← TauCeti.ScalarAut.tensorProductMap_eq_smul σ y]
+  exact B.baseChange_rTensor_rTensor (σ : A →ₐ[R] A) x y
+
 /-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
 change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
 theorem baseChange_baseChange_apply {A' : Type*} [CommSemiring A'] [Algebra R A'] [Algebra A A']
@@ -161,6 +172,38 @@ theorem baseChange_baseChange_apply {A' : Type*} [CommSemiring A'] [Algebra R A'
     simp
   exact LinearMap.congr_fun₂ h x y
 
+/-- Pairing a tensor coordinate with `y` gives the corresponding scalar coordinate of
+the extended pairing against `1 ⊗ₜ y`. -/
+theorem apply_equivFinsuppOfBasisLeft (B : LinearMap.BilinForm R M) {ι : Type*} [DecidableEq ι]
+    (b : Module.Basis ι R A) (x : A ⊗[R] M) (j : ι) (y : M) :
+    B (equivFinsuppOfBasisLeft b x j) y = b.repr (B.baseChange A x (1 ⊗ₜ[R] y)) j := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a m => simp [mul_comm]
+  | add z w hz hw => simp [hz, hw]
+
+/-- Pairing into an extended principal ideal against an extended submodule can be tested
+coordinate by coordinate in a basis of the coefficient algebra. -/
+theorem forall_dvd_baseChange_iff (B : LinearMap.BilinForm R M) {ι : Type*} [DecidableEq ι]
+    (b : Module.Basis ι R A)
+    (P : Submodule R M) (r : R) (x : A ⊗[R] M) :
+    (∀ y ∈ P.baseChange A, algebraMap R A r ∣ B.baseChange A x y) ↔
+      ∀ j, ∀ y ∈ P, r ∣ B (equivFinsuppOfBasisLeft b x j) y := by
+  constructor
+  · intro H j y hy
+    rw [B.apply_equivFinsuppOfBasisLeft b x]
+    exact b.mem_span_algebraMap_iff.mp
+      (Ideal.mem_span_singleton.mpr (H _ (Submodule.tmul_mem_baseChange_of_mem 1 hy))) j
+  · intro H
+    have hle : P.baseChange A ≤
+        Submodule.comap (B.baseChange A x) (Ideal.span {algebraMap R A r}) := by
+      refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy ↦ ?_
+      rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.mem_comap,
+        TensorProduct.mk_apply, b.mem_span_algebraMap_iff]
+      intro j
+      rw [← B.apply_equivFinsuppOfBasisLeft b x]
+      exact H j y hy
+    exact fun y hy ↦ Ideal.mem_span_singleton.mp (hle hy)
+
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the
 base change of `B` to a free `R`-algebra `A` is the base change of the left kernel of `B`, with no
@@ -172,15 +215,9 @@ theorem ker_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M) :
   refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
   · let b := Module.Free.chooseBasis R A
     let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
-    -- Evaluating the extended form and then taking a scalar coordinate is the same as evaluating
-    -- the original form on the corresponding tensor coordinate.
-    have hcoord (z : A ⊗[R] M) (i) (w : M) :
-        B (e z i) w = b.repr (B.baseChange A z (1 ⊗ₜ[R] w)) i := by
-      induction z with
-      | tmul a m => simp [e, mul_comm]
-      | add z z' hz hz' => simp [hz, hz']
     have hmem (i) : e x i ∈ LinearMap.ker B :=
-      LinearMap.ext fun w => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i w
+      LinearMap.ext fun w => by
+        simpa [LinearMap.mem_ker.1 hx] using B.apply_equivFinsuppOfBasisLeft b x i w
     rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
     exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
       Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
@@ -265,6 +302,12 @@ theorem baseChange_smul (r : R) (B : LinearMap.BilinForm R M) :
     (r • B).baseChange A = algebraMap R A r • B.baseChange A := by
   ext a x
   simp [Algebra.smul_def, mul_comm]
+
+/-- Scalar extension commutes with natural multiples of bilinear forms. -/
+@[simp]
+theorem baseChange_nsmul (n : ℕ) (B : LinearMap.BilinForm R M) :
+    (n • B).baseChange A = n • B.baseChange A := by
+  rw [← Nat.cast_smul_eq_nsmul R, baseChange_smul, map_natCast, Nat.cast_smul_eq_nsmul]
 
 /-- Scalar extension commutes with addition of bilinear forms. -/
 @[simp]

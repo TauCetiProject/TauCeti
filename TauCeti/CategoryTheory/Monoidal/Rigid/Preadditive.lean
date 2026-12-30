@@ -14,8 +14,8 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 /-!
 # Duals in a monoidal preadditive category
 
-In a monoidal preadditive category the right adjoint mate `f ↦ fᘁ` is additive, because it is
-built from whiskering and composition. It also sends powers of an endomorphism to powers of its
+In a monoidal preadditive category both adjoint mates are additive because they are built from
+whiskering and composition. The right mate also sends powers of an endomorphism to powers of its
 mate, so the mate of a nilpotent endomorphism is nilpotent.
 
 In a monoidal `k`-linear category the Frobenius reciprocity bijections `tensorLeftHomEquiv` and
@@ -24,6 +24,8 @@ of the multiplicity spaces of a fusion category.
 
 ## Main declarations
 
+* `TauCeti.leftAdjointMate_add` and `TauCeti.leftAdjointMate_smul` give additivity and scalar
+  linearity of the left adjoint mate.
 * `TauCeti.rightAdjointMate_add`, `TauCeti.rightAdjointMate_sum`, and
   `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
   additive, and `R`-linear in an `R`-linear monoidal category;
@@ -71,6 +73,23 @@ theorem _root_.IsNilpotent.rightAdjointMate {f : X ⟶ X} (hf : IsNilpotent (End
 end Endomorphism
 
 variable [Preadditive C] [MonoidalPreadditive C]
+
+section LeftAdjointMate
+
+variable {X Y : C} [HasLeftDual X] [HasLeftDual Y]
+
+/-- The left adjoint mate is additive. -/
+@[simp]
+theorem leftAdjointMate_add (f g : X ⟶ Y) : (ᘁ(f + g)) = (ᘁf) + (ᘁg) := by
+  simp [leftAdjointMate]
+
+/-- The left adjoint mate commutes with scalar multiplication. -/
+@[simp]
+theorem leftAdjointMate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C] (r : R)
+    (f : X ⟶ Y) : (ᘁ(r • f)) = r • (ᘁf) := by
+  simp [leftAdjointMate]
+
+end LeftAdjointMate
 
 section Mate
 

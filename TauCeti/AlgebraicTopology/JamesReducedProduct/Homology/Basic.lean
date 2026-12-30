@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicTopology.Singular.Graded
 public import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
 public import TauCeti.CategoryTheory.GradedObject.Module
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
-import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # The relative homology of the word-length filtration of the James reduced product
@@ -24,9 +23,8 @@ the James reduced product `J X`. The condition holds when `x₀` is closed and h
 extension property (`TauCeti.HasHomotopyExtensionProperty.nonempty_neighborhoodDeformation`), for
 instance for a vertex of a CW complex. This file computes the relative homology of consecutive
 stages: `H_*(J_(r+1) X, J_r X; k)` is the `(r + 1)`-fold tensor power of the reduced homology
-`H_*(X, x₀; k)` when the latter is projective over the commutative ring `k`
-(`TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso`). Over a field every module is
-projective.
+`H_*(X, x₀; k)` when the latter is flat over the commutative ring `k`
+(`TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso`). Over a field every module is flat.
 
 The induction on `r` multiplies words by letters. The map `(w, x) ↦ w * x` sends the pair
 `(J_(r+1) X, J_r X) × (X, x₀)`, that is `J_(r+1) X × X` with the subspace
@@ -77,14 +75,14 @@ compatible with the isomorphisms above
   map, injective off the previous stage.
 * `TauCeti.JamesReducedProduct.singularHomologyMap_comp_filtrationProdPairHomologyIso_hom`: the
   isomorphism is given by multiplication on every map from a compactly generated space.
-* `TauCeti.JamesReducedProduct.isIso_filtrationHomologyMul_of_projective`,
-  `TauCeti.JamesReducedProduct.isIso_filtrationHomologyMul_of_isSemisimpleRing`: the product is an
-  isomorphism.
+* `TauCeti.JamesReducedProduct.isIso_filtrationHomologyMul_of_flat`: the product is an isomorphism
+  when the relative homology of consecutive stages is flat.
 * `TauCeti.JamesReducedProduct.filtrationHomologyMul_naturality`,
   `TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso_hom_naturality`: the product and the
   isomorphism of the tensor powers are natural in pointed maps.
-* `TauCeti.JamesReducedProduct.projective_singularHomology_filtrationPair`: the relative homology of
-  consecutive stages is projective when the reduced homology of `X` is.
+* `TauCeti.JamesReducedProduct.flat_singularHomology_filtrationPair`,
+  `TauCeti.JamesReducedProduct.projective_singularHomology_filtrationPair`: the relative homology of
+  consecutive stages is flat, respectively projective, when the reduced homology of `X` is.
 
 ## References
 
@@ -871,31 +869,23 @@ theorem filtrationHomologyMul_def (r n : ℕ) : filtrationHomologyMul h hx₀ k 
   (rfl)
 
 /-- **The product on the relative homology of the word-length filtration is an isomorphism** when
-the modules `Hₚ(J_(r+1) X, J_r X; k)` are projective. They are as soon as the reduced homology of
-`X` is projective (`TauCeti.JamesReducedProduct.projective_singularHomology_filtrationPair`). -/
-theorem isIso_filtrationHomologyMul_of_projective (r : ℕ)
-    [∀ p, Projective ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) p)] (n : ℕ) :
+the modules `Hₚ(J_(r+1) X, J_r X; k)` are flat. They are as soon as the reduced homology of `X` is
+flat (`TauCeti.JamesReducedProduct.flat_singularHomology_filtrationPair`), for instance over a
+field. -/
+theorem isIso_filtrationHomologyMul_of_flat (r : ℕ)
+    [∀ p, Module.Flat k ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) p :
+      ModuleCat.{u} k)] (n : ℕ) :
     IsIso (filtrationHomologyMul h hx₀ k r n) := by
   obtain ⟨N⟩ := hx₀
   have hr : range (TopPair.ofSubset (X := TopCat.of X) {x₀}).map = {x₀} :=
     TopPair.range_ofSubset_map
-  have := isIso_singularHomologyKunnethPair_of_projective k
+  have := isIso_singularHomologyKunnethPair_of_flat k
     (X := TopCat.of (filtration X x₀ (r + 1))) (Y := TopCat.of X)
     (A := {w | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r}) (B := {x₀})
     (TopPair.isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation _ _ _
       (hr.symm ▸ h) (hr.symm ▸ N)) n
   rw [filtrationHomologyMul_def]
   infer_instance
-
-/-- **The product on the relative homology of the word-length filtration is an isomorphism over a
-field**, and over any commutative semisimple ring. -/
-theorem isIso_filtrationHomologyMul_of_isSemisimpleRing [IsSemisimpleRing k] (r n : ℕ) :
-    IsIso (filtrationHomologyMul h hx₀ k r n) :=
-  have (p : ℕ) : Projective ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) p) :=
-    have := Module.projective_of_isSemisimpleRing k
-      ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) p : ModuleCat.{u} k)
-    ModuleCat.projective_of_categoryTheory_projective _
-  isIso_filtrationHomologyMul_of_projective h hx₀ k r n
 
 /-- **Naturality** of the product on the relative homology of the word-length filtration, in pointed
 maps. -/
@@ -944,40 +934,56 @@ abbrev gradedFiltrationHomology (r : ℕ) : GradedObject ℕ (ModuleCat.{u} k) :
 
 section Projective
 
-variable [hX : ∀ q, Projective
-  ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology (ModuleCat.of k k) q)]
+variable [∀ q, Module.Projective k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
+  (ModuleCat.of k k) q : ModuleCat.{u} k)]
 
-include h hx₀ hX in
+include h hx₀ in
 /-- If the reduced homology of `X` is projective, so is the relative homology of consecutive stages
 of the word-length filtration. -/
 theorem projective_singularHomology_filtrationPair (r n : ℕ) :
-    Projective ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) n) := by
+    Module.Projective k
+      ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) n : ModuleCat.{u} k) := by
   induction r generalizing n with
-  | zero => exact Projective.of_iso (letterHomologyIso (ModuleCat.of k k) h n) (hX n)
+  | zero => exact .of_equiv (letterHomologyIso (ModuleCat.of k k) h n).toLinearEquiv
   | succ r ih =>
-    have := isIso_filtrationHomologyMul_of_projective h hx₀ k r n
-    have (p : ℕ) := ModuleCat.projective_of_module_projective
-      ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) p)
-    have (q : ℕ) := ModuleCat.projective_of_module_projective
-      ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology (ModuleCat.of k k) q)
-    have := GradedObject.projective_tensorObj
-      (fun p ↦ (filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) p)
+    have := isIso_filtrationHomologyMul_of_flat h hx₀ k r n
+    have := GradedObject.projective_tensorObj (gradedFiltrationHomology X x₀ k r)
       (fun q ↦ (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology (ModuleCat.of k k) q) n
-    exact Projective.of_iso (asIso (filtrationHomologyMul h hx₀ k r n))
-      (ModuleCat.projective_of_categoryTheory_projective _)
+    exact .of_equiv (asIso (filtrationHomologyMul h hx₀ k r n)).toLinearEquiv
+
+end Projective
+
+section Flat
+
+variable [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
+  (ModuleCat.of k k) q : ModuleCat.{u} k)]
+
+include h hx₀ in
+/-- If the reduced homology of `X` is flat, so is the relative homology of consecutive stages of the
+word-length filtration. -/
+theorem flat_singularHomology_filtrationPair (r n : ℕ) :
+    Module.Flat k
+      ((filtrationPair X x₀ r).singularHomology (ModuleCat.of k k) n : ModuleCat.{u} k) := by
+  induction r generalizing n with
+  | zero => exact .of_linearEquiv (letterHomologyIso (ModuleCat.of k k) h n).symm.toLinearEquiv
+  | succ r ih =>
+    have := isIso_filtrationHomologyMul_of_flat h hx₀ k r n
+    have := GradedObject.flat_tensorObj (gradedFiltrationHomology X x₀ k r)
+      (fun q ↦ (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology (ModuleCat.of k k) q) n
+    exact .of_linearEquiv (asIso (filtrationHomologyMul h hx₀ k r n)).symm.toLinearEquiv
 
 /-- **The relative homology of the word-length filtration is the tensor powers of the reduced
 homology**: `H_*(X, x₀; k)^{⊗(r + 1)} ≅ H_*(J_(r+1) X, J_r X; k)` as graded modules, for a space `X`
 whose basepoint is closed and has a neighbourhood that deforms into it, and whose reduced homology
-is projective over `k`. The isomorphism multiplies letters. -/
+is flat over `k`. The isomorphism multiplies letters. -/
 def reducedHomologyTensorPowIso : ∀ r : ℕ,
     tensorPow (gradedReducedSingularHomology (ModuleCat.of k k) X x₀) (r + 1) ≅
       gradedFiltrationHomology X x₀ k r
   | 0 => ρ_ (gradedReducedSingularHomology (ModuleCat.of k k) X x₀) ≪≫
       GradedObject.isoMk _ _ fun n ↦ letterHomologyIso (ModuleCat.of k k) h n
   | r + 1 =>
-    have := projective_singularHomology_filtrationPair h hx₀ k r
-    have := isIso_filtrationHomologyMul_of_projective h hx₀ k r
+    have := flat_singularHomology_filtrationPair h hx₀ k r
+    have := isIso_filtrationHomologyMul_of_flat h hx₀ k r
     (tensorPowSuccIso (gradedReducedSingularHomology (ModuleCat.of k k) X x₀) (r + 1)).symm ≪≫
       whiskerRightIso (reducedHomologyTensorPowIso r)
         (gradedReducedSingularHomology (ModuleCat.of k k) X x₀) ≪≫
@@ -1003,8 +1009,8 @@ theorem reducedHomologyTensorPowIso_hom_succ (r : ℕ) :
 homology of the word-length filtration, in pointed maps. -/
 @[reassoc]
 theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
-    [∀ q, Projective
-      ((TopPair.ofSubset (X := TopCat.of Y) {y₀}).singularHomology (ModuleCat.of k k) q)]
+    [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of Y) {y₀}).singularHomology
+      (ModuleCat.of k k) q : ModuleCat.{u} k)]
     (f : C(X, Y)) (hf : f x₀ = y₀) (hy : IsClosed ({y₀} : Set Y))
     (hy₀ : Nonempty (NeighborhoodDeformation ({y₀} : Set Y))) (r : ℕ) :
     tensorPowMap (gradedReducedSingularHomologyMap (ModuleCat.of k k) f hf) (r + 1) ≫
@@ -1029,7 +1035,7 @@ theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpac
     rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp]
     exact filtrationHomologyMul_naturality h hx₀ k f hf hy hy₀ r n
 
-end Projective
+end Flat
 
 end Kunneth
 

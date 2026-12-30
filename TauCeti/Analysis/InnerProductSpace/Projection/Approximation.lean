@@ -47,6 +47,8 @@ to the Wiener chaoses.
   any vector onto an orthogonal family of subspaces.
 * `Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure`: every vector in the closed span of an
   orthonormal family `v` is the sum of `⟪v i, x⟫ • v i`.
+* `Orthonormal.hasSum_norm_sq_inner_starProjection`: the squares `‖⟪v i, x⟫‖ ^ 2` sum to the squared
+  norm of the projection of `x` onto the closed span of `v`.
 * `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
   sets of vectors, directed by inclusion, converge strongly to the identity.
 
@@ -194,6 +196,23 @@ theorem _root_.Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure {v : ι �
   have hV := TauCeti.orthogonalFamily_span_singleton_iff.2 hv.2
   rw [span_range_eq_iSup] at hx
   simpa only [starProjection_unit_singleton 𝕜 (hv.1 _)] using hV.hasSum_starProjection hx
+
+/-- **Parseval's identity for the projection onto the closed span.** For an orthonormal family `v`
+and every vector `x`, the squares `‖⟪v i, x⟫‖ ^ 2` sum to the squared norm of the orthogonal
+projection of `x` onto the closed span of `v`. -/
+theorem _root_.Orthonormal.hasSum_norm_sq_inner_starProjection {v : ι → E}
+    [(span 𝕜 (Set.range v)).topologicalClosure.HasOrthogonalProjection]
+    (hv : Orthonormal 𝕜 v) (x : E) :
+    HasSum (fun i ↦ ‖⟪v i, x⟫_𝕜‖ ^ 2)
+      (‖(span 𝕜 (Set.range v)).topologicalClosure.starProjection x‖ ^ 2) := by
+  set U := (span 𝕜 (Set.range v)).topologicalClosure
+  have hvU (i : ι) : v i ∈ U := le_topologicalClosure _ (subset_span ⟨i, rfl⟩)
+  have hcoeff (i : ι) : ⟪v i, U.starProjection x⟫_𝕜 = ⟪v i, x⟫_𝕜 := by
+    rw [← inner_starProjection_left_eq_right, starProjection_eq_self_iff.2 (hvU i)]
+  have h := TauCeti.hasSum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
+    (fun i j hij ↦ by simp [inner_smul_left, inner_smul_right, hv.2 hij])
+    (hv.hasSum_inner_smul_of_mem_topologicalClosure (U.starProjection_apply_mem x))
+  simpa only [norm_smul, hv.1, mul_one, hcoeff] using h
 
 end Submodule
 

@@ -33,6 +33,8 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
   `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub`: `L²(P)` time continuity of the integral
   process.
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
+  `TauCeti.Probability.IsItoIntegral.integral_eq_zero_of_lintegral_ne_top` gives it at a single
+  time `t` when only the energy of the integrand on `(0, t]` is finite.
 * `TauCeti.Probability.IsItoIntegral.covariance_eq`: the covariance of two Itô integrals at two
   times.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt`:
@@ -126,6 +128,16 @@ theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, I T ω ∂P = 0 :=
   (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
 
+/-- Let `W` be a pre-Brownian motion relative to the filtration. An Itô integral against `W` of an
+integrand whose energy on `(0, t]` is finite has expectation zero at time `t`. The energy may be
+infinite on longer horizons. -/
+theorem integral_eq_zero_of_lintegral_ne_top (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
+    (h : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≠ ∞) : ∫ ω, I t ω ∂P = 0 := by
+  obtain ⟨K, J, hK, hJ, hJI, -⟩ := hI.exists_brownianIntegrable_cutoff hW h
+  rw [← hJI t le_rfl]
+  exact hJ.integral_eq_zero hW hK t
+
 /-- **Covariance of Itô integrals.** For `BrownianIntegrable` integrands `H` and `K` with Itô
 integrals `I` and `J`, the covariance of `I s` and `J t` is `E[∫_{(0, s ∧ t]} H K]`, without
 assuming path continuity of `W`. -/
@@ -182,7 +194,7 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
     Tendsto (fun k ↦ P {ω | ∃ t ≤ T, (ε : ℝ) <
       |Finance.simpleGains (τ k) (n k) (a k) W t ω - I t ω|}) atTop (𝓝 0) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨J, hJI, -, hJmart⟩ := hH.exists_isItoIntegral hW hWc
+  obtain ⟨J, hJI, -, hJmart⟩ := hH.exists_isItoIntegral hW
   have hIJ : I ≡ᵐ[P] J := isItoIntegral_unique hW hI hJI
   have hset_congr (k : ℕ) :
       P {ω | ∃ t ≤ T, (ε : ℝ) < |Finance.simpleGains (τ k) (n k) (a k) W t ω - I t ω|} =

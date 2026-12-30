@@ -31,8 +31,8 @@ bijective. This file defines the map on the canonical carrier and proves three t
 
 * in degrees `0`, `1` and `2` it is carried by the comparison isomorphisms of the explicit
   low-degree model to the explicit Shapiro maps `TauCeti.ContCohomology.explicitShapiro0`,
-  `explicitShapiroMap1` and `explicitShapiroMap2`, so it is bijective there for a closed subgroup
-  of a profinite group;
+  `explicitShapiroMap1` and `explicitShapiroMap2`; bijectivity is deduced here in degrees `0` and
+  `1`, for a closed subgroup of a profinite group;
 * it is natural in the coefficient module: for a `U`-equivariant homomorphism `A → B` of discrete
   `U`-modules, the coefficient maps of the homomorphism and of its coinduction to `G` commute with
   the Shapiro maps of `A` and `B`;
@@ -70,9 +70,10 @@ carried out in `TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.
   `TauCeti.ContinuousCohomology.explicitH2AddEquivContinuousCohomology_shapiroMap`: agreement with
   the explicit Shapiro maps in degrees `0`, `1` and `2` under the comparison isomorphisms.
 * `TauCeti.ContinuousCohomology.bijective_shapiroMap_zero`,
-  `TauCeti.ContinuousCohomology.bijective_shapiroMap_one`,
-  `TauCeti.ContinuousCohomology.bijective_shapiroMap_two`: Shapiro's lemma on the canonical carrier
-  in degrees `0`, `1` and `2`, for a closed subgroup of a profinite group.
+  `TauCeti.ContinuousCohomology.bijective_shapiroMap_one`: Shapiro's lemma on the canonical carrier
+  in degrees `0` and `1`, for a closed subgroup of a profinite group. Every degree is
+  `TauCeti.ContinuousCohomology.bijective_shapiroMap`, in
+  `TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees`.
 * `TauCeti.ContCohomology.DiscreteShortExact.delta_shapiroMap`: the Shapiro maps commute with
   the connecting maps.
 
@@ -129,8 +130,9 @@ continuous cohomology induced by the compatible pair of the inclusion `U ↪ G` 
 `Coind_U^G A → A`, evaluation at `1`, that is, the map `shapiroCochainMap` induces on homology.
 It is defined for any topological group `G` and any subgroup `U`; Shapiro's lemma is the
 statement that it is bijective, proved here in degree `0` in this generality
-(`bijective_shapiroMap_zero`) and in degrees at most `2` for a closed subgroup of a profinite
-group (`bijective_shapiroMap_of_le_two`). -/
+(`bijective_shapiroMap_zero`) and in degree `1` for a closed subgroup of a profinite group
+(`bijective_shapiroMap_one`). For such a subgroup it is bijective in every degree
+(`TauCeti.ContinuousCohomology.bijective_shapiroMap`). -/
 noncomputable def shapiroMap (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ G (DiscreteCoind G U A)) ⟶
       continuousCohomology n (ofDiscreteModule ℤ U A) :=
@@ -275,27 +277,6 @@ theorem bijective_shapiroMap_one (hU : IsClosed (U : Set G)) :
     funext (explicitH1AddEquivContinuousCohomology_shapiroMap U A)]
   exact (explicitH1AddEquivContinuousCohomology U A).bijective.comp
     (bijective_explicitShapiroMap1 G U A hU)
-
-/-- **Shapiro's lemma in degree two on the canonical carrier**: for a closed subgroup `U` of a
-profinite group `G`, the canonical Shapiro map `H²(G, Coind_U^G A) ⟶ H²(U, A)` is bijective. -/
-theorem bijective_shapiroMap_two (hU : IsClosed (U : Set G)) :
-    Function.Bijective (shapiroMap U A 2) := by
-  have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isCompact
-  rw [← Function.Bijective.of_comp_iff _
-    (explicitH2AddEquivContinuousCohomology G (DiscreteCoind G U A)).bijective, Function.comp_def,
-    funext (explicitH2AddEquivContinuousCohomology_shapiroMap U A)]
-  exact (explicitH2AddEquivContinuousCohomology U A).bijective.comp
-    (bijective_explicitShapiroMap2 G U A hU)
-
-/-- **Shapiro's lemma in degrees at most two on the canonical carrier**, in one statement: for a
-closed subgroup `U` of a profinite group `G` and `n ≤ 2`, the canonical Shapiro map
-`Hⁿ(G, Coind_U^G A) ⟶ Hⁿ(U, A)` is bijective. -/
-theorem bijective_shapiroMap_of_le_two (hU : IsClosed (U : Set G)) {n : ℕ} (hn : n ≤ 2) :
-    Function.Bijective (shapiroMap U A n) := by
-  match n, hn with
-  | 0, _ => exact bijective_shapiroMap_zero U A
-  | 1, _ => exact bijective_shapiroMap_one U A hU
-  | 2, _ => exact bijective_shapiroMap_two U A hU
 
 end CanonicalMap
 
