@@ -14,8 +14,10 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 A homomorphism `ψ : G →* H` and a subgroup `B` of `H` induce the injective map of coset spaces
 `TauCeti.QuotientGroup.mapComap ψ B : G ⧸ ψ⁻¹(B) → H ⧸ B`. This file shows that it is continuous if
 `ψ` is. If moreover `G ⧸ ψ⁻¹(B)` is compact, `H ⧸ B` is Hausdorff and `ψ` meets every coset of `B`,
-it is a homeomorphism. For compact `G` this describes a homogeneous space of `H` as a homogeneous
-space of a compact group which acts transitively on it. Examples are the flag manifold `GL n 𝕜 ⧸ B ≃ₜ U(n) ⧸ T`
+it is a homeomorphism.
+
+For compact `G` this describes a homogeneous space of `H` as a homogeneous space of a compact group
+which acts transitively on it. Examples are the flag manifold `GL n 𝕜 ⧸ B ≃ₜ U(n) ⧸ T`
 (`TauCeti.unitaryQuotientHomeomorph`) and the quotient `G ⧸ P ≃ₜ K ⧸ M` of a real reductive group by
 its minimal parabolic subgroup (`TauCeti.Lie.IwasawaData.quotientMHomeomorph`).
 
