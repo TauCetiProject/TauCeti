@@ -185,7 +185,7 @@ sufficiently large `N`. -/
 theorem eventually_isPoleBounded [CompactSpace ↥(Limits.pullback S.hom f)]
     (E : GlobalShtuka ha c n x) :
     ∀ᶠ N : ℕ in Filter.atTop, isPoleBounded (fun _ ↦ N) (fun _ ↦ N) E :=
-  E.chain.eventually_isPoleBounded_legsIdeal
+  E.chain.eventually_isPoleBounded_legsIdeal.mono fun _ ↦ isPoleBounded_iff.mpr
 
 /-- **Shtukas without poles.** All multiplicities of the bounds may be taken to be zero if and only
 if the chain of the shtuka is isomorphic to a constant chain `V ⤳ ⋯ ⤳ V`. The shtuka then amounts to

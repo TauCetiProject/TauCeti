@@ -88,6 +88,8 @@ theorem isPoleBounded.partialFrobenius [IsSeparated f] [SmoothOfRelativeDimensio
   have h : IsPartialFrobeniusAdmissible ha l.1 l.2 _ _ := isPartialFrobeniusAdmissible_rotateLegs l
   have hE' := ModificationChain.isPoleBounded_iff.mp (isPoleBounded_iff.mp hE)
   refine isPoleBounded_iff.mpr (ModificationChain.isPoleBounded_iff.mpr fun j ↦ ?_)
+  -- In both cases the bundles match by unfolding the indices: `j.succ.castSucc` is
+  -- `j.castSucc.succ`, and `Fin.castSucc 0` and `Fin.succ 0` are `0` and `1`.
   induction j using Fin.lastCases with
   | cast j =>
     rw [legsIdeal_rotateLegs_castSucc, legsIdeal_rotateLegs_castSucc]

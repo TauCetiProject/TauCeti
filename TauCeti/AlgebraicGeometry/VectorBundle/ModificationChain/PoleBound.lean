@@ -79,7 +79,8 @@ theorem isPoleBounded_iff {C : ModificationChain n U} : isPoleBounded I J C ↔
 /-- Bounds on the poles of a chain only depend on its isomorphism class. -/
 instance : (isPoleBounded (n := n) (U := U) I J).IsClosedUnderIsomorphisms where
   of_iso {C D} e hC j := by
-    let i (j : Fin (k + 1)) := (bundleFunctor n U j ⋙ FixedRank.toFiniteLocallyFree X n).mapIso e
+    let i (j : Fin (k + 1)) : (C.bundle j).obj ≅ (D.bundle j).obj :=
+      ⟨e.hom.app j, e.inv.app j, by simp [← comp_app], by simp [← comp_app]⟩
     exact (hasPolesBoundedBy_hom_inv_iff_of_iso (i j.castSucc) (i j.succ) (e.hom.comm j)).mp (hC j)
 
 /-- Bounds on the poles of a chain are weaker for smaller ideals. -/
@@ -204,7 +205,8 @@ theorem isPoleBounded_actionObj_iff (L : InvertibleSheaf X) {C : ModificationCha
       isPoleBounded I J (L ⊙ₗ C) := fun j ↦ by
     rw [actionObj_modification, tensorOpenIso_hom, tensorOpenIso_inv]
     exact ⟨(hC j).1.tensorOpenHom _, (hC j).2.tensorOpenHom _⟩
-  -- The converse is the same statement for the dual line bundle.
+  -- The converse is the same statement for the dual line bundle. By definition, the functor
+  -- `(curriedAction _ _).obj K` sends `C` to `K ⊙ₗ C`.
   refine ⟨fun h ↦ ?_, key L⟩
   exact (isPoleBounded I J).prop_of_iso ((αₗ L.dual L C).symm ≪≫
     ((curriedAction _ _).mapIso (InvertibleSheaf.dualTensorUnitIso L)).app C ≪≫ λₗ C) (key L.dual h)
