@@ -49,9 +49,8 @@ theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : 
       have havg (w : ℕ → α) (n : ℕ) :
           birkhoffAverage ℝ (shift α) (fun v => if v 0 = y then (1 : ℝ) else 0) n w =
             (visitCount w y n : ℝ) / n := by
-        rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
-        simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add,
-          Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, smul_eq_mul,
+        simp only [cast_visitCount_eq_sum_indicator, Set.indicator_apply, Set.mem_singleton_iff,
+          Pi.one_apply, birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add, smul_eq_mul,
           div_eq_inv_mul]
       simpa only [havg] using
         tendsto_birkhoffAverage_apply_sub_birkhoffAverage' ℝ hb (shift α) z
@@ -72,12 +71,11 @@ theorem integral_visitCount {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace �
     (X : ℕ → Ω → α) (hX : ∀ i, Measurable (X i)) (y : α) (n : ℕ) :
     ∫ ω, (visitCount (fun k => X k ω) y n : ℝ) ∂μ =
       ∑ i ∈ Finset.range n, μ.real {ω | X i ω = y} := by
-  classical
   have heq (ω : Ω) : (visitCount (fun k => X k ω) y n : ℝ) =
       ∑ i ∈ Finset.range n, {ω | X i ω = y}.indicator (fun _ => (1 : ℝ)) ω := by
-    rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
-    simp only [Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-      Set.indicator_apply, Set.mem_ofPred_eq]
+    classical
+    simp only [cast_visitCount_eq_sum_indicator, Set.indicator_apply, Set.mem_singleton_iff,
+      Set.mem_ofPred_eq, Pi.one_apply]
   simp_rw [heq]
   have hs (i : ℕ) : MeasurableSet {ω | X i ω = y} :=
     (measurableSet_singleton y).preimage (hX i)
