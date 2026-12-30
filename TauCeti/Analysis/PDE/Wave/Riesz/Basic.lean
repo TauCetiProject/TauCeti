@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -55,6 +56,11 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   `α ∈ {n - 1, n - 3, …}`.
 * `rieszConst_ofReal`, `rieszConst_pos`, `rieszConst_nonneg`: for real `α` the constant is real,
   and positive for `α > max 0 (n - 1)`.
+* `rieszConst_add_two_mul`:
+  `C(α + 2k, n) = 2^{1-α} π^{(1-n)/2} 4⁻ᵏ / (Γ(α/2 + k) Γ((α - n + 1)/2 + k))`.
+* `summable_pow_mul_norm_rieszConst_add_two_mul`: `∑ₖ cᵏ ‖C(α + 2k, n)‖` converges for every `c`.
+* `norm_rieszFunction_le_of_fst_le`: for `Re α ≥ n + 1` and `T ≥ 0`, `R(α)` is bounded on
+  `{t ≤ T}` by `‖C(α, n)‖ T^{Re α - n - 1}`.
 * `support_rieszFunction_subset`: `R(α)` is supported in the interior of the future cone.
 * `mul_rieszFunction`: `γ R(α) = α (α - n + 1) R(α + 2)` pointwise, for every `α`.
 * `rieszFunction_nonneg`: `R(α) ≥ 0` for real `α ≥ max 0 (n - 1)`.
@@ -172,6 +178,31 @@ theorem rieszConst_nonneg {n : ℕ} {x : ℝ} (hx : 0 ≤ x) (hxn : (n : ℝ) - 
   have h2 := Real.Gamma_nonneg_of_nonneg (show 0 ≤ (x - n + 1) / 2 by linarith)
   positivity
 
+/-- The Riesz constant along `α + 2ℕ`:
+`C(α + 2k, n) = 2^{1-α} π^{(1-n)/2} 4⁻ᵏ / (Γ(α/2 + k) Γ((α - n + 1)/2 + k))`. -/
+theorem rieszConst_add_two_mul (n : ℕ) (α : ℂ) (k : ℕ) :
+    rieszConst n (α + 2 * k) = (2 : ℂ) ^ (1 - α) * (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2) *
+      (1 / 4) ^ k * (Gamma (α / 2 + k))⁻¹ * (Gamma ((α - n + 1) / 2 + k))⁻¹ := by
+  have h2 : (2 : ℂ) ^ (1 - (α + 2 * k)) = 2 ^ (1 - α) * (1 / 4) ^ k := by
+    rw [show 1 - (α + 2 * k) = 1 - α - (2 * k : ℕ) by push_cast; ring, cpow_sub _ _ two_ne_zero,
+      cpow_natCast, pow_mul, one_div_pow, div_eq_mul_one_div]
+    norm_num
+  rw [rieszConst_def, h2, show (α + 2 * k) / 2 = α / 2 + k by ring,
+    show (α + 2 * k - n + 1) / 2 = (α - n + 1) / 2 + k by ring]
+  ring
+
+/-- **Superexponential decay of the Riesz constant** along `α + 2ℕ`: `∑ₖ cᵏ ‖C(α + 2k, n)‖`
+converges for every `c`, since `C(β, n) = β (β - n + 1) C(β + 2, n)`. -/
+theorem summable_pow_mul_norm_rieszConst_add_two_mul (n : ℕ) (α : ℂ) (c : ℝ) :
+    Summable fun k : ℕ ↦ c ^ k * ‖rieszConst n (α + 2 * k)‖ := by
+  have h := (summable_norm_regularizedHGFun (a := {1}) (b := (α / 2) ::ₘ {(α - n + 1) / 2})
+    (by simp) ((c : ℂ) / 4)).mul_left ‖(2 : ℂ) ^ (1 - α) * (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2)‖
+  refine .of_norm (h.congr fun k ↦ ?_)
+  rw [regularizedHGFunCoeff_one_pair, rieszConst_add_two_mul]
+  simp only [norm_mul, norm_div, norm_inv, norm_pow, norm_norm, norm_real, norm_one, div_pow,
+    one_pow]
+  ring
+
 /-! ### The Riesz function -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -285,6 +316,22 @@ theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ 
   rw [rieszFunction_of_norm_lt hp, norm_mul, norm_cpow_eq_rpow_re_of_pos (sq_sub_sq_norm_pos hp)]
   congr 2
   simp
+
+/-- For `Re α ≥ n + 1` the Riesz function is bounded on every half-space `{t ≤ T}` of Minkowski
+space: `‖R(α)(t, x)‖ ≤ ‖C(α, n)‖ T^{Re α - n - 1}` for `t ≤ T`, when `T ≥ 0`. -/
+theorem norm_rieszFunction_le_of_fst_le {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 ≤ α.re) {T : ℝ}
+    (hT : 0 ≤ T) {p : ℝ × E} (hp : p.1 ≤ T) :
+    ‖rieszFunction α p‖ ≤ ‖rieszConst (finrank ℝ E) α‖ * T ^ (α.re - finrank ℝ E - 1) := by
+  rcases lt_or_ge ‖p.2‖ p.1 with h | h
+  · have h0 : 0 < p.1 := (norm_nonneg _).trans_lt h
+    have hsq : p.1 ^ 2 - ‖p.2‖ ^ 2 ≤ T ^ 2 := by nlinarith [sq_nonneg ‖p.2‖]
+    have hpow : T ^ (α.re - finrank ℝ E - 1) = (T ^ 2) ^ ((α.re - finrank ℝ E - 1) / 2) := by
+      rw [← Real.rpow_two, ← Real.rpow_mul hT, mul_div_cancel₀ _ two_ne_zero]
+    rw [norm_rieszFunction_of_norm_lt h, hpow]
+    exact mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (sq_sub_sq_norm_pos h).le hsq (by linarith)) (norm_nonneg _)
+  · rw [rieszFunction_of_le h, norm_zero]
+    positivity
 
 /-- For `Re α > n + 1` the Riesz function is continuous on all of Minkowski space: the exponent
 `(α - n - 1)/2` has positive real part, so `R(α)` vanishes on the light cone. -/

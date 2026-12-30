@@ -39,6 +39,7 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `rieszPairing_eq_integral_iterate`: `R(α)[φ] = ∫ R(α + 2k) □ᵏφ` for every `k` with
   `Re α + 2k > n - 1`; in particular `rieszPairing_eq_integral`: `R(α)[φ] = ∫ R(α) φ` for
   `Re α > n - 1`.
+* `rieszPairing_eq_integral_of_finrank_le_re`: for `Re α ≥ n`, `R(α)[φ] = ∫ R(α) φ` for every `φ`.
 * `differentiable_rieszPairing`: `α ↦ R(α)[φ]` is entire.
 * `existsUnique_entire_rieszPairing`, `eq_rieszPairing_of_differentiable`: it is the only entire
   extension of `α ↦ ∫ R(α) φ` from the half-plane `Re α > n - 1`, or from any right half-plane.
@@ -57,8 +58,9 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 
 ## Implementation notes
 
-The definition does not ask `φ` to be a test function: for other `φ` its value is meaningless,
-and the theorems about the continuation assume `φ` smooth with compact support. The choice
+The definition does not ask `φ` to be a test function: for other `φ` its value is meaningless
+unless `Re α ≥ n`, where it is `∫ R(α) φ`, and the theorems about the continuation assume `φ` smooth
+with compact support. The choice
 `k = ⌈n - Re α⌉₊` is immaterial: by the recursion, `∫ R(α + 2k) □ᵏφ` does not depend on `k` once
 `Re α + 2k > n - 1`. The identities for every `α` follow from the identity theorem, since both
 sides are entire in `α` and agree on a half-plane, where they are statements about locally
@@ -100,7 +102,8 @@ is against Lebesgue measure in time times `μ` in space.
 
 For smooth compactly supported `φ` this is the analytic continuation of `α ↦ ∫ R(α) φ` from the
 half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`,
-`TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless. -/
+`TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless in
+general. -/
 def rieszPairing (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) : ℂ :=
   ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
     dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ)
@@ -112,6 +115,14 @@ theorem rieszPairing_def (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) :
     rieszPairing μ α φ = ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
       dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ) :=
   (rfl)
+
+/-- For `Re α ≥ n`, `n = dim E`, the definition of the Riesz distribution involves no derivative:
+`R(α)[φ] = ∫ R(α) φ` for every function `φ`. For smooth compactly supported `φ` this holds on the
+half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`). -/
+theorem rieszPairing_eq_integral_of_finrank_le_re (μ : Measure E) {α : ℂ}
+    (hα : (finrank ℝ E : ℝ) ≤ α.re) (φ : ℝ × E → ℂ) :
+    rieszPairing μ α φ = ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
+  simp [rieszPairing_def, Nat.ceil_eq_zero.2 (sub_nonpos.2 hα)]
 
 /-- **`R(α)` is supported in the closed future cone** `J⁺(0) = {‖x‖ ≤ t}`, for every `α ∈ ℂ`: it
 annihilates every function whose support misses `J⁺(0)`. -/
