@@ -89,10 +89,12 @@ private theorem iSup_rpow_mul_lintegral_le (hf : LogConcave f) {t : ℝ} (ht : 1
       rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
       module
     rw [hx] at h
-    calc f x₁ ^ (t - 1) * f x = (f x ^ t⁻¹ * f x₁ ^ (1 - t⁻¹)) ^ t := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ ht0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-            inv_mul_cancel₀ ht0.ne', ENNReal.rpow_one, mul_comm, sub_mul, one_mul,
-            inv_mul_cancel₀ ht0.ne']
+    have hexp : t⁻¹ * t = 1 := inv_mul_cancel₀ ht0.ne'
+    have hexp₁ : (1 - t⁻¹) * t = t - 1 := by field_simp
+    calc f x₁ ^ (t - 1) * f x = f x * f x₁ ^ (t - 1) := mul_comm _ _
+      _ = (f x ^ t⁻¹ * f x₁ ^ (1 - t⁻¹)) ^ t := by
+          simp only [ENNReal.mul_rpow_of_nonneg _ _ ht0.le, ← ENNReal.rpow_mul, hexp, hexp₁,
+            ENNReal.rpow_one]
       _ ≤ _ := ENNReal.rpow_le_rpow h ht0.le
   calc f x₁ ^ (t - 1) * ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x₁ ^ (t - 1) * f x ∂μ :=
         lintegral_const_mul_le _ _
