@@ -19,21 +19,27 @@ subsets of `G` that is invariant under left translation, so the Haar measures ar
 invariant elements of the translation representation `TauCeti.compactOpensAddContentRep` of `G` on
 the finitely additive functions (`TauCeti.HaarMeasureWithValues.equivInvariants`).
 
-When `G` is Hausdorff and `A` is a commutative ring, finitely additive functions are the
+When `G` is Hausdorff and `A` is a commutative semiring, finitely additive functions are the
 `A`-valued distributions on `G`, the linear functionals on the locally constant functions
-`G → A` with compact support (`TauCeti.CompactOpensAddContent.equivDual`), and translation of
-finitely additive functions is the dual of translation of test functions. Hence integration
-`μ ↦ (f ↦ ∫ f dμ)` identifies `Haar(G, A)` with the module `Hom_G(C_c^∞(G, A), A)` of invariant
+`G → A` with compact support (`TauCeti.CompactOpensAddContent.equivDual`). If `A` is a commutative
+ring, translation of finitely additive functions is the dual of translation of test functions, a
+representation on the dual module. Hence integration `μ ↦ (f ↦ ∫ f dμ)` identifies `Haar(G, A)`
+with the module `Hom_G(C_c^∞(G, A), A)` of invariant
 distributions, the invariants of the dual of `TauCeti.compactlySupportedRep`
 (`TauCeti.HaarMeasureWithValues.equivDualInvariants`). Under this identification the right
 translation `(g • μ)(K) = μ(K g)` of Haar measures is precomposition with the right translation
 `f ↦ (x ↦ f(x g⁻¹))` of test functions
 (`TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`).
 
-As `Haar(G, A)` is free of rank one when `G` has a compact open subgroup `U₀` of pro-order
-invertible in `A` (`TauCeti.HaarMeasureWithValues.basisNormalized`), invariant distributions are
-then unique up to a scalar: every invariant distribution `L` is `L(1_{U₀})` times integration
-against the Haar measure normalised on `U₀`
+Uniqueness of invariant distributions needs neither subtraction in `A` nor a condition on
+pro-orders. Let `A` be a commutative semiring and `U₀` a compact open subgroup of `G`. The volumes
+for two Haar measures are proportional, `ν(K) μ(U₀) = ν(U₀) μ(K)`
+(`TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`). If `G` is Hausdorff, an
+invariant linear functional `L` on `C_c^∞(G, A)` satisfies `L(f) μ(U₀) = L(1_{U₀}) ∫ f dμ` for
+every Haar measure `μ`
+(`TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`). If `A` is a
+commutative ring and the pro-order of `U₀` is invertible in `A`, there is a Haar measure normalised
+by `μ(U₀) = 1`, and `L` is `L(1_{U₀})` times integration against it
 (`TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`).
 
 This is the form in which Haar measures enter the exceptional operations on the classifying stack
@@ -53,10 +59,15 @@ translation.
 
 * `TauCeti.HaarMeasureWithValues.integral_mem_invariants_dual`: integration against a Haar measure
   is an invariant distribution.
+* `TauCeti.HaarMeasureWithValues.exists_integral_eq_of_forall_compactlySupportedRep`: over a
+  commutative semiring, every invariant functional is integration against a Haar measure.
+* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
+  **uniqueness of invariant distributions** over a commutative semiring, in the form that invariant
+  functionals are proportional to the integral.
 * `TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`: the identification
   intertwines right translation of Haar measures with right translation of test functions.
-* `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`:
-  **uniqueness of invariant distributions** in the presence of a compact open subgroup of
+* `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`: the
+  normalised special case over a commutative ring, in the presence of a compact open subgroup of
   invertible pro-order.
 
 ## References
@@ -113,6 +124,54 @@ theorem toCompactOpensAddContent_equivInvariants_symm_apply
   (rfl)
 
 end Invariants
+
+/-! ### Uniqueness of invariant functionals over a semiring -/
+
+section Unique
+
+variable [CommSemiring A] [T2Space G]
+
+open scoped Pointwise in
+/-- **Invariant functionals are integrals, over a commutative semiring.** An `A`-linear functional
+on `C_c^∞(G, A)` that is invariant under left translation is integration against a Haar measure. -/
+theorem exists_integral_eq_of_forall_compactlySupportedRep [ContinuousConstSMul G G]
+    {L : compactlySupported A G A →ₗ[A] A}
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) :
+    ∃ ν : HaarMeasureWithValues A G, ν.integral = L := by
+  have hinv (g : G) (K : CompactOpens G) : (CompactOpensAddContent.equivDual A G).symm L (g • K) =
+      (CompactOpensAddContent.equivDual A G).symm L K := by
+    rw [CompactOpensAddContent.equivDual_symm_apply, CompactOpensAddContent.equivDual_symm_apply,
+      ← compactlySupportedRep_apply_compactOpenIndicator, hL]
+  refine ⟨⟨_, hinv⟩, ?_⟩
+  rw [← CompactOpensAddContent.equivDual_apply]
+  exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
+
+/-- **Uniqueness of invariant functionals, over a commutative semiring.** For a compact
+open subgroup `U₀`, a Haar measure `μ` and an `A`-linear functional `L` on `C_c^∞(G, A)` that is
+invariant under left translation, `L(f) μ(U₀) = L(1_{U₀}) ∫ f dμ`. -/
+theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral [IsTopologicalGroup G]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) {L : compactlySupported A G A →ₗ[A] A}
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) (μ : HaarMeasureWithValues A G)
+    (f : compactlySupported A G A) :
+    L f * μ (U₀.toCompactOpens hU₀) =
+      L ⟨compactOpenIndicator (U₀.toCompactOpens hU₀) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩ * μ.integral f := by
+  -- `L` is integration against a Haar measure `ν`, and `ν(U₀) • μ = μ(U₀) • ν`.
+  obtain ⟨ν, rfl⟩ := exists_integral_eq_of_forall_compactlySupportedRep hL
+  have key : μ (U₀.toCompactOpens hU₀) • ν.toCompactOpensAddContent =
+      ν (U₀.toCompactOpens hU₀) • μ.toCompactOpensAddContent :=
+    CompactOpensAddContent.ext fun K ↦ by
+      rw [CompactOpensAddContent.smul_apply, CompactOpensAddContent.smul_apply, smul_eq_mul,
+        smul_eq_mul, mul_comm, apply_mul_apply_toCompactOpens_comm hU₀ μ ν K]
+  calc ν.integral f * μ (U₀.toCompactOpens hU₀)
+      = (μ (U₀.toCompactOpens hU₀) • ν.toCompactOpensAddContent).integral f := by
+        rw [CompactOpensAddContent.integral_smul_measure, smul_eq_mul, mul_comm]
+    _ = (ν (U₀.toCompactOpens hU₀) • μ.toCompactOpensAddContent).integral f := by rw [key]
+    _ = _ := by
+        rw [CompactOpensAddContent.integral_smul_measure,
+          CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul, smul_eq_mul, mul_one]
+
+end Unique
 
 /-! ### Haar measures are the invariant distributions -/
 
@@ -182,13 +241,9 @@ theorem eq_smul_integral_normalized_of_mem_invariants_dual [IsTopologicalGroup G
     (hL : L ∈ (compactlySupportedRep A G G A).dual.invariants) :
     L = L ⟨compactOpenIndicator (U₀.toCompactOpens hU₀) 1,
         compactOpenIndicator_mem_compactlySupported _ 1⟩ • (normalized A U₀ hU₀ h).integral := by
-  -- `L` is integration against a Haar measure `μ`, which is its volume of `U₀` times the
-  -- normalised measure; that volume is `L(1_{U₀})`.
-  obtain ⟨μ, hμ⟩ := (equivDualInvariants A G).surjective ⟨L, hL⟩
-  obtain rfl : μ.integral = L := by rw [← coe_equivDualInvariants_apply, hμ]
-  conv_lhs => rw [eq_smul_normalized hU₀ h μ]
   ext f
-  simp [CompactOpensAddContent.integral_compactOpenIndicator]
+  simpa using apply_mul_apply_toCompactOpens_eq_apply_mul_integral hU₀
+    (Representation.mem_invariants_dual_iff.1 hL) (normalized A U₀ hU₀ h) f
 
 end Dual
 
