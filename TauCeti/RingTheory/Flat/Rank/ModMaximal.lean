@@ -65,7 +65,7 @@ theorem exists_sum_smul_mem_smul_top [IsDomain R] [Module.Finite R M] [Module.Fl
   have hdep : ¬ LinearIndependent (R ⧸ p) fun i ↦ (1 : R ⧸ p) ⊗ₜ[R] x i := by
     intro hli
     obtain ⟨e, he⟩ := SetLike.exists_notMem_of_ne_top N hN
-    have hdim := Module.finrank_quotient_tensorProduct_eq_finrank M p
+    have hdim := Module.finrank_tensorProduct_of_flat (R := R) M (R ⧸ p)
     have htop := hli.span_eq_top_of_card_eq_finrank' <| le_antisymm
       hli.fintype_card_le_finrank (by rw [hdim, Fintype.card_fin]; exact hn)
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun (R ⧸ p)).1

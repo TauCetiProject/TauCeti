@@ -55,7 +55,8 @@ tangent vector `e₃ - q₃ q`, and the poles are limits of points away from the
 points are dense (`TauCeti.dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap`), and
 `(H, J)`, read as the map `![H, J]` into `Fin 2 → ℝ`
 (`TauCeti.sphericalPendulumEnergyMomentumMapVec`, the energy–momentum map
-`TauCeti.energyMomentumMap` of `H` and `J`), is a completely integrable system on the phase space
+`TauCeti.energyMomentumMap` of `H` and `J` in the coordinates `TauCeti.energyMomentumCoord`), is a
+completely integrable system on the phase space
 (`TauCeti.isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec`). Since the energy is proper,
 so is `F` (`TauCeti.isProperMap_sphericalPendulumEnergyMomentumMapVec`), and the Hamiltonian
 vector fields of `H` and `J` on the phase space are complete
@@ -365,27 +366,32 @@ theorem dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap :
 
 /-- The energy–momentum map `![H, J]` of the spherical pendulum on its phase space, with values in
 `Fin 2 → ℝ`: the energy–momentum map `TauCeti.energyMomentumMap` of the energy and the vertical
-angular momentum, the form of `F = (H, J)` used for integrable systems. -/
+angular momentum in the coordinates `TauCeti.energyMomentumCoord`, the form of `F = (H, J)` used for
+integrable systems. -/
 noncomputable def sphericalPendulumEnergyMomentumMapVec :
     sphericalPendulumPhaseSpace → Fin 2 → ℝ :=
-  energyMomentumMap (fun x ↦ sphericalPendulumHamiltonian x)
-    (fun x ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
-      (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)))
+  energyMomentumCoord ∘ energyMomentumMap (fun x ↦ sphericalPendulumHamiltonian x)
+    fun x ↦ LinearMap.toSpanSingleton ℝ ℝ
+      (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
+        (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)))
 
 /-- The energy–momentum map `![H, J]` of the spherical pendulum is the energy–momentum map
-`TauCeti.energyMomentumMap` of the energy and the vertical angular momentum on the phase space. -/
+`TauCeti.energyMomentumMap` of the energy and the vertical angular momentum on the phase space, in
+the coordinates `TauCeti.energyMomentumCoord`. -/
 theorem sphericalPendulumEnergyMomentumMapVec_def :
     sphericalPendulumEnergyMomentumMapVec =
-      energyMomentumMap (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumHamiltonian x)
-        (fun x ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
-          (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) :=
+      energyMomentumCoord ∘
+        energyMomentumMap (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumHamiltonian x)
+          fun x ↦ LinearMap.toSpanSingleton ℝ ℝ
+            (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
+              (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) :=
   (rfl)
 
 /-- The first component of `![H, J]` is the energy `H`. -/
 @[simp]
 theorem sphericalPendulumEnergyMomentumMapVec_apply_zero (x : sphericalPendulumPhaseSpace) :
     sphericalPendulumEnergyMomentumMapVec x 0 = sphericalPendulumHamiltonian x := by
-  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumMap_zero]
+  simp [sphericalPendulumEnergyMomentumMapVec_def]
 
 /-- The second component of `![H, J]` is the vertical angular momentum `J`. -/
 @[simp]
@@ -393,7 +399,7 @@ theorem sphericalPendulumEnergyMomentumMapVec_apply_one (x : sphericalPendulumPh
     sphericalPendulumEnergyMomentumMapVec x 1 =
       angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
         (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) := by
-  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumMap_one]
+  simp [sphericalPendulumEnergyMomentumMapVec_def]
 
 /-- The energy–momentum map `![H, J]` of the spherical pendulum is `(H, J)` followed by the linear
 identification of `ℝ × ℝ` with `Fin 2 → ℝ`. -/
@@ -409,7 +415,7 @@ theorem sphericalPendulumEnergyMomentumMapVec_eq_iff (x : sphericalPendulumPhase
     (c : Fin 2 → ℝ) :
     sphericalPendulumEnergyMomentumMapVec x = c ↔
       sphericalPendulumEnergyMomentumMap x = (c 0, c 1) := by
-  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumMap_eq_iff, Prod.ext_iff,
+  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumCoord_comp_eq_iff, Prod.ext_iff,
     fst_sphericalPendulumEnergyMomentumMap, snd_sphericalPendulumEnergyMomentumMap]
 
 /-- A point of the phase space of the spherical pendulum is a regular point of `![H, J]` exactly
@@ -445,7 +451,7 @@ theorem isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec :
     dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap.mono fun x hx ↦
       (isRegularPoint_sphericalPendulumEnergyMomentumMapVec_iff x).2 hx
   rw [sphericalPendulumEnergyMomentumMapVec_def] at hreg ⊢
-  exact SmoothTwoForm.isIntegrableSystem_energyMomentumMap
+  exact SmoothTwoForm.isIntegrableSystem_energyMomentumCoord_comp
     (contDiff_sphericalPendulumHamiltonian.contMDiff.comp
       isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff)
     ((contDiff_angularMomentum _ _).contMDiff.comp
