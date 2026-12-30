@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RegularConnection
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Discrete
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 
 /-!
 # The isomonodromy groupoid of regular opers
@@ -240,8 +241,7 @@ theorem regularToPuncturedOperIsomonodromyGroupoid_comp_map :
     .trans ?_ (Derivation.IsomonodromyGroupoid.map_comp _ _ _ _ _ _ _ _).symm
   refine Derivation.IsomonodromyGroupoid.map_congr _ _ _ _
     (HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg φ) <| funext fun A ↦ Subtype.ext ?_
-  simp only [Function.comp_apply, ← LinearMap.comp_apply, ← Derivation.mapValue_comp,
-    HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg]
+  exact Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg φ A.val
 
 /-- Restriction to the punctured disc commutes with base change along an `R`-algebra map
 `φ : S → S'`, for the groupoids of opers. -/
