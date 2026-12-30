@@ -31,8 +31,8 @@ them by `c`. For a connection with a global potential they are the radii of the 
 (`TauCeti.CompactMatrixStructureGroup.innerConcentrationRadius`,
 `TauCeti.CompactMatrixStructureGroup.outerConcentrationRadius`).
 
-Balls of radius at most the inner radius carry little curvature, so for small `η` they are the balls
-on which Uhlenbeck's lemma gives good gauges.
+When the threshold `η` is below the constant of Uhlenbeck's lemma, that lemma gives a good gauge on
+every ball contained in `X` whose radius is at most the inner radius.
 
 ## Main declarations
 
@@ -40,7 +40,7 @@ In the namespace `TauCeti.CompactMatrixStructureGroup.ConnectionOn`:
 
 * `innerConcentrationRadius`, `outerConcentrationRadius`: the two radii.
 * `ofReal_le_innerConcentrationRadius_iff`, `outerConcentrationRadius_le_ofReal`,
-  `exists_eLpNorm_restrict_diff_ball_le_of_outerConcentrationRadius_lt`: the bounds on the
+  `exists_eLpNorm_restrict_sdiff_ball_le_of_outerConcentrationRadius_lt`: the bounds on the
   curvature which they encode.
 * `innerConcentrationRadius_pos`, `outerConcentrationRadius_lt_top`: positivity and finiteness.
 * `innerConcentrationRadius_compSmulAdd`, `outerConcentrationRadius_compSmulAdd`: translations and
@@ -114,25 +114,20 @@ theorem ofReal_le_innerConcentrationRadius_iff {r : ℝ} :
   simp only [innerConcentrationRadius_def, MeasureTheory.ofReal_le_innerConcentrationRadius_iff,
     SetLike.mem_coe]
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- The norms over `X ∖ B(x, r)` are those for the measure restricted to `X`, off the ball. -/
-private theorem restrict_restrict_compl_ball (x : E) (r : ℝ) :
-    (μ.restrict X).restrict (ball x r)ᶜ = μ.restrict (X \ ball x r) := by
-  rw [Measure.restrict_restrict measurableSet_ball.compl, inter_comm, sdiff_eq]
-
 /-- A radius `r` such that `‖F‖_{L^{d/2}(X ∖ B(x, r))} ≤ η` for some centre `x` bounds the outer
 concentration radius. -/
 theorem outerConcentrationRadius_le_ofReal {r : ℝ} (x : E)
     (hx : eLpNorm (D.curvatureNorm hd) (finrank ℝ E / 2) (μ.restrict (X \ ball x r)) ≤ η) :
     D.outerConcentrationRadius hd η ≤ ENNReal.ofReal r :=
-  MeasureTheory.outerConcentrationRadius_le_ofReal x (by rwa [restrict_restrict_compl_ball])
+  MeasureTheory.outerConcentrationRadius_le_ofReal x <| by
+    rwa [Measure.restrict_restrict measurableSet_ball.compl, ← sdiff_eq_compl_inter]
 
 /-- Above the outer concentration radius there is a centre `x` with
 `‖F‖_{L^{d/2}(X ∖ B(x, r))} ≤ η`. -/
-theorem exists_eLpNorm_restrict_diff_ball_le_of_outerConcentrationRadius_lt {r : ℝ}
+theorem exists_eLpNorm_restrict_sdiff_ball_le_of_outerConcentrationRadius_lt {r : ℝ}
     (hr : D.outerConcentrationRadius hd η < ENNReal.ofReal r) :
     ∃ x, eLpNorm (D.curvatureNorm hd) (finrank ℝ E / 2) (μ.restrict (X \ ball x r)) ≤ η := by
-  simpa only [restrict_restrict_compl_ball] using
+  simpa only [Measure.restrict_restrict measurableSet_ball.compl, ← sdiff_eq_compl_inter] using
     MeasureTheory.exists_eLpNorm_restrict_compl_ball_le_of_outerConcentrationRadius_lt hr
 
 /-- **Positivity of the inner concentration radius.** If `F ∈ L^{d/2}(X)`, the inner concentration

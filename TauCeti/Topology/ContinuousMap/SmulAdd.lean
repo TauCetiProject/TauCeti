@@ -44,20 +44,20 @@ theorem smulAddMap_apply [Add E] [ContinuousAdd E] [SMul R E] [ContinuousConstSM
     (b x : E) : smulAddMap c b x = c • x + b :=
   (rfl)
 
+/-- The preimage of `Ω` under `x ↦ c x + b` is the preimage under the dilation `x ↦ c x` of the
+preimage under the translation `x ↦ x + b`. -/
+theorem coe_comap_smulAddMap [Add E] [ContinuousAdd E] [SMul R E] [ContinuousConstSMul R E]
+    (Ω : Opens E) (c : R) (b : E) :
+    (Opens.comap (smulAddMap c b) Ω : Set E) = (c • ·) ⁻¹' ((· + b) ⁻¹' Ω) := by
+  ext x
+  simp
+
 variable (R) [Monoid R] [Add E] [ContinuousAdd E] [MulAction R E] [ContinuousConstSMul R E]
 
 /-- The translation `x ↦ x + b` maps `{x | x + b ∈ Ω}` into `Ω`. -/
 theorem mapsTo_add_right_comap_smulAddMap_one (Ω : Opens E) (b : E) :
     MapsTo (· + b) (Opens.comap (smulAddMap (1 : R) b) Ω : Set E) Ω :=
   fun x hx => by simpa using hx
-
-variable {R} in
-/-- The preimage of `Ω` under `x ↦ c x + b` is the preimage under the dilation `x ↦ c x` of the
-preimage under the translation `x ↦ x + b`. -/
-theorem coe_comap_smulAddMap (Ω : Opens E) (c : R) (b : E) :
-    (Opens.comap (smulAddMap c b) Ω : Set E) = (c • ·) ⁻¹' ((· + b) ⁻¹' Ω) := by
-  ext x
-  simp
 
 variable {R} in
 /-- If `x ↦ c x + b` maps `s` into `Ω`, then the dilation `x ↦ c x` maps `s` into
