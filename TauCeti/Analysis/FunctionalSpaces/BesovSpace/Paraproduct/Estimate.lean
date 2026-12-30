@@ -349,6 +349,24 @@ variable {φ : ContDiffBump (0 : E)} {N : ℕ} {α β : ℝ} {p₁ p₂ r q₁ q
   [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)] [p₁.HolderTriple p₂ r]
   [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q]
 
+/-- For `u ∈ B^α_{p₁,q₁}` with `α < 0` and `v ∈ B^β_{p₂,q₂}`, the sequence
+`2^{(α+β)j} ‖S_j u‖ ‖Δⱼ v‖` is dominated by a sequence in `ℓ^q` of norm at most
+`(2^{-α} - 1)⁻¹ ‖u‖ ‖v‖`, for `1/q = 1/q₁ + 1/q₂`. -/
+private theorem exists_lp_lowPass_mul_block_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] (hα : α < 0) (u : BesovSpace G φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
+    ∃ w : lp (fun _ : ℕ ↦ ℝ) q,
+      (∀ j : ℕ, 2 ^ ((α + β) * j) * (‖u.lowPass j‖ * ‖v.block j‖) ≤ w j) ∧
+        ‖w‖ ≤ (2 ^ (-α) - 1)⁻¹ * ‖u‖ * ‖v‖ := by
+  obtain ⟨a, ha, han⟩ := exists_lp_lowPass_sub_le_of_neg hα 0 u
+  refine ⟨lp.mulL ℝ ℝ q a v.weightedBlockNorms, fun j ↦ ?_, ?_⟩
+  · rw [lp.mulL_apply_apply, add_mul, Real.rpow_add two_pos, mul_mul_mul_comm,
+      weightedBlockNorms_apply]
+    gcongr
+    exact ha j
+  · refine (lp.norm_mulL_apply_apply_le ℝ ℝ q a _).trans ?_
+    rw [norm_weightedBlockNorms]
+    gcongr
+
 /-- Uniform existence and Besov bound for `T_u v = ∑ⱼ S_{j - N} u · Δⱼ v` when `α < 0`. -/
 private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞}
@@ -364,20 +382,9 @@ private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : �
     inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hα)).le)
   refine ⟨C₀ * (2 ^ (-α) - 1)⁻¹, by positivity,
     fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  obtain ⟨a, ha, han⟩ := exists_lp_lowPass_sub_le_of_neg hα 0 u
-  obtain ⟨y, hy, hyn⟩ := hsum (r := r) u v (lp.mulL ℝ ℝ q a v.weightedBlockNorms) fun j ↦ by
-    rw [lp.mulL_apply_apply, add_mul, Real.rpow_add two_pos, mul_mul_mul_comm,
-      weightedBlockNorms_apply]
-    gcongr
-    exact ha j
-  refine ⟨y, hy, hyn.trans ?_⟩
-  calc C₀ * ‖lp.mulL ℝ ℝ q a v.weightedBlockNorms‖
-      ≤ C₀ * (((2 : ℝ) ^ (-α) - 1)⁻¹ * ‖u‖ * ‖v‖) := by
-        gcongr
-        refine (lp.norm_mulL_apply_apply_le ℝ ℝ q a _).trans ?_
-        rw [norm_weightedBlockNorms]
-        gcongr
-    _ = _ := by ring
+  obtain ⟨w, hw, hwn⟩ := exists_lp_lowPass_mul_block_le (q := q) hα u v
+  obtain ⟨y, hy, hyn⟩ := hsum (r := r) u v w hw
+  exact ⟨y, hy, (hyn.trans (mul_le_mul_of_nonneg_left hwn hC₀)).trans_eq (by ring)⟩
 
 private theorem paraproductNegTerm_hasSum (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
@@ -450,20 +457,12 @@ private theorem exists_paraproductRightNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (α
     inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hβ)).le)
   refine ⟨C₀ * (2 ^ (-β) - 1)⁻¹, by positivity,
     fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  obtain ⟨b, hb, hbn⟩ := exists_lp_lowPass_sub_le_of_neg hβ 0 v
-  obtain ⟨y, hy, hyn⟩ := hsum (r := r) u v (lp.mulL ℝ ℝ q u.weightedBlockNorms b) fun j ↦ by
-    rw [lp.mulL_apply_apply, add_mul, Real.rpow_add two_pos, mul_mul_mul_comm,
-      weightedBlockNorms_apply]
-    gcongr
-    exact hb j
-  refine ⟨y, hy, hyn.trans ?_⟩
-  calc C₀ * ‖lp.mulL ℝ ℝ q u.weightedBlockNorms b‖
-      ≤ C₀ * (‖u‖ * ((2 ^ (-β) - 1)⁻¹ * ‖v‖)) := by
-        gcongr
-        refine (lp.norm_mulL_apply_apply_le ℝ ℝ q _ b).trans ?_
-        rw [norm_weightedBlockNorms]
-        gcongr
-    _ = _ := by ring
+  have : q₂.HolderTriple q₁ q := .symm
+  obtain ⟨w, hw, hwn⟩ := exists_lp_lowPass_mul_block_le (q := q) hβ v u
+  obtain ⟨y, hy, hyn⟩ := hsum (r := r) u v w fun j ↦ by
+    rw [add_comm α β, mul_comm ‖u.block j‖]
+    exact hw j
+  exact ⟨y, hy, (hyn.trans (mul_le_mul_of_nonneg_left hwn hC₀)).trans_eq (by ring)⟩
 
 private theorem paraproductRightNegTerm_hasSum (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hβ : β < 0)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :

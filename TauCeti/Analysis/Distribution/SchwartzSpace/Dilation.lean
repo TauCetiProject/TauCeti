@@ -48,6 +48,8 @@ vanishes on an open ball is seen to vanish on the closed ball.
 * `SchwartzMap.exists_comp_const_sub_smul`: affine changes `x ↦ t - c • x` for `c ≠ 0`.
 * `SchwartzMap.iteratedFDeriv_dilate`: the iterated derivatives of a dilate.
 * `SchwartzMap.seminorm_dilate_sub_le`: the seminorms of `f (c • ·) - f` for `|c - 1| ≤ 1 / 2`.
+* `SchwartzMap.exists_seminorm_iterate_sub_dilate_le`: the seminorms of the iterated differences
+  `(1 - D)^M f`, where `D f = f ((1 + t) • ·)`, are `O(t ^ M)`.
 * `SchwartzMap.tendsto_dilate`: continuity of dilation in the scale.
 * `SchwartzMap.exists_eq_add_seminorm_le_of_support_subset`: a Schwartz function supported in a ball
   of radius `R` is supported in the ball of radius `R / (1 + t)` up to an error `O(t ^ M)`.
@@ -260,7 +262,7 @@ theorem tendsto_dilate (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α →
 
 /-- The iterated dilation differences `(1 - D_{1 + t})^M f`, with `D_c f = f (c • ·)`, are
 `O(t ^ M)` in every Schwartz seminorm, for `0 < t ≤ 1 / 2`. -/
-private theorem exists_seminorm_iterate_sub_dilate_le (f : 𝓢(E, F)) (M k n : ℕ) :
+theorem exists_seminorm_iterate_sub_dilate_le (f : 𝓢(E, F)) (M k n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∀ hc : 1 + t ≠ 0,
       SchwartzMap.seminorm ℝ k n ((fun g : 𝓢(E, F) ↦ g - g.dilate hc)^[M] f) ≤ C * t ^ M := by
   induction M generalizing k n with
