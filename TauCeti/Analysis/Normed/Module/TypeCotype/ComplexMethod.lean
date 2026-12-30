@@ -24,8 +24,9 @@ projections `f ↦ ∑ᵢ zᵢ ⊗ E(conj(zᵢ) f)` have norm at most `K₀` on 
 `L^{p₁}(X₁)`, for every `n`. Random signs and uniform complex phases are biorthogonal to themselves
 at every exponent, and standard Gaussian variables at every exponent strictly between one and
 infinity (`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_self`,
-`MeasureTheory.Measure.IsStandardGaussianLaw.biorthogonalAt_self`). Uniform bounds for the
-projections are the K-convexity of `X₀` and `X₁`.
+`MeasureTheory.Measure.IsStandardGaussianLaw.biorthogonalAt_self`). For random signs or uniform
+complex phases and `1 < pₖ < ∞`, a finite bound on the projection norms on `L^{pₖ}(Xₖ)` uniform
+in `n` is equivalent to K-convexity of `Xₖ`.
 
 * `TauCeti.TypeCotype.cot_complexMethodSpace_le`: if `1 / q = (1 - θ) / q₀ + θ / q₁` with `q < ∞`,
   then the cotype `q` constant of `[X₀, X₁]_θ` with moment `p` is at most
@@ -171,9 +172,10 @@ theorem cotypeAt_complexMethodSpace_le {n : ℕ}
     exact ofReal_norm_toLp_le_cotypeAt_mul_of_biorthogonalAt h₁ x
 
 /-- **Interpolating cotype.** Let the projections onto the sums of independent copies of the law be
-bounded by `K₀` on `L^{p₀}(X₀)` and by `K₁` on `L^{p₁}(X₁)`, for every number of copies. If `X₀` has
-cotype `q₀` and `X₁` has cotype `q₁`, then `[X₀, X₁]_θ` has cotype `q`, where
-`1 / q = (1 - θ) / q₀ + θ / q₁`, with constant `(K₀ c₀) ^ (1 - θ) * (K₁ c₁) ^ θ`. -/
+bounded by `K₀` on `L^{p₀}(X₀)` and by `K₁` on `L^{p₁}(X₁)`, for every number of copies. Write `cₖ`
+for the cotype `qₖ` constant of `Xₖ` with moment `pₖ`. For `1 / q = (1 - θ) / q₀ + θ / q₁`, the
+cotype `q` constant of `[X₀, X₁]_θ` with moment `p` is at most `(K₀ c₀) ^ (1 - θ) * (K₁ c₁) ^ θ`
+in `[0, ∞]`. When this bound is finite, `[X₀, X₁]_θ` has cotype `q` for the given law and moment. -/
 theorem cot_complexMethodSpace_le
     (h₀ : ∀ n, BiorthogonalAt (fun (i : Fin n) (z : Fin n → ℂ) ↦ z i) (fun i z ↦ z i) p₀
       (Measure.pi fun _ ↦ ν))
