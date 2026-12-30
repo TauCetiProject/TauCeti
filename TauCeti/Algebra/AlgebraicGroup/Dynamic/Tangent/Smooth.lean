@@ -335,8 +335,8 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Finit
 
 /-- **The centralizer of a regular cocharacter is the maximal torus**, if the zero weight space of
 the torus on the Lie algebra is the Lie algebra of the torus. This holds for a torus with root
-groups (`TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff`) and for reductive groups
-in characteristic zero (`TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`). -/
+groups (`TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff`) and for reductive
+groups in characteristic zero (`TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`). -/
 theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem
     (T : SplitMaximalTorus k H r)
     (h₁ : ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1,

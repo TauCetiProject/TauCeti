@@ -151,12 +151,12 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
     rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
       IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
   have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
-  have hT (n : ℤ) : T n * C a = C a ↔ n = 0 ∨ a = 0 := by
-    rw [mul_comm, ← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
+  have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
+    rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
     tauto
   rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
-    (mapDomain_injective_of_surjective x hx).eq_iff, gaPointsMulEquiv.symm.injective.eq_iff,
-    Multiplicative.ofAdd.injective.eq_iff, genericUnit_zpow_val, hT]
+    (mapDomain_injective_of_surjective x hx).eq_iff]
+  simp [hT]
 
 end Levi
 

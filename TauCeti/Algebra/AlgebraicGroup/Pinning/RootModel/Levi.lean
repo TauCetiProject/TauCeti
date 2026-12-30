@@ -88,10 +88,19 @@ centralizer of the cocharacter of the torus given by a coweight that is standard
 def standardLeviHopfIdeal (J : Set b.support) : HopfIdeal k H :=
   leviDefiningHopfIdeal (M.cocharacter (b.exists_isStandardCoweight J).choose)
 
+/-- The standard Levi subgroup of `J` is the centralizer of some coweight that is standard for `J`.
+For smooth connected groups every such coweight has this property, by
+`standardLeviHopfIdeal_eq_leviDefiningHopfIdeal`. -/
+theorem exists_isStandardCoweight_and_standardLeviHopfIdeal_eq (J : Set b.support) :
+    ∃ y, b.IsStandardCoweight J y ∧
+      M.standardLeviHopfIdeal J = leviDefiningHopfIdeal (M.cocharacter y) :=
+  ⟨_, (b.exists_isStandardCoweight J).choose_spec, rfl⟩
+
 /-- The standard Levi subgroups contain the torus. -/
 theorem standardLeviHopfIdeal_le_definingIdeal (J : Set b.support) :
     M.standardLeviHopfIdeal J ≤ T.definingIdeal := by
-  rw [standardLeviHopfIdeal, cocharacter_def]
+  obtain ⟨y, -, h⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
+  rw [h, cocharacter_def]
   exact T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal _
 
 /-- A standard coweight for `J` pairs to zero exactly with the roots in the span of `J`. -/
@@ -120,17 +129,18 @@ theorem rootPoints_mem_quotientPointsSubgroup_standardLeviHopfIdeal_iff
     D.rootPoints i (.ofAdd a) ∈
         quotientPointsSubgroup H (M.standardLeviHopfIdeal J) (CommAlgCat.of k A) ↔
       i ∈ leviRoots P b J ∨ a = 0 := by
-  rw [standardLeviHopfIdeal, quotientPointsSubgroup_leviDefiningHopfIdeal, cocharacter_def,
+  obtain ⟨y, hy, h⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
+  rw [h, quotientPointsSubgroup_leviDefiningHopfIdeal, cocharacter_def,
     D.rootPoints_mem_levi_cocharacter_iff, hD]
-  exact or_congr_left
-    (M.pairing_root_eq_zero_iff (b.exists_isStandardCoweight J).choose_spec i)
+  exact or_congr_left (M.pairing_root_eq_zero_iff hy i)
 
 variable [Algebra.Smooth k H]
 
 /-- The standard Levi subgroups are smooth. -/
 instance smooth_quotient_standardLeviHopfIdeal (J : Set b.support) :
     Algebra.Smooth k (H ⧸ (M.standardLeviHopfIdeal J).toIdeal) := by
-  rw [standardLeviHopfIdeal]
+  obtain ⟨y, -, h⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
+  rw [h]
   infer_instance
 
 variable [ConnectedSpace (PrimeSpectrum H)]
@@ -138,7 +148,8 @@ variable [ConnectedSpace (PrimeSpectrum H)]
 /-- The standard Levi subgroups are geometrically connected. -/
 theorem geometricallyConnected_quotient_standardLeviHopfIdeal (J : Set b.support) :
     geometricallyConnectedCommHopfAlgProperty k (H.quotient (M.standardLeviHopfIdeal J)) := by
-  rw [standardLeviHopfIdeal]
+  obtain ⟨y, -, h⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
+  rw [h]
   exact geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _
 
 /-- The centralizer of the cocharacter of a coweight `y` is contained in that of `y'` exactly when
@@ -158,7 +169,8 @@ theorem leviDefiningHopfIdeal_cocharacter_le_iff :
 /-- **The standard Levi subgroup is the centralizer of every standard coweight.** -/
 theorem standardLeviHopfIdeal_eq_leviDefiningHopfIdeal (hy : b.IsStandardCoweight J y) :
     M.standardLeviHopfIdeal J = leviDefiningHopfIdeal (M.cocharacter y) := by
-  have h := (b.exists_isStandardCoweight J).choose_spec
+  obtain ⟨z, h, hz⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
+  rw [hz]
   refine le_antisymm (M.leviDefiningHopfIdeal_cocharacter_le_iff.mpr fun i hi ↦ ?_)
     (M.leviDefiningHopfIdeal_cocharacter_le_iff.mpr fun i hi ↦ ?_)
   · exact h.root'_eq_zero_iff.mpr (hy.root'_eq_zero_iff.mp hi)
@@ -263,9 +275,8 @@ theorem PinnedAction.isStable_standardLeviHopfIdeal_iff :
   have := p.connectedSpace
   have h (q : Q) : (∀ x ∈ M.standardLeviHopfIdeal J, (L.coordinate q).asIso.hom.hom x ∈
       M.standardLeviHopfIdeal J) ↔ Set.MapsTo (b.basedAutSupportPerm (a q⁻¹)) J J := by
-    rw [← HopfIdeal.map_le_iff, L.map_standardLeviHopfIdeal, M.standardLeviHopfIdeal_le_iff,
-      map_inv, map_inv, Equiv.image_eq_preimage_symm, Set.mapsTo_iff_subset_preimage,
-      Equiv.Perm.inv_def]
+    rw [← HopfIdeal.map_le_iff, L.map_standardLeviHopfIdeal, M.standardLeviHopfIdeal_le_iff]
+    simp [Set.MapsTo, Set.subset_def, Equiv.Perm.inv_def]
   simp_rw [HopfIdeal.isStable_iff, h]
   exact ⟨fun h q ↦ inv_inv q ▸ h q⁻¹, fun h q ↦ h q⁻¹⟩
 

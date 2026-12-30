@@ -116,9 +116,8 @@ torus, is the pairing of the root datum. -/
 theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
     DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x))
       (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
-  rw [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    LinearMap.toAddMonoidHom_coe, toAdd_ofAdd, M.cocharacterEquiv_apply,
-    LinearEquiv.symm_apply_apply]
+  rw [DiagonalizableGroup.pairing_def]
+  simp [M.cocharacterEquiv_apply]
 
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]

@@ -173,11 +173,8 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     {R : Type*} [CommRing R] [Algebra k R] (q : Q) (x : X) (u : Rˣ) :
     CommHopfAlgCat.pointsAction L.coordinate R q (N.cocharacterPoints x u) =
       N.cocharacterPoints (P.weightRepresentation (b.basedAut.subtype.comp a) q x) u := by
-  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm,
-    RootPairing.weightRepresentation_apply, RootPairing.Base.dualGaloisAction_apply,
-    RootPairing.Base.coe_basedAutFlip_apply, RootPairing.Equiv.coweightEquiv_autFlip,
-    LinearEquiv.symm_symm, ← RootPairing.Equiv.weightHom_apply_eq_smul,
-    RootPairing.Equiv.weightHom_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
+  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm]
+  simp [RootPairing.Equiv.coweightEquiv_autFlip, ← RootPairing.Equiv.weightHom_apply_eq_smul]
 
 end Dual
 
