@@ -37,7 +37,7 @@ uses.
   This is the hypothesis under which the configurations of embedded curves in a class consist of
   orbit tori (`TauCeti.SmoothMappingTorus.configurationCount_orbitTorus_eq`).
 * **Orbit tori.** The embedded orbit tori `(ℝ / ℤ) × γ` over closed orbits of the suspension flow
-  have classes `[ℝ / ℤ] × (-[γ])` in the cross summand, so any two of them, equal or not, have
+  have classes `[ℝ / ℤ] × [γ]` in the cross summand, so any two of them, equal or not, have
   intersection number zero
   (`TauCeti.SmoothMappingTorus.intersectionForm_embeddedCurveClass_range_orbitTorus_eq_zero`). In
   particular they are square-zero tori, on which Taubes's count admits multiplicities above one.
@@ -95,7 +95,7 @@ theorem closedFormHomologyPeriod_verticalForm_secondPoincareDualEquiv (hσc : σ
     closedFormHomologyPeriod (verticalForm hσ hσc)
       ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
         ((HomologicalOrientation.prod (by simp)
-          ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+          ((AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
             oN).secondPoincareDualEquiv (by rw [finrank_prod, hN]; simp) rfl
           (TopCat.singularCohomologyMap (TopCat.ofHom
             (ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)))
@@ -135,17 +135,17 @@ theorem intersectionForm_embeddedCurveClass_range_orbitTorus_eq_zero {d d' : ℕ
       J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
     (HomologicalOrientation.prod (by simp)
-      ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+      ((AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
         oN).intersectionForm (by rw [finrank_prod, hN]; simp) rfl
       (embeddedCurveClass J (range (orbitTorus φ hx)))
       (embeddedCurveClass J (range (orbitTorus φ hx'))) = 0 :=
-  -- Read with chain coefficients `ℤ`, the class of each orbit torus is `[ℝ / ℤ] × (-[γ])`.
+  -- Read with chain coefficients `ℤ`, the class of each orbit torus is `[ℝ / ℤ] × [γ]`.
   HomologicalOrientation.intersectionForm_eq_zero_of_eq_singularHomologyCrossBilinear_addCircle_prod
-    oN hN (c := -closedOrbitHomologyClass hx) (c' := -closedOrbitHomologyClass hx')
+    oN hN (c := closedOrbitHomologyClass hx) (c' := closedOrbitHomologyClass hx')
     ((uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin
-      fun y hy ↦ hJ y (Or.inl hy)).trans (by rw [orbitTorusHomologyClass_def, map_neg]))
+      fun y hy ↦ hJ y (Or.inl hy)).trans (orbitTorusHomologyClass_def _))
     ((uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx' hmin'
-      fun y hy ↦ hJ y (Or.inr hy)).trans (by rw [orbitTorusHomologyClass_def, map_neg]))
+      fun y hy ↦ hJ y (Or.inr hy)).trans (orbitTorusHomologyClass_def _))
 
 end OrbitTorus
 

@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Galois descent of morphisms of schemes
@@ -136,12 +137,10 @@ theorem existsUnique_comp_eq_and_comp_eq_comp_of_isPullback_sigmaDesc {Y Q : Sch
     (σX : ι → (P ⟶ P)) (hσXπ : ∀ i, σX i ≫ π = π) (hσXs : ∀ i, σX i ≫ s = s ≫ ρ i)
     (σY : ι → (Q ⟶ Q)) (hσYπ : ∀ i, σY i ≫ πY = πY)
     (φ : P ⟶ Q) (hφs : φ ≫ sY = s) (hφσ : ∀ i, σX i ≫ φ = φ ≫ σY i) :
-    ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY := by
-  obtain ⟨φ₀, hφ₀, huniq⟩ := existsUnique_comp_eq_of_isPullback_sigmaDesc hpb hP σX hσXπ hσXs
-    (φ ≫ πY) fun i ↦ by rw [reassoc_of% hφσ, hσYπ]
-  refine ⟨φ₀, ⟨?_, hφ₀⟩, fun φ₁ hφ₁ ↦ huniq φ₁ hφ₁.2⟩
-  -- The structure morphisms agree after composing with the epimorphism `π`.
-  rw [← cancel_epi π, reassoc_of% hφ₀, hQ, reassoc_of% hφs, hP.w]
+    ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY :=
+  CommSq.existsUnique_comp_eq_and_comp_eq_comp hP.w hQ hφs
+    (existsUnique_comp_eq_of_isPullback_sigmaDesc hpb hP σX hσXπ hσXs _ fun i ↦ by
+      rw [reassoc_of% hφσ, hσYπ]).exists
 
 end KernelPair
 

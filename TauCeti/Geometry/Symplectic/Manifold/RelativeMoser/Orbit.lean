@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative.Equivariant
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -408,16 +407,10 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq {σ₁ : SmoothTwoForm 
   have : ProperSMul G M₁ := properSMul_of_compactSpace G M₁
   have : ProperSMul G M₂ := properSMul_of_compactSpace G M₂
   have : IsClosed (K : Set G) := hK₁ ▸ isClosed_stabilizer (continuous_id.smul continuous_const)
-  -- Tubes `G ×_K V ≅ G • ι(V)` around both orbits, with the linear slices `L` and `A ∘ L`.
-  obtain ⟨ι₁, V₁, Φ₁, hι₁, hι₁0, -, -, h0V₁, -, hΦ₁, hs₁, -, -, hd₁⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK₁ L hLinj
-      hLc hL
-  obtain ⟨ι₂, V₂, Φ₂, -, hι₂0, -, -, h0V₂, -, hΦ₂, hs₂, -, -, hd₂⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK₂ _
-      (A.injective.comp hLinj)
-      (isCompl_orbitTangent_range_comp hLc hAG)
-      (comp_smul_eq_mfderiv_smul_comp (A := A.toContinuousLinearMap) hL hAK)
-  -- Compare them on the balanced product `Y = G ×_K EZ`, along the orbit of `y₀ = [1, 0]`.
+  -- Tubes around both orbits, compared on `Y = G ×_K EZ` along the orbit of `y₀ = [1, 0]`.
+  obtain ⟨Φ₁, Φ₂, hΦ₁, -, hΦ₁G, hΦ₂G, hs₁, hs₂, hy₁, hy₂, hx₁, hx₂, hdA⟩ :=
+    BalancedProduct.exists_partialDiffeomorph_pair_mfderiv_eq_comp (F := F) hK₁ hK₂ L hLinj hLc
+      hL A hAK hAG
   let _ := BalancedProduct.rightTranslationChartedSpace K EZ I 𝓘(ℝ, EZ) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
@@ -426,30 +419,14 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq {σ₁ : SmoothTwoForm 
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
   have : ContinuousSMul K EZ := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) ∞
-  set y₀ : BalancedProduct K K.RightTranslation EZ :=
-    BalancedProduct.mk K (K.toRightTranslation 1) 0 with hy₀
-  have hx₁ : Φ₁ y₀ = x₁ := by rw [hΦ₁, BalancedProduct.liftRightTranslation_mk_one, hι₁0]
-  have hx₂ : Φ₂ y₀ = x₂ := by rw [hΦ₂, BalancedProduct.liftRightTranslation_mk_one, hι₂0]
-  have h₁ (g : G) : g • y₀ ∈ Φ₁.source := hs₁ ▸ ⟨g, 0, h0V₁, by simp [hy₀]⟩
-  have h₂ (g : G) : g • y₀ ∈ Φ₂.source := hs₂ ▸ ⟨g, 0, h0V₂, by simp [hy₀]⟩
-  -- On `dq (ξ, z)` the tubes have differentials `ξ_M(x₁) + L z` and `ξ_M(x₂) + A (L z)`.
-  have hq := BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := EZ) (I := I)
-    (IZ := 𝓘(ℝ, EZ)) (F := F)
-  have hdA (a : TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) y₀) :
-      mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₂ Φ₂ y₀ a =
-        A (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₁ Φ₁ y₀ a) := by
-    obtain ⟨⟨ξ, z⟩, rfl⟩ := hq.surjective_mfderiv (by simp) (K.toRightTranslation 1, 0) a
-    have h : InfinitesimalAction.fundamental I G I₂ M₂ ξ x₂ + A (L z) =
-        A (InfinitesimalAction.fundamental I G I₁ M₁ ξ x₁ + L z) := by rw [map_add, hAG ξ]
-    exact (hd₂ ξ z).trans (h.trans (congrArg A (hd₁ ξ z).symm))
+  have h₁ (g : G) := hs₁ g _ hy₁
+  have h₂ (g : G) := hs₂ g _ hy₂
   obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_of_eval₂_eq (I := I) hσ₁ hσ₂ hG₁
-    hG₂ Φ₁ Φ₂ (by rw [hΦ₁]; exact BalancedProduct.contMDiff_liftRightTranslation hι₁)
-    (by rw [hΦ₁]; exact BalancedProduct.liftRightTranslation_smul ι₁)
-    (by rw [hΦ₂]; exact BalancedProduct.liftRightTranslation_smul ι₂) h₁ h₂ (hx₁ ▸ hnd)
+    hG₂ Φ₁ Φ₂ hΦ₁ hΦ₁G hΦ₂G h₁ h₂ (hx₁ ▸ hnd)
     (fun a b ↦ by rw [hdA, hdA, hx₁, hx₂]; exact hA _ _)
   rw [← hx₁]
   refine ⟨Φ, hx, by rw [hΦx, hx₂], hΦG, hΦσ, fun v ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := (Φ₁.isInvertible_mfderiv (by simp) (by simpa using h₁ 1)).surjective v
+  obtain ⟨a, rfl⟩ := (Φ₁.isInvertible_mfderiv (by simp) hy₁).surjective v
   exact (hΦd a).trans (hdA a)
 
 end TauCeti.SmoothTwoForm

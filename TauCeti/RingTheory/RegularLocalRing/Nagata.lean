@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.RegularLocalRing.Excellent
 public import TauCeti.RingTheory.RegularLocalRing.RegularAlgebraMap.Reduced
 
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
+import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Nagata.CompleteLocal
 import TauCeti.RingTheory.RegularLocalRing.Normal
 
 /-!
@@ -21,9 +23,9 @@ finite algebra that is a domain has an open regular locus containing its generic
 It is therefore normal on a nonempty principal open, which allows one to deduce N-1
 from N-1 at the maximal ideals.
 
-For a quasi-excellent ring it consequently suffices to prove the Nagata property for
-the completions of its local rings at maximal ideals. We descend along each completion
-map using the geometrically regular formal fibres.
+Quasi-excellent rings are therefore Nagata. The completions of their local rings at maximal
+ideals are Nagata, as complete Noetherian local rings are, and the Nagata property descends along
+each completion map because the formal fibres are geometrically regular.
 
 ## References
 
@@ -78,17 +80,12 @@ theorem Ring.isNagata_iff_localization_maximal_of_isJ2 [IsJ2 R] :
   have := IsNagata.localization_atPrime_of_finite R q
   infer_instance
 
-/-- A quasi-excellent ring is Nagata if the completed local rings at its maximal ideals
-are Nagata. -/
-theorem Excellence.IsQuasiExcellentRing.isNagata_of_isNagata_adicCompletion
-    [IsQuasiExcellentRing R]
-    (h : ∀ (m : Ideal R) [m.IsMaximal],
-      IsNagata (AdicCompletion (maximalIdeal (Localization.AtPrime m)) (Localization.AtPrime m))) :
-    IsNagata R := by
+/-- **A quasi-excellent ring is Nagata** (Stacks, Tag 07QV). -/
+theorem Excellence.IsQuasiExcellentRing.isNagata [IsQuasiExcellentRing R] : IsNagata R := by
   apply Ring.isNagata_iff_localization_maximal_of_isJ2.mpr
   intro m _
-  have := h m
-  exact IsNagata.of_faithfullyFlat
-    (AdicCompletion (maximalIdeal (Localization.AtPrime m)) (Localization.AtPrime m))
+  let A := Localization.AtPrime m
+  have := IsNagata.of_isAdicComplete (AdicCompletion (maximalIdeal A) A)
+  exact IsNagata.of_faithfullyFlat (AdicCompletion (maximalIdeal A) A)
 
 end TauCeti

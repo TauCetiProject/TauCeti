@@ -40,7 +40,14 @@ The second and third derivatives of a product map `Prod.map g₁ g₂` act facto
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
 (`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
-`(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`).
+`(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`). On sets,
+the slice at `p` of a family that is `Cⁿ` on `W ×ˢ T` is `Cⁿ` on the slice of `W` times `T`
+(`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not depend on the parameter form a
+family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do families that do not
+depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`). For a family that is `Cⁿ`
+over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
+(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at
+each point (`ContDiffOn.contDiffAt_prod_prod_univ`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
 `(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
@@ -245,6 +252,56 @@ theorem uncurry_comp_add_right {f : T → E → F} (hf : ContDiff 𝕜 n (Functi
   hf.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
 
 end ContDiff
+
+namespace ContDiffOn
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {P E F G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] {n : WithTop ℕ∞} {T : Set G}
+
+/-- **Slices of a family at a fixed parameter**: if `f` is `Cⁿ` on `W ×ˢ T` for a set `W` of pairs
+`(p, x)`, and `(p, x) ∈ W` for all `x ∈ U`, then the slice `(x, y) ↦ f ((p, x), y)` at `p` is `Cⁿ`
+on `U ×ˢ T`. This is the form of `TauCeti.contDiff_comp_prodMap_prodMk_right` on a set. -/
+theorem comp_prodMap_prodMk_right {f : (P × E) × G → F} {W : Set (P × E)} {U : Set E}
+    (hf : ContDiffOn 𝕜 n f (W ×ˢ T)) {p : P} (hU : Set.MapsTo (Prod.mk p) U W) :
+    ContDiffOn 𝕜 n (fun q : E × G ↦ f ((p, q.1), q.2)) (U ×ˢ T) :=
+  hf.comp ((contDiff_prodMk_right p).prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hU hq.1, hq.2⟩
+
+/-- **Constant families are as regular as their members**: if `f` is `Cⁿ` on `U ×ˢ T`, then
+`((p, x), y) ↦ f (x, y)` is `Cⁿ` on `(O ×ˢ U) ×ˢ T` for every set `O` of parameters. -/
+theorem comp_prodMap_snd {f : E × G → F} {U : Set E} (hf : ContDiffOn 𝕜 n f (U ×ˢ T))
+    (O : Set P) : ContDiffOn 𝕜 n (fun q : (P × E) × G ↦ f (q.1.2, q.2)) ((O ×ˢ U) ×ˢ T) :=
+  hf.comp (contDiff_snd.prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hq.1.2, hq.2⟩
+
+/-- **Families that do not depend on a second parameter are as regular**: if `f` is `Cⁿ` on
+`(O ×ˢ U) ×ˢ T`, then `(((p, b), x), y) ↦ f ((p, x), y)` is `Cⁿ` on `((O ×ˢ S) ×ˢ U) ×ˢ T` for
+every set `S` of second parameters. -/
+theorem comp_prodMap_prodMap_fst {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+    {f : (P × E) × G → F} {O : Set P} {U : Set E} (hf : ContDiffOn 𝕜 n f ((O ×ˢ U) ×ˢ T))
+    (S : Set Q) :
+    ContDiffOn 𝕜 n (fun q : ((P × Q) × E) × G ↦ f ((q.1.1.1, q.1.2), q.2))
+      (((O ×ˢ S) ×ˢ U) ×ˢ T) :=
+  hf.comp ((contDiff_fst.prodMap contDiff_id).prodMap contDiff_id).contDiffOn
+    fun _ hq ↦ ⟨⟨hq.1.1.1, hq.1.2⟩, hq.2⟩
+
+/-- **Members of a family over a set of parameters**: if `f` is `Cⁿ` on `(O ×ˢ univ) ×ˢ univ`, then
+for every `p ∈ O` the slice `(x, y) ↦ f ((p, x), y)` is `Cⁿ` on `E × G`. This is the case of
+`ContDiffOn.comp_prodMap_prodMk_right` where the slice is the whole space. -/
+theorem contDiff_slice {f : (P × E) × G → F} {O : Set P}
+    (hf : ContDiffOn 𝕜 n f ((O ×ˢ Set.univ) ×ˢ Set.univ)) {p : P} (hp : p ∈ O) :
+    ContDiff 𝕜 n fun q : E × G ↦ f ((p, q.1), q.2) := by
+  rw [← contDiffOn_univ, ← Set.univ_prod_univ]
+  exact hf.comp_prodMap_prodMk_right fun _ ↦ Set.mk_mem_prod hp
+
+/-- **Joint regularity of a family at a point**: if `f` is `Cᵐ` on `(O ×ˢ U) ×ˢ univ` for open sets
+`O` and `U`, then `f` is `Cⁿ` at `((p, x), y)` for all `p ∈ O`, `x ∈ U` and `y`, and `n ≤ m`. -/
+theorem contDiffAt_prod_prod_univ {m : WithTop ℕ∞} {f : (P × E) × G → F} {O : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 m f ((O ×ˢ U) ×ˢ Set.univ)) (hO : IsOpen O) (hU : IsOpen U) {p : P}
+    (hp : p ∈ O) {x : E} (hx : x ∈ U) (y : G) (hn : n ≤ m) : ContDiffAt 𝕜 n f ((p, x), y) :=
+  (hf.contDiffAt (((hO.prod hU).prod isOpen_univ).mem_nhds ⟨⟨hp, hx⟩, Set.mem_univ y⟩)).of_le hn
+
+end ContDiffOn
 
 namespace ContDiffAt
 

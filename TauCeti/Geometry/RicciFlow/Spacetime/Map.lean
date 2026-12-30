@@ -92,6 +92,16 @@ theorem IsTimePreserving.comp (hg : C'.IsTimePreserving C'' g) (hf : C.IsTimePre
     C.IsTimePreserving C'' (g ∘ f) :=
   ⟨fun x ↦ (hg.time_apply (f x)).trans (hf.time_apply x)⟩
 
+/-- A time-preserving map carries `ker dt` into `ker dt'`: where it is differentiable, its
+differential preserves the time components of tangent vectors, `dt'(df v) = dt v`. -/
+theorem IsTimePreserving.mvfderiv_time_mfderiv (hf : C.IsTimePreserving C' f)
+    (hfx : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) f x) (v : TangentSpace (𝓡∂ (n + 1)) x) :
+    mvfderiv (𝓡∂ (n' + 1)) C'.time (f x) (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) f x v) =
+      mvfderiv (𝓡∂ (n + 1)) C.time x v := by
+  rw [← mvfderiv_comp_apply x (C'.contMDiff_time.mdifferentiable (by simp) (f x)) hfx]
+  congr 2
+  exact funext hf.time_apply
+
 /-! ## `∂ₜ`-preserving maps -/
 
 /-- A `∂ₜ`-preserving map is differentiable: otherwise its differential would vanish, while

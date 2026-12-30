@@ -64,6 +64,9 @@ The matrix of the system attached to a scalar equation is `Matrix.equationCompan
 * `Derivation.isSystemSolution_equationCompanion_iff`: every solution of that system is of this
   form, if the leading coefficient is not a zero divisor.
 * `Derivation.exists_equation_linearForm`: the scalar equation of a linear form.
+* `Derivation.isSystemSolution_pow_of_dvd`: if the derivatives of roots `g` of `P` are, up to one
+  common factor, the values `R (g)` of one polynomial `R`, then the powers of these roots solve one
+  linear system.
 
 ## References
 
@@ -242,6 +245,32 @@ theorem isSystemSolution_equationCompanion_iff [NeZero n] {Y : Matrix (Fin n) τ
     exact Matrix.ext hY
 
 end Equation
+
+/-! ### The powers of the roots of a polynomial -/
+
+section Root
+
+open Polynomial
+
+variable {A B S τ : Type*} [CommRing A] [CommRing B] [CommSemiring S] [Algebra S B]
+  {D : Derivation S B B} {φ : A →+* B} {P : A[X]} {r : A}
+
+/-- **The system satisfied by the powers of the roots of a polynomial.** Let `g t` be roots of `P`
+in `B` such that `r D(g t)` is the value at `g t` of one polynomial `R` over `A`. If `M` expresses
+`q (Xⁱ)' R`, for `i < n`, modulo `P` in terms of the powers `Xʲ`, `j < n`, then the powers
+`(g t)ⁱ` solve the system `q r Y' = M Y`. -/
+theorem isSystemSolution_pow_of_dvd {n : ℕ} {q : A} {M : Matrix (Fin n) (Fin n) A} {R : A[X]}
+    {g : τ → B} (hg : ∀ t, P.eval₂ φ (g t) = 0) (hR : ∀ t, φ r * D (g t) = R.eval₂ φ (g t))
+    (hM : ∀ i : Fin n, P ∣ C q * (derivative (X ^ (i : ℕ)) * R) - ∑ j, C (M i j) * X ^ (j : ℕ)) :
+    IsSystemSolution D φ (q * r) M (.of fun i t ↦ g t ^ (i : ℕ)) := by
+  refine isSystemSolution_iff.mpr fun i t ↦ ?_
+  have h := eval₂_eq_zero_of_dvd_of_eval₂_eq_zero φ (g t) (hM i) (hg t)
+  simp only [eval₂_sub, eval₂_mul, eval₂_finsetSum, eval₂_X_pow, eval₂_C, sub_eq_zero] at h
+  simp only [of_apply, ← h, ← hR, D.leibniz_pow, derivative_X_pow, map_mul, eval₂_mul,
+    eval₂_X_pow, _root_.map_natCast, eval₂_natCast, nsmul_eq_mul, smul_eq_mul]
+  ring
+
+end Root
 
 /-! ### The scalar equation of a linear form -/
 

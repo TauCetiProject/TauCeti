@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
-public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Chart
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Dense
-public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
 import TauCeti.Data.Set.Image
 import TauCeti.Data.Set.Prod
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Corner
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 
 /-!
@@ -19,7 +18,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 
 Let `X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to Morse functions `f₀` on `M` and `f₁`
 on `M'`, compact boundaryless manifolds, and let `Φ : [0, 1] × M → M'` be a homotopy agreeing on
-`[0, 1] × M` with a smooth family `Ψ : ℝ → M → M'` which is Morse–Smale as a homotopy
+`[0, 1] × M` with a `C¹` family `Ψ : ℝ → M → M'` which is Morse–Smale as a homotopy
 (`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`) and whose ends `Ψ 0` and `Ψ 1` are
 Morse–Smale maps. Record broken half-trajectories on countably many levels `c₀` of `f₀` and `c₁` of
 `f₁` that avoid the critical values and are dense between them. For a critical point `x` of `f₀`
@@ -36,11 +35,9 @@ parametrized chain systems of fundamental classes
 in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, let `S₀` and `S₁` be twisting
 chain systems on the trajectory spaces of `X₀` and of `X₁`, and `T₀` and `T₁` continuation chain
 systems from `S₀` to `S₁` along `Φ 0` and along `Φ 1`, all representing fundamental classes relative
-to the boundaries. If every boundary `∂H(x, r)` of a parametrized space of positive dimension is a
-collared manifold of dimension `ind x - ind r`, then the parametrized spaces carry fundamental
-classes relative to their boundaries, and some parametrized chain system between `T₀` and `T₁`
-represents them
-(`IsParametrizedMorseSmaleMap.exists_parametrizedChainSystem_isRepresenting_of_isCollared`). Its
+to the boundaries. Then the parametrized spaces carry fundamental classes relative to their
+boundaries, and some parametrized chain system between `T₀` and `T₁` represents them
+(`IsParametrizedMorseSmaleMap.exists_parametrizedChainSystem_isRepresenting`). Its
 push-forward along the evaluation into Moore loops is the parametrized cocycle
 (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedCocycle`), whose homotopy is a chain homotopy
 between the continuation maps of DG Morse complexes along `Φ 0` and along `Φ 1`
@@ -48,13 +45,14 @@ between the continuation maps of DG Morse complexes along `Φ 0` and along `Φ 1
 Barraud, Damian, Humilière and Oancea, Chapter 6, which makes DG Morse homology independent of the
 choices up to the continuation maps.
 
-Every hypothesis of the existence theorem except the charts and collars of the boundaries holds in
-every dimension:
+The hypotheses of the existence theorem hold in every dimension:
 
 * the unbroken configurations form a manifold of dimension `ind x - ind r + 1`
-  (`IsParametrizedMorseSmaleMap.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary`), and
-  the parametrized spaces of dimension at most zero have empty boundary
-  (`IsParametrizedMorseSmaleMap.morseParametrizedSpaceBoundary_eq_empty`);
+  (`IsParametrizedMorseSmaleMap.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary`);
+* the boundary is a collared manifold of dimension `ind x - ind r`, by the corner charts of the
+  parametrized spaces
+  (`IsParametrizedMorseSmaleMap.nonempty_chartedSpace_morseParametrizedSpaceBoundary`,
+  `IsParametrizedMorseSmaleMap.isCollared_morseParametrizedSpaceBoundary`);
 * the boundary is closed, and the ends and the faces are open embeddings of their unbroken parts
   into it (`IsMorseSmale.isOpenEmbedding_morseParametrizedSpaceIncl_compl` and its companions);
 * these interiors are dense in the boundary
@@ -66,28 +64,16 @@ every dimension:
   (`TauCeti.IsAdaptedPseudoGradient.mapsTo_codRestrict_morseParametrizedSpaceSourceComp` and its
   companions).
 
-Along a smooth Morse–Smale family `F` of diffeomorphisms of `M` whose edges are transverse, so that
-`F 0` and `F 1` are Morse–Smale maps (`HasTransverseEdges.isMorseSmaleMap`), the boundaries of the
-one-dimensional parametrized spaces are finite and collared
-(`IsParametrizedMorseSmalePair.isCollared_morseParametrizedSpaceBoundary`), and only the boundaries
-of the parametrized spaces of dimension at least two remain as hypotheses
-(`IsParametrizedMorseSmalePair.exists_parametrizedChainSystem_isRepresenting_of_isCollared`).
-
-The statements in the namespaces `IsMorseSmale`, `IsParametrizedMorseSmaleMap`,
-`IsParametrizedMorseSmalePair` and `HasTransverseEdges` are in
+The statements in the namespaces `IsMorseSmale` and `IsParametrizedMorseSmaleMap` are in
 `TauCeti.IsAdaptedPseudoGradient`.
 
 ## Main results
 
-* `IsParametrizedMorseSmaleMap.existsUnique_isFundamentalClassRel_of_isCollared`: the fundamental
-  class of a parametrized space relative to a collared boundary is unique, in every dimension.
-* `IsParametrizedMorseSmaleMap.exists_parametrizedChainSystem_isRepresenting_of_isCollared`:
-  fundamental classes of the parametrized spaces relative to their boundaries exist and are
-  represented by a parametrized chain system between two representing continuation chain systems,
-  when the boundaries in positive dimension are collared manifolds.
-* `IsParametrizedMorseSmalePair.exists_parametrizedChainSystem_isRepresenting_of_isCollared`: the
-  same along a Morse–Smale family of diffeomorphisms with transverse edges, with hypotheses on the
-  boundaries in dimension at least two only.
+* `IsParametrizedMorseSmaleMap.existsUnique_isFundamentalClassRel`: a parametrized space has exactly
+  one fundamental class relative to its boundary, in every dimension.
+* `IsParametrizedMorseSmaleMap.exists_parametrizedChainSystem_isRepresenting`: the fundamental
+  classes of the parametrized spaces relative to their boundaries are represented by a parametrized
+  chain system between two representing continuation chain systems.
 
 ## References
 
@@ -315,103 +301,61 @@ variable [Countable ι] (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
   (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
   (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
-include h hΨΦ h₀ h₁ hf₀ hc₀ hc₁ in
-/-- **Fundamental classes of the parametrized spaces relative to a closed collared boundary**,
-relative to any subset `A` equal to the boundary written as the complement of the unbroken
-configurations. -/
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ in
+/-- **Fundamental classes of the parametrized spaces**, relative to any subset `A` equal to the
+boundary written as the complement of the unbroken configurations. -/
 private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ)) (k : Type) [CommRing k]
     [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁))
     {A : Set (TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))}
-    (hB : IsClosed (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r))
     (hA : (range (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
-      TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ = A)
-    (hcol : IsCollared (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) →
-      hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)) :
+      TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ = A) :
     ∃! θ : ((TopPair.ofSubset A).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat,
       IsFundamentalClassRel θ := by
   subst hA
   have := IsMorseSmale.compactSpace_morseParametrizedSpace Φ h₀ h₁ hf₀ hf₁
     (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x r
+  have hB := IsMorseSmale.isClosed_morseParametrizedSpaceBoundary (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀
+    h₁ hf₀ x r hdense₀ hdense₁
   obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ hf₁ c₀ c₁
     (p := x) (r := r)
     (d := ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat)
     fun _ ↦ by omega
   exact TauCeti.existsUnique_isFundamentalClassRel k finrank_euclideanSpace_fin
     (IsOpen.isOpenEmbedding_subtypeVal hB.isOpen_compl) (compl_compl _).symm
-    (by rwa [compl_range_subtypeVal_compl])
+    (by
+      rw [compl_range_subtypeVal_compl]
+      exact h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁ hdense₀
+        hdense₁)
 
-include h hΨΦ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
-/-- **Fundamental classes of the parametrized spaces with collared boundary.** Along a homotopy
-`Φ` agreeing on `[0, 1] × M` with a Morse–Smale homotopy `Ψ` of class `C¹`, with levels dense
-between the critical values, if the boundary of the parametrized space `H(x, r)` is collared, then
-with coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one
-class of `H_{ind x - ind r + 1}(H(x, r), ∂H(x, r); k)` generates the local homology at every
-unbroken configuration, in every dimension. -/
-theorem existsUnique_isFundamentalClassRel_of_isCollared
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ in
+/-- **Fundamental classes of the parametrized spaces.** Along a homotopy `Φ` agreeing on
+`[0, 1] × M` with a Morse–Smale homotopy `Ψ` of class `C¹` whose ends `Ψ 0` and `Ψ 1` are
+Morse–Smale maps, with levels dense between `f₀ x` and the critical values of `f₀` below it and
+between `f₁ r` and those of `f₁` above it, and with coefficients in a commutative ring `k` whose
+only unit is `1`, such as `ZMod 2`, exactly one class of
+`H_{ind x - ind r + 1}(H(x, r), ∂H(x, r); k)` generates the local homology at every unbroken
+configuration, in every dimension. -/
+theorem existsUnique_isFundamentalClassRel
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ)) (k : Type) [CommRing k]
     [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hcol : IsCollared (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) →
-      hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)) :
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁)) :
     ∃! θ : ((TopPair.ofSubset (X := TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
         (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat,
       IsFundamentalClassRel θ :=
-  existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h₀ h₁ hf₀ hc₀ hc₁ hΨ k
-    (IsMorseSmale.isClosed_morseParametrizedSpaceBoundary hc₀ hc₁ h₀ h₁ hf₀ x r (hdense₀ x)
-      fun y ↦ hdense₁ y r)
-    compl_range_subtypeVal_compl hcol
+  existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hΨ k hdense₀
+    hdense₁ compl_range_subtypeVal_compl
 
-omit [Countable ι] in
-include h hΨΦ h0 h1 h₀ h₁ hf₀ in
-/-- The boundary of a parametrized space, written as the complement of the unbroken
-configurations, is a manifold of dimension `ind x - ind r`, written as a natural number, given its
-charts in positive dimension: in dimension at most zero it is empty. -/
-private theorem nonempty_chartedSpace_compl_range_subtypeVal_compl
-    (hchart : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁),
-      manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
-            manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat))
-          ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)))
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
-        manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat))
-      ↥(range (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
-        TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ) := by
-  rw [compl_range_subtypeVal_compl]
-  by_cases hrx : manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x
-  · exact hchart x r hrx
-  · -- In dimension at most zero no configuration lies at an end or is broken.
-    have : IsEmpty ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) := by
-      rw [h.morseParametrizedSpaceBoundary_eq_empty hΨΦ h0 h1 h₀ h₁ hf₀ (by omega)]
-      infer_instance
-    exact ⟨ChartedSpace.empty _ _⟩
+variable
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
-omit [Countable ι] in
-include h hΨΦ h0 h1 h₀ h₁ hf₀ in
-/-- The boundary of a parametrized space is collared, given its collar in positive dimension: in
-dimension at most zero it is empty. -/
-private theorem isCollared_morseParametrizedSpaceBoundary
-    (hcol : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁),
-      manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsCollared (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) →
-          hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
-    IsCollared (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) →
-      hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) := by
-  by_cases hrx : manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x
-  · exact hcol x r hrx
-  · -- In dimension at most zero no configuration lies at an end or is broken.
-    have : IsEmpty ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) := by
-      rw [h.morseParametrizedSpaceBoundary_eq_empty hΨΦ h0 h1 h₀ h₁ hf₀ (by omega)]
-      infer_instance
-    exact isCollared_of_isEmpty _
-
-omit [Countable ι] in
 include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- The interiors of the faces, the unbroken continuation configurations at the two ends and the
 configurations broken exactly once, are dense in the boundary of a parametrized space, written as
@@ -419,7 +363,7 @@ the complement of the unbroken configurations, in the form of the hypothesis `hU
 `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`, with the indices of
 the critical points at which the faces break. -/
 private theorem dense_setOf_mem_range
-    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Ψ))
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
     (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
     Dense {a : ↥(range (Subtype.val :
         ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
@@ -469,18 +413,9 @@ private theorem dense_setOf_mem_range
 
 section Representing
 
-variable (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Ψ))
+variable (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
   [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] (k : Type)
   [CommRing k] [Subsingleton kˣ]
-  (hchart : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁),
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-      Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
-          manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat))
-        ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)))
-  (hcol : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁),
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-      IsCollared (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) →
-        hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
 
 section ComplRange
 
@@ -572,7 +507,7 @@ variable {B₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀,
     (range (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
       TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ = A x r)
 
-include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hcol hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀ hT₀
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀ hT₀
   hC₁ hν₁ hT₁ hA in
 /-- Given fundamental classes of the parametrized spaces relative to their boundaries and the charts
 of the spaces of the system, some parametrized chain system represents these classes: the
@@ -689,7 +624,8 @@ private theorem exists_isRepresenting_of_isFundamentalClassRel
   · exact fun _ _ _ ↦ finrank_euclideanSpace_fin
   -- `hcol`
   · exact fun x r _ ↦ (hjB x r).symm ▸
-      isCollared_morseParametrizedSpaceBoundary h hΨΦ h0 h1 h₀ h₁ hf₀ hcol x r
+      h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁ (hdense₀ x)
+        fun w ↦ hdense₁ w r
   -- `hθ`
   · exact fun x r _ ↦ (isFundamentalClassRel_compl_range_iff _).1 (hθ x r)
   -- `hκH`
@@ -814,7 +750,7 @@ private theorem exists_isRepresenting_of_isFundamentalClassRel
       (Φ := Φ) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) hc₁ x w r _
 
 
-include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hchart hcol hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀
   hT₀ hC₁ hν₁ hT₁ hA in
 /-- The existence of representing parametrized chain systems, for families of subsets `B₀`, `B₁`,
 `C₀`, `C₁` and `A` equal to the boundaries of the trajectory spaces of `X₀` and of `X₁`, of the
@@ -839,10 +775,6 @@ private theorem exists_isRepresenting_compl_range :
           (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) ↦
             hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x r) T₀ T₁,
         η.IsRepresenting A θ := by
-  have hΨ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ) := hΨ.of_le (by simp)
-  have hB (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :=
-    IsMorseSmale.isClosed_morseParametrizedSpaceBoundary (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x
-      r (hdense₀ x) fun y ↦ hdense₁ y r
   -- The charts on the unbroken trajectories of `X₀`, on the unbroken configurations and on the
   -- boundaries of the parametrized spaces.
   let (x y : criticalPoints 𝓘(ℝ, E) f₀) : ChartedSpace (EuclideanSpace ℝ
@@ -854,16 +786,21 @@ private theorem exists_isRepresenting_compl_range :
       (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
         manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat))
       ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ :=
-    (h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ₁ hf₁ c₀ c₁
+    (h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ hf₁ c₀ c₁
       (p := x) (r := r) fun _ ↦ by omega).some
-  let (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :=
-    (nonempty_chartedSpace_compl_range_subtypeVal_compl h hΨΦ h0 h1 h₀ h₁ hf₀ hchart x r).some
+  let (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) : ChartedSpace
+      (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat))
+      ↥(range (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
+        TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ := by
+    rw [compl_range_subtypeVal_compl]
+    exact (h.nonempty_chartedSpace_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁
+      (hdense₀ x) (fun w ↦ hdense₁ w r) fun _ ↦ by omega).some
   -- The fundamental classes relative to the boundaries.
-  choose θ hθ using fun x r ↦ (existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h₀ h₁
-    hf₀ hc₀ hc₁ hΨ₁ k (hB x r) (hA x r)
-    (isCollared_morseParametrizedSpaceBoundary h hΨΦ h0 h1 h₀ h₁ hf₀ hcol x r)).exists
+  choose θ hθ using fun x r ↦ (existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h0 h1 h₀
+    h₁ hf₀ hc₀ hc₁ hΨ k (hdense₀ x) (fun w ↦ hdense₁ w r) (hA x r)).exists
   exact ⟨θ, hθ, exists_isRepresenting_of_isFundamentalClassRel h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀
-    hdense₁ hΨ k hcol hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀ hT₀ hC₁ hν₁ hT₁ hA hθ⟩
+    hdense₁ hΨ k hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀ hT₀ hC₁ hν₁ hT₁ hA hθ⟩
 
 end ComplRange
 
@@ -940,18 +877,16 @@ variable {μ₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀,
       TopCat.of (hX₀.morseContinuationSpace (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r))
     (fun x r ↦ hX₀.morseContinuationSpaceBoundary (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r) ν₁)
 
-include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hchart hcol hμ₀ hS₀ hμ₁ hS₁ hν₀ hT₀ hν₁
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hμ₀ hS₀ hμ₁ hS₁ hν₀ hT₀ hν₁
   hT₁ in
 /-- **Representing parametrized chain systems of the Morse parametrized spaces.** Let `X₀` and `X₁`
 be Morse–Smale pseudo-gradients adapted to Morse functions `f₀` on `M` and `f₁` on `M'`, and let
-`Φ : [0, 1] × M → M'` agree on `[0, 1] × M` with a smooth Morse–Smale homotopy `Ψ` whose ends
-`Ψ 0` and `Ψ 1` are Morse–Smale maps. Record broken half-trajectories on countably many levels
-`c₀` and `c₁` that avoid the critical values and are dense between them. Suppose that the boundary
-`∂H(x, r)` of every parametrized space of positive dimension, `ind r ≤ ind x`, is a collared
-manifold of dimension `ind x - ind r`. Let `k` be a commutative ring whose only unit is `1`, such
-as `ZMod 2`, let `S₀` and `S₁` be twisting chain systems on the trajectory spaces of `X₀` and of
-`X₁`, and `T₀` and `T₁` continuation chain systems from `S₀` to `S₁` along `Φ 0` and along `Φ 1`,
-all representing fundamental classes relative to the boundaries.
+`Φ : [0, 1] × M → M'` agree on `[0, 1] × M` with a Morse–Smale homotopy `Ψ` of class `C¹` whose
+ends `Ψ 0` and `Ψ 1` are Morse–Smale maps. Record broken half-trajectories on countably many levels
+`c₀` and `c₁` that avoid the critical values and are dense between them. Let `k` be a commutative
+ring whose only unit is `1`, such as `ZMod 2`, let `S₀` and `S₁` be twisting chain systems on the
+trajectory spaces of `X₀` and of `X₁`, and `T₀` and `T₁` continuation chain systems from `S₀` to
+`S₁` along `Φ 0` and along `Φ 1`, all representing fundamental classes relative to the boundaries.
 
 Then every parametrized space `H(x, r)` has a class `θ x r` of
 `H_{ind x - ind r + 1}(H(x, r), ∂H(x, r); k)` whose image in the local homology at every unbroken
@@ -959,7 +894,7 @@ configuration generates it, the fundamental class relative to the boundary with 
 `k`, and some parametrized chain system between `T₀` and `T₁` represents these classes. Its
 parametrized cocycle (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedCocycle`) is a chain
 homotopy between the continuation maps along `Φ 0` and along `Φ 1`. -/
-theorem exists_parametrizedChainSystem_isRepresenting_of_isCollared :
+theorem exists_parametrizedChainSystem_isRepresenting :
     ∃ θ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁),
         ((TopPair.ofSubset (X := TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
           (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)).cubicalChainComplex k).homology
@@ -980,7 +915,7 @@ theorem exists_parametrizedChainSystem_isRepresenting_of_isCollared :
           (H := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) ↦
             TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
           (fun x r ↦ hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) θ :=
-  exists_isRepresenting_compl_range h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ k hchart hcol
+  exists_isRepresenting_compl_range h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ k
     (fun _ _ ↦ compl_range_subtypeVal_compl) hμ₀ hS₀ (fun _ _ ↦ compl_range_subtypeVal_compl) hμ₁
     hS₁ (fun _ _ ↦ compl_range_subtypeVal_compl) hν₀ hT₀ (fun _ _ ↦ compl_range_subtypeVal_compl)
     hν₁ hT₁ fun _ _ ↦ compl_range_subtypeVal_compl
@@ -988,165 +923,6 @@ theorem exists_parametrizedChainSystem_isRepresenting_of_isCollared :
 end Representing
 
 end IsParametrizedMorseSmaleMap
-
-/-! ### Along a Morse–Smale family of diffeomorphisms, the parametrized spaces of dimension one -/
-
-namespace IsParametrizedMorseSmalePair
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
-  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-  {hf₁ : IsMorse 𝓘(ℝ, E) f₁} {c₀ c₁ : ι → ℝ} {Φ : C(I × M, M)} {F G : ℝ → M → M}
-
-variable [Countable ι] (h : IsParametrizedMorseSmalePair hX₀ hX₁ F) (h₀ : hX₀.IsMorseSmale)
-  (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦF : ∀ q : I × M, Φ q = F q.1 q.2)
-  (hF : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry F))
-  (hG : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry G)) (hGF : ∀ s y, G s (F s y) = y)
-  (hFG : ∀ s w, F s (G s w) = w) (hedge : HasTransverseEdges hX₀ hX₁ F)
-  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
-  (hdense₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, Iio (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ y : criticalPoints 𝓘(ℝ, E) f₁, Ioi (f₁ y) ⊆ closure (range c₁))
-
-include h h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hdense₀ hdense₁ in
-/-- **Representing parametrized chain systems along a Morse–Smale family of diffeomorphisms.** Let
-`X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to Morse functions on a compact boundaryless
-manifold `M`, and let `Φ : [0, 1] × M → M` agree on `[0, 1] × M` with a smooth Morse–Smale family
-`F` of diffeomorphisms of `M`, with a smooth family of inverses, whose edges are transverse. Record
-broken half-trajectories on countably many levels `c₀` and `c₁` that avoid the critical values,
-with `c₀` dense below every critical value of `f₀` and `c₁` dense above every critical value of
-`f₁`. Then the boundaries of the one-dimensional parametrized spaces are finite and collared, and
-the conclusion of
-`IsParametrizedMorseSmaleMap.exists_parametrizedChainSystem_isRepresenting_of_isCollared` holds as
-soon as the boundary `∂H(x, r)` of every parametrized space of dimension at least two,
-`ind r < ind x`, is a collared manifold of dimension `ind x - ind r`. -/
-theorem exists_parametrizedChainSystem_isRepresenting_of_isCollared
-    [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] (k : Type)
-    [CommRing k] [Subsingleton kˣ]
-    (hchart : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
-            manifoldMorseIndex 𝓘(ℝ, E) f₁ r).toNat))
-          ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)))
-    (hcol : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsCollared (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) →
-          hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
-    {μ₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀,
-      ((TopPair.ofSubset (X := TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
-        (hX₀.morseBrokenTrajectorySpaceBoundary c₀ x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₀ y - 1).toNat}
-    (hμ₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀,
-      manifoldMorseIndex 𝓘(ℝ, E) f₀ y < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μ₀ x y))
-    {S₀ : TwistingChainSystem
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
-      (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ))
-      (hX₀.morseBrokenTrajectorySpaceComp hc₀) k}
-    (hS₀ : S₀.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
-      (ι := hX₀.morseBrokenTrajectorySpaceComp hc₀)
-      (fun x y ↦ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x y) μ₀)
-    {μ₁ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₁,
-      ((TopPair.ofSubset (X := TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ x y))
-        (hX₁.morseBrokenTrajectorySpaceBoundary c₁ x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f₁ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ y - 1).toNat}
-    (hμ₁ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₁,
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ y < manifoldMorseIndex 𝓘(ℝ, E) f₁ x →
-        IsFundamentalClassRel (μ₁ x y))
-    {S₁ : TwistingChainSystem
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f₁ ↦
-        TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ x y))
-      (fun x : criticalPoints 𝓘(ℝ, E) f₁ ↦ (manifoldMorseIndex 𝓘(ℝ, E) f₁ x : ℤ))
-      (hX₁.morseBrokenTrajectorySpaceComp hc₁) k}
-    (hS₁ : S₁.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f₁ ↦
-        TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ x y))
-      (ι := hX₁.morseBrokenTrajectorySpaceComp hc₁)
-      (fun x y ↦ hX₁.morseBrokenTrajectorySpaceBoundary c₁ x y) μ₁)
-    {ν₀ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-      ((TopPair.ofSubset
-        (X := TopCat.of (hX₀.morseContinuationSpace (Φ.curry 0) hX₁ hf₁ c₀ c₁ x r))
-        (hX₀.morseContinuationSpaceBoundary (Φ.curry 0) hX₁ hf₁ c₀ c₁ x
-          r)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ r).toNat}
-    (hν₀ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (ν₀ x r))
-    {T₀ : ContinuationChainSystem
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace (Φ.curry 0) hX₁ hf₁ c₀ c₁ x r))
-      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        hX₀.morseContinuationSpaceSourceComp (Φ.curry 0) hX₁ hf₁ hc₀ x y z)
-      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        hX₀.morseContinuationSpaceTargetComp (Φ.curry 0) hX₁ hf₁ hc₁ x y z) S₀ S₁}
-    (hT₀ : T₀.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace (Φ.curry 0) hX₁ hf₁ c₀ c₁ x r))
-      (fun x r ↦ hX₀.morseContinuationSpaceBoundary (Φ.curry 0) hX₁ hf₁ c₀ c₁ x r) ν₀)
-    {ν₁ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-      ((TopPair.ofSubset
-        (X := TopCat.of (hX₀.morseContinuationSpace (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r))
-        (hX₀.morseContinuationSpaceBoundary (Φ.curry 1) hX₁ hf₁ c₀ c₁ x
-          r)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ r).toNat}
-    (hν₁ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (ν₁ x r))
-    {T₁ : ContinuationChainSystem
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r))
-      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        hX₀.morseContinuationSpaceSourceComp (Φ.curry 1) hX₁ hf₁ hc₀ x y z)
-      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        hX₀.morseContinuationSpaceTargetComp (Φ.curry 1) hX₁ hf₁ hc₁ x y z) S₀ S₁}
-    (hT₁ : T₁.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r))
-      (fun x r ↦ hX₀.morseContinuationSpaceBoundary (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r) ν₁) :
-    ∃ θ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁),
-        ((TopPair.ofSubset (X := TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
-          (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)).cubicalChainComplex k).homology
-          ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1).toNat,
-      (∀ x r, IsFundamentalClassRel (θ x r)) ∧
-      ∃ η : ParametrizedChainSystem
-          (H := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-            TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
-          (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E) f₁) ↦
-            hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x y z)
-          (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E) f₁) ↦
-            hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x y z)
-          (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-            hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 0 x r)
-          (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-            hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x r) T₀ T₁,
-        η.IsRepresenting
-          (H := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₁) ↦
-            TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
-          (fun x r ↦ hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) θ := by
-  have hd (l : ℝ) (y : M) : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry F) (l, y) :=
-    hF.mdifferentiableAt (by simp)
-  refine h.isParametrizedMorseSmaleMap.exists_parametrizedChainSystem_isRepresenting_of_isCollared
-    (fun t y ↦ (hΦF (t, y)).symm) (hedge.isMorseSmaleMap (Or.inl rfl) (hd 0))
-    (hedge.isMorseSmaleMap (Or.inr rfl) (hd 1)) h₀ h₁ hf₀ hc₀ hc₁
-    (fun x _ ↦ Ioo_subset_Iio_self.trans (hdense₀ x)) (fun _ y ↦ Ioo_subset_Ioi_self.trans
-      (hdense₁ y)) hF k (fun x r hrx ↦ ?_) (fun x r hrx ↦ ?_) hμ₀ hS₀ hμ₁ hS₁ hν₀ hT₀ hν₁ hT₁
-  · rcases hrx.lt_or_eq with hlt | heq
-    · exact hchart x r hlt
-    · -- In dimension one the boundary is finite, hence discrete.
-      rw [show ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ r).toNat = 0
-        by omega]
-      have := (h.finite_morseParametrizedSpaceBoundary (hf₁ := hf₁) (p := x) (r := r) h₀ h₁ hf₀ hΦF
-        hF hG hGF hFG hedge hc₀ hc₁ (hdense₀ x) (hdense₁ r) heq.symm).to_subtype
-      exact ⟨ChartedSpace.ofDiscreteTopology⟩
-  · rcases hrx.lt_or_eq with hlt | heq
-    · exact hcol x r hlt
-    · exact h.isCollared_morseParametrizedSpaceBoundary (hf₁ := hf₁) (p := x) (r := r) h₀ h₁ hf₀
-        hΦF hF hG hGF hFG hedge hc₀ hc₁ (hdense₀ x) (hdense₁ r) heq.symm
-
-end IsParametrizedMorseSmalePair
 
 end IsAdaptedPseudoGradient
 

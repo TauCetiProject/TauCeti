@@ -75,6 +75,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
 * `Complex.arg_add_pos`: the sum of two complex numbers of positive argument has positive argument.
+* `Complex.arg_add_le_max`: for two points of the closed upper half-plane, the argument of the sum
+  is at most the larger of the two arguments.
 * `Complex.ne_zero_of_im_pos`: a point of the open upper half-plane is nonzero.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.im_div_sub_ofReal_neg`: if `0 < z.im` and `0 < r`, then `z / (z - r)` has
@@ -91,6 +93,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   parts do not have the same strict sign have arguments adding up to a value in `(-π, π)`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
+* `Complex.abs_arg_lt_three_mul_pi_div_four_iff`: for `z ≠ 0`, `|arg z| < 3π/4` exactly when
+  `−Re z < |Im z|`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
 * `Complex.arg_one_add_I`: `arg (1 + i) = π / 4`.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
@@ -324,6 +328,35 @@ theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z +
   rw [add_im, add_re]
   grind
 
+/-- The argument of a sum of two points of the closed upper half-plane is at most the larger of
+their arguments. For points on both sides of the real axis this can fail: the sum of two conjugate
+points of negative real part has argument `π`. -/
+theorem arg_add_le_max {z w : ℂ} (hz : 0 ≤ arg z) (hw : 0 ≤ arg w) :
+    arg (z + w) ≤ max (arg z) (arg w) := by
+  wlog h : arg z ≤ arg w generalizing z w
+  · rw [add_comm, max_comm]
+    exact this hw hz (le_of_not_ge h)
+  rw [max_eq_right h]
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [zero_add]
+  rcases eq_or_ne w 0 with rfl | hw₀
+  · rwa [add_zero]
+  rcases eq_or_ne (z + w) 0 with hzw | hzw
+  · rwa [hzw, arg_zero]
+  rcases hw.eq_or_lt with hw' | hw'
+  · -- both points are nonnegative real numbers
+    obtain ⟨hzr, hzi⟩ := arg_eq_zero_iff.1 (hz.antisymm' (h.trans_eq hw'.symm))
+    obtain ⟨hwr, hwi⟩ := arg_eq_zero_iff.1 hw'.symm
+    rw [← hw', arg_eq_zero_iff.2 ⟨by simpa using add_nonneg hzr hwr, by simp [hzi, hwi]⟩]
+  have hzw₀ : 0 ≤ arg (z + w) := arg_nonneg_iff.2 <| by
+    simpa using add_nonneg (arg_nonneg_iff.1 hz) (arg_nonneg_iff.1 hw)
+  -- the determinants of `z`, `w` and of `z + w`, `w` agree
+  rw [arg_le_arg_iff_of_sub_mem_Ioc hz₀ hw₀
+    ⟨by linarith [arg_le_pi z], by linarith [arg_le_pi w]⟩] at h
+  rw [arg_le_arg_iff_of_sub_mem_Ioc hzw hw₀
+    ⟨by linarith [arg_le_pi (z + w)], by linarith [arg_le_pi w]⟩, add_re, add_im]
+  linarith
+
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
   rintro rfl
@@ -435,11 +468,54 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
     have hπ := arg_lt_pi_iff.2 (Or.inr hw.ne')
     constructor <;> linarith
 
+/-- A nonzero complex number lies in the open sector `|arg z| < 3π/4` exactly when it lies outside
+the closed sector `|Im z| ≤ −Re z` about the negative real axis. -/
+theorem abs_arg_lt_three_mul_pi_div_four_iff {z : ℂ} (hz : z ≠ 0) :
+    |arg z| < 3 * π / 4 ↔ -z.re < |z.im| := by
+  rcases le_or_gt 0 z.re with hre | hre
+  · refine iff_of_true (by linarith [abs_arg_le_pi_div_two_iff.2 hre, Real.pi_pos])
+      (not_le.1 fun h ↦ hz ?_)
+    have him := abs_nonneg z.im
+    exact Complex.ext (by rw [zero_re]; linarith) (abs_eq_zero.1 (by linarith))
+  · have hcos : Real.cos (3 * π / 4) = -(√2 / 2) := by
+      rw [← Real.cos_pi_div_four, ← Real.cos_pi_sub]
+      ring_nf
+    have hre' : 0 ≤ -z.re := neg_nonneg.2 hre.le
+    have hcmp : |arg z| < 3 * π / 4 ↔ -z.re < √2 / 2 * ‖z‖ := by
+      rw [← Real.strictAntiOn_cos.lt_iff_gt ⟨by positivity, by linarith [Real.pi_pos]⟩
+        ⟨abs_nonneg _, abs_arg_le_pi z⟩, hcos, Real.cos_abs, cos_arg hz,
+        lt_div_iff₀ (norm_pos_iff.2 hz), neg_mul, neg_lt]
+    have hnorm : -z.re < √2 / 2 * ‖z‖ ↔ (-z.re) ^ 2 < (√2 / 2 * ‖z‖) ^ 2 :=
+      (sq_lt_sq₀ hre' (by positivity)).symm
+    have him : -z.re < |z.im| ↔ (-z.re) ^ 2 < |z.im| ^ 2 := (sq_lt_sq₀ hre' (abs_nonneg _)).symm
+    -- both squared inequalities say that `(Re z)² < (Im z)²`
+    have hsq : (√2 / 2 * ‖z‖) ^ 2 = (z.re ^ 2 + z.im ^ 2) / 2 := by
+      simp only [mul_pow, div_pow, Real.sq_sqrt zero_le_two, Complex.sq_norm, normSq_apply]
+      ring
+    rw [hcmp, hnorm, him, hsq]
+    simp only [neg_sq, sq_abs]
+    constructor <;> intro h <;> linarith
+
 /-- On the right half-plane the principal argument is an arctangent:
 `arg w = arctan (im w / re w)` for `re w > 0`. -/
 theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
   have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
   rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- For nonnegative slope `c`, the inequality `|Im t| < c Re t` describes exactly the
+nonzero points with `|arg t| < arctan c`. -/
+theorem abs_im_lt_mul_re_iff {c : ℝ} (hc : 0 ≤ c) {t : ℂ} :
+    |t.im| < c * t.re ↔ t ≠ 0 ∧ |t.arg| < Real.arctan c := by
+  by_cases hre : 0 < t.re
+  · simp only [and_iff_right (ne_zero_of_re_pos hre), arg_eq_arctan_of_re_pos hre,
+      abs_lt, ← Real.arctan_neg,
+      Real.arctan_lt_arctan_iff, lt_div_iff₀ hre,
+      div_lt_iff₀ hre, neg_mul]
+  · constructor
+    · exact fun h => (hre (pos_of_mul_pos_right ((abs_nonneg _).trans_lt h) hc)).elim
+    · rintro ⟨ht, h⟩
+      exact (hre ((abs_arg_lt_pi_div_two_iff.mp
+        (h.trans (Real.arctan_lt_pi_div_two c))).resolve_right ht)).elim
 
 /-- The argument of `1 + i` is `π / 4`. -/
 theorem arg_one_add_I : arg (1 + I) = π / 4 := by
@@ -743,6 +819,15 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   obtain ⟨h₁, h₂⟩ := abs_lt.1 hx
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
+
+/-- A quotient of powers lies in the slit plane if the difference of the scaled principal
+arguments lies strictly between `-π` and `π`. -/
+theorem pow_div_pow_mem_slitPlane_of_abs_arg_sub_lt {p q : ℂ} {m n : ℕ} (hp : p ≠ 0)
+    (hq : q ≠ 0) (h : |m * p.arg - n * q.arg| < π) : p ^ m / q ^ n ∈ slitPlane := by
+  have he : exp (m • log p - n • log q) = p ^ m / q ^ n := by
+    simp only [exp_sub, exp_nsmul, exp_log hp, exp_log hq]
+  rw [← he]
+  exact exp_mem_slitPlane_of_abs_im_lt (by simpa [log_im] using h)
 
 /-- The exponential of a point of the horizontal strip `|im x| < π / 2` lies in the right
 half-plane. -/

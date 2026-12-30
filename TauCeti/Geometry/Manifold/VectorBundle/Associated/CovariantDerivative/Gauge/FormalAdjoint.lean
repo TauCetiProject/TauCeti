@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.DifferentialOperator
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.AdjointBundle.Gauge
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.Parallel
@@ -32,6 +33,8 @@ formal adjoint `d_A^*` on one-forms and on two-forms is gauge covariant,
 * `TauCeti.AssociatedBundle.smoothFormalAdjoint_gaugePullback_apply`,
   `TauCeti.AssociatedBundle.smoothExteriorCodifferential_gaugePullback_apply`: gauge covariance of
   `d_A^*` on one-forms and on two-forms.
+* `TauCeti.AssociatedBundle.smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer`:
+  hence the stabilizer of `A` preserves the Coulomb condition `d_A^* η = 0`.
 
 ## References
 
@@ -114,6 +117,22 @@ theorem smoothFormalAdjoint_gaugePullback_apply (hA : IsConnectionForm A)
   refine Eq.trans (congrArg (fun α ↦ CovariantDerivative.formalAdjoint _ covT α x) ?_) h
   ext y v
   exact adTensorialOneFormsEquivSection_gaugePullback_apply u η y v
+
+/-- **The stabilizer preserves the Coulomb condition**: if `Φ_u^* A = A`, then `d_A^* (Φ_u^* η) = 0`
+if and only if `d_A^* η = 0`. -/
+theorem smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer
+    (hA : IsConnectionForm A) {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A)
+    (η : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+    (covariantDerivative (F := AdjointModule IG G) A).smoothFormalAdjoint covT
+        (adTensorialOneFormsEquivSection (gaugePullback u η)) = 0 ↔
+      (covariantDerivative (F := AdjointModule IG G) A).smoothFormalAdjoint covT
+        (adTensorialOneFormsEquivSection η) = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+  have h := smoothFormalAdjoint_gaugePullback_apply covT hA u η
+  simp only [mem_gaugeStabilizer_iff.1 hu] at h
+  simp only [ContMDiffSection.ext_iff, h, ContMDiffSection.coe_zero, Pi.zero_apply,
+    EmbeddingLike.map_eq_zero_iff]
 
 /-- **Gauge covariance of `d_A^*` on two-forms**: `d_{Φ_u^* A}^* (Φ_u^* ζ) = ρ(u)⁻¹ ∘ d_A^* ζ`, as
 `ad(P)`-valued one-forms. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 public import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity
 
@@ -21,7 +22,12 @@ order `ℓ` gives quantum order `ℓ`. This distinction translates root-of-unity
 into the first-vanishing-index hypotheses used for Jones–Wenzl projections.
 
 These comparisons hold in positive characteristic too, provided `u ≠ ±1`. At the excluded
-units, the evaluations at `±2` are instead governed by the characteristic of the ring.
+units, the evaluations at `±2` are instead governed by the characteristic of the ring
+(`quantumOrder_add_inv_of_sq_eq_one`, `quantumOrder_two_eq_char`, `quantumOrder_two`).
+
+At every unit `u` of a nontrivial commutative ring without zero divisors, including `±1`, the
+quantum factorial `[n]!` vanishes exactly when `n` is at least the quantum order
+(`Units.quantumOrder_add_inv_le_iff`).
 
 ## References
 
@@ -91,18 +97,29 @@ theorem quantumOrder_add_inv_of_odd_orderOf (hu₁ : u ≠ 1)
   have hfin : IsOfFinOrder u := orderOf_pos_iff.mp hu.pos
   rw [quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin, hu.coprime_two_right.orderOf_pow]
 
-/-- In the finite-order case, a quantum integer vanishes exactly at the multiples of the
-quantum order. The first vanishing index determines every vanishing index. -/
-theorem qInt_add_inv_eq_zero_iff_of_quantumOrder_eq (hu₁ : u ≠ 1) (hu₂ : u ≠ -1)
-    {ℓ : ℕ} (hℓ : quantumOrder ((u : R) + ↑u⁻¹) = ℓ) (n : ℕ) :
-    qInt R (u + ↑u⁻¹) n = 0 ↔ ℓ ∣ n := by
-  have hfin : IsOfFinOrder u := by
-    by_contra h
-    have ht := (quantumOrder_add_inv_eq_top_iff hu₁ hu₂).mpr h
-    simp [hℓ] at ht
-  have heq : orderOf (u ^ 2) = ℓ := by
-    exact_mod_cast (quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin).symm.trans hℓ
-  rw [qInt_add_inv_eq_zero_iff_orderOf_sq_dvd hu₁ hu₂, heq]
+omit [NoZeroDivisors R] in
+/-- At a unit `u` of a commutative ring with `u² = 1`, the quantum order of `u + u⁻¹` is that of
+`2`. -/
+theorem quantumOrder_add_inv_of_sq_eq_one (hu : u ^ 2 = 1) :
+    quantumOrder ((u : R) + ↑u⁻¹) = quantumOrder (2 : R) := by
+  have h (n : ℕ) : qInt R ((u : R) + ↑u⁻¹) n = 0 ↔ qInt R (2 : R) n = 0 := by
+    rw [qInt_add_inv_eq_laurentEval, laurentEval_laurentQuantumInteger_of_sq_eq_one hu,
+      Units.mul_right_eq_zero, Int.cast_natCast, qInt_two_left]
+  rw [quantumOrder_def, quantumOrder_def]
+  exact (Equiv.subtypeEquivRight fun n => by rw [h]).iInf_congr fun _ => rfl
+
+/-- In a nontrivial commutative ring without zero divisors, the quantum factorial `[n]!` vanishes at
+a unit `u` exactly when `n` is at least the quantum order of `u + u⁻¹`. The units `±1` are
+allowed. -/
+theorem _root_.Units.quantumOrder_add_inv_le_iff [Nontrivial R] (u : Rˣ) (n : ℕ) :
+    quantumOrder ((u : R) + ↑u⁻¹) ≤ n ↔
+      laurentEval (R := ℤ) u (laurentQuantumFactorial n) = 0 := by
+  rw [← not_iff_not, not_le, lt_quantumOrder_iff, laurentQuantumFactorial_def, map_prod, ← ne_eq,
+    Finset.prod_ne_zero_iff]
+  simp only [qInt_add_inv_eq_laurentEval, Finset.mem_range]
+  refine ⟨fun h j hj => by simpa using h (j + 1) j.succ_pos hj, fun h j hj hjn => ?_⟩
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one.mpr hj
+  simpa using h j hjn
 
 /-- A primitive sixth root and a primitive third root in `𝔽₇` have the same quantum order,
 although their multiplicative orders differ by a factor of two. -/

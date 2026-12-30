@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Essential images of object properties
@@ -22,6 +24,9 @@ finds which values of a fully faithful functor it contains.
 
 * `CategoryTheory.ObjectProperty.prop_map_obj_iff`: for `F` fully faithful and `P` closed under
   isomorphisms, `F.obj X` lies in `P.map F` exactly when `X` lies in `P`.
+* `CategoryTheory.ObjectProperty.prop_retractClosure_map_obj_iff`: for `F` fully faithful and `P`
+  stable under retracts, `F.obj X` is a retract of an object of `P.map F` exactly when `X` lies in
+  `P`.
 * `CategoryTheory.ObjectProperty.map_id`, `CategoryTheory.ObjectProperty.map_comp`: the essential
   images under an identity functor and under a composite.
 * `CategoryTheory.ObjectProperty.map_sup`: the essential image of a union of classes.
@@ -41,6 +46,15 @@ lies in the essential image of `P` exactly when `X` lies in `P`. -/
 theorem prop_map_obj_iff [P.IsClosedUnderIsomorphisms] (F : C ⥤ D) [F.Full] [F.Faithful] {X : C} :
     P.map F (F.obj X) ↔ P X :=
   ⟨fun ⟨_, hY, ⟨e⟩⟩ ↦ P.prop_of_iso (F.preimageIso e) hY, P.prop_map_obj F⟩
+
+/-- For a fully faithful functor `F` and a property `P` stable under retracts, the object `F.obj X`
+is a retract of an object in the essential image of `P` exactly when `X` lies in `P`. -/
+@[simp]
+theorem prop_retractClosure_map_obj_iff [P.IsStableUnderRetracts] (F : C ⥤ D) [F.Full]
+    [F.Faithful] {X : C} : (P.map F).retractClosure (F.obj X) ↔ P X :=
+  ⟨fun ⟨_, ⟨_, hY, ⟨i⟩⟩, ⟨r⟩⟩ ↦ P.prop_of_retract
+    ((Functor.FullyFaithful.ofFullyFaithful F).preimageRetract (r.trans i.symm.retract)) hY,
+    fun hX ↦ le_retractClosure _ _ (P.prop_map_obj F hX)⟩
 
 /-- The essential image of an isomorphism-invariant property under the identity functor is the
 property itself. -/

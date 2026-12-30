@@ -10,9 +10,10 @@ public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
-# Krull dimension of boundaries in spectral spaces
+# Krull dimension of boundaries in quasi-sober, quasi-separated prespectral spaces
 
-Let `S` be a pro-constructible subset of a spectral space `X`, contained in an open subset `V`.
+Let `X` be a quasi-sober, quasi-separated prespectral space. Let `S` be a pro-constructible
+subset of `X` contained in an open subset `V`.
 The closure of `S` is the set of specializations of points of `S`, so every point of the
 boundary piece `closure S \ V` is a specialization of a point of `S`, which lies outside this
 closed set. Hence `closure S \ V` contains no irreducible component of `closure S`, and
@@ -47,14 +48,15 @@ public section
 
 open Set Topology
 
-variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [QuasiSober X] [PrespectralSpace X]
+variable {X : Type*} [TopologicalSpace X] [QuasiSober X] [PrespectralSpace X]
   [QuasiSeparatedSpace X]
 
 namespace TauCeti.IsProConstructible
 
 variable {S V : Set X}
 
-/-- If a pro-constructible subset `S` of a spectral space lies in an open subset `V`, the part
+/-- If a pro-constructible subset `S` of a quasi-sober, quasi-separated prespectral space
+lies in an open subset `V`, the part
 `closure S \ V` of its closure outside `V` satisfies
 `topologicalKrullDim (closure S \ V) + 1 ≤ topologicalKrullDim (closure S)`: each of its points
 is a specialization of a point of `S`, which lies outside it. -/
@@ -79,7 +81,8 @@ namespace IsCompact
 
 variable {V Z : Set X}
 
-/-- For a quasi-compact open subset `V` and a closed subset `Z` of a spectral space, the boundary
+/-- For a quasi-compact open subset `V` and a closed subset `Z` of a quasi-sober, quasi-separated
+prespectral space, the boundary
 `closure (V ∩ Z) \ V` of the stratum `V ∩ Z` satisfies
 `topologicalKrullDim (closure (V ∩ Z) \ V) + 1 ≤ topologicalKrullDim Z`. -/
 theorem topologicalKrullDim_closure_inter_sdiff_add_one_le (hVc : IsCompact V) (hV : IsOpen V)
@@ -91,8 +94,8 @@ theorem topologicalKrullDim_closure_inter_sdiff_add_one_le (hVc : IsCompact V) (
     (IsEmbedding.inclusion hcl).isInducing.topologicalKrullDim_le
 
 /-- For a quasi-compact open subset `V` and a nonempty closed subset `Z` of finite Krull dimension
-in a spectral space, the boundary `closure (V ∩ Z) \ V` of the stratum `V ∩ Z` has strictly
-smaller Krull dimension than `Z`. -/
+in a quasi-sober, quasi-separated prespectral space, the boundary `closure (V ∩ Z) \ V` of the
+stratum `V ∩ Z` has strictly smaller Krull dimension than `Z`. -/
 theorem topologicalKrullDim_closure_inter_sdiff_lt (hVc : IsCompact V) (hV : IsOpen V)
     (hZ : IsClosed Z) (hZne : Z.Nonempty) (hZd : topologicalKrullDim Z ≠ ⊤) :
     topologicalKrullDim ↥(closure (V ∩ Z) \ V) < topologicalKrullDim Z := by
