@@ -193,8 +193,6 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
     exact (irreducible_mul_isUnit (v.isUnit.map _)).mpr hA
   have hf₀ : PowerSeries.constantCoeff (f.map (algebraMap O A)) = 0 := by
     rw [PowerSeries.constantCoeff_map, hf.constantCoeff_eq_zero, map_zero]
-  have hg₀ : PowerSeries.constantCoeff (g.map (algebraMap O A)) = 0 := by
-    rw [PowerSeries.constantCoeff_map, hg.constantCoeff_eq_zero, map_zero]
   have huniq {σ : Type} {a : σ → O} {H G : MvPowerSeries σ A}
       (hH : IsSemilinearLubinTateInterpolant (φ : A →+* A) (g.map (algebraMap O A))
         (f.map (algebraMap O A)) (fun i ↦ algebraMap O A (a i) * w) H)
@@ -209,14 +207,14 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
   have hhom : PowerSeries.subst ((hf.formalGroup hπ).map (algebraMap O A)).toPowerSeries θ =
       MvPowerSeries.subst (fun i ↦ PowerSeries.toMvPowerSeries i θ)
         ((hg.formalGroup hϖ).map (algebraMap O A)).toPowerSeries := by
-    have hX (i : Fin 2) := hθ.subst hf₀ hf₀ fun _ ↦
+    have hX (i : Fin 2) := hθ.subst hf₀ fun _ ↦
       (isLubinTateInterpolant_X hf₀ i).isSemilinearLubinTateInterpolant
         (MvPowerSeries.map_X (φ : A →+* A) i)
     simp only [PowerSeries.toMvPowerSeries_eq_subst, PowerSeries.subst_def]
     refine huniq (a := fun _ ↦ 1) ?_ ?_
-    · simpa using hθ.subst hf₀ hf₀ fun _ ↦
+    · simpa using hθ.subst hf₀ fun _ ↦
         isSemilinearLubinTateInterpolant_map_formalGroup φ hf hπ
-    · simpa using (isSemilinearLubinTateInterpolant_map_formalGroup φ hg hϖ).subst hg₀ hf₀ hX
+    · simpa using (isSemilinearLubinTateInterpolant_map_formalGroup φ hg hϖ).subst hf₀ hX
   -- `θ` commutes with the action of `O`
   let θ' : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
       ((hg.formalModule hϖ).map (Algebra.ofId O A)) :=
@@ -226,10 +224,10 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
         simp only [FormalModule.map_act, FormalGroupHom.comp_toPowerSeries,
           FormalGroupHom.map_toPowerSeries, Algebra.toRingHom_ofId]
         refine huniq (σ := Unit) (a := fun _ ↦ a) ?_ ?_
-        · simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ hf₀ fun _ ↦
+        · simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ fun _ ↦
             isSemilinearLubinTateInterpolant_map_act φ hf hπ a
         · simpa [PowerSeries.subst_def] using
-            (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).subst hg₀ hf₀ fun _ ↦ hθ }
+            (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).subst hf₀ fun _ ↦ hθ }
   exact ⟨θ', hθ₁, fun ψ c hc ↦
     hf.map_eq_subst_act_of_map_coeff_one_eq hg hπ hϖ hϖA θ' (by rwa [hθ₁])⟩
 

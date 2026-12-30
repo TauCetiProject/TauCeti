@@ -18,9 +18,11 @@ a lift of Frobenius there, then `χ_ϖ(σ) = v χ_π(σ)`.
 
 More precisely, let `A` be a complete discrete valuation ring over `O` in which `π` is a
 uniformizer, let `φ` be an `O`-algebra endomorphism of `A` lifting the `q`-power Frobenius of the
-residue field, and suppose that `φ(w) = v w` for a unit `w` of `A`. Let `σ` be an automorphism of a
-domain over `A` which acts on `A` as an endomorphism `ψ` with `ψ(w) = c w` for a unit `c` of `O`;
-for example `ψ = φ` and `c = v`, or `ψ = id` and `c = 1`. By
+residue field, and suppose that `φ(w) = v w` for a unit `w` of `A`. Let `f` and `g` be Lubin–Tate
+polynomials for `π` and `ϖ`, and let `B` be a domain over `A` which contains `O` faithfully and in
+which all iterates of `f` and `g` split, so that both characters are defined on automorphisms of
+`B`. Let `σ` be such an automorphism which acts on `A` as an endomorphism `ψ` with `ψ(w) = c w` for
+a unit `c` of `O`; for example `ψ = φ` and `c = v`, or `ψ = id` and `c = 1`. By
 `TauCeti.IsLubinTateSeries.exists_formalModuleHom_map_eq_subst_act` there is an isomorphism
 `θ : F_f ≅ F_g` of Lubin–Tate modules over `A` with `θ^ψ = θ ∘ [c]_f`. It carries torsion points to
 torsion points of the same exact level
@@ -121,9 +123,11 @@ private theorem apply_aevalRoot_eq [IsLocalRing A] [IsAdicComplete (maximalIdeal
 `ϖ = v π` be uniformizers of `O`, with `v` a unit. Let `A` be a complete discrete valuation ring
 over `O` in which `π` is a uniformizer, let `φ` be an `O`-algebra endomorphism of `A` lifting the
 `q`-power Frobenius of the residue field, where `q` is the residue cardinality of `O`, and let `w`
-be a unit of `A` with `φ(w) = v w`. If an automorphism `σ` of a domain `B` over `A` acts on the
-image of `A` as an `O`-algebra endomorphism `ψ` with `ψ(w) = c w` for a unit `c` of `O`, then
-`χ_ϖ(σ) = c χ_π(σ)`. The case `ψ = φ` and `c = v` is that of a lift of Frobenius. -/
+be a unit of `A` with `φ(w) = v w`. Let `B` be a domain over `A` which contains `O` faithfully and
+in which all iterates of the Lubin–Tate polynomials `f` for `π` and `g` for `ϖ` split. If an
+automorphism `σ` of `B` over `K` acts on the image of `A` as an `O`-algebra endomorphism `ψ` with
+`ψ(w) = c w` for a unit `c` of `O`, then `χ_ϖ(σ) = c χ_π(σ)`. The case `ψ = φ` and
+`c = v` is that of a lift of Frobenius. -/
 theorem character_eq_mul_character [IsDomain A] [IsDiscreteValuationRing A]
     [IsAdicComplete (maximalIdeal A) A] (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)

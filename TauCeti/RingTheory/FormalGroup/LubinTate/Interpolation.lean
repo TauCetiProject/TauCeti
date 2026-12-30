@@ -55,10 +55,10 @@ divisible by `π`: modulo the maximal ideal `f(H) - H(g(X))` reduces to `h ^ q -
 in which every `π - πʳ` with `r ≥ 2` is regular, is the same computation
 (`TauCeti.eq_of_lubinTate_functional_equation`).
 
-The solutions form a calculus (`TauCeti.IsLubinTateInterpolant`). Substituting solutions into a
-solution gives a solution, and on linear forms this is matrix multiplication
-(`TauCeti.IsLubinTateInterpolant.subst`). By uniqueness, identities between the interpolated
-series follow from the corresponding identities of linear forms.
+The solutions form a calculus (`TauCeti.IsLubinTateInterpolant`). Substituting solutions, in any
+set of variables, into a solution in finitely many variables gives a solution, and on linear forms
+this is matrix multiplication (`TauCeti.IsLubinTateInterpolant.subst`). By uniqueness, identities
+between the interpolated series follow from the corresponding identities of linear forms.
 
 To compare Lubin–Tate series for different uniformizers one needs a **semilinear** form of the
 problem (`TauCeti.IsSemilinearLubinTateInterpolant`). There `φ` is an endomorphism of `O` lifting
@@ -104,7 +104,8 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
   that the map is local.
 * `TauCeti.IsLubinTateSeries.map_eq_X_pow`: a Lubin–Tate series becomes `X ^ q` along every ring
   homomorphism that kills the maximal ideal.
-* `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution.
+* `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution in finitely many
+  variables.
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of
   coefficients along a ring homomorphism.
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
@@ -593,25 +594,33 @@ namespace IsSemilinearLubinTateInterpolant
 
 variable {φ : O →+* O}
 
-/-- Substituting solutions of the semilinear problems for `g` and `h` into a solution for `f` and
-`g` gives a solution for `f` and `h`, whose linear form is the product of the linear forms. -/
-theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
-    (hh : constantCoeff h = 0) {a : σ → O} {H : MvPowerSeries σ O}
+/-- Substituting solutions of the semilinear problem for `g` and `h`, in any set of variables, into
+a solution for `f` and `g` in finitely many variables gives a solution for `f` and `h`, whose linear
+form is the product of the linear forms. -/
+theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ → O}
+    {H : MvPowerSeries σ O}
     (hH : IsSemilinearLubinTateInterpolant φ f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
     (hG : ∀ i, IsSemilinearLubinTateInterpolant φ g h (b i) (G i)) :
     IsSemilinearLubinTateInterpolant φ f h (fun j ↦ ∑ i, a i * b i j) (H.subst G) := by
   have hG₀ := fun i ↦ (hG i).constantCoeff_eq_zero
   have hs := MvPowerSeries.hasSubst_of_constantCoeff_zero hG₀
+  have hs' : MvPowerSeries.HasSubst fun i ↦ (G i).map φ :=
+    MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by simp [hG₀]
+  -- the equation for `G i` forces `g` to have zero constant term
+  have hg (i : σ) : constantCoeff g = 0 := by
+    rw [← Algebra.algebraMap_self_apply (constantCoeff g),
+      ← constantCoeff_subst_of_constantCoeff_zero (hG₀ i) g, (hG i).subst_eq]
+    exact MvPowerSeries.constantCoeff_subst_eq_zero (.toMvPowerSeries hh) (by simp [hh])
+      (by simp [hG₀])
   refine ⟨MvPowerSeries.constantCoeff_subst_eq_zero hs hG₀ hH.constantCoeff_eq_zero,
     fun j ↦ ?_, ?_⟩
   · simpa [Matrix.mul_apply, hH.coeff_single, (hG _).coeff_single] using
       congrFun₂ (MvPowerSeries.jacobianAtZero_subst (fun _ : Unit ↦ H) hG₀) () j
   · rw [← MvPowerSeries.subst_powerSeriesSubst hs
         (.of_constantCoeff_zero hH.constantCoeff_eq_zero), hH.subst_eq,
-      MvPowerSeries.subst_comp_subst_apply (.toMvPowerSeries hg) hs, MvPowerSeries.map_subst hs,
       MvPowerSeries.subst_comp_subst_apply
-        (MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by simp [hG₀])
-        (.toMvPowerSeries hh)]
+        (MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by simp [hg i]) hs,
+      MvPowerSeries.map_subst hs, MvPowerSeries.subst_comp_subst_apply hs' (.toMvPowerSeries hh)]
     congr 1
     funext i
     rw [subst_toMvPowerSeries hs, (hG i).subst_eq]
@@ -651,34 +660,35 @@ theorem map {S : Type*} [CommRing S] (ρ : O →+* S) {f g : O⟦X⟧} (hg₀ : 
   rw [← isSemilinearLubinTateInterpolant_id_iff] at hH ⊢
   exact hH.map ρ (by rw [RingHom.comp_id, RingHom.id_comp]) hg₀
 
-/-- Substituting solutions for `g` and `h` into a solution for `f` and `g` gives a solution for
-`f` and `h`, whose linear form is the product of the linear forms. -/
-theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
-    (hh : constantCoeff h = 0) {a : σ → O} {H : MvPowerSeries σ O}
+/-- Substituting solutions for `g` and `h`, in any set of variables, into a solution for `f` and `g`
+in finitely many variables gives a solution for `f` and `h`, whose linear form is the product of the
+linear forms. -/
+theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ → O}
+    {H : MvPowerSeries σ O}
     (hH : IsLubinTateInterpolant f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
     (hG : ∀ i, IsLubinTateInterpolant g h (b i) (G i)) :
     IsLubinTateInterpolant f h (fun j ↦ ∑ i, a i * b i j) (H.subst G) := by
   simp only [← isSemilinearLubinTateInterpolant_id_iff] at hH hG ⊢
-  exact hH.subst hg hh hG
+  exact hH.subst hh hG
 
 /-- Substituting two solutions for `f` and `g` into a solution for `f` and `f` with linear form
 `X + Y` gives a solution for `f` and `g` whose linear form is the sum. -/
-theorem subst_pair {f g : O⟦X⟧} (hf : constantCoeff f = 0) (hg : constantCoeff g = 0)
+theorem subst_pair {f g : O⟦X⟧} (hg : constantCoeff g = 0)
     {F : MvPowerSeries (Fin 2) O} (hF : IsLubinTateInterpolant f f (fun _ ↦ 1) F) {a b : τ → O}
     {x y : MvPowerSeries τ O} (hx : IsLubinTateInterpolant f g a x)
     (hy : IsLubinTateInterpolant f g b y) :
     IsLubinTateInterpolant f g (fun j ↦ a j + b j) (F.subst ![x, y]) := by
   have h : ∀ i : Fin 2, IsLubinTateInterpolant f g (![a, b] i) (![x, y] i) :=
     Fin.forall_fin_two.mpr ⟨hx, hy⟩
-  simpa [Fin.sum_univ_two] using hF.subst hf hg h
+  simpa [Fin.sum_univ_two] using hF.subst hg h
 
 /-- Substituting a solution for `g` and `h` into a one-variable solution for `f` and `g` gives a
 solution for `f` and `h`. -/
-theorem powerSeries_subst {f g h : O⟦X⟧} (hg : constantCoeff g = 0) (hh : constantCoeff h = 0)
-    {a : O} {u : O⟦X⟧} (hu : IsLubinTateInterpolant f g (fun _ : Unit ↦ a) u) {b : τ → O}
-    {x : MvPowerSeries τ O} (hx : IsLubinTateInterpolant g h b x) :
+theorem powerSeries_subst {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : O} {u : O⟦X⟧}
+    (hu : IsLubinTateInterpolant f g (fun _ : Unit ↦ a) u) {b : τ → O} {x : MvPowerSeries τ O}
+    (hx : IsLubinTateInterpolant g h b x) :
     IsLubinTateInterpolant f h (fun j ↦ a * b j) (u.subst x) := by
-  simpa [PowerSeries.subst_def] using hu.subst hg hh (fun _ ↦ hx)
+  simpa [PowerSeries.subst_def] using hu.subst hh (fun _ ↦ hx)
 
 end IsLubinTateInterpolant
 
