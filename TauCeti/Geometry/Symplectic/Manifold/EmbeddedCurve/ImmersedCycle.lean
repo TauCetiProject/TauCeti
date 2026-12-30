@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Weight
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
+import TauCeti.Data.Finsupp.Single
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.Global
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction.Inequality
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass.Parity
@@ -46,9 +47,8 @@ and may meet each other; the theorem says that they do neither.
   By the general theory of good cycles each image then contains exactly `d([u i]) / 2` points and
   each point lies on one image. The images of negative square are exceptional spheres of
   multiplicity one, and those of multiplicity at least two are square-zero tori
-  (`TauCeti.SmoothAlmostComplexStructure.`
-  `range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg`,
-  `TauCeti.SmoothAlmostComplexStructure.range_mem_squareZeroTorusImages_of_one_lt_mult`).
+  (`TauCeti.IsGoodCycle.range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg`,
+  `TauCeti.IsGoodCycle.range_mem_squareZeroTorusImages_of_one_lt_mult`).
 * **A cycle in the canonical class.** A cycle of simple immersed curves of nonnegative index in the
   class `κ` likewise consists of disjoint embedded curves
   (`TauCeti.SmoothAlmostComplexStructure.`
@@ -96,7 +96,7 @@ theorem sum_single_range_mem_pointConfigurations {E H : Type*} [NormedAddCommGro
   · rw [← embeddedCurveConfigurations_def]
     exact sum_single_range_mem_embeddedCurveConfigurations hC
   · obtain ⟨i, hi⟩ := hcov p
-    exact ⟨_, mem_support_sum_single_range_iff.2 ⟨i, hm i, rfl⟩, hi⟩
+    exact ⟨_, Finsupp.mem_support_finsetSum_single_iff.2 ⟨i, Finset.mem_univ i, hm i, rfl⟩, hi⟩
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
@@ -269,12 +269,20 @@ theorem isCanonicalCycle_and_injective_and_disjoint_of_sum_eq_canonicalClass
       (hu j) (hJu j) (himm j) (hne.ne hij)).1
         (hcan.apply_eq_zero_of_ne (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)⟩
 
+end SmoothAlmostComplexStructure
+
+/-! ### Components of a good cycle -/
+
+namespace IsGoodCycle
+
+variable {ι P : Type*} [Fintype ι] [Fintype P] {A : secondHomology X} {c : ι → secondHomology X}
+  {m δ : ι → ℕ} {pts : ι → Finset P}
+
 omit [ConnectedSpace X] in
 /-- **Components of negative square are exceptional spheres of multiplicity one.** If the class
 `c i` of a component of a good cycle is the class of an embedded pseudoholomorphic curve `C`, and
 `c i · c i < 0`, then the image of `C` is an exceptional image and `m i = 1`. -/
-theorem range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg {c : ι → secondHomology X}
-    {δ : ι → ℕ} {pts : ι → Finset P}
+theorem range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg
     (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
     (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i)
     (hneg : BJ (c i) (c i) < 0) : range C.toFun ∈ exceptionalImages J BJ ∧ m i = 1 := by
@@ -290,8 +298,7 @@ is the class of an embedded pseudoholomorphic curve `C`, and `m i ≥ 2`, then t
 embedded torus of square zero. By `TauCeti.IsGoodCycle.eq_empty_of_one_lt_mult` and
 `TauCeti.IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` the component contains none of the
 points and is orthogonal to the canonical class. -/
-theorem range_mem_squareZeroTorusImages_of_one_lt_mult {c : ι → secondHomology X}
-    {δ : ι → ℕ} {pts : ι → Finset P}
+theorem range_mem_squareZeroTorusImages_of_one_lt_mult
     (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
     (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i) (hi : 1 < m i) :
     range C.toFun ∈ squareZeroTorusImages J BJ := by
@@ -303,6 +310,6 @@ theorem range_mem_squareZeroTorusImages_of_one_lt_mult {c : ι → secondHomolog
   have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
   exact C.range_mem_squareZeroTorusImages_iff.2 ⟨by lia, hsq⟩
 
-end SmoothAlmostComplexStructure
+end IsGoodCycle
 
 end TauCeti

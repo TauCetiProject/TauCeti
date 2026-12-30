@@ -846,16 +846,9 @@ theorem finite_setOf_apply_eq_of_not_range_subset_range [CompactSpace S] {S' : T
     {q : S × S' | u₀ q.1 = u₁ q.2}.Finite := by
   have hfin := (finite_preimage_range_or_range_subset_range hu₀ hJu₀ hdu₀ hu₁ hJu₁
     ((isCompact_range hu₀.continuous).isClosed.preimage hu₁.continuous).isCompact).resolve_right h
-  -- The fibres of the immersion `u₀` are finite, since its points are isolated in their fibres.
-  have hfib (y : N) : (u₀ ⁻¹' {y}).Finite := by
-    by_contra hinf
-    obtain ⟨a, ha⟩ := Set.Infinite.exists_accPt_principal hinf
-    have hy : u₀ a = y := (isClosed_singleton.preimage hu₀.continuous).closure_subset_iff.2
-      Subset.rfl (mem_closure_iff_clusterPt.2 ha.clusterPt)
-    refine (accPt_iff_frequently_nhdsNE.1 ha) ?_
-    filter_upwards [TauCeti.eventually_ne_of_mfderiv_injective
-      ((hJu₀.isPseudoholomorphicAt a).injective_mfderiv_iff_ne_zero.2 (hdu₀ a))] with z hz hzy
-    exact hz (hzy.trans hy.symm)
+  have hfib (y : N) : (u₀ ⁻¹' {y}).Finite :=
+    finite_preimage_singleton_of_injective_mfderiv hu₀.continuous fun a _ ↦
+      (hJu₀.isPseudoholomorphicAt a).injective_mfderiv_iff_ne_zero.2 (hdu₀ a)
   exact (((hfin.image u₁).preimage' fun y _ ↦ hfib y).prod hfin).subset fun q hq ↦
     ⟨⟨q.2, ⟨q.1, hq⟩, hq.symm⟩, ⟨q.1, hq⟩⟩
 

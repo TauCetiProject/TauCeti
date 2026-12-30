@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Data.Finsupp.Single
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
@@ -560,34 +561,20 @@ theorem embeddedCurveClass_range_of_injective [FiniteDimensional ℝ E] [I.Bound
   rw [← EmbeddedPseudoholomorphicCurve.range_toFun_ofInjective u hu hJu himm hinj,
     embeddedCurveClass_range, EmbeddedPseudoholomorphicCurve.homologyClass_ofInjective]
 
-section Family
-
-variable {κ : Type*} [Fintype κ] {C : κ → EmbeddedPseudoholomorphicCurve J} {m : κ → ℕ}
-
-omit [T2Space X] in
-/-- The images occurring in `∑ i, m i • (C i)`, for finitely many embedded curves `C i` with
-multiplicities `m i`, are those of the curves of positive multiplicity. -/
-theorem mem_support_sum_single_range_iff {T : Set X} :
-    T ∈ (∑ i, Finsupp.single (range (C i).toFun) (m i)).support ↔
-      ∃ i, 0 < m i ∧ range (C i).toFun = T := by
-  classical
-  simp [Finsupp.single_apply, Nat.pos_iff_ne_zero, and_comm, eq_comm (a := T)]
-
 /-- **Disjoint embedded curves with multiplicities are a configuration.** For finitely many embedded
 curves `C i` with pairwise disjoint images and multiplicities `m i`, possibly zero, the images with
 these multiplicities are a configuration in the class `∑ i, m i • [C i]`. -/
-theorem sum_single_range_mem_embeddedCurveConfigurations
+theorem sum_single_range_mem_embeddedCurveConfigurations {κ : Type*} [Fintype κ]
+    {C : κ → EmbeddedPseudoholomorphicCurve J} {m : κ → ℕ}
     (hC : Pairwise fun i j ↦ Disjoint (range (C i).toFun) (range (C j).toFun)) :
     ∑ i, Finsupp.single (range (C i).toFun) (m i) ∈
       embeddedCurveConfigurations J (∑ i, m i • (C i).homologyClass) := by
   rw [embeddedCurveConfigurations_def, mem_compatibleConfigurations]
   refine ⟨fun T hT ↦ ?_, fun T hT T' hT' hTT' ↦ ?_, by simp [map_sum]⟩
-  · obtain ⟨i, -, rfl⟩ := mem_support_sum_single_range_iff.1 hT
+  · obtain ⟨i, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT
     exact (C i).isEmbeddedPseudoholomorphicImage
-  · obtain ⟨i, -, rfl⟩ := mem_support_sum_single_range_iff.1 hT
-    obtain ⟨j, -, rfl⟩ := mem_support_sum_single_range_iff.1 hT'
+  · obtain ⟨i, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT
+    obtain ⟨j, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT'
     exact hC fun h ↦ hTT' (h ▸ rfl)
-
-end Family
 
 end TauCeti

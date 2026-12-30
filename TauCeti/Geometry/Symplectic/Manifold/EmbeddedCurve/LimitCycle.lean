@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.ThomClass
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge.FirstChernClass
+import TauCeti.Data.Finsupp.Single
 import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge.RelativeChernClass
 import TauCeti.Topology.LocallyFinite.Basic
 
@@ -228,11 +229,11 @@ theorem exists_mem_embeddedCurveConfigurations_biUnion_support_eq [Finite κ]
     rw [hPD, hsum]
     exact sum_single_range_mem_embeddedCurveConfigurations hC
   · refine Subset.antisymm (iUnion₂_subset fun S hS ↦ ?_) fun y hy ↦ ?_
-    · obtain ⟨i, hi, rfl⟩ := mem_support_sum_single_range_iff.1 hS
+    · obtain ⟨i, -, hi, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hS
       exact ((hdich i).resolve_right fun h ↦ (Int.lt_toNat.1 hi).ne' h.2).1
     · obtain ⟨i, hi⟩ := mem_iUnion.1 (hZ hy)
-      exact mem_iUnion₂.2 ⟨_, mem_support_sum_single_range_iff.2 ⟨i, Int.lt_toNat.2
-        ((hdich i).resolve_right fun h ↦ Set.disjoint_left.1 h.1 hi hy).2, rfl⟩, hi⟩
+      exact mem_iUnion₂.2 ⟨_, Finsupp.mem_support_finsetSum_single_iff.2 ⟨i, Finset.mem_univ i,
+        Int.lt_toNat.2 ((hdich i).resolve_right fun h ↦ Set.disjoint_left.1 h.1 hi hy).2, rfl⟩, hi⟩
 
 include hE in
 /-- **Torsion first Chern classes give empty limits.** In the setting of
