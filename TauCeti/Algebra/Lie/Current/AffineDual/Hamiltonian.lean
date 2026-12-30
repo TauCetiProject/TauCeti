@@ -67,8 +67,8 @@ noncomputable section
 
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
-open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
-  continuous_extendLinearMap)
+open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap_apply
+  extendContinuousLinearMap extendContinuousLinearMap_comp_inl)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -90,9 +90,8 @@ local notation "ĝ" => LieAlgebra.ofTwoCocycle cκ
 /-- The function `H_v(A) = Res κ(A, x) dt + a` on connections of an element `v = x + a K` of the
 central extension of level `κ`: the restriction of the linear function `v` on the dual of the
 extension to the hyperplane of level one. -/
-def affineHamiltonian : ĝ →L[k] LaurentCoordinateAlgebra ι k where
-  toLinearMap := extendLinearMap cκ (hamiltonian b) 1
-  cont := continuous_extendLinearMap cκ (continuous_hamiltonian b) 1
+def affineHamiltonian : ĝ →L[k] LaurentCoordinateAlgebra ι k :=
+  extendContinuousLinearMap cκ ⟨hamiltonian b, continuous_hamiltonian b⟩ 1
 
 /-- The function of an element of the extension in terms of its two coordinates. -/
 theorem affineHamiltonian_apply (v : ĝ) :
@@ -112,6 +111,12 @@ theorem affineHamiltonian_ofProd (x : C) (a : TrivialLieModule k C k) :
 theorem affineHamiltonian_centralElement :
     affineHamiltonian b hκ hκs (centralElement cκ) = 1 := by
   simp [affineHamiltonian_apply]
+
+/-- The restriction of `v ↦ H_v` to the currents is `x ↦ H_x`. -/
+@[simp]
+theorem affineHamiltonian_comp_inl :
+    (affineHamiltonian b hκ hκs).comp (inl cκ) = ⟨hamiltonian b, continuous_hamiltonian b⟩ :=
+  extendContinuousLinearMap_comp_inl cκ _ _
 
 /-- **The affine Poisson bracket is the Lie–Poisson bracket** of the dual of the central extension,
 restricted to the hyperplane of level one: `{H_v, H_w} = H_⁅v, w⁆`. -/

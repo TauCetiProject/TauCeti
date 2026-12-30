@@ -85,8 +85,9 @@ noncomputable section
 
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
-open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
-  extendLinearMap_add extendLinearMap_smul continuous_extendLinearMap)
+open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap_apply
+  extendLinearMap_add extendLinearMap_smul extendContinuousLinearMap
+  extendContinuousLinearMap_comp_inl)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -112,9 +113,7 @@ variable {S : Type*} [CommRing S] [Algebra k S] [TopologicalSpace S] [Continuous
 level `κ`, with values in a commutative `k`-algebra `S`, attached to a current `A` over `S` and a
 scalar `c` of `S`. For `c = 1` it is the functional of the formal connection `d + A dt` over `S`. -/
 def affineFunctional : (S⸨X⸩ ⊗[k] L) × S →ₗ[S] (ĝ →L[k] S) where
-  toFun p :=
-    ⟨extendLinearMap cκ (residueFunctional κ S p.1).toLinearMap p.2,
-      continuous_extendLinearMap cκ (residueFunctional κ S p.1).continuous p.2⟩
+  toFun p := extendContinuousLinearMap cκ (residueFunctional κ S p.1) p.2
   map_add' p q := ContinuousLinearMap.coe_injective <| by simp [extendLinearMap_add]
   map_smul' r p := ContinuousLinearMap.coe_injective <| by simp [← extendLinearMap_smul]
 
@@ -136,6 +135,13 @@ theorem affineFunctional_ofProd (p : (S⸨X⸩ ⊗[k] L) × S) (x : C) (a : Triv
 theorem affineFunctional_centralElement (p : (S⸨X⸩ ⊗[k] L) × S) :
     affineFunctional hκ hκs p (centralElement cκ) = p.2 := by
   simp [affineFunctional_apply]
+
+/-- The restriction of the functional of `(A, c)` to the currents is the functional
+`x ↦ Res κ(A, x) dt` of `A`. -/
+@[simp]
+theorem affineFunctional_comp_inl (p : (S⸨X⸩ ⊗[k] L) × S) :
+    (affineFunctional hκ hκs p).comp (inl cκ) = residueFunctional κ S p.1 :=
+  extendContinuousLinearMap_comp_inl cκ _ _
 
 /-- The functional is natural in the coefficient algebra. -/
 @[simp]
@@ -162,8 +168,7 @@ theorem affineFunctional_injective
     Function.Injective (affineFunctional (S := S) hκ hκs) := by
   refine (injective_iff_map_eq_zero _).2 fun p hp ↦
     Prod.ext ((injective_iff_map_eq_zero _).1 (residueFunctional_injective hκi) _ ?_) ?_
-  · ext x
-    simpa using DFunLike.congr_fun hp (ofProd cκ (x, 0))
+  · rw [← affineFunctional_comp_inl hκ hκs, hp, ContinuousLinearMap.zero_comp]
   · simpa using DFunLike.congr_fun hp (centralElement cκ)
 
 /-- **The functional of `(A, c)` on a bracket.** For `v` over the current `x` and `w` over the
@@ -201,9 +206,7 @@ theorem affineFunctional_bijective : Function.Bijective (affineFunctional (S := 
   obtain ⟨A, hA⟩ := (residueFunctional_bijective hκb).2 (ℓ.comp (inl cκ))
   refine ⟨(A, ℓ (centralElement cκ)), ?_⟩
   ext : 1
-  · rw [← hA]
-    ext x
-    simp
+  · rw [affineFunctional_comp_inl, hA]
   · simp
 
 /-- **The continuous dual of the affine central extension.** If the `S((t))`-bilinear extension of
@@ -246,12 +249,8 @@ theorem affineFunctionalEquiv_symm_snd (ℓ : ĝ →L[k] S) :
 theorem affineFunctionalEquiv_symm_fst (ℓ : ĝ →L[k] S) :
     ((affineFunctionalEquiv hκ hκs hκb).symm ℓ).1 =
       (residueFunctionalEquiv hκb).symm (ℓ.comp (inl cκ)) := by
-  rw [LinearEquiv.eq_symm_apply, residueFunctionalEquiv_apply]
-  ext x
-  have h := DFunLike.congr_fun
-    (affineFunctional_affineFunctionalEquiv_symm hκ hκs hκb ℓ) (ofProd cκ (x, 0))
-  rw [affineFunctional_ofProd] at h
-  simpa using h
+  rw [LinearEquiv.eq_symm_apply, residueFunctionalEquiv_apply, ← affineFunctional_comp_inl hκ hκs,
+    affineFunctional_affineFunctionalEquiv_symm]
 
 /-- **Connections are a hyperplane in the dual of the affine central extension.** If the
 `S((t))`-bilinear extension of `κ` identifies `S((t)) ⊗ L` with its dual and `S` is discrete, then

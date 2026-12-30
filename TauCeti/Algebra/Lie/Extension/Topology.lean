@@ -34,7 +34,8 @@ In this topology:
   central element is locally constant when the restriction is
   (`LieAlgebra.ofTwoCocycle.isLocallyConstant_extendLinearMap`), and continuous when the restriction
   is and the addition of the target is continuous in each variable
-  (`LieAlgebra.ofTwoCocycle.continuous_extendLinearMap`);
+  (`LieAlgebra.ofTwoCocycle.continuous_extendLinearMap`, and
+  `LieAlgebra.ofTwoCocycle.extendContinuousLinearMap` for the continuous linear map);
 * the extension is a topological additive group when `L` is, and it is Hausdorff when `L` is;
 * the bracket of the extension is continuous exactly when the bracket of `L` is continuous, the
   cocycle `c` is continuous, and every element of `M` is annihilated by a neighbourhood of zero
@@ -135,6 +136,27 @@ theorem continuous_extendLinearMap {N : Type*} [AddCommMonoid N] [Module R N] [T
   filter_upwards [(isLocallyConstant_snd c).eventually_eq v] with w hw
   rw [extendLinearMap_apply, hw, Function.comp_apply]
 
+/-- The continuous linear map `x + a K ↦ f x + a • n` on a central extension by `R`, for a continuous
+linear map `f` on `L` and a value `n` at the central element `K`. -/
+def extendContinuousLinearMap {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N]
+    [SeparatelyContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R)) (f : L →L[R] N)
+    (n : N) : ofTwoCocycle c →L[R] N :=
+  ⟨extendLinearMap c f n, continuous_extendLinearMap c f.continuous n⟩
+
+/-- The linear map underlying `extendContinuousLinearMap` is `extendLinearMap`. -/
+@[simp]
+theorem coe_extendContinuousLinearMap {N : Type*} [AddCommMonoid N] [Module R N]
+    [TopologicalSpace N] [SeparatelyContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R))
+    (f : L →L[R] N) (n : N) :
+    (extendContinuousLinearMap c f n : ofTwoCocycle c →ₗ[R] N) = extendLinearMap c f n := (rfl)
+
+/-- The values of `extendContinuousLinearMap` are those of `extendLinearMap`. -/
+@[simp]
+theorem extendContinuousLinearMap_apply {N : Type*} [AddCommMonoid N] [Module R N]
+    [TopologicalSpace N] [SeparatelyContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R))
+    (f : L →L[R] N) (n : N) (v : ofTwoCocycle c) :
+    extendContinuousLinearMap c f n v = extendLinearMap c f n v := (rfl)
+
 /-- The linear map `x + a K ↦ f x + a • n` on a central extension by `R` is locally constant when
 `f` is. -/
 theorem isLocallyConstant_extendLinearMap {N : Type*} [AddCommMonoid N] [Module R N]
@@ -164,6 +186,13 @@ def inl : L →L[R] ofTwoCocycle c where
 
 @[simp]
 lemma inl_apply (x : L) : inl c x = ofProd c (x, 0) := (rfl)
+
+/-- The restriction of `extendContinuousLinearMap c f n` to `L` is `f`. -/
+@[simp]
+theorem extendContinuousLinearMap_comp_inl {N : Type*} [AddCommMonoid N] [Module R N]
+    [TopologicalSpace N] [SeparatelyContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R))
+    (f : L →L[R] N) (n : N) : (extendContinuousLinearMap c f n).comp (inl c) = f :=
+  ContinuousLinearMap.ext fun x ↦ by simp
 
 /-- Continuous linear maps on a central extension by `R` are equal if they have the same restriction
 to `L` and the same value at the central element `K`. -/
