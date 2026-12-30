@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Elliptic curves over a scheme
@@ -484,13 +485,8 @@ theorem exists_restrict_comp_baseMap {T U : Scheme.{u}} (f : S ⟶ T) (j : U ⟶
     [IsOpenImmersion j] {a : c.base} (ha : f (c.baseMap a) ∈ Set.range j) :
     ∃ (V : c.base.affineOpens) (h : (c.restrict V).base ⟶ U),
       a ∈ V.val ∧ h ≫ j = (c.restrict V).baseMap ≫ f := by
-  obtain ⟨V, hV, haV, hVU⟩ := exists_isAffineOpen_mem_and_subset
-    (U := (c.baseMap ≫ f) ⁻¹ᵁ j.opensRange) (x := a) (by simpa using ha)
-  let h : V.toScheme ⟶ U := (c.baseMap ≫ f).resLE j.opensRange V hVU ≫ j.isoOpensRange.inv
-  have hh : h ≫ j = V.ι ≫ c.baseMap ≫ f := by
-    rw [Category.assoc, Scheme.Hom.isoOpensRange_inv_comp]
-    exact Scheme.Hom.resLE_comp_ι _ hVU
-  exact ⟨⟨V, hV⟩, h, haV, hh.trans (Category.assoc _ _ _).symm⟩
+  obtain ⟨V, h, haV, hh⟩ := (c.baseMap ≫ f).exists_affineOpens_lift j (x := a) (by simpa using ha)
+  exact ⟨V, h, haV, hh.trans (Category.assoc _ _ _).symm⟩
 
 end Restrict
 

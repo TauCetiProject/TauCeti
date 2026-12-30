@@ -141,17 +141,12 @@ private theorem agree (c d : PointedWeierstrassChart E.structureMap E.zero) :
   let ℓ := pullback.lift _ _ hℓ
   have hc : (r ⁻¹ᵁ V.val).ι ≫ pullback.fst _ _ = ℓ ≫ pullback.map q (c.restrict V).baseMap q
       c.baseMap (𝟙 _) (c.restrictι V) (𝟙 _) (by simp) (by simp) := by
-    apply pullback.hom_ext
-    · simp [ℓ]
-    · simp [ℓ, r]
+    rw [← cancel_mono (pullback.fst q c.baseMap)]
+    simp [ℓ]
   have hd : (r ⁻¹ᵁ V.val).ι ≫ pullback.snd _ _ = ℓ ≫ pullback.map q (c.restrict V).baseMap q
       d.baseMap (𝟙 _) h (𝟙 _) (by simp) (by simp [hh]) := by
-    apply pullback.hom_ext
-    · simp [ℓ, pullback.condition]
-    · rw [← cancel_mono d.baseMap]
-      have h' := (r ⁻¹ᵁ V.val).ι ≫= hr
-      simp only [Category.assoc] at h'
-      simp [ℓ, hh, ← restrictι_baseMap, ← h']
+    rw [← cancel_mono (pullback.fst q d.baseMap)]
+    simp [ℓ, pullback.condition]
   rw [reassoc_of% hc, reassoc_of% hd, hg (restrictι_baseMap c V), hg hh]
 
 /-- **Gluing along the charts of an elliptic curve.** The morphism `Y ⟶ Z` glued from a family `g`
