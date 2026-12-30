@@ -18,9 +18,10 @@ left-separating form `η` on `V`. A vector `x + j v`, where `x` is left orthogon
 image of `j` and a submodule left orthogonal to it all lie in that submodule, and such a sum is
 direct.
 
-These facts split a space with a degenerate form into the sum of a possibly degenerate part and a
-nondegenerate one, for instance the tangent space at a point of a Hamiltonian action into the orbit
-directions and a symplectic slice.
+These facts apply to the sum of a possibly degenerate part and a nondegenerate one inside a space
+with a possibly degenerate form, for instance the sum of the orbit directions and a symplectic slice
+at a point of a Hamiltonian action with isotropic orbit, which is the orthogonal of the orbit
+directions.
 
 ## Main results
 

@@ -133,9 +133,8 @@ the weight normal form at a fixed point.
   cone at its vertex determines the cone of the weights.
 * `TauCeti.range_weightMomentMap_of_forall_notMem_eq_zero`: dropping zero weights does not change
   the moment image, and `TauCeti.stdSymplecticForm_extendFinsetCoord`: the extension by zero of
-  the coordinates in `s` is symplectic. It is the linear map
-  `TauCeti.extendFinsetCoordLinearMap`, and commutes with the rotations
-  (`TauCeti.extendFinsetCoord_weightRotation`).
+  the coordinates in `s`, the linear map `TauCeti.extendFinsetCoord`, is symplectic. It commutes
+  with the rotations (`TauCeti.extendFinsetCoord_weightRotation`).
 
 ## References
 
@@ -237,49 +236,51 @@ theorem finsetCoord_apply_snd (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ �
     (finsetCoord s v).2 k = v.2 k.val :=
   (rfl)
 
-/-- The extension by zero of a vector given in the coordinates `zₖ`, `k ∈ s`. -/
-def extendFinsetCoord [DecidableEq ι] (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
-    EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
-  (WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.1 ⟨k, h⟩ else 0,
-    WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.2 ⟨k, h⟩ else 0)
+/-- The extension by zero `ℂ^s → ℂ^ι` of a vector given in the coordinates `zₖ`, `k ∈ s`, as a
+linear map. -/
+noncomputable def extendFinsetCoord :
+    (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+  let e := (LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Function.Embedding.subtype (· ∈ s))).toLinearMap
+  e.prodMap e
 
-omit [Fintype ι] in
 /-- The `q`-coordinates of `TauCeti.extendFinsetCoord s z` are those of `z` on `s` and vanish
 outside `s`. -/
 @[simp]
 theorem extendFinsetCoord_apply_fst [DecidableEq ι]
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) (k : ι) :
-    (extendFinsetCoord s z).1 k = if h : k ∈ s then z.1 ⟨k, h⟩ else 0 :=
-  (rfl)
+    (extendFinsetCoord s z).1 k = if h : k ∈ s then z.1 ⟨k, h⟩ else 0 := by
+  split_ifs with h
+  · exact Subtype.val_injective.extend_apply z.1 0 ⟨k, h⟩
+  · exact Function.extend_apply' z.1 (0 : ι → ℝ) k fun ⟨a, ha⟩ ↦ h (ha ▸ a.property)
 
-omit [Fintype ι] in
 /-- The `p`-coordinates of `TauCeti.extendFinsetCoord s z` are those of `z` on `s` and vanish
 outside `s`. -/
 @[simp]
 theorem extendFinsetCoord_apply_snd [DecidableEq ι]
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) (k : ι) :
-    (extendFinsetCoord s z).2 k = if h : k ∈ s then z.2 ⟨k, h⟩ else 0 :=
-  (rfl)
+    (extendFinsetCoord s z).2 k = if h : k ∈ s then z.2 ⟨k, h⟩ else 0 := by
+  split_ifs with h
+  · exact Subtype.val_injective.extend_apply z.2 0 ⟨k, h⟩
+  · exact Function.extend_apply' z.2 (0 : ι → ℝ) k fun ⟨a, ha⟩ ↦ h (ha ▸ a.property)
 
 /-- Reading the extension by zero in the coordinates indexed by `s` recovers the vector. -/
 @[simp]
-theorem finsetCoord_extendFinsetCoord [DecidableEq ι]
-    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+theorem finsetCoord_extendFinsetCoord (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
     finsetCoord s (extendFinsetCoord s z) = z := by
+  classical
   ext k <;> simp [k.property]
 
-omit [Fintype ι] in
 /-- The extension by zero vanishes at the coordinates outside `s`. -/
-theorem extendFinsetCoord_apply_of_notMem [DecidableEq ι]
-    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) {k : ι} (hk : k ∉ s) :
-    (extendFinsetCoord s z).1 k = 0 ∧ (extendFinsetCoord s z).2 k = 0 := by
+theorem extendFinsetCoord_apply_of_notMem (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) {k : ι}
+    (hk : k ∉ s) : (extendFinsetCoord s z).1 k = 0 ∧ (extendFinsetCoord s z).2 k = 0 := by
+  classical
   simp [hk]
 
 /-- **The extension by zero is symplectic**: it pulls the standard symplectic form of `ℂ^ι` back
 to that of `ℂ^s`. -/
-theorem stdSymplecticForm_extendFinsetCoord [DecidableEq ι]
-    (z w : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+theorem stdSymplecticForm_extendFinsetCoord (z w : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
     stdSymplecticForm (extendFinsetCoord s z) (extendFinsetCoord s w) = stdSymplecticForm z w := by
+  classical
   have key (f g : EuclideanSpace ℝ s) :
       ∑ k : ι, (if h : k ∈ s then f ⟨k, h⟩ else 0) * (if h : k ∈ s then g ⟨k, h⟩ else 0) =
         ∑ k : s, f k * g k := by
@@ -289,29 +290,13 @@ theorem stdSymplecticForm_extendFinsetCoord [DecidableEq ι]
   simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
     extendFinsetCoord_apply_fst, extendFinsetCoord_apply_snd, key]
 
-omit [Fintype ι] in
-/-- The extension by zero `ℂ^s → ℂ^ι` as a linear map. -/
-def extendFinsetCoordLinearMap [DecidableEq ι] :
-    (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι where
-  toFun := extendFinsetCoord s
-  map_add' z w := by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
-  map_smul' c z := by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
-
-omit [Fintype ι] in
-/-- `TauCeti.extendFinsetCoordLinearMap s` applies the extension by zero
-`TauCeti.extendFinsetCoord s`. -/
-@[simp]
-theorem extendFinsetCoordLinearMap_apply [DecidableEq ι]
-    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
-    extendFinsetCoordLinearMap s z = extendFinsetCoord s z :=
-  (rfl)
-
 /-- **The extension by zero is equivariant**: rotating the coordinates `zₖ`, `k ∈ s`, by the angles
 `θₖ` and extending by zero is extending by zero and rotating by the angles `θ`. -/
-theorem extendFinsetCoord_weightRotation [DecidableEq ι] (θ : ι → ℝ)
+theorem extendFinsetCoord_weightRotation (θ : ι → ℝ)
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
     extendFinsetCoord s (weightRotation (fun k : s ↦ θ k) z) =
       weightRotation θ (extendFinsetCoord s z) := by
+  classical
   ext k <;> by_cases hk : k ∈ s <;> simp [hk]
 
 /-- The weight model moment map only sees the coordinates of nonzero weight: if `βₖ = 0` for
@@ -362,9 +347,10 @@ theorem mem_coordSubmodule {s : Set ι} {c : EuclideanSpace ℝ ι × EuclideanS
   Iff.rfl
 
 /-- A vector supported in the finite set `s` is the extension by zero of its coordinates in `s`. -/
-theorem extendFinsetCoord_finsetCoord [DecidableEq ι] {s : Finset ι}
+theorem extendFinsetCoord_finsetCoord {s : Finset ι}
     {c : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hc : c ∈ coordSubmodule (s : Set ι)) :
     extendFinsetCoord s (finsetCoord s c) = c := by
+  classical
   rw [mem_coordSubmodule] at hc
   ext k <;> by_cases hk : k ∈ s <;> simp [hk, hc k]
 

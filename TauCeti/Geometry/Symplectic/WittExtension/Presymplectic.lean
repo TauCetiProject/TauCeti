@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 public import TauCeti.Geometry.Symplectic.Lagrangian.CoisotropicModel.Equivariant
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal.Coprod
+import TauCeti.RepresentationTheory.InvariantForm.Radical
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -64,14 +65,6 @@ variable {G W E₁ E₂ : Type*} [Group G] [AddCommGroup W] [Module ℝ W] [AddC
   [Module ℝ E₁] [AddCommGroup E₂] [Module ℝ E₂] {B₁ : LinearMap.BilinForm ℝ E₁}
   {B₂ : LinearMap.BilinForm ℝ E₂}
 
-/-- The null vectors of an invariant form on a semisimple representation form a semisimple
-representation. -/
-private theorem isSemisimpleRepresentation_kerRepresentation {ρ₁ : Representation ℝ G E₁}
-    [ρ₁.IsSemisimpleRepresentation] (hρ₁ : IsInvariantForm ρ₁ B₁) :
-    hρ₁.kerRepresentation.IsSemisimpleRepresentation :=
-  ((LinearMap.ker B₁).subtype.intertwiningMap_of_isIntertwiningMap hρ₁.kerRepresentation ρ₁
-    fun g k ↦ by simp).isSemisimpleRepresentation_of_injective Subtype.val_injective
-
 /-- **The equivariant Witt extension for degenerate alternating forms.** Let a group `G` act on
 finite-dimensional spaces `E₁` and `E₂` by semisimple representations preserving alternating forms
 `B₁` and `B₂`, and on `W` by a representation `σ`. Let `ι₁ : W → E₁` and `ι₂ : W → E₂` be injective
@@ -98,8 +91,8 @@ theorem exists_equivariant_linearEquiv_extend [FiniteDimensional ℝ E₁] [Fini
   rw [hρ₂.toSubmodule_kerSubrepresentation] at hproj₂
   obtain ⟨P₁, hP₁, hPρ₁⟩ := hproj₁
   obtain ⟨P₂, hP₂, hPρ₂⟩ := hproj₂
-  have := isSemisimpleRepresentation_kerRepresentation hρ₁
-  have := isSemisimpleRepresentation_kerRepresentation hρ₂
+  have := hρ₁.isSemisimpleRepresentation_kerRepresentation
+  have := hρ₂.isSemisimpleRepresentation_kerRepresentation
   obtain ⟨e, he, heι, heρ⟩ := exists_equivariant_isSymplectomorphism_extend_of_isCoisotropic
     (hB₁.isInvariantForm_coisotropicModel hP₁ hρ₁ hPρ₁)
     (hB₂.isInvariantForm_coisotropicModel hP₂ hρ₂ hPρ₂) (σ := σ)

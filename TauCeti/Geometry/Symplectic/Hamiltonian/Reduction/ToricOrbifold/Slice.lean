@@ -616,8 +616,8 @@ theorem exists_weightModel [T2Space G] [ProperSMul G P]
   rw [← range_weightMomentMap_of_forall_notMem_eq_zero J hJ'] at hcone
   set ds := mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0
   obtain ⟨j, hj⟩ : ∃ j : (EuclideanSpace ℝ J × EuclideanSpace ℝ J) →ₗ[ℝ] TangentSpace IP (s 0),
-      ∀ z, j z = ds (extendFinsetCoord J z) := ⟨ds.toLinearMap ∘ₗ extendFinsetCoordLinearMap J,
-    fun z ↦ congrArg ds (extendFinsetCoordLinearMap_apply J z)⟩
+      ∀ z, j z = ds (extendFinsetCoord J z) :=
+    ⟨ds.toLinearMap ∘ₗ extendFinsetCoord J, fun _ ↦ rfl⟩
   refine ⟨J, inferInstance, fun k ↦ χ k, fun k ↦ β k, j, fun k η ↦ hχ k η,
     fun g hg ↦ hfaith (funext fun k ↦ (?_ : χ k g = 1).trans (map_one _).symm), hbij,
     ?_, ?_, ?_, ?_, hcone⟩

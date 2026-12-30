@@ -192,11 +192,10 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
   obtain ⟨D, hD⟩ := chart.isInvertible_mfderiv (by simp) hx
   -- The extension by zero `ℂ^s → ℂⁿ`, read back in `T_x M` through the chart.
   let j : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] TangentSpace I' x :=
-    D.symm.toLinearMap ∘ₗ extendFinsetCoordLinearMap s
+    D.symm.toLinearMap ∘ₗ extendFinsetCoord s
   have hDj (z) : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
       (j z) = extendFinsetCoord s z := by
-    rw [← hD, show j z = D.symm (extendFinsetCoord s z) from
-      congrArg D.symm (extendFinsetCoordLinearMap_apply s z)]
+    rw [← hD]
     exact D.apply_symm_apply (extendFinsetCoord s z)
   -- `ℂ^s` lies in `W^σ`, since the orbit directions have no coordinates in `s`.
   have hjU (z) : j z ∈ (hσ.symplecticFormAt x).orthogonal
