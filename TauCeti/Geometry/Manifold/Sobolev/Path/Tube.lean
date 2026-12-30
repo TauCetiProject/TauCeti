@@ -10,12 +10,13 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
 import TauCeti.Analysis.Calculus.ParametricFDeriv
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
+import TauCeti.Topology.Algebra.Group.Shear
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
@@ -52,6 +53,8 @@ two tubes changes these coordinates.
 
 ## Main results
 
+* `TauCeti.exists_isPathTube_of_diffeomorph`: a chart moved by a time-preserving diffeomorphism of
+  `ℝ × N` which is stationary near `±∞`, around a smooth path in the chart, is a tube.
 * `TauCeti.exists_isPathTube`: on a Hausdorff, σ-compact smooth manifold without boundary, a
   smooth path constant near `±∞` is the core of a tube.
 * `TauCeti.IsPathTube.isLocalDiffeomorphAt`, `TauCeti.IsPathTube.mfderiv_apply_fst`,
@@ -184,7 +187,7 @@ theorem contDiffOn_pathTubeTransition (h : IsPathTube J x y Θ) (h' : IsPathTube
   rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiffOn_iff_contDiffOn] at hc
 
 /-- The slices of the image of a tube are constant near `±∞`, and so is the inverse of the tube. -/
-private theorem target_and_symm (h : IsPathTube J x y Θ) {a b : ℝ}
+theorem target_and_symm (h : IsPathTube J x y Θ) {a b : ℝ}
     (hs : IsStationaryAtEnds a b Θ.source (fun z ↦ (Θ z).2)) (s : ℝ) (n : N) :
     ((s, n) ∈ Θ.target ↔ (max a (min b s), n) ∈ Θ.target) ∧
       ((s, n) ∈ Θ.target → (Θ.symm (s, n)).2 = (Θ.symm (max a (min b s), n)).2) := by
@@ -324,6 +327,54 @@ theorem fderiv_pathTubeTransition_apply (h : IsPathTube J x y Θ)
 
 end IsPathTube
 
+/-! ### The tube of a moving chart -/
+
+/-- **The tube of a moving chart.** Let `κ` be a chart of `N` with values in `E`, `c` a smooth path
+in its target, and `Φ` a diffeomorphism of `ℝ × N` preserving the time, both independent of the
+time outside an interval `[a, b]`. Then `(s, v) ↦ Φ (s, κ⁻¹ (c s + v))` is a tube from
+`Φ (a, κ⁻¹ (c a))` to `Φ (b, κ⁻¹ (c b))`, whose image at time `s` is the image of `{s} × κ.source`
+under `Φ`. -/
+theorem exists_isPathTube_of_diffeomorph (κ : PartialDiffeomorph J 𝓘(ℝ, E) N E ∞) {c : ℝ → E}
+    (hc : ContDiff ℝ ∞ c) (hcκ : ∀ s, c s ∈ κ.target)
+    (Φ : (ℝ × N) ≃ₘ⟮𝓘(ℝ, ℝ).prod J, 𝓘(ℝ, ℝ).prod J⟯ (ℝ × N)) (hfst : ∀ z, (Φ z).1 = z.1)
+    {a b : ℝ} (hΦ : ∀ s n, (Φ (s, n)).2 = (Φ (max a (min b s), n)).2)
+    (hca : ∀ s, c s = c (max a (min b s))) :
+    ∃ Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N),
+      IsPathTube J (Φ (a, κ.symm (c a))).2 (Φ (b, κ.symm (c b))).2 Θ ∧
+      (∀ s, Θ (s, 0) = Φ (s, κ.symm (c s))) ∧ ∀ z, z ∈ Θ.target ↔ (Φ.symm z).2 ∈ κ.source := by
+  have hfst' (z : ℝ × N) : (Φ.symm z).1 = z.1 := by rw [← hfst, Φ.apply_symm_apply]
+  set Θ := ((prodVAddHomeomorph c hc.continuous).toOpenPartialHomeomorph.trans
+    ((OpenPartialHomeomorph.refl ℝ).prod κ.symm.toOpenPartialHomeomorph)).trans
+      Φ.toHomeomorph.toOpenPartialHomeomorph with hΘ
+  have hmem (z : ℝ × E) : z ∈ Θ.source ↔ c z.1 + z.2 ∈ κ.target := by simp [hΘ]
+  have hmem' (z : ℝ × N) : z ∈ Θ.target ↔ (Φ.symm z).2 ∈ κ.source := by simp [hΘ]
+  have happly (z : ℝ × E) : Θ z = Φ (z.1, κ.symm (c z.1 + z.2)) := by simp [hΘ]
+  have happly' (z : ℝ × N) : Θ.symm z = (z.1, -c z.1 + κ (Φ.symm z).2) := by
+    simp [hΘ, hfst']
+  have hzero (s : ℝ) : (s, (0 : E)) ∈ Θ.source := (hmem _).2 (by simpa using hcκ s)
+  have hc' : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) ∞ c := hc.contMDiff
+  -- The hypotheses still hold with `b` replaced by `max a b`, with the same end there.
+  set b' := max a b
+  have hclamp (s : ℝ) : max a (min b s) = max a (min b' s) := by grind
+  have hend : (Φ (b', κ.symm (c b'))).2 = (Φ (b, κ.symm (c b))).2 := by
+    rw [hΦ b', hca b', hΦ b, hca b, show max a (min b b') = max a (min b b) by grind]
+  refine ⟨Θ, ⟨fun {z} _ ↦ by rw [happly, hfst], ?_, ?_, hzero, a, b',
+    ⟨le_max_left a b, fun s v ↦ ?_, fun {s v} _ ↦ ?_, hzero a, hzero b'⟩, by simp [happly],
+    by rw [← hend]; simp [happly]⟩, fun s ↦ by simp [happly], hmem'⟩
+  · exact (Φ.contMDiff.comp_contMDiffOn (contMDiffOn_fst.prodMk (κ.contMDiffOn_invFun.comp
+      ((hc'.comp contMDiff_fst).add contMDiff_snd).contMDiffOn fun z hz ↦ (hmem z).1 hz))).congr
+      fun z _ ↦ happly z
+  · have hκ : ContMDiffOn (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E) ∞ (fun z ↦ κ (Φ.symm z).2) Θ.target :=
+      κ.contMDiffOn_toFun.comp (contMDiff_snd.comp Φ.symm.contMDiff).contMDiffOn
+        fun z hz ↦ (hmem' z).1 hz
+    exact (contMDiffOn_fst.prodMk ((hc.neg.contMDiff.comp contMDiff_fst).contMDiffOn.add hκ)).congr
+      fun z _ ↦ happly' z
+  · rw [hmem, hmem, hca s, hclamp]
+  · rw [happly, happly]
+    dsimp only
+    rw [← hclamp, ← hca]
+    exact hΦ s _
+
 /-! ### Existence of tubes -/
 
 section Existence
@@ -342,38 +393,19 @@ theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞
     rw [hb s ((le_max_right a b).trans hs), hb _ (le_max_right a b)]
   obtain ⟨Φ, hfst, hstat, hcore⟩ :=
     exists_diffeomorph_apply_mk_eq hγ (le_max_left a b) ha hb'
-  -- A chart at the starting point, centred there.
-  set φ := (chartAt H (γ a)).extendTrans J (Homeomorph.addRight (-extChartAt J (γ a) (γ a)))
-  have hγφ : γ a ∈ φ.source := by simp [φ]
-  have hφ : φ (γ a) = 0 := by simp [φ]
-  have hφs : ContMDiffOn J 𝓘(ℝ, E) ∞ φ φ.source :=
-    (chartAt H (γ a)).contMDiffOn_extendTrans (IsManifold.chart_mem_maximalAtlas (γ a))
-      (by simpa [Homeomorph.coe_addRight] using (contDiff_id.add contDiff_const).contDiffOn)
-  have hφs' : ContMDiffOn 𝓘(ℝ, E) J ∞ φ.symm φ.target :=
-    (chartAt H (γ a)).contMDiffOn_extendTrans_symm (IsManifold.chart_mem_maximalAtlas (γ a))
-      (by simpa [Homeomorph.addRight_symm, Homeomorph.coe_addRight] using
-        (contDiff_id.add contDiff_const).contDiffOn)
-  have hφ₀ : (0 : E) ∈ φ.target := hφ ▸ φ.map_source hγφ
-  have hφ' : φ.symm 0 = γ a := by rw [← hφ, φ.left_inv hγφ]
-  -- The tube is this chart, moved along the path.
-  set Θ := ((OpenPartialHomeomorph.refl ℝ).prod φ.symm).trans Φ.toHomeomorph.toOpenPartialHomeomorph
-    with hΘ
-  have hmem (z : ℝ × E) : z ∈ Θ.source ↔ z.2 ∈ φ.target := by simp [hΘ]
-  have hmem' (z : ℝ × N) : z ∈ Θ.target ↔ (Φ.symm z).2 ∈ φ.source := by simp [hΘ]
-  have happly (z : ℝ × E) : Θ z = Φ (z.1, φ.symm z.2) := by simp [hΘ]
-  have happly' (z : ℝ × N) : Θ.symm z = ((Φ.symm z).1, φ (Φ.symm z).2) := by simp [hΘ]
-  have hzero (s : ℝ) : Θ (s, 0) = (s, γ s) := by rw [happly, hφ', hcore]
-  refine ⟨Θ, ⟨fun {z} _ ↦ by rw [happly, hfst], ?_, ?_, fun s ↦ (hmem _).2 hφ₀, a - 1,
-    max a b + 1, ⟨by linarith [le_max_left a b], fun s v ↦ by simp only [hmem],
-      fun {s v} _ ↦ by simp only [happly]; exact hstat s _, (hmem _).2 hφ₀, (hmem _).2 hφ₀⟩, ?_,
-    ?_⟩, hzero⟩
-  · exact (Φ.contMDiff.comp_contMDiffOn (contMDiffOn_fst.prodMk
-      (hφs'.comp contMDiffOn_snd fun z hz ↦ (hmem z).1 hz))).congr fun z _ ↦ happly z
-  · exact ((contMDiff_fst.comp Φ.symm.contMDiff).contMDiffOn.prodMk
-      (hφs.comp (contMDiff_snd.comp Φ.symm.contMDiff).contMDiffOn fun z hz ↦ (hmem' z).1 hz)).congr
-      fun z _ ↦ happly' z
-  · rw [hzero, ha _ (by linarith)]
-  · rw [hzero, hb _ (by linarith [le_max_right a b])]
+  -- The tube is a chart at the starting point, centred there, moved along the path.
+  set κ := (chartAt H (γ a)).centeredPartialDiffeomorph (I := J) (n := ∞)
+    (IsManifold.chart_mem_maximalAtlas (γ a)) (γ a)
+  have hγκ : γ a ∈ κ.source := by simp [κ]
+  have hκ : κ (γ a) = 0 := (chartAt H (γ a)).centeredPartialDiffeomorph_self _ (γ a)
+  have hκ' : κ.symm 0 = γ a := by
+    rw [← hκ]
+    exact κ.left_inv hγκ
+  obtain ⟨Θ, h, hzero, -⟩ := exists_isPathTube_of_diffeomorph κ contDiff_const
+    (fun _ ↦ hκ ▸ κ.map_source hγκ) Φ hfst hstat fun _ ↦ rfl
+  simp only [hκ', hcore] at h hzero
+  rw [ha (a - 1) (by linarith), hb (max a b + 1) (by linarith [le_max_right a b])] at h
+  exact ⟨Θ, h, hzero⟩
 
 end Existence
 

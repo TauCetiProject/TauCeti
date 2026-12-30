@@ -226,62 +226,6 @@ end Existence
 
 /-! ### The tube -/
 
-/-- The homeomorphism `(s, v) ↦ (s, v + c s)` of `ℝ × E`, for a continuous path `c` in `E`. -/
-private def shear (c : ℝ → E) (hc : Continuous c) : (ℝ × E) ≃ₜ (ℝ × E) where
-  toFun z := (z.1, z.2 + c z.1)
-  invFun z := (z.1, z.2 - c z.1)
-  left_inv z := by simp
-  right_inv z := by simp
-
-/-- **The tube of a moving chart.** Let `κ` be a chart of `N` with values in `E`, `D` a smooth
-family of diffeomorphisms of `N` and `c` a smooth path in the target of `κ`, both constant for
-`s ≤ a` and for `s ≥ b`. Then `(s, v) ↦ (s, D s (κ⁻¹ (v + c s)))` is a tube, whose slice at time `s`
-has image `D s '' κ.source`. -/
-private theorem exists_isPathTube_of_family [CompleteSpace E] [J.Boundaryless]
-    [IsManifold J ∞ N] (κ : PartialDiffeomorph J 𝓘(ℝ, E) N E ∞) {c : ℝ → E}
-    (hc : ContDiff ℝ ∞ c) (hcκ : ∀ s, c s ∈ κ.target) {D : ℝ → N ≃ₘ^∞⟮J, J⟯ N}
-    (hD : ContMDiff (𝓘(ℝ, ℝ).prod J) J ∞ fun z : ℝ × N ↦ D z.1 z.2) {a b : ℝ} (hab : a ≤ b)
-    (ha : ∀ s ≤ a, D s = D a ∧ c s = c a) (hb : ∀ s, b ≤ s → D s = D b ∧ c s = c b) :
-    ∃ Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N),
-      IsPathTube J (D a (κ.symm (c a))) (D b (κ.symm (c b))) Θ ∧
-      ∀ s, ∀ n ∈ D s '' κ.source, (s, n) ∈ Θ.target := by
-  set Φ := Diffeomorph.prodCongrRight D hD (by simp)
-  set Θ := ((shear c hc.continuous).toOpenPartialHomeomorph.trans
-    ((OpenPartialHomeomorph.refl ℝ).prod κ.symm.toOpenPartialHomeomorph)).trans
-      Φ.toHomeomorph.toOpenPartialHomeomorph with hΘ
-  have hmem (z : ℝ × E) : z ∈ Θ.source ↔ z.2 + c z.1 ∈ κ.target := by simp [hΘ, shear]
-  have hmem' (z : ℝ × N) : z ∈ Θ.target ↔ (Φ.symm z).2 ∈ κ.source := by
-    simp [hΘ, shear]
-  have happly (z : ℝ × E) : Θ z = Φ (z.1, κ.symm (z.2 + c z.1)) := by simp [hΘ, shear]
-  have happly' (z : ℝ × N) : Θ.symm z = (z.1, κ (Φ.symm z).2 - c z.1) := by
-    simp [hΘ, shear, Φ]
-  -- Both the family and the path are unchanged when the time is truncated to `[a, b]`.
-  have hclamp (s : ℝ) : D s = D (max a (min b s)) ∧ c s = c (max a (min b s)) := by
-    rcases le_total s a with h | h
-    · rw [min_eq_right (h.trans hab), max_eq_left h]
-      exact ha s h
-    rcases le_total s b with h' | h'
-    · rw [min_eq_right h', max_eq_right h]
-      exact ⟨rfl, rfl⟩
-    · rw [min_eq_left h', max_eq_right hab]
-      exact hb s h'
-  have hzero (s : ℝ) : (s, (0 : E)) ∈ Θ.source := (hmem _).2 (by simpa using hcκ s)
-  have hc' : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) ∞ c := hc.contMDiff
-  refine ⟨Θ, ⟨fun {z} _ ↦ by simp [happly, Φ], ?_, ?_, hzero, a, b, ⟨hab, fun s v ↦ ?_,
-    fun {s v} _ ↦ ?_, hzero a, hzero b⟩, by simp [happly, Φ], by simp [happly, Φ]⟩, ?_⟩
-  · exact (Φ.contMDiff.comp_contMDiffOn (contMDiffOn_fst.prodMk (κ.contMDiffOn_invFun.comp
-      (contMDiff_snd.add (hc'.comp contMDiff_fst)).contMDiffOn fun z hz ↦ (hmem z).1 hz))).congr
-      fun z _ ↦ happly z
-  · have hκ : ContMDiffOn (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E) ∞ (fun z ↦ κ (Φ.symm z).2) Θ.target :=
-      κ.contMDiffOn_toFun.comp (contMDiff_snd.comp Φ.symm.contMDiff).contMDiffOn
-        fun z hz ↦ (hmem' z).1 hz
-    exact (contMDiffOn_fst.prodMk (hκ.sub (hc'.comp contMDiff_fst).contMDiffOn)).congr
-      fun z _ ↦ happly' z
-  · rw [hmem, hmem, (hclamp s).2]
-  · simp [happly, Φ, ← (hclamp s).1, ← (hclamp s).2]
-  · rintro s _ ⟨n, hn, rfl⟩
-    exact (hmem' _).2 (by simpa [Φ] using hn)
-
 /-- **Tubes exist around every continuous path with limits at `±∞`**: on a Hausdorff smooth manifold
 without boundary, modelled on a finite-dimensional space, the graph of a continuous path tending to
 `x` at `-∞` and to `y` at `+∞` lies in the image of a tube from `x` to `y`. -/
@@ -322,15 +266,28 @@ theorem exists_isPathTube_forall_mk_mem_target [FiniteDimensional ℝ E] [J.Boun
     rw [hκ, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
     exact (mul_le_of_le_one_left (norm_nonneg _) (Real.smoothTransition.le_one _)).trans_lt
       (mem_ball_zero_iff.1 hy'ρ)
-  obtain ⟨Θ, h, hΘ⟩ := exists_isPathTube_of_family κ hc hcκ hD hab.le
-    (fun s hs ↦ ⟨by rw [hDa s hs, hDa a le_rfl], by rw [hca hs, hca le_rfl]⟩)
-    fun s hs ↦ ⟨hDb s hs, by rw [hcb hs, hcb le_rfl]⟩
+  -- Both the family and the core are unchanged when the time is truncated to `[a, b]`.
+  have hclamp (s : ℝ) : D s = D (max a (min b s)) ∧ c s = c (max a (min b s)) := by
+    rcases le_total s a with h | h
+    · rw [min_eq_right (h.trans hab.le), max_eq_left h]
+      exact ⟨by rw [hDa s h, hDa a le_rfl], by rw [hca h, hca le_rfl]⟩
+    rcases le_total s b with h' | h'
+    · rw [min_eq_right h', max_eq_right h]
+      exact ⟨rfl, rfl⟩
+    · rw [min_eq_left h', max_eq_right hab.le]
+      exact ⟨hDb s h', by rw [hcb h', hcb le_rfl]⟩
+  obtain ⟨Θ, h, -, hΘ⟩ := exists_isPathTube_of_diffeomorph κ hc hcκ
+    (Diffeomorph.prodCongrRight D hD (by simp)) (fun _ ↦ by simp)
+    (fun s n ↦ by simp [← (hclamp s).1]) fun s ↦ (hclamp s).2
   have hxa : D a (κ.symm (c a)) = x := by
     rw [hDa a le_rfl, hca le_rfl, ← hκx]
     exact κ.left_inv hxκ
   have hyb : D b (κ.symm (c b)) = y := by
     rw [hcb le_rfl, ← hDy]
     exact congrArg (D b) (κ.left_inv hy')
-  exact ⟨Θ, hxa ▸ hyb ▸ h, fun s ↦ hΘ s _ (hDβ s)⟩
+  simp only [Diffeomorph.prodCongrRight_apply, hxa, hyb] at h
+  refine ⟨Θ, h, fun s ↦ (hΘ _).2 ?_⟩
+  obtain ⟨n, hn, hβn⟩ := hDβ s
+  simpa [← hβn] using hn
 
 end TauCeti

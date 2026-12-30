@@ -85,11 +85,7 @@ private theorem tendsto_symm_apply_snd (h : IsPathTube J x y Θ) {a b c : ℝ}
       (tendsto_const_nhds.prodMk_nhds hn)
   refine hlim.congr' ?_
   filter_upwards [hl, hβ] with s hsc hsβ
-  have hv : (s, (Θ.symm (s, β s)).2) ∈ Θ.source := h.symm_apply_mk hsβ ▸ Θ.map_target hsβ
-  have hv' : (c, (Θ.symm (s, β s)).2) ∈ Θ.source := hsc ▸ (hs.mk_mem_iff s _).1 hv
-  have hval : Θ (c, (Θ.symm (s, β s)).2) = (c, β s) := by
-    rw [h.apply_mk hv', ← hsc, ← hs.apply_mk hv, ← h.symm_apply_mk hsβ, Θ.right_inv hsβ]
-  rw [← hval, Θ.left_inv hv']
+  exact hsc ▸ ((h.target_and_symm hs s (β s)).2 hsβ).symm
 
 /-- In a tube from `x` to `y`, a path tending to `x` at `-∞` tends to the origin at `-∞`. -/
 theorem tendsto_symm_apply_snd_atBot (h : IsPathTube J x y Θ)
@@ -208,12 +204,8 @@ theorem exists_isBigO_exp_symm_apply_snd (hbot : ∀ᶠ s in atBot, X s = Xminus
   have hξy := h.tendsto_symm_apply_snd_atTop (.of_forall hβΘ) hβy
   set ξ : ℝ → E := fun s ↦ (Θ.symm (s, β s)).2
   -- Times past which the field in the tube is stationary, with hyperbolic linearization.
-  obtain ⟨a₀, b₀, hs⟩ := h.exists_forall_isStationaryAtEnds_pathTubeField hbot htop hx hy
-  obtain ⟨a, ha, e₁, he₁⟩ := ((eventually_le_atBot a₀).and
-    (h.eventually_atBot_exists_vectorFieldChartDerivative_apply_eq hX hbot hx)).exists
-  obtain ⟨b, hb, e₂, he₂⟩ := ((eventually_ge_atTop b₀).and
-    (h.eventually_atTop_exists_vectorFieldChartDerivative_apply_eq hX htop hy)).exists
-  obtain ⟨hs, h₁, h₂⟩ := hs a ha b hb
+  obtain ⟨a, b, hs, h₁, h₂, ⟨e₁, he₁⟩, e₂, he₂⟩ :=
+    h.exists_isStationaryAtEnds_and_conj hX hbot htop hx hy
   have hla : ∀ᶠ s in atBot, max a (min b s) = a := by
     filter_upwards [eventually_le_atBot a] with s hsa
     rw [min_eq_right (hsa.trans hs.le), max_eq_left hsa]
@@ -224,10 +216,10 @@ theorem exists_isBigO_exp_symm_apply_snd (hbot : ∀ᶠ s in atBot, X s = Xminus
   have hξb := eventually_hasDerivAt hs hlb hmem hξ
   obtain ⟨δ₁, hδ₁, hO₁, hO₁'⟩ := exists_isBigO_exp_atBot_of_hasFDerivAt_of_hasLyapunovForm
     (h.hasFDerivAt_pathTubeField_mk hX a) h₁
-    (hminus.of_comp_eq e₁ (ContinuousLinearMap.ext fun v ↦ (he₁ v).symm)) hξa hξx
+    (hminus.of_comp_eq e₁ he₁) hξa hξx
   obtain ⟨δ₂, hδ₂, hO₂, hO₂'⟩ := exists_isBigO_exp_atTop_of_hasFDerivAt_of_hasLyapunovForm
     (h.hasFDerivAt_pathTubeField_mk hX b) h₂
-    (hplus.of_comp_eq e₂ (ContinuousLinearMap.ext fun v ↦ (he₂ v).symm)) hξb hξy
+    (hplus.of_comp_eq e₂ he₂) hξb hξy
   exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, isBigO_cocompact_exp hO₁ hO₂, isBigO_cocompact_exp
     (hO₁'.congr' (hξa.mono fun s hs ↦ hs.deriv.symm) .rfl)
     (hO₂'.congr' (hξb.mono fun s hs ↦ hs.deriv.symm) .rfl)⟩
