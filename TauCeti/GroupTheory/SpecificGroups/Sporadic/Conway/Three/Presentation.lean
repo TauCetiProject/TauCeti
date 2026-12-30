@@ -421,9 +421,10 @@ private theorem relators_mixed :
       imageE * (imageA * imageC * imageG) ^ 4 = 1 ∧
       (imageB * imageC * imageF * imageC * imageF) ^ 3 = 1 ∧
       imageE * (imageA * imageB * imageC * imageF) ^ 7 = 1 := by
-  -- the first and the fourth relator are the equations for the involutions `imageF` and `imageE`
-  refine ⟨by rw [← inv_eq_iff_mul_eq_one]; exact imageF_eq, ?_, ?_,
-    by rw [← inv_eq_iff_mul_eq_one]; exact imageE_eq, ?_, ?_, ?_⟩ <;>
+  obtain ⟨-, -, -, -, hE, hF, -⟩ := relators_sq
+  -- by `imageF_eq` and `imageE_eq`, the first and the fourth relator are the squares of `imageF`
+  -- and `imageE`
+  refine ⟨by rw [← imageF_eq, ← sq, hF], ?_, ?_, by rw [← imageE_eq, ← sq, hE], ?_, ?_, ?_⟩ <;>
   exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- All twenty-four transcribed relators of presentation (13.1) hold at the chosen images. -/
