@@ -97,4 +97,14 @@ theorem snocLinearIsometryEquiv_symm_apply_snd (z : EuclideanSpace 𝕜 (Fin (n 
     ((snocLinearIsometryEquiv n).symm z).snd = WithLp.toLp 2 fun i : Fin n => z i.castSucc :=
   (rfl)
 
+/-- Split off the last coordinate as the normal direction, using `b` to identify
+the remaining coordinates with `E`. -/
+theorem exists_normal_coordinates {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (b : E ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin n)) :
+    ∃ A : EuclideanSpace 𝕜 (Fin (n + 1)) ≃ₗᵢ[𝕜] WithLp 2 (𝕜 × E),
+      ∀ z, (A z).fst = z (Fin.last n) := by
+  refine ⟨(snocLinearIsometryEquiv n).symm.trans
+    (LinearIsometryEquiv.withLpProdCongr 2 (.refl 𝕜 𝕜) b.symm), fun z ↦ ?_⟩
+  simp [LinearIsometryEquiv.withLpProdCongr_apply]
+
 end EuclideanSpace
