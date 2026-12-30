@@ -48,8 +48,7 @@ field `K` that contains `k`. -/
 example [Nonempty (diagonalRootBase.{u} n).support] (K : Type*) [Field K] [Algebra k K] :
     ((rootModel k n).trivialLift ha).standardLevi
       (RootPairing.Base.mapsTo_basedAutSupportPerm_of_eq_one ha ∅) K ≠ ⊤ := by
-  rw [ne_eq, RootModel.PinnedAction.standardLevi_eq_top_iff _ _ (standardPinningRootGroups k n)
-    fun i ↦ by rw [rootModel_characterEquiv, LinearEquiv.refl_apply]]
+  rw [ne_eq, RootModel.PinnedAction.standardLevi_eq_top_iff _ _ (standardPinningRootGroups k n)]
   exact Set.empty_ne_univ
 
 /-- The diagonal torus is the standard Levi subgroup of `GLₙ₊₁` for the empty set. -/
