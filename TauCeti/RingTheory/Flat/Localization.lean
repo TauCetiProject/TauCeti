@@ -231,17 +231,17 @@ theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [A
 end IsLocalizedModule
 
 open scoped TensorProduct in
-/-- If the localization of `M` at a submonoid `T` of `A` is flat over `A[T⁻¹]`, then the base change
-of `M` to any `A`-algebra `B` in which the elements of `T` are invertible is flat over `B`. -/
+/-- Let `T` be a submonoid of `A`. If the localization `M'` of the `A`-module `M` at `T` is flat over
+the localization `A'` of `A` at `T`, then the base change of `M` to any `A`-algebra `B` in which the
+elements of `T` are invertible is flat over `B`. -/
 theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A] (T : Submonoid A)
-    (M : Type*) [AddCommMonoid M] [Module A M]
-    [Module.Flat (Localization T) (LocalizedModule T M)]
+    (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization T A']
+    {M M' : Type*} [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A M'] [Module A' M']
+    [IsScalarTower A A' M'] (f : M →ₗ[A] M') [IsLocalizedModule T f] [Module.Flat A' M']
     (B : Type*) [CommSemiring B] [Algebra A B] (hT : ∀ t : T, IsUnit (algebraMap A B t)) :
     Module.Flat B (B ⊗[A] M) := by
-  let : Algebra (Localization T) B := (IsLocalization.lift hT).toAlgebra
-  have : IsScalarTower A (Localization T) B :=
-    .of_algebraMap_eq fun x ↦ by rw [RingHom.algebraMap_toAlgebra, IsLocalization.lift_eq]
-  have : Module.Flat (Localization T) (Localization T ⊗[A] M) :=
-    .of_linearEquiv (LocalizedModule.equivTensorProduct T M).symm
-  exact .of_linearEquiv (TensorProduct.AlgebraTensorModule.cancelBaseChange A
-    (Localization T) B B M).symm
+  let : Algebra A' B := (IsLocalization.lift hT).toAlgebra
+  have : IsScalarTower A A' B := .of_algebraMap_eq' (IsLocalization.lift_comp hT).symm
+  have : Module.Flat A' (A' ⊗[A] M) :=
+    .of_linearEquiv (IsLocalizedModule.isBaseChange T A' f).equiv
+  exact .of_linearEquiv (TensorProduct.AlgebraTensorModule.cancelBaseChange A A' B B M).symm

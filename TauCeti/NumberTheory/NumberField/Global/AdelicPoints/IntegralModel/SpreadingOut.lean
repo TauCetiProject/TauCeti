@@ -119,7 +119,8 @@ theorem exists_finset_flat_enlarge (M : SIntegerModel R K H S) :
     (A := S.integer K) (B := M.coord) M.coord
   obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(r : K)⁻¹}
   -- By `enlarge_coord`, the coordinate algebra is the base change `𝒪_{K,T} ⊗ M.coord`.
-  refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap (.powers r) M.coord (T.integer K) ?_⟩
+  refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap (.powers r) (Localization.Away r)
+    (LocalizedModule.mkLinearMap (.powers r) M.coord) (T.integer K) ?_⟩
   -- `r` is a unit in the `T`-integers, as they contain `r⁻¹`.
   have hu : IsUnit (algebraMap (S.integer K) (T.integer K) r) :=
     .of_mul_eq_one ⟨(r : K)⁻¹, hS₀ T hT (by simp)⟩ <|
