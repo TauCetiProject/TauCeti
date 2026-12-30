@@ -81,8 +81,8 @@ and under reversing the order of the strands, which gives the anti-involution `�
 * `TauCeti.BMWAlgebra.reverse_reverse` and `TauCeti.BMWAlgebra.strandRevEquiv_symm`: the
   anti-involution and the flip are involutions.
 * `TauCeti.BMWAlgebra.braidHom_strandIncl`, `TauCeti.BMWAlgebra.strandRevEquiv_strandIncl`,
-  `TauCeti.BMWAlgebra.reverse_strandIncl`, …: the tower maps are compatible with the braid
-  homomorphisms and the anti-involution, and are exchanged by the flip.
+  `TauCeti.BMWAlgebra.reverse_strandIncl`, …: `strandIncl` is compatible with the braid
+  homomorphisms, both tower maps commute with the anti-involution, and the flip exchanges them.
 * `TauCeti.BMWAlgebra.adjoin_range_g_union_range_e`: the crossings and cap-cups generate.
 
 ## References
@@ -310,8 +310,9 @@ theorem e_mul_e_mul_e {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : ℕ) +
     e i * e j * e i = (e i : BMWAlgebra S n) := by
   simpa only [map_mul, mkAlgHom_ι_e] using mkAlgHom_rel (Rel.e_mul_e_mul_e (S := S) h)
 
-/-- The tangle relation `g i * g j * e i = e j * e i` for adjacent indices: a cap-cup slides
-under the two crossings. -/
+/-- The tangle relation `g i * g j * e i = e j * e i` for adjacent indices: the upper arc of
+`e i` is pulled across the neighbouring through strand, which removes both crossings and leaves
+`e j * e i`. -/
 theorem g_mul_g_mul_e {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) :
     g i * g j * e i = (e j * e i : BMWAlgebra S n) := by
   simpa only [map_mul, mkAlgHom_ι_g, mkAlgHom_ι_e] using
