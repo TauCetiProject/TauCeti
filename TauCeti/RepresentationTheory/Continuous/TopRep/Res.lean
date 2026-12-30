@@ -13,13 +13,15 @@ public import Mathlib.RepresentationTheory.Continuous.TopRep
 This file supplements Mathlib's restriction `TopRep.res φ` of a topological representation along a
 monoid homomorphism `φ` with its behaviour under composition: restricting along `φ` and then along
 `ψ` is restricting along `φ.comp ψ`, restricting along the identity does nothing, and so restricting
-along a group isomorphism and then along its inverse gives the representation back.
+along a group isomorphism and then along its inverse gives the representation back. The topological
+module underlying `TopRep.res φ X` is that of `X`, so it is discrete when that of `X` is.
 
 ## Main results
 
 * `TopRep.res_res`: `Res_ψ (Res_φ X) = Res_{φ ∘ ψ} X`.
 * `TopRep.res_id`: `Res_id X = X`.
 * `TopRep.res_symm_res`: `Res_{e⁻¹} (Res_e X) = X` for `e : H ≃* G`.
+* `TopRep.discreteTopology_res`: `Res_φ X` is discrete when `X` is.
 -/
 
 public section
@@ -45,5 +47,11 @@ theorem res_id (X : TopRep k G) : res (MonoidHom.id G) X = X :=
 theorem res_symm_res (e : H ≃* G) (X : TopRep k G) :
     res e.symm.toMonoidHom (res e.toMonoidHom X) = X := by
   simp
+
+/-- The restriction of a discrete representation is discrete. -/
+instance discreteTopology_res (φ : H →* G) (X : TopRep k G) [DiscreteTopology X.V] :
+    DiscreteTopology (res φ X).V :=
+  -- the underlying module of `res φ X` is that of `X`, by definition
+  inferInstanceAs (DiscreteTopology X.V)
 
 end TopRep

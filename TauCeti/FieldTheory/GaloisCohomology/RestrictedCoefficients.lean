@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
+public import TauCeti.RepresentationTheory.Continuous.TopRep.Res
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Res
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Bijective
 
 /-!
@@ -56,16 +58,12 @@ variable {K L : Type u} [Field K] [Field L]
     absoluteGaloisGroupRestrictEquiv K (φ g) = ψ (absoluteGaloisGroupRestrictEquiv L g))
   (f : M →+ N) (hf : ∀ (g : AbsoluteGaloisGroup L) (m : M), f (ψ g • m) = g • f m)
 
-attribute [local instance] TopRep.distribMulAction
+attribute [local instance] TopRep.distribMulAction TopRep.continuousSMul_res
 
 variable (M φ) in
 /-- `M` with the action of `G_L` through `φ`. -/
-private def resRep : TopRep R (Field.absoluteGaloisGroup L) :=
+private abbrev resRep : TopRep R (Field.absoluteGaloisGroup L) :=
   TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) (galRepOfModule R K M)
-
--- The carrier of `resRep` is that of `galRepOfModule R K M`, by the definition of `TopRep.res`.
-private instance discreteTopology_resRep : DiscreteTopology (resRep M R φ).V :=
-  inferInstanceAs (DiscreteTopology (galRepOfModule R K M).V)
 
 variable (M φ) in
 /-- The underlying group of `resRep` is `M`. -/
@@ -84,13 +82,6 @@ omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
 /-- `G_L` acts on `resRep` through `φ`, by the definition of `TopRep.res`. -/
 private theorem toResRep_smul (h : Field.absoluteGaloisGroup L) (y : (galRepOfModule R K M).V) :
     toResRep M R φ (φ h • y) = h • toResRep M R φ y := rfl
-
--- The action on `resRep` is the composite of `φ` with that on `galRepOfModule R K M`, by the
--- definition of `TopRep.res`.
-private instance continuousSMul_resRep :
-    ContinuousSMul (Field.absoluteGaloisGroup L) (resRep M R φ).V :=
-  ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := (galRepOfModule R K M).V)).comp
-    (φ.continuous.prodMap continuous_id)⟩
 
 omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
 include hφψ in
@@ -151,10 +142,6 @@ private theorem resH1CoeffMap_explicit (z : H1 (Field.absoluteGaloisGroup L) (re
 module, `resH1CoeffMap` is the pullback along the isomorphism `G_L ≃ Gal(Lˢ/L)` and the map `q` that
 `f` defines on the underlying group. -/
 theorem resH1CoeffMap_explicitH1AddEquiv
-    [DiscreteTopology (TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K)
-      (galRepOfModule R K M)).V]
-    [ContinuousSMul (Field.absoluteGaloisGroup L) (TopRep.res
-      (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) (galRepOfModule R K M)).V]
     (q : (TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K)
       (galRepOfModule R K M)).V →+ N) (hq : ∀ m, q (galRepOfModuleEquiv R K M m) = f m)
     (hq_smul : ∀ (g : AbsoluteGaloisGroup L) y,

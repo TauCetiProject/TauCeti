@@ -56,8 +56,7 @@ theorem explicitMap1_injective_of_forall_exists {φ : H →ₜ* G} (hφ : Functi
     exact (FixedPoints.mem_addSubgroup _ _ _).1 hm h
   rw [map_sub]
   refine (congrArg (· - f m) (hequiv h m)).trans (Eq.trans ?_ (hn' h))
-  rw [sub_eq_sub_iff_add_eq_add] at hmh ⊢
-  rw [add_comm, ← hmh, add_comm]
+  exact (sub_eq_sub_iff_sub_eq_sub.1 hmh).symm
 
 /-- **Surjectivity on first cohomology of an inclusion of coefficients.** Let `e : H ≃ G` be an
 isomorphism of topological groups and `f : M → N` a topological embedding. If every class of
