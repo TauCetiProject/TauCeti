@@ -11,7 +11,6 @@ public import TauCeti.Probability.PointProcess.Poisson.Filtered
 public import TauCeti.Probability.Process.AEStronglyAdapted
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Cadlag
-import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Field
@@ -87,20 +86,6 @@ section Set
 
 variable {K : Set (ℝ≥0 × E)}
 
-/-- A predictable integrand with a finite mean absolute integral over `K` against the intensity is
-integrable for the product of `P` with the intensity restricted to `K`. -/
-private theorem integrable_prod_restrict [SFinite ν]
-    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
-      fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
-    (hfin : ∫⁻ ω, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
-    Integrable (fun q : Ω × (ℝ≥0 × E) ↦ h q.2.1 q.1 q.2.2)
-      (P.prod ((nnvolume.prod ν).restrict K)) := by
-  have hm : StronglyMeasurable fun q : Ω × (ℝ≥0 × E) ↦ h q.2.1 q.1 q.2.2 :=
-    hh.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))
-  refine ⟨hm.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_def, lintegral_prod _ hm.eNorm.aemeasurable]
-  exact hfin.lt_top
-
 variable [NormedSpace ℝ G]
 
 /-- **The `L¹` bound for compensated integrals.** For a predictable `h` and a measurable
@@ -136,7 +121,7 @@ private theorem integrable_setIntegral_sub_setIntegral [SigmaFinite ν]
     Integrable (fun ω ↦ ∫ p in K, h p.1 ω p.2 ∂N ω - ∫ p in K, h p.1 ω p.2 ∂nnvolume.prod ν) P :=
   have := hN.isProbabilityMeasure
   (hN.integrable_setIntegral_of_stronglyMeasurable_predictable hh hK hfin).sub
-    (integrable_prod_restrict hh hfin).integral_prod_left
+    (ℱ.integrable_prod_of_stronglyMeasurable_predictable hh hfin).integral_prod_left
 
 end Set
 
@@ -156,7 +141,7 @@ private theorem ae_forall_integrableOn_Ioc_prod [SigmaFinite ν]
   have := hN.isProbabilityMeasure
   have hnat (n : ℕ) := (hN.ae_integrableOn_of_stronglyMeasurable_predictable hh
     (measurableSet_Ioc.prod .univ) (hfin n)).and
-      (integrable_prod_restrict hh (hfin n)).prod_right_ae
+      (ℱ.integrable_prod_of_stronglyMeasurable_predictable hh (hfin n)).prod_right_ae
   filter_upwards [ae_all_iff.2 hnat] with ω hω t
   obtain ⟨n, hn⟩ := exists_nat_ge t
   have hsub : Ioc 0 t ×ˢ (univ : Set E) ⊆ Ioc 0 (n : ℝ≥0) ×ˢ univ :=
@@ -199,18 +184,18 @@ theorem aestronglyAdapted_setIntegral_Ioc_prod [SigmaFinite ν]
       measurableSet_Iio
   -- On `R t` the points up to the time `t` form an s-finite kernel.
   let κ (t : ℝ≥0) : @Kernel Ω (ℝ≥0 × E) (ℱ t) _ :=
-    @Kernel.mk _ _ (ℱ t) _ (fun ω ↦ if ω ∈ R t then (N ω).restrict (Iic t ×ˢ univ) else 0)
-      (.ite (hR t) (hN.measurable_restrict_Iic t) measurable_const)
+    .piecewise (hR t) (@Kernel.mk _ _ (ℱ t) _ (fun ω ↦ (N ω).restrict (Iic t ×ˢ univ))
+      (hN.measurable_restrict_Iic t)) 0
   have hκ (t : ℝ≥0) : IsSFiniteKernel (κ t) := by
     refine Kernel.isSFiniteKernel_of_iUnion_eq_univ (κ t) (s := fun n ↦ univ ×ˢ spanningSets ν n)
       (fun n ↦ .prod .univ (measurableSet_spanningSets ν n))
       (by rw [← prod_iUnion, iUnion_spanningSets, univ_prod_univ]) fun ω n ↦ ?_
     by_cases hω : ω ∈ R t
-    · simp only [κ, Kernel.coe_mk, hω, ite_true]
+    · simp only [κ, Kernel.piecewise_apply, Kernel.coe_mk, hω, ite_true]
       rw [Measure.restrict_apply (.prod .univ (measurableSet_spanningSets ν n)), prod_inter_prod,
         univ_inter, inter_univ]
       exact (hω n).ne
-    · simp [κ, hω]
+    · simp [κ, Kernel.piecewise_apply, hω]
   refine aestronglyAdapted_def.2 ⟨fun t ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂κ t ω, fun t ↦
     ℱ.stronglyMeasurable_setIntegral_kernel_predictable hh (measurableSet_Ioc.prod .univ)
       (prod_mono_left Ioc_subset_Iic_self), ?_⟩
@@ -222,7 +207,7 @@ theorem aestronglyAdapted_setIntegral_Ioc_prod [SigmaFinite ν]
   obtain ⟨m, hm⟩ := exists_nat_ge t
   have hωR : ω ∈ R t := fun n ↦
     (measure_mono (prod_mono_left (Iic_subset_Iic.2 hm))).trans_lt (hω m n)
-  simp only [κ, Kernel.coe_mk, hωR, ite_true]
+  simp only [κ, Kernel.piecewise_apply, Kernel.coe_mk, hωR, ite_true]
   rw [Measure.restrict_restrict_of_subset (prod_mono_left Ioc_subset_Iic_self)]
 
 /-- **Compensated sums are martingales, up to indistinguishability.** Let `h` be predictable with
@@ -274,7 +259,8 @@ theorem exists_martingale_indist_setIntegral_sub_setIntegral [SigmaFinite ν]
     _ = 0 := by
         rw [integral_sub
           (hN.integrable_setIntegral_of_stronglyMeasurable_predictable hh hst' hfin').integrableOn
-          (integrable_prod_restrict hh hfin').integral_prod_left.integrableOn, sub_eq_zero]
+          (ℱ.integrable_prod_of_stronglyMeasurable_predictable
+            hh hfin').integral_prod_left.integrableOn, sub_eq_zero]
         exact hN.setIntegral_setIntegral_eq_of_stronglyMeasurable_predictable hh hF hst'
           (prod_mono_left Ioc_subset_Ioi_self)
           (ne_top_of_le_ne_top hfin' (setLIntegral_le_lintegral _ _))
@@ -304,10 +290,9 @@ theorem martingale_setIntegral_sub_setIntegral [SigmaFinite ν] [ℱ.IsComplete 
     integral_mem_of_isClosed (Submodule.isClosed_topologicalClosure _) <| .of_forall fun p ↦
       Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨((p.1, ω), p.2), rfl⟩)
   have hX := hM.stronglyAdapted.aestronglyAdapted.congr hMeq.symm
-  refine ⟨hX.stronglyAdapted_of_isSeparable_range fun t ↦
-    hS.mono (range_subset_iff.2 fun ω ↦ S.sub_mem (hmem _ ω) (hmem _ ω)), fun hst ↦ ?_⟩
-  exact (condExp_congr_ae (hMeq.ae_eq_eval _)).trans
-    ((hM.condExp_ae_eq hst).trans (hMeq.ae_eq_eval _).symm)
+  exact hM.congr (hX.stronglyAdapted_of_isSeparable_range fun t ↦
+    hS.mono (range_subset_iff.2 fun ω ↦ S.sub_mem (hmem _ ω) (hmem _ ω)))
+    fun t ↦ (hMeq.ae_eq_eval t).symm
 
 end Process
 
