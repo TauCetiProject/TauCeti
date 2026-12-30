@@ -27,7 +27,8 @@ which the Mellin transforms of `f` and of `x f'(x)` converge absolutely at `s`,
 `𝓜(x f')(s) = -s 𝓜f(s)`. No condition on `f` at `0` or at `∞` is needed: the function
 `g(x) = x ^ s f(x)` has the integrable derivative `g'(x) = x ^ (s - 1) (s f(x) + x f'(x))`, hence a
 limit at `0` and at `∞`, and both limits vanish because `g(x) / x` is integrable. So the integral of
-`g'` over `(0, ∞)` is `0` (`TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`).
+`g'` over `(0, ∞)` is `0`
+(`TauCeti.integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul`).
 
 Iteration gives the transform of the derivative of order `n`, and Fubini's theorem gives the
 transform of the primitive `∫₀ˣ f` when `Re s < 0` and `MellinConvergent f (s + 1)`.
@@ -94,7 +95,7 @@ theorem _root_.MellinConvergent.mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} 
       HasDerivAt (fun y : ℝ => (y : ℂ) ^ s) (s * (x : ℂ) ^ (s - 1)) x := by
     simpa using ((hasDerivAt_id (x : ℂ)).cpow_const (c := s)
       (Complex.ofReal_mem_slitPlane.2 hx)).comp_ofReal
-  have hzero := integral_Ioi_eq_zero_of_integrableOn_inv_smul
+  have hzero := integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul
     (g := fun x => (x : ℂ) ^ s • f x)
     (g' := fun x => s • (x : ℂ) ^ (s - 1) • f x + (x : ℂ) ^ (s - 1) • (x : ℂ) • f' x) ?_ ?_ ?_
   · rw [integral_add (by exact hf.smul s) hf', integral_smul] at hzero
@@ -295,6 +296,11 @@ private theorem integrable_primitiveKernel {f : ℝ → E} {s : ℂ} (hs : s.re 
     have hset : MeasurableSet {p : ℝ × ℝ | p.2 < p.1} :=
       measurableSet_lt measurable_snd measurable_fst
     have hpow : Measurable fun p : ℝ × ℝ => (p.1 : ℂ) ^ (s - 1) := by fun_prop
+    have heq : Function.uncurry (primitiveKernel f s) = fun p : ℝ × ℝ =>
+        {q : ℝ × ℝ | q.2 < q.1}.indicator (fun q => (q.1 : ℂ) ^ (s - 1)) p • f p.2 := by
+      funext ⟨x, t⟩
+      by_cases h : t < x <;> simp [primitiveKernel, h]
+    rw [heq]
     exact (hpow.indicator hset).aestronglyMeasurable.smul
       (hf.locallyIntegrableOn.aestronglyMeasurable (s := Ioi 0)).comp_snd
   refine (integrable_prod_iff' hmeas).2 ⟨?_, ?_⟩

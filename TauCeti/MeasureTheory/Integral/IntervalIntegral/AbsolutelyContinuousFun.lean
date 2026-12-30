@@ -58,7 +58,8 @@ where this derivative always exists, for the canonical one.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
-* `TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`: if `g` is absolutely continuous on every
+* `TauCeti.integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul`:
+  if `g` is absolutely continuous on every
   compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
   is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
   integrable on `(0, ∞)`).
@@ -323,7 +324,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- If `g` is absolutely continuous on the compact subintervals of `(0, ∞)`, with derivative `g' x`
 at almost every `x > 0`, and `x⁻¹ • g x` is integrable on `(0, ∞)`, then the integral of `g'` over
 `(0, ∞)` is `0` (by convention if `g'` is not integrable). -/
-theorem integral_Ioi_eq_zero_of_integrableOn_inv_smul {g g' : ℝ → E}
+theorem integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul {g g' : ℝ → E}
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval g a b)
     (hd : ∀ᵐ x, 0 < x → HasDerivAt g (g' x) x)
     (hg : IntegrableOn (fun x ↦ x⁻¹ • g x) (Ioi 0)) :
