@@ -104,7 +104,7 @@ theorem quotientMean_comp_map_mulVec [NormedSpace ℝ E] [DecidableEq ι] (γ : 
     (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
         (fun x ↦ F ((γ : Matrix ι ι K).map (algebraMap K 𝔸[K]) *ᵥ x)) =
       (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean F := by
-  have hmem (δ : GL ι K) {x : ι → 𝔸[K]} 
+  have hmem (δ : GL ι K) {x : ι → 𝔸[K]}
       (hx : x ∈ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) :
       (δ : Matrix ι ι K).map (algebraMap K 𝔸[K]) *ᵥ x ∈
         AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K := by
