@@ -25,8 +25,12 @@ Over an arbitrary commutative ring, `coinvariantsFppfQuotientIsoOfFinite` gives 
 representation for a flat affine group `G` and a normal closed subgroup `N` that is finite locally
 free over the base.
 
-This combines `faithfullyFlat_coinvariantsι`, `finitePresentation_coinvariantsι`,
-`kernelHopfIdeal_coinvariantsι`, and the fppf first isomorphism theorem `fppfQuotientIsoOfKernelEq`.
+Both combine the fppf first isomorphism theorem `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq` with
+the properties of the affine quotient projection. Over a field these are
+`faithfullyFlat_coinvariantsι`, `finitePresentation_coinvariantsι` and
+`kernelHopfIdeal_coinvariantsι`. Over an arbitrary commutative ring they are
+`faithfullyFlat_coinvariantsι_of_finite`, `finitePresentation_coinvariantsι_of_finite` and
+`kernelHopfIdeal_coinvariantsι_of_finite`.
 
 ## References
 
@@ -54,7 +58,7 @@ is represented by its coinvariant Hopf algebra. Neither the group nor the subgro
 reduced. -/
 def coinvariantsFppfQuotientIso (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
-  fppfQuotientIsoOfKernelEq (coinvariantsι hI) (isIso_kernelFppfQuotientHom _
+  (coinvariantsι hI).fppfQuotientIsoOfKernelEq (isIso_kernelFppfQuotientHom _
     (faithfullyFlat_coinvariantsι hI) (finitePresentation_coinvariantsι hI)) hI
     (kernelHopfIdeal_coinvariantsι hI)
 
@@ -65,7 +69,8 @@ theorem fppfQuotientProjection_comp_coinvariantsFppfQuotientIso_hom
     (hI : I.IsNormal) :
     fppfQuotientProjection H I hI ≫ (coinvariantsFppfQuotientIso hI).hom =
       pointsFppfGroupObjectMap (coinvariantsι hI) := by
-  rw [coinvariantsFppfQuotientIso, fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom]
+  rw [coinvariantsFppfQuotientIso,
+    _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom]
 
 section Finite
 
@@ -76,7 +81,7 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} [Module.Fla
 represented by its coinvariant Hopf algebra, over any commutative ring. -/
 def coinvariantsFppfQuotientIsoOfFinite (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
-  fppfQuotientIsoOfKernelEq (coinvariantsι hI) (isIso_kernelFppfQuotientHom _
+  (coinvariantsι hI).fppfQuotientIsoOfKernelEq (isIso_kernelFppfQuotientHom _
     (faithfullyFlat_coinvariantsι_of_finite hI) (finitePresentation_coinvariantsι_of_finite hI)) hI
     (kernelHopfIdeal_coinvariantsι_of_finite hI)
 
@@ -86,7 +91,7 @@ projection to the affine group morphism defined by the inclusion of coinvariants
 theorem fppfQuotientProjection_comp_coinvariantsFppfQuotientIsoOfFinite_hom (hI : I.IsNormal) :
     fppfQuotientProjection H I hI ≫ (coinvariantsFppfQuotientIsoOfFinite hI).hom =
       pointsFppfGroupObjectMap (coinvariantsι hI) :=
-  fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom ..
+  _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom ..
 
 end Finite
 

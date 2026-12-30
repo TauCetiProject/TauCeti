@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Restriction
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 
 /-!
 # The actual torus and the full-weight parametrization of a Chevalley datum
@@ -28,6 +30,9 @@ commutative ring.
 Over every commutative ring the actual torus is injective on points
 (`ChevalleyDatum.torusPoints_injective`), because the coordinate weights span the character
 lattice.
+
+The simple roots are linearly independent, so a group of characters of the actual torus containing
+them has finite index (`ChevalleyDatum.finite_quotient_of_weightCharacter_coordinateRoot_mem`).
 
 The character evaluation and extension arguments use the general lattice-duality API
 `TauCeti.torusCharacter_torusPointMap` and `TauCeti.torusPointMap_surjective_of_injective`.
@@ -102,6 +107,32 @@ theorem linearIndependent_coordinateRoot_simpleIndex :
         (fun i => ⟨t.simpleIndex ht i, by
           rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
         (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
+
+/-- A group of characters of the torus of a Chevalley datum that contains the simple roots has
+finite index in the character group. -/
+theorem finite_quotient_of_weightCharacter_coordinateRoot_mem
+    {S : Subgroup (Multiplicative (Fin t.rank →₀ ℤ))}
+    (hS : ∀ i, SplitTorus.weightCharacter (D.coordinateRoot (t.simpleIndex ht i)) ∈ S) :
+    Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ S) := by
+  let N : Submodule ℤ (Fin t.rank →₀ ℤ) := AddSubgroup.toIntSubmodule (Subgroup.toAddSubgroup' S)
+  have hN {m : Fin t.rank →₀ ℤ} : m ∈ N ↔ Multiplicative.ofAdd m ∈ S := Iff.rfl
+  let v (i : Fin t.rank) : N :=
+    ⟨Finsupp.equivFunOnFinite.symm (D.coordinateRoot (t.simpleIndex ht i)), by
+      simpa [hN, SplitTorus.weightCharacter_def] using hS i⟩
+  have hv : LinearIndependent ℤ v := by
+    refine LinearIndependent.of_comp
+      ((Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin t.rank)).toLinearMap ∘ₗ N.subtype) ?_
+    convert D.linearIndependent_coordinateRoot_simpleIndex with i
+    ext j
+    simp [v]
+  have : Finite ((Fin t.rank →₀ ℤ) ⧸ N) :=
+    Submodule.finiteQuotientOfFreeOfRankEq N <| le_antisymm N.finrank_le <| by
+      simpa using hv.fintype_card_le_finrank
+  have : N.toAddSubgroup.FiniteIndex :=
+    have : Finite ((Fin t.rank →₀ ℤ) ⧸ N.toAddSubgroup) := ‹_›
+    AddSubgroup.finiteIndex_of_finite_quotient
+  have : S.FiniteIndex := (AddSubgroup.finiteIndex_toSubgroup_iff N.toAddSubgroup).mpr this
+  infer_instance
 
 variable (A : Type*) [CommRing A]
 

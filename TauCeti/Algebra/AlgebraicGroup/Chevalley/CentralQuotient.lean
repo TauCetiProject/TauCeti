@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GenericFiber
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ConjugationWeight
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Generation
 
@@ -18,10 +19,10 @@ Let `D` be a Chevalley datum, with group scheme `G_D` over `ℤ` and split torus
 `X = ℤʳ`. Let `p : Y →* X` be a homomorphism of commutative groups. The kernel of `T_D → D(Y)` is
 the finite diagonalizable group `D(X ⧸ p(Y))` when `p` has finite cokernel. We show that this
 subgroup is central in `G_D` exactly when `p(Y)` contains every root. In that case `p(Y)` has finite
-index (`finite_quotient_of_weightCharacter_coordinateRoot_mem`), and `G_D → G_D ⧸ D(X ⧸ p(Y))` is a
+index (`finite_quotient_range_of_isCentral_torusLatticeKernel`), and `G_D → G_D ⧸ D(X ⧸ p(Y))` is a
 central isogeny of flat affine group schemes over `ℤ`. If `p` is injective, the quotient contains
-the split torus `D(Y)` (`TauCeti.DiagonalizableGroup.quotientTorusMap`), and the root subgroups of
-`G_D` map isomorphically to root subgroups of the quotient, with the same roots, now viewed in `Y`.
+the split torus `D(Y)` (`BialgHom.quotientTorusMap`), and the root subgroups of `G_D` map
+isomorphically to root subgroups of the quotient, with the same roots, now viewed in `Y`.
 
 For the simply connected datum, `p(Y)` runs through the lattices between the root lattice and the
 weight lattice. The kernels are group schemes over `ℤ`, such as `μₙ`, which are not étale at the
@@ -30,10 +31,10 @@ quotient commutes with base change to every commutative ring.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.isCentral_centralKernel_iff`: `D(X ⧸ p(Y))` is central
+* `TauCeti.DynkinType.ChevalleyDatum.isCentral_torusLatticeKernel_iff`: `D(X ⧸ p(Y))` is central
   exactly when `p(Y)` contains the roots.
-* `TauCeti.DynkinType.ChevalleyDatum.isCentralIsogeny_coinvariantsι_centralKernel`: the quotient is
-  a central isogeny.
+* `TauCeti.DynkinType.ChevalleyDatum.isCentralIsogeny_coinvariantsι_torusLatticeKernel`: the
+  quotient is a central isogeny.
 * `TauCeti.DynkinType.ChevalleyDatum.surjective_coinvariantsι_comp_rootSubgroupCoordinateMap`,
   `hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap`: the root subgroups of the
   quotient.
@@ -47,7 +48,7 @@ quotient commutes with base change to every commutative ring.
 
 public section
 
-open CategoryTheory TauCeti.DiagonalizableGroup
+open CategoryTheory
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
@@ -60,62 +61,65 @@ variable {Y : Type} [CommGroup Y] (p : Y →* Multiplicative (Fin t.rank →₀ 
 
 /-- The closed subgroup scheme `D(X ⧸ p(Y))` of `G_D`: the kernel of the homomorphism `T_D → D(Y)`
 given by `p : Y →* X`, for `X` the character group of the torus `T_D`. It is central when `p(Y)`
-contains the roots (`isCentral_centralKernel_iff`). -/
-noncomputable abbrev centralKernel : HopfIdeal ℤ D.coordinateHopfAlgebra :=
-  latticeKernel (X := Multiplicative (Fin t.rank →₀ ℤ)) D.torusCoordinateMap.hom
+contains the roots (`isCentral_torusLatticeKernel_iff`). -/
+noncomputable abbrev torusLatticeKernel : HopfIdeal ℤ D.coordinateHopfAlgebra :=
+  D.torusCoordinateMap.hom.latticeKernel (X := Multiplicative (Fin t.rank →₀ ℤ))
     D.torusCoordinateMap_surjective p
-
-/-- `D(X ⧸ p(Y))` is finite over `ℤ` when `p` has finite cokernel. -/
-instance moduleFinite_quotient_centralKernel
-    [Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ p.range)] :
-    Module.Finite ℤ (D.coordinateHopfAlgebra ⧸ (D.centralKernel p).toIdeal) :=
-  moduleFinite_quotient_latticeKernel _ _ p
-
-/-- The coordinate algebra of `D(X ⧸ p(Y))` is a free `ℤ`-module. -/
-instance moduleFree_quotient_centralKernel :
-    Module.Free ℤ (D.coordinateHopfAlgebra ⧸ (D.centralKernel p).toIdeal) :=
-  moduleFree_quotient_latticeKernel _ _ p
 
 /-- **The subgroup `D(X ⧸ p(Y))` of the torus is central in `G_D` exactly when `p(Y)` contains
 every root.** -/
-theorem isCentral_centralKernel_iff :
-    (D.centralKernel p).IsCentral ↔
+theorem isCentral_torusLatticeKernel_iff :
+    (D.torusLatticeKernel p).IsCentral ↔
       ∀ γ, SplitTorus.weightCharacter (D.coordinateRoot γ) ∈ p.range :=
-  ⟨fun h γ ↦ mem_range_of_isCentral_latticeKernel _ _ p
+  ⟨fun h γ ↦ BialgHom.mem_range_of_isCentral_latticeKernel _ _ p
       (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
       (D.rootSubgroupCoordinateMap_surjective γ) h,
-    isCentral_latticeKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
-      fun _ _ ↦ D.hopfIdeal_eq_bot_of_forall_le_ker_rootSubgroupCoordinateMap⟩
+    BialgHom.isCentral_latticeKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
+      fun _ _ h ↦ D.hopfIdeal_eq_bot_of_forall_le_ker_rootSubgroupCoordinateMap
+        (fun _ ↦ h _) fun _ ↦ h _⟩
 
-variable {p} [Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ p.range)]
+variable {p}
 
-/-- **The quotient of `G_D` by `D(X ⧸ p(Y))` is a central isogeny** when `p(Y)` contains the
-roots. The finiteness hypothesis then holds by
-`finite_quotient_of_weightCharacter_coordinateRoot_mem`. -/
-theorem isCentralIsogeny_coinvariantsι_centralKernel (h : (D.centralKernel p).IsCentral) :
+/-- If `D(X ⧸ p(Y))` is central in `G_D`, then `p` has finite cokernel, because `p(Y)` contains the
+roots. -/
+theorem finite_quotient_range_of_isCentral_torusLatticeKernel
+    (h : (D.torusLatticeKernel p).IsCentral) :
+    Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ p.range) :=
+  D.finite_quotient_of_weightCharacter_coordinateRoot_mem fun _ ↦
+    (D.isCentral_torusLatticeKernel_iff p).mp h _
+
+/-- **The quotient of `G_D` by `D(X ⧸ p(Y))` is a central isogeny** when `D(X ⧸ p(Y))` is central,
+that is, when `p(Y)` contains the roots (`isCentral_torusLatticeKernel_iff`). -/
+theorem isCentralIsogeny_coinvariantsι_torusLatticeKernel
+    (h : (D.torusLatticeKernel p).IsCentral) :
+    -- The quotient is formed for a finite kernel, and finiteness follows from centrality.
+    haveI := D.finite_quotient_range_of_isCentral_torusLatticeKernel h
     CommHopfAlgCat.IsCentralIsogeny (CommHopfAlgCat.coinvariantsι h.isNormal) :=
+  haveI := D.finite_quotient_range_of_isCentral_torusLatticeKernel h
   CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite h
+
+variable [Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ p.range)]
 
 /-- **Root subgroups embed in the central quotients**: the composite
 `𝔾ₐ → G_D → G_D ⧸ D(X ⧸ p(Y))` with a root subgroup is a closed immersion over `ℤ`. -/
 theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap
-    (h : (D.centralKernel p).IsNormal) (γ : Fin t.numRoots) :
+    (h : (D.torusLatticeKernel p).IsNormal) (γ : Fin t.numRoots) :
     Function.Surjective
       (CommHopfAlgCat.coinvariantsι h ≫ D.rootSubgroupCoordinateMap γ).hom :=
-  surjective_coinvariantsι_latticeKernel_comp _ _ p h
+  BialgHom.surjective_coinvariantsι_latticeKernel_comp _ _ p h
     (D.rootSubgroupCoordinateMap_surjective γ)
 
 /-- **The roots of a central quotient.** If the character `β` of `D(Y)` is the root `γ`, viewed in
 `Y`, then the torus `D(Y)` of `G_D ⧸ D(X ⧸ p(Y))` acts on the image of the root subgroup of `γ`
 through `β`. -/
 theorem hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap
-    (hp : Function.Injective p) (h : (D.centralKernel p).IsNormal)
+    (hp : Function.Injective p) (h : (D.torusLatticeKernel p).IsNormal)
     {γ : Fin t.numRoots} {β : Y} (hβ : p β = SplitTorus.weightCharacter (D.coordinateRoot γ)) :
     letI := (CommHopfAlgCat.coinvariants h).hopfAlgebra
     (CommHopfAlgCat.coinvariantsι h ≫
       D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight
-      (quotientTorusMap _ _ p hp h).hom β :=
-  hasConjugationWeight_quotientTorusMap _ _ p hp h
+      (BialgHom.quotientTorusMap _ _ p hp h).hom β :=
+  BialgHom.hasConjugationWeight_quotientTorusMap _ _ p hp h
     (hβ ▸ D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
 
 end TauCeti.DynkinType.ChevalleyDatum

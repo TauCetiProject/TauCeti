@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
@@ -54,8 +53,8 @@ that the Galois map is bijective. The Galois map of `N` acting on `G` is surject
   `TauCeti.CommHopfAlgCat.isIsogeny_coinvariantsι_of_finite`,
   `TauCeti.CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite`: the quotient is a short exact
   sequence, an isogeny, and a central isogeny when `N` is central.
-* `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_iff_of_finite`: which closed subgroups of
-  `G` embed in `G ⧸ N`.
+* `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_iff_of_finite`: which finite homomorphisms
+  to `G`, for instance inclusions of closed subgroups, become closed immersions into `G ⧸ N`.
 * `TauCeti.CommHopfAlgCat.coinvariantsBaseChangeIsoOfFinite`: compatibility with base change.
 
 ## References
@@ -171,6 +170,7 @@ theorem finitePresentation_coinvariantsι_of_finite (hI : I.IsNormal) :
   exact RingHom.finitePresentation_algebraMap.mpr I.finitePresentation_over_coinvariants
 
 /-- **The kernel of `G → G ⧸ N` is `N`**, for a finite locally free normal subgroup `N`. -/
+@[simp]
 theorem kernelHopfIdeal_coinvariantsι_of_finite (hI : I.IsNormal) :
     kernelHopfIdeal (coinvariantsι hI) = I := by
   refine le_antisymm (kernelHopfIdeal_coinvariantsι_le hI) fun x hx ↦ ?_
@@ -202,34 +202,22 @@ theorem isCentralIsogeny_coinvariantsι_of_finite (hI : I.IsCentral) :
   rw [isCentralIsogeny_iff, kernelHopfIdeal_coinvariantsι_of_finite]
   exact ⟨h.finite, h.faithfullyFlat, hI⟩
 
-/-- A closed subgroup `Spec K ⊆ G` embeds in the quotient of `G` by a finite locally free normal
-subgroup exactly when it meets that subgroup trivially. -/
+/-- For a finite homomorphism `Spec K → G`, for instance the inclusion of a closed subgroup, the
+composite with the projection from `G` to its quotient by a finite locally free normal subgroup `N`
+is a closed immersion exactly when the inverse image of `N` in `Spec K` is trivial. -/
 theorem surjective_coinvariantsι_comp_iff_of_finite (hI : I.IsNormal) (g : H ⟶ K)
-    (hg : Function.Surjective g.hom) :
+    (hg : g.hom.toAlgHom.Finite) :
     Function.Surjective (coinvariantsι hI ≫ g).hom ↔ I.map g.hom = HopfIdeal.augmentation R K := by
   rw [_root_.CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite,
     kernelHopfIdeal_comp, kernelHopfIdeal_coinvariantsι_of_finite]
-  exact RingHom.Finite.comp (RingHom.Finite.of_surjective g.hom.toAlgHom.toRingHom hg)
-    (isIsogeny_coinvariantsι_of_finite hI).finite
+  exact RingHom.Finite.comp hg (isIsogeny_coinvariantsι_of_finite hI).finite
 
 section BaseChange
 
 variable {S : Type w} [CommRing S] [Algebra R S]
 
-/-- The base change of a finite closed subgroup is finite. -/
-instance moduleFinite_quotient_baseChangeHopfIdeal :
-    Module.Finite S (baseChange (K := S) H ⧸ (baseChangeHopfIdeal (K := S) I).toIdeal) :=
-  .equiv (_root_.CommHopfAlgCat.ofIso
-    (quotientBaseChangeIso (K := S) I)).toAlgEquiv.toLinearEquiv.symm
-
-/-- The base change of a closed subgroup with projective coordinate algebra has projective
-coordinate algebra. -/
-instance moduleProjective_quotient_baseChangeHopfIdeal :
-    Module.Projective S (baseChange (K := S) H ⧸ (baseChangeHopfIdeal (K := S) I).toIdeal) :=
-  .of_equiv (_root_.CommHopfAlgCat.ofIso
-    (quotientBaseChangeIso (K := S) I)).toAlgEquiv.toLinearEquiv.symm
-
 /-- The kernel of the base change `G_S → (G ⧸ N)_S` is `N_S`. -/
+@[simp]
 theorem kernelHopfIdeal_baseChangeMap_coinvariantsι_of_finite (hI : I.IsNormal) :
     kernelHopfIdeal (baseChangeMap (K := S) (coinvariantsι hI)) =
       baseChangeHopfIdeal (K := S) I := by

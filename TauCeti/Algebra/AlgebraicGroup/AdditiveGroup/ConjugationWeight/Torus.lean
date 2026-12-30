@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # A root group and the diagonalizable group that normalizes it
@@ -45,8 +47,8 @@ namespace BialgHom
 map.** Let `D(X) → D(Y) → G` be given by an injective `p : Y →* X` and by `ρ`. Then `D(X)`
 normalizes `x : 𝔾ₐ → G` through `p β` exactly when `D(Y)` normalizes it through `β`. Points of
 `D(Y)` need not lift to `D(X)`, but `D(X) → D(Y)` is an epimorphism. -/
-theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommRing R] [Ring H]
-    [Bialgebra R H] [CommMonoid X] [CommMonoid Y] {x : H →ₐc[R] SymmetricAlgebra R R}
+theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [CommMonoid X] [CommMonoid Y] {x : H →ₐc[R] SymmetricAlgebra R R}
     {ρ : H →ₐc[R] MonoidAlgebra R Y} {p : Y →* X} (hp : Function.Injective p) {β : Y} :
     x.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R p).comp ρ) (p β) ↔
       x.HasConjugationWeight ρ β := by
@@ -57,12 +59,8 @@ theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommR
   let j : MonoidAlgebra R Y ⊗[R] SymmetricAlgebra R R →ₐ[R]
       MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R :=
     Algebra.TensorProduct.map (MonoidAlgebra.mapDomainBialgHom R p).toAlgHom (.id R _)
-  have hj : Function.Injective j :=
-    Module.Flat.rTensor_preserves_injective_linearMap _
-      (MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hp)
-  have hinj : Function.Injective (AlgHom.mapValue (H := H) j) := fun f g hfg ↦ by
-    ext z
-    simpa [AlgHom.mapValue_apply, hj.eq_iff] using congrArg (fun f ↦ f.ofConv z) hfg
+  have hj : Function.Injective j := Algebra.TensorProduct.map_id_injective _
+    (MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hp)
   have hl : AlgHom.mapValue j (toConv Algebra.TensorProduct.includeLeft) =
       (MonoidAlgebra.mapDomainBialgHom R p).mapDomain
         (toConv Algebra.TensorProduct.includeLeft) := by
@@ -70,33 +68,21 @@ theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommR
   have hr : AlgHom.mapValue j (toConv Algebra.TensorProduct.includeRight) =
       toConv Algebra.TensorProduct.includeRight := by
     ext; simp [j]
-  have key := hasConjugationWeight_iff.mp h
-  rw [mapDomain_comp, MonoidHom.comp_apply, ← hl, ← hr, mapDomain_mapValue_apply,
-    mapDomain_mapValue_apply, ← map_mul] at key
-  refine hasConjugationWeight_iff.mpr (hinj (key.trans ?_))
   have hβ : j (MonoidAlgebra.single β 1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1) =
       MonoidAlgebra.single (p β) 1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1 := by simp [j]
-  rw [map_mul, ← hβ, ← toAdd_ofAdd (_ ⊗ₜ[R] _), ← mapValue_gaPointsMulEquiv_symm_apply,
-    mapDomain_mapValue_apply, toAdd_ofAdd]
+  refine hasConjugationWeight_iff.mpr (AlgHom.mapValue_injective hj ?_)
+  simp only [map_mul, ← mapDomain_mapValue_apply, hl, hr,
+    mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd, hβ]
+  simpa only [mapDomain_comp, MonoidHom.comp_apply] using hasConjugationWeight_iff.mp h
 
-/-- The point of `G` with coordinate map `φ ∘ x : H → R[s] → B` is `x(b)`, for `b` the value of `φ`
-at the generator `s`. -/
-theorem mapValue_toConv_toAlgHom {R H B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-    [CommSemiring B] [Algebra R B] (x : H →ₐc[R] SymmetricAlgebra R R)
-    (φ : SymmetricAlgebra R R →ₐ[R] B) :
-    AlgHom.mapValue φ (toConv x.toAlgHom) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (φ (SymmetricAlgebra.ι R R 1)))) := by
-  rw [← ofConv_toConv φ, ofAdd_ofConv_ι_one, MulEquiv.symm_apply_apply, mapDomain_apply,
-    AlgHom.mapValue_apply]
-
-variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommMonoid X]
   {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
 
 /-- **A root group centralizes the subgroups of the torus on which its root is trivial.** Let
 `D(X)` normalize `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y` satisfy `q α = 1`. Then `x` factors
 through the centralizer of `D(Y) → D(X) → G`. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugationWeight π α)
-    {Y : Type*} [CommGroup Y] {q : X →* Y} (hq : q α = 1) :
+    {Y : Type*} [CommMonoid Y] {q : X →* Y} (hq : q α = 1) :
     (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R q).comp π)).toIdeal ≤
       RingHom.ker (x.toAlgHom : H →+* SymmetricAlgebra R R) :=
   (centralizerHopfIdeal_le_ker_iff _ (toConv x.toAlgHom)).mpr fun B _ _ φ t ↦ by
@@ -109,17 +95,23 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugat
 factors through the centralizer of `D(Y) → D(X) → G` exactly when `α` is trivial on `D(Y)`. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
-    {Y : Type*} [CommGroup Y] (q : X →* Y) :
+    {Y : Type*} [CommMonoid Y] (q : X →* Y) :
     (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R q).comp π)).toIdeal ≤
       RingHom.ker (x.toAlgHom : H →+* SymmetricAlgebra R R) ↔ q α = 1 := by
   refine ⟨fun hc ↦ ?_, h.centralizerHopfIdeal_comp_le_ker⟩
-  -- The point `x(1)` commutes with the universal point of `D(Y)`, over `R[Y]`.
-  have key := (commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker _
+  -- The point `x(1)` commutes with the universal point `t` of `D(Y)`, over `R[Y]`.
+  have hcomm := (commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker _
     (g := toConv x.toAlgHom) hc (gaPointsMulEquiv.symm (.ofAdd (1 : MonoidAlgebra R Y))).ofConv
     (toConv (.id R _))).eq
-  rw [mapValue_toConv_toAlgHom, mapDomain_comp, MonoidHom.comp_apply, h.mapDomain_mul_mapDomain,
-    mul_left_inj, (mapDomain_injective_of_surjective x hx).eq_iff,
-    gaPointsMulEquiv.symm.injective.eq_iff, Multiplicative.ofAdd.injective.eq_iff] at key
-  exact MonoidAlgebra.of_injective (R := R) (by simpa [MonoidAlgebra.one_def] using key.symm)
+  -- As `t x(1) = x(α(t)) t`, this gives `x(α(t)) = x(1)`.
+  have hpt : x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (MonoidAlgebra.single (q α) (1 : R)))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd 1)) := by
+    rw [mapValue_toConv_toAlgHom, mapDomain_comp, MonoidHom.comp_apply,
+      h.mapDomain_mul_mapDomain] at hcomm
+    simpa using (mul_right_cancel hcomm).symm
+  have hone : MonoidAlgebra.single (q α) (1 : R) = 1 :=
+    Multiplicative.ofAdd.injective (gaPointsMulEquiv.symm.injective
+      (mapDomain_injective_of_surjective x hx hpt))
+  exact MonoidAlgebra.of_injective (R := R) (by simpa [MonoidAlgebra.one_def] using hone)
 
 end BialgHom

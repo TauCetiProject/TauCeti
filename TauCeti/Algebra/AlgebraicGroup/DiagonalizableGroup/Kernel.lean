@@ -11,6 +11,8 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
@@ -25,6 +27,11 @@ The construction works over any commutative ring and does not require finite gen
 of either character group. Over a nonzero base the kernel is finite exactly when the
 character cokernel is finite. This gives the kernel calculation for isogenies of
 diagonalizable groups, including inseparable isogenies.
+
+If `D(N)` is itself a closed subgroup of an affine group `G`, with surjective coordinate map
+`π : H → R[N]`, then `BialgHom.latticeKernel π` is the kernel `D(N / range p)` as a closed subgroup
+of `G`. Its coordinate algebra is again `R[N / range p]` (`BialgHom.quotientLatticeKernelIso`),
+compatibly with the quotient maps from `H`.
 
 ## References
 
@@ -134,3 +141,105 @@ theorem finrank_kernelCoordinate [Nontrivial R] :
   exact Module.finrank_eq_nat_card_basis (MonoidAlgebra.basis (N ⧸ p.range) R)
 
 end TauCeti.DiagonalizableGroup
+
+/-! ### The kernel as a closed subgroup of an ambient group -/
+
+namespace BialgHom
+
+open TauCeti
+
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+  (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
+
+/-- The coordinate map `H → R[X] → R[X ⧸ p(Y)]` of the homomorphism `D(X ⧸ p(Y)) → D(X) → G`. -/
+noncomputable def latticeKernelMap : H →ₐc[R] MonoidAlgebra R (X ⧸ p.range) :=
+  (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π
+
+theorem latticeKernelMap_def :
+    π.latticeKernelMap p =
+      (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π :=
+  (rfl)
+
+include hπ in
+/-- `D(X ⧸ p(Y)) → G` is a closed immersion when `D(X) → G` is. -/
+theorem latticeKernelMap_surjective : Function.Surjective (π.latticeKernelMap p) :=
+  (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R
+    (QuotientGroup.mk'_surjective p.range)).comp hπ
+
+/-- The closed subgroup `D(X ⧸ p(Y))` of `G`, the kernel of `D(X) → D(Y)`, as a Hopf ideal in the
+functions on `G`. -/
+noncomputable def latticeKernel : HopfIdeal R H :=
+  HopfIdeal.kerOfSurjective (π.latticeKernelMap p) (π.latticeKernelMap_surjective hπ p)
+
+theorem latticeKernel_def :
+    π.latticeKernel hπ p =
+      HopfIdeal.kerOfSurjective (π.latticeKernelMap p) (π.latticeKernelMap_surjective hπ p) :=
+  (rfl)
+
+@[simp]
+theorem mem_latticeKernel {h : H} : h ∈ π.latticeKernel hπ p ↔ π.latticeKernelMap p h = 0 :=
+  HopfIdeal.mem_kerOfSurjective _ _
+
+/-- The subgroup `D(X ⧸ p(Y))` is contained in `D(X)`. -/
+theorem kerOfSurjective_le_latticeKernel :
+    HopfIdeal.kerOfSurjective π hπ ≤ π.latticeKernel hπ p := fun h hh ↦ by
+  rw [HopfIdeal.mem_kerOfSurjective] at hh
+  rw [mem_latticeKernel, latticeKernelMap_def, BialgHom.comp_apply, hh, map_zero]
+
+/-- The functions on `D(X ⧸ p(Y))` are spanned by its characters. -/
+theorem groupLikeSetSpan_quotient_latticeKernel_eq_top :
+    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (π.latticeKernel hπ p).toIdeal)
+      Set.univ = ⊤ := by
+  rw [latticeKernel_def]
+  exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv (HopfIdeal.kerLiftBialgEquiv
+    (π.latticeKernelMap p) (π.latticeKernelMap_surjective hπ p)).toCoalgEquiv).mpr
+      (MonoidAlgebra.groupLikeSetSpan_eq_top R _)
+
+/-- `D(X ⧸ p(Y))` is finite over the base when `p` has finite cokernel. -/
+instance moduleFinite_quotient_latticeKernel [Finite (X ⧸ p.range)] :
+    Module.Finite R (H ⧸ (π.latticeKernel hπ p).toIdeal) := by
+  rw [latticeKernel_def]
+  exact .equiv (HopfIdeal.kerLiftBialgEquiv (π.latticeKernelMap p)
+    (π.latticeKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+
+/-- The coordinate algebra of `D(X ⧸ p(Y))` is a free module over the base. -/
+instance moduleFree_quotient_latticeKernel :
+    Module.Free R (H ⧸ (π.latticeKernel hπ p).toIdeal) := by
+  rw [latticeKernel_def]
+  exact .of_equiv (HopfIdeal.kerLiftBialgEquiv (π.latticeKernelMap p)
+    (π.latticeKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+
+section Category
+
+universe u
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
+  {X Y : Type u} [CommGroup X] [CommGroup Y]
+  (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
+
+/-- The coordinate algebra of the closed subgroup `π.latticeKernel hπ p` is `R[X ⧸ p(Y)]`. -/
+noncomputable def quotientLatticeKernelIso :
+    CommHopfAlgCat.quotient H (π.latticeKernel hπ p) ≅
+      _root_.CommHopfAlgCat.of R (MonoidAlgebra R (X ⧸ p.range)) :=
+  _root_.CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso
+    (_root_.CommHopfAlgCat.ofHom (π.latticeKernelMap p)) (π.latticeKernelMap_surjective hπ p)
+
+/-- The identification of the coordinate algebra of `π.latticeKernel hπ p` with `R[X ⧸ p(Y)]` is
+compatible with the coordinate maps of the closed immersions into `G`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_quotientLatticeKernelIso_hom :
+    CommHopfAlgCat.mkQuotient H (π.latticeKernel hπ p) ≫ (π.quotientLatticeKernelIso hπ p).hom =
+      _root_.CommHopfAlgCat.ofHom (π.latticeKernelMap p) :=
+  _root_.CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom _ _
+
+/-- The inverse of the identification of the coordinate algebra of `π.latticeKernel hπ p` with
+`R[X ⧸ p(Y)]` is compatible with the coordinate maps of the closed immersions into `G`. -/
+@[reassoc (attr := simp)]
+theorem ofHom_latticeKernelMap_comp_quotientLatticeKernelIso_inv :
+    _root_.CommHopfAlgCat.ofHom (π.latticeKernelMap p) ≫ (π.quotientLatticeKernelIso hπ p).inv =
+      CommHopfAlgCat.mkQuotient H (π.latticeKernel hπ p) :=
+  (Iso.comp_inv_eq _).mpr (π.mkQuotient_comp_quotientLatticeKernelIso_hom hπ p).symm
+
+end Category
+
+end BialgHom

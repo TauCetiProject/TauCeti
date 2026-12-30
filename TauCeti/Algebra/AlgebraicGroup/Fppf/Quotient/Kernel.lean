@@ -45,7 +45,7 @@ morphism of fppf points induced by `f`.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
   `f` is faithfully flat and of finite presentation.
 * `TauCeti.CommHopfAlgCat.kernelFppfQuotientIso`: **the fppf first isomorphism theorem**.
-* `TauCeti.CommHopfAlgCat.fppfQuotientIsoOfKernelEq`: the same isomorphism for a normal closed
+* `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq`: the same isomorphism for a normal closed
   subgroup known to be the kernel.
 
 ## References
@@ -242,20 +242,22 @@ theorem kernelFppfQuotientIso_hom (f : H ⟶ K)
 /-- The fppf first isomorphism theorem for a normal closed subgroup `I` that is known to be the
 kernel of `f`: if the comparison `kernelFppfQuotientHom f` is an isomorphism, then the fppf
 quotient of `Spec K` by the subgroup is represented by `Spec H`. -/
-noncomputable def fppfQuotientIsoOfKernelEq (f : H ⟶ K) (hf : IsIso (kernelFppfQuotientHom f))
-    {I : HopfIdeal R K} (hI : I.IsNormal) (h : kernelHopfIdeal f = I) :
+noncomputable def _root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq (f : H ⟶ K)
+    (hf : IsIso (kernelFppfQuotientHom f)) {I : HopfIdeal R K} (hI : I.IsNormal)
+    (h : kernelHopfIdeal f = I) :
     fppfQuotientSheaf K I hI ≅ pointsFppfGroupObject H :=
   eqToIso (by simp only [h]) ≪≫ asIso (kernelFppfQuotientHom f)
 
 /-- The isomorphism of `fppfQuotientIsoOfKernelEq` carries the quotient projection to the morphism
 of fppf points induced by `f`. -/
 @[reassoc (attr := simp)]
-theorem fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom (f : H ⟶ K)
-    (hf : IsIso (kernelFppfQuotientHom f)) {I : HopfIdeal R K} (hI : I.IsNormal)
+theorem _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom
+    (f : H ⟶ K) (hf : IsIso (kernelFppfQuotientHom f)) {I : HopfIdeal R K} (hI : I.IsNormal)
     (h : kernelHopfIdeal f = I) :
-    fppfQuotientProjection K I hI ≫ (fppfQuotientIsoOfKernelEq f hf hI h).hom =
+    fppfQuotientProjection K I hI ≫ (f.fppfQuotientIsoOfKernelEq hf hI h).hom =
       pointsFppfGroupObjectMap f := by
   subst h
-  simp [fppfQuotientIsoOfKernelEq, fppfQuotientProjection_comp_kernelFppfQuotientHom]
+  simp [_root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq,
+    fppfQuotientProjection_comp_kernelFppfQuotientHom]
 
 end TauCeti.CommHopfAlgCat
