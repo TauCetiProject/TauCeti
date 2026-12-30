@@ -34,6 +34,12 @@ trace-zero `Q` with `((1 + ε Q) U - 1) ^ 2 = 0`. This is the comparison with th
 in continuous cohomology left open by the discrete form in
 `TauCeti.DualNumberLift.sub_one_sq_eq_zero_iff_resNatTrans_app_constDetEquivH1_eq_zero`.
 
+## Main definitions
+
+* `TauCeti.unipotentInertiaDualH1`: for any `ρ`, the group `L_v^⊥`, the annihilator in
+  `H¹(K, Hom(M, μₙ))` of the cocycles whose first-order lifts have characteristic polynomial
+  `(X - 1) ^ 2` on all of inertia.
+
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker`: the kernel of `ρ` acts
@@ -41,8 +47,13 @@ in continuous cohomology left open by the discrete form in
 * `TauCeti.mem_unramifiedH1_iff_apply_one_zero_eq_zero`: if `ρ(τ) = U`, a class is unramified
   exactly when the lower left entry of its cocycle at `τ` vanishes.
 * `TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`: `L_v = H¹_ur(K, ad⁰ ρ)`.
+* `TauCeti.mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq`: the same, with `L_v` given by
+  the characteristic polynomials of all inertia elements.
+* `TauCeti.explicitCoeff1_precomp_mem_unipotentInertiaDualH1`: `L_v^⊥` is functorial for the
+  equivariant maps that preserve the condition on first-order lifts.
 * `TauCeti.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero`:
   the annihilator of `L_v` under local Tate duality is the unramified subgroup.
+* `TauCeti.unipotentInertiaDualH1_eq_unramifiedH1`: the same for the group `L_v^⊥`.
 * `TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`: under an
   equivariant bijection `M ≅ Hom(M, μₙ)`, the line `L_v` is its own annihilator.
 
@@ -140,7 +151,110 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff, trace_innerAut]
   simp only [htr, and_true]
 
+open Polynomial in
+/-- **The tangent line of the unipotent-inertia condition, without a choice of tame generator.** If
+`ρ` is trivial on wild inertia, sends a tame generator `τ` to a conjugate of `U = [[1, 1], [0, 1]]`
+and has characteristic polynomial `(X - 1) ^ 2` on inertia, `2` is a unit in `k`, and `M ≅ ad⁰ ρ`
+has no residue characteristic torsion, then the class of a cocycle `c` is unramified exactly when
+the first-order lift `(1 + ε c) ρ` has characteristic polynomial `(X - 1) ^ 2` on inertia. -/
+theorem mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq
+    (hρτ : IsConj (ρ τ) (upperRightHom 1))
+    (hchar : ∀ σ ∈ inertiaSubgroup K, (ρ σ : Matrix (Fin 2) (Fin 2) k).charpoly = (X - 1) ^ 2)
+    (c : Z1 (AbsoluteGaloisGroup K) M) :
+    (c : H1 (AbsoluteGaloisGroup K) M) ∈ unramifiedH1 K M ↔
+      ∀ σ ∈ inertiaSubgroup K, (firstOrderMatrix (ρ σ) (ψ ((c : AbsoluteGaloisGroup K → M)
+        (absoluteGaloisGroupRestrictEquiv K σ))) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly =
+          (X - 1) ^ 2 := by
+  refine ⟨fun hur σ hσ ↦ ?_, fun hlift ↦ ?_⟩
+  · -- On inertia `c` is the coboundary of some `m`, so the lift is `ρ` conjugated by `1 + ε ψ m`.
+    rw [mem_unramifiedH1_iff, explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hur
+    obtain ⟨m, hm⟩ := hur
+    have hcm : ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ)) =
+        adZeroRepresentation ρ σ (ψ m) - ψ m := by
+      rw [← hψ, ← map_sub]
+      simpa [cocyclesMap1_apply] using congrArg ψ (hm ⟨_,
+        absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.2 hσ⟩).symm
+    have hval : (ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ)) :
+        Matrix (Fin 2) (Fin 2) k) = GeneralLinearGroup.innerAut (ρ σ) (ψ m) - ψ m := by
+      simp [hcm, adRepresentation_apply, GeneralLinearGroup.innerAut_apply]
+    rw [hval, charpoly_firstOrderMatrix_innerAut_sub, hchar σ hσ]
+    simp
+  · -- At the tame generator, the characteristic polynomial gives `(ρ(τ) - 1) ^ 2 = 0`.
+    refine (mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM h2 hτ hρτ c).2 ?_
+    simpa only [hlift τ τ.property, map_pow, map_sub, aeval_X, map_one] using
+      aeval_self_charpoly (firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
+        (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+          Matrix (Fin 2) (Fin 2) k[ε])
+
 end Tangent
+
+section Annihilator
+
+open Polynomial
+
+variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  (n : ℕ) (ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) k)
+  {M : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [actM : DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+  [Finite M] (ψ : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k))
+
+/-- **The annihilator `L_v^⊥` of the unipotent-inertia tangent space.** Let `M` be a finite discrete
+`G_K`-module identified with `ad⁰ ρ` by `ψ`. This is the group of the classes of
+`H¹(K, Hom(M, μₙ))` that pair to zero, under the cup product into `H²(K, μₙ)`, with every cocycle
+`c` whose first-order lift `(1 + ε c) ρ` has characteristic polynomial `(X - 1) ^ 2` at every
+inertia element. -/
+noncomputable def unipotentInertiaDualH1 : AddSubgroup (H1 (AbsoluteGaloisGroup K)
+    (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))) :=
+  ⨅ (c : Z1 (AbsoluteGaloisGroup K) M)
+    (_ : ∀ σ ∈ inertiaSubgroup K, (firstOrderMatrix (ρ σ) (ψ ((c : AbsoluteGaloisGroup K → M)
+      (absoluteGaloisGroupRestrictEquiv K σ))) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly =
+        (X - 1) ^ 2),
+    (dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n) c).ker
+
+variable {n ρ ψ} in
+/-- A class lies in `L_v^⊥` exactly when it pairs to zero with every cocycle whose first-order lift
+has characteristic polynomial `(X - 1) ^ 2` on inertia. -/
+@[simp]
+theorem mem_unipotentInertiaDualH1_iff {y : H1 (AbsoluteGaloisGroup K)
+    (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))} :
+    y ∈ unipotentInertiaDualH1 n ρ ψ ↔ ∀ c : Z1 (AbsoluteGaloisGroup K) M,
+      (∀ σ ∈ inertiaSubgroup K, (firstOrderMatrix (ρ σ) (ψ ((c : AbsoluteGaloisGroup K → M)
+        (absoluteGaloisGroupRestrictEquiv K σ))) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly =
+          (X - 1) ^ 2) →
+        dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n) c y = 0 := by
+  simp only [unipotentInertiaDualH1, AddSubgroup.mem_iInf, AddMonoidHom.mem_ker]
+
+variable {n ρ ψ} in
+/-- **Functoriality of `L_v^⊥`.** Let `A : M → M'` be an equivariant map from `M ≅ ad⁰ ρ` to
+`M' ≅ ad⁰ ρ'` that preserves the condition on first-order lifts: if `(1 + ε X) ρ(σ)` has
+characteristic polynomial `(X - 1) ^ 2`, for `σ` in inertia and `X` the matrix of `m`, then so does
+`(1 + ε X') ρ'(σ)`, for `X'` the matrix of `A m`. Then precomposition with `A` maps the annihilator
+in `H¹(K, Hom(M', μₙ))` to the annihilator in `H¹(K, Hom(M, μₙ))`. -/
+theorem explicitCoeff1_precomp_mem_unipotentInertiaDualH1
+    {ρ' : Field.absoluteGaloisGroup K →* GL (Fin 2) k} {M' : Type} [AddCommGroup M']
+    [TopologicalSpace M'] [DiscreteTopology M']
+    [actM' : DistribMulAction (AbsoluteGaloisGroup K) M']
+    [ContinuousSMul (AbsoluteGaloisGroup K) M'] [Finite M']
+    {ψ' : M' ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)} (A : M →+[AbsoluteGaloisGroup K] M')
+    (hA : ∀ σ ∈ inertiaSubgroup K, ∀ m,
+      (firstOrderMatrix (ρ σ) (ψ m) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly = (X - 1) ^ 2 →
+        (firstOrderMatrix (ρ' σ) (ψ' (A m)) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly = (X - 1) ^ 2)
+    {y : H1 (AbsoluteGaloisGroup K) (InternalHom (AbsoluteGaloisGroup K) M' (KummerCoeff K n))}
+    (hy : y ∈ unipotentInertiaDualH1 n ρ' ψ') :
+    explicitCoeff1 (AbsoluteGaloisGroup K) _ (InternalHom.precomp (AbsoluteGaloisGroup K) A)
+      continuous_of_discreteTopology y ∈ unipotentInertiaDualH1 n ρ ψ := by
+  refine mem_unipotentInertiaDualH1_iff.2 fun c hc ↦ ?_
+  -- The image of the class of `c` under `A` is the class of the cocycle `A ∘ c`.
+  obtain ⟨c', hc', hval⟩ : ∃ c' : Z1 (AbsoluteGaloisGroup K) M',
+      explicitCoeff1 (AbsoluteGaloisGroup K) M A continuous_of_discreteTopology c = c' ∧
+        ∀ g, (c' : AbsoluteGaloisGroup K → M') g = A ((c : AbsoluteGaloisGroup K → M) g) :=
+    ⟨_, explicitCoeff1_mk .., cocyclesMap1_apply _ _ _ _ _ _ _ _ c⟩
+  rw [← dualityMap1_explicitCoeff1, hc']
+  refine mem_unipotentInertiaDualH1_iff.1 hy c' fun σ hσ ↦ ?_
+  rw [hval]
+  exact hA σ hσ _ (hc σ hσ)
+
+end Annihilator
 
 section Duality
 
@@ -188,6 +302,33 @@ theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_s
   induction x using QuotientAddGroup.induction_on with
   | H c => exact h c ((mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM h2 hτ
       hρτ c).1 hx)
+
+/-- **`L_v^⊥` is the unramified subgroup.** Over a finite extension `K` of `ℚ_ℓ`, let `ρ` be trivial
+on wild inertia, send a tame generator `τ` to a conjugate of `U = [[1, 1], [0, 1]]` and have
+characteristic polynomial `(X - 1) ^ 2` on inertia, let `2` be a unit in `k`, and let `M ≅ ad⁰ ρ` be
+finite of order prime to `ℓ` and killed by `n ≠ 0`. The annihilator of the unipotent-inertia tangent
+space, defined by the characteristic polynomials of all inertia elements, is
+`H¹_ur(K, Hom(M, μₙ))`. -/
+theorem unipotentInertiaDualH1_eq_unramifiedH1
+    (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+      ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
+    (hw : wildInertiaSubgroup K ≤ ρ.ker) (h2 : IsUnit (2 : k)) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (hρτ : IsConj (ρ τ) (upperRightHom 1))
+    (hchar : ∀ σ ∈ inertiaSubgroup K,
+      (ρ σ : Matrix (Fin 2) (Fin 2) k).charpoly = (Polynomial.X - 1) ^ 2)
+    (hℓM : ¬ ℓ ∣ Nat.card M) (hnM : ∀ m : M, n • m = 0) :
+    unipotentInertiaDualH1 n ρ ψ =
+      unramifiedH1 K (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n)) := by
+  have hM := eq_zero_of_ringChar_nsmul_eq_zero (K := K) ℓ hℓM
+  ext y
+  rw [mem_unipotentInertiaDualH1_iff,
+    mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero ℓ hψ hw h2 hτ
+      hρτ hℓM hnM]
+  -- Both conditions on a cocycle say that its class is unramified.
+  refine forall_congr' fun c ↦ ?_
+  rw [← mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq hψ hw hM h2 hτ hρτ hchar,
+    mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM h2 hτ hρτ]
 
 /-- **The tangent line is its own annihilator** under a Kummer self-duality of `ad⁰ ρ`. Over a
 finite extension `K` of `ℚ_ℓ`, let `ρ` be trivial on wild inertia and send a tame generator `τ` to a
