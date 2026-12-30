@@ -39,7 +39,9 @@ Hausdorff manifold, to every compactly supported form on `U`, whose extension va
 points outside `U` (`TauCeti.RoughForm.eventually_extendByZero_eq_zero`) and is again compactly
 supported (`TauCeti.RoughForm.isCompact_tsupport_extendByZero`). Likewise, the restriction of a
 `C^n` form on `M` to an open set, extended by zero, is `C^n` when it vanishes near every point
-outside the open set (`TauCeti.IsSmoothForm.indicator`).
+outside the open set (`TauCeti.IsSmoothForm.indicator`). A form is the sum of these
+restrictions over a finite partition of `M` into open subsets
+(`TauCeti.RoughForm.sum_indicator_eq_self`).
 
 The exterior derivative is local, so, without any regularity assumption, it commutes with
 restriction to an open subset (`TauCeti.mpullback_inclusion_mextDeriv`) and with extension by zero
@@ -164,6 +166,25 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 theorem RoughForm.mpullback_subtypeVal_indicator (U : Opens M) (ω : RoughForm I M F k) :
     mpullback I I ((↑) : U → M) (ω.indicator U) = mpullback I I ((↑) : U → M) ω := by
   rw [mpullback_indicator, Subtype.coe_preimage_self, indicator_univ]
+
+open Function in
+/-- **A form is the sum of its restrictions to an open partition.** If `M` is the union of finitely
+many pairwise disjoint open subsets `U i`, a rough form on `M` is the sum of its restrictions to the
+`U i`, extended by zero. -/
+theorem RoughForm.sum_indicator_eq_self {ι : Type*} [Fintype ι] {U : ι → Opens M}
+    (hU : Pairwise (Disjoint on U)) (hM : ⨆ i, U i = ⊤)
+    (φ : RoughForm I M F k) : ∑ i, φ.indicator (U i : Set M) = φ := by
+  have hunion : ⋃ i ∈ Finset.univ, (U i : Set M) = univ := by
+    simpa using congrArg ((↑) : Opens M → Set M) hM
+  -- `RoughForm.indicator` is `Set.indicator` for functions into the model fibre, to which every
+  -- tangent space fibre unfolds; Mathlib's lemma applies to such nondependent functions.
+  have h := Finset.indicator_biUnion (β := E [⋀^Fin k]→L[ℝ] F) Finset.univ
+    (fun i ↦ (U i : Set M)) (f := φ) fun _ _ _ _ hij ↦ Opens.coe_disjoint.2 (hU hij)
+  rw [hunion] at h
+  simp only [indicator_def]
+  funext x
+  exact (Finset.sum_apply (M := fun _ ↦ E [⋀^Fin k]→L[ℝ] F) x _ _).trans
+    ((congrFun h x).symm.trans (congrFun (Set.indicator_univ (M := E [⋀^Fin k]→L[ℝ] F) φ) x))
 
 /-- The extension by zero of a rough form on an open subset `U` to an open subset `W`: it agrees
 with the form at the points of `W` lying in `U` and vanishes at the others. -/

@@ -14,7 +14,8 @@ import TauCeti.Topology.Sets.Opens
 The integral of a top form over an oriented manifold is additive over a finite partition into open
 subsets, such as the partition of a compact manifold into its connected components
 (`TauCeti.integralTopForm_eq_sum_restrict`), because a form is the sum of its restrictions to the
-pieces, extended by zero (`TauCeti.RoughForm.sum_indicator_eq_self`). Statements about integrals
+pieces, extended by zero (`TauCeti.RoughForm.sum_indicator_eq_self`, in
+`TauCeti.Geometry.Manifold.DifferentialForm.Opens`). Statements about integrals
 over compact oriented manifolds thereby reduce to connected ones.
 
 ## References
@@ -34,25 +35,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] {k : ℕ}
-
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
-/-- **A form is the sum of its restrictions to an open partition.** If `M` is the union of finitely
-many pairwise disjoint open subsets `U i`, a rough form on `M` is the sum of its restrictions to the
-`U i`, extended by zero. -/
-theorem RoughForm.sum_indicator_eq_self {F ι : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [Fintype ι] {U : ι → Opens M} (hU : Pairwise (Disjoint on U)) (hM : ⨆ i, U i = ⊤)
-    (φ : RoughForm I M F k) : ∑ i, φ.indicator (U i : Set M) = φ := by
-  have hunion : ⋃ i ∈ Finset.univ, (U i : Set M) = univ := by
-    simpa using congrArg ((↑) : Opens M → Set M) hM
-  -- `RoughForm.indicator` is `Set.indicator` for functions into the model fibre, to which every
-  -- tangent space fibre unfolds; Mathlib's lemma applies to such nondependent functions.
-  have h := Finset.indicator_biUnion (β := E [⋀^Fin k]→L[ℝ] F) Finset.univ
-    (fun i ↦ (U i : Set M)) (f := φ) fun _ _ _ _ hij ↦ Opens.coe_disjoint.2 (hU hij)
-  rw [hunion] at h
-  simp only [indicator_def]
-  funext x
-  exact (Finset.sum_apply (M := fun _ ↦ E [⋀^Fin k]→L[ℝ] F) x _ _).trans
-    ((congrFun h x).symm.trans (congrFun (Set.indicator_univ (M := E [⋀^Fin k]→L[ℝ] F) φ) x))
 
 /-- **Integration over an open partition.** If an oriented manifold `M` is the union of finitely
 many pairwise disjoint open subsets `U i`, for instance of the connected components of a compact
