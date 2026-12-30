@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon.Basic
+import TauCeti.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition.Tau
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The addition theorems of Jacobi's zeta and epsilon functions
@@ -102,9 +105,11 @@ private theorem jacobiZetaTau_add_of_sub_ne_zero (hu : nevilleTheta .n τ u ≠ 
       nevilleTheta .n τ x ^ 2 * nevilleTheta .n τ v ^ 2 -
         thetaModulus τ ^ 2 * nevilleTheta .s τ x ^ 2 * nevilleTheta .s τ v ^ 2) u := by
     simp only [← nevilleTheta_n_add_mul_nevilleTheta_n_sub]
-    rw [logDeriv_fun_mul u huv huv' (by fun_prop) (by fun_prop), logDeriv_apply, logDeriv_apply,
-      deriv_comp_add_const, deriv_comp_sub_const, jacobiZetaTau_def, jacobiZetaTau_def,
-      logDeriv_apply, logDeriv_apply]
+    rw [logDeriv_fun_mul u huv huv' (by fun_prop) (by fun_prop)]
+    simp only [jacobiZetaTau_def,
+      logDeriv_fun_comp (x := u) (g := (· + v)) (hdiff _) (by fun_prop),
+      logDeriv_fun_comp (x := u) (g := (· - v)) (hdiff _) (by fun_prop),
+      deriv_add_const, deriv_sub_const, deriv_id'', mul_one]
   -- the derivative in `v`
   have h₂ : jacobiZetaTau τ (u + v) - jacobiZetaTau τ (u - v) = logDeriv (fun x ↦
       nevilleTheta .n τ x ^ 2 * nevilleTheta .n τ u ^ 2 -
@@ -115,10 +120,10 @@ private theorem jacobiZetaTau_add_of_sub_ne_zero (hu : nevilleTheta .n τ u ≠ 
       funext x
       rw [nevilleTheta_n_add_mul_nevilleTheta_n_sub]
       ring
-    rw [hfun, logDeriv_fun_mul v huv huv' (by fun_prop) (by fun_prop), logDeriv_apply,
-      logDeriv_apply, deriv_comp_const_add, deriv_comp_const_sub, jacobiZetaTau_def,
-      jacobiZetaTau_def, logDeriv_apply, logDeriv_apply]
-    ring
+    rw [hfun, logDeriv_fun_mul v huv huv' (by fun_prop) (by fun_prop), logDeriv_comp_const_sub]
+    simp only [jacobiZetaTau_def,
+      logDeriv_fun_comp (x := v) (g := (u + ·)) (hdiff _) (by fun_prop),
+      deriv_const_add_id, mul_one, sub_eq_add_neg]
   rw [hDu] at h₁
   rw [hDv] at h₂
   rw [jacobiSnTau_add hu hv hD]
@@ -139,9 +144,8 @@ theorem jacobiZetaTau_add (hu : nevilleTheta .n τ u ≠ 0) (hv : nevilleTheta .
   have hsub : ∀ᶠ x in 𝓝[≠] u, nevilleTheta .n τ (x - v) ≠ 0 := by
     have han := Complex.analyticOnNhd_univ_iff_differentiable.2
       (show Differentiable ℂ fun x ↦ nevilleTheta .n τ (x - v) by fun_prop)
-    have hcod := han.preimage_zero_mem_codiscrete (x := v) (by simp [nevilleTheta_n_zero hτ])
-    simpa [Filter.Eventually, Set.preimage, Set.compl_ofPred] using
-      mem_codiscreteWithin_iff_forall_mem_nhdsNE.1 hcod u trivial
+    exact han.eventually_ne_zero_nhdsNE_of_preconnected isPreconnected_univ (Set.mem_univ v)
+      (by simp [nevilleTheta_n_zero hτ]) (Set.mem_univ u)
   have hadd : ContinuousAt (· + v) u := by fun_prop
   have hZ : ContinuousAt (fun x ↦ jacobiZetaTau τ (x + v)) u :=
     ContinuousAt.comp (f := (· + v)) (hasDerivAt_jacobiZetaTau huv).continuousAt hadd
@@ -149,10 +153,10 @@ theorem jacobiZetaTau_add (hu : nevilleTheta .n τ u ≠ 0) (hv : nevilleTheta .
     ContinuousAt.comp (f := (· + v)) (hasDerivAt_jacobiSnTau huv).continuousAt hadd
   have hZu := (hasDerivAt_jacobiZetaTau hu).continuousAt
   have hSu := (hasDerivAt_jacobiSnTau hu).continuousAt
-  refine ((hZ.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE (g := fun x ↦
+  refine hZ.eq_of_eventuallyEq_nhdsNE (g := fun x ↦
     jacobiZetaTau τ x + jacobiZetaTau τ v -
       thetaModulus τ ^ 2 * jacobiSnTau τ x * jacobiSnTau τ v * jacobiSnTau τ (x + v))
-    (by fun_prop)).1 ?_).eq_of_nhds
+    (by fun_prop) ?_
   filter_upwards [hsub, eventually_nhdsWithin_of_eventually_nhds
     (hdiff.continuous.continuousAt.eventually_ne hu), eventually_nhdsWithin_of_eventually_nhds
     ((hdiff.continuous.comp (continuous_add_const v)).continuousAt.eventually_ne huv)]
