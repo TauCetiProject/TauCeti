@@ -75,7 +75,7 @@ theorem exists_framedMap_eq [Group Γ] (hf : Topology.IsInducing f) (hf' : Funct
     (ρ : Γ →ₜ* GL n B) (hρ : entries (ρ : Γ →* GL n B) ⊆ Set.range f) :
     ∃ σ : Γ →ₜ* GL n A, framedMap f hf.continuous σ = ρ :=
   ⟨⟨descend hf' hρ, continuous_descend hf'
-    (Topology.IsEmbedding.toHomeomorph ⟨hf, hf'⟩).symm.continuous ρ.continuous hρ⟩,
+    (hf.continuous_ofInjective_symm hf') ρ.continuous hρ⟩,
     ContinuousMonoidHom.ext fun g ↦ Units.ext <|
       (coe_framedMap_apply f hf.continuous _ g).trans (map_coe_descend hf' hρ g)⟩
 
