@@ -593,8 +593,8 @@ private theorem quotientMean_columnMean (hc : Continuous φ)
 
 /-- **Descent of cuspidality.** Let `ψ` be continuous and trivial on `K`. If a continuous
 function `φ` on `GL (n + 2)`, invariant under the upper-unitriangular matrices over `K`, has
-vanishing constant terms, then so do the functions `h ↦ c_φ ([[h, 0], [0, 1]] g)` on `GL (n + 1)`, for the last
-column coefficient `c_φ`. -/
+vanishing constant terms, then so do the functions `h ↦ c_φ ([[h, 0], [0, 1]] g)` on
+`GL (n + 1)`, for the last column coefficient `c_φ`. -/
 theorem hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
