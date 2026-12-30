@@ -27,7 +27,9 @@ condition on the coefficients.
 * `Representation.IntertwiningMap.apply_mul_apply_of_forall_apply_eq`: the image under `pr` of a
   translate `ρ (c φ(a)) v`, for `c ∈ N φ(K_M) L`.
 * `Representation.IntertwiningMap.map_invariantsDoubleCosetOperator`: the projection intertwines
-  `[K φ(b) K]` with `[K : K ∩ b K b⁻¹] • b`.
+  `[K φ(b) K]` with `[K : K ∩ b K b⁻¹] • b` if `K = N φ(K_M) L` with `φ(b)⁻¹ L φ(b) ⊆ K`.
+* `Representation.IntertwiningMap.map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`: the
+  case of an Iwahori factorization and a positive element `b`.
 
 ## References
 
@@ -73,13 +75,14 @@ theorem apply_mul_apply_of_forall_apply_eq
     _ = J a (pr v) := congrArg (J a) (hv ⟨_, ha m hm⟩)
 
 /-- **The projection intertwines `[K b K]` with a multiple of `b`.** Let `pr` kill the vectors
-`n v - v` with `n ∈ N`, and let `K` have an Iwahori factorization. Then
-`pr ([K b K] v) = [K : K ∩ b K b⁻¹] • b (pr v)` for `v ∈ V^K` and `b` positive with
-`b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)`. -/
+`n v - v` with `n ∈ N`, let `K` factor as `N φ(φ⁻¹(K)) L`, let `b⁻¹` conjugate `φ⁻¹(K)` into itself,
+and let `φ(b)⁻¹` conjugate `L` into `K`. Then `pr ([K b K] v) = [K : K ∩ b K b⁻¹] • b (pr v)` for
+`v ∈ V^K`. -/
 theorem map_invariantsDoubleCosetOperator
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
-    (hf : K.HasIwahoriFactorization N N' φ) (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (v : invariants (ρ.comp K.subtype)) :
+    (hdec : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
+    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (hL : ∀ l ∈ L, (φ b)⁻¹ * l * φ b ∈ K)
+    (v : invariants (ρ.comp K.subtype)) :
     pr (ρ.invariantsDoubleCosetOperator K (φ b) v) =
       ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J b (pr v) := by
   have hpr : pr (ρ (φ b) v) = J b (pr v) := IntertwiningMap.isIntertwining _ _ pr b v
@@ -87,12 +90,25 @@ theorem map_invariantsDoubleCosetOperator
   rw [coe_invariantsComap_apply] at hv
   -- `pr` is constant on the `K`-orbit of `ρ(b) v`.
   have hK : ∀ k ∈ K, pr (ρ k (ρ (φ b) v)) = pr (ρ (φ b) v) := fun k hk ↦ by
-    obtain ⟨n, hn, h⟩ := hf.exists_eq_mul k hk
     rw [← mul_apply_eq_comp, ← map_mul, hpr]
-    exact pr.apply_mul_apply_of_forall_apply_eq hN ⟨n, hn.2, h⟩
-      hbK hv fun l hl ↦ v.property ⟨_, ((Subgroup.mem_positiveSubmonoid_iff.1 hb).2 l hl).1⟩
+    exact pr.apply_mul_apply_of_forall_apply_eq hN (hdec k hk) hbK hv fun l hl ↦
+      v.property ⟨_, hL l hl⟩
   rw [coe_invariantsDoubleCosetOperator_apply, Nat.cast_smul_eq_nsmul, ← hpr]
   exact map_doubleCosetOperator_apply pr.toLinearMap.toAddMonoidHom hK
     (by simpa only [weightSpace_one] using v.property)
+
+/-- The case of `Representation.IntertwiningMap.map_invariantsDoubleCosetOperator` in which `K` has
+an Iwahori factorization and `b` is positive with `b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)`. -/
+theorem map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
+    (hf : K.HasIwahoriFactorization N N' φ) (hb : b ∈ K.positiveSubmonoid N N' φ)
+    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (v : invariants (ρ.comp K.subtype)) :
+    pr (ρ.invariantsDoubleCosetOperator K (φ b) v) =
+      ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J b (pr v) :=
+  pr.map_invariantsDoubleCosetOperator hN
+    (fun c hc ↦
+      let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
+      ⟨n, hn.2, h⟩)
+    hbK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 hb).2 l hl).1) v
 
 end Representation.IntertwiningMap

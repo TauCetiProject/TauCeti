@@ -16,7 +16,7 @@ homomorphism, and let `pr : V → W` be an `M`-equivariant map that kills the ve
 `n` in a subgroup `N` of `G`, for instance the projection onto the Jacquet module `V_N`. Let `K` be
 a subgroup of `G` with an Iwahori factorization `K = (K ∩ N) φ(K_M) (K ∩ N')`, where `K_M = φ⁻¹(K)`,
 and let `b` be a positive element of `M` with `b⁻¹ K_M b ⊆ K_M`. By
-`Representation.IntertwiningMap.map_invariantsDoubleCosetOperator`,
+`Representation.IntertwiningMap.map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`,
 `pr ([K φ(b) K] v) = [K : K ∩ b K b⁻¹] • b (pr v)` for `v ∈ V^K`. If `N` is nonarchimedean, `K ∩ N`
 is compact and open in `N` and `φ b` normalizes `N`, then the index is `δ(b)⁻¹` for the modulus `δ`
 of conjugation on `N`. The representation need not be smooth.
@@ -60,7 +60,8 @@ theorem modulusChar_smul_map_invariantsDoubleCosetOperator [NonarchimedeanGroup 
     {u : Aˣ} (hu : (u : A) = q) (hbP : φ b ∈ P) (v : invariants (ρ.comp K.subtype)) :
     N.modulusChar hP hq hPq u ⟨φ b, hbP⟩ • pr (ρ.invariantsDoubleCosetOperator K (φ b) v) =
       J b (pr v) := by
-  rw [pr.map_invariantsDoubleCosetOperator hN hf hb hbK, Units.smul_def, smul_smul,
-    hf.modulusChar_mul_relIndex hKo hKc hb hbK hP hq hPq hu hbP, one_smul]
+  rw [pr.map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid hN hf hb hbK, Units.smul_def,
+    smul_smul, hf.modulusChar_mul_relIndex hKo hKc hb hbK hP hq hPq hu hbP,
+    one_smul]
 
 end Representation.IntertwiningMap
