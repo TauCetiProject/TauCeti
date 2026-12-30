@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
 public import TauCeti.Probability.MarkovChain.RandomWalk
-import TauCeti.MeasureTheory.Measure.TotalVariation.Variance
+import TauCeti.Analysis.Asymptotics.NatCeil
+import TauCeti.Analysis.SpecialFunctions.Exp.OneAddExpNegPow
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.FiniteGroup.BooleanCube
+import TauCeti.Probability.MarkovChain.Mixing.Window
 
 /-!
 # Cutoff for the lazy random walk on the hypercube
@@ -52,6 +55,8 @@ of two.
   `d(t) ≥ 1 - 8 exp (2 - 2 α)` for `t ≤ (1/2) n log n - α n`.
 * `TauCeti.Probability.mixingTime_hypercubeWalk_window`: **cutoff**: for `0 < ε < 1` the mixing time
   `t_mix(ε)` is `(1/2) n log n` up to a bounded multiple of `n`.
+* `TauCeti.Probability.isEquivalent_mixingTime_hypercubeWalk`: consequently `t_mix(ε)` is asymptotic
+  to `(1/2) n log n`.
 
 ## References
 
@@ -64,7 +69,7 @@ of two.
 
 public section
 
-open Finset MeasureTheory ProbabilityTheory
+open Asymptotics Filter Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti.Probability
@@ -170,24 +175,10 @@ coefficients: there are `n.choose k` coefficients equal to `1 - k / n`. -/
 theorem four_mul_sq_tvToStationary_hypercubeWalk_le_sum (n : ℕ) [NeZero n] (t : ℕ) :
     4 * (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t ^ 2 ≤
       ∑ k ∈ Icc 1 n, n.choose k * (1 - k / n : ℝ) ^ (2 * t) := by
-  rw [tvToStationary_hypercubeWalk_eq]
-  refine (four_mul_sq_tvDist_div_two_le_sum_sq_integral_walsh _).trans_eq ?_
-  simp only [integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw, ← pow_mul']
-  set g : ℕ → ℝ := fun k ↦ (1 - k / n : ℝ) ^ (2 * t) with hg
-  have hg0 : g 0 = 1 := by simp [hg]
-  have hall : ∑ S : Finset (Fin n), g #S = ∑ k ∈ range (n + 1), n.choose k * g k := by
-    simpa using sum_powerset_apply_card g (x := (univ : Finset (Fin n)))
-  -- Both sums over all sets split off the term `1` at the empty set.
-  have hsets : ∑ S : Finset (Fin n), g #S = 1 + ∑ S : Finset (Fin n) with S.Nonempty, g #S := by
-    have hne : ({S | S.Nonempty} : Finset (Finset (Fin n))) = univ.erase ∅ := by
-      ext S
-      simp [ne_empty_iff_nonempty]
-    rw [hne, ← add_sum_erase univ _ (mem_univ ∅), card_empty, hg0]
-  have hrange : ∑ k ∈ range (n + 1), n.choose k * g k = 1 + ∑ k ∈ Icc 1 n, n.choose k * g k := by
-    rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot n.succ_pos, Nat.succ_eq_add_one,
-      Ico_add_one_right_eq_Icc]
-    simp [hg0]
-  linarith
+  have h := four_mul_sq_tvDist_div_two_le_sum_choose_mul_sq
+    ((hypercubeIncrementLaw n).convolutionPower t) (f := fun k ↦ (1 - k / n) ^ t)
+    fun S _ ↦ by simp
+  simpa only [tvToStationary_hypercubeWalk_eq, Fintype.card_fin, ← pow_mul'] using h
 
 /-- For `n ≥ 1`, the distance to stationarity of the hypercube walk satisfies
 `4 d(t) ^ 2 ≤ (1 + exp (-2 t / n)) ^ n - 1`. -/
@@ -218,14 +209,12 @@ theorem four_mul_sq_tvToStationary_hypercubeWalk_le (n : ℕ) [NeZero n] {c : �
     4 * (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t ^ 2 ≤
       Real.exp (Real.exp (-2 * c)) - 1 := by
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
-  have hle : Real.exp (-2 * t / n) ≤ Real.exp (-2 * c) / n := by
-    rw [← Real.exp_log hn, ← Real.exp_sub, Real.exp_log hn, Real.exp_le_exp, div_le_iff₀ hn]
+  have hs : Real.log n + 2 * c ≤ 2 * t / n := by
+    rw [le_div_iff₀ hn]
     linarith
   refine (four_mul_sq_tvToStationary_hypercubeWalk_le_one_add_exp_pow n t).trans ?_
-  gcongr
-  calc (1 + Real.exp (-2 * t / n)) ^ n ≤ (1 + Real.exp (-2 * c) / n) ^ n := by gcongr
-    _ ≤ Real.exp (Real.exp (-2 * c)) :=
-      Real.one_add_div_pow_le_exp (by linarith [Real.exp_pos (-2 * c)])
+  simpa only [neg_mul, neg_div, sub_le_sub_iff_right] using
+    Real.one_add_exp_neg_pow_le_exp_exp_neg hs
 
 /-! ### The lower bound -/
 
@@ -237,45 +226,20 @@ theorem one_sub_eight_div_le_tvToStationary_hypercubeWalk {n : ℕ} (hn : 2 ≤ 
       (hypercubeWalk n).tvToStationary (uniformOn Set.univ) t := by
   have : NeZero n := ⟨by omega⟩
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  set m : ℝ := (1 - 1 / n) ^ t with hm
-  have hm0 : 0 < m := pow_pos (sub_pos.2 ((div_lt_one (by linarith)).2 (by linarith))) t
-  set ν := (hypercubeIncrementLaw n).convolutionPower t
-  set U : Measure (Fin n → ZMod 2) := uniformOn Set.univ
-  -- The mean of the sum of the signs under the law of the walk and under the uniform law.
-  have hν₁ (i : Fin n) : ∫ x, walsh {i} x ∂ν = m := by
-    simp [ν, hm]
-  have hU₁ (i : Fin n) : ∫ x, walsh {i} x ∂U = 0 := by
-    simp [U]
-  have hmean (ρ : Measure (Fin n → ZMod 2)) [IsProbabilityMeasure ρ] {a : ℝ}
-      (h : ∀ i, ∫ x, walsh {i} x ∂ρ = a) : ∫ x, ∑ i, walsh {i} x ∂ρ = n * a := by
-    rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-    simp [h]
-  -- The variances are at most `n`.
-  have hνV := variance_sum_walsh_singleton_le ν fun i j hij ↦ by
-    rw [hν₁, hν₁, integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw,
-      card_pair hij, hm, ← mul_pow]
-    have h2 : (2 : ℝ) / n ≤ 1 := (div_le_one (by linarith)).2 hn'
-    gcongr
-    · push_cast
-      linarith
-    · push_cast
-      have := sq_nonneg (1 / n : ℝ)
-      linear_combination this
-  have hUV := variance_sum_walsh_singleton_le U fun i j _ ↦ by
-    simp [U]
-  rw [Fintype.card_fin] at hνV hUV
-  have key := one_sub_four_mul_variance_add_div_sq_le_tvDist_div_two (μ := ν) (ν := U)
-    (f := fun x ↦ ∑ i, walsh {i} x) .of_discrete .of_discrete
-    (by rw [hmean ν hν₁, hmean U hU₁]; simp [hm0.ne', NeZero.ne])
-  rw [hmean ν hν₁, hmean U hU₁, mul_zero, sub_zero] at key
-  rw [tvToStationary_hypercubeWalk_eq]
-  refine le_trans (sub_le_sub_left ?_ 1) key
-  calc 4 * (Var[fun x ↦ ∑ i, walsh {i} x; ν] + Var[fun x ↦ ∑ i, walsh {i} x; U]) / (n * m) ^ 2
-      ≤ 4 * (n + n) / (n * m) ^ 2 := by gcongr
-    _ = 8 / (n * (1 - 1 / n : ℝ) ^ (2 * t)) := by
-      rw [mul_comm 2 t, pow_mul, ← hm]
-      field_simp
-      ring
+  have hm : (1 - 1 / n : ℝ) ^ t ≠ 0 :=
+    (pow_pos (sub_pos.2 ((div_lt_one (by linarith)).2 (by linarith))) t).ne'
+  have h := one_sub_eight_div_le_tvDist_uniformOn_div_two
+    ((hypercubeIncrementLaw n).convolutionPower t) hm (fun i ↦ by simp) fun i j hij ↦ by
+      rw [integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw, card_pair hij,
+        ← pow_mul, mul_comm t, pow_mul]
+      have h2 : (2 : ℝ) / n ≤ 1 := (div_le_one (by linarith)).2 hn'
+      gcongr
+      · push_cast
+        linarith
+      · push_cast
+        have := sq_nonneg (1 / n : ℝ)
+        linear_combination this
+  simpa only [tvToStationary_hypercubeWalk_eq, Fintype.card_fin, ← pow_mul'] using h
 
 /-- **Lower bound for the hypercube walk.** For `n ≥ 1` and `t ≤ (1/2) n log n - α n`, the distance
 to stationarity is at least `1 - 8 exp (2 - 2 α)`. -/
@@ -334,42 +298,31 @@ theorem mixingTime_hypercubeWalk_window {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : �
           (hypercubeWalk n).mixingTime (uniformOn Set.univ) ε ∧
         (hypercubeWalk n).mixingTime (uniformOn Set.univ) ε ≤
           ⌈n / 2 * Real.log n + C * n⌉₊ := by
-  -- The constants at which the upper bound is `4 ε ^ 2` and the lower bound is `(1 + ε) / 2`.
-  set a := -(Real.log (Real.log (1 + 4 * ε ^ 2)) / 2) with ha
-  set b := 1 - Real.log ((1 - ε) / 16) / 2 with hb
-  refine ⟨max a b, fun n ↦ ?_⟩
-  rcases Nat.eq_zero_or_pos n with rfl | hn
+  obtain ⟨C, hC⟩ := Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp
+    (ι := {n : ℕ // n ≠ 0}) (κ := fun n ↦ hypercubeWalk n) (π := fun _ ↦ uniformOn Set.univ)
+    (a := fun n ↦ n / 2 * Real.log n) (w := fun n ↦ n) two_pos
+    (fun c ⟨n, hn⟩ t ht ↦ by
+      have : NeZero n := ⟨hn⟩
+      simpa only [neg_mul] using four_mul_sq_tvToStationary_hypercubeWalk_le n ht)
+    (fun c ⟨n, hn⟩ t ht ↦ by
+      have : NeZero n := ⟨hn⟩
+      exact le_tvToStationary_hypercubeWalk n ht) hε₀ hε₁
+  refine ⟨C, fun n ↦ ?_⟩
+  rcases eq_or_ne n 0 with rfl | hn
   · have h0 : (hypercubeWalk 0).mixingTime (uniformOn Set.univ) ε ≤ (0 : ℕ) := by
       refine Kernel.mixingTime_le_of_tvToStationary_le ?_
       rw [Kernel.tvToStationary_zero]
       simpa [uniformOn_univ_real_singleton] using hε₀.le
     simpa using h0
-  have : NeZero n := ⟨hn.ne'⟩
-  constructor
-  · -- Before `(1/2) n log n - C n` the distance exceeds `ε`.
-    rw [Kernel.mixingTime_def]
-    refine le_iInf₂ fun t ht ↦ ?_
-    refine Nat.cast_le.2 (Nat.ceil_le.2 ?_)
-    by_contra! hlt
-    have hb' : (t : ℝ) ≤ n / 2 * Real.log n - b * n :=
-      hlt.le.trans (by gcongr; exact le_max_right a b)
-    have hexp : Real.exp (2 - 2 * b) = (1 - ε) / 16 := by
-      have : 2 - 2 * b = Real.log ((1 - ε) / 16) := by rw [hb]; ring
-      rw [this, Real.exp_log (by linarith)]
-    have := le_tvToStationary_hypercubeWalk n hb'
-    rw [hexp] at this
-    linarith
-  · -- After `(1/2) n log n + C n` the distance is at most `ε`.
-    refine Kernel.mixingTime_le_of_tvToStationary_le ?_
-    have ha' : n / 2 * Real.log n + a * n ≤ (⌈n / 2 * Real.log n + max a b * n⌉₊ : ℝ) :=
-      le_trans (by gcongr; exact le_max_left a b) (Nat.le_ceil _)
-    have hlog : 0 < Real.log (1 + 4 * ε ^ 2) := Real.log_pos (by nlinarith)
-    have hexp : Real.exp (Real.exp (-2 * a)) - 1 = 4 * ε ^ 2 := by
-      have : -2 * a = Real.log (Real.log (1 + 4 * ε ^ 2)) := by rw [ha]; ring
-      rw [this, Real.exp_log hlog, Real.exp_log (by positivity)]
-      ring
-    have := four_mul_sq_tvToStationary_hypercubeWalk_le n ha'
-    rw [hexp] at this
-    exact le_of_sq_le_sq (by linarith) hε₀.le
+  · exact hC ⟨n, hn⟩
+
+/-- **The mixing time of the hypercube walk is asymptotic to `(1/2) n log n`**, for every
+`0 < ε < 1`. -/
+theorem isEquivalent_mixingTime_hypercubeWalk {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 1) :
+    (fun n : ℕ ↦ (((hypercubeWalk n).mixingTime (uniformOn Set.univ) ε).toNat : ℝ)) ~[atTop]
+      fun n ↦ n / 2 * Real.log n := by
+  obtain ⟨C, hC⟩ := mixingTime_hypercubeWalk_window hε₀ hε₁
+  exact isEquivalent_toNat_div_mul_log tendsto_natCast_atTop_atTop two_pos
+    (.of_forall fun n ↦ (hC n).1) (.of_forall fun n ↦ (hC n).2)
 
 end TauCeti.Probability
