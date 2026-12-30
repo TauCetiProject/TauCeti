@@ -111,7 +111,8 @@ theorem ae_ne_zero (hx : x ≠ 0) :
     rwa [AddCircle.volume_preimage_coe_eq_zero_iff, UnitAddCircle.volume_eq_haarAddCircle] at h
   refine hx ((eqOn_diskFunction_zero_iff x).1 <|
     eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le x.differentiableOn_diskFunction
-      (by norm_num : (0 : ℝ) < 1 / 2) (fun n ↦ ⟨(hρ n).1.le, (hρ n).2⟩) hC hE fun θ hθ ↦ ?_)
+      (by norm_num : (0 : ℝ) < 1 / 2) (fun n ↦ ⟨(hρ n).1.le, (hρ n).2⟩) (.of_forall hC) hE
+      fun θ hθ ↦ ?_)
   -- At such an angle the values on the circles of radii `ρ n` converge to `x (θ / (2π)) = 0`.
   have hcirc : ∀ n, circleMap 0 (ρ n) θ =
       ρ n * AddCircle.toCircle (((2 * π)⁻¹ * θ : ℝ) : UnitAddCircle) := fun n ↦ by

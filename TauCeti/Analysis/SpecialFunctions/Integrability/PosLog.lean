@@ -33,7 +33,8 @@ angles along which `f (circleMap c (ρ n) θ)` tends to `0` through nonzero valu
 * `DifferentiableOn.circleIntegrable_posLog_norm` — `log⁺ ‖f‖` is circle integrable on every
   circle inside a disc on which `f` is differentiable.
 * `CircleIntegrable.circleAverage_posLog_norm_sub_const_le` — circle averages of `log⁺ ‖f - a‖`
-  are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`.
+  are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`, provided `log⁺ ‖f‖` is circle
+  integrable.
 * `CircleIntegrable.posLog_of_log` and `CircleIntegrable.posLog_inv_of_log` — if `log g` is circle
   integrable, then so are `log⁺ g` and `log⁺ g⁻¹`.
 * `CircleIntegrable.circleAverage_posLog_inv` — if `log g` is circle integrable, then the circle
@@ -47,9 +48,9 @@ angles along which `f (circleMap c (ρ n) θ)` tends to `0` through nonzero valu
   `log⁺ ‖f‖` minus that of `log ‖f‖`.
 * `MeromorphicOn.lintegral_ofReal_posLog_inv_norm_circleMap` — the lower Lebesgue integral of
   `log⁺ ‖f‖⁻¹` over one period of the circle is `2π` times that difference.
-* `TauCeti.volume_setOf_tendsto_circleMap_nhdsNE_zero` — bounded circle averages of
-  `log⁺ ‖f‖⁻¹` along infinitely many circles force the angles with nonzero radial values tending
-  to zero to be null.
+* `Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero` — if `log⁺ ‖f‖⁻¹` is circle
+  integrable with bounded circle averages for infinitely many indices, then the angles with
+  nonzero radial values tending to zero form a null set.
 -/
 
 public section
@@ -75,8 +76,8 @@ theorem _root_.DifferentiableOn.circleIntegrable_posLog_norm {𝕜 E : Type*}
     CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r :=
   (hf.continuousOn.mono (sphere_subset_ball hr)).circleIntegrable_posLog_norm
 
-/-- Circle averages of `log⁺ ‖f - a‖` are at most those of `log⁺ ‖f‖` plus
-`log⁺ ‖a‖ + log 2`. -/
+/-- Circle averages of `log⁺ ‖f - a‖` are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`,
+provided `log⁺ ‖f‖` is circle integrable. -/
 theorem _root_.CircleIntegrable.circleAverage_posLog_norm_sub_const_le
     {E : Type*} [SeminormedAddGroup E] {f : ℂ → E}
     (hf : CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r) (a : E) :
@@ -98,7 +99,8 @@ theorem _root_.CircleIntegrable.circleAverage_posLog_norm_sub_const_le
     have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
     linarith [posLog_nonneg (x := ‖a‖)]
 
-/-- If `log g` is circle integrable, then `log⁺ g` is circle integrable. -/
+/-- If `log g` is circle integrable, then `log⁺ g` is circle integrable. This generalizes the
+argument of Mathlib's `MeromorphicOn.circleIntegrable_posLog_norm`. -/
 theorem _root_.CircleIntegrable.posLog_of_log {g : ℂ → ℝ}
     (hg : CircleIntegrable (fun z ↦ Real.log (g z)) c r) :
     CircleIntegrable (fun z ↦ log⁺ (g z)) c r := by
@@ -173,7 +175,7 @@ theorem lintegral_ofReal_posLog_inv_norm_circleMap (hf : MeromorphicOn f (sphere
 
 end MeromorphicOn
 
-namespace TauCeti
+section Fatou
 
 open Filter Topology
 open scoped ENNReal
@@ -181,19 +183,16 @@ open scoped ENNReal
 /-- **Fatou's lemma on circles.** If `log⁺ ‖f‖⁻¹` is circle integrable with circle average at most
 `B` on infinitely many of the circles about `c` of radii `ρ n`, then the angles along which
 `f (circleMap c (ρ n) θ)` tends to `0` through nonzero values form a null set. -/
-theorem volume_setOf_tendsto_circleMap_nhdsNE_zero {E : Type*} [NormedAddGroup E]
-    {f : ℂ → E} {ρ : ℕ → ℝ} {B : ℝ}
+theorem _root_.Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero {E : Type*}
+    [NormedAddGroup E] {f : ℂ → E} {ρ : ℕ → ℝ} {B : ℝ}
     (hB : ∃ᶠ n in atTop, CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ∧
       circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ≤ B) :
     volume {θ : ℝ | Tendsto (fun n ↦ f (circleMap c (ρ n) θ)) atTop (𝓝[≠] 0)} = 0 := by
   obtain ⟨φ, hφ, hφB⟩ := extraction_of_frequently_atTop hB
   refine (isAddFundamentalDomain_Ioc two_pi_pos 0).measure_zero_of_invariant _ (fun g ↦ ?_) ?_
-  · obtain ⟨_, k, rfl⟩ := g
-    ext θ
-    have hθ (n : ℕ) : circleMap c (ρ n) (-(k * (2 * π)) + θ) = circleMap c (ρ n) θ := by
-      rw [neg_add_eq_sub, ← zsmul_eq_mul]
-      exact ((periodic_circleMap c (ρ n)).zsmul k).sub_eq θ
-    simp [Set.mem_vadd_set_iff_neg_vadd_mem, AddSubgroup.vadd_def, hθ]
+  · ext θ
+    have hθ (n : ℕ) := (periodic_circleMap c (ρ n)).map_vadd_zmultiples (-g) θ
+    simp [Set.mem_vadd_set_iff_neg_vadd_mem, hθ]
   · set G : ℕ → ℝ → ℝ≥0∞ := fun k θ ↦ ENNReal.ofReal (log⁺ ‖f (circleMap c (ρ (φ k)) θ)‖⁻¹)
     have hG (k : ℕ) : AEMeasurable (G k) (volume.restrict (Ioc 0 (2 * π))) :=
       (((intervalIntegrable_iff_integrableOn_Ioc_of_le
@@ -211,4 +210,4 @@ theorem volume_setOf_tendsto_circleMap_nhdsNE_zero {E : Type*} [NormedAddGroup E
         (tendsto_inv_nhdsGT_zero.comp
           (tendsto_norm_nhdsNE_zero.comp (hθ.1.comp hφ.tendsto_atTop)))))).liminf_eq
 
-end TauCeti
+end Fatou

@@ -32,9 +32,9 @@ boundary point along almost every radius ending in an arc of the circle.
 ## Main results
 
 * `TauCeti.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le` — the sequential form:
-  a function holomorphic on the disc whose circle averages of `log⁺ ‖f‖` are bounded on a sequence
-  of circles with radii in `[s, R)`, and whose values on these circles tend to `0` at every angle
-  of a set of positive measure, vanishes on the disc.
+  a function holomorphic on the disc whose circle averages of `log⁺ ‖f‖` are bounded on infinitely
+  many circles of a sequence with radii in `[s, R)`, and whose values on these circles tend to `0`
+  at every angle of a set of positive measure, vanishes on the disc.
 * `TauCeti.eqOn_zero_ball_of_tendsto_circleMap_of_frequently_circleAverage_posLog_le` — a function
   holomorphic on the disc whose circle averages of `log⁺ ‖f‖` are bounded on circles with radii
   accumulating at `R`, and whose radial limit is `0` on a set of angles of positive measure,
@@ -75,14 +75,15 @@ namespace TauCeti
 
 /-- **F. and M. Riesz uniqueness theorem, sequential form.** Let `f` be holomorphic on the disc
 `ball c R`, and let `ρ n ∈ [s, R)` be radii, with `s > 0`, on whose circles about `c` the averages
-of `log⁺ ‖f‖` are at most `C`. If `f (circleMap c (ρ n) θ)` tends to `0` for every angle `θ` of a
-set `E` of positive measure, then `f` vanishes on the disc.
+of `log⁺ ‖f‖` are at most `C` for infinitely many `n`. If `f (circleMap c (ρ n) θ)` tends to `0`
+for every angle `θ` of a set `E` of positive measure, then `f` vanishes on the disc.
 
 The radii need not converge. This form applies to boundary values that are only reached along a
 sequence of circles almost everywhere, as for limits in `L²` of the circle restrictions. -/
 theorem eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le
     {ρ : ℕ → ℝ} {s C : ℝ} {E : Set ℝ} (hf : DifferentiableOn ℂ f (ball c R)) (hs : 0 < s)
-    (hρ : ∀ n, ρ n ∈ Ico s R) (hC : ∀ n, circleAverage (fun z ↦ log⁺ ‖f z‖) c (ρ n) ≤ C)
+    (hρ : ∀ n, ρ n ∈ Ico s R)
+    (hC : ∃ᶠ n in atTop, circleAverage (fun z ↦ log⁺ ‖f z‖) c (ρ n) ≤ C)
     (hE : volume E ≠ 0) (hlim : ∀ θ ∈ E, Tendsto (fun n ↦ f (circleMap c (ρ n) θ)) atTop (𝓝 0)) :
     EqOn f 0 (ball c R) := by
   by_contra hne
@@ -95,15 +96,18 @@ theorem eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le
   have hmem : ∀ n, ρ n ∈ Ioo 0 R := fun n ↦ ⟨hρ0 n, (hρ n).2⟩
   -- Up to the zeros of `f` on the circles, the angles with limit `0` are angles along which `f`
   -- tends to `0` through nonzero values; Fatou's lemma makes these null, as the averages of
-  -- `log⁺ ‖f‖⁻¹ = log⁺ ‖f‖ - log ‖f‖` on the circles are at most `C - L`.
-  refine hE <| measure_mono_null ?_ <|
-    measure_union_null (measure_iUnion_null fun n ↦
-      han.volume_setOf_circleMap_eq_zero hw hfw (hρ0 n) (hρ n).2)
-    (volume_setOf_tendsto_circleMap_nhdsNE_zero (B := C - L) <| .of_forall fun n ↦ by
+  -- `log⁺ ‖f‖⁻¹ = log⁺ ‖f‖ - log ‖f‖` on the circles are at most `C - L` infinitely often.
+  have hfatou : ∃ᶠ n in atTop, CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ∧
+      circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ≤ C - L :=
+    hC.mono fun n hn ↦ by
       have hmero := (han.mono (Metric.sphere_abs_subset_ball (hmem n))).meromorphicOn
       exact ⟨hmero.circleIntegrable_posLog_inv_norm, by
         rw [hmero.circleAverage_posLog_inv_norm]
-        linarith [hC n, hL (ρ n) (hρ n)]⟩)
+        linarith [hn, hL (ρ n) (hρ n)]⟩
+  refine hE <| measure_mono_null ?_ <|
+    measure_union_null (measure_iUnion_null fun n ↦
+      han.volume_setOf_circleMap_eq_zero hw hfw (hρ0 n) (hρ n).2)
+    hfatou.volume_setOf_tendsto_circleMap_nhdsNE_zero
   intro θ hθ
   refine or_iff_not_imp_left.2 fun hθN ↦
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (hlim θ hθ)
@@ -129,7 +133,7 @@ theorem eqOn_zero_ball_of_tendsto_circleMap_of_frequently_circleAverage_posLog_l
   obtain ⟨ρ, hρlim, hρ⟩ := exists_seq_forall_of_frequently
     (hC.and_eventually (Ioo_mem_nhdsLT (half_lt_self hR)))
   exact eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le hf (half_pos hR)
-    (fun n ↦ ⟨(hρ n).2.1.le, (hρ n).2.2⟩) (fun n ↦ (hρ n).1) hE
+    (fun n ↦ ⟨(hρ n).2.1.le, (hρ n).2.2⟩) (.of_forall fun n ↦ (hρ n).1) hE
     fun θ hθ ↦ (hlim θ hθ).comp hρlim
 
 /-- **F. and M. Riesz uniqueness theorem, for an arbitrary limit.** Let `f` be holomorphic on the
