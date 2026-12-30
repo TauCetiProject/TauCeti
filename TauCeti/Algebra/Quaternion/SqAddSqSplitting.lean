@@ -35,6 +35,8 @@ characteristic, in particular in every finite field.
 * `Quaternion.sqAddSqToMatrix_apply`: its entries.
 * `Quaternion.det_sqAddSqToMatrix`: the determinant is the norm.
 * `Quaternion.sqAddSqToMatrix_star`: conjugation becomes the adjugate.
+* `CharP.exists_sq_add_sq_eq_intCast`: every integer is a sum of two squares in a ring of
+  prime characteristic.
 * `CharP.exists_sq_add_sq_add_one_eq_zero`: a ring of prime characteristic has a solution of
   `x² + y² + 1 = 0`.
 
@@ -126,11 +128,17 @@ theorem sqAddSqToMatrix_star (h : x ^ 2 + y ^ 2 + 1 = 0) (a : ℍ[R]) :
 
 end Quaternion
 
+/-- In a ring of prime characteristic, every integer is a sum of squares of two natural numbers.
+Unlike `CharP.sq_add_sq`, this does not require the ring to be a domain. -/
+theorem CharP.exists_sq_add_sq_eq_intCast (R : Type*) [Ring R] (p : ℕ)
+    [Fact p.Prime] [CharP R p] (n : ℤ) : ∃ a b : ℕ, (a : R) ^ 2 + (b : R) ^ 2 = n := by
+  obtain ⟨a, b, hab⟩ := ZMod.sq_add_sq p n
+  refine ⟨a.val, b.val, ?_⟩
+  simpa using congr(ZMod.castHom dvd_rfl R $hab)
+
 /-- A ring of prime characteristic, in particular every finite field, has a solution of
 `x² + y² + 1 = 0`. -/
 theorem CharP.exists_sq_add_sq_add_one_eq_zero (R : Type*) [Ring R] (p : ℕ)
     [Fact p.Prime] [CharP R p] : ∃ x y : R, x ^ 2 + y ^ 2 + 1 = 0 := by
-  obtain ⟨a, b, h⟩ := ZMod.sq_add_sq p (-1)
-  let f := ZMod.castHom (m := p) dvd_rfl R
-  refine ⟨f a, f b, ?_⟩
-  simpa only [map_add, map_pow, map_one, map_zero] using congrArg f (eq_neg_iff_add_eq_zero.mp h)
+  obtain ⟨a, b, h⟩ := CharP.exists_sq_add_sq_eq_intCast R p (-1)
+  exact ⟨a, b, eq_neg_iff_add_eq_zero.mp (by simpa using h)⟩
