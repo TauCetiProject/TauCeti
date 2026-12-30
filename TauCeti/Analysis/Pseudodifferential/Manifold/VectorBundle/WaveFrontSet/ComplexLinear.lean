@@ -131,12 +131,9 @@ private theorem exists_forall_waveFrontSet_extendComplexCLM_eq
         (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
         (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
         (∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-          localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
-              (contMDiff_bundle_symm ψ hψ))
-            (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-            (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
-              (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
-              (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u))) →
+          mapDualCLM (fun x ↦ (ψ x).symm.toLinearMap) (contMDiff_bundle_symm ψ hψ)
+            (sectionPseudodifferentialDualCLM Q hQ
+              (mapDualCLM (fun x ↦ (ϕ x).toLinearMap) hϕ u))) →
         (∀ u, waveFrontSet 𝓘(ℝ, CoordinateSpace n) (extendComplexCLM
             ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u)) =
           waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM Q hQ (e u))) ∧
@@ -147,24 +144,21 @@ private theorem exists_forall_waveFrontSet_extendComplexCLM_eq
   have hϕ' := contMDiff_bundle_symm ϕ hϕ
   have hψ' := contMDiff_bundle_symm ψ hψ
   let e (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :=
-    localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-      (extendComplexCLM u)
+    mapDualCLM (fun x ↦ (ϕ x).toLinearMap) hϕ (extendComplexCLM u)
   have heI (u) (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
       e u (Complex.I • s) = -(Complex.I * e u s) := by
-    simp only [e, localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM]
+    simp only [e, mapDualCLM_apply]
     rw [mapCLM_I_smul_eq_neg (ϕ := fun x ↦ (ϕ x).toLinearMap) hϕ hϕI, map_neg,
       extendComplexCLM_precompCLM_I]
   refine ⟨e, heI, fun u ↦ ?_, fun s u ↦ ?_, fun P hP Q hQ hPu ↦ ?_⟩
-  · exact waveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ' (fun x v ↦ (ϕ x).apply_symm_apply v)
+  · exact waveFrontSet_mapDualCLM hϕ hϕ' (fun x v ↦ (ϕ x).apply_symm_apply v)
       _
-  · exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
+  · exact sobolevWaveFrontSet_mapDualCLM hϕ hϕ'
       (fun x v ↦ (ϕ x).apply_symm_apply v) s _
   -- `(P u)_ℂ` is `e u ∘ Q` read back through `ψ`: that functional is complex-linear, with real part
   -- `P u`.
   have hPe (u) : extendComplexCLM ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
-      u) = localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap) hψ')
-        (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+      u) = mapDualCLM (fun x ↦ (ψ x).symm.toLinearMap) hψ'
         (sectionPseudodifferentialDualCLM Q hQ (e u)) := by
     symm
     refine (eq_extendComplexCLM fun τ ↦ ?_).trans (congrArg _ ?_)
@@ -173,18 +167,17 @@ private theorem exists_forall_waveFrontSet_extendComplexCLM_eq
             -(Complex.I • mapCLM (fun x ↦ (ψ x).symm.toLinearMap) hψ' τ) := by
         refine BundleTest.ext fun x ↦ (ψ x).injective (ContinuousLinearMap.ext fun w ↦ ?_)
         simp [mapCLM_apply, hψI]
-      simp only [localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM,
-        sectionPseudodifferentialDualCLM_apply]
+      simp only [mapDualCLM_apply, sectionPseudodifferentialDualCLM_apply]
       rw [hτ, map_neg, map_neg, sectionPseudodifferentialCLM_smul, heI, neg_neg]
     · rw [hPu]
       ext τ
       simp only [e, ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
-        localOperatorDualCLM_apply, sectionPseudodifferentialDualCLM_apply]
+        mapDualCLM_apply, sectionPseudodifferentialDualCLM_apply]
       exact congr($(re_postcomp_extendComplexCLM u) _)
   refine ⟨fun u ↦ ?_, fun s u ↦ ?_⟩ <;> rw [hPe]
-  · exact waveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
+  · exact waveFrontSet_mapDualCLM hψ' hψ
       (fun x v ↦ (ψ x).symm_apply_apply v) _
-  · exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
+  · exact sobolevWaveFrontSet_mapDualCLM hψ' hψ
       (fun x v ↦ (ψ x).symm_apply_apply v) s _
 
 /-- **The action of `P` on complex-linear extensions.** There are a classical pseudodifferential

@@ -60,7 +60,6 @@ namespace TauCeti.BundleTest
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [LindelofSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
@@ -112,8 +111,8 @@ theorem isMicrolocallyAt_constSMulCLM_iff {P : (Ω : Opens E) → 𝓓'(Ω, ℂ)
     (hP : Distribution.IsInvariantMicrolocalRegularity P) {c : ℂ} (hc : c ≠ 0)
     {u : BundleDistribution I M F V} {x : M} {ξ : TangentSpace I x →L[ℝ] ℝ} :
     IsMicrolocallyAt P (constSMulCLM c u) x ξ ↔ IsMicrolocallyAt P u x ξ := by
-  rw [constSMulCLM_eq_mapCLM, mapCLM_eq_localOperatorDualCLM]
-  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
+  rw [constSMulCLM_eq_mapCLM, mapCLM_eq_mapDualCLM]
+  exact isMicrolocallyAt_mapDualCLM_iff _
     (contMDiff_precompLinearMap (contMDiff_fiberSMulCLM F V c⁻¹))
     (fun x τ ↦ ContinuousLinearMap.ext fun v ↦ by simp [smul_smul, hc]) hP
 

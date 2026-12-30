@@ -267,21 +267,17 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalA
       (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))
     (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
     (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-      localOperatorDualCLM (ContMDiffSection.mapLinearMap
-          (fun x ↦ (dualDensityEquiv gF riemannianDensitySection_ne_zero x).symm.toLinearMap)
-          (contMDiff_bundle_symm (dualDensityEquiv gF riemannianDensitySection_ne_zero)
-            (contMDiff_dualDensityEquiv gF riemannianDensitySection_ne_zero)))
-        (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-        (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM (ContMDiffSection.mapLinearMap
-            (fun x ↦ (dualDensityEquiv gE riemannianDensitySection_ne_zero x).toLinearMap)
-            (contMDiff_dualDensityEquiv gE riemannianDensitySection_ne_zero))
-          (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
+      mapDualCLM (fun x ↦ (dualDensityEquiv gF riemannianDensitySection_ne_zero x).symm.toLinearMap)
+        (contMDiff_bundle_symm (dualDensityEquiv gF riemannianDensitySection_ne_zero)
+          (contMDiff_dualDensityEquiv gF riemannianDensitySection_ne_zero))
+        (sectionPseudodifferentialDualCLM Q hQ
+          (mapDualCLM (fun x ↦ (dualDensityEquiv gE riemannianDensitySection_ne_zero x).toLinearMap)
+            (contMDiff_dualDensityEquiv gE riemannianDensitySection_ne_zero) u)) := by
   have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
   ext φ
   rw [ContinuousLinearMap.extendBundleDistributionCLM_apply,
     densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF hgE hgF hP hQ hPQ,
-    localOperatorDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
-    localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM, ← mapCLM_eq_localOperatorCLM]
+    mapDualCLM_apply, sectionPseudodifferentialDualCLM_apply, mapDualCLM_apply]
   obtain ⟨w, rfl⟩ := (dualDensityCLE gF hρ).surjective φ
   have hw : mapCLM (fun x ↦ (dualDensityEquiv gF hρ x).symm.toLinearMap)
       (contMDiff_bundle_symm (dualDensityEquiv gF hρ) (contMDiff_dualDensityEquiv gF hρ))
@@ -661,12 +657,9 @@ private theorem exists_forall_extendBundleDistributionCLM_sectionPseudodifferent
         (∀ x ξ, Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ) ↔
           Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ)) ∧
         ∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-          localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
-              (contMDiff_bundle_symm ψ hψ))
-            (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-            (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
-              (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
-              (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u))
+          mapDualCLM (fun x ↦ (ψ x).symm.toLinearMap) (contMDiff_bundle_symm ψ hψ)
+            (sectionPseudodifferentialDualCLM Q hQ
+              (mapDualCLM (fun x ↦ (ϕ x).toLinearMap) hϕ u))
       (∀ P hP, ∃ Q hQ, rel P hP Q hQ) ∧ ∀ Q hQ, ∃ P hP, rel P hP Q hQ := by
   have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
     have := VectorBundle.continuousSMul ℂ V E x
@@ -725,7 +718,7 @@ bundles: `ϕ (i v) = -ϕ v ∘ i`, and likewise for `ψ`. Here `Q` is the formal
 `ψ` are `v ↦ ⟪v, ·⟫ ρ`, for chosen fibre metrics invariant under `i` and Riemannian density `ρ`
 (`extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`).
 Smooth bundle isomorphisms preserve the invariant notions of regularity of functionals on bundle
-tests (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`), so this
+tests (`TauCeti.BundleTest.isMicrolocallyAt_mapDualCLM_iff`), so this
 transfers regularity statements about transposes to the action on distributional sections. -/
 theorem exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
@@ -748,12 +741,9 @@ theorem exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq
         (∀ x v w, ϕ x (Complex.I • v) w = -ϕ x v (Complex.I • w)) ∧
         (∀ x v w, ψ x (Complex.I • v) w = -ψ x v (Complex.I • w)) ∧
         ∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-          localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
-              (contMDiff_bundle_symm ψ hψ))
-            (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-            (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
-              (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
-              (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
+          mapDualCLM (fun x ↦ (ψ x).symm.toLinearMap) (contMDiff_bundle_symm ψ hψ)
+            (sectionPseudodifferentialDualCLM Q hQ
+              (mapDualCLM (fun x ↦ (ϕ x).toLinearMap) hϕ u)) := by
   obtain ⟨ϕ, hϕ, ψ, hψ, hϕI, hψI, h⟩ :=
     exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
       (V := V) (E := E) (W := W) (F := F) (m := m)
@@ -794,12 +784,9 @@ theorem exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferenti
         (∀ x ξ, Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ) ↔
           Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ)) ∧
         ∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-          localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
-              (contMDiff_bundle_symm ψ hψ))
-            (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-            (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
-              (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
-              (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
+          mapDualCLM (fun x ↦ (ψ x).symm.toLinearMap) (contMDiff_bundle_symm ψ hψ)
+            (sectionPseudodifferentialDualCLM Q hQ
+              (mapDualCLM (fun x ↦ (ϕ x).toLinearMap) hϕ u)) := by
   obtain ⟨ϕ, hϕ, ψ, hψ, hϕI, hψI, h⟩ :=
     exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
       (V := V) (E := E) (W := W) (F := F) (m := m)

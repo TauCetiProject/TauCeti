@@ -130,8 +130,7 @@ theorem exists_besselPotentialDualEquiv_of_bundleEquiv
         C.besselPotentialToDistribution (-s) q S
           (BundleTest.mapCLM (fun x ↦ (ϕ x).toLinearMap) hϕ φ) := by
     rw [ContinuousLinearEquiv.trans_apply, he₀ _ T φ hT, besselPotentialMapDualEquiv_apply,
-      besselPotentialToDistribution_besselPotentialMapDual, BundleTest.localOperatorDualCLM_apply,
-      ← BundleTest.mapCLM_eq_localOperatorCLM]
+      besselPotentialToDistribution_besselPotentialMapDual, BundleTest.mapDualCLM_apply]
   refine ⟨_, he, fun S T φ ψ hψ hT hS ↦ ?_⟩
   rw [he S T φ hT, hS, BundleDistribution.ofSection_apply hψ]
   simp

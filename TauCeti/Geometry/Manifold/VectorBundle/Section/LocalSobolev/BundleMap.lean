@@ -13,15 +13,15 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 
 Let `1 < p < ∞`, and let `ϕ x : V₁ x → V₂ x` be a smooth family of fibrewise linear maps between
 smooth real vector bundles over a boundaryless manifold. For a real functional `T` on the bundle
-tests of `V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of
+tests of `V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.mapDualCLM`) on the tests of
 `V₁` is `H^{s,p}` near every point where `T` is
-(`TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap`). If `ϕ` has a
+(`TauCeti.BundleTest.IsLocallyMemSobolevAt.mapDualCLM`). If `ϕ` has a
 smooth fibrewise right inverse, for instance if `ϕ` is a smooth bundle isomorphism, the transpose
 does not change local `H^{s,p}` regularity
-(`TauCeti.BundleTest.isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff`).
+(`TauCeti.BundleTest.isLocallyMemSobolevAt_mapDualCLM_iff`).
 
-These are the `H^{s,p}` cases of `TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`
-and `TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`, since local `H^{s,p}`
+These are the `H^{s,p}` cases of `TauCeti.BundleTest.IsLocallyAt.mapDualCLM`
+and `TauCeti.BundleTest.isLocallyAt_mapDualCLM_iff`, since local `H^{s,p}`
 regularity is an invariant notion of local regularity
 (`Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt`).
 
@@ -45,7 +45,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [LindelofSpace M]
   {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
   {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)]
   [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
@@ -63,14 +62,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   (hϕψ : ∀ x v, ϕ x (ψ x v) = v)
   {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ}
 
-include hϕ in
 /-- Let `1 < p < ∞`. If a functional `T` on the bundle tests of `V₂` is `H^{s,p}` near `x`, so is
 its transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
-theorem IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap (hp : 1 < p)
+theorem IsLocallyMemSobolevAt.mapDualCLM (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) {x : M} (h : IsLocallyMemSobolevAt s p T x) :
-    IsLocallyMemSobolevAt s p (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x :=
-  isLocallyMemSobolevAt_def.2 <| IsLocallyAt.localOperatorDualCLM_mapLinearMap hϕ
+    IsLocallyMemSobolevAt s p (BundleTest.mapDualCLM ϕ hϕ T) x :=
+  isLocallyMemSobolevAt_def.2 <| IsLocallyAt.mapDualCLM hϕ
     (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
     (isLocallyMemSobolevAt_def.1 h)
 
@@ -78,13 +75,12 @@ include hψ hϕψ in
 /-- Let `1 < p < ∞`. If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, for
 instance if `ϕ` is a smooth bundle isomorphism, the transpose `T ∘ ϕ` is `H^{s,p}` near `x` exactly
 when `T` is. -/
-theorem isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff (hp : 1 < p)
+theorem isLocallyMemSobolevAt_mapDualCLM_iff (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) {x : M} :
-    IsLocallyMemSobolevAt s p (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ↔
+    IsLocallyMemSobolevAt s p (BundleTest.mapDualCLM ϕ hϕ T) x ↔
       IsLocallyMemSobolevAt s p T x := by
   simp only [isLocallyMemSobolevAt_def]
-  exact isLocallyAt_localOperatorDualCLM_mapLinearMap_iff hϕ hψ hϕψ
+  exact isLocallyAt_mapDualCLM_iff hϕ hψ hϕψ
     (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
 
 end TauCeti.BundleTest

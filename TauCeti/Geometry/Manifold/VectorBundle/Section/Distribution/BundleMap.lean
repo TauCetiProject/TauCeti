@@ -28,8 +28,7 @@ tests pointwise, `s ↦ (x ↦ ϕ x (s x))`, as a continuous linear map for the 
 (`TauCeti.BundleTest.mapCLM_eq_localOperatorCLM`), since bundle maps are local operators
 (`ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq`). If `ϕ` has a smooth fibrewise
 right inverse `ψ`, then transposing a functional `T` on the tests of `W` by `ϕ` and then by `ψ`
-gives `T` back
-(`TauCeti.BundleTest.localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap`).
+gives `T` back (`TauCeti.BundleTest.mapDualCLM_mapDualCLM_of_rightInverse`).
 
 A smooth section `A` of the hom bundle `Hom(V, W)` acts on the distributional sections of `V`
 (`TauCeti.BundleDistribution`), the functionals on the tests with values in the `V`-dual densities
@@ -197,6 +196,18 @@ theorem mapDualCLM_mapDualCLM {G' : Type*} [NormedAddCommGroup G'] [NormedSpace 
   simp only [mapDualCLM_apply]
   exact congrArg T (BundleTest.ext fun x ↦ by simp)
 
+variable {ϕ} in
+/-- If `ψ` is a fibrewise right inverse of `ϕ`, then transposing a functional by `ϕ` and then by
+`ψ` gives it back: `(T ∘ ϕ) ∘ ψ = T`. -/
+theorem mapDualCLM_mapDualCLM_of_rightInverse {ψ : ∀ x, W x →ₗ[ℝ] V x}
+    (hψ : ContMDiff (I.prod 𝓘(ℝ, G)) (I.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace G W ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F V)))
+    (hϕψ : ∀ x v, ϕ x (ψ x v) = v) (T : BundleTest I G W →L_c[ℝ] U) :
+    mapDualCLM ψ hψ (mapDualCLM ϕ hϕ T) = T := by
+  ext s
+  simp only [mapDualCLM_apply]
+  exact congrArg T (BundleTest.ext fun x ↦ by simp [hϕψ])
+
 /-- **Localizing a transpose**: transposing `g T` by `ϕ`, for a smooth function `g`, is multiplying
 the transpose `T ∘ ϕ` by `g`. -/
 theorem mapDualCLM_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (T : BundleTest I G W →L_c[ℝ] U) :
@@ -289,32 +300,6 @@ theorem mapDualCLM_eq_localOperatorDualCLM {U : Type*} [AddCommGroup U] [Module 
   rw [mapDualCLM_apply, localOperatorDualCLM_apply, mapCLM_eq_localOperatorCLM]
 
 end Map
-
-section RightInverse
-
-variable [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] {ϕ : ∀ x, V x →ₗ[ℝ] W x}
-  (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
-    (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
-  {ψ : ∀ x, W x →ₗ[ℝ] V x}
-  (hψ : ContMDiff (I.prod 𝓘(ℝ, G)) (I.prod 𝓘(ℝ, F)) ∞
-    (fun p : TotalSpace G W ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F V)))
-  (hϕψ : ∀ x v, ϕ x (ψ x v) = v)
-
-include hϕψ in
-/-- If `ψ` is a fibrewise right inverse of `ϕ`, then transposing a functional by `ϕ` and then by
-`ψ` gives it back: `(T ∘ ϕ) ∘ ψ = T`. -/
-theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap {U : Type*}
-    [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
-    [ContinuousConstSMul ℝ U] (T : BundleTest I G W →L_c[ℝ] U) :
-    localOperatorDualCLM (ContMDiffSection.mapLinearMap ψ hψ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ψ hψ)
-      (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) = T := by
-  ext s
-  simp only [localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM]
-  exact congrArg T (BundleTest.ext fun x ↦ by simp [hϕψ])
-
-end RightInverse
 
 /-! ### Multiplying scalar tests by a section, and contracting with a section -/
 
@@ -516,19 +501,16 @@ def mapCLM : BundleDistribution I M F V U →L[ℝ] BundleDistribution I M G W U
     (contMDiff_precompLinearMap hA)) fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _
 
-/-- The action of `A` on distributional sections is the transpose of precomposition of
-dual-density tests with `A`, a local operator. -/
-theorem mapCLM_eq_localOperatorDualCLM :
-    mapCLM (U := U) hA = localOperatorDualCLM (ContMDiffSection.mapLinearMap (precompLinearMap A)
-      (contMDiff_precompLinearMap hA)) fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _ :=
-  (rfl)
+/-- The action of `A` on distributional sections is the transpose of the bundle map
+`precompLinearMap A`, precomposition of dual-density tests with `A`. -/
+theorem mapCLM_eq_mapDualCLM :
+    mapCLM (U := U) hA = mapDualCLM (precompLinearMap A) (contMDiff_precompLinearMap hA) :=
+  (mapDualCLM_eq_localOperatorDualCLM _ _).symm
 
 @[simp]
 theorem mapCLM_apply (T : BundleDistribution I M F V U) (τ : DualDensityTest I M G W) :
     mapCLM hA T τ = T (precompCLM hA τ) := by
-  rw [mapCLM_eq_localOperatorDualCLM, localOperatorDualCLM_apply, precompCLM_eq_mapCLM,
-    mapCLM_eq_localOperatorCLM]
+  rw [mapCLM_eq_mapDualCLM, mapDualCLM_apply, precompCLM_eq_mapCLM]
 
 /-- The identity bundle map acts as the identity. -/
 @[simp]

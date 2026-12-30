@@ -33,17 +33,17 @@ square chart partition of `V₁` (`TauCeti.SquareChartPartition.besselPotentialM
 `ϕ` is a smooth bundle isomorphism this is an isomorphism of Banach spaces
 (`TauCeti.SquareChartPartition.besselPotentialMapDualEquiv`). The action of `Φ` on distributional
 sections is the transpose of precomposition `τ ↦ τ ∘ Φ` of dual density tests
-(`TauCeti.BundleDistribution.mapCLM_eq_localOperatorDualCLM`).
+(`TauCeti.BundleDistribution.mapCLM_eq_mapDualCLM`).
 
 The argument is local. The transpose `T ∘ ϕ` is `H^{s,p}` near every point where `T` is
-(`TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap`, in
+(`TauCeti.BundleTest.IsLocallyMemSobolevAt.mapDualCLM`, in
 `TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap`): in a chart and two
 frames its components are finite sums of smooth multiples of the components of `T`
-(`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`). Being `H^{s,p}` with
+(`TauCeti.BundleTest.IsLocallyAt.mapDualCLM`). Being `H^{s,p}` with
 respect to a square chart partition is being `H^{s,p}` near every point
 (`TauCeti.SquareChartPartition.memBesselPotential_iff_forall_isLocallyMemSobolevAt`), so the
 transpose preserves it for any two partitions
-(`TauCeti.SquareChartPartition.MemBesselPotential.localOperatorDualCLM_mapLinearMap`).
+(`TauCeti.SquareChartPartition.MemBesselPotential.mapDualCLM`).
 
 Continuity needs no Sobolev estimate. The induced linear map between the two Banach spaces has a
 closed graph, since the functional represented by an element depends continuously on it, test by
@@ -53,8 +53,8 @@ the spaces of two partitions (`TauCeti.SquareChartPartition.besselPotentialSpace
 
 ## Main declarations
 
-* `TauCeti.SquareChartPartition.MemBesselPotential.localOperatorDualCLM_mapLinearMap` and
-  `TauCeti.SquareChartPartition.memBesselPotential_localOperatorDualCLM_mapLinearMap_iff`:
+* `TauCeti.SquareChartPartition.MemBesselPotential.mapDualCLM` and
+  `TauCeti.SquareChartPartition.memBesselPotential_mapDualCLM_iff`:
   transposes by smooth bundle maps preserve `H^{s,p}` with respect to square chart partitions, and
   do not change it for bundle maps with a smooth right inverse.
 * `TauCeti.SquareChartPartition.besselPotentialMapDual`: the transpose of a smooth bundle map as a
@@ -92,7 +92,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [LindelofSpace M]
   {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### Transposes of bundle maps on tests -/
@@ -123,48 +122,42 @@ namespace SquareChartPartition
 open BundleTest
 
 variable {A} in
-include hϕ in
 /-- Let `1 < p < ∞`. If a functional `T` on the bundle tests of `V₂` is `H^{s,p}` with respect to a
 square chart partition of `V₂`, its transpose `T ∘ ϕ` by a smooth bundle map `ϕ` is `H^{s,p}` with
 respect to every square chart partition `B` of `V₁`. -/
-theorem MemBesselPotential.localOperatorDualCLM_mapLinearMap (hp : 1 < p)
+theorem MemBesselPotential.mapDualCLM (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hT : A.MemBesselPotential s p T) :
-    B.MemBesselPotential s p (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) :=
+    B.MemBesselPotential s p (BundleTest.mapDualCLM ϕ hϕ T) :=
   (B.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp hp_top).2 fun x ↦
     ((A.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp hp_top).1 hT x
-      ).localOperatorDualCLM_mapLinearMap hϕ hp hp_top
+      ).mapDualCLM hϕ hp hp_top
 
 include hψ hϕψ in
 /-- Let `1 < p < ∞`. If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, the
 transpose `T ∘ ϕ` is `H^{s,p}` with respect to a square chart partition `B` of `V₁` exactly when
 `T` is `H^{s,p}` with respect to a square chart partition `A` of `V₂`. -/
-theorem memBesselPotential_localOperatorDualCLM_mapLinearMap_iff (hp : 1 < p)
+theorem memBesselPotential_mapDualCLM_iff (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    B.MemBesselPotential s p (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ↔
+    B.MemBesselPotential s p (BundleTest.mapDualCLM ϕ hϕ T) ↔
       A.MemBesselPotential s p T := by
   simp only [B.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp hp_top,
     A.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp hp_top,
-    BundleTest.isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff hϕ hψ hϕψ hp hp_top]
+    BundleTest.isLocallyMemSobolevAt_mapDualCLM_iff hϕ hψ hϕψ hp hp_top]
 
 /-- The transpose by `ϕ` on the Bessel-potential spaces, as a linear map. -/
 private def besselPotentialMapDualLinearMap (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     A.besselPotentialSpace s p →ₗ[ℝ] B.besselPotentialSpace s p :=
   (B.besselPotentialSpaceEquiv s p).symm.toLinearMap ∘ₗ
-    ((localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ)).toLinearMap.restrict
+    ((mapDualCLM ϕ hϕ).toLinearMap.restrict
       fun _ hT ↦ (B.mem_memBesselPotentialSubmodule s p).2 <|
-        ((A.mem_memBesselPotentialSubmodule s p).1 hT).localOperatorDualCLM_mapLinearMap B hϕ hp
+        ((A.mem_memBesselPotentialSubmodule s p).1 hT).mapDualCLM B hϕ hp
           hp_top) ∘ₗ
     (A.besselPotentialSpaceEquiv s p).toLinearMap
 
 private theorem besselPotentialToDistribution_besselPotentialMapDualLinearMap (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
     B.besselPotentialToDistribution s p (A.besselPotentialMapDualLinearMap B hϕ s hp hp_top u) =
-      localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ)
-          (A.besselPotentialToDistribution s p u) := by
+      mapDualCLM ϕ hϕ (A.besselPotentialToDistribution s p u) := by
   simp [besselPotentialMapDualLinearMap]
 
 /-- **The transpose of a smooth bundle map on the Bessel-potential spaces.** Let `1 < p < ∞`. A
@@ -184,16 +177,14 @@ def besselPotentialMapDual (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0
       (DFunLike.coe_injective.comp B.besselPotentialToDistribution_injective) fun u ↦ funext
         fun φ ↦ by
           rw [besselPotentialToDistribution_besselPotentialMapDualLinearMap,
-            localOperatorDualCLM_apply, BundleTest.mapCLM_eq_localOperatorCLM]⟩
+            mapDualCLM_apply]⟩
 
 /-- The transpose by `ϕ` on the Bessel-potential spaces represents the transpose of functionals. -/
 @[simp]
 theorem besselPotentialToDistribution_besselPotentialMapDual (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
     B.besselPotentialToDistribution s p (A.besselPotentialMapDual B hϕ s hp hp_top u) =
-      localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ)
-          (A.besselPotentialToDistribution s p u) :=
+      mapDualCLM ϕ hϕ (A.besselPotentialToDistribution s p u) :=
   A.besselPotentialToDistribution_besselPotentialMapDualLinearMap B hϕ hp hp_top u
 
 /-- The transpose by `ϕ` sends the tuple of localizations of a functional `T` which is `H^{s,p}`
@@ -202,7 +193,7 @@ with respect to `A` to the tuple of localizations of `T ∘ ϕ` with respect to 
 theorem besselPotentialMapDual_ofMemBesselPotential (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (hT : A.MemBesselPotential s p T) :
     A.besselPotentialMapDual B hϕ s hp hp_top (A.ofMemBesselPotential hT) =
-      B.ofMemBesselPotential (hT.localOperatorDualCLM_mapLinearMap B hϕ hp hp_top) :=
+      B.ofMemBesselPotential (hT.mapDualCLM B hϕ hp hp_top) :=
   B.besselPotentialToDistribution_injective (by simp)
 
 include hϕψ in
@@ -218,9 +209,9 @@ def besselPotentialMapDualEquiv (hψϕ : ∀ x v, ψ x (ϕ x v) = v) (s : ℝ) (
   toLinearMap := (A.besselPotentialMapDual B hϕ s hp hp_top).toLinearMap
   invFun := B.besselPotentialMapDual A hψ s hp hp_top
   left_inv u := A.besselPotentialToDistribution_injective <| by
-    simp [localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap hϕ hψ hϕψ]
+    simp [mapDualCLM_mapDualCLM_of_rightInverse hϕ hψ hϕψ]
   right_inv u := B.besselPotentialToDistribution_injective <| by
-    simp [localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap hψ hϕ hψϕ]
+    simp [mapDualCLM_mapDualCLM_of_rightInverse hψ hϕ hψϕ]
   continuous_toFun := (A.besselPotentialMapDual B hϕ s hp hp_top).continuous
   continuous_invFun := (B.besselPotentialMapDual A hψ s hp hp_top).continuous
 
@@ -248,7 +239,7 @@ namespace SquareChartPartition
 
 open BundleTest
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable [LindelofSpace M] {ι κ : Type*} [Fintype ι] [Fintype κ]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
@@ -274,8 +265,8 @@ which is `H^{s,p}` with respect to every square chart partition `B` of the dual 
 theorem MemBesselPotential.mapCLM (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     {T : BundleDistribution I M F V} (hT : A.MemBesselPotential s p T) :
     B.MemBesselPotential s p (BundleDistribution.mapCLM hΦ T) := by
-  rw [BundleDistribution.mapCLM_eq_localOperatorDualCLM]
-  exact hT.localOperatorDualCLM_mapLinearMap B (contMDiff_precompLinearMap hΦ) hp hp_top
+  rw [BundleDistribution.mapCLM_eq_mapDualCLM]
+  exact hT.mapDualCLM B (contMDiff_precompLinearMap hΦ) hp hp_top
 
 /-- **A smooth bundle map acting on the Bessel-potential spaces.** Let `1 < p < ∞`. A smooth
 section `Φ` of the hom bundle `Hom(V, W)` acts on distributional sections
@@ -298,7 +289,7 @@ theorem besselPotentialToDistribution_besselPotentialMapCLM (hp : 1 < p)
     B.besselPotentialToDistribution s p (A.besselPotentialMapCLM B hΦ s hp hp_top u) =
       BundleDistribution.mapCLM hΦ (A.besselPotentialToDistribution s p u) := by
   rw [besselPotentialMapCLM, besselPotentialToDistribution_besselPotentialMapDual,
-    BundleDistribution.mapCLM_eq_localOperatorDualCLM]
+    BundleDistribution.mapCLM_eq_mapDualCLM]
 
 /-- The action of `Φ` sends the tuple of localizations of an `H^{s,p}` distributional section `T`
 of `V` to the tuple of localizations of `Φ T`. -/

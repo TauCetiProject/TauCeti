@@ -354,7 +354,7 @@ local instance : IsContinuousRiemannianBundle (CoordinateSpace n)
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
     (n := ∞)
 
-omit [NeZero n] [MeasurableSpace M] [BorelSpace M] [∀ x, Module ℂ (E x)]
+omit [NeZero n] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [∀ x, Module ℂ (E x)]
   [∀ x, IsScalarTower ℝ ℂ (E x)] [VectorBundle ℂ V E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E] in
 /-- Reading distributional sections of `E` as functionals on the tests of `E` through
@@ -388,7 +388,7 @@ private theorem besselPotentialPairing_besselPotentialMapDual (hp : 1 < p)
       B.besselPotentialToDistribution r p S (dualDensityCLE gF riemannianDensitySection_ne_zero
         (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) W F w)) := by
   rw [besselPotentialPairing_apply, besselPotentialToDistribution_besselPotentialMapDual,
-    localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM]
+    mapDualCLM_apply]
   refine congrArg (B.besselPotentialToDistribution r p S) (BundleTest.ext fun x ↦ ?_)
   simp only [BundleTest.mapCLM_apply, dualDensityCLE_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv]
@@ -420,7 +420,7 @@ private theorem besselPotentialMapDual_besselPotentialSectionPseudodifferentialC
     besselPotentialToDistribution_besselPotentialMapDual,
     extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF hgE hgF hP
       hQ hPQ]
-  exact localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap _ _
+  exact mapDualCLM_mapDualCLM_of_rightInverse _ _
     (fun x v ↦ by simp) _
 
 omit [NeZero n] in

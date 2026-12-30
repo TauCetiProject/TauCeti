@@ -20,13 +20,11 @@ acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
 `ContMDiffSection.mapLinearMap`. For a real- or complex-valued functional `T` on the bundle tests of
 `V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.mapDualCLM`) on the tests of `V₁` satisfies every
 invariant notion of local regularity near the points where `T` does
-(`TauCeti.BundleTest.IsLocallyAt.mapDualCLM`, and
-`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap` for the transpose of the local
-operator), such as being `H^{s,p}` near a point. If `ϕ` has a smooth fibrewise right inverse `ψ`,
-for instance if `ϕ` is a smooth bundle isomorphism, then `T = (T ∘ ϕ) ∘ ψ`
-(`TauCeti.BundleTest.localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap`), so the
-transpose changes no invariant notion of local regularity
-(`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
+(`TauCeti.BundleTest.IsLocallyAt.mapDualCLM`), such as being `H^{s,p}` near a point. If `ϕ` has a
+smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle isomorphism, then
+`T = (T ∘ ϕ) ∘ ψ` (`TauCeti.BundleTest.mapDualCLM_mapDualCLM_of_rightInverse`), so the transpose
+changes no invariant notion of local regularity
+(`TauCeti.BundleTest.isLocallyAt_mapDualCLM_iff`).
 
 ## The argument
 
@@ -59,7 +57,6 @@ open scoped ContDiff Manifold Topology CompactConvergenceCLM Distributions
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [LindelofSpace M]
   {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
   {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)]
   [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
@@ -83,7 +80,7 @@ variable (t₁ : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas t�
   (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
   (hct₁ : c.source ⊆ t₁.baseSet) (hct₂ : c.source ⊆ t₂.baseSet)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [LindelofSpace M]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
   [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] in
 include hϕ hcs hct₁ hct₂ in
 /-- **A bundle map read in a chart and two frames.** For a vector `v` of the model fibre of `V₁`,
@@ -107,7 +104,7 @@ private theorem contDiffOn_trivialization_bundleMap_symm (v : F₁) :
     rw [t₁.proj_symm_apply (t₁.mem_target.2 (hct₁ (c.map_target hz)))]
     exact hct₂ (c.map_target hz)
 
-omit [I.Boundaryless] [LindelofSpace M] [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] in
+omit [I.Boundaryless] [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] in
 include hct₂ in
 /-- **A bundle map on chart extensions of test functions.** The bundle map `ϕ` sends the chart
 extension through the frame `t₁` of a test function `φ • v` to the sum of the chart extensions
@@ -135,7 +132,7 @@ theorem mapCLM_chartTestCLM {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ F
     all_goals first | exact hct₁ hm | exact hct₂ hm
   · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hm]
 
-omit [I.Boundaryless] [LindelofSpace M] in
+omit [I.Boundaryless] in
 include hcs in
 /-- **The components of `T ∘ ϕ` near a point of a chart.** Near every point `y` of the target of a
 smooth chart `c` with smooth inverse and frames `t₁`, `t₂` over its source, there are an open
@@ -189,7 +186,6 @@ open Bundle.Trivialization
 
 variable {T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜} {x : M}
 
-omit [LindelofSpace M] in
 include hϕ in
 /-- **The components of `T ∘ ϕ` in a chart at a point.** Every point `x` lies in the source of a
 smooth chart `c` with smooth inverse whose source lies over the base sets of the frames
@@ -218,7 +214,6 @@ theorem exists_chart_restrictCLM_chartComponent_mapDualCLM (x : M) :
     exists_restrictCLM_chartComponent_mapDualCLM (𝕜 := 𝕜) (hϕ := hϕ) _ _
       (hc := hc) (hcs := hcs) (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v⟩
 
-omit [LindelofSpace M] in
 /-- For an invariant notion of local regularity `Q`, if a functional `T` on the bundle tests of `V₂`
 satisfies `Q` near a point, so does its transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
 theorem IsLocallyAt.mapDualCLM
@@ -232,17 +227,6 @@ theorem IsLocallyAt.mapDualCLM
   rw [← hQ.restrictCLM_iff hBt hyB, hB T]
   exact hQ.toIsLocalRegularity.sum hyB fun k _ ↦
     hQ.smulLeftCLM (hg k) ((hQ.restrictCLM_iff hBt hyB).2 (hT _))
-
-include hϕ in
-/-- The transpose of a smooth bundle map `ϕ`, as the transpose of a local operator, satisfies every
-invariant notion of local regularity near the points where `T` does. -/
-theorem IsLocallyAt.localOperatorDualCLM_mapLinearMap
-    {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q)
-    (h : IsLocallyAt Q T x) :
-    IsLocallyAt Q (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x := by
-  rw [← mapDualCLM_eq_localOperatorDualCLM]
-  exact h.mapDualCLM hϕ hQ
 
 /-! ### Bundle maps with a smooth right inverse -/
 
@@ -258,15 +242,12 @@ include hψ hϕψ in
 map `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
 isomorphism, then for every invariant notion of local regularity `Q` the transpose `T ∘ ϕ`
 satisfies `Q` near a point exactly when `T` does. -/
-theorem isLocallyAt_localOperatorDualCLM_mapLinearMap_iff
+theorem isLocallyAt_mapDualCLM_iff
     {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q) :
-    IsLocallyAt Q (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ↔
+    IsLocallyAt Q (mapDualCLM ϕ hϕ T) x ↔
       IsLocallyAt Q T x := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.localOperatorDualCLM_mapLinearMap hϕ hQ⟩
-  simpa [localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap hϕ hψ hϕψ] using
-    h.localOperatorDualCLM_mapLinearMap hψ hQ
-
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mapDualCLM hϕ hQ⟩
+  simpa [mapDualCLM_mapDualCLM_of_rightInverse hϕ hψ hϕψ] using h.mapDualCLM hψ hQ
 
 end RightInverse
 

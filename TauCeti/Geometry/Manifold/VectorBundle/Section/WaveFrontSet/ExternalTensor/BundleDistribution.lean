@@ -667,8 +667,8 @@ theorem waveFrontSet_externalTensorProduct_subset :
   rw [externalTensorProduct, BundleTest.isMicrolocallySmoothAt_glue_iff _ _ hd]
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun i _ ↦
     BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
-  rw [mapCLM_eq_localOperatorDualCLM]
-  refine BundleTest.IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap _ ?_
+  rw [mapCLM_eq_mapDualCLM]
+  refine BundleTest.IsMicrolocallySmoothAt.mapDualCLM _ ?_
   -- The tensor product of the contractions is microlocally smooth at `ζ`, by the scalar bound,
   -- since the contractions do not enlarge the wave front sets.
   by_contra hns'

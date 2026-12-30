@@ -37,7 +37,7 @@ The identification is the transpose of the smooth bundle isomorphism
 `t ↦ (r ↦ r t μ_x)` from the trivial line to its dual densities
 (`TauCeti.scalarDualDensityEquiv`), acting on tests. The transpose by a smooth bundle map with a
 smooth right inverse preserves every invariant notion of microlocal regularity
-(`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`): read in a chart and
+(`TauCeti.BundleTest.isMicrolocallyAt_mapDualCLM_iff`): read in a chart and
 frames, it multiplies the components of a functional by smooth functions, and so does its
 inverse.
 
@@ -60,21 +60,19 @@ open BundleTest
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [LindelofSpace M] {μ : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯} (hμ : ∀ x, μ x ≠ 0)
+  {μ : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯} (hμ : ∀ x, μ x ≠ 0)
 
+omit [I.Boundaryless] [T2Space M] in
 /-- The identification of scalar distributions with distribution densities by `μ` is the transpose
 of the smooth bundle isomorphism `t ↦ (r ↦ r t μ_x)` acting on tests. -/
-private theorem smulDensityCLE_eq_localOperatorDualCLM
+private theorem smulDensityCLE_eq_mapDualCLM
     (T : BundleDistribution I M ℝ (Trivial M ℝ)) :
     smulDensityCLE μ hμ T =
-      localOperatorDualCLM (ContMDiffSection.mapLinearMap
-          (fun x ↦ ((scalarDualDensityEquiv μ hμ x).toLinearEquiv :
-            Trivial M ℝ x →ₗ[ℝ] (Trivial M ℝ x →L[ℝ] DensityBundle I M x)))
-          (contMDiff_scalarDualDensityEquiv hμ))
-        (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _
-          (contMDiff_scalarDualDensityEquiv hμ)) T := by
+      mapDualCLM (fun x ↦ ((scalarDualDensityEquiv μ hμ x).toLinearEquiv :
+          Trivial M ℝ x →ₗ[ℝ] (Trivial M ℝ x →L[ℝ] DensityBundle I M x)))
+        (contMDiff_scalarDualDensityEquiv hμ) T := by
   ext s
-  rw [smulDensityCLE_apply, localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM]
+  rw [smulDensityCLE_apply, mapDualCLM_apply]
   exact congrArg T (BundleTest.ext fun x ↦ by simp [BundleTest.smulDensityCLE_apply])
 
 /-- **The identification of scalar distributions with distribution densities preserves microlocal
@@ -86,8 +84,8 @@ theorem isMicrolocallyAt_smulDensityCLE_iff
     (hP : Distribution.IsInvariantMicrolocalRegularity P)
     {T : BundleDistribution I M ℝ (Trivial M ℝ)} {x : M} {ξ : TangentSpace I x →L[ℝ] ℝ} :
     IsMicrolocallyAt P (smulDensityCLE μ hμ T) x ξ ↔ IsMicrolocallyAt P T x ξ := by
-  rw [smulDensityCLE_eq_localOperatorDualCLM]
-  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
+  rw [smulDensityCLE_eq_mapDualCLM]
+  exact isMicrolocallyAt_mapDualCLM_iff _
     (ψ := fun x ↦ ((scalarDualDensityEquiv μ hμ x).toLinearEquiv.symm :
       (Trivial M ℝ x →L[ℝ] DensityBundle I M x) →ₗ[ℝ] Trivial M ℝ x))
     (contMDiff_scalarDualDensityEquiv_symm hμ)

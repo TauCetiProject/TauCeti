@@ -53,7 +53,7 @@ The compatibility with external tensor products,
   `TauCeti.BundleTest.Pullback.mapPushforward_mapDualCLM`: compatibility with bundle maps over `Y`
   and over `X`.
 * `TauCeti.BundleTest.Pullback.mapPushforward_mapPushforward`,
-  `TauCeti.BundleTest.Pullback.mapPushforward_contMDiffMap_id`: functoriality.
+  `TauCeti.BundleTest.Pullback.mapPushforward_id`: functoriality.
 * `TauCeti.BundleTest.Pullback.mapPushforward_delta`,
   `TauCeti.BundleTest.Pullback.mapPushforward_precompAlong_delta`: point masses,
   `δ_x ℓ ↦ δ_(f x) (ℓ ∘ ϕ x)` and `δ_x e ↦ δ_(f x) (A x e)`.
@@ -200,7 +200,8 @@ theorem mapPushforward_delta_apply (x : X) (ℓ : U x →L[ℝ] W)
 /-- Through the identity maps of the fibres `(f*V) x = V (f x)`, the pushforward is the pushforward
 `TauCeti.BundleTest.Pullback.pushforward` of functionals on the tests of `f*V`. -/
 @[simp]
-theorem mapPushforward_id {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W}
+theorem mapPushforward_linearMapId_eq_pushforward
+    {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W}
     (hT : IsProperOnSupport ⇑T f) :
     mapPushforward (U := (ContinuousMap.ofClass f) *ᵖ V) (fun _ ↦ LinearMap.id) contMDiff_id T hT =
       pushforward T hT := by
@@ -316,7 +317,7 @@ theorem mapPushforward_mapPushforward
 /-- **The pushforward along the identity.** Pushing `T` forward along the identity of `Y` through a
 smooth family of linear maps `ϕ y : (id*V) y → U₁ y` is transposing it by the same family
 `ψ y : V y → U₁ y`. -/
-theorem mapPushforward_contMDiffMap_id {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
+theorem mapPushforward_id {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
     {U₁ : Y → Type*} [∀ y, AddCommGroup (U₁ y)] [∀ y, Module ℝ (U₁ y)]
     [∀ y, TopologicalSpace (U₁ y)] [TopologicalSpace (TotalSpace G₁ U₁)] [FiberBundle G₁ U₁]
     [VectorBundle ℝ G₁ U₁] [ContMDiffVectorBundle ∞ G₁ U₁ J]

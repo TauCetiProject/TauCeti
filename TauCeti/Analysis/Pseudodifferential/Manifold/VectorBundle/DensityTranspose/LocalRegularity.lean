@@ -39,7 +39,7 @@ operator `Q : Γ(F) → Γ(E)` of order `m`, whose principal symbol is bijective
 `P` is, read through smooth isomorphisms of `E` and `F` with their dual-density bundles
 (`TauCeti.BundleTest.exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq`; there `Q`
 is a formal adjoint of `P`). Smooth bundle isomorphisms change no invariant notion of local
-regularity (`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
+regularity (`TauCeti.BundleTest.isLocallyAt_mapDualCLM_iff`).
 
 ## References
 
@@ -102,10 +102,10 @@ theorem exists_isLocallyAt_extendBundleDistributionCLM_iff
     exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq hP
   refine ⟨Q, hQ, fun h ↦ by
     simpa only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff, hσ] using h, _,
-    fun R hR ↦ ⟨fun u x ↦ isLocallyAt_localOperatorDualCLM_mapLinearMap_iff hϕ
+    fun R hR ↦ ⟨fun u x ↦ isLocallyAt_mapDualCLM_iff hϕ
       (contMDiff_bundle_symm ϕ hϕ) (fun x v ↦ (ϕ x).apply_symm_apply v) hR, fun u x ↦ ?_⟩⟩
   rw [hPu]
-  exact isLocallyAt_localOperatorDualCLM_mapLinearMap_iff (contMDiff_bundle_symm ψ hψ) hψ
+  exact isLocallyAt_mapDualCLM_iff (contMDiff_bundle_symm ψ hψ) hψ
     (fun x v ↦ (ψ x).symm_apply_apply v) hR
 
 /-- **Mapping theorems transfer to distributional sections.** Let `R` and `R'` be invariant notions

@@ -178,14 +178,14 @@ variable [I.Boundaryless] [T2Space M]
 /-- **The wave front set of a restriction.** A covector of `U` lies in `WF(T|_U)` exactly when,
 viewed on `M`, it lies in `WF(T)`. -/
 @[simp]
-theorem waveFrontSet_restrictCLM [LindelofSpace U] (T : BundleDistribution I M F V) :
+theorem waveFrontSet_restrictCLM (T : BundleDistribution I M F V) :
     BundleTest.waveFrontSet I (restrictCLM (I := I) (F := F) (V := V) (U := U) T) =
       CotangentBundle.openInclusion U ⁻¹' BundleTest.waveFrontSet I T := by
   refine Eq.trans ?_ (BundleTest.waveFrontSet_restrictDualCLM (U := U)
     (V := DensityBundle.ambientHomBundle (I := I) (V := V)) T)
   -- The comparison of the dual densities of `U` and of `M` is a smooth bundle isomorphism, so its
   -- transpose does not change the wave front set.
-  refine Eq.trans ?_ (BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap
+  refine Eq.trans ?_ (BundleTest.waveFrontSet_mapDualCLM
     (I := I) (F₁ := F →L[ℝ] ℝ) (F₂ := F →L[ℝ] ℝ)
     (V₁ := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
     (V₂ := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U))
@@ -195,11 +195,11 @@ theorem waveFrontSet_restrictCLM [LindelofSpace U] (T : BundleDistribution I M F
     DensityBundle.contMDiff_openHomEquiv_symm
     (fun x v ↦ (DensityBundle.openHomEquiv x).apply_symm_apply v) _)
   refine congrArg _ (DFunLike.ext _ _ fun s ↦ ?_)
-  rw [restrictCLM_apply_eq_restrictDualCLM, BundleTest.localOperatorDualCLM_apply]
-  refine congrArg _ (BundleTest.ext fun x ↦ ?_)
-  rw [BundleTest.openDensityHomCLE_apply, BundleTest.localOperatorCLM_apply]
-  exact (ContMDiffSection.mapLinearMap_apply (𝕜 := ℝ) (I := I)
-    (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
+  rw [restrictCLM_apply_eq_restrictDualCLM]
+  refine Eq.trans (congrArg _ (BundleTest.ext fun x ↦ ?_))
+    (BundleTest.mapDualCLM_apply _ _ _ s).symm
+  rw [BundleTest.openDensityHomCLE_apply]
+  exact (BundleTest.mapCLM_apply (I := I) (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
     (V := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
     (W := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U))
     (fun x ↦ (DensityBundle.openHomEquiv (I := I) (V := V) x).toLinearEquiv.toLinearMap)
@@ -208,7 +208,7 @@ theorem waveFrontSet_restrictCLM [LindelofSpace U] (T : BundleDistribution I M F
 /-- The wave front set of a distributional section lies in `Γ` as soon as, for every member `U i` of
 an open cover, that of its restriction to `U i` lies in the part of `Γ` over `U i`. -/
 theorem waveFrontSet_subset_of_forall_waveFrontSet_restrictCLM_subset {ι : Type*}
-    {U : ι → Opens M} [∀ i, LindelofSpace (U i)] (hU : ⨆ i, U i = ⊤)
+    {U : ι → Opens M} (hU : ⨆ i, U i = ⊤)
     {T : BundleDistribution I M F V} {Γ : Set (CotangentBundle I M)}
     (h : ∀ i, BundleTest.waveFrontSet I (restrictCLM (I := I) (F := F) (V := V) (U := U i) T) ⊆
       CotangentBundle.openInclusion (U i) ⁻¹' Γ) :

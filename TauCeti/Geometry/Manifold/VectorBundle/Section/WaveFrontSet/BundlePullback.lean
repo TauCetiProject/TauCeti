@@ -362,11 +362,11 @@ theorem waveFrontSet_bundlePullback_subset :
   -- Near `x`, the pullback is the local pullback of the cut-off frame `d`.
   rw [bundlePullback, BundleTest.isMicrolocallySmoothAt_glue_iff _ _ hd]
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
-  rw [mapCLM_eq_localOperatorDualCLM]
-  refine BundleTest.IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap _ ?_
+  rw [mapCLM_eq_mapDualCLM]
+  refine BundleTest.IsMicrolocallySmoothAt.mapDualCLM _ ?_
   refine isMicrolocallySmoothAt_pullback _ fun η hη ↦ ?_
-  rw [mapCLM_eq_localOperatorDualCLM]
-  exact (hT η hη).localOperatorDualCLM_mapLinearMap _
+  rw [mapCLM_eq_mapDualCLM]
+  exact (hT η hη).mapDualCLM _
 
 /-- **The wave front set of the pullback, pointwise.** Let `ξ` be a covector at `x ∈ X`. If
 `T` is microlocally smooth at every covector `η` at `f x` with `η ∘ D f(x) = ξ`, then `f^* T` is
