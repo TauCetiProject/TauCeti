@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 
 import TauCeti.RingTheory.Ideal.KerRingEquiv
+import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Map
 import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
 
 /-!

@@ -355,7 +355,7 @@ theorem isAdicComplete_verschiebungIdeal (hπ : algebraMap O A π = 0) :
   have := isAdicComplete_span_algebraMap_self (O := O) hπ
   refine .of_pow_le_of_pow_le (I := span {algebraMap O (W A) π}) (k := 2) (l := 1)
     verschiebungIdeal_sq_le ?_
-  rw [pow_one, span_singleton_le_iff_mem, mem_verschiebungIdeal_iff, ← ghostComponent_zero,
-    AlgHom.commutes, hπ]
+  rw [pow_one, span_singleton_le_iff_mem, mem_verschiebungIdeal_iff,
+    algebraMap_coeff_zero, hπ]
 
 end TauCeti.RamifiedWittVector

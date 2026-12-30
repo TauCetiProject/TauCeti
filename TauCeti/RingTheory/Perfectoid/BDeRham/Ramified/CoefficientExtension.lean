@@ -8,8 +8,11 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.CoefficientExtension
 
+import Mathlib.RingTheory.Localization.Finiteness
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!
 # Independence of the completed local period ring of the coefficient ring
@@ -24,15 +27,16 @@ Fontaine's map for `O` and for `O'`. The ring `B_dR⁺` of the untilt `R` can be
 `R[1/π] = R[1/π']`, natural in `R` and transitive in `O'`.
 
 If `O` is complete, `O'` is finite over `O`, `O'[1/π']` is formally étale over `O`, and Fontaine's
-map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective, as it is for integral perfectoid `R`, then this map
-is an isomorphism (`TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientEquiv`). Indeed the map
+map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective, then this map is an isomorphism
+(`TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientEquiv`). Indeed the map
 `W_π(R^(♭,Q))[1/π] → W_π'(R^(♭,Q'))[1/π']` is formally étale and an isomorphism modulo the ideals of
 the untilt, both quotients being `R[1/π]`; hence it is an isomorphism modulo all powers of these
-ideals. If the ideal of the untilt over `O` is finitely generated before completion, which also
-holds for integral perfectoid `R`, the isomorphism respects the filtrations by powers of the ideal
-of the untilt, and it extends to the period rings `B_dR`
-(`TauCeti.RamifiedWittVector.bDeRhamCoefficientEquivOfFG`). The results about these ideals and about
-`B_dR` are also stated for integral perfectoid `R`, without the suffix `_of_fg` or `OfFG`.
+ideals (`TauCeti.RamifiedWittVector.quotientMap_pow_coefficientMapAway_bijective`). As this map is
+also finite, the isomorphism respects the filtrations by powers of the ideal of the untilt, so it
+extends to the period rings `B_dR` (`TauCeti.RamifiedWittVector.bDeRhamCoefficientEquiv`). The
+ideals of the untilt need not be finitely generated before completion. For integral perfectoid `R`,
+Fontaine's map is surjective by `TauCeti.RamifiedWittVector.surjective_fontaineThetaAway` and
+`TauCeti.RamifiedWittVector.surjective_fontaineTheta_of_isIntegralPerfectoid`.
 
 The hypothesis that `O'[1/π']` is formally étale over `O` holds for finite separable extensions of
 local fields, see
@@ -47,8 +51,7 @@ untilt to a unit times the `p`-th power of a generator.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap`,
   `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientEquiv`: the map of completed local period rings,
   and the isomorphism that it is under the hypotheses above.
-* `TauCeti.RamifiedWittVector.bDeRhamCoefficientEquivOfFG`,
-  `TauCeti.RamifiedWittVector.bDeRhamCoefficientEquiv`: the isomorphism of the rings `B_dR`.
+* `TauCeti.RamifiedWittVector.bDeRhamCoefficientEquiv`: the isomorphism of the rings `B_dR`.
 
 ## Main results
 
@@ -60,10 +63,10 @@ untilt to a unit times the `p`-th power of a generator.
   case of unchanged coefficients, and transitivity.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap_bijective`: the map is bijective under
   the same hypotheses.
-* `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg`,
-  `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap`: it carries the ideal
-  of the untilt onto the ideal of the untilt, under the same hypotheses, if the ideal over `O` is
-  finitely generated before completion.
+* `TauCeti.RamifiedWittVector.quotientMap_pow_coefficientMapAway_bijective`: so are the maps of
+  finite thickenings of the untilt.
+* `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap`: it carries the ideal
+  of the untilt onto the ideal of the untilt, under the same hypotheses.
 
 ## References
 
@@ -121,23 +124,26 @@ section Integral
 
 variable [Algebra.IsIntegral O O']
 
+/-- The ring `W_π'(R^(♭,Q'))[1/π']` is also the localization of `W_π'(R^(♭,Q'))` away from the image
+of `π`. -/
+local instance isLocalization_away_coefficientMap :
+    IsLocalization.Away (coefficientMap (algebraMap O W π) : W') L' := by
+  let : Algebra O W' := .compHom W' (algebraMap O O')
+  have : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
+  rw [coefficientMap_algebraMap, ← IsScalarTower.algebraMap_apply O O' W']
+  exact (IsLocalRing.isLocalization_away_algebraMap_iff (π := π) (ϖ := π') Fact.out Fact.out L').2
+    inferInstance
+
 /-- The extension of coefficients `W_π(R^(♭,Q))[1/π] → W_π'(R^(♭,Q'))[1/π']`. -/
 noncomputable def coefficientMapAway : L →+* L' :=
-  IsLocalization.Away.lift (algebraMap O W π) (g := (algebraMap W' L').comp coefficientMap) <| by
-    let : Algebra O W' := .compHom W' (algebraMap O O')
-    have : IsScalarTower O O' W' := .of_algebraMap_eq fun _ ↦ rfl
-    have : IsLocalization.Away (algebraMap O W' π) L' :=
-      (IsLocalRing.isLocalization_away_algebraMap_iff (π := π) (ϖ := π') Fact.out Fact.out L').2
-        inferInstance
-    rw [RingHom.comp_apply, coefficientMap_algebraMap, ← IsScalarTower.algebraMap_apply O O' W']
-    exact IsLocalization.Away.algebraMap_isUnit _
+  IsLocalization.Away.map L L' (coefficientMap : W →+* W') (algebraMap O W π)
 
 /-- `coefficientMapAway` extends `coefficientMap`. -/
 @[simp]
 theorem coefficientMapAway_algebraMap (x : W) :
     coefficientMapAway π π' R p f f' Q Q' (algebraMap W L x) =
       algebraMap W' L' (coefficientMap x) := by
-  simp [coefficientMapAway]
+  simp [coefficientMapAway, IsLocalization.Away.map]
 
 /-- Without a change of the coefficients, the uniformizer or the polynomial, `coefficientMapAway` is
 the identity. -/
@@ -146,6 +152,20 @@ theorem coefficientMapAway_self (x : L) : coefficientMapAway π π R p f f Q Q x
   have key : coefficientMapAway π π R p f f Q Q = .id L :=
     IsLocalization.ringHom_ext (.powers (algebraMap O W π)) <| RingHom.ext fun y ↦ by simp
   exact congr($key x)
+
+/-- The extension of coefficients is finite after inverting the uniformizers too. -/
+theorem finite_coefficientMapAway : (coefficientMapAway π π' R p f f' Q Q').Finite := by
+  let : Algebra W W' := (coefficientMap : W →+* W').toAlgebra
+  let : Algebra L L' := (coefficientMapAway π π' R p f f' Q Q').toAlgebra
+  have : IsScalarTower W L L' := .of_algebraMap_eq fun x ↦
+    (IsScalarTower.algebraMap_apply W W' L' x).trans
+      (coefficientMapAway_algebraMap π π' R p f f' Q Q' x).symm
+  have : Module.Finite W W' := finite_coefficientMap
+  have : IsLocalization (Algebra.algebraMapSubmonoid W' (.powers (algebraMap O W π))) L' := by
+    rw [Algebra.algebraMapSubmonoid_powers]
+    exact isLocalization_away_coefficientMap π π' R p f f' Q Q'
+  exact RingHom.finite_algebraMap.2
+    (Module.Finite.of_isLocalization W W' (.powers (algebraMap O W π)) (Rₚ := L) (Sₚ := L'))
 
 section Theta
 
@@ -175,18 +195,46 @@ theorem comap_untiltIdeal_coefficientMapAway :
   rw [Ideal.mem_comap, mem_untiltIdeal_iff π' R p f' Q' C, mem_untiltIdeal_iff π R p f Q C,
     fontaineThetaAway_coefficientMapAway]
 
+/-- **Modulo the ideals of the untilt, the extension of coefficients is an isomorphism** if
+Fontaine's map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective: both quotients are then `R[1/π]`. -/
+theorem quotientMap_coefficientMapAway_bijective
+    (hθ : Function.Surjective
+      (fontaineThetaAway π R p f Q (Localization.Away (algebraMap O R π)))) :
+    Function.Bijective (Ideal.quotientMap _ (coefficientMapAway π π' R p f f' Q Q')
+      (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge) := by
+  let C := Localization.Away (algebraMap O R π)
+  refine ⟨Ideal.quotientMap_injective' (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').le,
+    fun y ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  obtain ⟨x, hx⟩ := hθ (fontaineThetaAway π' R p f' Q' C y)
+  refine ⟨Ideal.Quotient.mk _ x, ?_⟩
+  rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, mem_untiltIdeal_iff π' R p f' Q' C, map_sub, ← hx,
+    sub_eq_zero]
+  exact fontaineThetaAway_coefficientMapAway π π' R p f f' Q Q' C x
+
+/-- The ideal of the untilt over `O` is carried into the one over `O'`, stated for
+`coefficientMapAway` as a homomorphism of `ℤ`-algebras, to which `AdicCompletion.mapₐ` applies. -/
+private theorem untiltIdeal_le_comap_toIntAlgHom :
+    untiltIdeal π R p f Q ≤
+      (untiltIdeal π' R p f' Q').comap (coefficientMapAway π π' R p f f' Q Q').toIntAlgHom :=
+  fun x hx ↦ by
+    rwa [Ideal.mem_comap, RingHom.coe_coe, RingHom.toIntAlgHom_apply, ← Ideal.mem_comap,
+      comap_untiltIdeal_coefficientMapAway]
+
 /-- **Extension of coefficients for `B_dR⁺`**: the map from the completed local period ring of `R`
 over `O` to the one over `O'` induced by `coefficientMapAway`. -/
 noncomputable def bDeRhamPlusCoefficientMap : B⁺ →+* B'⁺ :=
   (AdicCompletion.mapₐ (coefficientMapAway π π' R p f f' Q Q').toIntAlgHom
-    (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge).toRingHom
+    (untiltIdeal_le_comap_toIntAlgHom π π' R p f f' Q Q')).toRingHom
 
-/-- The defining formula of `bDeRhamPlusCoefficientMap`. -/
-theorem bDeRhamPlusCoefficientMap_def :
-    bDeRhamPlusCoefficientMap π π' R p f f' Q Q' =
-      (AdicCompletion.mapₐ (coefficientMapAway π π' R p f f' Q Q').toIntAlgHom
-        (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge).toRingHom :=
-  (rfl)
+/-- `bDeRhamPlusCoefficientMap` is the map of completions `AdicCompletion.mapₐ` of every algebra
+homomorphism, over any base ring, with the values of `coefficientMapAway`. -/
+theorem bDeRhamPlusCoefficientMap_eq_mapₐ {k : Type*} [CommRing k] [Algebra k L] [Algebra k L']
+    (g : L →ₐ[k] L') (hg : ∀ y, g y = coefficientMapAway π π' R p f f' Q Q' y)
+    (hI : untiltIdeal π R p f Q ≤ (untiltIdeal π' R p f' Q').comap g) (x : B⁺) :
+    bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x = AdicCompletion.mapₐ g hI x := by
+  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  exact AdicCompletion.mapₐ_congr (fun y ↦ (RingHom.toIntAlgHom_apply _ y).trans (hg y).symm) x
 
 /-- Modulo the `n`-th powers of the ideals of the untilt, `bDeRhamPlusCoefficientMap` is the map
 induced by `coefficientMapAway`. -/
@@ -197,8 +245,10 @@ theorem evalₐ_bDeRhamPlusCoefficientMap (n : ℕ) (x : B⁺) :
       Ideal.quotientMap _ (coefficientMapAway π π' R p f f' Q Q')
         (Ideal.pow_le_comap_pow_of_le_comap (coefficientMapAway π π' R p f f' Q Q')
           (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge n)
-        (AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x) :=
-  AdicCompletion.evalₐ_mapₐ _ _ n x
+        (AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x) := by
+  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AdicCompletion.evalₐ_mapₐ]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.toIntAlgHom_toRingHom]
 
 /-- Modulo the ideals of the untilt, `bDeRhamPlusCoefficientMap` is the map induced by
 `coefficientMapAway`. -/
@@ -208,23 +258,27 @@ theorem evalOneₐ_bDeRhamPlusCoefficientMap (x : B⁺) :
         (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) =
       Ideal.quotientMap _ (coefficientMapAway π π' R p f f' Q Q')
         (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge
-        (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x) :=
-  AdicCompletion.evalOneₐ_mapₐ _ _ x
+        (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x) := by
+  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AdicCompletion.evalOneₐ_mapₐ]
+  simp only [RingHom.toIntAlgHom_toRingHom]
 
 /-- `bDeRhamPlusCoefficientMap` extends `coefficientMapAway`. -/
 @[simp]
 theorem bDeRhamPlusCoefficientMap_algebraMap_away (x : L) :
     bDeRhamPlusCoefficientMap π π' R p f f' Q Q' (algebraMap L B⁺ x) =
-      algebraMap L' B'⁺ (coefficientMapAway π π' R p f f' Q Q' x) :=
-  AdicCompletion.mapₐ_of _ _ x
+      algebraMap L' B'⁺ (coefficientMapAway π π' R p f f' Q Q' x) := by
+  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  exact (AdicCompletion.mapₐ_of _ _ x).trans (congrArg _ (RingHom.toIntAlgHom_apply _ x))
 
 /-- Without a change of the coefficients, the uniformizer or the polynomial,
 `bDeRhamPlusCoefficientMap` is the identity. -/
 @[simp]
 theorem bDeRhamPlusCoefficientMap_self (x : B⁺) :
-    bDeRhamPlusCoefficientMap π π R p f f Q Q x = x :=
-  (AdicCompletion.mapₐ_congr (f₂ := AlgHom.id L L) (hf₂ := Ideal.comap_id _ |>.ge)
-    (coefficientMapAway_self π R p f Q) x).trans congr($(AdicCompletion.mapₐ_id _) x)
+    bDeRhamPlusCoefficientMap π π R p f f Q Q x = x := by
+  rw [bDeRhamPlusCoefficientMap_eq_mapₐ π π R p f f Q Q (AlgHom.id L L)
+    (fun y ↦ (coefficientMapAway_self π R p f Q y).symm) (fun y hy ↦ by simpa using hy),
+    AdicCompletion.mapₐ_id, AlgHom.id_apply]
 
 /-- `bDeRhamPlusCoefficientMap` extends `coefficientMap`. -/
 @[simp]
@@ -288,18 +342,22 @@ theorem bDeRhamPlusCoefficientMap_bDeRhamPlusMap (g : R →ₐ[O'] S) (x : B⁺)
   -- `AdicCompletion.mapₐ_comm` is about algebras over one ring, here `ℤ`.
   let σ := (mapAway π p f Q P (g.restrictScalars O)).toRingHom.toIntAlgHom
   let τ := (mapAway π' p f' Q' P' g).toRingHom.toIntAlgHom
-  have hσ : bDeRhamPlusMap π p f Q P (g.restrictScalars O) x =
-      AdicCompletion.mapₐ σ (untiltIdeal_le_comap_mapAway π p f Q P _) x := by
-    rw [bDeRhamPlusMap_def]
-    exact AdicCompletion.mapₐ_congr (f₁ := mapAway π p f Q P _) (f₂ := σ) (fun _ ↦ rfl) x
-  have hτ (z : B'⁺) : bDeRhamPlusMap π' p f' Q' P' g z =
-      AdicCompletion.mapₐ τ (untiltIdeal_le_comap_mapAway π' p f' Q' P' g) z := by
-    rw [bDeRhamPlusMap_def]
-    exact AdicCompletion.mapₐ_congr (f₁ := mapAway π' p f' Q' P' g) (f₂ := τ) (fun _ ↦ rfl) z
-  rw [hσ, hτ]
-  exact AdicCompletion.mapₐ_comm (coefficientMapAway π π' R p f f' Q Q').toIntAlgHom _
-    (coefficientMapAway π π' S p f f' P P').toIntAlgHom _ σ _ τ _
-    (fun y ↦ (coefficientMapAway_mapAway π π' p f f' Q Q' P P' g y).symm) x
+  have hσ (y : L) : σ y = mapAway π p f Q P (g.restrictScalars O) y := RingHom.toIntAlgHom_apply _ y
+  have hτ (y : L') : τ y = mapAway π' p f' Q' P' g y := RingHom.toIntAlgHom_apply _ y
+  have hσI : untiltIdeal π R p f Q ≤ (untiltIdeal π S p f P).comap σ := fun y hy ↦ by
+    rw [Ideal.mem_comap, RingHom.coe_coe, hσ]
+    exact Ideal.mem_comap.1 (untiltIdeal_le_comap_mapAway π p f Q P _ hy)
+  have hτI : untiltIdeal π' R p f' Q' ≤ (untiltIdeal π' S p f' P').comap τ := fun y hy ↦ by
+    rw [Ideal.mem_comap, RingHom.coe_coe, hτ]
+    exact Ideal.mem_comap.1 (untiltIdeal_le_comap_mapAway π' p f' Q' P' g hy)
+  rw [bDeRhamPlusMap_def, bDeRhamPlusMap_def,
+    AdicCompletion.mapₐ_congr (f₂ := σ) (hf₂ := hσI) (fun y ↦ (hσ y).symm) x,
+    AdicCompletion.mapₐ_congr (f₂ := τ) (hf₂ := hτI) (fun y ↦ (hτ y).symm),
+    bDeRhamPlusCoefficientMap, bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe]
+  refine AdicCompletion.mapₐ_comm _ _ _ _ σ _ τ _ (fun y ↦ ?_) x
+  rw [hτ, hσ, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_apply]
+  exact (coefficientMapAway_mapAway π π' p f f' Q Q' P P' g y).symm
 
 end Naturality
 
@@ -331,9 +389,13 @@ extending them once. -/
 theorem bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientMap (x : B⁺) :
     bDeRhamPlusCoefficientMap π' π'' R p f' f'' Q' Q''
         (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) =
-      bDeRhamPlusCoefficientMap π π'' R p f f'' Q Q'' x :=
-  (AdicCompletion.mapₐ_mapₐ _ _ _ _ x).trans (AdicCompletion.mapₐ_congr
-    (coefficientMapAway_coefficientMapAway π π' R p f f' Q Q' π'' f'' Q'') x)
+      bDeRhamPlusCoefficientMap π π'' R p f f'' Q Q'' x := by
+  rw [bDeRhamPlusCoefficientMap, bDeRhamPlusCoefficientMap,
+    AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe,
+    AdicCompletion.mapₐ_mapₐ]
+  refine (bDeRhamPlusCoefficientMap_eq_mapₐ π π'' R p f f'' Q Q'' _ (fun y ↦ ?_) _ x).symm
+  rw [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_apply,
+    coefficientMapAway_coefficientMapAway]
 
 end Transitivity
 
@@ -393,6 +455,22 @@ theorem formallyEtale_coefficientMapAway :
     formallyEtale_algebraMap_comp_coefficientMap (Localization.Away π') L'
   exact Algebra.FormallyEtale.localization_base (.powers (algebraMap O W π)) (Rₘ := L)
 
+/-- **The finite thickenings of the untilt do not depend on the coefficient ring**: modulo the
+`n`-th powers of the ideals of the untilt, `W_π(R^(♭,Q))[1/π] → W_π'(R^(♭,Q'))[1/π']` is an
+isomorphism for every `n`, under the hypotheses of `bDeRhamPlusCoefficientMap_bijective`. -/
+theorem quotientMap_pow_coefficientMapAway_bijective
+    (hθ : Function.Surjective
+      (fontaineThetaAway π R p f Q (Localization.Away (algebraMap O R π)))) (n : ℕ) :
+    Function.Bijective (Ideal.quotientMap (untiltIdeal π' R p f' Q' ^ n)
+      (coefficientMapAway π π' R p f f' Q Q')
+      (Ideal.pow_le_comap_pow_of_le_comap (coefficientMapAway π π' R p f f' Q Q')
+        (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge n)) :=
+  letI := coefficientAwayAlgebra π π' R p f f' Q Q'
+  haveI : Algebra.FormallyEtale L L' := formallyEtale_coefficientMapAway π π' R p f f' Q Q'
+  Algebra.FormallyEtale.quotientMap_pow_bijective
+    (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge
+    (quotientMap_coefficientMapAway_bijective π π' R p f f' Q Q' hθ) n
+
 /-- **The extension of coefficients of `B_dR⁺` is bijective** if `O` is `π`-adically complete, `O'`
 is finite over `O`, `O'[1/π']` is formally étale over `O` and Fontaine's map
 `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective. The last condition holds if Fontaine's map
@@ -401,18 +479,10 @@ theorem bDeRhamPlusCoefficientMap_bijective
     (hθ : Function.Surjective
       (fontaineThetaAway π R p f Q (Localization.Away (algebraMap O R π)))) :
     Function.Bijective (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') := by
-  let C := Localization.Away (algebraMap O R π)
-  let := coefficientAwayAlgebra π π' R p f f' Q Q'
-  have : Algebra.FormallyEtale L L' := formallyEtale_coefficientMapAway π π' R p f f' Q Q'
-  refine AdicCompletion.mapₐ_bijective _ _ (Algebra.FormallyEtale.quotientMap_pow_bijective
-    (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge ⟨?_, fun y ↦ ?_⟩)
-  · exact Ideal.quotientMap_injective' (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').le
-  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨x, hx⟩ := hθ (fontaineThetaAway π' R p f' Q' C y)
-    refine ⟨Ideal.Quotient.mk _ x, ?_⟩
-    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, mem_untiltIdeal_iff π' R p f' Q' C, map_sub, ← hx,
-      sub_eq_zero]
-    exact fontaineThetaAway_coefficientMapAway π π' R p f f' Q Q' C x
+  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  refine AdicCompletion.mapₐ_bijective _ _ fun n ↦ ?_
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.toIntAlgHom_toRingHom]
+  exact quotientMap_pow_coefficientMapAway_bijective π π' R p f f' Q Q' hθ n
 
 section Surjective
 
@@ -458,39 +528,43 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm
   rw [← fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientMap π π' R p f f' Q Q' C,
     bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm]
 
-variable (h : (untiltIdeal π R p f Q).FG)
-
-include hθ h
+include hθ
 
 /-- **The filtration of `B_dR⁺` does not depend on the coefficient ring**: the ideal of the untilt
 over `O` generates the one over `O'`, under the hypotheses of `bDeRhamPlusCoefficientEquiv` (`O` is
 `π`-adically complete, `O'` is finite over `O`, `O'[1/π']` is formally étale over `O` and Fontaine's
-map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective) and if the ideal of the untilt over `O` is finitely
-generated before completion. For `R` integral perfectoid, see
-`map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap`. -/
-theorem map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg :
+map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective). The ideals need not be finitely generated before
+completion. -/
+theorem map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap :
     (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') =
       bDeRhamPlusIdeal π' R p f' Q' := by
-  rw [← comap_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg π π' R p f f' Q Q' h]
-  exact Ideal.map_comap_of_surjective _
-    (bDeRhamPlusCoefficientMap_bijective π π' R p f f' Q Q' hθ).2 _
+  let := coefficientAwayAlgebra π π' R p f f' Q Q'
+  have : Algebra.FormallyEtale L L' := formallyEtale_coefficientMapAway π π' R p f f' Q Q'
+  have : Module.Finite L L' := finite_coefficientMapAway π π' R p f f' Q Q'
+  rw [bDeRhamPlusIdeal_def, bDeRhamPlusIdeal_def, Ideal.map_map,
+    ← Algebra.FormallyUnramified.map_algebraMap_adicCompletion_eq
+      (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge
+      (quotientMap_coefficientMapAway_bijective π π' R p f f' Q Q' hθ),
+    IsScalarTower.algebraMap_eq L L' B'⁺]
+  exact congrArg (Ideal.map · _)
+    (RingHom.ext (bDeRhamPlusCoefficientMap_algebraMap_away π π' R p f f' Q Q'))
 
 /-- An element generates the ideal of the untilt over `O` exactly when its image generates the one
-over `O'`, under the hypotheses of `map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg`. -/
-theorem bDeRhamPlusIdeal_eq_span_bDeRhamPlusCoefficientMap_iff_of_fg {t : B⁺} :
+over `O'`, under the hypotheses of `map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap`. -/
+theorem bDeRhamPlusIdeal_eq_span_bDeRhamPlusCoefficientMap_iff {t : B⁺} :
     bDeRhamPlusIdeal π' R p f' Q' =
         Ideal.span {bDeRhamPlusCoefficientMap π π' R p f f' Q Q' t} ↔
       bDeRhamPlusIdeal π R p f Q = Ideal.span {t} := by
   have hspan : (Ideal.span {t}).map (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') =
       Ideal.span {bDeRhamPlusCoefficientMap π π' R p f f' Q Q' t} := by
     rw [Ideal.map_span, Set.image_singleton]
-  rw [← map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg π π' R p f f' Q Q' hθ h, ← hspan]
+  rw [← map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap π π' R p f f' Q Q' hθ, ← hspan]
   exact (Ideal.relIsoOfBijective _
     (bDeRhamPlusCoefficientMap_bijective π π' R p f f' Q Q' hθ)).symm.injective.eq_iff
 
 /-- The elements inverted in `B_dR` over `O` correspond to those inverted in `B_dR` over `O'`, under
-the hypotheses of `map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg`. -/
-theorem map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap_of_fg :
+the hypotheses of `map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap`. -/
+theorem map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap :
     (bDeRhamSubmonoid π R p f Q).map (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') =
       bDeRhamSubmonoid π' R p f' Q' := by
   have hb := bDeRhamPlusCoefficientMap_bijective π π' R p f f' Q Q' hθ
@@ -498,99 +572,34 @@ theorem map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap_of_fg :
   refine congrArg _ (Set.ext fun t ↦ ?_)
   obtain ⟨t, rfl⟩ := hb.2 t
   exact hb.1.mem_set_image.trans
-    (bDeRhamPlusIdeal_eq_span_bDeRhamPlusCoefficientMap_iff_of_fg π π' R p f f' Q Q' hθ h).symm
+    (bDeRhamPlusIdeal_eq_span_bDeRhamPlusCoefficientMap_iff π π' R p f f' Q Q' hθ).symm
 
 /-- **`B_dR` does not depend on the coefficient ring**: the isomorphism of the rings `B_dR` of `R`
 over `O` and over `O'` that extends `bDeRhamPlusCoefficientEquiv`, under the hypotheses of the
 latter (`O` is `π`-adically complete, `O'` is finite over `O`, `O'[1/π']` is formally étale over `O`
-and Fontaine's map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective) and if the ideal of the untilt over
-`O` is finitely generated before completion. For `R` integral perfectoid, see
-`bDeRhamCoefficientEquiv`. -/
-noncomputable def bDeRhamCoefficientEquivOfFG : BDeRham π R p f Q ≃+* BDeRham π' R p f' Q' :=
+and Fontaine's map `W_π(R^(♭,Q))[1/π] → R[1/π]` is surjective). -/
+noncomputable def bDeRhamCoefficientEquiv : BDeRham π R p f Q ≃+* BDeRham π' R p f' Q' :=
   IsLocalization.ringEquivOfRingEquiv (M := bDeRhamSubmonoid π R p f Q)
     (T := bDeRhamSubmonoid π' R p f' Q') _ _ (bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ)
-    (map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap_of_fg π π' R p f f' Q Q' hθ h)
-
-/-- `bDeRhamCoefficientEquivOfFG` extends `bDeRhamPlusCoefficientMap`. -/
-@[simp]
-theorem bDeRhamCoefficientEquivOfFG_algebraMap (x : B⁺) :
-    bDeRhamCoefficientEquivOfFG π π' R p f f' Q Q' hθ h (algebraMap B⁺ (BDeRham π R p f Q) x) =
-      algebraMap B'⁺ (BDeRham π' R p f' Q') (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) :=
-  IsLocalization.ringEquivOfRingEquiv_eq _ x
-
-/-- The inverse of `bDeRhamCoefficientEquivOfFG` extends that of `bDeRhamPlusCoefficientEquiv`. -/
-@[simp]
-theorem bDeRhamCoefficientEquivOfFG_symm_algebraMap (x : B'⁺) :
-    (bDeRhamCoefficientEquivOfFG π π' R p f f' Q Q' hθ h).symm
-        (algebraMap B'⁺ (BDeRham π' R p f' Q') x) =
-      algebraMap B⁺ (BDeRham π R p f Q)
-        ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) := by
-  rw [RingEquiv.symm_apply_eq, bDeRhamCoefficientEquivOfFG_algebraMap,
-    bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm]
-
-end Surjective
-
-section IntegralPerfectoid
-
-variable [IsIntegralPerfectoid p R]
-
-/-- **The filtration of `B_dR⁺` does not depend on the coefficient ring**: for `R` integral
-perfectoid, the ideal of the untilt over `O` generates the one over `O'`, if `O` is `π`-adically
-complete, `O'` is finite over `O` and `O'[1/π']` is formally étale over `O`. -/
-@[simp]
-theorem map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap :
-    (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') =
-      bDeRhamPlusIdeal π' R p f' Q' :=
-  map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap_of_fg π π' R p f f' Q Q'
-    (surjective_fontaineThetaAway π R p f Q _ surjective_fontaineTheta_of_isIntegralPerfectoid)
-    (fg_untiltIdeal π R p f Q)
-
-/-- For `R` integral perfectoid, an element generates the ideal of the untilt over `O` exactly when
-its image generates the one over `O'`, if `O` is `π`-adically complete, `O'` is finite over `O` and
-`O'[1/π']` is formally étale over `O`. -/
-theorem bDeRhamPlusIdeal_eq_span_bDeRhamPlusCoefficientMap_iff {t : B⁺} :
-    bDeRhamPlusIdeal π' R p f' Q' =
-        Ideal.span {bDeRhamPlusCoefficientMap π π' R p f f' Q Q' t} ↔
-      bDeRhamPlusIdeal π R p f Q = Ideal.span {t} :=
-  bDeRhamPlusIdeal_eq_span_bDeRhamPlusCoefficientMap_iff_of_fg π π' R p f f' Q Q'
-    (surjective_fontaineThetaAway π R p f Q _ surjective_fontaineTheta_of_isIntegralPerfectoid)
-    (fg_untiltIdeal π R p f Q)
-
-/-- For `R` integral perfectoid, the elements inverted in `B_dR` over `O` correspond to those
-inverted in `B_dR` over `O'`, if `O` is `π`-adically complete, `O'` is finite over `O` and
-`O'[1/π']` is formally étale over `O`. -/
-theorem map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap :
-    (bDeRhamSubmonoid π R p f Q).map (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') =
-      bDeRhamSubmonoid π' R p f' Q' :=
-  map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap_of_fg π π' R p f f' Q Q'
-    (surjective_fontaineThetaAway π R p f Q _ surjective_fontaineTheta_of_isIntegralPerfectoid)
-    (fg_untiltIdeal π R p f Q)
-
-/-- **`B_dR` does not depend on the coefficient ring**: the isomorphism of the rings `B_dR` of the
-integral perfectoid ring `R` over `O` and over `O'` that extends `bDeRhamPlusCoefficientEquiv`, if
-`O` is `π`-adically complete, `O'` is finite over `O` and `O'[1/π']` is formally étale over `O`. -/
-noncomputable def bDeRhamCoefficientEquiv : BDeRham π R p f Q ≃+* BDeRham π' R p f' Q' :=
-  bDeRhamCoefficientEquivOfFG π π' R p f f' Q Q'
-    (surjective_fontaineThetaAway π R p f Q _ surjective_fontaineTheta_of_isIntegralPerfectoid)
-    (fg_untiltIdeal π R p f Q)
+    (map_bDeRhamSubmonoid_bDeRhamPlusCoefficientMap π π' R p f f' Q Q' hθ)
 
 /-- `bDeRhamCoefficientEquiv` extends `bDeRhamPlusCoefficientMap`. -/
 @[simp]
 theorem bDeRhamCoefficientEquiv_algebraMap (x : B⁺) :
-    bDeRhamCoefficientEquiv π π' R p f f' Q Q' (algebraMap B⁺ (BDeRham π R p f Q) x) =
+    bDeRhamCoefficientEquiv π π' R p f f' Q Q' hθ (algebraMap B⁺ (BDeRham π R p f Q) x) =
       algebraMap B'⁺ (BDeRham π' R p f' Q') (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) :=
-  bDeRhamCoefficientEquivOfFG_algebraMap π π' R p f f' Q Q' _ _ x
+  IsLocalization.ringEquivOfRingEquiv_eq _ x
 
 /-- The inverse of `bDeRhamCoefficientEquiv` extends that of `bDeRhamPlusCoefficientEquiv`. -/
 @[simp]
 theorem bDeRhamCoefficientEquiv_symm_algebraMap (x : B'⁺) :
-    (bDeRhamCoefficientEquiv π π' R p f f' Q Q').symm (algebraMap B'⁺ (BDeRham π' R p f' Q') x) =
-      algebraMap B⁺ (BDeRham π R p f Q) ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q'
-        (surjective_fontaineThetaAway π R p f Q _
-          surjective_fontaineTheta_of_isIntegralPerfectoid)).symm x) :=
-  bDeRhamCoefficientEquivOfFG_symm_algebraMap π π' R p f f' Q Q' _ _ x
+    (bDeRhamCoefficientEquiv π π' R p f f' Q Q' hθ).symm (algebraMap B'⁺ (BDeRham π' R p f' Q') x) =
+      algebraMap B⁺ (BDeRham π R p f Q)
+        ((bDeRhamPlusCoefficientEquiv π π' R p f f' Q Q' hθ).symm x) := by
+  rw [RingEquiv.symm_apply_eq, bDeRhamCoefficientEquiv_algebraMap,
+    bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientEquiv_symm]
 
-end IntegralPerfectoid
+end Surjective
 
 end Etale
 

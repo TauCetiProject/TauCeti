@@ -12,10 +12,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
 import TauCeti.RingTheory.WittVector.Ramified.Complete
@@ -56,8 +53,9 @@ For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.algHom_ext_of_mk_eq`: maps out of `W_π(A)` are determined modulo `π`.
-* `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: ring maps `W_π(B) → W_π'(A)` over a map
-  `O → O'` of coefficient rings are determined by the zeroth Witt coordinate.
+* `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: ring maps `W_π(B) → W_π'(A)` are
+  determined by the image of `π` and by the zeroth Witt coordinate, if that of the image of `π` is
+  zero.
 * `TauCeti.RamifiedWittVector.eq_adicLift`: uniqueness of the lift.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_sub_sum`: the lift in Teichmüller expansions.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_iff`: the lift is strict for the filtrations.
@@ -98,36 +96,29 @@ theorem algHom_ext_of_mk_eq [IsHausdorff (Ideal.span {algebraMap O R π}) R]
     (exists_eq_pow_add_algebraMap_mul hπ hA)
     (by simp) (by simp) (RingHom.ext H)
 
-/-- **Ring maps `W_π(B) → W_π'(A)` over `O → O'` are determined by the zeroth coordinate.** Let `π`
-vanish in `B` and `π'` in `A`, and let every element of `B` be a `q`-th power, for instance let `B`
-be perfect. Two ring maps `W_π(B) → W_π'(A)` that extend `O → O'` and have the same zeroth Witt
-coordinate are equal. -/
+/-- **Ring maps `W_π(B) → W_π'(A)` are determined by the zeroth coordinate.** Let `π` vanish in `B`
+and `π'` in `A`, and let every element of `B` be a `q`-th power, for instance let `B` be perfect.
+Two ring maps `W_π(B) → W_π'(A)` that send `π` to the same element, whose zeroth Witt coordinate is
+zero, and that have the same zeroth Witt coordinate are equal. There need not be a map `O → O'`. -/
 theorem ringHom_ext_coeff_zero {O' : Type*} [CommRing O'] [IsLocalRing O']
     [Finite (ResidueField O')] {π' : O'} [Fact (maximalIdeal O' = Ideal.span {π'})]
-    [Fact (π' ∈ nonZeroDivisors O')] [Algebra O O']
+    [Fact (π' ∈ nonZeroDivisors O')]
     {B A : Type*} [CommRing B] [Algebra O B] [CommRing A] [Algebra O' A]
     (hπ : algebraMap O B π = 0) (hB : Function.Surjective fun b : B ↦ b ^ q)
     (hπ' : algebraMap O' A π' = 0) {g h : W B →+* RamifiedWittVector π' A}
-    (hg : ∀ a, g (algebraMap O (W B) a) = algebraMap O' _ (algebraMap O O' a))
-    (hh : ∀ a, h (algebraMap O (W B) a) = algebraMap O' _ (algebraMap O O' a))
+    (hg : (g (algebraMap O (W B) π)).coeff 0 = 0)
+    (hgh : g (algebraMap O (W B) π) = h (algebraMap O (W B) π))
     (H : ∀ x, (g x).coeff 0 = (h x).coeff 0) : g = h := by
   have := isAdicComplete_verschiebungIdeal hπ'
-  have := (algebraMap O O').isLocalHom_of_finite_residueField
-  -- The element `π'` divides `π`, so `π` lies in the Verschiebung ideal.
-  have hmem : algebraMap O' (RamifiedWittVector π' A) (algebraMap O O' π) ∈
-      verschiebungIdeal π' A := by
-    refine Ideal.mem_of_dvd _ (map_dvd _ (Ideal.span_singleton_le_span_singleton.1
-      (IsLocalRing.span_algebraMap_le_span_algebraMap (A := O')
-        (IsLocalRing.mem_maximalIdeal_of_eq_span (Fact.out : maximalIdeal O = Ideal.span {π}))
-          (Fact.out : maximalIdeal O' = Ideal.span {π'})))) ?_
-    rw [Algebra.algebraMap_self_apply, mem_verschiebungIdeal_iff, algebraMap_coeff_zero, hπ']
+  have hmem : g (algebraMap O (W B) π) ∈ verschiebungIdeal π' A := mem_verschiebungIdeal_iff.2 hg
   refine IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul (J := verschiebungIdeal π' A)
-    (Ideal.mem_of_dvd _ ?_ hmem) (exists_eq_pow_add_algebraMap_mul hπ hB) (by rwa [hg])
-      (by rw [hg, hh]) (RingHom.ext fun x ↦ ?_)
-  · simpa using map_dvd (algebraMap O' (RamifiedWittVector π' A))
-      (algebraMap_dvd_natCard_residueField (A := O') (Fact.out : maximalIdeal O = _).le)
+    (Ideal.mem_of_dvd _ ?_ hmem) (exists_eq_pow_add_algebraMap_mul hπ hB) hmem hgh
+      (RingHom.ext fun x ↦ ?_)
+  · -- As `π` divides `q` in `W_π(B)`, the image of `π` divides `q` in `W_π'(A)`.
+    simpa using map_dvd g
+      (algebraMap_dvd_natCard_residueField (A := W B) (Fact.out : maximalIdeal O = _).le)
   · rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq, mem_verschiebungIdeal_iff,
-      ← ghostComponent_zero, map_sub, ghostComponent_zero, ghostComponent_zero, H, sub_self]
+      sub_coeff_zero, H, sub_self]
 
 section Existence
 

@@ -56,6 +56,8 @@ compare the completed period rings over `O` and `O'` in
   `TauCeti.RamifiedWittVector.coefficientMap_self`,
   `TauCeti.RamifiedWittVector.coefficientMap_coefficientMap`: naturality, the case of unchanged
   coefficients, and transitivity.
+* `TauCeti.RamifiedWittVector.finite_coefficientMap`: the map is finite if `O'` is integral over
+  `O`.
 * `TauCeti.RamifiedWittVector.formallyEtale_algebraMap_comp_coefficientMap`: the map is formally
   étale after inverting `π'` if `O → O'` is, for `O` complete and `O'` finite over `O`.
 
@@ -205,6 +207,12 @@ theorem coeff_zero_coefficientMap (x : W) :
     RingHom.coe_coe, IsStrictLift.apply_map]
   exact changeIdealAlgEquiv_apply _
 
+/-- The image of `π` under `coefficientMap` lies in the Verschiebung ideal, as
+`ringHom_ext_coeff_zero` requires. -/
+private theorem coeff_zero_coefficientMap_uniformizer :
+    (coefficientMap (algebraMap O W π) : W').coeff 0 = 0 := by
+  rw [coeff_zero_coefficientMap, algebraMap_coeff_zero, algebraMap_uniformizer_eq_zero, map_zero]
+
 /-- **`coefficientMap` is the map of strict lifts** of the change of ideal, for any `O`-algebra
 structures on `R^(♭,Q')` and `W_π'(R^(♭,Q'))` that are compatible with `O → O'`. -/
 theorem coefficientMap_eq_map [Algebra O T'] [IsScalarTower O O' T'] [Algebra O W']
@@ -215,7 +223,8 @@ theorem coefficientMap_eq_map [Algebra O T'] [IsScalarTower O O' T'] [Algebra O 
           (changeIdealAlgEquiv : T ≃ₐ[O] T').toAlgHom : W →ₐ[O] W') :=
   ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
     (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
-    (by simp) (fun a ↦ by simp [← IsScalarTower.algebraMap_apply O O' W']) fun x ↦ by
+    coeff_zero_coefficientMap_uniformizer (by simp [← IsScalarTower.algebraMap_apply O O' W'])
+    fun x ↦ by
       rw [coeff_zero_coefficientMap, RingHom.coe_coe, ← ghostComponent_zero (π := π'),
         IsStrictLift.apply_map, ghostComponent_zero]
       exact (changeIdealAlgEquiv_apply _).symm
@@ -251,6 +260,13 @@ theorem coefficientMap_frobenius_pow {m : ℕ} (hm : f' = m * f) (x : W) :
       (fun y ↦ by rw [ghostComponent_zero, ghostComponent_zero,
         coeff_frobenius_of_algebraMap_eq_zero algebraMap_uniformizer_eq_zero]) hcard x
 
+/-- **Extension of coefficients is finite** if `O'` is integral over `O`. -/
+theorem finite_coefficientMap [Algebra.IsIntegral O O'] : (coefficientMap : W →+* W').Finite := by
+  rw [coefficientMap_eq_map]
+  exact (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero).finite_map
+    (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
+    (.of_surjective _ (changeIdealAlgEquiv : T ≃ₐ[O] T').surjective)
+
 /-- **Extension of coefficients is formally étale after inverting `π'`.** Let `O'` be finite over
 the complete ring `O`, and let `E' = O'[1/π']` be formally étale over `O`. Then the localization
 `L' = W_π'(R^(♭,Q'))[1/π']` is formally étale over `W_π(R^(♭,Q))`. -/
@@ -273,7 +289,7 @@ identity. -/
 theorem coefficientMap_self (x : W) : (coefficientMap x : W) = x :=
   congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
     (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
-    (g := (coefficientMap : W →+* W)) (h := .id W) (by simp) (by simp)
+    (g := (coefficientMap : W →+* W)) (h := .id W) coeff_zero_coefficientMap_uniformizer (by simp)
     (by simp [changePolynomial_refl])) x)
 
 /-- **`coefficientMap` intertwines the two Fontaine maps** `W_π(R^(♭,Q)) → R` and
@@ -319,7 +335,9 @@ theorem coefficientMap_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O
   refine congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
     (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := coefficientMap.comp (map (mapOfResidueField (g.restrictScalars O))).toRingHom)
-    (h := (map (mapOfResidueField g)).toRingHom.comp coefficientMap) (by simp) (by simp)
+    (h := (map (mapOfResidueField g)).toRingHom.comp coefficientMap)
+      (by rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+        coeff_zero_coefficientMap_uniformizer]) (by simp)
       fun y ↦ ?_) x)
   have hg := Ideal.span_singleton_le_comap_span_singleton_iff.2
     ((g.restrictScalars O).commutes π).symm.dvd
@@ -346,7 +364,9 @@ theorem coefficientMap_coefficientMap {O'' : Type*} [CommRing O''] [IsLocalRing 
   congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
     (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := coefficientMap.comp (coefficientMap : W →+* W')) (h := coefficientMap)
-      (by simp [← IsScalarTower.algebraMap_apply]) (by simp) (by simp)) x)
+      (by rw [RingHom.comp_apply, coeff_zero_coefficientMap, coeff_zero_coefficientMap_uniformizer,
+        map_zero]) (by simp [← IsScalarTower.algebraMap_apply])
+      (by simp)) x)
 
 end RamifiedWittVector
 

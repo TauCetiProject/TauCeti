@@ -200,8 +200,8 @@ theorem TauCeti.Algebra.FormallyEtale.quotientMap_pow_bijective {L L' : Type*} [
     refine Algebra.FormallyUnramified.lift_unique' q ⟨n, hq⟩ _ _ ?_
     have hφ : q.comp φ = (e : (L ⧸ I) →ₐ[L] L' ⧸ I').comp p :=
       Ideal.Quotient.algHom_ext _ (Subsingleton.elim _ _)
-    rw [← AlgHom.comp_assoc, hφ, AlgHom.comp_assoc, hg, ← AlgHom.comp_assoc, e.comp_symm,
-      AlgHom.id_comp, Ideal.Quotient.factorₐ_comp_mk]
+    refine AlgHom.ext fun y ↦ (DFunLike.congr_fun hφ (g y)).trans ?_
+    simpa [q] using congrArg e (DFunLike.congr_fun hg y)
   have hker : ∀ x ∈ I' ^ n, g x = 0 := by
     have hle₁ : I' ≤ (RingHom.ker (p : L ⧸ I ^ n →+* L ⧸ I)).comap (g : L' →+* L ⧸ I ^ n) :=
       fun x hx ↦ congr($hg x).trans <| by

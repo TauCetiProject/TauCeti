@@ -195,27 +195,6 @@ theorem surjective_fontaineThetaAway (h : Function.Surjective θ) :
     Function.Surjective (fontaineThetaAway π R p f Q C) :=
   IsLocalization.Away.mapₐ_surjective_of_surjective _ h
 
-/-- The canonical isomorphism between two localizations `C` and `C'` of `R` away from `π` commutes
-with Fontaine's maps to them. -/
-theorem algEquiv_fontaineThetaAway (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
-    [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] (x : L) :
-    IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' (fontaineThetaAway π R p f Q C x) =
-      fontaineThetaAway π R p f Q C' x := by
-  have key : ((IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' : C ≃ₐ[R] C') :
-      C →+* C').comp (fontaineThetaAway π R p f Q C : L →+* C) =
-        (fontaineThetaAway π R p f Q C' : L →+* C') :=
-    IsLocalization.ringHom_ext (.powers (algebraMap O W π)) <| RingHom.ext fun y ↦ by simp
-  exact congr($key x)
-
-/-- Surjectivity of Fontaine's map after inverting `π` does not depend on the localization of `R`
-away from `π`. -/
-theorem surjective_fontaineThetaAway_iff (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
-    [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] :
-    Function.Surjective (fontaineThetaAway π R p f Q C) ↔
-      Function.Surjective (fontaineThetaAway π R p f Q C') := by
-  rw [← EquivLike.comp_surjective _ (IsLocalization.algEquiv (.powers (algebraMap O R π)) C C')]
-  exact iff_of_eq (congrArg _ (funext (algEquiv_fontaineThetaAway π R p f Q C C')))
-
 /-- **Fontaine's map on `B_dR⁺`**, with values in a localization `C` of `R` away from `π`. -/
 noncomputable def fontaineThetaBDeRhamPlus : B⁺ →ₐ[O] C :=
   (Ideal.Quotient.liftₐ (untiltIdeal π R p f Q) (fontaineThetaAway π R p f Q C) fun _ ↦
