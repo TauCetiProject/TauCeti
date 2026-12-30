@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Regular
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Product
-public import TauCeti.Topology.Category.TopCat.Monoidal
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Prod
 import TauCeti.AlgebraicTopology.Cohomology.Point
 

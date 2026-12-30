@@ -88,13 +88,27 @@ private theorem of_degreeTwoCupMultilinear_eq_prod_weight (χ : Fin (r + 1) → 
   induction r with
   | zero => rw [Fin.prod_univ_one, weight_ofMul, TopCat.degreeTwoCupMultilinear_zero_apply]
   | succ r ih =>
-    rw [Fin.prod_univ_succ, ← ih fun j ↦ χ j.succ, weight_ofMul,
-      TopCat.degreeTwoCupMultilinear_succ_apply]
-    refine Eq.trans (congrArg _ ?_) (TopCat.of_singularCup_evenSingularCohomology _
-      (show 2 * 1 + 2 * (r + 1) = 2 * (r + 1 + 1) by omega) _ _)
-    refine Eq.trans ?_ (TopCat.singularCohomologyRingCoefficientMap_singularCup _
-      (Int.castRingHom k) _ _ _)
-    exact congrArg _ (TopCat.uliftIntegralCohomologyEquiv_singularCup _ _ _ _ _ _ _)
+    let X := TopCat.of (MilnorClassifyingSpace G)
+    let c := fun j ↦ PrincipalBundle.characterFirstChernClass (MilnorBundleFiber G) (χ j)
+    have hdeg : 2 * 1 + 2 * (r + 1) = 2 * (r + 1 + 1) := by omega
+    -- The integral step, in the degrees `2 * i` of the even cohomology ring. The lemmas on
+    -- `degreeTwoCupMultilinear` write the degree `2 * (r + 1)` as `2 * r + 2` and the family
+    -- `fun j ↦ c j.succ` as `Fin.tail c`. Both agree by definition, but the degree occurs in the
+    -- types of the classes, so `rw` cannot change it.
+    have hstep : X.uliftIntegralCohomologyEquiv (2 * (r + 1 + 1))
+        (X.degreeTwoCupMultilinear (r + 1) c) =
+        -- the `ℤ`-linear structure of the codomain of `TopCat.uliftIntegralCohomologyEquiv`
+        (letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+        X.singularCup ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom
+          (2 * 1) (2 * (r + 1)) (2 * (r + 1 + 1)) hdeg
+          (X.uliftIntegralCohomologyEquiv (2 * 1) (c 0))
+          (X.uliftIntegralCohomologyEquiv (2 * (r + 1))
+            (X.degreeTwoCupMultilinear r fun j ↦ c j.succ))) := by
+      rw [TopCat.degreeTwoCupMultilinear_succ_apply]
+      exact X.uliftIntegralCohomologyEquiv_singularCup _ _ _ hdeg _ _
+    rw [Fin.prod_univ_succ, ← ih fun j ↦ χ j.succ, weight_ofMul, hstep,
+      TopCat.singularCohomologyRingCoefficientMap_singularCup,
+      TopCat.of_singularCup_evenSingularCohomology]
 
 /-- **The equivariant Euler class of a representation is the product of its weights.** If
 `b₀, …, b_r` is a basis of a complex representation `V` of `G` with `g • bⱼ = χⱼ(g) bⱼ`, then the

@@ -73,6 +73,22 @@ variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [N
   {K : Type w} [Field K]
   {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
 
+/-- `TauCeti.eulerClass_thomMap` for the product of the cohomology ring: the Euler class map takes
+the image of `a ∈ Hᵖ(B; K)` under the Thom map of `u` to `a ⌣ e(u)`. -/
+private theorem eulerClass_thomMap_eq_singularCup_leftUnitor {p m : ℕ} (h : p + finrank ℝ F = m)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F))
+    (a : (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) p) :
+    eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E m
+        (thomMap F E (ModuleCat.of K K) (finrank ℝ F) p m h u a) =
+      (TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (λ_ (𝟙_ (ModuleCat.{w} K))).hom
+        p (finrank ℝ F) m h a
+        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (finrank ℝ F) u) := by
+  rw [unitors_equal]
+  -- `eulerClass_thomMap` writes the coefficients as `ModuleCat.of K K`, the cohomology ring as
+  -- `𝟙_ (ModuleCat K)`; they agree by the definition of the monoidal structure of `ModuleCat`.
+  -- `rw` does not see through this, as it compares terms only up to reducible unfolding.
+  exact eulerClass_thomMap F E h u a
+
 /-- **Regularity of the Euler class, tested on a class vanishing off the zero section.** Let `u` be
 a Thom class of a bundle `E` of rank `r` and let `c ∈ Hᵐ(B; K)`, `m = p + r`, pull back to zero on
 the complement `E₀` of the zero section. If `c` is a regular element of `H*(B; K)`, then so is the
@@ -86,13 +102,11 @@ theorem IsThomClass.isRegular_eulerClass_of_isRegular (hu : IsThomClass F E u) {
     IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
       (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) n : Type w)) (finrank ℝ F)
         (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (finrank ℝ F) u)) := by
-  obtain ⟨a, ha⟩ := (exact_singularCup_eulerClass_singularCohomologyMap F E (ModuleCat.of K K) h u
-    (bijective_thomMap_of_field _ p m h hu).2 c).1 hc
-  have hρ : (ρ_ (𝟙_ (ModuleCat.{w} K))).hom = (λ_ (𝟙_ (ModuleCat.{w} K))).hom := unitors_equal.symm
-  refine TopCat.isRegular_right_of_isRegular_singularCup h (b := a) ?_
-  rw [← hρ]
-  exact (congrArg (fun c ↦ IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) n : Type w)) m c)) ha).mpr hreg
+  obtain ⟨x, rfl⟩ := (exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom
+    (ModuleCat.of K K) K (ModuleCat.of K K) F E m c).1 hc
+  obtain ⟨a, rfl⟩ := (bijective_thomMap_of_field (ModuleCat.of K K) p m h hu).2 x
+  rw [eulerClass_thomMap_eq_singularCup_leftUnitor] at hreg
+  exact TopCat.isRegular_right_of_isRegular_singularCup h hreg
 
 /-- **A regular Euler class makes the Euler class map injective**: if the Euler class of a Thom
 class is a regular element of `H*(B; K)`, then `Hᵐ(E, E₀; K) → Hᵐ(B; K)` is injective for
@@ -111,10 +125,8 @@ theorem IsThomClass.injective_eulerClass_of_isRegular (hu : IsThomClass F E u)
   · obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' hm
     refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     obtain ⟨a, rfl⟩ := (bijective_thomMap_of_field (ModuleCat.of K K) p _ rfl hu).2 x
-    have ha := (eulerClass_thomMap F E rfl u a).symm.trans hx
-    have hρ : (ρ_ (𝟙_ (ModuleCat.{w} K))).hom = (λ_ (𝟙_ (ModuleCat.{w} K))).hom :=
-      unitors_equal.symm
-    rw [TopCat.isRegular_of_singularCohomology_iff.1 hreg p _ rfl a (by rw [← hρ]; exact ha)]
+    rw [eulerClass_thomMap_eq_singularCup_leftUnitor] at hx
+    rw [TopCat.isRegular_of_singularCohomology_iff.1 hreg p _ rfl a hx]
     exact map_zero _
 
 /-- **The self-completing principle**, in one degree. Let `u` be a Thom class of `E` whose Euler
