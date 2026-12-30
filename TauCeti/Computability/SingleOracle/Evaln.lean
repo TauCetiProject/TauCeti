@@ -47,6 +47,8 @@ the program relative to every oracle extending those answers.
   supplied from `m` onwards.
 * `TauCeti.Oracle.Single.Code.evaln_eq_some_of_eqOn`: the **use principle**, a run succeeds with
   the same output and use against answers agreeing below its use.
+* `TauCeti.Oracle.Single.Code.evaln_eq_of_eqOn`: two answer tables agreeing below the fuel produce
+  the same bounded run, including failure.
 * `TauCeti.Oracle.Single.Code.evaln_sound`: the output of a successful run is a value of the
   program relative to every oracle whose values include the answers below the use.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln`: when the answers are exactly the values
@@ -484,6 +486,14 @@ theorem evaln_eq_some_of_eqOn {τ : ℕ → Option ℕ} : ∀ {k c n d}, evaln �
       · exact evaln_succ_rfind'_eq_some.2 ⟨hn, dx,
           hf _ _ hdx (hστ.mono (Set.Iio_subset_Iio (le_max_left _ _))), Or.inr ⟨hx0, d',
             evaln_eq_some_of_eqOn hd' (hστ.mono (Set.Iio_subset_Iio (le_max_right _ _))), rfl⟩⟩
+
+/-- Two answer tables agreeing below the fuel `k` produce the same bounded run, including
+failure. -/
+theorem evaln_eq_of_eqOn {τ : ℕ → Option ℕ} {c : Code} (h : Set.EqOn σ τ (Set.Iio k)) :
+    evaln σ k c n = evaln τ k c n := by
+  refine Option.ext fun d => ⟨fun hd => ?_, fun hd => ?_⟩
+  · exact evaln_eq_some_of_eqOn hd (h.mono (Set.Iio_subset_Iio (evaln_use_le hd)))
+  · exact evaln_eq_some_of_eqOn hd (h.symm.mono (Set.Iio_subset_Iio (evaln_use_le hd)))
 
 /-- A finite family of raw runs persists at the original or any larger fuels when the
 answers agree below the largest recorded use. -/
