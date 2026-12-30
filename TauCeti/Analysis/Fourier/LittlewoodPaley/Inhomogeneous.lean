@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Whitney
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Projection
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Lp
 import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.ZeroAtInfty
@@ -203,7 +204,7 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_cube_biUnion
     cases i using Fin.cases with
     | zero => simpa only [Q, Fin.cons_zero] using h₀
     | succ i => simpa only [Q, Fin.cons_succ] using hs i
-  have hu := eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound hd ha hs'
+  have hu := hd.eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound ha hs'
     (memLp_finsetSum' _ fun i _ ↦ hap i)
     (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_cube_biUnion_dyadicWhitney_le
       hB hp.le l k S hS hk hg hgp)
