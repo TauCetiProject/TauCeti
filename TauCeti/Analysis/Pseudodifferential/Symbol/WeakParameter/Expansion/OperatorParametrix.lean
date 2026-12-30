@@ -123,46 +123,10 @@ namespace WeakParameterSymbol
 
 variable {n : ℕ} {R : Opens ℂ} {d : ℝ}
 
-/-- The symbol `p + a₀ + ⋯ + a_{K-2} + e` of order `d`. -/
-private def expansionSum {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (p : Symbol n V V d) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (K : ℕ) {M : ℕ}
-    (e : Symbol n V V (d - (M : ℝ))) : Symbol n V V d :=
-  p + ∑ l ∈ range (K - 1), Symbol.inclusion (sub_le_self d (Nat.cast_nonneg _)) (a l) +
-    Symbol.inclusion (sub_le_self d (Nat.cast_nonneg _)) e
-
-private theorem coefficient_expansionSum {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (p : Symbol n V V d) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (K : ℕ) {M : ℕ}
-    (e : Symbol n V V (d - (M : ℝ))) (q : CoordinateSpace n × CoordinateSpace n) :
-    (expansionSum p a K e).coefficient q =
-      p.coefficient q + ∑ l ∈ range (K - 1), (a l).coefficient q + e.coefficient q := by
-  simp [expansionSum, Symbol.coefficient_sum]
-
-private theorem sub_le_sub_min {N K : ℕ} : d - (K : ℝ) ≤ d - ((min N K : ℕ) : ℝ) :=
-  sub_le_sub_left (by exact_mod_cast Nat.min_le_right N K) d
-
 section Parametrix
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   {p : Symbol n V V d}
-
-/-- The symbol identity of the truncated right parametrix of the expansion, for the symbols with
-coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` written through `expansionSum`. -/
-private theorem exists_sum_coefficient_sharpTerm_expansionSum_eq_add
-    (hp : p.IsParameterElliptic R) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)))
-    {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0) (e : Symbol n V V (d - ((min N K : ℕ) : ℝ))) :
-    ∃ σ : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)), σ.HasParameterDecay ∧
-      ∀ {μ : ℝ} {r : ℂ} (hr : r ∈ R) {c : Symbol n V V μ},
-        c.coefficient = (fun q ↦ 1 - r • (expansionSum p a K e).coefficient q) →
-        ∀ q : CoordinateSpace n × CoordinateSpace n,
-          ∑ k ∈ range K, (c.sharpTerm
-              ((expansionRightNormalizedResolventParametrix p hp a N).toSymbol hr)
-                k).coefficient q =
-            ContinuousLinearMap.id ℂ V + r • σ.coefficient q r := by
-  obtain ⟨σ, hσd, hσ⟩ :=
-    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
-      (hp := hp) (a := a) hN hK e
-  refine ⟨σ, hσd, fun hr _ hc ↦ hσ hr ?_⟩
-  simpa only [coefficient_expansionSum] using hc
 
 /-- **The right parametrix of an expansion as an operator identity.** Let `p` be
 parameter-elliptic on `R`, let `aₗ` be symbols of orders `d - (l + 1)`, `N, K ≥ 1`, and `e` a
@@ -200,8 +164,8 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParam
                 (τ r)).coefficient u x := by
   obtain ⟨σ, -, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hψ₁ _ hK
-    sub_le_sub_min σ hσ hψ hψ₁c hψψ₁
-  simp only [coefficient_expansionSum] at hid
+    (sub_le_sub_left (by simp) d) σ hσ hψ hψ₁c hψψ₁
+  simp only [Symbol.coefficient_expansionSum] at hid
   exact ⟨τ, hτ, hid⟩
 
 /-- **The right parametrix of an expansion as an operator identity, uniformly in the parameter.**
@@ -240,14 +204,15 @@ exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq
                 (τ r)).coefficient u x := by
   obtain ⟨σ, hσd, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq_unscaled hψ₁
-    _ (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK sub_le_sub_min σ hσd hσ
+    _ (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
+    (sub_le_sub_left (by simp) d) σ hσd hσ
     hψ hψ₁c hψψ₁
   -- `τ(r)` has order `d - min N K - d = -min N K`.
   have hord : d - ((min N K : ℕ) : ℝ) - d ≤ -((min N K : ℕ) : ℝ) := by linarith
   refine ⟨fun r ↦ Symbol.inclusion hord (τ r), fun L α β ↦ (hτ L α β).imp fun _ hC r ↦
     (Symbol.seminorm_inclusion_le _ L α β _).trans (hC r), fun r μ c hc u w hw x ↦ ?_⟩
   rw [Symbol.comp_inclusion, Symbol.coefficient_inclusion]
-  simp only [coefficient_expansionSum] at hid
+  simp only [Symbol.coefficient_expansionSum] at hid
   exact hid r hc u w hw x
 
 end Parametrix
@@ -291,8 +256,8 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventPara
                 (τ r)).coefficient u x := by
   obtain ⟨σ, -, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq _ hK
-    sub_le_sub_min σ hσ hψ hψc hψ₁ hψ₁c hψψ₁
-  simp only [coefficient_expansionSum] at hid
+    (sub_le_sub_left (by simp) d) σ hσ hψ hψc hψ₁ hψ₁c hψψ₁
+  simp only [Symbol.coefficient_expansionSum] at hid
   exact ⟨τ, hτ, hid⟩
 
 /-- **The localized right parametrix of an expansion with a remainder bounded uniformly in the

@@ -75,21 +75,6 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {U V W : Type*} [NormedAddCo
   [NormedSpace ℂ U] [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] {d m m' δ δ' μ μ' : ℝ}
 
-/-- An element of `S^{m, δ}` which vanishes at the positions outside a compact set is `(-r) ^ (-δ)`
-times a weakly parameter-dependent symbol with compact spatial support. -/
-theorem exists_hasCompactSpatialSupport_of_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
-    {a : CoordinateSpace n × CoordinateSpace n → ℂ → V →L[ℂ] W}
-    (ha : a ∈ weakParameterSymbols n R V W d m δ) {K : Set (CoordinateSpace n)} (hK : IsCompact K)
-    (haK : ∀ x ∉ K, ∀ ξ r, a (x, ξ) r = 0) :
-    ∃ c : WeakParameterSymbol n R V W d m, c.HasCompactSpatialSupport ∧
-      ∀ p r, a p r = (-r) ^ ((-δ : ℝ) : ℂ) • c.coefficient p r := by
-  obtain ⟨c, hc⟩ := mem_weakParameterSymbols_iff.1 ha
-  refine ⟨c, WeakParameterSymbol.hasCompactSpatialSupport_iff_forall_mem.2
-    ⟨K, hK, fun x hx ξ r hr ↦ ?_⟩, hc⟩
-  have hr0 : (-r) ^ ((-δ : ℝ) : ℂ) ≠ 0 :=
-    Complex.cpow_ne_zero_iff.2 (.inl (neg_ne_zero.2 (ne_of_mem_of_not_mem hr h0)))
-  exact (smul_eq_zero_iff_right hr0).1 ((hc _ r).symm.trans (haK x hx ξ r))
-
 /-- A weakly parameter-dependent symbol of order `m` multiplied by `(-r) ^ (-δ')` and by
 `(-r) ^ (-δ)` lies in `S^{m, δ' + δ}`. -/
 private theorem mem_weakParameterSymbols_of_eq_smul_smul (h0 : (0 : ℂ) ∉ R)
@@ -97,12 +82,12 @@ private theorem mem_weakParameterSymbols_of_eq_smul_smul (h0 : (0 : ℂ) ∉ R)
     (c : WeakParameterSymbol n R V W d m)
     (h : ∀ p r, a p r = (-r) ^ ((-δ' : ℝ) : ℂ) • (-r) ^ ((-δ : ℝ) : ℂ) • c.coefficient p r) :
     a ∈ weakParameterSymbols n R V W d m (δ' + δ) := by
-  refine mem_weakParameterSymbols_iff_forall_mem.2 ⟨fun p r hr ↦ ?_, c, fun p r hr ↦ ?_⟩
-  · rw [h, c.coefficient_of_notMem p r hr, smul_zero, smul_zero]
-  · rw [h, smul_smul, ← Complex.cpow_add _ _ (neg_ne_zero.2 (ne_of_mem_of_not_mem hr h0))]
-    congr 2
-    push_cast
-    ring
+  have h' := neg_cpow_smul_mem_weakParameterSymbols h0
+    (mem_weakParameterSymbols_iff.2 ⟨c, fun _ _ ↦ rfl⟩ :
+      (fun p r ↦ (-r) ^ ((-δ : ℝ) : ℂ) • c.coefficient p r) ∈ weakParameterSymbols n R V W d m δ)
+    (-δ')
+  rw [sub_neg_eq_add, add_comm δ] at h'
+  rwa [funext₂ h]
 
 /-! ### The orders of a composition -/
 
@@ -145,19 +130,12 @@ theorem sharpTerm_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
   obtain ⟨b', hb'⟩ := mem_weakParameterSymbols_iff.1 hb
   obtain ⟨a', ha'⟩ := mem_weakParameterSymbols_iff.1 ha
   refine mem_weakParameterSymbols_of_eq_smul_smul h0 (b'.sharpTerm a' k) fun p r ↦ ?_
-  have hterm : (b'.sharpTerm a' k).coefficient p r =
-      ((b'.eval r).sharpTerm (a'.eval r) k).coefficient p := by
-    by_cases hr : r ∈ R
-    · simp only [WeakParameterSymbol.eval_eq_toSymbol _ hr,
-        ← WeakParameterSymbol.toSymbol_sharpTerm, WeakParameterSymbol.coefficient_toSymbol]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr, b'.eval_of_notMem hr]
-      simpa using (congrFun (Symbol.coefficient_smul_sharpTerm 0 (0 : Symbol n W U m')
-        (a'.eval r) k) p).symm
   trans (((-r) ^ ((-δ' : ℝ) : ℂ) • b'.eval r).sharpTerm
     ((-r) ^ ((-δ : ℝ) : ℂ) • a'.eval r) k).coefficient p
   · exact congrFun (Symbol.coefficient_sharpTerm_congr (funext fun q ↦ by simp [hb'])
       (funext fun q ↦ by simp [ha']) k) p
-  · rw [Symbol.coefficient_smul_sharpTerm, Symbol.coefficient_sharpTerm_smul, hterm]
+  · rw [Symbol.coefficient_smul_sharpTerm, Symbol.coefficient_sharpTerm_smul,
+      ← WeakParameterSymbol.coefficient_eval, WeakParameterSymbol.eval_sharpTerm]
     simp only [Pi.smul_apply]
 
 /-- **The orders of the remainders of the composition expansion.** For `b ∈ S^{m', δ'}` and
@@ -174,20 +152,12 @@ theorem sharpRemainder_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
   obtain ⟨b', hb'⟩ := mem_weakParameterSymbols_iff.1 hb
   obtain ⟨a', ha'c, ha'⟩ := exists_hasCompactSpatialSupport_of_mem_weakParameterSymbols h0 ha hK haK
   refine mem_weakParameterSymbols_of_eq_smul_smul h0 (b'.sharpRemainder a' ha'c N) fun p r ↦ ?_
-  have hrem : (b'.sharpRemainder a' ha'c N).coefficient p r =
-      ((b'.eval r).sharpRemainder (a'.eval r) (ha'c.eval r) N).coefficient p := by
-    by_cases hr : r ∈ R
-    · rw [← WeakParameterSymbol.coefficient_toSymbol _ hr,
-        WeakParameterSymbol.toSymbol_sharpRemainder]
-      simp only [WeakParameterSymbol.eval_eq_toSymbol _ hr]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr, b'.eval_of_notMem hr]
-      simpa using (congrArg (fun s ↦ s.coefficient p) (Symbol.smul_sharpRemainder 0
-        (0 : Symbol n W U m') (ha'c.eval r) N)).symm
   trans (((-r) ^ ((-δ' : ℝ) : ℂ) • b'.eval r).sharpRemainder
     ((-r) ^ ((-δ : ℝ) : ℂ) • a'.eval r) ((ha'c.eval r).smul _) N).coefficient p
   · exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _ (funext fun q ↦ by simp [hb'])
       (funext fun q ↦ by simp [ha']) N) p
-  · rw [Symbol.smul_sharpRemainder, Symbol.sharpRemainder_smul _ (ha'c.eval r), hrem]
+  · rw [Symbol.smul_sharpRemainder, Symbol.sharpRemainder_smul _ (ha'c.eval r),
+      ← WeakParameterSymbol.coefficient_eval, WeakParameterSymbol.eval_sharpRemainder]
     simp only [Symbol.coefficient_smul, Pi.smul_apply]
 
 omit [CompleteSpace W] [CompleteSpace U] in
@@ -276,16 +246,11 @@ theorem exists_forall_norm_quantizeSobolev_sharpRemainder_le (h0 : (0 : ℂ) ∉
     (hK : IsCompact K) (haK : ∀ x ∉ K, ∀ ξ r, (a r).coefficient (x, ξ) = 0)
     (hc : ∀ r, (a r).HasCompactSpatialSupport) (N : ℕ) (s : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ r, ∀ hr : ((b r).sharpRemainder (a r) (hc r) N).HasCompactSpatialSupport,
-      ‖((b r).sharpRemainder (a r) (hc r) N).quantizeSobolev hr s‖ ≤ C * ‖r‖ ^ (-(δ' + δ)) := by
-  refine exists_forall_norm_quantizeSobolev_le_of_mem_weakParameterSymbols
+      ‖((b r).sharpRemainder (a r) (hc r) N).quantizeSobolev hr s‖ ≤ C * ‖r‖ ^ (-(δ' + δ)) :=
+  exists_forall_norm_quantizeSobolev_le_of_mem_weakParameterSymbols
     (sharpRemainder_mem_weakParameterSymbols h0 hb ha hK haK hc N) (fun _ _ ↦ rfl) hL
-    (fun x hx ξ r ↦ ?_) s
-  have hterm (k : ℕ) : ((b r).sharpTerm (a r) k).coefficient (x, ξ) = 0 := by
-    rw [Symbol.coefficient_sharpTerm_congr_left (a := (0 : Symbol n W U m'))
-      (fun η ↦ by simp [hbL x hx])]
-    simpa using congrFun (Symbol.coefficient_smul_sharpTerm 0 (0 : Symbol n W U m') (a r) k) (x, ξ)
-  rw [Symbol.coefficient_sharpRemainder]
-  simp [Symbol.coefficient_sharp, hbL x hx, hterm]
+    (fun x hx ξ r ↦ Symbol.coefficient_sharpRemainder_eq_zero_of_forall_eq_zero_left
+      (fun η ↦ hbL x hx η r) (hc r) N ξ) s
 
 end Sobolev
 

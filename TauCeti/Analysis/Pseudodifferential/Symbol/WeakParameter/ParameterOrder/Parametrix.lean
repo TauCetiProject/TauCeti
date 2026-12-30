@@ -12,30 +12,34 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parameter
 /-!
 # The orders of the error of a parameter-elliptic parametrix
 
-Let `p` be a symbol of order `d` which is parameter-elliptic on an open set `R` of reciprocal
-spectral parameters `r = 1 / λ`, and let `B` be a right parametrix of `1 - r p` in the weakly
-parametric calculus which decays in the parameter, such as the truncated parametrix
-`Bₙ = ∑_{j < N} qⱼ` of an expansion `p + a₀ + a₁ + ⋯` with principal part `p`. Let `ψ`, `ψ₁` be
-smooth cutoffs in the position, `ψ₁` compactly supported and equal to `1` near the support of `ψ`.
-This file determines both orders of the error `E` in the symbol identity
+Let `X` be a symbol of order `d`, let `R` be an open set of reciprocal spectral parameters
+`r = 1 / λ`, and let `B` be a right parametrix of `1 - r X` in the weakly parametric calculus which
+decays in the parameter. Let `ψ`, `ψ₁` be smooth cutoffs in the position, `ψ₁` compactly supported
+and equal to `1` near the support of `ψ`. This file determines both orders of the error `E` in the
+symbol identity
 
-`ψ ((1 - r p) # (ψ₁ B(r))) = ψ + E(r)`.
+`ψ ((1 - r X) # (ψ₁ B(r))) = ψ + E(r)`.
 
 It is a weakly parameter-dependent symbol which vanishes at the positions outside the support of
 `ψ`, and it lies in two of the classes `S^{m, δ}` of frequency order `m` and parameter order `δ`
-(`TauCeti.weakParameterSymbols`): if the composition terms of `1 - r p` with `B` leave a remainder
+(`TauCeti.weakParameterSymbols`): if the composition terms of `1 - r X` with `B` leave a remainder
 `r σ(r)` with `σ` of frequency order `M`, then
 
 `E ∈ S^{M, -1} ∩ S^{M - d, 0}`.
 
 So `E` is `O(|λ| ^ (-1))` as a symbol of order `M`, and `O(1)`, uniformly in all of `R`, as a symbol
-of order `M - d`: one parameter order is worth `d` frequency orders. For the truncated parametrix of
-an expansion, `M = d - min N K` is as negative as desired.
+of order `M - d`: one parameter order is worth `d` frequency orders.
 
-If `ψ` has compact support, then the powers `Op(E(r)) ^ j` are quantizations of symbols in
-`S^{j M, -j} ∩ S^{j (M - d), 0}` by `TauCeti.exists_quantizeUniformCLM_eq_pow`. These are the errors
-of arbitrary polynomial decay in the spectral parameter which the partial sums of the Neumann series
-of `1 + Op(E(r))` leave over.
+The main example is an expansion `p + a₀ + a₁ + ⋯` whose principal part `p` is parameter-elliptic on
+`R`. Its truncated right parametrix `Bₙ = ∑_{j < N} qⱼ` is a right parametrix of `1 - r X` for the
+symbols `X = p + a₀ + ⋯ + a_{K-2} + e`, with `e` of order `d - min N K`, and the error in the
+identity for `1 - r X` has `M = d - min N K`, which is as negative as desired.
+
+If `ψ` has compact support and `0 ∉ R`, then the powers `Op(E(r)) ^ j`, `j ≥ 1`, are quantizations
+of symbols in `S^{j M, -j} ∩ S^{j (M - d), 0}` by `TauCeti.exists_quantizeUniformCLM_eq_pow`; the
+results of this file do not need the assumption `0 ∉ R`. These powers are the errors of arbitrary
+polynomial decay in the spectral parameter which the partial sums of the Neumann series of
+`1 + Op(E(r))` leave over.
 
 ## Main results
 
@@ -101,7 +105,7 @@ theorem exists_smul_coefficient_sharp_eq_smul_add_of_sum_sharpTerm_eq
           (ψ x : ℂ) • (a.sharp _ hc).coefficient (x, ξ) =
             (ψ x : ℂ) • ContinuousLinearMap.id ℂ V + E.coefficient (x, ξ) r := by
   obtain ⟨τ, hτd, hτ⟩ :=
-    exists_smul_coefficient_sharp_eq_of_sum_sharpTerm_eq hψ₁ B hK hM σ hσ hψ hψ₁c hψψ₁
+    exists_coefficient_sharp_eq_of_sum_sharpTerm_eq hψ₁ B hK hM σ hσ hψ₁c
   -- The decay witness `E = r ψ τ` of `ψ τ`.
   obtain ⟨E, hE⟩ := hasParameterDecay_iff.1 ((hτd hB hσd).comp_right (ofSymbol (Symbol.ofSpatial
     (n := n) (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const))))
@@ -111,9 +115,11 @@ theorem exists_smul_coefficient_sharp_eq_smul_add_of_sum_sharpTerm_eq
     simpa using h
   · rw [coefficient_inclusion, hE,
       coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ τ hx ξ r, smul_zero]
-  · rw [hτ hr ha hc, smul_add, coefficient_inclusion, hE, ← coefficient_toSymbol _ hr,
-      ← coefficient_toSymbol _ hr]
-    simp [smul_comm r]
+  · rw [coefficient_inclusion, hE, ← coefficient_toSymbol _ hr]
+    by_cases hx : x ∈ tsupport ψ
+    · rw [hτ hr ha hc x (nhds_le_nhdsSet hx hψψ₁)]
+      simp [smul_comm r]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- **The orders of the error of the truncated right parametrix of an expansion.** Let `p` be
 parameter-elliptic on `R`, let `aₗ` be symbols of orders `d - (l + 1)`, `N, K ≥ 1`, and `e` a symbol
@@ -142,20 +148,11 @@ theorem exists_smul_coefficient_sharp_expansionRightNormalizedResolventParametri
               N)).toSymbol hr).HasCompactSpatialSupport) (x ξ : CoordinateSpace n),
           (ψ x : ℂ) • (c.sharp _ hc).coefficient (x, ξ) =
             (ψ x : ℂ) • ContinuousLinearMap.id ℂ V + E.coefficient (x, ξ) r := by
-  -- The symbol `X = p + a₀ + ⋯ + a_{K-2} + e` of order `d`.
-  set X : Symbol n V V d :=
-    p + ∑ l ∈ range (K - 1), Symbol.inclusion (sub_le_self d (Nat.cast_nonneg _)) (a l) +
-      Symbol.inclusion (sub_le_self d (Nat.cast_nonneg _)) e
-  have hX (q : CoordinateSpace n × CoordinateSpace n) : X.coefficient q =
-      p.coefficient q + ∑ l ∈ range (K - 1), (a l).coefficient q + e.coefficient q := by
-    simp [X, Symbol.coefficient_sum]
-  obtain ⟨σ, hσd, hσ⟩ :=
-    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
-      (hp := hp) (a := a) hN hK e
-  simp_rw [← hX] at hσ ⊢
+  obtain ⟨σ, hσd, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
   obtain ⟨E, hE, hE0, h⟩ := exists_smul_coefficient_sharp_eq_smul_add_of_sum_sharpTerm_eq
     (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
-    (sub_le_sub_left (by exact_mod_cast Nat.min_le_right N K) d) hσd hσ hψ hψ₁ hψ₁c hψψ₁
+    (sub_le_sub_left (by simp) d) hσd hσ hψ hψ₁ hψ₁c hψψ₁
+  simp only [Symbol.coefficient_expansionSum] at h
   exact ⟨inclusion (by simp) le_rfl E, by simpa using hE, by simpa using hE0,
     fun hr _ _ hc hcs x ξ ↦ by rw [h hr hc hcs, coefficient_inclusion]⟩
 

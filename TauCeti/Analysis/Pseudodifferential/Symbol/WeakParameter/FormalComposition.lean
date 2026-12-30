@@ -31,6 +31,7 @@ normalized resolvent `(1 - r p)⁻¹` (`TauCeti.WeakParameterSymbol.normalizedRe
   (`TauCeti.WeakParameterSymbol.coefficient_sharpTerm`).
 * `TauCeti.WeakParameterSymbol.toSymbol_sharpTerm`: at a parameter `r ∈ R` it is the term
   `TauCeti.Symbol.sharpTerm` of the composition expansion of the values `b(r)` and `a(r)`.
+  `TauCeti.WeakParameterSymbol.eval_sharpTerm` is the same at an arbitrary `r`.
 * `TauCeti.WeakParameterSymbol.iteratedDerivSymbol_sharpTerm`: **Leibniz's rule.** Its `j`-th
   parameter derivative is the sum of the terms `(j choose i) sharpTerm (∂_r^i b) (∂_r^(j - i) a) k`
   of the composition expansions of the parameter derivatives, each of order
@@ -134,6 +135,15 @@ theorem toSymbol_sharpTerm (b : WeakParameterSymbol n R W U d m')
           (Symbol.spatialDeriv j (a.toSymbol hr)) k).coefficient p := by
       rw [← coefficient_toSymbol _ hr, ih, toSymbol_frequencyDeriv, toSymbol_spatialDeriv]
     simp [sharpTerm_succ, Symbol.coefficient_sharpTerm_succ, h]
+
+/-- The value of a composition term at an arbitrary parameter is the term of the composition
+expansion of the values. -/
+@[simp]
+theorem eval_sharpTerm (b : WeakParameterSymbol n R W U d m') (a : WeakParameterSymbol n R V W d m)
+    (k : ℕ) (r : ℂ) : (b.sharpTerm a k).eval r = (b.eval r).sharpTerm (a.eval r) k := by
+  by_cases hr : r ∈ R
+  · simp only [eval_eq_toSymbol _ hr, toSymbol_sharpTerm]
+  · simp only [eval_of_notMem _ hr, Symbol.zero_sharpTerm]
 
 /-- At a parameter `r ∈ R`, the composition terms of a parameter-independent symbol `b` with a
 weakly parameter-dependent symbol `a` are those of `b` with the value `a(r)`. -/

@@ -44,7 +44,9 @@ an asymptotic expansion within the calculus.
   composition `Op(b(r)) ∘ Op(a(r))` on Schwartz functions.
 * `TauCeti.WeakParameterSymbol.sharp_assoc`: composition is associative.
 * `TauCeti.WeakParameterSymbol.sharpRemainder`: the remainder of the expansion after `N` terms, of
-  frequency order `m' + m - N`.
+  frequency order `m' + m - N`. Its value at a parameter is the remainder of the composition of the
+  values (`TauCeti.WeakParameterSymbol.eval_sharpRemainder`,
+  `TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`).
 * `TauCeti.WeakParameterSymbol.isAsymptoticSum_sharp`: `b # a ∼ ∑ₖ sharpTerm b a k` in the weakly
   parametric calculus.
 * `TauCeti.WeakParameterSymbol.HasParameterDecay.sharp_left`,
@@ -554,16 +556,24 @@ theorem coefficient_sharpRemainder (b : WeakParameterSymbol n R W U d m')
       (b.sharp a ha).coefficient - ∑ k ∈ Finset.range N, (b.sharpTerm a k).coefficient := by
   simp [sharpRemainder, sharpSubSum]
 
+/-- The value of the remainder at an arbitrary parameter is the remainder of the composition of the
+values. -/
+@[simp]
+theorem eval_sharpRemainder (b : WeakParameterSymbol n R W U d m')
+    (ha : a.HasCompactSpatialSupport) (N : ℕ) (r : ℂ) :
+    (b.sharpRemainder a ha N).eval r = (b.eval r).sharpRemainder (a.eval r) (ha.eval r) N := by
+  refine Symbol.ext (funext fun p ↦ ?_)
+  rw [coefficient_eval, coefficient_sharpRemainder, Symbol.coefficient_sharpRemainder,
+    ← eval_sharp b ha]
+  simp only [Pi.sub_apply, Finset.sum_apply, ← eval_sharpTerm, coefficient_eval]
+
 /-- The value of the remainder at a parameter is the remainder of the composition of the values. -/
 @[simp]
 theorem toSymbol_sharpRemainder (b : WeakParameterSymbol n R W U d m')
     (ha : a.HasCompactSpatialSupport) (N : ℕ) {r : ℂ} (hr : r ∈ R) :
     (b.sharpRemainder a ha N).toSymbol hr =
       (b.toSymbol hr).sharpRemainder (a.toSymbol hr) (ha.toSymbol hr) N := by
-  refine Symbol.ext (funext fun p ↦ ?_)
-  rw [coefficient_toSymbol, coefficient_sharpRemainder, Symbol.coefficient_sharpRemainder,
-    ← toSymbol_sharp b ha hr]
-  simp only [Pi.sub_apply, Finset.sum_apply, ← toSymbol_sharpTerm, coefficient_toSymbol]
+  simp only [← eval_eq_toSymbol, eval_sharpRemainder]
 
 /-- The remainder of the composition expansion of `b # a` decays in the parameter if the left factor
 `b` does. -/
@@ -573,13 +583,10 @@ theorem HasParameterDecay.sharpRemainder_left (hb : b.HasParameterDecay)
   refine hasParameterDecay_iff.2
     ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl (c.sharpRemainder a ha N),
       fun p r ↦ ?_⟩
-  by_cases hr : r ∈ R
-  · rw [coefficient_inclusion, ← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr,
-      toSymbol_sharpRemainder, toSymbol_sharpRemainder, ← Pi.smul_apply, ← Symbol.coefficient_smul,
-      ← Symbol.smul_sharpRemainder]
-    exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _
-      (funext fun q ↦ by simp [hc]) rfl N) p
-  · simp only [coefficient_of_notMem _ _ _ hr, smul_zero]
+  rw [coefficient_inclusion, ← coefficient_eval, ← coefficient_eval, eval_sharpRemainder,
+    eval_sharpRemainder, ← Pi.smul_apply, ← Symbol.coefficient_smul, ← Symbol.smul_sharpRemainder]
+  exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _
+    (funext fun q ↦ by simp [hc]) rfl N) p
 
 /-- The remainder of the composition expansion of `b # a` decays in the parameter if the right
 factor `a` does. -/
@@ -593,13 +600,10 @@ theorem HasParameterDecay.sharpRemainder_right (b : WeakParameterSymbol n R W U 
   refine hasParameterDecay_iff.2
     ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl (b.sharpRemainder c hcK N),
       fun p r ↦ ?_⟩
-  by_cases hr : r ∈ R
-  · rw [coefficient_inclusion, ← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr,
-      toSymbol_sharpRemainder, toSymbol_sharpRemainder, ← Pi.smul_apply, ← Symbol.coefficient_smul,
-      ← Symbol.sharpRemainder_smul]
-    exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _ rfl
-      (funext fun q ↦ by simp [hc]) N) p
-  · simp only [coefficient_of_notMem _ _ _ hr, smul_zero]
+  rw [coefficient_inclusion, ← coefficient_eval, ← coefficient_eval, eval_sharpRemainder,
+    eval_sharpRemainder, ← Pi.smul_apply, ← Symbol.coefficient_smul, ← Symbol.sharpRemainder_smul]
+  exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _ rfl
+    (funext fun q ↦ by simp [hc]) N) p
 
 /-- **Leibniz's rule for the parameter derivatives of the remainder.** The `j`-th parameter
 derivative of the remainder is the sum of `(j choose i)` times the remainders of the compositions

@@ -254,6 +254,13 @@ theorem coefficient_sharpTerm_smul (c : ℂ) (a : Symbol n W U m') (b : Symbol n
     (a.sharpTerm (c • b) k).coefficient = c • (a.sharpTerm b k).coefficient := by
   simpa using coefficient_sharpTerm_eq_sum_right {()} (fun _ ↦ c) (fun _ ↦ b) (by simp) a k
 
+/-- The formal terms vanish if the first symbol is zero. -/
+@[simp]
+theorem zero_sharpTerm (b : Symbol n V W m) (k : ℕ) :
+    (0 : Symbol n W U m').sharpTerm b k = 0 := by
+  ext1
+  simpa using coefficient_smul_sharpTerm 0 (0 : Symbol n W U m') b k
+
 /-- The formal terms are additive in the first symbol, for symbols of
 possibly different orders: if `a₀ = a₁ + a₂` coefficientwise, then
 `sharpTerm a₀ b k = sharpTerm a₁ b k + sharpTerm a₂ b k` coefficientwise. -/

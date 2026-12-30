@@ -37,6 +37,9 @@ they are parametrices of the symbol `1 - r (p + a₀ + a₁ + ⋯)`.
   most `d - min N K`. In the right parametrix these symbols are composition terms of the
   expansion with the decaying `qⱼ`, so `σ` decays in the parameter: `r σ(r)` is a weakly
   parameter-dependent symbol of frequency order `-min N K`, bounded for large `r` too.
+  `exists_sum_coefficient_sharpTerm_expansionSum_eq_add` is the same identity for the right
+  parametrix, stated through the symbol `p + a₀ + ⋯ + a_{K-2} + e`
+  (`TauCeti.Symbol.expansionSum`).
 * **The full parametrices.** An asymptotic sum `b ∼ ∑ⱼ qⱼ` satisfies
   `∑_{k < K} sharpTerm c b(r) k = 1 + ρ(r) + r σ(r)` with `ρ` of frequency order `-K` and `σ` of
   frequency order `d - K`; this is
@@ -64,6 +67,23 @@ noncomputable section
 open Finset
 
 namespace TauCeti
+
+/-- The symbol `p + a₀ + ⋯ + a_{K-2} + e` of order `d`: the principal part, the first `K - 1`
+lower-order terms and the remainder of an expansion `p + a₀ + a₁ + ⋯`. -/
+def Symbol.expansionSum {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {d : ℝ}
+    (p : Symbol n V V d) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (K : ℕ) {M : ℕ}
+    (e : Symbol n V V (d - (M : ℝ))) : Symbol n V V d :=
+  p + ∑ l ∈ range (K - 1), Symbol.inclusion (sub_le_self d (Nat.cast_nonneg _)) (a l) +
+    Symbol.inclusion (sub_le_self d (Nat.cast_nonneg _)) e
+
+@[simp]
+theorem Symbol.coefficient_expansionSum {n : ℕ} {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {d : ℝ} (p : Symbol n V V d)
+    (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (K : ℕ) {M : ℕ}
+    (e : Symbol n V V (d - (M : ℝ))) (q : CoordinateSpace n × CoordinateSpace n) :
+    (p.expansionSum a K e).coefficient q =
+      p.coefficient q + ∑ l ∈ range (K - 1), (a l).coefficient q + e.coefficient q := by
+  simp [expansionSum, Symbol.coefficient_sum]
 
 namespace WeakParameterSymbol
 
@@ -411,6 +431,25 @@ theorem exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParame
   rw [hrest]
   simp only [coefficient_sub, Pi.sub_apply, smul_sub, smul_neg]
   abel
+
+/-- The symbol identity of the truncated right parametrix of the expansion, for the symbols with
+coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` written through `TauCeti.Symbol.expansionSum`. -/
+theorem exists_sum_coefficient_sharpTerm_expansionSum_eq_add
+    (hp : p.IsParameterElliptic R) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)))
+    {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0) (e : Symbol n V V (d - ((min N K : ℕ) : ℝ))) :
+    ∃ σ : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)), σ.HasParameterDecay ∧
+      ∀ {μ : ℝ} {r : ℂ} (hr : r ∈ R) {c : Symbol n V V μ},
+        c.coefficient = (fun q ↦ 1 - r • (p.expansionSum a K e).coefficient q) →
+        ∀ q : CoordinateSpace n × CoordinateSpace n,
+          ∑ k ∈ range K, (c.sharpTerm
+              ((expansionRightNormalizedResolventParametrix p hp a N).toSymbol hr)
+                k).coefficient q =
+            ContinuousLinearMap.id ℂ V + r • σ.coefficient q r := by
+  obtain ⟨σ, hσd, hσ⟩ :=
+    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
+      (hp := hp) (a := a) hN hK e
+  refine ⟨σ, hσd, fun hr _ hc ↦ hσ hr ?_⟩
+  simpa only [Symbol.coefficient_expansionSum] using hc
 
 /-- **A right parametrix of an expansion in the weakly parametric calculus.** Let `p` be
 parameter-elliptic on `R`, let `aₗ` be symbols of orders `d - (l + 1)`, and let `b` be an
