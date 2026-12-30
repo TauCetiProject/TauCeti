@@ -39,7 +39,9 @@ semidirect product `G(A) ⋊ Θ`.
 ## Main declarations
 
 * `TauCeti.exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints`: points of the
-  nilpotent cone have locally nilpotent left-invariant vector fields.
+  nilpotent cone have locally nilpotent left-invariant vector fields. The version for points with
+  values in the base field is
+  `TauCeti.exists_iterate_leftInvariantDerivation_tangentScalarExtensionEquiv_eq_zero`.
 * `TauCeti.nilpotentConeExp`: the exponential on the nilpotent cone.
 * `TauCeti.nilpotentConeExp_add_smul`: the additive law on a line of the cone.
 * `TauCeti.exists_polynomial_nilpotentConeExp_smul_apply_eq_eval`: the coordinates of `exp (a z)`
@@ -217,6 +219,24 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoint
   simp only [map_sum, map_smul, leftInvariantDerivation_pow_one_tmul_basis,
     tangentActionMatrix_pow_card_eq_zero b hz, Matrix.zero_apply, zero_smul, Finset.sum_const_zero,
     smul_zero]
+
+/-- Points of the nilpotent cone with values in the base field have locally nilpotent left-invariant
+vector fields on the group itself. This is
+`TauCeti.exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints` for `A = k`,
+without the extension of scalars. -/
+theorem exists_iterate_leftInvariantDerivation_tangentScalarExtensionEquiv_eq_zero
+    {z : k ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H k) (x : H) :
+    ∃ n, (Bialgebra.leftInvariantDerivation
+      (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := k) z))^[n] x = 0 := by
+  obtain ⟨n, hn⟩ :=
+    exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints hz (1 ⊗ₜ x)
+  refine ⟨n, (TensorProduct.lid k H).symm.injective ?_⟩
+  rw [map_zero, ← hn]
+  refine Function.Semiconj.iterate_right (fun y ↦ ?_) n x
+  have h := Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue (S := k)
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := k) z)
+  rw [Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply] at h
+  simp [h]
 
 section Exponential
 
