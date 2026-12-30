@@ -87,15 +87,11 @@ theorem relBrInfl_cohomologyClass_factorSet_weilQuotientExtension_eq_finrank_nsm
   -- `N_{M/L}` is the product over the kernel of `Gal(M/K) → Gal(L/K)`
   have hnorm (x : Mˣ) : Units.map (algebraMap L M : L →* M) (Algebra.normUnits L x) =
       ∏ k : (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)).ker, (k : Gal(M/K)) • x := by
-    refine Units.ext ?_
-    rw [Units.coe_map, MonoidHom.coe_ofClass, Algebra.coe_normUnits, Units.coe_prod]
-    have h := MonoidHom.prod_fiber_apply_eq_algebraMap_norm
+    have h := MonoidHom.prod_fiber_smul_eq_unitsMap_smul_normUnits
       (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K))
-      (fun τ y ↦ AlgEquiv.restrictNormal_commutes τ L y) 1 (x : M)
-    rw [AlgEquiv.one_apply] at h
-    refine h.symm.trans <| (Finset.prod_subtype _ (fun τ ↦ ?_) _).trans <|
-      Fintype.prod_congr _ _ fun k ↦ (Units.coe_smul (k : Gal(M/K)) x).symm
-    simp [MonoidHom.mem_ker]
+      (fun g y ↦ AlgEquiv.restrictNormal_commutes g L y) 1 x
+    rw [one_smul] at h
+    exact h.symm.trans (Finset.prod_subtype _ (by simp [MonoidHom.mem_ker]) _)
   have hdeg : Module.finrank L M =
       Nat.card (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)).ker :=
     MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom _ (MulEquiv.refl _) (MonoidHom.id _)
