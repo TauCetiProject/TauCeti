@@ -253,4 +253,68 @@ theorem krullDim_le_one (m : ℕ) : Order.krullDim (vertices m) ≤ 1 := by
   · exact absurd (Subtype.ext h) hST.ne
   · exact (Subtype.ext h).ge
 
+/-- A nontrivial subset of a vertex lies on a prime chain, with the prime dividing the level
+and the starting order prime to it. -/
+theorem exists_primeChain_of_subset_vertex {S T : Finset ℕ} (hS : S.Nontrivial)
+    (hT : T ∈ vertices m) (h : S ⊆ T) :
+    ∃ p ∈ m.primeFactors, ∃ d ∈ m.divisors, ¬p ∣ d ∧ T = primeChain m d p := by
+  refine (mem_vertices.1 hT).resolve_left ?_
+  rintro ⟨d, -, rfl⟩
+  exact hS.not_subset_singleton h
+
+/-- Two vertices sharing at least two orders agree, even when the shared orders are
+not consecutive along either chain. -/
+theorem eq_of_nontrivial_subset {S T U : Finset ℕ} (hS : S.Nontrivial)
+    (hT : T ∈ vertices m) (hU : U ∈ vertices m) (ht : S ⊆ T) (hu : S ⊆ U) : T = U := by
+  obtain ⟨p, hp, d, hd, hpd, rfl⟩ := exists_primeChain_of_subset_vertex hS hT ht
+  obtain ⟨q, hq, e, he, hqe, rfl⟩ := exists_primeChain_of_subset_vertex hS hU hu
+  have hp' := Nat.prime_of_mem_primeFactors hp
+  have hq' := Nat.prime_of_mem_primeFactors hq
+  obtain ⟨x, hx, y, hy, hxy⟩ := hS
+  obtain ⟨i, -, rfl⟩ := mem_primeChain.1 (ht hx)
+  obtain ⟨j, -, rfl⟩ := mem_primeChain.1 (ht hy)
+  obtain ⟨k, -, hk⟩ := mem_primeChain.1 (hu hx)
+  obtain ⟨l, -, hl⟩ := mem_primeChain.1 (hu hy)
+  -- Only the exponent of the chain prime can vary between the two shared orders.
+  have hd0 := (Nat.pos_of_mem_divisors hd).ne'
+  have he0 := (Nat.pos_of_mem_divisors he).ne'
+  have hpq : q = p := by
+    by_contra hne
+    have hval : (d * p ^ i).factorization p = (d * p ^ j).factorization p := by
+      rw [← hk, ← hl]
+      simp [Nat.factorization_mul he0 (pow_ne_zero _ hq'.ne_zero), hq'.factorization_pow,
+        Finsupp.single_eq_of_ne' hne]
+    simp only [Nat.factorization_mul hd0 (pow_ne_zero _ hp'.ne_zero),
+      add_apply, Nat.factorization_pow_self hp', add_right_inj] at hval
+    exact hxy (by rw [hval])
+  subst q
+  have hed := congrArg (fun n ↦ ordCompl[p] n) hk
+  simp only [Nat.ordCompl_mul, Nat.ordCompl_self_pow hp', mul_one,
+    (Nat.ordCompl_eq_self_iff_zero_or_not_dvd d hp').2 (.inr hpd),
+    (Nat.ordCompl_eq_self_iff_zero_or_not_dvd e hp').2 (.inr hqe)] at hed
+  rw [hed]
+
+/-- A nonempty family of divisors lying in a single infinite prime chain is contained in a
+vertex. The chain may start at an order divisible by the prime. -/
+theorem exists_vertex_of_subset_range_mul_pow {S : Finset ℕ} (hS : S.Nonempty)
+    (hdiv : S ⊆ m.divisors) (hp : p.Prime)
+    (h : (S : Set ℕ) ⊆ Set.range fun i ↦ d * p ^ i) :
+    ∃ T ∈ vertices m, S ⊆ T := by
+  obtain ⟨x, hx⟩ := hS
+  obtain ⟨i, rfl⟩ := h hx
+  obtain ⟨hdm, hm⟩ := Nat.mem_divisors.1 (hdiv hx)
+  have hd := (dvd_mul_right d _).trans hdm
+  have hd0 := ne_zero_of_dvd_ne_zero hm hd
+  refine ⟨primeChain m (ordCompl[p] d) p, primeChain_mem_vertices hm
+    ((Nat.ordCompl_dvd d p).trans hd) (Nat.not_dvd_ordCompl hp hd0), ?_⟩
+  intro y hy
+  have hym := Nat.dvd_of_mem_divisors (hdiv hy)
+  have hle := (Nat.factorization_le_iff_dvd (ne_zero_of_dvd_ne_zero hm hym) hm).2 hym p
+  refine mem_primeChain.2 ⟨_, hle, ?_⟩
+  have heq : ordCompl[p] y = ordCompl[p] d := by
+    obtain ⟨j, rfl⟩ := h hy
+    dsimp only
+    rw [mul_comm, Nat.ordCompl_self_pow_mul _ _ hp]
+  rw [← heq, mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
+
 end TauCeti.CyclotomicIndex
