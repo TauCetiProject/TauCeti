@@ -244,7 +244,34 @@ instance instAddCommGroup : AddCommGroup (Hom M N) := fast_instance% FunLike.add
 /-- The morphisms between two `(𝔤, K)`-modules form a vector space. -/
 instance instModule : Module k (Hom M N) := fast_instance% FunLike.module
 
+@[simp]
+theorem comp_zero (ψ : Hom N P) : ψ.comp (0 : Hom M N) = 0 :=
+  ext fun _ ↦ by simp
+
+@[simp]
+theorem zero_comp (φ : Hom M N) : (0 : Hom N P).comp φ = 0 :=
+  ext fun _ ↦ by simp
+
+theorem comp_add (ψ : Hom N P) (φ φ' : Hom M N) : ψ.comp (φ + φ') = ψ.comp φ + ψ.comp φ' :=
+  ext fun _ ↦ by simp
+
+theorem add_comp (ψ ψ' : Hom N P) (φ : Hom M N) : (ψ + ψ').comp φ = ψ.comp φ + ψ'.comp φ :=
+  ext fun _ ↦ by simp
+
+theorem comp_sub (ψ : Hom N P) (φ φ' : Hom M N) : ψ.comp (φ - φ') = ψ.comp φ - ψ.comp φ' :=
+  ext fun _ ↦ by simp
+
+theorem sub_comp (ψ ψ' : Hom N P) (φ : Hom M N) : (ψ - ψ').comp φ = ψ.comp φ - ψ'.comp φ :=
+  ext fun _ ↦ by simp
+
+theorem comp_smul (ψ : Hom N P) (c : k) (φ : Hom M N) : ψ.comp (c • φ) = c • ψ.comp φ :=
+  ext fun _ ↦ by simp
+
+theorem smul_comp (c : k) (ψ : Hom N P) (φ : Hom M N) : (c • ψ).comp φ = c • ψ.comp φ :=
+  ext fun _ ↦ by simp
+
 /-- The eigenspace of `f` for `c` is the kernel of the endomorphism `f - c`. -/
+@[simp]
 theorem ker_sub_smul_id (f : Hom M M) (c : k) : (f - c • id M).ker = f.eigenspace c :=
   GKSubmodule.ext fun v ↦ by simp [sub_eq_zero]
 
@@ -305,6 +332,16 @@ noncomputable def liftOfSurjective (q : Hom M P) (hq : Function.Surjective q) (f
 theorem liftOfSurjective_apply (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
     (h : q.ker ≤ f.ker) (v : V) : q.liftOfSurjective hq f h (q v) = f v := by
   rw [liftOfSurjective, coe_mk, LieModuleHom.coe_mk, toLinearMap_liftOfSurjective_apply]
+
+@[simp]
+theorem liftOfSurjective_comp (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
+    (h : q.ker ≤ f.ker) : (q.liftOfSurjective hq f h).comp q = f :=
+  ext fun v ↦ by rw [comp_apply, liftOfSurjective_apply]
+
+/-- The factorization of `f` through a surjective morphism `q` is unique. -/
+theorem eq_liftOfSurjective (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
+    (h : q.ker ≤ f.ker) {φ : Hom P N} (hφ : φ.comp q = f) : φ = q.liftOfSurjective hq f h :=
+  ext <| hq.forall.2 fun v ↦ by rw [liftOfSurjective_apply, ← hφ, comp_apply]
 
 /-- A morphism whose image lies in a submodule, with codomain restricted to that submodule. -/
 def codRestrict (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) :
@@ -389,6 +426,11 @@ theorem range_incl (S : GKSubmodule M) : S.incl.range = S :=
 theorem incl_comp_codRestrict (S : GKSubmodule N) (φ : M.Hom N) (h : ∀ v, φ v ∈ S) :
     S.incl.comp (φ.codRestrict S h) = φ :=
   GKModule.Hom.ext fun _ ↦ rfl
+
+@[simp]
+theorem _root_.TauCeti.GKModule.Hom.incl_comp_rangeRestrict (φ : M.Hom N) :
+    φ.range.incl.comp φ.rangeRestrict = φ :=
+  incl_comp_codRestrict _ φ _
 
 /-- The projection of a `(𝔤, K)`-module onto the quotient by a `(𝔤, K)`-submodule. -/
 def mkQ (S : GKSubmodule M) : M.Hom (M.quotient S) where

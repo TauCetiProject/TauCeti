@@ -199,6 +199,12 @@ theorem isStable_iSup {ι : Sort*} {U : ι → GKSubmodule M} (hU : ∀ i, A.IsS
   · rw [map_add]
     exact add_mem hv hw
 
+variable {A} in
+theorem isStable_sSup {S : Set (GKSubmodule M)} (hS : ∀ U ∈ S, A.IsStable U) :
+    A.IsStable (sSup S) := by
+  rw [sSup_eq_iSup']
+  exact isStable_iSup fun U ↦ hS U U.property
+
 /-- The commuting action on the quotient by a stable submodule. -/
 def quotient (U : GKSubmodule M) (hU : A.IsStable U) : (M.quotient U).CommutingAction G where
   ρ := A.ρ.quotient U.toLieSubmodule.toSubmodule fun g _ hv ↦ hU g hv
@@ -263,6 +269,27 @@ theorem _root_.Representation.IsIntertwiningMap.isIntertwining_gkModuleHom {f : 
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) (g : G) (v : V) :
     f (A.ρ g v) = B.ρ g (f v) := by
   simpa only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom] using hf.isIntertwining g v
+
+/-- The zero morphism is a joint intertwiner. -/
+theorem isIntertwiningMap_zero (A : CommutingAction M G) (B : CommutingAction N G) :
+    A.ρ.IsIntertwiningMap B.ρ (0 : M.Hom N).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp
+
+/-- The sum of two joint intertwiners is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.add_gkModuleHom {f f' : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
+    (hf' : A.ρ.IsIntertwiningMap B.ρ f'.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (f + f').toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [hf.isIntertwining_gkModuleHom g v, hf'.isIntertwining_gkModuleHom g v]
+
+/-- The negative of a joint intertwiner is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.neg_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (-f).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [hf.isIntertwining_gkModuleHom g v]
 
 /-- The difference of two joint intertwiners is a joint intertwiner. -/
 theorem _root_.Representation.IsIntertwiningMap.sub_gkModuleHom {f f' : M.Hom N}
