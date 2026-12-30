@@ -261,6 +261,12 @@ theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions 
   · intro h t u hu
     rw [← slice_finiteRightTranslate, Representation.mem_stabilizer.mp (h hu)]
 
+/-- A function of level `J` is fixed by the right translations by `J`. -/
+theorem finiteRightTranslate_eq_self_of_mem_level {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f.val ∈ level I G J) {u : D} (hu : u ∈ J) :
+    finiteRightTranslate I G D u f = f :=
+  Representation.mem_stabilizer.mp (mem_level_iff_le_stabilizer.mp hf hu)
+
 omit [ContinuousConstSMul (ConjAct D) D] in
 /-- The right action of `D`, given on a product group by `t ↦ (1, t)`,
 has open vector stabilizers. -/

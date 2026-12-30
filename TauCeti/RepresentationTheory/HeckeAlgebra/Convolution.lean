@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
@@ -41,7 +42,9 @@ on `G ⧸ U` sends it to a locally constant function with compact support. The m
 as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it respects the Hecke
 structure compatibly: convolution against `μ` of two test functions is `μ(U)` times the
 test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
-operator, with the plain convolution and integrated action at volume one. The adjoint form
+operator, with the plain convolution and integrated action at volume one. In particular the
+indicator of a double coset acts by `μ(U)` times a sum over its cosets
+(`Subgroup.HeckeFunctionAlgebra.integratedAction_indicatorDoubleCoset`). The adjoint form
 of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
@@ -356,6 +359,23 @@ theorem integratedAction_toCompactlySupported_of_volume_one
     μ.integratedAction ρ (toCompactlySupported U hU f) v =
       ρ.heckeOp (U : Subgroup G) f v := by
   rw [integratedAction_toCompactlySupported U hU μ ρ f hv, hμ, one_smul]
+
+omit [T2Space G] in
+/-- **The integrated action of a double coset.** Let `U g U` be the disjoint union of the cosets
+`t i U`. On a `U`-fixed vector `v` of a smooth representation the indicator of `U g U` acts by
+`1_{U g U} · v = μ(U) • ∑ i, ρ(t i) v`. -/
+theorem integratedAction_indicatorDoubleCoset (μ : TauCeti.HaarMeasureWithValues A G)
+    {V : Type*} [AddCommMonoid V] [Module A V] (ρ : Representation A G V) [ρ.IsSmooth] {g : G}
+    [(ConjAct.toConjAct g • (U : Subgroup G)).IsFiniteRelIndex (U : Subgroup G)]
+    {ι : Type*} [Fintype ι] {t : ι → G}
+    (ht : (U : Subgroup G).IsCosetSystem (U : Subgroup G) g t)
+    {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
+    μ.integratedAction ρ (toCompactlySupported U hU (.indicatorDoubleCoset (U : Subgroup G) A g)) v =
+      μ (U.toCompactOpens hU) • ∑ i, ρ (t i) v := by
+  rw [integratedAction_toCompactlySupported U hU μ ρ _ hv, ρ.heckeOp_indicatorDoubleCoset,
+    ρ.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem ht
+      (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv),
+    finsum_eq_sum_of_fintype]
 
 end Subgroup.HeckeFunctionAlgebra
 

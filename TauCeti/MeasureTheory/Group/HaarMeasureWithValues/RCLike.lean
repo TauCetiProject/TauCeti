@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Real
+public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
@@ -33,6 +34,8 @@ functions with compact support is given by the usual integral.
 * `TauCeti.HaarMeasureWithValues.integral_ofMeasureRCLike`: its integral is the Bochner integral.
 * `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_apply`:
   `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`.
+* `TauCeti.HaarMeasureWithValues.map_integratedAction_ofMeasureRCLike`: a linear map `φ` to a Banach
+  space satisfies `φ (f · v) = ∫ f(g) • φ (ρ(g) v) dm(g)`, for instance a matrix coefficient.
 * `TauCeti.HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply`: for a Haar measure `m` the volume
   of a compact open subgroup is a unit.
 -/
@@ -98,6 +101,18 @@ theorem convolution_ofMeasureRCLike_apply [T2Space G] (f₁ f₂ : compactlySupp
     ((ofMeasureRCLike 𝕜 m).convolution f₁ f₂ : LocallyConstant G 𝕜) x =
       ∫ y, (f₁ : LocallyConstant G 𝕜) y * (f₂ : LocallyConstant G 𝕜) (y⁻¹ * x) ∂m := by
   rw [convolution_apply, integral_ofMeasureRCLike]
+  simp
+
+/-- **The integrated action as a Bochner integral.** For a linear map `φ` from a smooth
+representation to a Banach space, `φ (f · v) = ∫ f(g) • φ (ρ(g) v) dm(g)`. -/
+theorem map_integratedAction_ofMeasureRCLike [T2Space G] {V E : Type*} [AddCommMonoid V]
+    [Module 𝕜 V] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    (ρ : Representation 𝕜 G V) [ρ.IsSmooth] (φ : V →ₗ[𝕜] E) (f : compactlySupported 𝕜 G 𝕜)
+    (v : V) :
+    φ (integratedAction (ofMeasureRCLike 𝕜 m) ρ f v) =
+      ∫ g, (f : LocallyConstant G 𝕜) g • φ (ρ g v) ∂m := by
+  rw [integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm,
+    integral_ofMeasureRCLike]
   simp
 
 end Invariant

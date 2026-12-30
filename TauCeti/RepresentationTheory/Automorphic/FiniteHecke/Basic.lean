@@ -39,11 +39,9 @@ automorphic forms.
 
 ## Main definitions
 
-* `TauCeti.adelicSmoothFunctions.finiteUniformModerateGrowth I Γ K`: the functions of uniform
-  moderate growth for a height `K` which are left invariant under `Γ`, as a smooth representation
-  of `D`.
 * `TauCeti.adelicSmoothFunctions.finiteHeckeAction I Γ ν K`: the action of the Hecke algebra of `D`
-  on this space, a homomorphism of non-unital algebras.
+  on the functions of uniform moderate growth for a height `K` which are left invariant under `Γ`,
+  a homomorphism of non-unital algebras.
 
 ## Main results
 
@@ -59,6 +57,8 @@ automorphic forms.
   uniform growth.
 * `TauCeti.adelicSmoothFunctions.integratedAction_indicatorDoubleCoset_apply`: the operator of a
   double coset as a sum over cosets.
+* `TauCeti.adelicSmoothFunctions.integratedAction_indicatorDoubleCoset_one_apply`: on the constant
+  function `1` it is `ν(J)` times the number of cosets.
 
 ## References
 
@@ -95,9 +95,10 @@ theorem integratedAction_onSlices (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, �
     (f : adelicSmoothFunctions I G D) :
     integratedAction ν (finiteRightTranslate I G D) a (onSlices I G D T f) =
       onSlices I G D T (integratedAction ν (finiteRightTranslate I G D) a f) :=
-  (map_integratedAction ν (finiteRightTranslate I G D)
-    ((onSlices I G D T).intertwiningMap_of_isIntertwiningMap _ _
-      fun t f ↦ (finiteRightTranslate_onSlices t T f).symm) a f).symm
+  by simpa only [LinearMap.toIntertwiningMap] using
+    (map_integratedAction ν (finiteRightTranslate I G D)
+      ((onSlices I G D T).intertwiningMap_of_isIntertwiningMap _ _
+        fun t f ↦ (finiteRightTranslate_onSlices t T f).symm) a f).symm
 
 /-- A test function `a` acts on constants by its integral: `R(a) c = (∫ a dν) c`. -/
 @[simp]
@@ -108,8 +109,8 @@ theorem integratedAction_algebraMap (c : ℂ) :
   have h := map_integratedAction ν (trivial ℂ D ℂ) (σ := finiteRightTranslate I G D)
     ((Algebra.linearMap ℂ (adelicSmoothFunctions I G D)).intertwiningMap_of_isIntertwiningMap _ _
       fun t c ↦ Subtype.ext (funext fun p ↦ by simp)) a c
-  rw [integratedAction_trivial] at h
-  exact h.symm
+  simpa only [integratedAction_trivial, LinearMap.toIntertwiningMap, Algebra.linearMap_apply,
+    smul_eq_mul] using h.symm
 
 /-- If `J` fixes the test function `a` under left translation, then `R(a) f` has level `J`. -/
 theorem integratedAction_mem_level [T2Space D] {J : Subgroup D}
@@ -123,10 +124,11 @@ theorem integratedAction_rightTranslate [Monoid G] [ContMDiffMul I ∞ G] (g : G
     (f : adelicSmoothFunctions I G D) :
     integratedAction ν (finiteRightTranslate I G D) a (rightTranslate I G D (g, 1) f) =
       rightTranslate I G D (g, 1) (integratedAction ν (finiteRightTranslate I G D) a f) :=
-  (map_integratedAction ν (finiteRightTranslate I G D)
-    ((rightTranslate I G D (g, 1)).intertwiningMap_of_isIntertwiningMap _ _ fun t f ↦ by
-      simp only [← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul,
-        mul_one]) a f).symm
+  by simpa only [LinearMap.toIntertwiningMap] using
+    (map_integratedAction ν (finiteRightTranslate I G D)
+      ((rightTranslate I G D (g, 1)).intertwiningMap_of_isIntertwiningMap _ _ fun t f ↦ by
+        simp only [← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul,
+          mul_one]) a f).symm
 
 /-- The finite Hecke operators preserve left invariance under a subgroup `Γ` of `G × D`. -/
 theorem integratedAction_mem_leftInvariant [Group G] [ContMDiffMul I ∞ G]
@@ -151,12 +153,8 @@ measure `m`, `R(a) f (x, t) = ∫ a(s) f (x, t s) dm(s)`. -/
 theorem integratedAction_ofMeasureRCLike_apply (f : adelicSmoothFunctions I G D) (p : G × D) :
     (integratedAction (ofMeasureRCLike ℂ m) (finiteRightTranslate I G D) a f).val p =
       ∫ t, a.val t * f.val (p.1, p.2 * t) ∂m := by
-  let ev : adelicSmoothFunctions I G D →ₗ[ℂ] ℂ :=
-    LinearMap.proj p ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap
-  have h := (ofMeasureRCLike ℂ m).integral_comp_comm ev
-    ((finiteRightTranslate I G D).orbitIntegrand a f)
-  rw [integral_ofMeasureRCLike, ← integratedAction_apply] at h
-  simpa [ev] using h.symm
+  simpa using map_integratedAction_ofMeasureRCLike ℂ m (finiteRightTranslate I G D)
+    (LinearMap.proj p ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap) a f
 
 end Measure
 
@@ -185,12 +183,24 @@ theorem integratedAction_indicatorDoubleCoset_apply {g : D}
       (Subgroup.HeckeFunctionAlgebra.toCompactlySupported J hJ
         (.indicatorDoubleCoset J.toSubgroup ℂ g)) f).val p =
       ν (J.toCompactOpens hJ) * ∑ i, f.val (p.1, p.2 * t i) := by
-  have hf' (u : D) (hu : u ∈ J) : finiteRightTranslate I G D u f = f :=
-    mem_stabilizer.1 (mem_level_iff_le_stabilizer.1 hf hu)
-  rw [Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported J hJ ν _ _ hf',
-    heckeOp_indicatorDoubleCoset, doubleCosetOperator_apply_eq_finsum_of_isCosetSystem ht
-      (mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun u hu ↦ hf' u hu),
-    finsum_eq_sum_of_fintype]
+  rw [Subgroup.HeckeFunctionAlgebra.integratedAction_indicatorDoubleCoset J hJ ν _ ht
+    fun _ hu ↦ finiteRightTranslate_eq_self_of_mem_level hf hu]
+  simp
+
+/-- The Hecke operator of the double coset `J g J` acts on the constant function `1` by `ν(J)` times
+the number `[J : J ∩ g J g⁻¹]` of cosets `t J` in `J g J`. -/
+theorem integratedAction_indicatorDoubleCoset_one_apply {g : D}
+    [(ConjAct.toConjAct g • J.toSubgroup).IsFiniteRelIndex J.toSubgroup] (p : G × D) :
+    (integratedAction ν (finiteRightTranslate I G D)
+      (Subgroup.HeckeFunctionAlgebra.toCompactlySupported J hJ
+        (.indicatorDoubleCoset J.toSubgroup ℂ g)) 1).val p =
+      ν (J.toCompactOpens hJ) *
+        (ConjAct.toConjAct g • J.toSubgroup).relIndex J.toSubgroup := by
+  have ht := Subgroup.isCosetSystem_out_mul J.toSubgroup J.toSubgroup g
+  have := ht.finite_of_isFiniteRelIndex
+  have := Fintype.ofFinite (DoubleCoset.DecompQuotient J.toSubgroup J.toSubgroup g)
+  rw [integratedAction_indicatorDoubleCoset_apply ν hJ ht (one_mem _), ← ht.natCard_eq_relIndex,
+    Nat.card_eq_fintype_card]
   simp
 
 end TopologicalGroup
@@ -252,27 +262,6 @@ theorem integratedAction_mem_uniformModerateGrowth (hH : ∀ x, 1 ≤ H x)
   integratedAction_mem ν _ (fun t f hf ↦ by
     simpa using rightTranslate_mem_uniformModerateGrowth hH (1, t) (hH' t) hf) a hf
 
-variable (I Γ) in
-/-- The functions of uniform moderate growth for a height `K` which are left invariant under `Γ`, as
-a subrepresentation of the right translations by `D`. -/
-def finiteUniformModerateGrowth (K : GroupHeight (G × D)) :
-    Subrepresentation (finiteRightTranslate I G D) where
-  toSubmodule := uniformModerateGrowth I K Γ
-  apply_mem_toSubmodule t f hf := by
-    simpa using rightTranslate_mem_uniformModerateGrowth K.one_le (1, t)
-      ((HasModerateGrowth.iff_isBigO K.nonneg).2
-        ⟨1, zero_le_one, by simpa using K.isBigO_rpow_comp_mul_right 1 (1, t)⟩) hf
-
-@[simp]
-theorem finiteUniformModerateGrowth_toSubmodule (K : GroupHeight (G × D)) :
-    (finiteUniformModerateGrowth I Γ K).toSubmodule = uniformModerateGrowth I K Γ :=
-  (rfl)
-
-@[simp]
-theorem mem_finiteUniformModerateGrowth {K : GroupHeight (G × D)} :
-    f ∈ finiteUniformModerateGrowth I Γ K ↔ f ∈ uniformModerateGrowth I K Γ :=
-  Iff.rfl
-
 end SeparatelyContinuousMul
 
 section TopologicalGroup
@@ -284,12 +273,12 @@ variable (I Γ) in
 under `Γ`: the Hecke algebra of `D` acts by `R(a) f (x, t) = ∫ a(s) f (x, t s) dν(s)`, and
 convolution acts by composition. -/
 def finiteHeckeAction (K : GroupHeight (G × D)) :
-    HeckeAlgebra ν →ₙₐ[ℂ] Module.End ℂ (finiteUniformModerateGrowth I Γ K).toSubmodule :=
-  integratedActionHom ν (finiteUniformModerateGrowth I Γ K).toRepresentation
+    HeckeAlgebra ν →ₙₐ[ℂ] Module.End ℂ (uniformModerateGrowthFiniteSubrepresentation I Γ K).toSubmodule :=
+  integratedActionHom ν (uniformModerateGrowthFiniteSubrepresentation I Γ K).toRepresentation
 
 @[simp]
 theorem coe_finiteHeckeAction_apply (K : GroupHeight (G × D)) (b : HeckeAlgebra ν)
-    (f : (finiteUniformModerateGrowth I Γ K).toSubmodule) :
+    (f : (uniformModerateGrowthFiniteSubrepresentation I Γ K).toSubmodule) :
     (finiteHeckeAction I Γ ν K b f : adelicSmoothFunctions I G D) =
       integratedAction ν (finiteRightTranslate I G D) b.toCompactlySupported f := by
   rw [finiteHeckeAction, integratedActionHom_apply, coe_integratedAction_toRepresentation]

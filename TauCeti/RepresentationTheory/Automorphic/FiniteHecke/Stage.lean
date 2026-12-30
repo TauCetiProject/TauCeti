@@ -38,7 +38,8 @@ fixes `a` under left translation.
   `J` to the space of level `J'`.
 * `TauCeti.UniformGrowthStage.finiteHeckeAlgHom`: for a compact open subgroup `J` of volume `1`, the
   action of the Hecke algebra of the pair `(D, J)` on the space of level `J` by continuous
-  operators.
+  operators, given by `finiteHecke`
+  (`TauCeti.UniformGrowthStage.finiteHeckeAlgHom_apply`).
 
 ## Main results
 
@@ -115,7 +116,7 @@ private theorem exists_forall_seminorm_restrict_le
       (seminorm_le_iff _ _).2 fun x ↦ ?_⟩
   have hlevel := representation_mem_level (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 u
   rw [toSmooth_restrict, ← integratedAction_representation, integratedAction_eq_sum ν _ J a
-    fun t ht ↦ mem_stabilizer.1 (mem_level_iff_le_stabilizer.1 hlevel ht)]
+    fun _ ht ↦ finiteRightTranslate_eq_self_of_mem_level hlevel ht]
   simp only [Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Finset.sum_apply, Subalgebra.coe_smul,
     Pi.smul_apply, finiteRightTranslate_apply, smul_eq_mul, Finset.sum_mul]
   refine norm_sum_le_of_le _ fun q _ ↦ ?_
@@ -232,14 +233,6 @@ theorem finiteHecke_normalizedIndicator_inclusion (h : IsUnit (ν (J.toCompactOp
       integratedAction_normalizedIndicator_eq_self_iff_mem_level]
     exact (mem_uniformGrowthStage.1 (toSmooth_mem f)).1
 
-omit [T2Space D] in
-/-- A function of level `J` is fixed by the right translations by `J`. -/
-private theorem apply_toSmooth_eq_self (f : UniformGrowthStage I H Γ J.toSubgroup N) (u : D)
-    (hu : u ∈ J) :
-    finiteRightTranslate I G D u (toSmooth I H Γ J.toSubgroup N f) =
-      toSmooth I H Γ J.toSubgroup N f :=
-  mem_stabilizer.1 (mem_level_iff_le_stabilizer.1 (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 hu)
-
 /-- At volume `1` the test function of a Hecke function `b` acts by `heckeOp`. -/
 private theorem toSmooth_finiteHecke_toCompactlySupported (hν : ν (J.toCompactOpens hJ) = 1)
     (b : J.toSubgroup.HeckeFunctionAlgebra ℂ) (f : UniformGrowthStage I H Γ J.toSubgroup N) :
@@ -247,8 +240,20 @@ private theorem toSmooth_finiteHecke_toCompactlySupported (hν : ν (J.toCompact
         (finiteHecke ν (b.le_stabilizer_toCompactlySupported J hJ) f) =
       (finiteRightTranslate I G D).heckeOp J.toSubgroup b (toSmooth I H Γ J.toSubgroup N f) := by
   rw [toSmooth_finiteHecke]
-  exact b.integratedAction_toCompactlySupported_of_volume_one J hJ ν hν _
-    (apply_toSmooth_eq_self f)
+  exact b.integratedAction_toCompactlySupported_of_volume_one J hJ ν hν _ fun _ hu ↦
+    finiteRightTranslate_eq_self_of_mem_level (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 hu
+
+/-- The linear map underlying `finiteHeckeAlgHom`. -/
+private def finiteHeckeLinearMap : J.toSubgroup.HeckeFunctionAlgebra ℂ →ₗ[ℂ]
+    (UniformGrowthStage I H Γ J.toSubgroup N →L[ℂ] UniformGrowthStage I H Γ J.toSubgroup N) where
+  toFun b := finiteHecke ν (b.le_stabilizer_toCompactlySupported J hJ)
+  map_add' b c := ContinuousLinearMap.ext fun f ↦ ext <| by simp
+  map_smul' c b := ContinuousLinearMap.ext fun f ↦ ext <| by simp
+
+private theorem finiteHeckeLinearMap_apply (b : J.toSubgroup.HeckeFunctionAlgebra ℂ) :
+    finiteHeckeLinearMap (I := I) (H := H) (Γ := Γ) (N := N) ν hJ b =
+      finiteHecke ν (b.le_stabilizer_toCompactlySupported J hJ) :=
+  rfl
 
 variable (I H Γ N) in
 /-- **The Hecke algebra of `(D, J)` acts continuously on the functions of level `J`**, for a compact
@@ -257,20 +262,24 @@ function. -/
 def finiteHeckeAlgHom (hν : ν (J.toCompactOpens hJ) = 1) :
     J.toSubgroup.HeckeFunctionAlgebra ℂ →ₐ[ℂ]
       (UniformGrowthStage I H Γ J.toSubgroup N →L[ℂ] UniformGrowthStage I H Γ J.toSubgroup N) :=
-  AlgHom.ofLinearMap
-    { toFun b := finiteHecke ν (b.le_stabilizer_toCompactlySupported J hJ)
-      map_add' b c := ContinuousLinearMap.ext fun f ↦ ext <| by simp
-      map_smul' c b := ContinuousLinearMap.ext fun f ↦ ext <| by simp }
-    (ContinuousLinearMap.ext fun f ↦ ext <|
-      (toSmooth_finiteHecke_toCompactlySupported ν hJ hν 1 f).trans <|
-        heckeOp_indicator_one _ (apply_toSmooth_eq_self f))
+  AlgHom.ofLinearMap (finiteHeckeLinearMap ν hJ)
+    (ContinuousLinearMap.ext fun f ↦ ext <| by
+      rw [finiteHeckeLinearMap_apply, toSmooth_finiteHecke_toCompactlySupported ν hJ hν,
+        one_apply_eq_self, Subgroup.HeckeFunctionAlgebra.coe_one]
+      exact heckeOp_indicator_one _ fun _ hu ↦
+        finiteRightTranslate_eq_self_of_mem_level (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 hu)
     fun b c ↦ ContinuousLinearMap.ext fun f ↦ ext <| by
-      -- The value of the linear map at `b` is `finiteHecke` of the test function of `b`.
-      refine (toSmooth_finiteHecke_toCompactlySupported ν hJ hν (b * c) f).trans ?_
-      rw [b.heckeOp_mul c _ (apply_toSmooth_eq_self f),
-        ← toSmooth_finiteHecke_toCompactlySupported ν hJ hν c,
-        ← toSmooth_finiteHecke_toCompactlySupported ν hJ hν b]
-      rfl
+      simp only [finiteHeckeLinearMap_apply, mul_apply_eq_comp,
+        toSmooth_finiteHecke_toCompactlySupported ν hJ hν]
+      exact b.heckeOp_mul c _ fun _ hu ↦
+        finiteRightTranslate_eq_self_of_mem_level (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 hu
+
+/-- A Hecke function acts by the finite Hecke operator of its test function. -/
+theorem finiteHeckeAlgHom_apply (hν : ν (J.toCompactOpens hJ) = 1)
+    (b : J.toSubgroup.HeckeFunctionAlgebra ℂ) :
+    finiteHeckeAlgHom I H Γ N ν hJ hν b =
+      finiteHecke ν (b.le_stabilizer_toCompactlySupported J hJ) := by
+  rw [finiteHeckeAlgHom, AlgHom.ofLinearMap_apply, finiteHeckeLinearMap_apply]
 
 /-- At volume `1` the finite Hecke operators are the algebraic Hecke operators, given by finite sums
 over cosets of `J`. -/
@@ -278,8 +287,8 @@ over cosets of `J`. -/
 theorem toSmooth_finiteHeckeAlgHom (hν : ν (J.toCompactOpens hJ) = 1)
     (b : J.toSubgroup.HeckeFunctionAlgebra ℂ) (f : UniformGrowthStage I H Γ J.toSubgroup N) :
     toSmooth I H Γ J.toSubgroup N (finiteHeckeAlgHom I H Γ N ν hJ hν b f) =
-      (finiteRightTranslate I G D).heckeOp J.toSubgroup b (toSmooth I H Γ J.toSubgroup N f) :=
-  toSmooth_finiteHecke_toCompactlySupported ν hJ hν b f
+      (finiteRightTranslate I G D).heckeOp J.toSubgroup b (toSmooth I H Γ J.toSubgroup N f) := by
+  rw [finiteHeckeAlgHom_apply, toSmooth_finiteHecke_toCompactlySupported ν hJ hν]
 
 end CompactOpen
 
