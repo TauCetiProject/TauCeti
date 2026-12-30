@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
-public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.Flat.Localization
@@ -71,8 +70,6 @@ localization at every generator is zero. This identifies modules supported on th
   `f` kills the quotient by `(f)` under base change.
 * `Module.IsTorsion'.subsingleton_tensorProduct`: an `S`-torsion module vanishes after base change
   to any algebra in which `S` becomes invertible.
-* `Submodule.baseChange_saturation`: a submodule and its saturation by `S` have the same base
-  change to such an algebra.
 * `LinearMap.baseChange_surjective_of_isTorsion'_coker`: more generally, the base change of a map
   with `S`-torsion cokernel to any algebra in which `S` becomes invertible is surjective.
 * `LinearMap.ker_baseChange_le_ker_baseChange`: if such an algebra is flat, and `g` sends the
@@ -189,18 +186,6 @@ theorem Module.IsTorsion'.subsingleton_tensorProduct (hM : Module.IsTorsion' M S
     obtain ⟨u, hu⟩ := hS s hs
     rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsx, TensorProduct.tmul_zero]
   | add x y hx hy => rw [hx, hy, add_zero]
-
-/-- A submodule and its saturation by `S` have the same base change to any algebra in which every
-element of `S` becomes a unit. -/
-theorem Submodule.baseChange_saturation (P : Submodule R M) :
-    (saturation S P).baseChange B = P.baseChange B := by
-  refine le_antisymm ?_ (baseChange_mono B ((saturation S).le_closure P))
-  rw [baseChange_eq_span, span_le]
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨s, hs, hsx⟩ := mem_saturation_iff.1 hx
-  obtain ⟨u, hu⟩ := hS s hs
-  rw [SetLike.mem_coe, TensorProduct.mk_apply, TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm]
-  exact tmul_mem_baseChange_of_mem _ hsx
 
 end InvertingTensor
 
