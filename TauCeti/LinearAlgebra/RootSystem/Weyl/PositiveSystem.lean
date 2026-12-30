@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
-import Mathlib.Algebra.Module.Submodule.Union
-import TauCeti.Algebra.Order.Field.Pi
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.WeylGroup
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -112,24 +111,21 @@ vanishes, without changing the sign of a root that is nonzero on `v`. -/
 theorem exists_regular_forall_root'_pos_and_neg (v : N) :
     ∃ w : N, (∀ i, P.root' i w ≠ 0) ∧ (∀ i, 0 < P.root' i v → 0 < P.root' i w) ∧
       ∀ i, P.root' i v < 0 → P.root' i w < 0 := by
-  obtain ⟨y, hy⟩ := Dual.exists_forall_ne_zero_of_forall_exists P.root' fun i ↦
-    ⟨P.coroot i, by simp⟩
-  obtain ⟨t, -, ht⟩ := TauCeti.exists_pos_forall_pos_add_mul (fun i ↦ P.root' i v)
-    fun i ↦ P.root' i y
-  let w := v + t • y
-  have hw (i : ι) (hi : 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i y) :
-      0 < P.root' i w := by simpa [w] using ht i hi
-  -- The same for the opposite root.
-  have hw' (i : ι) (hi : P.root' i v < 0 ∨ P.root' i v = 0 ∧ P.root' i y < 0) :
-      P.root' i w < 0 := by
-    simpa [root'_reflectionPerm_self] using hw (P.reflectionPerm i i)
-      (by simpa [root'_reflectionPerm_self] using hi)
-  refine ⟨w, fun i ↦ ?_, fun i hi ↦ hw i (.inl hi), fun i hi ↦ hw' i (.inl hi)⟩
-  rcases lt_trichotomy (P.root' i v) 0 with h | h | h
-  · exact (hw' i (.inl h)).ne
-  · exact (hy i).lt_or_gt.elim (fun h' ↦ (hw' i (.inr ⟨h, h'⟩)).ne)
-      fun h' ↦ (hw i (.inr ⟨h, h'⟩)).ne'
-  · exact (hw i (.inl h)).ne'
+  classical
+  have := Fintype.ofFinite ι
+  obtain ⟨w, hpos, hw⟩ := TauCeti.exists_forall_pos_and_forall_notMem v
+    ((Finset.univ.filter fun i ↦ 0 < P.root' i v).image P.root') (by simp)
+    (Finset.univ.image fun i ↦ LinearMap.ker (P.root' i)) (by
+      simp only [Finset.forall_mem_image, Finset.mem_univ, forall_const, ne_eq,
+        LinearMap.ker_eq_top]
+      exact fun i h ↦ by simpa using LinearMap.congr_fun h (P.coroot i))
+  have hpos (i : ι) (hi : 0 < P.root' i v) : 0 < P.root' i w :=
+    hpos _ (Finset.mem_image_of_mem _ (by simpa using hi))
+  refine ⟨w, fun i ↦ by simpa using hw _ (Finset.mem_image_of_mem _ (Finset.mem_univ i)), hpos,
+    fun i hi ↦ ?_⟩
+  -- Apply the positive case to the opposite root.
+  simpa [root'_reflectionPerm_self] using
+    hpos (P.reflectionPerm i i) (by simpa [root'_reflectionPerm_self] using hi)
 
 /-- A linear form of the weight space and its restriction to the span of the roots have the same
 values on the roots. -/
