@@ -9,6 +9,9 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Order.Pi
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Order.Fin.InitialSegment
 
@@ -20,7 +23,8 @@ import TauCeti.Order.Fin.InitialSegment
 `kuhnCellVertices` gives their finite vertex sets, so faces can be represented by subsets
 of those sets. The vertex set determines the base point and the order of the steps.
 The facets on the last-coordinate hyperplane of a positive-scale subdivision are the cells
-of the lower-dimensional subdivision with a zero appended.
+of the lower-dimensional subdivision with a zero appended. For `N > 0` the corner `N • e_n` of the
+simplex lies in a single cell (`single_last_mem_kuhnCellVertices_iff`).
 
 `exists_subset_kuhnCellVertices_iff` recognizes the sets of vertices of a staircase chain by partial
 sums, without a chain at hand: the points have the same coordinate sum, and for any two of them all
@@ -230,6 +234,34 @@ theorem exists_subset_kuhnCellVertices_iff {n : ℕ} {s : Finset (Fin (n + 1) �
     have := hstep hx (j.val + 1)
     rw [prefixSum_kuhnVertex, Equiv.symm_symm]
     grind
+
+/-- The only cell of the subdivision that can contain the corner `N • e_n` of the simplex is the
+staircase from it that takes its steps in decreasing order; for `N > 0` this is a cell, by
+`single_last_revPerm_mem_kuhnCells`. -/
+theorem single_last_mem_kuhnCellVertices_iff {n N : ℕ}
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} (hc : c ∈ kuhnCells n N) :
+    Pi.single (Fin.last n) (N : ℤ) ∈ kuhnCellVertices c ↔
+      c = (Pi.single (Fin.last n) (N : ℤ), Fin.revPerm) := by
+  obtain ⟨v, σ⟩ := c
+  have hv : 0 ≤ v := fun i => by simpa using (mem_kuhnCells.1 hc).1 0 i
+  simp only [mem_kuhnCellVertices, kuhnVertex_eq_single_last_iff hv, exists_and_left, exists_eq,
+    and_true, Prod.mk.injEq, iff_self_and]
+  rintro rfl
+  -- the proper partial sums of the base point all vanish, so the steps are taken in decreasing
+  -- order
+  have hlt := (mem_kuhnCells_iff_prefixSum.1 hc).2.2.2
+  have hmono : Monotone (Fin.revPerm.trans σ.symm) := StrictMono.monotone fun i j hij =>
+    hlt (Fin.rev_lt_rev.2 hij) (by simp only [prefixSum_single, Fin.val_last]; grind)
+  simpa using (Equiv.trans_eq_refl_iff_eq_symm.1 ((Equiv.Perm.monotone_iff _).1 hmono)).symm
+
+/-- For `N > 0` the staircase from the corner `N • e_n` that takes its steps in decreasing order is
+a cell of the subdivision. -/
+theorem single_last_revPerm_mem_kuhnCells {n N : ℕ} (hN : 0 < N) :
+    (Pi.single (Fin.last n) (N : ℤ), Fin.revPerm) ∈ kuhnCells n N := by
+  refine mem_kuhnCells.2 ⟨fun t => Pi.le_def.1 (?_ : 0 ≤ kuhnVertex _ _ t), by simp⟩
+  rw [kuhnVertex_revPerm]
+  exact add_nonneg (sub_nonneg.2 (Pi.single_le_single.2 (by omega)))
+    (Pi.single_nonneg.2 zero_le_one)
 
 -- Only the first step can make every vertex after the base lie on the last-coordinate hyperplane.
 private theorem forall_kuhnVertex_apply_last_eq_zero_except_iff {n : ℕ} {v : Fin (n + 2) → ℤ}

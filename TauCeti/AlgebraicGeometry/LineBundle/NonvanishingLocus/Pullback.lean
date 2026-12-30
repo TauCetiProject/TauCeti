@@ -15,6 +15,11 @@ a section over an open `U` of an invertible sheaf on `X`, without zeros on `f(Y)
 on `f⁻¹ U` are pullbacks of functions on `U`, then sections over `f⁻¹ U` are pullbacks of multiples
 of `s₀` (`Scheme.Hom.exists_pullbackSections_smul_eq`), and each section over `U` pulls back to zero
 after subtracting a multiple of `s₀` (`Scheme.Hom.exists_pullbackSections_sub_smul_eq_zero`).
+
+If this holds for all affine opens `U` of `X`, for instance if `f_* 𝒪_Y = 𝒪_X` or if `f` is a closed
+immersion, then the nonvanishing locus of a section over `f⁻¹ U`, for any open `U`, of an invertible
+sheaf pulled back from `X` is the preimage of an open of `X`
+(`Scheme.Hom.exists_preimage_eq_nonvanishingLocus`).
 -/
 
 public section
@@ -50,5 +55,38 @@ theorem exists_pullbackSections_sub_smul_eq_zero (M : X.Modules)
     ∃ c : Γ(X, U), f.pullbackSections M U (t - c • s₀) = 0 :=
   (f.exists_pullbackSections_smul_eq M hf hs₀ (f.pullbackSections M U t)).imp
     fun _ hc ↦ (map_sub _ _ _).trans (sub_eq_zero.mpr hc.symm)
+
+/-- **Nonvanishing loci of sections of pulled back sheaves are preimages.** Suppose that, for every
+affine open `W ⊆ U`, every function on `f⁻¹ W` is the pullback of a function on `W`. Then the
+nonvanishing locus of a section over `f⁻¹ U` of the pullback along `f` of an invertible sheaf is the
+preimage of an open of `X`. -/
+theorem exists_preimage_eq_nonvanishingLocus (M : X.Modules)
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U : X.Opens} (hf : ∀ W ≤ U, IsAffineOpen W → Function.Surjective (f.app W))
+    (s : Γ((Scheme.Modules.pullback f).obj M, f ⁻¹ᵁ U)) :
+    ∃ V : X.Opens, f ⁻¹ᵁ V = ((Scheme.Modules.pullback f).obj M).nonvanishingLocus s := by
+  -- It is enough to find such an open in a neighbourhood of every point of the locus.
+  suffices h : ∀ y ∈ ((Scheme.Modules.pullback f).obj M).nonvanishingLocus s, ∃ V : X.Opens,
+      f y ∈ V ∧ f ⁻¹ᵁ V ≤ ((Scheme.Modules.pullback f).obj M).nonvanishingLocus s by
+    have gc := Order.rightAdj_gc f.base.frameHom
+    refine ⟨Order.rightAdj f.base.frameHom _, le_antisymm (gc.l_u_le _) fun y hy ↦ ?_⟩
+    obtain ⟨V, hyV, hV⟩ := h y hy
+    exact gc.le_u hV hyV
+  intro y hy
+  -- Near `f y` the sheaf `M` has a generator `a`, and `s` is there the pullback of a multiple of
+  -- `a`.
+  obtain ⟨U', hU', hyU', hUU'⟩ := exists_isAffineOpen_mem_and_subset
+    (x := f y) (U := U) (nonvanishingLocus_le s hy)
+  obtain ⟨a, ha⟩ := M.exists_mem_nonvanishingLocus_of_isAffineOpen hU' hyU'
+  let j : M.nonvanishingLocus a ⟶ U' := homOfLE (M.nonvanishingLocus_le a)
+  let i : f ⁻¹ᵁ M.nonvanishingLocus a ⟶ f ⁻¹ᵁ U := homOfLE (f.preimage_mono (j.le.trans hUU'))
+  obtain ⟨c, hc⟩ := f.exists_pullbackSections_smul_eq M
+    (hf _ (j.le.trans hUU') (hU'.nonvanishingLocus a)) (s₀ := M.presheaf.map j.op a)
+    (fun x hx ↦ by simpa [nonvanishingLocus_map] using hx.2)
+    (((Scheme.Modules.pullback f).obj M).presheaf.map i.op s)
+  have hV : f ⁻¹ᵁ M.nonvanishingLocus (c • M.presheaf.map j.op a) =
+      f ⁻¹ᵁ M.nonvanishingLocus a ⊓ ((Scheme.Modules.pullback f).obj M).nonvanishingLocus s := by
+    rw [← f.nonvanishingLocus_pullbackSections, hc, nonvanishingLocus_map]
+  exact ⟨_, hV.ge ⟨ha, hy⟩, hV.trans_le inf_le_right⟩
 
 end AlgebraicGeometry.Scheme.Hom
