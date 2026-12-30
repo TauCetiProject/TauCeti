@@ -9,6 +9,8 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 public import Mathlib.Data.Finset.Sort
+import TauCeti.MeasureTheory.Constructions.Polish.RealInjection
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 
 /-!
@@ -20,6 +22,12 @@ the points, and each configuration has a unique increasing enumeration. The incr
 form a measurable subset of the countable disjoint union of the finite powers of the point
 space. `TauCeti.increasingTuplesMeasurableEquiv` identifies this subset with configurations.
 The Borel ordering uses Mathlib's `MeasureTheory.embeddingReal`.
+
+On any measurable point space, a function of a parameter and a configuration is jointly measurable
+exactly when it is jointly measurable in the parameter and the tuple on every tuple space
+(`TauCeti.measurable_uncurry_iff_comp_toConfig`): each tuple space sees only countably many
+measurable functions on the point space, which reduces the claim to configurations in a standard
+Borel space.
 
 This structure makes finite configurations suitable as state spaces for regular conditional
 laws and Markov kernels. Throughout, configurations carry `TauCeti.configMeasurableSpace`,
@@ -173,5 +181,53 @@ theorem standardBorelSpace_finset [StandardBorelSpace S] : StandardBorelSpace (F
   exact (increasingTuplesMeasurableEquiv f hf hinj).symm.standardBorelSpace
 
 scoped[TauCeti.FiniteConfiguration] attribute [instance] TauCeti.standardBorelSpace_finset
+
+/-- **Joint measurability is tested on tuples.** A function of a parameter and a finite
+configuration is jointly measurable exactly when it is jointly measurable in the parameter and the
+tuple on every tuple space. No hypothesis on the point space is needed. -/
+theorem measurable_uncurry_iff_comp_toConfig {T β : Type*} [MeasurableSpace T]
+    [MeasurableSpace β] {g : T → Finset S → β} :
+    Measurable (uncurry g) ↔
+      ∀ n : ℕ, Measurable fun z : T × (Fin n → S) ↦ g z.1 (toConfig z.2) := by
+  classical
+  refine ⟨fun hg ↦ hg.comp_toConfig_snd, fun hg s hs ↦ ?_⟩
+  -- on every tuple space the preimage of `s` is pulled back along a map `r` to a Polish space `R`
+  choose q hq t ht hqt using fun n ↦ (hg n hs).exists_measurable_preimage_prodMap_comp
+  let r : S → ℕ → ℕ → Bool := fun a n ↦ q n a
+  have hr : Measurable r := Measurable.of_eval hq
+  have hrt (n : ℕ) (a : T) (v : Fin n → S) :
+      (a, fun i ↦ r (v i) n) ∈ t n ↔ g a (toConfig v) ∈ s :=
+    Set.ext_iff.1 (hqt n) (a, v)
+  -- enumerate the configurations of `R` in increasing order
+  obtain ⟨f, hf, hfi, -⟩ := exists_measurable_injective_norm_le (ℕ → ℕ → Bool)
+  let e : Finset (ℕ → ℕ → Bool) → Σ n : ℕ, Fin n → ℕ → ℕ → Bool := fun y ↦
+    ((increasingTuplesMeasurableEquiv f hf hfi).symm y).val
+  have he : Measurable e :=
+    measurable_subtypeVal.comp (increasingTuplesMeasurableEquiv f hf hfi).symm.measurable
+  have hrange (y : Finset (ℕ → ℕ → Bool)) : Set.range (e y).2 = y :=
+    range_increasingTuplesMeasurableEquiv_symm_apply f hf hfi y
+  have hD : Measurable fun p : T × (Σ n : ℕ, Fin n → ℕ → ℕ → Bool) ↦
+      (p.1, fun i ↦ p.2.2 i p.2.1) ∈ t p.2.1 :=
+    measurable_prod_sigma_iff.2 fun n ↦ measurableSet_setOfPred.1 ((ht n).preimage
+      (measurable_fst.prodMk (Measurable.of_eval fun i ↦
+        (measurable_pi_apply n).comp ((measurable_pi_apply i).comp measurable_snd))))
+  convert measurableSet_setOfPred.2 (hD.comp (measurable_fst.prodMk
+    (he.comp ((measurable_image_config hr).comp measurable_snd)))) using 1
+  ext ⟨a, x⟩
+  have hx (i) : ∃ b, r b = (e (x.image r)).2 i := by
+    have h := Set.mem_range_self (f := (e (x.image r)).2) i
+    rw [hrange, Finset.mem_coe, Finset.mem_image] at h
+    exact h.imp fun _ hb ↦ hb.2
+  choose v hrv using hx
+  have himg : (toConfig v).image r = x.image r := by
+    rw [← Finset.coe_inj, ← hrange (x.image r), Finset.coe_image, coe_toConfig, ← Set.range_comp]
+    exact congrArg Set.range (funext hrv)
+  obtain ⟨n, u, w, hu, hw, huw⟩ := exists_toConfig_eq_of_image_eq himg
+  have hinv : g a (toConfig v) ∈ s ↔ g a x ∈ s := by
+    rw [← hu, ← hw, ← hrt, ← hrt]
+    exact iff_of_eq (congrArg (fun c ↦ (a, c) ∈ t n)
+      (funext fun i ↦ congrFun (congrFun huw i) n))
+  simp only [Set.mem_preimage, uncurry_apply_pair, Set.mem_ofPred_eq, comp_apply, ← hinv, ← hrt,
+    hrv]
 
 end TauCeti
