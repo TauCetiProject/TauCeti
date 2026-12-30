@@ -21,26 +21,26 @@ circle followed by the Frobenius.
 
 ## Main definitions
 
-* `TauCeti.baseChangeIdentifiedFiniteProjectiveModules a b`: the property of an object of the
+* `RingHom.baseChangeIdentifiedFiniteProjectiveModules a b`: the property of an object of the
   inserter of the two scalar extensions that its module is finite projective and its structure
   morphism is invertible.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules a b`: the category of the pairs `(M, α)`.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.identification`: the isomorphism `α`
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules a b`: the category of the pairs `(M, α)`.
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification`: the isomorphism `α`
   of a pair.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.of`: the pair of a finite projective
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.of`: the pair of a finite projective
   module and an isomorphism.
 
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.forget`: the braided monoidal functor to
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.forget`: the braided monoidal functor to
   the underlying modules.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.homMk` and
-  `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.isoMk`: morphisms and isomorphisms from
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.homMk` and
+  `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.isoMk`: morphisms and isomorphisms from
   compatible module maps.
 
 ## Main results
 
-* `TauCeti.isMonoidal_baseChangeIdentifiedFiniteProjectiveModules`: the pairs are closed under
+* `RingHom.isMonoidal_baseChangeIdentifiedFiniteProjectiveModules`: the pairs are closed under
   tensor products and contain the unit, so that they form a symmetric monoidal category.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorObj`: the
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorObj`: the
   isomorphism of a tensor product is the tensor product of the isomorphisms.
 
 ## References
@@ -52,7 +52,9 @@ public section
 
 open CategoryTheory MonoidalCategory
 
-namespace TauCeti
+namespace RingHom
+
+open TauCeti
 
 universe u
 
@@ -247,4 +249,4 @@ end
 
 end BaseChangeIdentifiedFiniteProjectiveModules
 
-end TauCeti
+end RingHom

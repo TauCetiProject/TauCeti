@@ -14,13 +14,14 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Series
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
 # Scaled, split and subtracted Euler integrals
 
-Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt`, `Re z > 0`
+Five transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt`, `Re z > 0`
 (DLMF 5.9.1–5.9.5):
 
 * the scaled integral `∫₀^∞ exp(-z t^μ) t^{ν-1} dt = μ⁻¹ Γ(ν/μ) z^{-ν/μ}` for real `μ > 0`,
@@ -32,7 +33,9 @@ Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt`, `Re 
 * the Cauchy–Saalschütz integral `Γ(z) = ∫₀^∞ t^{z-1} (e^{-t} - ∑_{k ≤ n} (-t)ᵏ/k!) dt` in the
   strip `-n - 1 < Re z < -n` (DLMF 5.9.5), from Prym's decomposition: on `(1, ∞)` each power
   `t^{z+k-1}`, `k ≤ n`, integrates to `-1/(z + k)`, and on `(0, 1]` the tail of the exponential
-  series integrates to the remaining terms of Prym's series.
+  series integrates to the remaining terms of Prym's series;
+* the integral in logarithmic coordinates `∫_ℝ e^{a c} exp(-x e^c) dc = Γ(a) x^(-a)` for
+  `Re a > 0`, `Re x > 0`, from the complex-rate Gamma integral by `t = e^c`.
 
 ## Main results
 
@@ -43,6 +46,8 @@ Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt`, `Re 
 * `Complex.hasSum_prym`: Prym's series converges to `Γ(z) - ∫₁^∞ t^{z-1} e^{-t} dt` off the poles.
 * `Complex.Gamma_eq_integral_Ioi_one_add_tsum`: Prym's decomposition, DLMF 5.9.4.
 * `Complex.Gamma_eq_integral_exp_sub_taylor`: the Cauchy–Saalschütz integral, DLMF 5.9.5.
+* `TauCeti.integral_cexp_mul_mul_cexp_neg_mul_exp`: Euler's integral in logarithmic coordinates,
+  with its integrability `TauCeti.integrable_cexp_mul_mul_cexp_neg_mul_exp`.
 
 ## References
 
@@ -262,3 +267,33 @@ theorem Gamma_eq_integral_exp_sub_taylor {n : ℕ} {z : ℂ} (hlo : -((n : ℝ) 
   ring
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-- The integrand `e^{a c} exp(-x e^c)` is `e^c • g(e^c)` for the Gamma integrand
+`g(t) = t^(a - 1) exp(-x t)`. -/
+private theorem cexp_mul_mul_cexp_neg_mul_exp (a x : ℂ) (c : ℝ) :
+    cexp (a * c) * cexp (-(x * Real.exp c)) =
+      Real.exp c • (((Real.exp c : ℝ) : ℂ) ^ (a - 1) * cexp (-(x * (Real.exp c : ℝ)))) := by
+  rw [ofReal_exp_cpow, real_smul, ← mul_assoc, ofReal_exp, ← Complex.exp_add, ← Complex.exp_add,
+    ← Complex.exp_add]
+  ring_nf
+
+/-- The function `c ↦ e^{a c} exp(-x e^c)` is integrable on `ℝ` when `Re a > 0` and `Re x > 0`. -/
+theorem integrable_cexp_mul_mul_cexp_neg_mul_exp {a : ℂ} (ha : 0 < a.re) {x : ℂ} (hx : 0 < x.re) :
+    Integrable fun c : ℝ ↦ cexp (a * c) * cexp (-(x * Real.exp c)) := by
+  simp_rw [cexp_mul_mul_cexp_neg_mul_exp]
+  exact (integrable_comp_exp fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * cexp (-(x * t))).2
+    (integrableOn_cpow_mul_exp_neg_mul_Ioi ha hx)
+
+/-- **Euler's integral in logarithmic coordinates.** For `Re a > 0` and `Re x > 0`,
+`∫_ℝ e^{a c} exp(-x e^c) dc = Γ(a) x^(-a)`. -/
+theorem integral_cexp_mul_mul_cexp_neg_mul_exp {a : ℂ} (ha : 0 < a.re) {x : ℂ} (hx : 0 < x.re) :
+    ∫ c : ℝ, cexp (a * c) * cexp (-(x * Real.exp c)) = Gamma a * x ^ (-a) := by
+  simp_rw [cexp_mul_mul_cexp_neg_mul_exp]
+  rw [integral_comp_exp fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * cexp (-(x * t)),
+    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos ha hx]
+
+end TauCeti

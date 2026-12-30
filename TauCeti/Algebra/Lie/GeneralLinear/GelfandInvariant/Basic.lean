@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
 import TauCeti.Algebra.Lie.Matrix.Single
+import TauCeti.LinearAlgebra.Matrix.Commute.Single
 
 /-!
 # The Gelfand invariants of `gl n`
@@ -25,7 +26,8 @@ They are central in `U(gl n)` over every commutative ring. The engine is the com
 
 `⁅Eₐb, (𝔼 ^ r)ᵢⱼ⁆ = δ_{b i} (𝔼 ^ r)ₐⱼ - δ_{j a} (𝔼 ^ r)ᵢb`,
 
-proved by induction on `r` from the case `r = 1`, which is the bracket of two matrix units. Taking
+which holds for all powers of `𝔼` because it holds for `𝔼`
+(`Matrix.mul_pow_apply_sub_pow_apply_mul`), where it is the bracket of two matrix units. Taking
 `i = j` and summing over `i`, the two terms cancel, so `Cᵣ` commutes with every matrix-unit
 generator and hence with all of `U(gl n)`. In degree two `C₂` is the trace-form Casimir element
 `TauCeti.glCasimir`, and in degree one `C₁` is the image of the identity matrix.
@@ -126,28 +128,10 @@ theorem lie_ι_single_glGeneratorMatrix_pow_apply (a b i j : n) (r : ℕ) :
     ⁅ι K (single a b (1 : K)), (glGeneratorMatrix K n ^ r) i j⁆ =
       (if b = i then (glGeneratorMatrix K n ^ r) a j else 0) -
         if j = a then (glGeneratorMatrix K n ^ r) i b else 0 := by
-  induction r generalizing i j with
-  | zero =>
-    simp only [Matrix.one_apply, mul_ite, ite_mul, mul_one, one_mul, zero_mul, pow_zero,
-      LieRing.of_associative_ring_bracket, mul_zero]
-    split_ifs <;> subst_vars <;> simp_all
-  | succ r ih =>
-    have hleib (x y z : Ugl) : ⁅x, y * z⁆ = ⁅x, y⁆ * z + y * ⁅x, z⁆ := by
-      simp only [LieRing.of_associative_ring_bracket]
-      noncomm_ring
-    have hgen (k : n) : ⁅ι K (single a b (1 : K)), glGeneratorMatrix K n k j⁆ =
-        (if b = k then glGeneratorMatrix K n a j else 0) -
-          if j = a then glGeneratorMatrix K n k b else 0 := by
-      rw [glGeneratorMatrix_apply, ← LieHom.map_lie, Matrix.lie_single_single]
-      split_ifs <;> simp
-    simp only [pow_succ, Matrix.mul_apply]
-    rw [lie_sum]
-    simp_rw [hleib, ih, hgen]
-    simp only [sub_mul, mul_sub, ite_mul, mul_ite, zero_mul, mul_zero, sum_add_distrib,
-      sum_sub_distrib, sum_ite_eq, sum_ite_eq', mem_univ, ite_true]
-    by_cases hbi : b = i <;> by_cases hja : j = a <;>
-      simp only [hbi, hja, ite_true, ite_false, sub_zero, zero_sub, sum_const_zero] <;>
-      abel
+  rw [LieRing.of_associative_ring_bracket]
+  refine mul_pow_apply_sub_pow_apply_mul (fun i j ↦ ?_) r i j
+  simp only [glGeneratorMatrix_apply]
+  exact (ι K).map_single_mul_sub_mul a b i j
 
 /-- A matrix-unit generator commutes with every Gelfand invariant. -/
 private theorem lie_ι_single_gelfandInvariant (a b : n) (r : ℕ) :

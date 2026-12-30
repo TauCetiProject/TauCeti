@@ -144,10 +144,6 @@ variable {L R : C ⥤ D} [L.Monoidal] [R.Monoidal]
 @[simp] theorem tensorUnit_obj_hom :
     (𝟙_ (IsoInserter L R)).obj.hom = η L ≫ ε R := (rfl)
 
-/-- The composite of the full subcategory inclusion and the inserter projection is monoidal. -/
-instance : (forget L R).Monoidal :=
-  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj L R).Monoidal
-
 -- Keep these two explicit rewrites for difference connections. The composite functor
 -- simp lemmas already simplify both comparison maps.
 theorem forget_μ (E F : IsoInserter L R) :

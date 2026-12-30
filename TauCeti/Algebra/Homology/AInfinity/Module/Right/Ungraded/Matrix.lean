@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.TensorAlgebra.Basic
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin.ProdPath
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
@@ -404,16 +405,9 @@ theorem ungradedMatrixAct_prod_apply {Y : Type*} [Fintype Y] [DecidableEq Y] {n 
       ungradedMatrixAct X n (ungradedMatrixAct Y n f)
         (fun l => Matrix.of fun x x' => (F l).submatrix (·, x) (·, x'))
         (fun x y => φ (y, x)) z y := by
-  rw [ungradedMatrixAct_apply X, ungradedMatrixAct_apply (Y × X), Finset.sum_apply,
-    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => X)).symm.sum_comp,
-    Fintype.sum_prod_type, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  split_ifs with hv
-  · rw [ungradedMatrixAct_apply]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
-  · refine Finset.sum_eq_zero fun u _ => ?_
-    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+  simp only [ungradedMatrixAct_apply, Finset.sum_apply, ite_apply, Pi.zero_apply,
+    ← Finset.sum_filter]
+  exact Fintype.sum_filter_arrow_prod (fun u v => Prod.mk_inj) _
 
 variable {X} in
 /-- **Long path sums along a nilpotent matrix vanish.** If the `n`-th power of `Γ` with its entries

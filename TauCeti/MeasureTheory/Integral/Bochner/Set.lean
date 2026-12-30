@@ -779,3 +779,13 @@ theorem ContinuousOn.setIntegral_pos_of_mem_closure_interior {α : Type*} [Topol
   refine (((hf.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi).measure_pos μ
     ⟨z, hz, hUf ⟨hzU, interior_subset hz⟩⟩).trans_le (measure_mono fun y hy ↦ ?_)
   exact ⟨ne_of_gt hy.2, interior_subset hy.1⟩
+
+/-- A nonnegative integrable function with zero set integral vanishes on the interior
+if it is continuous there and the measure is positive on nonempty open sets.
+This generalizes the vanishing step of `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`. -/
+theorem ContinuousOn.eqOn_zero_of_setIntegral_eq_zero {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] {μ : Measure α} [μ.IsOpenPosMeasure] {s : Set α} {f : α → ℝ}
+    (hf : ContinuousOn f (interior s)) (hfi : IntegrableOn f s μ)
+    (h0 : 0 ≤ᵐ[μ.restrict s] f) (h : ∫ x in s, f x ∂μ = 0) : EqOn f 0 (interior s) :=
+  Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset interior_subset
+    ((integral_eq_zero_iff_of_nonneg_ae h0 hfi).mp h)) isOpen_interior hf continuousOn_const

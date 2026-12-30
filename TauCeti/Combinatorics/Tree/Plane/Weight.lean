@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.LeafCount
+import TauCeti.Combinatorics.Tree.Plane.Leaf.Count
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.List.Finite
 

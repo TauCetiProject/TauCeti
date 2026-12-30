@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.OrzechProperty
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -41,6 +42,8 @@ Mathlib's `OrzechProperty.bijective_of_surjective_of_finrank_le` asks for a free
   spanning family indexed by `ι` is linearly independent.
 * `Submodule.map_eq_iff_mapsTo_of_surjective`: a surjective endomorphism that maps a submodule
   with finitely generated quotient into itself maps it onto itself.
+* `Submodule.isUnit_restrict_and_mapQ`: over a ring with the Orzech property, an automorphism
+  preserving a submodule with finitely generated quotient induces automorphisms on both pieces.
 * `LinearMap.bijective_of_forall_mem_eq_units_smul`: an endomorphism that is multiplication by a
   unit on each member of a spanning family of submodules is bijective.
 * `Function.Surjective.bijective_of_finrank_le`: a surjection `M ↠ N` from a finite free module
@@ -100,6 +103,20 @@ theorem Function.Surjective.bijective_of_finrank_le {R M N : Type*} [Semiring R]
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank h
   exact OrzechProperty.bijective_of_surjective_of_injective _ f
     ((Module.finBasis R M).injective_constr_of_linearIndependent (R₂ := ℕ) hv) hf
+
+/-- Over a ring with the Orzech property, an invertible endomorphism induces invertible maps
+on a stable submodule and its quotient whenever the quotient is finitely generated. -/
+theorem Submodule.isUnit_restrict_and_mapQ {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [OrzechProperty R] (p : Submodule R M) [Module.Finite R (M ⧸ p)]
+    {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
+    IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
+  rw [Module.End.isUnit_iff] at hf ⊢
+  have hq := OrzechProperty.bijective_of_surjective_endomorphism _
+    (p.mapQ_surjective p f hp hf.surjective)
+  have hpre := (p.mapQ_injective_iff p f hp).mp hq.injective
+  have hb : Set.BijOn f (p.comap f) p := hf.bijOn_preimage
+  rw [le_antisymm hpre hp] at hb
+  exact ⟨(LinearMap.bijective_restrict_iff _).2 hb, (Module.End.isUnit_iff _).mpr hq⟩
 
 namespace LinearMap
 

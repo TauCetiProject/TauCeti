@@ -557,6 +557,10 @@ universe `max u v` (matching `FirstOrder.Language.Theory.IsSatisfiable`). -/
 def IsSatisfiable (T : Theory L) : Prop :=
   ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T
 
+/-- Finite satisfiability for second-order theories with Henkin semantics. -/
+def IsFinitelySatisfiable (T : Theory L) : Prop :=
+  ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L)
+
 /-- Semantic entailment `T.Entails φ` (mathematically written `T ⊨ φ`) over extensional
 second-order models in minimal universe `max u v`
 (matching `FirstOrder.Language.Theory.ModelsBoundedFormula`). -/
@@ -571,6 +575,11 @@ def EntailsTheory (T₁ T₂ : Theory L) : Prop :=
 theorem isSatisfiable_def {T : Theory L} :
     T.IsSatisfiable ↔
       ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T :=
+  (Iff.rfl)
+
+theorem isFinitelySatisfiable_def {T : Theory L} :
+    T.IsFinitelySatisfiable ↔
+      ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L) :=
   (Iff.rfl)
 
 theorem entails_def {T : Theory L} {φ : Sentence L} :

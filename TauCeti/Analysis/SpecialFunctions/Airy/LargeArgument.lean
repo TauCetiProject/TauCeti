@@ -33,10 +33,10 @@ DLMF 9.7.2 (`TauCeti.airyU`, `TauCeti.airyV`).
 Up to elementary factors, `Ai(z)` is the Laplace integral of the binomial kernel
 `t^{-1/6} (1 + t)^{-1/6}` at `2ζ`, taken along any ray `arg t = θ` with `|θ| < π` for which
 `|(3/2) arg z + θ| < π/2` (`TauCeti.airyAi_exp_eq_rayLaplace`). Watson's lemma along the ray gives
-the expansion in `|(3/2) arg z + θ| ≤ π/2 - δ`. The positive axis and two rays near the negative
-axis cover the whole sector, including the directions beyond `|arg z| = 2π/3`, where `ζ` has crossed
-the negative axis. The coefficients `(-1/6 choose k) Γ(k + 5/6)` of the expansion of the Laplace
-integral of the kernel are `2^k Γ(5/6)` times Hankel's coefficients
+the expansion in `|(3/2) arg z + θ| ≤ π/2 - δ`. Finitely many of these sectors cover the whole
+sector, including the directions beyond `|arg z| = 2π/3`, where `ζ` has crossed the negative axis.
+The coefficients `(-1/6 choose k) Γ(k + 5/6)` of the expansion of the Laplace integral of the kernel
+are `2^k Γ(5/6)` times Hankel's coefficients
 `a_k(1/3) = (1/6)_k (5/6)_k / ((-2)^k k!)`, the coefficients of the expansion of `K_{1/3}`, and
 these are `(-1)^k u_k` (`TauCeti.hankelCoeff_one_third`).
 
@@ -170,26 +170,13 @@ theorem hasAsymptoticExpansion_airyAi {δ : ℝ} (hδ : 0 < δ) :
     HasAsymptoticExpansion (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ})
       (fun k z ↦ (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k)⁻¹) (fun k ↦ (-1) ^ k * (airyU k : ℂ))
       (fun z ↦ 2 * √π * z ^ (1 / 4 : ℂ) * cexp ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) * airyAi z) := by
-  have hπ := Real.pi_pos
-  -- the rays `0` and `±(π - ε)` cover the sector
-  set ε := min δ (π / 2)
-  have hε : 0 < ε := lt_min hδ (by positivity)
-  have hε2 : ε ≤ π / 2 := min_le_right _ _
-  have hθ : |π - ε| < π := abs_lt.2 ⟨by linarith, by linarith⟩
-  have h₀ := hasAsymptoticExpansion_airyAi_ray (θ := 0) (by simpa) (half_pos hε)
-  have h₁ := hasAsymptoticExpansion_airyAi_ray hθ (half_pos hε)
-  have h₂ := hasAsymptoticExpansion_airyAi_ray (by rwa [abs_neg]) (half_pos hε)
-  refine HasAsymptoticExpansion.of_isBigO fun N ↦
-    (((h₀.isBigO N).sup (h₁.isBigO N)).sup (h₂.isBigO N)).mono ?_
-  rw [← inf_sup_left, ← inf_sup_left, sup_principal, sup_principal]
+  -- the sectors around the rays `|θ| < π` cover `|(3/2) arg z| ≤ 3π/2 - 3δ/2`
+  refine (HasAsymptoticExpansion.of_forall_abs_add_le Real.pi_pos (half_pos Real.pi_pos)
+    (show 0 < 3 / 2 * δ by positivity) fun θ hθ η hη ↦
+      hasAsymptoticExpansion_airyAi_ray hθ hη).mono ?_
   refine inf_le_inf_left _ (principal_mono.2 fun z (hz : |arg z| ≤ π - δ) ↦ ?_)
-  have hz' := abs_le.1 (hz.trans (sub_le_sub_left (min_le_left δ (π / 2)) π))
-  simp only [mem_union, mem_ofPred_eq, abs_le]
-  rcases le_total (3 / 2 * arg z) (-(π / 2 - ε / 2)) with h | h
-  · exact .inl (.inr ⟨by linarith, by linarith⟩)
-  rcases le_total (3 / 2 * arg z) (π / 2 - ε / 2) with h' | h'
-  · exact .inl (.inl ⟨by linarith, by linarith⟩)
-  · exact .inr ⟨by linarith, by linarith⟩
+  rw [mem_ofPred_eq, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 2)]
+  linarith
 
 /-- The remainder `R_N(z)` after `N` terms in the expansion of `Ai` (DLMF 9.7.18). -/
 noncomputable def _root_.Nat.airyRemainderAi (N : ℕ) (z : ℂ) : ℂ :=

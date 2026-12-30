@@ -20,7 +20,7 @@ finite projective `A`-module `M` together with an isomorphism of `L`-modules
 `φ_M : (φ^* M)[1/I] ≅ M[1/I]`, where `φ^* M = A ⊗_{φ,A} M`. Since
 `(φ^* M)[1/I] = L ⊗_{A, φ} M` and `M[1/I] = L ⊗_A M`, this is an `L`-linear isomorphism
 `L ⊗_{A,φ} M ≅ L ⊗_A M`
-(`TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.identification`). No bound on the
+(`RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification`). No bound on the
 zeros or poles of `φ_M` along `I` is part of the data. These objects form the category
 `Vect^φ(A, I)`; over the Breuil–Kisin prism `(W(k)⟦u⟧, (E))` they are the Breuil–Kisin modules.
 
@@ -48,7 +48,7 @@ Breuil–Kisin prism the units of `W(k)⟦u⟧[1/E]` include `c • E ^ n` for `
 F-crystal is effective exactly when `u` lies in the image of `A`
 (`TauCeti.Prismatic.FCrystal.OverPrism.isEffective_rankOne_iff`).
 
-This is the category `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules` for the two ring
+This is the category `RingHom.BaseChangeIdentifiedFiniteProjectiveModules` for the two ring
 homomorphisms `(A → L) ∘ φ` and `A → L`, so that F-crystals have a symmetric monoidal structure.
 F-crystals form a full subcategory of Mathlib's inserter category `CategoryTheory.Inserter` of
 the functors `L ⊗_{A,φ} -` and `L ⊗_A -` from `A`-modules to `L`-modules. So morphisms of
@@ -61,13 +61,13 @@ to `A`-modules is faithful and reflects isomorphisms.
 
 * `TauCeti.Prismatic.FCrystal.OverPrism φ L`: the category of F-crystals over `(A, φ)` with
   coefficients in `L`.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.of`: the F-crystal of a finite projective
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.of`: the F-crystal of a finite projective
   module with an isomorphism `L ⊗_{A,φ} M ≅ L ⊗_A M`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.frobenius`: the semilinear Frobenius `M → L ⊗_A M`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.ofFrobenius`: the F-crystal of a semilinear map with
   invertible linearization.
 * `TauCeti.Prismatic.FCrystal.OverPrism.IsEffective`: the Frobenius has no poles.
-* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.forget`: the braided monoidal
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.forget`: the braided monoidal
   forgetful functor to `A`-modules.
 * `TauCeti.Prismatic.FCrystal.OverPrism.rankOne φ L u`: the free F-crystal of rank one with
   Frobenius `a ↦ u • (1 ⊗ φ a)`, and `TauCeti.Prismatic.FCrystal.OverPrism.unit φ L`, the case
@@ -121,11 +121,11 @@ isomorphism is `(φ^* M)[1/I] ≅ M[1/I]`. They form a full subcategory of the i
 functors `L ⊗_{A,φ} -` and `L ⊗_A -`, whose morphisms are the module maps `f` with
 `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`. -/
 abbrev OverPrism :=
-  BaseChangeIdentifiedFiniteProjectiveModules ((algebraMap A L).comp φ) (algebraMap A L)
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules ((algebraMap A L).comp φ) (algebraMap A L)
 
 namespace OverPrism
 
-open BaseChangeIdentifiedFiniteProjectiveModules
+open RingHom.BaseChangeIdentifiedFiniteProjectiveModules
 
 variable {φ L}
 
@@ -209,7 +209,7 @@ variable (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
 /-- The F-crystal defined by a semilinear map `F : M → L ⊗_A M` whose linearization
 `s ⊗ m ↦ s • F m` is an isomorphism. -/
 @[expose] def ofFrobenius : OverPrism φ L :=
-  BaseChangeIdentifiedFiniteProjectiveModules.of M
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.of M
     (asIso ((ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F))
 
 @[simp] theorem ofFrobenius_carrier : (ofFrobenius M F).carrier = M := (rfl)
@@ -217,7 +217,7 @@ variable (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
 theorem ofFrobenius_identification_hom :
     (ofFrobenius M F).identification.hom =
       (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F :=
-  congrArg Iso.hom (BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _)
+  congrArg Iso.hom (RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _)
 
 @[simp] theorem frobenius_ofFrobenius : (ofFrobenius M F).frobenius = F :=
   (congrArg (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _)
@@ -301,7 +301,7 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
       Functor.LaxMonoidal.μ (ModuleCat.extendScalars (algebraMap A L)) M.carrier N.carrier
         (M.frobenius m ⊗ₜ N.frobenius n) := by
   refine (frobenius_apply (M ⊗ N) (m ⊗ₜ[A] n)).trans ?_
-  rw [BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorObj M N]
+  rw [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorObj M N]
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv,
     tensorIso_hom, Functor.Monoidal.μIso_hom]
   -- The input is in the scalar extension of the tensor of the carriers. The
@@ -318,7 +318,7 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
     (𝟙_ (OverPrism φ L)).frobenius a =
       ModuleCat.ExtendScalars.oneTmul (algebraMap A L) (ModuleCat.of A A) (φ a) := by
   refine (frobenius_apply (𝟙_ (OverPrism φ L)) a).trans ?_
-  rw [BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorUnit
+  rw [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorUnit
     (a := (algebraMap A L).comp φ) (b := algebraMap A L)]
   rw [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
     Functor.Monoidal.εIso_hom]

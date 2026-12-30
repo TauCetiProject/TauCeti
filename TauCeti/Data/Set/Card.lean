@@ -40,9 +40,14 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
-elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of
-naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
-in it (`Set.encard_preimage_succ_add_one`).
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`); without
+assuming that they lie in the set, each lowers it by one or zero according to membership
+(`Set.ncard_eq_ncard_sdiff_pair_add`). A set containing the only point outside the range of an
+injective map has one more element than its preimage
+(`Function.Injective.encard_eq_encard_preimage_add_one`,
+`Function.Injective.ncard_eq_ncard_preimage_add_one`). In particular, a set of naturals containing
+`0` has one more element, in `ℕ∞`, than the set of indices whose successor lies in it
+(`Set.encard_preimage_succ_add_one`).
 
 A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
 numbers of its elements in these sets (`Set.eq_of_forall_encard_inter_Ici_eq`).
@@ -176,6 +181,28 @@ For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the
 
 public section
 
+namespace Function.Injective
+
+open Set
+
+variable {α β : Type*} {f : α → β} {t : β} {D : Set β}
+
+/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
+one more element than its preimage under `f`. -/
+theorem encard_eq_encard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
+    (ht : t ∈ D) : D.encard = (f ⁻¹' D).encard + 1 := by
+  rw [← hf.encard_image, image_preimage_eq_inter_range, hrange, ← sdiff_eq,
+    encard_sdiff_singleton_add_one ht]
+
+/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
+one more element than its preimage under `f`, if that preimage is finite. -/
+theorem ncard_eq_ncard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
+    (ht : t ∈ D) (hfin : (f ⁻¹' D).Finite) : D.ncard = (f ⁻¹' D).ncard + 1 := by
+  rw [ncard_def, hf.encard_eq_encard_preimage_add_one hrange ht, ← hfin.cast_ncard_eq]
+  exact_mod_cast ENat.toNat_natCast (_ + 1)
+
+end Function.Injective
+
 namespace Set
 
 /-- Two maps that identify the same pairs of indices in `I` take equally many values on `I`. -/
@@ -249,12 +276,21 @@ theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x �
   have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy)) hs
   rwa [ncard_pair hxy] at h
 
+/-- Splitting two distinct points `x` and `y` off a finite set: each of them contributes one to the
+cardinality when it lies in the set and nothing otherwise. -/
+theorem ncard_eq_ncard_sdiff_pair_add {α : Type*} {s : Set α} {x y : α} [Decidable (x ∈ s)]
+    [Decidable (y ∈ s)] (hxy : x ≠ y) (hs : s.Finite := by toFinite_tac) :
+    s.ncard = (s \ {x, y}).ncard + (if x ∈ s then 1 else 0) + (if y ∈ s then 1 else 0) := by
+  rw [← ncard_inter_add_ncard_sdiff_eq_ncard s {x, y} hs, add_comm, add_assoc]
+  congr 1
+  split_ifs <;> simp [*, inter_insert_of_mem, inter_insert_of_notMem]
+
 /-- A set of natural numbers containing `0` has one more element than the set of indices `n` with
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
 theorem encard_preimage_succ_add_one {s : Set ℕ} (hs : 0 ∈ s) :
     (Nat.succ ⁻¹' s).encard + 1 = s.encard := by
-  rw [← Nat.succ_injective.encard_image, image_preimage_eq_inter_range, ← compl_compl (range _),
-    Nat.compl_range_succ, ← sdiff_eq, encard_sdiff_singleton_add_one hs]
+  have hrange : range Nat.succ = {0}ᶜ := by rw [← Nat.compl_range_succ, compl_compl]
+  exact (Nat.succ_injective.encard_eq_encard_preimage_add_one hrange hs).symm
 
 /-- The points of the range of a map into a sigma type lying over the index `i` are counted by the
 arguments mapped over `i`, provided the map is injective on those arguments. -/

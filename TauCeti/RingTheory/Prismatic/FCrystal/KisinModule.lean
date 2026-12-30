@@ -174,10 +174,10 @@ variable (σ L) in
       exact map_toOverPrismFrobenius f m
   -- The carrier of `M.toOverPrism hE` is `M.toModuleCat` only by unfolding `toOverPrism`, so the
   -- functor laws are proved by `Eq.trans` rather than by rewriting.
-  map_id M := BaseChangeIdentifiedFiniteProjectiveModules.hom_ext <|
+  map_id M := RingHom.BaseChangeIdentifiedFiniteProjectiveModules.hom_ext <|
     (OverPrism.homMkOfFrobenius_hom_hom _ _).trans <|
     (congrArg ModuleCat.ofHom (hom_id M)).trans ModuleCat.ofHom_id
-  map_comp {M N P} f g := BaseChangeIdentifiedFiniteProjectiveModules.hom_ext <| by
+  map_comp {M N P} f g := RingHom.BaseChangeIdentifiedFiniteProjectiveModules.hom_ext <| by
     refine (OverPrism.homMkOfFrobenius_hom_hom _ _).trans <|
       (congrArg ModuleCat.ofHom (hom_comp f g)).trans <| (ModuleCat.ofHom_comp _ _).trans ?_
     exact congrArg₂ (· ≫ ·)
@@ -223,7 +223,7 @@ instance toOverPrismFunctor_full [FaithfulSMul S L] : (toOverPrismFunctor σ L h
   map_surjective {_ N} g :=
     ⟨⟨g.hom.hom.hom, fun m ↦ ModuleCat.ExtendScalars.oneTmul_injective (S := L) N.toModuleCat
       (oneTmul_hom_frobenius hE g m)⟩,
-      BaseChangeIdentifiedFiniteProjectiveModules.hom_ext
+      RingHom.BaseChangeIdentifiedFiniteProjectiveModules.hom_ext
         ((toOverPrismFunctor_map_hom_hom hE _).trans (ModuleCat.hom_ext rfl))⟩
 
 end TauCeti.KisinModule

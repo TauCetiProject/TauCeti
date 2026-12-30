@@ -81,7 +81,7 @@ universe u
 
 namespace TauCeti.Prismatic.FCrystal.OverPrism
 
-open BaseChangeIdentifiedFiniteProjectiveModules
+open RingHom.BaseChangeIdentifiedFiniteProjectiveModules
 
 variable {A B : Type u} [CommRing A] [CommRing B] {φ : A →+* A} {ψ : B →+* B}
   {L L' : Type u} [CommRing L] [CommRing L'] [Algebra A L] [Algebra B L']
@@ -130,7 +130,7 @@ theorem baseChangeLinearization_hom_naturality {M N : OverPrism φ L} (α : M �
   simp only [baseChangeLinearization, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom,
     Iso.symm_hom, Iso.app_inv, Category.assoc]
   rw [reassoc_of% n₁, ← Functor.map_comp_assoc,
-    BaseChangeIdentifiedFiniteProjectiveModules.comm α, Functor.map_comp_assoc, n₂]
+    RingHom.BaseChangeIdentifiedFiniteProjectiveModules.comm α, Functor.map_comp_assoc, n₂]
 
 /-- The linearized Frobenius of a base change sends `1 ⊗ (1 ⊗ m)` to `g_*(F m)`. -/
 theorem baseChangeLinearization_hom_one_tmul (M : OverPrism φ L) (m : M.carrier) :
@@ -156,11 +156,11 @@ morphism of coefficient algebras `g : L →+* L'` over `f`: the extension of sca
 `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization` and Frobenius
 `b ⊗ m ↦ ψ b • g_*(F m)`. -/
 @[expose] def baseChange : OverPrism φ L ⥤ OverPrism ψ L' where
-  obj M := BaseChangeIdentifiedFiniteProjectiveModules.of
+  obj M := RingHom.BaseChangeIdentifiedFiniteProjectiveModules.of
     ((ModuleCat.extendScalars f).obj M.carrier) (baseChangeLinearization f g hf hg M)
   map {M N} α := homMk ((ModuleCat.extendScalars f).map α.hom.hom) <| by
-    rw [BaseChangeIdentifiedFiniteProjectiveModules.identification_of,
-      BaseChangeIdentifiedFiniteProjectiveModules.identification_of]
+    rw [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of,
+      RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of]
     exact baseChangeLinearization_hom_naturality f g hf hg α
   -- `homMk` is not exposed, so its module map is read off with `homMk_hom_hom`.
   map_id M := hom_ext ((homMk_hom_hom _ _).trans ((ModuleCat.extendScalars f).map_id M.carrier))
@@ -184,7 +184,7 @@ theorem baseChange_map_hom_hom {M N : OverPrism φ L} (α : M ⟶ N) :
 @[simp]
 theorem baseChange_obj_identification (M : OverPrism φ L) :
     ((baseChange f g hf hg).obj M).identification = baseChangeLinearization f g hf hg M :=
-  BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _
 
 /-- The Frobenius of the base change sends `1 ⊗ m` to `g_*(F m)`. -/
 theorem baseChange_frobenius_one_tmul (M : OverPrism φ L) (m : M.carrier) :

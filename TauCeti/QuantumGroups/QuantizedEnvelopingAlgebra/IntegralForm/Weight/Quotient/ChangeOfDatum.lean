@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Functoriality
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.BaseChange
@@ -36,6 +37,15 @@ surjectivity.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.weightQuotientMap_smul`: compatibility with the actions.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightQuotientMap_bijective`: the map is bijective.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_sub_specializedFormMap_mem_integralFormWeightIdeal`:
+  every element of `U_R(D')` is congruent to the image of an element of `U_R(D)` modulo the left
+  ideal of a weight.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_toralWeightSpace_weightMap`: an `R`-linear map
+  `π : P → M` that carries the action of `φ(u)` to the action of `u` sends weight `μ` to weight
+  `φ^* μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_smul_eq_zero_of_injOn_weightMap`: if moreover `P` has a
+  weight grading and `φ^*` is injective on its support, the set of `μ` with `P_μ ≠ 0`, then the
+  kernel of `π` is stable under `U_R(D')`.
 
 ## References
 
@@ -224,5 +234,69 @@ theorem specializedFormMap_mem_integralFormWeightIdeal_iff {u : IntegralFormBase
     map_eq_zero_iff _ (weightQuotientMap_bijective R φ μ).injective, Submodule.Quotient.mk_eq_zero]
 
 end Map
+
+/-! ### Modules -/
+
+section Module
+
+variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+
+/-- Every element of `U_R(D')` is congruent to the image of an element of `U_R(D)` modulo the left
+ideal of `μ`. So the two act in the same way on vectors of weight `μ`. -/
+theorem exists_sub_specializedFormMap_mem_integralFormWeightIdeal (φ : CartanDatum.Hom D D')
+    (μ : X') (u' : IntegralFormBaseChange D' R) :
+    ∃ u, u' - specializedFormMap R φ u ∈ integralFormWeightIdeal D' R μ := by
+  obtain ⟨x, hx⟩ := (weightQuotientMap_bijective R φ μ).surjective (Submodule.Quotient.mk u')
+  obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [weightQuotientMap_mk] at hx
+  exact ⟨u, (Submodule.Quotient.eq _).mp hx.symm⟩
+
+variable {M : Type*} [AddCommGroup M] [Module R M] [Module (IntegralFormBaseChange D R) M]
+  [IsScalarTower R (IntegralFormBaseChange D R) M]
+  {P : Type*} [AddCommGroup P] [Module R P] [Module (IntegralFormBaseChange D' R) P]
+  [IsScalarTower R (IntegralFormBaseChange D' R) P] {φ : CartanDatum.Hom D D'} {π : P →ₗ[R] M}
+
+/-- An `R`-linear map `π : P → M` that carries the action of `φ(u)` to the action of `u` sends
+vectors of weight `μ` for `D'` to vectors of weight `φ^* μ` for `D`. -/
+theorem map_mem_toralWeightSpace_weightMap
+    (hπ : ∀ u p, π (specializedFormMap R φ u • p) = u • π p) {μ : X'} {p : P}
+    (hp : p ∈ toralWeightSpace D' R P μ) : π p ∈ toralWeightSpace D R M (φ.weightMap μ) := by
+  refine integralFormWeightIdeal_le_ker_toSpanSingleton_iff.mp fun u hu => ?_
+  have h := integralFormWeightIdeal_le_ker_toSpanSingleton_iff.mpr hp
+    (specializedFormMap_mem_integralFormWeightIdeal R hu)
+  rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] at h ⊢
+  rw [← hπ, h, map_zero]
+
+/-- Let `P` be a `U_R(D')`-module with a weight grading, and let `π : P → M` be an `R`-linear map
+that carries the action of `φ(u)` to the action of `u`. If the transpose `φ^*` is injective on the
+support of the grading, the set of `μ` with `P_μ ≠ 0`, then the kernel of `π` is stable under
+`U_R(D')`. -/
+theorem map_smul_eq_zero_of_injOn_weightMap [DecidableEq X'] {G : InternalGrading R P X'}
+    (hG : IsWeightGrading D' G) (hφ : Set.InjOn φ.weightMap {μ | G.piece μ ≠ ⊥})
+    (hπ : ∀ u p, π (specializedFormMap R φ u • p) = u • π p) (u' : IntegralFormBaseChange D' R)
+    {p : P} (hp : π p = 0) : π (u' • p) = 0 := by
+  classical
+  let x (μ : X') : P := DirectSum.decompose G.piece p μ
+  let S := (DirectSum.decompose G.piece p).support
+  have hx (μ : X') : x μ ∈ G.piece μ := (DirectSum.decompose G.piece p μ).property
+  have hsum : ∑ μ ∈ S, x μ = p := DirectSum.sum_support_decompose G.piece p
+  have hS : Set.InjOn φ.weightMap (S : Set X') := hφ.mono fun μ hμ =>
+    (Submodule.ne_bot_iff _).mpr ⟨x μ, hx μ, (DirectSum.mem_support_decompose_iff G.piece).mp hμ⟩
+  have hinj : Function.Injective fun μ : S => φ.weightMap μ := hS.injective
+  -- The components of `p` are in the kernel, since their images have different weights.
+  have h0 (μ : X') (hμ : μ ∈ S) : π (x μ) = 0 :=
+    (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp
+      ((iSupIndep_toralWeightSpace D R M).comp hinj) Finset.univ (fun ν => π (x ν))
+      (fun ν _ => map_mem_toralWeightSpace_weightMap hπ (hG.piece_le ν (hx ν)))
+      (by rw [Finset.sum_coe_sort S fun ν => π (x ν), ← map_sum, hsum, hp]) ⟨μ, hμ⟩
+      (Finset.mem_univ _)
+  rw [← hsum, Finset.smul_sum, map_sum]
+  refine Finset.sum_eq_zero fun μ hμ => ?_
+  obtain ⟨u, hu⟩ := exists_sub_specializedFormMap_mem_integralFormWeightIdeal φ μ u'
+  have h := integralFormWeightIdeal_le_ker_toSpanSingleton_iff.mpr (hG.piece_le μ (hx μ)) hu
+  rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul, sub_eq_zero] at h
+  rw [h, hπ, h0 μ hμ, smul_zero]
+
+end Module
 
 end TauCeti.QuantizedEnvelopingAlgebra
