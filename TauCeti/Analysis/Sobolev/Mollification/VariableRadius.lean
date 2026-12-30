@@ -29,7 +29,8 @@ At a point with `r x ≠ 0` it averages `u` over the ball of radius `|r x|`, and
 such points if `r` and `ζ` are. At a point with `r x = 0` it is `u x`, if `ζ` has integral one.
 A radius that vanishes on a set therefore smooths `u` off this set and keeps its values there, with
 no cutoff and no loss of regularity in between: for a smooth `h` vanishing off a bounded open `W`,
-the mollifications with the radius `δ h` converge to `u` in `W^{k,p}(W)` as `δ → 0`, for `1 ≤ p < ∞`.
+the mollifications with the radius `δ h` converge to `u` in `W^{k,p}(W)` as `δ → 0`, for
+`1 ≤ p < ∞`.
 
 ## Proof of the convergence
 
