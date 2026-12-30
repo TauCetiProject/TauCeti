@@ -15,8 +15,8 @@ import TauCeti.Data.Nat.Factorization.Basic
 /-!
 # The subgroup of `n`th powers
 
-Facts about `Gⁿ`, the range of the `n`th-power homomorphism of a commutative group `G`, and about
-Mathlib's subgroup of squares `G²`, which is the case `n = 2`.
+Facts about `Gⁿ`, the range of the `n`th-power homomorphism of a commutative group `G`, about its
+kernel, and about Mathlib's subgroup of squares `G²`, which is the range for `n = 2`.
 
 *When is a class trivial?* For a unit group `G = Mˣ`, the class of `u` in `Mˣ ⧸ (Mˣ)ⁿ` is trivial
 exactly when `u` is an `n`th power **in `M`**. The side of the witness is the content: triviality
@@ -57,6 +57,9 @@ of `G`.
   `Mˣ ⧸ (Mˣ)ⁿ` iff they differ by the `n`th power of a unit.
 * `TauCeti.powMonoidHom_range_eq_top_iff_coprime`, and its additive counterpart: for a finite `G`,
   `Gⁿ = G` iff `n` is prime to the order of `G`.
+* `TauCeti.ker_powMonoidHom_mul` and `TauCeti.ker_powMonoidHom_le_of_dvd`, and their additive
+  counterparts: the kernel of the `(n * m)`-th power map is the preimage under the `n`-th power map
+  of the kernel of the `m`-th, and the kernels grow with the exponent under divisibility.
 * `TauCeti.range_powMonoidHom_gcd`, and its additive counterpart: the `d`-th powers of a
   commutative group with `y ^ n = 1` for all `y` are the `gcd(n, d)`-th powers.
 * `TauCeti.range_powMonoidHom_sup_range_powMonoidHom`, and its additive counterpart: in a
@@ -178,14 +181,18 @@ theorem powMonoidHom_range_eq_top_iff_coprime {G : Type*} [CommGroup G] [Finite 
     obtain ⟨x, hx⟩ := h.pow_left_bijective.surjective g
     exact ⟨x, by rw [powMonoidHom_apply]; exact hx⟩
 
-/-- Taking the kernel of a composite power map amounts to pulling back the second kernel. -/
+/-- The kernel of the `(n * m)`-th power map is the preimage of the kernel of the `m`-th power map
+under the `n`-th power map. -/
+@[to_additive ker_nsmulAddMonoidHom_mul /-- The kernel of multiplication by `n * m` is the
+preimage of the kernel of multiplication by `m` under multiplication by `n`. -/]
 theorem ker_powMonoidHom_mul {G : Type*} [CommGroup G] (n m : ℕ) :
     (powMonoidHom (n * m) : G →* G).ker =
       (powMonoidHom m : G →* G).ker.comap (powMonoidHom n) := by
   ext x
   simp only [Subgroup.mem_comap, MonoidHom.mem_ker, powMonoidHom_apply, pow_mul]
 
-/-- If `d ∣ n`, every `d`-th root of unity is an `n`-th root of unity. -/
+/-- If `d ∣ n`, every element killed by the `d`-th power map is killed by the `n`-th power map. -/
+@[to_additive /-- If `d ∣ n`, every `d`-torsion element is an `n`-torsion element. -/]
 theorem ker_powMonoidHom_le_of_dvd {G : Type*} [CommGroup G] {d n : ℕ} (h : d ∣ n) :
     (powMonoidHom d : G →* G).ker ≤ (powMonoidHom n : G →* G).ker := by
   obtain ⟨m, rfl⟩ := h
