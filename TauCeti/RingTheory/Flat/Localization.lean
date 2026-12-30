@@ -51,6 +51,8 @@ since the localized ring is flat over `S`.
 * `Module.Flat.of_isLocalization_atPrime_of_flat`: if a local ring `T` is flat over `R` and over an
   `R`-algebra `S`, and lies over the prime `q` of `S`, then `S_q` is flat over `R`.
 * `IsLocalizedModule.flat`: a localization of a flat module is flat over the base ring.
+* `Module.Flat.baseChange_of_isUnit_algebraMap`: if the localization of `M` at a submonoid is flat,
+  the base change of `M` to every algebra in which the submonoid becomes invertible is flat.
 -/
 
 public section
@@ -227,3 +229,19 @@ theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [A
   .of_linearEquiv (IsLocalizedModule.iso T f).symm
 
 end IsLocalizedModule
+
+open scoped TensorProduct in
+/-- Let `T` be a submonoid of `A`. If the localization `M'` of the `A`-module `M` at `T` is flat
+over the localization `A'` of `A` at `T`, then the base change of `M` to any `A`-algebra `B` in
+which the elements of `T` are invertible is flat over `B`. -/
+theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A] (T : Submonoid A)
+    (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization T A']
+    {M M' : Type*} [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A M'] [Module A' M']
+    [IsScalarTower A A' M'] (f : M →ₗ[A] M') [IsLocalizedModule T f] [Module.Flat A' M']
+    (B : Type*) [CommSemiring B] [Algebra A B] (hT : ∀ t : T, IsUnit (algebraMap A B t)) :
+    Module.Flat B (B ⊗[A] M) := by
+  let : Algebra A' B := (IsLocalization.lift hT).toAlgebra
+  have : IsScalarTower A A' B := .of_algebraMap_eq' (IsLocalization.lift_comp hT).symm
+  have : Module.Flat A' (A' ⊗[A] M) :=
+    .of_linearEquiv (IsLocalizedModule.isBaseChange T A' f).equiv
+  exact .of_linearEquiv (TensorProduct.AlgebraTensorModule.cancelBaseChange A A' B B M).symm

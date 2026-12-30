@@ -44,6 +44,12 @@ def cohomologyPushforwardIsoOfIsAffineHom (M : X.Modules) [M.IsQuasicoherent] (n
   f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage M
     (f.isZero_higherDirectImage_succ_of_isAffineHom M) n
 
+/-- The affine comparison is the comparison given by vanishing of positive higher direct images. -/
+lemma cohomologyPushforwardIsoOfIsAffineHom_eq (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
+    cohomologyPushforwardIsoOfIsAffineHom f M n =
+      f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage M
+        (f.isZero_higherDirectImage_succ_of_isAffineHom M) n := (rfl)
+
 /-- The affine cohomology comparison is natural in the quasi-coherent coefficient module. -/
 @[reassoc]
 theorem cohomologyPushforwardIsoOfIsAffineHom_naturality {M N : X.Modules} [M.IsQuasicoherent]
@@ -62,6 +68,26 @@ lemma cohomologyPushforwardIsoOfIsAffineHom_hom_smul (M : X.Modules) [M.IsQuasic
     (cohomologyPushforwardIsoOfIsAffineHom f M n).hom (r • x) =
       f.appTop r • (cohomologyPushforwardIsoOfIsAffineHom f M n).hom x :=
   f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage_hom_smul M
+    (f.isZero_higherDirectImage_succ_of_isAffineHom M) n r x
+
+/-- The inverse of the affine cohomology comparison is natural in the quasi-coherent coefficient
+module. -/
+theorem cohomologyPushforwardIsoOfIsAffineHom_inv_cohomologyMap {M N : X.Modules}
+    [M.IsQuasicoherent] [N.IsQuasicoherent] (φ : M ⟶ N) (n : ℕ) (x : Cohomology M n) :
+    (cohomologyPushforwardIsoOfIsAffineHom f N n).inv (cohomologyMap φ n x) =
+      cohomologyMap ((pushforward f).map φ) n
+        ((cohomologyPushforwardIsoOfIsAffineHom f M n).inv x) :=
+  f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage_inv_cohomologyMap φ
+    (f.isZero_higherDirectImage_succ_of_isAffineHom M)
+    (f.isZero_higherDirectImage_succ_of_isAffineHom N) n x
+
+/-- The inverse of the affine cohomology comparison is semilinear along
+`f^♯ : Γ(Y, 𝒪_Y) ⟶ Γ(X, 𝒪_X)`. -/
+lemma cohomologyPushforwardIsoOfIsAffineHom_inv_smul (M : X.Modules) [M.IsQuasicoherent] (n : ℕ)
+    (r : Γ(Y, ⊤)) (x : Cohomology M n) :
+    (cohomologyPushforwardIsoOfIsAffineHom f M n).inv (f.appTop r • x) =
+      r • (cohomologyPushforwardIsoOfIsAffineHom f M n).inv x :=
+  f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage_inv_smul M
     (f.isZero_higherDirectImage_succ_of_isAffineHom M) n r x
 
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]

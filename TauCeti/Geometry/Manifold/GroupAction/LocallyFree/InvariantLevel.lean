@@ -32,7 +32,7 @@ effective, `g = 1`.
 
 For commutative `G` it follows that `G` acts freely almost everywhere on `Z`: every nontrivial
 stabilizer contains one of the countably many elements `g ≠ 1` of finite order
-(`TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), and the fixed set
+(`ModelWithCorners.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), and the fixed set
 of `g` in `Z` has empty interior, so these fixed sets have null union
 (`TauCeti.Lie.isNullSet_biUnion_fixedBy_of_isOfFinOrder`). For `Z = M` and constant `f` this is
 `TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`; the level is itself null in `M`, so the statement
@@ -155,7 +155,7 @@ theorem eq_one_of_eventually_smul_eq_of_ker_mfderiv_le_range [LieGroup I ∞ G]
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ EZ]
+variable [FiniteDimensional ℝ EZ]
   [MeasurableSpace EZ] [BorelSpace EZ] [IZ.Boundaryless]
   [IsManifold IZ ∞ Z] [T2Space Z] [SigmaCompactSpace Z] [MulAction G Z]
 
@@ -180,11 +180,11 @@ theorem isNullSet_setOf_stabilizer_ne_bot_of_ker_mfderiv_le_range [IsMulCommutat
     refine hg.2 (eq_one_of_eventually_smul_eq_of_ker_mfderiv_le_range I (hfg g) (hf z)
       (hi z) (hker z) ?_)
     filter_upwards [mem_interior_iff_mem_nhds.1 hz] with z' hz'
-    rw [← hiG, hz']
+    rw [← hiG, mem_fixedBy.1 hz']
   · -- A nontrivial stabilizer contains an element of finite order other than `1`.
-    obtain ⟨g, hg, hg1, hgz⟩ :=
-      exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := IZ) hz
-    exact mem_iUnion₂.2 ⟨g, ⟨hg, hg1⟩, hgz⟩
+    have : ContinuousSMul G Z := ContMDiffSMul.continuousSMul (I := I) (I' := IZ) ∞
+    obtain ⟨g, hg, hg1, hgz⟩ := I.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot hz
+    exact mem_iUnion₂.2 ⟨g, ⟨hg, hg1⟩, mem_fixedBy.2 hgz⟩
 
 end Lie
 

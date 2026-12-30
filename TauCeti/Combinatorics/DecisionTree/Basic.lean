@@ -162,6 +162,29 @@ theorem eval_eq_of_forall_mem_queriedVars (T : DecisionTree n) {x y : Fin n → 
     · simp only [hx, ↓reduceIte] at h
       simpa [hi, hx] using ih₁ h
 
+/-- If `y` agrees with `x` on the variables queried on the path of `x`, then the tree queries
+the same set of variables on both inputs. -/
+theorem queriedVars_eq_of_forall_mem_queriedVars (T : DecisionTree n) {x y : Fin n → Bool}
+    (h : ∀ i ∈ T.queriedVars x, y i = x i) : T.queriedVars y = T.queriedVars x := by
+  induction T with
+  | leaf => simp
+  | node i t₀ t₁ ih₀ ih₁ =>
+    simp only [queriedVars_node, Finset.mem_insert, forall_eq_or_imp] at h
+    obtain ⟨hi, h⟩ := h
+    rw [queriedVars_node, queriedVars_node, hi]
+    apply congrArg (insert i)
+    cases hx : x i <;> rw [hx] at h
+    · exact ih₀ h
+    · exact ih₁ h
+
+/-- Changing a variable missed by the path does not change the set of queries. -/
+@[simp]
+theorem queriedVars_update_of_notMem {T : DecisionTree n} {x : Fin n → Bool} {i : Fin n}
+    (hi : i ∉ T.queriedVars x) (b : Bool) :
+    T.queriedVars (Function.update x i b) = T.queriedVars x :=
+  T.queriedVars_eq_of_forall_mem_queriedVars fun _ hj =>
+    Function.update_of_ne (ne_of_mem_of_not_mem hj hi) b x
+
 /-- The tree that queries the variables of `l` in order, starting from the input `x₀`, and then
 continues with the tree `k y`, where `y` is `x₀` updated by the answers on the path. -/
 def queryList : List (Fin n) → (Fin n → Bool) → ((Fin n → Bool) → DecisionTree n) →

@@ -79,7 +79,7 @@ theorem besselLinkIsometry_apply_of_mem_besselFramePerp {y : BesselIndex ϱ κ �
       Sum.elim (fun i ↦ ((((γ : GL (BesselIndex ϱ κ) K)⁻¹ : GL (BesselIndex ϱ κ) K) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ y) (.inr (.inl (.inl i)))) fun _ ↦ 0 := by
   obtain ⟨⟨hy₁, hy₂⟩, hw₁, hw₂⟩ := (mem_besselFramePerp_iff_apply_eq_zero
-    (isLeftRegular_of_anisotropic_middleGram_neg hpos).ne_zero γ.property).1 hy
+    (isLeftRegular_of_anisotropic_middleGram_neg hpos) γ.property).1 hy
   have h := besselLinkIsometry_apply_of_mulVec_eq hpos
     (by rw [mulVec_mulVec, Units.mul_inv, one_mulVec]) hy₁ hw₁
   rwa [hy₂, hw₂] at h
@@ -148,7 +148,6 @@ vectors orthogonal to the frame `f` and to `γ f` are exactly the vectors of `X�
 theorem range_besselFramePerpToMiddle :
     LinearMap.range (besselFramePerpToMiddle N ((γ : GL (BesselIndex ϱ κ) K) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)) = besselLinkedX₀ N γ := by
-  have hN₀ : N ≠ 0 := (isLeftRegular_of_anisotropic_middleGram_neg hpos).ne_zero
   ext v
   rw [mem_besselLinkedX₀_iff]
   constructor
@@ -169,8 +168,9 @@ theorem range_besselFramePerpToMiddle :
     have htm (i : κ ⊕ Unit) : t (.inr (.inl i)) = besselLinkPair K κ a b (.inl i) :=
       congrFun hx (.inl i)
     have hte (j : Fin ϱ) : t (.inr (.inr j)) = 0 := congrFun hx (.inr j)
-    refine ⟨⟨t, (mem_besselFramePerp_iff_apply_eq_zero hN₀ γ.property).2
-      ⟨⟨hte, ?_⟩, fun j ↦ ?_, ?_⟩⟩, funext fun i ↦ ?_⟩
+    refine ⟨⟨t, (mem_besselFramePerp_iff_apply_eq_zero
+      (isLeftRegular_of_anisotropic_middleGram_neg hpos) γ.property).2
+        ⟨⟨hte, ?_⟩, fun j ↦ ?_, ?_⟩⟩, funext fun i ↦ ?_⟩
     · rw [htm, besselLinkPair_apply_inl_inr]
       exact hv
     · rw [hwt]

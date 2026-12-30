@@ -1,0 +1,628 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
+public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
+public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
+public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Intertwining.Conj
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
+
+/-!
+# Whittaker functionals and Whittaker models of `GLₙ`
+
+Let `N` be the group of upper unitriangular matrices in `GLₙ₊₁(R)` and let `ψ` be an additive
+character of `R`. It gives the character `ψ_N(u) = ψ(u₀₁ + u₁₂ + ⋯)` of `N`. A
+**Whittaker functional** of a representation `ρ` of `GLₙ₊₁(R)` is a linear form `ℓ` with
+
+`ℓ (ρ u v) = ψ_N(u) ℓ(v)` for `u ∈ N`.
+
+A representation with a nonzero Whittaker functional is *generic*. The functional `ℓ` turns each
+vector `v` into the Whittaker function `W_v(g) = ℓ (ρ g v)`, which satisfies
+`W_v (u g) = ψ_N(u) W_v(g)` and `W_{ρ h v}(g) = W_v(g h)`. The space of these functions, with
+`GLₙ₊₁(R)` acting by right translation, is the **Whittaker model** of `ρ`. If `ρ` is irreducible and
+`ℓ ≠ 0`, the model is isomorphic to `ρ`. The Rankin–Selberg integrals for `GLₙ × GLₘ` are integrals
+of products of Whittaker functions.
+
+The functionals are linear forms without a continuity condition, as is right for smooth
+representations over a nonarchimedean local field. For real and complex groups the forms have to be
+continuous for the topology of a suitable completion, and that theory is not treated here.
+
+Replacing `ψ` by `x ↦ ψ (c x)` for a central unit `c` does not change the space of functionals up
+to the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` with `t = diag(cⁿ, …, c, 1)`. So over a nonarchimedean local field
+the dimension of the space of Whittaker functionals does not depend on the nontrivial continuous
+character `ψ`.
+
+## Main definitions
+
+* `Representation.whittakerFunctionals ρ ψ`: the space of Whittaker functionals.
+* `Representation.whittakerFunctionalsIntertwiningMapEquiv`: Whittaker functionals as the
+  `N`-equivariant maps from `ρ` to the line of `ψ_N`.
+* `Representation.IsWhittakerGeneric ρ ψ`: there is a nonzero Whittaker functional.
+* `Representation.whittakerMap ℓ`: the map `v ↦ W_v` to the coinduced representation of `ψ_N`.
+* `Representation.whittakerModel ℓ`: the space of the functions `W_v`.
+* `Representation.whittakerModelEquiv`: for `ρ` irreducible and `ℓ ≠ 0`, the isomorphism of `ρ`
+  with its Whittaker model.
+* `Representation.whittakerFunctionalsComap f`: the pullback of functionals along an intertwining
+  map `f`.
+* `Representation.whittakerFunctionalsMulShiftEquiv`: the functionals for `ψ` and for
+  `x ↦ ψ (c x)`, with `c` a central unit, correspond under translation by `diag(cⁿ, …, c, 1)`.
+
+## Main results
+
+* `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
+  two transformation laws of Whittaker functions.
+* `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
+  determined by `W_v`.
+* `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
+  dimension at most one, all nonzero functionals have the same Whittaker model.
+* `Representation.whittakerFunctionals_apply_eq_zero`: a Whittaker functional vanishes on the
+  vectors fixed by a unitriangular matrix `u` with `ψ_N(u) ≠ 1`.
+* `Representation.whittakerFunctionals_eq_bot_of_forall_apply_eq_self`: for `n ≥ 1` and `ψ ≠ 1`,
+  a representation on which `N` acts trivially has no nonzero Whittaker functional.
+* `Representation.isLocallyConstant_whittakerMap`: the Whittaker functions of a smooth
+  representation are locally constant.
+* `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`: the constraint on the
+  support of a Whittaker function of a smooth representation on the diagonal torus.
+
+## References
+
+* J. W. Cogdell, *Lectures on L-functions, converse theorems, and functoriality for GLₙ*, in
+  *Lectures on Automorphic L-functions*, Fields Institute Monographs 20 (2004), Lecture 4.
+* I. N. Bernstein and A. V. Zelevinsky, *Representations of the group GL(n, F), where F is a local
+  non-Archimedean field*, Russian Math. Surveys 31:3 (1976), 1–68, §5.
+* H. Jacquet, *Archimedean Rankin–Selberg integrals*, in *Automorphic Forms and L-functions II:
+  Local Aspects*, Contemp. Math. 489 (2009), 57–172, §2.
+-/
+
+public section
+
+open Matrix Module TauCeti TauCeti.UpperUnitriangularGroup
+open scoped Topology
+
+namespace Representation
+
+section Ring
+
+variable {R k V V' : Type*} [Ring R] [CommRing k] [AddCommGroup V] [Module k V]
+  [AddCommGroup V'] [Module k V'] {n : ℕ}
+
+/-! ### Whittaker functionals -/
+
+section Functional
+
+variable (ρ : Representation k (GL (Fin (n + 1)) R) V) (ψ : AddChar R kˣ)
+
+/-- The space of **Whittaker functionals** of a representation `ρ` of `GLₙ₊₁(R)` for an additive
+character `ψ` of `R`: the linear forms `ℓ` with `ℓ (ρ u v) = ψ (∑ᵢ uᵢ,ᵢ₊₁) ℓ(v)` for every upper
+unitriangular matrix `u` (`Representation.mem_whittakerFunctionals_iff`). For `n = 0` this is the
+whole dual. -/
+def whittakerFunctionals : Submodule k (Dual k V) :=
+  charEigenspace (dual (ρ.comp (upperUnitriangularGroup (Fin (n + 1)) R).subtype))
+    (adjacentChar ψ 1)⁻¹
+
+/-- The Whittaker functionals are the eigenvectors of `N` in the dual representation for the inverse
+of the character `ψ_N`. -/
+theorem whittakerFunctionals_def : ρ.whittakerFunctionals ψ =
+    charEigenspace (dual (ρ.comp (upperUnitriangularGroup (Fin (n + 1)) R).subtype))
+      (adjacentChar ψ 1)⁻¹ :=
+  (rfl)
+
+variable {ρ ψ}
+
+theorem mem_whittakerFunctionals_iff {ℓ : Dual k V} :
+    ℓ ∈ ρ.whittakerFunctionals ψ ↔ ∀ u ∈ upperUnitriangularGroup (Fin (n + 1)) R, ∀ v,
+      ℓ (ρ u v) = ψ (∑ i : Fin n, u i.castSucc i.succ) * ℓ v := by
+  rw [whittakerFunctionals, mem_charEigenspace_dual_iff, Subtype.forall]
+  simp [adjacentChar_apply]
+
+/-- A Whittaker functional transforms under an upper unitriangular matrix `u` by
+`ψ (∑ᵢ uᵢ,ᵢ₊₁)`. -/
+theorem whittakerFunctionals_apply_apply (ℓ : ρ.whittakerFunctionals ψ)
+    {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R) (v : V) :
+    (ℓ : Dual k V) (ρ u v) = ψ (∑ i : Fin n, u i.castSucc i.succ) * (ℓ : Dual k V) v :=
+  mem_whittakerFunctionals_iff.1 ℓ.property u hu v
+
+variable (ρ ψ) in
+/-- The Whittaker functionals are the equivariant maps, for the group `N` of upper unitriangular
+matrices, from `ρ` to the line of the character `ψ_N`. -/
+def whittakerFunctionalsIntertwiningMapEquiv : ρ.whittakerFunctionals ψ ≃ₗ[k]
+    IntertwiningMap (ρ.comp (upperUnitriangularGroup (Fin (n + 1)) R).subtype)
+      (ofLinearCharacter (adjacentChar ψ 1)) :=
+  (LinearEquiv.ofEq _ _ (whittakerFunctionals_def ρ ψ)).trans (dualCharEigenspaceEquiv _ _)
+
+/-- The equivariant map of a Whittaker functional `ℓ` is `ℓ`. -/
+@[simp]
+theorem whittakerFunctionalsIntertwiningMapEquiv_apply_apply (ℓ : ρ.whittakerFunctionals ψ)
+    (v : V) : whittakerFunctionalsIntertwiningMapEquiv ρ ψ ℓ v = (ℓ : Dual k V) v := by
+  simp [whittakerFunctionalsIntertwiningMapEquiv]
+
+/-- The Whittaker functional of an equivariant map is its underlying linear form. -/
+@[simp]
+theorem coe_whittakerFunctionalsIntertwiningMapEquiv_symm_apply
+    (f : IntertwiningMap (ρ.comp (upperUnitriangularGroup (Fin (n + 1)) R).subtype)
+      (ofLinearCharacter (adjacentChar ψ 1))) :
+    ((whittakerFunctionalsIntertwiningMapEquiv ρ ψ).symm f : Dual k V) = f.toLinearMap := by
+  simp [whittakerFunctionalsIntertwiningMapEquiv]
+
+/-- For `GL₁` every linear form is a Whittaker functional. -/
+@[simp]
+theorem whittakerFunctionals_fin_one (ρ : Representation k (GL (Fin (0 + 1)) R) V)
+    (ψ : AddChar R kˣ) : ρ.whittakerFunctionals ψ = ⊤ := by
+  refine eq_top_iff.2 fun ℓ _ ↦ mem_whittakerFunctionals_iff.2 fun u hu v ↦ ?_
+  have hu1 : u = 1 := by
+    ext i j
+    obtain rfl : i = j := Fin.ext (by omega)
+    simpa using (mem_iff.1 hu).apply_diag i
+  simp [hu1]
+
+/-- **Pullback of Whittaker functionals** along an intertwining map `f`: the linear map
+`ℓ ↦ ℓ ∘ f`. -/
+def whittakerFunctionalsComap {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    (f : IntertwiningMap ρ' ρ) : ρ.whittakerFunctionals ψ →ₗ[k] ρ'.whittakerFunctionals ψ :=
+  (LinearEquiv.ofEq _ _ (whittakerFunctionals_def ρ' ψ).symm).toLinearMap ∘ₗ
+    (f.res (upperUnitriangularGroup (Fin (n + 1)) R).subtype).dualMap.charEigenspaceMap _ ∘ₗ
+      (LinearEquiv.ofEq _ _ (whittakerFunctionals_def ρ ψ)).toLinearMap
+
+/-- The pullback of `ℓ` along `f` is `ℓ ∘ f`. -/
+@[simp]
+theorem coe_whittakerFunctionalsComap_apply {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    (f : IntertwiningMap ρ' ρ) (ℓ : ρ.whittakerFunctionals ψ) :
+    (whittakerFunctionalsComap f ℓ : Dual k V') = (ℓ : Dual k V) ∘ₗ f.toLinearMap := by
+  ext v
+  simp [whittakerFunctionalsComap]
+
+/-- The composite of a Whittaker functional with an intertwining map is a Whittaker functional. -/
+theorem comp_mem_whittakerFunctionals {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    {ℓ : Dual k V} (hℓ : ℓ ∈ ρ.whittakerFunctionals ψ) (f : IntertwiningMap ρ' ρ) :
+    ℓ ∘ₗ f.toLinearMap ∈ ρ'.whittakerFunctionals ψ := by
+  rw [← coe_whittakerFunctionalsComap_apply f ⟨ℓ, hℓ⟩]
+  exact Subtype.property _
+
+/-- A Whittaker functional vanishes on every vector fixed by a unitriangular matrix `u` with
+`ψ (∑ᵢ uᵢ,ᵢ₊₁) ≠ 1`. -/
+theorem whittakerFunctionals_apply_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctionals ψ)
+    {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (hψ : ψ (∑ i : Fin n, u i.castSucc i.succ) ≠ 1) {v : V} (hv : ρ u v = v) :
+    (ℓ : Dual k V) v = 0 := by
+  rw [← whittakerFunctionalsIntertwiningMapEquiv_apply_apply]
+  exact IntertwiningMap.apply_eq_zero_of_apply_eq_self _ (g := ⟨u, hu⟩)
+    (by simpa [adjacentChar_apply] using hψ) hv
+
+/-- **A representation trivial on unitriangular matrices has no Whittaker functional**, if `n ≥ 1`
+and `ψ` is nontrivial. This applies to every character of the determinant. -/
+theorem whittakerFunctionals_eq_bot_of_forall_apply_eq_self [NoZeroDivisors k] [NeZero n]
+    (hρ : ∀ u ∈ upperUnitriangularGroup (Fin (n + 1)) R, ∀ v, ρ u v = v) (hψ : ψ ≠ 1) :
+    ρ.whittakerFunctionals ψ = ⊥ := by
+  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 hψ
+  refine (Submodule.eq_bot_iff _).2 fun ℓ hℓ ↦ LinearMap.ext fun v ↦ ?_
+  have hu := (UpperUnitriangularGroup.transvection (0 : Fin n).castSucc_lt_succ x).property
+  refine whittakerFunctionals_apply_eq_zero ⟨ℓ, hℓ⟩ hu ?_ (hρ _ hu v)
+  have h := adjacentChar_transvection ψ 1 (0 : Fin n) x
+  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at h
+  rwa [h]
+
+end Functional
+
+/-! ### Whittaker functions and the Whittaker model -/
+
+section Model
+
+variable {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
+
+variable (ρ ψ) in
+/-- **Frobenius reciprocity for Whittaker functionals**: they correspond to the equivariant maps
+from `ρ` to the space of functions `W` on `GLₙ₊₁(R)` with `W (u g) = ψ (∑ᵢ uᵢ,ᵢ₊₁) W(g)` for `u`
+upper unitriangular, by `ℓ ↦ (v ↦ (g ↦ ℓ (ρ g v)))`. -/
+def whittakerFunctionalsEquiv : ρ.whittakerFunctionals ψ ≃ₗ[k]
+    IntertwiningMap ρ ((ofLinearCharacter (adjacentChar ψ 1)).coind
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype) :=
+  (whittakerFunctionalsIntertwiningMapEquiv ρ ψ).trans (coindLiftEquiv _ _ _)
+
+/-- The **Whittaker realization** attached to a Whittaker functional `ℓ`: the equivariant map
+sending `v` to the Whittaker function `W_v(g) = ℓ (ρ g v)`. -/
+def whittakerMap (ℓ : ρ.whittakerFunctionals ψ) :
+    IntertwiningMap ρ ((ofLinearCharacter (adjacentChar ψ 1)).coind
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype) :=
+  whittakerFunctionalsEquiv ρ ψ ℓ
+
+@[simp]
+theorem whittakerFunctionalsEquiv_apply (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerFunctionalsEquiv ρ ψ ℓ = whittakerMap ℓ :=
+  (rfl)
+
+/-- A Whittaker functional is recovered from an equivariant map by evaluation at `1`. -/
+@[simp]
+theorem coe_whittakerFunctionalsEquiv_symm_apply
+    (Φ : IntertwiningMap ρ ((ofLinearCharacter (adjacentChar ψ 1)).coind
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype)) (v : V) :
+    ((whittakerFunctionalsEquiv ρ ψ).symm Φ : Dual k V) v = (Φ v).val 1 := by
+  simp [whittakerFunctionalsEquiv]
+
+/-- The Whittaker function of `v` is `W_v(g) = ℓ (ρ g v)`. -/
+@[simp]
+theorem whittakerMap_apply_apply (ℓ : ρ.whittakerFunctionals ψ) (v : V)
+    (g : GL (Fin (n + 1)) R) : (whittakerMap ℓ v).val g = (ℓ : Dual k V) (ρ g v) := by
+  simp [whittakerMap, whittakerFunctionalsEquiv]
+
+/-- Whittaker functions transform on the left under a unitriangular matrix `u` by
+`ψ (∑ᵢ uᵢ,ᵢ₊₁)`. -/
+theorem whittakerMap_apply_mul_left (ℓ : ρ.whittakerFunctionals ψ) (v : V)
+    {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (g : GL (Fin (n + 1)) R) :
+    (whittakerMap ℓ v).val (u * g) =
+      ψ (∑ i : Fin n, u i.castSucc i.succ) * (whittakerMap ℓ v).val g := by
+  simp [whittakerFunctionals_apply_apply ℓ hu]
+
+/-- Translating a Whittaker function on the right by `h` gives the Whittaker function of
+`ρ h v`. -/
+theorem whittakerMap_apply_mul_right (ℓ : ρ.whittakerFunctionals ψ) (v : V)
+    (g h : GL (Fin (n + 1)) R) :
+    (whittakerMap ℓ v).val (g * h) = (whittakerMap ℓ (ρ h v)).val g := by
+  simp
+
+/-- **A vanishing criterion for Whittaker functions.** If `u` fixes `v` and `g u g⁻¹` is
+unitriangular with `ψ_N (g u g⁻¹) ≠ 1`, then `W_v(g) = 0`. For `g` diagonal this bounds the
+support of `W_v` on the torus. -/
+theorem whittakerMap_apply_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctionals ψ) {v : V}
+    {g u : GL (Fin (n + 1)) R} (hv : ρ u v = v)
+    (hu : g * u * g⁻¹ ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (hψ : ψ (∑ i : Fin n, (g * u * g⁻¹) i.castSucc i.succ) ≠ 1) :
+    (whittakerMap ℓ v).val g = 0 := by
+  rw [whittakerMap_apply_apply]
+  exact whittakerFunctionals_apply_eq_zero ℓ hu hψ (by simp [hv])
+
+/-- The Whittaker realization vanishes exactly when the functional does. -/
+@[simp]
+theorem whittakerMap_eq_zero_iff {ℓ : ρ.whittakerFunctionals ψ} : whittakerMap ℓ = 0 ↔ ℓ = 0 :=
+  (whittakerFunctionalsEquiv ρ ψ).map_eq_zero_iff
+
+/-- The zero functional gives the zero map. -/
+@[simp]
+theorem whittakerMap_zero : whittakerMap (0 : ρ.whittakerFunctionals ψ) = 0 :=
+  (whittakerFunctionalsEquiv ρ ψ).map_zero
+
+/-- The Whittaker realization is additive in the functional. -/
+@[simp]
+theorem whittakerMap_add (ℓ ℓ' : ρ.whittakerFunctionals ψ) :
+    whittakerMap (ℓ + ℓ') = whittakerMap ℓ + whittakerMap ℓ' :=
+  (whittakerFunctionalsEquiv ρ ψ).map_add ℓ ℓ'
+
+/-- Rescaling the functional rescales the Whittaker realization. -/
+@[simp]
+theorem whittakerMap_smul (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerMap (c • ℓ) = c • whittakerMap ℓ :=
+  (whittakerFunctionalsEquiv ρ ψ).map_smul c ℓ
+
+/-- The Whittaker realization for a pulled back functional `ℓ ∘ f` is the composite of the one for
+`ℓ` with `f`. -/
+@[simp]
+theorem whittakerMap_whittakerFunctionalsComap {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    (f : IntertwiningMap ρ' ρ) (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerMap (whittakerFunctionalsComap f ℓ) = (whittakerMap ℓ).comp f := by
+  ext v g
+  simp [f.isIntertwining]
+
+/-- The **Whittaker model** of `ρ` attached to a Whittaker functional `ℓ`: the space of the
+Whittaker functions `W_v(g) = ℓ (ρ g v)`, on which the group acts by right translation. -/
+def whittakerModel (ℓ : ρ.whittakerFunctionals ψ) :
+    Subrepresentation ((ofLinearCharacter (adjacentChar ψ 1)).coind
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype) :=
+  (whittakerMap ℓ).range
+
+/-- The Whittaker model is the range of the Whittaker realization. -/
+theorem whittakerModel_eq_range (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerModel ℓ = (whittakerMap ℓ).range :=
+  (rfl)
+
+/-- The elements of the Whittaker model are the functions `g ↦ ℓ (ρ g v)`. -/
+theorem mem_whittakerModel_iff {ℓ : ρ.whittakerFunctionals ψ}
+    {W : (ofLinearCharacter (adjacentChar ψ 1)).coindV
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype} :
+    W ∈ whittakerModel ℓ ↔ ∃ v, ∀ g, W.val g = (ℓ : Dual k V) (ρ g v) := by
+  simp only [whittakerModel_eq_range, IntertwiningMap.mem_range, Subtype.ext_iff, funext_iff,
+    whittakerMap_apply_apply, eq_comm]
+
+@[simp]
+theorem whittakerMap_mem_whittakerModel (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+    whittakerMap ℓ v ∈ whittakerModel ℓ :=
+  mem_whittakerModel_iff.2 ⟨v, whittakerMap_apply_apply ℓ v⟩
+
+/-- The Whittaker model is zero exactly when the functional is. -/
+@[simp]
+theorem whittakerModel_eq_bot_iff {ℓ : ρ.whittakerFunctionals ψ} :
+    whittakerModel ℓ = ⊥ ↔ ℓ = 0 := by
+  rw [whittakerModel_eq_range, ← IntertwiningMap.eq_zero_iff_range_eq_bot, whittakerMap_eq_zero_iff]
+
+/-- Rescaling the functional can only make the Whittaker model smaller. -/
+theorem whittakerModel_smul_le (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerModel (c • ℓ) ≤ whittakerModel ℓ := fun _ hW ↦
+  let ⟨v, hv⟩ := mem_whittakerModel_iff.1 hW
+  mem_whittakerModel_iff.2 ⟨c • v, fun g ↦ by simp [hv]⟩
+
+/-- Rescaling the functional by a unit does not change the Whittaker model. -/
+@[simp]
+theorem whittakerModel_units_smul (c : kˣ) (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerModel (c • ℓ) = whittakerModel ℓ :=
+  (whittakerModel_smul_le (c : k) ℓ).antisymm <| by
+    simpa [← Units.smul_def] using whittakerModel_smul_le ((c⁻¹ : kˣ) : k) (c • ℓ)
+
+end Model
+
+/-! ### Genericity -/
+
+section Generic
+
+variable (ρ : Representation k (GL (Fin (n + 1)) R) V) (ψ : AddChar R kˣ)
+
+/-- A representation of `GLₙ₊₁(R)` is **generic** for the additive character `ψ` if it has a
+nonzero Whittaker functional for `ψ`. -/
+def IsWhittakerGeneric : Prop :=
+  ρ.whittakerFunctionals ψ ≠ ⊥
+
+variable {ρ ψ}
+
+theorem isWhittakerGeneric_iff_ne_bot : ρ.IsWhittakerGeneric ψ ↔ ρ.whittakerFunctionals ψ ≠ ⊥ :=
+  Iff.rfl
+
+theorem isWhittakerGeneric_iff_exists :
+    ρ.IsWhittakerGeneric ψ ↔ ∃ ℓ ∈ ρ.whittakerFunctionals ψ, ℓ ≠ 0 :=
+  isWhittakerGeneric_iff_ne_bot.trans (Submodule.ne_bot_iff _)
+
+/-- A representation is generic exactly when it has a nonzero equivariant map to the functions `W`
+on `GLₙ₊₁(R)` with `W (u g) = ψ (∑ᵢ uᵢ,ᵢ₊₁) W(g)`. -/
+theorem isWhittakerGeneric_iff_exists_intertwiningMap :
+    ρ.IsWhittakerGeneric ψ ↔
+      ∃ Φ : IntertwiningMap ρ ((ofLinearCharacter (adjacentChar ψ 1)).coind
+        (upperUnitriangularGroup (Fin (n + 1)) R).subtype), Φ ≠ 0 := by
+  rw [isWhittakerGeneric_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
+    (whittakerFunctionalsEquiv ρ ψ).toEquiv.nontrivial_congr, nontrivial_iff_exists_ne 0]
+
+/-- A representation with a generic quotient is generic. -/
+theorem IsWhittakerGeneric.of_surjective {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    (hρ : ρ.IsWhittakerGeneric ψ) (f : IntertwiningMap ρ' ρ) (hf : Function.Surjective f) :
+    ρ'.IsWhittakerGeneric ψ := by
+  obtain ⟨ℓ, hℓ, h0⟩ := isWhittakerGeneric_iff_exists.1 hρ
+  refine isWhittakerGeneric_iff_exists.2 ⟨_, comp_mem_whittakerFunctionals hℓ f, fun h ↦ h0 ?_⟩
+  exact LinearMap.ext (hf.forall.2 (LinearMap.congr_fun h))
+
+/-- Genericity is invariant under equivalence of representations. -/
+theorem Equiv.isWhittakerGeneric_iff {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    (e : ρ.Equiv ρ') : ρ.IsWhittakerGeneric ψ ↔ ρ'.IsWhittakerGeneric ψ :=
+  ⟨fun h ↦ h.of_surjective e.symm.toIntertwiningMap e.symm.toLinearEquiv.surjective,
+    fun h ↦ h.of_surjective e.toIntertwiningMap e.toLinearEquiv.surjective⟩
+
+/-- A representation trivial on unitriangular matrices is not generic for a nontrivial character,
+if `n ≥ 1`. -/
+theorem not_isWhittakerGeneric_of_forall_apply_eq_self [NoZeroDivisors k] [NeZero n]
+    (hρ : ∀ u ∈ upperUnitriangularGroup (Fin (n + 1)) R, ∀ v, ρ u v = v) (hψ : ψ ≠ 1) :
+    ¬ ρ.IsWhittakerGeneric ψ :=
+  isWhittakerGeneric_iff_ne_bot.not_left.2
+    (whittakerFunctionals_eq_bot_of_forall_apply_eq_self hρ hψ)
+
+end Generic
+
+/-! ### Independence of the additive character -/
+
+section MulShift
+
+variable {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
+
+variable (ρ ψ) in
+/-- **The Whittaker functionals for `ψ` and for `x ↦ ψ (c x)` correspond under a diagonal
+translation**, for a central unit `c`: the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` between the two spaces, where
+`t` is the diagonal matrix with entries `cⁿ, …, c, 1`. -/
+noncomputable def whittakerFunctionalsMulShiftEquiv (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
+    ρ.whittakerFunctionals ψ ≃ₗ[k] ρ.whittakerFunctionals (ψ.mulShift (c : R)) :=
+  let t (i : Fin (n + 1)) : Rˣ := c ^ (n - i : ℕ)
+  have hN : (MulAut.conj (GeneralLinearGroup.diagonal t)).toMonoidHom.comp
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype =
+        (upperUnitriangularGroup (Fin (n + 1)) R).subtype.comp (diagGLConj t).toMonoidHom := by
+    ext1 u
+    simp [coe_diagGLConj_apply]
+  -- `ρ t` intertwines the restriction of `ρ` to `N` with its composite with conjugation by `t`.
+  let e₁ := (ρ.compConjEquiv (upperUnitriangularGroup (Fin (n + 1)) R).subtype
+    (GeneralLinearGroup.diagonal t)).trans (.ofEq (by rw [hN, ← MonoidHom.comp_assoc]))
+  let e₂ : Equiv (ofLinearCharacter (adjacentChar (ψ.mulShift (c : R)) 1))
+      ((ofLinearCharacter (adjacentChar ψ 1)).comp (diagGLConj t).toMonoidHom) :=
+    .ofEq (by rw [ofLinearCharacter_comp, adjacentChar_comp_diagGLConj_pow _ _ hc])
+  (whittakerFunctionalsIntertwiningMapEquiv ρ ψ).trans <|
+    (IntertwiningMap.resLinearEquivOfSurjective (diagGLConj t).toMonoidHom
+      (by simpa using (diagGLConj t).surjective)).trans <|
+    (e₁.intertwiningMapCongr e₂).symm.trans <|
+    (whittakerFunctionalsIntertwiningMapEquiv ρ _).symm
+
+/-- The isomorphism between the functionals for `ψ` and for `x ↦ ψ (c x)` is `ℓ ↦ ℓ ∘ ρ(t)` with
+`t = diag(cⁿ, …, c, 1)`. -/
+@[simp]
+theorem coe_whittakerFunctionalsMulShiftEquiv_apply (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x)
+    (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+    (whittakerFunctionalsMulShiftEquiv ρ ψ c hc ℓ : Dual k V) v =
+      (ℓ : Dual k V) (ρ (GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ)) v) := by
+  -- Rewriting `toMonoidHom` to a coercion would change the types of the equivalences.
+  simp [-MulEquiv.toMonoidHom_eq_coe, whittakerFunctionalsMulShiftEquiv]
+
+/-- The inverse of the isomorphism between the functionals for `ψ` and for `x ↦ ψ (c x)` is
+`ℓ ↦ ℓ ∘ ρ(t⁻¹)` with `t = diag(cⁿ, …, c, 1)`. -/
+@[simp]
+theorem coe_whittakerFunctionalsMulShiftEquiv_symm_apply (c : Rˣ)
+    (hc : ∀ x : R, Commute (c : R) x) (ℓ : ρ.whittakerFunctionals (ψ.mulShift (c : R))) (v : V) :
+    ((whittakerFunctionalsMulShiftEquiv ρ ψ c hc).symm ℓ : Dual k V) v =
+      (ℓ : Dual k V)
+        (ρ (GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ))⁻¹ v) := by
+  obtain ⟨ℓ, rfl⟩ := (whittakerFunctionalsMulShiftEquiv ρ ψ c hc).surjective ℓ
+  rw [LinearEquiv.symm_apply_apply, coe_whittakerFunctionalsMulShiftEquiv_apply, self_inv_apply]
+
+variable (ρ ψ) in
+/-- The space of Whittaker functionals for `x ↦ ψ (c x)`, with `c` a central unit, has the same
+rank as the one for `ψ`. -/
+theorem rank_whittakerFunctionals_mulShift (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
+    Module.rank k (ρ.whittakerFunctionals (ψ.mulShift (c : R))) =
+      Module.rank k (ρ.whittakerFunctionals ψ) :=
+  (whittakerFunctionalsMulShiftEquiv ρ ψ c hc).rank_eq.symm
+
+/-- Genericity for `ψ` and for `x ↦ ψ (c x)`, with `c` a central unit, are equivalent. -/
+@[simp]
+theorem isWhittakerGeneric_mulShift_iff (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
+    ρ.IsWhittakerGeneric (ψ.mulShift (c : R)) ↔ ρ.IsWhittakerGeneric ψ := by
+  simp only [isWhittakerGeneric_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot]
+  exact (whittakerFunctionalsMulShiftEquiv ρ ψ c hc).symm.toEquiv.nontrivial_congr
+
+/-- Genericity for `ψ` and for `ψ⁻¹` are equivalent. -/
+@[simp]
+theorem isWhittakerGeneric_inv_iff : ρ.IsWhittakerGeneric ψ⁻¹ ↔ ρ.IsWhittakerGeneric ψ := by
+  simpa [AddChar.inv_mulShift] using
+    isWhittakerGeneric_mulShift_iff (ρ := ρ) (ψ := ψ) (-1) fun x ↦ by simp
+
+end MulShift
+
+/-! ### Twists by characters of the determinant -/
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
+
+variable (ρ ψ) in
+/-- Twisting a representation by a character of the determinant does not change its Whittaker
+functionals, as unitriangular matrices have determinant one. -/
+@[simp]
+theorem whittakerFunctionals_charTwist_det (μ : Rˣ →* kˣ) :
+    (charTwist (μ.comp GeneralLinearGroup.det) ρ).whittakerFunctionals ψ =
+      ρ.whittakerFunctionals ψ := by
+  ext ℓ
+  simp only [mem_whittakerFunctionals_iff]
+  refine forall₂_congr fun u hu ↦ ?_
+  have hdet : GeneralLinearGroup.det u = 1 := Units.ext (mem_iff.1 hu).det_eq_one
+  simp [hdet]
+
+/-- Twisting by a character of the determinant preserves genericity. -/
+@[simp]
+theorem isWhittakerGeneric_charTwist_det_iff (μ : Rˣ →* kˣ) :
+    (charTwist (μ.comp GeneralLinearGroup.det) ρ).IsWhittakerGeneric ψ ↔
+      ρ.IsWhittakerGeneric ψ := by
+  rw [isWhittakerGeneric_iff_ne_bot, whittakerFunctionals_charTwist_det,
+    isWhittakerGeneric_iff_ne_bot]
+
+end CommRing
+
+/-! ### Smooth representations -/
+
+section Smooth
+
+variable [TopologicalSpace R] {ρ : Representation k (GL (Fin (n + 1)) R) V} [IsSmooth ρ]
+  {ψ : AddChar R kˣ}
+
+variable (ρ ψ) in
+/-- **The support of a Whittaker function on the torus.** For a vector `v` of a smooth
+representation there is a neighbourhood `U` of `0` such that, for every Whittaker functional, the
+Whittaker function of `v` can be nonzero at `diag(t₀, …, tₙ)` only if `ψ` is trivial on
+`tᵢ U tᵢ₊₁⁻¹` for every `i`. -/
+theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero [ContinuousNeg R]
+    [NoZeroDivisors k] (v : V) :
+    ∃ U ∈ 𝓝 (0 : R), ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Rˣ),
+      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) ≠ 0 →
+        ∀ (i : Fin n), ∀ x ∈ U, ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) = 1 := by
+  have hU (i : Fin n) : ∀ᶠ x in 𝓝 (0 : R), ρ (transvectionUnit i.castSucc_lt_succ.ne x) v = v :=
+    ((IsSmooth.isOpen_stabilizer v).preimage
+      (continuous_transvectionUnit i.castSucc_lt_succ.ne)).mem_nhds (by simp)
+  refine ⟨_, Filter.eventually_all.2 hU, fun ℓ t ht i x hx ↦ ?_⟩
+  by_contra hne
+  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
+  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
+  have hψ := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
+  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hψ
+  refine ht (whittakerMap_apply_eq_zero ℓ (hx i) ?_ ?_)
+  · rw [hconj]
+    exact Subtype.property _
+  · rwa [hconj, hψ]
+
+variable [IsTopologicalRing R]
+
+/-- The Whittaker functions of a smooth representation are locally constant. -/
+theorem isLocallyConstant_whittakerMap (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+    IsLocallyConstant (whittakerMap ℓ v).val := by
+  rw [funext (whittakerMap_apply_apply ℓ v)]
+  exact (ρ.isLocallyConstant_orbit v).comp (ℓ : Dual k V)
+
+/-- The Whittaker model of a smooth representation is contained in the smooth induction of `ψ_N`,
+the space of the functions `W` with `W (u g) = ψ (∑ᵢ uᵢ,ᵢ₊₁) W(g)` that are invariant under right
+translation by some open subgroup. -/
+theorem whittakerModel_le_smoothVectors (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerModel ℓ ≤ smoothVectors ((ofLinearCharacter (adjacentChar ψ 1)).coind
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype) := by
+  rw [whittakerModel_eq_range]
+  rintro _ ⟨v, rfl⟩
+  exact (whittakerMap ℓ).apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
+
+end Smooth
+
+end Ring
+
+/-! ### Irreducible representations over a field -/
+
+section Field
+
+variable {R k V : Type*} [Ring R] [Field k] [AddCommGroup V] [Module k V] {n : ℕ}
+  {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
+
+/-- **Injectivity of the Whittaker realization**: for an irreducible representation and a nonzero
+Whittaker functional, a vector is determined by its Whittaker function. -/
+theorem whittakerMap_injective [ρ.IsIrreducible] {ℓ : ρ.whittakerFunctionals ψ} (hℓ : ℓ ≠ 0) :
+    Function.Injective (whittakerMap ℓ) :=
+  (IsIrreducible.injective_or_eq_zero _).resolve_right (whittakerMap_eq_zero_iff.not.2 hℓ)
+
+/-- **The Whittaker model is a realization of the representation**: for `ρ` irreducible and a
+nonzero Whittaker functional `ℓ`, the map `v ↦ W_v` is an isomorphism from `ρ` onto its Whittaker
+model. -/
+noncomputable def whittakerModelEquiv [ρ.IsIrreducible] (ℓ : ρ.whittakerFunctionals ψ)
+    (hℓ : ℓ ≠ 0) : ρ.Equiv (whittakerModel ℓ).toRepresentation :=
+  (whittakerMap ℓ).equivOfRange (whittakerMap_injective hℓ) (P := whittakerModel ℓ)
+    (by rw [whittakerModel_eq_range, IntertwiningMap.range_toSubmodule])
+
+@[simp]
+theorem coe_whittakerModelEquiv_apply [ρ.IsIrreducible] (ℓ : ρ.whittakerFunctionals ψ)
+    (hℓ : ℓ ≠ 0) (v : V) :
+    (whittakerModelEquiv ℓ hℓ v).val = whittakerMap ℓ v :=
+  (whittakerMap ℓ).equivOfRange_apply_coe _ _ v
+
+/-- The inverse of the isomorphism onto the Whittaker model recovers `v` from `W_v`. -/
+@[simp]
+theorem whittakerModelEquiv_symm_apply [ρ.IsIrreducible] (ℓ : ρ.whittakerFunctionals ψ)
+    (hℓ : ℓ ≠ 0) (v : V) : (whittakerModelEquiv ℓ hℓ).symm
+      ⟨whittakerMap ℓ v, whittakerMap_mem_whittakerModel ℓ v⟩ = v :=
+  (congrArg _ (Subtype.ext (coe_whittakerModelEquiv_apply ℓ hℓ v).symm)).trans
+    ((whittakerModelEquiv ℓ hℓ).symm_apply_apply v)
+
+/-- The Whittaker model of an irreducible representation for a nonzero functional is
+irreducible. -/
+theorem isIrreducible_whittakerModel [hρ : ρ.IsIrreducible] {ℓ : ρ.whittakerFunctionals ψ}
+    (hℓ : ℓ ≠ 0) : IsIrreducible (V := (whittakerModel ℓ).toSubmodule)
+      (whittakerModel ℓ).toRepresentation :=
+  (whittakerModelEquiv ℓ hℓ).isIrreducible hρ
+
+/-- **The Whittaker model under multiplicity one.** If the Whittaker functionals of `ρ` form a space
+of dimension at most one, all nonzero functionals have the same Whittaker model. -/
+theorem whittakerModel_eq_of_rank_le_one
+    (h : Module.rank k (ρ.whittakerFunctionals ψ) ≤ 1) {ℓ ℓ' : ρ.whittakerFunctionals ψ}
+    (hℓ : ℓ ≠ 0) (hℓ' : ℓ' ≠ 0) : whittakerModel ℓ = whittakerModel ℓ' := by
+  -- One of the two models contains the other, for any two functionals of which one is nonzero.
+  suffices key : ∀ {ℓ ℓ' : ρ.whittakerFunctionals ψ}, ℓ' ≠ 0 →
+      whittakerModel ℓ ≤ whittakerModel ℓ' from (key hℓ').antisymm (key hℓ)
+  intro ℓ ℓ' hℓ'
+  have := Module.Free.of_divisionRing k (ρ.whittakerFunctionals ψ)
+  obtain ⟨ℓ₀, h₀⟩ := (rank_le_one_iff (K := k) (V := ρ.whittakerFunctionals ψ)).1 h
+  obtain ⟨a, rfl⟩ := h₀ ℓ
+  obtain ⟨b, rfl⟩ := h₀ ℓ'
+  have hb : b ≠ 0 := fun hb ↦ hℓ' (by rw [hb, zero_smul])
+  have : a • ℓ₀ = (a * b⁻¹) • b • ℓ₀ := by rw [smul_smul, inv_mul_cancel_right₀ hb]
+  exact this ▸ whittakerModel_smul_le _ _
+
+end Field
+
+end Representation
