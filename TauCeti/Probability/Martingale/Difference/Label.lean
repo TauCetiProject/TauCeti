@@ -195,7 +195,7 @@ private theorem eLpNorm_labelInput_eq [IsProbabilityMeasure μ] (ℱ : Filtratio
       labelMeasure μ N ((fun p => p.2 j) ⁻¹' {k}) = (N : ℝ≥0∞)⁻¹ :=
     ((Probability.measurePreserving_eval_snd_prod_infinitePi (fun _ => uniformOn Set.univ) j)
       |>.measure_preimage (measurableSet_singleton k).nullMeasurableSet).trans
-      (by simpa using Finset.uniformOn_coe_finset_apply_singleton (Finset.univ : Finset (Fin N)) k)
+      (by simp)
   have ha (j : ℕ) (hj : j ∈ range K) :
       AEStronglyMeasurable[m₀.comap Prod.fst] (fun p : Ω × (ℕ → Fin N) => a j p.1)
         (labelMeasure μ N) :=
@@ -388,7 +388,7 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp {C : ℝ≥0∞} (hC :
   have h𝒢₁ : 𝒢 1 = (inferInstance : MeasurableSpace (Fin (N + 1))) :=
     le_antisymm (𝒢.le 1) (Filtration.le_interleave_of_lt (i := 0) (n := 1) (by omega))
   have hlaw (k : Fin (N + 1)) : μ ((fun x => x) ⁻¹' {k}) = ((N + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-    simpa using Finset.uniformOn_coe_finset_apply_singleton (Finset.univ : Finset (Fin (N + 1))) k
+    simp [μ]
   -- At level `1` the label is known; at level `0` only its mean `N⁻¹ ∑ eᵢ` is.
   have hdiff (x : Fin (N + 1)) : ‖μ[u | 𝒢 1] x - μ[u | 𝒢 0] x‖ₑ =
       ENNReal.ofReal (2 - 2 / ((N + 1 : ℕ) : ℝ)) := by

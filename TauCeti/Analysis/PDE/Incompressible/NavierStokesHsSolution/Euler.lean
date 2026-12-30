@@ -61,17 +61,9 @@ private theorem lerayProjectionCLM_eq_self_of_inviscid_deriv
     (hd : HasDerivWithinAt (fun r ↦ inclusion (r := s - 2) (by linarith) (w r))
       (inclusion (by linarith) n) (Icc a b) t) :
     lerayProjectionCLM (s - 1) n = n := by
-  have hP (r : ℝ) (hr : r ∈ Icc a b) : lerayProjectionCLM s (w r) = w r :=
-    lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero (by linarith) (hw r hr)
-      (hu.trace_fderiv_eq_zero r hr)
   apply inclusion_injective (by linarith : s - 2 ≤ s - 1)
   rw [← lerayProjectionCLM_inclusion]
-  refine (uniqueDiffOn_Icc hab t ht).eq_deriv _ ?_ hd
-  have h := ((lerayProjectionCLM (E := E) (s - 2)).restrictScalars ℝ).hasFDerivAt
-    |>.comp_hasDerivWithinAt t hd
-  refine h.congr_of_mem (fun r hr ↦ ?_) ht
-  simp only [Function.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-    lerayProjectionCLM_inclusion, hP r hr]
+  exact hu.lerayProjectionCLM_eq_self_of_hasDerivWithinAt hab hw ht hd
 
 /-- In the absence of viscosity the nonlinear term is continuous in `H^{s-1}`, including
 at both endpoints. On a singleton no uniqueness of the derivative is needed. -/

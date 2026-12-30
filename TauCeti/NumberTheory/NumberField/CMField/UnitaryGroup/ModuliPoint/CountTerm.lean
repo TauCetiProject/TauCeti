@@ -40,6 +40,7 @@ the right and by `z ∈ GL_n(E)` on the left with `ℓ` conjugated by `φ₀(z)`
 ## Main results
 
 * `TauCeti.countTerm_mk`: the count term of the orbit of `(xK, y, μ)`, read at this triple.
+* `TauCeti.countTerm_zero`: the count terms of `f = 0` are `0`.
 
 ## Provenance
 
@@ -77,6 +78,13 @@ def countTerm (ℓ : GL n E → n → Matrix n n ℂ) (f : GL n 𝔸ᶠ[E] → R
     f (t.pt.out⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) t.elt)⁻¹ * t.pt.out) *
       ω (t.elt : Matrix n n E).charpoly t.mark
   else 0
+
+/-- The count terms of the function `0` are `0`. -/
+@[simp]
+theorem countTerm_zero (ℓ : GL n E → n → Matrix n n ℂ) (ω : E[X] → n → R) :
+    countTerm Φ φ₀ K ℓ 0 ω = 0 := by
+  ext c
+  simp [countTerm]
 
 variable {Φ φ₀ K}
 

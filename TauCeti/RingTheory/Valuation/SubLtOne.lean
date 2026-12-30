@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Precision
 
 /-!
 # Congruence subrings and subfields of a valuation
@@ -42,18 +43,8 @@ variable {A : Type*} [Ring A]
 def subLtOneSubring (v : Valuation B Γ₀) (f c : A →+* B) (hc : ∀ a, v (c a) ≤ 1) : Subring A where
   carrier := {a : A | v (f a - c a) < 1}
   mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    have hfb : v (f b) ≤ 1 := by
-      rw [← sub_add_cancel (f b) (c b)]
-      exact (v.map_add _ _).trans (max_le hb.le (hc b))
-    have hmul : f (a * b) - c (a * b) = (f a - c a) * f b + c a * (f b - c b) := by
-      rw [map_mul, map_mul, sub_mul, mul_sub, sub_add_sub_cancel]
-    rw [hmul]
-    refine v.map_add_lt ?_ ?_
-    · rw [map_mul]
-      exact (mul_le_of_le_one_right' hfb).trans_lt ha
-    · rw [map_mul]
-      exact (mul_le_of_le_one_left' (hc a)).trans_lt hb
+    rw [Set.mem_ofPred_eq, map_mul, map_mul]
+    exact v.map_mul_sub_mul_lt_one ha hb (hc a) (hc b)
   one_mem' := by simp
   add_mem' {a b} ha hb := by
     simp only [Set.mem_ofPred_eq] at ha hb ⊢

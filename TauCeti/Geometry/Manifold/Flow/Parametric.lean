@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
+public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -88,6 +89,8 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `TauCeti.contMDiff_globalFlow_param`: the flow of a `C^n` family of complete fields is jointly
+  `C^n` in the parameter, the time and the point.
 * `ContMDiff.eventually_surjective_mfderiv_flowOf_param`: surjectivity of the endpoint
   derivative in parameter and time persists near the given interior parameter, time and
   initial point. Both manifolds can have infinite-dimensional Banach models.
@@ -463,6 +466,19 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (mem_flowDomain_verticalField_iff.2 hP))).congr_of_eventuallyEq
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
+
+/-- **The global flow of a family of complete fields is `C^n`** in the parameter, the time and the
+point, if the family is jointly `C^n` with `1 ≤ n`. In particular it is jointly continuous. -/
+theorem contMDiff_globalFlow_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] [IsManifold J n N]
+    (hv : ContMDiff (J.prod I) I.tangent n
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (hc : ∀ a, IsCompleteVectorField (v a)) :
+    ContMDiff (J.prod (𝓘(ℝ).prod I)) I n (fun y : N × ℝ × M ↦
+      globalFlow (v y.1) ((hv.apply_param y.1).of_le (by exact_mod_cast hn)) (hc y.1)
+        y.2.1 y.2.2) := by
+  intro y
+  have h := contMDiffAt_flowOf_param hn hv ((hc y.1).mem_flowDomain y.2.1 y.2.2)
+  simpa only [flowOf_eq_globalFlow ((hv.apply_param _).of_le (by exact_mod_cast hn)) (hc _)] using h
 
 omit [T2Space N] [BoundarylessManifold J N] in
 /-- For a jointly `C¹` family of fields on a Hausdorff boundaryless Banach manifold,

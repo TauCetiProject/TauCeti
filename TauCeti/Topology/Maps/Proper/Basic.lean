@@ -10,6 +10,7 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.SeparatedMap
+import Mathlib.Topology.ContinuousMap.CocompactMap
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Sequences
 import TauCeti.Data.Set.Prod
@@ -34,6 +35,7 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 * `IsProperMap.isOpen_setOf_isMaxOn_fiber`: for a proper, locally injective map and a continuous
   height into a linear order with closed order relation that separates points in each fiber,
   the points highest in their fiber form an open set.
+* `IsProperMap.tendsto_cocompact`: a proper map tends to `cocompact` along `cocompact`.
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
 * `IsProperMap.comap_cocompact`: a proper map pulls the cocompact filter of its codomain back to
@@ -153,6 +155,13 @@ theorem IsProperMap.exists_subseq_tendsto [FirstCountableTopology X] (hf : IsPro
     (mapClusterPt_comp.mpr hy.mapClusterPt)
   obtain ⟨φ, hφ, hφu⟩ := (mapClusterPt_def.mpr hu).tendsto_subseq
   exact ⟨φ, x, hφ, hx, hφu⟩
+
+/-- A proper map leaves every compact set outside a compact set. This is Mathlib's
+`CocompactMap.tendsto_of_forall_preimage` for the compact preimages of a proper map. No separation
+axiom is needed. -/
+theorem IsProperMap.tendsto_cocompact (hf : IsProperMap f) :
+    Tendsto f (cocompact X) (cocompact Y) :=
+  CocompactMap.tendsto_of_forall_preimage fun _ hK ↦ hf.isCompact_preimage hK
 
 /-- The domain of a proper map to a compact space is compact. No separation axiom is needed. -/
 theorem IsProperMap.compactSpace [CompactSpace Y] (hf : IsProperMap f) : CompactSpace X := by

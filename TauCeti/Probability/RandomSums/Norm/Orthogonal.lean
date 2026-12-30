@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.RandomSums.Bochner
 
 /-!
 # Second moments of random sums by orthogonality
@@ -36,6 +37,9 @@ Orthogonality in the row and in the column coefficients gives
 With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
 `L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
 times the scalar law’s `L²` norm (the square root of its second moment).
+
+The same identity holds for the `L²` norm of the random sum over the product of the spatial space
+and the coefficient space (`MeasureTheory.eLpNorm_two_sum_smul_smul_prod`).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -191,5 +195,23 @@ theorem eLpNorm_lawNorm_two_smul {Ω H : Type*} [MeasurableSpace Ω]
   congr 2
   funext i
   exact (hf i).eLpNorm_smul_const (x i) 2
+
+/-- **Orthogonality on the product space.** For independent coefficients of a centered law with
+finite second moment, the `L²` norm of `(ω, z) ↦ ∑ i, z i • f i ω • x i` over the product of the
+spatial and the coefficient space is the scalar law’s `L²` norm times the `ℓ²` norm of the
+individual norms `‖f i‖₂ ‖x i‖`. The law may be taken with respect to any Borel σ-algebra on `𝕜`. -/
+theorem eLpNorm_two_sum_smul_smul_prod {Ω H : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {μ : Measure Ω}
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
+    {f : ι → Ω → 𝕜} (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → H) :
+    eLpNorm (fun z : Ω × (ι → 𝕜) ↦ ∑ i, z.2 i • f i z.1 • x i) 2
+        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
+      eLpNorm id 2 ν * eLpNorm (fun i ↦ eLpNorm (f i) 2 μ * ‖x i‖ₑ) 2 Measure.count := by
+  -- `eLpNorm_lawNorm_two_smul` is stated for the Borel σ-algebra `RCLike.measurableSpace`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace :=
+    BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
+  rw [eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm hν.aestronglyMeasurable fun i ↦
+    (hf i).smul_const (x i), eLpNorm_lawNorm_two_smul hν h0 hf]
 
 end MeasureTheory

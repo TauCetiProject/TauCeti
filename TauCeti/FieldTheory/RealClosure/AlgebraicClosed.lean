@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.RealClosure.Galois
 public import TauCeti.FieldTheory.RealClosure.Complexification
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.FieldTheory.Minpoly.Finite
 
 /-! # Algebraic closedness of the complexification
@@ -18,7 +19,9 @@ then proves algebraic closedness of that square-closed field. In particular,
 `isAlgClosed_quadraticAlgebra` proves that `R[i] = QuadraticAlgebra R (-1) 0` is
 algebraically closed, and `nonempty_algEquiv_or` deduces that an algebraic extension of `R` is
 `R` or `R[i]`. `Polynomial.natDegree_le_two_of_irreducible` bounds irreducible degrees by two;
-the polynomial IVT development uses this bound.
+the polynomial IVT development uses this bound. Consequently
+`Polynomial.irreducible_iff_natDegree_eq_one_or_natDegree_eq_two_and_forall_eval_ne_zero` identifies
+the irreducible polynomials as those of degree one and those of degree two without a root.
 Open `scoped TauCeti.RealClosure` to enable the algebraic-closedness instance on this
 quadratic algebra.
 
@@ -102,3 +105,28 @@ theorem _root_.Polynomial.natDegree_le_two_of_irreducible (p : R[X]) (hp : Irred
   exact (minpoly.natDegree_le z).trans_eq (QuadraticAlgebra.finrank_eq_two _ _)
 
 end TauCeti.RealClosure
+
+namespace Polynomial
+
+/-- A polynomial over a real closed field is irreducible exactly when it has degree one, or degree
+two and no root. -/
+theorem irreducible_iff_natDegree_eq_one_or_natDegree_eq_two_and_forall_eval_ne_zero {R : Type*}
+    [Field R] [IsRealClosed R] {p : R[X]} :
+    Irreducible p ↔ p.natDegree = 1 ∨ p.natDegree = 2 ∧ ∀ x, p.eval x ≠ 0 := by
+  have key (h2 : p.natDegree = 2) : Irreducible p ↔ ∀ x, p.eval x ≠ 0 := by
+    have hp0 : p ≠ 0 := by rintro rfl; simp at h2
+    rw [irreducible_iff_roots_eq_zero_of_degree_le_three h2.ge (by omega),
+      Multiset.eq_zero_iff_forall_notMem]
+    simp [mem_roots hp0, IsRoot]
+  constructor
+  · intro h
+    have := h.natDegree_pos
+    have := p.natDegree_le_two_of_irreducible h
+    obtain h1 | h2 : p.natDegree = 1 ∨ p.natDegree = 2 := by omega
+    · exact .inl h1
+    · exact .inr ⟨h2, (key h2).1 h⟩
+  · rintro (h1 | ⟨h2, h⟩)
+    · exact irreducible_of_degree_eq_one ((degree_eq_iff_natDegree_eq_of_pos one_pos).2 h1)
+    · exact (key h2).2 h
+
+end Polynomial

@@ -42,8 +42,9 @@ This is the construction by which Ozsváth and Szabó associate a vector field w
 point `x` of the two tori of a pointed Heegaard diagram of `M`. There the balls are neighbourhoods
 of gradient trajectories: those determined by `x`, joining the critical points of index one to those
 of index two, and the one through the basepoint, joining the minimum to the maximum. Independence of
-the balls says that these trajectories determine the class. Here the balls are given: the existence
-of balls around given trajectories is not proved.
+the balls says that these trajectories determine the class. Here the balls are given; balls around
+trajectories of an adapted pseudo-gradient are constructed in
+`TauCeti.IsAdaptedPseudoGradient.exists_cancellingBalls_orbit_subset`.
 
 ## Main definitions
 
@@ -54,7 +55,10 @@ of balls around given trajectories is not proved.
 
 ## Main results
 
-* `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
+* `TauCeti.CancellingBalls.exists_continuous_ne_zero_of_zeroSign_eq`: a vector field with
+  nondegenerate zeros at the critical points, of index given by the parity of the Morse index, can
+  be made nowhere zero inside the balls.
+* `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such modifications of the gradient exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`: for a nonempty family of
   balls, the class is represented by every continuous nowhere vanishing vector field along which `f`
@@ -66,6 +70,11 @@ of balls around given trajectories is not proved.
   a connected set contained in the intersection of this ball and its open set.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`: the class does not depend on the
   balls, as long as they contain the same connected sets joining the critical points.
+* `TauCeti.nonvanishingHomotopicOn_compl_of_eq_mgradient`: vector fields which agree with the
+  gradient outside a set containing the critical points, such as the balls of two systems, are
+  homotopic there through fields without zeros.
+* `TauCeti.CancellingBalls.finite`: there are finitely many balls when there are finitely many
+  critical points.
 
 ## References
 
@@ -88,6 +97,22 @@ namespace TauCeti
 
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace M] [ChartedSpace H M]
+
+variable {I} in
+/-- **Two modifications of a gradient are homotopic where they agree with it.** Let `S` be a set
+containing the critical points of `f`, and let `V` and `W` be vector fields which agree with the
+gradient of `f` outside `S`, with `V` continuous there. Then `V` and `W` agree outside `S`, where
+the gradient has no zeros, and so are homotopic there through sections without zeros. -/
+theorem nonvanishingHomotopicOn_compl_of_eq_mgradient [IsManifold I 1 M] [FiniteDimensional ℝ E]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → ℝ} {S : Set M}
+    (hS : criticalPoints I f ⊆ S) {V W : ∀ x : M, TangentSpace I x}
+    (hV : ContinuousOn (fun x ↦ (V x : TangentBundle I M)) Sᶜ)
+    (h : ∀ x ∉ S, V x = Manifold.mgradient I f x) (h' : ∀ x ∉ S, W x = Manifold.mgradient I f x) :
+    NonvanishingHomotopicOn E Sᶜ V W := by
+  have hV₀ : ∀ x ∈ Sᶜ, V x ≠ 0 := fun x hx h₀ ↦
+    hx (hS (mem_criticalPoints.2 (Manifold.mgradient_eq_zero_iff.1 ((h x hx).symm.trans h₀))))
+  exact (NonvanishingHomotopicOn.refl hV hV₀).congr (fun _ _ ↦ rfl) fun x hx ↦
+    (h x hx).trans (h' x hx).symm
 
 /-- **Balls pairing the critical points of a function.** A family of embeddings of the unit ball of
 `ℝᵈ` in `M`, each the restriction of an injective `C¹` local diffeomorphism `ℝᵈ → M`, with disjoint
@@ -116,6 +141,37 @@ variable {I} {f : M → ℝ} {d : ℕ} {ι : Type*} (B : CancellingBalls I f d �
 def support : Set M := ⋃ i, B.toFun i '' ball 0 1
 
 theorem support_def : B.support = ⋃ i, B.toFun i '' ball 0 1 := (rfl)
+
+/-- **Cancelling the zeros of a vector field inside cancelling balls.** Let `V` be a continuous
+vector field on a manifold of dimension `d ≥ 3` whose zeros are the critical points of `f`, paired
+by finitely many cancelling balls. Let these zeros be nondegenerate, of index `(-1) ^ k` at the
+critical points of Morse index `k`, up to a common factor `c`. Then some continuous nowhere
+vanishing vector field agrees with `V` outside the open balls. -/
+theorem exists_continuous_ne_zero_of_zeroSign_eq [I.Boundaryless] [T2Space M]
+    [IsManifold I 1 M] [Finite ι] (hd : 3 ≤ d) {V : ∀ x : M, TangentSpace I x}
+    (hV : Continuous fun x ↦ (V x : TangentBundle I M))
+    (hzero : ∀ x, V x = 0 ↔ x ∈ criticalPoints I f) (hdet : ∀ x, V x = 0 → zeroDet I V x ≠ 0)
+    {c : ℤ} (hsign : ∀ x, V x = 0 → zeroSign I V x = c * (-1) ^ manifoldMorseIndex I f x) :
+    ∃ W : ∀ x : M, TangentSpace I x, Continuous (fun x ↦ (W x : TangentBundle I M)) ∧
+      (∀ x, W x ≠ 0) ∧ ∀ x ∉ B.support, W x = V x := by
+  refine exists_continuous_ne_zero_of_finsum_zeroSign_eq_zero hd B.isLocalDiffeomorph_toFun
+    B.injective_toFun B.pairwise_disjoint hV hdet
+    (fun x hx ↦ B.criticalPoints_subset ((hzero x).1 hx)) fun i ↦ ?_
+  obtain ⟨x, y, hxy, hodd⟩ := B.exists_inter_criticalPoints i
+  have hset : B.toFun i '' ball 0 1 ∩ {x | V x = 0} = {x, y} := by
+    rw [← hxy]
+    ext z
+    simp only [mem_inter_iff, mem_ofPred_eq, hzero]
+  have hmem {z : M} (hz : z ∈ ({x, y} : Set M)) : V z = 0 :=
+    (hzero z).2 (hxy ▸ hz : z ∈ _ ∩ criticalPoints I f).2
+  -- The two critical points are distinct, and the field has opposite indices at them.
+  have hne : x ≠ y := by
+    rintro rfl
+    exact Nat.not_odd_iff_even.2 (Even.add_self _) hodd
+  rw [hset, finsum_mem_pair hne, hsign x (hmem (by simp)), hsign y (hmem (by simp)), ← mul_add]
+  rcases Nat.even_or_odd (manifoldMorseIndex I f x) with h | h
+  · rw [h.neg_one_pow, ((Nat.odd_add'.1 hodd).2 h).neg_one_pow, add_neg_cancel, mul_zero]
+  · rw [h.neg_one_pow, ((Nat.odd_add.1 hodd).1 h).neg_one_pow, neg_add_cancel, mul_zero]
 
 /-- The differential of `f` does not vanish outside the open balls. -/
 theorem mvfderiv_ne_zero_of_notMem_support {x : M} (hx : x ∉ B.support) : mvfderiv I f x ≠ 0 :=
@@ -210,6 +266,23 @@ theorem exists_image_ball_subset (hd : 2 ≤ d) {U K : ι → Set M} (hU : ∀ i
   rintro _ ⟨w, -, rfl⟩
   exact (hφr i (mem_range_self w)).2
 
+/-- The union of the open balls is open. -/
+theorem isOpen_support : IsOpen B.support :=
+  isOpen_iUnion fun i ↦ (B.isLocalDiffeomorph_toFun i).isOpenMap _ isOpen_ball
+
+include B in
+/-- A function with finitely many critical points has finitely many cancelling balls: the balls are
+disjoint and each contains a critical point. -/
+protected theorem finite (h : (criticalPoints I f).Finite) : Finite ι := by
+  have hdisj : Pairwise fun i j ↦ Disjoint (B.toFun i '' ball 0 1 ∩ criticalPoints I f)
+      (B.toFun j '' ball 0 1 ∩ criticalPoints I f) := fun i j hij ↦
+    (B.pairwise_disjoint hij).mono (inter_subset_left.trans (image_mono ball_subset_closedBall))
+      (inter_subset_left.trans (image_mono ball_subset_closedBall))
+  refine finite_univ_iff.1 (((finite_iUnion_iff hdisj).1
+    (h.subset (iUnion_subset fun _ ↦ inter_subset_right))).2.subset fun i _ ↦ ?_)
+  obtain ⟨x, y, hxy, -⟩ := B.exists_inter_criticalPoints i
+  exact (hxy ▸ insert_nonempty x {y} : (B.toFun i '' ball 0 1 ∩ criticalPoints I f).Nonempty)
+
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [Finite ι]
@@ -222,29 +295,11 @@ theorem exists_continuous_ne_zero (hd : 3 ≤ d) (hf : IsMorse I f) :
     ∃ W : ∀ x : M, TangentSpace I x, Continuous (fun x ↦ (W x : TangentBundle I M)) ∧
       (∀ x, W x ≠ 0) ∧ ∀ x ∉ B.support, W x = Manifold.mgradient I f x := by
   have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
-  have hzero (x : M) : Manifold.mgradient I f x = 0 ↔ x ∈ criticalPoints I f := by
-    rw [mem_criticalPoints, Manifold.mgradient_eq_zero_iff]
-  refine exists_continuous_ne_zero_of_finsum_zeroSign_eq_zero hd B.isLocalDiffeomorph_toFun
-    B.injective_toFun B.pairwise_disjoint
+  exact B.exists_continuous_ne_zero_of_zeroSign_eq hd
     (Manifold.mdifferentiable_mgradient (hf.contMDiff.of_le (by norm_num))).continuous
-    (fun x ↦ hf.zeroDet_mgradient_ne_zero) (fun x hx ↦ B.criticalPoints_subset ((hzero x).1 hx))
-    fun i ↦ ?_
-  obtain ⟨x, y, hxy, hodd⟩ := B.exists_inter_criticalPoints i
-  have hset : B.toFun i '' ball 0 1 ∩ {x | Manifold.mgradient I f x = 0} = {x, y} := by
-    rw [← hxy]
-    ext z
-    simp only [mem_inter_iff, mem_ofPred_eq, hzero]
-  have hmem {z : M} (hz : z ∈ ({x, y} : Set M)) : Manifold.mgradient I f z = 0 :=
-    (hzero z).2 (hxy ▸ hz : z ∈ _ ∩ criticalPoints I f).2
-  -- The two critical points are distinct, and the gradient has opposite indices at them.
-  have hne : x ≠ y := by
-    rintro rfl
-    exact Nat.not_odd_iff_even.2 (Even.add_self _) hodd
-  rw [hset, finsum_mem_pair hne, hf.zeroSign_mgradient (hmem (by simp)),
-    hf.zeroSign_mgradient (hmem (by simp))]
-  rcases Nat.even_or_odd (manifoldMorseIndex I f x) with h | h
-  · rw [h.neg_one_pow, ((Nat.odd_add'.1 hodd).2 h).neg_one_pow, add_neg_cancel]
-  · rw [h.neg_one_pow, ((Nat.odd_add.1 hodd).1 h).neg_one_pow, neg_add_cancel]
+    (fun x ↦ by rw [mem_criticalPoints, Manifold.mgradient_eq_zero_iff])
+    (fun x ↦ hf.zeroDet_mgradient_ne_zero) (c := 1)
+    fun x hx ↦ by rw [hf.zeroSign_mgradient hx, one_mul]
 
 /-- **The class of a Morse gradient modified inside cancelling balls.** For a Morse function on a
 Riemannian three-manifold whose critical points are paired by finitely many cancelling balls, this

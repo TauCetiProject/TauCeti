@@ -246,13 +246,10 @@ equivalent to geometric connectedness by
 theorem eq_identityComponentHopfIdeal_iff (hI : I.IsNormal) :
     I = HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) ↔
       ConnectedSpace (PrimeSpectrum (quotient H I)) ∧ Algebra.Etale k I.coinvariants := by
-  rw [hI.algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal]
-  refine ⟨fun h ↦ ⟨?_, h.le⟩, fun ⟨_, h⟩ ↦ le_antisymm h (HopfIdeal.toIdeal_le_toIdeal.mp ?_)⟩
-  · subst h
-    exact connectedSpace_identityComponent H
-  · -- A connected subgroup lies in the identity component.
-    rw [← CommHopfAlgCat.mkQuotient_ker H.obj I]
-    exact HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
-      (CommHopfAlgCat.mkQuotient H.obj I).hom
+  rw [hI.algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal, eq_comm]
+  have h := HopfAlgebra.identityComponentHopfIdeal_toIdeal_eq_ker_iff
+    (CommHopfAlgCat.mkQuotient H.obj I).hom (CommHopfAlgCat.mkQuotient_surjective _ _)
+  rw [CommHopfAlgCat.mkQuotient_ker] at h
+  simpa only [le_antisymm_iff, HopfIdeal.toIdeal_le_toIdeal] using h
 
 end TauCeti.HopfIdeal.IsNormal

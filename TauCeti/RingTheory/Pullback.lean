@@ -598,6 +598,14 @@ theorem pullbackLift_comp {E : Type*} [Semiring E] [Algebra R E] (φ₁ : D →�
       f.pullbackLift g (φ₁.comp ψ) (φ₂.comp ψ) (by rw [← comp_assoc, h, comp_assoc]) :=
   (rfl)
 
+/-- The kernel of `AlgHom.pullbackLift` is the intersection of the kernels of its two components.
+In `RingHom.ker_pullbackLift` the algebras `A` and `B` are rings; here they may be semirings. -/
+@[simp]
+theorem ker_pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂) :
+    RingHom.ker (f.pullbackLift g φ₁ φ₂ h : D →+* f.pullback g) =
+      RingHom.ker (φ₁ : D →+* A) ⊓ RingHom.ker (φ₂ : D →+* B) := by
+  ext x; simp [RingHom.mem_ker, Subtype.ext_iff, Prod.ext_iff]
+
 end Lift
 
 /-! ## Maps of cospans for algebra homomorphisms -/

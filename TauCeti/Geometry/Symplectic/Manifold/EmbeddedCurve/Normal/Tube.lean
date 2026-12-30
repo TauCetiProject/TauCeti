@@ -41,8 +41,8 @@ carrying the complex orientation of `ℂ` to that of the fibres. At the origin, 
 along `ℂ × {0}`, and its fibre derivative is complex linear modulo the tangent plane of the curve,
 for the complex structure of `N_(φ 0)` read on `ℂ` through `Ψ 0`, which orients `ℂ` as usual. So `τ`
 preserves orientations at the origin
-(`TauCeti.SmoothEmbedding.isOrientationPreservingAt_tube_frame`), and, the Koszul sign
-`(-1) ^ (2 · 2)` of the product orientation being `1`, it carries the local orientations as required
+(`TauCeti.SmoothEmbedding.isOrientationPreservingAt_tube_frame`), and it carries the local
+orientations as required
 (`TauCeti.SmoothEmbedding.localHomologyMap_tube_frame_localHomologyCross`).
 
 ## References

@@ -28,6 +28,7 @@ import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -662,12 +663,10 @@ theorem variance_weighted_coordinate_sum_of_covariance_eq_zero {Ω ι : Type*} [
     (hX : ∀ i ∈ s, MemLp (X i) 2 P)
     (hcov : (s : Set ι).Pairwise fun i j ↦ cov[X i, X j; P] = 0) :
     Var[fun ω ↦ ∑ i ∈ s, a i * X i ω; P] = ∑ i ∈ s, a i ^ 2 * Var[X i; P] := by
-  rw [variance_fun_sum' fun i hi ↦ (hX i hi).const_mul (a i)]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
-      rw [covariance_const_mul_left, covariance_const_mul_right, hcov hi hj hji.symm, mul_zero,
-        mul_zero],
-    covariance_self ((hX i hi).const_mul (a i)).aemeasurable, variance_const_mul]
+  rw [← covariance_self (Finset.aemeasurable_fun_sum s fun i hi ↦
+      ((hX i hi).const_mul (a i)).aemeasurable),
+    covariance_weighted_coordinate_sum_of_covariance_eq_zero a a hX hcov]
+  simp only [sq]
 
 /-- Chebyshev's bound for a weighted sum of pairwise uncorrelated square-integrable variables on a
 finite measure space. -/

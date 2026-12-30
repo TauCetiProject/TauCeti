@@ -47,8 +47,14 @@ compact group; the determinant computes its order, for instance `r + 1` in type 
   with the simple roots.
 * `RootPairing.Base.mem_coweightLattice_iff`: integrality on the simple roots suffices for
   membership in the coweight lattice.
+* `RootPairing.Base.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis`: the simple coroots in
+  the basis of fundamental coweights.
 * `RootPairing.Base.relIndex_corootSpan_coweightLattice`: **the index of the coroot lattice in the
   coweight lattice is the absolute value of the determinant of the Cartan matrix.**
+* `RootPairing.Base.map_eq_zero_of_forall_root'_eq_zero`: an additive functional with integer values
+  on the coweight lattice vanishes at the points where all simple roots vanish; here the roots need
+  not span. So such a functional depends only on the values of the simple roots
+  (`RootPairing.Base.map_eq_of_forall_root'_eq`).
 
 ## References
 
@@ -186,6 +192,17 @@ theorem coweightLatticeBasis_repr (x : P.coweightLattice) (i : b.support) :
   classical
   simp [Finsupp.single_apply]
 
+omit [CharZero R] in
+/-- **The simple coroots in the fundamental coweights**: the coefficients of `αᵢ^∨` are the entries
+of the column of the Cartan matrix at `i`. -/
+theorem coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis [P.IsCrystallographic]
+    (i : b.support) :
+    P.coroot i = ∑ j, (b.cartanMatrix j i : R) • b.fundamentalCoweightBasis j := by
+  rw [← b.fundamentalCoweightBasis.sum_repr (P.coroot i)]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [b.fundamentalCoweightBasis_repr, root'_coroot_eq_pairing, ← P.algebraMap_pairingIn ℤ,
+    cartanMatrix, cartanMatrixIn_def, eq_intCast]
+
 /-- **The index of the coroot lattice in the coweight lattice is the absolute value of the
 determinant of the Cartan matrix**, `[P∨ : Q∨] = |det C|`, for a crystallographic root system
 over a ring of characteristic zero. -/
@@ -210,5 +227,47 @@ theorem relIndex_corootSpan_coweightLattice [DecidableEq ι] [P.IsCrystallograph
   ext i j
   rw [Basis.toMatrix_apply, ← Int.cast_inj (α := R), hP, hQ]
   simp [cartanMatrix, cartanMatrixIn_def, ← P.algebraMap_pairingIn ℤ]
+
+/-- **A functional with integer values on the coweight lattice vanishes on the central directions.**
+If all simple roots vanish at `x`, then `ψ x = 0`. The roots need not span; for a root system `x`
+itself is zero. -/
+theorem map_eq_zero_of_forall_root'_eq_zero {ι R M N A : Type*} [Field R] [CharZero R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    (b : P.Base) [Ring A] {ψ : N →+ A}
+    (hψ : ∀ x ∈ P.coweightLattice, ∃ n : ℤ, ψ x = n) {x : N}
+    (hx : ∀ i ∈ b.support, P.root' i x = 0) : ψ x = 0 := by
+  obtain ⟨p, _⟩ := CharP.exists A
+  obtain rfl | hp := eq_or_ne p 0
+  swap
+  · -- In positive characteristic `ψ` is zero, because `N` is divisible.
+    rw [← smul_inv_smul₀ (Nat.cast_ne_zero.mpr hp : (p : R) ≠ 0) x, Nat.cast_smul_eq_nsmul,
+      map_nsmul, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul]
+  have := CharP.charP_to_charZero A
+  -- Every multiple of `x` by a scalar is in the coweight lattice, so `ψ x` is an integer divisible
+  -- by every positive integer.
+  have hmem (k : ℕ) : (k : R)⁻¹ • x ∈ P.coweightLattice :=
+    b.mem_coweightLattice_iff.2 fun i ↦ ⟨0, by rw [map_smul, hx i i.property]; simp⟩
+  obtain ⟨n, hn⟩ := hψ _ (hmem 1)
+  obtain ⟨m, hm⟩ := hψ _ (hmem (n.natAbs + 1))
+  have hx' : x = (n.natAbs + 1) • ((n.natAbs + 1 : ℕ) : R)⁻¹ • x := by
+    rw [← Nat.cast_smul_eq_nsmul R, smul_inv_smul₀ (Nat.cast_ne_zero.mpr n.natAbs.succ_ne_zero)]
+  have hnm : n = (n.natAbs + 1 : ℕ) * m := by
+    have h : ψ x = ((n.natAbs + 1 : ℕ) * m : ℤ) := by
+      rw [hx', map_nsmul, hm]
+      simp
+    rw [Nat.cast_one, inv_one, one_smul, h] at hn
+    exact_mod_cast hn.symm
+  have hn0 : n = 0 := Int.eq_zero_of_abs_lt_dvd (Dvd.intro _ hnm.symm) (by simp)
+  simpa [hn0] using hn
+
+/-- A functional with integer values on the coweight lattice takes the same value at two points at
+which each simple root takes the same value. -/
+theorem map_eq_of_forall_root'_eq {ι R M N A : Type*} [Field R] [CharZero R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    (b : P.Base) [Ring A] {ψ : N →+ A}
+    (hψ : ∀ x ∈ P.coweightLattice, ∃ n : ℤ, ψ x = n) {x y : N}
+    (hxy : ∀ i ∈ b.support, P.root' i x = P.root' i y) : ψ x = ψ y := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact b.map_eq_zero_of_forall_root'_eq_zero hψ fun i hi ↦ by rw [map_sub, hxy i hi, sub_self]
 
 end RootPairing.Base
