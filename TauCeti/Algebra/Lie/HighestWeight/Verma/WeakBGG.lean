@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.FrobeniusReciproci
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.MultiplicityOne
-import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.Lie.Weights.Diagonalizable
 
 /-!
@@ -40,10 +39,10 @@ These factors are the summands of the term of degree `n` of the strong resolutio
 ## The argument
 
 The quotient `L/𝔟` has a basis of weight vectors, the classes of the root vectors of the negative
-nilradical, of weights `-α` for the positive roots `α`; so `⋀ⁿ(L/𝔟)` has a basis of weight vectors
-of weights `-∑_{α ∈ S} α`, for the sets `S` of `n` positive roots
-(`Module.Basis.lieMap_exteriorPower_of_apply`). With a basis of weight vectors of `M`, of weights
-`μ j`, the tensor product `M ⊗ ⋀ⁿ(L/𝔟)` has a basis of weight vectors of weights
+nilradical, of weights `-α` for the positive roots `α` (`TauCeti.borelQuotientBasis`); so
+`⋀ⁿ(L/𝔟)` has a basis of weight vectors of weights `-∑_{α ∈ S} α`, for the sets `S` of `n`
+positive roots (`Module.Basis.lieMap_exteriorPower_of_apply`). With a basis of weight vectors of
+`M`, of weights `μ j`, the tensor product `M ⊗ ⋀ⁿ(L/𝔟)` has a basis of weight vectors of weights
 `μ j - ∑_{α ∈ S} α`. The induced module then has a Verma flag with one factor `M(μ j - ∑_{α ∈ S} α)`
 for each pair `(j, S)` (`Module.Basis.hasVermaFlag_balancedExtension`), and its generalized
 `chi_lam`-eigenspace has a filtration by the factors with the central character of `lam`
@@ -87,44 +86,17 @@ local notation "Φ" =>
   RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map K (LieSubalgebra.incl 𝔟))
 local notation "Q" => L ⧸ LieSubalgebra.toLieSubmodule (borelSubalgebra H b)
 
-variable (b) in
-/-- The classes of the root vectors of the negative nilradical form a basis of `L/𝔟`, indexed by
-the positive roots. -/
-private noncomputable def quotientBasis :
-    Basis (posRoots (IsKilling.rootSystem H) b) K Q :=
-  (negativeNilradicalBasis H b).map
-    ((𝔟).toLieSubmodule.quotientEquivOfIsCompl (negativeNilradical H b : Submodule K L)
-      (isCompl_negativeNilradical_borelSubalgebra H b).symm).symm
-
-/-- The basis vector of `L/𝔟` of index `α` is the class of the root vector of `-α`. -/
-private theorem quotientBasis_apply (i : posRoots (IsKilling.rootSystem H) b) :
-    quotientBasis b i = LieSubmodule.Quotient.mk (negativeNilradicalBasis H b i : L) := by
-  rw [quotientBasis, Basis.map_apply]
-  exact LieSubmodule.quotientEquivOfIsCompl_symm_apply _ (negativeNilradical H b : Submodule K L)
-    _ (negativeNilradicalBasis H b i)
-
-/-- An element `h` of the Cartan subalgebra, seen in `𝔟`, acts on the basis vector of `L/𝔟` of
-index `α` by `-α h`. -/
-private theorem lie_quotientBasis (y : 𝔟) (hy : (y : L) ∈ H)
-    (i : posRoots (IsKilling.rootSystem H) b) :
-    ⁅y, quotientBasis b i⁆ = -(IsKilling.rootSystem H).root i ⟨y, hy⟩ • quotientBasis b i := by
-  have h : ⁅(y : L), (negativeNilradicalBasis H b i : L)⁆ = _ :=
-    lie_negativeNilradicalBasis b i ⟨y, hy⟩
-  rw [quotientBasis_apply, ← LieSubmodule.Quotient.mk'_apply, ← LieModuleHom.map_lie,
-    LieSubmodule.Quotient.mk'_apply, LieSubalgebra.coe_bracket_of_module, h,
-    ← LieSubmodule.Quotient.mk'_apply, map_smul]
-
 /-- The wedge of the basis vectors of `L/𝔟` indexed by a set `S` of positive roots is a weight
 vector of `⋀ⁿ(L/𝔟)` for the Cartan subalgebra, of weight `-∑_{α ∈ S} α`. -/
-private theorem lie_exteriorPower_quotientBasis
+private theorem lie_exteriorPower_borelQuotientBasis
     [LinearOrder (posRoots (IsKilling.rootSystem H) b)] {n : ℕ} (y : 𝔟) (hy : (y : L) ∈ H)
     (S : Set.powersetCard (posRoots (IsKilling.rootSystem H) b) n) :
-    ⁅y, (quotientBasis b).exteriorPower n S⁆ =
+    ⁅y, (borelQuotientBasis H b).exteriorPower n S⁆ =
       (-∑ i ∈ S.val, (IsKilling.rootSystem H).root i ⟨y, hy⟩) •
-        (quotientBasis b).exteriorPower n S := by
-  rw [exteriorPower.LieAction.lie_def, (quotientBasis b).lieMap_exteriorPower_of_apply
+        (borelQuotientBasis H b).exteriorPower n S := by
+  rw [exteriorPower.LieAction.lie_def, (borelQuotientBasis H b).lieMap_exteriorPower_of_apply
     (toEnd K 𝔟 Q y) (fun i ↦ -(IsKilling.rootSystem H).root i ⟨y, hy⟩)
-    (fun i ↦ by rw [toEnd_apply_apply, lie_quotientBasis y hy]), Finset.sum_neg_distrib]
+    (fun i ↦ by rw [toEnd_apply_apply, lie_borelQuotientBasis y hy]), Finset.sum_neg_distrib]
 
 open Classical in
 /-- The sets of `n` positive roots, as finsets of roots, are the sets of `n` elements of the type of
@@ -193,7 +165,7 @@ theorem hasFiltrationFactors_generalizedCharacter_tensor_exteriorPower
   have heM (j) (h : H) : ⁅(h : L), eM j⁆ = μ j h • eM j :=
     (mem_weightSpace _ _).mp ((isInternal_weightSpace K H M).collectedBasis_mem _ j) h
   -- The basis of `M ⊗ ⋀ⁿ(L/𝔟)` of the tensors of weight vectors.
-  let eE := eM.tensorProduct ((quotientBasis b).exteriorPower n)
+  let eE := eM.tensorProduct ((borelQuotientBasis H b).exteriorPower n)
   let ν (p : (Σ χ : Weight K H M, Fin (finrank K (weightSpace M χ))) ×
       Set.powersetCard (posRoots P b) n) : Dual K H :=
     μ p.1 - ∑ i ∈ p.2.val.map (Function.Embedding.subtype _), P.root i
@@ -201,7 +173,7 @@ theorem hasFiltrationFactors_generalizedCharacter_tensor_exteriorPower
       _root_.UniversalEnvelopingAlgebra.ι K x • eE p = ν p ⟨x, hx⟩ • eE p := by
     have hM : ⁅(x : L), eM p.1⁆ = _ := heM p.1 ⟨x, hx⟩
     rw [hE, Basis.tensorProduct_apply', LieModule.lie_tmul_right,
-      LieSubalgebra.coe_bracket_of_module (M := M), hM, lie_exteriorPower_quotientBasis x hx,
+      LieSubalgebra.coe_bracket_of_module (M := M), hM, lie_exteriorPower_borelQuotientBasis x hx,
       ← smul_tmul', tmul_smul, ← add_smul]
     simp [ν, P, Finset.sum_map, sub_eq_add_neg]
   have hflag := (eE.hasVermaFlag_balancedExtension heE).hasFiltrationFactors_generalizedCharacter
