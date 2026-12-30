@@ -308,16 +308,12 @@ theorem pathTubeTangentCoord_mfderiv_apply (h : IsPathTube J x y Θ) {s : ℝ} {
     (hv : (s, v) ∈ Θ.source) (w : E) :
     pathTubeTangentCoord J Θ s (Θ (s, v)).2
       (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, v) (0, w)).2 = w := by
-  -- The slice of the tube at the time `s` has derivative `w ↦ (dΘ (0, w)).2`.
-  have hslice : HasMFDerivAt 𝓘(ℝ, E) J (fun w ↦ (Θ (s, w)).2) v _ :=
-    (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ (s, v))).comp v
-      (((h.isLocalDiffeomorphAt hv).mdifferentiableAt (by simp)).hasMFDerivAt.comp v
-        ((hasMFDerivAt_const s v).prodMk (hasMFDerivAt_id v)))
-  have key := (h.symmSlice s).symm.mfderiv_symm_apply_mfderiv_apply (by simp) hv w
-  rw [show ⇑(h.symmSlice s).symm = fun w ↦ (Θ (s, w)).2 from rfl, hslice.mfderiv] at key
+  have hd := (h.isLocalDiffeomorphAt hv).mdifferentiableAt (by simp)
+  have hslice := (hd.mfderiv_snd_apply (0, w)).symm.trans
+    (hd.snd.mfderiv_apply_inr_eq_of_eventuallyEq (g := fun w ↦ (Θ (s, w)).2) .rfl w)
   rw [pathTubeTangentCoord_def]
-  -- Up to evaluating the composite linear maps, which is definitional, this is `key`.
-  exact key
+  exact (congrArg _ hslice).trans
+    ((h.symmSlice s).symm.mfderiv_symm_apply_mfderiv_apply (by simp) hv w)
 
 /-- The derivative in the fibre of the change of coordinates between two tubes changes the
 coordinates of tangent vectors. -/

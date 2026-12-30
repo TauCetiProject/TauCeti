@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothZero
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # The trajectory section of the bundle of `Lᵖ` vector fields along Sobolev paths
@@ -243,14 +243,11 @@ theorem sectionLinearization_trajectorySection_eq_fderiv
       fderiv ℝ (β.isPathTube_pathTubeAt.trajectorySection hp X ∘
         (β.isPathTube_pathTubeAt.sobolevChart hp).symm)
           (β.isPathTube_pathTubeAt.sobolevChart hp β) := by
-  have hself : (lpBundleCore J hp x y).coordChange ((lpBundleCore J hp x y).indexAt β)
-      ((lpBundleCore J hp x y).indexAt β) β = ContinuousLinearMap.id ℝ _ :=
-    ContinuousLinearMap.ext
-      ((lpBundleCore J hp x y).coordChange_self _ β ((lpBundleCore J hp x y).mem_baseSet_at β))
   have hloc := (localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX β.isPathTube_pathTubeAt
     β.mem_sobolevChart_pathTubeAt_source).mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))
   rw [sectionLinearization_def, id,
-    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ β), hself,
+    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ β),
+    (lpBundleCore J hp x y).coordChange_self_eq_id ((lpBundleCore J hp x y).mem_baseSet_at β),
     VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, lpBundleCore_indexAt,
     ← toPartialEquiv_chartAt]
   -- The coercions to functions of an open partial homeomorphism and of its inverse are by
@@ -275,22 +272,11 @@ theorem sectionLinearization_trajectorySection_apply
       (E := (lpBundleCore J hp x y).Fiber) 𝓘(ℝ, SobolevPath p E) id (trajectorySection X) β v =
       trajectoryOperator AL
         (mvfderiv 𝓘(ℝ, SobolevPath p E) (β.isPathTube_pathTubeAt.sobolevChart hp) β v) := by
-  have h := β.isPathTube_pathTubeAt
-  have hβ := β.mem_sobolevChart_pathTubeAt_source
-  have hd := (h.hasStrictFDerivAt_trajectorySection_comp_symm hbot htop hx hy hX
-    ((h.sobolevChart hp).map_source hβ) (AL := AL) (by
-      simpa only [h.toZeroAtInfty_sobolevChart_apply hβ] using hAL)).hasFDerivAt
-  have : IsManifold 𝓘(ℝ, SobolevPath p E) 1 (SobolevPathSpace J hp x y) :=
-    .of_le (n := ∞) (by simp)
-  have hpref := fderiv_comp_chartAt_symm (𝕜 := ℝ) (E := SobolevPath p E)
-    (g := h.trajectorySection hp X) (z := β)
-  have hchart := mvfderiv_apply_eq_fderiv_comp_symm (g := h.trajectorySection hp X)
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, SobolevPath p E)) (n := 1) β)
-    (mem_chart_source _ β) v
+  have key := β.isPathTube_pathTubeAt.mvfderiv_trajectorySection_apply hbot htop hx hy hX
+    β.mem_sobolevChart_pathTubeAt_source hAL v
   rw [sectionLinearization_trajectorySection_eq_fderiv hbot htop hx hy hX]
-  rw [← toPartialEquiv_chartAt] at hd ⊢
-  exact (DFunLike.congr_fun hpref v).trans
-    (hchart.trans (DFunLike.congr_fun hd.fderiv _))
+  rw [← toPartialEquiv_chartAt] at key ⊢
+  exact (DFunLike.congr_fun (fderiv_comp_chartAt_symm (E := SobolevPath p E)) v).trans key
 
 /-- **The linearization of the trajectory section at a trajectory.** Let `β` be a zero of the
 section with graph in the image of a tube, and let `v` be a tangent vector of the path space at `β`.
@@ -316,18 +302,9 @@ theorem localTriv_sectionLinearization_trajectorySection
   have key := DFunLike.congr_fun (continuousLinearMapAt_comp_sectionLinearization continuousAt_id
     hmem ((contMDiffAt_localTriv_trajectorySection hbot htop hx hy le_rfl hX h
       hβ).mdifferentiableAt (by simp)) hzero) v
-  have hd := (h.hasStrictFDerivAt_trajectorySection_comp_symm hbot htop hx hy hX
-    ((h.sobolevChart hp).map_source hβ) (AL := AL) (by
-      simpa only [h.toZeroAtInfty_sobolevChart_apply hβ] using hAL)).hasFDerivAt
-  obtain ⟨e, he, heq⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
-  have hβe : β ∈ e.source := by rwa [heq]
-  have : IsManifold 𝓘(ℝ, SobolevPath p E) 1 (SobolevPathSpace J hp x y) :=
-    .of_le (n := ∞) (by simp)
-  rw [(localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX h hβ).mvfderiv_eq,
-    mvfderiv_apply_eq_fderiv_comp_symm (IsManifold.subset_maximalAtlas he) hβe] at key
-  rw [← heq] at hd ⊢
+  rw [(localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX h hβ).mvfderiv_eq] at key
   exact (Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hmem _).symm.trans
-    (key.trans (DFunLike.congr_fun hd.fderiv _))
+    (key.trans (h.mvfderiv_trajectorySection_apply hbot htop hx hy hX hβ hAL v))
 
 end Regularity
 
