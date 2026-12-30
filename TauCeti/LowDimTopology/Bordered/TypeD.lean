@@ -68,7 +68,8 @@ on matrices entrywise.
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
   idempotents is cut out of the one over the ground ring. Between such generators its iterates are
-  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`), so a restriction
+  of a bounded structure is bounded (`TauCeti.TypeDStructure.IsBounded.restrict`).
 * **Relabelling.** The generators can be relabelled along an equivalence
   (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
   morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
@@ -136,6 +137,9 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.isBounded_iff_isNilpotent`: boundedness is nilpotence of the coefficient
   matrix over the tensor algebra, and `TauCeti.TypeDStructure.isBounded_cone_iff`: a mapping cone
   is bounded exactly when its source and target are.
+* `TauCeti.TypeDStructure.IsBounded.exists_fromBlocks_map_ι_pow_eq_zero`: the matrices
+  `fromBlocks δ F 0 δ'` of bounded type `D` structures are nilpotent over the tensor algebra,
+  uniformly in `F`.
 * `TauCeti.TypeDStructure.iteratedCoeff_eq_zero_of_lt` and
   `TauCeti.TypeDStructure.isBounded_of_lt`: a type `D` structure whose coefficients increase a
   height function is bounded.
@@ -1189,6 +1193,21 @@ theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
 
 end Iterates
 
+/-- **Block upper-triangular matrices of bounded type `D` structures are nilpotent**, uniformly in
+the off-diagonal block: if `N` and `N'` are bounded, some power of `fromBlocks δ F 0 δ'` over the
+tensor algebra vanishes for all matrices `F` at once. A path of generators crosses from `N` to `N'`
+at most once, so it contains a long path in `N` or in `N'`. No condition on `F` is needed; when `F`
+is a homomorphism this is the coefficient matrix of its mapping cone. -/
+theorem IsBounded.exists_fromBlocks_map_ι_pow_eq_zero [DecidableEq X] [DecidableEq X']
+    (hN : N.IsBounded) (hN' : N'.IsBounded) :
+    ∃ K, ∀ F : Matrix X X' A,
+      (Matrix.fromBlocks N.coeff F 0 N'.coeff).map (TensorAlgebra.ι R) ^ K = 0 := by
+  obtain ⟨m, hm⟩ := N.isBounded_iff_isNilpotent.mp hN
+  obtain ⟨n, hn⟩ := N'.isBounded_iff_isNilpotent.mp hN'
+  refine ⟨m + n, fun F => ?_⟩
+  rw [Matrix.fromBlocks_map, Matrix.map_zero _ (map_zero _)]
+  exact Matrix.fromBlocks_zero₂₁_pow_add_eq_zero hm hn _
+
 /-- **The mapping cone of a homomorphism of type `D` structures is bounded exactly when the source
 and the target are**: a path of its generators is a path in `N`, followed by at most one step
 through `F` and a path in `N'`. -/
@@ -1206,11 +1225,7 @@ theorem isBounded_cone_iff [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
     rw [Matrix.fromBlocks_zero₂₁_pow, ← Matrix.fromBlocks_zero, Matrix.fromBlocks_inj] at hk
     exact ⟨⟨k, hk.1⟩, ⟨k, hk.2.2.2⟩⟩
   rintro ⟨⟨m, hm⟩, ⟨n, hn⟩⟩
-  refine ⟨m + n, ?_⟩
-  -- The powers of a block upper-triangular matrix have the powers of its diagonal blocks.
-  rw [pow_add, Matrix.fromBlocks_zero₂₁_pow, Matrix.fromBlocks_zero₂₁_pow, hm, hn,
-    Matrix.fromBlocks_multiply]
-  simp
+  exact ⟨m + n, Matrix.fromBlocks_zero₂₁_pow_add_eq_zero hm hn _⟩
 
 /-- The mapping cone of a homomorphism between bounded type `D` structures is bounded. -/
 theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}

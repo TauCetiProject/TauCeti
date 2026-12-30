@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Bounded scalar actions and derivatives of pullbacks of alternating maps
@@ -35,6 +37,10 @@ continuous linear maps is continuous (`Continuous.compContinuousLinearMap`).
 
 Reindexing the arguments along an equivalence of the index types does not change the norm
 (`ContinuousAlternatingMap.norm_eq_of_forall_apply_eq_comp`).
+
+On a finite-dimensional real space, the values of the alternating forms of a given degree are
+dominated by their norms times the values of finitely many fixed forms
+(`ContinuousAlternatingMap.exists_forall_abs_apply_le`).
 -/
 
 public section
@@ -114,5 +120,24 @@ theorem _root_.Continuous.compContinuousLinearMap [Finite ι] {X : Type*} [Topol
     Continuous fun x ↦ (f x).compContinuousLinearMap (g x) := by
   rcases nonempty_fintype ι
   exact (continuous_compContinuousLinearMapCLM.comp hg).clm_apply hf
+
+/-- **Domination by finitely many forms.** On a finite-dimensional real space, the values of the
+real alternating forms of degree `n` are bounded by their norm times the values of finitely many
+fixed forms, the elements of a basis: `|ξ w| ≤ C ‖ξ‖ ∑ᵢ |lᵢ w|`. -/
+theorem exists_forall_abs_apply_le (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] (n : ℕ) :
+    ∃ (m : ℕ) (l : Fin m → F [⋀^Fin n]→L[ℝ] ℝ) (C : ℝ), 0 ≤ C ∧
+      ∀ (ξ : F [⋀^Fin n]→L[ℝ] ℝ) (w : Fin n → F), |ξ w| ≤ C * ‖ξ‖ * ∑ i, |l i w| := by
+  let b := Module.finBasis ℝ (F [⋀^Fin n]→L[ℝ] ℝ)
+  let R := LinearMap.toContinuousLinearMap b.equivFun.toLinearMap
+  refine ⟨_, b, ‖R‖, norm_nonneg R, fun ξ w ↦ ?_⟩
+  have hξ : ξ w = ∑ i, b.repr ξ i * b i w := by
+    conv_lhs => rw [← b.sum_repr ξ]
+    simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul]
+  rw [hξ, Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [abs_mul]
+  gcongr
+  exact (norm_le_pi_norm (b.equivFun ξ) i).trans (R.le_opNorm ξ)
 
 end ContinuousAlternatingMap

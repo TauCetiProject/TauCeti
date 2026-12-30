@@ -44,12 +44,12 @@ no energy escapes to the ends: the trajectories are uniformly close to `x₀` an
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.tendstoUniformly_of_tendstoLocallyUniformly`).
 
 Connecting trajectories with common ends have the same energy, so that their pointwise convergence
-to a `C¹` map implies the locally uniform convergence of their derivatives
+to a map implies the locally uniform convergence of their derivatives
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.tendstoLocallyUniformly_fderiv`).
 
 The limits given by the compactness theorem are of class `C¹`, and connecting trajectories are
 smooth by definition. The passage between the two is elliptic regularity
-(`TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`).
+(`TauCeti.SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv_cylindrical`).
 
 ## References
 
@@ -115,17 +115,15 @@ namespace IsConnectingTrajectory
 
 /-- **Pointwise limits of connecting trajectories are limits in `C¹`.** If connecting trajectories
 `w_k` between the same orbits `x₀` and `x₁`, in a compact set `K` on which `ω` tames `J`, converge
-pointwise to a `C¹` map `f` along a countably generated filter, then their derivatives converge to
-that of `f`, locally uniformly. The limit need not be a connecting trajectory from `x₀` to
-`x₁`. -/
+pointwise to a map `f` along a countably generated filter, then their derivatives converge to that
+of `f`, locally uniformly. The limit need not be a connecting trajectory from `x₀` to `x₁`. -/
 theorem tendstoLocallyUniformly_fderiv {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     {w : ι → ℝ × ℝ → V} (hw : ∀ k, ω.IsConnectingTrajectory H J K x₀ x₁ (w k))
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) {f : ℝ × ℝ → V}
-    (hf : ContDiff ℝ 1 f)
     (hlim : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (f z))) :
     TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ f) l := by
   -- The energies of the `w_k` are all equal, so their derivatives are uniformly bounded.
@@ -133,19 +131,12 @@ theorem tendstoLocallyUniformly_fderiv {ι : Type*} {l : Filter ι} [l.IsCountab
     hJ hK hJt (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀)
   have hwM (k : ι) := hM (hw k).contDiff (fun s t ↦ (hw k).periodic s t) (hw k).isComplexLinearMap
     (hw k).mem ((hw k).lintegral_floerEnergyDensity_eq hH hHper hJ hK hJt hx₀ hx₁).le
-  -- Convergence in the compact-open topology is detected by sequences.
-  let F (k : ι) : C(ℝ × ℝ, ℝ × ℝ →L[ℝ] V) :=
-    ⟨fderiv ℝ (w k), ((hw k).contDiff_nat 1).continuous_fderiv one_ne_zero⟩
-  let F' : C(ℝ × ℝ, ℝ × ℝ →L[ℝ] V) := ⟨fderiv ℝ f, hf.continuous_fderiv one_ne_zero⟩
-  have hF : Tendsto F l (𝓝 F') → TendstoLocallyUniformly (fun k ↦ ⇑(F k)) F' l :=
-    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
-  refine hF (tendsto_of_seq_tendsto fun k hk ↦ ?_)
-  exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
-    (tendstoLocallyUniformly_fderiv_of_floer_of_periodic hH hHper isOpen_univ
-      (hJ.of_le one_le_two).contDiffOn hJper (fun n ↦ (hw (k n)).contDiff)
-      (fun n ↦ (hw (k n)).periodic) (fun n z _ ↦ (hw (k n)).isComplexLinearMap z)
-      (fun _ _ ↦ ⟨M, fun n z _ ↦ hwM (k n) z⟩) (fun _ ↦ mem_univ _)
-      fun z ↦ (hlim z).comp hk).2.1
+  exact tendstoLocallyUniformly_fderiv_of_eventually_floer (Ks := fun _ _ ↦ 0)
+    (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) contDiff_const (contDiff_uncurry_cylindrical hH)
+    ((hJ.of_le one_le_two).comp
+      (by fun_prop : ContDiff ℝ 1 fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2)))
+    (fun k ↦ (hw k).contDiff) (fun _ _ ↦ ⟨M, fun k z _ ↦ hwM k z⟩)
+    (fun _ ↦ ⟨univ, univ_mem, .of_forall fun k z _ ↦ (hw k).isComplexLinearMap z⟩) hlim
 
 /-- **No energy escapes to the ends.** Connecting trajectories `w_n` from `x₀` to `x₁` that converge
 locally uniformly to a connecting trajectory with the same ends are close to `x₀` and `x₁` near the
@@ -296,17 +287,12 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add
       (fun k ↦ (hu k).tendstoUniformly_atBot) (fun k ↦ (hu k).tendstoUniformly_atTop)
   have hlim (j) (z) : Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z)) :=
     (hconv j).tendsto_at z
-  have hHz : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (uncurry fun w : ℝ × ℝ ↦ H w.2) :=
-    contDiff_uncurry_cylindrical (hH.of_le (by simp))
   refine ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, fun i ↦ (hy i).2, fun j ↦ ?_, fun j ↦ (hg j).2.2,
     hconv, hdiv⟩
   -- Every level is a connecting trajectory.
   exact
-    { contDiff := contDiffOn_univ.1 <| ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv
-        isOpen_univ isOpen_univ
-        (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
-        contDiffOn_const hHz.contDiffOn (fun _ _ ↦ mem_univ _) (hg j).1.contDiffOn
-        fun z _ ↦ (hg j).2.1 z
+    { contDiff := ω.contDiff_of_isComplexLinearMap_perturbedFDeriv_cylindrical hJ
+        (hH.of_le (by simp)) (hg j).1 (hg j).2.1
       periodic := fun s t ↦ tendsto_nhds_unique (hlim j (s, t + 1))
         ((hlim j (s, t)).congr fun n ↦ by
           simpa using ((hu (φ n)).periodic (s + τ j n) t).symm)

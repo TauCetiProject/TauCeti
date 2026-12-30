@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basi
 
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -262,10 +263,7 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame [FiniteDimensional ℂ F]
   -- The frame, as a function of the real time.
   have hΘt (v : F) (t : ℝ) : ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
       (fun p : ℝ × M ↦ (⟨p.2, Θ p.1 p.2 v⟩ : TangentBundle I M)) (t, γ t) :=
-    (hΘ.contMDiffAt (x := (((t : AddCircle (1 : ℝ)), γ t), v))
-      (prod_mem_nhds (hW.mem_nhds (hγW t)) univ_mem)).comp (t, γ t)
-        ((((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst).prodMk contMDiff_snd).prodMk
-          contMDiff_const).contMDiffAt
+    hΘ.contMDiffAt_comp_addCircle_coe_prod hW (g := fun _ ↦ v) contDiff_const (hγW t)
   have hγs : ContMDiff 𝓘(ℝ, ℝ) I n γ := fun t ↦
     ((contMDiff_proj (TangentSpace I : M → Type _)).comp
       (hΦ.comp (contMDiff_id.prodMk (contMDiff_const (c := 0))))) t
