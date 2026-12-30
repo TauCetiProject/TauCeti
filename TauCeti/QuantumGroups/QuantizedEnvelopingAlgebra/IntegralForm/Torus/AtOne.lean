@@ -363,16 +363,14 @@ theorem binomial_one
     simp only [Nat.cast_zero, zero_add, zpow_one, zero_sub, toralBinomialPolynomial_zero,
       mul_one, map_add, map_mul, AlgHom.apply_laurentPolynomial_C, laurentEval_T,
       zpow_neg_one, val_inv_groupAlgebraUnit] at he
-    rw [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_smul,
-      ← algebraMap_smul K (T 1 : ℤ[T;T⁻¹]), ← algebraMap_smul K (T (-d) : ℤ[T;T⁻¹]),
-      algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow, zpow_one]
-    simpa only [t, Algebra.smul_def] using he
+    simpa only [Subalgebra.coe_add, Subalgebra.coe_smul, ← algebraMap_smul K (T _ : ℤ[T;T⁻¹]),
+      algebraMap_T_eq_laurentParameter_zpow, zpow_one, t, ← Algebra.smul_def] using he
+  have hmonomial (n : ℤ) (x : integralToralSubalgebra K Y) :
+      ofToral R ((T n : ℤ[T;T⁻¹]) • x) = ofToral R x := by
+    simp only [map_smul, ← algebraMap_smul R (T n : ℤ[T;T⁻¹]), algebraMap_T_eq_one hR, one_smul]
   have hstep (d : ℤ) : binomial K R y (d + 1) 1 = binomial K R y d 1 + 1 := by
-    have he := congrArg (ofToral R) (hshift d)
-    rw [map_add, map_smul, map_smul, ← algebraMap_smul R (T 1 : ℤ[T;T⁻¹]),
-      ← algebraMap_smul R (T (-d) : ℤ[T;T⁻¹]), algebraMap_T_eq_one hR,
-      algebraMap_T_eq_one hR, one_smul, one_smul, ofToral_single] at he
-    exact he
+    simpa only [binomial_def, t, map_add, hmonomial, ofToral_single] using
+      congrArg (ofToral R) (hshift d)
   let f : AddConstMap ℤ (ToralAtOne K Y R) 1 1 :=
     ⟨fun d => binomial K R y d 1, hstep⟩
   simpa [f] using AddConstMapClass.map_add_int f 0 c
@@ -401,13 +399,13 @@ theorem succ_nsmul_binomial {m : ℕ}
       (C_quantumInteger_mul_toralBinomialPolynomial_succ hm (m : ℤ) c)
     simp only [sub_self, quantumInteger_zero, map_zero, zero_mul, zero_add, add_sub_cancel_right,
       map_mul, AlgHom.apply_laurentPolynomial_C] at he
-    rw [Subalgebra.coe_smul, ← algebraMap_smul K (laurentQuantumInteger ((m : ℤ) + 1)), hq]
-    simpa only [t, Algebra.smul_def, Subalgebra.coe_mul] using he
-  have h := congrArg (ofToral R) he
-  rw [map_smul, ← algebraMap_smul R (laurentQuantumInteger ((m : ℤ) + 1)),
-    algebraMap_eq_laurentEval 1 hR, laurentEval_one_laurentQuantumInteger, ← Nat.cast_succ,
-    Int.cast_natCast, Nat.cast_smul_eq_nsmul, map_mul] at h
-  exact h
+    simpa only [Subalgebra.coe_smul, ← algebraMap_smul K (laurentQuantumInteger _), hq, t,
+      ← Algebra.smul_def, Subalgebra.coe_mul] using he
+  have hscalar : algebraMap ℤ[T;T⁻¹] R (laurentQuantumInteger ((m : ℤ) + 1)) = (↑(m + 1) : R) := by
+    rw [algebraMap_eq_laurentEval 1 hR, laurentEval_one_laurentQuantumInteger]
+    norm_cast
+  simpa only [binomial_def, t, map_smul, ← algebraMap_smul R (laurentQuantumInteger _), hscalar,
+    Nat.cast_smul_eq_nsmul, map_mul] using congrArg (ofToral R) he
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 include hR in
@@ -423,16 +421,18 @@ theorem factorial_smul_binomial {m : ℕ}
   | succ m ih =>
     have hv : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0 := by
       simpa using hm 0 (Nat.zero_lt_succ m)
-    have hprev := ih (fun s hs => hm s (Nat.lt_succ_of_lt hs)) (c - 1)
-    rw [nsmul_eq_mul m.factorial (binomial K R y (c - 1) m)] at hprev
-    rw [Nat.factorial_succ, mul_nsmul, succ_nsmul_binomial hR (hm m m.lt_succ_self),
-      nsmul_eq_mul (α := ToralAtOne K Y R), ← mul_assoc (G := ToralAtOne K Y R), hprev,
-      binomial_one hR hv y c, descPochhammer_succ_left, map_mul, Polynomial.aeval_X,
-      Polynomial.aeval_comp]
-    simpa [sub_eq_add_neg, add_assoc] using
-      mul_comm (G := ToralAtOne K Y R)
-        (Polynomial.aeval (binomial K R y 0 1 + ((c - 1 : ℤ) : ToralAtOne K Y R))
-          (descPochhammer ℤ m)) (binomial K R y 0 1 + c)
+    calc
+      (m + 1).factorial • binomial K R y c (m + 1) =
+          (m.factorial • binomial K R y (c - 1) m) * binomial K R y c 1 := by
+        rw [Nat.factorial_succ, mul_nsmul, succ_nsmul_binomial hR (hm m m.lt_succ_self)]
+        simp only [← Nat.cast_smul_eq_nsmul R]
+        exact (Algebra.smul_mul_assoc (m.factorial : R)
+          (binomial K R y (c - 1) m) (binomial K R y c 1)).symm
+      _ = Polynomial.aeval (binomial K R y 0 1 + c) (descPochhammer ℤ (m + 1)) := by
+        rw [ih (fun s hs => hm s (Nat.lt_succ_of_lt hs)) (c - 1), binomial_one hR hv y c,
+          mul_comm (G := ToralAtOne K Y R)]
+        simp only [descPochhammer_succ_left, map_mul, Polynomial.aeval_X, Polynomial.aeval_comp,
+          map_sub, map_one, Int.cast_sub, Int.cast_one, add_sub_assoc]
 
 /-! ### The Vandermonde identity -/
 
