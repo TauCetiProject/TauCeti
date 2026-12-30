@@ -189,6 +189,18 @@ abbrev IntegralFormAtOne : Type _ :=
 
 namespace IntegralFormAtOne
 
+/-- The Laurent polynomial algebra structure on `ℚ` given by evaluation at `v = 1`.
+Open the `TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne` scope to activate it. -/
+noncomputable scoped instance ratAlgebraAtOne : Algebra ℤ[T;T⁻¹] ℚ :=
+  (laurentEval (R := ℤ) (1 : ℚˣ)).toRingHom.toAlgebra
+
+/-- The Laurent parameter evaluates to one in the rational specialization. -/
+@[simp]
+theorem rat_laurentParameter_eq_one : laurentParameter ℚ = 1 := by
+  rw [laurentParameter_def, ratAlgebraAtOne, RingHom.algebraMap_toAlgebra]
+  simp
+
+
 /-- The quotient map `U_R → IntegralFormAtOne D R`. -/
 noncomputable def mk : IntegralFormBaseChange D R →ₐ[R] IntegralFormAtOne D R :=
   RingQuot.mkAlgHom R _

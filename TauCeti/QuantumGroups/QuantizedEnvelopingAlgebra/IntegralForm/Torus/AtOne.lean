@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basis
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
 
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Data.Finsupp.WellFounded
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
@@ -321,40 +322,6 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
   rw [hx, map_sub, h, sub_self]
 
 include hR in
-/-- At `v = 1`, multiplying a toral binomial by `m!` gives the falling factorial of
-`[e_y; 0 choose 1] + c`. -/
-theorem factorial_smul_binomial (y : Y) (c : ℤ) (m : ℕ) :
-    m.factorial • binomial K R y c m =
-      Polynomial.aeval (binomial K R y 0 1 + c) (descPochhammer ℤ m) := by
-  -- The identity involves only the multiples of one coweight.
-  have h : m.factorial • binomial K R (1 : ℤ) c m =
-      Polynomial.aeval (binomial K R (1 : ℤ) 0 1 + c) (descPochhammer ℤ m) := by
-    apply ext_character hR
-    intro s
-    have hc := Polynomial.aeval_algHom_apply ((character (K := K) hR s).restrictScalars ℤ)
-      (binomial K R (1 : ℤ) 0 1 + c) (descPochhammer ℤ m)
-    have hχc : character (K := K) hR s (c : ToralAtOne K ℤ R) = (c : R) :=
-      map_intCast (character (K := K) hR s) c
-    simp only [AlgHom.restrictScalars_apply, map_add, hχc, character_binomial,
-      add_zero, Ring.choose_one_right, ← Int.cast_add] at hc
-    rw [← hc, map_nsmul, character_binomial]
-    have hcast := Polynomial.aeval_algHom_apply (Int.castRingHom R).toIntAlgHom
-      (s 1 + c) (descPochhammer ℤ m)
-    simp only [RingHom.toIntAlgHom_apply, Int.coe_castRingHom] at hcast
-    rw [hcast, Polynomial.aeval_eq_smeval, Ring.descPochhammer_eq_factorial_smul_choose]
-    exact (map_nsmul (Int.castRingHom R) _ _).symm
-  let f := map K (R := R) (zmultiplesHom Y y)
-  have hf := Polynomial.aeval_algHom_apply (f.restrictScalars ℤ)
-    (binomial K R (1 : ℤ) 0 1 + c) (descPochhammer ℤ m)
-  have hfc : f (c : ToralAtOne K ℤ R) = (c : ToralAtOne K Y R) := map_intCast f c
-  have hf₁ (c : ℤ) (n : ℕ) : f (binomial K R (1 : ℤ) c n) = binomial K R y c n := by
-    simp [f]
-  simp only [AlgHom.restrictScalars_apply, map_add, hfc, hf₁] at hf
-  rw [hf, ← h, map_nsmul, hf₁]
-
-/-! ### Binomials in a power of `v` -/
-
-include hR in
 /-- When `v = 1` in `R` and `A → K` is injective, the binomial `[e_(d y); c choose m]` in the
 parameter `v^d`, for `d > 0`, has the same image in the quotient as `[e_y; c choose m]` in `v`. The
 lattice `Y` need not be free. -/
@@ -376,6 +343,93 @@ theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y)
   refine (congrArg (ofToral R) (Subtype.ext ?_)).trans (h.trans (by simp))
   rw [AddMonoidHom.coe_integralToralMap, ← groupAlgebraEval_map]
   simp
+
+/-! ### Identities under bounded nonvanishing -/
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+include hR in
+private theorem binomial_one
+    (h : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0) (y : Y) (c : ℤ) :
+    binomial K R y c 1 = binomial K R y 0 1 + c := by
+  let t (d : ℤ) : integralToralSubalgebra K Y :=
+    ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y d 1⟩
+  have hshift (d : ℤ) :
+      t (d + 1) = (T 1 : ℤ[T;T⁻¹]) • t d +
+        (T (-d) : ℤ[T;T⁻¹]) • ⟨_, single_mem_integralToralSubalgebra (-y)⟩ := by
+    apply Subtype.ext
+    have he := congrArg (groupAlgebraEval K y)
+      (toralBinomialPolynomial_add_one (t := 0) (by simpa using h) d)
+    simp only [Nat.cast_zero, zero_add, zpow_one, zero_sub, toralBinomialPolynomial_zero,
+      mul_one, map_add, map_mul, AlgHom.apply_laurentPolynomial_C, laurentEval_T,
+      zpow_neg_one, val_inv_groupAlgebraUnit] at he
+    rw [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_smul,
+      ← algebraMap_smul K (T 1 : ℤ[T;T⁻¹]), ← algebraMap_smul K (T (-d) : ℤ[T;T⁻¹]),
+      algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow, zpow_one]
+    simpa only [t, Algebra.smul_def] using he
+  have hstep (d : ℤ) : binomial K R y (d + 1) 1 = binomial K R y d 1 + 1 := by
+    have he := congrArg (ofToral R) (hshift d)
+    rw [map_add, map_smul, map_smul, ← algebraMap_smul R (T 1 : ℤ[T;T⁻¹]),
+      ← algebraMap_smul R (T (-d) : ℤ[T;T⁻¹]), algebraMap_T_eq_one hR,
+      algebraMap_T_eq_one hR, one_smul, one_smul, ofToral_single] at he
+    exact he
+  let f : AddConstMap ℤ (ToralAtOne K Y R) 1 1 :=
+    ⟨fun d => binomial K R y d 1, hstep⟩
+  simpa [f] using AddConstMapClass.map_add_int f 0 c
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+include hR in
+private theorem succ_nsmul_binomial {m : ℕ}
+    (hm : laurentParameter K ^ ((m : ℤ) + 1) - laurentParameter K ^ (-((m : ℤ) + 1)) ≠ 0)
+    (y : Y) (c : ℤ) :
+    (m + 1) • binomial K R y c (m + 1) = binomial K R y (c - 1) m * binomial K R y c 1 := by
+  let t (d : ℤ) (n : ℕ) : integralToralSubalgebra K Y :=
+    ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y d n⟩
+  have hv : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0 := by
+    intro he
+    exact hm (by rw [← inv_zpow', ← sub_eq_zero.mp he, sub_self])
+  have hq : algebraMap ℤ[T;T⁻¹] K (laurentQuantumInteger ((m : ℤ) + 1)) =
+      quantumInteger (laurentParameter K) ((m : ℤ) + 1) := by
+    rw [algebraMap_eq_laurentEval_laurentParameter,
+      laurentEval_laurentQuantumInteger (by simpa using hv), val_laurentParameterUnit]
+  have he :
+      laurentQuantumInteger ((m : ℤ) + 1) • t c (m + 1) = t (c - 1) m * t c 1 := by
+    apply Subtype.ext
+    have he := congrArg (groupAlgebraEval K y)
+      (C_quantumInteger_mul_toralBinomialPolynomial_succ hm (m : ℤ) c)
+    simp only [sub_self, quantumInteger_zero, map_zero, zero_mul, zero_add, add_sub_cancel_right,
+      map_mul, AlgHom.apply_laurentPolynomial_C] at he
+    rw [Subalgebra.coe_smul, ← algebraMap_smul K (laurentQuantumInteger ((m : ℤ) + 1)), hq]
+    simpa only [t, Algebra.smul_def, Subalgebra.coe_mul] using he
+  have h := congrArg (ofToral R) he
+  rw [map_smul, ← algebraMap_smul R (laurentQuantumInteger ((m : ℤ) + 1)),
+    algebraMap_eq_laurentEval 1 hR, laurentEval_one_laurentQuantumInteger, ← Nat.cast_succ,
+    Int.cast_natCast, Nat.cast_smul_eq_nsmul, map_mul] at h
+  exact h
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+include hR in
+/-- At `v = 1`, multiplying a toral binomial by `m!` gives the falling factorial of
+`[e_y; 0 choose 1] + c`, provided the quantum denominators through degree `m` are nonzero. -/
+theorem factorial_smul_binomial {m : ℕ}
+    (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
+    (y : Y) (c : ℤ) :
+    m.factorial • binomial K R y c m =
+      Polynomial.aeval (binomial K R y 0 1 + c) (descPochhammer ℤ m) := by
+  induction m generalizing c with
+  | zero => simp
+  | succ m ih =>
+    have hv : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0 := by
+      simpa using hm 0 (Nat.zero_lt_succ m)
+    have hprev := ih (fun s hs => hm s (Nat.lt_succ_of_lt hs)) (c - 1)
+    rw [nsmul_eq_mul m.factorial (binomial K R y (c - 1) m)] at hprev
+    rw [Nat.factorial_succ, mul_nsmul, succ_nsmul_binomial hR (hm m m.lt_succ_self),
+      nsmul_eq_mul (α := ToralAtOne K Y R), ← mul_assoc (G := ToralAtOne K Y R), hprev,
+      binomial_one hR hv y c, descPochhammer_succ_left, map_mul, Polynomial.aeval_X,
+      Polynomial.aeval_comp]
+    simpa [sub_eq_add_neg, add_assoc] using
+      mul_comm (G := ToralAtOne K Y R)
+        (Polynomial.aeval (binomial K R y 0 1 + ((c - 1 : ℤ) : ToralAtOne K Y R))
+          (descPochhammer ℤ m)) (binomial K R y 0 1 + c)
 
 /-! ### The Vandermonde identity -/
 

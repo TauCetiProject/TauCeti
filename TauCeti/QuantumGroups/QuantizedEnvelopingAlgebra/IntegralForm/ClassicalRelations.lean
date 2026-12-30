@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.AtOne
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
-import Mathlib.Algebra.AddConstMap.Basic
 import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.AtOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -45,8 +44,7 @@ relations of the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_add`: the Vandermonde identity for the
   `[K_y; c choose m]`, for any `R`. Additivity of `H_y` is the case `m = 1` with shifts `0`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_one`: `[K_y; c choose 1] = H_y + c`.
-* `IntegralFormAtOne.factorial_smul_mk_specializedToralBinomial`: multiplying by the factorial
-  gives the falling factorial of `H_y + c`.
+* `IntegralFormAtOne.toralAtOneHom`: the map induced by the toral inclusion on the quotients.
 * `IntegralFormAtOne.mk_specializedToralBinomialPow`: `[K_(d y); c choose m]` in `v^d`, for `d > 0`,
   and `[K_y; c choose m]` in `v` agree.
 * `IntegralFormAtOne.mk_specializedSimpleToralBinomial`: `[Kᵢ; 0 choose m]` in `vᵢ` and
@@ -144,6 +142,18 @@ private theorem ofTorus_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
       mk D R (specializedToralBinomial D R y c m) := by
   rw [ofTorus_apply, specializedTorusHom_toralBinomial]
 
+/-- The map from the specialized toral quotient into the specialized integral form quotient,
+induced by sending `e_y` to `K_y`. -/
+noncomputable def toralAtOneHom : ToralAtOne 𝕂 Y R →ₐ[R] IntegralFormAtOne D R :=
+  ToralAtOne.lift (B := IntegralFormAtOne D R) (ofTorus D R) (ofTorus_single D R)
+
+/-- Toral binomials map to their images in the specialized integral form quotient. -/
+@[simp]
+theorem toralAtOneHom_binomial (y : Y) (c : ℤ) (m : ℕ) :
+    toralAtOneHom D R (ToralAtOne.binomial 𝕂 R y c m) =
+      mk D R (specializedToralBinomial D R y c m) := by
+  rw [toralAtOneHom, ToralAtOne.lift_binomial, ofTorus_toralBinomial]
+
 variable {D R}
 
 private theorem dividedE_eq (i : ι) (n : ℕ) : dividedE D R i n =
@@ -223,10 +233,10 @@ and of `[K_y; c choose m]`, in `v`, are equal. -/
 theorem mk_specializedToralBinomialPow (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d)
     (y : Y) (c : ℤ) (m : ℕ) : mk D R (specializedToralBinomialPow D R d y c m) =
       mk D R (specializedToralBinomial D R y c m) := by
-  have h := congrArg
-    (ToralAtOne.lift (B := IntegralFormAtOne D R) (ofTorus D R) (ofTorus_single D R))
+  have h := congrArg (toralAtOneHom D R)
     (ToralAtOne.ofToral_nsmul_toralBinomialPolynomial_pow hR hd y c m)
-  rwa [ToralAtOne.lift_ofToral, ToralAtOne.lift_binomial, ofTorus_toralBinomial, ofTorus_apply,
+  rw [toralAtOneHom_binomial] at h
+  rwa [toralAtOneHom, ToralAtOne.lift_ofToral, ofTorus_apply,
     specializedTorusHom_toralBinomial_pow] at h
 
 /-- The images of `[Kᵢ; 0 choose m]`, in `vᵢ`, and of `[K_(hᵢ); 0 choose m]`, in `v`, are equal for
@@ -245,30 +255,13 @@ theorem simpleH_eq_toralH_coroot (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i 
 /-- `[K_y; c choose 1] = H_y + c`, when `v = 1` in `R`. -/
 theorem mk_specializedToralBinomial_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (c : ℤ) :
     mk D R (specializedToralBinomial D R y c 1) = toralH D R y + c := by
-  -- `c ↦ [K_y; c choose 1]` commutes with adding `1`.
-  let f : AddConstMap ℤ (IntegralFormAtOne D R) 1 1 :=
-    ⟨fun c => mk D R (specializedToralBinomial D R y c 1), fun c => by
-      simpa [algebraMap_T_eq_one hR] using
-        congrArg (mk D R) (specializedToralBinomial_add_one D R y c 0)⟩
-  simpa [f, toralH_def] using AddConstMapClass.map_add_int f 0 c
-
-/-- At `v = 1`, multiplying the toral binomial by `m!` gives the falling factorial of
-`H_y + c`. -/
-theorem factorial_smul_mk_specializedToralBinomial
-    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (c : ℤ) (m : ℕ) :
-    m.factorial • mk D R (specializedToralBinomial D R y c m) =
-      Polynomial.aeval (toralH D R y + c) (descPochhammer ℤ m) := by
-  let f : ToralAtOne 𝕂 Y R →ₐ[R] IntegralFormAtOne D R :=
-    ToralAtOne.lift (B := IntegralFormAtOne D R) (ofTorus D R) (ofTorus_single D R)
-  have hf (c : ℤ) (m : ℕ) :
-      f (ToralAtOne.binomial 𝕂 R y c m) = mk D R (specializedToralBinomial D R y c m) :=
-    (ToralAtOne.lift_binomial (B := IntegralFormAtOne D R)
-      (ofTorus D R) (ofTorus_single D R) y c m).trans (ofTorus_toralBinomial D R y c m)
-  have hf' := Polynomial.aeval_algHom_apply (f.restrictScalars ℤ)
-    (ToralAtOne.binomial 𝕂 R y 0 1 + c) (descPochhammer ℤ m)
-  have hfc : f (c : ToralAtOne 𝕂 Y R) = (c : IntegralFormAtOne D R) := map_intCast f c
-  simp only [AlgHom.restrictScalars_apply, map_add, hfc, hf] at hf'
-  rw [toralH_def, hf', ← ToralAtOne.factorial_smul_binomial hR, map_nsmul, hf]
+  have h : ToralAtOne.binomial 𝕂 R y c 1 = ToralAtOne.binomial 𝕂 R y 0 1 + c := by
+    simpa using ToralAtOne.factorial_smul_binomial (m := 1) hR
+      (fun s _ => zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) s) y c
+  have hc : toralAtOneHom D R (c : ToralAtOne 𝕂 Y R) = (c : IntegralFormAtOne D R) :=
+    map_intCast (toralAtOneHom D R).toRingHom c
+  simpa only [map_add, hc, toralAtOneHom_binomial, ← toralH_def] using
+    congrArg (toralAtOneHom D R) h
 
 /-- `[H_y, Eⱼ^(n)] = n ⟨αⱼ, y⟩ Eⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) (n : ℕ) :

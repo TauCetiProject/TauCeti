@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Realization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations
 public import TauCeti.RingTheory.DividedPowers.Associative
 
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
+
 /-!
 # The classical enveloping algebra map at `v = 1`
 
@@ -28,7 +30,7 @@ algebras*, J. Amer. Math. Soc. 3 (1990), §6.7, for the simply laced, simply con
 
 public section
 
-open LaurentPolynomial Finset Module TensorProduct
+open LaurentPolynomial Finset Module
 
 local notation "𝕂" => FractionRing ℤ[T;T⁻¹]
 
@@ -36,17 +38,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] TauCeti.moduleNNRat
-
-/-- The Laurent polynomial algebra structure on `ℚ` given by evaluation at `v = 1`.
-Open the `TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne` scope to activate it. -/
-noncomputable scoped instance ratAlgebraAtOne : Algebra ℤ[T;T⁻¹] ℚ :=
-  (laurentEval (R := ℤ) (1 : ℚˣ)).toRingHom.toAlgebra
-
-/-- The Laurent parameter evaluates to one in the rational specialization. -/
-@[simp]
-theorem rat_laurentParameter_eq_one : laurentParameter ℚ = 1 := by
-  rw [laurentParameter_def, ratAlgebraAtOne, RingHom.algebraMap_toAlgebra]
-  simp
 
 variable {ι X Y κ : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [Finite κ]
   (D : CartanDatum ι X Y) (b : Basis κ ℤ Y)
@@ -124,6 +115,7 @@ noncomputable def classicalEnvelopingHom :
 variable {D b}
 
 /-- A simple raising generator maps to the specialization of `Eᵢ`. -/
+@[simp↓]
 theorem classicalEnvelopingHom_positiveGenerator (i : ι) :
     classicalEnvelopingHom D b
       (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.positiveGenerator (D.realization b) i)) =
@@ -132,6 +124,7 @@ theorem classicalEnvelopingHom_positiveGenerator (i : ι) :
   simp
 
 /-- A simple lowering generator maps to the specialization of `Fᵢ`. -/
+@[simp↓]
 theorem classicalEnvelopingHom_negativeGenerator (i : ι) :
     classicalEnvelopingHom D b
       (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.negativeGenerator (D.realization b) i)) =
@@ -139,7 +132,16 @@ theorem classicalEnvelopingHom_negativeGenerator (i : ι) :
   rw [classicalEnvelopingHom, UniversalEnvelopingAlgebra.lift_ι_apply]
   simp
 
+/-- A rational Cartan vector maps to the corresponding linear combination of toral elements. -/
+theorem classicalEnvelopingHom_cartanElement_apply [Fintype κ] (x : κ → ℚ) :
+    classicalEnvelopingHom D b
+      (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.cartanElement (D.realization b) x)) =
+      ∑ k, x k • toralH D ℚ (b k) := by
+  rw [classicalEnvelopingHom, UniversalEnvelopingAlgebra.lift_ι_apply,
+    KacMoody.lift_cartanElement, rationalCartanMap_apply]
+
 /-- An integral coweight maps to the corresponding degree-one toral binomial. -/
+@[simp↓]
 theorem classicalEnvelopingHom_cartanElement (y : Y) :
     classicalEnvelopingHom D b
       (UniversalEnvelopingAlgebra.ι ℚ
@@ -151,6 +153,7 @@ theorem classicalEnvelopingHom_cartanElement (y : Y) :
 open Associative
 
 /-- The classical divided powers of a simple raising generator map to the specialized ones. -/
+@[simp↓]
 theorem classicalEnvelopingHom_dividedPower_positiveGenerator (i : ι) (n : ℕ) :
     classicalEnvelopingHom D b
       (dividedPower n
@@ -162,6 +165,7 @@ theorem classicalEnvelopingHom_dividedPower_positiveGenerator (i : ι) (n : ℕ)
     factorial_smul_dividedE (R := ℚ) (by simp)]
 
 /-- The classical divided powers of a simple lowering generator map to the specialized ones. -/
+@[simp↓]
 theorem classicalEnvelopingHom_dividedPower_negativeGenerator (i : ι) (n : ℕ) :
     classicalEnvelopingHom D b
       (dividedPower n
@@ -174,67 +178,48 @@ theorem classicalEnvelopingHom_dividedPower_negativeGenerator (i : ι) (n : ℕ)
 
 /-- The classical map sends the binomial in the Cartan element attached to `y`, with integer
 shift `c`, to the corresponding specialized toral binomial. -/
+@[simp↓]
 theorem classicalEnvelopingHom_choose_cartanElement (y : Y) (c : ℤ) (n : ℕ) :
     classicalEnvelopingHom D b (Ring.choose
       (UniversalEnvelopingAlgebra.ι ℚ
         (KacMoody.cartanElement (D.realization b) (fun k ↦ (b.repr y k : ℚ))) + c) n) =
       mk D ℚ (specializedToralBinomial D ℚ y c n) := by
   rw [Ring.map_choose, map_add, map_intCast, classicalEnvelopingHom_cartanElement]
-  have h : n.factorial • Ring.choose (toralH D ℚ y + c) n =
-      n.factorial • mk D ℚ (specializedToralBinomial D ℚ y c n) := by
-    rw [← Ring.descPochhammer_eq_factorial_smul_choose,
-      factorial_smul_mk_specializedToralBinomial (R := ℚ) (by simp)]
+  have h := ToralAtOne.factorial_smul_binomial (K := 𝕂) (R := ℚ) (m := n) (by simp)
+    (fun s _ => zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) s) y c
+  have hf := congrArg ((toralAtOneHom D ℚ).restrictScalars ℤ) h
+  rw [map_nsmul, ← Polynomial.aeval_algHom_apply] at hf
+  have hc : toralAtOneHom D ℚ (c : ToralAtOne 𝕂 Y ℚ) = (c : IntegralFormAtOne D ℚ) :=
+    map_intCast (toralAtOneHom D ℚ).toRingHom c
+  simp only [AlgHom.restrictScalars_apply, toralAtOneHom_binomial, map_add, hc, ← toralH_def] at hf
+  have hg : n.factorial • Ring.choose (toralH D ℚ y + c) n =
+      Polynomial.aeval (toralH D ℚ y + c) (descPochhammer ℤ n) := by
+    rw [← Ring.descPochhammer_eq_factorial_smul_choose]
     exact (Polynomial.aeval_eq_smeval (toralH D ℚ y + c) _).symm
   simpa only [inv_natCast_smul_nsmul (Nat.factorial_ne_zero n)] using
-    congrArg ((n.factorial : ℚ)⁻¹ • ·) h
+    congrArg ((n.factorial : ℚ)⁻¹ • ·) (hg.trans hf.symm)
 
 variable (D b)
-
-private theorem mk_specialized_mem_classicalEnvelopingHom_range
-    (x : integralForm D 𝕂) (hx : x.val ∈ integralFormGenerators D 𝕂) :
-    mk D ℚ (1 ⊗ₜ[ℤ[T;T⁻¹]] x) ∈ (classicalEnvelopingHom D b).range := by
-  let S := (classicalEnvelopingHom D b).range
-  suffices h : integralFormGenerators D 𝕂 ⊆
-      {a | ∀ z : integralForm D 𝕂, z.val = a → mk D ℚ (1 ⊗ₜ[ℤ[T;T⁻¹]] z) ∈ S} from
-    h hx x rfl
-  refine (integralFormGenerators_subset_iff D 𝕂).mpr ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i n z hz
-    have hz' : z = ⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := 𝕂) i n⟩ :=
-      Subtype.ext hz
-    rw [hz', ← specializedDividedE_def, ← dividedE_def]
-    exact ⟨_, classicalEnvelopingHom_dividedPower_positiveGenerator i n⟩
-  · intro i n z hz
-    have hz' : z = ⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := 𝕂) i n⟩ :=
-      Subtype.ext hz
-    rw [hz', ← specializedDividedF_def, ← dividedF_def]
-    exact ⟨_, classicalEnvelopingHom_dividedPower_negativeGenerator i n⟩
-  · intro y z hz
-    rw [show z = ⟨_, k_mem_integralForm (D := D) (K := 𝕂) y⟩ from Subtype.ext hz,
-      ← specializedK_def, mk_specializedK]
-    exact S.one_mem
-  · intro i n z hz
-    have hz' : z = ⟨_, simpleToralBinomial_mem_integralForm (D := D) (K := 𝕂) i n⟩ :=
-      Subtype.ext hz
-    rw [hz', ← specializedSimpleToralBinomial_def,
-      mk_specializedSimpleToralBinomial (R := ℚ) (by simp)]
-    exact ⟨_, classicalEnvelopingHom_choose_cartanElement (D.coroot i) 0 n⟩
-  · intro y c n z hz
-    rw [show z = ⟨_, toralBinomial_mem_integralForm (D := D) (K := 𝕂) y c n⟩ from Subtype.ext hz,
-      ← specializedToralBinomial_def]
-    exact ⟨_, classicalEnvelopingHom_choose_cartanElement y c n⟩
 
 /-- The classical map is onto over `ℚ`: simple divided powers and toral binomials are
 polynomials in the images of the classical generators. -/
 theorem classicalEnvelopingHom_surjective :
     Function.Surjective (classicalEnvelopingHom D b) := by
   rw [← AlgHom.range_eq_top]
+  apply le_antisymm le_top
   have htop : (⊤ : Subalgebra ℚ (IntegralFormBaseChange D ℚ)).map (mk D ℚ) = ⊤ := by
     rw [Algebra.map_top, AlgHom.range_eq_top]
     exact mk_surjective D ℚ
-  apply le_antisymm le_top
-  rw [← htop, ← adjoin_one_tmul_image_integralFormGenerators D ℚ, AlgHom.map_adjoin,
-    Algebra.adjoin_le_iff]
-  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-  exact mk_specialized_mem_classicalEnvelopingHom_range D b x hx
+  rw [← htop, ← adjoin_specializedGenerators_eq_top D ℚ, AlgHom.map_adjoin,
+    Algebra.adjoin_le_iff, Set.image_subset_iff]
+  refine (specializedGenerators_subset_iff D ℚ).mpr ⟨?_, ?_, ?_⟩
+  · intro i n
+    rw [Set.mem_preimage, ← dividedE_def]
+    exact ⟨_, classicalEnvelopingHom_dividedPower_positiveGenerator i n⟩
+  · intro i n
+    rw [Set.mem_preimage, ← dividedF_def]
+    exact ⟨_, classicalEnvelopingHom_dividedPower_negativeGenerator i n⟩
+  · intro y c n
+    exact ⟨_, classicalEnvelopingHom_choose_cartanElement y c n⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne
