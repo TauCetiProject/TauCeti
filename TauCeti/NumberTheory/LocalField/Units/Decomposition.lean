@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
-public import TauCeti.Topology.Algebra.Group.CompactElements
 public import TauCeti.Topology.Algebra.Group.Shear
 import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
@@ -43,8 +42,6 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
   valuation is a continuous homomorphism with kernel `U(K,0)`.
 * `TauCeti.isLocallyConstant_normalizedAbsoluteValue_units`: consequently, the normalized
   absolute value is locally constant on `Kˣ`.
-* `TauCeti.compactElements_units_eq_unitFiltration_zero`: `U(K,0)` is the group of compact elements
-  of `Kˣ`.
 * `TauCeti.normalizedValuation_comp_zpowersHom`: a uniformizer splits the normalized valuation.
 * `TauCeti.instSigmaCompactSpaceUnits`: `Kˣ` is σ-compact.
 * `TauCeti.existsUnique_eq_zpow_mul`: every `x : Kˣ` is uniquely `ϖ ^ n * u` with `u ∈ U(K,0)`.
@@ -98,12 +95,6 @@ cosets of the open subgroup `U(K,0)`. -/
 theorem continuous_normalizedValuation : Continuous (normalizedValuation K) := by
   rw [normalizedValuation_eq_normalizedValuation_valuation]
   exact (valuation K).continuous_normalizedValuation
-
-/-- The compact elements of `Kˣ` are the units `U(K,0) = 𝒪[K]ˣ` of the valuation ring. -/
-theorem compactElements_units_eq_unitFiltration_zero : compactElements Kˣ = unitFiltration K 0 :=
-  le_antisymm (((normalizedValuation K).compactElements_le_ker
-    (continuous_normalizedValuation K)).trans_eq (ker_normalizedValuation K))
-    ((unitFiltration K 0).le_compactElements (isCompact_unitFiltration 0))
 
 /-- The normalized absolute value `x ↦ |x|` is locally constant on `Kˣ`: it is a function of the
 continuous normalized valuation, which takes values in the discrete group `ℤ`. -/
