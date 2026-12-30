@@ -69,10 +69,11 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one {K : Type u} [F
     mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one A⟩
 
 /-- The field-valued points of the translation-invariant rigidified Picard functor are the
-rigidified classes with trivial Mumford class on that field's fibre. -/
+rigidified classes with trivial Mumford class on that field's fibre, when this fibre is
+universally closed, locally of finite type and geometrically integral. -/
 theorem mem_rigidifiedPicardZeroSubgroup_mk_iff_of_field {k : Type u} [Field k]
-    [UniversallyClosed G.hom] [QuasiSeparated G.hom] [LocallyOfFiniteType G.hom]
-    [GeometricallyIntegral G.hom] (g : Spec (.of k) ⟶ S)
+    (g : Spec (.of k) ⟶ S) [UniversallyClosed (pullback.fst g G.hom)]
+    [LocallyOfFiniteType (pullback.fst g G.hom)] [GeometricallyIntegral (pullback.fst g G.hom)]
     (a : RigidifiedLineBundleClass
       (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g))) :
     a ∈ rigidifiedPicardZeroSubgroup G (Over.mk g) ↔

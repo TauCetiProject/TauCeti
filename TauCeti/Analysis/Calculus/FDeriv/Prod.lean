@@ -25,6 +25,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -520,10 +521,9 @@ theorem _root_.HasDerivAt.hasFDerivAt_comp_fst_sub_comp_snd {u₁ u₂ : 𝕜 �
     (h₁ : HasDerivAt u₁ a z) (h₂ : HasDerivAt u₂ b w) :
     HasFDerivAt (fun p : 𝕜 × 𝕜 ↦ u₁ p.1 - u₂ p.2)
       ((ContinuousLinearMap.fst 𝕜 𝕜 𝕜).smulRight a - (ContinuousLinearMap.snd 𝕜 𝕜 𝕜).smulRight b)
-      (z, w) := by
-  refine ((h₁.hasFDerivAt.comp (z, w) (hasFDerivAt_fst (p := (z, w)))).sub
-    (h₂.hasFDerivAt.comp (z, w) (hasFDerivAt_snd (p := (z, w))))).congr_fderiv ?_
-  ext <;> simp
+      (z, w) :=
+  (h₁.hasFDerivAt.comp_fst_sub_comp_snd (q := (z, w)) h₂.hasFDerivAt).congr_fderiv (by
+    ext <;> simp)
 
 /-- **The chain rule along a graph.** If `f` has derivative `f'` at `(a, u a)` and `u` has
 derivative `u'` at `a`, then `fun x ↦ f (x, u x)` has derivative `f'` composed with the

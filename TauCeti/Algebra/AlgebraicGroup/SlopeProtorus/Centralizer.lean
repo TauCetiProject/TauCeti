@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.Group.TypeTags.Hom
 
 /-!
@@ -21,6 +25,10 @@ number. If a nonzero multiple of `ν` is a cocharacter `l : 𝔾ₘ → G`, then
 centralizer of `l`, that is, the dynamic Levi subgroup of `l`. If `G` is of finite type, then such a
 multiple always exists.
 
+Let `G` be of finite type over a field. Then this shows that `Z_G(ν)` is geometrically connected if
+`G` is smooth and geometrically connected. In characteristic zero, `Z_G(ν)` is linearly reductive if
+`G` is, since `D` is diagonalizable. So `Z_G(ν)` is reductive if `G` is reductive.
+
 ## Main results
 
 * `TauCeti.SlopeProtorus.centralizerHopfIdeal_scale_comp`: `r ν` and `ν` have the same centralizer,
@@ -29,10 +37,15 @@ multiple always exists.
   `r ν = l` with `r ≠ 0`, then the centralizer of `ν` is the dynamic Levi subgroup of `l`.
 * `TauCeti.SlopeProtorus.exists_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`: in a group of finite
   type the centralizer of every `ν` is the dynamic Levi subgroup of a positive multiple of `ν`.
+* `TauCeti.SlopeProtorus.geometricallyConnected_quotient_centralizerHopfIdeal`: the centralizer of
+  `ν` in a smooth and geometrically connected group over a field is geometrically connected.
+* `TauCeti.SlopeProtorus.reductive_quotient_centralizerHopfIdeal`: the centralizer of `ν` in a
+  reductive group over a field of characteristic zero is reductive.
 
 ## References
 
 * R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §§2, 4.
+* J. S. Milne, *Algebraic Groups* (2017), §17.d and Chapter 22.
 -/
 
 public section
@@ -81,5 +94,37 @@ theorem exists_leviDefiningHopfIdeal_eq_centralizerHopfIdeal [Algebra.FiniteType
   obtain ⟨n, hn, l, hl, -⟩ := exists_pos_existsUnique_character_one_comp_eq ν
   exact ⟨n, hn, l, hl, leviDefiningHopfIdeal_eq_centralizerHopfIdeal_of_character_one_comp_eq
     (Nat.cast_ne_zero.2 hn.ne') hl⟩
+
+section Field
+
+universe u
+
+variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-- **The centralizer of a rational cocharacter is connected.** In a smooth and geometrically
+connected affine group over a field, the centralizer of a homomorphism `ν` from the slope protorus
+is geometrically connected. -/
+theorem geometricallyConnected_quotient_centralizerHopfIdeal [Algebra.Smooth k G]
+    (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) (ν : G →ₐc[k] CoordinateRing k) :
+    geometricallyConnectedCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient G (centralizerHopfIdeal ν)).obj := by
+  have := hG.connectedSpace
+  obtain ⟨-, -, l, -, hl⟩ := exists_leviDefiningHopfIdeal_eq_centralizerHopfIdeal ν
+  exact hl ▸ geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal l
+
+/-- **The centralizer of a rational cocharacter in a reductive group is reductive.** Here `ν` is a
+homomorphism from the slope protorus to a reductive group over a field of characteristic zero, which
+need not be algebraically closed. -/
+theorem reductive_quotient_centralizerHopfIdeal [CharZero k] (hG : reductiveCommHopfAlgProperty k G)
+    (ν : G →ₐc[k] CoordinateRing k) :
+    reductiveCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient G (centralizerHopfIdeal ν)) :=
+  have := hG.smooth
+  (reductiveCommHopfAlgProperty_iff_linearlyReductive _
+    (geometricallyConnected_quotient_centralizerHopfIdeal hG.geometricallyConnected ν)).2 <|
+      hG.linearlyReductive.quotient_centralizerHopfIdeal
+        (linearlyReductiveCommHopfAlgProperty_monoidAlgebra k _) ν
+
+end Field
 
 end TauCeti.SlopeProtorus

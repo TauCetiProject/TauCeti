@@ -15,11 +15,11 @@ import TauCeti.LinearAlgebra.Matrix.Gershgorin
 /-!
 # Simple eigenvalues of Jacobi matrices
 
-A Jacobi (tridiagonal) matrix `J_{n+1}` whose entries `a₀, …, a_{n-1}` above the diagonal do not
-vanish has eigenspaces of dimension at most one: an eigenvector is determined by its first
-coordinate, since the rows `0, …, n - 1` of `J_{n+1} v = μ v` express each coordinate `v_{i+1}`
-through `v_i` and `v_{i-1}`. A Hermitian such matrix therefore has `n + 1` distinct real
-eigenvalues.
+Over a field, a Jacobi (tridiagonal) matrix `J_{n+1}` whose entries `a₀, …, a_{n-1}` above the
+diagonal do not vanish has eigenspaces of dimension at most one. Each eigenvector is determined
+by its first coordinate, since the rows `0, …, n - 1` of `J_{n+1} v = μ v` express each
+coordinate `v_{i+1}` through `v_i` and `v_{i-1}`. Over `ℝ` or `ℂ`, if the matrix is Hermitian,
+it has `n + 1` distinct real eigenvalues.
 
 Applied to the symmetric Jacobi matrix with off-diagonal entries `√β_k`, this gives the classical
 fact that the monic polynomials of a three-term recurrence
@@ -31,7 +31,7 @@ equation) are shown to have real simple eigenvalues.
 ## Main results
 
 * `TauCeti.finrank_eigenspace_jacobiMatrix_le_one`: the eigenspaces of such a Jacobi matrix have
-  dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`).
+  dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`).
 * `TauCeti.hasEigenvector_jacobiMatrix_of_recurrence`: a solution `w` of the three-term recurrence
   at `x` with `w (n + 1) = 0` and `w 0 ≠ 0` gives an eigenvector `(w₀, …, wₙ)` of `J_{n+1}`.
 * `TauCeti.isHermitian_jacobiMatrix_sqrt`, `TauCeti.charpoly_jacobiMatrix_sqrt`: the real Jacobi
@@ -68,11 +68,11 @@ open scoped Matrix
 
 namespace TauCeti
 
-/-- **The eigenspaces of a Jacobi matrix are at most one-dimensional** when the entries
-`a₀, …, a_{n-1}` above its diagonal do not vanish: evaluation at the first coordinate is
-injective on each eigenspace of `J_{n+1}`. -/
-theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : ℕ → K) {n : ℕ}
-    (ha : ∀ i < n, a i ≠ 0) (μ : K) :
+/-- **The eigenspaces of a Jacobi matrix have rank at most one** over a nontrivial commutative
+ring when multiplication by each superdiagonal entry reflects zero. Evaluation at the first
+coordinate is injective on each eigenspace of `J_{n+1}`. -/
+theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [CommRing K] [Nontrivial K]
+    (a b c : ℕ → K) {n : ℕ} (ha : ∀ i < n, ∀ x : K, x * a i = 0 → x = 0) (μ : K) :
     finrank K (End.eigenspace (jacobiMatrix a b c (n + 1)).mulVecLin μ) ≤ 1 := by
   set E := End.eigenspace (jacobiMatrix a b c (n + 1)).mulVecLin μ
   let f : E →ₗ[K] K := (LinearMap.proj (φ := fun _ : Fin (n + 1) ↦ K) 0).comp E.subtype
@@ -81,9 +81,8 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
     intro v hv
     have hmem : (jacobiMatrix a b c (n + 1)).mulVecLin v = μ • (v : Fin (n + 1) → K) :=
       End.mem_eigenspace_iff.1 v.property
-    refine Subtype.ext (eq_zero_of_jacobiMatrix_mulVec_eq_zero a (fun k ↦ b k - μ) c ha ?_ hv)
-    rw [← jacobiMatrix_sub_smul_one, Matrix.sub_mulVec, ← Matrix.mulVecLin_apply, hmem,
-      Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
+    rw [Matrix.mulVecLin_apply] at hmem
+    exact Subtype.ext (eq_zero_of_jacobiMatrix_mulVec_eq_smul a b c ha hmem hv)
   simpa using LinearMap.finrank_le_finrank_of_injective hf
 
 /-- **A solution of the recurrence vanishing at `n + 1` is an eigenvector** (compare Gautschi,
@@ -161,7 +160,8 @@ theorem eigenvalues₀_strictAnti_of_jacobiMatrix {𝕜 : Type*} [RCLike 𝕜] {
   by_contra hne
   have hcard : 1 < #{k | hJ.eigenvalues₀ k = hJ.eigenvalues₀ i} :=
     one_lt_card.2 ⟨i, by simp, j, by simp [hij], hne⟩
-  have := finrank_eigenspace_jacobiMatrix_le_one a b c ha (hJ.eigenvalues₀ i : 𝕜)
+  have := finrank_eigenspace_jacobiMatrix_le_one a b c
+    (fun k hk _ hx ↦ (mul_eq_zero.mp hx).resolve_right (ha k hk)) (hJ.eigenvalues₀ i : 𝕜)
   rw [← hJ.card_filter_eigenvalues₀_eq] at this
   omega
 

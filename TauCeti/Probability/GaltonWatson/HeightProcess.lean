@@ -17,10 +17,10 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Order.PartialSups
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.Regeneration
 import TauCeti.Probability.GaltonWatson.WalkRecords
 import TauCeti.Probability.IndependentSeries.KolmogorovMaximal
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.SkorokhodSpace.Donsker.RunningMaximum
 import TauCeti.Probability.ProductMeasure

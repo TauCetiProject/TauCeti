@@ -172,6 +172,7 @@ theorem exists_pos_forall_exists_strictMono_levels_continuationHomotopy (hω : �
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi hH₁ hH₁per
       (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) hJ₁per he he_inj hde (fun t x ↦ hJt _ x) hnd
+  replace h := h hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=
@@ -262,6 +263,7 @@ theorem exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi hH₀' hH₀per' hJ₀s'
       hJ₀per.comp_neg he he_inj hde (fun t x ↦ hJt _ x) hnd
+  replace h := h hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₀ hx₀ hux₀ ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
   have hend (k : ℕ) :=

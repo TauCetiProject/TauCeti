@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Support
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.InnerProductSpace.NormPow
 
 /-!
 # Radial profiles that are functions of the logarithm of the radius
@@ -35,7 +37,11 @@ that the constants in Hardy's inequalities are best possible.
 * `HasCompactSupport.tsupport_radialLogProfile_subset`: its support is contained in the image
   under the exponential of the support of `φ`; hence `HasCompactSupport.radialLogProfile` and
   `HasCompactSupport.zero_notMem_tsupport_radialLogProfile`.
+* `ContDiffAt.radialLogProfile`: at `r > 0` it is as smooth as `φ` is at `log r`.
 * `ContDiff.radialLogProfile`: it is as smooth as `φ` when `φ` has compact support.
+* `ContDiff.radialLogProfile_norm`: for `φ` of compact support, the radial function
+  `x ↦ ‖x‖ ^ (-a) φ(log ‖x‖)` on a real inner product space is as smooth as `φ`; it vanishes near
+  the origin by `HasCompactSupport.zero_notMem_tsupport_radialLogProfile_norm`.
 -/
 
 public section
@@ -107,15 +113,35 @@ theorem HasCompactSupport.zero_notMem_tsupport_radialLogProfile {φ : ℝ → �
   obtain ⟨t, -, ht⟩ := hφ.tsupport_radialLogProfile_subset a h
   exact Real.exp_ne_zero t ht
 
+/-- The radial function `x ↦ TauCeti.radialLogProfile a φ ‖x‖` vanishes near the origin when `φ`
+has compact support. -/
+theorem HasCompactSupport.zero_notMem_tsupport_radialLogProfile_norm {E : Type*}
+    [SeminormedAddGroup E] {φ : ℝ → ℝ} (hφ : HasCompactSupport φ) (a : ℝ) :
+    (0 : E) ∉ tsupport fun x : E ↦ TauCeti.radialLogProfile a φ ‖x‖ := fun h ↦
+  hφ.zero_notMem_tsupport_radialLogProfile a <| by
+    simpa using tsupport_comp_subset_preimage (TauCeti.radialLogProfile a φ) continuous_norm h
+
+/-- At `r > 0` the profile `TauCeti.radialLogProfile a φ` is as smooth as `φ` is at `log r`. -/
+theorem ContDiffAt.radialLogProfile {k : WithTop ℕ∞} {φ : ℝ → ℝ} {r : ℝ}
+    (hφ : ContDiffAt ℝ k φ (Real.log r)) (a : ℝ) (hr : 0 < r) :
+    ContDiffAt ℝ k (TauCeti.radialLogProfile a φ) r :=
+  ((Real.contDiffAt_rpow_const_of_ne hr.ne').mul
+    (hφ.comp r (Real.contDiffAt_log.2 hr.ne'))).congr_of_eventuallyEq
+      (TauCeti.radialLogProfile_eventuallyEq a φ hr)
+
 /-- The profile `TauCeti.radialLogProfile a φ` is as smooth as `φ` when `φ` has compact
 support. -/
 theorem ContDiff.radialLogProfile {k : WithTop ℕ∞} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ)
-    (hφc : HasCompactSupport φ) (a : ℝ) : ContDiff ℝ k (TauCeti.radialLogProfile a φ) := by
-  refine ContDiffOn.contDiff_of_tsupport_subset (U := Ioi 0) (fun r hr ↦ ?_) isOpen_Ioi
+    (hφc : HasCompactSupport φ) (a : ℝ) : ContDiff ℝ k (TauCeti.radialLogProfile a φ) :=
+  ContDiffOn.contDiff_of_tsupport_subset (U := Ioi 0)
+    (fun _ hr ↦ (hφ.contDiffAt.radialLogProfile a hr).contDiffWithinAt) isOpen_Ioi
     ((hφc.tsupport_radialLogProfile_subset a).trans (image_subset_iff.2 fun t _ ↦ Real.exp_pos t))
-  have hr0 : r ≠ 0 := (mem_Ioi.1 hr).ne'
-  exact (((Real.contDiffAt_rpow_const_of_ne hr0).mul
-    (hφ.contDiffAt.comp _ (Real.contDiffAt_log.2 hr0))).congr_of_eventuallyEq
-      (TauCeti.radialLogProfile_eventuallyEq a φ hr)).contDiffWithinAt
+
+/-- The radial function `x ↦ TauCeti.radialLogProfile a φ ‖x‖` on a real inner product space is as
+smooth as `φ`, including at the origin, when `φ` has compact support. -/
+theorem ContDiff.radialLogProfile_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : WithTop ℕ∞} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ) (hφc : HasCompactSupport φ) (a : ℝ) :
+    ContDiff ℝ k fun x : E ↦ TauCeti.radialLogProfile a φ ‖x‖ :=
+  (hφ.radialLogProfile hφc a).comp_norm (hφc.zero_notMem_tsupport_radialLogProfile a)
 
 end

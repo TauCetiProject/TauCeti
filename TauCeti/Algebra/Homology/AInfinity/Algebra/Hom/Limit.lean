@@ -79,18 +79,6 @@ variable (hG : ∀ n, (𝒜 n).grading = ℋ.grading)
 
 include hG
 
-/-- The limit Taylor components have degree zero for the suspended gradings. -/
-private theorem isHomogeneous_filtrationLimit_taylor :
-    LinearMap.IsHomogeneous (filtrationLimit fun k ↦ (f k).taylor)
-      (gradedPiece (ℋ.grading.shift 1)) (ℬ.grading.shift 1).piece 0 := by
-  rw [LinearMap.isHomogeneous_def]
-  intro p z hz
-  obtain ⟨n, hn⟩ := exists_mem_filtration R A z
-  have h := (f n).isHomogeneous_taylor
-  rw [hG n] at h
-  rw [filtrationLimit_apply_of_mem_filtration hf hn]
-  exact h.map_mem hz
-
 variable (h𝒜 : ∀ n, ∀ z ∈ filtration R A n, (𝒜 n).taylor z = ℋ.taylor z)
 
 include h𝒜
@@ -120,7 +108,10 @@ noncomputable def limit (f : ∀ n, AInfinityHom (𝒜 n) ℬ) (hG : ∀ n, (�
     (h𝒜 : ∀ n, ∀ z ∈ filtration R A n, (𝒜 n).taylor z = ℋ.taylor z)
     (hf : ∀ n, ∀ z ∈ filtration R A n, (f (n + 1)).taylor z = (f n).taylor z) :
     AInfinityHom ℋ ℬ :=
-  ofTaylor (filtrationLimit fun k ↦ (f k).taylor) (isHomogeneous_filtrationLimit_taylor hf hG)
+  ofTaylor (filtrationLimit fun k ↦ (f k).taylor)
+    (isHomogeneous_filtrationLimit fun n _ _ hx ↦ by
+      rw [← hG n.val] at hx
+      exact (f n.val).isHomogeneous_taylor.map_mem hx)
     (taylor_comp_coalgHom_filtrationLimit_taylor hf hG h𝒜)
 
 section Limit

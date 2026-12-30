@@ -81,6 +81,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
+* `Matrix.det_sum_eq_sum_det`: the multilinear expansion of the determinant of a sum of matrices by
+  columns.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
   is nonzero, and `Matrix.det_submatrix_map_ne_zero_iff` is the converse for an injective one.
 * `Matrix.exists_isUnit_det_row_eq`: any row with a unit entry extends to a matrix with unit
@@ -457,6 +459,22 @@ theorem det_of_sum_rows {ι R : Type*} {κ : ι → Type*} [Fintype ι] [Decidab
     exact Finset.sum_apply j _ _
   rw [hrow] at key
   exact key
+
+/-- **Multilinear expansion of the determinant of a sum.** The determinant of `∑ i, G i` is the
+sum, over all choices `f` of a summand `G (f j)` for every column `j`, of the determinant of the
+matrix whose column `j` is that of `G (f j)`. -/
+theorem det_sum_eq_sum_det {m ι R : Type*} [Fintype m] [DecidableEq m] [CommRing R] [Fintype ι]
+    (G : ι → Matrix m m R) :
+    (∑ i, G i).det = ∑ f : m → ι, (of fun i j ↦ G (f j) i j).det := by
+  -- This is the expansion by rows `Matrix.det_of_sum_rows`, for the transposed matrices.
+  have hrows : (∑ i, G i)ᵀ = of fun j l ↦ ∑ i ∈ Finset.univ, G i l j := by
+    ext j l
+    simp [Matrix.sum_apply]
+  rw [← det_transpose, hrows, det_of_sum_rows (fun _ ↦ Finset.univ) fun j i l ↦ G i l j,
+    Fintype.piFinset_univ]
+  refine Finset.sum_congr rfl fun f _ ↦ ?_
+  rw [← det_transpose]
+  exact congrArg det (by ext i j; simp)
 
 /-- **Completing a row with a unit entry to a matrix with unit determinant.** If `f j₀` is a unit
 in `R`, then `f` is row `i₀` of a square matrix over `R` with unit determinant. -/

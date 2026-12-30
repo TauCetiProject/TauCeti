@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.TransferInstance
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.GroupTheory.OrderOfElement.PPart
-import TauCeti.Algebra.Group.Primary.Basic
+public import TauCeti.Algebra.Group.Primary.Basic
+import Mathlib.Algebra.Module.Shrink
+import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.Padics.Module
+import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -47,12 +52,16 @@ of its localization at `p`.
 * `TauCeti.AddCommGroup.padicIntTensorEquivPrimaryComponent`: the inverse as a linear
   equivalence for groups of finite exponent, natural in the group. In multiplicative notation,
   the underlying element of the image of `1 ⊗ x` is `TauCeti.pPart p x`.
-* `AddMonoidHom.primaryComponent`: the induced linear map on primary components.
+* `AddMonoidHom.primaryComponentLinearMap`: the map `AddMonoidHom.primaryComponent` on primary
+  components, as a `ℤ_p`-linear map.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
   scalar acts through its truncation modulo `p ^ N`.
+* `TauCeti.natCard_adicCompletion_span_singleton`: the `p`-adic completion of a finite abelian
+  group `A` has `p ^ v_p(#A)` elements.
 
 This is the case of finite `ℤ`-modules of the comparison `Â ⊗ M ≅ M̂` between scalar extension
-to a completion and completion, since the `p`-adic completion of `A` is its `p`-primary component.
+to a completion and completion (`PadicInt.tensorAdicCompletionEquiv`), since the `p`-adic
+completion of `A` is its `p`-primary component.
 
 ## References
 
@@ -326,30 +335,36 @@ namespace AddMonoidHom
 variable (p) in
 /-- Restriction of an additive homomorphism to the p-primary components, as a linear map
 over the p-adic integers. -/
-def primaryComponent (f : A →+ B) :
+def primaryComponentLinearMap (f : A →+ B) :
     AddCommGroup.primaryComponent A p →ₗ[ℤ_[p]] AddCommGroup.primaryComponent B p :=
-  let g := (f.domRestrict (AddCommGroup.primaryComponent A p)).codRestrict
-    (AddCommGroup.primaryComponent B p) fun x ↦ f.map_primaryComponent_le p ⟨x, x.property, rfl⟩
-  { g with
+  { f.primaryComponent p with
     map_smul' := fun a x ↦ by
       obtain ⟨n, hn⟩ := AddCommGroup.primaryComponent.isAddPGroup A p x
-      exact PadicInt.map_smul_of_pow_smul_eq_zero g a (n := n)
+      exact PadicInt.map_smul_of_pow_smul_eq_zero (f.primaryComponent p) a (n := n)
         (by simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hn) }
 
 @[simp]
-theorem coe_primaryComponent_apply (f : A →+ B) (x : AddCommGroup.primaryComponent A p) :
-    (f.primaryComponent p x : B) = f x :=
+theorem coe_primaryComponentLinearMap_apply (f : A →+ B)
+    (x : AddCommGroup.primaryComponent A p) : (f.primaryComponentLinearMap p x : B) = f x :=
+  f.coe_primaryComponent_apply p x
+
+/-- The additive map underlying `AddMonoidHom.primaryComponentLinearMap` is
+`AddMonoidHom.primaryComponent`. -/
+@[simp]
+theorem toAddMonoidHom_primaryComponentLinearMap (f : A →+ B) :
+    (f.primaryComponentLinearMap p).toAddMonoidHom = f.primaryComponent p :=
   (rfl)
 
 @[simp]
-theorem primaryComponent_id :
-    (AddMonoidHom.id A).primaryComponent p = LinearMap.id := by
+theorem primaryComponentLinearMap_id :
+    (AddMonoidHom.id A).primaryComponentLinearMap p = LinearMap.id := by
   ext x
   simp
 
 @[simp]
-theorem primaryComponent_comp (g : B →+ C) (f : A →+ B) :
-    (g.comp f).primaryComponent p = (g.primaryComponent p).comp (f.primaryComponent p) := by
+theorem primaryComponentLinearMap_comp (g : B →+ C) (f : A →+ B) :
+    (g.comp f).primaryComponentLinearMap p =
+      (g.primaryComponentLinearMap p).comp (f.primaryComponentLinearMap p) := by
   ext x
   simp
 
@@ -362,7 +377,7 @@ and norm on finite class groups. -/
 theorem _root_.AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange (f : A →+ B)
     (t : ℤ_[p] ⊗[ℤ] A) :
     padicIntTensorEquivPrimaryComponent p B (f.toIntLinearMap.baseChange ℤ_[p] t) =
-      f.primaryComponent p (padicIntTensorEquivPrimaryComponent p A t) := by
+      f.primaryComponentLinearMap p (padicIntTensorEquivPrimaryComponent p A t) := by
   obtain ⟨x, rfl⟩ := (padicIntTensorEquivPrimaryComponent p A).symm.surjective t
   rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply]
   simp
@@ -370,10 +385,31 @@ theorem _root_.AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange (f : 
 /-- Restriction commutes with primary projection, even if the homomorphism changes
 the order of the element. -/
 @[simp]
-theorem _root_.AddMonoidHom.primaryComponent_apply_proj (f : A →+ B) (x : A) :
-    f.primaryComponent p (primaryComponentProj p A x) = primaryComponentProj p B (f x) := by
+theorem _root_.AddMonoidHom.primaryComponentLinearMap_apply_proj (f : A →+ B) (x : A) :
+    f.primaryComponentLinearMap p (primaryComponentProj p A x) =
+      primaryComponentProj p B (f x) := by
   simpa using (f.padicIntTensorEquivPrimaryComponent_baseChange ((1 : ℤ_[p]) ⊗ₜ[ℤ] x)).symm
 
 end TauCeti.AddCommGroup
 
 end
+
+/-! ## The `p`-adic completion of a finite abelian group -/
+
+namespace TauCeti
+
+/-- **The `p`-adic completion of a finite abelian group** has `p ^ v_p(#M)` elements, as many as
+the `p`-primary component of `M`. -/
+theorem natCard_adicCompletion_span_singleton (M : Type*) [AddCommGroup M] [Finite M] {p : ℕ}
+    (hp : p.Prime) :
+    Nat.card (AdicCompletion (Ideal.span {(p : ℤ)}) M) = p ^ (Nat.card M).factorization p := by
+  have : Fact p.Prime := ⟨hp⟩
+  have : Finite (Shrink.{0} M) := .of_equiv _ (equivShrink.{0} M)
+  -- `PadicInt.tensorAdicCompletionEquiv` needs a type in `Type`, so pass to a `Shrink` of `M`
+  rw [← Nat.card_congr
+      (AdicCompletion.congr _ (Shrink.addEquiv : Shrink.{0} M ≃+ M).toIntLinearEquiv).toEquiv,
+    ← Nat.card_congr (PadicInt.tensorAdicCompletionEquiv p (Shrink.{0} M)).toEquiv,
+    ← Nat.card_congr (AddCommGroup.primaryComponentEquivPadicIntTensor p _ .of_finite).toEquiv,
+    AddCommGroup.natCard_primaryComponent _ hp, Nat.card_congr (equivShrink.{0} M).symm]
+
+end TauCeti

@@ -5,38 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.GroupTheory.PGroup
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Jacobson.Finite
 
 /-!
 # The Jacobson radical of a monoid algebra under coefficient and group maps
 
-For a finite monoid `G`, the monoid algebra `O[G]` is a finite `O`-module, so the extension of an
-ideal in the Jacobson radical of `O` lies in the Jacobson radical of `O[G]`
-(`TauCeti.Ring.map_algebraMap_le_jacobson`).
+When the monoid algebra `O[G]` is integral over `O`, for instance when the monoid `G` is finite, the
+extension of an ideal in the Jacobson radical of `O` lies in the Jacobson radical of `O[G]`
+(`Ideal.map_le_ringJacobson_of_isIntegral`).
 
 On the group side, let `f : G →* H` be a group homomorphism whose kernel `N` is a finite `p`-group,
 and let `k` be a field of characteristic `p`. Then the kernel of the induced map `k[G] → k[H]` lies
 in the Jacobson radical of `k[G]`. Indeed `N` is normal and acts trivially on every simple
 `k[G]`-module (`IsPGroup.of_smul_eq_self_of_isSimpleModule`), and the action of `k[G]` on a module
 on which `N` acts trivially factors through the image in `k[H]`. Combining the two maps, for a
-finite group `G`, a ring `O` and a surjection `O → k` with kernel in the radical of `O`, the kernel
-of `O[G] → k[H]` lies in the radical of `O[G]`: this is the finite-level form of the description of
-the Jacobson radical of an Iwasawa algebra through a finite quotient by an open pro-`p` subgroup.
+ring `O` over which `O[G]` is integral and a surjection `O → k` with kernel in the radical of `O`,
+the kernel of `O[G] → k[H]` lies in the radical of `O[G]`: for finite `G` this is the finite-level
+form of the description of the Jacobson radical of an Iwasawa algebra through a finite quotient by
+an open pro-`p` subgroup.
 
 ## Main results
 
 * `TauCeti.MonoidAlgebra.ker_mapRingHom_le_jacobson`: the kernel of a coefficient map
-  `O[G] → k[G]` lies in the Jacobson radical when the kernel of `O → k` does, for a finite monoid
-  `G`; for instance when `O` is a local ring and `k` its residue field.
+  `O[G] → k[G]` lies in the Jacobson radical when the kernel of `O → k` does and `O[G]` is integral
+  over `O`; for instance when `O` is a local ring, `k` its residue field and `G` is finite.
 * `TauCeti.MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero`: an element of `k[G]` with zero
   image in `k[H]` acts by zero on every module on which the kernel of `G →* H` acts trivially.
 * `TauCeti.MonoidAlgebra.ker_mapDomainRingHom_le_jacobson`: over a field of characteristic `p`,
@@ -56,16 +59,17 @@ namespace TauCeti.MonoidAlgebra
 
 section Coefficients
 
-variable {O k G : Type*} [CommRing O] [Semiring k] [Monoid G] [Finite G]
+variable {O k G : Type*} [CommRing O] [Semiring k] [Monoid G]
+  [Algebra.IsIntegral O (MonoidAlgebra O G)]
 
 /-- The kernel of the coefficient map `O[G] → k[G]` along `φ : O →+* k` lies in the Jacobson
-radical of `O[G]` whenever `ker φ` lies in the Jacobson radical of `O`, for a finite monoid `G`:
-that kernel is the extension of `ker φ` to `O[G]`, which is a finite `O`-module. -/
+radical of `O[G]` whenever `ker φ` lies in the Jacobson radical of `O` and `O[G]` is integral over
+`O`, for instance for a finite monoid `G`: that kernel is the extension of `ker φ` to `O[G]`. -/
 theorem ker_mapRingHom_le_jacobson {φ : O →+* k} (hφ : RingHom.ker φ ≤ Ring.jacobson O) :
     RingHom.ker (MonoidAlgebra.mapRingHom G φ) ≤ Ring.jacobson (MonoidAlgebra O G) := by
   intro x hx
   rw [RingHom.mem_ker, mapRingHom_eq_zero_iff, ← Ideal.mem_map_algebraMap_iff] at hx
-  exact Ring.map_algebraMap_le_jacobson hφ hx
+  exact Ideal.map_le_ringJacobson_of_isIntegral hφ hx
 
 end Coefficients
 
@@ -121,14 +125,15 @@ theorem ker_mapDomainRingHom_le_jacobson [Field k] {p : ℕ} [Fact p.Prime] [Cha
     (Submodule.Quotient.mk 1)
   rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one, Submodule.Quotient.mk_eq_zero] at h
 
-/-- **The kernel of `O[G] → k[H]` is radical.** Let `G` be a finite group, `φ : O →+* k` a
-surjection onto a field of characteristic `p` whose kernel lies in the Jacobson radical of `O`
-(for instance the residue map of a local ring), and `f : G →* H` a group homomorphism whose kernel
-is a `p`-group. Then the kernel of the composite `O[G] → k[G] → k[H]` lies in the Jacobson radical
-of `O[G]`. -/
+/-- **The kernel of `O[G] → k[H]` is radical.** Let `G` be a group whose group algebra `O[G]` is
+integral over `O` (for instance a finite group), `φ : O →+* k` a surjection onto a field of
+characteristic `p` whose kernel lies in the Jacobson radical of `O` (for instance the residue map of
+a local ring), and `f : G →* H` a group homomorphism whose kernel is a finite `p`-group. Then the
+kernel of the composite `O[G] → k[G] → k[H]` lies in the Jacobson radical of `O[G]`. -/
 theorem ker_mapDomainRingHom_comp_mapRingHom_le_jacobson {O : Type*} [CommRing O] [Field k]
-    {p : ℕ} [Fact p.Prime] [CharP k p] [Finite G] {φ : O →+* k} (hφ : Function.Surjective φ)
-    (hφJ : RingHom.ker φ ≤ Ring.jacobson O) (f : G →* H) (hf : IsPGroup p f.ker) :
+    {p : ℕ} [Fact p.Prime] [CharP k p] [Algebra.IsIntegral O (MonoidAlgebra O G)] {φ : O →+* k}
+    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson O) (f : G →* H)
+    [Finite f.ker] (hf : IsPGroup p f.ker) :
     RingHom.ker ((MonoidAlgebra.mapDomainRingHom k f).comp (MonoidAlgebra.mapRingHom G φ)) ≤
       Ring.jacobson (MonoidAlgebra O G) := by
   -- The coefficient map is surjective with radical kernel, so the radical of `O[G]` is the

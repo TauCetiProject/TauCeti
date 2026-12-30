@@ -25,6 +25,10 @@ two coefficient systems define the same series.
 The natural-valued coefficients also show that the totalized series is real at every real
 argument (`TauCeti.dedekindZeta_ofReal_re`), whether or not it converges.
 
+Transporting the trivial weight along a field isomorphism preserves these counts, including
+the zero ideal (`RingEquiv.dedekindZetaCoeff_eq`). Thus the Dirichlet series agree as
+functions (`RingEquiv.dedekindZeta_eq`).
+
 Since `1 * 1 = 1` pointwise, the same identification shows that regrouping has no
 pointwise-product formula as soon as some norm is attained by two ideals
 (`TauCeti.not_forall_normCoeff_mul_eq_pmul`): the coefficient of the product is the ideal count,
@@ -129,6 +133,28 @@ theorem normCoeff_one_apply (n : ℕ) :
   · simp [hn]
   · rw [ite_eq_right hn, normCoeff_eq_sum_absNormFiber]
     simp [card_absNormFiber_eq_dedekindZetaCoeff K hn]
+
+section
+
+variable {K} {F : Type*} [Field F] [NumberField F]
+
+/-- A field isomorphism preserves the number of integral ideals of each absolute norm.
+The zero ideal contributes at norm zero, unlike the arithmetic function `normCoeff`. -/
+theorem _root_.RingEquiv.dedekindZetaCoeff_eq (e : K ≃+* F) (n : ℕ) :
+    dedekindZetaCoeff K n = dedekindZetaCoeff F n := by
+  by_cases hn : n = 0
+  · rw [hn, dedekindZetaCoeff_zero, dedekindZetaCoeff_zero]
+  have h := normCoeff_map K e 1 n
+  simp only [map_one, normCoeff_one_apply, ite_eq_right hn] at h
+  exact_mod_cast h.symm
+
+/-- Isomorphic number fields have identical Dedekind zeta series. -/
+theorem _root_.RingEquiv.dedekindZeta_eq (e : K ≃+* F) :
+    NumberField.dedekindZeta K = NumberField.dedekindZeta F := by
+  funext s
+  simp only [dedekindZeta_eq_LSeries_dedekindZetaCoeff, e.dedekindZetaCoeff_eq]
+
+end
 
 /-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
 `dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Geometric.Reflection.Basic
+public import Mathlib.Data.Finsupp.Lex
+public import Mathlib.Data.Finsupp.Weight
+import Mathlib.Algebra.Order.Module.Synonym
 import Mathlib.Analysis.Convex.Segment
-import Mathlib.Data.Finsupp.Lex
+import TauCeti.Data.Finsupp.Order
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Order.Extension.Refine
 
@@ -20,10 +23,31 @@ combination of two distinct roots, if it is a root, lies strictly between them. 
 Bruhat paths.
 
 We construct reflection orders by normalizing the roots by their coefficient sums and
-comparing the normalized vectors lexicographically. Placing a chosen simple coordinate
-first makes the corresponding simple root greatest. Reversing the order makes it least.
+comparing the normalized vectors lexicographically (`CoxeterSystem.lexRootOrder`). Placing a
+chosen simple coordinate first makes the corresponding simple root greatest. Reversing the
+order makes it least.
+
 Conjugating the other roots by an extremal simple reflection gives a reflection order
-with that simple root at the opposite end.
+with that simple root at the opposite end. `CoxeterSystem.lowerConjRootOrder` moves the simple
+root to the bottom and `CoxeterSystem.upperConjRootOrder` moves it to the top. On reflection
+orders with the appropriate extremal simple root the two operations are mutually inverse.
+
+## Main definitions
+
+* `CoxeterSystem.IsReflectionOrder`: the convex betweenness condition.
+* `CoxeterSystem.lexRootOrder`: the lexicographic order of normalized positive roots.
+* `CoxeterSystem.lowerConjRootOrder` and `CoxeterSystem.upperConjRootOrder`: conjugation by a
+  simple reflection, with its simple root made least, respectively greatest.
+
+## Main results
+
+* `CoxeterSystem.isReflectionOrder_lexRootOrder` and `CoxeterSystem.exists_isReflectionOrder`:
+  existence of reflection orders.
+* `CoxeterSystem.IsReflectionOrder.lowerConjRootOrder` and
+  `CoxeterSystem.IsReflectionOrder.upperConjRootOrder`: the simple-reflection conjugation laws.
+* `CoxeterSystem.upperConjRootOrder_lowerConjRootOrder` and
+  `CoxeterSystem.lowerConjRootOrder_upperConjRootOrder`: the two conjugations are mutually
+  inverse.
 
 ## References
 
@@ -59,104 +83,106 @@ theorem IsReflectionOrder.dual {o : LinearOrder cs.posGeometricRoots}
   intro α β γ a b hαβ ha hb hγ
   exact (isReflectionOrder_iff.mp ho hαβ hb ha (by rw [add_comm, ← hγ])).symm
 
-private noncomputable def rootHeight : (I →₀ ℝ) →ₗ[ℝ] ℝ :=
-  Finsupp.linearCombination ℝ (1 : I → ℝ)
-
-private theorem rootHeight_apply (v : I →₀ ℝ) :
-    rootHeight v = v.sum (fun _ a ↦ a) := by
-  rw [rootHeight, ← Finsupp.weight_eq_linearCombination, Pi.one_def,
-    ← Finsupp.degree_eq_weight_one, Finsupp.degree_apply, Finsupp.sum]
-
-private theorem rootHeight_pos (α : cs.posGeometricRoots) : 0 < rootHeight α.val := by
-  rw [rootHeight_apply]
-  have hpos := (cs.mem_posGeometricRoots.mp α.property).2
-  exact Finsupp.sum_pos (fun i hi ↦ lt_of_le_of_ne (hpos.le i)
-    (Finsupp.mem_support_iff.mp hi).symm) hpos.ne'
+private theorem degree_pos (α : cs.posGeometricRoots) : 0 < α.val.degree :=
+  Finsupp.degree_pos (cs.mem_posGeometricRoots.mp α.property).2
 
 private noncomputable def normalizeRoot (α : cs.posGeometricRoots) : I →₀ ℝ :=
-  (rootHeight α.val)⁻¹ • α.val
+  α.val.degree⁻¹ • α.val
 
 private theorem normalizeRoot_simplePositiveRoot (i : I) :
     normalizeRoot (cs.simplePositiveRoot i) = Finsupp.single i 1 := by
-  classical
-  simp [normalizeRoot, rootHeight_apply, Finsupp.sum_single_index]
+  simp [normalizeRoot]
 
 private theorem normalizeRoot_injective : Function.Injective (normalizeRoot (cs := cs)) := by
   intro α β h
-  have hp := (rootHeight_pos α).ne'
-  have hα : α.val = (rootHeight α.val * (rootHeight β.val)⁻¹) • β.val := by
-    simpa [normalizeRoot, smul_smul, hp] using congrArg (rootHeight α.val • ·) h
-  have hc : 0 < rootHeight α.val * (rootHeight β.val)⁻¹ :=
-    mul_pos (rootHeight_pos α) (inv_pos.mpr (rootHeight_pos β))
+  have hp := (degree_pos α).ne'
+  have hα : α.val = (α.val.degree * β.val.degree⁻¹) • β.val := by
+    simpa [normalizeRoot, smul_smul, hp] using congrArg (α.val.degree • ·) h
+  have hc : 0 < α.val.degree * β.val.degree⁻¹ :=
+    mul_pos (degree_pos α) (inv_pos.mpr (degree_pos β))
   have heq := (cs.eq_one_or_eq_neg_one_of_smul_mem_geometricRoots
     (cs.mem_posGeometricRoots.mp β.property).1
     (hα ▸ (cs.mem_posGeometricRoots.mp α.property).1)).resolve_right
       (ne_of_gt (neg_one_lt_zero.trans hc))
   exact Subtype.ext (by simpa [heq] using hα)
 
-private theorem normalizeRoot_eq_convexCombination {α β γ : cs.posGeometricRoots} {a b : ℝ}
+private theorem normalizeRoot_mem_openSegment {α β γ : cs.posGeometricRoots} {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hγ : γ.val = a • α.val + b • β.val) :
-    ∃ c d : ℝ, 0 < c ∧ 0 < d ∧ c + d = 1 ∧
-      normalizeRoot γ = c • normalizeRoot α + d • normalizeRoot β := by
-  let h : ℝ := rootHeight γ.val
-  have hpos : 0 < h := rootHeight_pos γ
-  have hsum : h = a * rootHeight α.val + b * rootHeight β.val := by
-    simpa [h, smul_eq_mul] using congrArg rootHeight hγ
-  refine ⟨h⁻¹ * a * rootHeight α.val, h⁻¹ * b * rootHeight β.val,
-    mul_pos (mul_pos (inv_pos.mpr hpos) ha) (rootHeight_pos α),
-    mul_pos (mul_pos (inv_pos.mpr hpos) hb) (rootHeight_pos β), ?_, ?_⟩
+    toLex (normalizeRoot γ) ∈
+      openSegment ℝ (toLex (normalizeRoot α)) (toLex (normalizeRoot β)) := by
+  have hpos := degree_pos γ
+  have hsum : γ.val.degree = a * α.val.degree + b * β.val.degree := by
+    simpa using congrArg Finsupp.degree hγ
+  refine ⟨γ.val.degree⁻¹ * a * α.val.degree, γ.val.degree⁻¹ * b * β.val.degree,
+    mul_pos (mul_pos (inv_pos.mpr hpos) ha) (degree_pos α),
+    mul_pos (mul_pos (inv_pos.mpr hpos) hb) (degree_pos β), ?_, ?_⟩
   · rw [mul_assoc, mul_assoc, ← mul_add, ← hsum, inv_mul_cancel₀ hpos.ne']
-  · simp only [normalizeRoot, smul_smul, mul_assoc,
-      mul_inv_cancel₀ (rootHeight_pos α).ne', mul_inv_cancel₀ (rootHeight_pos β).ne', mul_one]
+  · rw [← toLex_smul, ← toLex_smul, ← toLex_add]
+    simp only [normalizeRoot, smul_smul, mul_assoc,
+      mul_inv_cancel₀ (degree_pos α).ne', mul_inv_cancel₀ (degree_pos β).ne', mul_one]
     rw [← smul_smul, ← smul_smul, ← smul_add, ← hγ]
 
-private noncomputable abbrev lexRootOrder [LinearOrder I] : LinearOrder cs.posGeometricRoots :=
+variable (cs) in
+/-- The lexicographic order on the positive roots, for a linear order on the simple roots:
+roots are normalized to have coefficient sum one and then compared lexicographically. -/
+@[implicit_reducible]
+noncomputable def lexRootOrder [LinearOrder I] : LinearOrder cs.posGeometricRoots :=
   LinearOrder.lift' (toLex ∘ normalizeRoot) (toLex.injective.comp normalizeRoot_injective)
 
-private theorem lexRootOrder_lt_iff [LinearOrder I] {α β : cs.posGeometricRoots} :
-    (lexRootOrder (cs := cs)).lt α β ↔
-      Finsupp.Lex (· < ·) (· < ·) (normalizeRoot α) (normalizeRoot β) :=
-  Iff.rfl
+/-- The lexicographic root order compares the roots divided by their coefficient sums. -/
+theorem lexRootOrder_lt_iff [LinearOrder I] {α β : cs.posGeometricRoots} :
+    cs.lexRootOrder.lt α β ↔
+      toLex (α.val.degree⁻¹ • α.val) < toLex (β.val.degree⁻¹ • β.val) :=
+  (Iff.rfl)
 
-private theorem isReflectionOrder_lexRootOrder [LinearOrder I] :
-    cs.IsReflectionOrder (lexRootOrder (cs := cs)) := by
+/-- The lexicographic root order is a reflection order. -/
+theorem isReflectionOrder_lexRootOrder [LinearOrder I] :
+    cs.IsReflectionOrder cs.lexRootOrder := by
   intro α β γ a b hαβ ha hb hγ
-  obtain ⟨c, d, hc, hd, hcd, heq⟩ := normalizeRoot_eq_convexCombination ha hb hγ
-  obtain ⟨i, hi, hlt⟩ := lexRootOrder_lt_iff.mp hαβ
-  rw [lexRootOrder_lt_iff, lexRootOrder_lt_iff]
-  have huntil (j) (hj : j < i) : normalizeRoot γ j = normalizeRoot α j := by
-    simpa only [heq, add_apply, smul_apply, ← hi j hj] using
-      (Convex.combo_self hcd (normalizeRoot α j))
-  have hsegment : normalizeRoot γ i ∈
-      openSegment ℝ (normalizeRoot α i) (normalizeRoot β i) :=
-    ⟨c, d, hc, hd, hcd, by simp only [heq, add_apply, smul_apply]⟩
-  have hbetween := openSegment_subset_Ioo (𝕜 := ℝ) hlt hsegment
-  exact ⟨⟨i, fun j hj ↦ (huntil j hj).symm, hbetween.1⟩,
-    ⟨i, fun j hj ↦ (huntil j hj).trans (hi j hj), hbetween.2⟩⟩
+  have hmem := normalizeRoot_mem_openSegment ha hb hγ
+  simp only [normalizeRoot] at hmem
+  obtain ⟨hαγ, hγβ⟩ := Set.mem_Ioo.mp
+    (openSegment_subset_Ioo (𝕜 := ℝ) (lexRootOrder_lt_iff.mp hαβ) hmem)
+  exact ⟨lexRootOrder_lt_iff.mpr hαγ, lexRootOrder_lt_iff.mpr hγβ⟩
 
 /-- Every Coxeter system has a reflection order, including those with infinitely many roots. -/
 theorem exists_isReflectionOrder (cs : CoxeterSystem M W) :
     ∃ o : LinearOrder cs.posGeometricRoots, cs.IsReflectionOrder o := by
   classical
   let : LinearOrder I := linearOrderOfSTO WellOrderingRel
-  exact ⟨lexRootOrder, isReflectionOrder_lexRootOrder⟩
+  exact ⟨cs.lexRootOrder, isReflectionOrder_lexRootOrder⟩
 
-private theorem apply_lt_rootHeight (i : I) (β : cs.posGeometricRoots)
-    (hβ : β ≠ cs.simplePositiveRoot i) : β.val i < rootHeight β.val := by
+private theorem apply_lt_degree (i : I) (β : cs.posGeometricRoots)
+    (hβ : β ≠ cs.simplePositiveRoot i) : β.val i < β.val.degree := by
   classical
   obtain ⟨hroot, hpos⟩ := cs.mem_posGeometricRoots.mp β.property
   obtain ⟨j, hji, hjpos⟩ := cs.exists_ne_pos_of_mem_geometricRoots hroot hpos
     (fun heq ↦ hβ (Subtype.ext (by simpa using heq)))
   have hmem := Finsupp.mem_support_iff.mpr hjpos.ne'
-  rw [rootHeight_apply,
-    Finsupp.sum_of_support_subset _ (Finset.subset_insert i β.val.support) _ (fun _ _ ↦ rfl)]
+  rw [Finsupp.degree_apply, Finset.sum_subset (Finset.subset_insert i β.val.support)
+    fun _ _ hk ↦ Finsupp.notMem_support_iff.mp hk]
   exact Finset.single_lt_sum hji (Finset.mem_insert_self _ _)
     (Finset.mem_insert_of_mem hmem) hjpos (fun k _ _ ↦ hpos.le k)
 
 private theorem normalizeRoot_apply_lt_one {i : I} (β : cs.posGeometricRoots)
     (hβ : β ≠ cs.simplePositiveRoot i) : normalizeRoot β i < 1 := by
   simp only [normalizeRoot, smul_apply, smul_eq_mul, ← div_eq_inv_mul]
-  exact (div_lt_one (rootHeight_pos β)).2 (apply_lt_rootHeight i β hβ)
+  exact (div_lt_one (degree_pos β)).2 (apply_lt_degree i β hβ)
+
+/-- In the lexicographic root order the simple root of the least index is the greatest root. -/
+theorem lexRootOrder_le_simplePositiveRoot [LinearOrder I] {i : I} (hi : ∀ j, i ≤ j)
+    (β : cs.posGeometricRoots) : cs.lexRootOrder.le β (cs.simplePositiveRoot i) := by
+  by_cases hβ : β = cs.simplePositiveRoot i
+  · rw [hβ]
+    exact cs.lexRootOrder.le_refl _
+  · have hcoord : normalizeRoot β i < normalizeRoot (cs.simplePositiveRoot i) i := by
+      rw [normalizeRoot_simplePositiveRoot, Finsupp.single_eq_same]
+      exact normalizeRoot_apply_lt_one β hβ
+    simp only [normalizeRoot] at hcoord
+    have hlt : cs.lexRootOrder.lt β (cs.simplePositiveRoot i) :=
+      lexRootOrder_lt_iff.2 (Finsupp.Lex.lt_iff.2
+        ⟨i, fun j hj ↦ ((hi j).not_gt hj).elim, by simpa only [ofLex_toLex] using hcoord⟩)
+    exact @le_of_lt _ cs.lexRootOrder.toPreorder _ _ hlt
 
 /-- A chosen simple root can be the greatest root in a reflection order. -/
 theorem exists_isReflectionOrder_with_greatest (cs : CoxeterSystem M W) (i : I) :
@@ -165,23 +191,11 @@ theorem exists_isReflectionOrder_with_greatest (cs : CoxeterSystem M W) (i : I) 
   classical
   let key (j : I) : Bool := decide (j ≠ i)
   let : LinearOrder I := TauCeti.refineLinearOrder key
-  let o := lexRootOrder (cs := cs)
-  refine ⟨o, isReflectionOrder_lexRootOrder (cs := cs), fun β ↦ ?_⟩
-  by_cases hβ : β = cs.simplePositiveRoot i
-  · rw [hβ]
-    exact o.le_refl _
-  · have hmin (j : I) : ¬ j < i := by
-      by_cases hj : j = i
-      · subst j
-        exact lt_irrefl i
-      · have hij : i < j :=
-          TauCeti.refineLinearOrder_lt_of_lt key (by simp [key, hj, Bool.lt_iff])
-        exact lt_asymm hij
-    have hlt : o.lt β (cs.simplePositiveRoot i) :=
-      (lexRootOrder_lt_iff (cs := cs)).2 ⟨i, fun j hj ↦ (hmin j hj).elim, by
-        simpa [normalizeRoot_simplePositiveRoot] using (normalizeRoot_apply_lt_one β hβ)⟩
-    let : Preorder cs.posGeometricRoots := o.toPreorder
-    exact le_of_lt hlt
+  refine ⟨cs.lexRootOrder, isReflectionOrder_lexRootOrder,
+    lexRootOrder_le_simplePositiveRoot fun j ↦ ?_⟩
+  by_cases hj : j = i
+  · exact hj.ge
+  · exact (TauCeti.refineLinearOrder_lt_of_lt key (by simp [key, hj, Bool.lt_iff])).le
 
 /-- A chosen simple root can be the least root in a reflection order. -/
 theorem exists_isReflectionOrder_with_least (cs : CoxeterSystem M W) (i : I) :
@@ -195,15 +209,21 @@ private noncomputable def conjRootKey (i : I) (β : cs.posGeometricRoots) :
   classical
   exact toLex (decide (β ≠ cs.simplePositiveRoot i), cs.simpleConjRootEquiv i β)
 
-private noncomputable abbrev conjRootOrder (o : LinearOrder cs.posGeometricRoots) (i : I) :
+/-- Conjugation of a linear order on the positive roots by a simple reflection, with its simple
+root made least. The other roots are compared after conjugation. When the simple root is greatest
+in a reflection order, the result is a reflection order. -/
+@[implicit_reducible]
+noncomputable def lowerConjRootOrder (o : LinearOrder cs.posGeometricRoots) (i : I) :
     LinearOrder cs.posGeometricRoots := by
   letI := o
   exact LinearOrder.lift' (conjRootKey i)
     (fun _ _ h ↦ (cs.simpleConjRootEquiv i).injective (congrArg (fun p ↦ (ofLex p).2) h))
 
-private theorem conjRootOrder_lt_iff (o : LinearOrder cs.posGeometricRoots) (i : I)
+/-- In the lowered order the simple root lies below every other root, and the other roots are
+compared after conjugation. -/
+theorem lowerConjRootOrder_lt_iff (o : LinearOrder cs.posGeometricRoots) (i : I)
     {α β : cs.posGeometricRoots} :
-    (conjRootOrder o i).lt α β ↔
+    (lowerConjRootOrder o i).lt α β ↔
       (α = cs.simplePositiveRoot i ∧ β ≠ cs.simplePositiveRoot i) ∨
       (α ≠ cs.simplePositiveRoot i ∧ β ≠ cs.simplePositiveRoot i ∧
         o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) := by
@@ -222,18 +242,20 @@ private theorem simpleConjRootEquiv_lt_simplePositiveRoot_of_ne
   exact @lt_of_le_of_ne _ o.toPartialOrder _ _ (hmax _)
     (fun heq ↦ hβ ((simpleConjRootEquiv_eq_simplePositiveRoot_iff i).mp heq))
 
-private theorem isReflectionOrder_conjRootOrder
+/-- **Lowering a greatest simple root.** Conjugating a reflection order by a simple reflection
+whose root is greatest gives a reflection order. -/
+theorem IsReflectionOrder.lowerConjRootOrder
     {o : LinearOrder cs.posGeometricRoots} (ho : cs.IsReflectionOrder o) {i : I}
     (hmax : ∀ β, o.le β (cs.simplePositiveRoot i)) :
-    cs.IsReflectionOrder (conjRootOrder o i) := by
+    cs.IsReflectionOrder (CoxeterSystem.lowerConjRootOrder o i) := by
   intro α β γ a b hαβ ha hb hγ
-  rw [conjRootOrder_lt_iff] at hαβ
+  rw [lowerConjRootOrder_lt_iff] at hαβ
   have hβ := hαβ.elim And.right (fun h ↦ h.2.1)
   have hγne := cs.ne_simplePositiveRoot_of_nonneg_pos_combination i ha.le hb hγ hβ
   have hmap := congrArg (M.geometricReflection i) hγ
   rw [map_add, map_smul, map_smul, ← coe_simpleConjRootEquiv_of_ne i hγne,
     ← coe_simpleConjRootEquiv_of_ne i hβ] at hmap
-  rw [conjRootOrder_lt_iff, conjRootOrder_lt_iff]
+  rw [lowerConjRootOrder_lt_iff, lowerConjRootOrder_lt_iff]
   rcases hαβ with ⟨rfl, _⟩ | ⟨hα, _, hlt⟩
   · refine ⟨Or.inl ⟨rfl, hγne⟩, Or.inr ⟨hγne, hβ, ?_⟩⟩
     rw [cs.coe_simplePositiveRoot, M.geometricReflection_apply_single_self,
@@ -249,33 +271,70 @@ private theorem isReflectionOrder_conjRootOrder
     obtain ⟨hαγ, hγβ⟩ := isReflectionOrder_iff.mp ho hlt ha hb hmap
     exact ⟨Or.inr ⟨hα, hγne, hαγ⟩, Or.inr ⟨hγne, hβ, hγβ⟩⟩
 
-/-- When a simple root is greatest, conjugation on the other roots gives a reflection order
-with that root least. -/
-theorem IsReflectionOrder.exists_conj_with_least {o : LinearOrder cs.posGeometricRoots}
-    (ho : cs.IsReflectionOrder o) {i : I} (hmax : ∀ β, o.le β (cs.simplePositiveRoot i)) :
-    ∃ o' : LinearOrder cs.posGeometricRoots, cs.IsReflectionOrder o' ∧
-      (∀ β, o'.le (cs.simplePositiveRoot i) β) ∧
-      ∀ ⦃α β⦄, α ≠ cs.simplePositiveRoot i → β ≠ cs.simplePositiveRoot i →
-        (o'.lt α β ↔ o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) := by
-  refine ⟨conjRootOrder o i, isReflectionOrder_conjRootOrder ho hmax, ?_, ?_⟩
-  · intro β
-    by_cases hβ : β = cs.simplePositiveRoot i
-    · subst β
-      exact (conjRootOrder o i).le_refl _
-    · exact @le_of_lt _ (conjRootOrder o i).toPreorder _ _
-        ((conjRootOrder_lt_iff o i).2 (Or.inl ⟨rfl, hβ⟩))
-  · intro α β hα hβ
-    simp [conjRootOrder_lt_iff, hα, hβ]
+/-- The simple root is least in the lowered order. -/
+theorem simplePositiveRoot_le_lowerConjRootOrder (o : LinearOrder cs.posGeometricRoots) (i : I)
+    (β : cs.posGeometricRoots) : (lowerConjRootOrder o i).le (cs.simplePositiveRoot i) β := by
+  by_cases hβ : β = cs.simplePositiveRoot i
+  · rw [hβ]
+    exact (lowerConjRootOrder o i).le_refl _
+  · exact @le_of_lt _ (lowerConjRootOrder o i).toPreorder _ _
+      ((lowerConjRootOrder_lt_iff o i).2 (Or.inl ⟨rfl, hβ⟩))
 
-/-- When a simple root is least, conjugation on the other roots gives a reflection order
-with that root greatest. -/
-theorem IsReflectionOrder.exists_conj_with_greatest {o : LinearOrder cs.posGeometricRoots}
+/-- Conjugation of a linear order on the positive roots by a simple reflection, with its simple
+root made greatest. The other roots are compared after conjugation. When the simple root is least
+in a reflection order, the result is a reflection order. -/
+@[implicit_reducible]
+noncomputable def upperConjRootOrder (o : LinearOrder cs.posGeometricRoots) (i : I) :
+    LinearOrder cs.posGeometricRoots :=
+  @OrderDual.instLinearOrder _ (lowerConjRootOrder (@OrderDual.instLinearOrder _ o) i)
+
+/-- In the raised order the simple root lies above every other root, and the other roots are
+compared after conjugation. -/
+theorem upperConjRootOrder_lt_iff (o : LinearOrder cs.posGeometricRoots) (i : I)
+    {α β : cs.posGeometricRoots} :
+    (upperConjRootOrder o i).lt α β ↔
+      (α ≠ cs.simplePositiveRoot i ∧ β = cs.simplePositiveRoot i) ∨
+      (α ≠ cs.simplePositiveRoot i ∧ β ≠ cs.simplePositiveRoot i ∧
+        o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) := by
+  refine (lowerConjRootOrder_lt_iff (@OrderDual.instLinearOrder _ o) i (α := β) (β := α)).trans ?_
+  exact or_congr and_comm and_left_comm
+
+/-- The simple root is greatest in the raised order. -/
+theorem upperConjRootOrder_le_simplePositiveRoot (o : LinearOrder cs.posGeometricRoots) (i : I)
+    (β : cs.posGeometricRoots) : (upperConjRootOrder o i).le β (cs.simplePositiveRoot i) :=
+  simplePositiveRoot_le_lowerConjRootOrder (@OrderDual.instLinearOrder _ o) i β
+
+/-- **Raising a least simple root.** Conjugating a reflection order by a simple reflection whose
+root is least gives a reflection order. -/
+theorem IsReflectionOrder.upperConjRootOrder {o : LinearOrder cs.posGeometricRoots}
     (ho : cs.IsReflectionOrder o) {i : I} (hmin : ∀ β, o.le (cs.simplePositiveRoot i) β) :
-    ∃ o' : LinearOrder cs.posGeometricRoots, cs.IsReflectionOrder o' ∧
-      (∀ β, o'.le β (cs.simplePositiveRoot i)) ∧
-      ∀ ⦃α β⦄, α ≠ cs.simplePositiveRoot i → β ≠ cs.simplePositiveRoot i →
-        (o'.lt α β ↔ o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) := by
-  obtain ⟨o', ho', hmin', hconj⟩ := ho.dual.exists_conj_with_least hmin
-  exact ⟨_, ho'.dual, hmin', fun _ _ hα hβ ↦ hconj hβ hα⟩
+    cs.IsReflectionOrder (CoxeterSystem.upperConjRootOrder o i) :=
+  (ho.dual.lowerConjRootOrder hmin).dual
+
+/-- **Raising undoes lowering**, for an order in which the simple root is greatest. -/
+theorem upperConjRootOrder_lowerConjRootOrder {o : LinearOrder cs.posGeometricRoots} {i : I}
+    (hmax : ∀ β, o.le β (cs.simplePositiveRoot i)) :
+    upperConjRootOrder (lowerConjRootOrder o i) i = o := by
+  refine LinearOrder.ext_lt fun α β ↦ ?_
+  refine (upperConjRootOrder_lt_iff _ i).trans ?_
+  simp only [lowerConjRootOrder_lt_iff, ne_eq, simpleConjRootEquiv_eq_simplePositiveRoot_iff,
+    simpleConjRootEquiv_apply_apply]
+  by_cases hα : α = cs.simplePositiveRoot i
+  · simpa [hα] using hmax β
+  · by_cases hβ : β = cs.simplePositiveRoot i
+    · simpa [hα, hβ] using @lt_of_le_of_ne _ o.toPartialOrder _ _ (hmax α) hα
+    · simp [hα, hβ]
+
+/-- **Lowering undoes raising**, for an order in which the simple root is least. -/
+theorem lowerConjRootOrder_upperConjRootOrder {o : LinearOrder cs.posGeometricRoots} {i : I}
+    (hmin : ∀ β, o.le (cs.simplePositiveRoot i) β) :
+    lowerConjRootOrder (upperConjRootOrder o i) i = o := by
+  -- Raising is lowering between two reversals, so this is the reverse of the previous law for the
+  -- reversed order, in which the simple root is greatest. By `dual_dual`, reversing twice gives
+  -- back the original order.
+  have hmax : ∀ β, (@OrderDual.instLinearOrder _ o).le β (cs.simplePositiveRoot i) := hmin
+  exact (congrArg (@OrderDual.instLinearOrder _)
+    (upperConjRootOrder_lowerConjRootOrder (o := @OrderDual.instLinearOrder _ o) hmax)).trans
+      (OrderDual.instLinearOrder.dual_dual cs.posGeometricRoots (H := o))
 
 end CoxeterSystem

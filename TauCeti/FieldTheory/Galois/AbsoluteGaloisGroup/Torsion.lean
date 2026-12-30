@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.FieldTheory.RealClosure.ArtinSchreier
@@ -30,6 +31,9 @@ to be applied to absolute Galois groups.
   has order two.
 * `Field.absoluteGaloisGroup.isFormallyReal_of_isOfFinOrder`: if there is one, the field is
   formally real.
+
+* `TauCeti.AbsoluteGaloisGroup.isFormallyReal_of_isOfFinOrder`: the same result for the
+  absolute Galois group defined using a separable closure.
 
 ## References
 
@@ -68,3 +72,15 @@ theorem isFormallyReal_of_isOfFinOrder (g : absoluteGaloisGroup k) (hg : IsOfFin
   infer_instance
 
 end Field.absoluteGaloisGroup
+
+namespace TauCeti.AbsoluteGaloisGroup
+
+/-- **Artin–Schreier.** If the absolute Galois group of a field `F`, defined using a separable
+closure, has a nontrivial element of finite order, then `F` is formally real. -/
+theorem isFormallyReal_of_isOfFinOrder {F : Type*} [Field F] (g : AbsoluteGaloisGroup F)
+    (hg : IsOfFinOrder g) (h1 : g ≠ 1) : IsFormallyReal F := by
+  let e := (absoluteGaloisGroupRestrictEquiv F).symm.toMulEquiv
+  exact Field.absoluteGaloisGroup.isFormallyReal_of_isOfFinOrder (e g)
+    (e.toMonoidHom.isOfFinOrder hg) (fun h ↦ h1 (e.injective (h.trans (map_one e).symm)))
+
+end TauCeti.AbsoluteGaloisGroup

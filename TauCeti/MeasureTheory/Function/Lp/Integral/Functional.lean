@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Function.Lp.Integral.Caratheodory
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
@@ -59,31 +60,16 @@ variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
 almost everywhere measurable for any absolutely continuous measure. -/
 theorem aemeasurable_ofReal_comp_Lp (hν : ν ≪ μ) (hΦ : Continuous Φ) (u : Lp F p μ) :
     AEMeasurable (fun x ↦ ENNReal.ofReal (Φ (u x))) ν :=
-  ((ENNReal.continuous_ofReal.comp hΦ).comp_aestronglyMeasurable
-    ((Lp.aestronglyMeasurable u).mono_ac hν)).aemeasurable
+  hν.aemeasurable_ofReal_apply_Lp u (fun _ ↦ aestronglyMeasurable_const)
+    (ae_of_all _ fun _ ↦ hΦ.continuousAt)
 
 /-- The extended integral of the positive part of a continuous integrand is norm lower
 semicontinuous on `Lp`. Absolute continuity makes the integral independent of representatives. -/
 theorem lowerSemicontinuous_lintegral_ofReal_comp_Lp [Fact (1 ≤ p)]
     (hν : ν ≪ μ) (hΦ : Continuous Φ) :
-    LowerSemicontinuous (fun u : Lp F p μ ↦ ∫⁻ x, ENNReal.ofReal (Φ (u x)) ∂ν) := by
-  rw [lowerSemicontinuous_iff_isClosed_preimage]
-  intro c
-  apply isSeqClosed_iff_isClosed.mp
-  intro u v hu huv
-  obtain ⟨s, -, hs⟩ := (tendstoInMeasure_of_tendsto_Lp huv).exists_seq_tendsto_ae
-  have hsν := hν.ae_le hs
-  have hmeas (n : ℕ) : AEMeasurable (fun x ↦ ENNReal.ofReal (Φ (u (s n) x))) ν :=
-    aemeasurable_ofReal_comp_Lp hν hΦ (u (s n))
-  calc
-    ∫⁻ x, ENNReal.ofReal (Φ (v x)) ∂ν =
-        ∫⁻ x, liminf (fun n ↦ ENNReal.ofReal (Φ (u (s n) x))) atTop ∂ν := by
-      apply lintegral_congr_ae
-      filter_upwards [hsν] with x hx
-      exact ((ENNReal.continuous_ofReal.comp hΦ).continuousAt.tendsto.comp hx).liminf_eq.symm
-    _ ≤ liminf (fun n ↦ ∫⁻ x, ENNReal.ofReal (Φ (u (s n) x)) ∂ν) atTop :=
-      lintegral_liminf_le' hmeas
-    _ ≤ c := liminf_le_of_frequently_le (Frequently.of_forall fun n ↦ hu (s n))
+    LowerSemicontinuous (fun u : Lp F p μ ↦ ∫⁻ x, ENNReal.ofReal (Φ (u x)) ∂ν) :=
+  hν.lowerSemicontinuous_lintegral_ofReal_apply_Lp (fun _ ↦ aestronglyMeasurable_const)
+    (ae_of_all _ fun _ ↦ hΦ)
 
 /-- Every Lebesgue seminorm, for any exponent `q` and any absolutely continuous measure, is norm
 lower semicontinuous on `Lp`. The value `∞` is allowed, so `u ∈ Lp` need not lie in `L^q`. -/
@@ -104,36 +90,10 @@ variable [NormedSpace ℝ F]
 are convex. No integrability assumption on the integrand is required. -/
 theorem convex_setOf_lintegral_ofReal_comp_Lp_le
     (hν : ν ≪ μ) (hcont : Continuous Φ) (hΦ : ConvexOn ℝ univ Φ) (c : ℝ≥0∞) :
-    Convex ℝ {u : Lp F p μ | ∫⁻ x, ENNReal.ofReal (Φ (u x)) ∂ν ≤ c} := by
-  intro u hu v hv a b ha hb hab
-  have hmeas (w : Lp F p μ) : AEMeasurable (fun x ↦ ENNReal.ofReal (Φ (w x))) ν :=
-    aemeasurable_ofReal_comp_Lp hν hcont w
-  have hpoint : ∀ᵐ x ∂ν,
-      ENNReal.ofReal (Φ ((a • u + b • v) x)) ≤
-        ENNReal.ofReal a * ENNReal.ofReal (Φ (u x)) +
-          ENNReal.ofReal b * ENNReal.ofReal (Φ (v x)) := by
-    filter_upwards [hν.ae_le (Lp.coeFn_add (a • u) (b • v)),
-      hν.ae_le (Lp.coeFn_smul a u), hν.ae_le (Lp.coeFn_smul b v)] with x hx hxu hxv
-    simp only [Pi.add_apply, Pi.smul_apply] at hx hxu hxv
-    rw [hx, hxu, hxv]
-    calc
-      ENNReal.ofReal (Φ (a • u x + b • v x)) ≤
-          ENNReal.ofReal (a * Φ (u x) + b * Φ (v x)) :=
-        ENNReal.ofReal_le_ofReal (hΦ.2 (mem_univ _) (mem_univ _) ha hb hab)
-      _ ≤ ENNReal.ofReal (a * Φ (u x)) + ENNReal.ofReal (b * Φ (v x)) :=
-        ENNReal.ofReal_add_le
-      _ = _ := by rw [ENNReal.ofReal_mul ha, ENNReal.ofReal_mul hb]
-  calc
-    ∫⁻ x, ENNReal.ofReal (Φ ((a • u + b • v) x)) ∂ν ≤
-        ∫⁻ x, ENNReal.ofReal a * ENNReal.ofReal (Φ (u x)) +
-          ENNReal.ofReal b * ENNReal.ofReal (Φ (v x)) ∂ν := lintegral_mono_ae hpoint
-    _ = ENNReal.ofReal a * (∫⁻ x, ENNReal.ofReal (Φ (u x)) ∂ν) +
-        ENNReal.ofReal b * (∫⁻ x, ENNReal.ofReal (Φ (v x)) ∂ν) := by
-      rw [lintegral_add_left' ((hmeas u).const_mul _),
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    _ ≤ ENNReal.ofReal a * c + ENNReal.ofReal b * c := by gcongr <;> assumption
-    _ = c := by rw [← add_mul, ← ENNReal.ofReal_add ha hb, hab]; simp
+    Convex ℝ {u : Lp F p μ | ∫⁻ x, ENNReal.ofReal (Φ (u x)) ∂ν ≤ c} :=
+  hν.convex_setOf_lintegral_ofReal_apply_Lp_le (Φ := fun _ z ↦ Φ z)
+    (fun _ ↦ aestronglyMeasurable_const) (ae_of_all _ fun _ ↦ hcont)
+    (ae_of_all _ fun _ ↦ hΦ) c
 
 /-- A continuous convex potential has weakly lower semicontinuous extended integral on `Lp`.
 The value `∞` is allowed, so this applies before the effective domain of the potential has been
@@ -141,10 +101,9 @@ identified. The integrating measure can incorporate a nonnegative weight. -/
 theorem lowerSemicontinuous_lintegral_ofReal_comp_toWeakSpace_symm [Fact (1 ≤ p)]
     (hν : ν ≪ μ) (hΦ : Continuous Φ) (hconv : ConvexOn ℝ univ Φ) :
     LowerSemicontinuous (fun u : WeakSpace ℝ (Lp F p μ) ↦
-      ∫⁻ x, ENNReal.ofReal (Φ ((toWeakSpace ℝ (Lp F p μ)).symm u x)) ∂ν) := by
-  refine QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (fun c ↦ ?_)
-    (lowerSemicontinuous_lintegral_ofReal_comp_Lp hν hΦ)
-  simpa only [mem_univ, true_and] using convex_setOf_lintegral_ofReal_comp_Lp_le hν hΦ hconv c
+      ∫⁻ x, ENNReal.ofReal (Φ ((toWeakSpace ℝ (Lp F p μ)).symm u x)) ∂ν) :=
+  hν.lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm
+    (fun _ ↦ aestronglyMeasurable_const) (ae_of_all _ fun _ ↦ hΦ) (ae_of_all _ fun _ ↦ hconv)
 
 /-- The extended integral of the squared norm is weakly lower semicontinuous on `Lp`. -/
 theorem lowerSemicontinuous_lintegral_norm_sq_comp_toWeakSpace_symm [Fact (1 ≤ p)] :

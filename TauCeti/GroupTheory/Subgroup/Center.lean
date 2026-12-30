@@ -13,7 +13,8 @@ public import Mathlib.GroupTheory.Subgroup.Center
 
 A group homomorphism whose range lies in the center of its target has values that commute with
 every element of the target. An action on a group by automorphisms restricts to an action on its
-center, because the center is a characteristic subgroup.
+center, because the center is a characteristic subgroup. The conjugacy class of an element is
+nontrivial exactly when the element is not central.
 
 ## Main definitions
 
@@ -23,6 +24,8 @@ center, because the center is a characteristic subgroup.
 
 * `TauCeti.commute_of_range_le_center`: a value of a homomorphism with central range commutes with
   every element.
+* `ConjClasses.mk_mem_noncenter_iff`: the class of `g` is noncentral exactly when `g` is not
+  central.
 * `MonoidHom.coe_centerAction_apply`: the action on the center is the restriction of the action.
 * `MonoidHom.centerAction_comp`: it is compatible with restriction along a homomorphism.
 -/
@@ -38,6 +41,18 @@ theorem commute_of_range_le_center {F N B : Type*} [Group N] [Group B] [FunLike 
   (hf ⟨n, rfl⟩).comm x
 
 end TauCeti
+
+namespace ConjClasses
+
+/-- The conjugacy class of `g` is noncentral exactly when `g` is not in the center. -/
+theorem mk_mem_noncenter_iff {G : Type*} [Group G] {g : G} :
+    ConjClasses.mk g ∈ noncenter G ↔ g ∉ Subgroup.center G := by
+  have hbij := mk_bijOn G
+  refine iff_not_comm.1 ⟨fun h ↦ hbij.mapsTo h, fun h ↦ ?_⟩
+  obtain ⟨z, hz, hzg⟩ := hbij.surjOn h
+  exact (mk_eq_mk_iff_isConj.1 hzg).eq_of_left_mem_center hz ▸ hz
+
+end ConjClasses
 
 namespace MonoidHom
 

@@ -146,16 +146,8 @@ theorem isPullback_diagonalizableMap_pow_of_exact {ψ : M →+ P} (hψ : Functio
     IsPullback (diagonalizableMap S ψ).hom.hom
       (CartesianMonoidalCategory.toUnit (diagonalizable S P).X)
       (𝟙 (diagonalizable S M).X ^ n) η[(diagonalizable S M).X] := by
-  -- `D(ψ)` is a kernel of `D(n • id)`, which is the `n`-th power map; compare it with the
-  -- categorical kernel, which is the fibre over the unit section
-  have hk := isKernelDiagonalizableMapOfExact S hψ h
-  let e := hk.conePointUniqueUpToIso (kernelIsKernel (diagonalizableMap S (n • AddMonoidHom.id M)))
-  have he : e.inv ≫ diagonalizableMap S ψ = kernel.ι _ := by
-    rw [Iso.inv_comp_eq]
-    exact (hk.conePointUniqueUpToIso_hom_comp _ WalkingParallelPair.zero).symm
+  -- `D(ψ)` is a kernel of `D(n • id)`, which is the `n`-th power map
   rw [← diagonalizableMap_nsmul_id]
-  exact (isPullback_kernel_hom _).of_iso ((Grp.forget _).mapIso e.symm) (Iso.refl _) (Iso.refl _)
-    (Iso.refl _) (by simpa using (congrArg (fun f ↦ f.hom.hom) he).symm) (by simp) (by simp)
-    (by simp)
+  exact isPullback_hom_of_isLimit_kernelFork (isKernelDiagonalizableMapOfExact S hψ h)
 
 end TauCeti.GroupScheme

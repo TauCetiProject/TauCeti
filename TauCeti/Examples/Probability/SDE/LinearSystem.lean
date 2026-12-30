@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Deterministic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.BrownianMotion.Integral.Ito.ProductRule
-import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.SDE.MatrixLinear
 
 /-!
@@ -209,17 +208,13 @@ theorem isSolution_iff (hA : IsFilteredPreBrownianReal ℱ A P) (hB : IsFiltered
     IsSolution ℱ P A B ξ η X Y ↔ ∀ᵐ ω ∂P, ∀ t : ℝ≥0,
       X t ω = Real.exp t * (ξ ω + t * η ω + J t ω + (L t ω - t * K t ω)) ∧
       Y t ω = Real.exp t * (η ω - K t ω) := by
-  -- The integrals against `A` are also those against a continuous modification.
-  obtain ⟨A', -, hA'c, hA', hAA'⟩ := hA.exists_isStronglyPredictable_isBrownianReal_ae_eq
   have key {M N : ℝ≥0 → Ω → ℝ} (hM : IsItoIntegral ℱ P A (fun t _ ↦ t) M)
       (hN : IsItoIntegral ℱ P B (fun t _ ↦ t) N) (hX : ∀ᵐ ω ∂P, Continuous (X · ω))
       (hY : ∀ᵐ ω ∂P, Continuous (Y · ω)) :=
-    LinearSDE.ae_forall_eq_add_integral_add_iff_eq_exp_apply (W := ![A', B])
-      (fun k ↦ by fin_cases k <;> assumption)
-      (fun k ↦ by fin_cases k <;> [exact hA'c.cont; exact hBc]) (1 + shift)
+    LinearSDE.ae_forall_eq_add_integral_add_iff_eq_exp_apply (W := ![A, B])
+      (fun k ↦ by fin_cases k <;> assumption) (1 + shift)
       (a := 0) (fun T ↦ integrableOn_zero)
-      (isItoIntegral_noise hB hBc (hM.congr_integrator fun t ↦ (hAA' t).symm) hN)
-      (isItoIntegral_exp_neg_noise (hJ.congr_integrator fun t ↦ (hAA' t).symm) hK hL)
+      (isItoIntegral_noise hB hBc hM hN) (isItoIntegral_exp_neg_noise hJ hK hL)
       (fun ω ↦ ![ξ ω, η ω]) (X := fun t ω ↦ ![X t ω, Y t ω]) (by
         filter_upwards [hX, hY] with ω h1 h2
         fun_prop)
@@ -295,7 +290,7 @@ theorem snd_ae_eq (h : IsSolution ℱ P A B ξ η X Y) (hB : IsFilteredPreBrowni
     exact congrArg exp (neg_smul _ _).symm
   -- The equation for `Y` is a linear equation in dimension one.
   have key := LinearSDE.ae_forall_eq_add_integral_add_iff_eq_exp_apply (W := fun _ : Fin 1 ↦ B)
-    (fun _ ↦ hB) (fun _ ↦ h.ae_continuous_driver) (1 : (Fin 1 → ℝ) →L[ℝ] (Fin 1 → ℝ))
+    (fun _ ↦ hB) (1 : (Fin 1 → ℝ) →L[ℝ] (Fin 1 → ℝ))
     (a := 0) (fun T ↦ integrableOn_zero) (H := fun _ t _ _ ↦ -t) (N := fun _ t ω _ ↦ -N t ω)
     (J := fun _ t ω _ ↦ -K t ω) (fun _ _ ↦ hN.neg)
     (fun _ _ ↦ by
@@ -461,14 +456,12 @@ theorem exists_isSolution (hA : IsFilteredPreBrownianReal ℱ A P)
     (hξ : StronglyMeasurable[ℱ 0] ξ) (hη : StronglyMeasurable[ℱ 0] η) :
     ∃ X Y : ℝ≥0 → Ω → ℝ, IsStronglyProgressive ℱ X ∧ IsStronglyProgressive ℱ Y ∧
       IsSolution ℱ P A B ξ η X Y := by
-  obtain ⟨A', -, hA'c, hA', hAA'⟩ := hA.exists_isStronglyPredictable_isBrownianReal_ae_eq
   obtain ⟨M, hM⟩ := hA.exists_isItoIntegral_of_continuous NNReal.continuous_coe
   obtain ⟨N, hN⟩ := hB.exists_isItoIntegral_of_continuous NNReal.continuous_coe
-  obtain ⟨X, hXp, hXc, hX⟩ := LinearSDE.exists_isStronglyProgressive (W := ![A', B])
-    (fun k ↦ by fin_cases k <;> assumption)
-    (fun k ↦ by fin_cases k <;> [exact hA'c.cont; exact hBc]) (A := fun _ ↦ 1 + shift)
+  obtain ⟨X, hXp, hXc, hX⟩ := LinearSDE.exists_isStronglyProgressive (W := ![A, B])
+    (fun k ↦ by fin_cases k <;> assumption) (A := fun _ ↦ 1 + shift)
     (fun _ ↦ continuousOn_const.integrableOn_Icc) (a := 0) (fun T ↦ integrableOn_zero)
-    (isItoIntegral_noise hB hBc (hM.congr_integrator fun t ↦ (hAA' t).symm) hN)
+    (isItoIntegral_noise hB hBc hM hN)
     (ξ := fun ω ↦ ![ξ ω, η ω]) (.of_eval fun i ↦ by fin_cases i <;> assumption)
   have hc (i : Fin 2) : ∀ᵐ ω ∂P, Continuous fun t ↦ X t ω i :=
     hXc.mono fun ω h ↦ (continuous_apply i).comp h

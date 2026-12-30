@@ -96,6 +96,10 @@ theorem lt_of_apply_lt [Preorder P] (w : LinExt P n) {a b : Fin n} (h : w.val a 
     a < b := by
   simpa using w.property h
 
+/-- Linear extensions are equal when they list every element at the same position. -/
+theorem ext_symm [Preorder P] {v w : LinExt P n} (h : ∀ x, v.val.symm x = w.val.symm x) : v = w :=
+  Subtype.ext <| Equiv.symm_bijective.injective <| Equiv.ext h
+
 /-- Two elements of a partial order are incomparable exactly when the one that comes earlier in a
 linear extension is not smaller than the other. -/
 theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (hab : a < b) :
@@ -122,8 +126,8 @@ noncomputable def equivSurjectiveOrderHom (hn : Nat.card P = n) :
     LinExt P n ≃ {f : P →o Fin n // Function.Surjective f} :=
   Equiv.ofBijective
     (fun w => ⟨⟨w.val.symm, w.property.monotone⟩, w.val.symm.surjective⟩) <| by
-      refine ⟨fun v w hvw => Subtype.ext <| Equiv.symm_bijective.injective <| Equiv.ext fun x =>
-        DFunLike.congr_fun (congrArg Subtype.val hvw) x, fun ⟨f, hf⟩ => ?_⟩
+      refine ⟨fun v w hvw => ext_symm fun x => DFunLike.congr_fun (congrArg Subtype.val hvw) x,
+        fun ⟨f, hf⟩ => ?_⟩
       have hbij : Function.Bijective f := by
         cases finite_or_infinite P
         · exact hf.bijective_of_nat_card_le (by rw [hn, Nat.card_fin])

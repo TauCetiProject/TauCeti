@@ -78,6 +78,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
 * `AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq`: an augmentation `ε` satisfies
   `a - algebraMap R A (ε a) ∈ A⁺` for every `a` exactly when its kernel is `A⁺`;
+  `AlgHom.ker_eq_positivePart`: this holds if `A` vanishes in negative degrees, `A⁰ = R · 1`, and
+  `ε` vanishes in positive degrees;
   `LinearMap.map_mul_eq_zero_of_mem_positivePart`: for an `ε` vanishing on `A⁺`, a linear map
   satisfying the augmentation Leibniz rule kills `A⁺ · A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
@@ -127,6 +129,10 @@ def positivePart : Submodule R A :=
   ⨆ (p : ℤ) (_ : 0 < p), 𝒜 p
 
 variable {𝒜}
+
+/-- For any family of submodules the positive part is the sum of the positive pieces. -/
+theorem positivePart_eq_iSup : positivePart 𝒜 = ⨆ (p : ℤ) (_ : 0 < p), 𝒜 p :=
+  (rfl)
 
 /-- A homogeneous element of positive degree lies in the positive part. -/
 theorem mem_positivePart_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
@@ -319,6 +325,18 @@ theorem _root_.AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq (�
   · intro hker a
     rw [← hker, LinearMap.mem_ker]
     simp
+
+/-- **The augmentation ideal of a connected graded algebra is its positive part**: if `A` vanishes
+in negative degrees and its degree-zero piece is `R · 1`, then the kernel of an augmentation which
+vanishes in positive degrees is `A⁺`. -/
+theorem _root_.AlgHom.ker_eq_positivePart (ε : A →ₐ[R] R) (hneg : ∀ p < 0, 𝒜 p = ⊥)
+    (h₀ : 𝒜 0 ≤ R ∙ (1 : A)) (hε : ∀ p, 0 < p → ∀ a ∈ 𝒜 p, ε a = 0) :
+    LinearMap.ker ε.toLinearMap = positivePart 𝒜 := by
+  have h : positivePart 𝒜 ≤ LinearMap.ker ε.toLinearMap := positivePart_le_iff.2 hε
+  refine ε.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq.1 fun a ↦ ?_
+  obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_positivePart hneg h₀ a
+  have hεa : ε a = c := by simpa [sub_eq_zero] using h hc
+  rwa [hεa]
 
 omit [GradedAlgebra 𝒜] in
 /-- For an augmentation vanishing on the positive part, a linear map satisfying the augmentation

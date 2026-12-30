@@ -51,7 +51,7 @@ instance isStrictlyLE_cochain : (cochain φ).IsStrictlyLE 0 := by
 
 /-- The term in degree `-q` identifies with the exterior power of degree `q`. -/
 def cochainXIso (q : ℕ) :
-    (cochain φ).X (-(q : ℤ)) ≅ (koszulComplex φ).X q :=
+    (cochain φ).X (Int.negOfNat q) ≅ (koszulComplex φ).X q :=
   (koszulComplex φ).extendXIso embeddingDownNat rfl
 
 /-- The term comparison is the extension isomorphism transported along the cochain identity. -/
@@ -63,15 +63,6 @@ lemma cochainXIso_def (q : ℕ) :
   change _ = eqToIso (rfl : ((koszulComplex φ).extend embeddingDownNat).X (-(q : ℤ)) = _) ≪≫
     (koszulComplex φ).extendXIso embeddingDownNat rfl
   simp only [eqToIso_refl, Iso.refl_trans, cochainXIso]
-
-/-- The comparison at degree zero, with the index in normal form for the differential
-from degree `-1`. -/
-def cochainXIsoZero : (cochain φ).X (0 : ℤ) ≅ (koszulComplex φ).X 0 :=
-  (koszulComplex φ).extendXIso embeddingDownNat rfl
-
-/-- The normalized comparison agrees with the comparison at natural degree zero. -/
--- Keep the literal target index in differential simp rules.
-lemma cochainXIsoZero_eq : cochainXIsoZero φ = cochainXIso φ 0 := (rfl)
 
 /-- The differential in cochain degree `-(q+1)` is the supplied Koszul differential. -/
 theorem cochain_d (q : ℕ) :
@@ -127,7 +118,7 @@ instance isStrictlyGE_cochain_toSpanSingleton (a : R) :
 @[simp]
 theorem cochain_d_neg_one_apply (x : (cochain φ).X (-1)) :
     exteriorPower.zeroEquiv R M
-      ((cochainXIsoZero φ).hom.hom (((cochain φ).d (-1) 0).hom x)) =
+      ((cochainXIso φ 0).hom.hom (((cochain φ).d (-1) 0).hom x)) =
       φ (exteriorPower.oneEquiv R M ((cochainXIso φ 1).hom.hom x)) := by
   have hx := HomologicalComplex.extend_d_comp_extendXIso_hom_apply embeddingDownNat
     (koszulComplex φ) (i := 1) (j := 0) rfl rfl x
@@ -135,31 +126,20 @@ theorem cochain_d_neg_one_apply (x : (cochain φ).X (-1)) :
     ((congrArg (exteriorPower.zeroEquiv R M) (koszulComplex_d_apply φ 0 _)).trans
       (zeroEquiv_koszulDifferential_zero φ _))
 
-/-- The first differential in exterior-power coordinates is multiplication by `a`. -/
--- The general simp rule followed by LinearMap.toSpanSingleton_apply already proves this.
-theorem cochain_d_neg_one_toSpanSingleton_apply (a : R)
-    (x : (cochain (LinearMap.toSpanSingleton R R a)).X (-1)) :
-    exteriorPower.zeroEquiv R R
-      ((cochainXIsoZero (LinearMap.toSpanSingleton R R a)).hom.hom
-        (((cochain (LinearMap.toSpanSingleton R R a)).d (-1) 0).hom x)) =
-      exteriorPower.oneEquiv R R
-        ((cochainXIso (LinearMap.toSpanSingleton R R a) 1).hom.hom x) * a := by
-  exact cochain_d_neg_one_apply (LinearMap.toSpanSingleton R R a) x
-
 /-- In degree `-1` the cohomology is the kernel of multiplication by `a`. -/
 def cochainHomologyNegOneEquivKer (a : R) :
     (cochain (LinearMap.toSpanSingleton R R a)).homology (-1) ≃ₗ[R]
       LinearMap.ker (LinearMap.toSpanSingleton R R a) := by
   let φ := LinearMap.toSpanSingleton R R a
   let K := cochain φ
-  let e := (cochainXIso φ 1).toLinearEquiv.trans (exteriorPower.oneEquiv R R)
-  let e' := (cochainXIso φ 0).toLinearEquiv.trans (exteriorPower.zeroEquiv R R)
+  let e : (K.X (-1)) ≃ₗ[R] R := (cochainXIso φ 1).toLinearEquiv.trans (exteriorPower.oneEquiv R R)
+  let e' : (K.X 0) ≃ₗ[R] R := (cochainXIso φ 0).toLinearEquiv.trans (exteriorPower.zeroEquiv R R)
   refine K.homologyEquivOfIncomingDEqZero (i := -2) (j := -1) (k := 0)
     (by simp) (by simp) e ?_ ?_
   · exact (CochainComplex.isZero_of_isStrictlyGE K (-1) (-2) (by decide)).eq_of_src _ _
   · refine LinearMap.map_ker_eq_ker_of_comp_eq _ e.surjective e'.injective ?_
     ext x
-    exact (cochain_d_neg_one_toSpanSingleton_apply a x).symm
+    exact (cochain_d_neg_one_apply (LinearMap.toSpanSingleton R R a) x).symm
 
 /-- Degree-zero cohomology is the quotient by the image of the functional. -/
 def cochainHomologyZeroEquiv :

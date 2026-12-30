@@ -61,7 +61,9 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
   formula for an arbitrary covariant derivative.
 * `CovariantDerivative.ContMDiffCovariantDerivative.of_le`: on a `C^(n+1)` finite-rank real
   vector bundle over a finite-dimensional Hausdorff smooth manifold, a `C^n` connection is
-  `C^m` for `m ≤ n ≤ ∞`. `CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff`
+  `C^m` for `m ≤ n ≤ ∞`, and
+  `CovariantDerivative.ContMDiffCovariantDerivative.of_le_of_contMDiffVectorBundle` is the case of a
+  smooth bundle. `CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff`
   gives the continuously differentiable case for a smooth connection on a smooth bundle, and
   `CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le` that for a `C^n` connection on
   a smooth bundle, `1 ≤ n ≤ ∞`. Instances supply the case `m = 0` for `C¹` and for smooth
@@ -682,6 +684,22 @@ theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.of_le
     exact covariantDerivative_eq_frameCovariantDerivative_add_sum b hcov hy
       (((hσe y hy).contMDiffAt (e.open_baseSet.mem_nhds hy)).mdifferentiableAt (by simp))
 
+/-- On a smooth finite-rank real vector bundle over a Hausdorff smooth manifold, a `C^n` connection
+is `C^m` for every `m ≤ n ≤ ∞`. -/
+theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.of_le_of_contMDiffVectorBundle
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+    {cov : CovariantDerivative I F V} {m : ℕ∞ω} {n : ℕ∞} (h : cov.ContMDiffCovariantDerivative n)
+    (hmn : m ≤ n) : cov.ContMDiffCovariantDerivative m := by
+  have : ContMDiffVectorBundle ((n : ℕ∞ω) + 1) F V I := .of_le (n := ∞) (mod_cast le_top)
+  exact h.of_le hmn
+
 /-- A connection of class `C^n`, `1 ≤ n ≤ ∞`, on a smooth finite-rank vector bundle is continuously
 differentiable. -/
 theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le
@@ -694,9 +712,8 @@ theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le
     [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
     [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
     {cov : CovariantDerivative I F V} {n : ℕ∞} (h : cov.ContMDiffCovariantDerivative n)
-    (hn : 1 ≤ n) : cov.ContMDiffCovariantDerivative 1 := by
-  have : ContMDiffVectorBundle ((n : ℕ∞ω) + 1) F V I := .of_le (n := ∞) (mod_cast le_top)
-  exact h.of_le (mod_cast hn)
+    (hn : 1 ≤ n) : cov.ContMDiffCovariantDerivative 1 :=
+  h.of_le_of_contMDiffVectorBundle (mod_cast hn)
 
 /-- A smooth connection on a smooth finite-rank vector bundle is continuously differentiable. -/
 theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff
