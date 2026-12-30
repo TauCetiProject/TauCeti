@@ -216,12 +216,6 @@ private theorem inner_ofComplexModule_fiber (b : B) (u v : J.Fiber b) :
       (AlmostComplexStructure.ofComplexModule (J.Fiber b) v) = inner ℝ u v := by
   simp only [AlmostComplexStructure.ofComplexModule_apply, inner_I_smul_I_smul]
 
-/-- A vector `v` of `J.Fiber` is orthogonal to `i v`. -/
-@[simp]
-theorem inner_self_I_smul (b : B) (v : J.Fiber b) : inner ℝ v (Complex.I • v) = 0 := by
-  simpa only [AlmostComplexStructure.ofComplexModule_apply] using
-    AlmostComplexStructure.inner_self_apply (J.inner_ofComplexModule_fiber b) v
-
 /-- The norm of `J.Fiber` is homogeneous for the complex scalar multiplication: the fibres of the
 complex bundle `J.Fiber` are complex normed spaces. -/
 instance instNormedSpaceFiber (b : B) : NormedSpace ℂ (J.Fiber b) where

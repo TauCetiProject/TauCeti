@@ -354,9 +354,10 @@ private theorem exists_linearIsometry_normalRepresentative
   · exact (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj _,
       (f.contMDiff_normalRepresentative (P := P) hn (m := ∞) (by simp) hdim).congr fun v ↦
         congrArg (TotalSpace.mk' V (f v.proj)) (hr v.proj v.snd)⟩
-  · exact (hr x _).trans ((normalRepresentative_normalComplexStructure (hJg x) v).trans
-      ((J.pullbackComplexStructure_apply_apply f x _).symm.trans
-        (congrArg (J.pullbackComplexStructure f x) (hr x v).symm)))
+  · refine (hr x _).trans ?_
+    rw [normalComplexStructure_apply, normalRepresentative_normalComplexStructureAt (hJ x) (hJg x)]
+    exact (J.pullbackComplexStructure_apply_apply f x _).symm.trans
+      (congrArg (J.pullbackComplexStructure f x) (hr x v).symm)
   · exact eq_zero_of_mfderiv_eq_normalRepresentative (h.trans (hr x v))
 
 /-- The tube of normal discs, with lengths measured by the norm of the complex normal bundle. -/
@@ -462,7 +463,7 @@ include hJg in
 omit [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
 /-- If `J` is orthogonal at `f x`, then for a unit normal class `s` at `x` the point `a s` lies in
 the disc bundle of radius `R` exactly when `|a| < R`. -/
-theorem mk_smul_mem_normalDiscBundle {R : ℝ} {a : ℂ} :
+theorem mk_smul_mem_normalDiscBundle_iff {R : ℝ} {a : ℂ} :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∀ {s : (JN).Fiber x}, ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 →
@@ -470,6 +471,28 @@ theorem mk_smul_mem_normalDiscBundle {R : ℝ} {a : ℂ} :
         a ∈ ball (0 : ℂ) R) := by
   intro s hs
   rw [mem_normalDiscBundle, norm_normalRepresentative_smul hJg, hs, mul_one, mem_ball_zero_iff]
+
+include hJg in
+/-- If `J` is orthogonal at `f x`, then for a unit normal class `s` at `x` the fibre at `x` of the
+disc bundle of radius `R` consists of the points `a s` with `|a| < R`. -/
+theorem normalDiscBundle_inter_preimage_proj_singleton {R : ℝ} :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ {s : (JN).Fiber x}, ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 →
+      f.normalDiscBundle J hn hdim hJ R ∩ TotalSpace.proj ⁻¹' {x} =
+        (fun a : ℂ ↦ (⟨x, a • s⟩ : TotalSpace ℂ (JN).Fiber)) '' ball 0 R := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  intro s hs
+  refine Subset.antisymm ?_ ?_
+  · rintro ⟨x', v⟩ ⟨hv, hx⟩
+    obtain rfl : x' = x := hx
+    obtain ⟨a, rfl⟩ := exists_smul_eq_of_finrank_eq_one
+      ((VectorBundle.finrank_eq ℂ ℂ (JN).Fiber _).trans (finrank_self ℂ))
+      (ne_zero_of_norm_normalRepresentative_eq_one hs) v
+    exact ⟨a, (mk_smul_mem_normalDiscBundle_iff hJg hs).1 hv, rfl⟩
+  · rintro _ ⟨a, ha, rfl⟩
+    exact ⟨(mk_smul_mem_normalDiscBundle_iff hJg hs).2 ha, rfl⟩
 
 end Norm
 
@@ -576,8 +599,8 @@ theorem injOn_smul
       InjOn (fun a : ℂ ↦ Ψ ⟨x, a • s⟩) (ball 0 R) := by
   intro s hs a ha b hb hab
   have hs0 := ne_zero_of_norm_normalRepresentative_eq_one hs
-  have hab' := h.injOn ((mk_smul_mem_normalDiscBundle hJg hs).2 ha)
-    ((mk_smul_mem_normalDiscBundle hJg hs).2 hb) hab
+  have hab' := h.injOn ((mk_smul_mem_normalDiscBundle_iff hJg hs).2 ha)
+    ((mk_smul_mem_normalDiscBundle_iff hJg hs).2 hb) hab
   exact smul_left_injective ℂ hs0 (TotalSpace.mk_injective x hab')
 
 /-- **The normal discs are embedded.** If `J` is orthogonal at `f x`, then for a unit normal class
@@ -605,7 +628,7 @@ theorem isEmbedding_domRestrict_smul
     (FiberBundle.totalSpaceMk_isEmbedding ℂ (JN).Fiber x).comp
       (isClosedEmbedding_smul_left (ne_zero_of_norm_normalRepresentative_eq_one hs)).isEmbedding
   exact hΨ.comp ((hι.comp .subtypeVal).codRestrict _ fun a ↦
-    (mk_smul_mem_normalDiscBundle hJg hs).2 a.property)
+    (mk_smul_mem_normalDiscBundle_iff hJg hs).2 a.property)
 
 /-- **The normal discs are immersed.** If `J` is orthogonal at `f x`, then for a unit normal class
 `s` at `x` the disc `a ↦ Ψ(a s)` has injective differential at every point of `|a| < R`. -/
@@ -629,7 +652,7 @@ theorem injective_mfderiv_smul
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   intro s hs z hz
   have hs0 := ne_zero_of_norm_normalRepresentative_eq_one hs
-  have hΨ := h.isLocalDiffeomorphOn ⟨_, (mk_smul_mem_normalDiscBundle hJg hs).2 hz⟩
+  have hΨ := h.isLocalDiffeomorphOn ⟨_, (mk_smul_mem_normalDiscBundle_iff hJg hs).2 hz⟩
   intro a b hab
   have hΨd := hΨ.mdifferentiableAt one_ne_zero
   have hd (a : ℂ) := (hΨd.comp_totalSpaceMk.mfderiv_smul_apply_eq_fiberDeriv rfl a).trans
@@ -669,32 +692,6 @@ theorem mfderiv_smul_zero
   rw [map_zero]
   exact zero_add _
 
-/-- If `J` is orthogonal at `f x`, then for a unit normal class `s` at `x` the disc `a ↦ Ψ(a s)`,
-`|a| < R`, is the image of the fibre at `x` of the disc bundle. -/
-theorem image_smul_ball
-    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      TotalSpace ℂ (JN).Fiber → X} {x : S}
-    (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    ∀ {s : (JN).Fiber x}, ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 →
-      (fun a : ℂ ↦ Ψ ⟨x, a • s⟩) '' ball 0 R =
-        Ψ '' (f.normalDiscBundle J hn hdim hJ R ∩ TotalSpace.proj ⁻¹' {x}) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  intro s hs
-  ext y
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨_, ⟨(mk_smul_mem_normalDiscBundle hJg hs).2 ha, rfl⟩, rfl⟩
-  · rintro ⟨⟨x', v⟩, ⟨hv, hx⟩, rfl⟩
-    obtain rfl : x' = x := hx
-    obtain ⟨a, rfl⟩ := exists_smul_eq_of_finrank_eq_one
-      ((VectorBundle.finrank_eq ℂ ℂ (JN).Fiber _).trans (finrank_self ℂ))
-      (ne_zero_of_norm_normalRepresentative_eq_one hs) v
-    exact ⟨a, (mk_smul_mem_normalDiscBundle hJg hs).1 hv, rfl⟩
-
 /-- **The normal discs partition the tube.** Let `J` be orthogonal along `f`, and choose a unit
 normal class `s x` at every point `x` of the submanifold; no continuity in `x` is needed. Then every
 point of the tube lies on the disc `a ↦ Ψ(a (s x))`, `|a| < R`, for exactly one `x`. -/
@@ -713,14 +710,18 @@ theorem existsUnique_mem_image_disc
   intro s hs
   obtain ⟨v, hv, rfl⟩ := hy
   refine ⟨v.proj, ?_, fun x hx ↦ ?_⟩
-  · exact (image_smul_ball (Ψ := Ψ) (hJg _) (hs _)).ge ⟨v, ⟨hv, rfl⟩, rfl⟩
-  · obtain ⟨w, ⟨hw, rfl⟩, hwv⟩ := (image_smul_ball (Ψ := Ψ) (hJg x) (hs x)).le hx
-    exact congrArg TotalSpace.proj (h.injOn hw hv hwv)
+  · obtain ⟨a, ha, hav⟩ :=
+      (normalDiscBundle_inter_preimage_proj_singleton (hJg _) (hs _)).le ⟨hv, rfl⟩
+    exact ⟨a, ha, congrArg Ψ hav⟩
+  · obtain ⟨a, ha, hav⟩ := hx
+    exact congrArg TotalSpace.proj
+      (h.injOn ((mk_smul_mem_normalDiscBundle_iff (hJg x) (hs x)).2 ha) hv hav)
 
 /-- **The projection of the tube to the submanifold.** For a continuous Riemannian metric, the
 bundle projection `N → S`, read through `Ψ`, is a `C¹` map from the tube to `S` with surjective
 differentials. Its fibre over `x` in the tube is the image of the fibre at `x` of the disc bundle;
-where `J` is orthogonal at `f x`, this is the normal disc at `x`, by `image_smul_ball`. -/
+where `J` is orthogonal at `f x`, this is the normal disc at `x`, by
+`normalDiscBundle_inter_preimage_proj_singleton`. -/
 theorem exists_projection [Nonempty S]
     [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
@@ -812,7 +813,8 @@ theorem exists_isOpen_foliation [I.Boundaryless] [I'.Boundaryless] [CompactSpace
     have ha := (f.normalComplexStructure hn J hdim hJ).fiberEquiv x |>.map_eq_zero_iff.1
       (eq_zero_of_mfderiv_eq_normalRepresentative (hua.trans (h.mfderiv_smul_zero (s x) a)))
     exact (smul_eq_zero.1 ha).resolve_right (ne_zero_of_norm_normalRepresentative_eq_one (hs x))
-  · refine (IsNormalDiscTube.image_smul_ball (hJg x) (hs x)).trans (Subset.antisymm ?_ ?_)
+  · rw [← image_image Ψ, ← normalDiscBundle_inter_preimage_proj_singleton (hJg x) (hs x)]
+    refine Subset.antisymm ?_ ?_
     · rintro _ ⟨v, ⟨hv, hvx⟩, rfl⟩
       exact ⟨⟨v, hv, rfl⟩, (hpΨ v hv).trans hvx⟩
     · rintro _ ⟨⟨v, hv, rfl⟩, hvx⟩
