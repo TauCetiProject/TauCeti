@@ -55,10 +55,11 @@ divisible by `π`: modulo the maximal ideal `f(H) - H(g(X))` reduces to `h ^ q -
 in which every `π - πʳ` with `r ≥ 2` is regular, is the same computation
 (`TauCeti.eq_of_lubinTate_functional_equation`).
 
-The solutions form a calculus (`TauCeti.IsLubinTateInterpolant`). Substituting solutions, in any
-set of variables, into a solution in finitely many variables gives a solution, and on linear forms
-this is matrix multiplication (`TauCeti.IsLubinTateInterpolant.subst`). By uniqueness, identities
-between the interpolated series follow from the corresponding identities of linear forms.
+The solutions form a calculus (`TauCeti.IsLubinTateInterpolant`). Substituting solutions for `g`
+and `h`, in any set of variables, into a solution for `f` and `g` in finitely many variables gives a
+solution for `f` and `h` when `h(0) = 0`, and on linear forms this is matrix multiplication
+(`TauCeti.IsLubinTateInterpolant.subst`). By uniqueness, identities between the interpolated series
+follow from the corresponding identities of linear forms.
 
 To compare Lubin–Tate series for different uniformizers one needs a **semilinear** form of the
 problem (`TauCeti.IsSemilinearLubinTateInterpolant`). There `φ` is an endomorphism of `O` lifting
@@ -104,11 +105,11 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
   that the map is local.
 * `TauCeti.IsLubinTateSeries.map_eq_X_pow`: a Lubin–Tate series becomes `X ^ q` along every ring
   homomorphism that kills the maximal ideal.
-* `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution in finitely many
-  variables.
+* `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions for `g` and `h`, where
+  `h(0) = 0`, into a solution for `f` and `g` in finitely many variables.
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of
-  coefficients along a ring homomorphism, which in the semilinear case intertwines the
-  endomorphisms of the two coefficient rings.
+  coefficients in solutions for `f` and `g`, where `g(0) = 0`, along a ring homomorphism, which in
+  the semilinear case intertwines the endomorphisms of the two coefficient rings.
 * `TauCeti.IsLubinTateInterpolant.eq_of_irreducible` and `TauCeti.IsLubinTateInterpolant.unique`:
   uniqueness of solutions, over a torsion-free algebra and over `O`.
 * `TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`: existence and
@@ -290,9 +291,9 @@ private def defect (φ : R →+* R) (f g : R⟦X⟧) (H : MvPowerSeries σ R) : 
 
 variable {φ : R →+* R}
 
-/-- **The variation of the defect.** If `H` and `H'` have zero constant coefficient, then in each
-degree `m` at most the order of `H' - H`, the defect changes by `c x - dᵐ φ(x)` when the coefficient
-of `H` changes by `x`, where `c` and `d` are the linear coefficients of `f` and `g`. -/
+/-- **The variation of the defect.** If `g`, `H` and `H'` have zero constant coefficient, then in
+each degree `m` at most the order of `H' - H`, the defect changes by `c x - dᵐ φ(x)` when the
+coefficient of `H` changes by `x`, where `c` and `d` are the linear coefficients of `f` and `g`. -/
 private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : constantCoeff g = 0)
     {H H' : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0)
     (hH' : MvPowerSeries.constantCoeff H' = 0) {e : σ →₀ ℕ}
@@ -396,9 +397,9 @@ private theorem exists_two_le_order_defect {f g : R⟦X⟧} (hf₀ : constantCoe
   · obtain ⟨i, rfl⟩ := (Set.ext_iff.mp Finsupp.range_single_one e).mpr h1
     rw [h1, pow_one, hL₁, ha, sub_self]
 
-/-- **Passage to the limit.** If the stages `S n` have zero constant coefficient and linear part
-`a`, solve the functional equation below degree `n + 2`, and agree with the next stage below
-degree `n`, then their limit solves the equation. -/
+/-- **Passage to the limit.** Let `g` have zero constant coefficient. If the stages `S n` have zero
+constant coefficient and linear part `a`, solve the functional equation below degree `n + 2`, and
+agree with the next stage below degree `n`, then their limit solves the equation. -/
 private theorem exists_defect_eq_zero_of_stages {f g : R⟦X⟧} (hg₀ : constantCoeff g = 0)
     {a : σ → R} {S : ℕ → MvPowerSeries σ R} (h₀ : ∀ n, MvPowerSeries.constantCoeff (S n) = 0)
     (h₁ : ∀ n i, MvPowerSeries.coeff (Finsupp.single i 1) (S n) = a i)
@@ -429,8 +430,9 @@ section Existence
 variable {O : Type*} [CommRing O] [IsLocalRing O] {p n : ℕ} [ExpChar (ResidueField O) p]
   {φ : O →+* O} {c d : O} {f g : O⟦X⟧}
 
-/-- Modulo the maximal ideal the defect vanishes when `φ` lifts the `p ^ n`-power map: there both
-`f(H)` and `H^φ(g(X))` reduce to the `p ^ n`-th power of the reduction of `H`. -/
+/-- Modulo the maximal ideal the defect of a series `H` with zero constant coefficient vanishes when
+`φ` lifts the `p ^ n`-power map and `f` and `g` are Lubin–Tate series with exponent `p ^ n`: there
+both `f(H)` and `H^φ(g(X))` reduce to the `p ^ n`-th power of the reduction of `H`. -/
 private theorem map_residue_defect (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n)
     (hf : IsLubinTateSeries c (p ^ n) f) (hg : IsLubinTateSeries d (p ^ n) g)
     {H : MvPowerSeries σ O} (hH : MvPowerSeries.constantCoeff H = 0) :
@@ -452,10 +454,11 @@ private theorem map_residue_defect (hφ : ∀ x, residue O (φ x) = residue O x 
   rw [← MvPowerSeries.map_iterateFrobenius_expand p hp, MvPowerSeries.map_expand,
     MvPowerSeries.expand, MvPowerSeries.coe_substAlgHom, sub_self]
 
-/-- One step of the construction: a series `H` solving the functional equation below degree
-`k + 2` can be corrected in degree `k + 2` so that it solves it below degree `k + 3`. The
-coefficients of the error are divisible by `c`, so the correction exists as soon as every equation
-`c x - d ^ (k + 2) φ(x) = c y` has a solution. -/
+/-- One step of the construction, for Lubin–Tate series `f` and `g` and a lift `φ` of the
+`p ^ n`-power map: a series `H` with zero constant coefficient solving the functional equation below
+degree `k + 2` can be corrected in degree `k + 2` so that it solves it below degree `k + 3`. The
+maximal ideal is generated by `c`, so the coefficients of the error are divisible by `c`, and the
+correction exists as soon as every equation `c x - d ^ (k + 2) φ(x) = c y` has a solution. -/
 private theorem exists_le_order_defect_add (hc : maximalIdeal O = Ideal.span {c})
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n) (hf : IsLubinTateSeries c (p ^ n) f)
     (hg : IsLubinTateSeries d (p ^ n) g) (k : ℕ)
@@ -493,8 +496,9 @@ private theorem exists_le_order_defect_add (hc : maximalIdeal O = Ideal.span {c}
   · rw [ite_eq_left heq, heq, hx, neg_add_cancel]
 
 /-- **Existence of the interpolating series** over a local ring with maximal ideal generated by `c`,
-for a lift `φ` of the `p ^ n`-power map, when the equations `c x - dʳ φ(x) = c y` with `r ≥ 2` are
-solvable. -/
+for a lift `φ` of the `p ^ n`-power map, Lubin–Tate series `f` and `g` for `c` and `d` with exponent
+`p ^ n`, and a linear form with `c aᵢ = d φ(aᵢ)`, when the equations `c x - dʳ φ(x) = c y` with
+`r ≥ 2` are solvable. -/
 private theorem exists_defect_eq_zero (hc : maximalIdeal O = Ideal.span {c})
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n) (hf : IsLubinTateSeries c (p ^ n) f)
     (hg : IsLubinTateSeries d (p ^ n) g)
@@ -552,8 +556,8 @@ structure IsLubinTateInterpolant (f g : O⟦X⟧) (a : σ → O) (H : MvPowerSer
   /-- A solution satisfies `f(H) = H(g(X₁), g(X₂), …)`. -/
   subst_eq : f.subst H = H.subst fun i ↦ g.toMvPowerSeries i
 
-/-- The variable `Xᵢ` solves the interpolation problem for `f` and `f` and the `i`-th coordinate
-form. -/
+/-- If `f(0) = 0`, the variable `Xᵢ` solves the interpolation problem for `f` and `f` and the `i`-th
+coordinate form. -/
 theorem isLubinTateInterpolant_X [DecidableEq σ] {f : O⟦X⟧} (hf : constantCoeff f = 0) (i : σ) :
     IsLubinTateInterpolant f f (fun j ↦ if j = i then 1 else 0) (MvPowerSeries.X i) :=
   ⟨MvPowerSeries.constantCoeff_X i, fun j ↦ MvPowerSeries.coeff_index_single_X i j, by
@@ -605,9 +609,9 @@ namespace IsSemilinearLubinTateInterpolant
 
 variable {φ : O →+* O}
 
-/-- Substituting solutions of the semilinear problem for `g` and `h`, in any set of variables, into
-a solution for `f` and `g` in finitely many variables gives a solution for `f` and `h`, whose linear
-form is the product of the linear forms. -/
+/-- If `h(0) = 0`, substituting solutions of the semilinear problem for `g` and `h`, in any set of
+variables, into a solution for `f` and `g` in finitely many variables gives a solution for `f` and
+`h`, whose linear form is the product of the linear forms. -/
 theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ → O}
     {H : MvPowerSeries σ O}
     (hH : IsSemilinearLubinTateInterpolant φ f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
@@ -636,9 +640,10 @@ theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ
     funext i
     rw [subst_toMvPowerSeries hs, (hG i).subst_eq]
 
-/-- **Change of coefficients.** A ring homomorphism `ρ : O → S` which intertwines the endomorphisms
-`φ` of `O` and `ψ` of `S` carries solutions for `φ` to solutions for `ψ`. For `ρ = φ = ψ` this says
-that `H^φ` solves the problem for `f^φ` and `g^φ`. -/
+/-- **Change of coefficients.** Let `g(0) = 0`. A ring homomorphism `ρ : O → S` which intertwines
+the endomorphisms `φ` of `O` and `ψ` of `S` carries solutions for `φ`, `f` and `g` to solutions for
+`ψ` and the images of `f` and `g` under `ρ`. For `ρ = φ = ψ` this says that `H^φ` solves the problem
+for `f^φ` and `g^φ`. -/
 theorem map {S : Type*} [CommRing S] {ψ : S →+* S} (ρ : O →+* S) (hρ : ρ.comp φ = ψ.comp ρ)
     {f g : O⟦X⟧} (hg₀ : constantCoeff g = 0) {a : σ → O} {H : MvPowerSeries σ O}
     (hH : IsSemilinearLubinTateInterpolant φ f g a H) :
@@ -663,17 +668,17 @@ theorem isSemilinearLubinTateInterpolant {f g : O⟦X⟧} {a : σ → O} {H : Mv
     IsSemilinearLubinTateInterpolant φ f g a H :=
   ⟨h.constantCoeff_eq_zero, h.coeff_single, by rw [hφ, h.subst_eq]⟩
 
-/-- **Change of coefficients.** A ring homomorphism `ρ` carries solutions for `f` and `g` to
-solutions for their images under `ρ`. -/
+/-- **Change of coefficients.** If `g(0) = 0`, a ring homomorphism `ρ` carries solutions for `f` and
+`g` to solutions for their images under `ρ`. -/
 theorem map {S : Type*} [CommRing S] (ρ : O →+* S) {f g : O⟦X⟧} (hg₀ : constantCoeff g = 0)
     {a : σ → O} {H : MvPowerSeries σ O} (hH : IsLubinTateInterpolant f g a H) :
     IsLubinTateInterpolant (f.map ρ) (g.map ρ) (fun i ↦ ρ (a i)) (H.map ρ) := by
   rw [← isSemilinearLubinTateInterpolant_id_iff] at hH ⊢
   exact hH.map ρ (by rw [RingHom.comp_id, RingHom.id_comp]) hg₀
 
-/-- Substituting solutions for `g` and `h`, in any set of variables, into a solution for `f` and `g`
-in finitely many variables gives a solution for `f` and `h`, whose linear form is the product of the
-linear forms. -/
+/-- If `h(0) = 0`, substituting solutions for `g` and `h`, in any set of variables, into a solution
+for `f` and `g` in finitely many variables gives a solution for `f` and `h`, whose linear form is
+the product of the linear forms. -/
 theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ → O}
     {H : MvPowerSeries σ O}
     (hH : IsLubinTateInterpolant f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
@@ -682,8 +687,8 @@ theorem subst [Fintype σ] {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : σ
   simp only [← isSemilinearLubinTateInterpolant_id_iff] at hH hG ⊢
   exact hH.subst hh hG
 
-/-- Substituting two solutions for `f` and `g` into a solution for `f` and `f` with linear form
-`X + Y` gives a solution for `f` and `g` whose linear form is the sum. -/
+/-- If `g(0) = 0`, substituting two solutions for `f` and `g` into a solution for `f` and `f` with
+linear form `X + Y` gives a solution for `f` and `g` whose linear form is the sum. -/
 theorem subst_pair {f g : O⟦X⟧} (hg : constantCoeff g = 0)
     {F : MvPowerSeries (Fin 2) O} (hF : IsLubinTateInterpolant f f (fun _ ↦ 1) F) {a b : τ → O}
     {x y : MvPowerSeries τ O} (hx : IsLubinTateInterpolant f g a x)
@@ -693,8 +698,9 @@ theorem subst_pair {f g : O⟦X⟧} (hg : constantCoeff g = 0)
     Fin.forall_fin_two.mpr ⟨hx, hy⟩
   simpa [Fin.sum_univ_two] using hF.subst hg h
 
-/-- Substituting a solution for `g` and `h` into a one-variable solution for `f` and `g` gives a
-solution for `f` and `h`. -/
+/-- If `h(0) = 0`, substituting a solution for `g` and `h` with linear form `b` into a one-variable
+solution for `f` and `g` with linear form `a X` gives a solution for `f` and `h` with linear form
+`a b`. -/
 theorem powerSeries_subst {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : O} {u : O⟦X⟧}
     (hu : IsLubinTateInterpolant f g (fun _ : Unit ↦ a) u) {b : τ → O} {x : MvPowerSeries τ O}
     (hx : IsLubinTateInterpolant g h b x) :

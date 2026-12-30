@@ -76,7 +76,8 @@ variable [IsAdicComplete (maximalIdeal O) O] {B K : Type*} [CommRing B] [IsDomai
   [IsScalarTower O K B]
 
 /-- An automorphism `σ` which acts on `A` as `φ` sends the image `θ(t)` of a torsion point `t` of
-`F_f` to `[v c]_g(θ(t))`, where `c = χ_π(σ)`, provided that `θ^φ ∘ [c]_f = [v c]_g ∘ θ`. -/
+`F_f` to `[v c]_g(θ(t))`, where `c = χ_π(σ)`, provided that `θ(0) = 0`, that `θ(t)` is a torsion
+point of `F_g`, and that `θ^φ ∘ [c]_f = [v c]_g ∘ θ`. -/
 private theorem apply_aevalRoot_eq [IsLocalRing A] [IsAdicComplete (maximalIdeal A) A]
     [IsLocalHom (algebraMap O A)] (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)

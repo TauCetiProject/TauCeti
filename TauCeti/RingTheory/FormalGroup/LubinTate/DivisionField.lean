@@ -275,11 +275,12 @@ end Degree
 
 /-! ### Torsion levels under solutions of the semilinear interpolation problem -/
 
-/-- **A semilinear solution preserves torsion levels.** Let `P` be a Lubin–Tate polynomial and `Q` a
-polynomial over `A`, let `φ` be an endomorphism of `A` fixing their coefficients, and let `θ` be a
-series with `θ(0) = 0` and invertible linear coefficient `a` such that `Q(θ) = θ^φ(P)`, where `θ^φ`
-is `θ` with `φ` applied to its coefficients. Then a root `t` of some iterate of `P` is a root of the
-`k`-th iterate of `P` exactly when `θ(t)` is a root of the `k`-th iterate of `Q`. -/
+/-- **A semilinear solution preserves torsion levels.** Let `A` be a complete local ring, `P` a
+Lubin–Tate polynomial and `Q` a polynomial over `A`, `φ` an endomorphism of `A` fixing their
+coefficients, and `θ` a series with `θ(0) = 0` and invertible linear coefficient `a` such that
+`Q(θ) = θ^φ(P)`, where `θ^φ` is `θ` with `φ` applied to its coefficients. Then a root `t` of some
+iterate of `P` is a root of the `k`-th iterate of `P` exactly when `θ(t)` is a root of the `k`-th
+iterate of `Q`. -/
 theorem aeval_aevalRoot_iterate_eq_zero_iff {A B : Type*} [CommRing A] [IsLocalRing A]
     [IsAdicComplete (maximalIdeal A) A] [CommRing B] [Algebra A B] {φ : A →+* A} {c : A} {q : ℕ}
     {P Q : A[X]} (hP : IsLubinTatePolynomial c q P) (hPφ : P.map φ = P) (hQφ : Q.map φ = Q)

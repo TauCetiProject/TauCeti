@@ -89,8 +89,10 @@ variable {O A : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 
 namespace IsLubinTateSeries
 
-/-- The semilinear interpolation problem over `A` for `g` and `f` with linear form `∑ aᵢ w Xᵢ`,
-where `aᵢ ∈ O` and `φ(w) = v w`, has a unique solution. -/
+/-- Let `A` be complete with uniformizer `ϖ = v π`, and let `φ` lift the `q`-power Frobenius of its
+residue field, where `q` is the residue cardinality of `O`. For Lubin–Tate series `f` and `g` for
+`π` and `ϖ`, the semilinear interpolation problem over `A` for `g` and `f` with linear form
+`∑ aᵢ w Xᵢ`, where `aᵢ ∈ O` and `φ(w) = v w`, has a unique solution. -/
 private theorem existsUnique_isSemilinearLubinTateInterpolant_map
     [IsAdicComplete (maximalIdeal A) A] (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hϖ : Irreducible ϖ)
@@ -118,8 +120,10 @@ private theorem existsUnique_isSemilinearLubinTateInterpolant_map
   ring
 
 omit [IsDiscreteValuationRing A] in
-/-- A homomorphism `θ : F_f → F_g` of formal `O`-modules over `A` satisfies `θ^ψ = θ ∘ [c]_f` for an
-`O`-algebra endomorphism `ψ` of `A` which multiplies the linear coefficient of `θ` by `c ∈ O`. -/
+/-- Let `A` be a domain in which the uniformizer `ϖ` of `O` is irreducible. A homomorphism
+`θ : F_f → F_g` of formal `O`-modules over `A`, where `g` is a Lubin–Tate series for `ϖ`, satisfies
+`θ^ψ = θ ∘ [c]_f` for an `O`-algebra endomorphism `ψ` of `A` which multiplies the linear coefficient
+of `θ` by `c ∈ O`. -/
 private theorem map_eq_subst_act_of_map_coeff_one_eq
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
