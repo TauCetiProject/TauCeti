@@ -124,8 +124,9 @@ theorem hopfIdeal_eq_bot_of_simpleRoot_le_ker
   have hker (γ : Fin t.numRoots)
       (hγ : J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom) :
       (J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
-        (CommHopfAlgCat.mkQuotient_surjective _ _)).toIdeal ≤ RingHom.ker
-          (CommHopfAlgCat.mkQuotient _ _ ≫ D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom := by
+        (CommHopfAlgCat.mkQuotient_surjective _ _)).toIdeal ≤
+      RingHom.ker (CommHopfAlgCat.mkQuotient _ _ ≫
+        D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom := by
     intro y hy
     have hy' := hγ (HopfIdeal.mem_toIdeal.mpr
       (HopfIdeal.mem_comapOfSurjective.mp (HopfIdeal.mem_toIdeal.mp hy)))
