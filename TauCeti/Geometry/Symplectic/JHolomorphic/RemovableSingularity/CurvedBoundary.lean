@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.AdaptedChart
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.Boundary
+public import TauCeti.LinearAlgebra.TotallyReal.Basic
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Geometry.Manifold.Complex.TotallyReal.FlatChart
 import TauCeti.Geometry.Symplectic.CompatibleMetric
-import TauCeti.Geometry.Symplectic.Standard.L2
 
 /-!
 # Removal of a boundary puncture at a curved totally real boundary, in one chart
@@ -40,26 +39,25 @@ form nor any compatibility between `J` and a metric is assumed: near a
 totally real submanifold, `J` is tamed in a suitable chart by a constant symplectic form for which
 the submanifold is flat and Lagrangian.
 
-The proof reads `u` in an adapted chart. The adapted extension
-`(x, y) ↦ γ x + J (γ x) (Dγ x y)` inverts, near `(x₁, 0)`, to a chart of `W` onto an open subset
-of `V × V`, read here on the Euclidean product `WithLp 2 (V × V)`, which sends `L` onto the zero
-section `{y = 0}` and in which the pulled-back structure `J'` is the standard structure
-`J₀ (x, y) = (-y, x)` along the zero section (`TauCeti.exists_adaptedChart_of_isInducing`,
-`OpenPartialHomeomorph.pullbackEnd_of_coe_eq_adaptedNormalExtension`). The standard symplectic
-form `ω₀` vanishes on the zero section and `ω₀(·, J₀ ·)` is the inner product, so `ω₀` tames
-`J'` with constant `1 / 2` on a closed ball `K` about `(x₁, 0)` on which `J'` stays within `1 / 2`
-of `J₀` (`TauCeti.SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply`).
-The neighbourhood `N` is the part of the chart's target that the chart sends into `K`.
-In the chart `u` becomes a finite-energy solution for `J'` with boundary on the zero section and
-image in `K`, so the flat theorem applies, and the filling is carried back by the chart. The
-chart costs one derivative: it is `C^(ℓ+1)` and `J'` is `C^ℓ`.
+The proof reads `u` in an adapted chart. The adapted extension `(x, y) ↦ γ x + J (γ x) (Dγ x y)`
+inverts, near `(x₁, 0)`, to a chart of `W` onto an open subset of `V × V`, read here on the
+Euclidean product `WithLp 2 (V × V)`, which sends `L` onto the zero section `{y = 0}` and in which
+the pulled-back structure `J'` is the standard structure `J₀ (x, y) = (-y, x)` along the zero
+section (`TauCeti.IsTotallyRealFlatChart`, `TauCeti.exists_isTotallyRealFlatChart_image`). The
+standard symplectic form `ω₀` vanishes on the zero section and `ω₀(·, J₀ ·)` is the inner product,
+so `ω₀` tames `J'` with constant `1 / 2` on a closed ball `K` about the point over `γ x₁` on which
+`J'` stays within `1 / 2` of `J₀`
+(`TauCeti.SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply`). The
+neighbourhood `N` is the part of the chart's target that the chart sends into `K`. In the chart `u`
+becomes a finite-energy solution for `J'` with boundary on the zero section and image in `K`, so the
+flat theorem applies, and the filling is carried back by the chart. The chart costs one derivative:
+it is `C^(ℓ+1)` and `J'` is `C^ℓ`.
 
 That the punctured half-disc maps into `N`, or that `u` converges at the puncture, is a hypothesis
-here. For a compact `C³` embedded submanifold of a finite-dimensional inner product space,
-totally real for `J` and orthogonal to its `J`-image, the energy of a finite-energy solution
-decays at the puncture like a power of the radius
-(`TauCeti.exists_forall_integral_norm_fderivWithin_one_sq_inter_ball_le_rpow`), which is the input
-for showing that the half-circles about the puncture shrink to a point.
+here. When `L` is closed and the image of `u` lies in a compact set, convergence follows from finite
+energy: this is
+`TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_isMaximalTotallyReal`, which applies the
+results of this file at the limit.
 
 ## Main results
 
@@ -88,61 +86,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
   {γ : V → W} {J : W → W →L[ℝ] W} {U : Set V} {Ω : Set W} {x₁ : V} {ℓ : ℕ∞}
 
-/-- **An adapted chart on the Euclidean product.** The inverse of the adapted extension of `γ`
-near `(x₁, 0)`, read on `WithLp 2 (V × V)`: a `C^(ℓ+1)` chart with `C^(ℓ+1)` inverse, with target
-in `Ω`, sending `γ (U)` onto the zero section, in which the pulled-back structure is the standard
-structure `(x, y) ↦ (-y, x)` along the zero section. -/
-private theorem exists_flatChart (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁ ∈ U)
-    (hγ : ContDiffOn ℝ (ℓ + 2) γ U) (hJ : ContDiffOn ℝ (ℓ + 1) J Ω) (hγΩ : MapsTo γ U Ω)
-    (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hinj : Function.Injective (fderiv ℝ γ x₁))
-    (htr : IsMaximalTotallyReal (J (γ x₁)).toLinearMap (fderiv ℝ γ x₁).range)
-    (hind : Topology.IsInducing fun x : U ↦ γ x) :
-    ∃ e : OpenPartialHomeomorph (WithLp 2 (V × V)) W,
-      WithLp.toLp 2 (x₁, 0) ∈ e.source ∧ e (WithLp.toLp 2 (x₁, 0)) = γ x₁ ∧ e.target ⊆ Ω ∧
-      ContDiffOn ℝ (ℓ + 1) e e.source ∧ ContDiffOn ℝ (ℓ + 1) e.symm e.target ∧
-      (∀ p ∈ e.source, e p ∈ γ '' U ↔ p.snd = 0) ∧
-      ∀ p ∈ e.source, p.snd = 0 → ∀ a,
-        e.pullbackEnd J p a = AlmostComplexStructure.productL2 V a := by
-  have hγ' : ContDiffOn ℝ ((ℓ : WithTop ℕ∞) + 1 + 1) γ U := by
-    rwa [add_assoc, one_add_one_eq_two]
-  obtain ⟨e, hecoe, hx₁e, hesrc, hetgt, hecd, hescd, heimg⟩ :=
-    exists_adaptedChart_of_isInducing hU hΩ hx₁ le_add_self hγ' hJ hγΩ (hsq _ (hγΩ hx₁)) hinj
-      htr hind
-  set T := WithLp.prodContinuousLinearEquiv 2 ℝ V V
-  set e' := T.toHomeomorph.transOpenPartialHomeomorph e
-  have he' : ⇑e' = ⇑e ∘ ⇑T := by
-    rw [Homeomorph.transOpenPartialHomeomorph_apply, ContinuousLinearEquiv.coe_toHomeomorph]
-  have hes' : ⇑e'.symm = ⇑T.symm ∘ ⇑e.symm := by
-    rw [Homeomorph.transOpenPartialHomeomorph_symm_apply,
-      ContinuousLinearEquiv.coe_symm_toHomeomorph]
-  have hsrc : e'.source = T ⁻¹' e.source := by
-    rw [Homeomorph.transOpenPartialHomeomorph_source, ContinuousLinearEquiv.coe_toHomeomorph]
-  have htgt : e'.target = e.target := Homeomorph.transOpenPartialHomeomorph_target _ _
-  have hTsnd (p : WithLp 2 (V × V)) : (T p).2 = p.snd := by
-    rw [WithLp.prodContinuousLinearEquiv_apply, WithLp.ofLp_snd]
-  have hx₁e' : WithLp.toLp 2 (x₁, 0) ∈ e'.source := by
-    rwa [hsrc, mem_preimage, WithLp.prodContinuousLinearEquiv_apply, WithLp.ofLp_toLp]
-  refine ⟨e', hx₁e', ?_, htgt ▸ hetgt, he' ▸ hsrc ▸ hecd.comp T.contDiff.contDiffOn
-    (mapsTo_preimage _ _), hes' ▸ htgt ▸ T.symm.contDiff.comp_contDiffOn hescd,
-    fun p hp ↦ ?_, fun p hp hp0 a ↦ ?_⟩
-  · rw [he', Function.comp_apply, WithLp.prodContinuousLinearEquiv_apply, WithLp.ofLp_toLp, hecoe,
-      adaptedNormalExtension_zero]
-  · rw [hsrc, mem_preimage] at hp
-    rw [he', Function.comp_apply, heimg.apply_mem_iff hp, mem_ofPred_eq, hTsnd]
-  · -- At a point `(x, 0)` of the zero section the pulled-back structure is standard.
-    have hp' : T p ∈ e.source := by rwa [hsrc, mem_preimage] at hp
-    have hxU : (T p).1 ∈ U := (hesrc hp').1
-    have hTp : T p = ((T p).1, 0) := Prod.ext rfl ((hTsnd p).trans hp0)
-    have hγt : γ (T p).1 ∈ e.target := by
-      rw [← adaptedNormalExtension_zero γ J, ← hecoe, ← hTp]
-      exact e.map_source hp'
-    have hstd := e.pullbackEnd_of_coe_eq_adaptedNormalExtension hecoe (hTp ▸ hp')
-      ((hγ.contDiffAt (hU.mem_nhds hxU)).of_le (le_add_left (by norm_num)))
-      (hJ.continuousOn.continuousAt (hΩ.mem_nhds (hγΩ hxU))) (hsq _ (hγΩ hxU))
-      ((hescd.differentiableOn (by simp)).differentiableAt (e.open_target.mem_nhds hγt))
-    rw [OpenPartialHomeomorph.pullbackEnd_transOpenPartialHomeomorph, hTp, hstd]
-    simp [T]
-
 omit [FiniteDimensional ℝ V] [CompleteSpace W] in
 /-- **Carrying a filling back by a chart.** Let `u` map the punctured half-disc into the target of
 `e`, and let the filling of `e⁻¹ ∘ u` at `x₀` by a point `q` of the zero section in the source of
@@ -151,8 +94,7 @@ Cauchy–Riemann equation for the pulled-back structure. Then the filling of `u`
 has the same properties for `J`. -/
 private theorem exists_contDiffOn_update_inter_of_symm_comp
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} (hℓ : 2 ≤ ℓ)
-    (hecd : ContDiffOn ℝ (ℓ + 1) e e.source) (hescd : ContDiffOn ℝ (ℓ + 1) e.symm e.target)
-    (hflat : ∀ p ∈ e.source, e p ∈ γ '' U ↔ p.snd = 0) {u : ℂ → W} {x₀ : ℂ} {R : ℝ}
+    (he : IsTotallyRealFlatChart ℓ J (γ '' U) e) {u : ℂ → W} {x₀ : ℂ} {R : ℝ}
     {q : WithLp 2 (V × V)} (hR : 0 < R)
     (hut : MapsTo u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})) e.target) (hqs : q ∈ e.source)
     (hq : q.snd = 0) (hlim : Tendsto (fun z ↦ e.symm (u z)) (𝓝[{z | 0 ≤ z.im} \ {x₀}] x₀) (𝓝 q))
@@ -180,35 +122,29 @@ private theorem exists_contDiffOn_update_inter_of_symm_comp
     rcases eq_or_ne z x₀ with rfl | hz0
     · simp
     · simp only [Function.update_of_ne hz0, heq z ⟨hz.1, hz.2, hz0⟩]
-  refine ⟨e q, (hflat q hqs).2 hq, ((e.continuousAt hqs).tendsto.comp hlim).congr' ?_,
-    ((hecd.of_le le_self_add).comp hcd fun z hz ↦ hmaps hz).congr hEq, fun z hz ↦ ?_⟩
+  refine ⟨e q, (he.apply_mem_iff q hqs).2 hq, ((e.continuousAt hqs).tendsto.comp hlim).congr' ?_,
+    ((he.contDiffOn.of_le le_self_add).comp hcd fun z hz ↦ hmaps hz).congr hEq, fun z hz ↦ ?_⟩
   · filter_upwards [inter_mem_nhdsWithin (H \ {x₀}) (isOpen_ball.mem_nhds (mem_ball_self hR))]
       with z hz
     exact heq z ⟨hz.1.1, hz.2, hz.1.2⟩
   · have hzs : Function.update v x₀ q z ∈ e.source := hmaps hz
-    have hd := e.differentiableAt_and_differentiableAt_symm_of_contDiffOn hecd hescd (by simp) hzs
     have hnhds : H ∩ ball x₀ R ∈ 𝓝[H] z := inter_mem_nhdsWithin H (isOpen_ball.mem_nhds hz.2)
     rw [(hEq.eventuallyEq_of_mem hnhds).fderivWithin_eq (hEq hz), hEq hz]
     exact e.fderivWithin_comp_apply_eq_of_pullbackEnd hzs
       (((hcd.differentiableOn hℓ0) z hz).mono_of_mem_nhdsWithin hnhds)
-      (uniqueDiffOn_setOfPred_le_im 0 z hz.1) hd.1 hd.2 (hCR z hz)
+      (uniqueDiffOn_setOfPred_le_im 0 z hz.1) (he.differentiableAt hzs)
+      (he.differentiableAt_symm (e.map_source hzs)) (hCR z hz)
 
 omit [CompleteSpace W] in
-/-- **Removal through a flat chart.** Let `e` be a `C^(ℓ+1)` chart from the Euclidean product
-`WithLp 2 (V × V)` into `W`, with `C^(ℓ+1)` inverse, sending `γ (U)` onto the zero section, in
-which the pulled-back structure is standard along the zero section. Let `K` be a compact subset of
-its source on which the standard symplectic form tames the pulled-back structure with constant
-`1 / 2`, and `C` a bound for the derivative of the inverse chart on `e (K)`. Then every
-finite-energy solution on a punctured half-disc with boundary on `γ (U)`, which the inverse chart
-sends into `K`, extends across the puncture. -/
+/-- **Removal through a flat chart.** Let `e` be a flat chart for `γ (U)`, of class `C^(ℓ+1)`. Let
+`K` be a compact subset of its source on which the standard symplectic form tames the pulled-back
+structure with constant `1 / 2`, and `C` a bound for the derivative of the inverse chart on `e (K)`.
+Then every finite-energy solution on a punctured half-disc with boundary on `γ (U)`, which the
+inverse chart sends into `K`, extends across the puncture. -/
 private theorem exists_contDiffOn_update_inter_of_flatChart
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} {K : Set (WithLp 2 (V × V))} {C : ℝ}
-    (hℓ : 2 ≤ ℓ) (hecd : ContDiffOn ℝ (ℓ + 1) e e.source)
-    (hescd : ContDiffOn ℝ (ℓ + 1) e.symm e.target) (hJ : ContDiffOn ℝ ℓ J e.target)
+    (hℓ : 2 ≤ ℓ) (he : IsTotallyRealFlatChart ℓ J (γ '' U) e) (hJ : ContDiffOn ℝ ℓ J e.target)
     (hsq : ∀ y ∈ e.target, ∀ w, J y (J y w) = -w)
-    (hflat : ∀ p ∈ e.source, e p ∈ γ '' U ↔ p.snd = 0)
-    (hstd : ∀ p ∈ e.source, p.snd = 0 → ∀ a,
-      e.pullbackEnd J p a = AlmostComplexStructure.productL2 V a)
     (hK : IsCompact K) (hKs : K ⊆ e.source)
     (htame : ∀ p ∈ K, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤
       stdSymplecticFormL2 v (e.pullbackEnd J p v))
@@ -230,25 +166,23 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
   set H : Set ℂ := {z | 0 ≤ z.im}
   set S := H ∩ (ball x₀ R \ {x₀})
   set v : ℂ → WithLp 2 (V × V) := fun z ↦ e.symm (u z)
-  have hdiff (p : WithLp 2 (V × V)) (hp : p ∈ e.source) :=
-    e.differentiableAt_and_differentiableAt_symm_of_contDiffOn hecd hescd (by simp) hp
   have hSo : IsOpen (ball x₀ R \ {x₀}) := isOpen_ball.sdiff isClosed_singleton
   have hvs (z : ℂ) (hz : z ∈ S) : v z ∈ e.source := e.map_target (huK hz).1
   have heq (z : ℂ) (hz : z ∈ S) : e (v z) = u z := e.right_inv (huK hz).1
   have h3 : (3 : WithTop ℕ∞) ≤ ℓ + 1 :=
     calc (3 : WithTop ℕ∞) = 2 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr; exact WithTop.coe_le_coe.2 hℓ
-  have hv : ContDiffOn ℝ 3 v S := (hescd.of_le h3).comp hu fun z hz ↦ (huK hz).1
+  have hv : ContDiffOn ℝ 3 v S := (he.contDiffOn_symm.of_le h3).comp hu fun z hz ↦ (huK hz).1
   have hDu (z : ℂ) (hz : z ∈ S) : DifferentiableWithinAt ℝ u H z :=
     ((hu.differentiableOn (by norm_num)) z hz).mono_of_mem_nhdsWithin
       (inter_mem_nhdsWithin H (hSo.mem_nhds hz.2))
   have hds (z : ℂ) (hz : z ∈ S) : DifferentiableAt ℝ e.symm (u z) :=
-    heq z hz ▸ (hdiff _ (hvs z hz)).2
+    he.differentiableAt_symm (huK hz).1
   -- In the chart, `v = e⁻¹ ∘ u` solves the Cauchy–Riemann equation for the pulled-back structure.
   have hCRv (z : ℂ) (hz : z ∈ S) :
       fderivWithin ℝ v H z I = e.pullbackEnd J (v z) (fderivWithin ℝ v H z 1) :=
     e.fderivWithin_symm_comp_apply_eq_pullbackEnd (huK hz).1 (hDu z hz)
-      (uniqueDiffOn_setOfPred_le_im 0 z hz.1) (hdiff _ (hvs z hz)).1 (hds z hz) (hCR z hz)
+      (uniqueDiffOn_setOfPred_le_im 0 z hz.1) (he.differentiableAt (hvs z hz)) (hds z hz) (hCR z hz)
   -- The derivative of `v` is that of `u` through the inverse chart, of norm at most `C`.
   have hbound (z : ℂ) (hz : z ∈ S) :
       ‖fderivWithin ℝ v H z 1‖ ≤ C * ‖fderivWithin ℝ u H z 1‖ := by
@@ -259,21 +193,23 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
   obtain ⟨q, hq, hlim, hmaps, hcd, hCR'⟩ :=
     SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy (L := zeroSectionL2 V) hℓ
       stdSymplecticFormL2_apply_productL2 (by norm_num : (0 : ℝ) < 1 / 2) hR e.open_source
-      (e.contDiffOn_pullbackEnd hecd hescd hJ le_rfl) hK hKs
-      (fun p hp ↦ e.pullbackEnd_apply_pullbackEnd_apply (hKs hp) (hdiff p (hKs hp)).1
-        (hdiff p (hKs hp)).2 (hsq _ (e.map_source (hKs hp))))
-      (fun p ⟨hp0, hp⟩ a ha b hb ↦ hstd p hp (mem_zeroSectionL2.1 hp0) b ▸
+      (e.contDiffOn_pullbackEnd he.contDiffOn he.contDiffOn_symm hJ le_rfl) hK hKs
+      (fun p hp ↦ e.pullbackEnd_apply_pullbackEnd_apply (hKs hp) (he.differentiableAt (hKs hp))
+        (he.differentiableAt_symm (e.map_source (hKs hp))) (hsq _ (e.map_source (hKs hp))))
+      (fun p ⟨hp0, hp⟩ a ha b hb ↦ he.pullbackEnd_apply_of_snd_eq_zero p hp
+        (mem_zeroSectionL2.1 hp0) b ▸
         Submodule.inner_right_of_mem_orthogonal ha
           (AlmostComplexStructure.productL2_mem_orthogonal_zeroSectionL2 hb))
-      (fun p ⟨hp0, hp⟩ a ha b hb ↦ hstd p hp (mem_zeroSectionL2.1 hp0) b ▸
+      (fun p ⟨hp0, hp⟩ a ha b hb ↦ he.pullbackEnd_apply_of_snd_eq_zero p hp
+        (mem_zeroSectionL2.1 hp0) b ▸
         Submodule.inner_left_of_mem_orthogonal
           (AlmostComplexStructure.productL2_mem_zeroSectionL2 hb) ha)
       (SymplecticForm.isIsotropic_iff.1 isIsotropic_zeroSectionL2) hx₀
-      hv hCRv (fun z hz him ↦ mem_zeroSectionL2.2 ((hflat _ (hvs z ⟨him.ge, hz⟩)).1
-        ((heq z ⟨him.ge, hz⟩).symm ▸ huL z hz him)))
+      hv hCRv (fun z hz him ↦ mem_zeroSectionL2.2
+        ((he.mem_iff (huK ⟨him.ge, hz⟩).1).1 (huL z hz him)))
       (fun z hz ↦ (huK hz).2) (fun z hz ↦ htame _ (huK hz).2)
       (integrableOn_norm_fderivWithin_sq_of_norm_le (hv.of_le (by norm_num)) hbound henergy)
-  exact exists_contDiffOn_update_inter_of_symm_comp hℓ hecd hescd hflat hR (fun z hz ↦ (huK hz).1)
+  exact exists_contDiffOn_update_inter_of_symm_comp hℓ he hR (fun z hz ↦ (huK hz).1)
     (hKs hq.1) (mem_zeroSectionL2.1 hq.2) hlim (fun z hz ↦ hKs (hmaps hz)) hcd hCR'
 
 /-- **Removal of a finite-energy boundary puncture at a curved totally real boundary.** Let `γ`
@@ -308,28 +244,27 @@ theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy (
           fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z I =
             J (Function.update u x₀ q z)
               (fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z 1) := by
-  obtain ⟨e, hx₁e, hex₁, hetgt, hecd, hescd, hflat, hstd⟩ :=
-    exists_flatChart hU hΩ hx₁ hγ hJ hγΩ hsq hinj htr hind
-  set p₁ : WithLp 2 (V × V) := WithLp.toLp 2 (x₁, 0)
+  obtain ⟨e, hγt, hetgt, he⟩ :=
+    exists_isTotallyRealFlatChart_image hU hΩ hx₁ hγ hJ hγΩ hsq hinj htr hind
+  set p₁ : WithLp 2 (V × V) := e.symm (γ x₁)
+  have hp₁ : p₁ ∈ e.source := e.map_target hγt
   have hJt : ContDiffOn ℝ ℓ J e.target := (hJ.of_le le_self_add).mono hetgt
-  -- A closed ball `K` about `(x₁, 0)` on which the standard form tames the pulled-back structure.
+  -- A closed ball `K` about `p₁` on which the standard form tames the pulled-back structure.
   obtain ⟨r, hr, hrs, htame⟩ :=
     SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply
-      stdSymplecticFormL2_apply_productL2 (e.open_source.mem_nhds hx₁e)
-      ((e.contDiffOn_pullbackEnd hecd hescd hJt le_rfl).continuousOn.continuousAt
-        (e.open_source.mem_nhds hx₁e)) (hstd p₁ hx₁e rfl)
+      stdSymplecticFormL2_apply_productL2 (e.open_source.mem_nhds hp₁)
+      ((e.contDiffOn_pullbackEnd he.contDiffOn he.contDiffOn_symm hJt
+        le_rfl).continuousOn.continuousAt (e.open_source.mem_nhds hp₁))
+      (he.pullbackEnd_apply_of_snd_eq_zero p₁ hp₁ ((he.mem_iff hγt).1 (mem_image_of_mem γ hx₁)))
   have hK : IsCompact (closedBall p₁ r) := isCompact_closedBall p₁ r
   obtain ⟨C, hC⟩ :=
     (hK.image_of_continuousOn (e.continuousOn.mono hrs)).exists_bound_of_continuousOn
-      ((hescd.continuousOn_fderiv_of_isOpen e.open_target le_add_self).mono
+      ((he.contDiffOn_symm.continuousOn_fderiv_of_isOpen e.open_target le_add_self).mono
         (image_subset_iff.2 fun p hp ↦ e.map_source (hrs hp)))
-  have hγt : γ x₁ ∈ e.target := hex₁ ▸ e.map_source hx₁e
   refine ⟨e.target ∩ e.symm ⁻¹' closedBall p₁ r, inter_mem (e.open_target.mem_nhds hγt)
-    ((e.continuousAt_symm hγt).preimage_mem_nhds ?_),
-    fun hR hx₀ hu hCR huL huN henergy ↦ exists_contDiffOn_update_inter_of_flatChart hℓ hecd hescd
-      hJt (fun y hy ↦ hsq y (hetgt hy)) hflat hstd hK hrs htame hC hR hx₀ hu hCR huL huN henergy⟩
-  rw [← hex₁, e.left_inv hx₁e]
-  exact closedBall_mem_nhds p₁ hr
+    ((e.continuousAt_symm hγt).preimage_mem_nhds (closedBall_mem_nhds p₁ hr)),
+    fun hR hx₀ hu hCR huL huN henergy ↦ exists_contDiffOn_update_inter_of_flatChart hℓ he
+      hJt (fun y hy ↦ hsq y (hetgt hy)) hK hrs htame hC hR hx₀ hu hCR huL huN henergy⟩
 
 /-- **A finite-energy solution converging to a point of a totally real boundary extends.** Under
 the hypotheses of `TauCeti.exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy`

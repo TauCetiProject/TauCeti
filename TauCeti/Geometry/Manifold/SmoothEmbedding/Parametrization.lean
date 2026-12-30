@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Immersion.ModelChange
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -19,6 +20,10 @@ Near any point, a smooth embedding of a `d`-manifold without boundary restricts 
 embedding of `ℝᵈ`, along a local diffeomorphism of `ℝᵈ` onto an open subset of the source
 (`Manifold.IsSmoothEmbedding.exists_euclideanSpace_comp`). So a local statement about the image of a
 smooth embedding can be checked for embeddings of Euclidean spaces.
+
+When the target is a normed space, the restricted embedding is a smooth map `γ` between normed
+spaces, and calculus in the image of `f` near a point becomes calculus for `γ`
+(`Manifold.IsSmoothEmbedding.exists_contDiff_euclideanSpace`).
 -/
 
 public section
@@ -59,5 +64,29 @@ theorem exists_euclideanSpace_comp {f : N → M} (hf : IsSmoothEmbedding J I ∞
         (toEuclidean (E := E')).symm (by simp [J.range_eq_univ]) Φ.symm le_rfl (hfU _)
   exact ⟨Subtype.val ∘ Φ.symm, hp, hpJ, hrange ▸ hxU, hrange ▸ hUs, hfp,
     hf.isEmbedding.comp hp.isEmbedding⟩
+
+/-- **Parametrizing a submanifold of a normed space by Euclidean space.** Near `f x`, the image of a
+smooth embedding `f` of a manifold without boundary into a real normed space `W` is the image of a
+smooth topological embedding `γ` of `ℝᵈ` into `W`. The derivative of `γ` at the point over `f x` is
+injective, and its range is the tangent space of the submanifold, the range of `mfderiv f x`. -/
+theorem exists_contDiff_euclideanSpace {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {f : N → W} (hf : IsSmoothEmbedding J 𝓘(ℝ, W) ∞ f) (x : N) :
+    ∃ γ : EuclideanSpace ℝ (Fin (finrank ℝ E')) → W, ∃ x₁, γ x₁ = f x ∧ ContDiff ℝ ∞ γ ∧
+      IsEmbedding γ ∧ Injective (fderiv ℝ γ x₁) ∧
+      (fderiv ℝ γ x₁).range = (mfderiv J 𝓘(ℝ, W) f x).range ∧
+      ∃ O : Set W, IsOpen O ∧ f x ∈ O ∧ range γ ∩ O = range f ∩ O := by
+  obtain ⟨p, hp, hpd, ⟨x₁, rfl⟩, -, hfp⟩ :=
+    hf.exists_euclideanSpace_comp rfl (x := x) Filter.univ_mem
+  obtain ⟨O, hO, hOp⟩ := hf.isEmbedding.isOpen_iff.1 hp.isOpen_range
+  have hinj := hfp.isImmersion.mfderiv_injective (by simp) x₁
+  have hrange := (hpd x₁).range_mfderiv_comp (I' := 𝓘(ℝ, W)) (g := f) (by simp)
+  rw [mfderiv_eq_fderiv] at hinj hrange
+  refine ⟨f ∘ p, x₁, rfl, hfp.isImmersion.contMDiff.contDiff, hfp.isEmbedding, hinj, hrange,
+    O, hO, ?_, ?_⟩
+  · exact (hOp ▸ mem_range_self x₁ : p x₁ ∈ f ⁻¹' O)
+  · refine subset_antisymm (fun y hy ↦ ⟨range_comp_subset_range p f hy.1, hy.2⟩) ?_
+    rintro _ ⟨⟨z, rfl⟩, hz⟩
+    obtain ⟨t, rfl⟩ : z ∈ range p := hOp ▸ hz
+    exact ⟨⟨t, rfl⟩, hz⟩
 
 end Manifold.IsSmoothEmbedding
