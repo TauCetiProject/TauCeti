@@ -44,13 +44,6 @@ private theorem isIrreducible_countdownKernel_zipfMeasure (hs : 1 < s) :
   have hpos := pos_iff_ne_zero.2 ((zipfMeasure_singleton_ne_zero_iff hs (j + 1)).2 j.succ_ne_zero)
   exact hpos.trans_le (measure_mono (Set.singleton_subset_iff.2 (Set.mem_Ici.2 j.le_succ)))
 
-/-- The moments of the Zipf law, in terms of `Lⁿ` membership. -/
-private theorem memLp_natCast_zipfMeasure_iff (hs : 1 < s) (n : ℕ) [NeZero n] :
-    MemLp (fun j : ℕ => (j : ℝ)) n (zipfMeasure s) ↔ (n : ℝ) + 1 < s := by
-  rw [← integrable_norm_rpow_iff .of_discrete (by simpa using NeZero.ne n) (by simp)]
-  simp only [Real.norm_natCast, ENNReal.toReal_natCast, Real.rpow_natCast]
-  exact (HasLaw.id.integrable_pow_zipfMeasure_iff hs n).trans lt_sub_iff_add_lt
-
 /-- For `s > 2` the descending chain has an invariant probability. -/
 private theorem exists_invariant_countdownKernel_zipfMeasure (hs : 2 < s) :
     ∃ π : Measure ℕ, IsProbabilityMeasure π ∧ (zipfMeasure s).countdownKernel.Invariant π := by
@@ -71,23 +64,23 @@ variable [IsProbabilityMeasure (zipfMeasure s)] {π : Measure ℕ} [IsProbabilit
 
 /-- The moment hypothesis of the central limit theorem for the visits to `0` holds exactly when
 `s > 3`. -/
-theorem memLp_two_cycleSum_countdownKernel_zipfMeasure_iff (hs : 1 < s)
+theorem memLp_two_cycleSum_countdownKernel_zipfMeasure_iff
     (hπ : (zipfMeasure s).countdownKernel.Invariant π) :
     MemLp (cycleSum 0 fun z => |({0} : Set ℕ).indicator (1 : ℕ → ℝ) z -
         ∫ u, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) u ∂π|) 2
         (markovChainLaw (Measure.dirac 0) (zipfMeasure s).countdownKernel) ↔ 3 < s := by
-  rw [Measure.memLp_cycleSum_abs_indicator_singleton_zero_countdownKernel_iff _ hπ]
-  convert memLp_natCast_zipfMeasure_iff hs 2 using 2
+  rw [Measure.memLp_cycleSum_abs_indicator_singleton_zero_sub_integral_countdownKernel_iff _ hπ]
+  convert memLp_natCast_zipfMeasure_iff (isProbabilityMeasure_zipfMeasure_iff.1 ‹_›) 2 using 2
   norm_num
 
 /-- The first-entrance solution of the Poisson equation for the visits to `0` is square integrable
 for the invariant probability exactly when `s > 4`. -/
-theorem memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff (hs : 1 < s)
+theorem memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff
     (hπ : (zipfMeasure s).countdownKernel.Invariant π) :
     MemLp ((zipfMeasure s).countdownKernel.poissonSolution π
       (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0) 2 π ↔ 4 < s := by
   refine (Measure.memLp_poissonSolution_indicator_singleton_zero_countdownKernel_iff _ hπ 2).trans
-    ((memLp_natCast_zipfMeasure_iff hs 3).trans ?_)
+    ((memLp_natCast_zipfMeasure_iff (isProbabilityMeasure_zipfMeasure_iff.1 ‹_›) 3).trans ?_)
   norm_num
 
 end Thresholds
@@ -112,7 +105,7 @@ example : ∃ (κ : Kernel ℕ ℕ) (_ : IsMarkovKernel κ) (π : Measure ℕ) (
   refine ⟨(zipfMeasure 3).countdownKernel, inferInstance, π, ({0} : Set ℕ).indicator 1,
     isIrreducible_countdownKernel_zipfMeasure hs, hπ, hinv,
     (integrable_const 1).indicator (measurableSet_singleton 0), ?_, ?_, ?_⟩
-  · rwa [Measure.memLp_cycleSum_indicator_singleton_zero_countdownKernel_iff _ hinv]
+  · rwa [Measure.memLp_cycleSum_indicator_singleton_zero_sub_integral_countdownKernel_iff _ hinv]
   · rw [Measure.regenerativeVariance_indicator_singleton_zero_countdownKernel _ hinv,
       variance_of_not_memLp .of_discrete hL2, mul_zero]
   · have hpos {k : ℕ} (hk : k ≠ 0) : 0 < zipfMeasure 3 {k} :=
@@ -133,7 +126,7 @@ example : ∃ (κ : Kernel ℕ ℕ) (_ : IsMarkovKernel κ) (π : Measure ℕ) (
   obtain ⟨π, hπ, hinv⟩ := exists_invariant_countdownKernel_zipfMeasure (s := 4) (by norm_num)
   exact ⟨(zipfMeasure 4).countdownKernel, inferInstance, π, ({0} : Set ℕ).indicator 1,
     isIrreducible_countdownKernel_zipfMeasure hs, hπ, hinv,
-    (memLp_two_cycleSum_countdownKernel_zipfMeasure_iff hs hinv).2 (by norm_num),
-    fun h => lt_irrefl _ ((memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff hs hinv).1 h)⟩
+    (memLp_two_cycleSum_countdownKernel_zipfMeasure_iff hinv).2 (by norm_num),
+    fun h => lt_irrefl _ ((memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff hinv).1 h)⟩
 
 end TauCeti.Examples.MarkovChain

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -82,14 +83,9 @@ theorem countdownInvariantMeasure_apply (μ : Measure ℕ) (s : Set ℕ) :
 sum of `h` over the states `0, …, j` that the chain visits after a reset at `j`. -/
 theorem lintegral_countdownInvariantMeasure (μ : Measure ℕ) (h : ℕ → ℝ≥0∞) :
     ∫⁻ k, h k ∂μ.countdownInvariantMeasure = ∫⁻ j, ∑ k ∈ Finset.range (j + 1), h k ∂μ := by
-  have hsum (j : ℕ) :
-      ∑ k ∈ Finset.range (j + 1), h k = ∑' k, (Ici k).indicator (fun _ => h k) j := by
-    rw [tsum_eq_sum (s := Finset.range (j + 1)) fun k hk => by simp_all]
-    exact Finset.sum_congr rfl fun k hk => by simp_all
-  simp_rw [hsum]
-  rw [lintegral_tsum fun k => (measurable_of_countable _).aemeasurable, lintegral_countable']
-  exact tsum_congr fun k => by
-    rw [countdownInvariantMeasure_singleton, lintegral_indicator_const measurableSet_Ici]
+  rw [(measurable_of_countable fun j : ℕ => j + 1).aemeasurable.lintegral_sum_range_eq_tsum h,
+    lintegral_countable']
+  simp only [countdownInvariantMeasure_singleton, Nat.lt_succ_iff, Ici_def]
 
 /-- The total mass is the extended mean of one plus the reset, allowing infinite means. -/
 theorem countdownInvariantMeasure_univ (μ : Measure ℕ) :
@@ -205,11 +201,26 @@ theorem integrable_natCast_of_invariant_countdownKernel {π : Measure ℕ} [IsPr
   refine ⟨.of_discrete, lt_of_le_of_lt (lintegral_mono fun j => ?_) hm.lt_top⟩
   simp
 
+omit [IsProbabilityMeasure μ] in
+/-- A nonzero finite invariant measure of the countdown chain charges zero. -/
+theorem measureReal_singleton_zero_pos_of_invariant_countdownKernel {π : Measure ℕ}
+    [IsFiniteMeasure π] [NeZero π] (hπ : μ.countdownKernel.Invariant π) : 0 < π.real {0} := by
+  refine ENNReal.toReal_pos (fun h0 => NeZero.ne π ?_) (measure_ne_top π _)
+  rw [μ.eq_smul_countdownInvariantMeasure hπ, h0, zero_smul]
+
+omit [IsProbabilityMeasure μ] in
 /-- The mass at zero of an invariant probability of the countdown chain is the inverse of the mean
-of one plus the reset. -/
+of one plus the reset. The reset law is not assumed to be a probability, because the existence of
+an invariant probability forces it to be one. -/
 theorem measureReal_singleton_zero_of_invariant_countdownKernel {π : Measure ℕ}
     [IsProbabilityMeasure π] (hπ : μ.countdownKernel.Invariant π) :
     π.real {0} = (∫ j : ℕ, (j : ℝ) ∂μ + 1)⁻¹ := by
+  have : IsProbabilityMeasure μ := by
+    have h0 : π {0} ≠ 0 := (ENNReal.toReal_pos_iff.1
+      (μ.measureReal_singleton_zero_pos_of_invariant_countdownKernel hπ)).1.ne'
+    have h := congrArg (· {0}) (μ.eq_smul_countdownInvariantMeasure hπ)
+    simp only [smul_apply, smul_eq_mul, countdownInvariantMeasure_singleton] at h
+    exact ⟨by simpa using (ENNReal.mul_eq_left h0 (measure_ne_top π _)).1 h.symm⟩
   have hint := μ.integrable_natCast_of_invariant_countdownKernel hπ
   rw [measureReal_def, μ.apply_singleton_zero_of_invariant_countdownKernel hπ, ENNReal.toReal_inv,
     show ∫ j : ℕ, (j : ℝ) ∂μ + 1 = ∫ j : ℕ, ((j : ℝ) + 1) ∂μ by
