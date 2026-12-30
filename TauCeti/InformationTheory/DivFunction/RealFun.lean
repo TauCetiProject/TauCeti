@@ -32,18 +32,19 @@ inequalities for affine functions.
 ## Main statements
 
 * `TauCeti.DivFunction.convexOn_realFun`, `TauCeti.DivFunction.continuousOn_realFun`: `f.realFun` is
-  convex and continuous where `f` is finite, in particular on `(xmin, xmax)`
-  (`TauCeti.DivFunction.convexOn_realFun_Ioo`).
+  convex on the nonnegative reals at which `f` is finite, in particular on `(xmin, xmax)`
+  (`TauCeti.DivFunction.convexOn_realFun_Ioo`), and continuous where `f` is finite.
 * `TauCeti.DivFunction.hasDerivWithinAt_realFun`: `f.rightDeriv` is the right derivative of
   `f.realFun` on `(xmin, xmax)`.
 * `TauCeti.DivFunction.rightDeriv_nonpos`, `TauCeti.DivFunction.rightDeriv_nonneg`: `f.rightDeriv`
   is nonpositive before `1` and nonnegative from `1` on.
-* `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_le`: `f` lies above its supporting lines.
-* `TauCeti.DivFunction.iSup_ofReal_realFun_add_rightDeriv_mul`: `f` is the supremum of its
-  supporting lines at rational points.
+* `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_le`: at finite points, `f` lies above
+  its supporting lines.
+* `TauCeti.DivFunction.iSup_ofReal_realFun_add_rightDeriv_mul`: at finite points, `f` is the
+  supremum of its supporting lines at rational points.
 * `TauCeti.DivFunction.exists_mul_le_apply_add`: if `f ∞ ≠ 0`, then `f` grows at least linearly.
-* `TauCeti.DivFunction.eq_zero_iff`: if `f` is strictly convex on a neighbourhood of `1`, then `1`
-  is its only zero.
+* `TauCeti.DivFunction.apply_eq_zero_iff`: if `f` is strictly convex on a neighbourhood of `1`,
+  then `1` is its only zero.
 
 ## Provenance
 
@@ -332,8 +333,8 @@ theorem exists_mul_le_apply_add (hf : f ∞ ≠ 0) :
 /-! ### Zeros -/
 
 /-- If `f` is strictly convex on a neighbourhood of `1`, then `1` is the only zero of `f`. -/
-theorem eq_zero_iff {s : Set ℝ} (hs : s ∈ 𝓝 1) (hf : StrictConvexOn ℝ s f.realFun) {x : ℝ≥0∞} :
-    f x = 0 ↔ x = 1 := by
+theorem apply_eq_zero_iff {s : Set ℝ} (hs : s ∈ 𝓝 1) (hf : StrictConvexOn ℝ s f.realFun)
+    {x : ℝ≥0∞} : f x = 0 ↔ x = 1 := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [hx]⟩
   have hs' : ∀ᶠ z in 𝓝 1, ENNReal.toReal z ∈ s :=
     ENNReal.tendsto_toReal ENNReal.one_ne_top (by simpa using hs)
