@@ -147,6 +147,12 @@ induced by sending `e_y` to `K_y`. -/
 noncomputable def toralAtOneHom : ToralAtOne 𝕂 Y R →ₐ[R] IntegralFormAtOne D R :=
   ToralAtOne.lift (B := IntegralFormAtOne D R) (ofTorus D R) (ofTorus_single D R)
 
+/-- On a toral element, the induced map is specialization followed by the integral form quotient. -/
+@[simp]
+theorem toralAtOneHom_ofToral (t : integralToralSubalgebra 𝕂 Y) :
+    toralAtOneHom D R (ToralAtOne.ofToral R t) = mk D R (specializedTorusHom D R t) := by
+  rw [toralAtOneHom, ToralAtOne.lift_ofToral, ofTorus_apply]
+
 /-- Toral binomials map to their images in the specialized integral form quotient. -/
 @[simp]
 theorem toralAtOneHom_binomial (y : Y) (c : ℤ) (m : ℕ) :
@@ -236,8 +242,7 @@ theorem mk_specializedToralBinomialPow (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 
   have h := congrArg (toralAtOneHom D R)
     (ToralAtOne.ofToral_nsmul_toralBinomialPolynomial_pow hR hd y c m)
   rw [toralAtOneHom_binomial] at h
-  rwa [toralAtOneHom, ToralAtOne.lift_ofToral, ofTorus_apply,
-    specializedTorusHom_toralBinomial_pow] at h
+  rwa [toralAtOneHom_ofToral, specializedTorusHom_toralBinomial_pow] at h
 
 /-- The images of `[Kᵢ; 0 choose m]`, in `vᵢ`, and of `[K_(hᵢ); 0 choose m]`, in `v`, are equal for
 the simple coroot `hᵢ`, when `v = 1` in `R`. -/
@@ -255,9 +260,8 @@ theorem simpleH_eq_toralH_coroot (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i 
 /-- `[K_y; c choose 1] = H_y + c`, when `v = 1` in `R`. -/
 theorem mk_specializedToralBinomial_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (c : ℤ) :
     mk D R (specializedToralBinomial D R y c 1) = toralH D R y + c := by
-  have h : ToralAtOne.binomial 𝕂 R y c 1 = ToralAtOne.binomial 𝕂 R y 0 1 + c := by
-    simpa using ToralAtOne.factorial_smul_binomial (m := 1) hR
-      (fun s _ => zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) s) y c
+  have h := ToralAtOne.binomial_one (K := 𝕂) hR (by
+    simpa using zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) 0) y c
   have hc : toralAtOneHom D R (c : ToralAtOne 𝕂 Y R) = (c : IntegralFormAtOne D R) :=
     map_intCast (toralAtOneHom D R).toRingHom c
   simpa only [map_add, hc, toralAtOneHom_binomial, ← toralH_def] using

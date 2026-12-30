@@ -348,7 +348,8 @@ theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y)
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 include hR in
-private theorem binomial_one
+/-- At `v = 1`, the shift `c` in a degree-one toral binomial adds the integer `c`. -/
+theorem binomial_one
     (h : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0) (y : Y) (c : ℤ) :
     binomial K R y c 1 = binomial K R y 0 1 + c := by
   let t (d : ℤ) : integralToralSubalgebra K Y :=
@@ -378,7 +379,9 @@ private theorem binomial_one
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 include hR in
-private theorem succ_nsmul_binomial {m : ℕ}
+/-- At `v = 1`, the degree-`m + 1` toral binomial multiplied by `m + 1` factors
+as the degree-`m` binomial at shift `c - 1` times the degree-one binomial at shift `c`. -/
+theorem succ_nsmul_binomial {m : ℕ}
     (hm : laurentParameter K ^ ((m : ℤ) + 1) - laurentParameter K ^ (-((m : ℤ) + 1)) ≠ 0)
     (y : Y) (c : ℤ) :
     (m + 1) • binomial K R y c (m + 1) = binomial K R y (c - 1) m * binomial K R y c 1 := by

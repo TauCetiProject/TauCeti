@@ -187,17 +187,29 @@ theorem classicalEnvelopingHom_choose_cartanElement (y : Y) (c : ℤ) (n : ℕ) 
   rw [Ring.map_choose, map_add, map_intCast, classicalEnvelopingHom_cartanElement]
   have h := ToralAtOne.factorial_smul_binomial (K := 𝕂) (R := ℚ) (m := n) (by simp)
     (fun s _ => zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) s) y c
-  have hf := congrArg ((toralAtOneHom D ℚ).restrictScalars ℤ) h
-  rw [map_nsmul, ← Polynomial.aeval_algHom_apply] at hf
-  have hc : toralAtOneHom D ℚ (c : ToralAtOne 𝕂 Y ℚ) = (c : IntegralFormAtOne D ℚ) :=
+  have hchoose := Ring.descPochhammer_eq_factorial_smul_choose
+    (ToralAtOne.binomial 𝕂 ℚ y 0 1 + c) n
+  have hbinomial := h.trans ((Polynomial.aeval_eq_smeval _ _).trans hchoose)
+  have : HasUniqueDiv (ToralAtOne 𝕂 Y ℚ) := HasUniqueDiv.of_module_rat _
+  have hf := congrArg (toralAtOneHom D ℚ) (nsmul_right_injective n.factorial_ne_zero hbinomial)
+  have hmap := Ring.map_choose (toralAtOneHom D ℚ).toRingHom
+    (ToralAtOne.binomial 𝕂 ℚ y 0 1 + c) n
+  have hc : (toralAtOneHom D ℚ).toRingHom (c : ToralAtOne 𝕂 Y ℚ) = (c : IntegralFormAtOne D ℚ) :=
     map_intCast (toralAtOneHom D ℚ).toRingHom c
-  simp only [AlgHom.restrictScalars_apply, toralAtOneHom_binomial, map_add, hc, ← toralH_def] at hf
-  have hg : n.factorial • Ring.choose (toralH D ℚ y + c) n =
-      Polynomial.aeval (toralH D ℚ y + c) (descPochhammer ℤ n) := by
-    rw [← Ring.descPochhammer_eq_factorial_smul_choose]
-    exact (Polynomial.aeval_eq_smeval (toralH D ℚ y + c) _).symm
-  simpa only [inv_natCast_smul_nsmul (Nat.factorial_ne_zero n)] using
-    congrArg ((n.factorial : ℚ)⁻¹ • ·) (hg.trans hf.symm)
+  rw [(toralAtOneHom D ℚ).toRingHom.map_add, hc, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom, toralAtOneHom_binomial, ← toralH_def] at hmap
+  rw [toralAtOneHom_binomial] at hf
+  exact hmap.symm.trans hf.symm
+
+/-- The classical map sends the unshifted Cartan binomial to the unshifted toral binomial. -/
+@[simp↓]
+theorem classicalEnvelopingHom_choose_cartanElement_zero_shift (y : Y) (n : ℕ) :
+    classicalEnvelopingHom D b (Ring.choose
+      (UniversalEnvelopingAlgebra.ι ℚ
+        (KacMoody.cartanElement (D.realization b) (fun k ↦ (b.repr y k : ℚ)))) n) =
+      mk D ℚ (specializedToralBinomial D ℚ y 0 n) := by
+  simpa only [Int.cast_zero, add_zero] using
+    classicalEnvelopingHom_choose_cartanElement (D := D) (b := b) y 0 n
 
 variable (D b)
 
