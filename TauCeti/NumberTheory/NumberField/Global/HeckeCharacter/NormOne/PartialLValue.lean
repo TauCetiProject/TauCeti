@@ -64,6 +64,8 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 
 ## Main results
 
+* `normOnePartialLValue_congr_uniformizers`: the value depends only on uniformizers outside
+  the omitted places and their conjugates.
 * `tendsto_normOnePartialEulerProduct_normOnePartialLValue_one`:
   for `ν` of nonzero weight, uniformizers `ϖ` and finite `S`, `L^S(x, ν) → L^S(1, ν)` as
   `x → 1⁺`.
@@ -167,6 +169,22 @@ theorem normOnePartialLValue_one :
     normOnePartialLValue ν ϖ S 1 =
       limUnder (𝓝[>] (1 : ℝ)) fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x :=
   normOnePartialLValue_of_le_one ν ϖ S le_rfl
+
+/-- If two families agree outside the omitted set `S` and its conjugates, they give the same
+partial L-value. -/
+theorem normOnePartialLValue_congr_uniformizers
+    {ϖ' : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
+    (h : ∀ v ∉ S ∪ conjPlace ⁻¹' S, ϖ v = ϖ' v) (z : ℝ) :
+    normOnePartialLValue ν ϖ S z = normOnePartialLValue ν ϖ' S z := by
+  have he : normOnePartialEulerProduct ν ϖ S = normOnePartialEulerProduct ν ϖ' S := by
+    funext s
+    simp only [normOnePartialEulerProduct_def]
+    congr 1
+    apply Set.indicator_congr
+    intro v hv
+    exact congrArg (fun u ↦ ((ofNormOneHom ν).finiteComponent v u : ℂ))
+      (h v ((Set.mem_compl_iff _ _).mp hv))
+  simp only [normOnePartialLValue, he]
 
 /-- The **product of partial L-values** `L_*(S, ν, e) = (∏_{v ∈ S} N(v))^{e²} ∏_{z = 1}^{e}
 |L^S(z, ν)|²` for `e ∈ ℕ`, with `N(v)` the absolute norm of `v`. -/
