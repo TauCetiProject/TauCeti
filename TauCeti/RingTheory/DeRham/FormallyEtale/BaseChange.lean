@@ -45,4 +45,28 @@ instance isLocalizedModule_pullbackTowerLinear (S : Submonoid B) [IsLocalization
   have := Algebra.FormallyEtale.of_isLocalization (Rₘ := C) S
   (isLocalizedModule_iff_isBaseChange S C _).2 (isBaseChange_pullbackTowerLinear A B C n)
 
+open scoped TensorProduct in
+/-- For a formally étale `B`-algebra `C`, the base-change isomorphism
+`C ⊗[B] Forms A B n ≃ₗ[C] Forms A C n` induced by `isBaseChange_pullbackTowerLinear`. -/
+noncomputable def baseChangeEquivOfFormallyEtale [Algebra.FormallyEtale B C] (n : ℕ) :
+    C ⊗[B] Forms A B n ≃ₗ[C] Forms A C n :=
+  (isBaseChange_pullbackTowerLinear A B C n).equiv
+
+open scoped TensorProduct in
+/-- `baseChangeEquivOfFormallyEtale` sends `c ⊗ₜ ω` to `c • pullback _ n ω`. -/
+@[simp]
+theorem baseChangeEquivOfFormallyEtale_tmul [Algebra.FormallyEtale B C] (n : ℕ) (c : C)
+    (ω : Forms A B n) :
+    baseChangeEquivOfFormallyEtale A B C n (c ⊗ₜ[B] ω) =
+      c • pullback (IsScalarTower.toAlgHom A B C) n ω := by
+  rw [baseChangeEquivOfFormallyEtale, IsBaseChange.equiv_tmul, pullbackTowerLinear_apply]
+
+open scoped TensorProduct in
+/-- On `1 ⊗ₜ ω`, `baseChangeEquivOfFormallyEtale` is pullback along `B → C`. -/
+theorem baseChangeEquivOfFormallyEtale_one_tmul [Algebra.FormallyEtale B C] (n : ℕ)
+    (ω : Forms A B n) :
+    baseChangeEquivOfFormallyEtale A B C n ((1 : C) ⊗ₜ[B] ω) =
+      pullback (IsScalarTower.toAlgHom A B C) n ω := by
+  rw [baseChangeEquivOfFormallyEtale_tmul, one_smul]
+
 end TauCeti.DeRham
