@@ -171,7 +171,7 @@ theorem equivOfSimplicialMaps_id :
     (equivOfSimplicialMaps_apply _ _ _ _ o c) ?_
   · intro x
     simp only [cellVertexEquiv_apply_val, SimplicialMap.id_apply, Equiv.refl_apply]
-  · simp only [Equiv.permCongr, Equiv.equivCongr_refl, Equiv.refl_apply]
+  · simp only [Equiv.permCongr_def, Equiv.refl_symm, Equiv.refl_trans, Equiv.trans_refl]
 
 /-- Transport along a composite is the composite of the two orientation transports. -/
 theorem equivOfSimplicialMaps_comp {γ : Type*} [DecidableEq γ]

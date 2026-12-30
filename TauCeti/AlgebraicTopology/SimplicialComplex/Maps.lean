@@ -42,8 +42,9 @@ naturally change the set of vertices represented by singleton faces.
 * `AbstractSimplicialComplex.RealizationCell.map` sends a cell to an image cell of the same
   dimension when the map is injective on its vertices.
 * `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.cellEquiv` gives the equivalence of
-  cells in a fixed dimension. The lemmas `mem_cellEquiv_face` and `mem_cellEquiv_symm_face`
-  characterize membership in the image and inverse image cells, respectively.
+  cells in a fixed dimension. The lemmas `cellEquiv_apply` and `cellEquiv_symm_apply`
+  evaluate the forward and inverse maps. The lemmas `mem_cellEquiv_face` and
+  `mem_cellEquiv_symm_face` characterize membership in the corresponding cells.
 * `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.cellVertexEquiv` gives the equivalence
   of the vertex subtypes of corresponding cells.
 -/
@@ -502,7 +503,7 @@ def cellEquiv (n : ℕ) : RealizationCell K n ≃ RealizationCell L n := by
         simp only [hfg, RealizationCell.map_id]) }
 
 /-- The forward cell equivalence evaluates to the image cell under the simplicial map. -/
-private theorem cellEquiv_apply {n : ℕ} (c : RealizationCell K n) :
+theorem cellEquiv_apply {n : ℕ} (c : RealizationCell K n) :
     cellEquiv f g hgf hfg n c = c.map f (injective_of_comp_eq_id f g hgf).injOn := by
   unfold cellEquiv
   rfl
@@ -549,6 +550,11 @@ theorem cellEquiv_symm (n : ℕ) :
   -- The two cell maps swap when exchanging the simplicial maps. Proof irrelevance
   -- identifies the remaining proof fields.
   (rfl)
+
+/-- The inverse cell equivalence evaluates to the image cell under the inverse simplicial map. -/
+theorem cellEquiv_symm_apply {n : ℕ} (c : RealizationCell L n) :
+    (cellEquiv f g hgf hfg n).symm c = c.map g (injective_of_comp_eq_id g f hfg).injOn := by
+  rw [cellEquiv_symm, cellEquiv_apply]
 
 /-- The face of an inverse image cell is the image under the inverse vertex map. -/
 @[simp]
