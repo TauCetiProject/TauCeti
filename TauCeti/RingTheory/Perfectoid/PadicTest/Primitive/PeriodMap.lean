@@ -29,7 +29,6 @@ import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Comparison
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Flat
-import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.LocallyConstant
 import TauCeti.RingTheory.WittVector.Tensor.PadicInt
 import TauCeti.RingTheory.WittVector.Tensor.Regular
@@ -293,8 +292,7 @@ private theorem isExtComparisonBijective_ellAdicToCompletion
     (fun n _ ↦ have := hfin n; Module.rank_lt_aleph0 _ _) fun A ↦ ?_
   · rw [map_natCast]
     exact .of_isAdicComplete
-  · -- The module `(ellAdicCoeff p).obj A` is `W(LC(A))` by definition.
-    exact _root_.WittVector.isDerivedComplete_span_natCast ℤ_[p]
+  · exact TestRingCat.isDerivedComplete_ellAdicCoeff_obj p A
   · exact isDerivedComplete_restrictScalars_adicCompletion (Submodule.fg_span_singleton _)
       (Ideal.map_span_natCast _ p).le _
   · have h := WittVector.isSMulRegular_locallyConstant p (X := PrimeSpectrum A.obj) (R := ZMod p) 1
