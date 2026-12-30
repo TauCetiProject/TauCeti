@@ -42,6 +42,9 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.RestrictedProductGL`: the restricted product `Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]`.
 * `TauCeti.AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv`: the isomorphism of
   topological groups `GLₙ(𝔸_{K,f}) ≃ₜ* Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]` on the points of `GLₙ`.
+* `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
+  `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
+  carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
@@ -220,6 +223,36 @@ theorem finiteLocalProjection_generalLinearRestrictedProductContinuousMulEquiv_s
       (GeneralLinear.pointsMulEquiv n).symm (y v) := by
   rw [MulEquiv.eq_symm_apply, ← generalLinearRestrictedProductContinuousMulEquiv_apply,
     ContinuousMulEquiv.apply_symm_apply]
+
+end AdelicPoints
+
+namespace AdelicPoints
+
+variable {K n}
+
+/-- The matrix of the finite adelic point attached to a rational point `g` of `GLₙ` is the matrix of
+`g`, viewed in `GLₙ(𝔸_{K,f})` through the diagonal embedding. -/
+theorem pointsMulEquiv_finiteDiagonal
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra K n →ₐ[K] K)) :
+    GeneralLinear.pointsMulEquiv n (finiteDiagonal R K _ g) =
+      Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n g) := by
+  rw [finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
+
+variable (R K n) in
+/-- Reading finite adelic points of `GLₙ` as matrices carries the rational points onto the rational
+matrices. -/
+theorem map_pointsMulEquiv_range_finiteDiagonal :
+    (finiteDiagonal R K (GeneralLinear.coordinateHopfAlgebra K n)).range.map
+        (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n : _ →* _) =
+      (Matrix.GeneralLinearGroup.map (n := Fin n) (algebraMap K (FiniteAdeleRing R K))).range := by
+  ext M
+  constructor
+  · rintro ⟨_, ⟨g, rfl⟩, rfl⟩
+    exact ⟨GeneralLinear.pointsMulEquiv n g, (pointsMulEquiv_finiteDiagonal g).symm⟩
+  · rintro ⟨γ, rfl⟩
+    refine ⟨_, ⟨(GeneralLinear.pointsMulEquiv n).symm γ, rfl⟩, ?_⟩
+    exact (pointsMulEquiv_finiteDiagonal _).trans (by rw [MulEquiv.apply_symm_apply])
 
 end AdelicPoints
 
