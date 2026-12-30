@@ -158,9 +158,12 @@ theorem _root_.Monotone.exists_dual_bSpline_linearMap {t : ℕ → ℝ} (ht : Mo
   have hA (x : ℝ) : ‖g x • ContinuousLinearMap.id ℝ ℝ‖ ≤
       (2 * k + 3) * 9 ^ k / (t (j + k + 1) - t j) := by
     simpa only [norm_smul, ContinuousLinearMap.norm_id, mul_one] using hgn x
-  simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, hC] using
+  simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, hC,
+    Measure.restrict_apply_univ, Real.volume_Icc, W] using
     eNorm_integral_apply_le_eLpNorm (A := fun x ↦ g x • ContinuousLinearMap.id ℝ ℝ)
-      (a := t j) (b := t (j + k + 1)) hp (.of_forall hA) f
+      (μ := volume.restrict W) (C := (2 * k + 3) * 9 ^ k) hp (.of_forall fun x ↦ by
+        simpa only [measureReal_restrict_apply_univ, W, Real.volume_real_Icc_of_le hj.le]
+          using hA x) f
 
 /-- If the functionals `L j`, `j < n`, map `x ↦ (y - x) ^ k` to the Marsden coefficients of
 `N_j`, then `∑_{j<n} L j (P) N_j(x) = P(x)` on `[t k, t n)` for every polynomial `P` of degree at

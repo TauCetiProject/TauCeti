@@ -228,30 +228,6 @@ theorem _root_.Monotone.exists_dual_bSpline {t : ℕ → ℝ} (ht : Monotone t) 
       hG.contDiffOn (fun y _ ↦ h0 y) fun y _ ↦ h1 y]
     split_ifs <;> simp [hk.ne']
 
-/-- Hölder's inequality on `[a,b]` for an operator-valued density with operator norm
-bounded almost everywhere by `C / (b - a)`.
-The scale is `(b - a)^(-1/p)`. -/
-theorem eNorm_integral_apply_le_eLpNorm {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [NormedSpace ℝ F] {a b : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {A : ℝ → E →L[𝕜] F} {C : ℝ} (hA : ∀ᵐ x ∂volume.restrict (Icc a b), ‖A x‖ ≤ C / (b - a))
-    (f : ℝ → E) :
-    ‖∫ x in Icc a b, A x (f x)‖ₑ ≤ ENNReal.ofReal C *
-      ENNReal.ofReal (b - a) ^ (-(p.toReal)⁻¹) * eLpNorm f p (volume.restrict (Icc a b)) := by
-  rcases le_or_gt b a with hba | hab
-  · rw [setIntegral_measure_zero _ (Real.volume_Icc.trans
-      (ENNReal.ofReal_eq_zero.mpr (sub_nonpos.mpr hba))), eNorm_zero]
-    exact zero_le
-  have hh := (ENNReal.ofReal_pos.2 (sub_pos.2 hab)).ne'
-  have hpow : ENNReal.ofReal (b - a) ^ (1 - 1 / p.toReal) =
-      ENNReal.ofReal (b - a) * ENNReal.ofReal (b - a) ^ (-(p.toReal)⁻¹) := by
-    rw [one_div, sub_eq_add_neg (1 : ℝ), ENNReal.rpow_add _ _ hh ENNReal.ofReal_ne_top,
-      ENNReal.rpow_one]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_enorm_apply_le_mul_eLpNorm
-    (W := Set.univ) (hA.mono fun _ hx _ ↦ hx) hp (by simp)).trans_eq ?_)
-  rw [Measure.restrict_apply_univ, Real.volume_Icc, ENNReal.ofReal_div_of_pos (sub_pos.2 hab),
-    hpow, ← mul_assoc, ENNReal.div_mul_cancel hh ENNReal.ofReal_ne_top]
-
 /-- **The coefficient bound for B-splines.** Let the knots be nondecreasing, `1 ≤ p ≤ ∞` and
 `h = t (j+k+1) - t j > 0`. Then the seminorm of `c j` is at most `(2k+3) 9^k h^(-1/p)` times the
 `Lᵖ` seminorm of `x ↦ ∑ i, bSpline t k i x • c i` on `[t j, t (j+k+1)]`, with `1/∞ = 0`. The
@@ -279,8 +255,9 @@ theorem _root_.Monotone.eNorm_coeff_le_eLpNorm {E : Type*} [SeminormedAddCommGro
   rw [← eNorm_norm, hcoeff]
   have hC : ENNReal.ofReal ((2 * k + 3) * 9 ^ k) = (2 * k + 3) * 9 ^ k := by
     exact_mod_cast ENNReal.ofReal_natCast ((2 * k + 3) * 9 ^ k)
-  rw [← hC]
+  rw [← hC, ← Real.volume_Icc, ← Measure.restrict_apply_univ]
   refine eNorm_integral_apply_le_eLpNorm (A := fun x ↦ g x • L) hp (.of_forall fun x ↦ ?_) f
+  rw [measureReal_restrict_apply_univ, Real.volume_real_Icc_of_le hj.le]
   exact (norm_smul_le (g x) L).trans ((mul_le_of_le_one_right (norm_nonneg _) hL).trans (hgn x))
 
 /-- The coefficient bound for real splines: for nondecreasing knots, `1 ≤ p ≤ ∞`, `j < n` and

@@ -139,4 +139,22 @@ theorem lintegral_enorm_apply_le_mul_eLpNorm {𝕜 E G : Type*} [NontriviallyNor
         gcongr
         exact Measure.restrict_le_self
 
+/-- Hölder's inequality for an operator-valued density bounded a.e. by `C / μ.real univ`.
+For zero or infinite total mass this bound forces the density to vanish a.e. -/
+theorem eNorm_integral_apply_le_eLpNorm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {A : α → E →L[𝕜] F} {C : ℝ}
+    (hA : ∀ᵐ x ∂μ, ‖A x‖ ≤ C / μ.real univ) (f : α → E) :
+    ‖∫ x, A x (f x) ∂μ‖ₑ ≤ ENNReal.ofReal C * μ univ ^ (-(p.toReal)⁻¹) * eLpNorm f p μ := by
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_enorm_apply_le_mul_eLpNorm
+    (W := univ) (hA.mono fun _ hx _ ↦ hx) hp (by simp)).trans ?_)
+  by_cases h : μ.real univ = 0
+  · simp [h]
+  have h₀ : μ univ ≠ 0 := fun he ↦ h (by simp [Measure.real, he])
+  have htop : μ univ ≠ ∞ := fun he ↦ h (by simp [Measure.real, he])
+  have hpow : μ univ ^ (1 - 1 / p.toReal) = μ univ * μ univ ^ (-(p.toReal)⁻¹) := by
+    rw [one_div, sub_eq_add_neg (1 : ℝ), ENNReal.rpow_add _ _ h₀ htop, ENNReal.rpow_one]
+  rw [Measure.real, ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos h₀ htop),
+    ENNReal.ofReal_toReal htop, hpow, ← mul_assoc, ENNReal.div_mul_cancel h₀ htop]
+
 end TauCeti
