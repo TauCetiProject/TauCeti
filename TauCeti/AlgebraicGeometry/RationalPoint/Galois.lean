@@ -43,14 +43,6 @@ open AlgebraicGeometry CategoryTheory
 
 universe u
 
-/-- Mathlib's `algSpec` sends a homomorphism `φ : A → B` of `R`-algebras to `specOverMap φ`. The
-sources and targets agree by definition (`AlgebraicGeometry.algSpec_obj_hom`). -/
-theorem TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op {R A B : Type u} [CommRing R] [CommRing A]
-    [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) :
-    (algSpec (.of R)).map (CommAlgCat.ofHom φ).op = specOverMap φ :=
-  Over.OverMorphism.ext <| by
-    rw [TauCeti.algSpec_map_left_ofAlgHom, specOverMap_left, AlgHom.toRingHom_eq_coe]
-
 namespace CategoryTheory.Over
 
 section Action
@@ -116,6 +108,8 @@ theorem pointGaloisAction_smul_comp {Y : Over (Spec (.of K))} (σ : L ≃ₐ[K] 
 theorem pointGaloisAction_smul_eq_specOverMap_comp (σ : L ≃ₐ[K] L) (x : AlgPoints X L) :
     σ • x = TauCeti.AlgebraicGeometry.specOverMap (σ : L →ₐ[K] L) ≫ x := by
   rw [pointGaloisAction_smul, TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op]
+  -- The two sides write the source as `algSpec` of `L` and as `Spec L` over `Spec K`
+  -- (`algSpec_obj_hom`), and the algebra homomorphism as `σ.toAlgHom` and as the coercion of `σ`.
   rfl
 
 /-- **Equivariance in the value algebra.** For a homomorphism `φ : L → M` of `K`-algebras that

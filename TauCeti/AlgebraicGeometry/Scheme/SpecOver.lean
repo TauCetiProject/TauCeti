@@ -79,7 +79,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
-  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
+  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`. It is the value of `algSpec`
+  (`TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op`).
 * `TauCeti.AlgebraicGeometry.overMapObjOverMkIsoOverMk`: for a tower `R → A → B`, the
   scheme `Spec B` over `Spec A`, viewed over `Spec R`, is `Spec B` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
@@ -599,6 +600,19 @@ noncomputable def algSpecHomEquivAlgHom :
 theorem algSpecHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (algSpecHomEquivAlgHom A B).symm φ = (algSpec R).map (CommAlgCat.ofHom φ).op :=
   (rfl)
+
+/-- Mathlib's `algSpec` sends a homomorphism `φ : A → B` of `R`-algebras to `specOverMap φ`. The
+sources and targets agree by definition (`AlgebraicGeometry.algSpec_obj_hom`). -/
+theorem algSpec_map_ofHom_op {R A B : Type u} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
+    [Algebra R B] (φ : A →ₐ[R] B) :
+    (algSpec (.of R)).map (CommAlgCat.ofHom φ).op = specOverMap φ :=
+  Over.OverMorphism.ext <| by
+    rw [algSpec_map_left, specOverMap_left]
+    -- As in `algSpecHomEquivAlgHom_eq_appTop`, no public lemma computes `Under.Hom.right` through
+    -- `commAlgCatEquivUnder`, so the equivalence is unfolded here.
+    simp only [commAlgCatEquivUnder, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, AlgHom.toUnder,
+      Under.homMk_right]
+    rfl
 
 /-- The structure morphism of `Spec A` is locally of finite type if `A` is a finitely generated
 algebra. -/

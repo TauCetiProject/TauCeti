@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Galois.ContAction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Examples
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.SeparablyClosedPoints
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.RingTheory.Etale.Splitting
 
@@ -77,12 +78,20 @@ section Coordinate
 private abbrev coordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) : CommAlgCat.{u} K :=
   ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse.obj X).unop.obj
 
+variable (K) in
+/-- The spectrum of a finite étale algebra, as the value of the anti-equivalence, is `algSpec`. -/
+private def functorCompιIso :
+    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor ⋙
+      (finiteEtaleSchemeProperty (Spec (.of K))).ι ≅
+        (CommAlgCat.finiteEtale _).ι.op ⋙ algSpec (.of K) :=
+  eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K))
+
 /-- A finite étale scheme over `K` is the spectrum of its coordinate algebra. -/
 private def isoSpecCoordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) :
     X.obj ≅ (algSpec (.of K)).obj (op (coordinateAlg X)) :=
   (finiteEtaleSchemeProperty (Spec (.of K))).ι.mapIso
     ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.app X).symm ≪≫
-      eqToIso (by rw [finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor]; exact spec_obj_obj ..)
+      (functorCompιIso K).app _
 
 /-- The points of a finite étale `K`-scheme are the points of its coordinate algebra. The source
 `algSpec` of `N` is `Spec N` with its structure morphism by definition. -/
@@ -130,6 +139,11 @@ private def fiberEquivAlgPoints [IsSepClosed M] :
     (fiber (Spec.algebraMap K M)).obj X ≃ AlgPoints X.obj M :=
   ((fiberCompInclIso (Spec.algebraMap K M)).app X).toEquiv
 
+private theorem fiberEquivAlgPoints_apply [IsSepClosed M]
+    (y : (fiber (Spec.algebraMap K M)).obj X) :
+    fiberEquivAlgPoints X M y = (fiberCompInclIso (Spec.algebraMap K M)).hom.app X y := by
+  rw [fiberEquivAlgPoints, Iso.toEquiv_fun, Iso.app_hom]
+
 private theorem fiberEquivAlgPoints_map [IsSepClosed M] (f : X ⟶ Y)
     (y : (fiber (Spec.algebraMap K M)).obj X) :
     fiberEquivAlgPoints Y M ((fiber (Spec.algebraMap K M)).map f y) =
@@ -147,9 +161,7 @@ variable (M) in
 equal.** -/
 theorem hom_ext_algPoints [IsSepClosed M] {f g : X ⟶ Y}
     (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
-  refine (fiber (Spec.algebraMap K M)).map_injective (ConcreteCategory.hom_ext _ _ fun z ↦ ?_)
-  exact (fiberEquivAlgPoints Y M).injective <| by
-    rw [fiberEquivAlgPoints_map, fiberEquivAlgPoints_map, h]
+  exact ObjectProperty.hom_ext _ (AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed h)
 
 private theorem algPointsMap_injective [IsSepClosed M] :
     Function.Injective fun f : X ⟶ Y ↦ Over.algPointsMap M f.hom :=
@@ -164,14 +176,6 @@ theorem natCard_algPoints [IsSepClosed M] (s : Spec (.of K)) :
     Nat.card_congr (fiberEquivAlgPoints X M)]
 
 /-! ### The Galois set of a finite étale scheme -/
-
-variable (K) in
-/-- The spectrum of a finite étale algebra, as the value of the anti-equivalence, is `algSpec`. -/
-private def functorCompιIso :
-    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor ⋙
-      (finiteEtaleSchemeProperty (Spec (.of K))).ι ≅
-        (CommAlgCat.finiteEtale _).ι.op ⋙ algSpec (.of K) :=
-  eqToIso (by rw [finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor, spec_comp_ι])
 
 /-- On the spectrum of `A`, the comparison of the fibre with homomorphisms is given by the unit. -/
 private theorem fiberIsoFiniteEtaleFiber_hom_app_functor_obj (A : (CommAlgCat.FiniteEtale.{u} K)ᵒᵖ)
@@ -195,8 +199,10 @@ private theorem fiberIsoFiniteEtaleFiber_hom_app_functor_obj (A : (CommAlgCat.Fi
   refine (AlgebraicGeometry.algSpecHomEquivAlgHom (R := .of K) _ (.of K Ω)).symm.injective ?_
   refine (AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply _).trans (h₀.trans ?_)
   refine Eq.trans ?_ (h'.trans (AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply _).symm)
-  rw [← hy]
+  rw [← hy, fiberEquivAlgPoints_apply]
   simp only [functorCompιIso, eqToIso.hom, eqToHom_app]
+  -- Both sides end with an `eqToHom` to the spectrum of the coordinate algebra `B`, which is
+  -- written as `B` on one side and as `CommAlgCat.of K B` on the other.
   rfl
 
 section IsGalois
@@ -219,6 +225,10 @@ private theorem algPointsEquiv_fiberEquivAlgPoints (y : (fiber (Spec.algebraMap 
       ((eqToHom (galoisEquivalence_functor K Ω).symm).app X)
         ((fiberIsoFiniteEtaleFiber K Ω).hom.app X y) := by
   rw [algPointsEquiv, Equiv.trans_apply, Equiv.symm_apply_apply]
+  -- What remains are the values of `FintypeCat.equivEquivIso.symm` and `Iso.toEquiv`
+  -- (`FintypeCat.equivEquivIso_symm_apply_apply`, `Iso.toEquiv_fun`). These lemmas do not rewrite
+  -- here, because the two equivalences meet in the set `A →ₐ[K] Ω`, which one of them writes as the
+  -- fibre of `A` and the other as the underlying set of `galoisFiber K Ω` at `A`.
   rfl
 
 /-- The identification of `X(Ω)` with the Galois set of `X` is natural in `X`. Not `@[simp]`, since
@@ -272,8 +282,7 @@ theorem algPointsEquiv_specOverMap_comp (A : CommAlgCat.FiniteEtale.{u} K) (φ :
   refine Eq.trans ?_ (ConcreteCategory.congr_hom
     (congrArg (ContAction.fiberFunctor Gal(Ω/K)).map h) φ)
   rw [Functor.map_comp, Functor.map_comp]
-  -- `galoisFiber K Ω` acts on `A →ₐ[K] Ω` by precomposition (`galoisFiber_map_hom_apply`).
-  rfl
+  exact congrArg _ (congrArg _ (galoisFiber_map_hom_apply K Ω _ φ).symm)
 
 variable (X) in
 /-- The identification of `X(Ω)` with the Galois set of `X` is `Gal(Ω/K)`-equivariant. Not
@@ -371,12 +380,12 @@ def isoOfAlgPointsEquiv (e : AlgPoints X.obj M ≃ AlgPoints Y.obj M)
   inv := (homEquivAlgPoints M).symm ⟨e.symm, fun σ P ↦ by simp [Equiv.symm_apply_eq, he]⟩
   hom_inv_id := hom_ext_algPoints M fun P ↦ by
     rw [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc, comp_homEquivAlgPoints_symm_hom,
-      comp_homEquivAlgPoints_symm_hom]
-    exact (e.symm_apply_apply P).trans (Category.comp_id P).symm
+      comp_homEquivAlgPoints_symm_hom, ObjectProperty.FullSubcategory.id_hom, Category.comp_id]
+    exact e.symm_apply_apply P
   inv_hom_id := hom_ext_algPoints M fun P ↦ by
     rw [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc, comp_homEquivAlgPoints_symm_hom,
-      comp_homEquivAlgPoints_symm_hom]
-    exact (e.apply_symm_apply P).trans (Category.comp_id P).symm
+      comp_homEquivAlgPoints_symm_hom, ObjectProperty.FullSubcategory.id_hom, Category.comp_id]
+    exact e.apply_symm_apply P
 
 /-- The isomorphism attached to an equivariant bijection `e` acts on points by `e`. -/
 @[simp]
