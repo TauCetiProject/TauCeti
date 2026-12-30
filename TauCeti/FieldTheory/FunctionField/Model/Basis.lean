@@ -78,7 +78,7 @@ theorem coords_ofBasis (i) : (ofBasis D b hg).coords i = (b i : F) := (rfl)
 /-- A basis model spans the original space of sections. -/
 @[simp]
 theorem coordSpan_ofBasis : (ofBasis D b hg).coordSpan = riemannRochSpace D := by
-  rw [coordSpan_eq, funext (coords_ofBasis D b hg), b.span_range_coe]
+  rw [coordSpan_def, funext (coords_ofBasis D b hg), b.span_range_coe]
 
 /-- A basis gives a complete model even if the original divisor has base points. -/
 @[simp]

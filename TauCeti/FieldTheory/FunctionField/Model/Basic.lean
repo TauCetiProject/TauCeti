@@ -49,7 +49,7 @@ noncomputable section
 def coordSpan (x : Model k F n) : Submodule k F :=
   Submodule.span k (Set.range x.coords)
 
-theorem coordSpan_eq (x : Model k F n) :
+theorem coordSpan_def (x : Model k F n) :
     x.coordSpan = Submodule.span k (Set.range x.coords) := (rfl)
 
 instance (x : Model k F n) : Module.Finite k x.coordSpan :=
@@ -57,19 +57,19 @@ instance (x : Model k F n) : Module.Finite k x.coordSpan :=
 
 theorem coordSpan_le_iff (x : Model k F n) {V : Submodule k F} :
     x.coordSpan ≤ V ↔ ∀ i, x.coords i ∈ V := by
-  rw [coordSpan_eq, Submodule.span_le, Set.range_subset_iff]
+  rw [coordSpan_def, Submodule.span_le, Set.range_subset_iff]
   simp only [SetLike.mem_coe]
 
 theorem finrank_coordSpan_le (x : Model k F n) :
     Module.finrank k x.coordSpan ≤ n + 1 := by
-  rw [coordSpan_eq]
+  rw [coordSpan_def]
   simpa only [Fintype.card_fin, Set.finrank] using finrank_range_le_card (R := k) x.coords
 
 /-- The coordinate span has maximal dimension exactly for a nondegenerate model,
 i.e. one whose coordinates satisfy no nontrivial linear relation over the constants. -/
 theorem finrank_coordSpan_eq_iff (x : Model k F n) :
     Module.finrank k x.coordSpan = n + 1 ↔ LinearIndependent k x.coords := by
-  rw [coordSpan_eq, linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank,
+  rw [coordSpan_def, linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank,
     eq_comm]
 
 variable (hF : IsFunctionField k F) (x : Model k F n)
@@ -122,7 +122,7 @@ theorem exists_coord_ord_eq (P : Place k F) :
 /-- The degree of the model is the degree of its bounding divisor. -/
 def degree : ℤ := Divisor.degree (x.divisor hF)
 
-theorem degree_eq : x.degree hF = Divisor.degree (x.divisor hF) := (rfl)
+theorem degree_def : x.degree hF = Divisor.degree (x.divisor hF) := (rfl)
 
 /-- At least one coordinate ratio is nonconstant over the algebraic closure of the constants
 in the function field. -/
@@ -141,7 +141,7 @@ theorem degree_pos : 0 < x.degree hF := by
   have : Algebra.Transcendental k F := Algebra.transcendental_def.mpr hF.exists_transcendental
   obtain ⟨i, j, hj, ht⟩ := x.exists_transcendental_div
   have := hF.finiteDimensional_adjoin ht
-  rw [degree_eq]
+  rw [degree_def]
   refine lt_of_lt_of_le ?_ (Divisor.finrank_adjoin_div_le_degree hF
     (x.coords_mem_riemannRochSpace hF i) (x.coords_mem_riemannRochSpace hF j) hj)
   exact_mod_cast Module.finrank_pos
@@ -168,8 +168,8 @@ open scoped Pointwise in
 /-- Rescaling transports the coordinate span by multiplication. -/
 @[simp]
 theorem coordSpan_smul (c : Fˣ) : (c • x).coordSpan = (c : F) • x.coordSpan := by
-  rw [coordSpan_eq, coords_smul, Pi.smul_def, Set.range_smul,
-    Submodule.span_smul, coordSpan_eq]
+  rw [coordSpan_def, coords_smul, Pi.smul_def, Set.range_smul,
+    Submodule.span_smul, coordSpan_def]
 
 private theorem divisor_smul_le (c : Fˣ) :
     (c • x).divisor hF ≤ x.divisor hF - Divisor.principal hF c := by
@@ -187,7 +187,7 @@ theorem divisor_smul (c : Fˣ) :
 /-- Projectively equal coordinate tuples have the same degree. -/
 @[simp]
 theorem degree_smul (c : Fˣ) : (c • x).degree hF = x.degree hF := by
-  simp only [degree_eq, divisor_smul, map_sub, Divisor.degree_principal, sub_zero]
+  simp only [degree_def, divisor_smul, map_sub, Divisor.degree_principal, sub_zero]
 
 end Scaling
 
@@ -199,7 +199,7 @@ theorem coordSpan_le_riemannRochSpace :
 theorem adjoin_div_coordSpan_eq_top :
     adjoin k {z : F | ∃ a ∈ x.coordSpan,
       ∃ b ∈ x.coordSpan, b ≠ 0 ∧ z = a / b} = ⊤ := by
-  rw [coordSpan_eq, TauCeti.IntermediateField.adjoin_div_span_range, x.generates]
+  rw [coordSpan_def, TauCeti.IntermediateField.adjoin_div_span_range, x.generates]
 
 /-- Every model with the same coordinate span has the same divisor. -/
 theorem divisor_eq_of_coordSpan_eq {m : ℕ} {y : Model k F m} (h : x.coordSpan = y.coordSpan) :
@@ -225,7 +225,7 @@ instance : SMul (GL (Fin (n + 1)) k) (Model k F n) where
     · simpa only [C, Units.smul_def, Matrix.smul_eq_mulVec, GeneralLinearGroup.val_map_apply]
         using (smul_ne_zero_iff_ne C).mpr y.coords_ne_zero
     · rw [← TauCeti.IntermediateField.adjoin_div_span_range,
-        GeneralLinearGroup.span_range_map_mulVec, ← coordSpan_eq]
+        GeneralLinearGroup.span_range_map_mulVec, ← coordSpan_def]
       exact y.adjoin_div_coordSpan_eq_top
 
 @[simp]
@@ -247,8 +247,8 @@ instance : SMulCommClass Fˣ (GL (Fin (n + 1)) k) (Model k F n) where
 /-- Invertible changes of coordinates preserve the linear system. -/
 @[simp]
 theorem coordSpan_GL_smul : (A • x).coordSpan = x.coordSpan := by
-  rw [coordSpan_eq, coords_GL_smul,
-    GeneralLinearGroup.span_range_map_mulVec, coordSpan_eq]
+  rw [coordSpan_def, coords_GL_smul,
+    GeneralLinearGroup.span_range_map_mulVec, coordSpan_def]
 
 /-- The model divisor is invariant under linear changes of coordinates. -/
 @[simp]
@@ -257,7 +257,7 @@ theorem divisor_GL_smul : (A • x).divisor hF = x.divisor hF :=
 
 @[simp]
 theorem degree_GL_smul : (A • x).degree hF = x.degree hF := by
-  rw [degree_eq, divisor_GL_smul, degree_eq]
+  rw [degree_def, divisor_GL_smul, degree_def]
 
 end ChangeCoords
 
@@ -353,7 +353,7 @@ theorem divisor_ofGenerator :
 @[simp]
 theorem degree_ofGenerator : (ofGenerator t ht).degree hF = 1 := by
   have htr := transcendental_generator t ht hF
-  rw [degree_eq, divisor_ofGenerator hF t ht,
+  rw [degree_def, divisor_ofGenerator hF t ht,
     Divisor.degree_poles hF (Units.mk0 t htr.ne_zero) htr, Units.val_mk0]
   exact_mod_cast IntermediateField.finrank_eq_one_iff_eq_top.mpr ht
 
