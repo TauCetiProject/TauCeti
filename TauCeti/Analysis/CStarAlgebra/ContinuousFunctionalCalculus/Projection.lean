@@ -37,8 +37,9 @@ wherever the spectrum of `a` avoids the frontier of `Ω`.
   star projection;
 * `TauCeti.cfc_indicator_mul_cfc_indicator` — the product of the spectral projectors for two
   sets is the spectral projector for their intersection;
-* `TauCeti.cfc_indicator_singleton_ne_zero_iff` — the spectral projector for `{μ}` is nonzero iff
-  `μ` lies in the spectrum;
+* `TauCeti.cfc_indicator_singleton_ne_zero_iff` — when `a` satisfies the functional-calculus
+  predicate and `{μ}.indicator 1` is continuous on `spectrum R a`, the spectral projector for
+  `{μ}` is nonzero iff `μ` lies in the spectrum;
 * `IsUnit.continuousOn_indicator_spectrum` — at an invertible element, the indicator of a set
   whose frontier is contained in `{0}` is continuous on the spectrum;
 * `TauCeti.cfc_indicator_Ioi_add_cfc_indicator_Iio` — for invertible self-adjoint `a`, the

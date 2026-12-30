@@ -77,9 +77,7 @@ theorem Matrix.noncommProd_mulVec_eq_self_iff [Semiring R] (s : Finset ι)
     (P : ι → Matrix n n R) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) (v : n → R) :
     s.noncommProd P hC *ᵥ v = v ↔ ∀ i ∈ s, P i *ᵥ v = v :=
-  ⟨fun hv i hi => by rw [← hv, mulVec_mulVec, Finset.mul_noncommProd_of_mem s P hC hi (hP i hi)],
-   fun hv => Finset.noncommProd_induction s P hC (fun X => X *ᵥ v = v)
-     (fun _ _ ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec v) hv⟩
+  Finset.noncommProd_smul_eq_self_iff s P hP hC v
 
 /-- The column range of a finite product of pairwise commuting idempotent matrices is the
 intersection of the column ranges of the factors, for any compatible scalar action

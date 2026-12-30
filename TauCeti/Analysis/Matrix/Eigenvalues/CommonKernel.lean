@@ -24,8 +24,8 @@ A positive semidefinite matrix `A` over `𝕜 = ℝ` or `ℂ` satisfies the quad
 `γ (1 - P_A) ≤ A` in the Loewner order
 (`Matrix.PosSemidef.posSemidef_mul_self_sub_smul_iff_smul_one_sub_le`), where
 `P_A = cfc (Set.indicator {0} (1 : ℝ → ℝ)) A` is the zero-eigenspace projector of `A`.
-This quadratic positivity condition is preserved by every `𝕜`-linear `⋆`-algebra homomorphism
-between finite matrix algebras (`Matrix.PosSemidef.map_mul_self_sub_smul`).
+This quadratic positivity condition is preserved by every `⋆`-algebra homomorphism (unital or
+non-unital) between finite matrix algebras (`Matrix.PosSemidef.map_mul_self_sub_smul`).
 
 For a finite family of positive semidefinite matrices `G i` (`i ∈ s`), if each term satisfies
 `G i ^ 2 ≥ γ • G i`, then `∑ i ∈ s, G i ≥ γ • ∑ i ∈ s, (1 - P_(G i))`, with no commutativity
@@ -76,15 +76,21 @@ theorem PosSemidef.posSemidef_mul_self_sub_smul_iff_smul_one_sub_le (hA : A.PosS
   exact TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le hA.nonneg
     (A.finite_real_spectrum.continuousOn _) γ
 
-/-- A unital `⋆`-algebra homomorphism between finite matrix algebras preserves the quadratic gap
-condition `A * A - γ • A ≥ 0`. -/
-theorem PosSemidef.map_mul_self_sub_smul {m : Type*} [Fintype m] [DecidableEq m]
-    {B : Matrix m m 𝕜} {γ : ℝ} (hB : (B * B - γ • B).PosSemidef)
-    (φ : Matrix m m 𝕜 →⋆ₐ[𝕜] Matrix n n 𝕜) :
+omit [DecidableEq n] in
+/-- A `⋆`-algebra homomorphism (unital or non-unital) between finite matrix algebras preserves
+the quadratic gap condition `A * A - γ • A ≥ 0`. -/
+theorem PosSemidef.map_mul_self_sub_smul {m F R : Type*} [Fintype m]
+    [Monoid R] [SMul ℝ R] [DistribMulAction R (Matrix m m 𝕜)] [DistribMulAction R (Matrix n n 𝕜)]
+    [IsScalarTower ℝ R (Matrix m m 𝕜)] [IsScalarTower ℝ R (Matrix n n 𝕜)]
+    [FunLike F (Matrix m m 𝕜) (Matrix n n 𝕜)]
+    [NonUnitalAlgHomClass F R (Matrix m m 𝕜) (Matrix n n 𝕜)]
+    [StarHomClass F (Matrix m m 𝕜) (Matrix n n 𝕜)]
+    {B : Matrix m m 𝕜} {γ : ℝ} (hB : (B * B - γ • B).PosSemidef) (φ : F) :
     (φ B * φ B - γ • φ B).PosSemidef := by
-  rw [← nonneg_iff_posSemidef, sub_nonneg]
-  exact (φ.toNonUnitalStarAlgHom.restrictScalars ℝ).smul_le_mul_self
-    (sub_nonneg.mp hB.nonneg)
+  rw [← nonneg_iff_posSemidef, sub_nonneg, ← smul_one_smul R γ (φ B)]
+  have hB' : (γ • (1 : R)) • B ≤ B * B := by
+    rwa [smul_one_smul R γ B, ← sub_nonneg, nonneg_iff_posSemidef]
+  exact TauCeti.smul_map_le_mul_self φ hB'
 
 end GapCharacterization
 
@@ -115,10 +121,12 @@ semidefinite term `G i` satisfies `G i ^ 2 ≥ γ • G i`, then
 theorem smul_sum_one_sub_cfc_indicator_zero_le_sum (s : Finset ι)
     {G : ι → Matrix n n 𝕜} {γ : ℝ} (hG : ∀ i ∈ s, (G i).PosSemidef)
     (hgap : ∀ i ∈ s, (G i * G i - γ • G i).PosSemidef) :
-    γ • ∑ i ∈ s, (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) ≤ ∑ i ∈ s, G i := by
-  rw [Finset.smul_sum]
-  exact Finset.sum_le_sum fun i hi =>
-    ((hG i hi).posSemidef_mul_self_sub_smul_iff_smul_one_sub_le γ).1 (hgap i hi)
+    γ • ∑ i ∈ s, (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) ≤ ∑ i ∈ s, G i :=
+  have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
+  TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum s
+    (fun i hi => (hG i hi).nonneg)
+    (fun i _ => (G i).finite_real_spectrum.continuousOn _)
+    (fun i hi => sub_nonneg.mp (hgap i hi).nonneg)
 
 /-- Lower bound by the complement of the common-kernel projector: if positive semidefinite terms
 `G i` with pairwise commuting zero-eigenspace projectors satisfy `G i ^ 2 ≥ γ • G i`, then
@@ -128,16 +136,13 @@ theorem smul_one_sub_noncommProd_cfc_indicator_zero_le_sum (s : Finset ι)
     (hC : (s : Set ι).Pairwise (Commute on fun i => cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)))
     (hgap : ∀ i ∈ s, (G i * G i - γ • G i).PosSemidef) :
     γ • (1 - s.noncommProd (fun i => cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) hC) ≤
-      ∑ i ∈ s, G i := by
-  have hP : ∀ i ∈ s, IsStarProjection (cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) :=
-    fun i _ => TauCeti.isStarProjection_cfc_indicator (G i) _
-  by_cases hγ : 0 ≤ γ
-  · exact (smul_le_smul_of_nonneg_left (s.one_sub_noncommProd_le_sum_one_sub _ hP hC) hγ).trans
-      (smul_sum_one_sub_cfc_indicator_zero_le_sum s hG hgap)
-  · push Not at hγ
-    have hprod := s.isStarProjection_noncommProd _ hP hC
-    exact (smul_nonpos_of_nonpos_of_nonneg hγ.le hprod.one_sub.nonneg).trans
-      (posSemidef_sum s hG).nonneg
+      ∑ i ∈ s, G i :=
+  have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
+  TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum s
+    (fun i hi => (hG i hi).nonneg)
+    (fun i _ => (G i).finite_real_spectrum.continuousOn _)
+    hC
+    (fun i hi => sub_nonneg.mp (hgap i hi).nonneg)
 
 /-- A sum of positive semidefinite matrices whose zero-eigenspace projectors pairwise commute and
 which satisfy `G i ^ 2 ≥ γ • G i` inherits the quadratic gap `(∑ G i)² ≥ γ • ∑ G i`. -/

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
-import TauCeti.Analysis.CStarAlgebra.QuantumSpin.GibbsState
+import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Kronecker
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Functional calculus and positivity under local-algebra inclusions
@@ -21,43 +23,57 @@ local state space is nonempty (`TauCeti.QuantumSpin.posSemidef_inclusion_iff`).
 public section
 
 open Matrix
-open scoped ComplexOrder MatrixOrder
+open scoped ComplexOrder Kronecker MatrixOrder
 
 namespace TauCeti.QuantumSpin
 
-variable {L S 𝕜 : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] [RCLike 𝕜] {Λ Λ' : Finset L}
+variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
+
+private theorem inclusion_eq_submatrix_kronecker {R : Type*} [CommSemiring R] [StarRing R]
+    (h : Λ ⊆ Λ') (y : Matrix (Λ → S) (Λ → S) R) :
+    inclusion h y =
+      (y ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ R)).submatrix
+        (configurationEquiv h) (configurationEquiv h) := by
+  ext σ τ
+  simpa [submatrix_apply] using
+    congrFun (congrFun (submatrix_inclusion h y) (configurationEquiv h σ))
+      (configurationEquiv h τ)
 
 /-- The inclusion of local algebras commutes with the real continuous functional calculus. -/
-theorem cfc_inclusion (h : Λ ⊆ Λ') (f : ℝ → ℝ) (x : Matrix (Λ → S) (Λ → S) 𝕜) :
+theorem cfc_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ') (f : ℝ → ℝ)
+    (x : Matrix (Λ → S) (Λ → S) 𝕜) :
     cfc f (inclusion h x) = inclusion h (cfc f x) := by
-  by_cases hS : Nonempty S
-  · have hSA_iff : IsSelfAdjoint (inclusion h x) ↔ IsSelfAdjoint x :=
-      (inclusion_injective h).isSelfAdjoint_apply_iff (inclusion h)
-    by_cases hx : IsSelfAdjoint x
-    · exact (StarAlgHom.map_cfc (inclusion h) f x
-        (x.finite_real_spectrum.continuousOn f) (continuous_inclusion h) hx
-        (hSA_iff.2 hx)).symm
-    · rw [cfc_apply_of_not_predicate _ hx, cfc_apply_of_not_predicate _ (mt hSA_iff.1 hx),
-        map_zero]
-  · have hSempty : IsEmpty S := not_nonempty_iff.1 hS
-    by_cases hΛ' : Λ'.Nonempty
-    · have : IsEmpty (Λ' → S) := isEmpty_fun.mpr ⟨Finset.nonempty_coe_sort.mpr hΛ', hSempty⟩
-      exact Subsingleton.elim _ _
-    · rw [Finset.not_nonempty_iff_eq_empty] at hΛ'
-      subst hΛ'
-      obtain rfl := Finset.subset_empty.mp h
-      simp
+  have hinc (y : Matrix (Λ → S) (Λ → S) 𝕜) :
+      inclusion h y =
+        reindex (configurationEquiv h).symm (configurationEquiv h).symm
+          (y ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ 𝕜)) := by
+    simpa only [reindex_apply, Equiv.symm_symm] using inclusion_eq_submatrix_kronecker h y
+  rw [hinc x, cfc_reindex, cfc_kronecker_one, hinc (cfc f x)]
 
 /-- The inclusion of a positive semidefinite local observable is positive semidefinite. -/
-theorem posSemidef_inclusion (h : Λ ⊆ Λ') {x : Matrix (Λ → S) (Λ → S) 𝕜} (hx : x.PosSemidef) :
-    (inclusion h x).PosSemidef :=
-  nonneg_iff_posSemidef.mp (map_nonneg (inclusion h) hx.nonneg)
+theorem posSemidef_inclusion {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [AddLeftMono R] (h : Λ ⊆ Λ') {x : Matrix (Λ → S) (Λ → S) R} (hx : x.PosSemidef) :
+    (inclusion h x).PosSemidef := by
+  have hbd : x ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ R) =
+      (x.submatrix Prod.fst Prod.fst).blockDiagonalPart Prod.snd := by
+    ext ⟨σ₀, ζ₁⟩ ⟨τ₀, ζ₂⟩
+    by_cases hζ : ζ₁ = ζ₂ <;> simp [hζ]
+  rw [inclusion_eq_submatrix_kronecker h x, hbd]
+  exact ((hx.submatrix Prod.fst).blockDiagonalPart Prod.snd).submatrix (configurationEquiv h)
 
 /-- When there is at least one basis state, the inclusion reflects positive semidefiniteness. -/
 @[simp]
-theorem posSemidef_inclusion_iff [Nonempty S] (h : Λ ⊆ Λ') {x : Matrix (Λ → S) (Λ → S) 𝕜} :
-    (inclusion h x).PosSemidef ↔ x.PosSemidef :=
-  ⟨fun hx => by simpa only [expectation_inclusion] using hx.quantumSpinExpectation h,
-    posSemidef_inclusion h⟩
+theorem posSemidef_inclusion_iff {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [AddLeftMono R] [Nonempty S] (h : Λ ⊆ Λ') {x : Matrix (Λ → S) (Λ → S) R} :
+    (inclusion h x).PosSemidef ↔ x.PosSemidef := by
+  refine ⟨fun hx => ?_, posSemidef_inclusion h⟩
+  let ζ : {i : Λ' // (i : L) ∉ Λ} → S := fun _ => Classical.arbitrary S
+  have hsub : (inclusion h x).submatrix
+      (fun σ => (configurationEquiv h).symm (σ, ζ))
+      (fun σ => (configurationEquiv h).symm (σ, ζ)) = x := by
+    ext σ τ
+    simpa [submatrix_apply] using
+      congrFun (congrFun (submatrix_inclusion h x) (σ, ζ)) (τ, ζ)
+  exact hsub ▸ hx.submatrix _
 
 end TauCeti.QuantumSpin

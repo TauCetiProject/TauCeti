@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Convex.Basic
+import TauCeti.Algebra.Order.Star.Basic
+import TauCeti.Algebra.Star.Projection.Commute
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
 /-!
@@ -34,9 +37,12 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
-* `TauCeti.smul_le_mul_self_iff_spectrum_subset` and
-  `TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le`: quadratic spectral-gap
-  characterizations `γ • a ≤ a * a` for nonnegative elements of a star-ordered real-CFC algebra.
+* `TauCeti.smul_le_mul_self_iff_spectrum_subset`,
+  `TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le`,
+  `TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum`, and
+  `TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum`: quadratic spectral-gap
+  characterizations `γ • a ≤ a * a` and sum/product lower bounds for nonnegative elements of a
+  star-ordered real-CFC algebra.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
 -/
@@ -160,6 +166,44 @@ theorem TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le {a : A} 
     (continuousOn_const.mul hsub) continuousOn_id hsa]
   refine forall₂_congr fun x _ => ?_
   by_cases hx : x = 0 <;> simp [hx, Set.mem_Ici]
+
+/-- Lower bound by the sum of complementary zero-spectral projectors in a star-ordered
+real-CFC algebra: if each nonnegative term `G i` satisfies `γ • G i ≤ G i * G i` and
+`{0}.indicator 1` is continuous on `spectrum ℝ (G i)`, then
+`γ • ∑ i ∈ s, (1 - cfc ({0}.indicator 1) (G i)) ≤ ∑ i ∈ s, G i`. -/
+theorem TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum {ι : Type*} (s : Finset ι)
+    {G : ι → A} {γ : ℝ} (hG : ∀ i ∈ s, 0 ≤ G i)
+    (hf : ∀ i ∈ s, ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ (G i)))
+    (hgap : ∀ i ∈ s, γ • G i ≤ G i * G i) :
+    γ • ∑ i ∈ s, (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) ≤ ∑ i ∈ s, G i := by
+  rw [Finset.smul_sum]
+  exact Finset.sum_le_sum fun i hi =>
+    (TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le (hG i hi)
+      (hf i hi) γ).1 (hgap i hi)
+
+/-- Lower bound by the complement of the product of zero-spectral projectors in a
+star-ordered real-CFC algebra: if nonnegative terms `G i` with pairwise commuting
+zero-spectral projectors satisfy `γ • G i ≤ G i * G i` and `{0}.indicator 1` is continuous
+on `spectrum ℝ (G i)`, then
+`γ • (1 - ∏ i ∈ s, cfc ({0}.indicator 1) (G i)) ≤ ∑ i ∈ s, G i`. -/
+theorem TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum {ι : Type*}
+    (s : Finset ι) {G : ι → A} {γ : ℝ} (hG : ∀ i ∈ s, 0 ≤ G i)
+    (hf : ∀ i ∈ s, ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ (G i)))
+    (hC : (s : Set ι).Pairwise
+      (Function.onFun Commute fun i => cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)))
+    (hgap : ∀ i ∈ s, γ • G i ≤ G i * G i) :
+    γ • (1 - s.noncommProd (fun i => cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) hC) ≤
+      ∑ i ∈ s, G i := by
+  have : IsOrderedModule ℝ A := TauCeti.isOrderedModule_of_cfc
+  have hP : ∀ i ∈ s, IsStarProjection (cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) :=
+    fun i _ => TauCeti.isStarProjection_cfc_indicator (G i) _
+  by_cases hγ : 0 ≤ γ
+  · exact (smul_le_smul_of_nonneg_left (s.one_sub_noncommProd_le_sum_one_sub _ hP hC)
+      hγ).trans (TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum s hG hf hgap)
+  · push Not at hγ
+    have hprod := s.isStarProjection_noncommProd _ hP hC
+    exact (smul_nonpos_of_nonpos_of_nonneg hγ.le hprod.one_sub.nonneg).trans
+      (Finset.sum_nonneg hG)
 
 end QuadraticGap
 

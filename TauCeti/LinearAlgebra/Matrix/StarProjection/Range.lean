@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Star.Projection.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -31,15 +32,9 @@ variable {n R : Type*} [Fintype n]
 theorem eq_of_forall_mulVec_eq_self_iff [Semiring R] [StarRing R]
     {P Q : Matrix n n R} (hP : IsStarProjection P) (hQ : IsStarProjection Q)
     (h : ∀ v, P *ᵥ v = v ↔ Q *ᵥ v = v) : P = Q := by
-  have hmul : ∀ {A B : Matrix n n R}, IsStarProjection B →
-      (∀ v, B *ᵥ v = v → A *ᵥ v = v) → A * B = B := fun {A B} hB hBA =>
-    ext_iff_mulVec.mpr fun v => by
-      rw [← mulVec_mulVec]
-      exact hBA (B *ᵥ v) (by rw [mulVec_mulVec, hB.isIdempotentElem.eq])
-  have hPQ : P * Q = Q := hmul hQ fun v hv => (h v).2 hv
-  have hQP : Q * P = P := hmul hP fun v hv => (h v).1 hv
-  have hc := (hP.isStarProjection_mul_iff_commute hQ).mp (by rwa [hPQ])
-  exact hQP.symm.trans (hc.eq.symm.trans hPQ)
+  classical
+  let : FaithfulSMul (Matrix n n R) (n → R) := ⟨fun h => Matrix.ext_iff_smul.mpr h⟩
+  exact hP.eq_of_forall_smul_eq_self_iff hQ h
 
 /-- Two star projection matrices whose `mulVecBilin` ranges agree are equal. -/
 theorem eq_of_range_mulVecBilin_eq (R S : Type*) {A : Type*}

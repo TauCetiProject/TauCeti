@@ -534,12 +534,11 @@ theorem _root_.Matrix.sum_mulVec_eq_zero_iff_of_posSemidef {α : Type*} [Fintype
     {G : α → Matrix ι ι R} (hG : ∀ i ∈ s, (G i).PosSemidef) (v : ι → R) :
     (∑ i ∈ s, G i) *ᵥ v = 0 ↔ ∀ i ∈ s, G i *ᵥ v = 0 := by
   classical
-  refine ⟨fun h i hi => ?_, fun h => by rw [sum_mulVec]; exact Finset.sum_eq_zero h⟩
-  have hsum : ∑ j ∈ s, star v ⬝ᵥ G j *ᵥ v = 0 := by
-    rw [← dotProduct_sum, ← sum_mulVec, h, dotProduct_zero]
-  exact (hG i hi).dotProduct_mulVec_zero_iff.1 <|
-    (Finset.sum_eq_zero_iff_of_nonneg fun j hj => (hG j hj).dotProduct_mulVec_nonneg v).1
-      hsum i hi
+  refine ⟨fun h i hi => (hG i hi).mulVec_eq_zero_of_posSemidef_sub
+      (by
+        rw [← Finset.sum_erase_eq_sub hi]
+        exact posSemidef_sum _ fun j hj => hG j (Finset.mem_of_mem_erase hj)) h,
+    fun h => by rw [sum_mulVec]; exact Finset.sum_eq_zero h⟩
 
 /-- The kernel of a finite sum of positive semidefinite matrices is the intersection of the
 kernels of its summands. -/

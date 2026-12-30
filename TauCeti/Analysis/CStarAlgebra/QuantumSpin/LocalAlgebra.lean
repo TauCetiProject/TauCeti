@@ -260,13 +260,8 @@ theorem commute_of_commute_inclusion (h : Λ ⊆ Λ')
     Commute x y := by
   by_cases hS : Nonempty S
   · exact hc.of_map (inclusion_injective h)
-  · have hSempty : IsEmpty S := not_nonempty_iff.1 hS
-    by_cases hΛ : Λ.Nonempty
-    · have : IsEmpty (Λ → S) := isEmpty_fun.mpr ⟨Finset.nonempty_coe_sort.mpr hΛ, hSempty⟩
-      exact Subsingleton.elim _ _
-    · rw [Finset.not_nonempty_iff_eq_empty] at hΛ
-      subst hΛ
-      exact Matrix.commute_of_unique x y
+  · have : IsEmpty S := not_nonempty_iff.1 hS
+    exact Matrix.commute_of_subsingleton x y
 
 /-- The trace of the product of observables `x` and `y` localized in disjoint regions `Λ₁` and
 `Λ₂`, taken in the local algebra of `Λ₁ ∪ Λ₂`, is the product of their traces:

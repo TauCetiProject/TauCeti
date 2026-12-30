@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.Idempotent
-public import Mathlib.Algebra.Group.Opposite
-public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Data.Set.Finite.Basic
 
@@ -40,8 +39,9 @@ their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
 
 In a monoid, a finite noncommutative product of pairwise commuting idempotents is idempotent
 (`Finset.isIdempotentElem_noncommProd`), absorbs each idempotent factor on either side
-(`Finset.mul_noncommProd_of_mem`, `Finset.noncommProd_mul_of_mem`), and absorbs any subproduct
-of idempotents (`Finset.noncommProd_mul_noncommProd_of_subset`).
+(`Finset.mul_noncommProd_of_mem`, `Finset.noncommProd_mul_of_mem`), absorbs any subproduct
+of idempotents (`Finset.noncommProd_mul_noncommProd_of_subset`), and fixes an element under a
+monoid action iff every factor does (`Finset.noncommProd_smul_eq_self_iff`).
 -/
 
 public section
@@ -198,6 +198,17 @@ theorem isIdempotentElem_noncommProd (s : Finset ι) (P : ι → M)
     (hP : ∀ i ∈ s, IsIdempotentElem (P i)) (hC : (s : Set ι).Pairwise (Commute on P)) :
     IsIdempotentElem (s.noncommProd P hC) :=
   noncommProd_mul_noncommProd_of_subset (Finset.Subset.refl s) P hP hC
+
+/-- An element of a type acted on by a monoid is fixed by a finite product of pairwise
+commuting idempotents iff it is fixed by every factor. -/
+theorem noncommProd_smul_eq_self_iff {X : Type*} [MulAction M X] (s : Finset ι)
+    (P : ι → M) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
+    (hC : (s : Set ι).Pairwise (Commute on P)) (x : X) :
+    s.noncommProd P hC • x = x ↔ ∀ i ∈ s, P i • x = x :=
+  ⟨fun hx i hi => by
+     rw [← hx, ← mul_smul, Finset.mul_noncommProd_of_mem s P hC hi (hP i hi)],
+   fun hx => Finset.noncommProd_induction s P hC (fun a => a • x = x)
+     (fun _ _ ha hb => by rw [mul_smul, hb, ha]) (one_smul M x) hx⟩
 
 end NoncommProd
 

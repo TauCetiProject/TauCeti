@@ -40,6 +40,9 @@ The matrix `Matrix.IsHermitian.eigenspaceProjection` also gives the resolvent ex
   `Matrix.IsHermitian.pow_eq_sum_eigenspaceProjection`: the resolution of the identity and the
   decomposition of the powers, as identities of matrices.
 * `Matrix.IsHermitian.inv_smul_one_sub_eq_sum_eigenspaceProjection`: the resolvent expansion.
+* `Matrix.IsHermitian.mulVec_cfc_indicator_singleton_eq_self_iff`,
+  `Matrix.IsHermitian.range_mulVecLin_cfc_indicator_singleton`: fixed-vector and range
+  characterizations of `cfc ({μ}.indicator 1) A`.
 * `Matrix.IsHermitian.mul_cfc_indicator_zero`, `Matrix.IsHermitian.cfc_indicator_zero_mul`,
   `Matrix.IsHermitian.mulVec_cfc_indicator_zero_eq_self_iff`,
   `Matrix.IsHermitian.range_mulVecLin_cfc_indicator_zero`,
@@ -217,27 +220,40 @@ theorem cfc_indicator_zero_mul (hA : A.IsHermitian) :
   rw [← hA.eigenspaceProjection_eq_cfc_indicator 0, hA.eigenspaceProjection_mul 0,
     RCLike.ofReal_zero, zero_smul]
 
+/-- A vector is fixed by the `μ`-eigenspace projector of a Hermitian matrix iff it lies in the
+`μ`-eigenspace of that matrix. -/
+theorem mulVec_cfc_indicator_singleton_eq_self_iff (hA : A.IsHermitian) (μ : ℝ) (v : ι → 𝕜) :
+    _root_.cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A *ᵥ v = v ↔ A *ᵥ v = (μ : 𝕜) • v := by
+  have hP : toEuclideanLin (_root_.cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A) (WithLp.toLp 2 v) =
+      WithLp.toLp 2 v ↔ toEuclideanLin A (WithLp.toLp 2 v) = (μ : 𝕜) • WithLp.toLp 2 v := by
+    rw [← hA.eigenspaceProjection_eq_cfc_indicator μ, hA.toEuclideanLin_eigenspaceProjection μ,
+      ContinuousLinearMap.coe_coe, Submodule.starProjection_eq_self_iff, mem_eigenspace_iff]
+  simpa only [toLpLin_toLp, ← WithLp.toLp_smul,
+    (WithLp.toLp_injective 2 (V := ι → 𝕜)).eq_iff] using hP
+
+/-- The range of the `μ`-eigenspace projector of a Hermitian matrix is its `μ`-eigenspace. -/
+theorem range_mulVecLin_cfc_indicator_singleton (hA : A.IsHermitian) (μ : ℝ) :
+    LinearMap.range (_root_.cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A).mulVecLin =
+      eigenspace A.mulVecLin (μ : 𝕜) := by
+  ext v
+  have hP := TauCeti.isStarProjection_cfc_indicator A ({μ} : Set ℝ)
+  simpa only [LinearMap.IsIdempotentElem.mem_range_iff (hP.isIdempotentElem.mulVecBilin 𝕜 𝕜),
+    mulVecBilin_apply, mem_eigenspace_iff, mulVecLin_apply] using
+    hA.mulVec_cfc_indicator_singleton_eq_self_iff μ v
+
 /-- A vector is fixed by the zero-eigenspace projector of a Hermitian matrix iff it lies in the
 kernel of that matrix. -/
 theorem mulVec_cfc_indicator_zero_eq_self_iff (hA : A.IsHermitian) (v : ι → 𝕜) :
     _root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A *ᵥ v = v ↔ A *ᵥ v = 0 := by
-  have hP : toEuclideanLin (_root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A) (WithLp.toLp 2 v) =
-      WithLp.toLp 2 v ↔ toEuclideanLin A (WithLp.toLp 2 v) = 0 := by
-    rw [← hA.eigenspaceProjection_eq_cfc_indicator 0, hA.toEuclideanLin_eigenspaceProjection 0,
-      ContinuousLinearMap.coe_coe, Submodule.starProjection_eq_self_iff, mem_eigenspace_iff,
-      RCLike.ofReal_zero, zero_smul]
-  simpa only [toLpLin_toLp, (WithLp.toLp_injective 2 (V := ι → 𝕜)).eq_iff,
-    WithLp.toLp_eq_zero, WithLp.ofLp_zero] using hP
+  simpa only [RCLike.ofReal_zero, zero_smul] using
+    hA.mulVec_cfc_indicator_singleton_eq_self_iff 0 v
 
 /-- The range of the zero-eigenspace projector of a Hermitian matrix is its kernel. -/
 theorem range_mulVecLin_cfc_indicator_zero (hA : A.IsHermitian) :
     LinearMap.range (_root_.cfc (Set.indicator {0} (1 : ℝ → ℝ)) A).mulVecLin =
       LinearMap.ker A.mulVecLin := by
-  ext v
-  have hP := TauCeti.isStarProjection_cfc_indicator A ({0} : Set ℝ)
-  simpa only [LinearMap.IsIdempotentElem.mem_range_iff (hP.isIdempotentElem.mulVecBilin 𝕜 𝕜),
-    mulVecBilin_apply, LinearMap.mem_ker, mulVecLin_apply] using
-    hA.mulVec_cfc_indicator_zero_eq_self_iff v
+  simpa only [RCLike.ofReal_zero, eigenspace_zero] using
+    hA.range_mulVecLin_cfc_indicator_singleton 0
 
 /-- The zero-eigenspace projector of a Hermitian matrix is nonzero iff `0` lies in its real
 spectrum. -/
