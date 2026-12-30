@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.FiniteExact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Twist
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
+public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.FrobeniusModule
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Integral.Embedding
 
 import TauCeti.CategoryTheory.EssentialImage
@@ -32,13 +33,14 @@ The twist by `π`, which is a unit in `ℛ` but not in `ℛ^int` for `A ≠ 0`, 
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.ExtendedRobbaFrobeniusModule`,
-  `TauCeti.RamifiedWittVector.IntegralRobbaFrobeniusModule`: the categories of finite projective
-  Frobenius modules over `ℛ` and `ℛ^int`.
+* `TauCeti.RamifiedWittVector.IntegralRobbaFrobeniusModule`: the category of finite projective
+  Frobenius modules over `ℛ^int`.
 * `TauCeti.RamifiedWittVector.extendIntegralRobba`: scalar extension along `ℛ^int → ℛ`.
 * `TauCeti.RamifiedWittVector.isGloballyEtale`: the globally étale Frobenius modules over `ℛ`.
-* `TauCeti.RamifiedWittVector.extendedRobbaBaseChange`: base change along a map of coefficient
-  algebras.
+* `TauCeti.RamifiedWittVector.integralRobbaBaseChange`: base change of Frobenius modules over
+  `ℛ^int` along a contractive map of coefficient algebras.
+* `TauCeti.RamifiedWittVector.integralRobbaBaseChangeCompExtendIso`: base change commutes with scalar
+  extension along `ℛ^int → ℛ`.
 
 ## Main results
 
@@ -81,12 +83,6 @@ local notation "φⁱ" => RingHomClass.toRingHom (integralRobbaFrobenius (π := 
   (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
   (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ (And.left hc)
   (le_of_lt (And.right hc)))
-
-/-- The Frobenius of `ℛ` as a ring homomorphism. -/
-local notation "φ" => RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc)
-
-/-- The category of finite projective Frobenius modules over the relative Robba ring `ℛ`. -/
-abbrev ExtendedRobbaFrobeniusModule := (isFiniteProjective φ).FullSubcategory
 
 /-- The category of finite projective Frobenius modules over the integral Robba ring `ℛ^int`. -/
 abbrev IntegralRobbaFrobeniusModule := (isFiniteProjective φⁱ).FullSubcategory
@@ -162,28 +158,29 @@ variable {A' : Type u} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' 
   (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a)
 
 variable (hpow hπ hc) in
-/-- **Base change of Frobenius modules over the Robba ring** along a contractive map `A → A'`. -/
-noncomputable abbrev extendedRobbaBaseChange :
-    ExtendedRobbaFrobeniusModule hpow hπ hc ⥤ ExtendedRobbaFrobeniusModule hpow' hπ' hc :=
+/-- **Base change of Frobenius modules over the integral Robba ring** along a contractive map
+`A → A'`. -/
+noncomputable abbrev integralRobbaBaseChange :
+    IntegralRobbaFrobeniusModule hpow hπ hc ⥤ IntegralRobbaFrobeniusModule hpow' hπ' hc :=
   extendScalarsFiniteProjective
-    (RingHomClass.toRingHom (ExtendedRobbaRing.map hpow hπ hc hpow' hπ' g hg))
-    (RingHom.ext (ExtendedRobbaRing.map_frobeniusEquiv hg))
+    (RingHomClass.toRingHom (integralRobbaMap _ _ hπ hc.1 hc.2.le _ _ hπ' g hg))
+    (RingHom.ext (integralRobbaMap_integralRobbaFrobenius _ _ hπ hc.1 hc.2.le _ _ hπ' g hg))
+
+variable (hpow hπ hc) in
+/-- **Base change commutes with scalar extension along `ℛ^int → ℛ`.** -/
+noncomputable abbrev integralRobbaBaseChangeCompExtendIso :
+    integralRobbaBaseChange hpow hπ hc hpow' hπ' g hg ⋙ extendIntegralRobba hpow' hπ' hc ≅
+      extendIntegralRobba hpow hπ hc ⋙ extendedRobbaBaseChange hpow hπ hc hpow' hπ' g hg :=
+  extendScalarsFiniteProjectiveSquareIso
+    (RingHom.ext fun x ↦ (ExtendedRobbaRing.map_integralRobbaToExtendedRobba hg x).symm)
 
 variable {hpow' hπ' g}
 
 /-- **Base change preserves globally étale Frobenius modules.** -/
 theorem isGloballyEtale_extendedRobbaBaseChange {M : ExtendedRobbaFrobeniusModule hpow hπ hc}
     (hM : isGloballyEtale hpow hπ hc M) :
-    isGloballyEtale hpow' hπ' hc ((extendedRobbaBaseChange hpow hπ hc hpow' hπ' g hg).obj M) := by
-  let i : IntegralRobbaFrobeniusModule hpow hπ hc ⥤ IntegralRobbaFrobeniusModule hpow' hπ' hc :=
-    extendScalarsFiniteProjective
-      (RingHomClass.toRingHom (integralRobbaMap _ _ hπ hc.1 hc.2.le _ _ hπ' g hg))
-      (RingHom.ext (integralRobbaMap_integralRobbaFrobenius _ _ hπ hc.1 hc.2.le _ _ hπ' g hg))
-  let sq : i ⋙ extendIntegralRobba hpow' hπ' hc ≅
-      extendIntegralRobba hpow hπ hc ⋙ extendedRobbaBaseChange hpow hπ hc hpow' hπ' g hg :=
-    extendScalarsFiniteProjectiveSquareIso
-      (RingHom.ext fun x ↦ (ExtendedRobbaRing.map_integralRobbaToExtendedRobba hg x).symm)
-  exact Functor.essImage.ofCompIso sq hM
+    isGloballyEtale hpow' hπ' hc ((extendedRobbaBaseChange hpow hπ hc hpow' hπ' g hg).obj M) :=
+  Functor.essImage.ofCompIso (integralRobbaBaseChangeCompExtendIso hpow hπ hc hpow' hπ' g hg) hM
 
 end Map
 
